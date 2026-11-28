@@ -114,3 +114,24 @@ test('521 : pages de référencement du badminton servies depuis R2, plan annonc
   assert.equal((await lire('/badminton/match/abc'))[0], 404);
   assert.match((await lire('/robots.txt'))[1], /Sitemap: https:\/\/gamesetalgo\.com\/sitemap-bad\.xml/);
 });
+
+test('547 : pages en anglais et pages compétition / tournoi du tennis de table et du badminton servies depuis R2', async () => {
+  const env = monde();
+  env.COFFRE.m.set('site/algo/en/badminton/match/987654.html', '<h1>match bad en</h1>');
+  env.COFFRE.m.set('site/algo/badminton/tournoi/syed-modi-international-2026.html', '<h1>tournoi bad</h1>');
+  env.COFFRE.m.set('site/algo/en/badminton/tournoi/syed-modi-international-2026.html', '<h1>tournament bad</h1>');
+  env.COFFRE.m.set('site/algo/en/tennis-de-table/joueur/jan-kowalski.html', '<h1>player tt</h1>');
+  env.COFFRE.m.set('site/algo/tennis-de-table/tournoi/liga-pro.html', '<h1>ligue tt</h1>');
+  env.COFFRE.m.set('site/algo/tennis-de-table/tournois.html', '<h1>ligues tt</h1>');
+  env.COFFRE.m.set('site/algo/en/badminton/tournois.html', '<h1>tournaments bad</h1>');
+  const lire = async (p) => { const r = await worker.fetch(new Request(SITE + p, { headers: { Accept: 'text/html' } }), env); return [r.status, await r.text()]; };
+  assert.deepEqual(await lire('/en/badminton/match/987654'), [200, '<h1>match bad en</h1>']);
+  assert.deepEqual(await lire('/badminton/tournoi/syed-modi-international-2026'), [200, '<h1>tournoi bad</h1>']);
+  assert.deepEqual(await lire('/en/badminton/tournoi/syed-modi-international-2026'), [200, '<h1>tournament bad</h1>']);
+  assert.deepEqual(await lire('/en/tennis-de-table/joueur/jan-kowalski'), [200, '<h1>player tt</h1>']);
+  assert.deepEqual(await lire('/tennis-de-table/tournoi/liga-pro'), [200, '<h1>ligue tt</h1>']);
+  assert.deepEqual(await lire('/tennis-de-table/tournois'), [200, '<h1>ligues tt</h1>']);
+  assert.deepEqual(await lire('/en/badminton/tournois'), [200, '<h1>tournaments bad</h1>']);
+  assert.equal((await lire('/en/badminton/tournoi/..%2Fprive'))[0], 404);
+  assert.equal((await lire('/en/tennis-de-table/match/abc'))[0], 404);
+});
