@@ -758,3 +758,14 @@ test('537 : image de partage d’un match servie depuis R2 (cache court) ; absen
   for (const u of ['/partage/match/../secret.png', '/partage/autre/x.png', '/partage/match/X.png'])
     assert.equal((await worker.fetch(new Request('https://gamesetalgo.com' + u), envS)).status, 404, u);
 });
+
+test('540 : page Grand Chelem servie depuis R2 (fr et en)', async () => {
+  const stock = { 'site/algo/grand-chelem/open-australie-2027.html': '<h1>ao</h1>', 'site/algo/en/grand-chelem/open-australie-2027.html': '<h1>aoen</h1>' };
+  const envS = { CLE_PRIVEE: CLE, COFFRE: { get: async (k) => (k in stock ? { body: stock[k], size: stock[k].length, text: async () => stock[k] } : null) } };
+  for (const [u, t] of [['/grand-chelem/open-australie-2027', 'ao'], ['/en/grand-chelem/open-australie-2027', 'aoen']]) {
+    const r = await worker.fetch(new Request('https://gamesetalgo.com' + u), envS);
+    assert.equal(r.status, 200, u); assert.match(await r.text(), new RegExp(t));
+  }
+  globalThis.fetch = async () => new Response('x', { status: 404 });
+  assert.equal((await worker.fetch(new Request('https://gamesetalgo.com/grand-chelem/../x'), envS)).status, 404);
+});
