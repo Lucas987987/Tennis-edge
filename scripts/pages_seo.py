@@ -37,6 +37,7 @@ import unicodedata
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import performance_joueurs as PJ  # noqa: E402
 import profils_saison as PSA  # noqa: E402  (487 : profil de la saison, descriptif)
+import images_partage as IP  # noqa: E402  (537 : image de partage par match)
 
 PROFILS = {}   # 487 : {clé du nom: profil de la saison}, rempli par main()
 
@@ -354,6 +355,7 @@ table{width:100%;border-collapse:collapse;font-size:.95rem}th,td{padding:7px 6px
 th:first-child,td:first-child{text-align:left}small{color:var(--dim)}ul.l{list-style:none;padding:0;margin:0}ul.l li{padding:7px 0;border-bottom:1px solid var(--line)}
 .fav{background:none;border:1px solid var(--ball);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer}.fav[aria-pressed="true"]{color:var(--ball)}.fav-msg{font-size:.85rem;color:var(--dim)}
 .cta{display:inline-block;margin-top:10px;background:var(--ball);color:var(--cta-txt);font-weight:600;padding:10px 16px;border-radius:999px;text-decoration:none}
+.part{display:inline-block;margin:10px 0 0 8px;background:transparent;color:inherit;border:1px solid var(--line);font:inherit;font-weight:600;padding:9px 15px;border-radius:999px;cursor:pointer}
 footer{margin-top:34px;color:var(--dim);font-size:.85rem}footer a{color:var(--dim)}
 h3{font-size:1rem;margin:18px 0 6px}.jaune{color:var(--ball)}.aide{color:var(--dim);font-size:.85rem;margin:6px 0 0}
 .pf .note{color:var(--dim);font-size:.85rem;margin:14px 0 0;padding-top:10px;border-top:1px solid var(--line)}
@@ -425,9 +427,21 @@ def bascule_theme(L):
 # 28/11/2026 (paquet 536) : la page compte sa visite (anonyme, sans cookie) seulement après un signe humain — toucher,
 # clic, touche, défilement réels ou 20 s visible ; jamais un navigateur piloté. Les robots ne font plus les statistiques.
 HUMAIN_JS = "(function(){var p=location.pathname,m=p.match(/^\\/(?:en\\/)?(?:(tennis-de-table|badminton)\\/)?(match|joueur|tournoi|bilan)\\//),t=m?'page_'+m[2]+(m[1]==='tennis-de-table'?'_tt':m[1]==='badminton'?'_bad':''):/^\\/tennis-de-table\\/?$/.test(p)?'accueil_tt':/^\\/badminton\\/?$/.test(p)?'accueil_bad':'';if(!t||navigator.webdriver||!/(^|\\.)gamesetalgo\\.com$/.test(location.hostname))return;var ok=0,v=0;function go(){if(ok)return;ok=1;var b={e:{},h:1,l:document.documentElement.lang==='en'?'en':'fr'};b.e[t]=1;try{var d=document.referrer?new URL(document.referrer).hostname:'';if(d&&d!==location.hostname)b.r=d}catch(x){}var c=JSON.stringify(b);try{if(navigator.sendBeacon&&navigator.sendBeacon('/stats/evt',new Blob([c],{type:'application/json'})))return}catch(x){}fetch('/stats/evt',{method:'POST',body:c,headers:{'Content-Type':'application/json'},keepalive:true,credentials:'omit'}).catch(function(){})}['pointerdown','touchstart','keydown','wheel','scroll'].forEach(function(n){addEventListener(n,function(x){if(x.isTrusted)go()},{passive:true})});var i=setInterval(function(){if(ok)return clearInterval(i);if(document.visibilityState==='visible'&&++v>=4)go()},5000)})();"
+# 537 : bouton « Partager » des pages match et tournoi — le partage du téléphone, sinon le lien copié ; compté (anonyme)
+PARTAGE = {'fr': ('Partager', 'Lien copié'), 'en': ('Share', 'Link copied')}
+PARTAGE_JS = ("(function(){document.querySelectorAll('[data-partage]').forEach(function(x){x.addEventListener('click',function(){"
+              "var u=location.href.split('#')[0],t=document.title;try{var c=JSON.stringify({e:{partage:1},h:1});"
+              "if(/(^|\\.)gamesetalgo\\.com$/.test(location.hostname)&&navigator.sendBeacon)navigator.sendBeacon('/stats/evt',new Blob([c],{type:'application/json'}))}catch(z){}"
+              "if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return}"
+              "if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){x.textContent=x.getAttribute('data-ok')})})})})();")
 
 
-def page(L, titre, description, chemin, corps, ld=None, og='article', indexer=True, script=''):
+def bouton_partage(L):
+    p, ok = PARTAGE.get(L, PARTAGE['fr'])
+    return f'<button class="part" type="button" data-partage data-ok="✓ {e(ok)}">📤 {e(p)}</button>'
+
+
+def page(L, titre, description, chemin, corps, ld=None, og='article', indexer=True, script='', image=None):
     """chemin : sans préfixe de langue (« /match/x ») ; la page existe dans les deux langues."""
     t = T[L]
     url = SITE + pre(L) + chemin
@@ -444,13 +458,14 @@ def page(L, titre, description, chemin, corps, ld=None, og='article', indexer=Tr
 <link rel="canonical" href="{e(url)}">{alt}{'' if indexer else '<meta name="robots" content="noindex, follow">'}<meta name="theme-color" content="#0E0A24">
 <meta property="og:title" content="{e(titre)}"><meta property="og:description" content="{e(description)}">
 <meta property="og:url" content="{e(url)}"><meta property="og:type" content="{og}"><meta property="og:site_name" content="Game Set Algo">
-<meta property="og:locale" content="{'fr_FR' if L == 'fr' else 'en_GB'}"><meta property="og:image" content="{SITE}/partage.png"><link rel="icon" href="/icone-192.png">{lds}
+<meta property="og:locale" content="{'fr_FR' if L == 'fr' else 'en_GB'}"><meta property="og:image" content="{SITE}{e(image or '/partage.png')}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/icone-192.png">{lds}
 <style>{CSS}</style></head><body><div class="w">
 <header><span class="b" aria-hidden="true"></span><a href="{accueil}">Game Set Algo</a><a class="lg" href="{e(pre(autre) + chemin)}" hreflang="{autre}">{e(t['autre_langue'])}</a>{bascule_theme(L)}</header>
 {corps}
 <footer><p><a href="{accueil}">{e(t['accueil'])}</a> · <a href="{p}/matchs">{e(t['matchs'])}</a> · <a href="{p}/joueurs">{e(t['joueurs'])}</a> · <a href="{p}/tournois">{e(t['tournois'])}</a> · <a href="{p}/bilans">{e(t['bilans'])}</a> · <a href="/methode.html{'' if L == 'fr' else '?lang=en'}">{e(t['methode'])}</a> · <a href="/#mentions">{e(t['mentions'])}</a> · <a href="/#cgv">{e(t['cgv'])}</a></p>
 <p>{e(t['pied'])}</p></footer>
-</div><script>{THEME_BASCULE}{script}{HUMAIN_JS}</script></body></html>
+</div><script>{THEME_BASCULE}{script}{HUMAIN_JS}{PARTAGE_JS}</script></body></html>
 """
 
 
@@ -459,6 +474,7 @@ class Site:
 
     def __init__(self, matchs):
         self.matchs = matchs
+        self.images = {}                                       # 537 : (langue, uid) → adresse de l'image de partage
         self.par_joueur = collections.defaultdict(list)
         for m in matchs:
             for n in (m['home'], m['away']):
@@ -568,7 +584,7 @@ def page_match(m, S, L):
 <b class="a">{S.lien_j(h, L)} {pc(p, L)}</b> – <b class="b2">{pc(1 - p, L)} {S.lien_j(a, L)}</b>.</p>
 <h2>{e(t['resultat'])}</h2><p><b>{S.lien_j(w, L)}</b> {e(t['gagne'])}{(' ' + e(r['score'])) if r.get('score') else ''}{(' (' + t['sets'] + ' ' + e(r['sets']) + ')') if r.get('sets') else ''}.</p>{issue}</div>
 {stats}{liens}
-<div class="panel"><p>{e(t['cta_txt'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a></div>
+<div class="panel"><p>{e(t['cta_txt'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a>{bouton_partage(L)}</div>
 <p><a href="{pre(L)}/bilan/{sem}">{e(t['semaine_de'])} {e(sem.replace('-s', ' · '))}</a> · <a href="{pre(L)}/matchs">{e(t['retour_matchs'])}</a></p>"""
     titre = t['titre_match'].format(h=h, a=a, t=m.get('tournoi') or circ, y=str(m.get('debut'))[:4])
     desc = t['desc_match'].format(h=h, a=a, t=m.get('tournoi') or circ, d=date, f=fav, p=pc(pf, L), w=w,
@@ -576,7 +592,8 @@ def page_match(m, S, L):
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': f"{h} – {a}", 'sport': 'Tennis',
           'startDate': str(m.get('debut')), 'location': {'@type': 'Place', 'name': m.get('tournoi') or circ},
           'competitor': [{'@type': 'Person', 'name': h}, {'@type': 'Person', 'name': a}], 'url': f"{SITE}{pre(L)}/match/{m['uid']}"}
-    return page(L, titre, desc, f"/match/{m['uid']}", corps, [ld, _fil(L, [(t['matchs'], '/matchs'), (f"{h} – {a}", f"/match/{m['uid']}")])])
+    return page(L, titre, desc, f"/match/{m['uid']}", corps, [ld, _fil(L, [(t['matchs'], '/matchs'), (f"{h} – {a}", f"/match/{m['uid']}")])],
+                image=S.images.get((L, m['uid'])))
 
 
 def _dec(x, L, k=1, signe=False):
@@ -697,7 +714,7 @@ def page_a_venir(m, S, L):
     corps = f"""<h1>{e(V['h1'].format(h=h, a=a))}</h1>
 <p class="sub">{e(tour)}{' · ' + e(circ) if circ.lower() not in tour.lower() else ''} · {e(surf)} · {e(V['le_'].format(d=date, hh=heure))} (UTC)</p>
 <div class="panel venir"><h2 style="margin-top:0">{e(V['calcule'])}</h2><p>{e(V['calcule_p'])}</p><ul class="crit">{crit}</ul>
-<a class="cta" href="{e(cible)}">{e(V['cta'])} →</a><p><small>{e(V['cta_note'])}</small></p></div>
+<a class="cta" href="{e(cible)}">{e(V['cta'])} →</a>{bouton_partage(L)}<p><small>{e(V['cta_note'])}</small></p></div>
 <div class="duo">{_bloc_joueur_venir(h, S, L)}{_bloc_joueur_venir(a, S, L)}</div>
 {face}
 <p><a href="{pre(L)}/matchs">{e(t['retour_matchs'])}</a></p>"""
@@ -707,7 +724,8 @@ def page_a_venir(m, S, L):
           'startDate': str(m.get('debut')) + ':00Z' if len(str(m.get('debut'))) == 16 else str(m.get('debut')),
           'eventStatus': 'https://schema.org/EventScheduled', 'location': {'@type': 'Place', 'name': tour},
           'competitor': [{'@type': 'Person', 'name': h}, {'@type': 'Person', 'name': a}], 'url': f"{SITE}{pre(L)}/match/{m['uid']}"}
-    return page(L, titre, desc, f"/match/{m['uid']}", corps, [ld, _fil(L, [(t['matchs'], '/matchs'), (V['vs'].format(h=h, a=a), f"/match/{m['uid']}")])])
+    return page(L, titre, desc, f"/match/{m['uid']}", corps, [ld, _fil(L, [(t['matchs'], '/matchs'), (V['vs'].format(h=h, a=a), f"/match/{m['uid']}")])],
+                image=S.images.get((L, m['uid'])))
 
 
 def _fil(L, etapes):
@@ -822,7 +840,7 @@ def page_tournoi(s, S, L):
     blocs = ''.join(f"<h2>{e(date_txt(j, L))}</h2><ul class=\"l\">{''.join(_li_annonce(m, S, L) for m in x)}</ul>" for j, x in par_jour.items())
     corps = f"""<h1>{e(ed['nom'])} {e(ed['annee'])}</h1><p class="sub">{e(t['tournoi_sub'].format(c=circ, s=surf, d1=d1, d2=d2))}</p>
 <div class="panel"><p><b>{e(t['trouves'].format(k=k, n=n, p=pc(k / n, L) if n else '—'))}</b></p></div>{blocs}
-<div class="panel"><p>{e(t['cta_txt'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a></div>
+<div class="panel"><p>{e(t['cta_txt'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a>{bouton_partage(L)}</div>
 <p><a href="{pre(L)}/tournois">{e(t['retour_tournois'])}</a></p>"""
     titre = t['titre_tournoi'].format(t=ed['nom'], y=ed['annee'])
     desc = t['desc_tournoi'].format(t=ed['nom'], y=ed['annee'], n=n, p=pc(k / n, L) if n else '—')
@@ -902,6 +920,36 @@ def page_index(L, quoi, S):
     return page(L, t['titre_bilans'], t['desc_bilans'], '/bilans', corps, og='website')
 
 
+# 28/11/2026 (paquet 537, Lucas : « plus de visibilité ») — une IMAGE DE PARTAGE par match récent (terminés des
+# JOURS_IMAGES derniers jours, avec leur % déjà public ; à venir, SANS aucun %), dans les deux langues. Les pages plus
+# anciennes gardent l'image générique (le worker la sert aussi si une image manque).
+JOURS_IMAGES = 3
+
+
+def images_matchs(S, dossier, jour, racine=None):
+    out = {}
+    if not IP.disponible():
+        return out
+    racine = racine or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+    depuis = (dt.date.fromisoformat(jour) - dt.timedelta(days=JOURS_IMAGES)).isoformat()
+    for L in LANGUES:
+        d = dossier if L == 'fr' else os.path.join(dossier, 'en')
+        t = T[L]
+        for m, fini in [(m, True) for m in S.matchs if str(m.get('debut') or '')[:10] >= depuis] + [(m, False) for m in S.a_venir]:
+            circ = CIRCUITS.get(m['circuit'], m['circuit'])
+            tour = m.get('tournoi') or circ
+            surf = t['surfaces'].get(m.get('surface'), m.get('surface') or '')
+            sous = ' · '.join(x for x in (tour, surf, date_txt(m.get('debut'), L)) if x)
+            try:
+                IP.carte(os.path.join(d, 'partage', 'match', m['uid'] + '.png'), racine, m['home'], m['away'], sous, L,
+                         p_home=p_annonce(m) if fini else None, gagnant=(m.get('reel') or {}).get('gagnant') if fini else None,
+                         etiquette='TENNIS · ' + circ)
+            except Exception:  # noqa: BLE001 — une image ratée ne bloque jamais les pages
+                continue
+            out[(L, m['uid'])] = f"{pre(L)}/partage/match/{m['uid']}.png"
+    return out
+
+
 def sitemap(entrees):
     l = ''.join(f"  <url><loc>{e(SITE + c)}</loc><lastmod>{d}</lastmod></url>\n" for c, d in entrees)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{l}</urlset>\n'
@@ -924,6 +972,7 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None):
     S.reperes = PJ.reperes(S.bilans)
     S.a_venir = matchs_a_venir(donnees, {m['uid'] for m in S.matchs}, maintenant)
     jour = maintenant[:10]
+    S.images = images_matchs(S, dossier, jour)                 # 537
     entrees = [('/', jour), ('/methode.html', jour), ('/apropos.html', jour), ('/tennis-de-table', jour), ('/badminton', jour)]   # 499 ; 520 : badminton
     for L in LANGUES:
         d = dossier if L == 'fr' else os.path.join(dossier, 'en')
