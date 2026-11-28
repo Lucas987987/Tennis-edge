@@ -2,6 +2,7 @@
 match offert, version libre sans pronostic à venir, bilan et archive au coffre (jamais dans le dépôt)."""
 import datetime as dt
 import json
+import re
 import os
 import shutil
 import sys
@@ -184,7 +185,11 @@ class T(unittest.TestCase):
         self.assertEqual(sorted(json.loads(l)['id'] for l in arch), [2, 3])
         for i in (2, 3):                                          # 514 : une page par match terminé
             self.assertIn('pronostic et résultat', self.cf.get(f'site/algo/tennis-de-table/match/{i}.html').decode())
-        self.assertIsNone(self.cf.get('site/algo/tennis-de-table/match/1.html'))   # en cours : pas de page
+        un_p = self.cf.get('site/algo/tennis-de-table/match/1.html')                 # 548 : vu à venir, sa page à venir — jamais un %
+        if un_p is not None:
+            un_p = un_p.decode()
+            self.assertNotIn('pronostic et résultat', un_p)
+            self.assertIsNone(re.search(r'\d+ ?%', un_p.split('<body')[1].split('<script')[0]), 'aucun % sur la page à venir')
         libre = self.lire(PT.CLE_LIBRE)
         un = next(m for m in libre['matchs'] if m['id'] == 1)
         if not un.get('offert'):                                  # commencé : le % seul
@@ -301,8 +306,10 @@ class T(unittest.TestCase):
         import pages_tt                                   # 514 : + les pages de référencement (index et plan)
         self.assertEqual(cles, sorted([PT.CLE_ETAT, PT.CLE_SITE, PT.CLE_LIBRE, pages_tt.CLE_ETAT, pages_tt.CLE_SITEMAP,
                                        pages_tt.PREFIXE + 'matchs.html', pages_tt.PREFIXE + 'joueurs.html']
-                                      + [pages_tt.PREFIXE + 'tournois.html']                       # 547 : + compétitions
-                                      + [pages_tt.prefixe('en') + n for n in ('matchs.html', 'joueurs.html', 'tournois.html')]))   # 547 : anglais
+                                      + [pages_tt.PREFIXE + 'tournois.html', pages_tt.PREFIXE + 'methode.html', pages_tt.prefixe('en') + 'methode.html']   # 547 ; 551
+                                      + [pages_tt.CLE_RECHERCHE]                                   # 549 : la liste des fiches
+                                      + [pages_tt.prefixe('en') + n for n in ('matchs.html', 'joueurs.html', 'tournois.html')]   # 547 : anglais
+                                      + [pages_tt.prefixe(L) + 'match/1.html' for L in ('fr', 'en')]))   # 548 : le match à venir
         self.assertTrue(pages_tt.CLE_ETAT.startswith('prive/'))
         self.assertTrue(PT.CLE_ETAT.startswith('prive/'))
 

@@ -9,7 +9,7 @@ lire = lambda p: open(os.path.join(R, p), encoding='utf-8').read()  # noqa: E731
 def test_worker_et_evenements():
     w = lire('workers/algo/worker.js')
     assert '(?:en\\/)?(?:tennis-de-table|badminton)\\/(?:match\\/\\d{1,14}|joueur\\/[a-z0-9-]{1,100}|tournoi\\/[a-z0-9-]{1,100})' in w
-    assert "['matchs', 'joueurs', 'tournois']" in w
+    assert "['matchs', 'joueurs', 'tournois', 'methode']" in w   # 551 : + méthode
     v = lire('workers/algo/ventes.js')
     assert "'page_tournoi_tt', 'page_tournoi_bad'," in v and 'page_tournoi_bad:' in v
 

@@ -32,6 +32,7 @@ SITE = 'https://gamesetalgo.com'
 BASE = '/badminton'
 CLE_ETAT = 'prive/badminton/pages.json'
 PREFIXE = 'site/algo/badminton/'
+CLE_RECHERCHE = 'site/algo/bad_joueurs.json'   # 549 : nom → fiche, pour la recherche de joueur (/recherche)
 CLE_SITEMAP = 'site/algo/sitemap-bad.xml'
 MIN_JOUEUR = 3                    # matchs jugés pour avoir une page joueur
 DERNIERS = 20                     # matchs gardés par joueur
@@ -49,6 +50,9 @@ TOURNOI_MATCHS = 400              # 547 : matchs listés sur une page tournoi (l
 RATTRAPAGE_547 = 250              # 547 : matchs archivés relus par passage pour les tournois et l'anglais
 LOT_JOUEURS_EN = 300              # 547 : pages joueur déjà là, refaites (avec l'anglais) par passage
 PLAFOND_PLAN = 45000              # adresses dans le plan du site (la limite est 50 000)
+A_VENIR_JOURS = 3                 # 548 : un match à venir resté sans résultat : page « pas de résultat » (non indexée)
+CARTES_VENIR = 60                 # 548 : images de partage « Qui va gagner ? » faites au plus par passage
+CHAMPS_VENIR = ('id', 't', 'tournoi', 'tour', 'epreuve', 'h', 'a')   # 548 : tout ce qu'une page à venir peut lire (jamais un %)
 MOIS = ('janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre')
 try:
     from zoneinfo import ZoneInfo
@@ -160,7 +164,8 @@ a{color:#2EE6FF}h1{font-size:1.5rem;line-height:1.2;margin:14px 0 6px}.sub{color
 .fav{background:none;border:1px solid var(--ball);color:inherit;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer}.fav[aria-pressed="true"]{color:var(--ball)}.fav-msg{font-size:.85rem}
 .part{display:inline-block;margin:8px 0 0 8px;background:transparent;color:inherit;border:1px solid var(--line);font:inherit;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer}
 .cta{display:inline-block;margin-top:8px;background:var(--ball);color:#141225;font-weight:600;padding:9px 15px;border-radius:999px;text-decoration:none}
-footer{color:var(--dim);font-size:.8rem;margin-top:24px}"""
+footer{color:var(--dim);font-size:.8rem;margin-top:24px}
+header{flex-wrap:wrap;row-gap:8px}.ch{flex:1 1 100%}.ch input{width:100%;font:inherit;font-size:.95rem;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit}"""
 # 28/11/2026 (paquet 536) : la page compte sa visite (anonyme, sans cookie) seulement après un signe humain — toucher,
 # clic, touche, défilement réels ou 20 s visible ; jamais un navigateur piloté. Les robots ne font plus les statistiques.
 HUMAIN_JS = "(function(){var p=location.pathname,m=p.match(/^\\/(?:en\\/)?(?:(tennis-de-table|badminton)\\/)?(match|joueur|tournoi|bilan)\\//),t=m?'page_'+m[2]+(m[1]==='tennis-de-table'?'_tt':m[1]==='badminton'?'_bad':''):/^\\/tennis-de-table\\/?$/.test(p)?'accueil_tt':/^\\/badminton\\/?$/.test(p)?'accueil_bad':'';if(!t||navigator.webdriver||!/(^|\\.)gamesetalgo\\.com$/.test(location.hostname))return;var ok=0,v=0;function go(){if(ok)return;ok=1;var b={e:{},h:1,l:document.documentElement.lang==='en'?'en':'fr'};b.e[t]=1;try{var d=document.referrer?new URL(document.referrer).hostname:'';if(d&&d!==location.hostname)b.r=d}catch(x){}var c=JSON.stringify(b);try{if(navigator.sendBeacon&&navigator.sendBeacon('/stats/evt',new Blob([c],{type:'application/json'})))return}catch(x){}fetch('/stats/evt',{method:'POST',body:c,headers:{'Content-Type':'application/json'},keepalive:true,credentials:'omit'}).catch(function(){})}['pointerdown','touchstart','keydown','wheel','scroll'].forEach(function(n){addEventListener(n,function(x){if(x.isTrusted)go()},{passive:true})});var i=setInterval(function(){if(ok)return clearInterval(i);if(document.visibilityState==='visible'&&++v>=4)go()},5000)})();"
@@ -190,15 +195,18 @@ def page(titre, desc, chemin, corps, ld=None, indexer=True, image=None, L='fr'):
     fr = L != 'en'
     c_fr, c_en = alternes(chemin)
     b, acc = base(L), accueil(L)
+    cherche = (f'<form class="ch" action="{"/recherche" if fr else "/en/recherche"}" role="search"><input type="search" name="q" '
+               f'placeholder="{"🔍 Chercher un joueur (tennis, ping-pong, badminton)" if fr else "🔍 Find a player (tennis, table tennis, badminton)"}" aria-label="{"Chercher un joueur" if fr else "Find a player"}" '
+               'enterkeyhint="search" autocomplete="off"></form>')   # 549 : la recherche de joueur (trois sports)
     lds = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld or []))
     alt = (f'<link rel="alternate" hreflang="fr" href="{SITE}{e(c_fr)}"><link rel="alternate" hreflang="en" href="{SITE}{e(c_en)}">'
            f'<link rel="alternate" hreflang="x-default" href="{SITE}{e(c_fr)}">')
     if fr:
         nav = (f'<a href="{acc}">Les pronostics du jour</a> · <a href="{b}/matchs">Matchs terminés</a> · <a href="{b}/joueurs">Joueurs</a>'
-               f' · <a href="{b}/tournois">Tournois</a> · <a href="/">Tennis</a> · <a href="{e(c_en)}" hreflang="en" lang="en">English</a>')
+               f' · <a href="{b}/tournois">Tournois</a> · <a href="{b}/methode">Comment l\'algo calcule</a> · <a href="/">Tennis</a> · <a href="{e(c_en)}" hreflang="en" lang="en">English</a>')
     else:
         nav = (f'<a href="{acc}">Today’s predictions</a> · <a href="{b}/matchs">Finished matches</a> · <a href="{b}/joueurs">Players</a>'
-               f' · <a href="{b}/tournois">Tournaments</a> · <a href="/?lang=en">Tennis</a> · <a href="{e(c_fr)}" hreflang="fr" lang="fr">Français</a>')
+               f' · <a href="{b}/tournois">Tournaments</a> · <a href="{b}/methode">How the algo computes</a> · <a href="/?lang=en">Tennis</a> · <a href="{e(c_fr)}" hreflang="fr" lang="fr">Français</a>')
     return f"""<!doctype html>
 <html lang="{'fr' if fr else 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(titre)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{SITE}{e(chemin)}">{alt}
@@ -207,7 +215,7 @@ def page(titre, desc, chemin, corps, ld=None, indexer=True, image=None, L='fr'):
 <meta property="og:site_name" content="Game Set Algo"><meta property="og:locale" content="{'fr_FR' if fr else 'en_GB'}"><meta property="og:image" content="{SITE}{e(image or '/partage.png')}">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/icone-192.png">{lds}
 <style>{CSS}</style></head><body><div class="w">
-<header><span class="b" aria-hidden="true"></span><a href="{acc}">Game Set Algo · badminton</a></header>
+<header><span class="b" aria-hidden="true"></span><a href="{acc}">Game Set Algo · badminton</a>{cherche}</header>
 {corps}
 <footer><p>{nav}</p><p>{e(PIED if fr else PIED_EN)}</p></footer>
 </div><script>{HUMAIN_JS}{PARTAGE_JS}{FAV_JOUEUR}</script></body></html>
@@ -324,6 +332,60 @@ def page_joueur(k, j, L='fr'):
     return page(titre, desc, f"{b}/joueur/{k}", corps, ld, L=L)
 
 
+def page_a_venir(m, J, L='fr', T=None, image=None, sans_resultat=False):
+    """548 : la page d'un match À VENIR (même adresse que sa future page de résultat) : les joueurs, la compétition,
+    l'heure, et l'invitation à voir le % sur la page du jour. JAMAIS le %, le favori ni le score probable : elle ne lit
+    que CHAMPS_VENIR. sans_resultat : le match n'a jamais été jugé (reporté, abandonné) — page non indexée."""
+    m = {k: m[k] for k in CHAMPS_VENIR if k in m}
+    fr = L != 'en'
+    b = base(L)
+    h, a = m['h'], m['a']
+    quand = date_l(m['t'], L)
+    j = jour(m['t'], L)
+    tour = (' · ' + e(m['tour'])) if m.get('tour') else ''
+    ep_l = epreuve_l(m.get('epreuve'), L)
+    trn = tournoi_fr(m.get('tournoi'), ep_l)
+    sous = f"Badminton · {e(trn)}{tour} · {e(quand)}"
+    jh, ja = _lien_joueur(h, J, L), _lien_joueur(a, J, L)
+    cible = f"{accueil(L)}#match={e(str(m['id']))}"
+    if sans_resultat:
+        if fr:
+            corps = (f'<h1>{e(h)} – {e(a)}</h1><p class="sub">{sous}</p><div class="panel"><p>Ce match n\'a pas de résultat jugé '
+                     f'(reporté, abandonné ou non joué) : il ne compte pas dans le bilan de l\'algo.</p>'
+                     f'<a class="cta" href="{accueil(L)}">Voir les pronostics du jour</a></div><p>Les joueurs : {jh} · {ja}</p>')
+            titre = f"{h} – {a} : pas de résultat"
+        else:
+            corps = (f'<h1>{e(h)} vs {e(a)}</h1><p class="sub">{sous}</p><div class="panel"><p>This match has no judged result '
+                     f'(postponed, retired or not played): it does not count in the algo’s record.</p>'
+                     f'<a class="cta" href="{accueil(L)}">See today’s predictions</a></div><p>The players: {jh} · {ja}</p>')
+            titre = f"{h} vs {a}: no result"
+        return page(titre, titre, f"{b}/match/{m['id']}", corps, None, indexer=False, L=L)
+    if fr:
+        corps = f"""<h1>{e(h)} – {e(a)} : pronostic</h1>
+<p class="sub">{sous}</p>
+<div class="panel"><h2 style="margin-top:0">Qui va gagner ?</h2><p>L'algo a calculé le % de victoire de chaque joueur pour ce match. Il est publié avant le début sur la page du jour, puis jugé ici après le match : le % annoncé, le résultat et le verdict.</p>
+<a class="cta" href="{cible}">Voir le % de l'algo</a>{BOUTON_PARTAGE}<p><small>Réservé aux abonnés Plus ; le match du jour est offert à tous.</small></p></div>
+<p>Les joueurs : {jh} · {ja}</p>{_lien_tournoi(m, T, L)}
+<p><a href="{b}/matchs">Tous les matchs</a></p>"""
+        titre = f"{h} – {a} : pronostic de l'algo (badminton, {trn}, {j})"
+        desc = f"{h} contre {a}, {trn}, {quand} : qui va gagner ? Le % de victoire de l'algo est publié avant le match, puis jugé après le résultat."
+    else:
+        corps = f"""<h1>{e(h)} vs {e(a)}: prediction</h1>
+<p class="sub">{sous}</p>
+<div class="panel"><h2 style="margin-top:0">Who will win?</h2><p>The algo has computed each player’s win % for this match. It is published before the start on today’s page, then judged here after the match: the announced %, the result and the verdict.</p>
+<a class="cta" href="{cible}">See the algo’s %</a>{BOUTON_SHARE}<p><small>For Plus subscribers; the match of the day is free for everyone.</small></p></div>
+<p>The players: {jh} · {ja}</p>{_lien_tournoi(m, T, L)}
+<p><a href="{b}/matchs">All matches</a></p>"""
+        titre = f"{h} vs {a}: algo prediction (badminton, {trn}, {j})"
+        desc = f"{h} vs {a}, {trn}, {quand}: who will win? The algo’s win % is published before the match, then judged after the result."
+    ld = [{'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': f"{h} – {a}", 'sport': 'Badminton',
+           'startDate': dt.datetime.fromtimestamp(int(m['t']), dt.timezone.utc).isoformat(),
+           'eventStatus': 'https://schema.org/EventScheduled',
+           'competitor': [{'@type': 'Person', 'name': n} for n in joueurs(h) + joueurs(a)],
+           'url': f"{SITE}{b}/match/{m['id']}"}]
+    return page(titre, desc, f"{b}/match/{m['id']}", corps, ld, image=image, L=L)
+
+
 def _periode(t, L):
     du, au = jour(t['debut'], L), jour(t['fin'], L)
     if du == au:
@@ -381,15 +443,74 @@ def page_tournoi(k, t, L='fr'):
     return page(titre, desc, f"{b}/tournoi/{k}", corps, ld, L=L)
 
 
-def index_matchs(recents, L='fr'):
+# 28/11/2026 (paquet 551, Lucas : « une page « Comment l'algo calcule » … en mots simples ») 
+METHODE = {
+    'fr': {
+        'titre': "Badminton : comment l'algo calcule le % de victoire", 'h1': "Comment l'algo calcule",
+        'desc': "Le % de victoire et le score en manches de chaque match de badminton (circuits BWF), expliqués simplement : "
+                "un Elo propre au badminton, appris sur plus de 65 000 matchs, jugé sur chaque match.",
+        'sub': 'Badminton · circuits BWF, simples et doubles',
+        'blocs': [
+            ("Ce que l'algo donne", ["Pour chaque match du jour : le % de victoire de chaque joueur (ou de chaque paire), et le score en manches le plus probable."]),
+            ("D'où vient le %", ["Chaque joueur a une note, comme aux échecs (un « Elo »). Gagner contre un joueur mieux noté fait monter davantage ; perdre contre un joueur moins bien noté fait baisser davantage. L'écart entre les deux notes donne le % de victoire.",
+                                 "Cette note propre au badminton a été apprise sur plus de 65 000 matchs des circuits BWF collectés depuis 2021, et elle est mise à jour après chaque match.",
+                                 "Elle compte la part des points gagnés, pas seulement le vainqueur : gagner 21-19 ou 21-5, ce n'est pas pareil.",
+                                 "En double, chaque joueur a sa propre note : une paire nouvelle profite du passé de ses deux joueurs."]),
+            ("Le score le plus probable", ["Il vient du % de victoire, recalé sur la fréquence réelle des matchs en 3 manches dans chaque épreuve."]),
+            ("Comment on vérifie", ["Chaque réglage a été appris sur 2021–2022, puis jugé une seule fois de 2023 à novembre 2026 : 71 % de bons vainqueurs.",
+                                    "Le pronostic n'est plus modifié à l'heure prévue du match : c'est lui qui est jugé, puis publié avec le résultat sur la page du match. Tous les matchs comptent, erreurs comprises."]),
+            ("Ce qui est gratuit", ["Les résultats, le verdict de l'algo et les pages des matchs, des joueurs et des tournois sont publics. Le % des matchs à venir est réservé aux abonnés Plus ; le match du jour est offert à tous."]),
+        ],
+        'fin': "L'algo est indépendant. Il ne donne aucun conseil de pari.",
+    },
+    'en': {
+        'titre': 'Badminton: how the algo computes the win %', 'h1': 'How the algo computes',
+        'desc': 'The win % and the game score of every badminton match (BWF circuits), explained simply: a badminton Elo '
+                'learned on more than 65,000 matches, judged on every match.',
+        'sub': 'Badminton · BWF circuits, singles and doubles',
+        'blocs': [
+            ('What the algo gives', ['For every match of the day: each player’s (or each pair’s) win %, and the most likely game score.']),
+            ('Where the % comes from', ['Each player has a rating, as in chess (an “Elo”). Beating a higher-rated player raises it more; losing to a lower-rated player lowers it more. The gap between the two ratings gives the win %.',
+                                        'This badminton rating was learned on more than 65,000 BWF matches collected since 2021, and it is updated after every match.',
+                                        'It counts the share of points won, not just the winner: winning 21-19 or 21-5 is not the same.',
+                                        'In doubles, each player has their own rating: a new pair benefits from both players’ history.']),
+            ('The most likely score', ['It comes from the win %, recalibrated on how often matches really go to three games in each event.']),
+            ('How we check', ['Every setting was learned on 2021–2022, then judged once from 2023 to November 2026: 71% of winners found.',
+                              'The prediction is frozen at the scheduled time of the match: that is the one we judge, then publish with the result on the match page. Every match counts, mistakes included.']),
+            ('What is free', ['Results, the algo’s verdict and the match, player and tournament pages are public. The % of upcoming matches is for Plus subscribers; the match of the day is free for everyone.']),
+        ],
+        'fin': 'The algorithm is independent. It gives no betting advice.',
+    },
+}
+
+
+def page_methode(L='fr'):
+    """551 : « Comment l'algo calcule », en mots simples (les mêmes faits que la page du jour)."""
+    M = METHODE['en' if L == 'en' else 'fr']
     b = base(L)
+    blocs = ''.join(f'<h2>{e(t)}</h2>' + ''.join(f'<p>{e(x)}</p>' for x in ps) for t, ps in M['blocs'])
+    voir = "Voir les pronostics du jour" if L != 'en' else "See today’s predictions"
+    corps = (f'<h1>{e(M["h1"])}</h1><p class="sub">{e(M["sub"])}</p><div class="panel">{blocs}<p><small>{e(M["fin"])}</small></p></div>'
+             f'<div class="panel"><a class="cta" href="{accueil(L)}">{voir}</a>{BOUTON_PARTAGE if L != "en" else BOUTON_SHARE}</div>')
+    ld = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': M['titre'], 'inLanguage': 'en' if L == 'en' else 'fr',
+           'url': f"{SITE}{b}/methode"}]
+    return page(M['titre'], M['desc'], f"{b}/methode", corps, ld, L=L)
+
+
+def index_matchs(recents, L='fr', venir=()):
+    b = base(L)
+    vl = ''.join(f'<li><a href="{b}/match/{m["id"]}">{e(m["h"])} {"–" if L != "en" else "vs"} {e(m["a"])}</a> '
+                 f'<small>{e(date_l(m["t"], L))}</small></li>' for m in venir)
+    if vl:                                                     # 548 : les matchs à venir, sans aucun %
+        vl = (f'<h2>Matchs à venir</h2><p class="sub">Le % de l\'algo est sur la page du jour ; le résultat arrive ici après le match.</p><ul class="l">{vl}</ul><h2>Matchs terminés</h2>'
+              if L != 'en' else f'<h2>Upcoming matches</h2><p class="sub">The algo’s % is on today’s page; the result comes here after the match.</p><ul class="l">{vl}</ul><h2>Finished matches</h2>')
     if L != 'en':
         li = ''.join(f'<li><a href="{b}/match/{m["id"]}">{e(m["titre"])}</a> <small>{e(date_l(m["t"], L))}</small></li>' for m in recents)
-        corps = f'<h1>Matchs de badminton terminés</h1><p class="sub">Les {len(recents)} derniers matchs jugés : le % de l\'algo, le résultat, le verdict.</p><ul class="l">{li}</ul>'
+        corps = f'<h1>Matchs de badminton terminés</h1><p class="sub">Les {len(recents)} derniers matchs jugés : le % de l\'algo, le résultat, le verdict.</p>{vl}<ul class="l">{li}</ul>'
         return page('Badminton : matchs terminés et pronostics de l\'algo', 'Les derniers matchs de badminton jugés '
                     '(circuits BWF) : le % de l\'algo avant le match et le résultat.', f'{b}/matchs', corps)
     li = ''.join(f'<li><a href="{b}/match/{m["id"]}">{e(m["titre"])}</a> <small>{e(date_l(m["t"], L))}</small></li>' for m in recents)
-    corps = f'<h1>Finished badminton matches</h1><p class="sub">The latest {len(recents)} judged matches: the algo’s %, the result, the verdict.</p><ul class="l">{li}</ul>'
+    corps = f'<h1>Finished badminton matches</h1><p class="sub">The latest {len(recents)} judged matches: the algo’s %, the result, the verdict.</p>{vl}<ul class="l">{li}</ul>'
     return page('Badminton: finished matches and algo predictions', 'The latest judged badminton matches (BWF circuits): '
                 'the algo’s % before the match and the result.', f'{b}/matchs', corps, L=L)
 
@@ -480,6 +601,21 @@ def _carte(cf, x, carte, maintenant):
         return None
 
 
+def _carte_venir(cf, m, carte):
+    """548 : l'image « Qui va gagner ? » d'un match à venir — aucun chiffre (p_h None). La même adresse reçoit l'image
+    du résultat une fois le match jugé."""
+    if carte is None:
+        return None
+    try:
+        png = carte(m['h'], m['a'], f"{tournoi_fr(m.get('tournoi'), str(m.get('epreuve') or ''))} · {date_fr(m['t'])}", None, None, 'BADMINTON · ' + str(m.get('epreuve') or ''))
+        if not png:
+            return None
+        cf.put(f"site/algo/partage/bad/{m['id']}.png", png, content_type='image/png')
+        return f"/partage/bad/{m['id']}.png"
+    except Exception:  # noqa: BLE001 — une image ratée ne bloque jamais la page
+        return None
+
+
 def _tournoi(T, x):
     """547 : ajoute le match jugé à son tournoi (nom + année) ; la clé du tournoi, ou None (déjà compté, sans nom)."""
     nom = nom_tournoi(x)
@@ -510,10 +646,12 @@ def _valides(L):
     return [x for x in L if 'p_h' in x and x.get('g') in (1, 2)]
 
 
-def publier(cf, juges, maintenant, cle_archive=None, journal=print, signaler=None, carte=None):
+def publier(cf, juges, maintenant, cle_archive=None, journal=print, signaler=None, carte=None, a_venir=None):
     """juges : matchs jugés à ce passage (déjà archivés). Tant que le rattrapage n'est pas fini, on lit l'archive
     (qui contient déjà ces matchs) au lieu de juges. Met à jour les pages, en français et en anglais (547).
     547 : un état déjà rempli avant les tournois et l'anglais relit l'archive une seconde fois, par lots de
+    548 : a_venir (les matchs pas encore commencés, CHAMPS_VENIR seulement) : leur page sans aucun %, à la même
+    adresse que leur future page de résultat ; refaite seulement si l'heure ou le tour change.
     RATTRAPAGE_547, pour les tournois et les pages match des deux langues ; les pages joueur anglaises suivent par lots
     de LOT_JOUEURS_EN. Pendant ce rattrapage, les tournois ne comptent que l'archive (rien deux fois)."""
     brut = cf.get(CLE_ETAT)
@@ -573,6 +711,32 @@ def publier(cf, juges, maintenant, cle_archive=None, journal=print, signaler=Non
         img = _carte(cf, x, carte, maintenant)
         _deux(cf, f"match/{x['id']}", lambda L, x=x, img=img: page_match(x, J, image=img, L=L, T=T))
         nouvelles += [f"{SITE}{base(L)}/match/{x['id']}" for L in LANGUES]
+    # 548 : les matchs à venir — une page sans %, puis la page du résultat la remplace (même adresse)
+    V = E.setdefault('a_venir', {})
+    for i in a_faire:
+        V.pop(str(i), None)
+    ts = maintenant.timestamp()
+    n_v = n_img = 0
+    for m in sorted(a_venir or [], key=lambda m: (m.get('t') or 0, str(m.get('id')))):
+        m = {k: m[k] for k in CHAMPS_VENIR if k in m}
+        if not all(m.get(k) for k in ('id', 't', 'h', 'a')) or int(m['t']) <= ts or m['id'] in a_faire:
+            continue
+        m['t'] = int(m['t'])
+        if V.get(str(m['id'])) == m:
+            continue
+        V[str(m['id'])] = m
+        img = None
+        if n_img < CARTES_VENIR:
+            img = _carte_venir(cf, m, carte)
+            n_img += int(bool(img))
+        _deux(cf, f"match/{m['id']}", lambda L, m=m, img=img: page_a_venir(m, J, L, T, image=img))
+        nouvelles += [f"{SITE}{base(L)}/match/{m['id']}" for L in LANGUES]
+        n_v += 1
+    for i, m in list(V.items()):
+        if m['t'] < ts - A_VENIR_JOURS * 86400:                # jamais jugé : la page le dit, sans être indexée
+            _deux(cf, f"match/{m['id']}", lambda L, m=m: page_a_venir(m, J, L, T, sans_resultat=True))
+            del V[i]
+    venir = sorted((m for m in V.values() if m['t'] > ts), key=lambda m: (m['t'], str(m['id'])))
     n_j = 0
     for k in changes:
         if J[k]['n'] >= MIN_JOUEUR:
@@ -597,17 +761,23 @@ def publier(cf, juges, maintenant, cle_archive=None, journal=print, signaler=Non
             T[k]['maj'] = jour_
             nouvelles += [f"{SITE}{base(L)}/tournoi/{k}" for L in LANGUES]
             n_t += 1
-    if juges or t_changes or E.get('index_le') != jour_ or not E.get('index_547'):
+    if juges or t_changes or n_v or E.get('index_le') != jour_ or not E.get('index_547'):
         for L in LANGUES:
             nouvelles += [f"{SITE}{base(L)}/matchs", f"{SITE}{base(L)}/joueurs", f"{SITE}{base(L)}/tournois"]
-        _deux(cf, 'matchs', lambda L: index_matchs(R[:INDEX_MATCHS], L))
+        _deux(cf, 'matchs', lambda L: index_matchs(R[:INDEX_MATCHS], L, venir[:300]))
         _deux(cf, 'joueurs', lambda L: index_joueurs(J, L))
         _deux(cf, 'tournois', lambda L: index_tournois(T, L))
+        _deux(cf, 'methode', page_methode)                    # 551
+        rech = {j['nom']: k for k, j in J.items() if j['n'] >= MIN_JOUEUR}   # 549 : les fiches, pour la recherche
+        cf.put(CLE_RECHERCHE, json.dumps(rech, ensure_ascii=False, separators=(',', ':'), sort_keys=True).encode('utf-8'),
+               content_type='application/json; charset=utf-8')
         limite = maintenant.timestamp() - SITEMAP_JOURS * 86400
         paire = lambda c, d: [(c, d), ('/en' + c, d)]  # noqa: E731
         ch = [(BASE, jour_)]
-        for n in ('matchs', 'joueurs', 'tournois'):
+        for n in ('matchs', 'joueurs', 'tournois', 'methode'):   # 551 : + méthode
             ch += paire(f'{BASE}/{n}', jour_)
+        for m in venir:                                       # 548 : les matchs à venir (page sans %)
+            ch += paire(f"{BASE}/match/{m['id']}", jour_)
         for k, t in sorted(T.items(), key=lambda kv: -kv[1]['fin']):
             if t['n'] >= MIN_TOURNOI:
                 ch += paire(f"{BASE}/tournoi/{k}", t.get('maj') or jour_)
@@ -621,7 +791,7 @@ def publier(cf, juges, maintenant, cle_archive=None, journal=print, signaler=Non
         E['index_le'] = jour_
         E['index_547'] = True
     cf.put(CLE_ETAT, json.dumps(E, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type='application/json')
-    journal(f"  pages : {len(a_faire)} matchs, {n_j} joueurs, {n_t} tournois mis à jour (français et anglais), "
+    journal(f"  pages : {len(a_faire)} matchs, {n_v} à venir, {n_j} joueurs, {n_t} tournois mis à jour (français et anglais), "
             f"{sum(1 for j in J.values() if j['n'] >= MIN_JOUEUR)} pages joueur, "
             f"{sum(1 for t in T.values() if t['n'] >= MIN_TOURNOI)} pages tournoi en tout"
             + ('' if E.get('rattrapage_fini') else ' (rattrapage en cours)')
@@ -632,4 +802,4 @@ def publier(cf, juges, maintenant, cle_archive=None, journal=print, signaler=Non
             signaler(nouvelles[:10000])
         except Exception:  # noqa: BLE001 — jamais bloquant
             journal('  pages : signalement IndexNow impossible ce passage')
-    return {'matchs': len(a_faire), 'joueurs': n_j, 'tournois': n_t, 'signalees': len(nouvelles)}
+    return {'matchs': len(a_faire), 'a_venir': n_v, 'joueurs': n_j, 'tournois': n_t, 'signalees': len(nouvelles)}
