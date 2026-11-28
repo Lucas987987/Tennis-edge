@@ -4375,13 +4375,14 @@ function majBoutonTiroirs(){
 // l'algo, favoris…) et une minute de présence quand l'onglet est visible, puis envoie ces seuls totaux au plus une fois
 // par minute (et en quittant la page). Ni cookie, ni identifiant, ni stockage dans le navigateur ; la provenance n'est
 // que le nom du site d'où l'on arrive. Seulement sur gamesetalgo.com.
-var STAT = { e: {}, f: {}, m: 0, envoye: false, dernierFiche: null, vus: {} };      // var : appelable sans risque avant cette ligne
+var STAT = { e: {}, f: {}, m: 0, envoye: false, dernierFiche: null, vus: {}, h: false };      // var : appelable sans risque avant cette ligne
 function stat(type, n = 1){ if (!STAT) return; STAT.e[type] = (STAT.e[type] || 0) + n; }
 function statFiche(uid, verrou){ if (!STAT || !uid || STAT.dernierFiche === uid) return; STAT.dernierFiche = uid; STAT.f[uid] = (STAT.f[uid] || 0) + 1; stat(verrou ? 'fiche_verrouillee' : 'fiche'); }
 function statEnvoyer(balise){
   if (!/(^|\.)gamesetalgo\.com$/.test(location.hostname)) return;
+  if (!STAT.h) return;                                               // 536 : rien n'est envoyé avant un signe humain
   if (!Object.keys(STAT.e).length && !Object.keys(STAT.f).length && !STAT.m) return;
-  const b = { e: STAT.e, f: STAT.f, m: STAT.m, l: L };
+  const b = { e: STAT.e, f: STAT.f, m: STAT.m, l: L, h: 1 };
   if (!STAT.envoye) { try { const d = document.referrer ? new URL(document.referrer).hostname : ''; if (d && d !== location.hostname) b.r = d; } catch(e) { /* rien */ } }
   STAT.e = {}; STAT.f = {}; STAT.m = 0; STAT.envoye = true;
   const corps = JSON.stringify(b);
@@ -4389,6 +4390,16 @@ function statEnvoyer(balise){
   fetch('/stats/evt', { method: 'POST', body: corps, headers: { 'Content-Type': 'application/json' }, keepalive: true, credentials: 'omit' }).catch(() => {});
 }
 setInterval(() => { if (document.visibilityState === 'visible') STAT.m = Math.min(2, STAT.m + 1); statEnvoyer(false); }, 60000);
+// 28/11/2026 (paquet 536, Lucas : « nettoyer les statistiques ») — SIGNE HUMAIN : un toucher, un clic, une touche ou un
+// défilement réels (isTrusted), ou 20 s d'onglet visible ; jamais un navigateur piloté (navigator.webdriver). Avant ce
+// signe, rien n'est envoyé : les robots qui parcourent le site ne font plus ni visiteurs, ni pays, ni actions.
+(function(){
+  if (navigator.webdriver) return;
+  let vis = 0;
+  const humain = () => { if (STAT.h) return; STAT.h = true; stat('accueil'); statEnvoyer(false); };
+  ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'].forEach(n => addEventListener(n, e => { if (e.isTrusted) humain(); }, { passive: true }));
+  const t = setInterval(() => { if (STAT.h) return clearInterval(t); if (document.visibilityState === 'visible' && ++vis >= 4) humain(); }, 5000);
+})();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') statEnvoyer(true); });
 document.addEventListener('click', e => { if (e.target.closest('.circuits [data-circuit]')) stat('filtre_circuit'); }, true);
 try {

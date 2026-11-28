@@ -348,21 +348,25 @@ test('478 : canal Telegram du site, pouls horaire des visites (seulement s’il 
   // pouls : rien s'il n'y a personne ; un message dès qu'il y a de nouveaux visiteurs ; pas deux fois les mêmes
   const now = Date.parse('2026-11-27T15:10:00Z'), n0 = tg.length;
   assert.equal((await V.poulsVisites(env, now)).envoye, false);
-  C.m.set('stats/visites/2026-11-27.json', JSON.stringify({ jour: '2026-11-27', vues: 9, u: ['a', 'b', 'c'] }));
+  // 536 : le pouls compte les humains (stats/evenements) ; les robots seulement rappelés
+  C.m.set('stats/visites/2026-11-27.json', JSON.stringify({ jour: '2026-11-27', vues: 9, u: ['a', 'b', 'c', 'r1', 'r2'] }));
+  C.m.set('stats/evenements/2026-11-27.json', JSON.stringify({ jour: '2026-11-27', e: {}, u: ['a', 'b', 'c'], actifs: 3 }));
   let r = await V.poulsVisites(env, now);
   assert.equal(r.nouveaux, 3);
-  assert.match(tg.at(-1).text, /\+3 visiteurs \(à 16:10\) · aujourd'hui : 3 visiteurs, 9 ouvertures de page/);
+  assert.match(tg.at(-1).text, /\+3 visiteurs humains \(à 16:10\) · aujourd'hui : 3 humains · temps moyen 0 min · 5 en comptant les robots/);
   assert.equal((await V.poulsVisites(env, now + 3600e3)).envoye, false);
-  C.m.set('stats/visites/2026-11-27.json', JSON.stringify({ jour: '2026-11-27', vues: 12, u: ['a', 'b', 'c', 'd'] }));
+  C.m.set('stats/visites/2026-11-27.json', JSON.stringify({ jour: '2026-11-27', vues: 12, u: ['a', 'b', 'c', 'd', 'r1', 'r2', 'r3'] }));
+  assert.equal((await V.poulsVisites(env, now + 5400e3)).envoye, false);           // un robot de plus : rien
+  C.m.set('stats/evenements/2026-11-27.json', JSON.stringify({ jour: '2026-11-27', e: {}, u: ['a', 'b', 'c', 'd'], actifs: 4 }));
   r = await V.poulsVisites(env, now + 7200e3);
   assert.equal(r.nouveaux, 1);
-  assert.match(tg.at(-1).text, /\+1 visiteur \(/);
+  assert.match(tg.at(-1).text, /\+1 visiteur humain \(/);
   assert.equal(tg.length, n0 + 2);
   // bilan de la veille
   C.m.set('stats/visites/2026-11-26.json', JSON.stringify({ jour: '2026-11-26', vues: 30, uniques: 11 }));
   await V.bilanVeille(env, now);
   assert.match(tg.at(-1).text, /bilan d'hier \(26\/11\)/);
-  assert.match(tg.at(-1).text, /Visiteurs : 11 \(30 ouvertures de page\)/);
+  assert.match(tg.at(-1).text, /Robots compris : 11 visiteurs \(30 ouvertures de page\)/);
   assert.match(tg.at(-1).text, /Fondateurs : \d+ \/ 100/);
   void mails;
 });
@@ -389,11 +393,11 @@ test('479 : compteurs anonymes — liste fermée, bornes, une fois par visiteur 
   assert.deepEqual(n.e, { fiche: 50 }); assert.deepEqual(Object.keys(n.f), ['2026-11-27_a_b']); assert.equal(n.m, 2); assert.equal(n.r, 'x.com');
   assert.equal(V.nettoyerEvenements({ r: 'https://x.com/abc' }).r, null);
   // robots ignorés
-  assert.equal(await V.compterEvenements(req('Googlebot'), env, { e: { fiche: 1 } }), false);
+  assert.equal(await V.compterEvenements(req('Googlebot'), env, { e: { fiche: 1 }, h: 1 }), false);
   // deux envois du même visiteur : l'appareil, le pays et la provenance ne comptent qu'une fois
-  assert.equal(await V.compterEvenements(req(), env, { e: { fiche: 1, simulation: 1 }, f: { '2026-11-27_a_b': 1 }, m: 1, r: 't.co', l: 'fr' }), true);
-  await V.compterEvenements(req(), env, { e: { fiche: 2 }, f: { '2026-11-27_a_b': 1 }, m: 1, l: 'fr' });
-  await V.compterEvenements(req('Mozilla/5.0 (Windows NT 10.0)', '5.6.7.8'), env, { e: { direct_3d: 1 }, m: 1, l: 'en' });
+  assert.equal(await V.compterEvenements(req(), env, { e: { fiche: 1, simulation: 1 }, f: { '2026-11-27_a_b': 1 }, m: 1, r: 't.co', l: 'fr', h: 1 }), true);
+  await V.compterEvenements(req(), env, { e: { fiche: 2 }, f: { '2026-11-27_a_b': 1 }, m: 1, l: 'fr', h: 1 });
+  await V.compterEvenements(req('Mozilla/5.0 (Windows NT 10.0)', '5.6.7.8'), env, { e: { direct_3d: 1 }, m: 1, l: 'en', h: 1 });
   const jour = new Date().toISOString().slice(0, 10);
   const s = JSON.parse(C.m.get(`stats/evenements/${jour}.json`));
   assert.equal(s.e.fiche, 3); assert.equal(s.e.simulation, 1); assert.equal(s.e.direct_3d, 1); assert.equal(s.f['2026-11-27_a_b'], 2);
@@ -403,7 +407,7 @@ test('479 : compteurs anonymes — liste fermée, bornes, une fois par visiteur 
   assert.ok(!JSON.stringify(s).includes('1.2.3.4'));                                   // jamais l'adresse
   // le bilan lit ces totaux
   const L = V.lignesEvenements(s).join('\n');
-  assert.match(L, /Temps : 3 min en tout · 2 min en moyenne \(2 visiteurs actifs\)/);
+  assert.match(L, /Temps : 3 min en tout · 2 min en moyenne \(2 visiteurs humains\)/);
   assert.match(L, /Fiches de match ouvertes : 3 · les plus vues : A B \(2\)/);
   assert.match(L, /Provenance : t\.co 50 %, direct 50 %/);
   // le lendemain : plus d'empreintes, les totaux restent
@@ -810,4 +814,47 @@ test('532 : alertes à traiter aussi par e-mail (ADMIN_EMAIL), adresse en clair 
   assert.ok(p.indexOf('Demandes en attente') < p.indexOf('Entonnoir'));
   assert.match(p, /function attente\(\)/);
   assert.doesNotThrow(() => new Function(p.split('<script>')[1].split('</script>')[0]));
+});
+
+test('536 : seuls les humains comptent — sans signe humain, écarté ; pages ouvertes côté serveur à part (robots compris)', async () => {
+  const { env, C } = monde();
+  const V = await import('./ventes.js');
+  const req = (ua = 'Mozilla/5.0 (Linux; Android 14) Mobile', ip = '9.9.9.9') => {
+    const r = new Request(SITE + '/stats/evt', { method: 'POST', headers: { 'User-Agent': ua, 'CF-Connecting-IP': ip } });
+    Object.defineProperty(r, 'cf', { value: { country: 'BR' } });
+    return r;
+  };
+  const jour = new Date().toISOString().slice(0, 10), lire = () => JSON.parse(C.m.get(`stats/evenements/${jour}.json`));
+  assert.equal(await V.compterEvenements(req(), env, { e: { fiche: 1 }, m: 1 }), false);             // pas de h:1
+  let s = lire();
+  assert.equal(s.ecartes, 1); assert.equal(s.actifs, 0); assert.deepEqual(s.pays, {}); assert.equal(s.e.fiche, undefined);
+  assert.equal(V.nettoyerEvenements({ e: { accueil: 1, accueil_tt: 1, accueil_bad: 1 }, h: 1 }).h, true);
+  assert.equal(await V.compterEvenements(req(), env, { e: { accueil: 1 }, h: 1 }), true);
+  s = lire(); assert.equal(s.actifs, 1); assert.equal(s.e.accueil, 1); assert.deepEqual(s.pays, { BR: 1 });
+  // aspirateurs connus : refusés
+  assert.equal(await V.compterEvenements(req('python-requests/2.31'), env, { e: { fiche: 1 }, h: 1 }), false);
+  assert.equal(await V.compterEvenements(req('Mozilla/5.0 HeadlessChrome/120'), env, { e: { fiche: 1 }, h: 1 }), false);
+  // ouverture d'une page match par le serveur : seulement dans « bruts »
+  const r = new Request(SITE + '/match/2026-11-27_a_b', { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0)' } });
+  await worker.fetch(r, env, { waitUntil(p) { return p; } });
+  await new Promise((ok) => setTimeout(ok, 20));
+  s = lire();
+  assert.equal(s.bruts.page_match, 1); assert.equal(s.e.page_match, undefined); assert.equal(s.actifs, 1);
+  const L = V.lignesEvenements(s).join('\n');
+  assert.match(L, /Sans signe humain \(robots compris, non comptés plus haut\) : ouvertures — pages match 1 · envois écartés 1/);
+  assert.match(L, /accueil tennis 1/);
+  // entonnoir : ligne des humains
+  const en = await V.entonnoir(env);
+  assert.equal(en.fenetres[1].humains, 1);
+  // bilan de la veille : humains d'abord
+  C.m.set('stats/evenements/2026-11-26.json', JSON.stringify({ jour: '2026-11-26', actifs: 3, e: {}, bruts: { page_joueur: 40 } }));
+  C.m.set('stats/visites/2026-11-26.json', JSON.stringify({ jour: '2026-11-26', vues: 30, uniques: 11 }));
+  const tg = [], av = globalThis.fetch;
+  globalThis.fetch = async (u, o) => { if (String(u).includes('telegram')) { tg.push(JSON.parse(o.body)); return new Response('{}'); } return av(u, o); };
+  env.TELEGRAM_TOKEN = 't'; env.TELEGRAM_CHAT_ID = '1';
+  await V.bilanVeille(env, Date.parse('2026-11-27T07:17:00Z'));
+  globalThis.fetch = av;
+  assert.match(tg.at(-1).text, /Visiteurs humains : 3/);
+  assert.match(tg.at(-1).text, /Robots compris : 11 visiteurs \(30 ouvertures de page\)/);
+  assert.match(tg.at(-1).text, /pages joueur 40/);
 });
