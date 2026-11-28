@@ -19,6 +19,7 @@
 <meta property="og:type" content="website"><meta property="og:image" content="https://gamesetalgo.com/partage.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>
+.m.vise{outline:2px solid #D4FF3A;outline-offset:3px;border-radius:12px}
 @font-face{font-family:"Bungee";font-weight:400;font-display:swap;src:url(polices/bungee-400.woff2) format("woff2")}
 @font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(polices/barlow-400.woff2) format("woff2")}
 @font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(polices/barlow-600.woff2) format("woff2")}
@@ -117,6 +118,7 @@ footer{color:var(--dim);font-size:.8rem;margin-top:24px}
   <div class="reg">
     <a class="btn" href="/" id="l-tennis">Tennis</a>
     <a class="btn" href="/badminton" id="l-bad">Badminton</a>
+    <a class="btn" href="/recherche" aria-label="Chercher un joueur / Find a player" title="Chercher un joueur / Find a player">🔍</a>
     <button class="btn" id="b-lang" type="button">EN</button>
     <button class="btn" id="b-theme" type="button" aria-label="Thème">◐</button>
   </div>
@@ -175,6 +177,7 @@ const T={
   fd:"Les 100 premiers comptes confirmés sont fondateurs, automatiquement : l'accès Plus à 9,99 € par mois, à vie, tant que chaque mois est renouvelé au plus tard 7 jours après la fin du précédent. Rien à réserver : crée ton compte et confirme ton adresse.",
   creer:'Créer un compte',connexion:'Se connecter',abonner:"S'abonner",
   methodeT:'Comment ça marche',
+  methodeLien:'Tout savoir sur le calcul →',
   methode:"Un Elo propre au tennis de table, appris sur plus de 1,4 million de matchs collectés depuis 2021 et mis à jour après chaque match, donne le % de victoire. Le score le plus probable vient d’une simulation manche par manche ancrée sur ce %, recalée sur la fréquence réelle de chaque score dans la ligue. Chaque réglage a été appris sur une période, puis jugé une seule fois sur la suivante. L’algo est indépendant. Le pronostic n’est plus modifié à l’heure prévue du match : c’est lui qui est jugé.",
   maj:d=>`Mis à jour le ${d}.`,
   pied:"Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).",
@@ -218,6 +221,7 @@ const T={
   fd:"The first 100 confirmed accounts are founders, automatically: Plus access at €9.99 a month, for life, as long as each month is renewed no later than 7 days after the previous one ends. Nothing to reserve: create your account and confirm your address.",
   creer:'Create an account',connexion:'Log in',abonner:'Subscribe',
   methodeT:'How it works',
+  methodeLien:'All about the calculation →',
   methode:'A table tennis Elo, learned on more than 1.4 million matches collected since 2021 and updated after every match, gives the win %. The most likely score comes from a game-by-game simulation anchored on that %, recalibrated on how often each score really happens in the league. Every setting was learned on one period, then judged once on the next. The algorithm is independent. The prediction is frozen at the scheduled start time: that is the one we judge.',
   maj:d=>`Updated ${d}.`,
   pied:'This site gives no betting advice. Sports betting is for adults only. Gambling carries risks: debt, isolation, addiction. In France, call 09 74 75 13 13 for help.',
@@ -375,7 +379,8 @@ function bilan(){const L=T[lang],B=(D.bilan||{})[ligue];let h=`<h2>${L.bilanT}</
 function rendre(){const L=T[lang];document.documentElement.lang=lang;
   $('titre').innerHTML=L.titre;$('sous').textContent=L.sous;$('b-lang').textContent=lang==='fr'?'EN':'FR';
   $('pied').textContent=L.pied;$('methode').innerHTML=`<h2 style="margin-top:0">${L.methodeT}</h2><p style="margin:0">${esc(L.methode)}</p>`
-    +(D&&D.modele&&(D.modele.changements||[]).length?`<p class="note" style="margin:8px 0 0">${esc(L.nouveautes)}</p>`:'');
+    +(D&&D.modele&&(D.modele.changements||[]).length?`<p class="note" style="margin:8px 0 0">${esc(L.nouveautes)}</p>`:'')
+    +`<p style="margin:8px 0 0"><a href="${lang==='en'?'/en':''}/tennis-de-table/methode">${esc(L.methodeLien)}</a></p>`;   // 551
   if(!D){$('contenu').innerHTML=`<p class="vide">${L.charge}</p>`;return;}
   $('maj').textContent=L.maj(dateLongue(D.genere_le));
   $('bandeau').innerHTML=D.acces==='plus'?'':`<div class="panel plus"><p>${esc(L.bandeau)}</p><a class="btn" href="#plus">${L.sabonner}</a></div>`;
@@ -393,7 +398,11 @@ function rendre(){const L=T[lang];document.documentElement.lang=lang;
   if(!M.length)h+=`<p class="vide">${FILTRE?esc(L.favVide):L.aucun}</p>`;
   if(FILTRE&&MOI&&MOI.compte&&(FAV.j.size||FAV.m.size))h+=`<p class="note">${esc(L.favNotif)}</p>`;
   $('bilan-haut').innerHTML=bilan();                 // 509 (Lucas) : le bilan en haut de la page
-  $('contenu').innerHTML=h;}
+  $('contenu').innerHTML=h;allerMatch();}
+// 548 : arrivée depuis la page d'un match à venir (…#match=<numéro>) : la carte du match, mise en avant, une fois
+var VISE=(String(location.hash).match(/^#match=(\d{1,14})$/)||[])[1]||null;
+function allerMatch(){if(!VISE||!D)return;const x=document.querySelector('.m[data-id="'+VISE+'"]');VISE=null;
+  if(x){x.classList.add('vise');try{x.scrollIntoView({block:'center'});}catch(e){}}}
 
 // 509 (Lucas : « il faut retrouver ça sur la page de l'algo tennis de table ») — l'accès Plus, comme sur la page du
 // tennis : tarifs lus dans le compte (/compte/api/moi), tableau gratuit / Plus, offre fondateurs. Le compte se crée et

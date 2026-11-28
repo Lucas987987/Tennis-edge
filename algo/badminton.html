@@ -19,6 +19,7 @@
 <meta property="og:type" content="website"><meta property="og:image" content="https://gamesetalgo.com/partage.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>
+.m.vise{outline:2px solid #D4FF3A;outline-offset:3px;border-radius:12px}
 @font-face{font-family:"Bungee";font-weight:400;font-display:swap;src:url(polices/bungee-400.woff2) format("woff2")}
 @font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(polices/barlow-400.woff2) format("woff2")}
 @font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(polices/barlow-600.woff2) format("woff2")}
@@ -116,6 +117,7 @@ footer{color:var(--dim);font-size:.8rem;margin-top:24px}
   <div class="reg">
     <a class="btn" href="/" id="l-tennis">Tennis</a>
     <a class="btn" href="/tennis-de-table" id="l-tt">Ping</a>
+    <a class="btn" href="/recherche" aria-label="Chercher un joueur / Find a player" title="Chercher un joueur / Find a player">🔍</a>
     <button class="btn" id="b-lang" type="button">EN</button>
     <button class="btn" id="b-theme" type="button" aria-label="Thème">◐</button>
   </div>
@@ -166,6 +168,7 @@ const T={
   fd:"Les 100 premiers comptes confirmés sont fondateurs, automatiquement : l'accès Plus à 9,99 € par mois, à vie, tant que chaque mois est renouvelé au plus tard 7 jours après la fin du précédent. Rien à réserver : crée ton compte et confirme ton adresse.",
   creer:'Créer un compte',connexion:'Se connecter',abonner:"S'abonner",
   methodeT:'Comment ça marche',
+  methodeLien:'Tout savoir sur le calcul →',
   methode:"Un Elo propre au badminton, appris sur plus de 65 000 matchs des circuits BWF collectés depuis 2021 et mis à jour après chaque match, donne le % de victoire. Le score en manches le plus probable vient de ce %, recalé sur la fréquence réelle des matchs en 3 manches par épreuve. Il compte la part des points gagnés, pas seulement le vainqueur, et en double chaque joueur a sa propre note : une paire nouvelle profite du passé de ses deux joueurs. Chaque réglage a été appris sur 2021–2022, puis jugé une seule fois de 2023 à novembre 2026 : 71 % de bons vainqueurs. L’algo est indépendant. Le pronostic n’est plus modifié à l’heure prévue du match : c’est lui qui est jugé.",
   maj:d=>`Mis à jour le ${d}.`,
   pied:"Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).",
@@ -204,6 +207,7 @@ const T={
   fd:"The first 100 confirmed accounts are founders, automatically: Plus access at €9.99 a month, for life, as long as each month is renewed no later than 7 days after the previous one ends. Nothing to reserve: create your account and confirm your address.",
   creer:'Create an account',connexion:'Log in',abonner:'Subscribe',
   methodeT:'How it works',
+  methodeLien:'All about the calculation →',
   methode:'A badminton Elo, learned on more than 65,000 BWF matches collected since 2021 and updated after every match, gives the win %. The most likely game score comes from that %, recalibrated on how often matches really go to three games in each event. It counts the share of points won, not just the winner, and in doubles each player has their own rating: a new pair benefits from both players’ history. Every setting was learned on 2021–2022, then judged once from 2023 to November 2026: 71% of winners found. The algorithm is independent. The prediction is frozen at the scheduled time: that is the one we judge.',
   maj:d=>`Updated ${d}.`,
   pied:'This site gives no betting advice. Sports betting is for adults only. Gambling carries risks: debt, isolation, addiction. In France, call 09 74 75 13 13 for help.',
@@ -359,7 +363,7 @@ function bilan(){const L=T[lang],B=(D.bilan||{})[onglet];let h=`<h2>${L.bilanT}$
 
 function rendre(){const L=T[lang];document.documentElement.lang=lang;
   $('titre').innerHTML=L.titre;$('sous').textContent=L.sous;$('b-lang').textContent=lang==='fr'?'EN':'FR';
-  $('pied').textContent=L.pied;$('methode').innerHTML=`<h2 style="margin-top:0">${L.methodeT}</h2><p style="margin:0">${esc(L.methode)}</p>`;
+  $('pied').textContent=L.pied;$('methode').innerHTML=`<h2 style="margin-top:0">${L.methodeT}</h2><p style="margin:0">${esc(L.methode)}</p>`+`<p style="margin:8px 0 0"><a href="${lang==='en'?'/en':''}/badminton/methode">${esc(L.methodeLien)}</a></p>`;   // 551
   if(!D){$('contenu').innerHTML=`<p class="vide">${L.charge}</p>`;return;}
   $('maj').textContent=L.maj(dateLongue(D.genere_le));
   $('bandeau').innerHTML=D.acces==='plus'?'':`<div class="panel plus"><p>${esc(L.bandeau)}</p><a class="btn" href="#plus">${L.sabonner}</a></div>`;
@@ -379,7 +383,11 @@ function rendre(){const L=T[lang];document.documentElement.lang=lang;
   if(!M.length)h+=`<p class="vide">${FILTRE?esc(L.favVide):L.aucun}</p>`;
   if(FILTRE&&MOI&&MOI.compte&&(FAV.j.size||FAV.m.size))h+=`<p class="note">${esc(L.favNotif)}</p>`;
   $('bilan-haut').innerHTML=bilan();
-  $('contenu').innerHTML=h;}
+  $('contenu').innerHTML=h;allerMatch();}
+// 548 : arrivée depuis la page d'un match à venir (…#match=<numéro>) : la carte du match, mise en avant, une fois
+var VISE=(String(location.hash).match(/^#match=(\d{1,14})$/)||[])[1]||null;
+function allerMatch(){if(!VISE||!D)return;const x=document.querySelector('.m[data-id="'+VISE+'"]');VISE=null;
+  if(x){x.classList.add('vise');try{x.scrollIntoView({block:'center'});}catch(e){}}}
 
 function rendPlus(){const L=T[lang],z=$('plus');
   if(!D||D.acces==='plus'){z.hidden=true;return;}

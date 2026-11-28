@@ -225,6 +225,26 @@ def matchs_a_venir(donnees, deja, maintenant=None):
 
 
 # 25/11/2026 (paquet 438) : « Performance des joueurs » — l'algo face à ce joueur (historique, ne change aucun %)
+# 28/11/2026 (paquet 550, Lucas : « pages face-à-face au tennis (« Sinner – Alcaraz ») ») : l'historique des matchs
+# analysés entre deux joueurs, avec le % de l'algo et le verdict de chacun ; le prochain match entre eux, sans aucun %.
+T['fr']['face'] = dict(
+    titre='{a} – {b} : face-à-face et pronostics de l\'algo', h1='{a} – {b} : face-à-face',
+    desc="{a} contre {b} : leurs {n} matchs analysés par l'algo ({va} – {vb}), le % annoncé avant chaque match et le verdict.",
+    sub='{n} matchs analysés par l\'algo · {a} {va} – {vb} {b}', trouve="L'algo a trouvé le vainqueur de {k} de ces {n} matchs.",
+    note="Peu de matchs : un historique à lire match par match, pas un bilan de l'algo.", matchs='Leurs matchs',
+    prochain='Leur prochain match', prochain_note="Le % de l'algo pour ce match est sur sa page, réservé aux abonnés Plus "
+    "(le match du jour est offert à tous).", tout='Tout leur face-à-face →', liste='Face-à-face',
+    titre_liste='Face-à-face : les duels analysés par l\'algo', desc_liste="Les face-à-face entre joueurs de tennis : chaque match analysé, "
+    "le % de l'algo et le verdict.", sub_liste="Les duels d'au moins {n} matchs analysés.")
+T['en']['face'] = dict(
+    titre='{a} vs {b}: head-to-head and algo predictions', h1='{a} vs {b}: head-to-head',
+    desc='{a} vs {b}: their {n} matches analysed by the algo ({va} – {vb}), the % given before each match and the verdict.',
+    sub='{n} matches analysed by the algo · {a} {va} – {vb} {b}', trouve='The algo picked the winner in {k} of these {n} matches.',
+    note='Few matches: a history to read match by match, not a record of the algo.', matchs='Their matches',
+    prochain='Their next match', prochain_note='The algo’s % for this match is on its page, for Plus subscribers '
+    '(the match of the day is free for everyone).', tout='Full head-to-head →', liste='Head-to-head',
+    titre_liste='Head-to-head: the duels analysed by the algo', desc_liste='Head-to-heads between tennis players: every analysed match, '
+    'the algo’s % and the verdict.', sub_liste='Duels with at least {n} analysed matches.')
 T['fr']['perf'] = dict(
     titre='Performance des joueurs', sous="Ce que l'algorithme annonçait pour {n}, contre ce qui est arrivé — ses {k} derniers matchs analysés.",
     annonce='annoncé en moyenne', victoires='victoires réelles', ecart='victoire{s} {sens} que prévu', plus='de plus', moins='de moins',
@@ -379,7 +399,8 @@ footer a,footer p a{color:var(--dim);font-weight:400;text-decoration:none}footer
 header{flex-wrap:wrap;row-gap:8px}header>a:first-of-type{white-space:nowrap}
 .th{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-left:auto}
 .th button{background:transparent;color:var(--dim);border:0;font:600 .78rem Barlow,system-ui;padding:6px 9px;cursor:pointer;min-height:32px}
-.th button[aria-pressed="true"]{background:var(--ball);color:var(--cta-txt)}"""
+.th button[aria-pressed="true"]{background:var(--ball);color:var(--cta-txt)}
+.ch{flex:1 1 100%;margin:0}.ch input{width:100%;font:inherit;font-size:.95rem;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}"""
 
 
 def pre(L):
@@ -423,7 +444,7 @@ def bascule_theme(L):
 
 # 28/11/2026 (paquet 536) : la page compte sa visite (anonyme, sans cookie) seulement après un signe humain — toucher,
 # clic, touche, défilement réels ou 20 s visible ; jamais un navigateur piloté. Les robots ne font plus les statistiques.
-HUMAIN_JS = "(function(){var p=location.pathname,m=p.match(/^\\/(?:en\\/)?(?:(tennis-de-table|badminton)\\/)?(match|joueur|tournoi|bilan|grand-chelem)\\//),t=m?'page_'+m[2]+(m[1]==='tennis-de-table'?'_tt':m[1]==='badminton'?'_bad':''):/^\\/tennis-de-table\\/?$/.test(p)?'accueil_tt':/^\\/badminton\\/?$/.test(p)?'accueil_bad':'';if(!t||navigator.webdriver||!/(^|\\.)gamesetalgo\\.com$/.test(location.hostname))return;var ok=0,v=0;function go(){if(ok)return;ok=1;var b={e:{},h:1,l:document.documentElement.lang==='en'?'en':'fr'};b.e[t]=1;try{var d=document.referrer?new URL(document.referrer).hostname:'';if(d&&d!==location.hostname)b.r=d}catch(x){}var c=JSON.stringify(b);try{if(navigator.sendBeacon&&navigator.sendBeacon('/stats/evt',new Blob([c],{type:'application/json'})))return}catch(x){}fetch('/stats/evt',{method:'POST',body:c,headers:{'Content-Type':'application/json'},keepalive:true,credentials:'omit'}).catch(function(){})}['pointerdown','touchstart','keydown','wheel','scroll'].forEach(function(n){addEventListener(n,function(x){if(x.isTrusted)go()},{passive:true})});var i=setInterval(function(){if(ok)return clearInterval(i);if(document.visibilityState==='visible'&&++v>=4)go()},5000)})();"
+HUMAIN_JS = "(function(){var p=location.pathname,m=p.match(/^\\/(?:en\\/)?(?:(tennis-de-table|badminton)\\/)?(match|joueur|tournoi|bilan|grand-chelem|face-a-face)\\//),t=m?'page_'+m[2]+(m[1]==='tennis-de-table'?'_tt':m[1]==='badminton'?'_bad':''):/^\\/tennis-de-table\\/?$/.test(p)?'accueil_tt':/^\\/badminton\\/?$/.test(p)?'accueil_bad':'';if(!t||navigator.webdriver||!/(^|\\.)gamesetalgo\\.com$/.test(location.hostname))return;var ok=0,v=0;function go(){if(ok)return;ok=1;var b={e:{},h:1,l:document.documentElement.lang==='en'?'en':'fr'};b.e[t]=1;try{var d=document.referrer?new URL(document.referrer).hostname:'';if(d&&d!==location.hostname)b.r=d}catch(x){}var c=JSON.stringify(b);try{if(navigator.sendBeacon&&navigator.sendBeacon('/stats/evt',new Blob([c],{type:'application/json'})))return}catch(x){}fetch('/stats/evt',{method:'POST',body:c,headers:{'Content-Type':'application/json'},keepalive:true,credentials:'omit'}).catch(function(){})}['pointerdown','touchstart','keydown','wheel','scroll'].forEach(function(n){addEventListener(n,function(x){if(x.isTrusted)go()},{passive:true})});var i=setInterval(function(){if(ok)return clearInterval(i);if(document.visibilityState==='visible'&&++v>=4)go()},5000)})();"
 # 537 : bouton « Partager » des pages match et tournoi — le partage du téléphone, sinon le lien copié ; compté (anonyme)
 PARTAGE = {'fr': ('Partager', 'Lien copié'), 'en': ('Share', 'Link copied')}
 PARTAGE_JS = ("(function(){document.querySelectorAll('[data-partage]').forEach(function(x){x.addEventListener('click',function(){"
@@ -436,6 +457,15 @@ PARTAGE_JS = ("(function(){document.querySelectorAll('[data-partage]').forEach(f
 def bouton_partage(L):
     p, ok = PARTAGE.get(L, PARTAGE['fr'])
     return f'<button class="part" type="button" data-partage data-ok="✓ {e(ok)}">📤 {e(p)}</button>'
+
+
+def bloc_cherche(L):
+    """549 : la recherche de joueur (tennis, tennis de table, badminton) — un formulaire simple, sans script : la page
+    /recherche ouvre directement la fiche si un seul joueur correspond."""
+    fr = L == 'fr'
+    return (f'<form class="ch" action="{"/recherche" if fr else "/en/recherche"}" role="search"><input type="search" name="q" '
+            f'placeholder="{"🔍 Chercher un joueur (tennis, ping-pong, badminton)" if fr else "🔍 Find a player (tennis, table tennis, badminton)"}" '
+            f'aria-label="{"Chercher un joueur" if fr else "Find a player"}" enterkeyhint="search" autocomplete="off"></form>')
 
 
 def page(L, titre, description, chemin, corps, ld=None, og='article', indexer=True, script='', image=None):
@@ -458,7 +488,7 @@ def page(L, titre, description, chemin, corps, ld=None, og='article', indexer=Tr
 <meta property="og:locale" content="{'fr_FR' if L == 'fr' else 'en_GB'}"><meta property="og:image" content="{SITE}{e(image or '/partage.png')}">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/icone-192.png">{lds}
 <style>{CSS}</style></head><body><div class="w">
-<header><span class="b" aria-hidden="true"></span><a href="{accueil}">Game Set Algo</a><a class="lg" href="{e(pre(autre) + chemin)}" hreflang="{autre}">{e(t['autre_langue'])}</a>{bascule_theme(L)}</header>
+<header><span class="b" aria-hidden="true"></span><a href="{accueil}">Game Set Algo</a><a class="lg" href="{e(pre(autre) + chemin)}" hreflang="{autre}">{e(t['autre_langue'])}</a>{bascule_theme(L)}{bloc_cherche(L)}</header>
 {corps}
 <footer><p><a href="{accueil}">{e(t['accueil'])}</a> · <a href="{p}/matchs">{e(t['matchs'])}</a> · <a href="{p}/joueurs">{e(t['joueurs'])}</a> · <a href="{p}/tournois">{e(t['tournois'])}</a> · <a href="{p}/bilans">{e(t['bilans'])}</a> · <a href="/methode.html{'' if L == 'fr' else '?lang=en'}">{e(t['methode'])}</a> · <a href="/#mentions">{e(t['mentions'])}</a> · <a href="/#cgv">{e(t['cgv'])}</a></p>
 <p>{e(t['pied'])}</p></footer>
@@ -519,6 +549,17 @@ class Site:
         self.duels = collections.defaultdict(list)
         for m in matchs:
             self.duels[frozenset((m['home'], m['away']))].append(m)
+        # 550 : une page par face-à-face d'au moins MIN_FACE matchs (les deux noms dans l'ordre alphabétique)
+        self.faces, self.face_de = {}, {}
+        for k, ms in sorted(self.duels.items(), key=lambda kv: sorted(kv[0])):
+            if len(k) != 2 or len(ms) < MIN_FACE:
+                continue
+            a, b = sorted(k)
+            s = f"{slug(a)}-vs-{slug(b)}"
+            if not slug(a) or not slug(b) or s in self.faces:
+                continue
+            self.faces[s] = {'a': a, 'b': b, 'matchs': sorted(ms, key=lambda m: (str(m['debut']), m['uid']), reverse=True)}
+            self.face_de[k] = s
 
     def lien_j(self, n, L):
         return f'<a href="{pre(L)}/joueur/{self.slugs_j[n]}">{e(n)}</a>' if n in self.slugs_j else e(n)
@@ -573,6 +614,9 @@ def page_match(m, S, L):
     liens = ''
     if duel:
         liens += f"<h2>{e(t['face_a_face'])}</h2><ul class=\"l\">{''.join(_li_match(x, L, e(x.get('tournoi') or '') + ' · ') for x in duel)}</ul>"
+    fs = S.face_de.get(frozenset((h, a)))
+    if fs:                                                     # 550 : la page du face-à-face
+        liens += f'<p><a href="{pre(L)}/face-a-face/{fs}">{e(T[L]["face"]["tout"])}</a></p>'
     if autres:
         liens += f"<h2>{e(t['meme_tournoi'])}</h2><ul class=\"l\">{''.join(_li_match(x, L) for x in autres)}</ul>"
     sem = semaine(m)
@@ -708,6 +752,9 @@ def page_a_venir(m, S, L):
     duel = S.duels.get(frozenset((h, a))) or []
     face = (f"<h2>{e(V['face'])}</h2><ul class=\"l\">{''.join(_li_match(x, L, e(x.get('tournoi') or '') + ' · ') for x in duel)}</ul>"
             if duel else '')
+    fs = S.face_de.get(frozenset((h, a)))
+    if fs:                                                     # 550 : la page du face-à-face
+        face += f'<p><a href="{pre(L)}/face-a-face/{fs}">{e(T[L]["face"]["tout"])}</a></p>'
     corps = f"""<h1>{e(V['h1'].format(h=h, a=a))}</h1>
 <p class="sub">{e(tour)}{' · ' + e(circ) if circ.lower() not in tour.lower() else ''} · {e(surf)} · {e(V['le_'].format(d=date, hh=heure))} (UTC)</p>
 <div class="panel venir"><h2 style="margin-top:0">{e(V['calcule'])}</h2><p>{e(V['calcule_p'])}</p><ul class="crit">{crit}</ul>
@@ -815,6 +862,46 @@ def page_joueur(nom, S, L):
     ld = {'@context': 'https://schema.org', '@type': 'Person', 'name': nom, 'url': f"{SITE}{pre(L)}/joueur/{S.slugs_j[nom]}"}
     return page(L, titre, desc, f"/joueur/{S.slugs_j[nom]}", corps, [ld, _fil(L, [(t['joueurs'], '/joueurs'), (nom, f"/joueur/{S.slugs_j[nom]}")])],
                 og='profile', indexer=S.indexable(nom), script=FAV_JOUEUR)
+
+
+def page_face(s, S, L):
+    """550 : le face-à-face de deux joueurs : leurs matchs analysés (le % annoncé, le verdict), leur prochain match
+    (sans aucun %), les liens vers leurs pages."""
+    t, F = T[L], T[L]['face']
+    f = S.faces[s]
+    a, b, ms = f['a'], f['b'], f['matchs']
+    va = sum(1 for m in ms if vainqueur(m) == a)
+    vb = sum(1 for m in ms if vainqueur(m) == b)
+    k, n = _trouves(ms)
+    venir = [m for m in S.a_venir if {m['home'], m['away']} == {a, b}]
+    bloc_v = ''
+    if venir:
+        V = t['venir']
+        li_v = ''.join(f'<li><a href="{pre(L)}/match/{m["uid"]}">{e(V["vs"].format(h=m["home"], a=m["away"]))}</a> '
+                       f'<small>{e(m.get("tournoi") or "")} · {e(date_txt(m.get("debut"), L))}</small></li>' for m in venir[:3])
+        bloc_v = f'<div class="panel venir"><h2 style="margin-top:0">{e(F["prochain"])}</h2><ul class="l">{li_v}</ul><p><small>{e(F["prochain_note"])}</small></p></div>'
+    trouve = f'<p>{e(F["trouve"].format(k=k, n=n))}</p>' if n else ''
+    corps = f"""<h1>{e(F['h1'].format(a=a, b=b))}</h1><p class="sub">{e(F['sub'].format(n=len(ms), a=a, b=b, va=va, vb=vb))}</p>
+{bloc_v}<div class="panel">{trouve}<p><small>{e(F['note'])}</small></p></div>
+<h2>{e(F['matchs'])}</h2><ul class="l">{''.join(_li_annonce(m, S, L) for m in ms)}</ul>
+<p>{S.lien_j(a, L)} · {S.lien_j(b, L)}</p>
+<div class="panel"><p>{e(t['cta_txt'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a>{bouton_partage(L)}</div>
+<p><a href="{pre(L)}/face-a-face">{e(F['liste'])}</a> · <a href="{pre(L)}/matchs">{e(t['retour_matchs'])}</a></p>"""
+    titre = F['titre'].format(a=a, b=b)
+    desc = F['desc'].format(a=a, b=b, n=len(ms), va=va, vb=vb)
+    ld = {'@context': 'https://schema.org', '@type': 'WebPage', 'name': titre, 'url': f"{SITE}{pre(L)}/face-a-face/{s}",
+          'about': [{'@type': 'Person', 'name': a}, {'@type': 'Person', 'name': b}]}
+    return page(L, titre, desc, f"/face-a-face/{s}", corps, [ld, _fil(L, [(F['liste'], '/face-a-face'), (F['h1'].format(a=a, b=b), f"/face-a-face/{s}")])])
+
+
+def page_faces(L, S):
+    """550 : la liste des face-à-face, du plus fourni au moins fourni."""
+    F = T[L]['face']
+    L_ = sorted(S.faces.items(), key=lambda kv: (-len(kv[1]['matchs']), kv[0]))
+    li = ''.join(f'<li><a href="{pre(L)}/face-a-face/{s}">{e(T[L]["venir"]["vs"].format(h=f["a"], a=f["b"]))}</a> '
+                 f'<small>{e(T[L]["nb_matchs"].format(n=len(f["matchs"])))}</small></li>' for s, f in L_)
+    corps = f"<h1>{e(F['liste'])}</h1><p class=\"sub\">{e(F['sub_liste'].format(n=MIN_FACE))}</p><ul class=\"l\">{li}</ul>"
+    return page(L, F['titre_liste'], F['desc_liste'], '/face-a-face', corps, og='website')
 
 
 def _trouves(ms):
@@ -1007,6 +1094,7 @@ def page_index(L, quoi, S):
 # JOURS_IMAGES derniers jours, avec leur % déjà public ; à venir, SANS aucun %), dans les deux langues. Les pages plus
 # anciennes gardent l'image générique (le worker la sert aussi si une image manque).
 JOURS_IMAGES = 3
+MIN_FACE = 2                                                   # 550 : matchs analysés pour une page face-à-face
 
 
 def images_matchs(S, dossier, jour, racine=None):
@@ -1080,6 +1168,12 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None):
         for g in grands_chelems_ouverts(jour):                 # 540 : pages des Grands Chelems
             _ecrire(d, f"grand-chelem/{g['slug']}.html", page_grand_chelem(g, S, L, jour))
             entrees.append((f"{p}/grand-chelem/{g['slug']}", jour))
+        for s, f in S.faces.items():                         # 550 : face-à-face
+            _ecrire(d, f"face-a-face/{s}.html", page_face(s, S, L))
+            entrees.append((f"{p}/face-a-face/{s}", str(f['matchs'][0]['debut'])[:10]))
+        if S.faces:
+            _ecrire(d, 'face-a-face.html', page_faces(L, S))
+            entrees.append((f"{p}/face-a-face", jour))
         for quoi in ('matchs', 'joueurs', 'tournois', 'bilans'):
             _ecrire(d, f"{quoi}.html", page_index(L, quoi, S))
             entrees.append((f"{p}/{quoi}", jour))
@@ -1096,7 +1190,7 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None):
             perf[n] = [x['n'], x['annonce_moyen'], x['victoires'], x['fiabilite']]
     _ecrire(dossier, 'joueurs_perf.json', json.dumps(perf, ensure_ascii=False, separators=(',', ':'), sort_keys=True))
     construire.dernier = {'a_venir': len(S.a_venir), 'matchs': len(S.matchs), 'joueurs': sum(1 for n in S.slugs_j if S.indexable(n)), 'tournois': len(S.editions),
-                          'semaines': len(S.semaines), 'adresses': len(entrees)}
+                          'semaines': len(S.semaines), 'faces': len(S.faces), 'adresses': len(entrees)}
     return len(S.matchs), construire.dernier['joueurs']
 
 
