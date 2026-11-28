@@ -558,13 +558,13 @@ export function mailDemande(u, d, c, url) {
     pay: banque ? 'Pour la finaliser, fais un virement :' : `Les coordonnées du virement t'arrivent par e-mail très vite. Ta référence : ${ref}.`,
     ri: "Pour que l'accès s'ouvre dès réception du virement, coche les deux cases « accès immédiat » dans la section Plus.",
     fin: "Rien ne se renouvelle tout seul. Tu peux annuler ta demande dans la section Plus tant qu'elle n'est pas payée.", cgv: 'Conditions de vente',
-    aide: "Un problème ? Dans « Mon compte », touche « Un problème ? Écris-nous » : on te répond par e-mail." }
+    aide: "Un problème ? Réponds simplement à cet e-mail (support@gamesetalgo.com), ou touche « Un problème ? Écris-nous » dans « Mon compte »." }
     : { sujet: `Your subscription request: ${lib[d.formule]}, ${m}`,
       intro: `Thank you! Your Plus access request is saved: ${lib[d.formule]}, ${m}${d.fondateur ? ' (founder price)' : ''}.`,
       pay: banque ? 'To complete it, make a bank transfer:' : `Transfer details will reach you by email very soon. Your reference: ${ref}.`,
       ri: 'For access to open as soon as the transfer arrives, tick the two "immediate access" boxes in the Plus section.',
       fin: 'Nothing renews by itself. You can cancel your request in the Plus section until it is paid.', cgv: 'Terms of sale',
-      aide: 'A problem? In "My account", tap "A problem? Write to us": we reply by email.' };
+      aide: 'A problem? Just reply to this email (support@gamesetalgo.com), or tap "A problem? Write to us" in "My account".' };
   const lienCgv = url.replace(/\/$/, '') + '/#cgv';
   const html = cadreMail({ lang: fr ? 'fr' : 'en', surtitre: fr ? "Demande d'abonnement" : 'Subscription request', titre: T.sujet, site: url,
     corps: MAIL_P(ESC(T.intro)) + MAIL_P(ESC(T.pay)) + (banque ? MAIL_BOITE(banque.map(ESC)) : '') + (d.acces_immediat ? '' : MAIL_FORT(ESC(T.ri))),

@@ -141,6 +141,9 @@ export const ESC = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 // CADRE COMMUN de tous les e-mails, aux couleurs du site : nuit #0E0A24, panneau #1B1342, balle #D4FF3A, cyan #2EE6FF,
 // rose #FF4FAE. Tableaux et styles en ligne (seule mise en page fiable dans Gmail, Outlook, Hotmail). Le premier lien de
 // l'e-mail reste le bouton (le logo n'est pas un lien). Aucune cote, aucune promesse de gain.
+// 28/11/2026 (paquet 545, Lucas : « une adresse mail dédiée au projet ») : support@gamesetalgo.com (Cloudflare Email
+// Routing vers la boîte de Lucas) — en pied de chaque e-mail, adresse de réponse des e-mails, mentions légales.
+export const SUPPORT = 'support@gamesetalgo.com';
 export const MAIL_P = (t) => `<p style="margin:0 0 14px;color:#F4F1FF;font-size:15px;line-height:1.55">${t}</p>`;
 export const MAIL_FORT = (t) => `<p style="margin:0 0 14px;color:#D4FF3A;font-size:15px;line-height:1.55;font-weight:bold">${t}</p>`;
 export const MAIL_BOITE = (lignes) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 16px"><tr><td bgcolor="#0E0A24" style="background:#0E0A24;border:1px solid #3A2F6E;border-radius:12px;padding:14px 16px;font-family:Menlo,Consolas,monospace;font-size:14px;line-height:1.7;color:#F4F1FF">${lignes.join('<br>')}</td></tr></table>`;
@@ -163,7 +166,7 @@ ${surtitre ? `<p style="margin:0 0 6px;color:#2EE6FF;font-size:12px;font-weight:
 <h1 style="margin:0 0 16px;color:#F4F1FF;font-size:24px;line-height:1.25">${ESC(titre)}</h1>
 ${corps}${btn}</td></tr>
 ${apres ? `<tr><td style="padding:14px 0 0">${apres}</td></tr>` : ''}
-<tr><td style="padding:18px 6px 0;color:#ABA3D6;font-size:12px;line-height:1.6">${pied.filter(Boolean).join('<br>')}${pied.filter(Boolean).length ? '<br>' : ''}<a href="${ESC(s_)}/#cgv" style="color:#ABA3D6">${fr ? 'Conditions de vente' : 'Terms of sale'}</a> · <a href="${ESC(s_)}/" style="color:#ABA3D6">gamesetalgo.com</a></td></tr>
+<tr><td style="padding:18px 6px 0;color:#ABA3D6;font-size:12px;line-height:1.6">${pied.filter(Boolean).join('<br>')}${pied.filter(Boolean).length ? '<br>' : ''}${fr ? 'Une question ? ' : 'A question? '}<a href="mailto:${SUPPORT}" style="color:#ABA3D6">${SUPPORT}</a><br><a href="${ESC(s_)}/#cgv" style="color:#ABA3D6">${fr ? 'Conditions de vente' : 'Terms of sale'}</a> · <a href="${ESC(s_)}/" style="color:#ABA3D6">gamesetalgo.com</a></td></tr>
 </table></td></tr></table></body></html>`;
 }
 export function messageMail(but, url, lang) {
@@ -244,10 +247,12 @@ export async function envoyerMail(env, a, m) {
   if (!(await quotaJour(env))) return { ok: false, raison: 'quota' };
   const exp = String(env.MAIL_EXPEDITEUR || 'Game Set Algo <noreply@gamesetalgo.com>');
   const mm = /^(.*)<([^>]+)>$/.exec(exp);
+  const rep_ = String(env.MAIL_REPONSE || SUPPORT).trim();          // 545 : « Répondre » mène au support
   const r = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: { 'api-key': env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ sender: mm ? { name: mm[1].trim(), email: mm[2].trim() } : { email: exp }, to: [{ email: a }],
+      ...(rep_.includes('@') && a !== rep_ ? { replyTo: { email: rep_, name: 'Game Set Algo' } } : {}),
       subject: m.sujet, htmlContent: m.html, textContent: m.texte }),
   });
   return { ok: r.ok, raison: r.ok ? null : 'brevo_' + r.status };

@@ -18,4 +18,4 @@ def test_serveur_et_admin():
     assert 'MSG_MAX = 1000, MSG_PAR_JOUR = 3' in c
     assert '<b>Messages des clients</b>' in c and "'/compte/admin/api/messages'" in c
     assert "comptes/messages/${u.id}/" in c                          # effacés avec le compte
-    assert 'Un problème ? Dans « Mon compte »' in lire('workers/algo/ventes.js')
+    assert 'Un problème ? Réponds simplement à cet e-mail' in lire('workers/algo/ventes.js')   # 545
