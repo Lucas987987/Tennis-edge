@@ -35,4 +35,4 @@ def test_inscription_retient_le_joueur():
     assert 'function traiterSuivre(){' in i and "const CLE_SUIVRE = 'gsa_suivre';" in i
     assert "else if (traiterSuivre()) {" in i and "Date.now() - x.t < 7 * 864e5" in i
     assert "/^tt:/.test(cle) ? '/tennis-de-table' : /^bad:/.test(cle) ? '/badminton'" in i
-    assert "'suivre', 'suivre_ok']);" in lire('workers/algo/ventes.js')
+    assert "'suivre', 'suivre_ok', 'recherche'" in lire('workers/algo/ventes.js')   # 549 : + recherche
