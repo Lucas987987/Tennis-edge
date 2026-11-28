@@ -49,18 +49,21 @@ export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donne
   '/tennis-de-table': 'tennis-de-table.html', '/tennis-de-table.html': 'tennis-de-table.html', '/table-tennis': 'tennis-de-table.html',
   // 27/11/2026 (paquet 520) : la page du badminton (indépendante) ; ses données : /bad.json (RESERVES)
   '/badminton': 'badminton.html', '/badminton.html': 'badminton.html',
+  // 28/11/2026 (paquet 549) : la recherche de joueur (trois sports) et les listes des fiches du ping et du badminton
+  '/recherche': 'recherche.html', '/en/recherche': 'recherche.html', '/recherche.html': 'recherche.html',
+  '/tt_joueurs.json': 'tt_joueurs.json', '/bad_joueurs.json': 'bad_joueurs.json',
   '/icone-512.png': 'icone-512.png', '/icone-maskable-512.png': 'icone-maskable-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png' };
 export const POLICES = /^\/polices\/[a-z0-9-]{3,40}\.woff2$/;
 // 24/11/2026 (paquet 418) : une page par match terminé et par joueur (scripts/pages_seo.py, publiées par pages.yml)
-export const PAGES_SEO = /^\/(?:(?:en\/)?(?:match\/[a-z0-9_-]{5,140}|joueur\/[a-z0-9-]{1,90}|tournoi\/[a-z0-9-]{1,140}|bilan\/\d{4}-s\d{2}|grand-chelem\/[a-z0-9-]{3,80})|(?:en\/)?(?:tennis-de-table|badminton)\/(?:match\/\d{1,14}|joueur\/[a-z0-9-]{1,100}|tournoi\/[a-z0-9-]{1,100}))$/;   // 521 : + badminton ; 540 : + grand-chelem ; 547 : + anglais et compétitions (tennis de table, badminton)
+export const PAGES_SEO = /^\/(?:(?:en\/)?(?:match\/[a-z0-9_-]{5,140}|joueur\/[a-z0-9-]{1,90}|tournoi\/[a-z0-9-]{1,140}|bilan\/\d{4}-s\d{2}|grand-chelem\/[a-z0-9-]{3,80}|face-a-face\/[a-z0-9-]{3,200})|(?:en\/)?(?:tennis-de-table|badminton)\/(?:match\/\d{1,14}|joueur\/[a-z0-9-]{1,100}|tournoi\/[a-z0-9-]{1,100}))$/;   // 521 : + badminton ; 540 : + grand-chelem ; 547 : + anglais et compétitions (tennis de table, badminton) ; 550 : + face-à-face
 // 28/11/2026 (paquet 537) : image de partage d'un match (pages_seo.py ; tennis de table, badminton : leurs scripts).
 // Absente (match trop ancien) : l'image générique. Cache court : l'image d'un match à venir change quand il est joué.
 export const PARTAGE_IMG = /^\/(?:en\/)?partage\/(?:match|tt|bad)\/[a-z0-9_-]{1,140}\.png$/;
 // 27/11/2026 (paquet 514) : tennis de table — une page par match terminé et par joueur (tennis_de_table/pages_tt.py,
 // envoyées à R2 par le workflow horaire), leurs index et leur plan /sitemap-tt.xml
 export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
-  ['matchs', 'joueurs', 'tournois', 'bilans'].map(n => [`${p}/${n}`, `${p.slice(1)}${p ? '/' : ''}${n}.html`]))
-  .concat(['', '/en'].flatMap(p => ['tennis-de-table', 'badminton'].flatMap(sp => ['matchs', 'joueurs', 'tournois']
+  ['matchs', 'joueurs', 'tournois', 'bilans', 'face-a-face'].map(n => [`${p}/${n}`, `${p.slice(1)}${p ? '/' : ''}${n}.html`]))   // 550 : + face-à-face
+  .concat(['', '/en'].flatMap(p => ['tennis-de-table', 'badminton'].flatMap(sp => ['matchs', 'joueurs', 'tournois', 'methode']   // 551 : + méthode
     .map(n => [`${p}/${sp}/${n}`, `${p.slice(1)}${p ? '/' : ''}${sp}/${n}.html`])))));   // 514 ; 521 ; 547 : + anglais, compétitions
 // 391 : le script et la feuille de style de la page, sortis à la publication (scripts/decouper_page.py) ; leur nom
 // contient l'empreinte de leur contenu : gardés un an par le navigateur
@@ -887,7 +890,7 @@ export default {
     }
     // 479 : pages match / joueur / tournoi / bilan ouvertes (totaux du jour)
     if (req.method === 'GET' && MARQUES.has(url.hostname) && PAGES_SEO.test(url.pathname) && ctx && ctx.waitUntil) {
-      const m_ = url.pathname.match(/^\/(?:en\/)?(tennis-de-table\/|badminton\/)?(match|joueur|tournoi|bilan)\//);   // 547 : + /en/ du tennis de table et du badminton
+      const m_ = url.pathname.match(/^\/(?:en\/)?(tennis-de-table\/|badminton\/)?(match|joueur|tournoi|bilan|face-a-face)\//);   // 550 : + face-à-face   // 547 : + /en/ du tennis de table et du badminton
       const t_ = m_ && (m_[2] + (m_[1] === 'tennis-de-table/' ? '_tt' : m_[1] === 'badminton/' ? '_bad' : ''));
       // 536 : ouverture brute (robots compris), à part ; la page elle-même envoie « page_… » après un signe humain
       if (t_) ctx.waitUntil(compterOuverture(req, env, 'page_' + t_).catch(() => {}));

@@ -506,6 +506,13 @@ def signaler_indexnow(journal=print):
     return signaler
 
 
+def matchs_a_venir(complet, maintenant, champs):
+    """548 : les matchs pas encore commencés, réduits aux champs d'une page à venir (jamais le % ni le score)."""
+    ts = int(maintenant.timestamp())
+    return [{k: m[k] for k in champs if k in m} for m in complet.get('matchs') or []
+            if m.get('statut') == A_VENIR and int(m.get('t') or 0) > ts]
+
+
 def cartes_partage(journal=print):
     """539 (Lucas : « plus de visibilité ») : l'image de partage des pages match (scripts/images_partage.py, Pillow),
     la même que pour le tennis. Seulement dans le workflow (CARTES_ACTIF=1) : jamais depuis les tests."""
@@ -567,7 +574,8 @@ def passage(racine, client, cf, maintenant=None, journal=print):
     try:                                              # 521 : pages de référencement (matchs terminés, joueurs)
         import pages_badminton
         pages_badminton.publier(cf, archives, maintenant, CLE_ARCHIVE, journal, signaler=signaler_indexnow(journal),
-                                carte=cartes_partage(journal))
+                                carte=cartes_partage(journal),
+                                a_venir=matchs_a_venir(complet, maintenant, pages_badminton.CHAMPS_VENIR))   # 548 : pages à venir, sans %
     except Exception as ex:  # noqa: BLE001 — les pages ne doivent jamais bloquer les pronostics
         journal(f'  pages : non publiées ce passage ({type(ex).__name__})')
     cf.put(CLE_ETAT, _json(etat), content_type='application/json')
