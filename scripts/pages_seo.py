@@ -426,14 +426,14 @@ def bascule_theme(L):
 
 # 28/11/2026 (paquet 536) : la page compte sa visite (anonyme, sans cookie) seulement après un signe humain — toucher,
 # clic, touche, défilement réels ou 20 s visible ; jamais un navigateur piloté. Les robots ne font plus les statistiques.
-HUMAIN_JS = "(function(){var p=location.pathname,m=p.match(/^\\/(?:en\\/)?(?:(tennis-de-table|badminton)\\/)?(match|joueur|tournoi|bilan)\\//),t=m?'page_'+m[2]+(m[1]==='tennis-de-table'?'_tt':m[1]==='badminton'?'_bad':''):/^\\/tennis-de-table\\/?$/.test(p)?'accueil_tt':/^\\/badminton\\/?$/.test(p)?'accueil_bad':'';if(!t||navigator.webdriver||!/(^|\\.)gamesetalgo\\.com$/.test(location.hostname))return;var ok=0,v=0;function go(){if(ok)return;ok=1;var b={e:{},h:1,l:document.documentElement.lang==='en'?'en':'fr'};b.e[t]=1;try{var d=document.referrer?new URL(document.referrer).hostname:'';if(d&&d!==location.hostname)b.r=d}catch(x){}var c=JSON.stringify(b);try{if(navigator.sendBeacon&&navigator.sendBeacon('/stats/evt',new Blob([c],{type:'application/json'})))return}catch(x){}fetch('/stats/evt',{method:'POST',body:c,headers:{'Content-Type':'application/json'},keepalive:true,credentials:'omit'}).catch(function(){})}['pointerdown','touchstart','keydown','wheel','scroll'].forEach(function(n){addEventListener(n,function(x){if(x.isTrusted)go()},{passive:true})});var i=setInterval(function(){if(ok)return clearInterval(i);if(document.visibilityState==='visible'&&++v>=4)go()},5000)})();"
+HUMAIN_JS = "(function(){var p=location.pathname,m=p.match(/^\\/(?:en\\/)?(?:(tennis-de-table|badminton)\\/)?(match|joueur|tournoi|bilan|grand-chelem)\\//),t=m?'page_'+m[2]+(m[1]==='tennis-de-table'?'_tt':m[1]==='badminton'?'_bad':''):/^\\/tennis-de-table\\/?$/.test(p)?'accueil_tt':/^\\/badminton\\/?$/.test(p)?'accueil_bad':'';if(!t||navigator.webdriver||!/(^|\\.)gamesetalgo\\.com$/.test(location.hostname))return;var ok=0,v=0;function go(){if(ok)return;ok=1;var b={e:{},h:1,l:document.documentElement.lang==='en'?'en':'fr'};b.e[t]=1;try{var d=document.referrer?new URL(document.referrer).hostname:'';if(d&&d!==location.hostname)b.r=d}catch(x){}var c=JSON.stringify(b);try{if(navigator.sendBeacon&&navigator.sendBeacon('/stats/evt',new Blob([c],{type:'application/json'})))return}catch(x){}fetch('/stats/evt',{method:'POST',body:c,headers:{'Content-Type':'application/json'},keepalive:true,credentials:'omit'}).catch(function(){})}['pointerdown','touchstart','keydown','wheel','scroll'].forEach(function(n){addEventListener(n,function(x){if(x.isTrusted)go()},{passive:true})});var i=setInterval(function(){if(ok)return clearInterval(i);if(document.visibilityState==='visible'&&++v>=4)go()},5000)})();"
 # 537 : bouton « Partager » des pages match et tournoi — le partage du téléphone, sinon le lien copié ; compté (anonyme)
 PARTAGE = {'fr': ('Partager', 'Lien copié'), 'en': ('Share', 'Link copied')}
 PARTAGE_JS = ("(function(){document.querySelectorAll('[data-partage]').forEach(function(x){x.addEventListener('click',function(){"
-              "var u=location.href.split('#')[0],t=document.title;try{var c=JSON.stringify({e:{partage:1},h:1});"
-              "if(/(^|\\.)gamesetalgo\\.com$/.test(location.hostname)&&navigator.sendBeacon)navigator.sendBeacon('/stats/evt',new Blob([c],{type:'application/json'}))}catch(z){}"
-              "if(navigator.share){navigator.share({title:t,url:u}).catch(function(){});return}"
-              "if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){x.textContent=x.getAttribute('data-ok')})})})})();")
+              "var u=location.href.split('#')[0],t=document.title,ok=function(){try{var c=JSON.stringify({e:{partage:1},h:1});"
+              "if(/(^|\\.)gamesetalgo\\.com$/.test(location.hostname)&&navigator.sendBeacon)navigator.sendBeacon('/stats/evt',new Blob([c],{type:'application/json'}))}catch(z){}};"
+              "if(navigator.share){navigator.share({title:t,url:u}).then(ok).catch(function(){});return}"
+              "if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){ok();x.textContent=x.getAttribute('data-ok')})})})})();")
 
 
 def bouton_partage(L):
@@ -849,6 +849,89 @@ def page_tournoi(s, S, L):
     return page(L, titre, desc, f"/tournoi/{s}", corps, ld)
 
 
+# 28/11/2026 (paquet 540, Lucas : « préparer l'Open d'Australie ») — UNE PAGE PAR GRAND CHELEM, en ligne dès
+# GC_AVANT jours avant les qualifications (Google a le temps de la trouver) et gardée ensuite (archive) : dates, ce que
+# l'algo montre, les matchs à venir (JAMAIS de %), les matchs joués (le % annoncé, juste ou non), le bilan du tournoi,
+# et l'inscription gratuite pour suivre ses joueurs. Dates vérifiées (site officiel) avant d'ajouter un tournoi ici.
+GC_AVANT = 60
+GRANDS_CHELEMS = [
+    {'slug': 'open-australie-2027', 'nom': {'fr': "Open d'Australie 2027", 'en': 'Australian Open 2027'},
+     'motif': re.compile(r'australian open|open d.australie', re.I), 'qualifs': '2027-01-11', 'debut': '2027-01-17',
+     'fin': '2027-01-31', 'lieu': 'Melbourne Park', 'surface': 'Hard'},
+]
+GC_T = {
+    'fr': {'titre': '{n} : les pronostics de l\'algo, match par match', 'h1': '{n} : les pronostics de l\'algo',
+           'desc': '{n} : le % de victoire de chaque match calculé par un algorithme indépendant, le bilan du tournoi '
+                   'et chaque résultat, erreurs comprises.',
+           'dates': 'Qualifications du {q} au {d0} · tableau final du {d} au {f}',
+           'avant': 'Le tournoi commence dans {j} jour{s}. Chaque match y sera simulé 20 000 fois : % de victoire, score le '
+                    'plus probable, scénario. Le % de chaque match devient public dès qu\'il commence, et tout reste dans le '
+                    'bilan, erreurs comprises.',
+           'pendant': 'Le tournoi est en cours : les matchs du jour sont sur la page d\'accueil, avec le % de l\'algo.',
+           'apres': 'Le tournoi est terminé : voici chaque match et ce que l\'algo avait annoncé.',
+           'suivre': 'Suis tes joueurs pendant le tournoi : mets-les en favoris et reçois les alertes de leurs matchs. Compte gratuit.',
+           'suivre_cta': 'Créer mon compte gratuit', 'jour_cta': 'Les matchs du jour',
+           'a_venir': 'Matchs à venir', 'joues': 'Matchs joués', 'bilan': 'L\'algo a trouvé le vainqueur de {k} matchs sur {n} ({p}).',
+           'tournoi': 'Tous les matchs du tournoi'},
+    'en': {'titre': '{n}: the algorithm\'s predictions, match by match', 'h1': '{n}: the algorithm\'s predictions',
+           'desc': '{n}: the win % of every match from an independent algorithm, the tournament record and every result, '
+                   'misses included.',
+           'dates': 'Qualifying {q} to {d0} · main draw {d} to {f}',
+           'avant': 'The tournament starts in {j} day{s}. Every match will be simulated 20,000 times: win %, most likely '
+                    'score, scenario. Each match\'s % becomes public as soon as it starts, and everything stays in the '
+                    'record, misses included.',
+           'pendant': 'The tournament is on: today\'s matches are on the home page, with the algorithm\'s %.',
+           'apres': 'The tournament is over: here is every match and what the algorithm had predicted.',
+           'suivre': 'Follow your players during the tournament: add them to your favourites and get alerts on their matches. Free account.',
+           'suivre_cta': 'Create my free account', 'jour_cta': 'Today\'s matches',
+           'a_venir': 'Upcoming matches', 'joues': 'Played matches', 'bilan': 'The algorithm found the winner of {k} matches out of {n} ({p}).',
+           'tournoi': 'All the tournament\'s matches'},
+}
+
+
+def grands_chelems_ouverts(jour):
+    return [g for g in GRANDS_CHELEMS
+            if jour >= (dt.date.fromisoformat(g['qualifs']) - dt.timedelta(days=GC_AVANT)).isoformat()]
+
+
+def _du_gc(g, m):
+    d = str(m.get('debut') or '')[:10]
+    return bool(g['motif'].search(str(m.get('tournoi') or ''))) and g['qualifs'] <= d <= g['fin']
+
+
+def page_grand_chelem(g, S, L, jour):
+    t, G = T[L], GC_T[L]
+    n = g['nom'][L]
+    j = (dt.date.fromisoformat(g['qualifs']) - dt.date.fromisoformat(jour)).days
+    etat = G['avant'].format(j=j, s='s' if j > 1 else '') if j > 0 else (G['apres'] if jour > g['fin'] else G['pendant'])
+    joues = sorted((m for m in S.matchs if _du_gc(g, m)), key=lambda m: str(m['debut']), reverse=True)
+    venir = sorted((m for m in S.a_venir if _du_gc(g, m)), key=lambda m: str(m['debut']))
+    k, nb = _trouves(joues)
+    dates = G['dates'].format(q=date_txt(g['qualifs'], L), d0=date_txt((dt.date.fromisoformat(g['debut']) - dt.timedelta(days=1)).isoformat(), L),
+                              d=date_txt(g['debut'], L), f=date_txt(g['fin'], L))
+    surf = t['surfaces'].get(g['surface'], g['surface'])
+    accueil = '/' if L == 'fr' else '/?lang=en'
+    li_v = ''.join(f'<li><a href="{pre(L)}/match/{m["uid"]}">{e(m["home"])} – {e(m["away"])}</a> '
+                   f'<small>{e(date_txt(m.get("debut"), L))} · {e(str(m.get("debut") or "")[11:16])} UTC</small></li>' for m in venir[:60])
+    bloc_v = f'<h2>{e(G["a_venir"])}</h2><ul class="l">{li_v}</ul>' if venir else ''   # Python 3.11 : pas de barre oblique inverse dans un {…}
+    bloc_j = ''
+    if nb:
+        li_j = ''.join(_li_annonce(m, S, L) for m in joues[:200])
+        bloc_j = (f'<h2>{e(G["joues"])}</h2><div class="panel"><p><b>{e(G["bilan"].format(k=k, n=nb, p=pc(k / nb, L)))}</b></p></div>'
+                  f'<ul class="l">{li_j}</ul>')
+    inscr = '/?compte=inscription' if L == 'fr' else '/?lang=en&compte=inscription'
+    corps = f"""<h1>{e(G['h1'].format(n=n))}</h1>
+<p class="sub">{e(g['lieu'])} · {e(surf)} · {e(dates)}</p>
+<div class="panel"><p>{e(etat)}</p><a class="cta" href="{accueil}">{e(G['jour_cta'])}</a>{bouton_partage(L)}</div>
+<div class="panel"><p>{e(G['suivre'])}</p><a class="cta" href="{inscr}">{e(G['suivre_cta'])}</a></div>
+{bloc_v}
+{bloc_j}"""
+    ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': n, 'sport': 'Tennis',
+          'startDate': g['qualifs'], 'endDate': g['fin'], 'url': f"{SITE}{pre(L)}/grand-chelem/{g['slug']}",
+          'location': {'@type': 'Place', 'name': g['lieu']}}
+    return page(L, G['titre'].format(n=n), G['desc'].format(n=n), f"/grand-chelem/{g['slug']}", corps, ld, og='website')
+
+
 def _li_annonce(m, S, L):
     t = T[L]
     fav, pf = favori(m)
@@ -910,7 +993,10 @@ def page_index(L, quoi, S):
         eds = sorted(S.editions.items(), key=lambda kv: str(kv[1]['matchs'][0]['debut']), reverse=True)
         li = ''.join(f'<li><a href="{pre(L)}/tournoi/{s}">{e(ed["nom"])} {e(ed["annee"])}</a> <small>{e(t["nb_matchs"].format(n=len(ed["matchs"])))}'
                      f' · {e(date_txt(ed["matchs"][-1]["debut"], L))}</small></li>' for s, ed in eds)
-        corps = f"<h1>{e(t['tournois'])}</h1><p class=\"sub\">{e(t['sub_tournois'])}</p><ul class=\"l\">{li}</ul>"
+        gc = ''.join(f'<li><a href="{pre(L)}/grand-chelem/{g["slug"]}">🏆 {e(g["nom"][L])}</a></li>'
+                     for g in grands_chelems_ouverts(getattr(S, 'jour', '') or '0000'))   # 540
+        corps = f"<h1>{e(t['tournois'])}</h1><p class=\"sub\">{e(t['sub_tournois'])}</p>" + (
+            f'<ul class="l">{gc}</ul>' if gc else '') + f"<ul class=\"l\">{li}</ul>"
         return page(L, t['titre_tournois'], t['desc_tournois'], '/tournois', corps, og='website')
     sems = sorted(S.semaines, reverse=True)
     li = ''.join(f'<li><a href="{pre(L)}/bilan/{s}">{e(t["semaine"].format(w=int(s.split("-s")[1]), y=s.split("-s")[0]))}</a> '
@@ -973,6 +1059,7 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None):
     S.a_venir = matchs_a_venir(donnees, {m['uid'] for m in S.matchs}, maintenant)
     jour = maintenant[:10]
     S.images = images_matchs(S, dossier, jour)                 # 537
+    S.jour = jour                                              # 540
     entrees = [('/', jour), ('/methode.html', jour), ('/apropos.html', jour), ('/tennis-de-table', jour), ('/badminton', jour)]   # 499 ; 520 : badminton
     for L in LANGUES:
         d = dossier if L == 'fr' else os.path.join(dossier, 'en')
@@ -993,6 +1080,9 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None):
         for sem in S.semaines:
             _ecrire(d, f"bilan/{sem}.html", page_bilan(sem, S, L, maintenant))
             entrees.append((f"{p}/bilan/{sem}", max(str(m['debut'])[:10] for m in S.semaines[sem])))
+        for g in grands_chelems_ouverts(jour):                 # 540 : pages des Grands Chelems
+            _ecrire(d, f"grand-chelem/{g['slug']}.html", page_grand_chelem(g, S, L, jour))
+            entrees.append((f"{p}/grand-chelem/{g['slug']}", jour))
         for quoi in ('matchs', 'joueurs', 'tournois', 'bilans'):
             _ecrire(d, f"{quoi}.html", page_index(L, quoi, S))
             entrees.append((f"{p}/{quoi}", jour))

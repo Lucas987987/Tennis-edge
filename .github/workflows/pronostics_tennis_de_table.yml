@@ -35,6 +35,8 @@ jobs:
             /scripts/collecte_tennis_de_table.py
             /scripts/r2_io.py
             /scripts/indexnow.py
+            /scripts/images_partage.py
+            /algo/polices/
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -51,9 +53,11 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           INDEXNOW_ACTIF: '1'
+          CARTES_ACTIF: '1'
           ALLSPORTS_PAUSE: '0.35'
           ALLSPORTS_RESERVE: '10'
         run: |
           set -euo pipefail
+          python -c 'import PIL' 2>/dev/null || pip install --quiet pillow > /dev/null 2>&1 || echo '::warning::Pillow absent, images de partage génériques'
           python tennis_de_table/pronostics_tt.py . | tee /tmp/pronostics_tt.log
           { echo '### Tennis de table, pronostics (paquet 499)'; sed 's/^/    /' /tmp/pronostics_tt.log; } >> "$GITHUB_STEP_SUMMARY"

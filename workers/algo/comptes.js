@@ -392,7 +392,50 @@ async function supprimer(req, env, b) {
   if (!(await verifierMdp(u, b.mdp))) return rep({ ok: false, erreur: 'mdp_faux' }, 403);
   await env.COFFRE.delete(chemin(u.id));
   await suivreCompte(env, u.id, null);                       // 483 : plus aucune notification
+  try { for (const o of (await env.COFFRE.list({ prefix: `comptes/messages/${u.id}/` })).objects || []) await env.COFFRE.delete(o.key); } catch (e) { /* 542 */ }
   return rep({ ok: true }, 200, { 'Set-Cookie': `${COOKIE_COMPTE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` });
+}
+// 28/11/2026 (paquet 542, Lucas : « que quelqu'un qui demande un abonnement puisse envoyer une demande s'il y a un
+// problème ») — UN PROBLÈME ? ÉCRIS-NOUS : depuis « Mon compte », un message (sujet + texte, 1 000 caractères au plus,
+// 3 par jour) part à l'administrateur par Telegram et par e-mail (ADMIN_EMAIL, adresse du client en clair pour répondre),
+// et s'affiche dans /compte/admin (« Messages des clients »). Gardé avec le compte (export) et effacé avec lui.
+export const SUJETS_MESSAGE = Object.freeze(['paiement', 'acces', 'facture', 'compte', 'autre']);
+export const MSG_MAX = 1000, MSG_PAR_JOUR = 3;
+const LIB_SUJET = { paiement: 'paiement / virement', acces: 'accès Plus', facture: 'facture', compte: 'compte', autre: 'autre' };
+async function messageClient(req, env, b) {
+  const u = await utilisateur(req, env);
+  if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
+  const sujet = SUJETS_MESSAGE.includes(b.sujet) ? b.sujet : 'autre';
+  const texte = String(b.texte || '').replace(/\r/g, '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, MSG_MAX);
+  if (texte.length < 5) return rep({ ok: false, erreur: 'vide' }, 400);
+  const maintenant = new Date().toISOString(), jour = maintenant.slice(0, 10);
+  const n = u.messages_jour && u.messages_jour.jour === jour ? u.messages_jour.n : 0;
+  if (n >= MSG_PAR_JOUR) return rep({ ok: false, erreur: 'trop' }, 429);
+  u.messages_jour = { jour, n: n + 1 };
+  u.messages_total = (u.messages_total || 0) + 1;              // ordre sûr, même pour deux messages dans la même milliseconde
+  u.messages = [...(u.messages || []).slice(-9), { le: maintenant, sujet, texte }];
+  await ecrire(env, u);
+  const id = `${maintenant.replace(/[^0-9]/g, '').slice(0, 14)}-${crypto.randomUUID().slice(0, 8)}`;
+  const m = { cle: `comptes/messages/${u.id}/${id}.json`, le: maintenant, email: u.email, sujet, texte, reference: referenceVirement(u),
+    demande: u.demande ? { formule: u.demande.formule, montant: u.demande.montant, le: u.demande.le } : null,
+    acces_immediat: !!u.acces_immediat, abonne: abonne(u), traite: false, ordre: u.messages_total };
+  await env.COFFRE.put(m.cle, JSON.stringify(m));
+  await alerteAdmin(env, `message d'un client (${LIB_SUJET[sujet]}) · ${masquer(u.email)} · réf. ${m.reference}${m.demande ? ' · demande en attente' : ''} : ${texte.slice(0, 600)}`, u.email);
+  return rep({ ok: true });
+}
+export async function messagesClients(env, n = 50) {
+  const cles = [];
+  let cursor;
+  do {
+    const l = await env.COFFRE.list({ prefix: 'comptes/messages/', cursor });
+    for (const o of l.objects || []) cles.push(o.key);
+    cursor = l.truncated ? l.cursor : undefined;
+  } while (cursor && cles.length < 2000);
+  const out = [];
+  for (const k of cles) {
+    try { const o = await env.COFFRE.get(k); if (o) out.push(JSON.parse(await o.text())); } catch (e) { /* ignoré */ }
+  }
+  return out.sort((a, b) => String(b.le).localeCompare(String(a.le)) || (b.ordre || 0) - (a.ordre || 0)).slice(0, n);
 }
 // 26/11/2026 (paquet 476, Lucas) — FAVORIS : joueurs (noms) et matchs (identifiants) gardés sur le compte, gratuit
 // compris. Ils ne donnent accès à rien de réservé : ils trient, filtrent et marquent la liste. Bornés (200 joueurs,
@@ -419,7 +462,7 @@ async function exporter(req, env) {
   const u = await utilisateur(req, env);
   if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
   const garde = ['email', 'cree', 'verifie', 'verifie_le', 'vu', 'acces', 'historique', 'lang', 'fondateur', 'factures', 'acces_immediat',
-    'fondateur_place', 'ouverture_envoyee', 'demande', 'favoris', 'push'];
+    'fondateur_place', 'ouverture_envoyee', 'demande', 'favoris', 'push', 'messages'];   // 542 : + ses messages
   const d = Object.fromEntries(garde.filter((k) => k in u).map((k) => [k, u[k]]));
   d.mot_de_passe = 'jamais stocké en clair : seulement une empreinte (PBKDF2-SHA256)';
   return new Response(JSON.stringify(d, null, 1), { headers: { ...H, 'Content-Disposition': 'attachment; filename="mes-donnees-gamesetalgo.json"' } });
@@ -458,6 +501,7 @@ export async function apiCompte(req, env, url, cle = false) {
   if (p === 'abonnement') return demandeAbonnement(req, env, b);
   if (p === 'rib') return renvoyerRib(req, env);                  // 484 : coordonnées du virement renvoyées par e-mail
   if (p === 'favoris') return favoris(req, env, b);
+  if (p === 'message') return messageClient(req, env, b);       // 542 : « Un problème ? Écris-nous »
   if (p === 'push') {                                           // 483 : notifications du téléphone (abonnés Plus)
     const u = await utilisateur(req, env);
     if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
@@ -675,6 +719,7 @@ export function pageAdmin() {
 button{background:#2ee6ff;color:#0e0a24;font-weight:700;border:0}.ok{color:#7dff9a}.non{color:#ff4fae}small{color:#a99fd6}</style></head><body>
 <h2>Comptes abonnés</h2>
 <div class="c"><b>Demandes en attente</b><div id="dm"><small>…</small></div></div>
+<div class="c"><b>Messages des clients</b><div id="msg"><small>…</small></div></div>
 <div class="c"><b>Entonnoir</b><div id="en"><small>…</small></div></div>
 <div class="c"><b>Canal Telegram du site</b><br><small>Comptes, demandes, virements, visites (une fois par heure s'il y a du nouveau, et le bilan de la veille chaque matin). 1) Crée un canal privé et ajoute le bot comme administrateur. 2) Publie un message dans le canal. 3) « Chercher mes canaux », copie l'identifiant (-100…) dans le secret GitHub TELEGRAM_SITE_CHAT_ID, relance « Déployer le worker algo ». 4) « Envoyer un test ».</small><div style="margin-top:8px"><button id="tgc">Chercher mes canaux</button> <button id="tgt">Envoyer un test</button></div><p id="tgr"></p></div>
 <div class="c"><b>Virement reçu</b><br><small>Donne l'accès, crée la facture numérotée et l'envoie au client.</small>
@@ -706,9 +751,13 @@ $('b').onclick=()=>fetch('/compte/admin/api/acces',{method:'POST',headers:{'Cont
 function codes(){fetch('/compte/admin/api/codes',{cache:'no-store'}).then(r=>r.json()).then(o=>{const e=s=>String(s||'').replace(/</g,'&lt;');$('lc').innerHTML='<p><small>Codes ('+o.codes.length+')</small></p>'+o.codes.map(c=>'<div class="c">…'+e(c.indice)+' · '+e(c.formule)+' '+c.jours+' j'+(c.note?' · '+e(c.note):'')+'<br><small>'+(c.utilise_par?'<span class="ok">utilisé par '+e(c.utilise_par)+' le '+String(c.utilise_le).slice(0,10)+'</span>':(Date.parse(c.expire)<Date.now()?'<span class="non">expiré</span>':'libre jusqu’au '+String(c.expire).slice(0,10)))+'</small></div>').join('')});}
 $('cb').onclick=()=>fetch('/compte/admin/api/codes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({formule:$('cf').value,jours:$('cj').value||null,validite:$('cv').value||30,nombre:$('cn').value||1,note:$('cno').value})}).then(r=>r.json()).then(o=>{$('cr').textContent=o.ok?o.codes.join('\\n')+'\\n('+o.jours+' jours d’accès, code valable '+o.valide_jours+' jours, une seule utilisation)':'Refusé : '+o.erreur;codes();});
 function entonnoir(){fetch('/compte/admin/api/entonnoir',{cache:'no-store'}).then(r=>r.json()).then(o=>{const F=o.fenetres,T=o.total,ligne=(t,k)=>'<tr><td>'+t+'</td><td>'+F[1][k]+'</td><td>'+F[7][k]+'</td><td>'+F[30][k]+'</td></tr>';
-$('en').innerHTML='<table style="width:100%;font-size:14px"><tr><td></td><td>24 h</td><td>7 j</td><td>30 j</td></tr>'+ligne('Visiteurs humains','humains')+ligne('Visiteurs (robots compris)','visiteurs')+ligne('Comptes créés','comptes')+ligne('Confirmés','confirmes')+ligne('Fondateurs','fondateurs')+'</table><small>Aujourd’hui en tout : '+T.comptes+' comptes, '+T.confirmes+' confirmés, '+T.fondateurs+' fondateurs, '+T.plus_payes+' Plus payés ('+T.plus_tous+' Plus en tout). Visiteurs : sans cookie, compte approché. Humains : un toucher, un clic, un défilement ou 20 s de page visible (depuis le 28/11 ; avant, robots compris).</small>'+tapi(o.tennisapi||[]);});}
+$('en').innerHTML='<table style="width:100%;font-size:14px"><tr><td></td><td>24 h</td><td>7 j</td><td>30 j</td></tr>'+ligne('Visiteurs humains','humains')+ligne('Visiteurs (robots compris)','visiteurs')+ligne('Partages','partages')+ligne('Comptes créés','comptes')+ligne('Confirmés','confirmes')+ligne('Fondateurs','fondateurs')+'</table><small>Aujourd’hui en tout : '+T.comptes+' comptes, '+T.confirmes+' confirmés, '+T.fondateurs+' fondateurs, '+T.plus_payes+' Plus payés ('+T.plus_tous+' Plus en tout). Visiteurs : sans cookie, compte approché. Humains : un toucher, un clic, un défilement ou 20 s de page visible (depuis le 28/11 ; avant, robots compris).</small>'+tapi(o.tennisapi||[]);});}
 function tapi(J){if(!J.length)return '<p><b>TennisApi</b> <small>(reçu par le site, par jour)</small><br><small>Pas encore de mesure : elle commence au prochain direct.</small></p>';const mo=x=>(x/1048576).toLocaleString('fr-FR',{maximumFractionDigits:1})+' Mo',m30=J.reduce((a,j)=>a+j.direct_octets+j.fiches_octets,0);
 return '<p style="margin:12px 0 4px"><b>TennisApi</b> <small>(reçu par le site, par jour, collecte non comptée)</small></p><table style="width:100%;font-size:13px"><tr><td>Jour</td><td>Direct</td><td>Fiches</td><td>Total</td></tr>'+J.slice(-10).reverse().map(j=>'<tr><td>'+j.jour.slice(5)+'</td><td>'+j.direct_req+' · '+mo(j.direct_octets)+'</td><td>'+j.fiches_req+' · '+mo(j.fiches_octets)+'</td><td>'+mo(j.direct_octets+j.fiches_octets)+'</td></tr>').join('')+'</table><small>'+J.length+' jour(s) mesuré(s) : '+mo(m30)+' en tout. Forfait : 10 240 Mo/mois inclus. Taille décompressée : un plafond.</small>';}
+// 542 : messages des clients (« Un problème ? Écris-nous »), les plus récents d'abord ; répondre par e-mail
+function messages(){fetch('/compte/admin/api/messages',{cache:'no-store'}).then(r=>r.json()).then(o=>{const e=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),M=o.messages||[],att=M.filter(m=>!m.traite).length;
+$('msg').innerHTML=M.length?'<small>'+att+' à traiter</small>'+M.map(m=>'<div class="c" style="background:#0e0a24'+(m.traite?';opacity:.55':'')+'"><b>'+e(m.email)+'</b> <small>· '+String(m.le).slice(0,16).replace('T',' ')+' UTC · '+e(m.sujet)+' · réf. '+e(m.reference)+(m.demande?' · demande '+e(m.demande.formule)+' '+String(Number(m.demande.montant).toFixed(2)).replace('.',',')+' €':'')+(m.abonne?' · Plus':'')+'</small><p style="white-space:pre-wrap;margin:6px 0">'+e(m.texte)+'</p><a style="color:#2ee6ff" href="mailto:'+e(m.email)+'?subject='+encodeURIComponent('Game Set Algo · ta demande ('+m.reference+')')+'">Répondre par e-mail</a> · <button data-mt="'+e(m.cle)+'" data-v="'+(m.traite?0:1)+'">'+(m.traite?'Remettre à traiter':'Marquer traité')+'</button></div>').join(''):'<small>Aucun message.</small>';});}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-mt]');if(!b)return;fetch('/compte/admin/api/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cle:b.dataset.mt,traite:b.dataset.v==='1'})}).then(()=>messages());});
 function factures(){fetch('/compte/admin/api/factures',{cache:'no-store'}).then(r=>r.json()).then(o=>{const e=s=>String(s||'').replace(/</g,'&lt;');$('lfa').innerHTML=(o.vendeur?'':'<p class="non"><small>Secret FACTURE_VENDEUR absent : aucune facture possible.</small></p>')+(o.factures.length?o.factures.map(f=>'<div><a style="color:#2ee6ff" target="_blank" href="/compte/admin/facture?n='+e(f.numero)+'">'+e(f.numero)+'</a> · '+e(f.email)+' · '+String(f.total.toFixed(2)).replace('.',',')+' € · '+String(f.emise_le).slice(0,10)+'</div>').join(''):'<small>Aucune facture.</small>');});}
 $('vd').value=new Date().toISOString().slice(0,10);
 // 474 : validation en deux temps (récapitulatif puis « Confirmer »), résultat bien visible, doublon signalé
@@ -726,7 +775,7 @@ function ouv(mode){$('or').textContent='…';fetch('/compte/admin/api/ouverture'
 if(mode==='apercu'){$('or').textContent=o.places+' place(s), '+o.deja+' déjà prévenue(s). Sujet : '+o.sujet;$('oh').innerHTML=o.html;}
 else{$('or').textContent=o.envoyes+' envoyé(s), '+o.restants+' restant(s) sur '+o.places+(o.arret?' — arrêt : '+o.arret:'');charger();}});}
 $('oa').onclick=()=>ouv('apercu');$('oe').onclick=()=>{if(confirm('Envoyer le lot suivant d’e-mails d’ouverture ?'))ouv('envoyer');};
-charger();codes();entonnoir();factures();
+charger();codes();entonnoir();factures();messages();
 </script></body></html>`;
 }
 export async function adminComptes(req, env, url) {
@@ -737,6 +786,17 @@ export async function adminComptes(req, env, url) {
     'X-Robots-Tag': 'noindex', 'X-Frame-Options': 'DENY',
     'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'" } });
   if (p === '/compte/admin/api/liste' && req.method === 'GET') return rep({ ok: true, comptes: await listeComptes(env) });
+  if (p === '/compte/admin/api/messages' && req.method === 'GET') return rep({ ok: true, messages: await messagesClients(env) });   // 542
+  if (p === '/compte/admin/api/messages' && req.method === 'POST') {                                                                 // 542 : traité / à traiter
+    let b = null; try { b = await req.json(); } catch (e) { b = null; }
+    const cle = String((b && b.cle) || '');
+    if (!/^comptes\/messages\/[A-Za-z0-9_-]{4,80}\/[0-9]{14}-[0-9a-f]{8}\.json$/.test(cle)) return rep({ ok: false, erreur: 'cle' }, 400);
+    const o = await env.COFFRE.get(cle);
+    if (!o) return rep({ ok: false, erreur: 'introuvable' }, 404);
+    const m = JSON.parse(await o.text()); m.traite = !!b.traite; m.traite_le = m.traite ? new Date().toISOString() : null;
+    await env.COFFRE.put(cle, JSON.stringify(m));
+    return rep({ ok: true });
+  }
   if (p === '/compte/admin/api/telegram' && req.method === 'GET') return rep(await canauxTelegram(env));          // 478
   if (p === '/compte/admin/api/telegram' && req.method === 'POST') {
     if (!memeOrigine(req)) return rep({ ok: false, erreur: 'origine' }, 403);
