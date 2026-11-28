@@ -1353,6 +1353,7 @@ const T = {
   vit_titre:'Vitesse du court', vit_echelle:['Lent','Moyen','Rapide'], vit_cpi:(o,an)=>`CPI ${o?'officiel':'estimé'} ${an}`,
   vit_ecart:d=>`${d>0?'+':''}${dec(d,1)} vs l'an dernier`, vit_hist:n=>`Les ${n} dernières éditions`, vit_leg:'● CPI officiel · ○ estimé par l’algo',
   vit_note:'Notre mesure retire le niveau des joueurs du tableau : elle mesure le court, pas le plateau. Information : la vitesse sert à prévoir aces et service, pas le vainqueur.',
+  partager:'Partager', partage_copie:'Lien copié', partage_texte:(h,a)=>`${h} – ${a} : le pronostic de l’algo`,
   qa_titre:'Demande à l’algo', qa_sous:n=>`Choisis une question : la réponse vient des ${fmt(n)} simulations du match, sans aucune cote.`,
   qa_q:{deux:'gagne sans perdre de set', un_set:'gagne au moins un set', s1m:'gagne le 1er set et le match', jeux_j:'gagne plus de … jeux', ecart:'gagne avec plus de … jeux d’écart', total:'Plus de … jeux dans le match', tb:'Au moins un tie-break'},
   qa_rep:(q,c)=>`<b>${q}</b> des simulations · cote juste ${c}`, qa_joueur:'Joueur', qa_n:'Nombre',
@@ -1736,6 +1737,7 @@ const T = {
   vit_titre:'Court speed', vit_echelle:['Slow','Medium','Fast'], vit_cpi:(o,an)=>`${o?'Official':'Estimated'} CPI ${an}`,
   vit_ecart:d=>`${d>0?'+':''}${dec(d,1)} vs last year`, vit_hist:n=>`Last ${n} editions`, vit_leg:'● official CPI · ○ estimated by the algorithm',
   vit_note:'Our measure removes the players’ level: it measures the court, not the field. Information only: speed helps forecast aces and serve, not the winner.',
+  partager:'Share', partage_copie:'Link copied', partage_texte:(h,a)=>`${h} – ${a}: the algorithm’s prediction`,
   qa_titre:'Ask the algorithm', qa_sous:n=>`Pick a question: the answer comes from the match’s ${fmt(n)} simulations, no odds involved.`,
   qa_q:{deux:'wins without dropping a set', un_set:'wins at least one set', s1m:'wins the 1st set and the match', jeux_j:'wins more than … games', ecart:'wins by more than … games', total:'Over … games in the match', tb:'At least one tie-break'},
   qa_rep:(q,c)=>`<b>${q}</b> of simulations · fair odds ${c}`, qa_joueur:'Player', qa_n:'Number',
@@ -4106,6 +4108,18 @@ document.addEventListener('click', e=>{
   const m = (D.matchs||[]).find(x=>x.uid===b.dataset.x); if (!m) return;
   b.disabled = true; imageX(m).finally(()=>{ b.disabled = false; });
 });
+// 537 : partager un match (lien de sa page, ou de sa fiche)
+function lienMatch(m){
+  const page = ['ATP', 'WTA', 'CH'].includes(m.circuit) && /^[a-z0-9_-]{5,140}$/.test(String(m.uid || ''));
+  return 'https://gamesetalgo.com' + (page ? (L === 'en' ? '/en' : '') + '/match/' + m.uid : (L === 'en' ? '/?lang=en' : '/') + '#match=' + encodeURIComponent(m.uid));
+}
+async function partagerMatch(m, b){
+  const url = lienMatch(m), titre = t('partage_texte', m.home, m.away);
+  stat('partage');
+  if (navigator.share) { try { await navigator.share({ title: titre, text: titre, url }); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); } catch(e){ prompt(titre, url); return; }
+  if (b) { const avant = b.textContent; b.textContent = '✓ ' + t('partage_copie'); setTimeout(() => { b.textContent = avant; }, 2000); }
+}
 // 22/11/2026 (paquet 339, Lucas : « pour chaque tiroir, la possibilité de faire une image X ») — IMAGE DE CHAQUE TIROIR :
 // le tiroir TEL QU'IL EST AFFICHÉ (ce qui est déplié dedans y est, ce qui est replié n'y est pas), sous un en-tête
 // « joueurs · tournoi · surface · date · titre du tiroir », PNG 1080 px de large. Toujours sombre (comme les autres
@@ -4238,7 +4252,7 @@ function rendMdj(){
         <div class="te-fiab-incertitude">${rendFiabilite(m.fiabilite, true)}</div>
         ${rendReussite(m)}
         ${rendCartes(m)}
-        <p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${ADMIN ? '<button type="button" class="btn" id="b-post">📝 Générer le post X · avant match</button><button type="button" class="btn" id="b-analyse-x">🧾 Post X · analyse complète</button>' : ''}<button type="button" class="btn" id="b-analyse-detaillee" aria-expanded="false" aria-controls="te-analyse-detaillee">📊 ${L==='fr' ? 'Analyse détaillée' : 'Detailed analysis'}</button><button type="button" class="btn" id="b-qa" hidden>💬 ${esc(t('qa_titre'))}</button>${utc(m.debut).getTime() <= Date.now() ? `<button type="button" class="btn" id="b-resume-match" aria-expanded="false" aria-controls="te-resume-match">🏁 ${esc(t('rs_bouton'))}</button>` : ''}${ADMIN && utc(m.debut).getTime() <= Date.now() ? '<button type="button" class="btn" id="b-post-res">🏁 Générer le post X · résultat</button>' : ''}${(VIDEO_ICI || ADMIN) ? '<button type="button" class="btn" id="b-video">🎬 Générer la vidéo</button>' : ''}${(VIDEO_ICI || ADMIN) && !/ITF/i.test(m.circuit || '') && utc(m.debut).getTime() <= Date.now() - 3 * 3600e3 ? '<button type="button" class="btn" id="b-resume">🎞️ Résumé 3D du match</button>' : ''}</p>
+        <p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${ADMIN ? '<button type="button" class="btn" id="b-post">📝 Générer le post X · avant match</button><button type="button" class="btn" id="b-analyse-x">🧾 Post X · analyse complète</button>' : ''}<button type="button" class="btn" id="b-analyse-detaillee" aria-expanded="false" aria-controls="te-analyse-detaillee">📊 ${L==='fr' ? 'Analyse détaillée' : 'Detailed analysis'}</button><button type="button" class="btn" id="b-qa" hidden>💬 ${esc(t('qa_titre'))}</button><button type="button" class="btn" id="b-partager">📤 ${esc(t('partager'))}</button>${utc(m.debut).getTime() <= Date.now() ? `<button type="button" class="btn" id="b-resume-match" aria-expanded="false" aria-controls="te-resume-match">🏁 ${esc(t('rs_bouton'))}</button>` : ''}${ADMIN && utc(m.debut).getTime() <= Date.now() ? '<button type="button" class="btn" id="b-post-res">🏁 Générer le post X · résultat</button>' : ''}${(VIDEO_ICI || ADMIN) ? '<button type="button" class="btn" id="b-video">🎬 Générer la vidéo</button>' : ''}${(VIDEO_ICI || ADMIN) && !/ITF/i.test(m.circuit || '') && utc(m.debut).getTime() <= Date.now() - 3 * 3600e3 ? '<button type="button" class="btn" id="b-resume">🎞️ Résumé 3D du match</button>' : ''}</p>
         <section id="te-analyse-detaillee" class="te-analyse-detaillee" hidden aria-live="polite"></section>
         <section id="te-resume-match" hidden aria-live="polite" style="margin-top:10px"></section>
         <div id="video-zone" hidden style="margin-top:8px"><p class="ligne" style="gap:8px;justify-content:flex-start;flex-wrap:wrap;align-items:center"><input id="video-cle" type="password" autocomplete="off" placeholder="Clé privée" aria-label="Clé privée" style="flex:1;min-width:160px;background:rgba(var(--wv),.04);color:inherit;border:1px solid var(--line2);border-radius:999px;padding:9px 14px;font:inherit"><button type="button" class="btn" id="video-ok">Lancer</button></p></div>
@@ -4285,6 +4299,10 @@ function rendMdj(){
   if (bAnalyse) bAnalyse.onclick = () => ouvrirAnalyseDetaillee(m);
   // 525 (Lucas : « ajouter un bouton Demande à l'algo là où on peut avoir l'analyse détaillée ») : il amène au bloc
   // « Demande à l'algo » de la fiche et met le choix de la question sous le doigt
+  // 537 (Lucas : « plus de visibilité ») : partager le match — la page du match (son image d'aperçu) s'il en a une,
+  // sinon la fiche sur le site. Le partage du téléphone (WhatsApp, X, SMS…) ; ailleurs, le lien est copié.
+  const bP = document.getElementById('b-partager');
+  if (bP) bP.onclick = () => partagerMatch(m, bP);
   const bQa = document.getElementById('b-qa');
   if (bQa && zone.querySelector('.fiche .qa')) {
     bQa.hidden = false;
