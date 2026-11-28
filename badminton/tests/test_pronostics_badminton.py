@@ -130,7 +130,9 @@ class T(unittest.TestCase):
         cles = sorted(os.path.relpath(os.path.join(d, f), self.coffre) for d, _, fs in os.walk(self.coffre) for f in fs)
         import pages_badminton as PG                   # 521 : + les pages de référencement (index et plan)
         self.assertEqual(cles, sorted([P.CLE_ETAT, P.CLE_SITE, P.CLE_LIBRE, PG.CLE_ETAT, PG.CLE_SITEMAP,
-                                       PG.PREFIXE + 'matchs.html', PG.PREFIXE + 'joueurs.html']))
+                                       PG.PREFIXE + 'matchs.html', PG.PREFIXE + 'joueurs.html']
+                                      + [PG.PREFIXE + 'tournois.html']                       # 547 : + compétitions
+                                      + [PG.prefixe('en') + n for n in ('matchs.html', 'joueurs.html', 'tournois.html')]))   # 547 : anglais
         self.assertTrue(PG.CLE_ETAT.startswith('prive/'))
         self.assertTrue(P.CLE_ETAT.startswith('prive/'))
 
