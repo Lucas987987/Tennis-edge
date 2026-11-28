@@ -1,6 +1,7 @@
 """520 : pronostics du badminton — données factices (aucun accès réseau, aucun script de scripts/)."""
 import datetime as dt
 import json
+import re
 import os
 import shutil
 import sys
@@ -113,7 +114,11 @@ class T(unittest.TestCase):
         pg = self.cf.get('site/algo/badminton/match/2.html').decode()       # 521 : la page du match terminé
         self.assertIn('pronostic et résultat', pg)
         self.assertIn('Joueur 202 / Joueur 202b bat Joueur 201 / Joueur 201b 2-1 (21-15, 19-21, 21-18)', pg)
-        self.assertIsNone(self.cf.get('site/algo/badminton/match/1.html'))
+        un_p = self.cf.get('site/algo/badminton/match/1.html')                 # 548 : vu à venir, sa page à venir — jamais un %
+        if un_p is not None:
+            un_p = un_p.decode()
+            self.assertNotIn('pronostic et résultat', un_p)
+            self.assertIsNone(re.search(r'\d+ ?%', un_p.split('<body')[1].split('<script')[0]), 'aucun % sur la page à venir')
         libre = self.lire(P.CLE_LIBRE)
         un = next(m for m in libre['matchs'] if m['id'] == 1)
         self.assertIn('p_h', un)                                    # commencé : le % est public
@@ -131,8 +136,10 @@ class T(unittest.TestCase):
         import pages_badminton as PG                   # 521 : + les pages de référencement (index et plan)
         self.assertEqual(cles, sorted([P.CLE_ETAT, P.CLE_SITE, P.CLE_LIBRE, PG.CLE_ETAT, PG.CLE_SITEMAP,
                                        PG.PREFIXE + 'matchs.html', PG.PREFIXE + 'joueurs.html']
-                                      + [PG.PREFIXE + 'tournois.html']                       # 547 : + compétitions
-                                      + [PG.prefixe('en') + n for n in ('matchs.html', 'joueurs.html', 'tournois.html')]))   # 547 : anglais
+                                      + [PG.PREFIXE + 'tournois.html', PG.PREFIXE + 'methode.html', PG.prefixe('en') + 'methode.html']   # 547 ; 551
+                                      + [PG.CLE_RECHERCHE]                                   # 549 : la liste des fiches
+                                      + [PG.prefixe('en') + n for n in ('matchs.html', 'joueurs.html', 'tournois.html')]   # 547 : anglais
+                                      + [PG.prefixe(L) + 'match/1.html' for L in ('fr', 'en')]))   # 548 : le match à venir
         self.assertTrue(PG.CLE_ETAT.startswith('prive/'))
         self.assertTrue(P.CLE_ETAT.startswith('prive/'))
 

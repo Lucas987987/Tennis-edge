@@ -46,7 +46,7 @@ def test_branche_dans_pages_et_le_worker():
     y = (R / '.github' / 'workflows' / 'pages.yml').read_text(encoding='utf-8')
     assert 'python3 scripts/pages_seo.py . _site/algo' in y and 'scripts/pages_seo.py\n' in y
     w = (R / 'workers' / 'algo' / 'worker.js').read_text(encoding='utf-8')
-    assert 'PAGES_SEO' in w and "['matchs', 'joueurs', 'tournois', 'bilans']" in w and 'tournoi' in w and "depuisR2(env, 'site/algo/sitemap.xml')" in w
+    assert 'PAGES_SEO' in w and "['matchs', 'joueurs', 'tournois', 'bilans', 'face-a-face']" in w and 'tournoi' in w and "depuisR2(env, 'site/algo/sitemap.xml')" in w
     p = (R / 'algo' / 'index.html').read_text(encoding='utf-8')
     assert 'href="/matchs" data-t="lg_matchs"' in p and p.count('lg_joueurs') >= 3
     assert 'href="/tournois" data-t="lg_tournois"' in p and 'href="/bilans" data-t="lg_bilans"' in p
