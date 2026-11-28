@@ -404,18 +404,15 @@ THEME_BASCULE = ("(function(){var b=document.querySelectorAll('.th button');func
 # 27/11/2026 (paquet 512, Lucas : « l'étoile sur les pages /joueur ») — suivre un joueur depuis sa page : mêmes favoris
 # que la page du tennis (le nom du joueur, sur le compte). Le bouton n'apparaît que si le compte répond (gamesetalgo.com) ;
 # sans compte, un lien pour en créer un. Rien de réservé : les favoris trient, filtrent et déclenchent les notifications Plus.
-FAV_JOUEUR = ("(function(){var b=document.querySelector('[data-fav-joueur]');if(!b)return;var n=b.getAttribute('data-fav-joueur'),"
-              "fr=document.documentElement.lang!=='en',on=false,cpt=null,m=document.querySelector('.fav-msg');"
-              "function maj(){b.textContent=(on?'\u2b50 ':'\u2606 ')+(fr?(on?'Joueur suivi':'Suivre ce joueur'):(on?'Following':'Follow this player'));"
-              "b.setAttribute('aria-pressed',String(on));}"
-              "fetch('/compte/api/moi',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json();}).then(function(o){"
-              "if(!o||o.ok===false&&o.erreur!=='connexion')return;cpt=o.compte||null;"
-              "on=!!(cpt&&cpt.favoris&&(cpt.favoris.joueurs||[]).indexOf(n)>=0);maj();b.hidden=false;}).catch(function(){});"
-              "b.addEventListener('click',function(){if(!cpt){m.innerHTML=fr?'<a href=/?compte=inscription>Cr\u00e9e ton compte (gratuit)</a> pour suivre tes joueurs.'"
-              ":'<a href=/?compte=inscription&amp;lang=en>Create your free account</a> to follow players.';return;}"
-              "fetch('/compte/api/favoris',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},"
-              "body:JSON.stringify({type:'joueur',cle:n,actif:!on})}).then(function(r){return r.json();}).then(function(o){"
-              "if(o&&o.ok){on=(o.favoris.joueurs||[]).indexOf(n)>=0;maj();m.textContent='';}}).catch(function(){});});})();")
+# 546 (Lucas : « Suis ce joueur ») : le bouton se voit tout de suite ; sans compte, il mène à l'inscription avec le joueur
+# retenu (/?suivre=…) : il est mis en favori dès que le compte existe. Même code pour le tennis de table et le badminton.
+FAV_JOUEUR = "(function(){var b=document.querySelector('[data-fav-joueur]');if(!b||!/(^|\\.)gamesetalgo\\.com$/.test(location.hostname))return;var n=b.getAttribute('data-fav-joueur'),k=b.getAttribute('data-cle')||n,fr=document.documentElement.lang!=='en',on=false,cpt=null,m=document.querySelector('.fav-msg');function maj(){b.textContent=(on?'⭐ ':'☆ ')+(fr?(on?'Joueur suivi':'Suivre '+n):(on?'Following':'Follow '+n));b.setAttribute('aria-pressed',String(on));}maj();b.hidden=false;fetch('/compte/api/moi',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json();}).then(function(o){if(!o)return;cpt=o.compte||null;on=!!(cpt&&cpt.favoris&&(cpt.favoris.joueurs||[]).indexOf(k)>=0);maj();}).catch(function(){});b.addEventListener('click',function(){if(!cpt){location.href='/?'+(fr?'':'lang=en&')+'suivre='+encodeURIComponent(k);return;}fetch('/compte/api/favoris',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'joueur',cle:k,actif:!on})}).then(function(r){return r.json();}).then(function(o){if(o&&o.ok){on=(o.favoris.joueurs||[]).indexOf(k)>=0;maj();if(m)m.textContent=on?(fr?'Ajouté à tes favoris.':'Added to your favourites.'):'';}}).catch(function(){});});})();"
+SUIVRE_TXT = {'fr': 'Compte gratuit : une étoile sur ses matchs et le filtre « Mes favoris ». Avec Plus : une notification à chacun de ses matchs.', 'en': 'Free account: a star on their matches and the “My favourites” filter. With Plus: a notification for each of their matches.'}
+
+
+def bloc_suivre(nom, L, cle=None):
+    return (f'<div class="panel"><p><button class="fav" type="button" data-fav-joueur="{e(nom)}" data-cle="{e(cle or nom)}" '
+            f'aria-pressed="false" hidden></button> <span class="fav-msg" role="status"></span></p><p><small>{e(SUIVRE_TXT[L])}</small></p></div>')
 
 
 def bascule_theme(L):
@@ -805,7 +802,7 @@ def page_joueur(nom, S, L):
                   f'<br><small>{e(t["annonce"].format(p=pc(pj, L)))}{sc}</small></li>')
     circuits = sorted({CIRCUITS.get(m['circuit'], m['circuit']) for m in ms})
     pl = 's' if len(ms) > 1 else ''
-    corps = f"""<h1>{e(nom)}</h1><p><button class="fav" type="button" data-fav-joueur="{e(nom)}" aria-pressed="false" hidden></button> <span class="fav-msg" role="status"></span></p><p class="sub">{e(' · '.join(circuits))} · {e(t['analyses'].format(n=len(ms), s=pl if L == 'fr' else ('es' if len(ms) > 1 else '')))}</p>
+    corps = f"""<h1>{e(nom)}</h1>{bloc_suivre(nom, L)}<p class="sub">{e(' · '.join(circuits))} · {e(t['analyses'].format(n=len(ms), s=pl if L == 'fr' else ('es' if len(ms) > 1 else '')))}</p>
 <div class="panel"><p><b>{e(t['vd'].format(v=v, d=d, sv=('s' if v > 1 else ''), sd=(('s' if d > 1 else '') if L == 'fr' else ('es' if d > 1 else ''))))}</b> {e(t['sur'])}</p>
 <p>{e(t['forme'])} : <b>{e(forme) or '—'}</b></p>{_prochain(nom, S, L)}</div>
 {bloc_performance(nom, S, L)}
@@ -869,7 +866,7 @@ GC_T = {
                     'bilan, erreurs comprises.',
            'pendant': 'Le tournoi est en cours : les matchs du jour sont sur la page d\'accueil, avec le % de l\'algo.',
            'apres': 'Le tournoi est terminé : voici chaque match et ce que l\'algo avait annoncé.',
-           'suivre': 'Suis tes joueurs pendant le tournoi : mets-les en favoris et reçois les alertes de leurs matchs. Compte gratuit.',
+           'suivre': 'Suis tes joueurs pendant le tournoi : avec un compte gratuit, une étoile sur leurs matchs et le filtre « Mes favoris » ; avec Plus, une notification à chacun de leurs matchs.',
            'suivre_cta': 'Créer mon compte gratuit', 'jour_cta': 'Les matchs du jour',
            'a_venir': 'Matchs à venir', 'joues': 'Matchs joués', 'bilan': 'L\'algo a trouvé le vainqueur de {k} matchs sur {n} ({p}).',
            'tournoi': 'Tous les matchs du tournoi'},
@@ -882,7 +879,7 @@ GC_T = {
                     'record, misses included.',
            'pendant': 'The tournament is on: today\'s matches are on the home page, with the algorithm\'s %.',
            'apres': 'The tournament is over: here is every match and what the algorithm had predicted.',
-           'suivre': 'Follow your players during the tournament: add them to your favourites and get alerts on their matches. Free account.',
+           'suivre': 'Follow your players during the tournament: with a free account, a star on their matches and the “My favourites” filter; with Plus, a notification for each of their matches.',
            'suivre_cta': 'Create my free account', 'jour_cta': 'Today\'s matches',
            'a_venir': 'Upcoming matches', 'joues': 'Played matches', 'bilan': 'The algorithm found the winner of {k} matches out of {n} ({p}).',
            'tournoi': 'All the tournament\'s matches'},

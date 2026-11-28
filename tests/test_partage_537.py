@@ -42,6 +42,6 @@ def test_bouton_partager_de_la_fiche():
     assert 'id="b-partager"' in i and 'function partagerMatch(m, b)' in i and "stat('partage')" in i
     assert "['ATP', 'WTA', 'CH'].includes(m.circuit)" in i
     v = lire('workers/algo/ventes.js')
-    assert "'partage', 'page_grand-chelem']);" in v
+    assert "'partage', 'page_grand-chelem', 'suivre', 'suivre_ok']);" in v   # 546
     w = lire('workers/algo/worker.js')
     assert 'export const PARTAGE_IMG' in w and "if (carte) return publique(req, '/partage.png', env);" in w
