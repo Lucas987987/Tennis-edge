@@ -35,7 +35,7 @@ async function empreinteJour(env, req, jour) {
   const ip = req.headers.get('CF-Connecting-IP') || '', ua = req.headers.get('User-Agent') || '';
   return hex(new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(ip + '|' + ua)))).slice(0, 12);
 }
-export const ROBOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|curl|wget|python/i;
+export const ROBOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|curl|wget|python|scrapy|axios|node-fetch|go-http|java\/|okhttp|httpclient|phantom|selenium|puppeteer|playwright/i;   // 536 : + outils d'aspiration
 export async function compterVisite(req, env) {
   if (!env.COFFRE || !env.CLE_PRIVEE || ROBOT.test(req.headers.get('User-Agent') || '')) return;
   const jour = jourUtc(), cle = `stats/visites/${jour}.json`, h = await empreinteJour(env, req, jour);
@@ -59,23 +59,52 @@ export async function compterVisite(req, env) {
 export const EVENEMENTS = Object.freeze(['fiche', 'simulation', 'direct_3d', 'demande_algo', 'demande_algo_direct', 'favori',
   'filtre_favoris', 'filtre_circuit', 'inscription_ouverte', 'section_plus_vue', 'bilan_vu', 'fiche_verrouillee', 'langue_changee',
   'page_match', 'page_joueur', 'page_tournoi', 'page_bilan', 'notifs_activees',   // 483 : + notifications activées
-  'page_match_tt', 'page_joueur_tt', 'page_match_bad', 'page_joueur_bad']);   // 514 : pages du tennis de table ; 521 : badminton
+  'page_match_tt', 'page_joueur_tt', 'page_match_bad', 'page_joueur_bad',   // 514 : pages du tennis de table ; 521 : badminton
+  'accueil', 'accueil_tt', 'accueil_bad']);   // 536 : page d'accueil (tennis, tennis de table, badminton) ouverte par un humain
 const UID_OK = /^[a-z0-9_-]{5,140}$/, DOM_OK = /^[a-z0-9.-]{3,80}$/;
 const appareil = (ua) => /Mobi|Android|iPhone|iPad/i.test(ua || '') ? 'mobile' : 'ordinateur';
 export function nettoyerEvenements(b) {
-  const out = { e: {}, f: {}, m: 0, r: null, l: null };
+  const out = { e: {}, f: {}, m: 0, r: null, l: null, h: false };
   if (!b || typeof b !== 'object') return out;
   for (const [k, v] of Object.entries(b.e || {}).slice(0, 30)) if (EVENEMENTS.includes(k)) out.e[k] = Math.max(0, Math.min(50, Math.floor(Number(v) || 0)));
   for (const [k, v] of Object.entries(b.f || {}).slice(0, 20)) if (UID_OK.test(k)) out.f[k] = Math.max(0, Math.min(20, Math.floor(Number(v) || 0)));
   out.m = Math.max(0, Math.min(2, Math.floor(Number(b.m) || 0)));
   if (typeof b.r === 'string') { const d = b.r.toLowerCase().replace(/^www\./, ''); if (DOM_OK.test(d)) out.r = d; }
   if (b.l === 'fr' || b.l === 'en') out.l = b.l;
+  out.h = b.h === 1 || b.h === true;
   return out;
+}
+// 28/11/2026 (paquet 536, Lucas : « nettoyer les statistiques ») — SEULS LES HUMAINS COMPTENT : la page n'envoie ses
+// compteurs qu'après un signe humain (toucher, clic, touche, défilement réels, ou 20 s d'onglet visible ; jamais un
+// navigateur piloté) et les marque h:1. Sans ce signe, l'envoi est seulement compté comme « écarté ». Les pages ouvertes
+// côté serveur (robots compris) vont dans « bruts », à part : elles ne font plus ni visiteurs actifs, ni pays, ni
+// appareils, ni provenance. Toujours sans cookie ni identifiant.
+async function majJour(env, jour, f) {
+  const cle = `stats/evenements/${jour}.json`;
+  for (let essai = 0; essai < 4; essai++) {
+    const o = await env.COFFRE.get(cle);
+    let s = { jour, e: {}, f: {}, minutes: 0, u: [], actifs: 0, appareils: {}, pays: {}, langues: {}, sources: {} };
+    try { if (o) s = { ...s, ...JSON.parse(await o.text()) }; } catch (e) { /* repart de zéro */ }
+    f(s);
+    const r = await env.COFFRE.put(cle, JSON.stringify(s), o ? { onlyIf: { etagMatches: o.etag } } : {});
+    if (r) return true;
+  }
+  return false;
+}
+export async function compterOuverture(req, env, type) {
+  if (!env.COFFRE || !EVENEMENTS.includes(type)) return false;
+  const robot = ROBOT.test(req.headers.get('User-Agent') || '');
+  return majJour(env, jourUtc(), (s) => {
+    s.bruts = s.bruts || {};
+    s.bruts[type] = (s.bruts[type] || 0) + 1;
+    if (robot) s.bruts_robots_declares = (s.bruts_robots_declares || 0) + 1;
+  });
 }
 export async function compterEvenements(req, env, brut) {
   if (!env.COFFRE || !env.CLE_PRIVEE || ROBOT.test(req.headers.get('User-Agent') || '')) return false;
   const x = nettoyerEvenements(brut);
   if (!Object.keys(x.e).length && !Object.keys(x.f).length && !x.m) return false;
+  if (!x.h) { await majJour(env, jourUtc(), (s) => { s.ecartes = (s.ecartes || 0) + 1; }); return false; }   // 536
   const jour = jourUtc(), cle = `stats/evenements/${jour}.json`, h = await empreinteJour(env, req, jour);
   const pays = String((req.cf && req.cf.country) || '').toUpperCase().slice(0, 2) || null, dev = appareil(req.headers.get('User-Agent'));
   for (let essai = 0; essai < 4; essai++) {
@@ -157,11 +186,18 @@ export async function entonnoir(env, maintenant = Date.now()) {
     const b = await env.COFFRE.get(o.key);
     try { const x = JSON.parse(await b.text()); visites[x.jour] = { vues: x.vues || 0, uniques: x.uniques ?? (x.u || []).length }; } catch (e) { /* ignoré */ }
   }
+  const humains = {};                                            // 536 : visiteurs avec un signe humain, par jour
+  const le = await env.COFFRE.list({ prefix: 'stats/evenements/' });
+  for (const o of le.objects || []) {
+    const b = await env.COFFRE.get(o.key);
+    try { const x = JSON.parse(await b.text()); humains[x.jour] = x.actifs ?? (x.u || []).length; } catch (e) { /* ignoré */ }
+  }
   const out = {};
   for (const j of [1, 7, 30]) {
     const f = fenetre(j);
     const v = Object.entries(visites).filter(([d]) => d >= f.depuis);
-    out[j] = { ...f, visiteurs: v.reduce((a, [, x]) => a + x.uniques, 0), vues: v.reduce((a, [, x]) => a + x.vues, 0) };
+    out[j] = { ...f, visiteurs: v.reduce((a, [, x]) => a + x.uniques, 0), vues: v.reduce((a, [, x]) => a + x.vues, 0),
+      humains: Object.entries(humains).filter(([d]) => d >= f.depuis).reduce((a, [, n]) => a + (n || 0), 0) };
   }
   return { fenetres: out, tennisapi: await consoTennisApi(env), total: { comptes: comptes.length, confirmes: comptes.filter((c) => c.verifie).length,
     fondateurs: comptes.filter((c) => c.fondateur).length, plus_payes: comptes.filter((c) => c.abonne && c.paye).length,
@@ -611,32 +647,36 @@ export async function demandeAbonnement(req, env, b) {
 const lireJson_ = async (env, k) => { try { const o = await env.COFFRE.get(k); return o ? JSON.parse(await o.text()) : null; } catch (e) { return null; } };
 export async function poulsVisites(env, maintenant = Date.now()) {
   if (!env.COFFRE) return null;
+  // 536 : le pouls ne compte plus que les visiteurs HUMAINS (signe humain sur la page) ; les robots sont rappelés à part
   const jour = jourUtc(maintenant), x = (await lireJson_(env, `stats/visites/${jour}.json`)) || { vues: 0, u: [] };
-  const uniques = x.uniques ?? (x.u || []).length, vues = x.vues || 0;
-  const avant = (await lireJson_(env, 'stats/pouls.json')) || {};
-  const base = avant.jour === jour ? avant.uniques || 0 : 0;
-  const nouveaux = uniques - base;
-  if (nouveaux <= 0) return { envoye: false, uniques };
-  const h = new Date(maintenant).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
+  const uniques = x.uniques ?? (x.u || []).length;
   const ev = (await lireJson_(env, `stats/evenements/${jour}.json`)) || {}, fiches = (ev.e || {}).fiche || 0;
-  const actifs = ev.actifs ?? (ev.u || []).length, moy = actifs ? Math.round((ev.minutes || 0) / actifs) : null;
-  const ok = await telegramSite(env, `👀 Game Set Algo · +${nouveaux} visiteur${nouveaux > 1 ? 's' : ''} (à ${h}) · aujourd'hui : ${uniques} visiteur${uniques > 1 ? 's' : ''}, ${vues} ouverture${vues > 1 ? 's' : ''} de page`
-    + (fiches ? `, ${fiches} fiche${fiches > 1 ? 's' : ''} de match` : '') + (moy != null ? ` · temps moyen ${moy} min` : ''));
-  if (ok) await env.COFFRE.put('stats/pouls.json', JSON.stringify({ jour, uniques, le: new Date(maintenant).toISOString() }));
-  return { envoye: ok, nouveaux, uniques };
+  const humains = ev.actifs ?? (ev.u || []).length;
+  const avant = (await lireJson_(env, 'stats/pouls.json')) || {};
+  const base = avant.jour === jour ? (avant.humains ?? 0) : 0;
+  const nouveaux = humains - base;
+  if (nouveaux <= 0) return { envoye: false, humains };
+  const h = new Date(maintenant).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
+  const moy = humains ? Math.round((ev.minutes || 0) / humains) : null;
+  const ok = await telegramSite(env, `👀 Game Set Algo · +${nouveaux} visiteur${nouveaux > 1 ? 's' : ''} humain${nouveaux > 1 ? 's' : ''} (à ${h}) · aujourd'hui : ${humains} humain${humains > 1 ? 's' : ''}`
+    + (fiches ? `, ${fiches} fiche${fiches > 1 ? 's' : ''} de match` : '') + (moy != null ? ` · temps moyen ${moy} min` : '')
+    + (uniques > humains ? ` · ${uniques} en comptant les robots` : ''));
+  if (ok) await env.COFFRE.put('stats/pouls.json', JSON.stringify({ jour, humains, le: new Date(maintenant).toISOString() }));
+  return { envoye: ok, nouveaux, humains };
 }
 // 479 : ce que les visiteurs ont fait la veille (totaux anonymes)
 const LIB_EV = { simulation: 'simulations lancées', direct_3d: 'directs en 3D', demande_algo: '« Demande à l’algo »', demande_algo_direct: 'dont en direct',
   favori: 'favoris', notifs_activees: 'notifications activées (essais)', inscription_ouverte: 'formulaires d’inscription ouverts', section_plus_vue: 'section Plus vue', fiche_verrouillee: 'fiches Plus verrouillées vues',
   page_match: 'pages match', page_joueur: 'pages joueur', page_tournoi: 'pages tournoi', page_bilan: 'pages bilan',
   page_match_tt: 'pages match (tennis de table)', page_joueur_tt: 'pages joueur (tennis de table)',
-  page_match_bad: 'pages match (badminton)', page_joueur_bad: 'pages joueur (badminton)' };
+  page_match_bad: 'pages match (badminton)', page_joueur_bad: 'pages joueur (badminton)',
+  accueil: 'accueil tennis', accueil_tt: 'accueil tennis de table', accueil_bad: 'accueil badminton' };
 const titreUid = (u) => String(u).replace(/^\d{4}-\d{2}-\d{2}_/, '').split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 const top = (o, n) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).slice(0, n);
 export function lignesEvenements(ev) {
   if (!ev) return [];
   const E = ev.e || {}, actifs = ev.actifs ?? (ev.u || []).length, L = [];
-  L.push(`Temps : ${ev.minutes || 0} min en tout` + (actifs ? ` · ${Math.round((ev.minutes || 0) / actifs)} min en moyenne (${actifs} visiteurs actifs)` : ''));
+  L.push(`Temps : ${ev.minutes || 0} min en tout` + (actifs ? ` · ${Math.round((ev.minutes || 0) / actifs)} min en moyenne (${actifs} visiteurs humains)` : ''));
   if (E.fiche) L.push(`Fiches de match ouvertes : ${E.fiche}` + (top(ev.f, 3).length ? ` · les plus vues : ${top(ev.f, 3).map(([u, n]) => `${titreUid(u)} (${n})`).join(', ')}` : ''));
   const act = Object.entries(LIB_EV).filter(([k]) => E[k]).map(([k, lib]) => `${lib} ${E[k]}`);
   if (act.length) L.push(`Actions : ${act.join(' · ')}`);
@@ -644,6 +684,9 @@ export function lignesEvenements(ev) {
   if (pc(ev.sources)) L.push(`Provenance : ${pc(ev.sources)}`);
   if (pc(ev.appareils)) L.push(`Appareils : ${pc(ev.appareils)}`);
   if (pc(ev.pays)) L.push(`Pays : ${pc(ev.pays)}`);
+  const B = ev.bruts || {}, br = Object.entries(LIB_EV).filter(([k]) => B[k]).map(([k, lib]) => `${lib} ${B[k]}`);   // 536
+  if (br.length || ev.ecartes) L.push(`Sans signe humain (robots compris, non comptés plus haut) : ${br.length ? 'ouvertures — ' + br.join(' · ') : ''}`
+    + (ev.ecartes ? `${br.length ? ' · ' : ''}envois écartés ${ev.ecartes}` : ''));
   return L;
 }
 export async function bilanVeille(env, maintenant = Date.now()) {
@@ -653,11 +696,16 @@ export async function bilanVeille(env, maintenant = Date.now()) {
   for (let i = 1; i <= 7; i++) { const y = await lireJson_(env, `stats/visites/${jourUtc(maintenant - i * 86400e3)}.json`); if (y) sept += y.uniques ?? (y.u || []).length ?? 0; }
   const C = await listeComptes(env), de = (d) => !!d && String(d).slice(0, 10) === hier;
   const fond = C.filter((c) => c.fondateur).length;
+  // 536 : les humains d'abord (signe humain sur la page), puis le total robots compris
+  const evH = (await lireJson_(env, `stats/evenements/${hier}.json`)) || null, hum = evH ? (evH.actifs ?? (evH.u || []).length) : 0;
+  let septH = 0;
+  for (let i = 1; i <= 7; i++) { const y = await lireJson_(env, `stats/evenements/${jourUtc(maintenant - i * 86400e3)}.json`); if (y) septH += y.actifs ?? (y.u || []).length ?? 0; }
   const txt = [`📊 Game Set Algo · bilan d'hier (${hier.split('-').reverse().slice(0, 2).join('/')})`,
-    `Visiteurs : ${uniques} (${vues} ouvertures de page) · 7 jours : ${sept}`,
+    `Visiteurs humains : ${hum} · 7 jours : ${septH}`,
+    `Robots compris : ${uniques} visiteurs (${vues} ouvertures de page) · 7 jours : ${sept}`,
     `Comptes : +${C.filter((c) => de(c.cree)).length} créés, +${C.filter((c) => de(c.cree) && c.verifie).length} confirmés · total ${C.length} (${C.filter((c) => c.verifie).length} confirmés)`,
     `Fondateurs : ${fond} / ${PLACES_FONDATEUR} · Plus payés : ${C.filter((c) => c.abonne && c.paye).length} · demandes en attente : ${C.filter((c) => c.demande).length}`,
-    ...lignesEvenements((await lireJson_(env, `stats/evenements/${hier}.json`)) || null)].join('\n');
+    ...lignesEvenements(evH)].join('\n');
   return telegramSite(env, txt);
 }
 export async function quotidien(env) {
