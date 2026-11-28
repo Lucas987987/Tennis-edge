@@ -915,3 +915,13 @@ test('542 : messages de la même milliseconde gardent leur ordre', async () => {
   for (const [i, o] of [[1, 'a'], [2, 'b'], [3, 'c']]) C.m.set(`comptes/messages/abcd/20261128190000-0000000${i}.json`, JSON.stringify({ le: '2026-11-28T19:00:00.000Z', texte: o, ordre: i }));
   assert.deepEqual((await V.messagesClients(env)).map((m) => m.texte), ['c', 'b', 'a']);
 });
+
+test('545 : support@gamesetalgo.com — adresse de réponse des e-mails et pied de chaque e-mail', async () => {
+  const { env, mails } = monde();
+  await worker.fetch(post('/compte/api/inscription', { email: 'zoe@exemple.fr', mdp: 'motdepasse1' }), env);
+  const m = mails.at(-1);
+  assert.deepEqual(m.replyTo, { email: 'support@gamesetalgo.com', name: 'Game Set Algo' });
+  assert.match(m.htmlContent, /Une question \? <a href="mailto:support@gamesetalgo\.com"/);
+  const { SUPPORT } = await import('./comptes.js');
+  assert.equal(SUPPORT, 'support@gamesetalgo.com');
+});

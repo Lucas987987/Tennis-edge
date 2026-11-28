@@ -38,6 +38,8 @@ LIVE_RESERVE = "3000"
 # doit être une adresse de gamesetalgo.com authentifiée dans Brevo (Expéditeurs, domaines et IP dédiées).
 SITE_URL = "https://gamesetalgo.com"
 MAIL_EXPEDITEUR = "Game Set Algo <noreply@gamesetalgo.com>"
+# 28/11/2026 (paquet 545) : les réponses des clients aux e-mails du site arrivent ici (Cloudflare Email Routing → Gmail)
+MAIL_REPONSE = "support@gamesetalgo.com"
 # Tours PBKDF2 des mots de passe (100 000 au plus sur Cloudflare). À baisser seulement si l'inscription renvoie
 # « erreur 1102 » (limite de calcul de l'offre gratuite des Workers).
 PBKDF2_TOURS = "100000"
