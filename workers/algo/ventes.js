@@ -60,7 +60,7 @@ export const EVENEMENTS = Object.freeze(['fiche', 'simulation', 'direct_3d', 'de
   'filtre_favoris', 'filtre_circuit', 'inscription_ouverte', 'section_plus_vue', 'bilan_vu', 'fiche_verrouillee', 'langue_changee',
   'page_match', 'page_joueur', 'page_tournoi', 'page_bilan', 'notifs_activees',   // 483 : + notifications activées
   'page_match_tt', 'page_joueur_tt', 'page_match_bad', 'page_joueur_bad',   // 514 : pages du tennis de table ; 521 : badminton
-  'accueil', 'accueil_tt', 'accueil_bad', 'partage']);   // 537 : + « Partager »   // 536 : page d'accueil (tennis, tennis de table, badminton) ouverte par un humain
+  'accueil', 'accueil_tt', 'accueil_bad', 'partage', 'page_grand-chelem']);   // 537 : + « Partager » ; 540 : pages Grand Chelem   // 536 : page d'accueil (tennis, tennis de table, badminton) ouverte par un humain
 const UID_OK = /^[a-z0-9_-]{5,140}$/, DOM_OK = /^[a-z0-9.-]{3,80}$/;
 const appareil = (ua) => /Mobi|Android|iPhone|iPad/i.test(ua || '') ? 'mobile' : 'ordinateur';
 export function nettoyerEvenements(b) {
@@ -186,18 +186,19 @@ export async function entonnoir(env, maintenant = Date.now()) {
     const b = await env.COFFRE.get(o.key);
     try { const x = JSON.parse(await b.text()); visites[x.jour] = { vues: x.vues || 0, uniques: x.uniques ?? (x.u || []).length }; } catch (e) { /* ignoré */ }
   }
-  const humains = {};                                            // 536 : visiteurs avec un signe humain, par jour
+  const humains = {}, partages = {};                             // 536 : visiteurs avec un signe humain, par jour ; 541 : partages
   const le = await env.COFFRE.list({ prefix: 'stats/evenements/' });
   for (const o of le.objects || []) {
     const b = await env.COFFRE.get(o.key);
-    try { const x = JSON.parse(await b.text()); humains[x.jour] = x.actifs ?? (x.u || []).length; } catch (e) { /* ignoré */ }
+    try { const x = JSON.parse(await b.text()); humains[x.jour] = x.actifs ?? (x.u || []).length; partages[x.jour] = (x.e || {}).partage || 0; } catch (e) { /* ignoré */ }
   }
   const out = {};
   for (const j of [1, 7, 30]) {
     const f = fenetre(j);
     const v = Object.entries(visites).filter(([d]) => d >= f.depuis);
     out[j] = { ...f, visiteurs: v.reduce((a, [, x]) => a + x.uniques, 0), vues: v.reduce((a, [, x]) => a + x.vues, 0),
-      humains: Object.entries(humains).filter(([d]) => d >= f.depuis).reduce((a, [, n]) => a + (n || 0), 0) };
+      humains: Object.entries(humains).filter(([d]) => d >= f.depuis).reduce((a, [, n]) => a + (n || 0), 0),
+      partages: Object.entries(partages).filter(([d]) => d >= f.depuis).reduce((a, [, n]) => a + (n || 0), 0) };
   }
   return { fenetres: out, tennisapi: await consoTennisApi(env), total: { comptes: comptes.length, confirmes: comptes.filter((c) => c.verifie).length,
     fondateurs: comptes.filter((c) => c.fondateur).length, plus_payes: comptes.filter((c) => c.abonne && c.paye).length,
@@ -556,18 +557,20 @@ export function mailDemande(u, d, c, url) {
     intro: `Merci ! Ta demande d'accès Plus est bien enregistrée : ${lib[d.formule]}, ${m}${d.fondateur ? ' (tarif fondateur)' : ''}.`,
     pay: banque ? 'Pour la finaliser, fais un virement :' : `Les coordonnées du virement t'arrivent par e-mail très vite. Ta référence : ${ref}.`,
     ri: "Pour que l'accès s'ouvre dès réception du virement, coche les deux cases « accès immédiat » dans la section Plus.",
-    fin: "Rien ne se renouvelle tout seul. Tu peux annuler ta demande dans la section Plus tant qu'elle n'est pas payée.", cgv: 'Conditions de vente' }
+    fin: "Rien ne se renouvelle tout seul. Tu peux annuler ta demande dans la section Plus tant qu'elle n'est pas payée.", cgv: 'Conditions de vente',
+    aide: "Un problème ? Dans « Mon compte », touche « Un problème ? Écris-nous » : on te répond par e-mail." }
     : { sujet: `Your subscription request: ${lib[d.formule]}, ${m}`,
       intro: `Thank you! Your Plus access request is saved: ${lib[d.formule]}, ${m}${d.fondateur ? ' (founder price)' : ''}.`,
       pay: banque ? 'To complete it, make a bank transfer:' : `Transfer details will reach you by email very soon. Your reference: ${ref}.`,
       ri: 'For access to open as soon as the transfer arrives, tick the two "immediate access" boxes in the Plus section.',
-      fin: 'Nothing renews by itself. You can cancel your request in the Plus section until it is paid.', cgv: 'Terms of sale' };
+      fin: 'Nothing renews by itself. You can cancel your request in the Plus section until it is paid.', cgv: 'Terms of sale',
+      aide: 'A problem? In "My account", tap "A problem? Write to us": we reply by email.' };
   const lienCgv = url.replace(/\/$/, '') + '/#cgv';
   const html = cadreMail({ lang: fr ? 'fr' : 'en', surtitre: fr ? "Demande d'abonnement" : 'Subscription request', titre: T.sujet, site: url,
     corps: MAIL_P(ESC(T.intro)) + MAIL_P(ESC(T.pay)) + (banque ? MAIL_BOITE(banque.map(ESC)) : '') + (d.acces_immediat ? '' : MAIL_FORT(ESC(T.ri))),
-    bouton: { lib: fr ? 'Ouvrir la section Plus' : 'Open the Plus section', url: url.replace(/\/$/, '') + '/#plus' }, pied: [ESC(T.fin)] });
+    bouton: { lib: fr ? 'Ouvrir la section Plus' : 'Open the Plus section', url: url.replace(/\/$/, '') + '/#plus' }, pied: [ESC(T.fin), ESC(T.aide)] });
   void lienCgv;
-  return { sujet: T.sujet, html, texte: [T.intro, T.pay, ...(banque || []), d.acces_immediat ? '' : T.ri, T.fin, `${T.cgv} : ${lienCgv}`].filter(Boolean).join('\n') };
+  return { sujet: T.sujet, html, texte: [T.intro, T.pay, ...(banque || []), d.acces_immediat ? '' : T.ri, T.fin, T.aide, `${T.cgv} : ${lienCgv}`].filter(Boolean).join('\n') };
 }
 // 24/11/2026 (paquet 412, Lucas) — conditions de vente, art. 3 : le tarif fondateur est garanti tant que chaque nouveau
 // mois est payé au plus tard DELAI_FONDATEUR_J jours après la fin du précédent. Un accès payé au tarif fondateur, fini
@@ -670,7 +673,7 @@ const LIB_EV = { simulation: 'simulations lancées', direct_3d: 'directs en 3D',
   page_match: 'pages match', page_joueur: 'pages joueur', page_tournoi: 'pages tournoi', page_bilan: 'pages bilan',
   page_match_tt: 'pages match (tennis de table)', page_joueur_tt: 'pages joueur (tennis de table)',
   page_match_bad: 'pages match (badminton)', page_joueur_bad: 'pages joueur (badminton)',
-  accueil: 'accueil tennis', accueil_tt: 'accueil tennis de table', accueil_bad: 'accueil badminton', partage: 'partages' };
+  accueil: 'accueil tennis', accueil_tt: 'accueil tennis de table', accueil_bad: 'accueil badminton', partage: 'partages', 'page_grand-chelem': 'pages Grand Chelem' };
 const titreUid = (u) => String(u).replace(/^\d{4}-\d{2}-\d{2}_/, '').split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 const top = (o, n) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).slice(0, n);
 export function lignesEvenements(ev) {

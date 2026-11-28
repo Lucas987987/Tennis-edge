@@ -850,6 +850,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   <h1 class="titre-seo" data-t="h1_titre">Pronostics tennis par algorithme : le % de victoire et le scénario complet de chaque match</h1>
   <p class="lede" data-t="lede">Chaque match est simulé 20 000 fois, point par point, par un algorithme indépendant. On publie son % de victoire et tous ses résultats — y compris quand il se trompe.</p>
   <p class="lede-lien"><a href="methode.html" data-t="cm_lien" class="lien-methode"></a></p>
+  <p class="lede-lien" id="gc-lien" hidden><a href="/grand-chelem/open-australie-2027">🏆 <span data-t="gc_lien"></span> →</a></p>
 
   <a class="atouts-band" id="atouts-band" href="apropos.html" hidden></a>
   <section id="mdj" aria-labelledby="mdj-h" style="margin-top:0">
@@ -1207,6 +1208,9 @@ const T = {
   rejoue_sous:r=>`Rejoué hors échantillon du ${dateLong(r.du)} au ${dateLong(r.au)} : chaque semaine prédite avec un modèle entraîné uniquement sur les semaines d'avant. ${fmt(r.global.n)} matchs, ${pc(r.global.pct)} de vainqueurs trouvés, Brier ${dec(r.global.brier,3)}.`,
   plus_titre:'Accès Plus', plus_texte:"Un seul accès, tout compris : le tennis, le tennis de table et le badminton. Le match du jour reste offert à tous, chaque jour.",   // 528
   plus_bientot:"Paiement par virement · crée ton compte, puis fais ta demande d'abonnement ici.",
+  ms_titre:'Un problème ? Écris-nous', ms_txt:'Une question sur ton virement, ton accès Plus ou une facture : écris-nous ici, on te répond par e-mail.',
+  ms_sujet:'Sujet', ms_sujets:{paiement:'Paiement / virement', acces:'Accès Plus', facture:'Facture', compte:'Mon compte', autre:'Autre'},
+  ms_texte:'Ton message', ms_envoyer:'Envoyer', ms_ok:e=>`Message envoyé. On te répond par e-mail à ${e}.`,
   cp_abo_titre:'Mon abonnement',
   cp_abo_fond:d=>`Tarif fondateur : garde-le en payant le mois suivant au plus tard le ${d}.`,
   cp_abo_dem:(f, m, d) => `Demande en cours : ${f}, ${m} (envoyée le ${d}).`, cp_abo_ref:r=>`Référence de virement : ${r}`,
@@ -1252,7 +1256,7 @@ const T = {
   cp_ins_ok:'Compte créé. Un e-mail de confirmation vient de partir : clique sur le lien pour activer ton compte (pense aux courriers indésirables).',
   cp_ins_sans_mail:"Compte créé, mais l'e-mail de confirmation n'a pas pu partir. Réessaie de créer le compte dans quelques minutes.",
   cp_oubli_ok:'Si un compte existe avec cette adresse, un lien vient de partir (valable 1 heure).',
-  cp_err:{formule:'Choisis une durée.', deux_cases:'Coche les deux cases pour enregistrer ta demande.', deja_ouvert:'Ton accès payé est ouvert : la demande ne peut plus être retirée.', identifiants:'E-mail ou mot de passe incorrect.', non_verifie:"Confirme d'abord ton adresse : clique sur le lien reçu par e-mail.",
+  cp_err:{vide:'Écris quelques mots pour expliquer le problème.', trop:'Trois messages par jour au plus : réessaie demain, ou réponds à notre e-mail.', formule:'Choisis une durée.', deux_cases:'Coche les deux cases pour enregistrer ta demande.', deja_ouvert:'Ton accès payé est ouvert : la demande ne peut plus être retirée.', identifiants:'E-mail ou mot de passe incorrect.', non_verifie:"Confirme d'abord ton adresse : clique sur le lien reçu par e-mail.",
     bloque:'Trop d’essais : réessaie dans 15 minutes.', email_invalide:'Adresse e-mail invalide.', mdp_court:'8 caractères minimum.',
     lien_invalide:'Ce lien a expiré ou a déjà servi.', ferme:'Les comptes ne sont pas encore ouverts.', defaut:'Une erreur est survenue, réessaie.',
     code_invalide:'Code inconnu : vérifie ce que tu as saisi.', code_utilise:'Ce code a déjà été utilisé.', code_expire:'Ce code a expiré.',
@@ -1353,6 +1357,7 @@ const T = {
   vit_titre:'Vitesse du court', vit_echelle:['Lent','Moyen','Rapide'], vit_cpi:(o,an)=>`CPI ${o?'officiel':'estimé'} ${an}`,
   vit_ecart:d=>`${d>0?'+':''}${dec(d,1)} vs l'an dernier`, vit_hist:n=>`Les ${n} dernières éditions`, vit_leg:'● CPI officiel · ○ estimé par l’algo',
   vit_note:'Notre mesure retire le niveau des joueurs du tableau : elle mesure le court, pas le plateau. Information : la vitesse sert à prévoir aces et service, pas le vainqueur.',
+  gc_lien:"Open d'Australie 2027 : les pronostics de l'algo",
   partager:'Partager', partage_copie:'Lien copié', partage_texte:(h,a)=>`${h} – ${a} : le pronostic de l’algo`,
   qa_titre:'Demande à l’algo', qa_sous:n=>`Choisis une question : la réponse vient des ${fmt(n)} simulations du match, sans aucune cote.`,
   qa_q:{deux:'gagne sans perdre de set', un_set:'gagne au moins un set', s1m:'gagne le 1er set et le match', jeux_j:'gagne plus de … jeux', ecart:'gagne avec plus de … jeux d’écart', total:'Plus de … jeux dans le match', tb:'Au moins un tie-break'},
@@ -1591,6 +1596,9 @@ const T = {
   rejoue_sous:r=>`Replayed out of sample from ${dateLong(r.du)} to ${dateLong(r.au)}: each week predicted by a model trained only on the weeks before. ${fmt(r.global.n)} matches, ${pc(r.global.pct)} winners called, Brier ${dec(r.global.brier,3)}.`,
   plus_titre:'Plus access', plus_texte:'One access, everything included: tennis, table tennis and badminton. The match of the day stays free for everyone, every day.',   // 528
   plus_bientot:'Payment by bank transfer · create your account, then request your subscription here.',
+  ms_titre:'A problem? Write to us', ms_txt:'A question about your transfer, your Plus access or an invoice: write to us here, we reply by email.',
+  ms_sujet:'Subject', ms_sujets:{paiement:'Payment / transfer', acces:'Plus access', facture:'Invoice', compte:'My account', autre:'Other'},
+  ms_texte:'Your message', ms_envoyer:'Send', ms_ok:e=>`Message sent. We will reply by email to ${e}.`,
   cp_abo_titre:'My subscription',
   cp_abo_fond:d=>`Founder price: keep it by paying for the next month no later than ${d}.`,
   cp_abo_dem:(f, m, d) => `Pending request: ${f}, ${m} (sent on ${d}).`, cp_abo_ref:r=>`Transfer reference: ${r}`,
@@ -1636,7 +1644,7 @@ const T = {
   cp_ins_ok:'Account created. A confirmation email is on its way: click the link to activate your account (check your spam folder).',
   cp_ins_sans_mail:'Account created, but the confirmation email could not be sent. Try creating the account again in a few minutes.',
   cp_oubli_ok:'If an account exists with this address, a link is on its way (valid for 1 hour).',
-  cp_err:{formule:'Choose a duration.', deux_cases:'Tick both boxes to save your request.', deja_ouvert:'Your paid access is open: the request can no longer be withdrawn.', identifiants:'Wrong email or password.', non_verifie:'Confirm your address first: click the link we emailed you.',
+  cp_err:{vide:'Write a few words to explain the problem.', trop:'Three messages a day at most: try again tomorrow, or reply to our email.', formule:'Choose a duration.', deux_cases:'Tick both boxes to save your request.', deja_ouvert:'Your paid access is open: the request can no longer be withdrawn.', identifiants:'Wrong email or password.', non_verifie:'Confirm your address first: click the link we emailed you.',
     bloque:'Too many attempts: try again in 15 minutes.', email_invalide:'Invalid email address.', mdp_court:'At least 8 characters.',
     lien_invalide:'This link has expired or was already used.', ferme:'Accounts are not open yet.', defaut:'Something went wrong, please try again.',
     code_invalide:'Unknown code: check what you typed.', code_utilise:'This code has already been used.', code_expire:'This code has expired.',
@@ -1737,6 +1745,7 @@ const T = {
   vit_titre:'Court speed', vit_echelle:['Slow','Medium','Fast'], vit_cpi:(o,an)=>`${o?'Official':'Estimated'} CPI ${an}`,
   vit_ecart:d=>`${d>0?'+':''}${dec(d,1)} vs last year`, vit_hist:n=>`Last ${n} editions`, vit_leg:'● official CPI · ○ estimated by the algorithm',
   vit_note:'Our measure removes the players’ level: it measures the court, not the field. Information only: speed helps forecast aces and serve, not the winner.',
+  gc_lien:'Australian Open 2027: the algorithm’s predictions',
   partager:'Share', partage_copie:'Link copied', partage_texte:(h,a)=>`${h} – ${a}: the algorithm’s prediction`,
   qa_titre:'Ask the algorithm', qa_sous:n=>`Pick a question: the answer comes from the match’s ${fmt(n)} simulations, no odds involved.`,
   qa_q:{deux:'wins without dropping a set', un_set:'wins at least one set', s1m:'wins the 1st set and the match', jeux_j:'wins more than … games', ecart:'wins by more than … games', total:'Over … games in the match', tb:'At least one tie-break'},
@@ -4109,15 +4118,21 @@ document.addEventListener('click', e=>{
   b.disabled = true; imageX(m).finally(()=>{ b.disabled = false; });
 });
 // 537 : partager un match (lien de sa page, ou de sa fiche)
+// 540 (Lucas : « préparer l'Open d'Australie ») : le lien de la page du Grand Chelem, de six semaines avant à une
+// semaine après (dates du site officiel)
+(function(){ try {
+  const g = document.getElementById('gc-lien'), d = new Date().toISOString().slice(0, 10);
+  if (g && d >= '2026-11-28' && d <= '2027-02-07') { g.hidden = false; if (L === 'en') g.querySelector('a').href = '/en/grand-chelem/open-australie-2027'; }
+} catch(e) { /* rien */ } })();
 function lienMatch(m){
   const page = ['ATP', 'WTA', 'CH'].includes(m.circuit) && /^[a-z0-9_-]{5,140}$/.test(String(m.uid || ''));
   return 'https://gamesetalgo.com' + (page ? (L === 'en' ? '/en' : '') + '/match/' + m.uid : (L === 'en' ? '/?lang=en' : '/') + '#match=' + encodeURIComponent(m.uid));
 }
 async function partagerMatch(m, b){
   const url = lienMatch(m), titre = t('partage_texte', m.home, m.away);
-  stat('partage');
-  if (navigator.share) { try { await navigator.share({ title: titre, text: titre, url }); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(url); } catch(e){ prompt(titre, url); return; }
+  // 541 : un partage compte seulement s'il a abouti (partage validé ou lien copié), pas un simple appui annulé
+  if (navigator.share) { try { await navigator.share({ title: titre, text: titre, url }); stat('partage'); statEnvoyer(false); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); stat('partage'); statEnvoyer(false); } catch(e){ prompt(titre, url); return; }
   if (b) { const avant = b.textContent; b.textContent = '✓ ' + t('partage_copie'); setTimeout(() => { b.textContent = avant; }, 2000); }
 }
 // 22/11/2026 (paquet 339, Lucas : « pour chaque tiroir, la possibilité de faire une image X ») — IMAGE DE CHAQUE TIROIR :
@@ -9557,6 +9572,17 @@ function fondateurAction(reserver, bouton){
 }
 // 24/11/2026 (paquet 413, Lucas) — « Mon compte » : formule et date de fin, tarif fondateur (date limite pour le
 // garder), demande en cours avec un lien vers les instructions, référence de virement. Les factures suivent.
+// 542 (Lucas : « que quelqu'un qui demande un abonnement puisse envoyer une demande s'il y a un problème ») — UN
+// PROBLÈME ? ÉCRIS-NOUS : ouvert d'office quand une demande d'abonnement attend son virement ; réponse par e-mail.
+function blocMessage(){
+  if (!COMPTE) return '';
+  const S = t('ms_sujets') || {}, def = COMPTE.demande ? 'paiement' : 'autre';
+  return `<details class="cp-msg" style="margin:12px 0 0"${COMPTE.demande ? ' open' : ''}><summary style="cursor:pointer;font-weight:600">${esc(t('ms_titre'))}</summary>
+    <p style="margin:6px 0"><small>${esc(t('ms_txt'))}</small></p>
+    <form data-form="message"><label for="cp-ms">${esc(t('ms_sujet'))}</label><select id="cp-ms">${Object.keys(S).map(k => `<option value="${k}"${k === def ? ' selected' : ''}>${esc(S[k])}</option>`).join('')}</select>
+    <label for="cp-mt">${esc(t('ms_texte'))}</label><textarea id="cp-mt" rows="4" maxlength="1000" required style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--ink)"></textarea>
+    <button type="submit" class="btn go">${esc(t('ms_envoyer'))}</button></form></details>`;
+}
 function blocMonAbonnement(){
   if (!COMPTE || !COMPTE.verifie) return '';
   const lib = t('ab_lib') || {}, jj = d => String(d).slice(0,10).split('-').reverse().join('/'), L2 = [];
@@ -9631,6 +9657,7 @@ function ouvrirCompte(vue, msg, ok, jeton){
       <form data-form="code"><label for="cp-c">${esc(t('cp_code'))}</label><input id="cp-c" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="GSA-XXXX-XXXX-XXXX" required>
       <button type="submit" class="btn go">${esc(t('cp_go_code'))}</button></form>${m}
       ${blocMonAbonnement()}
+      ${blocMessage()}
       <div id="cp-notifs" style="margin:12px 0 0"></div>
       ${(COMPTE.factures||[]).length ? `<p style="margin:12px 0 4px"><b>${esc(t('cp_factures'))}</b></p>` + COMPTE.factures.map(n => `<a class="lien" target="_blank" rel="noopener" href="/compte/api/facture?n=${encodeURIComponent(n)}">${esc(n)}</a>`).join('') : ''}
       <button type="button" class="btn" data-cp="deco">${esc(t('cp_deco'))}</button>
@@ -9666,6 +9693,14 @@ function ouvrirCompte(vue, msg, ok, jeton){
 }
 function envoyerCompte(form){
   const v = form.dataset.form, e = (form.querySelector('#cp-e')||{}).value, mdp = (form.querySelector('#cp-m')||{}).value;
+  if (v === 'message') {                                     // 542 : un problème ? écris-nous
+    const b = form.querySelector('button[type=submit]'); if (b) b.disabled = true;
+    const sel = form.querySelector('#cp-ms'), sujet = sel ? sel.options[sel.selectedIndex].getAttribute('value') : 'autre';
+    return apiCompte('message', { sujet, texte: (form.querySelector('#cp-mt')||{}).value || '' }).then(o => {
+      if (b) b.disabled = false;
+      ouvrirCompte('moi', o.ok ? t('ms_ok', COMPTE.email) : erreurCompte(o.erreur), !!o.ok);
+    });
+  }
   if (v === 'code') {                                        // 381 : code d'accès à usage unique
     const b = form.querySelector('button[type=submit]'); if (b) b.disabled = true;
     return apiCompte('code', { code: (form.querySelector('#cp-c')||{}).value }).then(o => {
