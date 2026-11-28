@@ -1358,6 +1358,8 @@ const T = {
   vit_ecart:d=>`${d>0?'+':''}${dec(d,1)} vs l'an dernier`, vit_hist:n=>`Les ${n} dernières éditions`, vit_leg:'● CPI officiel · ○ estimé par l’algo',
   vit_note:'Notre mesure retire le niveau des joueurs du tableau : elle mesure le court, pas le plateau. Information : la vitesse sert à prévoir aces et service, pas le vainqueur.',
   gc_lien:"Open d'Australie 2027 : les pronostics de l'algo",
+  suivre_compte:n=>`Crée ton compte gratuit pour suivre ${n} : une étoile sur ses matchs et le filtre « Mes favoris ». Avec Plus, une notification à chacun de ses matchs.`,
+  suivre_ok:n=>`★ ${n} est dans tes favoris.`,
   partager:'Partager', partage_copie:'Lien copié', partage_texte:(h,a)=>`${h} – ${a} : le pronostic de l’algo`,
   qa_titre:'Demande à l’algo', qa_sous:n=>`Choisis une question : la réponse vient des ${fmt(n)} simulations du match, sans aucune cote.`,
   qa_q:{deux:'gagne sans perdre de set', un_set:'gagne au moins un set', s1m:'gagne le 1er set et le match', jeux_j:'gagne plus de … jeux', ecart:'gagne avec plus de … jeux d’écart', total:'Plus de … jeux dans le match', tb:'Au moins un tie-break'},
@@ -1746,6 +1748,8 @@ const T = {
   vit_ecart:d=>`${d>0?'+':''}${dec(d,1)} vs last year`, vit_hist:n=>`Last ${n} editions`, vit_leg:'● official CPI · ○ estimated by the algorithm',
   vit_note:'Our measure removes the players’ level: it measures the court, not the field. Information only: speed helps forecast aces and serve, not the winner.',
   gc_lien:'Australian Open 2027: the algorithm’s predictions',
+  suivre_compte:n=>`Create your free account to follow ${n}: a star on their matches and the “My favourites” filter. With Plus, a notification for each of their matches.`,
+  suivre_ok:n=>`★ ${n} is in your favourites.`,
   partager:'Share', partage_copie:'Link copied', partage_texte:(h,a)=>`${h} – ${a}: the algorithm’s prediction`,
   qa_titre:'Ask the algorithm', qa_sous:n=>`Pick a question: the answer comes from the match’s ${fmt(n)} simulations, no odds involved.`,
   qa_q:{deux:'wins without dropping a set', un_set:'wins at least one set', s1m:'wins the 1st set and the match', jeux_j:'wins more than … games', ecart:'wins by more than … games', total:'Over … games in the match', tb:'At least one tie-break'},
@@ -4124,6 +4128,32 @@ document.addEventListener('click', e=>{
   const g = document.getElementById('gc-lien'), d = new Date().toISOString().slice(0, 10);
   if (g && d >= '2026-11-28' && d <= '2027-02-07') { g.hidden = false; if (L === 'en') g.querySelector('a').href = '/en/grand-chelem/open-australie-2027'; }
 } catch(e) { /* rien */ } })();
+// 546 (Lucas : « Suis ce joueur ») — /?suivre=<clé> (clé du favori : nom, « tt:nom » ou « bad:nom ») vient du bouton
+// des pages joueurs. Connecté : le joueur passe en favori tout de suite. Sinon : inscription, et le joueur est retenu
+// sur l'appareil (7 jours) puis mis en favori dès que le compte existe (après la vérification de l'adresse).
+const CLE_SUIVRE = 'gsa_suivre';
+function suivreEnAttente(){ try { const x = JSON.parse(localStorage.getItem(CLE_SUIVRE) || 'null'); return x && x.cle && Date.now() - x.t < 7 * 864e5 ? x.cle : null; } catch(e){ return null; } }
+function oublierSuivre(){ try { localStorage.removeItem(CLE_SUIVRE); } catch(e){ /* rien */ } }
+const nomSuivi = cle => String(cle).replace(/^(tt|bad):/, '');
+const pageSuivi = cle => /^tt:/.test(cle) ? '/tennis-de-table' : /^bad:/.test(cle) ? '/badminton' : null;
+function traiterSuivre(){
+  let cle = String(Q.get('suivre') || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 120);
+  if (cle) {
+    stat('suivre');
+    try { localStorage.setItem(CLE_SUIVRE, JSON.stringify({ cle, t: Date.now() })); } catch(e){ /* rien */ }
+    history.replaceState(null, '', location.pathname + (L === 'en' ? '?lang=en' : ''));
+  } else cle = suivreEnAttente();
+  if (!cle) return false;
+  if (!COMPTE) { if (Q.get('suivre')) { ouvrirCompte('inscription', t('suivre_compte', nomSuivi(cle)), true); return true; } return false; }
+  const fini = () => { oublierSuivre(); history.replaceState(null, '', location.pathname + (L === 'en' ? '?lang=en' : '')); ouvrirCompte('message', t('suivre_ok', nomSuivi(cle)), true); const p = pageSuivi(cle); if (p) setTimeout(() => location.assign(p), 2000); };
+  if (estFavJ(cle)) { fini(); return true; }
+  apiCompte('favoris', { type: 'joueur', cle, actif: true }).then(o => {
+    if (!o || !o.ok) return;
+    if (o.favoris) COMPTE.favoris = o.favoris;
+    majEtoiles(); if (D) rendListe(); stat('suivre_ok'); stat('favori'); fini();
+  });
+  return true;
+}
 function lienMatch(m){
   const page = ['ATP', 'WTA', 'CH'].includes(m.circuit) && /^[a-z0-9_-]{5,140}$/.test(String(m.uid || ''));
   return 'https://gamesetalgo.com' + (page ? (L === 'en' ? '/en' : '') + '/match/' + m.uid : (L === 'en' ? '/?lang=en' : '/') + '#match=' + encodeURIComponent(m.uid));
@@ -9792,9 +9822,10 @@ function brancherCompte(){
     if (D) { rendMdj(); rendListe(); }
     if (o.admin) { chargerInterne(); lienAdmin(); }
     // 509 : la page du tennis de table renvoie ici pour créer un compte ou se connecter (?compte=inscription|connexion)
-    if (['inscription', 'connexion'].includes(Q.get('compte'))) ouvrirCompte(COMPTE ? 'moi' : Q.get('compte'));
+    if (!Q.get('suivre') && ['inscription', 'connexion'].includes(Q.get('compte'))) ouvrirCompte(COMPTE ? 'moi' : Q.get('compte'));
     if (Q.get('verifier')) apiCompte('verifier', { jeton: Q.get('verifier') }).then(r => r.ok ? location.replace(location.pathname + '?bienvenue=1') : ouvrirCompte('message', erreurCompte(r.erreur)));
     else if (Q.get('reinit')) ouvrirCompte('reinit', '', false, Q.get('reinit'));
+    else if (traiterSuivre()) { /* 546 : « Suivre ce joueur » venu d'une page joueur */ }
     else if (Q.get('bienvenue')) { const bv = Q.get('bienvenue'); ouvrirCompte('message', t(bv === 'reinit' ? 'cp_reinit_ok' : bv === 'code' ? 'cp_code_ok' : 'cp_bienvenue'), true); history.replaceState(null, '', location.pathname); }
   });
 }
