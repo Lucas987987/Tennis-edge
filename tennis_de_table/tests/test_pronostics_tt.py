@@ -300,7 +300,9 @@ class T(unittest.TestCase):
         cles = sorted(os.path.relpath(os.path.join(d, f), self.coffre_dir) for d, _, fs in os.walk(self.coffre_dir) for f in fs)
         import pages_tt                                   # 514 : + les pages de référencement (index et plan)
         self.assertEqual(cles, sorted([PT.CLE_ETAT, PT.CLE_SITE, PT.CLE_LIBRE, pages_tt.CLE_ETAT, pages_tt.CLE_SITEMAP,
-                                       pages_tt.PREFIXE + 'matchs.html', pages_tt.PREFIXE + 'joueurs.html']))
+                                       pages_tt.PREFIXE + 'matchs.html', pages_tt.PREFIXE + 'joueurs.html']
+                                      + [pages_tt.PREFIXE + 'tournois.html']                       # 547 : + compétitions
+                                      + [pages_tt.prefixe('en') + n for n in ('matchs.html', 'joueurs.html', 'tournois.html')]))   # 547 : anglais
         self.assertTrue(pages_tt.CLE_ETAT.startswith('prive/'))
         self.assertTrue(PT.CLE_ETAT.startswith('prive/'))
 
