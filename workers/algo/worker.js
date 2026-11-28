@@ -53,6 +53,9 @@ export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donne
 export const POLICES = /^\/polices\/[a-z0-9-]{3,40}\.woff2$/;
 // 24/11/2026 (paquet 418) : une page par match terminé et par joueur (scripts/pages_seo.py, publiées par pages.yml)
 export const PAGES_SEO = /^\/(?:(?:en\/)?(?:match\/[a-z0-9_-]{5,140}|joueur\/[a-z0-9-]{1,90}|tournoi\/[a-z0-9-]{1,140}|bilan\/\d{4}-s\d{2})|(?:tennis-de-table|badminton)\/(?:match\/\d{1,14}|joueur\/[a-z0-9-]{1,100}))$/;   // 521 : + badminton
+// 28/11/2026 (paquet 537) : image de partage d'un match (pages_seo.py ; tennis de table, badminton : leurs scripts).
+// Absente (match trop ancien) : l'image générique. Cache court : l'image d'un match à venir change quand il est joué.
+export const PARTAGE_IMG = /^\/(?:en\/)?partage\/(?:match|tt|bad)\/[a-z0-9_-]{1,140}\.png$/;
 // 27/11/2026 (paquet 514) : tennis de table — une page par match terminé et par joueur (tennis_de_table/pages_tt.py,
 // envoyées à R2 par le workflow horaire), leurs index et leur plan /sitemap-tt.xml
 export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
@@ -151,16 +154,18 @@ async function reserve(req, chemin, env) {
 export async function publique(req, chemin, env) {
   if (chemin in RESERVES) return reserve(req, chemin, env);
   const f = PUBLICS[chemin] || (POLICES.test(chemin) || EMPREINTES.test(chemin) ? chemin.slice(1) : null)
-    || INDEX_SEO[chemin] || (PAGES_SEO.test(chemin) ? chemin.slice(1) + '.html' : null);
+    || INDEX_SEO[chemin] || (PAGES_SEO.test(chemin) ? chemin.slice(1) + '.html' : null)
+    || (PARTAGE_IMG.test(chemin) ? chemin.slice(1) : null);
   if (!f) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
-  const ext = f.split('.').pop(), fixe = ext === 'woff2' || ext === 'png', immuable = EMPREINTES.test(chemin);
+  const ext = f.split('.').pop(), fixe = ext === 'woff2' || ext === 'png', immuable = EMPREINTES.test(chemin), carte = PARTAGE_IMG.test(chemin);
   const type = TYPES[ext] || 'text/html; charset=utf-8';
   const h = { ...SECURITE, 'Content-Type': type,
-    'Cache-Control': immuable ? 'public, max-age=31536000, immutable' : f === 'sw.js' ? 'no-cache' : fixe ? 'public, max-age=604800' : 'public, max-age=60' };
+    'Cache-Control': immuable ? 'public, max-age=31536000, immutable' : f === 'sw.js' ? 'no-cache' : carte ? 'public, max-age=3600' : fixe ? 'public, max-age=604800' : 'public, max-age=60' };
   if (type.startsWith('text/html')) h['Content-Security-Policy'] = CSP;
   // 334 : R2 d'abord (site/algo/, publié par pages.yml), GitHub Pages en secours
   const o = await depuisR2(env, 'site/algo/' + f);
   if (o) return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
+  if (carte) return publique(req, '/partage.png', env);         // 537 : pas d'image pour ce match → l'image générique
   const r = await fetch(ORIGINE + f, { cf: { cacheTtl: immuable ? 31536000 : fixe ? 86400 : 60, cacheEverything: true } });
   if (!r.ok) return new Response('Indisponible, réessayer dans un instant.', { status: r.status === 404 ? 404 : 502, headers: SECURITE });
   return new Response(r.body, { headers: h });

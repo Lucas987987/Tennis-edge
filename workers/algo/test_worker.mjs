@@ -742,3 +742,19 @@ test('444 : /<clé>.txt renvoie la clé IndexNow', async () => {
   assert.equal(r.status, 200); assert.equal(await r.text(), INDEXNOW_CLE);
   assert.match(INDEXNOW_CLE, /^[0-9a-f]{32}$/);
 });
+
+test('537 : image de partage d’un match servie depuis R2 (cache court) ; absente → image générique', async () => {
+  const stock = { 'site/algo/partage/match/2026-11-28_aa_bb.png': 'PNGMATCH', 'site/algo/en/partage/tt/123.png': 'PNGTT',
+    'site/algo/partage.png': 'PNGGENERIQUE' };
+  const envS = { CLE_PRIVEE: CLE, COFFRE: { get: async (k) => (k in stock ? { body: stock[k], size: stock[k].length, text: async () => stock[k] } : null) } };
+  globalThis.fetch = async () => new Response('x', { status: 404 });
+  let r = await worker.fetch(new Request('https://gamesetalgo.com/partage/match/2026-11-28_aa_bb.png'), envS);
+  assert.equal(r.status, 200); assert.equal(await r.text(), 'PNGMATCH');
+  assert.equal(r.headers.get('Content-Type'), 'image/png'); assert.equal(r.headers.get('Cache-Control'), 'public, max-age=3600');
+  r = await worker.fetch(new Request('https://gamesetalgo.com/en/partage/tt/123.png'), envS);
+  assert.equal(await r.text(), 'PNGTT');
+  r = await worker.fetch(new Request('https://gamesetalgo.com/partage/match/2020-01-01_vieux_match.png'), envS);
+  assert.equal(r.status, 200); assert.equal(await r.text(), 'PNGGENERIQUE');
+  for (const u of ['/partage/match/../secret.png', '/partage/autre/x.png', '/partage/match/X.png'])
+    assert.equal((await worker.fetch(new Request('https://gamesetalgo.com' + u), envS)).status, 404, u);
+});
