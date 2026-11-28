@@ -1208,7 +1208,7 @@ const T = {
   rejoue_sous:r=>`Rejoué hors échantillon du ${dateLong(r.du)} au ${dateLong(r.au)} : chaque semaine prédite avec un modèle entraîné uniquement sur les semaines d'avant. ${fmt(r.global.n)} matchs, ${pc(r.global.pct)} de vainqueurs trouvés, Brier ${dec(r.global.brier,3)}.`,
   plus_titre:'Accès Plus', plus_texte:"Un seul accès, tout compris : le tennis, le tennis de table et le badminton. Le match du jour reste offert à tous, chaque jour.",   // 528
   plus_bientot:"Paiement par virement · crée ton compte, puis fais ta demande d'abonnement ici.",
-  ms_titre:'Un problème ? Écris-nous', ms_txt:'Une question sur ton virement, ton accès Plus ou une facture : écris-nous ici, on te répond par e-mail.',
+  ms_titre:'Un problème ? Écris-nous', ms_txt:'Une question sur ton virement, ton accès Plus ou une facture : écris-nous ici (ou à support@gamesetalgo.com), on te répond par e-mail.',
   ms_sujet:'Sujet', ms_sujets:{paiement:'Paiement / virement', acces:'Accès Plus', facture:'Facture', compte:'Mon compte', autre:'Autre'},
   ms_texte:'Ton message', ms_envoyer:'Envoyer', ms_ok:e=>`Message envoyé. On te répond par e-mail à ${e}.`,
   cp_abo_titre:'Mon abonnement',
@@ -1596,7 +1596,7 @@ const T = {
   rejoue_sous:r=>`Replayed out of sample from ${dateLong(r.du)} to ${dateLong(r.au)}: each week predicted by a model trained only on the weeks before. ${fmt(r.global.n)} matches, ${pc(r.global.pct)} winners called, Brier ${dec(r.global.brier,3)}.`,
   plus_titre:'Plus access', plus_texte:'One access, everything included: tennis, table tennis and badminton. The match of the day stays free for everyone, every day.',   // 528
   plus_bientot:'Payment by bank transfer · create your account, then request your subscription here.',
-  ms_titre:'A problem? Write to us', ms_txt:'A question about your transfer, your Plus access or an invoice: write to us here, we reply by email.',
+  ms_titre:'A problem? Write to us', ms_txt:'A question about your transfer, your Plus access or an invoice: write to us here (or at support@gamesetalgo.com), we reply by email.',
   ms_sujet:'Subject', ms_sujets:{paiement:'Payment / transfer', acces:'Plus access', facture:'Invoice', compte:'My account', autre:'Other'},
   ms_texte:'Your message', ms_envoyer:'Send', ms_ok:e=>`Message sent. We will reply by email to ${e}.`,
   cp_abo_titre:'My subscription',
@@ -8847,7 +8847,7 @@ function lierJoueurs(racine){
 }
 function lireEditeur(){ return EDITEUR ? Promise.resolve(EDITEUR) : lireJson('editeur.json').then(e => (EDITEUR = e || {})).catch(() => (EDITEUR = {})); }
 function texteLegal(page, e){
-  const fr = L === 'fr', x = s => esc(String(s || '')), contact = e.email ? `<a href="mailto:${x(e.email)}">${x(e.email)}</a>` : (fr ? 'par message au compte X « Game Set Algo »' : 'by message to the "Game Set Algo" X account');
+  const fr = L === 'fr', x = s => esc(String(s || '')), mel = e.email || 'support@gamesetalgo.com', contact = `<a href="mailto:${x(mel)}">${x(mel)}</a>`;   // 545 : l'adresse du projet par défaut
   const maj = `<p class="maj">${fr ? 'Mis à jour le 25 novembre 2026.' : 'Updated 25 November 2026.'}</p>`;
   const pro = !!(e.nom && e.adresse);
   const editeur = pro ? `<p>${x(e.nom)}${e.statut ? ' — ' + x(e.statut) : ''}<br>${x(e.adresse)}${e.siret ? '<br>SIRET : ' + x(e.siret) : ''}${e.ape ? '<br>' + (fr ? 'Code APE : ' : 'APE code: ') + x(e.ape) : ''}${e.tva_franchise ? '<br>' + (fr ? 'TVA non applicable, article 293 B du Code général des impôts.' : 'VAT not applicable (French tax code, art. 293 B).') : (e.tva ? '<br>' + (fr ? 'TVA intracommunautaire : ' : 'VAT number: ') + x(e.tva) : '')}<br>Contact${fr ? ' ' : ''}: ${contact}</p>`
