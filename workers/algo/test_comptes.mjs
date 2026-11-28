@@ -858,3 +858,60 @@ test('536 : seuls les humains comptent — sans signe humain, écarté ; pages o
   assert.match(tg.at(-1).text, /Robots compris : 11 visiteurs \(30 ouvertures de page\)/);
   assert.match(tg.at(-1).text, /pages joueur 40/);
 });
+
+test('541 : nombre de partages dans l’entonnoir (24 h, 7 j, 30 j)', async () => {
+  const { env, C } = monde();
+  const V = await import('./ventes.js');
+  const j = new Date().toISOString().slice(0, 10);
+  C.m.set(`stats/evenements/${j}.json`, JSON.stringify({ jour: j, actifs: 4, e: { partage: 3 } }));
+  C.m.set('stats/evenements/2020-01-01.json', JSON.stringify({ jour: '2020-01-01', actifs: 9, e: { partage: 50 } }));
+  const o = await V.entonnoir(env);
+  assert.equal(o.fenetres[1].partages, 3); assert.equal(o.fenetres[30].partages, 3);
+  const { pageAdmin } = await import('./comptes.js');
+  assert.match(pageAdmin(), /ligne\('Partages','partages'\)/);
+  assert.match(V.lignesEvenements({ actifs: 4, e: { partage: 3 } }).join('\n'), /partages 3/);
+});
+
+test('542 : « Un problème ? Écris-nous » — message gardé, alerte admin (Telegram masqué, e-mail en clair), 3 par jour, liste admin', async () => {
+  const { env, mails, C } = monde();
+  const tg = [], av = globalThis.fetch;
+  globalThis.fetch = async (u, o) => {
+    if (String(u).startsWith('https://api.telegram.org/')) { tg.push(JSON.parse(o.body)); return new Response('{}'); }
+    return av(u, o);
+  };
+  env.TELEGRAM_TOKEN = 't'; env.TELEGRAM_CHAT_ID = '42'; env.ADMIN_EMAIL = 'moi@exemple.org';
+  await worker.fetch(post('/compte/api/inscription', { email: 'paul.durand@exemple.fr', mdp: 'motdepasse1' }), env);
+  const c = cookie(await worker.fetch(post('/compte/api/verifier', { jeton: lienDe(mails[0], 'verifier') }), env));
+  assert.equal((await (await worker.fetch(post('/compte/api/message', { sujet: 'paiement', texte: 'ok' }, { Cookie: c }), env)).json()).erreur, 'vide');
+  assert.equal((await worker.fetch(post('/compte/api/message', { sujet: 'paiement', texte: 'x' }), env)).status, 401);
+  const n0 = mails.length;
+  const r = await (await worker.fetch(post('/compte/api/message', { sujet: 'paiement', texte: 'Mon virement est parti vendredi\nréf. ?' }, { Cookie: c }), env)).json();
+  assert.equal(r.ok, true);
+  assert.match(tg.at(-1).text, /message d'un client \(paiement \/ virement\) · pa\*\*\*@exemple\.fr · réf\. GSA-/);
+  assert.ok(!tg.at(-1).text.includes('paul.durand'));
+  const adm = mails.slice(n0).find((m) => m.to[0].email === 'moi@exemple.org');
+  assert.ok(adm && /paul\.durand@exemple\.fr/.test(adm.textContent));
+  // 3 par jour
+  await worker.fetch(post('/compte/api/message', { sujet: 'autre', texte: 'deuxième message' }, { Cookie: c }), env);
+  await worker.fetch(post('/compte/api/message', { sujet: 'zzz', texte: 'troisième message' }, { Cookie: c }), env);
+  assert.equal((await worker.fetch(post('/compte/api/message', { sujet: 'autre', texte: 'quatrième message' }, { Cookie: c }), env)).status, 429);
+  // liste admin, sujet inconnu ramené à « autre », traité
+  const V = await import('./comptes.js');
+  const L = await V.messagesClients(env);
+  assert.equal(L.length, 3); assert.equal(L.find((m) => m.texte === 'troisième message').sujet, 'autre');
+  assert.equal(L.at(-1).texte, 'Mon virement est parti vendredi\nréf. ?');
+  // export et suppression
+  const ex = await (await worker.fetch(get('/compte/api/export', { Cookie: c }), env)).json();
+  assert.equal(ex.messages.length, 3);
+  await worker.fetch(post('/compte/api/supprimer', { mdp: 'motdepasse1' }, { Cookie: c }), env);
+  assert.equal((await V.messagesClients(env)).length, 0);
+  globalThis.fetch = av;
+  void C;
+});
+
+test('542 : messages de la même milliseconde gardent leur ordre', async () => {
+  const { env, C } = monde();
+  const V = await import('./comptes.js');
+  for (const [i, o] of [[1, 'a'], [2, 'b'], [3, 'c']]) C.m.set(`comptes/messages/abcd/20261128190000-0000000${i}.json`, JSON.stringify({ le: '2026-11-28T19:00:00.000Z', texte: o, ordre: i }));
+  assert.deepEqual((await V.messagesClients(env)).map((m) => m.texte), ['c', 'b', 'a']);
+});

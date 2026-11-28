@@ -631,6 +631,30 @@ def signaler_indexnow(journal=print):
     return signaler
 
 
+def cartes_partage(journal=print):
+    """539 (Lucas : « plus de visibilité ») : l'image de partage des pages match (scripts/images_partage.py, Pillow),
+    la même que pour le tennis. Seulement dans le workflow (CARTES_ACTIF=1) : jamais depuis les tests."""
+    if os.environ.get('CARTES_ACTIF') != '1':
+        return None
+    try:
+        import images_partage as IP
+    except ImportError:
+        return None
+    if not IP.disponible():
+        journal('  images de partage : Pillow absent, image générique')
+        return None
+    import tempfile
+    racine = os.environ.get('GITHUB_WORKSPACE') or '.'
+
+    def carte(h, a, sous, p_h, g, etiquette):
+        with tempfile.TemporaryDirectory() as d:
+            ch = IP.carte(os.path.join(d, 'c.png'), racine, h, a, sous, 'fr', p_home=p_h,
+                          gagnant='home' if g == 1 else 'away' if g == 2 else None, etiquette=etiquette)
+            with open(ch, 'rb') as f:
+                return f.read()
+    return carte
+
+
 def passage(racine, client, cf, maintenant=None, journal=print):
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
     brut = cf.get(CLE_ETAT)
@@ -662,7 +686,8 @@ def passage(racine, client, cf, maintenant=None, journal=print):
     archiver(cf, archives, maintenant)
     try:                                              # 514 : pages de référencement (matchs terminés, joueurs)
         import pages_tt
-        pages_tt.publier(cf, archives, maintenant, CLE_ARCHIVE, journal, signaler=signaler_indexnow(journal))
+        pages_tt.publier(cf, archives, maintenant, CLE_ARCHIVE, journal, signaler=signaler_indexnow(journal),
+                         carte=cartes_partage(journal))
     except Exception as ex:  # noqa: BLE001 — les pages ne doivent jamais bloquer les pronostics
         journal(f'  pages : non publiées ce passage ({type(ex).__name__})')
     cf.put(CLE_ETAT, _json(etat), content_type='application/json')

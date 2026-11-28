@@ -83,30 +83,40 @@ header a{color:var(--ink);text-decoration:none;font-weight:700}.b{width:18px;hei
 a{color:#2EE6FF}h1{font-size:1.5rem;line-height:1.2;margin:14px 0 6px}.sub{color:var(--dim);margin:0 0 12px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0}
 .ok{color:var(--ok)}.ko{color:var(--ko)}ul.l{padding-left:18px}ul.l li{margin:6px 0}small{color:var(--dim)}
+.part{display:inline-block;margin:8px 0 0 8px;background:transparent;color:inherit;border:1px solid var(--line);font:inherit;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer}
 .cta{display:inline-block;margin-top:8px;background:var(--ball);color:#141225;font-weight:600;padding:9px 15px;border-radius:999px;text-decoration:none}
 footer{color:var(--dim);font-size:.8rem;margin-top:24px}"""
 # 28/11/2026 (paquet 536) : la page compte sa visite (anonyme, sans cookie) seulement après un signe humain — toucher,
 # clic, touche, défilement réels ou 20 s visible ; jamais un navigateur piloté. Les robots ne font plus les statistiques.
 HUMAIN_JS = "(function(){var p=location.pathname,m=p.match(/^\\/(?:en\\/)?(?:(tennis-de-table|badminton)\\/)?(match|joueur|tournoi|bilan)\\//),t=m?'page_'+m[2]+(m[1]==='tennis-de-table'?'_tt':m[1]==='badminton'?'_bad':''):/^\\/tennis-de-table\\/?$/.test(p)?'accueil_tt':/^\\/badminton\\/?$/.test(p)?'accueil_bad':'';if(!t||navigator.webdriver||!/(^|\\.)gamesetalgo\\.com$/.test(location.hostname))return;var ok=0,v=0;function go(){if(ok)return;ok=1;var b={e:{},h:1,l:document.documentElement.lang==='en'?'en':'fr'};b.e[t]=1;try{var d=document.referrer?new URL(document.referrer).hostname:'';if(d&&d!==location.hostname)b.r=d}catch(x){}var c=JSON.stringify(b);try{if(navigator.sendBeacon&&navigator.sendBeacon('/stats/evt',new Blob([c],{type:'application/json'})))return}catch(x){}fetch('/stats/evt',{method:'POST',body:c,headers:{'Content-Type':'application/json'},keepalive:true,credentials:'omit'}).catch(function(){})}['pointerdown','touchstart','keydown','wheel','scroll'].forEach(function(n){addEventListener(n,function(x){if(x.isTrusted)go()},{passive:true})});var i=setInterval(function(){if(ok)return clearInterval(i);if(document.visibilityState==='visible'&&++v>=4)go()},5000)})();"
+# 539 : bouton « Partager » des pages match — le partage du téléphone, sinon le lien copié ; compté (anonyme)
+PARTAGE_JS = ("(function(){document.querySelectorAll('[data-partage]').forEach(function(x){x.addEventListener('click',function(){"
+              "var u=location.href.split('#')[0],t=document.title,ok=function(){try{var c=JSON.stringify({e:{partage:1},h:1});"
+              "if(/(^|\\.)gamesetalgo\\.com$/.test(location.hostname)&&navigator.sendBeacon)navigator.sendBeacon('/stats/evt',new Blob([c],{type:'application/json'}))}catch(z){}};"
+              "if(navigator.share){navigator.share({title:t,url:u}).then(ok).catch(function(){});return}"
+              "if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){ok();x.textContent='✓ Lien copié'})})})})();")
+BOUTON_PARTAGE = '<button class="part" type="button" data-partage>📤 Partager</button>'
+JOURS_CARTE = 3                                                # 539 : image de partage pour les matchs des 3 derniers jours
 
 
 PIED = ("Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : "
         "endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).")
 
 
-def page(titre, desc, chemin, corps, ld=None, indexer=True):
+def page(titre, desc, chemin, corps, ld=None, indexer=True, image=None):
     lds = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld or []))
     return f"""<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(titre)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{SITE}{e(chemin)}">
 {'' if indexer else '<meta name="robots" content="noindex, follow">'}<meta name="theme-color" content="#0E0A24">
 <meta property="og:title" content="{e(titre)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{SITE}{e(chemin)}">
-<meta property="og:site_name" content="Game Set Algo"><meta property="og:image" content="{SITE}/partage.png"><link rel="icon" href="/icone-192.png">{lds}
+<meta property="og:site_name" content="Game Set Algo"><meta property="og:image" content="{SITE}{e(image or '/partage.png')}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/icone-192.png">{lds}
 <style>{CSS}</style></head><body><div class="w">
 <header><span class="b" aria-hidden="true"></span><a href="{BASE}">Game Set Algo · badminton</a></header>
 {corps}
 <footer><p><a href="{BASE}">Les pronostics du jour</a> · <a href="{BASE}/matchs">Matchs terminés</a> · <a href="{BASE}/joueurs">Joueurs</a> · <a href="/">Tennis</a></p><p>{e(PIED)}</p></footer>
-</div><script>{HUMAIN_JS}</script></body></html>
+</div><script>{HUMAIN_JS}{PARTAGE_JS}</script></body></html>
 """
 
 
@@ -118,7 +128,7 @@ def _lien_joueur(nom, J):
     return ' / '.join(out)
 
 
-def page_match(x, J):
+def page_match(x, J, image=None):
     sh, sa = score(x)
     gagnant, perdant = (x['h'], x['a']) if x['g'] == 1 else (x['a'], x['h'])
     sc = f"{sh}-{sa}" if x['g'] == 1 else f"{sa}-{sh}"
@@ -134,7 +144,7 @@ def page_match(x, J):
 <p><b>L'algo avant le match :</b> {e(fav)} gagnant à {round(100 * pf)} % — {verdict}.</p>
 <p><small>Le pronostic est figé à l'heure prévue du match, puis comparé au résultat : tous les matchs, erreurs comprises.</small></p></div>
 <p>Les joueurs : {jh} · {ja}</p>
-<div class="panel"><p>Le % de victoire de chaque match du jour des circuits BWF, simples et doubles.</p><a class="cta" href="{BASE}">Voir les pronostics du jour</a></div>"""
+<div class="panel"><p>Le % de victoire de chaque match du jour des circuits BWF, simples et doubles.</p><a class="cta" href="{BASE}">Voir les pronostics du jour</a>{BOUTON_PARTAGE}</div>"""
     titre = f"{x['h']} – {x['a']} : pronostic de l'algo et résultat (badminton, {ep})"
     desc = (f"{x['h']} contre {x['a']}, {tournoi_fr(x.get('tournoi'), ep)}, {quand} : l'algo donnait {fav} à {round(100 * pf)} %. "
             f"Résultat : {gagnant} {sc}.")
@@ -142,7 +152,7 @@ def page_match(x, J):
            'startDate': dt.datetime.fromtimestamp(int(x['t']), dt.timezone.utc).isoformat(),
            'competitor': [{'@type': 'Person', 'name': n} for n in joueurs(x['h']) + joueurs(x['a'])],
            'url': f"{SITE}{BASE}/match/{x['id']}"}]
-    return page(titre, desc, f"{BASE}/match/{x['id']}", corps, ld)
+    return page(titre, desc, f"{BASE}/match/{x['id']}", corps, ld, image=image)
 
 
 def page_joueur(k, j):
@@ -159,7 +169,7 @@ def page_joueur(k, j):
 <div class="panel"><p><b>{v} victoire{'s' if v > 1 else ''} – {n - v} défaite{'s' if n - v > 1 else ''}</b> sur ces matchs.</p>
 <p>L'algo a trouvé le vainqueur de <b>{bons} de ses {n} matchs</b> ({round(100 * bons / n)} %), erreurs comprises.</p></div>
 <h2>Ses derniers matchs</h2><ul class="l">{''.join(li)}</ul>
-<div class="panel"><p>Son prochain match, avec le % de l'algo, est sur la page du jour.</p><a class="cta" href="{BASE}">Voir les pronostics du jour</a></div>
+<div class="panel"><p>Son prochain match, avec le % de l'algo, est sur la page du jour.</p><a class="cta" href="{BASE}">Voir les pronostics du jour</a>{BOUTON_PARTAGE}</div>
 <p><a href="{BASE}/joueurs">Tous les joueurs</a></p>"""
     titre = f"{j['nom']} : pronostics et résultats de l'algo (badminton)"
     desc = f"{j['nom']} (badminton, {eps}) : {v} victoires et {n - v} défaites sur {n} matchs suivis ; l'algo a trouvé {bons} vainqueurs sur {n}."
@@ -216,7 +226,22 @@ def _rattrapage(cf, E, maintenant, cle_archive):
     return out
 
 
-def publier(cf, juges, maintenant, cle_archive=None, journal=print, signaler=None):
+def _carte(cf, x, carte, maintenant):
+    """539 : image de partage du match (fournie par le passage horaire : scripts/images_partage.py), envoyée à R2 pour
+    les matchs des JOURS_CARTE derniers jours ; sinon (ou en cas d'échec) l'image générique. Le % est public (match jugé)."""
+    if carte is None or int(x.get('t') or 0) < maintenant.timestamp() - JOURS_CARTE * 86400:
+        return None
+    try:
+        png = carte(x['h'], x['a'], f"{tournoi_fr(x.get('tournoi'), str(x.get('epreuve') or ''))} · {date_fr(x['t'])}", float(x['p_h']), x.get('g'), 'BADMINTON · ' + str(x.get('epreuve') or ''))
+        if not png:
+            return None
+        cf.put(f"site/algo/partage/bad/{x['id']}.png", png, content_type='image/png')
+        return f"/partage/bad/{x['id']}.png"
+    except Exception:  # noqa: BLE001 — une image ratée ne bloque jamais la page
+        return None
+
+
+def publier(cf, juges, maintenant, cle_archive=None, journal=print, signaler=None, carte=None):
     """juges : matchs jugés à ce passage (déjà archivés). Tant que le rattrapage n'est pas fini, on lit l'archive
     (qui contient déjà ces matchs) au lieu de juges. Met à jour les pages."""
     brut = cf.get(CLE_ETAT)
@@ -256,7 +281,7 @@ def publier(cf, juges, maintenant, cle_archive=None, journal=print, signaler=Non
     jour = maintenant.astimezone(dt.timezone.utc).date().isoformat()
     nouvelles = []                                             # 529 : les adresses à signaler (IndexNow)
     for x in juges:                                            # après les joueurs : les liens vers leurs pages existent
-        _html(cf, f"{PREFIXE}match/{x['id']}.html", page_match(x, J))
+        _html(cf, f"{PREFIXE}match/{x['id']}.html", page_match(x, J, image=_carte(cf, x, carte, maintenant)))
         nouvelles.append(f"{SITE}{BASE}/match/{x['id']}")
     n_j = 0
     for k in changes:
