@@ -24,7 +24,7 @@ import { pctDirect } from './moteur.js';   // 511 : le % en direct de la page, d
 
 const te = new TextEncoder();
 export const VAPID_R2 = 'notifs/vapid.json', INDEX_R2 = 'notifs/index.json', ETAT_R2 = 'notifs/etat.json';
-export const MAX_APPAREILS = 5, MAX_PAR_JOUR = 80, CONTACT = 'mailto:contact@gamesetalgo.com';
+export const MAX_APPAREILS = 5, MAX_PAR_JOUR = 80, CONTACT = 'mailto:support@gamesetalgo.com';   // 545
 export const HOTES_PUSH = [/^fcm\.googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/, /(^|\.)notify\.windows\.com$/,
   /(^|\.)push\.apple\.com$/, /^web\.push\.apple\.com$/];
 
