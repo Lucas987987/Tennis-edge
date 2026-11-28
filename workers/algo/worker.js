@@ -25,7 +25,7 @@
 //    /donnees.json ne sont servis complets qu'à un abonné (ou avec la clé privée) ; les autres reçoivent
 //    site_libre.json (le match du jour complet, les autres matchs sans aucun pronostic). Voir comptes.js.
 import { apiCompte, adminComptes, utilisateur, abonne, estAdmin } from './comptes.js';
-import { compterVisite, quotidien, poulsVisites, compterEvenements } from './ventes.js';
+import { compterVisite, quotidien, poulsVisites, compterEvenements, compterOuverture } from './ventes.js';
 import { notifsDirect, notifsMatin, notifsTT, notifsBad } from './notifs.js';   // 483 ; 510 : tennis de table ; 521 : badminton
 
 const ORIGINE = 'https://lucas987987.github.io/Tennis-edge/algo/';
@@ -883,7 +883,8 @@ export default {
     if (req.method === 'GET' && MARQUES.has(url.hostname) && PAGES_SEO.test(url.pathname) && ctx && ctx.waitUntil) {
       const m_ = url.pathname.match(/^\/(?:en\/|tennis-de-table\/|badminton\/)?(match|joueur|tournoi|bilan)\//);
       const t_ = m_ && (m_[1] + (url.pathname.startsWith('/tennis-de-table/') ? '_tt' : url.pathname.startsWith('/badminton/') ? '_bad' : ''));
-      if (t_) ctx.waitUntil(compterEvenements(req, env, { e: { ['page_' + t_]: 1 } }).catch(() => {}));
+      // 536 : ouverture brute (robots compris), à part ; la page elle-même envoie « page_… » après un signe humain
+      if (t_) ctx.waitUntil(compterOuverture(req, env, 'page_' + t_).catch(() => {}));
     }
     if (url.pathname === '/vendor/status') return vendorStatus(req);
     if (url.pathname in VENDOR_3D) return vendor3D(req, url.pathname, env);
