@@ -83,6 +83,7 @@ header a{color:var(--ink);text-decoration:none;font-weight:700}.b{width:18px;hei
 a{color:#2EE6FF}h1{font-size:1.5rem;line-height:1.2;margin:14px 0 6px}.sub{color:var(--dim);margin:0 0 12px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0}
 .ok{color:var(--ok)}.ko{color:var(--ko)}ul.l{padding-left:18px}ul.l li{margin:6px 0}small{color:var(--dim)}
+.fav{background:none;border:1px solid var(--ball);color:inherit;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer}.fav[aria-pressed="true"]{color:var(--ball)}.fav-msg{font-size:.85rem}
 .part{display:inline-block;margin:8px 0 0 8px;background:transparent;color:inherit;border:1px solid var(--line);font:inherit;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer}
 .cta{display:inline-block;margin-top:8px;background:var(--ball);color:#141225;font-weight:600;padding:9px 15px;border-radius:999px;text-decoration:none}
 footer{color:var(--dim);font-size:.8rem;margin-top:24px}"""
@@ -96,6 +97,10 @@ PARTAGE_JS = ("(function(){document.querySelectorAll('[data-partage]').forEach(f
               "if(navigator.share){navigator.share({title:t,url:u}).then(ok).catch(function(){});return}"
               "if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){ok();x.textContent='✓ Lien copié'})})})})();")
 BOUTON_PARTAGE = '<button class="part" type="button" data-partage>📤 Partager</button>'
+# 546 (Lucas : « Suis ce joueur ») : suivre le joueur depuis sa page (favori du compte, préfixe du sport) ; sans compte,
+# l'inscription retient le joueur et le met en favori dès que le compte existe.
+FAV_JOUEUR = "(function(){var b=document.querySelector('[data-fav-joueur]');if(!b||!/(^|\\.)gamesetalgo\\.com$/.test(location.hostname))return;var n=b.getAttribute('data-fav-joueur'),k=b.getAttribute('data-cle')||n,fr=document.documentElement.lang!=='en',on=false,cpt=null,m=document.querySelector('.fav-msg');function maj(){b.textContent=(on?'⭐ ':'☆ ')+(fr?(on?'Joueur suivi':'Suivre '+n):(on?'Following':'Follow '+n));b.setAttribute('aria-pressed',String(on));}maj();b.hidden=false;fetch('/compte/api/moi',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json();}).then(function(o){if(!o)return;cpt=o.compte||null;on=!!(cpt&&cpt.favoris&&(cpt.favoris.joueurs||[]).indexOf(k)>=0);maj();}).catch(function(){});b.addEventListener('click',function(){if(!cpt){location.href='/?'+(fr?'':'lang=en&')+'suivre='+encodeURIComponent(k);return;}fetch('/compte/api/favoris',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'joueur',cle:k,actif:!on})}).then(function(r){return r.json();}).then(function(o){if(o&&o.ok){on=(o.favoris.joueurs||[]).indexOf(k)>=0;maj();if(m)m.textContent=on?(fr?'Ajouté à tes favoris.':'Added to your favourites.'):'';}}).catch(function(){});});})();"
+SUIVRE_TXT = 'Compte gratuit : une étoile sur ses matchs et le filtre « Mes favoris ». Avec Plus : une notification à chacun de ses matchs.'
 JOURS_CARTE = 3                                                # 539 : image de partage pour les matchs des 3 derniers jours
 
 
@@ -116,7 +121,7 @@ def page(titre, desc, chemin, corps, ld=None, indexer=True, image=None):
 <header><span class="b" aria-hidden="true"></span><a href="{BASE}">Game Set Algo · badminton</a></header>
 {corps}
 <footer><p><a href="{BASE}">Les pronostics du jour</a> · <a href="{BASE}/matchs">Matchs terminés</a> · <a href="{BASE}/joueurs">Joueurs</a> · <a href="/">Tennis</a></p><p>{e(PIED)}</p></footer>
-</div><script>{HUMAIN_JS}{PARTAGE_JS}</script></body></html>
+</div><script>{HUMAIN_JS}{PARTAGE_JS}{FAV_JOUEUR}</script></body></html>
 """
 
 
@@ -165,7 +170,10 @@ def page_joueur(k, j):
         li.append(f'<li>{res} <a href="{BASE}/match/{m["id"]}">contre {e(m["adv"])}</a>{avec} — {e(m["sc"])} · {e(date_fr(m["t"]).split(" à ")[0])}'
                   f'<br><small>L\'algo lui donnait {m["p"]} % · {"✅" if m["bon"] else "❌"}</small></li>')
     eps = ' · '.join(sorted(j.get('epreuves') or []))
-    corps = f"""<h1>{e(j['nom'])}</h1><p class="sub">Badminton · {e(eps)} · {n} matchs suivis par l'algo</p>
+    nom_j = j['nom']
+    suivre = (f'<div class="panel"><p><button class="fav" type="button" data-fav-joueur="{e(nom_j)}" data-cle="bad:{e(nom_j)}" '
+              f'aria-pressed="false" hidden></button> <span class="fav-msg" role="status"></span></p><p><small>{e(SUIVRE_TXT)}</small></p></div>')
+    corps = f"""<h1>{e(j['nom'])}</h1>{suivre}<p class="sub">Badminton · {e(eps)} · {n} matchs suivis par l'algo</p>
 <div class="panel"><p><b>{v} victoire{'s' if v > 1 else ''} – {n - v} défaite{'s' if n - v > 1 else ''}</b> sur ces matchs.</p>
 <p>L'algo a trouvé le vainqueur de <b>{bons} de ses {n} matchs</b> ({round(100 * bons / n)} %), erreurs comprises.</p></div>
 <h2>Ses derniers matchs</h2><ul class="l">{''.join(li)}</ul>
