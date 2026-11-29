@@ -427,7 +427,8 @@ def choisir_offerts(etat, maintenant):
 # ------------------------------------------------------------------ fichiers du site
 AFFICHE = ('id', 'ligue', 't', 'tournoi', 'tour', 'h', 'a', 'statut', 'format', 'format_suppose', 'format_source',
            'manches')
-PRONOSTIC = ('p_h', 'scores', 'decisive', 'n_h', 'n_a', 'maj', 'g', 'bon', 'score_trouve', 'decisive_reelle', 'rencontres')
+PRONOSTIC = ('p_h', 'scores', 'decisive', 'n_h', 'n_a', 'maj', 'g', 'bon', 'score_trouve', 'decisive_reelle', 'rencontres',
+             'elo_somme')   # 559 : Arena — la plus belle affiche (somme des Elo), fichier complet seulement
 
 
 def bilan_public(etat):

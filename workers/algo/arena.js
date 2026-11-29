@@ -72,7 +72,7 @@ const ABANDON = /retir|walk ?over|w\/o|default|abandon|forfait/i;
 // 557 : un match du défi pas encore noté, vu terminé dans le direct → noté tout de suite (provisoire)
 export function noterEnDirect(passes, termines, pct) {
   for (const [u, x] of Object.entries(passes)) {
-    if (x.gagnant || x.annule || typeof pct[u] !== 'number') continue;
+    if (x.gagnant || x.annule || typeof pct[u] !== 'number' || (x.sport && x.sport !== 'tennis') || /^(tt|bad):/.test(u)) continue;   // 559 : le direct, c'est le tennis
     const t0 = tUtc(x);
     for (const f of termines || []) {
       if (!f || !f.gagnant || ABANDON.test(String((f.statut && f.statut.texte) || ''))) continue;
@@ -86,14 +86,105 @@ export function noterEnDirect(passes, termines, pct) {
   }
   return passes;
 }
-export async function lireDefi(env, lireTermines = null) {
-  const s = await lireJson(env, 'site/algo/site.json');
+// 29/11/2026 (paquet 559, Lucas : « oui, fais ça » — compléter avec le ping-pong et le badminton les jours où le tennis
+// manque, pendant la trêve) — LA LISTE DU JOUR (arena/jours/<jour>.json) : d'abord les matchs de tennis du défi
+// (vitrine.choisir_defi), puis, une fois le défi tennis du jour choisi et s'il en manque, les plus belles affiches du
+// tennis de table et du badminton À TOUR DE RÔLE (somme des Elo de chaque sport : les Elo de deux sports ne se comparent
+// pas), à venir, du jour, sans leurs matchs offerts. Une fois dans la liste, un match y reste ; elle ne dépasse jamais
+// ARENA_N. arena/selection.json garde les matchs de l'Arena des DEFI_JOURS derniers jours : seuls eux comptent (joueurs
+// et algo). Le ping et le badminton sont notés depuis leurs fichiers (tt.json, bad.json : pronostic figé à l'heure
+// prévue, vainqueur, annulation) et gardés dans arena/autres.json. Même règle partout : le % de l'algo n'apparaît qu'au
+// début du match.
+export const ARENA_N = 5, DEFI_JOURS = 40;
+const SPORTS = [['tt', 'site/algo/tt.json'], ['bad', 'site/algo/bad.json']];
+const isoMin = (t) => new Date(t * 1000).toISOString().slice(0, 16);
+let MEMOIRE = new WeakMap();
+export const viderMemoire = () => { MEMOIRE = new WeakMap(); };
+async function lireJsonCourt(env, k, ttl = 30e3) {             // site.json, tt.json, bad.json : relus au plus toutes les 30 s
+  let M = MEMOIRE.get(env.COFFRE);
+  if (!M) { M = new Map(); MEMOIRE.set(env.COFFRE, M); }
+  const x = M.get(k);
+  if (x && Date.now() - x.le < ttl) return x.v;
+  const v = await lireJson(env, k);
+  M.set(k, { le: Date.now(), v });
+  return v;
+}
+export function candidatsAutres(docs, jour, maintenant) {
+  const L = {};
+  for (const [sp, doc] of Object.entries(docs)) {
+    L[sp] = ((doc && doc.matchs) || []).filter((m) => m.statut === 'a_venir' && !m.offert && typeof m.p_h === 'number' && Number(m.t) * 1000 > maintenant
+      && jourParis(Number(m.t) * 1000) === jour).sort((a, b) => (b.elo_somme || 0) - (a.elo_somme || 0) || a.t - b.t || String(a.id).localeCompare(String(b.id)))
+      .map((m) => ({ uid: `${sp}:${m.id}`, sport: sp, home: m.h, away: m.a, tournoi: m.tournoi || null,
+        circuit: sp === 'tt' ? (m.ligue || null) : (m.epreuve || null), debut: isoMin(Number(m.t)), debut_utc: new Date(Number(m.t) * 1000).toISOString() }));
+  }
+  const out = [], tt = L.tt || [], bad = L.bad || [];
+  for (let i = 0; i < Math.max(tt.length, bad.length); i++) { if (tt[i]) out.push(tt[i]); if (bad[i]) out.push(bad[i]); }
+  return out;
+}
+export function noterAutres(autres, docs) {
+  let change = false;
+  const index = {};
+  for (const [sp, doc] of Object.entries(docs)) for (const m of (doc && doc.matchs) || []) index[`${sp}:${m.id}`] = m;
+  for (const [uid, x] of Object.entries(autres)) {
+    if (x.gagnant || x.annule) continue;
+    const m = index[uid];
+    if (!m) continue;
+    if (m.statut === 'annule') { x.annule = true; change = true; continue; }
+    if (m.statut === 'termine' && (m.g === 1 || m.g === 2) && typeof m.p_h === 'number') {
+      Object.assign(x, { gagnant: m.g === 1 ? 'home' : 'away', algo: m.p_h >= 0.5 ? 'home' : 'away', p_home: m.p_h,
+        score: Array.isArray(m.manches) && m.manches.length ? m.manches.map((s_) => s_.join('-')).join(' ') : null });
+      change = true;
+    }
+  }
+  return change;
+}
+export async function lireDefi(env, lireTermines = null, maintenant = Date.now()) {
+  const s = await lireJsonCourt(env, 'site/algo/site.json');
   const d = (s && s.defi) || {};
-  const pct = {};                                                    // le % de l'algo des matchs déjà commencés
+  const pct = {};                                                    // le % de l'algo (montré seulement après le début)
   for (const m of (s && s.matchs) || []) if (typeof m.p_home === 'number') pct[m.uid] = m.p_home;
-  const passes = JSON.parse(JSON.stringify(d.passes || {}));
+  const docs = {};
+  for (const [sp, k] of SPORTS) docs[sp] = await lireJsonCourt(env, k);
+  const demarres = [];                                               // ping, badminton : commencés selon leur fichier (heure réelle)
+  for (const [sp, doc] of Object.entries(docs)) for (const m of (doc && doc.matchs) || []) {
+    if (typeof m.p_h === 'number') pct[`${sp}:${m.id}`] = m.p_h;
+    if (m.statut && m.statut !== 'a_venir' || Number(m.t) * 1000 <= maintenant) demarres.push(`${sp}:${m.id}`);
+  }
+  const aujourdhui = jourParis(maintenant), cleJ = `arena/jours/${aujourdhui}.json`;
+  let sel = await lireJson(env, 'arena/selection.json');
+  const autres = (await lireJson(env, 'arena/autres.json')) || {};
+  let selChange = false, autresChange = false;
+  if (!sel) { sel = {}; for (const [u, x] of Object.entries(d.passes || {})) sel[u] = x.jour; selChange = true; }   // 556-558 : tout le défi tennis
+  const J = (await lireJson(env, cleJ)) || { jour: aujourdhui, matchs: [] };
+  const avantN = J.matchs.length, pris = new Set(J.matchs.map((x) => x.uid));
+  if (d.jour === aujourdhui) {
+    for (const m of d.matchs || []) if (J.matchs.length < ARENA_N && !pris.has(m.uid)) { J.matchs.push({ ...m, sport: 'tennis' }); pris.add(m.uid); }
+    if (J.matchs.length < ARENA_N) {
+      for (const m of candidatsAutres(docs, aujourdhui, maintenant)) {
+        if (J.matchs.length >= ARENA_N) break;
+        if (pris.has(m.uid)) continue;
+        J.matchs.push(m); pris.add(m.uid);
+        autres[m.uid] = { jour: aujourdhui, sport: m.sport, home: m.home, away: m.away, tournoi: m.tournoi, circuit: m.circuit, debut: m.debut };
+        autresChange = true;
+      }
+    }
+  }
+  if (J.matchs.length !== avantN) {
+    await ecrireJson(env, cleJ, J);
+    for (const m of J.matchs) if (!sel[m.uid]) { sel[m.uid] = aujourdhui; selChange = true; }
+  }
+  if (noterAutres(autres, docs)) autresChange = true;
+  const limite = jourParis(maintenant - DEFI_JOURS * 86400e3);
+  for (const [u, j] of Object.entries(sel)) if (String(j) < limite) { delete sel[u]; selChange = true; }
+  for (const [u, x] of Object.entries(autres)) if (String(x.jour) < limite) { delete autres[u]; autresChange = true; }
+  if (selChange) await ecrireJson(env, 'arena/selection.json', sel);
+  if (autresChange) await ecrireJson(env, 'arena/autres.json', autres);
+  const passes = {};
+  for (const [u, x] of Object.entries(d.passes || {})) if (sel[u]) passes[u] = JSON.parse(JSON.stringify(x));
+  for (const [u, x] of Object.entries(autres)) if (sel[u]) passes[u] = { ...x };
+  for (const m of J.matchs) if (!passes[m.uid]) passes[m.uid] = { jour: aujourdhui, home: m.home, away: m.away, tournoi: m.tournoi, debut: m.debut, sport: m.sport };
   if (lireTermines) { try { noterEnDirect(passes, await lireTermines(), pct); } catch (e) { /* la notation officielle suivra */ } }
-  return { jour: d.jour || null, matchs: Array.isArray(d.matchs) ? d.matchs : [], passes, pct };
+  return { jour: J.matchs.length || d.jour === aujourdhui ? aujourdhui : (d.jour || null), matchs: J.matchs, passes, pct, demarres };
 }
 // 557 : bons choix de suite, en partant du plus récent match noté (tous mois confondus)
 export function serie(choix, passes) {
@@ -158,12 +249,12 @@ export function mailArena(u, pseudo, site) {
   const fr = u.lang !== 'en', url = String(site || 'https://gamesetalgo.com').replace(/\/$/, '') + '/arena';
   const T = fr ? { sujet: "Bienvenue dans l'Arena 🏟️ · Game Set Algo", titre: "Ton inscription à l'Arena est confirmée",
     intro: `Te voilà dans « Défie l'algo » ! Ton pseudo : ${pseudo} (tu peux le changer sur la page de l'Arena).`,
-    regles: ['Chaque jour, 5 matchs : choisis le vainqueur avant le début', "L'algo joue les mêmes matchs", 'Classement du mois dès 30 choix jugés',
+    regles: ['Chaque jour, 5 matchs (tennis, et ping-pong ou badminton les jours creux) : choisis le vainqueur avant le début', "L'algo joue les mêmes matchs", 'Classement du mois dès 30 choix jugés',
       "Bats l'algo sur le mois : une semaine d'accès Plus à gagner", '🔥 Enchaîne les bons choix : la flamme s’allume à côté de ton pseudo'],
     bouton: 'Jouer les matchs du jour', pied: ["Gratuit, sans mise : ce n'est pas un pari. Le règlement est sur la page de l'Arena.", 'Une question ? Réponds simplement à cet e-mail.'] }
     : { sujet: 'Welcome to the Arena 🏟️ · Game Set Algo', titre: 'Your Arena entry is confirmed',
       intro: `You're in "Beat the algo"! Your nickname: ${pseudo} (you can change it on the Arena page).`,
-      regles: ["Every day, 5 matches: pick the winner before the start", 'The algo plays the same matches', 'Monthly ranking from 30 judged picks',
+      regles: ["Every day, 5 matches (tennis, plus table tennis or badminton on quiet days): pick the winner before the start", 'The algo plays the same matches', 'Monthly ranking from 30 judged picks',
         'Beat the algo over the month: a week of Plus access to win', '🔥 String right picks together: the flame lights up next to your nickname'],
       bouton: "Play today's matches", pied: ['Free, no stake: this is not a bet. The rules are on the Arena page.', 'A question? Just reply to this email.'] };
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -191,15 +282,15 @@ export async function apiArena(req, env, url, lireTermines = null) {
     await Promise.all([...d.matchs.map((m) => m.uid), ...Object.keys(d.passes)].filter((v, i, a) => a.indexOf(v) === i)
       .map(async (uid) => { F[uid] = vueFoule(await lireJson(env, cleFoule(uid))); }));
     const matchs = d.matchs.map((m) => {
-      const t = tUtc(m), commence = !(t > maintenant), x = d.passes[m.uid] || {};
-      return { uid: m.uid, home: m.home, away: m.away, tournoi: m.tournoi, circuit: m.circuit, debut: m.debut, commence,
+      const x = d.passes[m.uid] || {}, commence = !(tUtc(m) > maintenant) || (d.demarres || []).includes(m.uid) || !!x.gagnant || !!x.annule;
+      return { uid: m.uid, sport: m.sport || 'tennis', home: m.home, away: m.away, tournoi: m.tournoi, circuit: m.circuit, debut: m.debut, commence,
         ...(commence && typeof (x.p_home ?? d.pct[m.uid]) === 'number' ? { p_home: x.p_home ?? d.pct[m.uid] } : {}),
         ...(x.gagnant ? { gagnant: x.gagnant, algo: x.algo, score: x.score || null, provisoire: !!x.provisoire } : {}), ...(x.annule ? { annule: true } : {}),
         ...(j && j.choix && j.choix[m.uid] ? { choix: j.choix[m.uid].c } : {}), ...(voit(m.uid, commence) && F[m.uid] ? { foule: F[m.uid] } : {}) };
     });
     const recents = Object.entries(d.passes).filter(([u_]) => !d.matchs.some((m) => m.uid === u_))
       .filter(([, x]) => x.gagnant || x.annule).sort((a, b) => String(b[1].debut).localeCompare(String(a[1].debut))).slice(0, 15)
-      .map(([u_, x]) => ({ uid: u_, home: x.home, away: x.away, tournoi: x.tournoi, jour: x.jour, gagnant: x.gagnant || null, algo: x.algo || null,
+      .map(([u_, x]) => ({ uid: u_, sport: x.sport || 'tennis', home: x.home, away: x.away, tournoi: x.tournoi, jour: x.jour, gagnant: x.gagnant || null, algo: x.algo || null,
         p_home: x.p_home ?? null, annule: !!x.annule, ...(j && j.choix && j.choix[u_] ? { choix: j.choix[u_].c } : {}), ...(F[u_] ? { foule: F[u_] } : {}) }));
     const c = await classement(env, maintenant, false, moisParis(maintenant), lireTermines);
     return rep({ ok: true, jour: d.jour, matchs, recents, classement: vuePublique(c),
@@ -229,7 +320,9 @@ export async function apiArena(req, env, url, lireTermines = null) {
     const m = d.matchs.find((x) => x.uid === b.uid);
     if (!m) return rep({ ok: false, erreur: 'match' }, 400);
     if (!['home', 'away', null].includes(b.c ?? null)) return rep({ ok: false, erreur: 'choix' }, 400);
-    if (!(tUtc(m) > maintenant)) return rep({ ok: false, erreur: 'commence' }, 409);       // verrouillé au début du match
+    const px = d.passes[m.uid] || {};
+    if (!(tUtc(m) > maintenant) || (d.demarres || []).includes(m.uid) || px.gagnant || px.annule)
+      return rep({ ok: false, erreur: 'commence' }, 409);                                     // verrouillé au début du match
     j.choix = j.choix || {};
     const ancien = j.choix[m.uid] || null, plus = abonne(u);
     if (b.c) j.choix[m.uid] = { c: b.c, le: new Date(maintenant).toISOString(), jour: d.jour, p: plus };

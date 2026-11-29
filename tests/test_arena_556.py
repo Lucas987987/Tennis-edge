@@ -47,3 +47,13 @@ def test_558_foule():
     assert "if (p === '/compte/admin/api/arena_foule' && req.method === 'GET')" in lire('workers/algo/comptes.js')
     s = lire('algo/arena.html')
     assert 'function fouleTxt(m,fini)' in s and "Le choix de l'algo apparaît au début du match." in s
+
+
+def test_559_jours_creux():
+    a = lire('workers/algo/arena.js')
+    assert "const SPORTS = [['tt', 'site/algo/tt.json'], ['bad', 'site/algo/bad.json']];" in a
+    assert 'export function candidatsAutres' in a and 'export function noterAutres' in a and "!m.offert" in a
+    for p in ('tennis_de_table/pronostics_tt.py', 'badminton/pronostics_badminton.py'):
+        assert "'elo_somme')   # 559" in lire(p)
+    s = lire('algo/arena.html')
+    assert 'complétée par les plus belles affiches du tennis de table et du badminton' in s
