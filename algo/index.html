@@ -103,6 +103,12 @@ html[data-theme="light"] .menu-regl{box-shadow:0 14px 40px rgba(40,20,120,.16)}
 .hero-carte:hover{transform:translateY(-2px)}.hero-carte .hc-ico{font-size:1.9rem;line-height:1}.hero-carte .hc-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 .hero-carte b{font-family:var(--cond);font-size:1.12rem;letter-spacing:.01em}.hero-carte small{color:var(--dim);font-size:.86rem;line-height:1.35}.hero-carte .hc-f{font-size:1.3rem;color:var(--dim)}
 .hc-arena{background:#D4FF3A;border-color:#D4FF3A;color:#141225}.hc-arena small,.hc-arena .hc-f{color:#3a3a22}
+.hc-mas{width:54px;height:54px;flex:none;filter:drop-shadow(0 3px 6px rgba(14,10,36,.25))}   /* 561 : mascotte */
+.hero-txt{display:flow-root}.mas-hero{float:right;width:120px;height:120px;margin:-6px -8px 2px 10px;shape-outside:circle(48%)}
+@media (min-width:760px){.mas-hero{width:176px;height:176px;margin:-14px 0 0 16px}}
+.mascotte{animation:mas-flotte 4.5s ease-in-out infinite}
+@keyframes mas-flotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@media (prefers-reduced-motion:reduce){.mascotte{animation:none}}
 .hc-gc{border-color:#2EB8E6;background:linear-gradient(135deg,rgba(46,184,230,.16),rgba(46,184,230,.04))}
 .lede-lien{margin:-16px 0 26px;font-family:var(--cond);font-weight:600;font-size:1.02rem}.lede-lien a{color:var(--p1);text-decoration:none}.lede-lien a:hover{text-decoration:underline}
 
@@ -862,13 +868,15 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
        et Open d'Australie), l'un sous l'autre sur téléphone. -->
   <div class="hero">
   <div class="hero-txt">
+  <!-- 29/11/2026 (paquet 561) : la mascotte Algo (scripts/mascotte.py), sûre d'elle, à côté du titre -->
+  <img class="mascotte mas-hero" src="/mascotte/hero.svg" alt="Algo, la mascotte de Game Set Algo" width="132" height="132">
   <h1 class="titre-seo" data-t="h1_titre">Pronostics tennis par algorithme : le % de victoire et le scénario complet de chaque match</h1>
   <p class="lede" data-t="lede">Chaque match est simulé 20 000 fois, point par point, par un algorithme indépendant. On publie son % de victoire et tous ses résultats — y compris quand il se trompe.</p>
   <p class="lede-lien"><a href="methode.html" data-t="cm_lien" class="lien-methode"></a></p>
   </div>
   <div class="hero-cartes">
-    <a class="hero-carte hc-arena" href="/arena"><span class="hc-ico" aria-hidden="true">🏟️</span><span class="hc-t"><b data-t="hc_arena_t"></b><small data-t="hc_arena_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a>
-    <div id="gc-lien" hidden><a class="hero-carte hc-gc" href="/grand-chelem/open-australie-2027"><span class="hc-ico" aria-hidden="true">🏆</span><span class="hc-t"><b data-t="gc_lien"></b><small data-t="hc_gc_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a></div>
+    <a class="hero-carte hc-arena" href="/arena"><img class="hc-mas" src="/mascotte/logo.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="hc_arena_t"></b><small data-t="hc_arena_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a>
+    <div id="gc-lien" hidden><a class="hero-carte hc-gc" href="/grand-chelem/open-australie-2027"><img class="hc-mas" src="/mascotte/victoire.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="gc_lien"></b><small data-t="hc_gc_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a></div>
   </div>
   </div>
 
