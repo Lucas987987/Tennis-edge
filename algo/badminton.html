@@ -374,11 +374,13 @@ function rendre(){const L=T[lang];document.documentElement.lang=lang;
   $('onglets').innerHTML=eps.map(k=>{const n=tous.filter(m=>(k==='tout'||m.epreuve===k)&&m.statut!=='termine').length;
     return `<button role="tab" aria-selected="${k===onglet}" data-o="${esc(k)}" style="flex:1 1 30%">${esc(k==='tout'?L.tout:(L.ep[k]||k))} · ${n}</button>`;}).join('');
   const M=tous.filter(m=>(onglet==='tout'||m.epreuve===onglet)&&(!FILTRE||estFav(m)));
-  const off=M.filter(m=>m.offert&&m.statut!=='termine');
-  const cache=m=>m.offert&&D.acces!=='plus';
-  const av=M.filter(m=>m.statut==='a_venir'&&!cache(m)),ec=M.filter(m=>m.statut==='en_cours'&&!cache(m)),te=M.filter(m=>m.statut==='termine').reverse();
+  // 29/11/2026 (paquet 553, Lucas : « je ne vois pas le match du jour ») : le match offert en tête pour tout le monde
+  // (abonnés compris), toute la journée, résultat compris ; il n'est plus répété dans les autres listes.
+  const off=M.filter(m=>m.offert);
+  const cache=m=>m.offert;
+  const av=M.filter(m=>m.statut==='a_venir'&&!cache(m)),ec=M.filter(m=>m.statut==='en_cours'&&!cache(m)),te=M.filter(m=>m.statut==='termine'&&!cache(m)).reverse();
   let h='';
-  if(off.length&&D.acces!=='plus')h+=`<h2>${L.offert}</h2><div class="panel offert">`+off.map(ligneMatch).join('')+'</div>';
+  if(off.length)h+=`<h2>${L.offert}</h2><div class="panel offert">`+off.map(ligneMatch).join('')+'</div>';
   h+=section(L.encours,ec,'encours',false)+section(L.avenir,av,'avenir',true)+section(L.termines,te,'termines',true);
   if(!M.length)h+=`<p class="vide">${FILTRE?esc(L.favVide):L.aucun}</p>`;
   if(FILTRE&&MOI&&MOI.compte&&(FAV.j.size||FAV.m.size))h+=`<p class="note">${esc(L.favNotif)}</p>`;
