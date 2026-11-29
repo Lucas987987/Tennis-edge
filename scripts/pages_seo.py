@@ -267,6 +267,18 @@ T['fr']['perf'] = dict(
     note="Historique de l'algorithme : il ne change pas le % de ses prochains matchs. Sur quelques dizaines de matchs, ces "
          "chiffres bougent vite : à lire comme une tendance, pas comme une règle.",
     liste_fiab='fiabilité {f}/100')
+T['fr']['fj'] = dict(
+    algo="Ce que l'algo annonçait", sous='Pour {n}, contre ce qui est arrivé — ses {k} derniers matchs analysés.', prochain='Prochain match', aucun="Aucun match programmé pour l'instant.",
+    forme='Forme récente', forme_s='du plus récent au plus ancien', annonce='Annoncé', reel='Réel', annonce_c='annoncé',
+    aucun_m='aucun match', saison='saison {an}', sur='{v}-{d} sur {s}', analyses='matchs analysés', moyen='annoncé en moyenne',
+    classement='classement {r}', meilleur='meilleur {b}', face='Ses face-à-face', face_tout='Tous les face-à-face →',
+    plus='Les autres statistiques', contre='contre {a}')
+T['en']['fj'] = dict(
+    algo='What the algo announced', sous='For {n}, against what happened — last {k} analysed matches.', prochain='Next match', aucun='No match scheduled yet.',
+    forme='Recent form', forme_s='most recent first', annonce='Announced', reel='Actual', annonce_c='announced',
+    aucun_m='no match', saison='{an} season', sur='{v}-{d} on {s}', analyses='analysed matches', moyen='average announced',
+    classement='ranking {r}', meilleur='best {b}', face='Head-to-heads', face_tout='All head-to-heads →',
+    plus='More statistics', contre='vs {a}')
 T['en']['perf'] = dict(
     titre='Player performance', sous="What the algorithm gave {n}, against what happened — last {k} analysed matches.",
     annonce='average announced', victoires='actual wins', ecart='win{s} {sens} than expected', plus='more', moins='fewer',
@@ -401,6 +413,43 @@ header{flex-wrap:wrap;row-gap:8px}header>a:first-of-type{white-space:nowrap}
 .th button{background:transparent;color:var(--dim);border:0;font:600 .78rem Barlow,system-ui;padding:6px 9px;cursor:pointer;min-height:32px}
 .th button[aria-pressed="true"]{background:var(--ball);color:var(--cta-txt)}
 .ch{flex:1 1 100%;margin:0}.ch input{width:100%;font:inherit;font-size:.95rem;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
+/* 29/11/2026 (paquet 566, Lucas : « fais la même pour toutes les fiches et tous les sports ») : la fiche joueur */
+.fj-id{margin:6px 0 12px;border-radius:20px;padding:16px;color:#F4F1FF;background:radial-gradient(130% 150% at 0% 0%,#2B1F78 0%,#140F3A 55%,#0E0A24 100%);border:1px solid rgba(255,255,255,.1);position:relative;overflow:hidden}
+.fj-id:after{content:'';position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;border:14px solid rgba(212,255,58,.14);pointer-events:none}
+.fj-k{font-weight:700;font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:#D4FF3A;margin:0;position:relative}
+.fj-id h1{margin:4px 0 12px;color:#fff;position:relative}
+.fj-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;position:relative}
+.fj-kpi div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px 10px}
+.fj-kpi b{display:block;font-family:Bungee,system-ui;font-weight:400;font-size:1.12rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fj-kpi span{font-size:.76rem;color:#C9C3EA;line-height:1.25;display:block}
+.fj-suivre{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;position:relative}
+.fj-suivre .fav{background:#D4FF3A;color:#141225;border:0;font-weight:600;border-radius:999px;padding:8px 16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fj-suivre .fav[aria-pressed="true"]{background:#141225;color:#D4FF3A;box-shadow:inset 0 0 0 1px #D4FF3A}
+.fj-suivre small{color:#C9C3EA;font-size:.76rem;flex:1 1 170px}.fj-suivre .fav-msg{color:#D4FF3A;font-size:.85rem}
+.fj-t{font-weight:700;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 6px}.fj-t span{font-weight:400;letter-spacing:0;text-transform:none}
+.fj-forme{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 6px}
+.fj-p{font-style:normal;width:26px;height:26px;border-radius:8px;display:inline-grid;place-items:center;font-weight:700;font-size:.8rem;color:#fff;background:var(--ok);flex:none}
+.fj-p.d{background:var(--ko)}.fj-p.n{background:rgba(127,127,160,.55)}
+.fj-duo{display:grid;grid-template-columns:72px 1fr 50px;gap:8px;align-items:center;margin:8px 0;font-size:.92rem}.fj-duo b{text-align:right}
+.fj-barre{height:12px;border-radius:6px;background:rgba(127,127,160,.14);border:1px solid var(--line);overflow:hidden}.fj-barre i{display:block;height:100%;border-radius:6px}
+.fj-a i{background:linear-gradient(90deg,#2EE6FF,#0A7FA3)}.fj-r i{background:linear-gradient(90deg,#FF7AC0,#C21F78)}
+.fj-verdict{margin:8px 0 0;padding:8px 12px;border-radius:10px;font-weight:600;font-size:.92rem;background:rgba(127,127,160,.1)}
+.fj-verdict.ok{background:rgba(62,224,138,.12)}.fj-verdict.ko{background:rgba(255,107,125,.12)}
+.fj-surf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.fj-surf div{border-radius:12px;padding:10px 6px;border:1px solid var(--line);text-align:center}
+.fj-surf .n{display:block;font-weight:700;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}
+.fj-surf b{display:block;font-family:Bungee,system-ui;font-weight:400;font-size:1.05rem;margin:4px 0 2px}.fj-surf small{font-size:.76rem}
+.fj-dur{background:rgba(31,127,209,.1)}.fj-dur .n{color:#3C8FE0}.fj-terre{background:rgba(217,105,43,.1)}.fj-terre .n{color:#E07A3C}
+.fj-gazon{background:rgba(62,154,74,.12)}.fj-gazon .n{color:#4DB35C}
+.fj-prof{display:grid;gap:10px}.fj-li .l{display:flex;justify-content:space-between;gap:10px;font-size:.92rem}.fj-li .l b{white-space:nowrap}
+.fj-sb{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:3px}.fj-sb div{font-size:.72rem;color:var(--dim)}
+.fj-sb .top{color:var(--ink);font-weight:700}.fj-sb .bb{height:6px;border-radius:3px;background:rgba(127,127,160,.14);overflow:hidden;margin-top:2px}.fj-sb .bb i{display:block;height:100%}
+.fj-sb .Hard i{background:#1F7FD1}.fj-sb .Clay i{background:#D9692B}.fj-sb .Grass i{background:#3E9A4A}.fj-sb .Carpet i{background:#8C6BD6}
+.fj-plus{margin-top:10px}.fj-plus summary{cursor:pointer;color:var(--dim);font-size:.88rem}
+ul.fj-l{list-style:none;padding:0;margin:0}ul.fj-l li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);margin:0}
+ul.fj-l a{color:var(--ink);text-decoration:none;font-weight:600}ul.fj-l small{display:block;font-size:.78rem}ul.fj-l small a{font-weight:400;color:var(--dim)}
+.fj-pc{text-align:right;font-size:.78rem;color:var(--dim);white-space:nowrap}.fj-pc b{display:block;font-family:Bungee,system-ui;font-weight:400;font-size:.98rem;color:var(--ink)}
+.fj-face{display:flex;gap:8px;flex-wrap:wrap}.fj-face a{border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:.9rem;text-decoration:none;color:var(--ink);background:rgba(127,127,160,.08)}
 /* 29/11/2026 (paquet 561) : page d'un Grand Chelem — bannière aux couleurs de la surface, mascotte Algo, compte à rebours */
 .gc-hero{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:16px 16px 16px 8px;border-radius:22px;color:#F4F1FF;border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(14,10,36,.25)}
 .gc-hard{background:radial-gradient(120% 150% at 14% 20%,#1F7FD1 0%,#0B3E8A 45%,#0E0A24 100%)}
@@ -444,8 +493,9 @@ SUIVRE_TXT = {'fr': 'Compte gratuit : une étoile sur ses matchs et le filtre «
 
 
 def bloc_suivre(nom, L, cle=None):
-    return (f'<div class="panel"><p><button class="fav" type="button" data-fav-joueur="{e(nom)}" data-cle="{e(cle or nom)}" '
-            f'aria-pressed="false" hidden></button> <span class="fav-msg" role="status"></span></p><p><small>{e(SUIVRE_TXT[L])}</small></p></div>')
+    """566 : dans le bandeau de la fiche (le bouton, puis ce qu'il apporte)."""
+    return (f'<div class="fj-suivre"><button class="fav" type="button" data-fav-joueur="{e(nom)}" data-cle="{e(cle or nom)}" '
+            f'aria-pressed="false" hidden></button><span class="fav-msg" role="status"></span><small>{e(SUIVRE_TXT[L])}</small></div>')
 
 
 def bascule_theme(L):
@@ -681,44 +731,55 @@ def _perf(S, nom):
     return S.perf[nom]
 
 
-def _prochain(nom, S, L):
-    """445 : le prochain match du joueur (page « à venir »), pour relier les pages entre elles."""
-    x = next((m for m in S.a_venir if nom in (m['home'], m['away'])), None)
-    if not x:
-        return ''
-    V = T[L]['venir']
-    adv = x['away'] if x['home'] == nom else x['home']
-    return (f'<p>{e(V["prochain"])} : <a href="{pre(L)}/match/{x["uid"]}">{e(T[L]["contre"])} {e(adv)}</a> '
-            f'<small>— {e(x.get("tournoi") or "")}, {e(date_txt(x.get("debut"), L))}</small></p>')
+def _duo(lib, v, cl, L):
+    return (f'<div class="fj-duo {cl}"><span>{e(lib)}</span><div class="fj-barre"><i style="width:{100 * max(0, min(1, v)):.1f}%"></i></div>'
+            f'<b>{e(pc(v, L))}</b></div>')
+
+
+FJ_SURF = (('Hard', 'fj-dur'), ('Clay', 'fj-terre'), ('Grass', 'fj-gazon'))
 
 
 def bloc_performance(nom, S, L):
-    """25/11/2026 (paquet 438) — « Performance des joueurs » : l'algo face à ce joueur (scripts/performance_joueurs.py)."""
-    t, P = T[L], T[L]['perf']
+    """25/11/2026 (paquet 438) — l'algo face à ce joueur (scripts/performance_joueurs.py). 566 : deux barres (annoncé /
+    réel), le verdict en une ligne, une carte par surface, puis les tableaux (statistiques, styles) et la note."""
+    t, P, F = T[L], T[L]['perf'], T[L]['fj']
     x = _perf(S, nom)
     if not x:
-        return f'<h2>{e(P["titre"])}</h2><div class="panel"><p>{e(P["rien"])}</p></div>'
+        return f'<h2 id="performance">{e(F["algo"])}</h2><div class="panel"><p>{e(P["rien"])}</p></div>'
     n = x['n']
     ev = x['ecart_victoires']
     sens = P['plus'] if ev > 0 else P['moins']
-    ecart_txt = P['ecart_nul'] if abs(ev) < 0.05 else P['ecart'].format(s='s' if abs(ev) >= 2 else '', sens=sens)
-    cl_ecart = 'ok' if ev > 0.05 else 'ko' if ev < -0.05 else ''
+    if abs(ev) < 0.05:
+        verdict, cl_ecart = '= ' + P['ecart_nul'], ''
+    else:
+        verdict = (('▲ ' if ev > 0 else '▼ ') + _dec(abs(ev), L) + ' ' + P['ecart'].format(s='s' if abs(ev) >= 2 else '', sens=sens)
+                   + f' ({_dec(x["ecart_pts"], L, signe=True)} pts)')
+        cl_ecart = 'ok' if ev > 0 else 'ko'
+    a, r = x['annonce_moyen'], x['victoires'] / n
     f = x['fiabilite']
     if f is not None:
         niv = 'haut' if f >= 75 else 'moyen' if f >= 50 else 'bas'
         cl = {'haut': 'ok', 'moyen': 'jaune', 'bas': 'ko'}[niv]
-        fiab = (f'<div class="k"><span class="kv {cl}">{f}<small>/100</small></span><span class="kl">{e(P["fiab"])} · '
-                f'{e(P["niveaux"][niv])}{" · " + e(P["provisoire"]) if x["provisoire"] else ""}</span></div>')
-        fiab_aide = f'<p class="aide">{e(P["fiab_aide"].format(k=n))}</p>'
+        fiab = (f'<p class="aide"><b class="{cl}">{f}/100</b> {e(P["fiab"])} · {e(P["niveaux"][niv])}'
+                f'{" · " + e(P["provisoire"]) if x["provisoire"] else ""}<br>{e(P["fiab_aide"].format(k=n))}</p>')
     else:
-        fiab, fiab_aide = '', f'<p class="aide">{e(P["fiab_absente"].format(m=PJ.MIN_NOTE))}</p>'
-    a, r = x['annonce_moyen'], x['victoires'] / n
-    kpis = (f'<div class="kpis"><div class="k"><span class="kv">{e(pc(a, L))}</span><span class="kl">{e(P["annonce"])}</span></div>'
-            f'<div class="k"><span class="kv">{x["victoires"]}<small>/{n}</small></span><span class="kl">{e(P["victoires"])} ({e(pc(r, L))})</span></div>'
-            f'<div class="k"><span class="kv {cl_ecart}">{e(_dec(ev, L, signe=True))}</span><span class="kl">{e(ecart_txt)} '
-            f'({e(_dec(x["ecart_pts"], L, signe=True))} pts)</span></div>{fiab}</div>')
-    barre = (f'<div class="cmp"><i style="width:{100 * r:.1f}%"></i><b style="left:{100 * a:.1f}%"></b></div>'
-             f'<p class="aide">{e(P["barre"].format(a=pc(a, L), r=pc(r, L)))}</p>')
+        fiab = f'<p class="aide">{e(P["fiab_absente"].format(m=PJ.MIN_NOTE))}</p>'
+    surf = ''
+    if x['surfaces']:
+        cartes = []
+        for k, c in FJ_SURF:
+            g = x['surfaces'].get(k)
+            nomk = t['surfaces'].get(k, k)
+            if g and g['n'] >= PJ.MIN_GROUPE:
+                d = g['reel'] - g['annonce']
+                clr = 'ok' if d > 0.03 else 'ko' if d < -0.03 else ''
+                cartes.append(f'<div class="{c}"><span class="n">{e(nomk)}</span><b>{g["v"]}-{g["n"] - g["v"]}</b>'
+                              f'<small>{e(pc(g["annonce"], L))} → <span class="{clr}">{e(pc(g["reel"], L))}</span></small></div>')
+            elif g:
+                cartes.append(f'<div class="{c}"><span class="n">{e(nomk)}</span><b>{g["n"]}</b><small>{e(P["peu"])}</small></div>')
+            else:
+                cartes.append(f'<div class="{c}"><span class="n">{e(nomk)}</span><b>—</b><small>{e(F["aucun_m"])}</small></div>')
+        surf = f'<div class="fj-surf">{"".join(cartes)}</div><p class="aide">{e(P["groupe_aide"])}</p>'
     stats = ''
     if x['stats']:
         lignes = ''.join(
@@ -729,26 +790,23 @@ def bloc_performance(nom, S, L):
         stats = (f'<h3>{e(P["stats"])}</h3><table><tr><th>{e(P["stat"])}</th><th>{e(P["prevu"])}</th><th>{e(P["reel"])}</th>'
                  f'<th>{e(P["ecart_moyen"])}</th><th>{e(P["repere"])}</th></tr>{lignes}</table>'
                  f'<p class="aide">{e(P["stats_aide"].format(n=nst))}</p>')
-
-    def table(titre, groupes, nommer, aide):
-        if not groupes:
-            return ''
+    sty = ''
+    if x['styles']:
         li = []
-        for k, g in groupes.items():
+        for k, g in x['styles'].items():
+            nomk = P['style_noms'].get(k, k)
             if g['n'] < PJ.MIN_GROUPE:
-                li.append(f'<tr><td>{e(nommer(k))}</td><td>{g["n"]}</td><td colspan="2"><small>{e(P["peu"])}</small></td></tr>')
+                li.append(f'<tr><td>{e(nomk)}</td><td>{g["n"]}</td><td colspan="2"><small>{e(P["peu"])}</small></td></tr>')
                 continue
             d = g['reel'] - g['annonce']
-            cl = 'ok' if d > 0.03 else 'ko' if d < -0.03 else ''
-            li.append(f'<tr><td>{e(nommer(k))}</td><td>{g["n"]} <small>({g["v"]}–{g["n"] - g["v"]})</small></td>'
-                      f'<td>{e(pc(g["annonce"], L))}</td><td class="{cl}"><b>{e(pc(g["reel"], L))}</b></td></tr>')
-        return (f'<h3>{e(titre)}</h3><table><tr><th></th><th>{e(P["matchs"])}</th><th>{e(P["annonce"].split(" ")[0].capitalize())}</th>'
-                f'<th>{e(P["reel"])}</th></tr>{"".join(li)}</table><p class="aide">{e(aide)}</p>')
-    surf = table(P['surfaces'], x['surfaces'], lambda k: t['surfaces'].get(k, k if k != '?' else '—').capitalize(), P['groupe_aide'])
-    sty = table(P['styles'], x['styles'], lambda k: P['style_noms'].get(k, k), P['styles_aide'])
-    return (f'<h2 id="performance">{e(P["titre"])}</h2><p class="sub">{e(P["sous"].format(n=nom, k=n))}</p>'
-            f'<div class="panel pf">{kpis}{barre}{fiab_aide}</div>'
-            f'<div class="panel pf">{stats}{surf}{sty}<p class="note">{e(P["note"])}</p></div>')
+            clr = 'ok' if d > 0.03 else 'ko' if d < -0.03 else ''
+            li.append(f'<tr><td>{e(nomk)}</td><td>{g["n"]} <small>({g["v"]}–{g["n"] - g["v"]})</small></td>'
+                      f'<td>{e(pc(g["annonce"], L))}</td><td class="{clr}"><b>{e(pc(g["reel"], L))}</b></td></tr>')
+        sty = (f'<h3>{e(P["styles"])}</h3><table><tr><th></th><th>{e(P["matchs"])}</th><th>{e(F["annonce"])}</th>'
+               f'<th>{e(P["reel"])}</th></tr>{"".join(li)}</table><p class="aide">{e(P["styles_aide"])}</p>')
+    return (f'<h2 id="performance">{e(F["algo"])}</h2><p class="sub">{e(F["sous"].format(n=nom, k=n))}</p>'
+            f'<div class="panel pf">{_duo(F["annonce"], a, "fj-a", L)}{_duo(F["reel"], r, "fj-r", L)}'
+            f'<p class="fj-verdict {cl_ecart}">{e(verdict)}</p>{surf}{fiab}{stats}{sty}<p class="note">{e(P["note"])}</p></div>')
 
 
 def _bloc_joueur_venir(nom, S, L):
@@ -842,14 +900,42 @@ def _val_ps(k, b, L):
     return (f"{v:.0f} %" if L == 'fr' else f"{v:.0f}%")
 
 
+PS_VISIBLES = ('ps', 'p1', 'bs', 'bc', 'ac')   # 566 : les autres lignes se déplient
+
+
+def _barre_ps(k, v):
+    if v is None:
+        return 0
+    return min(100, v * 8) if k == 'ac' else min(100, v * 15) if k == 'df' else min(100, v)
+
+
 def bloc_profil_saison(nom, L, profils=None):
+    """487 : statistiques de l'année par surface (descriptif). 566 : une ligne par statistique, la valeur de l'année à
+    droite et une petite barre par surface (au moins 3 matchs) dessous, la meilleure en gras ; le reste se déplie."""
     p = (profils if profils is not None else PROFILS).get(PSA.cle(nom))
     if not p or not p.get('tout'):
         return ''
-    t = PS_TXT[L]
-    cols = [('tout', p['tout'])] + [(k, p[k]) for k in ('Hard', 'Clay', 'Grass', 'Carpet') if (p.get(k) or {}).get('m', 0) >= 3]
-    tete = ''.join(f'<th>{e(t[k])}</th>' for k, _ in cols)
-    corps = ''.join(f"<tr><td>{e(lib)}</td>{''.join(f'<td>{e(_val_ps(k, b, L))}</td>' for _, b in cols)}</tr>" for k, lib in t['lignes'])
+    t, F = PS_TXT[L], T[L]['fj']
+    surfs = [(k, p[k]) for k in ('Hard', 'Clay', 'Grass', 'Carpet') if (p.get(k) or {}).get('m', 0) >= 3]
+
+    def ligne(k, lib):
+        sb = ''
+        if surfs:
+            vals = {s: (None if k in ('m', 'tb') else b.get(k)) for s, b in surfs}
+            nums = [v for v in vals.values() if v is not None]
+            best = (min if k == 'df' else max)(nums) if len(nums) >= 2 and max(nums) != min(nums) else None
+            cel = []
+            for s, b in surfs:
+                v = vals[s]
+                top = ' top' if best is not None and v == best else ''
+                barre = f'<div class="bb"><i style="width:{_barre_ps(k, v):.0f}%"></i></div>' if v is not None else ''
+                cel.append(f'<div class="{s}{top}">{e(t[s])} {e(_val_ps(k, b, L))}{barre}</div>')
+            sb = f'<div class="fj-sb">{"".join(cel)}</div>'
+        return f'<div class="fj-li"><div class="l"><span>{e(lib)}</span><b>{e(_val_ps(k, p["tout"], L))}</b></div>{sb}</div>'
+
+    libs = dict(t['lignes'])
+    vis = ''.join(ligne(k, libs[k]) for k in PS_VISIBLES)
+    reste = ''.join(ligne(k, lib) for k, lib in t['lignes'] if k not in PS_VISIBLES)
     cl = p.get('cl') or {}
     rang = ''
     if cl.get('rang'):
@@ -857,36 +943,94 @@ def bloc_profil_saison(nom, L, profils=None):
     if cl.get('utr'):
         rang += (' · ' if rang else '') + e(t['utr'].format(u=cl['utr']))
     return (f"<h2>{e(t['titre'].format(an=p['an']))}</h2><p class=\"sub\">{e(t['sous'].format(an=p['an']))}</p>"
-            f"<div class=\"panel\"><table><thead><tr><th></th>{tete}</tr></thead><tbody>{corps}</tbody></table>"
+            f"<div class=\"panel\"><div class=\"fj-prof\">{vis}</div>"
+            f"<details class=\"fj-plus\"><summary>{e(F['plus'])} ▾</summary><div class=\"fj-prof\" style=\"margin-top:10px\">{reste}</div></details>"
             + (f"<p><small>{rang}</small></p>" if rang else '') + "</div>")
 
 
+def _kpis(liste):
+    return '<div class="fj-kpi">' + ''.join(f'<div><b>{e(b)}</b><span>{e(s)}</span></div>' for b, s in liste[:3]) + '</div>'
+
+
+def _prochain_fj(nom, S, L):
+    """566 : le prochain match du joueur (sa page « à venir », jamais de %), ou « aucun match programmé »."""
+    F = T[L]['fj']
+    x = next((m for m in S.a_venir if nom in (m['home'], m['away'])), None)
+    if not x:
+        return f'<p class="fj-t">{e(F["prochain"])}</p><p style="margin:0 0 12px"><small>{e(F["aucun"])}</small></p>'
+    adv = x['away'] if x['home'] == nom else x['home']
+    return (f'<p class="fj-t">{e(F["prochain"])}</p><p style="margin:0 0 12px"><a href="{pre(L)}/match/{x["uid"]}">{e(F["contre"].format(a=adv))}</a> '
+            f'<small>— {e(x.get("tournoi") or "")}, {e(date_txt(x.get("debut"), L))}</small></p>')
+
+
+def _faces_joueur(nom, S, L):
+    F = T[L]['fj']
+    if getattr(S, '_faces_j', None) is None:                   # index par joueur, construit une fois
+        S._faces_j = {}
+        for s_, f_ in S.faces.items():
+            for j_ in (f_['a'], f_['b']):
+                S._faces_j.setdefault(j_, []).append((s_, f_))
+    L_ = sorted(S._faces_j.get(nom, []), key=lambda kv: (-len(kv[1]['matchs']), kv[0]))
+    if not L_:
+        return ''
+    li = ''.join(f'<a href="{pre(L)}/face-a-face/{s}">{e(F["contre"].format(a=f["b"] if f["a"] == nom else f["a"]))} '
+                 f'<small>({len(f["matchs"])})</small></a>' for s, f in L_[:8])
+    return f'<h2>{e(F["face"])}</h2><div class="fj-face">{li}<a href="{pre(L)}/face-a-face">{e(F["face_tout"])}</a></div>'
+
+
 def page_joueur(nom, S, L):
-    t = T[L]
+    """566 : bandeau (classement, saison, surface, bilan analysé, bouton Suivre), prochain match et forme en pastilles,
+    ce que l'algo annonçait (barres, surfaces), profil de la saison en mini-barres, matchs en lignes, face-à-face."""
+    t, F = T[L], T[L]['fj']
     ms = S.par_joueur[nom]
     jug = [m for m in ms if juge(m)]
     gagne = lambda m: vainqueur(m) == nom  # noqa: E731
     v = sum(1 for m in jug if gagne(m))
     d = len(jug) - v
     forme = ' '.join(t['V'] if gagne(m) else t['D'] for m in jug[:10])
+    pastilles = ''.join(f'<i class="fj-p{"" if gagne(m) else " d"}">{t["V"] if gagne(m) else t["D"]}</i>' for m in jug[:10])
     li = []
     for m in ms[:40]:
         adv = m['away'] if m['home'] == nom else m['home']
         pj = p_annonce(m) if m['home'] == nom else 1 - p_annonce(m)
-        res = '·' if not juge(m) else (f'<span class="ok">{t["V"]}</span>' if gagne(m) else f'<span class="ko">{t["D"]}</span>')
+        res = ('<i class="fj-p n">·</i>' if not juge(m) else
+               f'<i class="fj-p">{t["V"]}</i>' if gagne(m) else f'<i class="fj-p d">{t["D"]}</i>')
         sc = (' · ' + e(score_vu_par(m['reel']['score'], m['home'] == nom))) if m['reel'].get('score') else ''
         ed = S.edition_de.get(m['uid'])
         tn = f'<a href="{pre(L)}/tournoi/{ed}">{e(m.get("tournoi") or "")}</a>' if ed else e(m.get('tournoi') or '')
-        li.append(f'<li>{res} <a href="{pre(L)}/match/{m["uid"]}">{e(t["contre"])} {e(adv)}</a> — {tn}, {e(date_txt(m.get("debut"), L))}'
-                  f'<br><small>{e(t["annonce"].format(p=pc(pj, L)))}{sc}</small></li>')
+        li.append(f'<li>{res}<div><a href="{pre(L)}/match/{m["uid"]}">{e(t["contre"])} {e(adv)}</a>'
+                  f'<small>{tn} · {e(date_txt(m.get("debut"), L))}{sc}</small></div>'
+                  f'<div class="fj-pc"><b>{e(pc(pj, L))}</b>{e(F["annonce_c"])}</div></li>')
     circuits = sorted({CIRCUITS.get(m['circuit'], m['circuit']) for m in ms})
     pl = 's' if len(ms) > 1 else ''
-    corps = f"""<h1>{e(nom)}</h1>{bloc_suivre(nom, L)}<p class="sub">{e(' · '.join(circuits))} · {e(t['analyses'].format(n=len(ms), s=pl if L == 'fr' else ('es' if len(ms) > 1 else '')))}</p>
-<div class="panel"><p><b>{e(t['vd'].format(v=v, d=d, sv=('s' if v > 1 else ''), sd=(('s' if d > 1 else '') if L == 'fr' else ('es' if d > 1 else ''))))}</b> {e(t['sur'])}</p>
-<p>{e(t['forme'])} : <b>{e(forme) or '—'}</b></p>{_prochain(nom, S, L)}</div>
+    # le bandeau : classement (profil de la saison), bilan de l'année, meilleure surface, bilan des matchs analysés
+    prof = PROFILS.get(PSA.cle(nom)) or {}
+    cl = prof.get('cl') or {}
+    kick = ['🎾 ' + ' · '.join(circuits)]
+    if cl.get('rang'):
+        kick.append(F['classement'].format(r=cl['rang']) + (' · ' + F['meilleur'].format(b=cl['meilleur']) if cl.get('meilleur') else ''))
+    kp = []
+    tout = prof.get('tout') or {}
+    if tout.get('m'):
+        kp.append((f"{tout.get('v', 0)}-{tout['m'] - tout.get('v', 0)}", F['saison'].format(an=prof.get('an'))))
+        su = [(k, prof[k]) for k in ('Hard', 'Clay', 'Grass') if (prof.get(k) or {}).get('m', 0) >= 3]
+        if su:
+            k, b = max(su, key=lambda kb: (kb[1].get('v', 0) / kb[1]['m'], kb[1]['m']))
+            nomk = t['surfaces'].get(k, k)
+            kp.append((nomk.capitalize(), F['sur'].format(v=b.get('v', 0), d=b['m'] - b.get('v', 0), s=nomk)))
+    kp.append((f'{v}-{d}', F['analyses']))
+    x = _perf(S, nom)
+    if x and len(kp) < 3:
+        kp.append((pc(x['annonce_moyen'], L), F['moyen']))
+    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{_kpis(kp)}{bloc_suivre(nom, L)}</div>
+<p class="sub">{e(' · '.join(circuits))} · {e(t['analyses'].format(n=len(ms), s=pl if L == 'fr' else ('es' if len(ms) > 1 else '')))}</p>
+<div class="panel">{_prochain_fj(nom, S, L)}<p class="fj-t">{e(F['forme'])} <span>· {e(F['forme_s'])}</span></p>
+<div class="fj-forme">{pastilles or '—'}</div>
+<p style="margin:0"><small><b>{e(t['vd'].format(v=v, d=d, sv=('s' if v > 1 else ''), sd=(('s' if d > 1 else '') if L == 'fr' else ('es' if d > 1 else ''))))}</b> {e(t['sur'])}</small></p></div>
 {bloc_performance(nom, S, L)}
 {bloc_profil_saison(nom, L)}
-<h2>{e(t['ses_matchs'])}</h2><ul class="l">{''.join(li)}</ul>
+<h2>{e(t['ses_matchs'])}</h2><ul class="fj-l">{''.join(li)}</ul>
+{_faces_joueur(nom, S, L)}
 <div class="panel"><p>{e(t['cta_joueur'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a></div>
 <p><a href="{pre(L)}/joueurs">{e(t['retour_joueurs'])}</a></p>"""
     titre = t['titre_joueur'].format(n=nom)
