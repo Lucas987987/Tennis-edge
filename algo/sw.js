@@ -5,7 +5,7 @@
 //  • TOUT LE RESTE passe sans être touché : données (site*.json, donnees.json), direct (/live…), comptes (/compte/…),
 //    vidéo, Lab. Rien de personnel ni de réservé n'est jamais mis en cache ici.
 // Arrêt d'urgence : publier un sw.js qui contient seulement « self.registration.unregister() ».
-const CACHE = 'gsa-v1';   // 483 : + notifications (push), en bas du fichier
+const CACHE = 'gsa-v2';   // 483 : + notifications (push), en bas du fichier ; 561 : v2, les icônes changent (mascotte Algo)
 const FIXES = /\/(app-[0-9a-f]{12}\.js|style-[0-9a-f]{12}\.css|polices\/[a-z0-9-]+\.woff2|icone-[a-z0-9-]+\.png|apple-touch-icon\.png|manifest\.webmanifest)$/;
 
 self.addEventListener('install', () => self.skipWaiting());
