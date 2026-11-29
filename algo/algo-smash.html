@@ -52,12 +52,14 @@ header{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .cl div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}.cl div:last-child{border:0}.cl .moi{color:var(--ball);font-weight:700}
 .bas{display:flex;gap:8px;margin-top:14px}.bas .btn{flex:1;padding:12px}
 .note{color:var(--dim);font-size:.8rem;text-align:center;margin:12px 0 0}
+.nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.nav .btn{padding:7px 11px}   /* 572 : retour au site */
+@media (max-width:560px){.mq{display:none}}@media (max-width:420px){.nav{gap:4px}.nav .btn{padding:6px 8px;font-size:.86rem}}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="w">
-<header><a class="marque" href="/" id="l-acc"><img src="/mascotte/logo.svg" alt="" width="28" height="28" style="width:2em;height:2em;margin:-.4em -.15em -.4em -.3em;flex:none;vertical-align:middle">Game Set Algo</a><span><button class="btn" id="b-son" type="button" aria-label="Son">🔊</button> <a class="btn" href="/jeux" id="b-jeux"></a> <button class="btn" id="b-lang" type="button">EN</button></span></header>
+<header><a class="marque" href="/" id="l-acc"><img src="/mascotte/logo.svg" alt="" width="28" height="28" style="width:2em;height:2em;margin:-.4em -.15em -.4em -.3em;flex:none;vertical-align:middle"><span class="mq">Game Set Algo</span></a><span class="nav"><a class="btn" href="/" id="b-site">← Pronostics</a> <button class="btn" id="b-son" type="button" aria-label="Son">🔊</button> <a class="btn" href="/jeux" id="b-jeux"></a> <button class="btn" id="b-lang" type="button">EN</button></span></header>
 
 <section id="jeu">
   <div class="hud"><span class="k">Algo Smash</span><span class="chip" id="h-niv"></span><span class="chip" id="h-rec"></span></div>
@@ -196,7 +198,7 @@ function rejouer(){$('fin').hidden=true;$('jeu').hidden=false;etat='attente';pos
 function partager(){var n=$('f-score').textContent,u='https://gamesetalgo.com/'+(lang==='en'?'en/':'')+'algo-smash',t=L.partageTxt(n);stat('jeu_partage');
   if(navigator.share){navigator.share({title:'Algo Smash',text:t,url:u}).catch(function(){});return;}
   if(navigator.clipboard)navigator.clipboard.writeText(t+' '+u).then(function(){$('b-partage').textContent=L.copie;});}
-function textes(){document.documentElement.lang=lang;$('b-jeux').textContent=L.jeux;$('b-jeux').href=lang==='fr'?'/jeux':'/en/jeux';$('b-lang').textContent=lang==='fr'?'EN':'FR';
+function textes(){var bs=document.getElementById('b-site');if(bs){bs.textContent=lang==='en'?'← Predictions':'← Pronostics';bs.href=lang==='en'?'/?lang=en':'/';}document.documentElement.lang=lang;$('b-jeux').textContent=L.jeux;$('b-jeux').href=lang==='fr'?'/jeux':'/en/jeux';$('b-lang').textContent=lang==='fr'?'EN':'FR';
   $('l-acc').href=lang==='fr'?'/':'/?lang=en';$('b-rejouer').textContent=L.rejouer;$('b-partage').textContent=L.partager;$('n-aide').textContent=L.aide;$('b-son').textContent=son?'🔊':'🔇';
   if(etat==='attente')voile(true,L.depart,L.departTxt);maj();}
 $('b-rejouer').addEventListener('click',rejouer);$('b-partage').addEventListener('click',partager);
