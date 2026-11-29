@@ -54,7 +54,7 @@ footer{color:var(--dim);font-size:.8rem;margin-top:28px}a{color:var(--lien)}
 </div>
 <script>
 (function(){
-var T={fr:{titre:"🏟️ Arena · Défie l'algo",intro:"Chaque jour, choisis le vainqueur de 5 matchs. L'algo joue aussi. Bats-le sur le mois et gagne une semaine d'accès Plus. Gratuit, sans mise.",
+var T={fr:{titre:"🏟️ Arena · Défie l'algo",intro:"Chaque jour, choisis le vainqueur de 5 matchs (tennis, et ping-pong ou badminton les jours creux). L'algo joue aussi. Bats-le sur le mois et gagne une semaine d'accès Plus. Gratuit, sans mise.",
   jour:function(d){return 'Les 5 matchs du jour'+(d?' · '+d:'');},classement:function(m){return 'Classement de '+m;},recents:'Derniers résultats',regl:'Règlement',
   site:'Les pronostics du jour',mentions:'Mentions légales',
   compte:"Pour jouer, il faut un compte gratuit (une adresse e-mail suffit).",creer:'Créer mon compte gratuit',cx:'Se connecter',
@@ -75,7 +75,7 @@ var T={fr:{titre:"🏟️ Arena · Défie l'algo",intro:"Chaque jour, choisis le
   pied:"Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Pour être aidé : 09 74 75 13 13 (appel non surtaxé).",
   reglement:["Organisateur : Game Set Algo, l'éditeur indiqué dans les mentions légales du site.",
    "Participation gratuite et sans obligation d'achat, réservée aux personnes majeures, avec un compte confirmé. Un seul compte par personne.",
-   "Chaque jour, 5 matchs ATP, WTA ou Challenger sont choisis par une règle fixe : les plus belles affiches (somme des Elo des deux joueurs), sans les matchs ITF ni le match offert du jour. La confiance de l'algo n'entre jamais dans ce choix.",
+   "Chaque jour, 5 matchs ATP, WTA ou Challenger sont choisis par une règle fixe : les plus belles affiches (somme des Elo des deux joueurs), sans les matchs ITF ni le match offert du jour. S'il en manque (trêve, jours creux), la liste est complétée par les plus belles affiches du tennis de table et du badminton du jour, à tour de rôle, sans leurs matchs offerts. Un match choisi le reste toute la journée. La confiance de l'algo n'entre jamais dans ce choix.",
    "Le joueur choisit le vainqueur de chaque match. Il peut changer d'avis jusqu'au début du match ; ensuite le choix est verrouillé (heure du serveur). Un abandon ou un forfait ne compte pour personne.",
    "L'algo joue les mêmes matchs : son choix est son pronostic figé au début du match, celui du bilan public.",
    "Classement du mois (heure de Paris), réservé aux joueurs d'au moins 30 choix jugés dans le mois : d'abord le % de bons choix, puis le nombre de bons choix, puis le nombre de choix.",
@@ -83,7 +83,7 @@ var T={fr:{titre:"🏟️ Arena · Défie l'algo",intro:"Chaque jour, choisis le
    "Seul le pseudo apparaît dans le classement, jamais l'adresse e-mail. Plusieurs comptes pour une même personne, des choix automatisés ou un pseudo injurieux entraînent l'exclusion.",
    "Ce jeu n'est pas un pari : il n'y a aucune mise et aucun gain d'argent.",
    "L'organisateur peut faire évoluer ou arrêter le jeu ; la version en vigueur est celle affichée ici. Version du 29/11/2026."]},
- en:{titre:'🏟️ Arena · Beat the algo',intro:'Every day, pick the winner of 5 matches. The algo plays too. Beat it over the month and win a week of Plus access. Free, no stake.',
+ en:{titre:'🏟️ Arena · Beat the algo',intro:'Every day, pick the winner of 5 matches (tennis, plus table tennis or badminton on quiet days). The algo plays too. Beat it over the month and win a week of Plus access. Free, no stake.',
   jour:function(d){return "Today's 5 matches"+(d?' · '+d:'');},classement:function(m){return 'Ranking for '+m;},recents:'Latest results',regl:'Rules',
   site:"Today's predictions",mentions:'Legal notice',
   compte:'To play, you need a free account (an email address is enough).',creer:'Create my free account',cx:'Sign in',
@@ -104,7 +104,7 @@ var T={fr:{titre:"🏟️ Arena · Défie l'algo",intro:"Chaque jour, choisis le
   pied:'This site gives no betting advice. Sports betting is forbidden to minors. For help in France: 09 74 75 13 13 (standard rate).',
   reglement:['Organiser: Game Set Algo, the publisher named in the site’s legal notice.',
    'Free entry, no purchase necessary, for adults with a confirmed account. One account per person.',
-   'Every day, 5 ATP, WTA or Challenger matches are chosen by a fixed rule: the biggest matchups (sum of both players’ Elo), excluding ITF matches and the free match of the day. The algo’s confidence never plays a part in this choice.',
+   'Every day, 5 ATP, WTA or Challenger matches are chosen by a fixed rule: the biggest matchups (sum of both players’ Elo), excluding ITF matches and the free match of the day. If there are not enough (off-season, quiet days), the list is completed with the day’s biggest table tennis and badminton matchups, taking turns, excluding their free matches. A chosen match stays all day. The algo’s confidence never plays a part in this choice.',
    'The player picks the winner of each match and can change their mind until the match starts; the pick is then locked (server time). A retirement or walkover counts for no one.',
    'The algo plays the same matches: its pick is its prediction frozen at the start of the match, the one in the public record.',
    'Monthly ranking (Paris time), for players with at least 30 judged picks in the month: first the % of right picks, then the number of right picks, then the number of picks.',
@@ -152,7 +152,8 @@ function ligne(m){var L=T[lang],h=m.home,a=m.away,joue=!!E.moi&&E.moi.verifie,bl
     res='<p class="res">'+esc(L.gagne(w,m.score))+(m.provisoire?' <small class="note">· '+esc(L.provisoire)+'</small>':'')+'<br>'+esc(L.toi)+' : '+(m.choix?(m.choix===m.gagnant?L.bon:L.mauvais):esc(L.pasChoisi))+' · '+esc(L.algo)+' ('+esc(al)+(typeof m.p_home==='number'?', '+pc(m.algo==='home'?m.p_home:1-m.p_home)+(lang==='fr'?' %':'%'):'')+') : '+(m.algo===m.gagnant?L.bon:L.mauvais)+'</p>';}
   else if(m.commence)res='<p class="res">'+esc(L.verrou)+(typeof m.p_home==='number'?' · '+esc(L.algoP(m.p_home>=.5?h:a,pc(m.p_home>=.5?m.p_home:1-m.p_home))):'')+'</p>';
   else if(MSG[m.uid])res='<p class="res ok">'+esc(MSG[m.uid])+'</p>';
-  return '<div class="m"><div class="t">'+esc(m.tournoi||'')+' · '+esc(m.circuit==='CH'?'Challenger':m.circuit||'')+' · '+esc(heure(m.debut))+'</div><div class="duo">'+b('home',h)+b('away',a)+'</div>'+res+fouleTxt(m,!!m.gagnant)+'</div>';}
+  var ico=m.sport==='tt'?'🏓 ':m.sport==='bad'?'🏸 ':'🎾 ',circ=m.sport==='tt'?(lang==='fr'&&m.circuit==='Poland'?'Pologne':m.circuit):m.circuit==='CH'?'Challenger':m.circuit;   // 559
+  return '<div class="m"><div class="t">'+ico+esc(m.tournoi||'')+(circ?' · '+esc(circ):'')+' · '+esc(heure(m.debut))+'</div><div class="duo">'+b('home',h)+b('away',a)+'</div>'+res+fouleTxt(m,!!m.gagnant)+'</div>';}
 function rendJour(){var L=T[lang];$('h-jour').textContent=L.jour(jourTxt(E.jour));
   $('jour').innerHTML=E.matchs.length?(E.moi&&E.moi.verifie&&E.matchs.some(function(m){return !m.commence;})?'<p class="note" style="margin:0 0 4px">'+esc(L.choisis)+'</p>':'')+E.matchs.map(ligne).join(''):'<p class="note" style="margin:0">'+esc(L.vide)+'</p>';}
 function rendClassement(){var L=T[lang],C=E.classement,mine=E.moi&&E.moi.pseudo;$('h-class').textContent=L.classement(moisTxt(C.mois));
@@ -164,7 +165,7 @@ function rendClassement(){var L=T[lang],C=E.classement,mine=E.moi&&E.moi.pseudo;
     +((C.course||[]).length?'<p style="margin:12px 0 4px"><b>'+esc(L.course(C.seuil))+'</b></p><table><tbody>'+C.course.map(function(x){return '<tr'+(mine&&x.pseudo===mine?' class="moi"':'')+'><td>'+esc(x.pseudo)+(x.plus?' <small>★</small>':'')+flamme(x.serie)+'</td><td class="n">'+x.bons+'/'+x.n+'</td></tr>';}).join('')+'</tbody></table>':'')
     +'<p class="note" style="margin:8px 0 0">'+esc(L.seuilTxt(C.seuil))+'</p>'+(C.le?'<p class="note" style="margin:4px 0 0">'+esc(L.direct(heure(String(C.le).slice(0,16))))+'</p>':'');}
 function rendRecents(){var L=T[lang],R=E.recents||[];$('h-rec').hidden=!R.length;$('recents').hidden=!R.length;
-  $('recents').innerHTML=R.map(function(m){var w=m.gagnant==='home'?m.home:m.away;return '<div class="m"><div class="t">'+esc(jourTxt(m.jour))+' · '+esc(m.tournoi||'')+'</div><div>'+esc(m.home)+' – '+esc(m.away)+'</div>'
+  $('recents').innerHTML=R.map(function(m){var w=m.gagnant==='home'?m.home:m.away;return '<div class="m"><div class="t">'+(m.sport==='tt'?'🏓 ':m.sport==='bad'?'🏸 ':'🎾 ')+esc(jourTxt(m.jour))+' · '+esc(m.tournoi||'')+'</div><div>'+esc(m.home)+' – '+esc(m.away)+'</div>'
     +(m.annule?'<p class="res note">'+esc(L.annule)+'</p>':'<p class="res">'+esc(L.gagne(w))+' · '+esc(L.toi)+' : '+(m.choix?(m.choix===m.gagnant?L.bon:L.mauvais):esc(L.pasChoisi))+' · '+esc(L.algo)+' : '+(m.algo===m.gagnant?L.bon:L.mauvais)+'</p>'+fouleTxt(m,true))+'</div>';}).join('');}
 function rendre(){if(!E)return;rendMoi();rendJour();rendClassement();rendRecents();}
 function charger(){return api('etat').then(function(o){if(o&&o.ok){E=o;rendre();}else $('jour').innerHTML='<p class="note">'+esc(err(o&&o.erreur))+'</p>';});}
