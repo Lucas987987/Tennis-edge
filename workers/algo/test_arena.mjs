@@ -101,3 +101,39 @@ test('556 : gagnant du mois — une alerte, une seule fois, du 1er au 3', async 
   assert.equal(await gagnantDuMois(env, Date.parse('2026-12-02T08:00:00Z')), null);   // déjà fait
   assert.ok(C.m.has('arena/gagnants/2026-11.json'));
 });
+
+test('557 : inscription — e-mail de bienvenue et message Telegram, une seule fois', async () => {
+  const { env, mails, tg } = monde();
+  env.TELEGRAM_SITE_CHAT_ID = '-100';
+  await worker.fetch(post('/compte/api/inscription', { email: 'k@exemple.fr', mdp: 'motdepasse1' }), env);
+  const c = cookie(await worker.fetch(post('/compte/api/verifier', { jeton: lienDe(mails.at(-1), 'verifier') }), env));
+  const avant = mails.length;
+  let r = await (await worker.fetch(post('/arena/api/choix', { uid: 'futur', c: 'home' }, { Cookie: c }), env)).json();
+  assert.equal(r.nouveau, true);
+  assert.equal(mails.length, avant + 1);
+  assert.match(mails.at(-1).subject, /Bienvenue dans l'Arena/);
+  assert.match(mails.at(-1).htmlContent, /Défie l'algo|D&#39;éfie|Défie/);
+  assert.match(mails.at(-1).htmlContent, /\/arena/);
+  assert.match(tg.at(-1).text, /nouveau joueur dans l'Arena : Joueur [0-9A-F]{4} \(k\*\*\*@exemple\.fr\) · 1 joueur en tout/);
+  r = await (await worker.fetch(post('/arena/api/choix', { uid: 'futur', c: 'away' }, { Cookie: c }), env)).json();
+  assert.equal(r.nouveau, false);
+  assert.equal(mails.length, avant + 1);                                         // une seule fois
+});
+
+test('557 : noté en direct dès la fin du match, puis la notation officielle ; flamme', async () => {
+  const { noterEnDirect, serie } = await import('./arena.js');
+  const passes = { a: { jour: '2026-11-29', home: 'Jannik Sinner', away: 'Carlos Alcaraz', debut: '2026-11-29T10:00' },
+    b: { jour: '2026-11-29', home: 'Iga Swiatek', away: 'Coco Gauff', debut: '2026-11-29T11:00' },
+    c: { jour: '2026-11-29', home: 'A Un', away: 'B Deux', debut: '2026-11-29T12:00', gagnant: 'home', algo: 'away' } };
+  const debut = Date.parse('2026-11-29T10:00:00Z') / 1000;
+  noterEnDirect(passes, [{ home: 'Alcaraz C.', away: 'Sinner J.', gagnant: 'home', debut },                 // inversé
+    { home: 'Swiatek I.', away: 'Gauff C.', gagnant: 'away', debut, statut: { texte: 'Retired' } }], { a: 0.58, b: 0.7, c: 0.2 });
+  assert.deepEqual([passes.a.gagnant, passes.a.algo, passes.a.provisoire], ['away', 'home', true]);
+  assert.equal(passes.b.gagnant, undefined);                                    // abandon : on attend l'officiel
+  assert.equal(passes.c.algo, 'away');                                           // déjà noté : pas touché
+  const P = {}; const ch = {};
+  for (let i = 0; i < 6; i++) { P['m' + i] = { gagnant: 'home', debut: `2026-11-2${i}T10:00` }; ch['m' + i] = { c: i < 2 ? 'away' : 'home' }; }
+  assert.equal(serie(ch, P), 4);
+  ch.m5.c = 'away';
+  assert.equal(serie(ch, P), 0);
+});
