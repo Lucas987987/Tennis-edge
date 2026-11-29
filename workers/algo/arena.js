@@ -32,6 +32,38 @@ const tUtc = (m) => { const d = String((m && (m.debut_utc || m.debut)) || ''); c
 const lireJson = async (env, k) => { try { const o = await env.COFFRE.get(k); return o ? JSON.parse(await o.text()) : null; } catch (e) { return null; } };
 const ecrireJson = (env, k, x) => env.COFFRE.put(k, JSON.stringify(x), { httpMetadata: { contentType: 'application/json' } });
 const cleJoueur = (id) => `arena/u/${id}.json`;
+
+// 29/11/2026 (paquet 558, Lucas : « une fois le vote enregistré, voir le choix global des joueurs contre l'algo ;
+// enregistrer ces données pour analyser plus tard si le choix des joueurs peut améliorer l'algo ; communiquer quand
+// l'algo et les joueurs avaient raison ») — LA FOULE : par match, le nombre de choix pour chaque joueur (et la part des
+// abonnés Plus), tenu à jour à chaque vote (arena/foule/<match>.json, écriture conditionnelle : deux votes en même
+// temps ne s'écrasent pas). Montrée à un joueur une fois SON choix enregistré, et à tous une fois le match commencé ;
+// le choix de l'algo, lui, n'apparaît toujours qu'au début du match. Une fois le match jugé officiellement, le fichier
+// reçoit le vainqueur, le % et le choix de l'algo : c'est la base de l'étude future (règle du projet : apprendre sur
+// une période, juger sur la suivante, rien avant 1 000 matchs, même sens sur les deux périodes) — RIEN n'entre dans
+// l'algo d'ici là. Chaque matin, le bilan de la veille part dans le canal Telegram du site (pour les posts).
+export const cleFoule = (uid) => `arena/foule/${String(uid).replace(/[^A-Za-z0-9_.-]/g, '_').slice(0, 120)}.json`;
+export async function majFoule(env, m, jour, avant, apres, plus, maintenant = Date.now()) {
+  const k = cleFoule(m.uid);
+  for (let essai = 0; essai < 6; essai++) {
+    const o = await env.COFFRE.get(k);
+    let f = null;
+    try { f = o ? JSON.parse(await o.text()) : null; } catch (e) { f = null; }
+    f = f || { uid: m.uid, jour, home: m.home, away: m.away, tournoi: m.tournoi || null, circuit: m.circuit || null, debut: m.debut,
+      h: 0, a: 0, h_plus: 0, a_plus: 0, premier: new Date(maintenant).toISOString() };
+    const bouge = (c, pl, dlt) => {
+      if (c === 'home') { f.h = Math.max(0, f.h + dlt); if (pl) f.h_plus = Math.max(0, f.h_plus + dlt); }
+      if (c === 'away') { f.a = Math.max(0, f.a + dlt); if (pl) f.a_plus = Math.max(0, f.a_plus + dlt); }
+    };
+    if (avant) bouge(avant.c, !!avant.p, -1);
+    if (apres) bouge(apres, !!plus, 1);
+    f.maj = new Date(maintenant).toISOString();
+    const r = await env.COFFRE.put(k, JSON.stringify(f), { httpMetadata: { contentType: 'application/json' }, ...(o ? { onlyIf: { etagMatches: o.etag } } : {}) });
+    if (r) return f;
+  }
+  return null;
+}
+export const vueFoule = (f) => (f && (f.h + f.a) > 0 ? { n: f.h + f.a, home: f.h, away: f.a } : null);
 export const pseudoParDefaut = (id) => 'Joueur ' + String(id || '').slice(-4).toUpperCase();
 
 const mots = (n) => new Set(String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/[\s-]+/).filter((w) => w.length >= 2));
@@ -154,17 +186,21 @@ export async function apiArena(req, env, url, lireTermines = null) {
     const [u, d] = await Promise.all([utilisateur(req, env), lireDefi(env, lireTermines)]);
     const j = u ? (await lireJson(env, cleJoueur(u.id))) || {} : null;
     const mois = moisParis(maintenant);
+    const voit = (uid, commence) => commence || !!(j && j.choix && j.choix[uid]);   // 558 : après SON vote, ou match commencé
+    const F = {};
+    await Promise.all([...d.matchs.map((m) => m.uid), ...Object.keys(d.passes)].filter((v, i, a) => a.indexOf(v) === i)
+      .map(async (uid) => { F[uid] = vueFoule(await lireJson(env, cleFoule(uid))); }));
     const matchs = d.matchs.map((m) => {
       const t = tUtc(m), commence = !(t > maintenant), x = d.passes[m.uid] || {};
       return { uid: m.uid, home: m.home, away: m.away, tournoi: m.tournoi, circuit: m.circuit, debut: m.debut, commence,
         ...(commence && typeof (x.p_home ?? d.pct[m.uid]) === 'number' ? { p_home: x.p_home ?? d.pct[m.uid] } : {}),
         ...(x.gagnant ? { gagnant: x.gagnant, algo: x.algo, score: x.score || null, provisoire: !!x.provisoire } : {}), ...(x.annule ? { annule: true } : {}),
-        ...(j && j.choix && j.choix[m.uid] ? { choix: j.choix[m.uid].c } : {}) };
+        ...(j && j.choix && j.choix[m.uid] ? { choix: j.choix[m.uid].c } : {}), ...(voit(m.uid, commence) && F[m.uid] ? { foule: F[m.uid] } : {}) };
     });
     const recents = Object.entries(d.passes).filter(([u_]) => !d.matchs.some((m) => m.uid === u_))
       .filter(([, x]) => x.gagnant || x.annule).sort((a, b) => String(b[1].debut).localeCompare(String(a[1].debut))).slice(0, 15)
       .map(([u_, x]) => ({ uid: u_, home: x.home, away: x.away, tournoi: x.tournoi, jour: x.jour, gagnant: x.gagnant || null, algo: x.algo || null,
-        p_home: x.p_home ?? null, annule: !!x.annule, ...(j && j.choix && j.choix[u_] ? { choix: j.choix[u_].c } : {}) }));
+        p_home: x.p_home ?? null, annule: !!x.annule, ...(j && j.choix && j.choix[u_] ? { choix: j.choix[u_].c } : {}), ...(F[u_] ? { foule: F[u_] } : {}) }));
     const c = await classement(env, maintenant, false, moisParis(maintenant), lireTermines);
     return rep({ ok: true, jour: d.jour, matchs, recents, classement: vuePublique(c),
       moi: u ? { verifie: !!u.verifie, pseudo: (j && j.pseudo) || pseudoParDefaut(u.id), mois: noter((j && j.choix) || {}, d.passes, mois),
@@ -195,15 +231,19 @@ export async function apiArena(req, env, url, lireTermines = null) {
     if (!['home', 'away', null].includes(b.c ?? null)) return rep({ ok: false, erreur: 'choix' }, 400);
     if (!(tUtc(m) > maintenant)) return rep({ ok: false, erreur: 'commence' }, 409);       // verrouillé au début du match
     j.choix = j.choix || {};
-    if (b.c) j.choix[m.uid] = { c: b.c, le: new Date(maintenant).toISOString(), jour: d.jour };
+    const ancien = j.choix[m.uid] || null, plus = abonne(u);
+    if (b.c) j.choix[m.uid] = { c: b.c, le: new Date(maintenant).toISOString(), jour: d.jour, p: plus };
     else delete j.choix[m.uid];
     const limite = jourParis(maintenant - GARDE_J * 86400e3);
     for (const [k, x] of Object.entries(j.choix)) if (String(x.jour || '') < limite) delete j.choix[k];
     j.plus = abonne(u);
     if (!j.pseudo) j.pseudo = pseudoParDefaut(u.id);
     await ecrireJson(env, cleJoueur(u.id), j);
+    let f = null;
+    if (!ancien || ancien.c !== (b.c || null)) { try { f = await majFoule(env, m, d.jour, ancien, b.c || null, plus, maintenant); } catch (e) { f = null; } }
+    else f = await lireJson(env, cleFoule(m.uid));
     if (nouveau) await inscrit(env, u, j.pseudo);
-    return rep({ ok: true, uid: m.uid, c: b.c || null, nouveau });
+    return rep({ ok: true, uid: m.uid, c: b.c || null, nouveau, ...(b.c && vueFoule(f) ? { foule: vueFoule(f) } : {}) });
   }
   return rep({ ok: false, erreur: 'inconnu' }, 404);
 }
@@ -223,4 +263,68 @@ export async function gagnantDuMois(env, maintenant = Date.now()) {
     ? `🏟️ Arena · ${mois} : ${g.pseudo} a battu l'algo (${c.joueurs.find((x) => x.id === g.id).bons}/${c.joueurs.find((x) => x.id === g.id).n} contre ${c.joueurs.find((x) => x.id === g.id).algo} pour l'algo). Lot à donner : ${g.plus ? '+1 semaine sur son accès Plus' : '1 semaine d’accès Plus'} (Donner un accès)`
     : `🏟️ Arena · ${mois} : personne n'a battu l'algo (${c.joueurs.length} joueur(s) classé(s), algo ${c.algo.bons}/${c.algo.n}).`, u ? u.email : undefined);
   return c;
+}
+
+// --------------------------------------------------------------------------------------------- 558 : chaque matin
+// 1. ARCHIVE : chaque match jugé officiellement reçoit, dans son fichier de foule, le vainqueur et le choix de l'algo.
+// 2. BILAN de la veille dans le canal Telegram du site : la majorité des joueurs et l'algo, match par match, avec les
+//    matchs où l'algo ET les joueurs avaient raison (de quoi publier). Rien si personne n'a joué.
+// 3. Le gagnant du mois (du 1er au 3).
+export function majorite(f) {
+  if (!f || f.h === f.a) return null;
+  return f.h > f.a ? 'home' : 'away';
+}
+export async function archiverFoule(env, passes) {
+  let n = 0;
+  for (const [uid, x] of Object.entries(passes || {})) {
+    if (!(x.gagnant || x.annule) || x.provisoire) continue;
+    const k = cleFoule(uid), f = await lireJson(env, k);
+    if (!f || f.juge_le) continue;
+    Object.assign(f, x.annule ? { annule: true } : { gagnant: x.gagnant, algo: x.algo, p_home: x.p_home ?? null, score: x.score || null }, { juge_le: new Date().toISOString() });
+    await ecrireJson(env, k, f);
+    n++;
+  }
+  return n;
+}
+export function texteBilanArena(jour, lignes) {
+  const L = lignes.filter((x) => x.f && (x.f.h + x.f.a) > 0 && x.gagnant);
+  if (!L.length) return null;
+  const nom = (x, c) => (c === 'home' ? x.home : x.away);
+  let fj = 0, al = 0;
+  const det = L.map((x) => {
+    const maj = majorite(x.f), n = x.f.h + x.f.a, part = maj ? Math.round(100 * (maj === 'home' ? x.f.h : x.f.a) / n) : 50;
+    const okF = maj === x.gagnant, okA = x.algo === x.gagnant;
+    fj += Number(okF); al += Number(okA);
+    return `${okF ? '✅' : '❌'}${okA ? '✅' : '❌'} ${x.home} – ${x.away} : joueurs ${maj ? part + ' % ' + nom(x, maj) : '50/50'} (${n} vote${n > 1 ? 's' : ''}), algo ${nom(x, x.algo)}${typeof x.p_home === 'number' ? ' (' + Math.round(100 * (x.algo === 'home' ? x.p_home : 1 - x.p_home)) + ' %)' : ''} → ${nom(x, x.gagnant)} gagne`;
+  });
+  const deux = L.filter((x) => majorite(x.f) === x.gagnant && x.algo === x.gagnant).map((x) => `${x.home} – ${x.away}`);
+  return [`🏟️ Arena · ${jour.split('-').reverse().slice(0, 2).join('/')} : ${L.length} match${L.length > 1 ? 's' : ''} jugé${L.length > 1 ? 's' : ''}`,
+    `Majorité des joueurs : ${fj}/${L.length} · algo : ${al}/${L.length}`, '(1er signe : les joueurs, 2e : l’algo)', ...det,
+    ...(deux.length ? [`🎯 L'algo et les joueurs avaient raison : ${deux.join(' · ')}`] : [])].join('\n');
+}
+export async function quotidienArena(env, maintenant = Date.now(), lireTermines = null) {
+  if (!env.COFFRE) return null;
+  const d = await lireDefi(env);
+  try { await archiverFoule(env, d.passes); } catch (e) { /* demain */ }
+  try {
+    const hier = jourParis(maintenant - 86400e3), cle = `arena/bilans/${hier}.json`;
+    if (!(await lireJson(env, cle))) {
+      const lignes = [];
+      for (const [uid, x] of Object.entries(d.passes)) if (x.jour === hier && x.gagnant) lignes.push({ ...x, uid, f: await lireJson(env, cleFoule(uid)) });
+      lignes.sort((a, b) => String(a.debut).localeCompare(String(b.debut)));
+      const t = texteBilanArena(hier, lignes);
+      if (t && await telegramSite(env, t)) await ecrireJson(env, cle, { jour: hier, le: new Date(maintenant).toISOString() });
+    }
+  } catch (e) { /* demain */ }
+  void lireTermines;
+  return gagnantDuMois(env, maintenant);
+}
+export async function exportFoule(env) {
+  const out = []; let cursor;
+  do {
+    const l = await env.COFFRE.list({ prefix: 'arena/foule/', cursor });
+    for (const o of l.objects || []) { const f = await lireJson(env, o.key); if (f) out.push(f); }
+    cursor = l.truncated ? l.cursor : undefined;
+  } while (cursor && out.length < 20000);
+  return out.sort((a, b) => String(a.debut).localeCompare(String(b.debut)));
 }

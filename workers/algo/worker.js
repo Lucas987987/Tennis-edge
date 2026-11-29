@@ -26,7 +26,7 @@
 //    site_libre.json (le match du jour complet, les autres matchs sans aucun pronostic). Voir comptes.js.
 import { apiCompte, adminComptes, utilisateur, abonne, estAdmin } from './comptes.js';
 import { webhookStripe } from './stripe.js';   // 554
-import { apiArena, gagnantDuMois } from './arena.js';   // 556 : Arena « Défie l'algo »
+import { apiArena, quotidienArena } from './arena.js';   // 556 : Arena « Défie l'algo »
 import { compterVisite, quotidien, poulsVisites, compterEvenements, compterOuverture } from './ventes.js';
 import { notifsDirect, notifsMatin, notifsTT, notifsBad } from './notifs.js';   // 483 ; 510 : tennis de table ; 521 : badminton
 
@@ -877,7 +877,7 @@ export default {
       return ctx.waitUntil(Promise.all([notifsDirect(env, () => directPourNotifs(env), Date.now(), (id) => statsPourNotifs(env, id)).catch(() => null), tt]));
     }
     if (c === '7 * * * *') return ctx.waitUntil(poulsVisites(env));
-    ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), gagnantDuMois(env).catch(() => null)]));   // 556 : gagnant Arena du mois
+    ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), quotidienArena(env).catch(() => null)]));   // 556 : gagnant Arena du mois ; 558 : archive de la foule, bilan de la veille
   },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);

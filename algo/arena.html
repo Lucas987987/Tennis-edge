@@ -68,7 +68,9 @@ var T={fr:{titre:"🏟️ Arena · Défie l'algo",intro:"Chaque jour, choisis le
   tete:['#','Joueur','Bons','%','vs algo'],algoLigne:'🤖 L’algo',bat:'bat l’algo',seuilTxt:function(s){return 'Classés : les joueurs d’au moins '+s+' choix jugés dans le mois. « vs algo » : l’algo sur les mêmes matchs.';},
   personne:function(s,n){return 'Pas encore de joueur classé (il faut '+s+' choix jugés dans le mois).'+(n?' '+n+' joueur'+(n>1?'s':'')+' en course.':'');},
   direct:function(h){return '🔴 En direct · mis à jour à '+h;},course:function(s){return 'En course (moins de '+s+' choix jugés, pas encore classés)';},
-  flamme:function(n){return n+' bons choix de suite';},provisoire:'résultat en direct',serieMoi:function(n){return '🔥 '+n+' bons choix de suite !';},
+  flamme:function(n){return n+' bons choix de suite';},
+  foule:function(ph,h,pa,a,n){return 'Les joueurs : '+ph+' % '+h+' · '+pa+' % '+a+' ('+n+' vote'+(n>1?'s':'')+')';},fouleAlgo:"Le choix de l'algo apparaît au début du match.",
+  fouleRes:function(p,nom){return 'Les joueurs : '+p+' % '+nom;},fouleEgal:'Les joueurs : 50/50',provisoire:'résultat en direct',serieMoi:function(n){return '🔥 '+n+' bons choix de suite !';},
   err:{connexion:'Connecte-toi pour jouer.',non_verifie:"Confirme d'abord ton adresse e-mail.",commence:'Trop tard : le match a commencé.',pseudo:'Pseudo : 3 à 20 lettres ou chiffres.',defaut:'Erreur, réessaie.'},
   pied:"Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Pour être aidé : 09 74 75 13 13 (appel non surtaxé).",
   reglement:["Organisateur : Game Set Algo, l'éditeur indiqué dans les mentions légales du site.",
@@ -95,7 +97,9 @@ var T={fr:{titre:"🏟️ Arena · Défie l'algo",intro:"Chaque jour, choisis le
   tete:['#','Player','Right','%','vs algo'],algoLigne:'🤖 The algo',bat:'beats the algo',seuilTxt:function(s){return 'Ranked: players with at least '+s+' judged picks this month. "vs algo": the algo on the same matches.';},
   personne:function(s,n){return 'No ranked player yet ('+s+' judged picks needed this month).'+(n?' '+n+' player'+(n>1?'s':'')+' in the race.':'');},
   direct:function(h){return '🔴 Live · updated at '+h;},course:function(s){return 'In the race (fewer than '+s+' judged picks, not ranked yet)';},
-  flamme:function(n){return n+' right picks in a row';},provisoire:'live result',serieMoi:function(n){return '🔥 '+n+' right picks in a row!';},
+  flamme:function(n){return n+' right picks in a row';},
+  foule:function(ph,h,pa,a,n){return 'Players: '+ph+'% '+h+' · '+pa+'% '+a+' ('+n+' vote'+(n>1?'s':'')+')';},fouleAlgo:"The algo's pick appears when the match starts.",
+  fouleRes:function(p,nom){return 'Players: '+p+'% '+nom;},fouleEgal:'Players: 50/50',provisoire:'live result',serieMoi:function(n){return '🔥 '+n+' right picks in a row!';},
   err:{connexion:'Sign in to play.',non_verifie:'First confirm your email address.',commence:'Too late: the match has started.',pseudo:'Nickname: 3 to 20 letters or digits.',defaut:'Error, try again.'},
   pied:'This site gives no betting advice. Sports betting is forbidden to minors. For help in France: 09 74 75 13 13 (standard rate).',
   reglement:['Organiser: Game Set Algo, the publisher named in the site’s legal notice.',
@@ -135,6 +139,11 @@ function rendMoi(){var L=T[lang],M=E.moi,z=$('moi');
     +'<p style="margin:0"><b>'+esc(L.score(s))+'</b></p>'+(M.serie>=((E.classement&&E.classement.serie_min)||3)?'<p style="margin:4px 0 0"><b>'+esc(L.serieMoi(M.serie))+'</b></p>':'')+(info?'<p class="note" style="margin:4px 0 0">'+esc(info)+'</p>':'')+'<p class="note" id="ps-msg" role="status" style="margin:4px 0 0"></p>';
   $('ps').setAttribute('placeholder',M.pseudo);$('ps')['value']=M.pseudo;
   $('b-ps').addEventListener('click',function(){var v=$('ps')['value'];api('pseudo',{pseudo:v}).then(function(o){$('ps-msg').textContent=o.ok?L.ok_ps:err(o.erreur);if(o.ok){E.moi.pseudo=o.pseudo;}});});}
+// 558 : le choix des joueurs (après son propre vote, ou une fois le match commencé)
+function fouleTxt(m,fini){var L=T[lang],F=m.foule;if(!F||!F.n)return '';var ph=Math.round(100*F.home/F.n),pa=100-ph;
+  var barre='<div style="display:flex;height:6px;border-radius:4px;overflow:hidden;margin:6px 0 2px"><i style="width:'+ph+'%;background:var(--a)"></i><i style="width:'+pa+'%;background:var(--b)"></i></div>';
+  if(fini){var maj=F.home===F.away?null:(F.home>F.away?'home':'away');return '<p class="res note" style="margin:2px 0 0">'+(maj?esc(L.fouleRes(maj==='home'?ph:pa,maj==='home'?m.home:m.away))+' '+(maj===m.gagnant?L.bon:L.mauvais):esc(L.fouleEgal))+'</p>';}
+  return barre+'<p class="res note" style="margin:0">'+esc(L.foule(ph,m.home,pa,m.away,F.n))+(m.commence?'':'<br>'+esc(L.fouleAlgo))+'</p>';}
 function ligne(m){var L=T[lang],h=m.home,a=m.away,joue=!!E.moi&&E.moi.verifie,bloque=m.commence||!joue;
   var b=function(k,n){return '<button type="button" data-uid="'+esc(m.uid)+'" data-c="'+k+'" aria-pressed="'+(m.choix===k)+'"'+(bloque?' disabled':'')+'>'+esc(n)+'</button>';};
   var res='';
@@ -143,7 +152,7 @@ function ligne(m){var L=T[lang],h=m.home,a=m.away,joue=!!E.moi&&E.moi.verifie,bl
     res='<p class="res">'+esc(L.gagne(w,m.score))+(m.provisoire?' <small class="note">· '+esc(L.provisoire)+'</small>':'')+'<br>'+esc(L.toi)+' : '+(m.choix?(m.choix===m.gagnant?L.bon:L.mauvais):esc(L.pasChoisi))+' · '+esc(L.algo)+' ('+esc(al)+(typeof m.p_home==='number'?', '+pc(m.algo==='home'?m.p_home:1-m.p_home)+(lang==='fr'?' %':'%'):'')+') : '+(m.algo===m.gagnant?L.bon:L.mauvais)+'</p>';}
   else if(m.commence)res='<p class="res">'+esc(L.verrou)+(typeof m.p_home==='number'?' · '+esc(L.algoP(m.p_home>=.5?h:a,pc(m.p_home>=.5?m.p_home:1-m.p_home))):'')+'</p>';
   else if(MSG[m.uid])res='<p class="res ok">'+esc(MSG[m.uid])+'</p>';
-  return '<div class="m"><div class="t">'+esc(m.tournoi||'')+' · '+esc(m.circuit==='CH'?'Challenger':m.circuit||'')+' · '+esc(heure(m.debut))+'</div><div class="duo">'+b('home',h)+b('away',a)+'</div>'+res+'</div>';}
+  return '<div class="m"><div class="t">'+esc(m.tournoi||'')+' · '+esc(m.circuit==='CH'?'Challenger':m.circuit||'')+' · '+esc(heure(m.debut))+'</div><div class="duo">'+b('home',h)+b('away',a)+'</div>'+res+fouleTxt(m,!!m.gagnant)+'</div>';}
 function rendJour(){var L=T[lang];$('h-jour').textContent=L.jour(jourTxt(E.jour));
   $('jour').innerHTML=E.matchs.length?(E.moi&&E.moi.verifie&&E.matchs.some(function(m){return !m.commence;})?'<p class="note" style="margin:0 0 4px">'+esc(L.choisis)+'</p>':'')+E.matchs.map(ligne).join(''):'<p class="note" style="margin:0">'+esc(L.vide)+'</p>';}
 function rendClassement(){var L=T[lang],C=E.classement,mine=E.moi&&E.moi.pseudo;$('h-class').textContent=L.classement(moisTxt(C.mois));
@@ -156,13 +165,13 @@ function rendClassement(){var L=T[lang],C=E.classement,mine=E.moi&&E.moi.pseudo;
     +'<p class="note" style="margin:8px 0 0">'+esc(L.seuilTxt(C.seuil))+'</p>'+(C.le?'<p class="note" style="margin:4px 0 0">'+esc(L.direct(heure(String(C.le).slice(0,16))))+'</p>':'');}
 function rendRecents(){var L=T[lang],R=E.recents||[];$('h-rec').hidden=!R.length;$('recents').hidden=!R.length;
   $('recents').innerHTML=R.map(function(m){var w=m.gagnant==='home'?m.home:m.away;return '<div class="m"><div class="t">'+esc(jourTxt(m.jour))+' · '+esc(m.tournoi||'')+'</div><div>'+esc(m.home)+' – '+esc(m.away)+'</div>'
-    +(m.annule?'<p class="res note">'+esc(L.annule)+'</p>':'<p class="res">'+esc(L.gagne(w))+' · '+esc(L.toi)+' : '+(m.choix?(m.choix===m.gagnant?L.bon:L.mauvais):esc(L.pasChoisi))+' · '+esc(L.algo)+' : '+(m.algo===m.gagnant?L.bon:L.mauvais)+'</p>')+'</div>';}).join('');}
+    +(m.annule?'<p class="res note">'+esc(L.annule)+'</p>':'<p class="res">'+esc(L.gagne(w))+' · '+esc(L.toi)+' : '+(m.choix?(m.choix===m.gagnant?L.bon:L.mauvais):esc(L.pasChoisi))+' · '+esc(L.algo)+' : '+(m.algo===m.gagnant?L.bon:L.mauvais)+'</p>'+fouleTxt(m,true))+'</div>';}).join('');}
 function rendre(){if(!E)return;rendMoi();rendJour();rendClassement();rendRecents();}
 function charger(){return api('etat').then(function(o){if(o&&o.ok){E=o;rendre();}else $('jour').innerHTML='<p class="note">'+esc(err(o&&o.erreur))+'</p>';});}
 document.addEventListener('click',function(ev){var x=ev.target.closest('.duo button');if(!x||x.disabled)return;
   var uid=x.getAttribute('data-uid'),c=x.getAttribute('data-c'),m=E.matchs.find(function(y){return y.uid===uid;});if(!m)return;
   var nouveau=m.choix===c?null:c;x.parentNode.querySelectorAll('button').forEach(function(b){b.disabled=true;});
-  api('choix',{uid:uid,c:nouveau}).then(function(o){if(o.ok){m.choix=o.c||undefined;MSG[uid]=o.c?T[lang].enreg:'';stat('arena_choix');}else{MSG[uid]='';if(o.erreur==='commence')m.commence=true;alert(err(o.erreur));}rendJour();});});
+  api('choix',{uid:uid,c:nouveau}).then(function(o){if(o.ok){m.choix=o.c||undefined;m.foule=o.foule||(o.c?m.foule:undefined);MSG[uid]=o.c?T[lang].enreg:'';stat('arena_choix');}else{MSG[uid]='';if(o.erreur==='commence')m.commence=true;alert(err(o.erreur));}rendJour();});});
 $('b-lang').addEventListener('click',function(){lang=lang==='fr'?'en':'fr';try{localStorage.setItem('te_lang',lang);}catch(e){}textes();rendre();});
 textes();charger();stat('arena');
 setInterval(function(){if(document.visibilityState==='visible')charger();},60000);   // 557 : classement en direct

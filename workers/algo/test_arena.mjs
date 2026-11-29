@@ -137,3 +137,52 @@ test('557 : noté en direct dès la fin du match, puis la notation officielle ; 
   ch.m5.c = 'away';
   assert.equal(serie(ch, P), 0);
 });
+
+test('558 : la foule — comptée à chaque vote, montrée après son vote, archivée au jugement, bilan du matin', async () => {
+  const { env, mails, tg, C } = monde();
+  env.TELEGRAM_SITE_CHAT_ID = '-100';
+  const joueur = async (email) => {
+    await worker.fetch(post('/compte/api/inscription', { email, mdp: 'motdepasse1' }), env);
+    return cookie(await worker.fetch(post('/compte/api/verifier', { jeton: lienDe(mails.at(-1), 'verifier') }), env));
+  };
+  const a = await joueur('a1@exemple.fr'), b = await joueur('b1@exemple.fr'), c = await joueur('c1@exemple.fr');
+  let r = await (await worker.fetch(post('/arena/api/choix', { uid: 'futur', c: 'home' }, { Cookie: a }), env)).json();
+  assert.deepEqual(r.foule, { n: 1, home: 1, away: 0 });
+  r = await (await worker.fetch(post('/arena/api/choix', { uid: 'futur', c: 'away' }, { Cookie: b }), env)).json();
+  assert.deepEqual(r.foule, { n: 2, home: 1, away: 1 });
+  r = await (await worker.fetch(post('/arena/api/choix', { uid: 'futur', c: 'away' }, { Cookie: a }), env)).json();   // A change d'avis
+  assert.deepEqual(r.foule, { n: 2, home: 0, away: 2 });
+  // C n'a pas voté : il ne voit pas la foule d'un match à venir
+  let e = await (await worker.fetch(get('/arena/api/etat', { Cookie: c }), env)).json();
+  assert.equal('foule' in e.matchs.find((m) => m.uid === 'futur'), false);
+  e = await (await worker.fetch(get('/arena/api/etat', { Cookie: a }), env)).json();
+  const fm = e.matchs.find((m) => m.uid === 'futur');
+  assert.deepEqual(fm.foule, { n: 2, home: 0, away: 2 });
+  assert.equal('p_home' in fm, false);                                          // toujours pas le % de l'algo avant le début
+  // retrait d'un vote
+  r = await (await worker.fetch(post('/arena/api/choix', { uid: 'futur', c: null }, { Cookie: b }), env)).json();
+  const f = JSON.parse(C.m.get('arena/foule/futur.json'));
+  assert.deepEqual([f.h, f.a, f.h_plus, f.a_plus], [0, 1, 0, 0]);
+  // jugé officiellement → archivé ; le bilan de la veille part dans le canal du site
+  const { archiverFoule, texteBilanArena, quotidienArena } = await import('./arena.js');
+  const site = JSON.parse(C.m.get('site/algo/site.json'));
+  const hier = new Date(Date.now() - 86400e3).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  site.defi.passes.futur = { ...site.defi.passes.futur, jour: hier, debut: '2026-11-28T18:00', gagnant: 'away', algo: 'away', p_home: 0.38, score: '4-6 3-6' };
+  C.m.set('site/algo/site.json', JSON.stringify(site));
+  assert.equal(await archiverFoule(env, site.defi.passes), 1);
+  const g = JSON.parse(C.m.get('arena/foule/futur.json'));
+  assert.deepEqual([g.gagnant, g.algo, g.p_home], ['away', 'away', 0.38]);
+  assert.equal(await archiverFoule(env, site.defi.passes), 0);                   // une seule fois
+  await quotidienArena(env);
+  const t = tg.filter((x) => /Arena · /.test(x.text)).at(-1).text;
+  assert.match(t, /Majorité des joueurs : 1\/1 · algo : 1\/1/);
+  assert.match(t, /✅✅ A Un – B Deux : joueurs 100 % B Deux \(1 vote\), algo B Deux \(62 %\) → B Deux gagne/);
+  assert.match(t, /🎯 L'algo et les joueurs avaient raison : A Un – B Deux/);
+  const n = tg.length; await quotidienArena(env);
+  assert.equal(tg.filter((x) => /Arena · \d\d\/\d\d/.test(x.text)).length, tg.slice(0, n).filter((x) => /Arena · \d\d\/\d\d/.test(x.text)).length);   // pas deux fois
+  assert.equal(texteBilanArena('2026-11-28', []), null);
+  // export pour l'étude (administration, avec la clé)
+  const x = await (await worker.fetch(new Request('https://algo.tennis-edge.workers.dev/compte/admin/api/arena_foule', { headers: { 'X-Cle': CLE } }), env)).json();
+  assert.equal(x.matchs.length, 1);
+  assert.equal(x.matchs[0].gagnant, 'away');
+});
