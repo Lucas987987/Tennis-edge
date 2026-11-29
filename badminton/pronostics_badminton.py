@@ -59,7 +59,8 @@ A_VENIR, EN_COURS, TERMINE, ANNULE = 'a_venir', 'en_cours', 'termine', 'annule'
 STATUTS = {'notstarted': A_VENIR, 'inprogress': EN_COURS, 'interrupted': EN_COURS, 'willcontinue': EN_COURS,
            'finished': TERMINE}
 AFFICHE = ('id', 't', 'tournoi', 'tour', 'epreuve', 'h', 'a', 'statut', 'manches')
-PRONOSTIC = ('p_h', 'n_h', 'n_a', 'maj', 'g', 'bon', 'scores', 'decisive', 'score_trouve', 'decisive_reelle')
+PRONOSTIC = ('p_h', 'n_h', 'n_a', 'maj', 'g', 'bon', 'scores', 'decisive', 'score_trouve', 'decisive_reelle',
+             'elo_somme')   # 559 : Arena — la plus belle affiche (somme des Elo), fichier complet seulement
 try:
     from zoneinfo import ZoneInfo
     PARIS = ZoneInfo('Europe/Paris')
