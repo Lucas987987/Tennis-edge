@@ -165,7 +165,44 @@ a{color:#2EE6FF}h1{font-size:1.5rem;line-height:1.2;margin:14px 0 6px}.sub{color
 .part{display:inline-block;margin:8px 0 0 8px;background:transparent;color:inherit;border:1px solid var(--line);font:inherit;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer}
 .cta{display:inline-block;margin-top:8px;background:var(--ball);color:#141225;font-weight:600;padding:9px 15px;border-radius:999px;text-decoration:none}
 footer{color:var(--dim);font-size:.8rem;margin-top:24px}
-header{flex-wrap:wrap;row-gap:8px}.ch{flex:1 1 100%}.ch input{width:100%;font:inherit;font-size:.95rem;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit}"""
+header{flex-wrap:wrap;row-gap:8px}.ch{flex:1 1 100%}.ch input{width:100%;font:inherit;font-size:.95rem;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit}
+/* 29/11/2026 (paquet 566, Lucas : « fais la même pour toutes les fiches et tous les sports ») : la fiche joueur */
+.fj-id{margin:6px 0 12px;border-radius:20px;padding:16px;color:#F4F1FF;background:radial-gradient(130% 150% at 0% 0%,#2B1F78 0%,#140F3A 55%,#0E0A24 100%);border:1px solid rgba(255,255,255,.1);position:relative;overflow:hidden}
+.fj-id:after{content:'';position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;border:14px solid rgba(212,255,58,.14);pointer-events:none}
+.fj-k{font-weight:700;font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:#D4FF3A;margin:0;position:relative}
+.fj-id h1{margin:4px 0 12px;color:#fff;position:relative}
+.fj-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;position:relative}
+.fj-kpi div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px 10px}
+.fj-kpi b{display:block;font-family:Bungee,system-ui;font-weight:400;font-size:1.12rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fj-kpi span{font-size:.76rem;color:#C9C3EA;line-height:1.25;display:block}
+.fj-suivre{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;position:relative}
+.fj-suivre .fav{background:#D4FF3A;color:#141225;border:0;font-weight:600;border-radius:999px;padding:8px 16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fj-suivre .fav[aria-pressed="true"]{background:#141225;color:#D4FF3A;box-shadow:inset 0 0 0 1px #D4FF3A}
+.fj-suivre small{color:#C9C3EA;font-size:.76rem;flex:1 1 170px}.fj-suivre .fav-msg{color:#D4FF3A;font-size:.85rem}
+.fj-t{font-weight:700;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 6px}.fj-t span{font-weight:400;letter-spacing:0;text-transform:none}
+.fj-forme{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 6px}
+.fj-p{font-style:normal;width:26px;height:26px;border-radius:8px;display:inline-grid;place-items:center;font-weight:700;font-size:.8rem;color:#fff;background:var(--ok);flex:none}
+.fj-p.d{background:var(--ko)}.fj-p.n{background:rgba(127,127,160,.55)}
+.fj-duo{display:grid;grid-template-columns:72px 1fr 50px;gap:8px;align-items:center;margin:8px 0;font-size:.92rem}.fj-duo b{text-align:right}
+.fj-barre{height:12px;border-radius:6px;background:rgba(127,127,160,.14);border:1px solid var(--line);overflow:hidden}.fj-barre i{display:block;height:100%;border-radius:6px}
+.fj-a i{background:linear-gradient(90deg,#2EE6FF,#0A7FA3)}.fj-r i{background:linear-gradient(90deg,#FF7AC0,#C21F78)}
+.fj-verdict{margin:8px 0 0;padding:8px 12px;border-radius:10px;font-weight:600;font-size:.92rem;background:rgba(127,127,160,.1)}
+.fj-verdict.ok{background:rgba(62,224,138,.12)}.fj-verdict.ko{background:rgba(255,107,125,.12)}
+.fj-surf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.fj-surf div{border-radius:12px;padding:10px 6px;border:1px solid var(--line);text-align:center}
+.fj-surf .n{display:block;font-weight:700;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}
+.fj-surf b{display:block;font-family:Bungee,system-ui;font-weight:400;font-size:1.05rem;margin:4px 0 2px}.fj-surf small{font-size:.76rem}
+.fj-dur{background:rgba(31,127,209,.1)}.fj-dur .n{color:#3C8FE0}.fj-terre{background:rgba(217,105,43,.1)}.fj-terre .n{color:#E07A3C}
+.fj-gazon{background:rgba(62,154,74,.12)}.fj-gazon .n{color:#4DB35C}
+.fj-prof{display:grid;gap:10px}.fj-li .l{display:flex;justify-content:space-between;gap:10px;font-size:.92rem}.fj-li .l b{white-space:nowrap}
+.fj-sb{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:3px}.fj-sb div{font-size:.72rem;color:var(--dim)}
+.fj-sb .top{color:var(--ink);font-weight:700}.fj-sb .bb{height:6px;border-radius:3px;background:rgba(127,127,160,.14);overflow:hidden;margin-top:2px}.fj-sb .bb i{display:block;height:100%}
+.fj-sb .Hard i{background:#1F7FD1}.fj-sb .Clay i{background:#D9692B}.fj-sb .Grass i{background:#3E9A4A}.fj-sb .Carpet i{background:#8C6BD6}
+.fj-plus{margin-top:10px}.fj-plus summary{cursor:pointer;color:var(--dim);font-size:.88rem}
+ul.fj-l{list-style:none;padding:0;margin:0}ul.fj-l li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);margin:0}
+ul.fj-l a{color:var(--ink);text-decoration:none;font-weight:600}ul.fj-l small{display:block;font-size:.78rem}ul.fj-l small a{font-weight:400;color:var(--dim)}
+.fj-pc{text-align:right;font-size:.78rem;color:var(--dim);white-space:nowrap}.fj-pc b{display:block;font-family:Bungee,system-ui;font-weight:400;font-size:.98rem;color:var(--ink)}
+.fj-face{display:flex;gap:8px;flex-wrap:wrap}.fj-face a{border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:.9rem;text-decoration:none;color:var(--ink);background:rgba(127,127,160,.08)}"""
 # 28/11/2026 (paquet 536) : la page compte sa visite (anonyme, sans cookie) seulement après un signe humain — toucher,
 # clic, touche, défilement réels ou 20 s visible ; jamais un navigateur piloté. Les robots ne font plus les statistiques.
 HUMAIN_JS = "(function(){var p=location.pathname,m=p.match(/^\\/(?:en\\/)?(?:(tennis-de-table|badminton)\\/)?(match|joueur|tournoi|bilan)\\//),t=m?'page_'+m[2]+(m[1]==='tennis-de-table'?'_tt':m[1]==='badminton'?'_bad':''):/^\\/tennis-de-table\\/?$/.test(p)?'accueil_tt':/^\\/badminton\\/?$/.test(p)?'accueil_bad':'';if(!t||navigator.webdriver||!/(^|\\.)gamesetalgo\\.com$/.test(location.hostname))return;var ok=0,v=0;function go(){if(ok)return;ok=1;var b={e:{},h:1,l:document.documentElement.lang==='en'?'en':'fr'};b.e[t]=1;try{var d=document.referrer?new URL(document.referrer).hostname:'';if(d&&d!==location.hostname)b.r=d}catch(x){}var c=JSON.stringify(b);try{if(navigator.sendBeacon&&navigator.sendBeacon('/stats/evt',new Blob([c],{type:'application/json'})))return}catch(x){}fetch('/stats/evt',{method:'POST',body:c,headers:{'Content-Type':'application/json'},keepalive:true,credentials:'omit'}).catch(function(){})}['pointerdown','touchstart','keydown','wheel','scroll'].forEach(function(n){addEventListener(n,function(x){if(x.isTrusted)go()},{passive:true})});var i=setInterval(function(){if(ok)return clearInterval(i);if(document.visibilityState==='visible'&&++v>=4)go()},5000)})();"
@@ -306,44 +343,72 @@ def page_match(x, J, image=None, L='fr', T=None):
 
 
 def page_joueur(k, j, L='fr'):
+    """566 (Lucas : « fais la même pour toutes les fiches et tous les sports ») : la fiche en bandeau (compétitions,
+    bilan, vainqueurs trouvés, bouton Suivre), la forme en pastilles, ce que l'algo annonçait (deux barres), les
+    derniers matchs en lignes. Le prochain match reste sur la page du jour (avec le % de l'algo)."""
     fr = L != 'en'
     b = base(L)
     n, v = j['n'], j['v']
     bons = j['bons']
+    D = j['derniers']
+    V_, D_ = ('V', 'D') if fr else ('W', 'L')
     li = []
-    for m in j['derniers']:
+    for m in D:
         ok = "✅" if m["bon"] else "❌"
-        quand = e(jour(m["t"], L))
-        if fr:
-            res = '<span class="ok">V</span>' if m['v'] else '<span class="ko">D</span>'
-            avec = f" (avec {e(m['avec'])})" if m.get('avec') else ''
-            li.append(f'<li>{res} <a href="{b}/match/{m["id"]}">contre {e(m["adv"])}</a>{avec} — {e(m["sc"])} · {quand}'
-                      f'<br><small>L\'algo lui donnait {m["p"]} % · {ok}</small></li>')
-        else:
-            res = '<span class="ok">W</span>' if m['v'] else '<span class="ko">L</span>'
-            avec = f" (with {e(m['avec'])})" if m.get('avec') else ''
-            li.append(f'<li>{res} <a href="{b}/match/{m["id"]}">vs {e(m["adv"])}</a>{avec} — {e(m["sc"])} · {quand}'
-                      f'<br><small>The algo gave them {m["p"]}% · {ok}</small></li>')
+        res = f'<i class="fj-p">{V_}</i>' if m['v'] else f'<i class="fj-p d">{D_}</i>'
+        avec = (f" ({'avec' if fr else 'with'} {e(m['avec'])})" if m.get('avec') else '')
+        li.append(f'<li>{res}<div><a href="{b}/match/{m["id"]}">{"contre" if fr else "vs"} {e(m["adv"])}</a>{avec}'
+                  f'<small>{e(m["sc"])} · {e(jour(m["t"], L))}</small></div>'
+                  f'<div class="fj-pc"><b>{m["p"]}{" %" if fr else "%"}</b>{"annoncé" if fr else "announced"} {ok}</div></li>')
+    pastilles = ''.join(f'<i class="fj-p{"" if m["v"] else " d"}">{V_ if m["v"] else D_}</i>' for m in D[:10])
     eps = ' · '.join(sorted(epreuve_l(x, L) for x in (j.get('epreuves') or [])))
+    lg = eps
     nom_j = j['nom']
     s_txt = SUIVRE_TXT if fr else SUIVRE_TXT_EN
-    suivre = (f'<div class="panel"><p><button class="fav" type="button" data-fav-joueur="{e(nom_j)}" data-cle="bad:{e(nom_j)}" '
-              f'aria-pressed="false" hidden></button> <span class="fav-msg" role="status"></span></p><p><small>{e(s_txt)}</small></p></div>')
+    suivre = (f'<div class="fj-suivre"><button class="fav" type="button" data-fav-joueur="{e(nom_j)}" data-cle="bad:{e(nom_j)}" '
+              f'aria-pressed="false" hidden></button><span class="fav-msg" role="status"></span><small>{e(s_txt)}</small></div>')
     pct = round(100 * bons / n)
+    k_d = len(D)
+    a_moy = sum(m['p'] for m in D) / (100 * k_d) if k_d else 0
+    r_d = sum(1 for m in D if m['v']) / k_d if k_d else 0
+    ev = sum(1 for m in D if m['v']) - sum(m['p'] for m in D) / 100
+
+    def barre(lib, x, cl):
+        return (f'<div class="fj-duo {cl}"><span>{lib}</span><div class="fj-barre"><i style="width:{100 * x:.1f}%"></i></div>'
+                f'<b>{round(100 * x)}{" %" if fr else "%"}</b></div>')
+    ecart = f"{abs(ev):.1f}".replace('.', ',') if fr else f"{abs(ev):.1f}"
+    if abs(ev) < 0.05:
+        verdict, cl_v = ("= autant de victoires que prévu" if fr else "= as many wins as expected"), ''
+    elif fr:
+        verdict, cl_v = f"{'▲' if ev > 0 else '▼'} {ecart} victoire{'s' if abs(ev) >= 2 else ''} {'de plus' if ev > 0 else 'de moins'} que prévu", ('ok' if ev > 0 else 'ko')
+    else:
+        verdict, cl_v = f"{'▲' if ev > 0 else '▼'} {ecart} win{'s' if abs(ev) >= 2 else ''} {'more' if ev > 0 else 'fewer'} than expected", ('ok' if ev > 0 else 'ko')
+    kpis = ''.join(f'<div><b>{x}</b><span>{y}</span></div>' for x, y in (
+        (f'{v}-{n - v}', 'matchs suivis' if fr else 'matches followed'),
+        (f'{bons}/{n}', 'vainqueurs trouvés' if fr else 'winners found'),
+        (f'{round(100 * a_moy)}{" %" if fr else "%"}', 'annoncé en moyenne' if fr else 'average announced')))
     if fr:
-        corps = f"""<h1>{e(nom_j)}</h1>{suivre}<p class="sub">Badminton · {e(eps)} · {n} matchs suivis par l'algo</p>
-<div class="panel"><p><b>{v} victoire{'s' if v > 1 else ''} – {n - v} défaite{'s' if n - v > 1 else ''}</b> sur ces matchs.</p>
-<p>L'algo a trouvé le vainqueur de <b>{bons} de ses {n} matchs</b> ({pct} %), erreurs comprises.</p></div>
-<h2>Ses derniers matchs</h2><ul class="l">{''.join(li)}</ul>
+        corps = f"""<div class="fj-id"><p class="fj-k">🏸 Badminton · {e(lg)}</p><h1>{e(nom_j)}</h1><div class="fj-kpi">{kpis}</div>{suivre}</div>
+<p class="sub">Badminton · {e(lg)} · {n} matchs suivis par l'algo</p>
+<div class="panel"><p class="fj-t">Forme récente <span>· du plus récent au plus ancien</span></p><div class="fj-forme">{pastilles}</div>
+<p style="margin:0"><b>{v} victoire{'s' if v > 1 else ''} – {n - v} défaite{'s' if n - v > 1 else ''}</b> sur ces matchs.</p></div>
+<h2>Ce que l'algo annonçait</h2><p class="sub">Pour {e(nom_j)}, contre ce qui est arrivé — ses {k_d} derniers matchs.</p>
+<div class="panel">{barre('Annoncé', a_moy, 'fj-a')}{barre('Réel', r_d, 'fj-r')}<p class="fj-verdict {cl_v}">{verdict}</p>
+<p style="margin:10px 0 0">L'algo a trouvé le vainqueur de <b>{bons} de ses {n} matchs</b> ({pct} %), erreurs comprises.</p></div>
+<h2>Ses derniers matchs</h2><ul class="fj-l">{''.join(li)}</ul>
 <div class="panel"><p>Son prochain match, avec le % de l'algo, est sur la page du jour.</p><a class="cta" href="{accueil(L)}">Voir les pronostics du jour</a>{BOUTON_PARTAGE}</div>
 <p><a href="{b}/joueurs">Tous les joueurs</a></p>"""
         titre = f"{nom_j} : pronostics et résultats de l'algo (badminton)"
         desc = f"{nom_j} (badminton, {eps}) : {v} victoires et {n - v} défaites sur {n} matchs suivis ; l'algo a trouvé {bons} vainqueurs sur {n}."
     else:
-        corps = f"""<h1>{e(nom_j)}</h1>{suivre}<p class="sub">Badminton · {e(eps)} · {n} matches followed by the algo</p>
-<div class="panel"><p><b>{v} win{'s' if v != 1 else ''} – {n - v} loss{'es' if n - v != 1 else ''}</b> in these matches.</p>
-<p>The algo picked the winner in <b>{bons} of their {n} matches</b> ({pct}%), mistakes included.</p></div>
-<h2>Latest matches</h2><ul class="l">{''.join(li)}</ul>
+        corps = f"""<div class="fj-id"><p class="fj-k">🏸 Badminton · {e(lg)}</p><h1>{e(nom_j)}</h1><div class="fj-kpi">{kpis}</div>{suivre}</div>
+<p class="sub">Badminton · {e(lg)} · {n} matches followed by the algo</p>
+<div class="panel"><p class="fj-t">Recent form <span>· most recent first</span></p><div class="fj-forme">{pastilles}</div>
+<p style="margin:0"><b>{v} win{'s' if v != 1 else ''} – {n - v} loss{'es' if n - v != 1 else ''}</b> in these matches.</p></div>
+<h2>What the algo announced</h2><p class="sub">For {e(nom_j)}, against what happened — last {k_d} matches.</p>
+<div class="panel">{barre('Announced', a_moy, 'fj-a')}{barre('Actual', r_d, 'fj-r')}<p class="fj-verdict {cl_v}">{verdict}</p>
+<p style="margin:10px 0 0">The algo picked the winner in <b>{bons} of their {n} matches</b> ({pct}%), mistakes included.</p></div>
+<h2>Latest matches</h2><ul class="fj-l">{''.join(li)}</ul>
 <div class="panel"><p>Their next match, with the algo’s %, is on today’s page.</p><a class="cta" href="{accueil(L)}">See today’s predictions</a>{BOUTON_SHARE}</div>
 <p><a href="{b}/joueurs">All players</a></p>"""
         titre = f"{nom_j}: algo predictions and results (badminton)"
