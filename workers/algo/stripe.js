@@ -1,0 +1,133 @@
+// Paiement par carte bancaire (Stripe Checkout) — 29/11/2026, paquet 554, Lucas : « j'attends le numéro de SIRET et on
+// va pouvoir mettre les factures et paiement avec Stripe » → « Prépare ça ».
+//
+// Même modèle que le virement : un paiement unique par période (semaine, mois, trimestre, année), RIEN ne se renouvelle
+// tout seul, aucune carte n'est gardée par le site. Le prix vient d'ICI (ventes.fixerDemande : tarifs, place fondateur),
+// jamais du navigateur. Avant de payer, le client a coché les deux cases « accès immédiat » (renonciation, paquet 403).
+//
+// 1. POST /compte/api/carte {formule} : compte connecté et confirmé → session Stripe Checkout (paiement unique, carte
+//    seulement, Apple Pay / Google Pay compris) → le navigateur part sur la page de paiement de Stripe.
+// 2. POST /stripe/webhook : Stripe prévient du paiement (événement signé, vérifié avec STRIPE_WEBHOOK_SECRET, 5 min de
+//    tolérance). Le montant et la devise sont revérifiés, puis le paiement suit EXACTEMENT le chemin d'un virement reçu
+//    (ventes.virementRecu, moyen « carte ») : accès ouvert, facture numérotée F2026-…, e-mail, alerte. Un même paiement
+//    n'est jamais compté deux fois (marqueur paiements/stripe/<session>.json). Remboursement ou litige : alerte à Lucas,
+//    rien d'automatique.
+//
+// Secrets du worker (jamais dans le dépôt) : STRIPE_SECRET_KEY (sk_test_… pour essayer, sk_live_… en vrai) et
+// STRIPE_WEBHOOK_SECRET (whsec_…). Sans les deux : pas de bouton carte, le virement reste seul.
+import { utilisateur, lire, ecrire, rep, alerteAdmin, masquer } from './comptes.js';
+import { TARIFS, fixerDemande, virementRecu, fondateurPerdu } from './ventes.js';
+
+const te = new TextEncoder();
+const hex = (u8) => [...u8].map((x) => x.toString(16).padStart(2, '0')).join('');
+const LIB = { fr: { semaine: '1 semaine', mois: '1 mois', trimestre: '3 mois', annee: '1 an' },
+  en: { semaine: '1 week', mois: '1 month', trimestre: '3 months', annee: '1 year' } };
+export const TOLERANCE_S = 300;
+export const API_STRIPE = 'https://api.stripe.com/v1/checkout/sessions';
+
+export const carteActive = (env) => !!(env && /^(sk|rk)_(test|live)_/.test(String(env.STRIPE_SECRET_KEY || '')) && String(env.STRIPE_WEBHOOK_SECRET || '').startsWith('whsec_'));
+export const modeTest = (env) => /^(sk|rk)_test_/.test(String((env && env.STRIPE_SECRET_KEY) || ''));
+const jourUtc = () => new Date().toISOString().slice(0, 10);
+const site = (env) => String(env.SITE_URL || 'https://gamesetalgo.com').replace(/\/$/, '');
+
+function egal(a, b) {
+  a = String(a); b = String(b);
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+// En-tête Stripe-Signature : « t=<horodatage>,v1=<HMAC-SHA256 hex de "t.corps">[,v1=…] »
+export async function verifierSignature(secret, entete, corps, maintenant = Date.now()) {
+  let t = null; const v1 = [];
+  for (const p of String(entete || '').split(',')) {
+    const i = p.indexOf('='), k = p.slice(0, i).trim(), v = p.slice(i + 1).trim();
+    if (k === 't') t = v; else if (k === 'v1') v1.push(v);
+  }
+  if (!secret || !t || !/^\d{1,12}$/.test(t) || !v1.length) return false;
+  if (Math.abs(maintenant / 1000 - Number(t)) > TOLERANCE_S) return false;
+  const cle = await crypto.subtle.importKey('raw', te.encode(String(secret)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const attendu = hex(new Uint8Array(await crypto.subtle.sign('HMAC', cle, te.encode(`${t}.${corps}`))));
+  return v1.some((x) => egal(x, attendu));
+}
+
+// --------------------------------------------------------------------------------------------- 1. départ vers Stripe
+export async function creerPaiement(req, env, b) {
+  const u = await utilisateur(req, env);
+  if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
+  if (!u.verifie) return rep({ ok: false, erreur: 'non_verifie' }, 403);
+  if (!carteActive(env)) return rep({ ok: false, erreur: 'carte_fermee' }, 503);
+  const formule = b && b.formule;
+  if (!(formule in TARIFS)) return rep({ ok: false, erreur: 'formule' }, 400);
+  if (!(u.acces_immediat && u.acces_immediat.le)) return rep({ ok: false, erreur: 'sans_renonciation' }, 400);
+  const d = await fixerDemande(env, u, formule);                     // prix du serveur ; la demande est notée sur le compte
+  const lang = b.lang === 'en' ? 'en' : 'fr', cents = Math.round(d.montant * 100);
+  const p = new URLSearchParams();
+  p.set('mode', 'payment');
+  p.set('payment_method_types[0]', 'card');
+  p.set('customer_email', u.email);
+  p.set('client_reference_id', u.id);
+  p.set('locale', lang);
+  p.set('line_items[0][quantity]', '1');
+  p.set('line_items[0][price_data][currency]', 'eur');
+  p.set('line_items[0][price_data][unit_amount]', String(cents));
+  p.set('line_items[0][price_data][product_data][name]', `${lang === 'en' ? 'Game Set Algo Plus access' : 'Accès Plus Game Set Algo'}, ${LIB[lang][formule]}${d.fondateur ? (lang === 'en' ? ' (founder price)' : ' (tarif fondateur)') : ''}`);
+  const meta = { compte: u.id, formule, montant: d.montant.toFixed(2), fondateur: d.fondateur ? '1' : '0' };
+  for (const [k, v] of Object.entries(meta)) { p.set(`metadata[${k}]`, v); p.set(`payment_intent_data[metadata][${k}]`, v); }
+  p.set('payment_intent_data[description]', `Game Set Algo Plus ${formule} ${u.id.slice(0, 6).toUpperCase()}`);
+  p.set('success_url', `${site(env)}/?paiement=ok#plus`);
+  p.set('cancel_url', `${site(env)}/?paiement=annule#plus`);
+  p.set('expires_at', String(Math.floor(Date.now() / 1000) + 3600));
+  let s = null;
+  try {
+    const r = await fetch(API_STRIPE, { method: 'POST', body: p.toString(),
+      headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' } });
+    s = await r.json().catch(() => null);
+    if (!r.ok || !s || !s.url || !s.id) {
+      await alerteAdmin(env, `Stripe : session refusée (${r.status}${s && s.error ? ' · ' + String(s.error.code || s.error.type || '') : ''}) pour ${masquer(u.email)}`, u.email);
+      return rep({ ok: false, erreur: 'carte_indisponible' }, 502);
+    }
+  } catch (e) { return rep({ ok: false, erreur: 'carte_indisponible' }, 502); }
+  u.carte = { session: s.id, le: new Date().toISOString(), formule, montant: d.montant };
+  await ecrire(env, u);
+  return rep({ ok: true, url: s.url, test: modeTest(env) });
+}
+
+// --------------------------------------------------------------------------------------------- 2. paiement confirmé
+const lireJson = async (env, k) => { try { const o = await env.COFFRE.get(k); return o ? JSON.parse(await o.text()) : null; } catch (e) { return null; } };
+export async function webhookStripe(req, env) {
+  const ok = (o = {}) => new Response(JSON.stringify({ recu: true, ...o }), { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  if (!env.COFFRE || !env.STRIPE_WEBHOOK_SECRET) return new Response(null, { status: 404 });
+  const corps = await req.text();
+  if (corps.length > 200000 || !(await verifierSignature(env.STRIPE_WEBHOOK_SECRET, req.headers.get('Stripe-Signature'), corps)))
+    return new Response('signature', { status: 400 });
+  let evt = null;
+  try { evt = JSON.parse(corps); } catch (e) { return new Response('json', { status: 400 }); }
+  const type = String(evt.type || ''), s = (evt.data && evt.data.object) || {};
+  if (type === 'charge.refunded' || type === 'charge.dispute.created') {
+    const m = s.metadata || {}, u = m.compte ? await lire(env, m.compte) : null;
+    await alerteAdmin(env, `Stripe : ${type === 'charge.refunded' ? 'remboursement' : 'LITIGE ouvert'} ${((s.amount_refunded || s.amount || 0) / 100).toFixed(2).replace('.', ',')} € · ${u ? masquer(u.email) : 'compte inconnu'} · l'accès n'est pas modifié tout seul`, u ? u.email : undefined);
+    return ok();
+  }
+  if (type !== 'checkout.session.completed' && type !== 'checkout.session.async_payment_succeeded') return ok({ ignore: type });
+  if (s.payment_status !== 'paid') return ok({ attente: true });
+  const marque = `paiements/stripe/${String(s.id || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 120)}.json`;
+  if (!s.id || await lireJson(env, marque)) return ok({ deja: true });
+  const m = s.metadata || {}, formule = m.formule, montant = Number(m.montant);
+  const u = /^[0-9a-f]{16,128}$/.test(String(m.compte || '')) ? await lire(env, m.compte) : null;
+  const note = async (o) => env.COFFRE.put(marque, JSON.stringify({ session: s.id, le: new Date().toISOString(), test: s.livemode === false, ...o }),
+    { httpMetadata: { contentType: 'application/json' } });
+  if (!u || !(formule in TARIFS) || !(montant > 0) || s.currency !== 'eur' || Number(s.amount_total) !== Math.round(montant * 100)) {
+    await note({ erreur: 'incoherent', compte: m.compte || null });
+    await alerteAdmin(env, `Stripe : paiement reçu ${(Number(s.amount_total || 0) / 100).toFixed(2).replace('.', ',')} € mais INCOHÉRENT (compte, formule ou montant) · session ${s.id} · à régler à la main`, u ? u.email : undefined);
+    return ok({ erreur: 'incoherent' });
+  }
+  const r = await virementRecu(env, { compte: u.email, formule, montant: montant.toFixed(2), date: jourUtc(), moyen: 'carte',
+    ref_paiement: s.payment_intent || s.id, fondateur: m.fondateur === '1' && !fondateurPerdu(u),
+    sans_renonciation: true, confirmer_doublon: true, test_sans_facture: true }, req);
+  if (!r.ok && r.erreur === 'numero') return new Response('reessayer', { status: 500 });   // compteur de factures occupé : Stripe renverra
+  await note({ compte: u.id, ok: !!r.ok, numero: r.numero || null, erreur: r.ok ? null : r.erreur });
+  if (!r.ok) await alerteAdmin(env, `Stripe : paiement reçu ${montant.toFixed(2).replace('.', ',')} € pour ${masquer(u.email)} mais accès NON ouvert (${r.erreur}) · à régler à la main`, u.email);
+  else if (u.carte) { const u2 = await lire(env, u.id); if (u2) { delete u2.carte; await ecrire(env, u2); } }
+  return ok({ ouvert: !!r.ok });
+}
