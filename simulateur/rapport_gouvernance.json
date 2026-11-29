@@ -1,31 +1,15 @@
 {
   "semaine": "2026-W48",
   "initialisation": false,
-  "promotions_demande_es": [
-    "combinaison_continue"
-  ],
-  "promotions_retenues": [
-    "combinaison_continue"
-  ],
+  "promotions_demande_es": [],
+  "promotions_retenues": [],
   "promotions_differees": [],
   "regle_promotion": "Au plus une nouvelle règle adoptée par semaine ; priorité au plus grand gain de log loss.",
   "periodes": {
     "juge_jusqua": "2026-11-29T17:30",
-    "jugement_courant": {
-      "n": 38,
-      "depuis": "2026-11-29T09:10",
-      "jusqua": "2026-11-29T17:30",
-      "log_loss_continu": 0.49751,
-      "log_loss_poids_archive": 0.50948,
-      "log_loss_elo_seul": 0.52203,
-      "brier_continu": 0.16734,
-      "brier_poids_archive": 0.17075,
-      "brier_elo_seul": 0.17689,
-      "gain_log_loss": 0.011962,
-      "marge_requise": 0.001
-    },
+    "jugement_courant": {},
     "minimum_nouveaux_matchs": 30,
-    "n_nouveaux": 38,
+    "n_nouveaux": null,
     "ok": true,
     "problemes": []
   },
@@ -37,8 +21,8 @@
     "modele_arbres_points",
     "classement_relatif"
   ],
-  "champion_avant": "a142f7a1fff35af3357a4e5095c531db5460a6a685eac842b522e28c98f48a22",
-  "champion_apres": "70bf5d6f225a0db000dd9312e0085d67305ed5933a2ed6d763a1653017e84f63",
+  "champion_avant": "70bf5d6f225a0db000dd9312e0085d67305ed5933a2ed6d763a1653017e84f63",
+  "champion_apres": "890d47fc92cfd3921425fd4c22b2e4ed6da40dd67df6f5876f79a487015421e7",
   "statut": "a_verifier",
-  "genere_le": "2026-11-29T17:56:07.943778+00:00"
+  "genere_le": "2026-11-29T18:32:28.158003+00:00"
 }
