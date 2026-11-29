@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from './worker.js';
-import { classer, noter, gagnantDuMois, SEUIL } from './arena.js';
+import { classer, noter, gagnantDuMois, SEUIL, viderMemoire } from './arena.js';
 
 const CLE = 'k'.repeat(40), SITE = 'https://gamesetalgo.com';
 function r2() {
@@ -91,7 +91,7 @@ test('556 : gagnant du mois — une alerte, une seule fois, du 1er au 3', async 
   const { env, tg, C } = monde();
   const passes = {};
   for (let i = 0; i < 30; i++) passes['m' + i] = { jour: '2026-11-10', gagnant: 'home', algo: i < 20 ? 'home' : 'away' };
-  C.m.set('site/algo/site.json', JSON.stringify({ defi: { jour: '2026-12-01', matchs: [], passes } }));
+  C.m.set('site/algo/site.json', JSON.stringify({ defi: { jour: '2026-12-01', matchs: [], passes } })); viderMemoire();
   const ch = {}; for (let i = 0; i < 30; i++) ch['m' + i] = { c: 'home' };
   C.m.set('arena/u/abc123.json', JSON.stringify({ pseudo: 'Champion', choix: ch }));
   assert.equal(await gagnantDuMois(env, Date.parse('2026-12-15T08:00:00Z')), null);   // pas le 15
@@ -168,7 +168,7 @@ test('558 : la foule — comptée à chaque vote, montrée après son vote, arch
   const site = JSON.parse(C.m.get('site/algo/site.json'));
   const hier = new Date(Date.now() - 86400e3).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
   site.defi.passes.futur = { ...site.defi.passes.futur, jour: hier, debut: '2026-11-28T18:00', gagnant: 'away', algo: 'away', p_home: 0.38, score: '4-6 3-6' };
-  C.m.set('site/algo/site.json', JSON.stringify(site));
+  C.m.set('site/algo/site.json', JSON.stringify(site)); viderMemoire();
   assert.equal(await archiverFoule(env, site.defi.passes), 1);
   const g = JSON.parse(C.m.get('arena/foule/futur.json'));
   assert.deepEqual([g.gagnant, g.algo, g.p_home], ['away', 'away', 0.38]);
@@ -185,4 +185,42 @@ test('558 : la foule — comptée à chaque vote, montrée après son vote, arch
   const x = await (await worker.fetch(new Request('https://algo.tennis-edge.workers.dev/compte/admin/api/arena_foule', { headers: { 'X-Cle': CLE } }), env)).json();
   assert.equal(x.matchs.length, 1);
   assert.equal(x.matchs[0].gagnant, 'away');
+});
+
+test('559 : jours creux — complété par le ping et le badminton à tour de rôle, jamais retiré, noté depuis leurs fichiers', async () => {
+  const { env, mails, C, jour } = monde();
+  viderMemoire();
+  const t = (h) => Math.floor(Date.now() / 1000) + h * 3600;
+  const tt = { matchs: [
+    { id: 1, ligue: 'Poland', t: t(2), tournoi: 'Liga Pro', h: 'Jan A', a: 'Piotr B', statut: 'a_venir', p_h: 0.7, elo_somme: 3000 },
+    { id: 2, ligue: 'Poland', t: t(3), tournoi: 'Liga Pro', h: 'Ola C', a: 'Ewa D', statut: 'a_venir', p_h: 0.6, elo_somme: 3200, offert: true },
+    { id: 3, ligue: 'International', t: t(4), tournoi: 'WTT', h: 'Ma L', a: 'Fan Z', statut: 'a_venir', p_h: 0.55, elo_somme: 3100 },
+    { id: 4, ligue: 'Poland', t: t(-1), tournoi: 'Liga Pro', h: 'X Y', a: 'Z W', statut: 'en_cours', p_h: 0.5, elo_somme: 4000 }] };
+  const bad = { matchs: [{ id: 9, t: t(5), tournoi: 'Syed Modi', epreuve: 'simple messieurs', h: 'Lee Zii Jia', a: 'Axelsen V', statut: 'a_venir', p_h: 0.45, elo_somme: 2500 },
+    { id: 8, t: t(6), tournoi: 'Syed Modi', epreuve: 'simple dames', h: 'An S', a: 'Yamaguchi A', statut: 'a_venir', p_h: 0.5, elo_somme: 2400 }] };
+  C.m.set('site/algo/tt.json', JSON.stringify(tt));
+  C.m.set('site/algo/bad.json', JSON.stringify(bad));
+  let e = await (await worker.fetch(get('/arena/api/etat'), env)).json();
+  assert.deepEqual(e.matchs.map((m) => m.uid), ['futur', 'parti', 'tt:3', 'bad:9', 'tt:1']);   // tennis d'abord, puis à tour de rôle (Elo de chaque sport)
+  assert.equal(e.matchs.find((m) => m.uid === 'tt:3').sport, 'tt');
+  assert.equal('p_home' in e.matchs.find((m) => m.uid === 'bad:9'), false);       // à venir : jamais le %
+  // un nouveau tennis du jour ensuite : la liste est pleine, rien n'est retiré
+  const s = JSON.parse(C.m.get('site/algo/site.json'));
+  s.defi.matchs.push({ uid: 'tard', home: 'E', away: 'F', tournoi: 'T', circuit: 'ATP', debut: '2030-01-01T10:00' });
+  C.m.set('site/algo/site.json', JSON.stringify(s)); viderMemoire();
+  e = await (await worker.fetch(get('/arena/api/etat'), env)).json();
+  assert.deepEqual(e.matchs.map((m) => m.uid), ['futur', 'parti', 'tt:3', 'bad:9', 'tt:1']);
+  // on vote pour un match de ping, il se joue, il est noté depuis tt.json (pronostic figé)
+  await worker.fetch(post('/compte/api/inscription', { email: 'p@exemple.fr', mdp: 'motdepasse1' }), env);
+  const c = cookie(await worker.fetch(post('/compte/api/verifier', { jeton: lienDe(mails.at(-1), 'verifier') }), env));
+  assert.equal((await (await worker.fetch(post('/arena/api/choix', { uid: 'tt:3', c: 'away' }, { Cookie: c }), env)).json()).ok, true);
+  tt.matchs[2] = { ...tt.matchs[2], t: t(-2), statut: 'termine', g: 2, bon: false, manches: [[9, 11], [8, 11], [11, 5], [7, 11]] };
+  C.m.set('site/algo/tt.json', JSON.stringify(tt)); viderMemoire();
+  e = await (await worker.fetch(get('/arena/api/etat', { Cookie: c }), env)).json();
+  const m3 = e.matchs.find((m) => m.uid === 'tt:3');
+  assert.deepEqual([m3.gagnant, m3.algo, m3.p_home, m3.choix, m3.score], ['away', 'home', 0.55, 'away', '9-11 8-11 11-5 7-11']);
+  assert.equal(e.moi.mois.n, 1);
+  assert.equal(e.moi.mois.bons, 1);
+  assert.equal(JSON.parse(C.m.get('arena/autres.json'))['tt:3'].gagnant, 'away');
+  assert.equal(JSON.parse(C.m.get(`arena/jours/${jour}.json`)).matchs.length, 5);
 });
