@@ -1,12 +1,23 @@
 {
- "genere_le": "2026-11-29T15:35:16Z",
- "pronostics_du": "2026-11-29T15:01:21Z",
+ "genere_le": "2026-11-29T16:22:05Z",
+ "pronostics_du": "2026-11-29T15:49:03Z",
  "statut": "ok",
- "matchs_pronostiques": 98,
+ "matchs_pronostiques": 96,
  "rejets_par_raison": {
-  "doublon_meme_match": 2
+  "doublon_meme_match": 3
  },
  "rejets": [
+  {
+   "home": "Fermin Tenti",
+   "away": "Sebastián Serrano",
+   "tournoi": "ATP Challenger Bogota (Los Lagartos)",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Fermin Tenti",
+    "Sebastian (1987) Serrano"
+   ],
+   "meme_classement": true
+  },
   {
    "home": "Bruno Oliveira",
    "away": "Sergio Luis Hernandez Ramirez",
@@ -247,9 +258,9 @@
   },
   {
    "jour": "2026-11-29",
-   "matchs": 98,
+   "matchs": 96,
    "rejets": {
-    "doublon_meme_match": 2
+    "doublon_meme_match": 3
    },
    "sans_historique": 4,
    "deux_classements": 0,
