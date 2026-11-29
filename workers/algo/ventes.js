@@ -61,7 +61,7 @@ export const EVENEMENTS = Object.freeze(['fiche', 'simulation', 'direct_3d', 'de
   'page_match', 'page_joueur', 'page_tournoi', 'page_bilan', 'notifs_activees',   // 483 : + notifications activées
   'page_match_tt', 'page_joueur_tt', 'page_match_bad', 'page_joueur_bad',   // 514 : pages du tennis de table ; 521 : badminton
   'page_tournoi_tt', 'page_tournoi_bad',   // 547 : pages compétition (tennis de table) et tournoi (badminton)
-  'accueil', 'accueil_tt', 'accueil_bad', 'partage', 'page_grand-chelem', 'suivre', 'suivre_ok', 'recherche', 'page_face-a-face']);   // 550 : pages face-à-face   // 549 : fiche ouverte depuis la recherche   // 546 : « Suivre ce joueur »   // 537 : + « Partager » ; 540 : pages Grand Chelem   // 536 : page d'accueil (tennis, tennis de table, badminton) ouverte par un humain
+  'accueil', 'accueil_tt', 'accueil_bad', 'partage', 'page_grand-chelem', 'suivre', 'suivre_ok', 'recherche', 'page_face-a-face', 'arena', 'arena_choix']);   // 556 : Arena   // 550 : pages face-à-face   // 549 : fiche ouverte depuis la recherche   // 546 : « Suivre ce joueur »   // 537 : + « Partager » ; 540 : pages Grand Chelem   // 536 : page d'accueil (tennis, tennis de table, badminton) ouverte par un humain
 const UID_OK = /^[a-z0-9_-]{5,140}$/, DOM_OK = /^[a-z0-9.-]{3,80}$/;
 const appareil = (ua) => /Mobi|Android|iPhone|iPad/i.test(ua || '') ? 'mobile' : 'ordinateur';
 export function nettoyerEvenements(b) {
@@ -686,7 +686,7 @@ const LIB_EV = { simulation: 'simulations lancées', direct_3d: 'directs en 3D',
   page_match_bad: 'pages match (badminton)', page_joueur_bad: 'pages joueur (badminton)',
   page_tournoi_tt: 'pages compétition (tennis de table)', page_tournoi_bad: 'pages tournoi (badminton)',   // 547
   accueil: 'accueil tennis', accueil_tt: 'accueil tennis de table', accueil_bad: 'accueil badminton', partage: 'partages', 'page_grand-chelem': 'pages Grand Chelem',
-  suivre: '« Suivre ce joueur » touché sans compte', suivre_ok: 'joueurs suivis depuis leur page', recherche: 'fiches ouvertes depuis la recherche', 'page_face-a-face': 'pages face-à-face' };
+  suivre: '« Suivre ce joueur » touché sans compte', suivre_ok: 'joueurs suivis depuis leur page', recherche: 'fiches ouvertes depuis la recherche', 'page_face-a-face': 'pages face-à-face', arena: 'Arena ouverte', arena_choix: 'choix dans l’Arena' };
 const titreUid = (u) => String(u).replace(/^\d{4}-\d{2}-\d{2}_/, '').split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 const top = (o, n) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).slice(0, n);
 export function lignesEvenements(ev) {
