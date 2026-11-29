@@ -96,6 +96,14 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:12p
 .menu-regl[hidden]{display:none}
 .menu-regl .mr-l{display:flex;align-items:center;justify-content:space-between;gap:12px;font-family:var(--cond);font-weight:600;color:var(--dim)}
 html[data-theme="light"] .menu-regl{box-shadow:0 14px 40px rgba(40,20,120,.16)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 28px;align-items:center}   /* 560 */
+@media (min-width:760px){.hero{grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr)}.hero .titre-seo{max-width:none}}
+.hero-cartes{display:flex;flex-direction:column;gap:10px;margin:0 0 22px}
+.hero-carte{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line2);box-shadow:0 6px 18px rgba(20,18,37,.06);transition:transform .15s}
+.hero-carte:hover{transform:translateY(-2px)}.hero-carte .hc-ico{font-size:1.9rem;line-height:1}.hero-carte .hc-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.hero-carte b{font-family:var(--cond);font-size:1.12rem;letter-spacing:.01em}.hero-carte small{color:var(--dim);font-size:.86rem;line-height:1.35}.hero-carte .hc-f{font-size:1.3rem;color:var(--dim)}
+.hc-arena{background:#D4FF3A;border-color:#D4FF3A;color:#141225}.hc-arena small,.hc-arena .hc-f{color:#3a3a22}
+.hc-gc{border-color:#2EB8E6;background:linear-gradient(135deg,rgba(46,184,230,.16),rgba(46,184,230,.04))}
 .lede-lien{margin:-16px 0 26px;font-family:var(--cond);font-weight:600;font-size:1.02rem}.lede-lien a{color:var(--p1);text-decoration:none}.lede-lien a:hover{text-decoration:underline}
 
 /* sections */
@@ -832,6 +840,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
       <a class="arena-nav tt-nav" href="/tennis-de-table" data-t="tt_btn">🏓 Tennis de table</a>
       <a class="arena-nav tt-nav" href="/badminton" data-t="bad_btn">🏸 Badminton</a>   <!-- 528 -->
       <a class="arena-nav tt-nav" href="/recherche" aria-label="Chercher un joueur / Find a player" title="Chercher un joueur / Find a player">🔍</a>   <!-- 549 : recherche de joueur (trois sports) -->
+      <a class="arena-nav tt-nav" id="b-gc" href="/grand-chelem/open-australie-2027" data-t="gc_btn" hidden></a>   <!-- 560 : Open d'Australie 2027 -->
       <span class="arena-w"><a class="arena-nav" id="b-arena" href="/arena" data-t="arena_btn"></a></span>   <!-- 556 : l'Arena ouvre « Défie l'algo » -->
       <button type="button" class="ico" id="b-regl" aria-expanded="false" aria-controls="menu-regl" aria-label="Réglages / Settings">⚙️</button>
       <div class="menu-regl" id="menu-regl" hidden>
@@ -848,10 +857,20 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
       </div>
     </div>
   </header>
+  <!-- 29/11/2026 (paquet 560, Lucas : « ce n'est pas top en haut de page, ça ne prend pas toute la largeur ; ajouter un
+       bouton Open d'Australie 2027 ») : le haut de page en deux colonnes sur grand écran (le texte, puis les cartes Arena
+       et Open d'Australie), l'un sous l'autre sur téléphone. -->
+  <div class="hero">
+  <div class="hero-txt">
   <h1 class="titre-seo" data-t="h1_titre">Pronostics tennis par algorithme : le % de victoire et le scénario complet de chaque match</h1>
   <p class="lede" data-t="lede">Chaque match est simulé 20 000 fois, point par point, par un algorithme indépendant. On publie son % de victoire et tous ses résultats — y compris quand il se trompe.</p>
   <p class="lede-lien"><a href="methode.html" data-t="cm_lien" class="lien-methode"></a></p>
-  <p class="lede-lien" id="gc-lien" hidden><a href="/grand-chelem/open-australie-2027">🏆 <span data-t="gc_lien"></span> →</a></p>
+  </div>
+  <div class="hero-cartes">
+    <a class="hero-carte hc-arena" href="/arena"><span class="hc-ico" aria-hidden="true">🏟️</span><span class="hc-t"><b data-t="hc_arena_t"></b><small data-t="hc_arena_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a>
+    <div id="gc-lien" hidden><a class="hero-carte hc-gc" href="/grand-chelem/open-australie-2027"><span class="hc-ico" aria-hidden="true">🏆</span><span class="hc-t"><b data-t="gc_lien"></b><small data-t="hc_gc_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a></div>
+  </div>
+  </div>
 
   <a class="atouts-band" id="atouts-band" href="apropos.html" hidden></a>
   <section id="mdj" aria-labelledby="mdj-h" style="margin-top:0">
@@ -1366,6 +1385,8 @@ const T = {
   vit_ecart:d=>`${d>0?'+':''}${dec(d,1)} vs l'an dernier`, vit_hist:n=>`Les ${n} dernières éditions`, vit_leg:'● CPI officiel · ○ estimé par l’algo',
   vit_note:'Notre mesure retire le niveau des joueurs du tableau : elle mesure le court, pas le plateau. Information : la vitesse sert à prévoir aces et service, pas le vainqueur.',
   gc_lien:"Open d'Australie 2027 : les pronostics de l'algo",
+  gc_btn:"🏆 Open d'Australie", hc_gc_s:'Du 17 au 31 janvier à Melbourne : le % de l’algo pour chaque match',   // 560
+  hc_arena_t:"Arena · Défie l'algo", hc_arena_s:'5 matchs par jour : bats l’algo et gagne une semaine d’accès Plus. Gratuit.',
   suivre_compte:n=>`Crée ton compte gratuit pour suivre ${n} : une étoile sur ses matchs et le filtre « Mes favoris ». Avec Plus, une notification à chacun de ses matchs.`,
   suivre_ok:n=>`★ ${n} est dans tes favoris.`,
   partager:'Partager', partage_copie:'Lien copié', partage_texte:(h,a)=>`${h} – ${a} : le pronostic de l’algo`,
@@ -1763,6 +1784,8 @@ const T = {
   vit_ecart:d=>`${d>0?'+':''}${dec(d,1)} vs last year`, vit_hist:n=>`Last ${n} editions`, vit_leg:'● official CPI · ○ estimated by the algorithm',
   vit_note:'Our measure removes the players’ level: it measures the court, not the field. Information only: speed helps forecast aces and serve, not the winner.',
   gc_lien:'Australian Open 2027: the algorithm’s predictions',
+  gc_btn:'🏆 Australian Open', hc_gc_s:'17–31 January in Melbourne: the algo’s % for every match',   // 560
+  hc_arena_t:'Arena · Beat the algo', hc_arena_s:'5 matches a day: beat the algo and win a week of Plus access. Free.',
   suivre_compte:n=>`Create your free account to follow ${n}: a star on their matches and the “My favourites” filter. With Plus, a notification for each of their matches.`,
   suivre_ok:n=>`★ ${n} is in your favourites.`,
   partager:'Share', partage_copie:'Link copied', partage_texte:(h,a)=>`${h} – ${a}: the algorithm’s prediction`,
@@ -4141,7 +4164,8 @@ document.addEventListener('click', e=>{
 // semaine après (dates du site officiel)
 (function(){ try {
   const g = document.getElementById('gc-lien'), d = new Date().toISOString().slice(0, 10);
-  if (g && d >= '2026-11-28' && d <= '2027-02-07') { g.hidden = false; if (L === 'en') g.querySelector('a').href = '/en/grand-chelem/open-australie-2027'; }
+  if (g && d >= '2026-11-28' && d <= '2027-02-07') { g.hidden = false; if (L === 'en') g.querySelector('a').href = '/en/grand-chelem/open-australie-2027';
+    const b = document.getElementById('b-gc'); if (b) { b.hidden = false; if (L === 'en') b.href = '/en/grand-chelem/open-australie-2027'; } }   // 560 : le bouton du haut
 } catch(e) { /* rien */ } })();
 // 546 (Lucas : « Suis ce joueur ») — /?suivre=<clé> (clé du favori : nom, « tt:nom » ou « bad:nom ») vient du bouton
 // des pages joueurs. Connecté : le joueur passe en favori tout de suite. Sinon : inscription, et le joueur est retenu
