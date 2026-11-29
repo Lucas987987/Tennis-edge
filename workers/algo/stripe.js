@@ -115,7 +115,8 @@ export async function webhookStripe(req, env) {
   if (!s.id || await lireJson(env, marque)) return ok({ deja: true });
   const m = s.metadata || {}, formule = m.formule, montant = Number(m.montant);
   const u = /^[0-9a-f]{16,128}$/.test(String(m.compte || '')) ? await lire(env, m.compte) : null;
-  const note = async (o) => env.COFFRE.put(marque, JSON.stringify({ session: s.id, le: new Date().toISOString(), test: s.livemode === false, ...o }),
+  const note = async (o) => env.COFFRE.put(marque, JSON.stringify({ session: s.id, le: new Date().toISOString(), test: s.livemode === false,
+    montant: Number(s.amount_total || 0) / 100, formule: formule in TARIFS ? formule : null, ...o }),
     { httpMetadata: { contentType: 'application/json' } });
   if (!u || !(formule in TARIFS) || !(montant > 0) || s.currency !== 'eur' || Number(s.amount_total) !== Math.round(montant * 100)) {
     await note({ erreur: 'incoherent', compte: m.compte || null });
@@ -130,4 +131,34 @@ export async function webhookStripe(req, env) {
   if (!r.ok) await alerteAdmin(env, `Stripe : paiement reçu ${montant.toFixed(2).replace('.', ',')} € pour ${masquer(u.email)} mais accès NON ouvert (${r.erreur}) · à régler à la main`, u.email);
   else if (u.carte) { const u2 = await lire(env, u.id); if (u2) { delete u2.carte; await ecrire(env, u2); } }
   return ok({ ouvert: !!r.ok });
+}
+
+// --------------------------------------------------------------------------------------------- 3. administration
+// 29/11/2026 (paquet 555, Lucas : « paiements dans l'admin ») — l'état de Stripe (fermé, test, réel, incomplet) et les
+// paiements par carte reçus (marqueurs paiements/stripe/), du plus récent au plus ancien, avec le compte et la facture.
+export function etatStripe(env) {
+  const k = String((env && env.STRIPE_SECRET_KEY) || ''), w = String((env && env.STRIPE_WEBHOOK_SECRET) || '');
+  if (!k && !w) return 'ferme';
+  if (!carteActive(env)) return 'incomplet';
+  return modeTest(env) ? 'test' : 'reel';
+}
+export async function paiementsCarte(env, n = 100) {
+  const cles = []; let cursor;
+  do {
+    const l = await env.COFFRE.list({ prefix: 'paiements/stripe/', cursor });
+    for (const o of l.objects || []) cles.push(o.key);
+    cursor = l.truncated ? l.cursor : undefined;
+  } while (cursor && cles.length < 2000);
+  const L = [];
+  for (const k of cles) { const x = await lireJson(env, k); if (x) L.push(x); }
+  L.sort((a, b) => String(b.le).localeCompare(String(a.le)));
+  const emails = {};
+  const out = [];
+  for (const x of L.slice(0, n)) {
+    if (x.compte && !(x.compte in emails)) { const u = await lire(env, x.compte); emails[x.compte] = u ? u.email : null; }
+    out.push({ le: x.le, email: x.compte ? emails[x.compte] : null, montant: x.montant ?? null, formule: x.formule || null,
+      numero: x.numero || null, ok: !!x.ok, erreur: x.erreur || null, test: !!x.test, session: x.session });
+  }
+  const depuis = Date.now() - 30 * 86400e3, reels = L.filter((x) => x.ok && !x.test && Date.parse(x.le) > depuis);
+  return { paiements: out, total: L.length, mois: { n: reels.length, montant: Math.round(reels.reduce((a, x) => a + (Number(x.montant) || 0), 0) * 100) / 100 } };
 }
