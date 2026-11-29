@@ -100,3 +100,11 @@ def test_arena_bouton_retour_564():
     assert '<a class="btn" href="/" id="b-ret"></a>' in a
     assert "retour:'← Pronostics'" in a and "retour:'← Predictions'" in a
     assert "$('b-ret').textContent=L.retour;" in a
+
+
+def test_arena_lien_vers_le_match_565():
+    a = lire('algo', 'arena.html')
+    assert "voir:'Voir le match →'" in a and "voir:'See the match →'" in a
+    assert "return (m.choix||m.commence||m.gagnant||m.annule)?" in a          # jamais avant le choix : pas de fuite du pronostic
+    assert "(m.sport==='tt'?'/tennis-de-table':'/badminton')+en+'#match='" in a
+    assert "+lienMatch(m)+'</div>';}" in a

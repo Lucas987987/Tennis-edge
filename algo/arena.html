@@ -31,7 +31,8 @@ h1{font-size:1.5rem;margin:16px 0 4px}h2{font-size:1.1rem;margin:22px 0 8px}.sub
 .m{border-top:1px solid var(--line);padding:12px 0}.m:first-child{border-top:0}.m .t{color:var(--dim);font-size:.85rem}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.duo button{font:inherit;font-weight:700;padding:12px 8px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 .duo button[aria-pressed="true"]{border-color:var(--lien);background:rgba(59,43,184,.08)}.duo button:disabled{cursor:default;opacity:.75}.duo button[aria-pressed="true"]:disabled{opacity:1}
-.res{margin-top:6px;font-size:.92rem}.ok{color:var(--ok)}.ko{color:var(--ko)}.note{color:var(--dim);font-size:.88rem}
+.res{margin-top:6px;font-size:.92rem}.voir{display:inline-block;margin-top:6px;font-size:.9rem;font-weight:600}   /* 565 */
+.ok{color:var(--ok)}.ko{color:var(--ko)}.note{color:var(--dim);font-size:.88rem}
 table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right}tr.algo td{font-weight:700;background:rgba(212,255,58,.18)}tr.moi td{background:rgba(59,43,184,.08);font-weight:700}
 input[type=text]{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:12em;max-width:60vw}
 details summary{cursor:pointer;font-weight:700}details p,details li{color:var(--dim);font-size:.92rem}
@@ -74,7 +75,7 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   score:function(s){return s.n?'Ce mois : '+s.bons+' bon'+(s.bons>1?'s':'')+' choix sur '+s.n+' · l’algo : '+s.algo+' sur ces mêmes matchs':'Ce mois : pas encore de choix jugé.';},
   rang:function(r){return 'Ton rang : '+r;},manque:function(k,s){return 'Encore '+k+' choix jugé'+(k>1?'s':'')+' pour entrer au classement ('+s+').';},
   vide:"Pas de défi pour le moment : les matchs du jour arrivent le matin. Reviens un peu plus tard !",
-  verrou:'🔒 Commencé : choix verrouillés',choisis:'Touche le joueur qui va gagner.',enreg:'✓ Choix enregistré',
+  voir:'Voir le match →',verrou:'🔒 Commencé : choix verrouillés',choisis:'Touche le joueur qui va gagner.',enreg:'✓ Choix enregistré',
   algoP:function(n,p){return "L'algo : "+n+' à '+p+' %';},gagne:function(n,s){return 'Vainqueur : '+n+(s?' ('+s+')':'');},
   toi:'Toi',algo:'Algo',bon:'✅',mauvais:'❌',annule:'Abandon ou forfait : ne compte pour personne.',pasChoisi:'pas de choix',
   tete:['#','Joueur','Bons','%','vs algo'],algoLigne:'Algo',bat:'bat l’algo',seuilTxt:function(s){return 'Classés : les joueurs d’au moins '+s+' choix jugés dans le mois. « vs algo » : l’algo sur les mêmes matchs.';},
@@ -104,7 +105,7 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   score:function(s){return s.n?'This month: '+s.bons+' right out of '+s.n+' · the algo: '+s.algo+' on the same matches':'This month: no judged pick yet.';},
   rang:function(r){return 'Your rank: '+r;},manque:function(k,s){return k+' more judged pick'+(k>1?'s':'')+' to enter the ranking ('+s+').';},
   vide:"No challenge right now: today's matches arrive in the morning. Come back a bit later!",
-  verrou:'🔒 Started: picks locked',choisis:'Tap the player who will win.',enreg:'✓ Pick saved',
+  voir:'See the match →',verrou:'🔒 Started: picks locked',choisis:'Tap the player who will win.',enreg:'✓ Pick saved',
   algoP:function(n,p){return 'The algo: '+n+' at '+p+'%';},gagne:function(n,s){return 'Winner: '+n+(s?' ('+s+')':'');},
   toi:'You',algo:'Algo',bon:'✅',mauvais:'❌',annule:'Retirement or walkover: counts for no one.',pasChoisi:'no pick',
   tete:['#','Player','Right','%','vs algo'],algoLigne:'Algo',bat:'beats the algo',seuilTxt:function(s){return 'Ranked: players with at least '+s+' judged picks this month. "vs algo": the algo on the same matches.';},
@@ -157,6 +158,12 @@ function fouleTxt(m,fini){var L=T[lang],F=m.foule;if(!F||!F.n)return '';var ph=M
   var barre='<div style="display:flex;height:6px;border-radius:4px;overflow:hidden;margin:6px 0 2px"><i style="width:'+ph+'%;background:var(--a)"></i><i style="width:'+pa+'%;background:var(--b)"></i></div>';
   if(fini){var maj=F.home===F.away?null:(F.home>F.away?'home':'away');return '<p class="res note" style="margin:2px 0 0">'+(maj?esc(L.fouleRes(maj==='home'?ph:pa,maj==='home'?m.home:m.away))+' '+(maj===m.gagnant?L.bon:L.mauvais):esc(L.fouleEgal))+'</p>';}
   return barre+'<p class="res note" style="margin:0">'+esc(L.foule(ph,m.home,pa,m.away,F.n))+(m.commence?'':'<br>'+esc(L.fouleAlgo))+'</p>';}
+// 565 (Lucas : « il faudrait un lien qui ramène aux matchs concernés ») : la fiche du match sur la page de son sport.
+// Le lien n'apparaît qu'après ton choix ou une fois le match commencé : avant, il montrerait le pronostic de l'algo.
+function urlMatch(m){var u=String(m.uid),en=lang==='en'?'?lang=en':'';
+  if(m.sport==='tt'||m.sport==='bad')return (m.sport==='tt'?'/tennis-de-table':'/badminton')+en+'#match='+encodeURIComponent(u.split(':')[1]||'');
+  return '/'+en+'#match='+encodeURIComponent(u);}
+function lienMatch(m){return (m.choix||m.commence||m.gagnant||m.annule)?'<a class="voir" href="'+esc(urlMatch(m))+'">'+esc(T[lang].voir)+'</a>':'';}
 function ligne(m){var L=T[lang],h=m.home,a=m.away,joue=!!E.moi&&E.moi.verifie,bloque=m.commence||!joue;
   var b=function(k,n){return '<button type="button" data-uid="'+esc(m.uid)+'" data-c="'+k+'" aria-pressed="'+(m.choix===k)+'"'+(bloque?' disabled':'')+'>'+esc(n)+'</button>';};
   var res='';
@@ -166,7 +173,7 @@ function ligne(m){var L=T[lang],h=m.home,a=m.away,joue=!!E.moi&&E.moi.verifie,bl
   else if(m.commence)res='<p class="res">'+esc(L.verrou)+(typeof m.p_home==='number'?' · '+esc(L.algoP(m.p_home>=.5?h:a,pc(m.p_home>=.5?m.p_home:1-m.p_home))):'')+'</p>';
   else if(MSG[m.uid])res='<p class="res ok">'+esc(MSG[m.uid])+'</p>';
   var ico=m.sport==='tt'?'🏓 ':m.sport==='bad'?'🏸 ':'🎾 ',circ=m.sport==='tt'?(lang==='fr'&&m.circuit==='Poland'?'Pologne':m.circuit):m.circuit==='CH'?'Challenger':m.circuit;   // 559
-  return '<div class="m"><div class="t">'+ico+esc(m.tournoi||'')+(circ?' · '+esc(circ):'')+' · '+esc(heure(m.debut))+'</div><div class="duo">'+b('home',h)+b('away',a)+'</div>'+res+fouleTxt(m,!!m.gagnant)+'</div>';}
+  return '<div class="m"><div class="t">'+ico+esc(m.tournoi||'')+(circ?' · '+esc(circ):'')+' · '+esc(heure(m.debut))+'</div><div class="duo">'+b('home',h)+b('away',a)+'</div>'+res+fouleTxt(m,!!m.gagnant)+lienMatch(m)+'</div>';}
 function rendJour(){var L=T[lang];$('h-jour').textContent=L.jour(jourTxt(E.jour));
   $('jour').innerHTML=E.matchs.length?(E.moi&&E.moi.verifie&&E.matchs.some(function(m){return !m.commence;})?'<p class="note" style="margin:0 0 4px">'+esc(L.choisis)+'</p>':'')+E.matchs.map(ligne).join(''):'<p class="note" style="margin:0">'+esc(L.vide)+'</p>';}
 function rendClassement(){var L=T[lang],C=E.classement,mine=E.moi&&E.moi.pseudo;$('h-class').textContent=L.classement(moisTxt(C.mois));
