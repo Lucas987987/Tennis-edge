@@ -40,7 +40,7 @@ def test_manifeste_et_icones():
     m = json.load(open(os.path.join(RACINE, 'algo', 'manifest.webmanifest'), encoding='utf-8'))
     assert m['display'] == 'standalone' and m['start_url'].startswith('./')
     for i in m['icons']:
-        assert os.path.getsize(os.path.join(RACINE, 'algo', i['src'])) > 1000
+        assert os.path.getsize(os.path.join(RACINE, 'algo', i['src'].split('?')[0])) > 1000   # 571 : ?v=… pour forcer la mise à jour
     assert any(i.get('purpose') == 'maskable' for i in m['icons'])
 
 

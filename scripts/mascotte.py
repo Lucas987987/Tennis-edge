@@ -165,11 +165,27 @@ def carre():
     return f'<rect width="400" height="400" fill="{NAVY}"/>' + f'<g filter="url(#contour)">{place(tete(), 220, 210, 1.12)}</g>'
 
 
+def badge():
+    """571 (Lucas : « que l'on voie la mascotte sur les logos de notifications ») : la petite icône de la barre d'état
+    d'Android, qui ne garde que la FORME (blanc sur transparent) : la tête d'Algo — la balle, les pans du bandeau, le
+    bandeau détouré et les deux yeux-lames évidés. Rendue en PNG 96 × 96 (algo/badge-96.png)."""
+    pans = ('<path d="M100 148 C76 132 58 116 30 116 L48 134 L20 142 C50 150 74 164 96 172 Z"/>'
+            '<path d="M98 164 C76 172 54 186 24 186 L42 198 L18 212 C54 210 80 196 104 184 Z"/>')
+    yeux = ('<path d="M118 194 L186 202 L178 214 L130 212 Z"/><path d="M282 194 L214 202 L222 214 L270 212 Z"/>')
+    return ('<mask id="silh"><rect width="400" height="400" fill="#000"/><g transform="translate(16 4)">'
+            f'<circle cx="200" cy="200" r="120" fill="#fff"/><g fill="#fff" stroke="#fff" stroke-width="10" stroke-linejoin="round">{pans}</g>'
+            '<g fill="none" stroke="#000" stroke-width="11" stroke-linecap="round"><path d="M84 144 Q200 104 316 144"/><path d="M84 184 Q200 144 316 184"/></g>'
+            f'<g fill="#000" stroke="#000" stroke-width="7" stroke-linejoin="round">{yeux}</g>'
+            '<path d="M190 136 L200 126 L210 136" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'
+            '<path d="M184 254 L222 250 Q232 248 238 240" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></g></mask>'
+            '<rect width="400" height="400" fill="#fff" mask="url(#silh)"/>')
+
+
 # Noms servis par le site (/mascotte/<nom>.svg) : hero = l'emblème sans texte, logo = la tête seule (petites tailles),
 # marque = le logo complet avec « ALGO ».
 POSES = {'hero': embleme, 'logo': lambda: tete_seule(.92), 'marque': logo, 'smash': smash, 'victoire': victoire,
          'analyse': analyse, 'revanche': revanche, 'pingpong': pingpong, 'badminton': badminton,
-         'icone': icone, 'masquable': masquable, 'carre': carre}
+         'icone': icone, 'masquable': masquable, 'carre': carre, 'badge': badge}
 
 
 def svg(nom):
