@@ -13,9 +13,19 @@
 // matchs. Lot : une semaine d'accès Plus (abonné : +1 semaine) au meilleur joueur qui bat l'algo — Lucas le donne à la
 // main ; le 1er du mois, une alerte lui donne le gagnant. Gratuit, sans obligation d'achat, sans mise : ce n'est pas un
 // pari. Stockage R2 : arena/u/<compte>.json (pseudo, choix), arena/classement.json (cache), arena/gagnants/<mois>.json.
-import { utilisateur, lire, rep, memeOrigine, corps, alerteAdmin, abonne } from './comptes.js';
+// 29/11/2026 (paquet 557, Lucas : « recevoir un message Telegram quand un joueur s'inscrit à l'Arena », « qu'il reçoive un
+// mail qui confirme son inscription », « un classement en direct », « une petite flamme à côté du pseudo quand il
+// enchaîne les bons résultats ») :
+//   INSCRIPTION = le premier choix (ou le premier pseudo) d'un compte : e-mail de bienvenue + message dans le canal
+//   Telegram du site, une seule fois ;
+//   EN DIRECT : un match du défi fini est noté dès que le direct le voit terminé (/live/termines, aucune requête
+//   TennisApi en plus), avec le choix de l'algo tiré de son % au début du match ; la notation officielle (vitrine, le
+//   pronostic jugé du bilan) la remplace ensuite. Abandons et forfaits : attendus de la notation officielle. Classement
+//   recalculé chaque minute au plus, la page se rafraîchit seule ;
+//   FLAMME 🔥 : SERIE_MIN bons choix de suite ou plus (les plus récents, tous mois confondus), à côté du pseudo.
+import { utilisateur, lire, rep, memeOrigine, corps, alerteAdmin, abonne, envoyerMail, cadreMail, MAIL_P, MAIL_LISTE, telegramSite, masquer } from './comptes.js';
 
-export const SEUIL = 30, CACHE_MIN = 10, GARDE_J = 120, PSEUDO = /^[\p{L}\p{N} _.\-]{3,20}$/u;
+export const SEUIL = 30, CACHE_MIN = 1, SERIE_MIN = 3, GARDE_J = 120, PSEUDO = /^[\p{L}\p{N} _.\-]{3,20}$/u;
 const jourParis = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
 const moisParis = (t) => jourParis(t).slice(0, 7);
 const tUtc = (m) => { const d = String((m && (m.debut_utc || m.debut)) || ''); const x = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(d) ? d : d + 'Z'); return Number.isFinite(x) ? x : NaN; };
@@ -24,12 +34,42 @@ const ecrireJson = (env, k, x) => env.COFFRE.put(k, JSON.stringify(x), { httpMet
 const cleJoueur = (id) => `arena/u/${id}.json`;
 export const pseudoParDefaut = (id) => 'Joueur ' + String(id || '').slice(-4).toUpperCase();
 
-export async function lireDefi(env) {
+const mots = (n) => new Set(String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/[\s-]+/).filter((w) => w.length >= 2));
+export const memeJoueur = (a, b) => { const A = mots(a); for (const w of mots(b)) if (A.has(w)) return true; return false; };
+const ABANDON = /retir|walk ?over|w\/o|default|abandon|forfait/i;
+// 557 : un match du défi pas encore noté, vu terminé dans le direct → noté tout de suite (provisoire)
+export function noterEnDirect(passes, termines, pct) {
+  for (const [u, x] of Object.entries(passes)) {
+    if (x.gagnant || x.annule || typeof pct[u] !== 'number') continue;
+    const t0 = tUtc(x);
+    for (const f of termines || []) {
+      if (!f || !f.gagnant || ABANDON.test(String((f.statut && f.statut.texte) || ''))) continue;
+      if (f.debut && Number.isFinite(t0) && Math.abs(f.debut * 1000 - t0) > 40 * 3600e3) continue;
+      const droit = memeJoueur(x.home, f.home) && memeJoueur(x.away, f.away), inverse = memeJoueur(x.home, f.away) && memeJoueur(x.away, f.home);
+      if (!droit && !inverse) continue;
+      const g = droit ? f.gagnant : (f.gagnant === 'home' ? 'away' : 'home');
+      Object.assign(x, { gagnant: g, algo: pct[u] > 0.5 ? 'home' : 'away', p_home: pct[u], provisoire: true });
+      break;
+    }
+  }
+  return passes;
+}
+export async function lireDefi(env, lireTermines = null) {
   const s = await lireJson(env, 'site/algo/site.json');
   const d = (s && s.defi) || {};
   const pct = {};                                                    // le % de l'algo des matchs déjà commencés
   for (const m of (s && s.matchs) || []) if (typeof m.p_home === 'number') pct[m.uid] = m.p_home;
-  return { jour: d.jour || null, matchs: Array.isArray(d.matchs) ? d.matchs : [], passes: d.passes || {}, pct };
+  const passes = JSON.parse(JSON.stringify(d.passes || {}));
+  if (lireTermines) { try { noterEnDirect(passes, await lireTermines(), pct); } catch (e) { /* la notation officielle suivra */ } }
+  return { jour: d.jour || null, matchs: Array.isArray(d.matchs) ? d.matchs : [], passes, pct };
+}
+// 557 : bons choix de suite, en partant du plus récent match noté (tous mois confondus)
+export function serie(choix, passes) {
+  const L = Object.entries(choix || {}).map(([u, c]) => [passes[u], c]).filter(([x]) => x && x.gagnant && !x.annule)
+    .sort((a, b) => tUtc(b[0]) - tUtc(a[0]));
+  let n = 0;
+  for (const [x, c] of L) { if (c.c !== x.gagnant) break; n++; }
+  return n;
 }
 
 // --------------------------------------------------------------------------------------------- classement
@@ -46,14 +86,15 @@ export function classer(joueurs, passes, mois) {
   const L = [];
   for (const j of joueurs) {
     const s = noter(j.choix, passes, mois);
-    if (s.n) L.push({ id: j.id, pseudo: j.pseudo || pseudoParDefaut(j.id), plus: !!j.plus, ...s, pct: s.bons / s.n, bat: s.bons > s.algo });
+    if (s.n) L.push({ id: j.id, pseudo: j.pseudo || pseudoParDefaut(j.id), plus: !!j.plus, ...s, pct: s.bons / s.n, bat: s.bons > s.algo, serie: serie(j.choix, passes) });
   }
   const classes = L.filter((x) => x.n >= SEUIL).sort((a, b) => b.pct - a.pct || b.bons - a.bons || b.n - a.n || String(a.id).localeCompare(String(b.id)));
   classes.forEach((x, i) => { x.rang = i + 1; });
   let n = 0, bons = 0;
   for (const x of Object.values(passes)) if (x && !x.annule && x.gagnant && String(x.jour).slice(0, 7) === mois) { n++; bons += Number(x.algo === x.gagnant); }
   const gagnant = classes.find((x) => x.bat) || null;
-  return { mois, seuil: SEUIL, algo: { n, bons, pct: n ? bons / n : null }, joueurs: classes, en_course: L.length,
+  const course = L.filter((x) => x.n < SEUIL).sort((a, b) => b.bons - a.bons || b.n - a.n || String(a.id).localeCompare(String(b.id)));
+  return { mois, seuil: SEUIL, algo: { n, bons, pct: n ? bons / n : null }, joueurs: classes, course, en_course: L.length,
     battent: classes.filter((x) => x.bat).length, gagnant: gagnant ? { id: gagnant.id, pseudo: gagnant.pseudo, plus: gagnant.plus } : null };
 }
 async function tousLesJoueurs(env) {
@@ -67,40 +108,67 @@ async function tousLesJoueurs(env) {
   for (const k of cles) { const j = await lireJson(env, k); if (j) out.push({ ...j, id: k.slice('arena/u/'.length, -5) }); }
   return out;
 }
-export async function classement(env, maintenant = Date.now(), forcer = false, mois = moisParis(maintenant)) {
+export async function classement(env, maintenant = Date.now(), forcer = false, mois = moisParis(maintenant), lireTermines = null) {
   const c = await lireJson(env, 'arena/classement.json');
   if (!forcer && c && c.mois === mois && maintenant - Date.parse(c.le) < CACHE_MIN * 60e3) return c;
-  const { passes } = await lireDefi(env);
+  const { passes } = await lireDefi(env, lireTermines);
   const J = await tousLesJoueurs(env);
   const r = { le: new Date(maintenant).toISOString(), ...classer(J, passes, mois) };
   if (mois === moisParis(maintenant)) await ecrireJson(env, 'arena/classement.json', r);
   return r;
 }
-const vuePublique = (c) => ({ mois: c.mois, seuil: c.seuil, algo: c.algo, en_course: c.en_course, battent: c.battent,
-  joueurs: c.joueurs.slice(0, 50).map(({ rang, pseudo, n, bons, algo, pct, bat, plus }) => ({ rang, pseudo, n, bons, algo, pct, bat, plus })) });
+const vuePublique = (c) => ({ mois: c.mois, seuil: c.seuil, algo: c.algo, en_course: c.en_course, battent: c.battent, le: c.le, serie_min: SERIE_MIN,
+  joueurs: c.joueurs.slice(0, 50).map(({ rang, pseudo, n, bons, algo, pct, bat, plus, serie: sr }) => ({ rang, pseudo, n, bons, algo, pct, bat, plus, serie: sr || 0 })),
+  course: (c.course || []).slice(0, 30).map(({ pseudo, n, bons, plus, serie: sr }) => ({ pseudo, n, bons, plus, serie: sr || 0 })) });
+
+// 557 : inscription à l'Arena — e-mail de bienvenue et message dans le canal du site, une seule fois par compte
+export function mailArena(u, pseudo, site) {
+  const fr = u.lang !== 'en', url = String(site || 'https://gamesetalgo.com').replace(/\/$/, '') + '/arena';
+  const T = fr ? { sujet: "Bienvenue dans l'Arena 🏟️ · Game Set Algo", titre: "Ton inscription à l'Arena est confirmée",
+    intro: `Te voilà dans « Défie l'algo » ! Ton pseudo : ${pseudo} (tu peux le changer sur la page de l'Arena).`,
+    regles: ['Chaque jour, 5 matchs : choisis le vainqueur avant le début', "L'algo joue les mêmes matchs", 'Classement du mois dès 30 choix jugés',
+      "Bats l'algo sur le mois : une semaine d'accès Plus à gagner", '🔥 Enchaîne les bons choix : la flamme s’allume à côté de ton pseudo'],
+    bouton: 'Jouer les matchs du jour', pied: ["Gratuit, sans mise : ce n'est pas un pari. Le règlement est sur la page de l'Arena.", 'Une question ? Réponds simplement à cet e-mail.'] }
+    : { sujet: 'Welcome to the Arena 🏟️ · Game Set Algo', titre: 'Your Arena entry is confirmed',
+      intro: `You're in "Beat the algo"! Your nickname: ${pseudo} (you can change it on the Arena page).`,
+      regles: ["Every day, 5 matches: pick the winner before the start", 'The algo plays the same matches', 'Monthly ranking from 30 judged picks',
+        'Beat the algo over the month: a week of Plus access to win', '🔥 String right picks together: the flame lights up next to your nickname'],
+      bouton: "Play today's matches", pied: ['Free, no stake: this is not a bet. The rules are on the Arena page.', 'A question? Just reply to this email.'] };
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const html = cadreMail({ lang: fr ? 'fr' : 'en', surtitre: 'Arena', titre: T.titre, site, corps: MAIL_P(esc(T.intro)) + MAIL_LISTE(T.regles.map(esc)),
+    bouton: { lib: T.bouton, url }, pied: T.pied.map(esc) });
+  return { sujet: T.sujet, html, texte: [T.intro, ...T.regles.map((x) => '- ' + x), `${T.bouton} : ${url}`, ...T.pied].join('\n') };
+}
+async function inscrit(env, u, pseudo) {
+  let n = 0;
+  try { n = ((await env.COFFRE.list({ prefix: 'arena/u/' })).objects || []).length; } catch (e) { n = 0; }
+  try { await envoyerMail(env, u.email, mailArena(u, pseudo, String(env.SITE_URL || 'https://gamesetalgo.com'))); } catch (e) { /* le jeu continue */ }
+  try { await telegramSite(env, `🏟️ Game Set Algo · nouveau joueur dans l'Arena : ${pseudo} (${masquer(u.email)})${abonne(u) ? ' · abonné Plus' : ''} · ${n} joueur${n > 1 ? 's' : ''} en tout`); } catch (e) { /* idem */ }
+}
 
 // --------------------------------------------------------------------------------------------- API
-export async function apiArena(req, env, url) {
+export async function apiArena(req, env, url, lireTermines = null) {
   if (!env.COFFRE) return rep({ ok: false, erreur: 'ferme' }, 503);
   const p = url.pathname.slice('/arena/api/'.length), maintenant = Date.now();
   if (p === 'etat' && req.method === 'GET') {
-    const [u, d] = await Promise.all([utilisateur(req, env), lireDefi(env)]);
+    const [u, d] = await Promise.all([utilisateur(req, env), lireDefi(env, lireTermines)]);
     const j = u ? (await lireJson(env, cleJoueur(u.id))) || {} : null;
     const mois = moisParis(maintenant);
     const matchs = d.matchs.map((m) => {
       const t = tUtc(m), commence = !(t > maintenant), x = d.passes[m.uid] || {};
       return { uid: m.uid, home: m.home, away: m.away, tournoi: m.tournoi, circuit: m.circuit, debut: m.debut, commence,
         ...(commence && typeof (x.p_home ?? d.pct[m.uid]) === 'number' ? { p_home: x.p_home ?? d.pct[m.uid] } : {}),
-        ...(x.gagnant ? { gagnant: x.gagnant, algo: x.algo, score: x.score || null } : {}), ...(x.annule ? { annule: true } : {}),
+        ...(x.gagnant ? { gagnant: x.gagnant, algo: x.algo, score: x.score || null, provisoire: !!x.provisoire } : {}), ...(x.annule ? { annule: true } : {}),
         ...(j && j.choix && j.choix[m.uid] ? { choix: j.choix[m.uid].c } : {}) };
     });
     const recents = Object.entries(d.passes).filter(([u_]) => !d.matchs.some((m) => m.uid === u_))
       .filter(([, x]) => x.gagnant || x.annule).sort((a, b) => String(b[1].debut).localeCompare(String(a[1].debut))).slice(0, 15)
       .map(([u_, x]) => ({ uid: u_, home: x.home, away: x.away, tournoi: x.tournoi, jour: x.jour, gagnant: x.gagnant || null, algo: x.algo || null,
         p_home: x.p_home ?? null, annule: !!x.annule, ...(j && j.choix && j.choix[u_] ? { choix: j.choix[u_].c } : {}) }));
-    const c = await classement(env, maintenant);
+    const c = await classement(env, maintenant, false, moisParis(maintenant), lireTermines);
     return rep({ ok: true, jour: d.jour, matchs, recents, classement: vuePublique(c),
       moi: u ? { verifie: !!u.verifie, pseudo: (j && j.pseudo) || pseudoParDefaut(u.id), mois: noter((j && j.choix) || {}, d.passes, mois),
+        serie: serie((j && j.choix) || {}, d.passes), inscrit: !!(j && j.cree),
         rang: (c.joueurs.find((x) => x.id === u.id) || {}).rang || null } : null });
   }
   if (req.method !== 'POST') return rep({ ok: false, erreur: 'methode' }, 405);
@@ -110,13 +178,15 @@ export async function apiArena(req, env, url) {
   const u = await utilisateur(req, env);
   if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
   if (!u.verifie) return rep({ ok: false, erreur: 'non_verifie' }, 403);
-  const j = (await lireJson(env, cleJoueur(u.id))) || { cree: new Date(maintenant).toISOString(), choix: {} };
+  const avant = await lireJson(env, cleJoueur(u.id)), nouveau = !avant;
+  const j = avant || { cree: new Date(maintenant).toISOString(), choix: {} };
   if (p === 'pseudo') {
     const ps = String(b.pseudo || '').trim().replace(/\s+/g, ' ');
     if (!PSEUDO.test(ps) || /gamesetalgo|game set algo|admin|algo$/i.test(ps)) return rep({ ok: false, erreur: 'pseudo' }, 400);
     j.pseudo = ps;
     await ecrireJson(env, cleJoueur(u.id), j);
-    return rep({ ok: true, pseudo: ps });
+    if (nouveau) await inscrit(env, u, ps);
+    return rep({ ok: true, pseudo: ps, nouveau });
   }
   if (p === 'choix') {
     const d = await lireDefi(env);
@@ -132,7 +202,8 @@ export async function apiArena(req, env, url) {
     j.plus = abonne(u);
     if (!j.pseudo) j.pseudo = pseudoParDefaut(u.id);
     await ecrireJson(env, cleJoueur(u.id), j);
-    return rep({ ok: true, uid: m.uid, c: b.c || null });
+    if (nouveau) await inscrit(env, u, j.pseudo);
+    return rep({ ok: true, uid: m.uid, c: b.c || null, nouveau });
   }
   return rep({ ok: false, erreur: 'inconnu' }, 404);
 }

@@ -911,7 +911,8 @@ export default {
     if (url.pathname === '/video') return video(req, env);
     if (url.pathname.startsWith('/prive/')) return prive(req, env, decodeURIComponent(url.pathname.slice(7)));
     if (url.pathname === '/stripe/webhook' && req.method === 'POST') return webhookStripe(req, env);
-    if (url.pathname.startsWith('/arena/api/')) return apiArena(req, env, url);                     // 556   // 554 : paiement carte confirmé (signé)
+    if (url.pathname.startsWith('/arena/api/'))                                                     // 556 ; 557 : notés en direct
+      return apiArena(req, env, url, async () => ((await (await live(new Request('https://interne/live/termines'), env, 'termines')).json()).termines || []));   // 554 : paiement carte confirmé (signé)
     if (url.pathname.startsWith('/compte/api/')) return apiCompte(req, env, url, await autorise(req, env));
     if (url.pathname === '/compte/admin' || url.pathname.startsWith('/compte/admin/')) {
       // 377 : jamais sur gamesetalgo.com ; clé privée exigée (cookie du Lab ou en-tête X-Cle)
