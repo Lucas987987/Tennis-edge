@@ -1,60 +1,60 @@
 {
- "genere_le": "2026-11-29T09:28:03Z",
+ "genere_le": "2026-11-29T10:03:21Z",
  "pronostiques": 2915,
- "joues_avec_resultat": 142,
+ "joues_avec_resultat": 143,
  "tous": {
   "combinaison": {
-   "n": 137,
-   "reussite_pct": 67.2,
-   "log_loss": 0.6572,
-   "score_sets_juste_pct": 45.3,
-   "n_sets": 137
+   "n": 138,
+   "reussite_pct": 67.4,
+   "log_loss": 0.6565,
+   "score_sets_juste_pct": 45.7,
+   "n_sets": 138
   },
   "simulation": {
-   "n": 137,
-   "reussite_pct": 62.8,
-   "log_loss": 0.6512,
-   "score_sets_juste_pct": 42.3,
-   "n_sets": 137
+   "n": 138,
+   "reussite_pct": 63.0,
+   "log_loss": 0.6498,
+   "score_sets_juste_pct": 42.8,
+   "n_sets": 138
   },
   "stats_seules": {
-   "n": 142,
-   "reussite_pct": 67.6,
-   "log_loss": 0.6409,
-   "score_sets_juste_pct": 44.4,
-   "n_sets": 142
+   "n": 143,
+   "reussite_pct": 67.8,
+   "log_loss": 0.6398,
+   "score_sets_juste_pct": 44.8,
+   "n_sets": 143
   }
  },
  "7_derniers_jours": {
   "combinaison": {
-   "n": 41,
-   "reussite_pct": 61.0,
-   "log_loss": 0.7042,
-   "score_sets_juste_pct": 39.0,
-   "n_sets": 41
+   "n": 42,
+   "reussite_pct": 61.9,
+   "log_loss": 0.7007,
+   "score_sets_juste_pct": 40.5,
+   "n_sets": 42
   },
   "simulation": {
-   "n": 41,
-   "reussite_pct": 61.0,
-   "log_loss": 0.701,
-   "score_sets_juste_pct": 39.0,
-   "n_sets": 41
+   "n": 42,
+   "reussite_pct": 61.9,
+   "log_loss": 0.6954,
+   "score_sets_juste_pct": 40.5,
+   "n_sets": 42
   },
   "stats_seules": {
-   "n": 41,
-   "reussite_pct": 63.4,
-   "log_loss": 0.6469,
-   "score_sets_juste_pct": 39.0,
-   "n_sets": 41
+   "n": 42,
+   "reussite_pct": 64.3,
+   "log_loss": 0.643,
+   "score_sets_juste_pct": 40.5,
+   "n_sets": 42
   }
  },
  "calibration": {
   "combinaison": [
    {
     "tranche": "50–60 %",
-    "n": 56,
+    "n": 57,
     "prevu": 55.2,
-    "reel": 71.4
+    "reel": 71.9
    },
    {
     "tranche": "60–70 %",
@@ -90,9 +90,9 @@
    },
    {
     "tranche": "60–70 %",
-    "n": 46,
-    "prevu": 65.1,
-    "reel": 63.0
+    "n": 47,
+    "prevu": 65.0,
+    "reel": 63.8
    },
    {
     "tranche": "70–80 %",
@@ -122,9 +122,9 @@
    },
    {
     "tranche": "60–70 %",
-    "n": 36,
+    "n": 37,
     "prevu": 64.7,
-    "reel": 55.6
+    "reel": 56.8
    },
    {
     "tranche": "70–80 %",
@@ -195,38 +195,29 @@
   },
   "CH": {
    "combinaison": {
-    "n": 109,
-    "reussite_pct": 66.1,
-    "log_loss": 0.6794,
-    "score_sets_juste_pct": 43.1,
-    "n_sets": 109
+    "n": 110,
+    "reussite_pct": 66.4,
+    "log_loss": 0.6783,
+    "score_sets_juste_pct": 43.6,
+    "n_sets": 110
    },
    "simulation": {
-    "n": 109,
-    "reussite_pct": 60.6,
-    "log_loss": 0.674,
-    "score_sets_juste_pct": 40.4,
-    "n_sets": 109
+    "n": 110,
+    "reussite_pct": 60.9,
+    "log_loss": 0.6721,
+    "score_sets_juste_pct": 40.9,
+    "n_sets": 110
    },
    "stats_seules": {
-    "n": 111,
-    "reussite_pct": 65.8,
-    "log_loss": 0.6527,
-    "score_sets_juste_pct": 43.2,
-    "n_sets": 111
+    "n": 112,
+    "reussite_pct": 66.1,
+    "log_loss": 0.6512,
+    "score_sets_juste_pct": 43.8,
+    "n_sets": 112
    }
   }
  },
  "derniers": [
-  {
-   "debut": "2026-11-23T01:00",
-   "home": "Yun Seong Chung",
-   "away": "Taisei Ichikawa",
-   "gagnant": "home",
-   "combinaison": 0.7413,
-   "simulation": 0.7584,
-   "stats": 0.7528
-  },
   {
    "debut": "2026-11-23T02:15",
    "home": "Florian Broska",
@@ -487,6 +478,15 @@
    "combinaison": 0.4188,
    "simulation": 0.3088,
    "stats": 0.4655
+  },
+  {
+   "debut": "2026-11-28T09:00",
+   "home": "Gilles Arnaud Bailly",
+   "away": "Philip Henning",
+   "gagnant": "away",
+   "combinaison": 0.4275,
+   "simulation": 0.3737,
+   "stats": 0.3818
   }
  ],
  "match_simule_contre_feuille": {
