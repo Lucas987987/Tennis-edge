@@ -12,14 +12,26 @@ const lireJson = async (env, k) => { try { const o = await env.COFFRE.get(k); re
 const ecrireJson = (env, k, x) => env.COFFRE.put(k, JSON.stringify(x), { httpMetadata: { contentType: 'application/json' } });
 export const cleJour = (jeu, jour) => `jeux/${jeu}/${jour}.json`;
 const pseudoDe = async (env, id) => ((await lireJson(env, `arena/u/${id}.json`)) || {}).pseudo || 'Joueur ' + String(id || '').slice(-4).toUpperCase();
+// 573 : records de chaque compte (jeux/u/<id>.json : { pom, smash }) — badges « Série de 20 » et « 100 points au Smash »,
+// recopiés dans sa fiche de l'Arena si elle existe (badges du classement de l'Arena). Effacés avec le compte.
+export const badgesJeux = (r) => [...((r && r.pom) >= 20 ? ['pom20'] : []), ...((r && r.smash) >= 100 ? ['smash100'] : [])];
+async function noterRecord(env, id, jeu, score) {
+  const k = `jeux/u/${id}.json`, r = (await lireJson(env, k)) || {};
+  if (!(score > (r[jeu] || 0))) return r;
+  r[jeu] = score;
+  await ecrireJson(env, k, r);
+  const a = await lireJson(env, `arena/u/${id}.json`);
+  if (a) { a.jeux = { ...(a.jeux || {}), [jeu]: score }; await ecrireJson(env, `arena/u/${id}.json`, a); }
+  return r;
+}
 
 // Le classement : meilleur score d'abord, à égalité le premier arrivé ; « mieux que » : la part des autres comptes du
 // jour qui ont fait moins.
 export function vue(d, id) {
-  const L = Object.entries((d && d.scores) || {}).map(([k, x]) => ({ id: k, pseudo: x.p, score: x.s, le: x.le || '' }))
+  const L = Object.entries((d && d.scores) || {}).map(([k, x]) => ({ id: k, pseudo: x.p, score: x.s, le: x.le || '', badges: x.b || [] }))
     .sort((a, b) => b.score - a.score || String(a.le).localeCompare(String(b.le)));
   L.forEach((x, i) => { x.rang = i > 0 && L[i - 1].score === x.score ? L[i - 1].rang : i + 1; });
-  const top = L.slice(0, TOP).map((x) => ({ rang: x.rang, pseudo: x.pseudo, score: x.score, ...(x.id === id ? { moi: true } : {}) }));
+  const top = L.slice(0, TOP).map((x) => ({ rang: x.rang, pseudo: x.pseudo, score: x.score, badges: x.badges, ...(x.id === id ? { moi: true } : {}) }));
   const m = id ? L.find((x) => x.id === id) : null;
   const autres = L.length - 1;
   return { joueurs: L.length, top,
@@ -53,8 +65,8 @@ export async function apiJeux(req, env, url, maintenant = Date.now()) {
   const x = d.scores[u.id];
   if (x && x.t && maintenant - x.t < ECART_MS) return rep({ ok: false, erreur: 'trop_vite' }, 429);
   const record = !x || score > x.s;
-  const pseudo = await pseudoDe(env, u.id);
-  d.scores[u.id] = { p: pseudo, s: record ? score : x.s, le: record ? new Date(maintenant).toISOString() : x.le, t: maintenant, n: ((x && x.n) || 0) + 1 };
+  const pseudo = await pseudoDe(env, u.id), recs = await noterRecord(env, u.id, jeu, score);
+  d.scores[u.id] = { p: pseudo, s: record ? score : x.s, le: record ? new Date(maintenant).toISOString() : x.le, t: maintenant, n: ((x && x.n) || 0) + 1, b: badgesJeux(recs) };
   await ecrireJson(env, k, d);
   return rep({ ok: true, jeu, jour, record, connecte: true, verifie: true, ...vue(d, u.id) });
 }

@@ -31,6 +31,7 @@ h1{font-size:1.5rem;margin:16px 0 4px}h2{font-size:1.1rem;margin:22px 0 8px}.sub
 .m{border-top:1px solid var(--line);padding:12px 0}.m:first-child{border-top:0}.m .t{color:var(--dim);font-size:.85rem}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.duo button{font:inherit;font-weight:700;padding:12px 8px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 .duo button[aria-pressed="true"]{border-color:var(--lien);background:rgba(59,43,184,.08)}.duo button:disabled{cursor:default;opacity:.75}.duo button[aria-pressed="true"]:disabled{opacity:1}
+.bdg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.bdg p{flex-basis:100%}.bdg-i{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.85rem;opacity:.45;filter:grayscale(1)}.bdg-i.on{opacity:1;filter:none;border-color:var(--ball)}.bdg-i small{color:var(--dim)}   /* 573 */
 .res{margin-top:6px;font-size:.92rem}.voir{display:inline-block;margin-top:6px;font-size:.9rem;font-weight:600}   /* 565 */
 .ok{color:var(--ok)}.ko{color:var(--ko)}.note{color:var(--dim);font-size:.88rem}
 table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right}tr.algo td{font-weight:700;background:rgba(212,255,58,.18)}tr.moi td{background:rgba(59,43,184,.08);font-weight:700}
@@ -82,6 +83,8 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   personne:function(s,n){return 'Pas encore de joueur classé (il faut '+s+' choix jugés dans le mois).'+(n?' '+n+' joueur'+(n>1?'s':'')+' en course.':'');},
   direct:function(h){return '🔴 En direct · mis à jour à '+h;},course:function(s){return 'En course (moins de '+s+' choix jugés, pas encore classés)';},
   flamme:function(n){return n+' bons choix de suite';},
+  badges_t:'Tes badges',badges:{assidu:['📅','10 jours d’affilée','Fais au moins un choix 10 jours de suite'],bat_semaine:['🧠','A battu l’algo sur une semaine','Fais mieux que l’algo sur une semaine (10 choix jugés au moins)'],
+    serie10:['🎯','10 bons choix de suite','Enchaîne 10 bons choix'],pom20:['🧩','Série de 20 à « Plus ou moins ? »','Fais une série de 20 au jeu « Plus ou moins ? »'],smash100:['💥','100 points à « Algo Smash »','Marque 100 points à « Algo Smash »']},
   foule:function(ph,h,pa,a,n){return 'Les joueurs : '+ph+' % '+h+' · '+pa+' % '+a+' ('+n+' vote'+(n>1?'s':'')+')';},fouleAlgo:"Le choix de l'algo apparaît au début du match.",
   fouleRes:function(p,nom){return 'Les joueurs : '+p+' % '+nom;},fouleEgal:'Les joueurs : 50/50',provisoire:'résultat en direct',serieMoi:function(n){return '🔥 '+n+' bons choix de suite !';},
   err:{connexion:'Connecte-toi pour jouer.',non_verifie:"Confirme d'abord ton adresse e-mail.",commence:'Trop tard : le match a commencé.',pseudo:'Pseudo : 3 à 20 lettres ou chiffres.',defaut:'Erreur, réessaie.'},
@@ -112,6 +115,8 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   personne:function(s,n){return 'No ranked player yet ('+s+' judged picks needed this month).'+(n?' '+n+' player'+(n>1?'s':'')+' in the race.':'');},
   direct:function(h){return '🔴 Live · updated at '+h;},course:function(s){return 'In the race (fewer than '+s+' judged picks, not ranked yet)';},
   flamme:function(n){return n+' right picks in a row';},
+  badges_t:'Your badges',badges:{assidu:['📅','10 days in a row','Make at least one pick 10 days in a row'],bat_semaine:['🧠','Beat the algo over a week','Do better than the algo over a week (at least 10 judged picks)'],
+    serie10:['🎯','10 right picks in a row','Get 10 right picks in a row'],pom20:['🧩','Streak of 20 in “Higher or lower?”','Hit a streak of 20 in “Higher or lower?”'],smash100:['💥','100 points in “Algo Smash”','Score 100 points in “Algo Smash”']},
   foule:function(ph,h,pa,a,n){return 'Players: '+ph+'% '+h+' · '+pa+'% '+a+' ('+n+' vote'+(n>1?'s':'')+')';},fouleAlgo:"The algo's pick appears when the match starts.",
   fouleRes:function(p,nom){return 'Players: '+p+'% '+nom;},fouleEgal:'Players: 50/50',provisoire:'live result',serieMoi:function(n){return '🔥 '+n+' right picks in a row!';},
   err:{connexion:'Sign in to play.',non_verifie:'First confirm your email address.',commence:'Too late: the match has started.',pseudo:'Nickname: 3 to 20 letters or digits.',defaut:'Error, try again.'},
@@ -134,6 +139,10 @@ var $=function(i){return document.getElementById(i);},E=null,MSG={};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function pc(p){return Math.round(p*100);}
 // 557 : la flamme, à partir de SERIE_MIN bons choix de suite
+// 573 : les badges (calculés par le serveur), à côté du pseudo ; « Tes badges » : gagnés en couleur, les autres grisés
+function badgesTxt(b){var B=T[lang].badges;return (b||[]).filter(function(k){return B[k];}).map(function(k){return ' <span title="'+esc(B[k][1])+'" aria-label="'+esc(B[k][1])+'">'+B[k][0]+'</span>';}).join('');}
+function mesBadges(b){var B=T[lang].badges,ok=b||[];return '<div class="bdg"><p class="note" style="margin:10px 0 4px"><b>'+esc(T[lang].badges_t)+'</b></p>'+Object.keys(B).map(function(k){var on=ok.indexOf(k)>=0;
+  return '<span class="bdg-i'+(on?' on':'')+'" title="'+esc(on?B[k][1]:B[k][2])+'">'+B[k][0]+' <small>'+esc(B[k][1])+'</small></span>';}).join('')+'</div>';}
 function flamme(n){var m=(E&&E.classement&&E.classement.serie_min)||3;return n>=m?' <span title="'+esc(T[lang].flamme(n))+'" aria-label="'+esc(T[lang].flamme(n))+'">🔥'+n+'</span>':'';}
 function heure(d){var x=new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(d)?d:d+'Z');return isNaN(x)?'':x.toLocaleTimeString(lang==='fr'?'fr-FR':'en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'});}
 function jourTxt(j){if(!j)return '';var x=new Date(j+'T12:00:00Z');return x.toLocaleDateString(lang==='fr'?'fr-FR':'en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Paris'});}
@@ -151,7 +160,7 @@ function rendMoi(){var L=T[lang],M=E.moi,z=$('moi');
   if(!M.verifie){z.innerHTML='<p style="margin:0">'+esc(L.verif)+'</p>';return;}
   var s=M.mois,seuil=E.classement.seuil,info=M.rang?L.rang(M.rang):(s.n<seuil?L.manque(seuil-s.n,seuil):'');
   z.innerHTML='<label for="ps" class="note">'+esc(L.pseudo)+'</label><div style="display:flex;gap:8px;align-items:center;margin:4px 0 10px"><input type="text" id="ps" maxlength="20"><button class="btn" type="button" id="b-ps">'+esc(L.changer)+'</button></div>'
-    +'<p style="margin:0"><b>'+esc(L.score(s))+'</b></p>'+(M.serie>=((E.classement&&E.classement.serie_min)||3)?'<p style="margin:4px 0 0"><b>'+esc(L.serieMoi(M.serie))+'</b></p>':'')+(info?'<p class="note" style="margin:4px 0 0">'+esc(info)+'</p>':'')+'<p class="note" id="ps-msg" role="status" style="margin:4px 0 0"></p>';
+    +'<p style="margin:0"><b>'+esc(L.score(s))+'</b></p>'+(M.serie>=((E.classement&&E.classement.serie_min)||3)?'<p style="margin:4px 0 0"><b>'+esc(L.serieMoi(M.serie))+'</b></p>':'')+(info?'<p class="note" style="margin:4px 0 0">'+esc(info)+'</p>':'')+mesBadges(M.badges)+'<p class="note" id="ps-msg" role="status" style="margin:4px 0 0"></p>';
   $('ps').setAttribute('placeholder',M.pseudo);$('ps')['value']=M.pseudo;
   $('b-ps').addEventListener('click',function(){var v=$('ps')['value'];api('pseudo',{pseudo:v}).then(function(o){$('ps-msg').textContent=o.ok?L.ok_ps:err(o.erreur);if(o.ok){E.moi.pseudo=o.pseudo;}});});}
 // 558 : le choix des joueurs (après son propre vote, ou une fois le match commencé)
@@ -186,10 +195,10 @@ function rendJour(){var L=T[lang];$('h-jour').textContent=L.jour(jourTxt(E.jour)
 function rendClassement(){var L=T[lang],C=E.classement,mine=E.moi&&E.moi.pseudo;$('h-class').textContent=L.classement(moisTxt(C.mois));
   var t=L.tete,pct=function(b,n){return n?pc(b/n)+(lang==='fr'?' %':'%'):'—';};
   var algo='<tr class="algo"><td></td><td><img class="mas-ico" src="/mascotte/logo.svg" alt="" width="22" height="22">'+esc(L.algoLigne)+'</td><td class="n">'+C.algo.bons+'/'+C.algo.n+'</td><td class="n">'+pct(C.algo.bons,C.algo.n)+'</td><td class="n"></td></tr>';
-  var rows=C.joueurs.map(function(x){return '<tr'+(E.moi&&E.moi.rang===x.rang?' class="moi"':'')+'><td>'+x.rang+'</td><td>'+esc(x.pseudo)+(x.plus?' <small>★</small>':'')+flamme(x.serie)+'</td><td class="n">'+x.bons+'/'+x.n+'</td><td class="n">'+pct(x.bons,x.n)+'</td><td class="n">'+(x.bat?'<span class="ok">'+esc(L.bat)+'</span>':x.algo+'/'+x.n)+'</td></tr>';}).join('');
+  var rows=C.joueurs.map(function(x){return '<tr'+(E.moi&&E.moi.rang===x.rang?' class="moi"':'')+'><td>'+x.rang+'</td><td>'+esc(x.pseudo)+(x.plus?' <small>★</small>':'')+flamme(x.serie)+badgesTxt(x.badges)+'</td><td class="n">'+x.bons+'/'+x.n+'</td><td class="n">'+pct(x.bons,x.n)+'</td><td class="n">'+(x.bat?'<span class="ok">'+esc(L.bat)+'</span>':x.algo+'/'+x.n)+'</td></tr>';}).join('');
   $('classement').innerHTML='<table><thead><tr>'+t.map(function(x,i){return '<th'+(i>1?' class="n"':'')+'>'+esc(x)+'</th>';}).join('')+'</tr></thead><tbody>'+algo+rows+'</tbody></table>'
     +(C.joueurs.length?'':'<p class="note">'+esc(L.personne(C.seuil,C.en_course))+'</p>')
-    +((C.course||[]).length?'<p style="margin:12px 0 4px"><b>'+esc(L.course(C.seuil))+'</b></p><table><tbody>'+C.course.map(function(x){return '<tr'+(mine&&x.pseudo===mine?' class="moi"':'')+'><td>'+esc(x.pseudo)+(x.plus?' <small>★</small>':'')+flamme(x.serie)+'</td><td class="n">'+x.bons+'/'+x.n+'</td></tr>';}).join('')+'</tbody></table>':'')
+    +((C.course||[]).length?'<p style="margin:12px 0 4px"><b>'+esc(L.course(C.seuil))+'</b></p><table><tbody>'+C.course.map(function(x){return '<tr'+(mine&&x.pseudo===mine?' class="moi"':'')+'><td>'+esc(x.pseudo)+(x.plus?' <small>★</small>':'')+flamme(x.serie)+badgesTxt(x.badges)+'</td><td class="n">'+x.bons+'/'+x.n+'</td></tr>';}).join('')+'</tbody></table>':'')
     +'<p class="note" style="margin:8px 0 0">'+esc(L.seuilTxt(C.seuil))+'</p>'+(C.le?'<p class="note" style="margin:4px 0 0">'+esc(L.direct(heure(String(C.le).slice(0,16))))+'</p>':'');}
 function rendRecents(){var L=T[lang],R=E.recents||[];$('h-rec').hidden=!R.length;$('recents').hidden=!R.length;
   $('recents').innerHTML=R.map(function(m){var w=m.gagnant==='home'?m.home:m.away;return '<div class="m"><div class="t">'+(m.sport==='tt'?'🏓 ':m.sport==='bad'?'🏸 ':'🎾 ')+esc(jourTxt(m.jour))+' · '+esc(m.tournoi||'')+'</div><div>'+esc(m.home)+' – '+esc(m.away)+'</div>'

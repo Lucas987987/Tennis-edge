@@ -85,7 +85,59 @@ function vueCompte(u) {
     acces_immediat: (u.acces_immediat || {}).le || null, fondateur_place: u.fondateur_place || null,   // 474 : toujours visible
     fondateur_perdu: !!u.fondateur_perdu, fondateur_tarif: !!(u.acces || {}).fondateur_tarif,
     demande: u.demande ? { le: u.demande.le, formule: u.demande.formule, montant: u.demande.montant, fondateur: !!u.demande.fondateur } : null,
-    favoris: favorisDe(u), appareils: Array.isArray(u.push) ? u.push.length : 0 };   // 483
+    favoris: favorisDe(u), appareils: Array.isArray(u.push) ? u.push.length : 0,   // 483
+    parrainage: u.verifie && u.parrain_code ? { code: u.parrain_code, filleuls: (u.filleuls || []).length,
+      semaines: (u.filleuls || []).filter((f) => f.ok).length, max_mois: PARRAIN_MAX_MOIS } : null };   // 573
+}
+// 29/11/2026 (paquet 573, Lucas : « parrainage : un ami s'inscrit avec ton lien et vous gagnez chacun une semaine Plus ») —
+// chaque compte confirmé reçoit un code tiré au hasard (8 caractères, index parrainage/codes/<code>.json → compte) ;
+// le lien /?parrain=<code> est retenu par la page et envoyé avec l'inscription. Quand le filleul CONFIRME son adresse
+// (nouveau compte seulement, jamais soi-même), chacun reçoit PARRAIN_JOURS jours d'accès Plus (prolonge un accès en
+// cours, ne touche pas à un accès illimité) ; au plus PARRAIN_MAX_MOIS parrainages récompensés par mois et par parrain.
+export const PARRAIN_JOURS = 7, PARRAIN_MAX_MOIS = 5, CODE_PARRAIN = /^[A-HJ-NP-Z2-9]{8}$/;
+const cleParrain = (c) => `parrainage/codes/${c}.json`;
+function codeHasard() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(8));
+  return [...r].map((x) => A[x % A.length]).join('');
+}
+export async function codeParrain(env, u) {
+  if (!u || !u.verifie || u.parrain_code) return false;
+  for (let i = 0; i < 5; i++) {
+    const c = codeHasard();
+    if (await env.COFFRE.get(cleParrain(c))) continue;
+    await env.COFFRE.put(cleParrain(c), JSON.stringify({ id: u.id, le: new Date().toISOString() }), { httpMetadata: { contentType: 'application/json' } });
+    u.parrain_code = c;
+    return true;
+  }
+  return false;
+}
+export function offrirJours(u, jours, origine, maintenant = Date.now()) {
+  const a = u.acces || {};
+  if (a.formule === 'illimite' || a.formule === 'admin') return false;
+  const actif = abonne(u, maintenant), depart = Math.max(maintenant, Date.parse(a.jusqu_au || 0) || 0);
+  u.acces = { ...(actif ? a : { formule: 'offert' }), jusqu_au: new Date(depart + jours * 86400e3).toISOString(), ...(actif ? {} : { donne_le: new Date(maintenant).toISOString() }) };
+  u.historique = [...(u.historique || []).slice(-19), { le: new Date(maintenant).toISOString(), formule: actif ? (a.formule || 'offert') : 'offert', jours, origine }];
+  return true;
+}
+async function recompenserParrainage(env, u, maintenant = Date.now()) {
+  const code = u.parrain_de;
+  if (!code || !CODE_PARRAIN.test(code)) return null;
+  let idx = null;
+  try { const o = await env.COFFRE.get(cleParrain(code)); idx = o ? JSON.parse(await o.text()) : null; } catch (e) { idx = null; }
+  if (!idx || !idx.id || idx.id === u.id) return null;
+  const p = await lire(env, idx.id);
+  if (!p || !p.verifie) return null;
+  const mois = new Date(maintenant).toISOString().slice(0, 7);
+  p.filleuls = p.filleuls || [];
+  if (p.filleuls.some((f) => f.id === u.id.slice(0, 12))) return null;
+  const ok = p.filleuls.filter((f) => f.ok && String(f.le).slice(0, 7) === mois).length < PARRAIN_MAX_MOIS;
+  p.filleuls.push({ id: u.id.slice(0, 12), le: new Date(maintenant).toISOString(), ok });
+  if (ok) { offrirJours(p, PARRAIN_JOURS, 'parrainage', maintenant); offrirJours(u, PARRAIN_JOURS, 'filleul', maintenant); }
+  u.parrainage_recompense = ok;
+  await ecrire(env, p);
+  await ecrire(env, u);
+  await alerte(env, `parrainage : ${masquer(u.email)} confirmé, parrain ${masquer(p.email)}${ok ? ` · +${PARRAIN_JOURS} jours chacun` : ' · plafond du mois atteint, sans récompense'}`);
+  return ok;
 }
 // 405 : coordonnées de paiement, montrées dans la section Plus au seul fondateur prévenu de l'ouverture
 export const PRIX_FONDATEUR_SITE = 9.99;
@@ -316,7 +368,8 @@ async function inscription(req, env, b) {
     return rep({ ok: true, envoye: true });
   }
   const u = { id, email, ...(await hacher(b.mdp, null, env.PBKDF2_TOURS)), v: 0, verifie: false, cree: new Date(maintenant).toISOString(),
-    acces: { formule: null, jusqu_au: null }, echecs: 0, dernier_mail: maintenant, lang: LANG(b) };
+    acces: { formule: null, jusqu_au: null }, echecs: 0, dernier_mail: maintenant, lang: LANG(b),
+    ...(typeof b.parrain === 'string' && CODE_PARRAIN.test(b.parrain) ? { parrain_de: b.parrain } : {}) };   // 573
   await ecrire(env, u);
   await alerte(env, `nouveau compte : ${masquer(email)} (adresse pas encore confirmée)`);
   const m = await envoyerMail(env, email, messageMail('verif', `${base(req, env)}/?verifier=${await lien(env, u, 'verif', VERIF_H)}`, LANG(b)));
@@ -351,6 +404,8 @@ async function verifier(req, env, b) {
     // 474 : les 100 premiers comptes confirmés sont fondateurs, automatiquement (place figée à la confirmation)
     try { if (await attribuerFondateur(env, u)) await ecrire(env, u); } catch (e) { /* recalculé à la prochaine visite */ }
     await alerte(env, `adresse confirmée : ${masquer(u.email)}${u.fondateur_place ? ' · fondateur n° ' + u.fondateur_place : ''}`);
+    try { await recompenserParrainage(env, u); } catch (e) { /* 573 : jamais bloquant */ }
+    try { if (await codeParrain(env, u)) await ecrire(env, u); } catch (e) { /* 573 : créé à la prochaine visite */ }
   }
   return rep({ ok: true, compte: vueCompte(u) }, 200, { 'Set-Cookie': await cookieSession(env, u) });
 }
@@ -401,6 +456,8 @@ async function supprimer(req, env, b) {
   await suivreCompte(env, u.id, null);                       // 483 : plus aucune notification
   try { for (const o of (await env.COFFRE.list({ prefix: `comptes/messages/${u.id}/` })).objects || []) await env.COFFRE.delete(o.key); } catch (e) { /* 542 */ }
   try { await env.COFFRE.delete(`arena/u/${u.id}.json`); } catch (e) { /* 556 : pseudo et choix de l'Arena effacés */ }
+  try { if (u.parrain_code) await env.COFFRE.delete(`parrainage/codes/${u.parrain_code}.json`); } catch (e) { /* 573 */ }
+  try { await env.COFFRE.delete(`jeux/u/${u.id}.json`); } catch (e) { /* 573 : records des jeux */ }
   return rep({ ok: true }, 200, { 'Set-Cookie': `${COOKIE_COMPTE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` });
 }
 // 28/11/2026 (paquet 542, Lucas : « que quelqu'un qui demande un abonnement puisse envoyer une demande s'il y a un
@@ -483,6 +540,7 @@ export async function apiCompte(req, env, url, cle = false) {
     const u = await utilisateur(req, env);
     // 474 : comptes confirmés avant les places automatiques : place calculée une seule fois, puis gardée
     if (u && u.verifie && !u.fondateur_calcule && !u.fondateur_place) { try { if (await attribuerFondateur(env, u)) await ecrire(env, u); } catch (e) { /* plus tard */ } }
+    if (u && u.verifie && !u.parrain_code) { try { if (await codeParrain(env, u)) await ecrire(env, u); } catch (e) { /* 573 : plus tard */ } }
     return rep({ ok: true, compte: u ? vueCompte(u) : null, admin: !!cle || estAdmin(u), paiement: paiementDe(u, env), tarifs: TARIFS,
       carte: carteActive(env) ? { test: modeTest(env) } : null,   // 554 : bouton « Payer par carte »
       turnstile: env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY ? String(env.TURNSTILE_SITEKEY) : null });
