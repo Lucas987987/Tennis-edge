@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena · Défie l'algo · Game Set Algo</title>
+<meta name="description" content="Chaque jour, choisis le vainqueur de 5 matchs de tennis et défie l'algorithme de Game Set Algo. Gratuit, sans mise : bats l'algo sur le mois et gagne une semaine d'accès Plus.">
+<link rel="canonical" href="https://gamesetalgo.com/arena">
+<meta property="og:title" content="Arena · Défie l'algo">
+<meta property="og:description" content="Choisis le vainqueur de 5 matchs par jour et bats l'algo sur le mois. Gratuit, sans mise.">
+<meta property="og:image" content="https://gamesetalgo.com/partage.png">
+<meta property="og:url" content="https://gamesetalgo.com/arena">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F6F4FB">
+<link rel="icon" href="/icone-192.png">
+<!-- 29/11/2026 (paquet 556, Lucas : « l'Arena deviendrait un « Défie l'algo » ») : 5 matchs par jour (règle neutre :
+     somme des Elo, ni ITF ni match offert), le choix se change jusqu'au début puis il est verrouillé (heure du serveur),
+     le % de l'algo n'apparaît qu'une fois le match commencé. Classement du mois à partir de 30 choix jugés, l'algo
+     toujours affiché. Gratuit, sans obligation d'achat, sans mise. Données : /arena/api/etat (worker, arena.js). -->
+<style>
+:root{--bg:#F6F4FB;--panel:#fff;--ink:#17132E;--dim:#5E5878;--line:#E2DEEF;--ball:#D4FF3A;--lien:#3B2BB8;--ok:#1E8E4E;--ko:#C0265E;--a:#2D6FA3;--b:#B03A7E}
+html[data-theme="dark"]{--bg:#0E0A24;--panel:#191338;--ink:#F4F1FF;--dim:#A9A2CC;--line:rgba(255,255,255,.12);--lien:#2EE6FF;--ok:#7DFF9A;--ko:#FF4FAE}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:720px;margin:0 auto;padding:14px}header{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.marque{color:var(--ink);text-decoration:none;font-weight:800;display:flex;gap:8px;align-items:center}.marque i{width:18px;height:18px;border-radius:50%;background:var(--ball);display:inline-block}
+h1{font-size:1.5rem;margin:16px 0 4px}h2{font-size:1.1rem;margin:22px 0 8px}.sub{color:var(--dim);margin:0 0 12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.btn{font:inherit;font-weight:700;border:1px solid var(--line);border-radius:12px;padding:9px 14px;background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+.go{background:var(--ball);color:#141225;border-color:transparent}.lien{background:none;border:0;color:var(--lien);padding:0;font:inherit;cursor:pointer;text-decoration:underline}
+.m{border-top:1px solid var(--line);padding:12px 0}.m:first-child{border-top:0}.m .t{color:var(--dim);font-size:.85rem}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.duo button{font:inherit;font-weight:700;padding:12px 8px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.duo button[aria-pressed="true"]{border-color:var(--lien);background:rgba(59,43,184,.08)}.duo button:disabled{cursor:default;opacity:.75}.duo button[aria-pressed="true"]:disabled{opacity:1}
+.res{margin-top:6px;font-size:.92rem}.ok{color:var(--ok)}.ko{color:var(--ko)}.note{color:var(--dim);font-size:.88rem}
+table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right}tr.algo td{font-weight:700;background:rgba(212,255,58,.18)}tr.moi td{outline:2px solid var(--lien);outline-offset:-2px}
+input[type=text]{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:12em;max-width:60vw}
+details summary{cursor:pointer;font-weight:700}details p,details li{color:var(--dim);font-size:.92rem}
+footer{color:var(--dim);font-size:.8rem;margin-top:28px}a{color:var(--lien)}
+</style>
+</head>
+<body>
+<div class="w">
+<header><a class="marque" href="/" id="l-acc"><i></i>Game Set Algo</a><button class="btn" id="b-lang" type="button">EN</button></header>
+<h1 id="titre"></h1>
+<p class="sub" id="intro"></p>
+<div class="panel" id="moi"></div>
+<h2 id="h-jour"></h2>
+<div class="panel" id="jour"><p class="note">…</p></div>
+<h2 id="h-class"></h2>
+<div class="panel" id="classement"><p class="note">…</p></div>
+<h2 id="h-rec"></h2>
+<div class="panel" id="recents"></div>
+<details class="panel" id="reglement"><summary id="h-regl"></summary><div id="regl"></div></details>
+<footer><p id="pied"></p><p><a href="/" id="l-site"></a> · <a href="/#mentions" id="l-mentions"></a></p></footer>
+</div>
+<script>
+(function(){
+var T={fr:{titre:"🏟️ Arena · Défie l'algo",intro:"Chaque jour, choisis le vainqueur de 5 matchs. L'algo joue aussi. Bats-le sur le mois et gagne une semaine d'accès Plus. Gratuit, sans mise.",
+  jour:function(d){return 'Les 5 matchs du jour'+(d?' · '+d:'');},classement:function(m){return 'Classement de '+m;},recents:'Derniers résultats',regl:'Règlement',
+  site:'Les pronostics du jour',mentions:'Mentions légales',
+  compte:"Pour jouer, il faut un compte gratuit (une adresse e-mail suffit).",creer:'Créer mon compte gratuit',cx:'Se connecter',
+  verif:"Confirme d'abord ton adresse : clique sur le lien reçu par e-mail.",pseudo:'Ton pseudo (visible dans le classement)',changer:'Changer',ok_ps:'Pseudo enregistré.',
+  score:function(s){return s.n?'Ce mois : '+s.bons+' bon'+(s.bons>1?'s':'')+' choix sur '+s.n+' · l’algo : '+s.algo+' sur ces mêmes matchs':'Ce mois : pas encore de choix jugé.';},
+  rang:function(r){return 'Ton rang : '+r;},manque:function(k,s){return 'Encore '+k+' choix jugé'+(k>1?'s':'')+' pour entrer au classement ('+s+').';},
+  vide:"Pas de défi pour le moment : les matchs du jour arrivent le matin. Reviens un peu plus tard !",
+  verrou:'🔒 Commencé : choix verrouillés',choisis:'Touche le joueur qui va gagner.',enreg:'✓ Choix enregistré',
+  algoP:function(n,p){return "L'algo : "+n+' à '+p+' %';},gagne:function(n,s){return 'Vainqueur : '+n+(s?' ('+s+')':'');},
+  toi:'Toi',algo:'Algo',bon:'✅',mauvais:'❌',annule:'Abandon ou forfait : ne compte pour personne.',pasChoisi:'pas de choix',
+  tete:['#','Joueur','Bons','%','vs algo'],algoLigne:'🤖 L’algo',bat:'bat l’algo',seuilTxt:function(s){return 'Classés : les joueurs d’au moins '+s+' choix jugés dans le mois. « vs algo » : l’algo sur les mêmes matchs.';},
+  personne:function(s,n){return 'Pas encore de joueur classé (il faut '+s+' choix jugés dans le mois).'+(n?' '+n+' joueur'+(n>1?'s':'')+' en course.':'');},
+  err:{connexion:'Connecte-toi pour jouer.',non_verifie:"Confirme d'abord ton adresse e-mail.",commence:'Trop tard : le match a commencé.',pseudo:'Pseudo : 3 à 20 lettres ou chiffres.',defaut:'Erreur, réessaie.'},
+  pied:"Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Pour être aidé : 09 74 75 13 13 (appel non surtaxé).",
+  reglement:["Organisateur : Game Set Algo, l'éditeur indiqué dans les mentions légales du site.",
+   "Participation gratuite et sans obligation d'achat, réservée aux personnes majeures, avec un compte confirmé. Un seul compte par personne.",
+   "Chaque jour, 5 matchs ATP, WTA ou Challenger sont choisis par une règle fixe : les plus belles affiches (somme des Elo des deux joueurs), sans les matchs ITF ni le match offert du jour. La confiance de l'algo n'entre jamais dans ce choix.",
+   "Le joueur choisit le vainqueur de chaque match. Il peut changer d'avis jusqu'au début du match ; ensuite le choix est verrouillé (heure du serveur). Un abandon ou un forfait ne compte pour personne.",
+   "L'algo joue les mêmes matchs : son choix est son pronostic figé au début du match, celui du bilan public.",
+   "Classement du mois (heure de Paris), réservé aux joueurs d'au moins 30 choix jugés dans le mois : d'abord le % de bons choix, puis le nombre de bons choix, puis le nombre de choix.",
+   "Lot : le premier du classement qui a plus de bons choix que l'algo sur les mêmes matchs gagne une semaine d'accès Plus (un abonné reçoit une semaine en plus). Si personne ne bat l'algo, il n'y a pas de lot. Le lot n'est ni échangeable ni remboursable ; il est donné dans les 7 jours suivant la fin du mois et le gagnant est prévenu par e-mail.",
+   "Seul le pseudo apparaît dans le classement, jamais l'adresse e-mail. Plusieurs comptes pour une même personne, des choix automatisés ou un pseudo injurieux entraînent l'exclusion.",
+   "Ce jeu n'est pas un pari : il n'y a aucune mise et aucun gain d'argent.",
+   "L'organisateur peut faire évoluer ou arrêter le jeu ; la version en vigueur est celle affichée ici. Version du 29/11/2026."]},
+ en:{titre:'🏟️ Arena · Beat the algo',intro:'Every day, pick the winner of 5 matches. The algo plays too. Beat it over the month and win a week of Plus access. Free, no stake.',
+  jour:function(d){return "Today's 5 matches"+(d?' · '+d:'');},classement:function(m){return 'Ranking for '+m;},recents:'Latest results',regl:'Rules',
+  site:"Today's predictions",mentions:'Legal notice',
+  compte:'To play, you need a free account (an email address is enough).',creer:'Create my free account',cx:'Sign in',
+  verif:'First confirm your address: click the link we emailed you.',pseudo:'Your nickname (shown in the ranking)',changer:'Change',ok_ps:'Nickname saved.',
+  score:function(s){return s.n?'This month: '+s.bons+' right out of '+s.n+' · the algo: '+s.algo+' on the same matches':'This month: no judged pick yet.';},
+  rang:function(r){return 'Your rank: '+r;},manque:function(k,s){return k+' more judged pick'+(k>1?'s':'')+' to enter the ranking ('+s+').';},
+  vide:"No challenge right now: today's matches arrive in the morning. Come back a bit later!",
+  verrou:'🔒 Started: picks locked',choisis:'Tap the player who will win.',enreg:'✓ Pick saved',
+  algoP:function(n,p){return 'The algo: '+n+' at '+p+'%';},gagne:function(n,s){return 'Winner: '+n+(s?' ('+s+')':'');},
+  toi:'You',algo:'Algo',bon:'✅',mauvais:'❌',annule:'Retirement or walkover: counts for no one.',pasChoisi:'no pick',
+  tete:['#','Player','Right','%','vs algo'],algoLigne:'🤖 The algo',bat:'beats the algo',seuilTxt:function(s){return 'Ranked: players with at least '+s+' judged picks this month. "vs algo": the algo on the same matches.';},
+  personne:function(s,n){return 'No ranked player yet ('+s+' judged picks needed this month).'+(n?' '+n+' player'+(n>1?'s':'')+' in the race.':'');},
+  err:{connexion:'Sign in to play.',non_verifie:'First confirm your email address.',commence:'Too late: the match has started.',pseudo:'Nickname: 3 to 20 letters or digits.',defaut:'Error, try again.'},
+  pied:'This site gives no betting advice. Sports betting is forbidden to minors. For help in France: 09 74 75 13 13 (standard rate).',
+  reglement:['Organiser: Game Set Algo, the publisher named in the site’s legal notice.',
+   'Free entry, no purchase necessary, for adults with a confirmed account. One account per person.',
+   'Every day, 5 ATP, WTA or Challenger matches are chosen by a fixed rule: the biggest matchups (sum of both players’ Elo), excluding ITF matches and the free match of the day. The algo’s confidence never plays a part in this choice.',
+   'The player picks the winner of each match and can change their mind until the match starts; the pick is then locked (server time). A retirement or walkover counts for no one.',
+   'The algo plays the same matches: its pick is its prediction frozen at the start of the match, the one in the public record.',
+   'Monthly ranking (Paris time), for players with at least 30 judged picks in the month: first the % of right picks, then the number of right picks, then the number of picks.',
+   'Prize: the top-ranked player with more right picks than the algo on the same matches wins one week of Plus access (a subscriber gets one extra week). If nobody beats the algo, there is no prize. The prize cannot be exchanged or refunded; it is given within 7 days after the month ends and the winner is notified by email.',
+   'Only the nickname appears in the ranking, never the email address. Several accounts for one person, automated picks or an offensive nickname lead to exclusion.',
+   'This game is not a bet: there is no stake and no money to win.',
+   'The organiser may change or stop the game; the version shown here applies. Version of 29/11/2026.']}};
+var Q=new URLSearchParams(location.search),lang=Q.get('lang')||(/^\/en\//.test(location.pathname)?'en':'');
+try{lang=lang||localStorage.getItem('te_lang')||'';}catch(e){}
+lang=T[lang]?lang:((navigator.language||'fr').indexOf('fr')===0?'fr':'en');
+try{var th=localStorage.getItem('te_theme')||'light';if(th==='dark'||(th==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}
+var $=function(i){return document.getElementById(i);},E=null,MSG={};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pc(p){return Math.round(p*100);}
+function heure(d){var x=new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(d)?d:d+'Z');return isNaN(x)?'':x.toLocaleTimeString(lang==='fr'?'fr-FR':'en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'});}
+function jourTxt(j){if(!j)return '';var x=new Date(j+'T12:00:00Z');return x.toLocaleDateString(lang==='fr'?'fr-FR':'en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Paris'});}
+function moisTxt(m){var x=new Date(m+'-15T12:00:00Z');return x.toLocaleDateString(lang==='fr'?'fr-FR':'en-GB',{month:'long',year:'numeric',timeZone:'Europe/Paris'});}
+function stat(k){try{if(/(^|\.)gamesetalgo\.com$/.test(location.hostname)&&navigator.sendBeacon){var o={e:{},h:1,l:lang};o.e[k]=1;navigator.sendBeacon('/stats/evt',new Blob([JSON.stringify(o)],{type:'application/json'}));}}catch(e){}}
+function api(p,b){return fetch('/arena/api/'+p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),cache:'no-store'}:{cache:'no-store'}).then(function(r){return r.json();}).catch(function(){return {ok:false,erreur:'defaut'};});}
+function err(e){var L=T[lang].err;return L[e]||L.defaut;}
+function textes(){var L=T[lang];document.documentElement.lang=lang;document.title=L.titre.replace('🏟️ ','')+' · Game Set Algo';
+  $('titre').textContent=L.titre;$('intro').textContent=L.intro;$('h-rec').textContent=L.recents;$('h-regl').textContent=L.regl;$('pied').textContent=L.pied;
+  $('regl').innerHTML='<ol>'+L.reglement.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol>';$('l-site').textContent=L.site;$('l-mentions').textContent=L.mentions;
+  $('b-lang').textContent=lang==='fr'?'EN':'FR';$('l-acc').setAttribute('href',lang==='fr'?'/':'/?lang=en');$('l-site').setAttribute('href',lang==='fr'?'/':'/?lang=en');}
+function rendMoi(){var L=T[lang],M=E.moi,z=$('moi');
+  if(!M){z.innerHTML='<p style="margin:0 0 10px">'+esc(L.compte)+'</p><a class="btn go" href="/?compte=inscription'+(lang==='en'?'&lang=en':'')+'">'+esc(L.creer)+'</a> <a class="btn" href="/?compte=connexion'+(lang==='en'?'&lang=en':'')+'">'+esc(L.cx)+'</a>';return;}
+  if(!M.verifie){z.innerHTML='<p style="margin:0">'+esc(L.verif)+'</p>';return;}
+  var s=M.mois,seuil=E.classement.seuil,info=M.rang?L.rang(M.rang):(s.n<seuil?L.manque(seuil-s.n,seuil):'');
+  z.innerHTML='<label for="ps" class="note">'+esc(L.pseudo)+'</label><div style="display:flex;gap:8px;align-items:center;margin:4px 0 10px"><input type="text" id="ps" maxlength="20"><button class="btn" type="button" id="b-ps">'+esc(L.changer)+'</button></div>'
+    +'<p style="margin:0"><b>'+esc(L.score(s))+'</b></p>'+(info?'<p class="note" style="margin:4px 0 0">'+esc(info)+'</p>':'')+'<p class="note" id="ps-msg" role="status" style="margin:4px 0 0"></p>';
+  $('ps').setAttribute('placeholder',M.pseudo);$('ps')['value']=M.pseudo;
+  $('b-ps').addEventListener('click',function(){var v=$('ps')['value'];api('pseudo',{pseudo:v}).then(function(o){$('ps-msg').textContent=o.ok?L.ok_ps:err(o.erreur);if(o.ok){E.moi.pseudo=o.pseudo;}});});}
+function ligne(m){var L=T[lang],h=m.home,a=m.away,joue=!!E.moi&&E.moi.verifie,bloque=m.commence||!joue;
+  var b=function(k,n){return '<button type="button" data-uid="'+esc(m.uid)+'" data-c="'+k+'" aria-pressed="'+(m.choix===k)+'"'+(bloque?' disabled':'')+'>'+esc(n)+'</button>';};
+  var res='';
+  if(m.annule)res='<p class="res note">'+esc(L.annule)+'</p>';
+  else if(m.gagnant){var w=m.gagnant==='home'?h:a,al=m.algo==='home'?h:a;
+    res='<p class="res">'+esc(L.gagne(w,m.score))+'<br>'+esc(L.toi)+' : '+(m.choix?(m.choix===m.gagnant?L.bon:L.mauvais):esc(L.pasChoisi))+' · '+esc(L.algo)+' ('+esc(al)+(typeof m.p_home==='number'?', '+pc(m.algo==='home'?m.p_home:1-m.p_home)+(lang==='fr'?' %':'%'):'')+') : '+(m.algo===m.gagnant?L.bon:L.mauvais)+'</p>';}
+  else if(m.commence)res='<p class="res">'+esc(L.verrou)+(typeof m.p_home==='number'?' · '+esc(L.algoP(m.p_home>=.5?h:a,pc(m.p_home>=.5?m.p_home:1-m.p_home))):'')+'</p>';
+  else if(MSG[m.uid])res='<p class="res ok">'+esc(MSG[m.uid])+'</p>';
+  return '<div class="m"><div class="t">'+esc(m.tournoi||'')+' · '+esc(m.circuit==='CH'?'Challenger':m.circuit||'')+' · '+esc(heure(m.debut))+'</div><div class="duo">'+b('home',h)+b('away',a)+'</div>'+res+'</div>';}
+function rendJour(){var L=T[lang];$('h-jour').textContent=L.jour(jourTxt(E.jour));
+  $('jour').innerHTML=E.matchs.length?(E.moi&&E.moi.verifie&&E.matchs.some(function(m){return !m.commence;})?'<p class="note" style="margin:0 0 4px">'+esc(L.choisis)+'</p>':'')+E.matchs.map(ligne).join(''):'<p class="note" style="margin:0">'+esc(L.vide)+'</p>';}
+function rendClassement(){var L=T[lang],C=E.classement,mine=E.moi&&E.moi.pseudo;$('h-class').textContent=L.classement(moisTxt(C.mois));
+  var t=L.tete,pct=function(b,n){return n?pc(b/n)+(lang==='fr'?' %':'%'):'—';};
+  var algo='<tr class="algo"><td></td><td>'+esc(L.algoLigne)+'</td><td class="n">'+C.algo.bons+'/'+C.algo.n+'</td><td class="n">'+pct(C.algo.bons,C.algo.n)+'</td><td class="n"></td></tr>';
+  var rows=C.joueurs.map(function(x){return '<tr'+(E.moi&&E.moi.rang===x.rang?' class="moi"':'')+'><td>'+x.rang+'</td><td>'+esc(x.pseudo)+(x.plus?' <small>★</small>':'')+'</td><td class="n">'+x.bons+'/'+x.n+'</td><td class="n">'+pct(x.bons,x.n)+'</td><td class="n">'+(x.bat?'<span class="ok">'+esc(L.bat)+'</span>':x.algo+'/'+x.n)+'</td></tr>';}).join('');
+  $('classement').innerHTML='<table><thead><tr>'+t.map(function(x,i){return '<th'+(i>1?' class="n"':'')+'>'+esc(x)+'</th>';}).join('')+'</tr></thead><tbody>'+algo+rows+'</tbody></table>'
+    +(C.joueurs.length?'':'<p class="note">'+esc(L.personne(C.seuil,C.en_course))+'</p>')+'<p class="note" style="margin:8px 0 0">'+esc(L.seuilTxt(C.seuil))+'</p>';void mine;}
+function rendRecents(){var L=T[lang],R=E.recents||[];$('h-rec').hidden=!R.length;$('recents').hidden=!R.length;
+  $('recents').innerHTML=R.map(function(m){var w=m.gagnant==='home'?m.home:m.away;return '<div class="m"><div class="t">'+esc(jourTxt(m.jour))+' · '+esc(m.tournoi||'')+'</div><div>'+esc(m.home)+' – '+esc(m.away)+'</div>'
+    +(m.annule?'<p class="res note">'+esc(L.annule)+'</p>':'<p class="res">'+esc(L.gagne(w))+' · '+esc(L.toi)+' : '+(m.choix?(m.choix===m.gagnant?L.bon:L.mauvais):esc(L.pasChoisi))+' · '+esc(L.algo)+' : '+(m.algo===m.gagnant?L.bon:L.mauvais)+'</p>')+'</div>';}).join('');}
+function rendre(){if(!E)return;rendMoi();rendJour();rendClassement();rendRecents();}
+function charger(){return api('etat').then(function(o){if(o&&o.ok){E=o;rendre();}else $('jour').innerHTML='<p class="note">'+esc(err(o&&o.erreur))+'</p>';});}
+document.addEventListener('click',function(ev){var x=ev.target.closest('.duo button');if(!x||x.disabled)return;
+  var uid=x.getAttribute('data-uid'),c=x.getAttribute('data-c'),m=E.matchs.find(function(y){return y.uid===uid;});if(!m)return;
+  var nouveau=m.choix===c?null:c;x.parentNode.querySelectorAll('button').forEach(function(b){b.disabled=true;});
+  api('choix',{uid:uid,c:nouveau}).then(function(o){if(o.ok){m.choix=o.c||undefined;MSG[uid]=o.c?T[lang].enreg:'';stat('arena_choix');}else{MSG[uid]='';if(o.erreur==='commence')m.commence=true;alert(err(o.erreur));}rendJour();});});
+$('b-lang').addEventListener('click',function(){lang=lang==='fr'?'en':'fr';try{localStorage.setItem('te_lang',lang);}catch(e){}textes();rendre();});
+textes();charger();stat('arena');
+setInterval(function(){if(document.visibilityState==='visible')charger();},120000);
+})();
+</script>
+</body>
+</html>
