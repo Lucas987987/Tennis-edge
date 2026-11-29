@@ -24,6 +24,7 @@ INUTILES_MATCH = ('distribution_scores', 'distribution_reste', 'feuille_prevue_b
                   'horodatage', 'scores_simules', 'scores_source', 'salle_appliquee', 'commence_garde', 'salle_brut')
 INUTILES_HAUT = ('qualite_horodatages', 'styles_descriptifs_source', 'bilan_lignes')
 PLUS = ('bilan', 'bilan_30j', 'journal_changements', 'validation_fiabilite')
+APRES_DETAIL = ('ecarts', 'prevu')      # 573 : détail du bilan après match, chargé après le premier affichage
 # 23/11/2026 (paquet 380, Lucas) : sections internes (journal des changements, suivi de la fiabilité, données de service,
 # calibration) — jamais dans les fichiers des visiteurs ni des abonnés ; site_admin.json, servi au seul administrateur
 INTERNES = ('journal_changements', 'validation_fiabilite', 'desaccords', 'qualite_donnees', 'rejoue')
@@ -64,6 +65,13 @@ def decouper(doc):
     site['matchs'] = [{k: v for k, v in m.items() if k not in INUTILES_MATCH} for m in doc.get('matchs') or []]
     site['_plus'] = 'site_plus.json'
     plus = {k: doc[k] for k in PLUS if k in doc and k not in INTERNES}
+    # 29/11/2026 (paquet 573, Lucas : « vitesse de l'accueil ») : le bilan après match (2/3 des données) arrive au premier
+    # affichage sans le détail « prévu contre réel » (le résultat, lui, y reste : matchs terminés, score) ; le détail
+    # complet suit dans site_plus.json, chargé juste après le premier affichage.
+    if isinstance(doc.get('apres_match'), dict):
+        site['apres_match'] = {u: {k: v for k, v in b.items() if k not in APRES_DETAIL} if isinstance(b, dict) else b
+                               for u, b in doc['apres_match'].items()}
+        plus['apres_match'] = doc['apres_match']
     for kb in ('bilan', 'bilan_30j'):
         if isinstance(plus.get(kb), dict) and 'calibration' in plus[kb]:
             plus[kb] = {k: v for k, v in plus[kb].items() if k != 'calibration'}

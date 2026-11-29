@@ -135,9 +135,10 @@ export async function prive(req, env, nom) {
 // 377 : fichiers réservés à l'accès Plus ; sans accès, la version libre (jamais le fichier complet, même en secours)
 export const RESERVES = Object.freeze({ '/site.json': 'site.json', '/donnees.json': 'donnees.json', '/site_admin.json': 'site_admin.json',
   '/tt.json': 'tt.json',   // 499 : tennis de table (tennis_de_table/pronostics_tt.py, envoyé directement à R2)
-  '/bad.json': 'bad.json' });   // 520 : badminton (badminton/pronostics_badminton.py, envoyé directement à R2)
-// 499 : version libre de chaque fichier réservé (par défaut celle du tennis)
-export const LIBRES = Object.freeze({ '/tt.json': 'tt_libre.json', '/bad.json': 'bad_libre.json' });
+  '/bad.json': 'bad.json',   // 520 : badminton (badminton/pronostics_badminton.py, envoyé directement à R2)
+  '/tableau_ao.json': 'tableau_ao.json' });   // 573 : l'Open d'Australie simulé en entier (simulateur/tableau_tournoi.py)
+// 499 : version libre de chaque fichier réservé (par défaut celle du tennis) ; 573 : tableau, top 3 seulement
+export const LIBRES = Object.freeze({ '/tt.json': 'tt_libre.json', '/bad.json': 'bad_libre.json', '/tableau_ao.json': 'tableau_ao_libre.json' });
 export async function accesPlus(req, env) {
   if (await autorise(req, env)) return true;
   const u = await utilisateur(req, env);
@@ -149,7 +150,7 @@ export async function accesAdmin(req, env) {
   return estAdmin(await utilisateur(req, env));
 }
 async function reserve(req, chemin, env) {
-  const admin = chemin !== '/site.json' && chemin !== '/tt.json' && chemin !== '/bad.json' && await accesAdmin(req, env);
+  const admin = chemin !== '/site.json' && chemin !== '/tt.json' && chemin !== '/bad.json' && chemin !== '/tableau_ao.json' && await accesAdmin(req, env);
   const plus = admin || await accesPlus(req, env);
   // /donnees.json complet (avec les sections internes) : administrateur seulement ; un abonné reçoit site.json
   const f = chemin === '/site_admin.json' ? (admin ? 'site_admin.json' : null)

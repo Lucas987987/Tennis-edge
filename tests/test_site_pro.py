@@ -33,7 +33,8 @@ def test_les_champs_retires_ne_sont_jamais_lus_par_la_page():
 
 
 def test_la_page_lit_site_json_puis_le_reste_et_garde_donnees_json_en_secours():
-    assert "lireJson('site.json').catch(() => lireJson('donnees.json'))" in PAGE
+    assert "((window.__SITE0 && window.__SITE0.p) || lireJson('site.json')).catch(() => lireJson('donnees.json'))" in PAGE   # 573 : demande partie dès le début de la page
+    assert 'window.__SITE0={v:v,p:fetch("site.json?v="+v)' in PAGE
     assert 'function chargerPlus()' in PAGE and 'chargerPlus();' in PAGE
     # les images et vidéos (cartes, bilan, projections) gardent le fichier complet
     assert re.search(r"MODE_IMAGE \? lireJson\('donnees.json'\)", PAGE)

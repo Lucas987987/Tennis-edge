@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0E0A24">
+<script>/* 29/11/2026 (paquet 573, Lucas : « vitesse de l'accueil ») — les données des matchs sont demandées dès le début de la page, en même temps que le script et la feuille de style (avant : seulement après leur exécution) */(function(){try{var q=new URLSearchParams(location.search);if(q.get("video")||q.get("carte")||q.get("bilan")||q.get("semaine")||q.get("projections")||!window.fetch)return;var v=Math.floor(Date.now()/60000);window.__SITE0={v:v,p:fetch("site.json?v="+v).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})};window.__SITE0.p.catch(function(){});}catch(e){}})();</script>
 <script>/* 07/11/2026 (paquet 217) — thème clair / sombre, appliqué avant l'affichage */(function(){try{var q=new URLSearchParams(location.search);if(q.get("video")||q.get("carte")||q.get("bilan")||q.get("semaine"))return;var v=localStorage.getItem("te_theme")||"light";var d=v==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v;document.documentElement.setAttribute("data-theme",d==="light"?"light":"dark");}catch(e){}})();</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230E0A24'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23D4FF3A'/%3E%3Cpath d='M17 20c12 4 12 20 0 24M47 20c-12 4-12 20 0 24' fill='none' stroke='%230E0A24' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest?v=571"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=571"><link rel="icon" href="icone-192.png?v=571">
@@ -1300,6 +1301,10 @@ const T = {
     connexion:'Connecte-toi d’abord.', mdp_faux:'Mot de passe actuel incorrect.', robot:'Vérification anti-robots non passée : réessaie.'},
   cp_t_mdp:'Changer de mot de passe', cp_mdp_ancien:'Mot de passe actuel', cp_mdp_nouveau:'Nouveau mot de passe (8 caractères minimum)',
   cp_go_mdp:'Enregistrer', cp_mdp_ok:'Mot de passe changé. Tes autres appareils sont déconnectés.', cp_l_mdp:'Changer de mot de passe',
+  pr_t:'🎁 Parraine un ami', pr_txt:n=>`Ton ami crée son compte avec ton lien et confirme son adresse : vous recevez chacun une semaine d'accès Plus. Jusqu'à ${n} amis récompensés par mois.`,
+  pr_partager:'Partager mon lien', pr_copie:'Lien copié ✓', pr_compte:(n,s)=>`${n} ami${n>1?'s':''} inscrit${n>1?'s':''} · ${s} semaine${s>1?'s':''} gagnée${s>1?'s':''}`,
+  pr_msg:"Je suis les pronostics de l'algo de tennis Game Set Algo. Inscris-toi avec mon lien : on gagne chacun une semaine d'accès Plus.",
+  pr_invite:"Un ami t'invite : crée ton compte gratuit et confirme ton adresse, vous recevez chacun une semaine d'accès Plus.",
   nt_titre:'🔔 Notifications des favoris', nt_txt:'Sur ce téléphone : le matin quand tes favoris jouent, le début du match, chaque break, chaque set et le résultat (avec ce que l\'algo avait annoncé).',
   nt_activer:'Activer les notifications', nt_ok:'Activées sur cet appareil.', nt_tester:'Envoyer un test', nt_desactiver:'Désactiver sur cet appareil',
   nt_plus:'Réservé aux abonnés Plus.', nt_ios:'Sur iPhone : ajoute d\'abord le site à l\'écran d\'accueil (Partager → Sur l\'écran d\'accueil), puis ouvre-le depuis son icône.',
@@ -1700,6 +1705,10 @@ const T = {
     connexion:'Log in first.', mdp_faux:'Current password is incorrect.', robot:'Anti-bot check failed: please try again.'},
   cp_t_mdp:'Change password', cp_mdp_ancien:'Current password', cp_mdp_nouveau:'New password (at least 8 characters)',
   cp_go_mdp:'Save', cp_mdp_ok:'Password changed. Your other devices have been logged out.', cp_l_mdp:'Change password',
+  pr_t:'🎁 Invite a friend', pr_txt:n=>`Your friend creates an account with your link and confirms their address: you each get a week of Plus access. Up to ${n} friends rewarded per month.`,
+  pr_partager:'Share my link', pr_copie:'Link copied ✓', pr_compte:(n,s)=>`${n} friend${n!==1?'s':''} signed up · ${s} week${s!==1?'s':''} earned`,
+  pr_msg:'I follow the tennis algo predictions on Game Set Algo. Sign up with my link: we each get a week of Plus access.',
+  pr_invite:'A friend invited you: create your free account and confirm your address, you each get a week of Plus access.',
   nt_titre:'🔔 Favourites notifications', nt_txt:'On this phone: in the morning when your favourites play, the start of the match, every break, every set and the result (with what the algo had said).',
   nt_activer:'Turn on notifications', nt_ok:'On for this device.', nt_tester:'Send a test', nt_desactiver:'Turn off on this device',
   nt_plus:'For Plus members.', nt_ios:'On iPhone: first add the site to your Home Screen (Share → Add to Home Screen), then open it from its icon.',
@@ -3804,6 +3813,7 @@ function Arcade(root, m, opts){
 
 /* ───────────── rendu de la page ───────────── */
 let D = null, nRes = 12, circBilan = 'TOUS', nListe = 30, borne = null;
+let JETON_BORNE = 0;                                                // 573 : borne montée après le premier affichage
 let selectionId = null, circuit = 'TOUS', recherche = '', fiabNiv = 'TOUS';
 function boutonSon(){
   const b = document.getElementById('b-son'), on = Bruit.actif;
@@ -4309,6 +4319,7 @@ document.addEventListener('click', e=>{
 function rendMdj(){
   const zone = document.getElementById('mdj-zone');
   if (borne) { borne.stop(); borne = null; }
+  JETON_BORNE++;                                                    // 573 : une borne encore en attente ne se monte plus
   const idJour = D.match_du_jour && D.match_du_jour.uid;
   const demande = matchDemande();
   let id = demande || selectionId || idJour, m = D.matchs.find(x=>x.uid===id && (x.simulation || x.verrou));
@@ -4413,7 +4424,11 @@ function rendMdj(){
   brancherQuestion(m);
   brancherVideo(m);
   tiroirsFiche(m);
-  if (m.simulation){
+  // 573 (Lucas : « vitesse de l'accueil ») : la borne (l'animation du match) se monte juste APRÈS le premier affichage
+  // de la fiche : le % et le match apparaissent d'abord, l'animation suit dans la foulée.
+  const jeton = JETON_BORNE;
+  const monterBorne = () => {
+    if (jeton !== JETON_BORNE || !document.getElementById('borne')) return;
     const fin = document.getElementById('final');
     const bA = document.getElementById('b-accel'), bF = document.getElementById('b-fin');
     borne = Arcade(document.getElementById('borne'), m, { duree: 24, son: Bruit.jouer,
@@ -4424,6 +4439,9 @@ function rendMdj(){
         fin.textContent = t('gagne_sim', S.vainqueur===0 ? m.home : m.away, scoreTxt(S, S.vainqueur===1)); } });
     document.getElementById('b-accel').onclick = () => borne.accelerer();
     document.getElementById('b-fin').onclick = () => borne.finir();
+  };
+  if (m.simulation){
+    if (window.requestAnimationFrame) requestAnimationFrame(() => setTimeout(monterBorne, 0)); else monterBorne();
   }
 }
 // 08/11/2026 (paquet 218) — TIROIRS : chaque bloc de la fiche devient un tiroir ; « Le match » et « Statistiques du match »
@@ -4492,6 +4510,12 @@ function majBoutonTiroirs(){
 var STAT = { e: {}, f: {}, m: 0, envoye: false, dernierFiche: null, vus: {}, h: false };      // var : appelable sans risque avant cette ligne
 function stat(type, n = 1){ if (!STAT) return; STAT.e[type] = (STAT.e[type] || 0) + n; }
 function statFiche(uid, verrou){ if (!STAT || !uid || STAT.dernierFiche === uid) return; STAT.dernierFiche = uid; STAT.f[uid] = (STAT.f[uid] || 0) + 1; stat(verrou ? 'fiche_verrouillee' : 'fiche'); }
+// 573 (Lucas : « vitesse de l'accueil, mesurer sur téléphone ») — temps entre l'ouverture de la page et l'affichage des
+// matchs, compté chez les vrais visiteurs en 4 tranches seulement (anonyme : un total par jour et par tranche, comme
+// les autres compteurs). Rapide < 1,5 s, moyen < 3 s, lent < 6 s, très lent au-delà.
+function vitesseAccueil(){
+  try { const ms = performance.now(); stat(ms < 1500 ? 'vitesse_rapide' : ms < 3000 ? 'vitesse_moyenne' : ms < 6000 ? 'vitesse_lente' : 'vitesse_tres_lente'); } catch(e) { /* rien */ }
+}
 function statEnvoyer(balise){
   if (!/(^|\.)gamesetalgo\.com$/.test(location.hostname)) return;
   if (!STAT.h) return;                                               // 536 : rien n'est envoyé avant un signe humain
@@ -8991,7 +9015,7 @@ function texteLegal(page, e){
 // ({ "nom": …, "adresse": …, "site": … }), obligatoire avant le premier paiement. Pas de renouvellement automatique
 // (virement), accès immédiat avec renonciation (paquet 403), tarif fondateur gardé si chaque mois est payé au plus tard
 // 7 jours après la fin du précédent. À faire relire par un juriste avant d'encaisser.
-const CGV_VERSION = '29/11/2026', FONDATEUR_DELAI_J = 7;   // 554 : + paiement par carte (Stripe)
+const CGV_VERSION = '29/11/2026', FONDATEUR_DELAI_J = 7;   // 554 : + paiement par carte (Stripe) ; 573 : + parrainage (article 12, même jour)
 function texteCgv(e, fr, x, contact, editeur, pro){
   const md = e.mediateur || {}, med = md.nom ? `${x(md.nom)}${md.adresse ? ', ' + x(md.adresse) : ''}${md.site ? ' — <a href="' + x(/^https?:\/\//.test(md.site) ? md.site : 'https://' + md.site) + '" rel="noopener">' + x(md.site) + '</a>' : ''}` : null;
   const vend = pro ? editeur : `<p>${fr ? "Les ventes ne sont pas encore ouvertes : l'identité complète du vendeur (nom, adresse, SIRET) sera publiée ici avant le premier paiement." : "Sales are not open yet: the seller's full identity (name, address, company number) will be published here before the first payment."}<br>Contact${fr ? ' ' : ''}: ${contact}</p>`;
@@ -9009,7 +9033,8 @@ function texteCgv(e, fr, x, contact, editeur, pro){
     <h3>9. Garantie légale de conformité</h3><p>Le client bénéficie de la garantie légale de conformité des contenus et services numériques (Code de la consommation, articles L224-25-12 et suivants) : en cas de défaut de conformité, il peut obtenir la mise en conformité, ou à défaut une réduction du prix ou la fin du contrat avec remboursement.</p>
     <h3>10. Données personnelles</h3><p>Elles sont traitées comme décrit dans la page <a href="#confidentialite">Confidentialité</a>. Les factures sont conservées 10 ans, comme l'impose la loi.</p>
     <h3>11. Réclamations et médiation</h3><p>Toute réclamation s'adresse d'abord par écrit à ${contact}. Si elle n'aboutit pas, le client peut saisir gratuitement le médiateur de la consommation : ${med || 'ses coordonnées seront publiées ici avant le premier paiement'}.</p>
-    <h3>12. Droit applicable</h3><p>Ces conditions relèvent du droit français. En cas de litige, le client consommateur peut saisir le tribunal de son lieu de résidence.</p>
+    <h3>12. Parrainage</h3><p>Un compte confirmé peut inviter des amis avec son lien personnel. Quand un ami crée un nouveau compte avec ce lien et confirme son adresse, le parrain et l'ami reçoivent chacun 7 jours d'accès Plus, gratuits et sans engagement (ajoutés à un accès en cours). Au plus 5 amis récompensés par mois et par parrain ; un compte créé pour soi-même ou en série n'ouvre aucun droit et peut être supprimé.</p>
+    <h3>13. Droit applicable</h3><p>Ces conditions relèvent du droit français. En cas de litige, le client consommateur peut saisir le tribunal de son lieu de résidence.</p>
     <p class="maj">Version du ${CGV_VERSION}.</p>`;
   return `<h2>Terms of sale</h2>
     <p>These terms apply to Game Set Algo Plus access sold on gamesetalgo.com to individuals acting for personal purposes. The version in force on the day of payment applies to that payment.</p>
@@ -9024,7 +9049,8 @@ function texteCgv(e, fr, x, contact, editeur, pro){
     <h3>9. Legal guarantee of conformity</h3><p>The customer benefits from the legal guarantee of conformity for digital content and services (French Consumer Code, art. L224-25-12 and following): in case of non-conformity, they can obtain conformity, or failing that a price reduction or the end of the contract with a refund.</p>
     <h3>10. Personal data</h3><p>Processed as described on the <a href="#confidentialite">Privacy</a> page. Invoices are kept for 10 years, as required by law.</p>
     <h3>11. Complaints and mediation</h3><p>Any complaint should first be sent in writing to ${contact}. If it is not resolved, the customer may refer it free of charge to the consumer mediator: ${med || 'details will be published here before the first payment'}.</p>
-    <h3>12. Governing law</h3><p>French law applies. A consumer customer may bring a dispute before the court of their place of residence.</p>
+    <h3>12. Referrals</h3><p>A confirmed account may invite friends with its personal link. When a friend creates a new account with that link and confirms their address, the referrer and the friend each get 7 days of Plus access, free and with no commitment (added to any active access). At most 5 friends rewarded per month per referrer; an account created for oneself or in bulk gives no right and may be deleted.</p>
+    <h3>13. Governing law</h3><p>French law applies. A consumer customer may bring a dispute before the court of their place of residence.</p>
     <p class="maj">Version of ${CGV_VERSION}.</p>`;
 }
 function ouvrirLegal(){
@@ -9044,6 +9070,8 @@ document.addEventListener('keydown', ev => { const box = document.getElementById
 function chargerPlus(){                                              // paquet 328 : le bas de page, après l'affichage
   if (!D || !D._plus) return;
   lireJson(D._plus).then(p => {
+    // 573 : le bilan après match complet (prévu contre réel) arrive ici ; fusionné match par match avec le premier
+    if (p && p.apres_match && D.apres_match) p.apres_match = Object.assign({}, D.apres_match, p.apres_match);
     Object.assign(D, p); delete D._plus;
     rendBilan(); rendJournal(); rendSuivi(); rendCalib(); rendPlus(); rendAtouts();
   }).catch(() => {});
@@ -9769,6 +9797,27 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rib]
   apiCompte('rib', {}).then(o => { b.disabled = false; const z = document.getElementById('rib-msg');
     if (z) z.textContent = t(o.ok ? 'rib_ok' : o.erreur === 'attente' ? 'rib_attente' : 'rib_err'); }); });
 function fermerCompte(){ document.getElementById('compte-fond').hidden = true; }
+// 29/11/2026 (paquet 573, Lucas : « parrainage ») — /?parrain=<code> : le code est retenu 30 jours et part avec
+// l'inscription ; quand l'ami confirme son adresse, chacun reçoit une semaine d'accès Plus (worker, comptes.js).
+const CLE_PARRAIN = 'gsa_parrain', CODE_PARRAIN = /^[A-HJ-NP-Z2-9]{8}$/;
+function parrainRetenu(){ try { const x = JSON.parse(localStorage.getItem(CLE_PARRAIN) || 'null'); return x && CODE_PARRAIN.test(x.c) && Date.now() - x.t < 30 * 864e5 ? x.c : null; } catch(e){ return null; } }
+function retenirParrain(){ const c = String(Q.get('parrain') || '').toUpperCase(); if (!CODE_PARRAIN.test(c)) return false;
+  try { localStorage.setItem(CLE_PARRAIN, JSON.stringify({ c, t: Date.now() })); } catch(e){ /* rien */ } return true; }
+function lienParrain(){ const p = COMPTE && COMPTE.parrainage; return p ? 'https://gamesetalgo.com/' + (L === 'en' ? '?lang=en&' : '?') + 'parrain=' + p.code : ''; }
+function blocParrainage(){
+  const p = COMPTE && COMPTE.parrainage; if (!p) return '';
+  return `<div class="parrain" style="margin:14px 0 0;padding:12px 14px;border-radius:14px;border:1px solid var(--line2);background:rgba(212,255,58,.07)">
+    <p style="margin:0 0 4px"><b>${esc(t('pr_t'))}</b></p><p style="margin:0 0 8px;font-size:.92rem">${esc(t('pr_txt', p.max_mois))}</p>
+    <input id="pr-lien" type="text" readonly value="${esc(lienParrain())}" style="width:100%;box-sizing:border-box;font:inherit;font-size:.85rem;padding:9px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--ink)">
+    <p style="margin:8px 0 0"><button type="button" class="btn go" data-pr="partager">${esc(t('pr_partager'))}</button> <span id="pr-msg" role="status" style="font-size:.85rem;color:var(--dim)"></span></p>
+    <p style="margin:6px 0 0;font-size:.85rem;color:var(--dim)">${esc(t('pr_compte', p.filleuls, p.semaines))}</p></div>`;
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-pr="partager"]'); if (!b) return;
+  const u = lienParrain(), tx = t('pr_msg'); stat('parrain_partage');
+  if (navigator.share) { navigator.share({ title: 'Game Set Algo', text: tx, url: u }).catch(() => {}); return; }
+  if (navigator.clipboard) navigator.clipboard.writeText(tx + ' ' + u).then(() => { const z = document.getElementById('pr-msg'); if (z) z.textContent = t('pr_copie'); });
+});
 function ouvrirCompte(vue, msg, ok, jeton){
   if (vue === 'inscription') stat('inscription_ouverte');           // 479
   const boite = document.getElementById('compte-boite'), fond = document.getElementById('compte-fond');
@@ -9781,6 +9830,7 @@ function ouvrirCompte(vue, msg, ok, jeton){
       <form data-form="code"><label for="cp-c">${esc(t('cp_code'))}</label><input id="cp-c" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="GSA-XXXX-XXXX-XXXX" required>
       <button type="submit" class="btn go">${esc(t('cp_go_code'))}</button></form>${m}
       ${blocMonAbonnement()}
+      ${blocParrainage()}
       ${blocMessage()}
       <div id="cp-notifs" style="margin:12px 0 0"></div>
       ${(COMPTE.factures||[]).length ? `<p style="margin:12px 0 4px"><b>${esc(t('cp_factures'))}</b></p>` + COMPTE.factures.map(n => `<a class="lien" target="_blank" rel="noopener" href="/compte/api/facture?n=${encodeURIComponent(n)}">${esc(n)}</a>`).join('') : ''}
@@ -9844,7 +9894,7 @@ function envoyerCompte(form){
       COMPTE = o.compte || COMPTE; ouvrirCompte('moi', t('cp_mdp_ok'), true);
     });
   }
-  const corps = v === 'reinit' ? { jeton: form.dataset.jeton, mdp } : v === 'oubli' ? { email: e, turnstile: jetonTurnstile() } : { email: e, mdp, turnstile: jetonTurnstile() };
+  const corps = v === 'reinit' ? { jeton: form.dataset.jeton, mdp } : v === 'oubli' ? { email: e, turnstile: jetonTurnstile() } : { email: e, mdp, turnstile: jetonTurnstile(), ...(v === 'inscription' && parrainRetenu() ? { parrain: parrainRetenu() } : {}) };
   apiCompte(v, corps).then(o => {
     if (bouton) bouton.disabled = false;
     if (v === 'inscription') return o.ok ? ouvrirCompte('message', t(o.envoye === false ? 'cp_ins_sans_mail' : 'cp_ins_ok'), o.envoye !== false) : ouvrirCompte('inscription', erreurCompte(o.erreur));
@@ -9921,6 +9971,7 @@ function brancherCompte(){
     else if (Q.get('verifier')) apiCompte('verifier', { jeton: Q.get('verifier') }).then(r => r.ok ? location.replace(location.pathname + '?bienvenue=1') : ouvrirCompte('message', erreurCompte(r.erreur)));
     else if (Q.get('reinit')) ouvrirCompte('reinit', '', false, Q.get('reinit'));
     else if (traiterSuivre()) { /* 546 : « Suivre ce joueur » venu d'une page joueur */ }
+    else if (retenirParrain() && !COMPTE) { stat('parrain_lien'); ouvrirCompte('inscription', t('pr_invite'), true); }   // 573
     else if (Q.get('bienvenue')) { const bv = Q.get('bienvenue'); ouvrirCompte('message', t(bv === 'reinit' ? 'cp_reinit_ok' : bv === 'code' ? 'cp_code_ok' : 'cp_bienvenue'), true); history.replaceState(null, '', location.pathname); }
   });
 }
@@ -9964,10 +10015,11 @@ document.getElementById('b-installer').addEventListener('click', () => {
 });
 const CLE_DONNEES = Math.floor(Date.now() / 60000);
 const lireJson = f => fetch(f + '?v=' + CLE_DONNEES).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-(MODE_IMAGE ? lireJson('donnees.json') : lireJson('site.json').catch(() => lireJson('donnees.json'))).then(d=>{
+// 573 : la demande partie dès le début de la page (même adresse, même minute) est reprise ; sinon, comme avant
+(MODE_IMAGE ? lireJson('donnees.json') : ((window.__SITE0 && window.__SITE0.p) || lireJson('site.json')).catch(() => lireJson('donnees.json'))).then(d=>{
   D = d;
   selectionId = matchDemande() || (D.match_du_jour && D.match_du_jour.uid);
-  if (Q.get('semaine')) modeSemaine(); else if (Q.get('bilan')) modeBilan(); else if (Q.get('projections')) modeProjections(); else if (Q.get('carte')) modeCarte(); else if (Q.get('video')) modeVideo(); else { rendTout(); demarrerLive(); chargerPlus(); ouvrirLegal(); }
+  if (Q.get('semaine')) modeSemaine(); else if (Q.get('bilan')) modeBilan(); else if (Q.get('projections')) modeProjections(); else if (Q.get('carte')) modeCarte(); else if (Q.get('video')) modeVideo(); else { rendTout(); vitesseAccueil(); demarrerLive(); chargerPlus(); ouvrirLegal(); }
 }).catch(()=>{ document.getElementById('mdj-zone').innerHTML = '<div class="panel empty">Données indisponibles / Data unavailable.</div>'; });
 })();
 </script>

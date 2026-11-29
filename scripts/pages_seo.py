@@ -474,6 +474,16 @@ ul.fj-l a{color:var(--ink);text-decoration:none;font-weight:600}ul.fj-l small{di
 .gc-col h3{margin-top:0}.gc-top{list-style:none;padding:0;margin:0}.gc-top li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line)}.gc-top li:last-child{border:0}
 .gc-top small{display:block;color:var(--dim);font-size:.8rem}.gc-r{font-family:Bungee,system-ui;min-width:1.6em;color:var(--dim)}
 .gc-algo{margin:0;padding-left:1.2em}.gc-algo li{margin:4px 0}
+/* 573 : le tournoi simulé en entier */
+.gc-sim h3{margin:14px 0 6px}.gc-sim h3:first-child{margin-top:0}.gc-sim-t{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.gc-sim table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums}
+.gc-sim th,.gc-sim td{padding:6px 3px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.gc-sim th:first-child,.gc-sim td:first-child{text-align:left;position:sticky;left:0;background:var(--panel);white-space:normal;min-width:7.5em;max-width:10em;padding-right:6px}
+.gc-sim .gc-tete{font-style:normal;color:var(--dim);font-size:.85em}.gc-en{margin:0 0 4px;font-size:.78rem;color:var(--dim)}
+.gc-sim th{font-size:.72rem;font-weight:600;color:var(--dim)}.gc-sim small{color:var(--dim)}
+.gc-sim .gc-ti{font-weight:700}.gc-sim .gc-out{opacity:.5}.gc-sim .gc-top b{margin-left:auto;font-family:Bungee,system-ui;font-weight:400}
+.gc-voir{margin:8px 0 0;background:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:inherit;font:inherit;cursor:pointer}
+.gc-sim-p{margin:12px 0 6px;font-weight:600}
 .gc-dec b{font-family:Bungee,system-ui;font-weight:400;font-size:1.5rem;line-height:1;color:#D4FF3A}.gc-dec span{font-size:.9rem;color:#F4F1FF}
 @media(min-width:640px){.gc-hero .mascotte{width:156px;height:156px}}
 .mascotte{animation:mas-flotte 4.5s ease-in-out infinite}@keyframes mas-flotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
@@ -1162,7 +1172,9 @@ GRANDS_CHELEMS = [
      # (AO 2026) : Carlos Alcaraz (bat Novak Djokovic) et Elena Rybakina (bat Aryna Sabalenka 6-4 4-6 6-4).
      'qualifs_utc': '2027-01-11T00:00:00Z', 'tableau_utc': '2027-01-17T00:00:00Z', 'fin_utc': '2027-01-31T13:00:00Z',
      'finale_f': '2027-01-30', 'finale_h': '2027-01-31', 'heures': ('1 h', '9 h', '00:00', '08:00'), 'court': 'Rod Laver Arena',
-     'tenants_an': 2026, 'tenants': [('H', 'Carlos Alcaraz', 'Novak Djokovic', ''), ('F', 'Elena Rybakina', 'Aryna Sabalenka', '6-4 4-6 6-4')]},
+     'tenants_an': 2026, 'tenants': [('H', 'Carlos Alcaraz', 'Novak Djokovic', ''), ('F', 'Elena Rybakina', 'Aryna Sabalenka', '6-4 4-6 6-4')],
+     # 573 : le tournoi simulé en entier (simulateur/tableau_tournoi.py) ; complet pour Plus, top 3 pour les autres
+     'tableau': '/tableau_ao.json'},
 ]
 GC_T = {
     'fr': {'titre': '{n} : les pronostics de l\'algo, match par match', 'h1': '{n} : les pronostics de l\'algo',
@@ -1192,7 +1204,16 @@ GC_T = {
            'suivre_s': "Les mieux classés aujourd'hui, avec leur saison. Information descriptive : elle ne change pas le % de l'algo.",
            'ligne': '{v}-{d} cette saison', 'titres': ' · {n} titre{s}', 'algo_t': "Ce que l'algo fera pendant le tournoi",
            'algo': ('Chaque match du tableau simulé 20 000 fois, point par point', 'Le % de chaque match publié avant qu\'il commence pour les abonnés Plus, '
-                    'et public pour tous dès qu\'il commence', 'Le match du jour offert à tous', 'Un bilan public du tournoi, erreurs comprises')},
+                    'et public pour tous dès qu\'il commence', 'Le match du jour offert à tous', 'Un bilan public du tournoi, erreurs comprises'),
+           'sim_t': 'Le tournoi simulé en entier',
+           'sim_s': "Le tableau sort vers le 15 janvier. L'algo calculera alors, pour chaque joueur, ses chances d'atteindre chaque "
+                    "tour et de gagner le titre : chaque rencontre possible avec le % de l'algo, puis le tableau entier. Le top 3 "
+                    "pour tous, les 128 joueurs et joueuses pour les abonnés Plus. Mis à jour après chaque match.",
+           'sim_x': {'ATP': 'Messieurs', 'WTA': 'Dames', 'joueur': 'Joueur', 'cols': ['2e t.', '3e t.', '8es', '¼', '½', 'Finale', 'Titre'],
+                     'titre': 'chances de titre', 'tout': 'Voir les 128', 'moins': 'Voir moins',
+                     'plus': 'Les 128 joueurs, tour par tour, avec Plus', 'plus_cta': 'Découvrir Plus',
+                     'partiel': 'Calcul en cours : chiffres provisoires, complétés au prochain passage.',
+                     'maj': 'Mis à jour le', 'lien': '/#plus', 'elimine': 'éliminé', 'en': "Chances en % d'atteindre chaque tour (¼ : quarts, ½ : demies)"}},
     'en': {'titre': '{n}: the algorithm\'s predictions, match by match', 'h1': '{n}: the algorithm\'s predictions',
            'desc': '{n}: the win % of every match from an independent algorithm, the tournament record and every result, '
                    'misses included.',
@@ -1221,7 +1242,16 @@ GC_T = {
            'ligne': '{v}-{d} this season', 'titres': ' · {n} title{s}', 'algo_t': 'What the algo will do during the tournament',
            'algo': ('Every main-draw match simulated 20,000 times, point by point', 'Each match\'s % published before it starts for Plus '
                     'subscribers, and public for everyone once it starts', 'The match of the day free for everyone',
-                    'A public record of the tournament, misses included')},
+                    'A public record of the tournament, misses included'),
+           'sim_t': 'The whole tournament simulated',
+           'sim_s': "The draw comes out around 15 January. The algo will then calculate, for every player, their chances of reaching "
+                    "each round and winning the title: every possible match with the algo's %, then the whole draw. The top 3 for "
+                    "everyone, all 128 players for Plus subscribers. Updated after every match.",
+           'sim_x': {'ATP': 'Men', 'WTA': 'Women', 'joueur': 'Player', 'cols': ['R2', 'R3', 'R16', 'QF', 'SF', 'F', 'Title'],
+                     'titre': 'title chances', 'tout': 'See all 128', 'moins': 'See less',
+                     'plus': 'All 128 players, round by round, with Plus', 'plus_cta': 'Discover Plus',
+                     'partiel': 'Calculation in progress: provisional figures, completed on the next run.',
+                     'maj': 'Updated', 'lien': '/?lang=en#plus', 'elimine': 'out', 'en': 'Chances in % of reaching each round'}},
 }
 
 
@@ -1233,6 +1263,24 @@ GC_JS = ("(function(){var x=document.querySelector('.gc-cd');if(!x)return;var c=
          "if(k>1){n.hidden=true;return false;}n.hidden=false;var s=Math.max(0,Math.floor((c[k]-m)/1000));"
          "b[0].textContent=Math.floor(s/86400);b[1].textContent=p(Math.floor(s/3600)%24);b[2].textContent=p(Math.floor(s/60)%60);b[3].textContent=p(s%60);return true;}"
          "if(maj())var i=setInterval(function(){if(!maj())clearInterval(i);},1000);})();")
+# 573 : le tournoi simulé — /tableau_ao.json (le worker sert le complet aux abonnés Plus, le top 3 aux autres)
+GC_SIM_JS = (
+    "(function(){var z=document.getElementById('gc-sim');if(!z||!window.fetch)return;var fr=document.documentElement.lang!=='en',X=JSON.parse(z.getAttribute('data-x'));"
+    "function e(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];});}"
+    "function n(v){v=+v||0;return (v>=10||v===0?String(Math.round(v)):v<0.1?'<0.1':v.toFixed(1)).replace('.',fr?',':'.');}function f(v){return n(v)+(fr?' %':'%');}"
+    "function nm(j){return e(j.n)+(j.t?' <i class=\"gc-tete\">('+e(j.t)+')</i>':'');}"
+    "fetch(z.getAttribute('data-src'),{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;var p=r.headers.get('X-Acces')==='plus';"
+    "return r.json().then(function(d){return [d,p];});}).then(function(a){var d=a[0],plus=a[1]&&d.complet!==false,h='',part=false;"
+    "['ATP','WTA'].forEach(function(c){var b=(d.circuits||{})[c];if(!b||!b.joueurs||!b.joueurs.length)return;if(b.statut==='partiel')part=true;h+='<h3>'+e(X[c])+'</h3>';"
+    "if(plus){h+='<p class=\"gc-en\">'+e(X.en)+'</p><div class=\"gc-sim-t\"><table><thead><tr><th>'+e(X.joueur)+'</th>'+X.cols.map(function(x){return '<th>'+e(x)+'</th>';}).join('')+'</tr></thead><tbody>'"
+    "+b.joueurs.map(function(j,i){return '<tr class=\"'+(i>=16?'gc-loin ':'')+(j.e?'gc-out':'')+'\"'+(i>=16?' hidden':'')+'><td>'+nm(j)+(j.e?' <small>· '+e(X.elimine)+'</small>':'')+'</td>'"
+    "+j.p.map(function(v,k){return '<td'+(k===6?' class=\"gc-ti\"':'')+'>'+n(v)+'</td>';}).join('')+'</tr>';}).join('')"
+    "+'</tbody></table></div><button type=\"button\" class=\"gc-voir\" data-c=\"'+c+'\">'+e(X.tout)+'</button>';}"
+    "else{h+='<ol class=\"gc-top\">'+b.joueurs.slice(0,3).map(function(j,i){return '<li><span class=\"gc-r\">'+(i+1)+'</span><span>'+nm(j)+'<small>'+e(X.titre)+'</small></span><b class=\"gc-ti\">'+f(j.titre)+'</b></li>';}).join('')+'</ol>';}});"
+    "if(!h)return;if(!plus)h+='<p class=\"gc-sim-p\">'+e(X.plus)+'</p><a class=\"cta\" href=\"'+e(X.lien)+'\">'+e(X.plus_cta)+'</a>';"
+    "if(part)h+='<p class=\"sub\">'+e(X.partiel)+'</p>';if(d.genere_le)h+='<p class=\"sub\">'+e(X.maj)+' '+e(new Date(d.genere_le).toLocaleString(fr?'fr-FR':'en-GB',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))+'</p>';"
+    "z.innerHTML=h;z.addEventListener('click',function(ev){var t=ev.target.closest('.gc-voir');if(!t)return;var L=t.previousElementSibling.querySelectorAll('tr.gc-loin'),o=L.length&&L[0].hidden;"
+    "for(var i=0;i<L.length;i++)L[i].hidden=!o;t.textContent=o?X.moins:X.tout;});}).catch(function(){});})();")
 JOUEURS_JEU = []   # 572 : les mieux classés (scripts/jeu_stats.py), pour « les joueurs à suivre » d'un Grand Chelem
 
 
@@ -1304,10 +1352,16 @@ def page_grand_chelem(g, S, L, jour):
                  f'<h3>{e(G["format_t"])}</h3><p class="gc-chips">{fmt}</p></div></div>'
                  f'<h2>{e(G["tenants_t"])}</h2><p class="sub">{e(G["tenants_s"].format(an=g["tenants_an"]))}</p><div class="gc-2">{ten}</div>'
                  f'{suivre}<h2>{e(G["algo_t"])}</h2><div class="panel"><ul class="gc-algo">{"".join(f"<li>{e(x)}</li>" for x in G["algo"])}</ul></div>')
+    sim = ''
+    if g.get('tableau'):
+        x_sim = e(json.dumps(G['sim_x'], ensure_ascii=False))
+        sim = (f'<h2 id="tableau">{e(G["sim_t"])}</h2><div class="panel gc-sim" id="gc-sim" data-src="{e(g["tableau"])}" '
+               f'data-x="{x_sim}"><p>{e(G["sim_s"])}</p></div>')
     corps = f"""<div class="gc-hero {fond}"><img class="mascotte" src="/mascotte/victoire.svg" alt="" width="156" height="156">
 <div><p class="gc-k">{e(G['kicker'])}</p><h1>{e(G['h1'].format(n=n))}</h1>
 <p class="sub">{e(g['lieu'])} · {e(surf)} · {e(dates)}</p>{cd}</div></div>
 <div class="panel"><p>{e(etat)}</p><a class="cta" href="{accueil}">{e(G['jour_cta'])}</a>{bouton_partage(L)}</div>
+{sim}
 {infos}
 <div class="panel"><p>{e(G['suivre'])}</p><a class="cta" href="{inscr}">{e(G['suivre_cta'])}</a></div>
 {bloc_v}
@@ -1315,7 +1369,7 @@ def page_grand_chelem(g, S, L, jour):
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': n, 'sport': 'Tennis',
           'startDate': g['qualifs'], 'endDate': g['fin'], 'url': f"{SITE}{pre(L)}/grand-chelem/{g['slug']}",
           'location': {'@type': 'Place', 'name': g['lieu']}}
-    return page(L, G['titre'].format(n=n), G['desc'].format(n=n), f"/grand-chelem/{g['slug']}", corps, ld, og='website', script=GC_JS)
+    return page(L, G['titre'].format(n=n), G['desc'].format(n=n), f"/grand-chelem/{g['slug']}", corps, ld, og='website', script=GC_JS + GC_SIM_JS)
 
 
 def _li_annonce(m, S, L):
