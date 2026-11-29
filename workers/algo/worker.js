@@ -26,6 +26,7 @@
 //    site_libre.json (le match du jour complet, les autres matchs sans aucun pronostic). Voir comptes.js.
 import { apiCompte, adminComptes, utilisateur, abonne, estAdmin } from './comptes.js';
 import { webhookStripe } from './stripe.js';   // 554
+import { apiArena, gagnantDuMois } from './arena.js';   // 556 : Arena « Défie l'algo »
 import { compterVisite, quotidien, poulsVisites, compterEvenements, compterOuverture } from './ventes.js';
 import { notifsDirect, notifsMatin, notifsTT, notifsBad } from './notifs.js';   // 483 ; 510 : tennis de table ; 521 : badminton
 
@@ -52,6 +53,7 @@ export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donne
   '/badminton': 'badminton.html', '/badminton.html': 'badminton.html',
   // 28/11/2026 (paquet 549) : la recherche de joueur (trois sports) et les listes des fiches du ping et du badminton
   '/recherche': 'recherche.html', '/en/recherche': 'recherche.html', '/recherche.html': 'recherche.html',
+  '/arena': 'arena.html', '/en/arena': 'arena.html', '/arena.html': 'arena.html',   // 556 : Arena « Défie l'algo »
   '/tt_joueurs.json': 'tt_joueurs.json', '/bad_joueurs.json': 'bad_joueurs.json',
   '/icone-512.png': 'icone-512.png', '/icone-maskable-512.png': 'icone-maskable-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png' };
 export const POLICES = /^\/polices\/[a-z0-9-]{3,40}\.woff2$/;
@@ -875,7 +877,7 @@ export default {
       return ctx.waitUntil(Promise.all([notifsDirect(env, () => directPourNotifs(env), Date.now(), (id) => statsPourNotifs(env, id)).catch(() => null), tt]));
     }
     if (c === '7 * * * *') return ctx.waitUntil(poulsVisites(env));
-    ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null)]));
+    ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), gagnantDuMois(env).catch(() => null)]));   // 556 : gagnant Arena du mois
   },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -908,7 +910,8 @@ export default {
     if (url.pathname === '/live/termines') return live(req, env, 'termines');
     if (url.pathname === '/video') return video(req, env);
     if (url.pathname.startsWith('/prive/')) return prive(req, env, decodeURIComponent(url.pathname.slice(7)));
-    if (url.pathname === '/stripe/webhook' && req.method === 'POST') return webhookStripe(req, env);   // 554 : paiement carte confirmé (signé)
+    if (url.pathname === '/stripe/webhook' && req.method === 'POST') return webhookStripe(req, env);
+    if (url.pathname.startsWith('/arena/api/')) return apiArena(req, env, url);                     // 556   // 554 : paiement carte confirmé (signé)
     if (url.pathname.startsWith('/compte/api/')) return apiCompte(req, env, url, await autorise(req, env));
     if (url.pathname === '/compte/admin' || url.pathname.startsWith('/compte/admin/')) {
       // 377 : jamais sur gamesetalgo.com ; clé privée exigée (cookie du Lab ou en-tête X-Cle)

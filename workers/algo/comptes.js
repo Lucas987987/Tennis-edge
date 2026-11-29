@@ -399,6 +399,7 @@ async function supprimer(req, env, b) {
   await env.COFFRE.delete(chemin(u.id));
   await suivreCompte(env, u.id, null);                       // 483 : plus aucune notification
   try { for (const o of (await env.COFFRE.list({ prefix: `comptes/messages/${u.id}/` })).objects || []) await env.COFFRE.delete(o.key); } catch (e) { /* 542 */ }
+  try { await env.COFFRE.delete(`arena/u/${u.id}.json`); } catch (e) { /* 556 : pseudo et choix de l'Arena effacés */ }
   return rep({ ok: true }, 200, { 'Set-Cookie': `${COOKIE_COMPTE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` });
 }
 // 28/11/2026 (paquet 542, Lucas : « que quelqu'un qui demande un abonnement puisse envoyer une demande s'il y a un
