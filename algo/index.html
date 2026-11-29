@@ -832,7 +832,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
       <a class="arena-nav tt-nav" href="/tennis-de-table" data-t="tt_btn">🏓 Tennis de table</a>
       <a class="arena-nav tt-nav" href="/badminton" data-t="bad_btn">🏸 Badminton</a>   <!-- 528 -->
       <a class="arena-nav tt-nav" href="/recherche" aria-label="Chercher un joueur / Find a player" title="Chercher un joueur / Find a player">🔍</a>   <!-- 549 : recherche de joueur (trois sports) -->
-      <span class="arena-w"><button type="button" class="arena-nav" id="b-arena" aria-expanded="false" aria-controls="arena-bulle" data-t="arena_btn"></button><span class="arena-bulle" id="arena-bulle" role="status" hidden data-t="arena_msg"></span></span>
+      <span class="arena-w"><a class="arena-nav" id="b-arena" href="/arena" data-t="arena_btn"></a></span>   <!-- 556 : l'Arena ouvre « Défie l'algo » -->
       <button type="button" class="ico" id="b-regl" aria-expanded="false" aria-controls="menu-regl" aria-label="Réglages / Settings">⚙️</button>
       <div class="menu-regl" id="menu-regl" hidden>
       <div class="mr-l"><span data-t="mr_son"></span><button type="button" class="ico" id="b-son" aria-pressed="false"></button></div>
@@ -1291,7 +1291,7 @@ const T = {
   pied_methode:"Méthode : simulation point par point à partir des statistiques de service et de retour de chaque joueur, combinée à un classement Elo par surface, apprise uniquement sur les matchs passés. L'algorithme n'utilise aucune cote de bookmaker.",
   tt_btn:'🏓 Tennis de table', lg_tt:'Tennis de table',   // 509
   bad_btn:'🏸 Badminton', lg_bad:'Badminton',   // 528
-  arena_btn:'🏟️ Arena · bientôt', arena_msg:"L'Arena est un service en développement : elle n'est pas encore ouverte. Elle arrivera ici dès qu'elle sera prête.",
+  arena_btn:"🏟️ Arena · Défie l'algo",   // 556
   lg_mentions:'Mentions légales', lg_confid:'Confidentialité', lg_cgu:"Conditions d'utilisation", lg_cgv:'Conditions de vente', lg_matchs:'Matchs analysés', lg_joueurs:'Joueurs', lg_tournois:'Tournois', lg_bilans:'Bilans de la semaine',
   pied_jeu:"Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).",
   maj:d=>`Pronostics mis à jour le ${dateHeure(d)}.`,
@@ -1688,7 +1688,7 @@ const T = {
   pied_methode:'Method: point-by-point simulation from each player\'s serve and return statistics, combined with a surface-specific Elo rating, trained only on past matches. The algorithm uses no bookmaker odds.',
   tt_btn:'🏓 Table tennis', lg_tt:'Table tennis',   // 509
   bad_btn:'🏸 Badminton', lg_bad:'Badminton',   // 528
-  arena_btn:'🏟️ Arena · soon', arena_msg:"Arena is a service in development: it isn't open yet. It will appear here as soon as it's ready.",
+  arena_btn:'🏟️ Arena · Beat the algo',   // 556
   lg_mentions:'Legal notice', lg_confid:'Privacy', lg_cgu:'Terms of use', lg_cgv:'Terms of sale', lg_matchs:'Analysed matches', lg_joueurs:'Players', lg_tournois:'Tournaments', lg_bilans:'Weekly records',
   pied_jeu:'This site gives no betting advice. Sports betting is for adults only. Gambling carries risks: debt, isolation, addiction. In France, call 09 74 75 13 13 for help.',
   maj:d=>`Predictions updated ${dateHeure(d)}.`,
