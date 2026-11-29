@@ -1,14 +1,14 @@
 {
- "genere_le": "2026-11-26T17:31:09+00:00",
- "matchs_lus": 83,
+ "genere_le": "2026-11-29T12:23:32+00:00",
+ "matchs_lus": 137,
  "definition": "% publié contre le même étiré (σ(1,174 · logit p)) sur les Challengers dont le joueur le moins vu avait moins de 500 points de service au moment du pronostic. Le % affiché ne change pas.",
  "candidat": {
-  "matchs": 26,
+  "matchs": 28,
   "pente_en_plus": 1.174,
-  "gain_log_loss": 0.00646,
-  "erreur_type": 0.0098,
-  "gain_1re_moitie": -0.00461,
-  "gain_2de_moitie": 0.01752,
+  "gain_log_loss": 0.00796,
+  "erreur_type": 0.00917,
+  "gain_1re_moitie": -0.00118,
+  "gain_2de_moitie": 0.01711,
   "pente_du_publie": null,
   "pente_erreur_type": null,
   "a_proposer": false,
@@ -77,32 +77,32 @@
   },
   "CH": {
    "moins de 500": {
-    "matchs": 26,
+    "matchs": 28,
     "pente_du_publie": null,
     "erreur_type": null,
-    "favori_annonce_pct": 78.1,
-    "favori_gagnant_pct": 76.9
+    "favori_annonce_pct": 78.3,
+    "favori_gagnant_pct": 78.6
    },
    "500 à 1 500": {
-    "matchs": 14,
+    "matchs": 22,
     "pente_du_publie": null,
     "erreur_type": null,
-    "favori_annonce_pct": 67.9,
-    "favori_gagnant_pct": 64.3
+    "favori_annonce_pct": 66.0,
+    "favori_gagnant_pct": 68.2
    },
    "1 500 à 3 000": {
-    "matchs": 13,
+    "matchs": 22,
     "pente_du_publie": null,
     "erreur_type": null,
-    "favori_annonce_pct": 66.1,
-    "favori_gagnant_pct": 61.5
+    "favori_annonce_pct": 64.3,
+    "favori_gagnant_pct": 54.5
    },
    "3 000 et plus": {
-    "matchs": 30,
-    "pente_du_publie": 0.856,
-    "erreur_type": 0.481,
-    "favori_annonce_pct": 65.5,
-    "favori_gagnant_pct": 63.3
+    "matchs": 65,
+    "pente_du_publie": 0.776,
+    "erreur_type": 0.32,
+    "favori_annonce_pct": 65.6,
+    "favori_gagnant_pct": 64.6
    }
   }
  }
