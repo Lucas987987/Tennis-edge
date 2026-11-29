@@ -258,14 +258,16 @@ export async function virementRecu(env, b, req) {
   if (sansFacture) return virementSansFacture(env, u, b, montant, !!ri, req);
   const num = await numeroSuivant(env, new Date().getUTCFullYear());
   if (!num) return { ok: false, erreur: 'numero' };
-  const r = await donnerAcces(env, u.email, b.formule, null, 'virement ' + num);
+  const carte = b.moyen === 'carte';                                 // 554 : paiement par carte (Stripe), même chemin
+  const r = await donnerAcces(env, u.email, b.formule, null, (carte ? 'carte ' : 'virement ') + num);
   if (!r.ok) return r;
   const u2 = await lire(env, u.id);
   const fondateur = !!b.fondateur;
   const f = { numero: num, emise_le: new Date().toISOString(), vendeur: v, client: { email: u2.email, reference: referenceVirement(u2) },
     designation: `Accès Plus Game Set Algo, ${PAYANTES[b.formule]}${fondateur ? ' (tarif fondateur)' : ''}`,
     periode: { du: jourUtc(), au: String(u2.acces.jusqu_au || '').slice(0, 10) }, quantite: 1, prix_unitaire: montant, total: montant,
-    paiement: { moyen: 'virement bancaire', le: paye_le },
+    paiement: { moyen: carte ? 'carte bancaire (Stripe)' : 'virement bancaire', le: paye_le,
+      ...(carte && b.ref_paiement ? { reference: String(b.ref_paiement).slice(0, 80) } : {}) },
     retractation: ri ? { renonciation_le: ri.le, version: ri.version } : { delai_jours: 14 } };
   await env.COFFRE.put(`factures/${num}.json`, JSON.stringify(f), { httpMetadata: { contentType: 'application/json' } });
   u2.acces = { ...u2.acces, paye: true, montant, formule_payee: b.formule, fondateur_tarif: fondateur };
@@ -278,23 +280,23 @@ export async function virementRecu(env, b, req) {
   u2.rappel_fin = null;
   await ecrire(env, u2);
   const lienF = `${base(req, env)}/compte/api/facture?n=${num}`;
-  const corps_ = mailAccesOuvert({ jusquau: f.periode.au, formule: b.formule, montant, fondateur, url: env.SITE_URL || base(req, env),
+  const corps_ = mailAccesOuvert({ jusquau: f.periode.au, formule: b.formule, montant, fondateur, url: env.SITE_URL || base(req, env), carte,
     facture: htmlFacture(f, true) + `<p style="color:#666;font-size:13px;margin:8px 0">Elle reste disponible dans « Mon compte » : ${ESC(lienF)}</p>` });
   const m = await envoyerMail(env, u2.email, { sujet: `Ton accès Plus est ouvert · facture ${num} · Game Set Algo`, html: corps_.html,
     texte: `${corps_.texte}\nFacture ${num} : ${eur(montant)}.\n${lienF}` });
-  await alerteAdmin(env, `virement reçu ${eur(montant)} (${PAYANTES[b.formule]}) : ${masquer(u2.email)} · facture ${num}`, u2.email);
+  await alerteAdmin(env, `${carte ? '💳 paiement carte reçu' : 'virement reçu'} ${eur(montant)} (${PAYANTES[b.formule]}) : ${masquer(u2.email)} · facture ${num}`, u2.email);
   return { ok: true, numero: num, mail: m.ok, jusqu_au: u2.acces.jusqu_au, renonciation: !!ri };
 }
 // 26/11/2026 (paquet 473, Lucas : « un mail plus joli qui reprend le thème du site ») — e-mail « accès Plus ouvert »
 // aux couleurs du site (nuit #0E0A24, panneau #1B1342, balle #D4FF3A, cyan #2EE6FF, rose #FF4FAE). Tableaux et styles en
 // ligne : seule mise en page fiable dans les messageries (Gmail, Outlook, Hotmail). Aucune cote, aucune promesse de gain.
-export function mailAccesOuvert({ jusquau, formule, montant, fondateur, url, facture }) {
+export function mailAccesOuvert({ jusquau, formule, montant, fondateur, url, facture, carte = false }) {
   const site = String(url || 'https://gamesetalgo.com').replace(/\/$/, '');
   const inclus = ['Le % de victoire de tous les matchs, avant le match', 'La note de fiabilité de chaque pronostic',
     'Les sets et les scores probables', 'Les statistiques prévues (aces, 1re balle, breaks…)',
     'Le direct, la simulation rejouable et « Demande à l’algo » en direct'];
   const detail = [formule ? PAYANTES[formule] : null, montant ? eur(montant) : null, fondateur ? 'tarif fondateur' : null].filter(Boolean).join(' · ');
-  const html = cadreMail({ surtitre: 'Virement bien reçu', titre: 'Ton accès Plus est ouvert 🎾', site,
+  const html = cadreMail({ surtitre: carte ? 'Paiement bien reçu' : 'Virement bien reçu', titre: 'Ton accès Plus est ouvert 🎾', site,
     corps: `<p style="margin:0 0 18px;color:#ABA3D6;font-size:15px;line-height:1.5">Merci&nbsp;! Tout l’algo est à toi, sur tous les matchs ATP, WTA et Challenger.</p>`
       + MAIL_VEDETTE('Accès ouvert jusqu’au', ESC(dateFr(jusquau)), detail ? ESC(detail) : '')
       + `<p style="margin:6px 0 8px;color:#F4F1FF;font-size:15px;font-weight:bold">Ce qui est maintenant débloqué</p>` + MAIL_LISTE(inclus.map(ESC)),
@@ -307,7 +309,8 @@ export function mailAccesOuvert({ jusquau, formule, montant, fondateur, url, fac
 }
 // 471 : test sans facture (FACTURE_VENDEUR absent) — accès ouvert, aucune facture, aucun numéro, marqué sur le compte
 async function virementSansFacture(env, u, b, montant, renonciation, req) {
-  const r = await donnerAcces(env, u.email, b.formule, null, 'virement (test sans facture)');
+  const carte = b.moyen === 'carte';                                 // 554
+  const r = await donnerAcces(env, u.email, b.formule, null, (carte ? 'carte' : 'virement') + ' (test sans facture)');
   if (!r.ok) return r;
   const u2 = await lire(env, u.id);
   const fondateur = !!b.fondateur;
@@ -320,9 +323,9 @@ async function virementSansFacture(env, u, b, montant, renonciation, req) {
   u2.rappel_fin = null;
   await ecrire(env, u2);
   const au = String(u2.acces.jusqu_au || '').slice(0, 10);
-  const corps_ = mailAccesOuvert({ jusquau: au, formule: b.formule, montant, fondateur, url: env.SITE_URL || base(req, env) });
+  const corps_ = mailAccesOuvert({ jusquau: au, formule: b.formule, montant, fondateur, url: env.SITE_URL || base(req, env), carte });
   const m = await envoyerMail(env, u2.email, { sujet: 'Ton accès Plus est ouvert · Game Set Algo', html: corps_.html, texte: corps_.texte });
-  await alerteAdmin(env, `virement reçu ${eur(montant)} (${PAYANTES[b.formule]}) : ${masquer(u2.email)} · SANS FACTURE (test, FACTURE_VENDEUR absent)`, u2.email);
+  await alerteAdmin(env, `${carte ? '💳 paiement carte reçu' : 'virement reçu'} ${eur(montant)} (${PAYANTES[b.formule]}) : ${masquer(u2.email)} · SANS FACTURE (FACTURE_VENDEUR absent)`, u2.email);
   return { ok: true, numero: null, sans_facture: true, mail: m.ok, jusqu_au: u2.acces.jusqu_au, renonciation };
 }
 const dateFr = (d) => String(d || '').slice(0, 10).split('-').reverse().join('/');
@@ -610,6 +613,23 @@ async function rangFondateur(env, u) {
   await attribuerFondateur(env, u);          // 474 : automatique ; le compte est écrit par l'appelant
   return u.fondateur_place || null;
 }
+// 554 : le cœur de la demande, partagé avec le paiement par carte (stripe.js) — montant fixé ICI (tarifs, place
+// fondateur, tarif perdu) ; la demande est notée sur le compte (l'appelant l'écrit). deja : même demande déjà en cours.
+export async function fixerDemande(env, u, formule, maintenant = new Date().toISOString()) {
+  const perdu = fondateurPerdu(u);
+  if (perdu && !u.fondateur_perdu) {
+    u.fondateur_perdu = maintenant;
+    u.historique = [...(u.historique || []).slice(-19), { le: maintenant, fondateur: 'tarif perdu (renouvellement en retard)' }];
+  }
+  const place = perdu ? null : await rangFondateur(env, u);
+  const montant = montantDemande(formule, place);
+  const fondateur = montant === PRIX_FONDATEUR && formule === 'mois';
+  if (u.demande && u.demande.formule === formule && u.demande.montant === montant) return { montant, fondateur, place, deja: true };
+  if (fondateur && !u.fondateur_place) u.fondateur_place = place;
+  u.demande = { le: maintenant, formule, montant, fondateur };
+  u.historique = [...(u.historique || []).slice(-19), { le: maintenant, demande: `${formule} ${montant}` }];
+  return { montant, fondateur, place, deja: false };
+}
 export async function demandeAbonnement(req, env, b) {
   const u = await utilisateur(req, env);
   if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
@@ -625,18 +645,8 @@ export async function demandeAbonnement(req, env, b) {
     return rep({ ok: true });
   }
   if (!(b.formule in TARIFS)) return rep({ ok: false, erreur: 'formule' }, 400);
-  const perdu = fondateurPerdu(u);
-  if (perdu && !u.fondateur_perdu) {
-    u.fondateur_perdu = maintenant;
-    u.historique = [...(u.historique || []).slice(-19), { le: maintenant, fondateur: 'tarif perdu (renouvellement en retard)' }];
-  }
-  const place = perdu ? null : await rangFondateur(env, u);
-  const montant = montantDemande(b.formule, place);
-  const fondateur = montant === PRIX_FONDATEUR && b.formule === 'mois';
-  if (u.demande && u.demande.formule === b.formule && u.demande.montant === montant) return rep({ ok: true, deja: true });
-  if (fondateur && !u.fondateur_place) u.fondateur_place = place;
-  u.demande = { le: maintenant, formule: b.formule, montant, fondateur };
-  u.historique = [...(u.historique || []).slice(-19), { le: maintenant, demande: `${b.formule} ${montant}` }];
+  const { montant, fondateur, place, deja } = await fixerDemande(env, u, b.formule, maintenant);
+  if (deja) return rep({ ok: true, deja: true });
   await ecrire(env, u);
   const url = String(env.SITE_URL || 'https://gamesetalgo.com');
   let mail = { ok: false };

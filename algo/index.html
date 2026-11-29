@@ -1217,6 +1217,13 @@ const T = {
   cp_abo_dem:(f, m, d) => `Demande en cours : ${f}, ${m} (envoyée le ${d}).`, cp_abo_ref:r=>`Référence de virement : ${r}`,
   cp_abo_voir:'Voir les instructions de paiement',
   ab_titre:"S'abonner", ab_texte:"Choisis ta durée. Paiement par virement ; rien ne se renouvelle tout seul. Les instructions t'arrivent aussi par e-mail.",
+  ab_texte_carte:"Choisis ta durée, puis paie par carte (accès ouvert tout de suite) ou par virement. Rien ne se renouvelle tout seul.",   // 554
+  ab_carte:'💳 Payer par carte', ab_virement:'Payer par virement', ab_carte_dem:'💳 Payer plutôt par carte',
+  ab_carte_ri:"Avant de payer par carte, coche les deux cases « accès immédiat » juste en dessous.",
+  ab_carte_test:'Mode test : aucune carte réelle n’est débitée.', ab_carte_go:'Ouverture de la page de paiement sécurisée…',
+  pay_ok:"Paiement reçu ✅ Ton accès Plus s'ouvre dans quelques secondes.", pay_ouvert:'Ton accès Plus est ouvert. Bon match ! 🎾',
+  pay_lent:"Paiement reçu. L'accès s'ouvre d'ici une minute : recharge la page. Un souci ? support@gamesetalgo.com",
+  pay_annule:"Paiement annulé : rien n'a été débité.",
   ab_lib:{semaine:'1 semaine', mois:'1 mois', trimestre:'3 mois', annee:'1 an'}, ab_par:x=>`soit ${x} par mois`,
   ab_fond:'9,99 € pour les 100 premiers comptes (fondateurs)', ab_go:'Envoyer ma demande',
   ab_ok:(f, m, d) => `Ta demande : ${f}, ${m}, envoyée le ${d}.`, ab_fond_ok:' Tarif fondateur.', ab_annuler:'Annuler ou changer ma demande',
@@ -1257,7 +1264,7 @@ const T = {
   cp_ins_ok:'Compte créé. Un e-mail de confirmation vient de partir : clique sur le lien pour activer ton compte (pense aux courriers indésirables).',
   cp_ins_sans_mail:"Compte créé, mais l'e-mail de confirmation n'a pas pu partir. Réessaie de créer le compte dans quelques minutes.",
   cp_oubli_ok:'Si un compte existe avec cette adresse, un lien vient de partir (valable 1 heure).',
-  cp_err:{vide:'Écris quelques mots pour expliquer le problème.', trop:'Trois messages par jour au plus : réessaie demain, ou réponds à notre e-mail.', formule:'Choisis une durée.', deux_cases:'Coche les deux cases pour enregistrer ta demande.', deja_ouvert:'Ton accès payé est ouvert : la demande ne peut plus être retirée.', identifiants:'E-mail ou mot de passe incorrect.', non_verifie:"Confirme d'abord ton adresse : clique sur le lien reçu par e-mail.",
+  cp_err:{vide:'Écris quelques mots pour expliquer le problème.', trop:'Trois messages par jour au plus : réessaie demain, ou réponds à notre e-mail.', formule:'Choisis une durée.', deux_cases:'Coche les deux cases pour enregistrer ta demande.', sans_renonciation:"Avant de payer par carte, coche les deux cases « accès immédiat ».", carte_fermee:"Le paiement par carte n'est pas encore ouvert : paie par virement.", carte_indisponible:'Le paiement par carte ne répond pas : réessaie dans un instant, ou paie par virement.', deja_ouvert:'Ton accès payé est ouvert : la demande ne peut plus être retirée.', identifiants:'E-mail ou mot de passe incorrect.', non_verifie:"Confirme d'abord ton adresse : clique sur le lien reçu par e-mail.",
     bloque:'Trop d’essais : réessaie dans 15 minutes.', email_invalide:'Adresse e-mail invalide.', mdp_court:'8 caractères minimum.',
     lien_invalide:'Ce lien a expiré ou a déjà servi.', ferme:'Les comptes ne sont pas encore ouverts.', defaut:'Une erreur est survenue, réessaie.',
     code_invalide:'Code inconnu : vérifie ce que tu as saisi.', code_utilise:'Ce code a déjà été utilisé.', code_expire:'Ce code a expiré.',
@@ -1607,6 +1614,13 @@ const T = {
   cp_abo_dem:(f, m, d) => `Pending request: ${f}, ${m} (sent on ${d}).`, cp_abo_ref:r=>`Transfer reference: ${r}`,
   cp_abo_voir:'See payment instructions',
   ab_titre:'Subscribe', ab_texte:'Choose your duration. Payment by bank transfer; nothing renews by itself. Instructions are also emailed to you.',
+  ab_texte_carte:'Choose your duration, then pay by card (access opens right away) or by bank transfer. Nothing renews by itself.',   // 554
+  ab_carte:'💳 Pay by card', ab_virement:'Pay by bank transfer', ab_carte_dem:'💳 Pay by card instead',
+  ab_carte_ri:'Before paying by card, tick the two "immediate access" boxes just below.',
+  ab_carte_test:'Test mode: no real card is charged.', ab_carte_go:'Opening the secure payment page…',
+  pay_ok:'Payment received ✅ Your Plus access opens in a few seconds.', pay_ouvert:'Your Plus access is open. Enjoy! 🎾',
+  pay_lent:'Payment received. Access opens within a minute: reload the page. A problem? support@gamesetalgo.com',
+  pay_annule:'Payment cancelled: nothing was charged.',
   ab_lib:{semaine:'1 week', mois:'1 month', trimestre:'3 months', annee:'1 year'}, ab_par:x=>`i.e. ${x} a month`,
   ab_fond:'€9.99 for the first 100 accounts (founders)', ab_go:'Send my request',
   ab_ok:(f, m, d) => `Your request: ${f}, ${m}, sent on ${d}.`, ab_fond_ok:' Founder price.', ab_annuler:'Cancel or change my request',
@@ -1647,7 +1661,7 @@ const T = {
   cp_ins_ok:'Account created. A confirmation email is on its way: click the link to activate your account (check your spam folder).',
   cp_ins_sans_mail:'Account created, but the confirmation email could not be sent. Try creating the account again in a few minutes.',
   cp_oubli_ok:'If an account exists with this address, a link is on its way (valid for 1 hour).',
-  cp_err:{vide:'Write a few words to explain the problem.', trop:'Three messages a day at most: try again tomorrow, or reply to our email.', formule:'Choose a duration.', deux_cases:'Tick both boxes to save your request.', deja_ouvert:'Your paid access is open: the request can no longer be withdrawn.', identifiants:'Wrong email or password.', non_verifie:'Confirm your address first: click the link we emailed you.',
+  cp_err:{vide:'Write a few words to explain the problem.', trop:'Three messages a day at most: try again tomorrow, or reply to our email.', formule:'Choose a duration.', deux_cases:'Tick both boxes to save your request.', sans_renonciation:'Before paying by card, tick the two "immediate access" boxes.', carte_fermee:'Card payment is not open yet: pay by bank transfer.', carte_indisponible:'Card payment is not responding: try again shortly, or pay by bank transfer.', deja_ouvert:'Your paid access is open: the request can no longer be withdrawn.', identifiants:'Wrong email or password.', non_verifie:'Confirm your address first: click the link we emailed you.',
     bloque:'Too many attempts: try again in 15 minutes.', email_invalide:'Invalid email address.', mdp_court:'At least 8 characters.',
     lien_invalide:'This link has expired or was already used.', ferme:'Accounts are not open yet.', defaut:'Something went wrong, please try again.',
     code_invalide:'Unknown code: check what you typed.', code_utilise:'This code has already been used.', code_expire:'This code has expired.',
@@ -8900,6 +8914,7 @@ function texteLegal(page, e){
     <p>En résumé : un compte facultatif, un seul cookie (celui qui vous garde connecté), pas de cookie publicitaire, une mesure d'audience anonyme (des totaux par jour, sans cookie), aucun traceur publicitaire.</p>
     <h3>Votre compte (facultatif)</h3><p>Pour créer un compte, nous enregistrons votre adresse e-mail et votre mot de passe, qui n'est jamais gardé en clair : seule une empreinte chiffrée (PBKDF2) est conservée. S'y ajoutent les dates d'inscription, de confirmation et de dernière connexion, et l'état de votre accès Plus (formule, dates, code utilisé), ainsi que les joueurs et matchs que vous mettez en favoris (pour trier et filtrer la liste) et, si vous activez les notifications (abonnés Plus), l'adresse d'envoi technique de chaque appareil fournie par votre navigateur (pour vous prévenir des matchs de vos favoris ; vous pouvez les couper à tout moment depuis « Mon compte »). Ces données servent uniquement à gérer votre compte et votre accès (exécution du service demandé). Elles sont stockées dans un espace privé chez Cloudflare. Vous pouvez à tout moment, depuis « Mon compte », télécharger vos données, changer de mot de passe ou supprimer votre compte : il est alors effacé immédiatement. Un compte jamais confirmé est effacé après 30 jours.</p>
     <h3>E-mails</h3><p>Les e-mails du compte (confirmation de l'adresse, nouveau mot de passe) sont envoyés par Brevo (Sendinblue SAS, France), qui traite votre adresse pour ce seul envoi, sur des serveurs situés dans l'Union européenne. Aucune lettre d'information ne vous est envoyée sans votre accord. Si votre compte reçoit une place fondateur (les 100 premiers comptes confirmés), nous gardons son numéro et sa date d'attribution, et pouvons vous écrire à l'ouverture du paiement.</p>
+    <h3>Paiement par carte</h3><p>Le paiement par carte se fait sur la page sécurisée de Stripe (Stripe Payments Europe, Irlande). Stripe reçoit l'adresse e-mail du compte, le montant et les données de la carte, qu'il traite pour le paiement et la lutte contre la fraude ; le site ne voit ni ne garde aucun numéro de carte. Il garde seulement le résultat du paiement (montant, date, référence), comme pour un virement.</p>
     <h3>Mesure d'audience</h3><p>Pour savoir combien de personnes ouvrent le site, notre serveur compte les ouvertures de la page, sans cookie ni traceur : une empreinte du jour, calculée à partir de l'adresse IP et du navigateur avec une clé qui change chaque jour, évite de compter deux fois la même visite. Pour savoir ce qui intéresse, la page envoie aussi, au plus une fois par minute, de simples compteurs : fiches de matchs ouvertes, simulations lancées, direct 3D, questions à l'algo, favoris ajoutés, minutes passées sur la page quand elle est affichée. Le serveur y ajoute, une fois par visiteur et par jour, le type d'appareil (mobile ou ordinateur), le pays déduit par notre hébergeur, la langue du site et le nom du site d'où vous arrivez (jamais l'adresse complète). Rien n'est rattaché à votre compte ni à votre personne. Les empreintes sont effacées le lendemain ; seuls les totaux par jour sont gardés.</p>
     <h3>Paiements et factures</h3><p>Quand vous payez par virement, nous gardons le montant, la date, la formule et la facture émise. Les factures sont conservées 10 ans, comme l'impose la loi, même si le compte est supprimé. Quelques jours avant la fin d'un accès payé, un e-mail de rappel vous est envoyé.</p>
     <h3>Notifications internes</h3><p>L'éditeur reçoit une notification privée (Telegram) quand un compte est créé, confirmé (avec sa place fondateur éventuelle) ou utilise un code. L'adresse e-mail y est masquée (deux premiers caractères et domaine).</p>
@@ -8912,6 +8927,7 @@ function texteLegal(page, e){
     : `<h2>Privacy</h2><p>An optional account, a single cookie (to keep you logged in), no advertising cookie, no analytics, no advertising tracker.</p>
     <h3>Your account (optional)</h3><p>We store your email address and your password, never in clear text (only a PBKDF2 hash), the dates of sign-up, confirmation and last login, the state of your Plus access (plan, dates, code used), the players and matches you mark as favourites (to sort and filter the list) and, if you turn on notifications (Plus members), the technical delivery address your browser gives for each device (to alert you about your favourites' matches; you can turn them off any time from "My account"). They are used only to run your account and access, stored privately at Cloudflare. From "My account" you can download your data, change your password or delete your account, which is erased immediately. An account never confirmed is erased after 30 days.</p>
     <h3>Emails</h3><p>Account emails (address confirmation, new password) are sent by Brevo (Sendinblue SAS, France), on servers in the European Union, for that purpose only. No newsletter without your consent. If you reserve a founders spot, we keep the reservation date and email you to confirm it, then when payment opens; cancelling the reservation in the Plus section stops these emails.</p>
+    <h3>Card payment</h3><p>Card payment takes place on Stripe's secure page (Stripe Payments Europe, Ireland). Stripe receives the account email address, the amount and the card details, which it processes for the payment and fraud prevention; the site never sees or stores any card number. It keeps only the payment outcome (amount, date, reference), as for a bank transfer.</p>
     <h3>Audience measurement</h3><p>To know how many people open the site, our server counts page openings, with no cookie or tracker: a daily fingerprint computed from the IP address and browser with a key that changes every day avoids counting the same visit twice. To know what people find useful, the page also sends, at most once a minute, plain counters: match pages opened, simulations started, 3D live, questions to the algorithm, favourites added, minutes spent on the page while it is shown. Once per visitor and per day, the server adds the device type (mobile or desktop), the country inferred by our host, the site language and the name of the site you came from (never the full address). Nothing is linked to your account or to you. Fingerprints are erased the next day; only daily totals are kept.</p>
     <h3>Payments and invoices</h3><p>When you pay by bank transfer, we keep the amount, date, plan and invoice. Invoices are kept for 10 years as required by law, even if the account is deleted. A few days before a paid access ends, a reminder email is sent.</p>
     <h3>Internal notifications</h3><p>The publisher receives a private notification (Telegram) when an account is created, confirmed (with its founder spot, if any) or uses a code. The email address is masked (first two characters and domain).</p>
@@ -8939,7 +8955,7 @@ function texteLegal(page, e){
 // ({ "nom": …, "adresse": …, "site": … }), obligatoire avant le premier paiement. Pas de renouvellement automatique
 // (virement), accès immédiat avec renonciation (paquet 403), tarif fondateur gardé si chaque mois est payé au plus tard
 // 7 jours après la fin du précédent. À faire relire par un juriste avant d'encaisser.
-const CGV_VERSION = '24/11/2026', FONDATEUR_DELAI_J = 7;
+const CGV_VERSION = '29/11/2026', FONDATEUR_DELAI_J = 7;   // 554 : + paiement par carte (Stripe)
 function texteCgv(e, fr, x, contact, editeur, pro){
   const md = e.mediateur || {}, med = md.nom ? `${x(md.nom)}${md.adresse ? ', ' + x(md.adresse) : ''}${md.site ? ' — <a href="' + x(/^https?:\/\//.test(md.site) ? md.site : 'https://' + md.site) + '" rel="noopener">' + x(md.site) + '</a>' : ''}` : null;
   const vend = pro ? editeur : `<p>${fr ? "Les ventes ne sont pas encore ouvertes : l'identité complète du vendeur (nom, adresse, SIRET) sera publiée ici avant le premier paiement." : "Sales are not open yet: the seller's full identity (name, address, company number) will be published here before the first payment."}<br>Contact${fr ? ' ' : ''}: ${contact}</p>`;
@@ -8949,9 +8965,9 @@ function texteCgv(e, fr, x, contact, editeur, pro){
     <h3>1. Vendeur</h3>${vend}
     <h3>2. Ce qui est vendu</h3><p>L'accès Plus est un accès personnel, en ligne, pendant la période payée, à toutes les analyses publiées sur le site pour chaque match : % de victoire, note de fiabilité, sets et scores probables, statistiques prévues, scénarios, suivi en direct et simulation rejouable. C'est un contenu numérique fourni en ligne, sans support matériel. Ces analyses sont des probabilités calculées par un algorithme : elles ne constituent ni un conseil de pari ni une promesse de résultat ou de gain. Le nombre de matchs couverts dépend du calendrier des tournois et des données disponibles ; la présentation peut évoluer. Les matchs ITF ne font l'objet d'aucun pronostic.</p>
     <h3>3. Prix</h3><p>Les prix sont indiqués en euros, toutes taxes comprises, dans la section Plus au moment du paiement.${tva} Offre fondateurs : les 100 premiers comptes confirmés, dans l'ordre de confirmation de leur adresse, ont l'accès Plus au mois à 9,99 €. Ce tarif est garanti à vie tant que l'accès reste actif, c'est-à-dire tant que chaque nouveau mois est payé au plus tard ${FONDATEUR_DELAI_J} jours après la fin du mois précédent ; au-delà, le prix en vigueur s'applique.</p>
-    <h3>4. Commande et paiement</h3><p>Il faut un compte dont l'adresse e-mail est confirmée. Le client choisit sa durée et envoie sa demande d'abonnement depuis la section Plus ; il reçoit par e-mail le montant et les instructions. Le paiement se fait par virement bancaire, du montant exact, avec la référence personnelle du compte (GSA-…) dans le libellé. Le contrat est conclu à la réception du paiement. L'accès s'ouvre dès que le virement est reçu et rattaché au compte, en principe le jour même (un virement instantané arrive en quelques secondes). Une facture est envoyée par e-mail et reste disponible dans « Mon compte ». Aucune carte bancaire n'est enregistrée et aucun prélèvement n'est fait.</p>
+    <h3>4. Commande et paiement</h3><p>Il faut un compte dont l'adresse e-mail est confirmée. Le client choisit sa durée dans la section Plus, puis paie par carte bancaire ou par virement. Par carte : le paiement se fait sur la page sécurisée de Stripe (Stripe Payments Europe), et l'accès s'ouvre dès que Stripe confirme le paiement, en principe en quelques secondes ; le site ne voit ni ne garde aucun numéro de carte. Par virement : le client envoie sa demande d'abonnement et reçoit par e-mail le montant et les instructions ; il vire le montant exact, avec la référence personnelle du compte (GSA-…) dans le libellé, et l'accès s'ouvre dès que le virement est reçu et rattaché au compte, en principe le jour même. Le contrat est conclu à la réception du paiement. Une facture est envoyée par e-mail et reste disponible dans « Mon compte ». Aucun paiement n'est enregistré pour plus tard et aucun prélèvement automatique n'est fait.</p>
     <h3>5. Durée, sans renouvellement automatique</h3><p>Chaque paiement ouvre l'accès pour la période choisie (semaine, mois, trimestre ou année) ; s'il est payé pendant un accès en cours, il le prolonge. Rien ne se renouvelle tout seul : aucun paiement n'est demandé sans action du client, et un e-mail rappelle la fin de l'accès quelques jours avant. Pour arrêter, il suffit de ne pas renouveler ; il n'y a rien à résilier.</p>
-    <h3>6. Accès immédiat et droit de rétractation</h3><p>Avant de payer, le client peut demander que l'accès s'ouvre dès réception de son paiement, avant la fin du délai de rétractation de 14 jours, en cochant deux cases distinctes dans la section Plus ; il reconnaît alors perdre son droit de rétractation une fois l'accès ouvert (Code de la consommation, art. L221-28). Une confirmation lui est envoyée par e-mail et la facture le mentionne. Sans cette demande, le client peut se rétracter sans motif dans les 14 jours suivant le paiement, en l'écrivant à ${contact} ; il est alors remboursé en totalité, par virement, dans les 14 jours.</p>
+    <h3>6. Accès immédiat et droit de rétractation</h3><p>Avant de payer, le client peut demander que l'accès s'ouvre dès réception de son paiement, avant la fin du délai de rétractation de 14 jours, en cochant deux cases distinctes dans la section Plus ; il reconnaît alors perdre son droit de rétractation une fois l'accès ouvert (Code de la consommation, art. L221-28). Une confirmation lui est envoyée par e-mail et la facture le mentionne. Sans cette demande, le client peut se rétracter sans motif dans les 14 jours suivant le paiement, en l'écrivant à ${contact} ; il est alors remboursé en totalité, par le moyen de paiement utilisé (ou par virement), dans les 14 jours.</p>
     <h3>7. Compte personnel</h3><p>L'accès est réservé au titulaire du compte. Le partage d'accès, la revente des analyses et leur extraction automatisée sont interdits. En cas de manquement établi, et après un avertissement par e-mail resté sans effet, l'accès peut être suspendu ou le contrat résilié ; la période restante n'est alors pas remboursée.</p>
     <h3>8. Disponibilité et responsabilité</h3><p>Le vendeur fait ses meilleurs efforts pour que le site soit disponible et à jour, sans pouvoir le garantir en permanence : maintenance, pannes de ses prestataires ou retards des données sportives reçues de tiers peuvent l'interrompre ou le retarder. Si l'accès Plus est interrompu plus de 72 heures de suite du fait du vendeur, la période payée est prolongée d'autant. Le vendeur n'est pas responsable des décisions, notamment de paris, que le client prend à partir des analyses.</p>
     <h3>9. Garantie légale de conformité</h3><p>Le client bénéficie de la garantie légale de conformité des contenus et services numériques (Code de la consommation, articles L224-25-12 et suivants) : en cas de défaut de conformité, il peut obtenir la mise en conformité, ou à défaut une réduction du prix ou la fin du contrat avec remboursement.</p>
@@ -8964,9 +8980,9 @@ function texteCgv(e, fr, x, contact, editeur, pro){
     <h3>1. Seller</h3>${vend}
     <h3>2. What is sold</h3><p>Plus access is personal online access, for the period paid, to every analysis the site publishes for each match: win %, reliability score, likely sets and scores, predicted stats, scenarios, live follow-up and replayable simulation. It is digital content supplied online, without a physical medium. These analyses are probabilities computed by an algorithm: they are neither betting advice nor a promise of any result or winnings. Coverage depends on the tournament calendar and available data; presentation may change. ITF matches never get a forecast.</p>
     <h3>3. Price</h3><p>Prices are shown in euros, all taxes included, in the Plus section at the time of payment.${tva} Founders offer: the first 100 confirmed accounts, in the order their address was confirmed, get monthly Plus access at €9.99. This price is guaranteed for life as long as access stays active, meaning each new month is paid no later than ${FONDATEUR_DELAI_J} days after the previous month ends; after that, the current price applies.</p>
-    <h3>4. Order and payment</h3><p>A confirmed account is required. The customer chooses a duration and sends a subscription request from the Plus section, then receives the amount and instructions by email. Payment is by bank transfer of the exact amount, with the account's personal reference (GSA-…) in the transfer label. The contract is formed when payment is received. Access opens as soon as the transfer is received and matched to the account, normally the same day (an instant transfer arrives within seconds). An invoice is emailed and stays available in "My account". No card is stored and no direct debit is taken.</p>
+    <h3>4. Order and payment</h3><p>A confirmed account is required. The customer chooses a duration in the Plus section, then pays by card or by bank transfer. By card: payment takes place on Stripe's secure page (Stripe Payments Europe), and access opens as soon as Stripe confirms the payment, normally within seconds; the site never sees or stores any card number. By bank transfer: the customer sends a subscription request and receives the amount and instructions by email, transfers the exact amount with the account's personal reference (GSA-…) in the label, and access opens as soon as the transfer is received and matched to the account, normally the same day. The contract is formed when payment is received. An invoice is emailed and stays available in "My account". No payment method is stored for later and no automatic debit is taken.</p>
     <h3>5. Duration, no automatic renewal</h3><p>Each payment opens access for the chosen period (week, month, quarter or year); paid during an active access, it extends it. Nothing renews by itself: no payment is ever taken without the customer's action, and an email reminds you a few days before access ends. To stop, simply don't renew; there is nothing to cancel.</p>
-    <h3>6. Immediate access and right of withdrawal</h3><p>Before paying, the customer may ask for access to open as soon as payment is received, before the 14-day withdrawal period ends, by ticking two separate boxes in the Plus section; they then acknowledge losing their right of withdrawal once access is open (French Consumer Code, art. L221-28). A confirmation is emailed and the invoice mentions it. Without this request, the customer may withdraw without giving a reason within 14 days of payment by writing to ${contact}, and is refunded in full by bank transfer within 14 days.</p>
+    <h3>6. Immediate access and right of withdrawal</h3><p>Before paying, the customer may ask for access to open as soon as payment is received, before the 14-day withdrawal period ends, by ticking two separate boxes in the Plus section; they then acknowledge losing their right of withdrawal once access is open (French Consumer Code, art. L221-28). A confirmation is emailed and the invoice mentions it. Without this request, the customer may withdraw without giving a reason within 14 days of payment by writing to ${contact}, and is refunded in full, using the payment method used (or by bank transfer), within 14 days.</p>
     <h3>7. Personal account</h3><p>Access is for the account holder only. Sharing access, reselling the analyses or scraping them is forbidden. If a breach is established and an email warning goes unheeded, access may be suspended or the contract ended; the remaining period is then not refunded.</p>
     <h3>8. Availability and liability</h3><p>The seller makes its best efforts to keep the site available and up to date but cannot guarantee it at all times: maintenance, provider outages or delays in third-party sports data may interrupt or delay it. If Plus access is interrupted for more than 72 consecutive hours through the seller's fault, the paid period is extended accordingly. The seller is not liable for decisions, including bets, the customer makes based on the analyses.</p>
     <h3>9. Legal guarantee of conformity</h3><p>The customer benefits from the legal guarantee of conformity for digital content and services (French Consumer Code, art. L224-25-12 and following): in case of non-conformity, they can obtain conformity, or failing that a price reduction or the end of the contract with a refund.</p>
@@ -9499,7 +9515,7 @@ function rendPlus(){
 }
 // 405 — fondateur prévenu de l'ouverture : n° de place, puis les coordonnées du virement (après l'accès immédiat)
 // 407 — ou toute demande d'abonnement en cours (montant fixé par le serveur)
-let PAIEMENT = null, TARIFS_SITE = null;
+let PAIEMENT = null, TARIFS_SITE = null, CARTE = null;   // 554 : CARTE = { test } si le paiement par carte est ouvert
 const euros = x => L === 'fr' ? Number(x).toFixed(2).replace('.', ',') + ' €' : '€' + Number(x).toFixed(2);
 function blocPaiement(){
   if (!COMPTE || !PAIEMENT || !(COMPTE.fondateur_place || COMPTE.demande)) return '';
@@ -9521,21 +9537,62 @@ function blocAbonnement(msg){
   if (COMPTE.demande) {
     const d = COMPTE.demande, j = String(d.le).slice(0,10).split('-').reverse().join('/');
     return `<div id="ab-bloc" style="margin-top:14px"><h3 style="margin:0 0 6px">${esc(t('ab_titre'))}</h3><p class="msg ok" style="margin:0">${esc(t('ab_ok', lib[d.formule], euros(d.montant), j) + (d.fondateur ? t('ab_fond_ok') : ''))}</p>
+      ${CARTE && !COMPTE.abonne ? `<p style="margin:8px 0 0"><button type="button" class="btn go" data-ab="carte">${esc(t('ab_carte_dem'))}</button></p>${carteNote()}` : ''}
       <button type="button" class="lien" data-ab="annuler">${esc(t('ab_annuler'))}</button>${note}</div>`;
   }
   const choix = ['semaine', 'mois', 'trimestre', 'annee'].filter(f => TARIFS_SITE[f] != null).map(f => `<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 0">
       <input type="radio" name="ab-f" value="${f}" style="width:auto;margin-top:4px"${f === 'mois' ? ' checked' : ''}><span><b>${esc(lib[f])}</b> · ${esc(euros(TARIFS_SITE[f]))}${par(f) ? ` <small style="color:var(--dim)">(${esc(par(f))})</small>` : ''}${f === 'mois' && COMPTE.fondateur && !COMPTE.fondateur_perdu ? `<br><small style="color:var(--ok)">${esc(t('ab_fond'))}</small>` : ''}</span></label>`).join('');
+  if (CARTE) return `<div id="ab-bloc" style="margin-top:14px"><h3 style="margin:0 0 6px">${esc(t('ab_titre'))}</h3><p style="margin:0">${esc(t('ab_texte_carte'))}</p>${choix}
+    <p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn go" data-ab="carte">${esc(t('ab_carte'))}</button><button type="button" class="btn" data-ab="demander">${esc(t('ab_virement'))}</button></p>${carteNote()}${note}</div>`;
   return `<div id="ab-bloc" style="margin-top:14px"><h3 style="margin:0 0 6px">${esc(t('ab_titre'))}</h3><p style="margin:0">${esc(t('ab_texte'))}</p>${choix}
     <p style="margin:10px 0 0"><button type="button" class="btn go" data-ab="demander">${esc(t('ab_go'))}</button></p>${note}</div>`;
 }
+// 29/11/2026 (paquet 554, Lucas : « paiement avec Stripe ») — PAIEMENT PAR CARTE : le serveur fixe le prix et ouvre une
+// page de paiement Stripe ; au retour (?paiement=ok), l'accès s'ouvre dès que Stripe a prévenu le serveur (quelques
+// secondes). Les deux cases « accès immédiat » sont demandées avant. Aucune carte n'est gardée par le site.
+function carteNote(){
+  const L2 = [];
+  if (COMPTE && !COMPTE.acces_immediat) L2.push(t('ab_carte_ri'));
+  if (CARTE && CARTE.test) L2.push(t('ab_carte_test'));
+  return L2.map(x => `<p class="msg" style="margin:6px 0 0"><small>${esc(x)}</small></p>`).join('');
+}
+function payerCarte(bouton){
+  const z = document.getElementById('ab-bloc');
+  const f = (document.querySelector('input[name="ab-f"]:checked') || {}).value || (COMPTE && COMPTE.demande && COMPTE.demande.formule);
+  const dire = (m, ok) => { if (z) z.insertAdjacentHTML('beforeend', `<p class="msg ${ok ? 'ok' : 'ko'}" style="margin:8px 0 0">${esc(m)}</p>`); };
+  if (!f) return dire(t('ab_choisir'));
+  if (!COMPTE.acces_immediat) { dire(erreurCompte('sans_renonciation')); const r = document.getElementById('ri-bloc'); if (r) r.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+  if (bouton) bouton.disabled = true;
+  dire(t('ab_carte_go'), true);
+  apiCompte('carte', { formule: f }).then(o => {
+    if (o && o.ok && /^https:\/\/checkout\.stripe\.com\//.test(String(o.url))) { location.href = o.url; return; }
+    if (bouton) bouton.disabled = false;
+    dire(erreurCompte((o && o.erreur) || 'carte_indisponible'));
+  });
+}
+// retour de la page de paiement : on attend que le serveur ait ouvert l'accès (Stripe le prévient), 40 s au plus
+function retourPaiement(){
+  const r = Q.get('paiement'); if (!r) return;
+  history.replaceState(null, '', location.pathname + '#plus');
+  if (r === 'annule') return ouvrirCompte('message', t('pay_annule'), false);
+  if (r !== 'ok') return;
+  ouvrirCompte('message', t('pay_ok'), true);
+  let n = 0;
+  const essai = () => apiCompte('moi').then(m => {
+    if (m && m.ok && m.compte && m.compte.abonne && m.compte.paye) { COMPTE = m.compte; PAIEMENT = m.paiement || null; majBoutonCompte(); rendFondateurs(); if (D) { rendMdj(); rendListe(); } return ouvrirCompte('message', t('pay_ouvert'), true); }
+    if (++n < 20) setTimeout(essai, 2000); else ouvrirCompte('message', t('pay_lent'), true);
+  });
+  setTimeout(essai, 1500);
+}
 function abonnementAction(action, bouton){
+  if (action === 'carte') return payerCarte(bouton);                  // 554
   const f = (document.querySelector('input[name="ab-f"]:checked') || {}).value;
   if (action === 'demander' && !f) { const z = document.getElementById('ab-bloc'); if (z) z.insertAdjacentHTML('beforeend', `<p class="msg ko" style="margin:8px 0 0">${esc(t('ab_choisir'))}</p>`); return; }
   if (bouton) bouton.disabled = true;
   apiCompte('abonnement', action === 'annuler' ? { annuler: true } : { formule: f }).then(o => {
     if (bouton) bouton.disabled = false;
     if (!o.ok) { const z = document.getElementById('ab-bloc'); if (z) z.insertAdjacentHTML('beforeend', `<p class="msg ko" style="margin:8px 0 0">${esc(erreurCompte(o.erreur))}</p>`); return; }
-    apiCompte('moi').then(m => { if (m && m.ok) { COMPTE = m.compte || COMPTE; PAIEMENT = m.paiement || null; TARIFS_SITE = m.tarifs || TARIFS_SITE; }
+    apiCompte('moi').then(m => { if (m && m.ok) { COMPTE = m.compte || COMPTE; PAIEMENT = m.paiement || null; TARIFS_SITE = m.tarifs || TARIFS_SITE; CARTE = m.carte || null; }
       rendFondateurs(); if (action === 'annuler') { const z = document.getElementById('ab-bloc'); if (z) z.outerHTML = blocAbonnement(t('ab_annule')); } });
   });
 }
@@ -9563,7 +9620,7 @@ function rendFondateurs(msg){
   else if (!COMPTE.verifie) e.innerHTML = `<p class="msg" style="margin:10px 0 0">${esc(t('fd_verif'))}</p>`;
   else e.innerHTML = `<p class="msg" style="margin:10px 0 0">${esc(t('fd_complet'))}</p>` + note;   // 474 : places automatiques, rien à réserver
   if (COMPTE && COMPTE.verifie) e.insertAdjacentHTML('beforeend', blocAbonnement()
-    + ((COMPTE.fondateur_place || COMPTE.fondateur || COMPTE.paye || COMPTE.demande) ? blocAccesImmediat() : '') + blocPaiement());
+    + ((COMPTE.fondateur_place || COMPTE.fondateur || COMPTE.paye || COMPTE.demande || CARTE) ? blocAccesImmediat() : '') + blocPaiement());   // 554 : + carte
 }
 // 24/11/2026 (paquet 403, Lucas : « paiement sans rétractation ») — avant de payer, le client demande l'accès immédiat
 // et reconnaît perdre son droit de rétractation une fois l'accès ouvert. Deux cases distinctes, jamais pré-cochées.
@@ -9818,13 +9875,14 @@ function brancherCompte(){
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fermerCompte(); });
   apiCompte('moi').then(o => {
     if (!o || o.erreur === 'defaut' || o.erreur === 'ferme') return;             // pas de worker (GitHub Pages) : rien
-    COMPTE = o.compte || null; ADMIN = !!o.admin; PAIEMENT = o.paiement || null; TARIFS_SITE = o.tarifs || null; TS_CLE = o.turnstile || null; b.hidden = false; majBoutonCompte(); rendFondateurs();
+    COMPTE = o.compte || null; ADMIN = !!o.admin; PAIEMENT = o.paiement || null; TARIFS_SITE = o.tarifs || null; TS_CLE = o.turnstile || null; CARTE = o.carte || null; b.hidden = false; majBoutonCompte(); rendFondateurs();
     COMPTES_DISPO = true; majEtoiles();                                     // 476 : favoris
     if (D) { rendMdj(); rendListe(); }
     if (o.admin) { chargerInterne(); lienAdmin(); }
     // 509 : la page du tennis de table renvoie ici pour créer un compte ou se connecter (?compte=inscription|connexion)
     if (!Q.get('suivre') && ['inscription', 'connexion'].includes(Q.get('compte'))) ouvrirCompte(COMPTE ? 'moi' : Q.get('compte'));
-    if (Q.get('verifier')) apiCompte('verifier', { jeton: Q.get('verifier') }).then(r => r.ok ? location.replace(location.pathname + '?bienvenue=1') : ouvrirCompte('message', erreurCompte(r.erreur)));
+    if (Q.get('paiement')) retourPaiement();                          // 554 : retour de la page de paiement Stripe
+    else if (Q.get('verifier')) apiCompte('verifier', { jeton: Q.get('verifier') }).then(r => r.ok ? location.replace(location.pathname + '?bienvenue=1') : ouvrirCompte('message', erreurCompte(r.erreur)));
     else if (Q.get('reinit')) ouvrirCompte('reinit', '', false, Q.get('reinit'));
     else if (traiterSuivre()) { /* 546 : « Suivre ce joueur » venu d'une page joueur */ }
     else if (Q.get('bienvenue')) { const bv = Q.get('bienvenue'); ouvrirCompte('message', t(bv === 'reinit' ? 'cp_reinit_ok' : bv === 'code' ? 'cp_code_ok' : 'cp_bienvenue'), true); history.replaceState(null, '', location.pathname); }
