@@ -160,6 +160,14 @@ jobs:
         run: python simulateur/recap_apprentissage.py --racine .
       - name: Pronostics des 36 prochaines heures
         run: python simulateur/pronostics_du_jour.py .
+      # 29/11/2026 (paquet 573, Lucas : « l'Open d'Australie, le tournoi simulé en entier ») — du 9 janvier au 1er février
+      # seulement (en dehors, rien). Chaque rencontre possible du tableau avec le % de l'algo (même chaîne que les pages de
+      # match), un nombre borné par passage ; le tableau complet (Plus) et le top 3 (public) vont au coffre R2, jamais
+      # dans le dépôt. Journal : des comptes seulement. Jamais bloquant.
+      - name: Tableau du Grand Chelem simulé (paquet 573)
+        continue-on-error: true
+        timeout-minutes: 25
+        run: python simulateur/tableau_tournoi.py . || echo '::warning::tableau du tournoi non calculé'
       # 23/11/2026 (paquet 371) : matchs écartés (identité, surface, doublon) et joueurs réunis — lecture seule, jamais bloquant
       - name: Contrôle des entrées (matchs écartés, identités)
         continue-on-error: true

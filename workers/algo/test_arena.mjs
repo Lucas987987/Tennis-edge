@@ -229,3 +229,45 @@ test('559 : jours creux — complété par le ping et le badminton à tour de r�
   assert.equal(JSON.parse(C.m.get('arena/autres.json'))['tt:3'].gagnant, 'away');
   assert.equal(JSON.parse(C.m.get(`arena/jours/${jour}.json`)).matchs.length, 5);
 });
+
+test('573 : vrais horaires — un match retardé reste ouvert, un match vu commencé ne se rouvre jamais', async () => {
+  const { env, mails, C } = monde();
+  viderMemoire();
+  const s = JSON.parse(C.m.get('site/algo/site.json'));
+  // « parti » était prévu il y a 10 min mais il est retardé d'une heure : le fichier du jour le dit
+  s.matchs.find((m) => m.uid === 'parti').debut_utc = new Date(Date.now() + 3600e3).toISOString();
+  C.m.set('site/algo/site.json', JSON.stringify(s)); viderMemoire();
+  let e = await (await worker.fetch(get('/arena/api/etat'), env)).json();
+  const p = e.matchs.find((m) => m.uid === 'parti');
+  assert.equal(p.commence, false);
+  assert.equal('p_home' in p, false);                                   // pas de % avant la vraie heure
+  await worker.fetch(post('/compte/api/inscription', { email: 'r@exemple.fr', mdp: 'motdepasse1' }), env);
+  const c = cookie(await worker.fetch(post('/compte/api/verifier', { jeton: lienDe(mails.at(-1), 'verifier') }), env));
+  assert.equal((await (await worker.fetch(post('/arena/api/choix', { uid: 'parti', c: 'home' }, { Cookie: c }), env)).json()).ok, true);
+  // « futur » : vu commencé (heure dépassée), puis le fichier recule l'heure → il reste verrouillé
+  const s2 = JSON.parse(C.m.get('site/algo/site.json'));
+  s2.matchs.find((m) => m.uid === 'futur').debut_utc = new Date(Date.now() - 60e3).toISOString();
+  C.m.set('site/algo/site.json', JSON.stringify(s2)); viderMemoire();
+  e = await (await worker.fetch(get('/arena/api/etat'), env)).json();
+  assert.equal(e.matchs.find((m) => m.uid === 'futur').commence, true);
+  s2.matchs.find((m) => m.uid === 'futur').debut_utc = new Date(Date.now() + 7200e3).toISOString();
+  C.m.set('site/algo/site.json', JSON.stringify(s2)); viderMemoire();
+  e = await (await worker.fetch(get('/arena/api/etat'), env)).json();
+  assert.equal(e.matchs.find((m) => m.uid === 'futur').commence, true);
+  assert.equal((await worker.fetch(post('/arena/api/choix', { uid: 'futur', c: 'home' }, { Cookie: c }), env)).status, 409);
+});
+
+test('573 : badges — 10 jours d\'affilée, une semaine contre l\'algo, 10 de suite, records des jeux', async () => {
+  const { badges } = await import('./arena.js');
+  const choix = {}, passes = {};
+  for (let i = 0; i < 12; i++) for (const h of ['10', '14']) {      // du lundi 2 au vendredi 13 novembre 2026, 2 matchs par jour
+    const jour = `2026-11-${String(2 + i).padStart(2, '0')}`, u = 'm' + i + (h === '14' ? 'b' : '');
+    choix[u] = { c: 'home', jour };
+    passes[u] = { jour, debut: jour + 'T' + h + ':00', gagnant: 'home', algo: i % 2 ? 'home' : 'away' };
+  }
+  assert.deepEqual(badges({ choix, jeux: { pom: 21, smash: 99 } }, passes), ['assidu', 'bat_semaine', 'serie10', 'pom20']);
+  delete choix.m5; delete choix.m5b;                                  // un jour manqué : plus de 10 jours d'affilée
+  passes.m3.gagnant = 'away'; passes.m8.gagnant = 'away';             // des erreurs : plus de série de 10
+  assert.deepEqual(badges({ choix, jeux: { smash: 120 } }, passes), ['bat_semaine', 'smash100']);
+  assert.deepEqual(badges({}, {}), []);
+});
