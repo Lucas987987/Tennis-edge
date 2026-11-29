@@ -450,6 +450,8 @@ ul.fj-l{list-style:none;padding:0;margin:0}ul.fj-l li{display:grid;grid-template
 ul.fj-l a{color:var(--ink);text-decoration:none;font-weight:600}ul.fj-l small{display:block;font-size:.78rem}ul.fj-l small a{font-weight:400;color:var(--dim)}
 .fj-pc{text-align:right;font-size:.78rem;color:var(--dim);white-space:nowrap}.fj-pc b{display:block;font-family:Bungee,system-ui;font-weight:400;font-size:.98rem;color:var(--ink)}
 .fj-face{display:flex;gap:8px;flex-wrap:wrap}.fj-face a{border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:.9rem;text-decoration:none;color:var(--ink);background:rgba(127,127,160,.08)}
+.vp-l{display:flex;justify-content:space-between;margin:8px 0 4px}.vp-a{color:var(--p1)}.vp-r{color:var(--p2)}   /* 572 : abonné Plus */
+.vp-b{height:12px;border-radius:999px;background:var(--p2);overflow:hidden}.vp-b i{display:block;height:100%;background:var(--p1)}
 /* 29/11/2026 (paquet 561) : page d'un Grand Chelem — bannière aux couleurs de la surface, mascotte Algo, compte à rebours */
 .gc-hero{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:16px 16px 16px 8px;border-radius:22px;color:#F4F1FF;border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(14,10,36,.25)}
 .gc-hard{background:radial-gradient(120% 150% at 14% 20%,#1F7FD1 0%,#0B3E8A 45%,#0E0A24 100%)}
@@ -458,6 +460,20 @@ ul.fj-l a{color:var(--ink);text-decoration:none;font-weight:600}ul.fj-l small{di
 .gc-hero h1{color:#FFFFFF}.gc-hero .sub{color:#D6DCF5;margin:0}.gc-hero .mascotte{width:120px;height:120px;flex:none}
 .gc-k{margin:0 0 2px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-size:.78rem;color:#D4FF3A}
 .gc-dec{display:inline-flex;align-items:baseline;gap:8px;margin:10px 0 0;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25)}
+/* 572 : compte à rebours (jours, heures, minutes, secondes) et informations du tournoi */
+.gc-cd{margin:12px 0 0}.gc-cd-t{margin:0 0 6px;font-size:.82rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#D6DCF5}
+.gc-cd-n{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:330px}
+.gc-cd-n div{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:6px 4px;text-align:center}
+.gc-cd-n b{display:block;font-family:Bungee,system-ui;font-weight:400;font-size:1.45rem;line-height:1.1;color:#D4FF3A;font-variant-numeric:tabular-nums}
+.gc-cd-n span{font-size:.7rem;color:#F4F1FF;text-transform:uppercase;letter-spacing:.05em}
+.gc-2{display:grid;gap:12px}@media(min-width:640px){.gc-2{grid-template-columns:1fr 1fr}}.gc-2>.panel,.gc-2>.gc-ten{margin:0}
+.gc-tl{list-style:none;padding:0;margin:0}.gc-tl li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}.gc-tl li:last-child{border:0}
+.gc-tl span{color:var(--dim);text-align:right}.gc-chips{display:flex;flex-wrap:wrap;gap:6px}.gc-chips span{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:.85rem}
+.gc-ten{background:linear-gradient(135deg,rgba(31,127,209,.16),rgba(31,127,209,.03));border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.gc-ten b{display:block;font-size:1.15rem;margin:2px 0}.gc-k2{font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.gc-col h3{margin-top:0}.gc-top{list-style:none;padding:0;margin:0}.gc-top li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line)}.gc-top li:last-child{border:0}
+.gc-top small{display:block;color:var(--dim);font-size:.8rem}.gc-r{font-family:Bungee,system-ui;min-width:1.6em;color:var(--dim)}
+.gc-algo{margin:0;padding-left:1.2em}.gc-algo li{margin:4px 0}
 .gc-dec b{font-family:Bungee,system-ui;font-weight:400;font-size:1.5rem;line-height:1;color:#D4FF3A}.gc-dec span{font-size:.9rem;color:#F4F1FF}
 @media(min-width:640px){.gc-hero .mascotte{width:156px;height:156px}}
 .mascotte{animation:mas-flotte 4.5s ease-in-out infinite}@keyframes mas-flotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
@@ -829,6 +845,26 @@ def _bloc_joueur_venir(nom, S, L):
     return f'<div class="panel"><h3>{e(V["joueur_t"].format(n=nom))}</h3>{"".join(lignes)}<p>{lien}</p></div>'
 
 
+# 572 (Lucas : « sur Défie l'algo, quand je clique sur un match… je n'ai pas accès aux informations alors que je suis
+# avec un compte Plus ») : la page d'un match à venir est la même pour tous (aucun % dans le HTML). Pour un abonné, la
+# page lit /site.json (réservé : le serveur ne donne la version complète qu'à un compte Plus, en-tête X-Acces) et
+# affiche le calcul de l'algo à la place du panneau verrouillé : le % de chaque joueur, les scores les plus probables
+# et le lien vers la simulation complète. Sans accès Plus : rien ne change.
+VENIR_PLUS_JS = (
+    "(function(){var z=document.querySelector('.panel.venir[data-uid]');if(!z||!window.fetch)return;var u=z.getAttribute('data-uid'),fr=document.documentElement.lang!=='en';"
+    "function e(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];});}"
+    "function pc(v){return Math.round(100*v)+(fr?' %':'%');}"
+    "fetch('/site.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok||r.headers.get('X-Acces')!=='plus')throw 0;return r.json();}).then(function(d){"
+    "var m=((d&&d.matchs)||[]).filter(function(x){return x.uid===u&&typeof x.p_home==='number';})[0];if(!m)return;var p=m.p_home,"
+    "sc=(m.scores_probables||[]).slice(0,3).map(function(x){return '<li><b>'+e(x[0])+'</b> <small>'+(Math.round(x[1]*1000)/10).toFixed(1).replace('.',fr?',':'.')+(fr?' %':'%')+'</small></li>';}).join('');"
+    "z.innerHTML='<h2 style=\"margin-top:0\">'+(fr?'Abonné Plus : le calcul de l\\'algo':'Plus subscriber: the algo\\'s calculation')+'</h2>'"
+    "+'<p class=\"vp-l\"><b>'+e(m.home)+'</b><b class=\"vp-a\">'+pc(p)+'</b></p><div class=\"vp-b\"><i style=\"width:'+(100*p).toFixed(1)+'%\"></i></div>'"
+    "+'<p class=\"vp-l\"><b>'+e(m.away)+'</b><b class=\"vp-r\">'+pc(1-p)+'</b></p>'"
+    "+(sc?'<p style=\"margin:12px 0 4px\">'+(fr?'Scores les plus probables :':'Most likely scores:')+'</p><ul class=\"l\">'+sc+'</ul>':'')"
+    "+'<a class=\"cta\" href=\"'+e(z.getAttribute('data-cible'))+'\">'+(fr?'Voir la simulation complète →':'See the full simulation →')+'</a>';"
+    "z.classList.add('vp');}).catch(function(){});})();")
+
+
 def page_a_venir(m, S, L):
     t, V = T[L], T[L]['venir']
     h, a = m['home'], m['away']
@@ -847,7 +883,7 @@ def page_a_venir(m, S, L):
         face += f'<p><a href="{pre(L)}/face-a-face/{fs}">{e(T[L]["face"]["tout"])}</a></p>'
     corps = f"""<h1>{e(V['h1'].format(h=h, a=a))}</h1>
 <p class="sub">{e(tour)}{' · ' + e(circ) if circ.lower() not in tour.lower() else ''} · {e(surf)} · {e(V['le_'].format(d=date, hh=heure))} (UTC)</p>
-<div class="panel venir"><h2 style="margin-top:0">{e(V['calcule'])}</h2><p>{e(V['calcule_p'])}</p><ul class="crit">{crit}</ul>
+<div class="panel venir" data-uid="{e(m['uid'])}" data-cible="{e(cible)}"><h2 style="margin-top:0">{e(V['calcule'])}</h2><p>{e(V['calcule_p'])}</p><ul class="crit">{crit}</ul>
 <a class="cta" href="{e(cible)}">{e(V['cta'])} →</a>{bouton_partage(L)}<p><small>{e(V['cta_note'])}</small></p></div>
 <div class="duo">{_bloc_joueur_venir(h, S, L)}{_bloc_joueur_venir(a, S, L)}</div>
 {face}
@@ -859,7 +895,7 @@ def page_a_venir(m, S, L):
           'eventStatus': 'https://schema.org/EventScheduled', 'location': {'@type': 'Place', 'name': tour},
           'competitor': [{'@type': 'Person', 'name': h}, {'@type': 'Person', 'name': a}], 'url': f"{SITE}{pre(L)}/match/{m['uid']}"}
     return page(L, titre, desc, f"/match/{m['uid']}", corps, [ld, _fil(L, [(t['matchs'], '/matchs'), (V['vs'].format(h=h, a=a), f"/match/{m['uid']}")])],
-                image=S.images.get((L, m['uid'])))
+                image=S.images.get((L, m['uid'])), script=VENIR_PLUS_JS)
 
 
 def _fil(L, etapes):
@@ -1118,7 +1154,15 @@ GC_AVANT = 60
 GRANDS_CHELEMS = [
     {'slug': 'open-australie-2027', 'nom': {'fr': "Open d'Australie 2027", 'en': 'Australian Open 2027'},
      'motif': re.compile(r'australian open|open d.australie', re.I), 'qualifs': '2027-01-11', 'debut': '2027-01-17',
-     'fin': '2027-01-31', 'lieu': 'Melbourne Park', 'surface': 'Hard'},
+     'fin': '2027-01-31', 'lieu': 'Melbourne Park', 'surface': 'Hard',
+     # 572 (Lucas : « une page avec plus d'informations sur l'Open d'Australie, avec un compte à rebours qui décompte le
+     # temps ») — vérifié le 29/11/2026 (ausopen.com, melbournepark.com.au, LTA) : semaine d'ouverture (qualifications)
+     # du 11 au 16 janvier, tableau final du 17 au 31, finale dames le samedi 30, finale messieurs le dimanche 31 ; jeu à
+     # partir de 11 h à Melbourne (00:00 UTC, 1 h à Paris), sessions de soirée vers 19 h (08:00 UTC). Tenants du titre
+     # (AO 2026) : Carlos Alcaraz (bat Novak Djokovic) et Elena Rybakina (bat Aryna Sabalenka 6-4 4-6 6-4).
+     'qualifs_utc': '2027-01-11T00:00:00Z', 'tableau_utc': '2027-01-17T00:00:00Z', 'fin_utc': '2027-01-31T13:00:00Z',
+     'finale_f': '2027-01-30', 'finale_h': '2027-01-31', 'heures': ('1 h', '9 h', '00:00', '08:00'), 'court': 'Rod Laver Arena',
+     'tenants_an': 2026, 'tenants': [('H', 'Carlos Alcaraz', 'Novak Djokovic', ''), ('F', 'Elena Rybakina', 'Aryna Sabalenka', '6-4 4-6 6-4')]},
 ]
 GC_T = {
     'fr': {'titre': '{n} : les pronostics de l\'algo, match par match', 'h1': '{n} : les pronostics de l\'algo',
@@ -1134,7 +1178,21 @@ GC_T = {
            'suivre_cta': 'Créer mon compte gratuit', 'jour_cta': 'Les matchs du jour',
            'a_venir': 'Matchs à venir', 'joues': 'Matchs joués', 'bilan': 'L\'algo a trouvé le vainqueur de {k} matchs sur {n} ({p}).',
            'tournoi': 'Tous les matchs du tournoi', 'kicker': 'Grand Chelem',
-           'jours': ('jour avant les qualifications', 'jours avant les qualifications')},
+           'jours': ('jour avant les qualifications', 'jours avant les qualifications'),
+           'cd': ('Début des qualifications dans', 'Début du tableau final dans', 'Le tournoi est en cours', 'Le tournoi est terminé'),
+           'unites': ('jours', 'heures', 'min', 's'),
+           'cles': 'Les dates clés', 'q_l': 'Qualifications', 'q_v': 'du {a} au {b}', 't_l': 'Tableau final : 1er tour', 'ff': 'Finale dames',
+           'fh': 'Finale messieurs', 'heure_t': 'À quelle heure en France ?',
+           'heure_p': "Melbourne a 10 heures d'avance sur Paris en janvier. Les premiers matchs commencent vers {a} du matin "
+                      "(heure de Paris) et les sessions de soirée vers {b} du matin : les résultats de la nuit sont là au réveil.",
+           'format_t': 'Le format', 'format': ('128 joueurs et 128 joueuses par tableau', 'Messieurs : 3 sets gagnants',
+                                               'Dames : 2 sets gagnants', 'Surface : dur', 'Court central : {c}'),
+           'tenants_t': 'Les tenants du titre', 'tenants_s': 'Vainqueurs de l\'édition {an}.', 'H': 'Messieurs', 'F': 'Dames',
+           'bat': 'bat {a} en finale', 'suivre_t': 'Les joueurs à suivre', 'atp': 'ATP', 'wta': 'WTA',
+           'suivre_s': "Les mieux classés aujourd'hui, avec leur saison. Information descriptive : elle ne change pas le % de l'algo.",
+           'ligne': '{v}-{d} cette saison', 'titres': ' · {n} titre{s}', 'algo_t': "Ce que l'algo fera pendant le tournoi",
+           'algo': ('Chaque match du tableau simulé 20 000 fois, point par point', 'Le % de chaque match publié avant qu\'il commence pour les abonnés Plus, '
+                    'et public pour tous dès qu\'il commence', 'Le match du jour offert à tous', 'Un bilan public du tournoi, erreurs comprises')},
     'en': {'titre': '{n}: the algorithm\'s predictions, match by match', 'h1': '{n}: the algorithm\'s predictions',
            'desc': '{n}: the win % of every match from an independent algorithm, the tournament record and every result, '
                    'misses included.',
@@ -1148,13 +1206,34 @@ GC_T = {
            'suivre_cta': 'Create my free account', 'jour_cta': 'Today\'s matches',
            'a_venir': 'Upcoming matches', 'joues': 'Played matches', 'bilan': 'The algorithm found the winner of {k} matches out of {n} ({p}).',
            'tournoi': 'All the tournament\'s matches', 'kicker': 'Grand Slam',
-           'jours': ('day to qualifying', 'days to qualifying')},
+           'jours': ('day to qualifying', 'days to qualifying'),
+           'cd': ('Qualifying starts in', 'Main draw starts in', 'The tournament is on', 'The tournament is over'),
+           'unites': ('days', 'hours', 'min', 's'),
+           'cles': 'Key dates', 'q_l': 'Qualifying', 'q_v': '{a} to {b}', 't_l': 'Main draw: first round', 'ff': "Women's final",
+           'fh': "Men's final", 'heure_t': 'What time is it played?',
+           'heure_p': 'Melbourne is 11 hours ahead of UTC in January. Play starts around {c} UTC (11 am in Melbourne) and the night '
+                      'sessions around {d} UTC.',
+           'format_t': 'The format', 'format': ('128 players in each singles draw', 'Men: best of five sets', 'Women: best of three sets',
+                                                'Surface: hard court', 'Centre court: {c}'),
+           'tenants_t': 'Defending champions', 'tenants_s': '{an} winners.', 'H': 'Men', 'F': 'Women',
+           'bat': 'beat {a} in the final', 'suivre_t': 'Players to watch', 'atp': 'ATP', 'wta': 'WTA',
+           'suivre_s': "The highest ranked today, with their season. Descriptive only: it does not change the algo's %.",
+           'ligne': '{v}-{d} this season', 'titres': ' · {n} title{s}', 'algo_t': 'What the algo will do during the tournament',
+           'algo': ('Every main-draw match simulated 20,000 times, point by point', 'Each match\'s % published before it starts for Plus '
+                    'subscribers, and public for everyone once it starts', 'The match of the day free for everyone',
+                    'A public record of the tournament, misses included')},
 }
 
 
-# 561 : le compte à rebours suit l'heure du lecteur (la page peut avoir été publiée la veille)
-GC_JS = ("(function(){var x=document.querySelector('.gc-dec');if(!x)return;var d=Math.ceil((Date.parse(x.getAttribute('data-qualifs')+'T00:00:00Z')-Date.now())/864e5);"
-         "if(d<1){x.hidden=true;return;}x.querySelector('b').textContent=d;x.querySelector('span').textContent=x.getAttribute(d===1?'data-un':'data-plus');})();")
+# 561 : le compte à rebours suit l'heure du lecteur. 572 : jours, heures, minutes, secondes, chaque seconde ; vers les
+# qualifications, puis vers le tableau final, puis « en cours » et « terminé ».
+GC_JS = ("(function(){var x=document.querySelector('.gc-cd');if(!x)return;var c=[x.getAttribute('data-q'),x.getAttribute('data-t'),x.getAttribute('data-f')].map(Date.parse),"
+         "L=JSON.parse(x.getAttribute('data-l')),t=x.querySelector('.gc-cd-t'),n=x.querySelector('.gc-cd-n'),b=n.querySelectorAll('b');"
+         "function p(v){return v<10?'0'+v:String(v);}function maj(){var m=Date.now(),k=m<c[0]?0:m<c[1]?1:m<c[2]?2:3;t.textContent=L[k];"
+         "if(k>1){n.hidden=true;return false;}n.hidden=false;var s=Math.max(0,Math.floor((c[k]-m)/1000));"
+         "b[0].textContent=Math.floor(s/86400);b[1].textContent=p(Math.floor(s/3600)%24);b[2].textContent=p(Math.floor(s/60)%60);b[3].textContent=p(s%60);return true;}"
+         "if(maj())var i=setInterval(function(){if(!maj())clearInterval(i);},1000);})();")
+JOUEURS_JEU = []   # 572 : les mieux classés (scripts/jeu_stats.py), pour « les joueurs à suivre » d'un Grand Chelem
 
 
 def grands_chelems_ouverts(jour):
@@ -1188,14 +1267,48 @@ def page_grand_chelem(g, S, L, jour):
         bloc_j = (f'<h2>{e(G["joues"])}</h2><div class="panel"><p><b>{e(G["bilan"].format(k=k, n=nb, p=pc(k / nb, L)))}</b></p></div>'
                   f'<ul class="l">{li_j}</ul>')
     inscr = '/?compte=inscription' if L == 'fr' else '/?lang=en&compte=inscription'
-    # 561 : bannière aux couleurs de la surface, la mascotte Algo et le compte à rebours (mis à jour par la page)
-    dec = (f'<p class="gc-dec" data-qualifs="{e(g["qualifs"])}" data-un="{e(G["jours"][0])}" data-plus="{e(G["jours"][1])}">'
-           f'<b>{j}</b> <span>{e(G["jours"][0 if j == 1 else 1])}</span></p>') if j > 0 else ''
+    # 572 : le compte à rebours (jours, heures, minutes, secondes ; mis à jour chaque seconde par la page)
+    cd = ''
+    if g.get('qualifs_utc'):
+        maint = dt.datetime.fromisoformat(jour[:10] + 'T00:00:00+00:00')
+        cibles = [dt.datetime.fromisoformat(g[k].replace('Z', '+00:00')) for k in ('qualifs_utc', 'tableau_utc', 'fin_utc')]
+        etape = next((i for i, c in enumerate(cibles) if maint < c), 3)
+        reste = (cibles[etape] - maint).total_seconds() if etape < 2 else 0
+        cases = ''.join(f'<div><b>{v}</b><span>{e(u)}</span></div>' for v, u in
+                        zip((int(reste // 86400), f'{int(reste // 3600 % 24):02d}', f'{int(reste // 60 % 60):02d}', '00'), G['unites']))
+        cd = (f'<div class="gc-cd" data-q="{e(g["qualifs_utc"])}" data-t="{e(g["tableau_utc"])}" data-f="{e(g["fin_utc"])}" '
+              f'data-l="{e(json.dumps(list(G["cd"]), ensure_ascii=False))}"><p class="gc-cd-t">{e(G["cd"][etape])}</p>'
+              f'<div class="gc-cd-n"{" hidden" if etape > 1 else ""}>{cases}</div></div>')
     fond = {'Clay': 'gc-clay', 'Grass': 'gc-grass'}.get(g['surface'], 'gc-hard')
+    infos = ''
+    if g.get('finale_h'):
+        cles = (f'<ul class="gc-tl"><li><b>{e(G["q_l"])}</b><span>{e(G["q_v"].format(a=date_txt(g["qualifs"], L), b=date_txt((dt.date.fromisoformat(g["debut"]) - dt.timedelta(days=1)).isoformat(), L)))}</span></li>'
+                f'<li><b>{e(G["t_l"])}</b><span>{e(date_txt(g["debut"], L))}</span></li>'
+                f'<li><b>{e(G["ff"])}</b><span>{e(date_txt(g["finale_f"], L))}</span></li>'
+                f'<li><b>{e(G["fh"])}</b><span>{e(date_txt(g["finale_h"], L))}</span></li></ul>')
+        a, b, c, d = g['heures']
+        fmt = ''.join(f'<span>{e(x.format(c=g["court"]))}</span>' for x in G['format'])
+        lien = lambda nom: S.lien_j(nom, L) if nom in getattr(S, 'slugs_j', {}) else e(nom)  # noqa: E731
+        ten = ''.join(f'<div class="gc-ten"><span class="gc-k2">{e(G[cat])}</span><b>🏆 {lien(nom)}</b>'
+                      f'<small>{e(G["bat"].format(a=adv))}{" · " + e(sc) if sc else ""}</small></div>' for cat, nom, adv, sc in g['tenants'])
+        cols = ''
+        for circ in ('ATP', 'WTA'):
+            js = [j_ for j_ in JOUEURS_JEU if j_.get('c') == circ][:8]
+            if js:
+                li = ''.join(f'<li><span class="gc-r">{j_["r"]}</span><span>{lien(j_["n"])}<small>{e(G["ligne"].format(v=j_.get("v", 0), d=j_["m"] - j_.get("v", 0)))}'
+                             f'{e(G["titres"].format(n=j_["ti"], s="s" if j_["ti"] > 1 else "")) if j_.get("ti") else ""}</small></span></li>' for j_ in js)
+                cols += f'<div class="panel gc-col"><h3>{e(G[circ.lower()])}</h3><ol class="gc-top">{li}</ol></div>'
+        suivre = (f'<h2>{e(G["suivre_t"])}</h2><p class="sub">{e(G["suivre_s"])}</p><div class="gc-2">{cols}</div>') if cols else ''
+        infos = (f'<div class="gc-2"><div class="panel"><h3>{e(G["cles"])}</h3>{cles}</div>'
+                 f'<div class="panel"><h3>{e(G["heure_t"])}</h3><p>{e(G["heure_p"].format(a=a, b=b, c=c, d=d))}</p>'
+                 f'<h3>{e(G["format_t"])}</h3><p class="gc-chips">{fmt}</p></div></div>'
+                 f'<h2>{e(G["tenants_t"])}</h2><p class="sub">{e(G["tenants_s"].format(an=g["tenants_an"]))}</p><div class="gc-2">{ten}</div>'
+                 f'{suivre}<h2>{e(G["algo_t"])}</h2><div class="panel"><ul class="gc-algo">{"".join(f"<li>{e(x)}</li>" for x in G["algo"])}</ul></div>')
     corps = f"""<div class="gc-hero {fond}"><img class="mascotte" src="/mascotte/victoire.svg" alt="" width="156" height="156">
 <div><p class="gc-k">{e(G['kicker'])}</p><h1>{e(G['h1'].format(n=n))}</h1>
-<p class="sub">{e(g['lieu'])} · {e(surf)} · {e(dates)}</p>{dec}</div></div>
+<p class="sub">{e(g['lieu'])} · {e(surf)} · {e(dates)}</p>{cd}</div></div>
 <div class="panel"><p>{e(etat)}</p><a class="cta" href="{accueil}">{e(G['jour_cta'])}</a>{bouton_partage(L)}</div>
+{infos}
 <div class="panel"><p>{e(G['suivre'])}</p><a class="cta" href="{inscr}">{e(G['suivre_cta'])}</a></div>
 {bloc_v}
 {bloc_j}"""
@@ -1396,6 +1509,11 @@ def main(argv):
         PROFILS.update(PSA.profils(racine))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
         print(f'::warning::profils de la saison non lus : {type(x).__name__}')
+    try:                                                     # 572 : les joueurs à suivre des pages Grand Chelem
+        import jeu_stats
+        JOUEURS_JEU[:] = jeu_stats.joueurs(racine)
+    except Exception as x:  # noqa: BLE001 — jamais bloquant
+        print(f'::warning::joueurs à suivre non lus : {type(x).__name__}')
     construire(doc, dossier, bilans=PJ.lire_bilans(racine), donnees=PJ.lire_donnees(racine))
     x = construire.dernier
     print(f"Pages de référencement : {x['a_venir']} matchs à venir, {x['matchs']} matchs, {x['joueurs']} joueurs, {x['tournois']} tournois, "
