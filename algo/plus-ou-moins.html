@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plus ou moins ? · le jeu d'Algo · Game Set Algo</title>
+<meta name="description" content="Deux joueurs de tennis, une statistique de la saison : touche celui qui a le plus. Enchaîne la plus longue série et entre au classement du jour. Gratuit.">
+<link rel="canonical" href="https://gamesetalgo.com/plus-ou-moins">
+<meta property="og:title" content="Plus ou moins ? · le jeu d'Algo">
+<meta property="og:description" content="Aces, balles de break, victoires… Qui a le plus ? Enchaîne la plus longue série.">
+<meta property="og:image" content="https://gamesetalgo.com/partage.png">
+<meta property="og:url" content="https://gamesetalgo.com/plus-ou-moins">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0E0A24">
+<link rel="icon" href="/icone-192.png">
+<!-- 29/11/2026 (paquet 568, Lucas : « un jeu avec notre mascotte… pour faire venir les gens sur le site » ; « je veux
+     les 2 ») — « Plus ou moins ? » : deux joueurs du même circuit (top 150 ATP ou WTA), une statistique de la saison
+     (/jeu_stats.json, scripts/jeu_stats.py, descriptif : ne change pas le % de l'algo). On touche celui qui a le plus ;
+     10 s par question ; une erreur arrête la série. Les écarts se resserrent avec la série. Classement du jour des
+     comptes confirmés (/jeux/api, worker jeux.js), pseudo de l'Arena. Gratuit, sans mise. -->
+<style>
+@font-face{font-family:Bungee;font-display:swap;src:url(/polices/bungee-400.woff2) format("woff2")}
+:root{--ink:#F4F1FF;--dim:#A9A2CC;--ball:#D4FF3A;--cy:#2EE6FF;--pk:#FF4FAE;--ok:#3ee08a;--ko:#ff6b7d;--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{background:radial-gradient(120% 70% at 50% 0%,#2B1F78 0%,#140F3A 55%,#0B0820 100%) fixed;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:520px;margin:0 auto;padding:12px 14px 28px;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.marque{color:var(--ink);text-decoration:none;font-weight:800;display:flex;gap:8px;align-items:center;font-size:.95rem}.marque i{width:16px;height:16px;border-radius:50%;background:var(--ball);display:inline-block}
+.btn{font:inherit;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.go{background:var(--ball);color:#141225;border-color:transparent}
+.k{font-weight:800;font-size:.78rem;letter-spacing:.12em;color:var(--ball);text-transform:uppercase}
+.chip{font-weight:600;font-size:.82rem;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);white-space:nowrap}
+.barre-h{display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px}
+h1{font-family:Bungee,system-ui;font-weight:400;font-size:1.6rem;margin:10px 0 4px}
+.q{font-weight:700;font-size:1.22rem;line-height:1.25;text-align:center;margin:8px 0 4px;min-height:3.1em;display:flex;align-items:center;justify-content:center}
+.temps{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin:4px 0 10px}.temps i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--cy),var(--ball));transform-origin:left}
+.j{width:100%;margin:8px 0;border-radius:18px;padding:14px;background:rgba(255,255,255,.06);border:2px solid var(--line);display:flex;align-items:center;gap:12px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform .12s,border-color .2s,background .2s}
+.j:active{transform:scale(.98)}.j[disabled]{cursor:default}
+.ini{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-family:Bungee,system-ui;font-size:1rem;background:#2B2163;color:var(--ball);flex:none}
+.j b{display:block;font-size:1.08rem}.j small{color:var(--dim)}.j .v{margin-left:auto;font-family:Bungee,system-ui;font-size:1.35rem;opacity:0;transition:opacity .25s}
+.j.vu .v{opacity:1}.j.ok{border-color:var(--ok);background:rgba(62,224,138,.14)}.j.ko{border-color:var(--ko);background:rgba(255,107,125,.12)}.j.terne{opacity:.6}
+.vs{text-align:center;font-family:Bungee,system-ui;color:var(--pk);margin:-4px 0}
+.algo{display:flex;align-items:flex-end;gap:6px;margin:12px 0 4px;min-height:112px}
+.algo img{width:108px;height:108px;flex:none;animation:flotte 4s ease-in-out infinite}
+@keyframes flotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.algo img{animation:none}}
+.bulle{background:#F4F1FF;color:#0E0A24;font-weight:600;font-size:.95rem;padding:9px 12px;border-radius:14px 14px 14px 3px;margin-bottom:44px}
+.liens{text-align:center;font-size:.88rem;margin:4px 0}.liens a{color:var(--cy)}
+.bas{display:flex;gap:8px;margin-top:auto;padding-top:10px}.bas .btn{flex:1;padding:12px}
+.fin{text-align:center}.fin img{width:150px;height:150px}.fin .gros{font-family:Bungee,system-ui;font-size:3.4rem;line-height:1;color:var(--ball);margin:2px 0}
+.fin p{margin:4px 0;color:#DCD8F2}
+.cl{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:4px 12px;text-align:left;margin:12px 0 4px;font-size:.92rem}
+.cl div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}.cl div:last-child{border:0}.cl .moi{color:var(--ball);font-weight:700}
+.note{color:var(--dim);font-size:.8rem;text-align:center;margin:12px 0 0}
+.note a{color:var(--dim)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="w">
+<header><a class="marque" href="/" id="l-acc"><i></i>Game Set Algo</a><span><a class="btn" href="/jeux" id="b-jeux"></a> <button class="btn" id="b-lang" type="button">EN</button></span></header>
+
+<section id="accueil">
+  <div class="algo"><img src="/mascotte/hero.svg" alt="" width="108" height="108"><p class="bulle" id="a-bulle"></p></div>
+  <h1 id="a-titre"></h1><p id="a-regle" style="color:#DCD8F2"></p>
+  <p class="chip" id="a-record" style="display:inline-block"></p>
+  <div class="bas"><button class="btn go" id="b-go" type="button"></button></div>
+</section>
+
+<section id="jeu" hidden>
+  <div class="barre-h"><span class="k" id="j-k">Plus ou moins</span><span class="chip" id="j-serie"></span></div>
+  <p class="q" id="j-q"></p>
+  <div class="temps"><i id="j-temps"></i></div>
+  <button class="j" type="button" id="j-0"><span class="ini"></span><span><b></b><small></small></span><span class="v"></span></button>
+  <p class="vs">VS</p>
+  <button class="j" type="button" id="j-1"><span class="ini"></span><span><b></b><small></small></span><span class="v"></span></button>
+  <p class="liens" id="j-liens"></p>
+  <div class="algo"><img id="j-algo" src="/mascotte/analyse.svg" alt="" width="108" height="108"><p class="bulle" id="j-bulle"></p></div>
+  <div class="bas"><button class="btn go" id="b-suite" type="button" hidden></button></div>
+</section>
+
+<section id="fin" hidden class="fin">
+  <img id="f-algo" src="/mascotte/revanche.svg" alt="" width="150" height="150">
+  <p id="f-titre" style="font-weight:700"></p><p class="gros" id="f-score"></p><p id="f-txt"></p>
+  <div class="cl" id="f-cl"></div><p class="note" id="f-cpt"></p>
+  <div class="bas"><button class="btn go" id="b-rejouer" type="button"></button><button class="btn" id="b-partage" type="button"></button></div>
+</section>
+
+<p class="note" id="n-desc"></p>
+</div>
+<script>
+'use strict';
+var Q=new URLSearchParams(location.search),lang=Q.get('lang')||(/^\/en\//.test(location.pathname)?'en':'');
+try{lang=lang||localStorage.getItem('te_lang')||'';}catch(e){}
+if(lang!=='en'&&lang!=='fr')lang=(navigator.language||'fr').slice(0,2)==='fr'?'fr':'en';
+var T={fr:{jeux:'🎮 Jeux',titre:'Plus ou moins ?',regle:"Deux joueurs, une statistique de la saison : touche celui qui a le plus. 10 secondes par question, une erreur et la série s'arrête.",
+  go:'Jouer',record:function(n){return '🏆 Ton record : '+n;},serie:function(n,r){return '🔥 Série '+n+(r?' · record '+r:'');},suite:'Suivant →',voirScore:'Voir mon score →',
+  fiches:'Les fiches : ',temps:'Temps écoulé !',fin:'Série de',mieux:function(p){return 'Mieux que '+p+' % des joueurs du jour';},
+  nouveau:'Nouveau record ! 🎉',rejouer:'Rejouer',partager:'📤 Partager',copie:'Lien copié ✓',
+  cpt:'Crée ton compte gratuit pour entrer au classement du jour.',cptLien:'Créer mon compte',cl:'Classement du jour',vide:'Personne encore aujourd’hui : à toi !',toi:'Toi',
+  desc:"Statistiques de la saison des 150 premiers ATP et WTA. Un jeu : il ne change pas le % de l'algo.",
+  partageTxt:function(n){return "J'ai fait une série de "+n+" à « Plus ou moins ? », le jeu d'Algo. Tu fais mieux ?";},
+  erreur:'Le jeu ne se charge pas. Réessaie dans un instant.',
+  b:{accueil:["Tu crois connaître le circuit ? Prouve-le.","Aces, breaks, victoires : je connais tout par cœur.","Je t'attends. Une série de 10, ça te dit ?"],
+     question:["À toi de jouer.","Facile… ou pas ?","Je connais déjà la réponse 😏","Réfléchis vite.","Celle-là, elle est piégeuse."],
+     bon:["Bien vu !","Pas mal du tout.","Tu chauffes 🔥","Joli coup.","Ça, c'était propre."],
+     faux:["Raté ! Moi, je ne me trompe pas sur ça.","Aïe. La série s'arrête là.","Presque… mais non.","Revanche quand tu veux."],
+     temps:["Trop lent ! Le chrono ne pardonne pas."]},
+  Q:{ac:"Qui sert le plus d'aces par match ?",df:'Qui fait le plus de doubles fautes par match ?',ps:'Qui gagne le plus de points sur son service ?',
+     p1:'Qui gagne le plus de points derrière sa 1re balle ?',p2:'Qui gagne le plus de points derrière sa 2e balle ?',pr:'Qui passe le plus de 1res balles ?',
+     bs:'Qui sauve le plus de balles de break ?',bc:'Qui convertit le plus de balles de break ?',vp:'Qui a le meilleur % de victoires cette saison ?',
+     v:'Qui a gagné le plus de matchs cette saison ?',m:'Qui a joué le plus de matchs cette saison ?',tb:'Qui a gagné le plus de jeux décisifs cette saison ?',
+     ti:'Qui a gagné le plus de tournois cette saison ?',r:'Qui est le mieux classé ?'},
+  sous:function(j){return j.c+' · '+j.r+(j.r===1?(j.c==='WTA'?'re':'er'):'e')+' mondial'+(j.c==='WTA'?'e':'');}},
+ en:{jeux:'🎮 Games',titre:'Higher or lower?',regle:'Two players, one stat from this season: tap the one who has more. 10 seconds per question; one mistake ends the streak.',
+  go:'Play',record:function(n){return '🏆 Your best: '+n;},serie:function(n,r){return '🔥 Streak '+n+(r?' · best '+r:'');},suite:'Next →',voirScore:'See my score →',
+  fiches:'Player pages: ',temps:"Time's up!",fin:'Streak of',mieux:function(p){return 'Better than '+p+'% of today’s players';},
+  nouveau:'New record! 🎉',rejouer:'Play again',partager:'📤 Share',copie:'Link copied ✓',
+  cpt:'Create your free account to enter today’s leaderboard.',cptLien:'Create my account',cl:'Today’s leaderboard',vide:'Nobody yet today: your turn!',toi:'You',
+  desc:"Season stats of the top 150 ATP and WTA players. A game: it does not change the algo's %.",
+  partageTxt:function(n){return 'I hit a streak of '+n+' on “Higher or lower?”, Algo’s game. Can you beat it?';},
+  erreur:'The game failed to load. Try again in a moment.',
+  b:{accueil:['Think you know the tour? Prove it.','Aces, breaks, wins: I know them all by heart.','I’m waiting. Fancy a streak of 10?'],
+     question:['Your move.','Easy… or is it?','I already know the answer 😏','Think fast.','This one is tricky.'],
+     bon:['Nice one!','Not bad at all.','You’re on fire 🔥','Sharp.','Clean.'],
+     faux:['Miss! I never get that one wrong.','Ouch. The streak ends here.','So close… but no.','Rematch whenever you want.'],
+     temps:['Too slow! The clock never forgives.']},
+  Q:{ac:'Who serves more aces per match?',df:'Who hits more double faults per match?',ps:'Who wins more points on serve?',
+     p1:'Who wins more points behind the 1st serve?',p2:'Who wins more points behind the 2nd serve?',pr:'Who lands more 1st serves?',
+     bs:'Who saves more break points?',bc:'Who converts more break points?',vp:'Who has the better win % this season?',
+     v:'Who has won more matches this season?',m:'Who has played more matches this season?',tb:'Who has won more tie-breaks this season?',
+     ti:'Who has won more titles this season?',r:'Who is ranked higher?'},
+  sous:function(j){return j.c+' · world no. '+j.r;}}};
+var L=T[lang];
+// statistiques : valeur, format, écart minimum au début (il se resserre avec la série) ; r : le plus petit gagne
+var S={ac:{f:1,e:3},df:{f:1,e:1.2},ps:{p:1,e:5},p1:{p:1,e:5},p2:{p:1,e:6},pr:{p:1,e:5},bs:{p:1,e:7},bc:{p:1,e:7},vp:{p:1,e:12},
+  v:{e:12},m:{e:14},tb:{e:6},ti:{e:2,min:1},r:{e:60,min:3,bas:1}};
+function val(j,k){if(k==='vp')return j.m?100*j.v/j.m:null;if(k==='tb')return j.tb?j.tb[0]:null;var x=j[k];return typeof x==='number'?x:null;}
+function fmt(k,x){var s=S[k];if(k==='r')return '#'+x;if(s.p)return (Math.round(x*10)/10).toFixed(1).replace('.',lang==='fr'?',':'.')+(lang==='fr'?' %':'%');
+  if(s.f)return x.toFixed(1).replace('.',lang==='fr'?',':'.');return String(Math.round(x));}
+var $=function(i){return document.getElementById(i);},J=null,PAGES={},serie=0,cur=null,minuteur=null,fini=false,vus={};
+function hasard(a){return a[Math.floor(Math.random()*a.length)];}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function stat(k){try{if(/(^|\.)gamesetalgo\.com$/.test(location.hostname)&&navigator.sendBeacon){var o={e:{},h:1,l:lang};o.e[k]=1;navigator.sendBeacon('/stats/evt',new Blob([JSON.stringify(o)],{type:'application/json'}));}}catch(e){}}
+function record(n){try{var r=+localStorage.getItem('gsa_pom_record')||0;if(n!=null&&n>r){localStorage.setItem('gsa_pom_record',String(n));return n;}return r;}catch(e){return 0;}}
+function initiales(n){return String(n).split(/\s+/).filter(Boolean).slice(0,2).map(function(x){return x[0];}).join('').toUpperCase();}
+function textes(){document.documentElement.lang=lang;document.title=L.titre+(lang==='fr'?" · le jeu d'Algo":"' · Algo's game")+' · Game Set Algo';
+  $('b-jeux').textContent=L.jeux;$('b-jeux').href=lang==='fr'?'/jeux':'/en/jeux';$('b-lang').textContent=lang==='fr'?'EN':'FR';$('l-acc').href=lang==='fr'?'/':'/?lang=en';
+  $('a-titre').textContent=L.titre;$('a-regle').textContent=L.regle;$('b-go').textContent=L.go;$('a-record').textContent=L.record(record());
+  $('a-bulle').textContent=hasard(L.b.accueil);$('n-desc').textContent=L.desc;$('b-rejouer').textContent=L.rejouer;$('b-partage').textContent=L.partager;}
+// une paire : même circuit, deux joueurs différents, un écart assez net (il se resserre avec la série)
+function paire(){var cles=Object.keys(S);
+  for(var essai=0;essai<200;essai++){var k=hasard(cles),c=Math.random()<.5?'ATP':'WTA',L_=J.filter(function(j){return j.c===c&&val(j,k)!=null;});
+    if(L_.length<10)continue;var a=hasard(L_),b=hasard(L_);if(a===b)continue;var va=val(a,k),vb=val(b,k);
+    var e=Math.max(S[k].min||0,S[k].e*Math.max(.25,1-serie/22));if(Math.abs(va-vb)<e||va===vb)continue;
+    var id=k+'|'+[a.n,b.n].sort().join('|');if(vus[id])continue;vus[id]=1;return {k:k,j:[a,b],v:[va,vb]};}
+  return null;}
+function lien(n){var s=PAGES[n];return s?'<a href="'+(lang==='fr'?'':'/en')+'/joueur/'+esc(s)+'">'+esc(n)+'</a>':esc(n);}
+function question(){cur=paire();if(!cur){fin(null);return;}
+  $('j-q').textContent=L.Q[cur.k];$('j-serie').textContent=L.serie(serie,record());$('j-liens').innerHTML='';$('b-suite').hidden=true;
+  $('j-algo').src='/mascotte/analyse.svg';$('j-bulle').textContent=hasard(L.b.question);
+  [0,1].forEach(function(i){var b=$('j-'+i),j=cur.j[i];b.className='j';b.disabled=false;b.querySelector('.ini').textContent=initiales(j.n);
+    b.querySelector('b').textContent=j.n;b.querySelector('small').textContent=L.sous(j);b.querySelector('.v').textContent=fmt(cur.k,cur.v[i]);});
+  var t=$('j-temps');t.style.transition='none';t.style.transform='scaleX(1)';void t.offsetWidth;t.style.transition='transform 10s linear';t.style.transform='scaleX(0)';
+  clearTimeout(minuteur);minuteur=setTimeout(function(){repondre(-1);},10000);}
+function repondre(i){if(!cur||$('j-0').disabled)return;clearTimeout(minuteur);var t=$('j-temps');t.style.transition='none';
+  var bon=S[cur.k].bas?(cur.v[0]<cur.v[1]?0:1):(cur.v[0]>cur.v[1]?0:1),ok=i===bon;
+  [0,1].forEach(function(x){var b=$('j-'+x);b.disabled=true;b.classList.add('vu');b.classList.add(x===bon?'ok':(x===i?'ko':'terne'));});
+  $('j-liens').innerHTML=esc(L.fiches)+lien(cur.j[0].n)+' · '+lien(cur.j[1].n);
+  if(ok){serie++;$('j-serie').textContent=L.serie(serie,record());$('j-algo').src=serie%5===0?'/mascotte/victoire.svg':'/mascotte/hero.svg';
+    $('j-bulle').textContent=serie%5===0?(lang==='fr'?'Série de '+serie+' ! Je suis impressionné.':'Streak of '+serie+'! I’m impressed.'):hasard(L.b.bon);
+    $('b-suite').textContent=L.suite;}
+  else{$('j-algo').src='/mascotte/revanche.svg';$('j-bulle').textContent=i<0?L.b.temps[0]:hasard(L.b.faux);$('b-suite').textContent=L.voirScore;if(i<0)$('j-q').textContent=L.temps;fini=true;}
+  $('b-suite').hidden=false;try{$('b-suite').focus({preventScroll:true});}catch(e){}}
+function suite(){if(fini)fin(serie);else question();}
+function voir(id){['accueil','jeu','fin'].forEach(function(x){$(x).hidden=x!==id;});window.scrollTo(0,0);}
+function jouer(){serie=0;fini=false;vus={};voir('jeu');stat('jeu_pom');question();}
+function rendCl(r){var z=$('f-cl');if(!r||!r.ok){z.hidden=true;return;}z.hidden=false;
+  var h='<div><b>'+esc(L.cl)+'</b><span></span></div>';
+  if(!r.top.length)h+='<div><span>'+esc(L.vide)+'</span><span></span></div>';
+  r.top.slice(0,5).forEach(function(x){h+='<div'+(x.moi?' class="moi"':'')+'><span>'+x.rang+'. '+esc(x.pseudo)+'</span><span>'+x.score+'</span></div>';});
+  if(r.moi&&r.moi.rang>5)h+='<div class="moi"><span>'+r.moi.rang+'. '+esc(L.toi)+'</span><span>'+r.moi.score+'</span></div>';
+  z.innerHTML=h;if(r.moi&&r.moi.mieux_que!=null)$('f-txt').textContent=L.mieux(r.moi.mieux_que);
+  $('f-cpt').innerHTML=r.verifie?'':esc(L.cpt)+' <a href="/?compte=inscription'+(lang==='en'?'&lang=en':'')+'" style="color:var(--cy)">'+esc(L.cptLien)+'</a>';}
+function fin(n){n=n||0;var avant=record(),nouveau=n>avant;record(n);voir('fin');
+  $('f-algo').src=n>=10?'/mascotte/victoire.svg':'/mascotte/revanche.svg';$('f-titre').textContent=L.fin;$('f-score').textContent=n;
+  $('f-txt').textContent=nouveau&&n>0?L.nouveau:L.record(Math.max(avant,n));$('f-cl').innerHTML='';$('f-cpt').textContent='';
+  fetch('/jeux/api/score',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({jeu:'pom',score:n})})
+    .then(function(r){return r.json();}).then(function(r){if(r&&r.ok)return r;return fetch('/jeux/api/classement?jeu=pom',{credentials:'same-origin'}).then(function(x){return x.json();});})
+    .then(rendCl).catch(function(){rendCl(null);});}
+function partager(){var n=$('f-score').textContent,u='https://gamesetalgo.com/'+(lang==='en'?'en/':'')+'plus-ou-moins',t=L.partageTxt(n);stat('jeu_partage');
+  if(navigator.share){navigator.share({title:L.titre,text:t,url:u}).catch(function(){});return;}
+  if(navigator.clipboard)navigator.clipboard.writeText(t+' '+u).then(function(){$('b-partage').textContent=L.copie;});}
+$('b-go').addEventListener('click',jouer);$('b-rejouer').addEventListener('click',jouer);$('b-partage').addEventListener('click',partager);
+$('b-suite').addEventListener('click',suite);[0,1].forEach(function(i){$('j-'+i).addEventListener('click',function(){repondre(i);});});
+$('b-lang').addEventListener('click',function(){lang=lang==='fr'?'en':'fr';L=T[lang];try{localStorage.setItem('te_lang',lang);}catch(e){}textes();});
+textes();
+fetch('/jeu_stats.json',{cache:'no-cache'}).then(function(r){return r.json();}).then(function(d){J=(d&&d.joueurs)||[];if(J.length<40)throw new Error('peu');})
+  .catch(function(){$('b-go').disabled=true;$('a-regle').textContent=L.erreur;});
+fetch('/joueurs_pages.json').then(function(r){return r.json();}).then(function(d){PAGES=d||{};}).catch(function(){});
+</script>
+</body>
+</html>

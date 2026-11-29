@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Algo Smash · le jeu d'Algo · Game Set Algo</title>
+<meta name="description" content="Un échange au doigt contre Algo, la mascotte de Game Set Algo. Renvoie la balle, remplis ta jauge de super-smash et entre au classement du jour. Gratuit.">
+<link rel="canonical" href="https://gamesetalgo.com/algo-smash">
+<meta property="og:title" content="Algo Smash · le jeu d'Algo">
+<meta property="og:description" content="Combien de coups tiens-tu contre Algo ? Un échange au doigt, de plus en plus rapide.">
+<meta property="og:image" content="https://gamesetalgo.com/partage.png">
+<meta property="og:url" content="https://gamesetalgo.com/algo-smash">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0E0A24">
+<link rel="icon" href="/icone-192.png">
+<!-- 29/11/2026 (paquet 568, Lucas : « un jeu avec notre mascotte… pour faire venir les gens sur le site » ; « je veux
+     les 2 ») — « Algo Smash » : un échange vu de haut contre Algo. On glisse la raquette au doigt (ou à la souris, ou
+     aux flèches) ; chaque coup rapporte 1 point, un coup au centre de la raquette 2 points et remplit plus vite la jauge
+     de super-smash, qu'Algo ne peut pas renvoyer (+10). Tous les 10 coups, un niveau : plus vite, puis lift, puis
+     amorties. La balle passe derrière toi : fin de la partie. Classement du jour des comptes confirmés (/jeux/api,
+     worker jeux.js), pseudo de l'Arena. Gratuit, sans mise. -->
+<style>
+@font-face{font-family:Bungee;font-display:swap;src:url(/polices/bungee-400.woff2) format("woff2")}
+:root{--ink:#F4F1FF;--dim:#A9A2CC;--ball:#D4FF3A;--cy:#2EE6FF;--pk:#FF4FAE;--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{background:radial-gradient(120% 70% at 50% 0%,#2B1F78 0%,#140F3A 55%,#0B0820 100%) fixed;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+.w{max-width:480px;margin:0 auto;padding:10px 12px 24px}
+header{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.marque{color:var(--ink);text-decoration:none;font-weight:800;display:flex;gap:8px;align-items:center;font-size:.95rem}.marque i{width:16px;height:16px;border-radius:50%;background:var(--ball);display:inline-block}
+.btn{font:inherit;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.go{background:var(--ball);color:#141225;border-color:transparent}
+.hud{display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;gap:8px}
+.k{font-weight:800;font-size:.78rem;letter-spacing:.12em;color:var(--ball);text-transform:uppercase}
+.chip{font-weight:600;font-size:.82rem;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);white-space:nowrap}
+.zone{position:relative;width:100%;aspect-ratio:2/3;max-height:calc(100vh - 170px);margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:16px;overflow:hidden;cursor:none}
+.zone canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#algo{position:absolute;top:0;left:0;width:21%;height:auto;pointer-events:none;will-change:transform}
+.score{position:absolute;top:10px;left:12px;font-family:Bungee,system-ui;font-size:2.2rem;line-height:1;text-shadow:3px 3px 0 #0E0A24;pointer-events:none}
+.score small{display:block;font:800 .7rem system-ui;letter-spacing:.12em;color:var(--ball);text-shadow:none}
+.banniere{position:absolute;left:0;right:0;top:42%;text-align:center;font-family:Bungee,system-ui;font-size:1.5rem;color:#FFC93C;text-shadow:3px 3px 0 #0E0A24;pointer-events:none;opacity:0;transform:rotate(-4deg) scale(.8);transition:opacity .2s,transform .2s}
+.banniere.on{opacity:1;transform:rotate(-4deg) scale(1)}
+.voile{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(11,8,32,.55);text-align:center;padding:20px;cursor:pointer}
+.voile b{font-family:Bungee,system-ui;font-weight:400;font-size:1.6rem}.voile p{margin:0;color:#DCD8F2}
+.jauge{display:flex;align-items:center;gap:8px;margin:8px 0 0}.jauge span{font-weight:800;font-size:.72rem;letter-spacing:.08em;color:var(--ball);white-space:nowrap}
+.jauge div{flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}.jauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cy),var(--ball));transition:width .2s}
+.jauge.pret i{background:linear-gradient(90deg,#FFC93C,var(--pk))}
+.fin{text-align:center}.fin img{width:150px;height:150px}.fin .gros{font-family:Bungee,system-ui;font-size:3.4rem;line-height:1;color:var(--ball);margin:2px 0}
+.fin p{margin:4px 0;color:#DCD8F2}
+.cl{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:4px 12px;text-align:left;margin:12px 0 4px;font-size:.92rem}
+.cl div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}.cl div:last-child{border:0}.cl .moi{color:var(--ball);font-weight:700}
+.bas{display:flex;gap:8px;margin-top:14px}.bas .btn{flex:1;padding:12px}
+.note{color:var(--dim);font-size:.8rem;text-align:center;margin:12px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="w">
+<header><a class="marque" href="/" id="l-acc"><i></i>Game Set Algo</a><span><button class="btn" id="b-son" type="button" aria-label="Son">🔊</button> <a class="btn" href="/jeux" id="b-jeux"></a> <button class="btn" id="b-lang" type="button">EN</button></span></header>
+
+<section id="jeu">
+  <div class="hud"><span class="k">Algo Smash</span><span class="chip" id="h-niv"></span><span class="chip" id="h-rec"></span></div>
+  <div class="zone" id="zone">
+    <canvas id="c"></canvas>
+    <img id="algo" src="/mascotte/hero.svg" alt="">
+    <div class="score"><span id="s-pts">0</span><small id="s-lib"></small></div>
+    <div class="banniere" id="ban"></div>
+    <div class="voile" id="voile"><b id="v-titre"></b><p id="v-txt"></p></div>
+  </div>
+  <div class="jauge" id="jauge"><span id="j-lib"></span><div><i id="j-i"></i></div></div>
+</section>
+
+<section id="fin" hidden class="fin">
+  <img id="f-algo" src="/mascotte/victoire.svg" alt="" width="150" height="150">
+  <p id="f-titre" style="font-weight:700"></p><p class="gros" id="f-score"></p><p id="f-txt"></p><p id="f-det" style="font-size:.9rem;color:var(--dim)"></p>
+  <div class="cl" id="f-cl"></div><p class="note" id="f-cpt"></p>
+  <div class="bas"><button class="btn go" id="b-rejouer" type="button"></button><button class="btn" id="b-partage" type="button"></button></div>
+</section>
+<p class="note" id="n-aide"></p>
+</div>
+<script>
+'use strict';
+var Q=new URLSearchParams(location.search),lang=Q.get('lang')||(/^\/en\//.test(location.pathname)?'en':'');
+try{lang=lang||localStorage.getItem('te_lang')||'';}catch(e){}
+if(lang!=='en'&&lang!=='fr')lang=(navigator.language||'fr').slice(0,2)==='fr'?'fr':'en';
+var T={fr:{jeux:'🎮 Jeux',pts:'POINTS',niv:function(n){return 'Niveau '+n;},rec:function(n){return '🏆 '+n;},jauge:'SUPER-SMASH',pret:'SUPER-SMASH PRÊT ⚡',
+  depart:'Touche pour servir',departTxt:"Glisse ta raquette. Un coup au centre vaut 2 points et remplit la jauge : ton super-smash, Algo ne le renvoie pas.",
+  pause:'Pause',pauseTxt:'Touche pour reprendre',parfait:'PARFAIT !',combo:function(n){return 'COMBO x'+n;},smash:'SUPER-SMASH ! +10',rate:'Algo rate ! +5',
+  niveaux:{2:'Ça accélère !',3:'Lift !',4:"Algo s'énerve !",5:'Amorties !',6:'Mode champion'},
+  finTitre:'Algo gagne le point… cette fois.',finTxt:function(c,s){return c+' coups · '+s+' super-smash'+(s>1?'s':'');},nouveau:'Nouveau record ! 🎉',record:function(n){return 'Ton record : '+n;},
+  mieux:function(p){return 'Mieux que '+p+' % des joueurs du jour';},rejouer:'Rejouer',partager:'📤 Défier',copie:'Lien copié ✓',
+  cpt:'Crée ton compte gratuit pour entrer au classement du jour.',cptLien:'Créer mon compte',cl:'Classement du jour',vide:'Personne encore aujourd’hui : à toi !',toi:'Toi',
+  aide:"Au doigt, à la souris ou aux flèches du clavier. Un jeu, gratuit et sans mise.",
+  partageTxt:function(n){return "J'ai marqué "+n+" points contre Algo à « Algo Smash ». Tu tiens plus longtemps ?";}},
+ en:{jeux:'🎮 Games',pts:'POINTS',niv:function(n){return 'Level '+n;},rec:function(n){return '🏆 '+n;},jauge:'SUPER-SMASH',pret:'SUPER-SMASH READY ⚡',
+  depart:'Tap to serve',departTxt:'Slide your racket. A centre hit is worth 2 points and fills the gauge: Algo cannot return your super-smash.',
+  pause:'Paused',pauseTxt:'Tap to resume',parfait:'PERFECT!',combo:function(n){return 'COMBO x'+n;},smash:'SUPER-SMASH! +10',rate:'Algo misses! +5',
+  niveaux:{2:'Speeding up!',3:'Topspin!',4:'Algo is angry!',5:'Drop shots!',6:'Champion mode'},
+  finTitre:'Algo wins the point… this time.',finTxt:function(c,s){return c+' shots · '+s+' super-smash'+(s>1?'es':'');},nouveau:'New record! 🎉',record:function(n){return 'Your best: '+n;},
+  mieux:function(p){return 'Better than '+p+'% of today’s players';},rejouer:'Play again',partager:'📤 Challenge',copie:'Link copied ✓',
+  cpt:'Create your free account to enter today’s leaderboard.',cptLien:'Create my account',cl:'Today’s leaderboard',vide:'Nobody yet today: your turn!',toi:'You',
+  aide:'Finger, mouse or arrow keys. A game, free, no stakes.',
+  partageTxt:function(n){return 'I scored '+n+' points against Algo in “Algo Smash”. Can you last longer?';}}};
+var L=T[lang],$=function(i){return document.getElementById(i);};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function stat(k){try{if(/(^|\.)gamesetalgo\.com$/.test(location.hostname)&&navigator.sendBeacon){var o={e:{},h:1,l:lang};o.e[k]=1;navigator.sendBeacon('/stats/evt',new Blob([JSON.stringify(o)],{type:'application/json'}));}}catch(e){}}
+function record(n){try{var r=+localStorage.getItem('gsa_smash_record')||0;if(n!=null&&n>r){localStorage.setItem('gsa_smash_record',String(n));return n;}return r;}catch(e){return 0;}}
+
+// --- le son (petits « pok » synthétisés), coupable --------------------------------------------------------------
+var son=true,AC=null;try{son=localStorage.getItem('gsa_son')!=='0';}catch(e){}
+function bip(f,d,type,vol){if(!son)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
+  o.type=type||'square';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(60,f*.6),t+d);g.gain.setValueAtTime(vol||.08,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);}catch(e){}}
+
+// --- le jeu (unités logiques 360 × 540) ------------------------------------------------------------------------
+var W=360,H=540,cv=$('c'),cx=cv.getContext('2d'),zone=$('zone'),img=$('algo');
+var etat='attente',B,P,A,pts,coups,niveau,combo,jauge,smashes,parfaitN,cible=W/2,courbe=0,lent=false,tAvant=0,traine=[],eclats=[],poseJusque=0,banT=null;
+function dim(){var r=zone.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);}
+function vitesseBase(){return Math.min(860,420+24*(niveau-1));}
+function init(){pts=0;coups=0;niveau=1;combo=0;jauge=0;smashes=0;parfaitN=0;traine=[];eclats=[];P={x:W/2,y:H-44,w:72,h:12};A={x:W/2,y:58,w:70};cible=W/2;servir();maj();}
+function servir(){var v=vitesseBase(),tx=40+Math.random()*(W-80),dx=tx-A.x,dy=P.y-A.y,n=Math.hypot(dx,dy);B={x:A.x,y:A.y+18,vx:v*dx/n,vy:v*dy/n,r:8,smash:false};courbe=0;lent=false;}
+function pose(p,ms){img.src='/mascotte/'+p+'.svg';poseJusque=ms?performance.now()+ms:0;}
+function banniere(t,ms){var b=$('ban');b.textContent=t;b.classList.add('on');clearTimeout(banT);banT=setTimeout(function(){b.classList.remove('on');},ms||900);}
+function maj(){$('s-pts').textContent=pts;$('s-lib').textContent=L.pts;$('h-niv').textContent=L.niv(niveau);$('h-rec').textContent=L.rec(record());
+  $('j-i').style.width=Math.min(100,jauge*100)+'%';$('jauge').classList.toggle('pret',jauge>=1);$('j-lib').textContent=jauge>=1?L.pret:L.jauge;}
+function eclat(x,y,c,n){for(var i=0;i<(n||10);i++){var a=Math.random()*Math.PI*2,s=60+Math.random()*160;eclats.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.5,c:c});}}
+function frappeJoueur(){var off=Math.max(-1,Math.min(1,(B.x-P.x)/(P.w/2))),v=Math.min(880,Math.hypot(B.vx,B.vy)*1.035),parfait=Math.abs(off)<.22;
+  coups++;if(parfait){combo++;parfaitN++;pts+=2;jauge+=.25;bip(880,.09);}else{combo=0;pts+=1;jauge+=.12;bip(620,.07);}
+  var ang=off*1.05,smash=jauge>=1;
+  if(smash){jauge=0;smashes++;v=980;ang=off*.35;B.smash=true;bip(220,.35,'sawtooth',.12);banniere(L.smash,900);pose('revanche',1200);eclat(B.x,B.y,'#FFC93C',22);}
+  else{B.smash=false;eclat(B.x,B.y,parfait?'#D4FF3A':'#FF4FAE',parfait?14:6);if(combo>=3)banniere(L.combo(combo),700);else if(parfait)banniere(L.parfait,500);}
+  B.vx=v*Math.sin(ang);B.vy=-v*Math.cos(ang);B.y=P.y-B.r-1;courbe=0;lent=false;
+  var n2=1+Math.floor(coups/10);if(n2>niveau){niveau=n2;banniere(L.niveaux[Math.min(6,niveau)]||L.niveaux[6],1200);pose('smash',900);bip(440,.2,'triangle',.1);}
+  if(navigator.vibrate)try{navigator.vibrate(parfait?18:10);}catch(e){}maj();}
+function frappeAlgo(){var v=Math.max(vitesseBase(),Math.hypot(B.vx,B.vy)*.97),tx=30+Math.random()*(W-60);
+  if(niveau>=5&&Math.random()<.25){v*=.62;lent=true;}                        // amortie
+  var dx=tx-B.x,dy=P.y-B.y,n=Math.hypot(dx,dy);B.vx=v*dx/n;B.vy=v*dy/n;B.y=A.y+18;
+  courbe=niveau>=3?(Math.random()<.5?-1:1)*(80+20*niveau):0;                  // lift : la balle tourne
+  if(niveau>=3&&performance.now()>poseJusque)pose('smash',350);bip(500,.06);}
+function pas(dt){
+  P.x+=(cible-P.x)*Math.min(1,dt*22);P.x=Math.max(P.w/2,Math.min(W-P.w/2,P.x));
+  var vise=B.vy<0?B.x+B.vx*((B.y-A.y)/Math.max(1,-B.vy))*.6:W/2,vA=250+30*niveau;
+  vise=Math.max(A.w/2,Math.min(W-A.w/2,vise));A.x+=Math.max(-vA*dt,Math.min(vA*dt,vise-A.x));
+  if(courbe&&B.vy>0)B.vx+=courbe*dt;
+  if(lent&&B.vy>0&&B.y>H*.55){B.vx*=1-dt*.8;B.vy*=1-dt*.5;if(B.vy<160)B.vy=160;}
+  B.x+=B.vx*dt;B.y+=B.vy*dt;
+  if(B.x<B.r+14){B.x=B.r+14;B.vx=Math.abs(B.vx);courbe=-courbe*.5;}if(B.x>W-B.r-14){B.x=W-B.r-14;B.vx=-Math.abs(B.vx);courbe=-courbe*.5;}
+  traine.push({x:B.x,y:B.y});if(traine.length>9)traine.shift();
+  if(B.vy>0&&B.y+B.r>=P.y&&B.y-B.r<=P.y+P.h+4&&Math.abs(B.x-P.x)<=P.w/2+B.r)frappeJoueur();
+  else if(B.vy<0&&B.y-B.r<=A.y+18){
+    if(!B.smash&&Math.abs(B.x-A.x)<=A.w/2+B.r+6)frappeAlgo();
+    else if(B.y<-20){pts+=B.smash?10:5;if(!B.smash){banniere(L.rate,900);pose('revanche',1000);}etat='point';maj();bip(1200,.15,'triangle',.1);
+      setTimeout(function(){if(etat==='point'){etat='jeu';servir();}},900);}}
+  if(B.y>H+30)finir();
+  for(var i=eclats.length-1;i>=0;i--){var e=eclats[i];e.x+=e.vx*dt;e.y+=e.vy*dt;e.t-=dt;if(e.t<=0)eclats.splice(i,1);}
+  if(poseJusque&&performance.now()>poseJusque){poseJusque=0;img.src='/mascotte/hero.svg';}}
+function dessin(){var k=cv.width/W;cx.setTransform(k,0,0,k,0,0);
+  var g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1F6FC0');g.addColorStop(1,'#175599');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  cx.strokeStyle='rgba(255,255,255,.75)';cx.lineWidth=3;cx.strokeRect(14,14,W-28,H-28);cx.lineWidth=2;cx.strokeStyle='rgba(255,255,255,.55)';
+  cx.beginPath();cx.moveTo(56,14);cx.lineTo(56,H-14);cx.moveTo(W-56,14);cx.lineTo(W-56,H-14);cx.moveTo(56,H*.27);cx.lineTo(W-56,H*.27);cx.moveTo(56,H*.73);cx.lineTo(W-56,H*.73);
+  cx.moveTo(W/2,H*.27);cx.lineTo(W/2,H*.73);cx.stroke();
+  cx.setLineDash([8,6]);cx.lineWidth=4;cx.strokeStyle='rgba(255,255,255,.9)';cx.beginPath();cx.moveTo(10,H/2);cx.lineTo(W-10,H/2);cx.stroke();cx.setLineDash([]);
+  for(var i=0;i<traine.length;i++){var t=traine[i];cx.fillStyle=B.smash?'rgba(255,201,60,'+(i/traine.length*.5)+')':'rgba(212,255,58,'+(i/traine.length*.35)+')';cx.beginPath();cx.arc(t.x,t.y,B.r*(i/traine.length),0,7);cx.fill();}
+  eclats.forEach(function(e){cx.globalAlpha=Math.max(0,e.t*2);cx.fillStyle=e.c;cx.fillRect(e.x-2,e.y-2,4,4);});cx.globalAlpha=1;
+  cx.shadowColor=B.smash?'#FFC93C':'#D4FF3A';cx.shadowBlur=14;cx.fillStyle=B.smash?'#FFC93C':'#D4FF3A';cx.beginPath();cx.arc(B.x,B.y,B.r,0,7);cx.fill();cx.shadowBlur=0;
+  cx.lineWidth=3;cx.strokeStyle='#0E0A24';cx.stroke();
+  cx.fillStyle='#0E0A24';cx.fillRect(P.x-5,P.y+P.h-2,10,22);
+  cx.shadowColor='rgba(255,79,174,.8)';cx.shadowBlur=12;cx.fillStyle='#FF4FAE';
+  var r=6,x=P.x-P.w/2,y=P.y;cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+P.w,y,x+P.w,y+P.h,r);cx.arcTo(x+P.w,y+P.h,x,y+P.h,r);cx.arcTo(x,y+P.h,x,y,r);cx.arcTo(x,y,x+P.w,y,r);cx.fill();cx.shadowBlur=0;
+  cx.strokeStyle='#0E0A24';cx.lineWidth=3;cx.stroke();cx.fillStyle='rgba(255,255,255,.55)';cx.fillRect(P.x-3,P.y+2,6,P.h-4);
+  var zw=zone.clientWidth,s=zw/W,iw=img.clientWidth||zw*.21;img.style.transform='translate('+(A.x*s-iw/2)+'px,'+(A.y*s-iw*.62)+'px)';}
+function boucle(t){var dt=Math.min(.033,(t-(tAvant||t))/1000);tAvant=t;if(etat==='jeu')pas(dt);dessin();requestAnimationFrame(boucle);}
+function voile(on,titre,txt){$('voile').hidden=!on;if(on){$('v-titre').textContent=titre;$('v-txt').textContent=txt;}}
+function demarrer(){if(etat==='attente'){init();etat='jeu';voile(false);stat('jeu_smash');bip(660,.08);}else if(etat==='pause'){etat='jeu';voile(false);}}
+function pointeur(e){var r=zone.getBoundingClientRect();cible=(e.clientX-r.left)/r.width*W;}
+zone.addEventListener('pointerdown',function(e){pointeur(e);demarrer();});zone.addEventListener('pointermove',pointeur);
+document.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'){cible=Math.max(0,(P?P.x:W/2)-60);e.preventDefault();}else if(e.key==='ArrowRight'){cible=Math.min(W,(P?P.x:W/2)+60);e.preventDefault();}
+  else if((e.key===' '||e.key==='Enter')&&!$('jeu').hidden){demarrer();e.preventDefault();}});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&etat==='jeu'){etat='pause';voile(true,L.pause,L.pauseTxt);}});
+function finir(){etat='fin';bip(180,.4,'sawtooth',.1);if(navigator.vibrate)try{navigator.vibrate([40,60,40]);}catch(e){}
+  var avant=record(),n=pts;record(n);
+  setTimeout(function(){$('jeu').hidden=true;$('fin').hidden=false;window.scrollTo(0,0);
+    $('f-algo').src=n>=avant&&n>0?'/mascotte/revanche.svg':'/mascotte/victoire.svg';$('f-titre').textContent=L.finTitre;$('f-score').textContent=n;
+    $('f-txt').textContent=n>avant?L.nouveau:L.record(avant);$('f-det').textContent=L.finTxt(coups,smashes);$('f-cl').innerHTML='';$('f-cpt').textContent='';
+    fetch('/jeux/api/score',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({jeu:'smash',score:n})})
+      .then(function(r){return r.json();}).then(function(r){if(r&&r.ok)return r;return fetch('/jeux/api/classement?jeu=smash',{credentials:'same-origin'}).then(function(x){return x.json();});})
+      .then(rendCl).catch(function(){rendCl(null);});},700);}
+function rendCl(r){var z=$('f-cl');if(!r||!r.ok){z.hidden=true;return;}z.hidden=false;
+  var h='<div><b>'+esc(L.cl)+'</b><span></span></div>';if(!r.top.length)h+='<div><span>'+esc(L.vide)+'</span><span></span></div>';
+  r.top.slice(0,5).forEach(function(x){h+='<div'+(x.moi?' class="moi"':'')+'><span>'+x.rang+'. '+esc(x.pseudo)+'</span><span>'+x.score+'</span></div>';});
+  if(r.moi&&r.moi.rang>5)h+='<div class="moi"><span>'+r.moi.rang+'. '+esc(L.toi)+'</span><span>'+r.moi.score+'</span></div>';
+  z.innerHTML=h;if(r.moi&&r.moi.mieux_que!=null)$('f-txt').textContent=L.mieux(r.moi.mieux_que);
+  $('f-cpt').innerHTML=r.verifie?'':esc(L.cpt)+' <a href="/?compte=inscription'+(lang==='en'?'&lang=en':'')+'" style="color:var(--cy)">'+esc(L.cptLien)+'</a>';}
+function rejouer(){$('fin').hidden=true;$('jeu').hidden=false;etat='attente';pose('hero');init();voile(true,L.depart,L.departTxt);}
+function partager(){var n=$('f-score').textContent,u='https://gamesetalgo.com/'+(lang==='en'?'en/':'')+'algo-smash',t=L.partageTxt(n);stat('jeu_partage');
+  if(navigator.share){navigator.share({title:'Algo Smash',text:t,url:u}).catch(function(){});return;}
+  if(navigator.clipboard)navigator.clipboard.writeText(t+' '+u).then(function(){$('b-partage').textContent=L.copie;});}
+function textes(){document.documentElement.lang=lang;$('b-jeux').textContent=L.jeux;$('b-jeux').href=lang==='fr'?'/jeux':'/en/jeux';$('b-lang').textContent=lang==='fr'?'EN':'FR';
+  $('l-acc').href=lang==='fr'?'/':'/?lang=en';$('b-rejouer').textContent=L.rejouer;$('b-partage').textContent=L.partager;$('n-aide').textContent=L.aide;$('b-son').textContent=son?'🔊':'🔇';
+  if(etat==='attente')voile(true,L.depart,L.departTxt);maj();}
+$('b-rejouer').addEventListener('click',rejouer);$('b-partage').addEventListener('click',partager);
+$('b-son').addEventListener('click',function(){son=!son;try{localStorage.setItem('gsa_son',son?'1':'0');}catch(e){}$('b-son').textContent=son?'🔊':'🔇';});
+$('b-lang').addEventListener('click',function(){lang=lang==='fr'?'en':'fr';L=T[lang];try{localStorage.setItem('te_lang',lang);}catch(e){}textes();});
+window.addEventListener('resize',dim);dim();init();textes();requestAnimationFrame(boucle);
+</script>
+</body>
+</html>

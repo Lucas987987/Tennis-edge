@@ -103,6 +103,7 @@ html[data-theme="light"] .menu-regl{box-shadow:0 14px 40px rgba(40,20,120,.16)}
 .hero-carte:hover{transform:translateY(-2px)}.hero-carte .hc-ico{font-size:1.9rem;line-height:1}.hero-carte .hc-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 .hero-carte b{font-family:var(--cond);font-size:1.12rem;letter-spacing:.01em}.hero-carte small{color:var(--dim);font-size:.86rem;line-height:1.35}.hero-carte .hc-f{font-size:1.3rem;color:var(--dim)}
 .hc-arena{background:#D4FF3A;border-color:#D4FF3A;color:#141225}.hc-arena small,.hc-arena .hc-f{color:#3a3a22}
+.hc-jeux{background:linear-gradient(135deg,#2B1F78,#0E0A24);border-color:#2B1F78;color:#F4F1FF}.hc-jeux small,.hc-jeux .hc-f{color:#C9C3EA}   /* 568 : les jeux d'Algo */
 .hc-mas{width:54px;height:54px;flex:none;filter:drop-shadow(0 3px 6px rgba(14,10,36,.25))}   /* 561 : mascotte */
 .hero-txt{display:flow-root}.mas-hero{float:right;width:120px;height:120px;margin:-6px -8px 2px 10px;shape-outside:circle(48%)}
 @media (min-width:760px){.mas-hero{width:176px;height:176px;margin:-14px 0 0 16px}}
@@ -877,6 +878,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   <div class="hero-cartes">
     <a class="hero-carte hc-arena" href="/arena"><img class="hc-mas" src="/mascotte/logo.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="hc_arena_t"></b><small data-t="hc_arena_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a>
     <div id="gc-lien" hidden><a class="hero-carte hc-gc" href="/grand-chelem/open-australie-2027"><img class="hc-mas" src="/mascotte/victoire.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="gc_lien"></b><small data-t="hc_gc_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a></div>
+    <a class="hero-carte hc-jeux" href="/jeux"><img class="hc-mas" src="/mascotte/smash.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="hc_jeux_t"></b><small data-t="hc_jeux_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a>
   </div>
   </div>
 
@@ -1395,6 +1397,7 @@ const T = {
   gc_lien:"Open d'Australie 2027 : les pronostics de l'algo",
   gc_btn:"🏆 Open d'Australie", hc_gc_s:'Du 17 au 31 janvier à Melbourne : le % de l’algo pour chaque match',   // 560
   hc_arena_t:"Arena · Défie l'algo", hc_arena_s:'5 matchs par jour : bats l’algo et gagne une semaine d’accès Plus. Gratuit.',
+  hc_jeux_t:"Les jeux d'Algo", hc_jeux_s:'« Plus ou moins ? » et « Algo Smash » : deux jeux gratuits, un classement du jour.',
   suivre_compte:n=>`Crée ton compte gratuit pour suivre ${n} : une étoile sur ses matchs et le filtre « Mes favoris ». Avec Plus, une notification à chacun de ses matchs.`,
   suivre_ok:n=>`★ ${n} est dans tes favoris.`,
   partager:'Partager', partage_copie:'Lien copié', partage_texte:(h,a)=>`${h} – ${a} : le pronostic de l’algo`,
@@ -1794,6 +1797,7 @@ const T = {
   gc_lien:'Australian Open 2027: the algorithm’s predictions',
   gc_btn:'🏆 Australian Open', hc_gc_s:'17–31 January in Melbourne: the algo’s % for every match',   // 560
   hc_arena_t:'Arena · Beat the algo', hc_arena_s:'5 matches a day: beat the algo and win a week of Plus access. Free.',
+  hc_jeux_t:"Algo's games", hc_jeux_s:'“Higher or lower?” and “Algo Smash”: two free games, one daily leaderboard.',
   suivre_compte:n=>`Create your free account to follow ${n}: a star on their matches and the “My favourites” filter. With Plus, a notification for each of their matches.`,
   suivre_ok:n=>`★ ${n} is in your favourites.`,
   partager:'Share', partage_copie:'Link copied', partage_texte:(h,a)=>`${h} – ${a}: the algorithm’s prediction`,
