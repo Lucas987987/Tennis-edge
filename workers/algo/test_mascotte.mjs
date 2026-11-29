@@ -27,7 +27,7 @@ test('mascotte : seuls des noms simples en .svg', async () => {
 });
 
 test('mascotte : les fichiers du dépôt existent et ne contiennent ni script ni adresse extérieure', () => {
-  for (const n of ['hero', 'logo', 'icone', 'smash', 'victoire', 'analyse', 'revanche', 'pingpong', 'badminton']) {
+  for (const n of ['hero', 'logo', 'marque', 'icone', 'smash', 'victoire', 'analyse', 'revanche', 'pingpong', 'badminton']) {
     const s = fs.readFileSync(new URL(`../../algo/mascotte/${n}.svg`, import.meta.url), 'utf8');
     assert.ok(s.startsWith('<svg xmlns="http://www.w3.org/2000/svg"'), n);
     assert.ok(!/<script|href=|on[a-z]+=/i.test(s), n);
