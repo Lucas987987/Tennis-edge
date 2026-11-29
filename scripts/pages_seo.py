@@ -468,13 +468,33 @@ def bloc_cherche(L):
             f'aria-label="{"Chercher un joueur" if fr else "Find a player"}" enterkeyhint="search" autocomplete="off"></form>')
 
 
+def completer_evenement(x, desc, image):
+    """29/11/2026 (paquet 552, Lucas : Search Console « Données structurées Événements » : champs description, endDate,
+    performer, image manquants) — complète chaque SportsEvent avec ce que la page sait vraiment : sa description, son
+    image de partage, les joueurs (performer = competitor), la fin (au plus tôt le début : l'heure de fin n'est pas
+    connue), le statut et la présence sur place. Pas d'« offers » : aucun billet n'est vendu, on n'en invente pas."""
+    if not isinstance(x, dict) or x.get('@type') != 'SportsEvent':
+        return x
+    x = dict(x)
+    x.setdefault('description', desc)
+    x.setdefault('image', [SITE + (image or '/partage.png')])
+    if x.get('competitor'):
+        x.setdefault('performer', x['competitor'])
+    if x.get('startDate'):
+        x.setdefault('endDate', x['startDate'])
+    x.setdefault('eventStatus', 'https://schema.org/EventScheduled')
+    x.setdefault('eventAttendanceMode', 'https://schema.org/OfflineEventAttendanceMode')
+    return x
+
+
 def page(L, titre, description, chemin, corps, ld=None, og='article', indexer=True, script='', image=None):
     """chemin : sans préfixe de langue (« /match/x ») ; la page existe dans les deux langues."""
     t = T[L]
     url = SITE + pre(L) + chemin
     alt = ''.join(f'<link rel="alternate" hreflang="{x}" href="{e(SITE + pre(x) + chemin)}">' for x in LANGUES) \
         + f'<link rel="alternate" hreflang="x-default" href="{e(SITE + chemin)}">'
-    lds = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld if isinstance(ld, list) else [ld]) if x)
+    lds = ''.join(f'<script type="application/ld+json">{json.dumps(completer_evenement(x, description, image), ensure_ascii=False)}</script>'
+                  for x in (ld if isinstance(ld, list) else [ld]) if x)   # 552 : événements complets
     accueil = '/' if L == 'fr' else '/?lang=en'
     autre = 'en' if L == 'fr' else 'fr'
     p = pre(L)
@@ -929,7 +949,8 @@ def page_tournoi(s, S, L):
     titre = t['titre_tournoi'].format(t=ed['nom'], y=ed['annee'])
     desc = t['desc_tournoi'].format(t=ed['nom'], y=ed['annee'], n=n, p=pc(k / n, L) if n else '—')
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': f"{ed['nom']} {ed['annee']}", 'sport': 'Tennis',
-          'startDate': str(ms[-1]['debut'])[:10], 'endDate': str(ms[0]['debut'])[:10], 'url': f"{SITE}{pre(L)}/tournoi/{s}"}
+          'startDate': str(ms[-1]['debut'])[:10], 'endDate': str(ms[0]['debut'])[:10], 'url': f"{SITE}{pre(L)}/tournoi/{s}",
+          'location': {'@type': 'Place', 'name': ed['nom']}}   # 552
     return page(L, titre, desc, f"/tournoi/{s}", corps, ld)
 
 
