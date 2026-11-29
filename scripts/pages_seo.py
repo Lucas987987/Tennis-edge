@@ -400,7 +400,19 @@ header{flex-wrap:wrap;row-gap:8px}header>a:first-of-type{white-space:nowrap}
 .th{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-left:auto}
 .th button{background:transparent;color:var(--dim);border:0;font:600 .78rem Barlow,system-ui;padding:6px 9px;cursor:pointer;min-height:32px}
 .th button[aria-pressed="true"]{background:var(--ball);color:var(--cta-txt)}
-.ch{flex:1 1 100%;margin:0}.ch input{width:100%;font:inherit;font-size:.95rem;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}"""
+.ch{flex:1 1 100%;margin:0}.ch input{width:100%;font:inherit;font-size:.95rem;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
+/* 29/11/2026 (paquet 561) : page d'un Grand Chelem — bannière aux couleurs de la surface, mascotte Algo, compte à rebours */
+.gc-hero{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:16px 16px 16px 8px;border-radius:22px;color:#F4F1FF;border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(14,10,36,.25)}
+.gc-hard{background:radial-gradient(120% 150% at 14% 20%,#1F7FD1 0%,#0B3E8A 45%,#0E0A24 100%)}
+.gc-clay{background:radial-gradient(120% 150% at 14% 20%,#D9692B 0%,#7A2E14 45%,#0E0A24 100%)}
+.gc-grass{background:radial-gradient(120% 150% at 14% 20%,#3E9A4A 0%,#1C4A26 45%,#0E0A24 100%)}
+.gc-hero h1{color:#FFFFFF}.gc-hero .sub{color:#D6DCF5;margin:0}.gc-hero .mascotte{width:120px;height:120px;flex:none}
+.gc-k{margin:0 0 2px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-size:.78rem;color:#D4FF3A}
+.gc-dec{display:inline-flex;align-items:baseline;gap:8px;margin:10px 0 0;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25)}
+.gc-dec b{font-family:Bungee,system-ui;font-weight:400;font-size:1.5rem;line-height:1;color:#D4FF3A}.gc-dec span{font-size:.9rem;color:#F4F1FF}
+@media(min-width:640px){.gc-hero .mascotte{width:156px;height:156px}}
+.mascotte{animation:mas-flotte 4.5s ease-in-out infinite}@keyframes mas-flotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){.mascotte{animation:none}}"""
 
 
 def pre(L):
@@ -977,7 +989,8 @@ GC_T = {
            'suivre': 'Suis tes joueurs pendant le tournoi : avec un compte gratuit, une étoile sur leurs matchs et le filtre « Mes favoris » ; avec Plus, une notification à chacun de leurs matchs.',
            'suivre_cta': 'Créer mon compte gratuit', 'jour_cta': 'Les matchs du jour',
            'a_venir': 'Matchs à venir', 'joues': 'Matchs joués', 'bilan': 'L\'algo a trouvé le vainqueur de {k} matchs sur {n} ({p}).',
-           'tournoi': 'Tous les matchs du tournoi'},
+           'tournoi': 'Tous les matchs du tournoi', 'kicker': 'Grand Chelem',
+           'jours': ('jour avant les qualifications', 'jours avant les qualifications')},
     'en': {'titre': '{n}: the algorithm\'s predictions, match by match', 'h1': '{n}: the algorithm\'s predictions',
            'desc': '{n}: the win % of every match from an independent algorithm, the tournament record and every result, '
                    'misses included.',
@@ -990,8 +1003,14 @@ GC_T = {
            'suivre': 'Follow your players during the tournament: with a free account, a star on their matches and the “My favourites” filter; with Plus, a notification for each of their matches.',
            'suivre_cta': 'Create my free account', 'jour_cta': 'Today\'s matches',
            'a_venir': 'Upcoming matches', 'joues': 'Played matches', 'bilan': 'The algorithm found the winner of {k} matches out of {n} ({p}).',
-           'tournoi': 'All the tournament\'s matches'},
+           'tournoi': 'All the tournament\'s matches', 'kicker': 'Grand Slam',
+           'jours': ('day to qualifying', 'days to qualifying')},
 }
+
+
+# 561 : le compte à rebours suit l'heure du lecteur (la page peut avoir été publiée la veille)
+GC_JS = ("(function(){var x=document.querySelector('.gc-dec');if(!x)return;var d=Math.ceil((Date.parse(x.getAttribute('data-qualifs')+'T00:00:00Z')-Date.now())/864e5);"
+         "if(d<1){x.hidden=true;return;}x.querySelector('b').textContent=d;x.querySelector('span').textContent=x.getAttribute(d===1?'data-un':'data-plus');})();")
 
 
 def grands_chelems_ouverts(jour):
@@ -1025,8 +1044,13 @@ def page_grand_chelem(g, S, L, jour):
         bloc_j = (f'<h2>{e(G["joues"])}</h2><div class="panel"><p><b>{e(G["bilan"].format(k=k, n=nb, p=pc(k / nb, L)))}</b></p></div>'
                   f'<ul class="l">{li_j}</ul>')
     inscr = '/?compte=inscription' if L == 'fr' else '/?lang=en&compte=inscription'
-    corps = f"""<h1>{e(G['h1'].format(n=n))}</h1>
-<p class="sub">{e(g['lieu'])} · {e(surf)} · {e(dates)}</p>
+    # 561 : bannière aux couleurs de la surface, la mascotte Algo et le compte à rebours (mis à jour par la page)
+    dec = (f'<p class="gc-dec" data-qualifs="{e(g["qualifs"])}" data-un="{e(G["jours"][0])}" data-plus="{e(G["jours"][1])}">'
+           f'<b>{j}</b> <span>{e(G["jours"][0 if j == 1 else 1])}</span></p>') if j > 0 else ''
+    fond = {'Clay': 'gc-clay', 'Grass': 'gc-grass'}.get(g['surface'], 'gc-hard')
+    corps = f"""<div class="gc-hero {fond}"><img class="mascotte" src="/mascotte/victoire.svg" alt="" width="156" height="156">
+<div><p class="gc-k">{e(G['kicker'])}</p><h1>{e(G['h1'].format(n=n))}</h1>
+<p class="sub">{e(g['lieu'])} · {e(surf)} · {e(dates)}</p>{dec}</div></div>
 <div class="panel"><p>{e(etat)}</p><a class="cta" href="{accueil}">{e(G['jour_cta'])}</a>{bouton_partage(L)}</div>
 <div class="panel"><p>{e(G['suivre'])}</p><a class="cta" href="{inscr}">{e(G['suivre_cta'])}</a></div>
 {bloc_v}
@@ -1034,7 +1058,7 @@ def page_grand_chelem(g, S, L, jour):
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': n, 'sport': 'Tennis',
           'startDate': g['qualifs'], 'endDate': g['fin'], 'url': f"{SITE}{pre(L)}/grand-chelem/{g['slug']}",
           'location': {'@type': 'Place', 'name': g['lieu']}}
-    return page(L, G['titre'].format(n=n), G['desc'].format(n=n), f"/grand-chelem/{g['slug']}", corps, ld, og='website')
+    return page(L, G['titre'].format(n=n), G['desc'].format(n=n), f"/grand-chelem/{g['slug']}", corps, ld, og='website', script=GC_JS)
 
 
 def _li_annonce(m, S, L):

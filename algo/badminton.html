@@ -109,6 +109,12 @@ footer{color:var(--dim);font-size:.8rem;margin-top:24px}
 .qa-q button{font:inherit;font-size:.82rem;padding:6px 10px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer;text-align:left}
 .qa-q button[aria-pressed="true"]{border-color:var(--ball);color:var(--ball);font-weight:600}
 .qa-r{margin:0;padding:8px 10px;border-left:3px solid var(--ball);background:rgba(var(--wv),.05);border-radius:0 8px 8px 0;font-size:.9rem;line-height:1.45}
+/* 29/11/2026 (paquet 561) : la mascotte Algo, version badminton */
+.mas-sport{float:right;width:104px;height:104px;margin:12px -6px 0 8px;shape-outside:circle(48%)}
+@media (min-width:700px){.mas-sport{width:140px;height:140px}}
+.mascotte{animation:mas-flotte 4.5s ease-in-out infinite}@keyframes mas-flotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.mascotte{animation:none}}
+#bandeau{clear:both}
 </style></head>
 <body>
 <div class="wrap">
@@ -122,6 +128,7 @@ footer{color:var(--dim);font-size:.8rem;margin-top:24px}
     <button class="btn" id="b-theme" type="button" aria-label="Thème">◐</button>
   </div>
 </header>
+<img class="mascotte mas-sport" src="/mascotte/badminton.svg" alt="" width="140" height="140">
 <h1 id="titre">L'algo du <b>badminton</b></h1>
 <p class="sous" id="sous"></p>
 <div id="bandeau"></div>

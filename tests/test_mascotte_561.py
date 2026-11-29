@@ -1,0 +1,95 @@
+"""561 : la mascotte « Algo » (direction « Énergie pure ») — dessins, icônes de l'appli et place sur le site."""
+import datetime as dt
+import os
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(R, 'scripts'))
+import mascotte  # noqa: E402
+import pages_seo  # noqa: E402
+
+POSES = ['analyse', 'badminton', 'carre', 'hero', 'icone', 'logo', 'masquable', 'pingpong', 'revanche', 'smash', 'victoire']
+
+
+def lire(*c):
+    with open(os.path.join(R, *c), encoding='utf-8') as f:
+        return f.read()
+
+
+def test_le_script_redonne_exactement_les_dessins_du_depot():
+    with tempfile.TemporaryDirectory() as d:
+        assert mascotte.ecrire(d) == POSES
+        for n in POSES:
+            with open(os.path.join(d, n + '.svg'), encoding='utf-8') as f:
+                assert f.read() == lire('algo', 'mascotte', n + '.svg'), n
+
+
+def test_dessins_valides_sans_script_ni_adresse_exterieure():
+    for n in POSES:
+        s = lire('algo', 'mascotte', n + '.svg')
+        ET.fromstring(s)                                           # XML valide
+        assert '<script' not in s and 'href=' not in s and 'onload' not in s, n
+        assert s.count('http') == 1, n                             # l'espace de noms SVG seulement
+        assert len(s) < 20000, n                                   # léger
+
+
+def test_icones_de_l_appli():
+    import struct                                              # sans Pillow (absent du runner des tests) : l'en-tête PNG
+    for f, t in (('icone-192.png', 192), ('icone-512.png', 512), ('icone-maskable-512.png', 512), ('apple-touch-icon.png', 180)):
+        with open(os.path.join(R, 'algo', f), 'rb') as x:
+            h = x.read(24)
+        assert h[:8] == b'\x89PNG\r\n\x1a\n' and h[12:16] == b'IHDR', f
+        assert struct.unpack('>II', h[16:24]) == (t, t), f
+    assert 'icone-maskable-512.png' in lire('algo', 'manifest.webmanifest')
+    assert "const CACHE = 'gsa-v2';" in lire('algo', 'sw.js')       # les anciennes icônes quittent le cache des appareils
+
+
+def test_publication_et_route():
+    assert 'cp algo/mascotte/*.svg _site/algo/mascotte/' in lire('.github', 'workflows', 'pages.yml')
+    w = lire('workers', 'algo', 'worker.js')
+    assert 'export const MASCOTTE = /^\\/mascotte\\/[a-z]{3,20}\\.svg$/;' in w and "svg: 'image/svg+xml'" in w
+
+
+def test_place_sur_le_site():
+    i = lire('algo', 'index.html')
+    assert 'class="mascotte mas-hero" src="/mascotte/hero.svg"' in i
+    assert i.count('class="hc-mas"') == 2 and '<span class="hc-ico"' not in i
+    a = lire('algo', 'arena.html')
+    assert 'id="mas" src="/mascotte/hero.svg"' in a and 'class="banniere"' in a
+    assert a.count("kicker:'Algo contre toi'") == 1 and a.count("kicker:'Algo vs you'") == 1
+    assert "{attend:'hero',mene:'victoire',egal:'analyse',battu:'revanche'}" in a
+    assert 'src="/mascotte/pingpong.svg"' in lire('algo', 'tennis-de-table.html')
+    assert 'src="/mascotte/badminton.svg"' in lire('algo', 'badminton.html')
+    for f in ('index.html', 'arena.html', 'tennis-de-table.html', 'badminton.html'):
+        assert '@media (prefers-reduced-motion:reduce){.mascotte{animation:none}}' in lire('algo', f), f
+
+
+def test_mots_interdits_sur_les_pages_tt_et_badminton():
+    for f in ('tennis-de-table.html', 'badminton.html'):
+        p = lire('algo', f).lower()
+        for m in ('marché', 'pinnacle', 'bookmaker', 'leovegas', '4casters'):
+            assert m not in p, (f, m)
+
+
+class _S:
+    matchs, a_venir = [], []
+
+
+def test_page_grand_chelem_banniere_et_compte_a_rebours():
+    g = pages_seo.GRANDS_CHELEMS[0]
+    jour = (dt.date.fromisoformat(g['qualifs']) - dt.timedelta(days=12)).isoformat()
+    for L in ('fr', 'en'):
+        h = pages_seo.page_grand_chelem(g, _S(), L, jour)
+        assert '<div class="gc-hero gc-hard"><img class="mascotte" src="/mascotte/victoire.svg"' in h
+        assert '<b>12</b>' in h and ('jours avant les qualifications' if L == 'fr' else 'days to qualifying') in h
+        assert "querySelector('.gc-dec')" in h
+    h = pages_seo.page_grand_chelem(g, _S(), 'fr', g['debut'])
+    assert 'class="gc-dec"' not in h                             # pendant le tournoi : plus de compte à rebours
+
+
+def test_compile_en_python_311():
+    r = subprocess.run([sys.executable, '-m', 'py_compile', os.path.join(R, 'scripts', 'mascotte.py')], capture_output=True)
+    assert r.returncode == 0, r.stderr
