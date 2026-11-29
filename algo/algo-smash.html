@@ -188,16 +188,39 @@ function finir(){etat='fin';bip(180,.4,'sawtooth',.1);if(navigator.vibrate)try{n
     fetch('/jeux/api/score',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({jeu:'smash',score:n})})
       .then(function(r){return r.json();}).then(function(r){if(r&&r.ok)return r;return fetch('/jeux/api/classement?jeu=smash',{credentials:'same-origin'}).then(function(x){return x.json();});})
       .then(rendCl).catch(function(){rendCl(null);});},700);}
+// 573 : badges des jeux à côté du pseudo (record « Plus ou moins ? » ≥ 20, « Algo Smash » ≥ 100)
+function bdg(b){var B={pom20:['🧩',lang==='en'?'Streak of 20 in “Higher or lower?”':'Série de 20 à « Plus ou moins ? »'],smash100:['💥',lang==='en'?'100 points in “Algo Smash”':'100 points à « Algo Smash »']};
+  return (b||[]).filter(function(k){return B[k];}).map(function(k){return ' <span title="'+esc(B[k][1])+'">'+B[k][0]+'</span>';}).join('');}
 function rendCl(r){var z=$('f-cl');if(!r||!r.ok){z.hidden=true;return;}z.hidden=false;
   var h='<div><b>'+esc(L.cl)+'</b><span></span></div>';if(!r.top.length)h+='<div><span>'+esc(L.vide)+'</span><span></span></div>';
-  r.top.slice(0,5).forEach(function(x){h+='<div'+(x.moi?' class="moi"':'')+'><span>'+x.rang+'. '+esc(x.pseudo)+'</span><span>'+x.score+'</span></div>';});
+  r.top.slice(0,5).forEach(function(x){h+='<div'+(x.moi?' class="moi"':'')+'><span>'+x.rang+'. '+esc(x.pseudo)+bdg(x.badges)+'</span><span>'+x.score+'</span></div>';});
   if(r.moi&&r.moi.rang>5)h+='<div class="moi"><span>'+r.moi.rang+'. '+esc(L.toi)+'</span><span>'+r.moi.score+'</span></div>';
   z.innerHTML=h;if(r.moi&&r.moi.mieux_que!=null)$('f-txt').textContent=L.mieux(r.moi.mieux_que);
   $('f-cpt').innerHTML=r.verifie?'':esc(L.cpt)+' <a href="/?compte=inscription'+(lang==='en'?'&lang=en':'')+'" style="color:var(--cy)">'+esc(L.cptLien)+'</a>';}
 function rejouer(){$('fin').hidden=true;$('jeu').hidden=false;etat='attente';pose('hero');init();voile(true,L.depart,L.departTxt);}
-function partager(){var n=$('f-score').textContent,u='https://gamesetalgo.com/'+(lang==='en'?'en/':'')+'algo-smash',t=L.partageTxt(n);stat('jeu_partage');
-  if(navigator.share){navigator.share({title:'Algo Smash',text:t,url:u}).catch(function(){});return;}
-  if(navigator.clipboard)navigator.clipboard.writeText(t+' '+u).then(function(){$('b-partage').textContent=L.copie;});}
+// 573 (Lucas : « une image de score à partager ») : une carte 1080 × 1080 avec Algo, le score et l'adresse du jeu,
+// dessinée dans la page (aucun envoi au serveur) ; partagée comme image si le téléphone le permet, sinon téléchargée.
+function carteScore(o){return new Promise(function(ok,ko){var W=1080,c=document.createElement('canvas');c.width=W;c.height=W;var x=c.getContext('2d');
+  var g=x.createRadialGradient(W*.3,W*.25,40,W*.5,W*.5,W*.85);g.addColorStop(0,'#2B1F78');g.addColorStop(.55,'#140F3A');g.addColorStop(1,'#0B0820');x.fillStyle=g;x.fillRect(0,0,W,W);
+  x.strokeStyle='rgba(46,230,255,.08)';x.lineWidth=2;for(var i=0;i<=W;i+=60){x.beginPath();x.moveTo(i,0);x.lineTo(i,W);x.moveTo(0,i);x.lineTo(W,i);x.stroke();}
+  var gb=x.createLinearGradient(0,0,W,0);gb.addColorStop(0,'#2EE6FF');gb.addColorStop(.5,'#D4FF3A');gb.addColorStop(1,'#FF3D9A');x.fillStyle=gb;x.fillRect(0,W-14,W,14);
+  var im=new Image();im.onload=function(){(document.fonts&&document.fonts.load?document.fonts.load('80px Bungee'):Promise.resolve()).catch(function(){}).then(function(){
+    x.drawImage(im,W/2-230,70,460,460);x.textAlign='center';
+    x.fillStyle='#D4FF3A';x.font='700 40px system-ui,sans-serif';x.fillText(o.jeu.toUpperCase(),W/2,600);
+    x.fillStyle='#F4F1FF';x.font='400 64px Bungee,system-ui';x.fillText(o.titre,W/2,690);
+    x.fillStyle='#D4FF3A';x.font='400 200px Bungee,system-ui';x.shadowColor='rgba(212,255,58,.45)';x.shadowBlur=30;x.fillText(String(o.score),W/2,890);x.shadowBlur=0;
+    x.fillStyle='#C9C3EA';x.font='600 38px system-ui,sans-serif';x.fillText(o.defi,W/2,960);
+    x.fillStyle='#FFFFFF';x.font='800 40px system-ui,sans-serif';x.fillText(o.url,W/2,1030);
+    c.toBlob(function(b){b?ok(b):ko(new Error('image'));},'image/png');});};
+  im.onerror=function(){ko(new Error('mascotte'));};im.src=o.mascotte;});}
+function partagerImage(o){stat('jeu_partage');var t=o.texte+' '+o.lien;
+  return carteScore(o).then(function(b){var f=new File([b],o.fichier,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],text:t}).catch(function(){});
+    var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=o.fichier;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},2000);
+    if(navigator.clipboard)navigator.clipboard.writeText(t).catch(function(){});o.copie&&o.copie();})
+  .catch(function(){if(navigator.share){navigator.share({title:o.jeu,text:o.texte,url:o.lien}).catch(function(){});return;}
+    if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){o.copie&&o.copie();});});}
+function partager(){var n=$('f-score').textContent,en=lang==='en';partagerImage({jeu:'Algo Smash',titre:en?'Points vs Algo':'Points contre Algo',score:n,defi:en?'Can you last longer?':'Tu tiens plus longtemps ?',url:'gamesetalgo.com/algo-smash',lien:'https://gamesetalgo.com/'+(en?'en/':'')+'algo-smash',texte:L.partageTxt(n),fichier:'algo-smash.png',mascotte:'/mascotte/revanche.svg',copie:function(){$('b-partage').textContent=L.copie;}});}
 function textes(){var bs=document.getElementById('b-site');if(bs){bs.textContent=lang==='en'?'← Predictions':'← Pronostics';bs.href=lang==='en'?'/?lang=en':'/';}document.documentElement.lang=lang;$('b-jeux').textContent=L.jeux;$('b-jeux').href=lang==='fr'?'/jeux':'/en/jeux';$('b-lang').textContent=lang==='fr'?'EN':'FR';
   $('l-acc').href=lang==='fr'?'/':'/?lang=en';$('b-rejouer').textContent=L.rejouer;$('b-partage').textContent=L.partager;$('n-aide').textContent=L.aide;$('b-son').textContent=son?'🔊':'🔇';
   if(etat==='attente')voile(true,L.depart,L.departTxt);maj();}

@@ -173,6 +173,22 @@ export async function lireDefi(env, lireTermines = null, maintenant = Date.now()
     await ecrireJson(env, cleJ, J);
     for (const m of J.matchs) if (!sel[m.uid]) { sel[m.uid] = aujourdhui; selChange = true; }
   }
+  // 573 (Lucas : « suivre les vrais horaires ») : l'heure de début suit les fichiers du jour (un match retardé reste
+  // ouvert jusqu'à sa vraie heure). Un match vu une fois commencé le reste (J.verrous) : le % de l'algo a pu s'afficher,
+  // on ne rouvre jamais les choix, même si l'heure recule ensuite.
+  const heure = {};
+  for (const m of (s && s.matchs) || []) if (m.uid && (m.debut_utc || m.debut)) heure[m.uid] = { debut: m.debut, debut_utc: m.debut_utc || null };
+  for (const [sp, doc] of Object.entries(docs)) for (const m of (doc && doc.matchs) || [])
+    if (Number(m.t) > 0) heure[`${sp}:${m.id}`] = { debut: isoMin(Number(m.t)), debut_utc: new Date(Number(m.t) * 1000).toISOString() };
+  J.verrous = J.verrous || {};
+  let verrouChange = false;
+  for (const m of J.matchs) {
+    const h = heure[m.uid];
+    if (h && !J.verrous[m.uid]) { m.debut = h.debut; m.debut_utc = h.debut_utc; }
+    if (!J.verrous[m.uid] && (!(tUtc(m) > maintenant) || demarres.includes(m.uid))) { J.verrous[m.uid] = new Date(maintenant).toISOString(); verrouChange = true; }
+    if (J.verrous[m.uid] && !demarres.includes(m.uid)) demarres.push(m.uid);
+  }
+  if (verrouChange && J.matchs.length) await ecrireJson(env, cleJ, J);
   if (noterAutres(autres, docs)) autresChange = true;
   const limite = jourParis(maintenant - DEFI_JOURS * 86400e3);
   for (const [u, j] of Object.entries(sel)) if (String(j) < limite) { delete sel[u]; selChange = true; }
@@ -195,6 +211,36 @@ export function serie(choix, passes) {
   return n;
 }
 
+// 29/11/2026 (paquet 573, Lucas : « des badges dans l'Arena et les jeux ») — calculés sur ce que le site garde (les
+// choix des DEFI_JOURS derniers jours, les records des jeux) : 10 jours d'affilée avec au moins un choix ; une semaine
+// (lundi-dimanche, au moins 10 choix jugés) où l'on bat l'algo ; 10 bons choix de suite ; 20 de série à « Plus ou
+// moins ? » ; 100 points à « Algo Smash ».
+export const BADGES = Object.freeze(['assidu', 'bat_semaine', 'serie10', 'pom20', 'smash100']);
+const lundi = (jour) => { const d = new Date(jour + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+export function badges(j, passes) {
+  const out = [], choix = (j && j.choix) || {};
+  const jours = [...new Set(Object.values(choix).map((c) => c && c.jour).filter(Boolean))].sort();
+  let suite = 0, max = 0, avant = null;
+  for (const d of jours) { suite = avant && Date.parse(d) - Date.parse(avant) === 864e5 ? suite + 1 : 1; max = Math.max(max, suite); avant = d; }
+  if (max >= 10) out.push('assidu');
+  const sem = {}, L = [];
+  for (const [u, c] of Object.entries(choix)) {
+    const x = passes && passes[u];
+    if (!x || x.annule || !x.gagnant) continue;
+    const w = sem[lundi(String(x.jour))] = sem[lundi(String(x.jour))] || { n: 0, b: 0, a: 0 };
+    w.n++; w.b += Number(c.c === x.gagnant); w.a += Number(x.algo === x.gagnant);
+    L.push([tUtc(x), c.c === x.gagnant]);
+  }
+  if (Object.values(sem).some((w) => w.n >= 10 && w.b > w.a)) out.push('bat_semaine');
+  let s = 0, m = 0;
+  for (const [, ok] of L.sort((a, b) => a[0] - b[0])) { s = ok ? s + 1 : 0; m = Math.max(m, s); }
+  if (m >= 10) out.push('serie10');
+  const jx = (j && j.jeux) || {};
+  if ((jx.pom || 0) >= 20) out.push('pom20');
+  if ((jx.smash || 0) >= 100) out.push('smash100');
+  return out;
+}
+
 // --------------------------------------------------------------------------------------------- classement
 export function noter(choix, passes, mois) {
   let n = 0, bons = 0, algo = 0;
@@ -209,7 +255,7 @@ export function classer(joueurs, passes, mois) {
   const L = [];
   for (const j of joueurs) {
     const s = noter(j.choix, passes, mois);
-    if (s.n) L.push({ id: j.id, pseudo: j.pseudo || pseudoParDefaut(j.id), plus: !!j.plus, ...s, pct: s.bons / s.n, bat: s.bons > s.algo, serie: serie(j.choix, passes) });
+    if (s.n) L.push({ id: j.id, pseudo: j.pseudo || pseudoParDefaut(j.id), plus: !!j.plus, ...s, pct: s.bons / s.n, bat: s.bons > s.algo, serie: serie(j.choix, passes), badges: badges(j, passes) });
   }
   const classes = L.filter((x) => x.n >= SEUIL).sort((a, b) => b.pct - a.pct || b.bons - a.bons || b.n - a.n || String(a.id).localeCompare(String(b.id)));
   classes.forEach((x, i) => { x.rang = i + 1; });
@@ -241,8 +287,8 @@ export async function classement(env, maintenant = Date.now(), forcer = false, m
   return r;
 }
 const vuePublique = (c) => ({ mois: c.mois, seuil: c.seuil, algo: c.algo, en_course: c.en_course, battent: c.battent, le: c.le, serie_min: SERIE_MIN,
-  joueurs: c.joueurs.slice(0, 50).map(({ rang, pseudo, n, bons, algo, pct, bat, plus, serie: sr }) => ({ rang, pseudo, n, bons, algo, pct, bat, plus, serie: sr || 0 })),
-  course: (c.course || []).slice(0, 30).map(({ pseudo, n, bons, plus, serie: sr }) => ({ pseudo, n, bons, plus, serie: sr || 0 })) });
+  joueurs: c.joueurs.slice(0, 50).map(({ rang, pseudo, n, bons, algo, pct, bat, plus, serie: sr, badges: bg }) => ({ rang, pseudo, n, bons, algo, pct, bat, plus, serie: sr || 0, badges: bg || [] })),
+  course: (c.course || []).slice(0, 30).map(({ pseudo, n, bons, plus, serie: sr, badges: bg }) => ({ pseudo, n, bons, plus, serie: sr || 0, badges: bg || [] })) });
 
 // 557 : inscription à l'Arena — e-mail de bienvenue et message dans le canal du site, une seule fois par compte
 export function mailArena(u, pseudo, site) {
@@ -295,7 +341,7 @@ export async function apiArena(req, env, url, lireTermines = null) {
     const c = await classement(env, maintenant, false, moisParis(maintenant), lireTermines);
     return rep({ ok: true, jour: d.jour, matchs, recents, classement: vuePublique(c),
       moi: u ? { verifie: !!u.verifie, pseudo: (j && j.pseudo) || pseudoParDefaut(u.id), mois: noter((j && j.choix) || {}, d.passes, mois),
-        serie: serie((j && j.choix) || {}, d.passes), inscrit: !!(j && j.cree),
+        serie: serie((j && j.choix) || {}, d.passes), inscrit: !!(j && j.cree), badges: badges(j || {}, d.passes),   // 573
         rang: (c.joueurs.find((x) => x.id === u.id) || {}).rang || null } : null });
   }
   if (req.method !== 'POST') return rep({ ok: false, erreur: 'methode' }, 405);
