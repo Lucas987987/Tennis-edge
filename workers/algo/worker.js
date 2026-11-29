@@ -27,6 +27,7 @@
 import { apiCompte, adminComptes, utilisateur, abonne, estAdmin } from './comptes.js';
 import { webhookStripe } from './stripe.js';   // 554
 import { apiArena, quotidienArena } from './arena.js';   // 556 : Arena « Défie l'algo »
+import { apiJeux } from './jeux.js';   // 568 : les jeux d'Algo (classement du jour)
 import { compterVisite, quotidien, poulsVisites, compterEvenements, compterOuverture } from './ventes.js';
 import { notifsDirect, notifsMatin, notifsTT, notifsBad } from './notifs.js';   // 483 ; 510 : tennis de table ; 521 : badminton
 
@@ -54,6 +55,10 @@ export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donne
   // 28/11/2026 (paquet 549) : la recherche de joueur (trois sports) et les listes des fiches du ping et du badminton
   '/recherche': 'recherche.html', '/en/recherche': 'recherche.html', '/recherche.html': 'recherche.html',
   '/arena': 'arena.html', '/en/arena': 'arena.html', '/arena.html': 'arena.html',   // 556 : Arena « Défie l'algo »
+  // 29/11/2026 (paquet 568) : les jeux d'Algo — « Plus ou moins ? », « Algo Smash » — et leurs joueurs (descriptif)
+  '/jeux': 'jeux.html', '/en/jeux': 'jeux.html', '/jeux.html': 'jeux.html',
+  '/plus-ou-moins': 'plus-ou-moins.html', '/en/plus-ou-moins': 'plus-ou-moins.html', '/plus-ou-moins.html': 'plus-ou-moins.html',
+  '/algo-smash': 'algo-smash.html', '/en/algo-smash': 'algo-smash.html', '/algo-smash.html': 'algo-smash.html', '/jeu_stats.json': 'jeu_stats.json',
   '/tt_joueurs.json': 'tt_joueurs.json', '/bad_joueurs.json': 'bad_joueurs.json',
   '/icone-512.png': 'icone-512.png', '/icone-maskable-512.png': 'icone-maskable-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png' };
 export const POLICES = /^\/polices\/[a-z0-9-]{3,40}\.woff2$/;
@@ -914,6 +919,7 @@ export default {
     if (url.pathname === '/video') return video(req, env);
     if (url.pathname.startsWith('/prive/')) return prive(req, env, decodeURIComponent(url.pathname.slice(7)));
     if (url.pathname === '/stripe/webhook' && req.method === 'POST') return webhookStripe(req, env);
+    if (url.pathname.startsWith('/jeux/api/')) return apiJeux(req, env, url);                       // 568 : jeux d'Algo
     if (url.pathname.startsWith('/arena/api/'))                                                     // 556 ; 557 : notés en direct
       return apiArena(req, env, url, async () => ((await (await live(new Request('https://interne/live/termines'), env, 'termines')).json()).termines || []));   // 554 : paiement carte confirmé (signé)
     if (url.pathname.startsWith('/compte/api/')) return apiCompte(req, env, url, await autorise(req, env));

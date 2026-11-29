@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les jeux d'Algo · Game Set Algo</title>
+<meta name="description" content="Deux jeux gratuits avec Algo, la mascotte de Game Set Algo : « Plus ou moins ? » (les statistiques des joueurs) et « Algo Smash » (un échange au doigt). Classement du jour.">
+<link rel="canonical" href="https://gamesetalgo.com/jeux">
+<meta property="og:title" content="Les jeux d'Algo">
+<meta property="og:description" content="« Plus ou moins ? » et « Algo Smash » : deux jeux gratuits, un classement du jour.">
+<meta property="og:image" content="https://gamesetalgo.com/partage.png">
+<meta property="og:url" content="https://gamesetalgo.com/jeux">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0E0A24">
+<link rel="icon" href="/icone-192.png">
+<!-- 29/11/2026 (paquet 568) : la page des jeux d'Algo — les deux jeux et le haut du classement du jour de chacun. -->
+<style>
+@font-face{font-family:Bungee;font-display:swap;src:url(/polices/bungee-400.woff2) format("woff2")}
+:root{--ink:#F4F1FF;--dim:#A9A2CC;--ball:#D4FF3A;--cy:#2EE6FF;--pk:#FF4FAE;--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{background:radial-gradient(120% 70% at 50% 0%,#2B1F78 0%,#140F3A 55%,#0B0820 100%) fixed;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:620px;margin:0 auto;padding:12px 14px 28px}
+header{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.marque{color:var(--ink);text-decoration:none;font-weight:800;display:flex;gap:8px;align-items:center;font-size:.95rem}.marque i{width:16px;height:16px;border-radius:50%;background:var(--ball);display:inline-block}
+.btn{font:inherit;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.tete{display:flex;align-items:center;gap:10px;margin:14px 0 6px}.tete img{width:110px;height:110px;flex:none;animation:flotte 4s ease-in-out infinite}
+@keyframes flotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}@media (prefers-reduced-motion:reduce){.tete img{animation:none}}
+h1{font-family:Bungee,system-ui;font-weight:400;font-size:1.7rem;line-height:1.1;margin:0 0 6px}.sub{color:#DCD8F2;margin:0}
+.jeu{display:flex;gap:12px;align-items:center;margin:14px 0;padding:14px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.jeu img{width:84px;height:84px;flex:none}.jeu b{font-family:Bungee,system-ui;font-weight:400;font-size:1.2rem;display:block}.jeu p{margin:2px 0 6px;color:#DCD8F2;font-size:.92rem}
+.jeu .go{display:inline-block;background:var(--ball);color:#141225;font-weight:700;border-radius:999px;padding:6px 14px;font-size:.9rem}
+.top{font-size:.82rem;color:var(--dim);margin-top:6px}.top b{color:var(--ball);font-family:inherit;font-size:inherit;display:inline}
+.note{color:var(--dim);font-size:.8rem;text-align:center;margin:16px 0 0}
+</style>
+</head>
+<body>
+<div class="w">
+<header><a class="marque" href="/" id="l-acc"><i></i>Game Set Algo</a><span><a class="btn" href="/arena" id="b-arena"></a> <button class="btn" id="b-lang" type="button">EN</button></span></header>
+<div class="tete"><img src="/mascotte/hero.svg" alt="" width="110" height="110"><div><h1 id="titre"></h1><p class="sub" id="sous"></p></div></div>
+<a class="jeu" id="g-pom" href="/plus-ou-moins"><img src="/mascotte/analyse.svg" alt="" width="84" height="84"><div><b id="pom-t"></b><p id="pom-p"></p><span class="go" id="pom-go"></span><div class="top" id="pom-top"></div></div></a>
+<a class="jeu" id="g-smash" href="/algo-smash"><img src="/mascotte/smash.svg" alt="" width="84" height="84"><div><b>Algo Smash</b><p id="sm-p"></p><span class="go" id="sm-go"></span><div class="top" id="sm-top"></div></div></a>
+<p class="note" id="note"></p>
+</div>
+<script>
+'use strict';
+var Q=new URLSearchParams(location.search),lang=Q.get('lang')||(/^\/en\//.test(location.pathname)?'en':'');
+try{lang=lang||localStorage.getItem('te_lang')||'';}catch(e){}
+if(lang!=='en'&&lang!=='fr')lang=(navigator.language||'fr').slice(0,2)==='fr'?'fr':'en';
+var T={fr:{titre:"Les jeux d'Algo",sous:'Deux jeux gratuits, un classement du jour. Tu crois pouvoir me battre ?',arena:'🏟️ Arena',
+  pomT:'Plus ou moins ?',pomP:'Deux joueurs, une stat de la saison : qui a le plus ? Enchaîne la plus longue série.',smP:'Un échange au doigt contre Algo. Combien de coups tiens-tu ?',
+  go:'Jouer →',top:function(p,s){return '👑 Aujourd’hui : '+p+' · ';},vide:'Personne aujourd’hui : la 1re place est libre.',note:"Des jeux, gratuits et sans mise. Ils ne changent pas le % de l'algo."},
+ en:{titre:"Algo's games",sous:'Two free games, one daily leaderboard. Think you can beat me?',arena:'🏟️ Arena',
+  pomT:'Higher or lower?',pomP:'Two players, one stat from this season: who has more? Build the longest streak.',smP:'A finger rally against Algo. How many shots can you last?',
+  go:'Play →',top:function(p,s){return '👑 Today: '+p+' · ';},vide:'Nobody yet today: first place is free.',note:"Games, free and with no stakes. They do not change the algo's %."}};
+var L=T[lang],$=function(i){return document.getElementById(i);};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function haut(jeu,id){fetch('/jeux/api/classement?jeu='+jeu,{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(r){
+  $(id).innerHTML=r&&r.ok&&r.top.length?esc(L.top(r.top[0].pseudo))+'<b>'+r.top[0].score+'</b>':esc(L.vide);}).catch(function(){});}
+function textes(){document.documentElement.lang=lang;var en=lang==='en';$('titre').textContent=L.titre;$('sous').textContent=L.sous;$('b-arena').textContent=L.arena;$('b-arena').href=en?'/en/arena':'/arena';
+  $('b-lang').textContent=en?'FR':'EN';$('l-acc').href=en?'/?lang=en':'/';$('pom-t').textContent=L.pomT;$('pom-p').textContent=L.pomP;$('sm-p').textContent=L.smP;
+  $('pom-go').textContent=L.go;$('sm-go').textContent=L.go;$('note').textContent=L.note;$('g-pom').href=en?'/en/plus-ou-moins':'/plus-ou-moins';$('g-smash').href=en?'/en/algo-smash':'/algo-smash';
+  document.title=L.titre+' · Game Set Algo';}
+$('b-lang').addEventListener('click',function(){lang=lang==='fr'?'en':'fr';L=T[lang];try{localStorage.setItem('te_lang',lang);}catch(e){}textes();haut('pom','pom-top');haut('smash','sm-top');});
+textes();haut('pom','pom-top');haut('smash','sm-top');
+try{if(/(^|\.)gamesetalgo\.com$/.test(location.hostname)&&navigator.sendBeacon)navigator.sendBeacon('/stats/evt',new Blob([JSON.stringify({e:{jeux:1},h:1,l:lang})],{type:'application/json'}));}catch(e){}
+</script>
+</body>
+</html>

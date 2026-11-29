@@ -187,7 +187,12 @@ test('558 : la foule — comptée à chaque vote, montrée après son vote, arch
   assert.equal(x.matchs[0].gagnant, 'away');
 });
 
-test('559 : jours creux — complété par le ping et le badminton à tour de rôle, jamais retiré, noté depuis leurs fichiers', async () => {
+test('559 : jours creux — complété par le ping et le badminton à tour de rôle, jamais retiré, noté depuis leurs fichiers', async (ctx) => {
+  // 568 : horloge fixée à 9 h (Paris) du jour : les matchs à +5 h et +6 h restent dans la journée, même le soir
+  const vrai = Date.now, d0 = vrai(), j0 = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  const fixe = Date.parse(j0 + 'T08:00:00Z');
+  Date.now = () => fixe + (vrai() - d0);
+  ctx.after(() => { Date.now = vrai; });
   const { env, mails, C, jour } = monde();
   viderMemoire();
   const t = (h) => Math.floor(Date.now() / 1000) + h * 3600;
