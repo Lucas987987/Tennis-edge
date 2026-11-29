@@ -133,3 +133,31 @@ test('554 : sans vendeur (avant le SIRET, mode test) — accès ouvert sans fact
   assert.equal(m.abonne, true);
   assert.equal(m.factures.length, 0);
 });
+
+test('555 : administration — état de Stripe et paiements par carte reçus', async () => {
+  const { env, mails, sessions } = monde();
+  const DEV = 'https://algo.tennis-edge.workers.dev';
+  const adm = async () => (await worker.fetch(new Request(DEV + '/compte/admin/api/stripe', { headers: { 'X-Cle': CLE } }), env)).json();
+  let o = await adm();
+  assert.equal(o.etat, 'test');
+  assert.equal(o.paiements.length, 0);
+  assert.equal((await worker.fetch(new Request(SITE + '/compte/admin/api/stripe'), env)).status, 404);   // jamais sur le site public
+  const c = await client(env, mails, 'e@exemple.fr');
+  await worker.fetch(post('/compte/api/acces_immediat', { demande: true, renonce: true }, { Cookie: c }), env);
+  await worker.fetch(post('/compte/api/carte', { formule: 'mois' }, { Cookie: c }), env);
+  const p = sessions.at(-1).p, meta = { compte: p.get('metadata[compte]'), formule: 'mois', montant: p.get('metadata[montant]'), fondateur: p.get('metadata[fondateur]') };
+  const cents = Math.round(Number(meta.montant) * 100), corps = evenement('cs_test_adm', meta, cents);
+  await worker.fetch(new Request(SITE + '/stripe/webhook', { method: 'POST', headers: { 'Stripe-Signature': await signe(corps) }, body: corps }), env);
+  o = await adm();
+  assert.equal(o.paiements.length, 1);
+  assert.equal(o.paiements[0].email, 'e@exemple.fr');
+  assert.equal(o.paiements[0].ok, true);
+  assert.equal(o.paiements[0].test, true);
+  assert.equal(o.paiements[0].formule, 'mois');
+  assert.equal(o.paiements[0].montant, Number(meta.montant));
+  assert.equal(o.mois.n, 0);                                                     // les tests ne comptent pas dans le réel
+  delete env.STRIPE_WEBHOOK_SECRET;
+  assert.equal((await adm()).etat, 'incomplet');
+  delete env.STRIPE_SECRET_KEY;
+  assert.equal((await adm()).etat, 'ferme');
+});

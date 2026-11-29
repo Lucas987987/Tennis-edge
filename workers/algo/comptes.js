@@ -13,7 +13,7 @@
 
 import { adminVentes, factureClient, demandeAbonnement, TARIFS, attribuerFondateur, renvoyerRib } from './ventes.js';
 import { routePush, suivreCompte, clePublique } from './notifs.js';   // 483 : notifications des favoris
-import { creerPaiement, carteActive, modeTest } from './stripe.js';   // 554 : paiement par carte (Stripe Checkout)
+import { creerPaiement, carteActive, modeTest, etatStripe, paiementsCarte } from './stripe.js';   // 554 : paiement par carte (Stripe Checkout)
 
 export const COOKIE_COMPTE = 'gsa_compte';
 export const FORMULES = Object.freeze({ semaine: 7, mois: 31, trimestre: 92, annee: 366, offert: null, illimite: null,
@@ -727,6 +727,7 @@ export function pageAdmin() {
 button{background:#2ee6ff;color:#0e0a24;font-weight:700;border:0}.ok{color:#7dff9a}.non{color:#ff4fae}small{color:#a99fd6}</style></head><body>
 <h2>Comptes abonnés</h2>
 <div class="c"><b>Demandes en attente</b><div id="dm"><small>…</small></div></div>
+<div class="c"><b>Paiements par carte (Stripe)</b><div id="st"><small>…</small></div></div>
 <div class="c"><b>Messages des clients</b><div id="msg"><small>…</small></div></div>
 <div class="c"><b>Entonnoir</b><div id="en"><small>…</small></div></div>
 <div class="c"><b>Canal Telegram du site</b><br><small>Comptes, demandes, virements, visites (une fois par heure s'il y a du nouveau, et le bilan de la veille chaque matin). 1) Crée un canal privé et ajoute le bot comme administrateur. 2) Publie un message dans le canal. 3) « Chercher mes canaux », copie l'identifiant (-100…) dans le secret GitHub TELEGRAM_SITE_CHAT_ID, relance « Déployer le worker algo ». 4) « Envoyer un test ».</small><div style="margin-top:8px"><button id="tgc">Chercher mes canaux</button> <button id="tgt">Envoyer un test</button></div><p id="tgr"></p></div>
@@ -766,6 +767,11 @@ return '<p style="margin:12px 0 4px"><b>TennisApi</b> <small>(reçu par le site,
 function messages(){fetch('/compte/admin/api/messages',{cache:'no-store'}).then(r=>r.json()).then(o=>{const e=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),M=o.messages||[],att=M.filter(m=>!m.traite).length;
 $('msg').innerHTML=M.length?'<small>'+att+' à traiter</small>'+M.map(m=>'<div class="c" style="background:#0e0a24'+(m.traite?';opacity:.55':'')+'"><b>'+e(m.email)+'</b> <small>· '+String(m.le).slice(0,16).replace('T',' ')+' UTC · '+e(m.sujet)+' · réf. '+e(m.reference)+(m.demande?' · demande '+e(m.demande.formule)+' '+String(Number(m.demande.montant).toFixed(2)).replace('.',',')+' €':'')+(m.abonne?' · Plus':'')+'</small><p style="white-space:pre-wrap;margin:6px 0">'+e(m.texte)+'</p><a style="color:#2ee6ff" href="mailto:'+e(m.email)+'?subject='+encodeURIComponent('Game Set Algo · ta demande ('+m.reference+')')+'">Répondre par e-mail</a> · <button data-mt="'+e(m.cle)+'" data-v="'+(m.traite?0:1)+'">'+(m.traite?'Remettre à traiter':'Marquer traité')+'</button></div>').join(''):'<small>Aucun message.</small>';});}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-mt]');if(!b)return;fetch('/compte/admin/api/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cle:b.dataset.mt,traite:b.dataset.v==='1'})}).then(()=>messages());});
+// 555 : l'état de Stripe et les paiements par carte reçus
+function stripe(){fetch('/compte/admin/api/stripe',{cache:'no-store'}).then(r=>r.json()).then(o=>{const e=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;'),eu=x=>x==null?'—':Number(x).toFixed(2).replace('.',',')+' €';
+const ET={ferme:'<span class="non">fermé</span> : secrets STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET absents (virement seul)',incomplet:'<span class="non">incomplet</span> : il manque un des deux secrets (ou une clé mal copiée) — pas de bouton carte',test:'<span class="ok">mode test</span> : bouton carte visible, aucune carte réelle débitée',reel:'<span class="ok">réel</span> : paiements par carte ouverts'};
+$('st').innerHTML='<p style="margin:6px 0"><small>État : </small>'+(ET[o.etat]||e(o.etat))+'</p><p style="margin:6px 0"><small>30 derniers jours (réels) : '+o.mois.n+' paiement(s), '+eu(o.mois.montant)+' · '+o.total+' en tout (tests compris)</small></p>'
++(o.paiements.length?o.paiements.map(x=>'<div style="margin:6px 0">'+(x.ok?'<span class="ok">✓</span>':'<span class="non">✗</span>')+' '+String(x.le).slice(0,16).replace('T',' ')+' · '+e(x.email||'compte inconnu')+' · '+eu(x.montant)+(x.formule?' · '+e(x.formule):'')+(x.numero?' · <a style="color:#2ee6ff" target="_blank" href="/compte/admin/facture?n='+e(x.numero)+'">'+e(x.numero)+'</a>':x.ok?' · sans facture':'')+(x.test?' · <small>test</small>':'')+(x.erreur?' · <span class="non">'+e(x.erreur)+' : à régler à la main</span>':'')+'</div>').join(''):'<small>Aucun paiement par carte.</small>');}).catch(()=>{$('st').innerHTML='<small>Lecture impossible.</small>';});}
 function factures(){fetch('/compte/admin/api/factures',{cache:'no-store'}).then(r=>r.json()).then(o=>{const e=s=>String(s||'').replace(/</g,'&lt;');$('lfa').innerHTML=(o.vendeur?'':'<p class="non"><small>Secret FACTURE_VENDEUR absent : aucune facture possible.</small></p>')+(o.factures.length?o.factures.map(f=>'<div><a style="color:#2ee6ff" target="_blank" href="/compte/admin/facture?n='+e(f.numero)+'">'+e(f.numero)+'</a> · '+e(f.email)+' · '+String(f.total.toFixed(2)).replace('.',',')+' € · '+String(f.emise_le).slice(0,10)+'</div>').join(''):'<small>Aucune facture.</small>');});}
 $('vd').value=new Date().toISOString().slice(0,10);
 // 474 : validation en deux temps (récapitulatif puis « Confirmer »), résultat bien visible, doublon signalé
@@ -783,7 +789,7 @@ function ouv(mode){$('or').textContent='…';fetch('/compte/admin/api/ouverture'
 if(mode==='apercu'){$('or').textContent=o.places+' place(s), '+o.deja+' déjà prévenue(s). Sujet : '+o.sujet;$('oh').innerHTML=o.html;}
 else{$('or').textContent=o.envoyes+' envoyé(s), '+o.restants+' restant(s) sur '+o.places+(o.arret?' — arrêt : '+o.arret:'');charger();}});}
 $('oa').onclick=()=>ouv('apercu');$('oe').onclick=()=>{if(confirm('Envoyer le lot suivant d’e-mails d’ouverture ?'))ouv('envoyer');};
-charger();codes();entonnoir();factures();messages();
+charger();codes();entonnoir();factures();messages();stripe();
 </script></body></html>`;
 }
 export async function adminComptes(req, env, url) {
@@ -794,6 +800,7 @@ export async function adminComptes(req, env, url) {
     'X-Robots-Tag': 'noindex', 'X-Frame-Options': 'DENY',
     'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'" } });
   if (p === '/compte/admin/api/liste' && req.method === 'GET') return rep({ ok: true, comptes: await listeComptes(env) });
+  if (p === '/compte/admin/api/stripe' && req.method === 'GET') return rep({ ok: true, etat: etatStripe(env), ...(await paiementsCarte(env)) });   // 555
   if (p === '/compte/admin/api/messages' && req.method === 'GET') return rep({ ok: true, messages: await messagesClients(env) });   // 542
   if (p === '/compte/admin/api/messages' && req.method === 'POST') {                                                                 // 542 : traité / à traiter
     let b = null; try { b = await req.json(); } catch (e) { b = null; }
