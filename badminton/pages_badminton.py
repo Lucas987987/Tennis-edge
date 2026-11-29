@@ -191,6 +191,25 @@ PIED_EN = ("This site gives no betting advice. Sports betting is forbidden to mi
            "addiction. For help in France, call 09 74 75 13 13 (standard rate).")
 
 
+def completer_evenement(x, desc, image):
+    """29/11/2026 (paquet 552, Lucas : Search Console « Données structurées Événements » : champs description, endDate,
+    performer, image manquants) — complète chaque SportsEvent avec ce que la page sait vraiment : sa description, son
+    image de partage, les joueurs (performer = competitor), la fin (au plus tôt le début : l'heure de fin n'est pas
+    connue), le statut et la présence sur place. Pas d'« offers » : aucun billet n'est vendu, on n'en invente pas."""
+    if not isinstance(x, dict) or x.get('@type') != 'SportsEvent':
+        return x
+    x = dict(x)
+    x.setdefault('description', desc)
+    x.setdefault('image', [SITE + (image or '/partage.png')])
+    if x.get('competitor'):
+        x.setdefault('performer', x['competitor'])
+    if x.get('startDate'):
+        x.setdefault('endDate', x['startDate'])
+    x.setdefault('eventStatus', 'https://schema.org/EventScheduled')
+    x.setdefault('eventAttendanceMode', 'https://schema.org/OfflineEventAttendanceMode')
+    return x
+
+
 def page(titre, desc, chemin, corps, ld=None, indexer=True, image=None, L='fr'):
     fr = L != 'en'
     c_fr, c_en = alternes(chemin)
@@ -198,7 +217,8 @@ def page(titre, desc, chemin, corps, ld=None, indexer=True, image=None, L='fr'):
     cherche = (f'<form class="ch" action="{"/recherche" if fr else "/en/recherche"}" role="search"><input type="search" name="q" '
                f'placeholder="{"🔍 Chercher un joueur (tennis, ping-pong, badminton)" if fr else "🔍 Find a player (tennis, table tennis, badminton)"}" aria-label="{"Chercher un joueur" if fr else "Find a player"}" '
                'enterkeyhint="search" autocomplete="off"></form>')   # 549 : la recherche de joueur (trois sports)
-    lds = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld or []))
+    lds = ''.join(f'<script type="application/ld+json">{json.dumps(completer_evenement(x, desc, image), ensure_ascii=False)}</script>'
+                  for x in (ld or []))   # 552 : événements complets
     alt = (f'<link rel="alternate" hreflang="fr" href="{SITE}{e(c_fr)}"><link rel="alternate" hreflang="en" href="{SITE}{e(c_en)}">'
            f'<link rel="alternate" hreflang="x-default" href="{SITE}{e(c_fr)}">')
     if fr:
@@ -281,7 +301,7 @@ def page_match(x, J, image=None, L='fr', T=None):
     ld = [{'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': f"{x['h']} – {x['a']}", 'sport': 'Badminton',
            'startDate': dt.datetime.fromtimestamp(int(x['t']), dt.timezone.utc).isoformat(),
            'competitor': [{'@type': 'Person', 'name': n} for n in joueurs(x['h']) + joueurs(x['a'])],
-           'url': f"{SITE}{b}/match/{x['id']}"}]
+           'url': f"{SITE}{b}/match/{x['id']}", 'location': {'@type': 'Place', 'name': nom_tournoi(x) or 'BWF'}}]   # 552
     return page(titre, desc, f"{b}/match/{x['id']}", corps, ld, image=image, L=L)
 
 
@@ -382,7 +402,7 @@ def page_a_venir(m, J, L='fr', T=None, image=None, sans_resultat=False):
            'startDate': dt.datetime.fromtimestamp(int(m['t']), dt.timezone.utc).isoformat(),
            'eventStatus': 'https://schema.org/EventScheduled',
            'competitor': [{'@type': 'Person', 'name': n} for n in joueurs(h) + joueurs(a)],
-           'url': f"{SITE}{b}/match/{m['id']}"}]
+           'url': f"{SITE}{b}/match/{m['id']}", 'location': {'@type': 'Place', 'name': nom_tournoi(m) or 'BWF'}}]   # 552
     return page(titre, desc, f"{b}/match/{m['id']}", corps, ld, image=image, L=L)
 
 
@@ -439,7 +459,8 @@ def page_tournoi(k, t, L='fr'):
         desc = f"{nom} ({per}): the algo’s win % before each match and the result; winner found in {bons} of {n} matches."
     ld = [{'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': nom, 'sport': 'Badminton',
            'startDate': dt.datetime.fromtimestamp(int(t['debut']), dt.timezone.utc).isoformat(),
-           'endDate': dt.datetime.fromtimestamp(int(t['fin']), dt.timezone.utc).isoformat(), 'url': f"{SITE}{b}/tournoi/{k}"}]
+           'endDate': dt.datetime.fromtimestamp(int(t['fin']), dt.timezone.utc).isoformat(), 'url': f"{SITE}{b}/tournoi/{k}",
+           'location': {'@type': 'Place', 'name': nom}}]   # 552
     return page(titre, desc, f"{b}/tournoi/{k}", corps, ld, L=L)
 
 
