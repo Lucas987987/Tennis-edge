@@ -1,4 +1,4 @@
-"""561 : la mascotte « Algo » (direction « Énergie pure ») — dessins, icônes de l'appli et place sur le site."""
+"""561 : la mascotte « Algo » (563 : version e-sport) — dessins, icônes de l'appli et place sur le site."""
 import datetime as dt
 import os
 import subprocess
@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(R, 'scripts'))
 import mascotte  # noqa: E402
 import pages_seo  # noqa: E402
 
-POSES = ['analyse', 'badminton', 'carre', 'hero', 'icone', 'logo', 'masquable', 'pingpong', 'revanche', 'smash', 'victoire']
+POSES = ['analyse', 'badminton', 'carre', 'hero', 'icone', 'logo', 'marque', 'masquable', 'pingpong', 'revanche', 'smash', 'victoire']   # 563 : version e-sport, + marque
 
 
 def lire(*c):
@@ -44,7 +44,7 @@ def test_icones_de_l_appli():
         assert h[:8] == b'\x89PNG\r\n\x1a\n' and h[12:16] == b'IHDR', f
         assert struct.unpack('>II', h[16:24]) == (t, t), f
     assert 'icone-maskable-512.png' in lire('algo', 'manifest.webmanifest')
-    assert "const CACHE = 'gsa-v2';" in lire('algo', 'sw.js')       # les anciennes icônes quittent le cache des appareils
+    assert "const CACHE = 'gsa-v3';" in lire('algo', 'sw.js')       # les anciennes icônes quittent le cache des appareils
 
 
 def test_publication_et_route():
@@ -93,3 +93,10 @@ def test_page_grand_chelem_banniere_et_compte_a_rebours():
 def test_compile_en_python_311():
     r = subprocess.run([sys.executable, '-m', 'py_compile', os.path.join(R, 'scripts', 'mascotte.py')], capture_output=True)
     assert r.returncode == 0, r.stderr
+
+
+def test_arena_bouton_retour_564():
+    a = lire('algo', 'arena.html')
+    assert '<a class="btn" href="/" id="b-ret"></a>' in a
+    assert "retour:'← Pronostics'" in a and "retour:'← Predictions'" in a
+    assert "$('b-ret').textContent=L.retour;" in a
