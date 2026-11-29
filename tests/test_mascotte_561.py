@@ -84,10 +84,10 @@ def test_page_grand_chelem_banniere_et_compte_a_rebours():
     for L in ('fr', 'en'):
         h = pages_seo.page_grand_chelem(g, _S(), L, jour)
         assert '<div class="gc-hero gc-hard"><img class="mascotte" src="/mascotte/victoire.svg"' in h
-        assert '<b>12</b>' in h and ('jours avant les qualifications' if L == 'fr' else 'days to qualifying') in h
-        assert "querySelector('.gc-dec')" in h
+        assert '<div><b>12</b>' in h and ('Début des qualifications dans' if L == 'fr' else 'Qualifying starts in') in h   # 572
+        assert "querySelector('.gc-cd')" in h and 'setInterval' in h
     h = pages_seo.page_grand_chelem(g, _S(), 'fr', g['debut'])
-    assert 'class="gc-dec"' not in h                             # pendant le tournoi : plus de compte à rebours
+    assert 'Le tournoi est en cours' in h and '<div class="gc-cd-n" hidden>' in h   # pendant le tournoi : plus de décompte
 
 
 def test_compile_en_python_311():
@@ -106,7 +106,7 @@ def test_arena_lien_vers_le_match_565():
     a = lire('algo', 'arena.html')
     assert "voir:'Voir le match →'" in a and "voir:'See the match →'" in a
     assert "return (m.choix||m.commence||m.gagnant||m.annule)?" in a          # jamais avant le choix : pas de fuite du pronostic
-    assert "return en+(m.sport==='tt'?'/tennis-de-table':'/badminton')+'/match/'" in a      # 567 : la page du match
+    assert "return (m.gagnant||m.annule)?en+pg+'/match/'+id:pg+(lang==='en'?'?lang=en':'')+'#match='+id;" in a      # 572
     assert "return en+'/match/'+encodeURIComponent(u);" in a
     assert "+lienMatch(m)+'</div>';}" in a
 
