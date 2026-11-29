@@ -22,6 +22,7 @@
 html[data-theme="dark"]{--bg:#0E0A24;--panel:#191338;--ink:#F4F1FF;--dim:#A9A2CC;--line:rgba(255,255,255,.12);--lien:#2EE6FF;--ok:#7DFF9A;--ko:#FF4FAE}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .w{max-width:720px;margin:0 auto;padding:14px}header{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.nav{display:flex;gap:8px;align-items:center}.nav .btn{padding:8px 12px;font-size:.92rem}   /* 564 : retour au site */
 .marque{color:var(--ink);text-decoration:none;font-weight:800;display:flex;gap:8px;align-items:center}.marque i{width:18px;height:18px;border-radius:50%;background:var(--ball);display:inline-block}
 h1{font-size:1.5rem;margin:16px 0 4px}h2{font-size:1.1rem;margin:22px 0 8px}.sub{color:var(--dim);margin:0 0 12px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
@@ -49,7 +50,7 @@ footer{color:var(--dim);font-size:.8rem;margin-top:28px}a{color:var(--lien)}
 </head>
 <body>
 <div class="w">
-<header><a class="marque" href="/" id="l-acc"><i></i>Game Set Algo</a><button class="btn" id="b-lang" type="button">EN</button></header>
+<header><a class="marque" href="/" id="l-acc"><i></i>Game Set Algo</a><span class="nav"><a class="btn" href="/" id="b-ret"></a><button class="btn" id="b-lang" type="button">EN</button></span></header>
 <div class="banniere"><img class="mascotte" id="mas" src="/mascotte/hero.svg" alt="" width="150" height="150">
 <div><p class="kicker" id="kicker"></p><h1 id="titre"></h1><p class="sub" id="intro"></p><p class="bulle" id="bulle" role="status"></p></div></div>
 <div class="panel" id="moi"></div>
@@ -64,7 +65,7 @@ footer{color:var(--dim);font-size:.8rem;margin-top:28px}a{color:var(--lien)}
 </div>
 <script>
 (function(){
-var T={fr:{titre:"Arena · Défie l'algo",kicker:'Algo contre toi',
+var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo contre toi',
   bulles:{attend:"Je t'attends. Montre-moi ce que tu vaux.",mene:'Je mène. À toi de jouer.',egal:'Égalité. Je calcule ma revanche.',battu:"Tu me bats… pour l'instant."},intro:"Chaque jour, choisis le vainqueur de 5 matchs (tennis, et ping-pong ou badminton les jours creux). L'algo joue aussi. Bats-le sur le mois et gagne une semaine d'accès Plus. Gratuit, sans mise.",
   jour:function(d){return 'Les 5 matchs du jour'+(d?' · '+d:'');},classement:function(m){return 'Classement de '+m;},recents:'Derniers résultats',regl:'Règlement',
   site:'Les pronostics du jour',mentions:'Mentions légales',
@@ -94,7 +95,7 @@ var T={fr:{titre:"Arena · Défie l'algo",kicker:'Algo contre toi',
    "Seul le pseudo apparaît dans le classement, jamais l'adresse e-mail. Plusieurs comptes pour une même personne, des choix automatisés ou un pseudo injurieux entraînent l'exclusion.",
    "Ce jeu n'est pas un pari : il n'y a aucune mise et aucun gain d'argent.",
    "L'organisateur peut faire évoluer ou arrêter le jeu ; la version en vigueur est celle affichée ici. Version du 29/11/2026."]},
- en:{titre:'Arena · Beat the algo',kicker:'Algo vs you',
+ en:{retour:'← Predictions',titre:'Arena · Beat the algo',kicker:'Algo vs you',
   bulles:{attend:"I'm waiting. Show me what you've got.",mene:"I'm ahead. Your move.",egal:"It's a tie. Calculating my comeback.",battu:"You're beating me… for now."},intro:'Every day, pick the winner of 5 matches (tennis, plus table tennis or badminton on quiet days). The algo plays too. Beat it over the month and win a week of Plus access. Free, no stake.',
   jour:function(d){return "Today's 5 matches"+(d?' · '+d:'');},classement:function(m){return 'Ranking for '+m;},recents:'Latest results',regl:'Rules',
   site:"Today's predictions",mentions:'Legal notice',
@@ -142,7 +143,7 @@ function err(e){var L=T[lang].err;return L[e]||L.defaut;}
 function textes(){var L=T[lang];document.documentElement.lang=lang;document.title=L.titre.replace('🏟️ ','')+' · Game Set Algo';
   $('titre').textContent=L.titre;$('kicker').textContent=L.kicker;$('intro').textContent=L.intro;$('h-rec').textContent=L.recents;$('h-regl').textContent=L.regl;$('pied').textContent=L.pied;
   $('regl').innerHTML='<ol>'+L.reglement.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol>';$('l-site').textContent=L.site;$('l-mentions').textContent=L.mentions;
-  $('b-lang').textContent=lang==='fr'?'EN':'FR';$('l-acc').setAttribute('href',lang==='fr'?'/':'/?lang=en');$('l-site').setAttribute('href',lang==='fr'?'/':'/?lang=en');}
+  $('b-lang').textContent=lang==='fr'?'EN':'FR';$('b-ret').textContent=L.retour;$('b-ret').setAttribute('href',lang==='fr'?'/':'/?lang=en');$('l-acc').setAttribute('href',lang==='fr'?'/':'/?lang=en');$('l-site').setAttribute('href',lang==='fr'?'/':'/?lang=en');}
 function rendMoi(){var L=T[lang],M=E.moi,z=$('moi');
   if(!M){z.innerHTML='<p style="margin:0 0 10px">'+esc(L.compte)+'</p><a class="btn go" href="/?compte=inscription'+(lang==='en'?'&lang=en':'')+'">'+esc(L.creer)+'</a> <a class="btn" href="/?compte=connexion'+(lang==='en'?'&lang=en':'')+'">'+esc(L.cx)+'</a>';return;}
   if(!M.verifie){z.innerHTML='<p style="margin:0">'+esc(L.verif)+'</p>';return;}

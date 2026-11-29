@@ -93,3 +93,10 @@ def test_page_grand_chelem_banniere_et_compte_a_rebours():
 def test_compile_en_python_311():
     r = subprocess.run([sys.executable, '-m', 'py_compile', os.path.join(R, 'scripts', 'mascotte.py')], capture_output=True)
     assert r.returncode == 0, r.stderr
+
+
+def test_arena_bouton_retour_564():
+    a = lire('algo', 'arena.html')
+    assert '<a class="btn" href="/" id="b-ret"></a>' in a
+    assert "retour:'← Pronostics'" in a and "retour:'← Predictions'" in a
+    assert "$('b-ret').textContent=L.retour;" in a
