@@ -21,7 +21,7 @@ def test_page_et_reglement():
 def test_site_et_deploiement():
     w = lire('workers/algo/worker.js')
     assert "'/arena': 'arena.html'" in w and "if (url.pathname.startsWith('/arena/api/'))" in w and 'return apiArena(req, env, url, async () =>' in w
-    assert 'gagnantDuMois(env)' in w
+    assert 'quotidienArena(env)' in w
     assert 'cp algo/arena.html _site/algo/' in lire('.github/workflows/pages.yml')
     assert "await env.COFFRE.delete(`arena/u/${u.id}.json`)" in lire('workers/algo/comptes.js')
     assert "'arena', 'arena_choix'" in lire('workers/algo/ventes.js')
@@ -37,3 +37,13 @@ def test_557_inscription_direct_flamme():
     s = lire('algo/arena.html')
     assert 'function flamme(n)' in s and '🔴 En direct' in s and '},60000);' in s
     assert "live(new Request('https://interne/live/termines'), env, 'termines')" in lire('workers/algo/worker.js')
+
+
+def test_558_foule():
+    a = lire('workers/algo/arena.js')
+    assert 'export async function majFoule' in a and 'onlyIf: { etagMatches: o.etag }' in a
+    assert 'const voit = (uid, commence) => commence || !!(j && j.choix && j.choix[uid]);' in a
+    assert "🎯 L'algo et les joueurs avaient raison" in a
+    assert "if (p === '/compte/admin/api/arena_foule' && req.method === 'GET')" in lire('workers/algo/comptes.js')
+    s = lire('algo/arena.html')
+    assert 'function fouleTxt(m,fini)' in s and "Le choix de l'algo apparaît au début du match." in s

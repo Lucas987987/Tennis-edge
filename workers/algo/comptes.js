@@ -13,7 +13,8 @@
 
 import { adminVentes, factureClient, demandeAbonnement, TARIFS, attribuerFondateur, renvoyerRib } from './ventes.js';
 import { routePush, suivreCompte, clePublique } from './notifs.js';   // 483 : notifications des favoris
-import { creerPaiement, carteActive, modeTest, etatStripe, paiementsCarte } from './stripe.js';   // 554 : paiement par carte (Stripe Checkout)
+import { creerPaiement, carteActive, modeTest, etatStripe, paiementsCarte } from './stripe.js';
+import { exportFoule } from './arena.js';   // 558   // 554 : paiement par carte (Stripe Checkout)
 
 export const COOKIE_COMPTE = 'gsa_compte';
 export const FORMULES = Object.freeze({ semaine: 7, mois: 31, trimestre: 92, annee: 366, offert: null, illimite: null,
@@ -801,6 +802,7 @@ export async function adminComptes(req, env, url) {
     'X-Robots-Tag': 'noindex', 'X-Frame-Options': 'DENY',
     'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'" } });
   if (p === '/compte/admin/api/liste' && req.method === 'GET') return rep({ ok: true, comptes: await listeComptes(env) });
+  if (p === '/compte/admin/api/arena_foule' && req.method === 'GET') return rep({ ok: true, matchs: await exportFoule(env) });   // 558 : pour l'étude
   if (p === '/compte/admin/api/stripe' && req.method === 'GET') return rep({ ok: true, etat: etatStripe(env), ...(await paiementsCarte(env)) });   // 555
   if (p === '/compte/admin/api/messages' && req.method === 'GET') return rep({ ok: true, messages: await messagesClients(env) });   // 542
   if (p === '/compte/admin/api/messages' && req.method === 'POST') {                                                                 // 542 : traité / à traiter
