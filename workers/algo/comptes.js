@@ -13,6 +13,7 @@
 
 import { adminVentes, factureClient, demandeAbonnement, TARIFS, attribuerFondateur, renvoyerRib } from './ventes.js';
 import { routePush, suivreCompte, clePublique } from './notifs.js';   // 483 : notifications des favoris
+import { creerPaiement, carteActive, modeTest } from './stripe.js';   // 554 : paiement par carte (Stripe Checkout)
 
 export const COOKIE_COMPTE = 'gsa_compte';
 export const FORMULES = Object.freeze({ semaine: 7, mois: 31, trimestre: 92, annee: 366, offert: null, illimite: null,
@@ -481,6 +482,7 @@ export async function apiCompte(req, env, url, cle = false) {
     // 474 : comptes confirmés avant les places automatiques : place calculée une seule fois, puis gardée
     if (u && u.verifie && !u.fondateur_calcule && !u.fondateur_place) { try { if (await attribuerFondateur(env, u)) await ecrire(env, u); } catch (e) { /* plus tard */ } }
     return rep({ ok: true, compte: u ? vueCompte(u) : null, admin: !!cle || estAdmin(u), paiement: paiementDe(u, env), tarifs: TARIFS,
+      carte: carteActive(env) ? { test: modeTest(env) } : null,   // 554 : bouton « Payer par carte »
       turnstile: env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY ? String(env.TURNSTILE_SITEKEY) : null });
   }
   if (p === 'export' && req.method === 'GET') return exporter(req, env);
@@ -504,6 +506,7 @@ export async function apiCompte(req, env, url, cle = false) {
   if (p === 'fondateur') return fondateur(req, env, b);
   if (p === 'acces_immediat') return accesImmediat(req, env, b);
   if (p === 'abonnement') return demandeAbonnement(req, env, b);
+  if (p === 'carte') return creerPaiement(req, env, b);           // 554 : départ vers la page de paiement Stripe
   if (p === 'rib') return renvoyerRib(req, env);                  // 484 : coordonnées du virement renvoyées par e-mail
   if (p === 'favoris') return favoris(req, env, b);
   if (p === 'message') return messageClient(req, env, b);       // 542 : « Un problème ? Écris-nous »
