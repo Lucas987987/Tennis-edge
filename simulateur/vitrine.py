@@ -113,6 +113,55 @@ def choisir_match_du_jour(matchs, etat, maintenant, precedent=None):
             'elo': [round(elo_de(etat, cles(m)[0])), round(elo_de(etat, cles(m)[1]))]}
 
 
+# 29/11/2026 (paquet 556, Lucas : « l'Arena deviendrait un « Défie l'algo » ») — DÉFI DU JOUR : 5 matchs du jour (heure
+# de Paris) proposés aux visiteurs connectés, qui choisissent le vainqueur avant le début. Règle fixée AVANT toute
+# publication, neutre comme le match du jour : ATP, WTA et Challenger (jamais ITF), pas encore commencés, sans le match
+# offert (son % est public) ; les plus belles affiches = la plus grande somme des Elo des deux joueurs. Une fois choisi,
+# un match reste au défi toute la journée ; s'il en manque (premier passage tôt), les suivants complètent, sans jamais
+# en retirer. La confiance de l'algo n'entre JAMAIS dans le choix. Le défi ne contient que l'affiche (aucun %) ; le
+# choix de l'algo (le pronostic jugé, figé au début du match) et le vainqueur ne s'ajoutent qu'une fois le match JUGÉ.
+DEFI_N = 5
+DEFI_JOURS = 40
+
+
+def choisir_defi(matchs, etat, maintenant, mdj, ancien, resultats):
+    jour = maintenant.astimezone(_paris()).date().isoformat()
+    ancien = ancien if isinstance(ancien, dict) else {}
+    passes = {u: dict(x) for u, x in (ancien.get('passes') or {}).items() if isinstance(x, dict)}
+    du_jour = [dict(x) for x in (ancien.get('matchs') or [])] if ancien.get('jour') == jour else []
+    pris = {x['uid'] for x in du_jour}
+    offert = (mdj or {}).get('uid')
+    cles = lambda m: (m.get('cles') or [None, None])  # noqa: E731
+    pool = [m for m in matchs if m.get('circuit') in CIRCUITS and jour_paris(m['debut']) == jour and _utc(m['debut']) > maintenant
+            and m['uid'] != offert and m['uid'] not in pris and connu(m)]
+    pool.sort(key=lambda x: (-(elo_de(etat, cles(x)[0]) + elo_de(etat, cles(x)[1])), x['uid']))
+    for m in pool[:max(0, DEFI_N - len(du_jour))]:
+        du_jour.append({'uid': m['uid'], 'home': m['home'], 'away': m['away'], 'tournoi': m.get('tournoi'),
+                        'circuit': m['circuit'], 'debut': m['debut'], 'debut_utc': m.get('debut_utc')})
+    for x in du_jour:
+        passes.setdefault(x['uid'], {'jour': jour, 'home': x['home'], 'away': x['away'], 'tournoi': x.get('tournoi'),
+                                     'circuit': x.get('circuit'), 'debut': x['debut']})
+    juges = {m.get('uid'): m for m in (resultats or {}).get('matchs') or [] if m.get('uid') in passes}
+    for u, x in passes.items():
+        m = juges.get(u)
+        if not m or 'gagnant' in x or x.get('annule'):
+            continue
+        reel = m.get('reel') or {}
+        if reel.get('interrompu'):
+            x['annule'] = True                     # abandon, forfait : ne juge personne
+            continue
+        if reel.get('gagnant') not in ('home', 'away'):
+            continue
+        p, _ = _juge(m)
+        if p is None:
+            continue
+        x.update({'gagnant': reel['gagnant'], 'algo': 'home' if p > 0.5 else 'away', 'p_home': round(p, 3),
+                  'score': reel.get('score')})
+    limite = (maintenant - dt.timedelta(days=DEFI_JOURS)).astimezone(_paris()).date().isoformat()
+    passes = {u: x for u, x in passes.items() if str(x.get('jour')) >= limite}
+    return {'jour': jour, 'n': DEFI_N, 'matchs': du_jour, 'passes': passes}
+
+
 def _feuille_prevue(v):
     f = ((v.get('match_simule') or {}).get('feuille')) or []
     out = []
@@ -1159,7 +1208,12 @@ def construire(racine, maintenant=None):
     noter_debut_annonce(lignes, ancien_doc)                             # 524 : première heure annoncée
     lignes = garder_commences(lignes, ancien_doc, maintenant, racine)   # les matchs gardés gardent leur heure de calcul
     bilan_tout = bilan(resultats)
-    return {'genere_le': maintenant.isoformat(timespec='seconds'), 'pronostics_du': pron.get('genere_le'),
+    try:                                         # 556 : « Défie l'algo » (Arena)
+        defi = choisir_defi(matchs, etat, maintenant, mdj, ancien_doc.get('defi'), resultats)
+    except Exception as e:  # noqa: BLE001
+        print(f'::warning::défi du jour non calculé : {type(e).__name__}: {e}')
+        defi = ancien_doc.get('defi')
+    return {'defi': defi, 'genere_le': maintenant.isoformat(timespec='seconds'), 'pronostics_du': pron.get('genere_le'),
             'simulations': pron.get('simulations') or 20000, 'match_du_jour': mdj, 'match_du_jour_veille': veille,
             'qualite_horodatages': pron.get('qualite_horodatages'),
             'styles_descriptifs_source': ({'archive_jusqu_au': styles_doc.get('archive_jusqu_au'),
