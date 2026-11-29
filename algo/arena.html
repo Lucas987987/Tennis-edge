@@ -158,11 +158,14 @@ function fouleTxt(m,fini){var L=T[lang],F=m.foule;if(!F||!F.n)return '';var ph=M
   var barre='<div style="display:flex;height:6px;border-radius:4px;overflow:hidden;margin:6px 0 2px"><i style="width:'+ph+'%;background:var(--a)"></i><i style="width:'+pa+'%;background:var(--b)"></i></div>';
   if(fini){var maj=F.home===F.away?null:(F.home>F.away?'home':'away');return '<p class="res note" style="margin:2px 0 0">'+(maj?esc(L.fouleRes(maj==='home'?ph:pa,maj==='home'?m.home:m.away))+' '+(maj===m.gagnant?L.bon:L.mauvais):esc(L.fouleEgal))+'</p>';}
   return barre+'<p class="res note" style="margin:0">'+esc(L.foule(ph,m.home,pa,m.away,F.n))+(m.commence?'':'<br>'+esc(L.fouleAlgo))+'</p>';}
-// 565 (Lucas : « il faudrait un lien qui ramène aux matchs concernés ») : la fiche du match sur la page de son sport.
-// Le lien n'apparaît qu'après ton choix ou une fois le match commencé : avant, il montrerait le pronostic de l'algo.
-function urlMatch(m){var u=String(m.uid),en=lang==='en'?'?lang=en':'';
-  if(m.sport==='tt'||m.sport==='bad')return (m.sport==='tt'?'/tennis-de-table':'/badminton')+en+'#match='+encodeURIComponent(u.split(':')[1]||'');
-  return '/'+en+'#match='+encodeURIComponent(u);}
+// 565 (Lucas : « il faudrait un lien qui ramène aux matchs concernés ») : le lien n'apparaît qu'après ton choix ou une
+// fois le match commencé (avant, la page du jour montrerait le pronostic de l'algo).
+// 567 (Lucas : « je ne trouve pas ce match dans les matchs du jour ») : la page du match lui-même (/match/…), qui existe
+// avant (joueurs, heure, jamais de %), pendant et après (résultat, % annoncé) ; un match commencé (ou décalé) n'était
+// pas toujours visible dans la liste de la page du jour.
+function urlMatch(m){var u=String(m.uid),en=lang==='en'?'/en':'';
+  if(m.sport==='tt'||m.sport==='bad')return en+(m.sport==='tt'?'/tennis-de-table':'/badminton')+'/match/'+encodeURIComponent(u.split(':')[1]||'');
+  return en+'/match/'+encodeURIComponent(u);}
 function lienMatch(m){return (m.choix||m.commence||m.gagnant||m.annule)?'<a class="voir" href="'+esc(urlMatch(m))+'">'+esc(T[lang].voir)+'</a>':'';}
 function ligne(m){var L=T[lang],h=m.home,a=m.away,joue=!!E.moi&&E.moi.verifie,bloque=m.commence||!joue;
   var b=function(k,n){return '<button type="button" data-uid="'+esc(m.uid)+'" data-c="'+k+'" aria-pressed="'+(m.choix===k)+'"'+(bloque?' disabled':'')+'>'+esc(n)+'</button>';};
