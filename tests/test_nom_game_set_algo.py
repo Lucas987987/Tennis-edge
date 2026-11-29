@@ -11,7 +11,7 @@ HTML = (RACINE / 'algo' / 'index.html').read_text(encoding='utf-8')
 class Nom(unittest.TestCase):
     def test_page(self):
         self.assertIn('<title>Game Set Algo', HTML)
-        self.assertIn('</span>Game Set Algo <small data-t="marque">', HTML)
+        self.assertIn('width="44" height="44">Game Set Algo <small data-t="marque">', HTML)   # 571 : Algo devient le logo
         self.assertIn("ANALYSE COMPLÈTE · GAME SET ALGO", HTML)
         # l'ancien nom ne reste que dans des commentaires CSS
         visibles = [l for l in HTML.splitlines() if re.search(r'Tennis Edge|TENNIS EDGE', l) and not l.lstrip().startswith('/*')]
