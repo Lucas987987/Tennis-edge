@@ -62,10 +62,10 @@ def test_page_joueur_affiche_la_performance(tmp_path, seuils_anciens):
           for i in range(9)]
     PS.construire({'matchs': ms}, str(tmp_path), maintenant='2026-11-24T12:00', bilans={}, donnees={})
     h = (tmp_path / 'joueur' / 'aaa-bbb.html').read_text(encoding='utf-8')
-    assert 'id="performance"' in h and 'Performance des joueurs' in h and 'fiabilité du joueur' in h
+    assert 'id="performance"' in h and "Ce que l'algo annonçait" in h and 'fiabilité du joueur' in h   # 566 : nouveau titre
     assert 'il ne change pas le % de ses prochains matchs' in h
     en = (tmp_path / 'en' / 'joueur' / 'aaa-bbb.html').read_text(encoding='utf-8')
-    assert 'Player performance' in en and 'player reliability' in en
+    assert 'What the algo announced' in en and 'player reliability' in en
     bloc = h[h.index('id="performance"'):h.index('<h2>Ses matchs')]
     for mot in ('marché', 'Pinnacle', 'cote', 'pari', 'value'):
         assert mot not in bloc, mot
