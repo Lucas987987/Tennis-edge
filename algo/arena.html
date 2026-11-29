@@ -164,8 +164,11 @@ function fouleTxt(m,fini){var L=T[lang],F=m.foule;if(!F||!F.n)return '';var ph=M
 // 567 (Lucas : « je ne trouve pas ce match dans les matchs du jour ») : la page du match lui-même (/match/…), qui existe
 // avant (joueurs, heure, jamais de %), pendant et après (résultat, % annoncé) ; un match commencé (ou décalé) n'était
 // pas toujours visible dans la liste de la page du jour.
+// 572 : tennis — la page du match montre le calcul de l'algo aux abonnés Plus ; ping-pong et badminton — tant que le
+// match n'est pas jugé, la carte du match sur la page du sport (le % y est pour les abonnés), ensuite sa page de résultat.
 function urlMatch(m){var u=String(m.uid),en=lang==='en'?'/en':'';
-  if(m.sport==='tt'||m.sport==='bad')return en+(m.sport==='tt'?'/tennis-de-table':'/badminton')+'/match/'+encodeURIComponent(u.split(':')[1]||'');
+  if(m.sport==='tt'||m.sport==='bad'){var pg=m.sport==='tt'?'/tennis-de-table':'/badminton',id=encodeURIComponent(u.split(':')[1]||'');
+    return (m.gagnant||m.annule)?en+pg+'/match/'+id:pg+(lang==='en'?'?lang=en':'')+'#match='+id;}
   return en+'/match/'+encodeURIComponent(u);}
 function lienMatch(m){return (m.choix||m.commence||m.gagnant||m.annule)?'<a class="voir" href="'+esc(urlMatch(m))+'">'+esc(T[lang].voir)+'</a>':'';}
 function ligne(m){var L=T[lang],h=m.home,a=m.away,joue=!!E.moi&&E.moi.verifie,bloque=m.commence||!joue;

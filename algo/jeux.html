@@ -33,11 +33,13 @@ h1{font-family:Bungee,system-ui;font-weight:400;font-size:1.7rem;line-height:1.1
 .jeu .go{display:inline-block;background:var(--ball);color:#141225;font-weight:700;border-radius:999px;padding:6px 14px;font-size:.9rem}
 .top{font-size:.82rem;color:var(--dim);margin-top:6px}.top b{color:var(--ball);font-family:inherit;font-size:inherit;display:inline}
 .note{color:var(--dim);font-size:.8rem;text-align:center;margin:16px 0 0}
+.nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.nav .btn{padding:7px 11px}   /* 572 : retour au site */
+@media (max-width:560px){.mq{display:none}}@media (max-width:420px){.nav{gap:4px}.nav .btn{padding:6px 8px;font-size:.86rem}}
 </style>
 </head>
 <body>
 <div class="w">
-<header><a class="marque" href="/" id="l-acc"><img src="/mascotte/logo.svg" alt="" width="28" height="28" style="width:2em;height:2em;margin:-.4em -.15em -.4em -.3em;flex:none;vertical-align:middle">Game Set Algo</a><span><a class="btn" href="/arena" id="b-arena"></a> <button class="btn" id="b-lang" type="button">EN</button></span></header>
+<header><a class="marque" href="/" id="l-acc"><img src="/mascotte/logo.svg" alt="" width="28" height="28" style="width:2em;height:2em;margin:-.4em -.15em -.4em -.3em;flex:none;vertical-align:middle"><span class="mq">Game Set Algo</span></a><span class="nav"><a class="btn" href="/" id="b-site">← Pronostics</a> <a class="btn" href="/arena" id="b-arena"></a> <button class="btn" id="b-lang" type="button">EN</button></span></header>
 <div class="tete"><img src="/mascotte/hero.svg" alt="" width="110" height="110"><div><h1 id="titre"></h1><p class="sub" id="sous"></p></div></div>
 <a class="jeu" id="g-pom" href="/plus-ou-moins"><img src="/mascotte/analyse.svg" alt="" width="84" height="84"><div><b id="pom-t"></b><p id="pom-p"></p><span class="go" id="pom-go"></span><div class="top" id="pom-top"></div></div></a>
 <a class="jeu" id="g-smash" href="/algo-smash"><img src="/mascotte/smash.svg" alt="" width="84" height="84"><div><b>Algo Smash</b><p id="sm-p"></p><span class="go" id="sm-go"></span><div class="top" id="sm-top"></div></div></a>
@@ -58,7 +60,7 @@ var L=T[lang],$=function(i){return document.getElementById(i);};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function haut(jeu,id){fetch('/jeux/api/classement?jeu='+jeu,{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(r){
   $(id).innerHTML=r&&r.ok&&r.top.length?esc(L.top(r.top[0].pseudo))+'<b>'+r.top[0].score+'</b>':esc(L.vide);}).catch(function(){});}
-function textes(){document.documentElement.lang=lang;var en=lang==='en';$('titre').textContent=L.titre;$('sous').textContent=L.sous;$('b-arena').textContent=L.arena;$('b-arena').href=en?'/en/arena':'/arena';
+function textes(){var bs=document.getElementById('b-site');if(bs){bs.textContent=lang==='en'?'← Predictions':'← Pronostics';bs.href=lang==='en'?'/?lang=en':'/';}document.documentElement.lang=lang;var en=lang==='en';$('titre').textContent=L.titre;$('sous').textContent=L.sous;$('b-arena').textContent=L.arena;$('b-arena').href=en?'/en/arena':'/arena';
   $('b-lang').textContent=en?'FR':'EN';$('l-acc').href=en?'/?lang=en':'/';$('pom-t').textContent=L.pomT;$('pom-p').textContent=L.pomP;$('sm-p').textContent=L.smP;
   $('pom-go').textContent=L.go;$('sm-go').textContent=L.go;$('note').textContent=L.note;$('g-pom').href=en?'/en/plus-ou-moins':'/plus-ou-moins';$('g-smash').href=en?'/en/algo-smash':'/algo-smash';
   document.title=L.titre+' · Game Set Algo';}
