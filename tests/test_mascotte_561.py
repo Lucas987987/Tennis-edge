@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(R, 'scripts'))
 import mascotte  # noqa: E402
 import pages_seo  # noqa: E402
 
-POSES = ['analyse', 'badminton', 'carre', 'hero', 'icone', 'logo', 'marque', 'masquable', 'pingpong', 'revanche', 'smash', 'victoire']   # 563 : version e-sport, + marque
+POSES = ['analyse', 'badge', 'badminton', 'carre', 'hero', 'icone', 'logo', 'marque', 'masquable', 'pingpong', 'revanche', 'smash', 'victoire']   # 571 : + badge   # 563 : version e-sport, + marque
 
 
 def lire(*c):
@@ -44,7 +44,7 @@ def test_icones_de_l_appli():
         assert h[:8] == b'\x89PNG\r\n\x1a\n' and h[12:16] == b'IHDR', f
         assert struct.unpack('>II', h[16:24]) == (t, t), f
     assert 'icone-maskable-512.png' in lire('algo', 'manifest.webmanifest')
-    assert "const CACHE = 'gsa-v3';" in lire('algo', 'sw.js')       # les anciennes icônes quittent le cache des appareils
+    assert "const CACHE = 'gsa-v4';" in lire('algo', 'sw.js')   # 571       # les anciennes icônes quittent le cache des appareils
 
 
 def test_publication_et_route():
@@ -109,3 +109,18 @@ def test_arena_lien_vers_le_match_565():
     assert "return en+(m.sport==='tt'?'/tennis-de-table':'/badminton')+'/match/'" in a      # 567 : la page du match
     assert "return en+'/match/'+encodeURIComponent(u);" in a
     assert "+lienMatch(m)+'</div>';}" in a
+
+
+def test_logo_et_notifications_571():
+    import struct
+    with open(os.path.join(R, 'algo', 'badge-96.png'), 'rb') as x:
+        h = x.read(26)
+    assert struct.unpack('>II', h[16:24]) == (96, 96) and h[25] == 6           # PNG 96 × 96 avec transparence (RGBA)
+    sw = lire('algo', 'sw.js')
+    assert "icon: 'icone-192.png?v=571', badge: 'badge-96.png?v=571'" in sw
+    m = lire('algo', 'manifest.webmanifest')
+    assert m.count('?v=571') == 3
+    for f in ('index.html', 'arena.html', 'jeux.html', 'plus-ou-moins.html', 'algo-smash.html', 'recherche.html', 'tennis-de-table.html', 'badminton.html'):
+        assert 'src="/mascotte/logo.svg"' in lire('algo', f), f
+    for f in (('scripts', 'pages_seo.py'), ('tennis_de_table', 'pages_tt.py'), ('badminton', 'pages_badminton.py')):
+        assert '<header><img class="bm" src="/mascotte/logo.svg"' in lire(*f), f

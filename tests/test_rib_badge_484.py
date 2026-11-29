@@ -28,7 +28,7 @@ class Badge(unittest.TestCase):
         self.assertEqual(tete[:8], b'\x89PNG\r\n\x1a\n')
         w, h, prof, couleur = struct.unpack('>IIBB', tete[16:26])
         self.assertEqual((w, h, couleur), (96, 96, 6))              # RGBA : Android n'en garde que la forme
-        self.assertIn("badge: 'badge-96.png'", lire('algo', 'sw.js'))
+        self.assertIn("badge: 'badge-96.png?v=571'", lire('algo', 'sw.js'))   # 571 : la silhouette d'Algo
         self.assertIn("'/badge-96.png': 'badge-96.png'", lire('workers', 'algo', 'worker.js'))
         self.assertIn('algo/badge-96.png', lire('.github', 'workflows', 'pages.yml'))
 
