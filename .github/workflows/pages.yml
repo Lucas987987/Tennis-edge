@@ -319,6 +319,7 @@ jobs:
           cp algo/tennis-de-table.html _site/algo/ || echo "❌ MANQUANT : algo/tennis-de-table.html"
           cp algo/badminton.html _site/algo/ || echo "❌ MANQUANT : algo/badminton.html"   # 520
           cp algo/recherche.html _site/algo/ || echo "❌ MANQUANT : algo/recherche.html"   # 549 : recherche de joueur
+          cp algo/arena.html _site/algo/ || echo "❌ MANQUANT : algo/arena.html"   # 556 : Arena « Défie l'algo »
           # 24/11/2026 (paquet 418) : une page par match terminé et par joueur, et le plan du site complet (référencement)
           # 28/11/2026 (paquet 537) : images de partage des matchs (Pillow). Absent : les pages gardent l'image générique.
           python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --user --break-system-packages pillow > /dev/null 2>&1 || echo "::warning::Pillow absent, pas d'images de partage"
