@@ -146,7 +146,7 @@ def calculer(racine, archive):
     import etude_rentabilite_marches as ER
     M = donnees.charger(archive, dt.date.today().year - 3)
     fin = max(m['date'] for m in M) if M else dt.date(2000, 1, 1)
-    H = Historique(M + [m for m in FE.charger(racine) if m['date'] > fin])
+    H = Historique(M + FE.apres_archive(M, FE.charger(racine), racine))   # 587 : sans les doublons de fin d'archive
     C = RA.clotures(racine)
     MP = ER.matchs_pinnacle(racine, ER._books(racine))
     noms = {uid: (m['home'], m['away']) for uid, m in MP.items()}
