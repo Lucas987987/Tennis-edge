@@ -39,7 +39,7 @@ def test_causes_d_une_defaite():
     assert [x['stat'] for x in pm['adversaire_haut']] == ['gagnes_1re_pct']
     av = DF.avant_match(m, 'home', 0.7)
     assert av['outsider_peu_documente'] == {'matchs': 12} and 'fiabilite_fragile' in av
-    assert av['modeles_desaccord'] == {'simulation': 0.45} and 'annonce_serre' not in av
+    assert av['simulation_contre'] == {'favori': 0.45} and 'stats_contre' not in av and 'annonce_serre' not in av   # 590
 
 
 def test_abandon_et_rien_d_anormal():
