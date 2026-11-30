@@ -27,7 +27,10 @@ PLUS = ('bilan', 'bilan_30j', 'journal_changements', 'validation_fiabilite')
 APRES_DETAIL = ('ecarts', 'prevu')      # 573 : détail du bilan après match, chargé après le premier affichage
 # 23/11/2026 (paquet 380, Lucas) : sections internes (journal des changements, suivi de la fiabilité, données de service,
 # calibration) — jamais dans les fichiers des visiteurs ni des abonnés ; site_admin.json, servi au seul administrateur
-INTERNES = ('journal_changements', 'validation_fiabilite', 'desaccords', 'qualite_donnees', 'rejoue')
+INTERNES = ('journal_changements', 'validation_fiabilite', 'desaccords', 'qualite_donnees', 'rejoue',
+            'defaites_favoris')   # 581 : pourquoi le favori a perdu (Lucas : « pas en public »)
+# 581 : sections internes retirées AUSSI de la copie publique du dépôt (algo/donnees.json, version libre)
+HORS_DEPOT = ('defaites_favoris',)
 # 377 : champs d'un match réservé gardés dans la version libre (l'affiche seulement)
 AFFICHE = ('uid', 'debut', 'debut_utc', 'tournoi', 'circuit', 'surface', 'meilleur_des', 'home', 'away', 'pays', 'en_salle')
 
@@ -40,6 +43,8 @@ def libre(site, maintenant=None):
     offert = ((site.get('match_du_jour') or {}).get('uid'))
     out = dict(site)
     out.pop('apercu_plus', None)
+    for k in HORS_DEPOT:
+        out.pop(k, None)
 
     def reduit(m):
         r = dict({k: m[k] for k in AFFICHE if k in m}, verrou=True)
