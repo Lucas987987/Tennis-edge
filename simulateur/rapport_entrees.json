@@ -1,8 +1,8 @@
 {
- "genere_le": "2026-11-30T15:45:24Z",
- "pronostics_du": "2026-11-30T15:20:15Z",
+ "genere_le": "2026-11-30T16:25:51Z",
+ "pronostics_du": "2026-11-30T15:58:18Z",
  "statut": "ok",
- "matchs_pronostiques": 67,
+ "matchs_pronostiques": 76,
  "rejets_par_raison": {
   "doublon_meme_match": 1
  },
@@ -21,7 +21,7 @@
  ],
  "surfaces_inconnues": [],
  "fusions": {
-  "n": 52,
+  "n": 80,
   "deux_classements": [],
   "cible_sans_classement": []
  },
@@ -30,9 +30,14 @@
   "conflits": []
  },
  "sans_historique": {
-  "n": 1,
+  "n": 2,
   "suspects": [],
   "liste": [
+   {
+    "nom": "Michal Milko",
+    "tournoi": "ATP Challenger Trnava",
+    "meme_nom_de_famille": []
+   },
    {
     "nom": "Michal Milko",
     "tournoi": "ATP Challenger Trnava",
@@ -41,7 +46,7 @@
   ]
  },
  "sans_programme": {
-  "n": 52,
+  "n": 64,
   "exemples": [
    {
     "debut": "2026-11-30T17:20",
@@ -98,6 +103,18 @@
     "away": "Tuncay Duran"
    },
    {
+    "debut": "2026-12-01T08:30",
+    "tournoi": "ATP Challenger Chisinau Indoors",
+    "home": "Aidan McHugh",
+    "away": "Rares Teodor Pieleanu"
+   },
+   {
+    "debut": "2026-12-01T08:30",
+    "tournoi": "ATP Challenger Chisinau Indoors",
+    "home": "Radu Albot",
+    "away": "Cem Ilkel"
+   },
+   {
     "debut": "2026-12-01T09:00",
     "tournoi": "ATP Challenger Soma Bay 2",
     "home": "Karim Bennani",
@@ -150,18 +167,6 @@
     "tournoi": "ATP Challenger Soma Bay 2",
     "home": "Marwan Ehab",
     "away": "Ivan Marrero Curbelo"
-   },
-   {
-    "debut": "2026-12-01T09:00",
-    "tournoi": "ATP Challenger Soma Bay 2",
-    "home": "Kacper Szymkowiak",
-    "away": "Leo Borg"
-   },
-   {
-    "debut": "2026-12-01T09:00",
-    "tournoi": "ATP Challenger Soma Bay 2",
-    "home": "Giles Hussey",
-    "away": "Wojciech Marek"
    }
   ]
  },
@@ -231,13 +236,13 @@
   },
   {
    "jour": "2026-11-30",
-   "matchs": 67,
+   "matchs": 76,
    "rejets": {
     "doublon_meme_match": 1
    },
-   "sans_historique": 1,
+   "sans_historique": 2,
    "deux_classements": 0,
-   "sans_programme": 52
+   "sans_programme": 64
   }
  ]
 }
