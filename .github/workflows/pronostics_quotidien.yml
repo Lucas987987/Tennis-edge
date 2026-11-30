@@ -196,6 +196,13 @@ jobs:
           set -euo pipefail
           python simulateur/vitrine.py .
           python simulateur/validation_vitrine.py .
+      # 30/11/2026 (paquet 589) : sélection PRIVÉE de l'algo (victoire, jeux, aces, combiné) sur le site complet, avant
+      # sa copie publique ; une fois par jour à partir de 8 h à Paris, figée au coffre R2 ; jamais bloquant
+      - name: Sélection privée du jour (Telegram privé)
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python simulateur/selection_du_jour.py . --telegram || echo '::warning::sélection du jour non envoyée'
       - name: Publier
         run: |
           set -euo pipefail
