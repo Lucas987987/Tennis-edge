@@ -1,0 +1,477 @@
+{
+ "regle": "A : même identifiant TennisApi, deux classements (sûr). B : nom de la liste des matchs à moins de 15 matchs, un seul joueur du classement au même nom de famille, prénom compatible, plus de matchs (à vérifier). C : deux joueurs classés, même nom de famille, prénoms compatibles (à vérifier : frères et sœurs possibles). Rien n'est fusionné.",
+ "meme_identifiant": [
+  {
+   "id_tennisapi": 258783,
+   "noms": [
+    {
+     "nom": "Aunchisa Chanta",
+     "cle": "anchisachanta",
+     "matchs": 250
+    },
+    {
+     "nom": "Anchisa Chanta",
+     "cle": "aunchisachanta",
+     "matchs": 0
+    }
+   ]
+  },
+  {
+   "id_tennisapi": 516782,
+   "noms": [
+    {
+     "nom": "Benjamin Perez Mora",
+     "cle": "benjaminmoraperez",
+     "matchs": 16
+    },
+    {
+     "nom": "B. Perez Mora",
+     "cle": "bmoraperez",
+     "matchs": 6
+    }
+   ]
+  },
+  {
+   "id_tennisapi": 405114,
+   "noms": [
+    {
+     "nom": "Alex Martinez Sanz",
+     "cle": "alexmartinezsanz",
+     "matchs": 12
+    },
+    {
+     "nom": "A. Martinez Sanz",
+     "cle": "amartinezsanz",
+     "matchs": 9
+    }
+   ]
+  },
+  {
+   "id_tennisapi": 241478,
+   "noms": [
+    {
+     "nom": "Matias Olivero",
+     "cle": "matiasolivero",
+     "matchs": 6
+    },
+    {
+     "nom": "Matias Olivero Vidal",
+     "cle": "matiasoliverovidal",
+     "matchs": 0
+    }
+   ]
+  }
+ ],
+ "prenom_compatible": [
+  {
+   "nom_site": "Joao Cunha Cunha",
+   "matchs_algo": 2,
+   "vu_dans_les_pronostics": 2,
+   "candidat": "João Cunha",
+   "cle_candidat": "cunhajoao",
+   "matchs_candidat": 11
+  },
+  {
+   "nom_site": "William Mroz Mroz",
+   "matchs_algo": 0,
+   "vu_dans_les_pronostics": 1,
+   "candidat": "William Mroz",
+   "cle_candidat": "mrozwilliam",
+   "matchs_candidat": 26
+  },
+  {
+   "nom_site": "Jialin Hu",
+   "matchs_algo": 0,
+   "vu_dans_les_pronostics": 1,
+   "candidat": "Jia Hu",
+   "cle_candidat": "hujia",
+   "matchs_candidat": 11
+  }
+ ],
+ "dans_le_classement": [
+  {
+   "garde": "Seong Chan Hong",
+   "matchs_garde": 202,
+   "autre": "Seung Yeon Hong",
+   "matchs_autre": 64
+  },
+  {
+   "garde": "Daria Khomutsianskaya",
+   "matchs_garde": 176,
+   "autre": "Darya Khomutsianskaya",
+   "matchs_autre": 43
+  },
+  {
+   "garde": "Mateya Stanisavljevic",
+   "matchs_garde": 59,
+   "autre": "Mateja Stanisavljević",
+   "matchs_autre": 41
+  },
+  {
+   "garde": "Su Wei Hsieh",
+   "matchs_garde": 280,
+   "autre": "Shu Ying Hsieh",
+   "matchs_autre": 40
+  },
+  {
+   "garde": "Peyton Stearns",
+   "matchs_garde": 332,
+   "autre": "Preston Stearns",
+   "matchs_autre": 40
+  },
+  {
+   "garde": "Jacquline Nylander Altelius",
+   "matchs_garde": 93,
+   "autre": "Jacqueline Nylander Altelius",
+   "matchs_autre": 22
+  },
+  {
+   "garde": "Adit Sinha",
+   "matchs_garde": 23,
+   "autre": "Aditi Sinha",
+   "matchs_autre": 22
+  },
+  {
+   "garde": "Elsa Wan",
+   "matchs_garde": 62,
+   "autre": "Elysia Wan",
+   "matchs_autre": 20
+  },
+  {
+   "garde": "Anastasiia Grechkina",
+   "matchs_garde": 82,
+   "autre": "Anastasia Grechkina",
+   "matchs_autre": 17
+  },
+  {
+   "garde": "Teymuraz Gabashvili",
+   "matchs_garde": 278,
+   "autre": "Teimuraz Gabashvili",
+   "matchs_autre": 16
+  },
+  {
+   "garde": "Nadja Mladenovic",
+   "matchs_garde": 22,
+   "autre": "Nađa Mladenović",
+   "matchs_autre": 16
+  },
+  {
+   "garde": "Yosuke Watanuki",
+   "matchs_garde": 415,
+   "autre": "Yusuke Watanuki",
+   "matchs_autre": 16
+  },
+  {
+   "garde": "Yubarani Banerjee",
+   "matchs_garde": 31,
+   "autre": "Yubrani Banerjee",
+   "matchs_autre": 15
+  },
+  {
+   "garde": "Victoria Kalaitzis",
+   "matchs_garde": 54,
+   "autre": "Victor Kalaitzis",
+   "matchs_autre": 15
+  },
+  {
+   "garde": "Bekhan Atlangeriev",
+   "matchs_garde": 54,
+   "autre": "Bekkhan Atlangeriev",
+   "matchs_autre": 13
+  },
+  {
+   "garde": "Yuki Naito",
+   "matchs_garde": 400,
+   "autre": "Yuka Naito",
+   "matchs_autre": 12
+  },
+  {
+   "garde": "Juan Fuentes Vasquez",
+   "matchs_garde": 26,
+   "autre": "J. Ramos Vasquez",
+   "matchs_autre": 12
+  },
+  {
+   "garde": "Matt Hulme",
+   "matchs_garde": 64,
+   "autre": "Matthew Hulme",
+   "matchs_autre": 11
+  },
+  {
+   "garde": "Prathiba Narayan Prasad",
+   "matchs_garde": 34,
+   "autre": "Pragathi Narayan Prasad",
+   "matchs_autre": 10
+  },
+  {
+   "garde": "Jiang Yi Qing",
+   "matchs_garde": 32,
+   "autre": "J. Yi Qing",
+   "matchs_autre": 10
+  },
+  {
+   "garde": "Alex Martínez Sanz",
+   "matchs_garde": 12,
+   "autre": "A. Martinez Sanz",
+   "matchs_autre": 9
+  },
+  {
+   "garde": "Ania Hertel",
+   "matchs_garde": 276,
+   "autre": "Anna Hertel",
+   "matchs_autre": 9
+  },
+  {
+   "garde": "Taki Adachi",
+   "matchs_garde": 23,
+   "autre": "Toki Adachi",
+   "matchs_autre": 8
+  },
+  {
+   "garde": "Lakshilt Sood",
+   "matchs_garde": 8,
+   "autre": "Lakshit Sood",
+   "matchs_autre": 7
+  },
+  {
+   "garde": "Meriem Makhlouf",
+   "matchs_garde": 44,
+   "autre": "Mariem Makhlouf",
+   "matchs_autre": 7
+  },
+  {
+   "garde": "Alexandra Melnikova",
+   "matchs_garde": 53,
+   "autre": "Aleksandra Melnikova",
+   "matchs_autre": 6
+  },
+  {
+   "garde": "William Mirarchi",
+   "matchs_garde": 39,
+   "autre": "Willliam Mirarchi",
+   "matchs_autre": 6
+  },
+  {
+   "garde": "Suk Ann",
+   "matchs_garde": 39,
+   "autre": "Sukhee Ann",
+   "matchs_autre": 5
+  },
+  {
+   "garde": "Alexander Cozbinov",
+   "matchs_garde": 50,
+   "autre": "Alexandr Cozbinov",
+   "matchs_autre": 5
+  },
+  {
+   "garde": "Maria Timofeeva",
+   "matchs_garde": 363,
+   "autre": "Marina Timofeeva",
+   "matchs_autre": 5
+  },
+  {
+   "garde": "Maraia Paula Manrique",
+   "matchs_garde": 17,
+   "autre": "Maria Paula Manrique",
+   "matchs_autre": 5
+  },
+  {
+   "garde": "Jose Freitas",
+   "matchs_garde": 28,
+   "autre": "Joel Freitas",
+   "matchs_autre": 5
+  },
+  {
+   "garde": "Garbiela Agra Amorim",
+   "matchs_garde": 7,
+   "autre": "Gabriela Agra Amorim",
+   "matchs_autre": 5
+  },
+  {
+   "garde": "Aaliya Ebrahim",
+   "matchs_garde": 13,
+   "autre": "Aalyka Ebrahim",
+   "matchs_autre": 4
+  },
+  {
+   "garde": "Kent Tagashira",
+   "matchs_garde": 4,
+   "autre": "Kento Tagashira",
+   "matchs_autre": 3
+  },
+  {
+   "garde": "G. Vedri Asensi",
+   "matchs_garde": 4,
+   "autre": "Gabriela Martinez Asensi",
+   "matchs_autre": 3
+  },
+  {
+   "garde": "Martina Rivero",
+   "matchs_garde": 3,
+   "autre": "Matias Rivero",
+   "matchs_autre": 3
+  },
+  {
+   "garde": "Maria Valentina Pop",
+   "matchs_garde": 4,
+   "autre": "Mara Cristiana Pop",
+   "matchs_autre": 2
+  },
+  {
+   "garde": "Anastasia Stepina",
+   "matchs_garde": 4,
+   "autre": "Anastasiia Stepina",
+   "matchs_autre": 2
+  },
+  {
+   "garde": "Lucie Hradecka",
+   "matchs_garde": 134,
+   "autre": "Lucia Hradecka",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Makoto Ninomiya",
+   "matchs_garde": 90,
+   "autre": "Mako Ninomiya",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Rio Noguchi",
+   "matchs_garde": 297,
+   "autre": "Reito Noguchi",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Yasmine Mansouri",
+   "matchs_garde": 481,
+   "autre": "Yasmin Mansouri",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Farzan Amiri",
+   "matchs_garde": 12,
+   "autre": "Farhan Amiri",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Angela Fita Boluda",
+   "matchs_garde": 518,
+   "autre": "A. Llambrich Boluda",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Stefan Andrei",
+   "matchs_garde": 5,
+   "autre": "Stefana Andrei",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Ana Giraldi Requena",
+   "matchs_garde": 221,
+   "autre": "A. Capot Requena",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Lisa Brinkmann",
+   "matchs_garde": 1,
+   "autre": "Lisann Brinkmann",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Eric Moreno Sandoval",
+   "matchs_garde": 5,
+   "autre": "E. Moreno Sandoval",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Anastasiya Khrustaleva",
+   "matchs_garde": 6,
+   "autre": "Anastasiia Khrustaleva",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Maria Milagros Guerrero",
+   "matchs_garde": 7,
+   "autre": "Marta Cuevas Guerrero",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Nika Radisic",
+   "matchs_garde": 342,
+   "autre": "Nikola Radišić",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Sardorbek Ergashev",
+   "matchs_garde": 2,
+   "autre": "Sardor Ergashev",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Taisya Pachkaleva",
+   "matchs_garde": 59,
+   "autre": "Taisiya Pachkaleva",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Maximiliano Roca",
+   "matchs_garde": 2,
+   "autre": "M. Roca",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Dariia Monakhova",
+   "matchs_garde": 89,
+   "autre": "Daria Monakhova",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Rishab Agarwal",
+   "matchs_garde": 19,
+   "autre": "Rishita Agarwal",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Sun Woo Youn",
+   "matchs_garde": 1,
+   "autre": "Sunny Kyoungmin Youn",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Anne Marthe Keuya",
+   "matchs_garde": 2,
+   "autre": "Anna Marthe Keuya",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Miguel Bellorio Pinheiro",
+   "matchs_garde": 2,
+   "autre": "M. Guise Pinheiro",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Mohammad Khoshkholgh",
+   "matchs_garde": 3,
+   "autre": "Mohamad Khoshkholgh",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "B. Fernandez Couto Goi",
+   "matchs_garde": 2,
+   "autre": "Borja Fernandez Couto Goi",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Elie Azoulay",
+   "matchs_garde": 3,
+   "autre": "E. Azoulay",
+   "matchs_autre": 1
+  },
+  {
+   "garde": "Bienvenu Bolangi",
+   "matchs_garde": 11,
+   "autre": "Bienvenue Bolangi",
+   "matchs_autre": 1
+  }
+ ]
+}
