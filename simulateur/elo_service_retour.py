@@ -86,6 +86,9 @@ def matchs(archive, racine, depuis=2015):
     import feuilles as FE
     M = donnees.charger(archive, depuis)
     fin = max(m['date'] for m in M) if M else dt.date(2000, 1, 1)
+    # 30/11/2026 (paquet 585) : nos feuilles à la place de l'archive depuis 2023 (Challenger 2024) — simulateur/nos_donnees.py
+    import nos_donnees as ND
+    M = ND.historique(M, racine)
     F = [m for m in FE.charger(racine) if m['date'] > fin]
     try:
         with open(os.path.join(racine, 'simulateur', 'elo_etat.json'), encoding='utf-8') as f:
