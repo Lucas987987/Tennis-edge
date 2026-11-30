@@ -124,7 +124,7 @@ DEFI_N = 5
 DEFI_JOURS = 40
 
 
-def choisir_defi(matchs, etat, maintenant, mdj, ancien, resultats):
+def choisir_defi(matchs, etat, maintenant, mdj, ancien, resultats, racine=None):
     jour = maintenant.astimezone(_paris()).date().isoformat()
     ancien = ancien if isinstance(ancien, dict) else {}
     passes = {u: dict(x) for u, x in (ancien.get('passes') or {}).items() if isinstance(x, dict)}
@@ -157,9 +157,41 @@ def choisir_defi(matchs, etat, maintenant, mdj, ancien, resultats):
             continue
         x.update({'gagnant': reel['gagnant'], 'algo': 'home' if p > 0.5 else 'away', 'p_home': round(p, 3),
                   'score': reel.get('score')})
+    if racine:
+        forfaits_du_defi(passes, racine, maintenant)
     limite = (maintenant - dt.timedelta(days=DEFI_JOURS)).astimezone(_paris()).date().isoformat()
     passes = {u: x for u, x in passes.items() if str(x.get('jour')) >= limite}
     return {'jour': jour, 'n': DEFI_N, 'matchs': du_jour, 'passes': passes}
+
+
+FORFAITS = ('walkover', 'canceled', 'cancelled')
+
+
+def forfaits_du_defi(passes, racine, maintenant):
+    """30/11/2026 (paquet 588) — un match du défi déclaré FORFAIT avant d'être joué (Molchanov – Juszczak, Trnava,
+    29/11 : « Walkover ») n'a jamais de résultat jugé : il restait « en attente » 40 jours. Il est annulé (ne juge
+    personne, comme un abandon) dès que notre feuille du match le dit forfait ou annulé."""
+    attente = {u: x for u, x in passes.items() if 'gagnant' not in x and not x.get('annule') and x.get('debut')
+               and not str(u).startswith(('tt:', 'bad:'))}
+    if not attente:
+        return 0
+    try:
+        import feuilles as FE
+        depuis = min(str(x['debut'])[:10] for x in attente.values())
+        depuis = (dt.date.fromisoformat(depuis) - dt.timedelta(days=1)).isoformat()
+        idx = FE.Index(FE.lire(racine, depuis=depuis))
+    except Exception as e:  # noqa: BLE001
+        print(f'::warning::forfaits du défi non vérifiés : {type(e).__name__}')
+        return 0
+    n = 0
+    for u, x in attente.items():
+        r, _ = idx.trouver(str(x['debut'])[:10], x.get('home'), x.get('away'))
+        texte = str(((r or {}).get('statut') or {}).get('texte') or '').lower()
+        if r and any(k in texte for k in FORFAITS):
+            x['annule'] = True
+            x['raison'] = 'forfait'
+            n += 1
+    return n
 
 
 def _feuille_prevue(v):
@@ -1222,7 +1254,7 @@ def construire(racine, maintenant=None):
     lignes = garder_commences(lignes, ancien_doc, maintenant, racine)   # les matchs gardés gardent leur heure de calcul
     bilan_tout = bilan(resultats)
     try:                                         # 556 : « Défie l'algo » (Arena)
-        defi = choisir_defi(matchs, etat, maintenant, mdj, ancien_doc.get('defi'), resultats)
+        defi = choisir_defi(matchs, etat, maintenant, mdj, ancien_doc.get('defi'), resultats, racine)
     except Exception as e:  # noqa: BLE001
         print(f'::warning::défi du jour non calculé : {type(e).__name__}: {e}')
         defi = ancien_doc.get('defi')

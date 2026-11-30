@@ -166,6 +166,20 @@ async function reserve(req, chemin, env) {
   return new Response('Indisponible, réessayer dans un instant.', { status: 503, headers: SECURITE });
 }
 
+// 30/11/2026 (paquet 588) — redirections des anciennes pages joueurs (scripts/pages_seo.py → redirections.json), relues
+// au plus toutes les 10 minutes
+let REDIR = { t: 0, m: null };
+export async function redirection(env, chemin, maintenant = Date.now()) {
+  if (!REDIR.m || maintenant - REDIR.t > 600e3) {
+    let m = {};
+    try { const o = await depuisR2(env, 'site/algo/redirections.json'); if (o) m = await o.json(); } catch (e) { m = {}; }
+    REDIR = { t: maintenant, m: m && typeof m === 'object' ? m : {} };
+  }
+  const c = REDIR.m[chemin];
+  return typeof c === 'string' && PAGES_SEO.test(c) && c !== chemin ? c : null;
+}
+export const viderRedirections = () => { REDIR = { t: 0, m: null }; };
+
 export async function publique(req, chemin, env) {
   if (chemin in RESERVES) return reserve(req, chemin, env);
   const f = PUBLICS[chemin] || (POLICES.test(chemin) || EMPREINTES.test(chemin) || MASCOTTE.test(chemin) ? chemin.slice(1) : null)
@@ -182,6 +196,11 @@ export async function publique(req, chemin, env) {
   const o = await depuisR2(env, 'site/algo/' + f);
   if (o) return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
   if (carte) return publique(req, '/partage.png', env);         // 537 : pas d'image pour ce match → l'image générique
+  // 588 : ancienne adresse d'une page joueur (nom réuni, année retirée) → la page actuelle, redirection permanente
+  if (PAGES_SEO.test(chemin)) {
+    const cible = await redirection(env, chemin);
+    if (cible) return new Response(null, { status: 301, headers: { ...SECURITE, Location: cible, 'Cache-Control': 'public, max-age=3600' } });
+  }
   const r = await fetch(ORIGINE + f, { cf: { cacheTtl: immuable ? 31536000 : fixe ? 86400 : 60, cacheEverything: true } });
   if (!r.ok) return new Response('Indisponible, réessayer dans un instant.', { status: r.status === 404 ? 404 : 502, headers: SECURITE });
   return new Response(r.body, { headers: h });
