@@ -1,5 +1,6 @@
 """575 (Lucas, 30/11/2026) : défi de l'algo — un match du soir relié à un autre match terminé par un prénom commun
-(index et notifications, comme arena.js), et la bulle de la mascotte qui donne le score sur les matchs du joueur."""
+(index et notifications, comme arena.js), et la bulle de la mascotte : bilan global du mois (taux de réussite du joueur contre celui de l'algo sur tous
+les matchs jugés), avec les deux bilans."""
 import json
 import os
 import re
@@ -34,6 +35,7 @@ def test_notifications_meme_regle():
 
 
 def test_bulle_avec_le_score():
-    assert "Égalité '+t+'–'+a+' sur tes matchs" in ARENA
-    assert "b(s.bons,s.algo)" in ARENA
+    assert "Égalité ce mois : '+a+' pour moi, '+t+' pour toi." in ARENA
+    assert "b(s.bons+'/'+s.n,A.bons+'/'+A.n)" in ARENA
+    assert "A=(E&&E.classement&&E.classement.algo)" in ARENA                    # bilan global de l'algo, tous les matchs
     assert 'Je calcule ma revanche' not in ARENA
