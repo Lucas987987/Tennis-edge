@@ -486,7 +486,7 @@ def main(argv):
     # décision de Lucas ; S = l'archive seule (noms connus, surfaces des tournois, choix des options sur 2023 : inchangés),
     # M = l'historique rejoué. Retour arrière : NOS_DONNEES=0 (simulateur/nos_donnees.py).
     import nos_donnees as ND
-    M = ND.historique(S, racine)
+    M = ND.historique(S, racine, marge_jours=3)     # les feuilles après fin + 3 jours restent lues plus bas (fe_rows)
     fin_sack = max(m['date'] for m in S)
     table_surf = NR.surfaces_tournois(S)
     nous = [x for x in NR.charger(racine, table_surf) if x['date'] > fin_sack + dt.timedelta(days=3)]
