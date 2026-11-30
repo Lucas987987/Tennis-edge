@@ -28,7 +28,7 @@ import { apiCompte, adminComptes, utilisateur, abonne, estAdmin } from './compte
 import { webhookStripe } from './stripe.js';   // 554
 import { apiArena, quotidienArena } from './arena.js';   // 556 : Arena « Défie l'algo »
 import { apiJeux } from './jeux.js';   // 568 : les jeux d'Algo (classement du jour)
-import { compterVisite, quotidien, poulsVisites, compterEvenements, compterOuverture } from './ventes.js';
+import { compterVisite, quotidien, poulsVisites, compterEvenements, compterOuverture, relancesDemandes } from './ventes.js';
 import { notifsDirect, notifsMatin, notifsTT, notifsBad } from './notifs.js';   // 483 ; 510 : tennis de table ; 521 : badminton
 
 const ORIGINE = 'https://lucas987987.github.io/Tennis-edge/algo/';
@@ -885,7 +885,7 @@ export default {
       const tt = mn_ === 2 ? notifsTT(env).catch(() => null) : mn_ === 4 ? notifsBad(env).catch(() => null) : null;   // 521 : badminton
       return ctx.waitUntil(Promise.all([notifsDirect(env, () => directPourNotifs(env), Date.now(), (id) => statsPourNotifs(env, id)).catch(() => null), tt]));
     }
-    if (c === '7 * * * *') return ctx.waitUntil(poulsVisites(env));
+    if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)]));   // 579 : relance à 48 h
     ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), quotidienArena(env).catch(() => null)]));   // 556 : gagnant Arena du mois ; 558 : archive de la foule, bilan de la veille
   },
   async fetch(req, env, ctx) {
