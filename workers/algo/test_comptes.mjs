@@ -374,7 +374,8 @@ test('478 : canal Telegram du site, pouls horaire des visites (seulement s’il 
 test('478 : la tâche planifiée choisit le pouls ou le quotidien selon le cron', async () => {
   const src = (await import('node:fs')).readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
   // 483 : + « * * * * * » (notifications des favoris) ; le quotidien reste le cas par défaut
-  assert.match(src, /if \(c === '7 \* \* \* \*'\) return ctx\.waitUntil\(poulsVisites\(env\)\);/);
+  // 579 : + la relance à 48 h des demandes sans virement, avec le pouls
+  assert.match(src, /if \(c === '7 \* \* \* \*'\) return ctx\.waitUntil\(Promise\.all\(\[poulsVisites\(env\), relancesDemandes\(env\)\.catch/);
   assert.match(src, /ctx\.waitUntil\(Promise\.all\(\[quotidien\(env\), notifsMatin\(env\)/);
   const w = (await import('node:fs')).readFileSync(new URL('./wrangler.toml', import.meta.url), 'utf8');
   assert.match(w, /crons = \["17 7 \* \* \*", "7 \* \* \* \*", "\* \* \* \* \*"\]/);
