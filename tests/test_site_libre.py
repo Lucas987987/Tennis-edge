@@ -45,7 +45,7 @@ def test_pages_ne_publie_pas_les_donnees_completes():
 def test_sections_internes_reservees_a_l_admin():
     """380 : journal, suivi de fiabilité, désaccords, données de service, calibration : site_admin.json seulement."""
     doc = dict(_site(), journal_changements={'changements': [1]}, validation_fiabilite={'g': 1}, desaccords={'d': 1},
-               qualite_donnees={'q': 1}, rejoue={'r': 1}, fiabilite_stats={'f': 1}, bilan={'n': 3, 'calibration': [{'a': 1}]})
+               qualite_donnees={'q': 1}, rejoue={'r': 1}, defaites_favoris={'df': 1}, fiabilite_stats={'f': 1}, bilan={'n': 3, 'calibration': [{'a': 1}]})
     site, plus = SL.decouper(doc)
     for k in SL.INTERNES:
         assert k not in site and k not in plus and k not in SL.libre(site), k
