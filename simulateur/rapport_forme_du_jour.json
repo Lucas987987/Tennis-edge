@@ -1,42 +1,42 @@
 {
- "genere_le": "2026-11-29T11:34:19+00:00",
+ "genere_le": "2026-11-30T13:27:34+00:00",
  "sigma_modele": 0.15,
- "matchs_avec_sets": 10713,
- "joueur_matchs": 20018,
+ "matchs_avec_sets": 10786,
+ "joueur_matchs": 20122,
  "mesures_brutes": {
-  "A_meme_match": 0.003839,
-  "A_temoin": -0.000543,
-  "B_meme_set": -0.003886,
-  "B_temoin": -8.6e-05,
-  "C_meme_match": 0.00396,
-  "C_temoin": -0.000279,
-  "n_joueur_match": 20018,
-  "n_paires_B": 22629
+  "A_meme_match": 0.003887,
+  "A_temoin": -0.000392,
+  "B_meme_set": -0.003898,
+  "B_temoin": -5e-05,
+  "C_meme_match": 0.00395,
+  "C_temoin": -0.000468,
+  "n_joueur_match": 20122,
+  "n_paires_B": 22723
  },
  "forme_du_jour_service": {
-  "variance": 0.004382,
+  "variance": 0.004279,
   "ic95": [
-   0.003729,
-   0.004252
+   0.003782,
+   0.004357
   ],
-  "sigma_logit": 0.281,
+  "sigma_logit": 0.278,
   "attendu_par_le_modele_variance": 0.001245
  },
  "adversaires_meme_set": {
-  "covariance": -0.0038,
+  "covariance": -0.003848,
   "ic95": [
-   -0.004244,
-   -0.003576
+   -0.0043,
+   -0.003577
   ],
   "lecture": "négatif : un joueur en forme fait moins bien servir l'autre (ce que suppose le modèle)"
  },
  "premiere_balle": {
-  "variance": 0.004239,
+  "variance": 0.004418,
   "ic95": [
-   0.003824,
-   0.004393
+   0.003859,
+   0.004428
   ],
-  "sigma_logit": 0.286
+  "sigma_logit": 0.292
  },
- "verdict": "forme du jour au service : σ ≈ 0.281 en logit (modèle : 0.15) ; plus forte que le modèle ; adversaires au même set : négatif : un joueur en forme fait moins bien servir l'autre (ce que suppose le modèle) ; 1re balle d'un match à l'autre : σ ≈ 0.286 en logit"
+ "verdict": "forme du jour au service : σ ≈ 0.278 en logit (modèle : 0.15) ; plus forte que le modèle ; adversaires au même set : négatif : un joueur en forme fait moins bien servir l'autre (ce que suppose le modèle) ; 1re balle d'un match à l'autre : σ ≈ 0.292 en logit"
 }
