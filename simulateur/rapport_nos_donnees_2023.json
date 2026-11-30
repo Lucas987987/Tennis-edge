@@ -1,0 +1,260 @@
+{
+ "genere_le": "2026-11-30T14:54:14Z",
+ "paquet": 531,
+ "regle": "non-infériorité : B ne doit pas être pire de plus de 0,001 sur les deux périodes, circuit par circuit, pour les deux composantes (≥ 1 000 matchs jugés)",
+ "apprentissage": {
+  "ATP": [
+   "2023-07-01",
+   "2025-01-01"
+  ],
+  "WTA": [
+   "2023-07-01",
+   "2025-01-01"
+  ],
+  "CH": [
+   "2024-07-01",
+   "2025-01-01"
+  ]
+ },
+ "jugement": [
+  "2025-01-01",
+  "2026-06-01"
+ ],
+ "sackmann_jusqu_au": "2026-06-02",
+ "couverture": {
+  "ATP 2023": {
+   "sackmann": 2986,
+   "sackmann_retrouvees": 2491,
+   "sackmann_avec_stats": 2799,
+   "feuilles": 4044,
+   "feuilles_absentes_de_sackmann": 1310,
+   "feuilles_avec_stats": 3104
+  },
+  "ATP 2024": {
+   "sackmann": 3158,
+   "sackmann_retrouvees": 2616,
+   "sackmann_avec_stats": 3084,
+   "feuilles": 4129,
+   "feuilles_absentes_de_sackmann": 1322,
+   "feuilles_avec_stats": 4097
+  },
+  "ATP 2025": {
+   "sackmann": 2862,
+   "sackmann_retrouvees": 2454,
+   "sackmann_avec_stats": 2579,
+   "feuilles": 3887,
+   "feuilles_absentes_de_sackmann": 1310,
+   "feuilles_avec_stats": 3846
+  },
+  "ATP 2026": {
+   "sackmann": 1449,
+   "sackmann_retrouvees": 1220,
+   "sackmann_avec_stats": 1182,
+   "feuilles": 3969,
+   "feuilles_absentes_de_sackmann": 2694,
+   "feuilles_avec_stats": 3905
+  },
+  "CH 2023": {
+   "sackmann": 10663,
+   "sackmann_retrouvees": 243,
+   "sackmann_avec_stats": 10566
+  },
+  "CH 2024": {
+   "sackmann": 11357,
+   "sackmann_retrouvees": 7719,
+   "sackmann_avec_stats": 11228,
+   "feuilles": 10015,
+   "feuilles_absentes_de_sackmann": 2558,
+   "feuilles_avec_stats": 9955
+  },
+  "CH 2025": {
+   "sackmann": 11462,
+   "sackmann_retrouvees": 7810,
+   "sackmann_avec_stats": 11321,
+   "feuilles": 10295,
+   "feuilles_absentes_de_sackmann": 2537,
+   "feuilles_avec_stats": 10219
+  },
+  "CH 2026": {
+   "sackmann": 5745,
+   "sackmann_retrouvees": 3988,
+   "sackmann_avec_stats": 5679,
+   "feuilles": 11986,
+   "feuilles_absentes_de_sackmann": 8053,
+   "feuilles_avec_stats": 11871
+  },
+  "ITF 2023": {
+   "sackmann": 34322,
+   "sackmann_retrouvees": 189,
+   "sackmann_avec_stats": 2367
+  },
+  "ITF 2024": {
+   "sackmann": 38457,
+   "sackmann_retrouvees": 1235,
+   "sackmann_avec_stats": 2947
+  },
+  "ITF 2025": {
+   "sackmann": 21439,
+   "sackmann_retrouvees": 1668,
+   "sackmann_avec_stats": 20516
+  },
+  "ITF 2026": {
+   "sackmann": 8975,
+   "sackmann_retrouvees": 763,
+   "sackmann_avec_stats": 8843,
+   "feuilles": 307,
+   "feuilles_absentes_de_sackmann": 307,
+   "feuilles_avec_stats": 0
+  },
+  "ITFH 2026": {
+   "feuilles": 295,
+   "feuilles_absentes_de_sackmann": 295,
+   "feuilles_avec_stats": 0
+  },
+  "WTA 2023": {
+   "sackmann": 2810,
+   "sackmann_retrouvees": 2344,
+   "sackmann_avec_stats": 2556,
+   "feuilles": 3903,
+   "feuilles_absentes_de_sackmann": 1371,
+   "feuilles_avec_stats": 2932
+  },
+  "WTA 2024": {
+   "sackmann": 2792,
+   "sackmann_retrouvees": 2489,
+   "sackmann_avec_stats": 2696,
+   "feuilles": 5340,
+   "feuilles_absentes_de_sackmann": 1664,
+   "feuilles_avec_stats": 5208
+  },
+  "WTA 2025": {
+   "sackmann": 2692,
+   "sackmann_retrouvees": 2309,
+   "sackmann_avec_stats": 2603,
+   "feuilles": 5814,
+   "feuilles_absentes_de_sackmann": 1788,
+   "feuilles_avec_stats": 5704
+  },
+  "WTA 2026": {
+   "sackmann": 1295,
+   "sackmann_retrouvees": 1179,
+   "sackmann_avec_stats": 1104,
+   "feuilles": 5155,
+   "feuilles_absentes_de_sackmann": 3213,
+   "feuilles_avec_stats": 4914
+  }
+ },
+ "matchs_a_juger": 33657,
+ "vainqueurs_en_desaccord": 58,
+ "eta_appris": {
+  "A": 0.0015,
+  "B": 0.0015
+ },
+ "resultats": {
+  "Elo résultats": {
+   "apprentissage": {
+    "ATP": {
+     "n": 3949,
+     "ll_A": 0.61248,
+     "ll_B": 0.6112,
+     "ecart": -0.00128,
+     "erreur_type": 0.00091
+    },
+    "CH": {
+     "n": 3473,
+     "ll_A": 0.63709,
+     "ll_B": 0.63505,
+     "ecart": -0.00204,
+     "erreur_type": 0.0011
+    },
+    "WTA": {
+     "n": 4736,
+     "ll_A": 0.60718,
+     "ll_B": 0.60797,
+     "ecart": 0.00079,
+     "erreur_type": 0.00089
+    }
+   },
+   "jugement": {
+    "ATP": {
+     "n": 3819,
+     "ll_A": 0.62089,
+     "ll_B": 0.61986,
+     "ecart": -0.00103,
+     "erreur_type": 0.00088
+    },
+    "CH": {
+     "n": 10820,
+     "ll_A": 0.64098,
+     "ll_B": 0.64077,
+     "ecart": -0.00021,
+     "erreur_type": 0.00068
+    },
+    "WTA": {
+     "n": 5938,
+     "ll_A": 0.60826,
+     "ll_B": 0.60877,
+     "ecart": 0.0005,
+     "erreur_type": 0.00081
+    }
+   }
+  },
+  "Elo service / retour": {
+   "apprentissage": {
+    "ATP": {
+     "n": 3949,
+     "ll_A": 0.62208,
+     "ll_B": 0.62277,
+     "ecart": 0.00068,
+     "erreur_type": 0.00076
+    },
+    "CH": {
+     "n": 3464,
+     "ll_A": 0.63832,
+     "ll_B": 0.63809,
+     "ecart": -0.00022,
+     "erreur_type": 0.00082
+    },
+    "WTA": {
+     "n": 4525,
+     "ll_A": 0.62722,
+     "ll_B": 0.62652,
+     "ecart": -0.0007,
+     "erreur_type": 0.00122
+    }
+   },
+   "jugement": {
+    "ATP": {
+     "n": 3818,
+     "ll_A": 0.63446,
+     "ll_B": 0.63193,
+     "ecart": -0.00253,
+     "erreur_type": 0.00069
+    },
+    "CH": {
+     "n": 10794,
+     "ll_A": 0.64597,
+     "ll_B": 0.64533,
+     "ecart": -0.00064,
+     "erreur_type": 0.00043
+    },
+    "WTA": {
+     "n": 5900,
+     "ll_A": 0.62481,
+     "ll_B": 0.62531,
+     "ecart": 0.0005,
+     "erreur_type": 0.00107
+    }
+   }
+  }
+ },
+ "detail": {
+  "Elo résultats ATP": "B meilleur",
+  "Elo résultats WTA": "équivalent",
+  "Elo résultats CH": "équivalent",
+  "Elo service / retour ATP": "équivalent",
+  "Elo service / retour WTA": "équivalent",
+  "Elo service / retour CH": "équivalent"
+ },
+ "verdict": "remplacer Sackmann par nos feuilles depuis 2023 (gain : Elo résultats ATP)"
+}
