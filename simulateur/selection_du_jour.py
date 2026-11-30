@@ -1,0 +1,531 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+selection_du_jour.py — LA SÉLECTION PRIVÉE DE L'ALGO (30/11/2026, paquet 589, Lucas : « la meilleure sélection des 3 matchs
+en victoire seule, 3 avec les aces, 3 avec le nombre de jeux, et un combiné parfait […] l'idée est de faire une cote de 2
+fiable […] utilisons toute la puissance du projet »).
+
+PRIVÉ : Telegram privé (TELEGRAM_CHAT_ID) et coffre R2 (prive/selection/) seulement — jamais le site, jamais le dépôt.
+L'algo ne change pas : ses % restent indépendants des cotes ; Pinnacle sert ici de garde-fou de SÉLECTION.
+
+Chaque pari est noté par sa RÉUSSITE MESURÉE, pas par le % brut : la part de réussite de nos pronostics passés du même
+type, du même circuit, annoncés dans la même tranche de 5 points (au moins 100 cas ; sinon tous circuits ; sinon écarté).
+  VICTOIRE : favori de l'algo, fiabilité non « fragile », les deux joueurs connus par au moins 30 matchs ; Pinnacle doit
+    avoir le MÊME favori et ne pas s'écarter de plus de 8 points (leçon des désaccords : quand ils divergent, Pinnacle a
+    raison plus souvent) ; cote Pinnacle de ce joueur entre 1,50 et 2,00. Classement : moyenne de la réussite mesurée de
+    l'algo et de la probabilité Pinnacle sans marge.
+  NOMBRE DE JEUX : « plus de » ou « moins de » X,5 jeux (lignes de l'algo, distribution exacte des scores), réussite
+    mesurée sur le journal figé des lignes (simulateur/journal_pronostics/lignes_algo_v1.jsonl) ; cote juste 1,50–2,00.
+  ACES : « plus de » ou « moins de » X,5 aces dans le match (feuille prévue et fourchette 8 sur 10 de la simulation,
+    loi binomiale négative), réussite mesurée sur les fiches figées passées et les aces réels ; cote juste 1,50–2,00.
+  COMBINÉ : deux ou trois paris de matchs différents, chacun à au moins 70 % de réussite mesurée, dont le produit donne
+    la cote juste la plus proche de 2,00 (entre 1,85 et 2,30) ; à écart égal, le moins de paris.
+Un pari par match et par rubrique, les matchs du jour (heure de Paris) pas encore commencés, ATP, WTA et Challenger.
+
+SUIVI : la sélection du jour est FIGÉE dans le coffre au premier envoi (prive/selection/AAAA-MM-JJ.json, jamais réécrite).
+Chaque envoi rappelle le bilan des sélections figées : paris jugés, réussite contre réussite annoncée et, pour la victoire,
+la CLV (cote prise contre la dernière cote Pinnacle d'avant-match). Rien n'est conclu avant 30 paris jugés.
+Usage : python simulateur/selection_du_jour.py . [--telegram] [--forcer]
+"""
+import collections
+import datetime as dt
+import glob
+import gzip
+import json
+import math
+import os
+import sys
+from zoneinfo import ZoneInfo
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ICI)
+PARIS = ZoneInfo('Europe/Paris')
+CIRCUITS = ('ATP', 'WTA', 'CH')
+BANDE = (1.50, 2.00)
+N_CAL, PEU_DE_MATCHS, ECART_PIN = 100, 30, 0.08
+JAMBE_MIN, COMBINE = 0.70, (1.85, 2.30)
+HEURE_MIN = 8
+N_CONCLURE = 30
+PREFIXE = 'prive/selection/'
+
+
+def _utc(s):
+    d = dt.datetime.fromisoformat(str(s).replace('Z', '+00:00'))
+    return d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)
+
+
+def dans_bande(p):
+    return p > 0 and BANDE[0] <= 1 / p <= BANDE[1]
+
+
+# ------------------------------------------------------------------ réussite mesurée (calibration par tranches)
+class Reussite:
+    """{(rubrique, circuit | 'TOUS', tranche de 5 points): [n, somme annoncée, réussis]}."""
+
+    def __init__(self):
+        self.t = collections.defaultdict(lambda: [0, 0.0, 0])
+
+    def ajouter(self, rub, circuit, p, y):
+        b = min(int(p * 20), 19)
+        for c in (circuit, 'TOUS'):
+            x = self.t[(rub, c, b)]
+            x[0] += 1
+            x[1] += p
+            x[2] += int(y)
+
+    def mesuree(self, rub, circuit, p):
+        """(réussite mesurée, n) de la tranche, ou None si moins de N_CAL cas (circuit, puis tous circuits)."""
+        b = min(int(p * 20), 19)
+        for c in (circuit, 'TOUS'):
+            n, _, r = self.t.get((rub, c, b), (0, 0, 0))
+            if n >= N_CAL:
+                return r / n, n
+        return None
+
+
+def sets_du_score(score):
+    out = []
+    for s in str(score or '').split():
+        try:
+            a, b = s.split('(')[0].split('-')
+            out.append((int(a), int(b)))
+        except ValueError:
+            continue
+    return out
+
+
+def apprendre(racine, resultats):
+    R = Reussite()
+    reels = {}
+    for m in (resultats or {}).get('matchs') or []:
+        r = m.get('reel') or {}
+        if r.get('gagnant') not in ('home', 'away') or r.get('interrompu') or m.get('circuit') not in CIRCUITS:
+            continue
+        reels[m['uid']] = (m, r)
+        p = m.get('p_affiche')
+        if isinstance(p, (int, float)) and p != 0.5:
+            pf = max(p, 1 - p)
+            R.ajouter('victoire', m['circuit'], pf, r['gagnant'] == ('home' if p > 0.5 else 'away'))
+    try:                                                    # lignes figées avant le match
+        with open(os.path.join(racine, 'simulateur', 'journal_pronostics', 'lignes_algo_v1.jsonl'), encoding='utf-8') as f:
+            for l in f:
+                try:
+                    j = json.loads(l)
+                except ValueError:
+                    continue
+                x = reels.get(j.get('uid'))
+                if not x:
+                    continue
+                jeux = sum(a + b for a, b in sets_du_score(x[1].get('score')))
+                if not jeux:
+                    continue
+                for k, p in (j.get('lignes') or {}).items():
+                    if k.startswith('total_plus_') and isinstance(p, (int, float)):
+                        y = jeux > float(k[len('total_plus_'):])
+                        R.ajouter('jeux', x[0]['circuit'], p, y)
+                        R.ajouter('jeux', x[0]['circuit'], 1 - p, not y)
+    except OSError:
+        pass
+    for chemin in sorted(glob.glob(os.path.join(racine, 'simulateur', 'journal_pronostics', 'fiches', '*.json.gz'))):
+        try:
+            with gzip.open(chemin, 'rt', encoding='utf-8') as f:
+                fiches = json.load(f)
+        except (OSError, ValueError, EOFError):
+            continue
+        for uid, fi in fiches.items():
+            x = reels.get(uid)
+            fe = (x[1].get('feuille') if x else None) or []
+            d = (fi or {}).get('dernier') or {}
+            if len(fe) != 2 or not all(isinstance((v or {}).get('aces'), (int, float)) for v in fe):
+                continue
+            loi = loi_aces(d.get('feuille'), d.get('fourchette'))
+            if not loi:
+                continue
+            reel = fe[0]['aces'] + fe[1]['aces']
+            for L in lignes_aces(loi[0]):
+                p = p_plus(loi, L)
+                R.ajouter('aces', x[0]['circuit'], p, reel > L)
+                R.ajouter('aces', x[0]['circuit'], 1 - p, reel < L)
+    return R
+
+
+# ------------------------------------------------------------------ aces : loi du total du match
+def loi_aces(feuille, fourchette):
+    """(moyenne, variance) du total d'aces du match depuis la feuille prévue et la fourchette 8 sur 10, ou None."""
+    try:
+        mu, var = 0.0, 0.0
+        for i in (0, 1):
+            m = float(feuille[i]['aces'])
+            lo, hi = fourchette[i]['aces']
+            s = (float(hi) - float(lo)) / 2.563
+            mu += m
+            var += max(m * 1.1, s * s)
+        return (mu, max(var, mu * 1.1 + 1e-6)) if mu > 0 else None
+    except (TypeError, KeyError, IndexError, ValueError):
+        return None
+
+
+def p_plus(loi, L):
+    """P(total > L) — binomiale négative de même moyenne et variance."""
+    mu, var = loi
+    r = mu * mu / (var - mu)
+    q = r / (r + mu)
+    cdf, k = 0.0, 0
+    while k <= int(math.floor(L)):
+        cdf += math.exp(math.lgamma(k + r) - math.lgamma(r) - math.lgamma(k + 1) + r * math.log(q) + k * math.log(1 - q))
+        k += 1
+    return min(max(1 - cdf, 1e-6), 1 - 1e-6)
+
+
+def lignes_aces(mu):
+    base = math.floor(mu)
+    return [base + d + 0.5 for d in (-3, -2, -1, 0, 1, 2) if base + d + 0.5 > 0]
+
+
+# ------------------------------------------------------------------ Pinnacle (garde-fou de sélection)
+def index_pinnacle(closing):
+    """{(jour, clé A, clé B) triées: (clé home, dernière cote home, dernière cote away)}."""
+    import elo as E
+    out = {}
+    for v in (closing or {}).values():
+        h = (v or {}).get('history') or []
+        if not h or not v.get('home') or not v.get('away'):
+            continue
+        try:
+            ch, ca = float(h[-1]['home']), float(h[-1]['away'])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if ch <= 1 or ca <= 1:
+            continue
+        a, b = E.cle(v['home']), E.cle(v['away'])
+        out[(str(v.get('commence_time') or v.get('date') or '')[:10], *sorted((a, b)))] = (a, ch, ca)
+    return out
+
+
+def cotes_pinnacle(m, idx):
+    """(cote home, cote away) du dernier relevé Pinnacle du match, ou None."""
+    import elo as E
+    h, a = E.cle(m['home']), E.cle(m['away'])
+    try:
+        j = _utc(m.get('debut_utc') or m.get('debut')).date()
+    except ValueError:
+        return None
+    for jour in (j, j - dt.timedelta(days=1), j + dt.timedelta(days=1)):
+        x = idx.get((jour.isoformat(), *sorted((h, a))))
+        if x:
+            return (x[1], x[2]) if x[0] == h else (x[2], x[1])
+    return None
+
+
+def sans_marge(ch, ca):
+    a, b = 1 / ch, 1 / ca
+    return a / (a + b)
+
+
+# ------------------------------------------------------------------ candidats
+def matchs_du_jour(doc, maintenant, documentation=None):
+    jour = maintenant.astimezone(PARIS).date()
+    out = []
+    for m in (doc or {}).get('matchs') or []:
+        if m.get('circuit') not in CIRCUITS or m.get('verrou') or not isinstance(m.get('p_home'), (int, float)):
+            continue
+        try:
+            debut = _utc(m.get('debut_utc') or m.get('debut'))
+        except ValueError:
+            continue
+        if debut.astimezone(PARIS).date() != jour or debut <= maintenant:
+            continue
+        if ((m.get('fiabilite') or {}).get('niveau')) == 'fragile':
+            continue
+        mj = (documentation or {}).get(m['uid'])
+        if mj and min(mj) < PEU_DE_MATCHS:
+            continue
+        out.append(m)
+    return out
+
+
+def _base(m, rub, pari, p_algo, mes, n):
+    return {'rubrique': rub, 'uid': m['uid'], 'debut': m.get('debut_utc') or m.get('debut'), 'circuit': m['circuit'],
+            'tournoi': m.get('tournoi'), 'home': m['home'], 'away': m['away'], 'pari': pari,
+            'p_algo': round(p_algo, 4), 'reussite': round(mes, 4), 'n_reussite': n, 'cote_juste': round(1 / mes, 2)}
+
+
+def candidats_victoire(M, R, idx, bande=True):
+    out = []
+    for m in M:
+        p = m['p_home']
+        cote, pf = ('home', p) if p >= 0.5 else ('away', 1 - p)
+        mes = R.mesuree('victoire', m['circuit'], pf)
+        px = cotes_pinnacle(m, idx)
+        if not mes or not px:
+            continue
+        q = sans_marge(*px)
+        q = q if cote == 'home' else 1 - q
+        prix = px[0] if cote == 'home' else px[1]
+        if q < 0.5 or abs(mes[0] - q) > ECART_PIN:
+            continue
+        if bande and not BANDE[0] <= prix <= BANDE[1]:
+            continue
+        x = _base(m, 'victoire', f"{m[cote]} gagne", pf, mes[0], mes[1])
+        x.update({'p_pinnacle': round(q, 4), 'cote_pinnacle': prix, 'score': round((mes[0] + q) / 2, 4)})
+        out.append(x)
+    return sorted(out, key=lambda x: -x['score'])
+
+
+def candidats_jeux(M, R, filtre=dans_bande):
+    out = []
+    for m in M:
+        lig = m.get('lignes_algo') or {}
+        best = None
+        for k, p in lig.items():
+            if not k.startswith('total_plus_') or not isinstance(p, (int, float)):
+                continue
+            L = k[len('total_plus_'):]
+            for sens, pp in (('plus', p), ('moins', 1 - p)):
+                mes = R.mesuree('jeux', m['circuit'], pp)
+                if mes and filtre(mes[0]) and (not best or mes[0] > best['reussite']):
+                    best = _base(m, 'jeux', f"{sens} de {L.replace('.', ',')} jeux", pp, mes[0], mes[1])
+        if best:
+            best['score'] = best['reussite']
+            out.append(best)
+    return sorted(out, key=lambda x: -x['score'])
+
+
+def candidats_aces(M, R, filtre=dans_bande):
+    out = []
+    for m in M:
+        loi = loi_aces(m.get('feuille_prevue'), m.get('feuille_fourchette'))
+        if not loi:
+            continue
+        best = None
+        for L in lignes_aces(loi[0]):
+            p = p_plus(loi, L)
+            for sens, pp in (('plus', p), ('moins', 1 - p)):
+                mes = R.mesuree('aces', m['circuit'], pp)
+                if mes and filtre(mes[0]) and (not best or mes[0] > best['reussite']):
+                    best = _base(m, 'aces', f"{sens} de {str(L).replace('.', ',')} aces dans le match", pp, mes[0], mes[1])
+        if best:
+            best['score'] = best['reussite']
+            best['aces_prevus'] = round(loi[0], 1)
+            out.append(best)
+    return sorted(out, key=lambda x: -x['score'])
+
+
+def combine(M, R, idx):
+    """Deux ou trois paris de matchs différents (≥ 70 % mesurés chacun) : cote juste combinée la plus proche de 2,00."""
+    import itertools
+    fort = lambda p: p >= JAMBE_MIN  # noqa: E731
+    J = ([x for x in candidats_victoire(M, R, idx, bande=False) if x['score'] >= JAMBE_MIN]
+         + candidats_jeux(M, R, fort) + candidats_aces(M, R, fort))
+    J = sorted(J, key=lambda x: -x['score'])[:30]
+    best = None
+    for k in (2, 3):
+        for jambes in itertools.combinations(J, k):
+            if len({x['uid'] for x in jambes}) < k:
+                continue
+            p = math.prod(x['score'] for x in jambes)
+            cote = 1 / p
+            if not COMBINE[0] <= cote <= COMBINE[1]:
+                continue
+            cle = (round(abs(cote - 2), 3), k, -p)
+            if not best or cle < best[0]:
+                best = (cle, {'jambes': list(jambes), 'reussite': round(p, 4), 'cote_juste': round(cote, 2)})
+    return best[1] if best else None
+
+
+def selectionner(doc, R, closing, maintenant, documentation=None):
+    M = matchs_du_jour(doc, maintenant, documentation)
+    idx = index_pinnacle(closing)
+    return {'jour': maintenant.astimezone(PARIS).date().isoformat(), 'genere_le': maintenant.isoformat(timespec='seconds'),
+            'matchs_eligibles': len(M), 'victoire': candidats_victoire(M, R, idx)[:3], 'jeux': candidats_jeux(M, R)[:3],
+            'aces': candidats_aces(M, R)[:3], 'combine': combine(M, R, idx)}
+
+
+# ------------------------------------------------------------------ suivi des sélections figées
+def juger(sel, resultats, closing):
+    """[{rubrique, gagne, reussite annoncée, clv}] des paris de la sélection dont le match est jugé."""
+    reels = {m['uid']: m for m in (resultats or {}).get('matchs') or []}
+    idx = index_pinnacle(closing)
+    out = []
+
+    def un(x):
+        m = reels.get(x['uid'])
+        r = (m or {}).get('reel') or {}
+        if r.get('gagnant') not in ('home', 'away') or r.get('interrompu'):
+            return None
+        y = None
+        if x['rubrique'] == 'victoire':
+            y = r['gagnant'] == ('home' if x['pari'].startswith(x['home']) else 'away')
+        elif x['rubrique'] == 'jeux':
+            jeux = sum(a + b for a, b in sets_du_score(r.get('score')))
+            L = float(x['pari'].split(' de ')[1].split(' ')[0].replace(',', '.'))
+            y = jeux > L if x['pari'].startswith('plus') else jeux < L
+        elif x['rubrique'] == 'aces':
+            fe = r.get('feuille') or []
+            if len(fe) != 2 or not all(isinstance((v or {}).get('aces'), (int, float)) for v in fe):
+                return None
+            t = fe[0]['aces'] + fe[1]['aces']
+            L = float(x['pari'].split(' de ')[1].split(' ')[0].replace(',', '.'))
+            y = t > L if x['pari'].startswith('plus') else t < L
+        out_ = {'rubrique': x['rubrique'], 'gagne': bool(y), 'annonce': x['reussite']}
+        if x['rubrique'] == 'victoire' and x.get('cote_pinnacle'):
+            px = cotes_pinnacle(m, idx)
+            if px:
+                fin = px[0] if x['pari'].startswith(x['home']) else px[1]
+                out_['clv'] = round(x['cote_pinnacle'] / fin - 1, 4)
+        return out_
+
+    for rub in ('victoire', 'jeux', 'aces'):
+        for x in sel.get(rub) or []:
+            j = un(x)
+            if j:
+                out.append(j)
+    c = sel.get('combine')
+    if c:
+        js = [un(x) for x in c['jambes']]
+        if all(js):
+            out.append({'rubrique': 'combine', 'gagne': all(j['gagne'] for j in js), 'annonce': c['reussite']})
+    return out
+
+
+def bilan(juges):
+    out = {}
+    for rub in ('victoire', 'jeux', 'aces', 'combine'):
+        L = [j for j in juges if j['rubrique'] == rub]
+        if not L:
+            continue
+        clv = [j['clv'] for j in L if 'clv' in j]
+        out[rub] = {'n': len(L), 'reussis': sum(j['gagne'] for j in L),
+                    'annonce_pct': round(100 * sum(j['annonce'] for j in L) / len(L), 1),
+                    'reel_pct': round(100 * sum(j['gagne'] for j in L) / len(L), 1),
+                    'clv_moyenne_pct': round(100 * sum(clv) / len(clv), 2) if clv else None,
+                    'conclusion_possible': len(L) >= N_CONCLURE}
+    return out
+
+
+# ------------------------------------------------------------------ message
+def message(S, B, maintenant):
+    h = lambda x: _utc(x['debut']).astimezone(PARIS).strftime('%H:%M')  # noqa: E731
+    pc = lambda p: f"{round(100 * p)} %"  # noqa: E731
+    c2 = lambda x: f"{x:.2f}".replace('.', ',')  # noqa: E731
+    T = [f"<b>🎯 Sélection privée de l'algo — {maintenant.astimezone(PARIS).strftime('%d/%m')}</b>",
+         "Réussite mesurée = part de nos pronostics passés du même type qui ont passé."]
+    titres = (('victoire', '🏆 Victoire'), ('jeux', '🎾 Nombre de jeux'), ('aces', '💥 Aces'))
+    for rub, titre in titres:
+        L = S.get(rub) or []
+        T.append(f"\n<b>{titre}</b>" + ('' if L else ' : rien qui passe les filtres aujourd\'hui'))
+        for x in L:
+            ligne = (f"{h(x)} {x['circuit']} · {x['home']} – {x['away']} : <b>{x['pari']}</b> · réussite {pc(x['reussite'])} "
+                     f"(sur {x['n_reussite']} cas) · cote juste {c2(x['cote_juste'])}")
+            if rub == 'victoire':
+                ligne += f" · Pinnacle {c2(x['cote_pinnacle'])} ({pc(x['p_pinnacle'])} sans marge)"
+            if rub == 'aces':
+                ligne += f" · {str(x['aces_prevus']).replace('.', ',')} aces prévus"
+            T.append(ligne)
+    c = S.get('combine')
+    T.append('\n<b>🔗 Combiné</b>' + ('' if c else ' : aucun duo à 70 % mesurés aujourd\'hui'))
+    if c:
+        for x in c['jambes']:
+            T.append(f"{h(x)} {x['home']} – {x['away']} : <b>{x['pari']}</b> ({pc(x.get('score', x['reussite']))})")
+        T.append(f"→ réussite {pc(c['reussite'])} · cote juste {c2(c['cote_juste'])} (les erreurs se multiplient)")
+    if B:
+        T.append('\n<b>📒 Suivi des sélections figées</b>')
+        for rub, v in B.items():
+            clv = (f" · CLV {v['clv_moyenne_pct']:+.2f} %".replace('.', ',')) if v.get('clv_moyenne_pct') is not None else ''
+            T.append(f"{rub} : {v['reussis']}/{v['n']} ({str(v['reel_pct']).replace('.', ',')} % pour "
+                     f"{str(v['annonce_pct']).replace('.', ',')} % annoncés){clv}"
+                     + ('' if v['conclusion_possible'] else f" — rien n'est conclu avant {N_CONCLURE}"))
+    T.append("Privé. Pas un conseil : seule la CLV, sur au moins 30 paris, dira si la sélection a un avantage.")
+    return '\n'.join(T)
+
+
+# ------------------------------------------------------------------ coffre
+def _coffre():
+    try:
+        sys.path.insert(0, os.path.join(ICI, '..', 'scripts'))
+        import r2_io
+        return r2_io.client(quiet=True)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def figer(r2, S):
+    """Écrit la sélection du jour au coffre si elle n'y est pas (création seule) ; True si c'est le premier envoi."""
+    try:
+        r2.put(PREFIXE + S['jour'] + '.json', json.dumps(S, ensure_ascii=False).encode(), create_only=True,
+               content_type='application/json')
+        return True
+    except Exception:  # noqa: BLE001 — déjà figée (ou refus)
+        return False
+
+
+def figees(r2, jours=90):
+    out = []
+    try:
+        for k, _ in r2.list(PREFIXE):
+            if k.endswith('.json'):
+                b = r2.get(k)
+                if b:
+                    out.append(json.loads(b))
+    except Exception:  # noqa: BLE001
+        return []
+    return out[-jours:]
+
+
+def main(argv):
+    args = [a for a in argv[1:] if not a.startswith('--')]
+    racine = args[0] if args else os.path.join(ICI, '..')
+    maintenant = dt.datetime.now(dt.timezone.utc)
+    lire = lambda *c: json.load(open(os.path.join(racine, *c), encoding='utf-8'))  # noqa: E731
+    try:
+        doc = lire('algo', 'donnees.json')
+    except (OSError, ValueError):
+        print('Site complet absent : pas de sélection.')
+        return 0
+    try:
+        resultats = lire('Tennis_Edge_Lab', 'live', 'pronostics_resultats.json')
+    except (OSError, ValueError):
+        resultats = {}
+    try:
+        closing = lire('closing_lines.json')
+    except (OSError, ValueError):
+        closing = {}
+    try:
+        documentation = {m['uid']: m['matchs_joues'] for m in lire('Tennis_Edge_Lab', 'live', 'pronostics.json').get('matchs') or []
+                         if m.get('uid') and m.get('matchs_joues')}
+    except (OSError, ValueError):
+        documentation = {}
+    R = apprendre(racine, resultats)
+    S = selectionner(doc, R, closing, maintenant, documentation)
+    r2 = _coffre()
+    B = bilan([j for s in (figees(r2) if r2 else []) for j in juger(s, resultats, closing)])
+    txt = message(S, B, maintenant)
+    print(f"Sélection : {len(S['victoire'])} victoire, {len(S['jeux'])} jeux, {len(S['aces'])} aces, "
+          f"combiné {'oui' if S['combine'] else 'non'} ({S['matchs_eligibles']} matchs éligibles)")   # journal : des comptes
+    if '--telegram' not in argv:
+        return 0
+    if maintenant.astimezone(PARIS).hour < HEURE_MIN and '--forcer' not in argv:
+        print("Avant 8 h à Paris : pas d'envoi.")
+        return 0
+    if not (S['victoire'] or S['jeux'] or S['aces'] or S['combine']):
+        print('Sélection vide : rien à envoyer.')
+        return 0
+    if r2 is None or not figer(r2, S):
+        print('Sélection du jour déjà figée et envoyée (ou coffre indisponible) : pas de doublon.')
+        return 0
+    tok, chat = os.environ.get('TELEGRAM_TOKEN'), os.environ.get('TELEGRAM_CHAT_ID')
+    if tok and chat:
+        import urllib.parse
+        import urllib.request
+        try:
+            from bilan_algo import texte_telegram
+            for t in texte_telegram(txt):
+                data = urllib.parse.urlencode({'chat_id': chat, 'text': t, 'parse_mode': 'HTML'}).encode()
+                urllib.request.urlopen(f'https://api.telegram.org/bot{tok}/sendMessage', data=data, timeout=20).read()
+        except Exception as e:  # noqa: BLE001
+            print(f'::warning::Telegram impossible ({type(e).__name__})')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))
