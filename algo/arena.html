@@ -68,7 +68,7 @@ footer{color:var(--dim);font-size:.8rem;margin-top:28px}a{color:var(--lien)}
 <script>
 (function(){
 var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo contre toi',
-  bulles:{attend:"Je t'attends. Montre-moi ce que tu vaux.",mene:function(t,a){return 'Je mène '+a+' à '+t+' sur tes matchs. À toi de jouer.';},egal:function(t,a){return 'Égalité '+t+'–'+a+' sur tes matchs. Le prochain nous départagera.';},battu:function(t,a){return 'Tu me bats '+t+' à '+a+'… pour l\'instant.';}},intro:"Chaque jour, choisis le vainqueur de 5 matchs (tennis, et ping-pong ou badminton les jours creux). L'algo joue aussi. Bats-le sur le mois et gagne une semaine d'accès Plus. Gratuit, sans mise.",
+  bulles:{attend:"Je t'attends. Montre-moi ce que tu vaux.",mene:function(t,a){return 'Je mène ce mois : '+a+' contre '+t+' pour toi. À toi de jouer.';},egal:function(t,a){return 'Égalité ce mois : '+a+' pour moi, '+t+' pour toi. Le prochain nous départagera.';},battu:function(t,a){return 'Tu me bats ce mois : '+t+' contre '+a+'… pour l\'instant.';}},intro:"Chaque jour, choisis le vainqueur de 5 matchs (tennis, et ping-pong ou badminton les jours creux). L'algo joue aussi. Bats-le sur le mois et gagne une semaine d'accès Plus. Gratuit, sans mise.",
   jour:function(d){return 'Les 5 matchs du jour'+(d?' · '+d:'');},classement:function(m){return 'Classement de '+m;},recents:'Derniers résultats',regl:'Règlement',
   site:'Les pronostics du jour',mentions:'Mentions légales',
   compte:"Pour jouer, il faut un compte gratuit (une adresse e-mail suffit).",creer:'Créer mon compte gratuit',cx:'Se connecter',
@@ -100,7 +100,7 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
    "Ce jeu n'est pas un pari : il n'y a aucune mise et aucun gain d'argent.",
    "L'organisateur peut faire évoluer ou arrêter le jeu ; la version en vigueur est celle affichée ici. Version du 29/11/2026."]},
  en:{retour:'← Predictions',titre:'Arena · Beat the algo',kicker:'Algo vs you',
-  bulles:{attend:"I'm waiting. Show me what you've got.",mene:function(t,a){return "I'm ahead "+a+'–'+t+' on your matches. Your move.';},egal:function(t,a){return "It's "+t+'–'+a+' on your matches. The next one decides.';},battu:function(t,a){return "You're beating me "+t+'–'+a+'… for now.';}},intro:'Every day, pick the winner of 5 matches (tennis, plus table tennis or badminton on quiet days). The algo plays too. Beat it over the month and win a week of Plus access. Free, no stake.',
+  bulles:{attend:"I'm waiting. Show me what you've got.",mene:function(t,a){return "I'm ahead this month: "+a+' against your '+t+'. Your move.';},egal:function(t,a){return "It's a tie this month: "+a+' for me, '+t+' for you. The next one decides.';},battu:function(t,a){return "You're beating me this month: "+t+' against '+a+'… for now.';}},intro:'Every day, pick the winner of 5 matches (tennis, plus table tennis or badminton on quiet days). The algo plays too. Beat it over the month and win a week of Plus access. Free, no stake.',
   jour:function(d){return "Today's 5 matches"+(d?' · '+d:'');},classement:function(m){return 'Ranking for '+m;},recents:'Latest results',regl:'Rules',
   site:"Today's predictions",mentions:'Legal notice',
   compte:'To play, you need a free account (an email address is enough).',creer:'Create my free account',cx:'Sign in',
@@ -203,11 +203,13 @@ function rendClassement(){var L=T[lang],C=E.classement,mine=E.moi&&E.moi.pseudo;
 function rendRecents(){var L=T[lang],R=E.recents||[];$('h-rec').hidden=!R.length;$('recents').hidden=!R.length;
   $('recents').innerHTML=R.map(function(m){var w=m.gagnant==='home'?m.home:m.away;return '<div class="m"><div class="t">'+(m.sport==='tt'?'🏓 ':m.sport==='bad'?'🏸 ':'🎾 ')+esc(jourTxt(m.jour))+' · '+esc(m.tournoi||'')+'</div><div>'+esc(m.home)+' – '+esc(m.away)+'</div>'
     +(m.annule?'<p class="res note">'+esc(L.annule)+'</p>':'<p class="res">'+esc(L.gagne(w))+' · '+esc(L.toi)+' : '+(m.choix?(m.choix===m.gagnant?L.bon:L.mauvais):esc(L.pasChoisi))+' · '+esc(L.algo)+' : '+(m.algo===m.gagnant?L.bon:L.mauvais)+'</p>'+fouleTxt(m,true))+'</div>';}).join('');}
-// 561 : la mascotte réagit au score du mois (le tien contre le sien, sur les mêmes matchs)
-function humeur(){var M=E&&E.moi,s=M&&M.verifie&&M.mois,k=!s||!s.n?'attend':s.bons>s.algo?'battu':s.bons<s.algo?'mene':'egal';
+// 561 : la mascotte réagit au score du mois. 575 (Lucas : « il faut que ça soit le résultat global, tous les matchs
+// doivent compter ») : ton taux de réussite sur tous tes matchs jugés du mois contre celui de l'algo sur TOUS les matchs
+// jugés du mois (la ligne « Algo » du classement) ; la bulle donne les deux bilans.
+function humeur(){var M=E&&E.moi,s=M&&M.verifie&&M.mois,A=(E&&E.classement&&E.classement.algo)||{n:0,bons:0},
+  rt=s&&s.n?s.bons/s.n:0,ra=A.n?A.bons/A.n:0,k=!s||!s.n?'attend':!A.n||rt>ra?'battu':rt<ra?'mene':'egal';
   var pose={attend:'hero',mene:'victoire',egal:'analyse',battu:'revanche'}[k];if($('mas').getAttribute('src')!=='/mascotte/'+pose+'.svg')$('mas').setAttribute('src','/mascotte/'+pose+'.svg');
-  // 575 (Lucas : « il dit égalité » à côté de « Algo 4/5 ») : la bulle donne le score, sur TES matchs seulement
-  var b=T[lang].bulles[k];$('bulle').textContent=typeof b==='function'?b(s.bons,s.algo):b;}
+  var b=T[lang].bulles[k];$('bulle').textContent=typeof b==='function'?b(s.bons+'/'+s.n,A.bons+'/'+A.n):b;}
 function rendre(){if(!E)return;humeur();rendMoi();rendJour();rendClassement();rendRecents();}
 function charger(){return api('etat').then(function(o){if(o&&o.ok){E=o;rendre();}else $('jour').innerHTML='<p class="note">'+esc(err(o&&o.erreur))+'</p>';});}
 document.addEventListener('click',function(ev){var x=ev.target.closest('.duo button');if(!x||x.disabled)return;
