@@ -1,0 +1,62 @@
+name: Carte bilan de la semaine (X)
+
+# 30/11/2026 (paquet 595, Lucas : « mettre en avant » le travail de l'algo, maquette validée). Chaque lundi, la carte
+# « bilan de la semaine » (1200 × 675) et le post X qui va avec arrivent sur le Telegram PRIVÉ : photo + légende = le
+# post, prêt à copier. Rien n'est publié tout seul. Le journal n'affiche ni le texte ni la réponse de Telegram.
+
+on:
+  schedule:
+    - cron: '17 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: carte-bilan-x
+  cancel-in-progress: false
+
+jobs:
+  carte:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /algo/polices/
+            /scripts/carte_bilan_x.py
+            /scripts/images_partage.py
+            /simulateur/vitrine.py
+            /Tennis_Edge_Lab/live/pronostics_resultats.json
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Pillow
+        run: |
+          python -c 'import PIL' 2>/dev/null || pip install --quiet pillow > /dev/null 2>&1 || echo '::warning::Pillow absent, texte seul'
+
+      - name: Carte et post
+        run: python scripts/carte_bilan_x.py . bilan_x
+
+      - name: Envoyer sur le Telegram privé
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::error::Telegram non configuré : carte non envoyée.'; exit 1; fi
+          test -s bilan_x/post.txt
+          if [ -s bilan_x/carte.png ]; then
+            curl --fail-with-body -sS -o /dev/null -w "Telegram carte bilan X : HTTP %{http_code}\n" \
+              -F chat_id="${TELEGRAM_CHAT_ID}" -F caption="<bilan_x/post.txt" -F photo=@bilan_x/carte.png \
+              "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendPhoto"
+          else
+            curl --fail-with-body -sS -o /dev/null -w "Telegram post bilan X : HTTP %{http_code}\n" \
+              -F chat_id="${TELEGRAM_CHAT_ID}" -F text="<bilan_x/post.txt" \
+              "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage"
+          fi
