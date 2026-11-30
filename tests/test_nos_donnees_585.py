@@ -58,7 +58,20 @@ def test_retour_arriere_et_collecte_incomplete(monkeypatch):
 
 def test_branche_dans_l_elo_et_l_elo_service_retour():
     bp = open(os.path.join(ICI, '..', 'simulateur', 'backtest_pronostic.py'), encoding='utf-8').read()
-    assert 'M = ND.historique(S, racine)' in bp and 'fin_sack = max(m[\'date\'] for m in S)' in bp
+    assert 'M = ND.historique(S, racine, marge_jours=3)' in bp and 'fin_sack = max(m[\'date\'] for m in S)' in bp
     assert 'choisir_options(S, cle_c' in bp and 'NR.surfaces_tournois(S)' in bp
     sr = open(os.path.join(ICI, '..', 'simulateur', 'elo_service_retour.py'), encoding='utf-8').read()
     assert 'M = ND.historique(M, racine)' in sr
+
+
+def test_marge_des_trois_jours(monkeypatch):
+    """Le classement Elo lit les feuilles après fin + 3 jours : l'historique prend celles d'entre-deux."""
+    S = [_s(D(2026, 6, 1), 'CH', 'Ana A', 'Bob B')]
+    F = [_f(D(2026, 6, 4), 'CH', 'Ana A', 'Bob B', 1), _f(D(2026, 6, 4), 'ATP', 'Cid C', 'Dan D', 2),
+         _f(D(2026, 6, 6), 'ATP', 'Eva E', 'Fay F', 3)]
+    monkeypatch.setattr(EN, 'collecte_finie', lambda r: (10, 10))
+    monkeypatch.setattr(EN, 'feuilles_toutes', lambda r: F)
+    monkeypatch.setattr(EN, 'alias_communs', lambda r, s, f: {})
+    monkeypatch.delenv('NOS_DONNEES', raising=False)
+    assert [m['nom_g'] for m in ND.historique(S, 'x')] == []                       # Elo service / retour : F après fin
+    assert [m['nom_g'] for m in ND.historique(S, 'x', marge_jours=3)] == ['Ana A', 'Cid C']
