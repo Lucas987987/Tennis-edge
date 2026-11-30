@@ -210,6 +210,54 @@ def en_match(r, jeux=None):
             'sol_brut': r.get('surface') or ''}
 
 
+FENETRE_JUMEAU = 16
+DOUBLONS_ECARTES = {}       # dernier appel de apres_archive : {écartées, gardées} (journal, contrôle)
+
+
+def apres_archive(S, F, racine=None):
+    """30/11/2026 (paquet 587, Lucas : « fais la correction ») — nos feuilles APRÈS la fin de l'archive S, sans celles
+    qui y sont déjà. L'archive date chaque match du DÉBUT de son tournoi : un match de la 2e semaine d'un tournoi
+    commencé avant sa dernière date (Roland-Garros 2026, Challengers du 01/06) était dans l'archive ET dans nos feuilles
+    (126 matchs comptés deux fois, simulateur/rapport_doublons_fin_archive.json). Jumeau : même paire de joueurs (alias
+    du classement + noms reliés comme l'Elo), feuille datée du début du tournoi de l'archive à +16 jours.
+    Correction de données (aucun réglage) ; S vide : toutes les feuilles."""
+    if not S:
+        DOUBLONS_ECARTES.clear()
+        DOUBLONS_ECARTES.update({'ecartees': 0, 'gardees': len(F)})
+        return list(F)
+    fin = max(m['date'] for m in S)
+    apres = [m for m in F if m['date'] > fin]
+    proches = [m for m in S if m['date'] >= fin - dt.timedelta(days=FENETRE_JUMEAU)]
+    alias = {}
+    if racine:
+        try:
+            with open(os.path.join(racine, 'simulateur', 'elo_etat.json'), encoding='utf-8') as f:
+                alias = dict(E.migrer_etat(json.load(f)).get('alias') or {})
+        except (OSError, ValueError):
+            alias = {}
+    connus = {}
+    for m in proches:
+        for n in (m.get('nom_g'), m.get('nom_p')):
+            if n:
+                connus.setdefault(E.cle(n), n)
+    for k, v in E.unifier(connus, {n for m in apres for n in (m.get('nom_g'), m.get('nom_p')) if n}).items():
+        alias.setdefault(k, v)
+    ck = lambda n: alias.get(E.cle(n), E.cle(n)) if n else None  # noqa: E731
+    index = {}
+    for m in proches:
+        index.setdefault(frozenset((ck(m.get('nom_g')), ck(m.get('nom_p')))), []).append(m['date'])
+    out, ecart = [], 0
+    for m in apres:
+        dates = index.get(frozenset((ck(m.get('nom_g')), ck(m.get('nom_p')))), ())
+        if any(d0 <= m['date'] <= d0 + dt.timedelta(days=FENETRE_JUMEAU) for d0 in dates):
+            ecart += 1
+            continue
+        out.append(m)
+    DOUBLONS_ECARTES.clear()
+    DOUBLONS_ECARTES.update({'ecartees': ecart, 'gardees': len(out)})
+    return out
+
+
 def lire_archive(racine, depuis=None, jusqu_au=None):
     """531 : les feuilles ANCIENNES (historique/archive_feuilles/AAAA/AAAA-MM-JJ.jsonl.gz, collecte_feuilles_anciennes.py,
     paquet 493 : ATP et WTA depuis 2023, Challenger depuis 2024, jusqu'au 31/05/2026), au même format que lire() — avec en

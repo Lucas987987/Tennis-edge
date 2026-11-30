@@ -205,7 +205,7 @@ def main(argv):
         return 1
     racine = argv[2] if len(argv) > 2 else os.path.join(ICI, '..')
     fin_sack = max(m['date'] for m in M)
-    F = [m for m in FE.charger(racine) if m['date'] > fin_sack]
+    F = FE.apres_archive(M, FE.charger(racine), racine)      # 587 : sans les matchs déjà dans l'archive
     tout = M + F
     tout.sort(key=lambda m: m['date'])
     fin = max(m['date'] for m in tout)

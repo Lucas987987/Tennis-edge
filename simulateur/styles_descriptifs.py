@@ -355,7 +355,7 @@ def construire(racine, archive, maintenant=None):
     if not M:
         raise ValueError(f'aucun match Sackmann sous {archive}')
     fin_sack = max(m['date'] for m in M)
-    F = [m for m in FE.charger(racine) if m['date'] > fin_sack]
+    F = FE.apres_archive(M, FE.charger(racine), racine)      # 587 : sans les matchs déjà dans l'archive
     # Les cibles sont déjà résolues par _cibles ; pour l'historique, on recharge
     # la table d'alias complète afin de rattacher les écritures récentes.
     with open(os.path.join(racine, 'simulateur', 'elo_etat.json'), encoding='utf-8') as f:

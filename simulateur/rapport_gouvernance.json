@@ -7,21 +7,9 @@
   "regle_promotion": "Au plus une nouvelle règle adoptée par semaine ; priorité au plus grand gain de log loss.",
   "periodes": {
     "juge_jusqua": "2026-11-30T11:10",
-    "jugement_courant": {
-      "n": 32,
-      "depuis": "2026-11-29T18:00",
-      "jusqua": "2026-11-30T11:10",
-      "log_loss_continu": 0.549,
-      "log_loss_poids_archive": 0.54554,
-      "log_loss_elo_seul": 0.51774,
-      "brier_continu": 0.18784,
-      "brier_poids_archive": 0.1849,
-      "brier_elo_seul": 0.17235,
-      "gain_log_loss": -0.00346,
-      "marge_requise": 0.001
-    },
+    "jugement_courant": {},
     "minimum_nouveaux_matchs": 30,
-    "n_nouveaux": 32,
+    "n_nouveaux": null,
     "ok": true,
     "problemes": []
   },
@@ -33,8 +21,8 @@
     "modele_arbres_points",
     "classement_relatif"
   ],
-  "champion_avant": "c49ae68e0b6f55adb66b153321da987550d73fc6f9ffd50a84184377e08c80a2",
-  "champion_apres": "8d97f6b954bf233182eb2e7808a60db6b4e3158d816a614702f56aa4dd3c480e",
+  "champion_avant": "8d97f6b954bf233182eb2e7808a60db6b4e3158d816a614702f56aa4dd3c480e",
+  "champion_apres": "0cbf9654036922a98fa33b8a911fbf5966a019fb0aef0f2452384d6c1a3bcb00",
   "statut": "a_verifier",
-  "genere_le": "2026-11-30T16:35:49.564362+00:00"
+  "genere_le": "2026-11-30T17:08:04.548451+00:00"
 }
