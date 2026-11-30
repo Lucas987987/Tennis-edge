@@ -180,7 +180,12 @@ export const TXT = {
 // ------------------------------------------------------------------ rapprochement direct ↔ liste du site (comme la page)
 const motsNom = (n) => new Set(String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   .replace(/[^a-z\s-]/g, ' ').split(/[\s-]+/).filter((w) => w.length >= 2));
-const memeJoueur = (a, b) => { const A = motsNom(a); for (const w of motsNom(b)) if (A.has(w)) return true; return false; };
+// 575 : comme arena.js — un mot du nom de famille (pas seulement un prénom commun) ; a = nom du site, b = source
+const memeJoueur = (a, b) => {
+  const A = [...motsNom(a)], B = motsNom(b), premier = String(a || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[\s-]+/)[0];
+  for (const w of A) if (B.has(w) && (w !== premier || A.length === 1 || B.size === 1)) return true;
+  return false;
+};
 const t0 = (m) => Date.parse(m.debut_utc || (m.debut && !/[zZ]|[+-]\d\d:?\d\d$/.test(m.debut) ? m.debut + 'Z' : m.debut));
 export function relier(siteMatchs, x) {
   const commence = ((x.score_home && x.score_home.sets) || []).length > 0 || !!x.interrompu;
