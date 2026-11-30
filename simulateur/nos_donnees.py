@@ -22,6 +22,7 @@ RETOUR ARRIÈRE : variable NOS_DONNEES=0 (ou variable de dépôt du même nom pa
 avant. Si les feuilles anciennes manquent (checkout sans historique/archive_feuilles/), l'archive seule aussi.
 Aucune cote.
 """
+import datetime as dt
 import os
 import sys
 
@@ -52,8 +53,10 @@ def _ligne_feuille(f):
     return m
 
 
-def historique(S, racine):
-    """S : matchs de l'archive (donnees.charger). Renvoie l'historique B de l'étude, au même format, trié par jour."""
+def historique(S, racine, marge_jours=0):
+    """S : matchs de l'archive (donnees.charger). Renvoie l'historique B de l'étude, au même format, trié par jour.
+    marge_jours : les feuilles jusqu'à « fin de l'archive + marge » (le classement Elo ne lit les feuilles qu'après
+    fin + 3 jours : sans marge, celles des 3 jours d'entre-deux manqueraient — 95 matchs, surtout des Challenger)."""
     COMPTES.clear()
     if not actif() or not S:
         COMPTES.update({'actif': False, 'raison': 'NOS_DONNEES=0' if not actif() else 'archive vide'})
@@ -84,8 +87,8 @@ def historique(S, racine):
             n_ecart += 1
     n_f = 0
     for j, f in enumerate(F):
-        if f['date'] > fin:
-            continue                                     # après l'archive : déjà lues par les lecteurs (inchangé)
+        if f['date'] > fin + dt.timedelta(days=marge_jours):
+            continue                                     # après l'archive (+ marge) : déjà lues par les lecteurs
         debut = EN.DEBUT_B.get(f['circuit'])
         if (debut is not None and f['date'] >= debut) or j in vers_feuille:
             out.append(_ligne_feuille(f))
