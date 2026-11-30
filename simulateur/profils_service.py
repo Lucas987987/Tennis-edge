@@ -205,8 +205,11 @@ def main(argv):
         return 1
     racine = argv[2] if len(argv) > 2 else os.path.join(ICI, '..')
     fin_sack = max(m['date'] for m in M)
-    F = FE.apres_archive(M, FE.charger(racine), racine)      # 587 : sans les matchs déjà dans l'archive
-    tout = M + F
+    # 30/11/2026 (paquet 591) : nos feuilles à la place de l'archive depuis 2023 (étude du paquet 588) ; retour arrière :
+    # NOS_DONNEES=0 (l'archive puis nos feuilles d'après, sans les doublons de fin d'archive, comme au paquet 587)
+    import nos_donnees as ND
+    tout, source_hist = ND.avec_feuilles_apres(M, racine)
+    F = [m for m in tout if m['date'] > fin_sack]
     tout.sort(key=lambda m: m['date'])
     fin = max(m['date'] for m in tout)
     try:
@@ -219,9 +222,14 @@ def main(argv):
                    prior_mult=actif.get('prior_mult', 1.0))
     doc = P.exporter(fin)
     doc['genere_le'] = dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
-    doc['source'] = ('archive Jeff Sackmann (CC BY-NC-SA 4.0) jusqu\'au ' + fin_sack.isoformat()
-                     + (f", puis {sum(1 for m in F if m.get('detail'))} feuilles TennisApi jusqu'au {fin}" if F else ''))
+    if source_hist == 'nos_feuilles_depuis_2023':          # 591
+        doc['source'] = ("archive Jeff Sackmann (CC BY-NC-SA 4.0) avant 2023 (Challenger : avant 2024) et pour l'ITF, "
+                         f"puis nos feuilles TennisApi jusqu'au {fin}")
+    else:
+        doc['source'] = ('archive Jeff Sackmann (CC BY-NC-SA 4.0) jusqu\'au ' + fin_sack.isoformat()
+                         + (f", puis {sum(1 for m in F if m.get('detail'))} feuilles TennisApi jusqu'au {fin}" if F else ''))
     doc['archive_jusqu_au'] = fin_sack.isoformat()
+    doc['historique'] = source_hist                          # 591 : « nos_feuilles_depuis_2023 » ou « archive »
     # 22/10/2026 : statistiques ajustées au niveau des adversaires (ajustement.py), joueurs actifs depuis 2023.
     actifs = {E.cle(n) for m in tout if m['date'] >= dt.date(2023, 1, 1) for n in (m['nom_g'], m['nom_p'])}
     try:
