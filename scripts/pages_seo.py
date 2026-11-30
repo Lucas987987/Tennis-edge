@@ -268,13 +268,13 @@ T['fr']['perf'] = dict(
          "chiffres bougent vite : à lire comme une tendance, pas comme une règle.",
     liste_fiab='fiabilité {f}/100')
 T['fr']['fj'] = dict(
-    algo="Ce que l'algo annonçait", sous='Pour {n}, contre ce qui est arrivé — ses {k} derniers matchs analysés.', prochain='Prochain match', aucun="Aucun match programmé pour l'instant.",
+    algo="Ce que l'algo annonçait", sous='Pour {n}, contre ce qui est arrivé — ses {k} derniers matchs analysés.', prochain='Prochain match', aucun="Aucun match programmé pour l'instant.", voir_match='Voir le match →',
     forme='Forme récente', forme_s='du plus récent au plus ancien', annonce='Annoncé', reel='Réel', annonce_c='annoncé',
     aucun_m='aucun match', saison='saison {an}', sur='{v}-{d} sur {s}', analyses='matchs analysés', moyen='annoncé en moyenne',
     classement='classement {r}', meilleur='meilleur {b}', face='Ses face-à-face', face_tout='Tous les face-à-face →',
     plus='Les autres statistiques', contre='contre {a}')
 T['en']['fj'] = dict(
-    algo='What the algo announced', sous='For {n}, against what happened — last {k} analysed matches.', prochain='Next match', aucun='No match scheduled yet.',
+    algo='What the algo announced', sous='For {n}, against what happened — last {k} analysed matches.', prochain='Next match', aucun='No match scheduled yet.', voir_match='See the match →',
     forme='Recent form', forme_s='most recent first', annonce='Announced', reel='Actual', annonce_c='announced',
     aucun_m='no match', saison='{an} season', sur='{v}-{d} on {s}', analyses='analysed matches', moyen='average announced',
     classement='ranking {r}', meilleur='best {b}', face='Head-to-heads', face_tout='All head-to-heads →',
@@ -448,6 +448,7 @@ header{flex-wrap:wrap;row-gap:8px}header>a:first-of-type{white-space:nowrap}
 .fj-suivre .fav{background:#D4FF3A;color:#141225;border:0;font-weight:600;border-radius:999px;padding:8px 16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fj-suivre .fav[aria-pressed="true"]{background:#141225;color:#D4FF3A;box-shadow:inset 0 0 0 1px #D4FF3A}
 .fj-suivre small{color:#C9C3EA;font-size:.76rem;flex:1 1 170px}.fj-suivre .fav-msg{color:#D4FF3A;font-size:.85rem}
+.fj-voir{display:inline-block;padding:8px 16px;border-radius:999px;border:1.5px solid var(--p1);color:var(--p1);font-weight:700;text-decoration:none}
 .fj-t{font-weight:700;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 6px}.fj-t span{font-weight:400;letter-spacing:0;text-transform:none}
 .fj-forme{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 6px}
 .fj-p{font-style:normal;width:26px;height:26px;border-radius:8px;display:inline-grid;place-items:center;font-weight:700;font-size:.8rem;color:#fff;background:var(--ok);flex:none}
@@ -1027,8 +1028,10 @@ def _prochain_fj(nom, S, L):
     if not x:
         return f'<p class="fj-t">{e(F["prochain"])}</p><p style="margin:0 0 12px"><small>{e(F["aucun"])}</small></p>'
     adv = x['away'] if x['home'] == nom else x['home']
-    return (f'<p class="fj-t">{e(F["prochain"])}</p><p style="margin:0 0 12px"><a href="{pre(L)}/match/{x["uid"]}">{e(F["contre"].format(a=adv))}</a> '
-            f'<small>— {e(x.get("tournoi") or "")}, {e(date_txt(x.get("debut"), L))}</small></p>')
+    # 577 (Lucas : « un lien qui redirige vers le prochain match du joueur ») : un vrai bouton, bien visible
+    return (f'<p class="fj-t">{e(F["prochain"])}</p><p style="margin:0 0 8px"><a href="{pre(L)}/match/{x["uid"]}">{e(F["contre"].format(a=adv))}</a> '
+            f'<small>— {e(x.get("tournoi") or "")}, {e(date_txt(x.get("debut"), L))}</small></p>'
+            f'<p style="margin:0 0 12px"><a class="fj-voir" href="{pre(L)}/match/{x["uid"]}">{e(F["voir_match"])}</a></p>')
 
 
 def _faces_joueur(nom, S, L):

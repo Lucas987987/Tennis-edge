@@ -360,6 +360,18 @@ def page_joueur(k, j, L='fr'):
     b = base(L)
     n, v = j['n'], j['v']
     bons = j['bons']
+    # 577 (Lucas : « un lien qui redirige vers le prochain match du joueur ») : son prochain match (page sans %), sinon
+    # la page du jour comme avant
+    px = j.get('prochain')
+    if px:
+        prochain = (f'<div class="panel"><p class="fj-t">{"Prochain match" if fr else "Next match"}</p>'
+                    f'<p style="margin:0 0 10px"><b>{"contre" if fr else "vs"} {e(str(px["adv"]))}</b> <small>— {e(px.get("tournoi") or "")}'
+                    f'{", " if px.get("tournoi") else ""}{e(date_l(px["t"], L))}</small></p>'
+                    f'<a class="cta" href="{b}/match/{e(str(px["id"]))}">{"Voir le match →" if fr else "See the match →"}</a>{BOUTON_PARTAGE if fr else BOUTON_SHARE}</div>')
+    elif fr:
+        prochain = f'<div class="panel"><p>Son prochain match, avec le % de l\'algo, est sur la page du jour.</p><a class="cta" href="{accueil(L)}">Voir les pronostics du jour</a>{BOUTON_PARTAGE}</div>'
+    else:
+        prochain = f'<div class="panel"><p>Their next match, with the algo’s %, is on today’s page.</p><a class="cta" href="{accueil(L)}">See today’s predictions</a>{BOUTON_SHARE}</div>'
     D = j['derniers']
     V_, D_ = ('V', 'D') if fr else ('W', 'L')
     li = []
@@ -405,7 +417,7 @@ def page_joueur(k, j, L='fr'):
 <div class="panel">{barre('Annoncé', a_moy, 'fj-a')}{barre('Réel', r_d, 'fj-r')}<p class="fj-verdict {cl_v}">{verdict}</p>
 <p style="margin:10px 0 0">L'algo a trouvé le vainqueur de <b>{bons} de ses {n} matchs</b> ({pct} %), erreurs comprises.</p></div>
 <h2>Ses derniers matchs</h2><ul class="fj-l">{''.join(li)}</ul>
-<div class="panel"><p>Son prochain match, avec le % de l'algo, est sur la page du jour.</p><a class="cta" href="{accueil(L)}">Voir les pronostics du jour</a>{BOUTON_PARTAGE}</div>
+{prochain}
 <p><a href="{b}/joueurs">Tous les joueurs</a></p>"""
         titre = f"{nom_j} : pronostics et résultats de l'algo (tennis de table)"
         desc = f"{nom_j} ({lg}) : {v} victoires et {n - v} défaites sur {n} matchs suivis ; l'algo a trouvé {bons} vainqueurs sur {n}."
@@ -418,7 +430,7 @@ def page_joueur(k, j, L='fr'):
 <div class="panel">{barre('Announced', a_moy, 'fj-a')}{barre('Actual', r_d, 'fj-r')}<p class="fj-verdict {cl_v}">{verdict}</p>
 <p style="margin:10px 0 0">The algo picked the winner in <b>{bons} of their {n} matches</b> ({pct}%), mistakes included.</p></div>
 <h2>Latest matches</h2><ul class="fj-l">{''.join(li)}</ul>
-<div class="panel"><p>Their next match, with the algo’s %, is on today’s page.</p><a class="cta" href="{accueil(L)}">See today’s predictions</a>{BOUTON_SHARE}</div>
+{prochain}
 <p><a href="{b}/joueurs">All players</a></p>"""
         titre = f"{nom_j}: algo predictions and results (table tennis)"
         desc = f"{nom_j} ({lg}): {v} wins and {n - v} losses in {n} matches followed; the algo found {bons} winners out of {n}."
@@ -824,6 +836,21 @@ def publier(cf, juges, maintenant, cle_archive=None, journal=print, signaler=Non
             _deux(cf, f"match/{m['id']}", lambda L, m=m: page_a_venir(m, J, L, T, sans_resultat=True))
             del V[i]
     venir = sorted((m for m in V.values() if m['t'] > ts), key=lambda m: (m['t'], str(m['id'])))
+    # 577 : le prochain match de chaque joueur (le plus proche) ; sa page est refaite quand il change ou qu'il est passé
+    proch = {}
+    for m in venir:
+        for nom, adv in ((m['h'], m['a']), (m['a'], m['h'])):
+            proch.setdefault(cle_joueur(nom), {'id': m['id'], 't': m['t'], 'adv': adv, 'tournoi': nom_tournoi(m) or None})
+    for k, j in J.items():
+        if j.get('n', 0) < MIN_JOUEUR:
+            continue
+        nv = proch.get(k)
+        if (j.get('prochain') or {}).get('id') != (nv or {}).get('id'):
+            if nv:
+                j['prochain'] = nv
+            else:
+                j.pop('prochain', None)
+            changes.add(k)
     n_j = 0
     for k in changes:
         if J[k]['n'] >= MIN_JOUEUR:
