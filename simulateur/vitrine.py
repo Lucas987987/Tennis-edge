@@ -817,6 +817,19 @@ def fiabilite_stats(racine, analyse=None):
     return {'en_direct': direct, 'test': test, 'recalage': recal}
 
 
+def defaites_favoris(racine, resultats, maintenant=None):
+    """30/11/2026 (paquet 581, Lucas) — pourquoi le favori de l'algo a perdu : section INTERNE (administrateur seulement,
+    retirée de la copie publique du dépôt). Descriptif : rien n'entre dans le % (voir defaites_favoris.py)."""
+    try:
+        import defaites_favoris as DF
+        maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
+        depuis = (maintenant - dt.timedelta(days=DF.JOURS_LISTE + DF.FATIGUE_JOURS + 2)).date().isoformat()
+        return DF.analyser(resultats, DF.minutes_par_joueur(racine, depuis), maintenant)
+    except Exception as e:  # noqa: BLE001
+        print(f'::warning::défaites des favoris non calculées : {type(e).__name__}')
+        return None
+
+
 def desaccords(racine, analyse=None):
     """29/10/2026 — quand l'Elo et la simulation ne désignent pas le même vainqueur : qui avait raison ? En direct (nos
     matchs, apres_match) par circuit, et la référence sur les pronostics hors échantillon (entraînement semaine après
@@ -1229,6 +1242,7 @@ def construire(racine, maintenant=None):
             'bilan_lignes': bilan_lignes(racine, resultats),
             'fiabilite_stats': fiabilite_stats(racine, analyse_am),
             'desaccords': desaccords(racine, analyse_am),
+            'defaites_favoris': defaites_favoris(racine, resultats, maintenant),   # 581 : interne
             'validation_fiabilite': validation_fiabilite(resultats),
             'fiabilite_reference': fiabilite_reference(racine),
             'qualite_donnees': qualite_donnees(racine, resultats),
