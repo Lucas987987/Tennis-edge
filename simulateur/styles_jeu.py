@@ -177,7 +177,7 @@ def construire(racine, archive, mcp, maintenant=None):
     garder = {k for k, (st, _) in courants.items() if st}
     M = donnees.charger(archive, 2018)
     fin = max(m['date'] for m in M) if M else None
-    M = M + [m for m in FE.charger(racine) if fin is None or m['date'] > fin]
+    M = M + FE.apres_archive(M, FE.charger(racine), racine)  # 587 : sans les matchs déjà dans l'archive
     for m in M:
         m['_g'], m['_p'] = cle(m.get('nom_g')), cle(m.get('nom_p'))
     acc = historique(M, P, garder, jour, racine)

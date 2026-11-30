@@ -1298,7 +1298,7 @@ def main(argv):
     M = donnees.charger(dossier, 2016)
     fiches = FE.lire(racine)
     fin_sack = max(x['date'] for x in M) if M else None             # calculé une fois (pas à chaque feuille)
-    F = [m for m in FE.charger(racine) if fin_sack is None or m['date'] > fin_sack]
+    F = FE.apres_archive(M, FE.charger(racine), racine)      # 587 : sans les matchs déjà dans l'archive
     tout = sorted(M + F, key=lambda m: m['date'])
     try:
         with open(os.path.join(ICI, 'choix_simulation.json'), encoding='utf-8') as f:
