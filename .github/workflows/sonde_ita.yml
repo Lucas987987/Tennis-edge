@@ -1,0 +1,68 @@
+name: Sonde — classement universitaire ITA (paquet 580)
+
+# À lancer UNE fois à la main. Lit les classements ITA publiés (Division I, simple, 125 premiers) et compte les matchs
+# ATP, Challenger et WTA de nos feuilles où joue un joueur classé dans les 365 jours d'avant.
+# Règle fixée AVANT la sonde : voir scripts/sonde_ita.py. Aucune cote. Rien ne change dans l'algo.
+# Sortie : simulateur/sonde_ita.json (des nombres) ; les classements lus restent dans l'artefact du run.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUNBUFFERED: '1'
+
+concurrency:
+  group: sonde-ita
+  cancel-in-progress: false
+
+jobs:
+  sonde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /simulateur/
+            /scripts/sonde_ita.py
+            /feuilles/
+            /feuilles_points/
+            /historique/archive_feuilles/
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Sonde
+        run: python scripts/sonde_ita.py . > /tmp/sonde_ita.log && tail -n 40 /tmp/sonde_ita.log
+
+      - name: Garder les classements lus
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: classements_ita
+          path: classements_ita/
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Publier le rapport
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- simulateur/sonde_ita.json
+          if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+          git commit -q -m 'Sonde : classement universitaire ITA'
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin main || { git rebase --abort || true; echo '::error::Conflit avec main'; exit 1; }
+            if git push -q origin HEAD:main; then echo 'Poussé.'; exit 0; fi
+            sleep $((i * 10))
+          done
+          echo '::error::Push impossible après 5 essais'; exit 1
