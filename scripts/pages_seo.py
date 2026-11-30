@@ -329,6 +329,28 @@ def p_annonce(m):
     return float(m['p_affiche']) if m.get('p_affiche') is not None else None
 
 
+# 29/11/2026 (paquet 574, Lucas) — l'année de naissance que la source ajoute parfois au nom (« Bruno (2002) Oliveira »)
+# n'est pas affichée ; même règle que simulateur/vitrine.py (noms_affiches). L'identifiant du match ne change pas.
+ANNEE_NOM = re.compile(r'\s*\((?:19|20)\d{2}\)\s*')
+
+
+def nom_affiche(n):
+    return re.sub(r'\s+', ' ', ANNEE_NOM.sub(' ', n)).strip() if isinstance(n, str) and ANNEE_NOM.search(n) else n
+
+
+def noms_affiches(x):
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if k in ('home', 'away') and isinstance(v, str):
+                x[k] = nom_affiche(v)
+            else:
+                noms_affiches(v)
+    elif isinstance(x, list):
+        for v in x:
+            noms_affiches(v)
+    return x
+
+
 def matchs_publiables(doc, maintenant=None):
     """Matchs terminés (vainqueur connu), commencés, hors ITF, avec un % annoncé et un identifiant propre."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M')
@@ -1559,6 +1581,7 @@ def main(argv):
     except (OSError, ValueError):
         print('Pages de référencement : résultats absents, rien de construit.')
         return 0
+    noms_affiches(doc)                                       # 574 : « Bruno (2002) Oliveira » → « Bruno Oliveira »
     try:                                                     # 487 : profil de la saison (descriptif)
         PROFILS.update(PSA.profils(racine))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
