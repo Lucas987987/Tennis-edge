@@ -1,62 +1,62 @@
 {
- "genere_le": "2026-11-29T12:23:30+00:00",
- "jour": "2026-11-29",
+ "genere_le": "2026-11-30T14:40:59+00:00",
+ "jour": "2026-11-30",
  "regle": "groupe justifié si pente ≤ reste − 0,10 avec ≥ 100 matchs (6 semaines) ; deux semaines de suite pour entrer comme pour sortir ; semaine trop pauvre : inchangé",
- "matchs": 1861,
+ "matchs": 1933,
  "semaine": {
   "favoris_opposes": {
-   "matchs": 350,
+   "matchs": 373,
    "assez": true,
-   "pente_groupe": 0.711,
-   "pente_reste": 1.005,
+   "pente_groupe": 0.748,
+   "pente_reste": 1.029,
    "justifie": true,
-   "reussite_groupe_pct": 53.4
+   "reussite_groupe_pct": 53.6
   },
   "ecart_modeles_10": {
-   "matchs": 468,
+   "matchs": 492,
    "assez": true,
-   "pente_groupe": 1.019,
-   "pente_reste": 0.969,
+   "pente_groupe": 1.066,
+   "pente_reste": 0.981,
    "justifie": false,
-   "reussite_groupe_pct": 72.9
+   "reussite_groupe_pct": 73.6
   },
   "experience_30": {
-   "matchs": 144,
+   "matchs": 173,
    "assez": true,
-   "pente_groupe": 0.667,
-   "pente_reste": 1.066,
+   "pente_groupe": 0.776,
+   "pente_reste": 1.068,
    "justifie": true,
-   "reussite_groupe_pct": 75.0
+   "reussite_groupe_pct": 76.3
   },
   "experience_60": {
-   "matchs": 294,
+   "matchs": 342,
    "assez": true,
-   "pente_groupe": 0.81,
-   "pente_reste": 1.063,
+   "pente_groupe": 0.885,
+   "pente_reste": 1.066,
    "justifie": true,
-   "reussite_groupe_pct": 74.1
+   "reussite_groupe_pct": 74.6
   },
   "match_serre": {
-   "matchs": 539,
+   "matchs": 552,
    "assez": true,
-   "pente_groupe": 0.855,
-   "pente_reste": 0.988,
+   "pente_groupe": 0.854,
+   "pente_reste": 1.012,
    "justifie": true,
    "reussite_groupe_pct": 52.7
   },
   "gros_favori": {
-   "matchs": 311,
+   "matchs": 330,
    "assez": true,
-   "pente_groupe": 1.003,
-   "pente_reste": 0.97,
+   "pente_groupe": 1.042,
+   "pente_reste": 0.981,
    "justifie": false,
-   "reussite_groupe_pct": 89.4
+   "reussite_groupe_pct": 90.0
   },
   "huitiemes": {
    "matchs": 324,
    "assez": true,
    "pente_groupe": 0.752,
-   "pente_reste": 1.036,
+   "pente_reste": 1.062,
    "justifie": true,
    "reussite_groupe_pct": 63.6
   },
@@ -108,15 +108,15 @@
   }
  },
  "note_v3": {
-  "matchs": 1083,
+  "matchs": 1155,
   "assez": true,
   "tiers_bas": {
-   "pente": 0.881,
-   "erreur_pts": 4.27
+   "pente": 0.956,
+   "erreur_pts": 3.6
   },
   "tiers_haut": {
-   "pente": 1.13,
-   "erreur_pts": 7.24
+   "pente": 1.179,
+   "erreur_pts": 6.63
   },
   "tient": false,
   "alerte": true

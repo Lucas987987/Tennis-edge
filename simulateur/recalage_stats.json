@@ -1,432 +1,65 @@
 {
- "genere_le": "2026-11-29T12:23:26+00:00",
+ "genere_le": "2026-11-30T14:40:53+00:00",
  "regle": "appris avant la dernière semaine complète, jugé sur elle ; gagnant si l'erreur de couverture baisse d'au moins 2 points, l'écart moyen ne monte pas et aucune case ne s'éloigne de 80 % de plus de 5 points ; adopté après deux semaines gagnantes de suite",
  "cas": {
-  "apprentissage": 7136,
-  "jugement": 2584,
-  "total": 11704
+  "apprentissage": 9720,
+  "jugement": 2544,
+  "total": 12280
  },
  "jugement": {
   "sans_recalage": {
    "cases": {
     "CH|aces": {
-     "n": 620,
-     "couverture": 78.1,
-     "ecart": 2.337
+     "n": 636,
+     "couverture": 76.3,
+     "ecart": 2.319
     },
     "CH|doubles_fautes": {
-     "n": 620,
-     "couverture": 89.7,
-     "ecart": 1.525
+     "n": 636,
+     "couverture": 84.0,
+     "ecart": 1.677
     },
     "CH|premiere_pct": {
-     "n": 620,
-     "couverture": 79.4,
-     "ecart": 5.884
+     "n": 636,
+     "couverture": 79.2,
+     "ecart": 6.134
     },
     "CH|breaks": {
-     "n": 620,
-     "couverture": 90.6,
-     "ecart": 1.368
+     "n": 636,
+     "couverture": 91.7,
+     "ecart": 1.304
     }
    },
-   "erreur_couverture": 5.7,
-   "ecart_moyen": 2.7785
+   "erreur_couverture": 5.05,
+   "ecart_moyen": 2.8585
   },
   "avec_recalage": {
    "cases": {
     "CH|aces": {
-     "n": 620,
-     "couverture": 77.9,
-     "ecart": 2.354
+     "n": 636,
+     "couverture": 76.4,
+     "ecart": 2.382
     },
     "CH|doubles_fautes": {
-     "n": 620,
-     "couverture": 81.5,
-     "ecart": 1.443
+     "n": 636,
+     "couverture": 76.6,
+     "ecart": 1.633
     },
     "CH|premiere_pct": {
-     "n": 620,
-     "couverture": 78.1,
-     "ecart": 5.755
+     "n": 636,
+     "couverture": 77.8,
+     "ecart": 6.021
     },
     "CH|breaks": {
-     "n": 620,
-     "couverture": 82.4,
-     "ecart": 1.343
+     "n": 636,
+     "couverture": 81.3,
+     "ecart": 1.305
     }
    },
-   "erreur_couverture": 1.98,
-   "ecart_moyen": 2.7237
+   "erreur_couverture": 2.62,
+   "ecart_moyen": 2.8353
   },
   "coefs_juges": {
-   "ATP": {
-    "aces": {
-     "delta": 0.44,
-     "largeur": 1.0,
-     "n": 262
-    },
-    "doubles_fautes": {
-     "delta": -0.246,
-     "largeur": 0.7,
-     "n": 262
-    },
-    "premiere_pct": {
-     "delta": 2.042,
-     "largeur": 1.0,
-     "n": 262
-    },
-    "breaks": {
-     "delta": -0.108,
-     "largeur": 0.7,
-     "n": 262
-    }
-   },
-   "WTA": {
-    "aces": {
-     "delta": -0.128,
-     "largeur": 0.75,
-     "n": 206
-    },
-    "doubles_fautes": {
-     "delta": -0.225,
-     "largeur": 1.0,
-     "n": 206
-    },
-    "premiere_pct": {
-     "delta": 1.788,
-     "largeur": 1.3,
-     "n": 206
-    },
-    "breaks": {
-     "delta": 0.0,
-     "largeur": 0.8,
-     "n": 206
-    }
-   },
-   "CH": {
-    "aces": {
-     "delta": 0.246,
-     "largeur": 0.95,
-     "n": 1316
-    },
-    "doubles_fautes": {
-     "delta": -0.374,
-     "largeur": 0.7,
-     "n": 1316
-    },
-    "premiere_pct": {
-     "delta": 1.048,
-     "largeur": 0.95,
-     "n": 1316
-    },
-    "breaks": {
-     "delta": -0.171,
-     "largeur": 0.75,
-     "n": 1316
-    }
-   }
-  }
- },
- "direct": {
-  "ATP|premiere_pct": {
-   "cas_semaine": 26,
-   "ecart_sans": 6.057,
-   "ecart_avec": 6.161,
-   "semaines_pires": 1,
-   "retire": false,
-   "note": "trop peu de cas : inchangé"
-  },
-  "WTA|premiere_pct": {
-   "cas_semaine": 0,
-   "ecart_sans": 7.241,
-   "ecart_avec": 6.918,
-   "semaines_pires": 0,
-   "retire": false,
-   "note": "trop peu de cas : inchangé"
-  },
-  "CH|premiere_pct": {
-   "cas_semaine": 620,
-   "ecart_sans": 5.884,
-   "ecart_avec": 5.755,
-   "semaines_pires": 0,
-   "retire": false
-  },
-  "ATP|aces": {
-   "cas_semaine": 50,
-   "ecart_sans": 2.57,
-   "ecart_avec": 2.678,
-   "semaines_pires": 2,
-   "retire": true
-  },
-  "WTA|aces": {
-   "cas_semaine": 0,
-   "ecart_sans": 1.454,
-   "ecart_avec": 1.434,
-   "semaines_pires": 0,
-   "retire": false,
-   "note": "trop peu de cas : inchangé"
-  }
- },
- "amplification_profils": {
-  "depuis": "2026-11-12",
-  "cases": {
-   "ATP|premiere_pct": {
-    "cas": 42,
-    "pente": 0.648,
-    "erreur_type": 0.262
-   },
-   "ATP|doubles_fautes": {
-    "cas": 42,
-    "pente": 0.478,
-    "erreur_type": 0.304
-   },
-   "ATP|breaks": {
-    "cas": 42,
-    "pente": 1.064,
-    "erreur_type": 0.247
-   },
-   "WTA|premiere_pct": {
-    "cas": 12,
-    "pente": -0.311,
-    "erreur_type": 1.606
-   },
-   "WTA|doubles_fautes": {
-    "cas": 12,
-    "pente": 1.625,
-    "erreur_type": 0.841
-   },
-   "WTA|breaks": {
-    "cas": 12,
-    "pente": 0.361,
-    "erreur_type": 0.809
-   },
-   "CH|premiere_pct": {
-    "cas": 906,
-    "pente": 1.041,
-    "erreur_type": 0.08
-   },
-   "CH|aces": {
-    "cas": 906,
-    "pente": 1.024,
-    "erreur_type": 0.041
-   },
-   "CH|doubles_fautes": {
-    "cas": 906,
-    "pente": 0.889,
-    "erreur_type": 0.093
-   },
-   "CH|breaks": {
-    "cas": 906,
-    "pente": 0.981,
-    "erreur_type": 0.057
-   }
-  },
-  "retirees": []
- },
- "salle": {
-  "depuis": "2026-11-12",
-  "cases": {
-   "ATP|doubles_fautes": {
-    "cas_en_salle": 42,
-    "ecart_avec": 1.159,
-    "ecart_sans": 1.481,
-    "retire": false
-   },
-   "ATP|premiere_pct": {
-    "cas_en_salle": 42,
-    "ecart_avec": 5.771,
-    "ecart_sans": 6.23,
-    "retire": false
-   }
-  }
- },
- "cases": {
-  "ATP|aces": {
-   "variante": "sans",
-   "depuis": "2026-11-11",
-   "semaines_pires": 0,
-   "semaine": {
-    "sans": {
-     "couverture": 80.0,
-     "ecart": 2.57
-    },
-    "delta": {
-     "couverture": 80.0,
-     "ecart": 2.678
-    },
-    "complet": {
-     "couverture": 80.0,
-     "ecart": 2.678
-    }
-   },
-   "note": "semaine : 26 cas, inchangé"
-  },
-  "ATP|doubles_fautes": {
-   "variante": "complet",
-   "depuis": "2026-11-11",
-   "semaines_pires": 0,
-   "semaine": {
-    "sans": {
-     "couverture": 92.0,
-     "ecart": 1.214
-    },
-    "delta": {
-     "couverture": 92.0,
-     "ecart": 1.13
-    },
-    "complet": {
-     "couverture": 78.0,
-     "ecart": 1.13
-    }
-   },
-   "note": "semaine : 26 cas, inchangé"
-  },
-  "ATP|premiere_pct": {
-   "variante": "sans",
-   "depuis": "2026-11-16",
-   "semaines_pires": 0,
-   "semaine": {
-    "sans": {
-     "couverture": 78.0,
-     "ecart": 6.057
-    },
-    "delta": {
-     "couverture": 76.0,
-     "ecart": 6.161
-    },
-    "complet": {
-     "couverture": 74.0,
-     "ecart": 6.161
-    }
-   },
-   "note": "semaine : 26 cas, inchangé"
-  },
-  "ATP|breaks": {
-   "variante": "complet",
-   "depuis": "2026-11-11",
-   "semaines_pires": 0,
-   "semaine": {
-    "sans": {
-     "couverture": 92.0,
-     "ecart": 1.056
-    },
-    "delta": {
-     "couverture": 92.0,
-     "ecart": 1.04
-    },
-    "complet": {
-     "couverture": 88.0,
-     "ecart": 1.04
-    }
-   },
-   "note": "semaine : 26 cas, inchangé"
-  },
-  "WTA|aces": {
-   "variante": "complet",
-   "depuis": "2026-11-11",
-   "semaines_pires": 0,
-   "note": "semaine : 0 cas, inchangé"
-  },
-  "WTA|doubles_fautes": {
-   "variante": "sans",
-   "depuis": "2026-11-11",
-   "semaines_pires": 0,
-   "note": "semaine : 0 cas, inchangé"
-  },
-  "WTA|premiere_pct": {
-   "variante": "complet",
-   "depuis": "2026-11-11",
-   "semaines_pires": 0,
-   "note": "semaine : 0 cas, inchangé"
-  },
-  "WTA|breaks": {
-   "variante": "sans",
-   "depuis": "2026-11-11",
-   "semaines_pires": 0,
-   "note": "semaine : 0 cas, inchangé"
-  },
-  "CH|aces": {
-   "variante": "sans",
-   "depuis": "2026-11-11",
-   "semaines_pires": 0,
-   "semaine": {
-    "sans": {
-     "couverture": 78.1,
-     "ecart": 2.337
-    },
-    "delta": {
-     "couverture": 78.1,
-     "ecart": 2.354
-    },
-    "complet": {
-     "couverture": 77.9,
-     "ecart": 2.354
-    }
-   }
-  },
-  "CH|doubles_fautes": {
-   "variante": "complet",
-   "depuis": "2026-11-11",
-   "semaines_pires": 0,
-   "semaine": {
-    "sans": {
-     "couverture": 89.7,
-     "ecart": 1.525
-    },
-    "delta": {
-     "couverture": 89.7,
-     "ecart": 1.443
-    },
-    "complet": {
-     "couverture": 81.5,
-     "ecart": 1.443
-    }
-   }
-  },
-  "CH|premiere_pct": {
-   "variante": "delta",
-   "depuis": "2026-11-11",
-   "semaines_pires": 0,
-   "semaine": {
-    "sans": {
-     "couverture": 79.4,
-     "ecart": 5.884
-    },
-    "delta": {
-     "couverture": 80.5,
-     "ecart": 5.755
-    },
-    "complet": {
-     "couverture": 78.1,
-     "ecart": 5.755
-    }
-   }
-  },
-  "CH|breaks": {
-   "variante": "complet",
-   "depuis": "2026-11-11",
-   "semaines_pires": 0,
-   "semaine": {
-    "sans": {
-     "couverture": 90.6,
-     "ecart": 1.368
-    },
-    "delta": {
-     "couverture": 90.6,
-     "ecart": 1.343
-    },
-    "complet": {
-     "couverture": 82.4,
-     "ecart": 1.343
-    }
-   }
-  }
- },
- "decision": {
-  "adopte": false,
-  "raison": "semaine du 2026-11-16 (2584 cas) : erreur de couverture 5.7 → 1.98 (gain +3.72) ; écart moyen 2.7785 → 2.7237 ; pire case +1.3 pts — candidat (1/2) : adopté s'il fait encore mieux la semaine prochaine",
-  "coefs": {
    "ATP": {
     "aces": {
      "delta": 0.58,
@@ -493,8 +126,377 @@
      "n": 1936
     }
    }
+  }
+ },
+ "direct": {
+  "ATP|premiere_pct": {
+   "cas_semaine": 0,
+   "ecart_sans": 6.057,
+   "ecart_avec": 6.161,
+   "semaines_pires": 1,
+   "retire": false,
+   "note": "trop peu de cas : inchangé"
+  },
+  "WTA|premiere_pct": {
+   "cas_semaine": 0,
+   "ecart_sans": 7.241,
+   "ecart_avec": 6.918,
+   "semaines_pires": 0,
+   "retire": false,
+   "note": "trop peu de cas : inchangé"
+  },
+  "CH|premiere_pct": {
+   "cas_semaine": 636,
+   "ecart_sans": 6.134,
+   "ecart_avec": 6.021,
+   "semaines_pires": 0,
+   "retire": false
+  },
+  "ATP|aces": {
+   "cas_semaine": 50,
+   "ecart_sans": 2.57,
+   "ecart_avec": 2.678,
+   "semaines_pires": 2,
+   "retire": true
+  },
+  "WTA|aces": {
+   "cas_semaine": 0,
+   "ecart_sans": 1.454,
+   "ecart_avec": 1.434,
+   "semaines_pires": 0,
+   "retire": false,
+   "note": "trop peu de cas : inchangé"
+  }
+ },
+ "amplification_profils": {
+  "depuis": "2026-11-12",
+  "cases": {
+   "ATP|premiere_pct": {
+    "cas": 42,
+    "pente": 0.648,
+    "erreur_type": 0.262
+   },
+   "ATP|doubles_fautes": {
+    "cas": 42,
+    "pente": 0.478,
+    "erreur_type": 0.304
+   },
+   "ATP|breaks": {
+    "cas": 42,
+    "pente": 1.064,
+    "erreur_type": 0.247
+   },
+   "WTA|premiere_pct": {
+    "cas": 12,
+    "pente": -0.311,
+    "erreur_type": 1.606
+   },
+   "WTA|doubles_fautes": {
+    "cas": 12,
+    "pente": 1.625,
+    "erreur_type": 0.841
+   },
+   "WTA|breaks": {
+    "cas": 12,
+    "pente": 0.361,
+    "erreur_type": 0.809
+   },
+   "CH|premiere_pct": {
+    "cas": 1542,
+    "pente": 1.124,
+    "erreur_type": 0.06
+   },
+   "CH|aces": {
+    "cas": 1542,
+    "pente": 1.028,
+    "erreur_type": 0.032
+   },
+   "CH|doubles_fautes": {
+    "cas": 1542,
+    "pente": 1.08,
+    "erreur_type": 0.074
+   },
+   "CH|breaks": {
+    "cas": 1542,
+    "pente": 0.993,
+    "erreur_type": 0.043
+   }
+  },
+  "retirees": [
+   "CH|f"
+  ]
+ },
+ "salle": {
+  "depuis": "2026-11-12",
+  "cases": {
+   "ATP|doubles_fautes": {
+    "cas_en_salle": 42,
+    "ecart_avec": 1.159,
+    "ecart_sans": 1.481,
+    "retire": false
+   },
+   "ATP|premiere_pct": {
+    "cas_en_salle": 42,
+    "ecart_avec": 5.771,
+    "ecart_sans": 6.23,
+    "retire": false
+   }
+  }
+ },
+ "cases": {
+  "ATP|aces": {
+   "variante": "sans",
+   "depuis": "2026-11-11",
+   "semaines_pires": 0,
+   "semaine": {
+    "sans": {
+     "couverture": 80.0,
+     "ecart": 2.57
+    },
+    "delta": {
+     "couverture": 80.0,
+     "ecart": 2.678
+    },
+    "complet": {
+     "couverture": 80.0,
+     "ecart": 2.678
+    }
+   },
+   "note": "semaine : 0 cas, inchangé"
+  },
+  "ATP|doubles_fautes": {
+   "variante": "complet",
+   "depuis": "2026-11-11",
+   "semaines_pires": 0,
+   "semaine": {
+    "sans": {
+     "couverture": 92.0,
+     "ecart": 1.214
+    },
+    "delta": {
+     "couverture": 92.0,
+     "ecart": 1.13
+    },
+    "complet": {
+     "couverture": 78.0,
+     "ecart": 1.13
+    }
+   },
+   "note": "semaine : 0 cas, inchangé"
+  },
+  "ATP|premiere_pct": {
+   "variante": "sans",
+   "depuis": "2026-11-16",
+   "semaines_pires": 0,
+   "semaine": {
+    "sans": {
+     "couverture": 78.0,
+     "ecart": 6.057
+    },
+    "delta": {
+     "couverture": 76.0,
+     "ecart": 6.161
+    },
+    "complet": {
+     "couverture": 74.0,
+     "ecart": 6.161
+    }
+   },
+   "note": "semaine : 0 cas, inchangé"
+  },
+  "ATP|breaks": {
+   "variante": "complet",
+   "depuis": "2026-11-11",
+   "semaines_pires": 0,
+   "semaine": {
+    "sans": {
+     "couverture": 92.0,
+     "ecart": 1.056
+    },
+    "delta": {
+     "couverture": 92.0,
+     "ecart": 1.04
+    },
+    "complet": {
+     "couverture": 88.0,
+     "ecart": 1.04
+    }
+   },
+   "note": "semaine : 0 cas, inchangé"
+  },
+  "WTA|aces": {
+   "variante": "complet",
+   "depuis": "2026-11-11",
+   "semaines_pires": 0,
+   "note": "semaine : 0 cas, inchangé"
+  },
+  "WTA|doubles_fautes": {
+   "variante": "sans",
+   "depuis": "2026-11-11",
+   "semaines_pires": 0,
+   "note": "semaine : 0 cas, inchangé"
+  },
+  "WTA|premiere_pct": {
+   "variante": "complet",
+   "depuis": "2026-11-11",
+   "semaines_pires": 0,
+   "note": "semaine : 0 cas, inchangé"
+  },
+  "WTA|breaks": {
+   "variante": "sans",
+   "depuis": "2026-11-11",
+   "semaines_pires": 0,
+   "note": "semaine : 0 cas, inchangé"
+  },
+  "CH|aces": {
+   "variante": "sans",
+   "depuis": "2026-11-11",
+   "semaines_pires": 0,
+   "semaine": {
+    "sans": {
+     "couverture": 76.3,
+     "ecart": 2.319
+    },
+    "delta": {
+     "couverture": 76.3,
+     "ecart": 2.382
+    },
+    "complet": {
+     "couverture": 76.4,
+     "ecart": 2.382
+    }
+   }
+  },
+  "CH|doubles_fautes": {
+   "variante": "complet",
+   "depuis": "2026-11-11",
+   "semaines_pires": 0,
+   "semaine": {
+    "sans": {
+     "couverture": 84.0,
+     "ecart": 1.677
+    },
+    "delta": {
+     "couverture": 84.0,
+     "ecart": 1.633
+    },
+    "complet": {
+     "couverture": 76.6,
+     "ecart": 1.633
+    }
+   }
+  },
+  "CH|premiere_pct": {
+   "variante": "delta",
+   "depuis": "2026-11-11",
+   "semaines_pires": 0,
+   "semaine": {
+    "sans": {
+     "couverture": 79.2,
+     "ecart": 6.134
+    },
+    "delta": {
+     "couverture": 79.7,
+     "ecart": 6.021
+    },
+    "complet": {
+     "couverture": 77.8,
+     "ecart": 6.021
+    }
+   }
+  },
+  "CH|breaks": {
+   "variante": "complet",
+   "depuis": "2026-11-11",
+   "semaines_pires": 1,
+   "semaine": {
+    "sans": {
+     "couverture": 91.7,
+     "ecart": 1.304
+    },
+    "delta": {
+     "couverture": 91.7,
+     "ecart": 1.305
+    },
+    "complet": {
+     "couverture": 81.3,
+     "ecart": 1.305
+    }
+   }
+  }
+ },
+ "decision": {
+  "adopte": true,
+  "raison": "semaine du 2026-11-23 (2544 cas) : erreur de couverture 5.05 → 2.62 (gain +2.43) ; écart moyen 2.8585 → 2.8353 ; pire case +1.4 pts — adopté : mieux 2 semaines de suite",
+  "coefs": {
+   "ATP": {
+    "aces": {
+     "delta": 0.58,
+     "largeur": 1.0,
+     "n": 288
+    },
+    "doubles_fautes": {
+     "delta": -0.276,
+     "largeur": 0.65,
+     "n": 288
+    },
+    "premiere_pct": {
+     "delta": 2.054,
+     "largeur": 1.05,
+     "n": 288
+    },
+    "breaks": {
+     "delta": -0.154,
+     "largeur": 0.7,
+     "n": 288
+    }
+   },
+   "WTA": {
+    "aces": {
+     "delta": -0.128,
+     "largeur": 0.75,
+     "n": 206
+    },
+    "doubles_fautes": {
+     "delta": -0.225,
+     "largeur": 1.0,
+     "n": 206
+    },
+    "premiere_pct": {
+     "delta": 1.788,
+     "largeur": 1.3,
+     "n": 206
+    },
+    "breaks": {
+     "delta": 0.0,
+     "largeur": 0.8,
+     "n": 206
+    }
+   },
+   "CH": {
+    "aces": {
+     "delta": 0.207,
+     "largeur": 1.1,
+     "n": 2572
+    },
+    "doubles_fautes": {
+     "delta": -0.3,
+     "largeur": 0.7,
+     "n": 2572
+    },
+    "premiere_pct": {
+     "delta": 1.282,
+     "largeur": 0.95,
+     "n": 2572
+    },
+    "breaks": {
+     "delta": -0.151,
+     "largeur": 0.75,
+     "n": 2572
+    }
+   }
   },
   "adopte_brut": true,
-  "stabilite": "candidat (1/2) : adopté s'il fait encore mieux la semaine prochaine"
+  "stabilite": "adopté : mieux 2 semaines de suite"
  }
 }
