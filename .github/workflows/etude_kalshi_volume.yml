@@ -1,0 +1,67 @@
+name: Étude privée — argent échangé sur Kalshi et algo (paquet 581)
+
+# À lancer à la main. Règle fixée AVANT la lecture des volumes : en-tête de scripts/etude_kalshi_volume.py.
+# Rien ne change dans l'algo. Le détail (prix, écarts) part au coffre R2 privé, lisible dans le Lab
+# (/lab/journaux/etude_kalshi_volume/) ; le journal et le dépôt n'ont que des comptes.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUNBUFFERED: '1'
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+
+concurrency:
+  group: etude-kalshi-volume
+  cancel-in-progress: false
+
+jobs:
+  etude:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/
+            /simulateur/
+            /registres_marches/
+            /kalshi_markets.json
+            /Tennis_Edge_Lab/live/pronostics_resultats.json
+            /parts/kx_ticks_*
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Étude (relevés Kalshi depuis le 22 octobre, lus au coffre R2)
+        run: |
+          pip install --quiet boto3 || true
+          python scripts/etude_kalshi_volume.py . --rapatrier
+
+      - name: Détail au coffre privé
+        run: python scripts/vers_coffre.py --nom etude_kalshi_volume /tmp/etude_kalshi_volume.json || true
+
+      - name: Publier les comptes
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- simulateur/sonde_kalshi_volume.json
+          if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+          git commit -q -m 'Étude privée : argent échangé (comptes)'
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin main || { git rebase --abort || true; echo '::error::Conflit avec main'; exit 1; }
+            if git push -q origin HEAD:main; then echo 'Poussé.'; exit 0; fi
+            sleep $((i * 10))
+          done
+          echo '::error::Push impossible après 5 essais'; exit 1
