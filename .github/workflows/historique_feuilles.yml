@@ -49,8 +49,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
+      # 30/11/2026 (paquet 578, run rouge « Conflit avec main ») : un passage mis en file d'attente derrière un autre
+      # (concurrency) partait de l'état de main au moment de son DÉCLENCHEMENT, donc sans le commit du passage d'avant :
+      # conflit sur historique/feuilles/etat.json. ref: main = l'état de main au moment où il démarre vraiment.
       - uses: actions/checkout@v5
         with:
+          ref: main
           fetch-depth: 1
           filter: blob:none
           sparse-checkout: |
