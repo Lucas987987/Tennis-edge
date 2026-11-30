@@ -75,7 +75,11 @@ class Rapport(unittest.TestCase):
 
     def test_seul_ce_qui_a_passe_est_en_production(self):
         self.assertEqual(self.C['amplifications'], self.R['retenues'])
-        self.assertEqual(PA.en_place(RACINE), {c: {x: float(k) for x, k in d.items()} for c, d in self.R['en_production'].items()})
+        # 30/11/2026 (paquet 584) : le suivi en direct (recalage_stats.json) retire une composante qui se dégrade
+        # (« CH|f », retirée le 30/11) — en place = ce que le rapport a mis en production, moins ces retraits
+        suivi = PA.retirees_du_suivi(RACINE)
+        self.assertEqual(PA.en_place(RACINE), {c: {x: float(k) for x, k in d.items() if f'{c}|{x}' not in suivi}
+                                               for c, d in self.R['en_production'].items()})
         self.assertEqual(sorted(self.C['retirees']), sorted(self.R['controle_statistiques_annoncees']['retirees_par_la_regle_de_retrait']))
         self.assertNotIn('a', self.C['amplifications']['ATP'])               # les aces ATP n'ont pas passé
 
