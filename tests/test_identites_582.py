@@ -17,7 +17,7 @@ def test_les_six_paires_validees():
     attendu = {('B. Perez Mora', 'Benjamin Perez Mora'), ('A. Martinez Sanz', 'Alex Martinez Sanz'),
                ('Matias Olivero Vidal', 'Matias Olivero'), ('Joao Cunha Cunha', 'João Cunha'),
                ('William Mroz Mroz', 'William Mroz'), ('Jialin Hu', 'Jia Hu')}
-    assert set(ID.VALIDES) == attendu and len(lid) == 6
+    assert attendu <= set(ID.VALIDES) and len(lid) == len(ID.VALIDES)        # 583 : d'autres paires validées depuis
     assert lid[E.cle('Joao Cunha Cunha')] == E.cle('João Cunha')
     assert all(d['source'] == 'valide_par_lucas' for d in det)
 
