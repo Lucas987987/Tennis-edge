@@ -639,13 +639,36 @@ def bilan(resultats, debut=DEBUT_BILAN, seulement=None):
                 jours_c.setdefault(jour_paris(x['debut']), []).append((x['p_home'], y))
         par_circuit[c] = dict(_mesures(v), courbe=_courbe(jours_c),
                               derniers=[x for x in lignes if x['circuit'] == c][:40],
-                              par_fiabilite=_par_fiabilite(par_cf.get(c) or {}), tranches=_tranches(v))
+                              par_fiabilite=_par_fiabilite(par_cf.get(c) or {}), tranches=_tranches(v),
+                              top_confiance=_top_confiance(v))                # 594
     return {'depuis': debut, 'global': _mesures(points), 'par_circuit': par_circuit,
             'par_fiabilite': _par_fiabilite(par_f), 'tranches': _tranches(points),
+            'top_confiance': _top_confiance(points),                          # 594
             'calibration': calibration(points), 'courbe': _courbe(par_jour), 'derniers': lignes[:40]}
 
 
 COURBE_N_MIN = 10        # la courbe démarre quand 10 matchs sont jugés (avant : un pourcentage sur 3 matchs)
+TOP_PART, TOP_N_MIN = 0.30, 30
+
+
+def _top_confiance(points, part=TOP_PART):
+    """30/11/2026 (paquet 594, Lucas : « les % sur nos top 30 % de confiance, un tableau à part ») — les 30 % de matchs
+    où le favori de l'algo avait le % le plus haut, contre les 70 % autres. Descriptif : le tri se fait sur le % ANNONCÉ
+    avant le match (jamais sur le résultat). None sous 30 matchs."""
+    if len(points) < TOP_N_MIN:
+        return None
+    conf = lambda py: max(py[0], 1 - py[0])  # noqa: E731
+    tri = sorted(points, key=conf, reverse=True)
+    k = max(1, math.ceil(len(tri) * part))
+
+    def mes(L):
+        if not L:
+            return None
+        m = _mesures(L)
+        m['annonce_pct'] = round(100 * sum(conf(x) for x in L) / len(L), 1)
+        return m
+    return {'part_pct': round(100 * part), 'seuil_pct': round(100 * conf(tri[k - 1]), 1), 'haut': mes(tri[:k]),
+            'reste': mes(tri[k:]), 'tous': mes(tri)}
 
 
 def _courbe(par_jour):
