@@ -1,5 +1,5 @@
 {
-  "genere_le": "2026-11-29T10:54:04.300171+00:00",
+  "genere_le": "2026-11-30T12:28:27.699833+00:00",
   "coupure_decouverte_confirmation": "2025-01-01",
   "matchs_selectionnes": 2000,
   "regle": "Challenger choisi sur découverte ; adoption seulement après confirmation, marge et deux semaines.",
@@ -327,8 +327,8 @@
     }
   },
   "decision": {
-    "adopte": true,
-    "raison": "gain confirmation -0.001709 ; profils peu documentés non validés — en place ; à confirmer pour sortir (1/2)",
+    "adopte": false,
+    "raison": "gain confirmation -0.001709 ; profils peu documentés non validés — sorti : moins bien 2 semaines de suite",
     "ll": {
       "avec": 0.658948,
       "sans": 0.657239
@@ -353,10 +353,10 @@
         "ok": false
       }
     },
-    "demi_vie": 180,
+    "demi_vie": 365,
     "prior_mult": 1.0,
-    "challenger": "recent",
+    "challenger": "champion",
     "adopte_brut": false,
-    "stabilite": "en place ; à confirmer pour sortir (1/2)"
+    "stabilite": "sorti : moins bien 2 semaines de suite"
   }
 }

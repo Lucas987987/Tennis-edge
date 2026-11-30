@@ -1,16 +1,16 @@
 {
- "genere_le": "2026-11-29T12:23:28+00:00",
+ "genere_le": "2026-11-30T14:40:56+00:00",
  "regle": "par signal et par circuit, règle cumulée : en place → retiré si, depuis son adoption, sur au moins 300 matchs concernés, le gain propre est négatif de plus de 2 erreurs types ; en attente → adopté si, sur au moins 300 matchs, il est positif de plus de 2 erreurs types ; compteurs remis à zéro à chaque changement ; un signal adopté ne touche que son circuit",
  "semaine": {
   "forme_service|ATP": {
    "adopte": false,
-   "matchs_semaine": 13,
-   "gain_semaine": 0.0273,
+   "matchs_semaine": 0,
+   "gain_semaine": null,
    "depuis": "2026-11-12",
    "matchs_total": 21,
    "gain_total": 0.00082,
    "erreur_type_total": 0.02446,
-   "raison": "ATP · semaine du 2026-11-16 : 13 matchs, gain 0.0273 ; depuis le début : 21 matchs, gain 0.00082"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 21 matchs, gain 0.00082"
   },
   "forme_service|WTA": {
    "adopte": false,
@@ -20,17 +20,17 @@
    "matchs_total": 6,
    "gain_total": 0.06606,
    "erreur_type_total": 0.03484,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 6 matchs, gain 0.06606"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 6 matchs, gain 0.06606"
   },
   "forme_service|CH": {
    "adopte": false,
-   "matchs_semaine": 230,
-   "gain_semaine": 0.00238,
+   "matchs_semaine": 165,
+   "gain_semaine": 0.00423,
    "depuis": "2026-11-12",
-   "matchs_total": 331,
-   "gain_total": -0.00083,
-   "erreur_type_total": 0.00892,
-   "raison": "CH · semaine du 2026-11-16 : 230 matchs, gain 0.00238 ; depuis le début : 331 matchs, gain -0.00083"
+   "matchs_total": 496,
+   "gain_total": 0.00085,
+   "erreur_type_total": 0.00718,
+   "raison": "CH · semaine du 2026-11-23 : 165 matchs, gain 0.00423 ; depuis le début : 496 matchs, gain 0.00085"
   },
   "entree|ATP": {
    "adopte": false,
@@ -40,7 +40,7 @@
    "matchs_total": 1,
    "gain_total": -0.03853,
    "erreur_type_total": null,
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 1 matchs, gain -0.03853"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 1 matchs, gain -0.03853"
   },
   "entree|WTA": {
    "adopte": false,
@@ -50,17 +50,17 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "entree|CH": {
    "adopte": false,
-   "matchs_semaine": 32,
-   "gain_semaine": -0.02236,
+   "matchs_semaine": 30,
+   "gain_semaine": -0.01976,
    "depuis": "2026-11-12",
-   "matchs_total": 34,
-   "gain_total": -0.01476,
-   "erreur_type_total": 0.01999,
-   "raison": "CH · semaine du 2026-11-16 : 32 matchs, gain -0.02236 ; depuis le début : 34 matchs, gain -0.01476"
+   "matchs_total": 64,
+   "gain_total": -0.01711,
+   "erreur_type_total": 0.0133,
+   "raison": "CH · semaine du 2026-11-23 : 30 matchs, gain -0.01976 ; depuis le début : 64 matchs, gain -0.01711"
   },
   "serveuses_wta|ATP": {
    "adopte": false,
@@ -70,7 +70,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "serveuses_wta|WTA": {
    "adopte": false,
@@ -80,7 +80,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "serveuses_wta|CH": {
    "adopte": false,
@@ -90,17 +90,17 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "elo_service_retour|ATP": {
    "adopte": false,
-   "matchs_semaine": 13,
-   "gain_semaine": 0.02585,
+   "matchs_semaine": 0,
+   "gain_semaine": null,
    "depuis": "2026-11-12",
    "matchs_total": 21,
    "gain_total": 0.02272,
    "erreur_type_total": 0.00554,
-   "raison": "ATP · semaine du 2026-11-16 : 13 matchs, gain 0.02585 ; depuis le début : 21 matchs, gain 0.02272"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 21 matchs, gain 0.02272"
   },
   "elo_service_retour|WTA": {
    "adopte": false,
@@ -110,27 +110,27 @@
    "matchs_total": 6,
    "gain_total": 0.0136,
    "erreur_type_total": 0.014,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 6 matchs, gain 0.0136"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 6 matchs, gain 0.0136"
   },
   "elo_service_retour|CH": {
    "adopte": false,
-   "matchs_semaine": 0,
-   "gain_semaine": null,
+   "matchs_semaine": 220,
+   "gain_semaine": -0.00557,
    "depuis": "2026-11-23",
-   "matchs_total": 0,
-   "gain_total": null,
-   "erreur_type_total": null,
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "matchs_total": 220,
+   "gain_total": -0.00557,
+   "erreur_type_total": 0.0044,
+   "raison": "CH · semaine du 2026-11-23 : 220 matchs, gain -0.00557 ; depuis le début : 220 matchs, gain -0.00557"
   },
   "forme_set|ATP": {
    "adopte": false,
-   "matchs_semaine": 13,
-   "gain_semaine": -0.02234,
+   "matchs_semaine": 0,
+   "gain_semaine": null,
    "depuis": "2026-11-12",
    "matchs_total": 21,
    "gain_total": -0.0113,
    "erreur_type_total": 0.01141,
-   "raison": "ATP · semaine du 2026-11-16 : 13 matchs, gain -0.02234 ; depuis le début : 21 matchs, gain -0.0113"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 21 matchs, gain -0.0113"
   },
   "forme_set|WTA": {
    "adopte": false,
@@ -140,7 +140,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "forme_set|CH": {
    "adopte": false,
@@ -150,7 +150,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "changement_surface|ATP": {
    "adopte": false,
@@ -160,7 +160,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "changement_surface|WTA": {
    "adopte": false,
@@ -170,17 +170,17 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "changement_surface|CH": {
    "adopte": false,
-   "matchs_semaine": 7,
-   "gain_semaine": 0.01539,
+   "matchs_semaine": 20,
+   "gain_semaine": -0.05274,
    "depuis": "2026-11-12",
-   "matchs_total": 15,
-   "gain_total": -0.00486,
-   "erreur_type_total": 0.02713,
-   "raison": "CH · semaine du 2026-11-16 : 7 matchs, gain 0.01539 ; depuis le début : 15 matchs, gain -0.00486"
+   "matchs_total": 35,
+   "gain_total": -0.03222,
+   "erreur_type_total": 0.01693,
+   "raison": "CH · semaine du 2026-11-23 : 20 matchs, gain -0.05274 ; depuis le début : 35 matchs, gain -0.03222"
   },
   "retour_absence|ATP": {
    "adopte": false,
@@ -190,7 +190,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "retour_absence|WTA": {
    "adopte": false,
@@ -200,27 +200,27 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "retour_absence|CH": {
    "adopte": false,
-   "matchs_semaine": 43,
-   "gain_semaine": -0.01412,
+   "matchs_semaine": 62,
+   "gain_semaine": 0.00365,
    "depuis": "2026-11-12",
-   "matchs_total": 74,
-   "gain_total": -0.028,
-   "erreur_type_total": 0.01881,
-   "raison": "CH · semaine du 2026-11-16 : 43 matchs, gain -0.01412 ; depuis le début : 74 matchs, gain -0.028"
+   "matchs_total": 136,
+   "gain_total": -0.01357,
+   "erreur_type_total": 0.01544,
+   "raison": "CH · semaine du 2026-11-23 : 62 matchs, gain 0.00365 ; depuis le début : 136 matchs, gain -0.01357"
   },
   "age|ATP": {
    "adopte": false,
-   "matchs_semaine": 7,
-   "gain_semaine": -0.02759,
+   "matchs_semaine": 0,
+   "gain_semaine": null,
    "depuis": "2026-11-12",
    "matchs_total": 10,
    "gain_total": -0.03356,
    "erreur_type_total": 0.01188,
-   "raison": "ATP · semaine du 2026-11-16 : 7 matchs, gain -0.02759 ; depuis le début : 10 matchs, gain -0.03356"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 10 matchs, gain -0.03356"
   },
   "age|WTA": {
    "adopte": false,
@@ -230,27 +230,27 @@
    "matchs_total": 6,
    "gain_total": -0.00234,
    "erreur_type_total": 0.02184,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 6 matchs, gain -0.00234"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 6 matchs, gain -0.00234"
   },
   "age|CH": {
    "adopte": false,
-   "matchs_semaine": 168,
-   "gain_semaine": -0.00455,
+   "matchs_semaine": 139,
+   "gain_semaine": 0.00471,
    "depuis": "2026-11-12",
-   "matchs_total": 240,
-   "gain_total": -0.00322,
-   "erreur_type_total": 0.00451,
-   "raison": "CH · semaine du 2026-11-16 : 168 matchs, gain -0.00455 ; depuis le début : 240 matchs, gain -0.00322"
+   "matchs_total": 379,
+   "gain_total": -0.00031,
+   "erreur_type_total": 0.0036,
+   "raison": "CH · semaine du 2026-11-23 : 139 matchs, gain 0.00471 ; depuis le début : 379 matchs, gain -0.00031"
   },
   "favori_outsider|ATP": {
    "adopte": false,
-   "matchs_semaine": 13,
-   "gain_semaine": -0.07157,
+   "matchs_semaine": 0,
+   "gain_semaine": null,
    "depuis": "2026-11-12",
    "matchs_total": 21,
    "gain_total": -0.07666,
    "erreur_type_total": 0.0179,
-   "raison": "ATP · semaine du 2026-11-16 : 13 matchs, gain -0.07157 ; depuis le début : 21 matchs, gain -0.07666"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 21 matchs, gain -0.07666"
   },
   "favori_outsider|WTA": {
    "adopte": false,
@@ -260,17 +260,17 @@
    "matchs_total": 6,
    "gain_total": 0.00816,
    "erreur_type_total": 0.0207,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 6 matchs, gain 0.00816"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 6 matchs, gain 0.00816"
   },
   "favori_outsider|CH": {
    "adopte": false,
-   "matchs_semaine": 308,
-   "gain_semaine": 0.0007,
+   "matchs_semaine": 310,
+   "gain_semaine": -0.00271,
    "depuis": "2026-11-12",
-   "matchs_total": 453,
-   "gain_total": -0.00105,
-   "erreur_type_total": 0.00266,
-   "raison": "CH · semaine du 2026-11-16 : 308 matchs, gain 0.0007 ; depuis le début : 453 matchs, gain -0.00105"
+   "matchs_total": 763,
+   "gain_total": -0.00172,
+   "erreur_type_total": 0.00194,
+   "raison": "CH · semaine du 2026-11-23 : 310 matchs, gain -0.00271 ; depuis le début : 763 matchs, gain -0.00172"
   },
   "parcours_tournoi|ATP": {
    "adopte": false,
@@ -280,7 +280,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "parcours_tournoi|WTA": {
    "adopte": false,
@@ -290,7 +290,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "parcours_tournoi|CH": {
    "adopte": false,
@@ -300,17 +300,17 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "favori_sous_estime|ATP": {
    "adopte": false,
-   "matchs_semaine": 3,
-   "gain_semaine": 0.06247,
+   "matchs_semaine": 0,
+   "gain_semaine": null,
    "depuis": "2026-11-12",
    "matchs_total": 5,
    "gain_total": 0.06651,
    "erreur_type_total": 0.01504,
-   "raison": "ATP · semaine du 2026-11-16 : 3 matchs, gain 0.06247 ; depuis le début : 5 matchs, gain 0.06651"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 5 matchs, gain 0.06651"
   },
   "favori_sous_estime|WTA": {
    "adopte": false,
@@ -320,17 +320,17 @@
    "matchs_total": 1,
    "gain_total": -0.12049,
    "erreur_type_total": null,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 1 matchs, gain -0.12049"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 1 matchs, gain -0.12049"
   },
   "favori_sous_estime|CH": {
    "adopte": true,
    "matchs_semaine": 48,
-   "gain_semaine": 0.0096,
+   "gain_semaine": 0.00883,
    "depuis": "2026-11-12",
-   "matchs_total": 68,
-   "gain_total": 0.00243,
-   "erreur_type_total": 0.01104,
-   "raison": "CH · semaine du 2026-11-16 : 48 matchs, gain 0.0096 ; depuis le début : 68 matchs, gain 0.00243"
+   "matchs_total": 116,
+   "gain_total": 0.00508,
+   "erreur_type_total": 0.00824,
+   "raison": "CH · semaine du 2026-11-23 : 48 matchs, gain 0.00883 ; depuis le début : 116 matchs, gain 0.00508"
   },
   "tiebreak|ATP": {
    "adopte": false,
@@ -340,7 +340,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "tiebreak|WTA": {
    "adopte": false,
@@ -350,17 +350,17 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "tiebreak|CH": {
-   "adopte": true,
-   "matchs_semaine": 311,
-   "gain_semaine": 0.00217,
+   "adopte": false,
+   "matchs_semaine": 318,
+   "gain_semaine": -0.00597,
    "depuis": "2026-11-12",
-   "matchs_total": 456,
-   "gain_total": 0.0027,
-   "erreur_type_total": 0.00276,
-   "raison": "CH · semaine du 2026-11-16 : 311 matchs, gain 0.00217 ; depuis le début : 456 matchs, gain 0.0027"
+   "matchs_total": 774,
+   "gain_total": -0.00087,
+   "erreur_type_total": 0.00204,
+   "raison": "CH · semaine du 2026-11-23 : 318 matchs, gain -0.00597 ; depuis le début : 774 matchs, gain -0.00087"
   },
   "documentation_faible|ATP": {
    "adopte": false,
@@ -370,7 +370,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "documentation_faible|WTA": {
    "adopte": false,
@@ -380,27 +380,27 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "documentation_faible|CH": {
-   "adopte": false,
-   "matchs_semaine": 74,
-   "gain_semaine": -0.01726,
+   "adopte": true,
+   "matchs_semaine": 121,
+   "gain_semaine": 0.02658,
    "depuis": "2026-11-12",
-   "matchs_total": 111,
-   "gain_total": -0.0003,
-   "erreur_type_total": 0.02679,
-   "raison": "CH · semaine du 2026-11-16 : 74 matchs, gain -0.01726 ; depuis le début : 111 matchs, gain -0.0003"
+   "matchs_total": 232,
+   "gain_total": 0.01372,
+   "erreur_type_total": 0.01474,
+   "raison": "CH · semaine du 2026-11-23 : 121 matchs, gain 0.02658 ; depuis le début : 232 matchs, gain 0.01372"
   },
   "format_match|ATP": {
    "adopte": false,
-   "matchs_semaine": 13,
-   "gain_semaine": -0.02779,
+   "matchs_semaine": 0,
+   "gain_semaine": null,
    "depuis": "2026-11-12",
    "matchs_total": 21,
    "gain_total": -0.02012,
    "erreur_type_total": 0.00509,
-   "raison": "ATP · semaine du 2026-11-16 : 13 matchs, gain -0.02779 ; depuis le début : 21 matchs, gain -0.02012"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 21 matchs, gain -0.02012"
   },
   "format_match|WTA": {
    "adopte": false,
@@ -410,7 +410,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "format_match|CH": {
    "adopte": false,
@@ -420,7 +420,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "grand_chelem|ATP": {
    "adopte": false,
@@ -430,7 +430,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "grand_chelem|WTA": {
    "adopte": false,
@@ -440,7 +440,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "grand_chelem|CH": {
    "adopte": false,
@@ -450,7 +450,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "qualifs_grand_chelem|ATP": {
    "adopte": false,
@@ -460,7 +460,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "qualifs_grand_chelem|WTA": {
    "adopte": false,
@@ -470,7 +470,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "qualifs_grand_chelem|CH": {
    "adopte": false,
@@ -480,7 +480,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "favori_moins_documente|ATP": {
    "adopte": false,
@@ -490,7 +490,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "favori_moins_documente|WTA": {
    "adopte": false,
@@ -500,17 +500,17 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "favori_moins_documente|CH": {
    "adopte": false,
-   "matchs_semaine": 0,
-   "gain_semaine": null,
+   "matchs_semaine": 16,
+   "gain_semaine": -0.01299,
    "depuis": "2026-11-12",
-   "matchs_total": 0,
-   "gain_total": null,
-   "erreur_type_total": null,
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "matchs_total": 16,
+   "gain_total": -0.01299,
+   "erreur_type_total": 0.01655,
+   "raison": "CH · semaine du 2026-11-23 : 16 matchs, gain -0.01299 ; depuis le début : 16 matchs, gain -0.01299"
   },
   "favori_moins_doc_sous_500|ATP": {
    "adopte": false,
@@ -520,7 +520,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "favori_moins_doc_sous_500|WTA": {
    "adopte": false,
@@ -530,17 +530,17 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "favori_moins_doc_sous_500|CH": {
    "adopte": false,
-   "matchs_semaine": 0,
-   "gain_semaine": null,
+   "matchs_semaine": 22,
+   "gain_semaine": -0.00511,
    "depuis": "2026-11-12",
-   "matchs_total": 0,
-   "gain_total": null,
-   "erreur_type_total": null,
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "matchs_total": 22,
+   "gain_total": -0.00511,
+   "erreur_type_total": 0.02134,
+   "raison": "CH · semaine du 2026-11-23 : 22 matchs, gain -0.00511 ; depuis le début : 22 matchs, gain -0.00511"
   },
   "favori_moins_doc_1500_3000|ATP": {
    "adopte": false,
@@ -550,7 +550,7 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "favori_moins_doc_1500_3000|WTA": {
    "adopte": false,
@@ -560,151 +560,151 @@
    "matchs_total": 0,
    "gain_total": null,
    "erreur_type_total": null,
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   },
   "favori_moins_doc_1500_3000|CH": {
    "adopte": false,
-   "matchs_semaine": 0,
-   "gain_semaine": null,
+   "matchs_semaine": 14,
+   "gain_semaine": -0.00742,
    "depuis": "2026-11-12",
-   "matchs_total": 0,
-   "gain_total": null,
-   "erreur_type_total": null,
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+   "matchs_total": 14,
+   "gain_total": -0.00742,
+   "erreur_type_total": 0.00627,
+   "raison": "CH · semaine du 2026-11-23 : 14 matchs, gain -0.00742 ; depuis le début : 14 matchs, gain -0.00742"
   }
  },
  "decisions": {
   "forme_service|ATP": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "ATP · semaine du 2026-11-16 : 13 matchs, gain 0.0273 ; depuis le début : 21 matchs, gain 0.00082 — depuis le 2026-11-12, erreur type 0.02446 : en attente"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 21 matchs, gain 0.00082 — depuis le 2026-11-12, erreur type 0.02446 : en attente"
   },
   "forme_service|WTA": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 6 matchs, gain 0.06606 — depuis le 2026-11-12, erreur type 0.03484 : en attente"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 6 matchs, gain 0.06606 — depuis le 2026-11-12, erreur type 0.03484 : en attente"
   },
   "forme_service|CH": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "CH · semaine du 2026-11-16 : 230 matchs, gain 0.00238 ; depuis le début : 331 matchs, gain -0.00083 — depuis le 2026-11-12, erreur type 0.00892 : en attente"
+   "raison": "CH · semaine du 2026-11-23 : 165 matchs, gain 0.00423 ; depuis le début : 496 matchs, gain 0.00085 — depuis le 2026-11-12, erreur type 0.00718 : en attente"
   },
   "entree|ATP": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 1 matchs, gain -0.03853 — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 1 matchs, gain -0.03853 — depuis le 2026-11-12, erreur type None : en attente"
   },
   "entree|WTA": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "entree|CH": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "CH · semaine du 2026-11-16 : 32 matchs, gain -0.02236 ; depuis le début : 34 matchs, gain -0.01476 — depuis le 2026-11-12, erreur type 0.01999 : en attente"
+   "raison": "CH · semaine du 2026-11-23 : 30 matchs, gain -0.01976 ; depuis le début : 64 matchs, gain -0.01711 — depuis le 2026-11-12, erreur type 0.0133 : en attente"
   },
   "serveuses_wta|ATP": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "serveuses_wta|WTA": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
   },
   "serveuses_wta|CH": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "elo_service_retour|ATP": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "ATP · semaine du 2026-11-16 : 13 matchs, gain 0.02585 ; depuis le début : 21 matchs, gain 0.02272 — depuis le 2026-11-12, erreur type 0.00554 : en attente"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 21 matchs, gain 0.02272 — depuis le 2026-11-12, erreur type 0.00554 : en attente"
   },
   "elo_service_retour|WTA": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 6 matchs, gain 0.0136 — depuis le 2026-11-12, erreur type 0.014 : en attente"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 6 matchs, gain 0.0136 — depuis le 2026-11-12, erreur type 0.014 : en attente"
   },
   "elo_service_retour|CH": {
    "depuis": "2026-11-23",
    "adopte": true,
    "direct": false,
    "stabilite": "en place",
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-23, erreur type None : en place"
+   "raison": "CH · semaine du 2026-11-23 : 220 matchs, gain -0.00557 ; depuis le début : 220 matchs, gain -0.00557 — depuis le 2026-11-23, erreur type 0.0044 : en place"
   },
   "forme_set|ATP": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "ATP · semaine du 2026-11-16 : 13 matchs, gain -0.02234 ; depuis le début : 21 matchs, gain -0.0113 — depuis le 2026-11-12, erreur type 0.01141 : en attente"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 21 matchs, gain -0.0113 — depuis le 2026-11-12, erreur type 0.01141 : en attente"
   },
   "forme_set|WTA": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "forme_set|CH": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "changement_surface|ATP": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
   },
   "changement_surface|WTA": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
   },
   "changement_surface|CH": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "CH · semaine du 2026-11-16 : 7 matchs, gain 0.01539 ; depuis le début : 15 matchs, gain -0.00486 — depuis le 2026-11-12, erreur type 0.02713 : en place"
+   "raison": "CH · semaine du 2026-11-23 : 20 matchs, gain -0.05274 ; depuis le début : 35 matchs, gain -0.03222 — depuis le 2026-11-12, erreur type 0.01693 : en place"
   },
   "retour_absence|ATP": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
   },
   "retour_absence|WTA": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
   },
   "retour_absence|CH": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "CH · semaine du 2026-11-16 : 43 matchs, gain -0.01412 ; depuis le début : 74 matchs, gain -0.028 — depuis le 2026-11-12, erreur type 0.01881 : en place"
+   "raison": "CH · semaine du 2026-11-23 : 62 matchs, gain 0.00365 ; depuis le début : 136 matchs, gain -0.01357 — depuis le 2026-11-12, erreur type 0.01544 : en place"
   },
   "age|ATP": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "ATP · semaine du 2026-11-16 : 7 matchs, gain -0.02759 ; depuis le début : 10 matchs, gain -0.03356 — depuis le 2026-11-12, erreur type 0.01188 : en place"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 10 matchs, gain -0.03356 — depuis le 2026-11-12, erreur type 0.01188 : en place"
   },
   "age|WTA": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 6 matchs, gain -0.00234 — depuis le 2026-11-12, erreur type 0.02184 : en place"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 6 matchs, gain -0.00234 — depuis le 2026-11-12, erreur type 0.02184 : en place"
   },
   "age|CH": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "CH · semaine du 2026-11-16 : 168 matchs, gain -0.00455 ; depuis le début : 240 matchs, gain -0.00322 — depuis le 2026-11-12, erreur type 0.00451 : en place"
+   "raison": "CH · semaine du 2026-11-23 : 139 matchs, gain 0.00471 ; depuis le début : 379 matchs, gain -0.00031 — depuis le 2026-11-12, erreur type 0.0036 : en place"
   },
   "favori_outsider|ATP": {
    "adopte": false,
@@ -715,7 +715,7 @@
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 6 matchs, gain 0.00816 — depuis le 2026-11-12, erreur type 0.0207 : en place"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 6 matchs, gain 0.00816 — depuis le 2026-11-12, erreur type 0.0207 : en place"
   },
   "favori_outsider|CH": {
    "adopte": false,
@@ -730,7 +730,7 @@
   "parcours_tournoi|WTA": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "parcours_tournoi|CH": {
    "adopte": false,
@@ -740,144 +740,144 @@
   "favori_sous_estime|ATP": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "ATP · semaine du 2026-11-16 : 3 matchs, gain 0.06247 ; depuis le début : 5 matchs, gain 0.06651 — depuis le 2026-11-12, erreur type 0.01504 : en attente"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 5 matchs, gain 0.06651 — depuis le 2026-11-12, erreur type 0.01504 : en attente"
   },
   "favori_sous_estime|WTA": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 1 matchs, gain -0.12049 — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 1 matchs, gain -0.12049 — depuis le 2026-11-12, erreur type None : en attente"
   },
   "favori_sous_estime|CH": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "CH · semaine du 2026-11-16 : 48 matchs, gain 0.0096 ; depuis le début : 68 matchs, gain 0.00243 — depuis le 2026-11-12, erreur type 0.01104 : en attente"
+   "raison": "CH · semaine du 2026-11-23 : 48 matchs, gain 0.00883 ; depuis le début : 116 matchs, gain 0.00508 — depuis le 2026-11-12, erreur type 0.00824 : en attente"
   },
   "tiebreak|ATP": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "tiebreak|WTA": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "tiebreak|CH": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "CH · semaine du 2026-11-16 : 311 matchs, gain 0.00217 ; depuis le début : 456 matchs, gain 0.0027 — depuis le 2026-11-12, erreur type 0.00276 : en place"
+   "raison": "CH · semaine du 2026-11-23 : 318 matchs, gain -0.00597 ; depuis le début : 774 matchs, gain -0.00087 — depuis le 2026-11-12, erreur type 0.00204 : en place"
   },
   "documentation_faible|ATP": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "documentation_faible|WTA": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "documentation_faible|CH": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "CH · semaine du 2026-11-16 : 74 matchs, gain -0.01726 ; depuis le début : 111 matchs, gain -0.0003 — depuis le 2026-11-12, erreur type 0.02679 : en place"
+   "raison": "CH · semaine du 2026-11-23 : 121 matchs, gain 0.02658 ; depuis le début : 232 matchs, gain 0.01372 — depuis le 2026-11-12, erreur type 0.01474 : en place"
   },
   "format_match|ATP": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "ATP · semaine du 2026-11-16 : 13 matchs, gain -0.02779 ; depuis le début : 21 matchs, gain -0.02012 — depuis le 2026-11-12, erreur type 0.00509 : en place"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 21 matchs, gain -0.02012 — depuis le 2026-11-12, erreur type 0.00509 : en place"
   },
   "format_match|WTA": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "format_match|CH": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "grand_chelem|ATP": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
   },
   "grand_chelem|WTA": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
   },
   "grand_chelem|CH": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "qualifs_grand_chelem|ATP": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "qualifs_grand_chelem|WTA": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
   },
   "qualifs_grand_chelem|CH": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "favori_moins_documente|ATP": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "favori_moins_documente|WTA": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "favori_moins_documente|CH": {
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
+   "raison": "CH · semaine du 2026-11-23 : 16 matchs, gain -0.01299 ; depuis le début : 16 matchs, gain -0.01299 — depuis le 2026-11-12, erreur type 0.01655 : en place"
   },
   "favori_moins_doc_sous_500|ATP": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "favori_moins_doc_sous_500|WTA": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "favori_moins_doc_sous_500|CH": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "CH · semaine du 2026-11-23 : 22 matchs, gain -0.00511 ; depuis le début : 22 matchs, gain -0.00511 — depuis le 2026-11-12, erreur type 0.02134 : en attente"
   },
   "favori_moins_doc_1500_3000|ATP": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "ATP · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "favori_moins_doc_1500_3000|WTA": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "WTA · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "favori_moins_doc_1500_3000|CH": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "CH · semaine du 2026-11-16 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+   "raison": "CH · semaine du 2026-11-23 : 14 matchs, gain -0.00742 ; depuis le début : 14 matchs, gain -0.00742 — depuis le 2026-11-12, erreur type 0.00627 : en attente"
   }
  }
 }
