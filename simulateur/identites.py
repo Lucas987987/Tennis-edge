@@ -50,6 +50,30 @@ MANUELS = [
     ('Nikita Mashtakov', 'Mykyta Mashtakov'),
 ]
 
+# 30/11/2026 (paquet 582) — paires VALIDÉES PAR LUCAS (« Oui », après le contrôle des doublons du paquet 580,
+# simulateur/controle_doublons_noms.json) : (nom à relier, nom gardé — celui qui a le plus de matchs). Appliquées
+# telles quelles, sans les règles 1 à 6 (pays et naissance souvent inconnus pour ces joueurs). N'ajouter ici qu'une
+# paire relue et validée par Lucas.
+VALIDES = [
+    ('B. Perez Mora', 'Benjamin Perez Mora'),           # même identifiant TennisApi 516782
+    ('A. Martinez Sanz', 'Alex Martinez Sanz'),         # même identifiant TennisApi 405114
+    ('Matias Olivero Vidal', 'Matias Olivero'),         # même identifiant TennisApi 241478
+    ('Joao Cunha Cunha', 'João Cunha'),                 # nom de famille répété par la source
+    ('William Mroz Mroz', 'William Mroz'),              # nom de famille répété par la source
+    ('Jialin Hu', 'Jia Hu'),
+]
+
+
+def liens_valides():
+    """{clé du nom relié: clé gardée} et le détail, pour les paires VALIDES."""
+    lid, detail = {}, []
+    for a, g in VALIDES:
+        ka, kg = E.cle(a), E.cle(g)
+        if ka and kg and ka != kg:
+            lid[ka] = kg
+            detail.append({'alias': a, 'garde': g, 'source': 'valide_par_lucas'})
+    return lid, detail
+
 
 def _prenoms(nom):
     t = E.mots(nom)
@@ -263,9 +287,12 @@ def liens_identifiant(racine):
     import glob
     import gzip
     vus = collections.defaultdict(collections.Counter)
+    # 582 : + résultats UTR (même source TennisApi, mêmes identifiants) — « A. Martinez Sanz » (ITF) et
+    # « Alex Martinez Sanz » (UTR) avaient le même identifiant mais deux classements
     fichiers = (glob.glob(os.path.join(racine, 'feuilles', '*.jsonl.gz'))
                 + glob.glob(os.path.join(racine, 'resultats_itf', '*.jsonl.gz'))
-                + glob.glob(os.path.join(racine, 'resultats_itf_femmes', '*.jsonl.gz')))
+                + glob.glob(os.path.join(racine, 'resultats_itf_femmes', '*.jsonl.gz'))
+                + glob.glob(os.path.join(racine, 'resultats_utr', '*.jsonl.gz')))
     for f in fichiers:
         try:
             with gzip.open(f, 'rt', encoding='utf-8') as fh:
@@ -321,6 +348,11 @@ def appliquer(alias, dossier, racine):
         print(f"::warning::identités non vérifiées : {type(e_).__name__}")
         return dict(alias), []
     lid, detail = liens(F)
+    # 582 : paires validées par Lucas — priorité sur toutes les autres sources
+    lva, det_v = liens_valides()
+    for k, v in lva.items():
+        lid[k] = v
+    detail = [d for d in detail if E.cle(d['alias']) not in lva] + det_v
     # liens vus en direct (même match listé deux fois), sauf si les fiches les contredisent
     for k, x in charger_observes(racine).items():
         if x.get('conflit') or k in lid:
@@ -337,7 +369,7 @@ def appliquer(alias, dossier, racine):
         print(f"::warning::liens par identifiant non calculés : {type(e_).__name__}")
         lii, det_i = {}, []
     for k, v in lii.items():
-        if k not in lid:
+        if k not in lid and lid.get(v, v) != k:            # 582 : jamais à rebours d'une paire validée
             lid[k] = lid.get(v, v)
             detail.append(next(d for d in det_i if E.cle(d['alias']) == k))
     tout = dict(alias)
