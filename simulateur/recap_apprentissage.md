@@ -1,6 +1,6 @@
 # Récapitulatif de l’apprentissage — 2026-W49
 
-Généré le 2026-11-30T10:25:14+00:00 · état **a_verifier**.
+Généré le 2026-11-30T11:10:16+00:00 · état **a_verifier**.
 
 > Lecture seule des rapports hebdomadaires. Les populations restent séparées ; aucune adoption nouvelle n’est déclenchée par ce document et aucun gain de ROI n’est déduit.
 
@@ -57,7 +57,7 @@ Direct : **1812** pronostics sur **6** semaine(s). Rejoué : **6909** pronostics
 - **Promotions retenues** : aucune.
 - **Promotions différées** : aucune.
 - **Dérive** : surveillance, sur 1808 matchs ; alertes : aucune.
-- **Empreinte du champion** : `48bd8c2c585a16379316698ef5cf1bee725639c43983796b21ef1f51d9ca6063`.
+- **Empreinte du champion** : `029f31f7286cc698da886a1a00d36ab374adf83de3e7ac6f1cfb47f830cce9fd`.
 - **Sources manquantes** : aucune.
 
 Ce récapitulatif décrit l’apprentissage et ses contrôles. Il ne constitue ni une preuve prospective supplémentaire ni une promesse d’amélioration future des vainqueurs, des scores ou du ROI.
