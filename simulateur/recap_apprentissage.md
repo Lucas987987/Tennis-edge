@@ -1,15 +1,15 @@
 # Récapitulatif de l’apprentissage — 2026-W49
 
-Généré le 2026-11-30T14:42:06+00:00 · état **a_verifier**.
+Généré le 2026-11-30T14:42:27+00:00 · état **a_verifier**.
 
 > Lecture seule des rapports hebdomadaires. Les populations restent séparées ; aucune adoption nouvelle n’est déclenchée par ce document et aucun gain de ROI n’est déduit.
 
 ## En bref
 
 - **Facteurs adoptés** : Adversaires communs, Conditions, Contexte du tournoi, dotation, Durée, Face-à-face, Forme et fatigue, Matchup, Morphologie, Points importants, Pression, Profil de réaction, Styles, Vitesse du court, voyage.
-- **Candidats encore en attente** : Aucun.
-- **Apprentissage sur nos propres pronostics** : non_adopte — 1884/400 matchs documentés ; en attente : 6 nouveaux matchs depuis le dernier jugement (il en faut 30)
-- **Pronostics récents évalués** : 1880 matchs ; exactitude de la combinaison 67.23 %.
+- **Candidats encore en attente** : Match Charting.
+- **Apprentissage sur nos propres pronostics** : non_adopte — 1898/400 matchs documentés ; en attente : 20 nouveaux matchs depuis le dernier jugement (il en faut 30)
+- **Pronostics récents évalués** : 1808 matchs ; exactitude de la combinaison 66.87 %.
 - **Dérive** : surveillance ; 0 alerte(s).
 - **Champion modifié cette semaine** : oui.
 
@@ -56,8 +56,8 @@ Direct : **1884** pronostics sur **7** semaine(s). Rejoué : **6982** pronostics
 - **Gouvernance** : a_verifier.
 - **Promotions retenues** : aucune.
 - **Promotions différées** : aucune.
-- **Dérive** : surveillance, sur 1880 matchs ; alertes : aucune.
-- **Empreinte du champion** : `58141397e932eae3baa81f47fa08dea2bd5643ab9738e9788faef3f24723ae71`.
+- **Dérive** : surveillance, sur 1808 matchs ; alertes : aucune.
+- **Empreinte du champion** : `95cad64ac0857809f4b1af91ef0734f7bb365daefc9321e14b12289ff78993e3`.
 - **Sources manquantes** : aucune.
 
 Ce récapitulatif décrit l’apprentissage et ses contrôles. Il ne constitue ni une preuve prospective supplémentaire ni une promesse d’amélioration future des vainqueurs, des scores ou du ROI.
