@@ -105,7 +105,8 @@ jobs:
                                'parse_mode': 'HTML',
                                'disable_web_page_preview': True}).encode(),
               headers={'Content-Type': 'application/json'})
-          print(urllib.request.urlopen(req, timeout=30).read()[:200])
+          r = urllib.request.urlopen(req, timeout=30)          # 593 : jamais la réponse de Telegram dans le journal public
+          print('Telegram : envoyé' if r.status == 200 else f'Telegram : HTTP {r.status}')
           PY
 
       # 393 : la sortie complète va au coffre privé (un artefact de dépôt public est public)
