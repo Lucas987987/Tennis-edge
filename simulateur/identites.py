@@ -61,6 +61,37 @@ VALIDES = [
     ('Joao Cunha Cunha', 'João Cunha'),                 # nom de famille répété par la source
     ('William Mroz Mroz', 'William Mroz'),              # nom de famille répété par la source
     ('Jialin Hu', 'Jia Hu'),
+    # 30/11/2026 (paquet 583) — paires « prénoms proches » du contrôle, relues lot par lot et validées par Lucas
+    ('Darya Khomutsianskaya', 'Daria Khomutsianskaya'),
+    ('Jacqueline Nylander Altelius', 'Jacquline Nylander Altelius'),
+    ('Anastasia Grechkina', 'Anastasiia Grechkina'),
+    ('Teimuraz Gabashvili', 'Teymuraz Gabashvili'),
+    ('Nađa Mladenović', 'Nadja Mladenovic'),
+    ('Yubrani Banerjee', 'Yubarani Banerjee'),
+    ('Bekkhan Atlangeriev', 'Bekhan Atlangeriev'),
+    ('Anna Hertel', 'Ania Hertel'),
+    ('Lakshit Sood', 'Lakshilt Sood'),
+    ('Mariem Makhlouf', 'Meriem Makhlouf'),
+    ('Aleksandra Melnikova', 'Alexandra Melnikova'),
+    ('Willliam Mirarchi', 'William Mirarchi'),
+    ('Alexandr Cozbinov', 'Alexander Cozbinov'),
+    ('Maria Paula Manrique', 'Maraia Paula Manrique'),
+    ('Gabriela Agra Amorim', 'Garbiela Agra Amorim'),
+    ('Kento Tagashira', 'Kent Tagashira'),
+    ('Anastasiia Stepina', 'Anastasia Stepina'),
+    ('Lucia Hradecka', 'Lucie Hradecka'),
+    ('Mako Ninomiya', 'Makoto Ninomiya'),
+    ('Yasmin Mansouri', 'Yasmine Mansouri'),
+    # lot 4 : Lucas, « je te fais confiance, valide tout » — seulement les variantes d'orthographe sûres ; frères, sœurs,
+    # homme / femme et noms courts trop courants restent séparés (voir controle_doublons_noms.json)
+    ('E. Moreno Sandoval', 'Eric Moreno Sandoval'),
+    ('Anastasiia Khrustaleva', 'Anastasiya Khrustaleva'),
+    ('Taisiya Pachkaleva', 'Taisya Pachkaleva'),
+    ('Daria Monakhova', 'Dariia Monakhova'),
+    ('Anna Marthe Keuya', 'Anne Marthe Keuya'),
+    ('Mohamad Khoshkholgh', 'Mohammad Khoshkholgh'),
+    ('Borja Fernandez Couto Goi', 'B. Fernandez Couto Goi'),
+    ('Bienvenue Bolangi', 'Bienvenu Bolangi'),
 ]
 
 
