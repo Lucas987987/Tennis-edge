@@ -1,0 +1,253 @@
+{
+ "genere_le": "2026-11-30T19:38:44+00:00",
+ "paquet": 588,
+ "regle": "LE 30/11/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée :\n  Deux historiques, mêmes réglages des profils que la production (simulateur/choix_simulation.json) :\n    A (en place)  : l'archive jusqu'à sa fin, puis nos feuilles d'après (sans les doublons de fin d'archive, 587) ;\n    B (candidat)  : l'historique B de l'étude 531 (simulateur/nos_donnees.py : l'archive avant 2023 — Challenger 2024 —\n                    et l'ITF ; nos feuilles ensuite), puis nos feuilles d'après.\n  Matchs jugés : les mêmes que l'étude 531 (présents dans les deux sources, même vainqueur, ATP / WTA / Challenger),\n  avec la feuille réelle du match (nos feuilles : la même vérité pour A et B).\n  Pour chaque joueur, son profil d'avant le match (tournois finis avant le jour du match) donne cinq taux au service :\n  % de 1re balle (f), aces par 1re balle (a), points gagnés derrière la 1re (w1), doubles fautes par 2e balle (d),\n  points gagnés quand la 2e est jouée (w2j). Mesure : log loss PAR BALLE de chaque taux face aux comptes réels du\n  match. Un joueur n'est jugé que si son profil compte au moins 100 balles de service effectives dans A ET dans B.\n  Apprentissage : du 01/07/2023 (Challenger : 01/07/2024) au 31/12/2024. Jugement : du 01/01/2025 au 31/05/2026.\n  Décision (non-infériorité : le changement vient de la licence) : B remplace A si, pour chaque taux et chaque circuit\n  avec au moins 1 000 matchs jugés, B n'est pas pire de plus de 0,001 par balle sur le jugement ET sur l'apprentissage.\n  Sinon on garde A, et le rapport dit où B perd. Un circuit sous 1 000 matchs jugés ne décide rien.\n  Les styles descriptifs (affichés seulement, sans effet sur le %) suivront la même décision.\nAucune cote. Seuls des comptes et des log loss sont affichés.",
+ "matchs_juges": 33657,
+ "vainqueurs_en_desaccord": 58,
+ "comparaison": {
+  "apprentissage": {
+   "ATP": {
+    "a": {
+     "n": 3842,
+     "balles": 396467,
+     "ll_A": 0.36277,
+     "ll_B": 0.3626,
+     "ecart": -0.00017
+    },
+    "d": {
+     "n": 3842,
+     "balles": 225962,
+     "ll_A": 0.30812,
+     "ll_B": 0.30795,
+     "ecart": -0.00017
+    },
+    "f": {
+     "n": 3842,
+     "balles": 622429,
+     "ll_A": 0.65349,
+     "ll_B": 0.65311,
+     "ecart": -0.00037
+    },
+    "w1": {
+     "n": 3842,
+     "balles": 396467,
+     "ll_A": 0.59529,
+     "ll_B": 0.59527,
+     "ecart": -1e-05
+    },
+    "w2j": {
+     "n": 3840,
+     "balles": 204687,
+     "ll_A": 0.68454,
+     "ll_B": 0.68467,
+     "ecart": 0.00013
+    }
+   },
+   "CH": {
+    "a": {
+     "n": 3715,
+     "balles": 317943,
+     "ll_A": 0.30737,
+     "ll_B": 0.30672,
+     "ecart": -0.00065
+    },
+    "d": {
+     "n": 3715,
+     "balles": 200683,
+     "ll_A": 0.33612,
+     "ll_B": 0.33581,
+     "ecart": -0.00031
+    },
+    "f": {
+     "n": 3715,
+     "balles": 518626,
+     "ll_A": 0.66536,
+     "ll_B": 0.66508,
+     "ecart": -0.00027
+    },
+    "w1": {
+     "n": 3715,
+     "balles": 317943,
+     "ll_A": 0.61849,
+     "ll_B": 0.61845,
+     "ecart": -5e-05
+    },
+    "w2j": {
+     "n": 3715,
+     "balles": 179264,
+     "ll_A": 0.68663,
+     "ll_B": 0.68667,
+     "ecart": 4e-05
+    }
+   },
+   "WTA": {
+    "a": {
+     "n": 4611,
+     "balles": 418206,
+     "ll_A": 0.199,
+     "ll_B": 0.19876,
+     "ecart": -0.00024
+    },
+    "d": {
+     "n": 4611,
+     "balles": 232803,
+     "ll_A": 0.40692,
+     "ll_B": 0.40647,
+     "ecart": -0.00045
+    },
+    "f": {
+     "n": 4611,
+     "balles": 651009,
+     "ll_A": 0.64789,
+     "ll_B": 0.64725,
+     "ecart": -0.00064
+    },
+    "w1": {
+     "n": 4611,
+     "balles": 418206,
+     "ll_A": 0.66031,
+     "ll_B": 0.66034,
+     "ecart": 3e-05
+    },
+    "w2j": {
+     "n": 4607,
+     "balles": 199118,
+     "ll_A": 0.69145,
+     "ll_B": 0.69159,
+     "ecart": 0.00014
+    }
+   }
+  },
+  "jugement": {
+   "ATP": {
+    "a": {
+     "n": 3805,
+     "balles": 386254,
+     "ll_A": 0.36857,
+     "ll_B": 0.36838,
+     "ecart": -0.00019
+    },
+    "d": {
+     "n": 3805,
+     "balles": 221940,
+     "ll_A": 0.31008,
+     "ll_B": 0.30996,
+     "ecart": -0.00012
+    },
+    "f": {
+     "n": 3805,
+     "balles": 608194,
+     "ll_A": 0.65431,
+     "ll_B": 0.65397,
+     "ecart": -0.00034
+    },
+    "w1": {
+     "n": 3805,
+     "balles": 386254,
+     "ll_A": 0.59288,
+     "ll_B": 0.59279,
+     "ecart": -9e-05
+    },
+    "w2j": {
+     "n": 3805,
+     "balles": 200854,
+     "ll_A": 0.68441,
+     "ll_B": 0.68452,
+     "ecart": 0.00011
+    }
+   },
+   "CH": {
+    "a": {
+     "n": 11334,
+     "balles": 999737,
+     "ll_A": 0.29274,
+     "ll_B": 0.29205,
+     "ecart": -0.00068
+    },
+    "d": {
+     "n": 11334,
+     "balles": 596941,
+     "ll_A": 0.33348,
+     "ll_B": 0.33315,
+     "ecart": -0.00033
+    },
+    "f": {
+     "n": 11334,
+     "balles": 1596678,
+     "ll_A": 0.65885,
+     "ll_B": 0.65834,
+     "ecart": -0.00051
+    },
+    "w1": {
+     "n": 11334,
+     "balles": 999737,
+     "ll_A": 0.6241,
+     "ll_B": 0.62401,
+     "ecart": -9e-05
+    },
+    "w2j": {
+     "n": 11334,
+     "balles": 533875,
+     "ll_A": 0.68732,
+     "ll_B": 0.68735,
+     "ecart": 3e-05
+    }
+   },
+   "WTA": {
+    "a": {
+     "n": 5805,
+     "balles": 538375,
+     "ll_A": 0.19342,
+     "ll_B": 0.19314,
+     "ecart": -0.00028
+    },
+    "d": {
+     "n": 5805,
+     "balles": 284934,
+     "ll_A": 0.41035,
+     "ll_B": 0.40991,
+     "ecart": -0.00043
+    },
+    "f": {
+     "n": 5805,
+     "balles": 823309,
+     "ll_A": 0.64255,
+     "ll_B": 0.64134,
+     "ecart": -0.00122
+    },
+    "w1": {
+     "n": 5805,
+     "balles": 538375,
+     "ll_A": 0.66429,
+     "ll_B": 0.66421,
+     "ecart": -8e-05
+    },
+    "w2j": {
+     "n": 5770,
+     "balles": 243200,
+     "ll_A": 0.69179,
+     "ll_B": 0.69202,
+     "ecart": 0.00023
+    }
+   }
+  }
+ },
+ "verdict": "profils de service sur nos feuilles depuis 2023",
+ "detail": {
+  "ATP f": "B pas pire",
+  "ATP a": "B pas pire",
+  "ATP w1": "B pas pire",
+  "ATP d": "B pas pire",
+  "ATP w2j": "B pas pire",
+  "WTA f": "B pas pire",
+  "WTA a": "B pas pire",
+  "WTA w1": "B pas pire",
+  "WTA d": "B pas pire",
+  "WTA w2j": "B pas pire",
+  "CH f": "B pas pire",
+  "CH a": "B pas pire",
+  "CH w1": "B pas pire",
+  "CH d": "B pas pire",
+  "CH w2j": "B pas pire"
+ }
+}
