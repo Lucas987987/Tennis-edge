@@ -1317,6 +1317,31 @@ def compacter(doc, p_min=DISTRIBUTION_P_MIN):
     return doc
 
 
+# 29/11/2026 (paquet 574, Lucas : « Bruno (2002) Oliveira ») — la source des matchs ajoute parfois l'année de naissance
+# au milieu du nom pour séparer deux homonymes. Elle est retirée des noms AFFICHÉS (home, away) du site seulement :
+# l'identifiant du match (uid) et la chaîne ne changent pas (l'algo reconnaissait déjà le joueur : elo.cle ignore
+# l'année).
+ANNEE_NOM = re.compile(r'\s*\((?:19|20)\d{2}\)\s*')
+
+
+def nom_affiche(n):
+    return re.sub(r'\s+', ' ', ANNEE_NOM.sub(' ', n)).strip() if isinstance(n, str) and ANNEE_NOM.search(n) else n
+
+
+def noms_affiches(x):
+    """Dans tout le document du site, les valeurs « home » et « away » sans l'année de naissance."""
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if k in ('home', 'away') and isinstance(v, str):
+                x[k] = nom_affiche(v)
+            else:
+                noms_affiches(v)
+    elif isinstance(x, list):
+        for v in x:
+            noms_affiches(v)
+    return x
+
+
 def main(argv):
     racine = argv[1] if len(argv) > 1 else os.path.join(ICI, '..')
     global RECALAGE_STATS
@@ -1328,7 +1353,7 @@ def main(argv):
     except Exception as e:  # noqa: BLE001
         print(f'::warning::recalage des statistiques non lu : {type(e).__name__}: {e}')
         RECALAGE_STATS = None
-    doc = construire(racine)
+    doc = noms_affiches(construire(racine))
     from validation_vitrine import valider
     valider(doc, int(os.environ.get('SIMULATIONS', '20000')))
     compacter(doc)

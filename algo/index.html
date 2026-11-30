@@ -2218,7 +2218,8 @@ function qaCatalogue(m){
   const Q = [], add = (id, theme, lib, rep, o) => Q.push(Object.assign({ id, theme, lib, rep }, o || {}));
   const pj = j => j === 0 ? m.p_home : 1 - m.p_home;
   // — le match
-  if (m.p_home != null) add('gagne', 'match', {fr:'gagne le match', en:'wins the match'}, j => ({ p: pj(j) }));
+  // 574 : même cote juste que la fiche (calculée sur le % non arrondi), au lieu de 1 / % arrondi (6,76 contre 6,77)
+  if (m.p_home != null) add('gagne', 'match', {fr:'gagne le match', en:'wins the match'}, j => ({ p: pj(j), cj: (m.cotes_justes || [])[j] || null }));
   if (Z) {
     add('deux', 'match', {fr:'gagne sans perdre de set', en:'wins without dropping a set'}, j => ({ p: Z.j[j].deux }));
     add('un_set', 'match', {fr:'gagne au moins un set', en:'wins at least one set'}, j => ({ p: Z.j[j].un_set }));
@@ -2325,7 +2326,7 @@ function brancherQuestion(m){
     const note = (o.histo ? `<p class="qa-note">${esc(fr ? 'Historique : il ne change pas le % de ce match.' : 'History: it does not change this match’s %.')}</p>` : '')
       + (x && x.avant ? `<p class="qa-note">${esc(fr ? 'Réponse d’avant le match : elle n’est pas recalculée en direct.' : 'Pre-match answer: not recomputed live.')}</p>` : '')
       + (o.live ? `<p class="qa-note">${esc(fr ? `Depuis le score actuel : ${fmt(o.live)} fins de match rejouées avec le même moteur que le % en direct.` : `From the current score: ${fmt(o.live)} match endings replayed with the same engine as the live %.`)}</p>` : '');
-    if (o.p != null) { const v = o.p; r.innerHTML = (o.connu ? `<b>${esc(o.connu)}</b>` : t('qa_rep', pc0(v), odds(v > .001 ? Math.round(100 / v) / 100 : null)))
+    if (o.p != null) { const v = o.p; r.innerHTML = (o.connu ? `<b>${esc(o.connu)}</b>` : t('qa_rep', pc0(v), odds(o.cj && !o.live ? o.cj : v > .001 ? Math.round(100 / v) / 100 : null)))
       + (o.si ? `<p class="qa-note">${esc(fr ? `Parmi les simulations où ${o.il} perd le 1er set.` : `Among simulations where ${o.he} loses the 1st set.`)}</p>` : '') + note; return; }
     r.innerHTML = (o.txt || '—') + note;
   };
@@ -2905,7 +2906,9 @@ function postX(m, court_){
 function donneesResultat(m){
   const uid = m.uid, N = (m.simulation && m.simulation.sets_gagnants) || 2;
   const r = !LIVE.par_uid[uid] ? LIVE.vus[uid] : null, st = LIVE.stats[uid];
-  if (r && st && st.o && st.o.stats){
+  const b = D.apres_match && D.apres_match[uid], R = b && b.reel;
+  // 574 : le score archivé d'abord ; le direct seulement sans archive, et si ses sets finis sont possibles
+  if (!(R && R.gagnant && R.score) && r && st && st.o && st.o.stats && setsValides((cotesLive(r).h.sets || []), (cotesLive(r).a.sets || []))){
     const {h, a} = cotesLive(r), SH = h.sets || [], SA = a.sets || [];
     let wh = 0, wa = 0;
     SH.forEach((g_, i) => { const x = +g_ || 0, y = +SA[i] || 0; if (x > y) wh++; else if (x < y) wa++; });
@@ -2919,7 +2922,6 @@ function donneesResultat(m){
           premiere_pct: fs && +fs[2*i+1] ? 100 * (+fs[2*i] || 0) / (+fs[2*i+1]) : null })) };
     }
   }
-  const b = D.apres_match && D.apres_match[uid], R = b && b.reel;
   if (R && R.gagnant && R.score){
     const F = R.feuille || [];
     return { source: 'bilan', gagnant: R.gagnant === 'home' ? 0 : 1, sets: R.sets, score: R.score,
@@ -4601,6 +4603,30 @@ function memeJoueur(a,b){ const A=motsNom(a); for (const w of motsNom(b)) if (A.
 // au lieu d'apparaître comme un nouveau match.
 const STATUTS_INTERROMPUS = ['interrupted', 'suspended', 'delayed'];
 function estInterrompu(x){ return !!(x && (x.interrompu || (x.statut && STATUTS_INTERROMPUS.includes(x.statut.type)))); }
+// 574 (Lucas : Oliveira – Hernandez Ramirez affiché 4-5 3-6 « Terminé », vrai score 6-3 6-3) — un match TERMINÉ prend
+// le score archivé par la chaîne des résultats dès qu'il existe (apres_match) : le score du flux en direct peut garder
+// un set faux. Score archivé : vu du premier joueur de la fiche, comme sur le site.
+function scoreArchive(m){
+  const b = D && D.apres_match && D.apres_match[m.uid], R = b && b.reel;
+  if (!R || !R.score) return null;
+  const P = String(R.score).trim().split(/\s+/).map(x => /^(\d+)-(\d+)/.exec(x)).filter(Boolean);
+  return P.length ? { h: P.map(x => +x[1]), a: P.map(x => +x[2]) } : null;
+}
+// un set fini (tous sauf le dernier, qui peut être un abandon) : 6 jeux et 2 d'écart, ou 7-5, ou 7-6
+function setsValides(SH, SA){
+  for (let i = 0; i < SH.length - 1; i++){
+    const g = +SH[i] || 0, o = +SA[i] || 0, M = Math.max(g, o), n = Math.min(g, o);
+    if (!(M >= 6 && (M - n >= 2 || (M === 7 && n >= 5)))) return false;
+  }
+  return true;
+}
+function corrigerFin(m, r){
+  const x = r.x, fin = x && (x.gagnant || (x.statut && x.statut.type === 'finished'));
+  const ar = fin ? scoreArchive(m) : null;
+  if (!ar) return r;
+  const [sh, sa] = r.inverse ? [ar.a, ar.h] : [ar.h, ar.a];
+  return { ...r, x: { ...x, score_home: { ...(x.score_home || {}), sets: sh, tb: [] }, score_away: { ...(x.score_away || {}), sets: sa, tb: [] } } };
+}
 function relierLive(matchs){
   const out = {};
   for (const m of (D && D.matchs) || []) {
@@ -4608,8 +4634,8 @@ function relierLive(matchs){
     for (const x of matchs) {
       const commence = estInterrompu(x) || ((x.score_home && x.score_home.sets) || []).length > 0;
       if (x.debut && Math.abs(x.debut*1000 - t0) > (commence ? 40 : 8)*3600e3) continue;
-      if (memeJoueur(m.home,x.home) && memeJoueur(m.away,x.away)) { out[m.uid] = {x, inverse:false}; break; }
-      if (memeJoueur(m.home,x.away) && memeJoueur(m.away,x.home)) { out[m.uid] = {x, inverse:true}; break; }
+      if (memeJoueur(m.home,x.home) && memeJoueur(m.away,x.away)) { out[m.uid] = corrigerFin(m, {x, inverse:false}); break; }
+      if (memeJoueur(m.home,x.away) && memeJoueur(m.away,x.home)) { out[m.uid] = corrigerFin(m, {x, inverse:true}); break; }
     }
   }
   return out;
