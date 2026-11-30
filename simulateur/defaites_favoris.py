@@ -22,7 +22,9 @@ Pour chaque match jugé (Tennis_Edge_Lab/live/pronostics_resultats.json) où le 
     annonce_serre      favori à moins de 60 % ;
     favori_peu_documente / outsider_peu_documente   moins de 30 matchs connus de l'algo ;
     fiabilite_fragile  fiabilité « fragile » annoncée ;
-    modeles_desaccord  la simulation ou le modèle des statistiques donnaient l'autre joueur gagnant ;
+    simulation_contre  la simulation donnait l'autre joueur gagnant ;
+    stats_contre       la version « stats » (l'Elo) donnait l'autre joueur gagnant (30/11/2026, paquet 590 : les deux
+                       cas séparés — en direct, presque tout l'écart vient de celui-ci ; piste jugée par le suivi 383) ;
     fatigue            le favori avait joué au moins 60 minutes de plus que l'adversaire les 3 jours d'avant (nos feuilles).
 
 APPRENDRE : pour chaque repère connu avant le match, on compte sur TOUS les favoris (gagnés et perdus) le % annoncé
@@ -46,7 +48,7 @@ JOURS_LISTE = 30
 MAX_LISTE = 200
 SERVICE = ('premiere_pct', 'gagnes_1re_pct', 'gagnes_2e_pct', 'jeux_service_gagnes_pct')
 AVANT_MATCH = ('annonce_serre', 'favori_peu_documente', 'outsider_peu_documente', 'fiabilite_fragile',
-               'modeles_desaccord', 'fatigue')
+               'simulation_contre', 'stats_contre', 'fatigue')
 
 
 def _sets(score):
@@ -114,15 +116,12 @@ def avant_match(m, cote, p_fav, minutes=None):
     fi = m.get('fiabilite') or {}
     if fi.get('niveau') == 'fragile':
         out['fiabilite_fragile'] = {'criteres': fi.get('fragile_criteres') or []}
-    autres = {}
-    ps = m.get('p_simulation')
+    ps = m.get('p_simulation')                    # % donné AU FAVORI par le modèle qui s'y oppose
     if isinstance(ps, (int, float)) and ps != 0.5 and (ps > 0.5) != (cote == 'home'):
-        autres['simulation'] = round(ps if cote == 'home' else 1 - ps, 3)
+        out['simulation_contre'] = {'favori': round(ps if cote == 'home' else 1 - ps, 3)}
     pst = (((m.get('premier') or {}).get('stats')) or {}).get('p_home')
     if isinstance(pst, (int, float)) and pst != 0.5 and (pst > 0.5) != (cote == 'home'):
-        autres['statistiques'] = round(pst if cote == 'home' else 1 - pst, 3)
-    if autres:
-        out['modeles_desaccord'] = autres          # % donné AU FAVORI par chaque modèle en désaccord
+        out['stats_contre'] = {'favori': round(pst if cote == 'home' else 1 - pst, 3)}
     jour = _jour(m.get('debut'))
     mf, mo = _minutes_avant(minutes, m.get(cote), jour), _minutes_avant(minutes, m.get(autre), jour)
     if mf is not None and mo is not None and mf - mo >= FATIGUE_MIN:
