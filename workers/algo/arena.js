@@ -67,7 +67,15 @@ export const vueFoule = (f) => (f && (f.h + f.a) > 0 ? { n: f.h + f.a, home: f.h
 export const pseudoParDefaut = (id) => 'Joueur ' + String(id || '').slice(-4).toUpperCase();
 
 const mots = (n) => new Set(String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/[\s-]+/).filter((w) => w.length >= 2));
-export const memeJoueur = (a, b) => { const A = mots(a); for (const w of mots(b)) if (A.has(w)) return true; return false; };
+// 30/11/2026 (paquet 575, Lucas : Ficovich – Jarry de 19 h 30 noté « Jarry vainqueur » dès le matin) — avant, UN mot
+// commun suffisait : « Juan » et « Nicolas » reliaient n'importe quel match terminé entre un Juan et un Nicolas.
+// Maintenant : un mot du NOM de famille (tout sauf le premier mot du nom du site) ; le premier mot ne compte que si la
+// source n'écrit qu'un mot (« Wu Y. », nom de famille en tête). a = nom du site, b = nom de la source.
+export const memeJoueur = (a, b) => {
+  const A = [...mots(a)], B = mots(b), premier = String(a || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[\s-]+/)[0];
+  for (const w of A) if (B.has(w) && (w !== premier || A.length === 1 || B.size === 1)) return true;
+  return false;
+};
 const ABANDON = /retir|walk ?over|w\/o|default|abandon|forfait/i;
 // 557 : un match du défi pas encore noté, vu terminé dans le direct → noté tout de suite (provisoire)
 export function noterEnDirect(passes, termines, pct) {
@@ -76,7 +84,9 @@ export function noterEnDirect(passes, termines, pct) {
     const t0 = tUtc(x);
     for (const f of termines || []) {
       if (!f || !f.gagnant || ABANDON.test(String((f.statut && f.statut.texte) || ''))) continue;
-      if (f.debut && Number.isFinite(t0) && Math.abs(f.debut * 1000 - t0) > 40 * 3600e3) continue;
+      // 575 : un match terminé qui a commencé plus de 6 h AVANT l'heure prévue n'est pas celui du défi (un match retardé,
+      // lui, commence après l'heure prévue : jusqu'à 40 h, comme avant)
+      if (f.debut && Number.isFinite(t0) && (f.debut * 1000 < t0 - 6 * 3600e3 || f.debut * 1000 - t0 > 40 * 3600e3)) continue;
       const droit = memeJoueur(x.home, f.home) && memeJoueur(x.away, f.away), inverse = memeJoueur(x.home, f.away) && memeJoueur(x.away, f.home);
       if (!droit && !inverse) continue;
       const g = droit ? f.gagnant : (f.gagnant === 'home' ? 'away' : 'home');

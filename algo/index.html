@@ -4596,7 +4596,13 @@ function matchsFiltres(){
 const LIVE = { par_uid: {}, vus: {}, minuterie: null, moteurs: {}, stats: {}, attente: {}, formes: {}, reeval: {}, essai: {}, points: {}, cal: {}, ouverts: {}, tousPoints: false, filSt: {}, filTout: false };
 function motsNom(n){ return new Set(String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
   .replace(/[^a-z\s-]/g,' ').split(/[\s-]+/).filter(w=>w.length>=2)); }
-function memeJoueur(a,b){ const A=motsNom(a); for (const w of motsNom(b)) if (A.has(w)) return true; return false; }
+// 30/11/2026 (paquet 575) : un mot du NOM de famille, pas seulement un prénom commun (« Juan », « Nicolas » reliaient
+// des matchs différents) ; le premier mot ne compte que si la source n'écrit qu'un mot (« Wu Y. »). a = site, b = source.
+function memeJoueur(a,b){
+  const A=[...motsNom(a)], B=motsNom(b), premier=String(a||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[\s-]+/)[0];
+  for (const w of A) if (B.has(w) && (w !== premier || A.length === 1 || B.size === 1)) return true;
+  return false;
+}
 // 25/11/2026 (paquet 427, Lucas) : un match commencé puis interrompu (pluie, nuit) est souvent republié par la source des
 // matchs à venir avec l'heure de reprise — la fiche prend alors cette nouvelle heure, à plus de 8 h du début réel.
 // Un match déjà commencé (sets au score) ou interrompu est donc relié jusqu'à 40 h d'écart : il reste dans le direct
