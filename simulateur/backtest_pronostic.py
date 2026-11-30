@@ -478,17 +478,22 @@ def main(argv):
     avec_scores = '--scores' in argv
     dossier = args[0] if args else 'sackmann'
     racine = args[1] if len(args) > 1 else os.path.join(ICI, '..')
-    M = donnees.charger(dossier, 2016)
-    if not M:
+    S = donnees.charger(dossier, 2016)
+    if not S:
         print(f"::error::aucun match Sackmann sous {dossier}")
         return 1
-    fin_sack = max(m['date'] for m in M)
-    table_surf = NR.surfaces_tournois(M)
+    # 30/11/2026 (paquet 585) : NOS FEUILLES à la place de l'archive depuis 2023 (Challenger 2024) — étude du paquet 531,
+    # décision de Lucas ; S = l'archive seule (noms connus, surfaces des tournois, choix des options sur 2023 : inchangés),
+    # M = l'historique rejoué. Retour arrière : NOS_DONNEES=0 (simulateur/nos_donnees.py).
+    import nos_donnees as ND
+    M = ND.historique(S, racine)
+    fin_sack = max(m['date'] for m in S)
+    table_surf = NR.surfaces_tournois(S)
     nous = [x for x in NR.charger(racine, table_surf) if x['date'] > fin_sack + dt.timedelta(days=3)]
     print(f"Sackmann : {len(M)} matchs jusqu'au {fin_sack} · nos matchs ensuite : {len(nous)}", flush=True)
     # Point 3 : un joueur = un classement, quel que soit l'écriture de son nom.
     connus = {}
-    for m in M:
+    for m in S:
         connus.setdefault(E.cle(m['nom_g']), m['nom_g'])
         connus.setdefault(E.cle(m['nom_p']), m['nom_p'])
     fe_rows = resultats_feuilles(racine, fin_sack + dt.timedelta(days=3))
@@ -496,10 +501,10 @@ def main(argv):
     itf_rows = resultats_itf(racine, {m.get('id') for m in fe_rows if m.get('id')})
     print(f"Résultats ITF hommes (resultats_itf/) : {len(itf_rows)} matchs", flush=True)
     base_noms = ({x['home'] for x in nous} | {x['away'] for x in nous}
-                 | {m['nom_g'] for m in fe_rows} | {m['nom_p'] for m in fe_rows})
+                 | {m['nom_g'] for m in fe_rows} | {m['nom_p'] for m in fe_rows} | ND.noms_feuilles(M))
     alias = E.unifier(connus, base_noms)
     # 28/10/2026 : les noms venus SEULEMENT des résultats ITF sont reliés par la règle stricte (audit : fusions à tort)
-    alias.update(lier_itf(M, connus, itf_rows, base_noms))
+    alias.update(lier_itf(S, connus, itf_rows, base_noms))
     # 23/11/2026 (paquet 369) : même joueur sous deux prénoms (« Melios » / « Menelaos » Efstathiou) — même pays, même
     # date de naissance, jamais dans le même tournoi (simulateur/identites.py)
     import identites as ID
@@ -571,7 +576,7 @@ def main(argv):
     # log loss A (ATP/WTA 2024–2026, contre la clôture des mêmes matchs) BAISSE et que la log loss B (nos
     # matchs) ne monte pas de plus de 0,001.
     t3 = time.time()
-    opts, grille = choisir_options(M, cle_c, not retenue.startswith('depart_1500'))
+    opts, grille = choisir_options(S, cle_c, not retenue.startswith('depart_1500'))   # 585 : sur l'archive, comme avant
     print(f"Elo amélioré : options choisies sur 2023 {opts} ({round(time.time() - t3)} s)", flush=True)
     nom3 = retenue + '+elo_ameliore'
     V[nom3] = rejouer(M, nous, td_rows, cle_c, idx, not retenue.startswith('depart_1500'),
@@ -699,6 +704,7 @@ def main(argv):
            'joueurs_relies_nom_different': len(alias),
            'joueurs_reunis_par_identite': len(liens_identite),
            'sackmann_jusqu_au': fin_sack.isoformat(), 'nos_matchs': len(nous),
+           'historique_nos_feuilles_depuis_2023': dict(ND.COMPTES),   # 585
            'resultats_tennis_data_ajoutes': W['td'],
            'A_atp_wta_2024_2026': dict(W['rapA'], periode=f"{DEBUT_A} → {FIN_A}"),
            'B_nos_matchs': dict(W['rapB'], periode=f"{nous[0]['date'] if nous else '—'} → {nous[-1]['date'] if nous else '—'}")}
