@@ -628,7 +628,85 @@ export async function fixerDemande(env, u, formule, maintenant = new Date().toIS
   if (fondateur && !u.fondateur_place) u.fondateur_place = place;
   u.demande = { le: maintenant, formule, montant, fondateur };
   u.historique = [...(u.historique || []).slice(-19), { le: maintenant, demande: `${formule} ${montant}` }];
+  try { await noterARelancer(env, u); } catch (e) { /* la relance retrouvera la demande au prochain rebalayage */ }
   return { montant, fondateur, place, deja: false };
+}
+
+// --------------------------------------------------------------------------------------------- 6. relance à 48 h
+// 30/11/2026 (paquet 579, Lucas : « je n'ai toujours pas reçu le virement de l'abonné qui souhaitait prendre une
+// semaine ; il faut lui envoyer un mail automatiquement si l'accès Plus n'est pas activé sous 48 h ») — chaque heure,
+// une demande d'abonnement de plus de RELANCE_H heures, toujours là (ni payée, ni annulée), sur un compte confirmé
+// sans accès Plus en cours, reçoit UN e-mail de relance (un seul par demande : u.relance_demande = date de la demande),
+// avec les coordonnées du virement, la référence, « déjà payé ? réponds à ce message » et « tu peux annuler ».
+// Lucas est prévenu (alerte du site). Index des demandes à surveiller : comptes/relances_demandes.json (identifiant →
+// date de la demande) ; s'il n'existe pas encore, il est construit une fois en parcourant les comptes.
+export const RELANCE_H = 48;
+const CLE_RELANCES = 'comptes/relances_demandes.json';
+async function noterARelancer(env, u) {
+  if (!env.COFFRE || !u || !u.id || !u.demande) return;
+  const idx = (await lireJson_(env, CLE_RELANCES)) || null;
+  if (!idx) return;                                              // pas encore construit : le premier passage verra la demande
+  idx[u.id] = u.demande.le;
+  await env.COFFRE.put(CLE_RELANCES, JSON.stringify(idx));
+}
+export function mailRelanceDemande(u, c, url) {
+  const fr = u.lang !== 'en', d = u.demande, ref = referenceVirement(u);
+  const lib = fr ? { semaine: '1 semaine', mois: '1 mois', trimestre: '3 mois', annee: '1 an' } : { semaine: '1 week', mois: '1 month', trimestre: '3 months', annee: '1 year' };
+  const m = fr ? eur(d.montant) : '€' + Number(d.montant).toFixed(2);
+  const quand = fr ? dateFr(d.le) : String(d.le || '').slice(0, 10);
+  const banque = c ? (fr ? [`Titulaire : ${c.titulaire || ''}`, `IBAN : ${c.iban}`, ...(c.bic ? [`BIC : ${c.bic}`] : []), `Montant : ${m}`, `Libellé (important) : ${ref}`]
+    : [`Account holder: ${c.titulaire || ''}`, `IBAN: ${c.iban}`, ...(c.bic ? [`BIC: ${c.bic}`] : []), `Amount: ${m}`, `Reference (important): ${ref}`]) : null;
+  const T = fr ? {
+    sujet: 'Ton accès Plus attend ton virement',
+    intro: `Ta demande d'accès Plus du ${quand} (${lib[d.formule]}, ${m}) est bien enregistrée, mais nous n'avons pas encore reçu ton virement : l'accès n'est donc pas ouvert.`,
+    pay: banque ? 'Pour l\'ouvrir, fais un virement :' : `Pour l'ouvrir, fais un virement avec la référence ${ref} dans le libellé.`,
+    deja: `Tu as déjà fait le virement ? Réponds simplement à ce message en indiquant sa date et le libellé utilisé : nous vérifions tout de suite. Sans la référence ${ref} dans le libellé, nous ne pouvons pas le relier à ton compte.`,
+    annuler: "Tu ne veux plus de l'accès Plus ? Annule la demande dans la section Plus : rien n'est dû.",
+    aide: 'Un problème ? Réponds à cet e-mail (support@gamesetalgo.com).' }
+    : {
+    sujet: 'Your Plus access is waiting for your transfer',
+    intro: `Your Plus access request of ${quand} (${lib[d.formule]}, ${m}) is saved, but we have not received your bank transfer yet, so access is not open.`,
+    pay: banque ? 'To open it, make a bank transfer:' : `To open it, make a bank transfer with the reference ${ref}.`,
+    deja: `Already paid? Just reply to this email with the date and the reference you used: we will check right away. Without the reference ${ref}, we cannot link the transfer to your account.`,
+    annuler: "Changed your mind? Cancel the request in the Plus section: nothing is owed.",
+    aide: 'A problem? Reply to this email (support@gamesetalgo.com).' };
+  const html = cadreMail({ lang: fr ? 'fr' : 'en', surtitre: fr ? 'Demande en attente' : 'Pending request', titre: T.sujet, site: url,
+    corps: MAIL_P(ESC(T.intro)) + MAIL_P(ESC(T.pay)) + (banque ? MAIL_BOITE(banque.map(ESC)) : '') + MAIL_FORT(ESC(T.deja)),
+    bouton: { lib: fr ? 'Ouvrir la section Plus' : 'Open the Plus section', url: url.replace(/\/$/, '') + '/#plus' }, pied: [ESC(T.annuler), ESC(T.aide)] });
+  return { sujet: T.sujet, html, texte: [T.intro, T.pay, ...(banque || []), T.deja, T.annuler, T.aide, url].join('\n') };
+}
+export async function relancesDemandes(env, maintenant = Date.now()) {
+  if (!env.COFFRE) return 0;
+  let idx = await lireJson_(env, CLE_RELANCES), change = false, n = 0;
+  if (!idx) {                                                     // une fois : les demandes déjà en cours
+    idx = {}; change = true;
+    let curseur;
+    do {
+      const l = await env.COFFRE.list({ prefix: 'comptes/u/', cursor: curseur, limit: 1000 });
+      for (const o of l.objects || []) {
+        const u = await lire(env, o.key.slice('comptes/u/'.length, -5));
+        if (u && u.id && u.demande && u.demande.le && u.relance_demande !== u.demande.le) idx[u.id] = u.demande.le;
+      }
+      curseur = l.truncated ? l.cursor : undefined;
+    } while (curseur);
+  }
+  const url = String(env.SITE_URL || 'https://gamesetalgo.com');
+  for (const [id, le] of Object.entries(idx)) {
+    if (!(maintenant - Date.parse(le) >= RELANCE_H * 3600e3)) continue;
+    const u = await lire(env, id);
+    delete idx[id]; change = true;
+    if (!u || !u.verifie || !u.demande || u.demande.le !== le || u.relance_demande === le || abonne(u, maintenant)) continue;
+    let m = { ok: false };
+    try { m = await envoyerMail(env, u.email, mailRelanceDemande(u, coordonnees(env), url)); } catch (e) { /* réessayé l'heure suivante */ }
+    if (!m.ok) { idx[id] = le; continue; }
+    u.relance_demande = le;
+    u.historique = [...(u.historique || []).slice(-19), { le: new Date(maintenant).toISOString(), demande: `relance ${RELANCE_H} h envoyée` }];
+    await ecrire(env, u);
+    n++;
+    await alerteAdmin(env, `relance envoyée (demande du ${dateFr(le)} sans virement après ${RELANCE_H} h) : ${PAYANTES[u.demande.formule] || u.demande.formule}, ${eur(u.demande.montant)} · réf. ${referenceVirement(u)} · ${masquer(u.email)}`, u.email);
+  }
+  if (change) await env.COFFRE.put(CLE_RELANCES, JSON.stringify(idx));
+  return n;
 }
 export async function demandeAbonnement(req, env, b) {
   const u = await utilisateur(req, env);
