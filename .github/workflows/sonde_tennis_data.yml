@@ -75,5 +75,6 @@ jobs:
               data=json.dumps({'chat_id': os.environ['TELEGRAM_CHAT_ID'],
                                'text': texte, 'parse_mode': 'HTML'}).encode(),
               headers={'Content-Type': 'application/json'})
-          print(urllib.request.urlopen(req, timeout=30).read()[:120])
+          r = urllib.request.urlopen(req, timeout=30)          # 593 : jamais la réponse de Telegram dans le journal public
+          print('Telegram : envoyé' if r.status == 200 else f'Telegram : HTTP {r.status}')
           PY
