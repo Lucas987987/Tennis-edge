@@ -180,7 +180,7 @@ def main(argv):
     import feuilles as FE
     M = donnees.charger(archive, 2016)
     fin_sack = max(x['date'] for x in M) if M else None
-    Fe = [m for m in FE.charger(racine) if fin_sack is None or m['date'] > fin_sack]
+    Fe = FE.apres_archive(M, FE.charger(racine), racine)     # 587 : sans les matchs déjà dans l'archive
     tout = sorted(M + Fe, key=lambda m: (m['date'], m.get('tour', 0), m.get('num', 0)))
     try:
         with open(os.path.join(racine, 'simulateur', 'elo_etat.json'), encoding='utf-8') as f:

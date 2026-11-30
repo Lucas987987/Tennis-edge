@@ -85,7 +85,7 @@ def matchs(archive, racine, depuis=2015):
     import feuilles as FE
     M = donnees.charger(archive, depuis)
     fin = max(m['date'] for m in M) if M else dt.date(2000, 1, 1)
-    F = [m for m in FE.charger(racine) if m['date'] > fin]
+    F = FE.apres_archive(M, FE.charger(racine), racine)      # 587 : sans les matchs déjà dans l'archive
     try:
         with open(os.path.join(racine, 'simulateur', 'elo_etat.json'), encoding='utf-8') as f:
             alias = dict(E.migrer_etat(json.load(f)).get('alias') or {})

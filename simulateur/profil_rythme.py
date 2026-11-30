@@ -204,7 +204,7 @@ def construire(racine, archive, maintenant=None):
     if not M:
         raise ValueError(f'aucun match Sackmann sous {archive}')
     fin = max(m['date'] for m in M)
-    F = [m for m in FE.charger(racine) if m['date'] > fin]
+    F = FE.apres_archive(M, FE.charger(racine), racine)      # 587 : sans les matchs déjà dans l'archive
     try:
         with open(os.path.join(racine, 'simulateur', 'elo_etat.json'), encoding='utf-8') as f:
             alias = dict(E.migrer_etat(json.load(f)).get('alias') or {})

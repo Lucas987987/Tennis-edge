@@ -162,7 +162,7 @@ def main(argv):
         print(f"::error::aucun match Sackmann sous {dossier}")
         return 1
     fin_sack = max(m['date'] for m in M)
-    F = [m for m in FE.charger(racine) if m['date'] > fin_sack]
+    F = FE.apres_archive(M, FE.charger(racine), racine)      # 587 : sans les matchs déjà dans l'archive
     tout = sorted(M + F, key=lambda m: (m['date'], m['tour'], m['num']))
     print(f"Archive : {len(M)} matchs jusqu'au {fin_sack} · feuilles collectées ensuite : {len(F)} "
           f"({sum(1 for m in F if m.get('detail'))} avec feuille complète)", flush=True)
