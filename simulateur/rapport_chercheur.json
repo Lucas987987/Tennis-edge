@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-11-30T16:35:44+00:00",
+ "genere_le": "2026-11-30T17:30:49+00:00",
  "paquet": 320,
  "regle": "piste par piste et CIRCUIT PAR CIRCUIT : le paramètre est appris sur la période d'apprentissage, puis jugé une seule fois sur la période de jugement. CANDIDATE si : au moins 1 000 matchs jugés concernés ; gain de log loss ≥ 0,001 ; gain ≥ 3,3 erreurs types (seuil plus strict que pour une étude seule, parce que le chercheur teste beaucoup de pistes à la fois) ; et le paramètre réappris sur la période de jugement va dans le MÊME SENS (pente du même côté de 1, décalage du même signe).",
  "periodes": {
