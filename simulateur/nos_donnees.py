@@ -102,6 +102,21 @@ def historique(S, racine, marge_jours=0):
     return out
 
 
+def avec_feuilles_apres(S, racine):
+    """30/11/2026 (paquet 591) — historique des PROFILS DE SERVICE et des STYLES : l'historique B (ci-dessus) puis nos
+    feuilles d'après la fin de l'archive, exactement comme l'étude du paquet 588 (simulateur/etude_profils_nos_donnees.py,
+    verdict du 30/11/2026 : « profils de service sur nos feuilles depuis 2023 »). Retour arrière (NOS_DONNEES=0) ou
+    feuilles anciennes incomplètes : l'archive puis nos feuilles d'après sans les doublons de fin d'archive (paquet 587),
+    comme avant. Renvoie (historique, source)."""
+    import feuilles as FE
+    fin = max(m['date'] for m in S)
+    F = FE.charger(racine)
+    M = historique(S, racine)
+    if COMPTES.get('actif'):
+        return M + [f for f in F if f['date'] > fin], 'nos_feuilles_depuis_2023'
+    return S + FE.apres_archive(S, F, racine), 'archive'
+
+
 def noms_feuilles(M):
     """Noms venus des feuilles dans l'historique (à relier aux noms de l'archive, comme les feuilles d'après)."""
     return {n for m in M if m.get('source') == 'tennisapi' for n in (m.get('nom_g'), m.get('nom_p')) if n}

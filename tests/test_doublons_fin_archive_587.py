@@ -34,7 +34,10 @@ def test_archive_vide_tout_garder():
 
 
 def test_tous_les_lecteurs_passent_par_la_correction():
-    for nom in ('facteurs', 'infos_avant_match', 'profil_rythme', 'profils_service', 'reglage_match_simule',
-                'rapport_desaccords', 'styles_descriptifs', 'styles_jeu', 'vitesse_courts'):
+    for nom in ('facteurs', 'infos_avant_match', 'profil_rythme', 'reglage_match_simule',
+                'rapport_desaccords', 'styles_jeu', 'vitesse_courts'):
         src = open(os.path.join(ICI, '..', 'simulateur', nom + '.py'), encoding='utf-8').read()
         assert 'FE.apres_archive(M, FE.charger(racine), racine)' in src, nom
+    # 591 : profils de service et styles passent par nos_donnees.avec_feuilles_apres (correction 587 en retour arrière)
+    nd = open(os.path.join(ICI, '..', 'simulateur', 'nos_donnees.py'), encoding='utf-8').read()
+    assert 'S + FE.apres_archive(S, F, racine)' in nd
