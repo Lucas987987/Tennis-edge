@@ -351,6 +351,46 @@ def noms_affiches(x):
     return x
 
 
+def noms_unifies(matchs, alias):
+    """30/11/2026 (paquet 588) — un joueur écrit de deux façons dans nos matchs (« Matias Olivero » / « Matias Olivero
+    Vidal », réunis par le classement : alias, identités, fusions validées par Lucas) n'a plus qu'UNE page : chaque
+    match prend le nom le plus fréquent (à égalité : celui du classement, puis l'ordre alphabétique). Renvoie
+    {nom remplacé: nom gardé} ; les matchs sont modifiés sur place (home, away)."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'simulateur'))
+    import elo as E
+    k = lambda n: alias.get(E.cle(n), E.cle(n))  # noqa: E731
+    cpt = collections.Counter(n for m in matchs for n in (m.get('home'), m.get('away')) if isinstance(n, str) and n)
+    par_cle = collections.defaultdict(set)
+    for n in cpt:
+        par_cle[k(n)].add(n)
+    vers = {}
+    for c, noms in par_cle.items():
+        if len(noms) < 2 or not c:
+            continue
+        garde = min(noms, key=lambda n: (-cpt[n], E.cle(n) != c, n))
+        vers.update({n: garde for n in noms if n != garde})
+    for m in matchs:
+        for cote in ('home', 'away'):
+            if m.get(cote) in vers:
+                m[cote] = vers[m[cote]]
+    return vers
+
+
+def redirections(anciens, S):
+    """{adresse d'une ancienne page joueur: adresse de la page actuelle}, en français et en anglais. anciens : {ancien
+    nom affiché: nom affiché aujourd'hui} (année retirée du nom, paquet 574 ; nom réuni, paquet 588). Jamais vers une
+    page absente, jamais une adresse qui est encore une page."""
+    actuelles = set(S.slugs_j.values())
+    out = {}
+    for ancien, nouveau in anciens.items():
+        a, n = slug(ancien), S.slugs_j.get(nouveau)
+        if not a or not n or a == n or a in actuelles:
+            continue
+        for L in LANGUES:
+            out[f"{pre(L)}/joueur/{a}"] = f"{pre(L)}/joueur/{n}"
+    return dict(sorted(out.items()))
+
+
 def matchs_publiables(doc, maintenant=None):
     """Matchs terminés (vainqueur connu), commencés, hors ITF, avec un % annoncé et un identifiant propre."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M')
@@ -1514,7 +1554,7 @@ def _ecrire(dossier, rel, texte):
         f.write(texte)
 
 
-def construire(doc, dossier, maintenant=None, bilans=None, donnees=None):
+def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens=None):
     """Écrit toutes les pages (deux langues) et le plan du site ; renvoie (matchs, joueurs).
     bilans (après match) et donnees (matchs du jour) : pour la « Performance des joueurs » (paquet 438), facultatifs."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M')
@@ -1570,7 +1610,10 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None):
         if x:
             perf[n] = [x['n'], x['annonce_moyen'], x['victoires'], x['fiabilite']]
     _ecrire(dossier, 'joueurs_perf.json', json.dumps(perf, ensure_ascii=False, separators=(',', ':'), sort_keys=True))
-    construire.dernier = {'a_venir': len(S.a_venir), 'matchs': len(S.matchs), 'joueurs': sum(1 for n in S.slugs_j if S.indexable(n)), 'tournois': len(S.editions),
+    # 588 : anciennes adresses des pages joueurs (nom réuni, année retirée) → page actuelle (redirection 301 du worker)
+    R = redirections(anciens or {}, S)
+    _ecrire(dossier, 'redirections.json', json.dumps(R, ensure_ascii=False, separators=(',', ':'), sort_keys=True))
+    construire.dernier = {'redirections': len(R), 'a_venir': len(S.a_venir), 'matchs': len(S.matchs), 'joueurs': sum(1 for n in S.slugs_j if S.indexable(n)), 'tournois': len(S.editions),
                           'semaines': len(S.semaines), 'faces': len(S.faces), 'adresses': len(entrees)}
     return len(S.matchs), construire.dernier['joueurs']
 
@@ -1584,7 +1627,18 @@ def main(argv):
     except (OSError, ValueError):
         print('Pages de référencement : résultats absents, rien de construit.')
         return 0
+    bruts = {n for m in doc.get('matchs') or [] for n in (m.get('home'), m.get('away')) if isinstance(n, str)}
     noms_affiches(doc)                                       # 574 : « Bruno (2002) Oliveira » → « Bruno Oliveira »
+    anciens = {n: nom_affiche(n) for n in bruts if nom_affiche(n) != n}      # 588 : leurs anciennes adresses
+    try:                                                     # 588 : un joueur, une page (noms réunis par le classement)
+        with open(os.path.join(racine, 'simulateur', 'elo_etat.json'), encoding='utf-8') as f:
+            alias_ = json.load(f).get('alias') or {}
+        vers = noms_unifies(doc.get('matchs') or [], alias_)
+        anciens = {a: vers.get(n, n) for a, n in anciens.items()}
+        anciens.update(vers)
+    except Exception as x:  # noqa: BLE001 — jamais bloquant
+        print(f'::warning::noms réunis non appliqués : {type(x).__name__}')
+        alias_, vers = {}, {}
     try:                                                     # 487 : profil de la saison (descriptif)
         PROFILS.update(PSA.profils(racine))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
@@ -1594,10 +1648,17 @@ def main(argv):
         JOUEURS_JEU[:] = jeu_stats.joueurs(racine)
     except Exception as x:  # noqa: BLE001 — jamais bloquant
         print(f'::warning::joueurs à suivre non lus : {type(x).__name__}')
-    construire(doc, dossier, bilans=PJ.lire_bilans(racine), donnees=PJ.lire_donnees(racine))
+    donnees = PJ.lire_donnees(racine)
+    if vers and isinstance(donnees, dict):
+        for m in donnees.get('matchs') or []:
+            for cote in ('home', 'away'):
+                if m.get(cote) in vers:
+                    m[cote] = vers[m[cote]]
+    construire(doc, dossier, bilans=PJ.lire_bilans(racine), donnees=donnees, anciens=anciens)
     x = construire.dernier
     print(f"Pages de référencement : {x['a_venir']} matchs à venir, {x['matchs']} matchs, {x['joueurs']} joueurs, {x['tournois']} tournois, "
-          f"{x['semaines']} semaines, en français et en anglais ; {x['adresses']} adresses dans le plan du site")
+          f"{x['semaines']} semaines, en français et en anglais ; {x['adresses']} adresses dans le plan du site ; "
+          f"{x['redirections']} anciennes adresses redirigées")
     return 0
 
 
