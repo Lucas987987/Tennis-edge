@@ -55,10 +55,9 @@ def prenom_compatible(a, b):
 
 
 def resolveur(etat):
+    """582 : les alias du classement seulement (déjà résolus, identités comprises). Le détail « identites » ne sert plus :
+    il pouvait relier à rebours (« Anchisa Chanta » signalée alors qu'elle était déjà réunie)."""
     alias = dict(etat.get('alias') or {})
-    for x in etat.get('identites') or []:
-        if x.get('alias') and x.get('garde'):
-            alias.setdefault(E.cle(x['alias']), E.cle(x['garde']))
     return lambda n: alias.get(E.cle(n), E.cle(n))
 
 
