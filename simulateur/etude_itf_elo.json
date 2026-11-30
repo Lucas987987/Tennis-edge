@@ -1,41 +1,41 @@
 {
- "genere_le": "2026-11-23T18:32:35+00:00",
+ "genere_le": "2026-11-30T19:34:13+00:00",
  "couverture_itf": 1.0,
  "regle": "Challenger : log loss −0,001 au moins avec l'ITF, ATP + WTA : pas plus de +0,0005 ; deux semaines de suite ; matchs jugés depuis le 01/01/2025 ; rien n'est jugé sous 95 % de jours collectés (fixée le 28/10/2026, avant tout résultat)",
- "matchs_itf": 79794,
- "joueurs_itf": 8437,
+ "matchs_itf": 80167,
+ "joueurs_itf": 8442,
  "challenger": {
-  "n": 23672,
-  "log_loss_sans": 0.629041,
-  "log_loss_avec": 0.609429,
-  "gain": 0.019612,
-  "vainqueurs_sans_pct": 64.8,
-  "vainqueurs_avec_pct": 65.9
+  "n": 23996,
+  "log_loss_sans": 0.629126,
+  "log_loss_avec": 0.608654,
+  "gain": 0.020472,
+  "vainqueurs_sans_pct": 64.7,
+  "vainqueurs_avec_pct": 66.0
  },
  "atp_wta": {
-  "n": 12630,
-  "log_loss_sans": 0.608462,
-  "log_loss_avec": 0.605026,
-  "gain": 0.003436,
-  "vainqueurs_sans_pct": 66.3,
+  "n": 12686,
+  "log_loss_sans": 0.608159,
+  "log_loss_avec": 0.604734,
+  "gain": 0.003425,
+  "vainqueurs_sans_pct": 66.4,
   "vainqueurs_avec_pct": 66.7
  },
  "descriptif": {
   "challenger_peu_vus": {
-   "n": 9422,
-   "log_loss_sans": 0.608932,
-   "log_loss_avec": 0.565401,
-   "gain": 0.043531,
-   "vainqueurs_sans_pct": 67.0,
-   "vainqueurs_avec_pct": 70.1
+   "n": 9638,
+   "log_loss_sans": 0.609903,
+   "log_loss_avec": 0.564462,
+   "gain": 0.045441,
+   "vainqueurs_sans_pct": 66.9,
+   "vainqueurs_avec_pct": 70.2
   },
   "challenger_avec_joueur_itf": {
-   "n": 21802,
-   "log_loss_sans": 0.625482,
-   "log_loss_avec": 0.604365,
-   "gain": 0.021117,
+   "n": 22127,
+   "log_loss_sans": 0.625609,
+   "log_loss_avec": 0.603581,
+   "gain": 0.022028,
    "vainqueurs_sans_pct": 65.3,
-   "vainqueurs_avec_pct": 66.5
+   "vainqueurs_avec_pct": 66.6
   }
  },
  "verdict_semaine": true,
@@ -51,10 +51,10 @@
   },
   "elo_itf_production": {
    "adopte": true,
-   "semaine": "2026-W48",
+   "semaine": "2026-W49",
    "serie_avant": 0,
    "serie": 0,
-   "gain": 0.01961
+   "gain": 0.02047
   },
   "elo_itf_femmes": {
    "adopte": false,
@@ -65,40 +65,40 @@
   },
   "elo_itf_femmes_production": {
    "adopte": true,
-   "semaine": "2026-W48",
+   "semaine": "2026-W49",
    "serie_avant": 0,
    "serie": 0,
-   "gain": 0.00374
+   "gain": 0.00366
   }
  },
  "femmes": {
   "couverture": 1.0,
   "regle": "WTA après la fin de l'archive : log loss −0,001 au moins avec l'ITF femmes, ATP + Challenger pas plus de +0,0005 ; deux semaines de suite (fixée le 28/10/2026)",
-  "matchs_itf_femmes": 18023,
+  "matchs_itf_femmes": 18497,
   "wta": {
-   "n": 2315,
-   "log_loss_sans": 0.589151,
-   "log_loss_avec": 0.585412,
-   "gain": 0.003739,
+   "n": 2350,
+   "log_loss_sans": 0.58872,
+   "log_loss_avec": 0.585064,
+   "gain": 0.003656,
    "vainqueurs_sans_pct": 67.7,
-   "vainqueurs_avec_pct": 68.0
+   "vainqueurs_avec_pct": 67.9
   },
   "atp_challenger": {
-   "n": 8488,
-   "log_loss_sans": 0.60703,
-   "log_loss_avec": 0.60703,
+   "n": 8833,
+   "log_loss_sans": 0.604771,
+   "log_loss_avec": 0.604771,
    "gain": 0.0,
-   "vainqueurs_sans_pct": 66.4,
-   "vainqueurs_avec_pct": 66.4
+   "vainqueurs_sans_pct": 66.6,
+   "vainqueurs_avec_pct": 66.6
   },
   "descriptif": {
    "wta_peu_vues": {
-    "n": 186,
-    "log_loss_sans": 0.584471,
-    "log_loss_avec": 0.568261,
-    "gain": 0.01621,
-    "vainqueurs_sans_pct": 66.1,
-    "vainqueurs_avec_pct": 67.2
+    "n": 190,
+    "log_loss_sans": 0.584056,
+    "log_loss_avec": 0.570821,
+    "gain": 0.013235,
+    "vainqueurs_sans_pct": 66.3,
+    "vainqueurs_avec_pct": 66.8
    }
   },
   "verdict_semaine": true,
