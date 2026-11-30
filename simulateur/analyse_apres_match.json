@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-11-30T21:50:45+00:00",
+ "genere_le": "2026-11-30T22:30:37+00:00",
  "pistes": [
   {
    "groupe": "ATP",
@@ -13,10 +13,10 @@
    "groupe": "TOUS",
    "type": "duree",
    "stat": "fourchette_80",
-   "n": 1566,
+   "n": 1568,
    "prevu_pct": 80.0,
    "reel_pct": 72.7,
-   "z": -7.3
+   "z": -7.2
   },
   {
    "groupe": "ATP",
@@ -30,34 +30,26 @@
    "groupe": "CH",
    "type": "duree",
    "stat": "fourchette_80",
-   "n": 1309,
+   "n": 1311,
    "prevu_pct": 80.0,
    "reel_pct": 73.2,
-   "z": -6.2
+   "z": -6.1
   },
   {
    "groupe": "TOUS",
    "type": "feuille",
    "stat": "premiere_pct",
-   "n": 3182,
-   "biais_prevu_moins_reel": -0.611,
-   "z": -4.5
+   "n": 3186,
+   "biais_prevu_moins_reel": -0.612,
+   "z": -4.6
   },
   {
    "groupe": "TOUS",
    "type": "feuille",
    "stat": "doubles_fautes",
-   "n": 3182,
+   "n": 3186,
    "biais_prevu_moins_reel": 0.147,
    "z": 4.2
-  },
-  {
-   "groupe": "TOUS",
-   "type": "feuille",
-   "stat": "aces",
-   "n": 3182,
-   "biais_prevu_moins_reel": -0.217,
-   "z": -3.9
   },
   {
    "groupe": "WTA",
@@ -66,6 +58,14 @@
    "n": 220,
    "biais_prevu_moins_reel": -2.331,
    "z": -3.9
+  },
+  {
+   "groupe": "TOUS",
+   "type": "feuille",
+   "stat": "aces",
+   "n": 3186,
+   "biais_prevu_moins_reel": -0.215,
+   "z": -3.8
   },
   {
    "groupe": "WTA",
@@ -80,43 +80,43 @@
    "groupe": "CH",
    "type": "feuille",
    "stat": "aces",
-   "n": 2674,
-   "biais_prevu_moins_reel": -0.204,
-   "z": -3.4
+   "n": 2678,
+   "biais_prevu_moins_reel": -0.201,
+   "z": -3.3
   },
   {
    "groupe": "CH",
    "type": "ligne",
    "stat": "total_plus_18.5",
-   "n": 1343,
-   "prevu_pct": 63.5,
-   "reel_pct": 67.5,
+   "n": 1345,
+   "prevu_pct": 63.4,
+   "reel_pct": 67.4,
    "z": 3.2
   },
   {
    "groupe": "CH",
    "type": "ligne",
    "stat": "total_plus_20.5",
-   "n": 1343,
-   "prevu_pct": 48.6,
-   "reel_pct": 52.9,
+   "n": 1345,
+   "prevu_pct": 48.5,
+   "reel_pct": 52.8,
    "z": 3.2
   },
   {
    "groupe": "CH",
    "type": "ligne",
    "stat": "total_plus_19.5",
-   "n": 1343,
+   "n": 1345,
    "prevu_pct": 55.5,
-   "reel_pct": 59.5,
+   "reel_pct": 59.4,
    "z": 3.0
   },
   {
    "groupe": "TOUS",
    "type": "ligne",
    "stat": "total_plus_20.5",
-   "n": 1601,
-   "prevu_pct": 50.3,
+   "n": 1603,
+   "prevu_pct": 50.2,
    "reel_pct": 53.8,
    "z": 2.9
   },
@@ -124,8 +124,8 @@
    "groupe": "TOUS",
    "type": "ligne",
    "stat": "total_plus_18.5",
-   "n": 1601,
-   "prevu_pct": 65.3,
+   "n": 1603,
+   "prevu_pct": 65.2,
    "reel_pct": 68.3,
    "z": 2.7
   },
@@ -141,18 +141,18 @@
    "groupe": "TOUS",
    "type": "ligne",
    "stat": "total_plus_19.5",
-   "n": 1601,
+   "n": 1603,
    "prevu_pct": 57.3,
-   "reel_pct": 60.2,
+   "reel_pct": 60.1,
    "z": 2.4
   },
   {
    "groupe": "CH",
    "type": "ligne",
    "stat": "total_plus_21.5",
-   "n": 1343,
+   "n": 1345,
    "prevu_pct": 43.7,
-   "reel_pct": 46.9,
+   "reel_pct": 46.8,
    "z": 2.4
   },
   {
@@ -176,7 +176,7 @@
    "groupe": "CH",
    "type": "ligne",
    "stat": "total_plus_22.5",
-   "n": 1343,
+   "n": 1345,
    "prevu_pct": 37.7,
    "reel_pct": 40.7,
    "z": 2.3
@@ -193,7 +193,7 @@
    "groupe": "CH",
    "type": "ligne",
    "stat": "total_plus_23.5",
-   "n": 1343,
+   "n": 1345,
    "prevu_pct": 33.6,
    "reel_pct": 36.4,
    "z": 2.2
@@ -202,7 +202,7 @@
    "groupe": "CH",
    "type": "ligne",
    "stat": "set_decisif",
-   "n": 1343,
+   "n": 1345,
    "prevu_pct": 31.5,
    "reel_pct": 34.1,
    "z": 2.1
@@ -211,188 +211,188 @@
  "definition": "Dernier pronostic affiché avant le match contre le résultat. Descriptif : aucune entrée du modèle ; une piste devient un candidat jugé par la règle habituelle (fixée avant résultat).",
  "groupes": {
   "TOUS": {
-   "matchs": 1602,
-   "vainqueurs_pct": 67.4157,
-   "log_loss": 0.5815,
-   "score_dans_top3_pct": 7.8701,
+   "matchs": 1604,
+   "vainqueurs_pct": 67.4564,
+   "log_loss": 0.5808,
+   "score_dans_top3_pct": 7.8603,
    "proba_moyenne_du_score_reel": 0.0096,
-   "proba_moyenne_des_sets_reels": 0.3548,
+   "proba_moyenne_des_sets_reels": 0.3554,
    "duree": {
-    "matchs": 1566,
-    "erreur_moyenne_min": 26.0109,
-    "biais_min": 0.6456,
-    "dans_fourchette_pct": 72.6692,
+    "matchs": 1568,
+    "erreur_moyenne_min": 25.9892,
+    "biais_min": 0.6409,
+    "dans_fourchette_pct": 72.7041,
     "attendu_fourchette_pct": 80
    },
    "lignes": {
     "handicap_favori_1.5": {
-     "n": 1601,
-     "prevu_pct": 63.2,
-     "reel_pct": 63.6,
+     "n": 1603,
+     "prevu_pct": 63.3,
+     "reel_pct": 63.7,
      "reussite_pct": 65.8,
      "ecart_pts": -0.4,
-     "brier": 0.2095,
-     "brier_naif": 0.2314,
+     "brier": 0.2093,
+     "brier_naif": 0.2312,
      "fiabilite": "fiable"
     },
     "handicap_favori_2.5": {
-     "n": 1601,
+     "n": 1603,
      "prevu_pct": 59.1,
-     "reel_pct": 59.4,
+     "reel_pct": 59.5,
      "reussite_pct": 63.4,
      "ecart_pts": -0.3,
-     "brier": 0.2183,
-     "brier_naif": 0.2412,
+     "brier": 0.2181,
+     "brier_naif": 0.2411,
      "fiabilite": "fiable"
     },
     "handicap_favori_3.5": {
-     "n": 1601,
-     "prevu_pct": 52.5,
+     "n": 1603,
+     "prevu_pct": 52.6,
      "reel_pct": 52.5,
-     "reussite_pct": 62.7,
+     "reussite_pct": 62.8,
      "ecart_pts": 0.1,
-     "brier": 0.2241,
+     "brier": 0.2238,
      "brier_naif": 0.2494,
      "fiabilite": "fiable"
     },
     "handicap_favori_4.5": {
-     "n": 1601,
+     "n": 1603,
      "prevu_pct": 43.2,
      "reel_pct": 43.0,
      "reussite_pct": 65.8,
      "ecart_pts": 0.2,
-     "brier": 0.217,
-     "brier_naif": 0.2451,
+     "brier": 0.2168,
+     "brier_naif": 0.2452,
      "fiabilite": "fiable"
     },
     "handicap_favori_5.5": {
-     "n": 1601,
-     "prevu_pct": 33.4,
+     "n": 1603,
+     "prevu_pct": 33.5,
      "reel_pct": 31.8,
-     "reussite_pct": 71.5,
+     "reussite_pct": 71.4,
      "ecart_pts": 1.6,
-     "brier": 0.1937,
-     "brier_naif": 0.2168,
+     "brier": 0.1939,
+     "brier_naif": 0.2169,
      "fiabilite": "fiable"
     },
     "set1_home": {
-     "n": 1601,
+     "n": 1603,
      "prevu_pct": 51.2,
      "reel_pct": 51.5,
      "reussite_pct": 63.8,
      "ecart_pts": -0.3,
-     "brier": 0.2182,
+     "brier": 0.218,
      "brier_naif": 0.2498,
      "fiabilite": "fiable"
     },
     "set_decisif": {
-     "n": 1601,
+     "n": 1603,
      "prevu_pct": 32.5,
      "reel_pct": 34.2,
      "reussite_pct": 65.8,
      "ecart_pts": -1.7,
-     "brier": 0.22,
-     "brier_naif": 0.2251,
+     "brier": 0.2198,
+     "brier_naif": 0.225,
      "fiabilite": "fiable"
     },
     "tie_break": {
-     "n": 1601,
+     "n": 1603,
      "prevu_pct": 30.8,
-     "reel_pct": 30.4,
-     "reussite_pct": 70.0,
+     "reel_pct": 30.3,
+     "reussite_pct": 70.1,
      "ecart_pts": 0.5,
-     "brier": 0.1994,
-     "brier_naif": 0.2114,
+     "brier": 0.1992,
+     "brier_naif": 0.2113,
      "fiabilite": "fiable"
     },
     "total_plus_18.5": {
-     "n": 1601,
-     "prevu_pct": 65.3,
+     "n": 1603,
+     "prevu_pct": 65.2,
      "reel_pct": 68.3,
-     "reussite_pct": 70.8,
+     "reussite_pct": 70.7,
      "ecart_pts": -3.1,
-     "brier": 0.2018,
-     "brier_naif": 0.2164,
+     "brier": 0.202,
+     "brier_naif": 0.2165,
      "fiabilite": "fiable"
     },
     "total_plus_19.5": {
-     "n": 1601,
+     "n": 1603,
      "prevu_pct": 57.3,
-     "reel_pct": 60.2,
+     "reel_pct": 60.1,
      "reussite_pct": 64.8,
      "ecart_pts": -2.9,
-     "brier": 0.2257,
-     "brier_naif": 0.2396,
+     "brier": 0.2255,
+     "brier_naif": 0.2397,
      "fiabilite": "fiable"
     },
     "total_plus_20.5": {
-     "n": 1601,
-     "prevu_pct": 50.3,
+     "n": 1603,
+     "prevu_pct": 50.2,
      "reel_pct": 53.8,
      "reussite_pct": 60.0,
-     "ecart_pts": -3.6,
-     "brier": 0.2355,
-     "brier_naif": 0.2485,
+     "ecart_pts": -3.5,
+     "brier": 0.2353,
+     "brier_naif": 0.2486,
      "fiabilite": "fiable"
     },
     "total_plus_21.5": {
-     "n": 1601,
+     "n": 1603,
      "prevu_pct": 45.4,
-     "reel_pct": 47.7,
+     "reel_pct": 47.6,
      "reussite_pct": 59.1,
      "ecart_pts": -2.2,
-     "brier": 0.2355,
-     "brier_naif": 0.2495,
+     "brier": 0.2353,
+     "brier_naif": 0.2494,
      "fiabilite": "fiable"
     },
     "total_plus_22.5": {
-     "n": 1601,
+     "n": 1603,
      "prevu_pct": 39.2,
-     "reel_pct": 41.3,
-     "reussite_pct": 60.0,
+     "reel_pct": 41.2,
+     "reussite_pct": 60.1,
      "ecart_pts": -2.1,
-     "brier": 0.2331,
-     "brier_naif": 0.2424,
+     "brier": 0.2328,
+     "brier_naif": 0.2423,
      "fiabilite": "fiable"
     },
     "total_plus_23.5": {
-     "n": 1601,
+     "n": 1603,
      "prevu_pct": 34.9,
      "reel_pct": 36.7,
-     "reussite_pct": 63.3,
+     "reussite_pct": 63.4,
      "ecart_pts": -1.8,
-     "brier": 0.2254,
-     "brier_naif": 0.2324,
+     "brier": 0.2251,
+     "brier_naif": 0.2323,
      "fiabilite": "fiable"
     }
    },
    "feuille_biais_prevu_moins_reel": {
     "aces": {
-     "n": 3182,
-     "biais": -0.2173,
-     "erreur_moyenne": 2.3298
+     "n": 3186,
+     "biais": -0.2146,
+     "erreur_moyenne": 2.3292
     },
     "doubles_fautes": {
-     "n": 3182,
-     "biais": 0.1471,
-     "erreur_moyenne": 1.5553
+     "n": 3186,
+     "biais": 0.1467,
+     "erreur_moyenne": 1.5543
     },
     "premiere_pct": {
-     "n": 3182,
-     "biais": -0.6113,
-     "erreur_moyenne": 5.94
+     "n": 3186,
+     "biais": -0.6122,
+     "erreur_moyenne": 5.9376
     },
     "breaks": {
-     "n": 3182,
-     "biais": 0.0387,
-     "erreur_moyenne": 1.3263
+     "n": 3186,
+     "biais": 0.0352,
+     "erreur_moyenne": 1.3285
     }
    },
    "stats": {
     "aces": {
-     "n": 3150,
-     "erreur_moyenne": 2.3298,
-     "biais": -0.2173,
+     "n": 3154,
+     "erreur_moyenne": 2.3292,
+     "biais": -0.2146,
      "dans_fourchette_pct": 79.1,
      "sous_pct": 7.6,
      "dessus_pct": 13.3,
@@ -400,29 +400,29 @@
      "fiabilite": "fiable"
     },
     "doubles_fautes": {
-     "n": 3150,
-     "erreur_moyenne": 1.5553,
-     "biais": 0.1471,
+     "n": 3154,
+     "erreur_moyenne": 1.5543,
+     "biais": 0.1467,
      "dans_fourchette_pct": 82.8,
-     "sous_pct": 7.7,
+     "sous_pct": 7.6,
      "dessus_pct": 9.6,
      "cible_pct": 80,
      "fiabilite": "fiable"
     },
     "premiere_pct": {
-     "n": 3150,
-     "erreur_moyenne": 5.94,
-     "biais": -0.6113,
+     "n": 3154,
+     "erreur_moyenne": 5.9376,
+     "biais": -0.6122,
      "dans_fourchette_pct": 78.9,
-     "sous_pct": 9.0,
-     "dessus_pct": 12.2,
+     "sous_pct": 8.9,
+     "dessus_pct": 12.1,
      "cible_pct": 80,
      "fiabilite": "fiable"
     },
     "breaks": {
-     "n": 3150,
-     "erreur_moyenne": 1.3263,
-     "biais": 0.0387,
+     "n": 3154,
+     "erreur_moyenne": 1.3285,
+     "biais": 0.0352,
      "dans_fourchette_pct": 86.0,
      "sous_pct": 3.9,
      "dessus_pct": 10.1,
@@ -431,19 +431,19 @@
     }
    },
    "desaccord": {
-    "matchs": 1581,
+    "matchs": 1583,
     "desaccords": 327,
     "elo_pct": 58.1,
     "simulation_pct": 41.9,
     "affiche_pct": 54.7,
-    "accord_pct": 71.1,
+    "accord_pct": 71.2,
     "conclusion_possible": true
    },
    "fantome": {
-    "matchs": 1587,
-    "log_loss_elo_en_place": 0.5841,
-    "log_loss_elo_reference": 0.6208,
-    "gain": 0.0367,
+    "matchs": 1589,
+    "log_loss_elo_en_place": 0.5834,
+    "log_loss_elo_reference": 0.6205,
+    "gain": 0.0371,
     "conclusion_possible": true
    },
    "fantome_itf_femmes": {
@@ -454,16 +454,16 @@
     "conclusion_possible": true
    },
    "fantome_sigma": {
-    "matchs": 1334,
-    "log_loss_elo_en_place": 3.3694,
-    "log_loss_elo_reference": 3.3731,
-    "gain": 0.0037,
+    "matchs": 1336,
+    "log_loss_elo_en_place": 3.3683,
+    "log_loss_elo_reference": 3.3717,
+    "gain": 0.0034,
     "conclusion_possible": true
    },
    "fantome_forme_service": {
-    "matchs": 1106,
-    "log_loss_elo_en_place": 0.5904,
-    "log_loss_elo_reference": 0.5918,
+    "matchs": 1107,
+    "log_loss_elo_en_place": 0.5899,
+    "log_loss_elo_reference": 0.5913,
     "gain": 0.0014,
     "conclusion_possible": true
    },
@@ -503,9 +503,9 @@
     "conclusion_possible": false
    },
    "fantome_favori_outsider": {
-    "matchs": 822,
-    "log_loss_elo_en_place": 0.5658,
-    "log_loss_elo_reference": 0.5693,
+    "matchs": 824,
+    "log_loss_elo_en_place": 0.5646,
+    "log_loss_elo_reference": 0.5681,
     "gain": 0.0035,
     "conclusion_possible": true
    },
@@ -517,9 +517,9 @@
     "conclusion_possible": true
    },
    "fantome_tiebreak": {
-    "matchs": 1343,
-    "log_loss_elo_en_place": 0.5794,
-    "log_loss_elo_reference": 0.5793,
+    "matchs": 1345,
+    "log_loss_elo_en_place": 0.5788,
+    "log_loss_elo_reference": 0.5787,
     "gain": -0.0001,
     "conclusion_possible": true
    },
@@ -1093,188 +1093,188 @@
    "conclusion_possible": true
   },
   "CH": {
-   "matchs": 1344,
-   "vainqueurs_pct": 67.4107,
-   "log_loss": 0.5777,
-   "score_dans_top3_pct": 8.1906,
+   "matchs": 1346,
+   "vainqueurs_pct": 67.4591,
+   "log_loss": 0.577,
+   "score_dans_top3_pct": 8.1784,
    "proba_moyenne_du_score_reel": 0.0098,
-   "proba_moyenne_des_sets_reels": 0.3592,
+   "proba_moyenne_des_sets_reels": 0.3599,
    "duree": {
-    "matchs": 1309,
-    "erreur_moyenne_min": 25.7708,
-    "biais_min": 0.437,
-    "dans_fourchette_pct": 73.1856,
+    "matchs": 1311,
+    "erreur_moyenne_min": 25.7452,
+    "biais_min": 0.4317,
+    "dans_fourchette_pct": 73.2265,
     "attendu_fourchette_pct": 80
    },
    "lignes": {
     "handicap_favori_1.5": {
-     "n": 1343,
+     "n": 1345,
      "prevu_pct": 63.8,
      "reel_pct": 63.6,
-     "reussite_pct": 66.0,
+     "reussite_pct": 66.1,
      "ecart_pts": 0.2,
-     "brier": 0.2079,
-     "brier_naif": 0.2315,
+     "brier": 0.2076,
+     "brier_naif": 0.2314,
      "fiabilite": "fiable"
     },
     "handicap_favori_2.5": {
-     "n": 1343,
+     "n": 1345,
      "prevu_pct": 59.9,
      "reel_pct": 59.6,
-     "reussite_pct": 64.4,
+     "reussite_pct": 64.5,
      "ecart_pts": 0.3,
-     "brier": 0.216,
-     "brier_naif": 0.2408,
+     "brier": 0.2157,
+     "brier_naif": 0.2407,
      "fiabilite": "fiable"
     },
     "handicap_favori_3.5": {
-     "n": 1343,
+     "n": 1345,
      "prevu_pct": 53.7,
      "reel_pct": 53.2,
-     "reussite_pct": 63.4,
+     "reussite_pct": 63.5,
      "ecart_pts": 0.5,
-     "brier": 0.2227,
+     "brier": 0.2224,
      "brier_naif": 0.249,
      "fiabilite": "fiable"
     },
     "handicap_favori_4.5": {
-     "n": 1343,
+     "n": 1345,
      "prevu_pct": 44.6,
      "reel_pct": 43.6,
      "reussite_pct": 65.5,
      "ecart_pts": 1.0,
-     "brier": 0.217,
-     "brier_naif": 0.2459,
+     "brier": 0.2168,
+     "brier_naif": 0.246,
      "fiabilite": "fiable"
     },
     "handicap_favori_5.5": {
-     "n": 1343,
+     "n": 1345,
      "prevu_pct": 35.0,
      "reel_pct": 32.6,
-     "reussite_pct": 70.7,
+     "reussite_pct": 70.6,
      "ecart_pts": 2.4,
-     "brier": 0.198,
-     "brier_naif": 0.2198,
+     "brier": 0.1982,
+     "brier_naif": 0.2199,
      "fiabilite": "fiable"
     },
     "set1_home": {
-     "n": 1343,
+     "n": 1345,
      "prevu_pct": 51.3,
-     "reel_pct": 51.5,
-     "reussite_pct": 63.4,
+     "reel_pct": 51.4,
+     "reussite_pct": 63.5,
      "ecart_pts": -0.1,
-     "brier": 0.2181,
+     "brier": 0.2177,
      "brier_naif": 0.2498,
      "fiabilite": "fiable"
     },
     "set_decisif": {
-     "n": 1343,
+     "n": 1345,
      "prevu_pct": 31.5,
      "reel_pct": 34.1,
      "reussite_pct": 65.9,
      "ecart_pts": -2.6,
-     "brier": 0.2197,
-     "brier_naif": 0.2247,
+     "brier": 0.2194,
+     "brier_naif": 0.2246,
      "fiabilite": "fiable"
     },
     "tie_break": {
-     "n": 1343,
-     "prevu_pct": 29.9,
-     "reel_pct": 29.0,
+     "n": 1345,
+     "prevu_pct": 29.8,
+     "reel_pct": 28.9,
      "reussite_pct": 71.3,
      "ecart_pts": 0.9,
-     "brier": 0.1962,
-     "brier_naif": 0.2058,
+     "brier": 0.1959,
+     "brier_naif": 0.2056,
      "fiabilite": "fiable"
     },
     "total_plus_18.5": {
-     "n": 1343,
-     "prevu_pct": 63.5,
-     "reel_pct": 67.5,
+     "n": 1345,
+     "prevu_pct": 63.4,
+     "reel_pct": 67.4,
      "reussite_pct": 70.0,
      "ecart_pts": -4.0,
-     "brier": 0.2061,
-     "brier_naif": 0.2195,
+     "brier": 0.2062,
+     "brier_naif": 0.2196,
      "fiabilite": "fiable"
     },
     "total_plus_19.5": {
-     "n": 1343,
+     "n": 1345,
      "prevu_pct": 55.5,
-     "reel_pct": 59.5,
-     "reussite_pct": 64.3,
-     "ecart_pts": -4.0,
-     "brier": 0.2273,
-     "brier_naif": 0.241,
+     "reel_pct": 59.4,
+     "reussite_pct": 64.4,
+     "ecart_pts": -3.9,
+     "brier": 0.2271,
+     "brier_naif": 0.2412,
      "fiabilite": "fiable"
     },
     "total_plus_20.5": {
-     "n": 1343,
-     "prevu_pct": 48.6,
-     "reel_pct": 52.9,
-     "reussite_pct": 59.2,
+     "n": 1345,
+     "prevu_pct": 48.5,
+     "reel_pct": 52.8,
+     "reussite_pct": 59.3,
      "ecart_pts": -4.3,
-     "brier": 0.2374,
+     "brier": 0.2371,
      "brier_naif": 0.2492,
      "fiabilite": "fiable"
     },
     "total_plus_21.5": {
-     "n": 1343,
+     "n": 1345,
      "prevu_pct": 43.7,
-     "reel_pct": 46.9,
-     "reussite_pct": 59.0,
-     "ecart_pts": -3.2,
-     "brier": 0.2359,
+     "reel_pct": 46.8,
+     "reussite_pct": 59.1,
+     "ecart_pts": -3.1,
+     "brier": 0.2356,
      "brier_naif": 0.249,
      "fiabilite": "fiable"
     },
     "total_plus_22.5": {
-     "n": 1343,
+     "n": 1345,
      "prevu_pct": 37.7,
      "reel_pct": 40.7,
      "reussite_pct": 60.1,
      "ecart_pts": -3.0,
-     "brier": 0.2329,
-     "brier_naif": 0.2414,
+     "brier": 0.2326,
+     "brier_naif": 0.2413,
      "fiabilite": "fiable"
     },
     "total_plus_23.5": {
-     "n": 1343,
+     "n": 1345,
      "prevu_pct": 33.6,
      "reel_pct": 36.4,
      "reussite_pct": 63.6,
      "ecart_pts": -2.8,
-     "brier": 0.2251,
-     "brier_naif": 0.2315,
+     "brier": 0.2248,
+     "brier_naif": 0.2314,
      "fiabilite": "fiable"
     }
    },
    "feuille_biais_prevu_moins_reel": {
     "aces": {
-     "n": 2674,
-     "biais": -0.2037,
-     "erreur_moyenne": 2.308
+     "n": 2678,
+     "biais": -0.2006,
+     "erreur_moyenne": 2.3074
     },
     "doubles_fautes": {
-     "n": 2674,
-     "biais": 0.0655,
-     "erreur_moyenne": 1.538
+     "n": 2678,
+     "biais": 0.0651,
+     "erreur_moyenne": 1.5368
     },
     "premiere_pct": {
-     "n": 2674,
-     "biais": -0.2214,
-     "erreur_moyenne": 5.8135
+     "n": 2678,
+     "biais": -0.2231,
+     "erreur_moyenne": 5.8109
     },
     "breaks": {
-     "n": 2674,
-     "biais": 0.0261,
-     "erreur_moyenne": 1.3306
+     "n": 2678,
+     "biais": 0.0218,
+     "erreur_moyenne": 1.3332
     }
    },
    "stats": {
     "aces": {
-     "n": 2656,
-     "erreur_moyenne": 2.308,
-     "biais": -0.2037,
+     "n": 2660,
+     "erreur_moyenne": 2.3074,
+     "biais": -0.2006,
      "dans_fourchette_pct": 78.9,
      "sous_pct": 7.7,
      "dessus_pct": 13.4,
@@ -1282,9 +1282,9 @@
      "fiabilite": "fiable"
     },
     "doubles_fautes": {
-     "n": 2656,
-     "erreur_moyenne": 1.538,
-     "biais": 0.0655,
+     "n": 2660,
+     "erreur_moyenne": 1.5368,
+     "biais": 0.0651,
      "dans_fourchette_pct": 82.0,
      "sous_pct": 7.6,
      "dessus_pct": 10.4,
@@ -1292,9 +1292,9 @@
      "fiabilite": "fiable"
     },
     "premiere_pct": {
-     "n": 2656,
-     "erreur_moyenne": 5.8135,
-     "biais": -0.2214,
+     "n": 2660,
+     "erreur_moyenne": 5.8109,
+     "biais": -0.2231,
      "dans_fourchette_pct": 80.0,
      "sous_pct": 9.2,
      "dessus_pct": 10.8,
@@ -1302,18 +1302,18 @@
      "fiabilite": "fiable"
     },
     "breaks": {
-     "n": 2656,
-     "erreur_moyenne": 1.3306,
-     "biais": 0.0261,
+     "n": 2660,
+     "erreur_moyenne": 1.3332,
+     "biais": 0.0218,
      "dans_fourchette_pct": 85.2,
      "sous_pct": 4.1,
-     "dessus_pct": 10.7,
+     "dessus_pct": 10.8,
      "cible_pct": 80,
      "fiabilite": "fiable"
     }
    },
    "desaccord": {
-    "matchs": 1334,
+    "matchs": 1336,
     "desaccords": 300,
     "elo_pct": 60.3,
     "simulation_pct": 39.7,
@@ -1322,24 +1322,24 @@
     "conclusion_possible": true
    },
    "fantome": {
-    "matchs": 1336,
-    "log_loss_elo_en_place": 0.58,
-    "log_loss_elo_reference": 0.6233,
-    "gain": 0.0433,
+    "matchs": 1338,
+    "log_loss_elo_en_place": 0.5793,
+    "log_loss_elo_reference": 0.6229,
+    "gain": 0.0436,
     "conclusion_possible": true
    },
    "fantome_sigma": {
-    "matchs": 1334,
-    "log_loss_elo_en_place": 3.3694,
-    "log_loss_elo_reference": 3.3731,
-    "gain": 0.0037,
+    "matchs": 1336,
+    "log_loss_elo_en_place": 3.3683,
+    "log_loss_elo_reference": 3.3717,
+    "gain": 0.0034,
     "conclusion_possible": true
    },
    "fantome_forme_service": {
-    "matchs": 881,
-    "log_loss_elo_en_place": 0.5872,
-    "log_loss_elo_reference": 0.5901,
-    "gain": 0.0029,
+    "matchs": 882,
+    "log_loss_elo_en_place": 0.5867,
+    "log_loss_elo_reference": 0.5895,
+    "gain": 0.0028,
     "conclusion_possible": true
    },
    "fantome_entree": {
@@ -1364,9 +1364,9 @@
     "conclusion_possible": false
    },
    "fantome_favori_outsider": {
-    "matchs": 801,
-    "log_loss_elo_en_place": 0.5679,
-    "log_loss_elo_reference": 0.5695,
+    "matchs": 803,
+    "log_loss_elo_en_place": 0.5667,
+    "log_loss_elo_reference": 0.5683,
     "gain": 0.0016,
     "conclusion_possible": true
    },
@@ -1378,9 +1378,9 @@
     "conclusion_possible": true
    },
    "fantome_tiebreak": {
-    "matchs": 1343,
-    "log_loss_elo_en_place": 0.5794,
-    "log_loss_elo_reference": 0.5793,
+    "matchs": 1345,
+    "log_loss_elo_en_place": 0.5788,
+    "log_loss_elo_reference": 0.5787,
     "gain": -0.0001,
     "conclusion_possible": true
    },
