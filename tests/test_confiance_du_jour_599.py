@@ -1,0 +1,86 @@
+"""599 : section « Confiance du jour » — la sélection privée rangée dans site/algo/selection_admin.json, servie au seul
+administrateur (/selection.json) ; textes écrits côté Python, la page publique n'en contient aucun ; états des paris."""
+import datetime as dt
+import json
+import os
+import sys
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+R = os.path.join(ICI, '..')
+sys.path.insert(0, os.path.join(R, 'simulateur'))
+import selection_du_jour as SD  # noqa: E402
+
+T = dt.datetime(2026, 12, 1, 15, 0, tzinfo=dt.timezone.utc)
+
+
+def _x(rub, uid, pari, debut='2026-12-01T14:00:00+00:00', **kw):
+    x = {'rubrique': rub, 'uid': uid, 'debut': debut, 'circuit': 'CH', 'tournoi': 'T', 'home': 'Ana A', 'away': 'Bob B',
+         'pari': pari, 'p_algo': 0.6, 'reussite': 0.61, 'n_reussite': 223, 'cote_juste': 1.64}
+    x.update(kw)
+    return x
+
+
+def _S(jour='2026-12-01'):
+    return {'jour': jour, 'victoire': [_x('victoire', 'a', 'Ana A gagne', cote_pinnacle=1.76, p_pinnacle=0.54)],
+            'jeux': [_x('jeux', 'b', 'moins de 21,5 jeux', debut='2026-12-01T18:00:00+00:00')],
+            'aces': [], 'combine': {'jambes': [_x('aces', 'a', 'plus de 3,5 aces dans le match', score=0.8, aces_prevus=6.1),
+                                               _x('jeux', 'b', 'moins de 21,5 jeux', score=0.8,
+                                                  debut='2026-12-01T18:00:00+00:00')],
+                                    'reussite': 0.64, 'cote_juste': 1.56}}
+
+
+RES = {'matchs': [{'uid': 'a', 'home': 'Ana A', 'away': 'Bob B', 'debut': '2026-12-01T14:00', 'circuit': 'CH',
+                   'reel': {'gagnant': 'home', 'score': '6-4 6-3', 'interrompu': None, 'feuille': [{'aces': 3}, {'aces': 4}]}}]}
+
+
+class FauxR2:
+    def __init__(self):
+        self.m = {}
+
+    def put(self, k, data, **kw):
+        self.m[k] = data
+
+
+def test_vue_etats_textes_et_historique():
+    hier = dict(_S('2026-11-30'), combine=None)
+    V = SD.vue_site(_S(), {'victoire': {'n': 3, 'reussis': 2, 'annonce_pct': 60.0, 'reel_pct': 66.7, 'clv_moyenne_pct': 1.5,
+                                        'conclusion_possible': False}}, True, [hier, _S()], RES, {}, T)
+    assert V['figee'] and V['titre'].startswith("🎯 Sélection privée de l'algo — 01/12")
+    vic, jeux, aces, comb = V['blocs']
+    assert vic['lignes'][0]['etat'] == 'ok' and 'Pinnacle 1,76 (54 % sans marge)' in vic['lignes'][0]['details']
+    assert jeux['lignes'][0]['etat'] == 'attente' and aces['vide'] and not aces['lignes']
+    assert [l['etat'] for l in comb['lignes']] == ['ok', 'attente'] and comb['etat'] == 'attente'
+    assert comb['pied'].startswith('→ réussite 64 % · cote juste 1,56')
+    assert V['suivi'][0].startswith('victoire : 2/3') and "rien n'est conclu avant 30" in V['suivi'][0]
+    assert len(V['historique']) == 1 and V['historique'][0]['jour'] == '30/11'          # aujourd'hui exclu
+    assert V['historique'][0]['resume'] == '1/1 passés · 1 non jugés'
+
+
+def test_publier_vue_montre_la_selection_figee():
+    r2, actuelle = FauxR2(), dict(_S(), victoire=[])
+    assert SD.publier_vue(r2, actuelle, {}, [_S()], RES, {}, T)
+    V = json.loads(r2.m[SD.CLE_VUE])
+    assert V['figee'] and V['blocs'][0]['lignes']                      # la figée, pas la sélection recalculée
+    SD.publier_vue(r2, actuelle, {}, [], RES, {}, T)
+    assert not json.loads(r2.m[SD.CLE_VUE])['figee']
+    assert SD.CLE_VUE == 'site/algo/selection_admin.json'
+
+
+def test_worker_administrateur_seul():
+    w = open(os.path.join(R, 'workers', 'algo', 'worker.js'), encoding='utf-8').read()
+    assert "'/selection.json': 'selection_admin.json'" in w
+    assert "chemin === '/site_admin.json' || chemin === '/selection.json' ? (admin ? RESERVES[chemin] : null)" in w
+    assert "'selection_admin.json'" not in w.split('export const PUBLICS')[1].split('};')[0]
+
+
+def test_page_sans_vocabulaire_des_paris():
+    h = open(os.path.join(R, 'algo', 'index.html'), encoding='utf-8').read()
+    assert 'id="confiance" aria-labelledby="cf-h" class="interne" hidden' in h
+    i = h.index('// 01/12/2026 (paquet 599, Lucas)')
+    bout = h[i:h.index('// 23/11/2026 (paquet 380)', i)].lower()
+    for mot in ('pinnacle', 'cote', 'marché', 'pari', 'odds', 'mise'):
+        assert mot not in bout.replace('paquet', ''), mot
+    for k in ('cf_titre:', 'cf_sous:'):
+        for seg in h.split(k)[1:3]:
+            assert 'cote' not in seg[:160].lower() and 'pinnacle' not in seg[:160].lower()
+    assert 'chargerSelection();' in h[h.index('function chargerInterne(){'):h.index('function chargerInterne(){') + 900]
