@@ -1,0 +1,60 @@
+name: Étude privée — algo au-dessus de Pinnacle (paquet 607)
+
+# À lancer UNE fois à la main. Règle écrite le 01/12/2026 dans l'en-tête de simulateur/etude_algo_sous_pinnacle.py,
+# avant tout calcul. Le journal n'affiche que des comptes et le verdict ; le détail part au Telegram privé et au coffre.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUNBUFFERED: '1'
+
+concurrency:
+  group: etude-algo-sous-pinnacle
+  cancel-in-progress: false
+
+jobs:
+  etude:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /simulateur/
+            /scripts/
+            /resultats_itf/
+            /resultats_itf_femmes/
+            /feuilles/
+            /historique/tennis_data.csv.gz
+            /Tennis_Edge_Lab/live/pronostics_resultats.json
+            /Tennis_Edge_Lab/books.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Archive Sackmann (fichiers de matchs seulement)
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/Aneeshers/tennis-sackmann-archive.git /tmp/sackmann
+          cd /tmp/sackmann
+          git sparse-checkout set --no-cone 'atp_matches_20*.csv' 'atp_matches_qual_chall_20*.csv' 'wta_matches_20*.csv' 'wta_matches_qual_itf_20*.csv'
+      - name: Étude
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python simulateur/etude_algo_sous_pinnacle.py /tmp/sackmann . --telegram
+      - name: Détail au coffre privé
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          pip install --quiet boto3 || true
+          python scripts/vers_coffre.py --nom etude_algo_sous_pinnacle /tmp/etude_algo_sous_pinnacle.json || true
