@@ -238,7 +238,8 @@ T['fr']['face'] = dict(
     "le % de l'algo et le verdict.", sub_liste="Les duels d'au moins {n} matchs analysés.",
     # 618 (Lucas : « la fiche face-à-face est très pauvre en données, il les faut toutes »)
     kick='Face-à-face', k_bilan='{t} · toutes leurs rencontres depuis {d}', k_surf='{t} · sur {s}', k_der='dernier vainqueur : {t}',
-    egal='égalité',
+    desc_r="{a} contre {b} : leurs {n} rencontres ({va} – {vb}), les scores, leurs statistiques dans ces duels et leur saison comparée.",
+    egal='égalité', nb_renc='{n} rencontres', sub_liste2="Tous les duels d'au moins {n} rencontres sur les circuits ATP, WTA et Challenger.",
     toutes='Toutes leurs rencontres', toutes_s='Tous leurs matchs sur les circuits ATP, WTA et Challenger depuis {d}, '
     'analysés par l\'algo ou non. Le lien ouvre la fiche quand l\'algo l\'a analysé.',
     duels='Dans leurs duels', duels_s='Moyennes par match sur leurs {n} rencontres avec statistiques.',
@@ -257,7 +258,8 @@ T['en']['face'] = dict(
     titre_liste='Head-to-head: the duels analysed by the algo', desc_liste='Head-to-heads between tennis players: every analysed match, '
     'the algo’s % and the verdict.', sub_liste='Duels with at least {n} analysed matches.',
     kick='Head-to-head', k_bilan='{t} · all their meetings since {d}', k_surf='{t} · on {s}', k_der='last winner: {t}',
-    egal='level',
+    desc_r='{a} vs {b}: their {n} meetings ({va} – {vb}), scores, their stats in these matches and their seasons compared.',
+    egal='level', nb_renc='{n} meetings', sub_liste2='Every duel with at least {n} meetings on the ATP, WTA and Challenger tours.',
     toutes='All their meetings', toutes_s='Every match between them on the ATP, WTA and Challenger tours since {d}, '
     'analysed by the algo or not. The link opens the match page when the algo analysed it.',
     duels='In their matches', duels_s='Per-match averages over their {n} meetings with statistics.',
@@ -762,6 +764,31 @@ class Site:
             self.faces[s] = {'a': a, 'b': b, 'matchs': sorted(ms, key=lambda m: (str(m['debut']), m['uid']), reverse=True)}
             self.face_de[k] = s
 
+    def ajouter_rencontres(self, rencontres, mini=None):
+        """618 (Lucas : « créé dès 2 rencontres au total ») : une page aussi pour toute paire d'au moins MIN_RENCONTRES
+        rencontres dans les feuilles, analysées par l'algo ou non. Le nom du site (s'il a des matchs publiés), sinon celui
+        de la feuille la plus récente ; jamais deux pages pour la même paire de joueurs."""
+        mini = MIN_RENCONTRES if mini is None else mini
+        du_site = {PSA.cle(n): n for n in self.par_joueur}
+        deja = {frozenset(PSA.cle(x) for x in (f['a'], f['b'])) for f in self.faces.values()}
+        for k, R in sorted(rencontres.items(), key=lambda kv: sorted(kv[0])):
+            if len(k) != 2 or len(R) < mini or k in deja:
+                continue
+            noms = {}
+            for r in R:                                         # plus récente d'abord
+                for n in (r['gn'], r['pn']):
+                    noms.setdefault(PSA.cle(n), n)
+            ka, kb = sorted(k)
+            a, b = sorted((du_site.get(ka) or noms.get(ka), du_site.get(kb) or noms.get(kb)))
+            if not a or not b:
+                continue
+            s = f"{slug(a)}-vs-{slug(b)}"
+            if not slug(a) or not slug(b) or s in self.faces:
+                continue
+            self.faces[s] = {'a': a, 'b': b, 'matchs': list(self.duels.get(frozenset((a, b)), [])), 'n_r': len(R), 'der': R[0]['jour']}
+            self.face_de[frozenset((a, b))] = s
+            deja.add(k)
+
     def lien_j(self, n, L):
         return f'<a href="{pre(L)}/joueur/{self.slugs_j[n]}">{e(n)}</a>' if n in self.slugs_j else e(n)
 
@@ -1111,11 +1138,11 @@ def _faces_joueur(nom, S, L):
         for s_, f_ in S.faces.items():
             for j_ in (f_['a'], f_['b']):
                 S._faces_j.setdefault(j_, []).append((s_, f_))
-    L_ = sorted(S._faces_j.get(nom, []), key=lambda kv: (-len(kv[1]['matchs']), kv[0]))
+    L_ = sorted(S._faces_j.get(nom, []), key=lambda kv: (-n_face(kv[1]), kv[0]))
     if not L_:
         return ''
     li = ''.join(f'<a href="{pre(L)}/face-a-face/{s}">{e(F["contre"].format(a=f["b"] if f["a"] == nom else f["a"]))} '
-                 f'<small>({len(f["matchs"])})</small></a>' for s, f in L_[:8])
+                 f'<small>({n_face(f)})</small></a>' for s, f in L_[:8])
     return f'<h2>{e(F["face"])}</h2><div class="fj-face">{li}<a href="{pre(L)}/face-a-face">{e(F["face_tout"])}</a></div>'
 
 
@@ -1368,7 +1395,7 @@ def page_face(s, S, L):
         kpis.append((str(R[0]['jour'][:4]), F['k_der'].format(t=R[0]['gn'])))
     else:
         kpis.append((f'{va} – {vb}', F['sub'].format(n=len(ms), a=a, b=b, va=va, vb=vb).split(' · ')[0]))
-    circ = sorted({CIRCUITS.get(m['circuit'], m['circuit']) for m in ms})
+    circ = sorted({CIRCUITS.get(m['circuit'], m['circuit']) for m in ms} | {CIRCUITS.get(r['circuit'], r['circuit']) for r in R})
     bandeau = (f'<div class="fj-id"><p class="fj-k">{e("🎾 " + " · ".join(circ + [F["kick"]]))}</p>'
                f'<h1>{e(F["h1"].format(a=a, b=b))}</h1>{_kpis(kpis)}</div>')
     par_jour = {}
@@ -1421,28 +1448,35 @@ def page_face(s, S, L):
             lignes.append(_ligne_cmp(libs[c], x, y, _val_ps(c, ta, L), _val_ps(c, tb_, L), c != 'df', ech))
         bloc_s = (f'<h2>{e(F["saison"].format(an=an))}</h2><p class="sub">{e(F["saison_s"].format(an=an))}</p><div class="panel">'
                   f'<div class="ff-noms"><span class="a">{e(a)}</span><span class="b">{e(b)}</span></div><div class="ff-cmp">{"".join(lignes)}</div></div>')
+    bloc_algo = (f'<h2>{e(F["algo"])}</h2><p class="sub">{e(F["sub"].format(n=len(ms), a=a, b=b, va=va, vb=vb))}</p>'
+                 f'<div class="panel">{trouve}<p><small>{e(F["note"])}</small></p><ul class="l">{"".join(_li_annonce(m, S, L) for m in ms)}</ul></div>') if ms else ''
     corps = f"""{bandeau}
 {bloc_v}{bloc_r}{bloc_d}
-<h2>{e(F['algo'])}</h2><p class="sub">{e(F['sub'].format(n=len(ms), a=a, b=b, va=va, vb=vb))}</p>
-<div class="panel">{trouve}<p><small>{e(F['note'])}</small></p><ul class="l">{''.join(_li_annonce(m, S, L) for m in ms)}</ul></div>
+{bloc_algo}
 {bloc_s}
 <h2>{e(F['fiches'])}</h2><p>{S.lien_j(a, L)} · {S.lien_j(b, L)}</p>
 <div class="panel"><p>{e(t['cta_txt'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a>{bouton_partage(L)}</div>
 <p><a href="{pre(L)}/face-a-face">{e(F['liste'])}</a> · <a href="{pre(L)}/matchs">{e(t['retour_matchs'])}</a></p>"""
     titre = F['titre'].format(a=a, b=b)
-    desc = F['desc'].format(a=a, b=b, n=len(ms), va=va, vb=vb)
+    desc = (F['desc'] if ms else F['desc_r']).format(a=a, b=b, n=len(ms) if ms else len(R), va=va if ms else ra, vb=vb if ms else rb)
     ld = {'@context': 'https://schema.org', '@type': 'WebPage', 'name': titre, 'url': f"{SITE}{pre(L)}/face-a-face/{s}",
           'about': [{'@type': 'Person', 'name': a}, {'@type': 'Person', 'name': b}]}
     return page(L, titre, desc, f"/face-a-face/{s}", corps, [ld, _fil(L, [(F['liste'], '/face-a-face'), (F['h1'].format(a=a, b=b), f"/face-a-face/{s}")])])
 
 
+def n_face(f):
+    """618 : nombre de rencontres d'un face-à-face (toutes les feuilles), sinon ses matchs analysés."""
+    a, b = PSA.cle(f['a']), PSA.cle(f['b'])
+    return max(len(RENCONTRES.get(frozenset((a, b))) or ()), f.get('n_r') or 0, len(f['matchs']))
+
+
 def page_faces(L, S):
     """550 : la liste des face-à-face, du plus fourni au moins fourni."""
     F = T[L]['face']
-    L_ = sorted(S.faces.items(), key=lambda kv: (-len(kv[1]['matchs']), kv[0]))
+    L_ = sorted(S.faces.items(), key=lambda kv: (-n_face(kv[1]), kv[0]))
     li = ''.join(f'<li><a href="{pre(L)}/face-a-face/{s}">{e(T[L]["venir"]["vs"].format(h=f["a"], a=f["b"]))}</a> '
-                 f'<small>{e(T[L]["nb_matchs"].format(n=len(f["matchs"])))}</small></li>' for s, f in L_)
-    corps = f"<h1>{e(F['liste'])}</h1><p class=\"sub\">{e(F['sub_liste'].format(n=MIN_FACE))}</p><ul class=\"l\">{li}</ul>"
+                 f'<small>{e(T[L]["face"]["nb_renc"].format(n=n_face(f)))}</small></li>' for s, f in L_)
+    corps = f"<h1>{e(F['liste'])}</h1><p class=\"sub\">{e(F['sub_liste2'].format(n=MIN_RENCONTRES))}</p><ul class=\"l\">{li}</ul>"
     return page(L, F['titre_liste'], F['desc_liste'], '/face-a-face', corps, og='website')
 
 
@@ -1771,6 +1805,7 @@ def page_index(L, quoi, S):
 # anciennes gardent l'image générique (le worker la sert aussi si une image manque).
 JOURS_IMAGES = 3
 MIN_FACE = 2                                                   # 550 : matchs analysés pour une page face-à-face
+MIN_RENCONTRES = 2                                             # 618 : ou rencontres au total (feuilles)
 
 
 def images_matchs(S, dossier, jour, racine=None):
@@ -1818,6 +1853,7 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
     S.styles = PJ.styles_connus(S.bilans, donnees)
     S.reperes = PJ.reperes(S.bilans)
     S.a_venir = matchs_a_venir(donnees, {m['uid'] for m in S.matchs}, maintenant)
+    S.ajouter_rencontres(RENCONTRES)                           # 618 : face-à-face dès 2 rencontres au total
     jour = maintenant[:10]
     S.images = images_matchs(S, dossier, jour)                 # 537
     S.jour = jour                                              # 540
@@ -1846,7 +1882,7 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
             entrees.append((f"{p}/grand-chelem/{g['slug']}", jour))
         for s, f in S.faces.items():                         # 550 : face-à-face
             _ecrire(d, f"face-a-face/{s}.html", page_face(s, S, L))
-            entrees.append((f"{p}/face-a-face/{s}", str(f['matchs'][0]['debut'])[:10]))
+            entrees.append((f"{p}/face-a-face/{s}", max([str(m_['debut'])[:10] for m_ in f['matchs'][:1]] + [f.get('der') or ''])))
         if S.faces:
             _ecrire(d, 'face-a-face.html', page_faces(L, S))
             entrees.append((f"{p}/face-a-face", jour))
