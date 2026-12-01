@@ -94,6 +94,7 @@ function vueCompte(u) {
     jusqu_au: (u.acces || {}).jusqu_au || null, cree: u.cree, fondateur: (u.fondateur || {}).le || null,
     reference: referenceVirement(u), paye: !!(u.acces || {}).paye, factures: u.factures || [],
     acces_immediat: (u.acces_immediat || {}).le || null, fondateur_place: u.fondateur_place || null,   // 474 : toujours visible
+    essai: u.essai_le || null,   // 615
     fondateur_perdu: !!u.fondateur_perdu, fondateur_tarif: !!(u.acces || {}).fondateur_tarif, promo_longue: !!u.promo_longue,   // 608
     demande: u.demande ? { le: u.demande.le, formule: u.demande.formule, montant: u.demande.montant, fondateur: !!u.demande.fondateur,
       relance: relanceDe(u), annulation: annulationDe(u) } : null,   // 602
@@ -130,6 +131,51 @@ export function offrirJours(u, jours, origine, maintenant = Date.now()) {
   u.acces = { ...(actif ? a : { formule: 'offert' }), jusqu_au: new Date(depart + jours * 86400e3).toISOString(), ...(actif ? {} : { donne_le: new Date(maintenant).toISOString() }) };
   u.historique = [...(u.historique || []).slice(-19), { le: new Date(maintenant).toISOString(), formule: actif ? (a.formule || 'offert') : 'offert', jours, origine }];
   return true;
+}
+// 01/12/2026 (paquet 615, Lucas : « 3 jours offerts pour la création d'un compte + tous les comptes fondateurs qui
+// existent ») — ESSAI_JOURS jours d'accès Plus, une seule fois par compte (u.essai_le), donnés quand l'adresse est
+// CONFIRMÉE (pas à la simple inscription). Même règle que le parrainage (offrirJours) : prolonge un accès en cours sans
+// toucher à ce qui a été payé, rien sur un accès illimité ou admin. Un accès offert n'est jamais « payé » : il ne compte
+// ni dans les factures ni dans le délai du tarif fondateur (ventes.fondateurPerdu ne regarde que les accès payés).
+// Durée : variable ESSAI_JOURS du worker (wrangler.toml, « 3 ») ; absente ou « 0 » = pas d'essai (interrupteur).
+export const ESSAI_FONDATEURS = 'comptes/essai_fondateurs_615.json';
+export const joursEssai = (env) => Math.max(0, Math.min(30, parseInt(env && env.ESSAI_JOURS, 10) || 0));
+export function offrirEssai(u, jours, maintenant = Date.now()) {
+  if (!u || !u.verifie || u.essai_le || !(jours > 0)) return false;
+  if (!offrirJours(u, jours, `essai ${jours} jours`, maintenant)) return false;
+  u.essai_le = new Date(maintenant).toISOString();
+  return true;
+}
+export function mailEssai(u, jours, site, lang = 'fr') {
+  const fr = lang !== 'en', fin = new Date((u.acces || {}).jusqu_au || Date.now());
+  const jour = fin.toLocaleDateString(fr ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
+  const T = fr ? [`${jours} jours d'accès Plus offerts`, `Merci d'être parmi les premiers comptes de Game Set Algo. Pour te remercier, ton accès Plus est ouvert pendant ${jours} jours, jusqu'au ${jour} : tous les matchs, les % de victoire, les sets et scores probables, le direct et la simulation rejouable.`, 'Voir les matchs du jour', "Rien à payer et rien ne se renouvelle tout seul. Ton tarif fondateur reste garanti."]
+    : [`${jours} days of Plus access on us`, `Thank you for being one of the first Game Set Algo accounts. To say thanks, your Plus access is open for ${jours} days, until ${jour}: every match, win %, likely sets and scores, live and replayable simulation.`, "See today's matches", 'Nothing to pay and nothing renews by itself. Your founder price stays guaranteed.'];
+  const url = String(site || 'https://gamesetalgo.com').replace(/\/+$/, '') + '/';
+  return { sujet: T[0], html: cadreMail({ lang: fr ? 'fr' : 'en', surtitre: fr ? 'Cadeau' : 'Gift', titre: T[0], corps: MAIL_P(ESC(T[1])), bouton: { lib: T[2], url }, pied: [ESC(T[3])], site: url }),
+    texte: `${T[1]}\n${url}\n\n${T[3]}` };
+}
+// Une seule fois (marqueur ESSAI_FONDATEURS) : les comptes fondateurs DÉJÀ confirmés reçoivent l'essai et un e-mail
+// pour les prévenir. Lancé par le cron horaire ; les comptes confirmés ensuite le reçoivent à la confirmation.
+export async function essaiFondateurs(env, maintenant = Date.now()) {
+  const jours = joursEssai(env);
+  if (!jours) return null;
+  try { if (await env.COFFRE.get(ESSAI_FONDATEURS)) return null; } catch (e) { return null; }
+  let n = 0, mails = 0, curseur;
+  do {
+    const l = await env.COFFRE.list({ prefix: 'comptes/u/', cursor: curseur, limit: 1000 });
+    for (const o of l.objects || []) {
+      const u = await lire(env, o.key.slice('comptes/u/'.length, -5));
+      if (!u || !u.verifie || !u.fondateur_place || !offrirEssai(u, jours, maintenant)) continue;
+      await ecrire(env, u);
+      n++;
+      try { if ((await envoyerMail(env, u.email, mailEssai(u, jours, env.SITE_URL, u.lang))).ok) mails++; } catch (e) { /* l'accès est donné */ }
+    }
+    curseur = l.truncated ? l.cursor : undefined;
+  } while (curseur);
+  await env.COFFRE.put(ESSAI_FONDATEURS, JSON.stringify({ le: new Date(maintenant).toISOString(), comptes: n, mails }), { httpMetadata: { contentType: 'application/json' } });
+  await alerte(env, `essai ${jours} jours offert à ${n} compte${n > 1 ? 's' : ''} fondateur${n > 1 ? 's' : ''} (${mails} e-mail${mails > 1 ? 's' : ''} envoyé${mails > 1 ? 's' : ''})`);
+  return { comptes: n, mails };
 }
 async function recompenserParrainage(env, u, maintenant = Date.now()) {
   const code = u.parrain_de;
@@ -411,15 +457,16 @@ async function verifier(req, env, b) {
   const nouveau = !u.verifie;
   if (!u.verifie) { u.verifie = true; u.verifie_le = new Date().toISOString(); }
   u.v = (u.v || 0) + 1;                                         // le lien ne sert qu'une fois
+  const essai = nouveau && offrirEssai(u, joursEssai(env));     // 615 : 3 jours offerts à la confirmation
   await ecrire(env, u);
   if (nouveau) {
     // 474 : les 100 premiers comptes confirmés sont fondateurs, automatiquement (place figée à la confirmation)
     try { if (await attribuerFondateur(env, u)) await ecrire(env, u); } catch (e) { /* recalculé à la prochaine visite */ }
-    await alerte(env, `adresse confirmée : ${masquer(u.email)}${u.fondateur_place ? ' · fondateur n° ' + u.fondateur_place : ''}`);
+    await alerte(env, `adresse confirmée : ${masquer(u.email)}${u.fondateur_place ? ' · fondateur n° ' + u.fondateur_place : ''}${essai ? ` · ${joursEssai(env)} jours offerts` : ''}`);
     try { await recompenserParrainage(env, u); } catch (e) { /* 573 : jamais bloquant */ }
     try { if (await codeParrain(env, u)) await ecrire(env, u); } catch (e) { /* 573 : créé à la prochaine visite */ }
   }
-  return rep({ ok: true, compte: vueCompte(u) }, 200, { 'Set-Cookie': await cookieSession(env, u) });
+  return rep({ ok: true, compte: vueCompte(u), essai: !!essai }, 200, { 'Set-Cookie': await cookieSession(env, u) });
 }
 async function oubli(req, env, b) {
   if (!(await humain(req, env, b.turnstile))) return rep({ ok: false, erreur: 'robot' }, 403);
