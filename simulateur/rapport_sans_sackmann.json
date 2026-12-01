@@ -1,0 +1,116 @@
+{
+ "genere_le": "2026-12-01T13:32:03+00:00",
+ "paquet": 592,
+ "regle": "LE 30/11/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée :\n  Deux historiques, même moteur, mêmes réglages (Elo de production, elo.de_production ; Elo service / retour avec son η\n  appris sur la première période pour chacun) :\n    B (en place)  : l'historique B de l'étude 531 (l'archive avant 2023 — Challenger 2024 — et l'ITF ; nos feuilles\n                    ensuite) + nos résultats ITF hommes, et ITF femmes après la fin de l'archive, comme la production ;\n    C (candidat)  : AUCUNE ligne de l'archive : nos feuilles (anciennes et du jour) + tous nos résultats ITF (hommes depuis\n                    juin 2024, femmes depuis mai 2026). Un joueur jamais vu part du départ de production de son niveau.\n  Matchs jugés : ceux de l'étude 531 (présents dans l'archive et nos feuilles, même vainqueur), ATP, WTA, Challenger,\n  dont les deux joueurs ont au moins 5 matchs dans B (ce que la production jugerait) — AUCUN filtre sur C : son manque de\n  connaissance est justement ce qu'on mesure.\n  Périodes (après au moins un an de nos feuilles partout) : P1 du 01/01/2025 au 31/08/2025, P2 du 01/09/2025 au 31/05/2026.\n  Mesure : log loss du vainqueur, circuit par circuit, pour l'Elo résultats et pour l'Elo service / retour.\n  Décision (non-infériorité, le changement vient de la licence) : C remplace B si, pour les deux composantes et chaque\n  circuit avec au moins 1 000 matchs jugés dans CHAQUE période, C n'est pas pire de plus de 0,001 sur P1 ET sur P2.\n  Sinon on garde B, et le rapport dit où C perd (souvent : les joueurs que seule l'archive connaissait).\nAucune cote. Seuls des comptes et des log loss sont affichés.",
+ "matchs_juges": 21231,
+ "historique_B": 525362,
+ "historique_C": 168546,
+ "resultats_itf": 99339,
+ "comparaison": {
+  "Elo résultats": {
+   "P1": {
+    "ATP": {
+     "n": 2063,
+     "ll_B": 0.62307,
+     "ll_C": 0.6267,
+     "ecart": 0.00363,
+     "erreur_type": 0.00268
+    },
+    "CH": {
+     "n": 5074,
+     "ll_B": 0.64279,
+     "ll_C": 0.64526,
+     "ecart": 0.00246,
+     "erreur_type": 0.00132
+    },
+    "WTA": {
+     "n": 2707,
+     "ll_B": 0.62168,
+     "ll_C": 0.6327,
+     "ecart": 0.01102,
+     "erreur_type": 0.00304
+    }
+   },
+   "P2": {
+    "ATP": {
+     "n": 1770,
+     "ll_B": 0.6071,
+     "ll_C": 0.60758,
+     "ecart": 0.00048,
+     "erreur_type": 0.00206
+    },
+    "CH": {
+     "n": 6319,
+     "ll_B": 0.61892,
+     "ll_C": 0.62052,
+     "ecart": 0.0016,
+     "erreur_type": 0.00079
+    },
+    "WTA": {
+     "n": 3231,
+     "ll_B": 0.59795,
+     "ll_C": 0.62161,
+     "ecart": 0.02366,
+     "erreur_type": 0.00336
+    }
+   }
+  },
+  "Elo service / retour": {
+   "P1": {
+    "ATP": {
+     "n": 2054,
+     "ll_B": 0.63446,
+     "ll_C": 0.63352,
+     "ecart": -0.00094,
+     "erreur_type": 0.00434
+    },
+    "CH": {
+     "n": 4856,
+     "ll_B": 0.65788,
+     "ll_C": 0.66695,
+     "ecart": 0.00907,
+     "erreur_type": 0.00321
+    },
+    "WTA": {
+     "n": 2687,
+     "ll_B": 0.63346,
+     "ll_C": 0.63823,
+     "ecart": 0.00477,
+     "erreur_type": 0.00344
+    }
+   },
+   "P2": {
+    "ATP": {
+     "n": 1765,
+     "ll_B": 0.62936,
+     "ll_C": 0.61698,
+     "ecart": -0.01239,
+     "erreur_type": 0.00438
+    },
+    "CH": {
+     "n": 6027,
+     "ll_B": 0.64131,
+     "ll_C": 0.64488,
+     "ecart": 0.00357,
+     "erreur_type": 0.00235
+    },
+    "WTA": {
+     "n": 3220,
+     "ll_B": 0.62095,
+     "ll_C": 0.62765,
+     "ecart": 0.00671,
+     "erreur_type": 0.00376
+    }
+   }
+  }
+ },
+ "verdict": "garder l'archive pour l'historique d'avant (C pire : Elo résultats ATP, Elo résultats WTA, Elo résultats CH, Elo service / retour WTA, Elo service / retour CH)",
+ "detail": {
+  "Elo résultats ATP": "C pire",
+  "Elo résultats WTA": "C pire",
+  "Elo résultats CH": "C pire",
+  "Elo service / retour ATP": "C pas pire",
+  "Elo service / retour WTA": "C pire",
+  "Elo service / retour CH": "C pire"
+ }
+}

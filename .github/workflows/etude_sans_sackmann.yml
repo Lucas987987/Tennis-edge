@@ -35,6 +35,7 @@ jobs:
             /resultats_itf_femmes/
             /scripts/resultats_itf.py
             /scripts/feuilles_match.py
+            /Tennis_Edge_Lab/books.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
