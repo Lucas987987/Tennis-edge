@@ -28,6 +28,11 @@ VARIANTE « ALGO SOUS PINNACLE » (01/12/2026, paquet 606, Lucas : « oui, ajout
   favori est INFÉRIEUR OU ÉGAL à la probabilité Pinnacle sans marge, 3 au plus. Suivie À PART (rubrique « variante »),
   jugée seulement sur les sélections figées à partir du 02/12/2026, CLV comme seule validation, rien avant 30 paris.
   Origine : rejeu du 01/12 (60 paris, ±20 points) — ce n'est qu'une piste, pas une preuve.
+01/12/2026 (paquet 609) : L'ÉTUDE A TRANCHÉ (etude_algo_sous_pinnacle.py, règle écrite avant : ATP et WTA, 2022–2023 et
+  2024 →, 650 à 815 paris par case, les 4 cases passent) — quand l'algo donne à son favori PLUS que Pinnacle sans marge,
+  la réussite réelle colle à Pinnacle et ces paris rendent moins. La rubrique VICTOIRE (et les jambes Victoire du combiné)
+  ne garde donc plus que les cas où le % de l'algo est INFÉRIEUR OU ÉGAL à Pinnacle. La variante 606 devient la règle :
+  elle n'est plus produite à part (ses sélections figées restent jugées).
 Un pari par match et par rubrique, les matchs du jour (heure de Paris) pas encore commencés, ATP, WTA et Challenger.
 
 SUIVI : la sélection du jour est FIGÉE dans le coffre au premier envoi (prive/selection/AAAA-MM-JJ.json, jamais réécrite).
@@ -272,6 +277,8 @@ def candidats_victoire(M, R, idx, bande=True):
         prix = px[0] if cote == 'home' else px[1]
         if q < 0.5 or abs(mes[0] - q) > ECART_PIN:
             continue
+        if pf > q:                                             # 609 : l'algo au-dessus de Pinnacle → écarté (étude 607)
+            continue
         if bande and not BANDE[0] <= prix <= BANDE[1]:
             continue
         x = _base(m, 'victoire', f"{m[cote]} gagne", pf, mes[0], mes[1])
@@ -346,7 +353,7 @@ def selectionner(doc, R, closing, maintenant, documentation=None):
     idx = index_pinnacle(closing)
     return {'jour': maintenant.astimezone(PARIS).date().isoformat(), 'genere_le': maintenant.isoformat(timespec='seconds'),
             'matchs_eligibles': len(M), 'victoire': candidats_victoire(M, R, idx)[:3], 'jeux': candidats_jeux(M, R)[:3],
-            'aces': candidats_aces(M, R)[:3], 'combine': combine(M, R, idx), 'variante': variante(M, R, idx)}
+            'aces': candidats_aces(M, R)[:3], 'combine': combine(M, R, idx)}   # 609 : plus de variante à part
 
 
 def variante(M, R, idx):
