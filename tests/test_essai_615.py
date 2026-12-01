@@ -12,9 +12,9 @@ K = (R / 'workers/algo/worker.js').read_text(encoding='utf-8')
 
 def test_variable_et_cron():
     assert re.search(r'^ESSAI_JOURS = "3"', W, re.M)
-    assert 'essaiFondateurs(env).catch(() => null)' in K and 'essaiFondateurs } from' in K
+    assert 'essaiFondateurs(env).catch(() => null)' in K and re.search(r"import \{[^}]*essaiFondateurs[^}]*\} from './comptes.js'", K)   # 620 : + finsOffert dans l'import
     assert "const essai = nouveau && offrirEssai(u, joursEssai(env));" in C
-    seg = C[C.index('export function mailEssai'):C.index('async function recompenserParrainage')]
+    seg = C[C.index('export function mailEssai'):C.index('export const FIN_OFFERT_H')]   # 620 : le seul e-mail de l'essai
     for mot in ('cote', 'marché', 'Pinnacle', 'pari'):
         assert mot not in seg, mot
 

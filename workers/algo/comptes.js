@@ -155,6 +155,80 @@ export function mailEssai(u, jours, site, lang = 'fr') {
   return { sujet: T[0], html: cadreMail({ lang: fr ? 'fr' : 'en', surtitre: fr ? 'Cadeau' : 'Gift', titre: T[0], corps: MAIL_P(ESC(T[1])), bouton: { lib: T[2], url }, pied: [ESC(T[3])], site: url }),
     texte: `${T[1]}\n${url}\n\n${T[3]}` };
 }
+// 01/12/2026 (paquet 620, Lucas : « oui l'e-mail » de fin d'essai) — la veille de la fin d'un accès Plus OFFERT (essai,
+// parrainage, code, cadeau), un e-mail : ce qu'il perd, son prix (tarif fondateur s'il l'a), le paiement par carte
+// quand il est ouvert, et son lien de parrainage (une semaine chacun). Une seule fois par échéance (u.fin_offert_mail =
+// la date de fin prévenue) ; jamais pour un accès payé, illimité ou admin, ni pour un compte qui a déjà une demande en
+// cours. Cron horaire : prévient entre FIN_OFFERT_H et 1 h avant la fin.
+export const FIN_OFFERT_H = 24;
+const euros = (x, fr) => fr ? `${Number(x).toFixed(2).replace('.', ',')} €` : `€${Number(x).toFixed(2)}`;
+export function mailFinOffert(u, site, carte, lang = 'fr') {
+  const fr = lang !== 'en', s_ = String(site || 'https://gamesetalgo.com').replace(/\/+$/, '');
+  const fin = new Date((u.acces || {}).jusqu_au || Date.now());
+  const quand = fin.toLocaleString(fr ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+  const fond = !!(u.fondateur_place && !u.fondateur_perdu);
+  const prix = fond ? PRIX_FONDATEUR_SITE : TARIFS.mois;
+  const titre = fr ? 'Ton accès Plus se termine demain' : 'Your Plus access ends tomorrow';
+  const intro = fr ? `Ton accès Plus offert se termine le ${quand}. Ensuite, seul le match du jour reste ouvert.`
+    : `Your free Plus access ends on ${quand}. After that, only the match of the day stays open.`;
+  const perd = fr ? ['le % de victoire de tous les matchs ATP, WTA et Challenger', 'les sets, scores et scénarios probables', 'la note de fiabilité et le badge top 30 % de confiance', 'le direct et la simulation rejouable']
+    : ['win % for every ATP, WTA and Challenger match', 'likely sets, scores and scenarios', 'the reliability score and the top 30% confidence badge', 'live and the replayable simulation'];
+  const vedette = MAIL_VEDETTE(fond ? (fr ? `Tarif fondateur · place n° ${u.fondateur_place}` : `Founder price · spot #${u.fondateur_place}`) : (fr ? 'Accès Plus' : 'Plus access'),
+    fr ? `${euros(prix, true)} / mois` : `${euros(prix, false)} / month`,
+    fond ? (fr ? `Au lieu de ${euros(TARIFS.mois, true)}, garanti tant que tu renouvelles. Sans engagement, rien ne se renouvelle tout seul.` : `Instead of ${euros(TARIFS.mois, false)}, guaranteed as long as you renew. No commitment, nothing renews by itself.`)
+      : (fr ? 'Sans engagement : rien ne se renouvelle tout seul.' : 'No commitment: nothing renews by itself.'));
+  const pay = carte ? (fr ? 'Paiement par carte en deux clics, accès ouvert tout de suite.' : 'Card payment in two clicks, access opens right away.')
+    : (fr ? 'Paiement par virement, accès ouvert dès réception.' : 'Bank transfer, access opens on receipt.');
+  const parr = u.parrain_code ? (fr ? `Pas encore décidé ? Partage ton lien : chaque ami qui s'inscrit vous offre une semaine de Plus, à toi et à lui. ${s_}/?parrain=${u.parrain_code}`
+    : `Not sure yet? Share your link: each friend who signs up gets you both a week of Plus. ${s_}/?parrain=${u.parrain_code}`) : '';
+  const corps = MAIL_P(ESC(intro)) + MAIL_P(ESC(fr ? 'Avec Plus, tu gardes :' : 'With Plus, you keep:')) + MAIL_LISTE(perd.map(ESC)) + vedette + MAIL_P(ESC(pay));
+  return { sujet: titre, html: cadreMail({ lang: fr ? 'fr' : 'en', surtitre: fr ? 'Fin de ton accès offert' : 'Free access ending', titre, corps,
+    bouton: { lib: fr ? 'Garder mon accès Plus' : 'Keep my Plus access', url: `${s_}/#plus` }, pied: [ESC(parr), ESC(fr ? "Ce site ne donne aucun conseil de pari." : 'This site gives no betting advice.')].filter(Boolean), site: s_ }),
+    texte: [intro, ...perd, `${euros(prix, fr)}`, pay, `${s_}/#plus`, parr].filter(Boolean).join('\n') };
+}
+// 01/12/2026 (paquet 621, Lucas : « le parrainage visible ») — e-mail de BIENVENUE à la confirmation de l'adresse : l'accès
+// offert s'il y en a un (et jusqu'à quand), ce que Plus ouvre, l'Arena, et le lien de parrainage (une semaine chacun).
+export function mailBienvenue(u, site, lang = 'fr') {
+  const fr = lang !== 'en', s_ = String(site || 'https://gamesetalgo.com').replace(/\/+$/, '');
+  const a = u.acces || {}, offert = a.formule === 'offert' && a.jusqu_au;
+  const quand = offert ? new Date(a.jusqu_au).toLocaleString(fr ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : '';
+  const titre = fr ? 'Bienvenue sur Game Set Algo' : 'Welcome to Game Set Algo';
+  const intro = offert ? (fr ? `Ton compte est confirmé. Ton accès Plus est ouvert jusqu'au ${quand} :` : `Your account is confirmed. Your Plus access is open until ${quand}:`)
+    : (fr ? 'Ton compte est confirmé. Le match du jour est offert chaque jour ; avec Plus, tu as aussi :' : 'Your account is confirmed. The match of the day is free every day; with Plus you also get:');
+  const plus = fr ? ['le % de victoire de tous les matchs ATP, WTA et Challenger, publié avant le match', 'les sets, scores et scénarios probables', 'la note de fiabilité et le badge top 30 % de confiance', 'le direct et la simulation rejouable']
+    : ['win % for every ATP, WTA and Challenger match, published before it starts', 'likely sets, scores and scenarios', 'the reliability score and the top 30% confidence badge', 'live and the replayable simulation'];
+  const arena = fr ? "Chaque jour, l'Arena te propose 5 matchs : choisis les vainqueurs, défie l'algo et tes amis." : 'Every day, the Arena gives you 5 matches: pick the winners, challenge the algo and your friends.';
+  const lien = u.parrain_code ? `${s_}/?parrain=${u.parrain_code}` : '';
+  const parr = lien ? (fr ? `Une semaine de Plus pour toi, une pour ton ami : chaque ami qui s'inscrit avec ton lien vous offre 7 jours d'accès Plus à tous les deux.` : 'A week of Plus for you, one for your friend: each friend who signs up with your link gets you both 7 days of Plus access.') : '';
+  const corps = MAIL_P(ESC(intro)) + MAIL_LISTE(plus.map(ESC)) + MAIL_P(ESC(arena)) + (lien ? MAIL_P(`<b>${ESC(parr)}</b>`) + MAIL_BOITE([ESC(lien)]) : '');
+  return { sujet: titre, html: cadreMail({ lang: fr ? 'fr' : 'en', surtitre: fr ? 'Compte confirmé' : 'Account confirmed', titre, corps,
+    bouton: { lib: fr ? 'Voir les matchs du jour' : "See today's matches", url: `${s_}/` }, pied: [ESC(fr ? 'Ce site ne donne aucun conseil de pari.' : 'This site gives no betting advice.')], site: s_ }),
+    texte: [intro, ...plus, arena, parr, lien, `${s_}/`].filter(Boolean).join('\n') };
+}
+export async function finsOffert(env, maintenant = Date.now()) {
+  let n = 0, curseur;
+  const carte = carteActive(env);
+  do {
+    const l = await env.COFFRE.list({ prefix: 'comptes/u/', cursor: curseur, limit: 1000 });
+    for (const o of l.objects || []) {
+      const u = await lire(env, o.key.slice('comptes/u/'.length, -5));
+      const a = (u && u.acces) || {};
+      if (!u || !u.verifie || a.formule !== 'offert' || a.paye || !a.jusqu_au || u.demande) continue;
+      const reste = Date.parse(a.jusqu_au) - maintenant;
+      if (!(reste > 3600e3 && reste <= FIN_OFFERT_H * 3600e3) || u.fin_offert_mail === a.jusqu_au) continue;
+      let ok = false;
+      try { ok = !!(await envoyerMail(env, u.email, mailFinOffert(u, env.SITE_URL, carte, u.lang))).ok; } catch (e) { ok = false; }
+      if (!ok) continue;                                         // quota ou Brevo : réessayé à l'heure suivante
+      u.fin_offert_mail = a.jusqu_au;
+      u.historique = [...(u.historique || []).slice(-19), { le: new Date(maintenant).toISOString(), mail: 'fin d’accès offert' }];
+      await ecrire(env, u);
+      n++;
+    }
+    curseur = l.truncated ? l.cursor : undefined;
+  } while (curseur);
+  if (n) await alerte(env, `fin d'accès offert : ${n} e-mail${n > 1 ? 's' : ''} envoyé${n > 1 ? 's' : ''} (la veille de la fin)`);
+  return n;
+}
 // Une seule fois (marqueur ESSAI_FONDATEURS) : les comptes fondateurs DÉJÀ confirmés reçoivent l'essai et un e-mail
 // pour les prévenir. Lancé par le cron horaire ; les comptes confirmés ensuite le reçoivent à la confirmation.
 export async function essaiFondateurs(env, maintenant = Date.now()) {
@@ -465,6 +539,7 @@ async function verifier(req, env, b) {
     await alerte(env, `adresse confirmée : ${masquer(u.email)}${u.fondateur_place ? ' · fondateur n° ' + u.fondateur_place : ''}${essai ? ` · ${joursEssai(env)} jours offerts` : ''}`);
     try { await recompenserParrainage(env, u); } catch (e) { /* 573 : jamais bloquant */ }
     try { if (await codeParrain(env, u)) await ecrire(env, u); } catch (e) { /* 573 : créé à la prochaine visite */ }
+    try { await envoyerMail(env, u.email, mailBienvenue(u, base(req, env), u.lang || LANG(b))); } catch (e) { /* 621 : jamais bloquant */ }
   }
   return rep({ ok: true, compte: vueCompte(u), essai: !!essai }, 200, { 'Set-Cookie': await cookieSession(env, u) });
 }

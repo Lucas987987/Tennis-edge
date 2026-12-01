@@ -318,6 +318,43 @@ export function mailArena(u, pseudo, site) {
     bouton: { lib: T.bouton, url }, pied: T.pied.map(esc) });
   return { sujet: T.sujet, html, texte: [T.intro, ...T.regles.map((x) => '- ' + x), `${T.bouton} : ${url}`, ...T.pied].join('\n') };
 }
+// 01/12/2026 (paquet 621, Lucas : « le bouche-à-oreille, que les partages amènent les partages ») — DÉFIE UN AMI : le
+// lien du défi (/arena?defi=<code>) est le code de PARRAINAGE du joueur (comptes.js) : l'ami qui crée son compte avec ce
+// lien reçoit aussi la semaine du parrainage. Une fois connecté, l'ami « relève le défi » : les deux comptes deviennent
+// rivaux (j.rivaux = {id: jour}, au plus RIVAUX_MAX). Chacun voit le score DU JOUR de l'autre, seulement sur les
+// matchs déjà jugés : les choix eux-mêmes ne sont jamais montrés (personne ne peut copier).
+export const RIVAUX_MAX = 20, CODE_DEFI = /^[A-HJ-NP-Z2-9]{8}$/;
+const cleCode = (c) => `parrainage/codes/${c}.json`;
+export function noterJour(choix, matchs, passes) {
+  // le score du jour sur les matchs du défi : bons, jugés, algo, et la grille (b bon, m mauvais, a annulé, p en attente, x pas de choix)
+  let n = 0, bons = 0, algo = 0;
+  const grille = matchs.map((m) => {
+    const x = passes[m.uid] || {}, c = (choix || {})[m.uid];
+    if (x.annule) return 'a';
+    if (!x.gagnant) return c ? 'p' : 'x';
+    if (!c) return 'x';
+    n++; bons += Number(c.c === x.gagnant); algo += Number(x.algo === x.gagnant);
+    return c.c === x.gagnant ? 'b' : 'm';
+  });
+  return { n, bons, algo, grille };
+}
+async function rivauxDuJour(env, j, matchs, passes) {
+  const ids = Object.entries((j && j.rivaux) || {}).sort((a, b) => String(b[1]).localeCompare(String(a[1]))).slice(0, 5).map(([id]) => id);
+  const out = [];
+  for (const id of ids) {
+    const r = await lireJson(env, cleJoueur(id));
+    if (!r) continue;
+    const s = noterJour(r.choix, matchs, passes);
+    out.push({ pseudo: r.pseudo || pseudoParDefaut(id), bons: s.bons, n: s.n });          // jamais ses choix
+  }
+  return out;
+}
+async function idDuCode(env, code) {
+  const c = String(code || '').toUpperCase();
+  if (!CODE_DEFI.test(c)) return null;
+  const x = await lireJson(env, cleCode(c));
+  return x && x.id ? x.id : null;
+}
 async function inscrit(env, u, pseudo) {
   let n = 0;
   try { n = ((await env.COFFRE.list({ prefix: 'arena/u/' })).objects || []).length; } catch (e) { n = 0; }
@@ -353,8 +390,16 @@ export async function apiArena(req, env, url, lireTermines = null) {
     try { H = await historiqueMois(env, maintenant, lireTermines); } catch (e) { H = null; }   // 601 : jamais bloquant
     return rep({ ok: true, jour: d.jour, matchs, recents, classement: vuePublique(c), historique: vueHistorique(H, u && u.id),
       moi: u ? { verifie: !!u.verifie, pseudo: (j && j.pseudo) || pseudoParDefaut(u.id), mois: noter((j && j.choix) || {}, d.passes, mois),
+        code: u.verifie ? u.parrain_code || null : null, aujourdhui: noterJour((j && j.choix) || {}, d.matchs, d.passes),   // 621
+        rivaux: j ? await rivauxDuJour(env, j, d.matchs, d.passes) : [],
         serie: serie((j && j.choix) || {}, d.passes), inscrit: !!(j && j.cree), badges: badges(j || {}, d.passes),   // 573
         rang: (c.joueurs.find((x) => x.id === u.id) || {}).rang || null } : null });
+  }
+  if (p === 'defi' && req.method === 'GET') {                             // 621 : qui me défie ? (pseudo seulement)
+    const id = await idDuCode(env, url.searchParams.get('code'));
+    if (!id) return rep({ ok: false, erreur: 'code' }, 404);
+    const r = await lireJson(env, cleJoueur(id));
+    return rep({ ok: true, pseudo: (r && r.pseudo) || pseudoParDefaut(id) });
   }
   if (req.method !== 'POST') return rep({ ok: false, erreur: 'methode' }, 405);
   if (!memeOrigine(req)) return rep({ ok: false, erreur: 'origine' }, 403);
@@ -365,6 +410,22 @@ export async function apiArena(req, env, url, lireTermines = null) {
   if (!u.verifie) return rep({ ok: false, erreur: 'non_verifie' }, 403);
   const avant = await lireJson(env, cleJoueur(u.id)), nouveau = !avant;
   const j = avant || { cree: new Date(maintenant).toISOString(), choix: {} };
+  if (p === 'defi') {                                                    // 621 : relever le défi d'un ami
+    const id = await idDuCode(env, b.code);
+    if (!id) return rep({ ok: false, erreur: 'code' }, 404);
+    if (id === u.id) return rep({ ok: false, erreur: 'soi' }, 400);
+    const jour = jourParis(maintenant);
+    const garde = (x, autre) => { x.rivaux = Object.fromEntries(Object.entries({ ...(x.rivaux || {}), [autre]: jour })
+      .sort((a, c) => String(c[1]).localeCompare(String(a[1]))).slice(0, RIVAUX_MAX)); };
+    garde(j, id);
+    if (!j.pseudo) j.pseudo = pseudoParDefaut(u.id);
+    await ecrireJson(env, cleJoueur(u.id), j);
+    const r = await lireJson(env, cleJoueur(id));
+    if (r) { garde(r, u.id); await ecrireJson(env, cleJoueur(id), r); }
+    if (nouveau) await inscrit(env, u, j.pseudo);
+    try { await telegramSite(env, `⚔️ Game Set Algo · défi relevé : ${j.pseudo} contre ${(r && r.pseudo) || pseudoParDefaut(id)}`); } catch (e) { /* le jeu continue */ }
+    return rep({ ok: true, rival: (r && r.pseudo) || pseudoParDefaut(id) });
+  }
   if (p === 'pseudo') {
     const ps = String(b.pseudo || '').trim().replace(/\s+/g, ' ');
     if (!PSEUDO.test(ps) || /gamesetalgo|game set algo|admin|algo$/i.test(ps)) return rep({ ok: false, erreur: 'pseudo' }, 400);
