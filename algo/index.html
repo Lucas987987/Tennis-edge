@@ -100,6 +100,31 @@ html[data-theme="light"] .menu-regl{box-shadow:0 14px 40px rgba(40,20,120,.16)}
 .hero{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 28px;align-items:center}   /* 560 */
 @media (min-width:760px){.hero{grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr)}.hero .titre-seo{max-width:none}}
 .hero-cartes{display:flex;flex-direction:column;gap:10px;margin:0 0 22px}
+/* 01/12/2026 (paquet 617, maquette validée par Lucas) : en haut, la preuve (bilan public) et l'inscription ; les cartes
+   Arena / Open d'Australie / jeux passent sous le match du jour, en petit ; l'en-tête range les autres sports dans un menu */
+.preuve{background:var(--panel);border:1px solid var(--line2);border-radius:18px;padding:14px 14px 16px;margin:4px 0 22px;box-shadow:0 6px 18px rgba(20,18,37,.06)}
+.pv-chiffres{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pv-chiffres div{display:flex;flex-direction:column;align-items:flex-start}
+.pv-chiffres b{font-family:var(--disp);font-weight:400;font-size:1.6rem;line-height:1.1;color:var(--p1)}
+.pv-chiffres div+div b{color:var(--ok)}
+.pv-chiffres span{font-family:var(--cond);font-size:.9rem;line-height:1.25;color:var(--dim);margin-top:3px}
+.pv-note{margin:10px 0 12px;font-size:.95rem;color:var(--ink)}
+.pv-cta{display:block;width:100%;text-align:center;font-size:1.05rem;padding:14px}
+.pv-lien{display:block;text-align:center;margin-top:10px;font-family:var(--cond);font-weight:600;color:var(--p1);text-decoration:none}
+.cartes-bas .hero-cartes{flex-direction:row;gap:8px;margin:18px 0 8px}
+.cartes-bas .hero-cartes>a,.cartes-bas .hero-cartes>div{flex:1 1 0;min-width:0;display:flex}
+.cartes-bas .hero-cartes>div[hidden]{display:none}
+.cartes-bas .hero-carte{flex:1;flex-direction:column;text-align:center;gap:6px;padding:12px 6px}
+.cartes-bas .hero-carte small,.cartes-bas .hero-carte .hc-f{display:none}
+.cartes-bas .hero-carte b{font-size:1rem;line-height:1.15}
+.cartes-bas .hc-mas{width:42px;height:42px}
+.menu-sports{position:relative;display:inline-block}
+.menu-sp{position:absolute;right:0;top:calc(100% + 6px);z-index:40;background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:6px;min-width:230px;box-shadow:0 12px 30px rgba(20,18,37,.18);text-align:left}
+.menu-sp a{display:block;padding:11px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600}
+.menu-sp a:hover,.menu-sp a:focus-visible{background:var(--bg2)}
+.menu-sp a[hidden]{display:none}
+details.plus-info{margin:6px 0 0}details.plus-info summary{cursor:pointer;color:var(--p1);font-family:var(--cond);font-weight:600;font-size:.95rem}
+details.plus-info[open] summary{margin-bottom:6px}
 .hero-carte{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line2);box-shadow:0 6px 18px rgba(20,18,37,.06);transition:transform .15s}
 .hero-carte:hover{transform:translateY(-2px)}.hero-carte .hc-ico{font-size:1.9rem;line-height:1}.hero-carte .hc-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 .hero-carte b{font-family:var(--cond);font-size:1.12rem;letter-spacing:.01em}.hero-carte small{color:var(--dim);font-size:.86rem;line-height:1.35}.hero-carte .hc-f{font-size:1.3rem;color:var(--dim)}
@@ -852,10 +877,14 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
     <div class="logo"><img class="b-mas" src="/mascotte/logo.svg" alt="" width="44" height="44">Game Set Algo <small data-t="marque"></small></div>
     <div class="reglages">
       <button type="button" class="compte-b" id="b-compte" hidden></button>
-      <a class="arena-nav tt-nav" href="/tennis-de-table" data-t="tt_btn">🏓 Tennis de table</a>
-      <a class="arena-nav tt-nav" href="/badminton" data-t="bad_btn">🏸 Badminton</a>   <!-- 528 -->
       <a class="arena-nav tt-nav" href="/recherche" aria-label="Chercher un joueur / Find a player" title="Chercher un joueur / Find a player">🔍</a>   <!-- 549 : recherche de joueur (trois sports) -->
-      <a class="arena-nav tt-nav" id="b-gc" href="/grand-chelem/open-australie-2027" data-t="gc_btn" hidden></a>   <!-- 560 : Open d'Australie 2027 -->
+      <span class="menu-sports"><button type="button" class="arena-nav tt-nav" id="b-menu" aria-expanded="false" aria-controls="menu-sp" data-t="mn_btn">☰ Menu</button>   <!-- 617 -->
+      <div class="menu-sp" id="menu-sp" hidden>
+        <a id="b-gc" href="/grand-chelem/open-australie-2027" data-t="gc_btn" hidden></a>   <!-- 560 : Open d'Australie 2027 -->
+        <a href="/tennis-de-table" data-t="tt_btn">🏓 Tennis de table</a>
+        <a href="/badminton" data-t="bad_btn">🏸 Badminton</a>   <!-- 528 -->
+        <a href="/jeux" data-t="mn_jeux">🎮 Les jeux d'Algo</a>
+      </div></span>
       <span class="arena-w"><a class="arena-nav" id="b-arena" href="/arena" data-t="arena_btn"></a></span>   <!-- 556 : l'Arena ouvre « Défie l'algo » -->
       <button type="button" class="ico" id="b-regl" aria-expanded="false" aria-controls="menu-regl" aria-label="Réglages / Settings">⚙️</button>
       <div class="menu-regl" id="menu-regl" hidden>
@@ -883,10 +912,11 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   <p class="lede" data-t="lede">Chaque match est simulé 20 000 fois, point par point, par un algorithme indépendant. On publie son % de victoire et tous ses résultats — y compris quand il se trompe.</p>
   <p class="lede-lien"><a href="methode.html" data-t="cm_lien" class="lien-methode"></a></p>
   </div>
-  <div class="hero-cartes">
-    <a class="hero-carte hc-arena" href="/arena"><img class="hc-mas" src="/mascotte/logo.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="hc_arena_t"></b><small data-t="hc_arena_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a>
-    <div id="gc-lien" hidden><a class="hero-carte hc-gc" href="/grand-chelem/open-australie-2027"><img class="hc-mas" src="/mascotte/victoire.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="gc_lien"></b><small data-t="hc_gc_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a></div>
-    <a class="hero-carte hc-jeux" href="/jeux"><img class="hc-mas" src="/mascotte/smash.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="hc_jeux_t"></b><small data-t="hc_jeux_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a>
+  <div class="preuve" id="preuve" hidden>
+    <div class="pv-chiffres"><div><b id="pv-pct"></b><span id="pv-pct-l"></span></div><div><b id="pv-top"></b><span id="pv-top-l"></span></div></div>
+    <p class="pv-note" data-t="pv_note"></p>
+    <button type="button" class="btn go pv-cta" id="pv-cta"></button>
+    <a class="pv-lien lien-fiables" href="methode.html#fiables" data-t="pv_lien"></a>
   </div>
   </div>
 
@@ -897,6 +927,13 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
     <button type="button" class="btn retour" id="retour-mdj" hidden></button>
     <div id="mdj-zone"></div>
   </section>
+  <div class="cartes-bas">   <!-- 617 : Arena, Open d'Australie et jeux, sous le match du jour -->
+  <div class="hero-cartes">
+    <a class="hero-carte hc-arena" href="/arena"><img class="hc-mas" src="/mascotte/logo.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="hcb_arena"></b><small data-t="hc_arena_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a>
+    <div id="gc-lien" hidden><a class="hero-carte hc-gc" href="/grand-chelem/open-australie-2027"><img class="hc-mas" src="/mascotte/victoire.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="hcb_gc"></b><small data-t="hc_gc_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a></div>
+    <a class="hero-carte hc-jeux" href="/jeux"><img class="hc-mas" src="/mascotte/smash.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="hcb_jeux"></b><small data-t="hc_jeux_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a>
+  </div>
+  </div>
 
   <section id="confiance" aria-labelledby="cf-h" class="interne" hidden>
     <h2 id="cf-h" data-t="cf_titre"></h2>
@@ -1064,6 +1101,7 @@ const T = {
   vg_ligne:(l,p,r,c)=>`${l} : annoncé ${p} % en moyenne, arrivé ${r} % (${c}).`, vg_tous:'tous circuits',
   vg_set1:n=>`1er set gagné par ${n}`, vg_tb:'Au moins un tie-break', vg_sd:'Set décisif', vg_total:x=>`Plus de ${x} jeux`, vg_hand:x=>`Favori à −${x} jeux`,
   vg_xp:'Un joueur a moins de 100 matchs : ses statistiques de service prévues sont moins sûres (fourchette respectée environ 70 % du temps au lieu de 80 %).',
+  fiab_plus:'En savoir plus sur la fiabilité', jouer_plus:'Comment ce match est tiré',   // 617 : repliés
   fiab:'Fiabilité', fiab_aide:"Deux niveaux, mesurés pour CE match (circuit, expérience des joueurs, critères du match comme des favoris opposés ou un huitième de finale, fiabilité passée des deux joueurs). « Fragile » : sur ce type de match, nos % sont trop tranchés, le favori gagne moins souvent qu'annoncé ; c'est vérifié hors échantillon sur deux périodes. « Normal » : nos % se réalisent, rien de mesuré ne dit le contraire. La note sur 100 de la fiche est descriptive ; les niveaux plus fins ne se vérifient pas encore et reviendront quand ils tiendront. Réappris chaque semaine. Ce n'est pas la probabilité que le favori gagne.",
   rejouer:'Rejouer une simulation', accel:'Accélérer', fin:'Aller à la fin', jouer:'Lancer la simulation',
   son_on:'Son : activé', son_off:'Son : coupé', jouer_aide:n=>`Match réellement tiré parmi les ${fmt(n)} simulations. 3 sets si sa probabilité de 3 sets dépasse nettement celle d’un match moyen du circuit (de 3 points), un tie-break de même ; le favori gagne, dans son scénario le plus probable pour ce nombre de sets, celui de la fiche (sets secs sans trembler ou accrochés ; en 3 sets, après avoir gagné ou perdu le 1er), avec les jeux et les statistiques médians. Chaque relance reprend ce même scénario.`,
@@ -1464,6 +1502,11 @@ const T = {
   vit_note:'Notre mesure retire le niveau des joueurs du tableau : elle mesure le court, pas le plateau. Information : la vitesse sert à prévoir aces et service, pas le vainqueur.',
   gc_lien:"Open d'Australie 2027 : les pronostics de l'algo",
   gc_btn:"🏆 Open d'Australie", hc_gc_s:'Du 17 au 31 janvier à Melbourne : le % de l’algo pour chaque match',   // 560
+  hcb_arena:'Arena · Défie l’algo', hcb_gc:'Open d’Australie', hcb_jeux:'Les jeux d’Algo',   // 617 : petites cartes
+  mn_btn:'☰ Menu', mn_jeux:'🎮 Les jeux d’Algo',   // 617 : menu de l'en-tête
+  pv_pct_l:n=>`vainqueurs trouvés sur ${fmt(n)} matchs`, pv_top_l:'quand l’algo est le plus sûr (top 30 %)',   // 617 : la preuve
+  pv_note:'Tout est publié avant le match, scellé, défaites comprises.', pv_lien:'Pourquoi nos % sont fiables →',
+  pv_cta_ins:'Créer un compte · 3 jours offerts', pv_cta_plus:'Voir l’accès Plus',
   hc_arena_t:"Arena · Défie l'algo", hc_arena_s:'5 matchs par jour : bats l’algo et gagne une semaine d’accès Plus. Gratuit.',
   hc_jeux_t:"Les jeux d'Algo", hc_jeux_s:'« Plus ou moins ? » et « Algo Smash » : deux jeux gratuits, un classement du jour.',
   suivre_compte:n=>`Crée ton compte gratuit pour suivre ${n} : une étoile sur ses matchs et le filtre « Mes favoris ». Avec Plus, une notification à chacun de ses matchs.`,
@@ -1503,6 +1546,7 @@ const T = {
   vg_ligne:(l,p,r,c)=>`${l}: forecast ${p}% on average, happened ${r}% (${c}).`, vg_tous:'all tours',
   vg_set1:n=>`First set won by ${n}`, vg_tb:'At least one tie-break', vg_sd:'Deciding set', vg_total:x=>`Over ${x} games`, vg_hand:x=>`Favourite −${x} games`,
   vg_xp:'One player has fewer than 100 matches: their forecast serve stats are less certain (range met about 70% of the time instead of 80%).',
+  fiab_plus:'More about reliability', jouer_plus:'How this match is drawn',   // 617
   fiab:'Reliability', fiab_aide:'Two levels, measured for THIS match (tour, players\' experience, match criteria such as split favourites or a round of 16, both players\' past reliability). “Fragile”: on this kind of match our % are too sharp, the favourite wins less often than shown; checked out of sample over two periods. “Normal”: our % come true, nothing measured says otherwise. The score out of 100 on the match page is descriptive; finer levels do not hold yet and will come back once they do. Relearned every week. This is not the probability that the favourite wins.',
   rejouer:'Replay a simulation', accel:'Faster', fin:'Skip to the end', jouer:'Play the simulation',
   son_on:'Sound: on', son_off:'Sound: off', jouer_aide:n=>`An actual match drawn from ${fmt(n)} simulations. Three sets if its three-set probability is clearly above that of an average match on the tour (by 3 points), a tie-break likewise; the favourite wins, in their most likely scenario for that number of sets, the one on the match page (comfortable or tight straight sets; in three sets, after winning or losing the first), with median games and statistics. Every replay uses this same scenario.`,
@@ -1903,6 +1947,11 @@ const T = {
   vit_note:'Our measure removes the players’ level: it measures the court, not the field. Information only: speed helps forecast aces and serve, not the winner.',
   gc_lien:'Australian Open 2027: the algorithm’s predictions',
   gc_btn:'🏆 Australian Open', hc_gc_s:'17–31 January in Melbourne: the algo’s % for every match',   // 560
+  hcb_arena:'Arena · Beat the algo', hcb_gc:'Australian Open', hcb_jeux:'Algo’s games',   // 617
+  mn_btn:'☰ Menu', mn_jeux:'🎮 Algo’s games',   // 617
+  pv_pct_l:n=>`winners found over ${fmt(n)} matches`, pv_top_l:'when the algo is most confident (top 30%)',   // 617
+  pv_note:'Everything is published before the match, sealed, misses included.', pv_lien:'Why our % can be trusted →',
+  pv_cta_ins:'Create an account · 3 days free', pv_cta_plus:'See Plus access',
   hc_arena_t:'Arena · Beat the algo', hc_arena_s:'5 matches a day: beat the algo and win a week of Plus access. Free.',
   hc_jeux_t:"Algo's games", hc_jeux_s:'“Higher or lower?” and “Algo Smash”: two free games, one daily leaderboard.',
   suivre_compte:n=>`Create your free account to follow ${n}: a star on their matches and the “My favourites” filter. With Plus, a notification for each of their matches.`,
@@ -3966,7 +4015,7 @@ function rendFiabilite(f, detail=false){
     ? (L==='fr' ? 'Sur ce type de match, nos % sont plutôt trop tranchés : le favori gagne un peu moins souvent qu’annoncé. Information descriptive : elle ne change pas le %.' : 'On this kind of match our % tend to be too sharp: the favourite wins a little less often than shown. Descriptive only: it does not change the %.')
     : '';
   const chiffre = (!deux || detail) ? `<b>${fmt(f.note)}/100</b><span>· ${esc(niveau)}</span>` : `<b>${esc(niveau)}</b>`;
-  return `<span class="fiab" title="${esc(t('fiab_aide'))}"><span>${esc(t('fiab'))}</span>${chiffre}${detail?`<small>${esc(t('fiab_aide'))}</small>`:''}</span>${sensTxt?`<p class="aide fiab-sens">${esc(sensTxt)}</p>`:''}${explication}`;
+  return `<span class="fiab" title="${esc(t('fiab_aide'))}"><span>${esc(t('fiab'))}</span>${chiffre}${detail?`<details class="plus-info"><summary>${esc(t('fiab_plus'))}</summary><small>${esc(t('fiab_aide'))}</small></details>`:''}</span>${sensTxt?`<p class="aide fiab-sens">${esc(sensTxt)}</p>`:''}${explication}`;
 }
 function styleLib(code){
   const lib = {
@@ -4445,7 +4494,7 @@ function rendMdj(){
   zone.innerHTML = `<div class="mdj">
     <div>${m.simulation ? `<div class="borne"><div class="ecran-jeu" id="borne"></div></div>
       <div class="commandes"><button type="button" class="btn" id="b-accel" disabled>⏩ ${esc(t('accel'))}</button><button type="button" class="btn" id="b-fin" disabled>⏭ ${esc(t('fin'))}</button></div>
-      <p class="aide">${esc(t('jouer_aide', nSim))}</p><p class="final" id="final" aria-live="polite"></p>` : ''}</div>
+      <details class="plus-info"><summary>${esc(t('jouer_plus'))}</summary><p class="aide">${esc(t('jouer_aide', nSim))}</p></details><p class="final" id="final" aria-live="polite"></p>` : ''}</div>
     <div class="fiche">
       <div class="panel duelx">
         <p class="ctx">${esc(m.tournoi)} · ${esc(SURF[L][m.surface]||m.surface||'')} · ${esc(jourCourt(m.debut))} ${esc(heure(m.debut))}${etoile('match', m.uid, `${m.home} – ${m.away}`)}</p>
@@ -9272,6 +9321,19 @@ window.addEventListener('hashchange', ouvrirLegal);
 if (L === 'en') document.querySelectorAll('.lien-methode, .lien-apropos').forEach(a => { a.href = a.getAttribute('href') + '?lang=en'; });
 // 615 : « Pourquoi nos % sont fiables » ouvre la page méthode sur la section (la langue avant l'ancre)
 if (L === 'en') document.querySelectorAll('.lien-fiables').forEach(a => { a.href = 'methode.html?lang=en#fiables'; });
+// 617 : bouton du haut (inscription, ou section Plus) et menu de l'en-tête (ouvert/fermé, clic dehors, Échap)
+document.getElementById('pv-cta').addEventListener('click', () => {
+  if (COMPTE) { const p = document.getElementById('plus'); if (p) p.scrollIntoView({ behavior: 'smooth' }); }
+  else ouvrirCompte('inscription');
+  stat('cta_preuve');
+});
+(function(){
+  const b = document.getElementById('b-menu'), m = document.getElementById('menu-sp');
+  const fermer = () => { m.hidden = true; b.setAttribute('aria-expanded', 'false'); };
+  b.addEventListener('click', ev => { ev.stopPropagation(); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); });
+  document.addEventListener('click', ev => { if (!m.hidden && !m.contains(ev.target)) fermer(); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !m.hidden) { fermer(); b.focus(); } });
+})();
 document.addEventListener('click', ev => {
   const box = document.getElementById('legal'); if (!box || box.hidden) return;
   if (ev.target.closest('.legal-x') || ev.target === box) { history.replaceState(null, '', location.pathname + location.search); box.hidden = true; }
@@ -9283,7 +9345,7 @@ function chargerPlus(){                                              // paquet 3
     // 573 : le bilan après match complet (prévu contre réel) arrive ici ; fusionné match par match avec le premier
     if (p && p.apres_match && D.apres_match) p.apres_match = Object.assign({}, D.apres_match, p.apres_match);
     Object.assign(D, p); delete D._plus;
-    rendBilan(); rendJournal(); rendSuivi(); rendCalib(); rendPlus(); rendAtouts();
+    rendBilan(); rendJournal(); rendSuivi(); rendCalib(); rendPlus(); rendAtouts(); rendPreuve();
     rendListe(); majBoutonTop();                                   // 596 : badges « top 30 % » (seuil du bilan) ; 603 : bouton
   }).catch(() => {});
 }
@@ -9319,9 +9381,22 @@ function rendAtouts(){
   const l = document.getElementById('pq-lien'); l.textContent = fr ? 'Découvrir notre projet →' : 'Discover our project →'; l.href = 'apropos.html' + suf;
   sec.hidden = false;
 }
+// 617 : la preuve en haut de page — mêmes chiffres que la page Bilans (D.bilan, depuis le 21/10, tous circuits),
+// mis à jour à chaque publication du site ; cachée tant que le bilan n'a pas 30 matchs ou pas de top 30 %.
+function rendPreuve(){
+  const box = document.getElementById('preuve'); if (!box) return;
+  const B = (D && D.bilan) || {}, g = B.global, h = (B.top_confiance || {}).haut;
+  if (!g || !h || g.n < 30 || h.n < 30) { box.hidden = true; return; }
+  document.getElementById('pv-pct').textContent = pc(g.pct); document.getElementById('pv-pct-l').textContent = t('pv_pct_l', g.n);
+  document.getElementById('pv-top').textContent = pc(h.pct); document.getElementById('pv-top-l').textContent = t('pv_top_l');
+  const cta = document.getElementById('pv-cta');
+  cta.hidden = !!(COMPTE && COMPTE.abonne);                              // abonné : rien à vendre
+  cta.textContent = t(COMPTE ? 'pv_cta_plus' : 'pv_cta_ins');
+  box.hidden = false;
+}
 function rendTout(){
   rendTextes(); if (!D) return;
-  rendAtouts(); rendMdj(); rendListe(); rendBilan(); rendFiabStats(); rendJournal(); rendSuivi(); rendQualite(); rendCalib(); rendDefaites();
+  rendAtouts(); rendPreuve(); rendMdj(); rendListe(); rendBilan(); rendFiabStats(); rendJournal(); rendSuivi(); rendQualite(); rendCalib(); rendDefaites();
   document.getElementById('maj').textContent = t('maj', D.pronostics_du || D.genere_le);
 }
 document.querySelectorAll('.seg button[data-lang]').forEach(b=>b.addEventListener('click',()=>{
@@ -9775,6 +9850,7 @@ function majBoutonCompte(){
   b.classList.toggle('plus', !!(COMPTE && COMPTE.abonne));
   majEtoiles();                                                         // 476 : favoris du compte
   const pe = document.getElementById('plus-essai'); if (pe) pe.hidden = !!COMPTE;   // 615 : l'essai s'annonce aux visiteurs sans compte
+  if (D) rendPreuve();                                                  // 617 : le bouton du haut suit le compte
 }
 // 24/11/2026 (paquet 405, Lucas : « fais 1-2-3 ») — section Plus lisible en 10 secondes : gratuit contre Plus (tableau),
 // le nombre de matchs du jour et le bilan des 30 derniers jours (public, erreurs comprises), un lien vers l'exemple
