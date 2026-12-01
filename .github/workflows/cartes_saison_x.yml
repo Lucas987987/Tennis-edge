@@ -1,0 +1,104 @@
+name: Cartes X de fin de saison
+
+# 01/12/2026 (paquet 613, Lucas : « Parfait met en place », maquettes validées). Trois cartes (1200 × 675) et leur post
+# arrivent sur le Telegram PRIVÉ, prêts à copier : rien n'est publié tout seul.
+#   Carte 1, bilan de la saison : à la main (Lancer le workflow, carte 1).
+#   Carte 2, classement Elo de fin de saison : le 10 décembre 2026, 9 h 17 (Paris).
+#   Carte 3, joueurs Challenger à suivre en 2027 : le 20 décembre 2026, 9 h 17 (Paris).
+# Les dates planifiées ne servent qu'en 2026. Le journal n'affiche ni le texte ni la réponse de Telegram.
+
+on:
+  schedule:
+    - cron: '17 8 10 12 *'
+    - cron: '17 8 20 12 *'
+  workflow_dispatch:
+    inputs:
+      carte:
+        description: 'Carte (1 bilan, 2 Elo, 3 forme Challenger)'
+        required: true
+        default: '1'
+        type: choice
+        options: ['1', '2', '3']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cartes-saison-x
+  cancel-in-progress: false
+
+jobs:
+  carte:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Quelle carte
+        id: choix
+        env:
+          PLANIF: ${{ github.event.schedule }}
+          MAIN: ${{ inputs.carte }}
+        run: |
+          if [ -n "${PLANIF}" ]; then
+            if [ "$(date -u +%Y)" != "2026" ]; then echo "Hors saison 2026 : rien à envoyer."; echo "carte=" >> "$GITHUB_OUTPUT"; exit 0; fi
+            case "${PLANIF}" in
+              '17 8 10 12 *') echo "carte=2" >> "$GITHUB_OUTPUT" ;;
+              '17 8 20 12 *') echo "carte=3" >> "$GITHUB_OUTPUT" ;;
+              *) echo "carte=" >> "$GITHUB_OUTPUT" ;;
+            esac
+          else
+            echo "carte=${MAIN}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v5
+        if: steps.choix.outputs.carte != ''
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /algo/polices/
+            /scripts/cartes_saison_x.py
+            /scripts/images_partage.py
+            /simulateur/vitrine.py
+            /simulateur/elo.py
+            /simulateur/feuilles.py
+            /simulateur/donnees.py
+            /simulateur/elo_etat.json
+            /feuilles/
+            /feuilles_points/
+            /Tennis_Edge_Lab/live/pronostics_resultats.json
+
+      - uses: actions/setup-python@v6
+        if: steps.choix.outputs.carte != ''
+        with:
+          python-version: '3.11'
+
+      - name: Pillow
+        if: steps.choix.outputs.carte != ''
+        run: |
+          python -c 'import PIL' 2>/dev/null || pip install --quiet pillow > /dev/null 2>&1 || echo '::warning::Pillow absent, texte seul'
+
+      - name: Carte et post
+        if: steps.choix.outputs.carte != ''
+        env:
+          CARTE: ${{ steps.choix.outputs.carte }}
+        run: |
+          python scripts/cartes_saison_x.py . saison_x "${CARTE}"
+
+      - name: Envoyer sur le Telegram privé
+        if: steps.choix.outputs.carte != ''
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::error::Telegram non configuré : carte non envoyée.'; exit 1; fi
+          test -s saison_x/post.txt
+          if [ -s saison_x/carte.png ]; then
+            curl --fail-with-body -sS -o /dev/null -w "Telegram carte saison X : HTTP %{http_code}\n" \
+              -F chat_id="${TELEGRAM_CHAT_ID}" -F caption="<saison_x/post.txt" -F photo=@saison_x/carte.png \
+              "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendPhoto"
+          else
+            curl --fail-with-body -sS -o /dev/null -w "Telegram post saison X : HTTP %{http_code}\n" \
+              -F chat_id="${TELEGRAM_CHAT_ID}" -F text="<saison_x/post.txt" \
+              "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage"
+          fi
