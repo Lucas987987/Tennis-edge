@@ -65,10 +65,26 @@ def test_liens_legaux_et_trois_pages():
     assert 'esc(' in seg or 'x(e.' in seg  # les champs de editeur.json sont échappés
 
 
-def test_editeur_vide_par_defaut_et_publie():
-    e = json.loads((RACINE / 'algo/editeur.json').read_text(encoding='utf-8'))
-    assert {'nom', 'statut', 'adresse', 'siret', 'email'} <= set(e)
-    assert not any(e[k] for k in ('nom', 'adresse', 'siret', 'email')), 'jamais de données personnelles livrées par un paquet'
+def editeur_coherent(e):
+    """614 (01/12/2026) : Lucas a rempli editeur.json lui-même sur GitHub (micro-entreprise, SIRET obtenu) — les paquets
+    ne livrent jamais ce fichier ; le test vérifie seulement sa forme, vide (particulier) ou rempli (professionnel)."""
+    assert {'nom', 'statut', 'adresse', 'siret', 'email', 'ape', 'tva_franchise', 'tva'} <= set(e)
+    assert all(isinstance(e[k], str) for k in ('nom', 'statut', 'adresse', 'siret', 'email', 'ape', 'tva'))
+    assert isinstance(e['tva_franchise'], bool)
+    if e['tva_franchise']:
+        assert e['tva'] == '', 'franchise de TVA : pas de numéro de TVA'
+    chiffres = re.sub(r'\s', '', e['siret'])
+    assert chiffres == '' or (chiffres.isdigit() and len(chiffres) in (9, 14)), 'SIREN (9) ou SIRET (14 chiffres)'
+    if e['nom']:
+        assert e['adresse'] and e['siret'] and '@' in e['email'], 'éditeur professionnel : adresse, SIRET et e-mail'
+
+
+def test_editeur_forme_et_publie():
+    editeur_coherent(json.loads((RACINE / 'algo/editeur.json').read_text(encoding='utf-8')))
+    for vide in ({'nom': '', 'statut': '', 'adresse': '', 'siret': '', 'email': '', 'ape': '', 'tva_franchise': False, 'tva': ''},
+                 {'nom': 'A B', 'statut': 'EI', 'adresse': '1 rue X', 'siret': '123 456 789 00012', 'email': 'a@b.fr', 'ape': '63.12Z',
+                  'tva_franchise': True, 'tva': ''}):
+        editeur_coherent(vide)
     assert 'cp algo/editeur.json algo/partage.png algo/methode.html algo/apropos.html _site/algo/' in PAGES
     assert 'scripts/site_leger.py algo/donnees.json _site/algo' in PAGES
     assert re.search(r'^\s+scripts/site_leger\.py$', PAGES, re.M), 'le script doit être dans le sparse-checkout'
@@ -110,8 +126,7 @@ def test_page_methode_explique_la_regle_et_relit_seulement_le_bilan():
 
 
 def test_editeur_professionnel_prevu():
-    e = json.loads((RACINE / 'algo/editeur.json').read_text(encoding='utf-8'))
-    assert e['tva_franchise'] is False and e['ape'] == '' and e['tva'] == ''
+    editeur_coherent(json.loads((RACINE / 'algo/editeur.json').read_text(encoding='utf-8')))
     assert 'article 293 B du Code général des impôts' in PAGE and 'Code APE' in PAGE
 
 
