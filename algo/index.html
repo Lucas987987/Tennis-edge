@@ -112,6 +112,7 @@ html[data-theme="light"] .menu-regl{box-shadow:0 14px 40px rgba(40,20,120,.16)}
 @keyframes mas-flotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 @media (prefers-reduced-motion:reduce){.mascotte{animation:none}}
 .hc-gc{border-color:#2EB8E6;background:linear-gradient(135deg,rgba(46,184,230,.16),rgba(46,184,230,.04))}
+.lien-fiab{margin:10px 0 0;font-family:var(--cond);font-weight:600;font-size:1rem}.lien-fiab a{color:var(--p1);text-decoration:none}.lien-fiab a:hover{text-decoration:underline}
 .lede-lien{margin:-16px 0 26px;font-family:var(--cond);font-weight:600;font-size:1.02rem}.lede-lien a{color:var(--p1);text-decoration:none}.lede-lien a:hover{text-decoration:underline}
 
 /* sections */
@@ -946,6 +947,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
     <button type="button" class="fav-filtre top-filtre" id="bilan-top-filtre" aria-pressed="false" hidden></button>
     </div>
     <div class="panel" id="bilan-facts"></div>
+    <p class="lien-fiab"><a href="methode.html#fiables" data-t="fiab_lien" class="lien-fiables"></a></p>
     <div class="panel" style="margin-top:12px" id="bilan-top" hidden></div>
     <div class="panel" style="margin-top:12px" id="bilan-sceaux" hidden></div>
     <div class="panel" style="margin-top:12px" id="bilan-fiab" hidden></div>
@@ -1010,6 +1012,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
       <p style="margin:0" data-t="plus_texte"></p>
       <p class="plus-prix" id="plus-prix" hidden></p>
       <p class="plus-preuve" id="plus-preuve" hidden></p>
+      <p class="lien-fiab" style="margin:8px 0 0"><a href="methode.html#fiables" data-t="fiab_lien" class="lien-fiables"></a></p>
       <div class="plus-comp-wrap"><table class="plus-comp" id="plus-comp"></table></div>
       <p style="margin:10px 0 0"><button type="button" class="lien plus-ex" data-plus="mdj" data-t="plus_exemple"></button></p>
       <span class="badge soon" id="plus-bientot" data-t="plus_bientot"></span>
@@ -1043,6 +1046,7 @@ const T = {
  fr:{
   marque:'tennis', html_lang:'fr', h1_titre:'Pronostics tennis par algorithme : le % de victoire et le scénario complet de chaque match', mr_son:'Son', mr_langue:'Langue', mr_theme:'Thème', th_auto:'Auto', th_clair:'Clair', th_sombre:'Sombre', tr_match:'Le match', tr_stats:'Statistiques du match', tr_sets:'Score en sets et scores probables', tr_ouvrir:'Tout ouvrir', tr_replier:'Tout replier', tr_constats:n=>`${n} constats`,
   cm_lien:'Comment l’algo calcule ses % →', cm_court:'Comment ça marche', qs_court:'Notre projet',
+  fiab_lien:'Pourquoi nos % sont fiables : calibration et score de Brier →',   // 615
   lede:"Chaque match est simulé 20 000 fois, point par point, par un algorithme indépendant. On publie son % de victoire et tous ses résultats — y compris quand il se trompe.",
   mdj_titre:'Le match du jour', mdj_sous:"Choisi par une règle fixe : la plus grosse affiche ATP/WTA du jour (somme des Elo), jamais selon la confiance de l'algo.",
   sim_titre:'Simulation du match', sim_sous:"Le détail complet et un scénario représentatif de cette affiche, calculés avec la même variante indépendante.",
@@ -1480,6 +1484,7 @@ const T = {
   marque:'tennis', html_lang:'en', h1_titre:'Tennis predictions by algorithm: the win % and full scenario of every match', mr_son:'Sound', mr_langue:'Language', mr_theme:'Theme', th_auto:'Auto', th_clair:'Light', th_sombre:'Dark', tr_match:'The match', tr_stats:'Match statistics', tr_sets:'Set scores and likeliest scores', tr_ouvrir:'Open all', tr_replier:'Close all', tr_constats:n=>`${n} key points`,
   lede:"Every match is simulated 20,000 times, point by point, by an independent algorithm. We publish its win probability and every result — including when it gets it wrong.",
   cm_lien:'How the algorithm gets its % →', cm_court:'How it works', qs_court:'Our project',
+  fiab_lien:'Why our % can be trusted: calibration and Brier score →',   // 615
   mdj_titre:'Match of the day', mdj_sous:"Picked by a fixed rule: the day's biggest ATP/WTA matchup (sum of Elo ratings), never by how confident the algorithm is.",
   sim_titre:'Match simulation', sim_sous:'The full breakdown and a representative scenario for this matchup, calculated with the same independent variant.',
   retour_mdj:'Back to match of the day',
@@ -9260,6 +9265,8 @@ function ouvrirLegal(){
 window.addEventListener('hashchange', ouvrirLegal);
 // 329 : la page « Comment ça marche » s'ouvre dans la langue choisie
 if (L === 'en') document.querySelectorAll('.lien-methode, .lien-apropos').forEach(a => { a.href = a.getAttribute('href') + '?lang=en'; });
+// 615 : « Pourquoi nos % sont fiables » ouvre la page méthode sur la section (la langue avant l'ancre)
+if (L === 'en') document.querySelectorAll('.lien-fiables').forEach(a => { a.href = 'methode.html?lang=en#fiables'; });
 document.addEventListener('click', ev => {
   const box = document.getElementById('legal'); if (!box || box.hidden) return;
   if (ev.target.closest('.legal-x') || ev.target === box) { history.replaceState(null, '', location.pathname + location.search); box.hidden = true; }
