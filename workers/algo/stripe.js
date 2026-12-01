@@ -24,6 +24,7 @@ const LIB = { fr: { semaine: '1 semaine', mois: '1 mois', trimestre: '3 mois', a
   en: { semaine: '1 week', mois: '1 month', trimestre: '3 months', annee: '1 year' } };
 export const TOLERANCE_S = 300;
 export const API_STRIPE = 'https://api.stripe.com/v1/checkout/sessions';
+export const STRIPE_VERSION = '2026-11-18.endive';
 
 export const carteActive = (env) => !!(env && /^(sk|rk)_(test|live)_/.test(String(env.STRIPE_SECRET_KEY || '')) && String(env.STRIPE_WEBHOOK_SECRET || '').startsWith('whsec_'));
 export const modeTest = (env) => /^(sk|rk)_test_/.test(String((env && env.STRIPE_SECRET_KEY) || ''));
@@ -64,7 +65,10 @@ export async function creerPaiement(req, env, b) {
   const lang = b.lang === 'en' ? 'en' : 'fr', cents = Math.round(d.montant * 100);
   const p = new URLSearchParams();
   p.set('mode', 'payment');
-  p.set('payment_method_types[0]', 'card');
+  // 614 : depuis la version d'API 2026-11-18.endive (celle du compte), Stripe refuse payment_method_types sur une session
+  // Checkout (400) : la carte seule passe par allowed_payment_method_types. Version d'API fixée ci-dessous (STRIPE_VERSION)
+  // pour qu'un changement de version par défaut du compte ne casse plus le paiement.
+  p.set('allowed_payment_method_types[0]', 'card');
   p.set('customer_email', u.email);
   p.set('client_reference_id', u.id);
   p.set('locale', lang);
@@ -81,10 +85,12 @@ export async function creerPaiement(req, env, b) {
   let s = null;
   try {
     const r = await fetch(API_STRIPE, { method: 'POST', body: p.toString(),
-      headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' } });
+      headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Stripe-Version': STRIPE_VERSION } });
     s = await r.json().catch(() => null);
     if (!r.ok || !s || !s.url || !s.id) {
-      await alerteAdmin(env, `Stripe : session refusée (${r.status}${s && s.error ? ' · ' + String(s.error.code || s.error.type || '') : ''}) pour ${masquer(u.email)}`, u.email);
+      // 614 : le message et le paramètre de Stripe dans l'alerte privée (diagnostic sans ouvrir le Dashboard)
+      const er = (s && s.error) || {}, msg = String(er.message || '').replace(/\s+/g, ' ').slice(0, 300);
+      await alerteAdmin(env, `Stripe : session refusée (${r.status}${er.code || er.type ? ' · ' + String(er.code || er.type) : ''})${er.param ? ' · paramètre ' + String(er.param).slice(0, 80) : ''}${msg ? ' · « ' + msg + ' »' : ''} pour ${masquer(u.email)}`, u.email);
       return rep({ ok: false, erreur: 'carte_indisponible' }, 502);
     }
   } catch (e) { return rep({ ok: false, erreur: 'carte_indisponible' }, 502); }
