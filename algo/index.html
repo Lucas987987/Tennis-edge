@@ -10171,7 +10171,7 @@ function rendSelection(){
   const tete = b => `<div class="cf-rub"><h3>${esc(b.titre || '')}${b.etat ? ' ' + ic(b.etat) : ''}</h3><span class="cf-n">${esc(b.compte || '')}</span></div>`;
   const bloc = b => tete(b) + (b.vide ? `<p class="cv-p">${esc(b.vide)}</p>` : b.combine
     ? `<div class="cf-ticket">${(b.lignes || []).map(carte).join('')}${b.total ? `<div class="cf-tot">${jauge({ pct: b.total.pct, texte: b.total.texte, legende: '' })}<div><b>${esc(b.total.valeur || '')}</b><span>${esc(b.total.legende || '')} · ${esc(b.total.note || '')}</span></div></div>` : ''}</div>`
-    : `<div class="cf-cartes">${(b.lignes || []).map(carte).join('')}</div>`);
+    : `<div class="cf-cartes">${(b.lignes || []).map(carte).join('')}</div>`) + (b.pied ? `<p class="cf-note">${esc(b.pied)}</p>` : '');   // 606 : note d'un bloc (variante)
   const suivi = (S.suivi || []).map(v => `<div><div class="cf-sv-l"><span>${esc(v.titre || '')}</span><b>${esc(v.score || '')}</b></div>
     <div class="cf-bar"><i style="width:${Math.max(0, Math.min(100, +v.reel || 0))}%"></i><u style="left:${Math.max(0, Math.min(100, +v.annonce || 0))}%"></u></div>
     <div class="cf-sv-n"><span>${esc(v.texte || '')}${v.clv ? ' · ' + esc(v.clv) : ''}</span><span>${esc(v.note || '')}</span></div></div>`).join('');
