@@ -23,6 +23,11 @@ type, du même circuit, annoncés dans la même tranche de 5 points (au moins 10
     loi binomiale négative), réussite mesurée sur les fiches figées passées et les aces réels ; cote juste 1,50–2,00.
   COMBINÉ : deux ou trois paris de matchs différents, chacun à au moins 70 % de réussite mesurée, dont le produit donne
     la cote juste la plus proche de 2,00 (entre 1,85 et 2,30) ; à écart égal, le moins de paris.
+VARIANTE « ALGO SOUS PINNACLE » (01/12/2026, paquet 606, Lucas : « oui, ajoute en privé ») — RÈGLE FIGÉE AVANT TOUT
+  RÉSULTAT : parmi les candidats VICTOIRE (mêmes filtres, même classement), seulement ceux où le % de l'algo pour son
+  favori est INFÉRIEUR OU ÉGAL à la probabilité Pinnacle sans marge, 3 au plus. Suivie À PART (rubrique « variante »),
+  jugée seulement sur les sélections figées à partir du 02/12/2026, CLV comme seule validation, rien avant 30 paris.
+  Origine : rejeu du 01/12 (60 paris, ±20 points) — ce n'est qu'une piste, pas une preuve.
 Un pari par match et par rubrique, les matchs du jour (heure de Paris) pas encore commencés, ATP, WTA et Challenger.
 
 SUIVI : la sélection du jour est FIGÉE dans le coffre au premier envoi (prive/selection/AAAA-MM-JJ.json, jamais réécrite).
@@ -341,7 +346,18 @@ def selectionner(doc, R, closing, maintenant, documentation=None):
     idx = index_pinnacle(closing)
     return {'jour': maintenant.astimezone(PARIS).date().isoformat(), 'genere_le': maintenant.isoformat(timespec='seconds'),
             'matchs_eligibles': len(M), 'victoire': candidats_victoire(M, R, idx)[:3], 'jeux': candidats_jeux(M, R)[:3],
-            'aces': candidats_aces(M, R)[:3], 'combine': combine(M, R, idx)}
+            'aces': candidats_aces(M, R)[:3], 'combine': combine(M, R, idx), 'variante': variante(M, R, idx)}
+
+
+def variante(M, R, idx):
+    """606 : candidats Victoire où le % de l'algo est sous la probabilité Pinnacle sans marge (ou égal), 3 au plus."""
+    out = []
+    for x in candidats_victoire(M, R, idx):
+        if x['p_algo'] <= x['p_pinnacle']:
+            out.append({**x, 'rubrique': 'variante'})
+        if len(out) >= 3:
+            break
+    return out
 
 
 # ------------------------------------------------------------------ suivi des sélections figées
@@ -357,7 +373,7 @@ def juger(sel, resultats, closing):
         if r.get('gagnant') not in ('home', 'away') or r.get('interrompu'):
             return None
         y = None
-        if x['rubrique'] == 'victoire':
+        if x['rubrique'] in ('victoire', 'variante'):
             y = r['gagnant'] == ('home' if x['pari'].startswith(x['home']) else 'away')
         elif x['rubrique'] == 'jeux':
             jeux = sum(a + b for a, b in sets_du_score(r.get('score')))
@@ -371,14 +387,14 @@ def juger(sel, resultats, closing):
             L = float(x['pari'].split(' de ')[1].split(' ')[0].replace(',', '.'))
             y = t > L if x['pari'].startswith('plus') else t < L
         out_ = {'rubrique': x['rubrique'], 'gagne': bool(y), 'annonce': x['reussite'], 'uid': x['uid'], 'pari': x['pari']}
-        if x['rubrique'] == 'victoire' and x.get('cote_pinnacle'):
+        if x['rubrique'] in ('victoire', 'variante') and x.get('cote_pinnacle'):
             px = cotes_pinnacle(m, idx)
             if px:
                 fin = px[0] if x['pari'].startswith(x['home']) else px[1]
                 out_['clv'] = round(x['cote_pinnacle'] / fin - 1, 4)
         return out_
 
-    for rub in ('victoire', 'jeux', 'aces'):
+    for rub in ('victoire', 'jeux', 'aces', 'variante'):
         for x in sel.get(rub) or []:
             j = un(x)
             if j:
@@ -393,7 +409,7 @@ def juger(sel, resultats, closing):
 
 def bilan(juges):
     out = {}
-    for rub in ('victoire', 'jeux', 'aces', 'combine'):
+    for rub in ('victoire', 'jeux', 'aces', 'combine', 'variante'):
         L = [j for j in juges if j['rubrique'] == rub]
         if not L:
             continue
@@ -431,6 +447,12 @@ def message(S, B, maintenant):
         for x in c['jambes']:
             T.append(f"{h(x)} {x['home']} – {x['away']} : <b>{x['pari']}</b> ({pc(x.get('score', x['reussite']))})")
         T.append(f"→ réussite {pc(c['reussite'])} · cote juste {c2(c['cote_juste'])} (les erreurs se multiplient)")
+    V = S.get('variante')
+    if V is not None:                                        # 606 : suivie à part
+        T.append('\n<b>🧪 Variante « algo sous Pinnacle »</b> (suivie à part)' + ('' if V else ' : aucun candidat aujourd\'hui'))
+        for x in V:
+            T.append(f"{h(x)} {x['circuit']} · {x['home']} – {x['away']} : <b>{x['pari']}</b> · algo {pc(x['p_algo'])} · "
+                     f"Pinnacle {c2(x['cote_pinnacle'])} ({pc(x['p_pinnacle'])} sans marge)")
     if B:
         T.append('\n<b>📒 Suivi des sélections figées</b>')
         for rub, v in B.items():
@@ -452,6 +474,7 @@ def _etats(sel, resultats, closing):
     jambes = (sel.get('combine') or {}).get('jambes') or []
     pseudo = {rub: list(sel.get(rub) or []) + [x for x in jambes if x.get('rubrique') == rub]
               for rub in ('victoire', 'jeux', 'aces')}
+    pseudo['variante'] = list(sel.get('variante') or [])     # 606
     return {(j['uid'], j['pari']): ('ok' if j['gagne'] else 'ko') for j in juger(pseudo, resultats, closing)}
 
 
@@ -503,7 +526,7 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
         chips = []
         if rub != 'combine':
             chips += [f"sur {x['n_reussite']} cas", f"cote juste {c2(x['cote_juste'])}"]
-        if rub == 'victoire' and x.get('cote_pinnacle'):
+        if rub in ('victoire', 'variante') and x.get('cote_pinnacle'):
             chips.append(f"Pinnacle {c2(x['cote_pinnacle'])} · {pc(x['p_pinnacle'])} sans marge")
         if x.get('aces_prevus') is not None:
             chips.append(f"{str(x['aces_prevus']).replace('.', ',')} aces prévus")
@@ -528,13 +551,18 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
         bc['total'] = {'pct': round(100 * c['reussite']), 'texte': pc(c['reussite']), 'legende': 'réussite du combiné',
                        'valeur': f"cote juste {c2(c['cote_juste'])}", 'note': 'les erreurs se multiplient'}
     blocs.append(bc)
+    if S.get('variante') is not None:                       # 606 : variante suivie à part (hors résumé du jour)
+        Lv = S.get('variante') or []
+        blocs.append({'titre': '🧪 Variante « algo sous Pinnacle »', 'compte': f"{len(Lv)} choix" if Lv else '', 'a_part': True,
+                      'vide': None if Lv else "Aucun candidat aujourd'hui.", 'lignes': [ligne(x, 'variante') for x in Lv],
+                      'pied': 'Suivie à part depuis le 02/12 : rien n\'est conclu avant 30 paris.'})
     # résumé du jour : chaque choix compte une fois, le combiné compte pour un
-    tous = [l['etat'] for b in blocs if not b.get('combine') for l in b['lignes']] + ([bc['etat']] if c else [])
+    tous = [l['etat'] for b in blocs if not b.get('combine') and not b.get('a_part') for l in b['lignes']] + ([bc['etat']] if c else [])
     noms = (('ok', 'réussis', 'réussi'), ('ko', 'ratés', 'raté'), ('cours', 'en cours', 'en cours'),
             ('attente', 'à venir', 'à venir'))
     resume = [{'etat': e, 'n': tous.count(e), 'texte': f"{tous.count(e)} {pl if tous.count(e) > 1 else sg}"}
               for e, pl, sg in noms if tous.count(e)]
-    titres = {'victoire': '🏆 Victoire', 'jeux': '🎾 Jeux', 'aces': '💥 Aces', 'combine': '🔗 Combiné'}
+    titres = {'victoire': '🏆 Victoire', 'jeux': '🎾 Jeux', 'aces': '💥 Aces', 'combine': '🔗 Combiné', 'variante': '🧪 Variante'}
     suivi = []
     for rub, v in (B or {}).items():
         suivi.append({'titre': titres.get(rub, rub), 'score': f"{v['reussis']}/{v['n']}",

@@ -109,3 +109,30 @@ def test_604_resultat_et_lien():
     assert SD.resultat_du_pari(_x('jeux', 'zz', 'moins de 21,5 jeux'), {}) is None
     h = open(os.path.join(R, 'algo', 'index.html'), encoding='utf-8').read()
     assert 'data-cfuid="${esc(l.uid)}"' in h and "a[data-cfuid]" in h and 'class="cf-res' in h
+
+
+def test_606_variante_algo_sous_pinnacle():
+    import selection_du_jour as S6
+    cand = [dict(_x('victoire', 'a', 'Ana A gagne', cote_pinnacle=1.7, p_pinnacle=0.58), p_algo=0.55, score=0.6),
+            dict(_x('victoire', 'b', 'Ana A gagne', cote_pinnacle=1.6, p_pinnacle=0.60), p_algo=0.66, score=0.62)]
+    vieux = S6.candidats_victoire
+    S6.candidats_victoire = lambda M, R, idx, bande=True: cand
+    try:
+        v = S6.variante([], None, {})
+    finally:
+        S6.candidats_victoire = vieux
+    assert [x['uid'] for x in v] == ['a'] and v[0]['rubrique'] == 'variante'           # algo ≤ Pinnacle seulement
+    sel = dict(_S(), variante=v)
+    J = SD.juger(sel, RES, {})
+    assert [(j['rubrique'], j['gagne']) for j in J if j['rubrique'] == 'variante'] == [('variante', True)]
+    B = SD.bilan(J)
+    assert B['variante']['n'] == 1 and not B['variante']['conclusion_possible']
+    V = SD.vue_site(sel, B, True, [sel], RES, {}, T)
+    bv = V['blocs'][-1]
+    assert bv['titre'].startswith('🧪 Variante') and bv['a_part'] and bv['lignes'][0]['etat'] == 'ok'
+    assert 'variante' not in [r['etat'] for r in V['resume']] and [r['texte'] for r in V['resume']] == ['1 réussi', '2 à venir']
+    assert any(s['titre'] == '🧪 Variante' for s in V['suivi'])
+    txt = SD.message(sel, B, T)
+    assert '🧪 Variante « algo sous Pinnacle »' in txt and 'algo 55 %' in txt
+    src = open(os.path.join(R, 'simulateur', 'selection_du_jour.py'), encoding='utf-8').read()
+    assert 'RÈGLE FIGÉE AVANT TOUT' in src and "'variante': variante(M, R, idx)" in src
