@@ -21,4 +21,4 @@ def test_boutons_sports_lisibles_en_sombre():
     i = lire('algo/index.html')
     assert '.arena-nav.tt-nav{background:var(--panel)!important;color:var(--ink)!important' in i
     assert not re.search(r'(?<![\w.-])\.tt-nav\{', i)          # plus de règle .tt-nav seule, moins forte que .arena-nav
-    assert i.count('class="arena-nav tt-nav"') == 4   # 549 : + 🔍 recherche ; 560 : + Open d'Australie
+    assert i.count('class="arena-nav tt-nav"') == 2   # 549 : + 🔍 recherche ; 560 : + Open d'Australie ; 617 : 🔍 et ☰ Menu (les sports dans le menu)
