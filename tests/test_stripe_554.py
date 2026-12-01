@@ -18,7 +18,7 @@ def test_page_et_conditions():
     assert "CARTE = o.carte || null;" in s and "if (action === 'carte') return payerCarte(bouton);" in s
     assert "/^https:\\/\\/checkout\\.stripe\\.com\\//.test(String(o.url))" in s
     assert "if (Q.get('paiement')) retourPaiement();" in s
-    assert "const CGV_VERSION = '29/11/2026'" in s
+    assert "const CGV_VERSION = '01/12/2026'" in s                   # 608 : promos fondateurs (avant : 29/11/2026)
     assert 'page sécurisée de Stripe (Stripe Payments Europe)' in s and "Stripe's secure page (Stripe Payments Europe)" in s
     assert 'le site ne voit ni ne garde aucun numéro de carte' in s
 

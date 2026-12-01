@@ -24,6 +24,10 @@ const PAYANTES = { semaine: '1 semaine', mois: '1 mois', trimestre: '3 mois', an
 // par Claude (≈ −11 % au trimestre, ≈ −28 % à l'année), à confirmer par Lucas.
 // 26/11/2026 (paquet 475, Lucas) : grille avant l'ouverture — mois 19,99 € ; fondateurs (100 premiers comptes) 9,99 € à vie
 export const TARIFS = Object.freeze({ semaine: 5.99, mois: 19.99, trimestre: 49.99, annee: 169.99 });
+// 01/12/2026 (paquet 608, Lucas : « des promos fondateurs sur les abonnements 3 mois et 1 an » ; prix et règle choisis :
+// 24,99 € et 89,99 €, PREMIER ACHAT SEULEMENT) — pour une place fondateur (100 premières, tarif pas perdu), une seule fois
+// par compte (u.promo_longue, posé au paiement) ; ensuite le prix normal. Le mois fondateur à 9,99 € ne change pas.
+export const PROMO_FONDATEUR = Object.freeze({ trimestre: 24.99, annee: 89.99 });
 const RAPPEL_J = 3;
 const jourUtc = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
 const eur = (x) => Number(x).toFixed(2).replace('.', ',') + ' €';
@@ -272,6 +276,7 @@ export async function virementRecu(env, b, req) {
     retractation: ri ? { renonciation_le: ri.le, version: ri.version } : { delai_jours: 14 } };
   await env.COFFRE.put(`factures/${num}.json`, JSON.stringify(f), { httpMetadata: { contentType: 'application/json' } });
   u2.acces = { ...u2.acces, paye: true, montant, formule_payee: b.formule, fondateur_tarif: fondateur };
+  if (fondateur && b.formule in PROMO_FONDATEUR && !u2.promo_longue) u2.promo_longue = { le: new Date().toISOString(), formule: b.formule };   // 608
   if (u2.demande) {                                                  // 407 : la demande d'abonnement est honorée
     u2.historique = [...(u2.historique || []).slice(-19), { le: new Date().toISOString(), demande: 'payee ' + num }];
     u2.demande = null;
@@ -316,6 +321,7 @@ async function virementSansFacture(env, u, b, montant, renonciation, req) {
   const u2 = await lire(env, u.id);
   const fondateur = !!b.fondateur;
   u2.acces = { ...u2.acces, paye: true, montant, formule_payee: b.formule, fondateur_tarif: fondateur, sans_facture: true };
+  if (fondateur && b.formule in PROMO_FONDATEUR && !u2.promo_longue) u2.promo_longue = { le: new Date().toISOString(), formule: b.formule };   // 608
   u2.dernier_virement = new Date().toISOString();
   if (u2.demande) {
     u2.historique = [...(u2.historique || []).slice(-19), { le: new Date().toISOString(), demande: 'payee (test sans facture)' }];
@@ -548,10 +554,15 @@ export async function ouverture(env, b, req) {
 // La demande est gardée sur le compte, l'e-mail part au client (formule, montant, référence, coordonnées si le secret
 // VIREMENT existe, sinon « coordonnées envoyées par e-mail »), une alerte Telegram part à Lucas ; l'administration la
 // montre et préremplit « Virement reçu ». Le client peut l'annuler ou en changer tant qu'elle n'est pas payée.
-export function montantDemande(formule, place) {
+export function montantDemande(formule, place, promoUtilisee = false) {
   if (!(formule in TARIFS)) return null;
-  return formule === 'mois' && place && place <= PLACES_FONDATEUR ? PRIX_FONDATEUR : TARIFS[formule];
+  const fond = !!place && place <= PLACES_FONDATEUR;
+  if (fond && formule === 'mois') return PRIX_FONDATEUR;
+  if (fond && formule in PROMO_FONDATEUR && !promoUtilisee) return PROMO_FONDATEUR[formule];   // 608
+  return TARIFS[formule];
 }
+export const estPrixFondateur = (formule, montant) =>                                         // 608
+  (formule === 'mois' && montant === PRIX_FONDATEUR) || (formule in PROMO_FONDATEUR && montant === PROMO_FONDATEUR[formule]);
 export function mailDemande(u, d, c, url) {
   const fr = u.lang !== 'en', ref = referenceVirement(u);
   const lib = fr ? { semaine: '1 semaine', mois: '1 mois', trimestre: '3 mois', annee: '1 an' } : { semaine: '1 week', mois: '1 month', trimestre: '3 months', annee: '1 year' };
@@ -623,8 +634,8 @@ export async function fixerDemande(env, u, formule, maintenant = new Date().toIS
     u.historique = [...(u.historique || []).slice(-19), { le: maintenant, fondateur: 'tarif perdu (renouvellement en retard)' }];
   }
   const place = perdu ? null : await rangFondateur(env, u);
-  const montant = montantDemande(formule, place);
-  const fondateur = montant === PRIX_FONDATEUR && formule === 'mois';
+  const montant = montantDemande(formule, place, !!u.promo_longue);
+  const fondateur = estPrixFondateur(formule, montant);
   if (u.demande && u.demande.formule === formule && u.demande.montant === montant) return { montant, fondateur, place, deja: true };
   if (fondateur && !u.fondateur_place) u.fondateur_place = place;
   u.demande = { le: maintenant, formule, montant, fondateur };
