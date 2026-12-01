@@ -89,3 +89,23 @@ def test_page_sans_vocabulaire_des_paris():
         for seg in h.split(k)[1:3]:
             assert 'cote' not in seg[:160].lower() and 'pinnacle' not in seg[:160].lower()
     assert 'chargerSelection();' in h[h.index('function chargerInterne(){'):h.index('function chargerInterne(){') + 900]
+
+
+def test_604_resultat_et_lien():
+    res = {'matchs': [
+        {'uid': 'a', 'home': 'Ana A', 'away': 'Bob B', 'debut': '2026-12-01T14:00',
+         'reel': {'gagnant': 'home', 'score': '6-4 6-3', 'interrompu': None, 'feuille': [{'aces': 3}, {'aces': 4}]}},
+        {'uid': 'b', 'home': 'Ana A', 'away': 'Bob B', 'debut': '2026-12-01T18:00', 'reel': {'gagnant': 'away', 'score': '6-4 2-1', 'interrompu': 'abandon'}}]}
+    S = _S()
+    S['aces'] = [_x('aces', 'a', 'plus de 5,5 aces dans le match')]
+    V = SD.vue_site(S, {}, True, [S], res, {}, T)
+    vic, jeux, aces, comb = V['blocs']
+    assert vic['lignes'][0]['uid'] == 'a' and vic['lignes'][0]['resultat'] == 'Ana A gagne · 6-4 6-3'
+    assert aces['lignes'][0]['resultat'] == '7 aces (3 + 4) · 6-4 6-3' and aces['lignes'][0]['etat'] == 'ok'
+    assert jeux['lignes'][0]['resultat'] == 'Abandon · 6-4 2-1' and jeux['lignes'][0]['etat'] == 'nul'
+    assert V['lien'] == 'Voir le match →'
+    x = _x('jeux', 'a', 'moins de 21,5 jeux')
+    assert SD.resultat_du_pari(x, {m['uid']: m for m in res['matchs']}) == ('19 jeux · 6-4 6-3', False)
+    assert SD.resultat_du_pari(_x('jeux', 'zz', 'moins de 21,5 jeux'), {}) is None
+    h = open(os.path.join(R, 'algo', 'index.html'), encoding='utf-8').read()
+    assert 'data-cfuid="${esc(l.uid)}"' in h and "a[data-cfuid]" in h and 'class="cf-res' in h

@@ -455,6 +455,30 @@ def _etats(sel, resultats, closing):
     return {(j['uid'], j['pari']): ('ok' if j['gagne'] else 'ko') for j in juger(pseudo, resultats, closing)}
 
 
+def resultat_du_pari(x, reels):
+    """604 (Lucas : « quand c'est fini, afficher le résultat ») : (texte, interrompu) du match du pari, ou None."""
+    m = reels.get(x['uid'])
+    r = (m or {}).get('reel') or {}
+    if r.get('gagnant') not in ('home', 'away'):
+        return None
+    score = str(r.get('score') or '').strip()
+    if r.get('interrompu'):
+        return (f"Abandon · {score}" if score else 'Abandon', True)
+    nom = x['home'] if r['gagnant'] == 'home' else x['away']
+    if x['rubrique'] == 'jeux':
+        t = f"{sum(a + b for a, b in sets_du_score(score))} jeux · {score}"
+    elif x['rubrique'] == 'aces':
+        fe = r.get('feuille') or []
+        if len(fe) == 2 and all(isinstance((v or {}).get('aces'), (int, float)) for v in fe):
+            a, b = int(fe[0]['aces']), int(fe[1]['aces'])
+            t = f"{a + b} aces ({a} + {b}) · {score}"
+        else:
+            t = f"{nom} gagne {score} · aces pas encore connus"
+    else:
+        t = f"{nom} gagne · {score}"
+    return (t.strip(' ·'), False)
+
+
 def vue_site(S, B, figee, historique, resultats, closing, maintenant):
     """Ce que montre la section : textes prêts à afficher (la page n'ajoute que la mise en forme).
     600 : champs structurés pour l'affichage en cartes (jauge de réussite, pastilles, résumé du jour, barres du suivi)."""
@@ -463,11 +487,15 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
     c2 = lambda x: f"{x:.2f}".replace('.', ',')  # noqa: E731
     v1 = lambda x: f"{x:.1f}".replace('.', ',')  # noqa: E731
     E = _etats(S, resultats, closing)
+    reels = {m['uid']: m for m in (resultats or {}).get('matchs') or [] if m.get('uid')}
 
     def etat(x):
         e = E.get((x['uid'], x['pari']))
         if e:
             return e
+        R = resultat_du_pari(x, reels)
+        if R and R[1]:
+            return 'nul'                       # abandon : pas jugé
         return 'cours' if _utc(x['debut']) <= maintenant else 'attente'
 
     def ligne(x, rub):
@@ -479,9 +507,10 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
             chips.append(f"Pinnacle {c2(x['cote_pinnacle'])} · {pc(x['p_pinnacle'])} sans marge")
         if x.get('aces_prevus') is not None:
             chips.append(f"{str(x['aces_prevus']).replace('.', ',')} aces prévus")
+        R = resultat_du_pari(x, reels)
         return {'heure': h(x), 'circuit': x['circuit'], 'match': f"{x['home']} – {x['away']}", 'choix': x['pari'],
                 'jauge': {'pct': round(100 * p), 'texte': pc(p), 'legende': 'réussite'}, 'chips': chips,
-                'etat': etat(x)}
+                'etat': etat(x), 'uid': x['uid'], 'resultat': R[0] if R else None}   # 604 : lien et résultat
 
     blocs = []
     for rub, titre in (('victoire', '🏆 Victoire'), ('jeux', '🎾 Nombre de jeux'), ('aces', '💥 Aces')):
@@ -525,8 +554,8 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
         histo.append({'jour': dt.date.fromisoformat(sel['jour']).strftime('%d/%m'), 'ok': ok, 'ko': len(jug) - ok,
                       'nul': len(L) - len(jug), 'score': f"{ok}/{len(jug)}" if jug else '–',
                       'resume': f"{ok}/{len(jug)} réussis" + (f" · {len(L) - len(jug)} non jugés" if len(L) > len(jug) else ''),
-                      'lignes': [{'texte': f"{x['home']} – {x['away']}", 'choix': x['pari'], 'etat': e or 'nul'}
-                                 for x, e in L]})
+                      'lignes': [{'texte': f"{x['home']} – {x['away']}", 'choix': x['pari'], 'etat': e or 'nul', 'uid': x['uid'],
+                                  'resultat': (resultat_du_pari(x, reels) or (None,))[0]} for x, e in L]})
         if len(histo) >= JOURS_HISTO:
             break
     jour = dt.date.fromisoformat(S['jour']).strftime('%d/%m')
@@ -539,6 +568,7 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
             'resume': resume, 'blocs': blocs, 'suivi_titre': '📒 Suivi des sélections figées', 'suivi': suivi,
             'suivi_legende': 'barre = réussite réelle · trait = réussite annoncée',
             'historique_titre': f'🗓️ Les {JOURS_HISTO} derniers jours', 'historique': histo,
+            'lien': 'Voir le match →',
             'avertissement': 'Privé. Pas un conseil : seule la CLV, sur au moins 30 paris, dira si la sélection a un avantage.'}
 
 
