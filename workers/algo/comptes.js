@@ -78,13 +78,25 @@ export const estAdmin = (u) => !!u && (u.acces || {}).formule === 'admin';
 // 23/11/2026 (paquet 384) : référence de virement propre au compte (6 caractères de l'identifiant), à mettre dans le
 // libellé du virement pour retrouver le compte. Elle ne révèle rien : l'identifiant est une empreinte de l'e-mail.
 export const referenceVirement = (u) => 'GSA-' + String(u.id || '').slice(0, 6).toUpperCase();
+// 01/12/2026 (paquet 602, Lucas : « si la demande n'est pas validée 4 jours après la relance, elle est annulée
+// automatiquement ») — date de la relance d'une demande (u.relance_le depuis 602 ; avant : l'historique, sinon 48 h après
+// la demande) et date de son annulation automatique.
+export const ANNULE_J = 4;
+export function relanceDe(u) {
+  if (!u || !u.demande || !u.demande.le || u.relance_demande !== u.demande.le) return null;
+  if (u.relance_le) return u.relance_le;
+  const h = (u.historique || []).filter((x) => /^relance/.test(String(x.demande || ''))).pop();
+  return h && h.le ? h.le : new Date(Date.parse(u.demande.le) + 48 * 3600e3).toISOString();
+}
+export const annulationDe = (u) => { const r = relanceDe(u); return r ? new Date(Date.parse(r) + ANNULE_J * 86400e3).toISOString() : null; };
 function vueCompte(u) {
   return { email: u.email, verifie: !!u.verifie, abonne: abonne(u), admin: estAdmin(u), formule: (u.acces || {}).formule || null,
     jusqu_au: (u.acces || {}).jusqu_au || null, cree: u.cree, fondateur: (u.fondateur || {}).le || null,
     reference: referenceVirement(u), paye: !!(u.acces || {}).paye, factures: u.factures || [],
     acces_immediat: (u.acces_immediat || {}).le || null, fondateur_place: u.fondateur_place || null,   // 474 : toujours visible
     fondateur_perdu: !!u.fondateur_perdu, fondateur_tarif: !!(u.acces || {}).fondateur_tarif,
-    demande: u.demande ? { le: u.demande.le, formule: u.demande.formule, montant: u.demande.montant, fondateur: !!u.demande.fondateur } : null,
+    demande: u.demande ? { le: u.demande.le, formule: u.demande.formule, montant: u.demande.montant, fondateur: !!u.demande.fondateur,
+      relance: relanceDe(u), annulation: annulationDe(u) } : null,   // 602
     favoris: favorisDe(u), appareils: Array.isArray(u.push) ? u.push.length : 0,   // 483
     parrainage: u.verifie && u.parrain_code ? { code: u.parrain_code, filleuls: (u.filleuls || []).length,
       semaines: (u.filleuls || []).filter((f) => f.ok).length, max_mois: PARRAIN_MAX_MOIS } : null };   // 573
@@ -488,6 +500,18 @@ async function messageClient(req, env, b) {
   await alerteAdmin(env, `message d'un client (${LIB_SUJET[sujet]}) · ${masquer(u.email)} · réf. ${m.reference}${m.demande ? ' · demande en attente' : ''} : ${texte.slice(0, 600)}`, u.email);
   return rep({ ok: true });
 }
+// 602 (Lucas : « pouvoir supprimer les messages reçus des clients ») : le message disparaît de l'administration ET de la
+// copie gardée sur le compte du client (u.messages, mêmes date et texte).
+export async function supprimerMessage(env, cle, m) {
+  await env.COFFRE.delete(cle);
+  const id = cle.split('/')[2], u = id ? await lire(env, id) : null;
+  if (u && Array.isArray(u.messages)) {
+    const avant = u.messages.length;
+    u.messages = u.messages.filter((x) => !(x.le === m.le && x.texte === m.texte));
+    if (u.messages.length !== avant) await ecrire(env, u);
+  }
+  return { ok: true };
+}
 export async function messagesClients(env, n = 50) {
   const cles = [];
   let cursor;
@@ -813,7 +837,7 @@ function charger(){fetch('/compte/admin/api/liste',{cache:'no-store'}).then(r=>r
 const DEM=TOUS.filter(c=>c.demande).length;attente();$('lf').innerHTML='<small>'+DEM+' demande(s) d’abonnement en attente · '+FOND.length+' réservation(s)'+(FOND.length>100?' — '+(FOND.length-100)+' au-delà des 100 places':'')+'</small>';rendre();});}
 // 532 : demandes d'abonnement en attente de virement, la plus ancienne d'abord
 function attente(){const e=s=>String(s||'').replace(/</g,'&lt;'),D=TOUS.filter(c=>c.demande).sort((a,b)=>String(a.demande.le).localeCompare(String(b.demande.le)));
-$('dm').innerHTML=D.length?D.map(c=>{const j=Math.max(0,Math.floor((Date.now()-Date.parse(c.demande.le))/864e5));return '<div class="c" style="background:#0e0a24"><b>'+e(c.email)+'</b><br><small>le '+String(c.demande.le).slice(0,10)+' · '+(j?'depuis '+j+' jour'+(j>1?'s':''):'aujourd’hui')+'</small><br><span class="ok">'+e(c.demande.formule)+' · '+String(Number(c.demande.montant).toFixed(2)).replace('.',',')+' €'+(c.demande.fondateur?' (fondateur)':'')+'</span><br><small>réf. '+e(c.reference)+' · '+(c.acces_immediat?'<span class="ok">accès immédiat demandé</span>':'<span class="non">accès immédiat non demandé</span>')+'</small><br><button data-pre="'+e(c.reference)+'|'+e(c.demande.formule)+'|'+c.demande.montant+'|'+(c.demande.fondateur?1:0)+'">Préremplir le virement</button></div>';}).join(''):'<small>Aucune demande en attente.</small>';}
+$('dm').innerHTML=D.length?D.map(c=>{const j=Math.max(0,Math.floor((Date.now()-Date.parse(c.demande.le))/864e5));return '<div class="c" style="background:#0e0a24"><b>'+e(c.email)+'</b><br><small>le '+String(c.demande.le).slice(0,10)+' · '+(j?'depuis '+j+' jour'+(j>1?'s':''):'aujourd’hui')+'</small><br><span class="ok">'+e(c.demande.formule)+' · '+String(Number(c.demande.montant).toFixed(2)).replace('.',',')+' €'+(c.demande.fondateur?' (fondateur)':'')+'</span><br>'+(c.demande.relance?'<small>relancé le '+String(c.demande.relance).slice(0,10)+' · <span class="non">annulation automatique le '+String(c.demande.annulation).slice(0,10)+' sans virement</span></small><br>':'')+'<small>réf. '+e(c.reference)+' · '+(c.acces_immediat?'<span class="ok">accès immédiat demandé</span>':'<span class="non">accès immédiat non demandé</span>')+'</small><br><button data-pre="'+e(c.reference)+'|'+e(c.demande.formule)+'|'+c.demande.montant+'|'+(c.demande.fondateur?1:0)+'">Préremplir le virement</button></div>';}).join(''):'<small>Aucune demande en attente.</small>';}
 $('q').oninput=rendre;
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pre]');if(!b)return;const x=b.dataset.pre.split('|');$('vc').value=x[0];$('vf').value=x[1];$('vm').value=String(x[2]).replace('.',',');$('vfo').checked=x[3]==='1';$('vc').scrollIntoView({behavior:'smooth',block:'center'});});$('cf2').onclick=()=>{const t=FOND.join('\\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('cf2').textContent='Copié ('+FOND.length+')';},()=>{$('lf').insertAdjacentHTML('beforeend','<pre style="white-space:pre-wrap;user-select:all">'+t.replace(/</g,'&lt;')+'</pre>');});};
 $('b').onclick=()=>fetch('/compte/admin/api/acces',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('e').value,formule:$('f').value,jours:$('j').value||null})}).then(r=>r.json()).then(o=>{$('r').textContent=o.ok?'Fait.':'Refusé : '+o.erreur;charger();});
@@ -825,7 +849,10 @@ function tapi(J){if(!J.length)return '<p><b>TennisApi</b> <small>(reçu par le s
 return '<p style="margin:12px 0 4px"><b>TennisApi</b> <small>(reçu par le site, par jour, collecte non comptée)</small></p><table style="width:100%;font-size:13px"><tr><td>Jour</td><td>Direct</td><td>Fiches</td><td>Total</td></tr>'+J.slice(-10).reverse().map(j=>'<tr><td>'+j.jour.slice(5)+'</td><td>'+j.direct_req+' · '+mo(j.direct_octets)+'</td><td>'+j.fiches_req+' · '+mo(j.fiches_octets)+'</td><td>'+mo(j.direct_octets+j.fiches_octets)+'</td></tr>').join('')+'</table><small>'+J.length+' jour(s) mesuré(s) : '+mo(m30)+' en tout. Forfait : 10 240 Mo/mois inclus. Taille décompressée : un plafond.</small>';}
 // 542 : messages des clients (« Un problème ? Écris-nous »), les plus récents d'abord ; répondre par e-mail
 function messages(){fetch('/compte/admin/api/messages',{cache:'no-store'}).then(r=>r.json()).then(o=>{const e=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),M=o.messages||[],att=M.filter(m=>!m.traite).length;
-$('msg').innerHTML=M.length?'<small>'+att+' à traiter</small>'+M.map(m=>'<div class="c" style="background:#0e0a24'+(m.traite?';opacity:.55':'')+'"><b>'+e(m.email)+'</b> <small>· '+String(m.le).slice(0,16).replace('T',' ')+' UTC · '+e(m.sujet)+' · réf. '+e(m.reference)+(m.demande?' · demande '+e(m.demande.formule)+' '+String(Number(m.demande.montant).toFixed(2)).replace('.',',')+' €':'')+(m.abonne?' · Plus':'')+'</small><p style="white-space:pre-wrap;margin:6px 0">'+e(m.texte)+'</p><a style="color:#2ee6ff" href="mailto:'+e(m.email)+'?subject='+encodeURIComponent('Game Set Algo · ta demande ('+m.reference+')')+'">Répondre par e-mail</a> · <button data-mt="'+e(m.cle)+'" data-v="'+(m.traite?0:1)+'">'+(m.traite?'Remettre à traiter':'Marquer traité')+'</button></div>').join(''):'<small>Aucun message.</small>';});}
+$('msg').innerHTML=M.length?'<small>'+att+' à traiter</small>'+M.map(m=>'<div class="c" style="background:#0e0a24'+(m.traite?';opacity:.55':'')+'"><b>'+e(m.email)+'</b> <small>· '+String(m.le).slice(0,16).replace('T',' ')+' UTC · '+e(m.sujet)+' · réf. '+e(m.reference)+(m.demande?' · demande '+e(m.demande.formule)+' '+String(Number(m.demande.montant).toFixed(2)).replace('.',',')+' €':'')+(m.abonne?' · Plus':'')+'</small><p style="white-space:pre-wrap;margin:6px 0">'+e(m.texte)+'</p><a style="color:#2ee6ff" href="mailto:'+e(m.email)+'?subject='+encodeURIComponent('Game Set Algo · ta demande ('+m.reference+')')+'">Répondre par e-mail</a> · <button data-mt="'+e(m.cle)+'" data-v="'+(m.traite?0:1)+'">'+(m.traite?'Remettre à traiter':'Marquer traité')+'</button> <button data-ms="'+e(m.cle)+'" style="background:#3a1430;color:#ffb3c8">Supprimer</button></div>').join(''):'<small>Aucun message.</small>';});}
+// 602 : supprimer un message (deux appuis : « Supprimer » puis « Confirmer la suppression »)
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ms]');if(!b)return;if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confirmer la suppression';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Supprimer';}},5000);return;}
+b.disabled=true;fetch('/compte/admin/api/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cle:b.dataset.ms,supprimer:true})}).then(()=>messages());});
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-mt]');if(!b)return;fetch('/compte/admin/api/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cle:b.dataset.mt,traite:b.dataset.v==='1'})}).then(()=>messages());});
 // 555 : l'état de Stripe et les paiements par carte reçus
 function stripe(){fetch('/compte/admin/api/stripe',{cache:'no-store'}).then(r=>r.json()).then(o=>{const e=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;'),eu=x=>x==null?'—':Number(x).toFixed(2).replace('.',',')+' €';
@@ -869,6 +896,7 @@ export async function adminComptes(req, env, url) {
     if (!/^comptes\/messages\/[A-Za-z0-9_-]{4,80}\/[0-9]{14}-[0-9a-f]{8}\.json$/.test(cle)) return rep({ ok: false, erreur: 'cle' }, 400);
     const o = await env.COFFRE.get(cle);
     if (!o) return rep({ ok: false, erreur: 'introuvable' }, 404);
+    if (b.supprimer === true) return rep(await supprimerMessage(env, cle, JSON.parse(await o.text())));   // 602
     const m = JSON.parse(await o.text()); m.traite = !!b.traite; m.traite_le = m.traite ? new Date().toISOString() : null;
     await env.COFFRE.put(cle, JSON.stringify(m));
     return rep({ ok: true });
