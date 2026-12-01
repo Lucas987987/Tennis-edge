@@ -44,7 +44,7 @@ def test_prochain_match_sans_pourcentage(tmp_path):
     S.a_venir = [{'uid': '2026-11-30_js_ca', 'home': 'Jannik Sinner', 'away': 'Carlos Alcaraz', 'tournoi': 'Finals',
                   'debut': '2026-11-30T19:00', 'circuit': 'ATP', 'surface': 'Hard'}]
     h = PS.page_face('carlos-alcaraz-vs-jannik-sinner', S, 'fr')
-    bloc = h[h.index('Leur prochain match'):h.index('Leurs matchs')]
+    bloc = h[h.index('Leur prochain match'):h.index('</div>', h.index('Leur prochain match'))]   # 618 : le bloc seul
     assert 'href="/match/2026-11-30_js_ca"' in bloc and not re.search(r'\d ?%', bloc.replace("Le % de l'algo", ''))
 
 

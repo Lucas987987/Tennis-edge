@@ -235,7 +235,18 @@ T['fr']['face'] = dict(
     prochain='Leur prochain match', prochain_note="Le % de l'algo pour ce match est sur sa page, réservé aux abonnés Plus "
     "(le match du jour est offert à tous).", tout='Tout leur face-à-face →', liste='Face-à-face',
     titre_liste='Face-à-face : les duels analysés par l\'algo', desc_liste="Les face-à-face entre joueurs de tennis : chaque match analysé, "
-    "le % de l'algo et le verdict.", sub_liste="Les duels d'au moins {n} matchs analysés.")
+    "le % de l'algo et le verdict.", sub_liste="Les duels d'au moins {n} matchs analysés.",
+    # 618 (Lucas : « la fiche face-à-face est très pauvre en données, il les faut toutes »)
+    kick='Face-à-face', k_bilan='{t} · toutes leurs rencontres depuis {d}', k_surf='{t} · sur {s}', k_der='dernier vainqueur : {t}',
+    egal='égalité',
+    toutes='Toutes leurs rencontres', toutes_s='Tous leurs matchs sur les circuits ATP, WTA et Challenger depuis {d}, '
+    'analysés par l\'algo ou non. Le lien ouvre la fiche quand l\'algo l\'a analysé.',
+    duels='Dans leurs duels', duels_s='Moyennes par match sur leurs {n} rencontres avec statistiques.',
+    s_ac='Aces', s_df='Doubles fautes', s_pr='1res balles', s_p1='Points gagnés derrière la 1re balle',
+    s_p2='Points gagnés derrière la 2e balle', s_bc='Balles de break converties', s_jeux='Jeux gagnés',
+    algo='Ce que l\'algo annonçait', saison='Leur saison {an} comparée',
+    saison_s="Statistiques de l'année {an}, toutes surfaces. Information descriptive : elle ne change pas le % de l'algo.",
+    rang='Classement', bilan_an='Bilan {an} (V – D)', fiches='Leurs fiches')
 T['en']['face'] = dict(
     titre='{a} vs {b}: head-to-head and algo predictions', h1='{a} vs {b}: head-to-head',
     desc='{a} vs {b}: their {n} matches analysed by the algo ({va} – {vb}), the % given before each match and the verdict.',
@@ -244,7 +255,17 @@ T['en']['face'] = dict(
     prochain='Their next match', prochain_note='The algo’s % for this match is on its page, for Plus subscribers '
     '(the match of the day is free for everyone).', tout='Full head-to-head →', liste='Head-to-head',
     titre_liste='Head-to-head: the duels analysed by the algo', desc_liste='Head-to-heads between tennis players: every analysed match, '
-    'the algo’s % and the verdict.', sub_liste='Duels with at least {n} analysed matches.')
+    'the algo’s % and the verdict.', sub_liste='Duels with at least {n} analysed matches.',
+    kick='Head-to-head', k_bilan='{t} · all their meetings since {d}', k_surf='{t} · on {s}', k_der='last winner: {t}',
+    egal='level',
+    toutes='All their meetings', toutes_s='Every match between them on the ATP, WTA and Challenger tours since {d}, '
+    'analysed by the algo or not. The link opens the match page when the algo analysed it.',
+    duels='In their matches', duels_s='Per-match averages over their {n} meetings with statistics.',
+    s_ac='Aces', s_df='Double faults', s_pr='1st serves in', s_p1='1st-serve points won',
+    s_p2='2nd-serve points won', s_bc='Break points converted', s_jeux='Games won',
+    algo='What the algo predicted', saison='Their {an} season compared',
+    saison_s='{an} statistics, all surfaces. Descriptive only: it does not change the algo’s %.',
+    rang='Ranking', bilan_an='{an} record (W – L)', fiches='Their pages')
 T['fr']['perf'] = dict(
     titre='Performance des joueurs', sous="Ce que l'algorithme annonçait pour {n}, contre ce qui est arrivé — ses {k} derniers matchs analysés.",
     annonce='annoncé en moyenne', victoires='victoires réelles', ecart='victoire{s} {sens} que prévu', plus='de plus', moins='de moins',
@@ -509,6 +530,15 @@ header{flex-wrap:wrap;row-gap:8px}header>a:first-of-type{white-space:nowrap}
 .fj-sb .top{color:var(--ink);font-weight:700}.fj-sb .bb{height:6px;border-radius:3px;background:rgba(127,127,160,.14);overflow:hidden;margin-top:2px}.fj-sb .bb i{display:block;height:100%}
 .fj-sb .Hard i{background:#1F7FD1}.fj-sb .Clay i{background:#D9692B}.fj-sb .Grass i{background:#3E9A4A}.fj-sb .Carpet i{background:#8C6BD6}
 .fj-plus{margin-top:10px}.fj-plus summary{cursor:pointer;color:var(--dim);font-size:.88rem}
+.ff-cmp{display:grid;gap:9px}.ff-r{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;font-size:.9rem}
+.ff-r .lib{color:var(--dim);font-size:.8rem;text-align:center;line-height:1.2;max-width:150px}
+.ff-r .va,.ff-r .vb{display:flex;flex-direction:column;gap:3px}.ff-r .vb{text-align:right;align-items:flex-end}
+.ff-r .bb{height:6px;width:100%;border-radius:3px;background:rgba(127,127,160,.14);overflow:hidden;display:flex}.ff-r .va .bb{justify-content:flex-end}
+.ff-r .va .bb i{display:block;height:100%;background:#1F9FD1}.ff-r .vb .bb i{display:block;height:100%;background:#D6338A}
+.ff-r .top{font-weight:700}.ff-noms{display:flex;justify-content:space-between;font-weight:700;font-size:.92rem;margin-bottom:4px}
+.ff-noms .a{color:#1F9FD1}.ff-noms .b{color:#D6338A}
+ul.ff-l{list-style:none;padding:0;margin:0}ul.ff-l li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:9px 0;border-bottom:1px solid var(--line);margin:0}
+ul.ff-l .sc{font-variant-numeric:tabular-nums;white-space:nowrap}ul.ff-l small{grid-column:1/-1;color:var(--dim)}
 ul.fj-l{list-style:none;padding:0;margin:0}ul.fj-l li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);margin:0}
 ul.fj-l a{color:var(--ink);text-decoration:none;font-weight:600}ul.fj-l small{display:block;font-size:.78rem}ul.fj-l small a{font-weight:400;color:var(--dim)}
 .fj-pc{text-align:right;font-size:.78rem;color:var(--dim);white-space:nowrap}.fj-pc b{display:block;font-family:Bungee,system-ui;font-weight:400;font-size:.98rem;color:var(--ink)}
@@ -1151,12 +1181,164 @@ def page_joueur(nom, S, L):
                 og='profile', indexer=S.indexable(nom), script=FAV_JOUEUR)
 
 
+RENCONTRES = {}   # 618 : {frozenset(clé A, clé B): [rencontres]}, rempli par main() (lire_rencontres)
+RENCONTRES_DEPUIS = [None]   # première date couverte (pour le texte)
+CIRCUITS_RENC = {'ATP': 'ATP', 'WTA': 'WTA', 'Challenger': 'CH'}
+
+
+def _st(v, i):
+    try:
+        x = v[i]
+        return None if x is None else float(x)
+    except (TypeError, IndexError, ValueError):
+        return None
+
+
+def stats_rencontre(st, cote):
+    """Les statistiques d'un joueur dans une feuille TennisApi (stats['ALL'] : [domicile, total, extérieur, total])."""
+    a = st or {}
+    i, j = (0, 2) if cote == 'home' else (2, 0)
+    out = {'ac': _st(a.get('aces'), i), 'df': _st(a.get('doubleFaults'), i),
+           'pr': (_st(a.get('firstServeAccuracy'), i), _st(a.get('firstServeAccuracy'), i + 1)),
+           'p1': (_st(a.get('firstServePointsAccuracy'), i), _st(a.get('firstServePointsAccuracy'), i + 1)),
+           'p2': (_st(a.get('secondServePointsAccuracy'), i), _st(a.get('secondServePointsAccuracy'), i + 1)),
+           'jeux': _st(a.get('gamesWon'), i)}
+    sv, fa = _st(a.get('breakPointsSaved'), j), _st(a.get('breakPointsSaved'), j + 1)   # balles de break de l'adversaire
+    out['bc'] = (fa - sv, fa) if sv is not None and fa is not None else (None, None)
+    return out
+
+
+def score_gagnant(r):
+    """« 6-4 7-6 » vu du vainqueur, depuis les jeux de chaque set de la feuille."""
+    h, a = (r.get('score_home') or {}).get('sets') or [], (r.get('score_away') or {}).get('sets') or []
+    g = r.get('vainqueur')
+    sets = []
+    for x, y in zip(h, a):
+        if x is None or y is None:
+            continue
+        sets.append(f'{x}-{y}' if g == 1 else f'{y}-{x}')
+    return ' '.join(sets)
+
+
+def lire_rencontres(racine):
+    """{frozenset(clés des deux noms): [rencontres triées, plus récente d'abord]} — toutes les feuilles finies (archive
+    historique/feuilles, complétée en remontant vers 2018 par historique_feuilles.yml, et feuilles récentes), ATP, WTA et Challenger.
+    Une même feuille (même id) n'est comptée qu'une fois. Jamais de cote : résultats et statistiques de jeu seulement."""
+    import glob
+    import gzip
+    vus, par = set(), collections.defaultdict(list)
+    mois = collections.Counter()
+    fichiers = sorted(glob.glob(os.path.join(racine, 'feuilles', '*.jsonl.gz')), reverse=True) + \
+        sorted(glob.glob(os.path.join(racine, 'historique', 'feuilles', '*.jsonl.gz')), reverse=True)
+    for f in fichiers:
+        try:
+            with gzip.open(f, 'rt', encoding='utf-8') as fl:
+                lignes = [json.loads(x) for x in fl if x.strip()]
+        except (OSError, ValueError):
+            continue
+        for r in lignes:
+            c = CIRCUITS_RENC.get(r.get('categorie'))
+            if not c or r.get('id') in vus or r.get('vainqueur') not in (1, 2):
+                continue
+            if ((r.get('statut') or {}).get('type') or 'finished') != 'finished':
+                continue
+            h, a = (r.get('home') or {}).get('nom'), (r.get('away') or {}).get('nom')
+            kh, ka = PSA.cle(h), PSA.cle(a)
+            if not kh or not ka or kh == ka:
+                continue
+            vus.add(r.get('id'))
+            jour = str(r.get('jour') or '')[:10]
+            if jour:
+                mois[jour[:7]] += 1
+            g = r.get('vainqueur')
+            stt = (r.get('stats') or {}).get('ALL')
+            par[frozenset((kh, ka))].append({
+                'jour': jour, 'circuit': c, 'tournoi': r.get('tournoi') or '', 'tour': r.get('tour') or '',
+                'surface': PSA.surface_site(r.get('surface')), 'score': score_gagnant(r),
+                'g': kh if g == 1 else ka, 'gn': h if g == 1 else a, 'pn': a if g == 1 else h,
+                'st': {kh: stats_rencontre(stt, 'home'), ka: stats_rencontre(stt, 'away')} if stt else None})
+    for k in par:
+        par[k].sort(key=lambda x: x['jour'], reverse=True)
+    RENCONTRES_DEPUIS[0] = debut_couverture(mois)
+    return dict(par)
+
+
+def debut_couverture(mois, mini=30):
+    """Premier jour du plus ancien mois d'une suite CONTINUE de mois d'au moins `mini` matchs, en remontant depuis le
+    plus récent : quelques jours isolés plus anciens (essais de collecte) ne font pas dire « depuis 2019 »."""
+    if not mois:
+        return None
+    m = max(mois)
+    debut = None
+    while mois.get(m, 0) >= mini:
+        debut = m
+        y, mo = int(m[:4]), int(m[5:7])
+        m = f'{y - 1}-12' if mo == 1 else f'{y}-{mo - 1:02d}'
+    return (debut or max(mois)) + '-01'
+
+
+def _mois_an(jour, L):
+    if not jour:
+        return ''
+    d = dt.date.fromisoformat(jour[:10])
+    return f"{T[L]['mois'][d.month - 1]} {d.year}"
+
+
+def _moyennes_duels(R, ka, kb):
+    """Moyennes par match des deux joueurs sur leurs rencontres avec statistiques."""
+    avec = [r for r in R if r.get('st')]
+    out = {}
+    for k in (ka, kb):
+        acc = collections.defaultdict(list)
+        for r in avec:
+            x = r['st'].get(k) or {}
+            for c in ('ac', 'df', 'jeux'):
+                if x.get(c) is not None:
+                    acc[c].append(x[c])
+            for c in ('pr', 'p1', 'p2', 'bc'):
+                n_, d_ = x.get(c) or (None, None)
+                if n_ is not None and d_:
+                    acc[c + '_n'].append(n_)
+                    acc[c + '_d'].append(d_)
+        m = {c: sum(v) / len(v) for c, v in acc.items() if c in ('ac', 'df', 'jeux') and v}
+        for c in ('pr', 'p1', 'p2', 'bc'):
+            if acc.get(c + '_d') and sum(acc[c + '_d']):
+                m[c] = 100 * sum(acc[c + '_n']) / sum(acc[c + '_d'])
+                m[c + '_txt'] = (int(sum(acc[c + '_n'])), int(sum(acc[c + '_d'])))
+        out[k] = m
+    return len(avec), out
+
+
+def _ligne_cmp(lib, va, vb, txt_a, txt_b, plus_haut=True, echelle=100, barres=True):
+    """Une ligne « A | libellé | B » avec deux barres ; le meilleur des deux en gras."""
+    top_a = va is not None and vb is not None and va != vb and ((va > vb) == plus_haut)
+    top_b = va is not None and vb is not None and va != vb and not top_a
+    w = lambda v: 0 if v is None else max(2, min(100, v / echelle * 100))  # noqa: E731
+    bb = lambda v: f'<div class="bb"><i style="width:{w(v):.0f}%"></i></div>' if barres else ''  # noqa: E731
+    return (f'<div class="ff-r"><div class="va"><span class="{"top" if top_a else ""}">{e(txt_a)}</span>{bb(va)}</div>'
+            f'<div class="lib">{e(lib)}</div>'
+            f'<div class="vb"><span class="{"top" if top_b else ""}">{e(txt_b)}</span>{bb(vb)}</div></div>')
+
+
+def _nb(v, L, d=1):
+    if v is None:
+        return '—'
+    x = f'{v:.{d}f}'
+    return x.replace('.', ',') if L == 'fr' else x
+
+
+def _pct(v, L):
+    return '—' if v is None else (f'{v:.0f} %' if L == 'fr' else f'{v:.0f}%')
+
+
 def page_face(s, S, L):
     """550 : le face-à-face de deux joueurs : leurs matchs analysés (le % annoncé, le verdict), leur prochain match
-    (sans aucun %), les liens vers leurs pages."""
+    (sans aucun %), les liens vers leurs pages. 618 (Lucas : « il les faut toutes ») : en plus, TOUTES leurs rencontres
+    (feuilles TennisApi, analysées ou non), leurs moyennes dans ces duels et leur saison comparée, ligne par ligne."""
     t, F = T[L], T[L]['face']
     f = S.faces[s]
     a, b, ms = f['a'], f['b'], f['matchs']
+    ka, kb = PSA.cle(a), PSA.cle(b)
     va = sum(1 for m in ms if vainqueur(m) == a)
     vb = sum(1 for m in ms if vainqueur(m) == b)
     k, n = _trouves(ms)
@@ -1168,10 +1350,83 @@ def page_face(s, S, L):
                        f'<small>{e(m.get("tournoi") or "")} · {e(date_txt(m.get("debut"), L))}</small></li>' for m in venir[:3])
         bloc_v = f'<div class="panel venir"><h2 style="margin-top:0">{e(F["prochain"])}</h2><ul class="l">{li_v}</ul><p><small>{e(F["prochain_note"])}</small></p></div>'
     trouve = f'<p>{e(F["trouve"].format(k=k, n=n))}</p>' if n else ''
-    corps = f"""<h1>{e(F['h1'].format(a=a, b=b))}</h1><p class="sub">{e(F['sub'].format(n=len(ms), a=a, b=b, va=va, vb=vb))}</p>
-{bloc_v}<div class="panel">{trouve}<p><small>{e(F['note'])}</small></p></div>
-<h2>{e(F['matchs'])}</h2><ul class="l">{''.join(_li_annonce(m, S, L) for m in ms)}</ul>
-<p>{S.lien_j(a, L)} · {S.lien_j(b, L)}</p>
+    # --- toutes leurs rencontres (archive des feuilles) ; à défaut, les matchs analysés
+    R = RENCONTRES.get(frozenset((ka, kb))) or []
+    ra = sum(1 for r in R if r['g'] == ka)
+    rb = len(R) - ra
+    depuis = _mois_an(RENCONTRES_DEPUIS[0], L)
+    kpis = []
+    if R:
+        tete = lambda x, y: (a if x > y else b) if x != y else F['egal']  # noqa: E731
+        kpis.append((f'{max(ra, rb)} – {min(ra, rb)}', F['k_bilan'].format(t=tete(ra, rb), d=depuis)))
+        surf = collections.Counter(r['surface'] for r in R if r['surface'])
+        if surf:
+            sx = surf.most_common(1)[0][0]
+            sa = sum(1 for r in R if r['surface'] == sx and r['g'] == ka)
+            sb = surf[sx] - sa
+            kpis.append((f'{max(sa, sb)} – {min(sa, sb)}', F['k_surf'].format(t=tete(sa, sb), s=t['surfaces'].get(sx, sx))))
+        kpis.append((str(R[0]['jour'][:4]), F['k_der'].format(t=R[0]['gn'])))
+    else:
+        kpis.append((f'{va} – {vb}', F['sub'].format(n=len(ms), a=a, b=b, va=va, vb=vb).split(' · ')[0]))
+    circ = sorted({CIRCUITS.get(m['circuit'], m['circuit']) for m in ms})
+    bandeau = (f'<div class="fj-id"><p class="fj-k">{e("🎾 " + " · ".join(circ + [F["kick"]]))}</p>'
+               f'<h1>{e(F["h1"].format(a=a, b=b))}</h1>{_kpis(kpis)}</div>')
+    par_jour = {}
+    for m in ms:
+        par_jour.setdefault(str(m.get('debut') or '')[:10], m)
+    bloc_r = ''
+    if R:
+        li = []
+        for r in R[:60]:
+            m = next((par_jour.get(j) for j in (r['jour'], (dt.date.fromisoformat(r['jour']) - dt.timedelta(days=1)).isoformat()) if r['jour'] and par_jour.get(j)), None)
+            nom = f'<a href="{pre(L)}/match/{m["uid"]}">✓ {e(r["gn"])}</a>' if m else f'<b>✓ {e(r["gn"])}</b>'
+            lieu = ' · '.join(x for x in (r['tournoi'], r['tour'], t['surfaces'].get(r['surface'], '') if r['surface'] else '', date_txt(r['jour'], L)) if x)
+            li.append(f'<li><span>{nom}</span><span class="sc">{e(r["score"])}</span><small>{e(lieu)}</small></li>')
+        bloc_r = (f'<h2>{e(F["toutes"])}</h2><p class="sub">{e(F["toutes_s"].format(d=depuis))}</p>'
+                  f'<div class="panel"><ul class="ff-l">{"".join(li)}</ul></div>')
+    # --- moyennes dans leurs duels
+    bloc_d = ''
+    nd, M = _moyennes_duels(R, ka, kb)
+    if nd:
+        A, B = M.get(ka, {}), M.get(kb, {})
+        lignes = [_ligne_cmp(F['s_ac'], A.get('ac'), B.get('ac'), _nb(A.get('ac'), L), _nb(B.get('ac'), L), True, 15),
+                  _ligne_cmp(F['s_df'], A.get('df'), B.get('df'), _nb(A.get('df'), L), _nb(B.get('df'), L), False, 8),
+                  _ligne_cmp(F['s_pr'], A.get('pr'), B.get('pr'), _pct(A.get('pr'), L), _pct(B.get('pr'), L)),
+                  _ligne_cmp(F['s_p1'], A.get('p1'), B.get('p1'), _pct(A.get('p1'), L), _pct(B.get('p1'), L)),
+                  _ligne_cmp(F['s_p2'], A.get('p2'), B.get('p2'), _pct(A.get('p2'), L), _pct(B.get('p2'), L))]
+        if A.get('bc_txt') or B.get('bc_txt'):
+            fx = lambda X: f"{_pct(X.get('bc'), L)} ({X['bc_txt'][0]}/{X['bc_txt'][1]})" if X.get('bc_txt') else '—'  # noqa: E731
+            lignes.append(_ligne_cmp(F['s_bc'], A.get('bc'), B.get('bc'), fx(A), fx(B)))
+        lignes.append(_ligne_cmp(F['s_jeux'], A.get('jeux'), B.get('jeux'), _nb(A.get('jeux'), L), _nb(B.get('jeux'), L), True, 30))
+        bloc_d = (f'<h2>{e(F["duels"])}</h2><p class="sub">{e(F["duels_s"].format(n=nd))}</p><div class="panel">'
+                  f'<div class="ff-noms"><span class="a">{e(a)}</span><span class="b">{e(b)}</span></div><div class="ff-cmp">{"".join(lignes)}</div></div>')
+    # --- leur saison comparée (profils de la saison, toutes surfaces)
+    bloc_s = ''
+    pa, pb = PROFILS.get(ka) or {}, PROFILS.get(kb) or {}
+    if (pa.get('tout') or {}).get('m') and (pb.get('tout') or {}).get('m'):
+        ta, tb_ = pa['tout'], pb['tout']
+        an = pa.get('an') or pb.get('an')
+        lignes = []
+        ca, cb = (pa.get('cl') or {}).get('rang'), (pb.get('cl') or {}).get('rang')
+        if ca or cb:
+            lignes.append(_ligne_cmp(F['rang'], -ca if ca else None, -cb if cb else None, str(ca or '—'), str(cb or '—'), True, barres=False))
+        bil = lambda x: f"{x.get('v', 0)} – {x['m'] - x.get('v', 0)}"  # noqa: E731
+        lignes.append(_ligne_cmp(F['bilan_an'].format(an=an), 100 * ta.get('v', 0) / ta['m'], 100 * tb_.get('v', 0) / tb_['m'], bil(ta), bil(tb_)))
+        libs = dict(PS_TXT[L]['lignes'])
+        for c in ('ps', 'p1', 'p2', 'pr', 'ac', 'df', 'bs', 'bc'):
+            x, y = ta.get(c), tb_.get(c)
+            if x is None and y is None:
+                continue
+            ech = 15 if c == 'ac' else 8 if c == 'df' else 100
+            lignes.append(_ligne_cmp(libs[c], x, y, _val_ps(c, ta, L), _val_ps(c, tb_, L), c != 'df', ech))
+        bloc_s = (f'<h2>{e(F["saison"].format(an=an))}</h2><p class="sub">{e(F["saison_s"].format(an=an))}</p><div class="panel">'
+                  f'<div class="ff-noms"><span class="a">{e(a)}</span><span class="b">{e(b)}</span></div><div class="ff-cmp">{"".join(lignes)}</div></div>')
+    corps = f"""{bandeau}
+{bloc_v}{bloc_r}{bloc_d}
+<h2>{e(F['algo'])}</h2><p class="sub">{e(F['sub'].format(n=len(ms), a=a, b=b, va=va, vb=vb))}</p>
+<div class="panel">{trouve}<p><small>{e(F['note'])}</small></p><ul class="l">{''.join(_li_annonce(m, S, L) for m in ms)}</ul></div>
+{bloc_s}
+<h2>{e(F['fiches'])}</h2><p>{S.lien_j(a, L)} · {S.lien_j(b, L)}</p>
 <div class="panel"><p>{e(t['cta_txt'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a>{bouton_partage(L)}</div>
 <p><a href="{pre(L)}/face-a-face">{e(F['liste'])}</a> · <a href="{pre(L)}/matchs">{e(t['retour_matchs'])}</a></p>"""
     titre = F['titre'].format(a=a, b=b)
@@ -1643,6 +1898,10 @@ def main(argv):
         PROFILS.update(PSA.profils(racine))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
         print(f'::warning::profils de la saison non lus : {type(x).__name__}')
+    try:                                                     # 618 : toutes les rencontres (pages face-à-face)
+        RENCONTRES.update(lire_rencontres(racine))
+    except Exception as x:  # noqa: BLE001 — jamais bloquant
+        print(f'::warning::rencontres non lues : {type(x).__name__}')
     try:                                                     # 572 : les joueurs à suivre des pages Grand Chelem
         import jeu_stats
         JOUEURS_JEU[:] = jeu_stats.joueurs(racine)
