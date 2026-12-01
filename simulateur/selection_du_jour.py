@@ -456,10 +456,12 @@ def _etats(sel, resultats, closing):
 
 
 def vue_site(S, B, figee, historique, resultats, closing, maintenant):
-    """Ce que montre la section : textes prêts à afficher (la page n'ajoute que la mise en forme)."""
+    """Ce que montre la section : textes prêts à afficher (la page n'ajoute que la mise en forme).
+    600 : champs structurés pour l'affichage en cartes (jauge de réussite, pastilles, résumé du jour, barres du suivi)."""
     h = lambda x: _utc(x['debut']).astimezone(PARIS).strftime('%H:%M')  # noqa: E731
     pc = lambda p: f"{round(100 * p)} %"  # noqa: E731
     c2 = lambda x: f"{x:.2f}".replace('.', ',')  # noqa: E731
+    v1 = lambda x: f"{x:.1f}".replace('.', ',')  # noqa: E731
     E = _etats(S, resultats, closing)
 
     def etat(x):
@@ -469,37 +471,49 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
         return 'cours' if _utc(x['debut']) <= maintenant else 'attente'
 
     def ligne(x, rub):
-        d = [f"réussite {pc(x.get('score', x['reussite']) if rub == 'combine' else x['reussite'])}"
-             + ('' if rub == 'combine' else f" (sur {x['n_reussite']} cas)")]
+        p = x.get('score', x['reussite']) if rub == 'combine' else x['reussite']
+        chips = []
         if rub != 'combine':
-            d.append(f"cote juste {c2(x['cote_juste'])}")
+            chips += [f"sur {x['n_reussite']} cas", f"cote juste {c2(x['cote_juste'])}"]
         if rub == 'victoire' and x.get('cote_pinnacle'):
-            d.append(f"Pinnacle {c2(x['cote_pinnacle'])} ({pc(x['p_pinnacle'])} sans marge)")
-        if rub == 'aces' and x.get('aces_prevus') is not None:
-            d.append(f"{str(x['aces_prevus']).replace('.', ',')} aces prévus")
+            chips.append(f"Pinnacle {c2(x['cote_pinnacle'])} · {pc(x['p_pinnacle'])} sans marge")
+        if x.get('aces_prevus') is not None:
+            chips.append(f"{str(x['aces_prevus']).replace('.', ',')} aces prévus")
         return {'heure': h(x), 'circuit': x['circuit'], 'match': f"{x['home']} – {x['away']}", 'choix': x['pari'],
-                'details': d, 'etat': etat(x)}
+                'jauge': {'pct': round(100 * p), 'texte': pc(p), 'legende': 'réussite'}, 'chips': chips,
+                'etat': etat(x)}
 
     blocs = []
-    for rub, titre, vide in (('victoire', '🏆 Victoire', "rien qui passe les filtres aujourd'hui"),
-                             ('jeux', '🎾 Nombre de jeux', "rien qui passe les filtres aujourd'hui"),
-                             ('aces', '💥 Aces', "rien qui passe les filtres aujourd'hui")):
+    for rub, titre in (('victoire', '🏆 Victoire'), ('jeux', '🎾 Nombre de jeux'), ('aces', '💥 Aces')):
         L = S.get(rub) or []
-        blocs.append({'titre': titre, 'vide': None if L else vide, 'lignes': [ligne(x, rub) for x in L]})
+        blocs.append({'titre': titre, 'compte': f"{len(L)} choix" if L else '',
+                      'vide': None if L else "Rien qui passe les filtres aujourd'hui.",
+                      'lignes': [ligne(x, rub) for x in L]})
     c = S.get('combine')
-    bc = {'titre': '🔗 Combiné', 'vide': None if c else "aucun duo à 70 % mesurés aujourd'hui", 'lignes': []}
+    bc = {'titre': '🔗 Combiné', 'combine': True, 'compte': f"{len(c['jambes'])} sélections" if c else '',
+          'vide': None if c else "Aucun duo à 70 % mesurés aujourd'hui.", 'lignes': []}
     if c:
         bc['lignes'] = [ligne(x, 'combine') for x in c['jambes']]
         es = [l['etat'] for l in bc['lignes']]
-        bc['pied'] = f"→ réussite {pc(c['reussite'])} · cote juste {c2(c['cote_juste'])} (les erreurs se multiplient)"
         bc['etat'] = 'ko' if 'ko' in es else ('ok' if all(e == 'ok' for e in es) else 'attente')
+        bc['total'] = {'pct': round(100 * c['reussite']), 'texte': pc(c['reussite']), 'legende': 'réussite du combiné',
+                       'valeur': f"cote juste {c2(c['cote_juste'])}", 'note': 'les erreurs se multiplient'}
     blocs.append(bc)
+    # résumé du jour : chaque choix compte une fois, le combiné compte pour un
+    tous = [l['etat'] for b in blocs if not b.get('combine') for l in b['lignes']] + ([bc['etat']] if c else [])
+    noms = (('ok', 'réussis', 'réussi'), ('ko', 'ratés', 'raté'), ('cours', 'en cours', 'en cours'),
+            ('attente', 'à venir', 'à venir'))
+    resume = [{'etat': e, 'n': tous.count(e), 'texte': f"{tous.count(e)} {pl if tous.count(e) > 1 else sg}"}
+              for e, pl, sg in noms if tous.count(e)]
+    titres = {'victoire': '🏆 Victoire', 'jeux': '🎾 Jeux', 'aces': '💥 Aces', 'combine': '🔗 Combiné'}
     suivi = []
     for rub, v in (B or {}).items():
-        clv = (f" · CLV {v['clv_moyenne_pct']:+.2f} %".replace('.', ',')) if v.get('clv_moyenne_pct') is not None else ''
-        suivi.append(f"{rub} : {v['reussis']}/{v['n']} ({str(v['reel_pct']).replace('.', ',')} % pour "
-                     f"{str(v['annonce_pct']).replace('.', ',')} % annoncés){clv}"
-                     + ('' if v['conclusion_possible'] else f" — rien n'est conclu avant {N_CONCLURE}"))
+        suivi.append({'titre': titres.get(rub, rub), 'score': f"{v['reussis']}/{v['n']}",
+                      'reel': v['reel_pct'], 'annonce': v['annonce_pct'],
+                      'texte': f"{v1(v['reel_pct'])} % réels · {v1(v['annonce_pct'])} % annoncés",
+                      'clv': (f"CLV {v['clv_moyenne_pct']:+.2f} %".replace('.', ',')
+                              if v.get('clv_moyenne_pct') is not None else ''),
+                      'note': '' if v['conclusion_possible'] else f"{v['n']}/{N_CONCLURE} avant de conclure"})
     histo = []
     for sel in sorted(historique or [], key=lambda x: x.get('jour', ''), reverse=True):
         if sel.get('jour') == S.get('jour'):
@@ -507,19 +521,23 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
         Eh = _etats(sel, resultats, closing)
         L = [(x, Eh.get((x['uid'], x['pari']))) for rub in ('victoire', 'jeux', 'aces') for x in sel.get(rub) or []]
         jug = [e for _, e in L if e]
-        histo.append({'jour': dt.date.fromisoformat(sel['jour']).strftime('%d/%m'),
-                      'resume': f"{sum(e == 'ok' for e in jug)}/{len(jug)} passés" + (
-                          f" · {len(L) - len(jug)} non jugés" if len(L) > len(jug) else ''),
-                      'lignes': [{'texte': f"{x['home']} – {x['away']} : {x['pari']}", 'etat': e or 'nul'} for x, e in L]})
+        ok = sum(e == 'ok' for e in jug)
+        histo.append({'jour': dt.date.fromisoformat(sel['jour']).strftime('%d/%m'), 'ok': ok, 'ko': len(jug) - ok,
+                      'nul': len(L) - len(jug), 'score': f"{ok}/{len(jug)}" if jug else '–',
+                      'resume': f"{ok}/{len(jug)} réussis" + (f" · {len(L) - len(jug)} non jugés" if len(L) > len(jug) else ''),
+                      'lignes': [{'texte': f"{x['home']} – {x['away']}", 'choix': x['pari'], 'etat': e or 'nul'}
+                                 for x, e in L]})
         if len(histo) >= JOURS_HISTO:
             break
     jour = dt.date.fromisoformat(S['jour']).strftime('%d/%m')
     return {'jour': S['jour'], 'maj': maintenant.isoformat(timespec='minutes'), 'figee': bool(figee),
             'titre': f"🎯 Sélection privée de l'algo — {jour}",
-            'statut': ('Figée au premier envoi : c\'est elle qui est suivie.' if figee else
-                       f"Provisoire : elle sera figée au premier envoi, à partir de {HEURE_MIN} h."),
+            'statut': ('🔒 Figée' if figee else '✏️ Provisoire'),
+            'statut_detail': ("Figée au premier envoi : c'est elle qui est suivie." if figee else
+                              f"Elle sera figée au premier envoi, à partir de {HEURE_MIN} h."),
             'note': 'Réussite mesurée = part de nos pronostics passés du même type qui ont passé.',
-            'blocs': blocs, 'suivi_titre': '📒 Suivi des sélections figées', 'suivi': suivi,
+            'resume': resume, 'blocs': blocs, 'suivi_titre': '📒 Suivi des sélections figées', 'suivi': suivi,
+            'suivi_legende': 'barre = réussite réelle · trait = réussite annoncée',
             'historique_titre': f'🗓️ Les {JOURS_HISTO} derniers jours', 'historique': histo,
             'avertissement': 'Privé. Pas un conseil : seule la CLV, sur au moins 30 paris, dira si la sélection a un avantage.'}
 
