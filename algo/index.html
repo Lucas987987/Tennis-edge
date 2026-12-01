@@ -1054,6 +1054,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
       <p style="margin:10px 0 0"><button type="button" class="lien plus-ex" data-plus="mdj" data-t="plus_exemple"></button></p>
       <span class="badge soon" id="plus-bientot" data-t="plus_bientot"></span>
       <p class="plus-essai" id="plus-essai" data-t="plus_essai" style="margin:12px 0 0;color:var(--ok);font-weight:600"></p>
+      <div id="plus-parrain"></div>   <!-- 621 : le parrainage, visible dans la section Plus pour un compte connecté -->
       <p style="margin:12px 0 0"><button type="button" class="btn go" id="plus-compte" data-t="verrou_cta_compte"></button></p>
       <div class="fondateurs" id="fondateurs" hidden>
         <h3 style="margin:16px 0 6px" data-t="fd_titre"></h3>
@@ -1400,7 +1401,7 @@ const T = {
     connexion:'Connecte-toi d’abord.', mdp_faux:'Mot de passe actuel incorrect.', robot:'Vérification anti-robots non passée : réessaie.'},
   cp_t_mdp:'Changer de mot de passe', cp_mdp_ancien:'Mot de passe actuel', cp_mdp_nouveau:'Nouveau mot de passe (8 caractères minimum)',
   cp_go_mdp:'Enregistrer', cp_mdp_ok:'Mot de passe changé. Tes autres appareils sont déconnectés.', cp_l_mdp:'Changer de mot de passe',
-  pr_t:'🎁 Parraine un ami', pr_txt:n=>`Ton ami crée son compte avec ton lien et confirme son adresse : vous recevez chacun une semaine d'accès Plus. Jusqu'à ${n} amis récompensés par mois.`,
+  pr_t:'Une semaine de Plus pour toi, une pour ton ami', pr_txt:n=>`Ton ami crée son compte avec ton lien et confirme son adresse : vous recevez chacun une semaine d'accès Plus. Jusqu'à ${n} amis récompensés par mois.`,
   pr_partager:'Partager mon lien', pr_copie:'Lien copié ✓', pr_compte:(n,s)=>`${n} ami${n>1?'s':''} inscrit${n>1?'s':''} · ${s} semaine${s>1?'s':''} gagnée${s>1?'s':''}`,
   pr_msg:"Je suis les pronostics de l'algo de tennis Game Set Algo. Inscris-toi avec mon lien : on gagne chacun une semaine d'accès Plus.",
   pr_invite:"Un ami t'invite : crée ton compte gratuit et confirme ton adresse, vous recevez chacun une semaine d'accès Plus.",
@@ -1845,7 +1846,7 @@ const T = {
     connexion:'Log in first.', mdp_faux:'Current password is incorrect.', robot:'Anti-bot check failed: please try again.'},
   cp_t_mdp:'Change password', cp_mdp_ancien:'Current password', cp_mdp_nouveau:'New password (at least 8 characters)',
   cp_go_mdp:'Save', cp_mdp_ok:'Password changed. Your other devices have been logged out.', cp_l_mdp:'Change password',
-  pr_t:'🎁 Invite a friend', pr_txt:n=>`Your friend creates an account with your link and confirms their address: you each get a week of Plus access. Up to ${n} friends rewarded per month.`,
+  pr_t:'A week of Plus for you, one for your friend', pr_txt:n=>`Your friend creates an account with your link and confirms their address: you each get a week of Plus access. Up to ${n} friends rewarded per month.`,
   pr_partager:'Share my link', pr_copie:'Link copied ✓', pr_compte:(n,s)=>`${n} friend${n!==1?'s':''} signed up · ${s} week${s!==1?'s':''} earned`,
   pr_msg:'I follow the tennis algo predictions on Game Set Algo. Sign up with my link: we each get a week of Plus access.',
   pr_invite:'A friend invited you: create your free account and confirm your address, you each get a week of Plus access.',
@@ -9850,6 +9851,7 @@ function majBoutonCompte(){
   b.classList.toggle('plus', !!(COMPTE && COMPTE.abonne));
   majEtoiles();                                                         // 476 : favoris du compte
   const pe = document.getElementById('plus-essai'); if (pe) pe.hidden = !!COMPTE;   // 615 : l'essai s'annonce aux visiteurs sans compte
+  const pp = document.getElementById('plus-parrain'); if (pp) pp.innerHTML = COMPTE ? blocParrainage().replace('id="pr-lien"', 'id="pr-lien-plus"').replace('id="pr-msg"', 'id="pr-msg-plus"') : '';   // 621
   if (D) rendPreuve();                                                  // 617 : le bouton du haut suit le compte
 }
 // 24/11/2026 (paquet 405, Lucas : « fais 1-2-3 ») — section Plus lisible en 10 secondes : gratuit contre Plus (tableau),
@@ -10097,7 +10099,7 @@ function retenirParrain(){ const c = String(Q.get('parrain') || '').toUpperCase(
 function lienParrain(){ const p = COMPTE && COMPTE.parrainage; return p ? 'https://gamesetalgo.com/' + (L === 'en' ? '?lang=en&' : '?') + 'parrain=' + p.code : ''; }
 function blocParrainage(){
   const p = COMPTE && COMPTE.parrainage; if (!p) return '';
-  return `<div class="parrain" style="margin:14px 0 0;padding:12px 14px;border-radius:14px;border:1px solid var(--line2);background:rgba(212,255,58,.07)">
+  return `<div class="parrain" style="margin:14px 0 0;padding:12px 14px;border-radius:12px;border:1px solid var(--line2);border-left:3px solid var(--ink);background:var(--panel)">   <!-- 621 : sobre -->
     <p style="margin:0 0 4px"><b>${esc(t('pr_t'))}</b></p><p style="margin:0 0 8px;font-size:.92rem">${esc(t('pr_txt', p.max_mois))}</p>
     <input id="pr-lien" type="text" readonly value="${esc(lienParrain())}" style="width:100%;box-sizing:border-box;font:inherit;font-size:.85rem;padding:9px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--ink)">
     <p style="margin:8px 0 0"><button type="button" class="btn go" data-pr="partager">${esc(t('pr_partager'))}</button> <span id="pr-msg" role="status" style="font-size:.85rem;color:var(--dim)"></span></p>
@@ -10107,7 +10109,7 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-pr="partager"]'); if (!b) return;
   const u = lienParrain(), tx = t('pr_msg'); stat('parrain_partage');
   if (navigator.share) { navigator.share({ title: 'Game Set Algo', text: tx, url: u }).catch(() => {}); return; }
-  if (navigator.clipboard) navigator.clipboard.writeText(tx + ' ' + u).then(() => { const z = document.getElementById('pr-msg'); if (z) z.textContent = t('pr_copie'); });
+  if (navigator.clipboard) navigator.clipboard.writeText(tx + ' ' + u).then(() => { const z = b.closest('.parrain') && b.closest('.parrain').querySelector('[role=status]'); if (z) z.textContent = t('pr_copie'); });
 });
 function ouvrirCompte(vue, msg, ok, jeton){
   if (vue === 'inscription') stat('inscription_ouverte');           // 479
@@ -10145,7 +10147,7 @@ function ouvrirCompte(vue, msg, ok, jeton){
   } else if (vue === 'reinit') {
     h = tete('cp_t_reinit') + `<form data-form="reinit" data-jeton="${esc(jeton||'')}">${champ('cp-m', t('cp_mdp'), 'password', 'new-password')}<button type="submit" class="btn go">${esc(t('cp_go_reinit'))}</button></form>${m}`;
   } else if (vue === 'message') {
-    h = tete(COMPTE ? 'cp_t_moi' : 'cp_t_cx') + m + `<button type="button" class="btn" data-cp="fermer">${esc(t('cp_fermer'))}</button>`;
+    h = tete(COMPTE ? 'cp_t_moi' : 'cp_t_cx') + m + (COMPTE ? blocParrainage() : '') + `<button type="button" class="btn" data-cp="fermer" style="margin-top:12px">${esc(t('cp_fermer'))}</button>`;   // 621 : le parrainage dès la bienvenue
   } else {
     h = tete('cp_t_cx') + `<form data-form="connexion">${champ('cp-e', t('cp_email'), 'email', 'email')}${champ('cp-m', t('cp_mdp_cx'), 'password', 'current-password')}
       <button type="submit" class="btn go">${esc(t('cp_go_cx'))}</button></form>${m}<button type="button" class="lien" data-cp="oubli">${esc(t('cp_vers_oubli'))}</button>
