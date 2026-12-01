@@ -76,7 +76,11 @@ jobs:
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
           FEUILLES_DOSSIER: historique/feuilles
           FEUILLES_BUDGET: ${{ github.event.inputs.budget || '3000' }}
-          FEUILLES_RESERVE: '9000'   # 361 : priorité au point par point ITF (réserve 7 000), voir itf_points.yml
+          # 612 (01/12/2026, Lucas : « récupérer une partie du quota, on a peut-être fini les autres données ») : le point
+          # par point ITF des 24 derniers mois est fini (718 jours sur 719) ; les feuilles de l'historique ATP/WTA (dont
+          # les statistiques qui remplaceraient l'archive Sackmann pour l'Elo service / retour) descendent à la même
+          # réserve que lui, 7 000. Le point par point de l'historique garde 9 000 (moins prioritaire).
+          FEUILLES_RESERVE: '7000'   # avant : 9000 (361 : priorité au point par point ITF)
           FEUILLES_DUREE: '0'
           FEUILLES_SANS_FORCER: '1'
           FEUILLES_RECENT_D_ABORD: '1'
