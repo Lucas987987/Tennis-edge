@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from './worker.js';
-import { classer, noter, gagnantDuMois, SEUIL, viderMemoire } from './arena.js';
+import { classer, noter, gagnantDuMois, historiqueMois, vueHistorique, SEUIL, viderMemoire } from './arena.js';
 
 const CLE = 'k'.repeat(40), SITE = 'https://gamesetalgo.com';
 function r2() {
@@ -271,4 +271,41 @@ test('573 : badges — 10 jours d\'affilée, une semaine contre l\'algo, 10 de s
   passes.m3.gagnant = 'away'; passes.m8.gagnant = 'away';             // des erreurs : plus de série de 10
   assert.deepEqual(badges({ choix, jeux: { smash: 120 } }, passes), ['bat_semaine', 'smash100']);
   assert.deepEqual(badges({}, {}), []);
+});
+
+test('601 : les mois passés — archive complète, ancienne archive complétée une fois, podium public, score de chacun pour lui seul', async () => {
+  const { env, C } = monde();
+  const passes = {};
+  for (let i = 0; i < 8; i++) passes['n' + i] = { jour: '2026-11-29', gagnant: 'home', algo: i < 7 ? 'home' : 'away' };
+  for (let i = 0; i < 30; i++) passes['o' + i] = { jour: '2026-10-10', gagnant: 'home', algo: i < 20 ? 'home' : 'away' };
+  C.m.set('site/algo/site.json', JSON.stringify({ defi: { jour: '2026-12-01', matchs: [], passes } })); viderMemoire();
+  const chN = {}, chO = {};
+  for (let i = 0; i < 8; i++) chN['n' + i] = { c: i < 5 ? 'home' : 'away' };
+  for (let i = 0; i < 30; i++) chO['o' + i] = { c: 'home' };
+  C.m.set('arena/u/abc123.json', JSON.stringify({ pseudo: 'Champion', choix: { ...chN, ...chO } }));
+  C.m.set('arena/u/zzz999.json', JSON.stringify({ pseudo: 'Autre', choix: { n0: { c: 'away' } } }));
+  // octobre : archivé par 601 (tout le classement) ; novembre : archive d'avant 601 (sans classement)
+  await gagnantDuMois(env, Date.parse('2026-11-01T08:00:00Z'));
+  const oct = JSON.parse(C.m.get('arena/gagnants/2026-10.json'));
+  assert.equal(oct.gagnant.pseudo, 'Champion');
+  assert.deepEqual([oct.algo.bons, oct.algo.n, oct.joueurs, oct.classement.joueurs[0].pseudo], [20, 30, 1, 'Champion']);
+  assert.deepEqual(oct.scores.abc123, { n: 30, bons: 30, algo: 20, rang: 1 });
+  C.m.set('arena/gagnants/2026-11.json', JSON.stringify({ mois: '2026-11', le: '2026-12-01T07:00:00Z', gagnant: null, algo: { n: 8, bons: 7 }, joueurs: 0, battent: 0 }));
+  C.m.set('arena/gagnants/2026-12.json', JSON.stringify({ mois: '2026-12', gagnant: null }));      // mois en cours : ignoré
+  const t = Date.parse('2026-12-01T09:00:00Z');
+  const H = await historiqueMois(env, t);
+  assert.deepEqual(H.mois.map((a) => a.mois), ['2026-11', '2026-10']);
+  const nov = JSON.parse(C.m.get('arena/gagnants/2026-11.json'));
+  assert.deepEqual([nov.algo.bons, nov.algo.n, nov.gagnant, nov.scores.abc123.bons, nov.scores.zzz999.n], [7, 8, null, 5, 1]);   // complétée
+  const V = vueHistorique(H, 'abc123');
+  assert.deepEqual(V[0].moi, { n: 8, bons: 5, algo: 7, rang: null });
+  assert.equal(V[1].gagnant, 'Champion');
+  assert.deepEqual(V[1].podium, [{ rang: 1, pseudo: 'Champion', bons: 30, n: 30, bat: true }]);
+  assert.equal(JSON.stringify(vueHistorique(H, 'zzz999')).includes('"bons":5'), false);            // jamais le score d'un autre
+  assert.equal(JSON.stringify(vueHistorique(H, null)).includes('scores'), false);
+  C.m.delete('arena/u/abc123.json');                                                                 // en cache : pas recalculé
+  assert.equal((await historiqueMois(env, t + 600e3)).mois.length, 2);
+  // la page reçoit l'historique
+  const e = await (await worker.fetch(get('/arena/api/etat'), env)).json();
+  assert.ok(Array.isArray(e.historique));
 });
