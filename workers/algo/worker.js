@@ -141,7 +141,9 @@ export async function prive(req, env, nom) {
 export const RESERVES = Object.freeze({ '/site.json': 'site.json', '/donnees.json': 'donnees.json', '/site_admin.json': 'site_admin.json',
   '/tt.json': 'tt.json',   // 499 : tennis de table (tennis_de_table/pronostics_tt.py, envoyé directement à R2)
   '/bad.json': 'bad.json',   // 520 : badminton (badminton/pronostics_badminton.py, envoyé directement à R2)
-  '/tableau_ao.json': 'tableau_ao.json' });   // 573 : l'Open d'Australie simulé en entier (simulateur/tableau_tournoi.py)
+  '/tableau_ao.json': 'tableau_ao.json',   // 573 (suite ci-dessous)
+  '/selection.json': 'selection_admin.json' });   // 599 : « Confiance du jour » (simulateur/selection_du_jour.py), administrateur seul
+// 573 : l'Open d'Australie simulé en entier (simulateur/tableau_tournoi.py)
 // 499 : version libre de chaque fichier réservé (par défaut celle du tennis) ; 573 : tableau, top 3 seulement
 export const LIBRES = Object.freeze({ '/tt.json': 'tt_libre.json', '/bad.json': 'bad_libre.json', '/tableau_ao.json': 'tableau_ao_libre.json' });
 export async function accesPlus(req, env) {
@@ -158,7 +160,8 @@ async function reserve(req, chemin, env) {
   const admin = chemin !== '/site.json' && chemin !== '/tt.json' && chemin !== '/bad.json' && chemin !== '/tableau_ao.json' && await accesAdmin(req, env);
   const plus = admin || await accesPlus(req, env);
   // /donnees.json complet (avec les sections internes) : administrateur seulement ; un abonné reçoit site.json
-  const f = chemin === '/site_admin.json' ? (admin ? 'site_admin.json' : null)
+  // 599 : la sélection privée, comme les sections internes, n'est servie qu'à l'administrateur (jamais aux abonnés)
+  const f = chemin === '/site_admin.json' || chemin === '/selection.json' ? (admin ? RESERVES[chemin] : null)
     : !plus ? (LIBRES[chemin] || 'site_libre.json') : (chemin === '/donnees.json' && !admin ? 'site.json' : RESERVES[chemin]);
   if (!f) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
   const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie', 'X-Acces': plus ? 'plus' : 'libre' };

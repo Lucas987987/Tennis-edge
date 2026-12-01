@@ -5,7 +5,10 @@ selection_du_jour.py — LA SÉLECTION PRIVÉE DE L'ALGO (30/11/2026, paquet 589
 en victoire seule, 3 avec les aces, 3 avec le nombre de jeux, et un combiné parfait […] l'idée est de faire une cote de 2
 fiable […] utilisons toute la puissance du projet »).
 
-PRIVÉ : Telegram privé (TELEGRAM_CHAT_ID) et coffre R2 (prive/selection/) seulement — jamais le site, jamais le dépôt.
+PRIVÉ : Telegram privé (TELEGRAM_CHAT_ID) et coffre R2 (prive/selection/) seulement — jamais le dépôt. 01/12/2026 (paquet
+599, Lucas : « la section confiance du jour sur le site privé de l'algo ») : la même sélection est aussi rangée dans
+site/algo/selection_admin.json, que le worker ne sert qu'à l'administrateur (/selection.json) ; tous les textes y sont
+écrits ici, la page publique n'en contient aucun.
 L'algo ne change pas : ses % restent indépendants des cotes ; Pinnacle sert ici de garde-fou de SÉLECTION.
 
 Chaque pari est noté par sa RÉUSSITE MESURÉE, pas par le % brut : la part de réussite de nos pronostics passés du même
@@ -367,7 +370,7 @@ def juger(sel, resultats, closing):
             t = fe[0]['aces'] + fe[1]['aces']
             L = float(x['pari'].split(' de ')[1].split(' ')[0].replace(',', '.'))
             y = t > L if x['pari'].startswith('plus') else t < L
-        out_ = {'rubrique': x['rubrique'], 'gagne': bool(y), 'annonce': x['reussite']}
+        out_ = {'rubrique': x['rubrique'], 'gagne': bool(y), 'annonce': x['reussite'], 'uid': x['uid'], 'pari': x['pari']}
         if x['rubrique'] == 'victoire' and x.get('cote_pinnacle'):
             px = cotes_pinnacle(m, idx)
             if px:
@@ -439,6 +442,100 @@ def message(S, B, maintenant):
     return '\n'.join(T)
 
 
+# ------------------------------------------------------------------ la section « Confiance du jour » (administrateur)
+CLE_VUE = 'site/algo/selection_admin.json'
+JOURS_HISTO = 7
+
+
+def _etats(sel, resultats, closing):
+    """{(uid, pari): 'ok' | 'ko'} des paris jugés de la sélection (jambes du combiné comprises)."""
+    jambes = (sel.get('combine') or {}).get('jambes') or []
+    pseudo = {rub: list(sel.get(rub) or []) + [x for x in jambes if x.get('rubrique') == rub]
+              for rub in ('victoire', 'jeux', 'aces')}
+    return {(j['uid'], j['pari']): ('ok' if j['gagne'] else 'ko') for j in juger(pseudo, resultats, closing)}
+
+
+def vue_site(S, B, figee, historique, resultats, closing, maintenant):
+    """Ce que montre la section : textes prêts à afficher (la page n'ajoute que la mise en forme)."""
+    h = lambda x: _utc(x['debut']).astimezone(PARIS).strftime('%H:%M')  # noqa: E731
+    pc = lambda p: f"{round(100 * p)} %"  # noqa: E731
+    c2 = lambda x: f"{x:.2f}".replace('.', ',')  # noqa: E731
+    E = _etats(S, resultats, closing)
+
+    def etat(x):
+        e = E.get((x['uid'], x['pari']))
+        if e:
+            return e
+        return 'cours' if _utc(x['debut']) <= maintenant else 'attente'
+
+    def ligne(x, rub):
+        d = [f"réussite {pc(x.get('score', x['reussite']) if rub == 'combine' else x['reussite'])}"
+             + ('' if rub == 'combine' else f" (sur {x['n_reussite']} cas)")]
+        if rub != 'combine':
+            d.append(f"cote juste {c2(x['cote_juste'])}")
+        if rub == 'victoire' and x.get('cote_pinnacle'):
+            d.append(f"Pinnacle {c2(x['cote_pinnacle'])} ({pc(x['p_pinnacle'])} sans marge)")
+        if rub == 'aces' and x.get('aces_prevus') is not None:
+            d.append(f"{str(x['aces_prevus']).replace('.', ',')} aces prévus")
+        return {'heure': h(x), 'circuit': x['circuit'], 'match': f"{x['home']} – {x['away']}", 'choix': x['pari'],
+                'details': d, 'etat': etat(x)}
+
+    blocs = []
+    for rub, titre, vide in (('victoire', '🏆 Victoire', "rien qui passe les filtres aujourd'hui"),
+                             ('jeux', '🎾 Nombre de jeux', "rien qui passe les filtres aujourd'hui"),
+                             ('aces', '💥 Aces', "rien qui passe les filtres aujourd'hui")):
+        L = S.get(rub) or []
+        blocs.append({'titre': titre, 'vide': None if L else vide, 'lignes': [ligne(x, rub) for x in L]})
+    c = S.get('combine')
+    bc = {'titre': '🔗 Combiné', 'vide': None if c else "aucun duo à 70 % mesurés aujourd'hui", 'lignes': []}
+    if c:
+        bc['lignes'] = [ligne(x, 'combine') for x in c['jambes']]
+        es = [l['etat'] for l in bc['lignes']]
+        bc['pied'] = f"→ réussite {pc(c['reussite'])} · cote juste {c2(c['cote_juste'])} (les erreurs se multiplient)"
+        bc['etat'] = 'ko' if 'ko' in es else ('ok' if all(e == 'ok' for e in es) else 'attente')
+    blocs.append(bc)
+    suivi = []
+    for rub, v in (B or {}).items():
+        clv = (f" · CLV {v['clv_moyenne_pct']:+.2f} %".replace('.', ',')) if v.get('clv_moyenne_pct') is not None else ''
+        suivi.append(f"{rub} : {v['reussis']}/{v['n']} ({str(v['reel_pct']).replace('.', ',')} % pour "
+                     f"{str(v['annonce_pct']).replace('.', ',')} % annoncés){clv}"
+                     + ('' if v['conclusion_possible'] else f" — rien n'est conclu avant {N_CONCLURE}"))
+    histo = []
+    for sel in sorted(historique or [], key=lambda x: x.get('jour', ''), reverse=True):
+        if sel.get('jour') == S.get('jour'):
+            continue
+        Eh = _etats(sel, resultats, closing)
+        L = [(x, Eh.get((x['uid'], x['pari']))) for rub in ('victoire', 'jeux', 'aces') for x in sel.get(rub) or []]
+        jug = [e for _, e in L if e]
+        histo.append({'jour': dt.date.fromisoformat(sel['jour']).strftime('%d/%m'),
+                      'resume': f"{sum(e == 'ok' for e in jug)}/{len(jug)} passés" + (
+                          f" · {len(L) - len(jug)} non jugés" if len(L) > len(jug) else ''),
+                      'lignes': [{'texte': f"{x['home']} – {x['away']} : {x['pari']}", 'etat': e or 'nul'} for x, e in L]})
+        if len(histo) >= JOURS_HISTO:
+            break
+    jour = dt.date.fromisoformat(S['jour']).strftime('%d/%m')
+    return {'jour': S['jour'], 'maj': maintenant.isoformat(timespec='minutes'), 'figee': bool(figee),
+            'titre': f"🎯 Sélection privée de l'algo — {jour}",
+            'statut': ('Figée au premier envoi : c\'est elle qui est suivie.' if figee else
+                       f"Provisoire : elle sera figée au premier envoi, à partir de {HEURE_MIN} h."),
+            'note': 'Réussite mesurée = part de nos pronostics passés du même type qui ont passé.',
+            'blocs': blocs, 'suivi_titre': '📒 Suivi des sélections figées', 'suivi': suivi,
+            'historique_titre': f'🗓️ Les {JOURS_HISTO} derniers jours', 'historique': histo,
+            'avertissement': 'Privé. Pas un conseil : seule la CLV, sur au moins 30 paris, dira si la sélection a un avantage.'}
+
+
+def publier_vue(r2, S, B, figes, resultats, closing, maintenant):
+    """Range la section dans site/algo/selection_admin.json (servi au seul administrateur). Jamais bloquant."""
+    try:
+        f = next((x for x in figes if x.get('jour') == S['jour']), None)
+        V = vue_site(f or S, B, f is not None, figes, resultats, closing, maintenant)
+        r2.put(CLE_VUE, json.dumps(V, ensure_ascii=False, separators=(',', ':')).encode(), content_type='application/json')
+        return True
+    except Exception as e:  # noqa: BLE001
+        print(f'::warning::section Confiance du jour non publiée ({type(e).__name__})')
+        return False
+
+
 # ------------------------------------------------------------------ coffre
 def _coffre():
     try:
@@ -498,8 +595,18 @@ def main(argv):
     R = apprendre(racine, resultats)
     S = selectionner(doc, R, closing, maintenant, documentation)
     r2 = _coffre()
-    B = bilan([j for s in (figees(r2) if r2 else []) for j in juger(s, resultats, closing)])
+    figes = figees(r2) if r2 else []
+    B = bilan([j for s in figes for j in juger(s, resultats, closing)])
     txt = message(S, B, maintenant)
+    code = _envoyer(argv, S, txt, r2, maintenant)
+    if r2 is not None:                     # 599 : la section « Confiance du jour » (administrateur), à chaque passage
+        if not any(x.get('jour') == S['jour'] for x in figes):
+            figes = figees(r2)             # figée à l'instant : c'est elle que la section montre
+        publier_vue(r2, S, B, figes, resultats, closing, maintenant)
+    return code
+
+
+def _envoyer(argv, S, txt, r2, maintenant):
     print(f"Sélection : {len(S['victoire'])} victoire, {len(S['jeux'])} jeux, {len(S['aces'])} aces, "
           f"combiné {'oui' if S['combine'] else 'non'} ({S['matchs_eligibles']} matchs éligibles)")   # journal : des comptes
     if '--telegram' not in argv:
