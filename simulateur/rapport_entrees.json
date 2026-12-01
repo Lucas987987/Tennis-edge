@@ -1,10 +1,35 @@
 {
- "genere_le": "2026-12-01T14:57:04Z",
- "pronostics_du": "2026-12-01T14:32:35Z",
- "statut": "ok",
- "matchs_pronostiques": 61,
- "rejets_par_raison": {},
- "rejets": [],
+ "genere_le": "2026-12-01T15:27:45Z",
+ "pronostics_du": "2026-12-01T15:10:12Z",
+ "statut": "alerte",
+ "matchs_pronostiques": 53,
+ "rejets_par_raison": {
+  "doublon_meme_match": 2
+ },
+ "rejets": [
+  {
+   "home": "Menelaos Efstathiou",
+   "away": "Miles Jones",
+   "tournoi": "ATP Challenger Hersonissos 5",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Melios Efstathiou",
+    "Miles Jones"
+   ],
+   "meme_classement": false
+  },
+  {
+   "home": "Kenta Miyoshi",
+   "away": "Gavin Young",
+   "tournoi": "ATP Challenger Trnava",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Kenta (2004) Miyoshi",
+    "Gavin Young"
+   ],
+   "meme_classement": true
+  }
+ ],
  "surfaces_inconnues": [],
  "fusions": {
   "n": 80,
@@ -27,13 +52,25 @@
   ]
  },
  "sans_programme": {
-  "n": 29,
+  "n": 32,
   "exemples": [
    {
     "debut": "2026-12-01T18:30",
     "tournoi": "ATP Challenger Temuco",
     "home": "Axel Nefve",
     "away": "Victor Pagotto"
+   },
+   {
+    "debut": "2026-12-02T08:00",
+    "tournoi": "ATP Challenger Chisinau Indoors",
+    "home": "Kalin Ivanovski",
+    "away": "Thomas Faurel"
+   },
+   {
+    "debut": "2026-12-02T08:00",
+    "tournoi": "ATP Challenger Chisinau Indoors",
+    "home": "Luka Talan Lopatic",
+    "away": "Nikita Belozertsev"
    },
    {
     "debut": "2026-12-02T08:00",
@@ -48,34 +85,16 @@
     "away": "Gabriel Ghetu"
    },
    {
-    "debut": "2026-12-02T08:30",
+    "debut": "2026-12-02T08:15",
     "tournoi": "ATP Challenger Chisinau Indoors",
     "home": "Johannus Monday",
     "away": "Aidan McHugh"
    },
    {
-    "debut": "2026-12-02T08:30",
+    "debut": "2026-12-02T08:15",
     "tournoi": "ATP Challenger Chisinau Indoors",
     "home": "Radu Albot",
     "away": "Jack Loge"
-   },
-   {
-    "debut": "2026-12-02T08:30",
-    "tournoi": "ATP Challenger Chisinau Indoors",
-    "home": "Kalin Ivanovski",
-    "away": "Thomas Faurel"
-   },
-   {
-    "debut": "2026-12-02T09:00",
-    "tournoi": "ATP Challenger Trnava",
-    "home": "Petr Brunclik",
-    "away": "Robin Catry"
-   },
-   {
-    "debut": "2026-12-02T09:00",
-    "tournoi": "ATP Challenger Soma Bay 2",
-    "home": "Jelle Sels",
-    "away": "Hazem Naw"
    },
    {
     "debut": "2026-12-02T09:00",
@@ -110,14 +129,26 @@
    {
     "debut": "2026-12-02T09:30",
     "tournoi": "ATP Challenger Trnava",
+    "home": "Petr Brunclik",
+    "away": "Robin Catry"
+   },
+   {
+    "debut": "2026-12-02T09:30",
+    "tournoi": "ATP Challenger Trnava",
     "home": "Sebastian Sorger",
     "away": "Milos Karol"
    },
    {
-    "debut": "2026-12-02T09:40",
-    "tournoi": "ATP Challenger Chisinau Indoors",
-    "home": "Luka Talan Lopatic",
-    "away": "Nikita Belozertsev"
+    "debut": "2026-12-02T10:00",
+    "tournoi": "ATP Challenger Trnava",
+    "home": "Kenta (2004) Miyoshi",
+    "away": "Gavin Young"
+   },
+   {
+    "debut": "2026-12-02T10:00",
+    "tournoi": "ATP Challenger Trnava",
+    "home": "Max Wiskandt",
+    "away": "Duncan Chan"
    },
    {
     "debut": "2026-12-02T10:00",
@@ -134,20 +165,14 @@
    {
     "debut": "2026-12-02T10:00",
     "tournoi": "ATP Challenger Hersonissos 5",
-    "home": "Benjamin Pietri",
-    "away": "Luca Castagnola"
-   },
-   {
-    "debut": "2026-12-02T10:00",
-    "tournoi": "ATP Challenger Hersonissos 5",
-    "home": "Dimitris Azoidis",
-    "away": "Jacopo Bilardo"
-   },
-   {
-    "debut": "2026-12-02T10:00",
-    "tournoi": "ATP Challenger Hersonissos 5",
     "home": "Imanol Lopez Morillo",
     "away": "Alejo Sanchez Quilez"
+   },
+   {
+    "debut": "2026-12-02T10:00",
+    "tournoi": "ATP Challenger Hersonissos 5",
+    "home": "Lorenzo Angelini",
+    "away": "Jiri Cizek"
    }
   ]
  },
@@ -227,11 +252,13 @@
   },
   {
    "jour": "2026-12-01",
-   "matchs": 61,
-   "rejets": {},
+   "matchs": 53,
+   "rejets": {
+    "doublon_meme_match": 2
+   },
    "sans_historique": 1,
    "deux_classements": 0,
-   "sans_programme": 29
+   "sans_programme": 32
   }
  ]
 }
