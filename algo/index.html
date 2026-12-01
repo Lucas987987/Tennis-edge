@@ -1311,7 +1311,7 @@ const T = {
   pay_lent:"Paiement reçu. L'accès s'ouvre d'ici une minute : recharge la page. Un souci ? support@gamesetalgo.com",
   pay_annule:"Paiement annulé : rien n'a été débité.",
   ab_lib:{semaine:'1 semaine', mois:'1 mois', trimestre:'3 mois', annee:'1 an'}, ab_par:x=>`soit ${x} par mois`,
-  ab_fond:'9,99 € pour les 100 premiers comptes (fondateurs)', ab_go:'Envoyer ma demande',
+  ab_fond:'9,99 € pour les 100 premiers comptes (fondateurs)', ab_fond_long:(m,p)=>`${m} pour les fondateurs (soit ${p} par mois), sur le premier achat de cette durée`, ab_go:'Envoyer ma demande',
   ab_ok:(f, m, d) => `Ta demande : ${f}, ${m}, envoyée le ${d}.`, ab_fond_ok:' Tarif fondateur.', ab_annuler:'Annuler ou changer ma demande',
   ab_annule:'Demande annulée.', ab_choisir:'Choisis une durée.', ab_sans_iban:r=>`Les coordonnées du virement t'arrivent par e-mail. Ta référence : ${r}.`,
   plus_comp_tete:['', 'Gratuit', 'Plus'],
@@ -1747,7 +1747,7 @@ const T = {
   pay_lent:'Payment received. Access opens within a minute: reload the page. A problem? support@gamesetalgo.com',
   pay_annule:'Payment cancelled: nothing was charged.',
   ab_lib:{semaine:'1 week', mois:'1 month', trimestre:'3 months', annee:'1 year'}, ab_par:x=>`i.e. ${x} a month`,
-  ab_fond:'€9.99 for the first 100 accounts (founders)', ab_go:'Send my request',
+  ab_fond:'€9.99 for the first 100 accounts (founders)', ab_fond_long:(m,p)=>`${m} for founders (${p} a month), on the first purchase of this length`, ab_go:'Send my request',
   ab_ok:(f, m, d) => `Your request: ${f}, ${m}, sent on ${d}.`, ab_fond_ok:' Founder price.', ab_annuler:'Cancel or change my request',
   ab_annule:'Request cancelled.', ab_choisir:'Choose a duration.', ab_sans_iban:r=>`Transfer details will reach you by email. Your reference: ${r}.`,
   plus_comp_tete:['', 'Free', 'Plus'],
@@ -9212,7 +9212,8 @@ function texteLegal(page, e){
 // ({ "nom": …, "adresse": …, "site": … }), obligatoire avant le premier paiement. Pas de renouvellement automatique
 // (virement), accès immédiat avec renonciation (paquet 403), tarif fondateur gardé si chaque mois est payé au plus tard
 // 7 jours après la fin du précédent. À faire relire par un juriste avant d'encaisser.
-const CGV_VERSION = '29/11/2026', FONDATEUR_DELAI_J = 7;   // 554 : + paiement par carte (Stripe) ; 573 : + parrainage (article 12, même jour)
+const CGV_VERSION = '01/12/2026', FONDATEUR_DELAI_J = 7;   // 608 : + promos fondateurs 3 mois et 1 an (article 3)
+// (avant : 29/11/2026)   // 554 : + paiement par carte (Stripe) ; 573 : + parrainage (article 12, même jour)
 function texteCgv(e, fr, x, contact, editeur, pro){
   const md = e.mediateur || {}, med = md.nom ? `${x(md.nom)}${md.adresse ? ', ' + x(md.adresse) : ''}${md.site ? ' — <a href="' + x(/^https?:\/\//.test(md.site) ? md.site : 'https://' + md.site) + '" rel="noopener">' + x(md.site) + '</a>' : ''}` : null;
   const vend = pro ? editeur : `<p>${fr ? "Les ventes ne sont pas encore ouvertes : l'identité complète du vendeur (nom, adresse, SIRET) sera publiée ici avant le premier paiement." : "Sales are not open yet: the seller's full identity (name, address, company number) will be published here before the first payment."}<br>Contact${fr ? ' ' : ''}: ${contact}</p>`;
@@ -9221,7 +9222,7 @@ function texteCgv(e, fr, x, contact, editeur, pro){
     <p>Elles s'appliquent à l'accès Plus de Game Set Algo vendu sur gamesetalgo.com à des personnes physiques agissant à titre personnel. La version en vigueur le jour du paiement s'applique à ce paiement.</p>
     <h3>1. Vendeur</h3>${vend}
     <h3>2. Ce qui est vendu</h3><p>L'accès Plus est un accès personnel, en ligne, pendant la période payée, à toutes les analyses publiées sur le site pour chaque match : % de victoire, note de fiabilité, sets et scores probables, statistiques prévues, scénarios, suivi en direct et simulation rejouable. C'est un contenu numérique fourni en ligne, sans support matériel. Ces analyses sont des probabilités calculées par un algorithme : elles ne constituent ni un conseil de pari ni une promesse de résultat ou de gain. Le nombre de matchs couverts dépend du calendrier des tournois et des données disponibles ; la présentation peut évoluer. Les matchs ITF ne font l'objet d'aucun pronostic.</p>
-    <h3>3. Prix</h3><p>Les prix sont indiqués en euros, toutes taxes comprises, dans la section Plus au moment du paiement.${tva} Offre fondateurs : les 100 premiers comptes confirmés, dans l'ordre de confirmation de leur adresse, ont l'accès Plus au mois à 9,99 €. Ce tarif est garanti à vie tant que l'accès reste actif, c'est-à-dire tant que chaque nouveau mois est payé au plus tard ${FONDATEUR_DELAI_J} jours après la fin du mois précédent ; au-delà, le prix en vigueur s'applique.</p>
+    <h3>3. Prix</h3><p>Les prix sont indiqués en euros, toutes taxes comprises, dans la section Plus au moment du paiement.${tva} Offre fondateurs : les 100 premiers comptes confirmés, dans l'ordre de confirmation de leur adresse, ont l'accès Plus au mois à 9,99 €. Ce tarif est garanti à vie tant que l'accès reste actif, c'est-à-dire tant que chaque nouveau mois est payé au plus tard ${FONDATEUR_DELAI_J} jours après la fin du mois précédent ; au-delà, le prix en vigueur s'applique. Les fondateurs dont le tarif est actif ont aussi, une seule fois chacun, l'accès 3 mois à 24,99 € et l'accès 1 an à 89,99 € ; les achats suivants de ces durées sont au prix en vigueur.</p>
     <h3>4. Commande et paiement</h3><p>Il faut un compte dont l'adresse e-mail est confirmée. Le client choisit sa durée dans la section Plus, puis paie par carte bancaire ou par virement. Par carte : le paiement se fait sur la page sécurisée de Stripe (Stripe Payments Europe), et l'accès s'ouvre dès que Stripe confirme le paiement, en principe en quelques secondes ; le site ne voit ni ne garde aucun numéro de carte. Par virement : le client envoie sa demande d'abonnement et reçoit par e-mail le montant et les instructions ; il vire le montant exact, avec la référence personnelle du compte (GSA-…) dans le libellé, et l'accès s'ouvre dès que le virement est reçu et rattaché au compte, en principe le jour même. Le contrat est conclu à la réception du paiement. Une facture est envoyée par e-mail et reste disponible dans « Mon compte ». Aucun paiement n'est enregistré pour plus tard et aucun prélèvement automatique n'est fait.</p>
     <h3>5. Durée, sans renouvellement automatique</h3><p>Chaque paiement ouvre l'accès pour la période choisie (semaine, mois, trimestre ou année) ; s'il est payé pendant un accès en cours, il le prolonge. Rien ne se renouvelle tout seul : aucun paiement n'est demandé sans action du client, et un e-mail rappelle la fin de l'accès quelques jours avant. Pour arrêter, il suffit de ne pas renouveler ; il n'y a rien à résilier.</p>
     <h3>6. Accès immédiat et droit de rétractation</h3><p>Avant de payer, le client peut demander que l'accès s'ouvre dès réception de son paiement, avant la fin du délai de rétractation de 14 jours, en cochant deux cases distinctes dans la section Plus ; il reconnaît alors perdre son droit de rétractation une fois l'accès ouvert (Code de la consommation, art. L221-28). Une confirmation lui est envoyée par e-mail et la facture le mentionne. Sans cette demande, le client peut se rétracter sans motif dans les 14 jours suivant le paiement, en l'écrivant à ${contact} ; il est alors remboursé en totalité, par le moyen de paiement utilisé (ou par virement), dans les 14 jours.</p>
@@ -9237,7 +9238,7 @@ function texteCgv(e, fr, x, contact, editeur, pro){
     <p>These terms apply to Game Set Algo Plus access sold on gamesetalgo.com to individuals acting for personal purposes. The version in force on the day of payment applies to that payment.</p>
     <h3>1. Seller</h3>${vend}
     <h3>2. What is sold</h3><p>Plus access is personal online access, for the period paid, to every analysis the site publishes for each match: win %, reliability score, likely sets and scores, predicted stats, scenarios, live follow-up and replayable simulation. It is digital content supplied online, without a physical medium. These analyses are probabilities computed by an algorithm: they are neither betting advice nor a promise of any result or winnings. Coverage depends on the tournament calendar and available data; presentation may change. ITF matches never get a forecast.</p>
-    <h3>3. Price</h3><p>Prices are shown in euros, all taxes included, in the Plus section at the time of payment.${tva} Founders offer: the first 100 confirmed accounts, in the order their address was confirmed, get monthly Plus access at €9.99. This price is guaranteed for life as long as access stays active, meaning each new month is paid no later than ${FONDATEUR_DELAI_J} days after the previous month ends; after that, the current price applies.</p>
+    <h3>3. Price</h3><p>Prices are shown in euros, all taxes included, in the Plus section at the time of payment.${tva} Founders offer: the first 100 confirmed accounts, in the order their address was confirmed, get monthly Plus access at €9.99. This price is guaranteed for life as long as access stays active, meaning each new month is paid no later than ${FONDATEUR_DELAI_J} days after the previous month ends; after that, the current price applies. Founders whose price is still active also get, once each, 3-month access at €24.99 and 1-year access at €89.99; later purchases of these lengths are at the current price.</p>
     <h3>4. Order and payment</h3><p>A confirmed account is required. The customer chooses a duration in the Plus section, then pays by card or by bank transfer. By card: payment takes place on Stripe's secure page (Stripe Payments Europe), and access opens as soon as Stripe confirms the payment, normally within seconds; the site never sees or stores any card number. By bank transfer: the customer sends a subscription request and receives the amount and instructions by email, transfers the exact amount with the account's personal reference (GSA-…) in the label, and access opens as soon as the transfer is received and matched to the account, normally the same day. The contract is formed when payment is received. An invoice is emailed and stays available in "My account". No payment method is stored for later and no automatic debit is taken.</p>
     <h3>5. Duration, no automatic renewal</h3><p>Each payment opens access for the chosen period (week, month, quarter or year); paid during an active access, it extends it. Nothing renews by itself: no payment is ever taken without the customer's action, and an email reminds you a few days before access ends. To stop, simply don't renew; there is nothing to cancel.</p>
     <h3>6. Immediate access and right of withdrawal</h3><p>Before paying, the customer may ask for access to open as soon as payment is received, before the 14-day withdrawal period ends, by ticking two separate boxes in the Plus section; they then acknowledge losing their right of withdrawal once access is open (French Consumer Code, art. L221-28). A confirmation is emailed and the invoice mentions it. Without this request, the customer may withdraw without giving a reason within 14 days of payment by writing to ${contact}, and is refunded in full, using the payment method used (or by bank transfer), within 14 days.</p>
@@ -9780,7 +9781,7 @@ function rendPlus(){
 }
 // 405 — fondateur prévenu de l'ouverture : n° de place, puis les coordonnées du virement (après l'accès immédiat)
 // 407 — ou toute demande d'abonnement en cours (montant fixé par le serveur)
-let PAIEMENT = null, TARIFS_SITE = null, CARTE = null;   // 554 : CARTE = { test } si le paiement par carte est ouvert
+let PAIEMENT = null, TARIFS_SITE = null, CARTE = null, PROMO_SITE = null;   // 608 : PROMO_SITE = promos fondateurs 3 mois / 1 an   // 554 : CARTE = { test } si le paiement par carte est ouvert
 const euros = x => L === 'fr' ? Number(x).toFixed(2).replace('.', ',') + ' €' : '€' + Number(x).toFixed(2);
 function blocPaiement(){
   if (!COMPTE || !PAIEMENT || !(COMPTE.fondateur_place || COMPTE.demande)) return '';
@@ -9806,7 +9807,7 @@ function blocAbonnement(msg){
       <button type="button" class="lien" data-ab="annuler">${esc(t('ab_annuler'))}</button>${note}</div>`;
   }
   const choix = ['semaine', 'mois', 'trimestre', 'annee'].filter(f => TARIFS_SITE[f] != null).map(f => `<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 0">
-      <input type="radio" name="ab-f" value="${f}" style="width:auto;margin-top:4px"${f === 'mois' ? ' checked' : ''}><span><b>${esc(lib[f])}</b> · ${esc(euros(TARIFS_SITE[f]))}${par(f) ? ` <small style="color:var(--dim)">(${esc(par(f))})</small>` : ''}${f === 'mois' && COMPTE.fondateur && !COMPTE.fondateur_perdu ? `<br><small style="color:var(--ok)">${esc(t('ab_fond'))}</small>` : ''}</span></label>`).join('');
+      <input type="radio" name="ab-f" value="${f}" style="width:auto;margin-top:4px"${f === 'mois' ? ' checked' : ''}><span><b>${esc(lib[f])}</b> · ${esc(euros(TARIFS_SITE[f]))}${par(f) ? ` <small style="color:var(--dim)">(${esc(par(f))})</small>` : ''}${f === 'mois' && COMPTE.fondateur && !COMPTE.fondateur_perdu ? `<br><small style="color:var(--ok)">${esc(t('ab_fond'))}</small>` : ''}${PROMO_SITE && PROMO_SITE[f] != null && COMPTE.fondateur && !COMPTE.fondateur_perdu && !COMPTE.promo_longue ? `<br><small style="color:var(--ok)">${esc(t('ab_fond_long', euros(PROMO_SITE[f]), euros(Math.floor(PROMO_SITE[f] / MOIS[f] * 100) / 100)))}</small>` : ''}</span></label>`).join('');   // 608
   if (CARTE) return `<div id="ab-bloc" style="margin-top:14px"><h3 style="margin:0 0 6px">${esc(t('ab_titre'))}</h3><p style="margin:0">${esc(t('ab_texte_carte'))}</p>${choix}
     <p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn go" data-ab="carte">${esc(t('ab_carte'))}</button><button type="button" class="btn" data-ab="demander">${esc(t('ab_virement'))}</button></p>${carteNote()}${note}</div>`;
   return `<div id="ab-bloc" style="margin-top:14px"><h3 style="margin:0 0 6px">${esc(t('ab_titre'))}</h3><p style="margin:0">${esc(t('ab_texte'))}</p>${choix}
@@ -9857,7 +9858,7 @@ function abonnementAction(action, bouton){
   apiCompte('abonnement', action === 'annuler' ? { annuler: true } : { formule: f }).then(o => {
     if (bouton) bouton.disabled = false;
     if (!o.ok) { const z = document.getElementById('ab-bloc'); if (z) z.insertAdjacentHTML('beforeend', `<p class="msg ko" style="margin:8px 0 0">${esc(erreurCompte(o.erreur))}</p>`); return; }
-    apiCompte('moi').then(m => { if (m && m.ok) { COMPTE = m.compte || COMPTE; PAIEMENT = m.paiement || null; TARIFS_SITE = m.tarifs || TARIFS_SITE; CARTE = m.carte || null; }
+    apiCompte('moi').then(m => { if (m && m.ok) { COMPTE = m.compte || COMPTE; PAIEMENT = m.paiement || null; TARIFS_SITE = m.tarifs || TARIFS_SITE; PROMO_SITE = m.promo_fondateur || PROMO_SITE; CARTE = m.carte || null; }
       rendFondateurs(); if (action === 'annuler') { const z = document.getElementById('ab-bloc'); if (z) z.outerHTML = blocAbonnement(t('ab_annule')); } });
   });
 }
@@ -10233,7 +10234,7 @@ function brancherCompte(){
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fermerCompte(); });
   apiCompte('moi').then(o => {
     if (!o || o.erreur === 'defaut' || o.erreur === 'ferme') return;             // pas de worker (GitHub Pages) : rien
-    COMPTE = o.compte || null; ADMIN = !!o.admin; PAIEMENT = o.paiement || null; TARIFS_SITE = o.tarifs || null; TS_CLE = o.turnstile || null; CARTE = o.carte || null; b.hidden = false; majBoutonCompte(); rendFondateurs();
+    COMPTE = o.compte || null; ADMIN = !!o.admin; PAIEMENT = o.paiement || null; TARIFS_SITE = o.tarifs || null; PROMO_SITE = o.promo_fondateur || null; TS_CLE = o.turnstile || null; CARTE = o.carte || null; b.hidden = false; majBoutonCompte(); rendFondateurs();
     COMPTES_DISPO = true; majEtoiles();                                     // 476 : favoris
     if (D) { rendMdj(); rendListe(); }
     if (o.admin) { chargerInterne(); lienAdmin(); }

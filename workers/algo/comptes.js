@@ -11,7 +11,7 @@
 // CLE_PRIVEE), HttpOnly, Secure, SameSite=Lax, 90 jours ; un changement de mot de passe ferme toutes les sessions.
 // Liens envoyés par e-mail (vérification, nouveau mot de passe) : signés, valables 48 h / 1 h, à usage unique.
 
-import { adminVentes, factureClient, demandeAbonnement, TARIFS, attribuerFondateur, renvoyerRib } from './ventes.js';
+import { adminVentes, factureClient, demandeAbonnement, TARIFS, PROMO_FONDATEUR, attribuerFondateur, renvoyerRib } from './ventes.js';
 import { routePush, suivreCompte, clePublique } from './notifs.js';   // 483 : notifications des favoris
 import { creerPaiement, carteActive, modeTest, etatStripe, paiementsCarte } from './stripe.js';
 import { exportFoule } from './arena.js';   // 558   // 554 : paiement par carte (Stripe Checkout)
@@ -94,7 +94,7 @@ function vueCompte(u) {
     jusqu_au: (u.acces || {}).jusqu_au || null, cree: u.cree, fondateur: (u.fondateur || {}).le || null,
     reference: referenceVirement(u), paye: !!(u.acces || {}).paye, factures: u.factures || [],
     acces_immediat: (u.acces_immediat || {}).le || null, fondateur_place: u.fondateur_place || null,   // 474 : toujours visible
-    fondateur_perdu: !!u.fondateur_perdu, fondateur_tarif: !!(u.acces || {}).fondateur_tarif,
+    fondateur_perdu: !!u.fondateur_perdu, fondateur_tarif: !!(u.acces || {}).fondateur_tarif, promo_longue: !!u.promo_longue,   // 608
     demande: u.demande ? { le: u.demande.le, formule: u.demande.formule, montant: u.demande.montant, fondateur: !!u.demande.fondateur,
       relance: relanceDe(u), annulation: annulationDe(u) } : null,   // 602
     favoris: favorisDe(u), appareils: Array.isArray(u.push) ? u.push.length : 0,   // 483
@@ -565,7 +565,7 @@ export async function apiCompte(req, env, url, cle = false) {
     // 474 : comptes confirmés avant les places automatiques : place calculée une seule fois, puis gardée
     if (u && u.verifie && !u.fondateur_calcule && !u.fondateur_place) { try { if (await attribuerFondateur(env, u)) await ecrire(env, u); } catch (e) { /* plus tard */ } }
     if (u && u.verifie && !u.parrain_code) { try { if (await codeParrain(env, u)) await ecrire(env, u); } catch (e) { /* 573 : plus tard */ } }
-    return rep({ ok: true, compte: u ? vueCompte(u) : null, admin: !!cle || estAdmin(u), paiement: paiementDe(u, env), tarifs: TARIFS,
+    return rep({ ok: true, compte: u ? vueCompte(u) : null, admin: !!cle || estAdmin(u), paiement: paiementDe(u, env), tarifs: TARIFS, promo_fondateur: PROMO_FONDATEUR,   // 608
       carte: carteActive(env) ? { test: modeTest(env) } : null,   // 554 : bouton « Payer par carte »
       turnstile: env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY ? String(env.TURNSTILE_SITEKEY) : null });
   }
