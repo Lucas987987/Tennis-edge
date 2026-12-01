@@ -936,11 +936,14 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
       <button type="button" data-bp="tout" aria-pressed="true"></button>
       <button type="button" data-bp="30" aria-pressed="false" data-t="bp_30"></button>
     </div>
-    <div class="seg bilan-circ" role="group" aria-label="Circuit" style="width:max-content;margin:0 0 12px">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px">
+    <div class="seg bilan-circ" role="group" aria-label="Circuit" style="width:max-content">
       <button type="button" data-bc="TOUS" aria-pressed="true" data-t="tous_circuits"></button>
       <button type="button" data-bc="ATP" aria-pressed="false">ATP</button>
       <button type="button" data-bc="WTA" aria-pressed="false">WTA</button>
       <button type="button" data-bc="CH" aria-pressed="false">Challenger</button>
+    </div>
+    <button type="button" class="fav-filtre top-filtre" id="bilan-top-filtre" aria-pressed="false" hidden></button>
     </div>
     <div class="panel" id="bilan-facts"></div>
     <div class="panel" style="margin-top:12px" id="bilan-top" hidden></div>
@@ -1126,6 +1129,7 @@ const T = {
   pe_bouton:'Grand écran', pe_quitter:'Quitter', pe_attente:'Statistiques en attente des premiers points.',
   rs_bouton:'Résumé du match', rs_attente:'Le résumé (prévu contre arrivé) s’affiche dès que le résultat et la feuille de match sont reçus.',
   top_filtre:p=>`Top ${p} %`, top_filtre_titre:(p,s)=>`Seulement nos ${p} % de matchs les plus sûrs (favori de l’algo à ${s} % ou plus)`, top_vide:'Aucun match du top 30 % pour l’instant.', top_plus:'Sans accès Plus, le filtre ne voit que les matchs dont le % est affiché (match offert, matchs commencés). Avec Plus : tous les matchs du jour.',
+  tb_note:(p,s)=>`Top ${p} % : les matchs où le favori de l’algo était annoncé à ${s} % ou plus, sur cette période et ce circuit.`, tb_vide:'Moins de 30 matchs jugés ici : pas encore de top 30 %.',
   fiab_toutes:'Toutes', fiab_filtre_label:'Niveau de fiabilité', fiab_filtre_plus:'Le tri par fiabilité est réservé à l’accès Plus.',
   fiab_filtre_vide:'Aucun match de ce niveau de fiabilité pour l’instant.',
   bf_titre:'Réussite par niveau de fiabilité', bf_sous:n=>`Nos ${n} matchs terminés, chacun classé « normal » ou « fragile » par la note apprise sur les AUTRES matchs (jamais sur lui-même), toutes périodes confondues. « Fragile » : sur ce type de match, le favori gagne moins souvent qu’annoncé ; « normal » : le % annoncé se réalise. La fiabilité ne dit pas si le favori va gagner : comparez le % annoncé et le % trouvé de chaque ligne. Recalculé chaque lundi.`, bf_direct:(n,p)=>`annoncés avant le match depuis le 26/11 : ${n} (${p} trouvés)`, bf_direct0:'annoncés avant le match depuis le 26/11 : aucun terminé pour l’instant',
@@ -1561,6 +1565,7 @@ const T = {
   pe_bouton:'Full screen', pe_quitter:'Exit', pe_attente:'Stats waiting for the first points.',
   rs_bouton:'Match summary', rs_attente:'The summary (forecast against what happened) appears as soon as the result and match sheet arrive.',
   top_filtre:p=>`Top ${p}%`, top_filtre_titre:(p,s)=>`Only our ${p}% most confident matches (algo favourite at ${s}% or more)`, top_vide:'No top 30% match right now.', top_plus:'Without Plus, the filter only sees matches whose % is shown (free match, started matches). With Plus: every match of the day.',
+  tb_note:(p,s)=>`Top ${p}%: matches where the algo favourite was rated ${s}% or more, for this period and tour.`, tb_vide:'Fewer than 30 judged matches here: no top 30% yet.',
   fiab_toutes:'All', fiab_filtre_label:'Reliability level', fiab_filtre_plus:'Sorting by reliability is part of Plus access.',
   fiab_filtre_vide:'No match at this reliability level yet.',
   bf_titre:'Hit rate by reliability level', bf_sous:n=>`Our ${n} finished matches, each one rated “normal” or “fragile” by the score learned on the OTHER matches (never on itself), all periods together. “Fragile”: on this kind of match the favourite wins less often than shown; “normal”: the shown % comes true. Reliability does not say whether the favourite will win: compare the announced % and the called % on each line. Recomputed every Monday.`, bf_direct:(n,p)=>`announced before the match since 26/11: ${n} (${p} called)`, bf_direct0:'announced before the match since 26/11: none finished yet',
@@ -3897,7 +3902,7 @@ function Arcade(root, m, opts){
 }
 
 /* ───────────── rendu de la page ───────────── */
-let D = null, nRes = 12, circBilan = 'TOUS', nListe = 30, borne = null;
+let D = null, nRes = 12, circBilan = 'TOUS', nListe = 30, borne = null, topBilan = false;   // 605 : « Top 30 % » du bilan
 let JETON_BORNE = 0;                                                // 573 : borne montée après le premier affichage
 let selectionId = null, circuit = 'TOUS', recherche = '', fiabNiv = 'TOUS';
 function boutonSon(){
@@ -8992,24 +8997,30 @@ function rendBilan(){
   const bp = document.querySelector('.bilan-per');
   if (bp) { bp.hidden = !D.bilan_30j; bp.querySelector('[data-bp="tout"]').textContent = t('bp_tout', (D.bilan || {}).depuis || '2026-10-21');
     bp.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bp === perBilan))); }
-  const B = (perBilan === '30' && D.bilan_30j) || D.bilan || {}, C = circBilan==='TOUS' ? null : (B.par_circuit||{})[circBilan], g = circBilan==='TOUS' ? B.global : C;
+  const B = (perBilan === '30' && D.bilan_30j) || D.bilan || {}, C = circBilan==='TOUS' ? null : (B.par_circuit||{})[circBilan];
+  // 01/12/2026 (paquet 605, Lucas : « le bouton top 30 % » sur le tableau des scores) : les mêmes chiffres, calculés sur le
+  // top 30 % de confiance de la période et du circuit choisis (vitrine._top_confiance, trié sur le % annoncé avant le match)
+  const TB = (C ? C.top_confiance : B.top_confiance) || null, tbB = document.getElementById('bilan-top-filtre');
+  if (tbB) { const T0 = topConf(); tbB.hidden = !T0; if (T0) { tbB.innerHTML = TC_ICONE + esc(t('top_filtre', T0.part_pct)); tbB.setAttribute('aria-pressed', String(topBilan)); } }
+  const g = topBilan ? (TB && TB.haut) : (circBilan==='TOUS' ? B.global : C);
   document.querySelectorAll('.bilan-circ button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.bc===circBilan)));
   document.getElementById('bilan-sous').textContent = t('bilan_sous', B.depuis || '2026-10-21');
   const facts = document.getElementById('bilan-facts');
-  if (!g){ facts.innerHTML = `<div class="empty">${esc(t('bilan_vide'))}</div>`; rendBilanFiab(null); rendBilanTranches(null); document.getElementById('bilan-curve').hidden = true; document.getElementById('bilan-res').innerHTML = ''; document.getElementById('bilan-more').hidden = true; return; }
+  if (!g){ facts.innerHTML = `<div class="empty">${esc(t(topBilan ? 'tb_vide' : 'bilan_vide'))}</div>`; rendBilanFiab(null); rendBilanTranches(null); document.getElementById('bilan-curve').hidden = true; document.getElementById('bilan-res').innerHTML = ''; document.getElementById('bilan-more').hidden = true; return; }
   const circ = Object.entries(B.par_circuit||{}).sort((a,b)=>b[1].n-a[1].n).map(([c,v])=>`${CIRC[c]||c} ${pc(v.pct)} (${fmt(v.n)})`).join(' · ');
   facts.innerHTML = `<div class="scores">
     <div><div class="k">${esc(t('matchs_juges'))}</div><div class="v">${fmt(g.n)}</div></div>
     <div><div class="k">${esc(t('vainqueurs'))}</div><div class="v">${pc(g.pct)}</div><div class="k">${fmt(g.vainqueurs)} / ${fmt(g.n)}</div></div>
     <div><div class="k">${esc(t('brier'))}</div><div class="v">${dec(g.brier,3)}</div><div class="k">${esc(t('brier_aide'))}</div></div>
-  </div>${C ? '' : `<div class="circ"><span style="color:var(--dim)">${esc(t('par_circuit'))} :</span> ${esc(circ)}</div>`}`;
+  </div>${topBilan ? `<div class="circ"><span style="color:var(--dim)">${TC_ICONE.replace('<svg', '<svg style="width:12px;height:12px;color:var(--ball);vertical-align:-1px"')} ${esc(t('tb_note', TB.part_pct, L === 'fr' ? String(TB.seuil_pct).replace('.', ',') : TB.seuil_pct))}</span></div>`
+    : C ? '' : `<div class="circ"><span style="color:var(--dim)">${esc(t('par_circuit'))} :</span> ${esc(circ)}</div>`}`;
   rendBilanTop(C ? C.top_confiance : B.top_confiance);
   if (SCEAUX === null) chargerSceaux(); else rendSceaux();          // 597
   rendBilanFiab(C ? C.par_fiabilite : B.par_fiabilite, circBilan);
   rendBilanTranches(C ? C.tranches : B.tranches);
-  const cv = courbeSvg((C ? C.courbe : B.courbe)||[]);
+  const cv = topBilan ? '' : courbeSvg((C ? C.courbe : B.courbe)||[]);   // 605 : la courbe reste celle de tous les matchs
   const cb = document.getElementById('bilan-curve'); cb.innerHTML = cv; cb.hidden = !cv;
-  const res = (C ? C.derniers : B.derniers) || [];
+  const res = ((C ? C.derniers : B.derniers) || []).filter(r => !topBilan || Math.max(r.p_home, 1 - r.p_home) * 100 >= TB.seuil_pct);
   document.getElementById('bilan-res').innerHTML = res.slice(0,nRes).map(r=>{
     const pw = r.gagnant==='home' ? r.p_home : 1-r.p_home, w = r.gagnant==='home' ? r.home : r.away, l = r.gagnant==='home' ? r.away : r.home;
     const sc = r.score ? (r.gagnant==='home' ? r.score : r.score.split(' ').map(x=>x.split('-').reverse().join('-')).join(' ')) : '';
@@ -9348,6 +9359,7 @@ document.querySelectorAll('.bilan-circ button').forEach(b=>b.addEventListener('c
   circBilan=b.dataset.bc; nRes=12; rendBilan();
 }));
 document.querySelectorAll('.bilan-per button').forEach(b=>b.addEventListener('click',()=>{ perBilan=b.dataset.bp; nRes=12; rendBilan(); }));
+document.getElementById('bilan-top-filtre').addEventListener('click',()=>{ topBilan=!topBilan; nRes=12; rendBilan(); if (topBilan) stat('filtre_top_bilan'); });   // 605
 document.querySelectorAll('.circuits button').forEach(b=>b.addEventListener('click',()=>{
   circuit=b.dataset.circuit; nListe=30; rendTextes(); rendListe();
 }));
