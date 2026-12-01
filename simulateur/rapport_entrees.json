@@ -1,10 +1,10 @@
 {
- "genere_le": "2026-12-01T18:59:54Z",
- "pronostics_du": "2026-12-01T18:43:24Z",
+ "genere_le": "2026-12-01T19:35:38Z",
+ "pronostics_du": "2026-12-01T19:14:36Z",
  "statut": "alerte",
- "matchs_pronostiques": 49,
+ "matchs_pronostiques": 50,
  "rejets_par_raison": {
-  "doublon_meme_match": 1
+  "doublon_meme_match": 2
  },
  "rejets": [
   {
@@ -17,6 +17,17 @@
     "Miles Jones"
    ],
    "meme_classement": false
+  },
+  {
+   "home": "Kenta Miyoshi",
+   "away": "Gavin Young",
+   "tournoi": "ATP Challenger Trnava",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Kenta (2004) Miyoshi",
+    "Gavin Young"
+   ],
+   "meme_classement": true
   }
  ],
  "surfaces_inconnues": [],
@@ -41,19 +52,31 @@
   ]
  },
  "sans_programme": {
-  "n": 41,
+  "n": 43,
   "exemples": [
    {
-    "debut": "2026-12-01T19:10",
-    "tournoi": "ATP Challenger Temuco",
-    "home": "Axel Nefve",
-    "away": "Victor Pagotto"
+    "debut": "2026-12-02T08:00",
+    "tournoi": "ATP Challenger Hersonissos 5",
+    "home": "Lorenzo Angelini",
+    "away": "Jiri Cizek"
+   },
+   {
+    "debut": "2026-12-02T08:00",
+    "tournoi": "ATP Challenger Hersonissos 5",
+    "home": "Leo Raquillet",
+    "away": "Yshai Oliel"
    },
    {
     "debut": "2026-12-02T08:00",
     "tournoi": "ATP Challenger Hersonissos 5",
     "home": "Melios Efstathiou",
     "away": "Miles Jones"
+   },
+   {
+    "debut": "2026-12-02T08:00",
+    "tournoi": "ATP Challenger Hersonissos 5",
+    "home": "Benjamin Pietri",
+    "away": "Luca Castagnola"
    },
    {
     "debut": "2026-12-02T08:30",
@@ -87,33 +110,21 @@
    },
    {
     "debut": "2026-12-02T09:00",
-    "tournoi": "ATP Challenger Trnava",
-    "home": "Tadeas Paroulek",
-    "away": "Marek Gengel"
-   },
-   {
-    "debut": "2026-12-02T09:00",
-    "tournoi": "ATP Challenger Trnava",
-    "home": "Hunter Heck",
-    "away": "Daniel Siniakov"
-   },
-   {
-    "debut": "2026-12-02T09:00",
     "tournoi": "ATP Challenger Soma Bay 2",
     "home": "Anton Arzhankin",
     "away": "Marwan Ehab"
    },
    {
-    "debut": "2026-12-02T09:30",
-    "tournoi": "ATP Challenger Trnava",
-    "home": "Petr Brunclik",
-    "away": "Robin Catry"
+    "debut": "2026-12-02T09:10",
+    "tournoi": "ATP Challenger Hersonissos 5",
+    "home": "Imanol Lopez Morillo",
+    "away": "Alejo Sanchez Quilez"
    },
    {
-    "debut": "2026-12-02T09:30",
-    "tournoi": "ATP Challenger Trnava",
-    "home": "Sebastian Sorger",
-    "away": "Milos Karol"
+    "debut": "2026-12-02T09:10",
+    "tournoi": "ATP Challenger Hersonissos 5",
+    "home": "Dimitris Azoidis",
+    "away": "Jacopo Bilardo"
    },
    {
     "debut": "2026-12-02T09:40",
@@ -122,7 +133,7 @@
     "away": "Nikita Belozertsev"
    },
    {
-    "debut": "2026-12-02T09:50",
+    "debut": "2026-12-02T09:40",
     "tournoi": "ATP Challenger Chisinau Indoors",
     "home": "Johannus Monday",
     "away": "Aidan McHugh"
@@ -130,14 +141,14 @@
    {
     "debut": "2026-12-02T10:00",
     "tournoi": "ATP Challenger Trnava",
-    "home": "Kenta (2004) Miyoshi",
-    "away": "Gavin Young"
+    "home": "Tadeas Paroulek",
+    "away": "Marek Gengel"
    },
    {
     "debut": "2026-12-02T10:00",
     "tournoi": "ATP Challenger Trnava",
-    "home": "Max Wiskandt",
-    "away": "Duncan Chan"
+    "home": "Hunter Heck",
+    "away": "Daniel Siniakov"
    },
    {
     "debut": "2026-12-02T10:00",
@@ -154,14 +165,14 @@
    {
     "debut": "2026-12-02T10:00",
     "tournoi": "ATP Challenger Hersonissos 5",
-    "home": "Imanol Lopez Morillo",
-    "away": "Alejo Sanchez Quilez"
+    "home": "Oleksii Krutykh",
+    "away": "Alexander Vasilev"
    },
    {
-    "debut": "2026-12-02T10:00",
-    "tournoi": "ATP Challenger Hersonissos 5",
-    "home": "Lorenzo Angelini",
-    "away": "Jiri Cizek"
+    "debut": "2026-12-02T10:10",
+    "tournoi": "ATP Challenger Soma Bay 2",
+    "home": "Karim Bennani",
+    "away": "Filip Misolic"
    }
   ]
  },
@@ -241,13 +252,13 @@
   },
   {
    "jour": "2026-12-01",
-   "matchs": 49,
+   "matchs": 50,
    "rejets": {
-    "doublon_meme_match": 1
+    "doublon_meme_match": 2
    },
    "sans_historique": 1,
    "deux_classements": 0,
-   "sans_programme": 41
+   "sans_programme": 43
   }
  ]
 }
