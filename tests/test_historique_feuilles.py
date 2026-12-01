@@ -89,7 +89,8 @@ class Workflow(unittest.TestCase):
     def test_aucun_script_de_l_algo_ne_lit_l_historique(self):
         import glob
         for p in glob.glob(os.path.join(RACINE, 'simulateur', '*.py')) + glob.glob(os.path.join(RACINE, 'scripts', '*.py')):
-            if os.path.basename(p) in ('historique_feuilles.py',):
+            # 618 : pages_seo.py lit l'archive pour AFFICHER les face-à-face (résultats, statistiques), jamais pour un %
+            if os.path.basename(p) in ('historique_feuilles.py', 'pages_seo.py'):
                 continue
             self.assertNotIn('historique/feuilles', open(p, encoding='utf-8').read(), p)
 
