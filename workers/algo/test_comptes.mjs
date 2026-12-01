@@ -682,13 +682,13 @@ test('407 : demande d’abonnement — montant fixé par le serveur, tarif fonda
   r = await (await worker.fetch(post('/compte/api/abonnement', { formule: 'trimestre', montant: 0.01 }, { Cookie: cB }), env)).json();
   assert.equal(r.ok, true);
   assert.equal(mails.length, n0 + 1);
-  assert.match(mails.at(-1).subject, /3 mois, 49,99 €/);
+  assert.match(mails.at(-1).subject, /3 mois, 24,99 €/);                       // 608 : promo fondateurs (premier achat)
   assert.match(mails.at(-1).textContent, /Ta référence : GSA-[0-9A-F]{6}/);
   let moi = await (await worker.fetch(get('/compte/api/moi', { Cookie: cB }), env)).json();
-  assert.equal(moi.compte.demande.montant, V.TARIFS.trimestre);                 // jamais le montant du navigateur
+  assert.equal(moi.compte.demande.montant, V.PROMO_FONDATEUR.trimestre);        // jamais le montant du navigateur (608 : fondateur)
   assert.deepEqual(moi.tarifs, { ...V.TARIFS });
   assert.equal(moi.paiement.iban, null);
-  assert.equal(moi.paiement.montant, 49.99);
+  assert.equal(moi.paiement.montant, 24.99);
   // fondateur parmi les 100 premiers : 9,99 € au mois
   env.VIREMENT = JSON.stringify({ titulaire: 'Lucas Test', iban: 'FR76 0000', bic: 'TESTFRPP' });
   r = await (await worker.fetch(post('/compte/api/abonnement', { formule: 'mois' }, { Cookie: cA }), env)).json();
@@ -710,10 +710,12 @@ test('407 : demande d’abonnement — montant fixé par le serveur, tarif fonda
   assert.equal(r.status, 429);
   assert.equal(mails.length, n0 + 1);
   assert.match(mails.at(-1).htmlContent, /tarif fondateur/);
-  // le même fondateur à l'année : prix normal
+  // le même fondateur à l'année : promo fondateurs 89,99 € (608, premier achat de cette durée)
   await worker.fetch(post('/compte/api/abonnement', { formule: 'annee' }, { Cookie: cA }), env);
   moi = await (await worker.fetch(get('/compte/api/moi', { Cookie: cA }), env)).json();
-  assert.equal(moi.compte.demande.montant, 169.99);
+  assert.equal(moi.compte.demande.montant, 89.99);
+  assert.equal(moi.compte.demande.fondateur, true);
+  assert.deepEqual(moi.promo_fondateur, { trimestre: 24.99, annee: 89.99 });
   // l'administration voit les demandes
   const l = await (await worker.fetch(get('/compte/admin/api/liste', { 'X-Cle': CLE }, DEV), env)).json();
   assert.equal(l.comptes.filter((c) => c.demande).length, 2);
