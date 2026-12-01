@@ -81,6 +81,7 @@ jobs:
             /scripts/pronostics_prives.py
             /scripts/controle_fuites.py
             /scripts/site_leger.py
+            /scripts/sceau.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -196,6 +197,13 @@ jobs:
           set -euo pipefail
           python simulateur/vitrine.py .
           python simulateur/validation_vitrine.py .
+      # 30/11/2026 (paquet 597, Lucas) : pronostics scellés — l'empreinte SHA-256 des % des matchs à venir part au dépôt
+      # public tout de suite, le texte reste au coffre R2 et n'est révélé qu'une fois tous ses matchs commencés.
+      # Lu sur le site COMPLET (avant sa copie publique) ; jamais bloquant ; le journal n'affiche que des nombres.
+      - name: Pronostics scellés (empreinte publique)
+        run: |
+          python scripts/sceau.py sceller . || echo '::warning::sceau non posé'
+          python scripts/sceau.py reveler . || echo '::warning::sceaux non révélés'
       # 30/11/2026 (paquet 589) : sélection PRIVÉE de l'algo (victoire, jeux, aces, combiné) sur le site complet, avant
       # sa copie publique ; une fois par jour à partir de 8 h à Paris, figée au coffre R2 ; jamais bloquant
       - name: Sélection privée du jour (Telegram privé)
@@ -240,6 +248,9 @@ jobs:
           # 28/10/2026 : analyse après match (descriptive, pour l'algo) — publiée si elle a été écrite
           if [ -e simulateur/analyse_apres_match.json ]; then git add -- simulateur/analyse_apres_match.json; fi
           if [ -e feuilles/lieux_archive.json ]; then git add -- feuilles/lieux_archive.json; fi
+          # 597 : pronostics scellés (empreintes publiques ; journées révélées une fois tous leurs matchs commencés)
+          if [ -e algo/sceaux.json ]; then git add -- algo/sceaux.json; fi
+          if [ -d algo/sceaux ]; then git add -- algo/sceaux; fi
           for f in simulateur/rapport_entrees.json simulateur/alias_observes.json; do
             if [ -f "$f" ] && ! git check-ignore -q --no-index -- "$f"; then git add -- "$f"; fi
           done
