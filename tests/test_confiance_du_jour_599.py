@@ -135,4 +135,21 @@ def test_606_variante_algo_sous_pinnacle():
     txt = SD.message(sel, B, T)
     assert '🧪 Variante « algo sous Pinnacle »' in txt and 'algo 55 %' in txt
     src = open(os.path.join(R, 'simulateur', 'selection_du_jour.py'), encoding='utf-8').read()
-    assert 'RÈGLE FIGÉE AVANT TOUT' in src and "'variante': variante(M, R, idx)" in src
+    assert 'RÈGLE FIGÉE AVANT TOUT' in src and 'plus de variante à part' in src          # 609 : devenue la règle
+
+
+def test_609_victoire_sans_les_cas_algo_au_dessus_de_pinnacle():
+    R_ = SD.Reussite()
+    for b, reel in ((0.57, 0.60), (0.62, 0.62), (0.67, 0.64)):
+        for i in range(100):
+            R_.ajouter('victoire', 'CH', b, i < reel * 100)
+    def m(uid, p):
+        return {'uid': uid, 'home': uid + ' A', 'away': uid + ' B', 'p_home': p, 'circuit': 'CH', 'tournoi': 'T',
+                'debut_utc': '2026-12-01T14:00:00+00:00'}
+    clo = {k: {'commence_time': '2026-12-01T14:00:00Z', 'home': k + ' A', 'away': k + ' B',
+               'history': [{'home': 1.62, 'away': 2.45}]} for k in ('haut', 'bas')}   # Pinnacle ≈ 60 % pour A
+    idx = SD.index_pinnacle(clo)
+    C = SD.candidats_victoire([m('haut', 0.665), m('bas', 0.58)], R_, idx)
+    assert [x['uid'] for x in C] == ['bas']                       # 66,5 % > Pinnacle : écarté ; 58 % ≤ Pinnacle : gardé
+    src = open(os.path.join(R, 'simulateur', 'selection_du_jour.py'), encoding='utf-8').read()
+    assert "if pf > q:" in src and "L'ÉTUDE A TRANCHÉ" in src
