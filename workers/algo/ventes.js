@@ -14,7 +14,8 @@
 // 3. RAPPEL (tous les jours à 7 h 17 UTC) : un accès PAYÉ qui finit dans 3 jours ou moins reçoit un e-mail, une seule
 //    fois par échéance, avec la référence de virement (et les coordonnées bancaires du secret VIREMENT s'il existe).
 import { lire, ecrire, rep, memeOrigine, corps, utilisateur, envoyerMail, alerte, alerteAdmin, masquer, donnerAcces, listeComptes,
-  referenceVirement, idCompte, normaliser, ESC, abonne, base, estAdmin, telegramSite, cadreMail, MAIL_P, MAIL_FORT, MAIL_BOITE, MAIL_LISTE, MAIL_VEDETTE } from './comptes.js';
+  referenceVirement, idCompte, normaliser, ESC, abonne, base, estAdmin, telegramSite, cadreMail, MAIL_P, MAIL_FORT, MAIL_BOITE, MAIL_LISTE, MAIL_VEDETTE,
+  ANNULE_J, relanceDe } from './comptes.js';
 // coordonnees(), PLACES_FONDATEUR et PRIX_FONDATEUR sont définis plus bas (fonctions et constantes du module)
 
 const PAYANTES = { semaine: '1 semaine', mois: '1 mois', trimestre: '3 mois', annee: '1 an' };
@@ -700,12 +701,84 @@ export async function relancesDemandes(env, maintenant = Date.now()) {
     try { m = await envoyerMail(env, u.email, mailRelanceDemande(u, coordonnees(env), url)); } catch (e) { /* réessayé l'heure suivante */ }
     if (!m.ok) { idx[id] = le; continue; }
     u.relance_demande = le;
-    u.historique = [...(u.historique || []).slice(-19), { le: new Date(maintenant).toISOString(), demande: `relance ${RELANCE_H} h envoyée` }];
+    u.relance_le = new Date(maintenant).toISOString();                // 602 : point de départ de l'annulation automatique
+    u.historique = [...(u.historique || []).slice(-19), { le: u.relance_le, demande: `relance ${RELANCE_H} h envoyée` }];
     await ecrire(env, u);
+    try { await noterAAnnuler(env, u); } catch (e) { /* l'annulation retrouvera la demande au prochain rebalayage */ }
     n++;
     await alerteAdmin(env, `relance envoyée (demande du ${dateFr(le)} sans virement après ${RELANCE_H} h) : ${PAYANTES[u.demande.formule] || u.demande.formule}, ${eur(u.demande.montant)} · réf. ${referenceVirement(u)} · ${masquer(u.email)}`, u.email);
   }
   if (change) await env.COFFRE.put(CLE_RELANCES, JSON.stringify(idx));
+  return n;
+}
+// --------------------------------------------------------------------------------------------- 7. annulation à J+4
+// 01/12/2026 (paquet 602, Lucas : « si la demande de souscription n'est pas validée 4 jours après la relance, la demande
+// est annulée automatiquement ») — chaque heure, une demande relancée depuis ANNULE_J jours, toujours la même (ni payée,
+// ni annulée, ni remplacée), sur un compte sans accès Plus en cours, est annulée : le client reçoit un e-mail (rien n'est
+// dû ; déjà payé ? il répond et Lucas ouvre l'accès à la main ; il peut refaire une demande), Lucas est prévenu.
+// Index : comptes/annulations_demandes.json (identifiant → { le: date de la demande, relance }) ; construit une fois.
+const CLE_ANNULATIONS = 'comptes/annulations_demandes.json';
+async function noterAAnnuler(env, u) {
+  if (!env.COFFRE || !u || !u.id || !u.demande) return;
+  const idx = await lireJson_(env, CLE_ANNULATIONS);
+  if (!idx) return;                                              // pas encore construit : le premier passage verra la demande
+  idx[u.id] = { le: u.demande.le, relance: relanceDe(u) };
+  await env.COFFRE.put(CLE_ANNULATIONS, JSON.stringify(idx));
+}
+export function mailAnnulationDemande(u, url) {
+  const fr = u.lang !== 'en', d = u.demande, ref = referenceVirement(u);
+  const lib = fr ? { semaine: '1 semaine', mois: '1 mois', trimestre: '3 mois', annee: '1 an' } : { semaine: '1 week', mois: '1 month', trimestre: '3 months', annee: '1 year' };
+  const m = fr ? eur(d.montant) : '€' + Number(d.montant).toFixed(2);
+  const quand = fr ? dateFr(d.le) : String(d.le || '').slice(0, 10);
+  const T = fr ? {
+    sujet: 'Ta demande d\'accès Plus a été annulée',
+    intro: `Sans virement reçu ${ANNULE_J} jours après notre rappel, ta demande d'accès Plus du ${quand} (${lib[d.formule]}, ${m}) a été annulée automatiquement. Rien n'est dû.`,
+    deja: `Tu as fait le virement entre-temps ? Réponds simplement à ce message avec sa date et le libellé (${ref}) : nous ouvrons ton accès dès que nous le retrouvons.`,
+    refaire: 'Tu peux refaire une demande à tout moment depuis la section Plus.',
+    aide: 'Un problème ? Réponds à cet e-mail (support@gamesetalgo.com).' }
+    : {
+    sujet: 'Your Plus access request was cancelled',
+    intro: `We had not received your transfer ${ANNULE_J} days after our reminder, so your Plus access request of ${quand} (${lib[d.formule]}, ${m}) was cancelled automatically. Nothing is owed.`,
+    deja: `Paid in the meantime? Just reply with the date and the reference (${ref}): we will open your access as soon as we find it.`,
+    refaire: 'You can make a new request at any time from the Plus section.',
+    aide: 'A problem? Reply to this email (support@gamesetalgo.com).' };
+  const html = cadreMail({ lang: fr ? 'fr' : 'en', surtitre: fr ? 'Demande annulée' : 'Request cancelled', titre: T.sujet, site: url,
+    corps: MAIL_P(ESC(T.intro)) + MAIL_FORT(ESC(T.deja)) + MAIL_P(ESC(T.refaire)),
+    bouton: { lib: fr ? 'Ouvrir la section Plus' : 'Open the Plus section', url: url.replace(/\/$/, '') + '/#plus' }, pied: [ESC(T.aide)] });
+  return { sujet: T.sujet, html, texte: [T.intro, T.deja, T.refaire, T.aide, url].join('\n') };
+}
+export async function annulationsDemandes(env, maintenant = Date.now()) {
+  if (!env.COFFRE) return 0;
+  let idx = await lireJson_(env, CLE_ANNULATIONS), change = false, n = 0;
+  if (!idx) {                                                     // une fois : les demandes déjà relancées
+    idx = {}; change = true;
+    let curseur;
+    do {
+      const l = await env.COFFRE.list({ prefix: 'comptes/u/', cursor: curseur, limit: 1000 });
+      for (const o of l.objects || []) {
+        const u = await lire(env, o.key.slice('comptes/u/'.length, -5));
+        const r = relanceDe(u);
+        if (u && u.id && r) idx[u.id] = { le: u.demande.le, relance: r };
+      }
+      curseur = l.truncated ? l.cursor : undefined;
+    } while (curseur);
+  }
+  const url = String(env.SITE_URL || 'https://gamesetalgo.com');
+  for (const [id, x] of Object.entries(idx)) {
+    if (!x || !(maintenant - Date.parse(x.relance) >= ANNULE_J * 86400e3)) continue;
+    const u = await lire(env, id);
+    delete idx[id]; change = true;
+    if (!u || !u.demande || u.demande.le !== x.le || abonne(u, maintenant)) continue;   // payée, annulée ou remplacée
+    const d = u.demande, iso = new Date(maintenant).toISOString();
+    try { await envoyerMail(env, u.email, mailAnnulationDemande(u, url)); } catch (e) { /* l'annulation tient quand même */ }
+    u.demande = null;
+    u.annulation_auto = iso;
+    u.historique = [...(u.historique || []).slice(-19), { le: iso, demande: `annulee automatiquement (${ANNULE_J} j après la relance)` }];
+    await ecrire(env, u);
+    n++;
+    await alerteAdmin(env, `demande annulée automatiquement (${ANNULE_J} j après la relance, pas de virement) : ${PAYANTES[d.formule] || d.formule}, ${eur(d.montant)} · réf. ${referenceVirement(u)} · ${masquer(u.email)}`, u.email);
+  }
+  if (change) await env.COFFRE.put(CLE_ANNULATIONS, JSON.stringify(idx));
   return n;
 }
 export async function demandeAbonnement(req, env, b) {
