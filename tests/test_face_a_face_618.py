@@ -79,3 +79,30 @@ def test_construction_et_workflow():
     assert '            historique/feuilles\n            feuilles\n' in p
     s = open(os.path.join(R, 'scripts/pages_seo.py'), encoding='utf-8').read()
     assert 'RENCONTRES.update(lire_rencontres(racine))' in s
+
+
+def test_pages_des_2_rencontres(tmp_path):
+    """618 bis (Lucas : « créé dès 2 rencontres au total ») : une page dès 2 rencontres, analysées ou non ; une seule
+    page par paire ; sans match analysé, pas de section « Ce que l'algo annonçait »."""
+    ecrire(str(tmp_path / 'feuilles'), '2026-10-01.jsonl.gz', [
+        feuille(20, '2026-10-01', 'Zed Un', 'Yan Deux', 1, [6, 6], [2, 2]),
+        feuille(21, '2025-08-21', 'Yan Deux', 'Zed Un', 1, [6, 6], [3, 4]),
+        feuille(22, '2025-08-21', 'Xavier Seul', 'Yan Deux', 1, [6, 6], [3, 4]),          # une seule rencontre : rien
+        feuille(23, '2026-11-15', 'Jannik Sinner', 'Carlos Alcaraz', 2, [4, 4], [6, 6]),
+        feuille(24, '2026-11-08', 'Carlos Alcaraz', 'Jannik Sinner', 1, [6, 6], [3, 4])])
+    avant = dict(PS.RENCONTRES)
+    try:
+        PS.RENCONTRES.clear(); PS.RENCONTRES.update(PS.lire_rencontres(str(tmp_path)))
+        S = PS.Site(PS.matchs_publiables(_doc(), '2026-11-24T12:00'))
+        n0 = len(S.faces)
+        S.ajouter_rencontres(PS.RENCONTRES)
+        assert len(S.faces) == n0 + 1 and 'yan-deux-vs-zed-un' in S.faces           # Sinner – Alcaraz : déjà là
+        assert S.faces['yan-deux-vs-zed-un']['matchs'] == [] and PS.n_face(S.faces['yan-deux-vs-zed-un']) == 2
+        h = PS.page_face('yan-deux-vs-zed-un', S, 'fr').replace('&#x27;', "'")
+        assert 'Toutes leurs rencontres' in h and "Ce que l'algo annonçait" not in h and '<b>1 – 1</b>' in h
+        assert 'leurs 2 rencontres (1 – 1)' in h                                     # description de la page
+        PS.construire(_doc(), str(tmp_path / 'site'), maintenant='2026-11-24T12:00')
+        assert (tmp_path / 'site' / 'face-a-face' / 'yan-deux-vs-zed-un.html').exists()
+        assert '2 rencontres' in (tmp_path / 'site' / 'face-a-face.html').read_text(encoding='utf-8')
+    finally:
+        PS.RENCONTRES.clear(); PS.RENCONTRES.update(avant)
