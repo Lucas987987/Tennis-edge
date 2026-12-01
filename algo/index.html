@@ -1016,6 +1016,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
       <div class="plus-comp-wrap"><table class="plus-comp" id="plus-comp"></table></div>
       <p style="margin:10px 0 0"><button type="button" class="lien plus-ex" data-plus="mdj" data-t="plus_exemple"></button></p>
       <span class="badge soon" id="plus-bientot" data-t="plus_bientot"></span>
+      <p class="plus-essai" id="plus-essai" data-t="plus_essai" style="margin:12px 0 0;color:var(--ok);font-weight:600"></p>
       <p style="margin:12px 0 0"><button type="button" class="btn go" id="plus-compte" data-t="verrou_cta_compte"></button></p>
       <div class="fondateurs" id="fondateurs" hidden>
         <h3 style="margin:16px 0 6px" data-t="fd_titre"></h3>
@@ -1351,7 +1352,7 @@ const T = {
   cp_t_reinit:'Nouveau mot de passe', cp_t_moi:'Mon compte', cp_email:'Adresse e-mail', cp_mdp:'Mot de passe (8 caractères minimum)',
   cp_mdp_cx:'Mot de passe', cp_go_cx:'Se connecter', cp_go_ins:'Créer mon compte', cp_go_oubli:'Recevoir un lien', cp_go_reinit:'Enregistrer',
   cp_vers_ins:'Pas encore de compte ? Créer un compte', cp_vers_cx:'Déjà un compte ? Se connecter', cp_vers_oubli:'Mot de passe oublié ?',
-  cp_ins_ok:'Compte créé. Un e-mail de confirmation vient de partir : clique sur le lien pour activer ton compte (pense aux courriers indésirables).',
+  cp_ins_ok:'Compte créé. Un e-mail de confirmation vient de partir : clique sur le lien pour activer ton compte (pense aux courriers indésirables). Une fois ton adresse confirmée, tu reçois 3 jours d’accès Plus offerts.',
   cp_ins_sans_mail:"Compte créé, mais l'e-mail de confirmation n'a pas pu partir. Réessaie de créer le compte dans quelques minutes.",
   cp_oubli_ok:'Si un compte existe avec cette adresse, un lien vient de partir (valable 1 heure).',
   cp_err:{vide:'Écris quelques mots pour expliquer le problème.', trop:'Trois messages par jour au plus : réessaie demain, ou réponds à notre e-mail.', formule:'Choisis une durée.', deux_cases:'Coche les deux cases pour enregistrer ta demande.', sans_renonciation:"Avant de payer par carte, coche les deux cases « accès immédiat ».", carte_fermee:"Le paiement par carte n'est pas encore ouvert : paie par virement.", carte_indisponible:'Le paiement par carte ne répond pas : réessaie dans un instant, ou paie par virement.', deja_ouvert:'Ton accès payé est ouvert : la demande ne peut plus être retirée.', identifiants:'E-mail ou mot de passe incorrect.', non_verifie:"Confirme d'abord ton adresse : clique sur le lien reçu par e-mail.",
@@ -1376,10 +1377,12 @@ const T = {
   cp_factures:'Mes factures',
   cp_code:'Tu as un code d’accès Plus ?', cp_go_code:'Activer le code', cp_code_ok:'Code activé : ton accès Plus est ouvert.', verrou_code:'J’ai un code',
   cp_bienvenue:'Adresse confirmée : tu es connecté.', cp_reinit_ok:'Mot de passe enregistré : tu es connecté.',
+  cp_essai_ok:'Adresse confirmée : tu es connecté. Cadeau : 3 jours d’accès Plus offerts, tous les matchs sont ouverts. Rien à payer, rien ne se renouvelle.',   // 615
+  plus_essai:'Nouveau compte : 3 jours d’accès Plus offerts, sans carte bancaire.',   // 615
   cp_moi_plus:d=>`Accès Plus actif${d?` jusqu’au ${dateLong(d)}`:''}.`, cp_moi_libre:"Accès gratuit : le match du jour est offert. L'accès Plus ouvre tous les matchs (paiement bientôt disponible).",
   cp_deco:'Se déconnecter', cp_fermer:'Fermer',
   verrou_titre:'Réservé à l’accès Plus', verrou_texte:"Le match du jour est offert. L'accès Plus ouvre le pronostic de tous les matchs : % de victoire, fiabilité, sets, scores, statistiques prévues, scénarios et direct.",
-  verrou_cta_compte:'Créer un compte', verrou_cta_cx:'Se connecter', verrou_libre:"Ton compte est en accès gratuit. Le paiement de l'accès Plus arrive bientôt.", verrou_libre_abo:'Ton compte est en accès gratuit. Abonne-toi pour ouvrir tous les matchs.', ab_cta:"S'abonner", cp_moi_libre_abo:"Accès gratuit : le match du jour est offert. L'accès Plus ouvre tous les matchs.",
+  verrou_cta_compte:'Créer un compte · 3 jours offerts', verrou_cta_cx:'Se connecter', verrou_libre:"Ton compte est en accès gratuit. Le paiement de l'accès Plus arrive bientôt.", verrou_libre_abo:'Ton compte est en accès gratuit. Abonne-toi pour ouvrir tous les matchs.', ab_cta:"S'abonner", cp_moi_libre_abo:"Accès gratuit : le match du jour est offert. L'accès Plus ouvre tous les matchs.",
   pwa_installer:"📲 Installer l'appli sur ce téléphone",
   pwa_ios:"📲 Installer l'appli : touche Partager (le carré avec une flèche vers le haut), puis « Sur l'écran d'accueil ».",
   pied_methode:"Méthode : simulation point par point à partir des statistiques de service et de retour de chaque joueur, combinée à un classement Elo par surface, apprise uniquement sur les matchs passés. L'algorithme n'utilise aucune cote de bookmaker.",
@@ -1788,7 +1791,7 @@ const T = {
   cp_t_reinit:'New password', cp_t_moi:'My account', cp_email:'Email address', cp_mdp:'Password (at least 8 characters)',
   cp_mdp_cx:'Password', cp_go_cx:'Log in', cp_go_ins:'Create my account', cp_go_oubli:'Send me a link', cp_go_reinit:'Save',
   cp_vers_ins:'No account yet? Create one', cp_vers_cx:'Already have an account? Log in', cp_vers_oubli:'Forgot your password?',
-  cp_ins_ok:'Account created. A confirmation email is on its way: click the link to activate your account (check your spam folder).',
+  cp_ins_ok:'Account created. A confirmation email is on its way: click the link to activate your account (check your spam folder). Once your address is confirmed, you get 3 days of Plus access on us.',
   cp_ins_sans_mail:'Account created, but the confirmation email could not be sent. Try creating the account again in a few minutes.',
   cp_oubli_ok:'If an account exists with this address, a link is on its way (valid for 1 hour).',
   cp_err:{vide:'Write a few words to explain the problem.', trop:'Three messages a day at most: try again tomorrow, or reply to our email.', formule:'Choose a duration.', deux_cases:'Tick both boxes to save your request.', sans_renonciation:'Before paying by card, tick the two "immediate access" boxes.', carte_fermee:'Card payment is not open yet: pay by bank transfer.', carte_indisponible:'Card payment is not responding: try again shortly, or pay by bank transfer.', deja_ouvert:'Your paid access is open: the request can no longer be withdrawn.', identifiants:'Wrong email or password.', non_verifie:'Confirm your address first: click the link we emailed you.',
@@ -1813,10 +1816,12 @@ const T = {
   cp_factures:'My invoices',
   cp_code:'Got a Plus access code?', cp_go_code:'Activate the code', cp_code_ok:'Code activated: your Plus access is open.', verrou_code:'I have a code',
   cp_bienvenue:'Address confirmed: you are logged in.', cp_reinit_ok:'Password saved: you are logged in.',
+  cp_essai_ok:'Address confirmed: you are logged in. Gift: 3 days of Plus access, every match is open. Nothing to pay, nothing renews.',   // 615
+  plus_essai:'New account: 3 days of Plus access on us, no card needed.',   // 615
   cp_moi_plus:d=>`Plus access active${d?` until ${dateLong(d)}`:''}.`, cp_moi_libre:'Free access: the match of the day is on us. Plus access unlocks every match (payment coming soon).',
   cp_deco:'Log out', cp_fermer:'Close',
   verrou_titre:'Plus access only', verrou_texte:'The match of the day is free. Plus access unlocks the forecast for every match: win %, reliability, sets, scores, predicted stats, scenarios and live coverage.',
-  verrou_cta_compte:'Create an account', verrou_cta_cx:'Log in', verrou_libre:'Your account is on free access. Payment for Plus access is coming soon.', verrou_libre_abo:'Your account is on free access. Subscribe to unlock every match.', ab_cta:'Subscribe', cp_moi_libre_abo:'Free access: the match of the day is on us. Plus access unlocks every match.',
+  verrou_cta_compte:'Create an account · 3 days free', verrou_cta_cx:'Log in', verrou_libre:'Your account is on free access. Payment for Plus access is coming soon.', verrou_libre_abo:'Your account is on free access. Subscribe to unlock every match.', ab_cta:'Subscribe', cp_moi_libre_abo:'Free access: the match of the day is on us. Plus access unlocks every match.',
   pwa_installer:'📲 Install the app on this phone',
   pwa_ios:'📲 Install the app: tap Share (the square with an upward arrow), then "Add to Home Screen".',
   pied_methode:'Method: point-by-point simulation from each player\'s serve and return statistics, combined with a surface-specific Elo rating, trained only on past matches. The algorithm uses no bookmaker odds.',
@@ -9769,6 +9774,7 @@ function majBoutonCompte(){
   b.textContent = COMPTE ? (COMPTE.abonne ? '★ ' : '') + t('cp_btn_moi') : t('cp_btn');
   b.classList.toggle('plus', !!(COMPTE && COMPTE.abonne));
   majEtoiles();                                                         // 476 : favoris du compte
+  const pe = document.getElementById('plus-essai'); if (pe) pe.hidden = !!COMPTE;   // 615 : l'essai s'annonce aux visiteurs sans compte
 }
 // 24/11/2026 (paquet 405, Lucas : « fais 1-2-3 ») — section Plus lisible en 10 secondes : gratuit contre Plus (tableau),
 // le nombre de matchs du jour et le bilan des 30 derniers jours (public, erreurs comprises), un lien vers l'exemple
@@ -10248,11 +10254,11 @@ function brancherCompte(){
     // 509 : la page du tennis de table renvoie ici pour créer un compte ou se connecter (?compte=inscription|connexion)
     if (!Q.get('suivre') && ['inscription', 'connexion'].includes(Q.get('compte'))) ouvrirCompte(COMPTE ? 'moi' : Q.get('compte'));
     if (Q.get('paiement')) retourPaiement();                          // 554 : retour de la page de paiement Stripe
-    else if (Q.get('verifier')) apiCompte('verifier', { jeton: Q.get('verifier') }).then(r => r.ok ? location.replace(location.pathname + '?bienvenue=1') : ouvrirCompte('message', erreurCompte(r.erreur)));
+    else if (Q.get('verifier')) apiCompte('verifier', { jeton: Q.get('verifier') }).then(r => r.ok ? location.replace(location.pathname + (r.essai ? '?bienvenue=essai' : '?bienvenue=1')) : ouvrirCompte('message', erreurCompte(r.erreur)));   // 615 : essai
     else if (Q.get('reinit')) ouvrirCompte('reinit', '', false, Q.get('reinit'));
     else if (traiterSuivre()) { /* 546 : « Suivre ce joueur » venu d'une page joueur */ }
     else if (retenirParrain() && !COMPTE) { stat('parrain_lien'); ouvrirCompte('inscription', t('pr_invite'), true); }   // 573
-    else if (Q.get('bienvenue')) { const bv = Q.get('bienvenue'); ouvrirCompte('message', t(bv === 'reinit' ? 'cp_reinit_ok' : bv === 'code' ? 'cp_code_ok' : 'cp_bienvenue'), true); history.replaceState(null, '', location.pathname); }
+    else if (Q.get('bienvenue')) { const bv = Q.get('bienvenue'); ouvrirCompte('message', t(bv === 'reinit' ? 'cp_reinit_ok' : bv === 'code' ? 'cp_code_ok' : bv === 'essai' ? 'cp_essai_ok' : 'cp_bienvenue'), true); history.replaceState(null, '', location.pathname); }
   });
 }
 rendTextes();
