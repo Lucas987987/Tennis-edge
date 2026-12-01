@@ -174,7 +174,8 @@ test('558 : la foule — comptée à chaque vote, montrée après son vote, arch
   assert.deepEqual([g.gagnant, g.algo, g.p_home], ['away', 'away', 0.38]);
   assert.equal(await archiverFoule(env, site.defi.passes), 0);                   // une seule fois
   await quotidienArena(env);
-  const t = tg.filter((x) => /Arena · /.test(x.text)).at(-1).text;
+  // 01/12/2026 : du 1er au 3 du mois, l'alerte du gagnant du mois (« Arena · AAAA-MM ») part aussi : on lit le bilan du jour
+  const t = tg.filter((x) => /Arena · \d\d\/\d\d/.test(x.text)).at(-1).text;
   assert.match(t, /Majorité des joueurs : 1\/1 · algo : 1\/1/);
   assert.match(t, /✅✅ A Un – B Deux : joueurs 100 % B Deux \(1 vote\), algo B Deux \(62 %\) → B Deux gagne/);
   assert.match(t, /🎯 L'algo et les joueurs avaient raison : A Un – B Deux/);

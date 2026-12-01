@@ -319,6 +319,9 @@ jobs:
           # (bilan, journal, fiabilité, chargés ensuite) ; donnees.json reste publié (images et vidéos, secours de la page).
           if [ -f algo/donnees.json ]; then python3 scripts/site_leger.py algo/donnees.json _site/algo || echo "⚠️ site léger non construit : la page lira donnees.json"; fi
           cp algo/editeur.json algo/partage.png algo/methode.html algo/apropos.html _site/algo/
+          # 597 : pronostics scellés (empreintes publiques et journées révélées, scripts/sceau.py)
+          if [ -f algo/sceaux.json ]; then cp algo/sceaux.json _site/algo/; fi
+          if [ -d algo/sceaux ]; then mkdir -p _site/algo/sceaux; cp algo/sceaux/*.json.gz _site/algo/sceaux/ 2>/dev/null || true; fi
           cp algo/tennis-de-table.html _site/algo/ || echo "❌ MANQUANT : algo/tennis-de-table.html"
           cp algo/badminton.html _site/algo/ || echo "❌ MANQUANT : algo/badminton.html"   # 520
           cp algo/recherche.html _site/algo/ || echo "❌ MANQUANT : algo/recherche.html"   # 549 : recherche de joueur
