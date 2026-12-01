@@ -54,6 +54,28 @@ p{margin:0 0 10px}
 .legende{font-family:var(--cond);color:var(--dim);font-size:.95rem;margin-top:8px}
 .legende i{display:inline-block;width:14px;height:10px;background:var(--p1);border-radius:3px;vertical-align:middle;margin-right:4px}
 .legende u{display:inline-block;width:3px;height:14px;background:var(--ball);vertical-align:middle;margin:0 4px 0 12px}
+.fiab{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:12px 0}
+.fiab h2{margin-bottom:4px}
+.graphe{display:block;width:100%;max-width:420px;height:auto;margin:10px auto 4px}
+.graphe text{font-family:var(--cond);font-weight:500;fill:var(--dim);font-size:11px}
+.echelle{position:relative;height:14px;margin:34px 6px 58px;border-radius:7px;background:linear-gradient(90deg,var(--ok),var(--ball) 45%,var(--p2))}
+.echelle .m{position:absolute;top:-6px;width:4px;height:26px;margin-left:-2px;border-radius:2px;background:var(--ink)}
+.echelle .m .h,.echelle .m .s{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-family:var(--cond);font-size:.92rem;line-height:1.2;text-align:center}
+.echelle .m .h{bottom:30px;font-weight:600;color:var(--dim)}
+.echelle .m .s{top:30px;font-weight:500;color:var(--dim)}
+.echelle .m .s b{display:block;font-weight:700;color:var(--ink);font-size:1rem}
+.echelle .m.g .h{transform:none;left:0}.echelle .m.d .h{transform:none;left:auto;right:0}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}
+.duo div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.duo b{display:block;font-family:var(--disp);font-weight:400;font-size:1.3rem;line-height:1.2}
+.duo .haut2 b{color:var(--ball)}.duo .reste b{color:var(--p1)}
+.duo span{display:block;font-family:var(--cond);font-weight:500;color:var(--dim);font-size:.95rem;line-height:1.3}
+table.circ{width:100%;border-collapse:collapse;font-family:var(--cond);font-weight:500;font-size:1rem;margin-top:6px}
+table.circ th{color:var(--dim);font-weight:500;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+table.circ td{text-align:right;padding:7px 4px;border-bottom:1px solid var(--line)}
+table.circ th:first-child,table.circ td:first-child{text-align:left}
+table.circ td b{color:var(--ball);font-weight:600}
+details.det summary{cursor:pointer;font-family:var(--cond);font-weight:600;color:var(--p1);margin-top:8px}
 ul.non{list-style:none;padding:0;margin:0}
 ul.non li{padding:10px 0 10px 30px;border-bottom:1px solid var(--line);position:relative}
 ul.non li:before{content:"✕";position:absolute;left:4px;top:10px;color:var(--p2);font-weight:700}
@@ -96,6 +118,21 @@ const T = {
   calib_p: 'C’est le vrai test d’un % : regrouper les matchs selon le % annoncé et regarder la part réellement gagnée. Si l’algo est honnête, les deux sont proches.',
   ligne: (a, b) => `${a}–${b} %`, leg_prevu: 'annoncé (moyenne)', leg_reel: 'réellement gagné', n: n => `${fmt(n)} m.`,
   vide: 'Le bilan se charge…', erreur: 'Bilan indisponible pour l’instant : il est aussi affiché en bas de la page des matchs.',
+  // 01/12/2026 (paquet 615, Lucas : « expliquons à nos abonnés nos forces, le Brier, la calibration ») — tout vient du
+  // bilan public (vitrine.bilan), recalculé chaque jour ; rien n'est conclu sur une tranche de moins de 30 matchs.
+  fiab_t: 'Pourquoi nos % sont fiables',
+  fiab_p: 'Dire « 70 % », tout le monde peut le faire. Ce qui compte, c’est que ça arrive vraiment 7 fois sur 10. Voici nos preuves, recalculées chaque jour sur tous les pronostics publiés, gagnés ou perdus.',
+  g_t: '1. Le % annoncé tient-il parole ?', g_p: 'Chaque point regroupe les matchs annoncés dans une même tranche de % (au moins 30 matchs). Plus un point est proche de la diagonale, plus le % est honnête : s’il était au-dessus, l’algo serait trop prudent ; en dessous, trop sûr de lui.',
+  g_x: '% annoncé avant le match', g_y: '% réellement gagné', g_diag: 'parfait',
+  g_ecart: e => `Écart moyen entre le % annoncé et le % réellement gagné : ${e} point${e === '1,0' || e === '0,0' ? '' : 's'}.`,
+  b_t: '2. Le score de Brier, en clair', b_p: 'Pour chaque match, on prend l’écart entre le % annoncé et ce qui s’est passé (100 % pour le vainqueur, 0 % pour le perdant), on le met au carré, puis on fait la moyenne. 0 serait parfait. Répondre 50 % à chaque match donne 0,250. Il punit surtout les % très sûrs qui se trompent : impossible d’avoir un bon score en annonçant tout le monde gagnant à 90 %.',
+  b_algo: 'tous nos matchs', b_top: 'top 30 %', b_pile: 'pile ou face', b_parfait: 'parfait',
+  t_t: '3. Quand l’algo est le plus sûr de lui', t_p: s => `Les 30 % de matchs où le favori de l’algo est annoncé le plus haut (${s} ou plus), comparés à tous les autres. Dans les deux cas, ce qui arrive suit ce qui est annoncé.`,
+  t_haut: 'top 30 % de confiance', t_reste: 'les 70 % restants', t_lig: (a, r, n) => `annoncé ${a} · ${fmt(n)} matchs`,
+  c_t: '4. Circuit par circuit', c_m: 'matchs', c_v: 'vainqueurs trouvés', c_b: 'Brier',
+  circ: { CH: 'Challenger', ATP: 'ATP', WTA: 'WTA' },
+  det: 'Le détail tranche par tranche',
+  reg: 'Rien n’est trié : chaque % est publié avant le match, scellé, puis compté qu’il soit juste ou faux. Une tranche de moins de 30 matchs n’est pas montrée : trop peu pour conclure.',
   non_t: 'Ce que l’algo ne fait pas',
   non: ['Il ne donne aucun conseil de pari et ne promet aucun gain : ce sont des probabilités, pas des certitudes.',
         'Il ne s’appuie que sur les matchs joués : aucune donnée de paris n’entre dans le calcul.',
@@ -122,6 +159,19 @@ const T = {
   calib_p: 'This is the real test of a %: group matches by the published % and look at the share actually won. If the algorithm is honest, the two are close.',
   ligne: (a, b) => `${a}–${b}%`, leg_prevu: 'published (average)', leg_reel: 'actually won', n: n => `${fmt(n)} m.`,
   vide: 'Loading the record…', erreur: 'Record unavailable for now: it is also shown at the bottom of the matches page.',
+  fiab_t: 'Why our % can be trusted',
+  fiab_p: 'Anyone can say “70%”. What matters is that it really happens 7 times out of 10. Here is our evidence, recomputed every day on every forecast published, right or wrong.',
+  g_t: '1. Does the published % keep its word?', g_p: 'Each dot groups the matches published in the same % band (at least 30 matches). The closer a dot is to the diagonal, the more honest the %: above it, the algorithm would be too cautious; below it, overconfident.',
+  g_x: '% published before the match', g_y: '% actually won', g_diag: 'perfect',
+  g_ecart: e => `Average gap between the published % and the % actually won: ${e} point${e === '1.0' || e === '0.0' ? '' : 's'}.`,
+  b_t: '2. The Brier score, in plain words', b_p: 'For each match, take the gap between the published % and what happened (100% for the winner, 0% for the loser), square it, then average. 0 would be perfect. Saying 50% for every match gives 0.250. It mostly punishes confident % that turn out wrong: you cannot get a good score by rating everyone a 90% winner.',
+  b_algo: 'all our matches', b_top: 'top 30%', b_pile: 'coin flip', b_parfait: 'perfect',
+  t_t: '3. When the algorithm is most confident', t_p: s => `The 30% of matches where the algorithm’s favourite is rated highest (${s} or more), compared with all the others. In both groups, what happens follows what was published.`,
+  t_haut: 'top 30% confidence', t_reste: 'the other 70%', t_lig: (a, r, n) => `published ${a} · ${fmt(n)} matches`,
+  c_t: '4. Tour by tour', c_m: 'matches', c_v: 'winners found', c_b: 'Brier',
+  circ: { CH: 'Challenger', ATP: 'ATP', WTA: 'WTA' },
+  det: 'Band by band detail',
+  reg: 'Nothing is filtered: every % is published before the match, sealed, then counted right or wrong. A band with fewer than 30 matches is not shown: too few to conclude.',
   non_t: 'What the algorithm does not do',
   non: ['No betting advice and no promise of winnings: these are probabilities, not certainties.',
         'It relies only on matches played: no betting data goes into the calculation.',
@@ -137,22 +187,59 @@ document.getElementById('page').innerHTML = `
  <div class="haut"><a class="marque" href="${acc}">GAME SET <b>ALGO</b></a><a class="retour" href="${acc}">${T.retour}</a></div>
  <h1>${T.h1}</h1><p class="chapo">${T.chapo}</p>
  ${T.etapes.map((e, i) => `<section class="etape"><span class="n">${i + 1}</span><h2>${e[0]}</h2><p>${e[1]}</p></section>`).join('')}
- <h3>${T.bilan_t}</h3><div id="bilan"><p class="dim">${T.vide}</p></div>
+ <h3 id="fiables">${T.bilan_t}</h3><div id="bilan"><p class="dim">${T.vide}</p></div>
  <h3>${T.non_t}</h3><ul class="non">${T.non.map(x => `<li>${x}</li>`).join('')}</ul>
  <a class="cta" href="${acc}">${T.cta} →</a>
  <footer><p>${T.jeu}</p><p><a href="apropos.html${L === 'en' ? '?lang=en' : ''}">${T.liens[3]}</a> · <a href="${acc}#mentions">${T.liens[0]}</a> · <a href="${acc}#confidentialite">${T.liens[1]}</a> · <a href="${acc}#cgu">${T.liens[2]}</a></p></footer>`;
+function grapheCalib(cal){
+  // points (annoncé, réel) des tranches d'au moins 30 matchs ; aire du point ∝ nombre de matchs
+  const P = (cal || []).filter(c => c.n >= 30), W = 320, m = 40, k = (W - m - 12) / 100;
+  if (P.length < 2) return '';
+  const X = v => m + v * k, Y = v => W - m - v * k, nmax = Math.max(...P.map(c => c.n));
+  const grille = [0, 25, 50, 75, 100].map(v => `<line x1="${X(v)}" y1="${Y(0)}" x2="${X(v)}" y2="${Y(100)}" stroke="rgba(255,255,255,.08)"/>
+    <line x1="${X(0)}" y1="${Y(v)}" x2="${X(100)}" y2="${Y(v)}" stroke="rgba(255,255,255,.08)"/>
+    <text x="${X(v)}" y="${Y(0) + 15}" text-anchor="middle">${v}</text><text x="${X(0) - 7}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('');
+  const pts = P.map(c => `<circle cx="${X(+c.prevu).toFixed(1)}" cy="${Y(+c.reel).toFixed(1)}" r="${(3.5 + 7 * Math.sqrt(c.n / nmax)).toFixed(1)}" fill="var(--p1)" fill-opacity=".85" stroke="var(--bg)" stroke-width="1.5"><title>${pc(c.prevu)} → ${pc(c.reel)} · ${fmt(c.n)}</title></circle>`).join('');
+  return `<svg class="graphe" viewBox="0 0 ${W} ${W}" role="img" aria-label="${T.g_t}">${grille}
+    <line x1="${X(0)}" y1="${Y(0)}" x2="${X(100)}" y2="${Y(100)}" stroke="var(--ball)" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="${X(86)}" y="${Y(94)}" text-anchor="end" style="fill:var(--ball)">${T.g_diag}</text>${pts}
+    <text x="${X(50)}" y="${W - 6}" text-anchor="middle">${T.g_x}</text>
+    <text x="12" y="${Y(50)}" text-anchor="middle" transform="rotate(-90 12 ${Y(50)})">${T.g_y}</text></svg>`;
+}
+function echelle(g, top){
+  // de 0 (parfait) à 0,25 (pile ou face) ; les bornes au-dessus, nos scores en dessous
+  const pos = v => Math.max(0, Math.min(100, v / 0.25 * 100));
+  const borne = (v, txt, cl) => `<div class="m ${cl}" style="left:${pos(v).toFixed(1)}%"><span class="h">${txt}</span></div>`;
+  const score = (v, lib) => `<div class="m" style="left:${pos(v).toFixed(1)}%"><span class="s"><b>${dec(v, 3)}</b>${lib}</span></div>`;
+  return `<div class="echelle">${borne(0, `0 · ${T.b_parfait}`, 'g')}${borne(0.25, `${T.b_pile} · ${dec(0.25, 3)}`, 'd')}${top ? score(top.brier, T.b_top) : ''}${score(g.brier, T.b_algo)}</div>`;
+}
 function rendBilan(b){
   const g = b && b.global, box = document.getElementById('bilan');
   if (!g || !g.n) { box.innerHTML = `<p class="dim">${T.erreur}</p>`; return; }
   const jour = b.depuis ? new Date(b.depuis + 'T12:00:00Z').toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  const lignes = (b.calibration || []).filter(c => c.n >= 30).map(c => `<div class="ligne"><span>${T.ligne(Math.round(c.de * 100), Math.round(c.a * 100))}</span>
+  const cal = (b.calibration || []).filter(c => c.n >= 30);
+  const lignes = cal.map(c => `<div class="ligne"><span>${T.ligne(Math.round(c.de * 100), Math.round(c.a * 100))}</span>
     <span class="barres"><i style="width:${Math.max(0, Math.min(100, +c.reel))}%"></i><u style="left:calc(${Math.max(0, Math.min(100, +c.prevu))}% - 1px)"></u></span>
     <span class="dim">${pc(c.reel)}</span></div>`).join('');
+  const nc = cal.reduce((s, c) => s + c.n, 0);
+  const ecart = nc ? cal.reduce((s, c) => s + c.n * Math.abs(c.reel - c.prevu), 0) / nc : null;
+  const tc = b.top_confiance || null, th = tc && tc.haut, tr = tc && tc.reste;
+  const duo = (x, cl, lib) => `<div class="${cl}"><b>${pc(x.pct)}</b><span>${lib}</span><span>${T.t_lig(pc(x.annonce_pct), pc(x.pct), x.n)}</span></div>`;
+  const ordre = ['CH', 'ATP', 'WTA'].filter(c => b.par_circuit && b.par_circuit[c] && b.par_circuit[c].n >= 30);
   box.innerHTML = `<p class="dim">${T.depuis(jour)}</p>
     <div class="chiffres"><div class="chiffre"><b>${fmt(g.n)}</b><span>${T.c_n}</span></div><div class="chiffre"><b>${pc(g.pct)}</b><span>${T.c_pct}</span></div>
     <div class="chiffre"><b>${dec(g.brier, 3)}</b><span>${T.c_brier}</span></div><div class="chiffre"><b>${dec(g.log_loss, 3)}</b><span>${T.c_ll}</span></div></div>
-    ${lignes ? `<div class="calib"><h2>${T.calib_t}</h2><p class="dim">${T.calib_p}</p>${lignes}
-    <div class="legende"><i></i>${T.leg_reel}<u></u>${T.leg_prevu}</div></div>` : ''}`;
+    <h3>${T.fiab_t}</h3><p class="dim">${T.fiab_p}</p>
+    ${cal.length >= 2 ? `<div class="fiab"><h2>${T.g_t}</h2><p class="dim">${T.g_p}</p>${grapheCalib(cal)}
+      ${ecart != null ? `<p style="margin:6px 0 0">${T.g_ecart(dec(ecart, 1))}</p>` : ''}
+      <details class="det"><summary>${T.det}</summary>${lignes}<div class="legende"><i></i>${T.leg_reel}<u></u>${T.leg_prevu}</div></details></div>` : ''}
+    <div class="fiab"><h2>${T.b_t}</h2><p class="dim">${T.b_p}</p>${echelle(g, th)}</div>
+    ${th && tr && th.n >= 30 && tr.n >= 30 ? `<div class="fiab"><h2>${T.t_t}</h2><p class="dim">${T.t_p(pc(tc.seuil_pct))}</p>
+      <div class="duo">${duo(th, 'haut2', T.t_haut)}${duo(tr, 'reste', T.t_reste)}</div></div>` : ''}
+    ${ordre.length ? `<div class="fiab"><h2>${T.c_t}</h2><table class="circ"><tr><th></th><th>${T.c_m}</th><th>${T.c_v}</th><th>${T.c_b}</th></tr>
+      ${ordre.map(c => { const v = b.par_circuit[c]; return `<tr><td>${T.circ[c]}</td><td>${fmt(v.n)}</td><td><b>${pc(v.pct)}</b></td><td>${dec(v.brier, 3)}</td></tr>`; }).join('')}</table></div>` : ''}
+    <p class="dim" style="font-size:.95rem">${T.reg}</p>`;
+  if (location.hash === '#fiables') { const h = document.getElementById('fiables'); if (h) h.scrollIntoView(); }
 }
 const cle = Math.floor(Date.now() / 60000);
 const lire = f => fetch(f + '?v=' + cle).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
