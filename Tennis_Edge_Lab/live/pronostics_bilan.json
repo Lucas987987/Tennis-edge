@@ -1,72 +1,72 @@
 {
- "genere_le": "2026-12-01T17:57:53Z",
- "pronostiques": 3069,
- "joues_avec_resultat": 147,
+ "genere_le": "2026-12-01T18:29:44Z",
+ "pronostiques": 3070,
+ "joues_avec_resultat": 152,
  "tous": {
   "combinaison": {
-   "n": 142,
-   "reussite_pct": 66.2,
-   "log_loss": 0.6621,
-   "score_sets_juste_pct": 44.4,
-   "n_sets": 142
-  },
-  "simulation": {
-   "n": 142,
-   "reussite_pct": 62.0,
-   "log_loss": 0.6578,
-   "score_sets_juste_pct": 41.5,
-   "n_sets": 142
-  },
-  "stats_seules": {
    "n": 147,
-   "reussite_pct": 68.0,
-   "log_loss": 0.6415,
+   "reussite_pct": 66.7,
+   "log_loss": 0.6573,
    "score_sets_juste_pct": 44.2,
    "n_sets": 147
+  },
+  "simulation": {
+   "n": 147,
+   "reussite_pct": 61.9,
+   "log_loss": 0.655,
+   "score_sets_juste_pct": 41.5,
+   "n_sets": 147
+  },
+  "stats_seules": {
+   "n": 152,
+   "reussite_pct": 68.4,
+   "log_loss": 0.6374,
+   "score_sets_juste_pct": 44.1,
+   "n_sets": 152
   }
  },
  "7_derniers_jours": {
   "combinaison": {
-   "n": 27,
-   "reussite_pct": 63.0,
-   "log_loss": 0.6386,
-   "score_sets_juste_pct": 40.7,
-   "n_sets": 27
+   "n": 32,
+   "reussite_pct": 65.6,
+   "log_loss": 0.6199,
+   "score_sets_juste_pct": 40.6,
+   "n_sets": 32
   },
   "simulation": {
-   "n": 27,
-   "reussite_pct": 63.0,
-   "log_loss": 0.7089,
-   "score_sets_juste_pct": 40.7,
-   "n_sets": 27
+   "n": 32,
+   "reussite_pct": 62.5,
+   "log_loss": 0.6879,
+   "score_sets_juste_pct": 40.6,
+   "n_sets": 32
   },
   "stats_seules": {
-   "n": 27,
-   "reussite_pct": 74.1,
-   "log_loss": 0.5969,
-   "score_sets_juste_pct": 44.4,
-   "n_sets": 27
+   "n": 32,
+   "reussite_pct": 75.0,
+   "log_loss": 0.5845,
+   "score_sets_juste_pct": 43.8,
+   "n_sets": 32
   }
  },
  "calibration": {
   "combinaison": [
    {
     "tranche": "50–60 %",
-    "n": 58,
-    "prevu": 55.3,
-    "reel": 70.7
+    "n": 61,
+    "prevu": 55.4,
+    "reel": 70.5
    },
    {
     "tranche": "60–70 %",
-    "n": 38,
+    "n": 39,
     "prevu": 64.2,
-    "reel": 60.5
+    "reel": 61.5
    },
    {
     "tranche": "70–80 %",
-    "n": 21,
-    "prevu": 73.8,
-    "reel": 47.6
+    "n": 22,
+    "prevu": 73.9,
+    "reel": 50.0
    },
    {
     "tranche": "80–90 %",
@@ -84,21 +84,21 @@
   "simulation": [
    {
     "tranche": "50–60 %",
-    "n": 48,
+    "n": 49,
     "prevu": 55.1,
-    "reel": 56.2
+    "reel": 55.1
    },
    {
     "tranche": "60–70 %",
-    "n": 49,
+    "n": 52,
     "prevu": 65.2,
-    "reel": 61.2
+    "reel": 61.5
    },
    {
     "tranche": "70–80 %",
-    "n": 29,
-    "prevu": 74.7,
-    "reel": 58.6
+    "n": 30,
+    "prevu": 74.6,
+    "reel": 60.0
    },
    {
     "tranche": "80–90 %",
@@ -116,15 +116,15 @@
   "stats_seules": [
    {
     "tranche": "50–60 %",
-    "n": 72,
-    "prevu": 54.8,
-    "reel": 70.8
+    "n": 75,
+    "prevu": 54.6,
+    "reel": 70.7
    },
    {
     "tranche": "60–70 %",
-    "n": 37,
+    "n": 38,
     "prevu": 64.7,
-    "reel": 56.8
+    "reel": 57.9
    },
    {
     "tranche": "70–80 %",
@@ -134,9 +134,9 @@
    },
    {
     "tranche": "80–90 %",
-    "n": 14,
-    "prevu": 83.9,
-    "reel": 78.6
+    "n": 15,
+    "prevu": 84.0,
+    "reel": 80.0
    },
    {
     "tranche": "90–100 %",
@@ -195,74 +195,29 @@
   },
   "CH": {
    "combinaison": {
-    "n": 114,
-    "reussite_pct": 64.9,
-    "log_loss": 0.6846,
-    "score_sets_juste_pct": 42.1,
-    "n_sets": 114
+    "n": 119,
+    "reussite_pct": 65.5,
+    "log_loss": 0.6776,
+    "score_sets_juste_pct": 42.0,
+    "n_sets": 119
    },
    "simulation": {
-    "n": 114,
-    "reussite_pct": 59.6,
-    "log_loss": 0.6813,
+    "n": 119,
+    "reussite_pct": 59.7,
+    "log_loss": 0.6768,
     "score_sets_juste_pct": 39.5,
-    "n_sets": 114
+    "n_sets": 119
    },
    "stats_seules": {
-    "n": 116,
-    "reussite_pct": 66.4,
-    "log_loss": 0.6529,
-    "score_sets_juste_pct": 43.1,
-    "n_sets": 116
+    "n": 121,
+    "reussite_pct": 66.9,
+    "log_loss": 0.6473,
+    "score_sets_juste_pct": 43.0,
+    "n_sets": 121
    }
   }
  },
  "derniers": [
-  {
-   "debut": "2026-11-23T16:00",
-   "home": "Elijah Strode",
-   "away": "Juan Miguel Bolivar Idarraga",
-   "gagnant": "away",
-   "combinaison": 0.8537,
-   "simulation": 0.545,
-   "stats": 0.8116
-  },
-  {
-   "debut": "2026-11-23T23:30",
-   "home": "Alafia Ayeni",
-   "away": "Alex Bolt",
-   "gagnant": "away",
-   "combinaison": 0.1374,
-   "simulation": 0.1432,
-   "stats": 0.213
-  },
-  {
-   "debut": "2026-11-23T23:30",
-   "home": "Omar Jasika",
-   "away": "Sebastian Gorzny",
-   "gagnant": "away",
-   "combinaison": 0.462,
-   "simulation": 0.3761,
-   "stats": 0.4698
-  },
-  {
-   "debut": "2026-11-24T01:00",
-   "home": "Kokoro Isomura",
-   "away": "Hikaru Shiraishi",
-   "gagnant": "home",
-   "combinaison": 0.4575,
-   "simulation": 0.5433,
-   "stats": 0.4023
-  },
-  {
-   "debut": "2026-11-24T02:10",
-   "home": "Harrison Satara",
-   "away": "Jason Kubler",
-   "gagnant": "away",
-   "combinaison": 0.0174,
-   "simulation": 0.1067,
-   "stats": 0.1008
-  },
   {
    "debut": "2026-11-24T03:00",
    "home": "Isaac Becroft",
@@ -487,85 +442,130 @@
    "combinaison": 0.615,
    "simulation": 0.6914,
    "stats": 0.4912
+  },
+  {
+   "debut": "2026-11-30T08:30",
+   "home": "Nino Ehrenschneider",
+   "away": "Nikita Belozertsev",
+   "gagnant": "away",
+   "combinaison": 0.3646,
+   "simulation": 0.2676,
+   "stats": 0.458
+  },
+  {
+   "debut": "2026-11-30T10:10",
+   "home": "Samir Hamza Reguig",
+   "away": "Egor Agafonov",
+   "gagnant": "home",
+   "combinaison": 0.5918,
+   "simulation": 0.6818,
+   "stats": 0.5038
+  },
+  {
+   "debut": "2026-11-30T15:00",
+   "home": "Wilson Leite",
+   "away": "Diego Fernandez Flores",
+   "gagnant": "away",
+   "combinaison": 0.5433,
+   "simulation": 0.6355,
+   "stats": 0.5036
+  },
+  {
+   "debut": "2026-11-30T15:00",
+   "home": "Adhithya Ganesan",
+   "away": "Nicolas Hollender",
+   "gagnant": "home",
+   "combinaison": 0.7534,
+   "simulation": 0.4603,
+   "stats": 0.851
+  },
+  {
+   "debut": "2026-11-30T15:00",
+   "home": "Lorenzo Claverie",
+   "away": "Alexander Bernard",
+   "gagnant": "home",
+   "combinaison": 0.5778,
+   "simulation": 0.6741,
+   "stats": 0.6524
   }
  ],
  "match_simule_contre_feuille": {
-  "n": 2382,
+  "n": 2391,
   "stats": {
    "aces": {
-    "n": 4764,
+    "n": 4782,
     "prevu": 4.55,
-    "reel": 4.76,
-    "ecart_moyen": 2.35,
+    "reel": 4.75,
+    "ecart_moyen": 2.34,
     "dans_fourchette_pct": 79.5
    },
    "doubles_fautes": {
-    "n": 4764,
+    "n": 4782,
     "prevu": 2.98,
     "reel": 2.6,
     "ecart_moyen": 1.6,
     "dans_fourchette_pct": 87.0
    },
    "premiere_pct": {
-    "n": 4764,
+    "n": 4782,
     "prevu": 62.37,
-    "reel": 64.1,
+    "reel": 64.09,
     "ecart_moyen": 6.12,
     "dans_fourchette_pct": 75.8
    },
    "gagnes_1re_pct": {
-    "n": 4764,
+    "n": 4782,
     "prevu": 68.11,
-    "reel": 68.83,
-    "ecart_moyen": 7.41,
+    "reel": 68.81,
+    "ecart_moyen": 7.42,
     "dans_fourchette_pct": 76.7
    },
    "gagnes_2e_pct": {
-    "n": 4764,
+    "n": 4782,
     "prevu": 49.28,
-    "reel": 49.87,
-    "ecart_moyen": 9.34,
+    "reel": 49.9,
+    "ecart_moyen": 9.35,
     "dans_fourchette_pct": 78.1
    },
    "breaks": {
-    "n": 4764,
+    "n": 4782,
     "prevu": 2.87,
     "reel": 2.71,
     "ecart_moyen": 1.35,
     "dans_fourchette_pct": 90.4
    },
    "jeux": {
-    "n": 4764,
+    "n": 4782,
     "prevu": 11.29,
-    "reel": 11.32,
+    "reel": 11.31,
     "ecart_moyen": 2.94,
-    "dans_fourchette_pct": 84.3
+    "dans_fourchette_pct": 84.4
    },
    "balles_break_obtenues": {
-    "n": 2968,
+    "n": 2986,
     "prevu": 6.72,
-    "reel": 6.58,
+    "reel": 6.56,
     "ecart_moyen": 2.98,
-    "dans_fourchette_pct": 84.5
+    "dans_fourchette_pct": 84.6
    },
    "jeux_service_gagnes_pct": {
-    "n": 2968,
-    "prevu": 72.79,
-    "reel": 74.29,
-    "ecart_moyen": 13.4,
+    "n": 2986,
+    "prevu": 72.78,
+    "reel": 74.3,
+    "ecart_moyen": 13.42,
     "dans_fourchette_pct": 86.3
    },
    "points_gagnes": {
-    "n": 2968,
-    "prevu": 70.52,
-    "reel": 71.41,
-    "ecart_moyen": 17.09,
+    "n": 2986,
+    "prevu": 70.5,
+    "reel": 71.3,
+    "ecart_moyen": 17.08,
     "dans_fourchette_pct": 82.7
    },
    "total_jeux": {
-    "n": 2382,
+    "n": 2391,
     "prevu": 22.58,
-    "reel": 22.63,
+    "reel": 22.62,
     "ecart_moyen": 4.91,
     "dans_fourchette_pct": 84.1
    }
