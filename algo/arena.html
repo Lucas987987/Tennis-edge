@@ -33,6 +33,10 @@ h1{font-size:1.5rem;margin:16px 0 4px}h2{font-size:1.1rem;margin:22px 0 8px}.sub
 .duo button[aria-pressed="true"]{border-color:var(--lien);background:rgba(59,43,184,.08)}.duo button:disabled{cursor:default;opacity:.75}.duo button[aria-pressed="true"]:disabled{opacity:1}
 .bdg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.bdg p{flex-basis:100%}.bdg-i{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.85rem;opacity:.45;filter:grayscale(1)}.bdg-i.on{opacity:1;filter:none;border-color:var(--ball)}.bdg-i small{color:var(--dim)}   /* 573 */
 .res{margin-top:6px;font-size:.92rem}.voir{display:inline-block;margin-top:6px;font-size:.9rem;font-weight:600}   /* 565 */
+/* 601 : les mois passés */
+.hm{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;border-top:1px solid var(--line);padding:12px 0}.hm:first-child{border-top:0;padding-top:2px}
+.hm .mo{font-weight:800;text-transform:capitalize}.hm .sc{grid-row:1/3;grid-column:2;text-align:right}.hm .sc b{display:block;font-size:1.35rem;line-height:1.1;font-variant-numeric:tabular-nums}.hm .sc small{color:var(--dim);font-size:.76rem}
+.hm .li{grid-column:1/-1;font-size:.9rem;margin-top:4px}.hm .po{grid-column:1/-1;color:var(--dim);font-size:.84rem;margin-top:2px}.hm .toi{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;background:rgba(212,255,58,.22);font-weight:700;font-size:.85rem}
 .ok{color:var(--ok)}.ko{color:var(--ko)}.note{color:var(--dim);font-size:.88rem}
 table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right}tr.algo td{font-weight:700;background:rgba(212,255,58,.18)}tr.moi td{background:rgba(59,43,184,.08);font-weight:700}
 input[type=text]{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:12em;max-width:60vw}
@@ -60,6 +64,8 @@ footer{color:var(--dim);font-size:.8rem;margin-top:28px}a{color:var(--lien)}
 <div class="panel" id="jour"><p class="note">…</p></div>
 <h2 id="h-class"></h2>
 <div class="panel" id="classement"><p class="note">…</p></div>
+<h2 id="h-hist" hidden></h2>
+<div class="panel" id="historique" hidden></div>
 <h2 id="h-rec"></h2>
 <div class="panel" id="recents"></div>
 <details class="panel" id="reglement"><summary id="h-regl"></summary><div id="regl"></div></details>
@@ -79,6 +85,8 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   voir:'Voir le match →',verrou:'🔒 Commencé : choix verrouillés',choisis:'Touche le joueur qui va gagner.',enreg:'✓ Choix enregistré',
   algoP:function(n,p){return "L'algo : "+n+' à '+p+' %';},gagne:function(n,s){return 'Vainqueur : '+n+(s?' ('+s+')':'');},
   toi:'Toi',algo:'Algo',bon:'✅',mauvais:'❌',annule:'Abandon ou forfait : ne compte pour personne.',pasChoisi:'pas de choix',
+  hist:'Les mois précédents',hist_algo:'l’algo',hist_personne:'Personne n’a battu l’algo',hist_gagnant:function(p){return '🏆 '+p+' a battu l’algo';},hist_classes:function(n){return n?n+' joueur'+(n>1?'s':'')+' classé'+(n>1?'s':''):'aucun joueur classé';},
+  hist_toi:function(s){return 'Toi : '+s.bons+'/'+s.n+' · l’algo '+s.algo+'/'+s.n+(s.rang?' · '+s.rang+(s.rang===1?'er':'e'):'');},hist_podium:'Podium : ',
   tete:['#','Joueur','Bons','%','vs algo'],algoLigne:'Algo',bat:'bat l’algo',seuilTxt:function(s){return 'Classés : les joueurs d’au moins '+s+' choix jugés dans le mois. « vs algo » : l’algo sur les mêmes matchs.';},
   personne:function(s,n){return 'Pas encore de joueur classé (il faut '+s+' choix jugés dans le mois).'+(n?' '+n+' joueur'+(n>1?'s':'')+' en course.':'');},
   direct:function(h){return '🔴 En direct · mis à jour à '+h;},course:function(s){return 'En course (moins de '+s+' choix jugés, pas encore classés)';},
@@ -111,6 +119,8 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   voir:'See the match →',verrou:'🔒 Started: picks locked',choisis:'Tap the player who will win.',enreg:'✓ Pick saved',
   algoP:function(n,p){return 'The algo: '+n+' at '+p+'%';},gagne:function(n,s){return 'Winner: '+n+(s?' ('+s+')':'');},
   toi:'You',algo:'Algo',bon:'✅',mauvais:'❌',annule:'Retirement or walkover: counts for no one.',pasChoisi:'no pick',
+  hist:'Previous months',hist_algo:'the algo',hist_personne:'Nobody beat the algo',hist_gagnant:function(p){return '🏆 '+p+' beat the algo';},hist_classes:function(n){return n?n+' ranked player'+(n>1?'s':''):'no ranked player';},
+  hist_toi:function(s){return 'You: '+s.bons+'/'+s.n+' · the algo '+s.algo+'/'+s.n+(s.rang?' · #'+s.rang:'');},hist_podium:'Podium: ',
   tete:['#','Player','Right','%','vs algo'],algoLigne:'Algo',bat:'beats the algo',seuilTxt:function(s){return 'Ranked: players with at least '+s+' judged picks this month. "vs algo": the algo on the same matches.';},
   personne:function(s,n){return 'No ranked player yet ('+s+' judged picks needed this month).'+(n?' '+n+' player'+(n>1?'s':'')+' in the race.':'');},
   direct:function(h){return '🔴 Live · updated at '+h;},course:function(s){return 'In the race (fewer than '+s+' judged picks, not ranked yet)';},
@@ -200,6 +210,18 @@ function rendClassement(){var L=T[lang],C=E.classement,mine=E.moi&&E.moi.pseudo;
     +(C.joueurs.length?'':'<p class="note">'+esc(L.personne(C.seuil,C.en_course))+'</p>')
     +((C.course||[]).length?'<p style="margin:12px 0 4px"><b>'+esc(L.course(C.seuil))+'</b></p><table><tbody>'+C.course.map(function(x){return '<tr'+(mine&&x.pseudo===mine?' class="moi"':'')+'><td>'+esc(x.pseudo)+(x.plus?' <small>★</small>':'')+flamme(x.serie)+badgesTxt(x.badges)+'</td><td class="n">'+x.bons+'/'+x.n+'</td></tr>';}).join('')+'</tbody></table>':'')
     +'<p class="note" style="margin:8px 0 0">'+esc(L.seuilTxt(C.seuil))+'</p>'+(C.le?'<p class="note" style="margin:4px 0 0">'+esc(L.direct(heure(String(C.le).slice(0,16))))+'</p>':'');}
+// 01/12/2026 (paquet 601, Lucas : « l'historique de chaque mois, par exemple novembre 7/8 ») — le score de l'algo,
+// le gagnant, le podium et, pour le joueur connecté, son propre score du mois.
+function rendHistorique(){var L=T[lang],H=E.historique||[],z=$('historique');$('h-hist').hidden=!H.length;z.hidden=!H.length;if(!H.length)return;
+  $('h-hist').textContent=L.hist;
+  var pct=function(b,n){return n?pc(b/n)+(lang==='fr'?' %':'%'):'—';};
+  z.innerHTML=H.map(function(h){var A=h.algo||{n:0,bons:0};
+    var pod=(h.podium||[]).map(function(x){return x.rang+'. '+esc(x.pseudo)+' '+x.bons+'/'+x.n+(x.bat?' ✓':'');}).join(' · ');
+    return '<div class="hm"><span class="mo">'+esc(moisTxt(h.mois))+'</span><span class="sc"><b>'+A.bons+'/'+A.n+'</b><small>'+esc(L.hist_algo)+' · '+pct(A.bons,A.n)+'</small></span>'
+      +'<span class="note">'+esc(L.hist_classes(h.joueurs))+'</span>'
+      +'<span class="li '+(h.gagnant?'ok':'')+'">'+esc(h.gagnant?L.hist_gagnant(h.gagnant):L.hist_personne)+'</span>'
+      +(pod?'<span class="po">'+esc(L.hist_podium)+pod+'</span>':'')
+      +(h.moi&&h.moi.n?'<span class="li"><span class="toi">'+esc(L.hist_toi(h.moi))+'</span></span>':'')+'</div>';}).join('');}
 function rendRecents(){var L=T[lang],R=E.recents||[];$('h-rec').hidden=!R.length;$('recents').hidden=!R.length;
   $('recents').innerHTML=R.map(function(m){var w=m.gagnant==='home'?m.home:m.away;return '<div class="m"><div class="t">'+(m.sport==='tt'?'🏓 ':m.sport==='bad'?'🏸 ':'🎾 ')+esc(jourTxt(m.jour))+' · '+esc(m.tournoi||'')+'</div><div>'+esc(m.home)+' – '+esc(m.away)+'</div>'
     +(m.annule?'<p class="res note">'+esc(L.annule)+'</p>':'<p class="res">'+esc(L.gagne(w))+' · '+esc(L.toi)+' : '+(m.choix?(m.choix===m.gagnant?L.bon:L.mauvais):esc(L.pasChoisi))+' · '+esc(L.algo)+' : '+(m.algo===m.gagnant?L.bon:L.mauvais)+'</p>'+fouleTxt(m,true))+'</div>';}).join('');}
@@ -210,7 +232,7 @@ function humeur(){var M=E&&E.moi,s=M&&M.verifie&&M.mois,A=(E&&E.classement&&E.cl
   rt=s&&s.n?s.bons/s.n:0,ra=A.n?A.bons/A.n:0,k=!s||!s.n?'attend':!A.n||rt>ra?'battu':rt<ra?'mene':'egal';
   var pose={attend:'hero',mene:'victoire',egal:'analyse',battu:'revanche'}[k];if($('mas').getAttribute('src')!=='/mascotte/'+pose+'.svg')$('mas').setAttribute('src','/mascotte/'+pose+'.svg');
   var b=T[lang].bulles[k];$('bulle').textContent=typeof b==='function'?b(s.bons+'/'+s.n,A.bons+'/'+A.n):b;}
-function rendre(){if(!E)return;humeur();rendMoi();rendJour();rendClassement();rendRecents();}
+function rendre(){if(!E)return;humeur();rendMoi();rendJour();rendClassement();rendHistorique();rendRecents();}
 function charger(){return api('etat').then(function(o){if(o&&o.ok){E=o;rendre();}else $('jour').innerHTML='<p class="note">'+esc(err(o&&o.erreur))+'</p>';});}
 document.addEventListener('click',function(ev){var x=ev.target.closest('.duo button');if(!x||x.disabled)return;
   var uid=x.getAttribute('data-uid'),c=x.getAttribute('data-c'),m=E.matchs.find(function(y){return y.uid===uid;});if(!m)return;

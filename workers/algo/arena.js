@@ -290,7 +290,7 @@ async function tousLesJoueurs(env) {
 export async function classement(env, maintenant = Date.now(), forcer = false, mois = moisParis(maintenant), lireTermines = null) {
   const c = await lireJson(env, 'arena/classement.json');
   if (!forcer && c && c.mois === mois && maintenant - Date.parse(c.le) < CACHE_MIN * 60e3) return c;
-  const { passes } = await lireDefi(env, lireTermines);
+  const { passes } = await lireDefi(env, lireTermines, maintenant);   // 601 : la même heure partout (mois passés compris)
   const J = await tousLesJoueurs(env);
   const r = { le: new Date(maintenant).toISOString(), ...classer(J, passes, mois) };
   if (mois === moisParis(maintenant)) await ecrireJson(env, 'arena/classement.json', r);
@@ -349,7 +349,9 @@ export async function apiArena(req, env, url, lireTermines = null) {
       .map(([u_, x]) => ({ uid: u_, sport: x.sport || 'tennis', home: x.home, away: x.away, tournoi: x.tournoi, jour: x.jour, gagnant: x.gagnant || null, algo: x.algo || null,
         p_home: x.p_home ?? null, annule: !!x.annule, ...(j && j.choix && j.choix[u_] ? { choix: j.choix[u_].c } : {}), ...(F[u_] ? { foule: F[u_] } : {}) }));
     const c = await classement(env, maintenant, false, moisParis(maintenant), lireTermines);
-    return rep({ ok: true, jour: d.jour, matchs, recents, classement: vuePublique(c),
+    let H = null;
+    try { H = await historiqueMois(env, maintenant, lireTermines); } catch (e) { H = null; }   // 601 : jamais bloquant
+    return rep({ ok: true, jour: d.jour, matchs, recents, classement: vuePublique(c), historique: vueHistorique(H, u && u.id),
       moi: u ? { verifie: !!u.verifie, pseudo: (j && j.pseudo) || pseudoParDefaut(u.id), mois: noter((j && j.choix) || {}, d.passes, mois),
         serie: serie((j && j.choix) || {}, d.passes), inscrit: !!(j && j.cree), badges: badges(j || {}, d.passes),   // 573
         rang: (c.joueurs.find((x) => x.id === u.id) || {}).rang || null } : null });
@@ -407,11 +409,55 @@ export async function gagnantDuMois(env, maintenant = Date.now()) {
   if (await lireJson(env, k)) return null;
   const c = await classement(env, maintenant, true, mois);
   const g = c.gagnant, u = g ? await lire(env, g.id) : null;
-  await ecrireJson(env, k, { mois, le: new Date(maintenant).toISOString(), gagnant: g, algo: c.algo, joueurs: c.joueurs.length, battent: c.battent });
+  await ecrireJson(env, k, { mois, le: new Date(maintenant).toISOString(), gagnant: g, ...archiveMois(c) });   // 601 : tout le classement
   await alerteAdmin(env, g
     ? `🏟️ Arena · ${mois} : ${g.pseudo} a battu l'algo (${c.joueurs.find((x) => x.id === g.id).bons}/${c.joueurs.find((x) => x.id === g.id).n} contre ${c.joueurs.find((x) => x.id === g.id).algo} pour l'algo). Lot à donner : ${g.plus ? '+1 semaine sur son accès Plus' : '1 semaine d’accès Plus'} (Donner un accès)`
     : `🏟️ Arena · ${mois} : personne n'a battu l'algo (${c.joueurs.length} joueur(s) classé(s), algo ${c.algo.bons}/${c.algo.n}).`, u ? u.email : undefined);
   return c;
+}
+
+// --------------------------------------------------------------------------------------------- 601 : les mois passés
+// 01/12/2026 (Lucas : « l'historique de chaque mois, par exemple novembre 7/8 »). Le classement de chaque mois écoulé est
+// archivé avec le gagnant (arena/gagnants/AAAA-MM.json) : l'algo, le podium, et le score de chaque joueur (privé : chacun
+// ne reçoit que le sien). Une archive d'avant 601 est complétée une fois, tant que ses matchs sont encore dans le défi.
+export const HISTO_MOIS = 12, HISTO_CACHE_MIN = 60;
+export function archiveMois(c) {
+  const scores = {};
+  for (const x of [...(c.joueurs || []), ...(c.course || [])]) if (x.id) scores[x.id] = { n: x.n, bons: x.bons, algo: x.algo, rang: x.rang || null };
+  return { algo: c.algo, joueurs: (c.joueurs || []).length, battent: c.battent || 0, en_course: c.en_course || 0, classement: vuePublique(c), scores };
+}
+export async function historiqueMois(env, maintenant = Date.now(), lireTermines = null) {
+  const h = await lireJson(env, 'arena/historique.json'), courant = moisParis(maintenant);
+  if (h && h.courant === courant && maintenant - Date.parse(h.le) < HISTO_CACHE_MIN * 60e3) return h;
+  const cles = []; let cursor;
+  do {
+    const l = await env.COFFRE.list({ prefix: 'arena/gagnants/', cursor });
+    for (const o of l.objects || []) cles.push(o.key);
+    cursor = l.truncated ? l.cursor : undefined;
+  } while (cursor);
+  const mois = [];
+  for (const k of cles.filter((x) => /\/\d{4}-\d\d\.json$/.test(x)).sort().reverse()) {
+    let a = await lireJson(env, k);
+    if (!a || !a.mois || a.mois >= courant) continue;
+    if (!a.classement) {
+      try {
+        const c = await classement(env, maintenant, true, a.mois, lireTermines);
+        if (c.algo && c.algo.n) { a = { ...a, ...archiveMois(c), gagnant: a.gagnant || null }; await ecrireJson(env, k, a); }
+      } catch (e) { /* on montrera l'archive telle quelle */ }
+    }
+    mois.push(a);
+    if (mois.length >= HISTO_MOIS) break;
+  }
+  const r = { le: new Date(maintenant).toISOString(), courant, mois };
+  await ecrireJson(env, 'arena/historique.json', r);
+  return r;
+}
+// ce que reçoit la page : le podium public, et le score du seul joueur connecté
+export function vueHistorique(H, id) {
+  return (H && H.mois || []).map((a) => ({ mois: a.mois, algo: a.algo || { n: 0, bons: 0, pct: null }, joueurs: a.joueurs || 0, battent: a.battent || 0,
+    gagnant: a.gagnant ? a.gagnant.pseudo : null,
+    podium: ((a.classement || {}).joueurs || []).slice(0, 3).map(({ rang, pseudo, bons, n, bat }) => ({ rang, pseudo, bons, n, bat: !!bat })),
+    ...(id && a.scores && a.scores[id] ? { moi: a.scores[id] } : {}) }));
 }
 
 // --------------------------------------------------------------------------------------------- 558 : chaque matin
