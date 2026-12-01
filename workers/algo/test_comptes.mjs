@@ -94,8 +94,8 @@ test('mot de passe oublié : lien d’une heure, à usage unique, ferme les anci
   // l'envoi suivant attend 2 minutes : on recule l'horloge du compte
   for (const [k, v] of C.m) if (k.startsWith('comptes/u/')) C.m.set(k, JSON.stringify({ ...JSON.parse(v), dernier_mail: 0 }));
   await worker.fetch(post('/compte/api/oubli', { email: 'bob@exemple.fr' }), env);
-  assert.equal(mails.length, 2);
-  const jeton = lienDe(mails[1], 'reinit');
+  assert.equal(mails.length, 3);                                   // 621 : + l'e-mail de bienvenue à la confirmation
+  const jeton = lienDe(mails[2], 'reinit');
   assert.equal((await worker.fetch(post('/compte/api/reinit', { jeton, mdp: 'court' }), env)).status, 400);
   r = await worker.fetch(post('/compte/api/reinit', { jeton, mdp: 'nouveaumdp1' }), env);
   assert.equal(r.status, 200);
@@ -273,10 +273,11 @@ test('474 : les 100 premiers comptes confirmés sont fondateurs, automatiquement
   assert.equal(o.compte.fondateur_place, 1);                    // rien à réserver
   assert.match(o.compte.fondateur, /^\d{4}-\d{2}-\d{2}T/);
   assert.match(o.compte.reference, /^GSA-[0-9A-F]{6}$/);
-  assert.equal(mails.length, 1);                                // pas d'e-mail de réservation
+  assert.equal(mails.length, 2);                                // pas d'e-mail de réservation (621 : la bienvenue seule)
+  assert.match(mails[1].subject, /Bienvenue sur Game Set Algo/);
   // un second compte prend la place 2 ; la place du premier ne bouge jamais
   await worker.fetch(post('/compte/api/inscription', { email: 'h2@exemple.fr', mdp: 'motdepasse1' }), env);
-  const c2 = cookie(await worker.fetch(post('/compte/api/verifier', { jeton: lienDe(mails[1], 'verifier') }), env));
+  const c2 = cookie(await worker.fetch(post('/compte/api/verifier', { jeton: lienDe(mails[2], 'verifier') }), env));
   env.VIREMENT = JSON.stringify({ titulaire: 'Game Set Algo', iban: 'FR76 0000' });
   let moi = await (await worker.fetch(get('/compte/api/moi', { Cookie: c2 }), env)).json();
   assert.equal(moi.compte.fondateur_place, 2);
