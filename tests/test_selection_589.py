@@ -44,7 +44,7 @@ def test_victoire_garde_fou_pinnacle_et_bande():
     R = _R()
     doc = {'matchs': [_m('a', 'Ana A', 'Bob B', 0.60), _m('b', 'Cid C', 'Dan D', 0.62), _m('c', 'Eva E', 'Fay F', 0.58),
                       _m('d', 'Gus G', 'Hal H', 0.61, fiabilite={'niveau': 'fragile'}), _m('e', 'Ivy I', 'Joy J', 0.64, verrou=True)]}
-    closing = {'1': _closing('Ana A', 'Bob B', 1.62, 2.40),            # même favori, prix dans la bande : gardé
+    closing = {'1': _closing('Ana A', 'Bob B', 1.60, 2.45),            # même favori, prix dans la bande, algo ≤ Pinnacle (609) : gardé
                '2': _closing('Cid C', 'Dan D', 2.10, 1.75),            # Pinnacle a l'autre favori : écarté
                '3': _closing('Eva E', 'Fay F', 1.30, 3.80)}            # cote 1,30 : hors bande
     S = SD.selectionner(doc, R, closing, T0)
@@ -64,8 +64,9 @@ def test_peu_de_matchs_exclu_et_jeux_aces_dans_la_bande():
 def test_combine_deux_matchs_cote_vers_2():
     R = _R()
     doc = {'matchs': [_m('a', 'Ana A', 'Bob B', 0.72, lignes_algo={}, feuille_prevue=None),
-                      _m('b', 'Cid C', 'Dan D', 0.73, lignes_algo={}, feuille_prevue=None)]}
-    closing = {'1': _closing('Ana A', 'Bob B', 1.36, 3.40), '2': _closing('Cid C', 'Dan D', 1.36, 3.40)}
+                      _m('b', 'Cid C', 'Dan D', 0.72, lignes_algo={}, feuille_prevue=None)]}
+    # 609 : Pinnacle ≈ 72,5 %, au-dessus de l'algo (72 %) : les jambes Victoire restent possibles
+    closing = {'1': _closing('Ana A', 'Bob B', 1.35, 3.55), '2': _closing('Cid C', 'Dan D', 1.35, 3.55)}
     c = SD.selectionner(doc, R, closing, T0)['combine']
     assert c and {x['uid'] for x in c['jambes']} <= {'a', 'b'} and len({x['uid'] for x in c['jambes']}) == 2
     assert 1.85 <= c['cote_juste'] <= 2.3
