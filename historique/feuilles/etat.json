@@ -1,17 +1,33 @@
 {
  "dernier_passage": {
-  "arret": "budget du passage atteint (3000 requêtes)",
+  "arret": "quota restant 8997 ≤ réserve 9000",
   "codes": {
-   "200": 2999,
-   "204": 1
+   "200": 75
   },
   "debut": "2018-01-01",
   "fin": "2026-05-31",
-  "le": "2026-12-01T10:22:24+00:00",
-  "quota_restant": 11145,
-  "requetes": 3000
+  "le": "2026-12-01T10:43:08+00:00",
+  "quota_restant": 8997,
+  "requetes": 75
  },
  "jours": {
+  "2024-07-28": {
+   "a_reessayer": 0,
+   "avec_stats": 67,
+   "categories": {
+    "ATP": {
+     "avec_stats": 35,
+     "matchs": 35
+    },
+    "WTA": {
+     "avec_stats": 32,
+     "matchs": 32
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-01T10:42:44+00:00",
+   "matchs": 67
+  },
   "2024-07-29": {
    "a_reessayer": 0,
    "avec_stats": 37,
@@ -10596,8 +10612,8 @@
   }
  },
  "total": {
-  "avec_stats": 14153,
-  "jours": 672,
-  "matchs": 14257
+  "avec_stats": 14220,
+  "jours": 673,
+  "matchs": 14324
  }
 }
