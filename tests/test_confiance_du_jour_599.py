@@ -47,13 +47,18 @@ def test_vue_etats_textes_et_historique():
                                         'conclusion_possible': False}}, True, [hier, _S()], RES, {}, T)
     assert V['figee'] and V['titre'].startswith("🎯 Sélection privée de l'algo — 01/12")
     vic, jeux, aces, comb = V['blocs']
-    assert vic['lignes'][0]['etat'] == 'ok' and 'Pinnacle 1,76 (54 % sans marge)' in vic['lignes'][0]['details']
+    assert vic['lignes'][0]['etat'] == 'ok' and 'Pinnacle 1,76 · 54 % sans marge' in vic['lignes'][0]['chips']
+    assert vic['lignes'][0]['jauge'] == {'pct': 61, 'texte': '61 %', 'legende': 'réussite'} and vic['compte'] == '1 choix'
     assert jeux['lignes'][0]['etat'] == 'attente' and aces['vide'] and not aces['lignes']
     assert [l['etat'] for l in comb['lignes']] == ['ok', 'attente'] and comb['etat'] == 'attente'
-    assert comb['pied'].startswith('→ réussite 64 % · cote juste 1,56')
-    assert V['suivi'][0].startswith('victoire : 2/3') and "rien n'est conclu avant 30" in V['suivi'][0]
+    assert comb['total']['texte'] == '64 %' and comb['total']['valeur'] == 'cote juste 1,56' and comb['combine']
+    assert [r['texte'] for r in V['resume']] == ['1 réussi', '2 à venir']             # victoire réussie ; jeux et combiné à venir
+    sv = V['suivi'][0]
+    assert sv['score'] == '2/3' and sv['reel'] == 66.7 and sv['annonce'] == 60.0 and sv['clv'] == 'CLV +1,50 %'
+    assert sv['note'] == '3/30 avant de conclure'
     assert len(V['historique']) == 1 and V['historique'][0]['jour'] == '30/11'          # aujourd'hui exclu
-    assert V['historique'][0]['resume'] == '1/1 passés · 1 non jugés'
+    hj = V['historique'][0]
+    assert hj['resume'] == '1/1 réussis · 1 non jugés' and (hj['ok'], hj['ko'], hj['nul'], hj['score']) == (1, 0, 1, '1/1')
 
 
 def test_publier_vue_montre_la_selection_figee():
