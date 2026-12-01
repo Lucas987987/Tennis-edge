@@ -216,6 +216,9 @@ class V61Tests(unittest.TestCase):
         self.assertEqual(len(at_deadline["candidates"][0]["scheduled_checkpoints_utc"]), 3)
 
     def test_complete_synthetic_audit_archive_and_discovery_flow(self):
+        # 615 (01/12/2026) : l'instant de gel était écrit en dur (le 01/12/2026 à 18 h UTC) ; le rapport d'audit
+        # synthétique est daté de maintenant, donc le test cassait dès cette heure-là. Gel = juste après maintenant.
+        GEL = dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=1)
         self.make_historical_sources()
         legacy_v4 = self.lab / "registry/candidates.jsonl"
         strict_v6_path = self.lab / "registry/bookmakers_sets_v6.jsonl"
@@ -268,9 +271,7 @@ class V61Tests(unittest.TestCase):
         with mock.patch.object(watch.subprocess, "run", return_value=mock.Mock(
             stdout="synthetic-source-commit\n",
         )):
-            frozen = watch.discover(self.root, dt.datetime.fromisoformat(
-                "2026-12-01T18:00:00+00:00",
-            ), self.ledger)
+            frozen = watch.discover(self.root, GEL, self.ledger)
         self.assertGreater(len(frozen), 0)
         self.assertTrue(all(
             record["historical_context"]["status"].startswith("descriptif")
@@ -282,19 +283,17 @@ class V61Tests(unittest.TestCase):
         with mock.patch.object(strict_v6.subprocess, "run", return_value=mock.Mock(
             stdout="synthetic-source-commit\n",
         )):
-            strict_v6.freeze(public_discovery, dt.datetime.fromisoformat(
-                "2026-12-01T18:00:00+00:00",
-            ), strict_v6_path, self.root)
+            strict_v6.freeze(public_discovery, GEL, strict_v6_path, self.root)
         strict_records = strict_v6.read_ledger(strict_v6_path)
         strict_report = strict_v6.evaluate(
-            strict_records, rows, dt.datetime.fromisoformat("2026-12-01T18:00:00+00:00"),
+            strict_records, rows, GEL,
         )
         strict_v6._write_report(
             self.lab / "live/bookmakers_sets_prospective.json", strict_report,
         )
         report = watch.evaluate(
             watch.read_ledger(self.ledger), rows,
-            dt.datetime.fromisoformat("2026-12-01T18:00:00+00:00"),
+            GEL,
         )
         watch._write_report(self.lab / "live/candidate_watch_v61_prospective.json", report)
         self.assertEqual(report["total_frozen"], len(frozen))
