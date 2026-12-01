@@ -60,8 +60,12 @@ export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donne
   '/plus-ou-moins': 'plus-ou-moins.html', '/en/plus-ou-moins': 'plus-ou-moins.html', '/plus-ou-moins.html': 'plus-ou-moins.html',
   '/algo-smash': 'algo-smash.html', '/en/algo-smash': 'algo-smash.html', '/algo-smash.html': 'algo-smash.html', '/jeu_stats.json': 'jeu_stats.json',
   '/tt_joueurs.json': 'tt_joueurs.json', '/bad_joueurs.json': 'bad_joueurs.json',
-  '/icone-512.png': 'icone-512.png', '/icone-maskable-512.png': 'icone-maskable-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png' };
+  '/icone-512.png': 'icone-512.png', '/icone-maskable-512.png': 'icone-maskable-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png',
+  // 30/11/2026 (paquet 597) : pronostics scellés — les empreintes publiques (scripts/sceau.py, publiées par pages.yml)
+  '/sceaux.json': 'sceaux.json' };
 export const POLICES = /^\/polices\/[a-z0-9-]{3,40}\.woff2$/;
+// 597 : une journée de sceaux révélée (tous ses matchs commencés) : le texte scellé, que chacun peut revérifier
+export const SCEAUX = /^\/sceaux\/20\d\d-\d\d-\d\d\.json\.gz$/;
 // 29/11/2026 (paquet 561) : la mascotte « Algo » (scripts/mascotte.py → algo/mascotte/, publiée par pages.yml)
 export const MASCOTTE = /^\/mascotte\/[a-z]{3,20}\.svg$/;
 // 24/11/2026 (paquet 418) : une page par match terminé et par joueur (scripts/pages_seo.py, publiées par pages.yml)
@@ -79,7 +83,8 @@ export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
 // contient l'empreinte de leur contenu : gardés un an par le navigateur
 export const EMPREINTES = /^\/(app-[0-9a-f]{12}\.js|style-[0-9a-f]{12}\.css)$/;
 const TYPES = { json: 'application/json; charset=utf-8', html: 'text/html; charset=utf-8', png: 'image/png', woff2: 'font/woff2',
-  js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', webmanifest: 'application/manifest+json', svg: 'image/svg+xml' };
+  js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', webmanifest: 'application/manifest+json', svg: 'image/svg+xml',
+  gz: 'application/gzip' };   // 597 : journées de sceaux révélées
 // DOIT correspondre à scripts/coffre.py (SERVIS)
 export const PRIVES = new Set(['h18_signal_log.jsonl', 'h18_signal_state.json', 'h19_signal_log.jsonl',
   'h19_signal_state.json', 'h20_signal_log.jsonl', 'h20_signal_state.json', 'h20.json', 'pronostics.json',
@@ -182,7 +187,7 @@ export const viderRedirections = () => { REDIR = { t: 0, m: null }; };
 
 export async function publique(req, chemin, env) {
   if (chemin in RESERVES) return reserve(req, chemin, env);
-  const f = PUBLICS[chemin] || (POLICES.test(chemin) || EMPREINTES.test(chemin) || MASCOTTE.test(chemin) ? chemin.slice(1) : null)
+  const f = PUBLICS[chemin] || (POLICES.test(chemin) || EMPREINTES.test(chemin) || MASCOTTE.test(chemin) || SCEAUX.test(chemin) ? chemin.slice(1) : null)
     || INDEX_SEO[chemin] || (PAGES_SEO.test(chemin) ? chemin.slice(1) + '.html' : null)
     || (PARTAGE_IMG.test(chemin) ? chemin.slice(1) : null);
   if (!f) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
