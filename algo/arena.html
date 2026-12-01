@@ -52,6 +52,14 @@ footer{color:var(--dim);font-size:.8rem;margin-top:28px}a{color:var(--lien)}
 @media (min-width:640px){.banniere .mascotte{width:150px;height:150px}.banniere h1{font-size:1.75rem}}
 .mascotte{animation:mas-flotte 4.5s ease-in-out infinite}@keyframes mas-flotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){.mascotte{animation:none}}
+/* 01/12/2026 (paquet 621, Lucas : « l'idée est bonne », version sobre, la mascotte en petit) : défie un ami, ta journée */
+.sobre{border-left:3px solid var(--ink)}.sobre h2{margin:0 0 4px}
+.dark{background:var(--ink);color:var(--bg);border-color:transparent;width:100%;font-size:1.02rem;padding:12px}
+.av{display:flex;gap:12px;align-items:flex-start}.av img{width:52px;height:52px;flex:none}
+.vs3{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin:10px 0}.vs3 div{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.vs3 b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums}.vs3 small{color:var(--dim)}.vs3 .moi{border-color:var(--ink)}
+.apercu{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0 10px;white-space:pre-line;font-size:.95rem}
+.recu{display:flex;gap:12px;align-items:center}.recu img{width:76px;height:76px;flex:none}.recu h1{margin:0;font-size:1.4rem}
 </style>
 </head>
 <body>
@@ -59,9 +67,12 @@ footer{color:var(--dim);font-size:.8rem;margin-top:28px}a{color:var(--lien)}
 <header><a class="marque" href="/" id="l-acc"><img src="/mascotte/logo.svg" alt="" width="28" height="28" style="width:2em;height:2em;margin:-.4em -.15em -.4em -.3em;flex:none;vertical-align:middle">Game Set Algo</a><span class="nav"><a class="btn" href="/" id="b-ret"></a><button class="btn" id="b-lang" type="button">EN</button></span></header>
 <div class="banniere"><img class="mascotte" id="mas" src="/mascotte/hero.svg" alt="" width="150" height="150">
 <div><p class="kicker" id="kicker"></p><h1 id="titre"></h1><p class="sub" id="intro"></p><p class="bulle" id="bulle" role="status"></p></div></div>
+<div class="panel sobre" id="defi-recu" hidden></div>
 <div class="panel" id="moi"></div>
 <h2 id="h-jour"></h2>
 <div class="panel" id="jour"><p class="note">…</p></div>
+<div class="panel sobre" id="defier" hidden></div>
+<div class="panel sobre" id="journee" hidden></div>
 <h2 id="h-class"></h2>
 <div class="panel" id="classement"><p class="note">…</p></div>
 <h2 id="h-hist" hidden></h2>
@@ -96,6 +107,14 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   foule:function(ph,h,pa,a,n){return 'Les joueurs : '+ph+' % '+h+' · '+pa+' % '+a+' ('+n+' vote'+(n>1?'s':'')+')';},fouleAlgo:"Le choix de l'algo apparaît au début du match.",
   fouleRes:function(p,nom){return 'Les joueurs : '+p+' % '+nom;},fouleEgal:'Les joueurs : 50/50',provisoire:'résultat en direct',serieMoi:function(n){return '🔥 '+n+' bons choix de suite !';},
   err:{connexion:'Connecte-toi pour jouer.',non_verifie:"Confirme d'abord ton adresse e-mail.",commence:'Trop tard : le match a commencé.',pseudo:'Pseudo : 3 à 20 lettres ou chiffres.',defaut:'Erreur, réessaie.'},
+  dfT:'Défie un ami',dfTxt:"Envoie le défi : ton ami choisit les mêmes matchs, et ce soir on voit qui de vous deux, ou de l'algo, a vu le plus juste.",
+  dfGo:'Envoyer le défi',dfNote:"S'il crée son compte avec ton lien : une semaine d'accès Plus offerte à chacun.",
+  dfMsg:function(p){return p+" te défie sur les 5 matchs de tennis du jour. Fais mieux que lui, et que l'algo 🎾";},
+  dfCopie:'Lien copié.',jrT:function(d){return 'Ta journée'+(d?' · '+d:'');},jrPart:'Partager ma journée',
+  jrMsg:function(g,b,n,a,d){return g+'\nArena Game Set Algo · '+d+'\nMoi '+b+'/'+n+' · l\'algo '+a+'/'+n+' 🎾\n'+(b>a?"J'ai battu l'algo. Et toi ?":b===a?"À égalité avec l'algo. Et toi ?":"L'algo m'a battu. Et toi ?");},
+  rcK:'Défi reçu',rcT:function(p){return p+' te défie';},rcTxt:"Choisis les vainqueurs des 5 matchs du jour : fais mieux que lui, et que l'algo.",
+  rcGo:'Relever le défi · compte gratuit',rcNote:"3 jours d'accès Plus offerts à la confirmation, plus une semaine grâce au lien de ton ami.",
+  rcOk:function(p){return 'Défi relevé : toi contre '+p+". Ce soir, vos scores du jour s'affichent ici.";},
   pied:"Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Pour être aidé : 09 74 75 13 13 (appel non surtaxé).",
   reglement:["Organisateur : Game Set Algo, l'éditeur indiqué dans les mentions légales du site.",
    "Participation gratuite et sans obligation d'achat, réservée aux personnes majeures, avec un compte confirmé. Un seul compte par personne.",
@@ -130,6 +149,14 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   foule:function(ph,h,pa,a,n){return 'Players: '+ph+'% '+h+' · '+pa+'% '+a+' ('+n+' vote'+(n>1?'s':'')+')';},fouleAlgo:"The algo's pick appears when the match starts.",
   fouleRes:function(p,nom){return 'Players: '+p+'% '+nom;},fouleEgal:'Players: 50/50',provisoire:'live result',serieMoi:function(n){return '🔥 '+n+' right picks in a row!';},
   err:{connexion:'Sign in to play.',non_verifie:'First confirm your email address.',commence:'Too late: the match has started.',pseudo:'Nickname: 3 to 20 letters or digits.',defaut:'Error, try again.'},
+  dfT:'Challenge a friend',dfTxt:'Send the challenge: your friend picks the same matches, and tonight we see which of you, or the algo, called it best.',
+  dfGo:'Send the challenge',dfNote:'If they create their account with your link: one week of Plus access each.',
+  dfMsg:function(p){return p+" challenges you on today's 5 tennis matches. Beat them, and the algo 🎾";},
+  dfCopie:'Link copied.',jrT:function(d){return 'Your day'+(d?' · '+d:'');},jrPart:'Share my day',
+  jrMsg:function(g,b,n,a,d){return g+'\nGame Set Algo Arena · '+d+'\nMe '+b+'/'+n+' · the algo '+a+'/'+n+' 🎾\n'+(b>a?'I beat the algo. Can you?':b===a?'Level with the algo. Can you do better?':'The algo beat me. Can you do better?');},
+  rcK:'Challenge received',rcT:function(p){return p+' challenges you';},rcTxt:"Pick the winners of today's 5 matches: beat them, and the algo.",
+  rcGo:'Take the challenge · free account',rcNote:"3 days of Plus access when you confirm, plus a week thanks to your friend's link.",
+  rcOk:function(p){return 'Challenge accepted: you against '+p+'. Tonight, your scores for the day show up here.';},
   pied:'This site gives no betting advice. Sports betting is forbidden to minors. For help in France: 09 74 75 13 13 (standard rate).',
   reglement:['Organiser: Game Set Algo, the publisher named in the site’s legal notice.',
    'Free entry, no purchase necessary, for adults with a confirmed account. One account per person.',
@@ -232,14 +259,50 @@ function humeur(){var M=E&&E.moi,s=M&&M.verifie&&M.mois,A=(E&&E.classement&&E.cl
   rt=s&&s.n?s.bons/s.n:0,ra=A.n?A.bons/A.n:0,k=!s||!s.n?'attend':!A.n||rt>ra?'battu':rt<ra?'mene':'egal';
   var pose={attend:'hero',mene:'victoire',egal:'analyse',battu:'revanche'}[k];if($('mas').getAttribute('src')!=='/mascotte/'+pose+'.svg')$('mas').setAttribute('src','/mascotte/'+pose+'.svg');
   var b=T[lang].bulles[k];$('bulle').textContent=typeof b==='function'?b(s.bons+'/'+s.n,A.bons+'/'+A.n):b;}
-function rendre(){if(!E)return;humeur();rendMoi();rendJour();rendClassement();rendHistorique();rendRecents();}
+// 621 : défie un ami (lien = code de parrainage), ta journée à partager (grille façon Wordle, jamais les choix)
+var CLE_DEFI='gsa_defi',CLE_PARRAIN='gsa_parrain',CODE=/^[A-HJ-NP-Z2-9]{8}$/,RECU=null;
+function lienDefi(){var c=E&&E.moi&&E.moi.code;return c?'https://gamesetalgo.com/arena?'+(lang==='en'?'lang=en&':'')+'defi='+c:'';}
+function partager(tx,url,z){stat('partage');if(navigator.share){navigator.share({title:'Game Set Algo',text:tx,url:url||undefined}).catch(function(){});return;}
+  if(navigator.clipboard)navigator.clipboard.writeText(tx+(url?' '+url:'')).then(function(){if(z)z.textContent=T[lang].dfCopie;});}
+function rendDefier(){var L=T[lang],M=E.moi,z=$('defier');
+  var ok=!!(M&&M.verifie&&M.code&&E.matchs.some(function(m){return m.choix;})&&E.matchs.some(function(m){return !m.commence;}));
+  z.hidden=!ok;if(!ok)return;
+  z.innerHTML='<div class="av"><img src="/mascotte/smash.svg" alt="" width="52" height="52"><div><h2>'+esc(L.dfT)+'</h2><p class="note" style="margin:0">'+esc(L.dfTxt)+'</p></div></div>'
+    +'<p style="margin:12px 0 0"><button type="button" class="btn dark" id="b-defi">'+esc(L.dfGo)+'</button></p><p class="note" id="df-msg" role="status" style="margin:8px 0 0">'+esc(L.dfNote)+'</p>';
+  $('b-defi').addEventListener('click',function(){stat('arena_defi');partager(L.dfMsg(M.pseudo),lienDefi(),$('df-msg'));});}
+function rendJournee(){var L=T[lang],M=E.moi,z=$('journee'),A=M&&M.aujourdhui;
+  if(!A||!A.n){z.hidden=true;return;}z.hidden=false;
+  var g=A.grille.map(function(x){return x==='b'?'🟩':x==='m'?'🟥':x==='p'?'⬜':'';}).join('');
+  var d=new Date(E.jour+'T12:00:00Z').toLocaleDateString(lang==='fr'?'fr-FR':'en-GB',{day:'numeric',month:'short',timeZone:'Europe/Paris'});
+  var cas='<div class="moi"><small>'+esc(L.toi)+'</small><b>'+A.bons+'/'+A.n+'</b></div>'
+    +(M.rivaux||[]).filter(function(r){return r.n;}).map(function(r){return '<div><small>'+esc(r.pseudo)+'</small><b>'+r.bons+'/'+r.n+'</b></div>';}).join('')
+    +'<div><small>'+esc(L.algo)+'</small><b>'+A.algo+'/'+A.n+'</b></div>';
+  var tx=L.jrMsg(g,A.bons,A.n,A.algo,d),url=lienDefi()||'https://gamesetalgo.com/arena';
+  z.innerHTML='<h2>'+esc(L.jrT(jourTxt(E.jour)))+'</h2><div class="vs3">'+cas+'</div><div class="apercu">'+esc(tx)+'\n'+esc(url.replace('https://',''))+'</div>'
+    +'<button type="button" class="btn dark" id="b-jr">'+esc(L.jrPart)+'</button><p class="note" id="jr-msg" role="status" style="margin:6px 0 0"></p>';
+  $('b-jr').addEventListener('click',function(){stat('arena_journee');partager(tx,url,$('jr-msg'));});}
+function rendRecu(){var L=T[lang],z=$('defi-recu');if(!RECU){z.hidden=true;return;}z.hidden=false;
+  var M=E&&E.moi,img='<img src="/mascotte/hero.svg" alt="" width="76" height="76">';
+  if(RECU.ok){z.innerHTML='<div class="recu">'+img+'<div><p class="kicker" style="color:var(--dim)">'+esc(L.rcK)+'</p><p style="margin:2px 0 0"><b>'+esc(L.rcOk(RECU.pseudo))+'</b></p></div></div>';return;}
+  z.innerHTML='<div class="recu">'+img+'<div><p class="kicker" style="color:var(--dim)">'+esc(L.rcK)+'</p><h1>'+esc(L.rcT(RECU.pseudo))+'</h1><p class="note" style="margin:4px 0 0">'+esc(L.rcTxt)+'</p></div></div>'
+    +(M?'':'<p style="margin:12px 0 0"><a class="btn dark" style="display:block;text-align:center" href="/?parrain='+RECU.code+(lang==='en'?'&lang=en':'')+'">'+esc(L.rcGo)+'</a></p><p class="note" style="margin:8px 0 0">'+esc(L.rcNote)+'</p>');}
+function defiRecu(){var c=String(Q.get('defi')||'').toUpperCase(),x=null;
+  if(CODE.test(c)){try{localStorage.setItem(CLE_DEFI,JSON.stringify({c:c,t:Date.now()}));if(!localStorage.getItem(CLE_PARRAIN))localStorage.setItem(CLE_PARRAIN,JSON.stringify({c:c,t:Date.now()}));}catch(e){}stat('arena_defi_ouvert');}
+  try{x=JSON.parse(localStorage.getItem(CLE_DEFI)||'null');}catch(e){x=null;}
+  if(!x||!CODE.test(x.c)||Date.now()-x.t>7*864e5)return;
+  api('defi?code='+x.c).then(function(o){if(!o||!o.ok)return;
+    RECU={code:x.c,pseudo:o.pseudo};var M=E&&E.moi;
+    if(M&&M.verifie){if(M.code===x.c){RECU=null;try{localStorage.removeItem(CLE_DEFI);}catch(e){}return;}
+      api('defi',{code:x.c}).then(function(r){if(r&&r.ok){RECU.ok=true;try{localStorage.removeItem(CLE_DEFI);}catch(e){}charger();}rendRecu();});}
+    rendRecu();}).catch(function(){});}
+function rendre(){if(!E)return;humeur();rendMoi();rendJour();rendDefier();rendJournee();rendRecu();rendClassement();rendHistorique();rendRecents();}
 function charger(){return api('etat').then(function(o){if(o&&o.ok){E=o;rendre();}else $('jour').innerHTML='<p class="note">'+esc(err(o&&o.erreur))+'</p>';});}
 document.addEventListener('click',function(ev){var x=ev.target.closest('.duo button');if(!x||x.disabled)return;
   var uid=x.getAttribute('data-uid'),c=x.getAttribute('data-c'),m=E.matchs.find(function(y){return y.uid===uid;});if(!m)return;
   var nouveau=m.choix===c?null:c;x.parentNode.querySelectorAll('button').forEach(function(b){b.disabled=true;});
-  api('choix',{uid:uid,c:nouveau}).then(function(o){if(o.ok){m.choix=o.c||undefined;m.foule=o.foule||(o.c?m.foule:undefined);MSG[uid]=o.c?T[lang].enreg:'';stat('arena_choix');}else{MSG[uid]='';if(o.erreur==='commence')m.commence=true;alert(err(o.erreur));}rendJour();});});
+  api('choix',{uid:uid,c:nouveau}).then(function(o){if(o.ok){m.choix=o.c||undefined;m.foule=o.foule||(o.c?m.foule:undefined);MSG[uid]=o.c?T[lang].enreg:'';stat('arena_choix');}else{MSG[uid]='';if(o.erreur==='commence')m.commence=true;alert(err(o.erreur));}rendJour();rendDefier();});});
 $('b-lang').addEventListener('click',function(){lang=lang==='fr'?'en':'fr';try{localStorage.setItem('te_lang',lang);}catch(e){}textes();rendre();});
-textes();charger();stat('arena');
+textes();charger().then(defiRecu);stat('arena');
 setInterval(function(){if(document.visibilityState==='visible')charger();},60000);   // 557 : classement en direct
 })();
 </script>
