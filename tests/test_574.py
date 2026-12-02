@@ -57,7 +57,7 @@ console.log(JSON.stringify([fin.x.score_home.sets, fin.x.score_away.sets, inv.x.
 
 
 def test_relier_et_post_resultat_utilisent_l_archive():
-    assert 'out[m.uid] = corrigerFin(m, {x, inverse:false})' in PAGE and 'out[m.uid] = corrigerFin(m, {x, inverse:true})' in PAGE
+    assert 'out[m.uid] = corrigerFin(m, {x, inverse:false, uid:m.uid})' in PAGE and 'out[m.uid] = corrigerFin(m, {x, inverse:true, uid:m.uid})' in PAGE   # 627 : + uid
     assert "if (!(R && R.gagnant && R.score) && r && st && st.o && st.o.stats && setsValides(" in PAGE
 
 
