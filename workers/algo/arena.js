@@ -24,6 +24,7 @@
 //   recalculé chaque minute au plus, la page se rafraîchit seule ;
 //   FLAMME 🔥 : SERIE_MIN bons choix de suite ou plus (les plus récents, tous mois confondus), à côté du pseudo.
 import { utilisateur, lire, rep, memeOrigine, corps, alerteAdmin, abonne, envoyerMail, cadreMail, MAIL_P, MAIL_LISTE, telegramSite, masquer } from './comptes.js';
+import { concoursVisible, phase as phaseConcours, etatConcours, classerConcours, vueConcours, dansConcours, choisirChampion, cleConcours, texteFinConcours } from './concours.js';   // 630
 
 export const SEUIL = 30, CACHE_MIN = 1, SERIE_MIN = 3, GARDE_J = 120, PSEUDO = /^[\p{L}\p{N} _.\-]{3,20}$/u;
 const jourParis = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
@@ -293,6 +294,13 @@ export async function classement(env, maintenant = Date.now(), forcer = false, m
   const { passes } = await lireDefi(env, lireTermines, maintenant);   // 601 : la même heure partout (mois passés compris)
   const J = await tousLesJoueurs(env);
   const r = { le: new Date(maintenant).toISOString(), ...classer(J, passes, mois) };
+  // 630 : le classement du concours en cours (Open d'Australie…), calculé au même moment sur les mêmes joueurs
+  const C = concoursVisible(maintenant);
+  if (C && phaseConcours(C, maintenant) !== 'avant') {
+    let champions = {};
+    try { champions = ((await lireJson(env, cleConcours(C))) || {}).champions || {}; } catch (e) { champions = {}; }
+    r.concours = classerConcours(J, passes, C, champions);
+  }
   if (mois === moisParis(maintenant)) await ecrireJson(env, 'arena/classement.json', r);
   return r;
 }
@@ -388,7 +396,16 @@ export async function apiArena(req, env, url, lireTermines = null) {
     const c = await classement(env, maintenant, false, moisParis(maintenant), lireTermines);
     let H = null;
     try { H = await historiqueMois(env, maintenant, lireTermines); } catch (e) { H = null; }   // 601 : jamais bloquant
-    return rep({ ok: true, jour: d.jour, matchs, recents, classement: vuePublique(c), historique: vueHistorique(H, u && u.id),
+    let concours = null;                                                // 630 : concours des grands tournois
+    const C = concoursVisible(maintenant);
+    if (C) {
+      try {
+        const { etat, tableau } = await etatConcours(env, C, maintenant);
+        concours = vueConcours(C, etat, tableau, c.concours || null, j, u && u.id, d.passes, maintenant);
+        for (const m of matchs) if (dansConcours(C, { ...m, jour: d.jour })) m.concours = true;
+      } catch (e) { concours = null; }
+    }
+    return rep({ ok: true, jour: d.jour, matchs, recents, classement: vuePublique(c), historique: vueHistorique(H, u && u.id), concours,
       moi: u ? { verifie: !!u.verifie, pseudo: (j && j.pseudo) || pseudoParDefaut(u.id), mois: noter((j && j.choix) || {}, d.passes, mois),
         code: u.verifie ? u.parrain_code || null : null, aujourdhui: noterJour((j && j.choix) || {}, d.matchs, d.passes),   // 621
         rivaux: j ? await rivauxDuJour(env, j, d.matchs, d.passes) : [],
@@ -400,6 +417,12 @@ export async function apiArena(req, env, url, lireTermines = null) {
     if (!id) return rep({ ok: false, erreur: 'code' }, 404);
     const r = await lireJson(env, cleJoueur(id));
     return rep({ ok: true, pseudo: (r && r.pseudo) || pseudoParDefaut(id) });
+  }
+  if (p === 'concours_noms' && req.method === 'GET') {                   // 630 : les 128 de chaque tableau (sans aucun %)
+    const C = concoursVisible(maintenant);
+    if (!C) return rep({ ok: false, erreur: 'concours' }, 404);
+    const { tableau } = await etatConcours(env, C, maintenant);
+    return rep({ ok: true, cle: C.cle, noms: Object.fromEntries(Object.entries(tableau).map(([k, x]) => [k, x.noms])) });
   }
   if (req.method !== 'POST') return rep({ ok: false, erreur: 'methode' }, 405);
   if (!memeOrigine(req)) return rep({ ok: false, erreur: 'origine' }, 403);
@@ -425,6 +448,18 @@ export async function apiArena(req, env, url, lireTermines = null) {
     if (nouveau) await inscrit(env, u, j.pseudo);
     try { await telegramSite(env, `⚔️ Game Set Algo · défi relevé : ${j.pseudo} contre ${(r && r.pseudo) || pseudoParDefaut(id)}`); } catch (e) { /* le jeu continue */ }
     return rep({ ok: true, rival: (r && r.pseudo) || pseudoParDefaut(id) });
+  }
+  if (p === 'champion') {                                                // 630 : le champion désigné avant le tableau final
+    const C = concoursVisible(maintenant);
+    if (!C) return rep({ ok: false, erreur: 'concours' }, 404);
+    const { tableau } = await etatConcours(env, C, maintenant);
+    const err = choisirChampion(j, C, tableau, String(b.circuit || ''), b.nom == null ? null : String(b.nom), maintenant);
+    if (err) return rep({ ok: false, erreur: err }, err === 'ferme' ? 409 : 400);
+    if (!j.pseudo) j.pseudo = pseudoParDefaut(u.id);
+    j.plus = abonne(u);
+    await ecrireJson(env, cleJoueur(u.id), j);
+    if (nouveau) await inscrit(env, u, j.pseudo);
+    return rep({ ok: true, circuit: b.circuit, nom: ((j.concours[C.cle] || {})[b.circuit] || {}).n || null, nouveau });
   }
   if (p === 'pseudo') {
     const ps = String(b.pseudo || '').trim().replace(/\s+/g, ' ');
@@ -572,8 +607,25 @@ export async function quotidienArena(env, maintenant = Date.now(), lireTermines 
       if (t && await telegramSite(env, t)) await ecrireJson(env, cle, { jour: hier, le: new Date(maintenant).toISOString() });
     }
   } catch (e) { /* demain */ }
+  try { await finConcours(env, maintenant); } catch (e) { /* demain */ }   // 630
   void lireTermines;
   return gagnantDuMois(env, maintenant);
+}
+// 630 : après la finale (dans les 3 jours) — classement du concours archivé et gagnant envoyé à Lucas, une seule fois
+export async function finConcours(env, maintenant = Date.now()) {
+  const C = concoursVisible(maintenant);
+  if (!C || phaseConcours(C, maintenant) !== 'fini' || jourParis(maintenant) > jourParis(Date.parse(C.au + 'T12:00:00Z') + 3 * 86400e3)) return null;
+  const k = cleConcours(C), etat = (await lireJson(env, k)) || { cle: C.cle };
+  if (etat.fini) return null;
+  await etatConcours(env, C, maintenant);                                // les champions, si la finale vient d'être jouée
+  const c = await classement(env, maintenant, true, moisParis(maintenant));
+  const cc = c.concours;
+  if (!cc) return null;
+  const e2 = (await lireJson(env, k)) || etat;
+  const g = cc.gagnant, u = g ? await lire(env, g.id) : null;
+  await ecrireJson(env, k, { ...e2, fini: new Date(maintenant).toISOString(), gagnant: g, classement: { algo: cc.algo, joueurs: cc.joueurs.slice(0, 50) } });
+  await alerteAdmin(env, texteFinConcours(C, cc, e2), u ? u.email : undefined);
+  return cc;
 }
 export async function exportFoule(env) {
   const out = []; let cursor;
