@@ -1,0 +1,45 @@
+name: Sonde des tableaux simulés
+
+# 02/12/2026 (paquet 631, Lucas : « le tableau simulé des grands tournois : Grands Chelems + 1000 »). Lit sur Wikipédia
+# l'édition passée (2026 par défaut) de chaque tableau prévu en 2027 (Grands Chelems, 1000 ATP et WTA) et vérifie que la
+# lecture marche : tableaux à 128, 96 (32 exemptés) et 56 (8 exemptés). Le journal n'affiche que des comptes, jamais un
+# nom : « OK », « À VÉRIFIER », « tableau NON LU » ou « page introuvable » pour chaque tableau. Rien n'est écrit.
+
+on:
+  workflow_dispatch:
+    inputs:
+      annee:
+        description: 'Édition à lire (2026 = la saison passée)'
+        required: true
+        default: '2026'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sonde-tableaux
+  cancel-in-progress: true
+
+jobs:
+  sonde:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /simulateur/tableau_tournoi.py
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Lire les tableaux de l'édition passée
+        env:
+          ANNEE: ${{ inputs.annee }}
+        run: |
+          case "${ANNEE}" in 20[0-9][0-9]) ;; *) echo "::error::année invalide"; exit 1 ;; esac
+          python simulateur/tableau_tournoi.py . --sonde "${ANNEE}"
