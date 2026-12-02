@@ -148,6 +148,26 @@ def corriger(dh, da, jeux, sets):
     return nouveau(dh, 0), nouveau(da, 1)
 
 
+# 02/12/2026 (paquet 628, Lucas : Ivanovski-Faurel affichait 9/15 et 13/14 au lieu de 9/14 et 13/15) — sans point par
+# point qui concorde, « serviceGamesTotal » reste celui de TennisApi, réparti à l'envers (±1, en miroir) dans près d'un
+# match sur deux. Jeux de service joués = jeux de service gagnés (« serviceGamesWon ») + breaks subis : on inverse la
+# répartition seulement si l'inverse concorde strictement mieux avec les breaks (le total des deux ne change jamais).
+def miroir_jeux_service(st, dh, da):
+    if not (dh and da):
+        return dh, da
+    wh, wa = _v(st, 'serviceGamesWon', 0), _v(st, 'serviceGamesWon', 2)
+    if wh is None or wa is None:
+        return dh, da
+    sh, sa = dh[8], da[8]
+    ph, pa = dh[6] - dh[7], da[6] - da[7]                      # breaks subis : balles de break subies − sauvées
+
+    def ecart(xh, xa):
+        return abs(xh - wh - ph) + abs(xa - wa - pa)
+    if sa >= wh and sh >= wa and ecart(sa, sh) < ecart(sh, sa):
+        return dh[:8] + (sa,), da[:8] + (sh,)
+    return dh, da
+
+
 def _sets(r):
     return [(a, b) for a, b in zip(r['score_home'].get('sets') or [], r['score_away'].get('sets') or [])
             if a is not None and b is not None]
@@ -342,7 +362,10 @@ def feuille_reelle(r, inverse=False, jeux=None):
     """Feuille lisible (mêmes clés que match_simule.feuille_derivee) pour home puis away, ou None.
     jeux : point par point du match (05/11/2026), pour corriger balles de break, breaks et jeux de service."""
     st = (r.get('stats') or {}).get('ALL') or {}
-    dh, da = corriger(detail(st, 0), detail(st, 2), jeux, _sets(r))
+    d0 = (detail(st, 0), detail(st, 2))
+    dh, da = corriger(d0[0], d0[1], jeux, _sets(r))
+    if (dh, da) == d0:                                         # 628 : pas de point par point qui concorde
+        dh, da = miroir_jeux_service(st, dh, da)
     if not dh or not da:
         return None
     jh = sum(r['score_home'].get('sets') or [])
