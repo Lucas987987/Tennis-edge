@@ -169,3 +169,18 @@ def test_sonde_ne_plante_jamais_636():
     out = f.getvalue()
     assert 'SONDE roland-garros-2027 ATP : OK · 128 places · joueurs lus 128/128 · exemptés 0/0 · vainqueurs lus 127 (cohérents 127) · champion trouvé' in out
     assert 'SONDE us-open-2027 ATP : page trouvée, tableau NON LU' in out
+
+
+def test_nom_complet_lu_dans_le_lien_637():
+    assert TT.nom_equipe("{{flagicon|ITA}} [[Jannik Sinner|J Sinner]]") == ('Jannik Sinner', False)
+    assert TT.nom_equipe("{{flagicon|ITA}} '''[[Jannik Sinner]]'''") == ('Jannik Sinner', True)
+    assert TT.nom_equipe("[[Holger Rune (tennis)|H Rune]]")[0] == 'Holger Rune'
+    # sections en noms abrégés, phase finale en noms complets : tout est cohérent
+    t = page_complete(128)
+    i0 = t.index('{{16TeamBracket')
+    tete, corps = t[:i0], t[i0:]
+    for i in range(128):
+        corps = corps.replace("[[" + nom(i) + "]]", "[[" + nom(i) + "|" + nom(i)[-2:] + "]]")
+    tab = TT.lire_wikitext(tete + corps, 128)
+    g = TT.gagnants_par_place(tab)
+    assert len(g) == 127 and g[(6, 0)] == 0

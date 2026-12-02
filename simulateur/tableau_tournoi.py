@@ -111,7 +111,8 @@ TOURNOIS += [
     _t('pekin-2027', 'WTA 1000 de Pékin 2027', 'Beijing WTA 1000 2027', '2027-09-26', '2027-10-12', 'Hard',
        {'WTA': (96, 'Beijing Women Singles', _f('China Open'))}),
     _t('shanghai-2027', 'Shanghai 2027', 'Shanghai 2027', '2027-10-04', '2027-10-19', 'Hard',
-       {'ATP': (96, 'Shanghai Men Singles', ['2027 Shanghai Masters – Singles', "2027 Shanghai Masters – Men's singles"])}),
+       {'ATP': (96, 'Shanghai Men Singles', ['2027 Shanghai Masters – Singles', "2027 Shanghai Masters – Men's singles",
+                                             '2027 Rolex Shanghai Masters – Singles', "2027 Shanghai Masters (tennis) – Singles"])}),
     _t('wuhan-2027', 'WTA 1000 de Wuhan 2027', 'Wuhan WTA 1000 2027', '2027-10-10', '2027-10-20', 'Hard',
        {'WTA': (56, 'Wuhan Women Singles', ['2027 Wuhan Open – Singles', "2027 Wuhan Open – Women's singles"])}),
     _t('paris-2027', 'Paris 2027', 'Paris Masters 2027', '2027-10-30', '2027-11-09', 'Hard',
@@ -154,8 +155,11 @@ def nom_equipe(v):
     gras = "'''" in v
     liens = re.findall(r'\[\[([^\]|]+)(?:\|([^\]]+))?\]\]', v)
     if liens:
+        # 637 (sonde 2026 : 15 vainqueurs de la phase finale rejetés sur chaque tableau) — Wikipédia écrit souvent
+        # « [[Jannik Sinner|J Sinner]] » dans les sections et « [[Jannik Sinner]] » dans la phase finale : on lit la
+        # cible du lien (le nom complet, le même partout), et non le texte affiché.
         cible, montre = liens[-1]
-        nom = montre or re.sub(r'\s*\(.*?\)\s*$', '', cible)
+        nom = re.sub(r'\s*\(.*?\)\s*$', '', cible).replace('_', ' ').strip() or montre
     else:
         nom = re.sub(r'\{\{[^{}]*\}\}', '', v)
     nom = re.sub(r"'{2,}", '', nom)
@@ -628,7 +632,11 @@ def sonde(racine, annee='2026', tournois=None):
                 print(f"SONDE {t['cle']} {c} : page introuvable")
                 continue
             if not lu:
-                print(f"SONDE {t['cle']} {c} : page trouvée, tableau NON LU (sections de 16 ou phase finale absentes)")
+                mods = {}
+                for n_, _ in _modeles(x):
+                    mods[n_] = mods.get(n_, 0) + 1
+                vu = ', '.join(f"{v}×{k}" for k, v in sorted(mods.items(), reverse=True)) or 'aucun'
+                print(f"SONDE {t['cle']} {c} : page trouvée, tableau NON LU (attendu {N // 16}×16 et 1×8 ; modèles vus : {vu})")
                 continue
             try:
                 gag = gagnants_par_place(lu)
