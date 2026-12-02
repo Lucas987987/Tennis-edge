@@ -69,6 +69,7 @@ footer{color:var(--dim);font-size:.8rem;margin-top:28px}a{color:var(--lien)}
 <div><p class="kicker" id="kicker"></p><h1 id="titre"></h1><p class="sub" id="intro"></p><p class="bulle" id="bulle" role="status"></p></div></div>
 <div class="panel sobre" id="defi-recu" hidden></div>
 <div class="panel" id="moi"></div>
+<div class="panel sobre" id="concours" hidden></div>
 <h2 id="h-jour"></h2>
 <div class="panel" id="jour"><p class="note">…</p></div>
 <div class="panel sobre" id="defier" hidden></div>
@@ -106,7 +107,7 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
     serie10:['🎯','10 bons choix de suite','Enchaîne 10 bons choix'],pom20:['🧩','Série de 20 à « Plus ou moins ? »','Fais une série de 20 au jeu « Plus ou moins ? »'],smash100:['💥','100 points à « Algo Smash »','Marque 100 points à « Algo Smash »']},
   foule:function(ph,h,pa,a,n){return 'Les joueurs : '+ph+' % '+h+' · '+pa+' % '+a+' ('+n+' vote'+(n>1?'s':'')+')';},fouleAlgo:"Le choix de l'algo apparaît au début du match.",
   fouleRes:function(p,nom){return 'Les joueurs : '+p+' % '+nom;},fouleEgal:'Les joueurs : 50/50',provisoire:'résultat en direct',serieMoi:function(n){return '🔥 '+n+' bons choix de suite !';},
-  err:{connexion:'Connecte-toi pour jouer.',non_verifie:"Confirme d'abord ton adresse e-mail.",commence:'Trop tard : le match a commencé.',pseudo:'Pseudo : 3 à 20 lettres ou chiffres.',defaut:'Erreur, réessaie.'},
+  err:{connexion:'Connecte-toi pour jouer.',non_verifie:"Confirme d'abord ton adresse e-mail.",commence:'Trop tard : le match a commencé.',pseudo:'Pseudo : 3 à 20 lettres ou chiffres.',ferme:'Trop tard : les champions sont verrouillés.',nom:'Ce joueur n’est pas dans le tableau.',defaut:'Erreur, réessaie.'},
   dfT:'Défie un ami',dfTxt:"Envoie le défi : ton ami choisit les mêmes matchs, et ce soir on voit qui de vous deux, ou de l'algo, a vu le plus juste.",
   dfGo:'Envoyer le défi',dfNote:"S'il crée son compte avec ton lien : une semaine d'accès Plus offerte à chacun.",
   dfMsg:function(p){return p+" te défie sur les 5 matchs de tennis du jour. Fais mieux que lui, et que l'algo 🎾";},
@@ -148,7 +149,7 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
     serie10:['🎯','10 right picks in a row','Get 10 right picks in a row'],pom20:['🧩','Streak of 20 in “Higher or lower?”','Hit a streak of 20 in “Higher or lower?”'],smash100:['💥','100 points in “Algo Smash”','Score 100 points in “Algo Smash”']},
   foule:function(ph,h,pa,a,n){return 'Players: '+ph+'% '+h+' · '+pa+'% '+a+' ('+n+' vote'+(n>1?'s':'')+')';},fouleAlgo:"The algo's pick appears when the match starts.",
   fouleRes:function(p,nom){return 'Players: '+p+'% '+nom;},fouleEgal:'Players: 50/50',provisoire:'live result',serieMoi:function(n){return '🔥 '+n+' right picks in a row!';},
-  err:{connexion:'Sign in to play.',non_verifie:'First confirm your email address.',commence:'Too late: the match has started.',pseudo:'Nickname: 3 to 20 letters or digits.',defaut:'Error, try again.'},
+  err:{connexion:'Sign in to play.',non_verifie:'First confirm your email address.',commence:'Too late: the match has started.',pseudo:'Nickname: 3 to 20 letters or digits.',ferme:'Too late: champion picks are locked.',nom:'This player is not in the draw.',defaut:'Error, try again.'},
   dfT:'Challenge a friend',dfTxt:'Send the challenge: your friend picks the same matches, and tonight we see which of you, or the algo, called it best.',
   dfGo:'Send the challenge',dfNote:'If they create their account with your link: one week of Plus access each.',
   dfMsg:function(p){return p+" challenges you on today's 5 tennis matches. Beat them, and the algo 🎾";},
@@ -225,7 +226,7 @@ function ligne(m){var L=T[lang],h=m.home,a=m.away,joue=!!E.moi&&E.moi.verifie,bl
     res='<p class="res">'+esc(L.gagne(w,m.score))+(m.provisoire?' <small class="note">· '+esc(L.provisoire)+'</small>':'')+'<br>'+esc(L.toi)+' : '+(m.choix?(m.choix===m.gagnant?L.bon:L.mauvais):esc(L.pasChoisi))+' · '+esc(L.algo)+' ('+esc(al)+(typeof m.p_home==='number'?', '+pc(m.algo==='home'?m.p_home:1-m.p_home)+(lang==='fr'?' %':'%'):'')+') : '+(m.algo===m.gagnant?L.bon:L.mauvais)+'</p>';}
   else if(m.commence)res='<p class="res">'+esc(L.verrou)+(typeof m.p_home==='number'?' · '+esc(L.algoP(m.p_home>=.5?h:a,pc(m.p_home>=.5?m.p_home:1-m.p_home))):'')+'</p>';
   else if(MSG[m.uid])res='<p class="res ok">'+esc(MSG[m.uid])+'</p>';
-  var ico=m.sport==='tt'?'🏓 ':m.sport==='bad'?'🏸 ':'🎾 ',circ=m.sport==='tt'?(lang==='fr'&&m.circuit==='Poland'?'Pologne':m.circuit):m.circuit==='CH'?'Challenger':m.circuit;   // 559
+  var ico=(m.concours?'🏆 ':'')+(m.sport==='tt'?'🏓 ':m.sport==='bad'?'🏸 ':'🎾 '),circ=m.sport==='tt'?(lang==='fr'&&m.circuit==='Poland'?'Pologne':m.circuit):m.circuit==='CH'?'Challenger':m.circuit;   // 559
   return '<div class="m"><div class="t">'+ico+esc(m.tournoi||'')+(circ?' · '+esc(circ):'')+' · '+esc(heure(m.debut))+'</div><div class="duo">'+b('home',h)+b('away',a)+'</div>'+res+fouleTxt(m,!!m.gagnant)+lienMatch(m)+'</div>';}
 function rendJour(){var L=T[lang];$('h-jour').textContent=L.jour(jourTxt(E.jour));
   $('jour').innerHTML=E.matchs.length?(E.moi&&E.moi.verifie&&E.matchs.some(function(m){return !m.commence;})?'<p class="note" style="margin:0 0 4px">'+esc(L.choisis)+'</p>':'')+E.matchs.map(ligne).join(''):'<p class="note" style="margin:0">'+esc(L.vide)+'</p>';}
@@ -295,7 +296,66 @@ function defiRecu(){var c=String(Q.get('defi')||'').toUpperCase(),x=null;
     if(M&&M.verifie){if(M.code===x.c){RECU=null;try{localStorage.removeItem(CLE_DEFI);}catch(e){}return;}
       api('defi',{code:x.c}).then(function(r){if(r&&r.ok){RECU.ok=true;try{localStorage.removeItem(CLE_DEFI);}catch(e){}charger();}rendRecu();});}
     rendRecu();}).catch(function(){});}
-function rendre(){if(!E)return;humeur();rendMoi();rendJour();rendDefier();rendJournee();rendRecu();rendClassement();rendHistorique();rendRecents();}
+// 630 (Lucas : « concours Open d'Australie : défi 100 % AO + champion, 1 mois de Plus au 1er ») — le concours du grand
+// tournoi : annonce, choix des champions (dès que le tableau est connu, jusqu'au premier match), classement du concours.
+var CT={fr:{k:'Concours',sub:function(C){return 'Du '+jc(C.du)+' au '+jc(C.au)+' · '+C.lot.fr+' à gagner';},
+  avant:"Pendant tout le tableau final, les matchs du défi du jour sont pris à ce tournoi. Un classement spécial ne compte que ces matchs : le premier qui bat l'algo gagne le lot.",
+  cours:"Le concours est en cours : les matchs du tournoi portent le signe 🏆 dans les matchs du jour.",fini:'Le concours est terminé.',
+  champ_t:'Bonus : tes champions',champ_s:function(l){return 'Choisis le vainqueur de chaque tableau avant le premier match ('+l+'). Chaque champion trouvé départage les ex æquo.';},
+  champ_att:"Le choix des champions ouvre dès que le tableau est connu (vers le 15 janvier).",champ_ferme:'Choix des champions verrouillés.',
+  choisir:'— choisir —',enreg:'Enregistrer',ok:'Champion enregistré.',algo:function(n){return "L'algo : "+n;},toi:function(n){return 'Toi : '+n;},
+  vainq:function(c,n){return c+' : '+n;},trouve:'✅ trouvé',rate:'❌',
+  class_t:'Classement du concours',moi:function(s){return s.n?'Toi : '+s.bons+'/'+s.n+' · l’algo : '+s.algo+'/'+s.n:'Toi : pas encore de choix jugé dans le concours.';},
+  tete:['#','Joueur','Bons','%','vs algo','🏆'],personne:function(s){return 'Pas encore de joueur classé (il faut '+s+' choix jugés sur les matchs du tournoi).';},
+  connecte:'Crée ton compte gratuit pour participer.',
+  regl:['Pendant le tableau final (heure de Paris), les matchs du défi du jour sont d’abord pris à ce tournoi, par la règle habituelle (les plus belles affiches selon l’Elo), puis complétés par d’autres matchs s’il en manque.',
+   'Le classement du concours ne compte que les matchs du tournoi, avec les règles du classement du mois : au moins 30 choix jugés, puis le % de bons choix, le nombre de bons choix, les champions trouvés et le nombre de choix.',
+   "Lot : le premier du classement du concours qui a plus de bons choix que l'algo sur les mêmes matchs gagne 1 mois d'accès Plus (un abonné reçoit un mois en plus). Si personne ne bat l'algo, il n'y a pas de lot. Le lot n'est ni échangeable ni remboursable ; il est donné dans les 7 jours suivant la finale et le gagnant est prévenu par e-mail.",
+   "Champions : chaque joueur peut désigner le vainqueur des deux tableaux dès que le tableau est connu, jusqu'au premier match du tableau final (heure du serveur). L'algo désigne le joueur à qui il donne le plus de chances de titre, figé au même moment.",
+   "Gratuit, sans mise, sans obligation d'achat : ce n'est pas un pari. Le classement du mois et son lot continuent comme d'habitude."],regl_t:'Règlement du concours'},
+ en:{k:'Contest',sub:function(C){return jc(C.du)+' to '+jc(C.au)+' · '+C.lot.en+' to win';},
+  avant:"Throughout the main draw, the daily challenge matches come from this tournament. A special ranking counts only those matches: the first to beat the algo wins the prize.",
+  cours:'The contest is on: tournament matches carry the 🏆 sign in today’s matches.',fini:'The contest is over.',
+  champ_t:'Bonus: your champions',champ_s:function(l){return 'Pick the winner of each draw before the first match ('+l+'). Each champion you get right breaks ties.';},
+  champ_att:'Champion picks open as soon as the draw is out (around 15 January).',champ_ferme:'Champion picks are locked.',
+  choisir:'— pick —',enreg:'Save',ok:'Champion saved.',algo:function(n){return 'The algo: '+n;},toi:function(n){return 'You: '+n;},
+  vainq:function(c,n){return c+': '+n;},trouve:'✅ right',rate:'❌',
+  class_t:'Contest ranking',moi:function(s){return s.n?'You: '+s.bons+'/'+s.n+' · the algo: '+s.algo+'/'+s.n:'You: no judged pick in the contest yet.';},
+  tete:['#','Player','Right','%','vs algo','🏆'],personne:function(s){return 'No ranked player yet ('+s+' judged picks on tournament matches needed).';},
+  connecte:'Create your free account to take part.',
+  regl:['During the main draw (Paris time), the daily challenge matches are taken first from this tournament, by the usual rule (the best match-ups by Elo), then completed with other matches if needed.',
+   'The contest ranking counts only tournament matches, with the monthly ranking rules: at least 30 judged picks, then % of right picks, number of right picks, champions found and number of picks.',
+   'Prize: the first in the contest ranking with more right picks than the algo on the same matches wins 1 month of Plus access (a subscriber gets one more month). If nobody beats the algo, there is no prize. The prize cannot be exchanged or refunded; it is given within 7 days of the final and the winner is told by email.',
+   'Champions: each player can pick the winner of both draws as soon as the draw is out, until the first main-draw match (server time). The algo picks the player it gives the best title chances, frozen at the same moment.',
+   'Free, no stake, no purchase needed: this is not a bet. The monthly ranking and its prize carry on as usual.'],regl_t:'Contest rules'}};
+var NOMS=null,CMSG={};
+function jc(d){return new Date(d+'T12:00:00Z').toLocaleDateString(lang==='fr'?'fr-FR':'en-GB',{day:'numeric',month:'long',timeZone:'Europe/Paris'});}
+function rendConcours(){var C=E&&E.concours,z=$('concours');if(!C){z.hidden=true;return;}z.hidden=false;
+  var L=CT[lang],H=C.champion||{},M=E.moi,joue=!!(M&&M.verifie),pct=function(b,n){return n?pc(b/n)+(lang==='fr'?' %':'%'):'—';};
+  var lim=new Date(H.limite).toLocaleString(lang==='fr'?'fr-FR':'en-GB',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'});
+  var champs=Object.keys(C.circuits).map(function(c){var nc=C.circuits[c][lang],mien=(H.moi||{})[c],al=(H.algo||{})[c],v=(H.vainqueurs||{})[c];
+    var tete='<p style="margin:10px 0 4px"><b>'+esc(nc)+'</b>'+(al?' · <span class="note">'+esc(L.algo(al))+'</span>':'')+'</p>';
+    if(v)return tete+'<p class="res" style="margin:0">'+esc(L.vainq(nc,v))+(mien?' · '+esc(L.toi(mien))+' '+(mien===v?L.trouve:L.rate):'')+(al?' · '+esc(L.algo(al))+' '+(al===v?L.trouve:L.rate):'')+'</p>';
+    if(H.ouvert&&joue&&NOMS&&NOMS[c])return tete+'<div style="display:flex;gap:8px;align-items:center"><select id="ch-'+c+'" style="flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid var(--line,#ccc);background:transparent;color:inherit;font:inherit"><option value="">'+esc(L.choisir)+'</option>'
+      +NOMS[c].map(function(n){return '<option'+(n===mien?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select><button class="btn" type="button" data-champ="'+c+'">'+esc(L.enreg)+'</button></div>'
+      +'<p class="note" role="status" style="margin:4px 0 0">'+esc(CMSG[c]||'')+'</p>';
+    return tete+(mien?'<p style="margin:0">'+esc(L.toi(mien))+'</p>':'');}).join('');
+  var etatCh=H.ouvert?(joue?'':esc(L.connecte)):(H.tableau_connu?esc(L.champ_ferme):esc(L.champ_att));
+  var K=C.classement,cl='';
+  if(K&&C.phase!=='avant'){var algo='<tr class="algo"><td></td><td>Algo</td><td class="n">'+K.algo.bons+'/'+K.algo.n+'</td><td class="n">'+pct(K.algo.bons,K.algo.n)+'</td><td class="n"></td><td class="n"></td></tr>';
+    var rows=K.joueurs.map(function(x){return '<tr'+(C.moi&&C.moi.rang===x.rang?' class="moi"':'')+'><td>'+x.rang+'</td><td>'+esc(x.pseudo)+(x.plus?' <small>★</small>':'')+'</td><td class="n">'+x.bons+'/'+x.n+'</td><td class="n">'+pct(x.bons,x.n)+'</td><td class="n">'+(x.bat?'<span class="ok">✓</span>':x.algo)+'</td><td class="n">'+(x.champions||'')+'</td></tr>';}).join('');
+    cl='<h3 style="margin:16px 0 6px">'+esc(L.class_t)+'</h3><table><thead><tr>'+L.tete.map(function(x,i){return '<th'+(i>1?' class="n"':'')+'>'+esc(x)+'</th>';}).join('')+'</tr></thead><tbody>'+algo+rows+'</tbody></table>'
+      +(K.joueurs.length?'':'<p class="note">'+esc(L.personne(K.seuil))+'</p>')+(C.moi?'<p style="margin:8px 0 0"><b>'+esc(L.moi(C.moi))+'</b></p>':'');}
+  z.innerHTML='<p class="kicker" style="color:var(--dim)">🏆 '+esc(L.k)+'</p><h2 style="margin:2px 0 4px">'+esc(C.nom[lang])+'</h2><p class="note" style="margin:0">'+esc(L.sub(C))+'</p>'
+    +'<p style="margin:10px 0 0">'+esc(C.phase==='avant'?L.avant:C.phase==='en_cours'?L.cours:L.fini)+'</p>'
+    +'<h3 style="margin:16px 0 0">'+esc(L.champ_t)+'</h3><p class="note" style="margin:4px 0 0">'+esc(L.champ_s(lim))+'</p>'+champs+(etatCh?'<p class="note" style="margin:8px 0 0">'+etatCh+'</p>':'')
+    +cl+'<details style="margin-top:12px"><summary>'+esc(L.regl_t)+'</summary><ol>'+L.regl.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol></details>';
+  if(H.ouvert&&joue&&!NOMS){NOMS={};api('concours_noms').then(function(o){if(o&&o.ok){NOMS=o.noms;rendConcours();}});}}
+document.addEventListener('click',function(ev){var x=ev.target.closest('[data-champ]');if(!x)return;var c=x.getAttribute('data-champ'),s=$('ch-'+c);if(!s)return;
+  x.disabled=true;api('champion',{circuit:c,nom:s['value']||null}).then(function(o){x.disabled=false;
+    if(o&&o.ok){E.concours.champion.moi=E.concours.champion.moi||{};if(o.nom)E.concours.champion.moi[c]=o.nom;else delete E.concours.champion.moi[c];CMSG[c]=CT[lang].ok;stat('arena_champion');}
+    else CMSG[c]=err(o&&o.erreur);rendConcours();});});
+function rendre(){if(!E)return;humeur();rendMoi();rendConcours();rendJour();rendDefier();rendJournee();rendRecu();rendClassement();rendHistorique();rendRecents();}
 function charger(){return api('etat').then(function(o){if(o&&o.ok){E=o;rendre();}else $('jour').innerHTML='<p class="note">'+esc(err(o&&o.erreur))+'</p>';});}
 document.addEventListener('click',function(ev){var x=ev.target.closest('.duo button');if(!x||x.disabled)return;
   var uid=x.getAttribute('data-uid'),c=x.getAttribute('data-c'),m=E.matchs.find(function(y){return y.uid===uid;});if(!m)return;
