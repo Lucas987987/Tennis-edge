@@ -297,12 +297,28 @@ def gagnants_par_place(tab):
     return ok
 
 
-def lire_tableau(titre, timeout=30):
+def _brut(titre, timeout):
     url = 'https://en.wikipedia.org/w/index.php?' + urllib.parse.urlencode({'title': titre.replace(' ', '_'), 'action': 'raw'})
     req = urllib.request.Request(url, headers={'User-Agent': 'GameSetAlgo/1.0 (+https://gamesetalgo.com)'})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode('utf-8', 'replace')
+
+
+def redirection(texte):
+    """638 (sonde 2026 : Canada, Madrid, Paris « page trouvée, aucun modèle ») — « #REDIRECT [[Titre]] » → Titre."""
+    m = re.match(r'\s*#(?:REDIRECT|REDIRECTION)\s*\[\[([^\]|#]+)', texte or '', re.I)
+    return m.group(1).strip() if m else None
+
+
+def lire_tableau(titre, timeout=30, sauts=2):
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.read().decode('utf-8', 'replace')
+        texte = _brut(titre, timeout)
+        for _ in range(sauts):                      # 638 : le titre usuel redirige vers le nom commercial du tournoi
+            cible = redirection(texte)
+            if not cible:
+                break
+            texte = _brut(cible, timeout)
+        return None if redirection(texte) else texte
     except Exception as e:  # noqa: BLE001 — page absente (pas encore créée) : on attend
         print(f"  page du tableau non lue ({type(e).__name__})")
         return None

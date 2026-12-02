@@ -184,3 +184,19 @@ def test_nom_complet_lu_dans_le_lien_637():
     tab = TT.lire_wikitext(tete + corps, 128)
     g = TT.gagnants_par_place(tab)
     assert len(g) == 127 and g[(6, 0)] == 0
+
+
+def test_redirection_suivie_638():
+    assert TT.redirection("#REDIRECT [[2026 Mutua Madrid Open – Men's singles]]\n{{R from move}}") == "2026 Mutua Madrid Open – Men's singles"
+    assert TT.redirection("#redirect [[2026 National Bank Open – Men's singles#Draw|x]]") == "2026 National Bank Open – Men's singles"
+    assert TT.redirection("{{8TeamBracket}}") is None
+    vieux = TT._brut
+    try:
+        pages = {"2026 Madrid Open – Men's singles": "#REDIRECT [[2026 Mutua Madrid Open – Men's singles]]",
+                 "2026 Mutua Madrid Open – Men's singles": page(128, 32)}
+        TT._brut = lambda titre, timeout: pages[titre]
+        assert TT.lire_tableau("2026 Madrid Open – Men's singles") == pages["2026 Mutua Madrid Open – Men's singles"]
+        pages["a"] = "#REDIRECT [[b]]"; pages["b"] = "#REDIRECT [[a]]"
+        assert TT.lire_tableau("a") is None                                           # boucle : rien
+    finally:
+        TT._brut = vieux
