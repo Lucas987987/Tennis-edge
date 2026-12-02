@@ -26,7 +26,21 @@ RÈGLE (écrite avant tout calcul) : RIEN NE CHANGE DANS L'ALGO. C'est une prés
 Sorties (jamais dans le dépôt public) : site/algo/tableau_ao.json (complet, abonnés Plus) et site/algo/tableau_ao_libre.json
 (top 3, chances de titre) au coffre R2 ; les % des rencontres calculées restent au coffre (prive/tableau/…).
 Le journal du run n'affiche que des comptes, jamais un nom ni un %.
+
+02/12/2026 (paquet 631, Lucas : « le tableau simulé des grands tournois : Grands Chelems + 1000 ») — même calcul, mêmes
+règles, pour les quatre Grands Chelems et les tournois 1000 ATP et WTA de 2027 (liste TOURNOIS ci-dessous, dates des
+calendriers officiels ATP du 14/01/2026 et WTA du 01/10/2026). Ce qui change :
+  6. Tableaux à 96 et à 56 : les places vides du 1er tour (« bye ») sont lues sur la page (bye écrit, ou place vide dont
+     le joueur apparaît directement au 2e tour) ; le joueur exempté passe au 2e tour à 100 %. Un tableau dont le nombre
+     d'exemptés n'est pas celui attendu (32 pour 96, 8 pour 56) reste « incomplet » : rien n'est calculé.
+  7. Surface et format du tournoi : le nom donné à la chaîne de l'algo (« Monte Carlo Men Singles »…) donne la
+     surface, et les 5 sets seulement chez les hommes en Grand Chelem, comme pour un vrai match ; l'Elo de
+     pré-sélection (règle 4) utilise la surface du tournoi.
+  8. Plusieurs titres de page possibles par tableau (Wikipédia ne nomme pas tous les tournois de la même façon) : le
+     premier trouvé sert. SONDE : « --sonde 2026 » lit les pages de l'édition 2026 de chaque tournoi et n'affiche que
+     des comptes (joueurs lus, exemptés, vainqueurs, champion trouvé ou non) — pour vérifier la lecture avant 2027.
 Usage : python simulateur/tableau_tournoi.py <racine>   (TABLEAU_FORCER=1 : hors période ; TABLEAU_COFFRE_LOCAL=<dossier>)
+        python simulateur/tableau_tournoi.py <racine> --sonde 2026   (vérification de la lecture, comptes seulement)
 """
 import datetime as dt
 import json
@@ -50,9 +64,77 @@ TOURNOIS = [{
     },
     'fichier': 'tableau_ao',
 }]
+
+
+def _t(cle, fr, en, du, au, surface, circuits, gc=False):
+    """Un tournoi : circuits = {circuit: (taille du tableau, nom donné à la chaîne, [titres de page Wikipédia])}."""
+    return {'cle': cle, 'nom': {'fr': fr, 'en': en}, 'du': du, 'au': au, 'surface': surface, 'grand_chelem': gc,
+            'circuits': {c: {'taille': n, 'tournoi': t, 'pages': pages} for c, (n, t, pages) in circuits.items()},
+            'fichier': 'tableau_' + cle}
+
+
+def _h(ev):
+    return [f"2027 {ev} – Men's singles"]
+
+
+def _f(ev):
+    return [f"2027 {ev} – Women's singles"]
+
+
+# 631 : dates des calendriers 2027 (ATP du 14/01/2026, WTA du 01/10/2026), deux jours avant pour la sortie du tableau
+TOURNOIS += [
+    _t('doha-2027', 'WTA 1000 de Doha 2027', 'Doha WTA 1000 2027', '2027-02-05', '2027-02-15', 'Hard',
+       {'WTA': (56, 'Doha Women Singles', ['2027 Qatar TotalEnergies Open – Singles', '2027 Qatar Ladies Open – Singles', '2027 Qatar Open – Singles'])}),
+    _t('dubai-2027', 'WTA 1000 de Dubaï 2027', 'Dubai WTA 1000 2027', '2027-02-12', '2027-02-22', 'Hard',
+       {'WTA': (56, 'Dubai Women Singles', _f('Dubai Tennis Championships') + ['2027 Dubai Tennis Championships – Singles'])}),
+    _t('indian-wells-2027', 'Indian Wells 2027', 'Indian Wells 2027', '2027-02-27', '2027-03-16', 'Hard',
+       {'ATP': (96, 'Indian Wells Men Singles', _h('BNP Paribas Open') + _h('Indian Wells Open')),
+        'WTA': (96, 'Indian Wells Women Singles', _f('BNP Paribas Open') + _f('Indian Wells Open'))}),
+    _t('miami-2027', 'Miami 2027', 'Miami 2027', '2027-03-15', '2027-03-30', 'Hard',
+       {'ATP': (96, 'Miami Men Singles', _h('Miami Open')), 'WTA': (96, 'Miami Women Singles', _f('Miami Open'))}),
+    _t('monte-carlo-2027', 'Monte-Carlo 2027', 'Monte-Carlo 2027', '2027-04-02', '2027-04-13', 'Clay',
+       {'ATP': (56, 'Monte Carlo Men Singles', ['2027 Monte-Carlo Masters – Singles', '2027 Monte-Carlo Masters – Men\'s singles'])}),
+    _t('madrid-2027', 'Madrid 2027', 'Madrid 2027', '2027-04-19', '2027-05-04', 'Clay',
+       {'ATP': (96, 'Madrid Men Singles', _h('Madrid Open')), 'WTA': (96, 'Madrid Women Singles', _f('Madrid Open'))}),
+    _t('rome-2027', 'Rome 2027', 'Rome 2027', '2027-05-03', '2027-05-18', 'Clay',
+       {'ATP': (96, 'Rome Men Singles', _h('Italian Open')), 'WTA': (96, 'Rome Women Singles', _f('Italian Open'))}),
+    _t('roland-garros-2027', 'Roland-Garros 2027', 'Roland-Garros 2027', '2027-05-21', '2027-06-08', 'Clay',
+       {'ATP': (128, 'Roland Garros Men Singles', _h('French Open')), 'WTA': (128, 'Roland Garros Women Singles', _f('French Open'))}, gc=True),
+    _t('wimbledon-2027', 'Wimbledon 2027', 'Wimbledon 2027', '2027-06-26', '2027-07-13', 'Grass',
+       {'ATP': (128, 'Wimbledon Men Singles', _h('Wimbledon Championships')), 'WTA': (128, 'Wimbledon Women Singles', _f('Wimbledon Championships'))}, gc=True),
+    _t('canada-2027', 'Canada 2027', 'Canadian Open 2027', '2027-07-30', '2027-08-14', 'Hard',
+       {'ATP': (96, 'Toronto Men Singles', _h('Canadian Open')), 'WTA': (96, 'Montreal Women Singles', _f('Canadian Open'))}),
+    _t('cincinnati-2027', 'Cincinnati 2027', 'Cincinnati 2027', '2027-08-10', '2027-08-25', 'Hard',
+       {'ATP': (96, 'Cincinnati Men Singles', _h('Cincinnati Open')), 'WTA': (96, 'Cincinnati Women Singles', _f('Cincinnati Open'))}),
+    _t('us-open-2027', 'US Open 2027', 'US Open 2027', '2027-08-27', '2027-09-14', 'Hard',
+       {'ATP': (128, 'US Open Men Singles', _h('US Open')), 'WTA': (128, 'US Open Women Singles', _f('US Open'))}, gc=True),
+    _t('pekin-2027', 'WTA 1000 de Pékin 2027', 'Beijing WTA 1000 2027', '2027-09-26', '2027-10-12', 'Hard',
+       {'WTA': (96, 'Beijing Women Singles', _f('China Open'))}),
+    _t('shanghai-2027', 'Shanghai 2027', 'Shanghai 2027', '2027-10-04', '2027-10-19', 'Hard',
+       {'ATP': (96, 'Shanghai Men Singles', ['2027 Shanghai Masters – Singles', "2027 Shanghai Masters – Men's singles"])}),
+    _t('wuhan-2027', 'WTA 1000 de Wuhan 2027', 'Wuhan WTA 1000 2027', '2027-10-10', '2027-10-20', 'Hard',
+       {'WTA': (56, 'Wuhan Women Singles', ['2027 Wuhan Open – Singles', "2027 Wuhan Open – Women's singles"])}),
+    _t('paris-2027', 'Paris 2027', 'Paris Masters 2027', '2027-10-30', '2027-11-09', 'Hard',
+       {'ATP': (56, 'Paris Masters Men Singles', ['2027 Paris Masters – Singles', "2027 Paris Masters – Men's singles"])}),
+]
 TOURS = ['Round of 128', 'Round of 64', 'Round of 32', 'Round of 16', 'Quarterfinals', 'Semifinals', 'Final']
 # chances publiées : atteindre le 2e tour, le 3e, les 8es, les quarts, les demies, la finale, gagner le titre
 ATTEINT = ['t2', 't3', 'h8', 'qf', 'df', 'f', 'titre']
+
+
+def places(taille):
+    """Places du tableau (puissance de 2) : 128 pour 96 ou 128 joueurs, 64 pour 56 ou 64."""
+    n = 1
+    while n < int(taille or 128):
+        n <<= 1
+    return n
+
+
+def tours_de(n):
+    """Noms TennisApi des tours (chaîne de l'algo) et étiquettes publiées, pour un tableau de n places."""
+    R = n.bit_length() - 1
+    noms = [f'Round of {n >> r}' for r in range(R - 3)] + ['Quarterfinals', 'Semifinals', 'Final']
+    return noms, ['t2'] + ATTEINT[len(ATTEINT) - R + 1:]        # 64 places : 2e tour, puis 8es, quarts…
 SEUIL_RENCONTRE = 1e-4          # règle 4
 PAIRES_MAX = int(os.environ.get('TABLEAU_PAIRES_MAX', '600'))     # rencontres calculées par passage, au plus
 FRAIS_H = float(os.environ.get('TABLEAU_FRAIS_H', '24'))          # % d'une rencontre recalculé après ce délai
@@ -131,42 +213,61 @@ def _modeles(texte):
         for cle, c in champs.items():
             nom, gras = nom_equipe(c.get('team'))
             tete = re.sub(r"[^A-Za-z0-9]", '', re.sub(r'<!--.*?-->', '', c.get('seed') or '', flags=re.S)) or None
-            equipes[cle] = (nom, gras, tete)
+            brut = re.sub(r'<!--.*?-->', '', c.get('team') or '', flags=re.S)
+            # 631 : « bye » écrit, ou place vide (paramètre vide) : candidat exempté
+            vide = 'bye' if re.fullmatch(r"[\s']*(\[\[)?bye(\]\])?[\s']*", brut, re.I) else ('vide' if not re.sub(r"[\s']", '', brut) else None)
+            equipes[cle] = (nom, gras, tete, vide)
         out.append((int(m.group(1)), equipes))
     return out
 
 
-def lire_wikitext(texte):
-    """Tableau à 128 : {'joueurs': [(nom|None, tête|None)] × 128 dans l'ordre du tableau,
-    'gagnants': {(tour 0-6, n° du match): nom}} ; None si la page n'a pas 8 sections de 16 et une phase finale."""
+def lire_wikitext(texte, n=128):
+    """Tableau de n places (128 ou 64) : {'joueurs': [(nom|None, tête|None)] × n dans l'ordre du tableau,
+    'gagnants': {(tour, n° du match): nom}, 'byes': [places exemptées]} ; None si la page n'a pas n/16 sections de 16
+    et une phase finale à 8. 631 : un exempté est une place vide (ou « bye ») dont l'autre joueur du match est connu
+    et passe au 2e tour (écrit au 2e tour, ou « bye » écrit) ; deux places vides et un nom au 2e tour : ce joueur
+    prend la première place, la seconde est exemptée."""
     mods = _modeles(texte)
     sections = [e for t, e in mods if t == 16]
     finales = [e for t, e in mods if t == 8]
-    if len(sections) != 8 or not finales:
+    if len(sections) != n // 16 or not finales:
         return None
     fin = finales[0]
-    joueurs, gagnants = [], {}
+    joueurs, gagnants, byes = [], {}, []
+    R = n.bit_length() - 1
     for s, e in enumerate(sections):
-        for n in range(1, 17):
-            nom, _, tete = e.get((1, n), (None, False, None))
-            joueurs.append((nom, tete))
+        for k in range(8):                          # les 8 matchs du 1er tour de la section
+            absent = (None, False, None, 'vide')
+            a, b, suivant = e.get((1, 2 * k + 1), absent), e.get((1, 2 * k + 2), absent), e.get((2, k + 1), absent)
+            base = 16 * s + 2 * k
+            if a[3] and b[3] and suivant[0]:        # deux places vides, le joueur déjà au 2e tour
+                joueurs += [(suivant[0], suivant[2] or a[2]), (None, None)]
+                byes.append(base + 1)
+                gagnants[(0, base // 2)] = suivant[0]
+                continue
+            joueurs += [(a[0], a[2]), (b[0], b[2])]
+            for x, y, place in ((a, b, base), (b, a, base + 1)):
+                if y[0] and not y[3] and (x[3] == 'bye' or (x[3] == 'vide' and suivant[0] == y[0])):
+                    byes.append(place)
+                    gagnants[(0, base // 2)] = y[0]
         for q in (2, 3, 4):                         # RD2 = vainqueurs du 1er tour, RD3 du 2e, RD4 du 3e
             r = q - 2
             par_section = 16 >> (r + 1)
-            for n in range(1, par_section + 1):
-                nom = e.get((q, n), (None,))[0]
+            for k in range(1, par_section + 1):
+                nom = e.get((q, k), (None,))[0]
                 if nom:
-                    gagnants[(r, s * par_section + n - 1)] = nom
+                    gagnants[(r, s * par_section + k - 1)] = nom
     for q in (1, 2, 3):                             # quarts = vainqueurs des 8es, demies, finale
-        for n in range(1, (8 >> (q - 1)) + 1):
-            nom = fin.get((q, n), (None,))[0]
+        for k in range(1, (8 >> (q - 1)) + 1):
+            nom = fin.get((q, k), (None,))[0]
             if nom:
-                gagnants[(q + 2, n - 1)] = nom
-    for n in (1, 2):                                # champion : en gras dans la finale
-        nom, gras, _ = fin.get((3, n), (None, False, None))
+                gagnants[(q + R - 4, k - 1)] = nom
+    for k in (1, 2):                                # champion : en gras dans la finale
+        nom, gras = fin.get((3, k), (None, False))[:2]
         if nom and gras:
-            gagnants[(6, 0)] = nom
-    return {'joueurs': joueurs, 'gagnants': gagnants}
+            gagnants[(R - 1, 0)] = nom
+    return {'joueurs': joueurs, 'gagnants': gagnants, 'byes': sorted(set(byes))}
+
 
 
 def _cmp(n):
@@ -213,11 +314,13 @@ def rencontres(n, r):
                 yield i, j
 
 
-def calculer(n, p, gagnants=None):
-    """Chances [place][tour atteint 0..R] (0 = au départ, R = titre) ; p(i, j) = % que la place i batte la place j."""
+def calculer(n, p, gagnants=None, byes=()):
+    """Chances [place][tour atteint 0..R] (0 = au départ, R = titre) ; p(i, j) = % que la place i batte la place j.
+    byes : places exemptées (personne : 0 au départ ; leur adversaire passe)."""
     gagnants = gagnants or {}
     R = n.bit_length() - 1
-    P = [[1.0] + [0.0] * R for _ in range(n)]
+    vides = set(byes)
+    P = [[0.0 if i in vides else 1.0] + [0.0] * R for i in range(n)]
     for r in range(R):
         taille = 2 << r
         for lo in range(0, n, taille):
@@ -229,8 +332,9 @@ def calculer(n, p, gagnants=None):
                     continue
                 if P[i][r] <= 0:
                     continue
-                adv = range(mi, hi) if i < mi else range(lo, mi)
-                P[i][r + 1] = P[i][r] * sum(P[j][r] * p(i, j) for j in adv if P[j][r] > 0)
+                adv = [j for j in (range(mi, hi) if i < mi else range(lo, mi)) if P[j][r] > 0]
+                # 631 : personne en face (exempté) : passe au tour suivant
+                P[i][r + 1] = P[i][r] * sum(P[j][r] * p(i, j) for j in adv) if adv else P[i][r]
     return P
 
 
@@ -252,14 +356,18 @@ def forces(paires, iterations=400):
     return s
 
 
-def pre_selection(n, p_elo, gagnants, seuil=SEUIL_RENCONTRE):
+def pre_selection(n, p_elo, gagnants, seuil=SEUIL_RENCONTRE, byes=()):
     """{(i, j): (tour, poids)} des rencontres à calculer par la chaîne : poids (chance que les deux soient là) ≥ seuil,
-    selon l'Elo seul. Les rencontres du 1er tour et celles dont les deux joueurs sont déjà qualifiés : toujours."""
-    P = calculer(n, p_elo, gagnants)
+    selon l'Elo seul. Les rencontres du 1er tour et celles dont les deux joueurs sont déjà qualifiés : toujours.
+    631 : jamais avec une place exemptée."""
+    P = calculer(n, p_elo, gagnants, byes)
     out = {}
     R = n.bit_length() - 1
+    vides = set(byes)
     for r in range(R):
         for i, j in rencontres(n, r):
+            if i in vides or j in vides:
+                continue
             w = P[i][r] * P[j][r]
             if r == 0 or w >= seuil or w >= 0.999:
                 out[(i, j)] = (r, w)
@@ -268,7 +376,7 @@ def pre_selection(n, p_elo, gagnants, seuil=SEUIL_RENCONTRE):
 
 # ---------------------------------------------------------------- la chaîne de l'algo sur des rencontres choisies
 
-def pourcentages_algo(racine, demandes, tournoi, maintenant):
+def pourcentages_algo(racine, demandes, tournoi, maintenant, tours=None):
     """demandes : [(nom A, nom B, tour, [tête A, tête B])] → {(nom A, nom B): % que A batte B (version affichée)}.
     Même chaîne que les pages de match ; seuls la liste des matchs, leur tour et leurs têtes de série sont fournis."""
     os.environ.setdefault('SIMULATIONS', '60')          # règle 1 : sans effet sur le % (scores probables seulement)
@@ -279,7 +387,7 @@ def pourcentages_algo(racine, demandes, tournoi, maintenant):
     liste, infos = [], {}
     for k, (a, b, r, tetes) in enumerate(demandes):
         debut = base + dt.timedelta(minutes=k)          # un instant par match : sert de clé au tour et aux têtes
-        infos[debut] = (TOURS[r], tetes)
+        infos[debut] = ((tours or TOURS)[r], tetes)
         liste.append({'debut': debut, 'debut_utc': debut.isoformat() + '+00:00',
                       'horodatage': {'nature': 'tableau_hypothetique', 'source': 'tableau_tournoi', 'fuseau': 'UTC',
                                      'interpole': False, 'fin_utc': None},
@@ -377,17 +485,18 @@ def p_lu(cache, a, b):
     return x['p'] if a <= b else 1 - x['p']
 
 
-def elo_rapide(racine, circuit):
-    """p Elo seul (règle 4, pré-sélection) ; 5 sets chez les hommes : favori un peu plus net."""
+def elo_rapide(racine, circuit, surface='Hard', cinq_sets=True):
+    """p Elo seul (règle 4, pré-sélection) ; 5 sets chez les hommes : favori un peu plus net. 631 : surface du tournoi,
+    et 3 sets hors Grand Chelem."""
     sys.path.insert(0, ICI)
     import elo as E
     etat = E.migrer_etat(json.load(open(os.path.join(racine, 'simulateur', 'elo_etat.json'), encoding='utf-8')))
     elo = E.Elo.importer(etat['joueurs'], etat.get('options'))
     alias = dict(etat.get('alias') or {})
-    k = 1.25 if circuit == 'ATP' else 1.0
+    k = 1.25 if circuit == 'ATP' and cinq_sets else 1.0
 
     def p(a, b):
-        q = elo.proba(alias.get(E.cle(a), E.cle(a)), alias.get(E.cle(b), E.cle(b)), 'Hard')
+        q = elo.proba(alias.get(E.cle(a), E.cle(a)), alias.get(E.cle(b), E.cle(b)), surface)
         q = min(max(q, 1e-6), 1 - 1e-6)
         return 1 / (1 + math.exp(-k * math.log(q / (1 - q))))
     return p
@@ -395,16 +504,20 @@ def elo_rapide(racine, circuit):
 
 def un_circuit(racine, circuit, conf, texte, cache, maintenant, budget, p_elo=None, algo=None):
     """Renvoie (bloc publié complet, nombre de rencontres calculées ce passage). cache : modifié sur place."""
-    tab = lire_wikitext(texte) if texte else None
+    taille = int(conf.get('taille') or 128)
+    N = places(taille)
+    tours, atteint = tours_de(N)
+    tab = lire_wikitext(texte, N) if texte else None
     if not tab:
         return {'statut': 'attente'}, 0
     noms = [n for n, _ in tab['joueurs']]
-    if len(noms) != 128 or any(not n for n in noms):
-        return {'statut': 'incomplet', 'connus': sum(1 for n in noms if n)}, 0
+    byes = set(tab.get('byes') or [])
+    if len(noms) != N or len(byes) != N - taille or any(not n for i, n in enumerate(noms) if i not in byes):
+        return {'statut': 'incomplet', 'connus': sum(1 for i, n in enumerate(noms) if n and i not in byes)}, 0
     tetes = [t for _, t in tab['joueurs']]
     gag = gagnants_par_place(tab)
-    p_elo = p_elo or elo_rapide(racine, circuit)
-    besoin = pre_selection(128, lambda i, j: p_elo(noms[i], noms[j]), gag)
+    p_elo = p_elo or elo_rapide(racine, circuit, conf.get('surface') or 'Hard', bool(conf.get('cinq_sets', True)))
+    besoin = pre_selection(N, lambda i, j: p_elo(noms[i], noms[j]), gag, byes=byes)
     limite = (maintenant - dt.timedelta(hours=FRAIS_H)).isoformat()
     a_faire = [(w, i, j, r) for (i, j), (r, w) in besoin.items()
                if not cache.get(cle_paire(noms[i], noms[j])) or cache[cle_paire(noms[i], noms[j])].get('le', '') < limite]
@@ -414,7 +527,8 @@ def un_circuit(racine, circuit, conf, texte, cache, maintenant, budget, p_elo=No
     calc = 0
     if a_faire:
         demandes = [(noms[i], noms[j], r, [tetes[i], tetes[j]]) for _, i, j, r in a_faire]
-        res = (algo or pourcentages_algo)(racine, demandes, conf['tournoi'], maintenant)
+        res = (algo or pourcentages_algo)(racine, demandes, conf['tournoi'], maintenant, tours) if not algo else \
+            algo(racine, demandes, conf['tournoi'], maintenant)
         for (a, b), q in res.items():
             pa = q if a <= b else 1 - q
             cache[cle_paire(a, b)] = {'p': round(pa, 5), 'le': maintenant.isoformat(timespec='seconds')}
@@ -436,15 +550,19 @@ def un_circuit(racine, circuit, conf, texte, cache, maintenant, budget, p_elo=No
         if i in s and j in s:
             return 1 / (1 + math.exp(-(s[i] - s[j])))
         return p_elo(noms[i], noms[j])
-    P = calculer(128, p, gag)
+    P = calculer(N, p, gag, byes)
+    R = N.bit_length() - 1
     manquantes = sum(1 for k in besoin if k not in connues)
-    tour = next((r for r in range(7) if any((r, m) not in gag for m in range(64 >> r))), 7)
+    tour = next((r for r in range(R) if any((r, m) not in gag for m in range((N // 2) >> r))), R)
     joueurs = []
-    for i in range(128):
-        joueurs.append({'n': noms[i], 't': tetes[i], 'p': [round(100 * P[i][r], 1) for r in range(1, 8)],
+    for i in range(N):
+        if i in byes:
+            continue
+        joueurs.append({'n': noms[i], 't': tetes[i], 'p': [round(100 * P[i][r], 1) for r in range(1, R + 1)],
                         'e': _elimine(i, gag)})
-    joueurs.sort(key=lambda x: (-x['p'][6], -x['p'][5], -x['p'][4], -x['p'][3], x['n']))
-    return {'statut': 'pret' if manquantes == 0 else 'partiel', 'tour': TOURS[tour] if tour < 7 else 'termine',
+    joueurs.sort(key=lambda x: tuple(-v for v in x['p'][::-1][:4]) + (x['n'],))
+    return {'statut': 'pret' if manquantes == 0 else 'partiel', 'tour': tours[tour] if tour < R else 'termine',
+            'tours': atteint, 'taille': taille,
             'joueurs': joueurs, 'empreinte': sorted('%d-%d-%d' % (r, m, i) for (r, m), i in gag.items()),
             'calcul': {'rencontres': len(besoin), 'algo': len(connues), 'manquantes': manquantes,
                        'repli': repli['n'], 'ce_passage': calc}}, calc
@@ -462,13 +580,59 @@ def libre(complet):
     out = {k: v for k, v in complet.items() if k != 'circuits'}
     out['circuits'] = {}
     for c, b in (complet.get('circuits') or {}).items():
-        bb = {k: v for k, v in b.items() if k in ('statut', 'tour', 'connus')}
+        bb = {k: v for k, v in b.items() if k in ('statut', 'tour', 'connus', 'tours', 'taille')}
         if b.get('joueurs'):
-            bb['joueurs'] = [{'n': j['n'], 't': j['t'], 'titre': j['p'][6]} for j in b['joueurs'][:3]]
+            bb['joueurs'] = [{'n': j['n'], 't': j['t'], 'titre': j['p'][-1]} for j in b['joueurs'][:3]]
             bb['total'] = len(b['joueurs'])
         out['circuits'][c] = bb
     out['complet'] = False
     return out
+
+
+def texte_du_tableau(conf):
+    """631 : le premier titre de page qui existe (AO : 'page' ; autres : 'pages')."""
+    for titre in conf.get('pages') or [conf['page']]:
+        x = lire_tableau(titre)
+        if x:
+            return x
+    return None
+
+
+def conf_circuit(t, c):
+    """Taille, surface et format (5 sets : hommes en Grand Chelem) d'un tableau, pour un_circuit."""
+    conf = dict(t['circuits'][c])
+    conf.setdefault('taille', 128)
+    conf.setdefault('surface', t.get('surface') or 'Hard')
+    conf.setdefault('cinq_sets', c == 'ATP' and (t.get('grand_chelem', True) if 'surface' in t else True))
+    return conf
+
+
+def sonde(racine, annee='2026', tournois=None):
+    """631 : lit l'édition « annee » de chaque tableau et n'affiche que des comptes (journal public : jamais un nom)."""
+    for t in tournois or TOURNOIS:
+        for c in t['circuits']:
+            conf = conf_circuit(t, c)
+            N, ok, lu = places(conf['taille']), None, None
+            for titre in [x.replace('2027', str(annee)) for x in (conf.get('pages') or [conf['page']])]:
+                x = lire_tableau(titre)
+                if x:
+                    ok, lu = titre.split(' – ')[0], lire_wikitext(x, N)
+                    break
+            if not ok:
+                print(f"SONDE {t['cle']} {c} : page introuvable")
+                continue
+            if not lu:
+                print(f"SONDE {t['cle']} {c} : page trouvée, tableau NON LU (sections de 16 ou phase finale absentes)")
+                continue
+            byes = set(lu['byes'])
+            nommes = sum(1 for i, (n, _) in enumerate(lu['joueurs']) if n and i not in byes)
+            gag = gagnants_par_place(lu)
+            R = N.bit_length() - 1
+            verdict = 'OK' if len(byes) == N - conf['taille'] and nommes == conf['taille'] else 'À VÉRIFIER'
+            print(f"SONDE {t['cle']} {c} : {verdict} · {N} places · joueurs lus {nommes}/{conf['taille']} · exemptés {len(byes)}"
+                  f"/{N - conf['taille']} · vainqueurs lus {len(lu['gagnants'])} (cohérents {len(gag)}) · champion "
+                  f"{'trouvé' if (R - 1, 0) in gag else 'non trouvé'}")
+    return 0
 
 
 def actif(t, maintenant):
@@ -477,6 +641,9 @@ def actif(t, maintenant):
 
 def main(argv):
     racine = os.path.abspath(argv[1] if len(argv) > 1 else '.')
+    if '--sonde' in argv:                                        # 631 : vérification de la lecture, comptes seulement
+        k = argv.index('--sonde')
+        return sonde(racine, argv[k + 1] if len(argv) > k + 1 else '2026')
     maintenant = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     for t in TOURNOIS:
         if not actif(t, maintenant):
@@ -490,13 +657,13 @@ def main(argv):
         cle_site, cle_libre = f"site/algo/{t['fichier']}.json", f"site/algo/{t['fichier']}_libre.json"
         cache = _lire_json(cf, cle_cache) or {}
         avant = _lire_json(cf, cle_site) or {}
-        textes = {c: lire_tableau(conf['page']) for c, conf in t['circuits'].items()}
+        textes = {c: texte_du_tableau(conf) for c, conf in t['circuits'].items()}
         budget = PAIRES_MAX
         doc = {'tournoi': t['cle'], 'nom': t['nom'], 'genere_le': maintenant.isoformat(timespec='seconds') + 'Z',
                'tours': ATTEINT, 'source_tableau': 'Wikipédia (tableau officiel recopié)', 'circuits': {}, 'complet': True}
         t0 = time.time()
-        for c, conf in t['circuits'].items():
-            bloc, n = un_circuit(racine, c, conf, textes[c], cache.setdefault(c, {}), maintenant, budget)
+        for c in t['circuits']:
+            bloc, n = un_circuit(racine, c, conf_circuit(t, c), textes[c], cache.setdefault(c, {}), maintenant, budget)
             budget -= n
             doc['circuits'][c] = bloc
             k = bloc.get('calcul') or {}
