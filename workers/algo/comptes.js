@@ -94,6 +94,7 @@ function vueCompte(u) {
     jusqu_au: (u.acces || {}).jusqu_au || null, cree: u.cree, fondateur: (u.fondateur || {}).le || null,
     reference: referenceVirement(u), paye: !!(u.acces || {}).paye, factures: u.factures || [],
     acces_immediat: (u.acces_immediat || {}).le || null, fondateur_place: u.fondateur_place || null,   // 474 : toujours visible
+    sans_mdp: !u.hash, google: !!u.google, relance_verif: u.relance_verif || null,   // 624
     essai: u.essai_le || null,   // 615
     fondateur_perdu: !!u.fondateur_perdu, fondateur_tarif: !!(u.acces || {}).fondateur_tarif, promo_longue: !!u.promo_longue,   // 608
     demande: u.demande ? { le: u.demande.le, formule: u.demande.formule, montant: u.demande.montant, fondateur: !!u.demande.fondateur,
@@ -525,23 +526,136 @@ async function connexionCompte(req, env, b) {
   await ecrire(env, u);
   return rep({ ok: true, compte: vueCompte(u) }, 200, { 'Set-Cookie': await cookieSession(env, u) });
 }
+// Tout ce qui suit la PREMIÈRE confirmation d'une adresse (lien e-mail ou, 624, Google) : essai, place fondateur,
+// alerte, parrainage, code de parrainage, e-mail de bienvenue. Rend true si l'essai a été offert.
+async function premiereConfirmation(req, env, u, lang, via = '') {
+  if (!u.verifie) { u.verifie = true; u.verifie_le = new Date().toISOString(); }
+  const essai = offrirEssai(u, joursEssai(env));                // 615 : 3 jours offerts à la confirmation
+  await ecrire(env, u);
+  // 474 : les 100 premiers comptes confirmés sont fondateurs, automatiquement (place figée à la confirmation)
+  try { if (await attribuerFondateur(env, u)) await ecrire(env, u); } catch (e) { /* recalculé à la prochaine visite */ }
+  await alerte(env, `adresse confirmée${via} : ${masquer(u.email)}${u.fondateur_place ? ' · fondateur n° ' + u.fondateur_place : ''}${essai ? ` · ${joursEssai(env)} jours offerts` : ''}`);
+  try { await recompenserParrainage(env, u); } catch (e) { /* 573 : jamais bloquant */ }
+  try { if (await codeParrain(env, u)) await ecrire(env, u); } catch (e) { /* 573 : créé à la prochaine visite */ }
+  try { await envoyerMail(env, u.email, mailBienvenue(u, base(req, env), u.lang || lang)); } catch (e) { /* 621 : jamais bloquant */ }
+  return essai;
+}
 async function verifier(req, env, b) {
   const u = await lireLien(env, b.jeton, 'verif');
   if (!u) return rep({ ok: false, erreur: 'lien_invalide' }, 400);
   const nouveau = !u.verifie;
-  if (!u.verifie) { u.verifie = true; u.verifie_le = new Date().toISOString(); }
   u.v = (u.v || 0) + 1;                                         // le lien ne sert qu'une fois
-  const essai = nouveau && offrirEssai(u, joursEssai(env));     // 615 : 3 jours offerts à la confirmation
-  await ecrire(env, u);
-  if (nouveau) {
-    // 474 : les 100 premiers comptes confirmés sont fondateurs, automatiquement (place figée à la confirmation)
-    try { if (await attribuerFondateur(env, u)) await ecrire(env, u); } catch (e) { /* recalculé à la prochaine visite */ }
-    await alerte(env, `adresse confirmée : ${masquer(u.email)}${u.fondateur_place ? ' · fondateur n° ' + u.fondateur_place : ''}${essai ? ` · ${joursEssai(env)} jours offerts` : ''}`);
-    try { await recompenserParrainage(env, u); } catch (e) { /* 573 : jamais bloquant */ }
-    try { if (await codeParrain(env, u)) await ecrire(env, u); } catch (e) { /* 573 : créé à la prochaine visite */ }
-    try { await envoyerMail(env, u.email, mailBienvenue(u, base(req, env), u.lang || LANG(b))); } catch (e) { /* 621 : jamais bloquant */ }
-  }
+  let essai = false;
+  if (nouveau) essai = await premiereConfirmation(req, env, u, LANG(b));
+  else await ecrire(env, u);
   return rep({ ok: true, compte: vueCompte(u), essai: !!essai }, 200, { 'Set-Cookie': await cookieSession(env, u) });
+}
+
+// --------------------------------------------------------------------------------------------- connexion avec Google
+// 02/12/2026 (paquet 624, Lucas : « on va ajouter la connexion avec Google pour que ça soit plus rapide et efficace ») —
+// OpenID Connect, flux « code » côté serveur : /compte/google part chez Google (état et nonce signés dans un cookie de 10
+// minutes), /compte/google/retour échange le code contre le jeton d'identité DIRECTEMENT auprès de Google (avec le secret
+// du client) puis vérifie émetteur, destinataire, expiration, nonce et adresse confirmée par Google. Seule l'adresse e-mail
+// est demandée (portées « openid email »). Adresse connue : connexion (et confirmation si elle ne l'était pas) ; inconnue :
+// compte créé déjà confirmé, sans mot de passe (« mot de passe oublié » en crée un). Secrets GOOGLE_CLIENT_ID et
+// GOOGLE_CLIENT_SECRET (deploy_algo.yml) ; sans eux, le bouton n'apparaît pas.
+export const COOKIE_GOOGLE = 'gsa_google', GOOGLE_MIN = 10;
+export const googleActif = (env) => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+const versAccueil = (url, cookies = []) => {
+  const h = new Headers({ Location: url, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+  for (const c of cookies) h.append('Set-Cookie', c);
+  return new Response(null, { status: 302, headers: h });
+};
+const finGoogle = `${COOKIE_GOOGLE}=; Path=/compte/google; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+export function lireJetonGoogle(idToken, clientId, nonce, maintenant = Date.now()) {
+  // le jeton vient directement de Google (échange serveur à serveur en TLS) : sa signature n'a pas à être revérifiée
+  // (documentation OpenID de Google) ; ses champs, si.
+  try {
+    const c = JSON.parse(new TextDecoder().decode(deb64u(String(idToken).split('.')[1])));
+    if (!['https://accounts.google.com', 'accounts.google.com'].includes(c.iss)) return null;
+    if (c.aud !== clientId || !(c.exp * 1000 > maintenant) || c.nonce !== nonce) return null;
+    if (!(c.email_verified === true || c.email_verified === 'true') || !c.email) return null;
+    return { email: String(c.email), sub: String(c.sub || '') };
+  } catch (e) { return null; }
+}
+export async function routeGoogle(req, env, url) {
+  const site = base(req, env), lang = url.searchParams.get('lang') === 'en' ? 'en' : 'fr', q = lang === 'en' ? '&lang=en' : '';
+  if (!googleActif(env) || !env.COFFRE || !env.CLE_PRIVEE) return versAccueil(`${site}/?google=indisponible${q}`);
+  const retour = `${site}/compte/google/retour`;
+  if (url.pathname === '/compte/google') {
+    const r = crypto.getRandomValues(new Uint8Array(32)), etat = b64u(r.slice(0, 16)), nonce = b64u(r.slice(16));
+    const parrain = String(url.searchParams.get('parrain') || '').toUpperCase();
+    const corps_ = [etat, nonce, CODE_PARRAIN.test(parrain) ? parrain : '', lang, Date.now()].join('.');
+    const cookie = `${COOKIE_GOOGLE}=${corps_}.${await signer(env, 'g|' + corps_)}; Path=/compte/google; HttpOnly; Secure; SameSite=Lax; Max-Age=${GOOGLE_MIN * 60}`;
+    const g = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+    for (const [k, v] of Object.entries({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: retour, response_type: 'code', scope: 'openid email',
+      state: etat, nonce, prompt: 'select_account', hl: lang })) g.searchParams.set(k, v);
+    return versAccueil(g.toString(), [cookie]);
+  }
+  // --- retour de Google
+  const morceaux = lireCookie(req, COOKIE_GOOGLE).split('.');
+  const erreur = (code) => versAccueil(`${site}/?google=${code}${q}`, [finGoogle]);
+  if (morceaux.length !== 6) return erreur('expire');
+  const [etat, nonce, parrain, langC, t] = morceaux, corps_ = morceaux.slice(0, 5).join('.');
+  if (!egal(te.encode(morceaux[5]), te.encode(await signer(env, 'g|' + corps_))) || Date.now() - Number(t) > GOOGLE_MIN * 60e3) return erreur('expire');
+  if (url.searchParams.get('error')) return erreur('annule');
+  if (!url.searchParams.get('code') || url.searchParams.get('state') !== etat) return erreur('expire');
+  let jeton = null;
+  try {
+    const f = new URLSearchParams({ code: url.searchParams.get('code'), client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
+      redirect_uri: retour, grant_type: 'authorization_code' });
+    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: f });
+    const o = await r.json();
+    jeton = r.ok && o.id_token ? lireJetonGoogle(o.id_token, env.GOOGLE_CLIENT_ID, nonce) : null;
+  } catch (e) { jeton = null; }
+  if (!jeton) return erreur('refuse');
+  const email = normaliser(jeton.email);
+  if (!email) return erreur('refuse');
+  const lg = langC === 'en' ? 'en' : 'fr', qq = lg === 'en' ? '&lang=en' : '';
+  const id = await idCompte(email);
+  let u = await lire(env, id), essai = false;
+  if (!u) {
+    u = { id, email, v: 0, verifie: false, cree: new Date().toISOString(), acces: { formule: null, jusqu_au: null }, echecs: 0, lang: lg,
+      google: jeton.sub, ...(CODE_PARRAIN.test(parrain) ? { parrain_de: parrain } : {}) };
+    await alerte(env, `nouveau compte avec Google : ${masquer(email)}`);
+  }
+  if (u.bloque_jusqu && u.bloque_jusqu > Date.now()) return erreur('bloque');
+  u.google = u.google || jeton.sub;
+  u.echecs = 0; u.bloque_jusqu = null; u.vu = new Date().toISOString();
+  if (!u.verifie) essai = await premiereConfirmation(req, env, u, lg, ' avec Google');
+  else await ecrire(env, u);
+  return versAccueil(`${site}/?bienvenue=${essai ? 'essai' : 'google'}${qq}`, [await cookieSession(env, u), finGoogle]);
+}
+
+// --------------------------------------------------------------------------------------------- confirmation : relance
+// 02/12/2026 (paquet 624, Lucas : « e-mail non confirmé, il faut créer un bouton de relance ») — un nouveau lien de
+// confirmation (48 h), envoyé par l'administrateur (bouton) ou automatiquement UNE fois, 20 à 48 h après l'inscription.
+export async function relancerVerif(req, env, u, auto = false) {
+  if (!u || u.verifie) return false;
+  const m = await envoyerMail(env, u.email, messageMail('verif', `${base(req, env)}/?verifier=${await lien(env, u, 'verif', VERIF_H)}`, u.lang || 'fr'));
+  if (!m.ok) return false;
+  u.dernier_mail = Date.now();
+  u.relance_verif = new Date().toISOString();
+  u.historique = [...(u.historique || []).slice(-19), { le: u.relance_verif, mail: `relance de la confirmation (${auto ? 'automatique' : 'administrateur'})` }];
+  await ecrire(env, u);
+  return true;
+}
+export async function relancesVerif(env, maintenant = Date.now()) {
+  let n = 0, curseur;
+  const req = new Request(String(env.SITE_URL || 'https://gamesetalgo.com'));
+  do {
+    const l = await env.COFFRE.list({ prefix: 'comptes/u/', cursor: curseur, limit: 1000 });
+    for (const o of l.objects || []) {
+      const u = await lire(env, o.key.slice('comptes/u/'.length, -5));
+      if (!u || u.verifie || u.relance_verif || !u.cree) continue;
+      const age = maintenant - Date.parse(u.cree);
+      if (!(age >= 20 * 3600e3 && age <= 48 * 3600e3)) continue;
+      if (await relancerVerif(req, env, u, true)) n++;
+    }
+    curseur = l.truncated ? l.cursor : undefined;
+  } while (curseur);
+  if (n) await alerte(env, `confirmation relancée automatiquement : ${n} compte${n > 1 ? 's' : ''}`);
+  return n;
 }
 async function oubli(req, env, b) {
   if (!(await humain(req, env, b.turnstile))) return rep({ ok: false, erreur: 'robot' }, 403);
@@ -585,7 +699,9 @@ async function changerMdp(req, env, b) {
 async function supprimer(req, env, b) {
   const u = await utilisateur(req, env);
   if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
-  if (!(await verifierMdp(u, b.mdp))) return rep({ ok: false, erreur: 'mdp_faux' }, 403);
+  // 624 : compte créé avec Google, sans mot de passe : l'adresse du compte, retapée, sert de confirmation
+  const sansMdp = !u.hash && typeof b.email === 'string' && normaliser(b.email) === u.email;
+  if (!sansMdp && !(await verifierMdp(u, b.mdp))) return rep({ ok: false, erreur: 'mdp_faux' }, 403);
   await env.COFFRE.delete(chemin(u.id));
   await suivreCompte(env, u.id, null);                       // 483 : plus aucune notification
   try { for (const o of (await env.COFFRE.list({ prefix: `comptes/messages/${u.id}/` })).objects || []) await env.COFFRE.delete(o.key); } catch (e) { /* 542 */ }
@@ -689,7 +805,7 @@ export async function apiCompte(req, env, url, cle = false) {
     if (u && u.verifie && !u.parrain_code) { try { if (await codeParrain(env, u)) await ecrire(env, u); } catch (e) { /* 573 : plus tard */ } }
     return rep({ ok: true, compte: u ? vueCompte(u) : null, admin: !!cle || estAdmin(u), paiement: paiementDe(u, env), tarifs: TARIFS, promo_fondateur: PROMO_FONDATEUR,   // 608
       carte: carteActive(env) ? { test: modeTest(env) } : null,   // 554 : bouton « Payer par carte »
-      turnstile: env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY ? String(env.TURNSTILE_SITEKEY) : null });
+      turnstile: env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY ? String(env.TURNSTILE_SITEKEY) : null, google: googleActif(env) });   // 624
   }
   if (p === 'export' && req.method === 'GET') return exporter(req, env);
   if (p === 'push/cle' && req.method === 'GET') {               // 483 : clé publique des notifications
@@ -954,7 +1070,9 @@ button{background:#2ee6ff;color:#0e0a24;font-weight:700;border:0}.ok{color:#7dff
 const $=id=>document.getElementById(id);
 let TOUS=[],FOND=[];
 function rendre(){const q=$('q').value.trim().toLowerCase(),L=TOUS.filter(c=>!q||c.email.toLowerCase().includes(q)||String(c.reference).toLowerCase().includes(q));
-$('l').innerHTML='<p><small>'+L.length+' compte(s)</small></p>'+L.map(c=>{const n=FOND.indexOf(c.email);return '<div class="c"><b>'+c.email.replace(/</g,'&lt;')+'</b><br><small>créé le '+String(c.cree).slice(0,10)+(c.verifie?'':' · e-mail non confirmé')+' · virement : '+c.reference+(c.acces_immediat?' · accès immédiat demandé le '+String(c.acces_immediat).slice(0,10):' · accès immédiat non demandé')+'</small><br>'+(c.demande?'<span class="ok">Demande : '+c.demande.formule+' · '+String(c.demande.montant.toFixed(2)).replace('.',',')+' €'+(c.demande.fondateur?' (fondateur)':'')+' · le '+String(c.demande.le).slice(0,10)+'</span> <button data-pre="'+c.reference+'|'+c.demande.formule+'|'+c.demande.montant+'|'+(c.demande.fondateur?1:0)+'">Préremplir le virement</button><br>':'')+(c.abonne?'<span class="ok">Plus · '+(c.formule||'')+(c.jusqu_au?' jusqu’au '+c.jusqu_au.slice(0,10):'')+'</span>':'<span class="non">gratuit</span>')+(n>=0?' · <span class="ok">fondateur n° '+(n+1)+(n>=100?' (au-delà des 100 places)':'')+'</span>':'')+'</div>'}).join('');}
+$('l').innerHTML='<p><small>'+L.length+' compte(s)</small></p>'+L.map(c=>{const n=FOND.indexOf(c.email);return '<div class="c"><b>'+c.email.replace(/</g,'&lt;')+'</b><br><small>créé le '+String(c.cree).slice(0,10)+(c.verifie?'':' · e-mail non confirmé')+' · virement : '+c.reference+(c.acces_immediat?' · accès immédiat demandé le '+String(c.acces_immediat).slice(0,10):' · accès immédiat non demandé')+'</small><br>'+(c.demande?'<span class="ok">Demande : '+c.demande.formule+' · '+String(c.demande.montant.toFixed(2)).replace('.',',')+' €'+(c.demande.fondateur?' (fondateur)':'')+' · le '+String(c.demande.le).slice(0,10)+'</span> <button data-pre="'+c.reference+'|'+c.demande.formule+'|'+c.demande.montant+'|'+(c.demande.fondateur?1:0)+'">Préremplir le virement</button><br>':'')+(c.abonne?'<span class="ok">Plus · '+(c.formule||'')+(c.jusqu_au?' jusqu’au '+c.jusqu_au.slice(0,10):'')+'</span>':'<span class="non">gratuit</span>')+(n>=0?' · <span class="ok">fondateur n° '+(n+1)+(n>=100?' (au-delà des 100 places)':'')+'</span>':'')+(c.verifie?'':'<br><button data-rv="'+c.email.replace(/"/g,'&quot;')+'">Renvoyer l’e-mail de confirmation</button>'+(c.relance_verif?' <small>dernière relance le '+String(c.relance_verif).slice(0,10)+'</small>':''))+'</div>'}).join('');}
+// 624 : renvoyer l'e-mail de confirmation à un compte non confirmé
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rv]');if(!b)return;b.disabled=true;fetch('/compte/admin/api/relance_verif',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:b.dataset.rv})}).then(r=>r.json()).then(o=>{b.textContent=o.ok?'E-mail renvoyé ✓':'Refusé : '+(o.erreur||'envoi impossible');if(!o.ok)b.disabled=false;});});
 function charger(){fetch('/compte/admin/api/liste',{cache:'no-store'}).then(r=>r.json()).then(o=>{TOUS=o.comptes;FOND=TOUS.filter(c=>c.fondateur&&c.verifie).sort((a,b)=>String(a.fondateur).localeCompare(String(b.fondateur))).map(c=>c.email);
 const DEM=TOUS.filter(c=>c.demande).length;attente();$('lf').innerHTML='<small>'+DEM+' demande(s) d’abonnement en attente · '+FOND.length+' réservation(s)'+(FOND.length>100?' — '+(FOND.length-100)+' au-delà des 100 places':'')+'</small>';rendre();});}
 // 532 : demandes d'abonnement en attente de virement, la plus ancienne d'abord
@@ -1025,6 +1143,14 @@ export async function adminComptes(req, env, url) {
     const m = JSON.parse(await o.text()); m.traite = !!b.traite; m.traite_le = m.traite ? new Date().toISOString() : null;
     await env.COFFRE.put(cle, JSON.stringify(m));
     return rep({ ok: true });
+  }
+  if (p === '/compte/admin/api/relance_verif' && req.method === 'POST') {                                          // 624
+    if (!memeOrigine(req)) return rep({ ok: false, erreur: 'origine' }, 403);
+    let b = null; try { b = await req.json(); } catch (e) { b = null; }
+    const u = await lire(env, await idCompte(String((b && b.email) || '')));
+    if (!u) return rep({ ok: false, erreur: 'introuvable' }, 404);
+    if (u.verifie) return rep({ ok: false, erreur: 'deja confirmé' }, 400);
+    return rep({ ok: await relancerVerif(req, env, u) });
   }
   if (p === '/compte/admin/api/demande_annuler' && req.method === 'POST') {                                        // 622
     if (!memeOrigine(req)) return rep({ ok: false, erreur: 'origine' }, 403);
