@@ -53,7 +53,7 @@ export function lireTableau(doc) {
   for (const [c, b] of Object.entries((doc && doc.circuits) || {})) {
     const J = (b && b.joueurs) || [];
     if (J.length < 2) continue;
-    const titre = (x) => Number(Array.isArray(x.p) ? x.p[6] : x.titre);
+    const titre = (x) => Number(Array.isArray(x.p) ? x.p[x.p.length - 1] : x.titre);   // 631 : dernier tour (titre), quelle que soit la taille
     const fav = [...J].sort((a, b_) => titre(b_) - titre(a) || String(a.n).localeCompare(String(b_.n)))[0];
     const champion = J.find((x) => titre(x) >= 100) || null;
     out[c] = { noms: J.map((x) => x.n).filter(Boolean).sort((a, b_) => a.localeCompare(b_, 'fr')), favori: fav ? fav.n : null,

@@ -146,6 +146,9 @@ export const RESERVES = Object.freeze({ '/site.json': 'site.json', '/donnees.jso
 // 573 : l'Open d'Australie simulé en entier (simulateur/tableau_tournoi.py)
 // 499 : version libre de chaque fichier réservé (par défaut celle du tennis) ; 573 : tableau, top 3 seulement
 export const LIBRES = Object.freeze({ '/tt.json': 'tt_libre.json', '/bad.json': 'bad_libre.json', '/tableau_ao.json': 'tableau_ao_libre.json' });
+// 631 : tableaux simulés des Grands Chelems et des 1000 (simulateur/tableau_tournoi.py) — /tableau_<tournoi>.json :
+// complet pour un abonné Plus, version libre (top 3, chances de titre) pour les autres
+export const TABLEAU_JSON = /^\/tableau_[a-z0-9]+(?:-[a-z0-9]+)*\.json$/;
 export async function accesPlus(req, env) {
   if (await autorise(req, env)) return true;
   const u = await utilisateur(req, env);
@@ -157,12 +160,14 @@ export async function accesAdmin(req, env) {
   return estAdmin(await utilisateur(req, env));
 }
 async function reserve(req, chemin, env) {
-  const admin = chemin !== '/site.json' && chemin !== '/tt.json' && chemin !== '/bad.json' && chemin !== '/tableau_ao.json' && await accesAdmin(req, env);
+  const tableau = TABLEAU_JSON.test(chemin);
+  const admin = chemin !== '/site.json' && chemin !== '/tt.json' && chemin !== '/bad.json' && !tableau && await accesAdmin(req, env);
   const plus = admin || await accesPlus(req, env);
   // /donnees.json complet (avec les sections internes) : administrateur seulement ; un abonné reçoit site.json
   // 599 : la sélection privée, comme les sections internes, n'est servie qu'à l'administrateur (jamais aux abonnés)
   const f = chemin === '/site_admin.json' || chemin === '/selection.json' ? (admin ? RESERVES[chemin] : null)
-    : !plus ? (LIBRES[chemin] || 'site_libre.json') : (chemin === '/donnees.json' && !admin ? 'site.json' : RESERVES[chemin]);
+    : !plus ? (LIBRES[chemin] || (tableau ? chemin.slice(1, -5) + '_libre.json' : 'site_libre.json'))
+      : (chemin === '/donnees.json' && !admin ? 'site.json' : RESERVES[chemin] || (tableau ? chemin.slice(1) : null));
   if (!f) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
   const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie', 'X-Acces': plus ? 'plus' : 'libre' };
   const o = await depuisR2(env, 'site/algo/' + f);
@@ -189,7 +194,7 @@ export async function redirection(env, chemin, maintenant = Date.now()) {
 export const viderRedirections = () => { REDIR = { t: 0, m: null }; };
 
 export async function publique(req, chemin, env) {
-  if (chemin in RESERVES) return reserve(req, chemin, env);
+  if (chemin in RESERVES || TABLEAU_JSON.test(chemin)) return reserve(req, chemin, env);   // 631 : tous les tableaux simulés
   const f = PUBLICS[chemin] || (POLICES.test(chemin) || EMPREINTES.test(chemin) || MASCOTTE.test(chemin) || SCEAUX.test(chemin) ? chemin.slice(1) : null)
     || INDEX_SEO[chemin] || (PAGES_SEO.test(chemin) ? chemin.slice(1) + '.html' : null)
     || (PARTAGE_IMG.test(chemin) ? chemin.slice(1) : null);
