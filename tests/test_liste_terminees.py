@@ -32,6 +32,11 @@ class Terminees(unittest.TestCase):
         self.assertIn('<details class="jc-pli"${ouvert?\' open\':\'\'}>', HTML)
         self.assertIn("const ouvert = !!el.querySelector('details.jc-pli[open]');", HTML)
 
+    def test_cartes_et_saison_en_tiroirs_635(self):
+        self.assertIn("faits.cartes = enveloppe(el, 'cartes', t('cj_titre'),", HTML)
+        self.assertIn("enveloppe(el, 'saison', t('ps_titre', utc(m.debut).getFullYear()))", HTML)
+        self.assertIn("let cur = faits.cartes || f.querySelector('.duelx');", HTML)
+
 
 if __name__ == '__main__':
     unittest.main()
