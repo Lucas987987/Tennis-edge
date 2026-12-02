@@ -69,7 +69,7 @@ export const SCEAUX = /^\/sceaux\/20\d\d-\d\d-\d\d\.json\.gz$/;
 // 29/11/2026 (paquet 561) : la mascotte « Algo » (scripts/mascotte.py → algo/mascotte/, publiée par pages.yml)
 export const MASCOTTE = /^\/mascotte\/[a-z]{3,20}\.svg$/;
 // 24/11/2026 (paquet 418) : une page par match terminé et par joueur (scripts/pages_seo.py, publiées par pages.yml)
-export const PAGES_SEO = /^\/(?:(?:en\/)?(?:match\/[a-z0-9_-]{5,140}|joueur\/[a-z0-9-]{1,90}|tournoi\/[a-z0-9-]{1,140}|bilan\/\d{4}-s\d{2}|grand-chelem\/[a-z0-9-]{3,80}|face-a-face\/[a-z0-9-]{3,200})|(?:en\/)?(?:tennis-de-table|badminton)\/(?:match\/\d{1,14}|joueur\/[a-z0-9-]{1,100}|tournoi\/[a-z0-9-]{1,100}))$/;   // 521 : + badminton ; 540 : + grand-chelem ; 547 : + anglais et compétitions (tennis de table, badminton) ; 550 : + face-à-face
+export const PAGES_SEO = /^\/(?:(?:en\/)?(?:match\/[a-z0-9_-]{5,140}|joueur\/[a-z0-9-]{1,90}|tournoi\/[a-z0-9-]{1,140}|bilan\/\d{4}-s\d{2}|grand-chelem\/[a-z0-9-]{3,80}|tableau\/[a-z0-9-]{3,80}|face-a-face\/[a-z0-9-]{3,200})|(?:en\/)?(?:tennis-de-table|badminton)\/(?:match\/\d{1,14}|joueur\/[a-z0-9-]{1,100}|tournoi\/[a-z0-9-]{1,100}))$/;   // 639 : + tableau (tableaux simulés des 1000) ; 521 : + badminton ; 540 : + grand-chelem ; 547 : + anglais et compétitions (tennis de table, badminton) ; 550 : + face-à-face
 // 28/11/2026 (paquet 537) : image de partage d'un match (pages_seo.py ; tennis de table, badminton : leurs scripts).
 // Absente (match trop ancien) : l'image générique. Cache court : l'image d'un match à venir change quand il est joué.
 export const PARTAGE_IMG = /^\/(?:en\/)?partage\/(?:match|tt|bad)\/[a-z0-9_-]{1,140}\.png$/;
