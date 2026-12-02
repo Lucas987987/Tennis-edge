@@ -217,6 +217,11 @@ html.pe-ouvert,html.pe-ouvert body{overflow:hidden}
 .fiab-bloc{display:flex;align-items:center;gap:10px;max-width:100%}.fiab-lab{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
 @media (max-width:560px){.fiab-bloc{flex-direction:column;align-items:flex-start;gap:4px}.fiab-lab{padding-left:4px}}.fiab-filtre{max-width:100%;overflow-x:auto;scrollbar-width:none;width:max-content}.fiab-filtre button{white-space:nowrap}
 .circuits button,.fiab-filtre button{min-height:44px;min-width:44px}
+.seg.statuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;margin:0 0 12px}.seg.statuts button{min-height:46px;font-weight:700;padding:6px 4px}   /* 634 */
+.seg.statuts button[data-statut="live"] .n-live{color:#ff4d5e}.list li.jour-l{padding:14px 14px 6px;font-size:.82rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);border-top:0;background:none}
+.badge.offert{background:rgba(212,255,58,.18);color:inherit}
+.mdj-compact{padding:16px}.mdj-compact .ctx{margin:0 0 8px;color:var(--dim);font-size:.9rem}.mdj-compact .ligne{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:1.15rem;margin:2px 0}
+.mdj-compact .ligne b{font-size:1.5rem}.mdj-compact .ligne.l1 b{color:var(--p1)}.mdj-compact .ligne.l2 b{color:var(--p2)}.mdj-compact .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.mdj-compact .actions .btn{flex:1 1 140px;text-align:center}
 .compte{min-height:1.5em;margin:0 0 8px;color:var(--dim);font-size:.9rem}
 .list{list-style:none;margin:0;padding:0}
 .list li{border-top:1px solid var(--line);transition:background-color .18s ease-out}
@@ -947,6 +952,12 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   <section aria-labelledby="list-h">
     <h2 id="list-h" data-t="liste_titre"></h2>
     <p class="sub" data-t="liste_sous"></p>
+    <!-- 634 (Lucas, retour d'un utilisateur : « on ne trouve pas les matchs futurs ») : trois onglets clairs -->
+    <div class="seg statuts" role="tablist" data-t-aria="statut_label">
+      <button type="button" role="tab" data-statut="venir" aria-pressed="true" aria-selected="true"></button>
+      <button type="button" role="tab" data-statut="live" aria-pressed="false" aria-selected="false"></button>
+      <button type="button" role="tab" data-statut="fini" aria-pressed="false" aria-selected="false"></button>
+    </div>
     <div class="filtres">
       <label class="sr-only" for="recherche" data-t="recherche_label"></label>
       <input type="search" id="recherche" autocomplete="off" data-t-placeholder="recherche_placeholder">
@@ -955,7 +966,6 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
         <button type="button" data-circuit="ATP" aria-pressed="false">ATP</button>
         <button type="button" data-circuit="WTA" aria-pressed="false">WTA</button>
         <button type="button" data-circuit="CH" aria-pressed="false">CH</button>
-        <button type="button" data-circuit="LIVE" aria-pressed="false">🔴 LIVE</button>
       </div>
       <button type="button" class="fav-filtre" id="fav-filtre" aria-pressed="false" hidden data-t="fav_filtre"></button>
       <button type="button" class="fav-filtre top-filtre" id="top-filtre" aria-pressed="false" hidden></button>
@@ -1307,6 +1317,10 @@ const T = {
   ry_p_jours:(n)=>`${n} a souvent des jours sans : résultat plus incertain`,
   aces:'Aces', df:'Doubles fautes', breaks:'Breaks réussis', prem:'1res balles (%)', jsg:'Jeux de service gagnés (%)',
   liste_titre:'Tous les matchs', liste_sous:"Choisis une affiche pour ouvrir ses sets, scores, statistiques et sa simulation de 20 000 tirages. Heure de ton appareil.",
+  statut_label:'Matchs à venir, en direct ou terminés', st_venir:n=>`À venir (${n})`, st_live:n=>`En direct (${n})`, st_fini:n=>`Terminés (${n})`,   // 634
+  jour_auj:'Aujourd’hui', jour_dem:'Demain', vide_venir:'Aucun match à venir pour le moment : les matchs de demain arrivent dans la journée.',
+  vide_live:'Aucun match en direct actuellement.', vide_fini:'Aucun match terminé ces derniers jours.', offert:'offert',
+  mdjc_sim:'▶ Lancer la simulation', mdjc_fiche:'Fiche complète du match',
   liste_vide:"Aucun match ne correspond à cette recherche.",
   recherche_label:'Rechercher un match', recherche_placeholder:'Joueur ou tournoi…', tous_circuits:'Tous',
   compte_matchs:(n,total)=>n===total ? `${fmt(total)} matchs avec simulation` : `${fmt(n)} matchs affichés sur ${fmt(total)}`,
@@ -1756,6 +1770,10 @@ const T = {
   ry_p_jours:(n)=>`${n} often has off days: a less predictable result`,
   aces:'Aces', df:'Double faults', breaks:'Breaks of serve', prem:'1st serves in (%)', jsg:'Service games won (%)',
   liste_titre:'All matches', liste_sous:'Pick a matchup to open its sets, scores, stats and 20,000-run simulation. Times in your device\'s time zone.',
+  statut_label:'Upcoming, live or finished matches', st_venir:n=>`Upcoming (${n})`, st_live:n=>`Live (${n})`, st_fini:n=>`Finished (${n})`,   // 634
+  jour_auj:'Today', jour_dem:'Tomorrow', vide_venir:'No upcoming match yet: tomorrow\'s matches arrive during the day.',
+  vide_live:'No live matches at the moment.', vide_fini:'No finished match in the last few days.', offert:'free',
+  mdjc_sim:'▶ Play the simulation', mdjc_fiche:'Full match sheet',
   liste_vide:'No match matches this search.',
   recherche_label:'Search matches', recherche_placeholder:'Player or tournament…', tous_circuits:'All',
   compte_matchs:(n,total)=>n===total ? `${fmt(total)} matches with simulation` : `${fmt(n)} of ${fmt(total)} matches shown`,
@@ -3976,6 +3994,9 @@ function Arcade(root, m, opts){
 let D = null, nRes = 12, circBilan = 'TOUS', nListe = 30, borne = null, topBilan = false;   // 605 : « Top 30 % » du bilan
 let JETON_BORNE = 0;                                                // 573 : borne montée après le premier affichage
 let selectionId = null, circuit = 'TOUS', recherche = '', fiabNiv = 'TOUS';
+// 634 : onglet de la liste (à venir, en direct, terminés) ; match du jour replié en carte sur téléphone tant qu'on ne l'ouvre pas
+let statutListe = 'venir', mdjDeplie = false;
+const ECRAN_ETROIT = () => !!(window.matchMedia && window.matchMedia('(max-width: 760px)').matches);
 function boutonSon(){
   const b = document.getElementById('b-son'), on = Bruit.actif;
   b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? t('son_on') : t('son_off')); b.title = on ? t('son_on') : t('son_off');
@@ -4494,6 +4515,16 @@ function rendMdj(){
   if (!m){ zone.innerHTML = `<div class="panel empty">${esc(t(demande ? 'sim_indisponible' : 'mdj_vide'))}</div>`; return; }
   if (!estJour) statFiche(m.uid, !!m.verrou);                       // 479 : fiche ouverte par le visiteur (compteur anonyme)
   if (m.verrou){ zone.innerHTML = panneauVerrou(m); return; }      // 377 : réservé à l'accès Plus
+  // 634 (Lucas : « match du jour en haut, parfait ») — sur téléphone, le match du jour est d'abord une carte : les deux
+  // joueurs, leurs %, « Lancer la simulation » et « Fiche complète ». La liste des matchs arrive ainsi au premier écran.
+  if (estJour && !mdjDeplie && !demande && ECRAN_ETROIT() && m.p_home != null){
+    zone.innerHTML = `<div class="panel mdj-compact"><p class="ctx">${esc(m.tournoi)} · ${esc(SURF[L][m.surface]||m.surface||'')} · ${esc(jourCourt(m.debut))} ${esc(heure(m.debut))}</p>
+      <div class="ligne l1"><span>${esc(m.home)}</span><b>${pc0(m.p_home)}</b></div><div class="tir" aria-hidden="true"><i style="width:${(m.p_home*100).toFixed(1)}%"></i></div>
+      <div class="ligne l2"><span>${esc(m.away)}</span><b>${pc0(1-m.p_home)}</b></div>
+      <div class="actions"><button type="button" class="btn go" data-mdjc="sim">${esc(t('mdjc_sim'))}</button><button type="button" class="btn" data-mdjc="fiche">${esc(t('mdjc_fiche'))}</button></div></div>
+      <div class="panel live-match" data-live-match="${esc(m.uid)}" hidden></div>`;
+    return;
+  }
   const p = m.p_home;
   const nSim = Math.max(1, Math.round(Number(m.simulation && m.simulation.n) || Number(D.simulations) || 0));
   const sets = m.sets ? Object.entries(m.sets) : [];
@@ -4743,7 +4774,7 @@ document.addEventListener('click', e => {
 function matchsFiltres(){
   const q = recherche.trim().toLocaleLowerCase(loc());
   return D.matchs.filter(m=>(m.verrou || (m.simulation && m.simulation_disponible !== false)) &&
-    (circuit==='TOUS' || (circuit==='LIVE' ? !!LIVE.par_uid[m.uid] : m.circuit===circuit)) &&
+    (circuit==='TOUS' || m.circuit===circuit) &&
     (!q || `${m.home} ${m.away} ${m.tournoi}`.toLocaleLowerCase(loc()).includes(q)) &&
     (fiabNiv==='TOUS' || (m.fiabilite||{}).niveau===fiabNiv) &&   // 420 : filtre par niveau de fiabilité
     (!filtreFav || estFavMatch(m)) &&                                // 476 : « Mes favoris »
@@ -8876,14 +8907,26 @@ function rendListe(){
   const estTermine = m => !!(D.apres_match && D.apres_match[m.uid] && D.apres_match[m.uid].reel)
     || (!!LIVE.vus[m.uid] && !LIVE.par_uid[m.uid])
     || (!LIVE.par_uid[m.uid] && Date.now() - utc(m.debut).getTime() > 3 * 3600e3);
-  // 476 : les matchs des favoris (joueur ou match épinglé) remontent en tête, dans l'ordre de l'heure
-  const enCours = tous.filter(m => !estTermine(m)).map((m, i) => [m, i]).sort((a, b) => (estFavMatch(b[0]) - estFavMatch(a[0])) || (a[1] - b[1])).map(x => x[0]);
-  const termines = tous.filter(estTermine);
+  // 634 (Lucas, retour d'un utilisateur : « où voit-on les matchs futurs ? ») — trois onglets : À VENIR (regroupés par
+  // jour, les favoris puis les matchs offerts en tête de chaque jour), EN DIRECT, TERMINÉS (les plus récents d'abord).
+  // Le groupe replié « Matchs terminés » posé au-dessus des matchs à venir n'existe plus.
+  const enDirect = m => !!LIVE.par_uid[m.uid] && !estTermine(m);
+  const offerts = D.matchs.some(m => m.verrou);                    // sans accès Plus : les matchs sans verrou sont offerts
+  const estOffert = m => offerts && !m.verrou;
+  const rang = (L_) => L_.map((m, i) => [m, i]).sort((a, b) => (estFavMatch(b[0]) - estFavMatch(a[0])) || (estOffert(b[0]) - estOffert(a[0])) || (a[1] - b[1])).map(x => x[0]);
+  const direct = tous.filter(enDirect), aVenir = tous.filter(m => !estTermine(m) && !enDirect(m));
+  const termines = tous.filter(estTermine).sort((a,b) => utc(b.debut) - utc(a.debut));
+  const nb = { venir: aVenir.length, live: direct.length, fini: termines.length };
+  document.querySelectorAll('.statuts [data-statut]').forEach(b => { const k = b.dataset.statut;
+    b.innerHTML = (k === 'live' && nb.live ? '<span class="n-live">●</span> ' : '') + esc(t('st_' + k, nb[k]));
+    b.setAttribute('aria-pressed', String(k === statutListe)); b.setAttribute('aria-selected', String(k === statutListe)); });
+  const jourDe = m => utc(m.debut).toDateString();
+  const enCours = statutListe === 'fini' ? termines : statutListe === 'live' ? rang(direct)
+    : [...new Set(aVenir.map(jourDe))].flatMap(j => rang(aVenir.filter(m => jourDe(m) === j)));
   const visibles = enCours.slice(0,nListe);
-  // 23/11/2026 (paquet 388) : le groupe « Matchs terminés » s'ouvrait VIDE dès qu'il y avait 30 matchs à venir (il ne
-  // recevait que les places laissées par la liste). Il montre maintenant tous les matchs terminés, les plus récents d'abord.
-  const visiblesFinis = termines.slice().sort((a,b) => utc(b.debut) - utc(a.debut));
-  const etaitOuvert = !!document.querySelector('#list .finished-group details[open]');   // replié par défaut ; reste ouvert seulement si le visiteur l'a ouvert
+  const libJour = j => { const d = new Date(j), a = new Date(), dm = new Date(); dm.setDate(a.getDate() + 1);
+    return d.toDateString() === a.toDateString() ? t('jour_auj') : d.toDateString() === dm.toDateString() ? t('jour_dem')
+      : d.toLocaleDateString(loc(), {weekday:'long', day:'numeric', month:'long'}); };
   const total = D.matchs.filter(m=>m.verrou || (m.simulation && m.simulation_disponible !== false)).length;
   // 420 : sans accès Plus, seuls les matchs offerts portent une fiabilité ; on le dit au lieu de filtrer en silence
   const sansFiab = fiabNiv!=='TOUS' && !D.matchs.some(m=>m.fiabilite && m.uid!==(D.match_du_jour||{}).uid);
@@ -8898,7 +8941,7 @@ function rendListe(){
   const ligneMatch = m=>{ if (m.verrou) return ligneVerrou(m); const p=m.p_home, star=m.uid===mdj, selection=m.uid===(selectionId||mdj);
     return `<li class="${star?'star ':''}${selection?'selectionne':''}${estFavMatch(m)?' fav-l':''}">${etoile('match', m.uid, `${m.home} – ${m.away}`, 'fav-m')}<a class="match-open" href="${m.uid===mdj?'#':'#match='+encodeURIComponent(m.uid)}" data-uid="${esc(m.uid)}" data-circuit="${esc(m.circuit)}" aria-current="${selection?'true':'false'}" aria-label="${esc(t('voir_simulation'))} ${esc(m.home)} – ${esc(m.away)}">
       <span class="time">${quand(m.debut)}</span><span>
-      <span class="tour">${esc(m.tournoi)} · ${esc(SURF[L][m.surface]||m.surface||'')}${star ? `<span class="badge">${esc(L==='fr'?'du jour':'of the day')}</span>` : ''}${p == null ? '' : badgeTop(p)}</span>
+      <span class="tour">${esc(m.tournoi)} · ${esc(SURF[L][m.surface]||m.surface||'')}${star ? `<span class="badge">${esc(L==='fr'?'du jour':'of the day')}</span>` : estOffert(m) ? `<span class="badge offert">${esc(t('offert'))}</span>` : ''}${p == null ? '' : badgeTop(p)}</span>
       <span class="pl a"><span>${favJ(m.home)}${esc(m.home)}</span><b>${pc0(p)}</b></span>
       <span class="pl b"><span>${favJ(m.away)}${esc(m.away)}</span><b>${pc0(1-p)}</b></span>
       <span class="mini" aria-hidden="true"><i style="width:${(p*100).toFixed(1)}%"></i></span>
@@ -8906,7 +8949,12 @@ function rendListe(){
       <span class="meta"><span>${esc(t('cote_juste'))} ${odds(m.cotes_justes[0])} / ${odds(m.cotes_justes[1])}</span><span class="ouvrir">${esc(selection ? t('simulation_affichee') : t('voir_simulation'))}</span></span>
       ${rendFiabilite(m.fiabilite)}
     </span></a></li>`; };
-  ul.innerHTML = notePlus + (termines.length && circuit!=='LIVE' ? `<li class="finished-group"><details ${etaitOuvert?'open':''}><summary>${esc(L==='fr'?'Matchs terminés':'Finished matches')} (${termines.length})</summary><ul class="list">${visiblesFinis.map(ligneMatch).join('')}</ul></details></li>` : '') + visibles.map(ligneMatch).join('');
+  let dernierJour = null;
+  const avecJours = m => { let h = '';
+    if (statutListe === 'venir' && jourDe(m) !== dernierJour) { dernierJour = jourDe(m); h = `<li class="jour-l" role="presentation">${esc(libJour(dernierJour))}</li>`; }
+    return h + ligneMatch(m); };
+  ul.innerHTML = notePlus + (visibles.length ? visibles.map(avecJours).join('')
+    : `<li class="empty" style="display:block">${esc(t(statutListe === 'live' ? 'vide_live' : statutListe === 'fini' ? 'vide_fini' : 'vide_venir'))}</li>`);
   const more = document.getElementById('liste-more');
   more.hidden = visibles.length >= enCours.length;
   more.textContent = t('voir_matchs',Math.min(30,enCours.length-visibles.length));
@@ -9478,7 +9526,13 @@ document.getElementById('list').addEventListener('click', e=>{
 });
 document.getElementById('liste-more').addEventListener('click',()=>{ nListe+=30; rendListe(); });
 document.getElementById('retour-mdj').addEventListener('click',()=>{
-  const id = D && D.match_du_jour && D.match_du_jour.uid; if (id) ouvrirMatch(id);
+  const id = D && D.match_du_jour && D.match_du_jour.uid; mdjDeplie = false; if (id) ouvrirMatch(id);   // 634 : retour à la carte
+});
+// 634 : carte du match du jour (téléphone) → fiche complète, et la simulation si on l'a demandée
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-mdjc]'); if (!b) return;
+  mdjDeplie = true; stat('mdj_' + b.dataset.mdjc); rendMdj();
+  if (b.dataset.mdjc === 'sim') { let n = 0; const go = () => { const x = document.querySelector('#borne .start'); if (x) x.click(); else if (++n < 30) setTimeout(go, 100); }; setTimeout(go, 100); }
+  document.getElementById('mdj').scrollIntoView({block:'start', behavior: MOINS_ANIM ? 'auto' : 'smooth'});
 });
 document.querySelectorAll('.fiab-filtre button').forEach(b=>b.addEventListener('click',()=>{
   fiabNiv = b.dataset.fniv; nListe = 30;
@@ -9496,6 +9550,10 @@ document.querySelectorAll('.bilan-per button').forEach(b=>b.addEventListener('cl
 document.getElementById('bilan-top-filtre').addEventListener('click',()=>{ topBilan=!topBilan; nRes=12; rendBilan(); if (topBilan) stat('filtre_top_bilan'); });   // 605
 document.querySelectorAll('.circuits button').forEach(b=>b.addEventListener('click',()=>{
   circuit=b.dataset.circuit; nListe=30; rendTextes(); rendListe();
+}));
+// 634 : onglets À venir / En direct / Terminés
+document.querySelectorAll('.statuts [data-statut]').forEach(b=>b.addEventListener('click',()=>{
+  statutListe=b.dataset.statut; nListe=30; rendListe(); stat('onglet_' + statutListe);
 }));
 window.addEventListener('hashchange',()=>{
   if (!D || Q.get('carte') || Q.get('video') || Q.get('bilan') || Q.get('semaine') || Q.get('projections')) return;
