@@ -4800,8 +4800,8 @@ function relierLive(matchs){
     for (const x of matchs) {
       const commence = estInterrompu(x) || ((x.score_home && x.score_home.sets) || []).length > 0;
       if (x.debut && Math.abs(x.debut*1000 - t0) > (commence ? 40 : 8)*3600e3) continue;
-      if (memeJoueur(m.home,x.home) && memeJoueur(m.away,x.away)) { out[m.uid] = corrigerFin(m, {x, inverse:false}); break; }
-      if (memeJoueur(m.home,x.away) && memeJoueur(m.away,x.home)) { out[m.uid] = corrigerFin(m, {x, inverse:true}); break; }
+      if (memeJoueur(m.home,x.home) && memeJoueur(m.away,x.away)) { out[m.uid] = corrigerFin(m, {x, inverse:false, uid:m.uid}); break; }
+      if (memeJoueur(m.home,x.away) && memeJoueur(m.away,x.home)) { out[m.uid] = corrigerFin(m, {x, inverse:true, uid:m.uid}); break; }
     }
   }
   return out;
@@ -4809,8 +4809,31 @@ function relierLive(matchs){
 // 06/11/2026 (paquet 210) — TABLEAU D'AFFICHAGE : une colonne par set (tie-break en exposant), le set en cours en
 // jaune balle, les points dans une pastille, un point lumineux devant le serveur ; dessous, la barre du % qui bouge
 // avec un trait fixe au % d'avant match.
+// 627 : TennisApi donne parfois un set fini impossible (5-5 au 1er set d'Ivanovski-Faurel, 02/12). Les statistiques du
+// match permettent de le retrouver : jeux gagnés hors tie-break = jeux de service gagnés + breaks. On ne corrige qu'un
+// seul set, et seulement si le total des jeux de service du match concorde et si le résultat est un set fini possible.
+const setFiniOk = (g, o) => { const M = Math.max(g, o), n = Math.min(g, o); return (M === 6 && n <= 4) || (M === 7 && (n === 5 || n === 6)); };
+function statsOrientees(S, inv){ return k => { const v = S && S[k]; if (!v) return null; return inv ? [v[2],v[3],v[0],v[1]] : v; }; }
+function reparerSets(SH, SA, S, inv){
+  if (!S || SH.length < 2 || SA.length !== SH.length || setsValides(SH, SA)) return null;
+  const g = statsOrientees(S, inv), sg = g('serviceGamesWon'), bk = g('breakPointsScored'), stt = g('serviceGamesTotal');
+  if (!sg || !bk || !stt) return null;
+  const faux = []; for (let i = 0; i < SH.length - 1; i++) if (!setFiniOk(+SH[i] || 0, +SA[i] || 0)) faux.push(i);
+  if (faux.length !== 1) return null;
+  const k = faux[0], reg = (x, y) => (x === 7 && y === 6) ? 6 : x;                 // le jeu décisif n'est pas un jeu de service
+  let oh = 0, oa = 0;
+  for (let i = 0; i < SH.length; i++) if (i !== k){ const x = +SH[i] || 0, y = +SA[i] || 0; oh += reg(x, y); oa += reg(y, x); }
+  const xh = (+sg[0] || 0) + (+bk[0] || 0) - oh, xa = (+sg[2] || 0) + (+bk[2] || 0) - oa;
+  if (xh < 0 || xa < 0 || xh + xa + oh + oa !== (+stt[0] || 0) + (+stt[2] || 0) || !setFiniOk(xh, xa)) return null;
+  const nh = [...SH], na = [...SA]; nh[k] = xh; na[k] = xa;
+  return [nh, na, k];
+}
 function cotesLive(r){
-  const x = r.x, h = r.inverse ? x.score_away : x.score_home, a = r.inverse ? x.score_home : x.score_away;
+  const x = r.x;
+  let h = r.inverse ? x.score_away : x.score_home, a = r.inverse ? x.score_home : x.score_away;
+  const st = r.uid && LIVE.stats[r.uid], rp = st && st.o && h && a ? reparerSets(h.sets || [], a.sets || [], st.o.stats, r.inverse) : null;
+  if (rp){ const sansTb = t_ => { const z = [...(t_ || [])]; z[rp[2]] = null; return z; };
+    h = { ...h, sets: rp[0], tb: sansTb(h.tb) }; a = { ...a, sets: rp[1], tb: sansTb(a.tb) }; }
   const srv = x.serveur ? (((x.serveur==='home') !== r.inverse) ? 0 : 1) : null;
   return {h, a, srv};
 }
@@ -8037,8 +8060,17 @@ function statsFiche(){
     LIVE.attente[uf] = true; LIVE.essai[uf] = Date.now();
     fetch('/live/stats?id=' + encodeURIComponent(rf.x.id), {cache:'no-store'}).then(x=>x.ok ? x.json() : null).then(o=>{
       if (o && (o.stats || !st)) LIVE.stats[uf] = {o, t: Date.now()};
-    }).catch(()=>{}).finally(()=>{ LIVE.attente[uf] = false; rendStatsLive(); });
+    }).catch(()=>{}).finally(()=>{ LIVE.attente[uf] = false; rendStatsLive(); try { rendMatchLive(); } catch(e) { /* 627 : le score réparé par les stats */ } });
   }
+}
+// 627 : « serviceGamesTotal » de TennisApi est réparti à l'envers (±1, en miroir) dans près d'un match sur deux (audit du
+// 05/11/2026) ; le total des deux est juste. Jeux de service joués = gagnés + breaks subis : on garde la répartition qui
+// concorde avec les breaks de l'adversaire (9/14 et 13/15 au lieu de 9/15 et 13/14 pour Ivanovski-Faurel).
+function jeuxServiceJustes(sg, stt, bk){
+  const d = [+stt[0] || 0, +stt[2] || 0]; if (!bk) return d;
+  const w = [+sg[0] || 0, +sg[2] || 0], b = [+bk[0] || 0, +bk[2] || 0], inv = [d[1], d[0]];
+  const ecart = x => Math.abs(x[0] - w[0] - b[1]) + Math.abs(x[1] - w[1] - b[0]);
+  return ecart(inv) < ecart(d) && inv[0] >= w[0] && inv[1] >= w[1] ? inv : d;
 }
 function rendStatsLive(){
   const el = document.querySelector('[data-live-stats]'); if (!el) return;
@@ -8097,7 +8129,7 @@ function rendStatsLive(){
   if (f1) ratio(L1, f1, LL.g1, 'gagnes_1re_pct', f1[0], f1[1], f1[2], f1[3]);
   if (f2) ratio(L1, f2, LL.g2, 'gagnes_2e_pct', f2[0], f2[1], f2[2], f2[3]);
   const sg = g('serviceGamesWon'), stt = g('serviceGamesTotal');
-  if (sg && stt) ratio(L1, sg, LL.jsg, 'jeux_service_gagnes_pct', sg[0], stt[0], sg[2], stt[2]);
+  if (sg && stt){ const d = jeuxServiceJustes(sg, stt, g('breakPointsScored')); ratio(L1, sg, LL.jsg, 'jeux_service_gagnes_pct', sg[0], d[0], sg[2], d[1]); }
   const bs = g('breakPointsSaved'), bk = g('breakPointsScored');
   const c0 = conv(0), c1 = conv(1);
   if (bk && bs) ratio(L2, bk, LL.bc, null, bk[0], bs[3], bk[2], bs[1], [c0, c1]);
