@@ -1,66 +1,66 @@
 {
- "genere_le": "2026-12-02T23:02:01Z",
+ "genere_le": "2026-12-02T23:26:38Z",
  "pronostiques": 3117,
- "joues_avec_resultat": 152,
+ "joues_avec_resultat": 156,
  "tous": {
   "combinaison": {
-   "n": 147,
-   "reussite_pct": 66.7,
-   "log_loss": 0.6573,
-   "score_sets_juste_pct": 44.2,
-   "n_sets": 147
+   "n": 151,
+   "reussite_pct": 67.5,
+   "log_loss": 0.6488,
+   "score_sets_juste_pct": 45.7,
+   "n_sets": 151
   },
   "simulation": {
-   "n": 147,
-   "reussite_pct": 61.9,
-   "log_loss": 0.655,
-   "score_sets_juste_pct": 41.5,
-   "n_sets": 147
+   "n": 151,
+   "reussite_pct": 62.9,
+   "log_loss": 0.6452,
+   "score_sets_juste_pct": 43.0,
+   "n_sets": 151
   },
   "stats_seules": {
-   "n": 152,
-   "reussite_pct": 68.4,
-   "log_loss": 0.6374,
-   "score_sets_juste_pct": 44.1,
-   "n_sets": 152
+   "n": 156,
+   "reussite_pct": 68.6,
+   "log_loss": 0.6293,
+   "score_sets_juste_pct": 44.9,
+   "n_sets": 156
   }
  },
  "7_derniers_jours": {
   "combinaison": {
-   "n": 23,
-   "reussite_pct": 65.2,
-   "log_loss": 0.634,
-   "score_sets_juste_pct": 34.8,
-   "n_sets": 23
+   "n": 27,
+   "reussite_pct": 70.4,
+   "log_loss": 0.5903,
+   "score_sets_juste_pct": 44.4,
+   "n_sets": 27
   },
   "simulation": {
-   "n": 23,
-   "reussite_pct": 56.5,
-   "log_loss": 0.7191,
-   "score_sets_juste_pct": 34.8,
-   "n_sets": 23
+   "n": 27,
+   "reussite_pct": 63.0,
+   "log_loss": 0.6546,
+   "score_sets_juste_pct": 44.4,
+   "n_sets": 27
   },
   "stats_seules": {
-   "n": 23,
-   "reussite_pct": 78.3,
-   "log_loss": 0.5836,
-   "score_sets_juste_pct": 39.1,
-   "n_sets": 23
+   "n": 27,
+   "reussite_pct": 77.8,
+   "log_loss": 0.5449,
+   "score_sets_juste_pct": 44.4,
+   "n_sets": 27
   }
  },
  "calibration": {
   "combinaison": [
    {
     "tranche": "50–60 %",
-    "n": 61,
+    "n": 62,
     "prevu": 55.4,
-    "reel": 70.5
+    "reel": 71.0
    },
    {
     "tranche": "60–70 %",
-    "n": 39,
-    "prevu": 64.2,
-    "reel": 61.5
+    "n": 41,
+    "prevu": 64.4,
+    "reel": 63.4
    },
    {
     "tranche": "70–80 %",
@@ -76,8 +76,8 @@
    },
    {
     "tranche": "90–100 %",
-    "n": 6,
-    "prevu": 95.8,
+    "n": 7,
+    "prevu": 95.5,
     "reel": 100.0
    }
   ],
@@ -90,21 +90,21 @@
    },
    {
     "tranche": "60–70 %",
-    "n": 52,
-    "prevu": 65.2,
-    "reel": 61.5
+    "n": 54,
+    "prevu": 65.3,
+    "reel": 63.0
    },
    {
     "tranche": "70–80 %",
-    "n": 30,
-    "prevu": 74.6,
-    "reel": 60.0
+    "n": 31,
+    "prevu": 74.8,
+    "reel": 61.3
    },
    {
     "tranche": "80–90 %",
-    "n": 11,
-    "prevu": 84.5,
-    "reel": 81.8
+    "n": 12,
+    "prevu": 84.9,
+    "reel": 83.3
    },
    {
     "tranche": "90–100 %",
@@ -116,9 +116,9 @@
   "stats_seules": [
    {
     "tranche": "50–60 %",
-    "n": 75,
+    "n": 76,
     "prevu": 54.6,
-    "reel": 70.7
+    "reel": 69.7
    },
    {
     "tranche": "60–70 %",
@@ -128,20 +128,20 @@
    },
    {
     "tranche": "70–80 %",
-    "n": 20,
-    "prevu": 74.6,
-    "reel": 65.0
+    "n": 21,
+    "prevu": 74.8,
+    "reel": 66.7
    },
    {
     "tranche": "80–90 %",
-    "n": 15,
-    "prevu": 84.0,
-    "reel": 80.0
+    "n": 16,
+    "prevu": 83.9,
+    "reel": 81.2
    },
    {
     "tranche": "90–100 %",
-    "n": 4,
-    "prevu": 93.8,
+    "n": 5,
+    "prevu": 93.4,
     "reel": 100.0
    }
   ]
@@ -195,65 +195,29 @@
   },
   "CH": {
    "combinaison": {
-    "n": 119,
-    "reussite_pct": 65.5,
-    "log_loss": 0.6776,
-    "score_sets_juste_pct": 42.0,
-    "n_sets": 119
+    "n": 123,
+    "reussite_pct": 66.7,
+    "log_loss": 0.6666,
+    "score_sets_juste_pct": 43.9,
+    "n_sets": 123
    },
    "simulation": {
-    "n": 119,
-    "reussite_pct": 59.7,
-    "log_loss": 0.6768,
-    "score_sets_juste_pct": 39.5,
-    "n_sets": 119
+    "n": 123,
+    "reussite_pct": 61.0,
+    "log_loss": 0.664,
+    "score_sets_juste_pct": 41.5,
+    "n_sets": 123
    },
    "stats_seules": {
-    "n": 121,
-    "reussite_pct": 66.9,
-    "log_loss": 0.6473,
-    "score_sets_juste_pct": 43.0,
-    "n_sets": 121
+    "n": 125,
+    "reussite_pct": 67.2,
+    "log_loss": 0.637,
+    "score_sets_juste_pct": 44.0,
+    "n_sets": 125
    }
   }
  },
  "derniers": [
-  {
-   "debut": "2026-11-24T03:00",
-   "home": "Isaac Becroft",
-   "away": "Carl Emil Overbeck",
-   "gagnant": "away",
-   "combinaison": 0.4194,
-   "simulation": 0.4201,
-   "stats": 0.4639
-  },
-  {
-   "debut": "2026-11-24T12:00",
-   "home": "Oleksandr Ovcharenko",
-   "away": "Pavlos Tsitsipas",
-   "gagnant": "home",
-   "combinaison": 0.8609,
-   "simulation": 0.9073,
-   "stats": 0.8073
-  },
-  {
-   "debut": "2026-11-24T13:00",
-   "home": "Andrey Chepelev",
-   "away": "Eduardo Ribeiro",
-   "gagnant": "away",
-   "combinaison": 0.3944,
-   "simulation": 0.2938,
-   "stats": 0.4859
-  },
-  {
-   "debut": "2026-11-24T15:30",
-   "home": "Niklas Schell",
-   "away": "Filippo Romano",
-   "gagnant": "away",
-   "combinaison": 0.1742,
-   "simulation": 0.3927,
-   "stats": 0.1283
-  },
   {
    "debut": "2026-11-24T16:00",
    "home": "Benjamin Willwerth",
@@ -487,6 +451,42 @@
    "combinaison": 0.5778,
    "simulation": 0.6741,
    "stats": 0.6524
+  },
+  {
+   "debut": "2026-12-01T15:00",
+   "home": "Benjamin Torrealba",
+   "away": "Lucio Ratti",
+   "gagnant": "away",
+   "combinaison": 0.3042,
+   "simulation": 0.2144,
+   "stats": 0.2086
+  },
+  {
+   "debut": "2026-12-01T15:00",
+   "home": "Facundo Mena",
+   "away": "Matteo Covato",
+   "gagnant": "home",
+   "combinaison": 0.9396,
+   "simulation": 0.8973,
+   "stats": 0.9175
+  },
+  {
+   "debut": "2026-12-01T15:00",
+   "home": "Axel Nefve",
+   "away": "Victor Pagotto",
+   "gagnant": "home",
+   "combinaison": 0.5773,
+   "simulation": 0.6535,
+   "stats": 0.4536
+  },
+  {
+   "debut": "2026-12-02T15:00",
+   "home": "Carlos Maria Zarate",
+   "away": "Matt Kuhar",
+   "gagnant": "home",
+   "combinaison": 0.6823,
+   "simulation": 0.6981,
+   "stats": 0.8349
   }
  ],
  "match_simule_contre_feuille": {
