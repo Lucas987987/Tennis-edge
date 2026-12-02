@@ -80,7 +80,10 @@ jobs:
           # par point ITF des 24 derniers mois est fini (718 jours sur 719) ; les feuilles de l'historique ATP/WTA (dont
           # les statistiques qui remplaceraient l'archive Sackmann pour l'Elo service / retour) descendent à la même
           # réserve que lui, 7 000. Le point par point de l'historique garde 9 000 (moins prioritaire).
-          FEUILLES_RESERVE: '7000'   # avant : 9000 (361 : priorité au point par point ITF)
+          # 633 (02/12/2026, Lucas : « fais le paquet pour la réserve à 4 000 ») : le point par point ITF n'ajoute plus que
+          # les nouveaux jours ; l'historique ATP/WTA (2018 → janvier 2024 restant) descend jusqu'à 4 000. Le direct garde
+          # sa propre marge (LIVE_RESERVE, 3 000). Une fois l'historique fini, plus aucune requête n'est faite ici.
+          FEUILLES_RESERVE: '4000'   # avant : 7000 (612), 9000 (361)
           FEUILLES_DUREE: '0'
           FEUILLES_SANS_FORCER: '1'
           FEUILLES_RECENT_D_ABORD: '1'
