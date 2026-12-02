@@ -45,7 +45,7 @@ async function cleHmac(env) {
   const brut = new Uint8Array(await crypto.subtle.sign('HMAC', base, te.encode('comptes-gamesetalgo-v1')));
   return crypto.subtle.importKey('raw', brut, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
 }
-async function signer(env, texte) {
+export async function signer(env, texte) {   // 640 : exportée (lien de désinscription des annonces)
   return b64u(new Uint8Array(await crypto.subtle.sign('HMAC', await cleHmac(env), te.encode(texte))));
 }
 export async function hacher(mdp, selB64, iter = ITER) {
@@ -440,7 +440,7 @@ export async function envoyerMail(env, a, m) {
     headers: { 'api-key': env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ sender: mm ? { name: mm[1].trim(), email: mm[2].trim() } : { email: exp }, to: [{ email: a }],
       ...(rep_.includes('@') && a !== rep_ ? { replyTo: { email: rep_, name: 'Game Set Algo' } } : {}),
-      subject: m.sujet, htmlContent: m.html, textContent: m.texte }),
+      subject: m.sujet, htmlContent: m.html, textContent: m.texte, ...(m.entetes ? { headers: m.entetes } : {}) }),   // 640 : List-Unsubscribe des annonces
   });
   return { ok: r.ok, raison: r.ok ? null : 'brevo_' + r.status };
 }
@@ -1048,6 +1048,7 @@ export function pageAdmin() {
 .c{background:#1b1342;border-radius:12px;padding:12px;margin:10px 0}input,select,button{font:inherit;padding:10px;border-radius:9px;border:1px solid #443a7a;background:#0e0a24;color:#f4f1ff;margin:4px 0;width:100%;box-sizing:border-box}
 button{background:#2ee6ff;color:#0e0a24;font-weight:700;border:0}.ok{color:#7dff9a}.non{color:#ff4fae}small{color:#a99fd6}</style></head><body>
 <h2>Comptes abonnés</h2>
+<div class="c"><b>Annonce par e-mail</b><br><small>Concours de l’Open d’Australie, aux comptes confirmés non désinscrits. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL). 2) « Envoyer à tous » : 150 au plus par jour, une fois par compte.</small><div id="an"><small>…</small></div><button type="button" id="ant">Envoyer le test</button><button type="button" id="anl">Envoyer à tous</button><button type="button" id="anp" style="background:#443a7a;color:#f4f1ff">Pause</button><div id="anr"></div></div>
 <div class="c"><b>Demandes en attente</b><div id="dm"><small>…</small></div></div>
 <div class="c"><b>Paiements par carte (Stripe)</b><div id="st"><small>…</small></div></div>
 <div class="c"><b>Messages des clients</b><div id="msg"><small>…</small></div></div>
@@ -1102,6 +1103,9 @@ function stripe(){fetch('/compte/admin/api/stripe',{cache:'no-store'}).then(r=>r
 const ET={ferme:'<span class="non">fermé</span> : secrets STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET absents (virement seul)',incomplet:'<span class="non">incomplet</span> : il manque un des deux secrets (ou une clé mal copiée) — pas de bouton carte',test:'<span class="ok">mode test</span> : bouton carte visible, aucune carte réelle débitée',reel:'<span class="ok">réel</span> : paiements par carte ouverts'};
 $('st').innerHTML='<p style="margin:6px 0"><small>État : </small>'+(ET[o.etat]||e(o.etat))+'</p><p style="margin:6px 0"><small>30 derniers jours (réels) : '+o.mois.n+' paiement(s), '+eu(o.mois.montant)+' · '+o.total+' en tout (tests compris)</small></p>'
 +(o.paiements.length?o.paiements.map(x=>'<div style="margin:6px 0">'+(x.ok?'<span class="ok">✓</span>':'<span class="non">✗</span>')+' '+String(x.le).slice(0,16).replace('T',' ')+' · '+e(x.email||'compte inconnu')+' · '+eu(x.montant)+(x.formule?' · '+e(x.formule):'')+(x.numero?' · <a style="color:#2ee6ff" target="_blank" href="/compte/admin/facture?n='+e(x.numero)+'">'+e(x.numero)+'</a>':x.ok?' · sans facture':'')+(x.test?' · <small>test</small>':'')+(x.erreur?' · <span class="non">'+e(x.erreur)+' : à régler à la main</span>':'')+'</div>').join(''):'<small>Aucun paiement par carte.</small>');}).catch(()=>{$('st').innerHTML='<small>Lecture impossible.</small>';});}
+function annonce(){fetch('/compte/admin/api/annonce',{cache:'no-store'}).then(r=>r.json()).then(o=>{if(!o.ok){$('an').innerHTML='<small>'+String(o.erreur||'').replace(/</g,'&lt;')+'</small>';return;}const t=o.etat||{},d=s=>s?String(s).slice(0,16).replace('T',' '):'—';$('an').innerHTML='<small>'+o.comptes+' comptes confirmés · '+o.recus+' reçue'+(o.recus>1?'s':'')+' · '+o.desinscrits+' désinscrit'+(o.desinscrits>1?'s':'')+' · '+o.a_envoyer+' à envoyer<br>Test : '+d(t.test_le)+' · lancée : '+d(t.lance_le)+(t.pause_le?' · en pause':'')+' · terminée : '+d(t.fini_le)+'</small>';});}
+function anAct(a){$('anr').textContent='…';fetch('/compte/admin/api/annonce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:a})}).then(r=>r.json()).then(o=>{$('anr').textContent=o.ok?(a==='test'?'✅ Test envoyé : regarde ta boîte.':a==='lancer'?'✅ Lancée : envoi à chaque heure.':'⏸ En pause.'):'Refusé : '+o.erreur;annonce();});}
+$('ant').onclick=()=>anAct('test');$('anl').onclick=()=>{if(confirm('Envoyer l’annonce à tous les comptes ?'))anAct('lancer');};$('anp').onclick=()=>anAct('pause');annonce();
 function factures(){fetch('/compte/admin/api/factures',{cache:'no-store'}).then(r=>r.json()).then(o=>{const e=s=>String(s||'').replace(/</g,'&lt;');$('lfa').innerHTML=(o.vendeur?'':'<p class="non"><small>Secret FACTURE_VENDEUR absent : aucune facture possible.</small></p>')+(o.factures.length?o.factures.map(f=>'<div><a style="color:#2ee6ff" target="_blank" href="/compte/admin/facture?n='+e(f.numero)+'">'+e(f.numero)+'</a> · '+e(f.email)+' · '+String(f.total.toFixed(2)).replace('.',',')+' € · '+String(f.emise_le).slice(0,10)+'</div>').join(''):'<small>Aucune facture.</small>');});}
 $('vd').value=new Date().toISOString().slice(0,10);
 // 474 : validation en deux temps (récapitulatif puis « Confirmer »), résultat bien visible, doublon signalé

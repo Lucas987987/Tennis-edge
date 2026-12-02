@@ -24,6 +24,7 @@
 //    /compte/admin (workers.dev + clé privée : donner un accès Plus à la main). Données réservées : /site.json et
 //    /donnees.json ne sont servis complets qu'à un abonné (ou avec la clé privée) ; les autres reçoivent
 //    site_libre.json (le match du jour complet, les autres matchs sans aucun pronostic). Voir comptes.js.
+import { adminAnnonces, envoiAnnonces, stopAnnonces } from './annonces.js';   // 640 : annonce du concours par e-mail
 import { apiCompte, adminComptes, utilisateur, abonne, estAdmin, essaiFondateurs, finsOffert, routeGoogle, relancesVerif } from './comptes.js';   // 615 : essaiFondateurs ; 620 : fins d'accès offert
 import { webhookStripe } from './stripe.js';   // 554
 import { apiArena, quotidienArena } from './arena.js';   // 556 : Arena « Défie l'algo »
@@ -918,7 +919,7 @@ export default {
       return ctx.waitUntil(Promise.all([notifsDirect(env, () => directPourNotifs(env), Date.now(), (id) => statsPourNotifs(env, id)).catch(() => null), tt]));
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
-      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), relancesVerif(env).catch(() => null)]));   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
+      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), relancesVerif(env).catch(() => null), envoiAnnonces(env).catch(() => null)]));   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
     ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), quotidienArena(env).catch(() => null)]));   // 556 : gagnant Arena du mois ; 558 : archive de la foule, bilan de la veille
   },
   async fetch(req, env, ctx) {
@@ -957,12 +958,13 @@ export default {
     if (url.pathname.startsWith('/arena/api/'))                                                     // 556 ; 557 : notés en direct
       return apiArena(req, env, url, async () => ((await (await live(new Request('https://interne/live/termines'), env, 'termines')).json()).termines || []));   // 554 : paiement carte confirmé (signé)
     if (url.pathname === '/compte/google' || url.pathname === '/compte/google/retour') return routeGoogle(req, env, url);   // 624 : connexion avec Google
+    if (url.pathname === '/compte/stop-annonces') return stopAnnonces(req, env, url);   // 640 : désinscription des annonces
     if (url.pathname.startsWith('/compte/api/')) return apiCompte(req, env, url, await autorise(req, env));
     if (url.pathname === '/compte/admin' || url.pathname.startsWith('/compte/admin/')) {
       // 377 : jamais sur gamesetalgo.com ; clé privée exigée (cookie du Lab ou en-tête X-Cle)
       if (MARQUES.has(url.hostname)) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
       if (!(await autorise(req, env))) return new Response(null, { status: 303, headers: { ...ENTETES_PRIVES, Location: '/connexion?suite=' + encodeURIComponent('/compte/admin') } });
-      return adminComptes(req, env, url);
+      return (await adminAnnonces(req, env, url)) || adminComptes(req, env, url);   // 640
     }
     // 334 : site privé, seulement hors de gamesetalgo.com (adresse workers.dev)
     if (!MARQUES.has(url.hostname)) {
