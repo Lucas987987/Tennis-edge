@@ -84,3 +84,16 @@ test('630 : API — concours annoncé, noms sans %, champion enregistré pour un
   e = await (await worker.fetch(new Request(SITE + '/arena/api/etat', { headers: { Cookie: ck } }), env)).json();
   assert.deepEqual(e.concours.champion.moi, { ATP: 'Abel Bas' });
 });
+
+test('631 : /tableau_<tournoi>.json — complet pour Plus, version libre sinon, jamais un autre fichier', async () => {
+  const m = new Map([['site/algo/tableau_indian-wells-2027.json', '{"complet":true}'], ['site/algo/tableau_indian-wells-2027_libre.json', '{"complet":false}']]);
+  const R = { get: async (k) => (m.has(k) ? { text: async () => m.get(k), body: m.get(k), json: async () => JSON.parse(m.get(k)) } : null), put: async () => null,
+    list: async () => ({ objects: [], truncated: false }) };
+  const env = { CLE_PRIVEE: CLE, COFFRE: R };
+  globalThis.fetch = async () => new Response('x', { status: 404 });
+  const r = await worker.fetch(new Request(SITE + '/tableau_indian-wells-2027.json'), env);
+  assert.equal(r.headers.get('X-Acces'), 'libre'); assert.deepEqual(await r.json(), { complet: false });
+  const p = await worker.fetch(new Request(SITE + '/tableau_indian-wells-2027.json', { headers: { 'X-Cle': CLE } }), env);
+  assert.equal(p.headers.get('X-Acces'), 'plus'); assert.deepEqual(await p.json(), { complet: true });
+  assert.equal((await worker.fetch(new Request(SITE + '/tableau_../site.json'), env)).status, 404);
+});
