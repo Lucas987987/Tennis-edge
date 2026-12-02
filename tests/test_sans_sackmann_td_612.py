@@ -38,4 +38,4 @@ def test_regle_workflow_et_quota():
     assert 'workflow_dispatch' in w and '/historique/tennis_data.csv.gz' in w and '/Tennis_Edge_Lab/books.py' in w
     assert 'python simulateur/etude_sans_sackmann_td.py /tmp/sackmann .' in w
     h = open(os.path.join(R, '.github', 'workflows', 'historique_feuilles.yml'), encoding='utf-8').read()
-    assert h.count("FEUILLES_RESERVE: '7000'") == 1 and h.count("FEUILLES_RESERVE: '9000'") == 1
+    assert h.count("FEUILLES_RESERVE: '4000'") == 1 and h.count("FEUILLES_RESERVE: '9000'") == 1   # 633 : 7 000 → 4 000
