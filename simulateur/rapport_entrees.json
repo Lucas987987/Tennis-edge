@@ -1,12 +1,23 @@
 {
- "genere_le": "2026-12-02T08:38:55Z",
- "pronostics_du": "2026-12-02T08:22:19Z",
- "statut": "ok",
- "matchs_pronostiques": 52,
+ "genere_le": "2026-12-02T09:05:01Z",
+ "pronostics_du": "2026-12-02T08:50:50Z",
+ "statut": "alerte",
+ "matchs_pronostiques": 49,
  "rejets_par_raison": {
-  "doublon_meme_match": 1
+  "doublon_meme_match": 2
  },
  "rejets": [
+  {
+   "home": "Menelaos Efstathiou",
+   "away": "Miles Jones",
+   "tournoi": "ATP Challenger Hersonissos 5",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Melios Efstathiou",
+    "Miles Jones"
+   ],
+   "meme_classement": false
+  },
   {
    "home": "Kenta Miyoshi",
    "away": "Gavin Young",
@@ -141,15 +152,15 @@
    },
    {
     "debut": "2026-12-03T15:00",
-    "tournoi": "ATP Challenger Bogota (Los Lagartos)",
-    "home": "Valerio Aboian",
-    "away": "Johan Alexander Rodriguez Rodriguez"
-   },
-   {
-    "debut": "2026-12-03T15:00",
     "tournoi": "ATP Challenger Temuco",
     "home": "Ivan Dreycopp",
     "away": "Lucio Ratti"
+   },
+   {
+    "debut": "2026-12-03T15:30",
+    "tournoi": "ATP Challenger Bogota (Los Lagartos)",
+    "home": "Valerio Aboian",
+    "away": "Johan Alexander Rodriguez Rodriguez"
    },
    {
     "debut": "2026-12-03T15:30",
@@ -251,9 +262,9 @@
   },
   {
    "jour": "2026-12-02",
-   "matchs": 52,
+   "matchs": 49,
    "rejets": {
-    "doublon_meme_match": 1
+    "doublon_meme_match": 2
    },
    "sans_historique": 1,
    "deux_classements": 0,
