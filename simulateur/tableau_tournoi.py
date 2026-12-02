@@ -261,7 +261,7 @@ def lire_wikitext(texte, n=128):
         for k in range(1, (8 >> (q - 1)) + 1):
             nom = fin.get((q, k), (None,))[0]
             if nom:
-                gagnants[(q + R - 4, k - 1)] = nom
+                gagnants[(q + R - 5, k - 1)] = nom      # 636 : 128 places → tours 3, 4, 5 (comme avant 631) ; 64 → 2, 3, 4
     for k in (1, 2):                                # champion : en gras dans la finale
         nom, gras = fin.get((3, k), (None, False))[:2]
         if nom and gras:
@@ -280,6 +280,8 @@ def gagnants_par_place(tab):
     noms = [_cmp(n) if n else None for n, _ in tab['joueurs']]
     for (r, m), nom in tab['gagnants'].items():
         lo, hi = m << (r + 1), (m + 1) << (r + 1)
+        if hi > len(noms):                          # 636 : jamais hors du tableau (page mal lue)
+            continue
         cands = [i for i in range(lo, hi) if noms[i] and noms[i] == _cmp(nom)]
         if len(cands) == 1:
             places[(r, m)] = cands[0]
@@ -616,7 +618,11 @@ def sonde(racine, annee='2026', tournois=None):
             for titre in [x.replace('2027', str(annee)) for x in (conf.get('pages') or [conf['page']])]:
                 x = lire_tableau(titre)
                 if x:
-                    ok, lu = titre.split(' – ')[0], lire_wikitext(x, N)
+                    try:
+                        ok, lu = titre.split(' – ')[0], lire_wikitext(x, N)
+                    except Exception as e:  # noqa: BLE001 — 636 : un tableau illisible ne bloque pas les autres
+                        ok, lu = titre, None
+                        print(f"SONDE {t['cle']} {c} : erreur de lecture ({type(e).__name__})")
                     break
             if not ok:
                 print(f"SONDE {t['cle']} {c} : page introuvable")
@@ -624,9 +630,13 @@ def sonde(racine, annee='2026', tournois=None):
             if not lu:
                 print(f"SONDE {t['cle']} {c} : page trouvée, tableau NON LU (sections de 16 ou phase finale absentes)")
                 continue
+            try:
+                gag = gagnants_par_place(lu)
+            except Exception as e:  # noqa: BLE001
+                print(f"SONDE {t['cle']} {c} : erreur sur les vainqueurs ({type(e).__name__})")
+                continue
             byes = set(lu['byes'])
             nommes = sum(1 for i, (n, _) in enumerate(lu['joueurs']) if n and i not in byes)
-            gag = gagnants_par_place(lu)
             R = N.bit_length() - 1
             verdict = 'OK' if len(byes) == N - conf['taille'] and nommes == conf['taille'] else 'À VÉRIFIER'
             print(f"SONDE {t['cle']} {c} : {verdict} · {N} places · joueurs lus {nommes}/{conf['taille']} · exemptés {len(byes)}"

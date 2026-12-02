@@ -126,3 +126,46 @@ def test_workflow_de_la_sonde():
     y = open(os.path.join(RACINE, '.github', 'workflows', 'sonde_tableaux.yml'), encoding='utf-8').read()
     assert 'python simulateur/tableau_tournoi.py . --sonde "${ANNEE}"' in y and 'workflow_dispatch' in y
     assert 'contents: read' in y and 'secrets.' not in y
+
+
+def page_complete(n_places):
+    """636 : tableau entièrement joué (la place la plus haute gagne chaque match), sans exempté, champion en gras."""
+    L, R = [], n_places.bit_length() - 1
+    gagne = lambda r, m: nom(m << (r + 1))                                         # noqa: E731
+    for s in range(n_places // 16):
+        L += ["{{16TeamBracket-Compact-Tennis3", "| RD1=First round"] + [f"| RD1-team{t + 1:02d}={eq(16 * s + t)}" for t in range(16)]
+        for q in (2, 3, 4):
+            r, ps = q - 2, 16 >> (q - 1)
+            L += [f"| RD{q}-team{k + 1:02d}=" + "{{flagicon|FRA}} [[" + gagne(r, s * ps + k) + "]]" for k in range(ps)]
+        L.append("}}")
+    F = ["{{8TeamBracket-Tennis3"]
+    for q in (1, 2, 3):
+        r = q + R - 5
+        F += [f"| RD{q}-team{k + 1}=" + ("'''" if q == 3 and k == 0 else '') + "[[" + gagne(r, k) + "]]" + ("'''" if q == 3 and k == 0 else '')
+              for k in range(8 >> (q - 1))]
+    return '\n'.join(F + ["}}"] + L)
+
+
+def test_phase_finale_bien_placee_636():
+    for n in (128, 64):
+        tab = TT.lire_wikitext(page_complete(n), n)
+        g = TT.gagnants_par_place(tab)
+        R = n.bit_length() - 1
+        assert g[(R - 1, 0)] == 0, n                                                  # champion : la place 0
+        assert len(g) == n - 1, (n, len(g))                                           # tous les matchs, aucun rejeté
+        P = TT.calculer(n, lambda i, j: .5, g)
+        assert P[0][R] == 1.0 and sum(x[R] for x in P) == 1.0
+
+
+def test_sonde_ne_plante_jamais_636():
+    vieux = TT.lire_tableau
+    try:
+        TT.lire_tableau = lambda titre: page_complete(128) if 'French Open' in titre and "Men's" in titre else ("{{8TeamBracket}}" if 'US Open' in titre else None)
+        f = io.StringIO()
+        with redirect_stdout(f):
+            TT.sonde(RACINE, '2026', [t for t in TT.TOURNOIS if t['cle'] in ('roland-garros-2027', 'us-open-2027')])
+    finally:
+        TT.lire_tableau = vieux
+    out = f.getvalue()
+    assert 'SONDE roland-garros-2027 ATP : OK · 128 places · joueurs lus 128/128 · exemptés 0/0 · vainqueurs lus 127 (cohérents 127) · champion trouvé' in out
+    assert 'SONDE us-open-2027 ATP : page trouvée, tableau NON LU' in out
