@@ -146,6 +146,21 @@ jobs:
           printf '%s' "$STRIPE_SECRET_KEY" | npx --yes wrangler@4 secret put STRIPE_SECRET_KEY > /dev/null
           printf '%s' "$STRIPE_WEBHOOK_SECRET" | npx --yes wrangler@4 secret put STRIPE_WEBHOOK_SECRET > /dev/null && echo "Stripe posé."
 
+      # 02/12/2026 (paquet 624) : connexion avec Google. Secrets GitHub GOOGLE_CLIENT_ID et GOOGLE_CLIENT_SECRET (Google Cloud
+      # → Identifiants → ID client OAuth « Application Web », URI de redirection https://gamesetalgo.com/compte/google/retour).
+      # Sans les deux : pas de bouton Google.
+      - name: Connexion avec Google (si elle est configurée)
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        working-directory: workers/algo
+        run: |
+          if [ -z "$GOOGLE_CLIENT_ID" ] || [ -z "$GOOGLE_CLIENT_SECRET" ]; then echo "Google non configuré : inscription par e-mail seulement."; exit 0; fi
+          printf '%s' "$GOOGLE_CLIENT_ID" | npx --yes wrangler@4 secret put GOOGLE_CLIENT_ID > /dev/null
+          printf '%s' "$GOOGLE_CLIENT_SECRET" | npx --yes wrangler@4 secret put GOOGLE_CLIENT_SECRET > /dev/null && echo "Google posé."
+
       # 23/11/2026 (paquet 382) : anti-robots des comptes (Cloudflare Turnstile). Secrets GitHub TURNSTILE_SITEKEY et
       # TURNSTILE_SECRET (tableau de bord Cloudflare → Turnstile → widget « gamesetalgo.com ») ; absents : inactif.
       - name: Clés Turnstile (si elles existent)

@@ -32,7 +32,7 @@ def test_worker_ne_montre_jamais_les_choix_du_rival():
 def test_parrainage_visible():
     assert 'id="plus-parrain"' in I and "(COMPTE ? blocParrainage() : '')" in I
     assert "pr_t:'Une semaine de Plus pour toi, une pour ton ami'" in I
-    assert 'export function mailBienvenue' in C and 'mailBienvenue(u, base(req, env), u.lang || LANG(b))' in C
+    assert 'export function mailBienvenue' in C and 'mailBienvenue(u, base(req, env), u.lang || lang)' in C   # 624 : via premiereConfirmation
     seg = C[C.index('export function mailBienvenue'):C.index('export async function finsOffert')]
     for mot in ('cote', 'marché', 'Pinnacle'):
         assert mot not in seg, mot
