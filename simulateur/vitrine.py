@@ -124,6 +124,18 @@ DEFI_N = 5
 DEFI_JOURS = 40
 
 
+# 02/12/2026 (paquet 630, Lucas : « concours Open d'Australie : défi 100 % AO ») — pendant le tableau final d'un grand
+# tournoi (heure de Paris), les matchs du défi sont pris D'ABORD à ce tournoi, avec la même règle neutre (somme des Elo),
+# puis complétés par les autres s'il en manque. Le classement du concours (workers/algo/concours.js) ne compte que
+# les matchs du tournoi. Mêmes dates et même motif que CONCOURS dans concours.js.
+CONCOURS_DEFI = ({'cle': 'ao-2027', 'motif': re.compile(r'australian open|open d.australie', re.I),
+                  'du': '2027-01-17', 'au': '2027-01-31'},)
+
+
+def concours_du_jour(jour):
+    return next((c for c in CONCOURS_DEFI if c['du'] <= jour <= c['au']), None)
+
+
 def choisir_defi(matchs, etat, maintenant, mdj, ancien, resultats, racine=None):
     jour = maintenant.astimezone(_paris()).date().isoformat()
     ancien = ancien if isinstance(ancien, dict) else {}
@@ -134,7 +146,9 @@ def choisir_defi(matchs, etat, maintenant, mdj, ancien, resultats, racine=None):
     cles = lambda m: (m.get('cles') or [None, None])  # noqa: E731
     pool = [m for m in matchs if m.get('circuit') in CIRCUITS and jour_paris(m['debut']) == jour and _utc(m['debut']) > maintenant
             and m['uid'] != offert and m['uid'] not in pris and connu(m)]
-    pool.sort(key=lambda x: (-(elo_de(etat, cles(x)[0]) + elo_de(etat, cles(x)[1])), x['uid']))
+    cc = concours_du_jour(jour)                                    # 630 : le grand tournoi d'abord
+    hors = lambda x: 0 if cc and cc['motif'].search(str(x.get('tournoi') or '')) else 1  # noqa: E731
+    pool.sort(key=lambda x: (hors(x), -(elo_de(etat, cles(x)[0]) + elo_de(etat, cles(x)[1])), x['uid']))
     for m in pool[:max(0, DEFI_N - len(du_jour))]:
         du_jour.append({'uid': m['uid'], 'home': m['home'], 'away': m['away'], 'tournoi': m.get('tournoi'),
                         'circuit': m['circuit'], 'debut': m['debut'], 'debut_utc': m.get('debut_utc')})
