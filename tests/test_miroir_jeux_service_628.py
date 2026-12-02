@@ -36,3 +36,10 @@ def test_feuille_reelle_affiche_64_et_87():
     r = {'stats': {'ALL': ST}, 'score_home': {'sets': [5, 7, 1]}, 'score_away': {'sets': [5, 6, 6]}}
     out, _ = F.feuille_reelle(r)
     assert round(out[0]['jeux_service_gagnes_pct']) == 64 and round(out[1]['jeux_service_gagnes_pct']) == 87
+
+
+def test_en_match_aussi():
+    r = {'vainqueur': 2, 'jour': '2026-12-02', 'stats': {'ALL': ST}, 'home': {'nom': 'Kalin Ivanovski'},
+         'away': {'nom': 'Thomas Faurel'}, 'score_home': {'sets': [4, 7, 1]}, 'score_away': {'sets': [6, 6, 6]}}
+    m = F.en_match(r)
+    assert (m['detail']['w'][8], m['detail']['l'][8]) == (15, 14)    # gagnant Faurel 15, perdant Ivanovski 14

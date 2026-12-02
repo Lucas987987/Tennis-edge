@@ -210,7 +210,10 @@ def en_match(r, jeux=None):
     if r.get('vainqueur') not in (1, 2) or not r.get('jour'):
         return None
     st = (r.get('stats') or {}).get('ALL') or {}
-    dh, da = corriger(detail(st, 0), detail(st, 2), jeux, _sets(r))
+    d0 = (detail(st, 0), detail(st, 2))
+    dh, da = corriger(d0[0], d0[1], jeux, _sets(r))
+    if (dh, da) == d0:                                         # 628 : même correction que feuille_reelle
+        dh, da = miroir_jeux_service(st, dh, da)
     g, p = (r['home'], r['away']) if r['vainqueur'] == 1 else (r['away'], r['home'])
     sg, sp = (r['score_home'], r['score_away']) if r['vainqueur'] == 1 else (r['score_away'], r['score_home'])
     sets = list(zip(sg.get('sets') or [], sp.get('sets') or []))
