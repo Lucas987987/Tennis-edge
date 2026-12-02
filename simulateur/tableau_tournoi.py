@@ -111,7 +111,8 @@ TOURNOIS += [
     _t('pekin-2027', 'WTA 1000 de Pékin 2027', 'Beijing WTA 1000 2027', '2027-09-26', '2027-10-12', 'Hard',
        {'WTA': (96, 'Beijing Women Singles', _f('China Open'))}),
     _t('shanghai-2027', 'Shanghai 2027', 'Shanghai 2027', '2027-10-04', '2027-10-19', 'Hard',
-       {'ATP': (96, 'Shanghai Men Singles', ['2027 Shanghai Masters – Singles', "2027 Shanghai Masters – Men's singles"])}),
+       {'ATP': (96, 'Shanghai Men Singles', ['2027 Shanghai Masters – Singles', "2027 Shanghai Masters – Men's singles",
+                                             '2027 Rolex Shanghai Masters – Singles', "2027 Shanghai Masters (tennis) – Singles"])}),
     _t('wuhan-2027', 'WTA 1000 de Wuhan 2027', 'Wuhan WTA 1000 2027', '2027-10-10', '2027-10-20', 'Hard',
        {'WTA': (56, 'Wuhan Women Singles', ['2027 Wuhan Open – Singles', "2027 Wuhan Open – Women's singles"])}),
     _t('paris-2027', 'Paris 2027', 'Paris Masters 2027', '2027-10-30', '2027-11-09', 'Hard',
@@ -154,8 +155,11 @@ def nom_equipe(v):
     gras = "'''" in v
     liens = re.findall(r'\[\[([^\]|]+)(?:\|([^\]]+))?\]\]', v)
     if liens:
+        # 637 (sonde 2026 : 15 vainqueurs de la phase finale rejetés sur chaque tableau) — Wikipédia écrit souvent
+        # « [[Jannik Sinner|J Sinner]] » dans les sections et « [[Jannik Sinner]] » dans la phase finale : on lit la
+        # cible du lien (le nom complet, le même partout), et non le texte affiché.
         cible, montre = liens[-1]
-        nom = montre or re.sub(r'\s*\(.*?\)\s*$', '', cible)
+        nom = re.sub(r'\s*\(.*?\)\s*$', '', cible).replace('_', ' ').strip() or montre
     else:
         nom = re.sub(r'\{\{[^{}]*\}\}', '', v)
     nom = re.sub(r"'{2,}", '', nom)
@@ -261,7 +265,7 @@ def lire_wikitext(texte, n=128):
         for k in range(1, (8 >> (q - 1)) + 1):
             nom = fin.get((q, k), (None,))[0]
             if nom:
-                gagnants[(q + R - 4, k - 1)] = nom
+                gagnants[(q + R - 5, k - 1)] = nom      # 636 : 128 places → tours 3, 4, 5 (comme avant 631) ; 64 → 2, 3, 4
     for k in (1, 2):                                # champion : en gras dans la finale
         nom, gras = fin.get((3, k), (None, False))[:2]
         if nom and gras:
@@ -280,6 +284,8 @@ def gagnants_par_place(tab):
     noms = [_cmp(n) if n else None for n, _ in tab['joueurs']]
     for (r, m), nom in tab['gagnants'].items():
         lo, hi = m << (r + 1), (m + 1) << (r + 1)
+        if hi > len(noms):                          # 636 : jamais hors du tableau (page mal lue)
+            continue
         cands = [i for i in range(lo, hi) if noms[i] and noms[i] == _cmp(nom)]
         if len(cands) == 1:
             places[(r, m)] = cands[0]
@@ -291,12 +297,28 @@ def gagnants_par_place(tab):
     return ok
 
 
-def lire_tableau(titre, timeout=30):
+def _brut(titre, timeout):
     url = 'https://en.wikipedia.org/w/index.php?' + urllib.parse.urlencode({'title': titre.replace(' ', '_'), 'action': 'raw'})
     req = urllib.request.Request(url, headers={'User-Agent': 'GameSetAlgo/1.0 (+https://gamesetalgo.com)'})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode('utf-8', 'replace')
+
+
+def redirection(texte):
+    """638 (sonde 2026 : Canada, Madrid, Paris « page trouvée, aucun modèle ») — « #REDIRECT [[Titre]] » → Titre."""
+    m = re.match(r'\s*#(?:REDIRECT|REDIRECTION)\s*\[\[([^\]|#]+)', texte or '', re.I)
+    return m.group(1).strip() if m else None
+
+
+def lire_tableau(titre, timeout=30, sauts=2):
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.read().decode('utf-8', 'replace')
+        texte = _brut(titre, timeout)
+        for _ in range(sauts):                      # 638 : le titre usuel redirige vers le nom commercial du tournoi
+            cible = redirection(texte)
+            if not cible:
+                break
+            texte = _brut(cible, timeout)
+        return None if redirection(texte) else texte
     except Exception as e:  # noqa: BLE001 — page absente (pas encore créée) : on attend
         print(f"  page du tableau non lue ({type(e).__name__})")
         return None
@@ -616,17 +638,29 @@ def sonde(racine, annee='2026', tournois=None):
             for titre in [x.replace('2027', str(annee)) for x in (conf.get('pages') or [conf['page']])]:
                 x = lire_tableau(titre)
                 if x:
-                    ok, lu = titre.split(' – ')[0], lire_wikitext(x, N)
+                    try:
+                        ok, lu = titre.split(' – ')[0], lire_wikitext(x, N)
+                    except Exception as e:  # noqa: BLE001 — 636 : un tableau illisible ne bloque pas les autres
+                        ok, lu = titre, None
+                        print(f"SONDE {t['cle']} {c} : erreur de lecture ({type(e).__name__})")
                     break
             if not ok:
                 print(f"SONDE {t['cle']} {c} : page introuvable")
                 continue
             if not lu:
-                print(f"SONDE {t['cle']} {c} : page trouvée, tableau NON LU (sections de 16 ou phase finale absentes)")
+                mods = {}
+                for n_, _ in _modeles(x):
+                    mods[n_] = mods.get(n_, 0) + 1
+                vu = ', '.join(f"{v}×{k}" for k, v in sorted(mods.items(), reverse=True)) or 'aucun'
+                print(f"SONDE {t['cle']} {c} : page trouvée, tableau NON LU (attendu {N // 16}×16 et 1×8 ; modèles vus : {vu})")
+                continue
+            try:
+                gag = gagnants_par_place(lu)
+            except Exception as e:  # noqa: BLE001
+                print(f"SONDE {t['cle']} {c} : erreur sur les vainqueurs ({type(e).__name__})")
                 continue
             byes = set(lu['byes'])
             nommes = sum(1 for i, (n, _) in enumerate(lu['joueurs']) if n and i not in byes)
-            gag = gagnants_par_place(lu)
             R = N.bit_length() - 1
             verdict = 'OK' if len(byes) == N - conf['taille'] and nommes == conf['taille'] else 'À VÉRIFIER'
             print(f"SONDE {t['cle']} {c} : {verdict} · {N} places · joueurs lus {nommes}/{conf['taille']} · exemptés {len(byes)}"

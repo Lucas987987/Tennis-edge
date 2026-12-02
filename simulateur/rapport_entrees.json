@@ -1,12 +1,23 @@
 {
- "genere_le": "2026-12-02T17:37:49Z",
- "pronostics_du": "2026-12-02T17:26:47Z",
- "statut": "ok",
- "matchs_pronostiques": 33,
+ "genere_le": "2026-12-02T21:04:24Z",
+ "pronostics_du": "2026-12-02T20:49:57Z",
+ "statut": "alerte",
+ "matchs_pronostiques": 38,
  "rejets_par_raison": {
-  "doublon_meme_match": 1
+  "doublon_meme_match": 2
  },
  "rejets": [
+  {
+   "home": "Menelaos Efstathiou",
+   "away": "Miles Jones",
+   "tournoi": "ATP Challenger Hersonissos 5",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Melios Efstathiou",
+    "Miles Jones"
+   ],
+   "meme_classement": false
+  },
   {
    "home": "Kenta Miyoshi",
    "away": "Gavin Young",
@@ -35,7 +46,7 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 29,
+  "n": 32,
   "exemples": [
    {
     "debut": "2026-12-03T08:00",
@@ -72,6 +83,12 @@
     "tournoi": "ATP Challenger Soma Bay 2",
     "home": "Matyaš Černy",
     "away": "Adrian Oetzbach"
+   },
+   {
+    "debut": "2026-12-03T09:10",
+    "tournoi": "ATP Challenger Hersonissos 5",
+    "home": "Oleksii Krutykh",
+    "away": "Alexander Vasilev"
    },
    {
     "debut": "2026-12-03T09:50",
@@ -116,7 +133,7 @@
     "away": "Vadym Ursu"
    },
    {
-    "debut": "2026-12-03T12:15",
+    "debut": "2026-12-03T13:15",
     "tournoi": "ATP Challenger Hersonissos 5",
     "home": "Ryan Peniston",
     "away": "Pavlos Tsitsipas"
@@ -142,20 +159,14 @@
    {
     "debut": "2026-12-03T15:00",
     "tournoi": "ATP Challenger Temuco",
-    "home": "Ivan Dreycopp",
-    "away": "Lucio Ratti"
+    "home": "Carlos Maria Zarate",
+    "away": "Igor Marcondes"
    },
    {
-    "debut": "2026-12-03T15:30",
-    "tournoi": "ATP Challenger Bogota (Los Lagartos)",
-    "home": "Valerio Aboian",
-    "away": "Johan Alexander Rodriguez Rodriguez"
-   },
-   {
-    "debut": "2026-12-03T15:30",
-    "tournoi": "ATP Challenger Bogota (Los Lagartos)",
-    "home": "Miguel Tobon",
-    "away": "Radu David Turcanu"
+    "debut": "2026-12-03T15:00",
+    "tournoi": "ATP Challenger Temuco",
+    "home": "Gonzalo Villanueva",
+    "away": "Paulo Andre Saraiva Dos Santos"
    }
   ]
  },
@@ -245,13 +256,13 @@
   },
   {
    "jour": "2026-12-02",
-   "matchs": 33,
+   "matchs": 38,
    "rejets": {
-    "doublon_meme_match": 1
+    "doublon_meme_match": 2
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 29
+   "sans_programme": 32
   }
  ]
 }
