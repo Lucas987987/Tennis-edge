@@ -9,7 +9,8 @@ V = (R / 'workers/algo/ventes.js').read_text(encoding='utf-8')
 
 
 def test_bouton_et_textes():
-    assert 'function boutonGoogle()' in I and "'/compte/google?lang='" in I
+    assert "class=\"btn btn-google\"" in I and "text-decoration:none" in I
+    assert "function boutonGoogle()" in I and "'/compte/google?lang='" in I
     assert 'GOOGLE = !!o.google' in I
     for cle in ('gg_btn:', 'gg_ou:', 'gg_ok:'):
         assert I.count(cle) == 2, cle            # FR et EN
