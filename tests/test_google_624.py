@@ -10,6 +10,7 @@ V = (R / 'workers/algo/ventes.js').read_text(encoding='utf-8')
 
 def test_bouton_et_textes():
     assert "class=\"btn btn-google\"" in I and "text-decoration:none" in I
+    assert "const LOGO_G = 'data:image/png;base64," in I and 'background:#fff;color:#1f1f1f;border:1px solid #747775' in I   # 626 : logo officiel, thème clair
     assert "function boutonGoogle()" in I and "'/compte/google?lang='" in I
     assert 'GOOGLE = !!o.google' in I
     for cle in ('gg_btn:', 'gg_ou:', 'gg_ok:'):
