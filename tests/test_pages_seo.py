@@ -39,7 +39,8 @@ def test_pages_passe_seulement(tmp_path):
     sm = (tmp_path / 'sitemap.xml').read_text(encoding='utf-8')
     # 4 pages fixes (499 : + tennis de table) + 2 × (4 index + 2 matchs + 1 joueur + 1 tournoi + 1 semaine)
     # 540 : + 2 × la page de l'Open d'Australie 2027 (en ligne depuis le 12/11/2026)
-    assert len(re.findall('<url>', sm)) == 5 + 2 * (4 + 2 + 1 + 1 + 1 + 1) and '/match/2026-11-21_aa_cc' in sm and '/joueur/aaa-bbb' in sm   # 520 : + /badminton
+    # 639 : + 2 × chaque tableau simulé déjà en ligne au 24/11/2026 (Doha, Dubaï : TABLEAU_AVANT jours avant)
+    assert len(re.findall('<url>', sm)) == 5 + 2 * (4 + 2 + 1 + 1 + 1 + 1 + len(PS.tableaux_ouverts('2026-11-24'))) and '/match/2026-11-21_aa_cc' in sm and '/joueur/aaa-bbb' in sm   # 520 : + /badminton
 
 
 def test_branche_dans_pages_et_le_worker():
