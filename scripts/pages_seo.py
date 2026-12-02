@@ -627,7 +627,7 @@ def bascule_theme(L):
 
 # 28/11/2026 (paquet 536) : la page compte sa visite (anonyme, sans cookie) seulement après un signe humain — toucher,
 # clic, touche, défilement réels ou 20 s visible ; jamais un navigateur piloté. Les robots ne font plus les statistiques.
-HUMAIN_JS = "(function(){var p=location.pathname,m=p.match(/^\\/(?:en\\/)?(?:(tennis-de-table|badminton)\\/)?(match|joueur|tournoi|bilan|grand-chelem|face-a-face)\\//),t=m?'page_'+m[2]+(m[1]==='tennis-de-table'?'_tt':m[1]==='badminton'?'_bad':''):/^\\/tennis-de-table\\/?$/.test(p)?'accueil_tt':/^\\/badminton\\/?$/.test(p)?'accueil_bad':'';if(!t||navigator.webdriver||!/(^|\\.)gamesetalgo\\.com$/.test(location.hostname))return;var ok=0,v=0;function go(){if(ok)return;ok=1;var b={e:{},h:1,l:document.documentElement.lang==='en'?'en':'fr'};b.e[t]=1;try{var d=document.referrer?new URL(document.referrer).hostname:'';if(d&&d!==location.hostname)b.r=d}catch(x){}var c=JSON.stringify(b);try{if(navigator.sendBeacon&&navigator.sendBeacon('/stats/evt',new Blob([c],{type:'application/json'})))return}catch(x){}fetch('/stats/evt',{method:'POST',body:c,headers:{'Content-Type':'application/json'},keepalive:true,credentials:'omit'}).catch(function(){})}['pointerdown','touchstart','keydown','wheel','scroll'].forEach(function(n){addEventListener(n,function(x){if(x.isTrusted)go()},{passive:true})});var i=setInterval(function(){if(ok)return clearInterval(i);if(document.visibilityState==='visible'&&++v>=4)go()},5000)})();"
+HUMAIN_JS = "(function(){var p=location.pathname,m=p.match(/^\\/(?:en\\/)?(?:(tennis-de-table|badminton)\\/)?(match|joueur|tournoi|bilan|grand-chelem|face-a-face|tableau)\\//),t=m?'page_'+m[2]+(m[1]==='tennis-de-table'?'_tt':m[1]==='badminton'?'_bad':''):/^\\/tennis-de-table\\/?$/.test(p)?'accueil_tt':/^\\/badminton\\/?$/.test(p)?'accueil_bad':'';if(!t||navigator.webdriver||!/(^|\\.)gamesetalgo\\.com$/.test(location.hostname))return;var ok=0,v=0;function go(){if(ok)return;ok=1;var b={e:{},h:1,l:document.documentElement.lang==='en'?'en':'fr'};b.e[t]=1;try{var d=document.referrer?new URL(document.referrer).hostname:'';if(d&&d!==location.hostname)b.r=d}catch(x){}var c=JSON.stringify(b);try{if(navigator.sendBeacon&&navigator.sendBeacon('/stats/evt',new Blob([c],{type:'application/json'})))return}catch(x){}fetch('/stats/evt',{method:'POST',body:c,headers:{'Content-Type':'application/json'},keepalive:true,credentials:'omit'}).catch(function(){})}['pointerdown','touchstart','keydown','wheel','scroll'].forEach(function(n){addEventListener(n,function(x){if(x.isTrusted)go()},{passive:true})});var i=setInterval(function(){if(ok)return clearInterval(i);if(document.visibilityState==='visible'&&++v>=4)go()},5000)})();"
 # 537 : bouton « Partager » des pages match et tournoi — le partage du téléphone, sinon le lien copié ; compté (anonyme)
 PARTAGE = {'fr': ('Partager', 'Lien copié'), 'en': ('Share', 'Link copied')}
 PARTAGE_JS = ("(function(){document.querySelectorAll('[data-partage]').forEach(function(x){x.addEventListener('click',function(){"
@@ -1563,8 +1563,9 @@ GC_T = {
            'sim_s': "Le tableau sort vers le 15 janvier. L'algo calculera alors, pour chaque joueur, ses chances d'atteindre chaque "
                     "tour et de gagner le titre : chaque rencontre possible avec le % de l'algo, puis le tableau entier. Le top 3 "
                     "pour tous, les 128 joueurs et joueuses pour les abonnés Plus. Mis à jour après chaque match.",
-           'sim_x': {'ATP': 'Messieurs', 'WTA': 'Dames', 'joueur': 'Joueur', 'cols': ['2e t.', '3e t.', '8es', '¼', '½', 'Finale', 'Titre'],
-                     'titre': 'chances de titre', 'tout': 'Voir les 128', 'moins': 'Voir moins',
+           'sim_x': {'ATP': 'Messieurs', 'WTA': 'Dames', 'joueur': 'Joueur',
+                     'lab': {'t2': '2e t.', 't3': '3e t.', 'h8': '8es', 'qf': '¼', 'df': '½', 'f': 'Finale', 'titre': 'Titre'},
+                     'titre': 'chances de titre', 'tout': 'Voir les {n}', 'moins': 'Voir moins',
                      'plus': 'Les 128 joueurs, tour par tour, avec Plus', 'plus_cta': 'Découvrir Plus',
                      'partiel': 'Calcul en cours : chiffres provisoires, complétés au prochain passage.',
                      'maj': 'Mis à jour le', 'lien': '/#plus', 'elimine': 'éliminé', 'en': "Chances en % d'atteindre chaque tour (¼ : quarts, ½ : demies)"}},
@@ -1601,8 +1602,9 @@ GC_T = {
            'sim_s': "The draw comes out around 15 January. The algo will then calculate, for every player, their chances of reaching "
                     "each round and winning the title: every possible match with the algo's %, then the whole draw. The top 3 for "
                     "everyone, all 128 players for Plus subscribers. Updated after every match.",
-           'sim_x': {'ATP': 'Men', 'WTA': 'Women', 'joueur': 'Player', 'cols': ['R2', 'R3', 'R16', 'QF', 'SF', 'F', 'Title'],
-                     'titre': 'title chances', 'tout': 'See all 128', 'moins': 'See less',
+           'sim_x': {'ATP': 'Men', 'WTA': 'Women', 'joueur': 'Player',
+                     'lab': {'t2': 'R2', 't3': 'R3', 'h8': 'R16', 'qf': 'QF', 'df': 'SF', 'f': 'F', 'titre': 'Title'},
+                     'titre': 'title chances', 'tout': 'See all {n}', 'moins': 'See less',
                      'plus': 'All 128 players, round by round, with Plus', 'plus_cta': 'Discover Plus',
                      'partiel': 'Calculation in progress: provisional figures, completed on the next run.',
                      'maj': 'Updated', 'lien': '/?lang=en#plus', 'elimine': 'out', 'en': 'Chances in % of reaching each round'}},
@@ -1625,16 +1627,16 @@ GC_SIM_JS = (
     "function nm(j){return e(j.n)+(j.t?' <i class=\"gc-tete\">('+e(j.t)+')</i>':'');}"
     "fetch(z.getAttribute('data-src'),{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;var p=r.headers.get('X-Acces')==='plus';"
     "return r.json().then(function(d){return [d,p];});}).then(function(a){var d=a[0],plus=a[1]&&d.complet!==false,h='',part=false;"
-    "['ATP','WTA'].forEach(function(c){var b=(d.circuits||{})[c];if(!b||!b.joueurs||!b.joueurs.length)return;if(b.statut==='partiel')part=true;h+='<h3>'+e(X[c])+'</h3>';"
-    "if(plus){h+='<p class=\"gc-en\">'+e(X.en)+'</p><div class=\"gc-sim-t\"><table><thead><tr><th>'+e(X.joueur)+'</th>'+X.cols.map(function(x){return '<th>'+e(x)+'</th>';}).join('')+'</tr></thead><tbody>'"
+    "['ATP','WTA'].forEach(function(c){var b=(d.circuits||{})[c];if(!b||!b.joueurs||!b.joueurs.length)return;if(b.statut==='partiel')part=true;h+='<h3>'+e(X[c])+'</h3>';var T=b.tours||d.tours||[],K=T.length-1,N=b.total||b.joueurs.length;"
+    "if(plus){h+='<p class=\"gc-en\">'+e(X.en)+'</p><div class=\"gc-sim-t\"><table><thead><tr><th>'+e(X.joueur)+'</th>'+T.map(function(x){return '<th>'+e(X.lab[x]||x)+'</th>';}).join('')+'</tr></thead><tbody>'"
     "+b.joueurs.map(function(j,i){return '<tr class=\"'+(i>=16?'gc-loin ':'')+(j.e?'gc-out':'')+'\"'+(i>=16?' hidden':'')+'><td>'+nm(j)+(j.e?' <small>· '+e(X.elimine)+'</small>':'')+'</td>'"
-    "+j.p.map(function(v,k){return '<td'+(k===6?' class=\"gc-ti\"':'')+'>'+n(v)+'</td>';}).join('')+'</tr>';}).join('')"
-    "+'</tbody></table></div><button type=\"button\" class=\"gc-voir\" data-c=\"'+c+'\">'+e(X.tout)+'</button>';}"
+    "+j.p.map(function(v,k){return '<td'+(k===K?' class=\"gc-ti\"':'')+'>'+n(v)+'</td>';}).join('')+'</tr>';}).join('')"
+    "+'</tbody></table></div><button type=\"button\" class=\"gc-voir\" data-c=\"'+c+'\" data-n=\"'+N+'\">'+e(X.tout.replace('{n}',N))+'</button>';}"
     "else{h+='<ol class=\"gc-top\">'+b.joueurs.slice(0,3).map(function(j,i){return '<li><span class=\"gc-r\">'+(i+1)+'</span><span>'+nm(j)+'<small>'+e(X.titre)+'</small></span><b class=\"gc-ti\">'+f(j.titre)+'</b></li>';}).join('')+'</ol>';}});"
     "if(!h)return;if(!plus)h+='<p class=\"gc-sim-p\">'+e(X.plus)+'</p><a class=\"cta\" href=\"'+e(X.lien)+'\">'+e(X.plus_cta)+'</a>';"
     "if(part)h+='<p class=\"sub\">'+e(X.partiel)+'</p>';if(d.genere_le)h+='<p class=\"sub\">'+e(X.maj)+' '+e(new Date(d.genere_le).toLocaleString(fr?'fr-FR':'en-GB',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))+'</p>';"
     "z.innerHTML=h;z.addEventListener('click',function(ev){var t=ev.target.closest('.gc-voir');if(!t)return;var L=t.previousElementSibling.querySelectorAll('tr.gc-loin'),o=L.length&&L[0].hidden;"
-    "for(var i=0;i<L.length;i++)L[i].hidden=!o;t.textContent=o?X.moins:X.tout;});}).catch(function(){});})();")
+    "for(var i=0;i<L.length;i++)L[i].hidden=!o;t.textContent=o?X.moins:X.tout.replace('{n}',t.getAttribute('data-n'));});}).catch(function(){});})();")
 JOUEURS_JEU = []   # 572 : les mieux classés (scripts/jeu_stats.py), pour « les joueurs à suivre » d'un Grand Chelem
 
 
@@ -1726,6 +1728,160 @@ def page_grand_chelem(g, S, L, jour):
     return page(L, G['titre'].format(n=n), G['desc'].format(n=n), f"/grand-chelem/{g['slug']}", corps, ld, og='website', script=GC_JS + GC_SIM_JS)
 
 
+# 02/12/2026 (paquet 639, Lucas : « Fais les pages maintenant ») — UNE PAGE PAR TABLEAU SIMULÉ (Grands Chelems et
+# 1000 de simulateur/tableau_tournoi.py, hors Open d'Australie qui a déjà sa page complète) : ce que l'algo calcule,
+# le tableau simulé (complet pour Plus, top 3 pour les autres, servi par le worker), les matchs à venir (JAMAIS de %),
+# les matchs joués avec le % annoncé. En ligne TABLEAU_AVANT jours avant le calcul, gardée ensuite (archive).
+# Grands Chelems : /grand-chelem/<clé> ; 1000 : /tableau/<clé>. Les dates du calcul (du/au) encadrent le tournoi :
+# on n'affiche que les mois, pas des jours qui pourraient être faux.
+TABLEAU_AVANT = 90
+LIEUX_TABLEAU = {'doha': 'Doha', 'dubai': 'Dubai', 'indian-wells': 'Indian Wells', 'miami': 'Miami', 'monte-carlo': 'Monte-Carlo',
+                 'madrid': 'Madrid', 'rome': 'Rome', 'roland-garros': 'Roland-Garros, Paris', 'wimbledon': 'Wimbledon, London',
+                 'canada': 'Toronto · Montréal', 'cincinnati': 'Cincinnati', 'us-open': 'Flushing Meadows, New York',
+                 'pekin': 'Beijing', 'shanghai': 'Shanghai', 'wuhan': 'Wuhan', 'paris': 'Paris'}
+_SIM_CACHE = []
+
+
+def tableaux_simules():
+    """Les tournois de simulateur/tableau_tournoi.py qui ont une page ici (l'AO garde sa page de GRANDS_CHELEMS)."""
+    if not _SIM_CACHE:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'simulateur'))
+        try:
+            import tableau_tournoi as TT
+        except ImportError:
+            print('::warning::simulateur/tableau_tournoi.py absent : pages des tableaux simulés non construites')
+            return []
+        deja = {g.get('tableau') for g in GRANDS_CHELEMS}
+        for t in TT.TOURNOIS:
+            if f"/{t['fichier']}.json" in deja or not t.get('surface'):
+                continue
+            gc = bool(t.get('grand_chelem'))
+            villes = set()
+            for c in t['circuits'].values():
+                v = re.sub(r'\s+(Men|Women)\s+Singles$', '', c['tournoi']).replace(' Masters', '').strip()
+                villes.add(v)
+                if v == 'Roland Garros':
+                    villes.add('French Open')
+            motif = re.compile(r'\b(?:' + '|'.join(re.escape(v).replace(r'\ ', '[ -]?') for v in sorted(villes)) + r')\b', re.I)
+            _SIM_CACHE.append({**t, 'gc': gc, 'chemin': ('/grand-chelem/' if gc else '/tableau/') + t['cle'], 'motif': motif,
+                               'json': f"/{t['fichier']}.json"})
+    return _SIM_CACHE
+
+
+def tableaux_ouverts(jour):
+    return [t for t in tableaux_simules()
+            if jour >= (dt.date.fromisoformat(t['du']) - dt.timedelta(days=TABLEAU_AVANT)).isoformat()]
+
+
+def _du_tableau(t, m):
+    d = str(m.get('debut') or '')[:10]
+    return (m.get('circuit') in t['circuits'] and t['du'] <= d <= t['au']
+            and bool(t['motif'].search(str(m.get('tournoi') or ''))))
+
+
+TS_T = {
+    'fr': {'titre': '{n} : le tableau simulé et les pronostics de l\'algo', 'h1': '{n} : le tableau simulé par l\'algo',
+           'desc': '{n} : les chances de chaque joueur d\'atteindre chaque tour et de gagner le titre, calculées par un '
+                   'algorithme indépendant, puis le % de chaque match et le bilan, erreurs comprises.',
+           'gc': 'Grand Chelem', 'ATP': 'ATP Masters 1000', 'WTA': 'WTA 1000',
+           'taille': {'ATP': '{n} joueurs', 'WTA': '{n} joueuses'},
+           'avant': 'Le tableau n\'est pas encore sorti. Dès sa sortie, l\'algo calcule chaque rencontre possible, puis le '
+                    'tableau entier : les chances de chaque joueur d\'atteindre chaque tour et de gagner le titre.',
+           'pendant': 'Le tournoi est en cours : le tableau simulé est mis à jour après chaque match, et les matchs du jour '
+                      'sont sur la page d\'accueil.',
+           'apres': 'Le tournoi est terminé : voici ce que l\'algo avait annoncé, match par match.',
+           'sim_t': 'Le tableau simulé',
+           'sim_s': 'Dès la sortie du tableau, l\'algo calcule pour chaque joueur ses chances d\'atteindre chaque tour et de '
+                    'gagner le titre. Le top 3 pour tous, le tableau entier pour les abonnés Plus. Mis à jour après chaque match.',
+           'plus': 'Tout le tableau, tour par tour, avec Plus',
+           'comment_t': 'Comment l\'algo simule le tableau',
+           'comment': ('Chaque rencontre possible du tableau reçoit le % de victoire de l\'algo',
+                       'Le tableau est ensuite joué en entier, tour par tour, avec ces %',
+                       'Les têtes de série exemptées du 1er tour passent directement au 2e tour',
+                       'Après chaque match, le vainqueur réel remplace la simulation'),
+           'autres_t': 'Les autres tableaux simulés', 'tournois_cta': 'Tous les tournois'},
+    'en': {'titre': '{n} predictions: the full draw simulated by the algorithm', 'h1': '{n}: the draw simulated by the algo',
+           'desc': '{n}: every player\'s chances of reaching each round and winning the title, from an independent algorithm, '
+                   'then the % of every match and the record, misses included.',
+           'gc': 'Grand Slam', 'ATP': 'ATP Masters 1000', 'WTA': 'WTA 1000',
+           'taille': {'ATP': '{n}-player men\'s draw', 'WTA': '{n}-player women\'s draw'},
+           'avant': 'The draw is not out yet. As soon as it is, the algo calculates every possible match, then the whole draw: '
+                    'each player\'s chances of reaching each round and winning the title.',
+           'pendant': 'The tournament is on: the simulated draw is updated after every match, and today\'s matches are on the '
+                      'home page.',
+           'apres': 'The tournament is over: here is what the algo predicted, match by match.',
+           'sim_t': 'The simulated draw',
+           'sim_s': 'As soon as the draw is out, the algo calculates each player\'s chances of reaching every round and winning '
+                    'the title. The top 3 for everyone, the whole draw for Plus subscribers. Updated after every match.',
+           'plus': 'The whole draw, round by round, with Plus',
+           'comment_t': 'How the algo simulates the draw',
+           'comment': ('Every possible match in the draw gets the algo\'s win %',
+                       'The whole draw is then played out, round by round, with those %',
+                       'Seeds with a first-round bye go straight to the second round',
+                       'After each match, the real winner replaces the simulation'),
+           'autres_t': 'Other simulated draws', 'tournois_cta': 'All tournaments'},
+}
+
+
+def _mois_txt(t, L):
+    """« février 2027 », « avril – mai 2027 » : du + 2 jours (sortie du tableau) au dernier jour du calcul."""
+    a = dt.date.fromisoformat(t['du']) + dt.timedelta(days=2)
+    b = dt.date.fromisoformat(t['au'])
+    M = T[L]['mois']
+    if (a.year, a.month) == (b.year, b.month):
+        return f"{M[a.month - 1]} {a.year}"
+    return f"{M[a.month - 1]} – {M[b.month - 1]} {b.year}"
+
+
+def page_tableau(t, S, L, jour):
+    tt, G, X = T[L], TS_T[L], GC_T[L]['sim_x']
+    n = t['nom'][L]
+    debut = (dt.date.fromisoformat(t['du']) + dt.timedelta(days=2)).isoformat()
+    etat = G['avant'] if jour < debut else (G['apres'] if jour > t['au'] else G['pendant'])
+    joues = sorted((m for m in S.matchs if _du_tableau(t, m)), key=lambda m: str(m['debut']), reverse=True)
+    venir = sorted((m for m in S.a_venir if _du_tableau(t, m)), key=lambda m: str(m['debut']))
+    k, nb = _trouves(joues)
+    surf = tt['surfaces'].get(t['surface'], t['surface'])
+    kicker = G['gc'] if t['gc'] else ' · '.join(G[c] for c in ('ATP', 'WTA') if c in t['circuits'])
+    tailles = ' · '.join(G['taille'][c].format(n=t['circuits'][c]['taille']) for c in ('ATP', 'WTA') if c in t['circuits'])
+    accueil = '/' if L == 'fr' else '/?lang=en'
+    inscr = '/?compte=inscription' if L == 'fr' else '/?lang=en&compte=inscription'
+    G2 = GC_T[L]
+    li_v = ''.join(f'<li><a href="{pre(L)}/match/{m["uid"]}">{e(m["home"])} – {e(m["away"])}</a> '
+                   f'<small>{e(date_txt(m.get("debut"), L))} · {e(str(m.get("debut") or "")[11:16])} UTC</small></li>' for m in venir[:60])
+    bloc_v = f'<h2>{e(G2["a_venir"])}</h2><ul class="l">{li_v}</ul>' if venir else ''
+    bloc_j = ''
+    if nb:
+        li_j = ''.join(_li_annonce(m, S, L) for m in joues[:200])
+        bloc_j = (f'<h2>{e(G2["joues"])}</h2><div class="panel"><p><b>{e(G2["bilan"].format(k=k, n=nb, p=pc(k / nb, L)))}</b></p></div>'
+                  f'<ul class="l">{li_j}</ul>')
+    x_sim = e(json.dumps({**X, 'plus': G['plus']}, ensure_ascii=False))
+    sim = (f'<h2 id="tableau">{e(G["sim_t"])}</h2><div class="panel gc-sim" id="gc-sim" data-src="{e(t["json"])}" '
+           f'data-x="{x_sim}"><p>{e(G["sim_s"])}</p></div>')
+    comment = f'<h2>{e(G["comment_t"])}</h2><div class="panel"><ul class="gc-algo">{"".join(f"<li>{e(x)}</li>" for x in G["comment"])}</ul></div>'
+    autres = [o for o in tableaux_ouverts(jour) if o['cle'] != t['cle']]
+    li_a = ''.join(f'<li><a href="{pre(L)}{o["chemin"]}">{e(o["nom"][L])}</a> <small>{e(_mois_txt(o, L))}</small></li>' for o in autres)
+    li_a = ''.join(f'<li><a href="{pre(L)}/grand-chelem/{g["slug"]}">🏆 {e(g["nom"][L])}</a></li>'
+                   for g in grands_chelems_ouverts(jour)) + li_a
+    bloc_a = (f'<h2>{e(G["autres_t"])}</h2><ul class="l">{li_a}</ul>' if li_a else '') + \
+        f'<p><a href="{pre(L)}/tournois">{e(G["tournois_cta"])}</a></p>'
+    fond = {'Clay': 'gc-clay', 'Grass': 'gc-grass'}.get(t['surface'], 'gc-hard')
+    corps = f"""<div class="gc-hero {fond}"><img class="mascotte" src="/mascotte/victoire.svg" alt="" width="156" height="156">
+<div><p class="gc-k">{e(kicker)}</p><h1>{e(G['h1'].format(n=n))}</h1>
+<p class="sub">{e(surf)} · {e(_mois_txt(t, L))} · {e(tailles)}</p></div></div>
+<div class="panel"><p>{e(etat)}</p><a class="cta" href="{accueil}">{e(G2['jour_cta'])}</a>{bouton_partage(L)}</div>
+{sim}
+{comment}
+<div class="panel"><p>{e(G2['suivre'])}</p><a class="cta" href="{inscr}">{e(G2['suivre_cta'])}</a></div>
+{bloc_v}
+{bloc_j}
+{bloc_a}"""
+    ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': n, 'sport': 'Tennis',
+          'startDate': debut[:7], 'endDate': t['au'][:7], 'url': f"{SITE}{pre(L)}{t['chemin']}",
+          'location': {'@type': 'Place', 'name': LIEUX_TABLEAU.get(t['cle'].rsplit('-', 1)[0], n)}}
+    return page(L, G['titre'].format(n=n), G['desc'].format(n=n), t['chemin'], corps, ld, og='website', script=GC_SIM_JS)
+
+
 def _li_annonce(m, S, L):
     t = T[L]
     fav, pf = favori(m)
@@ -1789,6 +1945,8 @@ def page_index(L, quoi, S):
                      f' · {e(date_txt(ed["matchs"][-1]["debut"], L))}</small></li>' for s, ed in eds)
         gc = ''.join(f'<li><a href="{pre(L)}/grand-chelem/{g["slug"]}">🏆 {e(g["nom"][L])}</a></li>'
                      for g in grands_chelems_ouverts(getattr(S, 'jour', '') or '0000'))   # 540
+        gc += ''.join(f'<li><a href="{pre(L)}{x["chemin"]}">{"🏆" if x["gc"] else "🎾"} {e(x["nom"][L])}</a> <small>{e(_mois_txt(x, L))}</small></li>'
+                      for x in tableaux_ouverts(getattr(S, 'jour', '') or '0000'))   # 639
         corps = f"<h1>{e(t['tournois'])}</h1><p class=\"sub\">{e(t['sub_tournois'])}</p>" + (
             f'<ul class="l">{gc}</ul>' if gc else '') + f"<ul class=\"l\">{li}</ul>"
         return page(L, t['titre_tournois'], t['desc_tournois'], '/tournois', corps, og='website')
@@ -1880,6 +2038,9 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
         for g in grands_chelems_ouverts(jour):                 # 540 : pages des Grands Chelems
             _ecrire(d, f"grand-chelem/{g['slug']}.html", page_grand_chelem(g, S, L, jour))
             entrees.append((f"{p}/grand-chelem/{g['slug']}", jour))
+        for t in tableaux_ouverts(jour):                       # 639 : tableaux simulés (Grands Chelems, 1000)
+            _ecrire(d, t['chemin'].lstrip('/') + '.html', page_tableau(t, S, L, jour))
+            entrees.append((f"{p}{t['chemin']}", jour))
         for s, f in S.faces.items():                         # 550 : face-à-face
             _ecrire(d, f"face-a-face/{s}.html", page_face(s, S, L))
             entrees.append((f"{p}/face-a-face/{s}", max([str(m_['debut'])[:10] for m_ in f['matchs'][:1]] + [f.get('der') or ''])))
