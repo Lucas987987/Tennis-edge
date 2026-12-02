@@ -4654,7 +4654,11 @@ function tiroirsFiche(m){
   };
   const faits = {};
   [...f.children].forEach(el => {
-    if (el.classList.contains('duelx') || el.classList.contains('cartes') || el.id === 'post-zone' || el.classList.contains('tiroir') || el.tagName === 'DETAILS') return;
+    if (el.classList.contains('duelx') || el.id === 'post-zone' || el.classList.contains('tiroir') || el.tagName === 'DETAILS') return;
+    // 635 (Lucas : « les cartes des joueurs devraient être repliées comme les autres », et le profil de la saison aussi)
+    if (el.classList.contains('cartes')) { faits.cartes = enveloppe(el, 'cartes', t('cj_titre'),
+      m.cartes && Array.isArray(m.cartes.joueurs) ? m.cartes.joueurs.map(c => c.note).join(' · ') : ''); return; }
+    if (el.classList.contains('ps-bloc')) { enveloppe(el, 'saison', t('ps_titre', utc(m.debut).getFullYear())); return; }   // rempli ensuite (profils_saison.json)
     if (el.classList.contains('qa')) { faits.qa = el; return; }                   // 430 : « Demande à l'algo » hors des tiroirs
     if (el.hasAttribute('data-live-match')) { faits.match = enveloppe(el, 'match', t('tr_match')); return; }
     if (el.hasAttribute('data-live-stats')) { faits.stats = enveloppe(el, 'stats', t('tr_stats')); return; }
@@ -4673,7 +4677,7 @@ function tiroirsFiche(m){
   // ordre : l'en-tête du match, le post X, le bouton « tout ouvrir », puis le direct et les statistiques
   const barre = document.createElement('p'); barre.className = 'tir-tout';
   barre.innerHTML = '<button type="button" class="btn" id="tir-tout"></button>';
-  let cur = f.querySelector(':scope > .cartes') || f.querySelector('.duelx');
+  let cur = faits.cartes || f.querySelector('.duelx');   // 635 : les cartes sont maintenant un tiroir
   // 25/11/2026 (paquet 430, Lucas : « Demande à l'algo doit être plus mis en valeur dans les fiches ») : juste sous
   // l'en-tête et les cartes avant le match ; une fois le match commencé, juste après le direct et ses statistiques
   const commence = utc(m.debut).getTime() <= Date.now();
