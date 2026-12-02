@@ -79,7 +79,7 @@ T = {
         cta='Voir les matchs du jour', retour_matchs='← Tous les matchs analysés', retour_joueurs='← Tous les joueurs',
         retour_tournois='← Tous les tournois', retour_bilans='← Tous les bilans',
         meme_tournoi='Autres matchs du tournoi', face_a_face='Leurs autres matchs analysés', semaine_de='Bilan de la semaine',
-        titre_match='{h} – {a} : analyse, % de victoire et statistiques | {t} {y}',
+        titre_match='Pronostic {h} – {a} : résultat, % annoncé et statistiques | {t} {y}',   # 632 : « pronostic » gardé après le match (Search Console)
         desc_match='{h} – {a} ({t}, {d}) : Game Set Algo donnait {f} gagnant à {p} avant le match. Résultat : {w} gagne{s}. '
                    'Statistiques réelles contre prévues.',
         analyses='{n} match{s} analysé{s} par Game Set Algo', vd='{v} victoire{sv} – {d} défaite{sd}', sur='sur les matchs analysés.',
@@ -136,7 +136,7 @@ T = {
         cta="See today's matches", retour_matchs='← All analysed matches', retour_joueurs='← All players',
         retour_tournois='← All tournaments', retour_bilans='← All weekly records',
         meme_tournoi='Other matches in this tournament', face_a_face='Their other analysed matches', semaine_de='Weekly record',
-        titre_match='{h} vs {a}: analysis, win probability and stats | {t} {y}',
+        titre_match='{h} vs {a} prediction and result: win probability and stats | {t} {y}',   # 632 : « prediction » gardé (Search Console)
         desc_match='{h} vs {a} ({t}, {d}): Game Set Algo gave {f} a {p} chance to win before the match. Result: {w} wins{s}. '
                    'Actual vs expected stats.',
         analyses='{n} match{s} analysed by Game Set Algo', vd='{v} win{sv} – {d} loss{sd}', sur='in analysed matches.',

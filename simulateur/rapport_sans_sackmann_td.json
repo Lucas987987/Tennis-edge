@@ -1,0 +1,120 @@
+{
+ "genere_le": "2026-12-02T13:18:50+00:00",
+ "paquet": 612,
+ "regle": "LE 01/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée :\n  B (en place) et C (sans l'archive) : exactement ceux de l'étude 592 (etude_sans_sackmann.historiques).\n  C' (candidat) : C + les résultats tennis-data ATP et WTA d'AVANT le 01/01/2023 (après, nos feuilles y sont déjà).\n    Noms tennis-data (« Nadal R. ») reliés aux joueurs connus de nos feuilles et de nos résultats ITF par la règle de\n    production (backtest_pronostic.lire_tennis_data, homonymes de l'autre circuit écartés) ; un nom inconnu devient un\n    joueur à part (backtest_pronostic.cle_nouveau) ; un nom ambigu ou illisible fait écarter le match. Surface et grand\n    chelem lus dans tennis-data ; pas de part des jeux ni de statistiques.\n  Matchs jugés, périodes (P1 01/01–31/08/2025, P2 01/09/2025–31/05/2026), filtre sur B seulement : ceux de l'étude 592.\n  Mesure : log loss du vainqueur, Elo RÉSULTATS seulement (Elo de production, elo.de_production).\n  Décision, circuit par circuit (au moins 1 000 matchs jugés dans CHAQUE période) : C' « pas pire » que B si son écart\n  ne dépasse pas 0,001 sur P1 ET sur P2. Verdict :\n    • ATP et WTA pas pires → « tennis-data remplace l'archive pour l'Elo résultats ATP/WTA » ;\n    • sinon → « garder l'archive » (le rapport dit où C' perd).\n  Le Challenger est mesuré pour information : tennis-data ne le couvre pas, C' n'y change que par ricochet.\nAucune cote (les colonnes de prix de tennis-data ne sont pas lues). Seuls des comptes et des log loss sont affichés.",
+ "matchs_juges": 21231,
+ "historique_B": 525675,
+ "historique_C": 168859,
+ "historique_C_td": 206107,
+ "tennis_data": {
+  "relie": 52645,
+  "nouveau": 26105,
+  "ambigu": 4479,
+  "illisible": 7,
+  "ecartes": 4370
+ },
+ "comparaison": {
+  "C (592)": {
+   "P1": {
+    "ATP": {
+     "n": 2063,
+     "ll_B": 0.62307,
+     "ll_C": 0.6267,
+     "ecart": 0.00363,
+     "erreur_type": 0.00268
+    },
+    "CH": {
+     "n": 5074,
+     "ll_B": 0.64279,
+     "ll_C": 0.64526,
+     "ecart": 0.00246,
+     "erreur_type": 0.00132
+    },
+    "WTA": {
+     "n": 2707,
+     "ll_B": 0.62168,
+     "ll_C": 0.6327,
+     "ecart": 0.01102,
+     "erreur_type": 0.00304
+    }
+   },
+   "P2": {
+    "ATP": {
+     "n": 1770,
+     "ll_B": 0.6071,
+     "ll_C": 0.60758,
+     "ecart": 0.00048,
+     "erreur_type": 0.00206
+    },
+    "CH": {
+     "n": 6319,
+     "ll_B": 0.61892,
+     "ll_C": 0.62052,
+     "ecart": 0.0016,
+     "erreur_type": 0.00079
+    },
+    "WTA": {
+     "n": 3231,
+     "ll_B": 0.59795,
+     "ll_C": 0.62161,
+     "ecart": 0.02366,
+     "erreur_type": 0.00336
+    }
+   }
+  },
+  "C' (C + tennis-data)": {
+   "P1": {
+    "ATP": {
+     "n": 2063,
+     "ll_B": 0.62307,
+     "ll_C": 0.62462,
+     "ecart": 0.00155,
+     "erreur_type": 0.00155
+    },
+    "CH": {
+     "n": 5074,
+     "ll_B": 0.64279,
+     "ll_C": 0.64349,
+     "ecart": 0.0007,
+     "erreur_type": 0.00104
+    },
+    "WTA": {
+     "n": 2707,
+     "ll_B": 0.62168,
+     "ll_C": 0.63177,
+     "ecart": 0.01009,
+     "erreur_type": 0.00291
+    }
+   },
+   "P2": {
+    "ATP": {
+     "n": 1770,
+     "ll_B": 0.6071,
+     "ll_C": 0.60777,
+     "ecart": 0.00066,
+     "erreur_type": 0.00118
+    },
+    "CH": {
+     "n": 6319,
+     "ll_B": 0.61892,
+     "ll_C": 0.61924,
+     "ecart": 0.00032,
+     "erreur_type": 0.0007
+    },
+    "WTA": {
+     "n": 3231,
+     "ll_B": 0.59795,
+     "ll_C": 0.62363,
+     "ecart": 0.02568,
+     "erreur_type": 0.0033
+    }
+   }
+  }
+ },
+ "verdict": "garder l'archive (C' pire : ATP, WTA)",
+ "detail": {
+  "ATP": "C' pire",
+  "WTA": "C' pire",
+  "CH": "C' pas pire"
+ }
+}
