@@ -929,3 +929,24 @@ test('545 : support@gamesetalgo.com — adresse de réponse des e-mails et pied 
   const { SUPPORT } = await import('./comptes.js');
   assert.equal(SUPPORT, 'support@gamesetalgo.com');
 });
+
+test('622 : l’admin annule une demande en attente (deux touchers côté page), sans e-mail au client', async () => {
+  const { env, mails, C } = monde();
+  const { idCompte } = await import('./comptes.js');
+  const id = await idCompte('dem@exemple.fr');
+  C.m.set(`comptes/u/${id}.json`, JSON.stringify({ id, email: 'dem@exemple.fr', verifie: true, cree: '2026-11-20T00:00:00Z',
+    demande: { formule: 'mois', montant: 9.99, le: '2026-11-20T10:00:00Z', fondateur: true } }));
+  const avant = mails.length;
+  let r = await worker.fetch(post('/compte/admin/api/demande_annuler', { email: 'dem@exemple.fr' }, { 'X-Cle': CLE }, DEV), env);
+  assert.equal((await r.json()).ok, true);
+  const u = JSON.parse(C.m.get(`comptes/u/${id}.json`));
+  assert.equal(u.demande, null);
+  assert.match(u.historique.at(-1).demande, /annulee par l'administrateur \(mois, 9\.99 €\)/);
+  assert.equal(mails.length, avant);
+  r = await worker.fetch(post('/compte/admin/api/demande_annuler', { email: 'dem@exemple.fr' }, { 'X-Cle': CLE }, DEV), env);
+  assert.equal(r.status, 404);
+  r = await worker.fetch(post('/compte/admin/api/demande_annuler', { email: 'dem@exemple.fr' }), env);   // sans clé admin
+  assert.notEqual(r.status, 200);
+  const page = await (await worker.fetch(get('/compte/admin', { 'X-Cle': CLE }, DEV), env)).text();
+  assert.match(page, /data-dx=/); assert.match(page, /Confirmer l’annulation/);
+});
