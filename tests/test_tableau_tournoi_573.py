@@ -173,8 +173,8 @@ class Passage(unittest.TestCase):
             TT.PAIRES_MAX = 100_000
             try:
                 TT.lire_tableau = lambda titre: wikitext()
-                TT.pourcentages_algo = lambda r, dem, t, m: {(a, b): force[a] / (force[a] + force[b]) for a, b, _, _ in dem}
-                TT.elo_rapide = lambda r, c: (lambda a, b: force[a] / (force[a] + force[b]))
+                TT.pourcentages_algo = lambda r, dem, t, m, tours=None: {(a, b): force[a] / (force[a] + force[b]) for a, b, _, _ in dem}
+                TT.elo_rapide = lambda r, c, *a_: (lambda a, b: force[a] / (force[a] + force[b]))
                 self.assertEqual(TT.main(['x', RACINE]), 0)
             finally:
                 TT.lire_tableau, TT.pourcentages_algo, TT.elo_rapide, TT.PAIRES_MAX = vieux
