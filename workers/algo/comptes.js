@@ -959,7 +959,10 @@ function charger(){fetch('/compte/admin/api/liste',{cache:'no-store'}).then(r=>r
 const DEM=TOUS.filter(c=>c.demande).length;attente();$('lf').innerHTML='<small>'+DEM+' demande(s) d’abonnement en attente · '+FOND.length+' réservation(s)'+(FOND.length>100?' — '+(FOND.length-100)+' au-delà des 100 places':'')+'</small>';rendre();});}
 // 532 : demandes d'abonnement en attente de virement, la plus ancienne d'abord
 function attente(){const e=s=>String(s||'').replace(/</g,'&lt;'),D=TOUS.filter(c=>c.demande).sort((a,b)=>String(a.demande.le).localeCompare(String(b.demande.le)));
-$('dm').innerHTML=D.length?D.map(c=>{const j=Math.max(0,Math.floor((Date.now()-Date.parse(c.demande.le))/864e5));return '<div class="c" style="background:#0e0a24"><b>'+e(c.email)+'</b><br><small>le '+String(c.demande.le).slice(0,10)+' · '+(j?'depuis '+j+' jour'+(j>1?'s':''):'aujourd’hui')+'</small><br><span class="ok">'+e(c.demande.formule)+' · '+String(Number(c.demande.montant).toFixed(2)).replace('.',',')+' €'+(c.demande.fondateur?' (fondateur)':'')+'</span><br>'+(c.demande.relance?'<small>relancé le '+String(c.demande.relance).slice(0,10)+' · <span class="non">annulation automatique le '+String(c.demande.annulation).slice(0,10)+' sans virement</span></small><br>':'')+'<small>réf. '+e(c.reference)+' · '+(c.acces_immediat?'<span class="ok">accès immédiat demandé</span>':'<span class="non">accès immédiat non demandé</span>')+'</small><br><button data-pre="'+e(c.reference)+'|'+e(c.demande.formule)+'|'+c.demande.montant+'|'+(c.demande.fondateur?1:0)+'">Préremplir le virement</button></div>';}).join(''):'<small>Aucune demande en attente.</small>';}
+$('dm').innerHTML=D.length?D.map(c=>{const j=Math.max(0,Math.floor((Date.now()-Date.parse(c.demande.le))/864e5));return '<div class="c" style="background:#0e0a24"><b>'+e(c.email)+'</b><br><small>le '+String(c.demande.le).slice(0,10)+' · '+(j?'depuis '+j+' jour'+(j>1?'s':''):'aujourd’hui')+'</small><br><span class="ok">'+e(c.demande.formule)+' · '+String(Number(c.demande.montant).toFixed(2)).replace('.',',')+' €'+(c.demande.fondateur?' (fondateur)':'')+'</span><br>'+(c.demande.relance?'<small>relancé le '+String(c.demande.relance).slice(0,10)+' · <span class="non">annulation automatique le '+String(c.demande.annulation).slice(0,10)+' sans virement</span></small><br>':'')+'<small>réf. '+e(c.reference)+' · '+(c.acces_immediat?'<span class="ok">accès immédiat demandé</span>':'<span class="non">accès immédiat non demandé</span>')+'</small><br><button data-pre="'+e(c.reference)+'|'+e(c.demande.formule)+'|'+c.demande.montant+'|'+(c.demande.fondateur?1:0)+'">Préremplir le virement</button> <button data-dx="'+e(c.email)+'" style="background:#3a1430;color:#ffb3c8">Annuler la demande</button></div>';}).join(''):'<small>Aucune demande en attente.</small>';}
+// 622 : annuler une demande à la main (test, doublon, abandon) — deux touchers, sans e-mail au client
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-dx]');if(!b)return;if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confirmer l’annulation';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Annuler la demande';}},5000);return;}
+b.disabled=true;fetch('/compte/admin/api/demande_annuler',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:b.dataset.dx})}).then(r=>r.json()).then(o=>{if(o.ok)charger();else{b.disabled=false;b.textContent='Refusé : '+o.erreur;}});});
 $('q').oninput=rendre;
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pre]');if(!b)return;const x=b.dataset.pre.split('|');$('vc').value=x[0];$('vf').value=x[1];$('vm').value=String(x[2]).replace('.',',');$('vfo').checked=x[3]==='1';$('vc').scrollIntoView({behavior:'smooth',block:'center'});});$('cf2').onclick=()=>{const t=FOND.join('\\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('cf2').textContent='Copié ('+FOND.length+')';},()=>{$('lf').insertAdjacentHTML('beforeend','<pre style="white-space:pre-wrap;user-select:all">'+t.replace(/</g,'&lt;')+'</pre>');});};
 $('b').onclick=()=>fetch('/compte/admin/api/acces',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('e').value,formule:$('f').value,jours:$('j').value||null})}).then(r=>r.json()).then(o=>{$('r').textContent=o.ok?'Fait.':'Refusé : '+o.erreur;charger();});
@@ -1021,6 +1024,17 @@ export async function adminComptes(req, env, url) {
     if (b.supprimer === true) return rep(await supprimerMessage(env, cle, JSON.parse(await o.text())));   // 602
     const m = JSON.parse(await o.text()); m.traite = !!b.traite; m.traite_le = m.traite ? new Date().toISOString() : null;
     await env.COFFRE.put(cle, JSON.stringify(m));
+    return rep({ ok: true });
+  }
+  if (p === '/compte/admin/api/demande_annuler' && req.method === 'POST') {                                        // 622
+    if (!memeOrigine(req)) return rep({ ok: false, erreur: 'origine' }, 403);
+    let b = null; try { b = await req.json(); } catch (e) { b = null; }
+    const u = await lire(env, await idCompte(String((b && b.email) || '')));
+    if (!u || !u.demande) return rep({ ok: false, erreur: 'aucune demande' }, 404);
+    const d = u.demande, iso = new Date().toISOString();
+    u.demande = null;
+    u.historique = [...(u.historique || []).slice(-19), { le: iso, demande: `annulee par l'administrateur (${d.formule}, ${Number(d.montant).toFixed(2)} €)` }];
+    await ecrire(env, u);
     return rep({ ok: true });
   }
   if (p === '/compte/admin/api/telegram' && req.method === 'GET') return rep(await canauxTelegram(env));          // 478
