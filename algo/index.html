@@ -1387,6 +1387,10 @@ const T = {
   ri_go:'Enregistrer mon accès immédiat', ri_ok:d=>`Accès immédiat demandé le ${d} (confirmation envoyée par e-mail).`, ri_retirer:'Retirer ma demande',
   ri_retire:'Demande retirée.',
   fd_annule:'Réservation annulée.', fd_verif:"Confirme ton adresse e-mail (lien reçu à l'inscription) : si ton compte fait partie des 100 premiers, ta place fondateur est attribuée aussitôt.",
+  gg_btn:'Continuer avec Google', gg_ou:'ou avec ton adresse e-mail', gg_ok:'Connecté avec Google.',   // 624
+  gg_err_annule:'Connexion avec Google annulée.', gg_err_expire:'La connexion avec Google a expiré : recommence.', gg_err_bloque:'Compte bloqué quelques minutes après trop d’essais : réessaie plus tard.',
+  gg_err_indisponible:'La connexion avec Google n’est pas disponible pour l’instant.', gg_err_refuse:'Google n’a pas confirmé ton adresse : utilise ton e-mail et un mot de passe.',
+  gg_suppr:'Retape ton adresse e-mail pour confirmer', gg_mdp:'Ton compte a été créé avec Google, sans mot de passe. Pour en créer un, utilise « Mot de passe oublié » : un lien arrive sur ton adresse.',
   cp_btn:'Se connecter', cp_btn_moi:'Mon compte', cp_t_cx:'Connexion', cp_t_ins:'Créer un compte', cp_t_oubli:'Mot de passe oublié',
   cp_t_reinit:'Nouveau mot de passe', cp_t_moi:'Mon compte', cp_email:'Adresse e-mail', cp_mdp:'Mot de passe (8 caractères minimum)',
   cp_mdp_cx:'Mot de passe', cp_go_cx:'Se connecter', cp_go_ins:'Créer mon compte', cp_go_oubli:'Recevoir un lien', cp_go_reinit:'Enregistrer',
@@ -1832,6 +1836,10 @@ const T = {
   ri_go:'Save immediate access', ri_ok:d=>`Immediate access requested on ${d} (confirmation emailed).`, ri_retirer:'Withdraw my request',
   ri_retire:'Request withdrawn.',
   fd_annule:'Reservation cancelled.', fd_verif:'Confirm your email address (link sent at sign-up): if your account is among the first 100, your founder spot is given right away.',
+  gg_btn:'Continue with Google', gg_ou:'or with your email address', gg_ok:'Logged in with Google.',   // 624
+  gg_err_annule:'Google sign-in cancelled.', gg_err_expire:'Google sign-in expired: please try again.', gg_err_bloque:'Account locked for a few minutes after too many attempts: try again later.',
+  gg_err_indisponible:'Google sign-in is not available right now.', gg_err_refuse:'Google did not confirm your address: use your email and a password.',
+  gg_suppr:'Type your email address to confirm', gg_mdp:'Your account was created with Google, without a password. To create one, use “Forgot password”: a link will be sent to your address.',
   cp_btn:'Log in', cp_btn_moi:'My account', cp_t_cx:'Log in', cp_t_ins:'Create an account', cp_t_oubli:'Forgot password',
   cp_t_reinit:'New password', cp_t_moi:'My account', cp_email:'Email address', cp_mdp:'Password (at least 8 characters)',
   cp_mdp_cx:'Password', cp_go_cx:'Log in', cp_go_ins:'Create my account', cp_go_oubli:'Send me a link', cp_go_reinit:'Save',
@@ -9236,6 +9244,7 @@ function texteLegal(page, e){
     <h3>Paiements et factures</h3><p>Quand vous payez par virement, nous gardons le montant, la date, la formule et la facture émise. Les factures sont conservées 10 ans, comme l'impose la loi, même si le compte est supprimé. Quelques jours avant la fin d'un accès payé, un e-mail de rappel vous est envoyé.</p>
     <h3>Notifications internes</h3><p>L'éditeur reçoit une notification privée (Telegram) quand un compte est créé, confirmé (avec sa place fondateur éventuelle) ou utilise un code. L'adresse e-mail y est masquée (deux premiers caractères et domaine).</p>
     <h3>Cookie de connexion</h3><p>Un seul cookie, « gsa_compte », vous garde connecté (90 jours au plus) : il est strictement nécessaire au service que vous demandez et ne sert à rien d'autre ; il est supprimé à la déconnexion.</p>
+    <h3>Connexion avec Google</h3><p>Si tu choisis « Continuer avec Google », Google nous transmet seulement ton adresse e-mail (confirmée par Google) et un identifiant de compte Google. Aucun mot de passe, contact ou autre donnée Google n'est demandé ni conservé. Tu peux retirer l'accès à tout moment dans ton compte Google.</p>
     <h3>Anti-robots</h3><p>L'inscription et le mot de passe oublié sont protégés par Cloudflare Turnstile, qui vérifie que la demande vient d'une personne à partir de signaux techniques du navigateur, sans cookie publicitaire.</p>
     <h3>Ce qui reste sur votre appareil</h3><p>Vos réglages (langue, thème clair ou sombre, son, qualité de la 3D) sont gardés dans le stockage local de votre navigateur. Ils ne nous sont jamais envoyés ; vous pouvez les effacer en vidant les données du site dans votre navigateur.</p>
     <h3>Journaux techniques</h3><p>Comme pour tout site, Cloudflare, qui héberge, achemine et protège le site, et GitHub, qui en garde une copie de secours, traitent techniquement votre adresse IP pour afficher les pages et bloquer les abus (intérêt légitime, durée fixée par leurs politiques). Ces sociétés sont établies aux États-Unis ; les transferts sont encadrés par les garanties prévues par le RGPD.</p>
@@ -9249,6 +9258,7 @@ function texteLegal(page, e){
     <h3>Payments and invoices</h3><p>When you pay by bank transfer, we keep the amount, date, plan and invoice. Invoices are kept for 10 years as required by law, even if the account is deleted. A few days before a paid access ends, a reminder email is sent.</p>
     <h3>Internal notifications</h3><p>The publisher receives a private notification (Telegram) when an account is created, confirmed (with its founder spot, if any) or uses a code. The email address is masked (first two characters and domain).</p>
     <h3>Login cookie</h3><p>A single cookie, "gsa_compte", keeps you logged in (90 days at most). It is strictly necessary and removed when you log out.</p>
+    <h3>Sign in with Google</h3><p>If you choose “Continue with Google”, Google only sends us your email address (confirmed by Google) and a Google account identifier. No password, contacts or other Google data are requested or kept. You can remove the access at any time in your Google account.</p>
     <h3>Anti-bot</h3><p>Sign-up and password reset are protected by Cloudflare Turnstile, which checks technical browser signals, with no advertising cookie.</p>
     <h3>Stored on your device</h3><p>Your settings (language, theme, sound, 3D quality) stay in your browser's local storage and are never sent to us.</p>
     <h3>Technical logs</h3><p>Cloudflare (hosting) and GitHub (backup copy) process your IP address to serve and protect the site (legitimate interest). Transfers to the USA are covered by GDPR safeguards.</p>
@@ -10131,15 +10141,18 @@ function ouvrirCompte(vue, msg, ok, jeton){
       <button type="button" class="lien" data-cp="mdp">${esc(t('cp_l_mdp'))}</button>
       <a class="lien" href="/compte/api/export" download>${esc(t('cp_l_export'))}</a>
       <button type="button" class="lien" data-cp="supprimer" style="color:var(--ko)">${esc(t('cp_l_suppr'))}</button>`;
+  } else if (vue === 'mdp' && COMPTE && COMPTE.sans_mdp) {   // 624 : créer un mot de passe passe par « mot de passe oublié »
+    h = tete('cp_t_mdp') + `<p>${esc(t('gg_mdp'))}</p>${m}<button type="button" class="lien" data-cp="oubli">${esc(t('cp_vers_oubli'))}</button> <button type="button" class="lien" data-cp="moi">${esc(t('cp_t_moi'))}</button>`;
   } else if (vue === 'mdp' && COMPTE) {
     h = tete('cp_t_mdp') + `<form data-form="mdp"><label for="cp-a">${esc(t('cp_mdp_ancien'))}</label><input id="cp-a" type="password" autocomplete="current-password" required>
       <label for="cp-m">${esc(t('cp_mdp_nouveau'))}</label><input id="cp-m" type="password" autocomplete="new-password" required>
       <button type="submit" class="btn go">${esc(t('cp_go_mdp'))}</button></form>${m}<button type="button" class="lien" data-cp="moi">${esc(t('cp_t_moi'))}</button>`;
   } else if (vue === 'supprimer' && COMPTE) {
-    h = tete('cp_t_suppr') + `<p>${esc(t('cp_suppr_txt'))}</p><form data-form="supprimer"><label for="cp-a">${esc(t('cp_mdp_ancien'))}</label><input id="cp-a" type="password" autocomplete="current-password" required>
+    const sm = COMPTE.sans_mdp;   // 624 : compte Google sans mot de passe : l'adresse retapée confirme
+    h = tete('cp_t_suppr') + `<p>${esc(t('cp_suppr_txt'))}</p><form data-form="supprimer"><label for="cp-a">${esc(t(sm ? 'gg_suppr' : 'cp_mdp_ancien'))}</label><input id="cp-a" type="${sm ? 'email' : 'password'}" autocomplete="${sm ? 'off' : 'current-password'}" required>
       <button type="submit" class="btn" style="border-color:var(--ko);color:var(--ko)">${esc(t('cp_go_suppr'))}</button></form>${m}<button type="button" class="lien" data-cp="moi">${esc(t('cp_t_moi'))}</button>`;
   } else if (vue === 'inscription') {
-    h = tete('cp_t_ins') + `<form data-form="inscription">${champ('cp-e', t('cp_email'), 'email', 'email')}${champ('cp-m', t('cp_mdp'), 'password', 'new-password')}
+    h = tete('cp_t_ins') + boutonGoogle() + `<form data-form="inscription">${champ('cp-e', t('cp_email'), 'email', 'email')}${champ('cp-m', t('cp_mdp'), 'password', 'new-password')}
       <div class="cp-ts" style="margin-top:12px"></div><button type="submit" class="btn go">${esc(t('cp_go_ins'))}</button></form>${m}<button type="button" class="lien" data-cp="connexion">${esc(t('cp_vers_cx'))}</button>`;
   } else if (vue === 'oubli') {
     h = tete('cp_t_oubli') + `<form data-form="oubli">${champ('cp-e', t('cp_email'), 'email', 'email')}<div class="cp-ts" style="margin-top:12px"></div><button type="submit" class="btn go">${esc(t('cp_go_oubli'))}</button></form>${m}
@@ -10149,7 +10162,7 @@ function ouvrirCompte(vue, msg, ok, jeton){
   } else if (vue === 'message') {
     h = tete(COMPTE ? 'cp_t_moi' : 'cp_t_cx') + m + (COMPTE ? blocParrainage() : '') + `<button type="button" class="btn" data-cp="fermer" style="margin-top:12px">${esc(t('cp_fermer'))}</button>`;   // 621 : le parrainage dès la bienvenue
   } else {
-    h = tete('cp_t_cx') + `<form data-form="connexion">${champ('cp-e', t('cp_email'), 'email', 'email')}${champ('cp-m', t('cp_mdp_cx'), 'password', 'current-password')}
+    h = tete('cp_t_cx') + boutonGoogle() + `<form data-form="connexion">${champ('cp-e', t('cp_email'), 'email', 'email')}${champ('cp-m', t('cp_mdp_cx'), 'password', 'current-password')}
       <button type="submit" class="btn go">${esc(t('cp_go_cx'))}</button></form>${m}<button type="button" class="lien" data-cp="oubli">${esc(t('cp_vers_oubli'))}</button>
       <button type="button" class="lien" data-cp="inscription">${esc(t('cp_vers_ins'))}</button>`;
   }
@@ -10158,6 +10171,16 @@ function ouvrirCompte(vue, msg, ok, jeton){
   const f = boite.querySelector('input'); if (f) f.focus();
   const zt = boite.querySelector('.cp-ts'); if (zt) montrerTurnstile(zt);
 }
+// 624 : « Continuer avec Google » (le parrainage retenu suit le visiteur jusqu'au retour de Google)
+let GOOGLE = false;
+function boutonGoogle(){
+  if (!GOOGLE) return '';
+  let p = ''; try { const x = JSON.parse(localStorage.getItem(CLE_PARRAIN) || 'null'); if (x && CODE_PARRAIN.test(x.c)) p = x.c; } catch(e){ /* rien */ }
+  const u = '/compte/google?lang=' + L + (p ? '&parrain=' + p : '');
+  return `<a class="btn" href="${u}" data-google="1" style="display:block;text-align:center;margin:4px 0 6px;font-weight:600">${esc(t('gg_btn'))}</a>
+    <p style="text-align:center;margin:6px 0 2px;color:var(--dim);font-size:.9rem">${esc(t('gg_ou'))}</p>`;
+}
+document.addEventListener('click', ev => { if (ev.target.closest('[data-google]')) stat('google'); });
 function envoyerCompte(form){
   const v = form.dataset.form, e = (form.querySelector('#cp-e')||{}).value, mdp = (form.querySelector('#cp-m')||{}).value;
   if (v === 'message') {                                     // 542 : un problème ? écris-nous
@@ -10180,7 +10203,7 @@ function envoyerCompte(form){
   if (v === 'mdp' || v === 'supprimer') {                     // 382 : mot de passe, suppression du compte
     const bo = form.querySelector('button[type=submit]'); if (bo) bo.disabled = true;
     const ancien = (form.querySelector('#cp-a')||{}).value;
-    return apiCompte(v, v === 'mdp' ? { ancien, nouveau: mdp } : { mdp: ancien }).then(o => {
+    return apiCompte(v, v === 'mdp' ? { ancien, nouveau: mdp } : (COMPTE && COMPTE.sans_mdp ? { email: ancien } : { mdp: ancien })).then(o => {   // 624
       if (bo) bo.disabled = false;
       if (!o.ok) return ouvrirCompte(v, erreurCompte(o.erreur));
       if (v === 'supprimer') { COMPTE = null; majBoutonCompte(); return ouvrirCompte('message', t('cp_suppr_ok'), true); }
@@ -10325,7 +10348,7 @@ function brancherCompte(){
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fermerCompte(); });
   apiCompte('moi').then(o => {
     if (!o || o.erreur === 'defaut' || o.erreur === 'ferme') return;             // pas de worker (GitHub Pages) : rien
-    COMPTE = o.compte || null; ADMIN = !!o.admin; PAIEMENT = o.paiement || null; TARIFS_SITE = o.tarifs || null; PROMO_SITE = o.promo_fondateur || null; TS_CLE = o.turnstile || null; CARTE = o.carte || null; b.hidden = false; majBoutonCompte(); rendFondateurs();
+    COMPTE = o.compte || null; ADMIN = !!o.admin; PAIEMENT = o.paiement || null; TARIFS_SITE = o.tarifs || null; PROMO_SITE = o.promo_fondateur || null; TS_CLE = o.turnstile || null; CARTE = o.carte || null; GOOGLE = !!o.google; b.hidden = false; majBoutonCompte(); rendFondateurs();
     COMPTES_DISPO = true; majEtoiles();                                     // 476 : favoris
     if (D) { rendMdj(); rendListe(); }
     if (o.admin) { chargerInterne(); lienAdmin(); }
@@ -10336,7 +10359,8 @@ function brancherCompte(){
     else if (Q.get('reinit')) ouvrirCompte('reinit', '', false, Q.get('reinit'));
     else if (traiterSuivre()) { /* 546 : « Suivre ce joueur » venu d'une page joueur */ }
     else if (retenirParrain() && !COMPTE) { stat('parrain_lien'); ouvrirCompte('inscription', t('pr_invite'), true); }   // 573
-    else if (Q.get('bienvenue')) { const bv = Q.get('bienvenue'); ouvrirCompte('message', t(bv === 'reinit' ? 'cp_reinit_ok' : bv === 'code' ? 'cp_code_ok' : bv === 'essai' ? 'cp_essai_ok' : 'cp_bienvenue'), true); history.replaceState(null, '', location.pathname); }
+    else if (Q.get('bienvenue')) { const bv = Q.get('bienvenue'); ouvrirCompte('message', t(bv === 'reinit' ? 'cp_reinit_ok' : bv === 'code' ? 'cp_code_ok' : bv === 'essai' ? 'cp_essai_ok' : bv === 'google' ? 'gg_ok' : 'cp_bienvenue'), true); history.replaceState(null, '', location.pathname); }
+    else if (Q.get('google')) { ouvrirCompte('connexion', t('gg_err_' + (['annule', 'expire', 'bloque', 'indisponible'].includes(Q.get('google')) ? Q.get('google') : 'refuse'))); history.replaceState(null, '', location.pathname); }   // 624
   });
 }
 rendTextes();
