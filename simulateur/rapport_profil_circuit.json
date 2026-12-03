@@ -1,0 +1,311 @@
+{
+ "genere_le": "2026-12-03T15:04:00+00:00",
+ "paquet": 662,
+ "nature": "étude seule : rien n'entre dans l'algo",
+ "regle": "LE 03/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée :\n  Base : z = logit(% Elo, part de la surface en place) + β_circuit · (changement de surface), comme l'étude 654.\n  Circuits jugés séparément : ATP, WTA, Challenger.\n  CANDIDAT H : z' = z + β · (u_vainqueur − u_perdant), matchs où les deux u sont connus ; β dans {−1 ; −0,95 ; … ; 1}.\n  CANDIDAT X : z' = z + β · (ln(1 + E_v) − ln(1 + E_p)) ; w_CH dans {0 ; 0,25 ; 0,5 ; 0,75 ; 1},\n               w_ITF dans {0 ; 0,1 ; 0,25 ; 0,5 ; 1}, β dans {−0,5 ; −0,475 ; … ; 0,5}.\n  Appris sur 2018–2022 (meilleure log loss), jugé UNE SEULE FOIS sur 2023 → mai 2026.\n  Matchs concernés : H, écart |u_v − u_p| ≥ 0,1 ; X, tous les matchs du circuit.\n  RETENU seulement si, à la fois : au moins 1 000 matchs concernés jugés ; gain de log loss ≥ 0,001 par match concerné ;\n  gain de plus de 2 erreurs types ; même sens dans l'autre sens (réappris sur 2023 → 2026, β de même signe, appliqué à\n  2018–2022, y gagne aussi) ; β ≠ 0.\n  Publié aussi (descriptif) : favori annoncé / réel selon que le favori joue plus haut ou plus bas que son habitude que\n  l'outsider (5 tranches de u_favori − u_outsider), et le poids appris de chaque circuit pour l'expérience.\n  Rien n'entre dans l'algo par ce paquet. Un candidat retenu est proposé à Lucas comme MODÈLE FANTÔME sur ce circuit :\n  suivi en direct avec tous les signaux en place (simulation, documentation, âge, absence…) et adopté seulement par\n  la règle cumulée des fantômes (≥ 300 matchs concernés, gain − 2 erreurs types > 0).\nAucune cote, aucun nom : seuls des comptes, des taux et des log loss.",
+ "part_surface_en_place": 0.3,
+ "matchs_rejoues": 115670,
+ "itf_hommes_dans_le_rejeu": 57230,
+ "profils_habituels_pct": {
+  "ATP": {
+   "ITF (< 0,5)": 0.3,
+   "intermédiaire (0,5 à 1,5)": 31.9,
+   "principal (≥ 1,5)": 67.8
+  },
+  "WTA": {
+   "ITF (< 0,5)": 14.6,
+   "intermédiaire (0,5 à 1,5)": 32.5,
+   "principal (≥ 1,5)": 52.9
+  },
+  "CH": {
+   "ITF (< 0,5)": 17.7,
+   "intermédiaire (0,5 à 1,5)": 78.5,
+   "principal (≥ 1,5)": 3.8
+  }
+ },
+ "resultats": {
+  "ATP": {
+   "matchs_appris": 11601,
+   "matchs_juges": 9233,
+   "H_niveau_habituel": {
+    "beta": -0.25,
+    "lecture": "un joueur qui joue au-dessus de son circuit habituel est SOUS-estimé par l’Elo",
+    "matchs_connus_appris": 11460,
+    "concernes_appris": 8157,
+    "jugement": {
+     "matchs": 6683,
+     "gain": 0.00012,
+     "erreur_type": 0.00075
+    },
+    "gain_tous_les_matchs_juges": 7e-05,
+    "sens_inverse": {
+     "beta": -0.15,
+     "gain_sur_2018_2022": {
+      "matchs": 8157,
+      "gain": 0.00126,
+      "erreur_type": 0.00038
+     }
+    },
+    "bord_de_grille": false,
+    "retenu": false,
+    "raisons": [
+     "gain jugé sous 0,001",
+     "gain jugé à 2 erreurs types ou moins"
+    ],
+    "constat_2023_2026": [
+     {
+      "tranche": "u_favori − u_outsider dans [−∞ ; -0.5[",
+      "matchs": 275,
+      "favori_annonce_pct": 57.0,
+      "favori_corrige_pct": 61.0,
+      "favori_reel_pct": 58.5
+     },
+     {
+      "tranche": "u_favori − u_outsider dans [-0.5 ; -0.1[",
+      "matchs": 887,
+      "favori_annonce_pct": 58.7,
+      "favori_corrige_pct": 60.2,
+      "favori_reel_pct": 58.9
+     },
+     {
+      "tranche": "u_favori − u_outsider dans [-0.1 ; 0.1[",
+      "matchs": 2484,
+      "favori_annonce_pct": 65.3,
+      "favori_corrige_pct": 65.2,
+      "favori_reel_pct": 65.0
+     },
+     {
+      "tranche": "u_favori − u_outsider dans [0.1 ; 0.5[",
+      "matchs": 2818,
+      "favori_annonce_pct": 68.0,
+      "favori_corrige_pct": 66.6,
+      "favori_reel_pct": 66.0
+     },
+     {
+      "tranche": "u_favori − u_outsider dans [0.5 ; +∞[",
+      "matchs": 2703,
+      "favori_annonce_pct": 72.8,
+      "favori_corrige_pct": 69.3,
+      "favori_reel_pct": 70.6
+     }
+    ]
+   },
+   "X_experience_ponderee": {
+    "w_challenger": 0.25,
+    "w_itf": 1.0,
+    "beta": -0.125,
+    "lecture": "plus d’expérience pondérée = moins fort que l’Elo ne le dit",
+    "jugement": {
+     "matchs": 9233,
+     "gain": 0.00095,
+     "erreur_type": 0.00066
+    },
+    "sens_inverse": {
+     "w_challenger": 0.25,
+     "w_itf": 1.0,
+     "beta": -0.1,
+     "gain_sur_2018_2022": {
+      "matchs": 11601,
+      "gain": 0.00168,
+      "erreur_type": 0.00046
+     }
+    },
+    "bord_de_grille": false,
+    "retenu": false,
+    "raisons": [
+     "gain jugé sous 0,001",
+     "gain jugé à 2 erreurs types ou moins"
+    ]
+   }
+  },
+  "WTA": {
+   "matchs_appris": 10529,
+   "matchs_juges": 8837,
+   "H_niveau_habituel": {
+    "beta": 0.05,
+    "lecture": "un joueur qui joue AU-DESSUS de son circuit habituel est surestimé par l’Elo",
+    "matchs_connus_appris": 10428,
+    "concernes_appris": 8399,
+    "jugement": {
+     "matchs": 7027,
+     "gain": 0.00014,
+     "erreur_type": 0.00022
+    },
+    "gain_tous_les_matchs_juges": 0.00011,
+    "sens_inverse": {
+     "beta": 0.05,
+     "gain_sur_2018_2022": {
+      "matchs": 8399,
+      "gain": 8e-05,
+      "erreur_type": 0.00021
+     }
+    },
+    "bord_de_grille": false,
+    "retenu": false,
+    "raisons": [
+     "gain jugé sous 0,001",
+     "gain jugé à 2 erreurs types ou moins"
+    ],
+    "constat_2023_2026": [
+     {
+      "tranche": "u_favori − u_outsider dans [−∞ ; -0.5[",
+      "matchs": 549,
+      "favori_annonce_pct": 57.7,
+      "favori_corrige_pct": 56.7,
+      "favori_reel_pct": 59.2
+     },
+     {
+      "tranche": "u_favori − u_outsider dans [-0.5 ; -0.1[",
+      "matchs": 791,
+      "favori_annonce_pct": 59.3,
+      "favori_corrige_pct": 59.0,
+      "favori_reel_pct": 60.3
+     },
+     {
+      "tranche": "u_favori − u_outsider dans [-0.1 ; 0.1[",
+      "matchs": 1733,
+      "favori_annonce_pct": 64.0,
+      "favori_corrige_pct": 64.0,
+      "favori_reel_pct": 64.5
+     },
+     {
+      "tranche": "u_favori − u_outsider dans [0.1 ; 0.5[",
+      "matchs": 2103,
+      "favori_annonce_pct": 65.6,
+      "favori_corrige_pct": 65.9,
+      "favori_reel_pct": 66.4
+     },
+     {
+      "tranche": "u_favori − u_outsider dans [0.5 ; +∞[",
+      "matchs": 3584,
+      "favori_annonce_pct": 70.8,
+      "favori_corrige_pct": 71.8,
+      "favori_reel_pct": 72.2
+     }
+    ]
+   },
+   "X_experience_ponderee": {
+    "w_challenger": 0.0,
+    "w_itf": 1.0,
+    "beta": -0.1,
+    "lecture": "plus d’expérience pondérée = moins fort que l’Elo ne le dit",
+    "jugement": {
+     "matchs": 8837,
+     "gain": 0.00036,
+     "erreur_type": 0.00033
+    },
+    "sens_inverse": {
+     "w_challenger": 1.0,
+     "w_itf": 1.0,
+     "beta": -0.1,
+     "gain_sur_2018_2022": {
+      "matchs": 10529,
+      "gain": 0.00038,
+      "erreur_type": 0.00027
+     }
+    },
+    "bord_de_grille": false,
+    "retenu": false,
+    "raisons": [
+     "gain jugé sous 0,001",
+     "gain jugé à 2 erreurs types ou moins"
+    ]
+   }
+  },
+  "CH": {
+   "matchs_appris": 38074,
+   "matchs_juges": 37396,
+   "H_niveau_habituel": {
+    "beta": -0.15,
+    "lecture": "un joueur qui joue au-dessus de son circuit habituel est SOUS-estimé par l’Elo",
+    "matchs_connus_appris": 31944,
+    "concernes_appris": 10489,
+    "jugement": {
+     "matchs": 20088,
+     "gain": -0.00194,
+     "erreur_type": 0.00022
+    },
+    "gain_tous_les_matchs_juges": -0.00113,
+    "sens_inverse": {
+     "beta": 0.2,
+     "gain_sur_2018_2022": {
+      "matchs": 10489,
+      "gain": -0.00143,
+      "erreur_type": 0.00032
+     }
+    },
+    "bord_de_grille": false,
+    "retenu": false,
+    "raisons": [
+     "gain jugé sous 0,001",
+     "gain jugé à 2 erreurs types ou moins",
+     "pas de gain dans l'autre sens"
+    ],
+    "constat_2023_2026": [
+     {
+      "tranche": "u_favori − u_outsider dans [−∞ ; -0.5[",
+      "matchs": 1167,
+      "favori_annonce_pct": 61.1,
+      "favori_corrige_pct": 63.4,
+      "favori_reel_pct": 56.8
+     },
+     {
+      "tranche": "u_favori − u_outsider dans [-0.5 ; -0.1[",
+      "matchs": 4156,
+      "favori_annonce_pct": 61.7,
+      "favori_corrige_pct": 62.6,
+      "favori_reel_pct": 58.6
+     },
+     {
+      "tranche": "u_favori − u_outsider dans [-0.1 ; 0.1[",
+      "matchs": 14282,
+      "favori_annonce_pct": 63.4,
+      "favori_corrige_pct": 63.4,
+      "favori_reel_pct": 62.7
+     },
+     {
+      "tranche": "u_favori − u_outsider dans [0.1 ; 0.5[",
+      "matchs": 9661,
+      "favori_annonce_pct": 66.6,
+      "favori_corrige_pct": 65.8,
+      "favori_reel_pct": 67.6
+     },
+     {
+      "tranche": "u_favori − u_outsider dans [0.5 ; +∞[",
+      "matchs": 5104,
+      "favori_annonce_pct": 70.8,
+      "favori_corrige_pct": 68.7,
+      "favori_reel_pct": 73.4
+     }
+    ]
+   },
+   "X_experience_ponderee": {
+    "w_challenger": 1.0,
+    "w_itf": 1.0,
+    "beta": 0.05,
+    "lecture": "plus d’expérience pondérée = plus fort que l’Elo ne le dit",
+    "jugement": {
+     "matchs": 37396,
+     "gain": 0.00076,
+     "erreur_type": 0.00017
+    },
+    "sens_inverse": {
+     "w_challenger": 1.0,
+     "w_itf": 0.0,
+     "beta": 0.05,
+     "gain_sur_2018_2022": {
+      "matchs": 38074,
+      "gain": 0.00075,
+      "erreur_type": 0.00019
+     }
+    },
+    "bord_de_grille": false,
+    "retenu": false,
+    "raisons": [
+     "gain jugé sous 0,001"
+    ]
+   }
+  }
+ },
+ "verdict": "rien de retenu : l’Elo fait déjà ce travail, l’algo ne change pas"
+}
