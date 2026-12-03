@@ -1,0 +1,329 @@
+{
+ "genere_le": "2026-12-03T16:19:45+00:00",
+ "paquet": 666,
+ "nature": "étude seule : rien n'entre dans l'algo",
+ "regle": "LE 03/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée. CHAQUE CIRCUIT SEUL :\n  Signaux (x = valeur du vainqueur − valeur du perdant, chaque valeur 0 ou 1, connue avant le match) :\n    perdu_precedent : le joueur a perdu son match précédent ;\n    premier_match   : c'est son 1er match du tableau principal dans ce tournoi ;\n    issu_qualifs    : il a joué les qualifications de ce tournoi (ou entrée Q / LL) ;\n    elo_en_hausse   : son Elo a pris 50 points ou plus en 60 jours.\n  Testés seulement là où ils sont des pistes : ATP {perdu_precedent, issu_qualifs} ; Challenger {perdu_precedent,\n  premier_match, elo_en_hausse}. (Publiés aussi, sans décision, sur les autres circuits.)\n  Candidat : z' = z + β · x, β dans {−0,5 ; −0,475 ; … ; 0,5}, appris sur 2018–2022 (meilleure log loss des matchs\n  concernés, x ≠ 0), jugé UNE SEULE FOIS sur 2023 → mai 2026.\n  RETENU seulement si : au moins 1 000 matchs concernés jugés ; gain ≥ 0,001 par match concerné ; plus de 2 erreurs\n  types ; même sens dans l'autre sens (réappris sur 2023 → 2026, même signe, gain sur 2018–2022) ; β ≠ 0.\n  Publié aussi : les signaux d'un même circuit appris ENSEMBLE (ils se recoupent : un joueur qui a perdu son match\n  précédent joue souvent son 1er match du tournoi suivant) — gain du combiné sur tous les matchs jugés du circuit.\n  Rien n'entre dans l'algo par ce paquet : un signal retenu est proposé à Lucas.\nAucune cote, aucun nom : seuls des comptes, des taux et des log loss.",
+ "matchs_rejoues": 85397,
+ "itf_hommes_dans_le_rejeu": 57230,
+ "resultats": {
+  "ATP": {
+   "matchs_appris": 11601,
+   "matchs_juges": 9233,
+   "signaux": {
+    "perdu_precedent": {
+     "beta": -0.15,
+     "concernes_appris": 2918,
+     "jugement": {
+      "matchs": 2562,
+      "gain": 0.00143,
+      "erreur_type": 0.00135
+     },
+     "sens_inverse": {
+      "beta": -0.125,
+      "gain_sur_2018_2022": {
+       "matchs": 2918,
+       "gain": 0.00224,
+       "erreur_type": 0.00105
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "gain jugé à 2 erreurs types ou moins"
+     ],
+     "piste_du_circuit": true
+    },
+    "premier_match": {
+     "beta": -0.25,
+     "concernes_appris": 1441,
+     "jugement": {
+      "matchs": 1341,
+      "gain": -0.00088,
+      "erreur_type": 0.00309
+     },
+     "sens_inverse": {
+      "beta": -0.1,
+      "gain_sur_2018_2022": {
+       "matchs": 1441,
+       "gain": 0.004,
+       "erreur_type": 0.00119
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "publié sans décision : pas une piste de ce circuit"
+     ],
+     "piste_du_circuit": false
+    },
+    "issu_qualifs": {
+     "beta": 0.125,
+     "concernes_appris": 2650,
+     "jugement": {
+      "matchs": 2235,
+      "gain": 0.00223,
+      "erreur_type": 0.0012
+     },
+     "sens_inverse": {
+      "beta": 0.15,
+      "gain_sur_2018_2022": {
+       "matchs": 2650,
+       "gain": 0.0018,
+       "erreur_type": 0.00132
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "gain jugé à 2 erreurs types ou moins"
+     ],
+     "piste_du_circuit": true
+    },
+    "elo_en_hausse": {
+     "beta": 0.05,
+     "concernes_appris": 2840,
+     "jugement": {
+      "matchs": 2406,
+      "gain": 0.00121,
+      "erreur_type": 0.00046
+     },
+     "sens_inverse": {
+      "beta": 0.15,
+      "gain_sur_2018_2022": {
+       "matchs": 2840,
+       "gain": -0.00043,
+       "erreur_type": 0.00127
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "publié sans décision : pas une piste de ce circuit"
+     ],
+     "piste_du_circuit": false
+    }
+   },
+   "combine_des_pistes": {
+    "betas": {
+     "perdu_precedent": -0.125,
+     "issu_qualifs": 0.075
+    },
+    "matchs_juges": 9233,
+    "gain_tous": 0.00059,
+    "erreur_type": 0.00043
+   }
+  },
+  "WTA": {
+   "matchs_appris": 10529,
+   "matchs_juges": 8837,
+   "signaux": {
+    "perdu_precedent": {
+     "beta": -0.075,
+     "concernes_appris": 2152,
+     "jugement": {
+      "matchs": 2239,
+      "gain": -5e-05,
+      "erreur_type": 0.00071
+     },
+     "sens_inverse": {
+      "beta": -0.025,
+      "gain_sur_2018_2022": {
+       "matchs": 2152,
+       "gain": 0.00038,
+       "erreur_type": 0.00024
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "publié sans décision : pas une piste de ce circuit"
+     ],
+     "piste_du_circuit": false
+    },
+    "premier_match": {
+     "beta": -0.2,
+     "concernes_appris": 706,
+     "jugement": {
+      "matchs": 1040,
+      "gain": -0.00415,
+      "erreur_type": 0.00266
+     },
+     "sens_inverse": {
+      "beta": 0.0,
+      "gain_sur_2018_2022": {
+       "matchs": 706,
+       "gain": 0.0,
+       "erreur_type": 0.0
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "publié sans décision : pas une piste de ce circuit"
+     ],
+     "piste_du_circuit": false
+    },
+    "issu_qualifs": {
+     "beta": 0.025,
+     "concernes_appris": 2605,
+     "jugement": {
+      "matchs": 2209,
+      "gain": 5e-05,
+      "erreur_type": 0.00024
+     },
+     "sens_inverse": {
+      "beta": 0.025,
+      "gain_sur_2018_2022": {
+       "matchs": 2605,
+       "gain": 2e-05,
+       "erreur_type": 0.00022
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "publié sans décision : pas une piste de ce circuit"
+     ],
+     "piste_du_circuit": false
+    },
+    "elo_en_hausse": {
+     "beta": 0.15,
+     "concernes_appris": 2744,
+     "jugement": {
+      "matchs": 2015,
+      "gain": -0.00012,
+      "erreur_type": 0.00152
+     },
+     "sens_inverse": {
+      "beta": 0.075,
+      "gain_sur_2018_2022": {
+       "matchs": 2744,
+       "gain": 0.00158,
+       "erreur_type": 0.00065
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "publié sans décision : pas une piste de ce circuit"
+     ],
+     "piste_du_circuit": false
+    }
+   },
+   "combine_des_pistes": null
+  },
+  "CH": {
+   "matchs_appris": 23796,
+   "matchs_juges": 21401,
+   "signaux": {
+    "perdu_precedent": {
+     "beta": -0.075,
+     "concernes_appris": 5606,
+     "jugement": {
+      "matchs": 4112,
+      "gain": -0.00208,
+      "erreur_type": 0.00054
+     },
+     "sens_inverse": {
+      "beta": 0.1,
+      "gain_sur_2018_2022": {
+       "matchs": 5606,
+       "gain": -0.00274,
+       "erreur_type": 0.00063
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins",
+      "pas de gain dans l'autre sens"
+     ],
+     "piste_du_circuit": true
+    },
+    "premier_match": {
+     "beta": -0.1,
+     "concernes_appris": 2875,
+     "jugement": {
+      "matchs": 102,
+      "gain": 0.00213,
+      "erreur_type": 0.00453
+     },
+     "sens_inverse": {
+      "beta": -0.15,
+      "gain_sur_2018_2022": {
+       "matchs": 2875,
+       "gain": 0.0004,
+       "erreur_type": 0.0013
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "moins de 1000 matchs concernés jugés (102)"
+     ],
+     "piste_du_circuit": true
+    },
+    "issu_qualifs": {
+     "beta": 0.05,
+     "concernes_appris": 4881,
+     "jugement": {
+      "matchs": 6466,
+      "gain": -0.00117,
+      "erreur_type": 0.00029
+     },
+     "sens_inverse": {
+      "beta": -0.075,
+      "gain_sur_2018_2022": {
+       "matchs": 4881,
+       "gain": -0.00154,
+       "erreur_type": 0.0005
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "publié sans décision : pas une piste de ce circuit"
+     ],
+     "piste_du_circuit": false
+    },
+    "elo_en_hausse": {
+     "beta": 0.05,
+     "concernes_appris": 8223,
+     "jugement": {
+      "matchs": 7798,
+      "gain": -0.00082,
+      "erreur_type": 0.00027
+     },
+     "sens_inverse": {
+      "beta": -0.05,
+      "gain_sur_2018_2022": {
+       "matchs": 8223,
+       "gain": -0.0008,
+       "erreur_type": 0.00026
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins",
+      "pas de gain dans l'autre sens"
+     ],
+     "piste_du_circuit": true
+    }
+   },
+   "combine_des_pistes": {
+    "betas": {
+     "perdu_precedent": -0.075,
+     "premier_match": 0.0,
+     "elo_en_hausse": 0.05
+    },
+    "matchs_juges": 21401,
+    "gain_tous": -0.00074,
+    "erreur_type": 0.00015
+   }
+  }
+ },
+ "verdict": "rien de retenu : l’algo ne change pas"
+}

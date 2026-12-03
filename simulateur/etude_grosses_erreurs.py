@@ -25,6 +25,9 @@ RÈGLE ÉCRITE LE 03/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois 
   par ce paquet.
   Publié aussi : l'étalonnage des gros favoris par tranche (70–75, 75–80, 80–85, 85–90, 90 % et plus) et par circuit,
   et toutes les caractéristiques (repérées ou non) avec leurs chiffres.
+  CORRECTION DU 03/12/2026 (Lucas : « on doit toujours analyser les circuits indépendamment ») : la 1re version repérait
+  et confirmait sur les trois circuits MÉLANGÉS. Désormais tout (repérage, confirmation, étalonnage) se fait CIRCUIT PAR
+  CIRCUIT (ATP, WTA, Challenger), avec les mêmes seuils ; aucun total mélangé ne décide de rien.
 Aucune cote, aucun nom : seuls des comptes et des taux.
 
 Usage : python simulateur/etude_grosses_erreurs.py /tmp/sackmann .
@@ -279,34 +282,42 @@ def propre(x):
     return {k: v for k, v in x.items() if not k.startswith('_')}
 
 
-def analyser(rows):
-    A = [r for r in rows if PERIODES[0][1] <= r['d'] < PERIODES[0][2]]
-    J = [r for r in rows if PERIODES[1][1] <= r['d'] < PERIODES[1][2]]
-    out = {'ensemble': {'2018_2022': propre(mesure(A)), '2023_2026': propre(mesure(J))},
-           'etalonnage': {}, 'caracteristiques': {}}
-    for c in BETA_CHANGEMENT:
-        for nom, R in (('2018_2022', A), ('2023_2026', J)):
-            for lo, hi in TRANCHES:
-                x = mesure([r for r in R if r['c'] == c and lo <= r['p'] < hi])
-                out['etalonnage'].setdefault(c, {}).setdefault(f"{int(lo * 100)}–{min(int(hi * 100), 100)} %", {})[nom] = propre(x)
-    pistes = []
+def analyser_circuit(A, J):
+    """Repérage sur A (2018–2022) et confirmation sur J (2023 → 2026), un seul circuit."""
+    out, pistes = {}, []
     for k, lib in CARACTERISTIQUES.items():
+        if k.startswith('circuit_'):
+            continue
         a = mesure([r for r in A if k in r['k']])
         rep = (a.get('matchs', 0) >= REPERE['n'] and abs(a['_e']) >= REPERE['ecart']
                and abs(a['_e']) > ERREURS_TYPES * a['_et'])
-        x = {'libelle': lib, '2018_2022': propre(a), 'reperee': bool(rep)}
         j = mesure([r for r in J if k in r['k']])
-        x['2023_2026'] = propre(j)
+        x = {'libelle': lib, '2018_2022': propre(a), '2023_2026': propre(j), 'reperee': bool(rep)}
         if rep:
             conf = (j.get('matchs', 0) >= CONFIRME['n'] and (j['_e'] > 0) == (a['_e'] > 0)
                     and abs(j['_e']) >= CONFIRME['ecart'] and abs(j['_e']) > ERREURS_TYPES * j['_et'])
             x['confirmee'] = bool(conf)
             if conf:
                 pistes.append(k)
-                x['par_circuit_2023_2026'] = {c: propre(mesure([r for r in J if k in r['k'] and r['c'] == c]))
-                                              for c in BETA_CHANGEMENT}
-        out['caracteristiques'][k] = x
-    out['pistes'] = pistes
+        out[k] = x
+    return out, pistes
+
+
+def analyser(rows):
+    """Tout par circuit (ATP, WTA, Challenger), jamais mélangé."""
+    out = {'circuits': {}, 'pistes': {}}
+    for c in BETA_CHANGEMENT:
+        A = [r for r in rows if r['c'] == c and PERIODES[0][1] <= r['d'] < PERIODES[0][2]]
+        J = [r for r in rows if r['c'] == c and PERIODES[1][1] <= r['d'] < PERIODES[1][2]]
+        et = {}
+        for nom, R in (('2018_2022', A), ('2023_2026', J)):
+            for lo, hi in TRANCHES:
+                et.setdefault(f"{int(lo * 100)}–{min(int(hi * 100), 100)} %", {})[nom] = propre(
+                    mesure([r for r in R if lo <= r['p'] < hi]))
+        car, pistes = analyser_circuit(A, J)
+        out['circuits'][c] = {'ensemble': {'2018_2022': propre(mesure(A)), '2023_2026': propre(mesure(J))},
+                              'etalonnage': et, 'caracteristiques': car}
+        out['pistes'][c] = pistes
     return out
 
 
@@ -319,29 +330,29 @@ def main(argv):
         print('::error::rejeu vide')
         return 1
     R = analyser(rows)
-    for nom in ('2018_2022', '2023_2026'):
-        e = R['ensemble'][nom]
-        print(f"Gros favoris {nom} : {e['matchs']} matchs · annoncé {e['annonce_pct']} % · réel {e['reel_pct']} % "
-              f"(écart {e['ecart_pts']:+.1f} ± {e['erreur_type_pts']})")
-    print('Étalonnage par tranche (annoncé → réel, 2018–2022 | 2023–2026) :')
-    for c, T in R['etalonnage'].items():
-        for t, v in T.items():
+    noms = {'ATP': 'ATP', 'WTA': 'WTA', 'CH': 'Challenger'}
+    for c, B in R['circuits'].items():
+        print(f"===== {noms[c]}")
+        for nom in ('2018_2022', '2023_2026'):
+            e = B['ensemble'][nom]
+            print(f"Gros favoris {nom} : {e['matchs']} matchs · annoncé {e['annonce_pct']} % · réel {e['reel_pct']} % "
+                  f"(écart {e['ecart_pts']:+.1f} ± {e['erreur_type_pts']})")
+        for t, v in B['etalonnage'].items():
             a, j = v['2018_2022'], v['2023_2026']
             if a.get('matchs') and j.get('matchs'):
-                print(f"  {c:3s} {t:9s} {a['annonce_pct']:5.1f} → {a['reel_pct']:5.1f} (n={a['matchs']:5d}) | "
+                print(f"  {t:9s} {a['annonce_pct']:5.1f} → {a['reel_pct']:5.1f} (n={a['matchs']:5d}) | "
                       f"{j['annonce_pct']:5.1f} → {j['reel_pct']:5.1f} (n={j['matchs']:5d})")
-    print('Caractéristiques (écart réel − annoncé du favori, en points) :')
-    tri = sorted(R['caracteristiques'].items(), key=lambda kv: -abs(kv[1]['2018_2022'].get('ecart_pts') or 0))
-    for k, x in tri:
-        a, j = x['2018_2022'], x['2023_2026']
-        if not a.get('matchs'):
-            continue
-        etat = ('PISTE' if x.get('confirmee') else 'repérée, non confirmée' if x['reperee'] else '')
-        print(f"  {x['libelle'][:62]:62s} {a['ecart_pts']:+5.1f} ± {a['erreur_type_pts']:.1f} (n={a['matchs']:6d}) | "
-              f"{(j.get('ecart_pts') or 0):+5.1f} ± {(j.get('erreur_type_pts') or 0):.1f} (n={j.get('matchs', 0):6d})  {etat}")
-    verdict = (('pistes à étudier (étude dédiée, règle habituelle) : '
-                + ', '.join(CARACTERISTIQUES[k] for k in R['pistes'])) if R['pistes']
-               else 'aucune piste : les grosses erreurs ne partagent rien de stable, c’est le hasard du sport')
+        tri = sorted(B['caracteristiques'].items(), key=lambda kv: -abs(kv[1]['2018_2022'].get('ecart_pts') or 0))
+        for k, x in tri:
+            a, j = x['2018_2022'], x['2023_2026']
+            if not a.get('matchs'):
+                continue
+            etat = ('PISTE' if x.get('confirmee') else 'repérée, non confirmée' if x['reperee'] else '')
+            print(f"  {x['libelle'][:60]:60s} {a['ecart_pts']:+5.1f} ± {a['erreur_type_pts']:.1f} (n={a['matchs']:5d}) | "
+                  f"{(j.get('ecart_pts') or 0):+5.1f} ± {(j.get('erreur_type_pts') or 0):.1f} (n={j.get('matchs', 0):5d})  {etat}")
+    lignes = [f"{noms[c]} : " + ', '.join(CARACTERISTIQUES[k] for k in P) for c, P in R['pistes'].items() if P]
+    verdict = (('pistes à étudier, circuit par circuit : ' + ' ; '.join(lignes)) if lignes
+               else 'aucune piste sur aucun circuit')
     print(f'Verdict : {verdict}')
     doc = {'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'paquet': PAQUET,
            'nature': "étude seule : rien n'entre dans l'algo",
