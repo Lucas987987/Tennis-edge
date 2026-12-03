@@ -1,0 +1,159 @@
+{
+ "genere_le": "2026-12-03T19:45:51+00:00",
+ "paquet": 674,
+ "nature": "étude seule : rien ne change dans l'algo",
+ "regle": "CHAQUE CIRCUIT SEUL (ATP, WTA, Challenger 'CH'), même mesure que\nl'étude d'origine (écart d entre l'Elo au moment du match et l'Elo 90 jours plus tard, fonctions importées) :\n  α, β ajustés (mêmes 20 classes, mêmes moindres carrés) sur les seuls matchs 2018–2022 DE CE CIRCUIT ; intervalle\n  z_t ± 1,2816·√(α + β v) jugé sur les seuls matchs 2023 → juin 2026 DE CE CIRCUIT.\n  CRITÈRE (une couverture, pas un log loss) : la cible reste 80 % ; l'écart à la cible est |couverture − 80|, en points.\n  La part Elo apprise sur le circuit est RETENUE pour ce circuit seulement si :\n    — au moins 1 000 matchs jugés ;\n    — couverture d'au moins 78 % (plancher de l'étude d'origine : jamais trop étroite) ;\n    — elle est plus proche de la cible que la règle actuelle (RD à la Glicko) d'au moins 1 point de couverture ;\n    — ce rapprochement dépasse 2 erreurs types ;\n    — même sens dans l'autre sens : α, β appris sur 2023 → juin 2026 du circuit, jugés sur 2018–2022 du circuit,\n      donnent aussi au moins 78 % et un écart à la cible plus petit que celui de la règle actuelle.\n  ERREUR TYPE : par grappes de mois (tous les matchs partagent le même α, β, et ceux d'un même mois sont comparés au\n  même état de l'Elo 90 jours plus tard) — 400 retirages des mois, graine fixe.\n  POUR MÉMOIRE seulement (ne décide de rien) : la couverture des α, β mélangés de l'étude d'origine, et la largeur.\n  HONNÊTETÉ : la période 2023 → juin 2026 a déjà été regardée en novembre par circuit. L'Elo lui-même reste l'outil\n  commun rejoué sur toute l'archive (les joueurs passent d'un circuit à l'autre) : seuls α, β sont appris par circuit.\nAucune cote, aucun nom de joueur.",
+ "horizon_jours": 90,
+ "apprentissage": "2018–2022",
+ "jugement": "2023 → juin 2026",
+ "fin_archive": "2026-06-02",
+ "resultats": {
+  "ATP": {
+   "alpha": 0.16928,
+   "beta": 2.8516,
+   "matchs_apprentissage": 12815,
+   "classes": 20,
+   "jugement_2023_2026": {
+    "n": 9787,
+    "mois": 38,
+    "couverture_nouvelle_pct": 88.96,
+    "couverture_actuelle_pct": 82.78,
+    "ecart_cible_nouvelle": 8.96,
+    "ecart_cible_actuelle": 2.78,
+    "rapprochement": -6.18,
+    "erreur_type": 0.3,
+    "erreurs_types": -20.4,
+    "demi_largeur_logit_nouvelle": 0.5827,
+    "demi_largeur_logit_actuelle": 0.5243
+   },
+   "sens_inverse": {
+    "alpha_2023_2026": 0.12257,
+    "beta_2023_2026": 0.5319,
+    "jugement_sur_2018_2022": {
+     "n": 12815,
+     "mois": 53,
+     "couverture_nouvelle_pct": 69.49,
+     "couverture_actuelle_pct": 74.59,
+     "ecart_cible_nouvelle": 10.51,
+     "ecart_cible_actuelle": 5.41,
+     "rapprochement": -5.1,
+     "erreur_type": 1.56,
+     "erreurs_types": -3.27,
+     "demi_largeur_logit_nouvelle": 0.4837,
+     "demi_largeur_logit_actuelle": 0.6258
+    }
+   },
+   "retenue": false,
+   "raisons": [
+    "pas plus proche de la cible d'au moins 1 point",
+    "rapprochement à 2 erreurs types ou moins",
+    "pas le même sens dans l'autre sens"
+   ],
+   "pour_memoire_melange": {
+    "alpha": 0.24084,
+    "beta": 0.9656,
+    "couverture_pct": 92.52,
+    "ecart_cible": 12.52,
+    "demi_largeur_logit": 0.6469
+   }
+  },
+  "WTA": {
+   "alpha": 0.1841,
+   "beta": 2.8434,
+   "matchs_apprentissage": 11966,
+   "classes": 20,
+   "jugement_2023_2026": {
+    "n": 8934,
+    "mois": 37,
+    "couverture_nouvelle_pct": 90.43,
+    "couverture_actuelle_pct": 82.74,
+    "ecart_cible_nouvelle": 10.43,
+    "ecart_cible_actuelle": 2.74,
+    "rapprochement": -7.69,
+    "erreur_type": 0.23,
+    "erreurs_types": -32.79,
+    "demi_largeur_logit_nouvelle": 0.5836,
+    "demi_largeur_logit_actuelle": 0.4756
+   },
+   "sens_inverse": {
+    "alpha_2023_2026": 0.08177,
+    "beta_2023_2026": 5.0067,
+    "jugement_sur_2018_2022": {
+     "n": 11966,
+     "mois": 53,
+     "couverture_nouvelle_pct": 77.63,
+     "couverture_actuelle_pct": 73.6,
+     "ecart_cible_nouvelle": 2.37,
+     "ecart_cible_actuelle": 6.4,
+     "rapprochement": 4.03,
+     "erreur_type": 0.71,
+     "erreurs_types": 5.65,
+     "demi_largeur_logit_nouvelle": 0.634,
+     "demi_largeur_logit_actuelle": 0.6193
+    }
+   },
+   "retenue": false,
+   "raisons": [
+    "pas plus proche de la cible d'au moins 1 point",
+    "rapprochement à 2 erreurs types ou moins",
+    "pas le même sens dans l'autre sens"
+   ],
+   "pour_memoire_melange": {
+    "alpha": 0.24084,
+    "beta": 0.9656,
+    "couverture_pct": 92.9,
+    "ecart_cible": 12.9,
+    "demi_largeur_logit": 0.6393
+   }
+  },
+  "CH": {
+   "alpha": 0.24286,
+   "beta": 0.8504,
+   "matchs_apprentissage": 39691,
+   "classes": 20,
+   "jugement_2023_2026": {
+    "n": 35784,
+    "mois": 37,
+    "couverture_nouvelle_pct": 86.5,
+    "couverture_actuelle_pct": 79.79,
+    "ecart_cible_nouvelle": 6.5,
+    "ecart_cible_actuelle": 0.21,
+    "rapprochement": -6.29,
+    "erreur_type": 0.8,
+    "erreurs_types": -7.88,
+    "demi_largeur_logit_nouvelle": 0.6773,
+    "demi_largeur_logit_actuelle": 0.6857
+   },
+   "sens_inverse": {
+    "alpha_2023_2026": 0.19753,
+    "beta_2023_2026": 0.2726,
+    "jugement_sur_2018_2022": {
+     "n": 39691,
+     "mois": 53,
+     "couverture_nouvelle_pct": 75.52,
+     "couverture_actuelle_pct": 78.39,
+     "ecart_cible_nouvelle": 4.48,
+     "ecart_cible_actuelle": 1.61,
+     "rapprochement": -2.87,
+     "erreur_type": 1.34,
+     "erreurs_types": -2.13,
+     "demi_largeur_logit_nouvelle": 0.5964,
+     "demi_largeur_logit_actuelle": 0.8333
+    }
+   },
+   "retenue": false,
+   "raisons": [
+    "pas plus proche de la cible d'au moins 1 point",
+    "rapprochement à 2 erreurs types ou moins",
+    "pas le même sens dans l'autre sens"
+   ],
+   "pour_memoire_melange": {
+    "alpha": 0.24084,
+    "beta": 0.9656,
+    "couverture_pct": 86.6,
+    "ecart_cible": 6.6,
+    "demi_largeur_logit": 0.6806
+   }
+  }
+ }
+}
