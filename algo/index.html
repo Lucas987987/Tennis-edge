@@ -3378,9 +3378,11 @@ function analyseComplete(m, court_){
 function ouvrirPost(m, mode){
   const z = document.getElementById('post-zone'); if (!z) return;
   const res = mode === 'resultat';
-  const ana = mode === 'analyse';
-  const titre = z.querySelector('h3'); if (titre) titre.textContent = res ? 'Post X · résultat' : ana ? 'Post X · analyse complète' : 'Post X · avant match';
-  const montre = v => { document.getElementById('post-txt').value = res ? postResultat(m, v === 'court') : ana ? analyseComplete(m, v === 'court') : postX(m, v === 'court');
+  const ana = mode === 'analyse', img = mode === 'images';                       // 645 : post X en images
+  const titre = z.querySelector('h3'); if (titre) titre.textContent = res ? 'Post X · résultat' : ana ? 'Post X · analyse complète' : img ? 'Post X · en images' : 'Post X · avant match';
+  const bi = document.getElementById('post-imgs'); if (bi && !img) { bi.hidden = true; bi.innerHTML = ''; }
+  const bascule = z.querySelector('[data-post]'); if (bascule && bascule.parentElement) bascule.parentElement.hidden = img;
+  const montre = v => { document.getElementById('post-txt').value = img ? postImagesTexte(m) : res ? postResultat(m, v === 'court') : ana ? analyseComplete(m, v === 'court') : postX(m, v === 'court');
     document.getElementById('post-nb').textContent = document.getElementById('post-txt').value.length + ' caractères';
     z.querySelectorAll('[data-post]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.post === v))); };
   z.hidden = false; montre('long');
@@ -3391,6 +3393,229 @@ function ouvrirPost(m, mode){
     ok.textContent = 'Copié ✓'; setTimeout(()=>{ ok.textContent = ''; }, 2000);
   };
   z.scrollIntoView({ block: 'nearest', behavior: MOINS_ANIM ? 'auto' : 'smooth' });
+}
+// 03/12/2026 (paquet 645, Lucas : « les posts X sur l'analyse des matchs : trop long et pas assez clair ; il faudrait
+// intégrer directement des graphismes, des images dans le post ») — POST X EN IMAGES : un texte court (moins de 280
+// signes) et 4 images 1080×1350 dessinées ici, sans bibliothèque : 1 le verdict, 2 comment le match peut tourner,
+// 3 le duel au service, 4 le match en chiffres. Mêmes chiffres que la fiche (même calcul), aucune cote, jamais « value »
+// ni conseil de pari ; l'adresse du site en pied d'image. Administrateur seulement.
+const PX_W = 1080, PX_H = 1350;
+const PX_C = {bg:'#0E0A24', panel:'#1B1342', panel2:'#241A55', line:'rgba(255,255,255,.12)', ink:'#F4F1FF', dim:'#ABA3D6',
+  p1:'#2EE6FF', p2:'#FF4FAE', ball:'#D4FF3A', ok:'#45F0A0', warn:'#FFB547'};
+function pxPct(v){ return Math.round(v * 100) + ' %'; }
+function pxPct1(v){ return (Math.round(v * 1000) / 10).toFixed(1).replace('.', ',') + ' %'; }
+function pxDonnees(m){
+  const N = [court(m.home), court(m.away)], p = m.p_home, fi = p >= .5 ? 0 : 1, pf = Math.max(p, 1 - p);
+  const o = projectionsDe(m), LS = scenariosListe(m), ds = m.duel_simule, dsT = ds ? duelSimTexte(ds, N) : null;
+  const d = utc(m.debut);
+  const date = d.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+  const heure = d.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}).replace(':', 'h');
+  const surf = (SURF.fr[m.surface] || '') + (m.en_salle ? ' en salle' : '');
+  const n = Math.round(Number(m.simulation && m.simulation.n) || Number(D.simulations) || 20000);
+  return { N, p, fi, pf, fav: N[fi], out: N[1 - fi], o, LS, ds, dsT, date: date.charAt(0).toUpperCase() + date.slice(1), heure, surf,
+    nf: n.toLocaleString('fr-FR').replace(/ | /g, ' '), tournoi: String(m.tournoi || '').replace(/^ATP Challenger /, 'Challenger ') };
+}
+// le texte court du post (français)
+function postImagesTexte(m){
+  const Ls = L; L = 'fr';
+  try {
+    const X = pxDonnees(m), tag = m.circuit === 'CH' ? '#ATPChallenger' : '#' + m.circuit;
+    const tete = [`🎾 ${X.N[0]} – ${X.N[1]}`, `🏟️ ${X.tournoi.replace(/ Indoors$/, '')} · ${X.heure}`, ''];
+    const corps = [X.pf < .55 ? `⚖️ Très serré : ${X.fav} à peine devant (${pxPct(X.pf)})` : `🧠 L'algo : ${X.fav} ${pxPct(X.pf)}`];
+    if (X.LS) { const sc = [...X.LS].sort((a, b) => b.p - a.p)[0]; corps.push(`📊 Le plus probable : ${sc.nom} (${pxPct(sc.p)})`); }
+    corps.push(`⚠️ ${X.out} garde ${pxPct(1 - X.pf)}`);
+    if (X.dsT && X.dsT.sens === 'info') { const J = X.ds.joueurs, i = J[0].points_service_pct > J[1].points_service_pct ? 0 : 1;
+      corps.push(`⚔️ ${X.N[i]} tient mieux son service`); }
+    const pied = ['', `${X.nf} simulations, sans les cotes 👇`, 'gamesetalgo.com', `${tag} #GameSetAlgo`];
+    let T = [...tete, ...corps, ...pied];
+    while (pxPoidsX(T.join('\n')) > 280 && corps.length > 1) { corps.pop(); T = [...tete, ...corps, ...pied]; }
+    return T.join('\n');
+  } finally { L = Ls; }
+}
+// longueur comptée par X : emoji et caractères larges comptent 2, un lien compte 23
+function pxPoidsX(t){
+  const s = String(t).replace(/(https?:\/\/)?gamesetalgo\.com\S*/g, 'x'.repeat(23));
+  let n = 0; for (const ch of s) { const c = ch.codePointAt(0); n += (c >= 0x1100 && !(c >= 0xFE00 && c <= 0xFE0F)) ? 2 : (c >= 0xFE00 && c <= 0xFE0F) ? 0 : 1; }
+  return n;
+}
+// outils de dessin communs
+function pxToile(){
+  const c = document.createElement('canvas'); c.width = PX_W; c.height = PX_H;
+  const g = c.getContext('2d');
+  const F = (w, px, fam) => `${w} ${px}px ${fam === 'c' ? '"Barlow Condensed"' : 'Barlow'}, system-ui, sans-serif`;
+  const txt = (s, x, y, f, col, al = 'left') => { g.font = f; g.fillStyle = col; g.textAlign = al; g.textBaseline = 'alphabetic'; g.fillText(String(s), x, y); };
+  const rect = (x, y, w, h, r, col) => { g.fillStyle = col; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
+  const larg = (s, f) => { g.font = f; return g.measureText(String(s)).width; };
+  const ajuste = (s, f0, px, fam, w, max) => { let p_ = px; while (p_ > 24 && larg(s, F(f0, p_, fam)) > max) p_ -= 2; return F(f0, p_, fam); };
+  return { c, g, F, txt, rect, larg, ajuste };
+}
+function pxCadre(T, X, m, k, titre){
+  const { g, F, txt, rect } = T;
+  g.fillStyle = PX_C.bg; g.fillRect(0, 0, PX_W, PX_H);
+  const gr = g.createRadialGradient(PX_W * .85, 0, 40, PX_W * .85, 0, 900); gr.addColorStop(0, 'rgba(124,92,255,.35)'); gr.addColorStop(1, 'rgba(124,92,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, PX_W, PX_H);
+  txt('GAME SET ALGO', 64, 92, F(700, 30, 'c'), PX_C.ball);
+  txt(`${k}/4`, PX_W - 64, 92, F(700, 30, 'c'), PX_C.dim, 'right');
+  txt(`${X.tournoi} · ${X.surf}`, 64, 140, F(500, 28), PX_C.dim);
+  txt(`${X.date} · ${X.heure}`, 64, 178, F(500, 28), PX_C.dim);
+  txt(titre.toUpperCase(), 64, 262, T.ajuste(titre.toUpperCase(), 700, 68, 'c', 0, PX_W - 128), PX_C.ink);
+  rect(64, 284, 120, 6, 3, PX_C.ball);
+  g.fillStyle = PX_C.line; g.fillRect(64, PX_H - 112, PX_W - 128, 1);
+  txt(`${X.nf} simulations point par point · indépendant des cotes`, 64, PX_H - 66, F(500, 26), PX_C.dim);
+  txt('gamesetalgo.com', PX_W - 64, PX_H - 66, F(700, 28), PX_C.ink, 'right');
+  const cl = calculDe(m); if (cl) txt(cl, 64, PX_H - 30, F(400, 20), 'rgba(171,163,214,.7)');
+}
+function pxBarre(T, x, y, w, h, frac, col, fond = 'rgba(255,255,255,.08)'){
+  T.rect(x, y, w, h, h / 2, fond);
+  if (frac > 0) T.rect(x, y, Math.max(h, w * Math.min(1, frac)), h, h / 2, col);
+}
+// 1 — le verdict
+function pxImage1(m, X){
+  const T = pxToile(), { g, F, txt, rect } = T, col = [PX_C.p1, PX_C.p2];
+  pxCadre(T, X, m, 1, "Le verdict de l'algo");
+  const pays = m.pays || [];
+  [0, 1].forEach(i => { const y = 380 + i * 110;
+    rect(64, y - 52, 12, 64, 6, col[i]);
+    txt(X.N[i], 100, y, T.ajuste(X.N[i], 700, 76, 'c', 0, 720), col[i]);
+    if (pays[i]) txt(pays[i], PX_W - 64, y, F(600, 30, 'c'), PX_C.dim, 'right'); });
+  // anneau du favori
+  const cx = PX_W / 2, cy = 800, R = 200;
+  g.lineCap = 'round'; g.lineWidth = 44;
+  g.strokeStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = col[X.fi]; g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * X.pf); g.stroke();
+  txt(pxPct(X.pf), cx, cy + 30, F(700, 120, 'c'), PX_C.ink, 'center');
+  txt(X.pf < .55 ? 'très serré' : 'favori', cx, cy - 70, F(600, 30), PX_C.dim, 'center');
+  txt(X.fav, cx, cy + 92, T.ajuste(X.fav, 700, 44, 'c', 0, 300), col[X.fi], 'center');
+  // barre partagée
+  const y = 1072, w = PX_W - 128, a = X.p;
+  rect(64, y, w, 34, 17, col[1]); rect(64, y, Math.max(34, w * a), 34, 17, col[0]);
+  txt(`${X.N[0]} ${pxPct(a)}`, 64, y + 76, F(600, 30), col[0]);
+  txt(`${pxPct(1 - a)} ${X.N[1]}`, 64 + w, y + 76, F(600, 30), col[1], 'right');
+  const lig = [];
+  if (Array.isArray(m.fourchette)) lig.push(`8 fois sur 10 : entre ${pxPct(X.fi ? 1 - m.fourchette[1] : m.fourchette[0])} et ${pxPct(X.fi ? 1 - m.fourchette[0] : m.fourchette[1])}`);
+  if (m.fiabilite && m.fiabilite.niveau) lig.push(`Fiabilité : ${m.fiabilite.niveau === 'normal' ? 'normale' : m.fiabilite.niveau}`);
+  txt(lig.join('  ·  '), PX_W / 2, 1200, F(500, 28), PX_C.dim, 'center');
+  return T.c;
+}
+// 2 — comment le match peut tourner : score en sets, scénarios, scores exacts
+function pxImage2(m, X){
+  const T = pxToile(), { F, txt, rect } = T, col = [PX_C.p1, PX_C.p2];
+  pxCadre(T, X, m, 2, 'Comment le match peut tourner');
+  const S = m.sets || {}, bo5 = X.o.bo5;
+  const sets = (bo5 ? [['3-0', 0], ['3-1', 0], ['3-2', 0], ['2-3', 1], ['1-3', 1], ['0-3', 1]] : [['2-0', 0], ['2-1', 0], ['1-2', 1], ['0-2', 1]])
+    .filter(([k]) => S[k] != null).map(([k, i]) => ({ i, p: S[k], lib: `${X.N[i]} ${i ? k.split('-').reverse().join('-') : k}` }))
+    .sort((a, b) => (a.i === X.fi ? 0 : 1) - (b.i === X.fi ? 0 : 1) || b.p - a.p);
+  let y = 360;
+  txt('SCORE EN SETS', 64, y, F(700, 30, 'c'), PX_C.dim); y += 26;
+  const mx = Math.max(...sets.map(s => s.p), .01);
+  sets.forEach(s => { y += 58; txt(s.lib, 64, y, F(600, 32), PX_C.ink); txt(pxPct(s.p), PX_W - 64, y, F(700, 36, 'c'), col[s.i], 'right');
+    pxBarre(T, 64, y + 12, PX_W - 128, 14, s.p / mx * .98, col[s.i]); y += 20; });
+  y += 66;
+  if (X.LS) {
+    txt('LES SCÉNARIOS', 64, y, F(700, 30, 'c'), PX_C.dim); y += 20;
+    const o = [...X.LS].sort((a, b) => b.p - a.p).slice(0, 4), mx2 = o[0].p || .01;
+    o.forEach((s, r) => { y += 58; txt(s.nom, 64, y, T.ajuste(s.nom, r ? 500 : 700, 32, '', 0, PX_W - 260), r ? PX_C.ink : col[s.i]);
+      txt(pxPct(s.p), PX_W - 64, y, F(700, 36, 'c'), col[s.i], 'right'); pxBarre(T, 64, y + 12, PX_W - 128, 12, s.p / mx2 * .98, col[s.i]); y += 14; });
+  }
+  const sc = (m.scores_probables || []).slice(0, 3);
+  if (sc.length && y < 1110) {
+    y += 66; txt('SCORES EXACTS LES PLUS FRÉQUENTS', 64, y, F(700, 30, 'c'), PX_C.dim);
+    let x = 64; y += 26;
+    sc.forEach(([s, v]) => { const lib = `${scoreVainqueur(s, m)} · ${pxPct1(v)}`, w = T.larg(lib, F(600, 28)) + 44;
+      if (x + w > PX_W - 64) return; rect(x, y, w, 56, 28, PX_C.panel2); txt(lib, x + 22, y + 38, F(600, 28), PX_C.ink); x += w + 14; });
+  }
+  return T.c;
+}
+// 3 — le duel au service (simulation du match) et les statistiques prédites, en barres miroir
+function pxImage3(m, X){
+  const T = pxToile(), { F, txt, rect, g } = T, col = [PX_C.p1, PX_C.p2];
+  pxCadre(T, X, m, 3, 'Le duel au service');
+  let y = 360;
+  txt(X.N[0], 64, y, T.ajuste(X.N[0], 700, 44, 'c', 0, 440), col[0]);
+  txt(X.N[1], PX_W - 64, y, T.ajuste(X.N[1], 700, 44, 'c', 0, 440), col[1], 'right');
+  const f = m.feuille_prevue || [], J = (X.ds && X.ds.joueurs) || [];
+  const d1 = v => Number(v).toFixed(1).replace('.', ',');
+  const R = [];
+  if (J[0] && J[1] && J[0].points_service_pct != null) R.push(['Points gagnés au service', J[0].points_service_pct, J[1].points_service_pct, v => d1(v) + ' %', 100]);
+  const jsg = (i) => (J[i] && J[i].jeux_service_gagnes_pct != null) ? J[i].jeux_service_gagnes_pct : (f[i] || {}).jeux_service_gagnes_pct;
+  if (jsg(0) != null && jsg(1) != null) R.push(['Jeux de service gagnés', jsg(0), jsg(1), v => d1(v) + ' %', 100]);
+  [['aces', 'Aces', v => d1(v), null], ['breaks', 'Breaks', v => d1(v), null], ['premiere_pct', 'Premières balles', v => d1(v) + ' %', 100], ['doubles_fautes', 'Doubles fautes', v => d1(v), null]]
+    .forEach(([k, lib, fm, mx]) => { if (f[0] && f[1] && f[0][k] != null && f[1][k] != null) R.push([lib, f[0][k], f[1][k], fm, mx]); });
+  const cx = PX_W / 2, demi = PX_W / 2 - 64 - 8;
+  y += 40;
+  R.forEach(([lib, a, b, fm, mx], r) => {
+    if (r === 2) { y += 70; txt('STATISTIQUES PRÉDITES', cx, y, F(700, 28, 'c'), PX_C.dim, 'center'); y += 4; }
+    y += 88;
+    txt(lib, cx, y - 34, F(600, 28), PX_C.dim, 'center');
+    const M = mx || Math.max(a, b, .1) * 1.15, wa = demi * Math.min(1, a / M), wb = demi * Math.min(1, b / M), fortA = a >= b;
+    rect(cx - 8 - demi, y - 10, demi, 26, 13, 'rgba(255,255,255,.06)'); rect(cx + 8, y - 10, demi, 26, 13, 'rgba(255,255,255,.06)');
+    rect(cx - 8 - wa, y - 10, wa, 26, 13, col[0]); rect(cx + 8, y - 10, wb, 26, 13, col[1]);
+    g.globalAlpha = 1;
+    txt(fm(a), 64, y - 34, F(700, 34, 'c'), fortA ? PX_C.ink : PX_C.dim);
+    txt(fm(b), PX_W - 64, y - 34, F(700, 34, 'c'), !fortA ? PX_C.ink : PX_C.dim, 'right');
+  });
+  if (X.dsT) { const l = X.dsT.txt; y = Math.min(y + 84, 1170);
+    rect(64, y - 50, PX_W - 128, 84, 20, PX_C.panel);
+    txt(l.length > 70 ? l.split(' : ')[0] : l, PX_W / 2, y + 2, T.ajuste(l.length > 70 ? l.split(' : ')[0] : l, 600, 30, '', 0, PX_W - 170), PX_C.ink, 'center'); }
+  return T.c;
+}
+// 4 — le match en chiffres : tuiles, répartition du nombre de jeux, ce qu'il faut retenir
+function pxImage4(m, X){
+  const T = pxToile(), { F, txt, rect } = T, o = X.o;
+  pxCadre(T, X, m, 4, 'Le match en chiffres');
+  const tu = [];
+  if (o.decisif != null) tu.push([o.bo5 ? 'Match en 5 sets' : 'Match en 3 sets', pxPct(o.decisif)]);
+  if (o.tie_break != null) tu.push(['Au moins un tie-break', pxPct(o.tie_break)]);
+  if (o.set1 != null) tu.push([`${X.N[o.set1_qui]} gagne le 1er set`, pxPct(o.set1)]);
+  if (o.duree) tu.push(['Durée prévue', hm(o.duree)]);
+  const tw = (PX_W - 128 - 24) / 2;
+  tu.slice(0, 4).forEach(([lib, v], i) => { const x = 64 + (i % 2) * (tw + 24), y = 330 + Math.floor(i / 2) * 196;
+    rect(x, y, tw, 172, 24, PX_C.panel); txt(v, x + 32, y + 92, F(700, 76, 'c'), PX_C.ball); txt(lib, x + 32, y + 142, T.ajuste(lib, 500, 28, '', 0, tw - 56), PX_C.dim); });
+  let y = 330 + Math.ceil(Math.min(4, tu.length) / 2) * 196 + 40;
+  // répartition du nombre de jeux, tirée des lignes « plus de X,5 jeux » de l'algo
+  // nombre de jeux : la fourchette 8 fois sur 10, le chiffre le plus fréquent, et les lignes « plus de X,5 » autour de 50 %
+  const jx = o.jeux, tot = o.totaux || [];
+  if (jx && jx.p10 != null && jx.p90 > jx.p10) {
+    txt('NOMBRE DE JEUX DANS LE MATCH', 64, y + 20, F(700, 30, 'c'), PX_C.dim);
+    const a = jx.p10 - 2, b = jx.p90 + 2, x0 = 64, w = PX_W - 128, X_ = v => x0 + w * (v - a) / (b - a), yb = y + 96;
+    T.rect(x0, yb, w, 14, 7, 'rgba(255,255,255,.08)');
+    T.rect(X_(jx.p10), yb, X_(jx.p90) - X_(jx.p10), 14, 7, 'rgba(46,230,255,.55)');
+    T.g.fillStyle = PX_C.ball; T.g.beginPath(); T.g.arc(X_(jx.mediane), yb + 7, 22, 0, Math.PI * 2); T.g.fill();
+    txt(jx.mediane, X_(jx.mediane), yb - 30, F(700, 44, 'c'), PX_C.ball, 'center');
+    txt(jx.p10, X_(jx.p10), yb + 56, F(600, 28), PX_C.dim, 'center'); txt(jx.p90, X_(jx.p90), yb + 56, F(600, 28), PX_C.dim, 'center');
+    txt(`${jx.mediane} jeux le plus souvent · de ${jx.p10} à ${jx.p90}, 8 fois sur 10`, 64, yb + 104, F(600, 28), PX_C.ink);
+    y = yb + 130;
+    if (tot.length) {
+      const c = tot.reduce((p_, q) => Math.abs(q[1] - .5) < Math.abs(p_[1] - .5) ? q : p_), i = tot.indexOf(c), i0 = Math.max(0, Math.min(i - 1, tot.length - 3));
+      let x = 64;
+      tot.slice(i0, i0 + 3).forEach(([v, q]) => { const lib = `+ de ${String(v).replace('.', ',')} jeux : ${pxPct(q)}`, ww = T.larg(lib, F(600, 28)) + 44;
+        if (x + ww > PX_W - 64) return; T.rect(x, y, ww, 56, 28, PX_C.panel2); txt(lib, x + 22, y + 38, F(600, 28), PX_C.ink); x += ww + 12; });
+      y += 96;
+    }
+  }
+  // 645 : pas de « ce qu'il faut retenir » ici — le verdict est l'image 1 et le texte du post
+  return T.c;
+}
+async function imagesPostX(m){
+  const Ls = L; L = 'fr';
+  try {
+    try { await Promise.all(['700 80px "Barlow Condensed"', '600 40px Barlow', '500 26px Barlow', '400 20px Barlow'].map(f => document.fonts.load(f))); } catch(e){}
+    const X = pxDonnees(m);
+    const toiles = [pxImage1(m, X), pxImage2(m, X), pxImage3(m, X), pxImage4(m, X)];
+    return await Promise.all(toiles.map((c, i) => new Promise(r => c.toBlob(b => r(b ? new File([b], `algo-${i + 1}-${m.uid}.png`, {type:'image/png'}) : null), 'image/png'))));
+  } finally { L = Ls; }
+}
+async function ouvrirPostImages(m){
+  ouvrirPost(m, 'images');
+  const z = document.getElementById('post-zone'), box = document.getElementById('post-imgs'); if (!z || !box) return;
+  box.hidden = false; box.innerHTML = '<small>Images en cours…</small>';
+  const F = (await imagesPostX(m)).filter(Boolean);
+  box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${F.map((f, i) => `<img alt="image ${i + 1}" style="width:100%;border-radius:8px" src="${URL.createObjectURL(f)}">`).join('')}</div>
+    <p class="ligne" style="margin-top:8px;gap:8px;justify-content:flex-start"><button type="button" class="btn" id="post-imgs-partager">📤 Partager les ${F.length} images</button><small>ou appui long sur une image pour l'enregistrer</small></p>`;
+  document.getElementById('post-imgs-partager').onclick = async () => {
+    if (navigator.canShare && navigator.canShare({ files: F })) { try { await navigator.share({ files: F, text: postImagesTexte(m) }); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
+    for (const f of F) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+  };
 }
 function i18nNom(n){ return court(n); }
 // 12/11/2026 (paquet 249) — TIROIR « POINTS MARQUÉS » : total de points prévu par les simulations, et comment chaque joueur
@@ -4569,7 +4794,7 @@ function rendMdj(){
         <div class="te-fiab-incertitude">${rendFiabilite(m.fiabilite, true)}</div>
         ${rendReussite(m)}
         ${rendCartes(m)}
-        <p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${ADMIN ? '<button type="button" class="btn" id="b-post">📝 Générer le post X · avant match</button><button type="button" class="btn" id="b-analyse-x">🧾 Post X · analyse complète</button>' : ''}<button type="button" class="btn" id="b-analyse-detaillee" aria-expanded="false" aria-controls="te-analyse-detaillee">📊 ${L==='fr' ? 'Analyse détaillée' : 'Detailed analysis'}</button><button type="button" class="btn" id="b-qa" hidden>💬 ${esc(t('qa_titre'))}</button><button type="button" class="btn" id="b-partager">📤 ${esc(t('partager'))}</button>${utc(m.debut).getTime() <= Date.now() ? `<button type="button" class="btn" id="b-resume-match" aria-expanded="false" aria-controls="te-resume-match">🏁 ${esc(t('rs_bouton'))}</button>` : ''}${ADMIN && utc(m.debut).getTime() <= Date.now() ? '<button type="button" class="btn" id="b-post-res">🏁 Générer le post X · résultat</button>' : ''}${(VIDEO_ICI || ADMIN) ? '<button type="button" class="btn" id="b-video">🎬 Générer la vidéo</button>' : ''}${(VIDEO_ICI || ADMIN) && !/ITF/i.test(m.circuit || '') && utc(m.debut).getTime() <= Date.now() - 3 * 3600e3 ? '<button type="button" class="btn" id="b-resume">🎞️ Résumé 3D du match</button>' : ''}</p>
+        <p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${ADMIN ? '<button type="button" class="btn" id="b-post">📝 Générer le post X · avant match</button><button type="button" class="btn" id="b-analyse-x">🧾 Post X · analyse complète</button><button type="button" class="btn" id="b-images-x">📲 Post X · en images</button>' : ''}<button type="button" class="btn" id="b-analyse-detaillee" aria-expanded="false" aria-controls="te-analyse-detaillee">📊 ${L==='fr' ? 'Analyse détaillée' : 'Detailed analysis'}</button><button type="button" class="btn" id="b-qa" hidden>💬 ${esc(t('qa_titre'))}</button><button type="button" class="btn" id="b-partager">📤 ${esc(t('partager'))}</button>${utc(m.debut).getTime() <= Date.now() ? `<button type="button" class="btn" id="b-resume-match" aria-expanded="false" aria-controls="te-resume-match">🏁 ${esc(t('rs_bouton'))}</button>` : ''}${ADMIN && utc(m.debut).getTime() <= Date.now() ? '<button type="button" class="btn" id="b-post-res">🏁 Générer le post X · résultat</button>' : ''}${(VIDEO_ICI || ADMIN) ? '<button type="button" class="btn" id="b-video">🎬 Générer la vidéo</button>' : ''}${(VIDEO_ICI || ADMIN) && !/ITF/i.test(m.circuit || '') && utc(m.debut).getTime() <= Date.now() - 3 * 3600e3 ? '<button type="button" class="btn" id="b-resume">🎞️ Résumé 3D du match</button>' : ''}</p>
         <section id="te-analyse-detaillee" class="te-analyse-detaillee" hidden aria-live="polite"></section>
         <section id="te-resume-match" hidden aria-live="polite" style="margin-top:10px"></section>
         <div id="video-zone" hidden style="margin-top:8px"><p class="ligne" style="gap:8px;justify-content:flex-start;flex-wrap:wrap;align-items:center"><input id="video-cle" type="password" autocomplete="off" placeholder="Clé privée" aria-label="Clé privée" style="flex:1;min-width:160px;background:rgba(var(--wv),.04);color:inherit;border:1px solid var(--line2);border-radius:999px;padding:9px 14px;font:inherit"><button type="button" class="btn" id="video-ok">Lancer</button></p></div>
@@ -4580,6 +4805,7 @@ function rendMdj(){
       <div class="panel" id="post-zone" hidden>
         <h3>Post X</h3>
         <p class="ligne" style="gap:8px;justify-content:flex-start;flex-wrap:wrap"><button type="button" class="btn" data-post="long" aria-pressed="true">Complet</button><button type="button" class="btn" data-post="court" aria-pressed="false">Court (un tweet)</button></p>
+        <div id="post-imgs" hidden style="margin-top:10px"></div>
         <textarea id="post-txt" rows="16" style="width:100%;box-sizing:border-box;margin-top:10px;background:rgba(var(--wv),.04);color:inherit;border:1px solid var(--line2);border-radius:12px;padding:12px;font:inherit;font-size:.9rem;line-height:1.45"></textarea>
         <p class="ligne" style="margin-top:8px;gap:10px;justify-content:flex-start;align-items:center"><button type="button" class="btn" id="post-copier">Copier</button><small id="post-nb"></small><small id="post-ok" aria-live="polite"></small></p>
       </div>
@@ -4631,6 +4857,7 @@ function rendMdj(){
   const bPost = document.getElementById('b-post'); if (bPost) bPost.onclick = () => ouvrirPost(m);
   const bPostRes = document.getElementById('b-post-res'); if (bPostRes) bPostRes.onclick = () => ouvrirPost(m, 'resultat');
   const bAna = document.getElementById('b-analyse-x'); if (bAna) bAna.onclick = () => ouvrirPost(m, 'analyse');
+  const bImg = document.getElementById('b-images-x'); if (bImg) bImg.onclick = () => { bImg.disabled = true; ouvrirPostImages(m).finally(() => { bImg.disabled = false; }); };   // 645
   brancherQuestion(m);
   brancherVideo(m);
   tiroirsFiche(m);
