@@ -531,7 +531,7 @@ header{flex-wrap:wrap;row-gap:8px}header>a:first-of-type{white-space:nowrap}
 .fj-surf b{display:block;font-family:Bungee,system-ui;font-weight:400;font-size:1.05rem;margin:4px 0 2px}.fj-surf small{font-size:.76rem}
 .fj-dur{background:rgba(31,127,209,.1)}.fj-dur .n{color:#3C8FE0}.fj-terre{background:rgba(217,105,43,.1)}.fj-terre .n{color:#E07A3C}
 .fj-gazon{background:rgba(62,154,74,.12)}.fj-gazon .n{color:#4DB35C}
-.fj-prof{display:grid;gap:10px}.fj-li .l{display:flex;justify-content:space-between;gap:10px;font-size:.92rem}.fj-li .l b{white-space:nowrap}
+.fj-prof{display:grid;gap:10px}.fj-li .l{display:flex;justify-content:space-between;gap:10px;font-size:.92rem}.fj-li .l b{white-space:nowrap}.fj-li .l b.fj-top{color:var(--p1,#5fd3f3)}
 .fj-sb{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:3px}.fj-sb div{font-size:.72rem;color:var(--dim)}
 .fj-sb .top{color:var(--ink);font-weight:700}.fj-sb .bb{height:6px;border-radius:3px;background:rgba(127,127,160,.14);overflow:hidden;margin-top:2px}.fj-sb .bb i{display:block;height:100%}
 .fj-sb .Hard i{background:#1F7FD1}.fj-sb .Clay i{background:#D9692B}.fj-sb .Grass i{background:#3E9A4A}.fj-sb .Carpet i{background:#8C6BD6}
@@ -1118,6 +1118,87 @@ def bloc_profil_saison(nom, L, profils=None):
             + (f"<p><small>{rang}</small></p>" if rang else '') + "</div>")
 
 
+# 662 (Lucas : « inclure dans la fiche des joueurs les classements dans chaque catégorie ») — rang du joueur dans chaque
+# catégorie des tops de la saison (scripts/tops.py → algo/tops_rangs.json), circuit par circuit. Descriptif.
+TOPS_RANGS = {}
+TOPS_ORDRE = ('ret', 'js', 'p1', 'bs', 'breaks_pm', 'pct_v', 'victoires', 'aces', 'aces_pm', 'tb', 'aces_recus', 'df_pm')
+TOPS_ICO = {'aces': '🚀', 'aces_pm': '🚀', 'p1': '🎯', 'js': '🛡️', 'ret': '🧲', 'bs': '🧱', 'breaks_pm': '⚡',
+            'victoires': '🏆', 'pct_v': '📈', 'tb': '🧊'}
+TOPS_AJ = ('p1', 'js', 'ret', 'bs', 'breaks_pm')
+TOPS_TXT = {'fr': {'titre': 'Ses classements de la saison {an}',
+                   'sous': "Son rang parmi les joueurs classés de chaque circuit (tableau principal). Les catégories en % "
+                           "tiennent compte du niveau des adversaires affrontés (écart à l'attendu). Information descriptive : "
+                           "elle ne change pas le % de l'algo.",
+                   'circ': {'ATP': 'ATP', 'WTA': 'WTA', 'CH': 'Challenger'}, 'voir': 'Voir les tops de la saison',
+                   'plus': 'Toutes ses catégories', 'pts': ' pts', 'pm': '/match',
+                   'cats': {'aces': 'Le plus d’aces', 'aces_recus': 'Le plus d’aces reçus', 'aces_pm': 'Aces par match',
+                            'p1': 'Points gagnés derrière la 1re balle', 'js': 'Jeux de service gagnés',
+                            'ret': 'Points gagnés au retour', 'bs': 'Balles de break sauvées',
+                            'breaks_pm': 'Breaks réussis par match', 'df_pm': 'Doubles fautes par match',
+                            'victoires': 'Le plus de victoires', 'pct_v': '% de victoires', 'tb': 'Tie-breaks gagnés'}},
+            'en': {'titre': 'Season {an} rankings',
+                   'sous': "Rank among the ranked players of each tour (main draw). Percentage categories account for the "
+                           "level of the opponents faced (gap to expected). Descriptive only: it does not change the algo's %.",
+                   'circ': {'ATP': 'ATP', 'WTA': 'WTA', 'CH': 'Challenger'}, 'voir': 'See the season leaders',
+                   'plus': 'All categories', 'pts': ' pts', 'pm': '/match',
+                   'cats': {'aces': 'Most aces', 'aces_recus': 'Most aces received', 'aces_pm': 'Aces per match',
+                            'p1': '1st-serve points won', 'js': 'Service games won', 'ret': 'Return points won',
+                            'bs': 'Break points saved', 'breaks_pm': 'Breaks per match', 'df_pm': 'Double faults per match',
+                            'victoires': 'Most wins', 'pct_v': 'Win %', 'tb': 'Tie-breaks won'}}}
+
+
+def rang_txt(r, L):
+    if L == 'fr':
+        return '1er' if r == 1 else f'{r}e'
+    suf = 'th' if 10 <= r % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(r % 10, 'th')
+    return f'{r}{suf}'
+
+
+def _val_top(k, v, L):
+    t = TOPS_TXT[L]
+    if k in TOPS_AJ:
+        d = 2 if k == 'breaks_pm' else 1
+        x = _dec(v, L, d, signe=True)
+        return x + (t['pm'] if k == 'breaks_pm' else t['pts'])
+    if k in ('pct_v', 'tb'):
+        return pc(v / 100, L)
+    if k in ('aces_pm', 'df_pm'):
+        return _dec(v, L, 2)
+    return str(int(v))
+
+
+def bloc_tops_joueur(nom, L, rangs=None):
+    """662 : ses rangs dans chaque catégorie des tops, par circuit ; les 5 meilleurs visibles, le reste se déplie."""
+    R = rangs if rangs is not None else TOPS_RANGS
+    x = (R.get('joueurs') or {}).get(PSA.cle(nom))
+    if not x:
+        return ''
+    t = TOPS_TXT[L]
+    panneaux = []
+    for c in ('ATP', 'WTA', 'CH'):
+        cats = x.get(c) or {}
+        if not cats:
+            continue
+        lignes = sorted(((k, cats[k]) for k in TOPS_ORDRE if k in cats),
+                        key=lambda kv: (kv[1][0] / max(kv[1][1], 1), TOPS_ORDRE.index(kv[0])))
+
+        def li(k, v):
+            r, n, val = v
+            ico = (TOPS_ICO.get(k, '') + ' ') if r <= 15 and k in TOPS_ICO else ''
+            top = ' class="fj-top"' if r <= 15 and k in TOPS_ICO else ''      # pas de mise en avant : doubles fautes, aces reçus
+            return (f'<div class="fj-li"><div class="l"><span>{e(ico + t["cats"][k])} <small>· {e(_val_top(k, val, L))}</small></span>'
+                    f'<b{top}>{e(rang_txt(r, L))} / {n}</b></div></div>')
+        vis = ''.join(li(k, v) for k, v in lignes[:5])
+        reste = ''.join(li(k, v) for k, v in lignes[5:])
+        plus = (f'<details class="fj-plus"><summary>{e(t["plus"])} ▾</summary><div class="fj-prof" style="margin-top:10px">'
+                f'{reste}</div></details>') if reste else ''
+        panneaux.append(f'<div class="panel"><p class="fj-t">{e(t["circ"][c])}</p><div class="fj-prof">{vis}</div>{plus}</div>')
+    if not panneaux:
+        return ''
+    return (f"<h2>{e(t['titre'].format(an=R.get('saison', '')))}</h2><p class=\"sub\">{e(t['sous'])}</p>"
+            + ''.join(panneaux) + f'<p><a href="{pre(L)}/top">{e(t["voir"])}</a></p>')
+
+
 def _kpis(liste):
     return '<div class="fj-kpi">' + ''.join(f'<div><b>{e(b)}</b><span>{e(s)}</span></div>' for b, s in liste[:3]) + '</div>'
 
@@ -1201,6 +1282,7 @@ def page_joueur(nom, S, L):
 <p style="margin:0"><small><b>{e(t['vd'].format(v=v, d=d, sv=('s' if v > 1 else ''), sd=(('s' if d > 1 else '') if L == 'fr' else ('es' if d > 1 else ''))))}</b> {e(t['sur'])}</small></p></div>
 {bloc_performance(nom, S, L)}
 {bloc_profil_saison(nom, L)}
+{bloc_tops_joueur(nom, L)}
 <h2>{e(t['ses_matchs'])}</h2><ul class="fj-l">{''.join(li)}</ul>
 {_faces_joueur(nom, S, L)}
 <div class="panel"><p>{e(t['cta_joueur'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a></div>
@@ -2283,6 +2365,11 @@ def main(argv):
         PROFILS.update(PSA.profils(racine))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
         print(f'::warning::profils de la saison non lus : {type(x).__name__}')
+    try:                                                     # 662 : rangs dans chaque catégorie des tops
+        with open(os.path.join(racine, 'algo', 'tops_rangs.json'), encoding='utf-8') as f:
+            TOPS_RANGS.update(json.load(f))
+    except Exception as x:  # noqa: BLE001 — jamais bloquant
+        print(f'::warning::rangs des tops non lus : {type(x).__name__}')
     try:                                                     # 618 : toutes les rencontres (pages face-à-face)
         RENCONTRES.update(lire_rencontres(racine))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
