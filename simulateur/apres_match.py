@@ -362,6 +362,10 @@ def bilan_match(uid, f, reel, duree_reelle=None):
     if gch.get('p_home') is not None and isinstance(p, (int, float)):
         # 11/11/2026 (paquet 231) : pronostic affiché contre le même avec la pente Grand Chelem (tant qu'elle n'est pas appliquée)
         E['fantome_grand_chelem'] = {'ll_elo': lp_(p), 'll_reference': lp_(gch['p_home'])}
+    msm = ct.get('masters_1000') or {}
+    if msm.get('p_home') is not None and isinstance(p, (int, float)):
+        # 03/12/2026 (paquet 665) : affiché contre le même avec la correction Masters 1000 (si elle n'est pas appliquée)
+        E['fantome_masters_1000'] = {'ll_elo': lp_(p), 'll_reference': lp_(msm['p_home'])}
     qgc = ct.get('qualifs_grand_chelem') or {}
     if qgc.get('p_home') is not None and isinstance(p, (int, float)):
         # 11/11/2026 (paquet 232) : pronostic affiché contre le même avec la pente des qualifications de Grand Chelem

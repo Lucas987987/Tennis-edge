@@ -54,7 +54,7 @@ sys.path.insert(0, ICI)
 SIGNAUX = ('forme_service', 'entree', 'serveuses_wta', 'elo_service_retour', 'forme_set', 'changement_surface', 'retour_absence', 'age',
            'favori_outsider', 'parcours_tournoi', 'favori_sous_estime', 'tiebreak', 'documentation_faible', 'format_match',
            'grand_chelem', 'qualifs_grand_chelem', 'favori_moins_documente',
-           'favori_moins_doc_sous_500', 'favori_moins_doc_1500_3000')     # 23/11/2026 (paquet 375) : suivis, jamais directs
+           'favori_moins_doc_sous_500', 'favori_moins_doc_1500_3000', 'masters_1000')     # 23/11/2026 (paquet 375) : suivis, jamais directs
 CIRCUITS = ('ATP', 'WTA', 'CH')
 MIN_MATCHS, MARGE = 30, 0.001
 SORTIE = os.path.join('simulateur', 'fantomes_circuits.json')
@@ -74,6 +74,7 @@ CUMUL_MIN_MATCHS, CUMUL_ERREURS_TYPES = 300, 2.0
 FORMAT = os.path.join('simulateur', 'format_match.json')
 GRAND_CHELEM = os.path.join('simulateur', 'grand_chelem.json')
 QUALIFS_GC = os.path.join('simulateur', 'qualifs_grand_chelem.json')
+MASTERS = os.path.join('simulateur', 'masters_1000.json')     # 03/12/2026 (paquet 665, décision de Lucas)
 FAVORI_MOINS_DOC = os.path.join('simulateur', 'favori_moins_documente.json')   # 23/11/2026 (paquet 374, décision de Lucas)
 SERVEUSES = os.path.join('simulateur', 'serveuses_wta.json')
 SIGNAUX_COMBINES = ('changement_surface', 'retour_absence', 'age', 'favori_outsider')
@@ -168,6 +169,13 @@ def _directs(racine):
             for c, v in (json.load(f).get('pentes') or {}).items():
                 if v:
                     out.add(('favori_moins_documente', c))
+    except (OSError, ValueError, AttributeError):
+        pass
+    try:                                                    # 03/12/2026 (paquet 665) : gros favori en Masters 1000 (Lucas)
+        with open(os.path.join(racine, MASTERS), encoding='utf-8') as f:
+            for c, v in (json.load(f).get('beta') or {}).items():
+                if v:
+                    out.add(('masters_1000', c))
     except (OSError, ValueError, AttributeError):
         pass
     return out
