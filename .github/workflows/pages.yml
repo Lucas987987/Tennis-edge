@@ -331,6 +331,9 @@ jobs:
           cp algo/arena.html _site/algo/ || echo "❌ MANQUANT : algo/arena.html"   # 556 : Arena « Défie l'algo »
           # 29/11/2026 (paquet 568) : les jeux d'Algo (Plus ou moins, Algo Smash)
           cp algo/jeux.html algo/plus-ou-moins.html algo/algo-smash.html _site/algo/ || echo "❌ MANQUANT : les pages des jeux"
+          # 03/12/2026 (paquet 657) : les tops de la saison (page + données du workflow « Tops de la saison », descriptif)
+          cp algo/top.html _site/algo/ || echo "❌ MANQUANT : algo/top.html"
+          cp algo/tops.json _site/algo/ 2>/dev/null || echo "::warning::tops.json absent : lancer le workflow « Tops de la saison »"
           # 29/11/2026 (paquet 561) : la mascotte Algo (dessins SVG de scripts/mascotte.py)
           mkdir -p _site/algo/mascotte
           cp algo/mascotte/*.svg _site/algo/mascotte/ || echo "❌ MANQUANT : algo/mascotte"

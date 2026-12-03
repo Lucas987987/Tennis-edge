@@ -125,6 +125,12 @@ html[data-theme="light"] .menu-regl{box-shadow:0 14px 40px rgba(40,20,120,.16)}
 .menu-sp a{display:block;padding:11px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600}
 .menu-sp a:hover,.menu-sp a:focus-visible{background:var(--bg2)}
 .menu-sp a[hidden]{display:none}
+/* 657 (Lucas : « fais le 2 ») — en-tête sur deux lignes au téléphone : ⚙️ passe dans le Menu, l'Arena en libellé court */
+.menu-sp .mn-regl{display:none;width:100%;text-align:left;border:0;background:none;font:inherit;font-weight:600;color:var(--ink);padding:11px 12px;border-radius:10px;cursor:pointer}
+.pli{margin:12px 0 0}.pli>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:12px 14px;border:1px solid var(--line2);border-radius:14px;background:rgba(var(--wv),.04);font-weight:700;color:var(--p1);min-height:48px}.pli>summary::-webkit-details-marker{display:none}.pli>summary:after{content:"▸";margin-left:auto;transition:transform .15s}.pli[open]>summary:after{transform:rotate(90deg)}.pli[open]>summary{margin-bottom:12px}   /* 657 */
+.menu-sp .mn-regl:hover,.menu-sp .mn-regl:focus-visible{background:var(--bg2)}
+.ab-court{display:none}
+@media (max-width:520px){.menu-sp .mn-regl{display:block}#b-regl{display:none}#b-arena .ab-long{display:none}#b-arena .ab-court{display:inline}}
 details.plus-info{margin:6px 0 0}details.plus-info summary{cursor:pointer;color:var(--p1);font-family:var(--cond);font-weight:600;font-size:.95rem}
 details.plus-info[open] summary{margin-bottom:6px}
 .hero-carte{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line2);box-shadow:0 6px 18px rgba(20,18,37,.06);transition:transform .15s}
@@ -895,9 +901,11 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
         <a id="b-gc" href="/grand-chelem/open-australie-2027" data-t="gc_btn" hidden>🏆 Open d'Australie</a>   <!-- 560 : Open d'Australie 2027 -->
         <a href="/tennis-de-table" data-t="tt_btn">🏓 Tennis de table</a>
         <a href="/badminton" data-t="bad_btn">🏸 Badminton</a>   <!-- 528 -->
+        <a href="/top" data-t="mn_tops">🏆 Les tops de la saison</a>   <!-- 657 : les tops de la saison -->
+        <button type="button" class="mn-regl" id="mn-regl" data-t="mn_regl">⚙️ Réglages</button>   <!-- 657 : les réglages passent dans le menu sur téléphone -->
         <a href="/jeux" data-t="mn_jeux">🎮 Les jeux d’Algo</a>
       </div></span>
-      <span class="arena-w"><a class="arena-nav" id="b-arena" href="/arena" data-t="arena_btn">🏟️ Arena · Défie l'algo</a></span>   <!-- 556 : l'Arena ouvre « Défie l'algo » -->
+      <span class="arena-w"><a class="arena-nav" id="b-arena" href="/arena"><span class="ab-long" data-t="arena_btn">🏟️ Arena · Défie l'algo</span><span class="ab-court" data-t="arena_court">🏟️ Arena</span></a></span>   <!-- 556 : l'Arena ouvre « Défie l'algo » -->
       <button type="button" class="ico" id="b-regl" aria-expanded="false" aria-controls="menu-regl" aria-label="Réglages / Settings">⚙️</button>
       <div class="menu-regl" id="menu-regl" hidden>
       <div class="mr-l"><span data-t="mr_son">Son</span><button type="button" class="ico" id="b-son" aria-pressed="false"></button></div>
@@ -986,6 +994,34 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
     <div class="panel"><ul class="list" id="list"></ul><button type="button" class="more" id="liste-more" hidden></button></div>
   </section>
 
+  <!-- 657 (Lucas : « fais le 1 ») : « Pourquoi » et l'offre Plus remontent juste après la liste des matchs -->
+  <section id="pourquoi" aria-labelledby="pourquoi-h" hidden>
+    <h2 id="pourquoi-h"></h2>
+    <div class="pq-grille" id="pq-grille"></div>
+    <p style="margin:12px 0 0"><a class="btn go" id="pq-lien" href="apropos.html"></a></p>
+  </section>
+
+  <section id="plus" aria-labelledby="plus-h">
+    <h2 id="plus-h" data-t="plus_titre">Accès Plus</h2>
+    <div class="panel plus">
+      <p style="margin:0" data-t="plus_texte">Un seul accès, tout compris : le tennis, le tennis de table et le badminton. Deux matchs restent offerts à tous, chaque jour.</p>
+      <p class="plus-prix" id="plus-prix" hidden></p>
+      <p class="plus-preuve" id="plus-preuve" hidden></p>
+      <p class="lien-fiab" style="margin:8px 0 0"><a href="methode.html#fiables" data-t="fiab_lien" class="lien-fiables">Pourquoi nos % sont fiables : calibration et score de Brier →</a></p>
+      <div class="plus-comp-wrap"><table class="plus-comp" id="plus-comp"></table></div>
+      <p style="margin:10px 0 0"><button type="button" class="lien plus-ex" data-plus="mdj" data-t="plus_exemple">Voir un exemple : le match du jour, offert en entier</button></p>
+      <span class="badge soon" id="plus-bientot" data-t="plus_bientot">Paiement par virement · crée ton compte, puis fais ta demande d'abonnement ici.</span>
+      <p class="plus-essai" id="plus-essai" data-t="plus_essai" style="margin:12px 0 0;color:var(--ok);font-weight:600">Nouveau compte : 3 jours d’accès Plus offerts, sans carte bancaire.</p>
+      <div id="plus-parrain"></div>   <!-- 621 : le parrainage, visible dans la section Plus pour un compte connecté -->
+      <p style="margin:12px 0 0"><button type="button" class="btn go" id="plus-compte" data-t="verrou_cta_compte">Créer un compte · 3 jours offerts</button></p>
+      <div class="fondateurs" id="fondateurs" hidden>
+        <h3 style="margin:16px 0 6px" data-t="fd_titre">Offre fondateurs</h3>
+        <p style="margin:0" id="fd-texte" data-t="fd_texte">Les 100 premiers comptes confirmés sont fondateurs, automatiquement : l'accès Plus à 9,99 € par mois, à vie, tant que chaque mois est renouvelé au plus tard 7 jours après la fin du précédent. Rien à réserver : crée ton compte et confirme ton adresse.</p>
+        <div id="fd-etat" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
   <section aria-labelledby="bilan-h">
     <h2 id="bilan-h" data-t="bilan_titre">Tableau des scores</h2>
     <p class="sub" id="bilan-sous"></p>
@@ -1004,17 +1040,20 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
     </div>
     <div class="panel" id="bilan-facts"></div>
     <p class="lien-fiab"><a href="methode.html#fiables" data-t="fiab_lien" class="lien-fiables">Pourquoi nos % sont fiables : calibration et score de Brier →</a></p>
+    <details class="pli" id="bilan-pli"><summary data-t="pli_bilan">Voir le détail : résultats match par match, courbe et tranches</summary>   <!-- 657 : replié -->
     <div class="panel" style="margin-top:12px" id="bilan-top" hidden></div>
     <div class="panel" style="margin-top:12px" id="bilan-sceaux" hidden></div>
     <div class="panel" style="margin-top:12px" id="bilan-fiab" hidden></div>
     <div class="panel" style="margin-top:12px" id="bilan-tranches" hidden></div>
     <div class="panel" style="margin-top:12px;padding:14px 10px 6px" id="bilan-curve"></div>
     <div class="panel" style="margin-top:12px"><ul class="res" id="bilan-res"></ul><button class="more" id="bilan-more" hidden></button></div>
+    </details>
   </section>
 
   <section aria-labelledby="fs-h">
     <h2 id="fs-h" data-t="fs_titre">Statistiques annoncées : ce qui s’est passé</h2>
     <p class="sub" data-t="fs_sous">Pour chaque statistique, la part des cas où le réel est tombé dans la fourchette annoncée (80 % visés), et pour chaque événement, la part où l’issue annoncée est arrivée. Fiable : 70 à 90 % dans la fourchette, ou moins de 5 points d’écart entre annoncé et arrivé. Moins de 30 cas : rien à conclure.</p>
+    <details class="pli" id="fs-pli"><summary data-t="pli_fs">Voir chaque statistique : annoncé contre réel</summary>   <!-- 657 : replié -->
     <div class="seg fs-circ" role="group" aria-label="Circuit" style="width:max-content;margin:0 0 12px">
       <button type="button" data-fc="TOUS" aria-pressed="true" data-t="tous_circuits">Tous</button>
       <button type="button" data-fc="ATP" aria-pressed="false">ATP</button>
@@ -1022,6 +1061,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
       <button type="button" data-fc="CH" aria-pressed="false">Challenger</button>
     </div>
     <div class="panel qualite" id="fiab-stats"></div>
+    </details>
   </section>
 
   <section aria-labelledby="journal-h" class="interne" hidden>
@@ -1057,32 +1097,6 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
     <div class="panel" id="calib-rejoue"></div>
   </section>
 
-  <section id="pourquoi" aria-labelledby="pourquoi-h" hidden>
-    <h2 id="pourquoi-h"></h2>
-    <div class="pq-grille" id="pq-grille"></div>
-    <p style="margin:12px 0 0"><a class="btn go" id="pq-lien" href="apropos.html"></a></p>
-  </section>
-
-  <section id="plus" aria-labelledby="plus-h">
-    <h2 id="plus-h" data-t="plus_titre">Accès Plus</h2>
-    <div class="panel plus">
-      <p style="margin:0" data-t="plus_texte">Un seul accès, tout compris : le tennis, le tennis de table et le badminton. Deux matchs restent offerts à tous, chaque jour.</p>
-      <p class="plus-prix" id="plus-prix" hidden></p>
-      <p class="plus-preuve" id="plus-preuve" hidden></p>
-      <p class="lien-fiab" style="margin:8px 0 0"><a href="methode.html#fiables" data-t="fiab_lien" class="lien-fiables">Pourquoi nos % sont fiables : calibration et score de Brier →</a></p>
-      <div class="plus-comp-wrap"><table class="plus-comp" id="plus-comp"></table></div>
-      <p style="margin:10px 0 0"><button type="button" class="lien plus-ex" data-plus="mdj" data-t="plus_exemple">Voir un exemple : le match du jour, offert en entier</button></p>
-      <span class="badge soon" id="plus-bientot" data-t="plus_bientot">Paiement par virement · crée ton compte, puis fais ta demande d'abonnement ici.</span>
-      <p class="plus-essai" id="plus-essai" data-t="plus_essai" style="margin:12px 0 0;color:var(--ok);font-weight:600">Nouveau compte : 3 jours d’accès Plus offerts, sans carte bancaire.</p>
-      <div id="plus-parrain"></div>   <!-- 621 : le parrainage, visible dans la section Plus pour un compte connecté -->
-      <p style="margin:12px 0 0"><button type="button" class="btn go" id="plus-compte" data-t="verrou_cta_compte">Créer un compte · 3 jours offerts</button></p>
-      <div class="fondateurs" id="fondateurs" hidden>
-        <h3 style="margin:16px 0 6px" data-t="fd_titre">Offre fondateurs</h3>
-        <p style="margin:0" id="fd-texte" data-t="fd_texte">Les 100 premiers comptes confirmés sont fondateurs, automatiquement : l'accès Plus à 9,99 € par mois, à vie, tant que chaque mois est renouvelé au plus tard 7 jours après la fin du précédent. Rien à réserver : crée ton compte et confirme ton adresse.</p>
-        <div id="fd-etat" role="status" aria-live="polite"></div>
-      </div>
-    </div>
-  </section>
 
   </main>
   <footer>
@@ -1099,7 +1113,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
 <div id="video" aria-hidden="true"></div>
 
 <script>/* 03/12/2026 (paquet 656, audit PageSpeed) — visiteur anglophone : les textes fixes passent en anglais AVANT le premier affichage (la page arrive en français), sinon tout se décale quand le script principal les remplace. Même choix de langue que le script principal ; textes identiques à T.en (test). */
-(function(){try{var q=new URLSearchParams(location.search);var l=q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').toLowerCase().indexOf('fr')===0?'fr':'en'));if(l!=='en')return;var E={"arena_btn":"🏟️ Arena · Beat the algo","bad_btn":"🏸 Badminton","bilan_titre":"Scoreboard","bp_30":"Last 30 days","calib_lien":"Details by tour and by favourite band →","calib_sous":"When the algorithm says 70%, that player should win about 7 times out of 10. Each match counts from both sides.","calib_titre":"Calibration: forecast vs reality","cf_sous":"Private: admin only. Updated at every algorithm run.","cf_titre":"Confidence of the day","cm_court":"How it works","cm_lien":"How the algorithm gets its % →","df_sous":"Internal. Last 30 days: every defeat of an algo favourite, with what the match numbers say. None of this changes the %.","df_titre":"Why the favourite lost","fav_filtre":"⭐ My favourites","fd_texte":"The first 100 confirmed accounts are founders, automatically: Plus access at €9.99 a month, for life, as long as each month is renewed no later than 7 days after the previous one ends. Nothing to reserve: create your account and confirm your address.","fd_titre":"Founders offer","fiab":"Reliability","fiab_lien":"Why our % can be trusted: calibration and Brier score →","fiab_toutes":"All","fs_sous":"For each stat, the share of cases where the real value fell inside the announced range (80% targeted); for each event, the share where the announced outcome happened. Reliable: 70–90% inside the range, or under 5 points between announced and actual. Under 30 cases: no conclusion.","fs_titre":"Announced stats: what happened","gc_btn":"🏆 Australian Open","h1_titre":"Tennis predictions by algorithm: the win % and full scenario of every match","hc_arena_s":"5 matches a day: beat the algo and win a week of Plus access. Free.","hc_gc_s":"17–31 January in Melbourne: the algo’s % for every match","hc_jeux_s":"“Higher or lower?” and “Algo Smash”: two free games, one daily leaderboard.","hcb_arena":"Arena · Beat the algo","hcb_gc":"Australian Open","hcb_jeux":"Algo’s games","jc_sous":"What changed in the model, when, and what each change gained in testing. Rejected changes stay listed.","jc_titre":"Change log","lede":"Every match is simulated 20,000 times, point by point, by an independent algorithm. We publish its win probability and every result — including when it gets it wrong.","lg_bad":"Badminton","lg_bilans":"Weekly records","lg_cgu":"Terms of use","lg_cgv":"Terms of sale","lg_confid":"Privacy","lg_joueurs":"Players","lg_matchs":"Analysed matches","lg_mentions":"Legal notice","lg_tournois":"Tournaments","lg_tt":"Table tennis","liste_sous":"Pick a matchup to open its sets, scores, stats and 20,000-run simulation. Times in your device's time zone.","liste_titre":"All matches","marque":"tennis","mdj_sous":"Picked by a fixed rule: the day's biggest ATP/WTA matchup (sum of Elo ratings), never by how confident the algorithm is.","mdj_titre":"Match of the day","mn_btn":"☰ Menu","mn_jeux":"🎮 Algo’s games","mr_langue":"Language","mr_son":"Sound","mr_theme":"Theme","niv_fragile":"Fragile","niv_normal":"Normal","pied_jeu":"This site gives no betting advice. Sports betting is for adults only. Gambling carries risks: debt, isolation, addiction. In France, call 09 74 75 13 13 for help.","pied_methode":"Method: point-by-point simulation from each player's serve and return statistics, combined with a surface-specific Elo rating, trained only on past matches. The algorithm uses no bookmaker odds.","plus_bientot":"Payment by bank transfer · create your account, then request your subscription here.","plus_essai":"New account: 3 days of Plus access on us, no card needed.","plus_exemple":"See an example: the match of the day, free in full","plus_texte":"One access, everything included: tennis, table tennis and badminton. Two matches stay free for everyone, every day.","plus_titre":"Plus access","pv_lien":"Why our % can be trusted →","pv_note":"Everything is published before the match, sealed, misses included.","pwa_installer":"📲 Install the app on this phone","qs_court":"Our project","qualite_sous":"Audit of the player-profile file used by the simulation. Effective points include time weighting.","qualite_titre":"Serve and return data","recherche_label":"Search matches","suivi_titre":"New reliability: prospective tracking","th_auto":"Auto","th_clair":"Light","th_sombre":"Dark","tous_circuits":"All","tt_btn":"🏓 Table tennis","verrou_cta_compte":"Create an account · 3 days free","cp_btn":"Log in","pv_cta_ins":"Create an account · 3 days free","pv_top_l":"when the algo is most confident (top 30%)"};document.documentElement.lang='en';var n=document.querySelectorAll('[data-t]');for(var i=0;i<n.length;i++){var k=n[i].getAttribute('data-t');if(Object.prototype.hasOwnProperty.call(E,k))n[i].textContent=E[k];}var x=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};x('b-compte',E.cp_btn);x('pv-cta',E.pv_cta_ins);x('pv-top-l',E.pv_top_l);x('pv-pct-l','winners found over … matches');var b=document.getElementById('atouts-band');if(b)b.innerHTML='<span>🎬 <b>The full scenario</b> of every match</span><span>🎾 <b>20,000</b> simulations per match</span><span>🔒 Published before the match, never edited</span>';}catch(e){}})();</script>
+(function(){try{var q=new URLSearchParams(location.search);var l=q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').toLowerCase().indexOf('fr')===0?'fr':'en'));if(l!=='en')return;var E={"arena_btn":"🏟️ Arena · Beat the algo","arena_court":"🏟️ Arena","bad_btn":"🏸 Badminton","bilan_titre":"Scoreboard","bp_30":"Last 30 days","calib_lien":"Details by tour and by favourite band →","calib_sous":"When the algorithm says 70%, that player should win about 7 times out of 10. Each match counts from both sides.","calib_titre":"Calibration: forecast vs reality","cf_sous":"Private: admin only. Updated at every algorithm run.","cf_titre":"Confidence of the day","cm_court":"How it works","cm_lien":"How the algorithm gets its % →","df_sous":"Internal. Last 30 days: every defeat of an algo favourite, with what the match numbers say. None of this changes the %.","df_titre":"Why the favourite lost","fav_filtre":"⭐ My favourites","fd_texte":"The first 100 confirmed accounts are founders, automatically: Plus access at €9.99 a month, for life, as long as each month is renewed no later than 7 days after the previous one ends. Nothing to reserve: create your account and confirm your address.","fd_titre":"Founders offer","fiab":"Reliability","fiab_lien":"Why our % can be trusted: calibration and Brier score →","fiab_toutes":"All","fs_sous":"For each stat, the share of cases where the real value fell inside the announced range (80% targeted); for each event, the share where the announced outcome happened. Reliable: 70–90% inside the range, or under 5 points between announced and actual. Under 30 cases: no conclusion.","fs_titre":"Announced stats: what happened","gc_btn":"🏆 Australian Open","h1_titre":"Tennis predictions by algorithm: the win % and full scenario of every match","hc_arena_s":"5 matches a day: beat the algo and win a week of Plus access. Free.","hc_gc_s":"17–31 January in Melbourne: the algo’s % for every match","hc_jeux_s":"“Higher or lower?” and “Algo Smash”: two free games, one daily leaderboard.","hcb_arena":"Arena · Beat the algo","hcb_gc":"Australian Open","hcb_jeux":"Algo’s games","jc_sous":"What changed in the model, when, and what each change gained in testing. Rejected changes stay listed.","jc_titre":"Change log","lede":"Every match is simulated 20,000 times, point by point, by an independent algorithm. We publish its win probability and every result — including when it gets it wrong.","lg_bad":"Badminton","lg_bilans":"Weekly records","lg_cgu":"Terms of use","lg_cgv":"Terms of sale","lg_confid":"Privacy","lg_joueurs":"Players","lg_matchs":"Analysed matches","lg_mentions":"Legal notice","lg_tournois":"Tournaments","lg_tt":"Table tennis","liste_sous":"Pick a matchup to open its sets, scores, stats and 20,000-run simulation. Times in your device's time zone.","liste_titre":"All matches","marque":"tennis","mdj_sous":"Picked by a fixed rule: the day's biggest ATP/WTA matchup (sum of Elo ratings), never by how confident the algorithm is.","mdj_titre":"Match of the day","mn_btn":"☰ Menu","mn_jeux":"🎮 Algo’s games","mn_regl":"⚙️ Settings","mn_tops":"🏆 Season leaders","mr_langue":"Language","mr_son":"Sound","mr_theme":"Theme","niv_fragile":"Fragile","niv_normal":"Normal","pied_jeu":"This site gives no betting advice. Sports betting is for adults only. Gambling carries risks: debt, isolation, addiction. In France, call 09 74 75 13 13 for help.","pied_methode":"Method: point-by-point simulation from each player's serve and return statistics, combined with a surface-specific Elo rating, trained only on past matches. The algorithm uses no bookmaker odds.","pli_bilan":"Show the detail: match-by-match results, curve and bands","pli_fs":"Show each statistic: announced vs actual","plus_bientot":"Payment by bank transfer · create your account, then request your subscription here.","plus_essai":"New account: 3 days of Plus access on us, no card needed.","plus_exemple":"See an example: the match of the day, free in full","plus_texte":"One access, everything included: tennis, table tennis and badminton. Two matches stay free for everyone, every day.","plus_titre":"Plus access","pv_lien":"Why our % can be trusted →","pv_note":"Everything is published before the match, sealed, misses included.","pwa_installer":"📲 Install the app on this phone","qs_court":"Our project","qualite_sous":"Audit of the player-profile file used by the simulation. Effective points include time weighting.","qualite_titre":"Serve and return data","recherche_label":"Search matches","suivi_titre":"New reliability: prospective tracking","th_auto":"Auto","th_clair":"Light","th_sombre":"Dark","tous_circuits":"All","tt_btn":"🏓 Table tennis","verrou_cta_compte":"Create an account · 3 days free","cp_btn":"Log in","pv_cta_ins":"Create an account · 3 days free","pv_top_l":"when the algo is most confident (top 30%)"};document.documentElement.lang='en';var n=document.querySelectorAll('[data-t]');for(var i=0;i<n.length;i++){var k=n[i].getAttribute('data-t');if(Object.prototype.hasOwnProperty.call(E,k))n[i].textContent=E[k];}var x=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};x('b-compte',E.cp_btn);x('pv-cta',E.pv_cta_ins);x('pv-top-l',E.pv_top_l);x('pv-pct-l','winners found over … matches');var b=document.getElementById('atouts-band');if(b)b.innerHTML='<span>🎬 <b>The full scenario</b> of every match</span><span>🎾 <b>20,000</b> simulations per match</span><span>🔒 Published before the match, never edited</span>';}catch(e){}})();</script>
 <script>
 (function(){
 'use strict';
@@ -1460,7 +1474,7 @@ const T = {
   pied_methode:"Méthode : simulation point par point à partir des statistiques de service et de retour de chaque joueur, combinée à un classement Elo par surface, apprise uniquement sur les matchs passés. L'algorithme n'utilise aucune cote de bookmaker.",
   tt_btn:'🏓 Tennis de table', lg_tt:'Tennis de table',   // 509
   bad_btn:'🏸 Badminton', lg_bad:'Badminton',   // 528
-  arena_btn:"🏟️ Arena · Défie l'algo",   // 556
+  arena_btn:"🏟️ Arena · Défie l'algo", arena_court:'🏟️ Arena', mn_tops:'🏆 Les tops de la saison', mn_regl:'⚙️ Réglages', pli_bilan:'Voir le détail : résultats match par match, courbe et tranches', pli_fs:'Voir chaque statistique : annoncé contre réel',   // 556 ; 657
   lg_mentions:'Mentions légales', lg_confid:'Confidentialité', lg_cgu:"Conditions d'utilisation", lg_cgv:'Conditions de vente', lg_matchs:'Matchs analysés', lg_joueurs:'Joueurs', lg_tournois:'Tournois', lg_bilans:'Bilans de la semaine',
   pied_jeu:"Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).",
   maj:d=>`Pronostics mis à jour le ${dateHeure(d)}.`,
@@ -1915,7 +1929,7 @@ const T = {
   pied_methode:'Method: point-by-point simulation from each player\'s serve and return statistics, combined with a surface-specific Elo rating, trained only on past matches. The algorithm uses no bookmaker odds.',
   tt_btn:'🏓 Table tennis', lg_tt:'Table tennis',   // 509
   bad_btn:'🏸 Badminton', lg_bad:'Badminton',   // 528
-  arena_btn:'🏟️ Arena · Beat the algo',   // 556
+  arena_btn:'🏟️ Arena · Beat the algo', arena_court:'🏟️ Arena', mn_tops:'🏆 Season leaders', mn_regl:'⚙️ Settings', pli_bilan:'Show the detail: match-by-match results, curve and bands', pli_fs:'Show each statistic: announced vs actual',   // 556 ; 657
   lg_mentions:'Legal notice', lg_confid:'Privacy', lg_cgu:'Terms of use', lg_cgv:'Terms of sale', lg_matchs:'Analysed matches', lg_joueurs:'Players', lg_tournois:'Tournaments', lg_bilans:'Weekly records',
   pied_jeu:'This site gives no betting advice. Sports betting is for adults only. Gambling carries risks: debt, isolation, addiction. In France, call 09 74 75 13 13 for help.',
   maj:d=>`Predictions updated ${dateHeure(d)}.`,
@@ -10131,6 +10145,10 @@ document.getElementById('b-son').addEventListener('click', () => { Bruit.bascule
   const fermer = () => { m.hidden = true; b.setAttribute('aria-expanded', 'false'); };
   b.addEventListener('click', e => { e.stopPropagation(); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); });
   document.addEventListener('click', e => { if (!m.hidden && !m.contains(e.target) && e.target !== b) fermer(); });
+  const mr = document.getElementById('mn-regl');                     // 657 : depuis le Menu (téléphone)
+  if (mr) mr.addEventListener('click', e => { e.stopPropagation(); const sp = document.getElementById('menu-sp'), bm = document.getElementById('b-menu');
+    if (sp) sp.hidden = true; if (bm) bm.setAttribute('aria-expanded', 'false'); m.hidden = false; b.setAttribute('aria-expanded', 'true');
+    const f = m.querySelector('button'); if (f) f.focus(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') fermer(); });
 })();
 document.getElementById('list').addEventListener('click', e=>{

@@ -2237,6 +2237,7 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
         entrees.append((f"{p}/tennis-predictions-today", jour))
         _ecrire(d, 'accuracy.html', page_calibration(S, L))
         entrees.append((f"{p}/accuracy", jour))
+        entrees.append((f"{p}/top", jour))                   # 657 : les tops de la saison (algo/top.html)
     _ecrire(dossier, 'sitemap.xml', sitemap(entrees))
     # 25/11/2026 (paquet 437, Lucas : « accéder à la fiche du joueur en cliquant dessus ») : nom → adresse de sa page,
     # pour que la fiche d'un match relie chaque joueur qui a une page (au moins MIN_MATCHS_JOUEUR matchs publiés).
