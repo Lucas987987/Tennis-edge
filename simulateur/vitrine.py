@@ -288,6 +288,41 @@ def recaler_feuille(c, fp, fq, coefs=None):
     return fp2, fq2
 
 
+def stats_plus(v, fp):
+    """03/12/2026 (paquet 646) — « Demande à l'algo » : plus de n aces, doubles fautes, breaks, par joueur et dans le
+    match, COMPTÉS dans les simulations (match_simule.plus_de). La feuille publiée est décalée (salle, recalage) : chaque
+    courbe est décalée de la même quantité, pour que la réponse reste cohérente avec la moyenne affichée
+    (P(X > n) publiée = P(X > n − δ) simulée, interpolée entre deux entiers ; δ = moyenne publiée − moyenne simulée)."""
+    sim = v.get('match_simule') or {}
+    P, F = sim.get('plus_de') or {}, sim.get('feuille') or []
+    if not P or len(F) < 2 or not fp or len(fp) < 2:
+        return None
+
+    def decale(arr, d):
+        if not arr:
+            return None
+        S = lambda t: 1.0 if t < 0 else (arr[t] if t < len(arr) else 0.0)  # noqa: E731
+        out = []
+        for n in range(0, len(arr) + int(max(0, math.ceil(d))) + 1):
+            x = n - d
+            lo = math.floor(x)
+            p = S(lo) + (S(lo + 1) - S(lo)) * (x - lo)
+            if p < 0.0005:
+                break
+            out.append(round(min(1.0, max(0.0, p)), 4))
+        return out
+
+    out = {}
+    for k, (a, b, t) in P.items():
+        ds = []
+        for i in (0, 1):
+            m_sim = (F[i].get(k) or {}).get('moy') if isinstance(F[i], dict) else None
+            m_pub = fp[i].get(k) if isinstance(fp[i], dict) else None
+            ds.append(float(m_pub) - float(m_sim) if m_sim is not None and m_pub is not None else 0.0)
+        out[k] = {'j': [decale(a, ds[0]), decale(b, ds[1])], 'match': decale(t, ds[0] + ds[1])}
+    return out
+
+
 CLES_PLUS = ('gagnes_1re_pct', 'gagnes_2e_pct', 'jeux_service_gagnes_pct', 'balles_break_obtenues', 'breaks',
              'points_gagnes', 'points_service_pct')
 
@@ -375,6 +410,7 @@ def ligne_match(m, complet):
         'tiebreak': v.get('tiebreak'),
         'set1_home': v.get('set1_home'),
         'feuille_prevue': recaler_feuille(m.get('circuit'), fp0, fq0)[0],
+        'stats_plus': stats_plus(v, recaler_feuille(m.get('circuit'), fp0, fq0)[0]),   # 646 : « plus de n aces… »
         'feuille_fourchette': recaler_feuille(m.get('circuit'), fp0, fq0)[1],
         # 12/11/2026 (paquet 238) : en salle ou en plein air (feuille du tournoi), et si le décalage a été appliqué
         'en_salle': m.get('en_salle'), 'salle_appliquee': salle_ok, **({'salle_brut': salle_avant} if salle_ok else {}),
