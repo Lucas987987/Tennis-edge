@@ -313,6 +313,107 @@ def arbres_par_circuit_seul(av, ju, P, off, actuel, neuf, ecarts=ECARTS):
     return out
 
 
+MIN_AVANT_SAISON = 1500
+MIN_JUGES_CIRCUIT, MARGE_CIRCUIT, ERREURS_TYPES_CIRCUIT = 1000, 0.001, 2.0
+# Le modèle d'arbres EN PLACE sur chaque circuit (choix_simulation.json au 03/12/2026) : c'est lui seul qu'on rejuge sur
+# toute la saison, sur son circuit (coût : un apprentissage commun et un du circuit par semaine jugée).
+SAISON_PAR_MODELE = {'modele_arbres': ('ATP',), 'modele_arbres_activite': ('WTA',), 'modele_arbres_points': ('CH',)}
+
+
+def arbres_par_circuit_saison(lignes, P, off, ecarts=ECARTS, circuits=('ATP', 'WTA', 'CH')):
+    """03/12/2026 (paquet 670, Lucas : « 6 semaines, ce n'est pas suffisant ») — TOUTE LA SAISON, SEMAINE APRÈS
+    SEMAINE (semaines du lundi au dimanche, pas les blocs de 7 jours de rejouer_saison) : chaque semaine est pronostiquée
+    par des arbres appris sur les semaines PRÉCÉDENTES seulement, une fois sur les trois circuits ensemble (comme en
+    production), une fois sur son circuit seul ; le mélange de départ (poids Elo / simulation) est lui aussi ré-appris
+    chaque semaine sur les semaines précédentes (relecture Fable : P appris sur toute la saison fuyait dans le jugement).
+    Dès que 1 500 matchs précèdent la semaine ; arbres du circuit dès 300 matchs de ce circuit avant.
+    RÈGLE ÉCRITE AVANT LE RÉSULTAT : les arbres d'un circuit sont préférables aux arbres communs SUR CE CIRCUIT si, sur
+    ses semaines jugées, au moins 1 000 matchs, gain de log loss ≥ 0,001 par match et plus de 2 erreurs types — erreur
+    type calculée PAR SEMAINE (les matchs d'une semaine partagent les mêmes modèles). Descriptif : ne change rien,
+    décision de Lucas. lignes : [(variables, (x, ps, pe))] vues du vrai vainqueur ; P : poids de repli ;
+    {circuit: bilan}."""
+    import arbres as A
+    import backtest_match_simule as BMS
+    lp = lambda q: -math.log(min(max(q, 1e-6), 1 - 1e-6))       # noqa: E731
+    lundi = lambda j: j - dt.timedelta(days=j.weekday())          # noqa: E731
+    L, sans_date = [], 0
+    for v, h in lignes:
+        j = _jour(h[0])
+        if j is None:
+            sans_date += 1
+        else:
+            L.append((j, v, h))
+    L.sort(key=lambda t: t[0])
+    semaines = sorted({lundi(j) for j, _, _ in L})
+    res = {c: {} for c in circuits}
+    for w in semaines:
+        avant = [(v, h) for j, v, h in L if j < w]
+        sem = [(v, h) for j, v, h in L if w <= j < w + dt.timedelta(days=7)]
+        if len(avant) < MIN_AVANT_SAISON or not sem:
+            continue
+        elig = [c for c in circuits if any(h[0].get('circuit') == c for _, h in sem)
+                and sum(1 for _, h in avant if h[0].get('circuit') == c) >= MIN_AVANT_CIRCUIT]
+        if not elig:
+            continue
+        wk = BMS.ajuster_poids([[_lg(h[2]), _lg(h[1])] for _, h in avant])
+        Pw = {'elo': wk[0], 'simulation': wk[1]} if wk else P
+        X, y, o = A.symetriser([(v, off(Pw, h), ecarts) for v, h in avant])
+        Mcom = A.apprendre(X, y, o)
+        for c in elig:
+            ac = [(v, h) for v, h in avant if h[0].get('circuit') == c]
+            X, y, o = A.symetriser([(v, off(Pw, h), ecarts) for v, h in ac])
+            Mc = A.apprendre(X, y, o)
+            for v, h in sem:
+                if h[0].get('circuit') != c:
+                    continue
+                z = off(Pw, h)
+                q0 = 1 / (1 + math.exp(-max(min(z, 30), -30)))
+                res[c].setdefault(w, []).append((lp(q0), lp(A.predire_symetrique(Mcom, v, z, ecarts)),
+                                                 lp(A.predire_symetrique(Mc, v, z, ecarts))))
+    out = {}
+    for c, S_ in res.items():
+        R = [r for rs in S_.values() for r in rs]
+        if not R:
+            out[c] = {'n_juge': 0, 'raison': 'aucune semaine jugée', 'n_sans_date': sans_date}
+            continue
+        n = len(R)
+
+        def moy_et(f):
+            g = sum(f(r) for r in R) / n
+            # erreur type par semaine (grappes) : Σ_semaines (Σ écarts − n_s · g)² , racine, / n
+            et = math.sqrt(sum((sum(f(r) for r in rs) - len(rs) * g) ** 2 for rs in S_.values())) / n
+            return g, et
+        g, et = moy_et(lambda r: r[1] - r[2])                      # > 0 : les arbres du circuit font mieux
+        gm, etm = moy_et(lambda r: r[0] - r[1])                    # > 0 : les arbres communs font mieux que le mélange
+        ok = n >= MIN_JUGES_CIRCUIT and g >= MARGE_CIRCUIT and g > ERREURS_TYPES_CIRCUIT * et
+        out[c] = {'n_juge': n, 'semaines': len(S_), 'n_sans_date': sans_date,
+                  'll_melange': round(sum(a for a, _, _ in R) / n, 5),
+                  'll_arbres_communs': round(sum(b for _, b, _ in R) / n, 5),
+                  'll_arbres_du_circuit': round(sum(x for _, _, x in R) / n, 5),
+                  'gain_du_circuit_sur_communs': round(g, 5), 'erreur_type': round(et, 5),
+                  'gain_communs_sur_melange': round(gm, 5), 'erreur_type_communs': round(etm, 5),
+                  'arbres_du_circuit_preferables': bool(ok)}
+    return out
+
+
+def _sur(f, *a, **k):
+    """Contrôle descriptif : une erreur ne doit jamais faire perdre les décisions de la semaine."""
+    try:
+        return f(*a, **k)
+    except Exception as e:  # noqa: BLE001
+        return {'raison': f'contrôle non calculé : {type(e).__name__}: {e}'}
+
+
+def _jour(x):
+    j = x.get('jour')
+    if isinstance(j, dt.date):
+        return j
+    try:
+        return dt.date.fromisoformat(str(j)[:10])
+    except ValueError:
+        return None
+
+
 def modele_arbres(hors, P, lim, experience, situations, nv, poids_finaux=None):
     """RÈGLE FIXÉE AVANT DE VOIR LE RÉSULTAT (23/10/2026, 10 h 40) : des arbres (arbres.py) partent du mélange
     et apprennent des corrections avec toutes les variables (Elo, simulation, nouveaux venus, qualifiés,
@@ -347,9 +448,11 @@ def modele_arbres(hors, P, lim, experience, situations, nv, poids_finaux=None):
     l0, l1 = _ll(actuel), _ll(neuf)
     ok = l1 < l0
     par = ll_par_circuit([h[0].get('circuit') for _, v, h, _ in ju], actuel, neuf, [h[0].get('jour') for _, v, h, _ in ju])
-    seul = arbres_par_circuit_seul([(v, h) for _, v, h, _ in av], [(v, h) for _, v, h, _ in ju], P, off, actuel, neuf)
+    seul = _sur(arbres_par_circuit_seul, [(v, h) for _, v, h, _ in av], [(v, h) for _, v, h, _ in ju], P, off, actuel, neuf)
+    saison = _sur(arbres_par_circuit_saison, [(v, h) for _, v, h, _ in lignes], P, off,
+                  circuits=SAISON_PAR_MODELE['modele_arbres'])          # 03/12/2026 (paquet 670)
     out = {'adopte': bool(ok), 'n_juge': len(ju), 'variables': list(VARIABLES), 'll': {'avec': l1, 'sans': l0},
-           'par_circuit': par, 'par_circuit_seul': seul,
+           'par_circuit': par, 'par_circuit_seul': seul, 'par_circuit_saison': saison,
            'jugement': {'actuel': _bilan(actuel), 'arbres': _bilan(neuf)},
            'raison': (f"6 dernières semaines ({len(ju)} matchs) : arbres {round(l1, 4)} contre modèle actuel {round(l0, 4)} "
                       f"(vainqueur trouvé {round(100 * _ok(neuf), 1)} % contre {round(100 * _ok(actuel), 1)} %)")}
@@ -449,10 +552,12 @@ def modele_arbres_candidat(cle, hors, P, lim, experience, situations, nv, poids_
     par = ll_par_circuit([l[3][0].get('circuit') for l in ju], sans, avec, [l[3][0].get('jour') for l in ju])     # 04/11/2026 : log loss par circuit
     pire = min((v['gain'] for v in par.values()), default=0.0)
     ok = l1 < l0 and pire >= -0.001
-    seul = arbres_par_circuit_seul([(v1, h) for _, _, v1, h, _ in av], [(v1, h) for _, _, v1, h, _ in ju], P, off,
-                                   sans, avec, ec1)      # 03/12/2026 (paquet 669) : « actuel » = arbres communs sans le candidat
+    seul = _sur(arbres_par_circuit_seul, [(v1, h) for _, _, v1, h, _ in av], [(v1, h) for _, _, v1, h, _ in ju], P, off,
+                sans, avec, ec1)      # 03/12/2026 (paquet 669) : « actuel » = arbres communs sans le candidat
+    saison = (_sur(arbres_par_circuit_saison, [(v1, h) for _, _, v1, h, _ in lignes], P, off, ec1,
+                   circuits=SAISON_PAR_MODELE[cle]) if cle in SAISON_PAR_MODELE else None)   # 03/12/2026 (paquet 670)
     out = {'adopte': bool(ok), 'n_juge': len(ju), 'variables': list(VARIABLES) + [f'{sit_k}_{i}' for i in range(n_k)],
-           'll': {'avec': l1, 'sans': l0}, 'par_circuit': par, 'par_circuit_seul': seul,
+           'll': {'avec': l1, 'sans': l0}, 'par_circuit': par, 'par_circuit_seul': seul, 'par_circuit_saison': saison,
            'raison': (f"6 dernières semaines ({len(ju)} matchs) : arbres avec {lib} {round(l1, 4)} contre sans "
                       f"{round(l0, 4)} ; " + ', '.join(f"{c} {v['gain']:+.4f}" for c, v in par.items()))}
     if ok or cle in DECISION_CANDIDATS or any(v['gain'] > 0 for v in par.values()):   # 04/11 : dès qu'un circuit y gagne
@@ -628,11 +733,17 @@ def rejouer_saison(lignes, p_elo, groupes, apprendre, victoire_ligne, ajuster_po
     for cle_c in CANDIDATS_ARBRES:                     # 29/10/2026 : activité récente, tour du tableau
         out[cle_c] = modele_arbres_candidat(cle_c, hors, P, lim, experience, situations, out.get('nouveaux_venus'), final)
     for cle_c in ('modele_arbres',) + tuple(CANDIDATS_ARBRES):       # 03/12/2026 (paquet 669) : contrôle par circuit
+        sai = (out.get(cle_c) or {}).get('par_circuit_saison')
+        if sai:
+            print(f"Arbres de chaque circuit, TOUTE LA SAISON semaine après semaine ({cle_c}) : " + ' · '.join(
+                f"{c} {v.get('gain_du_circuit_sur_communs', '—')} ± {v.get('erreur_type', '—')} (n={v.get('n_juge')}"
+                f"{', PRÉFÉRABLES' if v.get('arbres_du_circuit_preferables') else ''})" for c, v in sai.items()
+                if isinstance(v, dict)) + (f" {sai['raison']}" if 'raison' in sai else ''), flush=True)
         seul = (out.get(cle_c) or {}).get('par_circuit_seul')
         if seul:
             print(f"Arbres appris sur chaque circuit seul ({cle_c}) : " + ' · '.join(
                 f"{c} {v.get('gain_du_circuit_sur_communs', '—')} ± {v.get('erreur_type', '—')} (n={v.get('n_juge')})"
-                for c, v in seul.items()), flush=True)
+                for c, v in seul.items() if isinstance(v, dict)) + (f" {seul['raison']}" if 'raison' in seul else ''), flush=True)
     p_new = [S.melange(P, pe, ps) for _, ps, pe in juge]
     p_arch = [S.melange(poids_archive, pe, ps) for _, ps, pe in juge] if poids_archive else None
     l_new = _ll(p_new)
