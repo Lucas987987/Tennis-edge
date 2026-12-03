@@ -36,3 +36,15 @@ def test_regle_et_workflow():
     assert 'RÈGLE ÉCRITE LE 03/12/2026, AVANT TOUT CALCUL' in s
     y = open(os.path.join(R, '.github', 'workflows', 'etude_wta125.yml'), encoding='utf-8').read()
     assert 'python simulateur/etude_wta125.py /tmp/sackmann .' in y and 'rapport_wta125.json' in y and 'workflow_dispatch' in y
+
+
+def test_noms_de_workflow_valides_650():
+    """650 : « name: Étude WTA 125 : les % … » — un « : » suivi d'une espace dans une valeur sans guillemets rend le
+    fichier YAML invalide (GitHub refuse le workflow). Contrôle simple de la ligne name de tous les workflows."""
+    import glob
+    for f in glob.glob(os.path.join(R, '.github', 'workflows', '*.yml')):
+        for l in open(f, encoding='utf-8'):
+            if l.startswith('name:'):
+                v = l[5:].strip()
+                assert not (': ' in v and v[:1] not in '"\''), f
+                break
