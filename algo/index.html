@@ -3446,14 +3446,15 @@ function analyseComplete(m, court_){
 function ouvrirPost(m, mode){
   const z = document.getElementById('post-zone'); if (!z) return;
   const res = mode === 'resultat';
-  const ana = mode === 'analyse', imgR = mode === 'images_resultat', img = mode === 'images' || imgR;   // 645, 651 : en images
-  const titre = z.querySelector('h3'); if (titre) titre.textContent = imgR ? 'Post X · résultat en images' : res ? 'Post X · résultat' : ana ? 'Post X · analyse complète' : img ? 'Post X · en images' : 'Post X · avant match';
+  const ana = mode === 'analyse', imgR = mode === 'images_resultat', live = mode === 'live';   // 655 : post X live
+  const img = mode === 'images' || imgR || live;                                   // 645, 651 : en images
+  const titre = z.querySelector('h3'); if (titre) titre.textContent = live ? 'Post X · live' : imgR ? 'Post X · résultat en images' : res ? 'Post X · résultat' : ana ? 'Post X · analyse complète' : img ? 'Post X · en images' : 'Post X · avant match';
   const bi = document.getElementById('post-imgs'); if (bi && !img) { bi.hidden = true; bi.innerHTML = ''; }
-  const bascule = z.querySelector('[data-post]'); if (bascule && bascule.parentElement) bascule.parentElement.hidden = img;
-  const montre = v => { document.getElementById('post-txt').value = imgR ? postResultatImagesTexte(m) : img ? postImagesTexte(m) : res ? postResultat(m, v === 'court') : ana ? analyseComplete(m, v === 'court') : postX(m, v === 'court');
+  const bascule = z.querySelector('[data-post]'); if (bascule && bascule.parentElement) bascule.parentElement.hidden = img && !live;
+  const montre = v => { document.getElementById('post-txt').value = live ? postLive(m, v === 'court') : imgR ? postResultatImagesTexte(m) : img ? postImagesTexte(m) : res ? postResultat(m, v === 'court') : ana ? analyseComplete(m, v === 'court') : postX(m, v === 'court');
     document.getElementById('post-nb').textContent = document.getElementById('post-txt').value.length + ' caractères';
     z.querySelectorAll('[data-post]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.post === v))); };
-  z.hidden = false; montre('long');
+  z.hidden = false; montre(live ? 'court' : 'long');
   z.querySelectorAll('[data-post]').forEach(b=>{ b.onclick = () => montre(b.dataset.post); });
   document.getElementById('post-copier').onclick = async () => {
     const ta = document.getElementById('post-txt'), ok = document.getElementById('post-ok');
@@ -3462,6 +3463,8 @@ function ouvrirPost(m, mode){
   };
   z.scrollIntoView({ block: 'nearest', behavior: MOINS_ANIM ? 'auto' : 'smooth' });
 }
+// 655 : le texte affiché dans la zone du post (court ou complet), partagé avec les images
+function textePostZone(){ const ta = document.getElementById('post-txt'); return ta ? ta.value : ''; }
 // 03/12/2026 (paquet 645, Lucas : « les posts X sur l'analyse des matchs : trop long et pas assez clair ; il faudrait
 // intégrer directement des graphismes, des images dans le post ») — POST X EN IMAGES : un texte court (moins de 280
 // signes) et 4 images 1080×1350 dessinées ici, sans bibliothèque : 1 le verdict, 2 comment le match peut tourner,
@@ -3674,15 +3677,17 @@ async function imagesPostX(m){
   } finally { L = Ls; }
 }
 async function ouvrirPostImages(m, res){
-  ouvrirPost(m, res ? 'images_resultat' : 'images');                              // 651 : aussi le résultat
+  const live = res === 'live';                                                     // 655 : post X live
+  ouvrirPost(m, live ? 'live' : res ? 'images_resultat' : 'images');              // 651 : aussi le résultat
   const z = document.getElementById('post-zone'), box = document.getElementById('post-imgs'); if (!z || !box) return;
   box.hidden = false; box.innerHTML = '<small>Images en cours…</small>';
-  const F = (await (res ? imagesResultatX(m) : imagesPostX(m))).filter(Boolean);
-  if (!F.length) { box.innerHTML = '<small>Le résultat n\'est pas encore disponible.</small>'; return; }
+  const F = (await (live ? imagesLiveX(m) : res ? imagesResultatX(m) : imagesPostX(m))).filter(Boolean);
+  if (!F.length) { box.innerHTML = live ? '<small>Pas de direct pour ce match en ce moment.</small>' : '<small>Le résultat n\'est pas encore disponible.</small>'; return; }
   box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${F.map((f, i) => `<img alt="image ${i + 1}" style="width:100%;border-radius:8px" src="${URL.createObjectURL(f)}">`).join('')}</div>
     <p class="ligne" style="margin-top:8px;gap:8px;justify-content:flex-start"><button type="button" class="btn" id="post-imgs-partager">📤 Partager les ${F.length} images</button><small>ou appui long sur une image pour l'enregistrer</small></p>`;
   document.getElementById('post-imgs-partager').onclick = async () => {
-    if (navigator.canShare && navigator.canShare({ files: F })) { try { await navigator.share({ files: F, text: res ? postResultatImagesTexte(m) : postImagesTexte(m) }); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
+    const texte = textePostZone() || (res ? postResultatImagesTexte(m) : postImagesTexte(m));   // 655 : le texte affiché (court ou complet)
+    if (navigator.canShare && navigator.canShare({ files: F })) { try { await navigator.share({ files: F, text: texte }); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
     for (const f of F) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
   };
 }
@@ -3782,6 +3787,146 @@ async function imagesResultatX(m){
     try { await Promise.all(['700 80px "Barlow Condensed"', '600 40px Barlow', '500 26px Barlow'].map(f => document.fonts.load(f))); } catch(e){}
     const X = pxResultatDonnees(m); if (!X) return [];
     return await Promise.all([pxResultat1(m, X), pxResultat2(m, X)].map((c, i) => new Promise(r => c.toBlob(b => r(b ? new File([b], `resultat-${i + 1}-${m.uid}.png`, {type:'image/png'}) : null), 'image/png'))));
+  } finally { L = Ls; }
+}
+// 03/12/2026 (paquet 655, Lucas : « un bouton pour créer le post X live quand je le souhaite, sous forme d'image
+// également et un post court ») — POST X LIVE : à tout moment du match, le score, le % de l'algo EN DIRECT (même calcul
+// que la fiche, pctLive) face à celui d'avant le match, le dernier moment fort ; un texte court (moins de 280 signes,
+// « Complet » ajoute les stats) et 1 ou 2 images 1080×1350 : 1 le direct, 2 la courbe du % et les stats du match.
+// Jamais pour l'ITF ; aucune cote ; administrateur seulement.
+function pxLiveDonnees(m){
+  const r = LIVE.par_uid[m.uid]; if (!r || m.p_home == null) return null;
+  const X = pxDonnees(m), { h, a, srv } = cotesLive(r);
+  const SH = (h.sets || []).map(v => +v || 0), SA = (a.sets || []).map(v => +v || 0);
+  if (!SH.length && !SA.length) return null;
+  const pts = [h.point, a.point].map(v => v == null ? '' : String(v));
+  let dr = null; try { dr = LIVE.points[m.uid] && m.simulation ? derouleLive(m, r, LIVE.points[m.uid]) : null; } catch(e) { dr = null; }
+  let pL = pctLive(m, r);
+  if (pL == null && dr && dr.courbe.length) pL = dr.courbe[dr.courbe.length - 1].p;
+  if (pL == null) return null;
+  const S = LIVE.stats[m.uid] && LIVE.stats[m.uid].o && LIVE.stats[m.uid].o.stats;
+  const g = k => { const v = S && S[k]; if (!v) return null; return r.inverse ? [v[2], v[3], v[0], v[1]] : v; };
+  const ST = [];
+  const ac = g('aces'); if (ac) ST.push(['Aces', [+ac[0] || 0, +ac[2] || 0], v => String(v)]);
+  const fs = g('firstServeAccuracy');
+  if (fs && fs[1] && fs[3]) ST.push(['Premières balles', [100 * fs[0] / fs[1], 100 * fs[2] / fs[3]], v => Math.round(v) + ' %', 100]);
+  const sp = g('servicePointsScored');
+  if (sp && fs && fs[1] && fs[3]) ST.push(['Points gagnés au service', [100 * sp[0] / fs[1], 100 * sp[2] / fs[3]], v => Math.round(v) + ' %', 100]);
+  const bk = g('breakPointsScored'); if (bk) ST.push(['Breaks', [+bk[0] || 0, +bk[2] || 0], v => String(v)]);
+  const fini = (i, k) => setFini(SH[k], SA[k]) || setFini(SA[k], SH[k]);
+  const setsG = [0, 0]; SH.forEach((_, k) => { if (fini(0, k)) setsG[SH[k] > SA[k] ? 0 : 1]++; });
+  const enCours = SH.length && !fini(0, SH.length - 1) ? SH.length - 1 : -1;
+  const lead = pL >= .5 ? 0 : 1, pLead = lead ? 1 - pL : pL, pAvant = lead ? 1 - m.p_home : m.p_home;
+  const mom = dr && dr.moments.length ? dr.moments[dr.moments.length - 1] : null;
+  return Object.assign(X, { r, SH, SA, srv, pts, dr, pL, ST, setsG, enCours, lead, pLead, pAvant, mom,
+    score: SH.map((v, k) => `${v}-${SA[k] ?? 0}`).join(' '), jeuPts: pts[0] !== '' && pts[1] !== '' && !(pts[0] === '0' && pts[1] === '0') ? `${pts[0]}-${pts[1]}` : '' });
+}
+function momentTexte(X){
+  const x = X.mom; if (!x) return '';
+  const set = x.set === 1 ? '1er set' : `${x.set}e set`;
+  return x.type === 'br' ? `Break de ${X.N[x.qui]} (${x.sc}, ${set})` : `${X.N[x.qui]} remporte le ${set} ${x.sc}`;
+}
+function postLive(m, court_){
+  const Ls = L; L = 'fr';
+  try {
+    const X = pxLiveDonnees(m); if (!X) return 'Pas de direct pour ce match en ce moment (pas commencé, terminé ou score illisible).';
+    const tag = m.circuit === 'CH' ? '#ATPChallenger' : '#' + m.circuit;
+    const tete = [`🔴 EN DIRECT · ${X.N[0]} – ${X.N[1]}`, `🏟️ ${X.tournoi.replace(/ Indoors$/, '')} · ${X.surf}`,
+      `🎾 ${X.score}${X.jeuPts ? ` (${X.jeuPts})` : ''}`, ''];
+    const d = Math.round(100 * (X.pLead - X.pAvant));
+    const corps = [`🧠 L'algo en direct : ${X.N[X.lead]} ${pxPct(X.pLead)}`,
+      `${d > 0 ? '📈' : d < 0 ? '📉' : '➡️'} Avant le match : ${pxPct(X.pAvant)}${d ? ` (${d > 0 ? '+' : '−'}${Math.abs(d)} pts)` : ''}`];
+    if (X.mom) corps.push(`⚡ ${momentTexte(X)}`);
+    if (!court_) X.ST.forEach(([lib, v, f]) => corps.push(`▪️ ${lib} : ${X.N[0]} ${f(v[0])} · ${X.N[1]} ${f(v[1])}`));
+    const pied = ['', court_ ? '👇 Point par point sur gamesetalgo.com' : 'La courbe du match en image 👇\ngamesetalgo.com', `${tag} #GameSetAlgo`];
+    let T = [...tete, ...corps, ...pied];
+    if (court_) while (pxPoidsX(T.join('\n')) > 280 && corps.length > 1) { corps.pop(); T = [...tete, ...corps, ...pied]; }
+    return T.join('\n');
+  } finally { L = Ls; }
+}
+function pxLive1(m, X, tot){
+  const T = pxToile(), { g, F, txt, rect } = T, col = [PX_C.p1, PX_C.p2];
+  pxCadre(T, X, m, 1, 'En direct', tot);
+  // tableau d'affichage
+  rect(64, 320, PX_W - 128, 250, 28, PX_C.panel);
+  const nb = X.SH.length, bw = 78, gap = 12, xPts = PX_W - 96 - bw, x0 = xPts - 24 - bw - (nb - 1) * (bw + gap);
+  [0, 1].forEach(i => { const y = 400 + i * 110, V = i ? X.SA : X.SH;
+    rect(96, y - 46, 10, 60, 5, col[i]);
+    txt(X.N[i], 128, y, T.ajuste(X.N[i], 700, 60, 'c', 0, Math.max(200, x0 - 180)), PX_C.ink);
+    if (X.srv === i) { g.fillStyle = PX_C.ball; g.beginPath(); g.arc(Math.min(x0 - 40, 128 + T.larg(X.N[i], T.ajuste(X.N[i], 700, 60, 'c', 0, Math.max(200, x0 - 180))) + 28), y - 18, 12, 0, Math.PI * 2); g.fill(); }
+    V.forEach((v, k) => { const x = x0 + k * (bw + gap), cur = k === X.enCours, gagne = !cur && v > ((i ? X.SH : X.SA)[k] ?? 0);
+      rect(x, y - 52, bw, 72, 14, cur ? PX_C.panel2 : 'rgba(255,255,255,.05)');
+      txt(v, x + bw / 2, y + 2, F(700, 54, 'c'), cur ? PX_C.ball : gagne ? PX_C.ink : PX_C.dim, 'center'); });
+    if (X.jeuPts) { rect(xPts, y - 52, bw, 72, 14, 'rgba(212,255,58,.14)'); txt(X.pts[i], xPts + bw / 2, y + 2, F(700, 46, 'c'), PX_C.ball, 'center'); }
+  });
+  // anneau : le % en direct de celui qui mène pour l'algo
+  const cx = PX_W / 2, cy = 820, R = 170;
+  g.lineCap = 'round'; g.lineWidth = 40;
+  g.strokeStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = col[X.lead]; g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * X.pLead); g.stroke();
+  txt("l'algo en direct", cx, cy - 62, F(600, 28), PX_C.dim, 'center');
+  txt(pxPct(X.pLead), cx, cy + 30, F(700, 104, 'c'), PX_C.ink, 'center');
+  txt(X.N[X.lead], cx, cy + 84, T.ajuste(X.N[X.lead], 700, 40, 'c', 0, 260), col[X.lead], 'center');
+  // barre partagée, trait = avant le match
+  const y = 1066, w = PX_W - 128, p = X.pL, xA = 64 + w * m.p_home;
+  rect(64, y, w, 34, 17, col[1]); rect(64, y, Math.max(34, w * p), 34, 17, col[0]);
+  rect(xA - 3, y - 14, 6, 62, 3, PX_C.ink);
+  txt(`${X.N[0]} ${pxPct(p)}`, 64, y + 80, F(600, 30), col[0]);
+  txt(`${pxPct(1 - p)} ${X.N[1]}`, 64 + w, y + 80, F(600, 30), col[1], 'right');
+  const d = Math.round(100 * (X.pLead - X.pAvant));
+  const l = `Trait blanc : avant le match, ${X.N[X.lead]} ${pxPct(X.pAvant)}${d ? ` (${d > 0 ? '+' : '−'}${Math.abs(d)} pts depuis)` : ''}`;
+  txt(l, PX_W / 2, 1186, T.ajuste(l, 500, 28, '', 0, PX_W - 128), PX_C.dim, 'center');
+  if (X.mom) { const t_ = '⚡ ' + momentTexte(X); txt(t_, PX_W / 2, 1222, T.ajuste(t_, 600, 28, '', 0, PX_W - 128), PX_C.ink, 'center'); }
+  return T.c;
+}
+function pxLive2(m, X, tot){
+  const T = pxToile(), { g, F, txt, rect } = T, col = [PX_C.p1, PX_C.p2];
+  const C = X.dr && X.dr.courbe.length > 1 ? X.dr.courbe : null;
+  pxCadre(T, X, m, 2, C ? 'Le match en courbe' : 'Le match en chiffres', tot);
+  let y0 = 340;
+  if (C) {
+    const x0 = 64, w = PX_W - 128, top = 360, hh = 380, mid = top + hh / 2;
+    const P = C.map((c, i) => [x0 + w * i / (C.length - 1), top + hh * (1 - c.p)]);
+    rect(x0, top, w, hh, 20, 'rgba(255,255,255,.04)');
+    const aire = (haut, coul) => { g.save(); g.beginPath(); g.rect(x0, haut ? top : mid, w, hh / 2); g.clip();
+      g.beginPath(); g.moveTo(P[0][0], mid); P.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(P[P.length - 1][0], mid); g.closePath();
+      g.fillStyle = coul; g.fill(); g.restore(); };
+    aire(true, 'rgba(46,230,255,.28)'); aire(false, 'rgba(255,79,174,.28)');
+    g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 2; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(x0, mid); g.lineTo(x0 + w, mid); g.stroke(); g.setLineDash([]);
+    C.forEach((c, i) => { if (c.fin && i < C.length - 1) { g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2; g.beginPath(); g.moveTo(P[i][0], top + 8); g.lineTo(P[i][0], top + hh - 8); g.stroke(); } });
+    g.strokeStyle = PX_C.ink; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+    C.forEach((c, i) => { if (c.br != null) { g.fillStyle = col[c.br]; g.beginPath(); g.arc(P[i][0], P[i][1], 11, 0, Math.PI * 2); g.fill(); } });
+    const [xe, ye] = P[P.length - 1]; g.fillStyle = PX_C.ball; g.beginPath(); g.arc(xe, ye, 14, 0, Math.PI * 2); g.fill();
+    txt(`↑ ${X.N[0]} devant`, x0 + 20, top + 44, F(600, 28), col[0]);
+    txt(`↓ ${X.N[1]} devant`, x0 + 20, top + hh - 22, F(600, 28), col[1]);
+    txt('% de victoire de l’algo, jeu après jeu · points : breaks', PX_W / 2, top + hh + 46, F(500, 26), PX_C.dim, 'center');
+    y0 = top + hh + 120;
+  }
+  if (X.ST.length) {
+    txt(X.N[0], 64, y0, T.ajuste(X.N[0], 700, 36, 'c', 0, 420), col[0]);
+    txt(X.N[1], PX_W - 64, y0, T.ajuste(X.N[1], 700, 36, 'c', 0, 420), col[1], 'right');
+    let y = y0 + 30;
+    X.ST.forEach(([lib, v, f, mx]) => { y += C ? 78 : 120;
+      const M = mx || Math.max(v[0], v[1], 1), demi = (PX_W - 128 - 24) / 2;
+      txt(lib, PX_W / 2, y - 26, F(500, 28), PX_C.dim, 'center');
+      txt(f(v[0]), 64, y - 26, F(700, 40, 'c'), PX_C.ink); txt(f(v[1]), PX_W - 64, y - 26, F(700, 40, 'c'), PX_C.ink, 'right');
+      rect(64, y - 6, demi, 14, 7, 'rgba(255,255,255,.08)'); rect(64 + demi + 24, y - 6, demi, 14, 7, 'rgba(255,255,255,.08)');
+      const a = demi * Math.min(1, v[0] / M), b = demi * Math.min(1, v[1] / M);
+      if (a > 0) rect(64 + demi - Math.max(14, a), y - 6, Math.max(14, a), 14, 7, col[0]);
+      if (b > 0) rect(64 + demi + 24, y - 6, Math.max(14, b), 14, 7, col[1]); });
+  }
+  return T.c;
+}
+async function imagesLiveX(m){
+  const Ls = L; L = 'fr';
+  try {
+    try { await Promise.all(['700 80px "Barlow Condensed"', '600 40px Barlow', '500 26px Barlow'].map(f => document.fonts.load(f))); } catch(e){}
+    const X = pxLiveDonnees(m); if (!X) return [];
+    const h = new Date().toTimeString().slice(0, 5).replace(':', 'h');
+    X.heure = `début ${X.heure} · image de ${h}`;                         // l'heure de l'image, pas seulement du début
+    const deux = (X.dr && X.dr.courbe.length > 1) || X.ST.length, tot = deux ? 2 : 1;
+    const C = [pxLive1(m, X, tot)].concat(deux ? [pxLive2(m, X, tot)] : []);
+    return await Promise.all(C.map((c, i) => new Promise(r => c.toBlob(b => r(b ? new File([b], `live-${h}-${i + 1}-${m.uid}.png`, {type:'image/png'}) : null), 'image/png'))));
   } finally { L = Ls; }
 }
 function i18nNom(n){ return court(n); }
@@ -4996,7 +5141,7 @@ function rendMdj(){
         <div class="te-fiab-incertitude">${rendFiabilite(m.fiabilite, true)}</div>
         ${rendReussite(m)}
         ${rendCartes(m)}
-        <p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${ADMIN ? '<button type="button" class="btn" id="b-post">📝 Générer le post X · avant match</button><button type="button" class="btn" id="b-analyse-x">🧾 Post X · analyse complète</button><button type="button" class="btn" id="b-images-x">📲 Post X · en images</button>' : ''}<button type="button" class="btn" id="b-analyse-detaillee" aria-expanded="false" aria-controls="te-analyse-detaillee">📊 ${L==='fr' ? 'Analyse détaillée' : 'Detailed analysis'}</button><button type="button" class="btn" id="b-qa" hidden>💬 ${esc(t('qa_titre'))}</button><button type="button" class="btn" id="b-partager">📤 ${esc(t('partager'))}</button>${utc(m.debut).getTime() <= Date.now() ? `<button type="button" class="btn" id="b-resume-match" aria-expanded="false" aria-controls="te-resume-match">🏁 ${esc(t('rs_bouton'))}</button>` : ''}${ADMIN && utc(m.debut).getTime() <= Date.now() ? '<button type="button" class="btn" id="b-post-res">🏁 Générer le post X · résultat</button><button type="button" class="btn" id="b-images-res">📲 Résultat X · en images</button>' : ''}${(VIDEO_ICI || ADMIN) ? '<button type="button" class="btn" id="b-video">🎬 Générer la vidéo</button>' : ''}${(VIDEO_ICI || ADMIN) && !/ITF/i.test(m.circuit || '') && utc(m.debut).getTime() <= Date.now() - 3 * 3600e3 ? '<button type="button" class="btn" id="b-resume">🎞️ Résumé 3D du match</button>' : ''}</p>
+        <p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${ADMIN ? '<button type="button" class="btn" id="b-post">📝 Générer le post X · avant match</button><button type="button" class="btn" id="b-analyse-x">🧾 Post X · analyse complète</button><button type="button" class="btn" id="b-images-x">📲 Post X · en images</button>' : ''}<button type="button" class="btn" id="b-analyse-detaillee" aria-expanded="false" aria-controls="te-analyse-detaillee">📊 ${L==='fr' ? 'Analyse détaillée' : 'Detailed analysis'}</button><button type="button" class="btn" id="b-qa" hidden>💬 ${esc(t('qa_titre'))}</button><button type="button" class="btn" id="b-partager">📤 ${esc(t('partager'))}</button>${utc(m.debut).getTime() <= Date.now() ? `<button type="button" class="btn" id="b-resume-match" aria-expanded="false" aria-controls="te-resume-match">🏁 ${esc(t('rs_bouton'))}</button>` : ''}${ADMIN && utc(m.debut).getTime() <= Date.now() ? '<button type="button" class="btn" id="b-post-res">🏁 Générer le post X · résultat</button><button type="button" class="btn" id="b-images-res">📲 Résultat X · en images</button>' : ''}${ADMIN && utc(m.debut).getTime() <= Date.now() && m.p_home != null && !/ITF/i.test(m.circuit || '') ? '<button type="button" class="btn" id="b-post-live">🔴 Post X · live</button>' : ''}${(VIDEO_ICI || ADMIN) ? '<button type="button" class="btn" id="b-video">🎬 Générer la vidéo</button>' : ''}${(VIDEO_ICI || ADMIN) && !/ITF/i.test(m.circuit || '') && utc(m.debut).getTime() <= Date.now() - 3 * 3600e3 ? '<button type="button" class="btn" id="b-resume">🎞️ Résumé 3D du match</button>' : ''}</p>
         <section id="te-analyse-detaillee" class="te-analyse-detaillee" hidden aria-live="polite"></section>
         <section id="te-resume-match" hidden aria-live="polite" style="margin-top:10px"></section>
         <div id="video-zone" hidden style="margin-top:8px"><p class="ligne" style="gap:8px;justify-content:flex-start;flex-wrap:wrap;align-items:center"><input id="video-cle" type="password" autocomplete="off" placeholder="Clé privée" aria-label="Clé privée" style="flex:1;min-width:160px;background:rgba(var(--wv),.04);color:inherit;border:1px solid var(--line2);border-radius:999px;padding:9px 14px;font:inherit"><button type="button" class="btn" id="video-ok">Lancer</button></p></div>
@@ -5062,6 +5207,7 @@ function rendMdj(){
   const bAna = document.getElementById('b-analyse-x'); if (bAna) bAna.onclick = () => ouvrirPost(m, 'analyse');
   const bImg = document.getElementById('b-images-x'); if (bImg) bImg.onclick = () => { bImg.disabled = true; ouvrirPostImages(m).finally(() => { bImg.disabled = false; }); };   // 645
   const bImgR = document.getElementById('b-images-res'); if (bImgR) bImgR.onclick = () => { bImgR.disabled = true; ouvrirPostImages(m, true).finally(() => { bImgR.disabled = false; }); };   // 651
+  const bLive = document.getElementById('b-post-live'); if (bLive) bLive.onclick = () => { bLive.disabled = true; ouvrirPostImages(m, 'live').finally(() => { bLive.disabled = false; }); };   // 655
   brancherQuestion(m);
   brancherVideo(m);
   tiroirsFiche(m);
