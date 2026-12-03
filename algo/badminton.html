@@ -139,7 +139,7 @@ footer{color:var(--dim);font-size:.8rem;margin-top:24px}
 <div id="contenu"><p class="vide" id="charge"></p></div>
 <section class="panel" id="plus" hidden></section>
 <section class="panel" id="methode"></section>
-<footer><p id="maj"></p><p><a href="/badminton/matchs">Matchs terminés</a> · <a href="/badminton/joueurs">Joueurs</a> · <a href="/badminton/tournois">Tournois</a></p><p id="pied"></p></footer>
+<footer><p id="maj"></p><p id="liens-index"><a href="/badminton/matchs">Matchs terminés</a> · <a href="/badminton/joueurs">Joueurs</a> · <a href="/badminton/tournois">Tournois</a></p><p id="pied"></p></footer>
 </div>
 <script>
 (function(){
@@ -370,7 +370,7 @@ function bilan(){const L=T[lang],B=(D.bilan||{})[onglet];let h=`<h2>${L.bilanT}$
 
 function rendre(){const L=T[lang];document.documentElement.lang=lang;
   $('titre').innerHTML=L.titre;$('sous').textContent=L.sous;$('b-lang').textContent=lang==='fr'?'EN':'FR';
-  $('pied').textContent=L.pied;$('methode').innerHTML=`<h2 style="margin-top:0">${L.methodeT}</h2><p style="margin:0">${esc(L.methode)}</p>`+`<p style="margin:8px 0 0"><a href="${lang==='en'?'/en':''}/badminton/methode">${esc(L.methodeLien)}</a></p>`;   // 551
+  $('pied').textContent=L.pied;{const p_=lang==='en'?'/en':'',z_=$('liens-index');if(z_)z_.innerHTML=(lang==='en'?[['matchs','Finished matches'],['joueurs','Players'],['tournois','Tournaments']]:[['matchs','Matchs terminés'],['joueurs','Joueurs'],['tournois','Tournois']]).map(([n,t])=>'<a href="'+p_+'/badminton/'+n+'">'+t+'</a>').join(' · ');}   // 641 : liens du pied traduits (pages anglaises)$('methode').innerHTML=`<h2 style="margin-top:0">${L.methodeT}</h2><p style="margin:0">${esc(L.methode)}</p>`+`<p style="margin:8px 0 0"><a href="${lang==='en'?'/en':''}/badminton/methode">${esc(L.methodeLien)}</a></p>`;   // 551
   if(!D){$('contenu').innerHTML=`<p class="vide">${L.charge}</p>`;return;}
   $('maj').textContent=L.maj(dateLongue(D.genere_le));
   $('bandeau').innerHTML=D.acces==='plus'?'':`<div class="panel plus"><p>${esc(L.bandeau)}</p><a class="btn" href="#plus">${L.sabonner}</a></div>`;
