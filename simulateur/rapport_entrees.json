@@ -1,35 +1,10 @@
 {
- "genere_le": "2026-12-03T04:23:18Z",
- "pronostics_du": "2026-12-03T04:11:59Z",
- "statut": "alerte",
- "matchs_pronostiques": 39,
- "rejets_par_raison": {
-  "doublon_meme_match": 2
- },
- "rejets": [
-  {
-   "home": "Menelaos Efstathiou",
-   "away": "Miles Jones",
-   "tournoi": "ATP Challenger Hersonissos 5",
-   "raison": "doublon_meme_match",
-   "garde": [
-    "Melios Efstathiou",
-    "Miles Jones"
-   ],
-   "meme_classement": false
-  },
-  {
-   "home": "Kenta Miyoshi",
-   "away": "Gavin Young",
-   "tournoi": "ATP Challenger Trnava",
-   "raison": "doublon_meme_match",
-   "garde": [
-    "Kenta (2004) Miyoshi",
-    "Gavin Young"
-   ],
-   "meme_classement": true
-  }
- ],
+ "genere_le": "2026-12-03T04:55:52Z",
+ "pronostics_du": "2026-12-03T04:39:29Z",
+ "statut": "ok",
+ "matchs_pronostiques": 35,
+ "rejets_par_raison": {},
+ "rejets": [],
  "surfaces_inconnues": [],
  "fusions": {
   "n": 81,
@@ -41,13 +16,35 @@
   "conflits": []
  },
  "sans_historique": {
-  "n": 0,
-  "suspects": [],
-  "liste": []
+  "n": 1,
+  "suspects": [
+   {
+    "nom": "Menelaos Efstathiou",
+    "tournoi": "ATP Challenger Hersonissos 5",
+    "meme_nom_de_famille": [
+     "Melios Efstathiou"
+    ]
+   }
+  ],
+  "liste": [
+   {
+    "nom": "Menelaos Efstathiou",
+    "tournoi": "ATP Challenger Hersonissos 5",
+    "meme_nom_de_famille": [
+     "Melios Efstathiou"
+    ]
+   }
+  ]
  },
  "sans_programme": {
-  "n": 11,
+  "n": 12,
   "exemples": [
+   {
+    "debut": "2026-12-03T08:00",
+    "tournoi": "ATP Challenger Hersonissos 5",
+    "home": "Menelaos Efstathiou",
+    "away": "Miles Jones"
+   },
    {
     "debut": "2026-12-03T08:00",
     "tournoi": "ATP Challenger Hersonissos 5",
@@ -212,13 +209,11 @@
   },
   {
    "jour": "2026-12-03",
-   "matchs": 39,
-   "rejets": {
-    "doublon_meme_match": 2
-   },
-   "sans_historique": 0,
+   "matchs": 35,
+   "rejets": {},
+   "sans_historique": 1,
    "deux_classements": 0,
-   "sans_programme": 11
+   "sans_programme": 12
   }
  ]
 }
