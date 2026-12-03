@@ -40,6 +40,10 @@ RÈGLE ÉCRITE LE 03/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois 
   Rien n'entre dans l'algo par ce paquet. Une piste retenue est proposée à Lucas comme MODÈLE FANTÔME (suivi en direct
   avec tous les signaux en place, adopté seulement par la règle cumulée : ≥ 300 matchs concernés, gain − 2 erreurs
   types > 0).
+  CORRECTION DU 03/12/2026 (Lucas : « on doit toujours analyser les circuits indépendamment », règle du projet depuis
+  le début) : la 1re version décidait sur des circuits MÉLANGÉS (A : ATP + WTA ; B, C : les trois). C'était une erreur.
+  La DÉCISION se prend maintenant CIRCUIT PAR CIRCUIT (par_circuit), avec les mêmes critères ; le total mélangé n'est
+  plus qu'un descriptif. Les chiffres par circuit sont ceux de la 1re version (calculés en même temps).
 Aucune cote, aucun nom : seuls des comptes, des taux et des log loss.
 
 Usage : python simulateur/etude_invites_masters.py /tmp/sackmann .
@@ -260,13 +264,15 @@ def main(argv):
         print(f"== {LIB[k]} ({'+'.join(v['circuits'])}) : β = {v['beta']}{' (bord de grille)' if v['bord_de_grille'] else ''} · "
               f"concernés appris {v['concernes_appris']} · jugés {j.get('matchs', 0)} · gain {j.get('gain')} ± {j.get('erreur_type')} · "
               f"sens inverse β = {v['sens_inverse']['beta']} gain {v['sens_inverse']['gain_sur_2018_2022'].get('gain')}")
-        print(f"   retenu : {v['retenu']} {v['raisons']}")
+        print(f"   (mélangé, descriptif seulement : {v['retenu']} {v['raisons']})")
         for c, w in v['par_circuit'].items():
             jj = w['jugement']
             print(f"   {c:3s} β = {w['beta']:+.3f} · jugés {jj.get('matchs', 0):5d} · gain {jj.get('gain')} ± {jj.get('erreur_type')} · "
                   f"inverse β = {w['sens_inverse']['beta']:+.3f} · {'RETENU' if w['retenu'] else 'non'}")
-        if v['retenu']:
-            retenus.append(f"{LIB[k]} (β = {v['beta']})")
+        v['melange_descriptif_seulement'] = True
+        for c, w in v['par_circuit'].items():                      # 03/12 : la décision, circuit par circuit
+            if w['retenu']:
+                retenus.append(f"{LIB[k]} — {c} (β = {w['beta']})")
     print('Descriptif 2023 → 2026 (joueur visé : annoncé → réel) :')
     for c, T in D.items():
         print('  ' + c + ' : ' + ' · '.join(f"{k} {x['annonce_pct']}→{x['reel_pct']} (n={x['matchs']})"

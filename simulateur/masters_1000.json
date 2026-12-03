@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-03",
+ "paquet": 665,
+ "quoi": "Masters 1000 ATP, tableau principal : quand l'Elo annonce un favori à 70 % ou plus, son logit est ramené de β vers 50 % (part de l'Elo du mélange). etude_invites_masters.py, rapport_invites_masters.json.",
+ "beta": {
+  "ATP": 0.15
+ },
+ "seuil_favori": 0.7,
+ "decision": "DÉCISION DE LUCAS, 03/12/2026 : « On met en place l'ATP seul Masters 1000. On met le suivi et si ça ne fonctionne plus, ça sortira de l'algo. » Étude 664 : ATP + WTA ensemble non retenu (les deux circuits vont en sens contraire) ; ATP seul : β = 0,15 appris sur 2018–2022, jugé sur 2023 → mai 2026 : 1 006 matchs concernés, gain 0,00523 ± 0,0020, réappris dans l'autre sens β = 0,275 (même sens). ATP isolé APRÈS avoir vu les chiffres : c'est une décision, pas une preuve. Désormais les circuits sont toujours analysés séparément (Lucas).",
+ "retrait": "règle cumulée (fantomes_circuits.REGLE_CUMULEE) : retiré si, depuis l'adoption, sur au moins 300 matchs concernés, le gain propre du signal est négatif d'au moins 2 erreurs types. Pour l'enlever à la main : vider « beta »."
+}

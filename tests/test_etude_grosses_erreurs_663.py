@@ -30,17 +30,19 @@ def test_analyse_et_regle():
         for i in range(1000):
             rows.append({'c': 'ATP', 'd': d, 'p': 0.8, 'gagne': int(i % 10 < 7), 'k': ['masters_1000']})   # 70 % réel
             rows.append({'c': 'ATP', 'd': d, 'p': 0.8, 'gagne': int(i % 10 < 8), 'k': ['dur']})            # 80 % réel
-    out = EG.analyser(rows)
-    m = out['caracteristiques']['masters_1000']
+    out = EG.analyser(rows)                                     # 03/12 : tout par circuit, jamais mélangé
+    m = out['circuits']['ATP']['caracteristiques']['masters_1000']
     assert m['reperee'] and m['confirmee'] and m['2018_2022']['ecart_pts'] == -10.0
-    assert not out['caracteristiques']['dur']['reperee'] and out['pistes'] == ['masters_1000']
+    assert not out['circuits']['ATP']['caracteristiques']['dur']['reperee']
+    assert out['pistes'] == {'ATP': ['masters_1000'], 'WTA': [], 'CH': []}
+    assert 'circuit_ATP' not in out['circuits']['ATP']['caracteristiques']
     assert set(EG.CARACTERISTIQUES) >= {'grand_chelem', 'F_repos_21j', 'O_qualifie', 'F_invite'}
 
 
 def test_rapport():
     rap = json.load(open(os.path.join(R, 'simulateur', 'rapport_grosses_erreurs.json'), encoding='utf-8'))
     assert rap['paquet'] == 663 and 'rien n' in rap['nature'] and rap['matchs_gros_favoris'] > 20000
-    assert 'masters_1000' in rap['resultats']['pistes']
+    assert 'masters_1000' in rap['resultats']['pistes']['ATP'] and set(rap['resultats']['circuits']) == {'ATP', 'WTA', 'CH'}
     t = json.dumps(rap, ensure_ascii=False)
     for mot in ('marché', 'Pinnacle'):
         assert mot not in t
