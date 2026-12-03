@@ -140,7 +140,7 @@ footer{color:var(--dim);font-size:.8rem;margin-top:24px}
 <div id="contenu"><p class="vide" id="charge"></p></div>
 <section class="panel" id="plus" hidden></section>
 <section class="panel" id="methode"></section>
-<footer><p id="maj"></p><p><a href="/tennis-de-table/matchs">Matchs terminés</a> · <a href="/tennis-de-table/joueurs">Joueurs</a> · <a href="/tennis-de-table/tournois">Compétitions</a></p><p id="pied"></p></footer>
+<footer><p id="maj"></p><p id="liens-index"><a href="/tennis-de-table/matchs">Matchs terminés</a> · <a href="/tennis-de-table/joueurs">Joueurs</a> · <a href="/tennis-de-table/tournois">Compétitions</a></p><p id="pied"></p></footer>
 </div>
 <script>
 (function(){
@@ -385,7 +385,7 @@ function bilan(){const L=T[lang],B=(D.bilan||{})[ligue];let h=`<h2>${L.bilanT}</
 
 function rendre(){const L=T[lang];document.documentElement.lang=lang;
   $('titre').innerHTML=L.titre;$('sous').textContent=L.sous;$('b-lang').textContent=lang==='fr'?'EN':'FR';
-  $('pied').textContent=L.pied;$('methode').innerHTML=`<h2 style="margin-top:0">${L.methodeT}</h2><p style="margin:0">${esc(L.methode)}</p>`
+  $('pied').textContent=L.pied;{const p_=lang==='en'?'/en':'',z_=$('liens-index');if(z_)z_.innerHTML=(lang==='en'?[['matchs','Finished matches'],['joueurs','Players'],['tournois','Competitions']]:[['matchs','Matchs terminés'],['joueurs','Joueurs'],['tournois','Compétitions']]).map(([n,t])=>'<a href="'+p_+'/tennis-de-table/'+n+'">'+t+'</a>').join(' · ');}   // 641 : liens du pied traduits (pages anglaises)$('methode').innerHTML=`<h2 style="margin-top:0">${L.methodeT}</h2><p style="margin:0">${esc(L.methode)}</p>`
     +(D&&D.modele&&(D.modele.changements||[]).length?`<p class="note" style="margin:8px 0 0">${esc(L.nouveautes)}</p>`:'')
     +`<p style="margin:8px 0 0"><a href="${lang==='en'?'/en':''}/tennis-de-table/methode">${esc(L.methodeLien)}</a></p>`;   // 551
   if(!D){$('contenu').innerHTML=`<p class="vide">${L.charge}</p>`;return;}
