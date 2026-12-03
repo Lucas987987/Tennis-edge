@@ -1,0 +1,67 @@
+name: "Tops de la saison"
+
+# 03/12/2026 — paquet 657 (Lucas : « une rubrique TOP avec différentes catégories »). Chaque matin, scripts/tops.py
+# calcule les tops de la saison (ATP, WTA, Challenger ; tableau principal) depuis nos feuilles de match et écrit
+# algo/tops.json, publié avec le site (page /top). 0 requête d'API. Descriptif : rien n'entre dans l'algo.
+# Journal public : des comptes seulement, jamais de noms.
+on:
+  schedule:
+    - cron: '41 4 * * *'
+  push:
+    branches: [main]
+    paths: ['scripts/tops.py']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: tops
+  cancel-in-progress: false
+
+jobs:
+  tops:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            /simulateur/
+            /scripts/tops.py
+            /feuilles/
+            /feuilles_points/
+            /historique/archive_feuilles/
+            /algo/tops.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Calculer les tops
+        run: |
+          set -euo pipefail
+          python scripts/tops.py /tmp/tops.json .
+          echo '### Tops de la saison (paquet 657)' >> "$GITHUB_STEP_SUMMARY"
+          python -c "import json;d=json.load(open('/tmp/tops.json'));print('Saison', d['saison']);[print(f'- {c} : {x[\"matchs\"]} matchs, {x[\"joueurs\"]} joueurs, {len(x[\"tops\"])} catégories') for c,x in d['circuits'].items()]" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            mkdir -p algo
+            cp /tmp/tops.json algo/tops.json
+            git add -- algo/tops.json
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Tops de la saison (paquet 657)'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
+          echo '::error::Push impossible après 6 essais'; exit 1
