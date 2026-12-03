@@ -1,0 +1,610 @@
+{
+ "genere_le": "2026-12-03T15:54:46+00:00",
+ "paquet": 664,
+ "nature": "étude seule : rien n'entre dans l'algo",
+ "regle": "LE 03/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée :\n  Forme commune : z' = z + β · x ; β appris sur 2018–2022 (meilleure log loss sur la grille), jugé UNE SEULE FOIS sur\n  2023 → mai 2026, gain mesuré sur les matchs CONCERNÉS (x ≠ 0).\n  A  masters_gros_favori : Masters 1000 / WTA 1000, favori annoncé à 70 % ou plus ; x = −signe(z) (β > 0 : le favori\n     est ramené vers 50 %) ; β dans {0 ; 0,025 ; … ; 0,5}. ATP et WTA ensemble.\n  B  invite : x = invité_vainqueur − invité_perdant ; β dans {−0,5 ; −0,475 ; … ; 0,5} (β < 0 : l'invité est\n     surestimé). Trois circuits ensemble.\n  B2 invite_favori : l'invité est le favori annoncé (et l'autre n'est pas invité) ; x = −signe(z) ; β dans {0 ; … ; 1}.\n     Trois circuits ensemble.\n  C  domicile : x = domicile_vainqueur − domicile_perdant ; β dans {−0,5 ; … ; 0,5} (β > 0 : l'Elo sous-estime le\n     joueur à domicile). Trois circuits ensemble ; et C_local_invite : seulement les invités À DOMICILE\n     (x = invité local_v − invité local_p), β dans {−0,5 ; … ; 0,5}.\n  RETENU seulement si : au moins 1 000 matchs concernés jugés ; gain ≥ 0,001 par match concerné ; gain de plus de\n  2 erreurs types ; même sens dans l'autre sens (réappris sur 2023 → 2026, même signe, gain sur 2018–2022) ; β ≠ 0.\n  Publié aussi (descriptif) : chaque piste par circuit ; l'invité selon qu'il est local ou étranger, favori ou\n  outsider (annoncé / réel) ; le joueur à domicile favori ou outsider.\n  Rien n'entre dans l'algo par ce paquet. Une piste retenue est proposée à Lucas comme MODÈLE FANTÔME (suivi en direct\n  avec tous les signaux en place, adopté seulement par la règle cumulée : ≥ 300 matchs concernés, gain − 2 erreurs\n  types > 0).\nAucune cote, aucun nom : seuls des comptes, des taux et des log loss.",
+ "matchs_rejoues": 85397,
+ "itf_hommes_dans_le_rejeu": 57230,
+ "tournois_pays_connu": 6244,
+ "resultats": {
+  "A_masters_gros_favori": {
+   "beta": 0.2,
+   "concernes_appris": 1168,
+   "jugement": {
+    "matchs": 1842,
+    "gain": 0.0007,
+    "erreur_type": 0.0019
+   },
+   "sens_inverse": {
+    "beta": 0.125,
+    "gain_sur_2018_2022": {
+     "matchs": 1168,
+     "gain": 0.00287,
+     "erreur_type": 0.00153
+    }
+   },
+   "bord_de_grille": false,
+   "retenu": false,
+   "raisons": [
+    "gain jugé sous 0,001",
+    "gain jugé à 2 erreurs types ou moins"
+   ],
+   "circuits": [
+    "ATP",
+    "WTA"
+   ],
+   "par_circuit": {
+    "ATP": {
+     "beta": 0.15,
+     "concernes_appris": 926,
+     "jugement": {
+      "matchs": 1006,
+      "gain": 0.00523,
+      "erreur_type": 0.002
+     },
+     "sens_inverse": {
+      "beta": 0.275,
+      "gain_sur_2018_2022": {
+       "matchs": 926,
+       "gain": 0.00066,
+       "erreur_type": 0.00374
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": true,
+     "raisons": []
+    },
+    "WTA": {
+     "beta": 0.35,
+     "concernes_appris": 242,
+     "jugement": {
+      "matchs": 836,
+      "gain": -0.01484,
+      "erreur_type": 0.00469
+     },
+     "sens_inverse": {
+      "beta": 0.0,
+      "gain_sur_2018_2022": {
+       "matchs": 242,
+       "gain": 0.0,
+       "erreur_type": 0.0
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "moins de 1000 matchs concernés jugés (836)",
+      "pas de gain dans l'autre sens"
+     ]
+    }
+   }
+  },
+  "B_invite": {
+   "beta": 0.075,
+   "concernes_appris": 5718,
+   "jugement": {
+    "matchs": 5191,
+    "gain": -0.00067,
+    "erreur_type": 0.00047
+   },
+   "sens_inverse": {
+    "beta": 0.0,
+    "gain_sur_2018_2022": {
+     "matchs": 5718,
+     "gain": 0.0,
+     "erreur_type": 0.0
+    }
+   },
+   "bord_de_grille": false,
+   "retenu": false,
+   "raisons": [
+    "gain jugé sous 0,001",
+    "gain jugé à 2 erreurs types ou moins",
+    "pas de gain dans l'autre sens"
+   ],
+   "circuits": [
+    "ATP",
+    "WTA",
+    "CH"
+   ],
+   "par_circuit": {
+    "ATP": {
+     "beta": 0.125,
+     "concernes_appris": 1287,
+     "jugement": {
+      "matchs": 1081,
+      "gain": -0.00133,
+      "erreur_type": 0.0017
+     },
+     "sens_inverse": {
+      "beta": 0.0,
+      "gain_sur_2018_2022": {
+       "matchs": 1287,
+       "gain": 0.0,
+       "erreur_type": 0.0
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins",
+      "pas de gain dans l'autre sens"
+     ]
+    },
+    "WTA": {
+     "beta": 0.075,
+     "concernes_appris": 1100,
+     "jugement": {
+      "matchs": 1092,
+      "gain": -0.00133,
+      "erreur_type": 0.00101
+     },
+     "sens_inverse": {
+      "beta": -0.05,
+      "gain_sur_2018_2022": {
+       "matchs": 1100,
+       "gain": -0.001,
+       "erreur_type": 0.00066
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins",
+      "pas de gain dans l'autre sens"
+     ]
+    },
+    "CH": {
+     "beta": 0.025,
+     "concernes_appris": 3331,
+     "jugement": {
+      "matchs": 3018,
+      "gain": -5e-05,
+      "erreur_type": 0.00021
+     },
+     "sens_inverse": {
+      "beta": 0.0,
+      "gain_sur_2018_2022": {
+       "matchs": 3331,
+       "gain": 0.0,
+       "erreur_type": 0.0
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins",
+      "pas de gain dans l'autre sens"
+     ]
+    }
+   }
+  },
+  "B2_invite_favori": {
+   "beta": 0.1,
+   "concernes_appris": 1115,
+   "jugement": {
+    "matchs": 1311,
+    "gain": 0.00161,
+    "erreur_type": 0.00133
+   },
+   "sens_inverse": {
+    "beta": 0.125,
+    "gain_sur_2018_2022": {
+     "matchs": 1115,
+     "gain": 0.00136,
+     "erreur_type": 0.00184
+    }
+   },
+   "bord_de_grille": false,
+   "retenu": false,
+   "raisons": [
+    "gain jugé à 2 erreurs types ou moins"
+   ],
+   "circuits": [
+    "ATP",
+    "WTA",
+    "CH"
+   ],
+   "par_circuit": {
+    "ATP": {
+     "beta": 0.075,
+     "concernes_appris": 310,
+     "jugement": {
+      "matchs": 266,
+      "gain": 0.00142,
+      "erreur_type": 0.00225
+     },
+     "sens_inverse": {
+      "beta": 0.125,
+      "gain_sur_2018_2022": {
+       "matchs": 310,
+       "gain": 0.00066,
+       "erreur_type": 0.00347
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "moins de 1000 matchs concernés jugés (266)"
+     ]
+    },
+    "WTA": {
+     "beta": 0.0,
+     "concernes_appris": 214,
+     "jugement": {
+      "matchs": 269,
+      "gain": 0.0,
+      "erreur_type": 0.0
+     },
+     "sens_inverse": {
+      "beta": 0.075,
+      "gain_sur_2018_2022": {
+       "matchs": 214,
+       "gain": -0.00047,
+       "erreur_type": 0.00249
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "aucun effet choisi sur 2018–2022 (β = 0)",
+      "moins de 1000 matchs concernés jugés (269)",
+      "pas de gain dans l'autre sens"
+     ]
+    },
+    "CH": {
+     "beta": 0.15,
+     "concernes_appris": 591,
+     "jugement": {
+      "matchs": 776,
+      "gain": 0.00217,
+      "erreur_type": 0.00257
+     },
+     "sens_inverse": {
+      "beta": 0.15,
+      "gain_sur_2018_2022": {
+       "matchs": 591,
+       "gain": 0.00289,
+       "erreur_type": 0.00306
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "moins de 1000 matchs concernés jugés (776)"
+     ]
+    }
+   }
+  },
+  "C_domicile": {
+   "beta": 0.075,
+   "concernes_appris": 12516,
+   "jugement": {
+    "matchs": 10336,
+    "gain": 0.00061,
+    "erreur_type": 0.00034
+   },
+   "sens_inverse": {
+    "beta": 0.075,
+    "gain_sur_2018_2022": {
+     "matchs": 12516,
+     "gain": 0.00074,
+     "erreur_type": 0.00031
+    }
+   },
+   "bord_de_grille": false,
+   "retenu": false,
+   "raisons": [
+    "gain jugé sous 0,001",
+    "gain jugé à 2 erreurs types ou moins"
+   ],
+   "circuits": [
+    "ATP",
+    "WTA",
+    "CH"
+   ],
+   "par_circuit": {
+    "ATP": {
+     "beta": 0.125,
+     "concernes_appris": 2463,
+     "jugement": {
+      "matchs": 1856,
+      "gain": -0.00042,
+      "erreur_type": 0.0013
+     },
+     "sens_inverse": {
+      "beta": 0.05,
+      "gain_sur_2018_2022": {
+       "matchs": 2463,
+       "gain": 0.00096,
+       "erreur_type": 0.00046
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins"
+     ]
+    },
+    "WTA": {
+     "beta": 0.075,
+     "concernes_appris": 1925,
+     "jugement": {
+      "matchs": 1437,
+      "gain": 0.00027,
+      "erreur_type": 0.00088
+     },
+     "sens_inverse": {
+      "beta": 0.05,
+      "gain_sur_2018_2022": {
+       "matchs": 1925,
+       "gain": 0.00037,
+       "erreur_type": 0.0005
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins"
+     ]
+    },
+    "CH": {
+     "beta": 0.075,
+     "concernes_appris": 8128,
+     "jugement": {
+      "matchs": 7043,
+      "gain": 0.00081,
+      "erreur_type": 0.00041
+     },
+     "sens_inverse": {
+      "beta": 0.1,
+      "gain_sur_2018_2022": {
+       "matchs": 8128,
+       "gain": 0.00064,
+       "erreur_type": 0.00052
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins"
+     ]
+    }
+   }
+  },
+  "C_local_invite": {
+   "beta": 0.1,
+   "concernes_appris": 4396,
+   "jugement": {
+    "matchs": 3836,
+    "gain": -0.00044,
+    "erreur_type": 0.00073
+   },
+   "sens_inverse": {
+    "beta": 0.025,
+    "gain_sur_2018_2022": {
+     "matchs": 4396,
+     "gain": 0.00042,
+     "erreur_type": 0.00017
+    }
+   },
+   "bord_de_grille": false,
+   "retenu": false,
+   "raisons": [
+    "gain jugé sous 0,001",
+    "gain jugé à 2 erreurs types ou moins"
+   ],
+   "circuits": [
+    "ATP",
+    "WTA",
+    "CH"
+   ],
+   "par_circuit": {
+    "ATP": {
+     "beta": 0.2,
+     "concernes_appris": 849,
+     "jugement": {
+      "matchs": 684,
+      "gain": -0.00258,
+      "erreur_type": 0.00338
+     },
+     "sens_inverse": {
+      "beta": 0.025,
+      "gain_sur_2018_2022": {
+       "matchs": 849,
+       "gain": 0.00089,
+       "erreur_type": 0.00039
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "moins de 1000 matchs concernés jugés (684)"
+     ]
+    },
+    "WTA": {
+     "beta": 0.05,
+     "concernes_appris": 670,
+     "jugement": {
+      "matchs": 597,
+      "gain": -5e-05,
+      "erreur_type": 0.00088
+     },
+     "sens_inverse": {
+      "beta": 0.025,
+      "gain_sur_2018_2022": {
+       "matchs": 670,
+       "gain": 0.00024,
+       "erreur_type": 0.00042
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "moins de 1000 matchs concernés jugés (597)"
+     ]
+    },
+    "CH": {
+     "beta": 0.075,
+     "concernes_appris": 2877,
+     "jugement": {
+      "matchs": 2555,
+      "gain": -0.00015,
+      "erreur_type": 0.00068
+     },
+     "sens_inverse": {
+      "beta": 0.025,
+      "gain_sur_2018_2022": {
+       "matchs": 2877,
+       "gain": 0.00032,
+       "erreur_type": 0.00021
+      }
+     },
+     "bord_de_grille": false,
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins"
+     ]
+    }
+   }
+  }
+ },
+ "descriptif_2023_2026": {
+  "ATP": {
+   "invite_local": {
+    "matchs": 675,
+    "annonce_pct": 34.0,
+    "reel_pct": 34.8
+   },
+   "invite_etranger": {
+    "matchs": 269,
+    "annonce_pct": 43.6,
+    "reel_pct": 40.9
+   },
+   "invite_favori": {
+    "matchs": 266,
+    "annonce_pct": 62.5,
+    "reel_pct": 59.8
+   },
+   "invite_outsider": {
+    "matchs": 815,
+    "annonce_pct": 27.9,
+    "reel_pct": 29.0
+   },
+   "domicile_favori": {
+    "matchs": 764,
+    "annonce_pct": 66.9,
+    "reel_pct": 66.1
+   },
+   "domicile_outsider": {
+    "matchs": 1092,
+    "annonce_pct": 29.7,
+    "reel_pct": 31.8
+   }
+  },
+  "WTA": {
+   "invite_local": {
+    "matchs": 588,
+    "annonce_pct": 33.0,
+    "reel_pct": 33.2
+   },
+   "invite_etranger": {
+    "matchs": 253,
+    "annonce_pct": 44.7,
+    "reel_pct": 41.1
+   },
+   "invite_favori": {
+    "matchs": 269,
+    "annonce_pct": 60.8,
+    "reel_pct": 59.1
+   },
+   "invite_outsider": {
+    "matchs": 823,
+    "annonce_pct": 28.6,
+    "reel_pct": 27.8
+   },
+   "domicile_favori": {
+    "matchs": 537,
+    "annonce_pct": 66.3,
+    "reel_pct": 68.5
+   },
+   "domicile_outsider": {
+    "matchs": 900,
+    "annonce_pct": 30.0,
+    "reel_pct": 30.4
+   }
+  },
+  "CH": {
+   "invite_local": {
+    "matchs": 2541,
+    "annonce_pct": 36.3,
+    "reel_pct": 36.8
+   },
+   "invite_etranger": {
+    "matchs": 348,
+    "annonce_pct": 44.0,
+    "reel_pct": 40.8
+   },
+   "invite_favori": {
+    "matchs": 776,
+    "annonce_pct": 64.1,
+    "reel_pct": 61.0
+   },
+   "invite_outsider": {
+    "matchs": 2242,
+    "annonce_pct": 28.2,
+    "reel_pct": 29.3
+   },
+   "domicile_favori": {
+    "matchs": 2836,
+    "annonce_pct": 64.4,
+    "reel_pct": 66.1
+   },
+   "domicile_outsider": {
+    "matchs": 4207,
+    "annonce_pct": 32.3,
+    "reel_pct": 34.3
+   }
+  },
+  "tous": {
+   "invite_local": {
+    "matchs": 3804,
+    "annonce_pct": 35.4,
+    "reel_pct": 35.9
+   },
+   "invite_etranger": {
+    "matchs": 870,
+    "annonce_pct": 44.1,
+    "reel_pct": 40.9
+   },
+   "invite_favori": {
+    "matchs": 1311,
+    "annonce_pct": 63.1,
+    "reel_pct": 60.3
+   },
+   "invite_outsider": {
+    "matchs": 3880,
+    "annonce_pct": 28.2,
+    "reel_pct": 28.9
+   },
+   "domicile_favori": {
+    "matchs": 4137,
+    "annonce_pct": 65.1,
+    "reel_pct": 66.4
+   },
+   "domicile_outsider": {
+    "matchs": 6199,
+    "annonce_pct": 31.5,
+    "reel_pct": 33.3
+   }
+  }
+ },
+ "verdict": "rien de retenu : l’algo ne change pas"
+}
