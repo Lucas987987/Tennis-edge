@@ -2725,6 +2725,20 @@
    "paquet": 668,
    "quoi": "ELO SERVICE / RETOUR RETIRÉ DU CHALLENGER (paquet 668, décision de Lucas après etude_elo_sr_par_circuit.py, paquet 667). Audit « circuits indépendants » : le poids du signal (β = 0,284) et la vitesse des notes (η) avaient été appris sur les trois circuits réunis. Rejoué sur le Challenger SEUL (η = 0,0015 et β = 0,267 appris sur ce circuit) : log loss −0,0004 ± 0,0009 sur 3 744 matchs jugés, sous la règle (0,001 et 2 erreurs types) ; en direct depuis son adoption du 23/11 : +0,0056 ± 0,0044 de log loss sur 220 matchs (il faisait perdre). ATP et WTA ne passent pas non plus seuls.",
    "garde_fou": "Écarté à la main (fantomes_circuits.ECARTES_MANUELS) : ni appliqué, ni réadoptable par la règle cumulée ; le fantôme reste suivi en information. Revenir dessus demande une nouvelle étude sur le Challenger seul."
+  },
+  {
+   "date": "2026-12-03",
+   "statut": "decision",
+   "paquet": 671,
+   "quoi": "PENTE GRAND CHELEM : UNE PENTE PAR CIRCUIT, GARDÉE EN EXCEPTION (paquet 671, décision de Lucas : « On le garde en exception »). Audit « circuits indépendants » : la pente commune 1,235 avait été apprise sur ATP + WTA ensemble. Rejouée sur chaque circuit seul (appris 2018–2022, jugé 2023 → juin 2026) : ATP 1,238, gain +0,0033 ± 0,0022 sur 1 700 matchs (1,5 erreur type) ; WTA 1,232, +0,0032 ± 0,0020 sur 1 742 matchs (1,6). Aucun circuit ne passe la règle des 2 erreurs types ; l'effet (favori sous-estimé en Grand Chelem) est régulier sur les deux circuits et les deux périodes. Chaque circuit reçoit sa pente propre. EXCEPTION À LA RÈGLE, pas une étude qui passe.",
+   "garde_fou": "Règle cumulée des signaux, par circuit : retirée si, sur au moins 300 matchs de Grand Chelem suivis, son gain propre est négatif de plus de 2 erreurs types. Pour l'enlever à la main : vider « pentes » dans simulateur/grand_chelem.json."
+  },
+  {
+   "date": "2026-12-03",
+   "statut": "production",
+   "paquet": 673,
+   "quoi": "FACTEURS DU MATCH, CIRCUIT PAR CIRCUIT (paquet 673, audit « circuits indépendants », Lucas : « Oui »). 1) Le MODÈLE COMPLET des facteurs (arbres sur les points de service) est appris sur les trois circuits et était jugé sur leur total ; en place, il remplaçait les décisions par circuit sur les TROIS circuits. Il n'est plus appliqué que sur les circuits où il tient SEUL : compteur cumulé propre à chaque circuit (départ : en place partout, rien ne bascule d'un coup) ; retiré d'un circuit si, sur au moins 300 matchs de ce circuit, son gain (vainqueur) est négatif de plus de 2 erreurs types ; ce circuit reprend alors ses propres facteurs. 2) Un circuit sans 300 matchs sur les 6 dernières semaines (l'ATP en fin de saison : 252) recevait la décision prise sur les trois circuits ; il est maintenant jugé sur ses 300 derniers matchs (appris sur ses matchs d'avant), et s'il n'en a pas assez, il n'a aucun facteur.",
+   "garde_fou": "Règle cumulée habituelle (stabilite.decider_cumule), par circuit. Un fichier facteurs.json sans la liste des circuits garde l'ancien comportement jusqu'au passage du lundi."
   }
  ]
 }
