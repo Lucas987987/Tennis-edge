@@ -251,6 +251,45 @@ def choisir_reglage(L):
                        + ' · '.join(f"{c['tranche']} {c['prevu']}→{c['reel']}" for c in rb.get('calibration', [])) + ")")}
 
 
+def controle_par_circuit(L, sim, cle_reglage=None):
+    """03/12/2026 (paquet 668, audit « circuits indépendants ») — les choix de ce test (statistiques ajustées, réglage de
+    la simulation pure, poids du mélange) sont faits sur ATP + WTA ENSEMBLE. Ici, CHAQUE CIRCUIT SEUL, même règle
+    (appris sur 2024, jugé sur 2025 →) : ce que chaque circuit aurait choisi, et ce que le choix commun lui fait.
+    Descriptif : ne change rien aux choix (proposé à Lucas). Le Challenger n'est pas dans ce test (pas de feuilles
+    d'archive jointes) : il est jugé ailleurs, sur nos pronostics (entrainement_progressif.poids_circuit)."""
+    out = {}
+    for c in ('ATP', 'WTA'):
+        R = [x for x in L if x.get('circuit') == c]
+        appr = [x for x in R if x['date'] < DEBUT_JUGE_COMB]
+        juge = [x for x in R if x['date'] >= DEBUT_JUGE_COMB]
+        if len(appr) < 300 or len(juge) < 300:
+            out[c] = {'raison': 'pas assez de matchs'}
+            continue
+        o = {'apprentissage': len(appr), 'jugement': len(juge)}
+        o['composantes'] = {'ajustee': _ll([x['simulation_pure_ajustee'] for x in juge]),
+                            'brute': _ll([x['simulation_pure'] for x in juge])}
+        if appr[0].get('grille'):
+            cles = [k for k in appr[0]['grille'] if k.endswith('|0')]
+            sc = {k: _ll([x['grille'][k] for x in appr]) for k in cles}
+            k_c = min(cles, key=sc.get)
+            o['reglage'] = {'choisi_sur_ce_circuit': k_c, 'll_2025_choix_du_circuit': round(_ll([x['grille'][k_c] for x in juge]), 5),
+                            'choix_commun': cle_reglage,
+                            'll_2025_choix_commun': (round(_ll([x['grille'][cle_reglage] for x in juge]), 5)
+                                                     if cle_reglage in appr[0]['grille'] else None)}
+        w = ajuster_poids([[_lg(x['elo']), _lg(x[sim])] for x in appr])
+        wc = ajuster_poids([[_lg(x['elo']), _lg(x[sim])] for x in L if x['date'] < DEBUT_JUGE_COMB])
+        P, Pc = {'elo': w[0], 'simulation': w[1]}, {'elo': wc[0], 'simulation': wc[1]}
+        v = [math.log(min(max(melange(P, x['elo'], x[sim]), 1e-6), 1 - 1e-6))
+             - math.log(min(max(melange(Pc, x['elo'], x[sim]), 1e-6), 1 - 1e-6)) for x in juge]
+        g = sum(v) / len(v)
+        et = (sum((a - g) ** 2 for a in v) / max(len(v) - 1, 1)) ** .5 / len(v) ** .5
+        o['poids'] = {'propres': {k: round(x, 4) for k, x in P.items()}, 'communs': {k: round(x, 4) for k, x in Pc.items()},
+                      'gain_propres_sur_communs_2025': round(g, 5), 'erreur_type': round(et, 5),
+                      'll_elo_seul_2025': round(_ll([x['elo'] for x in juge]), 5)}
+        out[c] = o
+    return out
+
+
 def combinaison(L, sim):
     """Règle fixée d'avance (22/10/2026) : poids appris sur 2024, jugés sur 2025 → ; la combinaison est
     adoptée si sa log loss sur le jugement est plus basse que celle de l'Elo ET de la simulation seuls.
@@ -641,6 +680,8 @@ def main(argv):
         rap['combinaison']['calibration'] = calibration_combinaison(LIGNES, sim, rap['combinaison'])
         print(f"\nCorrection de l'excès de confiance (apprise sur 2024, jugée 2025 →) : "
               f"{'ADOPTÉE' if rap['combinaison']['calibration']['adopte'] else 'non adoptée'} — {rap['combinaison']['calibration']['raison']}")
+    rap['controle_par_circuit'] = controle_par_circuit(LIGNES, sim, (rap.get('reglage_simulation') or {}).get('cle'))
+    print(f"\nContrôle circuit par circuit (paquet 668, descriptif) : {json.dumps(rap['controle_par_circuit'], ensure_ascii=False)}")
     rap['calibration_detaillee'] = calibration_detaillee(LIGNES, sim, rap['combinaison'])
     exporter_explorateur(LIGNES, sim, rap['combinaison'], os.path.join(ICI, '..', EXPLORATEUR))
     rap['choix']['combinaison'] = {k: rap['combinaison'].get(k) for k in ('adopte', 'poids', 'raison', 'simulation')}
