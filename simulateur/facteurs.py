@@ -1015,9 +1015,20 @@ def juger_par_circuit(appr, juge, doc):
     for circ in ('ATP', 'WTA', 'CH'):
         A = [x for x in appr if x.get('circuit') == circ]
         J = [x for x in juge if x.get('circuit') == circ]
+        fenetre = '6 dernières semaines'
+        if len(J) < MIN_CIRCUIT_JUGE and len(A) + len(J) >= MIN_CIRCUIT_APPR + MIN_CIRCUIT_JUGE:
+            # 03/12/2026 (paquet 673, audit « circuits indépendants ») : un circuit qui n'a pas 300 matchs sur les
+            # 6 dernières semaines (l'ATP en fin de saison) est jugé sur SES 300 derniers matchs ou plus (coupure à un
+            # jour), appris sur ses matchs d'avant — au lieu de recevoir la décision prise sur les trois circuits.
+            T = sorted(A + J, key=lambda x: x.get('jour'))
+            d_cut = T[-MIN_CIRCUIT_JUGE].get('jour')
+            A = [x for x in T if x.get('jour') < d_cut]
+            J = [x for x in T if x.get('jour') >= d_cut]
+            fenetre = f"fenêtre étendue (depuis le {d_cut})"
         if len(A) < MIN_CIRCUIT_APPR or len(J) < MIN_CIRCUIT_JUGE:
-            out[circ] = {'matchs': {'apprentissage': len(A), 'jugement': len(J)}, 'adoptes': list(doc.get('adoptes') or []),
-                         'note': f"trop peu de matchs ({len(A)} / {len(J)}) : décision globale"}
+            # 03/12/2026 (paquet 673) : jamais la décision mélangée — aucun facteur sur ce circuit
+            out[circ] = {'matchs': {'apprentissage': len(A), 'jugement': len(J)}, 'adoptes': [], 'coefs': {}, 'groupes': {},
+                         'note': f"trop peu de matchs ({len(A)} / {len(J)}) : aucun facteur (jamais de décision mélangée)"}
             continue
         p_prec = (prec.get('par_circuit') or {}).get(circ) or {}
         premier = not ('adoptes' in p_prec and not p_prec.get('note'))
@@ -1037,7 +1048,7 @@ def juger_par_circuit(appr, juge, doc):
                                                 P_.get('vainqueur'))
             G[g] = {'adopte_brut': r['adopte'], 'adopte': ok, 'stabilite': note, 'raison': r['raison']}
         adoptes = [g for g, r in G.items() if r['adopte']]
-        out[circ] = {'matchs': {'apprentissage': len(A), 'jugement': len(J)}, 'adoptes': adoptes,
+        out[circ] = {'matchs': {'apprentissage': len(A), 'jugement': len(J)}, 'fenetre': fenetre, 'adoptes': adoptes,
                      'coefs': apprendre(A + J, adoptes) if adoptes else {}, 'groupes': G}
     ST.ecrire(etat_st)
     return out
@@ -1401,8 +1412,21 @@ def main(argv):
             P_ = rc.pop('paires', None) or {}               # 12/11/2026 (paquet 246) : vainqueur pour entrer, points en garde
             ok, note = ST.decider_cumule_double(etat_st, 'facteur:modele_complet', complet_en_place, P_.get('vainqueur'),
                                                 P_.get('points'))
-            ST.ecrire(etat_st)
             rc['adopte_brut'], rc['adopte'], rc['stabilite'] = rc['adopte'], ok, note
+            if ok:
+                # 03/12/2026 (paquet 673, audit « circuits indépendants ») : le modèle complet est appris sur les trois
+                # circuits et jugé sur leur total ; il n'est maintenant APPLIQUÉ que sur les circuits où il tient seul :
+                # par circuit, règle cumulée (stabilite.decider_cumule) — retiré de ce circuit si, sur au moins 300 matchs
+                # de ce circuit, son gain (vainqueur) est négatif de plus de 2 erreurs types ; ailleurs, les facteurs
+                # jugés sur ce circuit seul (par_circuit).
+                rc['circuits'], rc['par_circuit_cumul'] = [], {}
+                for circ_ in ('ATP', 'WTA', 'CH'):
+                    pp_ = [p_ for x_, p_ in zip(juge, P_.get('vainqueur') or []) if x_.get('circuit') == circ_]
+                    ok_c, note_c = ST.decider_cumule(etat_st, f'facteur:modele_complet|{circ_}', True, pp_)
+                    rc['par_circuit_cumul'][circ_] = note_c
+                    if ok_c:
+                        rc['circuits'].append(circ_)
+            ST.ecrire(etat_st)
             if ok:
                 m = apprendre_complet(appr + juge)
                 doc['coefs'] = {k: v for k, v in (doc.get('coefs') or {}).items() if k != 'service'}
@@ -1411,6 +1435,8 @@ def main(argv):
             m_commun = rc.pop('_modele', None)
             doc['modele_complet'] = rc
             print(f"  modele_complet     {'ADOPTÉ' if ok else 'non adopté'} — {rc['raison']} ({note})", flush=True)
+            if ok:
+                print(f"    appliqué sur : {', '.join(rc['circuits']) or 'aucun circuit'} · par circuit {rc['par_circuit_cumul']}", flush=True)
             # 13/11/2026 (paquet 255) — fantôme : modèle complet propre à chaque circuit (jamais appliqué ici)
             try:
                 fc = complet_par_circuit(appr, juge, doc['adoptes'], m_commun) if m_commun else {}

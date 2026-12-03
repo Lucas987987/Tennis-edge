@@ -1,0 +1,54 @@
+{
+ "genere_le": "2026-12-03T19:09:48+00:00",
+ "paquet": 671,
+ "nature": "étude seule : rien ne change dans l'algo par ce paquet",
+ "regle": "celle du projet, écrite le 03/12/2026 avant ce calcul). CHAQUE CIRCUIT SEUL (ATP, WTA), tableau principal des\nGrands Chelems, même base que l'étude 231 (Elo de production + les trois signaux solides, etude_outsiders.py) :\n  pente apprise sur 2018–2022 de CE circuit, jugée sur 2023 → juin 2026 de CE circuit ;\n  RETENUE si : au moins 1 000 matchs jugés ; gain de log loss ≥ 0,001 par match ; plus de 2 erreurs types ; même sens\n  dans l'autre sens (pente réapprise sur 2023 → du même côté de 1, et gain sur 2018–2022).\n  HONNÊTETÉ : la période 2023 → juin 2026 a déjà été regardée en novembre (pentes propres ~1,21 publiées « pour mémoire ») ;\n  ce rejeu n'est donc pas une preuve neuve, c'est l'application de la règle par circuit aux mêmes chiffres.\nRien ne change dans l'algo par ce paquet : la décision revient à Lucas. Aucune cote, aucun nom.",
+ "resultats": {
+  "ATP": {
+   "pente_apprise_2018_2022": 1.238,
+   "jugement_2023_2026": {
+    "matchs": 1700,
+    "gain": 0.00327,
+    "erreur_type": 0.00217,
+    "erreurs_types": 1.5,
+    "log_loss_base": 0.52694,
+    "log_loss": 0.52367,
+    "brier_base": 0.17647,
+    "brier": 0.17568,
+    "favori_annonce_pct": 70.8,
+    "favori_reel_pct": 72.4
+   },
+   "sens_inverse": {
+    "pente_2023_2026": 1.207,
+    "gain_sur_2018_2022": 0.00433
+   },
+   "retenue": false,
+   "raisons": [
+    "gain à 2 erreurs types ou moins"
+   ]
+  },
+  "WTA": {
+   "pente_apprise_2018_2022": 1.232,
+   "jugement_2023_2026": {
+    "matchs": 1742,
+    "gain": 0.00317,
+    "erreur_type": 0.00198,
+    "erreurs_types": 1.61,
+    "log_loss_base": 0.55104,
+    "log_loss": 0.54786,
+    "brier_base": 0.18632,
+    "brier": 0.18561,
+    "favori_annonce_pct": 69.2,
+    "favori_reel_pct": 71.7
+   },
+   "sens_inverse": {
+    "pente_2023_2026": 1.211,
+    "gain_sur_2018_2022": 0.0037
+   },
+   "retenue": false,
+   "raisons": [
+    "gain à 2 erreurs types ou moins"
+   ]
+  }
+ }
+}
