@@ -16,7 +16,8 @@ def lire(*p):
 
 def compteur(**k):
     a = {'nom': 'X', 'pays': 'FRA', 'mt': 0, 'vt': 0, 'm': 0, 'v': 0, 'ace': 0, 'ace_r': 0, 'df': 0, 'svpt': 0, 'in1': 0,
-         'w1': 0, 'w2': 0, 'sg': 0, 'sg_perdus': 0, 'bpf': 0, 'bps': 0, 'br': 0, 'r_pts': 0, 'r_gagnes': 0, 'tbg': 0, 'tbp': 0}
+         'w1': 0, 'w2': 0, 'sg': 0, 'sg_perdus': 0, 'bpf': 0, 'bps': 0, 'br': 0, 'r_pts': 0, 'r_gagnes': 0, 'tbg': 0, 'tbp': 0,
+         'r1_pts': 0, 'r1_gagnes': 0, 'rg': 0, 'bpo': 0, 'adv': []}
     a.update(k)
     return a
 
@@ -28,13 +29,13 @@ def test_tableau_principal_et_tie_breaks():
 
 
 def test_valeurs_et_minimums():
-    a = compteur(mt=20, vt=15, m=16, v=12, ace=160, ace_r=48, df=32, in1=1000, w1=760, sg=200, sg_perdus=20, bpf=60, bps=40,
-                 br=48, r_pts=1600, r_gagnes=640, tbg=7, tbp=3)
+    a = compteur(mt=28, vt=21, m=26, v=12, ace=260, ace_r=52, df=32, in1=1000, w1=760, sg=200, sg_perdus=20, bpf=60, bps=40,
+                 br=52, r_pts=1600, r_gagnes=640, tbg=7, tbp=3)
     v = TP.valeurs(a)
-    assert v['aces'] == (160, {'m': 16, 'pm': 10.0}) and v['aces_recus'][0] == 48
+    assert v['aces'] == (260, {'m': 26, 'pm': 10.0}) and v['aces_recus'][0] == 52
     assert v['p1'][0] == 76.0 and v['js'][0] == 90.0 and v['ret'][0] == 40.0 and v['bs'][0] == 66.7
-    assert v['pct_v'][0] == 75.0 and v['tb'] == (70.0, {'vd': [7, 3]}) and v['victoires'] == (15, {'mt': 20, 'd': 5})
-    peu = TP.valeurs(compteur(mt=10, vt=5, m=10, ace=50, tbg=2, tbp=1, bpf=20, in1=100, w1=70))
+    assert v['pct_v'][0] == 75.0 and v['tb'] == (70.0, {'vd': [7, 3]}) and v['victoires'] == (21, {'mt': 28, 'd': 7})
+    peu = TP.valeurs(compteur(mt=20, vt=5, m=20, ace=50, tbg=2, tbp=1, bpf=20, in1=100, w1=70))   # 659 : minimum 25
     assert 'aces' in peu and not {'aces_pm', 'p1', 'bs', 'pct_v', 'tb'} & set(peu)
 
 
