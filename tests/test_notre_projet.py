@@ -25,7 +25,7 @@ def test_accueil_bandeau_et_pourquoi():
     assert 'id="atouts-band"' in P and 'id="pourquoi"' in P and 'function rendAtouts(){' in P
     assert P.index('id="atouts-band"') < P.index('id="mdj"') and P.index('id="pourquoi"') < P.index('<section id="plus"')
     i = P.index('function rendAtouts(){'); f = P[i:P.index('\nfunction rendTout(){', i)]
-    assert 'D.bilan && D.bilan.global' in f and "'apropos.html' + suf" in f
+    assert '(D.bilan || D.bilan_resume || {}).global' in f and "'apropos.html' + suf" in f
     for mot in ('marché', 'Pinnacle', 'cote', 'value', 'pari'):
         assert mot not in f, mot
     assert "qs_court:'Notre projet'" in P and "'/notre-projet': 'apropos.html'" in W
