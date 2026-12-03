@@ -41,7 +41,7 @@ def test_pages_passe_seulement(tmp_path):
     # 540 : + 2 × la page de l'Open d'Australie 2027 (en ligne depuis le 12/11/2026)
     # 639 : + 2 × chaque tableau simulé déjà en ligne au 24/11/2026 (Doha, Dubaï : TABLEAU_AVANT jours avant)
     # 642 : + 2 × (pronostics du jour, justesse des %)
-    assert len(re.findall('<url>', sm)) == 5 + 2 * (4 + 2 + 1 + 1 + 1 + 1 + 2 + len(PS.tableaux_ouverts('2026-11-24'))) and '/match/2026-11-21_aa_cc' in sm and '/joueur/aaa-bbb' in sm   # 520 : + /badminton
+    assert len(re.findall('<url>', sm)) == 5 + 2 * (4 + 2 + 1 + 1 + 1 + 1 + 2 + 1 + len(PS.tableaux_ouverts('2026-11-24'))) and '/match/2026-11-21_aa_cc' in sm and '/joueur/aaa-bbb' in sm   # 520 : + /badminton
 
 
 def test_branche_dans_pages_et_le_worker():

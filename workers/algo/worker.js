@@ -58,6 +58,8 @@ export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donne
   '/arena': 'arena.html', '/en/arena': 'arena.html', '/arena.html': 'arena.html',   // 556 : Arena « Défie l'algo »
   // 29/11/2026 (paquet 568) : les jeux d'Algo — « Plus ou moins ? », « Algo Smash » — et leurs joueurs (descriptif)
   '/jeux': 'jeux.html', '/en/jeux': 'jeux.html', '/jeux.html': 'jeux.html',
+  // 03/12/2026 (paquet 657) : les tops de la saison (scripts/tops.py → tops.json, descriptif)
+  '/top': 'top.html', '/en/top': 'top.html', '/top.html': 'top.html', '/tops.json': 'tops.json',
   '/plus-ou-moins': 'plus-ou-moins.html', '/en/plus-ou-moins': 'plus-ou-moins.html', '/plus-ou-moins.html': 'plus-ou-moins.html',
   '/algo-smash': 'algo-smash.html', '/en/algo-smash': 'algo-smash.html', '/algo-smash.html': 'algo-smash.html', '/jeu_stats.json': 'jeu_stats.json',
   '/tt_joueurs.json': 'tt_joueurs.json', '/bad_joueurs.json': 'bad_joueurs.json',
