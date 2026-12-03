@@ -1,0 +1,439 @@
+{
+ "genere_le": "2026-12-03T10:55:19+00:00",
+ "paquet": 652,
+ "nature": "étude seule : rien n'entre dans l'algo",
+ "regle": "LE 03/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée :\n  Cas (surface connue, « novice » = 0 à 4 matchs sur la surface avant le match) :\n    favori_novice   : le favori de l'Elo est novice, l'outsider ne l'est pas ;\n    outsider_novice : l'outsider est novice, le favori ne l'est pas ;\n    deux_novices    : les deux le sont.\n  Publié pour chaque circuit (ATP, WTA, Challenger), chaque cas et chaque période (2018–2022, 2023 → mai 2026) : matchs,\n  favori annoncé, favori réel, écart (réel − annoncé) avec son intervalle à 95 %, log loss.\n  CANDIDAT (une correction par circuit et par cas) : p' = σ(a · logit p), a dans {0,6 ; 0,7 ; … ; 1,4} (a < 1 : moins\n  sûr ; a > 1 : plus sûr), choisi sur 2018–2022 (meilleure log loss), jugé UNE SEULE FOIS sur 2023 → mai 2026.\n  RETENU seulement si, à la fois : au moins 1 000 matchs jugés dans le cas ; gain de log loss ≥ 0,001 par match ;\n  gain de plus de 2 erreurs types ; même sens dans l'autre sens (a réappris sur 2023 → 2026, appliqué à 2018–2022,\n  y gagne aussi). Sinon : rien ne change, le rapport dit pourquoi.\n  Rien n'entre dans l'algo par ce paquet : un cas retenu est proposé à Lucas.\nLimite écrite : l'Elo seul. Le % publié contient aussi la simulation et le signal « changement de surface » (paquet du\n04/11), qui touche en partie les mêmes matchs ; un cas retenu serait vérifié avec lui avant toute mise en place.\nAucune cote, aucun nom : seuls des comptes, des taux et des log loss.",
+ "part_surface_en_place": 0.3,
+ "matchs_rejoues": 115670,
+ "itf_hommes_dans_le_rejeu": 57230,
+ "resultats": {
+  "ATP": {
+   "favori_novice": {
+    "mesure": {
+     "2018_2022": {
+      "matchs": 33,
+      "favori_annonce_pct": 64.9,
+      "favori_reel_pct": 63.6,
+      "ecart_pts": -1.3,
+      "intervalle_95_pts": [
+       -18.1,
+       15.6
+      ],
+      "log_loss": 0.66553
+     },
+     "2023_2026": {
+      "matchs": 18,
+      "favori_annonce_pct": 66.2,
+      "favori_reel_pct": 66.7,
+      "ecart_pts": 0.5,
+      "intervalle_95_pts": [
+       -22.5,
+       23.5
+      ],
+      "log_loss": 0.677
+     }
+    },
+    "candidat": {
+     "a": 0.7,
+     "lecture": "moins sûr de lui"
+    },
+    "jugement": {
+     "matchs": 18,
+     "gain": 0.01498,
+     "erreur_type": 0.03735
+    },
+    "sens_inverse": {
+     "a": 0.6,
+     "gain_sur_2018_2022": {
+      "matchs": 33,
+      "gain": 0.0055,
+      "erreur_type": 0.02425
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "moins de 1000 matchs jugés (18)"
+    ]
+   },
+   "outsider_novice": {
+    "mesure": {
+     "2018_2022": {
+      "matchs": 146,
+      "favori_annonce_pct": 73.7,
+      "favori_reel_pct": 75.3,
+      "ecart_pts": 1.7,
+      "intervalle_95_pts": [
+       -5.4,
+       8.7
+      ],
+      "log_loss": 0.55238
+     },
+     "2023_2026": {
+      "matchs": 105,
+      "favori_annonce_pct": 71.7,
+      "favori_reel_pct": 78.1,
+      "ecart_pts": 6.4,
+      "intervalle_95_pts": [
+       -1.1,
+       13.9
+      ],
+      "log_loss": 0.48791
+     }
+    },
+    "candidat": {
+     "a": 0.9,
+     "lecture": "moins sûr de lui"
+    },
+    "jugement": {
+     "matchs": 105,
+     "gain": -0.00744,
+     "erreur_type": 0.0039
+    },
+    "sens_inverse": {
+     "a": 1.4,
+     "gain_sur_2018_2022": {
+      "matchs": 146,
+      "gain": -0.02618,
+      "erreur_type": 0.01675
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "moins de 1000 matchs jugés (105)"
+    ]
+   },
+   "deux_novices": {
+    "mesure": {
+     "2018_2022": {
+      "matchs": 1,
+      "favori_annonce_pct": 65.9,
+      "favori_reel_pct": 0.0,
+      "ecart_pts": -65.9,
+      "intervalle_95_pts": [
+       -65.9,
+       -65.9
+      ],
+      "log_loss": 1.07611
+     },
+     "2023_2026": {
+      "matchs": 3,
+      "favori_annonce_pct": 56.9,
+      "favori_reel_pct": 33.3,
+      "ecart_pts": -23.5,
+      "intervalle_95_pts": [
+       -92.5,
+       45.4
+      ],
+      "log_loss": 0.80024
+     }
+    },
+    "candidat": {
+     "a": 0.6,
+     "lecture": "moins sûr de lui"
+    },
+    "jugement": {
+     "matchs": 3,
+     "gain": 0.04551,
+     "erreur_type": 0.03579
+    },
+    "sens_inverse": {
+     "a": 0.6,
+     "gain_sur_2018_2022": {
+      "matchs": 1,
+      "gain": 0.16577,
+      "erreur_type": 0.0
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "moins de 1000 matchs jugés (3)"
+    ]
+   }
+  },
+  "WTA": {
+   "favori_novice": {
+    "mesure": {
+     "2018_2022": {
+      "matchs": 29,
+      "favori_annonce_pct": 61.4,
+      "favori_reel_pct": 62.1,
+      "ecart_pts": 0.6,
+      "intervalle_95_pts": [
+       -17.3,
+       18.5
+      ],
+      "log_loss": 0.6595
+     },
+     "2023_2026": {
+      "matchs": 18,
+      "favori_annonce_pct": 63.8,
+      "favori_reel_pct": 55.6,
+      "ecart_pts": -8.2,
+      "intervalle_95_pts": [
+       -31.0,
+       14.6
+      ],
+      "log_loss": 0.65631
+     }
+    },
+    "candidat": {
+     "a": 0.9,
+     "lecture": "moins sûr de lui"
+    },
+    "jugement": {
+     "matchs": 18,
+     "gain": 0.0025,
+     "erreur_type": 0.00626
+    },
+    "sens_inverse": {
+     "a": 0.7,
+     "gain_sur_2018_2022": {
+      "matchs": 29,
+      "gain": -0.00024,
+      "erreur_type": 0.01702
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "moins de 1000 matchs jugés (18)"
+    ]
+   },
+   "outsider_novice": {
+    "mesure": {
+     "2018_2022": {
+      "matchs": 81,
+      "favori_annonce_pct": 72.7,
+      "favori_reel_pct": 81.5,
+      "ecart_pts": 8.8,
+      "intervalle_95_pts": [
+       0.9,
+       16.8
+      ],
+      "log_loss": 0.4398
+     },
+     "2023_2026": {
+      "matchs": 51,
+      "favori_annonce_pct": 74.6,
+      "favori_reel_pct": 60.8,
+      "ecart_pts": -13.8,
+      "intervalle_95_pts": [
+       -26.6,
+       -1.0
+      ],
+      "log_loss": 0.64516
+     }
+    },
+    "candidat": {
+     "a": 1.4,
+     "lecture": "plus sûr de lui"
+    },
+    "jugement": {
+     "matchs": 51,
+     "gain": -0.06118,
+     "erreur_type": 0.02707
+    },
+    "sens_inverse": {
+     "a": 0.6,
+     "gain_sur_2018_2022": {
+      "matchs": 81,
+      "gain": -0.05925,
+      "erreur_type": 0.01306
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "moins de 1000 matchs jugés (51)"
+    ]
+   },
+   "deux_novices": {
+    "mesure": {
+     "2018_2022": {
+      "matchs": 2,
+      "favori_annonce_pct": 76.3,
+      "favori_reel_pct": 100.0,
+      "ecart_pts": 23.7,
+      "intervalle_95_pts": [
+       -1.6,
+       48.9
+      ],
+      "log_loss": 0.28442
+     },
+     "2023_2026": {
+      "matchs": 3,
+      "favori_annonce_pct": 65.4,
+      "favori_reel_pct": 66.7,
+      "ecart_pts": 1.3,
+      "intervalle_95_pts": [
+       -54.9,
+       57.5
+      ],
+      "log_loss": 0.49897
+     }
+    },
+    "candidat": {
+     "a": 1.4,
+     "lecture": "plus sûr de lui"
+    },
+    "jugement": {
+     "matchs": 3,
+     "gain": 0.03293,
+     "erreur_type": 0.03543
+    },
+    "sens_inverse": {
+     "a": 1.4,
+     "gain_sur_2018_2022": {
+      "matchs": 2,
+      "gain": 0.06936,
+      "erreur_type": 0.00582
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "moins de 1000 matchs jugés (3)"
+    ]
+   }
+  },
+  "CH": {
+   "favori_novice": {
+    "mesure": {
+     "2018_2022": {
+      "matchs": 973,
+      "favori_annonce_pct": 59.7,
+      "favori_reel_pct": 44.9,
+      "ecart_pts": -14.8,
+      "intervalle_95_pts": [
+       -17.9,
+       -11.7
+      ],
+      "log_loss": 0.71307
+     },
+     "2023_2026": {
+      "matchs": 618,
+      "favori_annonce_pct": 60.3,
+      "favori_reel_pct": 46.9,
+      "ecart_pts": -13.4,
+      "intervalle_95_pts": [
+       -17.3,
+       -9.5
+      ],
+      "log_loss": 0.71353
+     }
+    },
+    "candidat": {
+     "a": 0.6,
+     "lecture": "moins sûr de lui"
+    },
+    "jugement": {
+     "matchs": 618,
+     "gain": 0.01718,
+     "erreur_type": 0.00449
+    },
+    "sens_inverse": {
+     "a": 0.6,
+     "gain_sur_2018_2022": {
+      "matchs": 973,
+      "gain": 0.01617,
+      "erreur_type": 0.00318
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "moins de 1000 matchs jugés (618)"
+    ]
+   },
+   "outsider_novice": {
+    "mesure": {
+     "2018_2022": {
+      "matchs": 3779,
+      "favori_annonce_pct": 68.5,
+      "favori_reel_pct": 78.5,
+      "ecart_pts": 9.9,
+      "intervalle_95_pts": [
+       8.6,
+       11.2
+      ],
+      "log_loss": 0.53453
+     },
+     "2023_2026": {
+      "matchs": 2623,
+      "favori_annonce_pct": 70.4,
+      "favori_reel_pct": 79.3,
+      "ecart_pts": 8.8,
+      "intervalle_95_pts": [
+       7.3,
+       10.4
+      ],
+      "log_loss": 0.51844
+     }
+    },
+    "candidat": {
+     "a": 1.4,
+     "lecture": "plus sûr de lui"
+    },
+    "jugement": {
+     "matchs": 2623,
+     "gain": 0.00966,
+     "erreur_type": 0.00293
+    },
+    "sens_inverse": {
+     "a": 1.4,
+     "gain_sur_2018_2022": {
+      "matchs": 3779,
+      "gain": 0.0135,
+      "erreur_type": 0.0023
+     }
+    },
+    "retenu": true,
+    "raisons": []
+   },
+   "deux_novices": {
+    "mesure": {
+     "2018_2022": {
+      "matchs": 528,
+      "favori_annonce_pct": 59.7,
+      "favori_reel_pct": 59.8,
+      "ecart_pts": 0.1,
+      "intervalle_95_pts": [
+       -4.0,
+       4.1
+      ],
+      "log_loss": 0.65082
+     },
+     "2023_2026": {
+      "matchs": 320,
+      "favori_annonce_pct": 61.7,
+      "favori_reel_pct": 58.8,
+      "ecart_pts": -3.0,
+      "intervalle_95_pts": [
+       -8.2,
+       2.2
+      ],
+      "log_loss": 0.64428
+     }
+    },
+    "candidat": {
+     "a": 1.2,
+     "lecture": "plus sûr de lui"
+    },
+    "jugement": {
+     "matchs": 320,
+     "gain": -0.00092,
+     "erreur_type": 0.00295
+    },
+    "sens_inverse": {
+     "a": 1.0,
+     "gain_sur_2018_2022": {
+      "matchs": 528,
+      "gain": 0.0,
+      "erreur_type": 0.0
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "moins de 1000 matchs jugés (320)"
+    ]
+   }
+  }
+ },
+ "verdict": "proposé à Lucas : Challenger outsider_novice"
+}
