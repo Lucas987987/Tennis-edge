@@ -34,7 +34,7 @@ def test_mots_interdits():
 
 
 def test_liens_bilans_et_plus():
-    assert I.count('<a href="methode.html#fiables" data-t="fiab_lien" class="lien-fiables"></a>') == 2
+    assert I.count('<a href="methode.html#fiables" data-t="fiab_lien" class="lien-fiables">') == 2
     i_b, i_p = I.index('id="bilan-facts"'), I.index('id="plus-preuve"')
     assert I.index('class="lien-fiables"', i_b) < I.index('id="bilan-top"')
     assert I.index('class="lien-fiables"', i_p) < I.index('id="plus-comp"')
