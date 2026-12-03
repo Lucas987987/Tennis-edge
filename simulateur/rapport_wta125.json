@@ -1,0 +1,444 @@
+{
+ "genere_le": "2026-12-03T09:42:52+00:00",
+ "paquet": 649,
+ "regle": "LE 03/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée :\n  Matchs jugés : nos feuilles terminées normalement (ni abandon, ni forfait), dont les deux joueuses ont au moins 5 matchs\n  dans l'historique au moment du match (ce que la production juge « connu »). Groupes : WTA 125 (catégorie TennisApi),\n  WTA principale, Challenger (pour comparer).\n  Périodes : P1 du 01/01/2024 au 31/05/2025, P2 du 01/06/2025 à la dernière feuille.\n  Mesures par groupe et période : matchs, vainqueurs trouvés, log loss, Brier, et la CALIBRATION : par tranche de 5 points\n  du % donné à la favorite, % annoncé moyen contre part de victoires réelle ; écart global = victoires réelles − annoncé.\n  Verdict pour les WTA 125 (au moins 300 matchs jugés dans CHAQUE période) :\n    • |écart| ≤ 2 points sur P1 ET sur P2 → « les % tiennent sur les WTA 125 » ;\n    • écart < −2 points sur les deux → « trop sûr de lui sur les WTA 125 » (la favorite gagne moins que prévu) ;\n    • écart > +2 points sur les deux → « trop prudent sur les WTA 125 » ;\n    • sinon → « pas net : à suivre en direct, rien ne change ».\n  Rien ne change dans l'algo sans une décision de Lucas ; la WTA principale et le Challenger sont publiés pour comparer.\nAucune cote, aucun nom de joueuse : seuls des comptes, des log loss, des Brier et des taux sont publiés.",
+ "historique": 525968,
+ "matchs_juges": {
+  "WTA": 11462,
+  "CH": 31284,
+  "WTA 125": 4431
+ },
+ "resultats": {
+  "P1": {
+   "WTA 125": {
+    "n": 1717,
+    "vainqueurs_trouves": 0.6517,
+    "log_loss": 0.61189,
+    "brier": 0.21361,
+    "favorite_annoncee": 0.6543,
+    "favorite_reelle": 0.6517,
+    "ecart": -0.0026,
+    "calibration": [
+     {
+      "tranche": "50–55",
+      "n": 329,
+      "annonce": 0.525,
+      "reel": 0.5198
+     },
+     {
+      "tranche": "55–60",
+      "n": 335,
+      "annonce": 0.5761,
+      "reel": 0.5821
+     },
+     {
+      "tranche": "60–65",
+      "n": 294,
+      "annonce": 0.6248,
+      "reel": 0.6156
+     },
+     {
+      "tranche": "65–70",
+      "n": 225,
+      "annonce": 0.6748,
+      "reel": 0.6489
+     },
+     {
+      "tranche": "70–75",
+      "n": 196,
+      "annonce": 0.7236,
+      "reel": 0.7041
+     },
+     {
+      "tranche": "75–80",
+      "n": 141,
+      "annonce": 0.774,
+      "reel": 0.7872
+     },
+     {
+      "tranche": "80–85",
+      "n": 83,
+      "annonce": 0.8203,
+      "reel": 0.7952
+     },
+     {
+      "tranche": "85–90",
+      "n": 56,
+      "annonce": 0.873,
+      "reel": 0.9643
+     },
+     {
+      "tranche": "90–95",
+      "n": 38,
+      "annonce": 0.9186,
+      "reel": 0.9737
+     },
+     {
+      "tranche": "95–100",
+      "n": 20,
+      "annonce": 0.9689,
+      "reel": 1.0
+     }
+    ]
+   },
+   "WTA": {
+    "n": 5640,
+    "vainqueurs_trouves": 0.6691,
+    "log_loss": 0.59663,
+    "brier": 0.206,
+    "favorite_annoncee": 0.6593,
+    "favorite_reelle": 0.6691,
+    "ecart": 0.0098,
+    "calibration": [
+     {
+      "tranche": "50–55",
+      "n": 1069,
+      "annonce": 0.525,
+      "reel": 0.5108
+     },
+     {
+      "tranche": "55–60",
+      "n": 1026,
+      "annonce": 0.5751,
+      "reel": 0.5838
+     },
+     {
+      "tranche": "60–65",
+      "n": 895,
+      "annonce": 0.6242,
+      "reel": 0.6302
+     },
+     {
+      "tranche": "65–70",
+      "n": 772,
+      "annonce": 0.6735,
+      "reel": 0.6801
+     },
+     {
+      "tranche": "70–75",
+      "n": 656,
+      "annonce": 0.7237,
+      "reel": 0.7515
+     },
+     {
+      "tranche": "75–80",
+      "n": 455,
+      "annonce": 0.7736,
+      "reel": 0.7956
+     },
+     {
+      "tranche": "80–85",
+      "n": 354,
+      "annonce": 0.8233,
+      "reel": 0.8475
+     },
+     {
+      "tranche": "85–90",
+      "n": 248,
+      "annonce": 0.8732,
+      "reel": 0.9153
+     },
+     {
+      "tranche": "90–95",
+      "n": 130,
+      "annonce": 0.9216,
+      "reel": 0.9538
+     },
+     {
+      "tranche": "95–100",
+      "n": 35,
+      "annonce": 0.9713,
+      "reel": 0.9714
+     }
+    ]
+   },
+   "CH": {
+    "n": 12780,
+    "vainqueurs_trouves": 0.6476,
+    "log_loss": 0.62448,
+    "brier": 0.21774,
+    "favorite_annoncee": 0.6468,
+    "favorite_reelle": 0.6476,
+    "ecart": 0.0008,
+    "calibration": [
+     {
+      "tranche": "50–55",
+      "n": 2583,
+      "annonce": 0.525,
+      "reel": 0.5207
+     },
+     {
+      "tranche": "55–60",
+      "n": 2492,
+      "annonce": 0.5746,
+      "reel": 0.5791
+     },
+     {
+      "tranche": "60–65",
+      "n": 2177,
+      "annonce": 0.6249,
+      "reel": 0.6261
+     },
+     {
+      "tranche": "65–70",
+      "n": 1808,
+      "annonce": 0.6739,
+      "reel": 0.682
+     },
+     {
+      "tranche": "70–75",
+      "n": 1481,
+      "annonce": 0.7238,
+      "reel": 0.7171
+     },
+     {
+      "tranche": "75–80",
+      "n": 1018,
+      "annonce": 0.7742,
+      "reel": 0.7976
+     },
+     {
+      "tranche": "80–85",
+      "n": 682,
+      "annonce": 0.8223,
+      "reel": 0.7859
+     },
+     {
+      "tranche": "85–90",
+      "n": 391,
+      "annonce": 0.8728,
+      "reel": 0.8772
+     },
+     {
+      "tranche": "90–95",
+      "n": 132,
+      "annonce": 0.921,
+      "reel": 0.9318
+     },
+     {
+      "tranche": "95–100",
+      "n": 16,
+      "annonce": 0.9564,
+      "reel": 1.0
+     }
+    ]
+   }
+  },
+  "P2": {
+   "WTA 125": {
+    "n": 2611,
+    "vainqueurs_trouves": 0.694,
+    "log_loss": 0.57412,
+    "brier": 0.19698,
+    "favorite_annoncee": 0.6691,
+    "favorite_reelle": 0.694,
+    "ecart": 0.0249,
+    "calibration": [
+     {
+      "tranche": "50–55",
+      "n": 513,
+      "annonce": 0.523,
+      "reel": 0.5848
+     },
+     {
+      "tranche": "55–60",
+      "n": 397,
+      "annonce": 0.5747,
+      "reel": 0.5592
+     },
+     {
+      "tranche": "60–65",
+      "n": 390,
+      "annonce": 0.624,
+      "reel": 0.6077
+     },
+     {
+      "tranche": "65–70",
+      "n": 330,
+      "annonce": 0.6733,
+      "reel": 0.6788
+     },
+     {
+      "tranche": "70–75",
+      "n": 323,
+      "annonce": 0.7238,
+      "reel": 0.7833
+     },
+     {
+      "tranche": "75–80",
+      "n": 243,
+      "annonce": 0.7728,
+      "reel": 0.8313
+     },
+     {
+      "tranche": "80–85",
+      "n": 165,
+      "annonce": 0.8245,
+      "reel": 0.8242
+     },
+     {
+      "tranche": "85–90",
+      "n": 121,
+      "annonce": 0.8734,
+      "reel": 0.9256
+     },
+     {
+      "tranche": "90–95",
+      "n": 79,
+      "annonce": 0.9256,
+      "reel": 0.962
+     },
+     {
+      "tranche": "95–100",
+      "n": 50,
+      "annonce": 0.9689,
+      "reel": 1.0
+     }
+    ]
+   },
+   "WTA": {
+    "n": 5724,
+    "vainqueurs_trouves": 0.6819,
+    "log_loss": 0.59115,
+    "brier": 0.20372,
+    "favorite_annoncee": 0.6655,
+    "favorite_reelle": 0.6819,
+    "ecart": 0.0163,
+    "calibration": [
+     {
+      "tranche": "50–55",
+      "n": 1022,
+      "annonce": 0.5249,
+      "reel": 0.5528
+     },
+     {
+      "tranche": "55–60",
+      "n": 1012,
+      "annonce": 0.5751,
+      "reel": 0.583
+     },
+     {
+      "tranche": "60–65",
+      "n": 891,
+      "annonce": 0.6234,
+      "reel": 0.651
+     },
+     {
+      "tranche": "65–70",
+      "n": 735,
+      "annonce": 0.6738,
+      "reel": 0.6667
+     },
+     {
+      "tranche": "70–75",
+      "n": 676,
+      "annonce": 0.7235,
+      "reel": 0.7249
+     },
+     {
+      "tranche": "75–80",
+      "n": 535,
+      "annonce": 0.7731,
+      "reel": 0.8075
+     },
+     {
+      "tranche": "80–85",
+      "n": 375,
+      "annonce": 0.8225,
+      "reel": 0.8347
+     },
+     {
+      "tranche": "85–90",
+      "n": 276,
+      "annonce": 0.8725,
+      "reel": 0.8877
+     },
+     {
+      "tranche": "90–95",
+      "n": 151,
+      "annonce": 0.9218,
+      "reel": 0.9735
+     },
+     {
+      "tranche": "95–100",
+      "n": 51,
+      "annonce": 0.9648,
+      "reel": 1.0
+     }
+    ]
+   },
+   "CH": {
+    "n": 17216,
+    "vainqueurs_trouves": 0.6697,
+    "log_loss": 0.59891,
+    "brier": 0.20696,
+    "favorite_annoncee": 0.657,
+    "favorite_reelle": 0.6697,
+    "ecart": 0.0127,
+    "calibration": [
+     {
+      "tranche": "50–55",
+      "n": 3280,
+      "annonce": 0.5248,
+      "reel": 0.5168
+     },
+     {
+      "tranche": "55–60",
+      "n": 3169,
+      "annonce": 0.5748,
+      "reel": 0.5854
+     },
+     {
+      "tranche": "60–65",
+      "n": 2866,
+      "annonce": 0.6245,
+      "reel": 0.6438
+     },
+     {
+      "tranche": "65–70",
+      "n": 2354,
+      "annonce": 0.6739,
+      "reel": 0.6852
+     },
+     {
+      "tranche": "70–75",
+      "n": 1918,
+      "annonce": 0.724,
+      "reel": 0.7497
+     },
+     {
+      "tranche": "75–80",
+      "n": 1415,
+      "annonce": 0.7738,
+      "reel": 0.7951
+     },
+     {
+      "tranche": "80–85",
+      "n": 1039,
+      "annonce": 0.8236,
+      "reel": 0.8325
+     },
+     {
+      "tranche": "85–90",
+      "n": 686,
+      "annonce": 0.8734,
+      "reel": 0.9052
+     },
+     {
+      "tranche": "90–95",
+      "n": 404,
+      "annonce": 0.9211,
+      "reel": 0.9604
+     },
+     {
+      "tranche": "95–100",
+      "n": 85,
+      "annonce": 0.9618,
+      "reel": 1.0
+     }
+    ]
+   }
+  }
+ },
+ "verdict": "pas net : à suivre en direct, rien ne change"
+}
