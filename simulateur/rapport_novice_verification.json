@@ -1,0 +1,237 @@
+{
+ "genere_le": "2026-12-03T12:08:39+00:00",
+ "paquet": 654,
+ "nature": "étude seule : rien n'entre dans l'algo",
+ "regle": "LE 03/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée :\n  Base : z = logit(% Elo, part de la surface en place) + β_circuit · (nouveau_vainqueur − nouveau_perdant), β du signal\n  « changement de surface » en place (ATP −0,172 ; WTA −0,114 ; Challenger −0,171).\n  Novice = moins de 5 matchs sur la surface (surface connue). Deux groupes, jugés SÉPARÉMENT :\n    rode    : novice sur la surface mais au moins 30 matchs toutes surfaces (vrai effet « surface ») ;\n    nouveau : novice sur la surface et moins de 30 matchs au total (proche de ce que visent les signaux de\n              documentation déjà en place en Challenger).\n  CANDIDAT (par circuit et par groupe) : z' = z − δ · (x_vainqueur − x_perdant), x = 1 si le joueur est novice du groupe ;\n  δ dans {0 ; 0,05 ; … ; 1,5} (δ > 0 : malus contre le novice), appris sur 2018–2022 (meilleure log loss des matchs\n  concernés, x_v ≠ x_p), jugé UNE SEULE FOIS sur 2023 → mai 2026.\n  RETENU seulement si, à la fois : au moins 1 000 matchs concernés jugés ; gain de log loss ≥ 0,001 par match concerné ;\n  gain de plus de 2 erreurs types ; même sens dans l'autre sens (δ réappris sur 2023 → 2026 de même signe, appliqué à\n  2018–2022, y gagne aussi).\n  Publié aussi : favori annoncé / réel par cas (favori novice, outsider novice) avant et après correction, et le gain\n  sur TOUS les matchs du circuit.\n  Rien n'entre dans l'algo par ce paquet. Un groupe retenu est proposé à Lucas comme MODÈLE FANTÔME « novice sur la\n  surface » sur ce circuit : suivi en direct avec tous les signaux en place (simulation, documentation, âge, absence…)\n  et adopté seulement par la règle cumulée des fantômes (≥ 300 matchs concernés, gain − 2 erreurs types > 0).\nAucune cote, aucun nom : seuls des comptes, des taux et des log loss.",
+ "part_surface_en_place": 0.3,
+ "matchs_rejoues": 115670,
+ "itf_hommes_dans_le_rejeu": 57230,
+ "resultats": {
+  "ATP": {
+   "rode": {
+    "delta": 0.0,
+    "lecture": "aucun malus",
+    "concernes_appris": 120,
+    "jugement": {
+     "matchs": 97,
+     "gain": 0.0,
+     "erreur_type": 0.0
+    },
+    "gain_tous_les_matchs_juges": 0.0,
+    "sens_inverse": {
+     "delta": 0.2,
+     "gain_sur_2018_2022": {
+      "matchs": 120,
+      "gain": -0.00893,
+      "erreur_type": 0.00863
+     }
+    },
+    "calibration_2023_2026": {
+     "favori_novice": {
+      "matchs": 17,
+      "favori_annonce_pct": 66.7,
+      "favori_corrige_pct": 66.7,
+      "favori_reel_pct": 64.7
+     },
+     "outsider_novice": {
+      "matchs": 80,
+      "favori_annonce_pct": 69.6,
+      "favori_corrige_pct": 69.6,
+      "favori_reel_pct": 73.8
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "aucun malus choisi sur 2018–2022 (δ = 0)",
+     "moins de 1000 matchs concernés jugés (97)"
+    ]
+   },
+   "nouveau": {
+    "delta": 0.65,
+    "lecture": "malus contre le novice",
+    "concernes_appris": 59,
+    "jugement": {
+     "matchs": 26,
+     "gain": 0.03448,
+     "erreur_type": 0.03383
+    },
+    "gain_tous_les_matchs_juges": 9.7e-05,
+    "sens_inverse": {
+     "delta": 0.8,
+     "gain_sur_2018_2022": {
+      "matchs": 59,
+      "gain": 0.02439,
+      "erreur_type": 0.03766
+     }
+    },
+    "calibration_2023_2026": {
+     "favori_novice": {
+      "matchs": 0
+     },
+     "outsider_novice": {
+      "matchs": 26,
+      "favori_annonce_pct": 78.9,
+      "favori_corrige_pct": 86.9,
+      "favori_reel_pct": 88.5
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "moins de 1000 matchs concernés jugés (26)"
+    ]
+   }
+  },
+  "WTA": {
+   "rode": {
+    "delta": 0.3,
+    "lecture": "malus contre le novice",
+    "concernes_appris": 106,
+    "jugement": {
+     "matchs": 61,
+     "gain": -0.03993,
+     "erreur_type": 0.01865
+    },
+    "gain_tous_les_matchs_juges": -0.000276,
+    "sens_inverse": {
+     "delta": 0.0,
+     "gain_sur_2018_2022": {
+      "matchs": 106,
+      "gain": 0.0,
+      "erreur_type": 0.0
+     }
+    },
+    "calibration_2023_2026": {
+     "favori_novice": {
+      "matchs": 17,
+      "favori_annonce_pct": 62.5,
+      "favori_corrige_pct": 55.6,
+      "favori_reel_pct": 58.8
+     },
+     "outsider_novice": {
+      "matchs": 44,
+      "favori_annonce_pct": 72.6,
+      "favori_corrige_pct": 77.9,
+      "favori_reel_pct": 56.8
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "moins de 1000 matchs concernés jugés (61)"
+    ]
+   },
+   "nouveau": {
+    "delta": 1.5,
+    "lecture": "malus contre le novice",
+    "concernes_appris": 8,
+    "jugement": {
+     "matchs": 10,
+     "gain": -0.0101,
+     "erreur_type": 0.16332
+    },
+    "gain_tous_les_matchs_juges": -1.1e-05,
+    "sens_inverse": {
+     "delta": 0.65,
+     "gain_sur_2018_2022": {
+      "matchs": 8,
+      "gain": 0.05997,
+      "erreur_type": 0.02211
+     }
+    },
+    "calibration_2023_2026": {
+     "favori_novice": {
+      "matchs": 2,
+      "favori_annonce_pct": 80.6,
+      "favori_corrige_pct": 51.7,
+      "favori_reel_pct": 50.0
+     },
+     "outsider_novice": {
+      "matchs": 8,
+      "favori_annonce_pct": 86.8,
+      "favori_corrige_pct": 96.6,
+      "favori_reel_pct": 87.5
+     }
+    },
+    "bord_de_grille": true,
+    "retenu": false,
+    "raisons": [
+     "moins de 1000 matchs concernés jugés (10)"
+    ]
+   }
+  },
+  "CH": {
+   "rode": {
+    "delta": 0.05,
+    "lecture": "malus contre le novice",
+    "concernes_appris": 722,
+    "jugement": {
+     "matchs": 828,
+     "gain": 0.00179,
+     "erreur_type": 0.00078
+    },
+    "gain_tous_les_matchs_juges": 4e-05,
+    "sens_inverse": {
+     "delta": 0.2,
+     "gain_sur_2018_2022": {
+      "matchs": 722,
+      "gain": -0.00203,
+      "erreur_type": 0.00348
+     }
+    },
+    "calibration_2023_2026": {
+     "favori_novice": {
+      "matchs": 289,
+      "favori_annonce_pct": 62.0,
+      "favori_corrige_pct": 60.8,
+      "favori_reel_pct": 59.5
+     },
+     "outsider_novice": {
+      "matchs": 539,
+      "favori_annonce_pct": 67.2,
+      "favori_corrige_pct": 68.2,
+      "favori_reel_pct": 72.2
+     }
+    },
+    "retenu": false,
+    "raisons": [
+     "moins de 1000 matchs concernés jugés (828)"
+    ]
+   },
+   "nouveau": {
+    "delta": 0.65,
+    "lecture": "malus contre le novice",
+    "concernes_appris": 4170,
+    "jugement": {
+     "matchs": 2551,
+     "gain": 0.03067,
+     "erreur_type": 0.00528
+    },
+    "gain_tous_les_matchs_juges": 0.002092,
+    "sens_inverse": {
+     "delta": 0.6,
+     "gain_sur_2018_2022": {
+      "matchs": 4170,
+      "gain": 0.03884,
+      "erreur_type": 0.00387
+     }
+    },
+    "calibration_2023_2026": {
+     "favori_novice": {
+      "matchs": 383,
+      "favori_annonce_pct": 59.9,
+      "favori_corrige_pct": 44.3,
+      "favori_reel_pct": 41.0
+     },
+     "outsider_novice": {
+      "matchs": 2168,
+      "favori_annonce_pct": 71.2,
+      "favori_corrige_pct": 82.0,
+      "favori_reel_pct": 80.4
+     }
+    },
+    "retenu": true,
+    "raisons": []
+   }
+  }
+ },
+ "verdict": "proposé à Lucas comme modèle fantôme : Challenger nouveau (δ = 0.65)"
+}
