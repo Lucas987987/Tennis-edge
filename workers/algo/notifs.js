@@ -17,7 +17,8 @@
 //  • garde-fous : 80 notifications par compte et par jour ; un break n'est annoncé que si exactement un jeu a été joué
 //    depuis la minute précédente ET que le serveur a changé (sinon la donnée est douteuse : rien) ; jamais de break
 //    dans un jeu décisif ; un match déjà avancé quand on le découvre n'a pas de « début ».
-// Rien n'est envoyé hors abonnés Plus. Aucune cote. Le journal n'écrit ni adresse ni clé.
+// Rien n'est envoyé hors abonnés Plus, SAUF (642, Lucas : « notifications gratuites pour les matchs du jour ») le message
+// du matin des matchs offerts du jour, pour tout compte confirmé qui a activé les notifications. Aucune cote. Le journal n'écrit ni adresse ni clé.
 // Retrait : retirer le cron « * * * * * » de wrangler.toml (plus aucun envoi) ; les appareils restent enregistrés.
 import { lire, ecrire, abonne } from './comptes.js';
 import { pctDirect } from './moteur.js';   // 511 : le % en direct de la page, dans la notification de fin de set
@@ -136,13 +137,14 @@ export async function routePush(env, u, b, rep) {
     await ecrire(env, u); await suivreCompte(env, u.id, u);
     return rep({ ok: true, appareils: u.push.length });
   }
-  if (!abonne(u)) return rep({ ok: false, erreur: 'plus' }, 403);
+  if (!abonne(u) && !u.verifie) return rep({ ok: false, erreur: 'confirmation' }, 403);   // 642 : comptes gratuits confirmés aussi
+  const T_ = TXT[u.lang === 'en' ? 'en' : 'fr'];
   if (b.appareil) {
     if (!appareilValide(b.appareil)) return rep({ ok: false, erreur: 'requete' }, 400);
     const a = { e: String(b.appareil.endpoint), k: b.appareil.keys.p256dh, s: b.appareil.keys.auth, le: new Date().toISOString() };
     u.push = [a, ...u.push.filter((x) => x.e !== a.e)].slice(0, MAX_APPAREILS);
     await ecrire(env, u); await suivreCompte(env, u.id, u);
-    const code = await envoyerPush(env, a, { titre: TXT[u.lang === 'en' ? 'en' : 'fr'].pret_t, texte: TXT[u.lang === 'en' ? 'en' : 'fr'].pret, url: '/', tag: 'gsa-pret' });
+    const code = await envoyerPush(env, a, { titre: T_.pret_t, texte: abonne(u) ? T_.pret : T_.pret_libre, url: '/', tag: 'gsa-pret' });
     return rep({ ok: true, appareils: u.push.length, envoi: code });
   }
   if (b.essai) {
@@ -155,7 +157,11 @@ export async function routePush(env, u, b, rep) {
 
 // ------------------------------------------------------------------ textes
 export const TXT = {
-  fr: { pret_t: 'Game Set Algo', pret: 'Notifications activées : tu seras prévenu pour tes favoris.', essai: 'Test réussi : les notifications arrivent bien.',
+  fr: { pret_t: 'Game Set Algo', pret: 'Notifications activées : tes favoris, et chaque matin les matchs offerts du jour.',
+    pret_libre: 'Notifications activées : chaque matin, les matchs offerts du jour.',   // 642
+    off_t: (n) => (n > 1 ? `🎁 Les ${n} matchs offerts du jour` : '🎁 Le match offert du jour'),
+    off: (L) => L.join(' · ') + '. Le % de l\'algo est ouvert à tous.',
+    off_ligne: (m, h) => `${m.home} – ${m.away} à ${h}`, essai: 'Test réussi : les notifications arrivent bien.',
     matin_t: '⭐ Tes favoris jouent aujourd\'hui', matin: (L) => L.join(' · ') + '. Le pronostic de l\'algo est en ligne.',
     ligne: (j, h, adv) => `${j} à ${h} contre ${adv}`,
     debut: (m) => `C'est parti : ${m.home} – ${m.away}`, debut_t: '▶️ Début du match',
@@ -165,7 +171,11 @@ export const TXT = {
     fin: (sc, algo) => `${sc}. ${algo}`,
     algo_ok: (j, p) => `L'algo le donnait gagnant à ${p} % ✅`, algo_ko: (j, p) => `L'algo donnait ${j} à ${p} % ❌`,
     direct: (j, p) => `L'algo donne maintenant ${j} gagnant à ${p} %` },
-  en: { pret_t: 'Game Set Algo', pret: 'Notifications on: you will hear about your favourites.', essai: 'Test passed: notifications arrive.',
+  en: { pret_t: 'Game Set Algo', pret: 'Notifications on: your favourites, and every morning the free matches of the day.',
+    pret_libre: 'Notifications on: every morning, the free matches of the day.',   // 642
+    off_t: (n) => (n > 1 ? `🎁 Today's ${n} free matches` : "🎁 Today's free match"),
+    off: (L) => L.join(' · ') + ". The algo's % is open to everyone.",
+    off_ligne: (m, h) => `${m.home} – ${m.away} at ${h}`, essai: 'Test passed: notifications arrive.',
     matin_t: '⭐ Your favourites play today', matin: (L) => L.join(' · ') + '. The algo\'s forecast is online.',
     ligne: (j, h, adv) => `${j} at ${h} vs ${adv}`,
     debut: (m) => `Under way: ${m.home} – ${m.away}`, debut_t: '▶️ Match started',
@@ -310,10 +320,11 @@ async function distribuer(env, I, etat, envois, ttl, journal) {
     if ((etat.compte.n[id] || 0) >= MAX_PAR_JOUR) continue;
     if (!comptes.has(id)) comptes.set(id, await lire(env, id));
     const u = comptes.get(id);
-    if (!u || !abonne(u) || !Array.isArray(u.push) || !u.push.length) continue;
+    if (!u || (!abonne(u) && !(msg.libre && u.verifie)) || !Array.isArray(u.push) || !u.push.length) continue;   // 642 : libre = matchs offerts
     const morts = [];
+    const { libre: _l, ...envoi } = msg;
     for (const a of u.push) {
-      const code = await envoyerPush(env, a, msg, ttl);
+      const code = await envoyerPush(env, a, envoi, ttl);
       if (code === 404 || code === 410) morts.push(a.e);
       else if (code >= 200 && code < 300) n++;
     }
@@ -395,6 +406,42 @@ export async function notifsMatin(env, maintenant = Date.now()) {
     if (L.length) envois.push({ id, msg: { titre: T.matin_t, texte: T.matin(L.slice(0, 6)) + (L.length > 6 ? ` (+${L.length - 6})` : ''), url: '/', tag: 'gsa-matin' } });
   }
   etat.matin = jour;
+  const n = envois.length ? await distribuer(env, I, etat, envois, 6 * 3600) : 0;
+  await env.COFFRE.put(ETAT_R2, JSON.stringify(etat));
+  return { envoyes: n, prevus: envois.length };
+}
+
+// ------------------------------------------------------------------ 642 : les matchs offerts du jour, à tous
+// Une fois par jour (heure de Paris, de 8 h à 13 h, cron horaire), dès que le match du jour du jour est publié : le match
+// du jour et le second match offert (site.json), avec leur heure. Pour tout compte qui a un appareil : Plus, ou gratuit
+// confirmé. Les matchs déjà commencés ne sont pas annoncés.
+const heureDeParis = (t) => Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Paris' }).format(new Date(t)));
+const jourDeParis = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+export async function notifsOfferts(env, maintenant = Date.now()) {
+  if (!env.COFFRE) return { envoyes: 0 };
+  const h = heureDeParis(maintenant);
+  if (h < 8 || h > 13) return { envoyes: 0, heure: true };
+  const jour = jourDeParis(maintenant);
+  const { doc: I } = await lireJson(env, INDEX_R2);
+  if (!I || !I.u || !Object.keys(I.u).length) return { envoyes: 0, rien: true };
+  const { doc: e0 } = await lireJson(env, ETAT_R2);
+  const etat = e0 || {};
+  if (etat.offerts === jour) return { envoyes: 0, deja: true };
+  const { doc: site } = await lireJson(env, 'site/algo/site.json');
+  const mdj = site && site.match_du_jour;
+  if (!mdj || mdj.jour !== jour) return { envoyes: 0, attente: true };            // pas encore choisi : l'heure suivante
+  const ms = [mdj, site.match_offert].filter((x) => x && x.uid && x.jour === jour)
+    .map((x) => (site.matchs || []).find((m) => m.uid === x.uid)).filter((m) => m && Number.isFinite(t0(m)) && t0(m) > maintenant)
+    .sort((a, b) => t0(a) - t0(b));
+  etat.offerts = jour;
+  const envois = [];
+  if (ms.length) {
+    for (const [id, e] of Object.entries(I.u)) {
+      const T = TXT[e.lang] || TXT.fr;
+      envois.push({ id, msg: { titre: T.off_t(ms.length), texte: T.off(ms.map((m) => T.off_ligne(m, heureParis(m.debut_utc || t0(m), e.lang)))),
+        url: '/', tag: 'gsa-offerts', libre: true } });
+    }
+  }
   const n = envois.length ? await distribuer(env, I, etat, envois, 6 * 3600) : 0;
   await env.COFFRE.put(ETAT_R2, JSON.stringify(etat));
   return { envoyes: n, prevus: envois.length };

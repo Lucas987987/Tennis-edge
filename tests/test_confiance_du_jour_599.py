@@ -153,3 +153,24 @@ def test_609_victoire_sans_les_cas_algo_au_dessus_de_pinnacle():
     assert [x['uid'] for x in C] == ['bas']                       # 66,5 % > Pinnacle : écarté ; 58 % ≤ Pinnacle : gardé
     src = open(os.path.join(R, 'simulateur', 'selection_du_jour.py'), encoding='utf-8').read()
     assert "if pf > q:" in src and "L'ÉTUDE A TRANCHÉ" in src
+
+
+def test_filtres_victoire_644():
+    """644 : la rubrique Victoire vide dit combien de matchs chaque filtre a écartés."""
+    k = {}
+    SD.candidats_victoire([], None, {}, compte=k)
+    assert k == {'matchs': 0}
+    assert SD.filtres_txt(k).startswith('Aucun match éligible')
+    t = SD.filtres_txt({'matchs': 12, 'sans_cote': 7, 'algo_dessus': 3, 'hors_bande': 2})
+    assert t == "12 matchs éligibles : 7 sans cote Pinnacle, 3 l'algo au-dessus de Pinnacle, 2 cote hors 1,50–2,00."
+    assert SD.filtres_txt({'matchs': 1}) == '1 match éligible : aucun écarté.'
+    R_ = SD.Reussite()
+    for i in range(100):
+        R_.ajouter('victoire', 'CH', 0.67, i < 64)
+        R_.ajouter('victoire', 'CH', 0.57, i < 60)
+    clo = {'haut': {'commence_time': '2026-12-01T14:00:00Z', 'home': 'haut A', 'away': 'haut B', 'history': [{'home': 1.62, 'away': 2.45}]}}
+    M = [{'uid': u, 'home': u + ' A', 'away': u + ' B', 'p_home': p, 'circuit': 'CH', 'tournoi': 'T', 'debut_utc': '2026-12-01T14:00:00+00:00'}
+         for u, p in (('haut', 0.665), ('sans', 0.58))]
+    k = {}
+    assert SD.candidats_victoire(M, R_, SD.index_pinnacle(clo), compte=k) == []
+    assert k == {'matchs': 2, 'algo_dessus': 1, 'sans_cote': 1}

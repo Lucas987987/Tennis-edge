@@ -32,7 +32,7 @@ def test_a_venir_jamais_de_pourcentage():
 def test_pages_avec_image_et_bouton():
     t = lire('scripts/pages_seo.py')
     assert 'content="{SITE}{e(image or \'/partage.png\')}"' in t and 'summary_large_image' in t
-    assert t.count('{bouton_partage(L)}') == 6             # + la page Grand Chelem (540) ; + face-à-face (550) ; + tableaux simulés (639) and '{PARTAGE_JS}' in t
+    assert t.count('{bouton_partage(L)}') == 8             # + la page Grand Chelem (540) ; + face-à-face (550) ; + tableaux simulés (639) ; + du jour, justesse (642) and '{PARTAGE_JS}' in t
     assert "image=S.images.get((L, m['uid']))" in t
     assert 'scripts/images_partage.py' in lire('.github/workflows/pages.yml')
 

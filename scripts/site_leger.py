@@ -26,7 +26,7 @@ INUTILES_HAUT = ('qualite_horodatages', 'styles_descriptifs_source', 'bilan_lign
 PLUS = ('bilan', 'bilan_30j', 'journal_changements', 'validation_fiabilite')
 APRES_DETAIL = ('ecarts', 'prevu')      # 573 : détail du bilan après match, chargé après le premier affichage
 # 23/11/2026 (paquet 380, Lucas) : sections internes (journal des changements, suivi de la fiabilité, données de service,
-# calibration) — jamais dans les fichiers des visiteurs ni des abonnés ; site_admin.json, servi au seul administrateur
+# rejeu) — jamais dans les fichiers des visiteurs ni des abonnés ; site_admin.json, servi au seul administrateur
 INTERNES = ('journal_changements', 'validation_fiabilite', 'desaccords', 'qualite_donnees', 'rejoue',
             'defaites_favoris')   # 581 : pourquoi le favori a perdu (Lucas : « pas en public »)
 # 581 : sections internes retirées AUSSI de la copie publique du dépôt (algo/donnees.json, version libre)
@@ -40,7 +40,7 @@ def libre(site, maintenant=None):
     23/11/2026 (paquet 390, Lucas : « un match commencé ne peut pas avoir toutes les statistiques affichées, juste le %
     de l'algo ») : un match déjà commencé garde en plus le % de l'algo (déjà public dans le bilan), rien d'autre."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
-    offert = ((site.get('match_du_jour') or {}).get('uid'))
+    offert = {x.get('uid') for x in (site.get('match_du_jour'), site.get('match_offert')) if isinstance(x, dict) and x.get('uid')}   # 642 : deux offerts
     out = dict(site)
     out.pop('apercu_plus', None)
     for k in HORS_DEPOT:
@@ -51,7 +51,7 @@ def libre(site, maintenant=None):
         if isinstance(m.get('p_home'), (int, float)) and commence(m, maintenant):
             r['p_home'] = m['p_home']
         return r
-    out['matchs'] = [m if m.get('uid') == offert else reduit(m) for m in site.get('matchs') or []]
+    out['matchs'] = [m if m.get('uid') in offert else reduit(m) for m in site.get('matchs') or []]
     out['acces'] = 'libre'
     return out
 
@@ -77,6 +77,8 @@ def decouper(doc):
         site['apres_match'] = {u: {k: v for k, v in b.items() if k not in APRES_DETAIL} if isinstance(b, dict) else b
                                for u, b in doc['apres_match'].items()}
         plus['apres_match'] = doc['apres_match']
+    # 03/12/2026 (paquet 643, Lucas : « le tableau de la calibration doit être public ») : annoncé contre réel, à tous
+    site['bilan_calibration'] = (doc.get('bilan') or {}).get('calibration') or []
     for kb in ('bilan', 'bilan_30j'):
         if isinstance(plus.get(kb), dict) and 'calibration' in plus[kb]:
             plus[kb] = {k: v for k, v in plus[kb].items() if k != 'calibration'}
