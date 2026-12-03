@@ -21,6 +21,8 @@
 <meta property="og:image" content="https://gamesetalgo.com/partage.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<!-- 656 (audit PageSpeed) : les polices du haut de page demandées tout de suite — le titre ne change plus de nombre de lignes quand elles arrivent -->
+<link rel="preload" href="polices/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="polices/barlow-400.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="polices/barlow-600.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="polices/bungee-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>/* 21/11/2026 (paquet 328) : polices servies par le site lui-même (workflow « Polices du site ») — aucune requête
    vers Google (adresse IP des visiteurs) ; tant qu'elles manquent, les polices de l'appareil prennent le relais */
 @font-face{font-family:"Bungee";font-weight:400;font-display:swap;src:url(polices/bungee-400.woff2) format("woff2")}
@@ -45,7 +47,7 @@
 }
 /* 07/11/2026 (paquet 217) — thème clair / sombre / auto. La borne de simulation, les cartes des joueurs, le terrain et les images X restent sombres dans les deux thèmes. */
 :root{--wv:255,255,255}
-html[data-theme="light"]{--bg:#F4F2FB;--bg2:#ECE8F8;--panel:#FFFFFF;--line:rgba(30,20,80,.14);--line2:rgba(30,20,80,.26);--ink:#1B1640;--dim:#5C5788;--p1:#0A7FA3;--p2:#C21F78;--ball:#6F9500;--ok:#0E8A57;--ko:#C92A4D;--wv:30,20,80;color-scheme:light}
+html[data-theme="light"]{--bg:#F4F2FB;--bg2:#ECE8F8;--panel:#FFFFFF;--line:rgba(30,20,80,.14);--line2:rgba(30,20,80,.26);--ink:#1B1640;--dim:#5C5788;--p1:#08718F;--p2:#C21F78;--ball:#6F9500;--ok:#0B7A4C;--ko:#C92A4D;--wv:30,20,80;color-scheme:light}
 html[data-theme="light"] body{background:radial-gradient(900px 520px at 50% -120px,#DAD1FB 0%,transparent 70%),var(--bg)}
 
 html[data-theme="light"] .panel{box-shadow:0 6px 22px rgba(40,20,120,.08)}
@@ -63,7 +65,7 @@ header.top{flex-wrap:wrap}.reglages{flex-wrap:wrap;justify-content:flex-end}
 .tiroir[open]>summary .tc{transform:rotate(90deg)}
 .tiroir:has(>[hidden]){display:none}
 .tiroir>.panel{border:0;background:none;box-shadow:none;border-radius:0;margin:0}
-.tiroir>.panel>h3:first-child{display:none}
+.tiroir>.panel>h3:first-child{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .tiroir>.duo{padding:0 8px 8px}
 .tir-tout{margin:0;text-align:right}
 @media (prefers-reduced-motion:reduce){.tiroir>summary .tc{transition:none}}
@@ -85,7 +87,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:12p
 .reglages{display:flex;gap:8px;align-items:center}
 .seg{display:flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden}
 .seg button{border:0;background:none;padding:6px 12px;cursor:pointer;font-weight:600;font-size:.85rem;color:var(--dim)}
-.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.seg button[aria-pressed="true"],.seg button[role="tab"][aria-selected="true"]{background:var(--ink);color:var(--bg)}
 .ico{border:1px solid var(--line2);background:none;border-radius:999px;width:36px;height:34px;cursor:pointer;display:grid;place-items:center}
 .ico svg{width:18px;height:18px}
 .lede{font-size:1.06rem;color:var(--dim);max-width:62ch;margin:6px 0 26px}
@@ -199,7 +201,7 @@ table.sheet thead th.c1{color:var(--p1)} table.sheet thead th.c2{color:var(--p2)
 .filtres{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 8px}
 .filtres input{flex:1 1 240px;min-height:44px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);color:var(--ink);padding:10px 12px;font:inherit}
 .filtres input::placeholder{color:var(--dim)}
-.rt{margin-top:12px;padding:12px 14px;border:1px solid rgba(212,255,58,.3);border-radius:14px;background:rgba(212,255,58,.04)}.rt h4{margin:0 0 6px;font-family:var(--cond);font-size:1.05rem}.rt p{margin:0;font-size:.9rem;line-height:1.4}.rt .rt-v{display:flex;align-items:baseline;gap:8px;margin:4px 0}.rt .rt-v b{font-family:var(--cond);font-size:2.2rem;line-height:1;color:var(--ball)}.rt .rt-v span{color:var(--dim);font-size:.85rem}.rt-j{position:relative;height:10px;border-radius:5px;background:rgba(var(--wv),.08);margin:6px 0 4px}.rt-j i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:rgba(212,255,58,.55)}.rt-j u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px;text-decoration:none}.rt-leg{display:flex;justify-content:space-between;gap:8px;color:var(--dim);font-size:.75rem}.rt .aide{margin-top:8px;font-size:.78rem;color:var(--dim)}.mk-vu{margin:0 0 6px 8px;font-size:.76rem;color:var(--dim)}html[data-theme="light"] .rt{border-color:rgba(111,149,0,.4);background:rgba(111,149,0,.05)}html[data-theme="light"] .rt-j i{background:rgba(111,149,0,.45)}
+.rt{margin-top:12px;padding:12px 14px;border:1px solid rgba(212,255,58,.3);border-radius:14px;background:rgba(212,255,58,.04)}.rt h4,.rt h3{margin:0 0 6px;font-family:var(--cond);font-size:1.05rem}.rt p{margin:0;font-size:.9rem;line-height:1.4}.rt .rt-v{display:flex;align-items:baseline;gap:8px;margin:4px 0}.rt .rt-v b{font-family:var(--cond);font-size:2.2rem;line-height:1;color:var(--ball)}.rt .rt-v span{color:var(--dim);font-size:.85rem}.rt-j{position:relative;height:10px;border-radius:5px;background:rgba(var(--wv),.08);margin:6px 0 4px}.rt-j i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:rgba(212,255,58,.55)}.rt-j u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px;text-decoration:none}.rt-leg{display:flex;justify-content:space-between;gap:8px;color:var(--dim);font-size:.75rem}.rt .aide{margin-top:8px;font-size:.78rem;color:var(--dim)}.mk-vu{margin:0 0 6px 8px;font-size:.76rem;color:var(--dim)}html[data-theme="light"] .rt{border-color:rgba(111,149,0,.4);background:rgba(111,149,0,.05)}html[data-theme="light"] .rt-j i{background:rgba(111,149,0,.45)}
 .bt-l{display:grid;grid-template-columns:76px minmax(0,1fr) 56px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.bt-l.peu{opacity:.55}.bt-l .tr{font-family:var(--cond);font-weight:600}.bt-l b{font-family:var(--cond);color:var(--ball)}.bt-l .n{text-align:right;color:var(--dim);font-size:.85rem}.bt-l.tete{color:var(--dim);font-size:.78rem}
 /* 426 : libellé à côté du choix, même hauteur que la recherche et les circuits ; seul sur sa ligne au téléphone */
 .live-match.plein{position:fixed;inset:0;z-index:9999;margin:0;border-radius:0;border:0;background:#0E0A24;color:#F4F1FF;overflow:hidden;padding:0}
@@ -220,6 +222,7 @@ html.pe-ouvert,html.pe-ouvert body{overflow:hidden}
 .seg.statuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;margin:0 0 12px}.seg.statuts button{min-height:46px;font-weight:700;padding:6px 4px}   /* 634 */
 .seg.statuts button[data-statut="live"] .n-live{color:#ff4d5e}.list li.jour-l{padding:14px 14px 6px;font-size:.82rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);border-top:0;background:none}
 .badge.offert{background:rgba(212,255,58,.18);color:inherit}
+#mdj-zone:empty{min-height:245px}@media (min-width:761px){#mdj-zone:empty{min-height:1000px}}   /* 656 : place du match du jour réservée avant les données (CLS) */
 .mdj-compact{padding:16px}.mdj-compact .ctx{margin:0 0 8px;color:var(--dim);font-size:.9rem}.mdj-compact .ligne{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:1.15rem;margin:2px 0}
 .mdj-compact .ligne b{font-size:1.5rem}.mdj-compact .ligne.l1 b{color:var(--p1)}.mdj-compact .ligne.l2 b{color:var(--p2)}.mdj-compact .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.mdj-compact .actions .btn{flex:1 1 140px;text-align:center}
 .compte{min-height:1.5em;margin:0 0 8px;color:var(--dim);font-size:.9rem}
@@ -325,6 +328,7 @@ svg.curve{width:100%;height:auto;display:block}
 /* 23/11/2026 (paquet 377) — comptes et accès Plus */
 a.compte-b{color:inherit;text-decoration:none}
 .lien-joueur{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px}.lien-joueur::after{content:'';width:6px;height:6px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);opacity:.4;flex:none;transition:opacity .15s,transform .15s}.lien-joueur:hover::after,.lien-joueur:focus-visible::after{opacity:.9;transform:translateX(2px) rotate(45deg)}
+#b-compte[hidden]{display:inline-block;visibility:hidden}   /* 656 : place réservée, la ligne ne bouge plus quand le bouton apparaît */
 .compte-b{border:1px solid var(--line2);background:rgba(var(--wv),.06);border-radius:999px;padding:7px 12px;cursor:pointer;font-weight:600;font-size:.85rem;white-space:nowrap}
 .compte-b.plus{border-color:var(--ball)}
 .compte-fond{position:fixed;inset:0;background:rgba(5,3,18,.72);display:grid;place-items:center;z-index:9000;padding:16px}
@@ -577,7 +581,7 @@ body.video .film .g3d-cv{width:100cqw;height:var(--vue);aspect-ratio:auto;max-he
 .pq-grille{display:grid;gap:10px}@media(min-width:640px){.pq-grille{grid-template-columns:1fr 1fr}}
 .pq{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;position:relative;overflow:hidden}
 .pq:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,var(--p1))}
-.pq b{display:block;font-family:var(--cond);font-size:1.15rem;margin-bottom:4px;color:var(--c,var(--p1))}.pq p{margin:0;font-size:.95rem;color:var(--dim)}
+.pq b{display:block;font-family:var(--cond);font-size:1.15rem;margin-bottom:4px;color:var(--c,var(--p1))}html[data-theme="light"] .pq b{color:color-mix(in srgb,var(--c,var(--p1)) 78%,#000)}html[data-theme="light"] .atouts-band .fin{color:#557200}.pq p{margin:0;font-size:.95rem;color:var(--dim)}
 html[data-theme="light"] .pq{box-shadow:0 6px 22px rgba(40,20,120,.07)}#pq-lien{text-decoration:none;display:inline-block}
 .panel.qa .qa-th{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;margin-top:10px}.panel.qa .qa-t{border:1px solid var(--line2);background:transparent;color:inherit;border-radius:999px;padding:7px 4px;font-weight:600;font-size:.88rem;cursor:pointer;min-height:40px;white-space:nowrap}.panel.qa .qa-t.on{background:var(--ball,#D4FF3A);color:#141225;border-color:transparent}
 .panel.qa .qa-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.panel.qa .qa-m{border:1px solid var(--line2);background:transparent;color:inherit;border-radius:10px;padding:8px 6px;font-weight:600;font-size:.86rem;cursor:pointer;min-height:40px}.panel.qa .qa-m.on{background:var(--ink,#141225);color:var(--bg,#fff);border-color:transparent}.panel.qa .qa-live-etat{margin-top:8px;font-size:.84rem;color:var(--dim)}
@@ -882,33 +886,34 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
 <div class="page">
 <div class="wrap">
   <header class="top">
-    <div class="logo"><img class="b-mas" src="/mascotte/logo.svg" alt="" width="44" height="44">Game Set Algo <small data-t="marque"></small></div>
+    <div class="logo"><img class="b-mas" src="/mascotte/logo.svg" alt="" width="44" height="44">Game Set Algo <small data-t="marque">tennis</small></div>
     <div class="reglages">
-      <button type="button" class="compte-b" id="b-compte" hidden></button>
+      <button type="button" class="compte-b" id="b-compte" hidden>Se connecter</button>
       <a class="arena-nav tt-nav" href="/recherche" aria-label="Chercher un joueur / Find a player" title="Chercher un joueur / Find a player">🔍</a>   <!-- 549 : recherche de joueur (trois sports) -->
       <span class="menu-sports"><button type="button" class="arena-nav tt-nav" id="b-menu" aria-expanded="false" aria-controls="menu-sp" data-t="mn_btn">☰ Menu</button>   <!-- 617 -->
       <div class="menu-sp" id="menu-sp" hidden>
-        <a id="b-gc" href="/grand-chelem/open-australie-2027" data-t="gc_btn" hidden></a>   <!-- 560 : Open d'Australie 2027 -->
+        <a id="b-gc" href="/grand-chelem/open-australie-2027" data-t="gc_btn" hidden>🏆 Open d'Australie</a>   <!-- 560 : Open d'Australie 2027 -->
         <a href="/tennis-de-table" data-t="tt_btn">🏓 Tennis de table</a>
         <a href="/badminton" data-t="bad_btn">🏸 Badminton</a>   <!-- 528 -->
-        <a href="/jeux" data-t="mn_jeux">🎮 Les jeux d'Algo</a>
+        <a href="/jeux" data-t="mn_jeux">🎮 Les jeux d’Algo</a>
       </div></span>
-      <span class="arena-w"><a class="arena-nav" id="b-arena" href="/arena" data-t="arena_btn"></a></span>   <!-- 556 : l'Arena ouvre « Défie l'algo » -->
+      <span class="arena-w"><a class="arena-nav" id="b-arena" href="/arena" data-t="arena_btn">🏟️ Arena · Défie l'algo</a></span>   <!-- 556 : l'Arena ouvre « Défie l'algo » -->
       <button type="button" class="ico" id="b-regl" aria-expanded="false" aria-controls="menu-regl" aria-label="Réglages / Settings">⚙️</button>
       <div class="menu-regl" id="menu-regl" hidden>
-      <div class="mr-l"><span data-t="mr_son"></span><button type="button" class="ico" id="b-son" aria-pressed="false"></button></div>
-      <div class="mr-l"><span data-t="mr_langue"></span><div class="seg" role="group" aria-label="Langue / Language">
+      <div class="mr-l"><span data-t="mr_son">Son</span><button type="button" class="ico" id="b-son" aria-pressed="false"></button></div>
+      <div class="mr-l"><span data-t="mr_langue">Langue</span><div class="seg" role="group" aria-label="Langue / Language">
         <button type="button" data-lang="fr" aria-pressed="true">FR</button>
         <button type="button" data-lang="en" aria-pressed="false">EN</button>
       </div></div>
-      <div class="mr-l"><span data-t="mr_theme"></span><div class="seg" role="group" aria-label="Thème / Theme" id="seg-theme">
-        <button type="button" data-theme-v="auto" data-t="th_auto" aria-pressed="false"></button>
-        <button type="button" data-theme-v="light" data-t="th_clair" aria-pressed="true"></button>
-        <button type="button" data-theme-v="dark" data-t="th_sombre" aria-pressed="false"></button>
+      <div class="mr-l"><span data-t="mr_theme">Thème</span><div class="seg" role="group" aria-label="Thème / Theme" id="seg-theme">
+        <button type="button" data-theme-v="auto" data-t="th_auto" aria-pressed="false">Auto</button>
+        <button type="button" data-theme-v="light" data-t="th_clair" aria-pressed="true">Clair</button>
+        <button type="button" data-theme-v="dark" data-t="th_sombre" aria-pressed="false">Sombre</button>
       </div></div>
       </div>
     </div>
   </header>
+  <main id="contenu">
   <!-- 29/11/2026 (paquet 560, Lucas : « ce n'est pas top en haut de page, ça ne prend pas toute la largeur ; ajouter un
        bouton Open d'Australie 2027 ») : le haut de page en deux colonnes sur grand écran (le texte, puis les cartes Arena
        et Open d'Australie), l'un sous l'autre sur téléphone. -->
@@ -918,63 +923,63 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   <img class="mascotte mas-hero" src="/mascotte/hero.svg" alt="Algo, la mascotte de Game Set Algo" width="132" height="132">
   <h1 class="titre-seo" data-t="h1_titre">Pronostics tennis par algorithme : le % de victoire et le scénario complet de chaque match</h1>
   <p class="lede" data-t="lede">Chaque match est simulé 20 000 fois, point par point, par un algorithme indépendant. On publie son % de victoire et tous ses résultats — y compris quand il se trompe.</p>
-  <p class="lede-lien"><a href="methode.html" data-t="cm_lien" class="lien-methode"></a></p>
+  <p class="lede-lien"><a href="methode.html" data-t="cm_lien" class="lien-methode">Comment l’algo calcule ses % →</a></p>
   </div>
-  <div class="preuve" id="preuve" hidden>
-    <div class="pv-chiffres"><div><b id="pv-pct"></b><span id="pv-pct-l"></span></div><div><b id="pv-top"></b><span id="pv-top-l"></span></div></div>
-    <p class="pv-note" data-t="pv_note"></p>
-    <button type="button" class="btn go pv-cta" id="pv-cta"></button>
-    <a class="pv-lien lien-fiables" href="methode.html#fiables" data-t="pv_lien"></a>
+  <div class="preuve" id="preuve">
+    <div class="pv-chiffres"><div><b id="pv-pct">— %</b><span id="pv-pct-l">vainqueurs trouvés sur … matchs</span></div><div><b id="pv-top">— %</b><span id="pv-top-l">quand l’algo est le plus sûr (top 30 %)</span></div></div>
+    <p class="pv-note" data-t="pv_note">Tout est publié avant le match, scellé, défaites comprises.</p>
+    <button type="button" class="btn go pv-cta" id="pv-cta">Créer un compte · 3 jours offerts</button>
+    <a class="pv-lien lien-fiables" href="methode.html#fiables" data-t="pv_lien">Pourquoi nos % sont fiables →</a>
   </div>
   </div>
 
-  <a class="atouts-band" id="atouts-band" href="apropos.html" hidden></a>
+  <a class="atouts-band" id="atouts-band" href="apropos.html"><span>🎬 <b>Le scénario complet</b> de chaque match</span><span>🎾 <b>20 000</b> simulations par match</span><span>🔒 Publié avant le match, jamais retouché</span></a>
   <section id="mdj" aria-labelledby="mdj-h" style="margin-top:0">
-    <h2 id="mdj-h" data-t="mdj_titre"></h2>
-    <p class="sub" id="mdj-sous" data-t="mdj_sous"></p>
+    <h2 id="mdj-h" data-t="mdj_titre">Le match du jour</h2>
+    <p class="sub" id="mdj-sous" data-t="mdj_sous">Choisi par une règle fixe : la plus grosse affiche ATP/WTA du jour (somme des Elo), jamais selon la confiance de l'algo.</p>
     <button type="button" class="btn retour" id="retour-mdj" hidden></button>
     <div id="mdj-zone"></div>
     <div id="mdj-offert" hidden></div>   <!-- 642 : le second match offert -->
   </section>
   <div class="cartes-bas">   <!-- 617 : Arena, Open d'Australie et jeux, sous le match du jour -->
   <div class="hero-cartes">
-    <a class="hero-carte hc-arena" href="/arena"><img class="hc-mas" src="/mascotte/logo.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="hcb_arena"></b><small data-t="hc_arena_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a>
-    <div id="gc-lien" hidden><a class="hero-carte hc-gc" href="/grand-chelem/open-australie-2027"><img class="hc-mas" src="/mascotte/victoire.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="hcb_gc"></b><small data-t="hc_gc_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a></div>
-    <a class="hero-carte hc-jeux" href="/jeux"><img class="hc-mas" src="/mascotte/smash.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="hcb_jeux"></b><small data-t="hc_jeux_s"></small></span><span class="hc-f" aria-hidden="true">→</span></a>
+    <a class="hero-carte hc-arena" href="/arena"><img class="hc-mas" src="/mascotte/logo.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="hcb_arena">Arena · Défie l’algo</b><small data-t="hc_arena_s">5 matchs par jour : bats l’algo et gagne une semaine d’accès Plus. Gratuit.</small></span><span class="hc-f" aria-hidden="true">→</span></a>
+    <div id="gc-lien" hidden><a class="hero-carte hc-gc" href="/grand-chelem/open-australie-2027"><img class="hc-mas" src="/mascotte/victoire.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="hcb_gc">Open d’Australie</b><small data-t="hc_gc_s">Du 17 au 31 janvier à Melbourne : le % de l’algo pour chaque match</small></span><span class="hc-f" aria-hidden="true">→</span></a></div>
+    <a class="hero-carte hc-jeux" href="/jeux"><img class="hc-mas" src="/mascotte/smash.svg" alt="" width="54" height="54"><span class="hc-t"><b data-t="hcb_jeux">Les jeux d’Algo</b><small data-t="hc_jeux_s">« Plus ou moins ? » et « Algo Smash » : deux jeux gratuits, un classement du jour.</small></span><span class="hc-f" aria-hidden="true">→</span></a>
   </div>
   </div>
 
   <section id="confiance" aria-labelledby="cf-h" class="interne" hidden>
-    <h2 id="cf-h" data-t="cf_titre"></h2>
-    <p class="sub" data-t="cf_sous"></p>
+    <h2 id="cf-h" data-t="cf_titre">Confiance du jour</h2>
+    <p class="sub" data-t="cf_sous">Privé : visible par l’administrateur seulement. Mise à jour à chaque passage de l’algo.</p>
     <div class="panel" id="confiance-jour"></div>
   </section>
 
   <section aria-labelledby="list-h">
-    <h2 id="list-h" data-t="liste_titre"></h2>
-    <p class="sub" data-t="liste_sous"></p>
+    <h2 id="list-h" data-t="liste_titre">Tous les matchs</h2>
+    <p class="sub" data-t="liste_sous">Choisis une affiche pour ouvrir ses sets, scores, statistiques et sa simulation de 20 000 tirages. Heure de ton appareil.</p>
     <!-- 634 (Lucas, retour d'un utilisateur : « on ne trouve pas les matchs futurs ») : trois onglets clairs -->
     <div class="seg statuts" role="tablist" data-t-aria="statut_label">
-      <button type="button" role="tab" data-statut="venir" aria-pressed="true" aria-selected="true"></button>
-      <button type="button" role="tab" data-statut="live" aria-pressed="false" aria-selected="false"></button>
-      <button type="button" role="tab" data-statut="fini" aria-pressed="false" aria-selected="false"></button>
+      <button type="button" role="tab" data-statut="venir" aria-selected="true"></button>
+      <button type="button" role="tab" data-statut="live" aria-selected="false"></button>
+      <button type="button" role="tab" data-statut="fini" aria-selected="false"></button>
     </div>
     <div class="filtres">
-      <label class="sr-only" for="recherche" data-t="recherche_label"></label>
+      <label class="sr-only" for="recherche" data-t="recherche_label">Rechercher un match</label>
       <input type="search" id="recherche" autocomplete="off" data-t-placeholder="recherche_placeholder">
       <div class="seg circuits" role="group" aria-label="Circuit">
-        <button type="button" data-circuit="TOUS" aria-pressed="true" data-t="tous_circuits"></button>
+        <button type="button" data-circuit="TOUS" aria-pressed="true" data-t="tous_circuits">Tous</button>
         <button type="button" data-circuit="ATP" aria-pressed="false">ATP</button>
         <button type="button" data-circuit="WTA" aria-pressed="false">WTA</button>
         <button type="button" data-circuit="CH" aria-pressed="false">CH</button>
       </div>
-      <button type="button" class="fav-filtre" id="fav-filtre" aria-pressed="false" hidden data-t="fav_filtre"></button>
+      <button type="button" class="fav-filtre" id="fav-filtre" aria-pressed="false" hidden data-t="fav_filtre">⭐ Mes favoris</button>
       <button type="button" class="fav-filtre top-filtre" id="top-filtre" aria-pressed="false" hidden></button>
-      <div class="fiab-bloc"><span class="fiab-lab" data-t="fiab" aria-hidden="true"></span>
+      <div class="fiab-bloc"><span class="fiab-lab" data-t="fiab" aria-hidden="true">Fiabilité</span>
       <div class="seg fiab-filtre" role="group" data-t-aria="fiab_filtre_label">
-        <button type="button" data-fniv="TOUS" aria-pressed="true" data-t="fiab_toutes"></button>
-        <button type="button" data-fniv="normal" aria-pressed="false" data-t="niv_normal"></button>
-        <button type="button" data-fniv="fragile" aria-pressed="false" data-t="niv_fragile"></button>
+        <button type="button" data-fniv="TOUS" aria-pressed="true" data-t="fiab_toutes">Toutes</button>
+        <button type="button" data-fniv="normal" aria-pressed="false" data-t="niv_normal">Normal</button>
+        <button type="button" data-fniv="fragile" aria-pressed="false" data-t="niv_fragile">Fragile</button>
       </div></div>
     </div>
     <p class="compte" id="liste-compte" aria-live="polite"></p>
@@ -982,15 +987,15 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   </section>
 
   <section aria-labelledby="bilan-h">
-    <h2 id="bilan-h" data-t="bilan_titre"></h2>
+    <h2 id="bilan-h" data-t="bilan_titre">Tableau des scores</h2>
     <p class="sub" id="bilan-sous"></p>
     <div class="seg bilan-per" role="group" aria-label="Période" style="width:max-content;margin:0 0 8px" hidden>
       <button type="button" data-bp="tout" aria-pressed="true"></button>
-      <button type="button" data-bp="30" aria-pressed="false" data-t="bp_30"></button>
+      <button type="button" data-bp="30" aria-pressed="false" data-t="bp_30">30 derniers jours</button>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px">
     <div class="seg bilan-circ" role="group" aria-label="Circuit" style="width:max-content">
-      <button type="button" data-bc="TOUS" aria-pressed="true" data-t="tous_circuits"></button>
+      <button type="button" data-bc="TOUS" aria-pressed="true" data-t="tous_circuits">Tous</button>
       <button type="button" data-bc="ATP" aria-pressed="false">ATP</button>
       <button type="button" data-bc="WTA" aria-pressed="false">WTA</button>
       <button type="button" data-bc="CH" aria-pressed="false">Challenger</button>
@@ -998,7 +1003,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
     <button type="button" class="fav-filtre top-filtre" id="bilan-top-filtre" aria-pressed="false" hidden></button>
     </div>
     <div class="panel" id="bilan-facts"></div>
-    <p class="lien-fiab"><a href="methode.html#fiables" data-t="fiab_lien" class="lien-fiables"></a></p>
+    <p class="lien-fiab"><a href="methode.html#fiables" data-t="fiab_lien" class="lien-fiables">Pourquoi nos % sont fiables : calibration et score de Brier →</a></p>
     <div class="panel" style="margin-top:12px" id="bilan-top" hidden></div>
     <div class="panel" style="margin-top:12px" id="bilan-sceaux" hidden></div>
     <div class="panel" style="margin-top:12px" id="bilan-fiab" hidden></div>
@@ -1008,10 +1013,10 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   </section>
 
   <section aria-labelledby="fs-h">
-    <h2 id="fs-h" data-t="fs_titre"></h2>
-    <p class="sub" data-t="fs_sous"></p>
+    <h2 id="fs-h" data-t="fs_titre">Statistiques annoncées : ce qui s’est passé</h2>
+    <p class="sub" data-t="fs_sous">Pour chaque statistique, la part des cas où le réel est tombé dans la fourchette annoncée (80 % visés), et pour chaque événement, la part où l’issue annoncée est arrivée. Fiable : 70 à 90 % dans la fourchette, ou moins de 5 points d’écart entre annoncé et arrivé. Moins de 30 cas : rien à conclure.</p>
     <div class="seg fs-circ" role="group" aria-label="Circuit" style="width:max-content;margin:0 0 12px">
-      <button type="button" data-fc="TOUS" aria-pressed="true" data-t="tous_circuits"></button>
+      <button type="button" data-fc="TOUS" aria-pressed="true" data-t="tous_circuits">Tous</button>
       <button type="button" data-fc="ATP" aria-pressed="false">ATP</button>
       <button type="button" data-fc="WTA" aria-pressed="false">WTA</button>
       <button type="button" data-fc="CH" aria-pressed="false">Challenger</button>
@@ -1020,34 +1025,34 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   </section>
 
   <section aria-labelledby="journal-h" class="interne" hidden>
-    <h2 id="journal-h" data-t="jc_titre"></h2>
-    <p class="sub" data-t="jc_sous"></p>
+    <h2 id="journal-h" data-t="jc_titre">Journal des changements</h2>
+    <p class="sub" data-t="jc_sous">Ce qui a changé dans l’algo, quand, et ce que chaque changement a gagné au test. Les changements rejetés restent visibles.</p>
     <div class="panel" id="journal"></div>
   </section>
 
   <section aria-labelledby="suivi-h" class="interne" hidden>
-    <h2 id="suivi-h" data-t="suivi_titre"></h2>
+    <h2 id="suivi-h" data-t="suivi_titre">Nouvelle fiabilité : suivi prospectif</h2>
     <p class="sub" id="suivi-sous"></p>
     <div class="panel suivi" id="suivi-fiabilite"></div>
   </section>
 
   <section aria-labelledby="qualite-h" class="interne" hidden>
-    <h2 id="qualite-h" data-t="qualite_titre"></h2>
-    <p class="sub" data-t="qualite_sous"></p>
+    <h2 id="qualite-h" data-t="qualite_titre">Données de service et de retour</h2>
+    <p class="sub" data-t="qualite_sous">Audit du fichier de profils utilisé par la simulation. Les balles effectives tiennent compte de la pondération temporelle.</p>
     <div class="panel qualite" id="qualite-donnees"></div>
   </section>
 
   <section aria-labelledby="df-h" class="interne" hidden>
-    <h2 id="df-h" data-t="df_titre"></h2>
-    <p class="sub" data-t="df_sous"></p>
+    <h2 id="df-h" data-t="df_titre">Pourquoi le favori a perdu</h2>
+    <p class="sub" data-t="df_sous">Interne. Les 30 derniers jours : chaque défaite d’un favori de l’algo, avec ce que disent les chiffres du match. Rien de cela ne change le %.</p>
     <div class="panel suivi" id="defaites-favoris"></div>
   </section>
 
   <section aria-labelledby="calib-h">   <!-- 643 : calibration publique (Lucas) ; le rejeu reste interne -->
-    <h2 id="calib-h" data-t="calib_titre"></h2>
-    <p class="sub" data-t="calib_sous"></p>
+    <h2 id="calib-h" data-t="calib_titre">Calibration : annoncé contre réel</h2>
+    <p class="sub" data-t="calib_sous">Quand l'algo annonce 70 %, le joueur doit gagner environ 7 fois sur 10. Chaque match compte des deux côtés.</p>
     <div class="panel" id="calib"></div>
-    <p class="sub"><a id="calib-lien" href="/accuracy" data-t="calib_lien"></a></p>
+    <p class="sub"><a id="calib-lien" href="/accuracy" data-t="calib_lien">Le détail par circuit et par tranche du favori →</a></p>
     <p class="sub" style="margin-top:14px" id="rejoue-sous"></p>
     <div class="panel" id="calib-rejoue"></div>
   </section>
@@ -1059,32 +1064,33 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   </section>
 
   <section id="plus" aria-labelledby="plus-h">
-    <h2 id="plus-h" data-t="plus_titre"></h2>
+    <h2 id="plus-h" data-t="plus_titre">Accès Plus</h2>
     <div class="panel plus">
-      <p style="margin:0" data-t="plus_texte"></p>
+      <p style="margin:0" data-t="plus_texte">Un seul accès, tout compris : le tennis, le tennis de table et le badminton. Deux matchs restent offerts à tous, chaque jour.</p>
       <p class="plus-prix" id="plus-prix" hidden></p>
       <p class="plus-preuve" id="plus-preuve" hidden></p>
-      <p class="lien-fiab" style="margin:8px 0 0"><a href="methode.html#fiables" data-t="fiab_lien" class="lien-fiables"></a></p>
+      <p class="lien-fiab" style="margin:8px 0 0"><a href="methode.html#fiables" data-t="fiab_lien" class="lien-fiables">Pourquoi nos % sont fiables : calibration et score de Brier →</a></p>
       <div class="plus-comp-wrap"><table class="plus-comp" id="plus-comp"></table></div>
-      <p style="margin:10px 0 0"><button type="button" class="lien plus-ex" data-plus="mdj" data-t="plus_exemple"></button></p>
-      <span class="badge soon" id="plus-bientot" data-t="plus_bientot"></span>
-      <p class="plus-essai" id="plus-essai" data-t="plus_essai" style="margin:12px 0 0;color:var(--ok);font-weight:600"></p>
+      <p style="margin:10px 0 0"><button type="button" class="lien plus-ex" data-plus="mdj" data-t="plus_exemple">Voir un exemple : le match du jour, offert en entier</button></p>
+      <span class="badge soon" id="plus-bientot" data-t="plus_bientot">Paiement par virement · crée ton compte, puis fais ta demande d'abonnement ici.</span>
+      <p class="plus-essai" id="plus-essai" data-t="plus_essai" style="margin:12px 0 0;color:var(--ok);font-weight:600">Nouveau compte : 3 jours d’accès Plus offerts, sans carte bancaire.</p>
       <div id="plus-parrain"></div>   <!-- 621 : le parrainage, visible dans la section Plus pour un compte connecté -->
-      <p style="margin:12px 0 0"><button type="button" class="btn go" id="plus-compte" data-t="verrou_cta_compte"></button></p>
+      <p style="margin:12px 0 0"><button type="button" class="btn go" id="plus-compte" data-t="verrou_cta_compte">Créer un compte · 3 jours offerts</button></p>
       <div class="fondateurs" id="fondateurs" hidden>
-        <h3 style="margin:16px 0 6px" data-t="fd_titre"></h3>
-        <p style="margin:0" id="fd-texte" data-t="fd_texte"></p>
+        <h3 style="margin:16px 0 6px" data-t="fd_titre">Offre fondateurs</h3>
+        <p style="margin:0" id="fd-texte" data-t="fd_texte">Les 100 premiers comptes confirmés sont fondateurs, automatiquement : l'accès Plus à 9,99 € par mois, à vie, tant que chaque mois est renouvelé au plus tard 7 jours après la fin du précédent. Rien à réserver : crée ton compte et confirme ton adresse.</p>
         <div id="fd-etat" role="status" aria-live="polite"></div>
       </div>
     </div>
   </section>
 
+  </main>
   <footer>
-    <p id="installer" hidden><button type="button" class="btn" id="b-installer" data-t="pwa_installer"></button></p>
-    <p data-t="pied_methode"></p>
-    <p data-t="pied_jeu"></p>
+    <p id="installer" hidden><button type="button" class="btn" id="b-installer" data-t="pwa_installer">📲 Installer l'appli sur ce téléphone</button></p>
+    <p data-t="pied_methode">Méthode : simulation point par point à partir des statistiques de service et de retour de chaque joueur, combinée à un classement Elo par surface, apprise uniquement sur les matchs passés. L'algorithme n'utilise aucune cote de bookmaker.</p>
+    <p data-t="pied_jeu">Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).</p>
     <p id="maj"></p>
-    <p class="legal-liens"><a href="methode.html" data-t="cm_court" class="lien-methode"></a> · <a href="apropos.html" data-t="qs_court" class="lien-apropos"></a> · <a href="#mentions" data-t="lg_mentions"></a> · <a href="#confidentialite" data-t="lg_confid"></a> · <a href="#cgu" data-t="lg_cgu"></a> · <a href="#cgv" data-t="lg_cgv"></a> · <a href="/matchs" data-t="lg_matchs"></a> · <a href="/joueurs" data-t="lg_joueurs"></a> · <a href="/tournois" data-t="lg_tournois"></a> · <a href="/bilans" data-t="lg_bilans"></a> · <a href="/tennis-de-table" data-t="lg_tt"></a> · <a href="/badminton" data-t="lg_bad"></a></p>
+    <p class="legal-liens"><a href="methode.html" data-t="cm_court" class="lien-methode">Comment ça marche</a> · <a href="apropos.html" data-t="qs_court" class="lien-apropos">Notre projet</a> · <a href="#mentions" data-t="lg_mentions">Mentions légales</a> · <a href="#confidentialite" data-t="lg_confid">Confidentialité</a> · <a href="#cgu" data-t="lg_cgu">Conditions d'utilisation</a> · <a href="#cgv" data-t="lg_cgv">Conditions de vente</a> · <a href="/matchs" data-t="lg_matchs">Matchs analysés</a> · <a href="/joueurs" data-t="lg_joueurs">Joueurs</a> · <a href="/tournois" data-t="lg_tournois">Tournois</a> · <a href="/bilans" data-t="lg_bilans">Bilans de la semaine</a> · <a href="/tennis-de-table" data-t="lg_tt">Tennis de table</a> · <a href="/badminton" data-t="lg_bad">Badminton</a></p>
   </footer>
   <div id="legal" class="legal" hidden role="dialog" aria-modal="true"><div class="legal-boite"><button type="button" class="legal-x" aria-label="Fermer">×</button><div id="legal-txt"></div></div></div>
 </div>
@@ -1092,6 +1098,8 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
 
 <div id="video" aria-hidden="true"></div>
 
+<script>/* 03/12/2026 (paquet 656, audit PageSpeed) — visiteur anglophone : les textes fixes passent en anglais AVANT le premier affichage (la page arrive en français), sinon tout se décale quand le script principal les remplace. Même choix de langue que le script principal ; textes identiques à T.en (test). */
+(function(){try{var q=new URLSearchParams(location.search);var l=q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').toLowerCase().indexOf('fr')===0?'fr':'en'));if(l!=='en')return;var E={"arena_btn":"🏟️ Arena · Beat the algo","bad_btn":"🏸 Badminton","bilan_titre":"Scoreboard","bp_30":"Last 30 days","calib_lien":"Details by tour and by favourite band →","calib_sous":"When the algorithm says 70%, that player should win about 7 times out of 10. Each match counts from both sides.","calib_titre":"Calibration: forecast vs reality","cf_sous":"Private: admin only. Updated at every algorithm run.","cf_titre":"Confidence of the day","cm_court":"How it works","cm_lien":"How the algorithm gets its % →","df_sous":"Internal. Last 30 days: every defeat of an algo favourite, with what the match numbers say. None of this changes the %.","df_titre":"Why the favourite lost","fav_filtre":"⭐ My favourites","fd_texte":"The first 100 confirmed accounts are founders, automatically: Plus access at €9.99 a month, for life, as long as each month is renewed no later than 7 days after the previous one ends. Nothing to reserve: create your account and confirm your address.","fd_titre":"Founders offer","fiab":"Reliability","fiab_lien":"Why our % can be trusted: calibration and Brier score →","fiab_toutes":"All","fs_sous":"For each stat, the share of cases where the real value fell inside the announced range (80% targeted); for each event, the share where the announced outcome happened. Reliable: 70–90% inside the range, or under 5 points between announced and actual. Under 30 cases: no conclusion.","fs_titre":"Announced stats: what happened","gc_btn":"🏆 Australian Open","h1_titre":"Tennis predictions by algorithm: the win % and full scenario of every match","hc_arena_s":"5 matches a day: beat the algo and win a week of Plus access. Free.","hc_gc_s":"17–31 January in Melbourne: the algo’s % for every match","hc_jeux_s":"“Higher or lower?” and “Algo Smash”: two free games, one daily leaderboard.","hcb_arena":"Arena · Beat the algo","hcb_gc":"Australian Open","hcb_jeux":"Algo’s games","jc_sous":"What changed in the model, when, and what each change gained in testing. Rejected changes stay listed.","jc_titre":"Change log","lede":"Every match is simulated 20,000 times, point by point, by an independent algorithm. We publish its win probability and every result — including when it gets it wrong.","lg_bad":"Badminton","lg_bilans":"Weekly records","lg_cgu":"Terms of use","lg_cgv":"Terms of sale","lg_confid":"Privacy","lg_joueurs":"Players","lg_matchs":"Analysed matches","lg_mentions":"Legal notice","lg_tournois":"Tournaments","lg_tt":"Table tennis","liste_sous":"Pick a matchup to open its sets, scores, stats and 20,000-run simulation. Times in your device's time zone.","liste_titre":"All matches","marque":"tennis","mdj_sous":"Picked by a fixed rule: the day's biggest ATP/WTA matchup (sum of Elo ratings), never by how confident the algorithm is.","mdj_titre":"Match of the day","mn_btn":"☰ Menu","mn_jeux":"🎮 Algo’s games","mr_langue":"Language","mr_son":"Sound","mr_theme":"Theme","niv_fragile":"Fragile","niv_normal":"Normal","pied_jeu":"This site gives no betting advice. Sports betting is for adults only. Gambling carries risks: debt, isolation, addiction. In France, call 09 74 75 13 13 for help.","pied_methode":"Method: point-by-point simulation from each player's serve and return statistics, combined with a surface-specific Elo rating, trained only on past matches. The algorithm uses no bookmaker odds.","plus_bientot":"Payment by bank transfer · create your account, then request your subscription here.","plus_essai":"New account: 3 days of Plus access on us, no card needed.","plus_exemple":"See an example: the match of the day, free in full","plus_texte":"One access, everything included: tennis, table tennis and badminton. Two matches stay free for everyone, every day.","plus_titre":"Plus access","pv_lien":"Why our % can be trusted →","pv_note":"Everything is published before the match, sealed, misses included.","pwa_installer":"📲 Install the app on this phone","qs_court":"Our project","qualite_sous":"Audit of the player-profile file used by the simulation. Effective points include time weighting.","qualite_titre":"Serve and return data","recherche_label":"Search matches","suivi_titre":"New reliability: prospective tracking","th_auto":"Auto","th_clair":"Light","th_sombre":"Dark","tous_circuits":"All","tt_btn":"🏓 Table tennis","verrou_cta_compte":"Create an account · 3 days free","cp_btn":"Log in","pv_cta_ins":"Create an account · 3 days free","pv_top_l":"when the algo is most confident (top 30%)"};document.documentElement.lang='en';var n=document.querySelectorAll('[data-t]');for(var i=0;i<n.length;i++){var k=n[i].getAttribute('data-t');if(Object.prototype.hasOwnProperty.call(E,k))n[i].textContent=E[k];}var x=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};x('b-compte',E.cp_btn);x('pv-cta',E.pv_cta_ins);x('pv-top-l',E.pv_top_l);x('pv-pct-l','winners found over … matches');var b=document.getElementById('atouts-band');if(b)b.innerHTML='<span>🎬 <b>The full scenario</b> of every match</span><span>🎾 <b>20,000</b> simulations per match</span><span>🔒 Published before the match, never edited</span>';}catch(e){}})();</script>
 <script>
 (function(){
 'use strict';
@@ -2019,16 +2027,22 @@ try { L = Q.get('lang') || localStorage.getItem('te_lang') || (/bot|crawler|spid
 if (!T[L]) L = 'fr';
 const t = (k, ...a) => { const v = T[L][k]; return typeof v === 'function' ? v(...a) : v; };
 const loc = () => L === 'fr' ? 'fr-FR' : 'en-GB';
-function fmt(n){ return Number(n).toLocaleString(loc()); }
-function dec(x,d){ return Number(x).toLocaleString(loc(),{minimumFractionDigits:d,maximumFractionDigits:d}); }
+// 656 (audit PageSpeed) : formats Intl gardés en mémoire — toLocaleString en recréait un à chaque nombre ou date (des
+// milliers au chargement) ; même résultat, bien moins de travail pour le téléphone
+const FMT_CACHE = {};
+function nfDe(d){ const k = loc() + '|n|' + d; return FMT_CACHE[k] || (FMT_CACHE[k] = d === undefined ? new Intl.NumberFormat(loc()) : new Intl.NumberFormat(loc(), {minimumFractionDigits:d, maximumFractionDigits:d})); }
+function dfDe(nom, o){ const k = loc() + '|d|' + nom; return FMT_CACHE[k] || (FMT_CACHE[k] = new Intl.DateTimeFormat(loc(), o)); }
+function dtFmt(d, nom, o){ return isNaN(d) ? 'Invalid Date' : dfDe(nom, o).format(d); }
+function fmt(n){ return nfDe(undefined).format(Number(n)); }
+function dec(x,d){ return nfDe(d).format(Number(x)); }
 function pc(x){ return L==='fr' ? dec(x,1)+' %' : dec(x,1)+'%'; }
 function pc0(p){ return L==='fr' ? Math.round(p*100)+' %' : Math.round(p*100)+'%'; }
 function odds(c){ return c ? dec(c,2) : '—'; }
 const utc = s => new Date(/Z|[+-]\d\d:?\d\d$/.test(s) ? s : s + 'Z');
-function dateLong(s){ return new Date(s+'T12:00:00Z').toLocaleDateString(loc(),{day:'numeric',month:'long',year:'numeric'}); }
-function dateHeure(s){ return utc(s).toLocaleString(loc(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
-function heure(s){ return utc(s).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'}); }
-function jourCourt(s){ return utc(s).toLocaleDateString(loc(),{weekday:'short',day:'numeric'}); }
+function dateLong(s){ return dtFmt(new Date(s+'T12:00:00Z'), 'long', {day:'numeric',month:'long',year:'numeric'}); }
+function dateHeure(s){ return dtFmt(utc(s), 'dh', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
+function heure(s){ return dtFmt(utc(s), 'h', {hour:'2-digit',minute:'2-digit'}); }
+function jourCourt(s){ return dtFmt(utc(s), 'jc', {weekday:'short',day:'numeric'}); }
 // 18/11/2026 (paquet 269) : les matchs arrivent jusqu'à 3 jours avant → le jour s'affiche s'il ne s'agit pas d'aujourd'hui
 function quand(s){ const d = utc(s), a = new Date(); return d.toDateString() === a.toDateString() ? esc(heure(s)) : `<small class="jour">${esc(jourCourt(s))}</small>${esc(heure(s))}`; }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -9179,7 +9193,7 @@ function rendReussite(m){
   if (m.verrou || m.p_home == null) return '';
   const r = reussiteA('vainqueur', m.circuit, m.p_home); if (!r) return '';
   const pf = Math.max(m.p_home, 1 - m.p_home) * 100;
-  return `<div class="rt"><h4>${esc(t('rt_titre'))}</h4><p>${esc(t('rt_phrase', r.tranche, porteeTxt(r)))}</p>
+  return `<div class="rt"><h3 class="rt-h">${esc(t('rt_titre'))}</h3><p>${esc(t('rt_phrase', r.tranche, porteeTxt(r)))}</p>
     <div class="rt-v"><b>${pc(r.pct)}</b><span>${esc(t('rt_sur', fmt(r.bon), fmt(r.n)))}</span></div>
     <div class="rt-j" aria-hidden="true"><i style="width:${Math.min(100, r.pct).toFixed(1)}%"></i><u style="left:${pf.toFixed(1)}%"></u></div>
     <div class="rt-leg"><span>${esc(t('rt_annonce', pc0(pf/100)))}</span><span>${esc(t('rt_realise', pc(r.pct)))}</span></div>
@@ -9518,7 +9532,7 @@ function rendListe(){
   const nb = { venir: aVenir.length, live: direct.length, fini: termines.length };
   document.querySelectorAll('.statuts [data-statut]').forEach(b => { const k = b.dataset.statut;
     b.innerHTML = (k === 'live' && nb.live ? '<span class="n-live">●</span> ' : '') + esc(t('st_' + k, nb[k]));
-    b.setAttribute('aria-pressed', String(k === statutListe)); b.setAttribute('aria-selected', String(k === statutListe)); });
+    b.setAttribute('aria-selected', String(k === statutListe)); });
   const jourDe = m => utc(m.debut).toDateString();
   const enCours = statutListe === 'fini' ? termines : statutListe === 'live' ? rang(direct)
     : [...new Set(aVenir.map(jourDe))].flatMap(j => rang(aVenir.filter(m => jourDe(m) === j)));
@@ -9550,7 +9564,7 @@ function rendListe(){
     </span></a></li>`; };
   let dernierJour = null;
   const avecJours = m => { let h = '';
-    if (statutListe === 'venir' && jourDe(m) !== dernierJour) { dernierJour = jourDe(m); h = `<li class="jour-l" role="presentation">${esc(libJour(dernierJour))}</li>`; }
+    if (statutListe === 'venir' && jourDe(m) !== dernierJour) { dernierJour = jourDe(m); h = `<li class="jour-l">${esc(libJour(dernierJour))}</li>`; }
     return h + ligneMatch(m); };
   ul.innerHTML = notePlus + (visibles.length ? visibles.map(avecJours).join('')
     : `<li class="empty" style="display:block">${esc(t(statutListe === 'live' ? 'vide_live' : statutListe === 'fini' ? 'vide_fini' : 'vide_venir'))}</li>`);
@@ -10048,7 +10062,7 @@ function chargerPlus(){                                              // paquet 3
 // l'offre Plus ; tous deux mènent à la page « Notre projet » (apropos.html). Chiffres du bilan publié, jamais triés.
 function rendAtouts(){
   const band = document.getElementById('atouts-band'), sec = document.getElementById('pourquoi'); if (!band || !sec) return;
-  const fr = L === 'fr', g = D && D.bilan && D.bilan.global, suf = fr ? '' : '?lang=en';
+  const fr = L === 'fr', g = D && (D.bilan || D.bilan_resume || {}).global, suf = fr ? '' : '?lang=en';
   if (Q.get('video') || Q.get('carte') || Q.get('bilan') || Q.get('semaine') || Q.get('projections')) { band.hidden = true; sec.hidden = true; return; }
   const sim = (D && D.simulations) || 20000;
   const items = [`🎬 <b>${esc(fr ? 'Le scénario complet' : 'The full scenario')}</b> ${esc(fr ? 'de chaque match' : 'of every match')}`,
@@ -10079,7 +10093,7 @@ function rendAtouts(){
 // mis à jour à chaque publication du site ; cachée tant que le bilan n'a pas 30 matchs ou pas de top 30 %.
 function rendPreuve(){
   const box = document.getElementById('preuve'); if (!box) return;
-  const B = (D && D.bilan) || {}, g = B.global, h = (B.top_confiance || {}).haut;
+  const B = (D && (D.bilan || D.bilan_resume)) || {}, g = B.global, h = (B.top_confiance || {}).haut;   // 656 : résumé dans site.json
   if (!g || !h || g.n < 30 || h.n < 30) { box.hidden = true; return; }
   document.getElementById('pv-pct').textContent = pc(g.pct); document.getElementById('pv-pct-l').textContent = t('pv_pct_l', g.n);
   document.getElementById('pv-top').textContent = pc(h.pct); document.getElementById('pv-top-l').textContent = t('pv_top_l');

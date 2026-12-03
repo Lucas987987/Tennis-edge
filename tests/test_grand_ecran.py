@@ -26,5 +26,5 @@ def test_analyse_detaillee():
 
 
 def test_filtre_fiabilite():
-    assert '<span class="fiab-lab" data-t="fiab" aria-hidden="true"></span>' in P
+    assert '<span class="fiab-lab" data-t="fiab" aria-hidden="true">' in P
     assert '.circuits button,.fiab-filtre button{min-height:44px;min-width:44px}' in P

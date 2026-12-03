@@ -8,6 +8,6 @@ PAGE = (pathlib.Path(__file__).resolve().parent.parent / 'algo/index.html').read
 
 def test_arena_mene_au_defi():
     assert 'Tennis-edge/arena' not in PAGE and 'href="https://lucas987987.github.io' not in PAGE
-    assert '<a class="arena-nav" id="b-arena" href="/arena" data-t="arena_btn"></a>' in PAGE
+    assert '<a class="arena-nav" id="b-arena" href="/arena" data-t="arena_btn">' in PAGE
     assert PAGE.count('arena_btn:') == 2 and 'arena_msg:' not in PAGE and 'id="arena-bulle"' not in PAGE
     assert "Arena · Défie l'algo" in PAGE and 'Arena · Beat the algo' in PAGE

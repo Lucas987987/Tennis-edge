@@ -6,7 +6,7 @@ I = (Path(__file__).resolve().parents[1] / 'algo/index.html').read_text(encoding
 
 
 def test_preuve_en_haut():
-    i_p, i_m = I.index('<div class="preuve" id="preuve" hidden>'), I.index('<section id="mdj"')
+    i_p, i_m = I.index('<div class="preuve" id="preuve">'), I.index('<section id="mdj"')
     assert i_p < i_m
     seg = I[I.index('function rendPreuve()'):I.index('function rendTout()')]
     assert 'B.global' in seg and 'B.top_confiance' in seg and 'g.n < 30 || h.n < 30' in seg

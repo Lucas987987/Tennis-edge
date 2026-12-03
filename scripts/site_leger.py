@@ -79,6 +79,13 @@ def decouper(doc):
         plus['apres_match'] = doc['apres_match']
     # 03/12/2026 (paquet 643, Lucas : « le tableau de la calibration doit être public ») : annoncé contre réel, à tous
     site['bilan_calibration'] = (doc.get('bilan') or {}).get('calibration') or []
+    # 03/12/2026 (paquet 656, audit PageSpeed) : les deux chiffres de la carte « preuve » du haut de page (vainqueurs trouvés,
+    # top 30 %) dès le premier affichage — sans eux la carte attendait site_plus.json et poussait la page vers le bas
+    bl = doc.get('bilan') or {}
+    g, h = bl.get('global') or {}, (bl.get('top_confiance') or {}).get('haut') or {}
+    if g.get('n') and h.get('n'):
+        site['bilan_resume'] = {'global': {k: g[k] for k in ('n', 'pct') if k in g},
+                                'top_confiance': {'haut': {k: h[k] for k in ('n', 'pct') if k in h}}}
     for kb in ('bilan', 'bilan_30j'):
         if isinstance(plus.get(kb), dict) and 'calibration' in plus[kb]:
             plus[kb] = {k: v for k, v in plus[kb].items() if k != 'calibration'}
