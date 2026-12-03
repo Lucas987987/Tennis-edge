@@ -20,15 +20,15 @@ class Notifs(unittest.TestCase):
         self.assertIn('id="cp-notifs"', s)
         for k in ('on', 'essai', 'off'):
             self.assertIn(f"k === '{k}'", s)
-        self.assertIn("if (!COMPTE.abonne)", s)                       # réservé au Plus
+        self.assertIn("if (!COMPTE.abonne && !COMPTE.verifie)", s)    # 642 : Plus, ou compte gratuit confirmé (matchs offerts)
         self.assertIn('Notification.requestPermission()', s)          # seulement après un appui
-        self.assertIn("si vous activez les notifications (abonnés Plus)", s)
-        self.assertIn('if you turn on notifications (Plus members)', s)
+        self.assertIn("si vous activez les notifications, l'adresse d'envoi", s)
+        self.assertIn('if you turn on notifications, the technical delivery address', s)
 
     def test_worker(self):
         n = lire('workers', 'algo', 'notifs.js')
-        self.assertIn("if (!abonne(u)) return rep({ ok: false, erreur: 'plus' }, 403);", n)
-        self.assertIn('if (!u || !abonne(u)', n)                      # vérifié aussi à l'envoi
+        self.assertIn("if (!abonne(u) && !u.verifie) return rep({ ok: false, erreur: 'confirmation' }, 403);", n)   # 642
+        self.assertIn('if (!u || (!abonne(u) && !(msg.libre && u.verifie))', n)   # vérifié aussi à l'envoi : favoris = Plus
         self.assertIn('HOTES_PUSH', n)
         for mot in ('marché', 'cote', 'Pinnacle', 'value'):
             self.assertNotRegex(n.split('export const TXT')[1].split('// ---')[0], re.compile(mot, re.I))

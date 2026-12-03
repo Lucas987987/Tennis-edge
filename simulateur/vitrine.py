@@ -113,6 +113,37 @@ def choisir_match_du_jour(matchs, etat, maintenant, precedent=None):
             'elo': [round(elo_de(etat, cles(m)[0])), round(elo_de(etat, cles(m)[1]))]}
 
 
+# 02/12/2026 (paquet 642, Lucas : « je veux que l'on passe à 2 matchs du jour offerts ») — SECOND MATCH OFFERT, règle
+# fixée avant publication, neutre comme le match du jour : parmi les mêmes matchs (du jour, heure de Paris, pas encore
+# commencés), sans le match du jour ni les matchs déjà au défi du jour ; l'AUTRE grand circuit d'abord (match du jour
+# ATP → la plus belle affiche WTA, et inversement), puis n'importe quel match ATP/WTA, puis un Challenger ; la plus
+# grande somme des Elo. Gardé toute la journée. La confiance de l'algo n'entre JAMAIS dans le choix.
+def choisir_match_offert(matchs, etat, maintenant, mdj, precedent=None, exclus=()):
+    if not mdj:
+        return None
+    jour = mdj.get('jour') or maintenant.astimezone(_paris()).date().isoformat()
+    if precedent and precedent.get('jour') == jour and precedent.get('uid') != mdj.get('uid') \
+            and any(m['uid'] == precedent.get('uid') for m in matchs):
+        return precedent
+    par_uid = {m['uid']: m for m in matchs}
+    c0 = (par_uid.get(mdj.get('uid')) or {}).get('circuit')
+    du_jour = [m for m in matchs if jour_paris(m['debut']) == jour and _utc(m['debut']) > maintenant
+               and m.get('circuit') in CIRCUITS and version(m)[1] and m['uid'] != mdj.get('uid') and m['uid'] not in set(exclus)]
+    autre = [m for m in du_jour if m['circuit'] in ('ATP', 'WTA') and m['circuit'] != c0]
+    principal = [m for m in du_jour if m['circuit'] in ('ATP', 'WTA')]
+    pool = autre or principal or du_jour
+    if not pool:
+        return None
+    cles = lambda m: (m.get('cles') or [None, None])  # noqa: E731
+    m = max(pool, key=lambda x: (elo_de(etat, cles(x)[0]) + elo_de(etat, cles(x)[1]), x['uid']))
+    return {'jour': jour, 'uid': m['uid'], 'elo': [round(elo_de(etat, cles(m)[0])), round(elo_de(etat, cles(m)[1]))]}
+
+
+def offerts(doc):
+    """Les uid offerts à tous aujourd'hui : le match du jour et le second match offert (642)."""
+    return {x.get('uid') for x in ((doc or {}).get('match_du_jour'), (doc or {}).get('match_offert')) if isinstance(x, dict) and x.get('uid')}
+
+
 # 29/11/2026 (paquet 556, Lucas : « l'Arena deviendrait un « Défie l'algo » ») — DÉFI DU JOUR : 5 matchs du jour (heure
 # de Paris) proposés aux visiteurs connectés, qui choisissent le vainqueur avant le début. Règle fixée AVANT toute
 # publication, neutre comme le match du jour : ATP, WTA et Challenger (jamais ITF), pas encore commencés, sans le match
@@ -136,16 +167,16 @@ def concours_du_jour(jour):
     return next((c for c in CONCOURS_DEFI if c['du'] <= jour <= c['au']), None)
 
 
-def choisir_defi(matchs, etat, maintenant, mdj, ancien, resultats, racine=None):
+def choisir_defi(matchs, etat, maintenant, mdj, ancien, resultats, racine=None, offert2=None):
     jour = maintenant.astimezone(_paris()).date().isoformat()
     ancien = ancien if isinstance(ancien, dict) else {}
     passes = {u: dict(x) for u, x in (ancien.get('passes') or {}).items() if isinstance(x, dict)}
     du_jour = [dict(x) for x in (ancien.get('matchs') or [])] if ancien.get('jour') == jour else []
     pris = {x['uid'] for x in du_jour}
-    offert = (mdj or {}).get('uid')
+    offert = {(mdj or {}).get('uid'), (offert2 or {}).get('uid')}             # 642 : les deux matchs offerts
     cles = lambda m: (m.get('cles') or [None, None])  # noqa: E731
     pool = [m for m in matchs if m.get('circuit') in CIRCUITS and jour_paris(m['debut']) == jour and _utc(m['debut']) > maintenant
-            and m['uid'] != offert and m['uid'] not in pris and connu(m)]
+            and m['uid'] not in offert and m['uid'] not in pris and connu(m)]
     cc = concours_du_jour(jour)                                    # 630 : le grand tournoi d'abord
     hors = lambda x: 0 if cc and cc['motif'].search(str(x.get('tournoi') or '')) else 1  # noqa: E731
     pool.sort(key=lambda x: (hors(x), -(elo_de(etat, cles(x)[0]) + elo_de(etat, cles(x)[1])), x['uid']))
@@ -1155,6 +1186,9 @@ def construire(racine, maintenant=None):
     # match du jour n'est pas modifié : il se fait, comme avant, parmi les matchs qui auront vraiment lieu.
     matchs = retirer_annules(matchs, racine, maintenant)
     mdj = choisir_match_du_jour(matchs, etat, maintenant, precedent)
+    d0 = ancien_doc.get('defi') if isinstance(ancien_doc.get('defi'), dict) else {}
+    deja_defi = [x.get('uid') for x in d0.get('matchs') or []] if mdj and d0.get('jour') == mdj.get('jour') else []
+    offert2 = choisir_match_offert(matchs, etat, maintenant, mdj, ancien_doc.get('match_offert'), deja_defi)   # 642
     # 05/11/2026 : le match du jour de la VEILLE, pour la carte bilan du matin (scripts/video_simulation.py --bilan)
     veille = (precedent if precedent and (not mdj or precedent.get('jour') != mdj.get('jour'))
               else ancien_doc.get('match_du_jour_veille'))
@@ -1291,12 +1325,13 @@ def construire(racine, maintenant=None):
     lignes = garder_commences(lignes, ancien_doc, maintenant, racine)   # les matchs gardés gardent leur heure de calcul
     bilan_tout = bilan(resultats)
     try:                                         # 556 : « Défie l'algo » (Arena)
-        defi = choisir_defi(matchs, etat, maintenant, mdj, ancien_doc.get('defi'), resultats, racine)
+        defi = choisir_defi(matchs, etat, maintenant, mdj, ancien_doc.get('defi'), resultats, racine, offert2)
     except Exception as e:  # noqa: BLE001
         print(f'::warning::défi du jour non calculé : {type(e).__name__}: {e}')
         defi = ancien_doc.get('defi')
     return {'defi': defi, 'genere_le': maintenant.isoformat(timespec='seconds'), 'pronostics_du': pron.get('genere_le'),
             'simulations': pron.get('simulations') or 20000, 'match_du_jour': mdj, 'match_du_jour_veille': veille,
+            'match_offert': offert2,
             'qualite_horodatages': pron.get('qualite_horodatages'),
             'styles_descriptifs_source': ({'archive_jusqu_au': styles_doc.get('archive_jusqu_au'),
                                            'feuilles_recentes': styles_doc.get('feuilles_recentes'),

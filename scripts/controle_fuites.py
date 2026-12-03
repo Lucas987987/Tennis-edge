@@ -42,11 +42,11 @@ def matchs_a_venir(racine, maintenant=None):
             doc = json.load(f)
     except (OSError, ValueError):
         return set()
-    offert = (doc.get('match_du_jour') or {}).get('uid')
+    offert = {x.get('uid') for x in (doc.get('match_du_jour'), doc.get('match_offert')) if isinstance(x, dict)}   # 642
     out = set()
     for m in doc.get('matchs') or []:
         d = str(m.get('debut_utc') or m.get('debut') or '')[:16]
-        if m.get('uid') and m['uid'] != offert and d > maintenant:
+        if m.get('uid') and m['uid'] not in offert and d > maintenant:
             out.add(m['uid'])
     return out
 

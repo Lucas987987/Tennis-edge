@@ -89,7 +89,7 @@ test('chiffrement RFC 8291 : le téléphone retrouve le message ; jeton VAPID si
 test('abonnement : Plus seulement, adresse vérifiée, index tenu, message de bienvenue, retrait, suppression du compte', async () => {
   const { env, C, envois } = monde();
   const tel = await telephone();
-  const libre = await compte(env, ID2, false);
+  const libre = await compte(env, ID2, false, { verifie: false });   // 642 : un compte gratuit CONFIRMÉ peut s'abonner (matchs offerts)
   let r = await worker.fetch(post('/compte/api/push', { appareil: tel.appareil }, libre), env);
   assert.equal(r.status, 403);
   const c = await compte(env, ID, true, { favoris: { joueurs: ['Jannik Sinner'], matchs: [] } });
