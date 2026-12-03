@@ -402,6 +402,7 @@ SIGNAUX_CIRCUIT = {}  # 04/11/2026 : {signal: [circuits]} adoptés par circuit (
 FAVORI_MOINS_DOC = {}  # 23/11/2026 (paquet 374) : {circuit: {pente, de, a}} (simulateur/favori_moins_documente.json)
 FMD_SUIVI = {}         # 23/11/2026 (paquet 375) : {signal: {circuit: {pente, de, a}}} — suivis en direct, % inchangé
 QUALIFS_GC = {}       # 11/11/2026 (paquet 232) : {circuit: pente de l'Elo en qualifications de Grand Chelem} (simulateur/qualifs_grand_chelem.json)
+MASTERS_1000 = {}     # 03/12/2026 (paquet 665) : {'beta': {circuit: β}, 'seuil': 0.70} (simulateur/masters_1000.json)
 GRAND_CHELEM = {}     # 11/11/2026 (paquet 231) : {circuit: pente de l'Elo en Grand Chelem, tableau principal} (simulateur/grand_chelem.json)
 FORMAT_MATCH = {}     # 11/11/2026 (paquet 228) : {circuit: {sets gagnants: pente de l'Elo}} (simulateur/format_match.json)
 # 04/11/2026 — changement de surface (etude_changement_surface.py, archive 2016–2022 → jugé 2023 →, positif sur les
@@ -1119,6 +1120,35 @@ def controle_grand_chelem(p_home, p_elo, c, tournoi, tour):
     return {'p_home': round(sig(lg(p_home) + d), 4), 'decalage': round(d, 4), 'pente': k, 'tour': str(tour)}
 
 
+def charger_masters_1000(racine):
+    """03/12/2026 (paquet 665) — {'beta': {circuit: β}, 'seuil': s} en production, {} si le fichier manque."""
+    try:
+        with open(os.path.join(racine, 'simulateur', 'masters_1000.json'), encoding='utf-8') as f:
+            doc = json.load(f)
+        beta = {c: float(v) for c, v in (doc.get('beta') or {}).items() if v}
+        return {'beta': beta, 'seuil': float(doc.get('seuil_favori') or 0.70)} if beta else {}
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def controle_masters_1000(p_home, p_elo, c, tournoi, tour):
+    """03/12/2026 (paquet 665, etude_invites_masters.py) — DÉCISION DE LUCAS. En Masters 1000 ATP, le gros favori de
+    l'Elo (70 % ou plus) gagne moins souvent qu'annoncé : son logit Elo est ramené de β = 0,15 vers 50 %. Seule la PART DE
+    L'ELO du % bouge : décalage = − poids de l'Elo × β × signe(logit p Elo). Tableau principal seulement (tour connu, pas
+    de qualifications) ; sinon None."""
+    b = (MASTERS_1000.get('beta') or {}).get(c)
+    if not b or p_home is None or p_elo is None or not NR.masters_1000(tournoi):
+        return None
+    if not tour or 'qualif' in str(tour).lower():
+        return None
+    if max(p_elo, 1 - p_elo) < MASTERS_1000.get('seuil', 0.70):
+        return None
+    lg = lambda q: math.log(min(max(q, 1e-6), 1 - 1e-6) / (1 - min(max(q, 1e-6), 1 - 1e-6)))
+    w = float((poids_de(c) or {}).get('elo', 1.0))
+    d = -w * b * (1.0 if p_elo >= 0.5 else -1.0)
+    return {'p_home': round(sig(lg(p_home) + d), 4), 'decalage': round(d, 4), 'beta': b, 'tour': str(tour)}
+
+
 def qualification_gc(tournoi, tour):
     """11/11/2026 (paquet 232) — vrai si ce match est un match de QUALIFICATIONS de Grand Chelem. Dans nos données, les
     qualifications portent le même nom de tournoi que le tableau principal : seul le tour (programme du jour) les
@@ -1217,7 +1247,7 @@ def controle_qualifs_gc(p_home, p_elo, c, tournoi, tour):
 
 def signaux_du_match(c, p_base, fsv_ctl, ent_ctl, srv_ctl, sr_ctl, cs_ctl=None, ra_ctl=None, age_ctl=None, role_ctl=None,
                      pt_ctl=None, fse_ctl=None, doc_ctl=None, fmt_ctl=None, gc_ctl=None, qgc_ctl=None, fmd_ctl=None,
-                     fmd_suivi=None):
+                     fmd_suivi=None, ms_ctl=None):
     """04/11/2026 — décalages (logit) des signaux ADOPTÉS SUR CE CIRCUIT (fantomes_circuits.py) ; {signal: décalage}."""
     if not SIGNAUX_CIRCUIT or p_base is None:
         return {}
@@ -1232,7 +1262,8 @@ def signaux_du_match(c, p_base, fsv_ctl, ent_ctl, srv_ctl, sr_ctl, cs_ctl=None, 
             'format_match': (fmt_ctl or {}).get('decalage'),
             'grand_chelem': (gc_ctl or {}).get('decalage'),
             'qualifs_grand_chelem': (qgc_ctl or {}).get('decalage'),
-            'favori_moins_documente': (fmd_ctl or {}).get('decalage')}
+            'favori_moins_documente': (fmd_ctl or {}).get('decalage'),
+            'masters_1000': (ms_ctl or {}).get('decalage')}          # 03/12/2026 (paquet 665)
     for sg, f in (fmd_suivi or {}).items():
         cand[sg] = (f or {}).get('decalage')
     return {k: v for k, v in cand.items() if v and c in (SIGNAUX_CIRCUIT.get(k) or [])}
@@ -1727,12 +1758,13 @@ def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
     except (OSError, ValueError, KeyError):
         fem_etat, elo_fem = None, None
     global ACTIVITE, PROGRAMME, FORME_SERVICE, ECHANGES, STYLES_MATCHS, ELO_SR, SIGNAUX_CIRCUIT, DATES_MATCHS, SEUILS_FORME, NAISSANCES, RESIDUS_ROLE, BETAS_COMBINES, PARCOURS
-    global FORMAT_MATCH, GRAND_CHELEM, QUALIFS_GC
+    global FORMAT_MATCH, GRAND_CHELEM, QUALIFS_GC, MASTERS_1000
     global FAVORI_MOINS_DOC
     FAVORI_MOINS_DOC = charger_favori_moins_doc(racine)     # 23/11/2026 (paquet 374) : favori le moins documenté (Challenger)
     global FMD_SUIVI
     FMD_SUIVI = charger_favori_moins_doc(racine, 'suivi')   # 23/11/2026 (paquet 375) : mêmes cases, suivies en direct
     QUALIFS_GC = charger_qualifs_gc(racine)                 # 11/11/2026 (paquet 232) : pente de l'Elo en qualifications de Grand Chelem
+    MASTERS_1000 = charger_masters_1000(racine)             # 03/12/2026 (paquet 665) : gros favori en Masters 1000 ATP
     GRAND_CHELEM = charger_grand_chelem(racine)             # 11/11/2026 (paquet 231) : pente de l'Elo en Grand Chelem
     FORMAT_MATCH = charger_format_match(racine)             # 11/11/2026 (paquet 228) : pente de l'Elo selon le format
     STYLES_MATCHS = charger_styles_matchs(racine)
@@ -2010,7 +2042,8 @@ def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
                                        controle_grand_chelem(p_base, stats['p_home'], c, x['tournoi'], tour_),
                                        controle_qualifs_gc(p_base, stats['p_home'], c, x['tournoi'], tour_),
                                        controle_favori_moins_doc(p_base, stats['p_home'], c, h, a),
-                                       fmd_suivi=controles_fmd_suivi(p_base, stats['p_home'], c, h, a))
+                                       fmd_suivi=controles_fmd_suivi(p_base, stats['p_home'], c, h, a),
+                                       ms_ctl=controle_masters_1000(p_base, stats['p_home'], c, x['tournoi'], tour_))
                 adoptes_ici = tuple(k for k, v in SIGNAUX_CIRCUIT.items() if c in (v or []))
                 so_ = signaux_outsiders(c, p_base, h, a, x['tournoi'], x['debut'])      # paquet 274
                 if so_:
@@ -2082,7 +2115,7 @@ def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
                     'entree': entree_du_match(h, a, x['debut']),
                     'tour': tour_du_match(h, a, x['debut']),     # 05/11/2026 : tour du tableau (critère de fragilité)
                     'en_salle': salle_du_match(h, a, x['debut']),   # 12/11/2026 : pour les statistiques annoncées
-                    'controle': _avec_fmd_suivi(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_serveuses(
+                    'controle': _avec_fmd_suivi(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_serveuses(
                         _avec_entree(_avec_service(_avec_forme(controle_fantome(elo, elo_ref, ref_etat, etat, h, a, c, s,
                                                                                 elo_fem, fem_etat), forme_ctl),
                                                    None if 'forme_service' in adoptes_ici else fsv_ctl),
@@ -2115,6 +2148,8 @@ def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
                         controle_qualifs_gc((combinaison or {}).get('p_home'), (combinaison or {}).get('p_elo'), c, x['tournoi'], tour_)),
                         'favori_moins_documente', None if 'favori_moins_documente' in adoptes_ici else
                         controle_favori_moins_doc((combinaison or {}).get('p_home'), (combinaison or {}).get('p_elo'), c, h, a)),
+                        'masters_1000', None if 'masters_1000' in adoptes_ici else      # 03/12/2026 (paquet 665)
+                        controle_masters_1000((combinaison or {}).get('p_home'), (combinaison or {}).get('p_elo'), c, x['tournoi'], tour_)),
                         controles_fmd_suivi((combinaison or {}).get('p_home'), (combinaison or {}).get('p_elo'), c, h, a),
                         adoptes_ici)})
     doc = {'genere_le': maintenant.isoformat(timespec='seconds') + 'Z', 'elo_au': etat.get('dernier_match'),

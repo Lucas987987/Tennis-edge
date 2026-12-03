@@ -79,6 +79,16 @@ def grand_chelem(t):
     return bool(re.search(r'(wimbledon|us open|french open|roland|australian open)', str(t or ''), re.I))
 
 
+# 03/12/2026 (paquet 665) : les neuf Masters 1000 masculins, reconnus par le nom du tournoi (jamais un Grand Chelem)
+MASTERS_1000 = (r'indian wells|miami|monte[ -]?carlo|madrid|\brome\b|\broma\b|italian|internazionali|'
+                r'canada|toronto|montr[eé]al|national bank|cincinnati|shanghai|\bparis\b|bercy')
+
+
+def masters_1000(t):
+    t = str(t or '')
+    return bool(re.search(MASTERS_1000, t, re.I)) and not grand_chelem(t) and not re.search(r'challenger|itf|wta', t, re.I)
+
+
 def cinq_sets(t):
     t = str(t or '')
     return bool(re.search(r'(wimbledon|us open|french open|roland|australian open)', t, re.I)) and \

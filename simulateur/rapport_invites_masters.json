@@ -1,8 +1,8 @@
 {
- "genere_le": "2026-12-03T15:54:46+00:00",
+ "genere_le": "2026-12-03T16:20:54+00:00",
  "paquet": 664,
  "nature": "étude seule : rien n'entre dans l'algo",
- "regle": "LE 03/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée :\n  Forme commune : z' = z + β · x ; β appris sur 2018–2022 (meilleure log loss sur la grille), jugé UNE SEULE FOIS sur\n  2023 → mai 2026, gain mesuré sur les matchs CONCERNÉS (x ≠ 0).\n  A  masters_gros_favori : Masters 1000 / WTA 1000, favori annoncé à 70 % ou plus ; x = −signe(z) (β > 0 : le favori\n     est ramené vers 50 %) ; β dans {0 ; 0,025 ; … ; 0,5}. ATP et WTA ensemble.\n  B  invite : x = invité_vainqueur − invité_perdant ; β dans {−0,5 ; −0,475 ; … ; 0,5} (β < 0 : l'invité est\n     surestimé). Trois circuits ensemble.\n  B2 invite_favori : l'invité est le favori annoncé (et l'autre n'est pas invité) ; x = −signe(z) ; β dans {0 ; … ; 1}.\n     Trois circuits ensemble.\n  C  domicile : x = domicile_vainqueur − domicile_perdant ; β dans {−0,5 ; … ; 0,5} (β > 0 : l'Elo sous-estime le\n     joueur à domicile). Trois circuits ensemble ; et C_local_invite : seulement les invités À DOMICILE\n     (x = invité local_v − invité local_p), β dans {−0,5 ; … ; 0,5}.\n  RETENU seulement si : au moins 1 000 matchs concernés jugés ; gain ≥ 0,001 par match concerné ; gain de plus de\n  2 erreurs types ; même sens dans l'autre sens (réappris sur 2023 → 2026, même signe, gain sur 2018–2022) ; β ≠ 0.\n  Publié aussi (descriptif) : chaque piste par circuit ; l'invité selon qu'il est local ou étranger, favori ou\n  outsider (annoncé / réel) ; le joueur à domicile favori ou outsider.\n  Rien n'entre dans l'algo par ce paquet. Une piste retenue est proposée à Lucas comme MODÈLE FANTÔME (suivi en direct\n  avec tous les signaux en place, adopté seulement par la règle cumulée : ≥ 300 matchs concernés, gain − 2 erreurs\n  types > 0).\nAucune cote, aucun nom : seuls des comptes, des taux et des log loss.",
+ "regle": "LE 03/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée :\n  Forme commune : z' = z + β · x ; β appris sur 2018–2022 (meilleure log loss sur la grille), jugé UNE SEULE FOIS sur\n  2023 → mai 2026, gain mesuré sur les matchs CONCERNÉS (x ≠ 0).\n  A  masters_gros_favori : Masters 1000 / WTA 1000, favori annoncé à 70 % ou plus ; x = −signe(z) (β > 0 : le favori\n     est ramené vers 50 %) ; β dans {0 ; 0,025 ; … ; 0,5}. ATP et WTA ensemble.\n  B  invite : x = invité_vainqueur − invité_perdant ; β dans {−0,5 ; −0,475 ; … ; 0,5} (β < 0 : l'invité est\n     surestimé). Trois circuits ensemble.\n  B2 invite_favori : l'invité est le favori annoncé (et l'autre n'est pas invité) ; x = −signe(z) ; β dans {0 ; … ; 1}.\n     Trois circuits ensemble.\n  C  domicile : x = domicile_vainqueur − domicile_perdant ; β dans {−0,5 ; … ; 0,5} (β > 0 : l'Elo sous-estime le\n     joueur à domicile). Trois circuits ensemble ; et C_local_invite : seulement les invités À DOMICILE\n     (x = invité local_v − invité local_p), β dans {−0,5 ; … ; 0,5}.\n  RETENU seulement si : au moins 1 000 matchs concernés jugés ; gain ≥ 0,001 par match concerné ; gain de plus de\n  2 erreurs types ; même sens dans l'autre sens (réappris sur 2023 → 2026, même signe, gain sur 2018–2022) ; β ≠ 0.\n  Publié aussi (descriptif) : chaque piste par circuit ; l'invité selon qu'il est local ou étranger, favori ou\n  outsider (annoncé / réel) ; le joueur à domicile favori ou outsider.\n  Rien n'entre dans l'algo par ce paquet. Une piste retenue est proposée à Lucas comme MODÈLE FANTÔME (suivi en direct\n  avec tous les signaux en place, adopté seulement par la règle cumulée : ≥ 300 matchs concernés, gain − 2 erreurs\n  types > 0).\n  CORRECTION DU 03/12/2026 (Lucas : « on doit toujours analyser les circuits indépendamment », règle du projet depuis\n  le début) : la 1re version décidait sur des circuits MÉLANGÉS (A : ATP + WTA ; B, C : les trois). C'était une erreur.\n  La DÉCISION se prend maintenant CIRCUIT PAR CIRCUIT (par_circuit), avec les mêmes critères ; le total mélangé n'est\n  plus qu'un descriptif. Les chiffres par circuit sont ceux de la 1re version (calculés en même temps).\nAucune cote, aucun nom : seuls des comptes, des taux et des log loss.",
  "matchs_rejoues": 85397,
  "itf_hommes_dans_le_rejeu": 57230,
  "tournois_pays_connu": 6244,
@@ -77,7 +77,8 @@
       "pas de gain dans l'autre sens"
      ]
     }
-   }
+   },
+   "melange_descriptif_seulement": true
   },
   "B_invite": {
    "beta": 0.075,
@@ -180,7 +181,8 @@
       "pas de gain dans l'autre sens"
      ]
     }
-   }
+   },
+   "melange_descriptif_seulement": true
   },
   "B2_invite_favori": {
    "beta": 0.1,
@@ -277,7 +279,8 @@
       "moins de 1000 matchs concernés jugés (776)"
      ]
     }
-   }
+   },
+   "melange_descriptif_seulement": true
   },
   "C_domicile": {
    "beta": 0.075,
@@ -376,7 +379,8 @@
       "gain jugé à 2 erreurs types ou moins"
      ]
     }
-   }
+   },
+   "melange_descriptif_seulement": true
   },
   "C_local_invite": {
    "beta": 0.1,
@@ -473,7 +477,8 @@
       "gain jugé à 2 erreurs types ou moins"
      ]
     }
-   }
+   },
+   "melange_descriptif_seulement": true
   }
  },
  "descriptif_2023_2026": {
@@ -606,5 +611,5 @@
    }
   }
  },
- "verdict": "rien de retenu : l’algo ne change pas"
+ "verdict": "proposé à Lucas comme modèle fantôme : Masters 1000 / WTA 1000, gros favori — ATP (β = 0.15)"
 }
