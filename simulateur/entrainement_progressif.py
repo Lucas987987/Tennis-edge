@@ -281,6 +281,38 @@ def variables_match(p_elo, p_sim, n1, n2, sit1, sit2, circuit, surface, bo, rang
             1.0 if bo == 5 else 0.0, abs(ze - zs), rang_relatif(n1, n2, *(rangs or (None, None)))]
 
 
+MIN_AVANT_CIRCUIT = 300
+
+
+def arbres_par_circuit_seul(av, ju, P, off, actuel, neuf, ecarts=ECARTS):
+    """03/12/2026 (paquet 669, audit « circuits indépendants ») — les arbres sont appris sur les TROIS circuits ensemble
+    (le circuit n'y est qu'une variable). Ici, des arbres appris sur CHAQUE CIRCUIT SEUL (mêmes variables, mêmes matchs
+    d'avant les 6 dernières semaines), jugés sur les 6 dernières semaines de ce circuit, contre les arbres communs et le
+    modèle actuel. Descriptif : ne change rien (proposé à Lucas). av, ju : [(variables, (x, ps, pe))] ; {circuit: bilan}."""
+    import arbres as A
+    lp = lambda q: -math.log(min(max(q, 1e-6), 1 - 1e-6))       # noqa: E731
+    out = {}
+    for c, _ in CIRCUITS:
+        ia = [l for l in av if l[1][0].get('circuit') == c]
+        ij = [(i, l) for i, l in enumerate(ju) if l[1][0].get('circuit') == c]
+        if len(ia) < MIN_AVANT_CIRCUIT or not ij:
+            out[c] = {'n_avant': len(ia), 'n_juge': len(ij), 'raison': f'moins de {MIN_AVANT_CIRCUIT} matchs avant'}
+            continue
+        X, y, o = A.symetriser([(v, off(P, h), ecarts) for v, h in ia])
+        Mc = A.apprendre(X, y, o)
+        propre = [A.predire_symetrique(Mc, v, off(P, h), ecarts) for _, (v, h) in ij]
+        com = [neuf[i] for i, _ in ij]
+        act = [actuel[i] for i, _ in ij]
+        d = [lp(a) - lp(b) for a, b in zip(com, propre)]                # > 0 : les arbres du circuit font mieux
+        n = len(d)
+        g = sum(d) / n
+        et = (sum((x - g) ** 2 for x in d) / max(n - 1, 1)) ** .5 / n ** .5
+        out[c] = {'n_avant': len(ia), 'n_juge': n, 'll_actuel': round(_ll(act), 5), 'll_arbres_communs': round(_ll(com), 5),
+                  'll_arbres_du_circuit': round(_ll(propre), 5), 'gain_du_circuit_sur_communs': round(g, 5),
+                  'erreur_type': round(et, 5)}
+    return out
+
+
 def modele_arbres(hors, P, lim, experience, situations, nv, poids_finaux=None):
     """RÈGLE FIXÉE AVANT DE VOIR LE RÉSULTAT (23/10/2026, 10 h 40) : des arbres (arbres.py) partent du mélange
     et apprennent des corrections avec toutes les variables (Elo, simulation, nouveaux venus, qualifiés,
@@ -315,8 +347,9 @@ def modele_arbres(hors, P, lim, experience, situations, nv, poids_finaux=None):
     l0, l1 = _ll(actuel), _ll(neuf)
     ok = l1 < l0
     par = ll_par_circuit([h[0].get('circuit') for _, v, h, _ in ju], actuel, neuf, [h[0].get('jour') for _, v, h, _ in ju])
+    seul = arbres_par_circuit_seul([(v, h) for _, v, h, _ in av], [(v, h) for _, v, h, _ in ju], P, off, actuel, neuf)
     out = {'adopte': bool(ok), 'n_juge': len(ju), 'variables': list(VARIABLES), 'll': {'avec': l1, 'sans': l0},
-           'par_circuit': par,
+           'par_circuit': par, 'par_circuit_seul': seul,
            'jugement': {'actuel': _bilan(actuel), 'arbres': _bilan(neuf)},
            'raison': (f"6 dernières semaines ({len(ju)} matchs) : arbres {round(l1, 4)} contre modèle actuel {round(l0, 4)} "
                       f"(vainqueur trouvé {round(100 * _ok(neuf), 1)} % contre {round(100 * _ok(actuel), 1)} %)")}
@@ -416,8 +449,10 @@ def modele_arbres_candidat(cle, hors, P, lim, experience, situations, nv, poids_
     par = ll_par_circuit([l[3][0].get('circuit') for l in ju], sans, avec, [l[3][0].get('jour') for l in ju])     # 04/11/2026 : log loss par circuit
     pire = min((v['gain'] for v in par.values()), default=0.0)
     ok = l1 < l0 and pire >= -0.001
+    seul = arbres_par_circuit_seul([(v1, h) for _, _, v1, h, _ in av], [(v1, h) for _, _, v1, h, _ in ju], P, off,
+                                   sans, avec, ec1)      # 03/12/2026 (paquet 669) : « actuel » = arbres communs sans le candidat
     out = {'adopte': bool(ok), 'n_juge': len(ju), 'variables': list(VARIABLES) + [f'{sit_k}_{i}' for i in range(n_k)],
-           'll': {'avec': l1, 'sans': l0}, 'par_circuit': par,
+           'll': {'avec': l1, 'sans': l0}, 'par_circuit': par, 'par_circuit_seul': seul,
            'raison': (f"6 dernières semaines ({len(ju)} matchs) : arbres avec {lib} {round(l1, 4)} contre sans "
                       f"{round(l0, 4)} ; " + ', '.join(f"{c} {v['gain']:+.4f}" for c, v in par.items()))}
     if ok or cle in DECISION_CANDIDATS or any(v['gain'] > 0 for v in par.values()):   # 04/11 : dès qu'un circuit y gagne
@@ -592,6 +627,12 @@ def rejouer_saison(lignes, p_elo, groupes, apprendre, victoire_ligne, ajuster_po
     out['desaccord_wta'] = desaccord_wta(hors, P, lim, ajuster_poids, experience, situations, final)
     for cle_c in CANDIDATS_ARBRES:                     # 29/10/2026 : activité récente, tour du tableau
         out[cle_c] = modele_arbres_candidat(cle_c, hors, P, lim, experience, situations, out.get('nouveaux_venus'), final)
+    for cle_c in ('modele_arbres',) + tuple(CANDIDATS_ARBRES):       # 03/12/2026 (paquet 669) : contrôle par circuit
+        seul = (out.get(cle_c) or {}).get('par_circuit_seul')
+        if seul:
+            print(f"Arbres appris sur chaque circuit seul ({cle_c}) : " + ' · '.join(
+                f"{c} {v.get('gain_du_circuit_sur_communs', '—')} ± {v.get('erreur_type', '—')} (n={v.get('n_juge')})"
+                for c, v in seul.items()), flush=True)
     p_new = [S.melange(P, pe, ps) for _, ps, pe in juge]
     p_arch = [S.melange(poids_archive, pe, ps) for _, ps, pe in juge] if poids_archive else None
     l_new = _ll(p_new)
