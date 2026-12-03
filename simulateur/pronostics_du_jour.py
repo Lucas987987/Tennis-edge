@@ -1437,7 +1437,13 @@ def facteurs_en_place(circuit=None):
     if not FACTEURS:
         return [], {}
     b = (FACTEURS.get('par_circuit') or {}).get(circuit) or {}
-    if b.get('coefs') is not None and 'groupes' in b and not (FACTEURS.get('coefs') or {}).get('_arbres_service'):
+    complet = bool((FACTEURS.get('coefs') or {}).get('_arbres_service'))
+    circ_complet = (FACTEURS.get('modele_complet') or {}).get('circuits')
+    if complet and circ_complet is not None and circuit not in circ_complet:
+        # 03/12/2026 (paquet 673) : modèle complet retiré de CE circuit (jugé seul) → les facteurs de ce circuit seul,
+        # ou aucun ; jamais la décision prise sur les trois circuits ensemble
+        return (list(b.get('adoptes') or []), b.get('coefs') or {}) if 'groupes' in b else ([], {})
+    if b.get('coefs') is not None and 'groupes' in b and not complet:
         return list(b.get('adoptes') or []), b.get('coefs') or {}
     return list(FACTEURS.get('adoptes') or []), FACTEURS.get('coefs') or {}
 
