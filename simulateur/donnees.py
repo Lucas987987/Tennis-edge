@@ -153,6 +153,8 @@ def charger(racine, annee_min=2018):
                     'num': _int(r.get('match_num')) or 0,
                     # 05/11/2026 : statut d'entrée (Q qualifié, LL lucky loser, WC invitation…), connu avant le match
                     'entree_g': str(r.get('winner_entry') or '').upper(), 'entree_p': str(r.get('loser_entry') or '').upper(),
+                    # 03/12/2026 (paquet 664) : nationalité (code CIO), descriptive, connue avant le match
+                    'pays_g': str(r.get('winner_ioc') or '').upper(), 'pays_p': str(r.get('loser_ioc') or '').upper(),
                 })
     out.sort(key=lambda m: (m['date'], m['tour'], m['num']))
     return out

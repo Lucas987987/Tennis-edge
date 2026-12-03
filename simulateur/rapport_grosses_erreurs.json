@@ -1,0 +1,1034 @@
+{
+ "genere_le": "2026-12-03T15:33:45+00:00",
+ "paquet": 663,
+ "nature": "étude seule : rien n'entre dans l'algo",
+ "regle": "LE 03/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée :\n  Pour chaque caractéristique (liste CARACTERISTIQUES, fixée ici), écart = % réel − % annoncé du favori, sur les gros\n  favoris qui l'ont, et son erreur type √(Σ p(1 − p)) / n.\n  REPÉRÉE sur 2018–2022 si : au moins 500 matchs ; |écart| ≥ 2 points ; |écart| > 2 erreurs types.\n  CONFIRMÉE sur 2023 → mai 2026 (jugée UNE fois, seulement pour les repérées) si : au moins 300 matchs ; même sens ;\n  |écart| ≥ 1,5 point ; |écart| > 2 erreurs types.\n  Une caractéristique confirmée devient une PISTE : elle sera proposée à Lucas pour une étude dédiée avec la règle\n  habituelle (gain de log loss ≥ 0,001 sur ≥ 1 000 matchs, même sens sur les deux périodes). Rien n'entre dans l'algo\n  par ce paquet.\n  Publié aussi : l'étalonnage des gros favoris par tranche (70–75, 75–80, 80–85, 85–90, 90 % et plus) et par circuit,\n  et toutes les caractéristiques (repérées ou non) avec leurs chiffres.\nAucune cote, aucun nom : seuls des comptes et des taux.",
+ "matchs_gros_favoris": 28788,
+ "itf_hommes_dans_le_rejeu": 57230,
+ "resultats": {
+  "ensemble": {
+   "2018_2022": {
+    "matchs": 15826,
+    "annonce_pct": 78.8,
+    "reel_pct": 77.7,
+    "ecart_pts": -1.1,
+    "erreur_type_pts": 0.32
+   },
+   "2023_2026": {
+    "matchs": 12962,
+    "annonce_pct": 78.9,
+    "reel_pct": 78.3,
+    "ecart_pts": -0.6,
+    "erreur_type_pts": 0.35
+   }
+  },
+  "etalonnage": {
+   "ATP": {
+    "70–75 %": {
+     "2018_2022": {
+      "matchs": 1404,
+      "annonce_pct": 72.5,
+      "reel_pct": 70.4,
+      "ecart_pts": -2.0,
+      "erreur_type_pts": 1.19
+     },
+     "2023_2026": {
+      "matchs": 1073,
+      "annonce_pct": 72.4,
+      "reel_pct": 71.7,
+      "ecart_pts": -0.7,
+      "erreur_type_pts": 1.36
+     }
+    },
+    "75–80 %": {
+     "2018_2022": {
+      "matchs": 1139,
+      "annonce_pct": 77.4,
+      "reel_pct": 76.9,
+      "ecart_pts": -0.5,
+      "erreur_type_pts": 1.24
+     },
+     "2023_2026": {
+      "matchs": 955,
+      "annonce_pct": 77.4,
+      "reel_pct": 76.4,
+      "ecart_pts": -1.0,
+      "erreur_type_pts": 1.35
+     }
+    },
+    "80–85 %": {
+     "2018_2022": {
+      "matchs": 909,
+      "annonce_pct": 82.4,
+      "reel_pct": 79.1,
+      "ecart_pts": -3.3,
+      "erreur_type_pts": 1.26
+     },
+     "2023_2026": {
+      "matchs": 647,
+      "annonce_pct": 82.3,
+      "reel_pct": 81.0,
+      "ecart_pts": -1.3,
+      "erreur_type_pts": 1.5
+     }
+    },
+    "85–90 %": {
+     "2018_2022": {
+      "matchs": 641,
+      "annonce_pct": 87.4,
+      "reel_pct": 87.8,
+      "ecart_pts": 0.5,
+      "erreur_type_pts": 1.31
+     },
+     "2023_2026": {
+      "matchs": 485,
+      "annonce_pct": 87.4,
+      "reel_pct": 87.6,
+      "ecart_pts": 0.2,
+      "erreur_type_pts": 1.5
+     }
+    },
+    "90–100 %": {
+     "2018_2022": {
+      "matchs": 560,
+      "annonce_pct": 93.5,
+      "reel_pct": 91.6,
+      "ecart_pts": -1.9,
+      "erreur_type_pts": 1.03
+     },
+     "2023_2026": {
+      "matchs": 422,
+      "annonce_pct": 93.5,
+      "reel_pct": 92.7,
+      "ecart_pts": -0.8,
+      "erreur_type_pts": 1.2
+     }
+    }
+   },
+   "WTA": {
+    "70–75 %": {
+     "2018_2022": {
+      "matchs": 1286,
+      "annonce_pct": 72.4,
+      "reel_pct": 72.1,
+      "ecart_pts": -0.3,
+      "erreur_type_pts": 1.25
+     },
+     "2023_2026": {
+      "matchs": 1027,
+      "annonce_pct": 72.5,
+      "reel_pct": 75.0,
+      "ecart_pts": 2.5,
+      "erreur_type_pts": 1.39
+     }
+    },
+    "75–80 %": {
+     "2018_2022": {
+      "matchs": 1012,
+      "annonce_pct": 77.3,
+      "reel_pct": 77.5,
+      "ecart_pts": 0.1,
+      "erreur_type_pts": 1.32
+     },
+     "2023_2026": {
+      "matchs": 794,
+      "annonce_pct": 77.3,
+      "reel_pct": 79.0,
+      "ecart_pts": 1.6,
+      "erreur_type_pts": 1.49
+     }
+    },
+    "80–85 %": {
+     "2018_2022": {
+      "matchs": 754,
+      "annonce_pct": 82.4,
+      "reel_pct": 84.5,
+      "ecart_pts": 2.1,
+      "erreur_type_pts": 1.39
+     },
+     "2023_2026": {
+      "matchs": 592,
+      "annonce_pct": 82.3,
+      "reel_pct": 83.6,
+      "ecart_pts": 1.3,
+      "erreur_type_pts": 1.57
+     }
+    },
+    "85–90 %": {
+     "2018_2022": {
+      "matchs": 449,
+      "annonce_pct": 87.2,
+      "reel_pct": 90.9,
+      "ecart_pts": 3.7,
+      "erreur_type_pts": 1.58
+     },
+     "2023_2026": {
+      "matchs": 416,
+      "annonce_pct": 87.3,
+      "reel_pct": 90.1,
+      "ecart_pts": 2.9,
+      "erreur_type_pts": 1.63
+     }
+    },
+    "90–100 %": {
+     "2018_2022": {
+      "matchs": 218,
+      "annonce_pct": 92.6,
+      "reel_pct": 95.0,
+      "ecart_pts": 2.4,
+      "erreur_type_pts": 1.77
+     },
+     "2023_2026": {
+      "matchs": 257,
+      "annonce_pct": 92.9,
+      "reel_pct": 97.3,
+      "ecart_pts": 4.4,
+      "erreur_type_pts": 1.59
+     }
+    }
+   },
+   "CH": {
+    "70–75 %": {
+     "2018_2022": {
+      "matchs": 2887,
+      "annonce_pct": 72.4,
+      "reel_pct": 71.1,
+      "ecart_pts": -1.3,
+      "erreur_type_pts": 0.83
+     },
+     "2023_2026": {
+      "matchs": 2434,
+      "annonce_pct": 72.4,
+      "reel_pct": 70.7,
+      "ecart_pts": -1.7,
+      "erreur_type_pts": 0.91
+     }
+    },
+    "75–80 %": {
+     "2018_2022": {
+      "matchs": 2149,
+      "annonce_pct": 77.4,
+      "reel_pct": 74.6,
+      "ecart_pts": -2.8,
+      "erreur_type_pts": 0.9
+     },
+     "2023_2026": {
+      "matchs": 1801,
+      "annonce_pct": 77.3,
+      "reel_pct": 75.7,
+      "ecart_pts": -1.6,
+      "erreur_type_pts": 0.99
+     }
+    },
+    "80–85 %": {
+     "2018_2022": {
+      "matchs": 1392,
+      "annonce_pct": 82.3,
+      "reel_pct": 81.3,
+      "ecart_pts": -1.0,
+      "erreur_type_pts": 1.02
+     },
+     "2023_2026": {
+      "matchs": 1135,
+      "annonce_pct": 82.3,
+      "reel_pct": 79.7,
+      "ecart_pts": -2.5,
+      "erreur_type_pts": 1.13
+     }
+    },
+    "85–90 %": {
+     "2018_2022": {
+      "matchs": 772,
+      "annonce_pct": 87.1,
+      "reel_pct": 84.3,
+      "ecart_pts": -2.8,
+      "erreur_type_pts": 1.21
+     },
+     "2023_2026": {
+      "matchs": 633,
+      "annonce_pct": 87.2,
+      "reel_pct": 85.5,
+      "ecart_pts": -1.7,
+      "erreur_type_pts": 1.33
+     }
+    },
+    "90–100 %": {
+     "2018_2022": {
+      "matchs": 254,
+      "annonce_pct": 92.2,
+      "reel_pct": 89.4,
+      "ecart_pts": -2.8,
+      "erreur_type_pts": 1.68
+     },
+     "2023_2026": {
+      "matchs": 291,
+      "annonce_pct": 92.2,
+      "reel_pct": 90.4,
+      "ecart_pts": -1.8,
+      "erreur_type_pts": 1.57
+     }
+    }
+   }
+  },
+  "caracteristiques": {
+   "circuit_ATP": {
+    "libelle": "match ATP",
+    "2018_2022": {
+     "matchs": 4653,
+     "annonce_pct": 80.2,
+     "reel_pct": 78.7,
+     "ecart_pts": -1.5,
+     "erreur_type_pts": 0.57
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 3582,
+     "annonce_pct": 80.1,
+     "reel_pct": 79.3,
+     "ecart_pts": -0.8,
+     "erreur_type_pts": 0.66
+    }
+   },
+   "circuit_WTA": {
+    "libelle": "match WTA",
+    "2018_2022": {
+     "matchs": 3719,
+     "annonce_pct": 78.7,
+     "reel_pct": 79.7,
+     "ecart_pts": 0.9,
+     "erreur_type_pts": 0.66
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 3086,
+     "annonce_pct": 79.3,
+     "reel_pct": 81.6,
+     "ecart_pts": 2.3,
+     "erreur_type_pts": 0.72
+    }
+   },
+   "circuit_CH": {
+    "libelle": "match Challenger",
+    "2018_2022": {
+     "matchs": 7454,
+     "annonce_pct": 77.9,
+     "reel_pct": 76.0,
+     "ecart_pts": -1.9,
+     "erreur_type_pts": 0.48
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 6294,
+     "annonce_pct": 78.0,
+     "reel_pct": 76.2,
+     "ecart_pts": -1.8,
+     "erreur_type_pts": 0.52
+    }
+   },
+   "grand_chelem": {
+    "libelle": "Grand Chelem",
+    "2018_2022": {
+     "matchs": 2239,
+     "annonce_pct": 80.8,
+     "reel_pct": 84.3,
+     "ecart_pts": 3.5,
+     "erreur_type_pts": 0.82
+    },
+    "reperee": true,
+    "2023_2026": {
+     "matchs": 1610,
+     "annonce_pct": 80.7,
+     "reel_pct": 84.7,
+     "ecart_pts": 4.0,
+     "erreur_type_pts": 0.97
+    },
+    "confirmee": true,
+    "par_circuit_2023_2026": {
+     "ATP": {
+      "matchs": 820,
+      "annonce_pct": 81.5,
+      "reel_pct": 85.1,
+      "ecart_pts": 3.6,
+      "erreur_type_pts": 1.33
+     },
+     "WTA": {
+      "matchs": 790,
+      "annonce_pct": 79.9,
+      "reel_pct": 84.3,
+      "ecart_pts": 4.4,
+      "erreur_type_pts": 1.41
+     },
+     "CH": {
+      "matchs": 0
+     }
+    }
+   },
+   "masters_1000": {
+    "libelle": "Masters 1000 / WTA 1000",
+    "2018_2022": {
+     "matchs": 1187,
+     "annonce_pct": 79.8,
+     "reel_pct": 75.7,
+     "ecart_pts": -4.0,
+     "erreur_type_pts": 1.15
+    },
+    "reperee": true,
+    "2023_2026": {
+     "matchs": 1853,
+     "annonce_pct": 79.7,
+     "reel_pct": 77.4,
+     "ecart_pts": -2.3,
+     "erreur_type_pts": 0.92
+    },
+    "confirmee": true,
+    "par_circuit_2023_2026": {
+     "ATP": {
+      "matchs": 1015,
+      "annonce_pct": 80.0,
+      "reel_pct": 74.8,
+      "ecart_pts": -5.2,
+      "erreur_type_pts": 1.24
+     },
+     "WTA": {
+      "matchs": 838,
+      "annonce_pct": 79.4,
+      "reel_pct": 80.7,
+      "ecart_pts": 1.2,
+      "erreur_type_pts": 1.38
+     },
+     "CH": {
+      "matchs": 0
+     }
+    }
+   },
+   "meilleur_des_5": {
+    "libelle": "en 5 sets",
+    "2018_2022": {
+     "matchs": 1192,
+     "annonce_pct": 81.7,
+     "reel_pct": 85.3,
+     "ecart_pts": 3.6,
+     "erreur_type_pts": 1.1
+    },
+    "reperee": true,
+    "2023_2026": {
+     "matchs": 830,
+     "annonce_pct": 81.5,
+     "reel_pct": 84.8,
+     "ecart_pts": 3.4,
+     "erreur_type_pts": 1.32
+    },
+    "confirmee": true,
+    "par_circuit_2023_2026": {
+     "ATP": {
+      "matchs": 830,
+      "annonce_pct": 81.5,
+      "reel_pct": 84.8,
+      "ecart_pts": 3.4,
+      "erreur_type_pts": 1.32
+     },
+     "WTA": {
+      "matchs": 0
+     },
+     "CH": {
+      "matchs": 0
+     }
+    }
+   },
+   "gazon": {
+    "libelle": "sur gazon",
+    "2018_2022": {
+     "matchs": 1048,
+     "annonce_pct": 79.3,
+     "reel_pct": 79.2,
+     "ecart_pts": -0.1,
+     "erreur_type_pts": 1.23
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 760,
+     "annonce_pct": 78.9,
+     "reel_pct": 78.9,
+     "ecart_pts": 0.1,
+     "erreur_type_pts": 1.46
+    }
+   },
+   "terre": {
+    "libelle": "sur terre battue",
+    "2018_2022": {
+     "matchs": 5561,
+     "annonce_pct": 78.3,
+     "reel_pct": 76.2,
+     "ecart_pts": -2.1,
+     "erreur_type_pts": 0.55
+    },
+    "reperee": true,
+    "2023_2026": {
+     "matchs": 4821,
+     "annonce_pct": 78.5,
+     "reel_pct": 78.5,
+     "ecart_pts": -0.1,
+     "erreur_type_pts": 0.58
+    },
+    "confirmee": false
+   },
+   "dur": {
+    "libelle": "sur dur",
+    "2018_2022": {
+     "matchs": 9217,
+     "annonce_pct": 79.0,
+     "reel_pct": 78.4,
+     "ecart_pts": -0.6,
+     "erreur_type_pts": 0.42
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 7381,
+     "annonce_pct": 79.1,
+     "reel_pct": 78.1,
+     "ecart_pts": -1.0,
+     "erreur_type_pts": 0.47
+    }
+   },
+   "premier_tour_F": {
+    "libelle": "1er match du favori dans le tournoi",
+    "2018_2022": {
+     "matchs": 9499,
+     "annonce_pct": 79.1,
+     "reel_pct": 77.5,
+     "ecart_pts": -1.6,
+     "erreur_type_pts": 0.41
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 7570,
+     "annonce_pct": 79.2,
+     "reel_pct": 78.3,
+     "ecart_pts": -0.9,
+     "erreur_type_pts": 0.46
+    }
+   },
+   "quart_ou_plus": {
+    "libelle": "quart de finale ou plus",
+    "2018_2022": {
+     "matchs": 2130,
+     "annonce_pct": 77.4,
+     "reel_pct": 74.9,
+     "ecart_pts": -2.4,
+     "erreur_type_pts": 0.9
+    },
+    "reperee": true,
+    "2023_2026": {
+     "matchs": 1823,
+     "annonce_pct": 77.3,
+     "reel_pct": 76.7,
+     "ecart_pts": -0.6,
+     "erreur_type_pts": 0.97
+    },
+    "confirmee": false
+   },
+   "finale": {
+    "libelle": "finale",
+    "2018_2022": {
+     "matchs": 284,
+     "annonce_pct": 76.9,
+     "reel_pct": 76.4,
+     "ecart_pts": -0.5,
+     "erreur_type_pts": 2.48
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 222,
+     "annonce_pct": 76.3,
+     "reel_pct": 74.8,
+     "ecart_pts": -1.6,
+     "erreur_type_pts": 2.83
+    }
+   },
+   "janvier": {
+    "libelle": "en janvier (reprise)",
+    "2018_2022": {
+     "matchs": 1396,
+     "annonce_pct": 79.6,
+     "reel_pct": 79.4,
+     "ecart_pts": -0.3,
+     "erreur_type_pts": 1.06
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 1278,
+     "annonce_pct": 79.7,
+     "reel_pct": 80.8,
+     "ecart_pts": 1.0,
+     "erreur_type_pts": 1.11
+    }
+   },
+   "fin_saison": {
+    "libelle": "en octobre–novembre (fin de saison)",
+    "2018_2022": {
+     "matchs": 3033,
+     "annonce_pct": 78.8,
+     "reel_pct": 78.0,
+     "ecart_pts": -0.8,
+     "erreur_type_pts": 0.73
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 2082,
+     "annonce_pct": 78.8,
+     "reel_pct": 77.5,
+     "ecart_pts": -1.2,
+     "erreur_type_pts": 0.88
+    }
+   },
+   "F_repos_21j": {
+    "libelle": "le favori n’a pas joué depuis 21 jours ou plus",
+    "2018_2022": {
+     "matchs": 1738,
+     "annonce_pct": 79.8,
+     "reel_pct": 74.0,
+     "ecart_pts": -5.9,
+     "erreur_type_pts": 0.95
+    },
+    "reperee": true,
+    "2023_2026": {
+     "matchs": 1173,
+     "annonce_pct": 80.1,
+     "reel_pct": 76.6,
+     "ecart_pts": -3.5,
+     "erreur_type_pts": 1.15
+    },
+    "confirmee": true,
+    "par_circuit_2023_2026": {
+     "ATP": {
+      "matchs": 333,
+      "annonce_pct": 81.7,
+      "reel_pct": 75.4,
+      "ecart_pts": -6.3,
+      "erreur_type_pts": 2.07
+     },
+     "WTA": {
+      "matchs": 354,
+      "annonce_pct": 79.8,
+      "reel_pct": 80.2,
+      "ecart_pts": 0.5,
+      "erreur_type_pts": 2.1
+     },
+     "CH": {
+      "matchs": 486,
+      "annonce_pct": 79.2,
+      "reel_pct": 74.7,
+      "ecart_pts": -4.5,
+      "erreur_type_pts": 1.82
+     }
+    }
+   },
+   "F_repos_60j": {
+    "libelle": "le favori n’a pas joué depuis 60 jours ou plus",
+    "2018_2022": {
+     "matchs": 443,
+     "annonce_pct": 80.0,
+     "reel_pct": 68.8,
+     "ecart_pts": -11.2,
+     "erreur_type_pts": 1.87
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 234,
+     "annonce_pct": 80.8,
+     "reel_pct": 70.9,
+     "ecart_pts": -9.8,
+     "erreur_type_pts": 2.53
+    }
+   },
+   "O_repos_21j": {
+    "libelle": "l’outsider n’a pas joué depuis 21 jours ou plus",
+    "2018_2022": {
+     "matchs": 1542,
+     "annonce_pct": 79.5,
+     "reel_pct": 80.1,
+     "ecart_pts": 0.6,
+     "erreur_type_pts": 1.01
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 1055,
+     "annonce_pct": 80.4,
+     "reel_pct": 79.3,
+     "ecart_pts": -1.1,
+     "erreur_type_pts": 1.2
+    }
+   },
+   "F_veille": {
+    "libelle": "le favori a joué la veille ou le jour même (tour précédent)",
+    "2018_2022": {
+     "matchs": 6318,
+     "annonce_pct": 78.3,
+     "reel_pct": 77.9,
+     "ecart_pts": -0.4,
+     "erreur_type_pts": 0.51
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 5368,
+     "annonce_pct": 78.4,
+     "reel_pct": 78.3,
+     "ecart_pts": -0.2,
+     "erreur_type_pts": 0.55
+    }
+   },
+   "F_match_long": {
+    "libelle": "le favori sort d’un match de 2 h 30 ou plus (3 jours max)",
+    "2018_2022": {
+     "matchs": 651,
+     "annonce_pct": 78.6,
+     "reel_pct": 75.7,
+     "ecart_pts": -2.8,
+     "erreur_type_pts": 1.59
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 646,
+     "annonce_pct": 78.8,
+     "reel_pct": 75.9,
+     "ecart_pts": -3.0,
+     "erreur_type_pts": 1.59
+    }
+   },
+   "F_set_decisif": {
+    "libelle": "le favori sort d’un match en set décisif (3 jours max)",
+    "2018_2022": {
+     "matchs": 1873,
+     "annonce_pct": 77.4,
+     "reel_pct": 75.3,
+     "ecart_pts": -2.1,
+     "erreur_type_pts": 0.96
+    },
+    "reperee": true,
+    "2023_2026": {
+     "matchs": 1506,
+     "annonce_pct": 77.8,
+     "reel_pct": 76.2,
+     "ecart_pts": -1.7,
+     "erreur_type_pts": 1.06
+    },
+    "confirmee": false
+   },
+   "F_titre_recent": {
+    "libelle": "le favori a gagné un tournoi dans les 10 derniers jours",
+    "2018_2022": {
+     "matchs": 786,
+     "annonce_pct": 80.5,
+     "reel_pct": 81.3,
+     "ecart_pts": 0.8,
+     "erreur_type_pts": 1.39
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 644,
+     "annonce_pct": 80.2,
+     "reel_pct": 79.3,
+     "ecart_pts": -0.8,
+     "erreur_type_pts": 1.55
+    }
+   },
+   "F_defaite_precedente": {
+    "libelle": "le favori a perdu son match précédent",
+    "2018_2022": {
+     "matchs": 8383,
+     "annonce_pct": 78.9,
+     "reel_pct": 77.0,
+     "ecart_pts": -1.8,
+     "erreur_type_pts": 0.44
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 6552,
+     "annonce_pct": 79.0,
+     "reel_pct": 78.0,
+     "ecart_pts": -1.0,
+     "erreur_type_pts": 0.5
+    }
+   },
+   "O_qualifie": {
+    "libelle": "l’outsider sort des qualifications du tournoi",
+    "2018_2022": {
+     "matchs": 3755,
+     "annonce_pct": 79.2,
+     "reel_pct": 77.2,
+     "ecart_pts": -2.0,
+     "erreur_type_pts": 0.65
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 3792,
+     "annonce_pct": 79.0,
+     "reel_pct": 78.7,
+     "ecart_pts": -0.2,
+     "erreur_type_pts": 0.65
+    }
+   },
+   "O_invite": {
+    "libelle": "l’outsider est invité (WC)",
+    "2018_2022": {
+     "matchs": 2492,
+     "annonce_pct": 80.8,
+     "reel_pct": 79.8,
+     "ecart_pts": -0.9,
+     "erreur_type_pts": 0.78
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 2056,
+     "annonce_pct": 80.8,
+     "reel_pct": 80.0,
+     "ecart_pts": -0.8,
+     "erreur_type_pts": 0.85
+    }
+   },
+   "F_invite": {
+    "libelle": "le favori est invité (WC)",
+    "2018_2022": {
+     "matchs": 283,
+     "annonce_pct": 78.4,
+     "reel_pct": 66.4,
+     "ecart_pts": -12.0,
+     "erreur_type_pts": 2.42
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 366,
+     "annonce_pct": 78.6,
+     "reel_pct": 72.1,
+     "ecart_pts": -6.5,
+     "erreur_type_pts": 2.11
+    }
+   },
+   "O_lancee_7j": {
+    "libelle": "l’outsider a gagné 3 matchs ou plus en 7 jours",
+    "2018_2022": {
+     "matchs": 3363,
+     "annonce_pct": 78.5,
+     "reel_pct": 75.7,
+     "ecart_pts": -2.9,
+     "erreur_type_pts": 0.7
+    },
+    "reperee": true,
+    "2023_2026": {
+     "matchs": 2935,
+     "annonce_pct": 78.7,
+     "reel_pct": 79.3,
+     "ecart_pts": 0.6,
+     "erreur_type_pts": 0.75
+    },
+    "confirmee": false
+   },
+   "F_lance_7j": {
+    "libelle": "le favori a gagné 3 matchs ou plus en 7 jours",
+    "2018_2022": {
+     "matchs": 3072,
+     "annonce_pct": 78.6,
+     "reel_pct": 78.8,
+     "ecart_pts": 0.3,
+     "erreur_type_pts": 0.73
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 2492,
+     "annonce_pct": 78.5,
+     "reel_pct": 79.0,
+     "ecart_pts": 0.5,
+     "erreur_type_pts": 0.81
+    }
+   },
+   "O_monte_60j": {
+    "libelle": "l’Elo de l’outsider a pris 50 points ou plus en 60 jours",
+    "2018_2022": {
+     "matchs": 3320,
+     "annonce_pct": 78.5,
+     "reel_pct": 77.2,
+     "ecart_pts": -1.3,
+     "erreur_type_pts": 0.7
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 2796,
+     "annonce_pct": 78.7,
+     "reel_pct": 77.0,
+     "ecart_pts": -1.7,
+     "erreur_type_pts": 0.77
+    }
+   },
+   "F_baisse_60j": {
+    "libelle": "l’Elo du favori a perdu 50 points ou plus en 60 jours",
+    "2018_2022": {
+     "matchs": 388,
+     "annonce_pct": 78.1,
+     "reel_pct": 71.4,
+     "ecart_pts": -6.7,
+     "erreur_type_pts": 2.07
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 283,
+     "annonce_pct": 77.7,
+     "reel_pct": 74.6,
+     "ecart_pts": -3.1,
+     "erreur_type_pts": 2.45
+    }
+   },
+   "F_monte_60j": {
+    "libelle": "l’Elo du favori a pris 50 points ou plus en 60 jours",
+    "2018_2022": {
+     "matchs": 2793,
+     "annonce_pct": 78.1,
+     "reel_pct": 77.8,
+     "ecart_pts": -0.3,
+     "erreur_type_pts": 0.77
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 2327,
+     "annonce_pct": 78.0,
+     "reel_pct": 79.0,
+     "ecart_pts": 1.0,
+     "erreur_type_pts": 0.85
+    }
+   },
+   "O_peu_vu": {
+    "libelle": "l’outsider a moins de 20 matchs connus",
+    "2018_2022": {
+     "matchs": 1645,
+     "annonce_pct": 80.0,
+     "reel_pct": 79.6,
+     "ecart_pts": -0.4,
+     "erreur_type_pts": 0.97
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 815,
+     "annonce_pct": 81.1,
+     "reel_pct": 79.8,
+     "ecart_pts": -1.3,
+     "erreur_type_pts": 1.35
+    }
+   },
+   "F_peu_vu": {
+    "libelle": "le favori a moins de 20 matchs connus",
+    "2018_2022": {
+     "matchs": 91,
+     "annonce_pct": 76.0,
+     "reel_pct": 67.0,
+     "ecart_pts": -9.0,
+     "erreur_type_pts": 4.45
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 32,
+     "annonce_pct": 74.8,
+     "reel_pct": 68.8,
+     "ecart_pts": -6.1,
+     "erreur_type_pts": 7.64
+    }
+   },
+   "O_gaucher_F_droitier": {
+    "libelle": "outsider gaucher contre favori droitier",
+    "2018_2022": {
+     "matchs": 1812,
+     "annonce_pct": 78.7,
+     "reel_pct": 77.5,
+     "ecart_pts": -1.2,
+     "erreur_type_pts": 0.95
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 1375,
+     "annonce_pct": 78.8,
+     "reel_pct": 76.8,
+     "ecart_pts": -2.0,
+     "erreur_type_pts": 1.09
+    }
+   },
+   "F_haut_niveau": {
+    "libelle": "le favori est parmi les meilleurs Elo du circuit (≥ 2000)",
+    "2018_2022": {
+     "matchs": 3718,
+     "annonce_pct": 81.5,
+     "reel_pct": 81.0,
+     "ecart_pts": -0.5,
+     "erreur_type_pts": 0.63
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 3862,
+     "annonce_pct": 81.0,
+     "reel_pct": 82.2,
+     "ecart_pts": 1.2,
+     "erreur_type_pts": 0.62
+    }
+   },
+   "F_bas_niveau": {
+    "libelle": "le favori a un Elo modeste (< 1700)",
+    "2018_2022": {
+     "matchs": 7129,
+     "annonce_pct": 77.6,
+     "reel_pct": 75.7,
+     "ecart_pts": -1.9,
+     "erreur_type_pts": 0.49
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 5177,
+     "annonce_pct": 77.6,
+     "reel_pct": 76.2,
+     "ecart_pts": -1.5,
+     "erreur_type_pts": 0.57
+    }
+   },
+   "F_nouvelle_surface": {
+    "libelle": "le favori a moins de 5 matchs sur la surface",
+    "2018_2022": {
+     "matchs": 66,
+     "annonce_pct": 76.0,
+     "reel_pct": 71.2,
+     "ecart_pts": -4.8,
+     "erreur_type_pts": 5.23
+    },
+    "reperee": false,
+    "2023_2026": {
+     "matchs": 35,
+     "annonce_pct": 77.2,
+     "reel_pct": 74.3,
+     "ecart_pts": -2.9,
+     "erreur_type_pts": 7.03
+    }
+   },
+   "O_nouvelle_surface": {
+    "libelle": "l’outsider a moins de 5 matchs sur la surface",
+    "2018_2022": {
+     "matchs": 844,
+     "annonce_pct": 79.7,
+     "reel_pct": 82.6,
+     "ecart_pts": 2.9,
+     "erreur_type_pts": 1.37
+    },
+    "reperee": true,
+    "2023_2026": {
+     "matchs": 483,
+     "annonce_pct": 80.5,
+     "reel_pct": 79.5,
+     "ecart_pts": -1.0,
+     "erreur_type_pts": 1.77
+    },
+    "confirmee": false
+   }
+  },
+  "pistes": [
+   "grand_chelem",
+   "masters_1000",
+   "meilleur_des_5",
+   "F_repos_21j"
+  ]
+ },
+ "verdict": "pistes à étudier (étude dédiée, règle habituelle) : Grand Chelem, Masters 1000 / WTA 1000, en 5 sets, le favori n’a pas joué depuis 21 jours ou plus"
+}
