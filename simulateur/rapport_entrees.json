@@ -1,10 +1,24 @@
 {
- "genere_le": "2026-12-03T17:15:15Z",
- "pronostics_du": "2026-12-03T16:58:23Z",
- "statut": "ok",
- "matchs_pronostiques": 32,
- "rejets_par_raison": {},
- "rejets": [],
+ "genere_le": "2026-12-03T17:44:59Z",
+ "pronostics_du": "2026-12-03T17:30:35Z",
+ "statut": "alerte",
+ "matchs_pronostiques": 31,
+ "rejets_par_raison": {
+  "doublon_meme_match": 1
+ },
+ "rejets": [
+  {
+   "home": "Menelaos Efstathiou",
+   "away": "Miles Jones",
+   "tournoi": "ATP Challenger Hersonissos 5",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Melios Efstathiou",
+    "Miles Jones"
+   ],
+   "meme_classement": false
+  }
+ ],
  "surfaces_inconnues": [],
  "fusions": {
   "n": 81,
@@ -21,7 +35,7 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 20,
+  "n": 21,
   "exemples": [
    {
     "debut": "2026-12-04T07:30",
@@ -138,10 +152,10 @@
     "away": "Paulo Andre Saraiva Dos Santos"
    },
    {
-    "debut": "2026-12-04T16:00",
-    "tournoi": "WTA 125 Quito",
-    "home": "Julia Riera",
-    "away": "Ipek Oz"
+    "debut": "2026-12-04T15:00",
+    "tournoi": "ATP Challenger Bogota (Los Lagartos)",
+    "home": "Facundo Mena",
+    "away": "Radu David Turcanu"
    }
   ]
  },
@@ -241,11 +255,13 @@
   },
   {
    "jour": "2026-12-03",
-   "matchs": 32,
-   "rejets": {},
+   "matchs": 31,
+   "rejets": {
+    "doublon_meme_match": 1
+   },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 20
+   "sans_programme": 21
   }
  ]
 }
