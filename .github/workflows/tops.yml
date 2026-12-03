@@ -38,6 +38,7 @@ jobs:
             /feuilles_points/
             /historique/archive_feuilles/
             /algo/tops.json
+            /algo/tops_rangs.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -58,7 +59,8 @@ jobs:
             git reset -q --hard origin/main
             mkdir -p algo
             cp /tmp/tops.json algo/tops.json
-            git add -- algo/tops.json
+            cp /tmp/tops_rangs.json algo/tops_rangs.json   # 662 : rangs de chaque joueur (pages joueurs)
+            git add -- algo/tops.json algo/tops_rangs.json
             if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
             git commit -q -m 'Tops de la saison (paquet 657)'
             if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi

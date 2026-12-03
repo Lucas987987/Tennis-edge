@@ -18,6 +18,7 @@ niveau service / retour de chaque adversaire, par circuit et surface, que celui 
 Usage : python scripts/tops.py sortie.json [racine]
 Journal public : des comptes seulement, jamais de noms.
 """
+import collections
 import datetime as dt
 import json
 import os
@@ -44,6 +45,7 @@ K_POINTS, K_JEUX, K_BALLES = 300, 30, 20
 # l'écart moyen du circuit soit nul (même référence que nos feuilles). Adversaire inconnu du modèle → repli sur la méthode
 # 659 (moyennes de saison) pour ce match.
 MODELE = os.path.join('simulateur', 'profils_service.json')
+FICHIER_RANGS = 'tops_rangs.json'   # 662 : rang de chaque joueur dans chaque catégorie (pages joueurs, non servi)
 MIN_TB = 10                # tie-breaks : au moins 10 joués
 MIN_BP = 40                # balles de break sauvées : au moins 40 balles de break à défendre
 MIN_SAISON = 300           # matchs du circuit pour retenir l'année en cours
@@ -306,7 +308,7 @@ def valeurs(a, e=None):
     return v
 
 
-def classer(Jc, c=None, A=None, cle=None, stats=None):
+def classer(Jc, c=None, A=None, cle=None, stats=None, tous=None):
     """{catégorie: [{nom, pays, val, ...}]} top 15, ex aequo départagés par le nombre de matchs puis le nom.
     661 : avec le modèle de l'algo (A, cle), l'attendu vient du modèle, recentré sur le circuit."""
     lignes = {k: [] for k in CATEGORIES}
@@ -334,6 +336,34 @@ def classer(Jc, c=None, A=None, cle=None, stats=None):
         L.sort(key=lambda x: (-x['val'], -(x.get('m') or x.get('mt') or 0), x['nom']))
         if L:
             out[k] = L[:TOP_N]
+        if tous is not None:                     # 662 : le classement complet (fiche de chaque joueur)
+            tous[k] = L
+    return out
+
+
+def cle_nom(nom):
+    """Clé d'un nom, la même que les pages joueurs (profils_saison.cle)."""
+    import unicodedata
+    import re
+    n = unicodedata.normalize('NFD', str(nom or '')).encode('ascii', 'ignore').decode().lower()
+    return ' '.join(re.findall(r'[a-z]+', n))
+
+
+def rangs_joueurs(complets):
+    """662 (Lucas : « inclure dans la fiche des joueurs les classements dans chaque catégorie ») —
+    {clé du nom: {circuit: {catégorie: [rang, classés, valeur]}}} ; un nom porté par deux joueurs d'un même circuit
+    est écarté."""
+    out, doublons = {}, set()
+    for c, cats in complets.items():
+        vus = collections.Counter(cle_nom(x['nom']) for x in cats.get('victoires') or [])   # tout joueur y figure
+        doublons |= {(c, k) for k, n in vus.items() if n > 1}
+        for cat, L in cats.items():
+            n = len(L)
+            for i, x in enumerate(L):
+                k = cle_nom(x['nom'])
+                if not k or (c, k) in doublons:
+                    continue
+                out.setdefault(k, {}).setdefault(c, {})[cat] = [i + 1, n, x['val']]
     return out
 
 
@@ -346,7 +376,9 @@ def construire(racine='.', aujourdhui=None):
         J, N = accumuler(matchs_saison(racine, annee), racine)
     A, cle = charger_modele(racine)
     S = {c: {} for c in ('ATP', 'WTA', 'CH')}
-    tops = {c: classer(J.get(c, {}), c, A, cle, S[c]) for c in ('ATP', 'WTA', 'CH')}
+    complets = {c: {} for c in ('ATP', 'WTA', 'CH')}
+    tops = {c: classer(J.get(c, {}), c, A, cle, S[c], complets[c]) for c in ('ATP', 'WTA', 'CH')}
+    construire.rangs = {'saison': annee, 'joueurs': rangs_joueurs(complets)}
     return {'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'saison': annee,
             'descriptif_seulement': True,
             'ajustes': list(AJUSTES),
@@ -365,6 +397,10 @@ def main(argv):
     doc = construire(racine)
     with open(argv[1], 'w', encoding='utf-8') as f:
         json.dump(doc, f, ensure_ascii=False, separators=(',', ':'))
+    rg = os.path.join(os.path.dirname(os.path.abspath(argv[1])), FICHIER_RANGS)   # 662 : lu par les pages joueurs
+    with open(rg, 'w', encoding='utf-8') as f:
+        json.dump(construire.rangs, f, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+    print(f"Rangs par catégorie : {len(construire.rangs['joueurs'])} joueurs")
     for c, x in doc['circuits'].items():                            # journal public : des comptes seulement
         print(f"{c} : {x['matchs']} matchs, {x['joueurs']} joueurs, {len(x['tops'])} catégories"
               + (f", adversaires au modèle {x['au_modele']}/{x['adversaires']}" if x.get('adversaires') else ''))
