@@ -263,23 +263,34 @@ def _base(m, rub, pari, p_algo, mes, n):
             'p_algo': round(p_algo, 4), 'reussite': round(mes, 4), 'n_reussite': n, 'cote_juste': round(1 / mes, 2)}
 
 
-def candidats_victoire(M, R, idx, bande=True):
+def candidats_victoire(M, R, idx, bande=True, compte=None):
+    """644 (Lucas : « je ne la vois pas ») : `compte` reçoit, filtre par filtre, combien de matchs ont été écartés."""
     out = []
+    k = compte if compte is not None else {}
+    k['matchs'] = len(M)
+    ecarte = lambda raison: k.__setitem__(raison, k.get(raison, 0) + 1)  # noqa: E731
     for m in M:
         p = m['p_home']
         cote, pf = ('home', p) if p >= 0.5 else ('away', 1 - p)
         mes = R.mesuree('victoire', m['circuit'], pf)
         px = cotes_pinnacle(m, idx)
-        if not mes or not px:
+        if not mes:
+            ecarte('sans_reussite')
+            continue
+        if not px:
+            ecarte('sans_cote')
             continue
         q = sans_marge(*px)
         q = q if cote == 'home' else 1 - q
         prix = px[0] if cote == 'home' else px[1]
         if q < 0.5 or abs(mes[0] - q) > ECART_PIN:
+            ecarte('desaccord')
             continue
         if pf > q:                                             # 609 : l'algo au-dessus de Pinnacle → écarté (étude 607)
+            ecarte('algo_dessus')
             continue
         if bande and not BANDE[0] <= prix <= BANDE[1]:
+            ecarte('hors_bande')
             continue
         x = _base(m, 'victoire', f"{m[cote]} gagne", pf, mes[0], mes[1])
         x.update({'p_pinnacle': round(q, 4), 'cote_pinnacle': prix, 'score': round((mes[0] + q) / 2, 4)})
@@ -351,8 +362,11 @@ def combine(M, R, idx):
 def selectionner(doc, R, closing, maintenant, documentation=None):
     M = matchs_du_jour(doc, maintenant, documentation)
     idx = index_pinnacle(closing)
+    fv = {}
+    v = candidats_victoire(M, R, idx, compte=fv)[:3]
     return {'jour': maintenant.astimezone(PARIS).date().isoformat(), 'genere_le': maintenant.isoformat(timespec='seconds'),
-            'matchs_eligibles': len(M), 'victoire': candidats_victoire(M, R, idx)[:3], 'jeux': candidats_jeux(M, R)[:3],
+            'matchs_eligibles': len(M), 'filtres_victoire': fv,                      # 644 : pourquoi la rubrique est vide
+            'victoire': v, 'jeux': candidats_jeux(M, R)[:3],
             'aces': candidats_aces(M, R)[:3], 'combine': combine(M, R, idx)}   # 609 : plus de variante à part
 
 
@@ -509,6 +523,20 @@ def resultat_du_pari(x, reels):
     return (t.strip(' ·'), False)
 
 
+FILTRES = (('sans_reussite', 'sans historique de réussite'), ('sans_cote', 'sans cote Pinnacle'),
+           ('desaccord', 'autre favori ou écart de plus de 8 points'), ('algo_dessus', "l'algo au-dessus de Pinnacle"),
+           ('hors_bande', 'cote hors 1,50–2,00'))
+
+
+def filtres_txt(k):
+    """644 : « 12 matchs éligibles : 7 sans cote Pinnacle, 3 l'algo au-dessus de Pinnacle, 2 cote hors 1,50–2,00. »"""
+    n = int(k.get('matchs') or 0)
+    if not n:
+        return 'Aucun match éligible pour le moment (ATP, WTA, Challenger du jour, pas encore commencés, fiabilité non fragile).'
+    parts = [f"{k[c]} {t}" for c, t in FILTRES if k.get(c)]
+    return f"{n} match{'s' if n > 1 else ''} éligible{'s' if n > 1 else ''} : " + (', '.join(parts) if parts else 'aucun écarté') + '.'
+
+
 def vue_site(S, B, figee, historique, resultats, closing, maintenant):
     """Ce que montre la section : textes prêts à afficher (la page n'ajoute que la mise en forme).
     600 : champs structurés pour l'affichage en cartes (jauge de réussite, pastilles, résumé du jour, barres du suivi)."""
@@ -545,8 +573,11 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
     blocs = []
     for rub, titre in (('victoire', '🏆 Victoire'), ('jeux', '🎾 Nombre de jeux'), ('aces', '💥 Aces')):
         L = S.get(rub) or []
+        vide = "Rien qui passe les filtres aujourd'hui."
+        if rub == 'victoire' and isinstance(S.get('filtres_victoire'), dict):
+            vide += ' ' + filtres_txt(S['filtres_victoire'])                  # 644
         blocs.append({'titre': titre, 'compte': f"{len(L)} choix" if L else '',
-                      'vide': None if L else "Rien qui passe les filtres aujourd'hui.",
+                      'vide': None if L else vide,
                       'lignes': [ligne(x, rub) for x in L]})
     c = S.get('combine')
     bc = {'titre': '🔗 Combiné', 'combine': True, 'compte': f"{len(c['jambes'])} sélections" if c else '',

@@ -50,6 +50,7 @@ def test_sections_internes_reservees_a_l_admin():
     for k in SL.INTERNES:
         assert k not in site and k not in plus and k not in SL.libre(site), k
     assert 'calibration' not in plus['bilan'] and plus['bilan']['n'] == 3
+    assert site['bilan_calibration'] == [{'a': 1}] and SL.libre(site)['bilan_calibration'] == [{'a': 1}]   # 643 : publique
     assert site['fiabilite_stats'] == {'f': 1}                      # « Statistiques annoncées » reste publique
     adm = SL.interne(doc)
     assert set(adm) == set(SL.INTERNES) | {'bilan_calibration'} and adm['bilan_calibration'] == [{'a': 1}]
@@ -57,7 +58,8 @@ def test_sections_internes_reservees_a_l_admin():
 
 def test_page_cache_les_sections_internes():
     html = open(os.path.join(RACINE, 'algo', 'index.html'), encoding='utf-8').read()
-    for ident in ('journal-h', 'suivi-h', 'qualite-h', 'calib-h'):
+    for ident in ('journal-h', 'suivi-h', 'qualite-h'):
         assert f'<section aria-labelledby="{ident}" class="interne" hidden>' in html
+    assert '<section aria-labelledby="calib-h">' in html and "er.hidden=true" in html      # 643 : publique, rejeu interne
     for ident in ('bilan-h', 'fs-h'):
         assert f'<section aria-labelledby="{ident}">' in html
