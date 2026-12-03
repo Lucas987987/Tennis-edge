@@ -247,7 +247,7 @@ html.pe-ouvert,html.pe-ouvert body{overflow:hidden}
 .list .pl.a b{color:var(--p1)} .list .pl.b b{color:var(--p2)}
 .list .mini{height:6px;border-radius:999px;background:var(--p2);overflow:hidden;margin:7px 0 3px;display:flex;opacity:.9}
 .list .mini i{display:block;height:100%;background:var(--p1)}
-.list .meta{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.85rem;color:var(--dim);flex-wrap:wrap}
+.list .meta{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--dim);flex-wrap:nowrap}.list .meta .ouvrir{margin-left:auto;font-size:1.1rem}.fiab-c{font-family:var(--cond);font-weight:700;font-size:.8rem;padding:1px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--ball);white-space:nowrap}.fiab-c.normal{color:var(--ok)}   /* 659 : une seule ligne */
 .list .ouvrir{color:var(--p1);font-weight:600;transition:opacity .18s ease-out,transform .18s ease-out}
 .match-open:hover .ouvrir,.match-open:focus-visible .ouvrir{transform:translateX(3px)}
 .list li.star{background:linear-gradient(90deg,rgba(212,255,58,.08),transparent 60%);box-shadow:inset 3px 0 0 var(--ball)}
@@ -4592,6 +4592,14 @@ function rendTextes(){
   boutonSon();
 }
 // te-incertitude-fiabilite-v1 : indicateur de sensibilité propre au match.
+// 03/12/2026 (paquet 659, Lucas : « regroupement en 1 ligne ») — dans la liste, la fiabilité en petite pastille sur la ligne
+// de la cote juste ; « Voir la simulation » devient une flèche (toute la ligne s'ouvre), ● pour le match affiché
+function pastilleFiab(f){
+  if (!f || !f.niveau) return '';
+  const lib = L === 'fr' ? ({ fragile:'fragile', normal:'normale', prudent:'prudent', correct:'correcte', solide:'solide' }[f.niveau] || f.niveau)
+    : ({ prudent:'cautious', correct:'fair', solide:'strong' }[f.niveau] || f.niveau);
+  return `<span class="fiab-c ${esc(f.niveau)}" title="${esc(t('fiab'))}">${esc(lib)}</span>`;
+}
 function rendFiabilite(f, detail=false){
   if (!f || !Number.isFinite(Number(f.note))) return '';
   const niveaux = L==='fr' ? {fragile:'fragile',normal:'normale',prudent:'prudent',correct:'correcte',solide:'solide'} : {fragile:'fragile',normal:'normal',prudent:'cautious',correct:'fair',solide:'strong'};
@@ -9627,8 +9635,7 @@ function rendListe(){
       <span class="pl b"><span>${favJ(m.away)}${esc(m.away)}${badgesTop(m.away)}</span><b>${pc0(1-p)}</b></span>
       <span class="mini" aria-hidden="true"><i style="width:${(p*100).toFixed(1)}%"></i></span>
       <span class="live-l" data-live="${esc(m.uid)}"></span>
-      <span class="meta"><span>${esc(t('cote_juste'))} ${odds(m.cotes_justes[0])} / ${odds(m.cotes_justes[1])}</span><span class="ouvrir">${esc(selection ? t('simulation_affichee') : t('voir_simulation'))}</span></span>
-      ${rendFiabilite(m.fiabilite)}
+      <span class="meta"><span>${esc(t('cote_juste'))} ${odds(m.cotes_justes[0])} / ${odds(m.cotes_justes[1])}</span>${pastilleFiab(m.fiabilite)}<span class="ouvrir" aria-hidden="true">${selection ? '●' : '→'}</span></span>
     </span></a></li>`; };
   let dernierJour = null;
   const avecJours = m => { let h = '';
