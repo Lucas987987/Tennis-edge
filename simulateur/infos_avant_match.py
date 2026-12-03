@@ -14,6 +14,9 @@ Archive Sackmann (2016 →) + feuilles TennisApi collectées depuis, rejouées d
     circuit sur la même période. Descriptif (l'étude du set décisif du 05/11 : aucun apport au-delà de l'Elo).
   — DANS CES CONDITIONS (11/11/2026, paquet 223) : victoires réelles et attendues par pays, continent, altitude, mois,
     salle, chaleur, vent, humidité (conditions_joueurs.py). Descriptif, rien n'entre dans le %.
+    653 (03/12/2026, Lucas : « les stats par surface ») : la SURFACE s'ajoute aux conditions ; réussite et après le
+    1er set aussi sur la surface du match ; et « par_surface » : bilan et stats réelles moyennes (aces, 1res balles,
+    points et jeux de service gagnés, breaks) sur cette surface, cette saison et sur 12 mois. Descriptif.
     « +3,1 » = 3 victoires de plus que ses chances ne le laissaient prévoir. Descriptif : les études du 05/11/2026
     (set décisif, tie-breaks) ont montré que ce genre d'écart ne prédit pas le match suivant — rien n'entre dans le %.
 Sortie : simulateur/infos_avant_match.json {uid: {'home': {...}, 'away': {...}, 'face_a_face': {...}}}, fusionnée
@@ -69,8 +72,13 @@ def rejouer(tout, alias=None, lieux=None):
             sp = len(sets) - sg
             seq = tuple(1 if a > b else 0 for a, b in sets)       # sets du vainqueur, dans l'ordre
             ctx = lieux.cases_du_match(m) if lieux is not None else None   # 11/11/2026 (paquet 223)
-            H[g].append((d, 1, pe, sg, sp, p, ab, seq, m['circuit'], ctx))
-            H[p].append((d, 0, None if pe is None else 1 - pe, sp, sg, g, ab, tuple(1 - x for x in seq), m['circuit'], ctx))
+            if s:                                                 # 653 : la surface devient une condition comme les autres
+                ctx = dict(ctx or {}, surface=s)
+            det = m.get('detail') or {}                           # 653 : stats réelles (svpt, in1, w1, w2, ace, df, bpf, bps, sg)
+            dw, dl = det.get('w'), det.get('l')
+            H[g].append((d, 1, pe, sg, sp, p, ab, seq, m['circuit'], ctx, s, (dw, dl) if dw and dl else None))
+            H[p].append((d, 0, None if pe is None else 1 - pe, sp, sg, g, ab, tuple(1 - x for x in seq), m['circuit'], ctx,
+                         s, (dl, dw) if dw and dl else None))
             F[tuple(sorted((g, p)))].append((d, m.get('tournoi'), g, score_txt(sets) + (' ab.' if ab else '')))
         attente.append((g, p, s, m.get('niveau') == 'G'))
     return H, F, k
@@ -90,9 +98,18 @@ def sets_de_suite(L):
     return ('gagnes' if sens else 'perdus'), n
 
 
-def reussite(L, aujourdhui):
+def surface_de(e):
+    return e[10] if len(e) > 10 else None
+
+
+def sur(L, surface):
+    """653 : l'historique restreint à une surface (entrées sans surface écartées)."""
+    return [e for e in L if surface_de(e) == surface]
+
+
+def reussite(L, aujourdhui, mini=10):
     R = [e for e in L if e[2] is not None and (aujourdhui - e[0]).days <= REUSSITE_J][-REUSSITE_N:]
-    if len(R) < 10:
+    if len(R) < max(1, mini):
         return None
     v = sum(e[1] for e in R)
     att = sum(e[2] for e in R)
@@ -123,7 +140,41 @@ def moyennes_set1(H, aujourdhui):
     return {c: round(v / n, 4) for c, (v, n) in acc.items() if c in ('ATP', 'WTA', 'CH') and n >= 100}
 
 
-def fiche_joueur(H, j, aujourdhui):
+def bilan_stats(L):
+    """653 (Lucas : « les stats par surface ») — bilan et statistiques RÉELLES moyennes d'une liste de matchs
+    (abandons exclus) : m matchs, v victoires ; sur les matchs avec feuille (n_stats) : aces par match, % de 1res balles,
+    % de points gagnés au service, % de jeux de service gagnés, breaks réussis par match. Descriptif."""
+    M = [e for e in L if not e[6]]
+    out = {'m': len(M), 'v': sum(e[1] for e in M)}
+    S = [e[11] for e in M if len(e) > 11 and e[11]]
+    out['n_stats'] = len(S)
+    if not S:
+        return out
+    svpt = sum(a[0] for a, _ in S)
+    in1 = sum(a[1] for a, _ in S)
+    gagnes = sum(a[2] + a[3] for a, _ in S)
+    J = [(a[8], a[6] - a[7]) for a, _ in S if a[8] and a[8] > 0 and 0 <= a[6] - a[7] <= a[8]]
+    out['ac'] = round(sum(a[4] for a, _ in S) / len(S), 1)
+    out['br'] = round(sum(max(0, b[6] - b[7]) for _, b in S) / len(S), 1)
+    if svpt:
+        out['p1'] = round(100 * in1 / svpt, 1)
+        out['ps'] = round(100 * gagnes / svpt, 1)
+    if J:
+        out['js'] = round(100 * (1 - sum(x[1] for x in J) / sum(x[0] for x in J)), 1)
+    return out
+
+
+def par_surface(L, surface, aujourdhui):
+    """653 : {surface, saison (année en cours), 12m (365 derniers jours)} sur la surface du match."""
+    if not surface:
+        return None
+    Ls = sur(L, surface)
+    return {'surface': surface, 'an': aujourdhui.year,
+            'saison': bilan_stats([e for e in Ls if e[0].year == aujourdhui.year and e[0] <= aujourdhui]),
+            '12m': bilan_stats([e for e in Ls if 0 <= (aujourdhui - e[0]).days <= 365])}
+
+
+def fiche_joueur(H, j, aujourdhui, surface=None):
     L = H.get(j) or []
     if not L:
         return None
@@ -134,8 +185,14 @@ def fiche_joueur(H, j, aujourdhui):
             break
         n += 1
     sens, ns = sets_de_suite(L)
-    return {'serie': {'type': 'victoires' if der else 'defaites', 'n': n, 'sets': sens, 'sets_n': ns},
-            'reussite': reussite(L, aujourdhui), 'apres_set1': apres_set1(L, aujourdhui), 'conditions': conditions(L)}
+    out = {'serie': {'type': 'victoires' if der else 'defaites', 'n': n, 'sets': sens, 'sets_n': ns},
+           'reussite': reussite(L, aujourdhui), 'apres_set1': apres_set1(L, aujourdhui), 'conditions': conditions(L)}
+    if surface:      # 653 : les mêmes repères sur la surface du match (choix « toutes surfaces / sur … »), et son bilan
+        Ls = sur(L, surface)
+        out['reussite_surface'] = reussite(Ls, aujourdhui, mini=1)
+        out['apres_set1_surface'] = apres_set1(Ls, aujourdhui)
+        out['par_surface'] = par_surface(L, surface, aujourdhui)
+    return out
 
 
 def conditions(L):
@@ -164,7 +221,8 @@ def construire(matchs, H, F, k, aujourdhui):
         a, b = k(m.get('home')), k(m.get('away'))
         if not a or not b or not m.get('uid'):
             continue
-        out[m['uid']] = {'home': fiche_joueur(H, a, aujourdhui), 'away': fiche_joueur(H, b, aujourdhui),
+        su = m.get('surface')
+        out[m['uid']] = {'home': fiche_joueur(H, a, aujourdhui, su), 'away': fiche_joueur(H, b, aujourdhui, su),
                          'face_a_face': face_a_face(F, a, b)}
         c = m.get('circuit')
         if c in moy:            # 11/11/2026 (paquet 221) : P(gagner | 1er set gagné) moyenne du circuit ; perdu = 1 − ce chiffre

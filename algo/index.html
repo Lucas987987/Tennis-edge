@@ -2209,7 +2209,9 @@ function rendScenarios(m, sc){
 // seulement, victoires réelles contre victoires attendues (Elo d'avant chaque match), à partir de 15 matchs.
 function drapeau2(a2){ a2 = String(a2||'').toUpperCase(); return /^[A-Z]{2}$/.test(a2) ? String.fromCodePoint(...[...a2].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : ''; }
 function conditionsLignes(m){
-  const mt = m.meteo, C = mt && mt.cases, A = m.avant_match || {}; if (!C) return null;
+  // 653 (Lucas : « les stats par surface ») : la surface du match s'ajoute aux conditions, même sans météo
+  const mt = m.meteo, A = m.avant_match || {}, C = Object.assign({}, mt && mt.cases, m.surface ? { surface: m.surface } : {});
+  if (!Object.keys(C).length) return null;
   const fr = L==='fr';
   let pays = C.pays || '';
   try { if (C.pays) pays = new Intl.DisplayNames([fr?'fr':'en'], {type:'region'}).of(C.pays) || pays; } catch(e){}
@@ -2223,9 +2225,10 @@ function conditionsLignes(m){
     salle: ({salle: fr?'En salle':'Indoors', plein_air: fr?'En plein air':'Outdoors'})[C.salle],
     chaleur: ({frais: fr?'Par temps frais (< 18 °C)':'Cool (< 18 °C)', tempere: fr?'Par temps tempéré (18–28 °C)':'Mild (18–28 °C)', chaud: fr?'Par temps chaud (> 28 °C)':'Hot (> 28 °C)'})[C.chaleur],
     vent: ({calme: fr?'Vent calme (< 15 km/h)':'Light wind (< 15 km/h)', modere: fr?'Vent modéré (15–30 km/h)':'Moderate wind (15–30 km/h)', fort: fr?'Vent fort (> 30 km/h)':'Strong wind (> 30 km/h)'})[C.vent],
-    humidite: ({sec: fr?'Air sec (< 50 %)':'Dry air (< 50%)', humide: fr?'Air humide (50–75 %)':'Humid (50–75%)', tres_humide: fr?'Air très humide (> 75 %)':'Very humid (> 75%)'})[C.humidite]};
+    humidite: ({sec: fr?'Air sec (< 50 %)':'Dry air (< 50%)', humide: fr?'Air humide (50–75 %)':'Humid (50–75%)', tres_humide: fr?'Air très humide (> 75 %)':'Very humid (> 75%)'})[C.humidite],
+    surface: C.surface ? (fr ? `Sur ${SURF.fr[C.surface] || C.surface}` : `On ${SURF.en[C.surface] || C.surface}`) : null};
   const out = [];
-  for (const d of ['pays','continent','altitude','mois','salle','chaleur','vent','humidite']) {
+  for (const d of ['surface','pays','continent','altitude','mois','salle','chaleur','vent','humidite']) {
     if (!C[d] || !lib[d]) continue;
     const cel = ['home','away'].map(c => { const b = (((A[c]||{}).conditions||{})[d]||{})[C[d]]; return b ? {n:b[0], v:b[1], att:b[2]} : {n:0}; });
     out.push({d, lib: lib[d], cel});
@@ -2474,25 +2477,48 @@ function qaCatalogue(m){
   const av = j => am && am[j === 0 ? 'home' : 'away'];
   const sur = (v, n) => fr ? `${v} victoire${v > 1 ? 's' : ''} sur ${n}` : `${v} win${v > 1 ? 's' : ''} out of ${n}`;
   const att = (a, v) => a == null ? '' : (fr ? ` · l’algo en attendait ${dec(a, 1)} (${v - a >= 0 ? '+' : '−'}${dec(Math.abs(v - a), 1)})` : ` · the algorithm expected ${dec(a, 1)} (${v - a >= 0 ? '+' : '−'}${dec(Math.abs(v - a), 1)})`);
-  if (am && av(0) && av(0).reussite) add('forme', 'histo', {fr:`Sa forme : gagne-t-${il} plus que prévu ?`, en:'Form: winning more than expected?'}, j => {
-    const r = av(j) && av(j).reussite, se = av(j) && av(j).serie; if (!r || !r.matchs) return null;
+  // 653 (Lucas : « les stats par surface ») : choix « toutes surfaces / sur [la surface du match] » pour la forme, l'après
+  // 1er set et le style adverse, avec le nombre de matchs de chaque côté ; « peu de matchs » sous 5. Descriptif.
+  const SU = m.surface && SURF[L][m.surface] ? SURF[L][m.surface] : null;
+  const peu = n => n < SJ_MIN ? `<br><small>${esc(fr ? `Peu de matchs (${n}) : à lire avec prudence.` : `Few matches (${n}): read with caution.`)}</small>` : '';
+  const nS1 = a => a ? a.gagne[1] + a.perdu[1] : 0;
+  const surfF = SU && am && (am.home || am.away) && ('reussite_surface' in (am.home || am.away))
+    ? j => [((av(j) || {}).reussite || {}).matchs || 0, ((av(j) || {}).reussite_surface || {}).matchs || 0] : null;
+  if (am && av(0) && av(0).reussite) add('forme', 'histo', {fr:`Sa forme : gagne-t-${il} plus que prévu ?`, en:'Form: winning more than expected?'}, (j, n_, su) => {
+    const r = av(j) && (su ? av(j).reussite_surface : av(j).reussite), se = av(j) && av(j).serie;
+    if (su && (!r || !r.matchs)) return { histo: true, txt: esc(fr ? `Aucun match sur ${SU} ces 12 derniers mois.` : `No match on ${SU} in the last 12 months.`) };
+    if (!r || !r.matchs) return null;
+    if (su) return { histo: true, txt: `<b>${esc(fr ? `${r.victoires} victoire${r.victoires > 1 ? 's' : ''}` : `${r.victoires} win${r.victoires > 1 ? 's' : ''}`)}</b> ${esc(r.matchs === 1 ? (fr ? `sur son seul match sur ${SU} en 12 mois` : `in ${his} only match on ${SU} in 12 months`) : fr ? `sur ses ${r.matchs} derniers matchs sur ${SU}` : `in ${his} last ${r.matchs} matches on ${SU}`)}${esc(att(r.attendu, r.victoires))}${peu(r.matchs)}` };
     const serie = se && se.n ? (fr ? `<br><small>Série en cours : ${se.n} ${se.type === 'victoires' ? 'victoire' : 'défaite'}${se.n > 1 ? 's' : ''} de suite</small>` : `<br><small>Current streak: ${se.n} ${se.type === 'victoires' ? 'win' : 'loss'}${se.n > 1 ? (se.type === 'victoires' ? 's' : 'es') : ''} in a row</small>`) : '';
     const vic = fr ? `${r.victoires} victoire${r.victoires > 1 ? 's' : ''}` : `${r.victoires} win${r.victoires > 1 ? 's' : ''}`;
-    return { histo: true, txt: `<b>${esc(vic)}</b> ${esc(fr ? `sur ses ${r.matchs} derniers matchs` : `in ${his} last ${r.matchs} matches`)}${esc(att(r.attendu, r.victoires))}${serie}` }; });
-  if (am && av(0) && av(0).apres_set1) add('apres_s1', 'histo', {fr:'Après le 1er set, que fait-il d’habitude ?', en:'After the 1st set, what usually happens?'}, j => {
-    const a = av(j) && av(j).apres_set1; if (!a) return null;
+    return { histo: true, txt: `<b>${esc(vic)}</b> ${esc(fr ? `sur ses ${r.matchs} derniers matchs` : `in ${his} last ${r.matchs} matches`)}${esc(att(r.attendu, r.victoires))}${serie}` }; }, surfF ? { surf: surfF } : null);
+  const surfA = SU && am && (am.home || am.away) && ('apres_set1_surface' in (am.home || am.away))
+    ? j => [nS1((av(j) || {}).apres_set1), nS1((av(j) || {}).apres_set1_surface)] : null;
+  if (am && av(0) && av(0).apres_set1) add('apres_s1', 'histo', {fr:'Après le 1er set, que fait-il d’habitude ?', en:'After the 1st set, what usually happens?'}, (j, n_, su) => {
+    const a = av(j) && (su ? av(j).apres_set1_surface : av(j).apres_set1); if (!a) return null;
+    if (su && !nS1(a)) return { histo: true, txt: esc(fr ? `Aucun match sur ${SU} ces 24 derniers mois.` : `No match on ${SU} in the last 24 months.`) };
     const l = (x, quand) => x && x[1] ? `${esc(quand)}${fr ? ' : ' : ': '}<b>${x[0]}/${x[1]}</b> (${pc0(x[0] / x[1])})` : '';
-    return { histo: true, txt: [l(a.gagne, fr ? `Quand ${il} gagne le 1er set, ${il} gagne le match` : `When ${he} wins the 1st set, ${he} wins the match`),
-      l(a.perdu, fr ? `Quand ${il} le perd, ${il} gagne quand même` : `When ${he} loses it, ${he} still wins`)].filter(Boolean).join('<br>') }; });
+    return { histo: true, txt: [su ? `<small>${esc(fr ? `Sur ${SU}, ses 24 derniers mois :` : `On ${SU}, last 24 months:`)}</small>` : '',
+      l(a.gagne, fr ? `Quand ${il} gagne le 1er set, ${il} gagne le match` : `When ${he} wins the 1st set, ${he} wins the match`),
+      l(a.perdu, fr ? `Quand ${il} le perd, ${il} gagne quand même` : `When ${he} loses it, ${he} still wins`)].filter(Boolean).join('<br>') + (su ? peu(nS1(a)) : '') }; }, surfA ? { surf: surfA } : null);
   const code = m.meteo && m.meteo.code;
   if (code && am && av(0) && av(0).conditions && av(0).conditions.pays) add('pays', 'histo', {fr:`Dans ce pays, comment s’en sort-${il} ?`, en:`How does ${he} do in this country?`}, j => {
     const x = ((av(j) || {}).conditions || {}).pays; const r = x && x[code]; if (!r || !r[0]) return { txt: esc(fr ? 'Pas encore de match connu dans ce pays.' : 'No known match in this country yet.') };
     let nom = code; try { nom = new Intl.DisplayNames([loc()], { type: 'region' }).of(code) || code; } catch (e) { /* code */ }
     return { histo: true, txt: `${esc(nom)}${fr ? ' : ' : ': '}<b>${esc(sur(r[1], r[0]))}</b>${esc(att(r[2], r[1]))}` }; });
   const sj = sd && Array.isArray(sd.joueurs) ? sd.joueurs : null;
-  if (sj && sj.some(x => x && x.global && x.style_adverse)) add('style', 'histo', {fr:'Contre ce style d’adversaire ?', en:'Against this style of opponent?'}, j => {
-    const x = sj.find(y => y && y.joueur === (j === 0 ? m.home : m.away)); const g = x && x.global; if (!g || !g.n || !x.style_adverse) return null;
-    return { histo: true, txt: `${esc(fr ? 'Contre les' : 'Against')} ${esc(styleLibPluriel(x.style_adverse))}${fr ? ' : ' : ': '}<b>${esc(sur(g.victoires, g.n))}</b> (${pc0(g.victoires / g.n)})${g.attendu_pct != null ? esc(fr ? ` · attendu ${pc0(g.attendu_pct / 100)}` : ` · expected ${pc0(g.attendu_pct / 100)}`) : ''}` }; });
+  const sjx = j => sj && sj.find(y => y && y.joueur === (j === 0 ? m.home : m.away));
+  const surfS = SU && sj && sj.some(x => x && x.surface) ? j => [((sjx(j) || {}).global || {}).n || 0, ((sjx(j) || {}).surface || {}).n || 0] : null;
+  if (sj && sj.some(x => x && x.global && x.style_adverse)) add('style', 'histo', {fr:'Contre ce style d’adversaire ?', en:'Against this style of opponent?'}, (j, n_, su) => {
+    const x = sjx(j); const g = x && (su ? x.surface : x.global); if (!x || !x.style_adverse) return null;
+    if (!g || !g.n) return su ? { histo: true, txt: esc(fr ? `Aucun match connu sur ${SU} contre ce style.` : `No known match on ${SU} against this style.`) } : null;
+    return { histo: true, txt: `${esc(fr ? 'Contre les' : 'Against')} ${esc(styleLibPluriel(x.style_adverse))}${su ? esc(fr ? ` sur ${SU}` : ` on ${SU}`) : ''}${fr ? ' : ' : ': '}<b>${esc(sur(g.victoires, g.n))}</b> (${pc0(g.victoires / g.n)})${g.attendu_pct != null ? esc(fr ? ` · attendu ${pc0(g.attendu_pct / 100)}` : ` · expected ${pc0(g.attendu_pct / 100)}`) : ''}${su ? peu(g.n) : ''}` }; }, surfS ? { surf: surfS } : null);
+  // 653 : bilan et stats réelles sur la surface du match, cette saison et sur 12 mois
+  if (SU && am && ['home', 'away'].some(c => am[c] && am[c].par_surface)) add('sur_surface', 'histo', {fr:`Sur ${SU}, sa saison et ses 12 derniers mois ?`, en:`On ${SU}: season and last 12 months?`}, j => {
+    const p = (av(j) || {}).par_surface; if (!p) return null;
+    const l = (b, quand) => !b || !b.m ? `${esc(quand)}${fr ? ' : ' : ': '}${esc(fr ? 'aucun match' : 'no match')}`
+      : `${esc(quand)}${fr ? ' : ' : ': '}<b>${b.v} – ${b.m - b.v}</b>${b.ac != null ? esc(fr ? ` · ${dec(b.ac, 1)} aces et ${dec(b.br, 1)} breaks par match` : ` · ${dec(b.ac, 1)} aces and ${dec(b.br, 1)} breaks per match`) : ''}${b.m < SJ_MIN ? ` <small>(${esc(fr ? 'peu de matchs' : 'few matches')})</small>` : ''}`;
+    return { histo: true, txt: [l(p.saison, fr ? `Saison ${p.an}` : `${p.an} season`), l(p['12m'], fr ? '12 derniers mois' : 'Last 12 months')].join('<br>') }; });
   if (m.p_home != null) add('tranche', 'histo', {fr:'Ce % de l’algo, ça passe souvent ?', en:'Does this % usually come true?'}, () => {
     const r = reussiteA('vainqueur', m.circuit, m.p_home); if (!r) return null;
     return { histo: true, txt: `${esc(fr ? `Quand l’algo donne un joueur à ${r.tranche}, ce joueur a gagné` : `When the algorithm gives a player ${r.tranche}, that player won`)} <b>${dec(r.pct, 1)}${fr ? ' %' : '%'}</b> ${esc(fr ? `des fois (${r.bon} sur ${r.n})` : `of the time (${r.bon} of ${r.n})`)}` }; }, { sansJ: true });
@@ -2515,14 +2541,15 @@ function rendQuestion(m){
     <div class="qa-th" role="tablist">${themes.map(([id, lib], i) => `<button type="button" role="tab" class="qa-t${i ? '' : ' on'}" data-qa-theme="${id}" aria-selected="${i ? 'false' : 'true'}">${esc(tx(lib))}</button>`).join('')}</div>
     <div class="qa-l"><select id="qa-j" aria-label="${esc(t('qa_joueur'))}"><option value="0">${esc(court(m.home))}</option><option value="1">${esc(court(m.away))}</option></select>
       <select id="qa-q" aria-label="Question"></select>
-      <input id="qa-n" type="number" inputmode="numeric" step="1" min="0" max="65" value="21" aria-label="${esc(t('qa_n'))}" style="width:5.5em"></div>
+      <input id="qa-n" type="number" inputmode="numeric" step="1" min="0" max="65" value="21" aria-label="${esc(t('qa_n'))}" style="width:5.5em">
+      <select id="qa-s" aria-label="${esc(fr ? 'Surface' : 'Surface')}" hidden><option value="0"></option><option value="1"></option></select></div>
     <div class="qa-r" id="qa-r" aria-live="polite"></div></div></div>`;
 }
 function brancherQuestion(m){
   const q = document.getElementById('qa-q'); if (!q) return;
   const fr = L === 'fr', avantMatch = qaCatalogue(m);
   let Q = avantMatch, par = Object.fromEntries(Q.map(x => [x.id, x])), mode = 'avant', cleLive = null;
-  const j = document.getElementById('qa-j'), n = document.getElementById('qa-n'), r = document.getElementById('qa-r');
+  const j = document.getElementById('qa-j'), n = document.getElementById('qa-n'), r = document.getElementById('qa-r'), qs = document.getElementById('qa-s');
   const panneau = q.closest('.qa'), boutons = panneau.querySelector('.qa-mode'), etatEl = panneau.querySelector('.qa-live-etat');
   const themeActif = () => { const b = panneau.querySelector('[data-qa-theme].on'); return b ? b.dataset.qaTheme : 'match'; };
   const remplir = theme => { const v = q.value; q.innerHTML = Q.filter(x => x.theme === theme).map(x => `<option value="${x.id}">${esc(tx(x.lib))}</option>`).join('');
@@ -2548,7 +2575,14 @@ function brancherQuestion(m){
       if (n.dataset.q !== x.id) { n.value = x.n[2]; n.dataset.q = x.id; }
       const v = Math.round(Number(n.value));
       nv = n.value === '' || !Number.isFinite(v) ? x.n[2] : Math.min(x.n[1], Math.max(x.n[0], v)); }
-    const o = x.rep(Number(j.value), nv);
+    // 653 : choix « toutes surfaces / sur [surface] », avec le nombre de matchs du joueur choisi de chaque côté
+    let su = false;
+    if (qs) { qs.hidden = !x.surf;
+      if (x.surf) { const [nt, ns] = x.surf(Number(j.value)), SU_ = SURF[L][m.surface] || m.surface;
+        qs.options[0].textContent = fr ? `Toutes surfaces (${fmt(nt)} m.)` : `All surfaces (${fmt(nt)} m.)`;
+        qs.options[1].textContent = fr ? `Sur ${SU_} (${fmt(ns)} m.)` : `On ${SU_} (${fmt(ns)} m.)`;
+        su = qs.value === '1'; } }
+    const o = x.rep(Number(j.value), nv, su);
     const mien = ++jeton;
     if (o && o.attente) { r.innerHTML = '…'; o.attente.then(y => { if (mien === jeton) afficher(y, x); }); return; }
     afficher(o, x);
@@ -2559,7 +2593,7 @@ function brancherQuestion(m){
   }));
   const premier = panneau.querySelector('[data-qa-theme]');
   remplir(premier ? premier.dataset.qaTheme : 'match');
-  [q, j, n].forEach(x => x.addEventListener('input', () => { stat(mode === 'live' ? 'demande_algo_direct' : 'demande_algo'); maj(); })); maj();   // 479
+  [q, j, n, qs].filter(Boolean).forEach(x => x.addEventListener('input', () => { stat(mode === 'live' ? 'demande_algo_direct' : 'demande_algo'); maj(); })); maj();   // 479
   n.addEventListener('change', () => { const x = par[q.value]; if (!x || !x.n) return;                 // 645 : bornes en quittant la case
     const v = Math.round(Number(n.value)); const b = n.value === '' || !Number.isFinite(v) ? x.n[2] : Math.min(x.n[1], Math.max(x.n[0], v));
     if (String(b) !== n.value) { n.value = b; maj(); } });
@@ -4553,6 +4587,41 @@ function rendStylesJeu(m){
     ${schemaStyles(sj.joueurs, m, () => '', () => '')}
     <details class="ry-det sd-det"><summary>${esc(fr?'Détail par joueur':'Detail by player')}</summary><div class="styles-joueurs">${joueurs}</div></details></div>`;
 }
+// 03/12/2026 (paquet 653, Lucas : « les stats par surface, ça pourrait plaire aux abonnés ») — SUR LA SURFACE DU MATCH :
+// pour chaque joueur, bilan (victoires – défaites) et statistiques RÉELLES moyennes de nos feuilles (aces et breaks par
+// match, % de 1res balles, points et jeux de service gagnés), cette saison et sur 12 mois. Abandons exclus. « Peu de
+// matchs » sous SJ_MIN. Dans « avant_match » : réservé à Plus et aux matchs offerts, comme les feuilles. Descriptif.
+const SJ_MIN = 5;
+function rendSurfaceJoueurs(m){
+  const A = m.avant_match, P = A ? [A.home && A.home.par_surface, A.away && A.away.par_surface] : [];
+  if (!P[0] && !P[1]) return '';
+  const fr = L === 'fr', su = (P[0] || P[1]).surface, SU = SURF[L][su] || su, an = (P[0] || P[1]).an, N = [court(m.home), court(m.away)];
+  const pct = v => v == null ? '—' : (fr ? dec(v, 1) + ' %' : dec(v, 1) + '%'), d1 = v => v == null ? '—' : dec(v, 1);
+  const LIG = [['ac', fr ? 'Aces par match' : 'Aces per match', d1, false], ['p1', fr ? '1res balles' : '1st serves in', pct, true],
+    ['ps', fr ? 'Points gagnés au service' : 'Service points won', pct, true], ['js', fr ? 'Jeux de service gagnés' : 'Service games won', pct, true],
+    ['br', fr ? 'Breaks réussis par match' : 'Breaks made per match', d1, false]];
+  const groupe = (cle, titre) => {
+    const B = P.map(p => p && p[cle]);
+    if (!B.some(b => b && b.m)) return `<h4 class="adv-h">${esc(titre)}</h4><p class="ad-p">${esc(fr ? `Aucun match sur ${SU}.` : `No match on ${SU}.`)}</p>`;
+    const bil = b => !b || !b.m ? '—' : `${b.v} – ${b.m - b.v}`;
+    const peu = B.map(b => b && b.m > 0 && b.m < SJ_MIN);
+    const tete = `<div class="ad-l tx"><b>${esc(bil(B[0]))}</b><b>${esc(bil(B[1]))}</b><span class="ad-k">${esc(fr ? 'Bilan' : 'Record')}${peu.some(Boolean) ? `<br><small>${esc(peu.map((x, i) => x ? `${N[i]} : ${fr ? 'peu de matchs' : 'few matches'}` : '').filter(Boolean).join(' · '))}</small>` : ''}</span></div>`;
+    const lignes = LIG.map(([k, lib, f, estPct]) => {
+      const x = B[0] && B[0].n_stats ? B[0][k] : null, y = B[1] && B[1].n_stats ? B[1][k] : null;
+      if (x == null && y == null) return '';
+      const mx = estPct ? 100 : Math.max(x || 0, y || 0, 1e-9), w = v => v == null ? 0 : Math.max(2, Math.min(100, v / mx * 100));
+      const op = i => peu[i] ? ' style="opacity:.5"' : '';      // peu de matchs : chiffre et barre pâles
+      return `<div class="ad-l"><b${op(0)}>${esc(f(x))}</b><span class="ad-bb"><span${op(0)}><i class="c1" style="width:${w(x).toFixed(1)}%"></i></span><span${op(1)}><i class="c2" style="width:${w(y).toFixed(1)}%"></i></span></span><b${op(1)}>${esc(f(y))}</b><span class="ad-k">${esc(lib)}</span></div>`;
+    }).join('');
+    const ns = B.map(b => b && b.m ? (b.n_stats < b.m ? `${b.n_stats}/${b.m}` : '') : '');
+    const nsTxt = ns.some(Boolean) ? `<p class="ad-note">${esc(fr ? `Statistiques sur les matchs avec feuille : ${ns.map((x, i) => x ? `${N[i]} ${x}` : '').filter(Boolean).join(' · ')}` : `Statistics from matches with a stat sheet: ${ns.map((x, i) => x ? `${N[i]} ${x}` : '').filter(Boolean).join(' · ')}`)}</p>` : '';
+    return `<h4 class="adv-h">${esc(titre)}</h4>${tete}${lignes}${nsTxt}`;
+  };
+  return `<div class="panel sj-bloc" style="padding:14px 16px"><h3>📍 ${esc(fr ? `Sur ${SU} cette saison et sur 12 mois` : `On ${SU} this season and over 12 months`)}</h3>
+    <p class="aide" style="margin:0 0 4px">${esc(fr ? `Bilan et statistiques réelles moyennes sur ${SU}, abandons exclus. Descriptif : ne change pas le % de l’algo.` : `Record and real average statistics on ${SU}, retirements excluded. Descriptive only: it does not change the algo’s %.`)}</p>
+    <div class="adv"><div class="ad-tete"><span class="c1">${esc(N[0])}</span><span class="c2">${esc(N[1])}</span></div>
+    ${groupe('saison', fr ? `Saison ${an}` : `${an} season`)}${groupe('12m', fr ? '12 derniers mois' : 'Last 12 months')}</div></div>`;
+}
 // 26/11/2026 (paquet 487, Lucas) — PROFIL DE LA SAISON des deux joueurs (profils_saison.json, construit avec le site) :
 // statistiques de l'année sur la surface du match (si chacun y a au moins 3 matchs), sinon toutes surfaces, et les
 // classements. Descriptif : rien de tout cela n'entre dans le %. Chargé une fois, à la première fiche ouverte.
@@ -4949,6 +5018,7 @@ function rendMdj(){
       ${rendStylesDescriptifs(m.styles_descriptifs,m)}
       ${rendStylesJeu(m)}
       ${rendProfilSaison(m)}
+      ${rendSurfaceJoueurs(m)}
       ${m.scenarios ? rendScenarios(m, sc) : `<div class="duo">
         ${bo ? `<div class="panel"><h3>${esc(t('sets_titre'))}</h3><div class="bars">${bo}</div>${ligneSetsSecs(m)}</div>` : ''}
         ${sc ? `<div class="panel"><h3>${esc(t('scores_titre'))}</h3><div class="bars">${sc}</div></div>` : ''}
