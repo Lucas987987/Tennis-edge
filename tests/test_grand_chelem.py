@@ -35,7 +35,7 @@ class Production(unittest.TestCase):
         PJ.GRAND_CHELEM, PJ.FORMAT_MATCH, PJ.COMBINAISON, PJ.SIGNAUX_CIRCUIT = self._avant
 
     def test_le_reglage_du_depot(self):
-        self.assertEqual(PJ.charger_grand_chelem(RACINE), {'ATP': 1.235, 'WTA': 1.235})
+        self.assertEqual(PJ.charger_grand_chelem(RACINE), {'ATP': 1.238, 'WTA': 1.232})   # 671 : une pente par circuit
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(PJ.charger_grand_chelem(d), {})
 
@@ -154,9 +154,11 @@ class Rapport(unittest.TestCase):
             self.assertFalse(json.load(f)['grand_chelem_wta']['retenue'])                     # la règle écrite reste « non passée »
 
     def test_la_pente_en_place_est_celle_du_rapport(self):
-        k = self.R['pente_commune_apprise_sur_2018_2022']
-        self.assertEqual(self.C['pentes'], {'ATP': k, 'WTA': k})
-        self.assertEqual(self.R['production']['pentes'], self.C['pentes'])
+        # 03/12/2026 (paquet 671) : une pente PROPRE à chaque circuit, exception assumée (rapport par circuit)
+        with open(os.path.join(RACINE, 'simulateur', 'rapport_grand_chelem_par_circuit.json'), encoding='utf-8') as f:
+            pc = json.load(f)['resultats']
+        self.assertEqual(self.C['pentes'], {c: pc[c]['pente_apprise_2018_2022'] for c in ('ATP', 'WTA')})
+        self.assertIn('EXCEPTION', self.C['exception'])
         self.assertIn('300 matchs', self.C['retrait'])
 
     def test_le_controle_sur_nos_matchs_ne_pretend_pas_conclure(self):
