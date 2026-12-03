@@ -77,35 +77,39 @@ var Q=new URLSearchParams(location.search),lang=Q.get('lang')||(/^\/en\//.test(l
 try{lang=lang||localStorage.getItem('te_lang')||'';}catch(e){}
 if(lang!=='en'&&lang!=='fr')lang=(navigator.language||'fr').slice(0,2)==='fr'?'fr':'en';
 var CATS=['aces','aces_recus','aces_pm','p1','js','ret','bs','breaks_pm','df_pm','victoires','pct_v','tb'];
-var T={fr:{titre:'🏆 Les tops de la saison',sous:function(s){return 'Saison '+s+' · statistiques réelles de nos feuilles de match, tableau principal (qualifications exclues). Mis à jour chaque jour.';},
+var T={fr:{titre:'🏆 Les tops de la saison',sous:function(s){return 'Saison '+s+' · statistiques réelles de nos feuilles de match, tableau principal (qualifications exclues). Les tops en % tiennent compte du niveau des adversaires affrontés. Mis à jour chaque jour.';},
   img:'📲 Image à partager',enCours:'Image en cours…',partager:'📤 Partager l’image',appui:'ou appui long sur l’image pour l’enregistrer',vide:'Pas encore assez de matchs pour ce classement.',erreur:'Les tops ne sont pas disponibles pour le moment.',
   note:function(d){return 'Descriptif : ces classements ne changent pas le % de l’algo. Matchs terminés normalement (abandons exclus). Mis à jour le '+d+'.';},
-  m:'m.',parM:'/match',circuit:{ATP:'ATP',WTA:'WTA',CH:'Challenger'},saison:'SAISON',circ:'CIRCUIT',
-  c:{aces:['Le plus d’aces','Total d’aces servis sur la saison.'],aces_recus:['Le plus d’aces reçus','Total d’aces servis par leurs adversaires.'],aces_pm:['Aces par match','Au moins 15 matchs.'],
-   p1:['Points gagnés derrière la 1re balle','% des points joués derrière une 1re balle réussie. Au moins 15 matchs.'],js:['Jeux de service gagnés','Au moins 15 matchs.'],
-   ret:['Points gagnés au retour','% des points joués sur le service adverse. Au moins 15 matchs.'],bs:['Balles de break sauvées','Au moins 15 matchs et 40 balles de break à défendre.'],
-   breaks_pm:['Breaks réussis par match','Au moins 15 matchs.'],df_pm:['Doubles fautes par match','Au moins 15 matchs.'],victoires:['Le plus de victoires','Victoires – défaites.'],
-   pct_v:['% de victoires','Au moins 20 matchs.'],tb:['Tie-breaks gagnés','Au moins 10 tie-breaks.']}},
- en:{titre:'🏆 Season leaders',sous:function(s){return s+' season · real statistics from our match sheets, main draw (qualifying excluded). Updated daily.';},
+  m:'m.',parM:'/match',att:'attendu',circuit:{ATP:'ATP',WTA:'WTA',CH:'Challenger'},saison:'SAISON',circ:'CIRCUIT',
+  c:{aces:['Le plus d’aces','Total d’aces servis sur la saison.'],aces_recus:['Le plus d’aces reçus','Total d’aces servis par leurs adversaires.'],aces_pm:['Aces par match','Au moins 25 matchs.'],
+   p1:['Points gagnés derrière la 1re balle','Classé selon l’écart à l’attendu vu les adversaires affrontés (le vrai % est affiché). Au moins 25 matchs.'],js:['Jeux de service gagnés','Classé selon l’écart à l’attendu vu les adversaires affrontés (le vrai % est affiché). Au moins 25 matchs.'],
+   ret:['Points gagnés au retour','Classé selon l’écart à l’attendu vu les serveurs affrontés (le vrai % est affiché). Au moins 25 matchs.'],bs:['Balles de break sauvées','Classé selon l’écart à l’attendu vu les adversaires affrontés (le vrai % est affiché). Au moins 25 matchs et 40 balles de break à défendre.'],
+   breaks_pm:['Breaks réussis par match','Classé selon l’écart à l’attendu vu les adversaires affrontés. Au moins 25 matchs.'],df_pm:['Doubles fautes par match','Au moins 25 matchs.'],victoires:['Le plus de victoires','Victoires – défaites.'],
+   pct_v:['% de victoires','Au moins 25 matchs.'],tb:['Tie-breaks gagnés','Au moins 10 tie-breaks.']}},
+ en:{titre:'🏆 Season leaders',sous:function(s){return s+' season · real statistics from our match sheets, main draw (qualifying excluded). Percentage leaders account for the level of the opponents faced. Updated daily.';},
   img:'📲 Image to share',enCours:'Drawing the image…',partager:'📤 Share the image',appui:'or long-press the image to save it',vide:'Not enough matches yet for this ranking.',erreur:'The leaders are not available right now.',
   note:function(d){return 'Descriptive: these rankings do not change the algo’s %. Matches completed normally (retirements excluded). Updated '+d+'.';},
-  m:'m.',parM:'/match',circuit:{ATP:'ATP',WTA:'WTA',CH:'Challenger'},saison:'SEASON',circ:'TOUR',
-  c:{aces:['Most aces','Total aces served this season.'],aces_recus:['Most aces received','Total aces served by their opponents.'],aces_pm:['Aces per match','At least 15 matches.'],
-   p1:['1st-serve points won','% of points played behind a made 1st serve. At least 15 matches.'],js:['Service games won','At least 15 matches.'],
-   ret:['Return points won','% of points played on the opponent’s serve. At least 15 matches.'],bs:['Break points saved','At least 15 matches and 40 break points faced.'],
-   breaks_pm:['Breaks per match','At least 15 matches.'],df_pm:['Double faults per match','At least 15 matches.'],victoires:['Most wins','Wins – losses.'],
-   pct_v:['Win %','At least 20 matches.'],tb:['Tie-breaks won','At least 10 tie-breaks.']}}};
+  m:'m.',parM:'/match',att:'expected',circuit:{ATP:'ATP',WTA:'WTA',CH:'Challenger'},saison:'SEASON',circ:'TOUR',
+  c:{aces:['Most aces','Total aces served this season.'],aces_recus:['Most aces received','Total aces served by their opponents.'],aces_pm:['Aces per match','At least 25 matches.'],
+   p1:['1st-serve points won','Ranked by the gap to what was expected given the opponents faced (actual % shown). At least 25 matches.'],js:['Service games won','Ranked by the gap to what was expected given the opponents faced (actual % shown). At least 25 matches.'],
+   ret:['Return points won','Ranked by the gap to what was expected given the servers faced (actual % shown). At least 25 matches.'],bs:['Break points saved','Ranked by the gap to what was expected given the opponents faced (actual % shown). At least 25 matches and 40 break points faced.'],
+   breaks_pm:['Breaks per match','Ranked by the gap to what was expected given the opponents faced. At least 25 matches.'],df_pm:['Double faults per match','At least 25 matches.'],victoires:['Most wins','Wins – losses.'],
+   pct_v:['Win %','At least 25 matches.'],tb:['Tie-breaks won','At least 10 tie-breaks.']}}};
 var L=T[lang],D=null,circ='ATP',cat='aces',$=function(i){return document.getElementById(i);};
 try{var h=(location.hash||'').slice(1).split('-');if(['ATP','WTA','CH'].indexOf(h[0])>=0)circ=h[0];if(CATS.indexOf(h.slice(1).join('_'))>=0)cat=h.slice(1).join('_');}catch(e){}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function nb(x,d){return Number(x).toLocaleString(lang==='fr'?'fr-FR':'en-GB',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
 var PCT=['p1','js','ret','bs','pct_v','tb'],DEC2=['aces_pm','breaks_pm','df_pm'];
-function val(k,x){return PCT.indexOf(k)>=0?nb(x.val,1)+(lang==='fr'?' %':'%'):DEC2.indexOf(k)>=0?nb(x.val,2):nb(x.val);}
+// 659 : catégories corrigées du niveau des adversaires — l'écart à l'attendu (le vrai chiffre et l'attendu en dessous)
+function sg_(v,d){return (v>0?'+':v<0?'−':'')+nb(Math.abs(v),d);}
+function val(k,x){if(x.brut!=null)return k==='breaks_pm'?sg_(x.val,2)+L.parM:sg_(x.val,1)+' pts';return PCT.indexOf(k)>=0?nb(x.val,1)+(lang==='fr'?' %':'%'):DEC2.indexOf(k)>=0?nb(x.val,2):nb(x.val);}
 function sec(k,x){
   if(k==='aces'||k==='aces_recus')return x.m+' '+L.m+' · '+nb(x.pm,1)+L.parM;
   if(k==='victoires')return x.val+' – '+x.d+' · '+x.mt+' '+L.m;
   if(k==='pct_v')return x.vd[0]+' – '+x.vd[1];
   if(k==='tb')return x.vd[0]+' – '+x.vd[1];
+  if(x.brut!=null){var pc=k==='breaks_pm'?function(v){return nb(v,2);}:function(v){return nb(v,1)+(lang==='fr'?' %':'%');};
+    return pc(x.brut)+' · '+L.att+' '+pc(x.att)+' · '+x.m+' '+L.m;}
   if(k==='bs')return x.bp[0]+'/'+x.bp[1]+' · '+x.m+' '+L.m;
   return x.m+' '+L.m;}
 // 658 : les mêmes icônes que les badges affichés à côté des noms sur le site
@@ -141,13 +145,15 @@ function image(){
   tx(L.saison+' '+D.saison+' · '+L.circ+' '+L.circuit[circ].toUpperCase(),64,140,F(700,32),'#D4FF3A');
   tx('TOP '+Lg.length,64,236,F(400,92,'b'),'#F4F1FF');rr(64,256,170,8,4,'#D4FF3A');
   tx(L.c[cat][0],64,316,ajuste(L.c[cat][0],700,46,W-128),'#F4F1FF');
+  if(Lg[0]&&Lg[0].brut!=null)tx(lang==='fr'?'écart à l’attendu vu les adversaires affrontés':'gap to expected given the opponents faced',W-64,316,F(500,24),'#ABA3D6','right');   // 659
   var y0=356,hl=Math.min(58,Math.floor((H-150-y0)/Lg.length));
   Lg.forEach(function(x,i){var y=y0+i*hl;
     rr(56,y,W-112,hl-6,14,i===0?'rgba(212,255,58,.12)':'rgba(255,255,255,.045)',i===0?'#D4FF3A':null);
     var b=y+hl/2+9;tx(String(i+1).padStart(2,'0'),82,b,F(700,32),'#D4FF3A');
     rr(146,y+hl/2-17,74,32,8,'rgba(255,255,255,.08)');tx(x.pays||'—',183,b-3,F(700,22),'#ABA3D6','center');
-    tx(x.nom,240,b,ajuste(x.nom,700,32,470),'#F4F1FF');
-    tx(sec(cat,x),W-280,b,F(500,24),'#ABA3D6','right');
+    var st=sec(cat,x);g.font=F(500,22);var sw=g.measureText(st).width;
+    tx(x.nom,240,b,ajuste(x.nom,700,32,Math.max(180,W-280-sw-24-240)),'#F4F1FF');   // 659 : le nom ne chevauche plus le détail
+    tx(st,W-280,b,F(500,22),'#ABA3D6','right');
     tx(val(cat,x),W-82,b,F(700,38),i===0?'#D4FF3A':'#F4F1FF','right');});
   g.fillStyle='rgba(255,255,255,.14)';g.fillRect(64,H-112,W-128,1);
   var src=lang==='fr'?'Source : nos feuilles de match · tableau principal, qualifications exclues · abandons exclus':'Source: our match sheets · main draw, qualifying excluded · retirements excluded';
