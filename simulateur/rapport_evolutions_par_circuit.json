@@ -1,0 +1,804 @@
+{
+ "genere_le": "2026-12-03T20:20:09+00:00",
+ "paquet": 674,
+ "nature": "étude seule : rien ne change dans l'algo",
+ "regle": "RÈGLE ÉCRITE LE 03/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée :\n  CHAQUE CIRCUIT SEUL (ATP, WTA, Challenger 'CH'), appris sur ses seuls matchs 2018–2022, jugé UNE SEULE FOIS sur ses\n  seuls matchs 2023 → juin 2026. Mesure : gain de log loss par match du candidat sur le témoin (témoin − candidat),\n  sur TOUS les matchs jugés du circuit.\n  RETENU sur un circuit seulement si, à la fois : au moins 1 000 matchs jugés ; gain de log loss ≥ 0,001 par match ;\n  gain de plus de 2 erreurs types ; même sens dans l'autre sens (témoin et candidat réappris sur 2023 → juin 2026,\n  appliqués à 2018–2022 : le candidat y gagne aussi).\n  ERREUR TYPE retenue pour la règle : la plus grande des deux — par match, et par semaine ISO (les matchs d'une même\n  semaine partagent tournois et joueurs) ; les deux sont publiées.\n  Matchs jugés : tous ceux du circuit sur la période, tableau principal (comme etude_grosses_erreurs.py), sans abandon\n  ni forfait, sans compétition par équipes ; AUCUN plafond d'échantillon, et pas de condition sur les statistiques du\n  match lui-même (l'étude d'origine l'exigeait ; c'est une information d'après match). L'ITF (femmes de l'archive,\n  hommes du dépôt) ne sert que de donnée, jamais jugé.\n  Priorité : hierarchie_service_retour. Les trois autres candidats sont jugés avec la même règle.\n  POUR INFORMATION SEULEMENT (ne décide rien) : ce que la simulation simple apporte à la base (z_base → z_T).\n  Rien n'entre dans l'algo par ce paquet. Un candidat retenu serait proposé à Lucas comme modèle fantôme sur son seul\n  circuit.\nAucune cote, aucun nom de joueur : seuls des comptes, des coefficients et des log loss.",
+ "source": "archive Jeff Sackmann, CC BY-NC-SA 4.0, usage non commercial et attribution requis",
+ "periodes": {
+  "appris": [
+   "2018-01-01",
+   "2023-01-01"
+  ],
+  "juge": [
+   "2023-01-01",
+   "2026-07-01"
+  ]
+ },
+ "base": "Elo de production (elo.de_production) mis à jour après chaque match, pente Grand Chelem du circuit, signaux « changement de surface » et « retour d'absence » de la production",
+ "temoin": "base + γ · (logit de la simulation service–retour simple − base), γ appris sur le circuit",
+ "construction": {
+  "matchs_rejoues": 590642,
+  "itf_hommes_dans_le_rejeu": 57230,
+  "lignes": 85577,
+  "pente_grand_chelem": {
+   "ATP": 1.238,
+   "WTA": 1.232
+  },
+  "beta_changement_surface": {
+   "ATP": -0.1724,
+   "WTA": -0.1142,
+   "CH": -0.1705
+  },
+  "beta_retour_absence_court_long": {
+   "ATP": [
+    -0.5811,
+    -0.8996
+   ],
+   "WTA": [
+    -0.4034,
+    -1.0571
+   ],
+   "CH": [
+    -0.2545,
+    -0.4953
+   ]
+  },
+  "duree_construction_s": 977
+ },
+ "candidats": {
+  "hierarchie_service_retour": [
+   "hierarchie_service_retour"
+  ],
+  "incertitude_dynamique": [
+   "incertitude_dynamique"
+  ],
+  "hierarchie_et_incertitude": [
+   "hierarchie_service_retour",
+   "incertitude_dynamique",
+   "hierarchie_incertitude"
+  ],
+  "non_lineaire_parcimonieux": "arbres.py, réglages gelés"
+ },
+ "anciens_chiffres_circuits_melanges": {
+  "hierarchie_service_retour": {
+   "ATP": 0.0001,
+   "WTA": 0.0031,
+   "CH": -0.0001,
+   "matchs_juges_wta": 834
+  },
+  "non_lineaire_parcimonieux": {
+   "ATP": 0.0005,
+   "WTA": -0.0017,
+   "CH": 0.0005
+  }
+ },
+ "circuits": {
+  "ATP": {
+   "matchs_appris": 11601,
+   "matchs_juges": 9233,
+   "log_loss_base_2023_2026": 0.60019,
+   "log_loss_temoin_2023_2026": 0.59901,
+   "information_simulation_dans_le_temoin": {
+    "gamma_appris_2018_2022": 0.1902,
+    "gain_sur_la_base": 0.00117,
+    "erreur_type": 0.0007,
+    "ne_decide_rien": true
+   },
+   "candidats": {
+    "hierarchie_service_retour": {
+     "variables_ajoutees_au_temoin": [
+      "hierarchie_service_retour"
+     ],
+     "temoin_appris_2018_2022": {
+      "service_retour": 0.1902
+     },
+     "parametres_appris_2018_2022": {
+      "service_retour": 0.1889,
+      "hierarchie_service_retour": 0.0032
+     },
+     "parametres_standardises": {
+      "service_retour": 0.1552,
+      "hierarchie_service_retour": 0.0016
+     },
+     "converge": true,
+     "matchs_appris": 11601,
+     "gain_dans_l_apprentissage": 0.0,
+     "jugement_2023_2026": {
+      "matchs": 9233,
+      "gain": 0.0,
+      "erreur_type": 1e-05,
+      "erreur_type_par_match": 1e-05,
+      "erreur_type_par_semaine": 0.0,
+      "semaines": 124,
+      "erreurs_types": 0.35,
+      "log_loss_temoin": 0.59901,
+      "log_loss": 0.59901,
+      "gain_brier": 1e-06
+     },
+     "sens_inverse": {
+      "parametres_appris_2023_2026": {
+       "service_retour": 0.1517,
+       "hierarchie_service_retour": 0.019
+      },
+      "converge": true,
+      "gain_sur_2018_2022": {
+       "matchs": 11601,
+       "gain": -0.0,
+       "erreur_type": 3e-05,
+       "erreur_type_par_match": 3e-05,
+       "erreur_type_par_semaine": 3e-05,
+       "semaines": 168,
+       "erreurs_types": -0.01,
+       "log_loss_temoin": 0.60038,
+       "log_loss": 0.60038,
+       "gain_brier": -0.0
+      }
+     },
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins",
+      "pas de gain dans l'autre sens"
+     ]
+    },
+    "incertitude_dynamique": {
+     "variables_ajoutees_au_temoin": [
+      "incertitude_dynamique"
+     ],
+     "temoin_appris_2018_2022": {
+      "service_retour": 0.1902
+     },
+     "parametres_appris_2018_2022": {
+      "service_retour": 0.5681,
+      "incertitude_dynamique": -0.3766
+     },
+     "parametres_standardises": {
+      "service_retour": 0.4669,
+      "incertitude_dynamique": -0.3138
+     },
+     "converge": true,
+     "matchs_appris": 11601,
+     "gain_dans_l_apprentissage": 3e-05,
+     "jugement_2023_2026": {
+      "matchs": 9233,
+      "gain": 4e-05,
+      "erreur_type": 4e-05,
+      "erreur_type_par_match": 4e-05,
+      "erreur_type_par_semaine": 4e-05,
+      "semaines": 124,
+      "erreurs_types": 1.05,
+      "log_loss_temoin": 0.59901,
+      "log_loss": 0.59897,
+      "gain_brier": 1.2e-05
+     },
+     "sens_inverse": {
+      "parametres_appris_2023_2026": {
+       "service_retour": 0.6425,
+       "incertitude_dynamique": -0.4822
+      },
+      "converge": true,
+      "gain_sur_2018_2022": {
+       "matchs": 11601,
+       "gain": 4e-05,
+       "erreur_type": 7e-05,
+       "erreur_type_par_match": 6e-05,
+       "erreur_type_par_semaine": 7e-05,
+       "semaines": 168,
+       "erreurs_types": 0.53,
+       "log_loss_temoin": 0.60038,
+       "log_loss": 0.60034,
+       "gain_brier": 1.4e-05
+      }
+     },
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins"
+     ]
+    },
+    "hierarchie_et_incertitude": {
+     "variables_ajoutees_au_temoin": [
+      "hierarchie_service_retour",
+      "incertitude_dynamique",
+      "hierarchie_incertitude"
+     ],
+     "temoin_appris_2018_2022": {
+      "service_retour": 0.1902
+     },
+     "parametres_appris_2018_2022": {
+      "service_retour": 0.3214,
+      "hierarchie_service_retour": 0.4181,
+      "incertitude_dynamique": -0.1078,
+      "hierarchie_incertitude": -0.4372
+     },
+     "parametres_standardises": {
+      "service_retour": 0.2642,
+      "hierarchie_service_retour": 0.2054,
+      "incertitude_dynamique": -0.0898,
+      "hierarchie_incertitude": -0.2229
+     },
+     "converge": true,
+     "matchs_appris": 11601,
+     "gain_dans_l_apprentissage": 4e-05,
+     "jugement_2023_2026": {
+      "matchs": 9233,
+      "gain": 7e-05,
+      "erreur_type": 7e-05,
+      "erreur_type_par_match": 7e-05,
+      "erreur_type_par_semaine": 7e-05,
+      "semaines": 124,
+      "erreurs_types": 0.99,
+      "log_loss_temoin": 0.59901,
+      "log_loss": 0.59894,
+      "gain_brier": 1.8e-05
+     },
+     "sens_inverse": {
+      "parametres_appris_2023_2026": {
+       "service_retour": 0.2788,
+       "hierarchie_service_retour": 0.7515,
+       "incertitude_dynamique": -0.0874,
+       "hierarchie_incertitude": -0.7716
+      },
+      "converge": true,
+      "gain_sur_2018_2022": {
+       "matchs": 11601,
+       "gain": 3e-05,
+       "erreur_type": 0.00015,
+       "erreur_type_par_match": 0.00013,
+       "erreur_type_par_semaine": 0.00015,
+       "semaines": 168,
+       "erreurs_types": 0.17,
+       "log_loss_temoin": 0.60038,
+       "log_loss": 0.60035,
+       "gain_brier": 2.2e-05
+      }
+     },
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins"
+     ]
+    },
+    "non_lineaire_parcimonieux": {
+     "parametres": {
+      "profondeur": 2,
+      "tours": 60,
+      "pas": 0.05,
+      "feuille_min": 80,
+      "seuils": 12,
+      "depart": "témoin du circuit"
+     },
+     "variables": [
+      "logit_base",
+      "logit_service_retour",
+      "desaccord_signe",
+      "documentation_balles",
+      "documentation_matchs",
+      "terre",
+      "gazon",
+      "format"
+     ],
+     "matchs_appris": 11601,
+     "gain_dans_l_apprentissage": 0.001,
+     "jugement_2023_2026": {
+      "matchs": 9233,
+      "gain": 0.00015,
+      "erreur_type": 0.00025,
+      "erreur_type_par_match": 0.00025,
+      "erreur_type_par_semaine": 0.00025,
+      "semaines": 124,
+      "erreurs_types": 0.6,
+      "log_loss_temoin": 0.59901,
+      "log_loss": 0.59886,
+      "gain_brier": 3.4e-05
+     },
+     "sens_inverse": {
+      "gain_sur_2018_2022": {
+       "matchs": 11601,
+       "gain": 0.00029,
+       "erreur_type": 0.00026,
+       "erreur_type_par_match": 0.00025,
+       "erreur_type_par_semaine": 0.00026,
+       "semaines": 168,
+       "erreurs_types": 1.1,
+       "log_loss_temoin": 0.60038,
+       "log_loss": 0.6001,
+       "gain_brier": 0.000129
+      }
+     },
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins"
+     ]
+    }
+   }
+  },
+  "WTA": {
+   "matchs_appris": 10529,
+   "matchs_juges": 8837,
+   "log_loss_base_2023_2026": 0.59307,
+   "log_loss_temoin_2023_2026": 0.59308,
+   "information_simulation_dans_le_temoin": {
+    "gamma_appris_2018_2022": 0.0055,
+    "gain_sur_la_base": -1e-05,
+    "erreur_type": 2e-05,
+    "ne_decide_rien": true
+   },
+   "candidats": {
+    "hierarchie_service_retour": {
+     "variables_ajoutees_au_temoin": [
+      "hierarchie_service_retour"
+     ],
+     "temoin_appris_2018_2022": {
+      "service_retour": 0.0055
+     },
+     "parametres_appris_2018_2022": {
+      "service_retour": 0.0055,
+      "hierarchie_service_retour": 0.0
+     },
+     "parametres_standardises": {
+      "service_retour": 0.0039,
+      "hierarchie_service_retour": 0.0
+     },
+     "converge": true,
+     "matchs_appris": 10529,
+     "gain_dans_l_apprentissage": 0.0,
+     "jugement_2023_2026": {
+      "matchs": 8837,
+      "gain": 0.0,
+      "erreur_type": 0.0,
+      "erreur_type_par_match": 0.0,
+      "erreur_type_par_semaine": 0.0,
+      "semaines": 123,
+      "erreurs_types": 2.33,
+      "log_loss_temoin": 0.59308,
+      "log_loss": 0.59308,
+      "gain_brier": 0.0
+     },
+     "sens_inverse": {
+      "parametres_appris_2023_2026": {
+       "service_retour": -0.0487,
+       "hierarchie_service_retour": 0.1273
+      },
+      "converge": true,
+      "gain_sur_2018_2022": {
+       "matchs": 10529,
+       "gain": -0.00029,
+       "erreur_type": 0.00024,
+       "erreur_type_par_match": 0.00024,
+       "erreur_type_par_semaine": 0.00023,
+       "semaines": 160,
+       "erreurs_types": -1.21,
+       "log_loss_temoin": 0.59873,
+       "log_loss": 0.59902,
+       "gain_brier": -0.000123
+      }
+     },
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins",
+      "pas de gain dans l'autre sens"
+     ]
+    },
+    "incertitude_dynamique": {
+     "variables_ajoutees_au_temoin": [
+      "incertitude_dynamique"
+     ],
+     "temoin_appris_2018_2022": {
+      "service_retour": 0.0055
+     },
+     "parametres_appris_2018_2022": {
+      "service_retour": 0.8595,
+      "incertitude_dynamique": -0.8479
+     },
+     "parametres_standardises": {
+      "service_retour": 0.6056,
+      "incertitude_dynamique": -0.6106
+     },
+     "converge": true,
+     "matchs_appris": 10529,
+     "gain_dans_l_apprentissage": 0.0002,
+     "jugement_2023_2026": {
+      "matchs": 8837,
+      "gain": 0.00031,
+      "erreur_type": 0.00017,
+      "erreur_type_par_match": 0.00016,
+      "erreur_type_par_semaine": 0.00017,
+      "semaines": 123,
+      "erreurs_types": 1.89,
+      "log_loss_temoin": 0.59308,
+      "log_loss": 0.59276,
+      "gain_brier": 0.00012
+     },
+     "sens_inverse": {
+      "parametres_appris_2023_2026": {
+       "service_retour": 1.1737,
+       "incertitude_dynamique": -1.1847
+      },
+      "converge": true,
+      "gain_sur_2018_2022": {
+       "matchs": 10529,
+       "gain": 0.00019,
+       "erreur_type": 0.00023,
+       "erreur_type_par_match": 0.00023,
+       "erreur_type_par_semaine": 0.00023,
+       "semaines": 160,
+       "erreurs_types": 0.83,
+       "log_loss_temoin": 0.59873,
+       "log_loss": 0.59854,
+       "gain_brier": 0.000123
+      }
+     },
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins"
+     ]
+    },
+    "hierarchie_et_incertitude": {
+     "variables_ajoutees_au_temoin": [
+      "hierarchie_service_retour",
+      "incertitude_dynamique",
+      "hierarchie_incertitude"
+     ],
+     "temoin_appris_2018_2022": {
+      "service_retour": 0.0055
+     },
+     "parametres_appris_2018_2022": {
+      "service_retour": 0.3879,
+      "hierarchie_service_retour": 0.59,
+      "incertitude_dynamique": -0.3199,
+      "hierarchie_incertitude": -0.6484
+     },
+     "parametres_standardises": {
+      "service_retour": 0.2733,
+      "hierarchie_service_retour": 0.3044,
+      "incertitude_dynamique": -0.2304,
+      "hierarchie_incertitude": -0.3395
+     },
+     "converge": true,
+     "matchs_appris": 10529,
+     "gain_dans_l_apprentissage": 0.00024,
+     "jugement_2023_2026": {
+      "matchs": 8837,
+      "gain": 0.00034,
+      "erreur_type": 0.00021,
+      "erreur_type_par_match": 0.00019,
+      "erreur_type_par_semaine": 0.00021,
+      "semaines": 123,
+      "erreurs_types": 1.65,
+      "log_loss_temoin": 0.59308,
+      "log_loss": 0.59274,
+      "gain_brier": 0.000117
+     },
+     "sens_inverse": {
+      "parametres_appris_2023_2026": {
+       "service_retour": 0.453,
+       "hierarchie_service_retour": 1.1664,
+       "incertitude_dynamique": -0.4244,
+       "hierarchie_incertitude": -1.1233
+      },
+      "converge": true,
+      "gain_sur_2018_2022": {
+       "matchs": 10529,
+       "gain": -0.00021,
+       "erreur_type": 0.00048,
+       "erreur_type_par_match": 0.00043,
+       "erreur_type_par_semaine": 0.00048,
+       "semaines": 160,
+       "erreurs_types": -0.43,
+       "log_loss_temoin": 0.59873,
+       "log_loss": 0.59894,
+       "gain_brier": -0.0
+      }
+     },
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins",
+      "pas de gain dans l'autre sens"
+     ]
+    },
+    "non_lineaire_parcimonieux": {
+     "parametres": {
+      "profondeur": 2,
+      "tours": 60,
+      "pas": 0.05,
+      "feuille_min": 80,
+      "seuils": 12,
+      "depart": "témoin du circuit"
+     },
+     "variables": [
+      "logit_base",
+      "logit_service_retour",
+      "desaccord_signe",
+      "documentation_balles",
+      "documentation_matchs",
+      "terre",
+      "gazon",
+      "format"
+     ],
+     "matchs_appris": 10529,
+     "gain_dans_l_apprentissage": 0.00117,
+     "jugement_2023_2026": {
+      "matchs": 8837,
+      "gain": 0.00044,
+      "erreur_type": 0.00023,
+      "erreur_type_par_match": 0.00023,
+      "erreur_type_par_semaine": 0.00023,
+      "semaines": 123,
+      "erreurs_types": 1.94,
+      "log_loss_temoin": 0.59308,
+      "log_loss": 0.59264,
+      "gain_brier": 0.000127
+     },
+     "sens_inverse": {
+      "gain_sur_2018_2022": {
+       "matchs": 10529,
+       "gain": 0.00024,
+       "erreur_type": 0.00031,
+       "erreur_type_par_match": 0.00031,
+       "erreur_type_par_semaine": 0.00031,
+       "semaines": 160,
+       "erreurs_types": 0.75,
+       "log_loss_temoin": 0.59873,
+       "log_loss": 0.59849,
+       "gain_brier": 8.9e-05
+      }
+     },
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins"
+     ]
+    }
+   }
+  },
+  "CH": {
+   "matchs_appris": 23796,
+   "matchs_juges": 21581,
+   "log_loss_base_2023_2026": 0.63103,
+   "log_loss_temoin_2023_2026": 0.6302,
+   "information_simulation_dans_le_temoin": {
+    "gamma_appris_2018_2022": 0.18,
+    "gain_sur_la_base": 0.00083,
+    "erreur_type": 0.00038,
+    "ne_decide_rien": true
+   },
+   "candidats": {
+    "hierarchie_service_retour": {
+     "variables_ajoutees_au_temoin": [
+      "hierarchie_service_retour"
+     ],
+     "temoin_appris_2018_2022": {
+      "service_retour": 0.18
+     },
+     "parametres_appris_2018_2022": {
+      "service_retour": 0.15,
+      "hierarchie_service_retour": 0.0597
+     },
+     "parametres_standardises": {
+      "service_retour": 0.0968,
+      "hierarchie_service_retour": 0.0297
+     },
+     "converge": true,
+     "matchs_appris": 23796,
+     "gain_dans_l_apprentissage": 5e-05,
+     "jugement_2023_2026": {
+      "matchs": 21581,
+      "gain": 0.00049,
+      "erreur_type": 8e-05,
+      "erreur_type_par_match": 8e-05,
+      "erreur_type_par_semaine": 8e-05,
+      "semaines": 167,
+      "erreurs_types": 6.26,
+      "log_loss_temoin": 0.6302,
+      "log_loss": 0.62971,
+      "gain_brier": 0.000224
+     },
+     "sens_inverse": {
+      "parametres_appris_2023_2026": {
+       "service_retour": 0.0183,
+       "hierarchie_service_retour": 0.2556
+      },
+      "converge": true,
+      "gain_sur_2018_2022": {
+       "matchs": 23796,
+       "gain": -0.00051,
+       "erreur_type": 0.0003,
+       "erreur_type_par_match": 0.00028,
+       "erreur_type_par_semaine": 0.0003,
+       "semaines": 215,
+       "erreurs_types": -1.72,
+       "log_loss_temoin": 0.63126,
+       "log_loss": 0.63177,
+       "gain_brier": -0.000249
+      }
+     },
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "pas de gain dans l'autre sens"
+     ]
+    },
+    "incertitude_dynamique": {
+     "variables_ajoutees_au_temoin": [
+      "incertitude_dynamique"
+     ],
+     "temoin_appris_2018_2022": {
+      "service_retour": 0.18
+     },
+     "parametres_appris_2018_2022": {
+      "service_retour": -0.3877,
+      "incertitude_dynamique": 0.5644
+     },
+     "parametres_standardises": {
+      "service_retour": -0.2502,
+      "incertitude_dynamique": 0.3709
+     },
+     "converge": true,
+     "matchs_appris": 23796,
+     "gain_dans_l_apprentissage": 0.00011,
+     "jugement_2023_2026": {
+      "matchs": 21581,
+      "gain": -0.00027,
+      "erreur_type": 9e-05,
+      "erreur_type_par_match": 9e-05,
+      "erreur_type_par_semaine": 8e-05,
+      "semaines": 167,
+      "erreurs_types": -3.11,
+      "log_loss_temoin": 0.6302,
+      "log_loss": 0.63047,
+      "gain_brier": -0.000114
+     },
+     "sens_inverse": {
+      "parametres_appris_2023_2026": {
+       "service_retour": 0.7428,
+       "incertitude_dynamique": -0.5938
+      },
+      "converge": true,
+      "gain_sur_2018_2022": {
+       "matchs": 23796,
+       "gain": -0.00032,
+       "erreur_type": 0.0001,
+       "erreur_type_par_match": 9e-05,
+       "erreur_type_par_semaine": 0.0001,
+       "semaines": 215,
+       "erreurs_types": -3.32,
+       "log_loss_temoin": 0.63126,
+       "log_loss": 0.63158,
+       "gain_brier": -0.000124
+      }
+     },
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins",
+      "pas de gain dans l'autre sens"
+     ]
+    },
+    "hierarchie_et_incertitude": {
+     "variables_ajoutees_au_temoin": [
+      "hierarchie_service_retour",
+      "incertitude_dynamique",
+      "hierarchie_incertitude"
+     ],
+     "temoin_appris_2018_2022": {
+      "service_retour": 0.18
+     },
+     "parametres_appris_2018_2022": {
+      "service_retour": -1.062,
+      "hierarchie_service_retour": 0.8167,
+      "incertitude_dynamique": 1.2919,
+      "hierarchie_incertitude": -0.8427
+     },
+     "parametres_standardises": {
+      "service_retour": -0.6854,
+      "hierarchie_service_retour": 0.406,
+      "incertitude_dynamique": 0.849,
+      "hierarchie_incertitude": -0.4331
+     },
+     "converge": true,
+     "matchs_appris": 23796,
+     "gain_dans_l_apprentissage": 0.00026,
+     "jugement_2023_2026": {
+      "matchs": 21581,
+      "gain": 0.00021,
+      "erreur_type": 0.00013,
+      "erreur_type_par_match": 0.00013,
+      "erreur_type_par_semaine": 0.00013,
+      "semaines": 167,
+      "erreurs_types": 1.61,
+      "log_loss_temoin": 0.6302,
+      "log_loss": 0.62999,
+      "gain_brier": 0.000105
+     },
+     "sens_inverse": {
+      "parametres_appris_2023_2026": {
+       "service_retour": 0.1732,
+       "hierarchie_service_retour": 0.7809,
+       "incertitude_dynamique": -0.1047,
+       "hierarchie_incertitude": -0.5737
+      },
+      "converge": true,
+      "gain_sur_2018_2022": {
+       "matchs": 23796,
+       "gain": -0.00072,
+       "erreur_type": 0.00031,
+       "erreur_type_par_match": 0.0003,
+       "erreur_type_par_semaine": 0.00031,
+       "semaines": 215,
+       "erreurs_types": -2.33,
+       "log_loss_temoin": 0.63126,
+       "log_loss": 0.63198,
+       "gain_brier": -0.000313
+      }
+     },
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins",
+      "pas de gain dans l'autre sens"
+     ]
+    },
+    "non_lineaire_parcimonieux": {
+     "parametres": {
+      "profondeur": 2,
+      "tours": 60,
+      "pas": 0.05,
+      "feuille_min": 80,
+      "seuils": 12,
+      "depart": "témoin du circuit"
+     },
+     "variables": [
+      "logit_base",
+      "logit_service_retour",
+      "desaccord_signe",
+      "documentation_balles",
+      "documentation_matchs",
+      "terre",
+      "gazon",
+      "format"
+     ],
+     "matchs_appris": 23796,
+     "gain_dans_l_apprentissage": 0.00083,
+     "jugement_2023_2026": {
+      "matchs": 21581,
+      "gain": -0.00015,
+      "erreur_type": 0.00014,
+      "erreur_type_par_match": 0.00013,
+      "erreur_type_par_semaine": 0.00014,
+      "semaines": 167,
+      "erreurs_types": -1.04,
+      "log_loss_temoin": 0.6302,
+      "log_loss": 0.63035,
+      "gain_brier": -9.3e-05
+     },
+     "sens_inverse": {
+      "gain_sur_2018_2022": {
+       "matchs": 23796,
+       "gain": -0.00028,
+       "erreur_type": 0.00013,
+       "erreur_type_par_match": 0.00013,
+       "erreur_type_par_semaine": 0.00013,
+       "semaines": 215,
+       "erreurs_types": -2.07,
+       "log_loss_temoin": 0.63126,
+       "log_loss": 0.63153,
+       "gain_brier": -0.000126
+      }
+     },
+     "retenu": false,
+     "raisons": [
+      "gain jugé sous 0,001",
+      "gain jugé à 2 erreurs types ou moins",
+      "pas de gain dans l'autre sens"
+     ]
+    }
+   }
+  }
+ },
+ "verdict": "rien de retenu : aucun candidat ne passe la règle sur un circuit seul ; l'algo ne change pas"
+}
