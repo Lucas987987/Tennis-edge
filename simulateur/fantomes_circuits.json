@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-11-30T14:40:56+00:00",
+ "genere_le": "2026-12-03T22:40:17+00:00",
  "regle": "par signal et par circuit, règle cumulée : en place → retiré si, depuis son adoption, sur au moins 300 matchs concernés, le gain propre est négatif de plus de 2 erreurs types ; en attente → adopté si, sur au moins 300 matchs, il est positif de plus de 2 erreurs types ; compteurs remis à zéro à chaque changement ; un signal adopté ne touche que son circuit",
  "semaine": {
   "forme_service|ATP": {
@@ -571,6 +571,36 @@
    "gain_total": -0.00742,
    "erreur_type_total": 0.00627,
    "raison": "CH · semaine du 2026-11-23 : 14 matchs, gain -0.00742 ; depuis le début : 14 matchs, gain -0.00742"
+  },
+  "masters_1000|ATP": {
+   "adopte": false,
+   "matchs_semaine": 0,
+   "gain_semaine": null,
+   "depuis": "2026-11-12",
+   "matchs_total": 0,
+   "gain_total": null,
+   "erreur_type_total": null,
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+  },
+  "masters_1000|WTA": {
+   "adopte": false,
+   "matchs_semaine": 0,
+   "gain_semaine": null,
+   "depuis": "2026-11-12",
+   "matchs_total": 0,
+   "gain_total": null,
+   "erreur_type_total": null,
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+  },
+  "masters_1000|CH": {
+   "adopte": false,
+   "matchs_semaine": 0,
+   "gain_semaine": null,
+   "depuis": "2026-11-12",
+   "matchs_total": 0,
+   "gain_total": null,
+   "erreur_type_total": null,
+   "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   }
  },
  "decisions": {
@@ -631,11 +661,9 @@
    "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 6 matchs, gain 0.0136 — depuis le 2026-11-12, erreur type 0.014 : en attente"
   },
   "elo_service_retour|CH": {
-   "depuis": "2026-11-23",
-   "adopte": true,
-   "direct": false,
-   "stabilite": "en place",
-   "raison": "CH · semaine du 2026-11-23 : 220 matchs, gain -0.00557 ; depuis le début : 220 matchs, gain -0.00557 — depuis le 2026-11-23, erreur type 0.0044 : en place"
+   "adopte": false,
+   "ecarte": true,
+   "raison": "Lucas, 03/12/2026, après etude_elo_sr_par_circuit.py (paquet 667) : rejoué sur le Challenger SEUL (η et β appris sur ce circuit), gain +0,0004 ± 0,0009 sur 3 744 matchs jugés, sous la règle ; en direct depuis l'adoption −0,0056 ± 0,0044 sur 220 matchs."
   },
   "forme_set|ATP": {
    "adopte": false,
@@ -878,6 +906,22 @@
    "adopte": false,
    "stabilite": "en attente",
    "raison": "CH · semaine du 2026-11-23 : 14 matchs, gain -0.00742 ; depuis le début : 14 matchs, gain -0.00742 — depuis le 2026-11-12, erreur type 0.00627 : en attente"
+  },
+  "masters_1000|ATP": {
+   "adopte": true,
+   "direct": true,
+   "stabilite": "en place",
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en place"
+  },
+  "masters_1000|WTA": {
+   "adopte": false,
+   "stabilite": "en attente",
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+  },
+  "masters_1000|CH": {
+   "adopte": false,
+   "stabilite": "en attente",
+   "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   }
  }
 }

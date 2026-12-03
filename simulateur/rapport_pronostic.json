@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-12-03T22:04:18+00:00",
+ "genere_le": "2026-12-03T20:03:07+00:00",
  "objectif": "deviner le vainqueur et le score (pas battre Pinnacle)",
  "elo": "FiveThirtyEight (Kovalchik 2016) : K = 250/(n+5)^0,4, ×1,1 en Grand Chelem ; général + surface à parts égales ; aucun réglage",
  "variantes": {
@@ -312,7 +312,7 @@
     "ajoutes": 0,
     "non_reconnus": 300,
     "doublons_ecartes": 1550,
-    "feuilles_ajoutees": 8835,
+    "feuilles_ajoutees": 8832,
     "feuilles_doublons": 3016,
     "noms_relie": 3389,
     "noms_ambigu": 299,
@@ -377,7 +377,7 @@
     "ajoutes": 0,
     "non_reconnus": 300,
     "doublons_ecartes": 1550,
-    "feuilles_ajoutees": 50421,
+    "feuilles_ajoutees": 50418,
     "feuilles_doublons": 3016,
     "noms_relie": 3389,
     "noms_ambigu": 299,
@@ -417,7 +417,7 @@
    "ajoutes": 0,
    "non_reconnus": 300,
    "doublons_ecartes": 1550,
-   "feuilles_ajoutees": 8835,
+   "feuilles_ajoutees": 8832,
    "feuilles_doublons": 3016,
    "noms_relie": 3389,
    "noms_ambigu": 299,
@@ -497,7 +497,7 @@
   "ajoutes": 0,
   "non_reconnus": 300,
   "doublons_ecartes": 1550,
-  "feuilles_ajoutees": 50421,
+  "feuilles_ajoutees": 50418,
   "feuilles_doublons": 3016,
   "noms_relie": 3389,
   "noms_ambigu": 299,
@@ -1074,5 +1074,79 @@
   },
   "periode": "2026-06-07 → 2026-12-02"
  },
- "duree_s": 206
+ "scores_exacts_atp_wta": {
+  "stats_seules": {
+   "meilleur_des_3": {
+    "n": 9116,
+    "proba_moyenne_du_vrai_score_pct": 0.8,
+    "log_score": 6.385,
+    "score_n1_juste_pct": 2.5,
+    "dans_le_top3_pct": 7.1,
+    "dans_le_top10_pct": 19.6
+   },
+   "evenements_meilleur_des_3": {
+    "au moins un tie-break": {
+     "prevu_pct": 31.7,
+     "reel_pct": 30.9
+    },
+    "au moins un set à 6-0 ou 6-1": {
+     "prevu_pct": 26.5,
+     "reel_pct": 29.0
+    },
+    "match en 3 sets": {
+     "prevu_pct": 37.3,
+     "reel_pct": 38.2
+    },
+    "plus de 22,5 jeux": {
+     "prevu_pct": 44.5,
+     "reel_pct": 45.0
+    }
+   },
+   "meilleur_des_5": {
+    "n": 533,
+    "proba_moyenne_du_vrai_score_pct": 0.01,
+    "log_score": 11.374,
+    "score_n1_juste_pct": 0.0,
+    "dans_le_top3_pct": 0.0,
+    "dans_le_top10_pct": 0.0
+   }
+  },
+  "stats_plus_marche": {
+   "meilleur_des_3": {
+    "n": 9116,
+    "proba_moyenne_du_vrai_score_pct": 0.85,
+    "log_score": 6.361,
+    "score_n1_juste_pct": 2.8,
+    "dans_le_top3_pct": 7.5,
+    "dans_le_top10_pct": 20.4
+   },
+   "evenements_meilleur_des_3": {
+    "au moins un tie-break": {
+     "prevu_pct": 31.1,
+     "reel_pct": 30.9
+    },
+    "au moins un set à 6-0 ou 6-1": {
+     "prevu_pct": 27.3,
+     "reel_pct": 29.0
+    },
+    "match en 3 sets": {
+     "prevu_pct": 36.4,
+     "reel_pct": 38.2
+    },
+    "plus de 22,5 jeux": {
+     "prevu_pct": 43.5,
+     "reel_pct": 45.0
+    }
+   },
+   "meilleur_des_5": {
+    "n": 533,
+    "proba_moyenne_du_vrai_score_pct": 0.01,
+    "log_score": 11.411,
+    "score_n1_juste_pct": 0.0,
+    "dans_le_top3_pct": 0.0,
+    "dans_le_top10_pct": 0.0
+   }
+  }
+ },
+ "duree_s": 838
 }

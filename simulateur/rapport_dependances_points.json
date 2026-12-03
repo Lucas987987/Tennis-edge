@@ -1,25 +1,25 @@
 {
   "statut": "evalue",
-  "matchs": 10739,
-  "points": 785890,
+  "matchs": 10923,
+  "points": 798813,
   "candidats": {
     "momentum": {
       "variables": [
         "precedent"
       ],
       "coefficients_decouverte": [
-        0.255265
+        0.25451
       ],
       "decouverte": {
-        "n_points": 398157,
-        "log_loss_base": 0.773511,
-        "log_loss_avec": 0.765905
+        "n_points": 405777,
+        "log_loss_base": 0.773481,
+        "log_loss_avec": 0.76592
       },
       "confirmation": {
-        "n_points": 387733,
-        "log_loss_base": 0.771697,
-        "log_loss_avec": 0.763505,
-        "gain": 0.00819145,
+        "n_points": 393036,
+        "log_loss_base": 0.770926,
+        "log_loss_avec": 0.762798,
+        "gain": 0.00812809,
         "bootstrap_matchs": {
           "ic95": [
             0.0,
@@ -34,18 +34,18 @@
         "tiebreak"
       ],
       "coefficients_decouverte": [
-        -0.587905
+        -0.592864
       ],
       "decouverte": {
-        "n_points": 398157,
-        "log_loss_base": 0.773511,
-        "log_loss_avec": 0.772145
+        "n_points": 405777,
+        "log_loss_base": 0.773481,
+        "log_loss_avec": 0.772096
       },
       "confirmation": {
-        "n_points": 387733,
-        "log_loss_base": 0.771697,
-        "log_loss_avec": 0.770283,
-        "gain": 0.0014141,
+        "n_points": 393036,
+        "log_loss_base": 0.770926,
+        "log_loss_avec": 0.769551,
+        "gain": 0.00137499,
         "bootstrap_matchs": {
           "ic95": [
             0.0,
@@ -61,19 +61,19 @@
         "points_100_bo5"
       ],
       "coefficients_decouverte": [
-        -1.517546,
+        -1.511972,
         0.0
       ],
       "decouverte": {
-        "n_points": 398157,
-        "log_loss_base": 0.773511,
-        "log_loss_avec": 0.708156
+        "n_points": 405777,
+        "log_loss_base": 0.773481,
+        "log_loss_avec": 0.708082
       },
       "confirmation": {
-        "n_points": 387733,
-        "log_loss_base": 0.771697,
-        "log_loss_avec": 0.707492,
-        "gain": 0.06420467,
+        "n_points": 393036,
+        "log_loss_base": 0.770926,
+        "log_loss_avec": 0.707422,
+        "gain": 0.06350426,
         "bootstrap_matchs": {
           "ic95": [
             0.0,
@@ -88,18 +88,18 @@
         "set_avance"
       ],
       "coefficients_decouverte": [
-        -1.213141
+        -1.20616
       ],
       "decouverte": {
-        "n_points": 398157,
-        "log_loss_base": 0.773511,
-        "log_loss_avec": 0.723493
+        "n_points": 405777,
+        "log_loss_base": 0.773481,
+        "log_loss_avec": 0.723425
       },
       "confirmation": {
-        "n_points": 387733,
-        "log_loss_base": 0.771697,
-        "log_loss_avec": 0.722836,
-        "gain": 0.0488608,
+        "n_points": 393036,
+        "log_loss_base": 0.770926,
+        "log_loss_avec": 0.722645,
+        "gain": 0.04828159,
         "bootstrap_matchs": {
           "ic95": [
             0.0,
@@ -118,22 +118,22 @@
         "set_avance"
       ],
       "coefficients_decouverte": [
-        0.121555,
-        0.67452,
-        -2.259083,
+        0.120684,
+        0.669219,
+        -2.255693,
         0.0,
-        0.710947
+        0.711856
       ],
       "decouverte": {
-        "n_points": 398157,
-        "log_loss_base": 0.773511,
-        "log_loss_avec": 0.703493
+        "n_points": 405777,
+        "log_loss_base": 0.773481,
+        "log_loss_avec": 0.703448
       },
       "confirmation": {
-        "n_points": 387733,
-        "log_loss_base": 0.771697,
-        "log_loss_avec": 0.702808,
-        "gain": 0.06888855,
+        "n_points": 393036,
+        "log_loss_base": 0.770926,
+        "log_loss_avec": 0.702738,
+        "gain": 0.06818864,
         "bootstrap_matchs": {
           "ic95": [
             0.0,
@@ -146,5 +146,5 @@
   },
   "decouverte_confirmation": "première moitié chronologique / seconde moitié",
   "publication": "interdite à ce stade : validation du vainqueur encore requise",
-  "genere_le": "2026-11-30T14:24:41.014261+00:00"
+  "genere_le": "2026-12-03T22:14:28.958958+00:00"
 }
