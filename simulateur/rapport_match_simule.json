@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-11-30T13:00:51+00:00",
+ "genere_le": "2026-12-03T20:47:41+00:00",
  "periode": "2024-01-01 → 2026-02-01",
  "matchs_simules": 2000,
  "simulations_par_match": 300,
@@ -1252,7 +1252,7 @@
    ]
   }
  },
- "duree_s": 1911,
+ "duree_s": 1959,
  "victoire_tous_les_matchs": {
   "simulation_pure_ajustee": {
    "n": 9267,
@@ -2433,6 +2433,62 @@
    },
    "raison": "2025 → : log loss 0.61539 avec la correction contre 0.61462 sans ; calibration 50–60 % 54.4→56.5 · 60–70 % 65.0→62.0 · 70–80 % 74.8→72.9 · 80–90 % 84.5→78.5 · 90–100 % 92.8→92.3 (sans : 50–60 % 55.0→55.4 · 60–70 % 64.8→62.2 · 70–80 % 74.7→73.0 · 80–90 % 84.4→80.0 · 90–100 % 93.4→92.1)",
    "stabilite": "pas adopté"
+  }
+ },
+ "controle_par_circuit": {
+  "ATP": {
+   "apprentissage": 2475,
+   "jugement": 2259,
+   "composantes": {
+    "ajustee": 0.6267927357934395,
+    "brute": 0.6471704117222613
+   },
+   "reglage": {
+    "choisi_sur_ce_circuit": "0|0|1|0",
+    "ll_2025_choix_du_circuit": 0.62616,
+    "choix_commun": "0|0|1|0",
+    "ll_2025_choix_commun": 0.62616
+   },
+   "poids": {
+    "propres": {
+     "elo": 0.734,
+     "simulation": 0.3035
+    },
+    "communs": {
+     "elo": 0.8539,
+     "simulation": 0.236
+    },
+    "gain_propres_sur_communs_2025": 0.00137,
+    "erreur_type": 0.00064,
+    "ll_elo_seul_2025": 0.61735
+   }
+  },
+  "WTA": {
+   "apprentissage": 2303,
+   "jugement": 2230,
+   "composantes": {
+    "ajustee": 0.6228753192483374,
+    "brute": 0.6488671820168245
+   },
+   "reglage": {
+    "choisi_sur_ce_circuit": "0|0|1|0",
+    "ll_2025_choix_du_circuit": 0.62142,
+    "choix_commun": "0|0|1|0",
+    "ll_2025_choix_commun": 0.62142
+   },
+   "poids": {
+    "propres": {
+     "elo": 1.0479,
+     "simulation": 0.1271
+    },
+    "communs": {
+     "elo": 0.8539,
+     "simulation": 0.236
+    },
+    "gain_propres_sur_communs_2025": -0.00169,
+    "erreur_type": 0.00078,
+    "ll_elo_seul_2025": 0.61217
+   }
   }
  },
  "calibration_detaillee": {
