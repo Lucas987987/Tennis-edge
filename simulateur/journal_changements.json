@@ -2739,6 +2739,13 @@
    "paquet": 673,
    "quoi": "FACTEURS DU MATCH, CIRCUIT PAR CIRCUIT (paquet 673, audit « circuits indépendants », Lucas : « Oui »). 1) Le MODÈLE COMPLET des facteurs (arbres sur les points de service) est appris sur les trois circuits et était jugé sur leur total ; en place, il remplaçait les décisions par circuit sur les TROIS circuits. Il n'est plus appliqué que sur les circuits où il tient SEUL : compteur cumulé propre à chaque circuit (départ : en place partout, rien ne bascule d'un coup) ; retiré d'un circuit si, sur au moins 300 matchs de ce circuit, son gain (vainqueur) est négatif de plus de 2 erreurs types ; ce circuit reprend alors ses propres facteurs. 2) Un circuit sans 300 matchs sur les 6 dernières semaines (l'ATP en fin de saison : 252) recevait la décision prise sur les trois circuits ; il est maintenant jugé sur ses 300 derniers matchs (appris sur ses matchs d'avant), et s'il n'en a pas assez, il n'a aucun facteur.",
    "garde_fou": "Règle cumulée habituelle (stabilite.decider_cumule), par circuit. Un fichier facteurs.json sans la liste des circuits garde l'ancien comportement jusqu'au passage du lundi."
+  },
+  {
+   "date": "2026-12-03",
+   "statut": "rejete",
+   "paquet": 675,
+   "quoi": "CALENDRIER DU CHALLENGER : PISTE CLASSÉE (décision de Lucas, 03/12/2026). Seule famille qui passait la règle dans la reprise circuit par circuit des études rejetées (paquet 674 : +0,0015 ± 0,0004). Recalculée en comptant les matchs ITF hommes (etude_calendrier_ch_itf.py, paquet 675) : +0,0011 ± 0,0004 sur 37 676 matchs jugés, retenue de justesse par la règle, mais moins bonne que la version sans ITF (+0,0016) sur les mêmes matchs ; depuis juin 2024 (ITF hommes connus) +0,0009, sous le seuil ; par année +0,0014 (2023), +0,0020 (2024), +0,0009 (2025), −0,0005 (2026) : le signal s'use. Une part du gain venait d'un faux « repos » (matchs ITF invisibles).",
+   "garde_fou": "Rien en production, pas de fantôme. À rejouer éventuellement mi-2027 (simulateur/etude_calendrier_ch_itf.py) pour voir si 2026 confirme la baisse."
   }
  ]
 }

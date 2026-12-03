@@ -1,0 +1,1861 @@
+{
+ "genere_le": "2026-12-03T20:43:51+00:00",
+ "paquet": 675,
+ "nature": "étude seule : rien ne change dans l'algo",
+ "regle": "RÈGLE ÉCRITE LE 03/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée :\n  CHALLENGER SEUL. Le calendrier AVEC ITF est appris sur les seuls matchs Challenger 2018–2022 et jugé UNE SEULE FOIS\n  sur les seuls matchs Challenger 2023 → juin 2026.\n  RETENU seulement si, à la fois : au moins 1 000 matchs jugés ; gain de log loss ≥ 0,001 par match (sur TOUS les\n  matchs jugés) ; gain de plus de 2 erreurs types — la plus grande des deux : par match, et par semaine ISO ; même sens\n  dans l'autre sens (réappris sur 2023 → juin 2026, appliqué à 2018–2022, y gagne aussi).\n  PUBLIÉ AUSSI : le gain par année (2023, 2024, 2025, 2026) ; la version SANS ITF sur exactement les mêmes matchs\n  (les deux repérages) ; l'écart apparié avec ITF − sans ITF et son erreur type.\n  ATP et WTA : mêmes calculs, EN INFORMATION SEULEMENT (aucune décision).\n  COMMENT UN MATCH ITF ENTRE DANS LE CALENDRIER (fixé avant le calcul) :\n    - DATE : l'archive date chaque match du début de son tournoi (le lundi). Pour rester sur la même échelle, un\n      match ITF est daté du lundi de la semaine ISO du jour médian de son tournoi (matchs du même tournoi regroupés ;\n      un écart de plus de 4 jours ouvre un autre tournoi). Il devient visible, comme tout résultat, au changement de date.\n    - DURÉE : les résultats ITF n'ont pas de durée. Elle est estimée : jeux du match × minutes par jeu médianes des\n      matchs Challenger complets 2018–2022 de l'archive. Elle sert aux minutes des 7 / 14 jours et à la durée du\n      dernier match. Un match ITF sans score n'a pas de durée (0 minute dans les sommes, durée du dernier match\n      neutre = 0), comme un match de l'archive sans durée.\n    - TOURNOI : l'identifiant du tournoi ITF (compte dans les tournois des 14 jours et l'enchaînement) ;\n      FORMAT : 2 sets gagnants ; SURFACE : celle de la fiche ; abandons comptés (le joueur a joué), forfaits non.\n  FAIT CONNU AVANT LE CALCUL ET DIT ICI : le dépôt n'a les résultats ITF hommes QUE DEPUIS JUIN 2024. Sur 2018–2022\n  la version avec ITF est donc la même que la version sans ITF (mêmes coefficients appris) ; la différence ne joue que\n  sur les matchs jugés depuis juin 2024. La règle est appliquée telle quelle ; pour information seulement, le jugement\n  est aussi publié coupé en deux (avant juin 2024 / depuis juin 2024), avec la part des matchs dont une variable change.\n  POUR INFORMATION SEULEMENT : la variante « durée ITF inconnue » (aucune estimation : 0 minute dans les sommes, durée\n  du dernier match neutre) ; les coefficients réappris sur juin 2024 → juin 2026 (là où l'ITF est vu).\n  SI RETENU : les coefficients réappris sur tout le Challenger 2018 → juin 2026 sont publiés pour un futur fantôme.\n  Rien n'entre dans l'algo par ce paquet.\nAucune cote, aucun nom de joueur : seuls des comptes, des coefficients et des log loss.",
+ "source": "archive Jeff Sackmann, CC BY-NC-SA 4.0, usage non commercial et attribution requis ; résultats ITF hommes du dépôt",
+ "periodes": {
+  "appris": [
+   "2018-01-01",
+   "2023-01-01"
+  ],
+  "juge": [
+   "2023-01-01",
+   "2026-07-01"
+  ],
+  "itf_hommes_disponible_depuis": "2024-06-01"
+ },
+ "base": "Elo de production (elo.de_production) mis à jour après chaque match, pentes en place (format du match, Grand Chelem), signaux de calendrier en production sur le circuit — la base du paquet 674",
+ "versions": {
+  "sans_itf_674": "archive seule, identifiant de l'archive (calcul du paquet 674)",
+  "sans_itf": "archive seule, clé du nom (contrôle du repérage)",
+  "avec_itf": "archive + ITF hommes, clé du nom, durée ITF estimée par les jeux — LA VERSION JUGÉE",
+  "avec_itf_duree_inconnue": "archive + ITF hommes, durée ITF inconnue (information)"
+ },
+ "variables": [
+  "fatigue_repos_log",
+  "fatigue_matchs_7j",
+  "fatigue_matchs_14j",
+  "fatigue_minutes_7j",
+  "fatigue_minutes_14j",
+  "fatigue_tournois_14j",
+  "fatigue_enchainement_7j",
+  "fatigue_bo5_30j",
+  "fatigue_derniere_duree",
+  "fatigue_derniers_jeux",
+  "fatigue_transition_surface",
+  "fatigue_retour_absence_30j",
+  "fatigue_retour_absence_60j",
+  "fatigue_retour_absence_90j"
+ ],
+ "construction": {
+  "matchs_rejoues": 590642,
+  "itf_hommes": 57230,
+  "lignes": 115950,
+  "cles_ambigues_ecartees": 0,
+  "premier_jour_itf": "2024-06-01",
+  "dernier_jour_itf": "2026-06-02",
+  "fin_de_l_archive": "2026-06-02",
+  "itf_rattaches_a_un_tournoi": 57230,
+  "minutes_par_jeu_challenger_2018_2022": 4.3,
+  "participations_itf": 114460,
+  "participations_itf_d_un_joueur_vu_en_challenger_depuis_juin_2024": 67442,
+  "betas_calendrier_en_place": {
+   "ATP": {
+    "changement_surface": -0.1655,
+    "retour_absence_court": -0.4471,
+    "retour_absence_long": -0.9643,
+    "age_vieux": -0.0449,
+    "age_jeune": 0.0739
+   },
+   "WTA": {
+    "changement_surface": -0.1203,
+    "retour_absence_court": -0.3938,
+    "retour_absence_long": -1.0248,
+    "age_vieux": -0.0335,
+    "age_jeune": 0.0265
+   },
+   "CH": {
+    "changement_surface": -0.2475,
+    "retour_absence_court": -0.3626,
+    "retour_absence_long": -0.613,
+    "age_vieux": -0.0567,
+    "age_jeune": 0.0568
+   }
+  },
+  "signaux_en_place_par_circuit": {
+   "ATP": [
+    "age",
+    "changement_surface",
+    "format_match",
+    "grand_chelem",
+    "masters_1000",
+    "retour_absence"
+   ],
+   "WTA": [
+    "age",
+    "changement_surface",
+    "favori_outsider",
+    "grand_chelem",
+    "qualifs_grand_chelem",
+    "retour_absence",
+    "serveuses_wta"
+   ],
+   "CH": [
+    "age",
+    "changement_surface",
+    "documentation_faible",
+    "favori_moins_documente",
+    "retour_absence",
+    "tiebreak"
+   ]
+  },
+  "duree_construction_s": 167
+ },
+ "controle_du_paquet_674": {
+  "fait": true,
+  "lignes_674": 115950,
+  "lignes_675": 115950,
+  "identiques": true
+ },
+ "reference_paquet_674_challenger": {
+  "gain": 0.00154,
+  "erreur_type": 0.00044,
+  "sens_inverse": 0.0026,
+  "par_annee": {
+   "2023": 0.00129,
+   "2024": 0.00297,
+   "2025": 0.0012,
+   "2026": -0.00017
+  }
+ },
+ "circuit_juge": "CH",
+ "circuits": {
+  "CH": {
+   "sans_itf_674": {
+    "variables": [
+     "fatigue_repos_log",
+     "fatigue_matchs_7j",
+     "fatigue_matchs_14j",
+     "fatigue_minutes_7j",
+     "fatigue_minutes_14j",
+     "fatigue_tournois_14j",
+     "fatigue_enchainement_7j",
+     "fatigue_bo5_30j",
+     "fatigue_derniere_duree",
+     "fatigue_derniers_jeux",
+     "fatigue_transition_surface",
+     "fatigue_retour_absence_30j",
+     "fatigue_retour_absence_60j",
+     "fatigue_retour_absence_90j"
+    ],
+    "parametres_appris_2018_2022": {
+     "fatigue_repos_log": -0.12624,
+     "fatigue_matchs_7j": 0.14713,
+     "fatigue_matchs_14j": -0.01937,
+     "fatigue_minutes_7j": -0.0691,
+     "fatigue_minutes_14j": 0.01102,
+     "fatigue_tournois_14j": -0.00531,
+     "fatigue_enchainement_7j": -0.02706,
+     "fatigue_bo5_30j": -0.0038,
+     "fatigue_derniere_duree": 0.14442,
+     "fatigue_derniers_jeux": 0.00845,
+     "fatigue_transition_surface": 0.03504,
+     "fatigue_retour_absence_30j": 0.02307,
+     "fatigue_retour_absence_60j": 0.11266,
+     "fatigue_retour_absence_90j": -0.28452
+    },
+    "parametres_standardises": {
+     "fatigue_repos_log": -0.12508,
+     "fatigue_matchs_7j": 0.0264,
+     "fatigue_matchs_14j": -0.03437,
+     "fatigue_minutes_7j": -0.0267,
+     "fatigue_minutes_14j": 0.0342,
+     "fatigue_tournois_14j": -0.00327,
+     "fatigue_enchainement_7j": -0.01603,
+     "fatigue_bo5_30j": -0.00168,
+     "fatigue_derniere_duree": 0.0651,
+     "fatigue_derniers_jeux": 0.0041,
+     "fatigue_transition_surface": 0.0171,
+     "fatigue_retour_absence_30j": 0.01103,
+     "fatigue_retour_absence_60j": 0.04702,
+     "fatigue_retour_absence_90j": -0.10606
+    },
+    "converge": true,
+    "matchs_appris": 38074,
+    "gain_dans_l_apprentissage": 0.00296,
+    "jugement_2023_2026": {
+     "matchs": 37676,
+     "gain": 0.00154,
+     "erreur_type": 0.00044,
+     "erreur_type_par_match": 0.0004,
+     "erreur_type_par_semaine": 0.00044,
+     "semaines": 168,
+     "erreurs_types": 3.53,
+     "log_loss_base": 0.61478,
+     "log_loss": 0.61325,
+     "gain_brier": 0.000763
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "fatigue_repos_log": -0.20289,
+      "fatigue_matchs_7j": 0.04041,
+      "fatigue_matchs_14j": -0.01268,
+      "fatigue_minutes_7j": -0.02872,
+      "fatigue_minutes_14j": 0.01752,
+      "fatigue_tournois_14j": 0.01749,
+      "fatigue_enchainement_7j": -0.17536,
+      "fatigue_bo5_30j": 0.00467,
+      "fatigue_derniere_duree": 0.0408,
+      "fatigue_derniers_jeux": 0.06309,
+      "fatigue_transition_surface": 0.06147,
+      "fatigue_retour_absence_30j": 0.13362,
+      "fatigue_retour_absence_60j": 0.141,
+      "fatigue_retour_absence_90j": -0.22196
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 38074,
+      "gain": 0.00263,
+      "erreur_type": 0.00036,
+      "erreur_type_par_match": 0.00032,
+      "erreur_type_par_semaine": 0.00036,
+      "semaines": 217,
+      "erreurs_types": 7.36,
+      "log_loss_base": 0.62452,
+      "log_loss": 0.6219,
+      "gain_brier": 0.00126
+     }
+    },
+    "retenu": true,
+    "raisons": [],
+    "gain_par_annee": {
+     "2023": {
+      "matchs": 10288,
+      "gain": 0.00129,
+      "erreur_type": 0.00081
+     },
+     "2024": {
+      "matchs": 10917,
+      "gain": 0.00297,
+      "erreur_type": 0.00084
+     },
+     "2025": {
+      "matchs": 10972,
+      "gain": 0.0012,
+      "erreur_type": 0.00083
+     },
+     "2026": {
+      "matchs": 5499,
+      "gain": -0.00017,
+      "erreur_type": 0.00099
+     }
+    },
+    "information_coupe_juin_2024": {
+     "avant_juin_2024": {
+      "matchs": 14810,
+      "gain": 0.00143,
+      "erreur_type": 0.00067,
+      "erreurs_types": 2.13
+     },
+     "depuis_juin_2024": {
+      "matchs": 22866,
+      "gain": 0.00161,
+      "erreur_type": 0.00057,
+      "erreurs_types": 2.8
+     }
+    }
+   },
+   "sans_itf": {
+    "variables": [
+     "fatigue_repos_log",
+     "fatigue_matchs_7j",
+     "fatigue_matchs_14j",
+     "fatigue_minutes_7j",
+     "fatigue_minutes_14j",
+     "fatigue_tournois_14j",
+     "fatigue_enchainement_7j",
+     "fatigue_bo5_30j",
+     "fatigue_derniere_duree",
+     "fatigue_derniers_jeux",
+     "fatigue_transition_surface",
+     "fatigue_retour_absence_30j",
+     "fatigue_retour_absence_60j",
+     "fatigue_retour_absence_90j"
+    ],
+    "parametres_appris_2018_2022": {
+     "fatigue_repos_log": -0.12625,
+     "fatigue_matchs_7j": 0.14713,
+     "fatigue_matchs_14j": -0.01938,
+     "fatigue_minutes_7j": -0.0691,
+     "fatigue_minutes_14j": 0.01103,
+     "fatigue_tournois_14j": -0.00532,
+     "fatigue_enchainement_7j": -0.02708,
+     "fatigue_bo5_30j": -0.00379,
+     "fatigue_derniere_duree": 0.14466,
+     "fatigue_derniers_jeux": 0.00814,
+     "fatigue_transition_surface": 0.03504,
+     "fatigue_retour_absence_30j": 0.02307,
+     "fatigue_retour_absence_60j": 0.11266,
+     "fatigue_retour_absence_90j": -0.2845
+    },
+    "parametres_standardises": {
+     "fatigue_repos_log": -0.12509,
+     "fatigue_matchs_7j": 0.0264,
+     "fatigue_matchs_14j": -0.03438,
+     "fatigue_minutes_7j": -0.0267,
+     "fatigue_minutes_14j": 0.03422,
+     "fatigue_tournois_14j": -0.00328,
+     "fatigue_enchainement_7j": -0.01604,
+     "fatigue_bo5_30j": -0.00167,
+     "fatigue_derniere_duree": 0.06521,
+     "fatigue_derniers_jeux": 0.00395,
+     "fatigue_transition_surface": 0.01709,
+     "fatigue_retour_absence_30j": 0.01103,
+     "fatigue_retour_absence_60j": 0.04702,
+     "fatigue_retour_absence_90j": -0.10605
+    },
+    "converge": true,
+    "matchs_appris": 38074,
+    "gain_dans_l_apprentissage": 0.00296,
+    "jugement_2023_2026": {
+     "matchs": 37676,
+     "gain": 0.00157,
+     "erreur_type": 0.00043,
+     "erreur_type_par_match": 0.0004,
+     "erreur_type_par_semaine": 0.00043,
+     "semaines": 168,
+     "erreurs_types": 3.63,
+     "log_loss_base": 0.61478,
+     "log_loss": 0.61321,
+     "gain_brier": 0.000779
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "fatigue_repos_log": -0.20292,
+      "fatigue_matchs_7j": 0.04071,
+      "fatigue_matchs_14j": -0.01294,
+      "fatigue_minutes_7j": -0.02901,
+      "fatigue_minutes_14j": 0.01761,
+      "fatigue_tournois_14j": 0.01744,
+      "fatigue_enchainement_7j": -0.17472,
+      "fatigue_bo5_30j": 0.0047,
+      "fatigue_derniere_duree": 0.04026,
+      "fatigue_derniers_jeux": 0.06398,
+      "fatigue_transition_surface": 0.05937,
+      "fatigue_retour_absence_30j": 0.13255,
+      "fatigue_retour_absence_60j": 0.14118,
+      "fatigue_retour_absence_90j": -0.22409
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 38074,
+      "gain": 0.00264,
+      "erreur_type": 0.00036,
+      "erreur_type_par_match": 0.00032,
+      "erreur_type_par_semaine": 0.00036,
+      "semaines": 217,
+      "erreurs_types": 7.35,
+      "log_loss_base": 0.62452,
+      "log_loss": 0.62189,
+      "gain_brier": 0.001267
+     }
+    },
+    "retenu": true,
+    "raisons": [],
+    "gain_par_annee": {
+     "2023": {
+      "matchs": 10288,
+      "gain": 0.00139,
+      "erreur_type": 0.0008
+     },
+     "2024": {
+      "matchs": 10917,
+      "gain": 0.003,
+      "erreur_type": 0.00085
+     },
+     "2025": {
+      "matchs": 10972,
+      "gain": 0.0012,
+      "erreur_type": 0.00083
+     },
+     "2026": {
+      "matchs": 5499,
+      "gain": -0.00017,
+      "erreur_type": 0.00099
+     }
+    },
+    "information_coupe_juin_2024": {
+     "avant_juin_2024": {
+      "matchs": 14810,
+      "gain": 0.0015,
+      "erreur_type": 0.00066,
+      "erreurs_types": 2.26
+     },
+     "depuis_juin_2024": {
+      "matchs": 22866,
+      "gain": 0.00162,
+      "erreur_type": 0.00057,
+      "erreurs_types": 2.82
+     }
+    }
+   },
+   "avec_itf": {
+    "variables": [
+     "fatigue_repos_log",
+     "fatigue_matchs_7j",
+     "fatigue_matchs_14j",
+     "fatigue_minutes_7j",
+     "fatigue_minutes_14j",
+     "fatigue_tournois_14j",
+     "fatigue_enchainement_7j",
+     "fatigue_bo5_30j",
+     "fatigue_derniere_duree",
+     "fatigue_derniers_jeux",
+     "fatigue_transition_surface",
+     "fatigue_retour_absence_30j",
+     "fatigue_retour_absence_60j",
+     "fatigue_retour_absence_90j"
+    ],
+    "parametres_appris_2018_2022": {
+     "fatigue_repos_log": -0.12625,
+     "fatigue_matchs_7j": 0.14713,
+     "fatigue_matchs_14j": -0.01938,
+     "fatigue_minutes_7j": -0.0691,
+     "fatigue_minutes_14j": 0.01103,
+     "fatigue_tournois_14j": -0.00532,
+     "fatigue_enchainement_7j": -0.02708,
+     "fatigue_bo5_30j": -0.00379,
+     "fatigue_derniere_duree": 0.14466,
+     "fatigue_derniers_jeux": 0.00814,
+     "fatigue_transition_surface": 0.03504,
+     "fatigue_retour_absence_30j": 0.02307,
+     "fatigue_retour_absence_60j": 0.11266,
+     "fatigue_retour_absence_90j": -0.2845
+    },
+    "parametres_standardises": {
+     "fatigue_repos_log": -0.12509,
+     "fatigue_matchs_7j": 0.0264,
+     "fatigue_matchs_14j": -0.03438,
+     "fatigue_minutes_7j": -0.0267,
+     "fatigue_minutes_14j": 0.03422,
+     "fatigue_tournois_14j": -0.00328,
+     "fatigue_enchainement_7j": -0.01604,
+     "fatigue_bo5_30j": -0.00167,
+     "fatigue_derniere_duree": 0.06521,
+     "fatigue_derniers_jeux": 0.00395,
+     "fatigue_transition_surface": 0.01709,
+     "fatigue_retour_absence_30j": 0.01103,
+     "fatigue_retour_absence_60j": 0.04702,
+     "fatigue_retour_absence_90j": -0.10605
+    },
+    "converge": true,
+    "matchs_appris": 38074,
+    "gain_dans_l_apprentissage": 0.00296,
+    "jugement_2023_2026": {
+     "matchs": 37676,
+     "gain": 0.00114,
+     "erreur_type": 0.00035,
+     "erreur_type_par_match": 0.00034,
+     "erreur_type_par_semaine": 0.00035,
+     "semaines": 168,
+     "erreurs_types": 3.24,
+     "log_loss_base": 0.61478,
+     "log_loss": 0.61364,
+     "gain_brier": 0.000594
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "fatigue_repos_log": -0.1608,
+      "fatigue_matchs_7j": 0.05011,
+      "fatigue_matchs_14j": -0.01838,
+      "fatigue_minutes_7j": -0.0285,
+      "fatigue_minutes_14j": 0.01878,
+      "fatigue_tournois_14j": 0.04487,
+      "fatigue_enchainement_7j": -0.1579,
+      "fatigue_bo5_30j": 0.01004,
+      "fatigue_derniere_duree": 0.05238,
+      "fatigue_derniers_jeux": 0.05053,
+      "fatigue_transition_surface": 0.06158,
+      "fatigue_retour_absence_30j": 0.10151,
+      "fatigue_retour_absence_60j": 0.20126,
+      "fatigue_retour_absence_90j": -0.32076
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 38074,
+      "gain": 0.00263,
+      "erreur_type": 0.00036,
+      "erreur_type_par_match": 0.00033,
+      "erreur_type_par_semaine": 0.00036,
+      "semaines": 217,
+      "erreurs_types": 7.23,
+      "log_loss_base": 0.62452,
+      "log_loss": 0.62189,
+      "gain_brier": 0.001268
+     }
+    },
+    "retenu": true,
+    "raisons": [],
+    "gain_par_annee": {
+     "2023": {
+      "matchs": 10288,
+      "gain": 0.00139,
+      "erreur_type": 0.0008
+     },
+     "2024": {
+      "matchs": 10917,
+      "gain": 0.00197,
+      "erreur_type": 0.00068
+     },
+     "2025": {
+      "matchs": 10972,
+      "gain": 0.00088,
+      "erreur_type": 0.00054
+     },
+     "2026": {
+      "matchs": 5499,
+      "gain": -0.00045,
+      "erreur_type": 0.0008
+     }
+    },
+    "information_coupe_juin_2024": {
+     "avant_juin_2024": {
+      "matchs": 14810,
+      "gain": 0.0015,
+      "erreur_type": 0.00066,
+      "erreurs_types": 2.26
+     },
+     "depuis_juin_2024": {
+      "matchs": 22866,
+      "gain": 0.00091,
+      "erreur_type": 0.00039,
+      "erreurs_types": 2.33
+     }
+    }
+   },
+   "avec_itf_duree_inconnue": {
+    "variables": [
+     "fatigue_repos_log",
+     "fatigue_matchs_7j",
+     "fatigue_matchs_14j",
+     "fatigue_minutes_7j",
+     "fatigue_minutes_14j",
+     "fatigue_tournois_14j",
+     "fatigue_enchainement_7j",
+     "fatigue_bo5_30j",
+     "fatigue_derniere_duree",
+     "fatigue_derniers_jeux",
+     "fatigue_transition_surface",
+     "fatigue_retour_absence_30j",
+     "fatigue_retour_absence_60j",
+     "fatigue_retour_absence_90j"
+    ],
+    "parametres_appris_2018_2022": {
+     "fatigue_repos_log": -0.12625,
+     "fatigue_matchs_7j": 0.14713,
+     "fatigue_matchs_14j": -0.01938,
+     "fatigue_minutes_7j": -0.0691,
+     "fatigue_minutes_14j": 0.01103,
+     "fatigue_tournois_14j": -0.00532,
+     "fatigue_enchainement_7j": -0.02708,
+     "fatigue_bo5_30j": -0.00379,
+     "fatigue_derniere_duree": 0.14466,
+     "fatigue_derniers_jeux": 0.00814,
+     "fatigue_transition_surface": 0.03504,
+     "fatigue_retour_absence_30j": 0.02307,
+     "fatigue_retour_absence_60j": 0.11266,
+     "fatigue_retour_absence_90j": -0.2845
+    },
+    "parametres_standardises": {
+     "fatigue_repos_log": -0.12509,
+     "fatigue_matchs_7j": 0.0264,
+     "fatigue_matchs_14j": -0.03438,
+     "fatigue_minutes_7j": -0.0267,
+     "fatigue_minutes_14j": 0.03422,
+     "fatigue_tournois_14j": -0.00328,
+     "fatigue_enchainement_7j": -0.01604,
+     "fatigue_bo5_30j": -0.00167,
+     "fatigue_derniere_duree": 0.06521,
+     "fatigue_derniers_jeux": 0.00395,
+     "fatigue_transition_surface": 0.01709,
+     "fatigue_retour_absence_30j": 0.01103,
+     "fatigue_retour_absence_60j": 0.04702,
+     "fatigue_retour_absence_90j": -0.10605
+    },
+    "converge": true,
+    "matchs_appris": 38074,
+    "gain_dans_l_apprentissage": 0.00296,
+    "jugement_2023_2026": {
+     "matchs": 37676,
+     "gain": 0.00108,
+     "erreur_type": 0.00035,
+     "erreur_type_par_match": 0.00033,
+     "erreur_type_par_semaine": 0.00035,
+     "semaines": 168,
+     "erreurs_types": 3.14,
+     "log_loss_base": 0.61478,
+     "log_loss": 0.6137,
+     "gain_brier": 0.000581
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "fatigue_repos_log": -0.1621,
+      "fatigue_matchs_7j": 0.04969,
+      "fatigue_matchs_14j": -0.01825,
+      "fatigue_minutes_7j": -0.03119,
+      "fatigue_minutes_14j": 0.02611,
+      "fatigue_tournois_14j": 0.02769,
+      "fatigue_enchainement_7j": -0.16223,
+      "fatigue_bo5_30j": 0.00865,
+      "fatigue_derniere_duree": -0.01019,
+      "fatigue_derniers_jeux": 0.09053,
+      "fatigue_transition_surface": 0.06179,
+      "fatigue_retour_absence_30j": 0.10477,
+      "fatigue_retour_absence_60j": 0.19951,
+      "fatigue_retour_absence_90j": -0.31912
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 38074,
+      "gain": 0.00249,
+      "erreur_type": 0.00036,
+      "erreur_type_par_match": 0.00034,
+      "erreur_type_par_semaine": 0.00036,
+      "semaines": 217,
+      "erreurs_types": 6.88,
+      "log_loss_base": 0.62452,
+      "log_loss": 0.62203,
+      "gain_brier": 0.0012
+     }
+    },
+    "retenu": true,
+    "raisons": [],
+    "gain_par_annee": {
+     "2023": {
+      "matchs": 10288,
+      "gain": 0.00139,
+      "erreur_type": 0.0008
+     },
+     "2024": {
+      "matchs": 10917,
+      "gain": 0.00192,
+      "erreur_type": 0.00068
+     },
+     "2025": {
+      "matchs": 10972,
+      "gain": 0.00078,
+      "erreur_type": 0.00052
+     },
+     "2026": {
+      "matchs": 5499,
+      "gain": -0.00055,
+      "erreur_type": 0.00076
+     }
+    },
+    "information_coupe_juin_2024": {
+     "avant_juin_2024": {
+      "matchs": 14810,
+      "gain": 0.0015,
+      "erreur_type": 0.00066,
+      "erreurs_types": 2.26
+     },
+     "depuis_juin_2024": {
+      "matchs": 22866,
+      "gain": 0.00081,
+      "erreur_type": 0.00037,
+      "erreurs_types": 2.18
+     }
+    }
+   },
+   "comparaison": {
+    "avec_itf_moins_sans_itf": {
+     "matchs": 37676,
+     "gain": -0.00043,
+     "erreur_type": 0.00022,
+     "erreurs_types": -1.98
+    },
+    "matchs_dont_une_variable_change": 7085,
+    "part": 0.1881,
+    "part_depuis_juin_2024": 0.3098,
+    "part_avant_juin_2024": 0.0,
+    "sur_les_matchs_qui_changent": {
+     "avec_itf_moins_sans_itf": {
+      "matchs": 7085,
+      "gain": -0.00231,
+      "erreur_type": 0.00117,
+      "erreurs_types": -1.98
+     }
+    }
+   },
+   "information_reappris_depuis_juin_2024": {
+    "matchs": 22866,
+    "converge": true,
+    "periode": [
+     "2024-06-01",
+     "2026-07-01"
+    ],
+    "coefficients": {
+     "fatigue_repos_log": -0.15896,
+     "fatigue_matchs_7j": -0.00403,
+     "fatigue_matchs_14j": -0.014,
+     "fatigue_minutes_7j": -0.00467,
+     "fatigue_minutes_14j": 0.01652,
+     "fatigue_tournois_14j": 0.07855,
+     "fatigue_enchainement_7j": -0.17046,
+     "fatigue_bo5_30j": 0.0809,
+     "fatigue_derniere_duree": 0.12673,
+     "fatigue_derniers_jeux": -0.02868,
+     "fatigue_transition_surface": 0.08784,
+     "fatigue_retour_absence_30j": 0.08782,
+     "fatigue_retour_absence_60j": 0.16076,
+     "fatigue_retour_absence_90j": -0.24518
+    },
+    "ecarts_types_des_variables": {
+     "fatigue_repos_log": 0.79589,
+     "fatigue_matchs_7j": 0.42825,
+     "fatigue_matchs_14j": 1.91571,
+     "fatigue_minutes_7j": 0.94652,
+     "fatigue_minutes_14j": 3.24797,
+     "fatigue_tournois_14j": 0.65371,
+     "fatigue_enchainement_7j": 0.59539,
+     "fatigue_bo5_30j": 0.38381,
+     "fatigue_derniere_duree": 0.43866,
+     "fatigue_derniers_jeux": 0.47557,
+     "fatigue_transition_surface": 0.43899,
+     "fatigue_retour_absence_30j": 0.3668,
+     "fatigue_retour_absence_60j": 0.28021,
+     "fatigue_retour_absence_90j": 0.21446
+    },
+    "gain_dans_l_apprentissage": 0.00143
+   },
+   "coefficients_pour_un_fantome_2018_2026": {
+    "matchs": 75750,
+    "converge": true,
+    "periode": [
+     "2018-01-01",
+     "2026-07-01"
+    ],
+    "coefficients": {
+     "fatigue_repos_log": -0.14602,
+     "fatigue_matchs_7j": 0.07554,
+     "fatigue_matchs_14j": -0.01929,
+     "fatigue_minutes_7j": -0.04151,
+     "fatigue_minutes_14j": 0.01574,
+     "fatigue_tournois_14j": 0.0346,
+     "fatigue_enchainement_7j": -0.11327,
+     "fatigue_bo5_30j": 0.00272,
+     "fatigue_derniere_duree": 0.09916,
+     "fatigue_derniers_jeux": 0.0282,
+     "fatigue_transition_surface": 0.04839,
+     "fatigue_retour_absence_30j": 0.0616,
+     "fatigue_retour_absence_60j": 0.15567,
+     "fatigue_retour_absence_90j": -0.30713
+    },
+    "ecarts_types_des_variables": {
+     "fatigue_repos_log": 0.93828,
+     "fatigue_matchs_7j": 0.28186,
+     "fatigue_matchs_14j": 1.80914,
+     "fatigue_minutes_7j": 0.60912,
+     "fatigue_minutes_14j": 3.15024,
+     "fatigue_tournois_14j": 0.62836,
+     "fatigue_enchainement_7j": 0.59265,
+     "fatigue_bo5_30j": 0.41017,
+     "fatigue_derniere_duree": 0.44857,
+     "fatigue_derniers_jeux": 0.47691,
+     "fatigue_transition_surface": 0.46782,
+     "fatigue_retour_absence_30j": 0.44963,
+     "fatigue_retour_absence_60j": 0.38275,
+     "fatigue_retour_absence_90j": 0.33274
+    },
+    "gain_dans_l_apprentissage": 0.00215
+   }
+  },
+  "ATP": {
+   "sans_itf_674": {
+    "variables": [
+     "fatigue_repos_log",
+     "fatigue_matchs_7j",
+     "fatigue_matchs_14j",
+     "fatigue_minutes_7j",
+     "fatigue_minutes_14j",
+     "fatigue_tournois_14j",
+     "fatigue_enchainement_7j",
+     "fatigue_bo5_30j",
+     "fatigue_derniere_duree",
+     "fatigue_derniers_jeux",
+     "fatigue_transition_surface",
+     "fatigue_retour_absence_30j",
+     "fatigue_retour_absence_60j",
+     "fatigue_retour_absence_90j"
+    ],
+    "parametres_appris_2018_2022": {
+     "fatigue_repos_log": -0.0417,
+     "fatigue_matchs_7j": 0.09272,
+     "fatigue_matchs_14j": 0.00858,
+     "fatigue_minutes_7j": -0.02474,
+     "fatigue_minutes_14j": -0.01154,
+     "fatigue_tournois_14j": -0.07463,
+     "fatigue_enchainement_7j": 0.18337,
+     "fatigue_bo5_30j": -0.03831,
+     "fatigue_derniere_duree": 0.16286,
+     "fatigue_derniers_jeux": -0.01571,
+     "fatigue_transition_surface": -0.01825,
+     "fatigue_retour_absence_30j": -0.17498,
+     "fatigue_retour_absence_60j": 0.04655,
+     "fatigue_retour_absence_90j": -0.03053
+    },
+    "parametres_standardises": {
+     "fatigue_repos_log": -0.03003,
+     "fatigue_matchs_7j": 0.02633,
+     "fatigue_matchs_14j": 0.01603,
+     "fatigue_minutes_7j": -0.0156,
+     "fatigue_minutes_14j": -0.0373,
+     "fatigue_tournois_14j": -0.04697,
+     "fatigue_enchainement_7j": 0.11118,
+     "fatigue_bo5_30j": -0.04225,
+     "fatigue_derniere_duree": 0.07795,
+     "fatigue_derniers_jeux": -0.00913,
+     "fatigue_transition_surface": -0.00769,
+     "fatigue_retour_absence_30j": -0.05353,
+     "fatigue_retour_absence_60j": 0.01103,
+     "fatigue_retour_absence_90j": -0.00496
+    },
+    "converge": true,
+    "matchs_appris": 11601,
+    "gain_dans_l_apprentissage": 0.00159,
+    "jugement_2023_2026": {
+     "matchs": 9233,
+     "gain": -0.00107,
+     "erreur_type": 0.00064,
+     "erreur_type_par_match": 0.00061,
+     "erreur_type_par_semaine": 0.00064,
+     "semaines": 124,
+     "erreurs_types": -1.66,
+     "log_loss_base": 0.5984,
+     "log_loss": 0.59947,
+     "gain_brier": -0.000447
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "fatigue_repos_log": 0.15892,
+      "fatigue_matchs_7j": 0.07192,
+      "fatigue_matchs_14j": 0.00856,
+      "fatigue_minutes_7j": -0.01184,
+      "fatigue_minutes_14j": 0.04536,
+      "fatigue_tournois_14j": -0.0382,
+      "fatigue_enchainement_7j": -0.08777,
+      "fatigue_bo5_30j": 0.07437,
+      "fatigue_derniere_duree": 0.11282,
+      "fatigue_derniers_jeux": -0.0675,
+      "fatigue_transition_surface": -0.08639,
+      "fatigue_retour_absence_30j": -0.26421,
+      "fatigue_retour_absence_60j": -0.16029,
+      "fatigue_retour_absence_90j": -0.21928
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 11601,
+      "gain": -0.00103,
+      "erreur_type": 0.00059,
+      "erreur_type_par_match": 0.00059,
+      "erreur_type_par_semaine": 0.00055,
+      "semaines": 168,
+      "erreurs_types": -1.75,
+      "log_loss_base": 0.59831,
+      "log_loss": 0.59934,
+      "gain_brier": -0.000358
+     }
+    },
+    "gain_par_annee": {
+     "2023": {
+      "matchs": 2674,
+      "gain": -0.00083,
+      "erreur_type": 0.00124
+     },
+     "2024": {
+      "matchs": 2795,
+      "gain": -0.00313,
+      "erreur_type": 0.00118
+     },
+     "2025": {
+      "matchs": 2486,
+      "gain": 0.00069,
+      "erreur_type": 0.00124
+     },
+     "2026": {
+      "matchs": 1278,
+      "gain": -0.00048,
+      "erreur_type": 0.00171
+     }
+    },
+    "information_coupe_juin_2024": {
+     "avant_juin_2024": {
+      "matchs": 4056,
+      "gain": -0.00164,
+      "erreur_type": 0.00097,
+      "erreurs_types": -1.7
+     },
+     "depuis_juin_2024": {
+      "matchs": 5177,
+      "gain": -0.00062,
+      "erreur_type": 0.00086,
+      "erreurs_types": -0.71
+     }
+    }
+   },
+   "sans_itf": {
+    "variables": [
+     "fatigue_repos_log",
+     "fatigue_matchs_7j",
+     "fatigue_matchs_14j",
+     "fatigue_minutes_7j",
+     "fatigue_minutes_14j",
+     "fatigue_tournois_14j",
+     "fatigue_enchainement_7j",
+     "fatigue_bo5_30j",
+     "fatigue_derniere_duree",
+     "fatigue_derniers_jeux",
+     "fatigue_transition_surface",
+     "fatigue_retour_absence_30j",
+     "fatigue_retour_absence_60j",
+     "fatigue_retour_absence_90j"
+    ],
+    "parametres_appris_2018_2022": {
+     "fatigue_repos_log": -0.0417,
+     "fatigue_matchs_7j": 0.09272,
+     "fatigue_matchs_14j": 0.00858,
+     "fatigue_minutes_7j": -0.02474,
+     "fatigue_minutes_14j": -0.01154,
+     "fatigue_tournois_14j": -0.07463,
+     "fatigue_enchainement_7j": 0.18337,
+     "fatigue_bo5_30j": -0.03831,
+     "fatigue_derniere_duree": 0.16286,
+     "fatigue_derniers_jeux": -0.01571,
+     "fatigue_transition_surface": -0.01825,
+     "fatigue_retour_absence_30j": -0.17498,
+     "fatigue_retour_absence_60j": 0.04655,
+     "fatigue_retour_absence_90j": -0.03053
+    },
+    "parametres_standardises": {
+     "fatigue_repos_log": -0.03003,
+     "fatigue_matchs_7j": 0.02633,
+     "fatigue_matchs_14j": 0.01603,
+     "fatigue_minutes_7j": -0.0156,
+     "fatigue_minutes_14j": -0.0373,
+     "fatigue_tournois_14j": -0.04697,
+     "fatigue_enchainement_7j": 0.11118,
+     "fatigue_bo5_30j": -0.04225,
+     "fatigue_derniere_duree": 0.07795,
+     "fatigue_derniers_jeux": -0.00913,
+     "fatigue_transition_surface": -0.00769,
+     "fatigue_retour_absence_30j": -0.05353,
+     "fatigue_retour_absence_60j": 0.01103,
+     "fatigue_retour_absence_90j": -0.00496
+    },
+    "converge": true,
+    "matchs_appris": 11601,
+    "gain_dans_l_apprentissage": 0.00159,
+    "jugement_2023_2026": {
+     "matchs": 9233,
+     "gain": -0.00107,
+     "erreur_type": 0.00064,
+     "erreur_type_par_match": 0.00061,
+     "erreur_type_par_semaine": 0.00064,
+     "semaines": 124,
+     "erreurs_types": -1.66,
+     "log_loss_base": 0.5984,
+     "log_loss": 0.59947,
+     "gain_brier": -0.000447
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "fatigue_repos_log": 0.15892,
+      "fatigue_matchs_7j": 0.07192,
+      "fatigue_matchs_14j": 0.00856,
+      "fatigue_minutes_7j": -0.01184,
+      "fatigue_minutes_14j": 0.04536,
+      "fatigue_tournois_14j": -0.0382,
+      "fatigue_enchainement_7j": -0.08777,
+      "fatigue_bo5_30j": 0.07437,
+      "fatigue_derniere_duree": 0.11282,
+      "fatigue_derniers_jeux": -0.0675,
+      "fatigue_transition_surface": -0.08639,
+      "fatigue_retour_absence_30j": -0.26421,
+      "fatigue_retour_absence_60j": -0.16029,
+      "fatigue_retour_absence_90j": -0.21928
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 11601,
+      "gain": -0.00103,
+      "erreur_type": 0.00059,
+      "erreur_type_par_match": 0.00059,
+      "erreur_type_par_semaine": 0.00055,
+      "semaines": 168,
+      "erreurs_types": -1.75,
+      "log_loss_base": 0.59831,
+      "log_loss": 0.59934,
+      "gain_brier": -0.000358
+     }
+    },
+    "gain_par_annee": {
+     "2023": {
+      "matchs": 2674,
+      "gain": -0.00083,
+      "erreur_type": 0.00124
+     },
+     "2024": {
+      "matchs": 2795,
+      "gain": -0.00313,
+      "erreur_type": 0.00118
+     },
+     "2025": {
+      "matchs": 2486,
+      "gain": 0.00069,
+      "erreur_type": 0.00124
+     },
+     "2026": {
+      "matchs": 1278,
+      "gain": -0.00048,
+      "erreur_type": 0.00171
+     }
+    },
+    "information_coupe_juin_2024": {
+     "avant_juin_2024": {
+      "matchs": 4056,
+      "gain": -0.00164,
+      "erreur_type": 0.00097,
+      "erreurs_types": -1.7
+     },
+     "depuis_juin_2024": {
+      "matchs": 5177,
+      "gain": -0.00062,
+      "erreur_type": 0.00086,
+      "erreurs_types": -0.71
+     }
+    }
+   },
+   "avec_itf": {
+    "variables": [
+     "fatigue_repos_log",
+     "fatigue_matchs_7j",
+     "fatigue_matchs_14j",
+     "fatigue_minutes_7j",
+     "fatigue_minutes_14j",
+     "fatigue_tournois_14j",
+     "fatigue_enchainement_7j",
+     "fatigue_bo5_30j",
+     "fatigue_derniere_duree",
+     "fatigue_derniers_jeux",
+     "fatigue_transition_surface",
+     "fatigue_retour_absence_30j",
+     "fatigue_retour_absence_60j",
+     "fatigue_retour_absence_90j"
+    ],
+    "parametres_appris_2018_2022": {
+     "fatigue_repos_log": -0.0417,
+     "fatigue_matchs_7j": 0.09272,
+     "fatigue_matchs_14j": 0.00858,
+     "fatigue_minutes_7j": -0.02474,
+     "fatigue_minutes_14j": -0.01154,
+     "fatigue_tournois_14j": -0.07463,
+     "fatigue_enchainement_7j": 0.18337,
+     "fatigue_bo5_30j": -0.03831,
+     "fatigue_derniere_duree": 0.16286,
+     "fatigue_derniers_jeux": -0.01571,
+     "fatigue_transition_surface": -0.01825,
+     "fatigue_retour_absence_30j": -0.17498,
+     "fatigue_retour_absence_60j": 0.04655,
+     "fatigue_retour_absence_90j": -0.03053
+    },
+    "parametres_standardises": {
+     "fatigue_repos_log": -0.03003,
+     "fatigue_matchs_7j": 0.02633,
+     "fatigue_matchs_14j": 0.01603,
+     "fatigue_minutes_7j": -0.0156,
+     "fatigue_minutes_14j": -0.0373,
+     "fatigue_tournois_14j": -0.04697,
+     "fatigue_enchainement_7j": 0.11118,
+     "fatigue_bo5_30j": -0.04225,
+     "fatigue_derniere_duree": 0.07795,
+     "fatigue_derniers_jeux": -0.00913,
+     "fatigue_transition_surface": -0.00769,
+     "fatigue_retour_absence_30j": -0.05353,
+     "fatigue_retour_absence_60j": 0.01103,
+     "fatigue_retour_absence_90j": -0.00496
+    },
+    "converge": true,
+    "matchs_appris": 11601,
+    "gain_dans_l_apprentissage": 0.00159,
+    "jugement_2023_2026": {
+     "matchs": 9233,
+     "gain": -0.0011,
+     "erreur_type": 0.00065,
+     "erreur_type_par_match": 0.00061,
+     "erreur_type_par_semaine": 0.00065,
+     "semaines": 124,
+     "erreurs_types": -1.7,
+     "log_loss_base": 0.5984,
+     "log_loss": 0.5995,
+     "gain_brier": -0.000462
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "fatigue_repos_log": 0.16638,
+      "fatigue_matchs_7j": 0.07287,
+      "fatigue_matchs_14j": 0.00784,
+      "fatigue_minutes_7j": -0.01144,
+      "fatigue_minutes_14j": 0.04599,
+      "fatigue_tournois_14j": -0.03958,
+      "fatigue_enchainement_7j": -0.08225,
+      "fatigue_bo5_30j": 0.07422,
+      "fatigue_derniere_duree": 0.11179,
+      "fatigue_derniers_jeux": -0.06781,
+      "fatigue_transition_surface": -0.07809,
+      "fatigue_retour_absence_30j": -0.28313,
+      "fatigue_retour_absence_60j": -0.151,
+      "fatigue_retour_absence_90j": -0.20496
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 11601,
+      "gain": -0.00103,
+      "erreur_type": 0.00059,
+      "erreur_type_par_match": 0.00059,
+      "erreur_type_par_semaine": 0.00055,
+      "semaines": 168,
+      "erreurs_types": -1.75,
+      "log_loss_base": 0.59831,
+      "log_loss": 0.59933,
+      "gain_brier": -0.000354
+     }
+    },
+    "gain_par_annee": {
+     "2023": {
+      "matchs": 2674,
+      "gain": -0.00083,
+      "erreur_type": 0.00124
+     },
+     "2024": {
+      "matchs": 2795,
+      "gain": -0.00321,
+      "erreur_type": 0.00119
+     },
+     "2025": {
+      "matchs": 2486,
+      "gain": 0.0007,
+      "erreur_type": 0.00123
+     },
+     "2026": {
+      "matchs": 1278,
+      "gain": -0.00054,
+      "erreur_type": 0.00169
+     }
+    },
+    "information_coupe_juin_2024": {
+     "avant_juin_2024": {
+      "matchs": 4056,
+      "gain": -0.00164,
+      "erreur_type": 0.00097,
+      "erreurs_types": -1.7
+     },
+     "depuis_juin_2024": {
+      "matchs": 5177,
+      "gain": -0.00067,
+      "erreur_type": 0.00087,
+      "erreurs_types": -0.77
+     }
+    }
+   },
+   "avec_itf_duree_inconnue": {
+    "variables": [
+     "fatigue_repos_log",
+     "fatigue_matchs_7j",
+     "fatigue_matchs_14j",
+     "fatigue_minutes_7j",
+     "fatigue_minutes_14j",
+     "fatigue_tournois_14j",
+     "fatigue_enchainement_7j",
+     "fatigue_bo5_30j",
+     "fatigue_derniere_duree",
+     "fatigue_derniers_jeux",
+     "fatigue_transition_surface",
+     "fatigue_retour_absence_30j",
+     "fatigue_retour_absence_60j",
+     "fatigue_retour_absence_90j"
+    ],
+    "parametres_appris_2018_2022": {
+     "fatigue_repos_log": -0.0417,
+     "fatigue_matchs_7j": 0.09272,
+     "fatigue_matchs_14j": 0.00858,
+     "fatigue_minutes_7j": -0.02474,
+     "fatigue_minutes_14j": -0.01154,
+     "fatigue_tournois_14j": -0.07463,
+     "fatigue_enchainement_7j": 0.18337,
+     "fatigue_bo5_30j": -0.03831,
+     "fatigue_derniere_duree": 0.16286,
+     "fatigue_derniers_jeux": -0.01571,
+     "fatigue_transition_surface": -0.01825,
+     "fatigue_retour_absence_30j": -0.17498,
+     "fatigue_retour_absence_60j": 0.04655,
+     "fatigue_retour_absence_90j": -0.03053
+    },
+    "parametres_standardises": {
+     "fatigue_repos_log": -0.03003,
+     "fatigue_matchs_7j": 0.02633,
+     "fatigue_matchs_14j": 0.01603,
+     "fatigue_minutes_7j": -0.0156,
+     "fatigue_minutes_14j": -0.0373,
+     "fatigue_tournois_14j": -0.04697,
+     "fatigue_enchainement_7j": 0.11118,
+     "fatigue_bo5_30j": -0.04225,
+     "fatigue_derniere_duree": 0.07795,
+     "fatigue_derniers_jeux": -0.00913,
+     "fatigue_transition_surface": -0.00769,
+     "fatigue_retour_absence_30j": -0.05353,
+     "fatigue_retour_absence_60j": 0.01103,
+     "fatigue_retour_absence_90j": -0.00496
+    },
+    "converge": true,
+    "matchs_appris": 11601,
+    "gain_dans_l_apprentissage": 0.00159,
+    "jugement_2023_2026": {
+     "matchs": 9233,
+     "gain": -0.00111,
+     "erreur_type": 0.00065,
+     "erreur_type_par_match": 0.00061,
+     "erreur_type_par_semaine": 0.00065,
+     "semaines": 124,
+     "erreurs_types": -1.72,
+     "log_loss_base": 0.5984,
+     "log_loss": 0.59951,
+     "gain_brier": -0.000466
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "fatigue_repos_log": 0.16923,
+      "fatigue_matchs_7j": 0.07609,
+      "fatigue_matchs_14j": 0.00609,
+      "fatigue_minutes_7j": -0.0124,
+      "fatigue_minutes_14j": 0.04928,
+      "fatigue_tournois_14j": -0.04582,
+      "fatigue_enchainement_7j": -0.08479,
+      "fatigue_bo5_30j": 0.07449,
+      "fatigue_derniere_duree": 0.112,
+      "fatigue_derniers_jeux": -0.06841,
+      "fatigue_transition_surface": -0.07687,
+      "fatigue_retour_absence_30j": -0.2837,
+      "fatigue_retour_absence_60j": -0.15224,
+      "fatigue_retour_absence_90j": -0.20733
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 11601,
+      "gain": -0.00104,
+      "erreur_type": 0.00059,
+      "erreur_type_par_match": 0.00059,
+      "erreur_type_par_semaine": 0.00055,
+      "semaines": 168,
+      "erreurs_types": -1.76,
+      "log_loss_base": 0.59831,
+      "log_loss": 0.59935,
+      "gain_brier": -0.00036
+     }
+    },
+    "gain_par_annee": {
+     "2023": {
+      "matchs": 2674,
+      "gain": -0.00083,
+      "erreur_type": 0.00124
+     },
+     "2024": {
+      "matchs": 2795,
+      "gain": -0.00325,
+      "erreur_type": 0.00119
+     },
+     "2025": {
+      "matchs": 2486,
+      "gain": 0.00068,
+      "erreur_type": 0.00123
+     },
+     "2026": {
+      "matchs": 1278,
+      "gain": -0.00051,
+      "erreur_type": 0.00166
+     }
+    },
+    "information_coupe_juin_2024": {
+     "avant_juin_2024": {
+      "matchs": 4056,
+      "gain": -0.00164,
+      "erreur_type": 0.00097,
+      "erreurs_types": -1.7
+     },
+     "depuis_juin_2024": {
+      "matchs": 5177,
+      "gain": -0.0007,
+      "erreur_type": 0.00087,
+      "erreurs_types": -0.8
+     }
+    }
+   },
+   "comparaison": {
+    "avec_itf_moins_sans_itf": {
+     "matchs": 9233,
+     "gain": -3e-05,
+     "erreur_type": 5e-05,
+     "erreurs_types": -0.69
+    },
+    "matchs_dont_une_variable_change": 47,
+    "part": 0.0051,
+    "part_depuis_juin_2024": 0.0091,
+    "part_avant_juin_2024": 0.0,
+    "sur_les_matchs_qui_changent": {
+     "avec_itf_moins_sans_itf": {
+      "matchs": 47,
+      "gain": -0.00627,
+      "erreur_type": 0.00912,
+      "erreurs_types": -0.69
+     }
+    }
+   },
+   "pour_information": "aucune décision sur ce circuit"
+  },
+  "WTA": {
+   "sans_itf_674": {
+    "variables": [
+     "fatigue_repos_log",
+     "fatigue_matchs_7j",
+     "fatigue_matchs_14j",
+     "fatigue_minutes_7j",
+     "fatigue_minutes_14j",
+     "fatigue_tournois_14j",
+     "fatigue_enchainement_7j",
+     "fatigue_bo5_30j",
+     "fatigue_derniere_duree",
+     "fatigue_derniers_jeux",
+     "fatigue_transition_surface",
+     "fatigue_retour_absence_30j",
+     "fatigue_retour_absence_60j",
+     "fatigue_retour_absence_90j"
+    ],
+    "parametres_appris_2018_2022": {
+     "fatigue_repos_log": -0.24733,
+     "fatigue_matchs_7j": 0.30583,
+     "fatigue_matchs_14j": 0.01096,
+     "fatigue_minutes_7j": -0.14698,
+     "fatigue_minutes_14j": 0.03998,
+     "fatigue_tournois_14j": -0.24332,
+     "fatigue_enchainement_7j": -0.11819,
+     "fatigue_bo5_30j": 0.0,
+     "fatigue_derniere_duree": 0.15764,
+     "fatigue_derniers_jeux": -0.08352,
+     "fatigue_transition_surface": -0.03641,
+     "fatigue_retour_absence_30j": 0.05384,
+     "fatigue_retour_absence_60j": 0.34534,
+     "fatigue_retour_absence_90j": -0.1283
+    },
+    "parametres_standardises": {
+     "fatigue_repos_log": -0.18047,
+     "fatigue_matchs_7j": 0.11294,
+     "fatigue_matchs_14j": 0.01996,
+     "fatigue_minutes_7j": -0.10884,
+     "fatigue_minutes_14j": 0.12212,
+     "fatigue_tournois_14j": -0.15712,
+     "fatigue_enchainement_7j": -0.06815,
+     "fatigue_bo5_30j": 0.0,
+     "fatigue_derniere_duree": 0.07351,
+     "fatigue_derniers_jeux": -0.05187,
+     "fatigue_transition_surface": -0.01429,
+     "fatigue_retour_absence_30j": 0.0184,
+     "fatigue_retour_absence_60j": 0.08609,
+     "fatigue_retour_absence_90j": -0.02349
+    },
+    "converge": true,
+    "matchs_appris": 10529,
+    "gain_dans_l_apprentissage": 0.00191,
+    "jugement_2023_2026": {
+     "matchs": 8837,
+     "gain": -0.00024,
+     "erreur_type": 0.00087,
+     "erreur_type_par_match": 0.00074,
+     "erreur_type_par_semaine": 0.00087,
+     "semaines": 123,
+     "erreurs_types": -0.28,
+     "log_loss_base": 0.59218,
+     "log_loss": 0.59242,
+     "gain_brier": -0.000103
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "fatigue_repos_log": -0.38757,
+      "fatigue_matchs_7j": -0.06579,
+      "fatigue_matchs_14j": -0.00486,
+      "fatigue_minutes_7j": 0.04615,
+      "fatigue_minutes_14j": 0.00371,
+      "fatigue_tournois_14j": -0.32258,
+      "fatigue_enchainement_7j": 0.00272,
+      "fatigue_bo5_30j": 0.0,
+      "fatigue_derniere_duree": 0.0099,
+      "fatigue_derniers_jeux": 0.12817,
+      "fatigue_transition_surface": -0.13023,
+      "fatigue_retour_absence_30j": -0.06119,
+      "fatigue_retour_absence_60j": 0.3017,
+      "fatigue_retour_absence_90j": 0.26978
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 10529,
+      "gain": -0.00135,
+      "erreur_type": 0.001,
+      "erreur_type_par_match": 0.00088,
+      "erreur_type_par_semaine": 0.001,
+      "semaines": 160,
+      "erreurs_types": -1.35,
+      "log_loss_base": 0.59771,
+      "log_loss": 0.59906,
+      "gain_brier": -0.000659
+     }
+    },
+    "gain_par_annee": {
+     "2023": {
+      "matchs": 2444,
+      "gain": 0.0001,
+      "erreur_type": 0.00236
+     },
+     "2024": {
+      "matchs": 2607,
+      "gain": -0.0004,
+      "erreur_type": 0.00119
+     },
+     "2025": {
+      "matchs": 2557,
+      "gain": -8e-05,
+      "erreur_type": 0.00152
+     },
+     "2026": {
+      "matchs": 1229,
+      "gain": -0.00093,
+      "erreur_type": 0.00204
+     }
+    },
+    "information_coupe_juin_2024": {
+     "avant_juin_2024": {
+      "matchs": 3678,
+      "gain": -0.00011,
+      "erreur_type": 0.00167,
+      "erreurs_types": -0.07
+     },
+     "depuis_juin_2024": {
+      "matchs": 5159,
+      "gain": -0.00034,
+      "erreur_type": 0.00099,
+      "erreurs_types": -0.34
+     }
+    }
+   },
+   "sans_itf": {
+    "variables": [
+     "fatigue_repos_log",
+     "fatigue_matchs_7j",
+     "fatigue_matchs_14j",
+     "fatigue_minutes_7j",
+     "fatigue_minutes_14j",
+     "fatigue_tournois_14j",
+     "fatigue_enchainement_7j",
+     "fatigue_bo5_30j",
+     "fatigue_derniere_duree",
+     "fatigue_derniers_jeux",
+     "fatigue_transition_surface",
+     "fatigue_retour_absence_30j",
+     "fatigue_retour_absence_60j",
+     "fatigue_retour_absence_90j"
+    ],
+    "parametres_appris_2018_2022": {
+     "fatigue_repos_log": -0.24733,
+     "fatigue_matchs_7j": 0.30583,
+     "fatigue_matchs_14j": 0.01096,
+     "fatigue_minutes_7j": -0.14698,
+     "fatigue_minutes_14j": 0.03998,
+     "fatigue_tournois_14j": -0.24332,
+     "fatigue_enchainement_7j": -0.11819,
+     "fatigue_bo5_30j": 0.0,
+     "fatigue_derniere_duree": 0.15764,
+     "fatigue_derniers_jeux": -0.08352,
+     "fatigue_transition_surface": -0.03641,
+     "fatigue_retour_absence_30j": 0.05384,
+     "fatigue_retour_absence_60j": 0.34534,
+     "fatigue_retour_absence_90j": -0.1283
+    },
+    "parametres_standardises": {
+     "fatigue_repos_log": -0.18047,
+     "fatigue_matchs_7j": 0.11294,
+     "fatigue_matchs_14j": 0.01996,
+     "fatigue_minutes_7j": -0.10884,
+     "fatigue_minutes_14j": 0.12212,
+     "fatigue_tournois_14j": -0.15712,
+     "fatigue_enchainement_7j": -0.06815,
+     "fatigue_bo5_30j": 0.0,
+     "fatigue_derniere_duree": 0.07351,
+     "fatigue_derniers_jeux": -0.05187,
+     "fatigue_transition_surface": -0.01429,
+     "fatigue_retour_absence_30j": 0.0184,
+     "fatigue_retour_absence_60j": 0.08609,
+     "fatigue_retour_absence_90j": -0.02349
+    },
+    "converge": true,
+    "matchs_appris": 10529,
+    "gain_dans_l_apprentissage": 0.00191,
+    "jugement_2023_2026": {
+     "matchs": 8837,
+     "gain": -0.00023,
+     "erreur_type": 0.00087,
+     "erreur_type_par_match": 0.00074,
+     "erreur_type_par_semaine": 0.00087,
+     "semaines": 123,
+     "erreurs_types": -0.26,
+     "log_loss_base": 0.59218,
+     "log_loss": 0.59241,
+     "gain_brier": -9.6e-05
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "fatigue_repos_log": -0.38974,
+      "fatigue_matchs_7j": -0.0658,
+      "fatigue_matchs_14j": -0.00526,
+      "fatigue_minutes_7j": 0.04587,
+      "fatigue_minutes_14j": 0.00389,
+      "fatigue_tournois_14j": -0.32423,
+      "fatigue_enchainement_7j": 0.00445,
+      "fatigue_bo5_30j": 0.0,
+      "fatigue_derniere_duree": 0.00814,
+      "fatigue_derniers_jeux": 0.1295,
+      "fatigue_transition_surface": -0.12748,
+      "fatigue_retour_absence_30j": -0.06234,
+      "fatigue_retour_absence_60j": 0.29773,
+      "fatigue_retour_absence_90j": 0.24766
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 10529,
+      "gain": -0.00138,
+      "erreur_type": 0.00101,
+      "erreur_type_par_match": 0.00088,
+      "erreur_type_par_semaine": 0.00101,
+      "semaines": 160,
+      "erreurs_types": -1.36,
+      "log_loss_base": 0.59771,
+      "log_loss": 0.59909,
+      "gain_brier": -0.000673
+     }
+    },
+    "gain_par_annee": {
+     "2023": {
+      "matchs": 2444,
+      "gain": 9e-05,
+      "erreur_type": 0.00236
+     },
+     "2024": {
+      "matchs": 2607,
+      "gain": -0.0004,
+      "erreur_type": 0.00119
+     },
+     "2025": {
+      "matchs": 2557,
+      "gain": -2e-05,
+      "erreur_type": 0.00152
+     },
+     "2026": {
+      "matchs": 1229,
+      "gain": -0.00093,
+      "erreur_type": 0.00204
+     }
+    },
+    "information_coupe_juin_2024": {
+     "avant_juin_2024": {
+      "matchs": 3678,
+      "gain": -0.00012,
+      "erreur_type": 0.00167,
+      "erreurs_types": -0.07
+     },
+     "depuis_juin_2024": {
+      "matchs": 5159,
+      "gain": -0.00031,
+      "erreur_type": 0.00099,
+      "erreurs_types": -0.31
+     }
+    }
+   },
+   "avec_itf": {
+    "variables": [
+     "fatigue_repos_log",
+     "fatigue_matchs_7j",
+     "fatigue_matchs_14j",
+     "fatigue_minutes_7j",
+     "fatigue_minutes_14j",
+     "fatigue_tournois_14j",
+     "fatigue_enchainement_7j",
+     "fatigue_bo5_30j",
+     "fatigue_derniere_duree",
+     "fatigue_derniers_jeux",
+     "fatigue_transition_surface",
+     "fatigue_retour_absence_30j",
+     "fatigue_retour_absence_60j",
+     "fatigue_retour_absence_90j"
+    ],
+    "parametres_appris_2018_2022": {
+     "fatigue_repos_log": -0.24733,
+     "fatigue_matchs_7j": 0.30583,
+     "fatigue_matchs_14j": 0.01096,
+     "fatigue_minutes_7j": -0.14698,
+     "fatigue_minutes_14j": 0.03998,
+     "fatigue_tournois_14j": -0.24332,
+     "fatigue_enchainement_7j": -0.11819,
+     "fatigue_bo5_30j": 0.0,
+     "fatigue_derniere_duree": 0.15764,
+     "fatigue_derniers_jeux": -0.08352,
+     "fatigue_transition_surface": -0.03641,
+     "fatigue_retour_absence_30j": 0.05384,
+     "fatigue_retour_absence_60j": 0.34534,
+     "fatigue_retour_absence_90j": -0.1283
+    },
+    "parametres_standardises": {
+     "fatigue_repos_log": -0.18047,
+     "fatigue_matchs_7j": 0.11294,
+     "fatigue_matchs_14j": 0.01996,
+     "fatigue_minutes_7j": -0.10884,
+     "fatigue_minutes_14j": 0.12212,
+     "fatigue_tournois_14j": -0.15712,
+     "fatigue_enchainement_7j": -0.06815,
+     "fatigue_bo5_30j": 0.0,
+     "fatigue_derniere_duree": 0.07351,
+     "fatigue_derniers_jeux": -0.05187,
+     "fatigue_transition_surface": -0.01429,
+     "fatigue_retour_absence_30j": 0.0184,
+     "fatigue_retour_absence_60j": 0.08609,
+     "fatigue_retour_absence_90j": -0.02349
+    },
+    "converge": true,
+    "matchs_appris": 10529,
+    "gain_dans_l_apprentissage": 0.00191,
+    "jugement_2023_2026": {
+     "matchs": 8837,
+     "gain": -0.00023,
+     "erreur_type": 0.00087,
+     "erreur_type_par_match": 0.00074,
+     "erreur_type_par_semaine": 0.00087,
+     "semaines": 123,
+     "erreurs_types": -0.26,
+     "log_loss_base": 0.59218,
+     "log_loss": 0.59241,
+     "gain_brier": -9.6e-05
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "fatigue_repos_log": -0.38974,
+      "fatigue_matchs_7j": -0.0658,
+      "fatigue_matchs_14j": -0.00526,
+      "fatigue_minutes_7j": 0.04587,
+      "fatigue_minutes_14j": 0.00389,
+      "fatigue_tournois_14j": -0.32423,
+      "fatigue_enchainement_7j": 0.00445,
+      "fatigue_bo5_30j": 0.0,
+      "fatigue_derniere_duree": 0.00814,
+      "fatigue_derniers_jeux": 0.1295,
+      "fatigue_transition_surface": -0.12748,
+      "fatigue_retour_absence_30j": -0.06234,
+      "fatigue_retour_absence_60j": 0.29773,
+      "fatigue_retour_absence_90j": 0.24766
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 10529,
+      "gain": -0.00138,
+      "erreur_type": 0.00101,
+      "erreur_type_par_match": 0.00088,
+      "erreur_type_par_semaine": 0.00101,
+      "semaines": 160,
+      "erreurs_types": -1.36,
+      "log_loss_base": 0.59771,
+      "log_loss": 0.59909,
+      "gain_brier": -0.000673
+     }
+    },
+    "gain_par_annee": {
+     "2023": {
+      "matchs": 2444,
+      "gain": 9e-05,
+      "erreur_type": 0.00236
+     },
+     "2024": {
+      "matchs": 2607,
+      "gain": -0.0004,
+      "erreur_type": 0.00119
+     },
+     "2025": {
+      "matchs": 2557,
+      "gain": -2e-05,
+      "erreur_type": 0.00152
+     },
+     "2026": {
+      "matchs": 1229,
+      "gain": -0.00093,
+      "erreur_type": 0.00204
+     }
+    },
+    "information_coupe_juin_2024": {
+     "avant_juin_2024": {
+      "matchs": 3678,
+      "gain": -0.00012,
+      "erreur_type": 0.00167,
+      "erreurs_types": -0.07
+     },
+     "depuis_juin_2024": {
+      "matchs": 5159,
+      "gain": -0.00031,
+      "erreur_type": 0.00099,
+      "erreurs_types": -0.31
+     }
+    }
+   },
+   "avec_itf_duree_inconnue": {
+    "variables": [
+     "fatigue_repos_log",
+     "fatigue_matchs_7j",
+     "fatigue_matchs_14j",
+     "fatigue_minutes_7j",
+     "fatigue_minutes_14j",
+     "fatigue_tournois_14j",
+     "fatigue_enchainement_7j",
+     "fatigue_bo5_30j",
+     "fatigue_derniere_duree",
+     "fatigue_derniers_jeux",
+     "fatigue_transition_surface",
+     "fatigue_retour_absence_30j",
+     "fatigue_retour_absence_60j",
+     "fatigue_retour_absence_90j"
+    ],
+    "parametres_appris_2018_2022": {
+     "fatigue_repos_log": -0.24733,
+     "fatigue_matchs_7j": 0.30583,
+     "fatigue_matchs_14j": 0.01096,
+     "fatigue_minutes_7j": -0.14698,
+     "fatigue_minutes_14j": 0.03998,
+     "fatigue_tournois_14j": -0.24332,
+     "fatigue_enchainement_7j": -0.11819,
+     "fatigue_bo5_30j": 0.0,
+     "fatigue_derniere_duree": 0.15764,
+     "fatigue_derniers_jeux": -0.08352,
+     "fatigue_transition_surface": -0.03641,
+     "fatigue_retour_absence_30j": 0.05384,
+     "fatigue_retour_absence_60j": 0.34534,
+     "fatigue_retour_absence_90j": -0.1283
+    },
+    "parametres_standardises": {
+     "fatigue_repos_log": -0.18047,
+     "fatigue_matchs_7j": 0.11294,
+     "fatigue_matchs_14j": 0.01996,
+     "fatigue_minutes_7j": -0.10884,
+     "fatigue_minutes_14j": 0.12212,
+     "fatigue_tournois_14j": -0.15712,
+     "fatigue_enchainement_7j": -0.06815,
+     "fatigue_bo5_30j": 0.0,
+     "fatigue_derniere_duree": 0.07351,
+     "fatigue_derniers_jeux": -0.05187,
+     "fatigue_transition_surface": -0.01429,
+     "fatigue_retour_absence_30j": 0.0184,
+     "fatigue_retour_absence_60j": 0.08609,
+     "fatigue_retour_absence_90j": -0.02349
+    },
+    "converge": true,
+    "matchs_appris": 10529,
+    "gain_dans_l_apprentissage": 0.00191,
+    "jugement_2023_2026": {
+     "matchs": 8837,
+     "gain": -0.00023,
+     "erreur_type": 0.00087,
+     "erreur_type_par_match": 0.00074,
+     "erreur_type_par_semaine": 0.00087,
+     "semaines": 123,
+     "erreurs_types": -0.26,
+     "log_loss_base": 0.59218,
+     "log_loss": 0.59241,
+     "gain_brier": -9.6e-05
+    },
+    "sens_inverse": {
+     "parametres_appris_2023_2026": {
+      "fatigue_repos_log": -0.38974,
+      "fatigue_matchs_7j": -0.0658,
+      "fatigue_matchs_14j": -0.00526,
+      "fatigue_minutes_7j": 0.04587,
+      "fatigue_minutes_14j": 0.00389,
+      "fatigue_tournois_14j": -0.32423,
+      "fatigue_enchainement_7j": 0.00445,
+      "fatigue_bo5_30j": 0.0,
+      "fatigue_derniere_duree": 0.00814,
+      "fatigue_derniers_jeux": 0.1295,
+      "fatigue_transition_surface": -0.12748,
+      "fatigue_retour_absence_30j": -0.06234,
+      "fatigue_retour_absence_60j": 0.29773,
+      "fatigue_retour_absence_90j": 0.24766
+     },
+     "converge": true,
+     "gain_sur_2018_2022": {
+      "matchs": 10529,
+      "gain": -0.00138,
+      "erreur_type": 0.00101,
+      "erreur_type_par_match": 0.00088,
+      "erreur_type_par_semaine": 0.00101,
+      "semaines": 160,
+      "erreurs_types": -1.36,
+      "log_loss_base": 0.59771,
+      "log_loss": 0.59909,
+      "gain_brier": -0.000673
+     }
+    },
+    "gain_par_annee": {
+     "2023": {
+      "matchs": 2444,
+      "gain": 9e-05,
+      "erreur_type": 0.00236
+     },
+     "2024": {
+      "matchs": 2607,
+      "gain": -0.0004,
+      "erreur_type": 0.00119
+     },
+     "2025": {
+      "matchs": 2557,
+      "gain": -2e-05,
+      "erreur_type": 0.00152
+     },
+     "2026": {
+      "matchs": 1229,
+      "gain": -0.00093,
+      "erreur_type": 0.00204
+     }
+    },
+    "information_coupe_juin_2024": {
+     "avant_juin_2024": {
+      "matchs": 3678,
+      "gain": -0.00012,
+      "erreur_type": 0.00167,
+      "erreurs_types": -0.07
+     },
+     "depuis_juin_2024": {
+      "matchs": 5159,
+      "gain": -0.00031,
+      "erreur_type": 0.00099,
+      "erreurs_types": -0.31
+     }
+    }
+   },
+   "comparaison": {
+    "avec_itf_moins_sans_itf": {
+     "matchs": 8837,
+     "gain": 0.0,
+     "erreur_type": 0.0,
+     "erreurs_types": null
+    },
+    "matchs_dont_une_variable_change": 0,
+    "part": 0.0,
+    "part_depuis_juin_2024": 0.0,
+    "part_avant_juin_2024": 0.0
+   },
+   "pour_information": "aucune décision sur ce circuit"
+  }
+ },
+ "retenu": true,
+ "verdict": "RETENU par la règle : le calendrier avec ITF en Challenger, proposé à Lucas comme modèle fantôme"
+}
