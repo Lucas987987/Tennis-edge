@@ -1,10 +1,10 @@
 {
- "genere_le": "2026-11-30T14:40:53+00:00",
+ "genere_le": "2026-12-03T22:40:14+00:00",
  "regle": "appris avant la dernière semaine complète, jugé sur elle ; gagnant si l'erreur de couverture baisse d'au moins 2 points, l'écart moyen ne monte pas et aucune case ne s'éloigne de 80 % de plus de 5 points ; adopté après deux semaines gagnantes de suite",
  "cas": {
   "apprentissage": 9720,
   "jugement": 2544,
-  "total": 12280
+  "total": 13512
  },
  "jugement": {
   "sans_recalage": {
@@ -406,9 +406,10 @@
    }
   },
   "CH|breaks": {
-   "variante": "complet",
-   "depuis": "2026-11-11",
-   "semaines_pires": 1,
+   "variante": "sans",
+   "depuis": "2026-11-30",
+   "semaines_pires": 0,
+   "retiree": "complet",
    "semaine": {
     "sans": {
      "couverture": 91.7,
@@ -427,7 +428,7 @@
  },
  "decision": {
   "adopte": true,
-  "raison": "semaine du 2026-11-23 (2544 cas) : erreur de couverture 5.05 → 2.62 (gain +2.43) ; écart moyen 2.8585 → 2.8353 ; pire case +1.4 pts — adopté : mieux 2 semaines de suite",
+  "raison": "semaine du 2026-11-23 (2544 cas) : erreur de couverture 5.05 → 2.62 (gain +2.43) ; écart moyen 2.8585 → 2.8353 ; pire case +1.4 pts — en place",
   "coefs": {
    "ATP": {
     "aces": {
@@ -497,6 +498,6 @@
    }
   },
   "adopte_brut": true,
-  "stabilite": "adopté : mieux 2 semaines de suite"
+  "stabilite": "en place"
  }
 }
