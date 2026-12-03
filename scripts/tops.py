@@ -12,6 +12,8 @@ Matchs comptés : terminés normalement (abandons et forfaits exclus) ; les stat
 feuille est complète et cohérente (feuilles.detail).
 Catégories : voir CATEGORIES (top 15, avec un minimum de matchs pour les taux et les moyennes).
 659 : les tops en % et les breaks par match sont classés selon l'écart à l'attendu vu les adversaires (voir AJUSTES).
+661 : l'attendu vient du MODÈLE DE L'ALGO (simulateur/ajustement.py, export profils_service.json['ajuste']) — le même
+niveau service / retour de chaque adversaire, par circuit et surface, que celui de la simulation (voir attendus_modele).
 
 Usage : python scripts/tops.py sortie.json [racine]
 Journal public : des comptes seulement, jamais de noms.
@@ -34,6 +36,14 @@ MIN_MATCHS_PCT_V = 25      # % de victoires : au moins 25 matchs
 # Le vrai pourcentage reste affiché. Les totaux (aces, aces reçus, victoires) ne sont pas corrigés.
 AJUSTES = ('p1', 'js', 'ret', 'bs', 'breaks_pm')
 K_POINTS, K_JEUX, K_BALLES = 300, 30, 20
+# 661 (Lucas : « Oui fais le ») — l'attendu de chaque match = ce qu'un joueur MOYEN obtiendrait face à cet adversaire,
+# sur ce circuit et cette surface, selon le modèle de l'algo (ajustement.Ajuste.taux avec '__moyen__' de notre côté) :
+#   1re balle : w1 ; service : p = f·w1 + (1−f)(1−d)·w2j ; jeu de service : tenue(p) ; balle de break : p ;
+#   retour : 1 − p de l'adversaire au service ; breaks : 1 − tenue(p de l'adversaire).
+# Le modèle est appris sur l'archive (autre source que nos feuilles) : chaque catégorie est RECENTRÉE par circuit pour que
+# l'écart moyen du circuit soit nul (même référence que nos feuilles). Adversaire inconnu du modèle → repli sur la méthode
+# 659 (moyennes de saison) pour ce match.
+MODELE = os.path.join('simulateur', 'profils_service.json')
 MIN_TB = 10                # tie-breaks : au moins 10 joués
 MIN_BP = 40                # balles de break sauvées : au moins 40 balles de break à défendre
 MIN_SAISON = 300           # matchs du circuit pour retenir l'année en cours
@@ -117,7 +127,8 @@ def accumuler(R, racine='.'):
             a['rg'] += osg_ok
             a['bpo'] += o_bpf
             adv = cotes[1 - i] or {}
-            a['adv'].append((adv.get('id'), in1, sg_ok, o_svpt, bpf, osg_ok))
+            a['adv'].append((adv.get('id'), in1, sg_ok, o_svpt, bpf, osg_ok, adv.get('nom') or '',
+                             FE.surface_de(r.get('surface'))))
             a['m'] += 1
             a['v'] += int(i == gagnant)
             a['ace'] += ace
@@ -163,7 +174,8 @@ def taux_adversaires(Jc):
 def attendus(a, T, moy):
     """Valeurs attendues vu les adversaires affrontés (mêmes dénominateurs que les vraies valeurs)."""
     e = {'p1': 0.0, 'js': 0.0, 'ret': 0.0, 'bs': 0.0, 'br': 0.0}
-    for adv, in1, sg, o_svpt, bpf, o_sg in a['adv']:
+    for x in a['adv']:
+        adv, in1, sg, o_svpt, bpf, o_sg = x[:6]
         t = T.get(adv, moy)
         e['p1'] += in1 * (1 - t['r1'])
         e['js'] += sg * (1 - t['brk'])
@@ -171,6 +183,86 @@ def attendus(a, T, moy):
         e['bs'] += bpf * (1 - t['conv'])
         e['br'] += o_sg * t['perdus']
     return e
+
+
+def tenue(p):
+    """Probabilité de gagner un jeu de service quand on gagne chaque point avec la probabilité p."""
+    q = 1 - p
+    return p ** 4 * (1 + 4 * q + 10 * q * q) + 20 * p ** 3 * q ** 3 * p * p / (1 - 2 * p * q)
+
+
+def p_service(t):
+    return t['f'] * t['w1'] + (1 - t['f']) * (1 - t['d']) * t['w2j']
+
+
+def charger_modele(racine='.'):
+    """(modèle, clé) : le modèle ajusté de l'algo et la clé d'un nom (alias du classement, comme les pronostics) ;
+    (None, None) si absent."""
+    try:
+        import ajustement as AJ
+        import elo as E
+        with open(os.path.join(racine, MODELE), encoding='utf-8') as f:
+            doc = json.load(f).get('ajuste')
+        if not doc:
+            return None, None
+        A = AJ.importer(doc)
+    except Exception:  # noqa: BLE001
+        return None, None
+    alias = {}
+    try:
+        with open(os.path.join(racine, 'simulateur', 'elo_etat.json'), encoding='utf-8') as f:
+            alias = dict(json.load(f).get('alias') or {})
+    except Exception:  # noqa: BLE001
+        pass
+
+    def cle(nom):
+        k = E.cle(nom) if nom else ''
+        return alias.get(k, k)
+    return A, cle
+
+
+def attendus_modele(a, c, A, cle, T, moy, cache=None):
+    """661 : attendus de chaque match selon le modèle de l'algo (joueur moyen face à cet adversaire, sur ce circuit et
+    cette surface) ; adversaire inconnu du modèle → repli 659 pour ce match. Renvoie (e, matchs au modèle)."""
+    e = {'p1': 0.0, 'js': 0.0, 'ret': 0.0, 'bs': 0.0, 'br': 0.0}
+    n_mod = 0
+    cache = {} if cache is None else cache
+    for x in a['adv']:
+        adv, in1, sg, o_svpt, bpf, o_sg = x[:6]
+        nom, surf = (x[6], x[7]) if len(x) >= 8 else ('', 'Hard')
+        k = cle(nom) if (A is not None and nom) else None
+        if k and A.connu(k):
+            if (k, surf) not in cache:
+                moi = A.taux('__moyen__', k, c, surf)         # un joueur moyen au service face à lui
+                lui = A.taux(k, '__moyen__', c, surf)         # lui au service face à un joueur moyen
+                cache[(k, surf)] = (moi['w1'], p_service(moi), p_service(lui))
+            w1, sp, sp_o = cache[(k, surf)]
+            e['p1'] += in1 * w1
+            e['js'] += sg * tenue(sp)
+            e['bs'] += bpf * sp
+            e['ret'] += o_svpt * (1 - sp_o)
+            e['br'] += o_sg * (1 - tenue(sp_o))
+            n_mod += 1
+        else:
+            r = attendus(dict(a, adv=[x]), T, moy)
+            for kk in e:
+                e[kk] += r[kk]
+    return e, n_mod
+
+
+def recentrer(Jc, E_):
+    """Décalage par catégorie pour que l'écart moyen du circuit soit nul (attendu total = réel total)."""
+    reel = {'p1': ('w1', 'in1'), 'js': (None, 'sg'), 'ret': ('r_gagnes', 'r_pts'), 'bs': ('bps', 'bpf'), 'br': ('br', 'rg')}
+    dec = {}
+    for k, (n, d) in reel.items():
+        den = sum(a[d] for a in Jc.values() if a['m'])
+        if k == 'js':
+            vrai = sum(a['sg'] - a['sg_perdus'] for a in Jc.values() if a['m'])
+        else:
+            vrai = sum(a[n] for a in Jc.values() if a['m'])
+        att = sum(E_[i][k] for i, a in Jc.items() if a['m'] and i in E_)
+        dec[k] = (vrai - att) / den if den else 0.0
+    return dec
 
 
 def _r(x, d=1):
@@ -214,12 +306,28 @@ def valeurs(a, e=None):
     return v
 
 
-def classer(Jc):
-    """{catégorie: [{nom, pays, val, ...}]} top 15, ex aequo départagés par le nombre de matchs puis le nom."""
+def classer(Jc, c=None, A=None, cle=None, stats=None):
+    """{catégorie: [{nom, pays, val, ...}]} top 15, ex aequo départagés par le nombre de matchs puis le nom.
+    661 : avec le modèle de l'algo (A, cle), l'attendu vient du modèle, recentré sur le circuit."""
     lignes = {k: [] for k in CATEGORIES}
     T, moy = taux_adversaires(Jc)
-    for a in Jc.values():
-        for k, (val, sec) in valeurs(a, attendus(a, T, moy)).items():
+    if A is not None and c:
+        cache, E_, n_mod, n_tot = {}, {}, 0, 0
+        for i, a in Jc.items():
+            E_[i], n = attendus_modele(a, c, A, cle, T, moy, cache)
+            n_mod += n
+            n_tot += len(a['adv'])
+        dec = recentrer(Jc, E_)
+        dens = {'p1': 'in1', 'js': 'sg', 'ret': 'r_pts', 'bs': 'bpf', 'br': 'rg'}
+        for i, a in Jc.items():
+            for k, d in dens.items():
+                E_[i][k] += dec[k] * a[d]
+        if stats is not None:
+            stats.update(adversaires=n_tot, au_modele=n_mod)
+    else:
+        E_ = {i: attendus(a, T, moy) for i, a in Jc.items()}
+    for i, a in Jc.items():
+        for k, (val, sec) in valeurs(a, E_[i]).items():
             lignes[k].append(dict({'nom': a['nom'], 'pays': a['pays'], 'val': val}, **sec))
     out = {}
     for k, L in lignes.items():
@@ -236,12 +344,16 @@ def construire(racine='.', aujourdhui=None):
     if max(N.values() or [0]) < MIN_SAISON:
         annee -= 1
         J, N = accumuler(matchs_saison(racine, annee), racine)
+    A, cle = charger_modele(racine)
+    S = {c: {} for c in ('ATP', 'WTA', 'CH')}
+    tops = {c: classer(J.get(c, {}), c, A, cle, S[c]) for c in ('ATP', 'WTA', 'CH')}
     return {'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'saison': annee,
             'descriptif_seulement': True,
             'ajustes': list(AJUSTES),
+            'attendu': 'modele_algo' if A is not None else 'moyennes_saison',
             'regles': {'top': TOP_N, 'min_matchs': MIN_MATCHS, 'min_matchs_pct_v': MIN_MATCHS_PCT_V, 'min_tb': MIN_TB,
                        'min_bp': MIN_BP},
-            'circuits': {c: {'matchs': N.get(c, 0), 'joueurs': len(J.get(c, {})), 'tops': classer(J.get(c, {}))}
+            'circuits': {c: dict({'matchs': N.get(c, 0), 'joueurs': len(J.get(c, {})), 'tops': tops[c]}, **S[c])
                          for c in ('ATP', 'WTA', 'CH')}}
 
 
@@ -254,7 +366,9 @@ def main(argv):
     with open(argv[1], 'w', encoding='utf-8') as f:
         json.dump(doc, f, ensure_ascii=False, separators=(',', ':'))
     for c, x in doc['circuits'].items():                            # journal public : des comptes seulement
-        print(f"{c} : {x['matchs']} matchs, {x['joueurs']} joueurs, {len(x['tops'])} catégories")
+        print(f"{c} : {x['matchs']} matchs, {x['joueurs']} joueurs, {len(x['tops'])} catégories"
+              + (f", adversaires au modèle {x['au_modele']}/{x['adversaires']}" if x.get('adversaires') else ''))
+    print(f"Attendu : {doc['attendu']}")
     return 0
 
 

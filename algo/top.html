@@ -77,7 +77,7 @@ var Q=new URLSearchParams(location.search),lang=Q.get('lang')||(/^\/en\//.test(l
 try{lang=lang||localStorage.getItem('te_lang')||'';}catch(e){}
 if(lang!=='en'&&lang!=='fr')lang=(navigator.language||'fr').slice(0,2)==='fr'?'fr':'en';
 var CATS=['aces','aces_recus','aces_pm','p1','js','ret','bs','breaks_pm','df_pm','victoires','pct_v','tb'];
-var T={fr:{titre:'🏆 Les tops de la saison',sous:function(s){return 'Saison '+s+' · statistiques réelles de nos feuilles de match, tableau principal (qualifications exclues). Les tops en % tiennent compte du niveau des adversaires affrontés. Mis à jour chaque jour.';},
+var T={fr:{titre:'🏆 Les tops de la saison',sous:function(s){return 'Saison '+s+' · statistiques réelles de nos feuilles de match, tableau principal (qualifications exclues). Les tops en % tiennent compte du niveau des adversaires affrontés, mesuré par le modèle de l’algo (service et retour de chaque adversaire, selon la surface). Mis à jour chaque jour.';},
   img:'📲 Image à partager',enCours:'Image en cours…',partager:'📤 Partager l’image',appui:'ou appui long sur l’image pour l’enregistrer',vide:'Pas encore assez de matchs pour ce classement.',erreur:'Les tops ne sont pas disponibles pour le moment.',
   note:function(d){return 'Descriptif : ces classements ne changent pas le % de l’algo. Matchs terminés normalement (abandons exclus). Mis à jour le '+d+'.';},
   m:'m.',parM:'/match',att:'attendu',circuit:{ATP:'ATP',WTA:'WTA',CH:'Challenger'},saison:'SAISON',circ:'CIRCUIT',
@@ -86,7 +86,7 @@ var T={fr:{titre:'🏆 Les tops de la saison',sous:function(s){return 'Saison '+
    ret:['Points gagnés au retour','Classé selon l’écart à l’attendu vu les serveurs affrontés (le vrai % est affiché). Au moins 25 matchs.'],bs:['Balles de break sauvées','Classé selon l’écart à l’attendu vu les adversaires affrontés (le vrai % est affiché). Au moins 25 matchs et 40 balles de break à défendre.'],
    breaks_pm:['Breaks réussis par match','Classé selon l’écart à l’attendu vu les adversaires affrontés. Au moins 25 matchs.'],df_pm:['Doubles fautes par match','Au moins 25 matchs.'],victoires:['Le plus de victoires','Victoires – défaites.'],
    pct_v:['% de victoires','Au moins 25 matchs.'],tb:['Tie-breaks gagnés','Au moins 10 tie-breaks.']}},
- en:{titre:'🏆 Season leaders',sous:function(s){return s+' season · real statistics from our match sheets, main draw (qualifying excluded). Percentage leaders account for the level of the opponents faced. Updated daily.';},
+ en:{titre:'🏆 Season leaders',sous:function(s){return s+' season · real statistics from our match sheets, main draw (qualifying excluded). Percentage leaders account for the level of the opponents faced, as measured by the algo’s model (each opponent’s serve and return, by surface). Updated daily.';},
   img:'📲 Image to share',enCours:'Drawing the image…',partager:'📤 Share the image',appui:'or long-press the image to save it',vide:'Not enough matches yet for this ranking.',erreur:'The leaders are not available right now.',
   note:function(d){return 'Descriptive: these rankings do not change the algo’s %. Matches completed normally (retirements excluded). Updated '+d+'.';},
   m:'m.',parM:'/match',att:'expected',circuit:{ATP:'ATP',WTA:'WTA',CH:'Challenger'},saison:'SEASON',circ:'TOUR',
