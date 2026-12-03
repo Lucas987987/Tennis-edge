@@ -1,0 +1,209 @@
+{
+ "genere_le": "2026-12-03T16:30:48+00:00",
+ "paquet": 667,
+ "nature": "étude seule : rien ne change dans l'algo par ce paquet",
+ "regle": "LE 03/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée. CHAQUE CIRCUIT SEUL :\n  1. η de ce circuit : grille {0,001 ; 0,0015 ; 0,002 ; 0,003 ; 0,004}, meilleure log loss du vainqueur sur les\n     matchs de CE circuit de l'archive 2023–2024 (notes d'avant chaque jour, les deux joueurs à 5 matchs ou plus) —\n     jamais les matchs jugés.\n  2. Les pronostics hors échantillon (simulateur/pronostics_hors_echantillon.jsonl.gz, 27/07 → 29/11/2026) de CE\n     circuit : z = logit p_algo + β · (logit p_sr − logit p_algo) si les deux joueurs ont 5 matchs ou plus dans l'Elo\n     service / retour ; β ∈ [0 ; 1] appris sur les semaines PRÉCÉDENTES de CE circuit seulement (dès la 4e semaine et\n     100 matchs connus) ; chaque semaine jugée avec le β appris avant elle.\n  3. RETENU sur ce circuit seulement si, sur ses matchs jugés : au moins 1 000 matchs ; gain de log loss ≥ 0,001 par\n     match ; plus de 2 erreurs types.\n  Publié à côté : le β commun en place (0,284) rejugé sur chaque circuit, et le bilan en direct depuis l'adoption\n  (fantomes_circuits.json). Rien ne change dans l'algo par ce paquet : la décision (garder, régler ou retirer le signal\n  en Challenger) revient à Lucas.\nAucune cote, aucun nom.",
+ "grille_eta": {
+  "0.001": {
+   "ATP": [
+    0.62279,
+    6933
+   ],
+   "WTA": [
+    0.62112,
+    7355
+   ],
+   "CH": [
+    0.64134,
+    17375
+   ]
+  },
+  "0.0015": {
+   "ATP": [
+    0.62179,
+    6933
+   ],
+   "WTA": [
+    0.62003,
+    7355
+   ],
+   "CH": [
+    0.63768,
+    17375
+   ]
+  },
+  "0.002": {
+   "ATP": [
+    0.62306,
+    6933
+   ],
+   "WTA": [
+    0.62245,
+    7355
+   ],
+   "CH": [
+    0.63788,
+    17375
+   ]
+  },
+  "0.003": {
+   "ATP": [
+    0.62816,
+    6933
+   ],
+   "WTA": [
+    0.63107,
+    7355
+   ],
+   "CH": [
+    0.64309,
+    17375
+   ]
+  },
+  "0.004": {
+   "ATP": [
+    0.63482,
+    6933
+   ],
+   "WTA": [
+    0.64149,
+    7355
+   ],
+   "CH": [
+    0.65082,
+    17375
+   ]
+  }
+ },
+ "eta_par_circuit": {
+  "ATP": 0.0015,
+  "WTA": 0.0015,
+  "CH": 0.0015
+ },
+ "resultats": {
+  "ATP": {
+   "juges": 947,
+   "connus": 932,
+   "beta_final": 0.386,
+   "betas_semaines": [
+    0.0,
+    0.014,
+    0.099,
+    0.154,
+    0.172,
+    0.187,
+    0.293,
+    0.315,
+    0.318,
+    0.322,
+    0.36,
+    0.371,
+    0.386,
+    0.489
+   ],
+   "gain": -0.00032,
+   "erreur_type": 0.00145,
+   "retenu": false,
+   "raisons": [
+    "moins de 1000 matchs jugés (947)",
+    "gain sous 0,001",
+    "gain à 2 erreurs types ou moins"
+   ],
+   "en_place_beta_commun_eta_commun": {
+    "gain": 0.00122,
+    "erreur_type": 0.00128
+   },
+   "eta": 0.0015,
+   "matchs": 1184
+  },
+  "WTA": {
+   "juges": 1157,
+   "connus": 1131,
+   "beta_final": 0.114,
+   "betas_semaines": [
+    0.09,
+    0.091,
+    0.114,
+    0.181,
+    0.283,
+    0.303,
+    0.306,
+    0.315,
+    0.326,
+    0.343,
+    0.373,
+    0.38,
+    0.445,
+    0.856
+   ],
+   "gain": -0.00564,
+   "erreur_type": 0.00234,
+   "retenu": false,
+   "raisons": [
+    "gain sous 0,001",
+    "gain à 2 erreurs types ou moins"
+   ],
+   "en_place_beta_commun_eta_commun": {
+    "gain": -0.00235,
+    "erreur_type": 0.00148
+   },
+   "eta": 0.0015,
+   "matchs": 1373
+  },
+  "CH": {
+   "juges": 3744,
+   "connus": 3266,
+   "beta_final": 0.267,
+   "betas_semaines": [
+    0.267,
+    0.278,
+    0.283,
+    0.289,
+    0.317,
+    0.325,
+    0.338,
+    0.374,
+    0.375,
+    0.384,
+    0.394,
+    0.407,
+    0.412
+   ],
+   "gain": 0.00036,
+   "erreur_type": 0.00087,
+   "retenu": false,
+   "raisons": [
+    "gain sous 0,001",
+    "gain à 2 erreurs types ou moins"
+   ],
+   "en_place_beta_commun_eta_commun": {
+    "gain": 0.00054,
+    "erreur_type": 0.00071
+   },
+   "eta": 0.0015,
+   "matchs": 4425
+  }
+ },
+ "direct_depuis_adoption": {
+  "ATP": {
+   "matchs_total": 21,
+   "gain_total": 0.02272,
+   "erreur_type_total": 0.00554
+  },
+  "WTA": {
+   "matchs_total": 6,
+   "gain_total": 0.0136,
+   "erreur_type_total": 0.014
+  },
+  "CH": {
+   "matchs_total": 220,
+   "gain_total": -0.00557,
+   "erreur_type_total": 0.0044
+  }
+ },
+ "verdict": {
+  "ATP": "non retenu",
+  "WTA": "non retenu",
+  "CH": "non retenu"
+ }
+}

@@ -2718,6 +2718,13 @@
    "paquet": 665,
    "quoi": "GROS FAVORI EN MASTERS 1000 ATP (paquet 665, décision de Lucas : « On met en place l'ATP seul Masters 1000. On met le suivi et si ça ne fonctionne plus, ça sortira de l'algo. »). Trouvé en partant des erreurs (étude 663 : gros favoris à 70 % ou plus de l'Elo, 36 caractéristiques connues avant le match ; Grand Chelem, 5 sets et retour d'absence retrouvés — déjà corrigés —, Masters 1000 nouveau). Étude 664 (base : Elo, changement de surface, retour d'absence, pente Grand Chelem) : en ATP, β = 0,15 appris sur 2018–2022, jugé sur 2023 → mai 2026 : 1 006 matchs concernés, log loss −0,0052 ± 0,0020 par match concerné, même sens dans l'autre sens ; en WTA, la même correction fait perdre (non appliquée). Le logit Elo du favori annoncé à 70 % ou plus en tableau principal d'un Masters 1000 ATP est ramené de 0,15 vers 50 % (part de l'Elo du mélange). ATP isolé après avoir vu les chiffres : décision, pas preuve. Désormais chaque circuit est analysé séparément.",
    "garde_fou": "Règle cumulée des signaux (fantomes_circuits.py) : retiré automatiquement si, depuis le 03/12/2026, sur au moins 300 matchs concernés, son gain propre est négatif de plus de 2 erreurs types. Pour l'enlever à la main : vider « beta » dans simulateur/masters_1000.json."
+  },
+  {
+   "date": "2026-12-03",
+   "statut": "retiré",
+   "paquet": 668,
+   "quoi": "ELO SERVICE / RETOUR RETIRÉ DU CHALLENGER (paquet 668, décision de Lucas après etude_elo_sr_par_circuit.py, paquet 667). Audit « circuits indépendants » : le poids du signal (β = 0,284) et la vitesse des notes (η) avaient été appris sur les trois circuits réunis. Rejoué sur le Challenger SEUL (η = 0,0015 et β = 0,267 appris sur ce circuit) : log loss −0,0004 ± 0,0009 sur 3 744 matchs jugés, sous la règle (0,001 et 2 erreurs types) ; en direct depuis son adoption du 23/11 : +0,0056 ± 0,0044 de log loss sur 220 matchs (il faisait perdre). ATP et WTA ne passent pas non plus seuls.",
+   "garde_fou": "Écarté à la main (fantomes_circuits.ECARTES_MANUELS) : ni appliqué, ni réadoptable par la règle cumulée ; le fantôme reste suivi en information. Revenir dessus demande une nouvelle étude sur le Challenger seul."
   }
  ]
 }
