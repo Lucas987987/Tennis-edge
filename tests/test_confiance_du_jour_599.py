@@ -174,3 +174,21 @@ def test_filtres_victoire_644():
     k = {}
     assert SD.candidats_victoire(M, R_, SD.index_pinnacle(clo), compte=k) == []
     assert k == {'matchs': 2, 'algo_dessus': 1, 'sans_cote': 1}
+
+
+def test_aces_comptes_dans_les_simulations_648():
+    """648 : P(total d'aces > X,5) = part des simulations au-dessus (stats_plus) ; la loi ne sert plus qu'à défaut."""
+    sv = [0.99, 0.95, 0.9, 0.8, 0.65, 0.5, 0.35, 0.22, 0.12, 0.05]
+    loi = SD.loi_aces([{'aces': 3.0}, {'aces': 3.0}], [{'aces': [1, 6]}, {'aces': [1, 6]}])
+    assert SD.p_aces(sv, loi, 5.5) == 0.5 and SD.p_aces(sv, loi, 12.5) == 1e-6 and SD.p_aces(sv, loi, -0.5) == 1 - 1e-6
+    assert SD.p_aces(None, loi, 5.5) == SD.p_plus(loi, 5.5)
+    R_ = SD.Reussite()
+    for b in (0.5, 0.55, 0.6, 0.65, 0.7):
+        for i in range(120):
+            R_.ajouter('aces', 'CH', b + 0.01, i < (b + 0.03) * 120)
+    m = {'uid': 'u', 'home': 'A', 'away': 'B', 'circuit': 'CH', 'tournoi': 'T', 'debut_utc': '2026-12-03T14:00:00+00:00',
+         'feuille_prevue': [{'aces': 3.0}, {'aces': 3.0}], 'feuille_fourchette': [{'aces': [1, 6]}, {'aces': [1, 6]}],
+         'stats_plus': {'aces': {'match': sv}}}
+    C = SD.candidats_aces([m], R_, filtre=lambda p: True)
+    assert C and C[0]['source_aces'] == 'simulations'
+    assert 'aces_plus' in open(os.path.join(R, 'simulateur', 'apres_match.py'), encoding='utf-8').read()
