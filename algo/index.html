@@ -3412,11 +3412,11 @@ function analyseComplete(m, court_){
 function ouvrirPost(m, mode){
   const z = document.getElementById('post-zone'); if (!z) return;
   const res = mode === 'resultat';
-  const ana = mode === 'analyse', img = mode === 'images';                       // 645 : post X en images
-  const titre = z.querySelector('h3'); if (titre) titre.textContent = res ? 'Post X · résultat' : ana ? 'Post X · analyse complète' : img ? 'Post X · en images' : 'Post X · avant match';
+  const ana = mode === 'analyse', imgR = mode === 'images_resultat', img = mode === 'images' || imgR;   // 645, 651 : en images
+  const titre = z.querySelector('h3'); if (titre) titre.textContent = imgR ? 'Post X · résultat en images' : res ? 'Post X · résultat' : ana ? 'Post X · analyse complète' : img ? 'Post X · en images' : 'Post X · avant match';
   const bi = document.getElementById('post-imgs'); if (bi && !img) { bi.hidden = true; bi.innerHTML = ''; }
   const bascule = z.querySelector('[data-post]'); if (bascule && bascule.parentElement) bascule.parentElement.hidden = img;
-  const montre = v => { document.getElementById('post-txt').value = img ? postImagesTexte(m) : res ? postResultat(m, v === 'court') : ana ? analyseComplete(m, v === 'court') : postX(m, v === 'court');
+  const montre = v => { document.getElementById('post-txt').value = imgR ? postResultatImagesTexte(m) : img ? postImagesTexte(m) : res ? postResultat(m, v === 'court') : ana ? analyseComplete(m, v === 'court') : postX(m, v === 'court');
     document.getElementById('post-nb').textContent = document.getElementById('post-txt').value.length + ' caractères';
     z.querySelectorAll('[data-post]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.post === v))); };
   z.hidden = false; montre('long');
@@ -3483,13 +3483,13 @@ function pxToile(){
   const ajuste = (s, f0, px, fam, w, max) => { let p_ = px; while (p_ > 24 && larg(s, F(f0, p_, fam)) > max) p_ -= 2; return F(f0, p_, fam); };
   return { c, g, F, txt, rect, larg, ajuste };
 }
-function pxCadre(T, X, m, k, titre){
+function pxCadre(T, X, m, k, titre, tot = 4){
   const { g, F, txt, rect } = T;
   g.fillStyle = PX_C.bg; g.fillRect(0, 0, PX_W, PX_H);
   const gr = g.createRadialGradient(PX_W * .85, 0, 40, PX_W * .85, 0, 900); gr.addColorStop(0, 'rgba(124,92,255,.35)'); gr.addColorStop(1, 'rgba(124,92,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, PX_W, PX_H);
   txt('GAME SET ALGO', 64, 92, F(700, 30, 'c'), PX_C.ball);
-  txt(`${k}/4`, PX_W - 64, 92, F(700, 30, 'c'), PX_C.dim, 'right');
+  txt(`${k}/${tot}`, PX_W - 64, 92, F(700, 30, 'c'), PX_C.dim, 'right');
   txt(`${X.tournoi} · ${X.surf}`, 64, 140, F(500, 28), PX_C.dim);
   txt(`${X.date} · ${X.heure}`, 64, 178, F(500, 28), PX_C.dim);
   txt(titre.toUpperCase(), 64, 262, T.ajuste(titre.toUpperCase(), 700, 68, 'c', 0, PX_W - 128), PX_C.ink);
@@ -3639,17 +3639,116 @@ async function imagesPostX(m){
     return await Promise.all(toiles.map((c, i) => new Promise(r => c.toBlob(b => r(b ? new File([b], `algo-${i + 1}-${m.uid}.png`, {type:'image/png'}) : null), 'image/png'))));
   } finally { L = Ls; }
 }
-async function ouvrirPostImages(m){
-  ouvrirPost(m, 'images');
+async function ouvrirPostImages(m, res){
+  ouvrirPost(m, res ? 'images_resultat' : 'images');                              // 651 : aussi le résultat
   const z = document.getElementById('post-zone'), box = document.getElementById('post-imgs'); if (!z || !box) return;
   box.hidden = false; box.innerHTML = '<small>Images en cours…</small>';
-  const F = (await imagesPostX(m)).filter(Boolean);
+  const F = (await (res ? imagesResultatX(m) : imagesPostX(m))).filter(Boolean);
+  if (!F.length) { box.innerHTML = '<small>Le résultat n\'est pas encore disponible.</small>'; return; }
   box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${F.map((f, i) => `<img alt="image ${i + 1}" style="width:100%;border-radius:8px" src="${URL.createObjectURL(f)}">`).join('')}</div>
     <p class="ligne" style="margin-top:8px;gap:8px;justify-content:flex-start"><button type="button" class="btn" id="post-imgs-partager">📤 Partager les ${F.length} images</button><small>ou appui long sur une image pour l'enregistrer</small></p>`;
   document.getElementById('post-imgs-partager').onclick = async () => {
-    if (navigator.canShare && navigator.canShare({ files: F })) { try { await navigator.share({ files: F, text: postImagesTexte(m) }); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
+    if (navigator.canShare && navigator.canShare({ files: F })) { try { await navigator.share({ files: F, text: res ? postResultatImagesTexte(m) : postImagesTexte(m) }); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
     for (const f of F) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
   };
+}
+// 03/12/2026 (paquet 651, Lucas : « point suivant ») — POST X DU RÉSULTAT EN IMAGES, même style que le post d'avant match :
+// un texte court et 2 images 1080×1350 — 1 le résultat face à ce que l'algo annonçait (réussite OU erreur, dite
+// franchement), 2 prévu contre réel (fourchette 8 fois sur 10, prévision, chiffre réel). Administrateur seulement.
+function pxResultatDonnees(m){
+  const R = donneesResultat(m); if (!R) return null;
+  const X = pxDonnees(m), w = R.gagnant, pW = w === 0 ? X.p : 1 - X.p;
+  const sc3 = (m.scores_probables || []).slice(0, 3), exact = sc3.find(([x]) => x === R.score);
+  const S = m.sets || {}, principal = Object.entries(S).sort((a, b) => b[1] - a[1])[0];
+  return Object.assign(X, { R, w, W: X.N[w], Lo: X.N[1 - w], pW, juste: pW > .5, exact, principal,
+    setsJuste: !!(principal && R.sets && principal[0] === R.sets) });
+}
+function postResultatImagesTexte(m){
+  const Ls = L; L = 'fr';
+  try {
+    const X = pxResultatDonnees(m); if (!X) return 'Le résultat n\'est pas encore disponible.';
+    const tag = m.circuit === 'CH' ? '#ATPChallenger' : '#' + m.circuit;
+    const T = [`🎾 ${X.N[0]} – ${X.N[1]} · ${X.tournoi.replace(/ Indoors$/, '')}`, `🏆 ${X.W} gagne ${scoreVainqueur(X.R.score, m).replace(/^\S+(\s\S+)*?\s(?=\d)/, '')}`, ''];
+    T.push(X.juste ? `✅ Annoncé par l'algo : ${X.W} ${pxPct(X.pW)}` : `❌ L'algo donnait ${X.Lo} à ${pxPct(1 - X.pW)}`);
+    if (X.exact) T.push(`🎯 Score exact dans son top 3 (${pxPct1(X.exact[1])})`);
+    T.push('', 'Prévu contre réel en images 👇', 'gamesetalgo.com', `${tag} #GameSetAlgo`);
+    return T.join('\n');
+  } finally { L = Ls; }
+}
+function pxCoche(T, x, y, ok){
+  const { g } = T; g.fillStyle = ok ? PX_C.ok : '#FF6B86'; g.beginPath(); g.arc(x, y, 26, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = PX_C.bg; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath();
+  if (ok) { g.moveTo(x - 11, y + 1); g.lineTo(x - 3, y + 10); g.lineTo(x + 12, y - 9); }
+  else { g.moveTo(x - 9, y - 9); g.lineTo(x + 9, y + 9); g.moveTo(x + 9, y - 9); g.lineTo(x - 9, y + 9); }
+  g.stroke();
+}
+function pxResultat1(m, X){
+  const T = pxToile(), { F, txt, rect } = T, col = [PX_C.p1, PX_C.p2];
+  pxCadre(T, X, m, 1, 'Le résultat', 2);
+  txt(X.W, 64, 400, T.ajuste(X.W, 700, 96, 'c', 0, PX_W - 128), col[X.w]);
+  txt('gagne', 64, 456, F(600, 36), PX_C.dim);
+  const sc = scoreVainqueur(X.R.score, m).split(' ').filter(s => /\d-\d/.test(s));
+  let x = 64; sc.forEach(s => { const w_ = T.larg(s, F(700, 64, 'c')) + 48; rect(x, 486, w_, 96, 22, PX_C.panel2); txt(s, x + 24, 556, F(700, 64, 'c'), PX_C.ink); x += w_ + 14; });
+  // le verdict
+  const y = 650;
+  rect(64, y, PX_W - 128, 190, 28, X.juste ? 'rgba(69,240,160,.12)' : 'rgba(255,107,134,.12)');
+  pxCoche(T, 120, y + 95, X.juste);
+  txt(X.juste ? "L'algo l'avait annoncé" : "L'algo s'est trompé", 172, y + 82, F(700, 44, 'c'), X.juste ? PX_C.ok : '#FF6B86');
+  txt(X.juste ? `${X.W} favori à ${pxPct(X.pW)}` : `Il donnait ${X.Lo} favori à ${pxPct(1 - X.pW)}`, 172, y + 132, F(500, 32), PX_C.ink);
+  // les autres annonces
+  const L_ = [];
+  if (X.principal) { const [k, v] = X.principal, i = (+k[0] > +k[2]) ? 0 : 1, lib = `${X.N[i]} ${i ? k.split('-').reverse().join('-') : k}`;
+    L_.push([X.setsJuste, `Score en sets le plus probable : ${lib} (${pxPct(v)})`]); }
+  if (X.exact) L_.push([true, `Score exact dans le top 3 de l'algo (${pxPct1(X.exact[1])})`]);
+  const jeux = sc.reduce((s, t) => s + t.split('-').map(Number).reduce((a, b) => a + b, 0), 0), jx = X.o.jeux;
+  if (jx && jx.p10 != null) L_.push([jeux >= jx.p10 && jeux <= jx.p90, `${jeux} jeux · annoncé : ${jx.mediane} le plus souvent, de ${jx.p10} à ${jx.p90}`]);
+  let yy = 920;
+  L_.forEach(([ok, l]) => { pxCoche(T, 100, yy - 12, ok); txt(l, 146, yy, T.ajuste(l, 500, 32, '', 0, PX_W - 210), PX_C.ink); yy += 84; });
+  return T.c;
+}
+function pxResultat2(m, X){
+  const T = pxToile(), { F, txt, rect, g } = T, col = [PX_C.p1, PX_C.p2];
+  pxCadre(T, X, m, 2, 'Prévu contre réel', 2);
+  const fp = m.feuille_prevue || [], ff = m.feuille_fourchette || [], fx = m.feuille_plus || [];
+  const four = (i, k) => (ff[i] && ff[i][k]) || (fx[i] && fx[i][k] && fx[i][k][1] != null ? [fx[i][k][1], fx[i][k][2]] : null);
+  const prev = (i, k) => fp[i] && fp[i][k] != null ? +fp[i][k] : (fx[i] && fx[i][k] ? +fx[i][k][0] : null);
+  const ST = [['aces', 'Aces', v => dec(v, 1)], ['breaks', 'Breaks', v => dec(v, 1)], ['premiere_pct', 'Premières balles', v => Math.round(v) + ' %']]
+    .filter(([k]) => [0, 1].every(i => prev(i, k) != null && X.R.feuille[i] && X.R.feuille[i][k] != null));
+  // légende
+  let y = 340;
+  rect(64, y - 20, 60, 16, 8, 'rgba(255,255,255,.16)'); txt('8 fois sur 10', 136, y - 4, F(500, 24), PX_C.dim);
+  g.fillStyle = PX_C.ink; g.beginPath(); g.arc(360, y - 12, 9, 0, Math.PI * 2); g.fill(); txt('prévu', 378, y - 4, F(500, 24), PX_C.dim);
+  g.fillStyle = PX_C.ball; g.beginPath(); g.arc(500, y - 12, 13, 0, Math.PI * 2); g.fill(); txt('réel', 522, y - 4, F(500, 24), PX_C.dim);
+  y += 40;
+  let dans = 0, tot = 0;
+  ST.forEach(([k, lib, fm], r) => {
+    y += r ? 84 : 56; txt(lib.toUpperCase(), 64, y, F(700, 30, 'c'), PX_C.dim);
+    [0, 1].forEach(i => {
+      y += 72;
+      const p_ = prev(i, k), r_ = +X.R.feuille[i][k], f_ = four(i, k);
+      const lo = Math.min(p_, r_, f_ ? f_[0] : p_) , hi = Math.max(p_, r_, f_ ? f_[1] : p_);
+      const a = k.endsWith('_pct') ? Math.max(0, lo - 8) : Math.max(0, lo - 2), b = k.endsWith('_pct') ? Math.min(100, hi + 8) : hi + 2;
+      const x0 = 330, w = PX_W - 64 - x0, X_ = v => x0 + w * (v - a) / Math.max(1e-6, b - a);
+      txt(X.N[i], 64, y + 8, T.ajuste(X.N[i], 600, 30, '', 0, 250), col[i]);
+      rect(x0, y - 6, w, 12, 6, 'rgba(255,255,255,.06)');
+      if (f_) rect(X_(f_[0]), y - 8, Math.max(12, X_(f_[1]) - X_(f_[0])), 16, 8, 'rgba(255,255,255,.16)');
+      g.fillStyle = PX_C.ink; g.beginPath(); g.arc(X_(p_), y, 9, 0, Math.PI * 2); g.fill();
+      g.fillStyle = PX_C.ball; g.beginPath(); g.arc(X_(r_), y, 13, 0, Math.PI * 2); g.fill();
+      txt(`${fm(p_)} → ${fm(r_)}`, PX_W - 64, y - 24, F(600, 24), PX_C.dim, 'right');
+      if (f_) { tot++; if (r_ >= f_[0] && r_ <= f_[1]) dans++; }
+    });
+  });
+  if (tot) { y += 120; const l = `${dans} statistique${dans > 1 ? 's' : ''} sur ${tot} dans la fourchette annoncée`;
+    rect(64, y - 54, PX_W - 128, 86, 20, PX_C.panel); txt(l, PX_W / 2, y, T.ajuste(l, 600, 32, '', 0, PX_W - 170), PX_C.ink, 'center'); }
+  return T.c;
+}
+async function imagesResultatX(m){
+  const Ls = L; L = 'fr';
+  try {
+    try { await Promise.all(['700 80px "Barlow Condensed"', '600 40px Barlow', '500 26px Barlow'].map(f => document.fonts.load(f))); } catch(e){}
+    const X = pxResultatDonnees(m); if (!X) return [];
+    return await Promise.all([pxResultat1(m, X), pxResultat2(m, X)].map((c, i) => new Promise(r => c.toBlob(b => r(b ? new File([b], `resultat-${i + 1}-${m.uid}.png`, {type:'image/png'}) : null), 'image/png'))));
+  } finally { L = Ls; }
 }
 function i18nNom(n){ return court(n); }
 // 12/11/2026 (paquet 249) — TIROIR « POINTS MARQUÉS » : total de points prévu par les simulations, et comment chaque joueur
@@ -4828,7 +4927,7 @@ function rendMdj(){
         <div class="te-fiab-incertitude">${rendFiabilite(m.fiabilite, true)}</div>
         ${rendReussite(m)}
         ${rendCartes(m)}
-        <p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${ADMIN ? '<button type="button" class="btn" id="b-post">📝 Générer le post X · avant match</button><button type="button" class="btn" id="b-analyse-x">🧾 Post X · analyse complète</button><button type="button" class="btn" id="b-images-x">📲 Post X · en images</button>' : ''}<button type="button" class="btn" id="b-analyse-detaillee" aria-expanded="false" aria-controls="te-analyse-detaillee">📊 ${L==='fr' ? 'Analyse détaillée' : 'Detailed analysis'}</button><button type="button" class="btn" id="b-qa" hidden>💬 ${esc(t('qa_titre'))}</button><button type="button" class="btn" id="b-partager">📤 ${esc(t('partager'))}</button>${utc(m.debut).getTime() <= Date.now() ? `<button type="button" class="btn" id="b-resume-match" aria-expanded="false" aria-controls="te-resume-match">🏁 ${esc(t('rs_bouton'))}</button>` : ''}${ADMIN && utc(m.debut).getTime() <= Date.now() ? '<button type="button" class="btn" id="b-post-res">🏁 Générer le post X · résultat</button>' : ''}${(VIDEO_ICI || ADMIN) ? '<button type="button" class="btn" id="b-video">🎬 Générer la vidéo</button>' : ''}${(VIDEO_ICI || ADMIN) && !/ITF/i.test(m.circuit || '') && utc(m.debut).getTime() <= Date.now() - 3 * 3600e3 ? '<button type="button" class="btn" id="b-resume">🎞️ Résumé 3D du match</button>' : ''}</p>
+        <p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${ADMIN ? '<button type="button" class="btn" id="b-post">📝 Générer le post X · avant match</button><button type="button" class="btn" id="b-analyse-x">🧾 Post X · analyse complète</button><button type="button" class="btn" id="b-images-x">📲 Post X · en images</button>' : ''}<button type="button" class="btn" id="b-analyse-detaillee" aria-expanded="false" aria-controls="te-analyse-detaillee">📊 ${L==='fr' ? 'Analyse détaillée' : 'Detailed analysis'}</button><button type="button" class="btn" id="b-qa" hidden>💬 ${esc(t('qa_titre'))}</button><button type="button" class="btn" id="b-partager">📤 ${esc(t('partager'))}</button>${utc(m.debut).getTime() <= Date.now() ? `<button type="button" class="btn" id="b-resume-match" aria-expanded="false" aria-controls="te-resume-match">🏁 ${esc(t('rs_bouton'))}</button>` : ''}${ADMIN && utc(m.debut).getTime() <= Date.now() ? '<button type="button" class="btn" id="b-post-res">🏁 Générer le post X · résultat</button><button type="button" class="btn" id="b-images-res">📲 Résultat X · en images</button>' : ''}${(VIDEO_ICI || ADMIN) ? '<button type="button" class="btn" id="b-video">🎬 Générer la vidéo</button>' : ''}${(VIDEO_ICI || ADMIN) && !/ITF/i.test(m.circuit || '') && utc(m.debut).getTime() <= Date.now() - 3 * 3600e3 ? '<button type="button" class="btn" id="b-resume">🎞️ Résumé 3D du match</button>' : ''}</p>
         <section id="te-analyse-detaillee" class="te-analyse-detaillee" hidden aria-live="polite"></section>
         <section id="te-resume-match" hidden aria-live="polite" style="margin-top:10px"></section>
         <div id="video-zone" hidden style="margin-top:8px"><p class="ligne" style="gap:8px;justify-content:flex-start;flex-wrap:wrap;align-items:center"><input id="video-cle" type="password" autocomplete="off" placeholder="Clé privée" aria-label="Clé privée" style="flex:1;min-width:160px;background:rgba(var(--wv),.04);color:inherit;border:1px solid var(--line2);border-radius:999px;padding:9px 14px;font:inherit"><button type="button" class="btn" id="video-ok">Lancer</button></p></div>
@@ -4892,6 +4991,7 @@ function rendMdj(){
   const bPostRes = document.getElementById('b-post-res'); if (bPostRes) bPostRes.onclick = () => ouvrirPost(m, 'resultat');
   const bAna = document.getElementById('b-analyse-x'); if (bAna) bAna.onclick = () => ouvrirPost(m, 'analyse');
   const bImg = document.getElementById('b-images-x'); if (bImg) bImg.onclick = () => { bImg.disabled = true; ouvrirPostImages(m).finally(() => { bImg.disabled = false; }); };   // 645
+  const bImgR = document.getElementById('b-images-res'); if (bImgR) bImgR.onclick = () => { bImgR.disabled = true; ouvrirPostImages(m, true).finally(() => { bImgR.disabled = false; }); };   // 651
   brancherQuestion(m);
   brancherVideo(m);
   tiroirsFiche(m);
