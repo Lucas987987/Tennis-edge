@@ -19,8 +19,10 @@ type, du même circuit, annoncés dans la même tranche de 5 points (au moins 10
     l'algo et de la probabilité Pinnacle sans marge.
   NOMBRE DE JEUX : « plus de » ou « moins de » X,5 jeux (lignes de l'algo, distribution exacte des scores), réussite
     mesurée sur le journal figé des lignes (simulateur/journal_pronostics/lignes_algo_v1.jsonl) ; cote juste 1,50–2,00.
-  ACES : « plus de » ou « moins de » X,5 aces dans le match (feuille prévue et fourchette 8 sur 10 de la simulation,
-    loi binomiale négative), réussite mesurée sur les fiches figées passées et les aces réels ; cote juste 1,50–2,00.
+  ACES : « plus de » ou « moins de » X,5 aces dans le match, réussite mesurée sur les fiches figées passées et les aces
+    réels ; cote juste 1,50–2,00. 03/12/2026 (paquet 648, Lucas : « il faut mettre à jour la sélection privée ») : le %
+    est la part des 20 000 simulations au-dessus de la ligne (stats_plus, compté comme les jeux) ; la loi binomiale
+    négative (feuille prévue et fourchette 8 sur 10) ne sert plus que pour un match ou une fiche passée qui ne l'a pas.
   COMBINÉ : deux ou trois paris de matchs différents, chacun à au moins 70 % de réussite mesurée, dont le produit donne
     la cote juste la plus proche de 2,00 (entre 1,85 et 2,30) ; à écart égal, le moins de paris.
 VARIANTE « ALGO SOUS PINNACLE » (01/12/2026, paquet 606, Lucas : « oui, ajoute en privé ») — RÈGLE FIGÉE AVANT TOUT
@@ -156,7 +158,7 @@ def apprendre(racine, resultats):
                 continue
             reel = fe[0]['aces'] + fe[1]['aces']
             for L in lignes_aces(loi[0]):
-                p = p_plus(loi, L)
+                p = p_aces(d.get('aces_plus'), loi, L)                   # 648 : compté dans les simulations si figé
                 R.ajouter('aces', x[0]['circuit'], p, reel > L)
                 R.ajouter('aces', x[0]['circuit'], 1 - p, reel < L)
     return R
@@ -188,6 +190,16 @@ def p_plus(loi, L):
         cdf += math.exp(math.lgamma(k + r) - math.lgamma(r) - math.lgamma(k + 1) + r * math.log(q) + k * math.log(1 - q))
         k += 1
     return min(max(1 - cdf, 1e-6), 1 - 1e-6)
+
+
+def p_aces(survie, loi, L):
+    """648 — P(total d'aces > L) : la part des simulations (survie[n] = P(total > n), vitrine.stats_plus) si on l'a,
+    sinon la binomiale négative. L = X,5 : P(total > X,5) = P(total > X) = survie[X]."""
+    if isinstance(survie, list) and survie:
+        n = int(math.floor(L))
+        p = 1.0 if n < 0 else (survie[n] if n < len(survie) else 0.0)
+        return min(max(float(p), 1e-6), 1 - 1e-6)
+    return p_plus(loi, L)
 
 
 def lignes_aces(mu):
@@ -324,8 +336,9 @@ def candidats_aces(M, R, filtre=dans_bande):
         if not loi:
             continue
         best = None
+        sv = ((m.get('stats_plus') or {}).get('aces') or {}).get('match')     # 648 : compté dans les simulations
         for L in lignes_aces(loi[0]):
-            p = p_plus(loi, L)
+            p = p_aces(sv, loi, L)
             for sens, pp in (('plus', p), ('moins', 1 - p)):
                 mes = R.mesuree('aces', m['circuit'], pp)
                 if mes and filtre(mes[0]) and (not best or mes[0] > best['reussite']):
@@ -333,6 +346,7 @@ def candidats_aces(M, R, filtre=dans_bande):
         if best:
             best['score'] = best['reussite']
             best['aces_prevus'] = round(loi[0], 1)
+            best['source_aces'] = 'simulations' if isinstance(sv, list) and sv else 'loi'   # 648
             out.append(best)
     return sorted(out, key=lambda x: -x['score'])
 
