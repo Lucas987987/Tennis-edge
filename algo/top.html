@@ -108,7 +108,9 @@ function sec(k,x){
   if(k==='tb')return x.vd[0]+' – '+x.vd[1];
   if(k==='bs')return x.bp[0]+'/'+x.bp[1]+' · '+x.m+' '+L.m;
   return x.m+' '+L.m;}
-function rendCats(){$('cats').innerHTML=CATS.map(function(k){return '<button type="button" data-k="'+k+'" aria-pressed="'+(k===cat)+'">'+esc(L.c[k][0])+'</button>';}).join('');}
+// 658 : les mêmes icônes que les badges affichés à côté des noms sur le site
+var ICO={aces:'🚀',aces_pm:'🚀',p1:'🎯',js:'🛡️',ret:'🧲',bs:'🧱',breaks_pm:'⚡',victoires:'🏆',pct_v:'📈',tb:'🧊'};
+function rendCats(){$('cats').innerHTML=CATS.map(function(k){return '<button type="button" data-k="'+k+'" aria-pressed="'+(k===cat)+'">'+(ICO[k]?ICO[k]+' ':'')+esc(L.c[k][0])+'</button>';}).join('');}
 function rend(){
   [].forEach.call(document.querySelectorAll('#circuits button'),function(b){b.setAttribute('aria-selected',String(b.dataset.c===circ));b.textContent=L.circuit[b.dataset.c];});
   [].forEach.call(document.querySelectorAll('#cats button'),function(b){b.setAttribute('aria-pressed',String(b.dataset.k===cat));});

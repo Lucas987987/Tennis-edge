@@ -127,6 +127,7 @@ html[data-theme="light"] .menu-regl{box-shadow:0 14px 40px rgba(40,20,120,.16)}
 .menu-sp a[hidden]{display:none}
 /* 657 (Lucas : « fais le 2 ») — en-tête sur deux lignes au téléphone : ⚙️ passe dans le Menu, l'Arena en libellé court */
 .menu-sp .mn-regl{display:none;width:100%;text-align:left;border:0;background:none;font:inherit;font-weight:600;color:var(--ink);padding:11px 12px;border-radius:10px;cursor:pointer}
+.tj{margin-left:5px;font-size:.78em;letter-spacing:1px;white-space:nowrap;cursor:help}.tj small{font-size:.8em;color:var(--dim);margin-left:2px}.tops-f{margin:10px 0 0;font-size:.84rem;line-height:1.55;color:var(--dim)}.tops-f a{color:var(--p1);text-decoration:none;white-space:nowrap}.tops-f b{color:var(--ink)}   /* 658 */
 .pli{margin:12px 0 0}.pli>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:12px 14px;border:1px solid var(--line2);border-radius:14px;background:rgba(var(--wv),.04);font-weight:700;color:var(--p1);min-height:48px}.pli>summary::-webkit-details-marker{display:none}.pli>summary:after{content:"▸";margin-left:auto;transition:transform .15s}.pli[open]>summary:after{transform:rotate(90deg)}.pli[open]>summary{margin-bottom:12px}   /* 657 */
 .menu-sp .mn-regl:hover,.menu-sp .mn-regl:focus-visible{background:var(--bg2)}
 .ab-court{display:none}
@@ -225,7 +226,7 @@ html.pe-ouvert,html.pe-ouvert body{overflow:hidden}
 .fiab-bloc{display:flex;align-items:center;gap:10px;max-width:100%}.fiab-lab{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
 @media (max-width:560px){.fiab-bloc{flex-direction:column;align-items:flex-start;gap:4px}.fiab-lab{padding-left:4px}}.fiab-filtre{max-width:100%;overflow-x:auto;scrollbar-width:none;width:max-content}.fiab-filtre button{white-space:nowrap}
 .circuits button,.fiab-filtre button{min-height:44px;min-width:44px}
-.seg.statuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;margin:0 0 12px}.seg.statuts button{min-height:46px;font-weight:700;padding:6px 4px}   /* 634 */
+.seg.statuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;margin:0 0 12px}.seg.statuts button{min-height:46px;font-weight:700;padding:6px 3px;line-height:1.15;font-size:.88rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.seg.statuts button small{font-size:.8rem;font-weight:600;opacity:.8}   /* 634 */
 .seg.statuts button[data-statut="live"] .n-live{color:#ff4d5e}.list li.jour-l{padding:14px 14px 6px;font-size:.82rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);border-top:0;background:none}
 .badge.offert{background:rgba(212,255,58,.18);color:inherit}
 #mdj-zone:empty{min-height:245px}@media (min-width:761px){#mdj-zone:empty{min-height:1000px}}   /* 656 : place du match du jour réservée avant les données (CLS) */
@@ -968,7 +969,8 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
     <p class="sub" data-t="liste_sous">Choisis une affiche pour ouvrir ses sets, scores, statistiques et sa simulation de 20 000 tirages. Heure de ton appareil.</p>
     <!-- 634 (Lucas, retour d'un utilisateur : « on ne trouve pas les matchs futurs ») : trois onglets clairs -->
     <div class="seg statuts" role="tablist" data-t-aria="statut_label">
-      <button type="button" role="tab" data-statut="venir" aria-selected="true"></button>
+      <button type="button" role="tab" data-statut="auj" aria-selected="true"></button>   <!-- 659 : aujourd'hui à part -->
+      <button type="button" role="tab" data-statut="venir" aria-selected="false"></button>
       <button type="button" role="tab" data-statut="live" aria-selected="false"></button>
       <button type="button" role="tab" data-statut="fini" aria-selected="false"></button>
     </div>
@@ -1341,7 +1343,7 @@ const T = {
   ry_p_jours:(n)=>`${n} a souvent des jours sans : résultat plus incertain`,
   aces:'Aces', df:'Doubles fautes', breaks:'Breaks réussis', prem:'1res balles (%)', jsg:'Jeux de service gagnés (%)',
   liste_titre:'Tous les matchs', liste_sous:"Choisis une affiche pour ouvrir ses sets, scores, statistiques et sa simulation de 20 000 tirages. Heure de ton appareil.",
-  statut_label:'Matchs à venir, en direct ou terminés', st_venir:n=>`À venir (${n})`, st_live:n=>`En direct (${n})`, st_fini:n=>`Terminés (${n})`,   // 634
+  statut_label:'Matchs à venir, en direct ou terminés', st_auj:n=>`Aujourd’hui (${n})`, st_venir:n=>`À venir (${n})`, vide_auj:'Plus de match à venir aujourd’hui : les suivants sont dans « À venir ».', st_live:n=>`En direct (${n})`, st_fini:n=>`Terminés (${n})`,   // 634
   jour_auj:'Aujourd’hui', jour_dem:'Demain', vide_venir:'Aucun match à venir pour le moment : les matchs de demain arrivent dans la journée.',
   vide_live:'Aucun match en direct actuellement.', vide_fini:'Aucun match terminé ces derniers jours.', offert:'offert',
   mdj_offert:'🎁 Aussi offert aujourd’hui',   // 642
@@ -1796,7 +1798,7 @@ const T = {
   ry_p_jours:(n)=>`${n} often has off days: a less predictable result`,
   aces:'Aces', df:'Double faults', breaks:'Breaks of serve', prem:'1st serves in (%)', jsg:'Service games won (%)',
   liste_titre:'All matches', liste_sous:'Pick a matchup to open its sets, scores, stats and 20,000-run simulation. Times in your device\'s time zone.',
-  statut_label:'Upcoming, live or finished matches', st_venir:n=>`Upcoming (${n})`, st_live:n=>`Live (${n})`, st_fini:n=>`Finished (${n})`,   // 634
+  statut_label:'Upcoming, live or finished matches', st_auj:n=>`Today (${n})`, st_venir:n=>`Upcoming (${n})`, vide_auj:'No more matches today: the next ones are under “Upcoming”.', st_live:n=>`Live (${n})`, st_fini:n=>`Finished (${n})`,   // 634
   jour_auj:'Today', jour_dem:'Tomorrow', vide_venir:'No upcoming match yet: tomorrow\'s matches arrive during the day.',
   vide_live:'No live matches at the moment.', vide_fini:'No finished match in the last few days.', offert:'free',
   mdj_offert:'🎁 Also free today',   // 642
@@ -4566,7 +4568,7 @@ let D = null, nRes = 12, circBilan = 'TOUS', nListe = 30, borne = null, topBilan
 let JETON_BORNE = 0;                                                // 573 : borne montée après le premier affichage
 let selectionId = null, circuit = 'TOUS', recherche = '', fiabNiv = 'TOUS';
 // 634 : onglet de la liste (à venir, en direct, terminés) ; match du jour replié en carte sur téléphone tant qu'on ne l'ouvre pas
-let statutListe = 'venir', mdjDeplie = false;
+let statutListe = 'auj', statutChoisi = false, mdjDeplie = false;   // 659 : « Aujourd'hui » d'abord
 const ECRAN_ETROIT = () => !!(window.matchMedia && window.matchMedia('(max-width: 760px)').matches);
 function boutonSon(){
   const b = document.getElementById('b-son'), on = Bruit.actif;
@@ -5137,8 +5139,8 @@ function rendMdj(){
   // joueurs, leurs %, « Lancer la simulation » et « Fiche complète ». La liste des matchs arrive ainsi au premier écran.
   if (estJour && !mdjDeplie && !demande && ECRAN_ETROIT() && m.p_home != null){
     zone.innerHTML = `<div class="panel mdj-compact"><p class="ctx">${esc(m.tournoi)} · ${esc(SURF[L][m.surface]||m.surface||'')} · ${esc(jourCourt(m.debut))} ${esc(heure(m.debut))}</p>
-      <div class="ligne l1"><span>${esc(m.home)}</span><b>${pc0(m.p_home)}</b></div><div class="tir" aria-hidden="true"><i style="width:${(m.p_home*100).toFixed(1)}%"></i></div>
-      <div class="ligne l2"><span>${esc(m.away)}</span><b>${pc0(1-m.p_home)}</b></div>
+      <div class="ligne l1"><span>${esc(m.home)}${badgesTop(m.home)}</span><b>${pc0(m.p_home)}</b></div><div class="tir" aria-hidden="true"><i style="width:${(m.p_home*100).toFixed(1)}%"></i></div>
+      <div class="ligne l2"><span>${esc(m.away)}${badgesTop(m.away)}</span><b>${pc0(1-m.p_home)}</b></div>
       <div class="actions"><button type="button" class="btn go" data-mdjc="sim">${esc(t('mdjc_sim'))}</button><button type="button" class="btn" data-mdjc="fiche">${esc(t('mdjc_fiche'))}</button></div></div>
       <div class="panel live-match" data-live-match="${esc(m.uid)}" hidden></div>`;
     return;
@@ -5159,9 +5161,10 @@ function rendMdj(){
     <div class="fiche">
       <div class="panel duelx">
         <p class="ctx">${esc(m.tournoi)} · ${esc(SURF[L][m.surface]||m.surface||'')} · ${esc(jourCourt(m.debut))} ${esc(heure(m.debut))}${etoile('match', m.uid, `${m.home} – ${m.away}`)}</p>
-        <div class="ligne l1"><span class="nm-w"><span class="nm" data-joueur="${esc(m.home)}">${esc(m.home)}</span>${etoile('joueur', m.home, m.home)}</span><span class="pc">${pc0(p)}</span></div>
+        <div class="ligne l1"><span class="nm-w"><span class="nm" data-joueur="${esc(m.home)}">${esc(m.home)}</span>${badgesTop(m.home)}${etoile('joueur', m.home, m.home)}</span><span class="pc">${pc0(p)}</span></div>
         <div class="tir" aria-hidden="true"><i style="width:${(p*100).toFixed(1)}%"></i></div>
-        <div class="ligne l2"><span class="nm-w"><span class="nm" data-joueur="${esc(m.away)}">${esc(m.away)}</span>${etoile('joueur', m.away, m.away)}</span><span class="pc">${pc0(1-p)}</span></div>
+        <div class="ligne l2"><span class="nm-w"><span class="nm" data-joueur="${esc(m.away)}">${esc(m.away)}</span>${badgesTop(m.away)}${etoile('joueur', m.away, m.away)}</span><span class="pc">${pc0(1-p)}</span></div>
+        ${ligneTopsFiche(m)}
         <div class="ligne" style="margin-top:8px"><span class="cj">${esc(t('cote_juste'))} ${odds(m.cotes_justes[0])}</span><span class="cj">${esc(t('cote_juste'))} ${odds(m.cotes_justes[1])}</span></div>
 
         ${Array.isArray(m.fourchette) ? `<p class="evol" title="${esc(t('fourchette_aide'))}">${esc(t('fourchette', court(m.home), pc0(m.fourchette[0]), pc0(m.fourchette[1])))}</p>` : ''}
@@ -9503,13 +9506,59 @@ function demarrerLive(){
   document.addEventListener('visibilitychange', ()=>{ if (document.hidden) fermerFlux(); else { ouvrirFlux(); chargerLive(); chargerTermines(); } });
 }
 // 23/11/2026 (paquet 377) — match réservé à l'accès Plus : l'affiche seulement, aucun pourcentage
+// 03/12/2026 (paquet 658, Lucas : « les joueurs(ses) qui font partie d'un top 15 aient des petits logos à côté de leurs
+// noms ») — BADGES DES TOPS DE LA SAISON (tops.json, page /top) : une petite icône par type de top où le joueur est dans
+// les 15 premiers (meilleur rang d'abord, 3 icônes au plus), le détail au survol et en clair sous les noms de la fiche.
+// Seulement les tops « flatteurs » : ni aces reçus, ni doubles fautes. Descriptif : ne change pas le %.
+const TOPS_ICO = { aces:'🚀', aces_pm:'🚀', p1:'🎯', js:'🛡️', ret:'🧲', bs:'🧱', breaks_pm:'⚡', victoires:'🏆', pct_v:'📈', tb:'🧊' };
+const TOPS_LIB = { fr:{ aces:'le plus d’aces', aces_pm:'aces par match', p1:'points gagnés derrière la 1re balle', js:'jeux de service gagnés', ret:'points gagnés au retour',
+  bs:'balles de break sauvées', breaks_pm:'breaks par match', victoires:'le plus de victoires', pct_v:'% de victoires', tb:'tie-breaks gagnés' },
+  en:{ aces:'most aces', aces_pm:'aces per match', p1:'1st-serve points won', js:'service games won', ret:'return points won',
+  bs:'break points saved', breaks_pm:'breaks per match', victoires:'most wins', pct_v:'win %', tb:'tie-breaks won' } };
+const TOPS_CIRC = { ATP:'ATP', WTA:'WTA', CH:'Challenger' };
+const TOPS_COURT = { fr:{ aces:'aces', aces_pm:'aces/match', p1:'1re balle', js:'jeux de service', ret:'retour', bs:'balles de break sauvées', breaks_pm:'breaks/match',
+  victoires:'victoires', pct_v:'% de victoires', tb:'tie-breaks' }, en:{ aces:'aces', aces_pm:'aces/match', p1:'1st serve', js:'service games', ret:'return',
+  bs:'break points saved', breaks_pm:'breaks/match', victoires:'wins', pct_v:'win %', tb:'tie-breaks' } };
+let TOPS_J = null, TOPS_DEM = false, TOPS_SAISON = null;
+function cleTop(n){ return String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ').trim(); }
+function chargerTops(){
+  if (TOPS_DEM) return; TOPS_DEM = true;
+  fetch('tops.json', { cache:'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+    const J = {};
+    if (d && d.circuits) for (const [c, x] of Object.entries(d.circuits)) for (const [k, Lg] of Object.entries(x.tops || {})) {
+      if (!TOPS_ICO[k]) continue;
+      Lg.forEach((p_, i) => { const cle = cleTop(p_.nom); if (cle) (J[cle] = J[cle] || []).push({ c, k, r: i + 1 }); });
+    }
+    TOPS_J = J; TOPS_SAISON = d && d.saison; remplirTops();
+  }).catch(() => { TOPS_J = {}; remplirTops(); });
+}
+function topsDe(nom){ return ((TOPS_J && TOPS_J[cleTop(nom)]) || []).slice().sort((a, b) => a.r - b.r); }
+function libTop(x){ return L === 'fr' ? `${x.r}${x.r === 1 ? 'er' : 'e'} ${TOPS_CIRC[x.c]} · ${TOPS_LIB.fr[x.k]}` : `#${x.r} ${TOPS_CIRC[x.c]} · ${TOPS_LIB.en[x.k]}`; }
+function badgesTop(nom){
+  if (!TOPS_J) return `<span class="tj" data-tj="${esc(nom)}"></span>`;
+  const T_ = topsDe(nom); if (!T_.length) return '';
+  const ics = []; T_.forEach(x => { if (!ics.includes(TOPS_ICO[x.k])) ics.push(TOPS_ICO[x.k]); });
+  const titre = (L === 'fr' ? 'Top 15 de la saison : ' : 'Season top 15: ') + T_.map(libTop).join(' · ');
+  return `<span class="tj" title="${esc(titre)}" role="img" aria-label="${esc(titre)}">${ics.slice(0, 3).join('')}${ics.length > 3 ? `<small>+${ics.length - 3}</small>` : ''}</span>`;
+}
+function ligneTopsFiche(m){
+  if (!TOPS_J) return `<p class="tops-f" data-topsf="${esc(m.uid)}" hidden></p>`;
+  const lig = [m.home, m.away].map(n => { const T_ = topsDe(n); if (!T_.length) return '';
+    const rg = x => L === 'fr' ? `${x.r}${x.r === 1 ? 'er' : 'e'}` : `#${x.r}`;
+    return `<span><b>${esc(court(n))}</b> : ${T_.slice(0, 3).map(x => `<a href="/top#${x.c}-${x.k.replace('_', '-')}" title="${esc(libTop(x))}">${TOPS_ICO[x.k]} ${esc(rg(x))} ${esc(TOPS_COURT[L][x.k])}${x.c !== m.circuit ? ' ' + esc(TOPS_CIRC[x.c]) : ''}</a>`).join(' · ')}${T_.length > 3 ? ` · +${T_.length - 3}` : ''}</span>`; }).filter(Boolean);
+  return lig.length ? `<p class="tops-f">🏆 ${esc(L === 'fr' ? `Top 15 de la saison${TOPS_SAISON ? ' ' + TOPS_SAISON : ''}` : `${TOPS_SAISON ? TOPS_SAISON + ' ' : ''}season top 15`)}<br>${lig.join('<br>')}</p>` : '';
+}
+function remplirTops(){
+  document.querySelectorAll('[data-tj]').forEach(el => { el.outerHTML = badgesTop(el.dataset.tj); });
+  document.querySelectorAll('[data-topsf]').forEach(el => { const m = ((D && D.matchs) || []).find(x => x.uid === el.dataset.topsf); el.outerHTML = m ? ligneTopsFiche(m) : ''; });
+}
 function ligneVerrou(m){
   const selection = m.uid === selectionId;
   return `<li class="${selection?'selectionne':''}${estFavMatch(m)?' fav-l':''}">${etoile('match', m.uid, `${m.home} – ${m.away}`, 'fav-m')}<a class="match-open" href="#match=${encodeURIComponent(m.uid)}" data-uid="${esc(m.uid)}" data-circuit="${esc(m.circuit)}" aria-current="${selection?'true':'false'}">
       <span class="time">${quand(m.debut)}</span><span>
       <span class="tour">${esc(m.tournoi)} · ${esc(SURF[L][m.surface]||m.surface||'')}</span>
-      <span class="pl a"><span>${favJ(m.home)}${esc(m.home)}</span><b>${m.p_home != null ? pc0(m.p_home) : '🔒'}</b></span>
-      <span class="pl b"><span>${favJ(m.away)}${esc(m.away)}</span><b>${m.p_home != null ? pc0(1 - m.p_home) : ''}</b></span>
+      <span class="pl a"><span>${favJ(m.home)}${esc(m.home)}${badgesTop(m.home)}</span><b>${m.p_home != null ? pc0(m.p_home) : '🔒'}</b></span>
+      <span class="pl b"><span>${favJ(m.away)}${esc(m.away)}${badgesTop(m.away)}</span><b>${m.p_home != null ? pc0(1 - m.p_home) : ''}</b></span>
       <span class="live-l" data-live="${esc(m.uid)}"></span>
       <span class="meta"><span class="verrou-b">🔒 Plus</span><span class="ouvrir">${esc(t('verrou_titre'))}</span></span>
     </span></a></li>`;
@@ -9543,13 +9592,18 @@ function rendListe(){
   const rang = (L_) => L_.map((m, i) => [m, i]).sort((a, b) => (estFavMatch(b[0]) - estFavMatch(a[0])) || (estOffert(b[0]) - estOffert(a[0])) || (a[1] - b[1])).map(x => x[0]);
   const direct = tous.filter(enDirect), aVenir = tous.filter(m => !estTermine(m) && !enDirect(m));
   const termines = tous.filter(estTermine).sort((a,b) => utc(b.debut) - utc(a.debut));
-  const nb = { venir: aVenir.length, live: direct.length, fini: termines.length };
+  // 659 (Lucas : « gagner de la place : Aujourd'hui pour les matchs du jour, À venir pour le reste ») — quatre onglets ;
+  // « Aujourd'hui » s'ouvre par défaut, « À venir » s'il n'y a plus de match aujourd'hui (tant que le visiteur n'a pas choisi)
+  const auj = new Date().toDateString(), duJour = aVenir.filter(m => utc(m.debut).toDateString() === auj), apres = aVenir.filter(m => utc(m.debut).toDateString() !== auj);
+  if (!statutChoisi && statutListe === 'auj' && !duJour.length && apres.length) statutListe = 'venir';
+  const nb = { auj: duJour.length, venir: apres.length, live: direct.length, fini: termines.length };
   document.querySelectorAll('.statuts [data-statut]').forEach(b => { const k = b.dataset.statut;
-    b.innerHTML = (k === 'live' && nb.live ? '<span class="n-live">●</span> ' : '') + esc(t('st_' + k, nb[k]));
+    const lib = t('st_' + k, nb[k]), i_ = lib.lastIndexOf(' (');                // 659 : le nom, et le nombre dessous
+    b.innerHTML = `<span>${k === 'live' && nb.live ? '<span class="n-live">●</span> ' : ''}${esc(i_ > 0 ? lib.slice(0, i_) : lib)}</span>${i_ > 0 ? `<small>${esc(lib.slice(i_ + 2, -1))}</small>` : ''}`;
     b.setAttribute('aria-selected', String(k === statutListe)); });
   const jourDe = m => utc(m.debut).toDateString();
-  const enCours = statutListe === 'fini' ? termines : statutListe === 'live' ? rang(direct)
-    : [...new Set(aVenir.map(jourDe))].flatMap(j => rang(aVenir.filter(m => jourDe(m) === j)));
+  const enCours = statutListe === 'fini' ? termines : statutListe === 'live' ? rang(direct) : statutListe === 'auj' ? rang(duJour)
+    : [...new Set(apres.map(jourDe))].flatMap(j => rang(apres.filter(m => jourDe(m) === j)));
   const visibles = enCours.slice(0,nListe);
   const libJour = j => { const d = new Date(j), a = new Date(), dm = new Date(); dm.setDate(a.getDate() + 1);
     return d.toDateString() === a.toDateString() ? t('jour_auj') : d.toDateString() === dm.toDateString() ? t('jour_dem')
@@ -9569,8 +9623,8 @@ function rendListe(){
     return `<li class="${star?'star ':''}${selection?'selectionne':''}${estFavMatch(m)?' fav-l':''}">${etoile('match', m.uid, `${m.home} – ${m.away}`, 'fav-m')}<a class="match-open" href="${m.uid===mdj?'#':'#match='+encodeURIComponent(m.uid)}" data-uid="${esc(m.uid)}" data-circuit="${esc(m.circuit)}" aria-current="${selection?'true':'false'}" aria-label="${esc(t('voir_simulation'))} ${esc(m.home)} – ${esc(m.away)}">
       <span class="time">${quand(m.debut)}</span><span>
       <span class="tour">${esc(m.tournoi)} · ${esc(SURF[L][m.surface]||m.surface||'')}${star ? `<span class="badge">${esc(L==='fr'?'du jour':'of the day')}</span>` : estOffert(m) ? `<span class="badge offert">${esc(t('offert'))}</span>` : ''}${p == null ? '' : badgeTop(p)}</span>
-      <span class="pl a"><span>${favJ(m.home)}${esc(m.home)}</span><b>${pc0(p)}</b></span>
-      <span class="pl b"><span>${favJ(m.away)}${esc(m.away)}</span><b>${pc0(1-p)}</b></span>
+      <span class="pl a"><span>${favJ(m.home)}${esc(m.home)}${badgesTop(m.home)}</span><b>${pc0(p)}</b></span>
+      <span class="pl b"><span>${favJ(m.away)}${esc(m.away)}${badgesTop(m.away)}</span><b>${pc0(1-p)}</b></span>
       <span class="mini" aria-hidden="true"><i style="width:${(p*100).toFixed(1)}%"></i></span>
       <span class="live-l" data-live="${esc(m.uid)}"></span>
       <span class="meta"><span>${esc(t('cote_juste'))} ${odds(m.cotes_justes[0])} / ${odds(m.cotes_justes[1])}</span><span class="ouvrir">${esc(selection ? t('simulation_affichee') : t('voir_simulation'))}</span></span>
@@ -9581,7 +9635,7 @@ function rendListe(){
     if (statutListe === 'venir' && jourDe(m) !== dernierJour) { dernierJour = jourDe(m); h = `<li class="jour-l">${esc(libJour(dernierJour))}</li>`; }
     return h + ligneMatch(m); };
   ul.innerHTML = notePlus + (visibles.length ? visibles.map(avecJours).join('')
-    : `<li class="empty" style="display:block">${esc(t(statutListe === 'live' ? 'vide_live' : statutListe === 'fini' ? 'vide_fini' : 'vide_venir'))}</li>`);
+    : `<li class="empty" style="display:block">${esc(t(statutListe === 'live' ? 'vide_live' : statutListe === 'fini' ? 'vide_fini' : statutListe === 'auj' ? 'vide_auj' : 'vide_venir'))}</li>`);
   const more = document.getElementById('liste-more');
   more.hidden = visibles.length >= enCours.length;
   more.textContent = t('voir_matchs',Math.min(30,enCours.length-visibles.length));
@@ -10185,7 +10239,7 @@ document.querySelectorAll('.circuits button').forEach(b=>b.addEventListener('cli
 }));
 // 634 : onglets À venir / En direct / Terminés
 document.querySelectorAll('.statuts [data-statut]').forEach(b=>b.addEventListener('click',()=>{
-  statutListe=b.dataset.statut; nListe=30; rendListe(); stat('onglet_' + statutListe);
+  statutListe=b.dataset.statut; statutChoisi=true; nListe=30; rendListe(); stat('onglet_' + statutListe);
 }));
 window.addEventListener('hashchange',()=>{
   if (!D || Q.get('carte') || Q.get('video') || Q.get('bilan') || Q.get('semaine') || Q.get('projections')) return;
@@ -11134,7 +11188,7 @@ const lireJson = f => fetch(f + '?v=' + CLE_DONNEES).then(r => { if (!r.ok) thro
 (MODE_IMAGE ? lireJson('donnees.json') : ((window.__SITE0 && window.__SITE0.p) || lireJson('site.json')).catch(() => lireJson('donnees.json'))).then(d=>{
   D = d;
   selectionId = matchDemande() || (D.match_du_jour && D.match_du_jour.uid);
-  if (Q.get('semaine')) modeSemaine(); else if (Q.get('bilan')) modeBilan(); else if (Q.get('projections')) modeProjections(); else if (Q.get('carte')) modeCarte(); else if (Q.get('video')) modeVideo(); else { rendTout(); vitesseAccueil(); demarrerLive(); chargerPlus(); ouvrirLegal(); }
+  if (Q.get('semaine')) modeSemaine(); else if (Q.get('bilan')) modeBilan(); else if (Q.get('projections')) modeProjections(); else if (Q.get('carte')) modeCarte(); else if (Q.get('video')) modeVideo(); else { chargerTops(); rendTout(); vitesseAccueil(); demarrerLive(); chargerPlus(); ouvrirLegal(); }
 }).catch(()=>{ document.getElementById('mdj-zone').innerHTML = '<div class="panel empty">Données indisponibles / Data unavailable.</div>'; });
 })();
 </script>
