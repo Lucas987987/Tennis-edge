@@ -339,6 +339,40 @@ def graine(texte):
     return int(hashlib.sha256(str(texte).encode('utf-8')).hexdigest()[:12], 16)
 
 
+# 03/12/2026 (paquet 646, Lucas : « fais le 3 pour les stats ») — « Demande à l'algo » : plus de n aces, doubles fautes,
+# breaks (par joueur et dans le match), COMPTÉS dans les simulations, comme les jeux. survie(v)[n] = part des
+# simulations où la statistique dépasse n (n = 0, 1, …), coupée quand elle passe sous 0,05 %.
+CLES_PLUS_DE = ('aces', 'doubles_fautes', 'breaks')
+
+
+def survie(v, p_min=0.0005):
+    v = [int(round(x)) for x in v if x is not None]
+    if not v:
+        return None
+    N, c = len(v), {}
+    for x in v:
+        c[x] = c.get(x, 0) + 1
+    out, reste = [], N
+    for n in range(0, max(v) + 1):
+        reste -= c.get(n, 0)
+        p = reste / N
+        if p < p_min:
+            break
+        out.append(round(p, 4))
+    return out
+
+
+def plus_de(brut):
+    """{statistique: [joueur A, joueur B, match]} des survies, sur les simulations brutes (sc, fa, fb, br, sets)."""
+    out = {}
+    for k in CLES_PLUS_DE:
+        a = [x[1].get(k) for x in brut]
+        b = [x[2].get(k) for x in brut]
+        t = [x + y for x, y in zip(a, b) if x is not None and y is not None]
+        out[k] = [survie(a), survie(b), survie(t)]
+    return out
+
+
 def _quantile(v, q):
     v = sorted(v)
     if not v:
@@ -616,6 +650,7 @@ def simuler(cA, cB, p_victoire, sets_gagnants=2, n=20000, sigma=0.15, cle='', tb
            'scores': [[s, round(c / n, 4)] for s, c in top[:5]],
            'jeux': resume(jeux), 'tiebreak': round(tbs / n, 3),
            'feuille': [{k: elargir(k, resume(F[i][k])) for k in CLES_FEUILLE} for i in (0, 1)],
+           'plus_de': plus_de(brut),                                       # 646
            'match_type': match_type(brut, traces,
                                     0 if (vA / n if p_victoire is None else p_victoire) >= .5 else 1,
                                     (seuils_forme or seuils_video(circuit)) if sets_gagnants == 2 else None)}

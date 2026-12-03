@@ -29,3 +29,11 @@ def test_admin_seulement_et_regles():
     for mot in ('value', 'pinnacle', 'marché', 'parier', 'mise'):
         assert not re.search(r'\b' + mot + r'\b', b), mot
     assert 'indépendant des cotes' in b and 'gamesetalgo.com' in b
+
+
+def test_case_nombre_modifiable():
+    """645 (Lucas : « ça reste bloqué avec le nombre 21 ») : pas de remise à la valeur par défaut pendant la saisie."""
+    assert "if (!(v >= x.n[0] && v <= x.n[1]) || n.dataset.q !== x.id) n.value = x.n[2];" not in S
+    assert "if (n.dataset.q !== x.id) { n.value = x.n[2]; n.dataset.q = x.id; }" in S
+    assert "n.addEventListener('change', () => { const x = par[q.value]; if (!x || !x.n) return;" in S
+    assert 'id="qa-n" type="number" inputmode="numeric"' in S
