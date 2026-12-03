@@ -1,0 +1,200 @@
+{
+ "genere_le": "2026-12-03T19:42:25+00:00",
+ "paquet": 674,
+ "nature": "étude seule : rien ne change dans l'algo",
+ "regle": "CHAQUE CIRCUIT SEUL (ATP, WTA, Challenger 'CH'), sur les mêmes\npronostics hors échantillon et le même découpage temporel que l'étude d'origine (semaine après semaine) :\n  A. mécanique — la simulation rejouée avec les écarts de forme (aucun paramètre appris : le poids de la simulation\n     est celui de l'algo), jugée sur les seuls matchs du circuit ;\n  B. appris — z = logit p_algo + β·x, β appris sur les seules semaines PRÉCÉDENTES DE CE CIRCUIT (même Newton que\n     l'origine), jugé à partir de la 4e semaine de ce circuit, sur ses seuls matchs.\n  RETENU sur un circuit seulement si : au moins 1 000 matchs jugés ; gain de log loss ≥ 0,001 par match ; plus de\n  2 erreurs types ; même sens dans l'autre sens.\n  ERREUR TYPE : par grappes de semaines (tous les matchs d'une semaine partagent le même β et les mêmes formes).\n  AUTRE SENS : l'apprentissage semaine après semaine n'a pas deux périodes ; on coupe donc les semaines du circuit en\n  deux moitiés (dans le temps). Mécanique : gain > 0 dans chacune des deux moitiés. Appris : β appris sur la 1re\n  moitié jugé sur la 2e, et β appris sur la 2e jugé sur la 1re — les deux β du même signe et un gain > 0 des deux côtés.\n  HONNÊTETÉ : les matchs d'avant le 04/11 ont déjà été regardés par circuit (gains publiés sans erreur type) ; ce\n  rejeu n'est pas une preuve neuve sur ceux-là. L'Elo service / retour qui sert à corriger la forme reste l'outil\n  commun de l'algo (η fixé ailleurs) : seul β est appris ici.\nAucune cote, aucun nom de joueur.",
+ "poids_simulation": 0.2378,
+ "periode": [
+  "2026-08-03",
+  "2026-11-29"
+ ],
+ "resultats": {
+  "ATP": {
+   "matchs": 1184,
+   "decalage_moyen_abs": 0.1296,
+   "mecanique": {
+    "parametre_appris": null,
+    "jugement": {
+     "matchs": 1184,
+     "semaines": 17,
+     "log_loss_algo": 0.60535,
+     "log_loss_avec_forme": 0.60466,
+     "gain": 0.00069,
+     "erreur_type": 0.0026,
+     "erreur_type_sans_grappes": 0.00254,
+     "erreurs_types": 0.27
+    },
+    "autre_sens": {
+     "gain_1re_moitie": 0.00099,
+     "gain_2e_moitie": 0.00035,
+     "matchs": [
+      639,
+      545
+     ]
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain à 2 erreurs types ou moins"
+    ]
+   },
+   "appris": {
+    "beta_final": 0.7255,
+    "beta_toutes_semaines": 0.7377,
+    "jugement": {
+     "matchs": 947,
+     "semaines": 14,
+     "log_loss_algo": 0.59068,
+     "log_loss_avec_forme": 0.59216,
+     "gain": -0.00148,
+     "erreur_type": 0.00241,
+     "erreur_type_sans_grappes": 0.00262,
+     "erreurs_types": -0.61
+    },
+    "autre_sens": {
+     "beta_1re_moitie": 0.7801,
+     "gain_sur_2e_moitie": 0.00128,
+     "erreur_type_2e_moitie": 0.00255,
+     "beta_2e_moitie": 0.6885,
+     "gain_sur_1re_moitie": 0.00164,
+     "erreur_type_1re_moitie": 0.00229,
+     "matchs": [
+      639,
+      545
+     ]
+    },
+    "retenu": false,
+    "raisons": [
+     "moins de 1000 matchs jugés (947)",
+     "gain sous 0,001",
+     "gain à 2 erreurs types ou moins"
+    ]
+   }
+  },
+  "WTA": {
+   "matchs": 1245,
+   "decalage_moyen_abs": 0.1055,
+   "mecanique": {
+    "parametre_appris": null,
+    "jugement": {
+     "matchs": 1245,
+     "semaines": 17,
+     "log_loss_algo": 0.58202,
+     "log_loss_avec_forme": 0.58238,
+     "gain": -0.00035,
+     "erreur_type": 0.00305,
+     "erreur_type_sans_grappes": 0.00226,
+     "erreurs_types": -0.12
+    },
+    "autre_sens": {
+     "gain_1re_moitie": -0.00597,
+     "gain_2e_moitie": 0.00472,
+     "matchs": [
+      591,
+      654
+     ]
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain à 2 erreurs types ou moins",
+     "pas le même sens dans l'autre sens"
+    ]
+   },
+   "appris": {
+    "beta_final": 0.6281,
+    "beta_toutes_semaines": 0.5217,
+    "jugement": {
+     "matchs": 1031,
+     "semaines": 14,
+     "log_loss_algo": 0.58314,
+     "log_loss_avec_forme": 0.5839,
+     "gain": -0.00075,
+     "erreur_type": 0.00152,
+     "erreur_type_sans_grappes": 0.00084,
+     "erreurs_types": -0.5
+    },
+    "autre_sens": {
+     "beta_1re_moitie": -0.5778,
+     "gain_sur_2e_moitie": -0.00388,
+     "erreur_type_2e_moitie": 0.00227,
+     "beta_2e_moitie": 1.545,
+     "gain_sur_1re_moitie": -0.00784,
+     "erreur_type_1re_moitie": 0.0024,
+     "matchs": [
+      591,
+      654
+     ]
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain à 2 erreurs types ou moins",
+     "pas le même sens dans l'autre sens"
+    ]
+   }
+  },
+  "CH": {
+   "matchs": 4234,
+   "decalage_moyen_abs": 0.1184,
+   "mecanique": {
+    "parametre_appris": null,
+    "jugement": {
+     "matchs": 4234,
+     "semaines": 17,
+     "log_loss_algo": 0.62012,
+     "log_loss_avec_forme": 0.62132,
+     "gain": -0.0012,
+     "erreur_type": 0.00109,
+     "erreur_type_sans_grappes": 0.00126,
+     "erreurs_types": -1.11
+    },
+    "autre_sens": {
+     "gain_1re_moitie": -0.00188,
+     "gain_2e_moitie": -0.00068,
+     "matchs": [
+      1836,
+      2398
+     ]
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain à 2 erreurs types ou moins",
+     "pas le même sens dans l'autre sens"
+    ]
+   },
+   "appris": {
+    "beta_final": 0.3226,
+    "beta_toutes_semaines": 0.3947,
+    "jugement": {
+     "matchs": 3579,
+     "semaines": 14,
+     "log_loss_algo": 0.61835,
+     "log_loss_avec_forme": 0.61814,
+     "gain": 0.00021,
+     "erreur_type": 0.00029,
+     "erreur_type_sans_grappes": 0.00039,
+     "erreurs_types": 0.71
+    },
+    "autre_sens": {
+     "beta_1re_moitie": 0.2718,
+     "gain_sur_2e_moitie": 0.00047,
+     "erreur_type_2e_moitie": 0.00041,
+     "beta_2e_moitie": 0.4798,
+     "gain_sur_1re_moitie": 7e-05,
+     "erreur_type_1re_moitie": 0.00053,
+     "matchs": [
+      1836,
+      2398
+     ]
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain à 2 erreurs types ou moins"
+    ]
+   }
+  }
+ }
+}

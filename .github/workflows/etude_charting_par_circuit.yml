@@ -1,0 +1,79 @@
+name: "Étude - Match Charting circuit par circuit (paquet 674)"
+
+# 03/12/2026 — paquet 674. Audit « circuits indépendants » : l'étude Match Charting rejouée sur l'ATP et la WTA SÉPARÉMENT
+# (simulateur/etude_charting_par_circuit.py, règle dans son en-tête). La copie locale du Match Charting n'avait pas
+# les statistiques de retour ni d'échanges (3 variables sur 4 non testées) : ce workflow la relance avec le dossier
+# complet. Écrit simulateur/rapport_charting_par_circuit.json. 0 requête d'API. Étude seule : rien ne change dans l'algo.
+on:
+  push:
+    branches: [main]
+    paths: ['simulateur/etude_charting_par_circuit.py']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: simulateur
+  cancel-in-progress: false
+
+jobs:
+  etude:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            /simulateur/
+            /resultats_itf/
+            /resultats_itf_femmes/
+            /scripts/resultats_itf.py
+            /scripts/feuilles_match.py
+            /feuilles/
+            /Tennis_Edge_Lab/live/pronostics_resultats.json
+            /Tennis_Edge_Lab/books.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Archive Sackmann (fichiers de matchs seulement)
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/Aneeshers/tennis-sackmann-archive.git /tmp/sackmann
+          cd /tmp/sackmann
+          git sparse-checkout set --no-cone 'atp_matches_20*.csv' 'atp_matches_qual_chall_20*.csv' 'wta_matches_20*.csv' 'wta_matches_qual_itf_20*.csv'
+      - name: Match Charting Project (Jeff Sackmann, CC BY-NC-SA 4.0) — statistiques seulement
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/JeffSackmann/tennis_MatchChartingProject.git /tmp/mcp
+          cd /tmp/mcp
+          git sparse-checkout set --no-cone 'charting-*-matches.csv' 'charting-*-stats-ServeBasics.csv' 'charting-*-stats-ReturnOutcomes.csv' 'charting-*-stats-Rally.csv'
+      - name: Apprendre 2018–2022, juger une fois 2023 → juin 2026, chaque circuit seul
+        run: |
+          set -euo pipefail
+          python simulateur/etude_charting_par_circuit.py /tmp/sackmann . --mcp /tmp/mcp | tee /tmp/charting674.log
+          cp simulateur/rapport_charting_par_circuit.json /tmp/rapport_charting_par_circuit.json
+          echo '### Match Charting circuit par circuit (paquet 674, étude seule)' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/charting674.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier le rapport
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            cp /tmp/rapport_charting_par_circuit.json simulateur/rapport_charting_par_circuit.json
+            git add -- simulateur/rapport_charting_par_circuit.json
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Étude 674 : Match Charting circuit par circuit (rapport)'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
+          echo '::error::Push impossible après 6 essais'; exit 1
