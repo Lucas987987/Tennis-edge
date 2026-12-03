@@ -81,6 +81,13 @@ SIGNAUX_COMBINES = ('changement_surface', 'retour_absence', 'age', 'favori_outsi
 
 
 REAPPRIS = os.path.join('simulateur', 'rapport_signaux_reappris.json')
+# 03/12/2026 (paquet 668) — ÉCARTÉS À LA MAIN (décision de Lucas), comme les écartés des signaux réappris : ni appliqués,
+# ni réadoptables par la règle cumulée ; il faudrait une nouvelle étude sur ce circuit seul.
+ECARTES_MANUELS = {
+    ('elo_service_retour', 'CH'): "Lucas, 03/12/2026, après etude_elo_sr_par_circuit.py (paquet 667) : rejoué sur le "
+                                  "Challenger SEUL (η et β appris sur ce circuit), gain +0,0004 ± 0,0009 sur 3 744 matchs "
+                                  "jugés, sous la règle ; en direct depuis l'adoption −0,0056 ± 0,0044 sur 220 matchs.",
+}
 
 
 def reappris(racine):
@@ -101,9 +108,14 @@ def reappris(racine):
     return places, ecartes
 
 
+def ecartes_tous(racine):
+    """Écartés par l'étude des signaux réappris et écartés à la main (ECARTES_MANUELS, 03/12/2026)."""
+    return reappris(racine)[1] | set(ECARTES_MANUELS)
+
+
 def directs(racine):
     """{(signal, circuit)} adoptés directement par l'étude combinée."""
-    return (_directs(racine) | reappris(racine)[0]) - reappris(racine)[1]
+    return (_directs(racine) | reappris(racine)[0]) - ecartes_tous(racine)
 
 
 def _directs(racine):
@@ -277,7 +289,7 @@ def lire(racine):
         doc = {}
     out = {}
     dec = doc.get('decisions') or {}
-    ecartes = reappris(racine)[1]                           # 12/11/2026 : écartés par l'étude des signaux réappris
+    ecartes = ecartes_tous(racine)                          # 12/11/2026 : écartés (signaux réappris) ; 03/12 : + à la main
     for cle, d in dec.items():
         if (d or {}).get('adopte'):
             sgn, c = cle.split('|')
@@ -309,7 +321,7 @@ def main(argv):
     except (OSError, ValueError):
         ancien = {}
     D = directs(racine)
-    ecartes = reappris(racine)[1]
+    ecartes = ecartes_tous(racine)
     fin = semaine_jugee(aujourdhui)[1].isoformat()
     V = verdicts(lire_bilans(racine), aujourdhui, {cle: (d or {}).get('depuis') for cle, d in ancien.items()})
     dec = {}
@@ -318,7 +330,8 @@ def main(argv):
         a = ancien.get(cle) or {}
         if (sgn, c) in ecartes:                             # 12/11/2026 (paquet 233) : ni appliqué, ni réadoptable
             dec[cle] = {'adopte': False, 'ecarte': True,
-                        'raison': "écarté par l'étude des signaux réappris sur l'Elo de production (rapport_signaux_reappris.json)"}
+                        'raison': ECARTES_MANUELS.get((sgn, c)) or
+                        "écarté par l'étude des signaux réappris sur l'Elo de production (rapport_signaux_reappris.json)"}
             continue
         # 12/11/2026 (paquet 234) — RÈGLE CUMULÉE pour tous les signaux (etude_regle_hebdomadaire.py)
         direct = (sgn, c) in D and not _retire(a)
