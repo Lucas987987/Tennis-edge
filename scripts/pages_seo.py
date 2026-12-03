@@ -15,7 +15,9 @@ Ce qui y figure — uniquement du PASSÉ, déjà public dans le bilan :
   • tournoi : matchs terminés du tournoi, vainqueurs trouvés par l'algorithme ;
   • semaine : matchs jugés, vainqueurs trouvés (total et par circuit), plus grosses surprises.
 Jamais : un match à venir ou pas terminé, une cote, une source de cotes, un classement interne de l'algorithme (il
-permettrait de recalculer les % réservés à l'accès Plus), la calibration (interne), un match ITF, un conseil de pari.
+permettrait de recalculer les % réservés à l'accès Plus), un match ITF, un conseil de pari.
+La calibration (annoncé contre réel) est publique (642/643, Lucas : « doit être public ») : page /accuracy, calculée
+sur ces mêmes matchs publiés (chaque ligne se recompte à la main depuis les pages des matchs).
 
 Source : Tennis_Edge_Lab/live/pronostics_resultats.json (matchs jugés, rapatrié à jour de R2 par pages.yml).
 Sortie (dossier du site public, envoyé ensuite à R2 sous site/algo/), en français à la racine et en anglais sous en/ :
@@ -65,6 +67,7 @@ T = {
         stats=(('premiere_pct', '% de 1res balles'), ('gagnes_1re_pct', 'Points gagnés derrière la 1re'),
                ('gagnes_2e_pct', 'Points gagnés derrière la 2e'), ('aces', 'Aces'), ('doubles_fautes', 'Doubles fautes'),
                ('breaks', 'Breaks'), ('jeux_service_gagnes_pct', 'Jeux de service gagnés'), ('points_gagnes', 'Points gagnés')),
+        du_jour='Pronostics du jour', calib="L'algo tient-il ses % ?",   # 642
         accueil='Accueil', matchs='Matchs analysés', joueurs='Joueurs', tournois='Tournois', bilans='Bilans de la semaine',
         methode='Comment ça marche', mentions='Mentions légales', cgv='Conditions de vente', autre_langue='English',
         pied="Des probabilités calculées par un algorithme indépendant, pas des certitudes. Ce site ne donne aucun conseil de pari. "
@@ -75,7 +78,7 @@ T = {
         interrompu='Match interrompu ({x}) : il ne compte pas dans le bilan.',
         stats_titre='Statistiques du match : réel contre prévu', prevu='prévu',
         prevu_note='« Prévu » : la moyenne des 20 000 simulations faites avant le match.',
-        cta_txt="Le % de chaque match est publié avant qu'il commence, pour les abonnés Plus ; le match du jour est offert à tous.",
+        cta_txt="Le % de chaque match est publié avant qu'il commence, pour les abonnés Plus ; deux matchs sont offerts à tous chaque jour.",
         cta='Voir les matchs du jour', retour_matchs='← Tous les matchs analysés', retour_joueurs='← Tous les joueurs',
         retour_tournois='← Tous les tournois', retour_bilans='← Tous les bilans',
         meme_tournoi='Autres matchs du tournoi', face_a_face='Leurs autres matchs analysés', semaine_de='Bilan de la semaine',
@@ -122,6 +125,7 @@ T = {
         stats=(('premiere_pct', '1st serve %'), ('gagnes_1re_pct', '1st serve points won'), ('gagnes_2e_pct', '2nd serve points won'),
                ('aces', 'Aces'), ('doubles_fautes', 'Double faults'), ('breaks', 'Breaks'),
                ('jeux_service_gagnes_pct', 'Service games won'), ('points_gagnes', 'Points won')),
+        du_jour='Predictions today', calib='Does the algo keep its %?',   # 642
         accueil='Home', matchs='Analysed matches', joueurs='Players', tournois='Tournaments', bilans='Weekly records',
         methode='How it works', mentions='Legal notice', cgv='Terms of sale', autre_langue='Français',
         pied='Probabilities computed by an independent algorithm, not certainties. This site gives no betting advice. '
@@ -132,7 +136,7 @@ T = {
         interrompu='Match interrupted ({x}): it does not count in the record.',
         stats_titre='Match stats: actual vs expected', prevu='expected',
         prevu_note='“Expected”: the average of the 20,000 simulations run before the match.',
-        cta_txt='The win % of every match is published before it starts for Plus subscribers; the match of the day is free for all.',
+        cta_txt='The win % of every match is published before it starts for Plus subscribers; two matches are free for everyone every day.',
         cta="See today's matches", retour_matchs='← All analysed matches', retour_joueurs='← All players',
         retour_tournois='← All tournaments', retour_bilans='← All weekly records',
         meme_tournoi='Other matches in this tournament', face_a_face='Their other analysed matches', semaine_de='Weekly record',
@@ -185,7 +189,7 @@ T['fr']['venir'] = dict(
               "dans le bilan public.",
     crit=['% de victoire de chaque joueur', 'Score set par set', 'Nombre de jeux', 'Tie-breaks', 'Durée',
           'Aces', 'Doubles fautes', 'Breaks', '% de 1res balles', 'Scénarios possibles'],
-    cta='Voir le % et le scénario complet', cta_note='Réservé aux abonnés Plus ; le match du jour est offert à tous.',
+    cta='Voir le % et le scénario complet', cta_note='Réservé aux abonnés Plus ; deux matchs sont offerts à tous chaque jour.',
     joueur_t='{n} : forme et performance', aucun='Premier match analysé par Game Set Algo pour ce joueur.',
     bilan='{v} victoire{sv} – {d} défaite{sd} sur ses matchs analysés', fiab='Fiabilité du joueur : {f}/100',
     annonce_vs="L'algo annonçait {a} en moyenne sur ses {n} derniers matchs ; victoires réelles : {r}.",
@@ -200,7 +204,7 @@ T['en']['venir'] = dict(
               'judged after, in the public record.',
     crit=['Win % for each player', 'Score set by set', 'Number of games', 'Tie-breaks', 'Duration',
           'Aces', 'Double faults', 'Breaks', '1st-serve %', 'Possible scenarios'],
-    cta='See the % and the full scenario', cta_note='For Plus subscribers; the match of the day is free for everyone.',
+    cta='See the % and the full scenario', cta_note='For Plus subscribers; two matches are free for everyone every day.',
     joueur_t='{n}: form and performance', aucun='First match analysed by Game Set Algo for this player.',
     bilan='{v} win{sv} – {d} loss{sd} in analysed matches', fiab='Player reliability: {f}/100',
     annonce_vs='The algorithm gave {a} on average over the last {n} matches; actual wins: {r}.',
@@ -233,7 +237,7 @@ T['fr']['face'] = dict(
     sub='{n} matchs analysés par l\'algo · {a} {va} – {vb} {b}', trouve="L'algo a trouvé le vainqueur de {k} de ces {n} matchs.",
     note="Peu de matchs : un historique à lire match par match, pas un bilan de l'algo.", matchs='Leurs matchs',
     prochain='Leur prochain match', prochain_note="Le % de l'algo pour ce match est sur sa page, réservé aux abonnés Plus "
-    "(le match du jour est offert à tous).", tout='Tout leur face-à-face →', liste='Face-à-face',
+    "(deux matchs sont offerts à tous chaque jour).", tout='Tout leur face-à-face →', liste='Face-à-face',
     titre_liste='Face-à-face : les duels analysés par l\'algo', desc_liste="Les face-à-face entre joueurs de tennis : chaque match analysé, "
     "le % de l'algo et le verdict.", sub_liste="Les duels d'au moins {n} matchs analysés.",
     # 618 (Lucas : « la fiche face-à-face est très pauvre en données, il les faut toutes »)
@@ -254,7 +258,7 @@ T['en']['face'] = dict(
     sub='{n} matches analysed by the algo · {a} {va} – {vb} {b}', trouve='The algo picked the winner in {k} of these {n} matches.',
     note='Few matches: a history to read match by match, not a record of the algo.', matchs='Their matches',
     prochain='Their next match', prochain_note='The algo’s % for this match is on its page, for Plus subscribers '
-    '(the match of the day is free for everyone).', tout='Full head-to-head →', liste='Head-to-head',
+    '(two matches are free for everyone every day).', tout='Full head-to-head →', liste='Head-to-head',
     titre_liste='Head-to-head: the duels analysed by the algo', desc_liste='Head-to-heads between tennis players: every analysed match, '
     'the algo’s % and the verdict.', sub_liste='Duels with at least {n} analysed matches.',
     kick='Head-to-head', k_bilan='{t} · all their meetings since {d}', k_surf='{t} · on {s}', k_der='last winner: {t}',
@@ -575,7 +579,7 @@ ul.fj-l a{color:var(--ink);text-decoration:none;font-weight:600}ul.fj-l small{di
 .gc-sim th,.gc-sim td{padding:6px 3px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 .gc-sim th:first-child,.gc-sim td:first-child{text-align:left;position:sticky;left:0;background:var(--panel);white-space:normal;min-width:7.5em;max-width:10em;padding-right:6px}
 .gc-sim .gc-tete{font-style:normal;color:var(--dim);font-size:.85em}.gc-en{margin:0 0 4px;font-size:.78rem;color:var(--dim)}
-.gc-sim th{font-size:.72rem;font-weight:600;color:var(--dim)}.gc-sim small{color:var(--dim)}
+.gc-sim th{font-size:.72rem;font-weight:600;color:var(--dim)}.gc-sim tr.peu td{opacity:.6}.calib th:first-child,.calib td:first-child{min-width:0;position:static}.calib td small{display:block;font-size:.7rem}.gc-sim small{color:var(--dim)}
 .gc-sim .gc-ti{font-weight:700}.gc-sim .gc-out{opacity:.5}.gc-sim .gc-top b{margin-left:auto;font-family:Bungee,system-ui;font-weight:400}
 .gc-voir{margin:8px 0 0;background:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:inherit;font:inherit;cursor:pointer}
 .gc-sim-p{margin:12px 0 6px;font-weight:600}
@@ -693,7 +697,7 @@ def page(L, titre, description, chemin, corps, ld=None, og='article', indexer=Tr
 <style>{CSS}</style></head><body><div class="w">
 <header><img class="bm" src="/mascotte/logo.svg" alt="" width="30" height="30" style="width:30px;height:30px;margin:-6px -2px -6px -4px;flex:none"><a href="{accueil}">Game Set Algo</a><a class="lg" href="{e(pre(autre) + chemin)}" hreflang="{autre}">{e(t['autre_langue'])}</a>{bascule_theme(L)}{bloc_cherche(L)}</header>
 {corps}
-<footer><p><a href="{accueil}">{e(t['accueil'])}</a> · <a href="{p}/matchs">{e(t['matchs'])}</a> · <a href="{p}/joueurs">{e(t['joueurs'])}</a> · <a href="{p}/tournois">{e(t['tournois'])}</a> · <a href="{p}/bilans">{e(t['bilans'])}</a> · <a href="/methode.html{'' if L == 'fr' else '?lang=en'}">{e(t['methode'])}</a> · <a href="/#mentions">{e(t['mentions'])}</a> · <a href="/#cgv">{e(t['cgv'])}</a></p>
+<footer><p><a href="{accueil}">{e(t['accueil'])}</a> · <a href="{p}/matchs">{e(t['matchs'])}</a> · <a href="{p}/joueurs">{e(t['joueurs'])}</a> · <a href="{p}/tournois">{e(t['tournois'])}</a> · <a href="{p}/bilans">{e(t['bilans'])}</a> · <a href="{p}/tennis-predictions-today">{e(t['du_jour'])}</a> · <a href="{p}/accuracy">{e(t['calib'])}</a> · <a href="/methode.html{'' if L == 'fr' else '?lang=en'}">{e(t['methode'])}</a> · <a href="/#mentions">{e(t['mentions'])}</a> · <a href="/#cgv">{e(t['cgv'])}</a></p>
 <p>{e(t['pied'])}</p></footer>
 </div><script>{THEME_BASCULE}{script}{HUMAIN_JS}{PARTAGE_JS}</script></body></html>
 """
@@ -1558,7 +1562,7 @@ GC_T = {
            'suivre_s': "Les mieux classés aujourd'hui, avec leur saison. Information descriptive : elle ne change pas le % de l'algo.",
            'ligne': '{v}-{d} cette saison', 'titres': ' · {n} titre{s}', 'algo_t': "Ce que l'algo fera pendant le tournoi",
            'algo': ('Chaque match du tableau simulé 20 000 fois, point par point', 'Le % de chaque match publié avant qu\'il commence pour les abonnés Plus, '
-                    'et public pour tous dès qu\'il commence', 'Le match du jour offert à tous', 'Un bilan public du tournoi, erreurs comprises'),
+                    'et public pour tous dès qu\'il commence', 'Deux matchs offerts à tous chaque jour', 'Un bilan public du tournoi, erreurs comprises'),
            'sim_t': 'Le tournoi simulé en entier',
            'sim_s': "Le tableau sort vers le 15 janvier. L'algo calculera alors, pour chaque joueur, ses chances d'atteindre chaque "
                     "tour et de gagner le titre : chaque rencontre possible avec le % de l'algo, puis le tableau entier. Le top 3 "
@@ -1596,7 +1600,7 @@ GC_T = {
            'suivre_s': "The highest ranked today, with their season. Descriptive only: it does not change the algo's %.",
            'ligne': '{v}-{d} this season', 'titres': ' · {n} title{s}', 'algo_t': 'What the algo will do during the tournament',
            'algo': ('Every main-draw match simulated 20,000 times, point by point', 'Each match\'s % published before it starts for Plus '
-                    'subscribers, and public for everyone once it starts', 'The match of the day free for everyone',
+                    'subscribers, and public for everyone once it starts', 'Two matches free for everyone every day',
                     'A public record of the tournament, misses included'),
            'sim_t': 'The whole tournament simulated',
            'sim_s': "The draw comes out around 15 January. The algo will then calculate, for every player, their chances of reaching "
@@ -1882,6 +1886,184 @@ def page_tableau(t, S, L, jour):
     return page(L, G['titre'].format(n=n), G['desc'].format(n=n), t['chemin'], corps, ld, og='website', script=GC_SIM_JS)
 
 
+# 02/12/2026 (paquet 642, Lucas : « 1-6 ») — DEUX PAGES FIXES, refaites à chaque passage (chaque heure) :
+#  • /tennis-predictions-today : les matchs du jour (heure de Paris) — les deux matchs offerts avec le % de l'algo,
+#    les autres à l'affiche (le % n'apparaît qu'une fois le match commencé, comme sur le site), et le bilan de la veille ;
+#  • /accuracy : « l'algo tient-il ses % ? » — sur tous les matchs publiés et jugés, par tranche du % annoncé au
+#    favori : combien de fois le favori a vraiment gagné, au total et par circuit. Rien n'est trié, rien n'est retiré.
+#    Une tranche de moins de 30 matchs est montrée mais marquée « trop peu de matchs » (rien n'est conclu avant 30).
+try:
+    from zoneinfo import ZoneInfo
+    _PARIS = ZoneInfo('Europe/Paris')
+except Exception:  # noqa: BLE001
+    _PARIS = dt.timezone(dt.timedelta(hours=1))
+TRANCHES = [(0.50, 0.55), (0.55, 0.60), (0.60, 0.65), (0.65, 0.70), (0.70, 0.75), (0.75, 0.80), (0.80, 0.85), (0.85, 0.90), (0.90, 1.0001)]
+CALIB_MIN = 30
+JT = {
+    'fr': {'titre': 'Pronostics tennis du jour ({d}) : ATP, WTA et Challenger', 'h1': 'Pronostics tennis du jour',
+           'desc': "Les pronostics tennis du {d} : chaque match ATP, WTA et Challenger simulé 20 000 fois par un algorithme "
+                   "indépendant. Deux matchs offerts avec le % de victoire, le bilan de la veille, erreurs comprises.",
+           'sub': '{d} · {n} matchs simulés 20 000 fois chacun', 'offerts': 'Les 2 matchs offerts du jour',
+           'offerts_s': "Le % de victoire de l'algo, ouvert à tous. Le scénario complet est sur la fiche.",
+           'tous': 'Tous les matchs du jour', 'tous_s': "Le % de chaque match est publié avant le début pour les abonnés Plus, "
+           "et ouvert à tous dès que le match commence.", 'verrou': '🔒 % avant le match : Plus', 'commence': '% annoncé {p} pour {f}',
+           'fiche': 'Voir la fiche', 'veille': 'Hier', 'veille_s': "L'algo a trouvé le vainqueur de {k} matchs sur {n} ({p}).",
+           'bilans': 'Tous les bilans, erreurs comprises →', 'cta': 'Créer un compte gratuit', 'cta_plus': 'Voir l’accès Plus',
+           'rien': "Pas encore de match publié pour aujourd'hui : les pronostics sortent au fil de la journée.",
+           'calib_lien': "L'algo tient-il ses % ? →"},
+    'en': {'titre': 'Tennis predictions today ({d}): ATP, WTA & Challenger', 'h1': 'Tennis predictions today',
+           'desc': "Tennis predictions for {d}: every ATP, WTA and Challenger match simulated 20,000 times by an independent "
+                   "algorithm. Two free matches with the win %, and yesterday's record, misses included.",
+           'sub': '{d} · {n} matches simulated 20,000 times each', 'offerts': "Today's 2 free matches",
+           'offerts_s': "The algo's win %, open to everyone. The full scenario is on the match sheet.",
+           'tous': "All of today's matches", 'tous_s': "Each match's % is published before it starts for Plus subscribers, "
+           "and open to everyone once the match starts.", 'verrou': '🔒 Pre-match %: Plus', 'commence': '{p} for {f} before the match',
+           'fiche': 'Match sheet', 'veille': 'Yesterday', 'veille_s': 'The algo found the winner of {k} matches out of {n} ({p}).',
+           'bilans': 'Every weekly record, misses included →', 'cta': 'Create a free account', 'cta_plus': 'See Plus access',
+           'rien': 'No match published for today yet: predictions come out through the day.',
+           'calib_lien': 'Does the algo keep its %? →'},
+}
+CT = {
+    'fr': {'titre': "L'algo tient-il ses % ? La justesse des pronostics tennis", 'h1': "L'algo tient-il ses % ?",
+           'desc': "Quand l'algorithme annonce un favori à 70 %, gagne-t-il 7 fois sur 10 ? La réponse sur {n} matchs ATP, WTA "
+                   "et Challenger publiés avant leur début, sans tri, erreurs comprises.",
+           'sub': '{n} matchs jugés, publiés avant leur début, du {a} au {b}',
+           'intro': "Un bon % n'est pas seulement un favori qui gagne : c'est un % juste. Si l'algo annonce 70 %, son favori doit "
+                    "gagner environ 7 fois sur 10 — ni 9 (il serait trop prudent), ni 5 (il serait trop sûr de lui). Voici, tranche "
+                    "par tranche, ce qu'il annonçait et ce qui s'est passé.",
+           'tranche': '% du favori', 'matchs': 'Matchs', 'annonce': 'Annoncé', 'reel': 'Gagné',
+           'ecart': 'Écart', 'peu': 'trop peu de matchs', 'tous': 'Tous circuits', 'circ': 'Par circuit',
+           'lecture': "Lecture : « Annoncé » est le % moyen donné au favori, « Gagné » la part de ses victoires, l'écart la différence. "
+                      "Proche de 0 : l'algo tient ses %. Une tranche de moins de {m} matchs est trop petite pour conclure.",
+           'regle': "Règle : chaque match du bilan public compte, jugé sur le % publié avant son début, le même que dans les bilans. Abandons et "
+                    "forfaits exclus (ils ne jugent pas un pronostic). Mis à jour chaque heure.",
+           'bilans': 'Les bilans de la semaine, match par match →', 'du_jour': 'Les pronostics du jour →'},
+    'en': {'titre': 'Does the algo keep its %? Tennis prediction accuracy', 'h1': 'Does the algo keep its %?',
+           'desc': 'When the algorithm rates a favourite at 70%, does it win 7 times out of 10? The answer over {n} ATP, WTA and '
+                   'Challenger matches published before they started, unfiltered, misses included.',
+           'sub': '{n} judged matches, published before they started, {a} to {b}',
+           'intro': "A good % is not just a favourite that wins: it is an accurate %. If the algo says 70%, its favourite should win "
+                    "about 7 times out of 10 — not 9 (too cautious), not 5 (overconfident). Here is, band by band, what it said "
+                    "and what happened.",
+           'tranche': 'Favourite %', 'matchs': 'Matches', 'annonce': 'Predicted', 'reel': 'Won',
+           'ecart': 'Gap', 'peu': 'too few matches', 'tous': 'All tours', 'circ': 'By tour',
+           'lecture': "How to read it: “Predicted” is the average % given to the favourite, “Won” how often it won, the gap the "
+                      "difference. Close to 0: the algo keeps its %. A band with fewer than {m} matches is too small to conclude.",
+           'regle': 'Rule: every match in the public record counts, judged on the % published before it started, the same as in the weekly records. '
+                    'Retirements and walkovers excluded (they do not judge a prediction). Updated every hour.',
+           'bilans': 'Weekly records, match by match →', 'du_jour': "Today's predictions →"},
+}
+
+
+def _jour_paris(iso):
+    try:
+        d = dt.datetime.fromisoformat(str(iso).replace('Z', '+00:00'))
+    except ValueError:
+        return str(iso)[:10]
+    return (d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)).astimezone(_PARIS).date().isoformat()
+
+
+def _pc1(x, L):
+    v = f'{100 * x:.0f}'
+    return v + (' %' if L == 'fr' else '%')
+
+
+def page_du_jour(S, L, maintenant):
+    t, J = T[L], JT[L]
+    don = getattr(S, 'donnees', None) or {}
+    jour = _jour_paris(maintenant + ('' if 'T' in maintenant else 'T12:00') + ('' if maintenant.endswith('Z') or '+' in maintenant else 'Z'))
+    ms = [m for m in don.get('matchs') or [] if m.get('circuit') in CIRCUITS and UID.match(str(m.get('uid') or ''))
+          and _jour_paris(m.get('debut_utc') or m.get('debut')) == jour and m.get('home') and m.get('away')]
+    ms.sort(key=lambda m: (str(m.get('debut_utc') or m.get('debut')), m['uid']))
+    offerts = [x.get('uid') for x in (don.get('match_du_jour'), don.get('match_offert')) if isinstance(x, dict) and x.get('jour') == jour]
+    par = {m['uid']: m for m in ms}
+    heure = lambda m: str(m.get('debut_utc') or m.get('debut') or '')[11:16] + ' UTC'  # noqa: E731
+    bloc_o = ''
+    li_o = ''
+    for u in offerts:
+        m = par.get(u)
+        if not m or m.get('verrou') or not isinstance(m.get('p_home'), (int, float)):
+            continue
+        ph = m['p_home']
+        li_o += (f'<div class="panel"><p class="sub">{e(m.get("tournoi") or "")} · {e(heure(m))}</p>'
+                 f'<p><b>{e(m["home"])}</b> {e(_pc1(ph, L))} – {e(_pc1(1 - ph, L))} <b>{e(m["away"])}</b></p>'
+                 f'<a class="cta" href="{"/" if L == "fr" else "/?lang=en"}#match={e(u)}">{e(J["fiche"])}</a></div>')
+    if li_o:
+        bloc_o = f'<h2>{e(J["offerts"])}</h2><p class="sub">{e(J["offerts_s"])}</p>{li_o}'
+    li = ''
+    for m in ms:
+        if m['uid'] in offerts and not m.get('verrou'):
+            continue
+        if isinstance(m.get('p_home'), (int, float)) and m['p_home'] != 0.5:
+            f_, pf = (m['home'], m['p_home']) if m['p_home'] >= 0.5 else (m['away'], 1 - m['p_home'])
+            note = J['commence'].format(p=_pc1(pf, L), f=f_)
+        else:
+            note = J['verrou']
+        li += (f'<li><a href="{pre(L)}/match/{m["uid"]}">{e(m["home"])} – {e(m["away"])}</a> '
+               f'<small>{e(m.get("tournoi") or "")} · {e(heure(m))} · {e(note)}</small></li>')
+    bloc_t = (f'<h2>{e(J["tous"])}</h2><p class="sub">{e(J["tous_s"])}</p><ul class="l">{li}</ul>') if li else \
+        f'<div class="panel"><p>{e(J["rien"])}</p></div>'
+    hier = (dt.date.fromisoformat(jour) - dt.timedelta(days=1)).isoformat()
+    mh = [m for m in S.matchs if str(m.get('debut') or '')[:10] == hier]
+    k, n = _trouves(mh)
+    bloc_h = ''
+    if n:
+        bloc_h = (f'<h2>{e(J["veille"])}</h2><div class="panel"><p><b>{e(J["veille_s"].format(k=k, n=n, p=pc(k / n, L)))}</b></p>'
+                  f'<p><a href="{pre(L)}/bilans">{e(J["bilans"])}</a> · <a href="{pre(L)}/accuracy">{e(J["calib_lien"])}</a></p></div>')
+    inscr = '/?compte=inscription' if L == 'fr' else '/?lang=en&compte=inscription'
+    corps = (f'<h1>{e(J["h1"])}</h1><p class="sub">{e(J["sub"].format(d=date_txt(jour, L), n=len(ms)))}</p>{bloc_o}{bloc_t}{bloc_h}'
+             f'<div class="panel"><a class="cta" href="{inscr}">{e(J["cta"])}</a> <a href="{"/" if L == "fr" else "/?lang=en"}#plus">{e(J["cta_plus"])}</a>{bouton_partage(L)}</div>')
+    return page(L, J['titre'].format(d=date_txt(jour, L)), J['desc'].format(d=date_txt(jour, L)), '/tennis-predictions-today', corps, og='website')
+
+
+def calibration(ms):
+    """[(tranche, n, % annoncé moyen, taux réel du favori)] sur les matchs jugés."""
+    out = []
+    for a, b in TRANCHES:
+        x = [(favori(m)[1], vainqueur(m) == favori(m)[0]) for m in ms if juge(m) and a <= favori(m)[1] < b]
+        n = len(x)
+        out.append(((a, min(b, 1.0)), n, sum(p for p, _ in x) / n if n else None, sum(1 for _, g in x if g) / n if n else None))
+    return out
+
+
+def _table_calib(rows, C, L):
+    tr = ''
+    for (a, b), n, pm, re_ in rows:
+        if not n:
+            continue
+        ecart = re_ - pm
+        sg = '' if round(abs(100 * ecart)) == 0 else '+' if ecart > 0 else '−'
+        cl = '' if n >= CALIB_MIN else ' class="peu"'              # 644 : pas de \ dans un f-string (Python 3.11)
+        peu = '' if n >= CALIB_MIN else ' <small>(' + e(C['peu']) + ')</small>'
+        suf = ' %' if L == 'fr' else '%'
+        tr += (f'<tr{cl}><td>{100 * a:.0f}–{100 * b:.0f}{suf}</td><td>{n}</td>'
+               f'<td>{e(_pc1(pm, L))}</td><td><b>{e(_pc1(re_, L))}</b></td><td>{sg}{abs(100 * ecart):.0f} pt{peu}</td></tr>')
+    return (f'<div class="panel gc-sim calib"><div class="gc-sim-t"><table><thead><tr><th>{e(C["tranche"])}</th><th>{e(C["matchs"])}</th><th>{e(C["annonce"])}</th>'
+            f'<th>{e(C["reel"])}</th><th>{e(C["ecart"])}</th></tr></thead><tbody>{tr}</tbody></table></div></div>')
+
+
+def page_calibration(S, L):
+    C = CT[L]
+    ms = [m for m in S.matchs if juge(m)]
+    n = len(ms)
+    a = date_txt(min(str(m['debut'])[:10] for m in ms), L) if ms else '—'
+    b = date_txt(max(str(m['debut'])[:10] for m in ms), L) if ms else '—'
+    corps = (f'<h1>{e(C["h1"])}</h1><p class="sub">{e(C["sub"].format(n=n, a=a, b=b))}</p>'
+             f'<div class="panel"><p>{e(C["intro"])}</p></div>'
+             f'<h2>{e(C["tous"])}</h2>{_table_calib(calibration(ms), C, L)}')
+    circs = [c for c in ('ATP', 'WTA', 'CH') if any(m.get('circuit') == c for m in ms)]
+    if circs:
+        corps += f'<h2>{e(C["circ"])}</h2>'
+        for c in circs:
+            corps += f'<h3>{e(CIRCUITS.get(c, c))}</h3>{_table_calib(calibration([m for m in ms if m.get("circuit") == c]), C, L)}'
+    corps += (f'<p class="sub">{e(C["lecture"].format(m=CALIB_MIN))}</p><p class="sub">{e(C["regle"])}</p>'
+              f'<p><a href="{pre(L)}/bilans">{e(C["bilans"])}</a> · <a href="{pre(L)}/tennis-predictions-today">{e(C["du_jour"])}</a></p>'
+              f'<div class="panel">{bouton_partage(L)}</div>')
+    ld = {'@context': 'https://schema.org', '@type': 'Dataset', 'name': C['h1'], 'description': C['desc'].format(n=n),
+          'url': f"{SITE}{pre(L)}/accuracy", 'creator': {'@type': 'Organization', 'name': 'Game Set Algo'}}
+    return page(L, C['titre'], C['desc'].format(n=n), '/accuracy', corps, ld, og='website')
+
+
 def _li_annonce(m, S, L):
     t = T[L]
     fav, pf = favori(m)
@@ -2015,6 +2197,7 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
     jour = maintenant[:10]
     S.images = images_matchs(S, dossier, jour)                 # 537
     S.jour = jour                                              # 540
+    S.donnees = donnees or {}                                  # 642 : matchs du jour (copie publique)
     entrees = [('/', jour), ('/methode.html', jour), ('/apropos.html', jour), ('/tennis-de-table', jour), ('/badminton', jour)]   # 499 ; 520 : badminton
     for L in LANGUES:
         d = dossier if L == 'fr' else os.path.join(dossier, 'en')
@@ -2050,6 +2233,10 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
         for quoi in ('matchs', 'joueurs', 'tournois', 'bilans'):
             _ecrire(d, f"{quoi}.html", page_index(L, quoi, S))
             entrees.append((f"{p}/{quoi}", jour))
+        _ecrire(d, 'tennis-predictions-today.html', page_du_jour(S, L, maintenant))   # 642
+        entrees.append((f"{p}/tennis-predictions-today", jour))
+        _ecrire(d, 'accuracy.html', page_calibration(S, L))
+        entrees.append((f"{p}/accuracy", jour))
     _ecrire(dossier, 'sitemap.xml', sitemap(entrees))
     # 25/11/2026 (paquet 437, Lucas : « accéder à la fiche du joueur en cliquant dessus ») : nom → adresse de sa page,
     # pour que la fiche d'un match relie chaque joueur qui a une page (au moins MIN_MATCHS_JOUEUR matchs publiés).

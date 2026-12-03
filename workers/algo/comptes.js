@@ -195,7 +195,7 @@ export function mailBienvenue(u, site, lang = 'fr') {
   const quand = offert ? new Date(a.jusqu_au).toLocaleString(fr ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : '';
   const titre = fr ? 'Bienvenue sur Game Set Algo' : 'Welcome to Game Set Algo';
   const intro = offert ? (fr ? `Ton compte est confirmé. Ton accès Plus est ouvert jusqu'au ${quand} :` : `Your account is confirmed. Your Plus access is open until ${quand}:`)
-    : (fr ? 'Ton compte est confirmé. Le match du jour est offert chaque jour ; avec Plus, tu as aussi :' : 'Your account is confirmed. The match of the day is free every day; with Plus you also get:');
+    : (fr ? 'Ton compte est confirmé. Deux matchs sont offerts chaque jour ; avec Plus, tu as aussi :' : 'Your account is confirmed. Two matches are free every day; with Plus you also get:');
   const plus = fr ? ['le % de victoire de tous les matchs ATP, WTA et Challenger, publié avant le match', 'les sets, scores et scénarios probables', 'la note de fiabilité et le badge top 30 % de confiance', 'le direct et la simulation rejouable']
     : ['win % for every ATP, WTA and Challenger match, published before it starts', 'likely sets, scores and scenarios', 'the reliability score and the top 30% confidence badge', 'live and the replayable simulation'];
   const arena = fr ? "Chaque jour, l'Arena te propose 5 matchs : choisis les vainqueurs, défie l'algo et tes amis." : 'Every day, the Arena gives you 5 matches: pick the winners, challenge the algo and your friends.';

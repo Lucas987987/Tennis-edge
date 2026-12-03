@@ -49,9 +49,11 @@ class Titres(unittest.TestCase):
         self.assertEqual(PDJ.circuit(MT.titre('Challenger', 'Metz, France')), 'CH')
         self.assertEqual(PDJ.circuit(MT.titre('WTA', 'Chennai, India')), 'WTA')
         self.assertEqual(PDJ.circuit(MT.titre('ATP', 'Paris, France')), 'ATP')
+        self.assertEqual(MT.titre('WTA 125', 'Angers, France'), 'WTA 125 Angers')          # 644
+        self.assertEqual(PDJ.circuit(MT.titre('WTA 125', 'Angers, France')), 'WTA')
 
     def test_pas_d_itf_ni_cotes(self):
-        self.assertEqual(MT.CATEGORIES, ('atp', 'wta', 'challenger'))
+        self.assertEqual(MT.CATEGORIES, ('atp', 'wta', 'challenger', 'wta 125'))   # 644 : + WTA 125, toujours pas d'ITF
         bas = SRC.lower()
         for mot in ("'bookmakers'", "'price'", "'h2h'"):
             self.assertNotIn(mot, bas)

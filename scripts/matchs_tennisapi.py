@@ -35,7 +35,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import feuilles_match as FM  # noqa: E402
 
 FICHIER = 'matchs_tennisapi.json'
-CATEGORIES = ('atp', 'wta', 'challenger')          # comme la liste d'avant : ni ITF, ni WTA 125, ni équipes
+# 03/12/2026 (paquet 644, Lucas : « on n'a pas le WTA d'Angers ») : + WTA 125, comptée en WTA comme dans les feuilles
+# (simulateur/feuilles.py, circuit_de) ; toujours ni ITF ni équipes.
+CATEGORIES = ('atp', 'wta', 'challenger', 'wta 125')
 HORIZON_H = int(os.environ.get('HORIZON_H', '72'))
 JOURS = 4
 BUDGET = int(os.environ.get('MATCHS_BUDGET', '40'))
@@ -51,6 +53,8 @@ def titre(categorie, tournoi):
     bas = nom.lower()
     if cat == 'challenger':
         return f'ATP Challenger {ville}'.strip()
+    if 'wta' in cat and '125' in cat:                  # 644 : « WTA 125 Angers » → circuit WTA
+        return f'WTA 125 {ville}'.strip()
     if cat == 'wta':
         return 'WTA Finals Women Singles' if 'final' in bas and 'next gen' not in bas else f'WTA {ville}'.strip()
     if 'final' in bas and 'next gen' not in bas:

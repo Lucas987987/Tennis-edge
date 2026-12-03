@@ -32,4 +32,4 @@ def test_forfait_annule_et_match_joue_laisse(tmp_path):
 
 def test_branche_dans_le_choix_du_defi():
     src = open(os.path.join(ICI, '..', 'simulateur', 'vitrine.py'), encoding='utf-8').read()
-    assert "choisir_defi(matchs, etat, maintenant, mdj, ancien_doc.get('defi'), resultats, racine)" in src
+    assert "choisir_defi(matchs, etat, maintenant, mdj, ancien_doc.get('defi'), resultats, racine, offert2)" in src   # 642 : + second offert
