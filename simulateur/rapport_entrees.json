@@ -1,24 +1,10 @@
 {
- "genere_le": "2026-12-03T13:12:04Z",
- "pronostics_du": "2026-12-03T12:58:13Z",
- "statut": "alerte",
+ "genere_le": "2026-12-03T13:44:53Z",
+ "pronostics_du": "2026-12-03T13:27:17Z",
+ "statut": "ok",
  "matchs_pronostiques": 37,
- "rejets_par_raison": {
-  "doublon_meme_match": 1
- },
- "rejets": [
-  {
-   "home": "Menelaos Efstathiou",
-   "away": "Miles Jones",
-   "tournoi": "ATP Challenger Hersonissos 5",
-   "raison": "doublon_meme_match",
-   "garde": [
-    "Melios Efstathiou",
-    "Miles Jones"
-   ],
-   "meme_classement": false
-  }
- ],
+ "rejets_par_raison": {},
+ "rejets": [],
  "surfaces_inconnues": [],
  "fusions": {
   "n": 81,
@@ -30,13 +16,35 @@
   "conflits": []
  },
  "sans_historique": {
-  "n": 0,
-  "suspects": [],
-  "liste": []
+  "n": 1,
+  "suspects": [
+   {
+    "nom": "Menelaos Efstathiou",
+    "tournoi": "ATP Challenger Hersonissos 5",
+    "meme_nom_de_famille": [
+     "Melios Efstathiou"
+    ]
+   }
+  ],
+  "liste": [
+   {
+    "nom": "Menelaos Efstathiou",
+    "tournoi": "ATP Challenger Hersonissos 5",
+    "meme_nom_de_famille": [
+     "Melios Efstathiou"
+    ]
+   }
+  ]
  },
  "sans_programme": {
-  "n": 14,
+  "n": 16,
   "exemples": [
+   {
+    "debut": "2026-12-03T14:30",
+    "tournoi": "ATP Challenger Hersonissos 5",
+    "home": "Menelaos Efstathiou",
+    "away": "Miles Jones"
+   },
    {
     "debut": "2026-12-04T08:15",
     "tournoi": "ATP Challenger Chisinau Indoors",
@@ -90,6 +98,12 @@
     "tournoi": "ATP Challenger Trnava",
     "home": "Ivan Ivanov",
     "away": "Max Wiskandt"
+   },
+   {
+    "debut": "2026-12-04T11:00",
+    "tournoi": "WTA 125 Angers",
+    "home": "Weronika Falkowska",
+    "away": "Teodora Kostović"
    },
    {
     "debut": "2026-12-04T15:00",
@@ -220,12 +234,10 @@
   {
    "jour": "2026-12-03",
    "matchs": 37,
-   "rejets": {
-    "doublon_meme_match": 1
-   },
-   "sans_historique": 0,
+   "rejets": {},
+   "sans_historique": 1,
    "deux_classements": 0,
-   "sans_programme": 14
+   "sans_programme": 16
   }
  ]
 }
