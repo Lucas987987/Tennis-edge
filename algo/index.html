@@ -2430,6 +2430,17 @@ function qaCatalogue(m){
   if (rp && rp.minutes)
     add('duree', 'jeux', {fr:'Combien de temps dure le match ?', en:'How long will the match last?'},
       () => ({ txt: `<b>${esc(hm(rp.minutes))}</b>${rp.minutes_p10 && rp.minutes_p90 ? `<br><small>${esc(fr ? `entre ${hm(rp.minutes_p10)} et ${hm(rp.minutes_p90)} dans 8 cas sur 10` : `between ${hm(rp.minutes_p10)} and ${hm(rp.minutes_p90)} 8 times out of 10`)}</small>` : ''}` }), { sansJ: true });
+  // 646 (Lucas : « le 2 pour la durée ») : plus de n minutes — APPROXIMATION (la durée n'est pas comptée simulation par
+  // simulation) : loi normale à deux pentes, centrée sur la durée prévue, calée sur la fourchette 8 cas sur 10
+  if (rp && rp.minutes && rp.minutes_p10 && rp.minutes_p90 && rp.minutes_p90 > rp.minutes_p10) {
+    const phi = z => { const t_ = 1 / (1 + 0.2316419 * Math.abs(z)), d_ = 0.3989423 * Math.exp(-z * z / 2),
+      q_ = d_ * t_ * (0.3193815 + t_ * (-0.3565638 + t_ * (1.781478 + t_ * (-1.821256 + t_ * 1.330274)))); return z > 0 ? 1 - q_ : q_; };
+    const sBas = Math.max(1, (rp.minutes - rp.minutes_p10) / 1.2816), sHaut = Math.max(1, (rp.minutes_p90 - rp.minutes) / 1.2816);
+    const auDela = n => 1 - phi((n - rp.minutes) / (n < rp.minutes ? sBas : sHaut));
+    add('duree_plus', 'jeux', {fr:'Le match dure plus de … minutes ?', en:'Does the match last more than … minutes?'},
+      (j, n) => ({ txt: `<b>${esc(pc0(auDela(n)))}</b> <small>${esc(fr ? `environ, d’après la durée prévue (${hm(rp.minutes)}) et sa fourchette ; approximation, pas un comptage des simulations` : `approx., from the expected duration (${hm(rp.minutes)}) and its range; an approximation, not a count of simulations`)}</small>` }),
+      { sansJ: true, n: [20, 300, Math.round(rp.minutes / 5) * 5] });
+  }
   // — les statistiques prévues (moyenne des simulations, fourchette 8 cas sur 10)
   const est = (v, f, unite, pct) => v == null ? null : ({ txt: `<b>${pct ? pc0(v / 100) : dec(v, 1)}</b> ${esc(unite)}${f && f[0] != null ? `<br><small>${esc(fr
     ? `entre ${pct ? pc0(f[0] / 100) : dec(f[0], 0)} et ${pct ? pc0(f[1] / 100) : dec(f[1], 0)} dans 8 cas sur 10` : `between ${pct ? pc0(f[0] / 100) : dec(f[0], 0)} and ${pct ? pc0(f[1] / 100) : dec(f[1], 0)} 8 times out of 10`)}</small>` : ''}` });
@@ -2446,6 +2457,19 @@ function qaCatalogue(m){
     ['points_gagnes', {fr:'Combien de points gagnés au total ?', en:'How many points won in total?'}, {fr:'points gagnés', en:'points won'}]];
   if (Array.isArray(fpl)) for (const [c, lib, u, pct] of STP) if (fpl[0] && Array.isArray(fpl[0][c]))
     add('p_' + c, 'stats', lib, j => { const x = fpl[j] && fpl[j][c]; return x ? est(x[0], [x[1], x[2]], tx(u), pct) : null; });
+  // 646 (Lucas : « fais le 3 pour les stats ») : plus de n aces, doubles fautes, breaks — COMPTÉS dans les simulations
+  // (stats_plus : part des simulations au-dessus de n), par joueur et dans le match, avec une case nombre
+  const SP = m.stats_plus, surv = (a, n) => !Array.isArray(a) ? null : (n < 0 ? 1 : n < a.length ? a[n] : 0);
+  const PLUS = [['aces', {fr:'réussit plus de … aces', en:'serves more than … aces'}, {fr:'Plus de … aces dans le match', en:'Over … aces in the match'}],
+    ['doubles_fautes', {fr:'commet plus de … doubles fautes', en:'makes more than … double faults'}, {fr:'Plus de … doubles fautes dans le match', en:'Over … double faults in the match'}],
+    ['breaks', {fr:'réussit plus de … breaks', en:'makes more than … breaks'}, {fr:'Plus de … breaks dans le match', en:'Over … breaks in the match'}]];
+  if (SP) for (const [c, libJ, libM] of PLUS) { const x = SP[c]; if (!x) continue;
+    const moyJ = j => fp && fp[j] && fp[j][c] != null ? Math.max(0, Math.floor(fp[j][c])) : 2;
+    if (Array.isArray(x.j) && x.j[0] && x.j[1])
+      add('n_' + c, 'stats', libJ, (j, n) => ({ p: surv(x.j[j], n) }), { n: [0, 40, moyJ(0)] });
+    if (Array.isArray(x.match))
+      add('nm_' + c, 'stats', libM, (j, n) => ({ p: surv(x.match, n) }), { sansJ: true, n: [0, 60, Math.max(0, Math.floor((fp && fp[0] && fp[1] && fp[0][c] != null && fp[1][c] != null) ? fp[0][c] + fp[1][c] : 4))] });
+  }
   // — l'historique (descriptif : ne change pas le %)
   const av = j => am && am[j === 0 ? 'home' : 'away'];
   const sur = (v, n) => fr ? `${v} victoire${v > 1 ? 's' : ''} sur ${n}` : `${v} win${v > 1 ? 's' : ''} out of ${n}`;
@@ -2491,7 +2515,7 @@ function rendQuestion(m){
     <div class="qa-th" role="tablist">${themes.map(([id, lib], i) => `<button type="button" role="tab" class="qa-t${i ? '' : ' on'}" data-qa-theme="${id}" aria-selected="${i ? 'false' : 'true'}">${esc(tx(lib))}</button>`).join('')}</div>
     <div class="qa-l"><select id="qa-j" aria-label="${esc(t('qa_joueur'))}"><option value="0">${esc(court(m.home))}</option><option value="1">${esc(court(m.away))}</option></select>
       <select id="qa-q" aria-label="Question"></select>
-      <input id="qa-n" type="number" step="1" min="0" max="65" value="21" aria-label="${esc(t('qa_n'))}" style="width:5.5em"></div>
+      <input id="qa-n" type="number" inputmode="numeric" step="1" min="0" max="65" value="21" aria-label="${esc(t('qa_n'))}" style="width:5.5em"></div>
     <div class="qa-r" id="qa-r" aria-live="polite"></div></div></div>`;
 }
 function brancherQuestion(m){
@@ -2516,8 +2540,15 @@ function brancherQuestion(m){
   const maj = () => {
     const x = par[q.value]; if (!x) { r.innerHTML = '—'; return; }
     n.hidden = !x.n; j.hidden = !!x.sansJ;
-    if (x.n) { n.min = x.n[0]; n.max = x.n[1]; const v = Number(n.value); if (!(v >= x.n[0] && v <= x.n[1]) || n.dataset.q !== x.id) n.value = x.n[2]; n.dataset.q = x.id; }
-    const o = x.rep(Number(j.value), Math.max(0, Math.round(Number(n.value) || 0)));
+    // 645 (Lucas : « ça reste bloqué avec le nombre 21 ») : la case n'est plus remise à la valeur par défaut PENDANT la
+    // saisie (taper « 18 » passe par « 1 », sous le minimum de 12 → la case revenait à 21) ; seulement au changement de
+    // question, et ramenée dans les bornes quand on quitte la case. Le calcul, lui, prend toujours une valeur bornée.
+    let nv = 0;
+    if (x.n) { n.min = x.n[0]; n.max = x.n[1];
+      if (n.dataset.q !== x.id) { n.value = x.n[2]; n.dataset.q = x.id; }
+      const v = Math.round(Number(n.value));
+      nv = n.value === '' || !Number.isFinite(v) ? x.n[2] : Math.min(x.n[1], Math.max(x.n[0], v)); }
+    const o = x.rep(Number(j.value), nv);
     const mien = ++jeton;
     if (o && o.attente) { r.innerHTML = '…'; o.attente.then(y => { if (mien === jeton) afficher(y, x); }); return; }
     afficher(o, x);
@@ -2529,6 +2560,9 @@ function brancherQuestion(m){
   const premier = panneau.querySelector('[data-qa-theme]');
   remplir(premier ? premier.dataset.qaTheme : 'match');
   [q, j, n].forEach(x => x.addEventListener('input', () => { stat(mode === 'live' ? 'demande_algo_direct' : 'demande_algo'); maj(); })); maj();   // 479
+  n.addEventListener('change', () => { const x = par[q.value]; if (!x || !x.n) return;                 // 645 : bornes en quittant la case
+    const v = Math.round(Number(n.value)); const b = n.value === '' || !Number.isFinite(v) ? x.n[2] : Math.min(x.n[1], Math.max(x.n[0], v));
+    if (String(b) !== n.value) { n.value = b; maj(); } });
   // 26/11/2026 (paquet 470, Lucas : « demander une information en live, recalculée par rapport au vrai déroulé du
   // match ») — en direct, les thèmes Match et Jeux sont recalculés depuis le score réel (qaLive) ; Stats et Historique
   // restent ceux d'avant le match et le disent. Le % publié avant le match ne change pas.
