@@ -1,0 +1,287 @@
+{
+ "genere_le": "2026-12-03T20:24:09+00:00",
+ "paquet": 674,
+ "nature": "étude seule : rien ne change dans l'algo",
+ "regle": "RÈGLE ÉCRITE LE 03/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée :\n  CHAQUE CIRCUIT SEUL : ATP appris sur ses seuls matchs couverts 2018–2022 et jugé UNE SEULE FOIS sur ses seuls matchs\n  couverts 2023 → juin 2026 ; WTA de même. Le Match Charting existe sur toute la période : le découpage habituel tient.\n  Le Challenger ('CH') est LAISSÉ DE CÔTÉ, décidé avant tout calcul : il n'est couvert qu'à 29 % (échantillon non\n  aléatoire) et l'étude d'origine y était négative ; il n'est ni appris ni jugé ici, seule sa couverture est publiée.\n  Mesure : gain de log loss par match couvert du candidat sur le témoin (témoin − candidat), sur TOUS les matchs\n  couverts jugés du circuit.\n  RETENU sur un circuit seulement si, à la fois : au moins 1 000 matchs jugés ; gain de log loss ≥ 0,001 par match ;\n  gain de plus de 2 erreurs types ; même sens dans l'autre sens (témoin et candidat réappris sur 2023 → juin 2026,\n  appliqués à 2018–2022 : le candidat y gagne aussi).\n  ERREUR TYPE retenue pour la règle : la plus grande des deux — par match, et par semaine ISO ; les deux sont publiées.\n  Matchs jugés : tableau principal, sans abandon ni forfait, sans compétition par équipes ; AUCUN plafond d'échantillon.\n  L'ITF ne sert que de donnée (profils service–retour, Elo), jamais jugé.\n  POUR INFORMATION SEULEMENT (ne décide rien) : le même jugement quand le témoin est la base seule (sans la\n  simulation) ; la couverture par circuit et par période.\n  Un circuit retenu ne vaudrait que pour ses matchs couverts (non aléatoires) et serait proposé à Lucas comme modèle\n  fantôme sur ce seul circuit. Rien n'entre dans l'algo par ce paquet.\nAucune cote, aucun nom de joueur : seuls des comptes, des coefficients et des log loss.\nCONSTAT DU 03/12/2026, APRÈS LE CALCUL (la règle et le jugement n'ont pas bougé) : le dossier Match Charting fourni\nn'avait ni stats-ReturnOutcomes ni stats-Rally. charting.py rend alors 0 pour le retour et les échanges, donc aussi pour\nle duel : seul l'écart de premier coup a été réellement testé. Le script le détecte, l'imprime et l'écrit au rapport\n(variables_sans_donnee_non_testees) ; l'étude est à relancer telle quelle avec le dossier complet.",
+ "source": "Match Charting Project, Jeff Sackmann et contributeurs, CC BY-NC-SA 4.0 ; archive Sackmann, même licence ; usage non commercial et attribution requis",
+ "periodes": {
+  "appris": [
+   "2018-01-01",
+   "2023-01-01"
+  ],
+  "juge": [
+   "2023-01-01",
+   "2026-07-01"
+  ]
+ },
+ "base": "Elo de production (elo.de_production) mis à jour après chaque match, pente Grand Chelem du circuit, signaux « changement de surface » et « retour d'absence » de la production",
+ "temoin": "base + γ · (logit de la simulation service–retour simple − base), γ appris sur les matchs couverts du circuit",
+ "variables": [
+  "mcp_premier_coup_ecart",
+  "mcp_retour_ecart",
+  "mcp_duel_ecart",
+  "mcp_echanges_ecart"
+ ],
+ "variables_sans_donnee_non_testees": [
+  "mcp_retour_ecart",
+  "mcp_duel_ecart",
+  "mcp_echanges_ecart"
+ ],
+ "fichiers_match_charting_absents": [
+  "charting-m-stats-ReturnOutcomes.csv",
+  "charting-m-stats-Rally.csv",
+  "charting-w-stats-ReturnOutcomes.csv",
+  "charting-w-stats-Rally.csv"
+ ],
+ "construction": {
+  "matchs_rejoues": 590642,
+  "itf_hommes_dans_le_rejeu": 57230,
+  "lignes": 85577,
+  "pente_grand_chelem": {
+   "ATP": 1.238,
+   "WTA": 1.232
+  },
+  "beta_changement_surface": {
+   "ATP": -0.1724,
+   "WTA": -0.1142,
+   "CH": -0.1705
+  },
+  "beta_retour_absence_court_long": {
+   "ATP": [
+    -0.5811,
+    -0.8996
+   ],
+   "WTA": [
+    -0.4034,
+    -1.0571
+   ],
+   "CH": [
+    -0.2545,
+    -0.4953
+   ]
+  },
+  "joueurs_chartes": 1737,
+  "duree_construction_s": 977
+ },
+ "couverture": {
+  "ATP": {
+   "2018_2022": {
+    "matchs": 11601,
+    "deux_joueurs_couverts": 10262,
+    "couverture_pct": 88.5
+   },
+   "2023_2026": {
+    "matchs": 9233,
+    "deux_joueurs_couverts": 8721,
+    "couverture_pct": 94.5
+   }
+  },
+  "WTA": {
+   "2018_2022": {
+    "matchs": 10529,
+    "deux_joueurs_couverts": 8770,
+    "couverture_pct": 83.3
+   },
+   "2023_2026": {
+    "matchs": 8837,
+    "deux_joueurs_couverts": 7989,
+    "couverture_pct": 90.4
+   }
+  },
+  "CH": {
+   "2018_2022": {
+    "matchs": 23796,
+    "deux_joueurs_couverts": 5775,
+    "couverture_pct": 24.3
+   },
+   "2023_2026": {
+    "matchs": 21581,
+    "deux_joueurs_couverts": 7343,
+    "couverture_pct": 34.0
+   }
+  }
+ },
+ "challenger": "laissé de côté, décidé avant tout calcul : couverture faible et non aléatoire, étude d'origine négative ; ni appris ni jugé",
+ "avertissement": "Les matchs couverts ne sont pas un échantillon aléatoire : un gain mesuré sur eux ne se généralise pas aux autres matchs.",
+ "anciens_chiffres_circuits_melanges": {
+  "ATP": {
+   "gain": 0.00105,
+   "matchs_juges": 770
+  },
+  "WTA": {
+   "gain": 0.0016,
+   "matchs_juges": 731
+  },
+  "CH": {
+   "gain": -0.0014,
+   "matchs_juges": 1041
+  }
+ },
+ "circuits": {
+  "ATP": {
+   "variables_ajoutees_au_temoin": [
+    "mcp_premier_coup_ecart",
+    "mcp_retour_ecart",
+    "mcp_duel_ecart",
+    "mcp_echanges_ecart"
+   ],
+   "temoin_appris_2018_2022": {
+    "service_retour": 0.1968
+   },
+   "parametres_appris_2018_2022": {
+    "service_retour": 0.1986,
+    "mcp_premier_coup_ecart": 0.0206,
+    "mcp_retour_ecart": 0.0,
+    "mcp_duel_ecart": 0.0,
+    "mcp_echanges_ecart": 0.0
+   },
+   "parametres_standardises": {
+    "service_retour": 0.1543,
+    "mcp_premier_coup_ecart": 0.0147,
+    "mcp_retour_ecart": 0.0,
+    "mcp_duel_ecart": 0.0,
+    "mcp_echanges_ecart": 0.0
+   },
+   "converge": true,
+   "matchs_appris": 10262,
+   "gain_dans_l_apprentissage": 2e-05,
+   "jugement_2023_2026": {
+    "matchs": 8721,
+    "gain": -1e-05,
+    "erreur_type": 7e-05,
+    "erreur_type_par_match": 7e-05,
+    "erreur_type_par_semaine": 6e-05,
+    "semaines": 124,
+    "erreurs_types": -0.15,
+    "log_loss_temoin": 0.60338,
+    "log_loss": 0.60339,
+    "gain_brier": -8e-06
+   },
+   "sens_inverse": {
+    "parametres_appris_2023_2026": {
+     "service_retour": 0.1704,
+     "mcp_premier_coup_ecart": 0.0046,
+     "mcp_retour_ecart": 0.0,
+     "mcp_duel_ecart": 0.0,
+     "mcp_echanges_ecart": 0.0
+    },
+    "converge": true,
+    "gain_sur_2018_2022": {
+     "matchs": 10262,
+     "gain": 1e-05,
+     "erreur_type": 2e-05,
+     "erreur_type_par_match": 1e-05,
+     "erreur_type_par_semaine": 2e-05,
+     "semaines": 168,
+     "erreurs_types": 0.59,
+     "log_loss_temoin": 0.60413,
+     "log_loss": 0.60412,
+     "gain_brier": 5e-06
+    }
+   },
+   "retenu": false,
+   "raisons": [
+    "gain jugé sous 0,001",
+    "gain jugé à 2 erreurs types ou moins"
+   ],
+   "matchs_juges": 8721,
+   "log_loss_base_2023_2026": 0.60469,
+   "information_temoin_sans_simulation": {
+    "parametres_appris_2018_2022": {
+     "mcp_premier_coup_ecart": 0.0057,
+     "mcp_retour_ecart": 0.0,
+     "mcp_duel_ecart": 0.0,
+     "mcp_echanges_ecart": 0.0
+    },
+    "matchs": 8721,
+    "gain": -1e-05,
+    "erreur_type": 2e-05,
+    "sens_inverse_gain": -2e-05,
+    "ne_decide_rien": true
+   }
+  },
+  "WTA": {
+   "variables_ajoutees_au_temoin": [
+    "mcp_premier_coup_ecart",
+    "mcp_retour_ecart",
+    "mcp_duel_ecart",
+    "mcp_echanges_ecart"
+   ],
+   "temoin_appris_2018_2022": {
+    "service_retour": 0.0216
+   },
+   "parametres_appris_2018_2022": {
+    "service_retour": 0.0174,
+    "mcp_premier_coup_ecart": 0.0878,
+    "mcp_retour_ecart": 0.0,
+    "mcp_duel_ecart": 0.0,
+    "mcp_echanges_ecart": 0.0
+   },
+   "parametres_standardises": {
+    "service_retour": 0.0113,
+    "mcp_premier_coup_ecart": 0.0443,
+    "mcp_retour_ecart": 0.0,
+    "mcp_duel_ecart": 0.0,
+    "mcp_echanges_ecart": 0.0
+   },
+   "converge": true,
+   "matchs_appris": 8770,
+   "gain_dans_l_apprentissage": 0.00021,
+   "jugement_2023_2026": {
+    "matchs": 7989,
+    "gain": 0.00012,
+    "erreur_type": 0.00025,
+    "erreur_type_par_match": 0.00024,
+    "erreur_type_par_semaine": 0.00025,
+    "semaines": 123,
+    "erreurs_types": 0.5,
+    "log_loss_temoin": 0.60136,
+    "log_loss": 0.60124,
+    "gain_brier": 5e-05
+   },
+   "sens_inverse": {
+    "parametres_appris_2023_2026": {
+     "service_retour": 0.0174,
+     "mcp_premier_coup_ecart": 0.0673,
+     "mcp_retour_ecart": 0.0,
+     "mcp_duel_ecart": 0.0,
+     "mcp_echanges_ecart": 0.0
+    },
+    "converge": true,
+    "gain_sur_2018_2022": {
+     "matchs": 8770,
+     "gain": 0.0002,
+     "erreur_type": 0.00018,
+     "erreur_type_par_match": 0.00017,
+     "erreur_type_par_semaine": 0.00018,
+     "semaines": 160,
+     "erreurs_types": 1.08,
+     "log_loss_temoin": 0.60987,
+     "log_loss": 0.60968,
+     "gain_brier": 0.000106
+    }
+   },
+   "retenu": false,
+   "raisons": [
+    "gain jugé sous 0,001",
+    "gain jugé à 2 erreurs types ou moins"
+   ],
+   "matchs_juges": 7989,
+   "log_loss_base_2023_2026": 0.60137,
+   "information_temoin_sans_simulation": {
+    "parametres_appris_2018_2022": {
+     "mcp_premier_coup_ecart": 0.089,
+     "mcp_retour_ecart": 0.0,
+     "mcp_duel_ecart": 0.0,
+     "mcp_echanges_ecart": 0.0
+    },
+    "matchs": 7989,
+    "gain": 0.00011,
+    "erreur_type": 0.00025,
+    "sens_inverse_gain": 0.0002,
+    "ne_decide_rien": true
+   }
+  }
+ },
+ "verdict": "rien de retenu : le Match Charting ne passe la règle ni sur l'ATP seul ni sur la WTA seule ; l'algo ne change pas — ÉTUDE INCOMPLÈTE : 3 variable(s) sur 4 sans donnée dans le dossier fourni (mcp_retour_ecart, mcp_duel_ecart, mcp_echanges_ecart) ; seules les autres ont été réellement testées, la question reste ouverte pour celles-ci"
+}
