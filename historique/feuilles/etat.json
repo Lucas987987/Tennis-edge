@@ -1,16 +1,2084 @@
 {
  "dernier_passage": {
-  "arret": "quota restant 3259 ≤ réserve 4000",
+  "arret": "budget du passage atteint (3000 requêtes)",
   "codes": {
-   "200": 1
+   "200": 2312,
+   "204": 688
   },
   "debut": "2018-01-01",
   "fin": "2026-05-31",
-  "le": "2026-12-04T01:59:30+00:00",
-  "quota_restant": 3259,
-  "requetes": 1
+  "le": "2026-12-04T10:14:35+00:00",
+  "quota_restant": 11458,
+  "requetes": 3000
  },
  "jours": {
+  "2022-10-06": {
+   "a_reessayer": 0,
+   "avec_stats": 18,
+   "categories": {
+    "ATP": {
+     "avec_stats": 10,
+     "matchs": 10
+    },
+    "WTA": {
+     "avec_stats": 8,
+     "matchs": 9
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:14:32+00:00",
+   "matchs": 19
+  },
+  "2022-10-07": {
+   "a_reessayer": 0,
+   "avec_stats": 15,
+   "categories": {
+    "ATP": {
+     "avec_stats": 7,
+     "matchs": 8
+    },
+    "WTA": {
+     "avec_stats": 8,
+     "matchs": 8
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:14:23+00:00",
+   "matchs": 16
+  },
+  "2022-10-08": {
+   "a_reessayer": 37,
+   "avec_stats": 8,
+   "categories": {
+    "ATP": {
+     "avec_stats": 4,
+     "matchs": 20
+    },
+    "WTA": {
+     "avec_stats": 4,
+     "matchs": 26
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:14:15+00:00",
+   "matchs": 46
+  },
+  "2022-10-09": {
+   "a_reessayer": 22,
+   "avec_stats": 4,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 10
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 16
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:14:04+00:00",
+   "matchs": 26
+  },
+  "2022-10-10": {
+   "a_reessayer": 0,
+   "avec_stats": 20,
+   "categories": {
+    "ATP": {
+     "avec_stats": 10,
+     "matchs": 10
+    },
+    "WTA": {
+     "avec_stats": 10,
+     "matchs": 10
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:13:55+00:00",
+   "matchs": 20
+  },
+  "2022-10-11": {
+   "a_reessayer": 0,
+   "avec_stats": 25,
+   "categories": {
+    "ATP": {
+     "avec_stats": 11,
+     "matchs": 11
+    },
+    "WTA": {
+     "avec_stats": 14,
+     "matchs": 14
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:13:45+00:00",
+   "matchs": 25
+  },
+  "2022-10-12": {
+   "a_reessayer": 0,
+   "avec_stats": 19,
+   "categories": {
+    "ATP": {
+     "avec_stats": 11,
+     "matchs": 11
+    },
+    "WTA": {
+     "avec_stats": 8,
+     "matchs": 8
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:13:32+00:00",
+   "matchs": 19
+  },
+  "2022-10-13": {
+   "a_reessayer": 0,
+   "avec_stats": 17,
+   "categories": {
+    "ATP": {
+     "avec_stats": 8,
+     "matchs": 8
+    },
+    "WTA": {
+     "avec_stats": 9,
+     "matchs": 9
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:13:22+00:00",
+   "matchs": 17
+  },
+  "2022-10-14": {
+   "a_reessayer": 0,
+   "avec_stats": 17,
+   "categories": {
+    "ATP": {
+     "avec_stats": 8,
+     "matchs": 8
+    },
+    "WTA": {
+     "avec_stats": 9,
+     "matchs": 9
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:13:13+00:00",
+   "matchs": 17
+  },
+  "2022-10-15": {
+   "a_reessayer": 24,
+   "avec_stats": 9,
+   "categories": {
+    "ATP": {
+     "avec_stats": 4,
+     "matchs": 12
+    },
+    "WTA": {
+     "avec_stats": 5,
+     "matchs": 21
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:13:04+00:00",
+   "matchs": 33
+  },
+  "2022-10-16": {
+   "a_reessayer": 28,
+   "avec_stats": 5,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 22
+    },
+    "WTA": {
+     "avec_stats": 3,
+     "matchs": 11
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:12:56+00:00",
+   "matchs": 33
+  },
+  "2022-10-17": {
+   "a_reessayer": 11,
+   "avec_stats": 13,
+   "categories": {
+    "ATP": {
+     "avec_stats": 4,
+     "matchs": 15
+    },
+    "WTA": {
+     "avec_stats": 9,
+     "matchs": 9
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:12:47+00:00",
+   "matchs": 24
+  },
+  "2022-10-18": {
+   "a_reessayer": 0,
+   "avec_stats": 34,
+   "categories": {
+    "ATP": {
+     "avec_stats": 18,
+     "matchs": 18
+    },
+    "WTA": {
+     "avec_stats": 16,
+     "matchs": 16
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:12:37+00:00",
+   "matchs": 34
+  },
+  "2022-10-19": {
+   "a_reessayer": 0,
+   "avec_stats": 29,
+   "categories": {
+    "ATP": {
+     "avec_stats": 17,
+     "matchs": 17
+    },
+    "WTA": {
+     "avec_stats": 12,
+     "matchs": 12
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:12:20+00:00",
+   "matchs": 29
+  },
+  "2022-10-20": {
+   "a_reessayer": 0,
+   "avec_stats": 27,
+   "categories": {
+    "ATP": {
+     "avec_stats": 18,
+     "matchs": 18
+    },
+    "WTA": {
+     "avec_stats": 9,
+     "matchs": 9
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:12:05+00:00",
+   "matchs": 27
+  },
+  "2022-10-21": {
+   "a_reessayer": 0,
+   "avec_stats": 16,
+   "categories": {
+    "ATP": {
+     "avec_stats": 12,
+     "matchs": 12
+    },
+    "WTA": {
+     "avec_stats": 4,
+     "matchs": 4
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:11:51+00:00",
+   "matchs": 16
+  },
+  "2022-10-22": {
+   "a_reessayer": 16,
+   "avec_stats": 9,
+   "categories": {
+    "ATP": {
+     "avec_stats": 6,
+     "matchs": 22
+    },
+    "WTA": {
+     "avec_stats": 3,
+     "matchs": 3
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:11:43+00:00",
+   "matchs": 25
+  },
+  "2022-10-23": {
+   "a_reessayer": 8,
+   "avec_stats": 5,
+   "categories": {
+    "ATP": {
+     "avec_stats": 3,
+     "matchs": 11
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:11:34+00:00",
+   "matchs": 13
+  },
+  "2022-10-24": {
+   "a_reessayer": 0,
+   "avec_stats": 9,
+   "categories": {
+    "ATP": {
+     "avec_stats": 9,
+     "matchs": 9
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:11:28+00:00",
+   "matchs": 9
+  },
+  "2022-10-25": {
+   "a_reessayer": 0,
+   "avec_stats": 15,
+   "categories": {
+    "ATP": {
+     "avec_stats": 15,
+     "matchs": 15
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:11:23+00:00",
+   "matchs": 15
+  },
+  "2022-10-26": {
+   "a_reessayer": 0,
+   "avec_stats": 13,
+   "categories": {
+    "ATP": {
+     "avec_stats": 13,
+     "matchs": 13
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:11:15+00:00",
+   "matchs": 13
+  },
+  "2022-10-27": {
+   "a_reessayer": 0,
+   "avec_stats": 11,
+   "categories": {
+    "ATP": {
+     "avec_stats": 11,
+     "matchs": 11
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:11:08+00:00",
+   "matchs": 11
+  },
+  "2022-10-28": {
+   "a_reessayer": 0,
+   "avec_stats": 8,
+   "categories": {
+    "ATP": {
+     "avec_stats": 8,
+     "matchs": 8
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:11:02+00:00",
+   "matchs": 8
+  },
+  "2022-10-29": {
+   "a_reessayer": 14,
+   "avec_stats": 4,
+   "categories": {
+    "ATP": {
+     "avec_stats": 4,
+     "matchs": 18
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:10:58+00:00",
+   "matchs": 18
+  },
+  "2022-10-30": {
+   "a_reessayer": 7,
+   "avec_stats": 2,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 9
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:10:53+00:00",
+   "matchs": 9
+  },
+  "2022-10-31": {
+   "a_reessayer": 0,
+   "avec_stats": 15,
+   "categories": {
+    "ATP": {
+     "avec_stats": 14,
+     "matchs": 14
+    },
+    "WTA": {
+     "avec_stats": 1,
+     "matchs": 1
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:10:50+00:00",
+   "matchs": 15
+  },
+  "2022-11-01": {
+   "a_reessayer": 0,
+   "avec_stats": 16,
+   "categories": {
+    "ATP": {
+     "avec_stats": 14,
+     "matchs": 14
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:10:42+00:00",
+   "matchs": 16
+  },
+  "2022-11-02": {
+   "a_reessayer": 0,
+   "avec_stats": 14,
+   "categories": {
+    "ATP": {
+     "avec_stats": 12,
+     "matchs": 12
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:10:34+00:00",
+   "matchs": 14
+  },
+  "2022-11-03": {
+   "a_reessayer": 0,
+   "avec_stats": 10,
+   "categories": {
+    "ATP": {
+     "avec_stats": 8,
+     "matchs": 8
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:10:26+00:00",
+   "matchs": 10
+  },
+  "2022-11-04": {
+   "a_reessayer": 0,
+   "avec_stats": 6,
+   "categories": {
+    "ATP": {
+     "avec_stats": 4,
+     "matchs": 4
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:10:20+00:00",
+   "matchs": 6
+  },
+  "2022-11-05": {
+   "a_reessayer": 0,
+   "avec_stats": 4,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 2
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:10:16+00:00",
+   "matchs": 4
+  },
+  "2022-11-06": {
+   "a_reessayer": 0,
+   "avec_stats": 3,
+   "categories": {
+    "ATP": {
+     "avec_stats": 1,
+     "matchs": 1
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:10:13+00:00",
+   "matchs": 3
+  },
+  "2022-11-07": {
+   "a_reessayer": 0,
+   "avec_stats": 1,
+   "categories": {
+    "WTA": {
+     "avec_stats": 1,
+     "matchs": 1
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:10:10+00:00",
+   "matchs": 1
+  },
+  "2022-11-08": {
+   "a_reessayer": 0,
+   "avec_stats": 5,
+   "categories": {
+    "ATP": {
+     "avec_stats": 4,
+     "matchs": 4
+    },
+    "WTA": {
+     "avec_stats": 1,
+     "matchs": 1
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:10:09+00:00",
+   "matchs": 5
+  },
+  "2022-11-09": {
+   "a_reessayer": 0,
+   "avec_stats": 4,
+   "categories": {
+    "ATP": {
+     "avec_stats": 4,
+     "matchs": 4
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:10:05+00:00",
+   "matchs": 4
+  },
+  "2022-11-10": {
+   "a_reessayer": 0,
+   "avec_stats": 4,
+   "categories": {
+    "ATP": {
+     "avec_stats": 4,
+     "matchs": 4
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:10:02+00:00",
+   "matchs": 4
+  },
+  "2022-11-11": {
+   "a_reessayer": 0,
+   "avec_stats": 2,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:10:00+00:00",
+   "matchs": 2
+  },
+  "2022-11-12": {
+   "a_reessayer": 0,
+   "avec_stats": 1,
+   "categories": {
+    "ATP": {
+     "avec_stats": 1,
+     "matchs": 1
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:09:58+00:00",
+   "matchs": 1
+  },
+  "2022-11-13": {
+   "a_reessayer": 0,
+   "avec_stats": 2,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:09:56+00:00",
+   "matchs": 2
+  },
+  "2022-11-14": {
+   "a_reessayer": 0,
+   "avec_stats": 2,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:09:54+00:00",
+   "matchs": 2
+  },
+  "2022-11-15": {
+   "a_reessayer": 0,
+   "avec_stats": 2,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:09:52+00:00",
+   "matchs": 2
+  },
+  "2022-11-16": {
+   "a_reessayer": 0,
+   "avec_stats": 2,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:09:50+00:00",
+   "matchs": 2
+  },
+  "2022-11-17": {
+   "a_reessayer": 0,
+   "avec_stats": 2,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:09:48+00:00",
+   "matchs": 2
+  },
+  "2022-11-18": {
+   "a_reessayer": 0,
+   "avec_stats": 2,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:09:47+00:00",
+   "matchs": 2
+  },
+  "2022-11-19": {
+   "a_reessayer": 0,
+   "avec_stats": 2,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:09:45+00:00",
+   "matchs": 2
+  },
+  "2022-11-20": {
+   "a_reessayer": 0,
+   "avec_stats": 1,
+   "categories": {
+    "ATP": {
+     "avec_stats": 1,
+     "matchs": 1
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:09:43+00:00",
+   "matchs": 1
+  },
+  "2022-11-21": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:41+00:00",
+   "matchs": 0
+  },
+  "2022-11-22": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:41+00:00",
+   "matchs": 0
+  },
+  "2022-11-23": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:40+00:00",
+   "matchs": 0
+  },
+  "2022-11-24": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:40+00:00",
+   "matchs": 0
+  },
+  "2022-11-25": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:40+00:00",
+   "matchs": 0
+  },
+  "2022-11-26": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:39+00:00",
+   "matchs": 0
+  },
+  "2022-11-27": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:38+00:00",
+   "matchs": 0
+  },
+  "2022-11-28": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:38+00:00",
+   "matchs": 0
+  },
+  "2022-11-29": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:37+00:00",
+   "matchs": 0
+  },
+  "2022-11-30": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:37+00:00",
+   "matchs": 0
+  },
+  "2022-12-01": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:37+00:00",
+   "matchs": 0
+  },
+  "2022-12-02": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:36+00:00",
+   "matchs": 0
+  },
+  "2022-12-03": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:36+00:00",
+   "matchs": 0
+  },
+  "2022-12-04": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:35+00:00",
+   "matchs": 0
+  },
+  "2022-12-05": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:35+00:00",
+   "matchs": 0
+  },
+  "2022-12-06": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:34+00:00",
+   "matchs": 0
+  },
+  "2022-12-07": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:34+00:00",
+   "matchs": 0
+  },
+  "2022-12-08": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:33+00:00",
+   "matchs": 0
+  },
+  "2022-12-09": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:33+00:00",
+   "matchs": 0
+  },
+  "2022-12-10": {
+   "a_reessayer": 4,
+   "avec_stats": 0,
+   "categories": {
+    "WTA": {
+     "avec_stats": 0,
+     "matchs": 4
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:09:32+00:00",
+   "matchs": 4
+  },
+  "2022-12-11": {
+   "a_reessayer": 0,
+   "avec_stats": 6,
+   "categories": {
+    "WTA": {
+     "avec_stats": 6,
+     "matchs": 6
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:09:30+00:00",
+   "matchs": 6
+  },
+  "2022-12-12": {
+   "a_reessayer": 0,
+   "avec_stats": 5,
+   "categories": {
+    "WTA": {
+     "avec_stats": 5,
+     "matchs": 6
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:09:27+00:00",
+   "matchs": 6
+  },
+  "2022-12-13": {
+   "a_reessayer": 0,
+   "avec_stats": 6,
+   "categories": {
+    "WTA": {
+     "avec_stats": 6,
+     "matchs": 7
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:09:23+00:00",
+   "matchs": 7
+  },
+  "2022-12-14": {
+   "a_reessayer": 0,
+   "avec_stats": 5,
+   "categories": {
+    "WTA": {
+     "avec_stats": 5,
+     "matchs": 5
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:09:20+00:00",
+   "matchs": 5
+  },
+  "2022-12-15": {
+   "a_reessayer": 0,
+   "avec_stats": 4,
+   "categories": {
+    "WTA": {
+     "avec_stats": 4,
+     "matchs": 4
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:09:16+00:00",
+   "matchs": 4
+  },
+  "2022-12-16": {
+   "a_reessayer": 0,
+   "avec_stats": 2,
+   "categories": {
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:09:13+00:00",
+   "matchs": 2
+  },
+  "2022-12-17": {
+   "a_reessayer": 0,
+   "avec_stats": 1,
+   "categories": {
+    "WTA": {
+     "avec_stats": 1,
+     "matchs": 1
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:09:11+00:00",
+   "matchs": 1
+  },
+  "2022-12-18": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:10+00:00",
+   "matchs": 0
+  },
+  "2022-12-19": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:09+00:00",
+   "matchs": 0
+  },
+  "2022-12-20": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:09+00:00",
+   "matchs": 0
+  },
+  "2022-12-21": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:08+00:00",
+   "matchs": 0
+  },
+  "2022-12-22": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:08+00:00",
+   "matchs": 0
+  },
+  "2022-12-23": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:07+00:00",
+   "matchs": 0
+  },
+  "2022-12-24": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:07+00:00",
+   "matchs": 0
+  },
+  "2022-12-25": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:06+00:00",
+   "matchs": 0
+  },
+  "2022-12-26": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:06+00:00",
+   "matchs": 0
+  },
+  "2022-12-27": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:06+00:00",
+   "matchs": 0
+  },
+  "2022-12-28": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:05+00:00",
+   "matchs": 0
+  },
+  "2022-12-29": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:09:05+00:00",
+   "matchs": 0
+  },
+  "2022-12-30": {
+   "a_reessayer": 9,
+   "avec_stats": 0,
+   "categories": {
+    "ATP": {
+     "avec_stats": 0,
+     "matchs": 1
+    },
+    "WTA": {
+     "avec_stats": 0,
+     "matchs": 8
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:09:04+00:00",
+   "matchs": 9
+  },
+  "2022-12-31": {
+   "a_reessayer": 36,
+   "avec_stats": 0,
+   "categories": {
+    "ATP": {
+     "avec_stats": 0,
+     "matchs": 16
+    },
+    "WTA": {
+     "avec_stats": 0,
+     "matchs": 20
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:08:59+00:00",
+   "matchs": 36
+  },
+  "2023-01-01": {
+   "a_reessayer": 14,
+   "avec_stats": 4,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 9
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 10
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:08:52+00:00",
+   "matchs": 19
+  },
+  "2023-01-02": {
+   "a_reessayer": 0,
+   "avec_stats": 27,
+   "categories": {
+    "ATP": {
+     "avec_stats": 14,
+     "matchs": 14
+    },
+    "WTA": {
+     "avec_stats": 13,
+     "matchs": 13
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:08:42+00:00",
+   "matchs": 27
+  },
+  "2023-01-03": {
+   "a_reessayer": 0,
+   "avec_stats": 24,
+   "categories": {
+    "ATP": {
+     "avec_stats": 12,
+     "matchs": 12
+    },
+    "WTA": {
+     "avec_stats": 12,
+     "matchs": 12
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:08:29+00:00",
+   "matchs": 24
+  },
+  "2023-01-04": {
+   "a_reessayer": 0,
+   "avec_stats": 20,
+   "categories": {
+    "ATP": {
+     "avec_stats": 12,
+     "matchs": 12
+    },
+    "WTA": {
+     "avec_stats": 8,
+     "matchs": 8
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:08:16+00:00",
+   "matchs": 20
+  },
+  "2023-01-05": {
+   "a_reessayer": 0,
+   "avec_stats": 18,
+   "categories": {
+    "ATP": {
+     "avec_stats": 7,
+     "matchs": 8
+    },
+    "WTA": {
+     "avec_stats": 11,
+     "matchs": 11
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:08:05+00:00",
+   "matchs": 19
+  },
+  "2023-01-06": {
+   "a_reessayer": 4,
+   "avec_stats": 14,
+   "categories": {
+    "ATP": {
+     "avec_stats": 6,
+     "matchs": 8
+    },
+    "WTA": {
+     "avec_stats": 8,
+     "matchs": 10
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:07:55+00:00",
+   "matchs": 18
+  },
+  "2023-01-07": {
+   "a_reessayer": 32,
+   "avec_stats": 7,
+   "categories": {
+    "ATP": {
+     "avec_stats": 3,
+     "matchs": 11
+    },
+    "WTA": {
+     "avec_stats": 4,
+     "matchs": 28
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:07:46+00:00",
+   "matchs": 39
+  },
+  "2023-01-08": {
+   "a_reessayer": 20,
+   "avec_stats": 17,
+   "categories": {
+    "ATP": {
+     "avec_stats": 9,
+     "matchs": 19
+    },
+    "WTA": {
+     "avec_stats": 8,
+     "matchs": 18
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:07:36+00:00",
+   "matchs": 37
+  },
+  "2023-01-09": {
+   "a_reessayer": 9,
+   "avec_stats": 83,
+   "categories": {
+    "ATP": {
+     "avec_stats": 38,
+     "matchs": 47
+    },
+    "WTA": {
+     "avec_stats": 45,
+     "matchs": 45
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:07:22+00:00",
+   "matchs": 92
+  },
+  "2023-01-10": {
+   "a_reessayer": 0,
+   "avec_stats": 95,
+   "categories": {
+    "ATP": {
+     "avec_stats": 46,
+     "matchs": 46
+    },
+    "WTA": {
+     "avec_stats": 49,
+     "matchs": 50
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:06:41+00:00",
+   "matchs": 96
+  },
+  "2023-01-11": {
+   "a_reessayer": 0,
+   "avec_stats": 87,
+   "categories": {
+    "ATP": {
+     "avec_stats": 43,
+     "matchs": 43
+    },
+    "WTA": {
+     "avec_stats": 44,
+     "matchs": 45
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:05:56+00:00",
+   "matchs": 88
+  },
+  "2023-01-12": {
+   "a_reessayer": 0,
+   "avec_stats": 40,
+   "categories": {
+    "ATP": {
+     "avec_stats": 20,
+     "matchs": 20
+    },
+    "WTA": {
+     "avec_stats": 20,
+     "matchs": 20
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:05:15+00:00",
+   "matchs": 40
+  },
+  "2023-01-13": {
+   "a_reessayer": 0,
+   "avec_stats": 5,
+   "categories": {
+    "ATP": {
+     "avec_stats": 3,
+     "matchs": 4
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 4
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:04:56+00:00",
+   "matchs": 8
+  },
+  "2023-01-14": {
+   "a_reessayer": 0,
+   "avec_stats": 4,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 2
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:04:52+00:00",
+   "matchs": 4
+  },
+  "2023-01-15": {
+   "a_reessayer": 0,
+   "avec_stats": 0,
+   "categories": {},
+   "complet": true,
+   "maj": "2026-12-04T10:04:49+00:00",
+   "matchs": 0
+  },
+  "2023-01-16": {
+   "a_reessayer": 0,
+   "avec_stats": 64,
+   "categories": {
+    "ATP": {
+     "avec_stats": 32,
+     "matchs": 32
+    },
+    "WTA": {
+     "avec_stats": 32,
+     "matchs": 32
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:04:48+00:00",
+   "matchs": 64
+  },
+  "2023-01-17": {
+   "a_reessayer": 0,
+   "avec_stats": 54,
+   "categories": {
+    "ATP": {
+     "avec_stats": 30,
+     "matchs": 30
+    },
+    "WTA": {
+     "avec_stats": 24,
+     "matchs": 24
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:04:20+00:00",
+   "matchs": 54
+  },
+  "2023-01-18": {
+   "a_reessayer": 0,
+   "avec_stats": 42,
+   "categories": {
+    "ATP": {
+     "avec_stats": 18,
+     "matchs": 18
+    },
+    "WTA": {
+     "avec_stats": 24,
+     "matchs": 24
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:03:55+00:00",
+   "matchs": 42
+  },
+  "2023-01-19": {
+   "a_reessayer": 0,
+   "avec_stats": 32,
+   "categories": {
+    "ATP": {
+     "avec_stats": 16,
+     "matchs": 16
+    },
+    "WTA": {
+     "avec_stats": 16,
+     "matchs": 16
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:03:35+00:00",
+   "matchs": 32
+  },
+  "2023-01-20": {
+   "a_reessayer": 0,
+   "avec_stats": 16,
+   "categories": {
+    "ATP": {
+     "avec_stats": 8,
+     "matchs": 8
+    },
+    "WTA": {
+     "avec_stats": 8,
+     "matchs": 8
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:03:20+00:00",
+   "matchs": 16
+  },
+  "2023-01-21": {
+   "a_reessayer": 0,
+   "avec_stats": 16,
+   "categories": {
+    "ATP": {
+     "avec_stats": 8,
+     "matchs": 8
+    },
+    "WTA": {
+     "avec_stats": 8,
+     "matchs": 8
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:03:11+00:00",
+   "matchs": 16
+  },
+  "2023-01-22": {
+   "a_reessayer": 0,
+   "avec_stats": 8,
+   "categories": {
+    "ATP": {
+     "avec_stats": 4,
+     "matchs": 4
+    },
+    "WTA": {
+     "avec_stats": 4,
+     "matchs": 4
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:03:02+00:00",
+   "matchs": 8
+  },
+  "2023-01-23": {
+   "a_reessayer": 0,
+   "avec_stats": 8,
+   "categories": {
+    "ATP": {
+     "avec_stats": 4,
+     "matchs": 4
+    },
+    "WTA": {
+     "avec_stats": 4,
+     "matchs": 4
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:02:57+00:00",
+   "matchs": 8
+  },
+  "2023-01-24": {
+   "a_reessayer": 0,
+   "avec_stats": 4,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 2
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:02:52+00:00",
+   "matchs": 4
+  },
+  "2023-01-25": {
+   "a_reessayer": 0,
+   "avec_stats": 4,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 2
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:02:49+00:00",
+   "matchs": 4
+  },
+  "2023-01-26": {
+   "a_reessayer": 0,
+   "avec_stats": 2,
+   "categories": {
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:02:45+00:00",
+   "matchs": 2
+  },
+  "2023-01-27": {
+   "a_reessayer": 0,
+   "avec_stats": 2,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 2
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:02:43+00:00",
+   "matchs": 2
+  },
+  "2023-01-28": {
+   "a_reessayer": 24,
+   "avec_stats": 1,
+   "categories": {
+    "WTA": {
+     "avec_stats": 1,
+     "matchs": 25
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:02:41+00:00",
+   "matchs": 25
+  },
+  "2023-01-29": {
+   "a_reessayer": 12,
+   "avec_stats": 1,
+   "categories": {
+    "ATP": {
+     "avec_stats": 1,
+     "matchs": 1
+    },
+    "WTA": {
+     "avec_stats": 0,
+     "matchs": 12
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:02:36+00:00",
+   "matchs": 13
+  },
+  "2023-01-30": {
+   "a_reessayer": 0,
+   "avec_stats": 13,
+   "categories": {
+    "WTA": {
+     "avec_stats": 13,
+     "matchs": 13
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:02:31+00:00",
+   "matchs": 13
+  },
+  "2023-01-31": {
+   "a_reessayer": 0,
+   "avec_stats": 17,
+   "categories": {
+    "WTA": {
+     "avec_stats": 17,
+     "matchs": 17
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:02:25+00:00",
+   "matchs": 17
+  },
+  "2023-02-01": {
+   "a_reessayer": 0,
+   "avec_stats": 9,
+   "categories": {
+    "WTA": {
+     "avec_stats": 9,
+     "matchs": 9
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:02:16+00:00",
+   "matchs": 9
+  },
+  "2023-02-02": {
+   "a_reessayer": 0,
+   "avec_stats": 9,
+   "categories": {
+    "WTA": {
+     "avec_stats": 9,
+     "matchs": 9
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:02:11+00:00",
+   "matchs": 9
+  },
+  "2023-02-03": {
+   "a_reessayer": 0,
+   "avec_stats": 8,
+   "categories": {
+    "WTA": {
+     "avec_stats": 8,
+     "matchs": 8
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:02:06+00:00",
+   "matchs": 8
+  },
+  "2023-02-04": {
+   "a_reessayer": 8,
+   "avec_stats": 4,
+   "categories": {
+    "ATP": {
+     "avec_stats": 0,
+     "matchs": 8
+    },
+    "WTA": {
+     "avec_stats": 4,
+     "matchs": 4
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:02:02+00:00",
+   "matchs": 12
+  },
+  "2023-02-05": {
+   "a_reessayer": 44,
+   "avec_stats": 2,
+   "categories": {
+    "ATP": {
+     "avec_stats": 0,
+     "matchs": 20
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 26
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:01:56+00:00",
+   "matchs": 46
+  },
+  "2023-02-06": {
+   "a_reessayer": 27,
+   "avec_stats": 3,
+   "categories": {
+    "ATP": {
+     "avec_stats": 3,
+     "matchs": 13
+    },
+    "WTA": {
+     "avec_stats": 0,
+     "matchs": 17
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:01:48+00:00",
+   "matchs": 30
+  },
+  "2023-02-07": {
+   "a_reessayer": 0,
+   "avec_stats": 37,
+   "categories": {
+    "ATP": {
+     "avec_stats": 18,
+     "matchs": 18
+    },
+    "WTA": {
+     "avec_stats": 19,
+     "matchs": 19
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:01:39+00:00",
+   "matchs": 37
+  },
+  "2023-02-08": {
+   "a_reessayer": 0,
+   "avec_stats": 27,
+   "categories": {
+    "ATP": {
+     "avec_stats": 16,
+     "matchs": 17
+    },
+    "WTA": {
+     "avec_stats": 11,
+     "matchs": 11
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:01:20+00:00",
+   "matchs": 28
+  },
+  "2023-02-09": {
+   "a_reessayer": 0,
+   "avec_stats": 26,
+   "categories": {
+    "ATP": {
+     "avec_stats": 17,
+     "matchs": 17
+    },
+    "WTA": {
+     "avec_stats": 9,
+     "matchs": 9
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:01:06+00:00",
+   "matchs": 26
+  },
+  "2023-02-10": {
+   "a_reessayer": 0,
+   "avec_stats": 21,
+   "categories": {
+    "ATP": {
+     "avec_stats": 13,
+     "matchs": 13
+    },
+    "WTA": {
+     "avec_stats": 8,
+     "matchs": 8
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:00:52+00:00",
+   "matchs": 21
+  },
+  "2023-02-11": {
+   "a_reessayer": 40,
+   "avec_stats": 12,
+   "categories": {
+    "ATP": {
+     "avec_stats": 8,
+     "matchs": 32
+    },
+    "WTA": {
+     "avec_stats": 4,
+     "matchs": 20
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:00:41+00:00",
+   "matchs": 52
+  },
+  "2023-02-12": {
+   "a_reessayer": 20,
+   "avec_stats": 5,
+   "categories": {
+    "ATP": {
+     "avec_stats": 3,
+     "matchs": 15
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 10
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:00:29+00:00",
+   "matchs": 25
+  },
+  "2023-02-13": {
+   "a_reessayer": 4,
+   "avec_stats": 14,
+   "categories": {
+    "ATP": {
+     "avec_stats": 11,
+     "matchs": 11
+    },
+    "WTA": {
+     "avec_stats": 3,
+     "matchs": 7
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T10:00:19+00:00",
+   "matchs": 18
+  },
+  "2023-02-14": {
+   "a_reessayer": 0,
+   "avec_stats": 31,
+   "categories": {
+    "ATP": {
+     "avec_stats": 22,
+     "matchs": 22
+    },
+    "WTA": {
+     "avec_stats": 9,
+     "matchs": 9
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T10:00:09+00:00",
+   "matchs": 31
+  },
+  "2023-02-15": {
+   "a_reessayer": 0,
+   "avec_stats": 24,
+   "categories": {
+    "ATP": {
+     "avec_stats": 16,
+     "matchs": 16
+    },
+    "WTA": {
+     "avec_stats": 8,
+     "matchs": 8
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T09:59:54+00:00",
+   "matchs": 24
+  },
+  "2023-02-16": {
+   "a_reessayer": 0,
+   "avec_stats": 17,
+   "categories": {
+    "ATP": {
+     "avec_stats": 14,
+     "matchs": 14
+    },
+    "WTA": {
+     "avec_stats": 3,
+     "matchs": 4
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T09:59:41+00:00",
+   "matchs": 18
+  },
+  "2023-02-17": {
+   "a_reessayer": 16,
+   "avec_stats": 12,
+   "categories": {
+    "ATP": {
+     "avec_stats": 10,
+     "matchs": 10
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 18
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T09:59:32+00:00",
+   "matchs": 28
+  },
+  "2023-02-18": {
+   "a_reessayer": 36,
+   "avec_stats": 9,
+   "categories": {
+    "ATP": {
+     "avec_stats": 8,
+     "matchs": 24
+    },
+    "WTA": {
+     "avec_stats": 1,
+     "matchs": 21
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T09:59:24+00:00",
+   "matchs": 45
+  },
+  "2023-02-19": {
+   "a_reessayer": 22,
+   "avec_stats": 16,
+   "categories": {
+    "ATP": {
+     "avec_stats": 4,
+     "matchs": 20
+    },
+    "WTA": {
+     "avec_stats": 12,
+     "matchs": 18
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T09:59:13+00:00",
+   "matchs": 38
+  },
+  "2023-02-20": {
+   "a_reessayer": 7,
+   "avec_stats": 25,
+   "categories": {
+    "ATP": {
+     "avec_stats": 10,
+     "matchs": 17
+    },
+    "WTA": {
+     "avec_stats": 15,
+     "matchs": 15
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T09:58:59+00:00",
+   "matchs": 32
+  },
+  "2023-02-21": {
+   "a_reessayer": 0,
+   "avec_stats": 46,
+   "categories": {
+    "ATP": {
+     "avec_stats": 22,
+     "matchs": 22
+    },
+    "WTA": {
+     "avec_stats": 24,
+     "matchs": 25
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T09:58:45+00:00",
+   "matchs": 47
+  },
+  "2023-02-22": {
+   "a_reessayer": 0,
+   "avec_stats": 30,
+   "categories": {
+    "ATP": {
+     "avec_stats": 17,
+     "matchs": 17
+    },
+    "WTA": {
+     "avec_stats": 13,
+     "matchs": 14
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T09:58:23+00:00",
+   "matchs": 31
+  },
+  "2023-02-23": {
+   "a_reessayer": 0,
+   "avec_stats": 19,
+   "categories": {
+    "ATP": {
+     "avec_stats": 13,
+     "matchs": 15
+    },
+    "WTA": {
+     "avec_stats": 6,
+     "matchs": 8
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T09:58:08+00:00",
+   "matchs": 23
+  },
+  "2023-02-24": {
+   "a_reessayer": 0,
+   "avec_stats": 16,
+   "categories": {
+    "ATP": {
+     "avec_stats": 10,
+     "matchs": 10
+    },
+    "WTA": {
+     "avec_stats": 6,
+     "matchs": 6
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T09:57:58+00:00",
+   "matchs": 16
+  },
+  "2023-02-25": {
+   "a_reessayer": 43,
+   "avec_stats": 9,
+   "categories": {
+    "ATP": {
+     "avec_stats": 6,
+     "matchs": 25
+    },
+    "WTA": {
+     "avec_stats": 3,
+     "matchs": 27
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T09:57:49+00:00",
+   "matchs": 52
+  },
+  "2023-02-26": {
+   "a_reessayer": 27,
+   "avec_stats": 4,
+   "categories": {
+    "ATP": {
+     "avec_stats": 2,
+     "matchs": 17
+    },
+    "WTA": {
+     "avec_stats": 2,
+     "matchs": 14
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T09:57:37+00:00",
+   "matchs": 31
+  },
+  "2023-02-27": {
+   "a_reessayer": 2,
+   "avec_stats": 19,
+   "categories": {
+    "ATP": {
+     "avec_stats": 11,
+     "matchs": 13
+    },
+    "WTA": {
+     "avec_stats": 8,
+     "matchs": 8
+    }
+   },
+   "complet": false,
+   "maj": "2026-12-04T09:57:27+00:00",
+   "matchs": 21
+  },
+  "2023-02-28": {
+   "a_reessayer": 0,
+   "avec_stats": 46,
+   "categories": {
+    "ATP": {
+     "avec_stats": 26,
+     "matchs": 26
+    },
+    "WTA": {
+     "avec_stats": 20,
+     "matchs": 20
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T09:57:16+00:00",
+   "matchs": 46
+  },
+  "2023-03-01": {
+   "a_reessayer": 0,
+   "avec_stats": 29,
+   "categories": {
+    "ATP": {
+     "avec_stats": 19,
+     "matchs": 19
+    },
+    "WTA": {
+     "avec_stats": 10,
+     "matchs": 10
+    }
+   },
+   "complet": true,
+   "maj": "2026-12-04T09:56:54+00:00",
+   "matchs": 29
+  },
   "2023-03-02": {
    "a_reessayer": 0,
    "avec_stats": 25,
@@ -93,7 +2161,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:20:23+00:00",
+   "maj": "2026-12-04T09:56:40+00:00",
    "matchs": 26
   },
   "2023-03-07": {
@@ -110,7 +2178,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:20:18+00:00",
+   "maj": "2026-12-04T09:56:35+00:00",
    "matchs": 42
   },
   "2023-03-08": {
@@ -127,7 +2195,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:20:12+00:00",
+   "maj": "2026-12-04T09:56:31+00:00",
    "matchs": 28
   },
   "2023-03-09": {
@@ -314,7 +2382,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:17:59+00:00",
+   "maj": "2026-12-04T09:56:28+00:00",
    "matchs": 26
   },
   "2023-03-20": {
@@ -331,7 +2399,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:17:54+00:00",
+   "maj": "2026-12-04T09:56:25+00:00",
    "matchs": 36
   },
   "2023-03-21": {
@@ -348,7 +2416,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:17:49+00:00",
+   "maj": "2026-12-04T09:56:21+00:00",
    "matchs": 28
   },
   "2023-03-22": {
@@ -535,7 +2603,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:15:36+00:00",
+   "maj": "2026-12-04T09:56:18+00:00",
    "matchs": 45
   },
   "2023-04-02": {
@@ -552,7 +2620,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:15:27+00:00",
+   "maj": "2026-12-04T09:56:12+00:00",
    "matchs": 31
   },
   "2023-04-03": {
@@ -569,7 +2637,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:15:16+00:00",
+   "maj": "2026-12-04T09:56:04+00:00",
    "matchs": 34
   },
   "2023-04-04": {
@@ -654,7 +2722,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:13:40+00:00",
+   "maj": "2026-12-04T09:56:00+00:00",
    "matchs": 33
   },
   "2023-04-09": {
@@ -671,7 +2739,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:13:24+00:00",
+   "maj": "2026-12-04T09:55:57+00:00",
    "matchs": 16
   },
   "2023-04-10": {
@@ -740,7 +2808,7 @@
    "matchs": 4
   },
   "2023-04-15": {
-   "a_reessayer": 28,
+   "a_reessayer": 19,
    "avec_stats": 2,
    "categories": {
     "ATP": {
@@ -753,11 +2821,11 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:13:10+00:00",
+   "maj": "2026-12-04T09:55:55+00:00",
    "matchs": 30
   },
   "2023-04-16": {
-   "a_reessayer": 21,
+   "a_reessayer": 9,
    "avec_stats": 1,
    "categories": {
     "ATP": {
@@ -770,11 +2838,11 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:13:02+00:00",
+   "maj": "2026-12-04T09:55:49+00:00",
    "matchs": 23
   },
   "2023-04-17": {
-   "a_reessayer": 4,
+   "a_reessayer": 1,
    "avec_stats": 19,
    "categories": {
     "ATP": {
@@ -787,7 +2855,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:12:52+00:00",
+   "maj": "2026-12-04T09:55:42+00:00",
    "matchs": 23
   },
   "2023-04-18": {
@@ -893,7 +2961,7 @@
    "matchs": 4
   },
   "2023-04-24": {
-   "a_reessayer": 48,
+   "a_reessayer": 44,
    "avec_stats": 0,
    "categories": {
     "ATP": {
@@ -906,11 +2974,11 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:12:49+00:00",
+   "maj": "2026-12-04T09:55:39+00:00",
    "matchs": 48
   },
   "2023-04-25": {
-   "a_reessayer": 24,
+   "a_reessayer": 18,
    "avec_stats": 9,
    "categories": {
     "ATP": {
@@ -923,7 +2991,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:12:43+00:00",
+   "maj": "2026-12-04T09:55:35+00:00",
    "matchs": 33
   },
   "2023-04-26": {
@@ -1119,7 +3187,7 @@
    "matchs": 1
   },
   "2023-05-08": {
-   "a_reessayer": 48,
+   "a_reessayer": 44,
    "avec_stats": 0,
    "categories": {
     "ATP": {
@@ -1132,11 +3200,11 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:12:38+00:00",
+   "maj": "2026-12-04T09:55:31+00:00",
    "matchs": 48
   },
   "2023-05-09": {
-   "a_reessayer": 24,
+   "a_reessayer": 19,
    "avec_stats": 12,
    "categories": {
     "ATP": {
@@ -1149,7 +3217,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:12:32+00:00",
+   "maj": "2026-12-04T09:55:27+00:00",
    "matchs": 36
   },
   "2023-05-10": {
@@ -1170,7 +3238,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:12:27+00:00",
+   "maj": "2026-12-04T09:55:22+00:00",
    "matchs": 52
   },
   "2023-05-11": {
@@ -1319,7 +3387,7 @@
    "matchs": 2
   },
   "2023-05-20": {
-   "a_reessayer": 31,
+   "a_reessayer": 19,
    "avec_stats": 3,
    "categories": {
     "ATP": {
@@ -1332,11 +3400,11 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:12:18+00:00",
+   "maj": "2026-12-04T09:55:19+00:00",
    "matchs": 34
   },
   "2023-05-21": {
-   "a_reessayer": 26,
+   "a_reessayer": 14,
    "avec_stats": 3,
    "categories": {
     "ATP": {
@@ -1349,7 +3417,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:12:09+00:00",
+   "maj": "2026-12-04T09:55:13+00:00",
    "matchs": 29
   },
   "2023-05-22": {
@@ -1421,7 +3489,7 @@
    "matchs": 30
   },
   "2023-05-26": {
-   "a_reessayer": 1,
+   "a_reessayer": 0,
    "avec_stats": 25,
    "categories": {
     "ATP": {
@@ -1433,8 +3501,8 @@
      "matchs": 14
     }
    },
-   "complet": false,
-   "maj": "2026-12-03T20:11:58+00:00",
+   "complet": true,
+   "maj": "2026-12-04T09:55:05+00:00",
    "matchs": 26
   },
   "2023-05-27": {
@@ -1668,7 +3736,7 @@
    "matchs": 2
   },
   "2023-06-10": {
-   "a_reessayer": 29,
+   "a_reessayer": 28,
    "avec_stats": 1,
    "categories": {
     "ATP": {
@@ -1681,7 +3749,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:11:56+00:00",
+   "maj": "2026-12-04T09:55:03+00:00",
    "matchs": 41
   },
   "2023-06-11": {
@@ -1698,7 +3766,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:11:47+00:00",
+   "maj": "2026-12-04T09:54:57+00:00",
    "matchs": 21
   },
   "2023-06-12": {
@@ -1787,7 +3855,7 @@
    "matchs": 16
   },
   "2023-06-17": {
-   "a_reessayer": 27,
+   "a_reessayer": 26,
    "avec_stats": 8,
    "categories": {
     "ATP": {
@@ -1800,11 +3868,11 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:11:38+00:00",
+   "maj": "2026-12-04T09:54:51+00:00",
    "matchs": 46
   },
   "2023-06-18": {
-   "a_reessayer": 10,
+   "a_reessayer": 9,
    "avec_stats": 4,
    "categories": {
     "ATP": {
@@ -1817,7 +3885,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:11:29+00:00",
+   "maj": "2026-12-04T09:54:44+00:00",
    "matchs": 25
   },
   "2023-06-19": {
@@ -1919,15 +3987,15 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:11:16+00:00",
+   "maj": "2026-12-04T09:54:39+00:00",
    "matchs": 44
   },
   "2023-06-25": {
-   "a_reessayer": 8,
-   "avec_stats": 10,
+   "a_reessayer": 5,
+   "avec_stats": 13,
    "categories": {
     "ATP": {
-     "avec_stats": 2,
+     "avec_stats": 5,
      "matchs": 13
     },
     "WTA": {
@@ -1936,7 +4004,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:11:07+00:00",
+   "maj": "2026-12-04T09:54:33+00:00",
    "matchs": 27
   },
   "2023-06-26": {
@@ -2259,7 +4327,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:10:59+00:00",
+   "maj": "2026-12-04T09:54:27+00:00",
    "matchs": 33
   },
   "2023-07-16": {
@@ -2276,15 +4344,15 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:10:52+00:00",
+   "maj": "2026-12-04T09:54:22+00:00",
    "matchs": 29
   },
   "2023-07-17": {
-   "a_reessayer": 8,
-   "avec_stats": 22,
+   "a_reessayer": 6,
+   "avec_stats": 24,
    "categories": {
     "ATP": {
-     "avec_stats": 10,
+     "avec_stats": 12,
      "matchs": 24
     },
     "WTA": {
@@ -2293,7 +4361,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:10:40+00:00",
+   "maj": "2026-12-04T09:54:13+00:00",
    "matchs": 36
   },
   "2023-07-18": {
@@ -2378,7 +4446,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:10:35+00:00",
+   "maj": "2026-12-04T09:54:08+00:00",
    "matchs": 46
   },
   "2023-07-23": {
@@ -2395,7 +4463,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:10:25+00:00",
+   "maj": "2026-12-04T09:54:01+00:00",
    "matchs": 34
   },
   "2023-07-24": {
@@ -2412,7 +4480,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:10:14+00:00",
+   "maj": "2026-12-04T09:53:56+00:00",
    "matchs": 37
   },
   "2023-07-25": {
@@ -2497,7 +4565,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:10:08+00:00",
+   "maj": "2026-12-04T09:53:53+00:00",
    "matchs": 54
   },
   "2023-07-30": {
@@ -2514,7 +4582,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:09:58+00:00",
+   "maj": "2026-12-04T09:53:47+00:00",
    "matchs": 34
   },
   "2023-07-31": {
@@ -2531,7 +4599,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:09:47+00:00",
+   "maj": "2026-12-04T09:53:40+00:00",
    "matchs": 31
   },
   "2023-08-01": {
@@ -2616,7 +4684,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:09:44+00:00",
+   "maj": "2026-12-04T09:53:38+00:00",
    "matchs": 38
   },
   "2023-08-06": {
@@ -2633,7 +4701,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:09:38+00:00",
+   "maj": "2026-12-04T09:53:34+00:00",
    "matchs": 21
   },
   "2023-08-07": {
@@ -2722,7 +4790,7 @@
    "matchs": 12
   },
   "2023-08-12": {
-   "a_reessayer": 24,
+   "a_reessayer": 23,
    "avec_stats": 6,
    "categories": {
     "ATP": {
@@ -2735,7 +4803,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:09:32+00:00",
+   "maj": "2026-12-04T09:53:30+00:00",
    "matchs": 35
   },
   "2023-08-13": {
@@ -2752,7 +4820,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:09:27+00:00",
+   "maj": "2026-12-04T09:53:26+00:00",
    "matchs": 22
   },
   "2023-08-14": {
@@ -2854,15 +4922,15 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:09:21+00:00",
+   "maj": "2026-12-04T09:53:22+00:00",
    "matchs": 25
   },
   "2023-08-20": {
-   "a_reessayer": 13,
-   "avec_stats": 2,
+   "a_reessayer": 7,
+   "avec_stats": 8,
    "categories": {
     "ATP": {
-     "avec_stats": 1,
+     "avec_stats": 7,
      "matchs": 11
     },
     "WTA": {
@@ -2871,7 +4939,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:09:16+00:00",
+   "maj": "2026-12-04T09:53:18+00:00",
    "matchs": 21
   },
   "2023-08-21": {
@@ -3189,7 +5257,7 @@
    "matchs": 3
   },
   "2023-09-09": {
-   "a_reessayer": 15,
+   "a_reessayer": 14,
    "avec_stats": 1,
    "categories": {
     "WTA": {
@@ -3198,7 +5266,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:09:10+00:00",
+   "maj": "2026-12-04T09:53:12+00:00",
    "matchs": 21
   },
   "2023-09-10": {
@@ -3215,7 +5283,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:09:05+00:00",
+   "maj": "2026-12-04T09:53:08+00:00",
    "matchs": 17
   },
   "2023-09-11": {
@@ -3280,7 +5348,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:08:59+00:00",
+   "maj": "2026-12-04T09:53:04+00:00",
    "matchs": 23
   },
   "2023-09-16": {
@@ -3293,7 +5361,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:08:56+00:00",
+   "maj": "2026-12-04T09:53:02+00:00",
    "matchs": 24
   },
   "2023-09-17": {
@@ -3306,7 +5374,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:08:51+00:00",
+   "maj": "2026-12-04T09:52:58+00:00",
    "matchs": 19
   },
   "2023-09-18": {
@@ -3336,15 +5404,15 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:08:47+00:00",
+   "maj": "2026-12-04T09:52:56+00:00",
    "matchs": 37
   },
   "2023-09-20": {
-   "a_reessayer": 8,
-   "avec_stats": 17,
+   "a_reessayer": 2,
+   "avec_stats": 23,
    "categories": {
     "ATP": {
-     "avec_stats": 0,
+     "avec_stats": 6,
      "matchs": 14
     },
     "WTA": {
@@ -3353,7 +5421,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:08:41+00:00",
+   "maj": "2026-12-04T09:52:52+00:00",
    "matchs": 31
   },
   "2023-09-21": {
@@ -3391,7 +5459,7 @@
    "matchs": 12
   },
   "2023-09-23": {
-   "a_reessayer": 17,
+   "a_reessayer": 16,
    "avec_stats": 11,
    "categories": {
     "ATP": {
@@ -3404,7 +5472,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:08:36+00:00",
+   "maj": "2026-12-04T09:52:47+00:00",
    "matchs": 34
   },
   "2023-09-24": {
@@ -3421,7 +5489,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:08:30+00:00",
+   "maj": "2026-12-04T09:52:43+00:00",
    "matchs": 21
   },
   "2023-09-25": {
@@ -3455,7 +5523,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:08:24+00:00",
+   "maj": "2026-12-04T09:52:40+00:00",
    "matchs": 33
   },
   "2023-09-27": {
@@ -3472,7 +5540,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:08:18+00:00",
+   "maj": "2026-12-04T09:52:36+00:00",
    "matchs": 23
   },
   "2023-09-28": {
@@ -3493,7 +5561,7 @@
    "matchs": 20
   },
   "2023-09-29": {
-   "a_reessayer": 13,
+   "a_reessayer": 12,
    "avec_stats": 23,
    "categories": {
     "ATP": {
@@ -3506,11 +5574,11 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:08:13+00:00",
+   "maj": "2026-12-04T09:52:34+00:00",
    "matchs": 39
   },
   "2023-09-30": {
-   "a_reessayer": 4,
+   "a_reessayer": 1,
    "avec_stats": 18,
    "categories": {
     "ATP": {
@@ -3523,7 +5591,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:08:09+00:00",
+   "maj": "2026-12-04T09:52:31+00:00",
    "matchs": 26
   },
   "2023-10-01": {
@@ -3544,7 +5612,7 @@
    "matchs": 22
   },
   "2023-10-02": {
-   "a_reessayer": 21,
+   "a_reessayer": 20,
    "avec_stats": 18,
    "categories": {
     "ATP": {
@@ -3557,11 +5625,11 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:08:05+00:00",
+   "maj": "2026-12-04T09:52:28+00:00",
    "matchs": 43
   },
   "2023-10-03": {
-   "a_reessayer": 9,
+   "a_reessayer": 8,
    "avec_stats": 14,
    "categories": {
     "ATP": {
@@ -3574,7 +5642,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:08:00+00:00",
+   "maj": "2026-12-04T09:52:26+00:00",
    "matchs": 26
   },
   "2023-10-04": {
@@ -3629,7 +5697,7 @@
    "matchs": 18
   },
   "2023-10-07": {
-   "a_reessayer": 19,
+   "a_reessayer": 18,
    "avec_stats": 13,
    "categories": {
     "ATP": {
@@ -3642,7 +5710,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:07:56+00:00",
+   "maj": "2026-12-04T09:52:23+00:00",
    "matchs": 41
   },
   "2023-10-08": {
@@ -3659,7 +5727,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:07:48+00:00",
+   "maj": "2026-12-04T09:52:18+00:00",
    "matchs": 26
   },
   "2023-10-09": {
@@ -3693,7 +5761,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:07:43+00:00",
+   "maj": "2026-12-04T09:52:15+00:00",
    "matchs": 32
   },
   "2023-10-11": {
@@ -3761,7 +5829,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:07:34+00:00",
+   "maj": "2026-12-04T09:52:13+00:00",
    "matchs": 44
   },
   "2023-10-15": {
@@ -3778,7 +5846,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:07:24+00:00",
+   "maj": "2026-12-04T09:52:05+00:00",
    "matchs": 32
   },
   "2023-10-16": {
@@ -3795,7 +5863,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:07:16+00:00",
+   "maj": "2026-12-04T09:52:01+00:00",
    "matchs": 35
   },
   "2023-10-17": {
@@ -3880,7 +5948,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:07:11+00:00",
+   "maj": "2026-12-04T09:51:58+00:00",
    "matchs": 28
   },
   "2023-10-22": {
@@ -3897,7 +5965,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:07:05+00:00",
+   "maj": "2026-12-04T09:51:55+00:00",
    "matchs": 14
   },
   "2023-10-23": {
@@ -3995,7 +6063,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:07:02+00:00",
+   "maj": "2026-12-04T09:51:53+00:00",
    "matchs": 20
   },
   "2023-10-29": {
@@ -4012,7 +6080,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:06:58+00:00",
+   "maj": "2026-12-04T09:51:50+00:00",
    "matchs": 12
   },
   "2023-10-30": {
@@ -4114,7 +6182,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:06:54+00:00",
+   "maj": "2026-12-04T09:51:48+00:00",
    "matchs": 18
   },
   "2023-11-05": {
@@ -4131,7 +6199,7 @@
     }
    },
    "complet": false,
-   "maj": "2026-12-03T20:06:48+00:00",
+   "maj": "2026-12-04T09:51:44+00:00",
    "matchs": 13
   },
   "2023-11-06": {
@@ -18825,8 +20893,8 @@
   }
  },
  "total": {
-  "avec_stats": 24498,
-  "jours": 1187,
-  "matchs": 26110
+  "avec_stats": 26254,
+  "jours": 1334,
+  "matchs": 28496
  }
 }
