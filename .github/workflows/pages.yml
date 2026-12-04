@@ -334,6 +334,9 @@ jobs:
           # 03/12/2026 (paquet 657) : les tops de la saison (page + données du workflow « Tops de la saison », descriptif)
           cp algo/top.html _site/algo/ || echo "❌ MANQUANT : algo/top.html"
           cp algo/tops.json _site/algo/ 2>/dev/null || echo "::warning::tops.json absent : lancer le workflow « Tops de la saison »"
+          # 04/12/2026 (paquet 679) : les joueurs et l'algo (page + données du workflow « Tops de la saison »)
+          cp algo/algo_joueurs.html _site/algo/ || echo "❌ MANQUANT : algo/algo_joueurs.html"
+          cp algo/algo_joueurs.json _site/algo/ 2>/dev/null || echo "::warning::algo_joueurs.json absent : lancer le workflow « Tops de la saison »"
           # 29/11/2026 (paquet 561) : la mascotte Algo (dessins SVG de scripts/mascotte.py)
           mkdir -p _site/algo/mascotte
           cp algo/mascotte/*.svg _site/algo/mascotte/ || echo "❌ MANQUANT : algo/mascotte"
