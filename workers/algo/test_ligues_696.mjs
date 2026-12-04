@@ -100,3 +100,22 @@ test('696 : 5 ligues au plus par joueur', async () => {
   for (let i = 0; i < LIGUES_MAX; i++) assert.equal((await (await worker.fetch(post('/arena/api/ligue_creer', { nom: 'Ligue ' + i }, { Cookie: c }), env)).json()).ok, true);
   assert.equal((await worker.fetch(post('/arena/api/ligue_creer', { nom: 'Ligue de trop' }, { Cookie: c }), env)).status, 409);
 });
+
+test('697 : site.json — sans compte la version libre, compte confirmé site_compte.json, abonné le complet', async () => {
+  viderMemoire();
+  const { env, mails, C } = monde();
+  C.m.set('site/algo/site_libre.json', '{"acces":"libre"}'); C.m.set('site/algo/site_compte.json', '{"acces":"compte"}');
+  let r = await worker.fetch(get('/site.json'), env);
+  assert.equal(r.headers.get('X-Acces'), 'libre'); assert.equal((await r.json()).acces, 'libre');
+  await worker.fetch(post('/compte/api/inscription', { email: 'p@exemple.fr', mdp: 'motdepasse1' }), env);
+  const nv = cookie(await worker.fetch(post('/compte/api/connexion', { email: 'p@exemple.fr', mdp: 'motdepasse1' }), env));
+  if (nv) assert.equal((await worker.fetch(get('/site.json', { Cookie: nv }), env)).headers.get('X-Acces'), 'libre');   // pas encore confirmé
+  const c = cookie(await worker.fetch(post('/compte/api/verifier', { jeton: lienDe(mails.at(-1), 'verifier') }), env));
+  // l'essai Plus terminé : le compte gratuit reçoit le % de chaque match
+  for (const [k, v] of C.m) if (k.startsWith('comptes/') && v.includes('p@exemple.fr')) { const u = JSON.parse(v); u.acces = {}; C.m.set(k, JSON.stringify(u)); }
+  r = await worker.fetch(get('/site.json', { Cookie: c }), env);
+  assert.equal(r.headers.get('X-Acces'), 'compte'); assert.equal((await r.json()).acces, 'compte');
+  C.m.delete('site/algo/site_compte.json');                                   // avant le premier passage de pages.yml
+  r = await worker.fetch(get('/site.json', { Cookie: c }), env);
+  assert.equal((await r.json()).acces, 'libre');
+});

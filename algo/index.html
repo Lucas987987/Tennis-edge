@@ -1269,7 +1269,7 @@ const T = {
   bt_annonce:'Annoncé', bt_gagne:'Gagné en vrai', bt_matchs:'Matchs',
   pe_bouton:'Grand écran', pe_quitter:'Quitter', pe_attente:'Statistiques en attente des premiers points.',
   rs_bouton:'Résumé du match', rs_attente:'Le résumé (prévu contre arrivé) s’affiche dès que le résultat et la feuille de match sont reçus.',
-  top_filtre:p=>`Top ${p} %`, top_filtre_titre:(p,s)=>`Seulement nos ${p} % de matchs les plus sûrs (favori de l’algo à ${s} % ou plus)`, top_vide:'Aucun match du top 30 % pour l’instant.', top_plus:'Sans accès Plus, le filtre ne voit que les matchs dont le % est affiché (matchs offerts, matchs commencés). Avec Plus : tous les matchs du jour.',
+  top_filtre:p=>`Top ${p} %`, top_filtre_titre:(p,s)=>`Seulement nos ${p} % de matchs les plus sûrs (favori de l’algo à ${s} % ou plus)`, top_vide:'Aucun match du top 30 % pour l’instant.', top_plus:'Sans accès Plus, le filtre ne voit que les matchs dont le % est affiché (matchs offerts, matchs commencés). Avec Plus : tous les matchs du jour.', top_compte:'Sans compte, le filtre ne voit que les matchs offerts et les matchs commencés. Avec un compte gratuit : le % de tous les matchs.',
   tb_note:(p,s)=>`Top ${p} % : les matchs où le favori de l’algo était annoncé à ${s} % ou plus, sur cette période et ce circuit.`, tb_vide:'Moins de 30 matchs jugés ici : pas encore de top 30 %.',
   fiab_toutes:'Toutes', fiab_filtre_label:'Niveau de fiabilité', fiab_filtre_plus:'Le tri par fiabilité est réservé à l’accès Plus.',
   fiab_filtre_vide:'Aucun match de ce niveau de fiabilité pour l’instant.',
@@ -1462,7 +1462,7 @@ const T = {
   ab_fond:'9,99 € pour les 100 premiers comptes (fondateurs)', ab_fond_long:(m,p)=>`${m} pour les fondateurs (soit ${p} par mois), sur le premier achat de cette durée`, ab_go:'Envoyer ma demande',
   ab_ok:(f, m, d) => `Ta demande : ${f}, ${m}, envoyée le ${d}.`, ab_fond_ok:' Tarif fondateur.', ab_annuler:'Annuler ou changer ma demande',
   ab_annule:'Demande annulée.', ab_choisir:'Choisis une durée.', ab_sans_iban:r=>`Les coordonnées du virement t'arrivent par e-mail. Ta référence : ${r}.`,
-  plus_comp_tete:['', 'Gratuit', 'Plus'],
+  plus_comp_tete:['', 'Compte gratuit', 'Plus'],   // 697 : le % demande un compte
   // 695 (Lucas : « donner le pronostic, vendre le détail ») : le % de chaque match est gratuit, avant le match
   plus_comp:[['% de victoire de tous les matchs, avant le match', true, true], ['Deux matchs par jour, en entier', true, true],
     ['Note de fiabilité de chaque pronostic', false, true], ['Score exact, sets et scores probables', false, true],
@@ -1532,6 +1532,7 @@ const T = {
   cp_deco:'Se déconnecter', cp_fermer:'Fermer',
   verrou_titre:'Détail réservé à l’accès Plus', verrou_texte:"Le % de l'algo est gratuit sur tous les matchs, et deux matchs sont offerts en entier chaque jour. L'accès Plus ouvre le détail de chacun : fiabilité, sets, score exact, aces, durée, tie-breaks, « Demande à l'algo » et direct.",
   verrou_gratuit:"Le % de l'algo est gratuit sur chaque match. Le détail (fiabilité, sets, score exact, aces, durée, tie-breaks), « Demande à l'algo » et le direct sont réservés à l'accès Plus.", verrou_detail:'Détail · Plus', verrou_favori:n => `Favori de l’algo : ${n}`,   // 695
+  verrou_titre_compte:'Le % de l’algo : gratuit avec un compte', verrou_compte:"Le % de victoire de l'algo pour ce match est gratuit avec un compte : une adresse e-mail suffit. Deux matchs sont offerts en entier chaque jour, même sans compte.", verrou_verif:"Confirme ton adresse e-mail (le lien est dans ta boîte de réception) pour voir le % de chaque match.", verrou_b_compte:'% · compte gratuit', verrou_cta_gratuit:'Créer mon compte gratuit',   // 697
   verrou_cta_compte:'Créer un compte · 3 jours offerts', verrou_cta_cx:'Se connecter', verrou_libre:"Ton compte est en accès gratuit. Le paiement de l'accès Plus arrive bientôt.", verrou_libre_abo:'Ton compte est en accès gratuit : le % de chaque match. Abonne-toi pour ouvrir le détail de tous les matchs.', ab_cta:"S'abonner", cp_moi_libre_abo:"Accès gratuit : le % de chaque match et deux matchs offerts en entier chaque jour. L'accès Plus ouvre le détail de tous les matchs.",
   pwa_installer:"📲 Installer l'appli sur ce téléphone",
   pwa_ios:"📲 Installer l'appli : touche Partager (le carré avec une flèche vers le haut), puis « Sur l'écran d'accueil ».",
@@ -1728,7 +1729,7 @@ const T = {
   bt_annonce:'Announced', bt_gagne:'Actually won', bt_matchs:'Matches',
   pe_bouton:'Full screen', pe_quitter:'Exit', pe_attente:'Stats waiting for the first points.',
   rs_bouton:'Match summary', rs_attente:'The summary (forecast against what happened) appears as soon as the result and match sheet arrive.',
-  top_filtre:p=>`Top ${p}%`, top_filtre_titre:(p,s)=>`Only our ${p}% most confident matches (algo favourite at ${s}% or more)`, top_vide:'No top 30% match right now.', top_plus:'Without Plus, the filter only sees matches whose % is shown (free matches, started matches). With Plus: every match of the day.',
+  top_filtre:p=>`Top ${p}%`, top_filtre_titre:(p,s)=>`Only our ${p}% most confident matches (algo favourite at ${s}% or more)`, top_vide:'No top 30% match right now.', top_plus:'Without Plus, the filter only sees matches whose % is shown (free matches, started matches). With Plus: every match of the day.', top_compte:'Without an account, the filter only sees free and started matches. With a free account: the % of every match.',
   tb_note:(p,s)=>`Top ${p}%: matches where the algo favourite was rated ${s}% or more, for this period and tour.`, tb_vide:'Fewer than 30 judged matches here: no top 30% yet.',
   fiab_toutes:'All', fiab_filtre_label:'Reliability level', fiab_filtre_plus:'Sorting by reliability is part of Plus access.',
   fiab_filtre_vide:'No match at this reliability level yet.',
@@ -1921,7 +1922,7 @@ const T = {
   ab_fond:'€9.99 for the first 100 accounts (founders)', ab_fond_long:(m,p)=>`${m} for founders (${p} a month), on the first purchase of this length`, ab_go:'Send my request',
   ab_ok:(f, m, d) => `Your request: ${f}, ${m}, sent on ${d}.`, ab_fond_ok:' Founder price.', ab_annuler:'Cancel or change my request',
   ab_annule:'Request cancelled.', ab_choisir:'Choose a duration.', ab_sans_iban:r=>`Transfer details will reach you by email. Your reference: ${r}.`,
-  plus_comp_tete:['', 'Free', 'Plus'],
+  plus_comp_tete:['', 'Free account', 'Plus'],
   plus_comp:[['Win % for every match, before the match', true, true], ['Two matches a day, in full', true, true],
     ['Reliability score for every forecast', false, true], ['Exact score, likely sets and scores', false, true],
     ['Predicted stats (aces, length, tie-breaks, breaks…)', false, true], ['“Ask the algorithm” and “Find me matches” on every match', false, true],
@@ -1990,6 +1991,7 @@ const T = {
   cp_deco:'Log out', cp_fermer:'Close',
   verrou_titre:'Details: Plus access', verrou_texte:'The algo’s % is free on every match, and two matches are free in full every day. Plus access unlocks the details of each: reliability, sets, exact score, aces, length, tie-breaks, “Ask the algorithm” and live coverage.',
   verrou_gratuit:'The algo’s % is free on every match. The details (reliability, sets, exact score, aces, length, tie-breaks), “Ask the algorithm” and live coverage are for Plus access.', verrou_detail:'Details · Plus', verrou_favori:n => `Algo’s favourite: ${n}`,   // 695
+  verrou_titre_compte:'The algo’s %: free with an account', verrou_compte:'The algo’s win % for this match is free with an account: an email address is enough. Two matches are free in full every day, even without an account.', verrou_verif:'Confirm your email address (the link is in your inbox) to see the % of every match.', verrou_b_compte:'% · free account', verrou_cta_gratuit:'Create my free account',
   verrou_cta_compte:'Create an account · 3 days free', verrou_cta_cx:'Log in', verrou_libre:'Your account is on free access. Payment for Plus access is coming soon.', verrou_libre_abo:'Your account is on free access: the % of every match. Subscribe to unlock the details of every match.', ab_cta:'Subscribe', cp_moi_libre_abo:'Free access: the % of every match and two matches in full every day. Plus access unlocks the details of every match.',
   pwa_installer:'📲 Install the app on this phone',
   pwa_ios:'📲 Install the app: tap Share (the square with an upward arrow), then "Add to Home Screen".',
@@ -5472,16 +5474,19 @@ function rendTrouve(){
   const res = algo ? ouverts.map(m => [m, trAlgoTest(m)]).filter(([, r]) => r) : pool.map(m => [m, []]);
   const MAX = 25, li = ([m, r]) => `<li><a class="tr-m" href="#match=${encodeURIComponent(m.uid)}" data-uid="${esc(m.uid)}">
       <span class="tr-h">${esc(quand(m.debut))} · ${esc(m.tournoi)} · ${esc(SURF[L][m.surface] || m.surface || '')}${m.en_salle ? esc(fr ? ' · salle' : ' · indoors') : ''}</span>
-      <span class="tr-j"><b>${esc(court(m.home))} – ${esc(court(m.away))}</b>${m.p_home != null ? `<span class="tr-p">${pc0(m.p_home)} – ${pc0(1 - m.p_home)}</span>` : m.verrou ? '<span class="verrou-b">🔒 Plus</span>' : ''}</span>
+      <span class="tr-j"><b>${esc(court(m.home))} – ${esc(court(m.away))}</b>${m.p_home != null ? `<span class="tr-p">${pc0(m.p_home)} – ${pc0(1 - m.p_home)}</span>` : m.verrou ? `<span class="verrou-b">🔒 ${COMPTE && COMPTE.verifie ? 'Plus' : esc(fr ? 'compte' : 'account')}</span>` : ''}</span>
       ${r.length ? `<span class="tr-r">${r.map(x => `<span>${esc(x)}</span>`).join('')}</span>` : ''}</a></li>`;
   const compte = !res.length ? (fr ? 'Aucun match' : 'No match') : fr ? `${fmt(res.length)} match${res.length > 1 ? 's' : ''} trouvé${res.length > 1 ? 's' : ''}` : `${fmt(res.length)} match${res.length > 1 ? 'es' : ''} found`;
   const notePlus = algo && TR.crit.size && verrous.length && D.matchs.some(m => m.verrou)
     ? `<p class="tr-plus">${esc(fr ? `Le % de l’algo est gratuit ; ces critères-là se lisent dans le détail des matchs ouverts. ${fmt(verrous.length)} autre${verrous.length > 1 ? 's' : ''} match${verrous.length > 1 ? 's' : ''} correspond${verrous.length > 1 ? 'ent' : ''} à ton circuit, ta date et ta surface : avec l’accès Plus, l’algo les trie aussi.`
       : `The algo’s % is free; these criteria come from the details of open matches. ${fmt(verrous.length)} other match${verrous.length > 1 ? 'es' : ''} fit your tour, date and surface: with Plus access, the algo sorts them too.`)}</p><button type="button" class="btn go" data-tr-plus>${esc(fr ? 'Voir l’accès Plus' : 'See Plus access')}</button>` : '';
+  // 697 : sans compte confirmé, le % des matchs verrouillés manque : on le dit, avec le bouton du compte gratuit
+  const noteCompte = algo && !(COMPTE && COMPTE.verifie) && pool.some(m => m.verrou && m.p_home == null)
+    ? `<p class="tr-plus">${esc(fr ? 'Le % de l’algo de tous les matchs est gratuit avec un compte : crée-le pour que l’algo trie tous les matchs à venir.' : 'The algo’s % for every match is free with an account: create one so the algo sorts every upcoming match.')}</p>${COMPTE ? '' : `<button type="button" class="btn go" data-compte="inscription">${esc(t('verrou_cta_gratuit'))}</button>`}` : '';
   z.innerHTML = `<p class="aide">${esc(T_.aide)}</p>${grp(T_.circ, 'circ', T_.o_circ)}${grp(T_.quand, 'quand', T_.o_quand)}${grp(T_.surf, 'surf', T_.o_surf)}${grp(T_.pct, 'pct', T_.o_pct)}${grp(T_.crit, 'crit', T_.o_crit)}
     <p class="tr-n" aria-live="polite"><b>${esc(compte)}</b>${algo || TR.circ !== 'TOUS' || TR.quand !== 'tous' || TR.surf !== 'TOUTES' ? ` <button type="button" class="tr-raz" data-tr-raz>${esc(fr ? 'Tout effacer' : 'Clear all')}</button>` : ''}</p>
     ${res.length ? `<ul class="tr-l">${res.slice(0, MAX).map(li).join('')}</ul>${res.length > MAX ? `<p class="aide">${esc(fr ? `Les ${MAX} premiers, par heure de début.` : `First ${MAX}, by start time.`)}</p>` : ''}` : `<p class="aide">${esc(fr ? 'Aucun match à venir ne correspond : enlève un critère.' : 'No upcoming match fits: remove a criterion.')}</p>`}
-    ${notePlus}`;
+    ${noteCompte || notePlus}`;
   const s = document.getElementById('trouve-s'); if (s) s.textContent = T_.titre;
 }
 function brancherTrouve(){
@@ -9990,7 +9995,7 @@ function ligneVerrou(m){
       <span class="pl b"><span>${favJ(m.away)}${esc(m.away)}${badgesTop(m.away)}</span><b>${m.p_home != null ? pc0(1 - m.p_home) : ''}</b></span>
       <span class="live-l" data-live="${esc(m.uid)}"></span>
       ${m.p_home != null ? `<span class="mini" aria-hidden="true"><i style="width:${(m.p_home*100).toFixed(1)}%"></i></span>` : ''}
-      <span class="meta"><span class="verrou-b">🔒 ${esc(t('verrou_detail'))}</span><span class="ouvrir" aria-hidden="true">→</span></span>
+      <span class="meta"><span class="verrou-b">🔒 ${esc(t(m.p_home == null && !(COMPTE && COMPTE.verifie) ? 'verrou_b_compte' : 'verrou_detail'))}</span><span class="ouvrir" aria-hidden="true">→</span></span>
     </span></a></li>`;
 }
 function panneauVerrou(m){
@@ -9998,6 +10003,16 @@ function panneauVerrou(m){
   const abo = COMPTE && COMPTE.verifie && TARIFS_SITE;
   const actions = COMPTE ? `<p class="sub" style="margin:10px 0 0">${esc(t(abo ? 'verrou_libre_abo' : 'verrou_libre'))}</p><div class="actions">${abo ? `<button type="button" class="btn go" data-plus="abo">${esc(t('ab_cta'))}</button>` : ''}<button type="button" class="btn" data-compte="moi">${esc(t('verrou_code'))}</button></div>`
     : `<div class="actions"><button type="button" class="btn go" data-compte="inscription">${esc(t('verrou_cta_compte'))}</button><button type="button" class="btn" data-compte="connexion">${esc(t('verrou_cta_cx'))}</button></div>`;
+  // 697 (Lucas : « que les personnes créent des comptes pour avoir les % ») : sans compte confirmé, le % d'un match à venir
+  // n'est pas dans les données ; le panneau propose le compte gratuit (une adresse e-mail suffit)
+  const sansPct = m.p_home == null && utc(m.debut).getTime() > Date.now();
+  if (sansPct && !(COMPTE && COMPTE.verifie)) {
+    const act = COMPTE ? '' : `<div class="actions"><button type="button" class="btn go" data-compte="inscription">${esc(t('verrou_cta_gratuit'))}</button><button type="button" class="btn" data-compte="connexion">${esc(t('verrou_cta_cx'))}</button></div>`;
+    return `<div class="panel verrou-p"><span class="verrou-b">🔒 ${esc(t('verrou_titre_compte'))}</span>
+    <p class="vs"><span class="nm-w">${esc(m.home)}${etoile('joueur', m.home, m.home)}</span> – <span class="nm-w">${esc(m.away)}${etoile('joueur', m.away, m.away)}</span></p><p class="sub" style="margin:0">${esc(m.tournoi)} · ${quand(m.debut)}${etoile('match', m.uid, `${m.home} – ${m.away}`)}</p>
+    <p class="vs" style="margin:10px 0 0;filter:blur(6px);user-select:none" aria-hidden="true">00 % – 00 %</p>
+    <p style="margin:8px 0 0">${esc(t(COMPTE ? 'verrou_verif' : 'verrou_compte'))}</p>${act}</div>`;
+  }
   return `<div class="panel verrou-p"><span class="verrou-b">🔒 ${esc(t('verrou_titre'))}</span>
     <p class="vs"><span class="nm-w">${esc(m.home)}${etoile('joueur', m.home, m.home)}</span> – <span class="nm-w">${esc(m.away)}${etoile('joueur', m.away, m.away)}</span></p><p class="sub" style="margin:0">${esc(m.tournoi)} · ${quand(m.debut)}${etoile('match', m.uid, `${m.home} – ${m.away}`)}</p>
     ${m.p_home != null ? `<p class="vs" style="margin:10px 0 0"><span style="color:var(--p1)">${pc0(m.p_home)}</span> – <span style="color:var(--p2)">${pc0(1 - m.p_home)}</span></p>
@@ -10044,7 +10059,7 @@ function rendListe(){
   // 420 : sans accès Plus, seuls les matchs offerts portent une fiabilité ; on le dit au lieu de filtrer en silence
   const sansFiab = fiabNiv!=='TOUS' && !D.matchs.some(m=>m.fiabilite && m.uid!==(D.match_du_jour||{}).uid);
   const notePlus = (sansFiab ? `<li class="empty" style="display:block">${esc(t('fiab_filtre_plus'))}</li>` : '')
-    + (filtreTop && D.matchs.some(m => m.verrou && m.p_home == null) ? `<li class="empty" style="display:block">${esc(t('top_plus'))}</li>` : '');   // 603 ; 695 : le % est gratuit
+    + (filtreTop && D.matchs.some(m => m.verrou && m.p_home == null) ? `<li class="empty" style="display:block">${esc(t(COMPTE && COMPTE.verifie ? 'top_plus' : 'top_compte'))}</li>` : '');   // 697   // 603 ; 695 : le % est gratuit
   document.getElementById('liste-compte').textContent = t('compte_matchs',tous.length,total);
   if (!tous.length){
     ul.innerHTML = filtreTop && !filtreFav ? `<li class="empty" style="display:block">${esc(t('top_vide'))}</li>${notePlus}` : `<li class="empty" style="display:block">${esc(filtreFav ? t('fav_vide') : circuit==='LIVE' ? (L==='fr'?'Aucun match en direct actuellement.':'No live matches at the moment.') : fiabNiv!=='TOUS' ? t(sansFiab?'fiab_filtre_plus':'fiab_filtre_vide') : t('liste_vide'))}</li>`;
