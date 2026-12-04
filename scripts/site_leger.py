@@ -36,7 +36,7 @@ AFFICHE = ('uid', 'debut', 'debut_utc', 'tournoi', 'circuit', 'surface', 'meille
 
 
 def libre(site, maintenant=None):
-    """Version sans accès Plus : le match du jour complet, les autres matchs à l'affiche seulement (« verrou »).
+    """Version sans accès Plus : le match du jour complet, les autres matchs à l'affiche et le % de l'algo (« verrou »).
     23/11/2026 (paquet 390, Lucas : « un match commencé ne peut pas avoir toutes les statistiques affichées, juste le %
     de l'algo ») : un match déjà commencé garde en plus le % de l'algo (déjà public dans le bilan), rien d'autre."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
@@ -47,8 +47,10 @@ def libre(site, maintenant=None):
         out.pop(k, None)
 
     def reduit(m):
+        # 04/12/2026 (paquet 695, Lucas : « donner le pronostic, vendre le détail ») — le % de l'algo de CHAQUE match est
+        # gratuit, avant le match ; le reste (scénario, statistiques prévues, fiabilité, lignes) reste à l'accès Plus.
         r = dict({k: m[k] for k in AFFICHE if k in m}, verrou=True)
-        if isinstance(m.get('p_home'), (int, float)) and commence(m, maintenant):
+        if isinstance(m.get('p_home'), (int, float)):
             r['p_home'] = m['p_home']
         return r
     out['matchs'] = [m if m.get('uid') in offert else reduit(m) for m in site.get('matchs') or []]

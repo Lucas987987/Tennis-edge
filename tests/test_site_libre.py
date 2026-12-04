@@ -21,9 +21,9 @@ def test_libre_ne_garde_que_l_affiche():
     assert par['u1']['p_home'] == .61 and 'verrou' not in par['u1']             # le match offert, complet
     for u in ('u2', 'u3'):
         assert par[u]['verrou'] is True
-        assert set(par[u]) <= set(SL.AFFICHE) | {'verrou'}
+        assert set(par[u]) <= set(SL.AFFICHE) | {'verrou', 'p_home'}      # 695 : le % de l'algo est gratuit, avant le match
     txt = json.dumps([par['u2'], par['u3']])
-    for interdit in ('p_home', 'sets', 'simulation', 'cotes_justes', 'fiabilite', 'scenarios', '0.73', '0.55'):
+    for interdit in ('sets', 'simulation', 'cotes_justes', 'fiabilite', 'scenarios'):
         assert interdit not in txt, interdit
     assert L['acces'] == 'libre' and L['bilan'] == {'n': 3}
 

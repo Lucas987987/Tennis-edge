@@ -54,3 +54,15 @@ def test_branche_dans_les_workflows_et_lab_prive():
     assert 'Tennis_Edge_Lab/live/pronostics_marche.json' in (R / '.gitignore').read_text(encoding='utf-8')
     import cotes_privees as CP
     assert ('Tennis_Edge_Lab/live/pronostics_marche.json', 'prive/site/Tennis_Edge_Lab/live/pronostics_marche.json') in CP.SITE_LAB
+
+
+def test_pourcentage_gratuit_695(tmp_path):
+    """695 : le % (p_home) d'une affiche verrouillée est public ; tout autre champ, ou un objet non verrouillé, reste une fuite."""
+    futurs = {'futur'}
+    for obj, fuite in (({'uid': 'futur', 'verrou': True, 'p_home': 0.6}, False),
+                       ({'uid': 'futur', 'verrou': True, 'p_home': 0.6, 'sets': {}}, True),
+                       ({'uid': 'futur', 'p_home': 0.6}, True),
+                       ({'uid': 'futur', 'verrou': True, 'fiabilite': {}, 'cotes_justes': [1.5, 2.5]}, True)):
+        f = tmp_path / 'x.json'
+        f.write_text(json.dumps({'matchs': [obj]}), encoding='utf-8')
+        assert CF.fuite_dans(str(f), futurs) is fuite, obj
