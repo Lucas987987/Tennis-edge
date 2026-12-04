@@ -8,9 +8,11 @@ visiteur, au moment de publier le site (workflow pages.yml) :
                    scores exacts, feuilles « brutes », horodatages internes…) ;
   site_plus.json — les blocs du bas de page (bilan détaillé, étalonnage, journal des changements, validation de la
                    fiabilité), chargés juste après le premier affichage.
-  site_libre.json — 23/11/2026 (paquet 377) : ce que reçoit un visiteur SANS accès Plus (le worker choisit) : le match du
-                   jour complet (le match offert), les autres matchs réduits à l'affiche (joueurs, tournoi, heure),
-                   sans aucun pourcentage ni détail ; les bilans des matchs passés restent publics.
+  site_libre.json — 23/11/2026 (paquet 377) : ce que reçoit un visiteur SANS COMPTE (le worker choisit) : les deux matchs
+                   offerts complets, les autres matchs réduits à l'affiche (joueurs, tournoi, heure), sans aucun
+                   pourcentage avant le match ; les bilans des matchs passés restent publics.
+  site_compte.json — 04/12/2026 (paquet 697, Lucas : « que les personnes créent des comptes pour avoir les % ») : ce que
+                   reçoit un COMPTE GRATUIT confirmé : la version libre, plus le % de l'algo de chaque match.
 La page lit site.json et, s'il manque, donnees.json : rien ne casse si ce script n'a pas tourné.
 Usage : python scripts/site_leger.py algo/donnees.json <dossier de sortie>
 """
@@ -35,7 +37,7 @@ HORS_DEPOT = ('defaites_favoris',)
 AFFICHE = ('uid', 'debut', 'debut_utc', 'tournoi', 'circuit', 'surface', 'meilleur_des', 'home', 'away', 'pays', 'en_salle')
 
 
-def libre(site, maintenant=None):
+def libre(site, maintenant=None, pct=False):
     """Version sans accès Plus : le match du jour complet, les autres matchs à l'affiche et le % de l'algo (« verrou »).
     23/11/2026 (paquet 390, Lucas : « un match commencé ne peut pas avoir toutes les statistiques affichées, juste le %
     de l'algo ») : un match déjà commencé garde en plus le % de l'algo (déjà public dans le bilan), rien d'autre."""
@@ -47,14 +49,15 @@ def libre(site, maintenant=None):
         out.pop(k, None)
 
     def reduit(m):
-        # 04/12/2026 (paquet 695, Lucas : « donner le pronostic, vendre le détail ») — le % de l'algo de CHAQUE match est
-        # gratuit, avant le match ; le reste (scénario, statistiques prévues, fiabilité, lignes) reste à l'accès Plus.
+        # 695 (« donner le pronostic, vendre le détail ») puis 697 (« que les personnes créent des comptes pour avoir les
+        # % ») : le % de l'algo de chaque match est gratuit AVEC UN COMPTE (pct=True, site_compte.json) ; sans compte,
+        # seulement une fois le match commencé (paquet 390). Le reste (scénario, fiabilité, lignes) reste à l'accès Plus.
         r = dict({k: m[k] for k in AFFICHE if k in m}, verrou=True)
-        if isinstance(m.get('p_home'), (int, float)):
+        if isinstance(m.get('p_home'), (int, float)) and (pct or commence(m, maintenant)):
             r['p_home'] = m['p_home']
         return r
     out['matchs'] = [m if m.get('uid') in offert else reduit(m) for m in site.get('matchs') or []]
-    out['acces'] = 'libre'
+    out['acces'] = 'compte' if pct else 'libre'
     return out
 
 
@@ -131,6 +134,7 @@ def main(argv):
     site, plus = decouper(doc)
     os.makedirs(dossier, exist_ok=True)
     for nom, d in (('site.json', site), ('site_plus.json', plus), ('site_libre.json', libre(site)),
+                   ('site_compte.json', libre(site, pct=True)),   # 697
                    ('site_admin.json', interne(doc))):
         b = json.dumps(d, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
         with open(os.path.join(dossier, nom), 'wb') as f:
