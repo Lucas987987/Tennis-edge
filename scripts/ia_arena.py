@@ -34,7 +34,11 @@ API = 'https://api.anthropic.com/v1/messages'
 MODELES = (('ia_haiku', 'claude-haiku-5-5', '🤖 Haiku'), ('ia_sonnet', 'claude-sonnet-5-5', '🤖 Sonnet'))
 PRIX = {'claude-haiku-5-5': (0.10, 0.50), 'claude-sonnet-5-5': (2.0, 10.0)}     # $ par million de jetons (entrée, sortie)
 PRIX_RECHERCHE = 0.01
-MAX_RECHERCHES, MAX_TOKENS, MAX_MATCHS, MARGE_MIN, GARDE_J = 3, 700, 5, 20, 120
+MAX_RECHERCHES, MAX_TOKENS, MAX_MATCHS, MARGE_MIN, GARDE_J = 2, 1200, 5, 20, 120
+# 04/12/2026 (1er passage : Haiku 4 échecs sur 4, coût ≈ 2 fois l'estimation) : 2 recherches au lieu de 3, plus de place
+# pour la réponse, une relance SANS recherche quand le JSON manque (l'IA reprend son propre texte, presque gratuit),
+# et au plus MAX_ESSAIS tentatives payantes par match (un échec n'est plus repayé à chaque passage).
+MAX_ESSAIS = 2
 SITE_R2 = 'site/algo/site.json'
 BLOQUES = ['gamesetalgo.com', 'courtvaluetennis.com', 'oddsportal.com', 'oddschecker.com', 'betexplorer.com', 'tennisexplorer.com',
            'flashscore.com', 'flashscore.fr', 'sofascore.com', 'pinnacle.com', 'bet365.com', 'betfair.com', 'williamhill.com',
@@ -60,6 +64,7 @@ def demande(m):
 def lire_reponse(r):
     """Le dernier objet JSON du texte de la réponse → {c, confiance, raisons} ou None."""
     txt = ''.join(b.get('text', '') for b in (r or {}).get('content') or [] if b.get('type') == 'text')
+    txt = re.sub(r'```(?:json)?', '', txt)
     for brut in reversed(re.findall(r'\{[^{}]*\}', txt, re.S)):
         try:
             x = json.loads(brut)
@@ -87,18 +92,38 @@ def cout(modele, usage):
 def appeler(cle, modele, m, ouvrir=urllib.request.urlopen):
     corps = {'model': modele, 'max_tokens': MAX_TOKENS, 'system': SYSTEME, 'messages': [{'role': 'user', 'content': demande(m)}],
              'tools': [{'type': 'web_search_20250305', 'name': 'web_search', 'max_uses': MAX_RECHERCHES, 'blocked_domains': BLOQUES}]}
+    r = _poster(cle, corps, ouvrir, modele)
+    if r is None:
+        return None, None
+    usage = dict(r.get('usage') or {})
+    rep = lire_reponse(r)
+    if rep is None:
+        # relance SANS outil : l'IA ne reçoit que son propre texte (pas les pages lues) et doit rendre le JSON
+        txt = ''.join(b.get('text', '') for b in r.get('content') or [] if b.get('type') == 'text').strip()
+        print(f"   {modele} : pas de JSON (arrêt « {r.get('stop_reason')} », {len(txt)} caractères) → relance sans recherche")
+        corps2 = {'model': modele, 'max_tokens': 400, 'system': SYSTEME, 'messages': [
+            {'role': 'user', 'content': demande(m)},
+            {'role': 'assistant', 'content': txt or "Je n'ai pas trouvé d'actualité utile sur ces deux joueurs."},
+            {'role': 'user', 'content': 'Donne maintenant ta réponse finale : uniquement le JSON demandé, rien d’autre.'}]}
+        r2 = _poster(cle, corps2, ouvrir, modele)
+        if r2 is not None:
+            rep = lire_reponse(r2)
+            for k in ('input_tokens', 'output_tokens'):
+                usage[k] = usage.get(k, 0) + (r2.get('usage') or {}).get(k, 0)
+    return rep, usage
+
+
+def _poster(cle, corps, ouvrir, modele):
     req = urllib.request.Request(API, data=json.dumps(corps).encode(), method='POST',
                                  headers={'x-api-key': cle, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
     try:
         with ouvrir(req, timeout=120) as f:
-            r = json.loads(f.read().decode())
+            return json.loads(f.read().decode())
     except urllib.error.HTTPError as e:                  # le corps d'erreur ne contient jamais la clé
         print(f'   {modele} : erreur HTTP {e.code}')
-        return None, None
     except Exception as e:  # noqa: BLE001
         print(f'   {modele} : {type(e).__name__}')
-        return None, None
-    return lire_reponse(r), r.get('usage')
+    return None
 
 
 def t_utc(m):
@@ -123,15 +148,22 @@ def jouer(defi, fiches, raisons, cle, maintenant, appel=appeler):
         ch = f.setdefault('choix', {})
         for k in [k for k, x in ch.items() if str(x.get('jour') or '') < limite]:
             del ch[k]
-        b = bilan.setdefault(ident, {'choisis': 0, 'deja': 0, 'trop_tard': 0, 'echecs': 0, 'recherches': 0, 'cout': 0.0})
+        b = bilan.setdefault(ident, {'choisis': 0, 'deja': 0, 'trop_tard': 0, 'echecs': 0, 'abandonnes': 0, 'recherches': 0, 'cout': 0.0})
+        essais = f.setdefault('essais', {})
+        for k in [k for k in essais if k[:10] < limite]:
+            del essais[k]
         for m in matchs:
             if m['uid'] in ch:
                 b['deja'] += 1
+                continue
+            if essais.get(m['uid'], 0) >= MAX_ESSAIS:                # déjà tenté (et payé) assez : on laisse ce match
+                b['abandonnes'] += 1
                 continue
             t = t_utc(m)
             if not t or (t - maintenant).total_seconds() < MARGE_MIN * 60:
                 b['trop_tard'] += 1
                 continue
+            essais[m['uid']] = essais.get(m['uid'], 0) + 1
             rep, usage = appel(cle, modele, m)
             c_, rech = cout(modele, usage)
             b['cout'] += c_
@@ -175,7 +207,7 @@ def main():
     total = 0.0
     for ident, b in bilan.items():
         total += b['cout']
-        print(f"{ident} : {b['choisis']} choisis, {b['deja']} déjà faits, {b['trop_tard']} trop tard, {b['echecs']} échecs · "
+        print(f"{ident} : {b['choisis']} choisis, {b['deja']} déjà faits, {b['trop_tard']} trop tard, {b['echecs']} échecs, {b['abandonnes']} laissés · "
               f"{b['recherches']} recherches · ≈ {b['cout']:.3f} $")
     print(f'coût du passage ≈ {total:.3f} $')
     return 0
