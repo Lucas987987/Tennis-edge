@@ -98,6 +98,7 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   voir:'Voir le match →',verrou:'🔒 Commencé : choix verrouillés',choisis:'Touche le joueur qui va gagner.',enreg:'✓ Choix enregistré',
   algoP:function(n,p){return "L'algo : "+n+' à '+p+' %';},gagne:function(n,s){return 'Vainqueur : '+n+(s?' ('+s+')':'');},
   toi:'Toi',algo:'Algo',bon:'✅',mauvais:'❌',annule:'Abandon ou forfait : ne compte pour personne.',pasChoisi:'pas de choix',
+  ia_titre:'🤖 L’avis des IA qui lisent l’actu',ia_note:'Deux IA (Claude Haiku et Claude Sonnet) lisent l’actualité des joueurs avant le match : des faits seulement, jamais l’avis d’autres pronostiqueurs. Classées comme les joueurs, hors lot.',
   hu_t:function(m){return '👥 Humains contre l’algo · '+m;},hu_score:function(f,a,n){return 'La majorité des joueurs : '+f+'/'+n+' · l’algo : '+a+'/'+n;},
   hu_note:function(v,e){return 'Mêmes matchs du défi, jugés. '+v+' vote'+(v>1?'s':'')+(e?' · '+e+' match'+(e>1?'s':'')+' à 50/50 non compté'+(e>1?'s':''):'')+'. Mis à jour chaque matin.';},
   hu_bat:function(b,j){return j?(b+' joueur'+(b>1?'s':'')+' sur '+j+(b>1?' ont':' a')+' fait mieux que l’algo sur ses propres matchs.'):'';},
@@ -145,6 +146,7 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   voir:'See the match →',verrou:'🔒 Started: picks locked',choisis:'Tap the player who will win.',enreg:'✓ Pick saved',
   algoP:function(n,p){return 'The algo: '+n+' at '+p+'%';},gagne:function(n,s){return 'Winner: '+n+(s?' ('+s+')':'');},
   toi:'You',algo:'Algo',bon:'✅',mauvais:'❌',annule:'Retirement or walkover: counts for no one.',pasChoisi:'no pick',
+  ia_titre:'🤖 What the news-reading AIs said',ia_note:'Two AIs (Claude Haiku and Claude Sonnet) read the players’ news before the match: facts only, never other tipsters’ views. Ranked like players, no prize.',
   hu_t:function(m){return '👥 Humans vs the algo · '+m;},hu_score:function(f,a,n){return 'Players’ majority: '+f+'/'+n+' · the algo: '+a+'/'+n;},
   hu_note:function(v,e){return 'Same challenge matches, judged. '+v+' vote'+(v>1?'s':'')+(e?' · '+e+' 50/50 match'+(e>1?'es':'')+' not counted':'')+'. Updated every morning.';},
   hu_bat:function(b,j){return j?(b+' of '+j+' player'+(j>1?'s':'')+' did better than the algo on their own matches.'):'';},
@@ -228,6 +230,11 @@ function urlMatch(m){var u=String(m.uid),en=lang==='en'?'/en':'';
   if(m.sport==='tt'||m.sport==='bad'){var pg=m.sport==='tt'?'/tennis-de-table':'/badminton',id=encodeURIComponent(u.split(':')[1]||'');
     return (m.gagnant||m.annule)?en+pg+'/match/'+id:pg+(lang==='en'?'?lang=en':'')+'#match='+id;}
   return en+'/match/'+encodeURIComponent(u);}
+// 04/12/2026 (paquet 690) — les deux IA (Haiku, Sonnet) : leur choix et leurs raisons, une fois le match commencé
+function iaTxt(m){var I=m.ia;if(!I)return '';var L=T[lang],nom=function(c){return c==='home'?m.home:m.away;},ok=function(c){return m.gagnant?(c===m.gagnant?' ✅':' ❌'):'';};
+  var l=[['ia_haiku','🤖 Haiku'],['ia_sonnet','🤖 Sonnet']].filter(function(x){return I[x[0]];}).map(function(x){var a=I[x[0]];
+    return '<li><b>'+esc(x[1])+'</b> : '+esc(nom(a.c))+ok(a.c)+(a.raisons&&a.raisons.length?'<br><small>'+a.raisons.map(esc).join(' · ')+'</small>':'')+'</li>';});
+  return l.length?'<details class="ia-d"><summary>'+esc(L.ia_titre)+'</summary><ul style="margin:6px 0 0;padding-left:18px">'+l.join('')+'</ul><p class="note" style="margin:4px 0 0">'+esc(L.ia_note)+'</p></details>':'';}
 function lienMatch(m){return (m.choix||m.commence||m.gagnant||m.annule)?'<a class="voir" href="'+esc(urlMatch(m))+'">'+esc(T[lang].voir)+'</a>':'';}
 function ligne(m){var L=T[lang],h=m.home,a=m.away,joue=!!E.moi&&E.moi.verifie,bloque=m.commence||!joue;
   var b=function(k,n){return '<button type="button" data-uid="'+esc(m.uid)+'" data-c="'+k+'" aria-pressed="'+(m.choix===k)+'"'+(bloque?' disabled':'')+'>'+esc(n)+'</button>';};
@@ -238,7 +245,7 @@ function ligne(m){var L=T[lang],h=m.home,a=m.away,joue=!!E.moi&&E.moi.verifie,bl
   else if(m.commence)res='<p class="res">'+esc(L.verrou)+(typeof m.p_home==='number'?' · '+esc(L.algoP(m.p_home>=.5?h:a,pc(m.p_home>=.5?m.p_home:1-m.p_home))):'')+'</p>';
   else if(MSG[m.uid])res='<p class="res ok">'+esc(MSG[m.uid])+'</p>';
   var ico=(m.concours?'🏆 ':'')+(m.sport==='tt'?'🏓 ':m.sport==='bad'?'🏸 ':'🎾 '),circ=m.sport==='tt'?(lang==='fr'&&m.circuit==='Poland'?'Pologne':m.circuit):m.circuit==='CH'?'Challenger':m.circuit;   // 559
-  return '<div class="m"><div class="t">'+ico+esc(m.tournoi||'')+(circ?' · '+esc(circ):'')+' · '+esc(heure(m.debut))+'</div><div class="duo">'+b('home',h)+b('away',a)+'</div>'+res+fouleTxt(m,!!m.gagnant)+lienMatch(m)+'</div>';}
+  return '<div class="m"><div class="t">'+ico+esc(m.tournoi||'')+(circ?' · '+esc(circ):'')+' · '+esc(heure(m.debut))+'</div><div class="duo">'+b('home',h)+b('away',a)+'</div>'+res+fouleTxt(m,!!m.gagnant)+iaTxt(m)+lienMatch(m)+'</div>';}
 function rendJour(){var L=T[lang];$('h-jour').textContent=L.jour(jourTxt(E.jour));
   $('jour').innerHTML=E.matchs.length?(E.moi&&E.moi.verifie&&E.matchs.some(function(m){return !m.commence;})?'<p class="note" style="margin:0 0 4px">'+esc(L.choisis)+'</p>':'')+E.matchs.map(ligne).join(''):'<p class="note" style="margin:0">'+esc(L.vide)+'</p>';}
 // 04/12/2026 (paquet 689, Lucas : « Humains contre l'algo, même si personne ne défie l'algo pour le moment »)
