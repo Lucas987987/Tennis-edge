@@ -1,7 +1,7 @@
 {
   "schema": "recap_apprentissage_v1",
   "semaine": "2026-W49",
-  "genere_le": "2026-12-03T21:40:37+00:00",
+  "genere_le": "2026-12-04T00:57:27+00:00",
   "statut": "a_verifier",
   "lecture_seule": true,
   "modifie_apprentissage": false,
@@ -9,11 +9,11 @@
   "sources": {
     "facteurs": {
       "disponible": true,
-      "genere_le": "2026-11-30T13:32:36+00:00"
+      "genere_le": "2026-12-03T21:20:22+00:00"
     },
     "choix": {
       "disponible": true,
-      "genere_le": "2026-11-30T13:00:51+00:00"
+      "genere_le": "2026-12-03T20:47:41+00:00"
     },
     "stabilite": {
       "disponible": true,
@@ -21,28 +21,28 @@
     },
     "evaluation": {
       "disponible": true,
-      "genere_le": "2026-11-30T14:41:55.918121+00:00"
+      "genere_le": "2026-12-03T22:41:16.824645+00:00"
     },
     "recalibrage": {
       "disponible": true,
-      "genere_le": "2026-11-30T14:41:55.367878+00:00"
+      "genere_le": "2026-12-03T22:41:16.231223+00:00"
     },
     "derive": {
       "disponible": true,
-      "genere_le": "2026-11-30T14:41:56+00:00"
+      "genere_le": "2026-12-03T22:41:17+00:00"
     },
     "gouvernance": {
       "disponible": true,
-      "genere_le": "2026-12-03T21:40:37.189124+00:00"
+      "genere_le": "2026-12-04T00:57:27.115300+00:00"
     }
   },
   "sources_manquantes": [],
   "facteurs": {
-    "apprentissage_n": 8208,
-    "jugement_n": 2534,
+    "apprentissage_n": 8409,
+    "jugement_n": 2523,
     "fenetres": {
       "apprentissage": "2026-06-01",
-      "jugement": "2026-10-19"
+      "jugement": "2026-10-22"
     },
     "adoptes": [
       "adversaires_communs",
@@ -65,74 +65,59 @@
       {
         "nom": "blessure",
         "libelle": "Blessure",
-        "adopte_brut": false,
-        "statut": "pas adopté (cumul : gain -0.0000 ± 0.0000, garde -0.0003 ± 0.0002, sur 3119 matchs ; il en faut 300 et 2 erreurs types)"
+        "adopte_brut": true,
+        "statut": "pas adopté (cumul : gain -0.0000 ± 0.0000, garde -0.0003 ± 0.0002, sur 3309 matchs ; il en faut 300 et 2 erreurs types)"
       },
       {
         "nom": "charting",
         "libelle": "Match Charting",
         "adopte_brut": false,
-        "statut": "pas adopté (cumul : gain -0.0000 ± 0.0000, garde -0.0002 ± 0.0004, sur 3119 matchs ; il en faut 300 et 2 erreurs types)"
+        "statut": "pas adopté (cumul : gain -0.0000 ± 0.0000, garde -0.0002 ± 0.0004, sur 3309 matchs ; il en faut 300 et 2 erreurs types)"
       },
       {
         "nom": "densite_air",
         "libelle": "densite_air",
-        "adopte_brut": false,
-        "statut": "pas adopté (cumul : gain +0.0000 ± 0.0000, garde -0.0001 ± 0.0000, sur 3119 matchs ; il en faut 300 et 2 erreurs types)"
+        "adopte_brut": true,
+        "statut": "pas adopté (cumul : gain +0.0001 ± 0.0000, garde -0.0001 ± 0.0000, sur 3309 matchs ; il en faut 300 et 2 erreurs types)"
       }
     ],
-    "candidats_en_attente": [],
+    "candidats_en_attente": [
+      "blessure",
+      "densite_air"
+    ],
     "avant_apres_jugement": {
-      "log_loss_avant": 0.6364,
-      "log_loss_apres": 0.61933,
-      "gain_log_loss": 0.01707,
-      "exactitude_avant_pct": 63.9,
-      "exactitude_apres_pct": 65.8,
-      "gain_exactitude_points": 1.9
+      "log_loss_avant": 0.634,
+      "log_loss_apres": 0.61741,
+      "gain_log_loss": 0.01659,
+      "exactitude_avant_pct": 64.2,
+      "exactitude_apres_pct": 65.7,
+      "gain_exactitude_points": 1.5
     },
     "population": "évaluation des facteurs, distincte des seuls pronostics directs récents"
   },
   "apprentissage_continu": {
-    "n": 2041,
+    "n": 2043,
     "minimum_n": 400,
-    "adopte": true,
-    "raison": "sur les 30 matchs joués les plus récents : poids appris sur nos matchs 0.5611 contre poids de l'archive 0.5636 (Elo seul 0.5545) ; marge exigée 0.001 et Brier non dégradé",
-    "poids": {
-      "elo": 0.8858,
-      "simulation": 0.3267
-    },
-    "poids_appris": {
-      "elo": 0.8761,
-      "simulation": 0.3354
-    },
-    "jugement": {
-      "n": 30,
-      "depuis": "2026-12-02T15:00",
-      "jusqua": "2026-12-03T18:00",
-      "log_loss_continu": 0.56106,
-      "log_loss_poids_archive": 0.56362,
-      "log_loss_elo_seul": 0.55445,
-      "brier_continu": 0.1887,
-      "brier_poids_archive": 0.18957,
-      "brier_elo_seul": 0.18501,
-      "gain_log_loss": 0.002558,
-      "marge_requise": 0.001
-    },
-    "statut": "adopte",
+    "adopte": false,
+    "raison": "en attente : 1 nouveaux matchs depuis le dernier jugement (il en faut 30)",
+    "poids": null,
+    "poids_appris": null,
+    "jugement": {},
+    "statut": "non_adopte",
     "population": "premiers pronostics figés avec simulation et Elo, résultats ultérieurs"
   },
   "performance_recente": {
-    "matchs": 1880,
-    "log_loss": 0.590583,
-    "brier": 0.203592,
-    "exactitude": 0.67234,
-    "score_exact": 0.030917,
-    "jeux_mae": 4.865085,
+    "matchs": 2035,
+    "log_loss": 0.58855,
+    "brier": 0.202766,
+    "exactitude": 0.674693,
+    "score_exact": 0.031512,
+    "jeux_mae": 4.831659,
     "population": "pronostics récents évalués ; ne pas confondre avec le jugement des facteurs"
   },
   "recalibrage": {
     "direct": {
-      "n": 1884,
+      "n": 2039,
       "semaines": 7,
       "decisions": [
         {
@@ -140,7 +125,7 @@
           "libelle": "Contraction hiérarchique",
           "adopte": false,
           "statut": "confirmation",
-          "gain_log_loss_pondere": -0.011427,
+          "gain_log_loss_pondere": -0.010341,
           "fenetres_positives": 0,
           "fenetres": 2
         },
@@ -149,8 +134,8 @@
           "libelle": "Isotone",
           "adopte": false,
           "statut": "confirmation",
-          "gain_log_loss_pondere": -0.048528,
-          "fenetres_positives": 1,
+          "gain_log_loss_pondere": -0.043801,
+          "fenetres_positives": 0,
           "fenetres": 2
         },
         {
@@ -158,7 +143,7 @@
           "libelle": "Régression logistique",
           "adopte": false,
           "statut": "confirmation",
-          "gain_log_loss_pondere": -0.001115,
+          "gain_log_loss_pondere": -0.001391,
           "fenetres_positives": 0,
           "fenetres": 2
         }
@@ -166,15 +151,15 @@
       "champion_actif_modifie": false
     },
     "rejoue": {
-      "n": 6982,
-      "semaines": 17,
+      "n": 7172,
+      "semaines": 18,
       "decisions": [
         {
           "nom": "contraction_hierarchique",
           "libelle": "Contraction hiérarchique",
           "adopte": false,
           "statut": "confirmation",
-          "gain_log_loss_pondere": -0.002026,
+          "gain_log_loss_pondere": -0.002102,
           "fenetres_positives": 4,
           "fenetres": 8
         },
@@ -183,7 +168,7 @@
           "libelle": "Isotone",
           "adopte": false,
           "statut": "confirmation",
-          "gain_log_loss_pondere": -0.051643,
+          "gain_log_loss_pondere": -0.051807,
           "fenetres_positives": 0,
           "fenetres": 8
         },
@@ -192,7 +177,7 @@
           "libelle": "Régression logistique",
           "adopte": false,
           "statut": "confirmation",
-          "gain_log_loss_pondere": -0.002102,
+          "gain_log_loss_pondere": -0.002105,
           "fenetres_positives": 2,
           "fenetres": 8
         }
@@ -202,40 +187,24 @@
   },
   "derive": {
     "statut": "surveillance",
-    "n": 1880,
-    "date_de_reference": "2026-11-30",
+    "n": 2035,
+    "date_de_reference": "2026-12-03",
     "alertes": []
   },
   "champion": {
     "statut_gouvernance": "a_verifier",
     "initialisation": false,
-    "empreinte_avant": "5539b4fbda9caa5a8a897a446519a243ba8a98e1ef9bdf0c4ecf161edfc66876",
-    "empreinte_apres": "c1c8d9ff94a7ae91465dca36345cc438b29f91c32319e4fb3c148ecd14379691",
+    "empreinte_avant": "164bf21734490ea719e147b0a1961f87df29dd926f9775d6111d10473f5b1ff8",
+    "empreinte_apres": "2b1a3f33a2437000f11caed044f7df9e93a66444fed087273ab02b0fd3b11724",
     "modifie_cette_semaine": true,
-    "promotions_demande_es": [
-      "combinaison_continue"
-    ],
-    "promotions_retenues": [
-      "combinaison_continue"
-    ],
+    "promotions_demande_es": [],
+    "promotions_retenues": [],
     "promotions_differees": [],
     "periodes": {
       "juge_jusqua": "2026-12-03T18:00",
-      "jugement_courant": {
-        "n": 30,
-        "depuis": "2026-12-02T15:00",
-        "jusqua": "2026-12-03T18:00",
-        "log_loss_continu": 0.56106,
-        "log_loss_poids_archive": 0.56362,
-        "log_loss_elo_seul": 0.55445,
-        "brier_continu": 0.1887,
-        "brier_poids_archive": 0.18957,
-        "brier_elo_seul": 0.18501,
-        "gain_log_loss": 0.002558,
-        "marge_requise": 0.001
-      },
+      "jugement_courant": {},
       "minimum_nouveaux_matchs": 30,
-      "n_nouveaux": 30,
+      "n_nouveaux": null,
       "ok": true,
       "problemes": []
     },

@@ -1,9 +1,9 @@
 {
-  "genere_le": "2026-11-30T12:28:27.699833+00:00",
+  "genere_le": "2026-12-03T20:14:29.679423+00:00",
   "coupure_decouverte_confirmation": "2025-01-01",
   "matchs_selectionnes": 2000,
   "regle": "Challenger choisi sur découverte ; adoption seulement après confirmation, marge et deux semaines.",
-  "champion_compare": "recent",
+  "champion_compare": "champion",
   "candidats": {
     "champion": {
       "reglage": {
@@ -328,35 +328,35 @@
   },
   "decision": {
     "adopte": false,
-    "raison": "gain confirmation -0.001709 ; profils peu documentés non validés — sorti : moins bien 2 semaines de suite",
+    "raison": "gain confirmation +0.001709 ; profils peu documentés validés — candidat (1/2) : adopté s'il fait encore mieux la semaine prochaine",
     "ll": {
-      "avec": 0.658948,
-      "sans": 0.657239
+      "avec": 0.657239,
+      "sans": 0.658948
     },
     "controles_sous_groupes": {
       "peu_documente": {
-        "n": 444,
-        "gain_log_loss": -0.005376,
-        "delta_brier": 0.001795,
-        "brier_avec": 0.227122,
-        "brier_sans": 0.225327,
+        "n": 512,
+        "gain_log_loss": 0.005376,
+        "delta_brier": -0.001795,
+        "brier_avec": 0.225327,
+        "brier_sans": 0.227122,
         "minimum_matchs": 30,
-        "ok": false
+        "ok": true
       },
       "tres_peu_documente": {
-        "n": 206,
-        "gain_log_loss": -0.007609,
-        "delta_brier": 0.00302,
-        "brier_avec": 0.251232,
-        "brier_sans": 0.248212,
+        "n": 236,
+        "gain_log_loss": 0.007609,
+        "delta_brier": -0.00302,
+        "brier_avec": 0.248212,
+        "brier_sans": 0.251232,
         "minimum_matchs": 30,
-        "ok": false
+        "ok": true
       }
     },
-    "demi_vie": 365,
+    "demi_vie": 180,
     "prior_mult": 1.0,
-    "challenger": "champion",
-    "adopte_brut": false,
-    "stabilite": "sorti : moins bien 2 semaines de suite"
+    "challenger": "recent",
+    "adopte_brut": true,
+    "stabilite": "candidat (1/2) : adopté s'il fait encore mieux la semaine prochaine"
   }
 }
