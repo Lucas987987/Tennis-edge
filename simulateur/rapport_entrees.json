@@ -1,8 +1,8 @@
 {
- "genere_le": "2026-12-04T11:05:03Z",
- "pronostics_du": "2026-12-04T10:55:43Z",
+ "genere_le": "2026-12-04T11:29:05Z",
+ "pronostics_du": "2026-12-04T11:19:11Z",
  "statut": "ok",
- "matchs_pronostiques": 19,
+ "matchs_pronostiques": 23,
  "rejets_par_raison": {},
  "rejets": [],
  "surfaces_inconnues": [],
@@ -21,8 +21,27 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 0,
-  "exemples": []
+  "n": 3,
+  "exemples": [
+   {
+    "debut": "2026-12-04T12:00",
+    "tournoi": "ATP Challenger Hersonissos 5",
+    "home": "Michael Geerts",
+    "away": "Leo Raquillet"
+   },
+   {
+    "debut": "2026-12-04T12:15",
+    "tournoi": "ATP Challenger Hersonissos 5",
+    "home": "Ioannis Xilas",
+    "away": "Miles Jones"
+   },
+   {
+    "debut": "2026-12-05T09:00",
+    "tournoi": "ATP Challenger Chisinau Indoors",
+    "home": "Kilian Feldbausch",
+    "away": "Luka Talan Lopatic"
+   }
+  ]
  },
  "regle": "lecture seule ; alerte si un joueur réuni garde deux classements ou si un doublon écarté avait deux classements différents (lien alors appris en direct)",
  "historique": [
@@ -130,11 +149,11 @@
   },
   {
    "jour": "2026-12-04",
-   "matchs": 19,
+   "matchs": 23,
    "rejets": {},
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 0
+   "sans_programme": 3
   }
  ]
 }
