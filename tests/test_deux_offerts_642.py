@@ -56,7 +56,7 @@ def test_version_libre_et_fuites(tmp_path):
             'matchs': [{'uid': u, 'debut': '2099-01-01T10:00', 'home': 'A', 'away': 'B', 'p_home': .6, 'sets': {}} for u in ('u1', 'u2', 'u3')]}
     lib = SL.libre(site, dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc))
     par = {m['uid']: m for m in lib['matchs']}
-    assert not par['u1'].get('verrou') and not par['u2'].get('verrou') and par['u3']['verrou'] and 'p_home' not in par['u3']
+    assert not par['u1'].get('verrou') and not par['u2'].get('verrou') and par['u3']['verrou'] and par['u3']['p_home'] == .6 and 'sets' not in par['u3']   # 695 : % gratuit
     assert lib['match_offert'] == {'uid': 'u2'}
     (tmp_path / 'algo').mkdir()
     (tmp_path / 'algo' / 'donnees.json').write_text(json.dumps(site), encoding='utf-8')
