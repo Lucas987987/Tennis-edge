@@ -60,3 +60,10 @@ def test_workflow():
     assert 'YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}' in w
     assert 'run: python scripts/publier_youtube.py videos/simulation_courte_fr.mp4 "$UID_MDJ" "$TITRE" "$TOURNOI"' in w
     assert 'f.write(f"uid={uid if m else \'\'}\\n")' in w
+
+
+def test_adresse_en_fin_de_video_700():
+    w = (R / '.github' / 'workflows' / 'video_simulation.yml').read_text(encoding='utf-8')
+    assert "${{ (github.event_name != 'workflow_dispatch' || inputs.adresse) && '--adresse' || '' }}" in w
+    i = w.index('      adresse:')
+    assert 'default: true' in w[i:i + 250]
