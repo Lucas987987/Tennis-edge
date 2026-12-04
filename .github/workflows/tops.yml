@@ -9,7 +9,7 @@ on:
     - cron: '41 4 * * *'
   push:
     branches: [main]
-    paths: ['scripts/tops.py']
+    paths: ['scripts/tops.py', 'scripts/algo_joueurs.py']
   workflow_dispatch:
 
 permissions:
@@ -39,6 +39,9 @@ jobs:
             /historique/archive_feuilles/
             /algo/tops.json
             /algo/tops_rangs.json
+            /scripts/algo_joueurs.py
+            /Tennis_Edge_Lab/live/pronostics_resultats.json
+            /algo/algo_joueurs.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -49,6 +52,10 @@ jobs:
           python scripts/tops.py /tmp/tops.json .
           echo '### Tops de la saison (paquet 657)' >> "$GITHUB_STEP_SUMMARY"
           python -c "import json;d=json.load(open('/tmp/tops.json'));print('Saison', d['saison']);[print(f'- {c} : {x[\"matchs\"]} matchs, {x[\"joueurs\"]} joueurs, {len(x[\"tops\"])} catégories') for c,x in d['circuits'].items()]" >> "$GITHUB_STEP_SUMMARY"
+      - name: Les joueurs et l'algo (paquet 679)
+        run: |
+          set -euo pipefail
+          python scripts/algo_joueurs.py /tmp/algo_joueurs.json . | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Publier
         run: |
           set -euo pipefail
@@ -60,9 +67,10 @@ jobs:
             mkdir -p algo
             cp /tmp/tops.json algo/tops.json
             cp /tmp/tops_rangs.json algo/tops_rangs.json   # 662 : rangs de chaque joueur (pages joueurs)
-            git add -- algo/tops.json algo/tops_rangs.json
+            cp /tmp/algo_joueurs.json algo/algo_joueurs.json   # 679 : les joueurs et l'algo
+            git add -- algo/tops.json algo/tops_rangs.json algo/algo_joueurs.json
             if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
-            git commit -q -m 'Tops de la saison (paquet 657)'
+            git commit -q -m 'Tops de la saison et joueurs et algo (paquets 657, 679)'
             if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
             sleep $((i * 10))
           done

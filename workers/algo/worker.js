@@ -60,6 +60,9 @@ export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donne
   '/jeux': 'jeux.html', '/en/jeux': 'jeux.html', '/jeux.html': 'jeux.html',
   // 03/12/2026 (paquet 657) : les tops de la saison (scripts/tops.py → tops.json, descriptif)
   '/top': 'top.html', '/en/top': 'top.html', '/top.html': 'top.html', '/tops.json': 'tops.json',
+  // 04/12/2026 (paquet 679) : les joueurs et l'algo (scripts/algo_joueurs.py → algo_joueurs.json, descriptif)
+  '/joueurs-algo': 'algo_joueurs.html', '/en/joueurs-algo': 'algo_joueurs.html', '/algo_joueurs.html': 'algo_joueurs.html',
+  '/algo_joueurs.json': 'algo_joueurs.json',
   '/plus-ou-moins': 'plus-ou-moins.html', '/en/plus-ou-moins': 'plus-ou-moins.html', '/plus-ou-moins.html': 'plus-ou-moins.html',
   '/algo-smash': 'algo-smash.html', '/en/algo-smash': 'algo-smash.html', '/algo-smash.html': 'algo-smash.html', '/jeu_stats.json': 'jeu_stats.json',
   '/tt_joueurs.json': 'tt_joueurs.json', '/bad_joueurs.json': 'bad_joueurs.json',
