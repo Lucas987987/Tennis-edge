@@ -1689,7 +1689,9 @@ def doublons_a_venir(venir, cle_c, nb_matchs, ecart_h=18, ecart_meme_joueur_h=3)
             nx = x['away'] if h == c else x['home']
             ny = y['away'] if hy == c else y['home']
             fx, fy = E.mots(nx), E.mots(ny)
-            if fx and fy and fx[-1] == fy[-1]:
+            # 04/12/2026 (paquet 682) : « Matias Olivero » / « Matias Olivero Vidal » — même dernier mot OU un mot de
+            # nom (3 lettres ou plus, hors prénom) en commun
+            if fx and fy and (fx[-1] == fy[-1] or {w for w in fx[1:] if len(w) >= 3} & {w for w in fy[1:] if len(w) >= 3}):
                 double = (i, nb_matchs.get(ox, 0) > nb_matchs.get(oy, 0))
                 break
         if double is None:
@@ -2640,34 +2642,82 @@ def pronostic_tardif(fi, passage, marge_min=10):
         return False
 
 
-def dedoublonner(R):
+DOUBLONS_ECARTES = []      # 04/12/2026 (paquet 682) : les doublons écartés au dernier passage (gardés visibles au registre)
+
+
+def alias_classement(racine):
+    """{clé d'un nom: clé gardée} — les alias de l'Elo de production (un joueur écrit de deux façons = un seul)."""
+    try:
+        with open(os.path.join(racine, 'simulateur', 'elo_etat.json'), encoding='utf-8') as f:
+            return dict(json.load(f).get('alias') or {})
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def dedoublonner(R, alias=None):
     """05/11/2026 — un même match pronostiqué sous DEUX uid (affiché un jour, joué le lendemain : programme décalé,
     match reporté, passage de minuit) recevait deux fois le même résultat réel : 14,7 % des bilans après match étaient
     des doublons (ATP : 7 sur 35 la semaine du 02/11). Même paire de joueurs, débuts à 3 jours ou moins, même score (ou
-    même vainqueur sans score) : seul le pronostic le PLUS RÉCENT compte (le dernier connu avant le vrai début)."""
+    même vainqueur sans score) : seul le pronostic le PLUS RÉCENT compte (le dernier connu avant le vrai début).
+    04/12/2026 (paquet 682) : la paire est lue avec les ALIAS du classement — un même match publié sous deux écritures
+    d'un joueur (« Tugra Duran » / « Cemil Tugra Duran », « Juan Fuentes Vasquez » / « Juan Carlos Fuentes Vasquez »… :
+    8 cas du 21 au 29/11) était compté deux fois au bilan. Le même jour, on garde le pronostic où l'algo connaissait le
+    plus de matchs (la bonne identité). Les écartés restent listés (DOUBLONS_ECARTES → « doublons » du registre)."""
     import elo as E_
-    cle = lambda r: frozenset((E_.cle(r.get('home')), E_.cle(r.get('away'))))
+    alias = alias or {}
+    k_ = lambda n: alias.get(E_.cle(n), E_.cle(n))                            # noqa: E731
+    cle = lambda r: frozenset((k_(r.get('home')), k_(r.get('away'))))         # noqa: E731
+
+    def gagnant_k(r):
+        g = (r.get('reel') or {}).get('gagnant')
+        return k_(r.get(g)) if g in ('home', 'away') else None
+
+    def score_k(r):
+        """Score vu du vainqueur (indépendant du côté home / away)."""
+        sc, g = (r.get('reel') or {}).get('score'), (r.get('reel') or {}).get('gagnant')
+        if not sc or g not in ('home', 'away'):
+            return None
+        try:
+            ns = [tuple(int(v) for v in x.split('-')) for x in str(sc).split()]
+        except ValueError:
+            return sc
+        return tuple(ns if g == 'home' else [(b_, a_) for a_, b_ in ns])
+
+    def doc_(r):
+        return sum(x for x in (r.get('matchs_joues') or []) if isinstance(x, (int, float)))
     groupes = {}
     for r in R:
         groupes.setdefault(cle(r), []).append(r)
-    jeter = set()
+    jeter, ecartes = set(), []
     for L in groupes.values():
         if len(L) < 2:
             continue
         L = sorted(L, key=lambda r: str(r.get('debut')))
-        for a, b in zip(L, L[1:]):
+        garde = L[0]
+        for b in L[1:]:
+            a = garde
             try:
                 ecart = (dt.date.fromisoformat(str(b['debut'])[:10]) - dt.date.fromisoformat(str(a['debut'])[:10])).days
             except ValueError:
+                garde = b
                 continue
-            ra, rb = a.get('reel') or {}, b.get('reel') or {}
-            meme = (ra.get('score') and ra.get('score') == rb.get('score')) or \
-                   (not ra.get('score') and not rb.get('score') and ra.get('gagnant') and
-                    {a.get('home'): ra.get('gagnant')} == {b.get('home'): rb.get('gagnant')})
+            sa, sb = score_k(a), score_k(b)
+            meme = gagnant_k(a) is not None and gagnant_k(a) == gagnant_k(b) and (sa == sb or not (sa and sb))
             if ecart <= 3 and meme:
-                jeter.add(id(a))
+                if ecart == 0 and doc_(a) > doc_(b):          # même jour : la version la mieux documentée
+                    jeter.add(id(b))
+                    ecartes.append((b, a))
+                else:
+                    jeter.add(id(a))
+                    ecartes.append((a, b))
+                    garde = b
+            else:
+                garde = b
     if jeter:
         print(f"Doublons écartés (même match sous deux uid) : {len(jeter)}")
+    DOUBLONS_ECARTES[:] = [{'uid': x.get('uid'), 'garde': y.get('uid'), 'debut': x.get('debut'), 'home': x.get('home'),
+                            'away': x.get('away'), 'raison': 'même match publié deux fois (deux uid ou deux écritures '
+                                                              "d'un joueur) : compté une seule fois"} for x, y in ecartes]
     return [r for r in R if id(r) not in jeter]
 
 
@@ -2753,7 +2803,7 @@ def resoudre(racine, maintenant=None):
                     'dernier': ({k: juger(dernier.get(k), gagnant, sets, score, jeux) for k in VERSIONS} if dernier else None),
                     'pin_cotes': r.get('pin_cotes')})
     out.sort(key=lambda x: x['debut'], reverse=True)
-    return dedoublonner(out)
+    return dedoublonner(out, alias_classement(racine))
 
 
 def corrections_niveaux(racine):
@@ -2867,8 +2917,9 @@ def main(argv):
         json.dump(b, f, ensure_ascii=False, indent=1)
     R = resoudre(racine)
     with open(os.path.join(racine, RESULTATS), 'w', encoding='utf-8') as f:
-        json.dump({'genere_le': doc['genere_le'], 'n': len(R), 'biais': biais(R), 'matchs': R}, f, ensure_ascii=False,
-                  separators=(',', ':'))
+        json.dump({'genere_le': doc['genere_le'], 'n': len(R), 'biais': biais(R), 'matchs': R,
+                   'doublons': list(DOUBLONS_ECARTES)},   # 04/12/2026 (paquet 682) : écartés du bilan, gardés visibles
+                  f, ensure_ascii=False, separators=(',', ':'))
     print(f"Enregistré : {ni} instantanés ({INSTANTANES}) · {len(R)} matchs joués prédit/réel ({RESULTATS})")
     t = b['tous']
     print(f"Pronostics : {len(doc['matchs'])} matchs dans les {HORIZON_H} h ({n} nouveaux au journal) · "

@@ -2259,6 +2259,21 @@ def sitemap(entrees):
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{l}</urlset>\n'
 
 
+def page_doublon(x, L):
+    """04/12/2026 (paquet 682) — un même match publié deux fois (deux uid ou deux écritures d'un joueur) : cette page renvoie
+    vers l'autre (comptée une seule fois au bilan). Non indexée, hors du plan du site."""
+    cible = f"{pre(L)}/match/{x['garde']}"
+    t = ("Ce match a été publié deux fois (sous deux identifiants ou deux écritures d'un même joueur). Il n'est compté "
+         "qu'une fois dans le bilan." if L == 'fr' else
+         "This match was published twice (under two identifiers or two spellings of the same player). It counts once in the record.")
+    lien = 'Voir le match' if L == 'fr' else 'See the match'
+    return (f'<!doctype html><html lang="{L}"><head><meta charset="utf-8"><meta name="robots" content="noindex">'
+            f'<link rel="canonical" href="https://gamesetalgo.com{cible}"><meta http-equiv="refresh" content="3;url={cible}">'
+            f'<title>{e(x.get("home") or "")} – {e(x.get("away") or "")} · Game Set Algo</title></head>'
+            f'<body style="font-family:system-ui;max-width:640px;margin:40px auto;padding:0 16px"><p>{e(t)}</p>'
+            f'<p><a href="{cible}">{lien} →</a></p></body></html>')
+
+
 def _ecrire(dossier, rel, texte):
     p = os.path.join(dossier, rel)
     os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -2290,6 +2305,10 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
         for m in S.a_venir:                                  # 445 : pages des matchs à venir
             _ecrire(d, f"match/{m['uid']}.html", page_a_venir(m, S, L))
             entrees.append((f"{p}/match/{m['uid']}", jour))
+        gardes_ = {m['uid'] for m in S.matchs}
+        for x in (doc or {}).get('doublons') or []:          # 682 : même match publié deux fois → l'autre page
+            if UID.match(str(x.get('uid') or '')) and x.get('garde') in gardes_ and x['uid'] not in gardes_:
+                _ecrire(d, f"match/{x['uid']}.html", page_doublon(x, L))
         for n, s in S.slugs_j.items():
             _ecrire(d, f"joueur/{s}.html", page_joueur(n, S, L))
             if S.indexable(n):
@@ -2320,6 +2339,7 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
         _ecrire(d, 'accuracy.html', page_calibration(S, L))
         entrees.append((f"{p}/accuracy", jour))
         entrees.append((f"{p}/top", jour))                   # 657 : les tops de la saison (algo/top.html)
+        entrees.append((f"{p}/joueurs-algo", jour))          # 679 : les joueurs et l'algo (algo/algo_joueurs.html)
     _ecrire(dossier, 'sitemap.xml', sitemap(entrees))
     # 25/11/2026 (paquet 437, Lucas : « accéder à la fiche du joueur en cliquant dessus ») : nom → adresse de sa page,
     # pour que la fiche d'un match relie chaque joueur qui a une page (au moins MIN_MATCHS_JOUEUR matchs publiés).
