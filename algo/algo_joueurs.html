@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les joueurs et l’algo · Game Set Algo</title>
+<meta name="description" content="Les joueurs et l’algo (ATP, WTA, Challenger) : le joueur le plus lisible pour l’algo, la plus longue série de bons pronostics, le joueur qui le fait le plus mentir, les plus gros exploits. Nos pronostics publiés, mis à jour chaque jour.">
+<link rel="canonical" href="https://gamesetalgo.com/joueurs-algo">
+<link rel="alternate" hreflang="fr" href="https://gamesetalgo.com/joueurs-algo"><link rel="alternate" hreflang="en" href="https://gamesetalgo.com/en/joueurs-algo">
+<meta property="og:title" content="Les joueurs et l’algo · Game Set Algo">
+<meta property="og:description" content="Le plus lisible pour l’algo, la plus longue série de bons pronostics, le joueur qui fait le plus mentir l’algo, les plus gros exploits.">
+<meta property="og:image" content="https://gamesetalgo.com/partage.png">
+<meta property="og:url" content="https://gamesetalgo.com/joueurs-algo">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0E0A24">
+<link rel="icon" href="/icone-192.png">
+<!-- 04/12/2026 (paquet 679, Lucas : « une rubrique les joueurs et l'algo ») — calculée chaque jour par
+     scripts/algo_joueurs.py (workflow « Tops de la saison ») depuis nos pronostics PUBLIÉS (le % affiché avant le match)
+     et les résultats. Chaque circuit séparément. Descriptif : rien n'entre dans le % de l'algo.
+     Image à partager (1080×1350). -->
+<style>
+@font-face{font-family:Bungee;font-display:swap;src:url(/polices/bungee-400.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(/polices/barlow-condensed-700.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url(/polices/barlow-condensed-500.woff2) format("woff2")}
+:root{--ink:#F4F1FF;--dim:#ABA3D6;--ball:#D4FF3A;--cy:#2EE6FF;--pk:#FF4FAE;--line:rgba(255,255,255,.14);--panel:rgba(255,255,255,.06)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{background:radial-gradient(120% 70% at 50% 0%,#2B1F78 0%,#140F3A 55%,#0B0820 100%) fixed;color:var(--ink);font:1rem/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:820px;margin:0 auto;padding:12px 14px 28px}
+header{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.marque{color:var(--ink);text-decoration:none;font-weight:800;display:flex;gap:8px;align-items:center;font-size:.95rem}
+.nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.btn{font:inherit;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:7px 12px;background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;text-align:center;min-height:40px}
+.btn.go{background:var(--ball);color:#141225;border-color:var(--ball)}
+h1{font-family:Bungee,system-ui;font-weight:400;font-size:1.6rem;line-height:1.1;margin:18px 0 6px}
+.sub{color:#DCD8F2;margin:0 0 14px;font-size:.95rem}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:0 0 12px}
+.seg button{flex:1;border:0;background:none;color:var(--dim);font:inherit;font-weight:700;padding:10px 6px;cursor:pointer;min-height:44px}
+.seg button[aria-selected="true"]{background:var(--ink);color:#141225}
+.cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 10px;margin:0 0 6px}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;min-height:40px;white-space:nowrap}
+.cats button[aria-pressed="true"]{background:var(--ball);color:#141225;border-color:var(--ball)}
+.carte{background:rgba(10,8,30,.55);border:1px solid var(--line);border-radius:18px;padding:12px 12px 6px}
+.carte h2{font-family:"Barlow Condensed",system-ui;font-weight:700;font-size:1.3rem;margin:2px 4px 2px;letter-spacing:.01em}
+.carte .def{color:var(--dim);font-size:.82rem;margin:0 4px 8px}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:2.1em 3.2em minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 6px;border-top:1px solid var(--line)}
+li:first-child{border-top:0;background:rgba(212,255,58,.07);border-radius:12px}
+.rg{font-family:"Barlow Condensed",system-ui;font-weight:700;color:var(--ball);font-size:1.15rem}
+.py{font-size:.72rem;font-weight:700;color:var(--dim);border:1px solid var(--line);border-radius:6px;text-align:center;padding:1px 0}
+.nm{min-width:0}.nm b{display:block;font-family:"Barlow Condensed",system-ui;font-weight:700;font-size:1.08rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small{color:var(--dim);font-size:.78rem}
+.vl{font-family:"Barlow Condensed",system-ui;font-weight:700;font-size:1.35rem;font-variant-numeric:tabular-nums;text-align:right}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+.note{color:var(--dim);font-size:.8rem;margin:14px 2px 0}
+.vide{color:var(--dim);padding:20px 6px}
+#imgs img{width:100%;max-width:360px;border-radius:12px;margin-top:10px;display:block}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="w">
+<header><a class="marque" href="/" id="l-acc"><img src="/mascotte/logo.svg" alt="" width="28" height="28" style="width:2em;height:2em;margin:-.4em -.15em -.4em -.3em;flex:none">Game Set Algo</a><span class="nav"><a class="btn" href="/" id="b-site">← Pronostics</a> <button class="btn" id="b-lang" type="button">EN</button></span></header>
+<main>
+<h1 id="titre">🔮 Les joueurs et l’algo</h1>
+<p class="sub" id="sous"></p>
+<div class="seg" role="tablist" id="circuits"><button type="button" role="tab" data-c="ATP" aria-selected="false">ATP</button><button type="button" role="tab" data-c="WTA" aria-selected="false">WTA</button><button type="button" role="tab" data-c="CH" aria-selected="true">Challenger</button></div>
+<div class="cats" id="cats" role="group" aria-label="Catégorie"></div>
+<section class="carte" aria-live="polite"><h2 id="cat-t"></h2><p class="def" id="cat-d"></p><ol id="liste"><li class="vide">…</li></ol></section>
+<div class="actions"><button type="button" class="btn go" id="b-img">📲 Image à partager</button></div>
+<div id="imgs"></div>
+<p class="note" id="note"></p>
+</main>
+</div>
+<script>
+'use strict';
+var Q=new URLSearchParams(location.search),lang=Q.get('lang')||(/^\/en\//.test(location.pathname)?'en':'');
+try{lang=lang||localStorage.getItem('te_lang')||'';}catch(e){}
+if(lang!=='en'&&lang!=='fr')lang=(navigator.language||'fr').slice(0,2)==='fr'?'fr':'en';
+var CATS=['lisible','moins_lisible','serie','serie_cours','fou','croit_trop','exploit'];
+var T={fr:{titre:'🔮 Les joueurs et l’algo',sous:function(d){return 'Nos pronostics publiés (le % affiché avant le match) face aux résultats, depuis le '+d+'. Chaque circuit séparément. Abandons exclus. Mis à jour chaque jour.';},
+  img:'📲 Image à partager',enCours:'Image en cours…',partager:'📤 Partager l’image',appui:'ou appui long sur l’image pour l’enregistrer',vide:'Pas encore assez de matchs pour ce classement.',vide20:function(n){return 'Il faut au moins 20 matchs pronostiqués par joueur pour ce classement'+(n?(' ('+n+' joueur'+(n>1?'s':'')+' pour l’instant).'):' : personne pour l’instant, ça viendra avec la saison.');},erreur:'La rubrique n’est pas disponible pour le moment.',
+  note:function(d){return 'Descriptif : ces classements ne changent pas le % de l’algo. Seulement nos pronostics publiés avant le match. Mis à jour le '+d+'.';},
+  m:'m.',bons:'bons',v:'victoires',pour:'pour',ann:'annoncées',du:'du',au:'au',enC:'en cours',contre:'contre',circuit:{ATP:'ATP',WTA:'WTA',CH:'Challenger'},saison:'NOS PRONOSTICS',circ:'CIRCUIT',
+  c:{lisible:['Le plus lisible pour l’algo','Part de ses matchs où l’algo a trouvé le vainqueur. Au moins 20 matchs.'],moins_lisible:['Le moins lisible','Les joueurs sur qui l’algo se trompe le plus souvent. Au moins 20 matchs.'],
+   serie:['La plus longue série','Bons pronostics d’affilée sur ses matchs (vainqueur trouvé), au moins 5.'],serie_cours:['Série en cours','Bons pronostics d’affilée sur ses derniers matchs, au moins 3.'],
+   fou:['Le plus fou','Il fait mentir l’algo : victoires réelles moins victoires annoncées (somme des % que l’algo lui donnait). Au moins 20 matchs.'],croit_trop:['L’algo y croit trop','Victoires annoncées moins victoires réelles. Au moins 20 matchs.'],
+   exploit:['Les plus gros exploits','Ses victoires alors que l’algo lui donnait le moins de chances (% affiché avant le match).']}},
+ en:{titre:'🔮 Players and the algo',sous:function(d){return 'Our published predictions (the % shown before the match) against the results, since '+d+'. Each tour separately. Retirements excluded. Updated daily.';},
+  img:'📲 Image to share',enCours:'Drawing the image…',partager:'📤 Share the image',appui:'or long-press the image to save it',vide:'Not enough matches yet for this ranking.',vide20:function(n){return 'This ranking needs at least 20 predicted matches per player'+(n?(' ('+n+' player'+(n>1?'s':'')+' so far).'):': nobody yet, it will fill up over the season.');},erreur:'This section is not available right now.',
+  note:function(d){return 'Descriptive: these rankings do not change the algo’s %. Only our predictions published before the match. Updated '+d+'.';},
+  m:'m.',bons:'right',v:'wins',pour:'for',ann:'expected',du:'from',au:'to',enC:'ongoing',contre:'vs',circuit:{ATP:'ATP',WTA:'WTA',CH:'Challenger'},saison:'OUR PREDICTIONS',circ:'TOUR',
+  c:{lisible:['Most readable for the algo','Share of their matches where the algo picked the winner. At least 20 matches.'],moins_lisible:['Least readable','The players the algo gets wrong most often. At least 20 matches.'],
+   serie:['Longest streak','Right predictions in a row on their matches (winner picked), at least 5.'],serie_cours:['Current streak','Right predictions in a row on their latest matches, at least 3.'],
+   fou:['The wildest','They prove the algo wrong: actual wins minus expected wins (sum of the % the algo gave them). At least 20 matches.'],croit_trop:['The algo believes too much','Expected wins minus actual wins. At least 20 matches.'],
+   exploit:['Biggest upsets','Their wins when the algo gave them the lowest chance (% shown before the match).']}}};
+var L=T[lang],D=null,circ='CH',cat='serie',$=function(i){return document.getElementById(i);};
+try{var h=(location.hash||'').slice(1).split('-');if(['ATP','WTA','CH'].indexOf(h[0])>=0)circ=h[0];if(CATS.indexOf(h.slice(1).join('_'))>=0)cat=h.slice(1).join('_');}catch(e){}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function nb(x,d){return Number(x).toLocaleString(lang==='fr'?'fr-FR':'en-GB',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
+// 679 : valeurs et détails de chaque catégorie
+function sg_(v,d){return (v>0?'+':v<0?'−':'')+nb(Math.abs(v),d);}
+function pc(v){return nb(v,1)+(lang==='fr'?' %':'%');}
+function dt_(s){var d=new Date(s+'T12:00:00Z');return isNaN(d)?s:d.toLocaleDateString(lang==='fr'?'fr-FR':'en-GB',{day:'numeric',month:'short'});}
+function val(k,x){if(k==='lisible'||k==='moins_lisible'||k==='exploit')return pc(x.val);if(k==='fou'||k==='croit_trop')return sg_(k==='fou'?x.val:-x.val,1);return nb(x.val);}
+function sec(k,x){
+  if(k==='lisible'||k==='moins_lisible')return x.bons+'/'+x.m+' '+L.bons;
+  if(k==='fou'||k==='croit_trop')return x.v+' '+L.v+' '+L.pour+' '+nb(x.att,1)+' '+L.ann+' · '+x.m+' '+L.m;
+  if(k==='serie')return L.du+' '+dt_(x.deb)+' '+L.au+' '+dt_(x.fin)+(x.en_cours?' · '+L.enC:'');
+  if(k==='serie_cours')return x.m+' '+L.m;
+  if(k==='exploit')return L.contre+' '+x.adv+' · '+dt_(x.jour);
+  return '';}
+var ICO={lisible:'🔍',moins_lisible:'🌀',serie:'🔥',serie_cours:'⏱️',fou:'🤯',croit_trop:'🧊',exploit:'💥'};
+var A20=['lisible','moins_lisible','fou','croit_trop'];
+function rendCats(){$('cats').innerHTML=CATS.map(function(k){return '<button type="button" data-k="'+k+'" aria-pressed="'+(k===cat)+'">'+(ICO[k]?ICO[k]+' ':'')+esc(L.c[k][0])+'</button>';}).join('');}
+function rend(){
+  [].forEach.call(document.querySelectorAll('#circuits button'),function(b){b.setAttribute('aria-selected',String(b.dataset.c===circ));b.textContent=L.circuit[b.dataset.c];});
+  [].forEach.call(document.querySelectorAll('#cats button'),function(b){b.setAttribute('aria-pressed',String(b.dataset.k===cat));});
+  $('cat-t').textContent=L.c[cat][0]+' · '+L.circuit[circ];$('cat-d').textContent=L.c[cat][1];
+  if(!D){return;}
+  var Lg=((D.circuits[circ]||{}).tops||{})[cat]||[];
+  var vd=A20.indexOf(cat)>=0?L.vide20((D.circuits[circ]||{}).joueurs_20||0):L.vide;
+  $('liste').innerHTML=Lg.length?Lg.map(function(x,i){return '<li><span class="rg">'+String(i+1).padStart(2,'0')+'</span><span class="py">'+esc(x.pays||'—')+'</span><span class="nm"><b>'+esc(x.nom)+'</b><small>'+esc(sec(cat,x))+'</small></span><span class="vl">'+esc(val(cat,x))+'</span></li>';}).join(''):'<li class="vide">'+esc(vd)+'</li>';
+  $('b-img').hidden=!Lg.length;$('imgs').innerHTML='';
+  try{history.replaceState(null,'','#'+circ+'-'+cat.replace('_','-'));}catch(e){}}
+function textes(){var en=lang==='en';document.documentElement.lang=lang;$('titre').textContent=L.titre;$('b-lang').textContent=en?'FR':'EN';
+  $('b-site').textContent=en?'← Predictions':'← Pronostics';$('b-site').href=en?'/?lang=en':'/';$('l-acc').href=en?'/?lang=en':'/';$('b-img').textContent=L.img;
+  document.title=(en?'Players and the algo':'Les joueurs et l’algo')+' · Game Set Algo';
+  if(D){$('sous').textContent=L.sous(D.depuis?dt_(D.depuis):'—');var d=new Date(D.genere_le);$('note').textContent=L.note(isNaN(d)?'—':d.toLocaleDateString(en?'en-GB':'fr-FR',{day:'numeric',month:'long'}));}
+  rendCats();rend();}
+$('circuits').addEventListener('click',function(e){var b=e.target.closest('button');if(b){circ=b.dataset.c;rend();}});
+$('cats').addEventListener('click',function(e){var b=e.target.closest('button');if(b){cat=b.dataset.k;rend();b.scrollIntoView({block:'nearest',inline:'center'});stat({algo_joueurs_cat:1});}});
+$('b-lang').addEventListener('click',function(){lang=lang==='fr'?'en':'fr';L=T[lang];try{localStorage.setItem('te_lang',lang);}catch(e){}textes();});
+// L'IMAGE À PARTAGER (1080×1350), dans l'esprit des classements qui circulent sur X : le top 15 de la catégorie choisie
+function image(){
+  var Lg=((D.circuits[circ]||{}).tops||{})[cat]||[];if(!Lg.length)return Promise.resolve(null);
+  var W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d');
+  var F=function(w,px,f){return w+' '+px+'px '+(f==='b'?'Bungee':'"Barlow Condensed"')+', system-ui, sans-serif';};
+  var tx=function(s,x,y,f,col,al){g.font=f;g.fillStyle=col;g.textAlign=al||'left';g.fillText(String(s),x,y);};
+  var rr=function(x,y,w,h,r,col,tr){g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);if(col){g.fillStyle=col;g.fill();}if(tr){g.strokeStyle=tr;g.lineWidth=3;g.stroke();}};
+  var ajuste=function(s,w,px,max){var p=px;while(p>18){g.font=F(w,p);if(g.measureText(s).width<=max)break;p-=2;}return F(w,p);};
+  g.fillStyle='#0E0A24';g.fillRect(0,0,W,H);var gr=g.createRadialGradient(W*.8,0,40,W*.8,0,900);gr.addColorStop(0,'rgba(124,92,255,.38)');gr.addColorStop(1,'rgba(124,92,255,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  tx('GAME SET ALGO',64,86,F(400,28,'b'),'#D4FF3A');tx('gamesetalgo.com',W-64,86,F(700,30),'#F4F1FF','right');
+  tx(L.saison+' · '+L.circ+' '+L.circuit[circ].toUpperCase(),64,140,F(700,32),'#D4FF3A');
+  tx('TOP '+Lg.length,64,236,F(400,92,'b'),'#F4F1FF');rr(64,256,170,8,4,'#D4FF3A');
+  tx(L.c[cat][0],64,316,ajuste(L.c[cat][0],700,46,W-128),'#F4F1FF');
+  var y0=356,hl=Math.min(58,Math.floor((H-150-y0)/Lg.length));
+  Lg.forEach(function(x,i){var y=y0+i*hl;
+    rr(56,y,W-112,hl-6,14,i===0?'rgba(212,255,58,.12)':'rgba(255,255,255,.045)',i===0?'#D4FF3A':null);
+    var b=y+hl/2+9;tx(String(i+1).padStart(2,'0'),82,b,F(700,32),'#D4FF3A');
+    rr(146,y+hl/2-17,74,32,8,'rgba(255,255,255,.08)');tx(x.pays||'—',183,b-3,F(700,22),'#ABA3D6','center');
+    var st=sec(cat,x);g.font=F(500,22);var sw=g.measureText(st).width;
+    tx(x.nom,240,b,ajuste(x.nom,700,32,Math.max(180,W-280-sw-24-240)),'#F4F1FF');   // 659 : le nom ne chevauche plus le détail
+    tx(st,W-280,b,F(500,22),'#ABA3D6','right');
+    tx(val(cat,x),W-82,b,F(700,38),i===0?'#D4FF3A':'#F4F1FF','right');});
+  g.fillStyle='rgba(255,255,255,.14)';g.fillRect(64,H-112,W-128,1);
+  var src=lang==='fr'?'Source : nos pronostics publiés avant le match, face aux résultats · abandons exclus':'Source: our predictions published before the match, against the results · retirements excluded';
+  tx(src,64,H-70,ajuste(src,500,24,W-128),'#ABA3D6');
+  var dd=new Date(D.genere_le);tx((lang==='fr'?'Mis à jour le ':'Updated ')+(isNaN(dd)?'—':dd.toLocaleDateString(lang==='fr'?'fr-FR':'en-GB',{day:'numeric',month:'long',year:'numeric'}))+(lang==='fr'?' · descriptif, ne change pas le % de l’algo':' · descriptive, does not change the algo’s %'),64,H-36,F(500,22),'rgba(171,163,214,.75)');
+  return new Promise(function(res){c.toBlob(function(b){res(b?new File([b],'joueurs-algo-'+circ+'-'+cat+'.png',{type:'image/png'}):null);},'image/png');});}
+$('b-img').addEventListener('click',function(){
+  var bt=$('b-img'),z=$('imgs');bt.disabled=true;z.innerHTML='<small>'+esc(L.enCours)+'</small>';stat({algo_joueurs_image:1});
+  var polices=document.fonts?Promise.all(['400 40px Bungee','700 40px "Barlow Condensed"','500 24px "Barlow Condensed"'].map(function(f){return document.fonts.load(f);})).catch(function(){}):Promise.resolve();
+  polices.then(image).then(function(f){bt.disabled=false;if(!f){z.innerHTML='';return;}
+    var u=URL.createObjectURL(f);z.innerHTML='<img alt="" src="'+u+'"><p class="actions"><button type="button" class="btn" id="b-part">'+esc(L.partager)+'</button><small style="color:var(--dim);align-self:center">'+esc(L.appui)+'</small></p>';
+    $('b-part').addEventListener('click',function(){
+      if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:L.c[cat][0]+' · '+L.circuit[circ]+' · gamesetalgo.com/joueurs-algo'}).catch(function(){});return;}
+      var a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();});
+  }).catch(function(){bt.disabled=false;z.innerHTML='';});});
+function stat(e){try{if(/(^|\.)gamesetalgo\.com$/.test(location.hostname)&&navigator.sendBeacon)navigator.sendBeacon('/stats/evt',new Blob([JSON.stringify({e:e,h:1,l:lang})],{type:'application/json'}));}catch(x){}}
+textes();
+fetch('/algo_joueurs.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){D=d;textes();}).catch(function(){$('liste').innerHTML='<li class="vide">'+esc(L.erreur)+'</li>';$('b-img').hidden=true;});
+stat({algo_joueurs:1});
+</script>
+</body>
+</html>

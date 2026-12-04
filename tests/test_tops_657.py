@@ -61,7 +61,7 @@ def test_donnees_publiees_et_page():
 def test_branchements():
     w = lire('workers', 'algo', 'worker.js')
     assert "'/top': 'top.html', '/en/top': 'top.html', '/top.html': 'top.html', '/tops.json': 'tops.json'" in w
-    assert "'google', 'tops', 'tops_cat', 'tops_image']" in lire('workers', 'algo', 'ventes.js')
+    assert "'google', 'tops', 'tops_cat', 'tops_image'" in lire('workers', 'algo', 'ventes.js')   # 679 : + joueurs et algo
     y = lire('.github', 'workflows', 'pages.yml')
     assert 'cp algo/top.html _site/algo/' in y and 'cp algo/tops.json _site/algo/' in y
     t = lire('.github', 'workflows', 'tops.yml')

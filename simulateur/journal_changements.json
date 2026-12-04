@@ -2753,6 +2753,13 @@
    "paquet": 678,
    "quoi": "CHALLENGER : ARBRES « POINTS » APPRIS SUR LE CHALLENGER SEUL (paquet 678, décision de Lucas : « Oui »). Contrôle « toute la saison, semaine après semaine » (paquet 670, passage du 03/12) : chaque semaine pronostiquée par des arbres appris sur les semaines d'avant, Challenger seul contre arbres communs aux trois circuits : log loss −0,0030 ± 0,0009 par match sur 3 892 matchs (règle : ≥ 1 000 matchs, ≥ 0,001, plus de 2 erreurs types). ATP et WTA gardent les arbres communs (leurs versions propres font moins bien ou pareil).",
    "garde_fou": "Chaque lundi, le même contrôle ; retiré (retour aux arbres communs) si, sur au moins 300 matchs, les arbres du Challenger seul sont moins bons que les communs de plus de 2 erreurs types (entrainement_progressif.garder_modele_propre). À la main : vider MODELES_PROPRES."
+  },
+  {
+   "date": "2026-12-04",
+   "statut": "decision",
+   "paquet": 682,
+   "quoi": "MATCHS PUBLIÉS DEUX FOIS : COMPTÉS UNE SEULE FOIS (paquet 682, Lucas : « Oui »). Vérification des 2 069 pronostics publiés depuis le 22/10 : 10 matchs figuraient deux fois au registre, donc au bilan — 8 sous deux écritures d'un joueur (Tugra / Cemil Tugra Duran, Melios / Menelaos Efstathiou, Juan / Juan Carlos Fuentes Vasquez ×3, James / James Kent Trotter, Matias Olivero / Olivero Vidal, Alexandru / « Alexandra » Gliga) et 2 sous deux identifiants aux côtés inversés. Le registre lit désormais les paires avec les alias du classement et le score vu du vainqueur ; le même jour, il garde la version où l'algo connaissait le plus de matchs. Les écartés restent listés (« doublons » du registre) et leur page renvoie vers le match gardé. Le filtre de publication reconnaît aussi un nom qui partage un mot de nom de famille. Au passage : 53 pronostics publiés avant le 25/11 l'avaient été avec un joueur coupé en deux noms (déjà corrigé à la source par les paquets 369 et 396) ; ils restent publiés tels quels.",
+   "garde_fou": "Correction de comptage, aucun réglage du modèle ; les pronostics publiés ne sont pas modifiés. Tests : tests/test_doublons_alias_682.py."
   }
  ]
 }
