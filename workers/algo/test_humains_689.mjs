@@ -29,3 +29,12 @@ test('689 : « battent_tous » compte aussi les joueurs sous le seuil', () => {
   const c = classer(J, passes, '2026-12');
   assert.equal(c.battent_tous, 1); assert.equal(c.battent, 0);
 });
+
+test('690 : les IA sont classées mais ni gagnantes du lot, ni comptées parmi les humains', () => {
+  const passes = {}; const ch = {}; const chh = {};
+  for (let i = 0; i < 30; i++) { passes['u' + i] = { jour: '2026-12-01', gagnant: 'home', algo: i < 20 ? 'home' : 'away' }; ch['u' + i] = { c: 'home' }; chh['u' + i] = { c: i < 25 ? 'home' : 'away' }; }
+  const c = classer([{ id: 'ia_haiku', ia: true, pseudo: '🤖 Haiku', choix: ch }, { id: 'h', choix: chh }], passes, '2026-12');
+  assert.equal(c.joueurs.length, 2); assert.equal(c.joueurs[0].ia, true);      // l'IA est classée (30/30)
+  assert.equal(c.gagnant.id, 'h');                                             // le lot va au meilleur humain qui bat l'algo
+  assert.equal(c.en_course, 1); assert.equal(c.battent, 1); assert.equal(c.battent_tous, 1);
+});
