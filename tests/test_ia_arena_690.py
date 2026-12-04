@@ -99,3 +99,23 @@ def test_relance_sans_recherche_quand_le_json_manque():
     assert rep == {'c': 'away', 'confiance': 60, 'raisons': ['H0 revient de blessure']}
     assert 'tools' in corps_vus[0] and 'tools' not in corps_vus[1]       # la relance ne cherche plus (presque gratuite)
     assert usage['input_tokens'] == 9300 and usage['server_tool_use']['web_search_requests'] == 2
+
+
+def test_reglages_reflexion():
+    assert IA.REGLAGES['claude-haiku-5-5']['thinking'] == {'type': 'disabled'}       # Haiku 5.5 : réflexion coupée
+    assert 'thinking' not in IA.REGLAGES['claude-sonnet-5-5'] and IA.REGLAGES['claude-sonnet-5-5']['max_tokens'] >= 3000
+    vus = []
+
+    class Rep:
+        def __init__(self, b): self.b = b
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return self.b
+
+    def ouvrir(req, timeout=0):
+        vus.append(json.loads(req.data.decode()))
+        return Rep(json.dumps({'content': [{'type': 'text', 'text': '{"choix": "home", "confiance": 55, "raisons": []}'}], 'usage': {}}).encode())
+    IA.appeler('k', 'claude-haiku-5-5', _defi()['matchs'][0], ouvrir=ouvrir)
+    IA.appeler('k', 'claude-sonnet-5-5', _defi()['matchs'][0], ouvrir=ouvrir)
+    assert vus[0]['thinking'] == {'type': 'disabled'} and vus[0]['max_tokens'] == 1200
+    assert 'thinking' not in vus[1] and vus[1]['max_tokens'] == 4000

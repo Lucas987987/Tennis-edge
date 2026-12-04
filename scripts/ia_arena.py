@@ -32,6 +32,11 @@ import urllib.request
 ICI = os.path.dirname(os.path.abspath(__file__))
 API = 'https://api.anthropic.com/v1/messages'
 MODELES = (('ia_haiku', 'claude-haiku-5-5', '🤖 Haiku'), ('ia_sonnet', 'claude-sonnet-5-5', '🤖 Sonnet'))
+# 04/12/2026 (2e passage : Haiku arrêté « max_tokens » sans un mot) — sur les modèles 5.5, la réflexion est active par
+# défaut et compte dans max_tokens. Haiku 5.5 l'accepte désactivée (thinking « disabled », effort par défaut) : il lit et
+# répond directement. Sonnet 5.5 refuse « disabled » : il garde sa réflexion, avec plus de place pour répondre.
+REGLAGES = {'claude-haiku-5-5': {'max_tokens': 1200, 'thinking': {'type': 'disabled'}},
+            'claude-sonnet-5-5': {'max_tokens': 4000}}
 PRIX = {'claude-haiku-5-5': (0.10, 0.50), 'claude-sonnet-5-5': (2.0, 10.0)}     # $ par million de jetons (entrée, sortie)
 PRIX_RECHERCHE = 0.01
 MAX_RECHERCHES, MAX_TOKENS, MAX_MATCHS, MARGE_MIN, GARDE_J = 2, 1200, 5, 20, 120
@@ -90,7 +95,8 @@ def cout(modele, usage):
 
 
 def appeler(cle, modele, m, ouvrir=urllib.request.urlopen):
-    corps = {'model': modele, 'max_tokens': MAX_TOKENS, 'system': SYSTEME, 'messages': [{'role': 'user', 'content': demande(m)}],
+    R_ = REGLAGES.get(modele, {'max_tokens': MAX_TOKENS})
+    corps = {'model': modele, **R_, 'system': SYSTEME, 'messages': [{'role': 'user', 'content': demande(m)}],
              'tools': [{'type': 'web_search_20250305', 'name': 'web_search', 'max_uses': MAX_RECHERCHES, 'blocked_domains': BLOQUES}]}
     r = _poster(cle, corps, ouvrir, modele)
     if r is None:
@@ -101,7 +107,7 @@ def appeler(cle, modele, m, ouvrir=urllib.request.urlopen):
         # relance SANS outil : l'IA ne reçoit que son propre texte (pas les pages lues) et doit rendre le JSON
         txt = ''.join(b.get('text', '') for b in r.get('content') or [] if b.get('type') == 'text').strip()
         print(f"   {modele} : pas de JSON (arrêt « {r.get('stop_reason')} », {len(txt)} caractères) → relance sans recherche")
-        corps2 = {'model': modele, 'max_tokens': 400, 'system': SYSTEME, 'messages': [
+        corps2 = {'model': modele, **R_, 'system': SYSTEME, 'messages': [
             {'role': 'user', 'content': demande(m)},
             {'role': 'assistant', 'content': txt or "Je n'ai pas trouvé d'actualité utile sur ces deux joueurs."},
             {'role': 'user', 'content': 'Donne maintenant ta réponse finale : uniquement le JSON demandé, rien d’autre.'}]}
