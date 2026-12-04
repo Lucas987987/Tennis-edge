@@ -742,6 +742,16 @@ async function supprimer(req, env, b) {
   await env.COFFRE.delete(chemin(u.id));
   await suivreCompte(env, u.id, null);                       // 483 : plus aucune notification
   try { for (const o of (await env.COFFRE.list({ prefix: `comptes/messages/${u.id}/` })).objects || []) await env.COFFRE.delete(o.key); } catch (e) { /* 542 */ }
+  try {                                                      // 696 : retiré de ses ligues privées de l'Arena
+    const oa = await env.COFFRE.get(`arena/u/${u.id}.json`), ja = oa ? JSON.parse(await oa.text()) : null;
+    for (const c of (ja && ja.ligues) || []) {
+      const k = `arena/ligues/${String(c).replace(/[^A-Z0-9]/g, '')}.json`, ol = await env.COFFRE.get(k), L = ol ? JSON.parse(await ol.text()) : null;
+      if (!L || !L.membres) continue;
+      delete L.membres[u.id];
+      if (L.par === u.id) L.par = Object.keys(L.membres)[0] || null;
+      if (Object.keys(L.membres).length) await env.COFFRE.put(k, JSON.stringify(L), { httpMetadata: { contentType: 'application/json' } }); else await env.COFFRE.delete(k);
+    }
+  } catch (e) { /* la suppression continue */ }
   try { await env.COFFRE.delete(`arena/u/${u.id}.json`); } catch (e) { /* 556 : pseudo et choix de l'Arena effacés */ }
   try { if (u.parrain_code) await env.COFFRE.delete(`parrainage/codes/${u.parrain_code}.json`); } catch (e) { /* 573 */ }
   try { await env.COFFRE.delete(`jeux/u/${u.id}.json`); } catch (e) { /* 573 : records des jeux */ }
