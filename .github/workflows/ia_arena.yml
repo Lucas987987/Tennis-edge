@@ -1,0 +1,50 @@
+name: Arena · les IA jouent le défi (paquet 690)
+
+# 04/12/2026 — paquet 690 (Lucas : « Haiku contre Sonnet »). Plusieurs passages par jour : à chaque passage, « 🤖 Haiku »
+# et « 🤖 Sonnet » choisissent les matchs du défi pas encore choisis qui commencent dans plus de 20 minutes (lecture de
+# l'actualité avec la recherche web de l'API Claude ; sites de paris, de cotes et de pronostics bloqués). Un match n'est
+# choisi qu'une fois : le coût ne dépend pas du nombre de passages (≈ 2 $ + 7 $ par mois). Sans le secret
+# ANTHROPIC_API_KEY, rien ne se passe. L'algo n'est jamais touché. Retrait : désactiver ce workflow.
+
+on:
+  schedule:
+    - cron: '23 5,8,11,14,17 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ia_arena
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUNBUFFERED: '1'
+
+jobs:
+  ia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /scripts/r2_io.py
+            /scripts/ia_arena.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Les IA choisissent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          set -euo pipefail
+          python scripts/ia_arena.py | tee /tmp/ia.log
+          { echo '### Arena · les IA'; sed 's/^/    /' /tmp/ia.log; } >> "$GITHUB_STEP_SUMMARY"
