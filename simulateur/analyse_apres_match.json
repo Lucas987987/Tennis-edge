@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-12-03T23:51:19+00:00",
+ "genere_le": "2026-12-04T00:13:59+00:00",
  "pistes": [
   {
    "groupe": "ATP",
@@ -21,10 +21,10 @@
    "groupe": "TOUS",
    "type": "duree",
    "stat": "fourchette_80",
-   "n": 1683,
+   "n": 1684,
    "prevu_pct": 80.0,
    "reel_pct": 73.1,
-   "z": -7.0
+   "z": -7.1
   },
   {
    "groupe": "CH",
@@ -36,20 +36,20 @@
    "z": -5.8
   },
   {
+   "groupe": "WTA",
+   "type": "duree",
+   "stat": "fourchette_80",
+   "n": 121,
+   "prevu_pct": 80.0,
+   "reel_pct": 65.3,
+   "z": -4.0
+  },
+  {
    "groupe": "TOUS",
    "type": "feuille",
    "stat": "premiere_pct",
    "n": 3416,
    "biais_prevu_moins_reel": -0.509,
-   "z": -3.9
-  },
-  {
-   "groupe": "WTA",
-   "type": "duree",
-   "stat": "fourchette_80",
-   "n": 120,
-   "prevu_pct": 80.0,
-   "reel_pct": 65.8,
    "z": -3.9
   },
   {
@@ -200,10 +200,10 @@
    "proba_moyenne_du_score_reel": 0.0097,
    "proba_moyenne_des_sets_reels": 0.3566,
    "duree": {
-    "matchs": 1683,
-    "erreur_moyenne_min": 25.7576,
-    "biais_min": 0.6286,
-    "dans_fourchette_pct": 73.1432,
+    "matchs": 1684,
+    "erreur_moyenne_min": 25.7678,
+    "biais_min": 0.6538,
+    "dans_fourchette_pct": 73.0998,
     "attendu_fourchette_pct": 80
    },
    "lignes": {
@@ -809,10 +809,10 @@
    "proba_moyenne_du_score_reel": 0.0076,
    "proba_moyenne_des_sets_reels": 0.338,
    "duree": {
-    "matchs": 120,
-    "erreur_moyenne_min": 28.9333,
-    "biais_min": -4.1667,
-    "dans_fourchette_pct": 65.8333,
+    "matchs": 121,
+    "erreur_moyenne_min": 29.0496,
+    "biais_min": -3.7769,
+    "dans_fourchette_pct": 65.2893,
     "attendu_fourchette_pct": 80
    },
    "lignes": {
