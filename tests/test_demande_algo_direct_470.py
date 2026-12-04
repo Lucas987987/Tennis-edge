@@ -52,7 +52,8 @@ class DemandeEnDirect(unittest.TestCase):
         p = self.page
         self.assertIn('data-qa-mode="live"', p)
         self.assertIn('if (QA_LIVE.maj) QA_LIVE.maj();', p)
-        self.assertIn("x.theme === 'stats' || x.theme === 'histo'", p)
+        # 683 : + Joueurs et Conditions (réponses d'avant le match)
+        self.assertIn("['stats', 'histo', 'joueurs', 'cond'].includes(x.theme)", p)
         self.assertIn('Réponse d’avant le match : elle n’est pas recalculée en direct.', p)
         bloc = p[p.index('function qaLive('):p.index('// 341 — la courbe')]
         for mot in ('fetch(', 'marché', 'Pinnacle'):

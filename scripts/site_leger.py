@@ -65,9 +65,32 @@ def commence(m, maintenant):
     return (t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)) <= maintenant
 
 
+def scores_qa(m, n_tous=5, n_joueur=3):
+    """04/12/2026 (paquet 683, Lucas : « enrichir Demande à l'algo ») — la distribution complète des scores exacts reste
+    hors du fichier du site (trop lourde) ; « Demande à l'algo » en garde un résumé : les 5 scores les plus probables et
+    les 3 plus probables de chaque joueur, [score (joueur 1 en premier), vainqueur, part des simulations]."""
+    D = [x for x in (m.get('distribution_scores') or []) if isinstance(x, dict) and x.get('score') and x.get('vainqueur') in (0, 1)
+         and isinstance(x.get('probabilite'), (int, float))]
+    if not D:
+        return None
+    D.sort(key=lambda x: -x['probabilite'])
+    garde = D[:n_tous] + [x for v in (0, 1) for x in [y for y in D if y['vainqueur'] == v][:n_joueur]]
+    out, vus = [], set()
+    for x in sorted(garde, key=lambda x: -x['probabilite']):
+        s = ' '.join(f'{a}-{b}' for a, b in x['score'])
+        if s not in vus:
+            vus.add(s)
+            out.append([s, x['vainqueur'], round(x['probabilite'], 5)])
+    return out
+
+
 def decouper(doc):
     site = {k: v for k, v in doc.items() if k not in INUTILES_HAUT and k not in PLUS and k not in INTERNES}
     site['matchs'] = [{k: v for k, v in m.items() if k not in INUTILES_MATCH} for m in doc.get('matchs') or []]
+    for m, x in zip(site['matchs'], doc.get('matchs') or []):   # 683
+        q = scores_qa(x)
+        if q:
+            m['scores_qa'] = q
     site['_plus'] = 'site_plus.json'
     plus = {k: doc[k] for k in PLUS if k in doc and k not in INTERNES}
     # 29/11/2026 (paquet 573, Lucas : « vitesse de l'accueil ») : le bilan après match (2/3 des données) arrive au premier
