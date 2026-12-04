@@ -593,6 +593,11 @@ html[data-theme="light"] .pq{box-shadow:0 6px 22px rgba(40,20,120,.07)}#pq-lien{
 .panel.qa .qa-th{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;margin-top:10px}.panel.qa .qa-t{border:1px solid var(--line2);background:transparent;color:inherit;border-radius:999px;padding:7px 4px;font-weight:600;font-size:.88rem;cursor:pointer;min-height:40px;white-space:nowrap}.panel.qa .qa-t.on{background:var(--ball,#D4FF3A);color:#141225;border-color:transparent}
 .panel.qa .qa-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.panel.qa .qa-m{border:1px solid var(--line2);background:transparent;color:inherit;border-radius:10px;padding:8px 6px;font-weight:600;font-size:.86rem;cursor:pointer;min-height:40px}.panel.qa .qa-m.on{background:var(--ink,#141225);color:var(--bg,#fff);border-color:transparent}.panel.qa .qa-live-etat{margin-top:8px;font-size:.84rem;color:var(--dim)}
 .panel.qa .qa-r small{color:var(--dim);font-size:.9rem}.panel.qa .qa-note{margin:8px 0 0;font-size:.82rem;color:var(--dim)}.panel.qa #qa-q{max-width:100%}
+@media (max-width:560px){.panel.qa .qa-th{grid-template-columns:repeat(3,1fr)}}   /* 683 : 6 thèmes sur 2 lignes au téléphone */
+.panel.qa .qa-sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.panel.qa .qa-s{border:1px dashed var(--line2);background:rgba(var(--wv),.03);color:inherit;border-radius:999px;padding:6px 11px;font-size:.86rem;font-weight:600;cursor:pointer;min-height:36px}.panel.qa .qa-s:hover{border-style:solid}
+.qa-cta{display:flex;align-items:center;gap:12px;width:100%;max-width:560px;margin:-12px 0 22px;padding:12px 16px;border-radius:16px;border:1px solid var(--p1,#2EE6FF);background:linear-gradient(90deg,rgba(46,230,255,.14),rgba(212,255,58,.10));color:inherit;font:inherit;text-align:left;cursor:pointer}
+.qa-cta .i{font-size:1.7rem;line-height:1}.qa-cta b{display:block;font-family:var(--cond);font-size:1.15rem}.qa-cta small{display:block;color:var(--dim);font-size:.88rem;margin-top:2px}.qa-cta .f{margin-left:auto;font-size:1.3rem;color:var(--p1)}
+.qa-cta:hover{border-color:var(--ball,#D4FF3A)}.mdj-compact .actions .btn.qa-c{flex-basis:100%}
 .panel.qa .qa-r{margin-top:12px;font-size:1.05rem} .panel.qa .qa-r b{font-size:1.5rem;color:var(--p1,#2EE6FF)}
 /* 430 : mise en valeur (hors tiroir, sous l'en-tête du match) */
 .panel.qa{border:1.5px solid rgba(212,255,58,.55);background:linear-gradient(180deg,rgba(212,255,58,.07),rgba(212,255,58,.015));box-shadow:0 0 0 4px rgba(212,255,58,.05)}
@@ -934,6 +939,8 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   <h1 class="titre-seo" data-t="h1_titre">Pronostics tennis par algorithme : le % de victoire et le scénario complet de chaque match</h1>
   <p class="lede" data-t="lede">Chaque match est simulé 20 000 fois, point par point, par un algorithme indépendant. On publie son % de victoire et tous ses résultats — y compris quand il se trompe.</p>
   <p class="lede-lien"><a href="methode.html" data-t="cm_lien" class="lien-methode">Comment l’algo calcule ses % →</a></p>
+  <!-- 683 (Lucas : « on met plus en avant Demande à l'algo ») : rempli et montré par majQaCta() quand le match du jour est ouvert -->
+  <button type="button" class="qa-cta" id="qa-cta" hidden><span class="i" aria-hidden="true">💬</span><span><b id="qa-cta-t">Demande à l’algo</b><small id="qa-cta-s"></small></span><span class="f" aria-hidden="true">→</span></button>
   </div>
   <div class="preuve" id="preuve">
     <div class="pv-chiffres"><div><b id="pv-pct">— %</b><span id="pv-pct-l">vainqueurs trouvés sur … matchs</span></div><div><b id="pv-top">— %</b><span id="pv-top-l">quand l’algo est le plus sûr (top 30 %)</span></div></div>
@@ -2239,9 +2246,11 @@ function rendScenarios(m, sc){
 // 11/11/2026 (paquet 223) — BILANS « DANS CES CONDITIONS » (conditions_joueurs.py) : pour les conditions du match
 // seulement, victoires réelles contre victoires attendues (Elo d'avant chaque match), à partir de 15 matchs.
 function drapeau2(a2){ a2 = String(a2||'').toUpperCase(); return /^[A-Z]{2}$/.test(a2) ? String.fromCodePoint(...[...a2].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : ''; }
-function conditionsLignes(m){
+function conditionsLignes(m, complet){
   // 653 (Lucas : « les stats par surface ») : la surface du match s'ajoute aux conditions, même sans météo
-  const mt = m.meteo, A = m.avant_match || {}, C = Object.assign({}, mt && mt.cases, m.surface ? { surface: m.surface } : {});
+  // 683 : « complet » (Demande à l'algo) — sans météo, la salle (en_salle) et le mois du match s'ajoutent aussi
+  const mt = m.meteo, A = m.avant_match || {}, C = Object.assign({}, complet ? { salle: m.en_salle ? 'salle' : 'plein_air', mois: m.debut ? String(utc(m.debut).getUTCMonth() + 1) : undefined } : {},
+    mt && mt.cases, m.surface ? { surface: m.surface } : {});
   if (!Object.keys(C).length) return null;
   const fr = L==='fr';
   let pays = C.pays || '';
@@ -2424,7 +2433,8 @@ function jeuxParSets(J, fr){
 // (pages des joueurs). L'historique est descriptif : la réponse le dit, le % du match ne change pas.
 const tx = o => o == null ? '' : typeof o === 'string' ? o : (o[L] ?? o.fr);
 const QA_THEMES = [['match', {fr:'Match', en:'Match'}], ['jeux', {fr:'Jeux', en:'Games'}],
-  ['stats', {fr:'Stats', en:'Stats'}], ['histo', {fr:'Historique', en:'History'}]];
+  ['stats', {fr:'Stats', en:'Stats'}], ['joueurs', {fr:'Joueurs', en:'Players'}], ['cond', {fr:'Conditions', en:'Conditions'}],
+  ['histo', {fr:'Historique', en:'History'}]];   // 683 : + Joueurs et Conditions
 let PERF_J = null;
 function perfJoueurs(){ return PERF_J || (PERF_J = lireJson('joueurs_perf.json').catch(() => ({}))); }
 function qaCatalogue(m){
@@ -2533,7 +2543,7 @@ function qaCatalogue(m){
       l(a.gagne, fr ? `Quand ${il} gagne le 1er set, ${il} gagne le match` : `When ${he} wins the 1st set, ${he} wins the match`),
       l(a.perdu, fr ? `Quand ${il} le perd, ${il} gagne quand même` : `When ${he} loses it, ${he} still wins`)].filter(Boolean).join('<br>') + (su ? peu(nS1(a)) : '') }; }, surfA ? { surf: surfA } : null);
   const code = m.meteo && m.meteo.code;
-  if (code && am && av(0) && av(0).conditions && av(0).conditions.pays) add('pays', 'histo', {fr:`Dans ce pays, comment s’en sort-${il} ?`, en:`How does ${he} do in this country?`}, j => {
+  if (code && am && av(0) && av(0).conditions && av(0).conditions.pays) add('pays', 'cond', {fr:`Dans ce pays, comment s’en sort-${il} ?`, en:`How does ${he} do in this country?`}, j => {
     const x = ((av(j) || {}).conditions || {}).pays; const r = x && x[code]; if (!r || !r[0]) return { txt: esc(fr ? 'Pas encore de match connu dans ce pays.' : 'No known match in this country yet.') };
     let nom = code; try { nom = new Intl.DisplayNames([loc()], { type: 'region' }).of(code) || code; } catch (e) { /* code */ }
     return { histo: true, txt: `${esc(nom)}${fr ? ' : ' : ': '}<b>${esc(sur(r[1], r[0]))}</b>${esc(att(r[2], r[1]))}` }; });
@@ -2557,7 +2567,142 @@ function qaCatalogue(m){
     const x = P && P[j === 0 ? m.home : m.away]; if (!x) return { txt: esc(fr ? 'Pas encore assez de matchs analysés pour ce joueur.' : 'Not enough analysed matches for this player yet.') };
     const [n, a, v, f] = x;
     return { histo: true, txt: `${esc(fr ? `Sur ses ${n} derniers matchs analysés : annoncé` : `Over ${his} last ${n} analysed matches: announced`)} <b>${pc0(a)}</b> ${esc(fr ? 'en moyenne, gagné' : 'on average, won')} <b>${pc0(v / n)}</b>${f != null ? `<br><small>${esc(fr ? `Fiabilité du joueur : ${f}/100` : `Player reliability: ${f}/100`)}</small>` : ''}` }; }) }));
+  // 04/12/2026 (paquet 683, Lucas : « améliorer Demande à l'algo, l'enrichir de d'autres données, tout ce que l'on peut
+  // mettre ») — tout ce que la fiche sait déjà du match devient une question : scores exacts, solidité du %, Elo et
+  // simulation, évolution ; service face au retour, points marqués, justesse de nos prévisions annexes ; les joueurs
+  // (carte, points forts, fatigue, service du moment, statut d'entrée, durée de leurs matchs, classements de l'algo) ;
+  // les conditions (court, météo, bilans dans ces conditions). Rien n'est calculé ici, le % du match ne change pas.
+  const NJ = [court(m.home), court(m.away)], r0 = v => fr ? `${Math.round(v)} %` : `${Math.round(v)}%`;
+  // scores_qa (site_leger.py) : les 5 scores exacts les plus probables et les 3 de chaque joueur, joueur 1 en premier
+  const DS = Array.isArray(m.scores_qa) && m.scores_qa.length ? m.scores_qa.map(([s_, v, p_]) => ({ score: String(s_).split(' ').map(z => z.split('-').map(Number)), vainqueur: v, probabilite: p_ })).sort((a, b) => b.probabilite - a.probabilite) : null;
+  const scoreDe = x => x.score.map(z => x.vainqueur === 0 ? `${z[0]}-${z[1]}` : `${z[1]}-${z[0]}`).join(' ');
+  const rare = `<br><small>${esc(fr ? 'Chaque score exact reste rare, même le plus probable.' : 'Each exact score stays rare, even the likeliest.')}</small>`;
+  if (DS) {
+    add('scores', 'match', {fr:'Les scores exacts les plus probables ?', en:'The likeliest exact scores?'}, () => ({ txt:
+      DS.slice(0, 5).map((x, i) => `${esc(NJ[x.vainqueur])} ${i ? esc(scoreDe(x)) : `<b>${esc(scoreDe(x))}</b>`}${fr ? ' : ' : ': '}${esc(pc1(x.probabilite))}`).join('<br>') + rare }), { sansJ: true });
+    add('score_j', 'match', {fr:`S${W ? 'i elle' : '’il'} gagne, sur quel score le plus souvent ?`, en:`If ${he} wins, by which score most often?`}, j => {
+      const X = DS.filter(x => x.vainqueur === j).slice(0, 3), pv = pj(j); if (!X.length) return null;
+      return { txt: X.map((x, i) => `${i ? esc(scoreDe(x)) : `<b>${esc(scoreDe(x))}</b>`}${fr ? ' : ' : ': '}${esc(pc1(x.probabilite))}${pv > .001 ? ` <small>(${esc(fr ? `${pc0(x.probabilite / pv)} de ses victoires` : `${pc0(x.probabilite / pv)} of ${his} wins`)})</small>` : ''}`).join('<br>') + rare }; });
+  }
+  const fb = m.fiabilite || {};
+  if (fb.note != null || Array.isArray(m.fourchette)) add('fiab', 'match', {fr:'Ce % est-il solide ?', en:'How solid is this %?'}, () => ({ txt: [
+    fb.note != null ? `${esc(fr ? 'Fiabilité' : 'Reliability')} <b>${fb.note}/100</b>${fb.niveau && T[L]['niv_' + fb.niveau] ? ` · ${esc(T[L]['niv_' + fb.niveau])}` : ''}` : '',
+    Array.isArray(m.fourchette) ? esc(t('fourchette', court(m.home), pc0(m.fourchette[0]), pc0(m.fourchette[1]))) : '',
+    `<small>${esc(fr ? 'Plus la note est proche de 100, plus nos % se sont réalisés tels quels dans ce type de match. C’est la robustesse du %, pas la probabilité que le favori gagne.'
+      : 'The closer to 100, the more our % have come true as stated in this kind of match. It measures how robust the % is, not the favourite’s chance of winning.')}</small>`].filter(Boolean).join('<br>') }), { sansJ: true });
+  const mo = m.modeles || {};
+  if (mo.p_elo != null && mo.p_simulation != null) add('modeles', 'match', {fr:'Elo et simulation : que dit chacun ?', en:'Elo and simulation: what does each say?'}, j => {
+    const e = j === 0 ? mo.p_elo : 1 - mo.p_elo, s_ = j === 0 ? mo.p_simulation : 1 - mo.p_simulation;
+    return { txt: `${esc(fr ? 'Classement Elo seul' : 'Elo rating alone')}${fr ? ' : ' : ': '}<b>${pc0(e)}</b><br>${esc(fr ? 'Simulation point par point seule' : 'Point-by-point simulation alone')}${fr ? ' : ' : ': '}<b>${pc0(s_)}</b><br>${esc(fr ? '% publié (les deux combinés, avec les signaux retenus)' : 'Published % (both combined, with the adopted signals)')}${fr ? ' : ' : ': '}<b>${pc0(pj(j))}</b>` }; });
+  const ev = m.evolution;
+  if (ev && ev.premier_p_home != null) add('evol', 'match', {fr:'Le % a-t-il bougé depuis sa 1re publication ?', en:'Has the % moved since it was first published?'}, j => {
+    const a = j === 0 ? ev.premier_p_home : 1 - ev.premier_p_home, d = ev.premier_le ? dateHeure(ev.premier_le) : '';
+    if (Math.abs(ev.ecart_pts || 0) < 1) return { txt: `<b>${esc(fr ? 'Non' : 'No')}</b>${esc(fr ? ` : ${pc0(pj(j))} depuis la 1re publication${d ? ` (${d})` : ''}.` : `: ${pc0(pj(j))} since first published${d ? ` (${d})` : ''}.`)}` };
+    return { txt: `${esc(pc0(a))} → <b>${esc(pc0(pj(j)))}</b><br><small>${esc(fr ? `1re publication${d ? ` le ${d}` : ''} ; le % est recalculé quand de nouveaux matchs des joueurs arrivent, puis scellé au début du match.` : `First published${d ? ` on ${d}` : ''}; the % is recomputed as the players’ new matches come in, then sealed when the match starts.`)}</small>` }; });
+  // — stats
+  if (m.duel_simule && Array.isArray(m.duel_simule.joueurs) && m.duel_simule.joueurs.every(x => x && x.points_service_pct != null))
+    add('duel', 'stats', {fr:'Son service face au retour adverse ?', en:'Serve against this returner?'}, j => ({ txt: esc(duelSimLignes(m.duel_simule, NJ)[j].txt) }));
+  const PM = m.points_marques && Array.isArray(m.points_marques.joueurs) && m.points_marques.joueurs.length === 2 ? m.points_marques.joueurs : null;
+  if (PM) add('pts_marques', 'stats', {fr:`Comment marque-t-${il} ses points ?`, en:`How does ${he} win ${his} points?`}, j => {
+    const x = PM[j]; if (!x || x.total == null) return null;
+    const d = x.detail, f = d ? [['aces','services_non_retournes','coup_droit','revers','filet','amorti','lob'].reduce((s_, k) => s_ + (d[k] || 0), 0), d.fautes_provoquees || 0, (d.fautes_directes_adverses || 0) + (d.doubles_fautes_adverses || 0)] : null;
+    return { txt: `<b>${x.total}</b> ${esc(fr ? 'points gagnés prévus' : 'points won (forecast)')}${Array.isArray(x.fourchette) ? `<br><small>${esc(fr ? `entre ${Math.round(x.fourchette[0])} et ${Math.round(x.fourchette[1])} dans 8 cas sur 10` : `between ${Math.round(x.fourchette[0])} and ${Math.round(x.fourchette[1])} 8 times out of 10`)}</small>` : ''}<br>`
+      + esc(f ? (fr ? `${f[0]} coups gagnants (aces compris) · ${f[1]} fautes provoquées · ${f[2]} fautes offertes par l’adversaire` : `${f[0]} winners (aces included) · ${f[1]} forced errors · ${f[2]} given by the opponent`)
+              : (fr ? `dont ${x.aces} aces, ${x.doubles_fautes_adverses} doubles fautes adverses et ${x.echange} dans l’échange` : `incl. ${x.aces} aces, ${x.doubles_fautes_adverses} opponent double faults and ${x.echange} in rallies`)) }; });
+  if (Array.isArray(m.vigilance) && m.vigilance.length) add('vigil', 'stats', {fr:'Ces prévisions, l’algo les tient-il bien ?', en:'Are these forecasts usually on target?'}, () => {
+    const V = vigilanceOutils(m); return V.items.length ? { txt: V.items.map(esc).join('<br>') + `<br><small>${esc(t('vg_aide'))}</small>` } : null; }, { sansJ: true });
+  // — les joueurs
+  const CJ = m.cartes && Array.isArray(m.cartes.joueurs) && m.cartes.joueurs.length === 2 ? m.cartes.joueurs : null, fem = m.cartes ? m.cartes.groupe === 'femmes' : W;
+  const nomPays = a3 => { const a2 = PAYS2[String(a3 || '').toUpperCase()]; let n_ = a3 || ''; try { if (a2) n_ = new Intl.DisplayNames([loc()], { type: 'region' }).of(a2) || n_; } catch (e) { /* code */ } return `${drapeau(a3)} ${n_}`.trim(); };
+  if (CJ) add('carte', 'joueurs', {fr:W ? 'Qui est-elle ?' : 'Qui est-ce ?', en:'Who is this player?'}, j => { const c = CJ[j]; if (!c) return null;
+    const id = [c.pays && PAYS2[String(c.pays).toUpperCase()] ? nomPays(c.pays) : '', c.age != null ? t('cj_ans', c.age) : '', c.taille_cm ? (fr ? dec(c.taille_cm / 100, 2) + ' m' : c.taille_cm + ' cm') : '',
+      c.main ? t(c.main === 'gauche' ? (fem ? 'cj_gauchere' : 'cj_gaucher') : (fem ? 'cj_droitiere' : 'cj_droitier')) : '', c.rang ? (fr ? `classement officiel n° ${c.rang}` : `official ranking No. ${c.rang}`) : ''].filter(Boolean);
+    const su = c.surfaces ? ['Hard', 'Clay', 'Grass'].filter(s_ => c.surfaces[s_] != null).map(s_ => `${t('cj_surf')[s_]} ${c.surfaces[s_]}`).join(' · ') : '';
+    return { txt: `${esc(id.join(' · '))}<br>${esc(fr ? 'Note de l’algo' : 'Algo rating')}${fr ? ' : ' : ': '}<b>${c.note}/99</b>${su ? `<br><small>${esc(su)}</small>` : ''}` }; });
+  const AX = fr ? { ser:'service', ret:'retour', ace:'aces', pre:'1res balles', df:'sûreté de la 2e balle', for:'forme' } : { ser:'serve', ret:'return', ace:'aces', pre:'1st serves in', df:'2nd-serve safety', for:'form' };
+  if (CJ && CJ.some(c => c && c.attributs)) add('forces', 'joueurs', {fr:'Ses points forts et ses points faibles ?', en:`${his[0].toUpperCase() + his.slice(1)} strengths and weaknesses?`}, j => { const c = CJ[j]; if (!c || !c.attributs) return null;
+    const X = Object.entries(c.attributs).filter(([k, v]) => AX[k] && v != null).sort((a, b) => b[1] - a[1]); if (!X.length) return null;
+    const l = Y => Y.map(([k, v]) => `${esc(AX[k])} ${v}`).join(' · ');
+    return { txt: `${esc(fr ? 'Points forts' : 'Strengths')}${fr ? ' : ' : ': '}<b>${l(X.slice(0, 2))}</b><br>${esc(fr ? 'Points faibles' : 'Weaknesses')}${fr ? ' : ' : ': '}${l(X.slice(-2).reverse())}<br><small>${esc(fr ? `Notes sur 100 de sa carte (${X.length} critères, ajustés à la force des adversaires).` : `Card ratings out of 100 (${X.length} criteria, adjusted for opponent strength).`)}</small>` }; });
+  const AC = Array.isArray(m.activite) && m.activite.length === 2 ? m.activite : null;
+  if (AC && AC.some(v => v && v.repos != null)) add('fatigue', 'joueurs', {fr:`Est-${il} frais${W ? 'che' : ''} ? A-t-${il} beaucoup joué ?`, en:`Is ${he} fresh? Has ${he} played a lot?`}, j => { const v = AC[j]; if (!v || v.repos == null) return null;
+    const c = activiteCat(v), mt_ = n => fr ? `${n} match${n > 1 ? 's' : ''}` : `${n} match${n > 1 ? 'es' : ''}`;
+    return { txt: `<b>${esc(mt_(v.m30))}</b> ${esc(fr ? `en 30 jours, contre ${v.m90} sur les 60 jours d’avant` : `in 30 days, vs ${v.m90} in the previous 60 days`)}<br>${esc(fr ? `Dernier match il y a ${v.repos} jour${v.repos > 1 ? 's' : ''}` : `Last match ${v.repos} day${v.repos > 1 ? 's' : ''} ago`)}${v.balles30 ? esc(fr ? ` · ${fmt(v.balles30)} balles de service en 30 jours` : ` · ${fmt(v.balles30)} service points in 30 days`) : ''}${c ? `<br><small>${esc(c === 'retour' ? (fr ? 'Retour après une longue absence.' : 'Back after a long break.') : (fr ? 'Son rythme : ' : 'Pace: ') + t('act_cat')[c] + (fr ? ' (comparé à ses deux mois d’avant).' : ` (vs ${his} previous two months).`))}</small>` : ''}` }; });
+  const FS = Array.isArray(m.forme_service) && m.forme_service.length === 2 ? m.forme_service : null;
+  if (FS && FS.some(v => v && v.recent && v.recent.service != null)) add('service_moment', 'joueurs', {fr:'Son service et son retour en ce moment ?', en:`${his[0].toUpperCase() + his.slice(1)} serve and return right now?`}, j => { const v = FS[j]; if (!v || !v.recent || v.recent.service == null) return null;
+    const r = v.reference || {}, l = (k, lib, sens) => v.recent[k] == null ? '' : `${esc(lib)}${fr ? ' : ' : ': '}<b>${esc(pc1(v.recent[k]))}</b> ${esc(fr ? 'des points gagnés' : 'of points won')}${r[k] != null ? esc(fr ? ` (d’habitude ${pc1(r[k])}${sens ? ', ' + t('sv_sens')[sens] : ''})` : ` (usually ${pc1(r[k])}${sens ? ', ' + t('sv_sens')[sens] : ''})`) : ''}`;
+    return { txt: [l('service', fr ? 'Au service' : 'On serve', v.sens_service), l('retour', fr ? 'Au retour' : 'On return', v.sens_retour)].filter(Boolean).join('<br>')
+      + `<br><small>${esc(fr ? `${v.recent.matchs > 1 ? `Sur ses ${v.recent.matchs} derniers matchs` : 'Sur son dernier match'} (30 jours)${r.matchs ? `, comparé à ses ${r.matchs} matchs d’avant` : ' ; pas encore de référence'}${v.surface ? ` sur ${SURF.fr[v.surface] || v.surface}` : ''}.` : `${v.recent.matchs > 1 ? `Over ${his} last ${v.recent.matchs} matches` : `Over ${his} last match`} (30 days)${r.matchs ? `, vs ${his} ${r.matchs} earlier matches` : '; no reference yet'}${v.surface ? ` on ${SURF.en[v.surface] || v.surface}` : ''}.`)}</small>` }; });
+  const ENT = Array.isArray(m.entree) && m.entree.length === 2 && m.entree.some(Boolean) ? m.entree : null;
+  if (ENT) add('entree', 'joueurs', {fr:'Tête de série, qualifié ou invité ?', en:'Seeded, qualifier or wild card?'}, j => {
+    const s_ = String(ENT[j] || '').trim().toUpperCase(), n_ = NJ[j];
+    const x = !s_ ? null : s_ === 'WC' ? t('en_wc', n_) : s_ === 'Q' ? t('en_q', n_) : s_ === 'LL' ? t('en_ll', n_) : s_ === 'PR' ? t('en_pr', n_) : /^\d+$/.test(s_) ? t('en_ts', n_, s_) : null;
+    const x2 = x ? x.replace(/^[^:]*:\s*/, '') : '';
+    return { txt: x ? `<b>${esc(x2.charAt(0).toUpperCase() + x2.slice(1))}</b>` : esc(fr ? 'Aucun statut particulier : ni tête de série, ni qualifié, ni invité.' : 'No special status: not seeded, not a qualifier, not a wild card.') }; });
+  const RJ = m.rythme && Array.isArray(m.rythme.joueurs) && m.rythme.joueurs.length === 2 ? m.rythme.joueurs : null, RR = (m.rythme && m.rythme.reference) || {};
+  if (RJ && RJ.some(x => x && x.matchs)) add('habitudes', 'joueurs', {fr:'Ses matchs durent combien, d’habitude ?', en:`How long do ${his} matches usually last?`}, j => { const x = RJ[j]; if (!x || !x.matchs) return null;
+    const ref = v => v == null ? '' : esc(fr ? ` (joueur type : ${r0(v)})` : ` (typical player: ${r0(v)})`);
+    return { histo: true, txt: [x.minutes_par_match != null ? `<b>${esc(hm(x.minutes_par_match))}</b> ${esc(fr ? 'en moyenne' : 'on average')}${x.jeux_par_match != null ? esc(fr ? ` · ${dec(x.jeux_par_match, 1)} jeux` : ` · ${dec(x.jeux_par_match, 1)} games`) : ''}` : '',
+      x.tiebreak_pct != null ? `${esc(fr ? 'Tie-break dans' : 'Tie-break in')} ${esc(r0(x.tiebreak_pct))} ${esc(fr ? 'de ses matchs' : `of ${his} matches`)}${ref(RR.tiebreak_pct)}` : '',
+      x.trois_sets_pct != null ? `${esc(fr ? 'Set décisif dans' : 'Deciding set in')} ${esc(r0(x.trois_sets_pct))}${ref(RR.trois_sets_pct)}` : '',
+      `<small>${esc(t('ry_matchs', x.matchs))}</small>`].filter(Boolean).join('<br>') }; });
+  add('classements', 'joueurs', {fr:'Est-' + il + ' dans les classements de l’algo ?', en:`Is ${he} in the algo’s rankings?`}, j => ({ attente: Promise.all([topsPrets(), rubriqueAlgo()]).then(([, R]) => {
+    const nom = j === 0 ? m.home : m.away, T_ = TOPS_J ? topsDe(nom) : [], A_ = rubriqueDe(R, nom);
+    const l = [];
+    if (T_.length) l.push(`🏆 ${esc(fr ? 'Tops de la saison' : 'Season leaders')}${fr ? ' : ' : ': '}${T_.slice(0, 4).map(x => `<b>${esc(libTop(x))}</b>`).join(' · ')}`);
+    if (A_.length) l.push(`🔮 ${esc(fr ? 'Les joueurs et l’algo' : 'Players and the algo')}${fr ? ' : ' : ': '}${A_.slice(0, 3).map(x => `<b>${esc(x)}</b>`).join(' · ')}`);
+    return { histo: true, txt: l.length ? l.join('<br>') : esc(fr ? `Pas dans les tops 15 de la saison ni dans « Les joueurs et l’algo » pour l’instant.` : 'Not in the season top 15 nor in “Players and the algo” for now.') }; }) }));
+  // — les conditions
+  const vc = m.vitesse_court, cpi = vc ? (vc.cpi_officiel != null ? vc.cpi_officiel : vc.cpi_estime) : null;
+  if (cpi != null) add('court', 'cond', {fr:'Le court est-il rapide ?', en:'Is the court fast?'}, () => {
+    const cl = fr ? vc.classe : ({lente:'slow','moyennement lente':'medium-slow',moyenne:'medium','moyennement rapide':'medium-fast',rapide:'fast'})[vc.classe] || vc.classe;
+    return { txt: `<b>${esc(String(cl || '').charAt(0).toUpperCase() + String(cl || '').slice(1))}</b> · CPI ${esc(dec(cpi, 1))}${esc(vc.cpi_officiel != null ? (fr ? ' (officiel)' : ' (official)') : (fr ? ' (estimé)' : ' (estimated)'))}<br><small>${esc(fr ? `${SU ? `Sur ${SU}. ` : ''}Plus le CPI est haut, plus la balle va vite : de 25 (très lent) à 50 (très rapide).${vc.points ? ` Estimé sur ${fmt(vc.points)} points joués ici.` : ''}` : `${SU ? `On ${SU}. ` : ''}The higher the CPI, the faster the ball: from 25 (very slow) to 50 (very fast).${vc.points ? ` Estimated from ${fmt(vc.points)} points played here.` : ''}`)}</small>` }; }, { sansJ: true });
+  add('meteo', 'cond', {fr:'Quel temps pour le match ?', en:'What weather for the match?'}, () => {
+    const mt = m.meteo;
+    if (!mt) return { txt: `<b>${esc(m.en_salle ? (fr ? 'En salle' : 'Indoors') : (fr ? 'En plein air' : 'Outdoors'))}</b>${m.en_salle ? '' : `<br><small>${esc(fr ? 'Pas encore de prévision météo pour ce match.' : 'No weather forecast for this match yet.')}</small>`}` };
+    const h = mt.heure || {}, temp = h.temperature != null ? h.temperature : mt.temperature, vent = h.vent != null ? h.vent : mt.vent_max, hum = h.humidite != null ? h.humidite : mt.humidite;
+    const air = mt.air_leger == null ? '' : mt.air_leger >= .3 ? (fr ? 'air plus léger que d’habitude (balle plus rapide)' : 'lighter air than usual (faster ball)') : mt.air_leger <= -.3 ? (fr ? 'air plus lourd que d’habitude (balle plus lente)' : 'heavier air than usual (slower ball)') : '';
+    if (mt.interieur) return { txt: `<b>${esc(fr ? 'En salle' : 'Indoors')}</b>${esc(fr ? ' : ni vent ni soleil' : ': no wind, no sun')}${mt.t_max != null ? `<br><small>${esc(fr ? `Dehors : ${dec(mt.t_max, 0)} °C` : `Outside: ${dec(mt.t_max, 0)} °C`)}${mt.ville ? esc(` · ${mt.ville}`) : ''}</small>` : ''}` };
+    return { txt: [temp != null ? `<b>${esc(dec(temp, 0))} °C</b>${h.h != null ? esc(fr ? ` à ${h.h} h` : ` at ${h.h}:00`) : ''}` : '', vent != null ? esc(fr ? `Vent ${dec(vent, 0)} km/h` : `Wind ${dec(vent, 0)} km/h`) : '',
+      hum != null ? esc(fr ? `Humidité ${Math.round(hum)} %` : `Humidity ${Math.round(hum)}%`) : '', mt.altitude_m != null ? esc(fr ? `Altitude ${fmt(Math.round(mt.altitude_m))} m${air ? ' · ' + air : ''}` : `Altitude ${fmt(Math.round(mt.altitude_m))} m${air ? ' · ' + air : ''}`) : ''].filter(Boolean).join('<br>')
+      + `<br><small>${esc(fr ? 'Prévision du jour du match. Descriptif : la météo n’entre pas dans le %.' : 'Forecast for match day. Descriptive: weather does not enter the %.')}</small>` }; });
+  // la surface a sa propre question (« Sur [surface], sa saison… ») ; une condition absente du fichier du joueur n'est pas « jamais »
+  const CL = (conditionsLignes(m, true) || []).filter(r => r.d !== 'surface'), condDe = j => ((am && am[j === 0 ? 'home' : 'away']) || {}).conditions || {};
+  if (CL.some(r => r.cel.some(c => c.n > 0))) add('cond_j', 'cond', {fr:`Dans ces conditions, comment s’en sort-${il} ?`, en:`How does ${he} do in these conditions?`}, j => ({ histo: true, txt:
+    CL.filter(r => condDe(j)[r.d]).map(r => { const c = r.cel[j]; return `${esc(r.lib)}${fr ? ' : ' : ': '}${c.n ? `<b>${esc(sur(c.v, c.n))}</b>${c.att != null ? esc(fr ? ` · attendu ${dec(c.att, 1)}` : ` · expected ${dec(c.att, 1)}`) : ''}${c.n < 15 ? ` <small>(${esc(fr ? 'peu de matchs' : 'few matches')})</small>` : ''}` : esc(fr ? 'jamais' : 'never')}`; }).join('<br>')
+    + `<br><small>${esc(fr ? '« Attendu » : les victoires que l’Elo d’avant chaque match lui donnait.' : '“Expected”: the wins the pre-match Elo gave them.')}</small>` }));
   return Q;
+}
+// 683 : classements de l'algo pour la question « Est-il dans les classements de l'algo ? » — les tops de la saison
+// (tops.json, déjà chargés par les badges) et la rubrique « Les joueurs et l'algo » (algo_joueurs.json, lu une fois)
+function topsPrets(){
+  if (TOPS_J) return Promise.resolve(TOPS_J);
+  chargerTops();
+  return new Promise(ok => { let n = 0; const v = () => { if (TOPS_J || ++n > 40) ok(TOPS_J); else setTimeout(v, 150); }; v(); });
+}
+let RUBRIQUE_AJ = null;
+function rubriqueAlgo(){ return RUBRIQUE_AJ || (RUBRIQUE_AJ = lireJson('algo_joueurs.json').catch(() => ({}))); }
+const RUBRIQUE_LIB = { fr:{ lisible:'le plus lisible pour l’algo', moins_lisible:'le moins lisible', serie:'la plus longue série de bons pronostics',
+  serie_cours:'série de bons pronostics en cours', fou:'le plus fou', croit_trop:'l’algo y croit trop', exploit:'les plus gros exploits' },
+  en:{ lisible:'most readable for the algo', moins_lisible:'least readable', serie:'longest streak of right predictions',
+  serie_cours:'current streak of right predictions', fou:'the wildest', croit_trop:'the algo believes too much', exploit:'biggest upsets' } };
+function rubriqueDe(R, nom){
+  const out = [], cle = cleTop(nom), C = (R && R.circuits) || {};
+  for (const [c, x] of Object.entries(C)) for (const [k, Lg] of Object.entries((x && x.tops) || {})) {
+    if (!RUBRIQUE_LIB.fr[k] || !Array.isArray(Lg)) continue;
+    const i = Lg.findIndex(p_ => cleTop(p_ && p_.nom) === cle); if (i < 0) continue;
+    out.push(`${L === 'fr' ? `${i + 1}${i ? 'e' : 'er'}` : `#${i + 1}`} ${TOPS_CIRC[c] || c} · ${RUBRIQUE_LIB[L][k]}`);
+  }
+  return out;
+}
+// 683 (Lucas : « on met plus en avant Demande à l'algo ») : questions rapides en tête du bloc — un appui ouvre le bon
+// thème avec la question déjà choisie
+const QA_RAPIDES = [['scores', {fr:'🎯 Score exact', en:'🎯 Exact score'}], ['duree', {fr:'⏱️ Durée', en:'⏱️ Length'}],
+  ['f_aces', {fr:'🚀 Aces', en:'🚀 Aces'}], ['fatigue', {fr:'🔋 Fatigue', en:'🔋 Fatigue'}], ['forme', {fr:'📈 Forme', en:'📈 Form'}],
+  ['carte', {fr:'🪪 Qui est-ce ?', en:'🪪 Who’s who?'}], ['fiab', {fr:'🧭 Fiabilité', en:'🧭 Reliability'}], ['meteo', {fr:'🌦️ Conditions', en:'🌦️ Conditions'}]];
+function qaRapides(Q){
+  const ids = new Set(Q.map(x => x.id)), R = QA_RAPIDES.filter(([id]) => ids.has(id)).slice(0, 6);
+  return R.length < 2 ? '' : `<div class="qa-sug" role="group" aria-label="${esc(L === 'fr' ? 'Questions rapides' : 'Quick questions')}">${R.map(([id, lib]) => `<button type="button" class="qa-s" data-qa-go="${id}">${esc(tx(lib))}</button>`).join('')}</div>`;
 }
 function rendQuestion(m){
   if (m.p_home == null) return '';
@@ -2565,8 +2710,9 @@ function rendQuestion(m){
   const nSim = Math.max(1, Math.round(Number(m.simulation && m.simulation.n) || Number(D.simulations) || 0)), fr = L === 'fr';
   const themes = QA_THEMES.filter(([id]) => Q.some(q => q.theme === id));
   return `<div class="panel qa"><h3>💬 ${esc(t('qa_titre'))}</h3><div class="pad"><p class="aide">${esc(fr
-      ? `${fmt(Q.length)} questions sur ce match : ses ${fmt(nSim)} simulations, les statistiques prévues et l’historique des joueurs.`
-      : `${fmt(Q.length)} questions on this match: its ${fmt(nSim)} simulations, predicted stats and the players’ history.`)}</p>
+      ? `${fmt(Q.length)} questions sur ce match : ses ${fmt(nSim)} simulations, les statistiques prévues, les joueurs, les conditions et leur historique.`
+      : `${fmt(Q.length)} questions on this match: its ${fmt(nSim)} simulations, predicted stats, the players, the conditions and their history.`)}</p>
+    ${qaRapides(Q)}
     <div class="qa-mode" hidden><button type="button" class="qa-m on" data-qa-mode="avant" aria-pressed="true">${esc(fr ? 'Avant le match' : 'Before the match')}</button><button type="button" class="qa-m" data-qa-mode="live" aria-pressed="false">🔴 ${esc(fr ? 'Depuis le score actuel' : 'From the current score')}</button></div>
     <div class="qa-live-etat" hidden></div>
     <div class="qa-th" role="tablist">${themes.map(([id, lib], i) => `<button type="button" role="tab" class="qa-t${i ? '' : ' on'}" data-qa-theme="${id}" aria-selected="${i ? 'false' : 'true'}">${esc(tx(lib))}</button>`).join('')}</div>
@@ -2624,6 +2770,13 @@ function brancherQuestion(m){
   }));
   const premier = panneau.querySelector('[data-qa-theme]');
   remplir(premier ? premier.dataset.qaTheme : 'match');
+  // 683 : questions rapides — le thème de la question s'allume, la question est choisie, la réponse s'affiche
+  panneau.querySelectorAll('[data-qa-go]').forEach(b => b.addEventListener('click', () => {
+    const x = par[b.dataset.qaGo] || avantMatch.find(y => y.id === b.dataset.qaGo); if (!x) return;
+    panneau.querySelectorAll('[data-qa-theme]').forEach(c => { const on = c.dataset.qaTheme === x.theme; c.classList.toggle('on', on); c.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    remplir(x.theme); if (par[x.id]) q.value = x.id; stat(mode === 'live' ? 'demande_algo_direct' : 'demande_algo'); maj();
+    r.scrollIntoView({ block: 'nearest', behavior: MOINS_ANIM ? 'auto' : 'smooth' });
+  }));
   [q, j, n, qs].filter(Boolean).forEach(x => x.addEventListener('input', () => { stat(mode === 'live' ? 'demande_algo_direct' : 'demande_algo'); maj(); })); maj();   // 479
   n.addEventListener('change', () => { const x = par[q.value]; if (!x || !x.n) return;                 // 645 : bornes en quittant la case
     const v = Math.round(Number(n.value)); const b = n.value === '' || !Number.isFinite(v) ? x.n[2] : Math.min(x.n[1], Math.max(x.n[0], v));
@@ -2641,7 +2794,8 @@ function brancherQuestion(m){
     if (mode === 'live' && L_) {
       if (!force && L_.cle === cleLive) return;
       cleLive = L_.cle;
-      Q = qaCatalogueLive(m, L_).concat(avantMatch.filter(x => x.theme === 'stats' || x.theme === 'histo').map(x => Object.assign({}, x, { avant: true })));
+      // 683 : + les thèmes Joueurs et Conditions, et la solidité / l'Elo / l'évolution du % (réponses d'avant le match)
+      Q = qaCatalogueLive(m, L_).concat(avantMatch.filter(x => ['stats', 'histo', 'joueurs', 'cond'].includes(x.theme) || ['fiab', 'modeles', 'evol'].includes(x.id)).map(x => Object.assign({}, x, { avant: true })));
       etatEl.hidden = false; etatEl.textContent = L_.texte;
     } else {
       if (!force && Q === avantMatch) return;
@@ -3020,8 +3174,8 @@ function visVigilance(V, stat, lig){
   if (!R.length) return '';
   return `<div class="vg-vis">${R.join('')}<p class="vg-leg">${esc(fr ? 'Statistiques : écart réel − prévu (à droite : le réel a été plus haut que nos prévisions). Lignes : rond creux = annoncé, rond plein = réel, sur 0–100 %.' : 'Stats: actual − forecast (right: actual came in higher than our forecasts). Lines: hollow dot = announced, solid dot = actual, on 0–100%.')}</p></div>`;
 }
-function rendVigilance(m){
-  const V = m.vigilance; if (!Array.isArray(V) || !V.length) return '';
+function vigilanceOutils(m){   // 683 : partagé avec « Demande à l'algo »
+  const V = m.vigilance || [];
   const circ = m.circuit === 'CH' ? 'Challenger' : m.circuit;
   const stat = k => (t('vg_stats')[k] || k), unite = k => /_pct$/.test(k) ? t('vg_pts') : '';
   const lig = k => { if (k === 'set1_home') return t('vg_set1', court(m.home)); if (k === 'tie_break') return t('vg_tb'); if (k === 'set_decisif') return t('vg_sd');
@@ -3034,6 +3188,11 @@ function rendVigilance(m){
     if (x.fourchette === 'trop étroite') parts.push(t('vg_etroite', dec(x.dans_pct, 0)));
     return `${stat(x.cle)} : ${parts.join(' ; ')} (${circ}).`;
   });
+  return { stat, lig, items };
+}
+function rendVigilance(m){
+  const V = m.vigilance; if (!Array.isArray(V) || !V.length) return '';
+  const { stat, lig, items } = vigilanceOutils(m);
   return `<div class="panel vigilance"><h3>⚠️ ${esc(t('vg_titre'))}</h3><p class="aide">${esc(t('vg_aide'))}</p>${visVigilance(V, stat, lig)}<ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
 }
 function essentielListe(m){
@@ -5126,8 +5285,33 @@ function rendOffert(){
     <small style="color:var(--dim)">${esc(t('mdj_offert'))}</small><br><b>${esc(m.home)} – ${esc(m.away)}</b> <small style="color:var(--dim)">· ${esc(m.tournoi || '')} · ${esc(heure(m.debut))}</small> <span aria-hidden="true">→</span></button>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-offert]'); if (!b) return; e.preventDefault(); stat('offert2'); ouvrirMatch(b.dataset.offert); });
+// 683 (Lucas : « on met plus en avant Demande à l'algo ») — en haut de l'accueil, un bouton vers « Demande à l'algo »
+// du match du jour (jamais un match réservé à l'accès Plus) : il ouvre la fiche complète et met la question sous le doigt
+function matchQaAccueil(){
+  const id = D && D.match_du_jour && D.match_du_jour.uid;
+  return id ? (D.matchs || []).find(x => x.uid === id && x.simulation && !x.verrou && x.p_home != null) || null : null;
+}
+function majQaCta(){
+  const b = document.getElementById('qa-cta'); if (!b) return;
+  const m = matchQaAccueil(); let n = 0;
+  try { n = m ? qaCatalogue(m).length : 0; } catch (e) { n = 0; }
+  b.hidden = !n; if (!n) return;
+  const fr = L === 'fr';
+  document.getElementById('qa-cta-t').textContent = t('qa_titre');
+  document.getElementById('qa-cta-s').textContent = fr ? `${fmt(n)} questions sur ${court(m.home)} – ${court(m.away)} : score exact, aces, durée, fatigue, forme…`
+    : `${fmt(n)} questions on ${court(m.home)} – ${court(m.away)}: exact score, aces, length, fatigue, form…`;
+}
+function allerQa(){
+  let n = 0;
+  const go = () => { const q = document.querySelector('.fiche .qa');
+    if (!q) { if (++n < 30) setTimeout(go, 100); return; }
+    q.scrollIntoView({ block: 'start', behavior: MOINS_ANIM ? 'auto' : 'smooth' });
+    const s_ = q.querySelector('#qa-q'); if (s_) setTimeout(() => { try { s_.focus({ preventScroll: true }); } catch (e) { s_.focus(); } }, 350); };
+  setTimeout(go, 60);
+}
 function rendMdj(){
   try { rendOffert(); } catch (e) { /* jamais bloquant */ }
+  try { majQaCta(); } catch (e) { /* jamais bloquant */ }
   const zone = document.getElementById('mdj-zone');
   if (borne) { borne.stop(); borne = null; }
   JETON_BORNE++;                                                    // 573 : une borne encore en attente ne se monte plus
@@ -5150,7 +5334,7 @@ function rendMdj(){
     zone.innerHTML = `<div class="panel mdj-compact"><p class="ctx">${esc(m.tournoi)} · ${esc(SURF[L][m.surface]||m.surface||'')} · ${esc(jourCourt(m.debut))} ${esc(heure(m.debut))}</p>
       <div class="ligne l1"><span>${esc(m.home)}${badgesTop(m.home)}</span><b>${pc0(m.p_home)}</b></div><div class="tir" aria-hidden="true"><i style="width:${(m.p_home*100).toFixed(1)}%"></i></div>
       <div class="ligne l2"><span>${esc(m.away)}${badgesTop(m.away)}</span><b>${pc0(1-m.p_home)}</b></div>
-      <div class="actions"><button type="button" class="btn go" data-mdjc="sim">${esc(t('mdjc_sim'))}</button><button type="button" class="btn" data-mdjc="fiche">${esc(t('mdjc_fiche'))}</button></div></div>
+      <div class="actions"><button type="button" class="btn go" data-mdjc="sim">${esc(t('mdjc_sim'))}</button><button type="button" class="btn" data-mdjc="fiche">${esc(t('mdjc_fiche'))}</button><button type="button" class="btn qa-c" data-mdjc="qa">💬 ${esc(t('qa_titre'))}</button></div></div>
       <div class="panel live-match" data-live-match="${esc(m.uid)}" hidden></div>`;
     return;
   }
@@ -10219,12 +10403,18 @@ document.getElementById('list').addEventListener('click', e=>{
   if (ouvrirMatch(a.dataset.uid)) e.preventDefault();
 });
 document.getElementById('liste-more').addEventListener('click',()=>{ nListe+=30; rendListe(); });
+document.getElementById('qa-cta').addEventListener('click', () => {   // 683 : bouton du haut de l'accueil
+  const m = matchQaAccueil(); if (!m) return;
+  stat('qa_accueil'); mdjDeplie = true; ouvrirMatch(m.uid, false); allerQa();
+});
 document.getElementById('retour-mdj').addEventListener('click',()=>{
   const id = D && D.match_du_jour && D.match_du_jour.uid; mdjDeplie = false; if (id) ouvrirMatch(id);   // 634 : retour à la carte
 });
 // 634 : carte du match du jour (téléphone) → fiche complète, et la simulation si on l'a demandée
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-mdjc]'); if (!b) return;
-  mdjDeplie = true; stat('mdj_' + b.dataset.mdjc); rendMdj();
+  mdjDeplie = true;
+  if (b.dataset.mdjc === 'qa') { stat('qa_accueil'); rendMdj(); allerQa(); return; }   // 683
+  stat('mdj_' + b.dataset.mdjc); rendMdj();
   if (b.dataset.mdjc === 'sim') { let n = 0; const go = () => { const x = document.querySelector('#borne .start'); if (x) x.click(); else if (++n < 30) setTimeout(go, 100); }; setTimeout(go, 100); }
   document.getElementById('mdj').scrollIntoView({block:'start', behavior: MOINS_ANIM ? 'auto' : 'smooth'});
 });
