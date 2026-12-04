@@ -119,3 +119,15 @@ def test_reglages_reflexion():
     IA.appeler('k', 'claude-sonnet-5-5', _defi()['matchs'][0], ouvrir=ouvrir)
     assert vus[0]['thinking'] == {'type': 'disabled'} and vus[0]['max_tokens'] == 1200
     assert 'thinking' not in vus[1] and vus[1]['max_tokens'] == 4000
+
+
+def test_raisons_jamais_coupees_au_milieu():
+    t = ("Riera a battu Oz 5-7, 6-3, 6-2 à Buenos Aires il y a dix jours sur terre battue, et elle est mieux classée. "
+         "À Quito, elle a gagné ses deux matchs en deux sets (6-1, 6-1 et 6-2, 6-3) sans perdre son service plus de deux fois, "
+         "alors qu'Oz sort d'un match en trois sets contre Hercog (4-6, 6-3, 7-6) qui a duré près de trois heures sous la chaleur.")
+    c = IA.couper(t)
+    assert len(c) <= IA.RAISON_MAX and not c.endswith('blessur') and (c.endswith('.') or c.endswith('…'))
+    assert IA.couper('Courte et complète.') == 'Courte et complète.'
+    r = {'content': [{'type': 'text', 'text': json.dumps({'choix': 'home', 'confiance': 60, 'raisons': [t, 'Une source parle d’une blessure.']})}]}
+    assert IA.lire_reponse(r)['raisons'][1] == 'Une source parle d’une blessure.'
+    assert '30 mots au plus' in IA.SYSTEME
