@@ -1640,9 +1640,13 @@ def main(argv):
                 # 30/10/2026 : décision de Lucas — en place dès la première semaine ; la stabilité ne sert qu'à la sortie
                 avant[cle_c] = {'adopte': True, 'decision': EP.DECISION_CANDIDATS[cle_c]}
             choix[cle_c] = CR.appliquer(etat_st, cle_c, avant[cle_c],
-                                        {k: maa.get(k) for k in ('adopte', 'raison', 'variables', 'modele', 'poids', 'll', 'par_circuit')},
+                                        {k: maa.get(k) for k in ('adopte', 'raison', 'variables', 'modele', 'poids', 'll', 'par_circuit',
+                                                                 'modele_par_circuit', 'modele_propre_note')},   # 04/12 (678)
                                         ('variables', 'modele', 'poids'))
             print(f"{lib_c} : {'ADOPTÉS' if choix[cle_c]['adopte'] else 'non adoptés'} — {choix[cle_c]['raison']}", flush=True)
+            if choix[cle_c].get('modele_propre_note'):
+                print(f"    modèle appris sur le circuit seul : {choix[cle_c]['modele_propre_note']} · en place sur "
+                      f"{', '.join(choix[cle_c].get('modele_par_circuit') or {}) or 'aucun circuit'}", flush=True)
         for cle_s in ('qualifies', 'transition', 'classement', 'classement_relatif'):
             choix[cle_s] = CR.appliquer(etat_st, cle_s, avant[cle_s],
                                         {k: (ep.get(cle_s) or {}).get(k) for k in ('adopte', 'delta', 'raison', 'll', 'par_circuit')},

@@ -313,6 +313,25 @@ def arbres_par_circuit_seul(av, ju, P, off, actuel, neuf, ecarts=ECARTS):
     return out
 
 
+# 04/12/2026 (paquet 678) — DÉCISION DE LUCAS (« Oui ») : sur le Challenger, les arbres « points » sont appris sur le
+# CHALLENGER SEUL. Jugés toute la saison semaine après semaine (03/12) : +0,0030 ± 0,0009 sur 3 892 matchs contre les
+# arbres communs (règle : ≥ 1 000 matchs, ≥ 0,001, plus de 2 erreurs types). Retrait : dès que ce même contrôle, sur au
+# moins 300 matchs, les donne moins bons que les arbres communs de plus de 2 erreurs types ; le circuit reprend alors
+# le modèle commun.
+MODELES_PROPRES = {'modele_arbres_points': ('CH',)}
+
+
+def garder_modele_propre(saison_c):
+    """(gardé, note) selon le contrôle « toute la saison » du circuit (règle de retrait ci-dessus)."""
+    s = saison_c or {}
+    g, et, n = s.get('gain_du_circuit_sur_communs'), s.get('erreur_type'), s.get('n_juge') or 0
+    if g is None or et is None:
+        return True, 'contrôle de la saison indisponible cette semaine : gardé'
+    if n >= 300 and g < -ERREURS_TYPES_CIRCUIT * et:
+        return False, f"retiré : {g:+.4f} ± {et} sur {n} matchs (moins bon que les arbres communs)"
+    return True, f"gardé : {g:+.4f} ± {et} sur {n} matchs"
+
+
 MIN_AVANT_SAISON = 1500
 MIN_JUGES_CIRCUIT, MARGE_CIRCUIT, ERREURS_TYPES_CIRCUIT = 1000, 0.001, 2.0
 # Le modèle d'arbres EN PLACE sur chaque circuit (choix_simulation.json au 03/12/2026) : c'est lui seul qu'on rejuge sur
@@ -567,6 +586,13 @@ def modele_arbres_candidat(cle, hors, P, lim, experience, situations, nv, poids_
         X, y, o = A.symetriser([(v1, off(Pf, h), ec1) for _, _, v1, h, _ in lignes])
         out['modele'] = A.apprendre(X, y, o)
         out['poids'] = {k: round(v, 4) for k, v in Pf.items()}
+        for c_ in MODELES_PROPRES.get(cle, ()):              # 04/12/2026 (paquet 678) : modèle appris sur ce circuit seul
+            ok_c, note_c = garder_modele_propre((saison or {}).get(c_) if isinstance(saison, dict) else None)
+            out.setdefault('modele_propre_note', {})[c_] = note_c
+            Lc = [(v1, h) for _, _, v1, h, _ in lignes if h[0].get('circuit') == c_]
+            if ok_c and len(Lc) >= MIN_AVANT_CIRCUIT:
+                X, y, o = A.symetriser([(v1, off(Pf, h), ec1) for v1, h in Lc])
+                out.setdefault('modele_par_circuit', {})[c_] = A.apprendre(X, y, o)
     return out
 
 
