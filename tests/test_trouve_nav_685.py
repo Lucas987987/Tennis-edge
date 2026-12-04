@@ -85,3 +85,9 @@ console.log(JSON.stringify(out));"""
     assert any('tie-break 62' in x for x in r['tout']) and any('5 victoires de suite' in x for x in r['tout'])
     assert any('gaucher' in x for x in r['tout']) and any('tête de série n° 3' in x for x in r['tout'])
     assert r['net'] is None and r['salle'] is True and r['terre'] is False and r['wta'] is False and r['sans_p'] is None
+
+
+def test_workflow_charting_installe_numpy_687():
+    """687 : le 1er lancement du workflow Match Charting par circuit s'arrêtait (« No module named 'numpy' »)."""
+    w = (R / '.github' / 'workflows' / 'etude_charting_par_circuit.yml').read_text(encoding='utf-8')
+    assert 'pip install --quiet numpy' in w and w.index('pip install --quiet numpy') < w.index('python simulateur/etude_charting_par_circuit.py')
