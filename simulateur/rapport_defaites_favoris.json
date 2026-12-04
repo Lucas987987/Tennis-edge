@@ -1,0 +1,382 @@
+{
+ "genere_le": "2026-12-04T13:56:16+00:00",
+ "paquet": 688,
+ "regle": "ÉCRITE LE 04/12/2026, AVANT TOUT CALCUL — elle ne bouge plus :\n  Favori = joueur à qui l'algo donnait plus de 50 %. Matchs interrompus (abandon, forfait) mis à part et comptés.\n  1. BILAN par circuit : favoris, défaites, défaites attendues Σ(1 − p), écart et erreur type √Σ p(1 − p). Par tranche\n     (50–60, 60–70, 70–80, 80 % et plus) : une tranche d'au moins 100 matchs est SIGNALÉE si |réel − annoncé| > 2 erreurs\n     types. Descriptif.\n  2. SIGNATURE D'UNE DÉFAITE (pendant le match) : pour chaque cause mesurée, sa part dans les défaites et sa part dans les\n     victoires des favoris (même mesure). Descriptif : une cause aussi fréquente dans les victoires n'explique rien.\n  3. REPÈRES CONNUS AVANT LE MATCH (annonce serrée, favori / outsider peu documenté, fiabilité fragile, simulation contre,\n     Elo contre, fatigue) : sur TOUS les favoris du circuit qui ont le repère, % annoncé, % gagné, écart, erreur type\n     √Σ p(1 − p) / n.\n       • moins de 300 favoris avec le repère : TROP TÔT, rien n'est dit ;\n       • au moins 300, |écart| ≥ 3 points et > 2 erreurs types : PISTE — proposée à Lucas pour une étude sur l'archive\n         (apprendre 2018–2022, juger une fois 2023 → juin 2026, au moins 1 000 matchs, gain de log loss ≥ 0,001 à plus de\n         2 erreurs types et même sens dans les deux périodes, ce circuit seul) ;\n       • sinon : RIEN (le repère ne trompe pas l'algo sur ce circuit).\n  Rien ne change dans l'algo par ce paquet. Aucune cote, aucun nom : des comptes et des taux.",
+ "circuits": {
+  "ATP": {
+   "favoris": 219,
+   "defaites": 69,
+   "defaites_attendues": 72.2,
+   "ecart_defaites": -3.2,
+   "erreur_type_defaites": 6.8,
+   "interrompus": 3,
+   "tranches": [
+    {
+     "tranche": "50-60",
+     "n": 75,
+     "annonce_pct": 55.3,
+     "reel_pct": 60.0,
+     "erreur_type_pts": 5.7,
+     "signalee": false
+    },
+    {
+     "tranche": "60-70",
+     "n": 61,
+     "annonce_pct": 64.6,
+     "reel_pct": 63.9,
+     "erreur_type_pts": 6.1,
+     "signalee": false
+    },
+    {
+     "tranche": "70-80",
+     "n": 48,
+     "annonce_pct": 74.8,
+     "reel_pct": 72.9,
+     "erreur_type_pts": 6.3,
+     "signalee": false
+    },
+    {
+     "tranche": "80-100",
+     "n": 35,
+     "annonce_pct": 85.8,
+     "reel_pct": 88.6,
+     "erreur_type_pts": 5.9,
+     "signalee": false
+    }
+   ],
+   "signature": {
+    "adversaire_haut": {
+     "defaites_pct": 59.4,
+     "victoires_pct": 37.3
+    },
+    "tie_breaks": {
+     "defaites_pct": 46.4,
+     "victoires_pct": 9.3
+    },
+    "service_favori": {
+     "defaites_pct": 40.6,
+     "victoires_pct": 10.0
+    },
+    "balles_break": {
+     "defaites_pct": 34.8,
+     "victoires_pct": 9.3
+    },
+    "plus_de_points": {
+     "defaites_pct": 14.5,
+     "victoires_pct": 96.7
+    },
+    "rien_d_anormal": {
+     "defaites_pct": 2.9,
+     "victoires_pct": 0.0
+    }
+   },
+   "reperes": {
+    "annonce_serre": {
+     "n": 75,
+     "annonce_pct": 55.3,
+     "gagne_pct": 60.0,
+     "ecart_pts": 4.7,
+     "erreur_type_pts": 5.7,
+     "verdict": "trop tôt"
+    },
+    "favori_peu_documente": {
+     "n": 1,
+     "annonce_pct": 58.0,
+     "gagne_pct": 100.0,
+     "ecart_pts": 42.0,
+     "erreur_type_pts": 49.4,
+     "verdict": "trop tôt"
+    },
+    "outsider_peu_documente": {
+     "n": 6,
+     "annonce_pct": 70.2,
+     "gagne_pct": 50.0,
+     "ecart_pts": -20.2,
+     "erreur_type_pts": 17.9,
+     "verdict": "trop tôt"
+    },
+    "fiabilite_fragile": {
+     "n": 4,
+     "annonce_pct": 54.4,
+     "gagne_pct": 50.0,
+     "ecart_pts": -4.4,
+     "erreur_type_pts": 24.9,
+     "verdict": "trop tôt"
+    },
+    "simulation_contre": {
+     "n": 19,
+     "annonce_pct": 53.8,
+     "gagne_pct": 36.8,
+     "ecart_pts": -17.0,
+     "erreur_type_pts": 11.4,
+     "verdict": "trop tôt"
+    },
+    "stats_contre": {
+     "n": 16,
+     "annonce_pct": 53.6,
+     "gagne_pct": 50.0,
+     "ecart_pts": -3.6,
+     "erreur_type_pts": 12.5,
+     "verdict": "trop tôt"
+    },
+    "fatigue": {
+     "n": 36,
+     "annonce_pct": 65.2,
+     "gagne_pct": 52.8,
+     "ecart_pts": -12.4,
+     "erreur_type_pts": 7.6,
+     "verdict": "trop tôt"
+    }
+   }
+  },
+  "WTA": {
+   "favoris": 199,
+   "defaites": 65,
+   "defaites_attendues": 70.3,
+   "ecart_defaites": -5.3,
+   "erreur_type_defaites": 6.5,
+   "interrompus": 1,
+   "tranches": [
+    {
+     "tranche": "50-60",
+     "n": 85,
+     "annonce_pct": 54.9,
+     "reel_pct": 62.4,
+     "erreur_type_pts": 5.4,
+     "signalee": false
+    },
+    {
+     "tranche": "60-70",
+     "n": 60,
+     "annonce_pct": 64.1,
+     "reel_pct": 58.3,
+     "erreur_type_pts": 6.2,
+     "signalee": false
+    },
+    {
+     "tranche": "70-80",
+     "n": 29,
+     "annonce_pct": 74.7,
+     "reel_pct": 75.9,
+     "erreur_type_pts": 8.1,
+     "signalee": false
+    },
+    {
+     "tranche": "80-100",
+     "n": 25,
+     "annonce_pct": 87.8,
+     "reel_pct": 96.0,
+     "erreur_type_pts": 6.5,
+     "signalee": false
+    }
+   ],
+   "signature": {
+    "adversaire_haut": {
+     "defaites_pct": 55.4,
+     "victoires_pct": 29.1
+    },
+    "service_favori": {
+     "defaites_pct": 47.7,
+     "victoires_pct": 17.9
+    },
+    "balles_break": {
+     "defaites_pct": 26.2,
+     "victoires_pct": 14.2
+    },
+    "tie_breaks": {
+     "defaites_pct": 23.1,
+     "victoires_pct": 2.2
+    },
+    "rien_d_anormal": {
+     "defaites_pct": 15.4,
+     "victoires_pct": 0.0
+    },
+    "plus_de_points": {
+     "defaites_pct": 4.6,
+     "victoires_pct": 95.5
+    }
+   },
+   "reperes": {
+    "annonce_serre": {
+     "n": 85,
+     "annonce_pct": 54.9,
+     "gagne_pct": 62.4,
+     "ecart_pts": 7.5,
+     "erreur_type_pts": 5.4,
+     "verdict": "trop tôt"
+    },
+    "favori_peu_documente": {
+     "n": 0,
+     "verdict": "trop tôt"
+    },
+    "outsider_peu_documente": {
+     "n": 3,
+     "annonce_pct": 88.3,
+     "gagne_pct": 100.0,
+     "ecart_pts": 11.7,
+     "erreur_type_pts": 18.0,
+     "verdict": "trop tôt"
+    },
+    "fiabilite_fragile": {
+     "n": 3,
+     "annonce_pct": 54.8,
+     "gagne_pct": 33.3,
+     "ecart_pts": -21.5,
+     "erreur_type_pts": 28.7,
+     "verdict": "trop tôt"
+    },
+    "simulation_contre": {
+     "n": 25,
+     "annonce_pct": 54.5,
+     "gagne_pct": 44.0,
+     "ecart_pts": -10.5,
+     "erreur_type_pts": 9.9,
+     "verdict": "trop tôt"
+    },
+    "stats_contre": {
+     "n": 8,
+     "annonce_pct": 54.3,
+     "gagne_pct": 50.0,
+     "ecart_pts": -4.3,
+     "erreur_type_pts": 17.6,
+     "verdict": "trop tôt"
+    },
+    "fatigue": {
+     "n": 32,
+     "annonce_pct": 64.0,
+     "gagne_pct": 68.8,
+     "ecart_pts": 4.8,
+     "erreur_type_pts": 8.3,
+     "verdict": "trop tôt"
+    }
+   }
+  },
+  "CH": {
+   "favoris": 1651,
+   "defaites": 541,
+   "defaites_attendues": 535.6,
+   "ecart_defaites": 5.4,
+   "erreur_type_defaites": 18.3,
+   "interrompus": 8,
+   "tranches": [
+    {
+     "tranche": "50-60",
+     "n": 564,
+     "annonce_pct": 54.9,
+     "reel_pct": 53.7,
+     "erreur_type_pts": 2.1,
+     "signalee": false
+    },
+    {
+     "tranche": "60-70",
+     "n": 472,
+     "annonce_pct": 64.8,
+     "reel_pct": 64.0,
+     "erreur_type_pts": 2.2,
+     "signalee": false
+    },
+    {
+     "tranche": "70-80",
+     "n": 315,
+     "annonce_pct": 74.4,
+     "reel_pct": 74.6,
+     "erreur_type_pts": 2.5,
+     "signalee": false
+    },
+    {
+     "tranche": "80-100",
+     "n": 300,
+     "annonce_pct": 88.5,
+     "reel_pct": 90.0,
+     "erreur_type_pts": 1.8,
+     "signalee": false
+    }
+   ],
+   "signature": {
+    "adversaire_haut": {
+     "defaites_pct": 63.6,
+     "victoires_pct": 27.4
+    },
+    "service_favori": {
+     "defaites_pct": 46.0,
+     "victoires_pct": 17.3
+    },
+    "tie_breaks": {
+     "defaites_pct": 29.8,
+     "victoires_pct": 5.9
+    },
+    "balles_break": {
+     "defaites_pct": 29.0,
+     "victoires_pct": 12.8
+    },
+    "plus_de_points": {
+     "defaites_pct": 11.5,
+     "victoires_pct": 97.2
+    },
+    "rien_d_anormal": {
+     "defaites_pct": 6.7,
+     "victoires_pct": 0.0
+    }
+   },
+   "reperes": {
+    "annonce_serre": {
+     "n": 564,
+     "annonce_pct": 54.9,
+     "gagne_pct": 53.7,
+     "ecart_pts": -1.2,
+     "erreur_type_pts": 2.1,
+     "verdict": "rien"
+    },
+    "favori_peu_documente": {
+     "n": 26,
+     "annonce_pct": 68.4,
+     "gagne_pct": 69.2,
+     "ecart_pts": 0.8,
+     "erreur_type_pts": 8.7,
+     "verdict": "trop tôt"
+    },
+    "outsider_peu_documente": {
+     "n": 154,
+     "annonce_pct": 81.5,
+     "gagne_pct": 77.3,
+     "ecart_pts": -4.2,
+     "erreur_type_pts": 3.0,
+     "verdict": "trop tôt"
+    },
+    "fiabilite_fragile": {
+     "n": 470,
+     "annonce_pct": 68.2,
+     "gagne_pct": 66.4,
+     "ecart_pts": -1.8,
+     "erreur_type_pts": 2.0,
+     "verdict": "rien"
+    },
+    "simulation_contre": {
+     "n": 249,
+     "annonce_pct": 59.2,
+     "gagne_pct": 58.2,
+     "ecart_pts": -0.9,
+     "erreur_type_pts": 3.1,
+     "verdict": "trop tôt"
+    },
+    "stats_contre": {
+     "n": 153,
+     "annonce_pct": 55.3,
+     "gagne_pct": 42.5,
+     "ecart_pts": -12.8,
+     "erreur_type_pts": 4.0,
+     "verdict": "trop tôt"
+    },
+    "fatigue": {
+     "n": 216,
+     "annonce_pct": 66.5,
+     "gagne_pct": 66.7,
+     "ecart_pts": 0.2,
+     "erreur_type_pts": 3.1,
+     "verdict": "trop tôt"
+    }
+   }
+  }
+ },
+ "pistes": []
+}

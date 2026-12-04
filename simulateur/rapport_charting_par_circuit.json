@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-12-04T13:50:34+00:00",
+ "genere_le": "2026-12-03T20:24:09+00:00",
  "paquet": 674,
  "nature": "étude seule : rien ne change dans l'algo",
  "regle": "RÈGLE ÉCRITE LE 03/12/2026, AVANT TOUT CALCUL — elle ne bouge plus une fois l'étude lancée :\n  CHAQUE CIRCUIT SEUL : ATP appris sur ses seuls matchs couverts 2018–2022 et jugé UNE SEULE FOIS sur ses seuls matchs\n  couverts 2023 → juin 2026 ; WTA de même. Le Match Charting existe sur toute la période : le découpage habituel tient.\n  Le Challenger ('CH') est LAISSÉ DE CÔTÉ, décidé avant tout calcul : il n'est couvert qu'à 29 % (échantillon non\n  aléatoire) et l'étude d'origine y était négative ; il n'est ni appris ni jugé ici, seule sa couverture est publiée.\n  Mesure : gain de log loss par match couvert du candidat sur le témoin (témoin − candidat), sur TOUS les matchs\n  couverts jugés du circuit.\n  RETENU sur un circuit seulement si, à la fois : au moins 1 000 matchs jugés ; gain de log loss ≥ 0,001 par match ;\n  gain de plus de 2 erreurs types ; même sens dans l'autre sens (témoin et candidat réappris sur 2023 → juin 2026,\n  appliqués à 2018–2022 : le candidat y gagne aussi).\n  ERREUR TYPE retenue pour la règle : la plus grande des deux — par match, et par semaine ISO ; les deux sont publiées.\n  Matchs jugés : tableau principal, sans abandon ni forfait, sans compétition par équipes ; AUCUN plafond d'échantillon.\n  L'ITF ne sert que de donnée (profils service–retour, Elo), jamais jugé.\n  POUR INFORMATION SEULEMENT (ne décide rien) : le même jugement quand le témoin est la base seule (sans la\n  simulation) ; la couverture par circuit et par période.\n  Un circuit retenu ne vaudrait que pour ses matchs couverts (non aléatoires) et serait proposé à Lucas comme modèle\n  fantôme sur ce seul circuit. Rien n'entre dans l'algo par ce paquet.\nAucune cote, aucun nom de joueur : seuls des comptes, des coefficients et des log loss.\nCONSTAT DU 03/12/2026, APRÈS LE CALCUL (la règle et le jugement n'ont pas bougé) : le dossier Match Charting fourni\nn'avait ni stats-ReturnOutcomes ni stats-Rally. charting.py rend alors 0 pour le retour et les échanges, donc aussi pour\nle duel : seul l'écart de premier coup a été réellement testé. Le script le détecte, l'imprime et l'écrit au rapport\n(variables_sans_donnee_non_testees) ; l'étude est à relancer telle quelle avec le dossier complet.",
@@ -22,8 +22,17 @@
   "mcp_duel_ecart",
   "mcp_echanges_ecart"
  ],
- "variables_sans_donnee_non_testees": [],
- "fichiers_match_charting_absents": [],
+ "variables_sans_donnee_non_testees": [
+  "mcp_retour_ecart",
+  "mcp_duel_ecart",
+  "mcp_echanges_ecart"
+ ],
+ "fichiers_match_charting_absents": [
+  "charting-m-stats-ReturnOutcomes.csv",
+  "charting-m-stats-Rally.csv",
+  "charting-w-stats-ReturnOutcomes.csv",
+  "charting-w-stats-Rally.csv"
+ ],
  "construction": {
   "matchs_rejoues": 590642,
   "itf_hommes_dans_le_rejeu": 57230,
@@ -52,7 +61,7 @@
    ]
   },
   "joueurs_chartes": 1737,
-  "duree_construction_s": 713
+  "duree_construction_s": 977
  },
  "couverture": {
   "ATP": {
@@ -120,75 +129,74 @@
     "service_retour": 0.1968
    },
    "parametres_appris_2018_2022": {
-    "service_retour": 0.2026,
-    "mcp_premier_coup_ecart": 0.051,
-    "mcp_retour_ecart": 0.0258,
-    "mcp_duel_ecart": -0.0173,
-    "mcp_echanges_ecart": 0.041
+    "service_retour": 0.1986,
+    "mcp_premier_coup_ecart": 0.0206,
+    "mcp_retour_ecart": 0.0,
+    "mcp_duel_ecart": 0.0,
+    "mcp_echanges_ecart": 0.0
    },
    "parametres_standardises": {
-    "service_retour": 0.1575,
-    "mcp_premier_coup_ecart": 0.0364,
-    "mcp_retour_ecart": 0.0122,
-    "mcp_duel_ecart": -0.0036,
-    "mcp_echanges_ecart": 0.0193
+    "service_retour": 0.1543,
+    "mcp_premier_coup_ecart": 0.0147,
+    "mcp_retour_ecart": 0.0,
+    "mcp_duel_ecart": 0.0,
+    "mcp_echanges_ecart": 0.0
    },
    "converge": true,
    "matchs_appris": 10262,
-   "gain_dans_l_apprentissage": 6e-05,
+   "gain_dans_l_apprentissage": 2e-05,
    "jugement_2023_2026": {
     "matchs": 8721,
-    "gain": -5e-05,
-    "erreur_type": 0.00012,
-    "erreur_type_par_match": 0.00012,
-    "erreur_type_par_semaine": 0.00011,
+    "gain": -1e-05,
+    "erreur_type": 7e-05,
+    "erreur_type_par_match": 7e-05,
+    "erreur_type_par_semaine": 6e-05,
     "semaines": 124,
-    "erreurs_types": -0.41,
+    "erreurs_types": -0.15,
     "log_loss_temoin": 0.60338,
-    "log_loss": 0.60343,
-    "gain_brier": -2.7e-05
+    "log_loss": 0.60339,
+    "gain_brier": -8e-06
    },
    "sens_inverse": {
     "parametres_appris_2023_2026": {
-     "service_retour": 0.1594,
-     "mcp_premier_coup_ecart": -0.0744,
-     "mcp_retour_ecart": 0.1699,
-     "mcp_duel_ecart": -0.1161,
-     "mcp_echanges_ecart": -0.2447
+     "service_retour": 0.1704,
+     "mcp_premier_coup_ecart": 0.0046,
+     "mcp_retour_ecart": 0.0,
+     "mcp_duel_ecart": 0.0,
+     "mcp_echanges_ecart": 0.0
     },
     "converge": true,
     "gain_sur_2018_2022": {
      "matchs": 10262,
-     "gain": -0.00046,
-     "erreur_type": 0.00034,
-     "erreur_type_par_match": 0.00031,
-     "erreur_type_par_semaine": 0.00034,
+     "gain": 1e-05,
+     "erreur_type": 2e-05,
+     "erreur_type_par_match": 1e-05,
+     "erreur_type_par_semaine": 2e-05,
      "semaines": 168,
-     "erreurs_types": -1.35,
+     "erreurs_types": 0.59,
      "log_loss_temoin": 0.60413,
-     "log_loss": 0.60459,
-     "gain_brier": -0.000185
+     "log_loss": 0.60412,
+     "gain_brier": 5e-06
     }
    },
    "retenu": false,
    "raisons": [
     "gain jugé sous 0,001",
-    "gain jugé à 2 erreurs types ou moins",
-    "pas de gain dans l'autre sens"
+    "gain jugé à 2 erreurs types ou moins"
    ],
    "matchs_juges": 8721,
    "log_loss_base_2023_2026": 0.60469,
    "information_temoin_sans_simulation": {
     "parametres_appris_2018_2022": {
-     "mcp_premier_coup_ecart": -0.0162,
-     "mcp_retour_ecart": 0.0714,
-     "mcp_duel_ecart": 0.0058,
-     "mcp_echanges_ecart": -0.0965
+     "mcp_premier_coup_ecart": 0.0057,
+     "mcp_retour_ecart": 0.0,
+     "mcp_duel_ecart": 0.0,
+     "mcp_echanges_ecart": 0.0
     },
     "matchs": 8721,
-    "gain": 0.00033,
-    "erreur_type": 0.00013,
-    "sens_inverse_gain": -0.00031,
+    "gain": -1e-05,
+    "erreur_type": 2e-05,
+    "sens_inverse_gain": -2e-05,
     "ne_decide_rien": true
    }
   },
@@ -203,54 +211,54 @@
     "service_retour": 0.0216
    },
    "parametres_appris_2018_2022": {
-    "service_retour": 0.0163,
-    "mcp_premier_coup_ecart": 0.0981,
-    "mcp_retour_ecart": 0.0253,
-    "mcp_duel_ecart": -0.2447,
-    "mcp_echanges_ecart": 0.0084
+    "service_retour": 0.0174,
+    "mcp_premier_coup_ecart": 0.0878,
+    "mcp_retour_ecart": 0.0,
+    "mcp_duel_ecart": 0.0,
+    "mcp_echanges_ecart": 0.0
    },
    "parametres_standardises": {
-    "service_retour": 0.0106,
-    "mcp_premier_coup_ecart": 0.0495,
-    "mcp_retour_ecart": 0.0121,
-    "mcp_duel_ecart": -0.0516,
-    "mcp_echanges_ecart": 0.0041
+    "service_retour": 0.0113,
+    "mcp_premier_coup_ecart": 0.0443,
+    "mcp_retour_ecart": 0.0,
+    "mcp_duel_ecart": 0.0,
+    "mcp_echanges_ecart": 0.0
    },
    "converge": true,
    "matchs_appris": 8770,
-   "gain_dans_l_apprentissage": 0.00041,
+   "gain_dans_l_apprentissage": 0.00021,
    "jugement_2023_2026": {
     "matchs": 7989,
-    "gain": 8e-05,
-    "erreur_type": 0.00035,
-    "erreur_type_par_match": 0.00033,
-    "erreur_type_par_semaine": 0.00035,
+    "gain": 0.00012,
+    "erreur_type": 0.00025,
+    "erreur_type_par_match": 0.00024,
+    "erreur_type_par_semaine": 0.00025,
     "semaines": 123,
-    "erreurs_types": 0.24,
+    "erreurs_types": 0.5,
     "log_loss_temoin": 0.60136,
-    "log_loss": 0.60128,
-    "gain_brier": 3.5e-05
+    "log_loss": 0.60124,
+    "gain_brier": 5e-05
    },
    "sens_inverse": {
     "parametres_appris_2023_2026": {
-     "service_retour": 0.0276,
-     "mcp_premier_coup_ecart": 0.0466,
-     "mcp_retour_ecart": 0.1128,
-     "mcp_duel_ecart": -0.153,
-     "mcp_echanges_ecart": -0.109
+     "service_retour": 0.0174,
+     "mcp_premier_coup_ecart": 0.0673,
+     "mcp_retour_ecart": 0.0,
+     "mcp_duel_ecart": 0.0,
+     "mcp_echanges_ecart": 0.0
     },
     "converge": true,
     "gain_sur_2018_2022": {
      "matchs": 8770,
-     "gain": 0.00026,
-     "erreur_type": 0.00027,
-     "erreur_type_par_match": 0.00025,
-     "erreur_type_par_semaine": 0.00027,
+     "gain": 0.0002,
+     "erreur_type": 0.00018,
+     "erreur_type_par_match": 0.00017,
+     "erreur_type_par_semaine": 0.00018,
      "semaines": 160,
-     "erreurs_types": 0.97,
+     "erreurs_types": 1.08,
      "log_loss_temoin": 0.60987,
-     "log_loss": 0.60962,
-     "gain_brier": 0.00013
+     "log_loss": 0.60968,
+     "gain_brier": 0.000106
     }
    },
    "retenu": false,
@@ -262,18 +270,18 @@
    "log_loss_base_2023_2026": 0.60137,
    "information_temoin_sans_simulation": {
     "parametres_appris_2018_2022": {
-     "mcp_premier_coup_ecart": 0.1025,
-     "mcp_retour_ecart": 0.0218,
-     "mcp_duel_ecart": -0.2458,
-     "mcp_echanges_ecart": 0.0155
+     "mcp_premier_coup_ecart": 0.089,
+     "mcp_retour_ecart": 0.0,
+     "mcp_duel_ecart": 0.0,
+     "mcp_echanges_ecart": 0.0
     },
     "matchs": 7989,
-    "gain": 7e-05,
-    "erreur_type": 0.00035,
-    "sens_inverse_gain": 0.00027,
+    "gain": 0.00011,
+    "erreur_type": 0.00025,
+    "sens_inverse_gain": 0.0002,
     "ne_decide_rien": true
    }
   }
  },
- "verdict": "rien de retenu : le Match Charting ne passe la règle ni sur l'ATP seul ni sur la WTA seule ; l'algo ne change pas"
+ "verdict": "rien de retenu : le Match Charting ne passe la règle ni sur l'ATP seul ni sur la WTA seule ; l'algo ne change pas — ÉTUDE INCOMPLÈTE : 3 variable(s) sur 4 sans donnée dans le dossier fourni (mcp_retour_ecart, mcp_duel_ecart, mcp_echanges_ecart) ; seules les autres ont été réellement testées, la question reste ouverte pour celles-ci"
 }
