@@ -23,7 +23,7 @@ def test_version_libre_match_commence_le_pourcentage_seulement():
     out = SL.libre(site, NOW)
     assert out['matchs'][0]['sets'] == {'2-0': 0.4}                        # le match du jour reste complet
     assert out['matchs'][1] == {'uid': 'cd', 'debut': '2026-11-23T12:00', 'home': 'C', 'verrou': True, 'p_home': 0.7}
-    assert out['matchs'][2] == {'uid': 'x', 'debut': '2026-11-23T21:00', 'home': 'X', 'verrou': True}   # à venir : rien
+    assert out['matchs'][2] == {'uid': 'x', 'debut': '2026-11-23T21:00', 'home': 'X', 'verrou': True, 'p_home': 0.5}   # 695 : à venir, le % seul
     assert 'apercu_plus' not in out
 
 

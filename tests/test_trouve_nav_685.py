@@ -40,7 +40,7 @@ def test_trouve_criteres_sans_pari():
     for mot in ('marché', 'Pinnacle', 'value', 'combiné', 'cote', 'odds', 'pari '):
         assert mot not in b.replace('aucun conseil de pari', '').replace('no betting advice', ''), mot
     # rien n'est lu d'un match verrouillé au-delà de l'affiche (circuit, date, surface, salle)
-    assert "ouverts = pool.filter(m => !m.verrou && m.p_home != null)" in b and 'ouverts.map(m => [m, trAlgoTest(m)])' in b
+    assert "ouverts = pool.filter(m => m.p_home != null && (!m.verrou || !TR.crit.size))" in b and 'ouverts.map(m => [m, trAlgoTest(m)])' in b
     assert 'id="trouve"' in P and 'brancherTrouve(); rendTrouve();' in P
 
 
