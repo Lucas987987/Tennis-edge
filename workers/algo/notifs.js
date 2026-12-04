@@ -163,7 +163,7 @@ export const TXT = {
     off: (L) => L.join(' · ') + '. Le % de l\'algo est ouvert à tous.',
     off_ligne: (m, h) => `${m.home} – ${m.away} à ${h}`, essai: 'Test réussi : les notifications arrivent bien.',
     matin_t: '⭐ Tes favoris jouent aujourd\'hui', matin: (L) => L.join(' · ') + '. Le pronostic de l\'algo est en ligne.',
-    ligne: (j, h, adv) => `${j} à ${h} contre ${adv}`,
+    ligne: (j, h, adv, p) => `${j} à ${h} contre ${adv}${p != null ? ` (algo : ${p} %)` : ''}`,   // 686 : + le % de l'algo
     debut: (m) => `C'est parti : ${m.home} – ${m.away}`, debut_t: '▶️ Début du match',
     brk_t: (j) => `🎾 Break de ${j}`, brk: (j, sc, s) => `${sc} dans le ${s === 1 ? '1er' : s + 'e'} set`,
     set_t: (j, s) => `Set ${s} pour ${j}`, set: (sc) => `Sets : ${sc}`,
@@ -177,7 +177,7 @@ export const TXT = {
     off: (L) => L.join(' · ') + ". The algo's % is open to everyone.",
     off_ligne: (m, h) => `${m.home} – ${m.away} at ${h}`, essai: 'Test passed: notifications arrive.',
     matin_t: '⭐ Your favourites play today', matin: (L) => L.join(' · ') + '. The algo\'s forecast is online.',
-    ligne: (j, h, adv) => `${j} at ${h} vs ${adv}`,
+    ligne: (j, h, adv, p) => `${j} at ${h} vs ${adv}${p != null ? ` (algo: ${p}%)` : ''}`,
     debut: (m) => `Under way: ${m.home} – ${m.away}`, debut_t: '▶️ Match started',
     brk_t: (j) => `🎾 Break for ${j}`, brk: (j, sc, s) => `${sc} in set ${s}`,
     set_t: (j, s) => `Set ${s} to ${j}`, set: (sc) => `Sets: ${sc}`,
@@ -401,7 +401,9 @@ export async function notifsMatin(env, maintenant = Date.now()) {
     for (const m of aVenir.sort((a, b) => t0(a) - t0(b))) {
       const fj = (e.j || []).includes(m.home) ? m.home : (e.j || []).includes(m.away) ? m.away : (e.m || []).includes(m.uid) ? m.home : null;
       if (!fj) continue;
-      L.push(T.ligne(fj, heureParis(m.debut_utc || t0(m), e.lang), fj === m.home ? m.away : m.home));
+      // 686 (Lucas : « alertes sur les joueurs suivis ») : le % de l'algo pour le joueur suivi, dès le message du matin (abonnés Plus)
+      const pf = typeof m.p_home === 'number' ? Math.round(100 * (fj === m.home ? m.p_home : 1 - m.p_home)) : null;
+      L.push(T.ligne(fj, heureParis(m.debut_utc || t0(m), e.lang), fj === m.home ? m.away : m.home, pf));
     }
     if (L.length) envois.push({ id, msg: { titre: T.matin_t, texte: T.matin(L.slice(0, 6)) + (L.length > 6 ? ` (+${L.length - 6})` : ''), url: '/', tag: 'gsa-matin' } });
   }

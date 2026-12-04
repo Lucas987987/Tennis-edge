@@ -163,7 +163,36 @@ export function mailEssai(u, jours, site, lang = 'fr') {
 // cours. Cron horaire : prévient entre FIN_OFFERT_H et 1 h avant la fin.
 export const FIN_OFFERT_H = 24;
 const euros = (x, fr) => fr ? `${Number(x).toFixed(2).replace('.', ',')} €` : `€${Number(x).toFixed(2)}`;
-export function mailFinOffert(u, site, carte, lang = 'fr') {
+// 04/12/2026 (paquet 686, Lucas : « un e-mail à la fin de l'essai avec le bilan de son essai ») — ce que l'algo a fait
+// PENDANT l'accès offert : matchs terminés depuis son ouverture (bilan après match du site : pronostic figé au début du
+// match, résultat), vainqueurs trouvés, la part quand l'algo était sûr à 70 % ou plus, et un exemple (ATP ou WTA de
+// préférence). Tout est déjà public dans le bilan du site. Rien si moins de 10 matchs jugés. Aucune cote.
+export const ESSAI_BILAN_MIN = 10;
+export function bilanEssai(siteP, depuis, jusqua) {
+  const A = (siteP && siteP.apres_match) || {}, J = [];
+  for (const x of Object.values(A)) {
+    const t = Date.parse(x && x.debut), p = x && x.prevu && x.prevu.p_home, g = x && x.reel && x.reel.gagnant;
+    if (!Number.isFinite(t) || t < depuis || t > jusqua || typeof p !== 'number' || p === 0.5 || (g !== 'home' && g !== 'away')) continue;
+    J.push({ x, p, juste: (p > 0.5) === (g === 'home'), sur: Math.max(p, 1 - p) });
+  }
+  if (J.length < ESSAI_BILAN_MIN) return null;
+  const S = J.filter((j) => j.sur >= 0.7), bons = J.filter((j) => j.juste);
+  const ex = bons.filter((j) => ['ATP', 'WTA'].includes(j.x.circuit)).sort((a, b) => b.sur - a.sur)[0] || bons.sort((a, b) => b.sur - a.sur)[0] || null;
+  return { n: J.length, ok: bons.length, sur_n: S.length, sur_ok: S.filter((j) => j.juste).length,
+    exemple: ex ? { gagnant: ex.p > 0.5 ? ex.x.home : ex.x.away, perdant: ex.p > 0.5 ? ex.x.away : ex.x.home, pct: Math.round(100 * ex.sur), score: (ex.x.reel || {}).score || '' } : null };
+}
+function lignesBilanEssai(B, essai, fr) {
+  if (!B) return [];
+  const pct = Math.round(100 * B.ok / B.n);
+  const L = [fr ? `${essai ? 'Pendant ton essai' : 'Ces derniers jours'}, l'algo a jugé ${B.n} matchs terminés et trouvé ${B.ok} vainqueurs (${pct} %).`
+    : `${essai ? 'During your trial' : 'Over the last few days'}, the algo called ${B.n} finished matches and found ${B.ok} winners (${pct}%).`];
+  if (B.sur_n >= 5) L.push(fr ? `Quand il était sûr à 70 % ou plus : ${B.sur_ok} sur ${B.sur_n}.` : `When it was 70% sure or more: ${B.sur_ok} out of ${B.sur_n}.`);
+  if (B.exemple) L.push(fr ? `Par exemple : ${B.exemple.gagnant} donné gagnant à ${B.exemple.pct} % contre ${B.exemple.perdant}${B.exemple.score ? `, victoire ${B.exemple.score}` : ''}.`
+    : `For example: ${B.exemple.gagnant} given a ${B.exemple.pct}% chance against ${B.exemple.perdant}${B.exemple.score ? `, won ${B.exemple.score}` : ''}.`);
+  L.push(fr ? 'Défaites comprises : tout est publié avant le match, dans le bilan du site.' : 'Misses included: everything is published before the match, in the site’s record.');
+  return L;
+}
+export function mailFinOffert(u, site, carte, lang = 'fr', bilan = null) {
   const fr = lang !== 'en', s_ = String(site || 'https://gamesetalgo.com').replace(/\/+$/, '');
   const fin = new Date((u.acces || {}).jusqu_au || Date.now());
   const quand = fin.toLocaleString(fr ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
@@ -182,10 +211,12 @@ export function mailFinOffert(u, site, carte, lang = 'fr') {
     : (fr ? 'Paiement par virement, accès ouvert dès réception.' : 'Bank transfer, access opens on receipt.');
   const parr = u.parrain_code ? (fr ? `Pas encore décidé ? Partage ton lien : chaque ami qui s'inscrit vous offre une semaine de Plus, à toi et à lui. ${s_}/?parrain=${u.parrain_code}`
     : `Not sure yet? Share your link: each friend who signs up gets you both a week of Plus. ${s_}/?parrain=${u.parrain_code}`) : '';
-  const corps = MAIL_P(ESC(intro)) + MAIL_P(ESC(fr ? 'Avec Plus, tu gardes :' : 'With Plus, you keep:')) + MAIL_LISTE(perd.map(ESC)) + vedette + MAIL_P(ESC(pay));
+  const BL = lignesBilanEssai(bilan, !!u.essai_le, fr);   // 686
+  const corps = MAIL_P(ESC(intro)) + (BL.length ? MAIL_P(`<b>${ESC(BL[0])}</b>`) + BL.slice(1).map((x) => MAIL_P(ESC(x))).join('') : '')
+    + MAIL_P(ESC(fr ? 'Avec Plus, tu gardes :' : 'With Plus, you keep:')) + MAIL_LISTE(perd.map(ESC)) + vedette + MAIL_P(ESC(pay));
   return { sujet: titre, html: cadreMail({ lang: fr ? 'fr' : 'en', surtitre: fr ? 'Fin de ton accès offert' : 'Free access ending', titre, corps,
     bouton: { lib: fr ? 'Garder mon accès Plus' : 'Keep my Plus access', url: `${s_}/#plus` }, pied: [ESC(parr), ESC(fr ? "Ce site ne donne aucun conseil de pari." : 'This site gives no betting advice.')].filter(Boolean), site: s_ }),
-    texte: [intro, ...perd, `${euros(prix, fr)}`, pay, `${s_}/#plus`, parr].filter(Boolean).join('\n') };
+    texte: [intro, ...BL, ...perd, `${euros(prix, fr)}`, pay, `${s_}/#plus`, parr].filter(Boolean).join('\n') };
 }
 // 01/12/2026 (paquet 621, Lucas : « le parrainage visible ») — e-mail de BIENVENUE à la confirmation de l'adresse : l'accès
 // offert s'il y en a un (et jusqu'à quand), ce que Plus ouvre, l'Arena, et le lien de parrainage (une semaine chacun).
@@ -207,8 +238,13 @@ export function mailBienvenue(u, site, lang = 'fr') {
     texte: [intro, ...plus, arena, parr, lien, `${s_}/`].filter(Boolean).join('\n') };
 }
 export async function finsOffert(env, maintenant = Date.now()) {
-  let n = 0, curseur;
+  let n = 0, curseur, siteP;
   const carte = carteActive(env);
+  const bilanDe = async (u, a) => {                              // 686 : site_plus.json lu une seule fois, au premier besoin
+    if (siteP === undefined) { try { const o = await env.COFFRE.get('site/algo/site_plus.json'); siteP = o ? JSON.parse(await o.text()) : null; } catch (e) { siteP = null; } }
+    const ouvert = Date.parse(u.essai_le || '') || Date.parse(a.depuis || '') || (maintenant - 72 * 3600e3);
+    try { return bilanEssai(siteP, Math.max(ouvert, maintenant - 10 * 86400e3), maintenant); } catch (e) { return null; }
+  };
   do {
     const l = await env.COFFRE.list({ prefix: 'comptes/u/', cursor: curseur, limit: 1000 });
     for (const o of l.objects || []) {
@@ -218,7 +254,7 @@ export async function finsOffert(env, maintenant = Date.now()) {
       const reste = Date.parse(a.jusqu_au) - maintenant;
       if (!(reste > 3600e3 && reste <= FIN_OFFERT_H * 3600e3) || u.fin_offert_mail === a.jusqu_au) continue;
       let ok = false;
-      try { ok = !!(await envoyerMail(env, u.email, mailFinOffert(u, env.SITE_URL, carte, u.lang))).ok; } catch (e) { ok = false; }
+      try { ok = !!(await envoyerMail(env, u.email, mailFinOffert(u, env.SITE_URL, carte, u.lang, await bilanDe(u, a)))).ok; } catch (e) { ok = false; }
       if (!ok) continue;                                         // quota ou Brevo : réessayé à l'heure suivante
       u.fin_offert_mail = a.jusqu_au;
       u.historique = [...(u.historique || []).slice(-19), { le: new Date(maintenant).toISOString(), mail: 'fin d’accès offert' }];

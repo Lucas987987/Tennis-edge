@@ -333,6 +333,10 @@ svg.curve{width:100%;height:auto;display:block}
 .plus li{margin:4px 0}
 .plus .soon{display:inline-block;margin-top:12px}
 .plus .pay-modes[hidden]{display:none}
+/* 686 : Hier, l'algo… */
+.hier{margin:0 0 18px;padding:12px 16px;border:1px solid var(--line2);border-radius:16px;background:rgba(var(--wv),.03)}
+.hier p{margin:0}.hier .hier-t{font-size:1rem}.hier .hier-l{margin-top:6px;font-size:.92rem}.hier .hier-p{margin-top:8px;font-size:.9rem;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hier .hier-p a{color:var(--p1);font-weight:600;text-decoration:none}
 /* 685 : Trouve-moi des matchs */
 .trouve{margin:6px 0 14px;border:1px solid var(--line2);border-radius:16px;background:rgba(var(--wv),.03)}
 .trouve>summary{cursor:pointer;padding:12px 16px;font-family:var(--cond);font-weight:700;font-size:1.1rem;list-style:none}.trouve>summary::-webkit-details-marker{display:none}
@@ -986,6 +990,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   </div>
 
   <a class="atouts-band" id="atouts-band" href="apropos.html"><span>🎬 <b>Le scénario complet</b> de chaque match</span><span>🎾 <b>20 000</b> simulations par match</span><span>🔒 Publié avant le match, jamais retouché</span></a>
+  <div class="hier" id="hier" hidden aria-live="polite"></div>   <!-- 686 : « Hier, l'algo… » (rendHier) -->
   <section id="mdj" aria-labelledby="mdj-h" style="margin-top:0">
     <h2 id="mdj-h" data-t="mdj_titre">Le match du jour</h2>
     <p class="sub" id="mdj-sous" data-t="mdj_sous">Choisi par une règle fixe : la plus grosse affiche ATP/WTA du jour (somme des Elo), jamais selon la confiance de l'algo.</p>
@@ -5333,6 +5338,60 @@ function rendOffert(){
     <small style="color:var(--dim)">${esc(t('mdj_offert'))}</small><br><b>${esc(m.home)} – ${esc(m.away)}</b> <small style="color:var(--dim)">· ${esc(m.tournoi || '')} · ${esc(heure(m.debut))}</small> <span aria-hidden="true">→</span></button>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-offert]'); if (!b) return; e.preventDefault(); stat('offert2'); ouvrirMatch(b.dataset.offert); });
+// 04/12/2026 (paquet 686, Lucas : « 1-4 ») — « HIER, L'ALGO… » en haut de l'accueil : le résultat de la dernière journée
+// terminée (bilan après match : pronostic figé au début du match, résultat), le pronostic le plus sûr confirmé et la plus
+// grosse erreur, dite franchement. Même règle que le bilan public (rien n'est trié). Un post X tout prêt pour l'admin.
+const MODE_IMAGE_TOT = (() => { try { const q = new URLSearchParams(location.search); return !!(q.get('semaine') || q.get('bilan') || q.get('projections') || q.get('carte') || q.get('video')); } catch (e) { return false; } })();
+const jourParis = s => { try { return new Date(s).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }); } catch (e) { return String(s).slice(0, 10); } };
+function journeeAlgo(){
+  const A = (D && D.apres_match) || {}, P = {}, auj = jourParis(new Date());
+  (D.matchs || []).forEach(m => { if (typeof m.p_home === 'number') P[m.uid] = m.p_home; });
+  const parJour = {};
+  for (const x of Object.values(A)) {
+    const g = x && x.reel && x.reel.gagnant, p = x && x.prevu && typeof x.prevu.p_home === 'number' ? x.prevu.p_home : P[x && x.uid];
+    if (!x || !x.debut || (g !== 'home' && g !== 'away') || typeof p !== 'number' || p === .5) continue;
+    const j = jourParis(utc(x.debut)); if (j >= auj) continue;
+    (parJour[j] = parJour[j] || []).push({ x, p, sur: Math.max(p, 1 - p), juste: (p > .5) === (g === 'home') });
+  }
+  const jours = Object.keys(parJour).filter(j => parJour[j].length >= 8).sort();
+  if (!jours.length) return null;
+  const j = jours[jours.length - 1], J = parJour[j], ok = J.filter(y => y.juste), ko = J.filter(y => !y.juste);
+  const pref = L_ => L_.filter(y => ['ATP', 'WTA'].includes(y.x.circuit)).sort((a, b) => b.sur - a.sur)[0] || L_.slice().sort((a, b) => b.sur - a.sur)[0] || null;
+  const hier = new Date(); hier.setDate(hier.getDate() - 1);
+  return { jour: j, estHier: j === jourParis(hier), n: J.length, ok: ok.length, bon: pref(ok), erreur: ko.slice().sort((a, b) => b.sur - a.sur)[0] || null };
+}
+function texteJournee(H, x){
+  const fr = L === 'fr', quand = H.estHier ? (fr ? 'Hier' : 'Yesterday') : new Date(H.jour + 'T12:00:00Z').toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
+  const Q_ = quand.charAt(0).toUpperCase() + quand.slice(1), pct = Math.round(100 * H.ok / H.n);
+  // le score se lit du côté du vainqueur réel (« 6-4 7-5 », pas « 4-6 5-7 »)
+  const sc = y => { const r = y.x.reel || {}, t_ = String(r.score || ''); if (!t_ || r.gagnant !== 'away') return t_;
+    return t_.split(' ').map(z => { const k = /^(\d+)-(\d+)(.*)$/.exec(z); return k ? `${k[2]}-${k[1]}${k[3]}` : z; }).join(' '); };
+  const nomG = y => y.p > .5 ? y.x.home : y.x.away, nomP = y => y.p > .5 ? y.x.away : y.x.home;
+  const titre = fr ? `${Q_}, l’algo a trouvé ${H.ok} vainqueurs sur ${H.n} (${pct} %)` : `${Q_}, the algo found ${H.ok} winners out of ${H.n} (${pct}%)`;
+  const bon = H.bon ? (fr ? `Vu juste : ${nomG(H.bon)} donné${H.bon.x.circuit === 'WTA' ? 'e' : ''} à ${pc0(H.bon.sur)} contre ${nomP(H.bon)}${sc(H.bon) ? `, victoire ${sc(H.bon)}` : ''}`
+    : `Called it: ${nomG(H.bon)} at ${pc0(H.bon.sur)} vs ${nomP(H.bon)}${sc(H.bon) ? `, won ${sc(H.bon)}` : ''}`) : '';
+  const err = H.erreur ? (fr ? `Plus grosse erreur : ${nomG(H.erreur)} donné${H.erreur.x.circuit === 'WTA' ? 'e' : ''} à ${pc0(H.erreur.sur)}, battu${H.erreur.x.circuit === 'WTA' ? 'e' : ''} par ${nomP(H.erreur)}${sc(H.erreur) ? ` ${sc(H.erreur)}` : ''}`
+    : `Biggest miss: ${nomG(H.erreur)} at ${pc0(H.erreur.sur)}, beaten by ${nomP(H.erreur)}${sc(H.erreur) ? ` ${sc(H.erreur)}` : ''}`) : '';
+  if (x) return [`📅 ${titre}.`, bon ? `✅ ${bon}` : '', err ? `❌ ${err}` : '', '', fr ? 'Tout est publié avant le match, défaites comprises.' : 'Everything is published before the match, misses included.',
+    '👉 gamesetalgo.com/?source=x', '#GameSetAlgo #Tennis'].filter((l, i) => l || i === 3).join('\n');
+  return { titre, bon, err };
+}
+function rendHier(){
+  const z = document.getElementById('hier'); if (!z) return;
+  let H = null; try { H = D ? journeeAlgo() : null; } catch (e) { H = null; }
+  if (!H || MODE_IMAGE_TOT) { z.hidden = true; return; }
+  const fr = L === 'fr', T_ = texteJournee(H);
+  z.hidden = false;
+  z.innerHTML = `<p class="hier-t">📅 <b>${esc(T_.titre)}</b></p>${T_.bon ? `<p class="hier-l ok">✅ ${esc(T_.bon)}</p>` : ''}${T_.err ? `<p class="hier-l ko">❌ ${esc(T_.err)}</p>` : ''}
+    <p class="hier-p"><a href="#bilan-h" data-hier>${esc(fr ? 'Défaites comprises · tout le bilan →' : 'Misses included · full record →')}</a>${ADMIN ? ` <button type="button" class="btn" data-hier-x>📝 ${esc(fr ? 'Post X · hier' : 'X post · yesterday')}</button>` : ''}</p>`;
+  if (!z.dataset.ok) { z.dataset.ok = '1';
+    z.addEventListener('click', e => {
+      if (e.target.closest('[data-hier]')) { stat('hier'); return; }
+      const b = e.target.closest('[data-hier-x]'); if (!b) return;
+      const H2 = journeeAlgo(); if (!H2) return; const tx_ = texteJournee(H2, true);
+      (navigator.clipboard ? navigator.clipboard.writeText(tx_) : Promise.reject()).then(() => { b.textContent = '✓ ' + (L === 'fr' ? 'copié' : 'copied'); }).catch(() => prompt('Post X', tx_));
+    }); }
+}
 // 04/12/2026 (paquet 685, Lucas : « un générateur qui chercherait les matchs d'après des informations que l'utilisateur
 // rentre » ; « fais tout avec les critères que tu proposes ») — TROUVE-MOI DES MATCHS. Ce n'est PAS un générateur de
 // combinés : aucune cote, aucun pari, aucun « value ». Le visiteur choisit des critères, la liste des matchs à venir est
@@ -10484,7 +10543,7 @@ function chargerPlus(){                                              // paquet 3
     if (p && p.apres_match && D.apres_match) p.apres_match = Object.assign({}, D.apres_match, p.apres_match);
     Object.assign(D, p); delete D._plus;
     rendBilan(); rendJournal(); rendSuivi(); rendCalib(); rendPlus(); rendAtouts(); rendPreuve();
-    rendListe(); majBoutonTop();                                   // 596 : badges « top 30 % » (seuil du bilan) ; 603 : bouton
+    rendListe(); majBoutonTop(); try { rendHier(); } catch (e) { /* 686 */ }                                   // 596 : badges « top 30 % » (seuil du bilan) ; 603 : bouton
   }).catch(() => {});
 }
 // 25/11/2026 (paquet 442, Lucas : « mettre en avant notre savoir-faire, nos points forts, nos différenciants ») —
@@ -10534,7 +10593,7 @@ function rendPreuve(){
 }
 function rendTout(){
   rendTextes(); if (!D) return;
-  rendAtouts(); rendPreuve(); rendMdj(); rendListe(); try { brancherTrouve(); rendTrouve(); brancherNavBas(); } catch (e) { /* 685 : jamais bloquant */ } rendBilan(); rendFiabStats(); rendJournal(); rendSuivi(); rendQualite(); rendCalib(); rendDefaites();
+  rendAtouts(); rendPreuve(); rendMdj(); rendListe(); try { brancherTrouve(); rendTrouve(); brancherNavBas(); rendHier(); } catch (e) { /* 685 : jamais bloquant */ } rendBilan(); rendFiabStats(); rendJournal(); rendSuivi(); rendQualite(); rendCalib(); rendDefaites();
   document.getElementById('maj').textContent = t('maj', D.pronostics_du || D.genere_le);
 }
 document.querySelectorAll('.seg button[data-lang]').forEach(b=>b.addEventListener('click',()=>{
