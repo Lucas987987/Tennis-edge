@@ -3302,7 +3302,7 @@ function postX(m, court_){
         `🎯 ${H} ${pct(p)} – ${pct(1-p)} ${A}`];
       if (principal) l.push(`📊 Scénario principal : ${vainqDe(principal[0])} ${setsTxt(principal[0])} (${pct(principal[1])})`);
       if (k.set_decisif != null) l.push(`⚖️ Set décisif : ${pct(k.set_decisif)}`);
-      l.push('👉 gamesetalgo.com', `#GameSetAlgo ${tag}`);
+      l.push('👉 gamesetalgo.com/?source=x', `#GameSetAlgo ${tag}`);
       return l.join('\n');
     }
     const L2 = [];
@@ -3333,7 +3333,7 @@ function postX(m, court_){
     L2.push(`🎥 Un scénario simulé point par point parmi les ${nf} réalisés, en vidéo.`);
     L2.push('🔬 Résultat et statistiques comparés après le match pour mesurer la fiabilité des prédictions.');
     L2.push('📊 Des probabilités calculées sans aucune cote de bookmaker.', '');
-    L2.push('👉 Le scénario complet du match : gamesetalgo.com', '');
+    L2.push('👉 Le scénario complet du match : gamesetalgo.com/?source=x', '');
     if (calculDe(m)) L2.push(`🕒 ${calculDe(m)}`, '');
     L2.push(`${tag} #GameSetAlgo #Tennis #Prediction`);
     return L2.join('\n');
@@ -3397,7 +3397,7 @@ function postResultat(m, court_){
         `🏆 ${W} gagne ${R.score}`,
         `🎯 Prévu par l'algo : ${W} ${pct(pW)} ${favGagne ? '✅' : '❌'}`];
       if (exact) l.push(`🔥 Score exact dans le top 3 de l'algo (${pct1(exact[1])})`);
-      l.push(`🧠 ${nf} simulations, sans aucune cote`, '👉 gamesetalgo.com', `#GameSetAlgo ${tag}`);
+      l.push(`🧠 ${nf} simulations, sans aucune cote`, '👉 gamesetalgo.com/?source=x', `#GameSetAlgo ${tag}`);
       return l.join('\n');
     }
     // fourchettes : feuille_fourchette (aces, breaks, premiere_pct) ou feuille_plus
@@ -3441,7 +3441,7 @@ function postResultat(m, court_){
     ST.filter(x => x.dedans === false && x.sens).forEach(x =>
       L2.push(`🔬 ${x.cle === 'aces' ? 'Les aces' : x.cle === 'breaks' ? 'Les breaks' : 'Les premières balles'} ont été ${x.sens === 'sur' ? 'surestimés' : 'sous-estimés'}.`));
     L2.push('', '📊 Chaque match permet de confronter les probabilités annoncées aux résultats réels, réussites comme erreurs.', '');
-    L2.push(`🎾 Toujours ${nf} simulations indépendantes des cotes des bookmakers !`, '', '👉 Tout le bilan, erreurs comprises : gamesetalgo.com', '', `${tag} #GameSetAlgo #Tennis #Prediction`);
+    L2.push(`🎾 Toujours ${nf} simulations indépendantes des cotes des bookmakers !`, '', '👉 Tout le bilan, erreurs comprises : gamesetalgo.com/?source=x', '', `${tag} #GameSetAlgo #Tennis #Prediction`);
     return L2.join('\n').replace(/\n{3,}/g, '\n\n');
   } finally { L = Ls; }
 }
@@ -3627,7 +3627,7 @@ function analyseComplete(m, court_){
     T.push(`🎥 Un scénario simulé point par point parmi les ${nf} réalisés, en vidéo.`);
     T.push('📊 Après le match, nous comparerons les projections aux statistiques réelles.', '');
     T.push(`🧠 ${nf} simulations indépendantes des cotes des bookmakers.`, '');
-    T.push('👉 gamesetalgo.com', '');
+    T.push('👉 gamesetalgo.com/?source=x', '');
     if (calculDe(m)) T.push(`🕒 ${calculDe(m)}`, '');
     T.push(`${tag} #GameSetAlgo #Tennis #Prediction`);
     return T.join('\n').replace(/\n{3,}/g, '\n\n');
@@ -3687,7 +3687,7 @@ function postImagesTexte(m){
     corps.push(`⚠️ ${X.out} garde ${pxPct(1 - X.pf)}`);
     if (X.dsT && X.dsT.sens === 'info') { const J = X.ds.joueurs, i = J[0].points_service_pct > J[1].points_service_pct ? 0 : 1;
       corps.push(`⚔️ ${X.N[i]} tient mieux son service`); }
-    const pied = ['', `${X.nf} simulations, sans les cotes 👇`, 'gamesetalgo.com', `${tag} #GameSetAlgo`];
+    const pied = ['', `${X.nf} simulations, sans les cotes 👇`, 'gamesetalgo.com/?source=x', `${tag} #GameSetAlgo`];
     let T = [...tete, ...corps, ...pied];
     while (pxPoidsX(T.join('\n')) > 280 && corps.length > 1) { corps.pop(); T = [...tete, ...corps, ...pied]; }
     return T.join('\n');
@@ -3900,7 +3900,7 @@ function postResultatImagesTexte(m){
     const T = [`🎾 ${X.N[0]} – ${X.N[1]} · ${X.tournoi.replace(/ Indoors$/, '')}`, `🏆 ${X.W} gagne ${scoreVainqueur(X.R.score, m).replace(/^\S+(\s\S+)*?\s(?=\d)/, '')}`, ''];
     T.push(X.juste ? `✅ Annoncé par l'algo : ${X.W} ${pxPct(X.pW)}` : `❌ L'algo donnait ${X.Lo} à ${pxPct(1 - X.pW)}`);
     if (X.exact) T.push(`🎯 Score exact dans son top 3 (${pxPct1(X.exact[1])})`);
-    T.push('', 'Prévu contre réel en images 👇', 'gamesetalgo.com', `${tag} #GameSetAlgo`);
+    T.push('', 'Prévu contre réel en images 👇', 'gamesetalgo.com/?source=x', `${tag} #GameSetAlgo`);
     return T.join('\n');
   } finally { L = Ls; }
 }
@@ -4028,7 +4028,7 @@ function postLive(m, court_){
       `${d > 0 ? '📈' : d < 0 ? '📉' : '➡️'} Avant le match : ${pxPct(X.pAvant)}${d ? ` (${d > 0 ? '+' : '−'}${Math.abs(d)} pts)` : ''}`];
     if (X.mom) corps.push(`⚡ ${momentTexte(X)}`);
     if (!court_) X.ST.forEach(([lib, v, f]) => corps.push(`▪️ ${lib} : ${X.N[0]} ${f(v[0])} · ${X.N[1]} ${f(v[1])}`));
-    const pied = ['', court_ ? '👇 Point par point sur gamesetalgo.com' : 'La courbe du match en image 👇\ngamesetalgo.com', `${tag} #GameSetAlgo`];
+    const pied = ['', court_ ? '👇 Point par point sur gamesetalgo.com/?source=x' : 'La courbe du match en image 👇\ngamesetalgo.com/?source=x', `${tag} #GameSetAlgo`];
     let T = [...tete, ...corps, ...pied];
     if (court_) while (pxPoidsX(T.join('\n')) > 280 && corps.length > 1) { corps.pop(); T = [...tete, ...corps, ...pied]; }
     return T.join('\n');
@@ -5175,7 +5175,8 @@ function traiterSuivre(){
 }
 function lienMatch(m){
   const page = ['ATP', 'WTA', 'CH'].includes(m.circuit) && /^[a-z0-9_-]{5,140}$/.test(String(m.uid || ''));
-  return 'https://gamesetalgo.com' + (page ? (L === 'en' ? '/en' : '') + '/match/' + m.uid : (L === 'en' ? '/?lang=en' : '/') + '#match=' + encodeURIComponent(m.uid));
+  // 684 : ?source=partage — les applis de messagerie ne disent pas d'où vient la visite ; le lien, lui, le dit
+  return 'https://gamesetalgo.com' + (page ? (L === 'en' ? '/en' : '') + '/match/' + m.uid + '?source=partage' : (L === 'en' ? '/?lang=en&source=partage' : '/?source=partage') + '#match=' + encodeURIComponent(m.uid));
 }
 async function partagerMatch(m, b){
   const url = lienMatch(m), titre = t('partage_texte', m.home, m.away);
@@ -5531,12 +5532,17 @@ function statFiche(uid, verrou){ if (!STAT || !uid || STAT.dernierFiche === uid)
 function vitesseAccueil(){
   try { const ms = performance.now(); stat(ms < 1500 ? 'vitesse_rapide' : ms < 3000 ? 'vitesse_moyenne' : ms < 6000 ? 'vitesse_lente' : 'vitesse_tres_lente'); } catch(e) { /* rien */ }
 }
+// 684 (Lucas : « 87 % en direct, ce sont des personnes qui ont mis le site en application ? ») — la provenance marquée
+// dans le lien (?source=…) : l'appli installée s'ouvre sur ?source=appli (manifest), les liens « Partager » portent
+// ?source=partage, les posts X ?source=x. Lu une fois à l'ouverture ; un mot court seulement.
+const SOURCE_LIEN = (() => { try { const v = (new URLSearchParams(location.search).get('source') || '').toLowerCase(); return /^[a-z0-9-]{1,20}$/.test(v) ? v : ''; } catch (e) { return ''; } })();
 function statEnvoyer(balise){
   if (!/(^|\.)gamesetalgo\.com$/.test(location.hostname)) return;
   if (!STAT.h) return;                                               // 536 : rien n'est envoyé avant un signe humain
   if (!Object.keys(STAT.e).length && !Object.keys(STAT.f).length && !STAT.m) return;
   const b = { e: STAT.e, f: STAT.f, m: STAT.m, l: L, h: 1 };
-  if (!STAT.envoye) { try { const d = document.referrer ? new URL(document.referrer).hostname : ''; if (d && d !== location.hostname) b.r = d; } catch(e) { /* rien */ } }
+  if (!STAT.envoye) { try { const d = document.referrer ? new URL(document.referrer).hostname : ''; if (d && d !== location.hostname) b.r = d; } catch(e) { /* rien */ }
+    if (SOURCE_LIEN) b.s = SOURCE_LIEN; }   // 684 : appli installée (?source=appli), lien partagé, lien des posts X
   STAT.e = {}; STAT.f = {}; STAT.m = 0; STAT.envoye = true;
   const corps = JSON.stringify(b);
   try { if (balise && navigator.sendBeacon && navigator.sendBeacon('/stats/evt', new Blob([corps], { type: 'application/json' }))) return; } catch(e) { /* repli */ }
