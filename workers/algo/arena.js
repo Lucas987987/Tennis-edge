@@ -374,6 +374,43 @@ async function inscrit(env, u, pseudo) {
   try { await telegramSite(env, `🏟️ Game Set Algo · nouveau joueur dans l'Arena : ${pseudo} (${masquer(u.email)})${abonne(u) ? ' · abonné Plus' : ''} · ${n} joueur${n > 1 ? 's' : ''} en tout`); } catch (e) { /* idem */ }
 }
 
+// 04/12/2026 (paquet 696, Lucas : « on garde la public + privée ») — LIGUES PRIVÉES, sur le modèle des jeux entre amis :
+// un joueur crée une ligue (un nom), reçoit un code de 6 caractères et un lien /arena?ligue=<code> à partager. Les
+// membres voient le classement du mois de LEUR ligue (pseudo et scores, jamais les choix), avec l'algo en face ; le
+// classement public, son seuil de 30 choix et son lot restent la seule référence (une ligue ne donne aucun lot).
+// Le classement d'une ligue se lit dans le classement du mois déjà calculé (arena/classement.json, une lecture par ligue,
+// aucune lecture par membre) : rangé au nombre de bons choix du mois, puis au %, puis au nombre de choix.
+// Stockage R2 : arena/ligues/<code>.json = { nom, par, cree, membres: { id: { p: pseudo, le: jour } } } ; j.ligues = [codes].
+export const CODE_LIGUE = /^[A-HJ-NP-Z2-9]{6}$/, NOM_LIGUE = /^[\p{L}\p{N} _.'’\-]{3,30}$/u, LIGUES_MAX = 5, MEMBRES_MAX = 50;
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const cleLigue = (c) => `arena/ligues/${c}.json`;
+export function nouveauCode(alea = (n) => crypto.getRandomValues(new Uint8Array(n))) {
+  return Array.from(alea(6), (x) => ALPHA[x % ALPHA.length]).join('');
+}
+export function nomLigue(x) {
+  const n = String(x || '').trim().replace(/\s+/g, ' ');
+  return NOM_LIGUE.test(n) && !/gamesetalgo|game set algo|admin/i.test(n) ? n : null;
+}
+export function classerLigue(L, c) {
+  const par = new Map([...((c && c.joueurs) || []), ...((c && c.course) || [])].map((x) => [x.id, x]));
+  const lignes = Object.entries((L && L.membres) || {}).map(([id, m]) => {
+    const x = par.get(id) || { n: 0, bons: 0, algo: 0, serie: 0 };
+    return { id, pseudo: x.pseudo || (m && m.p) || pseudoParDefaut(id), n: x.n || 0, bons: x.bons || 0, algo: x.algo || 0, serie: x.serie || 0, bat: (x.n || 0) > 0 && x.bons > x.algo };
+  }).sort((a, b) => b.bons - a.bons || (b.n ? b.bons / b.n : 0) - (a.n ? a.bons / a.n : 0) || b.n - a.n || String(a.pseudo).localeCompare(String(b.pseudo)));
+  lignes.forEach((x, i) => { x.rang = i + 1; });
+  return lignes;
+}
+async function vueLigues(env, j, c, uid) {
+  const out = [];
+  for (const code of ((j && j.ligues) || []).slice(0, LIGUES_MAX)) {
+    const L = await lireJson(env, cleLigue(code));
+    if (!L || !L.membres || !L.membres[uid]) continue;
+    out.push({ code, nom: L.nom, membres: Object.keys(L.membres).length, admin: L.par === uid,
+      joueurs: classerLigue(L, c).map(({ id, ...x }) => ({ ...x, moi: id === uid })) });       // jamais les identifiants
+  }
+  return out;
+}
+
 // --------------------------------------------------------------------------------------------- API
 export async function apiArena(req, env, url, lireTermines = null) {
   if (!env.COFFRE) return rep({ ok: false, erreur: 'ferme' }, 503);
@@ -416,13 +453,21 @@ export async function apiArena(req, env, url, lireTermines = null) {
         code: u.verifie ? u.parrain_code || null : null, aujourdhui: noterJour((j && j.choix) || {}, d.matchs, d.passes),   // 621
         rivaux: j ? await rivauxDuJour(env, j, d.matchs, d.passes) : [],
         serie: serie((j && j.choix) || {}, d.passes), inscrit: !!(j && j.cree), badges: badges(j || {}, d.passes),   // 573
-        rang: (c.joueurs.find((x) => x.id === u.id) || {}).rang || null } : null });
+        rang: (c.joueurs.find((x) => x.id === u.id) || {}).rang || null,
+        ligues: j && u.verifie ? await vueLigues(env, j, c, u.id) : [] } : null });   // 696
   }
   if (p === 'defi' && req.method === 'GET') {                             // 621 : qui me défie ? (pseudo seulement)
     const id = await idDuCode(env, url.searchParams.get('code'));
     if (!id) return rep({ ok: false, erreur: 'code' }, 404);
     const r = await lireJson(env, cleJoueur(id));
     return rep({ ok: true, pseudo: (r && r.pseudo) || pseudoParDefaut(id) });
+  }
+  if (p === 'ligue' && req.method === 'GET') {                           // 696 : l'invitation (nom, nombre de membres, créateur)
+    const code = String(url.searchParams.get('code') || '').toUpperCase();
+    const L = CODE_LIGUE.test(code) ? await lireJson(env, cleLigue(code)) : null;
+    if (!L) return rep({ ok: false, erreur: 'ligue' }, 404);
+    const par = (L.membres && L.membres[L.par]) || {};
+    return rep({ ok: true, code, nom: L.nom, membres: Object.keys(L.membres || {}).length, par: par.p || null, pleine: Object.keys(L.membres || {}).length >= MEMBRES_MAX });
   }
   if (p === 'concours_noms' && req.method === 'GET') {                   // 630 : les 128 de chaque tableau (sans aucun %)
     const C = concoursVisible(maintenant);
@@ -455,6 +500,41 @@ export async function apiArena(req, env, url, lireTermines = null) {
     try { await telegramSite(env, `⚔️ Game Set Algo · défi relevé : ${j.pseudo} contre ${(r && r.pseudo) || pseudoParDefaut(id)}`); } catch (e) { /* le jeu continue */ }
     return rep({ ok: true, rival: (r && r.pseudo) || pseudoParDefaut(id) });
   }
+  if (p === 'ligue_creer' || p === 'ligue_rejoindre' || p === 'ligue_quitter') {   // 696 : ligues privées
+    j.ligues = (j.ligues || []).filter((x) => CODE_LIGUE.test(x));
+    if (!j.pseudo) j.pseudo = pseudoParDefaut(u.id);
+    const jour = jourParis(maintenant);
+    let code = String(b.code || '').toUpperCase(), L = null;
+    if (p === 'ligue_creer') {
+      const nom = nomLigue(b.nom);
+      if (!nom) return rep({ ok: false, erreur: 'nom_ligue' }, 400);
+      if (j.ligues.length >= LIGUES_MAX) return rep({ ok: false, erreur: 'ligues_max' }, 409);
+      code = null;
+      for (let i = 0; i < 6 && !code; i++) { const k = nouveauCode(); if (!(await lireJson(env, cleLigue(k)))) code = k; }
+      if (!code) return rep({ ok: false, erreur: 'defaut' }, 503);
+      L = { nom, par: u.id, cree: new Date(maintenant).toISOString(), membres: { [u.id]: { p: j.pseudo, le: jour } } };
+    } else {
+      if (!CODE_LIGUE.test(code)) return rep({ ok: false, erreur: 'ligue' }, 404);
+      L = await lireJson(env, cleLigue(code));
+      if (!L || !L.membres) return rep({ ok: false, erreur: 'ligue' }, 404);
+      if (p === 'ligue_rejoindre') {
+        if (!L.membres[u.id]) {
+          if (j.ligues.length >= LIGUES_MAX) return rep({ ok: false, erreur: 'ligues_max' }, 409);
+          if (Object.keys(L.membres).length >= MEMBRES_MAX) return rep({ ok: false, erreur: 'ligue_pleine' }, 409);
+        }
+        L.membres[u.id] = { p: j.pseudo, le: (L.membres[u.id] || {}).le || jour };
+      } else {
+        delete L.membres[u.id];
+        if (L.par === u.id) L.par = Object.entries(L.membres).sort((a, c) => String(a[1].le).localeCompare(String(c[1].le)))[0]?.[0] || null;   // la plus ancienne garde la ligue
+      }
+    }
+    if (p === 'ligue_quitter') { j.ligues = j.ligues.filter((x) => x !== code); if (Object.keys(L.membres).length) await ecrireJson(env, cleLigue(code), L); else await env.COFFRE.delete(cleLigue(code)); }
+    else { await ecrireJson(env, cleLigue(code), L); if (!j.ligues.includes(code)) j.ligues.push(code); }
+    await ecrireJson(env, cleJoueur(u.id), j);
+    if (nouveau) await inscrit(env, u, j.pseudo);
+    if (p === 'ligue_creer') { try { await telegramSite(env, `🏟️ Game Set Algo · nouvelle ligue privée dans l'Arena (créée par ${j.pseudo})`); } catch (e) { /* le jeu continue */ } }
+    return rep({ ok: true, code, nom: L.nom, membres: Object.keys(L.membres).length });
+  }
   if (p === 'champion') {                                                // 630 : le champion désigné avant le tableau final
     const C = concoursVisible(maintenant);
     if (!C) return rep({ ok: false, erreur: 'concours' }, 404);
@@ -472,6 +552,9 @@ export async function apiArena(req, env, url, lireTermines = null) {
     if (!PSEUDO.test(ps) || /gamesetalgo|game set algo|admin|algo$/i.test(ps)) return rep({ ok: false, erreur: 'pseudo' }, 400);
     j.pseudo = ps;
     await ecrireJson(env, cleJoueur(u.id), j);
+    for (const code of j.ligues || []) {                                   // 696 : le pseudo suit dans ses ligues
+      try { const L = await lireJson(env, cleLigue(code)); if (L && L.membres && L.membres[u.id]) { L.membres[u.id].p = ps; await ecrireJson(env, cleLigue(code), L); } } catch (e) { /* rien */ }
+    }
     if (nouveau) await inscrit(env, u, ps);
     return rep({ ok: true, pseudo: ps, nouveau });
   }

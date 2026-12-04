@@ -59,6 +59,7 @@ footer{color:var(--dim);font-size:.8rem;margin-top:28px}a{color:var(--lien)}
 .vs3{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin:10px 0}.vs3 div{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
 .vs3 b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums}.vs3 small{color:var(--dim)}.vs3 .moi{border-color:var(--ink)}
 .apercu{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0 10px;white-space:pre-line;font-size:.95rem}
+.lg{border-top:1px solid var(--line);padding:12px 0 4px}.lg:first-of-type{border-top:0}.lg h3{margin:0 0 2px}.lg-f{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 0}.lg-f input[type=text]{flex:1;min-width:0;width:auto;max-width:none}   /* 696 */
 .recu{display:flex;gap:12px;align-items:center}.recu img{width:76px;height:76px;flex:none}.recu h1{margin:0;font-size:1.4rem}
 </style>
 </head>
@@ -68,12 +69,14 @@ footer{color:var(--dim);font-size:.8rem;margin-top:28px}a{color:var(--lien)}
 <div class="banniere"><img class="mascotte" id="mas" src="/mascotte/hero.svg" alt="" width="150" height="150">
 <div><p class="kicker" id="kicker"></p><h1 id="titre"></h1><p class="sub" id="intro"></p><p class="bulle" id="bulle" role="status"></p></div></div>
 <div class="panel sobre" id="defi-recu" hidden></div>
+<div class="panel sobre" id="ligue-recu" hidden></div>   <!-- 696 : invitation dans une ligue privée -->
 <div class="panel" id="moi"></div>
 <div class="panel sobre" id="concours" hidden></div>
 <h2 id="h-jour"></h2>
 <div class="panel" id="jour"><p class="note">…</p></div>
 <div class="panel sobre" id="defier" hidden></div>
 <div class="panel sobre" id="journee" hidden></div>
+<div class="panel sobre" id="ligues" hidden></div>   <!-- 696 : ligues privées -->
 <div class="panel sobre" id="humains" hidden></div>   <!-- 689 : Humains contre l'algo, le mois en cours -->
 <h2 id="h-class"></h2>
 <div class="panel" id="classement"><p class="note">…</p></div>
@@ -114,7 +117,16 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
     serie10:['🎯','10 bons choix de suite','Enchaîne 10 bons choix'],pom20:['🧩','Série de 20 à « Plus ou moins ? »','Fais une série de 20 au jeu « Plus ou moins ? »'],smash100:['💥','100 points à « Algo Smash »','Marque 100 points à « Algo Smash »']},
   foule:function(ph,h,pa,a,n){return 'Les joueurs : '+ph+' % '+h+' · '+pa+' % '+a+' ('+n+' vote'+(n>1?'s':'')+')';},fouleAlgo:"Le choix de l'algo apparaît au début du match.",
   fouleRes:function(p,nom){return 'Les joueurs : '+p+' % '+nom;},fouleEgal:'Les joueurs : 50/50',provisoire:'résultat en direct',serieMoi:function(n){return '🔥 '+n+' bons choix de suite !';},
-  err:{connexion:'Connecte-toi pour jouer.',non_verifie:"Confirme d'abord ton adresse e-mail.",commence:'Trop tard : le match a commencé.',pseudo:'Pseudo : 3 à 20 lettres ou chiffres.',ferme:'Trop tard : les champions sont verrouillés.',nom:'Ce joueur n’est pas dans le tableau.',defaut:'Erreur, réessaie.'},
+  err:{connexion:'Connecte-toi pour jouer.',non_verifie:"Confirme d'abord ton adresse e-mail.",commence:'Trop tard : le match a commencé.',pseudo:'Pseudo : 3 à 20 lettres ou chiffres.',ferme:'Trop tard : les champions sont verrouillés.',nom:'Ce joueur n’est pas dans le tableau.',defaut:'Erreur, réessaie.',nom_ligue:'Nom de ligue : 3 à 30 lettres ou chiffres.',ligues_max:'5 ligues au plus par joueur.',ligue_pleine:'Cette ligue est complète (50 membres).',ligue:'Code de ligue inconnu.'},
+  lgT:'Mes ligues privées',lgTxt:"Joue entre amis, collègues ou en famille : une ligue a son propre classement du mois, avec l'algo en face. Le classement public continue en parallèle.",
+  lgNomP:'Nom de la ligue (ex. : Tennis du bureau)',lgCreer:'Créer une ligue',lgCodeP:'Code reçu (6 caractères)',lgRejoindre:'Rejoindre',
+  lgInviter:'Inviter des amis',lgQuitter:'Quitter la ligue',lgConfirmer:'Confirmer : quitter',lgCode:function(c){return 'Code : '+c;},
+  lgMembres:function(n){return n+' membre'+(n>1?'s':'');},lgTete:['#','Joueur','Bons','%','vs algo'],
+  lgNote:"Rangé au nombre de bons choix du mois. Les membres voient les pseudos et les scores, jamais les choix. Pas de lot dans les ligues : le lot reste celui du classement public.",
+  lgMsg:function(p,nom){return p+' t’invite dans sa ligue « '+nom+' » sur l’Arena Game Set Algo : 5 matchs par jour, on voit qui fait mieux que l’algo 🎾';},
+  lgOk:function(nom){return 'Bienvenue dans « '+nom+' ».';},lgCree:function(nom){return 'Ligue « '+nom+' » créée : invite tes amis.';},lgParti:'Tu as quitté la ligue.',
+  lgRK:'Invitation',lgRT:function(nom){return 'Ligue « '+nom+' »';},lgRTxt:function(n,p){return (p?p+' t’invite. ':'')+n+' membre'+(n>1?'s':'')+' · un classement du mois entre vous, avec l’algo en face.';},
+  lgRGo:'Rejoindre la ligue',lgRCompte:'Créer mon compte gratuit pour rejoindre',lgRDeja:'Tu es déjà dans cette ligue.',lgRPleine:'Cette ligue est complète.',
   dfT:'Défie un ami',dfTxt:"Envoie le défi : ton ami choisit les mêmes matchs, et ce soir on voit qui de vous deux, ou de l'algo, a vu le plus juste.",
   dfGo:'Envoyer le défi',dfNote:"S'il crée son compte avec ton lien : une semaine d'accès Plus offerte à chacun.",
   dfMsg:function(p){return p+" te défie sur les 5 matchs de tennis du jour. Fais mieux que lui, et que l'algo 🎾";},
@@ -132,8 +144,9 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
    "Classement du mois (heure de Paris), réservé aux joueurs d'au moins 30 choix jugés dans le mois : d'abord le % de bons choix, puis le nombre de bons choix, puis le nombre de choix.",
    "Lot : le premier du classement qui a plus de bons choix que l'algo sur les mêmes matchs gagne une semaine d'accès Plus (un abonné reçoit une semaine en plus). Si personne ne bat l'algo, il n'y a pas de lot. Le lot n'est ni échangeable ni remboursable ; il est donné dans les 7 jours suivant la fin du mois et le gagnant est prévenu par e-mail.",
    "Seul le pseudo apparaît dans le classement, jamais l'adresse e-mail. Plusieurs comptes pour une même personne, des choix automatisés ou un pseudo injurieux entraînent l'exclusion.",
+   "Ligues privées : tout joueur peut créer une ligue (5 ligues au plus par joueur, 50 membres au plus par ligue) et y inviter qui il veut avec son code. Le classement d'une ligue range ses membres au nombre de bons choix du mois ; seuls ses membres le voient (pseudos et scores, jamais les choix). Les ligues ne donnent aucun lot : seul le classement public en donne un.",
    "Ce jeu n'est pas un pari : il n'y a aucune mise et aucun gain d'argent.",
-   "L'organisateur peut faire évoluer ou arrêter le jeu ; la version en vigueur est celle affichée ici. Version du 29/11/2026."]},
+   "L'organisateur peut faire évoluer ou arrêter le jeu ; la version en vigueur est celle affichée ici. Version du 04/12/2026."]},
  en:{retour:'← Predictions',titre:'Arena · Beat the algo',kicker:'Algo vs you',
   bulles:{attend:"I'm waiting. Show me what you've got.",mene:function(t,a){return "I'm ahead this month: "+a+' against your '+t+'. Your move.';},egal:function(t,a){return "It's a tie this month: "+a+' for me, '+t+' for you. The next one decides.';},battu:function(t,a){return "You're beating me this month: "+t+' against '+a+'… for now.';}},intro:'Every day, pick the winner of 5 matches (tennis, plus table tennis or badminton on quiet days). The algo plays too. Beat it over the month and win a week of Plus access. Free, no stake.',
   jour:function(d){return "Today's 5 matches"+(d?' · '+d:'');},classement:function(m){return 'Ranking for '+m;},recents:'Latest results',regl:'Rules',
@@ -162,7 +175,16 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
     serie10:['🎯','10 right picks in a row','Get 10 right picks in a row'],pom20:['🧩','Streak of 20 in “Higher or lower?”','Hit a streak of 20 in “Higher or lower?”'],smash100:['💥','100 points in “Algo Smash”','Score 100 points in “Algo Smash”']},
   foule:function(ph,h,pa,a,n){return 'Players: '+ph+'% '+h+' · '+pa+'% '+a+' ('+n+' vote'+(n>1?'s':'')+')';},fouleAlgo:"The algo's pick appears when the match starts.",
   fouleRes:function(p,nom){return 'Players: '+p+'% '+nom;},fouleEgal:'Players: 50/50',provisoire:'live result',serieMoi:function(n){return '🔥 '+n+' right picks in a row!';},
-  err:{connexion:'Sign in to play.',non_verifie:'First confirm your email address.',commence:'Too late: the match has started.',pseudo:'Nickname: 3 to 20 letters or digits.',ferme:'Too late: champion picks are locked.',nom:'This player is not in the draw.',defaut:'Error, try again.'},
+  err:{connexion:'Sign in to play.',non_verifie:'First confirm your email address.',commence:'Too late: the match has started.',pseudo:'Nickname: 3 to 20 letters or digits.',ferme:'Too late: champion picks are locked.',nom:'This player is not in the draw.',defaut:'Error, try again.',nom_ligue:'League name: 3 to 30 letters or digits.',ligues_max:'5 leagues at most per player.',ligue_pleine:'This league is full (50 members).',ligue:'Unknown league code.'},
+  lgT:'My private leagues',lgTxt:'Play with friends, colleagues or family: a league has its own monthly ranking, with the algo facing you. The public ranking carries on alongside.',
+  lgNomP:'League name (e.g. Office tennis)',lgCreer:'Create a league',lgCodeP:'Code received (6 characters)',lgRejoindre:'Join',
+  lgInviter:'Invite friends',lgQuitter:'Leave the league',lgConfirmer:'Confirm: leave',lgCode:function(c){return 'Code: '+c;},
+  lgMembres:function(n){return n+' member'+(n>1?'s':'');},lgTete:['#','Player','Right','%','vs algo'],
+  lgNote:'Ranked by number of right picks this month. Members see nicknames and scores, never the picks. No prize in leagues: the prize stays with the public ranking.',
+  lgMsg:function(p,nom){return p+' invites you to the league “'+nom+'” in the Game Set Algo Arena: 5 matches a day, let’s see who beats the algo 🎾';},
+  lgOk:function(nom){return 'Welcome to “'+nom+'”.';},lgCree:function(nom){return 'League “'+nom+'” created: invite your friends.';},lgParti:'You left the league.',
+  lgRK:'Invitation',lgRT:function(nom){return 'League “'+nom+'”';},lgRTxt:function(n,p){return (p?p+' invites you. ':'')+n+' member'+(n>1?'s':'')+' · a monthly ranking between you, with the algo facing you.';},
+  lgRGo:'Join the league',lgRCompte:'Create my free account to join',lgRDeja:'You are already in this league.',lgRPleine:'This league is full.',
   dfT:'Challenge a friend',dfTxt:'Send the challenge: your friend picks the same matches, and tonight we see which of you, or the algo, called it best.',
   dfGo:'Send the challenge',dfNote:'If they create their account with your link: one week of Plus access each.',
   dfMsg:function(p){return p+" challenges you on today's 5 tennis matches. Beat them, and the algo 🎾";},
@@ -180,13 +202,15 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
    'Monthly ranking (Paris time), for players with at least 30 judged picks in the month: first the % of right picks, then the number of right picks, then the number of picks.',
    'Prize: the top-ranked player with more right picks than the algo on the same matches wins one week of Plus access (a subscriber gets one extra week). If nobody beats the algo, there is no prize. The prize cannot be exchanged or refunded; it is given within 7 days after the month ends and the winner is notified by email.',
    'Only the nickname appears in the ranking, never the email address. Several accounts for one person, automated picks or an offensive nickname lead to exclusion.',
+   'Private leagues: any player can create a league (at most 5 leagues per player, 50 members per league) and invite anyone with its code. A league ranking orders its members by number of right picks in the month; only its members see it (nicknames and scores, never the picks). Leagues give no prize: only the public ranking does.',
    'This game is not a bet: there is no stake and no money to win.',
-   'The organiser may change or stop the game; the version shown here applies. Version of 29/11/2026.']}};
+   'The organiser may change or stop the game; the version shown here applies. Version of 04/12/2026.']}};
 var Q=new URLSearchParams(location.search),lang=Q.get('lang')||(/^\/en\//.test(location.pathname)?'en':'');
 try{lang=lang||localStorage.getItem('te_lang')||'';}catch(e){}
 lang=T[lang]?lang:((navigator.language||'fr').indexOf('fr')===0?'fr':'en');
 try{var th=localStorage.getItem('te_theme')||'light';if(th==='dark'||(th==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}
 var $=function(i){return document.getElementById(i);},E=null,MSG={};
+var SRC_L=(function(){var v=(Q.get('source')||'').toLowerCase();return /^[a-z0-9-]{1,20}$/.test(v)?v:'';})(),SRC_ENV=0;   // 696 : provenance (?source=ligue…), envoyée une fois
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function pc(p){return Math.round(p*100);}
 // 557 : la flamme, à partir de SERIE_MIN bons choix de suite
@@ -198,7 +222,7 @@ function flamme(n){var m=(E&&E.classement&&E.classement.serie_min)||3;return n>=
 function heure(d){var x=new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(d)?d:d+'Z');return isNaN(x)?'':x.toLocaleTimeString(lang==='fr'?'fr-FR':'en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'});}
 function jourTxt(j){if(!j)return '';var x=new Date(j+'T12:00:00Z');return x.toLocaleDateString(lang==='fr'?'fr-FR':'en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Paris'});}
 function moisTxt(m){var x=new Date(m+'-15T12:00:00Z');return x.toLocaleDateString(lang==='fr'?'fr-FR':'en-GB',{month:'long',year:'numeric',timeZone:'Europe/Paris'});}
-function stat(k){try{if(/(^|\.)gamesetalgo\.com$/.test(location.hostname)&&navigator.sendBeacon){var o={e:{},h:1,l:lang};o.e[k]=1;navigator.sendBeacon('/stats/evt',new Blob([JSON.stringify(o)],{type:'application/json'}));}}catch(e){}}
+function stat(k){try{if(/(^|\.)gamesetalgo\.com$/.test(location.hostname)&&navigator.sendBeacon){var o={e:{},h:1,l:lang};o.e[k]=1;if(SRC_L&&!SRC_ENV){o.s=SRC_L;SRC_ENV=1;}navigator.sendBeacon('/stats/evt',new Blob([JSON.stringify(o)],{type:'application/json'}));}}catch(e){}}
 function api(p,b){return fetch('/arena/api/'+p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),cache:'no-store'}:{cache:'no-store'}).then(function(r){return r.json();}).catch(function(){return {ok:false,erreur:'defaut'};});}
 function err(e){var L=T[lang].err;return L[e]||L.defaut;}
 function textes(){var L=T[lang];document.documentElement.lang=lang;document.title=L.titre.replace('🏟️ ','')+' · Game Set Algo';
@@ -380,14 +404,55 @@ document.addEventListener('click',function(ev){var x=ev.target.closest('[data-ch
   x.disabled=true;api('champion',{circuit:c,nom:s['value']||null}).then(function(o){x.disabled=false;
     if(o&&o.ok){E.concours.champion.moi=E.concours.champion.moi||{};if(o.nom)E.concours.champion.moi[c]=o.nom;else delete E.concours.champion.moi[c];CMSG[c]=CT[lang].ok;stat('arena_champion');}
     else CMSG[c]=err(o&&o.erreur);rendConcours();});});
-function rendre(){if(!E)return;humeur();rendMoi();rendConcours();rendJour();rendDefier();rendJournee();rendRecu();rendHumains();rendClassement();rendHistorique();rendRecents();}
+// 04/12/2026 (paquet 696, Lucas : « on garde la public + privée ») — LIGUES PRIVÉES : créer, rejoindre par code ou lien,
+// inviter, quitter. Le classement de la ligue vient du serveur (pseudos et scores du mois, jamais les choix).
+var CLE_LIGUE='gsa_ligue',CODE_L=/^[A-HJ-NP-Z2-9]{6}$/,LRECU=null,LMSG='',LQUIT='';
+function lienLigue(c){return 'https://gamesetalgo.com/arena?'+(lang==='en'?'lang=en&':'')+'ligue='+c+'&source=ligue';}
+function actLigue(p,b,ok){return api(p,b).then(function(o){if(o&&o.ok){LMSG=ok(o);stat(p==='ligue_creer'?'arena_ligue_creee':p==='ligue_rejoindre'?'arena_ligue_rejointe':'arena_ligue_quittee');
+    if(p==='ligue_rejoindre'){LRECU=null;try{localStorage.removeItem(CLE_LIGUE);}catch(e){}}return charger();}
+  LMSG=err(o&&o.erreur);rendLigues();rendLigueRecu();});}
+function tableLigue(G){var L=T[lang],pct=function(b,n){return n?pc(b/n)+(lang==='fr'?' %':'%'):'—';};
+  return '<table><thead><tr>'+L.lgTete.map(function(x,i){return '<th'+(i>1?' class="n"':'')+'>'+esc(x)+'</th>';}).join('')+'</tr></thead><tbody>'
+    +G.joueurs.map(function(x){return '<tr'+(x.moi?' class="moi"':'')+'><td>'+x.rang+'</td><td>'+esc(x.pseudo)+flamme(x.serie)+'</td><td class="n">'+x.bons+'/'+x.n+'</td><td class="n">'+pct(x.bons,x.n)+'</td><td class="n">'+(x.bat?'<span class="ok">✓</span>':(x.n?x.algo+'/'+x.n:'—'))+'</td></tr>';}).join('')+'</tbody></table>';}
+function rendLigues(){var L=T[lang],M=E&&E.moi,z=$('ligues');if(!z)return;
+  if(!M||!M.verifie){z.hidden=true;return;}z.hidden=false;var G=M.ligues||[];
+  var h='<div class="av"><img src="/mascotte/analyse.svg" alt="" width="52" height="52"><div><h2>'+esc(L.lgT)+'</h2><p class="note" style="margin:0">'+esc(L.lgTxt)+'</p></div></div>';
+  h+=G.map(function(g){return '<div class="lg"><h3>'+esc(g.nom)+'</h3><p class="note" style="margin:0 0 6px">'+esc(L.lgMembres(g.membres))+' · '+esc(L.lgCode(g.code))+'</p>'+tableLigue(g)
+    +'<div class="lg-f"><button type="button" class="btn go" data-lg-inv="'+esc(g.code)+'">'+esc(L.lgInviter)+'</button><button type="button" class="lien" data-lg-quit="'+esc(g.code)+'">'+esc(LQUIT===g.code?L.lgConfirmer:L.lgQuitter)+'</button></div></div>';}).join('');
+  if(G.length)h+='<p class="note" style="margin:8px 0 0">'+esc(L.lgNote)+'</p>';
+  if(G.length<5)h+='<div class="lg-f"><input type="text" id="lg-nom" maxlength="30" placeholder="'+esc(L.lgNomP)+'"><button type="button" class="btn" id="b-lg-creer">'+esc(L.lgCreer)+'</button></div>'
+    +'<div class="lg-f"><input type="text" id="lg-code" maxlength="6" autocapitalize="characters" placeholder="'+esc(L.lgCodeP)+'"><button type="button" class="btn" id="b-lg-rej">'+esc(L.lgRejoindre)+'</button></div>';
+  h+='<p class="note" id="lg-msg" role="status" style="margin:8px 0 0">'+esc(LMSG)+'</p>';
+  z.innerHTML=h;
+  if($('b-lg-creer'))$('b-lg-creer').addEventListener('click',function(){var v=$('lg-nom')['value'];actLigue('ligue_creer',{nom:v},function(o){return L.lgCree(o.nom);});});
+  if($('b-lg-rej'))$('b-lg-rej').addEventListener('click',function(){var v=String($('lg-code')['value']||'').trim().toUpperCase();actLigue('ligue_rejoindre',{code:v},function(o){return L.lgOk(o.nom);});});}
+document.addEventListener('click',function(ev){var x=ev.target.closest('[data-lg-inv],[data-lg-quit]');if(!x||!E||!E.moi)return;var L=T[lang];
+  var inv=x.getAttribute('data-lg-inv');
+  if(inv){var g=(E.moi.ligues||[]).filter(function(y){return y.code===inv;})[0];if(!g)return;stat('arena_ligue_partage');partager(L.lgMsg(E.moi.pseudo,g.nom),lienLigue(inv),$('lg-msg'));return;}
+  var q=x.getAttribute('data-lg-quit');if(LQUIT!==q){LQUIT=q;rendLigues();return;}
+  LQUIT='';actLigue('ligue_quitter',{code:q},function(){return L.lgParti;});});
+function rendLigueRecu(){var L=T[lang],z=$('ligue-recu');if(!z)return;if(!LRECU||!E){z.hidden=true;return;}
+  var M=E&&E.moi,deja=!!(M&&(M.ligues||[]).some(function(g){return g.code===LRECU.code;}));
+  if(deja){z.hidden=true;try{localStorage.removeItem(CLE_LIGUE);}catch(e){}return;}z.hidden=false;
+  var bout=LRECU.pleine?'<p class="note" style="margin:10px 0 0">'+esc(L.lgRPleine)+'</p>'
+    :(M&&M.verifie?'<p style="margin:12px 0 0"><button type="button" class="btn dark" id="b-lg-recu">'+esc(L.lgRGo)+'</button></p>'
+      :M?'<p class="note" style="margin:10px 0 0">'+esc(L.verif)+'</p>':'<p style="margin:12px 0 0"><a class="btn dark" style="display:block;text-align:center" href="/?compte=inscription'+(lang==='en'?'&lang=en':'')+'">'+esc(L.lgRCompte)+'</a></p>');
+  z.innerHTML='<div class="recu"><img src="/mascotte/hero.svg" alt="" width="76" height="76"><div><p class="kicker" style="color:var(--dim)">'+esc(L.lgRK)+'</p><h1>'+esc(L.lgRT(LRECU.nom))+'</h1><p class="note" style="margin:4px 0 0">'+esc(L.lgRTxt(LRECU.membres,LRECU.par))+'</p></div></div>'+bout
+    +(LMSG?'<p class="note" role="status" style="margin:8px 0 0">'+esc(LMSG)+'</p>':'');
+  if($('b-lg-recu'))$('b-lg-recu').addEventListener('click',function(){actLigue('ligue_rejoindre',{code:LRECU.code},function(o){return L.lgOk(o.nom);});});}
+function ligueRecue(){var c=String(Q.get('ligue')||'').toUpperCase(),x=null;
+  if(CODE_L.test(c)){try{localStorage.setItem(CLE_LIGUE,JSON.stringify({c:c,t:Date.now()}));}catch(e){}stat('arena_ligue_ouverte');}
+  try{x=JSON.parse(localStorage.getItem(CLE_LIGUE)||'null');}catch(e){x=null;}
+  if(!x||!CODE_L.test(x.c)||Date.now()-x.t>14*864e5)return;
+  api('ligue?code='+x.c).then(function(o){if(o&&o.ok){LRECU=o;rendLigueRecu();}else{try{localStorage.removeItem(CLE_LIGUE);}catch(e){}}});}
+function rendre(){if(!E)return;humeur();rendMoi();rendConcours();rendJour();rendDefier();rendJournee();rendRecu();rendLigueRecu();rendLigues();rendHumains();rendClassement();rendHistorique();rendRecents();}
 function charger(){return api('etat').then(function(o){if(o&&o.ok){E=o;rendre();}else $('jour').innerHTML='<p class="note">'+esc(err(o&&o.erreur))+'</p>';});}
 document.addEventListener('click',function(ev){var x=ev.target.closest('.duo button');if(!x||x.disabled)return;
   var uid=x.getAttribute('data-uid'),c=x.getAttribute('data-c'),m=E.matchs.find(function(y){return y.uid===uid;});if(!m)return;
   var nouveau=m.choix===c?null:c;x.parentNode.querySelectorAll('button').forEach(function(b){b.disabled=true;});
   api('choix',{uid:uid,c:nouveau}).then(function(o){if(o.ok){m.choix=o.c||undefined;m.foule=o.foule||(o.c?m.foule:undefined);MSG[uid]=o.c?T[lang].enreg:'';stat('arena_choix');}else{MSG[uid]='';if(o.erreur==='commence')m.commence=true;alert(err(o.erreur));}rendJour();rendDefier();});});
 $('b-lang').addEventListener('click',function(){lang=lang==='fr'?'en':'fr';try{localStorage.setItem('te_lang',lang);}catch(e){}textes();rendre();});
-textes();charger().then(defiRecu);stat('arena');
+textes();charger().then(defiRecu);ligueRecue();stat('arena');
 setInterval(function(){if(document.visibilityState==='visible')charger();},60000);   // 557 : classement en direct
 })();
 </script>
