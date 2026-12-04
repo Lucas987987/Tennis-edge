@@ -76,6 +76,8 @@ export function nettoyerEvenements(b) {
   for (const [k, v] of Object.entries(b.f || {}).slice(0, 20)) if (UID_OK.test(k)) out.f[k] = Math.max(0, Math.min(20, Math.floor(Number(v) || 0)));
   out.m = Math.max(0, Math.min(2, Math.floor(Number(b.m) || 0)));
   if (typeof b.r === 'string') { const d = b.r.toLowerCase().replace(/^www\./, ''); if (DOM_OK.test(d)) out.r = d; }
+  // 684 : provenance marquée dans le lien (?source=appli / partage / x…) : elle passe avant le nom de domaine d'origine
+  if (typeof b.s === 'string' && /^[a-z0-9-]{1,20}$/.test(b.s)) out.r = '#' + b.s;
   if (b.l === 'fr' || b.l === 'en') out.l = b.l;
   out.h = b.h === 1 || b.h === true;
   return out;
@@ -858,8 +860,11 @@ export function lignesEvenements(ev) {
   if (E.fiche) L.push(`Fiches de match ouvertes : ${E.fiche}` + (top(ev.f, 3).length ? ` · les plus vues : ${top(ev.f, 3).map(([u, n]) => `${titreUid(u)} (${n})`).join(', ')}` : ''));
   const act = Object.entries(LIB_EV).filter(([k]) => E[k]).map(([k, lib]) => `${lib} ${E[k]}`);
   if (act.length) L.push(`Actions : ${act.join(' · ')}`);
-  const pc = (o) => { const t = Object.values(o || {}).reduce((a, b) => a + b, 0); return t ? top(o, 4).map(([k, v]) => `${k} ${Math.round(100 * v / t)} %`).join(', ') : ''; };
-  if (pc(ev.sources)) L.push(`Provenance : ${pc(ev.sources)}`);
+  const pc = (o, n = 4) => { const t = Object.values(o || {}).reduce((a, b) => a + b, 0); return t ? top(o, n).map(([k, v]) => `${k} ${Math.round(100 * v / t)} %`).join(', ') : ''; };
+  // 684 : provenances marquées dans le lien, en clair
+  const SRC = { '#appli': 'appli installée', '#partage': 'liens partagés', '#x': 'X (liens des posts)' };
+  const srcs = Object.fromEntries(Object.entries(ev.sources || {}).map(([k, v]) => [SRC[k] || (k.startsWith('#') ? `lien « ${k.slice(1)} »` : k), v]));
+  if (pc(srcs)) L.push(`Provenance : ${pc(srcs, 6)}`);
   if (pc(ev.appareils)) L.push(`Appareils : ${pc(ev.appareils)}`);
   if (pc(ev.pays)) L.push(`Pays : ${pc(ev.pays)}`);
   const B = ev.bruts || {}, br = Object.entries(LIB_EV).filter(([k]) => B[k]).map(([k, lib]) => `${lib} ${B[k]}`);   // 536
