@@ -215,7 +215,7 @@ test('le matin : un seul message par compte avec ses favoris du jour, une seule 
   assert.equal(envois.length, 1);
   const m = await dechiffrer(tel, envois[0].corps);
   assert.equal(m.titre, '⭐ Tes favoris jouent aujourd\'hui');
-  assert.equal(m.texte, 'Carlos Alcaraz à 15 h 00 contre Jannik Sinner · Xavier Un à 16 h 00 contre Yann Deux. Le pronostic de l\'algo est en ligne.');
+  assert.equal(m.texte, 'Carlos Alcaraz à 15 h 00 contre Jannik Sinner (algo : 38 %) · Xavier Un à 16 h 00 contre Yann Deux (algo : 50 %). Le pronostic de l\'algo est en ligne.');
   await N.notifsMatin(env, matin + 3600e3);
   assert.equal(envois.length, 1);
 });
