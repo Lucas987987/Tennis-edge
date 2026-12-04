@@ -266,16 +266,17 @@ export function classer(joueurs, passes, mois) {
   const L = [];
   for (const j of joueurs) {
     const s = noter(j.choix, passes, mois);
-    if (s.n) L.push({ id: j.id, pseudo: j.pseudo || pseudoParDefaut(j.id), plus: !!j.plus, ...s, pct: s.bons / s.n, bat: s.bons > s.algo, serie: serie(j.choix, passes), badges: badges(j, passes) });
+    if (s.n) L.push({ id: j.id, pseudo: j.pseudo || pseudoParDefaut(j.id), plus: !!j.plus, ia: !!j.ia, ...s, pct: s.bons / s.n, bat: s.bons > s.algo, serie: serie(j.choix, passes), badges: badges(j, passes) });
   }
   const classes = L.filter((x) => x.n >= SEUIL).sort((a, b) => b.pct - a.pct || b.bons - a.bons || b.n - a.n || String(a.id).localeCompare(String(b.id)));
   classes.forEach((x, i) => { x.rang = i + 1; });
   let n = 0, bons = 0;
   for (const x of Object.values(passes)) if (x && !x.annule && x.gagnant && String(x.jour).slice(0, 7) === mois) { n++; bons += Number(x.algo === x.gagnant); }
-  const gagnant = classes.find((x) => x.bat) || null;
+  // 690 : les IA (Haiku, Sonnet) sont classées comme les joueurs, mais jamais gagnantes du lot ni comptées parmi les humains
+  const gagnant = classes.find((x) => x.bat && !x.ia) || null, H_ = L.filter((x) => !x.ia);
   const course = L.filter((x) => x.n < SEUIL).sort((a, b) => b.bons - a.bons || b.n - a.n || String(a.id).localeCompare(String(b.id)));
-  return { mois, seuil: SEUIL, algo: { n, bons, pct: n ? bons / n : null }, joueurs: classes, course, en_course: L.length,
-    battent: classes.filter((x) => x.bat).length, battent_tous: L.filter((x) => x.bons > x.algo).length,   // 689 : tous joueurs, même sous le seuil
+  return { mois, seuil: SEUIL, algo: { n, bons, pct: n ? bons / n : null }, joueurs: classes, course, en_course: H_.length,
+    battent: classes.filter((x) => x.bat && !x.ia).length, battent_tous: H_.filter((x) => x.bons > x.algo).length,   // 689 : tous joueurs, même sous le seuil
     gagnant: gagnant ? { id: gagnant.id, pseudo: gagnant.pseudo, plus: gagnant.plus } : null };
 }
 async function tousLesJoueurs(env) {
@@ -308,8 +309,8 @@ export async function classement(env, maintenant = Date.now(), forcer = false, m
 }
 const vuePublique = (c) => ({ mois: c.mois, seuil: c.seuil, algo: c.algo, en_course: c.en_course, battent: c.battent, le: c.le, serie_min: SERIE_MIN,
   battent_tous: c.battent_tous || 0, humains: c.humains ? { matchs: c.humains.matchs, votes: c.humains.votes, foule: c.humains.foule, algo: c.humains.algo, egalites: c.humains.egalites, le: c.humains.le } : null,   // 689
-  joueurs: c.joueurs.slice(0, 50).map(({ rang, pseudo, n, bons, algo, pct, bat, plus, serie: sr, badges: bg }) => ({ rang, pseudo, n, bons, algo, pct, bat, plus, serie: sr || 0, badges: bg || [] })),
-  course: (c.course || []).slice(0, 30).map(({ pseudo, n, bons, plus, serie: sr, badges: bg }) => ({ pseudo, n, bons, plus, serie: sr || 0, badges: bg || [] })) });
+  joueurs: c.joueurs.slice(0, 50).map(({ rang, pseudo, n, bons, algo, pct, bat, plus, ia, serie: sr, badges: bg }) => ({ rang, pseudo, n, bons, algo, pct, bat, plus, ia: !!ia, serie: sr || 0, badges: bg || [] })),
+  course: (c.course || []).slice(0, 30).map(({ pseudo, n, bons, plus, ia, serie: sr, badges: bg }) => ({ pseudo, n, bons, plus, ia: !!ia, serie: sr || 0, badges: bg || [] })) });
 
 // 557 : inscription à l'Arena — e-mail de bienvenue et message dans le canal du site, une seule fois par compte
 export function mailArena(u, pseudo, site) {
@@ -385,12 +386,14 @@ export async function apiArena(req, env, url, lireTermines = null) {
     const F = {};
     await Promise.all([...d.matchs.map((m) => m.uid), ...Object.keys(d.passes)].filter((v, i, a) => a.indexOf(v) === i)
       .map(async (uid) => { F[uid] = vueFoule(await lireJson(env, cleFoule(uid))); }));
+    const IA = (await lireJson(env, `arena/ia/${d.jour}.json`)) || {};   // 690 : choix et raisons des IA, montrés une fois le match commencé
     const matchs = d.matchs.map((m) => {
       const x = d.passes[m.uid] || {}, commence = !(tUtc(m) > maintenant) || (d.demarres || []).includes(m.uid) || !!x.gagnant || !!x.annule;
       return { uid: m.uid, sport: m.sport || 'tennis', home: m.home, away: m.away, tournoi: m.tournoi, circuit: m.circuit, debut: m.debut, commence,
         ...(commence && typeof (x.p_home ?? d.pct[m.uid]) === 'number' ? { p_home: x.p_home ?? d.pct[m.uid] } : {}),
         ...(x.gagnant ? { gagnant: x.gagnant, algo: x.algo, score: x.score || null, provisoire: !!x.provisoire } : {}), ...(x.annule ? { annule: true } : {}),
-        ...(j && j.choix && j.choix[m.uid] ? { choix: j.choix[m.uid].c } : {}), ...(voit(m.uid, commence) && F[m.uid] ? { foule: F[m.uid] } : {}) };
+        ...(j && j.choix && j.choix[m.uid] ? { choix: j.choix[m.uid].c } : {}), ...(voit(m.uid, commence) && F[m.uid] ? { foule: F[m.uid] } : {}),
+        ...(commence && IA[m.uid] ? { ia: IA[m.uid] } : {}) };
     });
     const recents = Object.entries(d.passes).filter(([u_]) => !d.matchs.some((m) => m.uid === u_))
       .filter(([, x]) => x.gagnant || x.annule).sort((a, b) => String(b[1].debut).localeCompare(String(a[1].debut))).slice(0, 15)
@@ -630,11 +633,16 @@ export function texteHumainsMois(H, c, site = 'https://gamesetalgo.com') {
   const m = NOMS_MOIS[Number(String(H.mois).slice(5, 7)) - 1] || H.mois, url = `${String(site).replace(/\/+$/, '')}/arena?source=x`;
   const joueurs = (c && c.en_course) || 0, battent = (c && c.battent_tous) || 0, A = (c && c.algo) || { bons: 0, n: 0 };
   if (!H.matchs) return [`🏟️ Humains contre l'algo · ${m}`, A.n ? `L'algo : ${A.bons}/${A.n} sur les matchs du défi.` : '',
-    "Personne ne l'a encore défié. 5 matchs par jour, gratuit : à toi de jouer 👇", url, '#GameSetAlgo #Tennis'].filter(Boolean).join('\n');
+    "Personne ne l'a encore défié. 5 matchs par jour, gratuit : à toi de jouer 👇", ...iaLignes(c), url, '#GameSetAlgo #Tennis'].filter(Boolean).join('\n');
   return [`🏟️ Humains contre l'algo · ${m}`, `La majorité des joueurs : ${H.foule}/${H.matchs} · l'algo : ${H.algo}/${H.matchs} (mêmes matchs)`,
     `${joueurs} joueur${joueurs > 1 ? 's' : ''} · ${battent} ${battent > 1 ? 'ont' : 'a'} fait mieux que l'algo sur ses matchs`,
     H.foule > H.algo ? "Les humains devant ce mois-ci. Le mois prochain, l'algo veut sa revanche 👇" : H.foule < H.algo ? "L'algo devant ce mois-ci. Qui le battra le mois prochain ? 👇" : 'Égalité parfaite ce mois-ci 👇',
-    url, '#GameSetAlgo #Tennis'].join('\n');
+    ...iaLignes(c), url, '#GameSetAlgo #Tennis'].join('\n');
+}
+// 690 : le score des IA du mois (classées ou en course), dans le post
+function iaLignes(c) {
+  const I = [...((c && c.joueurs) || []), ...((c && c.course) || [])].filter((x) => x.ia && x.n);
+  return I.length ? [I.map((x) => `${x.pseudo} ${x.bons}/${x.n}`).join(' · ')] : [];
 }
 export async function quotidienArena(env, maintenant = Date.now(), lireTermines = null) {
   if (!env.COFFRE) return null;
