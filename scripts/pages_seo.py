@@ -89,7 +89,10 @@ T = {
         par_surface='Par surface', forme='Forme récente (du plus récent au plus ancien)', ses_matchs='Ses matchs analysés',
         contre='contre', annonce="Annoncé à {p} par l'algorithme", V='V', D='D',
         cta_joueur='Le % de victoire de chaque match à venir est publié avant le match pour les abonnés Plus.',
-        titre_joueur='{n} : pronostics, forme et statistiques | Game Set Algo',
+        titre_joueur='Pronostic {n} : forme, statistiques et pronostics de l\'algo | Game Set Algo',
+        # 694 (Search Console : les recherches sont « [joueur] prediction ») — avec un match à venir, le titre le nomme
+        titre_joueur_prochain='Pronostic {n} : prochain match contre {a} le {d} | forme et statistiques',
+        desc_joueur_prochain='{n} affronte {a} ({t}, {d}) : le pronostic de l\'algorithme, simulé 20 000 fois. ',
         desc_joueur='{n} : {v} victoires et {d} défaites sur {t} matchs analysés par Game Set Algo, forme récente {f}, '
                     'résultats par surface et % annoncé avant chaque match.',
         titre_tournoi='{t} {y} : résultats et analyse de chaque match | Game Set Algo',
@@ -147,7 +150,9 @@ T = {
         par_surface='By surface', forme='Recent form (most recent first)', ses_matchs='Analysed matches',
         contre='vs', annonce='Given {p} by the algorithm', V='W', D='L',
         cta_joueur='The win % of every upcoming match is published before the match for Plus subscribers.',
-        titre_joueur='{n}: predictions, form and stats | Game Set Algo',
+        titre_joueur='{n} prediction: form, stats and algo picks | Game Set Algo',
+        titre_joueur_prochain='{n} prediction: next match vs {a} on {d} | form and stats',
+        desc_joueur_prochain='{n} plays {a} ({t}, {d}): the algorithm\'s prediction, simulated 20,000 times. ',
         desc_joueur='{n}: {v} wins and {d} losses in {t} matches analysed by Game Set Algo, recent form {f}, results by surface '
                     'and the win % given before each match.',
         titre_tournoi='{t} {y}: results and analysis of every match | Game Set Algo',
@@ -1204,10 +1209,29 @@ def _kpis(liste):
     return '<div class="fj-kpi">' + ''.join(f'<div><b>{e(b)}</b><span>{e(s)}</span></div>' for b, s in liste[:3]) + '</div>'
 
 
+def prochain_joueur(nom, S):
+    """694 : le prochain match du joueur parmi les matchs à venir (affiche seulement, jamais de %), ou None."""
+    return next((m for m in getattr(S, 'a_venir', None) or [] if nom in (m['home'], m['away'])), None)
+
+
+MOIS_COURTS = {'fr': ('janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'),
+               'en': ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')}
+
+
+def date_courte(iso, L='fr'):
+    """« 5 déc. » / « Dec 5 » : court, pour un titre de page."""
+    try:
+        d = dt.date.fromisoformat(str(iso)[:10])
+    except ValueError:
+        return str(iso)[:10]
+    m = MOIS_COURTS[L][d.month - 1]
+    return f"{d.day} {m}" if L == 'fr' else f"{m} {d.day}"
+
+
 def _prochain_fj(nom, S, L):
     """566 : le prochain match du joueur (sa page « à venir », jamais de %), ou « aucun match programmé »."""
     F = T[L]['fj']
-    x = next((m for m in S.a_venir if nom in (m['home'], m['away'])), None)
+    x = prochain_joueur(nom, S)
     if not x:
         return f'<p class="fj-t">{e(F["prochain"])}</p><p style="margin:0 0 12px"><small>{e(F["aucun"])}</small></p>'
     adv = x['away'] if x['home'] == nom else x['home']
@@ -1290,6 +1314,11 @@ def page_joueur(nom, S, L):
 <p><a href="{pre(L)}/joueurs">{e(t['retour_joueurs'])}</a></p>"""
     titre = t['titre_joueur'].format(n=nom)
     desc = t['desc_joueur'].format(n=nom, v=v, d=d, t=len(jug), f=forme[:9])
+    px = prochain_joueur(nom, S)
+    if px:                                                       # 694 : le prochain match dans le titre et la description
+        adv, quand = px['away'] if px['home'] == nom else px['home'], date_courte(px.get('debut'), L)
+        titre = t['titre_joueur_prochain'].format(n=nom, a=adv, d=quand)
+        desc = t['desc_joueur_prochain'].format(n=nom, a=adv, t=px.get('tournoi') or '', d=quand) + desc
     ld = {'@context': 'https://schema.org', '@type': 'Person', 'name': nom, 'url': f"{SITE}{pre(L)}/joueur/{S.slugs_j[nom]}"}
     return page(L, titre, desc, f"/joueur/{S.slugs_j[nom]}", corps, [ld, _fil(L, [(t['joueurs'], '/joueurs'), (nom, f"/joueur/{S.slugs_j[nom]}")])],
                 og='profile', indexer=S.indexable(nom), script=FAV_JOUEUR)
