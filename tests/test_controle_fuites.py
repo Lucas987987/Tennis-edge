@@ -56,10 +56,11 @@ def test_branche_dans_les_workflows_et_lab_prive():
     assert ('Tennis_Edge_Lab/live/pronostics_marche.json', 'prive/site/Tennis_Edge_Lab/live/pronostics_marche.json') in CP.SITE_LAB
 
 
-def test_pourcentage_gratuit_695(tmp_path):
-    """695 : le % (p_home) d'une affiche verrouillée est public ; tout autre champ, ou un objet non verrouillé, reste une fuite."""
+def test_pourcentage_reserve_aux_comptes_697(tmp_path):
+    """697 : le % d'un match à venir est réservé aux comptes : dans le dépôt public, c'est une fuite, même sur une affiche verrouillée."""
     futurs = {'futur'}
-    for obj, fuite in (({'uid': 'futur', 'verrou': True, 'p_home': 0.6}, False),
+    for obj, fuite in (({'uid': 'futur', 'verrou': True, 'p_home': 0.6}, True),
+                       ({'uid': 'futur', 'verrou': True}, False),
                        ({'uid': 'futur', 'verrou': True, 'p_home': 0.6, 'sets': {}}, True),
                        ({'uid': 'futur', 'p_home': 0.6}, True),
                        ({'uid': 'futur', 'verrou': True, 'fiabilite': {}, 'cotes_justes': [1.5, 2.5]}, True)):

@@ -32,7 +32,6 @@ CHAMPS = frozenset(('p_home', 'p_affiche', 'p_simulation', 'p_elo', 'combinaison
                     # journaux figés des styles (styles_global_v1…) : % du champion, du contrôle, du challenger
                     'champion', 'controle', 'challenger', 'styles_global', 'variables', 'pronostic_fige'))
 EXTENSIONS = ('.json', '.jsonl', '.json.gz', '.jsonl.gz')
-GRATUIT = frozenset(('p_home',))   # 695 : le seul champ de pronostic public avant le match, sur une affiche verrouillée
 
 
 def matchs_a_venir(racine, maintenant=None):
@@ -56,11 +55,9 @@ def _fuit(x, futurs, prof=0):
     if prof > 40:
         return False
     if isinstance(x, dict):
-        # 04/12/2026 (paquet 695, Lucas : « donner le pronostic, vendre le détail ») — le % de l'algo est gratuit : une
-        # AFFICHE VERROUILLÉE (« verrou ») peut porter p_home ; tout autre champ de pronostic reste une fuite
+        # 697 (Lucas : « que les personnes créent des comptes pour avoir les % ») : le % d'un match à venir est réservé aux
+        # comptes (servi par le worker) ; dans le dépôt public, il redevient une fuite comme tout autre champ de pronostic
         ch = CHAMPS & set(x)
-        if x.get('verrou') is True:
-            ch = ch - GRATUIT
         if x.get('uid') in futurs and ch:
             return True
         for k, v in x.items():
