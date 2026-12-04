@@ -1,60 +1,60 @@
 {
- "genere_le": "2026-12-04T02:46:06Z",
+ "genere_le": "2026-12-04T03:15:15Z",
  "pronostiques": 3153,
- "joues_avec_resultat": 156,
+ "joues_avec_resultat": 158,
  "tous": {
   "combinaison": {
-   "n": 151,
-   "reussite_pct": 67.5,
-   "log_loss": 0.6488,
-   "score_sets_juste_pct": 45.7,
-   "n_sets": 151
+   "n": 153,
+   "reussite_pct": 67.3,
+   "log_loss": 0.6493,
+   "score_sets_juste_pct": 45.8,
+   "n_sets": 153
   },
   "simulation": {
-   "n": 151,
-   "reussite_pct": 62.9,
-   "log_loss": 0.6452,
-   "score_sets_juste_pct": 43.0,
-   "n_sets": 151
+   "n": 153,
+   "reussite_pct": 62.1,
+   "log_loss": 0.6461,
+   "score_sets_juste_pct": 42.5,
+   "n_sets": 153
   },
   "stats_seules": {
-   "n": 156,
-   "reussite_pct": 68.6,
-   "log_loss": 0.6293,
+   "n": 158,
+   "reussite_pct": 69.0,
+   "log_loss": 0.6281,
    "score_sets_juste_pct": 44.9,
-   "n_sets": 156
+   "n_sets": 158
   }
  },
  "7_derniers_jours": {
   "combinaison": {
-   "n": 20,
-   "reussite_pct": 75.0,
-   "log_loss": 0.5765,
-   "score_sets_juste_pct": 40.0,
-   "n_sets": 20
+   "n": 22,
+   "reussite_pct": 72.7,
+   "log_loss": 0.5863,
+   "score_sets_juste_pct": 40.9,
+   "n_sets": 22
   },
   "simulation": {
-   "n": 20,
-   "reussite_pct": 65.0,
-   "log_loss": 0.5857,
-   "score_sets_juste_pct": 40.0,
-   "n_sets": 20
+   "n": 22,
+   "reussite_pct": 59.1,
+   "log_loss": 0.5979,
+   "score_sets_juste_pct": 36.4,
+   "n_sets": 22
   },
   "stats_seules": {
-   "n": 20,
-   "reussite_pct": 80.0,
-   "log_loss": 0.5326,
-   "score_sets_juste_pct": 40.0,
-   "n_sets": 20
+   "n": 22,
+   "reussite_pct": 81.8,
+   "log_loss": 0.5327,
+   "score_sets_juste_pct": 40.9,
+   "n_sets": 22
   }
  },
  "calibration": {
   "combinaison": [
    {
     "tranche": "50–60 %",
-    "n": 62,
-    "prevu": 55.4,
-    "reel": 71.0
+    "n": 64,
+    "prevu": 55.3,
+    "reel": 70.3
    },
    {
     "tranche": "60–70 %",
@@ -84,9 +84,9 @@
   "simulation": [
    {
     "tranche": "50–60 %",
-    "n": 49,
-    "prevu": 55.1,
-    "reel": 55.1
+    "n": 51,
+    "prevu": 54.9,
+    "reel": 52.9
    },
    {
     "tranche": "60–70 %",
@@ -116,15 +116,15 @@
   "stats_seules": [
    {
     "tranche": "50–60 %",
-    "n": 76,
-    "prevu": 54.6,
-    "reel": 69.7
+    "n": 77,
+    "prevu": 54.7,
+    "reel": 70.1
    },
    {
     "tranche": "60–70 %",
-    "n": 38,
-    "prevu": 64.7,
-    "reel": 57.9
+    "n": 39,
+    "prevu": 64.6,
+    "reel": 59.0
    },
    {
     "tranche": "70–80 %",
@@ -195,47 +195,29 @@
   },
   "CH": {
    "combinaison": {
-    "n": 123,
-    "reussite_pct": 66.7,
-    "log_loss": 0.6666,
-    "score_sets_juste_pct": 43.9,
-    "n_sets": 123
-   },
-   "simulation": {
-    "n": 123,
-    "reussite_pct": 61.0,
-    "log_loss": 0.664,
-    "score_sets_juste_pct": 41.5,
-    "n_sets": 123
-   },
-   "stats_seules": {
     "n": 125,
-    "reussite_pct": 67.2,
-    "log_loss": 0.637,
+    "reussite_pct": 66.4,
+    "log_loss": 0.6669,
     "score_sets_juste_pct": 44.0,
     "n_sets": 125
+   },
+   "simulation": {
+    "n": 125,
+    "reussite_pct": 60.0,
+    "log_loss": 0.6649,
+    "score_sets_juste_pct": 40.8,
+    "n_sets": 125
+   },
+   "stats_seules": {
+    "n": 127,
+    "reussite_pct": 67.7,
+    "log_loss": 0.6353,
+    "score_sets_juste_pct": 44.1,
+    "n_sets": 127
    }
   }
  },
  "derniers": [
-  {
-   "debut": "2026-11-24T16:00",
-   "home": "Benjamin Willwerth",
-   "away": "Mateus Alves",
-   "gagnant": "home",
-   "combinaison": 0.2647,
-   "simulation": 0.3333,
-   "stats": 0.3521
-  },
-  {
-   "debut": "2026-11-24T16:00",
-   "home": "Juan Sebastian Gomez",
-   "away": "Benjamin Thomas George",
-   "gagnant": "home",
-   "combinaison": 0.5072,
-   "simulation": 0.2139,
-   "stats": 0.6473
-  },
   {
    "debut": "2026-11-24T16:00",
    "home": "Axel Nefve",
@@ -487,6 +469,24 @@
    "combinaison": 0.6823,
    "simulation": 0.6981,
    "stats": 0.8349
+  },
+  {
+   "debut": "2026-12-02T15:00",
+   "home": "Gonzalo Villanueva",
+   "away": "Maxime Janvier",
+   "gagnant": "home",
+   "combinaison": 0.4712,
+   "simulation": 0.4756,
+   "stats": 0.5708
+  },
+  {
+   "debut": "2026-12-03T15:00",
+   "home": "Federico Agustin Gomez",
+   "away": "Javier Barranco Cosano",
+   "gagnant": "home",
+   "combinaison": 0.5409,
+   "simulation": 0.4973,
+   "stats": 0.6021
   }
  ],
  "match_simule_contre_feuille": {
