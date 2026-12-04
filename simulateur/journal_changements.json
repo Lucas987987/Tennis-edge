@@ -2746,6 +2746,13 @@
    "paquet": 675,
    "quoi": "CALENDRIER DU CHALLENGER : PISTE CLASSÉE (décision de Lucas, 03/12/2026). Seule famille qui passait la règle dans la reprise circuit par circuit des études rejetées (paquet 674 : +0,0015 ± 0,0004). Recalculée en comptant les matchs ITF hommes (etude_calendrier_ch_itf.py, paquet 675) : +0,0011 ± 0,0004 sur 37 676 matchs jugés, retenue de justesse par la règle, mais moins bonne que la version sans ITF (+0,0016) sur les mêmes matchs ; depuis juin 2024 (ITF hommes connus) +0,0009, sous le seuil ; par année +0,0014 (2023), +0,0020 (2024), +0,0009 (2025), −0,0005 (2026) : le signal s'use. Une part du gain venait d'un faux « repos » (matchs ITF invisibles).",
    "garde_fou": "Rien en production, pas de fantôme. À rejouer éventuellement mi-2027 (simulateur/etude_calendrier_ch_itf.py) pour voir si 2026 confirme la baisse."
+  },
+  {
+   "date": "2026-12-04",
+   "statut": "production",
+   "paquet": 678,
+   "quoi": "CHALLENGER : ARBRES « POINTS » APPRIS SUR LE CHALLENGER SEUL (paquet 678, décision de Lucas : « Oui »). Contrôle « toute la saison, semaine après semaine » (paquet 670, passage du 03/12) : chaque semaine pronostiquée par des arbres appris sur les semaines d'avant, Challenger seul contre arbres communs aux trois circuits : log loss −0,0030 ± 0,0009 par match sur 3 892 matchs (règle : ≥ 1 000 matchs, ≥ 0,001, plus de 2 erreurs types). ATP et WTA gardent les arbres communs (leurs versions propres font moins bien ou pareil).",
+   "garde_fou": "Chaque lundi, le même contrôle ; retiré (retour aux arbres communs) si, sur au moins 300 matchs, les arbres du Challenger seul sont moins bons que les communs de plus de 2 erreurs types (entrainement_progressif.garder_modele_propre). À la main : vider MODELES_PROPRES."
   }
  ]
 }
