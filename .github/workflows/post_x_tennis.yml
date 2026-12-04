@@ -2,6 +2,8 @@ name: Post X du jour (tennis)
 
 # 28/11/2026 (paquet 538) : deux brouillons pour X (match offert du jour, bilan d'hier) au Telegram PRIVÉ, une fois par
 # jour chacun, après 8 h (Paris). Rien n'est publié tout seul. Le journal ne montre pas le texte.
+# 04/12/2026 (paquet 698) : + la plus grosse surprise d'hier ; le lundi, la semaine Challenger ; le dimanche, le fil X de
+# la semaine (scripts/fils_x.py).
 
 on:
   schedule:
@@ -27,6 +29,7 @@ jobs:
           sparse-checkout: |
             /scripts/r2_io.py
             /scripts/post_x_tennis.py
+            /scripts/fils_x.py
             /algo/donnees.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6

@@ -759,7 +759,7 @@ def _courbe(par_jour):
         cumul += par_jour[j]
         if len(cumul) >= COURBE_N_MIN:
             mm = _mesures(cumul)
-            out.append({'jour': j, 'n': mm['n'], 'pct': mm['pct']})
+            out.append({'jour': j, 'n': mm['n'], 'pct': mm['pct'], 'v': mm['vainqueurs']})   # 698 : le compte exact (post Challenger de la semaine)
     return out
 
 

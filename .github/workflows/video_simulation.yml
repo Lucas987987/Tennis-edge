@@ -56,6 +56,10 @@ on:
         type: choice
         options: ['les deux', 'longue', 'courte']
         default: 'les deux'
+      youtube:
+        description: "04/12/2026 (paquet 699) : publier aussi la version courte FR en Short YouTube (le passage du matin le fait seul)"
+        type: boolean
+        default: false
   # 22/11/2026 (paquet 363) : relancé aussi par le worker Cloudflare si le cron du matin saute
   repository_dispatch:
     types: [video_simulation]
@@ -93,6 +97,7 @@ jobs:
             /scripts/sons.py
             /scripts/sons_stade.py
             /scripts/voix.py
+            /scripts/publier_youtube.py
             /sons/
 
       - uses: actions/setup-python@v6
@@ -150,6 +155,7 @@ jobs:
               f.write(f"ok={'1' if m else '0'}\n")
               f.write(f"titre={(m['home'] + ' – ' + m['away']) if m else ''}\n")
               f.write(f"tournoi={m['tournoi'] if m else ''}\n")
+              f.write(f"uid={uid if m else ''}\n")   # 699 : le lien de la page du match (YouTube)
           print('Match :', uid or 'aucun', '(simulation disponible)' if m else '(pas de simulation)')
           PY
         env:
@@ -199,3 +205,21 @@ jobs:
                 "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendPhoto"
             fi
           done
+
+      # 04/12/2026 (paquet 699, Lucas : « automatiser YouTube Shorts ») — la version courte FR (~30 s, 9:16) en Short sur la
+      # chaîne Game Set Algo, une fois par jour (état dans R2). Le passage du matin le fait seul ; à la main : « youtube ».
+      # Sans les secrets YT_*, rien n'est envoyé (le passage continue).
+      - name: Publier sur YouTube (Short)
+        if: steps.mdj.outputs.ok == '1' && matrix.lang == 'fr' && matrix.duree == 'courte' && (inputs.format || '9x16') == '9x16' && (github.event_name != 'workflow_dispatch' || inputs.youtube) && (inputs.duree == '' || inputs.duree == null || inputs.duree == 'les deux' || inputs.duree == 'courte')
+        continue-on-error: true
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          UID_MDJ: ${{ steps.mdj.outputs.uid }}
+          TITRE: ${{ steps.mdj.outputs.titre }}
+          TOURNOI: ${{ steps.mdj.outputs.tournoi }}
+        run: python scripts/publier_youtube.py videos/simulation_courte_fr.mp4 "$UID_MDJ" "$TITRE" "$TOURNOI"
