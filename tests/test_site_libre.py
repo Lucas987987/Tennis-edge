@@ -21,7 +21,7 @@ def test_libre_ne_garde_que_l_affiche():
     assert par['u1']['p_home'] == .61 and 'verrou' not in par['u1']             # le match offert, complet
     for u in ('u2', 'u3'):
         assert par[u]['verrou'] is True
-        assert set(par[u]) <= set(SL.AFFICHE) | {'verrou', 'p_home'}      # 695 : le % de l'algo est gratuit, avant le match
+        assert set(par[u]) <= set(SL.AFFICHE) | {'verrou', 'p_home'}      # 695 ; 697 : p_home seulement une fois commencé
     txt = json.dumps([par['u2'], par['u3']])
     for interdit in ('sets', 'simulation', 'cotes_justes', 'fiabilite', 'scenarios'):
         assert interdit not in txt, interdit
@@ -32,14 +32,19 @@ def test_ecrit_les_trois_fichiers(tmp_path):
     src = tmp_path / 'd.json'
     src.write_text(json.dumps(_site()), encoding='utf-8')
     assert SL.main(['x', str(src), str(tmp_path / 'out')]) == 0
-    assert sorted(os.listdir(tmp_path / 'out')) == ['site.json', 'site_admin.json', 'site_libre.json', 'site_plus.json']
+    assert sorted(os.listdir(tmp_path / 'out')) == ['site.json', 'site_admin.json', 'site_compte.json', 'site_libre.json', 'site_plus.json']
     libre = json.load(open(tmp_path / 'out' / 'site_libre.json'))
     assert sum(1 for m in libre['matchs'] if not m.get('verrou')) == 1
+    compte = json.load(open(tmp_path / 'out' / 'site_compte.json'))                 # 697 : le % de chaque match, rien de plus
+    assert compte['acces'] == 'compte' and libre['acces'] == 'libre'
+    for m in compte['matchs']:
+        if m.get('verrou'):
+            assert set(m) <= set(SL.AFFICHE) | {'verrou', 'p_home'}
 
 
 def test_pages_ne_publie_pas_les_donnees_completes():
     w = open(os.path.join(RACINE, '.github', 'workflows', 'pages.yml'), encoding='utf-8').read()
-    assert 'rm -f _pages/algo/site.json _pages/algo/donnees.json _pages/algo/site_admin.json' in w
+    assert 'rm -f _pages/algo/site.json _pages/algo/donnees.json _pages/algo/site_admin.json _pages/algo/site_compte.json' in w
 
 
 def test_sections_internes_reservees_a_l_admin():
