@@ -275,7 +275,8 @@ export function classer(joueurs, passes, mois) {
   const gagnant = classes.find((x) => x.bat) || null;
   const course = L.filter((x) => x.n < SEUIL).sort((a, b) => b.bons - a.bons || b.n - a.n || String(a.id).localeCompare(String(b.id)));
   return { mois, seuil: SEUIL, algo: { n, bons, pct: n ? bons / n : null }, joueurs: classes, course, en_course: L.length,
-    battent: classes.filter((x) => x.bat).length, gagnant: gagnant ? { id: gagnant.id, pseudo: gagnant.pseudo, plus: gagnant.plus } : null };
+    battent: classes.filter((x) => x.bat).length, battent_tous: L.filter((x) => x.bons > x.algo).length,   // 689 : tous joueurs, même sous le seuil
+    gagnant: gagnant ? { id: gagnant.id, pseudo: gagnant.pseudo, plus: gagnant.plus } : null };
 }
 async function tousLesJoueurs(env) {
   const cles = []; let cursor;
@@ -294,6 +295,7 @@ export async function classement(env, maintenant = Date.now(), forcer = false, m
   const { passes } = await lireDefi(env, lireTermines, maintenant);   // 601 : la même heure partout (mois passés compris)
   const J = await tousLesJoueurs(env);
   const r = { le: new Date(maintenant).toISOString(), ...classer(J, passes, mois) };
+  r.humains = await lireJson(env, cleHumains(mois));                  // 689 : calculé chaque matin
   // 630 : le classement du concours en cours (Open d'Australie…), calculé au même moment sur les mêmes joueurs
   const C = concoursVisible(maintenant);
   if (C && phaseConcours(C, maintenant) !== 'avant') {
@@ -305,6 +307,7 @@ export async function classement(env, maintenant = Date.now(), forcer = false, m
   return r;
 }
 const vuePublique = (c) => ({ mois: c.mois, seuil: c.seuil, algo: c.algo, en_course: c.en_course, battent: c.battent, le: c.le, serie_min: SERIE_MIN,
+  battent_tous: c.battent_tous || 0, humains: c.humains ? { matchs: c.humains.matchs, votes: c.humains.votes, foule: c.humains.foule, algo: c.humains.algo, egalites: c.humains.egalites, le: c.humains.le } : null,   // 689
   joueurs: c.joueurs.slice(0, 50).map(({ rang, pseudo, n, bons, algo, pct, bat, plus, serie: sr, badges: bg }) => ({ rang, pseudo, n, bons, algo, pct, bat, plus, serie: sr || 0, badges: bg || [] })),
   course: (c.course || []).slice(0, 30).map(({ pseudo, n, bons, plus, serie: sr, badges: bg }) => ({ pseudo, n, bons, plus, serie: sr || 0, badges: bg || [] })) });
 
@@ -503,7 +506,9 @@ export async function gagnantDuMois(env, maintenant = Date.now()) {
   const mois = moisParis(new Date(new Date(maintenant).toISOString().slice(0, 8) + '01T12:00:00Z').getTime() - 86400e3);
   const k = `arena/gagnants/${mois}.json`;
   if (await lireJson(env, k)) return null;
+  try { const { passes } = await lireDefi(env, null, maintenant); await majHumains(env, passes, mois, maintenant); } catch (e) { /* l'archive du matin reste */ }   // 689
   const c = await classement(env, maintenant, true, mois);
+  try { const H = await lireJson(env, cleHumains(mois)); if (H) await telegramSite(env, texteHumainsMois(H, c, env.SITE_URL)); } catch (e) { /* rien */ }   // 689 : le post du mois
   const g = c.gagnant, u = g ? await lire(env, g.id) : null;
   await ecrireJson(env, k, { mois, le: new Date(maintenant).toISOString(), gagnant: g, ...archiveMois(c) });   // 601 : tout le classement
   await alerteAdmin(env, g
@@ -593,6 +598,44 @@ export function texteBilanArena(jour, lignes) {
     `Majorité des joueurs : ${fj}/${L.length} · algo : ${al}/${L.length}`, '(1er signe : les joueurs, 2e : l’algo)', ...det,
     ...(deux.length ? [`🎯 L'algo et les joueurs avaient raison : ${deux.join(' · ')}`] : [])].join('\n');
 }
+// 04/12/2026 (paquet 689, Lucas : « un classement mensuel Humains contre l'algo, même si pour le moment personne ne défie
+// l'algo ») — sur les matchs du défi du mois : la MAJORITÉ des joueurs contre l'algo (mêmes matchs ; un 50/50 n'est pas
+// compté), les votes, et combien de joueurs ont fait mieux que l'algo sur leurs propres matchs. Calculé chaque matin
+// (arena/humains/<mois>.json, quelques lectures de foule), affiché dans l'Arena, et le 1er du mois un post tout prêt part
+// dans le canal du site. Aucune cote, aucune mise : un jeu gratuit.
+export function humainsContreAlgo(lignes) {
+  let matchs = 0, votes = 0, foule = 0, algo = 0, egalites = 0;
+  for (const x of lignes || []) {
+    const f = x && x.f;
+    if (!f || !x.gagnant || x.annule || (f.h + f.a) <= 0) continue;
+    const maj = majorite(f);
+    if (!maj) { egalites++; continue; }
+    matchs++; votes += f.h + f.a; foule += Number(maj === x.gagnant); algo += Number(x.algo === x.gagnant);
+  }
+  return { matchs, votes, foule, algo, egalites };
+}
+export const cleHumains = (mois) => `arena/humains/${mois}.json`;
+export async function majHumains(env, passes, mois, maintenant = Date.now()) {
+  const lignes = [];
+  for (const [uid, x] of Object.entries(passes || {})) {
+    if (String(x.jour).slice(0, 7) !== mois || !x.gagnant || x.annule) continue;
+    lignes.push({ ...x, f: await lireJson(env, cleFoule(uid)) });
+  }
+  const r = { mois, le: new Date(maintenant).toISOString(), defi: lignes.length, ...humainsContreAlgo(lignes) };
+  await ecrireJson(env, cleHumains(mois), r);
+  return r;
+}
+const NOMS_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+export function texteHumainsMois(H, c, site = 'https://gamesetalgo.com') {
+  const m = NOMS_MOIS[Number(String(H.mois).slice(5, 7)) - 1] || H.mois, url = `${String(site).replace(/\/+$/, '')}/arena?source=x`;
+  const joueurs = (c && c.en_course) || 0, battent = (c && c.battent_tous) || 0, A = (c && c.algo) || { bons: 0, n: 0 };
+  if (!H.matchs) return [`🏟️ Humains contre l'algo · ${m}`, A.n ? `L'algo : ${A.bons}/${A.n} sur les matchs du défi.` : '',
+    "Personne ne l'a encore défié. 5 matchs par jour, gratuit : à toi de jouer 👇", url, '#GameSetAlgo #Tennis'].filter(Boolean).join('\n');
+  return [`🏟️ Humains contre l'algo · ${m}`, `La majorité des joueurs : ${H.foule}/${H.matchs} · l'algo : ${H.algo}/${H.matchs} (mêmes matchs)`,
+    `${joueurs} joueur${joueurs > 1 ? 's' : ''} · ${battent} ${battent > 1 ? 'ont' : 'a'} fait mieux que l'algo sur ses matchs`,
+    H.foule > H.algo ? "Les humains devant ce mois-ci. Le mois prochain, l'algo veut sa revanche 👇" : H.foule < H.algo ? "L'algo devant ce mois-ci. Qui le battra le mois prochain ? 👇" : 'Égalité parfaite ce mois-ci 👇',
+    url, '#GameSetAlgo #Tennis'].join('\n');
+}
 export async function quotidienArena(env, maintenant = Date.now(), lireTermines = null) {
   if (!env.COFFRE) return null;
   const d = await lireDefi(env);
@@ -607,6 +650,7 @@ export async function quotidienArena(env, maintenant = Date.now(), lireTermines 
       if (t && await telegramSite(env, t)) await ecrireJson(env, cle, { jour: hier, le: new Date(maintenant).toISOString() });
     }
   } catch (e) { /* demain */ }
+  try { await majHumains(env, d.passes, moisParis(maintenant - 86400e3), maintenant); } catch (e) { /* demain */ }   // 689
   try { await finConcours(env, maintenant); } catch (e) { /* demain */ }   // 630
   void lireTermines;
   return gagnantDuMois(env, maintenant);

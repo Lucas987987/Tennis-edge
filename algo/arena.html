@@ -74,6 +74,7 @@ footer{color:var(--dim);font-size:.8rem;margin-top:28px}a{color:var(--lien)}
 <div class="panel" id="jour"><p class="note">…</p></div>
 <div class="panel sobre" id="defier" hidden></div>
 <div class="panel sobre" id="journee" hidden></div>
+<div class="panel sobre" id="humains" hidden></div>   <!-- 689 : Humains contre l'algo, le mois en cours -->
 <h2 id="h-class"></h2>
 <div class="panel" id="classement"><p class="note">…</p></div>
 <h2 id="h-hist" hidden></h2>
@@ -97,6 +98,11 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   voir:'Voir le match →',verrou:'🔒 Commencé : choix verrouillés',choisis:'Touche le joueur qui va gagner.',enreg:'✓ Choix enregistré',
   algoP:function(n,p){return "L'algo : "+n+' à '+p+' %';},gagne:function(n,s){return 'Vainqueur : '+n+(s?' ('+s+')':'');},
   toi:'Toi',algo:'Algo',bon:'✅',mauvais:'❌',annule:'Abandon ou forfait : ne compte pour personne.',pasChoisi:'pas de choix',
+  hu_t:function(m){return '👥 Humains contre l’algo · '+m;},hu_score:function(f,a,n){return 'La majorité des joueurs : '+f+'/'+n+' · l’algo : '+a+'/'+n;},
+  hu_note:function(v,e){return 'Mêmes matchs du défi, jugés. '+v+' vote'+(v>1?'s':'')+(e?' · '+e+' match'+(e>1?'s':'')+' à 50/50 non compté'+(e>1?'s':''):'')+'. Mis à jour chaque matin.';},
+  hu_bat:function(b,j){return j?(b+' joueur'+(b>1?'s':'')+' sur '+j+(b>1?' ont':' a')+' fait mieux que l’algo sur ses propres matchs.'):'';},
+  hu_vide:function(a,n){return (n?'L’algo : '+a+'/'+n+' sur les matchs du défi. ':'')+'Personne ne l’a encore défié ce mois-ci : choisis tes 5 vainqueurs du jour et sois le premier.';},
+  hu_devant:{h:'Les humains mènent.',a:'L’algo mène.',e:'Égalité.'},
   hist:'Les mois précédents',hist_algo:'l’algo',hist_personne:'Personne n’a battu l’algo',hist_gagnant:function(p){return '🏆 '+p+' a battu l’algo';},hist_classes:function(n){return n?n+' joueur'+(n>1?'s':'')+' classé'+(n>1?'s':''):'aucun joueur classé';},
   hist_toi:function(s){return 'Toi : '+s.bons+'/'+s.n+' · l’algo '+s.algo+'/'+s.n+(s.rang?' · '+s.rang+(s.rang===1?'er':'e'):'');},hist_podium:'Podium : ',
   tete:['#','Joueur','Bons','%','vs algo'],algoLigne:'Algo',bat:'bat l’algo',seuilTxt:function(s){return 'Classés : les joueurs d’au moins '+s+' choix jugés dans le mois. « vs algo » : l’algo sur les mêmes matchs.';},
@@ -139,6 +145,11 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   voir:'See the match →',verrou:'🔒 Started: picks locked',choisis:'Tap the player who will win.',enreg:'✓ Pick saved',
   algoP:function(n,p){return 'The algo: '+n+' at '+p+'%';},gagne:function(n,s){return 'Winner: '+n+(s?' ('+s+')':'');},
   toi:'You',algo:'Algo',bon:'✅',mauvais:'❌',annule:'Retirement or walkover: counts for no one.',pasChoisi:'no pick',
+  hu_t:function(m){return '👥 Humans vs the algo · '+m;},hu_score:function(f,a,n){return 'Players’ majority: '+f+'/'+n+' · the algo: '+a+'/'+n;},
+  hu_note:function(v,e){return 'Same challenge matches, judged. '+v+' vote'+(v>1?'s':'')+(e?' · '+e+' 50/50 match'+(e>1?'es':'')+' not counted':'')+'. Updated every morning.';},
+  hu_bat:function(b,j){return j?(b+' of '+j+' player'+(j>1?'s':'')+' did better than the algo on their own matches.'):'';},
+  hu_vide:function(a,n){return (n?'The algo: '+a+'/'+n+' on the challenge matches. ':'')+'Nobody has challenged it yet this month: pick today’s 5 winners and be the first.';},
+  hu_devant:{h:'Humans lead.',a:'The algo leads.',e:'All square.'},
   hist:'Previous months',hist_algo:'the algo',hist_personne:'Nobody beat the algo',hist_gagnant:function(p){return '🏆 '+p+' beat the algo';},hist_classes:function(n){return n?n+' ranked player'+(n>1?'s':''):'no ranked player';},
   hist_toi:function(s){return 'You: '+s.bons+'/'+s.n+' · the algo '+s.algo+'/'+s.n+(s.rang?' · #'+s.rang:'');},hist_podium:'Podium: ',
   tete:['#','Player','Right','%','vs algo'],algoLigne:'Algo',bat:'beats the algo',seuilTxt:function(s){return 'Ranked: players with at least '+s+' judged picks this month. "vs algo": the algo on the same matches.';},
@@ -230,6 +241,13 @@ function ligne(m){var L=T[lang],h=m.home,a=m.away,joue=!!E.moi&&E.moi.verifie,bl
   return '<div class="m"><div class="t">'+ico+esc(m.tournoi||'')+(circ?' · '+esc(circ):'')+' · '+esc(heure(m.debut))+'</div><div class="duo">'+b('home',h)+b('away',a)+'</div>'+res+fouleTxt(m,!!m.gagnant)+lienMatch(m)+'</div>';}
 function rendJour(){var L=T[lang];$('h-jour').textContent=L.jour(jourTxt(E.jour));
   $('jour').innerHTML=E.matchs.length?(E.moi&&E.moi.verifie&&E.matchs.some(function(m){return !m.commence;})?'<p class="note" style="margin:0 0 4px">'+esc(L.choisis)+'</p>':'')+E.matchs.map(ligne).join(''):'<p class="note" style="margin:0">'+esc(L.vide)+'</p>';}
+// 04/12/2026 (paquet 689, Lucas : « Humains contre l'algo, même si personne ne défie l'algo pour le moment »)
+function rendHumains(){var L=T[lang],C=E.classement||{},H=C.humains,z=$('humains');if(!z||!C.mois)return;z.hidden=false;
+  var A=C.algo||{bons:0,n:0},t='<h3 style="margin:0 0 6px">'+esc(L.hu_t(moisTxt(C.mois)))+'</h3>';
+  if(!H||!H.matchs){z.innerHTML=t+'<p style="margin:0">'+esc(L.hu_vide(A.bons,A.n))+'</p>';return;}
+  var d=H.foule>H.algo?'h':H.foule<H.algo?'a':'e';
+  z.innerHTML=t+'<p style="margin:0;font-size:1.1rem"><b>'+esc(L.hu_score(H.foule,H.algo,H.matchs))+'</b> · '+esc(L.hu_devant[d])+'</p>'
+    +(C.en_course?'<p style="margin:6px 0 0">'+esc(L.hu_bat(C.battent_tous||0,C.en_course))+'</p>':'')+'<p class="note" style="margin:6px 0 0">'+esc(L.hu_note(H.votes,H.egalites))+'</p>';}
 function rendClassement(){var L=T[lang],C=E.classement,mine=E.moi&&E.moi.pseudo;$('h-class').textContent=L.classement(moisTxt(C.mois));
   var t=L.tete,pct=function(b,n){return n?pc(b/n)+(lang==='fr'?' %':'%'):'—';};
   var algo='<tr class="algo"><td></td><td><img class="mas-ico" src="/mascotte/logo.svg" alt="" width="22" height="22">'+esc(L.algoLigne)+'</td><td class="n">'+C.algo.bons+'/'+C.algo.n+'</td><td class="n">'+pct(C.algo.bons,C.algo.n)+'</td><td class="n"></td></tr>';
@@ -355,7 +373,7 @@ document.addEventListener('click',function(ev){var x=ev.target.closest('[data-ch
   x.disabled=true;api('champion',{circuit:c,nom:s['value']||null}).then(function(o){x.disabled=false;
     if(o&&o.ok){E.concours.champion.moi=E.concours.champion.moi||{};if(o.nom)E.concours.champion.moi[c]=o.nom;else delete E.concours.champion.moi[c];CMSG[c]=CT[lang].ok;stat('arena_champion');}
     else CMSG[c]=err(o&&o.erreur);rendConcours();});});
-function rendre(){if(!E)return;humeur();rendMoi();rendConcours();rendJour();rendDefier();rendJournee();rendRecu();rendClassement();rendHistorique();rendRecents();}
+function rendre(){if(!E)return;humeur();rendMoi();rendConcours();rendJour();rendDefier();rendJournee();rendRecu();rendHumains();rendClassement();rendHistorique();rendRecents();}
 function charger(){return api('etat').then(function(o){if(o&&o.ok){E=o;rendre();}else $('jour').innerHTML='<p class="note">'+esc(err(o&&o.erreur))+'</p>';});}
 document.addEventListener('click',function(ev){var x=ev.target.closest('.duo button');if(!x||x.disabled)return;
   var uid=x.getAttribute('data-uid'),c=x.getAttribute('data-c'),m=E.matchs.find(function(y){return y.uid===uid;});if(!m)return;
