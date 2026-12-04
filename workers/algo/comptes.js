@@ -201,8 +201,9 @@ export function mailFinOffert(u, site, carte, lang = 'fr', bilan = null) {
   const titre = fr ? 'Ton accès Plus se termine demain' : 'Your Plus access ends tomorrow';
   const intro = fr ? `Ton accès Plus offert se termine le ${quand}. Ensuite, seul le match du jour reste ouvert.`
     : `Your free Plus access ends on ${quand}. After that, only the match of the day stays open.`;
-  const perd = fr ? ['le % de victoire de tous les matchs ATP, WTA et Challenger', 'les sets, scores et scénarios probables', 'la note de fiabilité et le badge top 30 % de confiance', 'le direct et la simulation rejouable']
-    : ['win % for every ATP, WTA and Challenger match', 'likely sets, scores and scenarios', 'the reliability score and the top 30% confidence badge', 'live and the replayable simulation'];
+  // 695 : le % de chaque match est gratuit ; Plus = le détail
+  const perd = fr ? ['le détail de tous les matchs : score exact, sets, aces, durée, tie-breaks', '« Demande à l’algo » et « Trouve-moi des matchs » sur tous les matchs', 'la note de fiabilité et le badge top 30 % de confiance', 'les notifications sur tes joueurs, le direct et la simulation rejouable']
+    : ['the details of every match: exact score, sets, aces, length, tie-breaks', '“Ask the algorithm” and “Find me matches” on every match', 'the reliability score and the top 30% confidence badge', 'notifications for your players, live and the replayable simulation'];
   const vedette = MAIL_VEDETTE(fond ? (fr ? `Tarif fondateur · place n° ${u.fondateur_place}` : `Founder price · spot #${u.fondateur_place}`) : (fr ? 'Accès Plus' : 'Plus access'),
     fr ? `${euros(prix, true)} / mois` : `${euros(prix, false)} / month`,
     fond ? (fr ? `Au lieu de ${euros(TARIFS.mois, true)}, garanti tant que tu renouvelles. Sans engagement, rien ne se renouvelle tout seul.` : `Instead of ${euros(TARIFS.mois, false)}, guaranteed as long as you renew. No commitment, nothing renews by itself.`)
@@ -226,9 +227,9 @@ export function mailBienvenue(u, site, lang = 'fr') {
   const quand = offert ? new Date(a.jusqu_au).toLocaleString(fr ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : '';
   const titre = fr ? 'Bienvenue sur Game Set Algo' : 'Welcome to Game Set Algo';
   const intro = offert ? (fr ? `Ton compte est confirmé. Ton accès Plus est ouvert jusqu'au ${quand} :` : `Your account is confirmed. Your Plus access is open until ${quand}:`)
-    : (fr ? 'Ton compte est confirmé. Deux matchs sont offerts chaque jour ; avec Plus, tu as aussi :' : 'Your account is confirmed. Two matches are free every day; with Plus you also get:');
-  const plus = fr ? ['le % de victoire de tous les matchs ATP, WTA et Challenger, publié avant le match', 'les sets, scores et scénarios probables', 'la note de fiabilité et le badge top 30 % de confiance', 'le direct et la simulation rejouable']
-    : ['win % for every ATP, WTA and Challenger match, published before it starts', 'likely sets, scores and scenarios', 'the reliability score and the top 30% confidence badge', 'live and the replayable simulation'];
+    : (fr ? 'Ton compte est confirmé. Le % de l’algo est gratuit sur chaque match et deux matchs sont offerts en entier chaque jour ; avec Plus, tu as aussi :' : 'Your account is confirmed. The algo’s % is free on every match and two matches are free in full every day; with Plus you also get:');
+  const plus = fr ? ['le détail de tous les matchs ATP, WTA et Challenger : score exact, sets, aces, durée, tie-breaks', '« Demande à l’algo » et « Trouve-moi des matchs » sur tous les matchs', 'la note de fiabilité et le badge top 30 % de confiance', 'les notifications sur tes joueurs, le direct et la simulation rejouable']
+    : ['the details of every ATP, WTA and Challenger match: exact score, sets, aces, length, tie-breaks', '“Ask the algorithm” and “Find me matches” on every match', 'the reliability score and the top 30% confidence badge', 'notifications for your players, live and the replayable simulation'];
   const arena = fr ? "Chaque jour, l'Arena te propose 5 matchs : choisis les vainqueurs, défie l'algo et tes amis." : 'Every day, the Arena gives you 5 matches: pick the winners, challenge the algo and your friends.';
   const lien = u.parrain_code ? `${s_}/?parrain=${u.parrain_code}` : '';
   const parr = lien ? (fr ? `Une semaine de Plus pour toi, une pour ton ami : chaque ami qui s'inscrit avec ton lien vous offre 7 jours d'accès Plus à tous les deux.` : 'A week of Plus for you, one for your friend: each friend who signs up with your link gets you both 7 days of Plus access.') : '';

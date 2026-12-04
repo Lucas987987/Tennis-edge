@@ -110,9 +110,13 @@ def test_445_pages_des_matchs_a_venir(tmp_path):
     itf = dict(venir, uid='2026-11-26_itf_x', circuit='ITF')
     PS.construire({'matchs': passes}, str(tmp_path), maintenant='2026-11-24T12:00', bilans={}, donnees={'matchs': [venir, itf]})
     h = (tmp_path / 'match' / '2026-11-26_aa_cc.html').read_text(encoding='utf-8')
-    assert 'Pronostic Aaa Bbb – Ccc Ddd' in h and 'Voir le % et le scénario complet' in h and '#match=2026-11-26_aa_cc' in h
-    for fuite in ('81', '0.8123', '77', '6-1 6-1', '1.23', '5.32'):
-        assert fuite not in h.split('<body>')[1].replace('2026-11-26', ''), fuite
+    assert 'Pronostic Aaa Bbb – Ccc Ddd' in h and 'Voir le scénario complet' in h and '#match=2026-11-26_aa_cc' in h
+    # 695 (Lucas : « donner le pronostic, vendre le détail ») : le favori et le % de l'algo sont gratuits, avant le match
+    corps = h.split('<body>')[1]
+    assert "Le pronostic de l'algo" in corps and 'Aaa Bbb gagne 81 % des 20 000 simulations' in corps
+    assert "L'algo donne Aaa Bbb gagnant à 81 %." in h                               # dans la description Google
+    for fuite in ('0.8123', '77', '6-1 6-1', '1.23', '5.32'):                     # le détail reste réservé
+        assert fuite not in corps.replace('2026-11-26', ''), fuite
     assert '"eventStatus": "https://schema.org/EventScheduled"' in h and '"BreadcrumbList"' in h
     assert not (tmp_path / 'match' / '2026-11-26_itf_x.html').exists()
     assert (tmp_path / 'en' / 'match' / '2026-11-26_aa_cc.html').exists()
