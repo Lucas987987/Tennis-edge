@@ -6,6 +6,8 @@ name: Vidéo — simulation du match du jour
 # statistiques), rejoué point par point ; un autre tirage seulement si un numéro est donné au lancement.
 # 24/10/2026 : aucune adresse dans la vidéo par défaut. 25/11/2026 (paquet 446) : la signature de chaque vidéo est
 # l'adresse gamesetalgo.com ; « adresse = oui » ajoute en plus l'écran de fin avec l'adresse.
+# 04/12/2026 (paquet 700, Lucas : « que le lien apparaisse automatiquement à la fin des vidéos ») : l'écran de fin avec
+# l'adresse est mis sur TOUTES les vidéos du passage automatique (Shorts : les liens n'y sont pas cliquables).
 # Chaque matin à 07:05 UTC (09:05 à Paris) : le match du jour est choisi au premier passage des pronostics
 # de la journée. Les deux vidéos arrivent sur le Telegram PRIVÉ (TELEGRAM_CHAT_ID) et nulle part ailleurs :
 # pas d'artefact (le dépôt est public, les artefacts de ses runs se téléchargent), rien de commité. 0 requête d'API.
@@ -25,9 +27,9 @@ on:
         required: false
         default: ''
       adresse:
-        description: "Afficher l'adresse du site à la fin de la vidéo"
+        description: "Afficher l'adresse du site à la fin de la vidéo (oui par défaut depuis le paquet 700)"
         type: boolean
-        default: false
+        default: true
       seed:
         description: "Vide = le scénario représentatif des 20 000 simulations (défaut). Un nombre = un autre tirage."
         required: false
@@ -165,7 +167,7 @@ jobs:
         if: steps.mdj.outputs.ok == '1' && (inputs.duree == '' || inputs.duree == null || inputs.duree == 'les deux' || inputs.duree == matrix.duree)
         run: |
           lang="${{ matrix.lang }}"
-          python scripts/video_simulation.py --lang "$lang" --uid "${{ inputs.uid }}" --seed "${{ inputs.seed }}" --format "${{ inputs.format || '9x16' }}" --rendu "${{ inputs.rendu || '3d' }}" --ips "${{ (inputs.rendu || '3d') == '3d' && '25' || '30' }}" --echelle "${{ inputs.echelle || '0.85' }}" ${{ inputs.adresse && '--adresse' || '' }} ${{ inputs.arbitre == false && '--sans-voix' || '' }} ${{ matrix.duree == 'courte' && '--court' || '' }} --sortie videos
+          python scripts/video_simulation.py --lang "$lang" --uid "${{ inputs.uid }}" --seed "${{ inputs.seed }}" --format "${{ inputs.format || '9x16' }}" --rendu "${{ inputs.rendu || '3d' }}" --ips "${{ (inputs.rendu || '3d') == '3d' && '25' || '30' }}" --echelle "${{ inputs.echelle || '0.85' }}" ${{ (github.event_name != 'workflow_dispatch' || inputs.adresse) && '--adresse' || '' }} ${{ inputs.arbitre == false && '--sans-voix' || '' }} ${{ matrix.duree == 'courte' && '--court' || '' }} --sortie videos
           # 363 : les cartes (stats, projections) une seule fois, avec la version longue
           if [ "${{ matrix.duree }}" = "courte" ]; then ls -la videos; exit 0; fi
           # 24/10/2026 : carte de stats du match (PNG pour X, en réponse à la vidéo)
