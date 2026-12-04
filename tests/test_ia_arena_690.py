@@ -48,7 +48,7 @@ def test_garde_fous():
     for d in ('oddsportal.com', 'pinnacle.com', 'betclic.fr', 'winamax.fr', 'gamesetalgo.com', 'tennisabstract.com'):
         assert d in IA.BLOQUES, d
     assert "N'utilise JAMAIS de cotes" in IA.SYSTEME
-    assert IA.MAX_RECHERCHES == 3 and IA.MAX_MATCHS == 5 and IA.MARGE_MIN == 20
+    assert IA.MAX_RECHERCHES == 2 and IA.MAX_ESSAIS == 2 and IA.MAX_MATCHS == 5 and IA.MARGE_MIN == 20
     assert 'print(cle' not in s and "os.environ.get('ANTHROPIC_API_KEY'" in s
     w = (R / '.github' / 'workflows' / 'ia_arena.yml').read_text(encoding='utf-8')
     assert 'secrets.ANTHROPIC_API_KEY' in w and '/scripts/ia_arena.py' in w
@@ -61,3 +61,41 @@ def test_garde_fous():
 def test_sans_cle_rien_ne_se_passe(monkeypatch, capsys):
     monkeypatch.delenv('ANTHROPIC_API_KEY', raising=False)
     assert IA.main() == 0 and 'ANTHROPIC_API_KEY absent' in capsys.readouterr().out
+
+
+def test_echec_jamais_repaye_plus_de_deux_fois():
+    n = []
+
+    def rate(cle, modele, m):
+        n.append(m['uid'])
+        return None, {'input_tokens': 9000, 'output_tokens': 200, 'server_tool_use': {'web_search_requests': 2}}
+    fiches, raisons = {}, {}
+    for _ in range(4):                                                # 4 passages dans la journée
+        b = IA.jouer(_defi(), fiches, raisons, 'k', T0, appel=rate)
+    assert len(n) == 2 * 2 * 2                                        # 2 matchs × 2 modèles × 2 essais, pas plus
+    assert b['ia_haiku']['abandonnes'] == 2
+
+
+def test_relance_sans_recherche_quand_le_json_manque():
+    import io
+    corps_vus = []
+
+    class Rep(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def ouvrir(req, timeout=0):
+        c = json.loads(req.data.decode())
+        corps_vus.append(c)
+        if len(corps_vus) == 1:                                       # 1re réponse : du texte, pas de JSON
+            return Rep(json.dumps({'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': 'H0 revient de blessure.'}],
+                                   'usage': {'input_tokens': 9000, 'output_tokens': 100, 'server_tool_use': {'web_search_requests': 2}}}).encode())
+        return Rep(json.dumps({'content': [{'type': 'text', 'text': '{"choix": "away", "confiance": 60, "raisons": ["H0 revient de blessure"]}'}],
+                               'usage': {'input_tokens': 300, 'output_tokens': 40}}).encode())
+    rep, usage = IA.appeler('k', 'claude-haiku-5-5', _defi()['matchs'][0], ouvrir=ouvrir)
+    assert rep == {'c': 'away', 'confiance': 60, 'raisons': ['H0 revient de blessure']}
+    assert 'tools' in corps_vus[0] and 'tools' not in corps_vus[1]       # la relance ne cherche plus (presque gratuite)
+    assert usage['input_tokens'] == 9300 and usage['server_tool_use']['web_search_requests'] == 2
