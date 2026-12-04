@@ -57,13 +57,29 @@ SYSTEME = ("Tu joues l'Arena de Game Set Algo : tu choisis le vainqueur d'un mat
            "N'utilise JAMAIS de cotes, de sites de paris, ni les pronostics d'autres personnes ou d'autres algorithmes : "
            "seulement des faits. Si tu trouves peu de choses, dis-le et choisis quand même. Réponds UNIQUEMENT par un objet "
            "JSON, en français : {\"choix\": \"home\" ou \"away\", \"confiance\": entier de 50 à 95, \"raisons\": [une ou deux "
-           "phrases courtes, factuelles, sans nom de site de paris]}.")
+           "phrases factuelles de 30 mots au plus chacune, complètes, sans nom de site de paris]}.")
 
 
 def demande(m):
     return (f"Match : {m['home']} (home) contre {m['away']} (away). Tournoi : {m.get('tournoi') or '?'} "
             f"({m.get('circuit') or '?'}), début {str(m.get('debut_utc') or m.get('debut'))[:16].replace('T', ' ')} UTC. "
             "Quel joueur gagne ? JSON seulement.")
+
+
+RAISON_MAX = 400
+
+
+def couper(t, n=RAISON_MAX):
+    """04/12/2026 (Lucas : « le texte n'est pas complet ») — jamais au milieu d'un mot : à la fin de la dernière phrase
+    entière si possible, sinon au dernier espace, avec « … »."""
+    t = ' '.join(t.split())
+    if len(t) <= n:
+        return t
+    x = t[:n]
+    k = max(x.rfind('. '), x.rfind(' ; '), x.rfind(' : '))
+    if k >= n // 2:
+        return x[:k + 1].rstrip(' ;:') if x[k] == '.' else x[:k].rstrip() + '…'
+    return x[:x.rfind(' ')].rstrip(' ,;:(') + '…'
 
 
 def lire_reponse(r):
@@ -82,7 +98,7 @@ def lire_reponse(r):
             conf = max(50, min(95, int(x.get('confiance', 50))))
         except (TypeError, ValueError):
             conf = 50
-        raisons = [str(s).strip()[:220] for s in (x.get('raisons') or []) if str(s).strip()][:2]
+        raisons = [couper(str(s).strip()) for s in (x.get('raisons') or []) if str(s).strip()][:2]
         return {'c': c, 'confiance': conf, 'raisons': raisons}
     return None
 
