@@ -697,7 +697,10 @@ def charger_ajustements(racine):
             g_ = ((v.get('par_circuit') or {}).get(c_) or {}).get('gain')
             g_ = g_ if g_ is not None else -((v.get('ll') or {}).get('avec') or 9.0)
             if c_ not in par_c or g_ > par_c[c_][0]:
-                par_c[c_] = (g_, {'cle': cle_c, 'modele': v['modele'], 'poids': v['poids']})
+                # 04/12/2026 (paquet 678) : modèle appris sur CE circuit seul quand il est en place (Challenger, points)
+                m_ = (v.get('modele_par_circuit') or {}).get(c_) or v['modele']
+                par_c[c_] = (g_, {'cle': cle_c, 'modele': m_, 'poids': v['poids'],
+                                  'propre_au_circuit': m_ is not v['modele']})
     if par_c:
         out['arbres_candidats'] = {c_: x[1] for c_, x in par_c.items()}
     dw = choix.get('desaccord_wta') or {}                      # 29/10/2026 : désaccords Elo / simulation en WTA
