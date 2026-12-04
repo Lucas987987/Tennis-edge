@@ -40,7 +40,7 @@ def test_page_open_australie(monkeypatch):
 
 def test_calcul_pour_les_abonnes_sur_la_page_a_venir():
     js = P.VENIR_PLUS_JS
-    assert "fetch('/site.json',{credentials:'same-origin',cache:'no-store'})" in js and "r.headers.get('X-Acces')!=='plus'" in js
+    assert "fetch('/site.json',{credentials:'same-origin',cache:'no-store'})" in js and "if(x!=='plus'&&x!=='compte')throw 0" in js   # 697 : aussi les comptes
     src = lire('scripts', 'pages_seo.py')
     assert '<div class="panel venir" data-uid="{e(m[\'uid\'])}" data-cible="{e(cible)}">' in src
     assert "image=S.images.get((L, m['uid'])), script=VENIR_PLUS_JS)" in src

@@ -78,7 +78,7 @@ T = {
         interrompu='Match interrompu ({x}) : il ne compte pas dans le bilan.',
         stats_titre='Statistiques du match : réel contre prévu', prevu='prévu',
         prevu_note='« Prévu » : la moyenne des 20 000 simulations faites avant le match.',
-        cta_txt="Le % de l'algo est gratuit sur chaque match, avant qu'il commence ; le scénario complet est réservé à l'accès Plus.",   # 695
+        cta_txt="Le % de l'algo de chaque match est gratuit avec un compte, avant qu'il commence ; le scénario complet est réservé à l'accès Plus.",   # 695 ; 697 : avec un compte
         cta='Voir les matchs du jour', retour_matchs='← Tous les matchs analysés', retour_joueurs='← Tous les joueurs',
         retour_tournois='← Tous les tournois', retour_bilans='← Tous les bilans',
         meme_tournoi='Autres matchs du tournoi', face_a_face='Leurs autres matchs analysés', semaine_de='Bilan de la semaine',
@@ -139,7 +139,7 @@ T = {
         interrompu='Match interrupted ({x}): it does not count in the record.',
         stats_titre='Match stats: actual vs expected', prevu='expected',
         prevu_note='“Expected”: the average of the 20,000 simulations run before the match.',
-        cta_txt="The algo's % is free on every match, before it starts; the full scenario is for Plus access.",
+        cta_txt="The algo's % for every match is free with an account, before it starts; the full scenario is for Plus access.",
         cta="See today's matches", retour_matchs='← All analysed matches', retour_joueurs='← All players',
         retour_tournois='← All tournaments', retour_bilans='← All weekly records',
         meme_tournoi='Other matches in this tournament', face_a_face='Their other analysed matches', semaine_de='Weekly record',
@@ -183,7 +183,7 @@ T = {
 
 # 25/11/2026 (paquet 445, Lucas : « on doit encore améliorer le référencement », choix « affiche + teaser Plus ») — une
 # page par match À VENIR (« Pronostic A – B »), là où les gens cherchent avant le match. Rien de réservé n'y figure : ni
-# ni le scénario, ni la fiabilité du match (le % est gratuit depuis le paquet 695) — l'affiche, la forme et la performance publiques des
+# ni le scénario, ni la fiabilité du match (le % est gratuit avec un compte : paquets 695 et 697) — l'affiche, la forme et la performance publiques des
 # joueurs, et le face-à-face déjà publié. Après le match, la même adresse devient la page du match terminé.
 T['fr']['venir'] = dict(
     titre='Pronostic {h} – {a} : % de victoire et scénario du match | {t} {y}',
@@ -194,10 +194,12 @@ T['fr']['venir'] = dict(
               "dans le bilan public.",
     crit=['Score exact le plus probable', 'Score set par set', 'Nombre de jeux', 'Tie-breaks', 'Durée',
           'Aces', 'Doubles fautes', 'Breaks', '% de 1res balles', 'Scénarios possibles'],
-    cta='Voir le scénario complet', cta_note='Le % de l\'algo est gratuit ; le scénario complet est réservé à l\'accès Plus, et deux matchs sont offerts en entier chaque jour.',
-    # 695 (Lucas : « donner le pronostic, vendre le détail ») : le favori et le % de l'algo, en clair avant le match
+    cta='Voir le scénario complet', cta_note='Le % de l\'algo est gratuit avec un compte ; le scénario complet est réservé à l\'accès Plus, et deux matchs sont offerts en entier chaque jour.',
+    # 695 puis 697 (Lucas : « que les personnes créent des comptes pour avoir les % ») : le % de l'algo, gratuit avec un
+    # compte ; la page le montre une fois le compte reconnu (VENIR_PLUS_JS), jamais en clair dans le HTML
     prono="Le pronostic de l'algo", favori='{f} gagne {p} des 20 000 simulations',
-    desc_p="L'algo donne {f} gagnant à {p}. ",
+    prono_cache="🔒 Le % de victoire de l'algo pour ce match est gratuit avec un compte (une adresse e-mail suffit).",
+    prono_cta='Créer mon compte gratuit', prono_cx='Se connecter', prono_verif="Confirme ton adresse e-mail pour voir le % de l'algo.",
     joueur_t='{n} : forme et performance', aucun='Premier match analysé par Game Set Algo pour ce joueur.',
     bilan='{v} victoire{sv} – {d} défaite{sd} sur ses matchs analysés', fiab='Fiabilité du joueur : {f}/100',
     annonce_vs="L'algo annonçait {a} en moyenne sur ses {n} derniers matchs ; victoires réelles : {r}.",
@@ -212,9 +214,10 @@ T['en']['venir'] = dict(
               'judged after, in the public record.',
     crit=['Most likely exact score', 'Score set by set', 'Number of games', 'Tie-breaks', 'Duration',
           'Aces', 'Double faults', 'Breaks', '1st-serve %', 'Possible scenarios'],
-    cta='See the full scenario', cta_note='The algo\'s % is free; the full scenario is for Plus access, and two matches are free in full every day.',
+    cta='See the full scenario', cta_note='The algo\'s % is free with an account; the full scenario is for Plus access, and two matches are free in full every day.',
     prono="The algorithm's prediction", favori='{f} wins {p} of the 20,000 simulations',
-    desc_p='The algorithm makes {f} the favourite at {p}. ',
+    prono_cache="🔒 The algorithm's win % for this match is free with an account (an email address is enough).",
+    prono_cta='Create my free account', prono_cx='Log in', prono_verif="Confirm your email address to see the algo's %.",
     joueur_t='{n}: form and performance', aucun='First match analysed by Game Set Algo for this player.',
     bilan='{v} win{sv} – {d} loss{sd} in analysed matches', fiab='Player reliability: {f}/100',
     annonce_vs='The algorithm gave {a} on average over the last {n} matches; actual wins: {r}.',
@@ -224,8 +227,7 @@ T['en']['venir'] = dict(
 
 def matchs_a_venir(donnees, deja, maintenant=None):
     """Matchs du fichier du jour pas encore terminés : hors ITF, identifiant propre, pas déjà publiés comme terminés.
-    Seuls les champs de l'affiche sont gardés, et le % de l'algo (gratuit depuis le paquet 695) ; jamais le scénario ni
-    la fiabilité."""
+    Seuls les champs de l'affiche sont gardés ; jamais le % (697 : réservé aux comptes), ni le scénario, ni la fiabilité."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M')
     out = []
     for m in (donnees or {}).get('matchs') or []:
@@ -235,8 +237,6 @@ def matchs_a_venir(donnees, deja, maintenant=None):
         if str(m.get('debut') or '')[:16] < (dt.datetime.fromisoformat(maintenant) - dt.timedelta(hours=6)).strftime('%Y-%m-%dT%H:%M'):
             continue                                       # commencé depuis longtemps : sa page de fin arrive avec le résultat
         x = {k: m.get(k) for k in ('uid', 'debut', 'home', 'away', 'tournoi', 'circuit', 'surface', 'meilleur_des')}
-        if isinstance(m.get('p_home'), (int, float)):              # 695 : le % de l'algo est gratuit, avant le match
-            x['p_home'] = m['p_home']
         out.append(x)
     out.sort(key=lambda m: (str(m['debut']), m['uid']))
     return out
@@ -250,7 +250,7 @@ T['fr']['face'] = dict(
     desc="{a} contre {b} : leurs {n} matchs analysés par l'algo ({va} – {vb}), le % annoncé avant chaque match et le verdict.",
     sub='{n} matchs analysés par l\'algo · {a} {va} – {vb} {b}', trouve="L'algo a trouvé le vainqueur de {k} de ces {n} matchs.",
     note="Peu de matchs : un historique à lire match par match, pas un bilan de l'algo.", matchs='Leurs matchs',
-    prochain='Leur prochain match', prochain_note="Le % de l'algo pour ce match est sur sa page, gratuit ; le scénario complet "
+    prochain='Leur prochain match', prochain_note="Le % de l'algo pour ce match est sur sa page, gratuit avec un compte ; le scénario complet "
     "est réservé à l'accès Plus.", tout='Tout leur face-à-face →', liste='Face-à-face',
     titre_liste='Face-à-face : les duels analysés par l\'algo', desc_liste="Les face-à-face entre joueurs de tennis : chaque match analysé, "
     "le % de l'algo et le verdict.", sub_liste="Les duels d'au moins {n} matchs analysés.",
@@ -271,7 +271,7 @@ T['en']['face'] = dict(
     desc='{a} vs {b}: their {n} matches analysed by the algo ({va} – {vb}), the % given before each match and the verdict.',
     sub='{n} matches analysed by the algo · {a} {va} – {vb} {b}', trouve='The algo picked the winner in {k} of these {n} matches.',
     note='Few matches: a history to read match by match, not a record of the algo.', matchs='Their matches',
-    prochain='Their next match', prochain_note='The algo’s % for this match is on its page, free; the full scenario '
+    prochain='Their next match', prochain_note='The algo’s % for this match is on its page, free with an account; the full scenario '
     'is for Plus access.', tout='Full head-to-head →', liste='Head-to-head',
     titre_liste='Head-to-head: the duels analysed by the algo', desc_liste='Head-to-heads between tennis players: every analysed match, '
     'the algo’s % and the verdict.', sub_liste='Duels with at least {n} analysed matches.',
@@ -1003,9 +1003,13 @@ VENIR_PLUS_JS = (
     "(function(){var z=document.querySelector('.panel.venir[data-uid]');if(!z||!window.fetch)return;var u=z.getAttribute('data-uid'),fr=document.documentElement.lang!=='en';"
     "function e(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];});}"
     "function pc(v){return Math.round(100*v)+(fr?' %':'%');}"
-    "fetch('/site.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok||r.headers.get('X-Acces')!=='plus')throw 0;return r.json();}).then(function(d){"
-    "var m=((d&&d.matchs)||[]).filter(function(x){return x.uid===u&&typeof x.p_home==='number';})[0];if(!m)return;var p=m.p_home,"
-    "sc=(m.scores_probables||[]).slice(0,3).map(function(x){return '<li><b>'+e(x[0])+'</b> <small>'+(Math.round(x[1]*1000)/10).toFixed(1).replace('.',fr?',':'.')+(fr?' %':'%')+'</small></li>';}).join('');"
+    "var P=document.querySelector('.panel.prono[data-uid]');"
+    # 697 : un compte confirmé (X-Acces compte) voit le % dans le panneau du pronostic ; un abonné Plus, en plus, le calcul
+    "fetch('/site.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){var x=r.ok&&r.headers.get('X-Acces');if(x!=='plus'&&x!=='compte')throw 0;return r.json().then(function(d){return [x,d];});}).then(function(R){var d=R[1];"
+    "var m=((d&&d.matchs)||[]).filter(function(x){return x.uid===u&&typeof x.p_home==='number';})[0];if(!m)return;var p=m.p_home;"
+    "if(P){var f=p>=.5?m.home:m.away;P.innerHTML='<h2 style=\"margin-top:0\">'+e(P.querySelector('h2').textContent)+'</h2><p class=\"vs\"><b>'+e(m.home)+'</b> '+pc(p)+' – '+pc(1-p)+' <b>'+e(m.away)+'</b></p><p>'+e(P.getAttribute('data-fav').replace('{f}',f).replace('{p}',pc(Math.max(p,1-p))))+'</p>';}"
+    "if(R[0]!=='plus')return;"
+    "var sc=(m.scores_probables||[]).slice(0,3).map(function(x){return '<li><b>'+e(x[0])+'</b> <small>'+(Math.round(x[1]*1000)/10).toFixed(1).replace('.',fr?',':'.')+(fr?' %':'%')+'</small></li>';}).join('');"
     "z.innerHTML='<h2 style=\"margin-top:0\">'+(fr?'Abonné Plus : le calcul de l\\'algo':'Plus subscriber: the algo\\'s calculation')+'</h2>'"
     "+'<p class=\"vp-l\"><b>'+e(m.home)+'</b><b class=\"vp-a\">'+pc(p)+'</b></p><div class=\"vp-b\"><i style=\"width:'+(100*p).toFixed(1)+'%\"></i></div>'"
     "+'<p class=\"vp-l\"><b>'+e(m.away)+'</b><b class=\"vp-r\">'+pc(1-p)+'</b></p>'"
@@ -1030,12 +1034,13 @@ def page_a_venir(m, S, L):
     fs = S.face_de.get(frozenset((h, a)))
     if fs:                                                     # 550 : la page du face-à-face
         face += f'<p><a href="{pre(L)}/face-a-face/{fs}">{e(T[L]["face"]["tout"])}</a></p>'
-    p = m.get('p_home')
-    prono = ''
-    if isinstance(p, (int, float)):                             # 695 : le % gratuit, avant le match
-        f_, pf = (h, p) if p >= 0.5 else (a, 1 - p)
-        prono = (f'<div class="panel"><h2 style="margin-top:0">{e(V["prono"])}</h2><p class="vs"><b>{e(h)}</b> {e(pc(p, L))} – '
-                 f'{e(pc(1 - p, L))} <b>{e(a)}</b></p><p>{e(V["favori"].format(f=f_, p=pc(pf, L)))}</p></div>')
+    # 697 (Lucas : « que les personnes créent des comptes pour avoir les % ») : le panneau du pronostic est verrouillé dans
+    # le HTML ; VENIR_PLUS_JS le remplit pour un compte confirmé (site.json servi avec X-Acces compte ou plus)
+    ins = ('/' if L == 'fr' else '/?lang=en&') + ('?' if L == 'fr' else '') + 'compte=inscription'
+    cx = ins.replace('inscription', 'connexion')
+    prono = (f'<div class="panel prono" data-uid="{e(m["uid"])}" data-h="{e(h)}" data-a="{e(a)}" data-fav="{e(V["favori"])}" data-verif="{e(V["prono_verif"])}">'
+             f'<h2 style="margin-top:0">{e(V["prono"])}</h2><p class="pr-z">{e(V["prono_cache"])}</p>'
+             f'<p><a class="cta" href="{e(ins)}">{e(V["prono_cta"])} →</a> <a href="{e(cx)}">{e(V["prono_cx"])}</a></p></div>')
     corps = f"""<h1>{e(V['h1'].format(h=h, a=a))}</h1>
 <p class="sub">{e(tour)}{' · ' + e(circ) if circ.lower() not in tour.lower() else ''} · {e(surf)} · {e(V['le_'].format(d=date, hh=heure))} (UTC)</p>
 {prono}<div class="panel venir" data-uid="{e(m['uid'])}" data-cible="{e(cible)}"><h2 style="margin-top:0">{e(V['calcule'])}</h2><p>{e(V['calcule_p'])}</p><ul class="crit">{crit}</ul>
@@ -1045,8 +1050,6 @@ def page_a_venir(m, S, L):
 <p><a href="{pre(L)}/matchs">{e(t['retour_matchs'])}</a></p>"""
     titre = V['titre'].format(h=h, a=a, t=tour, y=str(m.get('debut'))[:4])
     desc = V['desc'].format(h=h, a=a, t=tour, d=date)
-    if isinstance(p, (int, float)):
-        desc = V['desc_p'].format(f=h if p >= 0.5 else a, p=pc(max(p, 1 - p), L)) + desc
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': f"{h} – {a}", 'sport': 'Tennis',
           'startDate': str(m.get('debut')) + ':00Z' if len(str(m.get('debut'))) == 16 else str(m.get('debut')),
           'eventStatus': 'https://schema.org/EventScheduled', 'location': {'@type': 'Place', 'name': tour},
@@ -1669,7 +1672,7 @@ GC_T = {
                    'et chaque résultat, erreurs comprises.',
            'dates': 'Qualifications du {q} au {d0} · tableau final du {d} au {f}',
            'avant': 'Le tournoi commence dans {j} jour{s}. Chaque match y sera simulé 20 000 fois : % de victoire, score le '
-                    'plus probable, scénario. Le % de chaque match est gratuit avant qu\'il commence, et tout reste dans le '
+                    'plus probable, scénario. Le % de chaque match est gratuit avec un compte avant qu\'il commence, et tout reste dans le '
                     'bilan, erreurs comprises.',
            'pendant': 'Le tournoi est en cours : les matchs du jour sont sur la page d\'accueil, avec le % de l\'algo.',
            'apres': 'Le tournoi est terminé : voici chaque match et ce que l\'algo avait annoncé.',
@@ -1690,7 +1693,7 @@ GC_T = {
            'bat': 'bat {a} en finale', 'suivre_t': 'Les joueurs à suivre', 'atp': 'ATP', 'wta': 'WTA',
            'suivre_s': "Les mieux classés aujourd'hui, avec leur saison. Information descriptive : elle ne change pas le % de l'algo.",
            'ligne': '{v}-{d} cette saison', 'titres': ' · {n} titre{s}', 'algo_t': "Ce que l'algo fera pendant le tournoi",
-           'algo': ('Chaque match du tableau simulé 20 000 fois, point par point', 'Le % de chaque match gratuit pour tous avant qu\'il commence ; le '
+           'algo': ('Chaque match du tableau simulé 20 000 fois, point par point', 'Le % de chaque match gratuit avec un compte avant qu\'il commence ; le '
                     'scénario complet pour les abonnés Plus', 'Deux matchs offerts à tous chaque jour', 'Un bilan public du tournoi, erreurs comprises'),
            'sim_t': 'Le tournoi simulé en entier',
            'sim_s': "Le tableau sort vers le 15 janvier. L'algo calculera alors, pour chaque joueur, ses chances d'atteindre chaque "
@@ -1707,7 +1710,7 @@ GC_T = {
                    'misses included.',
            'dates': 'Qualifying {q} to {d0} · main draw {d} to {f}',
            'avant': 'The tournament starts in {j} day{s}. Every match will be simulated 20,000 times: win %, most likely '
-                    'score, scenario. Each match\'s % is free before it starts, and everything stays in the '
+                    'score, scenario. Each match\'s % is free with an account before it starts, and everything stays in the '
                     'record, misses included.',
            'pendant': 'The tournament is on: today\'s matches are on the home page, with the algorithm\'s %.',
            'apres': 'The tournament is over: here is every match and what the algorithm had predicted.',
@@ -1728,7 +1731,7 @@ GC_T = {
            'bat': 'beat {a} in the final', 'suivre_t': 'Players to watch', 'atp': 'ATP', 'wta': 'WTA',
            'suivre_s': "The highest ranked today, with their season. Descriptive only: it does not change the algo's %.",
            'ligne': '{v}-{d} this season', 'titres': ' · {n} title{s}', 'algo_t': 'What the algo will do during the tournament',
-           'algo': ('Every main-draw match simulated 20,000 times, point by point', 'Each match\'s % free for everyone before it starts; the full '
+           'algo': ('Every main-draw match simulated 20,000 times, point by point', 'Each match\'s % free with an account before it starts; the full '
                     'scenario for Plus subscribers', 'Two matches free for everyone every day',
                     'A public record of the tournament, misses included'),
            'sim_t': 'The whole tournament simulated',
