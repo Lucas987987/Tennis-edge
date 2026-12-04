@@ -9,6 +9,11 @@ Lucas (TELEGRAM_TOKEN, TELEGRAM_CHAT_ID) — rien n'est publié tout seul :
      (son image d'aperçu, paquet 537) ;
   2. le bilan d'hier : vainqueurs trouvés sur les matchs jugés hier (au moins 10), ratés compris, et le match offert
      d'hier (juste ou surprise), avec le lien des bilans.
+04/12/2026 (paquet 698, Lucas : « le post quotidien avec la plus grosse erreur », « un fil par semaine », « spécialiste
+Challenger 1 fois par semaine ») :
+  - le bilan d'hier nomme aussi LA PLUS GROSSE SURPRISE (le favori le plus haut annoncé qui a perdu, 65 % ou plus) ;
+  - le LUNDI, un 3e brouillon : la semaine passée sur le circuit Challenger (bilan public, compte exact) ;
+  - le DIMANCHE, le FIL de la semaine (scripts/fils_x.py), un message à part, un tweet par bloc.
 Chaque brouillon tient dans 280 caractères (un lien compte 23 caractères sur X). Jamais de conseil de pari, ni de cote.
 Données : les fichiers publics du site (site.json, site_plus.json), sinon algo/donnees.json du dépôt.
 État (une fois par jour) : prive/tennis/post_x.json dans R2. Le journal n'affiche que ce qui a été fait, pas le texte.
@@ -22,10 +27,15 @@ import urllib.request
 from zoneinfo import ZoneInfo
 
 ICI = os.path.dirname(os.path.abspath(__file__))
+if ICI not in sys.path:
+    sys.path.insert(0, ICI)
+import fils_x  # noqa: E402  (698 : le fil de la semaine)
 PARIS = ZoneInfo('Europe/Paris')
 SITE = 'https://gamesetalgo.com'
 HEURE_POST = 8
 MIN_BILAN = 10
+SURPRISE_MIN = 0.65                       # 698 : la plus grosse surprise d'hier, si le favori était annoncé à 65 % ou plus
+MIN_CHALLENGER = 30                       # 698 : semaine Challenger publiée à partir de 30 matchs jugés
 CLE_ETAT = 'prive/tennis/post_x.json'
 CIRCUITS_PAGES = ('ATP', 'WTA', 'CH')
 URL = re.compile(r'https?://\S+')
@@ -82,7 +92,8 @@ def post_bilan(plus, site, hier):
     if len(J) < MIN_BILAN:
         return None
     bons = sum(1 for x in J if (x['gagnant'] == 'home') == (x['p_home'] >= 0.5))
-    lignes = [f"📒 Bilan d'hier : l'algo a trouvé le vainqueur de {bons} matchs sur {len(J)} ({pc(bons / len(J))})."]
+    tete = f"📒 Bilan d'hier : l'algo a trouvé le vainqueur de {bons} matchs sur {len(J)} ({pc(bons / len(J))})."
+    offert = None
     v = (site.get('match_du_jour_veille') or {}).get('uid')
     mv = next((x for x in J if x.get('uid') == v), None)
     if mv:
@@ -90,8 +101,60 @@ def post_bilan(plus, site, hier):
         fav = mv['home'] if fav_h else mv['away']
         pf = mv['p_home'] if fav_h else 1 - mv['p_home']
         juste = (mv['gagnant'] == 'home') == fav_h
-        lignes.append(f"Match offert : {fav} favori à {pc(pf)}, " + ('gagné ✅' if juste else 'battu ❌ (surprise)') + '.')
-    lignes += ['', 'Chaque pronostic reste en ligne, ratés compris :', f'{SITE}/bilans']
+        offert = f"Match offert : {fav} favori à {pc(pf)}, " + ('gagné ✅' if juste else 'battu ❌ (surprise)') + '.'
+    surprise = plus_grosse_surprise(J)
+    pied = ['', 'Chaque pronostic reste en ligne, ratés compris :', f'{SITE}/bilans']
+    # 698 : la plus grosse surprise d'abord ; si le post dépasse 280 caractères, le match offert part, puis la surprise
+    for milieu in ([surprise, offert], [surprise], [offert], []):
+        t = '\n'.join([tete] + [x for x in milieu if x] + pied)
+        if longueur_x(t) <= 280:
+            return t
+    return None
+
+
+def plus_grosse_surprise(J):
+    """698 : « Plus grosse surprise : X, annoncé à 82 %, battu par Y. » — le favori le plus haut annoncé qui a perdu."""
+    rates = [x for x in J if (x['gagnant'] == 'home') != (x['p_home'] >= 0.5)]
+    if not rates:
+        return None
+    x = max(rates, key=lambda m: max(m['p_home'], 1 - m['p_home']))
+    pf = max(x['p_home'], 1 - x['p_home'])
+    if pf < SURPRISE_MIN:
+        return None
+    fav, vainq = (x['home'], x['away']) if x['p_home'] >= 0.5 else (x['away'], x['home'])
+    return f"Plus grosse surprise : {fav}, annoncé à {pc(pf)}, battu par {vainq} ❌"
+
+
+def post_challenger(plus, site, jour):
+    """698 : le lundi, la semaine passée (lundi → dimanche) sur le circuit Challenger, depuis la courbe du bilan public
+    (cumul jour par jour, compte exact « v » ; à défaut, arrondi du %). None si moins de MIN_CHALLENGER matchs."""
+    d = dt.date.fromisoformat(jour)
+    if d.weekday() != 0:
+        return None
+    b = plus.get('bilan') or site.get('bilan') or {}
+    ch = (b.get('par_circuit') or {}).get('CH') or {}
+    C = [x for x in ch.get('courbe') or [] if isinstance(x, dict) and x.get('jour') and isinstance(x.get('n'), int)]
+    fin, debut = (d - dt.timedelta(days=1)).isoformat(), (d - dt.timedelta(days=8)).isoformat()
+    a = [x for x in C if x['jour'] <= fin]
+    z = [x for x in C if x['jour'] <= debut]
+    if not a or not ch.get('n'):
+        return None
+    vv = lambda x: x['v'] if isinstance(x.get('v'), int) else round(x['n'] * x['pct'] / 100)   # noqa: E731
+    n1, v1 = a[-1]['n'], vv(a[-1])
+    n0, v0 = (z[-1]['n'], vv(z[-1])) if z else (0, 0)
+    n, v = n1 - n0, v1 - v0
+    if n < MIN_CHALLENGER:
+        return None
+    br, nb = ch.get('brier'), f"{ch['n']:,}".replace(',', ' ')
+    try:
+        depuis = dt.date.fromisoformat(str(b.get('depuis'))[:10]).strftime('%d/%m')
+    except ValueError:
+        depuis = '21/10'
+    lignes = ["🎾 Challenger, le terrain de l'algo", '',
+              f"Semaine passée : {v} vainqueurs trouvés sur {n} matchs ({pc(v / n)}).",
+              f"Depuis le {depuis} : {nb} matchs, {str(ch.get('pct')).replace('.', ',')} %"
+              + (', Brier ' + f'{br:.3f}'.replace('.', ',') + ' (0,250 = pile ou face).' if isinstance(br, (int, float)) else '.'),
+              '', "Le circuit que peu de sites suivent, ratés compris :", f'{SITE}/bilans']
     t = '\n'.join(lignes)
     return t if longueur_x(t) <= 280 else None
 
@@ -150,14 +213,28 @@ def passage(racine, cf, maintenant=None, envoyer=envoyer_telegram, journal=print
             etat = {}
     if etat.get('jour') != jour:
         etat = {'jour': jour}
-    if etat.get('prono') and etat.get('bilan'):
+    jd = local.date()
+    attendus = ['prono', 'bilan'] + (['challenger'] if jd.weekday() == 0 else []) + (['fil'] if jd.weekday() == 6 and jd >= fils_x.DEBUT else [])   # 698
+    if all(etat.get(k) for k in attendus):
         journal("post X tennis : déjà envoyé aujourd'hui")
         return 'deja'
     site, plus = donnees(racine)
-    # chacun des deux brouillons part dès qu'il est prêt, une seule fois par jour
+    # 698 : le fil de la semaine (dimanche), un message à part : un bloc par tweet
+    if 'fil' in attendus and not etat.get('fil'):
+        f = fils_x.fil_de_la_semaine(plus.get('bilan') or site.get('bilan'), jd)
+        if f and envoyer(f"🧵 Fil X de la semaine — « {f[0]} » ({len(f[1])} tweets, à poster en fil, dans l'ordre)\n\n"
+                         + '\n\n— — —\n\n'.join(f[1])):
+            etat['fil'] = True
+            journal('post X tennis : fil de la semaine envoyé au Telegram privé')
+    # chacun des brouillons part dès qu'il est prêt, une seule fois par jour
     neufs = [(k, p) for k, p in (('prono', None if etat.get('prono') else post_pronostic(site, jour)),
-                                 ('bilan', None if etat.get('bilan') else post_bilan(plus, site, hier))) if p]
+                                 ('bilan', None if etat.get('bilan') else post_bilan(plus, site, hier)),
+                                 ('challenger', None if etat.get('challenger') or 'challenger' not in attendus else post_challenger(plus, site, jour)))
+             if p]
     if not neufs:
+        if etat.get('fil') and cf is not None:
+            etat['le'] = maintenant.isoformat()
+            cf.put(CLE_ETAT, json.dumps(etat).encode())
         journal("post X tennis : rien de nouveau (match offert du jour ou bilan d'hier pas encore prêt)")
         return 'rien'
     texte = ('📝 Brouillon' + ('s' if len(neufs) > 1 else '') + ' pour X (tennis) — à copier-coller\n\n'
