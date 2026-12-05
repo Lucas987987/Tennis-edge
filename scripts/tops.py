@@ -52,7 +52,8 @@ MIN_SAISON = 300           # matchs du circuit pour retenir l'année en cours
 CIRCUITS = {'ATP': 'ATP', 'WTA': 'WTA', 'Challenger': 'CH'}
 
 # clé : (classement par, minimum, ordre décroissant)
-CATEGORIES = ('aces', 'aces_recus', 'aces_pm', 'p1', 'js', 'ret', 'bs', 'breaks_pm', 'df_pm', 'victoires', 'pct_v', 'tb')
+CATEGORIES = ('aces', 'aces_recus', 'aces_pm', 'p1', 'js', 'ret', 'bs', 'breaks_pm', 'df_pm', 'victoires', 'pct_v', 'tb',
+              'nerfs')   # 710 : nerfs (scripts/pression.py)
 
 
 def principal(r):
@@ -367,18 +368,51 @@ def rangs_joueurs(complets):
     return out
 
 
+def retours(J):
+    """708 (Lucas : « il faut que l'on trouve cette information », les points gagnés au retour) — {clé du nom: {circuit:
+    [points gagnés au retour, points de retour joués, dont contre la 1re balle : gagnés, joués, feuilles]}} ; vrais
+    chiffres (non ajustés) de nos feuilles de match, lus par « Les clés du match » (pages_seo, circuits additionnés).
+    Un nom porté par deux joueurs d'un circuit est écarté."""
+    out = {}
+    for c, Jc in J.items():
+        vus = collections.Counter(cle_nom(a['nom']) for a in Jc.values())
+        for a in Jc.values():
+            k = cle_nom(a['nom'])
+            if not k or vus[k] > 1 or not a['m'] or a['r1_pts'] <= 0 or a['r_pts'] <= a['r1_pts']:
+                continue
+            out.setdefault(k, {})[c] = [a['r_gagnes'], a['r_pts'], a['r1_gagnes'], a['r1_pts'], a['m']]
+    return out
+
+
 def construire(racine='.', aujourdhui=None):
     aujourdhui = aujourdhui or dt.date.today()
     annee = aujourdhui.year
-    J, N = accumuler(matchs_saison(racine, annee), racine)
+    R = matchs_saison(racine, annee)
+    J, N = accumuler(R, racine)
     if max(N.values() or [0]) < MIN_SAISON:
         annee -= 1
-        J, N = accumuler(matchs_saison(racine, annee), racine)
+        R = matchs_saison(racine, annee)
+        J, N = accumuler(R, racine)
     A, cle = charger_modele(racine)
     S = {c: {} for c in ('ATP', 'WTA', 'CH')}
     complets = {c: {} for c in ('ATP', 'WTA', 'CH')}
     tops = {c: classer(J.get(c, {}), c, A, cle, S[c], complets[c]) for c in ('ATP', 'WTA', 'CH')}
-    construire.rangs = {'saison': annee, 'joueurs': rangs_joueurs(complets)}
+    # 710 : le profil pression (point par point) — top « nerfs » de chaque circuit, rangs, profils des pages joueurs
+    PR = {}
+    try:
+        import pression as PRS
+        JP, noms = PRS.accumuler(R, PRS.charger_points(racine, annee), CIRCUITS, principal)
+        for c in ('ATP', 'WTA', 'CH'):
+            pays = {i: a.get('pays') or '' for i, a in (J.get(c) or {}).items()}
+            tous, top = PRS.top_nerfs(JP.get(c, {}), noms, pays)
+            if top:
+                tops[c]['nerfs'] = top
+            complets[c]['nerfs'] = tous
+        PR = {'joueurs': PRS.par_joueur(JP, noms, cle_nom), 'moyennes': {c: PRS.moyennes(JP.get(c, {})) for c in JP},
+              'min': PRS.MIN, 'k_press': PRS.K_PRESS}
+    except Exception as x:  # noqa: BLE001 — jamais bloquant pour les tops
+        print(f'::warning::profil pression non calculé : {type(x).__name__}')
+    construire.rangs = {'saison': annee, 'joueurs': rangs_joueurs(complets), 'retours': retours(J), 'pression': PR}
     return {'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'saison': annee,
             'descriptif_seulement': True,
             'ajustes': list(AJUSTES),

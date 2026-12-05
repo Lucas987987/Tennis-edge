@@ -68,3 +68,42 @@ def test_branche_sur_la_page_a_venir():
     s = open(os.path.join(R, 'scripts', 'pages_seo.py'), encoding='utf-8').read()
     assert '{bloc_cles(m, S, L)}<div class="duo">' in s
     assert '.cm-b{' in s
+
+
+def test_708_points_gagnes_au_retour():
+    rangs = {'retours': {P.PSA.cle('Clara Burel'): {'WTA': [430, 1000, 200, 600, 12], 'CH': [10, 20, 5, 12, 1]},
+                         P.PSA.cle('Teodora Kostovic'): {'WTA': [400, 1000, 190, 600, 9]}}}
+    r = P.retour_de('Clara Burel', 'WTA', rangs)
+    assert round(r[0], 1) == round(100 * 440 / 1020, 1) and r[3] == 13          # circuits additionnés
+    assert P.retour_de('Teodora Kostovic', 'WTA', {'retours': {P.PSA.cle('Teodora Kostovic'): {'WTA': [40, 100, 19, 60, 4]}}}) is None
+    ph, cmp_ = P.cles_du_match('Clara Burel', 'Teodora Kostovic', _site(), 'fr', PROF, 'WTA', rangs)
+    t = [re.sub('<[^>]+>', '', p) for p, _ in ph]
+    ret = [x for x in t if x.startswith('Au retour')]
+    assert len(ret) == 1 and 'des points gagnés au retour (Teodora Kostovic 40 %)' in ret[0]
+    assert 'contre la 1re balle' in ret[0] and 'de balles de break converties' in ret[0]
+    assert 'Points gagnés au retour' in [c[0] for c in cmp_]
+    en = P.bloc_cles(M, _site(), 'en', PROF, rangs)
+    assert 'of return points won' in en
+
+
+def test_708_tops_exporte_les_retours():
+    import tops
+    a = {'nom': 'Clara Burel', 'm': 6, 'r_gagnes': 40, 'r_pts': 100, 'r1_gagnes': 20, 'r1_pts': 60}
+    assert tops.retours({'WTA': {1: a}}) == {'clara burel': {'WTA': [40, 100, 20, 60, 6]}}
+    assert tops.retours({'WTA': {1: a, 2: dict(a)}}) == {}                      # homonymes : écartés
+    s = open(os.path.join(R, 'scripts', 'tops.py'), encoding='utf-8').read()
+    assert "'retours': retours(J)" in s
+
+
+def test_709_retour_dans_le_profil_de_saison():
+    prof = {P.PSA.cle('Alex de Minaur'): {'an': 2026, 'tout': {'m': 60, 'v': 40, 'ps': 64.0, 'p1': 70.0, 'p2': 52.0,
+                                                               'pr': 60.0, 'ac': 4.1, 'df': 2.9, 'bs': 62.0, 'bc': 43.0,
+                                                               'tb': [17, 9]}}}
+    rangs = {'retours': {P.PSA.cle('Alex de Minaur'): {'ATP': [4000, 10000, 1900, 6000, 60]}}}
+    b = P.bloc_profil_saison('Alex de Minaur', 'fr', prof, rangs)
+    vis, reste = b.split('<details')
+    assert 'Points gagnés au retour' in vis and "d'après 60 feuilles de match" in vis and '40 %' in vis
+    assert vis.index('Balles de break sauvées') < vis.index('Points gagnés au retour') < vis.index('Balles de break converties')
+    assert 'Au retour de la 1re balle' in reste and '32 %' in reste and 'Au retour de la 2e balle' in reste and '52 %' in reste
+    assert 'Return points won' in P.bloc_profil_saison('Alex de Minaur', 'en', prof, rangs)
+    assert 'Points gagnés au retour' not in P.bloc_profil_saison('Alex de Minaur', 'fr', prof, {'retours': {}})
