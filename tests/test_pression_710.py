@@ -99,7 +99,7 @@ def test_post_x_du_mercredi(tmp_path):
 
 
 def test_branchements():
-    assert "import pression as PRS" in lire('scripts/tops.py') and "'pression': PR}" in lire('scripts/tops.py')
+    assert "import pression as PRS" in lire('scripts/tops.py') and "'pression': PR," in lire('scripts/tops.py')
     w = lire('.github/workflows/tops.yml')
     assert '/scripts/pression.py' in w and '/historique/feuilles_points/' in w
     assert '/algo/tops.json' in lire('.github/workflows/post_x_tennis.yml')
