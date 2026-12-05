@@ -336,7 +336,10 @@ def collecter_jour(c, jour, voulues=CATEGORIES, aujourd_hui=None, dossier=DOSSIE
                     f_ = fiche(e, cat['nom'])
                     prog[str(e['id'])] = {'jour': jour, 'home': f_['home']['nom'], 'away': f_['away']['nom'],
                                           'tour': f_['tour'], 'points_tournoi': f_['points_tournoi'],
-                                          'categorie': cat['nom'], 'tournoi': f_['tournoi']}
+                                          'categorie': cat['nom'], 'tournoi': f_['tournoi'],
+                                          # 05/12/2026 (paquet 714) : identifiants des joueurs (même réponse, 0 requête) —
+                                          # leurs statistiques de saison et classement sont relevés AVANT le match
+                                          'ids': [f_['home'].get('id'), f_['away'].get('id')]}
                     for k_ in ('detail_lu', 'tetes', 'rangs_actuels'):          # 30/10/2026 : déjà relevés
                         if k_ in (prog_ancien.get(str(e['id'])) or {}):
                             prog[str(e['id'])][k_] = prog_ancien[str(e['id'])][k_]

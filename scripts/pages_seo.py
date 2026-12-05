@@ -1020,7 +1020,12 @@ CLES_TXT = {
            'press': '<b>Sous pression, avantage {x}.</b> À 30-30 et à égalité, {il} gagne {a} sur son service que '
                     'd’habitude ; {y}, {b}.{r}', 'plus': '{n} point{s} de plus', 'moins': '{n} point{s} de moins',
            'autant': 'autant', 'rester': ' Pour rester dans le set : {v} contre {v2}.', 'il': ('il', 'elle'),
-           'l_press': 'Nerfs à 30-30 et égalité'},
+           'l_press': 'Nerfs à 30-30 et égalité',
+           'intro_r1': '{h} ({r} mondial{f}) affronte {a}.',
+           'serv_1': '<b>Au service :</b> {x} gagne {ps} des points au service cette saison ({m} matchs avec statistiques) ; '
+                     'pas encore de statistiques de saison pour {y} dans nos sources.',
+           'ret_1': '<b>Au retour :</b> {x} gagne {r} des points au retour ({r1} contre la 1re balle) ; pas encore assez '
+                    'de feuilles de match pour {y}.'},
     'en': {'titre': 'Keys to the match', 'note': "Written automatically from both {j}' statistics. Descriptive only: it "
            "does not change the algo's %.", 'j': ('players', 'players'),
            'intro_r': '{h} (world No. {rh}) faces {a} (No. {ra}).', 'intro': '{h} faces {a}.',
@@ -1041,7 +1046,12 @@ CLES_TXT = {
            'l_sd': 'Deciding sets won', 'v': '{v} W', 'l_ret': 'Return points won',
            'press': '<b>Under pressure, edge {x}.</b> At 30-30 and deuce, {il} wins {a} on serve than usual; {y}, {b}.{r}',
            'plus': '{n} point{s} more', 'moins': '{n} point{s} fewer', 'autant': 'as many', 'rester': ' Serving to stay in the '
-           'set: {v} against {v2}.', 'il': ('he', 'she'), 'l_press': 'Nerve at 30-30 and deuce'}}
+           'set: {v} against {v2}.', 'il': ('he', 'she'), 'l_press': 'Nerve at 30-30 and deuce',
+           'intro_r1': '{h} (world No. {r}) faces {a}.',
+           'serv_1': '<b>On serve:</b> {x} wins {ps} of service points this season ({m} matches with statistics); no '
+                     'season statistics yet for {y} in our sources.',
+           'ret_1': '<b>On return:</b> {x} wins {r} of return points ({r1} against the first serve); not enough match '
+                    'sheets yet for {y}.'}}
 CLES_MIN_STATS = 5        # matchs avec statistiques dans la saison pour parler du service ou du retour
 CLES_MIN_FORME = 5        # matchs analysés pour parler de la forme
 CLES_MIN_SD = 4           # sets décisifs joués pour en parler
@@ -1090,6 +1100,8 @@ def cles_du_match(h, a, S, L, profils=None, circuit=None, rangs=None):
     fem = circuit == 'WTA'
     rg = (lambda r: (('1re' if fem else '1er') if r == 1 else f'{r}e')) if L == 'fr' else str
     intro = (C['intro_r'].format(h=nh, a=na, rh=rg(rh), ra=rg(ra), f='e' if fem else '') if rh and ra
+             else C['intro_r1'].format(h=nh, a=na, r=rg(rh), f='e' if fem else '') if rh
+             else C['intro_r1'].format(h=na, a=nh, r=rg(ra), f='e' if fem else '') if ra      # 714 : un seul classé
              else C['intro'].format(h=nh, a=na))
     duel = S.duels.get(frozenset((h, a))) or []
     duel = [m for m in duel if (m.get('reel') or {}).get('gagnant') in ('home', 'away') and juge(m)]
@@ -1115,7 +1127,15 @@ def cles_du_match(h, a, S, L, profils=None, circuit=None, rangs=None):
         for k, lib in (('ps', 'l_ps'), ('p1', 'l_p1'), ('bs', 'l_bs')):
             if th.get(k) is not None and ta.get(k) is not None and th[k] + ta[k] > 0:
                 cmp_.append((C[lib], _pct_txt(th[k], L), _pct_txt(ta[k], L), th[k] / (th[k] + ta[k])))
+    # 714 (Lucas : « énormément de fiches vides ») : quand UN SEUL des deux a des statistiques, on le dit
+    une = [(n, b) for n, b in ((h, th), (a, ta)) if b.get('m', 0) >= CLES_MIN_STATS and b.get('ps') is not None]
+    if not ok_stats and len(une) == 1:
+        x, b = une[0]
+        phrases.append((C['serv_1'].format(x=nom[x], y=e(a if x == h else h), ps=_pct_txt(b['ps'], L), m=b['m']), 0.02))
     rth, rta = retour_de(h, circuit, rangs), retour_de(a, circuit, rangs)
+    if bool(rth) != bool(rta):
+        x, rr = (h, rth) if rth else (a, rta)
+        phrases.append((C['ret_1'].format(x=nom[x], y=e(a if x == h else h), r=_pct_txt(rr[0], L), r1=_pct_txt(rr[1], L)), 0.01))
     if rth and rta:                                          # 708 : les points gagnés au retour (nos feuilles de match)
         d = rth[0] - rta[0]
         x, y, bx, by, px, py = (h, a, rth, rta, th, ta) if d >= 0 else (a, h, rta, rth, ta, th)
@@ -1169,7 +1189,7 @@ def cles_du_match(h, a, S, L, profils=None, circuit=None, rangs=None):
     if sum(gh) >= CLES_MIN_TB and sum(ga) >= CLES_MIN_TB:
         d = gh[0] / sum(gh) - ga[0] / sum(ga)
         phrases.append((C['tb'].format(x=e(h), y=e(a), g=gh[0], p=gh[1], g2=ga[0], p2=ga[1]), abs(d)))
-    if len(phrases) < 2:
+    if not phrases:                                          # 714 : une seule phrase suffit (avant : deux)
         return [], []
     phrases.sort(key=lambda p: -p[1])
     return [(intro, 9)] + phrases, cmp_
