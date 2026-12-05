@@ -36,6 +36,7 @@ remplace jamais un autre index.json du coffre.
 Usage : python scripts/coffre.py pull|push|retirer|rendre [--groupe …] [--si-present]
 """
 import argparse
+import datetime
 import hashlib
 import os
 import subprocess
@@ -297,6 +298,26 @@ def rendre(fichiers):
         print(f"  coffre : {len(suivis)} fichier(s) remis dans leur version git (lecture seule)")
 
 
+# 05/12/2026 (paquet 705) : un fichier IDENTIQUE au coffre n'est pas réécrit — sa date au coffre ne bougeait donc
+# plus, et hors saison (aucun résultat nouveau) controle_prive le déclarait « périmé » alors que son rédacteur passait
+# bien. Le passage est noté à part (prive/_vu/<chemin>, quelques octets) ; controle_prive prend la plus récente des
+# deux dates.
+VU = PREFIXE + '_vu/'
+
+
+def cle_vu(cle_coffre):
+    return VU + cle_coffre[len(PREFIXE):] if str(cle_coffre).startswith(PREFIXE) else None
+
+
+def vu(r2, f):
+    """Note le passage du rédacteur d'un fichier inchangé ; jamais bloquant."""
+    try:
+        r2.put(cle_vu(cle(f)), datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds').encode(),
+               content_type='text/plain')
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def push(fichiers, r2):
     echecs = 0
     for f in fichiers:
@@ -306,11 +327,13 @@ def push(fichiers, r2):
         for _ in range(4):
             got = r2.get_with_etag(cle(f))
             if got is not None and got[0] == data:
+                vu(r2, f)
                 break
             cible = data
             if got is not None and f.endswith('.jsonl'):
                 cible = union_jsonl(got[0], data)
                 if cible == got[0]:
+                    vu(r2, f)
                     break
             try:
                 r2.put(cle(f), cible, create_only=got is None, if_match=got[1] if got else None,
