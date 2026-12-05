@@ -1,10 +1,11 @@
 {
- "genere_le": "2026-12-05T22:49:16Z",
- "pronostics_du": "2026-12-05T22:20:40Z",
+ "genere_le": "2026-12-05T23:33:13Z",
+ "pronostics_du": "2026-12-05T23:03:38Z",
  "statut": "alerte",
- "matchs_pronostiques": 95,
+ "matchs_pronostiques": 96,
  "rejets_par_raison": {
-  "doublon_meme_match": 2
+  "doublon_meme_match": 2,
+  "surface_inconnue": 14
  },
  "rejets": [
   {
@@ -28,9 +29,95 @@
     "Moerani Bouzige"
    ],
    "meme_classement": true
+  },
+  {
+   "home": "Oliver Andre Solis Encinas",
+   "away": "Pedro Liborio",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Andres Urrea",
+   "away": "Santiago Lora",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Robin Eldin",
+   "away": "Brandon Perez",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Anders Matta",
+   "away": "Guillermo Tunas",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Lucas Trigo",
+   "away": "Manuel Mouilleron Salvo",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Lorenzo Sverzut Corsini",
+   "away": "Nicolas Hollender",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Alan Magadan",
+   "away": "Juan Sebastian Gomez",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Alex Hernandez",
+   "away": "Luciano Emanuel Ambrogi",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Keshav Chopra",
+   "away": "Boris Arias",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Lucas Andrade Da Silva",
+   "away": "Agustin Eduardo Cuellar Lorberg",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Matteo Covato",
+   "away": "Andrey Chepelev",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Nicolas Jarry",
+   "away": "Lorenzo Claverie",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Ryan Dickerson",
+   "away": "Franco Agamenone",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Samuel Heredia",
+   "away": "Juan Sebastian Osorio",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
   }
  ],
- "surfaces_inconnues": [],
+ "surfaces_inconnues": [
+  "ATP Challenger La Paz"
+ ],
  "fusions": {
   "n": 81,
   "deux_classements": [],
@@ -46,7 +133,7 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 95,
+  "n": 96,
   "exemples": [
    {
     "debut": "2026-12-06T03:00",
@@ -121,7 +208,7 @@
     "away": "Maxim Zhukov"
    },
    {
-    "debut": "2026-12-06T08:50",
+    "debut": "2026-12-06T08:40",
     "tournoi": "ATP Challenger Hersonissos 5",
     "home": "Ryan Peniston",
     "away": "Mees Rottgering"
@@ -284,13 +371,14 @@
   },
   {
    "jour": "2026-12-05",
-   "matchs": 95,
+   "matchs": 96,
    "rejets": {
-    "doublon_meme_match": 2
+    "doublon_meme_match": 2,
+    "surface_inconnue": 14
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 95
+   "sans_programme": 96
   }
  ]
 }
