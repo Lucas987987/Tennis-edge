@@ -61,6 +61,8 @@ GROUPES = {
 GROUPES['lab_entrees'] = ['h19_signal_log.jsonl']
 # 28/10/2026 : rapport ROI (règles R1/R2) — interne, jamais dans le dépôt public ; écrit par pronostic.yml
 GROUPES['roi'] = ['simulateur/rapport_roi_algo.json', 'simulateur/rapport_desaccords.json']
+# 05/12/2026 (paquet 704) : carte de la valeur (cotes, Winamax, CLV) — privée, écrite par carte_valeur.yml
+GROUPES['carte_valeur'] = ['simulateur/carte_valeur.json']
 # 22/11/2026 (paquet 334) : journaux de suivi et CLV — écrits par courbes_alertes.yml (paper_trades_*) et
 # steam_pipeline.yml (paper_trades_*, canal_clv_*, clv_vs_median_report) ; lus par le Lab, pages.yml, lab_quotidien,
 # suivi_une_par_match, video_resume, polymarket_studies, freeze_thresholds

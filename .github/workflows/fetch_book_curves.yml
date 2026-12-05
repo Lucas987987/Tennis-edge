@@ -98,6 +98,8 @@ jobs:
           BOOKS: "pinnacle,betfair-ex,bet365,1xbet,22bet,unibet,winamax.fr,unibet.fr,pmu,bwin,coolbet,betsson,betway,williamhill,888sport,leovegas,tipico,netbet,marathonbet,bet365.fr"
           # Niveau 1 d'abord pour TOUS les matchs en attente, puis les autres books.
           BOOKS_NIVEAU1: "pinnacle,betfair-ex,bet365,1xbet,22bet,unibet,winamax.fr,unibet.fr,pmu"
+          # 05/12/2026 (paquet 704) : marchés dérivés gardés aussi pour les books français (0 requête de plus)
+          DERIVES_BOOKS: "pinnacle,winamax.fr,unibet.fr,bet365.fr,pmu"
           # Budget : on s'arrête quand le quota restant ne couvre plus la capture
           # (CAPTURE_PAR_JOUR × jours avant renouvellement). Plafond par run.
           # Plancher : la réserve réelle est MESURÉE à chaque run (consommation du reste
