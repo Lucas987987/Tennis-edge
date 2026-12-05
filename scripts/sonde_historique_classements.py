@@ -34,8 +34,33 @@ def resume(doc):
     return ', '.join(out)
 
 
+# 05/12/2026, 2e passage : « ?date= » répond 200 avec 500 lignes — mais le classement est-il celui de la date, ou celui
+# du jour (paramètre ignoré) ? On compare les mêmes rangs sans date, à deux dates passées, et le type officiel (5).
+COMPARER = ('/api/tennis/rankings/atp', '/api/tennis/rankings/atp?date=2026-08-03', '/api/tennis/rankings/atp?date=2025-01-06',
+            '/api/tennis/rankings/type/5', '/api/tennis/rankings/type/5?date=2026-08-03',
+            '/api/tennis/rankings/atp?timestamp=1754179200')
+
+
+def empreinte(doc):
+    """Les 5 premiers (rang, nom) et les champs de date de la réponse."""
+    cl = CT.lire_classement(doc)
+    top = sorted((v[0], v[2]) for v in cl.values())[:5]
+    dates = {k: v for k, v in (doc or {}).items() if isinstance(v, (int, str)) and any(m in k.lower() for m in ('time', 'date', 'week', 'type'))}
+    return top, dates
+
+
 def main():
     c = FM.Client(os.environ['RAPIDAPI_KEY'], budget=12, reserve=500, pause=0.5)
+    if '--comparer' in sys.argv:
+        ref = None
+        for p in COMPARER:
+            code, doc = c.get(p)
+            top, dates = empreinte(doc) if code == 200 else ([], {})
+            meme = '' if ref is None or not top else (' · IDENTIQUE au classement du jour' if top == ref else ' · DIFFÉRENT')
+            ref = ref if ref is not None else top
+            print(f"{code} {p} : {top} · {dates}{meme}")
+        print('requêtes', c.n, 'quota restant', c.restant)
+        return 0
     for p in ESSAIS:
         code, doc = c.get(p)
         cl = CT.lire_classement(doc) if code == 200 else {}
