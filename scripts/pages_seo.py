@@ -1208,6 +1208,8 @@ VENIR_PLUS_JS = (
     "var m=((d&&d.matchs)||[]).filter(function(x){return x.uid===u&&typeof x.p_home==='number';})[0];if(!m)return;var p=m.p_home;"
     "if(P){var f=p>=.5?m.home:m.away;P.innerHTML='<h2 style=\"margin-top:0\">'+e(P.querySelector('h2').textContent)+'</h2><p class=\"vs\"><b>'+e(m.home)+'</b> '+pc(p)+' – '+pc(1-p)+' <b>'+e(m.away)+'</b></p><p>'+e(P.getAttribute('data-fav').replace('{f}',f).replace('{p}',pc(Math.max(p,1-p))))+'</p>';}"
     "if(R[0]!=='plus')return;"
+    # 712 : l'évolution récente des deux joueurs, réservée aux abonnés Plus
+    "[].forEach.call(document.querySelectorAll('.plus-seul'),function(x){x.hidden=false;});[].forEach.call(document.querySelectorAll('.plus-teaser'),function(x){x.hidden=true;});"
     "var sc=(m.scores_probables||[]).slice(0,3).map(function(x){return '<li><b>'+e(x[0])+'</b> <small>'+(Math.round(x[1]*1000)/10).toFixed(1).replace('.',fr?',':'.')+(fr?' %':'%')+'</small></li>';}).join('');"
     "z.innerHTML='<h2 style=\"margin-top:0\">'+(fr?'Abonné Plus : le calcul de l\\'algo':'Plus subscriber: the algo\\'s calculation')+'</h2>'"
     "+'<p class=\"vp-l\"><b>'+e(m.home)+'</b><b class=\"vp-a\">'+pc(p)+'</b></p><div class=\"vp-b\"><i style=\"width:'+(100*p).toFixed(1)+'%\"></i></div>'"
@@ -1244,7 +1246,7 @@ def page_a_venir(m, S, L):
 <p class="sub">{e(tour)}{' · ' + e(circ) if circ.lower() not in tour.lower() else ''} · {e(surf)} · {e(V['le_'].format(d=date, hh=heure))} (UTC)</p>
 {prono}<div class="panel venir" data-uid="{e(m['uid'])}" data-cible="{e(cible)}"><h2 style="margin-top:0">{e(V['calcule'])}</h2><p>{e(V['calcule_p'])}</p><ul class="crit">{crit}</ul>
 <a class="cta" href="{e(cible)}">{e(V['cta'])} →</a>{bouton_partage(L)}<p><small>{e(V['cta_note'])}</small></p></div>
-{bloc_cles(m, S, L)}<div class="duo">{_bloc_joueur_venir(h, S, L)}{_bloc_joueur_venir(a, S, L)}</div>
+{bloc_cles(m, S, L)}{bloc_tendances_plus(h, a, L)}<div class="duo">{_bloc_joueur_venir(h, S, L)}{_bloc_joueur_venir(a, S, L)}</div>
 {face}
 <p><a href="{pre(L)}/matchs">{e(t['retour_matchs'])}</a></p>"""
     titre = V['titre'].format(h=h, a=a, t=tour, y=str(m.get('debut'))[:4])
@@ -1517,6 +1519,80 @@ def bloc_pression(nom, L, rangs=None):
             f'<div class="panel pr">{"".join(morceaux)}</div>')
 
 
+# 712 (Lucas : « savoir sur tous les critères s'il progresse ou régresse… il est passé de 51 % de premières balles à 57 %
+# sur les dernières semaines ») — EN PROGRÈS / EN BAISSE (scripts/tendances.py, exporté par les tops : tops_rangs.json
+# « tendances »). Seuls les écarts qui dépassent le hasard (variance entre les matchs, même surface) sont montrés.
+TEND_TXT = {
+    'fr': {'titre': 'En progrès, en baisse', 'sous': 'Sur {s}, ses {mr} derniers matchs (6 dernières semaines) contre ses '
+           '{ma} matchs précédents de la saison. Seuls les écarts qui dépassent le hasard sont montrés ; environ 7 sur 10 '
+           "sont réels. Information descriptive : elle ne change pas le % de l'algo.",
+           'k': {'pr': '1res balles', 'p1': 'Points gagnés derrière la 1re balle', 'p2': 'Points gagnés derrière la 2e balle',
+                 'ac': 'Aces (sur ses points de service)', 'df': 'Doubles fautes (sur ses points de service)',
+                 'r1': 'Points gagnés au retour de 1re balle', 'r2': 'Points gagnés au retour de 2e balle',
+                 'bs': 'Balles de break sauvées'},
+           'avant': 'avant : {v}', 'plus_t': 'Leur évolution récente', 'rien': '{n} : rien qui dépasse le hasard.',
+           'teaser': '🔒 Leur évolution récente, critère par critère (1res balles, doubles fautes, retour…) : réservé aux '
+                     'abonnés Plus.',
+           'surf': {'Hard': 'dur', 'Clay': 'terre battue', 'Grass': 'gazon', 'Carpet': 'moquette'}},
+    'en': {'titre': 'Improving, declining', 'sous': 'On {s}, the last {mr} matches (past 6 weeks) against the previous {ma} '
+           'matches of the season. Only gaps beyond chance are shown; about 7 in 10 are real. Descriptive only: it does '
+           "not change the algo's %.",
+           'k': {'pr': '1st serves in', 'p1': '1st-serve points won', 'p2': '2nd-serve points won',
+                 'ac': 'Aces (per service point)', 'df': 'Double faults (per service point)',
+                 'r1': 'Return points won vs 1st serve', 'r2': 'Return points won vs 2nd serve', 'bs': 'Break points saved'},
+           'avant': 'before: {v}', 'plus_t': 'Their recent trend', 'rien': '{n}: nothing beyond chance.',
+           'teaser': '🔒 Their recent trend, stat by stat (1st serves, double faults, return…): for Plus subscribers.',
+           'surf': {'Hard': 'hard', 'Clay': 'clay', 'Grass': 'grass', 'Carpet': 'carpet'}}}
+
+
+def tendances_de(nom, rangs=None):
+    return (((rangs if rangs is not None else TOPS_RANGS).get('tendances') or {}).get(PSA.cle(nom)))
+
+
+def _lignes_tendances(x, L):
+    try:
+        import tendances as TDS
+    except ImportError:                                      # jamais bloquant pour la construction des pages
+        return []
+    t = TEND_TXT[L]
+    out = []
+    for k in TDS.ORDRE:
+        if k not in (x.get('ev') or {}):
+            continue
+        r, a, d, _ = x['ev'][k]
+        bon = TDS.meilleur(k, d)
+        fl = '▲' if d > 0 else '▼'
+        out.append(f'<div class="fj-li"><div class="l"><span>{e(t["k"][k])}</span><b class="{"ok" if bon else "ko"}">'
+                   f'{fl} {e(_pct_txt(r, L) if k not in ("ac", "df") else _dec(r, L, 1) + (" %" if L == "fr" else "%"))}</b></div>'
+                   f'<small>{e(t["avant"].format(v=_pct_txt(a, L) if k not in ("ac", "df") else _dec(a, L, 1) + (" %" if L == "fr" else "%")))}</small></div>')
+    return out
+
+
+def bloc_tendances(nom, L, rangs=None):
+    x = tendances_de(nom, rangs)
+    if not x:
+        return ''
+    t = TEND_TXT[L]
+    li = _lignes_tendances(x, L)
+    if not li:
+        return ''
+    return (f"<h2>{e(t['titre'])}</h2><p class=\"sub\">{e(t['sous'].format(s=t['surf'].get(x.get('surface'), x.get('surface') or '—'), mr=x.get('mr', 0), ma=x.get('ma', 0)))}</p>"
+            f'<div class="panel"><div class="fj-prof">{"".join(li)}</div></div>')
+
+
+def bloc_tendances_plus(h, a, L, rangs=None):
+    """712 : sur la page d'un match à venir, l'évolution des deux joueurs — montrée aux abonnés Plus (VENIR_PLUS_JS)."""
+    t = TEND_TXT[L]
+    parts = []
+    for n in (h, a):
+        x = tendances_de(n, rangs)
+        li = _lignes_tendances(x, L) if x else []
+        parts.append(f'<p class="fj-t">{e(n)}</p>' + (f'<div class="fj-prof">{"".join(li)}</div>' if li else
+                                                    f'<p><small>{e(t["rien"].format(n=n))}</small></p>'))
+    return (f'<div class="panel plus-seul" hidden><h2 style="margin-top:0">{e(t["plus_t"])}</h2>{"".join(parts)}</div>'
+            f'<p class="plus-teaser"><small>{e(t["teaser"])}</small></p>')
+
+
 def _kpis(liste):
     return '<div class="fj-kpi">' + ''.join(f'<div><b>{e(b)}</b><span>{e(s)}</span></div>' for b, s in liste[:3]) + '</div>'
 
@@ -1618,7 +1694,7 @@ def page_joueur(nom, S, L):
 <div class="fj-forme">{pastilles or '—'}</div>
 <p style="margin:0"><small><b>{e(t['vd'].format(v=v, d=d, sv=('s' if v > 1 else ''), sd=(('s' if d > 1 else '') if L == 'fr' else ('es' if d > 1 else ''))))}</b> {e(t['sur'])}</small></p></div>
 {bloc_performance(nom, S, L)}
-{bloc_profil_saison(nom, L)}{bloc_pression(nom, L)}
+{bloc_profil_saison(nom, L)}{bloc_pression(nom, L)}{bloc_tendances(nom, L)}
 {bloc_tops_joueur(nom, L)}
 <h2>{e(t['ses_matchs'])}</h2><ul class="fj-l">{''.join(li)}</ul>
 {_faces_joueur(nom, S, L)}
