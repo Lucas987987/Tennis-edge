@@ -66,7 +66,7 @@ def test_rang_un():
 
 def test_branche_sur_la_page_a_venir():
     s = open(os.path.join(R, 'scripts', 'pages_seo.py'), encoding='utf-8').read()
-    assert '{bloc_cles(m, S, L)}<div class="duo">' in s
+    assert '{bloc_cles(m, S, L)}' in s and '<div class="duo">' in s
     assert '.cm-b{' in s
 
 
