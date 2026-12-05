@@ -739,6 +739,13 @@ async function supprimer(req, env, b) {
   // 624 : compte créé avec Google, sans mot de passe : l'adresse du compte, retapée, sert de confirmation
   const sansMdp = !u.hash && typeof b.email === 'string' && normaliser(b.email) === u.email;
   if (!sansMdp && !(await verifierMdp(u, b.mdp))) return rep({ ok: false, erreur: 'mdp_faux' }, 403);
+  await effacerCompte(env, u);
+  return rep({ ok: true }, 200, { 'Set-Cookie': `${COOKIE_COMPTE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` });
+}
+// 702 : tout ce qu'efface la suppression d'un compte (par son titulaire, ou par l'administrateur pour un compte jamais
+// confirmé depuis plus de NON_CONFIRME_J jours)
+export const NON_CONFIRME_J = 7;
+export async function effacerCompte(env, u) {
   await env.COFFRE.delete(chemin(u.id));
   await suivreCompte(env, u.id, null);                       // 483 : plus aucune notification
   try { for (const o of (await env.COFFRE.list({ prefix: `comptes/messages/${u.id}/` })).objects || []) await env.COFFRE.delete(o.key); } catch (e) { /* 542 */ }
@@ -755,7 +762,6 @@ async function supprimer(req, env, b) {
   try { await env.COFFRE.delete(`arena/u/${u.id}.json`); } catch (e) { /* 556 : pseudo et choix de l'Arena effacés */ }
   try { if (u.parrain_code) await env.COFFRE.delete(`parrainage/codes/${u.parrain_code}.json`); } catch (e) { /* 573 */ }
   try { await env.COFFRE.delete(`jeux/u/${u.id}.json`); } catch (e) { /* 573 : records des jeux */ }
-  return rep({ ok: true }, 200, { 'Set-Cookie': `${COOKIE_COMPTE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` });
 }
 // 28/11/2026 (paquet 542, Lucas : « que quelqu'un qui demande un abonnement puisse envoyer une demande s'il y a un
 // problème ») — UN PROBLÈME ? ÉCRIS-NOUS : depuis « Mon compte », un message (sujet + texte, 1 000 caractères au plus,
@@ -1105,7 +1111,7 @@ button{background:#2ee6ff;color:#0e0a24;font-weight:700;border:0}.ok{color:#7dff
 <input id="vc" type="text" placeholder="e-mail ou référence (GSA-…)"><select id="vf"><option value="semaine">Semaine</option><option value="mois" selected>Mois</option><option value="trimestre">Trimestre</option><option value="annee">Année</option></select>
 <input id="vm" type="text" inputmode="decimal" placeholder="montant reçu (€), ex. 9,99"><input id="vd" type="date"><label style="display:block;margin:6px 0"><input id="vfo" type="checkbox" style="width:auto"> tarif fondateur</label><label style="display:block;margin:6px 0"><input id="vsr" type="checkbox" style="width:auto"> sans renonciation (le client n'a pas demandé l'accès immédiat : il garde 14 jours de rétractation, remboursement intégral)</label><label style="display:block;margin:6px 0"><input id="vtf" type="checkbox" style="width:auto"> test sans facture (seulement tant que le secret FACTURE_VENDEUR est absent : accès ouvert, aucune facture)</label>
 <button id="vb">Valider le virement</button><p id="vr"></p></div>
-<div class="c"><b>Ouverture fondateurs</b><br><small>E-mail personnel aux 100 premières places (n° de place, 9,99 €/mois, référence, coordonnées bancaires, accès immédiat). Par lots de 25 ; un compte n'est prévenu qu'une fois.</small><div style="margin-top:8px"><button id="oa">Aperçu</button> <button id="oe">Envoyer un lot</button></div><p id="or"></p><div id="oh" style="background:#fff;border-radius:8px;overflow:hidden"></div></div>
+<div class="c"><b>Ouverture fondateurs</b><br><small>E-mail personnel aux 100 premières places (n° de place, 9,99 €/mois, paiement par carte si la carte est ouverte, sinon référence et coordonnées bancaires, accès immédiat). Par lots de 25 ; un compte n'est prévenu qu'une fois.</small><div style="margin-top:8px"><button id="oa">Aperçu</button> <button id="oe">Envoyer un lot</button></div><p id="or"></p><div id="oh" style="background:#fff;border-radius:8px;overflow:hidden"></div></div>
 <div class="c"><b>Factures</b><div id="lfa"><small>…</small></div></div><div class="c"><b>Donner un accès</b><input id="e" type="email" placeholder="e-mail du compte">
 <select id="f"><option value="semaine">Semaine</option><option value="mois">Mois</option><option value="trimestre">Trimestre</option><option value="annee">Année</option><option value="offert">Offert (jours ci-dessous)</option><option value="illimite">Illimité</option><option value="admin">Admin (toi : sections internes)</option><option value="retirer">Retirer l'accès</option></select>
 <input id="j" type="number" min="1" placeholder="jours (facultatif)"><button id="b">Valider</button><p id="r"></p></div>
@@ -1118,7 +1124,9 @@ button{background:#2ee6ff;color:#0e0a24;font-weight:700;border:0}.ok{color:#7dff
 const $=id=>document.getElementById(id);
 let TOUS=[],FOND=[];
 function rendre(){const q=$('q').value.trim().toLowerCase(),L=TOUS.filter(c=>!q||c.email.toLowerCase().includes(q)||String(c.reference).toLowerCase().includes(q));
-$('l').innerHTML='<p><small>'+L.length+' compte(s)</small></p>'+L.map(c=>{const n=FOND.indexOf(c.email);return '<div class="c"><b>'+c.email.replace(/</g,'&lt;')+'</b><br><small>créé le '+String(c.cree).slice(0,10)+(c.verifie?'':' · e-mail non confirmé')+' · virement : '+c.reference+(c.acces_immediat?' · accès immédiat demandé le '+String(c.acces_immediat).slice(0,10):' · accès immédiat non demandé')+'</small><br>'+(c.demande?'<span class="ok">Demande : '+c.demande.formule+' · '+String(c.demande.montant.toFixed(2)).replace('.',',')+' €'+(c.demande.fondateur?' (fondateur)':'')+' · le '+String(c.demande.le).slice(0,10)+'</span> <button data-pre="'+c.reference+'|'+c.demande.formule+'|'+c.demande.montant+'|'+(c.demande.fondateur?1:0)+'">Préremplir le virement</button><br>':'')+(c.abonne?'<span class="ok">Plus · '+(c.formule||'')+(c.jusqu_au?' jusqu’au '+c.jusqu_au.slice(0,10):'')+'</span>':'<span class="non">gratuit</span>')+(n>=0?' · <span class="ok">fondateur n° '+(n+1)+(n>=100?' (au-delà des 100 places)':'')+'</span>':'')+(c.verifie?'':'<br><button data-rv="'+c.email.replace(/"/g,'&quot;')+'">Renvoyer l’e-mail de confirmation</button>'+(c.relance_verif?' <small>dernière relance le '+String(c.relance_verif).slice(0,10)+'</small>':''))+'</div>'}).join('');}
+$('l').innerHTML='<p><small>'+L.length+' compte(s)</small></p>'+L.map(c=>{const n=FOND.indexOf(c.email);return '<div class="c"><b>'+c.email.replace(/</g,'&lt;')+'</b><br><small>créé le '+String(c.cree).slice(0,10)+(c.verifie?'':' · e-mail non confirmé')+' · virement : '+c.reference+(c.acces_immediat?' · accès immédiat demandé le '+String(c.acces_immediat).slice(0,10):' · accès immédiat non demandé')+'</small><br>'+(c.demande?'<span class="ok">Demande : '+c.demande.formule+' · '+String(c.demande.montant.toFixed(2)).replace('.',',')+' €'+(c.demande.fondateur?' (fondateur)':'')+' · le '+String(c.demande.le).slice(0,10)+'</span> <button data-pre="'+c.reference+'|'+c.demande.formule+'|'+c.demande.montant+'|'+(c.demande.fondateur?1:0)+'">Préremplir le virement</button><br>':'')+(c.abonne?'<span class="ok">Plus · '+(c.formule||'')+(c.jusqu_au?' jusqu’au '+c.jusqu_au.slice(0,10):'')+'</span>':'<span class="non">gratuit</span>')+(n>=0?' · <span class="ok">fondateur n° '+(n+1)+(n>=100?' (au-delà des 100 places)':'')+'</span>':'')+(c.verifie?'':'<br><button data-rv="'+c.email.replace(/"/g,'&quot;')+'">Renvoyer l’e-mail de confirmation</button>'+(c.relance_verif?' <small>dernière relance le '+String(c.relance_verif).slice(0,10)+'</small>':''))+(!c.verifie&&!c.abonne&&Date.now()-Date.parse(c.cree)>=7*864e5?'<br><button data-sup="'+c.email.replace(/"/g,'&quot;')+'" style="background:#f06292">Supprimer (non confirmé depuis '+Math.floor((Date.now()-Date.parse(c.cree))/864e5)+' j)</button>':'')+'</div>'}).join('');}
+// 702 : supprimer un compte jamais confirmé depuis 7 jours ou plus (deux appuis : le second confirme)
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sup]');if(!b)return;if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confirmer la suppression de '+b.dataset.sup;return;}b.disabled=true;fetch('/compte/admin/api/supprimer_non_confirme',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:b.dataset.sup})}).then(r=>r.json()).then(o=>{if(o.ok){b.closest('.c').remove();}else{b.textContent='Refusé : '+(o.erreur||'?');b.disabled=false;delete b.dataset.ok;}});});
 // 624 : renvoyer l'e-mail de confirmation à un compte non confirmé
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rv]');if(!b)return;b.disabled=true;fetch('/compte/admin/api/relance_verif',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:b.dataset.rv})}).then(r=>r.json()).then(o=>{b.textContent=o.ok?'E-mail renvoyé ✓':'Refusé : '+(o.erreur||'envoi impossible');if(!o.ok)b.disabled=false;});});
 function charger(){fetch('/compte/admin/api/liste',{cache:'no-store'}).then(r=>r.json()).then(o=>{TOUS=o.comptes;FOND=TOUS.filter(c=>c.fondateur&&c.verifie).sort((a,b)=>String(a.fondateur).localeCompare(String(b.fondateur))).map(c=>c.email);
@@ -1202,6 +1210,19 @@ export async function adminComptes(req, env, url) {
     if (!u) return rep({ ok: false, erreur: 'introuvable' }, 404);
     if (u.verifie) return rep({ ok: false, erreur: 'deja confirmé' }, 400);
     return rep({ ok: await relancerVerif(req, env, u) });
+  }
+  // 05/12/2026 (paquet 702, Lucas : « un bouton pour supprimer un compte en attente de validation depuis plus de 7 jours »)
+  if (p === '/compte/admin/api/supprimer_non_confirme' && req.method === 'POST') {
+    if (!memeOrigine(req)) return rep({ ok: false, erreur: 'origine' }, 403);
+    let b = null; try { b = await req.json(); } catch (e) { b = null; }
+    const u = await lire(env, await idCompte(normaliser(String((b && b.email) || ''))));
+    if (!u) return rep({ ok: false, erreur: 'introuvable' }, 404);
+    if (u.verifie) return rep({ ok: false, erreur: 'compte confirmé' }, 400);
+    if (abonne(u) || estAdmin(u)) return rep({ ok: false, erreur: 'accès en cours' }, 400);
+    if (Date.now() - Date.parse(u.cree || 0) < NON_CONFIRME_J * 864e5) return rep({ ok: false, erreur: `moins de ${NON_CONFIRME_J} jours` }, 400);
+    await effacerCompte(env, u);
+    await alerte(env, `compte non confirmé supprimé par l'administrateur : ${masquer(u.email)}`);
+    return rep({ ok: true });
   }
   if (p === '/compte/admin/api/demande_annuler' && req.method === 'POST') {                                        // 622
     if (!memeOrigine(req)) return rep({ ok: false, erreur: 'origine' }, 403);
