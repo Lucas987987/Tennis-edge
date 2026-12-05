@@ -56,3 +56,13 @@ def test_workflow_prive():
     w = open(os.path.join(R, '.github', 'workflows', 'etude_consensus.yml'), encoding='utf-8').read()
     assert 'contents: read' in w and '--telegram' in w and 'git push' not in w and 'schedule' not in w
     assert 'journal_public' in open(os.path.join(R, 'simulateur', 'etude_consensus.py'), encoding='utf-8').read()
+
+
+def test_cote_ancienne_separee():
+    L = [_l('2026-11-01', 1, 0.5, [0.5] * 4)]
+    L[0]['books']['bet365.fr'] = (2.40, 1.60)
+    L[0]['age'] = {'bet365.fr': 240, 'pinnacle': 2}
+    d = EC.ecarts_fr(L, 'pinnacle')['bet365.fr']['detail']
+    assert 'ancienne' in d and 'fraiche' not in d and 'ancienne · cote 1,6–2,5' in d
+    L[0]['age'] = {'bet365.fr': 5, 'pinnacle': 2}
+    assert 'fraiche' in EC.ecarts_fr(L, 'pinnacle')['bet365.fr']['detail']
