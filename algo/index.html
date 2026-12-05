@@ -9317,7 +9317,33 @@ function derouleLive(m, r, jeux){
   const inv = r.inverse, N = (m.simulation && m.simulation.sets_gagnants) || 2;
   const S = {sets:[0,0], jeux:[0,0]}, sv = {A:{n:0,w:0}, B:{n:0,w:0}};
   const courbe = [{p: m.p_home, set: 1}], moments = [], parSet = {};
+  // 05/12/2026 (paquet 707, Burel – Kostović : « ça annonce la fin du match alors qu'il est encore en cours ») : le point
+  // par point peut SAUTER un jeu (2e set arrêté à 5-4 dans le flux, gagné 6-4) ; les jeux du 3e set s'ajoutaient alors au
+  // 2e (5-5, 5-6, 5-7) et le match était déclaré fini. Quand le numéro de set change alors que le set reconstitué n'est
+  // pas fini, il est clos d'après le score officiel en direct (sinon d'après le joueur qui mène) et le compte repart à 0-0.
+  const X = r.x || {}, offH = (inv ? X.score_away : X.score_home) || {}, offA = (inv ? X.score_home : X.score_away) || {};
+  let cur = null;
   for (const [st, , serving, seq, vq] of jeux) {
+    if (cur !== null && st !== cur && (S.jeux[0] || S.jeux[1])) {
+      const oh = Array.isArray(offH.sets) ? +offH.sets[cur-1] : NaN, oa = Array.isArray(offA.sets) ? +offA.sets[cur-1] : NaN;
+      let w = null;
+      if (Number.isFinite(oh) && Number.isFinite(oa) && oh !== oa) w = oh > oa ? 0 : 1;
+      else if (S.jeux[0] !== S.jeux[1]) w = S.jeux[0] > S.jeux[1] ? 0 : 1;
+      if (w !== null) {
+        const scO = Number.isFinite(oh) && Number.isFinite(oa) ? `${oh}-${oa}` : `${S.jeux[0]}-${S.jeux[1]}`;
+        S.sets[w]++;
+        const fini_ = S.sets[0] >= N || S.sets[1] >= N;
+        const p_ = fini_ ? (S.sets[0] >= N ? 1 : 0) : pAvecPoints(m, {sets:[...S.sets], jeux:[0,0]}, 0, [sv.A, sv.B]);
+        const der = courbe[courbe.length - 1];                    // le dernier jeu connu du set porte sa fin (un point par jeu)
+        der.p = p_; der.fin = true;
+        const gs = parSet[cur] || [], dj = gs[gs.length - 1];
+        if (dj) dj.clos = {qui: w, sc: scO};
+        moments.push({set: cur, type: 'set', qui: w, sc: scO, p: p_});
+      }
+      S.jeux = [0,0];
+      if (S.sets[0] >= N || S.sets[1] >= N) break;
+    }
+    cur = st;
     const srv = ((serving === 1) !== inv) ? 0 : 1;               // 0 = home du site
     const tb = S.jeux[0]===6 && S.jeux[1]===6;
     const cible = tb && S.sets[0]===N-1 && S.sets[1]===N-1 ? ((m.simulation && m.simulation.tb_final) || 7) : 7;
@@ -9434,13 +9460,14 @@ function filDuMatch(m, r, dr, filSt, fini){
     if (serieJ.n >= 4 && (k === jeuxPlats.length - 1 || jeuxPlats[k+1].enCours || jeuxPlats[k+1].gagne !== gagne))
       out.push({g: k, o: 4, tag: 'serie', qui: gagne, txt: t('fl_serie_jeux', nom(gagne), serieJ.n)});
     const [a, b] = g_.sc.split('-').map(Number);
-    const finSet = ((a >= 6 || b >= 6) && Math.abs(a - b) >= 2) || a === 7 || b === 7;
+    const finSet = ((a >= 6 || b >= 6) && Math.abs(a - b) >= 2) || a === 7 || b === 7 || !!g_.clos;
     if (finSet) {
-      sets[gagne]++; scoresSets.push(g_.sc);
+      const qSet = g_.clos ? g_.clos.qui : gagne, scSet = g_.clos ? g_.clos.sc : g_.sc;   // 707 : set clos au score officiel
+      sets[qSet]++; scoresSets.push(scSet);
       let tbTxt = null;
       if (g_.tb) { const c = [0,0]; g_.pts.forEach(x => c[x]++); tbTxt = `${Math.max(...c)}-${Math.min(...c)}`; }
-      if (sets[gagne] >= N) out.push({g: k, o: 5, tag: 'match', qui: gagne, p: gagne === 0 ? 1 : 0, txt: t('fl_match', nom(gagne), scoresSets.join(' '))});
-      else out.push({g: k, o: 5, tag: 'set', qui: gagne, p, txt: tbTxt ? t('fl_set_tb', nom(gagne), ord(g_.set), g_.sc, tbTxt) : t('fl_set', nom(gagne), ord(g_.set), g_.sc)});
+      if (sets[qSet] >= N) out.push({g: k, o: 5, tag: 'match', qui: qSet, p: qSet === 0 ? 1 : 0, txt: t('fl_match', nom(gagne), scoresSets.join(' '))});
+      else out.push({g: k, o: 5, tag: 'set', qui: qSet, p, txt: tbTxt ? t('fl_set_tb', nom(qSet), ord(g_.set), scSet, tbTxt) : t('fl_set', nom(qSet), ord(g_.set), scSet)});
     }
   });
   if (serieP.n >= 7) out.push({g: Math.max(0, jeuxPlats.length - 1), o: 3.5, tag: 'serie', qui: serieP.qui, txt: t('fl_serie_pts', nom(serieP.qui), serieP.n)});

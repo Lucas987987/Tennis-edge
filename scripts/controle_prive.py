@@ -74,18 +74,30 @@ def inventaire():
     return out
 
 
+def _age(h):
+    t = h.get('LastModified')
+    if t is None:
+        return None
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=dt.timezone.utc)
+    return (dt.datetime.now(dt.timezone.utc) - t).total_seconds() / 3600
+
+
 def _tete(r2, cle):
-    """(taille, âge en heures ou None) ou None si absent."""
+    """(taille, âge en heures ou None) ou None si absent. 05/12/2026 (paquet 705) : l'âge est celui du DERNIER passage
+    du rédacteur — la copie elle-même, ou la marque prive/_vu/… posée quand il a trouvé le coffre déjà identique."""
     try:
         h = r2.client.head_object(Bucket=r2.bucket, Key=cle)
     except Exception:  # noqa: BLE001
         return None
-    t = h.get('LastModified')
-    age = None
-    if t is not None:
-        if t.tzinfo is None:
-            t = t.replace(tzinfo=dt.timezone.utc)
-        age = (dt.datetime.now(dt.timezone.utc) - t).total_seconds() / 3600
+    age = _age(h)
+    if str(cle).startswith('prive/'):
+        try:
+            a = _age(r2.client.head_object(Bucket=r2.bucket, Key='prive/_vu/' + cle[len('prive/'):]))
+            if a is not None and (age is None or a < age):
+                age = a
+        except Exception:  # noqa: BLE001
+            pass
     return int(h.get('ContentLength') or 0), age
 
 
