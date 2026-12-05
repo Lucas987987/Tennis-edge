@@ -67,7 +67,10 @@ RETRY_H = 24
 # 21/10/2026 : marchés dérivés (total de sets, handicap de sets, total et
 # handicap de jeux) gardés pour ces books — ils sont DÉJÀ dans la réponse
 # payée, 0 requête de plus. Vide = désactivé.
-DERIVES_BOOKS = [b.strip() for b in os.environ.get('DERIVES_BOOKS', 'pinnacle').split(',') if b.strip()]
+# 05/12/2026 (paquet 704) : + les books français (carte de la valeur, privée) —
+# toujours 0 requête : la réponse de chaque (match, book) est déjà payée.
+DERIVES_BOOKS = [b.strip() for b in os.environ.get(
+    'DERIVES_BOOKS', 'pinnacle,winamax.fr,unibet.fr,bet365.fr,pmu').split(',') if b.strip()]
 # 21/10/2026 : une seule tentative. La courbe historique est demandée APRÈS le
 # match : un book absent l'est pour de bon (mesuré : la seconde tentative ne
 # servait jamais, 50 % des requêtes perdues en « ne cote pas »).
