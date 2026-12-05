@@ -493,10 +493,15 @@ export async function attribuerFondateur(env, u) {
   }
   return true;
 }
-export function mailOuverture(u, place, c, url) {
+// 05/12/2026 (paquet 702, Lucas : « modifie pour intégrer le paiement par carte ») — quand la carte est ouverte (secrets
+// Stripe), l'e-mail propose d'abord la CARTE (section Plus → « accès immédiat » → « Payer par carte », au tarif
+// fondateur : stripe.js reprend la place), puis le virement en second choix (si les coordonnées existent).
+// Même test que stripe.carteActive (recopié ici : stripe.js importe déjà ce module).
+const carteOuverte = (env) => !!(env && /^(sk|rk)_(test|live)_/.test(String(env.STRIPE_SECRET_KEY || '')) && String(env.STRIPE_WEBHOOK_SECRET || '').startsWith('whsec_'));
+export function mailOuverture(u, place, c, url, carte = false) {
   const fr = u.lang !== 'en', ref = referenceVirement(u), prix = eur(PRIX_FONDATEUR);
   const prixEn = '€' + PRIX_FONDATEUR.toFixed(2);
-  const banque = fr ? [`Titulaire : ${c.titulaire || ''}`, `IBAN : ${c.iban}`, ...(c.bic ? [`BIC : ${c.bic}`] : []), `Montant : ${prix}`, `Libellé (important) : ${ref}`]
+  const banque = !c ? [] : fr ? [`Titulaire : ${c.titulaire || ''}`, `IBAN : ${c.iban}`, ...(c.bic ? [`BIC : ${c.bic}`] : []), `Montant : ${prix}`, `Libellé (important) : ${ref}`]
     : [`Account holder: ${c.titulaire || ''}`, `IBAN: ${c.iban}`, ...(c.bic ? [`BIC: ${c.bic}`] : []), `Amount: ${prixEn}`, `Reference (important): ${ref}`];
   const T = fr ? {
     sujet: `L'accès Plus est ouvert : ta place fondateur n° ${place}`,
@@ -513,22 +518,36 @@ export function mailOuverture(u, place, c, url) {
       e2: '2. Make a bank transfer:', e3: 'Access opens on receipt (an instant transfer arrives within seconds) and the invoice is emailed to you.',
       bouton: 'Open the Plus section', cgv: 'Terms of sale', fin: 'Forecasts remain probabilities, never betting advice.' };
   const lienPlus = url.replace(/\/$/, '') + '/#plus', lienCgv = url.replace(/\/$/, '') + '/#cgv';
+  const vedette = MAIL_VEDETTE(fr ? 'Ton tarif fondateur' : 'Your founder price', ESC(fr ? `${prix} / mois` : `${prixEn} / month`), ESC(T.prix));
+  if (carte) {                                                     // 702 : carte d'abord, virement ensuite
+    const K = fr ? {
+      c1: "Par carte (le plus simple) : dans la section Plus du site, connecté à ton compte, coche « accès immédiat » puis touche « Payer par carte ». Le tarif fondateur s'applique tout seul, ton accès s'ouvre dès le paiement et la facture part par e-mail.",
+      c2: 'Ou par virement, avec ces coordonnées :', c3: "Coche aussi « accès immédiat » dans la section Plus : ton accès s'ouvre dès réception du virement.",
+      bouton: 'Payer par carte' }
+      : {
+        c1: 'By card (the simplest): in the Plus section of the site, logged in, tick "immediate access" then tap "Pay by card". The founder price applies automatically, your access opens as soon as you pay and the invoice is emailed to you.',
+        c2: 'Or by bank transfer, with these details:', c3: 'Also tick "immediate access" in the Plus section: your access opens as soon as the transfer arrives.',
+        bouton: 'Pay by card' };
+    const vir = banque.length ? MAIL_P(ESC(K.c2)) + MAIL_BOITE(banque.map(ESC)) + MAIL_P(ESC(K.c3)) : '';
+    const html = cadreMail({ lang: fr ? 'fr' : 'en', surtitre: fr ? `Fondateur n° ${place}` : `Founder no. ${place}`, titre: T.sujet, site: url,
+      corps: MAIL_P(ESC(T.intro)) + vedette + MAIL_P(ESC(K.c1)) + vir, bouton: { lib: K.bouton, url: lienPlus }, pied: [ESC(T.fin)] });
+    return { sujet: T.sujet, html, texte: [T.intro, T.prix, K.c1, lienPlus, ...(banque.length ? [K.c2, ...banque, K.c3] : []), `${T.cgv} : ${lienCgv}`].join('\n') };
+  }
   const html = cadreMail({ lang: fr ? 'fr' : 'en', surtitre: fr ? `Fondateur n° ${place}` : `Founder no. ${place}`, titre: T.sujet, site: url,
-    corps: MAIL_P(ESC(T.intro)) + MAIL_VEDETTE(fr ? 'Ton tarif fondateur' : 'Your founder price', ESC(fr ? `${prix} / mois` : `${prixEn} / month`), ESC(T.prix))
+    corps: MAIL_P(ESC(T.intro)) + vedette
       + MAIL_P(ESC(T.e1)) + MAIL_P(ESC(T.e2)) + MAIL_BOITE(banque.map(ESC)) + MAIL_P(ESC(T.e3)),
     bouton: { lib: T.bouton, url: lienPlus }, pied: [ESC(T.fin)] });
-  void lienCgv;
   return { sujet: T.sujet, html, texte: [T.intro, T.prix, T.e1, lienPlus, T.e2, ...banque, T.e3, `${T.cgv} : ${lienCgv}`].join('\n') };
 }
 export async function ouverture(env, b, req) {
   if (!vendeur(env)) return { ok: false, erreur: 'vendeur_absent' };
-  const c = coordonnees(env);
-  if (!c) return { ok: false, erreur: 'coordonnees_absentes' };
+  const c = coordonnees(env), carte = carteOuverte(env);               // 702 : la carte suffit, le virement devient facultatif
+  if (!c && !carte) return { ok: false, erreur: 'coordonnees_absentes' };
   const L = (await fondateursOrdonnes(env)).slice(0, PLACES_FONDATEUR);
   const url = String(env.SITE_URL || 'https://gamesetalgo.com');      // les liens de l'e-mail vont toujours au site
   if (b.mode === 'apercu') {
     if (!L.length) return { ok: false, erreur: 'aucun_fondateur' };
-    const m = mailOuverture(L[0], 1, c, url);
+    const m = mailOuverture(L[0], 1, c, url, carte);
     return { ok: true, sujet: m.sujet, html: m.html, places: L.length, deja: L.filter((u) => u.ouverture_envoyee).length };
   }
   if (b.mode !== 'envoyer') return { ok: false, erreur: 'requete' };
@@ -536,7 +555,7 @@ export async function ouverture(env, b, req) {
   for (let i = 0; i < L.length && envoyes < LOT_OUVERTURE; i++) {
     const u = L[i];
     if (u.ouverture_envoyee) continue;
-    const m = await envoyerMail(env, u.email, mailOuverture(u, u.fondateur_place || i + 1, c, url));
+    const m = await envoyerMail(env, u.email, mailOuverture(u, u.fondateur_place || i + 1, c, url, carte));
     if (!m.ok) { arret = m.raison; break; }
     u.fondateur_place = u.fondateur_place || i + 1;      // 474 : une place déjà attribuée ne change jamais
     u.ouverture_envoyee = new Date().toISOString();
