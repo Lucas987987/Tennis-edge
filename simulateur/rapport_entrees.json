@@ -1,10 +1,24 @@
 {
- "genere_le": "2026-12-05T13:56:13Z",
- "pronostics_du": "2026-12-05T13:44:51Z",
- "statut": "ok",
- "matchs_pronostiques": 22,
- "rejets_par_raison": {},
- "rejets": [],
+ "genere_le": "2026-12-05T14:26:05Z",
+ "pronostics_du": "2026-12-05T14:11:54Z",
+ "statut": "alerte",
+ "matchs_pronostiques": 33,
+ "rejets_par_raison": {
+  "doublon_meme_match": 1
+ },
+ "rejets": [
+  {
+   "home": "Spencer Johnson",
+   "away": "Marat Sharipov",
+   "tournoi": "ATP Challenger Nonthaburi 3",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Steve Johnson",
+    "Marat Sharipov"
+   ],
+   "meme_classement": false
+  }
+ ],
  "surfaces_inconnues": [],
  "fusions": {
   "n": 81,
@@ -12,7 +26,7 @@
   "cible_sans_classement": []
  },
  "alias_observes": {
-  "n": 3,
+  "n": 4,
   "conflits": []
  },
  "sans_historique": {
@@ -21,7 +35,7 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 13,
+  "n": 25,
   "exemples": [
    {
     "debut": "2026-12-06T03:00",
@@ -96,10 +110,52 @@
     "away": "Maxim Zhukov"
    },
    {
+    "debut": "2026-12-06T09:00",
+    "tournoi": "ATP Challenger Trnava",
+    "home": "Gavin Young",
+    "away": "Lui Maxted"
+   },
+   {
     "debut": "2026-12-06T10:00",
     "tournoi": "ATP Challenger Soma Bay 2",
     "home": "Svyatoslav Gulin",
     "away": "Filip Misolic"
+   },
+   {
+    "debut": "2026-12-06T11:00",
+    "tournoi": "ATP Challenger Chisinau Indoors",
+    "home": "Luka Talan Lopatic",
+    "away": "Thomas Faurel"
+   },
+   {
+    "debut": "2026-12-07T03:00",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Steve Johnson",
+    "away": "Marat Sharipov"
+   },
+   {
+    "debut": "2026-12-07T03:00",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Hiroki Moriya",
+    "away": "Florent Bax"
+   },
+   {
+    "debut": "2026-12-07T03:00",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Markus Malaszszak",
+    "away": "Yasutaka Uchiyama"
+   },
+   {
+    "debut": "2026-12-07T03:00",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Thijs Boogaard",
+    "away": "Maximus Jones"
+   },
+   {
+    "debut": "2026-12-07T03:00",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Naoya Honda",
+    "away": "Koki Matsuda"
    }
   ]
  },
@@ -217,11 +273,13 @@
   },
   {
    "jour": "2026-12-05",
-   "matchs": 22,
-   "rejets": {},
+   "matchs": 33,
+   "rejets": {
+    "doublon_meme_match": 1
+   },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 13
+   "sans_programme": 25
   }
  ]
 }
