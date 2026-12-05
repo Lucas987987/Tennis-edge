@@ -504,7 +504,7 @@ h3{font-size:1rem;margin:18px 0 6px}.jaune{color:var(--ball)}.aide{color:var(--d
 .fj{font-size:.8rem;color:var(--dim);margin-left:6px}
 .venir{border-color:var(--p1)}.crit{list-style:none;padding:0;margin:10px 0 4px;display:flex;flex-wrap:wrap;gap:6px}
 .crit li{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:.88rem;color:var(--dim)}
-.duo{display:grid;gap:12px}@media(min-width:640px){.duo{grid-template-columns:1fr 1fr}}.duo .panel{margin:0}
+.cles p{line-height:1.5}.cm{display:grid;gap:12px}.cm-t{display:flex;justify-content:space-between;gap:8px;font-size:14px}.cm-t span{color:var(--dim);text-align:center}.cm-b{display:flex;gap:3px;height:8px;margin-top:5px}.cm-b i{display:block;background:var(--p1);border-radius:4px 0 0 4px}.cm-b i+i{flex:1 1 auto;background:var(--p2);border-radius:0 4px 4px 0}.duo{display:grid;gap:12px}@media(min-width:640px){.duo{grid-template-columns:1fr 1fr}}.duo .panel{margin:0}
 /* 25/11/2026 (paquet 444) : liens au style du site — noms en clair, sans soulignement, petite flèche discrète */
 ul.l a,.panel a:not(.cta),p a,td a{color:var(--ink);text-decoration:none;font-weight:600}
 ul.l a:first-of-type::after{content:" ›";color:var(--dim);font-weight:400}
@@ -994,6 +994,154 @@ def _bloc_joueur_venir(nom, S, L):
     return f'<div class="panel"><h3>{e(V["joueur_t"].format(n=nom))}</h3>{"".join(lignes)}<p>{lien}</p></div>'
 
 
+# 706 (Lucas, 05/12 : « Les clés du match », vu sur un autre site) — un court récit d'avant-match écrit AUTOMATIQUEMENT
+# à partir de nos données : profil de la saison (service, balles de break, tie-breaks, classement) et matchs analysés
+# (forme, sets décisifs). Des modèles de phrases remplis par les chiffres, rien d'écrit à la main ; descriptif : il ne
+# change pas le % de l'algo. Jamais de cote, jamais le % ni les calculs réservés (jeux, tie-breaks prévus…).
+CLES_TXT = {
+    'fr': {'titre': 'Les clés du match', 'note': "Texte écrit automatiquement à partir des statistiques des deux {j}. "
+           "Descriptif : il ne change pas le % de l'algo.", 'j': ('joueurs', 'joueuses'),
+           'intro_r': '{h} ({rh} mondial{f}) affronte {a} ({ra}).', 'intro': '{h} affronte {a}.',
+           'duel_0': ' Premier face-à-face dans nos matchs analysés.',
+           'duel': ' Dans leurs face-à-face analysés : {x} – {y}.',
+           'serv': '<b>Au service, avantage {x}.</b> {ps} des points gagnés au service ({y} {ps2}), {p1} derrière la '
+                   '1re balle ({p12}) et {bs} de balles de break sauvées ({bs2}).',
+           'serv_eg': '<b>Au service, les deux se tiennent :</b> {ps} des points gagnés au service pour {x}, {ps2} pour {y}.',
+           'ret': '<b>Au retour, avantage {x}.</b> {bc} de balles de break converties ({y} {bc2}).',
+           'forme': '<b>La forme.</b> {x} a gagné {v} de ses {n} derniers matchs analysés, {y} {v2} sur {n2}.',
+           'sd': '<b>Sous pression.</b> Dans les sets décisifs de ses matchs analysés, {x} en a gagné {v} sur {n}, {y} {v2} sur {n2}.',
+           'tb': '<b>Tie-breaks cette saison :</b> {x} {g} – {p}, {y} {g2} – {p2}.',
+           'cmp': 'Face à face', 'l_rang': 'Classement', 'l_forme': '{n} derniers matchs', 'l_ps': 'Points gagnés au service',
+           'l_p1': 'Derrière la 1re balle', 'l_bs': 'Balles de break sauvées', 'l_bc': 'Balles de break converties',
+           'l_sd': 'Sets décisifs gagnés', 'v': '{v} V'},
+    'en': {'titre': 'Keys to the match', 'note': "Written automatically from both {j}' statistics. Descriptive only: it "
+           "does not change the algo's %.", 'j': ('players', 'players'),
+           'intro_r': '{h} (world No. {rh}) faces {a} (No. {ra}).', 'intro': '{h} faces {a}.',
+           'duel_0': ' First meeting in our analysed matches.',
+           'duel': ' Head-to-head in our analysed matches: {x} – {y}.',
+           'serv': '<b>On serve, edge {x}.</b> {ps} of service points won ({y} {ps2}), {p1} behind the first serve '
+                   '({p12}) and {bs} of break points saved ({bs2}).',
+           'serv_eg': '<b>On serve, evenly matched:</b> {ps} of service points won for {x}, {ps2} for {y}.',
+           'ret': '<b>On return, edge {x}.</b> {bc} of break points converted ({y} {bc2}).',
+           'forme': '<b>Form.</b> {x} has won {v} of the last {n} analysed matches, {y} {v2} of {n2}.',
+           'sd': '<b>Under pressure.</b> In deciding sets of analysed matches, {x} has won {v} of {n}, {y} {v2} of {n2}.',
+           'tb': '<b>Tie-breaks this season:</b> {x} {g} – {p}, {y} {g2} – {p2}.',
+           'cmp': 'Side by side', 'l_rang': 'Ranking', 'l_forme': 'Last {n} matches', 'l_ps': 'Service points won',
+           'l_p1': 'Behind the 1st serve', 'l_bs': 'Break points saved', 'l_bc': 'Break points converted',
+           'l_sd': 'Deciding sets won', 'v': '{v} W'}}
+CLES_MIN_STATS = 5        # matchs avec statistiques dans la saison pour parler du service ou du retour
+CLES_MIN_FORME = 5        # matchs analysés pour parler de la forme
+CLES_MIN_SD = 4           # sets décisifs joués pour en parler
+CLES_MIN_TB = 3           # tie-breaks joués pour en parler
+
+
+def _joues(nom, S):
+    """Matchs analysés et terminés du joueur, du plus récent au plus ancien."""
+    ms = [m for m in S.par_joueur.get(nom, []) if (m.get('reel') or {}).get('gagnant') in ('home', 'away') and juge(m)]
+    return sorted(ms, key=lambda m: str(m.get('debut')), reverse=True)
+
+
+def _sets_decisifs(nom, ms):
+    n = v = 0
+    for m in ms:
+        st = str((m.get('reel') or {}).get('sets') or '')
+        if st in ('2-1', '1-2', '3-2', '2-3'):
+            n += 1
+            v += vainqueur(m) == nom
+    return v, n
+
+
+def _pct_txt(x, L):
+    return (f"{x:.0f} %" if L == 'fr' else f"{x:.0f}%") if x is not None else '—'
+
+
+def cles_du_match(h, a, S, L, profils=None, circuit=None):
+    """[(phrase HTML, poids)] dans l'ordre d'affichage, et les lignes du comparatif ; ([], []) si trop peu de données.
+    L'introduction d'abord ; les autres phrases par écart décroissant (le plus marqué en premier)."""
+    C = CLES_TXT[L]
+    P = profils if profils is not None else PROFILS
+    ph, pa = P.get(PSA.cle(h)) or {}, P.get(PSA.cle(a)) or {}
+    th, ta = ph.get('tout') or {}, pa.get('tout') or {}
+    rh, ra = (ph.get('cl') or {}).get('rang'), (pa.get('cl') or {}).get('rang')
+    nh, na = f'<b class="a">{e(h)}</b>', f'<b class="b2">{e(a)}</b>'
+    fem = circuit == 'WTA'
+    rg = (lambda r: (('1re' if fem else '1er') if r == 1 else f'{r}e')) if L == 'fr' else str
+    intro = (C['intro_r'].format(h=nh, a=na, rh=rg(rh), ra=rg(ra), f='e' if fem else '') if rh and ra
+             else C['intro'].format(h=nh, a=na))
+    duel = S.duels.get(frozenset((h, a))) or []
+    duel = [m for m in duel if (m.get('reel') or {}).get('gagnant') in ('home', 'away') and juge(m)]
+    if duel:
+        vh = sum(1 for m in duel if vainqueur(m) == h)
+        intro += C['duel'].format(x=f'{e(h)} {vh}', y=f'{len(duel) - vh} {e(a)}')
+    else:
+        intro += C['duel_0']
+    phrases, cmp_ = [], []
+    nom = {h: nh, a: na}
+    if rh and ra:
+        cmp_.append((C['l_rang'], f'{rh}', f'{ra}', (1 / rh) / (1 / rh + 1 / ra)))
+    ok_stats = th.get('m', 0) >= CLES_MIN_STATS and ta.get('m', 0) >= CLES_MIN_STATS
+    if ok_stats and th.get('ps') is not None and ta.get('ps') is not None:
+        d = th['ps'] - ta['ps']
+        x, y, bx, by = (h, a, th, ta) if d >= 0 else (a, h, ta, th)
+        if abs(d) >= 1.5 and all(b.get(k) is not None for b in (bx, by) for k in ('p1', 'bs')):
+            phrases.append((C['serv'].format(x=nom[x], y=e(y), ps=_pct_txt(bx['ps'], L), ps2=_pct_txt(by['ps'], L),
+                                             p1=_pct_txt(bx['p1'], L), p12=_pct_txt(by['p1'], L),
+                                             bs=_pct_txt(bx['bs'], L), bs2=_pct_txt(by['bs'], L)), abs(d) / 5))
+        else:
+            phrases.append((C['serv_eg'].format(x=e(h), y=e(a), ps=_pct_txt(th['ps'], L), ps2=_pct_txt(ta['ps'], L)), 0.05))
+        for k, lib in (('ps', 'l_ps'), ('p1', 'l_p1'), ('bs', 'l_bs')):
+            if th.get(k) is not None and ta.get(k) is not None and th[k] + ta[k] > 0:
+                cmp_.append((C[lib], _pct_txt(th[k], L), _pct_txt(ta[k], L), th[k] / (th[k] + ta[k])))
+    if ok_stats and th.get('bc') is not None and ta.get('bc') is not None:
+        d = th['bc'] - ta['bc']
+        if abs(d) >= 3:
+            x, y, bx, by = (h, a, th, ta) if d >= 0 else (a, h, ta, th)
+            phrases.append((C['ret'].format(x=nom[x], y=e(y), bc=_pct_txt(bx['bc'], L), bc2=_pct_txt(by['bc'], L)), abs(d) / 10))
+        if th['bc'] + ta['bc'] > 0:
+            cmp_.append((C['l_bc'], _pct_txt(th['bc'], L), _pct_txt(ta['bc'], L), th['bc'] / (th['bc'] + ta['bc'])))
+    jh, ja = _joues(h, S)[:10], _joues(a, S)[:10]
+    if len(jh) >= CLES_MIN_FORME and len(ja) >= CLES_MIN_FORME:
+        vh, va = sum(vainqueur(m) == h for m in jh), sum(vainqueur(m) == a for m in ja)
+        fh, fa = vh / len(jh), va / len(ja)
+        x, y, vx, nx, vy, ny = (h, a, vh, len(jh), va, len(ja)) if fh >= fa else (a, h, va, len(ja), vh, len(jh))
+        phrases.append((C['forme'].format(x=nom[x], y=e(y), v=vx, n=nx, v2=vy, n2=ny), abs(fh - fa) * 2))
+        if fh + fa > 0:
+            cmp_.append((C['l_forme'].format(n=10), C['v'].format(v=vh), C['v'].format(v=va), fh / (fh + fa)))
+    sh, sa = _sets_decisifs(h, _joues(h, S)), _sets_decisifs(a, _joues(a, S))
+    if sh[1] >= CLES_MIN_SD and sa[1] >= CLES_MIN_SD:
+        fh, fa = sh[0] / sh[1], sa[0] / sa[1]
+        x, y, (vx, nx), (vy, ny) = (h, a, sh, sa) if fh >= fa else (a, h, sa, sh)
+        phrases.append((C['sd'].format(x=nom[x], y=e(y), v=vx, n=nx, v2=vy, n2=ny), abs(fh - fa) * 2))
+        if fh + fa > 0:
+            cmp_.append((C['l_sd'], _pct_txt(100 * fh, L), _pct_txt(100 * fa, L), fh / (fh + fa)))
+    gh, ga = (th.get('tb') or [0, 0])[:2], (ta.get('tb') or [0, 0])[:2]
+    if sum(gh) >= CLES_MIN_TB and sum(ga) >= CLES_MIN_TB:
+        d = gh[0] / sum(gh) - ga[0] / sum(ga)
+        phrases.append((C['tb'].format(x=e(h), y=e(a), g=gh[0], p=gh[1], g2=ga[0], p2=ga[1]), abs(d)))
+    if len(phrases) < 2:
+        return [], []
+    phrases.sort(key=lambda p: -p[1])
+    return [(intro, 9)] + phrases, cmp_
+
+
+def bloc_cles(m, S, L, profils=None):
+    """Le bloc HTML « Les clés du match » ('' si trop peu de données)."""
+    h, a = m['home'], m['away']
+    phrases, cmp_ = cles_du_match(h, a, S, L, profils, m.get('circuit'))
+    if not phrases:
+        return ''
+    C = CLES_TXT[L]
+    corps = ''.join(f'<p>{p}</p>' for p, _ in phrases)
+    lignes = ''.join(
+        f'<div class="cm-l"><div class="cm-t"><b class="a">{e(va)}</b><span>{e(lib)}</span><b class="b2">{e(vb)}</b></div>'
+        f'<div class="cm-b"><i style="width:{max(4, min(96, 100 * w)):.0f}%"></i><i></i></div></div>'
+        for lib, va, vb, w in cmp_)
+    cmp_html = (f'<h3>{e(C["cmp"])}</h3><div class="cm">{lignes}</div>' if len(cmp_) >= 2 else '')
+    j = C['j'][1 if m.get('circuit') == 'WTA' else 0]
+    return (f'<div class="panel cles"><h2 style="margin-top:0">{e(C["titre"])}</h2>{corps}{cmp_html}'
+            f'<p><small>{e(C["note"].format(j=j))}</small></p></div>')
+
+
 # 572 (Lucas : « sur Défie l'algo, quand je clique sur un match… je n'ai pas accès aux informations alors que je suis
 # avec un compte Plus ») : la page d'un match à venir est la même pour tous (aucun % dans le HTML). Pour un abonné, la
 # page lit /site.json (réservé : le serveur ne donne la version complète qu'à un compte Plus, en-tête X-Acces) et
@@ -1045,7 +1193,7 @@ def page_a_venir(m, S, L):
 <p class="sub">{e(tour)}{' · ' + e(circ) if circ.lower() not in tour.lower() else ''} · {e(surf)} · {e(V['le_'].format(d=date, hh=heure))} (UTC)</p>
 {prono}<div class="panel venir" data-uid="{e(m['uid'])}" data-cible="{e(cible)}"><h2 style="margin-top:0">{e(V['calcule'])}</h2><p>{e(V['calcule_p'])}</p><ul class="crit">{crit}</ul>
 <a class="cta" href="{e(cible)}">{e(V['cta'])} →</a>{bouton_partage(L)}<p><small>{e(V['cta_note'])}</small></p></div>
-<div class="duo">{_bloc_joueur_venir(h, S, L)}{_bloc_joueur_venir(a, S, L)}</div>
+{bloc_cles(m, S, L)}<div class="duo">{_bloc_joueur_venir(h, S, L)}{_bloc_joueur_venir(a, S, L)}</div>
 {face}
 <p><a href="{pre(L)}/matchs">{e(t['retour_matchs'])}</a></p>"""
     titre = V['titre'].format(h=h, a=a, t=tour, y=str(m.get('debut'))[:4])
