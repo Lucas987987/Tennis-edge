@@ -125,6 +125,34 @@ def plus_grosse_surprise(J):
     return f"Plus grosse surprise : {fav}, annoncé à {pc(pf)}, battu par {vainq} ❌"
 
 
+def post_nerfs(racine, jour):
+    """710 : le mercredi, le top « nerfs » d'un circuit (ATP, WTA, Challenger à tour de rôle, selon la semaine) — service
+    à 30-30 et à égalité, au-delà de son propre service, d'après le point par point (algo/tops.json). None sinon."""
+    d = dt.date.fromisoformat(jour)
+    if d.weekday() != 2:
+        return None
+    try:
+        with open(os.path.join(racine, 'algo', 'tops.json'), encoding='utf-8') as f:
+            T = json.load(f)
+    except (OSError, ValueError):
+        return None
+    c = ('ATP', 'WTA', 'CH')[d.isocalendar()[1] % 3]
+    L = (((T.get('circuits') or {}).get(c) or {}).get('tops') or {}).get('nerfs') or []
+    if len(L) < 3:
+        return None
+    nom = {'ATP': "l'ATP", 'WTA': 'la WTA', 'CH': 'Challenger'}[c]
+    v = lambda x: ('+' if x['val'] >= 0 else '−') + f"{abs(x['val']):.1f}".replace('.', ',')   # noqa: E731
+    for k in (3, 2):
+        t = '\n'.join([f"🧠 Les nerfs les plus solides {'du circuit ' + nom if c == 'CH' else 'de ' + nom} en {T.get('saison')}, "
+                        "d'après le point par point :", '',
+                        f"À 30-30 et à égalité sur son service, {L[0]['nom']} gagne {v(L[0])[1:]} points de plus que "
+                        "d'habitude. " + ', '.join(f"{x['nom']} {v(x)}" for x in L[1:k]) + '.', '',
+                        f'Le classement complet : {SITE}/top#{c}-nerfs'])
+        if longueur_x(t) <= 280:
+            return t
+    return None
+
+
 def post_challenger(plus, site, jour):
     """698 : le lundi, la semaine passée (lundi → dimanche) sur le circuit Challenger, depuis la courbe du bilan public
     (cumul jour par jour, compte exact « v » ; à défaut, arrondi du %). None si moins de MIN_CHALLENGER matchs."""
@@ -214,7 +242,8 @@ def passage(racine, cf, maintenant=None, envoyer=envoyer_telegram, journal=print
     if etat.get('jour') != jour:
         etat = {'jour': jour}
     jd = local.date()
-    attendus = ['prono', 'bilan'] + (['challenger'] if jd.weekday() == 0 else []) + (['fil'] if jd.weekday() == 6 and jd >= fils_x.DEBUT else [])   # 698
+    attendus = (['prono', 'bilan'] + (['challenger'] if jd.weekday() == 0 else []) + (['nerfs'] if jd.weekday() == 2 else [])   # 710
+                + (['fil'] if jd.weekday() == 6 and jd >= fils_x.DEBUT else []))   # 698
     if all(etat.get(k) for k in attendus):
         journal("post X tennis : déjà envoyé aujourd'hui")
         return 'deja'
@@ -229,7 +258,8 @@ def passage(racine, cf, maintenant=None, envoyer=envoyer_telegram, journal=print
     # chacun des brouillons part dès qu'il est prêt, une seule fois par jour
     neufs = [(k, p) for k, p in (('prono', None if etat.get('prono') else post_pronostic(site, jour)),
                                  ('bilan', None if etat.get('bilan') else post_bilan(plus, site, hier)),
-                                 ('challenger', None if etat.get('challenger') or 'challenger' not in attendus else post_challenger(plus, site, jour)))
+                                 ('challenger', None if etat.get('challenger') or 'challenger' not in attendus else post_challenger(plus, site, jour)),
+                                 ('nerfs', None if etat.get('nerfs') or 'nerfs' not in attendus else post_nerfs(racine, jour)))
              if p]
     if not neufs:
         if etat.get('fil') and cf is not None:

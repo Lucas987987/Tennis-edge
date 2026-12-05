@@ -90,7 +90,8 @@ class Workflow(unittest.TestCase):
         import glob
         for p in glob.glob(os.path.join(RACINE, 'simulateur', '*.py')) + glob.glob(os.path.join(RACINE, 'scripts', '*.py')):
             # 618 : pages_seo.py lit l'archive pour AFFICHER les face-à-face (résultats, statistiques), jamais pour un %
-            if os.path.basename(p) in ('historique_feuilles.py', 'pages_seo.py'):
+            # 710 : pression.py lit le point par point archivé pour le PROFIL PRESSION affiché (descriptif, jamais un %)
+            if os.path.basename(p) in ('historique_feuilles.py', 'pages_seo.py', 'pression.py'):
                 continue
             self.assertNotIn('historique/feuilles', open(p, encoding='utf-8').read(), p)
 
