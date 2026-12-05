@@ -1,10 +1,10 @@
 {
- "genere_le": "2026-12-05T18:45:46Z",
- "pronostics_du": "2026-12-05T18:31:21Z",
+ "genere_le": "2026-12-05T19:18:20Z",
+ "pronostics_du": "2026-12-05T19:00:06Z",
  "statut": "alerte",
- "matchs_pronostiques": 51,
+ "matchs_pronostiques": 53,
  "rejets_par_raison": {
-  "doublon_meme_match": 1
+  "doublon_meme_match": 2
  },
  "rejets": [
   {
@@ -17,6 +17,17 @@
     "Marat Sharipov"
    ],
    "meme_classement": false
+  },
+  {
+   "home": "Karan Singh",
+   "away": "Moerani Bouzige",
+   "tournoi": "ATP Challenger Nonthaburi 3",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Karan (IND) Singh",
+    "Moerani Bouzige"
+   ],
+   "meme_classement": true
   }
  ],
  "surfaces_inconnues": [],
@@ -35,7 +46,7 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 50,
+  "n": 52,
   "exemples": [
    {
     "debut": "2026-12-06T03:00",
@@ -273,13 +284,13 @@
   },
   {
    "jour": "2026-12-05",
-   "matchs": 51,
+   "matchs": 53,
    "rejets": {
-    "doublon_meme_match": 1
+    "doublon_meme_match": 2
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 50
+   "sans_programme": 52
   }
  ]
 }
