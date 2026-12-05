@@ -17,9 +17,9 @@ def test_badges_partout():
 def test_categories_et_icones():
     m = re.search(r"const TOPS_ICO = \{([^}]*)\}", I)
     cles = set(re.findall(r'(\w+):', m.group(1)))
-    assert cles == {'aces', 'aces_pm', 'p1', 'js', 'ret', 'bs', 'breaks_pm', 'victoires', 'pct_v', 'tb'}
+    assert cles == {'aces', 'aces_pm', 'p1', 'js', 'ret', 'bs', 'breaks_pm', 'victoires', 'pct_v', 'tb', 'nerfs'}   # 710
     assert 'aces_recus' not in cles and 'df_pm' not in cles                        # pas de badge « négatif »
-    assert "var ICO={aces:'🚀',aces_pm:'🚀',p1:'🎯',js:'🛡️',ret:'🧲',bs:'🧱',breaks_pm:'⚡',victoires:'🏆',pct_v:'📈',tb:'🧊'};" in P
+    assert "var ICO={nerfs:'🧠',aces:'🚀',aces_pm:'🚀',p1:'🎯',js:'🛡️',ret:'🧲',bs:'🧱',breaks_pm:'⚡',victoires:'🏆',pct_v:'📈',tb:'🧊'};" in P
     for k, ic in re.findall(r"(\w+):'([^']+)'", m.group(1)):
         assert f"{k}:'{ic}'" in P, k                                                # mêmes icônes sur /top
 

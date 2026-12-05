@@ -9,7 +9,7 @@ on:
     - cron: '41 4 * * *'
   push:
     branches: [main]
-    paths: ['scripts/tops.py', 'scripts/algo_joueurs.py']
+    paths: ['scripts/tops.py', 'scripts/pression.py', 'scripts/algo_joueurs.py']
   workflow_dispatch:
 
 permissions:
@@ -34,6 +34,8 @@ jobs:
           sparse-checkout: |
             /simulateur/
             /scripts/tops.py
+            /scripts/pression.py
+            /historique/feuilles_points/
             /feuilles/
             /feuilles_points/
             /historique/archive_feuilles/
