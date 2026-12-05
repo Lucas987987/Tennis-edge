@@ -1,0 +1,75 @@
+name: Carte de la valeur (privée)
+
+# 05/12/2026 (paquet 704) — simulateur/carte_valeur.py : où, à quel prix, et est-ce que ça tient ?
+#   A. histoire ATP/WTA 2018 → 2026 (tennis-data.co.uk : clôture Pinnacle, prix moyen des books) ;
+#   B. nos pronostics × prix Winamax au pronostic, jugés en CLV contre la clôture Pinnacle juste ;
+#   C. marchés dérivés des books français.
+# Règle fixée avant dans l'en-tête du script (apprendre puis juger une fois, n ≥ 30, témoin du hasard).
+# PRIVÉ : le détail part sur le Telegram privé et au coffre R2 ; le journal GitHub (public) n'affiche que des
+# nombres de matchs ; rien n'est commité. L'algo n'est pas modifié.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 8 * * 1'          # chaque lundi
+
+permissions:
+  contents: read
+
+concurrency:
+  group: carte-valeur
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  R2_HIST_MATERIALIZE: '1'
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+
+jobs:
+  carte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+      - name: Cotes privées — rapatrier
+        env:
+          ETAT_CHAUD: ${{ vars.ETAT_CHAUD || 'double' }}
+        run: python3 scripts/cotes_privees.py pull || true
+      - name: Restaurer les partitions de courbes archivées
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/restore_curves.py || true
+      - name: Saisons tennis-data.co.uk (ATP et WTA, 2018 → aujourd'hui)
+        run: |
+          D="$RUNNER_TEMP/tennis_data"; mkdir -p "$D"
+          for y in $(seq 2018 $(date -u +%Y)); do
+            curl -fsL -A "Mozilla/5.0" -o "$D/atp_$y.xlsx" "http://www.tennis-data.co.uk/$y/$y.xlsx" || echo "ATP $y indisponible"
+            curl -fsL -A "Mozilla/5.0" -o "$D/wta_$y.xlsx" "http://www.tennis-data.co.uk/${y}w/$y.xlsx" || echo "WTA $y indisponible"
+          done
+          python - "$D" <<'PY'
+          import glob, sys, pandas as pd
+          for x in sorted(glob.glob(sys.argv[1] + '/*.xlsx')):
+              try:
+                  pd.read_excel(x).to_csv(x[:-5] + '.csv', index=False)
+              except Exception as e:
+                  print('illisible', x, e)
+          print(len(glob.glob(sys.argv[1] + '/*.csv')), 'saisons')
+          PY
+      - name: Carte de la valeur (Telegram, canal privé)
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python simulateur/carte_valeur.py . --histoire "$RUNNER_TEMP/tennis_data" --telegram
+      - name: Rapport au coffre privé (R2)
+        if: always()
+        continue-on-error: true
+        run: |
+          python scripts/coffre.py push --groupe carte_valeur || true
+          python scripts/coffre.py retirer --groupe carte_valeur || true
