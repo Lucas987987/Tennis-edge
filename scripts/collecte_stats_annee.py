@@ -36,6 +36,11 @@ DOSSIER = os.environ.get('STATS_ANNEE_DOSSIER', os.path.join('historique', 'stat
 SOURCES = ('feuilles', os.path.join('historique', 'itf_points'), os.path.join('historique', 'feuilles_points'))
 PREMIERE_ANNEE = 2018
 RAFRAICHIR_J = 30
+# 05/12/2026 (paquet 712) : l'algo lit maintenant ces classements (simulateur/classements.py, au-delà du top 500 des
+# photos du jour) : ceux des joueurs EN ACTIVITÉ (une feuille dans les 14 derniers jours) sont redemandés après 7 jours,
+# et passent en premier
+RAFRAICHIR_CLASSEMENT_ACTIF_J = 7
+ACTIF_J = 14
 SAUVER_TOUTES = 400
 
 
@@ -80,6 +85,22 @@ CHAMPS_CLASSEMENT = ('type', 'rankingClass', 'ranking', 'points', 'previousRanki
                      'bestRanking', 'bestRankingDateTimestamp', 'rowName')
 
 
+def actifs(aujourdhui, dossier='feuilles', jours=ACTIF_J):
+    """Identifiants des joueurs qui ont une feuille de match dans les `jours` derniers jours."""
+    out = set()
+    for k in range(jours + 1):
+        p = os.path.join(dossier, (aujourdhui - dt.timedelta(days=k)).isoformat() + '.jsonl.gz')
+        try:
+            with gzip.open(p, 'rt', encoding='utf-8') as f:
+                for l in f:
+                    if l.strip():
+                        r = json.loads(l)
+                        out |= {x['id'] for x in (r.get('home'), r.get('away')) if isinstance(x, dict) and isinstance(x.get('id'), int)}
+        except (OSError, ValueError, EOFError):
+            continue
+    return out
+
+
 def classements(doc):
     return [{k: r.get(k) for k in CHAMPS_CLASSEMENT if r.get(k) is not None}
             for r in (doc or {}).get('rankings') or [] if isinstance(r, dict)]
@@ -98,7 +119,8 @@ def perime(r, aujourdhui, jours=RAFRAICHIR_J, restant=None):
 
 def passage(c, aujourdhui, dossier=DOSSIER, sources=SOURCES, journal=print, premiere=PREMIERE_ANNEE):
     J = joueurs(sources)
-    ids = sorted(J)
+    A = actifs(aujourdhui)
+    ids = sorted(J, key=lambda i: (i not in A, i))                       # 712 : les joueurs en activité d'abord
     an0 = aujourdhui.year
     pc = os.path.join(dossier, 'classements.jsonl.gz')
     cls = lire(pc)
@@ -124,7 +146,8 @@ def passage(c, aujourdhui, dossier=DOSSIER, sources=SOURCES, journal=print, prem
                         nouveaux['stats'] += 1
                         nouveaux['avec_stats'] += bool(S)
                         depuis += 1
-                if an == an0 and (i not in cls or perime(cls[i], aujourdhui, restant=c.restant)):
+                if an == an0 and (i not in cls or perime(cls[i], aujourdhui, restant=c.restant,
+                                                         jours=RAFRAICHIR_CLASSEMENT_ACTIF_J if i in A else RAFRAICHIR_J)):
                     code, doc = c.get(f'/api/tennis/team/{i}/rankings')
                     if code in (200, 204, 404):
                         cls[i] = {'id': i, 'nom': J[i], 'le': aujourdhui.isoformat(),

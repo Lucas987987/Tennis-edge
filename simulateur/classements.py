@@ -4,6 +4,8 @@
 classements.py — le classement ATP/WTA de chaque joueur À LA DATE d'un match (23/10/2026).
 
 Sources, toujours le dernier classement connu AVANT le match (jamais d'information future) :
+  — 05/12/2026 : la fiche de chaque joueur (classement officiel et points, relevés au moins tous les 7 jours pour les
+    joueurs en activité : historique/stats_annee/classements.jsonl.gz) — surtout au-delà du top 500 ;
   — archive Sackmann : classements hebdomadaires 2020 → 8 juin 2026 (atp/wta_rankings_20s.csv, _current.csv,
     noms par atp/wta_players.csv) ;
   — TennisApi : une photo par jour depuis le 23/10/2026 (feuilles/classements/, scripts/classements_tennisapi.py).
@@ -148,7 +150,45 @@ def charger(dossier_sackmann=None, racine=None):
                     C.ajouter(cle, jour, v[0], v[1] if len(v) > 1 else None)
                 if doc.get(circ):                      # 30/10/2026 : la dernière photo sert à l'échelle des points estimés
                     C.photo[circ] = (jour.toordinal(), {v[0]: v[1] for v in doc[circ].values() if len(v) > 1 and v[1]})
+        fiches_joueurs(C, racine)
     return C.finir()
+
+
+# 05/12/2026 (paquet 712, Lucas : « on doit utiliser toutes les informations les plus récentes ») — la fiche de chaque
+# joueur de nos feuilles (historique/stats_annee/classements.jsonl.gz, collecte_stats_annee.py) donne son classement
+# officiel ATP (type 5) ou WTA (type 6) et ses points, relevés à la date « le ». Les photos du jour s'arrêtent au 500e
+# rang : au-delà, le dernier classement connu datait du 8 juin 2026 (fin de l'archive). Un joueur déjà dans la
+# dernière photo du jour n'est pas repris (la photo est plus récente, et à la même échelle).
+TYPES_OFFICIELS = {5: 'ATP', 6: 'WTA'}
+
+
+def fiches_joueurs(C, racine):
+    import gzip
+    p = os.path.join(racine, 'historique', 'stats_annee', 'classements.jsonl.gz')
+    try:
+        f = gzip.open(p, 'rt', encoding='utf-8')
+    except OSError:
+        return 0
+    dans_photo = set()
+    for circ, (j_, _) in C.photo.items():
+        dans_photo |= {cle for cle, L in C.h.items() if L and L[-1][0] == j_}
+    n = 0
+    with f:
+        for l in f:
+            try:
+                r = json.loads(l)
+                jour = dt.date.fromisoformat(str(r.get('le'))[:10])
+            except (ValueError, TypeError):
+                continue
+            cle = E.cle(r.get('nom') or '')
+            if not cle or cle in dans_photo:
+                continue
+            for x in r.get('classements') or []:
+                if x.get('type') in TYPES_OFFICIELS and x.get('ranking'):
+                    C.ajouter(cle, jour, x['ranking'], x.get('points'))
+                    n += 1
+                    break
+    return n
 
 
 def ecart_points(p1, p2):

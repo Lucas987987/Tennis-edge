@@ -412,7 +412,15 @@ def construire(racine='.', aujourdhui=None):
               'min': PRS.MIN, 'k_press': PRS.K_PRESS}
     except Exception as x:  # noqa: BLE001 — jamais bloquant pour les tops
         print(f'::warning::profil pression non calculé : {type(x).__name__}')
-    construire.rangs = {'saison': annee, 'joueurs': rangs_joueurs(complets), 'retours': retours(J), 'pression': PR}
+    TND = {}                                                 # 712 : en progrès ou en baisse, critère par critère
+    try:
+        import feuilles as FE
+        import tendances as TD
+        TND = TD.depuis_feuilles(R, FE.points(racine), FE.en_match, CIRCUITS, principal, cle_nom, aujourdhui)
+    except Exception as x:  # noqa: BLE001 — jamais bloquant pour les tops
+        print(f'::warning::tendances non calculées : {type(x).__name__}')
+    construire.rangs = {'saison': annee, 'joueurs': rangs_joueurs(complets), 'retours': retours(J), 'pression': PR,
+                        'tendances': TND}
     return {'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'saison': annee,
             'descriptif_seulement': True,
             'ajustes': list(AJUSTES),

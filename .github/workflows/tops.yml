@@ -9,7 +9,7 @@ on:
     - cron: '41 4 * * *'
   push:
     branches: [main]
-    paths: ['scripts/tops.py', 'scripts/pression.py', 'scripts/algo_joueurs.py']
+    paths: ['scripts/tops.py', 'scripts/pression.py', 'scripts/tendances.py', 'scripts/algo_joueurs.py']
   workflow_dispatch:
 
 permissions:
@@ -35,6 +35,7 @@ jobs:
             /simulateur/
             /scripts/tops.py
             /scripts/pression.py
+            /scripts/tendances.py
             /historique/feuilles_points/
             /feuilles/
             /feuilles_points/
