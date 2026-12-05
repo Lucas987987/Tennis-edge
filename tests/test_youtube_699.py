@@ -67,3 +67,10 @@ def test_adresse_en_fin_de_video_700():
     assert "${{ (github.event_name != 'workflow_dispatch' || inputs.adresse) && '--adresse' || '' }}" in w
     i = w.index('      adresse:')
     assert 'default: true' in w[i:i + 250]
+
+
+def test_plus_de_cron_github_le_worker_lance_701():
+    w = (R / '.github' / 'workflows' / 'video_simulation.yml').read_text(encoding='utf-8')
+    assert "cron: '5 7 * * *'" not in w and 'repository_dispatch:' in w
+    js = (R / 'workers' / 'algo' / 'worker.js').read_text(encoding='utf-8')
+    assert js.count('videoDuMatin(env).catch(() => null)') == 2
