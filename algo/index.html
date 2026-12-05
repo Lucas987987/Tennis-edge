@@ -9975,15 +9975,15 @@ function demarrerLive(){
 // noms ») — BADGES DES TOPS DE LA SAISON (tops.json, page /top) : une petite icône par type de top où le joueur est dans
 // les 15 premiers (meilleur rang d'abord, 3 icônes au plus), le détail au survol et en clair sous les noms de la fiche.
 // Seulement les tops « flatteurs » : ni aces reçus, ni doubles fautes. Descriptif : ne change pas le %.
-const TOPS_ICO = { aces:'🚀', aces_pm:'🚀', p1:'🎯', js:'🛡️', ret:'🧲', bs:'🧱', breaks_pm:'⚡', victoires:'🏆', pct_v:'📈', tb:'🧊' };
+const TOPS_ICO = { nerfs:'🧠', aces:'🚀', aces_pm:'🚀', p1:'🎯', js:'🛡️', ret:'🧲', bs:'🧱', breaks_pm:'⚡', victoires:'🏆', pct_v:'📈', tb:'🧊' };
 const TOPS_LIB = { fr:{ aces:'le plus d’aces', aces_pm:'aces par match', p1:'points gagnés derrière la 1re balle', js:'jeux de service gagnés', ret:'points gagnés au retour',
-  bs:'balles de break sauvées', breaks_pm:'breaks par match', victoires:'le plus de victoires', pct_v:'% de victoires', tb:'tie-breaks gagnés' },
+  bs:'balles de break sauvées', breaks_pm:'breaks par match', victoires:'le plus de victoires', pct_v:'% de victoires', tb:'tie-breaks gagnés', nerfs:'nerfs à 30-30 et à égalité' },
   en:{ aces:'most aces', aces_pm:'aces per match', p1:'1st-serve points won', js:'service games won', ret:'return points won',
-  bs:'break points saved', breaks_pm:'breaks per match', victoires:'most wins', pct_v:'win %', tb:'tie-breaks won' } };
+  bs:'break points saved', breaks_pm:'breaks per match', victoires:'most wins', pct_v:'win %', tb:'tie-breaks won', nerfs:'nerve at 30-30 and deuce' } };
 const TOPS_CIRC = { ATP:'ATP', WTA:'WTA', CH:'Challenger' };
 const TOPS_COURT = { fr:{ aces:'aces', aces_pm:'aces/match', p1:'1re balle', js:'jeux de service', ret:'retour', bs:'balles de break sauvées', breaks_pm:'breaks/match',
-  victoires:'victoires', pct_v:'% de victoires', tb:'tie-breaks' }, en:{ aces:'aces', aces_pm:'aces/match', p1:'1st serve', js:'service games', ret:'return',
-  bs:'break points saved', breaks_pm:'breaks/match', victoires:'wins', pct_v:'win %', tb:'tie-breaks' } };
+  victoires:'victoires', pct_v:'% de victoires', tb:'tie-breaks', nerfs:'nerfs' }, en:{ aces:'aces', aces_pm:'aces/match', p1:'1st serve', js:'service games', ret:'return',
+  bs:'break points saved', breaks_pm:'breaks/match', victoires:'wins', pct_v:'win %', tb:'tie-breaks', nerfs:'nerve' } };
 let TOPS_J = null, TOPS_DEM = false, TOPS_SAISON = null;
 function cleTop(n){ return String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ').trim(); }
 function chargerTops(){

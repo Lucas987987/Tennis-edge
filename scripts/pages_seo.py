@@ -504,7 +504,7 @@ h3{font-size:1rem;margin:18px 0 6px}.jaune{color:var(--ball)}.aide{color:var(--d
 .fj{font-size:.8rem;color:var(--dim);margin-left:6px}
 .venir{border-color:var(--p1)}.crit{list-style:none;padding:0;margin:10px 0 4px;display:flex;flex-wrap:wrap;gap:6px}
 .crit li{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:.88rem;color:var(--dim)}
-.cles p{line-height:1.5}.cm{display:grid;gap:12px}.cm-t{display:flex;justify-content:space-between;gap:8px;font-size:14px}.cm-t span{color:var(--dim);text-align:center}.cm-b{display:flex;gap:3px;height:8px;margin-top:5px}.cm-b i{display:block;background:var(--p1);border-radius:4px 0 0 4px}.cm-b i+i{flex:1 1 auto;background:var(--p2);border-radius:0 4px 4px 0}.duo{display:grid;gap:12px}@media(min-width:640px){.duo{grid-template-columns:1fr 1fr}}.duo .panel{margin:0}
+.pr{display:flex;flex-direction:column;gap:14px}.pr-l{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.pr-h{background:var(--chip);border-radius:12px;padding:12px}.pr-h p{margin:6px 0 0}.pr-b{position:relative;height:8px;background:var(--piste);border-radius:4px;margin:6px 0 4px}.pr-b i{position:absolute;left:0;top:0;bottom:0;background:var(--p1);border-radius:4px}.pr-b i.pr-m{left:auto;width:2px;top:-3px;bottom:-3px;background:var(--dim);border-radius:0}.pr small{color:var(--dim)}.cles p{line-height:1.5}.cm{display:grid;gap:12px}.cm-t{display:flex;justify-content:space-between;gap:8px;font-size:14px}.cm-t span{color:var(--dim);text-align:center}.cm-b{display:flex;gap:3px;height:8px;margin-top:5px}.cm-b i{display:block;background:var(--p1);border-radius:4px 0 0 4px}.cm-b i+i{flex:1 1 auto;background:var(--p2);border-radius:0 4px 4px 0}.duo{display:grid;gap:12px}@media(min-width:640px){.duo{grid-template-columns:1fr 1fr}}.duo .panel{margin:0}
 /* 25/11/2026 (paquet 444) : liens au style du site — noms en clair, sans soulignement, petite flèche discrète */
 ul.l a,.panel a:not(.cta),p a,td a{color:var(--ink);text-decoration:none;font-weight:600}
 ul.l a:first-of-type::after{content:" ›";color:var(--dim);font-weight:400}
@@ -1008,12 +1008,19 @@ CLES_TXT = {
                    '1re balle ({p12}) et {bs} de balles de break sauvées ({bs2}).',
            'serv_eg': '<b>Au service, les deux se tiennent :</b> {ps} des points gagnés au service pour {x}, {ps2} pour {y}.',
            'ret': '<b>Au retour, avantage {x}.</b> {bc} de balles de break converties ({y} {bc2}).',
+           'ret_pts': '<b>Au retour, avantage {x}.</b> {r} des points gagnés au retour ({y} {r2}) : {r1} contre la '
+                      '1re balle ({r12}), {rb} contre la 2e ({rb2}){bc}.',
+           'ret_bc': ' et {bc} de balles de break converties ({bc2})',
            'forme': '<b>La forme.</b> {x} a gagné {v} de ses {n} derniers matchs analysés, {y} {v2} sur {n2}.',
-           'sd': '<b>Sous pression.</b> Dans les sets décisifs de ses matchs analysés, {x} en a gagné {v} sur {n}, {y} {v2} sur {n2}.',
+           'sd': '<b>Les sets décisifs.</b> Dans ses matchs analysés, {x} en a gagné {v} sur {n}, {y} {v2} sur {n2}.',
            'tb': '<b>Tie-breaks cette saison :</b> {x} {g} – {p}, {y} {g2} – {p2}.',
            'cmp': 'Face à face', 'l_rang': 'Classement', 'l_forme': '{n} derniers matchs', 'l_ps': 'Points gagnés au service',
            'l_p1': 'Derrière la 1re balle', 'l_bs': 'Balles de break sauvées', 'l_bc': 'Balles de break converties',
-           'l_sd': 'Sets décisifs gagnés', 'v': '{v} V'},
+           'l_sd': 'Sets décisifs gagnés', 'v': '{v} V', 'l_ret': 'Points gagnés au retour',
+           'press': '<b>Sous pression, avantage {x}.</b> À 30-30 et à égalité, {il} gagne {a} sur son service que '
+                    'd’habitude ; {y}, {b}.{r}', 'plus': '{n} point{s} de plus', 'moins': '{n} point{s} de moins',
+           'autant': 'autant', 'rester': ' Pour rester dans le set : {v} contre {v2}.', 'il': ('il', 'elle'),
+           'l_press': 'Nerfs à 30-30 et égalité'},
     'en': {'titre': 'Keys to the match', 'note': "Written automatically from both {j}' statistics. Descriptive only: it "
            "does not change the algo's %.", 'j': ('players', 'players'),
            'intro_r': '{h} (world No. {rh}) faces {a} (No. {ra}).', 'intro': '{h} faces {a}.',
@@ -1023,12 +1030,18 @@ CLES_TXT = {
                    '({p12}) and {bs} of break points saved ({bs2}).',
            'serv_eg': '<b>On serve, evenly matched:</b> {ps} of service points won for {x}, {ps2} for {y}.',
            'ret': '<b>On return, edge {x}.</b> {bc} of break points converted ({y} {bc2}).',
+           'ret_pts': '<b>On return, edge {x}.</b> {r} of return points won ({y} {r2}): {r1} against the first serve '
+                      '({r12}), {rb} against the second ({rb2}){bc}.',
+           'ret_bc': ' and {bc} of break points converted ({bc2})',
            'forme': '<b>Form.</b> {x} has won {v} of the last {n} analysed matches, {y} {v2} of {n2}.',
-           'sd': '<b>Under pressure.</b> In deciding sets of analysed matches, {x} has won {v} of {n}, {y} {v2} of {n2}.',
+           'sd': '<b>Deciding sets.</b> In analysed matches, {x} has won {v} of {n}, {y} {v2} of {n2}.',
            'tb': '<b>Tie-breaks this season:</b> {x} {g} – {p}, {y} {g2} – {p2}.',
            'cmp': 'Side by side', 'l_rang': 'Ranking', 'l_forme': 'Last {n} matches', 'l_ps': 'Service points won',
            'l_p1': 'Behind the 1st serve', 'l_bs': 'Break points saved', 'l_bc': 'Break points converted',
-           'l_sd': 'Deciding sets won', 'v': '{v} W'}}
+           'l_sd': 'Deciding sets won', 'v': '{v} W', 'l_ret': 'Return points won',
+           'press': '<b>Under pressure, edge {x}.</b> At 30-30 and deuce, {il} wins {a} on serve than usual; {y}, {b}.{r}',
+           'plus': '{n} point{s} more', 'moins': '{n} point{s} fewer', 'autant': 'as many', 'rester': ' Serving to stay in the '
+           'set: {v} against {v2}.', 'il': ('he', 'she'), 'l_press': 'Nerve at 30-30 and deuce'}}
 CLES_MIN_STATS = 5        # matchs avec statistiques dans la saison pour parler du service ou du retour
 CLES_MIN_FORME = 5        # matchs analysés pour parler de la forme
 CLES_MIN_SD = 4           # sets décisifs joués pour en parler
@@ -1055,7 +1068,17 @@ def _pct_txt(x, L):
     return (f"{x:.0f} %" if L == 'fr' else f"{x:.0f}%") if x is not None else '—'
 
 
-def cles_du_match(h, a, S, L, profils=None, circuit=None):
+def retour_de(nom, circuit=None, rangs=None):
+    """708 : [% de points gagnés au retour, contre la 1re balle, contre la 2e, feuilles] de nos feuilles de match de la
+    saison (tops_rangs.json, « retours »), tous circuits additionnés ; None sous CLES_MIN_STATS feuilles."""
+    R = ((rangs if rangs is not None else TOPS_RANGS).get('retours') or {}).get(PSA.cle(nom)) or {}
+    rg, rp, r1g, r1p, m = (sum(v[i] for v in R.values()) for i in range(5))
+    if m < CLES_MIN_STATS or r1p <= 0 or rp <= r1p:
+        return None
+    return [100 * rg / rp, 100 * r1g / r1p, 100 * (rg - r1g) / (rp - r1p), m]
+
+
+def cles_du_match(h, a, S, L, profils=None, circuit=None, rangs=None):
     """[(phrase HTML, poids)] dans l'ordre d'affichage, et les lignes du comparatif ; ([], []) si trop peu de données.
     L'introduction d'abord ; les autres phrases par écart décroissant (le plus marqué en premier)."""
     C = CLES_TXT[L]
@@ -1092,9 +1115,20 @@ def cles_du_match(h, a, S, L, profils=None, circuit=None):
         for k, lib in (('ps', 'l_ps'), ('p1', 'l_p1'), ('bs', 'l_bs')):
             if th.get(k) is not None and ta.get(k) is not None and th[k] + ta[k] > 0:
                 cmp_.append((C[lib], _pct_txt(th[k], L), _pct_txt(ta[k], L), th[k] / (th[k] + ta[k])))
+    rth, rta = retour_de(h, circuit, rangs), retour_de(a, circuit, rangs)
+    if rth and rta:                                          # 708 : les points gagnés au retour (nos feuilles de match)
+        d = rth[0] - rta[0]
+        x, y, bx, by, px, py = (h, a, rth, rta, th, ta) if d >= 0 else (a, h, rta, rth, ta, th)
+        if abs(d) >= 1.5:
+            bc = (C['ret_bc'].format(bc=_pct_txt(px['bc'], L), bc2=_pct_txt(py['bc'], L))
+                  if ok_stats and px.get('bc') is not None and py.get('bc') is not None else '')
+            phrases.append((C['ret_pts'].format(x=nom[x], y=e(y), r=_pct_txt(bx[0], L), r2=_pct_txt(by[0], L),
+                                                r1=_pct_txt(bx[1], L), r12=_pct_txt(by[1], L), rb=_pct_txt(bx[2], L),
+                                                rb2=_pct_txt(by[2], L), bc=bc), abs(d) / 5))
+        cmp_.append((C['l_ret'], _pct_txt(rth[0], L), _pct_txt(rta[0], L), rth[0] / (rth[0] + rta[0])))
     if ok_stats and th.get('bc') is not None and ta.get('bc') is not None:
         d = th['bc'] - ta['bc']
-        if abs(d) >= 3:
+        if abs(d) >= 3 and not (rth and rta and abs(rth[0] - rta[0]) >= 1.5):
             x, y, bx, by = (h, a, th, ta) if d >= 0 else (a, h, ta, th)
             phrases.append((C['ret'].format(x=nom[x], y=e(y), bc=_pct_txt(bx['bc'], L), bc2=_pct_txt(by['bc'], L)), abs(d) / 10))
         if th['bc'] + ta['bc'] > 0:
@@ -1114,6 +1148,23 @@ def cles_du_match(h, a, S, L, profils=None, circuit=None):
         phrases.append((C['sd'].format(x=nom[x], y=e(y), v=vx, n=nx, v2=vy, n2=ny), abs(fh - fa) * 2))
         if fh + fa > 0:
             cmp_.append((C['l_sd'], _pct_txt(100 * fh, L), _pct_txt(100 * fa, L), fh / (fh + fa)))
+    zh, za = pression_de(h, rangs), pression_de(a, rangs)      # 710 : le profil pression (point par point)
+    if zh and za:
+        mn, k = zh[2], zh[3]
+        if zh[0].get('press_n', 0) >= mn.get('press', 150) and za[0].get('press_n', 0) >= mn.get('press', 150):
+            vh, va = ecart_pression(zh[0], k)[1], ecart_pression(za[0], k)[1]
+            if abs(vh - va) >= 2 and max(abs(vh), abs(va)) >= 1.5:
+                x, y, vx, vy, px, py = (h, a, vh, va, zh[0], za[0]) if vh >= va else (a, h, va, vh, za[0], zh[0])
+                mot = lambda v: (C['plus'] if v >= 0.5 else C['moins'] if v <= -0.5 else C['autant']).format(
+                    n=_dec(abs(v), L, 1), s='s' if abs(v) >= 2 or L == 'en' else '')
+                r_ = ''
+                if px.get('rester_n', 0) >= mn.get('rester', 20) and py.get('rester_n', 0) >= mn.get('rester', 20):
+                    r_ = C['rester'].format(v=_pct_txt(100 * px['rester_w'] / px['rester_n'], L),
+                                            v2=_pct_txt(100 * py['rester_w'] / py['rester_n'], L))
+                phrases.append((C['press'].format(x=nom[x], y=e(y), il=C['il'][1 if fem else 0], a=mot(vx), b=mot(vy), r=r_),
+                                abs(vh - va) / 4))
+                cmp_.append((C['l_press'], _dec(vh, L, 1, signe=True), _dec(va, L, 1, signe=True),
+                             min(0.96, max(0.04, 0.5 + (vh - va) / 20))))
     gh, ga = (th.get('tb') or [0, 0])[:2], (ta.get('tb') or [0, 0])[:2]
     if sum(gh) >= CLES_MIN_TB and sum(ga) >= CLES_MIN_TB:
         d = gh[0] / sum(gh) - ga[0] / sum(ga)
@@ -1124,10 +1175,10 @@ def cles_du_match(h, a, S, L, profils=None, circuit=None):
     return [(intro, 9)] + phrases, cmp_
 
 
-def bloc_cles(m, S, L, profils=None):
+def bloc_cles(m, S, L, profils=None, rangs=None):
     """Le bloc HTML « Les clés du match » ('' si trop peu de données)."""
     h, a = m['home'], m['away']
-    phrases, cmp_ = cles_du_match(h, a, S, L, profils, m.get('circuit'))
+    phrases, cmp_ = cles_du_match(h, a, S, L, profils, m.get('circuit'), rangs)
     if not phrases:
         return ''
     C = CLES_TXT[L]
@@ -1221,13 +1272,17 @@ PS_TXT = {'fr': {'titre': 'Profil de la saison {an}', 'sous': "Statistiques de l
                  'lignes': [('m', 'Matchs avec statistiques (V – D)'), ('ps', 'Points gagnés au service'), ('p1', 'Derrière la 1re balle'),
                             ('p2', 'Derrière la 2e balle'), ('pr', '1res balles'), ('ac', 'Aces par match'), ('df', 'Doubles fautes par match'),
                             ('bs', 'Balles de break sauvées'), ('bc', 'Balles de break converties'), ('tb', 'Jeux décisifs (gagnés – perdus)')],
-                 'rang': 'Classement : {r}{b}', 'meilleur': ' (meilleur : {b})', 'utr': 'Classement UTR : {u}'},
+                 'rang': 'Classement : {r}{b}', 'meilleur': ' (meilleur : {b})', 'utr': 'Classement UTR : {u}',
+                 'ret': 'Points gagnés au retour', 'r1': 'Au retour de la 1re balle', 'r2': 'Au retour de la 2e balle',
+                 'ret_n': "d'après {n} feuilles de match"},
           'en': {'titre': '{an} season profile', 'sous': '{an} season statistics. Descriptive only: it does not change the algo\'s %.',
                  'tout': 'All surfaces', 'Clay': 'Clay', 'Hard': 'Hard', 'Grass': 'Grass', 'Carpet': 'Carpet',
                  'lignes': [('m', 'Matches with statistics (W – L)'), ('ps', 'Service points won'), ('p1', '1st-serve points won'),
                             ('p2', '2nd-serve points won'), ('pr', '1st serves in'), ('ac', 'Aces per match'), ('df', 'Double faults per match'),
                             ('bs', 'Break points saved'), ('bc', 'Break points converted'), ('tb', 'Tie-breaks (won – lost)')],
-                 'rang': 'Ranking: {r}{b}', 'meilleur': ' (career high: {b})', 'utr': 'UTR ranking: {u}'}}
+                 'rang': 'Ranking: {r}{b}', 'meilleur': ' (career high: {b})', 'utr': 'UTR ranking: {u}',
+                 'ret': 'Return points won', 'r1': 'Against the 1st serve', 'r2': 'Against the 2nd serve',
+                 'ret_n': 'from {n} match sheets'}}
 
 
 def _val_ps(k, b, L):
@@ -1253,7 +1308,7 @@ def _barre_ps(k, v):
     return min(100, v * 8) if k == 'ac' else min(100, v * 15) if k == 'df' else min(100, v)
 
 
-def bloc_profil_saison(nom, L, profils=None):
+def bloc_profil_saison(nom, L, profils=None, rangs=None):
     """487 : statistiques de l'année par surface (descriptif). 566 : une ligne par statistique, la valeur de l'année à
     droite et une petite barre par surface (au moins 3 matchs) dessous, la meilleure en gras ; le reste se déplie."""
     p = (profils if profils is not None else PROFILS).get(PSA.cle(nom))
@@ -1278,8 +1333,17 @@ def bloc_profil_saison(nom, L, profils=None):
         return f'<div class="fj-li"><div class="l"><span>{e(lib)}</span><b>{e(_val_ps(k, p["tout"], L))}</b></div>{sb}</div>'
 
     libs = dict(t['lignes'])
-    vis = ''.join(ligne(k, libs[k]) for k in PS_VISIBLES)
+    vis = [ligne(k, libs[k]) for k in PS_VISIBLES]
     reste = ''.join(ligne(k, lib) for k, lib in t['lignes'] if k not in PS_VISIBLES)
+    # 709 (Lucas : « les intégrer également dans les profils de saison ») — le retour, de nos feuilles de match de la
+    # saison (tops_rangs.json « retours », circuits additionnés, 5 feuilles au moins) : toutes surfaces seulement
+    R = retour_de(nom, None, rangs)
+    if R:
+        li = lambda lib, v, n='': (f'<div class="fj-li"><div class="l"><span>{e(lib)}{n}</span><b>{e(_pct_txt(v, L))}</b>'
+                                   f'</div></div>')
+        vis.insert(PS_VISIBLES.index('bs') + 1, li(t['ret'], R[0], f' <small>({e(t["ret_n"].format(n=R[3]))})</small>'))
+        reste += li(t['r1'], R[1]) + li(t['r2'], R[2])
+    vis = ''.join(vis)
     cl = p.get('cl') or {}
     rang = ''
     if cl.get('rang'):
@@ -1295,10 +1359,10 @@ def bloc_profil_saison(nom, L, profils=None):
 # 662 (Lucas : « inclure dans la fiche des joueurs les classements dans chaque catégorie ») — rang du joueur dans chaque
 # catégorie des tops de la saison (scripts/tops.py → algo/tops_rangs.json), circuit par circuit. Descriptif.
 TOPS_RANGS = {}
-TOPS_ORDRE = ('ret', 'js', 'p1', 'bs', 'breaks_pm', 'pct_v', 'victoires', 'aces', 'aces_pm', 'tb', 'aces_recus', 'df_pm')
-TOPS_ICO = {'aces': '🚀', 'aces_pm': '🚀', 'p1': '🎯', 'js': '🛡️', 'ret': '🧲', 'bs': '🧱', 'breaks_pm': '⚡',
+TOPS_ORDRE = ('ret', 'js', 'p1', 'bs', 'breaks_pm', 'nerfs', 'pct_v', 'victoires', 'aces', 'aces_pm', 'tb', 'aces_recus', 'df_pm')
+TOPS_ICO = {'nerfs': '🧠', 'aces': '🚀', 'aces_pm': '🚀', 'p1': '🎯', 'js': '🛡️', 'ret': '🧲', 'bs': '🧱', 'breaks_pm': '⚡',
             'victoires': '🏆', 'pct_v': '📈', 'tb': '🧊'}
-TOPS_AJ = ('p1', 'js', 'ret', 'bs', 'breaks_pm')
+TOPS_AJ = ('p1', 'js', 'ret', 'bs', 'breaks_pm', 'nerfs')
 TOPS_TXT = {'fr': {'titre': 'Ses classements de la saison {an}',
                    'sous': "Son rang parmi les joueurs classés de chaque circuit (tableau principal). Les catégories en % "
                            "tiennent compte du niveau des adversaires affrontés (écart à l'attendu). Information descriptive : "
@@ -1309,7 +1373,8 @@ TOPS_TXT = {'fr': {'titre': 'Ses classements de la saison {an}',
                             'p1': 'Points gagnés derrière la 1re balle', 'js': 'Jeux de service gagnés',
                             'ret': 'Points gagnés au retour', 'bs': 'Balles de break sauvées',
                             'breaks_pm': 'Breaks réussis par match', 'df_pm': 'Doubles fautes par match',
-                            'victoires': 'Le plus de victoires', 'pct_v': '% de victoires', 'tb': 'Tie-breaks gagnés'}},
+                            'victoires': 'Le plus de victoires', 'pct_v': '% de victoires', 'tb': 'Tie-breaks gagnés',
+                            'nerfs': 'Nerfs : service à 30-30 et à égalité'}},
             'en': {'titre': 'Season {an} rankings',
                    'sous': "Rank among the ranked players of each tour (main draw). Percentage categories account for the "
                            "level of the opponents faced (gap to expected). Descriptive only: it does not change the algo's %.",
@@ -1318,7 +1383,8 @@ TOPS_TXT = {'fr': {'titre': 'Ses classements de la saison {an}',
                    'cats': {'aces': 'Most aces', 'aces_recus': 'Most aces received', 'aces_pm': 'Aces per match',
                             'p1': '1st-serve points won', 'js': 'Service games won', 'ret': 'Return points won',
                             'bs': 'Break points saved', 'breaks_pm': 'Breaks per match', 'df_pm': 'Double faults per match',
-                            'victoires': 'Most wins', 'pct_v': 'Win %', 'tb': 'Tie-breaks won'}}}
+                            'victoires': 'Most wins', 'pct_v': 'Win %', 'tb': 'Tie-breaks won',
+                            'nerfs': 'Nerve: serving at 30-30 and deuce'}}}
 
 
 def rang_txt(r, L):
@@ -1371,6 +1437,84 @@ def bloc_tops_joueur(nom, L, rangs=None):
         return ''
     return (f"<h2>{e(t['titre'].format(an=R.get('saison', '')))}</h2><p class=\"sub\">{e(t['sous'])}</p>"
             + ''.join(panneaux) + f'<p><a href="{pre(L)}/top">{e(t["voir"])}</a></p>')
+
+
+# 710 (Lucas : « On va se différencier et les gens vont venir pour ça ») — LE PROFIL PRESSION de la saison, tiré de nos
+# matchs suivis point par point (scripts/pression.py, exporté par les tops dans tops_rangs.json « pression »). Chaque
+# mesure n'apparaît qu'au-delà de son minimum de cas ; le trait = la moyenne de son circuit. Descriptif.
+PRESS_TXT = {
+    'fr': {'titre': 'Sous pression · {an}', 'sous': "D'après {m} matchs suivis point par point. Le trait = la moyenne "
+           "du circuit {c}. Information descriptive : elle ne change pas le % de l'algo.",
+           'press_t': 'À 30-30 et à égalité sur son service',
+           'press': 'Il gagne {p} de ces points ({w} sur {n}), contre {s} sur l’ensemble de son service : {q}.',
+           'q': ('il sert mieux quand ça compte', 'autant que d’habitude', 'il sert moins bien quand ça compte'),
+           'pour_set': 'Servir pour gagner le set', 'rester': 'Servir pour rester dans le set',
+           'debreak': 'Débreak dans la foulée', 'apres1': 'Victoire après le 1er set perdu', 'sd': 'Sets décisifs gagnés',
+           'sur': '{w} sur {n}', 'moy': 'Moyenne {c} : {v}', 'serie': 'Plus longue série : {n} points d’affilée',
+           'pts': ' pts', 'circ': {'ATP': 'ATP', 'WTA': 'WTA', 'CH': 'Challenger'}},
+    'en': {'titre': 'Under pressure · {an}', 'sous': 'From {m} matches tracked point by point. The mark = the {c} '
+           "average. Descriptive only: it does not change the algo's %.",
+           'press_t': 'Serving at 30-30 and deuce',
+           'press': 'Wins {p} of those points ({w} of {n}), against {s} on serve overall: {q}.',
+           'q': ('serves better when it matters', 'same as usual', 'serves worse when it matters'),
+           'pour_set': 'Serving for the set', 'rester': 'Serving to stay in the set',
+           'debreak': 'Breaking straight back', 'apres1': 'Wins after losing the 1st set', 'sd': 'Deciding sets won',
+           'sur': '{w} of {n}', 'moy': '{c} average: {v}', 'serie': 'Longest run: {n} points in a row',
+           'pts': ' pts', 'circ': {'ATP': 'ATP', 'WTA': 'WTA', 'CH': 'Challenger'}}}
+PRESS_LIGNES = ('pour_set', 'rester', 'debreak', 'apres1', 'sd')
+
+
+def pression_de(nom, rangs=None):
+    """(compteurs du joueur, moyennes de son circuit, minimums, K) ou None."""
+    P = (rangs if rangs is not None else TOPS_RANGS).get('pression') or {}
+    x = (P.get('joueurs') or {}).get(PSA.cle(nom))
+    if not x:
+        return None
+    return x, (P.get('moyennes') or {}).get(x.get('c')) or {}, P.get('min') or {}, P.get('k_press') or 150
+
+
+def ecart_pression(x, k=150):
+    """(brut, rappelé vers 0) en points : 30-30 / égalité contre son service habituel (scripts/pression.ecart_press)."""
+    if not x.get('press_n') or not x.get('srv_n'):
+        return None, None
+    d = x.get('press_w', 0) - x['press_n'] * x.get('srv_w', 0) / x['srv_n']
+    return 100 * d / x['press_n'], 100 * d / (x['press_n'] + k)
+
+
+def bloc_pression(nom, L, rangs=None):
+    z = pression_de(nom, rangs)
+    if not z:
+        return ''
+    x, moy, mn, k = z
+    t = PRESS_TXT[L]
+    c = t['circ'].get(x.get('c'), x.get('c') or '')
+    morceaux, n_mes = [], 0
+    if x.get('press_n', 0) >= mn.get('press', 150):
+        _, v = ecart_pression(x, k)
+        q = t['q'][0 if v >= 1.5 else 2 if v <= -1.5 else 1]
+        cl = 'ok' if v >= 1.5 else 'ko' if v <= -1.5 else ''
+        morceaux.append(
+            f'<div class="pr-h"><div class="pr-l"><b>{e(t["press_t"])}</b><b class="{cl}">{e(_dec(v, L, 1, signe=True) + t["pts"])}</b></div>'
+            f'<p>{e(t["press"].format(p=_pct_txt(100 * x["press_w"] / x["press_n"], L), w=x["press_w"], n=x["press_n"], s=_pct_txt(100 * x["srv_w"] / x["srv_n"], L), q=q))}</p></div>')
+        n_mes += 1
+    for kk in PRESS_LIGNES:
+        n, w = x.get(kk + '_n', 0), x.get(kk + '_w', 0)
+        if n < mn.get(kk, 20):
+            continue
+        v, m = 100 * w / n, moy.get(kk)
+        repere = f'<i class="pr-m" style="left:{min(99, m):.0f}%"></i>' if m is not None else ''
+        morceaux.append(
+            f'<div class="pr-r"><div class="pr-l"><span>{e(t[kk])}</span><b>{e(_pct_txt(v, L))} <small>({e(t["sur"].format(w=w, n=n))})</small></b></div>'
+            f'<div class="pr-b"><i style="width:{min(100, v):.0f}%"></i>{repere}</div>'
+            + (f'<small>{e(t["moy"].format(c=c, v=_pct_txt(m, L)))}</small>' if m is not None else '') + '</div>')
+        n_mes += 1
+    if n_mes < 2:
+        return ''
+    if x.get('serie', 0) >= 8:
+        morceaux.append(f'<p><small>{e(t["serie"].format(n=x["serie"]))}</small></p>')
+    an = (rangs if rangs is not None else TOPS_RANGS).get('saison', '')
+    return (f"<h2>{e(t['titre'].format(an=an))}</h2><p class=\"sub\">{e(t['sous'].format(m=x.get('m', 0), c=c))}</p>"
+            f'<div class="panel pr">{"".join(morceaux)}</div>')
 
 
 def _kpis(liste):
@@ -1474,7 +1618,7 @@ def page_joueur(nom, S, L):
 <div class="fj-forme">{pastilles or '—'}</div>
 <p style="margin:0"><small><b>{e(t['vd'].format(v=v, d=d, sv=('s' if v > 1 else ''), sd=(('s' if d > 1 else '') if L == 'fr' else ('es' if d > 1 else ''))))}</b> {e(t['sur'])}</small></p></div>
 {bloc_performance(nom, S, L)}
-{bloc_profil_saison(nom, L)}
+{bloc_profil_saison(nom, L)}{bloc_pression(nom, L)}
 {bloc_tops_joueur(nom, L)}
 <h2>{e(t['ses_matchs'])}</h2><ul class="fj-l">{''.join(li)}</ul>
 {_faces_joueur(nom, S, L)}
