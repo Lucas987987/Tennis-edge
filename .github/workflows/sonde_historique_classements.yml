@@ -4,6 +4,11 @@ name: Sonde historique des classements (12 requêtes)
 # Lecture seule, 12 requêtes au plus, rien n'est écrit ni commité.
 on:
   workflow_dispatch:
+    inputs:
+      comparer:
+        description: "2e passage : comparer le classement du jour et ceux demandés à une date passée (6 requêtes)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -25,4 +30,4 @@ jobs:
       - name: Sonde
         env:
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
-        run: python scripts/sonde_historique_classements.py | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python scripts/sonde_historique_classements.py ${{ inputs.comparer && '--comparer' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
