@@ -65,8 +65,8 @@ on:
   # 22/11/2026 (paquet 363) : relancé aussi par le worker Cloudflare si le cron du matin saute
   repository_dispatch:
     types: [video_simulation]
-  schedule:
-    - cron: '5 7 * * *'
+  # 05/12/2026 (paquet 701, Lucas : « passer par Cloudflare ») : plus de cron GitHub (il a sauté le 05/12) ; le worker
+  # lance ce workflow chaque matin (videoDuMatin, à partir de 08:07 Paris, une fois par jour, youtube et adresse = oui).
 
 permissions:
   contents: read

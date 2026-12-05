@@ -496,6 +496,31 @@ export async function video(req, env) {
                                               : 'Vidéo lancée : elle arrive sur ton Telegram privé dans 5 à 10 minutes.' });
 }
 
+// 05/12/2026 (paquet 701, Lucas : « il faut passer par Cloudflare, qui est efficace ») — LA VIDÉO DU MATIN lancée par le
+// worker, plus par le cron de GitHub (qui a sauté le 05/12). Chaque heure à :07 (et à 07:17 UTC), à partir de 7 h UTC et
+// jusqu'à 12 h UTC : si la vidéo du jour n'est pas encore lancée, le worker lance video_simulation.yml (youtube = oui,
+// adresse = oui) avec le jeton GH_TOKEN ; une seule fois par jour de Paris (état au coffre : prive/video/auto.json).
+// Un refus de GitHub n'est pas noté : l'heure suivante réessaie.
+export const VIDEO_AUTO = 'prive/video/auto.json', VIDEO_HEURE_MIN = 7, VIDEO_HEURE_MAX = 12;
+export async function videoDuMatin(env, maintenant = Date.now()) {
+  if (!env.GH_TOKEN || !env.COFFRE) return 'sans_jeton';
+  const d = new Date(maintenant), h = d.getUTCHours();
+  if (h < VIDEO_HEURE_MIN || h >= VIDEO_HEURE_MAX) return 'hors_heure';
+  const jour = d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  let e = null;
+  try { const o = await env.COFFRE.get(VIDEO_AUTO); e = o ? JSON.parse(await o.text()) : null; } catch (x) { e = null; }
+  if (e && e.jour === jour) return 'deja';
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/video_simulation.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { youtube: 'true', adresse: 'true' } }),
+  });
+  if (r.status !== 204) return 'refus_' + r.status;
+  await env.COFFRE.put(VIDEO_AUTO, JSON.stringify({ jour, t: maintenant }));
+  return 'lancee';
+}
+
 // 4. SCORES EN DIRECT (06/11/2026, demande de Lucas) : GET /live → les matchs de simple en cours (TennisApi,
 //    /api/tennis/events/live), compactés : score par set, points du jeu, serveur. Une seule requête TennisApi par
 //    période de fraîcheur, quel que soit le nombre de visiteurs : réponse gardée en mémoire et au coffre R2 (le cache
@@ -929,8 +954,8 @@ export default {
       return ctx.waitUntil(Promise.all([notifsDirect(env, () => directPourNotifs(env), Date.now(), (id) => statsPourNotifs(env, id)).catch(() => null), tt]));
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
-      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), relancesVerif(env).catch(() => null), envoiAnnonces(env).catch(() => null), notifsOfferts(env).catch(() => null)]));   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
-    ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), quotidienArena(env).catch(() => null)]));   // 556 : gagnant Arena du mois ; 558 : archive de la foule, bilan de la veille
+      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), relancesVerif(env).catch(() => null), envoiAnnonces(env).catch(() => null), notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null)]));   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
+    ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), quotidienArena(env).catch(() => null), videoDuMatin(env).catch(() => null)]));   // 701   // 556 : gagnant Arena du mois ; 558 : archive de la foule, bilan de la veille
   },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
