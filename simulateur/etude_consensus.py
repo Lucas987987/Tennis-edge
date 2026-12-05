@@ -24,7 +24,8 @@ RÈGLE FIXÉE AVANT DE CALCULER (05/12/2026, 23 h 20)
   2. Une estimation ne REMPLACE la référence (pinnacle) que si, sur CHAQUE moitié de la période (dates triées, coupe à
      la médiane), elle fait mieux, avec au moins 1 000 matchs par moitié et un écart apparié de plus de 2 erreurs types
      sur l'ensemble. Sinon : on garde Pinnacle. Rien d'autre n'est conclu.
-  3. Écarts des books français au consensus (descriptif) : part des côtés où le book paie PLUS que la cote juste de la
+  3. Écarts des books français au consensus (descriptif ; 06/12 : séparés selon que leur dernière cote est fraîche,
+     ≤ 30 min avant le début, ou ancienne — peut-être plus proposée — et par tranche de cote) : part des côtés où le book paie PLUS que la cote juste de la
      meilleure estimation, écart moyen, gain réel au prix du book (affiché, jamais jugé : la CLV seule valide un pari, et
      elle demande des prix relevés AVANT la clôture — ce sera l'alerte en direct).
 Usage : python simulateur/etude_consensus.py [racine] [--telegram]
@@ -99,14 +100,19 @@ def charger_cotes(racine):
                         try:
                             v = float(pts[-1][1]) if pts else None
                         except (TypeError, ValueError):
-                            return None
-                        return v if v and v > 1 else None
-                    h, a = der(r.get('home_curve')), der(r.get('away_curve'))
+                            return None, None
+                        return (v, str(pts[-1][0])[:19]) if v and v > 1 else (None, None)
+                    (h, th), (a, ta) = der(r.get('home_curve')), der(r.get('away_curve'))
                     if not h or not a or not (1.0 < 1 / h + 1 / a < 1.4):
                         continue
                     x = M.setdefault(fid, {'uid': r.get('uid'), 'jour': ct[:10], 'circuit': circuit(r.get('tournament')),
-                                           'home': r.get('home'), 'books': {}})
+                                           'home': r.get('home'), 'books': {}, 'age': {}})
                     x['books'].setdefault(b, (h, a))
+                    try:                                      # 716 : âge de la dernière cote (minutes avant le début)
+                        d0 = dt.datetime.fromisoformat(ct)
+                        x['age'].setdefault(b, max((d0 - dt.datetime.fromisoformat(t)).total_seconds() / 60 for t in (th, ta)))
+                    except (TypeError, ValueError):
+                        pass
         except (OSError, EOFError):
             continue
     return M
@@ -163,7 +169,8 @@ def lignes(M, F, U):
             continue
         E = estimations(x['books'])
         if E:
-            out.append({'jour': x['jour'], 'circuit': x['circuit'], 'y': y, 'E': E, 'books': x['books']})
+            out.append({'jour': x['jour'], 'circuit': x['circuit'], 'y': y, 'E': E, 'books': x['books'],
+                        'age': x.get('age') or {}})
     return out
 
 
@@ -195,28 +202,43 @@ def comparer(L):
     return res
 
 
+FRAIS_MIN = 30          # une cote relevée plus de 30 min avant le début n'était peut-être plus proposée
+
+
 def ecarts_fr(L, cle):
-    """Pour chaque book français : côtés où il paie plus que la cote juste `cle` (fréquence, écart, gain réel)."""
+    """Pour chaque book français : côtés où il paie plus que la cote juste `cle` (fréquence, écart, gain réel), selon
+    que sa dernière cote est FRAÎCHE (≤ FRAIS_MIN minutes avant le début, Pinnacle aussi) ou ANCIENNE (peut-être plus
+    proposée : une cote figée pendant que Pinnacle bouge paraît « généreuse » sans l'être), et par tranche de cote."""
     out = {}
     for b in FR:
         n = au_dessus = 0
-        ecarts, gains = [], []
+        par = {}
         for x in L:
             if b not in x['books']:
                 continue
+            age = max((x.get('age') or {}).get(b, 1e9), (x.get('age') or {}).get('pinnacle', 1e9))
+            fraich = 'fraiche' if age <= FRAIS_MIN else 'ancienne'
             ph = x['E'][cle]
             for cote, p, gagne in ((x['books'][b][0], ph, x['y']), (x['books'][b][1], 1 - ph, 1 - x['y'])):
                 n += 1
                 e = cote * p - 1
                 if e > 0:
                     au_dessus += 1
-                    ecarts.append(e)
-                    gains.append(cote * gagne - 1)
+                    tr = '< 1,6' if cote < 1.6 else '1,6–2,5' if cote < 2.5 else '2,5–4' if cote < 4 else '≥ 4'
+                    for k in (fraich, f'{fraich} · cote {tr}'):
+                        q = par.setdefault(k, [[], []])
+                        q[0].append(e)
+                        q[1].append(cote * gagne - 1)
         if n:
+            det = {k: {'paris': len(g), 'ecart_moyen_pct': round(100 * st.mean(e), 2),
+                       'gain_reel_pct': round(100 * st.mean(g), 1) if len(g) >= 30 else None}
+                   for k, (e, g) in sorted(par.items())}
+            tous_g = [g for k, (e, gg) in par.items() if k in ('fraiche', 'ancienne') for g in gg]
+            tous_e = [v for k, (ee, g) in par.items() if k in ('fraiche', 'ancienne') for v in ee]
             out[b] = {'cotes': n, 'au_dessus_pct': round(100 * au_dessus / n, 2),
-                      'ecart_moyen_pct': round(100 * st.mean(ecarts), 2) if ecarts else None,
-                      'gain_reel_pct': round(100 * st.mean(gains), 1) if len(gains) >= 30 else None,
-                      'paris': len(gains)}
+                      'ecart_moyen_pct': round(100 * st.mean(tous_e), 2) if tous_e else None,
+                      'gain_reel_pct': round(100 * st.mean(tous_g), 1) if len(tous_g) >= 30 else None,
+                      'paris': len(tous_g), 'detail': det}
     return out
 
 
@@ -235,6 +257,9 @@ def message(doc):
         L.append(f"  {b} : paie plus que la cote juste sur {e['au_dessus_pct']} % des côtés ({e['cotes']})"
                  + (f", de {e['ecart_moyen_pct']} % en moyenne" if e['ecart_moyen_pct'] is not None else '')
                  + (f" · gain réel {e['gain_reel_pct']:+.1f} % sur {e['paris']} (affiché, pas jugé)" if e['gain_reel_pct'] is not None else ''))
+        for k, d in (e.get('detail') or {}).items():
+            L.append(f"      {k} : {d['paris']} côtés, +{d['ecart_moyen_pct']} %"
+                     + (f", gain réel {d['gain_reel_pct']:+.1f} %" if d['gain_reel_pct'] is not None else ''))
     L.append('\n<i>Rien ne change dans l\'algo : il reste indépendant des cotes. Ceci sert la carte de la valeur et la CLV.</i>')
     return '\n'.join(L)
 
