@@ -1532,6 +1532,8 @@ const T = {
   cp_deco:'Se déconnecter', cp_fermer:'Fermer',
   verrou_titre:'Détail réservé à l’accès Plus', verrou_texte:"Le % de l'algo est gratuit sur tous les matchs, et deux matchs sont offerts en entier chaque jour. L'accès Plus ouvre le détail de chacun : fiabilité, sets, score exact, aces, durée, tie-breaks, « Demande à l'algo » et direct.",
   verrou_gratuit:"Le % de l'algo est gratuit sur chaque match. Le détail (fiabilité, sets, score exact, aces, durée, tie-breaks), « Demande à l'algo » et le direct sont réservés à l'accès Plus.", verrou_detail:'Détail · Plus', verrou_favori:n => `Favori de l’algo : ${n}`,   // 695
+  verrou_ins_msg:'Le % de l’algo de chaque match est gratuit avec un compte. Avec « Continuer avec Google », c’est fait en un geste.',   // 703
+  verrou_ins_msg2:'Le % de l’algo de chaque match est gratuit avec un compte : une adresse e-mail suffit.',
   verrou_titre_compte:'Le % de l’algo : gratuit avec un compte', verrou_compte:"Le % de victoire de l'algo pour ce match est gratuit avec un compte : une adresse e-mail suffit. Deux matchs sont offerts en entier chaque jour, même sans compte.", verrou_verif:"Confirme ton adresse e-mail (le lien est dans ta boîte de réception) pour voir le % de chaque match.", verrou_b_compte:'% · compte gratuit', verrou_cta_gratuit:'Créer mon compte gratuit',   // 697
   verrou_cta_compte:'Créer un compte · 3 jours offerts', verrou_cta_cx:'Se connecter', verrou_libre:"Ton compte est en accès gratuit. Le paiement de l'accès Plus arrive bientôt.", verrou_libre_abo:'Ton compte est en accès gratuit : le % de chaque match. Abonne-toi pour ouvrir le détail de tous les matchs.', ab_cta:"S'abonner", cp_moi_libre_abo:"Accès gratuit : le % de chaque match et deux matchs offerts en entier chaque jour. L'accès Plus ouvre le détail de tous les matchs.",
   pwa_installer:"📲 Installer l'appli sur ce téléphone",
@@ -1991,6 +1993,8 @@ const T = {
   cp_deco:'Log out', cp_fermer:'Close',
   verrou_titre:'Details: Plus access', verrou_texte:'The algo’s % is free on every match, and two matches are free in full every day. Plus access unlocks the details of each: reliability, sets, exact score, aces, length, tie-breaks, “Ask the algorithm” and live coverage.',
   verrou_gratuit:'The algo’s % is free on every match. The details (reliability, sets, exact score, aces, length, tie-breaks), “Ask the algorithm” and live coverage are for Plus access.', verrou_detail:'Details · Plus', verrou_favori:n => `Algo’s favourite: ${n}`,   // 695
+  verrou_ins_msg:'The algo’s % for every match is free with an account. With “Continue with Google”, it takes one tap.',
+  verrou_ins_msg2:'The algo’s % for every match is free with an account: an email address is enough.',
   verrou_titre_compte:'The algo’s %: free with an account', verrou_compte:'The algo’s win % for this match is free with an account: an email address is enough. Two matches are free in full every day, even without an account.', verrou_verif:'Confirm your email address (the link is in your inbox) to see the % of every match.', verrou_b_compte:'% · free account', verrou_cta_gratuit:'Create my free account',
   verrou_cta_compte:'Create an account · 3 days free', verrou_cta_cx:'Log in', verrou_libre:'Your account is on free access. Payment for Plus access is coming soon.', verrou_libre_abo:'Your account is on free access: the % of every match. Subscribe to unlock the details of every match.', ab_cta:'Subscribe', cp_moi_libre_abo:'Free access: the % of every match and two matches in full every day. Plus access unlocks the details of every match.',
   pwa_installer:'📲 Install the app on this phone',
@@ -5493,7 +5497,7 @@ function brancherTrouve(){
   const z = document.getElementById('trouve-z'); if (!z || z.dataset.ok) return; z.dataset.ok = '1';
   z.addEventListener('click', e => {
     const a = e.target.closest('a.tr-m');
-    if (a) { if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; mdjDeplie = true; if (ouvrirMatch(a.dataset.uid)) e.preventDefault(); return; }
+    if (a) { if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; if (inscriptionDirecte(a.dataset.uid, e)) return; mdjDeplie = true; if (ouvrirMatch(a.dataset.uid)) e.preventDefault(); return; }   // 703
     if (e.target.closest('[data-tr-plus]')) { stat('trouve_plus'); const p = document.getElementById('plus'); if (p) p.scrollIntoView({ block: 'start', behavior: MOINS_ANIM ? 'auto' : 'smooth' }); return; }
     if (e.target.closest('[data-tr-raz]')) { TR.circ = 'TOUS'; TR.quand = 'tous'; TR.surf = 'TOUTES'; TR.pct = ''; TR.crit.clear(); rendTrouve(); return; }
     const b = e.target.closest('[data-tr]'); if (!b) return;
@@ -10651,9 +10655,21 @@ document.getElementById('b-son').addEventListener('click', () => { Bruit.bascule
     const f = m.querySelector('button'); if (f) f.focus(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') fermer(); });
 })();
+// 05/12/2026 (paquet 703, Lucas : « quand on clique sur compte gratuit, ça ouvre directement la page pour créer un
+// compte ») — sans compte, toucher un match verrouillé à venir (« 🔒 % · compte gratuit ») ouvre tout de suite le
+// formulaire d'inscription (avec « Continuer avec Google », confirmé d'office), au lieu du panneau flouté.
+function inscriptionDirecte(uid, e){
+  if (COMPTE) return false;
+  const m = (D && D.matchs || []).find(x => x.uid === uid);
+  if (!m || !m.verrou || m.p_home != null || utc(m.debut).getTime() <= Date.now()) return false;
+  e.preventDefault(); stat('verrou_inscription');
+  ouvrirCompte('inscription', t(GOOGLE ? 'verrou_ins_msg' : 'verrou_ins_msg2'), true);
+  return true;
+}
 document.getElementById('list').addEventListener('click', e=>{
   const a = e.target.closest('a[data-uid]');
   if (!a || e.button!==0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  if (inscriptionDirecte(a.dataset.uid, e)) return;
   if (ouvrirMatch(a.dataset.uid)) e.preventDefault();
 });
 document.getElementById('liste-more').addEventListener('click',()=>{ nListe+=30; rendListe(); });
