@@ -85,9 +85,27 @@ CHAMPS_CLASSEMENT = ('type', 'rankingClass', 'ranking', 'points', 'previousRanki
                      'bestRanking', 'bestRankingDateTimestamp', 'rowName')
 
 
+def a_venir(aujourdhui, dossier='feuilles', jours=(-1, 0, 1, 2)):
+    """714 : {id: nom} des joueurs au programme (hier → après-demain, feuilles/programme/, identifiants relevés depuis
+    le paquet 714) : un joueur jamais vu dans nos feuilles a ainsi ses statistiques et son classement AVANT son match."""
+    out = {}
+    for k in jours:
+        p = os.path.join(dossier, 'programme', (aujourdhui + dt.timedelta(days=k)).isoformat() + '.json')
+        try:
+            with open(p, encoding='utf-8') as f:
+                doc = json.load(f)
+        except (OSError, ValueError):
+            continue
+        for r in (doc.get('matchs') or {}).values():
+            for i, nom in zip(r.get('ids') or [], (r.get('home'), r.get('away'))):
+                if isinstance(i, int) and nom:
+                    out[i] = nom
+    return out
+
+
 def actifs(aujourdhui, dossier='feuilles', jours=ACTIF_J):
     """Identifiants des joueurs qui ont une feuille de match dans les `jours` derniers jours."""
-    out = set()
+    out = set(a_venir(aujourdhui, dossier))                 # 714 : et ceux qui jouent bientôt
     for k in range(jours + 1):
         p = os.path.join(dossier, (aujourdhui - dt.timedelta(days=k)).isoformat() + '.jsonl.gz')
         try:
@@ -119,6 +137,8 @@ def perime(r, aujourdhui, jours=RAFRAICHIR_J, restant=None):
 
 def passage(c, aujourdhui, dossier=DOSSIER, sources=SOURCES, journal=print, premiere=PREMIERE_ANNEE):
     J = joueurs(sources)
+    for i, nom in a_venir(aujourdhui).items():                 # 714 : les joueurs au programme, même jamais vus
+        J.setdefault(i, nom)
     A = actifs(aujourdhui)
     ids = sorted(J, key=lambda i: (i not in A, i))                       # 712 : les joueurs en activité d'abord
     an0 = aujourdhui.year
