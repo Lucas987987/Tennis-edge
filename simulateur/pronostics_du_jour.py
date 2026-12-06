@@ -538,6 +538,7 @@ def controle_parcours(p_home, c, h, a, tournoi, debut):
 
 BETA_ELO_SR = 0.284   # 04/11/2026 : poids de l'Elo service / retour (étude hors échantillon, dernière semaine apprise)
 FORME_SERVICE = None  # 29/10/2026 : service / retour du moment (forme_service.py), information + modèle fantôme
+FORME_CRITERES = None  # 06/12/2026 (paquet 719) : forme dans le jeu, points gagnés au total (forme_criteres.py), fantôme seul
 PROGRAMME = {}        # 29/10/2026 : {(jour, clé, clé) triée: tour} — programme du jour relevé par feuilles_match.py
 
 
@@ -1200,6 +1201,17 @@ def controles_fmd_suivi(p_home, p_elo, c, h, a):
     return out
 
 
+def _forme_criteres_sur(p_home, c, h, a):
+    """06/12/2026 (paquet 719, étude 718) — fantôme « forme dans le jeu » : ATP et WTA, β figés ; None sinon."""
+    if FORME_CRITERES is None:
+        return None
+    try:
+        return FORME_CRITERES.controle(p_home, c, h, a)
+    except Exception as e_:  # noqa: BLE001 — un fantôme ne bloque jamais un pronostic
+        print(f"::warning::fantôme forme dans le jeu non calculé : {type(e_).__name__}: {e_}")
+        return None
+
+
 def _avec_fmd_suivi(ct, ctl, adoptes):
     for sg, f in (ctl or {}).items():
         if sg not in adoptes:
@@ -1250,7 +1262,7 @@ def controle_qualifs_gc(p_home, p_elo, c, tournoi, tour):
 
 def signaux_du_match(c, p_base, fsv_ctl, ent_ctl, srv_ctl, sr_ctl, cs_ctl=None, ra_ctl=None, age_ctl=None, role_ctl=None,
                      pt_ctl=None, fse_ctl=None, doc_ctl=None, fmt_ctl=None, gc_ctl=None, qgc_ctl=None, fmd_ctl=None,
-                     fmd_suivi=None, ms_ctl=None):
+                     fmd_suivi=None, ms_ctl=None, fcr_ctl=None):
     """04/11/2026 — décalages (logit) des signaux ADOPTÉS SUR CE CIRCUIT (fantomes_circuits.py) ; {signal: décalage}."""
     if not SIGNAUX_CIRCUIT or p_base is None:
         return {}
@@ -1266,7 +1278,8 @@ def signaux_du_match(c, p_base, fsv_ctl, ent_ctl, srv_ctl, sr_ctl, cs_ctl=None, 
             'grand_chelem': (gc_ctl or {}).get('decalage'),
             'qualifs_grand_chelem': (qgc_ctl or {}).get('decalage'),
             'favori_moins_documente': (fmd_ctl or {}).get('decalage'),
-            'masters_1000': (ms_ctl or {}).get('decalage')}          # 03/12/2026 (paquet 665)
+            'masters_1000': (ms_ctl or {}).get('decalage'),          # 03/12/2026 (paquet 665)
+            'forme_criteres': (fcr_ctl or {}).get('decalage')}       # 06/12/2026 (paquet 719)
     for sg, f in (fmd_suivi or {}).items():
         cand[sg] = (f or {}).get('decalage')
     return {k: v for k, v in cand.items() if v and c in (SIGNAUX_CIRCUIT.get(k) or [])}
@@ -1861,6 +1874,13 @@ def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
         fiches_ = FE.lire(racine)
     except Exception:  # noqa: BLE001
         fiches_ = None
+    global FORME_CRITERES
+    try:                            # 06/12/2026 (paquet 719) : forme dans le jeu (nos feuilles, fantôme seul)
+        import forme_criteres as FCR
+        FORME_CRITERES = FCR.FormeCriteres.depuis(racine, lambda n: _alg.get(E.cle(n), E.cle(n)) if n else None)
+    except Exception as e_:  # noqa: BLE001
+        print(f"::warning::forme dans le jeu non chargée : {type(e_).__name__}: {e_}")
+        FORME_CRITERES = None
     try:                            # 29/10/2026 : service / retour du moment (information + fantôme)
         import forme_service as FSV
         FORME_SERVICE = FSV.FormeService.depuis(racine, fiches_)
@@ -2054,7 +2074,8 @@ def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
                                        controle_qualifs_gc(p_base, stats['p_home'], c, x['tournoi'], tour_),
                                        controle_favori_moins_doc(p_base, stats['p_home'], c, h, a),
                                        fmd_suivi=controles_fmd_suivi(p_base, stats['p_home'], c, h, a),
-                                       ms_ctl=controle_masters_1000(p_base, stats['p_home'], c, x['tournoi'], tour_))
+                                       ms_ctl=controle_masters_1000(p_base, stats['p_home'], c, x['tournoi'], tour_),
+                                       fcr_ctl=_forme_criteres_sur(p_base, c, h, a))
                 adoptes_ici = tuple(k for k, v in SIGNAUX_CIRCUIT.items() if c in (v or []))
                 so_ = signaux_outsiders(c, p_base, h, a, x['tournoi'], x['debut'])      # paquet 274
                 if so_:
@@ -2126,7 +2147,7 @@ def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
                     'entree': entree_du_match(h, a, x['debut']),
                     'tour': tour_du_match(h, a, x['debut']),     # 05/11/2026 : tour du tableau (critère de fragilité)
                     'en_salle': salle_du_match(h, a, x['debut']),   # 12/11/2026 : pour les statistiques annoncées
-                    'controle': _avec_fmd_suivi(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_serveuses(
+                    'controle': _avec_cle(_avec_fmd_suivi(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_serveuses(
                         _avec_entree(_avec_service(_avec_forme(controle_fantome(elo, elo_ref, ref_etat, etat, h, a, c, s,
                                                                                 elo_fem, fem_etat), forme_ctl),
                                                    None if 'forme_service' in adoptes_ici else fsv_ctl),
@@ -2162,7 +2183,9 @@ def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
                         'masters_1000', None if 'masters_1000' in adoptes_ici else      # 03/12/2026 (paquet 665)
                         controle_masters_1000((combinaison or {}).get('p_home'), (combinaison or {}).get('p_elo'), c, x['tournoi'], tour_)),
                         controles_fmd_suivi((combinaison or {}).get('p_home'), (combinaison or {}).get('p_elo'), c, h, a),
-                        adoptes_ici)})
+                        adoptes_ici),
+                        'forme_criteres', None if 'forme_criteres' in adoptes_ici else       # 06/12/2026 (paquet 719)
+                        _forme_criteres_sur((combinaison or {}).get('p_home'), c, h, a))})
     doc = {'genere_le': maintenant.isoformat(timespec='seconds') + 'Z', 'elo_au': etat.get('dernier_match'),
             'horizon_h': HORIZON_H, 'sigma': SIGMA, 'simulations': SIMULATIONS if PR is not None else 0,
             'qualite_horodatages': couverture_horodatages,
