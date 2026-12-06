@@ -252,7 +252,9 @@ function basculerFav(type,cle){const L=T[lang];
     .catch(()=>{$('fav-msg').textContent=L.favErr;});}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pc=p=>Math.round(p*100);
+// 738 : même arrondi que l'accueil (720) — un 50,5 % s'affiche 50 / 50, jamais 51 / 50
+function r100(p){ const x = Math.round(p*1e8)/1e6, f = Math.floor(x); return Math.abs(x-f-0.5) < 1e-6 ? (f % 2 === 0 ? f : f+1) : Math.round(x); }
+const pc=p=>r100(p);
 function heure(t){return new Date(t*1000).toLocaleTimeString(lang==='fr'?'fr-FR':'en-GB',{hour:'2-digit',minute:'2-digit'});}
 function jourDe(t){const d=new Date(t*1000);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();}
 function etiquetteJour(t){const L=T[lang],a=new Date(),j=jourDe(t),auj=jourDe(a.getTime()/1000);
