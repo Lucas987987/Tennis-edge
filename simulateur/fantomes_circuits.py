@@ -19,6 +19,8 @@ Signaux suivis (modèles fantômes, jamais affichés avant adoption) :
                         1/4 sur les trois premiers matchs, β court / long par circuit
   age                 — (04/11/2026) années au-delà de 30 ans et sous 23 ans (etude_age.py), β par circuit
   favori_outsider     — (04/11/2026) résidu propre au joueur dans son rôle du match (etude_profils_contexte.py)
+  residu_joueur       — (06/12/2026, paquet 727) résultat − simulation cumulé par joueur depuis 2023 (residus_joueurs.json,
+                        calculé le lundi par etude_residu_joueur.py --exporter), β figé, ATP seul
   forme_criteres      — (06/12/2026, paquet 719) forme dans le jeu : points gagnés au total sur 42 jours contre 42–365
                         jours, corrigés de l'adversaire et de la surface (forme_criteres.py), β figés ATP / WTA
 
@@ -57,7 +59,8 @@ SIGNAUX = ('forme_service', 'entree', 'serveuses_wta', 'elo_service_retour', 'fo
            'favori_outsider', 'parcours_tournoi', 'favori_sous_estime', 'tiebreak', 'documentation_faible', 'format_match',
            'grand_chelem', 'qualifs_grand_chelem', 'favori_moins_documente',
            'favori_moins_doc_sous_500', 'favori_moins_doc_1500_3000', 'masters_1000',     # 23/11/2026 (paquet 375) : suivis, jamais directs
-           'forme_criteres')     # 06/12/2026 (paquet 719) : forme dans le jeu (forme_criteres.py), ATP et WTA
+           'forme_criteres',     # 06/12/2026 (paquet 719) : forme dans le jeu (forme_criteres.py), ATP et WTA
+           'residu_joueur')      # 06/12/2026 (paquet 727) : résidu par joueur contre la simulation (ATP)
 CIRCUITS = ('ATP', 'WTA', 'CH')
 MIN_MATCHS, MARGE = 30, 0.001
 SORTIE = os.path.join('simulateur', 'fantomes_circuits.json')

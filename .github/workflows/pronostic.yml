@@ -126,6 +126,10 @@ jobs:
         run: python simulateur/profils_service.py /tmp/sackmann .
       - name: Facteurs du match (forme, fatigue, court, gaucher/taille, points importants, styles, face-à-face, conditions, contexte, Match Charting)
         run: python simulateur/facteurs.py /tmp/sackmann . /tmp/mcp
+      # 06/12/2026 (paquet 727) : résidus par joueur contre la simulation (fantôme ATP, étude 726), nos feuilles depuis 2023
+      - name: Résidus par joueur (fantôme ATP)
+        continue-on-error: true
+        run: python simulateur/etude_residu_joueur.py /tmp/sackmann . /tmp/mcp --exporter
       # 06/11/2026 : % EN DIRECT réévalué (forme du jour lue dans les points joués) — la dernière semaine complète jugée
       # par circuit ; retrait après 2 semaines de suite moins bonnes, retour après 2 meilleures.
       - name: Suivi du % en direct réévalué
@@ -289,6 +293,7 @@ jobs:
           if [ -f simulateur/stabilite.json ]; then git add -- simulateur/stabilite.json; fi
           if [ -f simulateur/recalage_stats.json ]; then git add -- simulateur/recalage_stats.json; fi
           if [ -f simulateur/fantomes_circuits.json ]; then git add -- simulateur/fantomes_circuits.json; fi
+          if [ -f simulateur/residus_joueurs.json ]; then git add -- simulateur/residus_joueurs.json; fi
           if [ -f simulateur/surveillance_fragilite.json ]; then git add -- simulateur/surveillance_fragilite.json; fi
           if [ -f simulateur/note_par_match.json ]; then git add -- simulateur/note_par_match.json; fi
           if [ -f simulateur/suivi_pente_sous_500.json ]; then git add -- simulateur/suivi_pente_sous_500.json; fi
