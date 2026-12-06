@@ -2,21 +2,21 @@
   "scripts_manquants": [],
   "closing_7j": {
     "jours": 3,
-    "n": 83,
-    "closing_pct": 88.0,
-    "t7_pct": 81.9,
-    "t3_pct": 72.3
+    "n": 82,
+    "closing_pct": 89.0,
+    "t7_pct": 82.9,
+    "t3_pct": 76.8
   },
   "closing_30j": {
     "jours": 30,
-    "n": 1351,
-    "closing_pct": 91.7,
-    "t7_pct": 87.8,
+    "n": 1328,
+    "closing_pct": 91.8,
+    "t7_pct": 87.9,
     "t3_pct": 83.0
   },
-  "run_termine": "2026-12-05T09:19:02",
+  "run_termine": "2026-12-06T09:05:15",
   "run_demarre": "2026-11-20T11:35:12",
-  "verdict_global": "2 livrable(s) à vérifier",
+  "verdict_global": "1 livrable(s) à vérifier",
   "livrables": [
     {
       "fichier": "set_results.json",
@@ -27,7 +27,7 @@
       "octets": 400666,
       "lignes": 4033,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-05T08:13:54"
+      "modifie": "2026-12-06T08:00:01"
     },
     {
       "fichier": "resultats_derived.json",
@@ -38,7 +38,7 @@
       "octets": 1059374,
       "lignes": 3967,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-05T07:55:55"
+      "modifie": "2026-12-06T07:41:59"
     },
     {
       "fichier": "paper_trades_match.jsonl",
@@ -49,7 +49,7 @@
       "octets": 183897,
       "lignes": 336,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-05T08:23:52"
+      "modifie": "2026-12-06T08:09:58"
     },
     {
       "fichier": "paper_trades_set1.jsonl",
@@ -57,10 +57,10 @@
       "optionnel": false,
       "externe": false,
       "verdict": "✅ OK",
-      "octets": 64749,
-      "lignes": 130,
+      "octets": 65081,
+      "lignes": 131,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-05T08:25:00"
+      "modifie": "2026-12-06T08:11:05"
     },
     {
       "fichier": "paper_trades_set2.jsonl",
@@ -71,7 +71,7 @@
       "octets": 0,
       "lignes": 0,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-05T08:25:35"
+      "modifie": "2026-12-06T08:11:40"
     },
     {
       "fichier": "moves_detail.csv",
@@ -79,10 +79,10 @@
       "optionnel": false,
       "externe": false,
       "verdict": "✅ OK",
-      "octets": 2506,
-      "lignes": 14,
+      "octets": 3234,
+      "lignes": 18,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-05T08:25:39"
+      "modifie": "2026-12-06T08:11:44"
     },
     {
       "fichier": "moves_detail_hist.csv",
@@ -93,7 +93,7 @@
       "octets": 655911,
       "lignes": 3868,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-05T08:30:07"
+      "modifie": "2026-12-06T08:16:11"
     },
     {
       "fichier": "canal_clv_detail.csv",
@@ -101,21 +101,21 @@
       "optionnel": false,
       "externe": false,
       "verdict": "✅ OK",
-      "octets": 137287,
-      "lignes": 844,
+      "octets": 138010,
+      "lignes": 848,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-05T09:14:29"
+      "modifie": "2026-12-06T09:01:02"
     },
     {
       "fichier": "canal_public_log.jsonl",
       "libellé": "Journal du canal public",
       "optionnel": false,
       "externe": true,
-      "verdict": "⏳ FIGÉ",
-      "octets": 413308,
-      "lignes": 796,
+      "verdict": "✅ OK",
+      "octets": 415508,
+      "lignes": 800,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-05T07:56:25"
+      "modifie": "2026-12-06T07:42:29"
     },
     {
       "fichier": "book_curves_live.jsonl",
@@ -123,27 +123,27 @@
       "optionnel": false,
       "externe": false,
       "verdict": "✅ OK",
-      "octets": 12452549,
-      "lignes": 1631,
+      "octets": 10570462,
+      "lignes": 2135,
       "ecrit_ce_run": true,
-      "modifie": "2026-12-05T07:56:31"
+      "modifie": "2026-12-06T07:42:37"
     }
   ],
   "partitions": {
-    "total_mo": 1023.3,
+    "total_mo": 1022.7,
     "zone_rouge": [],
     "n_partitions": 119,
     "vue_partielle": true
   },
   "q3_qualite_cloture": {
-    "ecarts_gt_3pct": 211,
-    "n_total": 2782,
-    "pct_ecarts": 7.6,
+    "ecarts_gt_3pct": 203,
+    "n_total": 2757,
+    "pct_ecarts": 7.4,
     "seuil_pct": 30.0,
     "alerte": false
   },
   "clv_vs_median": {
-    "genere_le": "2026-12-05T09:10:04.493528+00:00",
+    "genere_le": "2026-12-06T08:56:34.681392+00:00",
     "n_moves_total": 3867,
     "n_cote_ambigu": 3,
     "n_incomplet": 449,
@@ -178,8 +178,8 @@
     "n_echecs": 0,
     "n_avertissements": 2,
     "alerte": false,
-    "genere_le": "2026-12-04T05:29:43Z",
-    "age_heures": 27.8,
+    "genere_le": "2026-12-05T13:36:29Z",
+    "age_heures": 19.5,
     "fraicheur_inconnue_ou_perimee": false
   },
   "repo_size": {
@@ -223,18 +223,22 @@
       {
         "le": "2026-12-04T16:21:40+00:00",
         "go": 0.884
+      },
+      {
+        "le": "2026-12-05T16:32:32+00:00",
+        "go": 0.913
       }
     ],
-    "croissance_7j_go": 0.477,
+    "croissance_7j_go": 0.359,
     "zone": "ok",
-    "taille_go": 0.88,
-    "marge_go": 3.12,
+    "taille_go": 0.91,
+    "marge_go": 3.09,
     "seuil_vigilance_go": 3.0,
     "seuil_alarme_go": 4.0,
-    "message": "marge restante : 3.12 Go.",
-    "derniere_mesure_reussie_le": "2026-12-04T16:21:40.480774+00:00",
-    "genere_le": "2026-12-04T16:21:40.480774+00:00",
-    "age_heures": 17.0,
+    "message": "marge restante : 3.09 Go.",
+    "derniere_mesure_reussie_le": "2026-12-05T16:32:32.039726+00:00",
+    "genere_le": "2026-12-05T16:32:32.039726+00:00",
+    "age_heures": 16.5,
     "fraicheur_inconnue_ou_perimee": false
   }
 }
