@@ -1,0 +1,1045 @@
+{
+ "genere_le": "2026-12-05T23:12:35+00:00",
+ "paquet": 718,
+ "regle": "Pour chaque critère (9) et chaque circuit (ATP, WTA, Challenger) : z' = z + β·x, x = écart de forme récente (42 jours contre 42–365 jours, corrigée de l'adversaire et de la surface). β appris sur 2018–2022, jugé une fois sur 2023 → juin 2026. Retenu si : ≥ 1 000 matchs jugés, gain de log loss ≥ 0,001, ≥ 2 erreurs types, même sens sur les deux périodes. Un retenu est proposé en modèle fantôme avant toute adoption. Rien en production par ce paquet.",
+ "forme": "(Σ n' récents − p_réf·D récents) / (D récents + K) ; n' = réussites corrigées de la surface et de ce que l'adversaire concède d'habitude ; récent = 42 jours, référence = 42 à 365 jours ; ≥ 3 et ≥ 6 matchs avec feuille complète",
+ "base": {
+  "signaux": [
+   "changement_surface",
+   "retour_absence_court",
+   "retour_absence_long",
+   "age_vieux",
+   "age_jeune"
+  ],
+  "betas_2018_2022": {
+   "ATP": [
+    -0.2087,
+    -0.492,
+    -1.1333,
+    -0.0469,
+    0.0688
+   ],
+   "WTA": [
+    -0.1702,
+    -0.2908,
+    -0.8726,
+    -0.0386,
+    0.0311
+   ],
+   "CH": [
+    -0.189,
+    -0.2456,
+    -0.5714,
+    -0.0622,
+    0.0064
+   ]
+  }
+ },
+ "circuits": {
+  "ATP": {
+   "pr": {
+    "critere": "1res balles",
+    "beta_appris_2018_2022": -0.093,
+    "beta_reappris_2023_juin_2026": 1.379,
+    "couverture_jugee_pct": 84.5,
+    "ecart_median_pts": 2.14,
+    "2018–2022": {
+     "matchs": 9422,
+     "gain": 0.0,
+     "erreur_type": 1e-05,
+     "erreurs_types": 0.07,
+     "log_loss_base": 0.6021,
+     "log_loss": 0.6021,
+     "brier_base": 0.20816,
+     "brier": 0.20816
+    },
+    "2023 → juin 2026": {
+     "matchs": 7800,
+     "gain": -3e-05,
+     "erreur_type": 2e-05,
+     "erreurs_types": -1.84,
+     "log_loss_base": 0.60313,
+     "log_loss": 0.60315,
+     "brier_base": 0.20881,
+     "brier": 0.20882
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1950,
+     "meilleure_forme_annonce_pct": 49.9,
+     "meilleure_forme_reel_pct": 50.7
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types",
+     "pas le même sens sur les deux périodes"
+    ]
+   },
+   "p1": {
+    "critere": "points derrière la 1re",
+    "beta_appris_2018_2022": 3.174,
+    "beta_reappris_2023_juin_2026": 2.668,
+    "couverture_jugee_pct": 84.5,
+    "ecart_median_pts": 2.16,
+    "2018–2022": {
+     "matchs": 9422,
+     "gain": 0.00115,
+     "erreur_type": 0.0005,
+     "erreurs_types": 2.32,
+     "log_loss_base": 0.6021,
+     "log_loss": 0.60095,
+     "brier_base": 0.20816,
+     "brier": 0.20766
+    },
+    "2023 → juin 2026": {
+     "matchs": 7800,
+     "gain": 0.00077,
+     "erreur_type": 0.00055,
+     "erreurs_types": 1.41,
+     "log_loss_base": 0.60313,
+     "log_loss": 0.60235,
+     "brier_base": 0.20881,
+     "brier": 0.20842
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1950,
+     "meilleure_forme_annonce_pct": 48.5,
+     "meilleure_forme_reel_pct": 51.5
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types"
+    ]
+   },
+   "p2": {
+    "critere": "points derrière la 2e",
+    "beta_appris_2018_2022": 2.215,
+    "beta_reappris_2023_juin_2026": 2.572,
+    "couverture_jugee_pct": 84.5,
+    "ecart_median_pts": 2.51,
+    "2018–2022": {
+     "matchs": 9422,
+     "gain": 0.00078,
+     "erreur_type": 0.00041,
+     "erreurs_types": 1.92,
+     "log_loss_base": 0.6021,
+     "log_loss": 0.60132,
+     "brier_base": 0.20816,
+     "brier": 0.20784
+    },
+    "2023 → juin 2026": {
+     "matchs": 7800,
+     "gain": 0.00096,
+     "erreur_type": 0.00043,
+     "erreurs_types": 2.22,
+     "log_loss_base": 0.60313,
+     "log_loss": 0.60217,
+     "brier_base": 0.20881,
+     "brier": 0.20837
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1950,
+     "meilleure_forme_annonce_pct": 50.6,
+     "meilleure_forme_reel_pct": 53.7
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001"
+    ]
+   },
+   "ac": {
+    "critere": "aces",
+    "beta_appris_2018_2022": 4.296,
+    "beta_reappris_2023_juin_2026": 2.36,
+    "couverture_jugee_pct": 84.5,
+    "ecart_median_pts": 1.26,
+    "2018–2022": {
+     "matchs": 9422,
+     "gain": 0.00076,
+     "erreur_type": 0.00041,
+     "erreurs_types": 1.87,
+     "log_loss_base": 0.6021,
+     "log_loss": 0.60135,
+     "brier_base": 0.20816,
+     "brier": 0.2078
+    },
+    "2023 → juin 2026": {
+     "matchs": 7800,
+     "gain": 7e-05,
+     "erreur_type": 0.00044,
+     "erreurs_types": 0.16,
+     "log_loss_base": 0.60313,
+     "log_loss": 0.60305,
+     "brier_base": 0.20881,
+     "brier": 0.20873
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1950,
+     "meilleure_forme_annonce_pct": 49.0,
+     "meilleure_forme_reel_pct": 49.6
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types"
+    ]
+   },
+   "df": {
+    "critere": "doubles fautes",
+    "beta_appris_2018_2022": -6.815,
+    "beta_reappris_2023_juin_2026": -4.739,
+    "couverture_jugee_pct": 84.5,
+    "ecart_median_pts": 0.7,
+    "2018–2022": {
+     "matchs": 9422,
+     "gain": 0.0006,
+     "erreur_type": 0.00036,
+     "erreurs_types": 1.66,
+     "log_loss_base": 0.6021,
+     "log_loss": 0.6015,
+     "brier_base": 0.20816,
+     "brier": 0.20793
+    },
+    "2023 → juin 2026": {
+     "matchs": 7800,
+     "gain": 0.00021,
+     "erreur_type": 0.00037,
+     "erreurs_types": 0.56,
+     "log_loss_base": 0.60313,
+     "log_loss": 0.60292,
+     "brier_base": 0.20881,
+     "brier": 0.20868
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1950,
+     "meilleure_forme_annonce_pct": 50.8,
+     "meilleure_forme_reel_pct": 48.4
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types"
+    ]
+   },
+   "r1": {
+    "critere": "retour de 1re",
+    "beta_appris_2018_2022": 1.245,
+    "beta_reappris_2023_juin_2026": 1.583,
+    "couverture_jugee_pct": 84.5,
+    "ecart_median_pts": 2.29,
+    "2018–2022": {
+     "matchs": 9422,
+     "gain": 0.00018,
+     "erreur_type": 0.00019,
+     "erreurs_types": 0.93,
+     "log_loss_base": 0.6021,
+     "log_loss": 0.60192,
+     "brier_base": 0.20816,
+     "brier": 0.2081
+    },
+    "2023 → juin 2026": {
+     "matchs": 7800,
+     "gain": 0.0003,
+     "erreur_type": 0.00023,
+     "erreurs_types": 1.31,
+     "log_loss_base": 0.60313,
+     "log_loss": 0.60283,
+     "brier_base": 0.20881,
+     "brier": 0.20866
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1950,
+     "meilleure_forme_annonce_pct": 52.4,
+     "meilleure_forme_reel_pct": 54.7
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types"
+    ]
+   },
+   "r2": {
+    "critere": "retour de 2e",
+    "beta_appris_2018_2022": 1.448,
+    "beta_reappris_2023_juin_2026": 1.067,
+    "couverture_jugee_pct": 84.5,
+    "ecart_median_pts": 2.59,
+    "2018–2022": {
+     "matchs": 9422,
+     "gain": 0.00032,
+     "erreur_type": 0.00026,
+     "erreurs_types": 1.23,
+     "log_loss_base": 0.6021,
+     "log_loss": 0.60178,
+     "brier_base": 0.20816,
+     "brier": 0.20804
+    },
+    "2023 → juin 2026": {
+     "matchs": 7800,
+     "gain": 0.00015,
+     "erreur_type": 0.00028,
+     "erreurs_types": 0.52,
+     "log_loss_base": 0.60313,
+     "log_loss": 0.60298,
+     "brier_base": 0.20881,
+     "brier": 0.20873
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1950,
+     "meilleure_forme_annonce_pct": 51.0,
+     "meilleure_forme_reel_pct": 53.0
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types"
+    ]
+   },
+   "bs": {
+    "critere": "balles de break sauvées",
+    "beta_appris_2018_2022": 0.577,
+    "beta_reappris_2023_juin_2026": 0.346,
+    "couverture_jugee_pct": 84.5,
+    "ecart_median_pts": 4.43,
+    "2018–2022": {
+     "matchs": 9421,
+     "gain": 0.00015,
+     "erreur_type": 0.00018,
+     "erreurs_types": 0.85,
+     "log_loss_base": 0.60211,
+     "log_loss": 0.60196,
+     "brier_base": 0.20816,
+     "brier": 0.20807
+    },
+    "2023 → juin 2026": {
+     "matchs": 7800,
+     "gain": 3e-05,
+     "erreur_type": 0.00019,
+     "erreurs_types": 0.14,
+     "log_loss_base": 0.60313,
+     "log_loss": 0.6031,
+     "brier_base": 0.20881,
+     "brier": 0.20881
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1950,
+     "meilleure_forme_annonce_pct": 49.0,
+     "meilleure_forme_reel_pct": 49.8
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types"
+    ]
+   },
+   "tot": {
+    "critere": "points gagnés au total",
+    "beta_appris_2018_2022": 5.408,
+    "beta_reappris_2023_juin_2026": 5.795,
+    "couverture_jugee_pct": 84.5,
+    "ecart_median_pts": 1.4,
+    "2018–2022": {
+     "matchs": 9422,
+     "gain": 0.00146,
+     "erreur_type": 0.00055,
+     "erreurs_types": 2.64,
+     "log_loss_base": 0.6021,
+     "log_loss": 0.60065,
+     "brier_base": 0.20816,
+     "brier": 0.20757
+    },
+    "2023 → juin 2026": {
+     "matchs": 7800,
+     "gain": 0.00158,
+     "erreur_type": 0.0006,
+     "erreurs_types": 2.63,
+     "log_loss_base": 0.60313,
+     "log_loss": 0.60154,
+     "brier_base": 0.20881,
+     "brier": 0.20808
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1950,
+     "meilleure_forme_annonce_pct": 51.1,
+     "meilleure_forme_reel_pct": 55.9
+    },
+    "retenu": true,
+    "raisons": []
+   }
+  },
+  "WTA": {
+   "pr": {
+    "critere": "1res balles",
+    "beta_appris_2018_2022": -1.587,
+    "beta_reappris_2023_juin_2026": -0.051,
+    "couverture_jugee_pct": 50.6,
+    "ecart_median_pts": 2.24,
+    "2018–2022": {
+     "matchs": 5050,
+     "gain": 0.00028,
+     "erreur_type": 0.00033,
+     "erreurs_types": 0.85,
+     "log_loss_base": 0.62298,
+     "log_loss": 0.62269,
+     "brier_base": 0.21709,
+     "brier": 0.21697
+    },
+    "2023 → juin 2026": {
+     "matchs": 4469,
+     "gain": -0.00028,
+     "erreur_type": 0.00037,
+     "erreurs_types": -0.77,
+     "log_loss_base": 0.61149,
+     "log_loss": 0.61177,
+     "brier_base": 0.21217,
+     "brier": 0.21231
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1118,
+     "meilleure_forme_annonce_pct": 49.0,
+     "meilleure_forme_reel_pct": 49.5
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types"
+    ]
+   },
+   "p1": {
+    "critere": "points derrière la 1re",
+    "beta_appris_2018_2022": 2.237,
+    "beta_reappris_2023_juin_2026": 3.169,
+    "couverture_jugee_pct": 50.6,
+    "ecart_median_pts": 2.29,
+    "2018–2022": {
+     "matchs": 5050,
+     "gain": 0.00066,
+     "erreur_type": 0.00051,
+     "erreurs_types": 1.28,
+     "log_loss_base": 0.62298,
+     "log_loss": 0.62232,
+     "brier_base": 0.21709,
+     "brier": 0.21681
+    },
+    "2023 → juin 2026": {
+     "matchs": 4469,
+     "gain": 0.00117,
+     "erreur_type": 0.00053,
+     "erreurs_types": 2.21,
+     "log_loss_base": 0.61149,
+     "log_loss": 0.61032,
+     "brier_base": 0.21217,
+     "brier": 0.21169
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1118,
+     "meilleure_forme_annonce_pct": 49.2,
+     "meilleure_forme_reel_pct": 52.2
+    },
+    "retenu": true,
+    "raisons": []
+   },
+   "p2": {
+    "critere": "points derrière la 2e",
+    "beta_appris_2018_2022": 0.925,
+    "beta_reappris_2023_juin_2026": 2.217,
+    "couverture_jugee_pct": 50.6,
+    "ecart_median_pts": 2.72,
+    "2018–2022": {
+     "matchs": 5050,
+     "gain": 0.00016,
+     "erreur_type": 0.00025,
+     "erreurs_types": 0.64,
+     "log_loss_base": 0.62298,
+     "log_loss": 0.62282,
+     "brier_base": 0.21709,
+     "brier": 0.21702
+    },
+    "2023 → juin 2026": {
+     "matchs": 4469,
+     "gain": 0.00056,
+     "erreur_type": 0.00025,
+     "erreurs_types": 2.2,
+     "log_loss_base": 0.61149,
+     "log_loss": 0.61093,
+     "brier_base": 0.21217,
+     "brier": 0.21194
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1118,
+     "meilleure_forme_annonce_pct": 49.3,
+     "meilleure_forme_reel_pct": 49.8
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001"
+    ]
+   },
+   "ac": {
+    "critere": "aces",
+    "beta_appris_2018_2022": 3.09,
+    "beta_reappris_2023_juin_2026": 7.309,
+    "couverture_jugee_pct": 50.6,
+    "ecart_median_pts": 0.86,
+    "2018–2022": {
+     "matchs": 5050,
+     "gain": 0.0002,
+     "erreur_type": 0.00028,
+     "erreurs_types": 0.72,
+     "log_loss_base": 0.62298,
+     "log_loss": 0.62278,
+     "brier_base": 0.21709,
+     "brier": 0.21701
+    },
+    "2023 → juin 2026": {
+     "matchs": 4469,
+     "gain": 0.00068,
+     "erreur_type": 0.00028,
+     "erreurs_types": 2.39,
+     "log_loss_base": 0.61149,
+     "log_loss": 0.61081,
+     "brier_base": 0.21217,
+     "brier": 0.21189
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1118,
+     "meilleure_forme_annonce_pct": 51.2,
+     "meilleure_forme_reel_pct": 53.8
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001"
+    ]
+   },
+   "df": {
+    "critere": "doubles fautes",
+    "beta_appris_2018_2022": -0.508,
+    "beta_reappris_2023_juin_2026": -5.948,
+    "couverture_jugee_pct": 50.6,
+    "ecart_median_pts": 0.86,
+    "2018–2022": {
+     "matchs": 5050,
+     "gain": 1e-05,
+     "erreur_type": 5e-05,
+     "erreurs_types": 0.12,
+     "log_loss_base": 0.62298,
+     "log_loss": 0.62297,
+     "brier_base": 0.21709,
+     "brier": 0.21709
+    },
+    "2023 → juin 2026": {
+     "matchs": 4469,
+     "gain": 0.00011,
+     "erreur_type": 5e-05,
+     "erreurs_types": 2.4,
+     "log_loss_base": 0.61149,
+     "log_loss": 0.61137,
+     "brier_base": 0.21217,
+     "brier": 0.21213
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1118,
+     "meilleure_forme_annonce_pct": 51.0,
+     "meilleure_forme_reel_pct": 48.7
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001"
+    ]
+   },
+   "r1": {
+    "critere": "retour de 1re",
+    "beta_appris_2018_2022": 2.41,
+    "beta_reappris_2023_juin_2026": 1.537,
+    "couverture_jugee_pct": 50.6,
+    "ecart_median_pts": 2.3,
+    "2018–2022": {
+     "matchs": 5050,
+     "gain": 0.00081,
+     "erreur_type": 0.00057,
+     "erreurs_types": 1.43,
+     "log_loss_base": 0.62298,
+     "log_loss": 0.62216,
+     "brier_base": 0.21709,
+     "brier": 0.21675
+    },
+    "2023 → juin 2026": {
+     "matchs": 4469,
+     "gain": 0.0002,
+     "erreur_type": 0.00057,
+     "erreurs_types": 0.35,
+     "log_loss_base": 0.61149,
+     "log_loss": 0.61129,
+     "brier_base": 0.21217,
+     "brier": 0.21212
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1118,
+     "meilleure_forme_annonce_pct": 49.0,
+     "meilleure_forme_reel_pct": 50.2
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types"
+    ]
+   },
+   "r2": {
+    "critere": "retour de 2e",
+    "beta_appris_2018_2022": 0.124,
+    "beta_reappris_2023_juin_2026": 0.671,
+    "couverture_jugee_pct": 50.6,
+    "ecart_median_pts": 2.65,
+    "2018–2022": {
+     "matchs": 5050,
+     "gain": 0.0,
+     "erreur_type": 3e-05,
+     "erreurs_types": 0.08,
+     "log_loss_base": 0.62298,
+     "log_loss": 0.62297,
+     "brier_base": 0.21709,
+     "brier": 0.21709
+    },
+    "2023 → juin 2026": {
+     "matchs": 4469,
+     "gain": 2e-05,
+     "erreur_type": 3e-05,
+     "erreurs_types": 0.74,
+     "log_loss_base": 0.61149,
+     "log_loss": 0.61146,
+     "brier_base": 0.21217,
+     "brier": 0.21216
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1118,
+     "meilleure_forme_annonce_pct": 48.7,
+     "meilleure_forme_reel_pct": 50.4
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types",
+     "pas le même sens sur les deux périodes"
+    ]
+   },
+   "bs": {
+    "critere": "balles de break sauvées",
+    "beta_appris_2018_2022": 0.403,
+    "beta_reappris_2023_juin_2026": -0.047,
+    "couverture_jugee_pct": 50.6,
+    "ecart_median_pts": 4.69,
+    "2018–2022": {
+     "matchs": 5050,
+     "gain": 9e-05,
+     "erreur_type": 0.00019,
+     "erreurs_types": 0.46,
+     "log_loss_base": 0.62298,
+     "log_loss": 0.62289,
+     "brier_base": 0.21709,
+     "brier": 0.21707
+    },
+    "2023 → juin 2026": {
+     "matchs": 4469,
+     "gain": -0.0001,
+     "erreur_type": 0.00019,
+     "erreurs_types": -0.53,
+     "log_loss_base": 0.61149,
+     "log_loss": 0.61159,
+     "brier_base": 0.21217,
+     "brier": 0.21223
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1118,
+     "meilleure_forme_annonce_pct": 50.2,
+     "meilleure_forme_reel_pct": 51.0
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types",
+     "pas le même sens sur les deux périodes"
+    ]
+   },
+   "tot": {
+    "critere": "points gagnés au total",
+    "beta_appris_2018_2022": 3.881,
+    "beta_reappris_2023_juin_2026": 4.994,
+    "couverture_jugee_pct": 50.6,
+    "ecart_median_pts": 1.57,
+    "2018–2022": {
+     "matchs": 5050,
+     "gain": 0.00097,
+     "erreur_type": 0.00062,
+     "erreurs_types": 1.56,
+     "log_loss_base": 0.62298,
+     "log_loss": 0.622,
+     "brier_base": 0.21709,
+     "brier": 0.21668
+    },
+    "2023 → juin 2026": {
+     "matchs": 4469,
+     "gain": 0.00142,
+     "erreur_type": 0.00063,
+     "erreurs_types": 2.25,
+     "log_loss_base": 0.61149,
+     "log_loss": 0.61006,
+     "brier_base": 0.21217,
+     "brier": 0.21159
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1118,
+     "meilleure_forme_annonce_pct": 48.4,
+     "meilleure_forme_reel_pct": 52.2
+    },
+    "retenu": true,
+    "raisons": []
+   }
+  },
+  "Challenger": {
+   "pr": {
+    "critere": "1res balles",
+    "beta_appris_2018_2022": -0.232,
+    "beta_reappris_2023_juin_2026": -0.015,
+    "couverture_jugee_pct": 55.8,
+    "ecart_median_pts": 2.31,
+    "2018–2022": {
+     "matchs": 21318,
+     "gain": 1e-05,
+     "erreur_type": 3e-05,
+     "erreurs_types": 0.28,
+     "log_loss_base": 0.6367,
+     "log_loss": 0.63669,
+     "brier_base": 0.2232,
+     "brier": 0.2232
+    },
+    "2023 → juin 2026": {
+     "matchs": 21022,
+     "gain": -1e-05,
+     "erreur_type": 3e-05,
+     "erreurs_types": -0.24,
+     "log_loss_base": 0.63935,
+     "log_loss": 0.63936,
+     "brier_base": 0.22421,
+     "brier": 0.22422
+    },
+    "quart_le_plus_marque": {
+     "matchs": 5256,
+     "meilleure_forme_annonce_pct": 49.8,
+     "meilleure_forme_reel_pct": 49.7
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types"
+    ]
+   },
+   "p1": {
+    "critere": "points derrière la 1re",
+    "beta_appris_2018_2022": 1.54,
+    "beta_reappris_2023_juin_2026": 1.378,
+    "couverture_jugee_pct": 55.8,
+    "ecart_median_pts": 2.35,
+    "2018–2022": {
+     "matchs": 21318,
+     "gain": 0.00032,
+     "erreur_type": 0.00017,
+     "erreurs_types": 1.85,
+     "log_loss_base": 0.6367,
+     "log_loss": 0.63637,
+     "brier_base": 0.2232,
+     "brier": 0.22304
+    },
+    "2023 → juin 2026": {
+     "matchs": 21022,
+     "gain": 0.00026,
+     "erreur_type": 0.00018,
+     "erreurs_types": 1.46,
+     "log_loss_base": 0.63935,
+     "log_loss": 0.63909,
+     "brier_base": 0.22421,
+     "brier": 0.2241
+    },
+    "quart_le_plus_marque": {
+     "matchs": 5256,
+     "meilleure_forme_annonce_pct": 51.1,
+     "meilleure_forme_reel_pct": 52.5
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types"
+    ]
+   },
+   "p2": {
+    "critere": "points derrière la 2e",
+    "beta_appris_2018_2022": 1.504,
+    "beta_reappris_2023_juin_2026": 0.576,
+    "couverture_jugee_pct": 55.8,
+    "ecart_median_pts": 2.73,
+    "2018–2022": {
+     "matchs": 21318,
+     "gain": 0.00042,
+     "erreur_type": 0.0002,
+     "erreurs_types": 2.12,
+     "log_loss_base": 0.6367,
+     "log_loss": 0.63628,
+     "brier_base": 0.2232,
+     "brier": 0.22299
+    },
+    "2023 → juin 2026": {
+     "matchs": 21022,
+     "gain": -9e-05,
+     "erreur_type": 0.0002,
+     "erreurs_types": -0.48,
+     "log_loss_base": 0.63935,
+     "log_loss": 0.63945,
+     "brier_base": 0.22421,
+     "brier": 0.22426
+    },
+    "quart_le_plus_marque": {
+     "matchs": 5256,
+     "meilleure_forme_annonce_pct": 50.6,
+     "meilleure_forme_reel_pct": 51.2
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types"
+    ]
+   },
+   "ac": {
+    "critere": "aces",
+    "beta_appris_2018_2022": 4.082,
+    "beta_reappris_2023_juin_2026": 3.393,
+    "couverture_jugee_pct": 55.8,
+    "ecart_median_pts": 1.14,
+    "2018–2022": {
+     "matchs": 21318,
+     "gain": 0.00059,
+     "erreur_type": 0.00024,
+     "erreurs_types": 2.5,
+     "log_loss_base": 0.6367,
+     "log_loss": 0.6361,
+     "brier_base": 0.2232,
+     "brier": 0.22293
+    },
+    "2023 → juin 2026": {
+     "matchs": 21022,
+     "gain": 0.0004,
+     "erreur_type": 0.00024,
+     "erreurs_types": 1.65,
+     "log_loss_base": 0.63935,
+     "log_loss": 0.63896,
+     "brier_base": 0.22421,
+     "brier": 0.22403
+    },
+    "quart_le_plus_marque": {
+     "matchs": 5256,
+     "meilleure_forme_annonce_pct": 50.6,
+     "meilleure_forme_reel_pct": 52.3
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types"
+    ]
+   },
+   "df": {
+    "critere": "doubles fautes",
+    "beta_appris_2018_2022": -3.695,
+    "beta_reappris_2023_juin_2026": -2.213,
+    "couverture_jugee_pct": 55.8,
+    "ecart_median_pts": 0.8,
+    "2018–2022": {
+     "matchs": 21318,
+     "gain": 0.00024,
+     "erreur_type": 0.00015,
+     "erreurs_types": 1.58,
+     "log_loss_base": 0.6367,
+     "log_loss": 0.63646,
+     "brier_base": 0.2232,
+     "brier": 0.22309
+    },
+    "2023 → juin 2026": {
+     "matchs": 21022,
+     "gain": 5e-05,
+     "erreur_type": 0.00015,
+     "erreurs_types": 0.3,
+     "log_loss_base": 0.63935,
+     "log_loss": 0.63931,
+     "brier_base": 0.22421,
+     "brier": 0.2242
+    },
+    "quart_le_plus_marque": {
+     "matchs": 5256,
+     "meilleure_forme_annonce_pct": 50.2,
+     "meilleure_forme_reel_pct": 49.5
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types"
+    ]
+   },
+   "r1": {
+    "critere": "retour de 1re",
+    "beta_appris_2018_2022": 0.933,
+    "beta_reappris_2023_juin_2026": -0.096,
+    "couverture_jugee_pct": 55.8,
+    "ecart_median_pts": 2.35,
+    "2018–2022": {
+     "matchs": 21318,
+     "gain": 0.00012,
+     "erreur_type": 0.0001,
+     "erreurs_types": 1.11,
+     "log_loss_base": 0.6367,
+     "log_loss": 0.63658,
+     "brier_base": 0.2232,
+     "brier": 0.22313
+    },
+    "2023 → juin 2026": {
+     "matchs": 21022,
+     "gain": -0.00014,
+     "erreur_type": 0.00011,
+     "erreurs_types": -1.34,
+     "log_loss_base": 0.63935,
+     "log_loss": 0.6395,
+     "brier_base": 0.22421,
+     "brier": 0.22429
+    },
+    "quart_le_plus_marque": {
+     "matchs": 5256,
+     "meilleure_forme_annonce_pct": 50.7,
+     "meilleure_forme_reel_pct": 51.0
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types",
+     "pas le même sens sur les deux périodes"
+    ]
+   },
+   "r2": {
+    "critere": "retour de 2e",
+    "beta_appris_2018_2022": 0.938,
+    "beta_reappris_2023_juin_2026": 0.296,
+    "couverture_jugee_pct": 55.8,
+    "ecart_median_pts": 2.7,
+    "2018–2022": {
+     "matchs": 21318,
+     "gain": 0.00016,
+     "erreur_type": 0.00012,
+     "erreurs_types": 1.3,
+     "log_loss_base": 0.6367,
+     "log_loss": 0.63654,
+     "brier_base": 0.2232,
+     "brier": 0.22312
+    },
+    "2023 → juin 2026": {
+     "matchs": 21022,
+     "gain": -6e-05,
+     "erreur_type": 0.00012,
+     "erreurs_types": -0.47,
+     "log_loss_base": 0.63935,
+     "log_loss": 0.63941,
+     "brier_base": 0.22421,
+     "brier": 0.22424
+    },
+    "quart_le_plus_marque": {
+     "matchs": 5256,
+     "meilleure_forme_annonce_pct": 50.7,
+     "meilleure_forme_reel_pct": 51.2
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types"
+    ]
+   },
+   "bs": {
+    "critere": "balles de break sauvées",
+    "beta_appris_2018_2022": -0.07,
+    "beta_reappris_2023_juin_2026": -0.165,
+    "couverture_jugee_pct": 55.8,
+    "ecart_median_pts": 4.59,
+    "2018–2022": {
+     "matchs": 21317,
+     "gain": 0.0,
+     "erreur_type": 2e-05,
+     "erreurs_types": 0.17,
+     "log_loss_base": 0.63669,
+     "log_loss": 0.63669,
+     "brier_base": 0.2232,
+     "brier": 0.2232
+    },
+    "2023 → juin 2026": {
+     "matchs": 21022,
+     "gain": 1e-05,
+     "erreur_type": 2e-05,
+     "erreurs_types": 0.6,
+     "log_loss_base": 0.63935,
+     "log_loss": 0.63935,
+     "brier_base": 0.22421,
+     "brier": 0.22421
+    },
+    "quart_le_plus_marque": {
+     "matchs": 5256,
+     "meilleure_forme_annonce_pct": 50.4,
+     "meilleure_forme_reel_pct": 49.7
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types",
+     "pas le même sens sur les deux périodes"
+    ]
+   },
+   "tot": {
+    "critere": "points gagnés au total",
+    "beta_appris_2018_2022": 3.102,
+    "beta_reappris_2023_juin_2026": 0.905,
+    "couverture_jugee_pct": 55.8,
+    "ecart_median_pts": 1.54,
+    "2018–2022": {
+     "matchs": 21318,
+     "gain": 0.0006,
+     "erreur_type": 0.00024,
+     "erreurs_types": 2.52,
+     "log_loss_base": 0.6367,
+     "log_loss": 0.6361,
+     "brier_base": 0.2232,
+     "brier": 0.22289
+    },
+    "2023 → juin 2026": {
+     "matchs": 21022,
+     "gain": -0.00024,
+     "erreur_type": 0.00024,
+     "erreurs_types": -1.02,
+     "log_loss_base": 0.63935,
+     "log_loss": 0.6396,
+     "brier_base": 0.22421,
+     "brier": 0.22433
+    },
+    "quart_le_plus_marque": {
+     "matchs": 5256,
+     "meilleure_forme_annonce_pct": 50.7,
+     "meilleure_forme_reel_pct": 51.6
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001",
+     "gain sous 2 erreurs types"
+    ]
+   }
+  }
+ },
+ "en_production": false,
+ "entree_journal": {
+  "date": "2026-12-06",
+  "statut": "etude",
+  "paquet": 718,
+  "quoi": "LA FORME PAR CRITÈRE AJOUTE-T-ELLE QUELQUE CHOSE À L'ALGO ? (paquet 718, étude). Les pages affichent depuis le paquet 712 les évolutions de chaque joueur critère par critère. L'Elo voit déjà la forme par les résultats ; la trajectoire de classement et la série des 10 derniers matchs ont été rejetées le 04/11. Nouvelle étude simulateur/etude_forme_criteres.py : pour neuf critères (1res balles, points derrière la 1re et la 2e, aces, doubles fautes, retour de 1re et de 2e, balles de break sauvées, points gagnés au total), forme des 42 derniers jours contre les 42 à 365 jours précédents, corrigée de la surface et de ce que chaque adversaire concède d'habitude, connue avant le match. Règle écrite dans l'en-tête avant tout résultat, critère par critère et circuit par circuit : appris sur 2018–2022, jugé une seule fois sur 2023 → juin 2026 ; retenu si le gain de log loss atteint 0,001 et 2 erreurs types sur au moins 1 000 matchs, dans le même sens sur les deux périodes. Rapport public : simulateur/rapport_forme_criteres.json (comptes seulement, aucun nom). RÉSULTAT : ATP : jusqu'à 7800 matchs jugés ; meilleur critère « points gagnés au total » (gain 0,00158 ± 0,0006) — RETENU : points gagnés au total ; WTA : jusqu'à 4469 matchs jugés ; meilleur critère « points gagnés au total » (gain 0,00142 ± 0,00063) — RETENU : points derrière la 1re, points gagnés au total ; Challenger : jusqu'à 21022 matchs jugés ; meilleur critère « aces » (gain 0,0004 ± 0,00024) — aucun critère retenu. Retenus : ATP (points gagnés au total), WTA (points derrière la 1re), WTA (points gagnés au total). Proposés à Lucas en modèle fantôme ; rien n'est changé dans l'algo par ce paquet. Le % de victoire ne change pas.",
+  "garde_fou": "Étude seule : rien n'entre dans l'algo. Un critère retenu sera proposé en modèle fantôme sur les nouveaux matchs avant toute adoption (27 essais : un retenu isolé peut être un hasard). Retrait de l'étude : supprimer simulateur/etude_forme_criteres.py, simulateur/journal_ajouts/paquet_718.json et .github/workflows/etude_forme_criteres.yml."
+ }
+}

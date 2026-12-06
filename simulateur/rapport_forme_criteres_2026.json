@@ -1,0 +1,77 @@
+{
+ "genere_le": "2026-12-05T23:33:52+00:00",
+ "paquet": 719,
+ "regle": "β figés de l'étude 718 appliqués au % réellement affiché (hors échantillon, depuis le 27/07/2026), forme tirée de nos feuilles et connue la veille ; COHÉRENT si gain > 0 et β réappris > 0 ; CONTRAIRE si gain < −2 erreurs types ; sinon NON CONCLUANT. Rien n'est décidé sur ce rejeu.",
+ "matchs_lus": 67779,
+ "circuits": {
+  "ATP": {
+   "circuit": "ATP",
+   "pronostics": 1184,
+   "avec_forme": 984,
+   "couverture_pct": 83.1,
+   "beta_fige": 5.408,
+   "beta_reappris_2026": 0.712,
+   "periode": [
+    "2026-08-03",
+    "2026-11-29"
+   ],
+   "avec_beta_fige": {
+    "matchs": 984,
+    "gain": -0.00111,
+    "erreur_type": 0.00181,
+    "erreurs_types": -0.61,
+    "log_loss_base": 0.60795,
+    "log_loss": 0.60905,
+    "brier_base": 0.21038,
+    "brier": 0.21056
+   },
+   "verdict": "NON CONCLUANT",
+   "quart_le_plus_marque": {
+    "matchs": 246,
+    "meilleure_forme_annonce_pct": 49.9,
+    "meilleure_forme_reel_pct": 52.4
+   }
+  },
+  "WTA": {
+   "circuit": "WTA",
+   "pronostics": 1373,
+   "avec_forme": 616,
+   "couverture_pct": 44.9,
+   "beta_fige": 3.881,
+   "beta_reappris_2026": 2.538,
+   "periode": [
+    "2026-08-03",
+    "2026-11-28"
+   ],
+   "avec_beta_fige": {
+    "matchs": 616,
+    "gain": 0.00031,
+    "erreur_type": 0.00181,
+    "erreurs_types": 0.17,
+    "log_loss_base": 0.60111,
+    "log_loss": 0.6008,
+    "brier_base": 0.20648,
+    "brier": 0.20644
+   },
+   "verdict": "COHÉRENT",
+   "quart_le_plus_marque": {
+    "matchs": 154,
+    "meilleure_forme_annonce_pct": 45.7,
+    "meilleure_forme_reel_pct": 44.8
+   }
+  },
+  "Challenger": {
+   "circuit": "Challenger",
+   "pronostics": 4422,
+   "avec_forme": 2389,
+   "couverture_pct": 54.0,
+   "beta_fige": null,
+   "beta_reappris_2026": 1.33,
+   "periode": [
+    "2026-08-03",
+    "2026-11-29"
+   ],
+   "verdict": "non suivi (circuit non retenu par l'étude)"
+  }
+ }
+}
