@@ -1,63 +1,63 @@
 {
- "genere_le": "2026-12-03T22:40:14+00:00",
+ "genere_le": "2026-12-06T04:41:09+00:00",
  "regle": "appris avant la dernière semaine complète, jugé sur elle ; gagnant si l'erreur de couverture baisse d'au moins 2 points, l'écart moyen ne monte pas et aucune case ne s'éloigne de 80 % de plus de 5 points ; adopté après deux semaines gagnantes de suite",
  "cas": {
-  "apprentissage": 9720,
-  "jugement": 2544,
-  "total": 13512
+  "apprentissage": 9688,
+  "jugement": 2504,
+  "total": 13888
  },
  "jugement": {
   "sans_recalage": {
    "cases": {
     "CH|aces": {
-     "n": 636,
-     "couverture": 76.3,
-     "ecart": 2.319
+     "n": 626,
+     "couverture": 76.7,
+     "ecart": 2.315
     },
     "CH|doubles_fautes": {
-     "n": 636,
-     "couverture": 84.0,
-     "ecart": 1.677
+     "n": 626,
+     "couverture": 83.9,
+     "ecart": 1.679
     },
     "CH|premiere_pct": {
-     "n": 636,
-     "couverture": 79.2,
-     "ecart": 6.134
+     "n": 626,
+     "couverture": 79.4,
+     "ecart": 6.123
     },
     "CH|breaks": {
-     "n": 636,
-     "couverture": 91.7,
-     "ecart": 1.304
+     "n": 626,
+     "couverture": 92.0,
+     "ecart": 1.3
     }
    },
-   "erreur_couverture": 5.05,
-   "ecart_moyen": 2.8585
+   "erreur_couverture": 4.95,
+   "ecart_moyen": 2.8543
   },
   "avec_recalage": {
    "cases": {
     "CH|aces": {
-     "n": 636,
-     "couverture": 76.4,
-     "ecart": 2.382
+     "n": 626,
+     "couverture": 76.8,
+     "ecart": 2.377
     },
     "CH|doubles_fautes": {
-     "n": 636,
-     "couverture": 76.6,
-     "ecart": 1.633
+     "n": 626,
+     "couverture": 76.5,
+     "ecart": 1.63
     },
     "CH|premiere_pct": {
-     "n": 636,
-     "couverture": 77.8,
-     "ecart": 6.021
+     "n": 626,
+     "couverture": 78.0,
+     "ecart": 6.008
     },
     "CH|breaks": {
-     "n": 636,
-     "couverture": 81.3,
-     "ecart": 1.305
+     "n": 626,
+     "couverture": 81.5,
+     "ecart": 1.299
     }
    },
-   "erreur_couverture": 2.62,
-   "ecart_moyen": 2.8353
+   "erreur_couverture": 2.55,
+   "ecart_moyen": 2.8285
   },
   "coefs_juges": {
    "ATP": {
@@ -106,24 +106,24 @@
    },
    "CH": {
     "aces": {
-     "delta": 0.27,
+     "delta": 0.273,
      "largeur": 1.05,
-     "n": 1936
+     "n": 1928
     },
     "doubles_fautes": {
-     "delta": -0.368,
+     "delta": -0.371,
      "largeur": 0.7,
-     "n": 1936
+     "n": 1928
     },
     "premiere_pct": {
-     "delta": 1.255,
+     "delta": 1.256,
      "largeur": 0.95,
-     "n": 1936
+     "n": 1928
     },
     "breaks": {
-     "delta": -0.177,
+     "delta": -0.176,
      "largeur": 0.75,
-     "n": 1936
+     "n": 1928
     }
    }
   }
@@ -146,9 +146,9 @@
    "note": "trop peu de cas : inchangé"
   },
   "CH|premiere_pct": {
-   "cas_semaine": 636,
-   "ecart_sans": 6.134,
-   "ecart_avec": 6.021,
+   "cas_semaine": 626,
+   "ecart_sans": 6.123,
+   "ecart_avec": 6.008,
    "semaines_pires": 0,
    "retire": false
   },
@@ -202,24 +202,24 @@
     "erreur_type": 0.809
    },
    "CH|premiere_pct": {
-    "cas": 1542,
-    "pente": 1.124,
-    "erreur_type": 0.06
+    "cas": 1524,
+    "pente": 1.118,
+    "erreur_type": 0.061
    },
    "CH|aces": {
-    "cas": 1542,
-    "pente": 1.028,
+    "cas": 1524,
+    "pente": 1.03,
     "erreur_type": 0.032
    },
    "CH|doubles_fautes": {
-    "cas": 1542,
-    "pente": 1.08,
+    "cas": 1524,
+    "pente": 1.077,
     "erreur_type": 0.074
    },
    "CH|breaks": {
-    "cas": 1542,
-    "pente": 0.993,
-    "erreur_type": 0.043
+    "cas": 1524,
+    "pente": 0.992,
+    "erreur_type": 0.044
    }
   },
   "retirees": [
@@ -354,16 +354,16 @@
    "semaines_pires": 0,
    "semaine": {
     "sans": {
-     "couverture": 76.3,
-     "ecart": 2.319
+     "couverture": 76.7,
+     "ecart": 2.315
     },
     "delta": {
-     "couverture": 76.3,
-     "ecart": 2.382
+     "couverture": 76.7,
+     "ecart": 2.377
     },
     "complet": {
-     "couverture": 76.4,
-     "ecart": 2.382
+     "couverture": 76.8,
+     "ecart": 2.377
     }
    }
   },
@@ -373,16 +373,16 @@
    "semaines_pires": 0,
    "semaine": {
     "sans": {
-     "couverture": 84.0,
-     "ecart": 1.677
+     "couverture": 83.9,
+     "ecart": 1.679
     },
     "delta": {
-     "couverture": 84.0,
-     "ecart": 1.633
+     "couverture": 83.9,
+     "ecart": 1.63
     },
     "complet": {
-     "couverture": 76.6,
-     "ecart": 1.633
+     "couverture": 76.5,
+     "ecart": 1.63
     }
    }
   },
@@ -392,43 +392,42 @@
    "semaines_pires": 0,
    "semaine": {
     "sans": {
-     "couverture": 79.2,
-     "ecart": 6.134
+     "couverture": 79.4,
+     "ecart": 6.123
     },
     "delta": {
-     "couverture": 79.7,
-     "ecart": 6.021
+     "couverture": 79.9,
+     "ecart": 6.008
     },
     "complet": {
-     "couverture": 77.8,
-     "ecart": 6.021
+     "couverture": 78.0,
+     "ecart": 6.008
     }
    }
   },
   "CH|breaks": {
-   "variante": "sans",
+   "variante": "complet",
    "depuis": "2026-11-30",
    "semaines_pires": 0,
-   "retiree": "complet",
    "semaine": {
     "sans": {
-     "couverture": 91.7,
-     "ecart": 1.304
+     "couverture": 92.0,
+     "ecart": 1.3
     },
     "delta": {
-     "couverture": 91.7,
-     "ecart": 1.305
+     "couverture": 92.0,
+     "ecart": 1.299
     },
     "complet": {
-     "couverture": 81.3,
-     "ecart": 1.305
+     "couverture": 81.5,
+     "ecart": 1.299
     }
    }
   }
  },
  "decision": {
   "adopte": true,
-  "raison": "semaine du 2026-11-23 (2544 cas) : erreur de couverture 5.05 → 2.62 (gain +2.43) ; écart moyen 2.8585 → 2.8353 ; pire case +1.4 pts — en place",
+  "raison": "semaine du 2026-11-23 (2504 cas) : erreur de couverture 4.95 → 2.55 (gain +2.40) ; écart moyen 2.8543 → 2.8285 ; pire case +1.4 pts — en place",
   "coefs": {
    "ATP": {
     "aces": {
@@ -476,24 +475,24 @@
    },
    "CH": {
     "aces": {
-     "delta": 0.207,
+     "delta": 0.215,
      "largeur": 1.1,
-     "n": 2572
+     "n": 2554
     },
     "doubles_fautes": {
-     "delta": -0.3,
+     "delta": -0.306,
      "largeur": 0.7,
-     "n": 2572
+     "n": 2554
     },
     "premiere_pct": {
-     "delta": 1.282,
+     "delta": 1.295,
      "largeur": 0.95,
-     "n": 2572
+     "n": 2554
     },
     "breaks": {
-     "delta": -0.151,
+     "delta": -0.153,
      "largeur": 0.75,
-     "n": 2572
+     "n": 2554
     }
    }
   },
