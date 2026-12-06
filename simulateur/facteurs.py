@@ -1469,6 +1469,9 @@ def main(argv):
             ST.ecrire(etat_st)
             for circ, b in doc['par_circuit'].items():
                 print(f"  par circuit {circ:<10} {b.get('note') or ', '.join(b['adoptes']) or 'aucun'}", flush=True)
+                if b.get('liste_fixe'):                      # 733 : la liste fixe et les arbres propres, lisibles dans le journal
+                    print(f"    liste fixe (724) · arbres propres : "
+                          f"{('oui — ' if b.get('arbres_propres') else 'non — ') + str(b.get('arbres_propres_note') or ('pas prévus sur ce circuit' if ARBRES_PAR_CIRCUIT.get(circ) != 'AP' else 'pas de jugement'))}", flush=True)
         except Exception as e:  # noqa: BLE001 — la décision globale reste valable
             print(f"::warning::jugement par circuit non fait : {type(e).__name__}: {e}")
         # 28/10/2026 — modèle complet (toutes les variables, arbres) contre les groupes en place
