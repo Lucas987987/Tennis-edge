@@ -1,4 +1,4 @@
-# Pistes exploratoires — rapport du 2026-11-29
+# Pistes exploratoires — rapport du 2026-12-06
 
 ```
 ==============================================================
@@ -32,15 +32,15 @@ PISTE 3 — DÉCROISSANCE DU PRIX APRÈS ALERTE
 (exploratoire, protocole gelé le 2026-08-25 — voir frozen_pistes.json ;
  n<30 = suivi sans conclusion ; témoin = population concernée)
 ==============================================================
-  343 alertes appariées à au moins un book soft
+  321 alertes appariées à au moins un book soft
   — alertes à >6h du coup d'envoi —
   — alertes à 1-6h du coup d'envoi —
   — alertes à <1h du coup d'envoi —
-    T+ 0min : CLV atteignable médian +0.0% | 17% positifs | n=1088
-    T+ 2min : CLV atteignable médian +0.0% | 16% positifs | n=1091
-    T+10min : CLV atteignable médian +0.0% | 14% positifs | n=1092
-    T+30min : CLV atteignable médian +0.0% | 8% positifs | n=1093
-    T+60min : CLV atteignable médian +0.0% | 4% positifs | n=1093
+    T+ 0min : CLV atteignable médian +0.0% | 17% positifs | n=922
+    T+ 2min : CLV atteignable médian +0.0% | 17% positifs | n=922
+    T+10min : CLV atteignable médian +0.0% | 16% positifs | n=922
+    T+30min : CLV atteignable médian +0.0% | 12% positifs | n=924
+    T+60min : CLV atteignable médian +0.0% | 6% positifs | n=924
   Lecture : la différence T+0 vs T+30 est le prix de la lenteur —
   c'est la fenêtre à annoncer aux abonnés et la décote du ROI papier.
 
@@ -50,10 +50,10 @@ PISTE 4 — LA CASCADE DES BOOKS
  n<30 = suivi sans conclusion ; témoin = population concernée)
 ==============================================================
   délai médian pour parcourir 50 % du move (n>=10 alertes) :
-    unibet             20 min (n=34)
-    22bet              27 min (n=60)
-    1xbet              28 min (n=59)
-    bet365             31 min (n=23)
+    unibet             32 min (n=40)
+    22bet              33 min (n=46)
+    1xbet              37 min (n=45)
+    bet365             40 min (n=29)
   Lecture : le bas du classement = les books où le CLV vit le plus
   longtemps. Stabilité à vérifier avant tout gel en hypothèse.
 
@@ -62,8 +62,8 @@ PISTE 6 — PROPAGATION ML -> MARCHÉ SET1
 (exploratoire, protocole gelé le 2026-08-25 — voir frozen_pistes.json ;
  n<30 = suivi sans conclusion ; témoin = population concernée)
 ==============================================================
-  1613 paires (fenêtre alerte / fenêtre témoin même match, set1)
-  fenêtre alerte plus baissière que sa fenêtre témoin : 381/1613 = 24% (IC95 22-26%)
+  1483 paires (fenêtre alerte / fenêtre témoin même match, set1)
+  fenêtre alerte plus baissière que sa fenêtre témoin : 336/1483 = 23% (IC95 21-25%)
   IC95 entièrement > 50 % ET n>=30 -> propagation confirmée, à
   geler alors en hypothèse de la famille principale.
   ⚠️ RÉSULTAT INVERSE — lire avec le CONFONDEUR en tête : la
