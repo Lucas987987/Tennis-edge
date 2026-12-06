@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-12-06T04:41:13+00:00",
+ "genere_le": "2026-12-06T14:04:17+00:00",
  "regle": "par signal et par circuit, règle cumulée : en place → retiré si, depuis son adoption, sur au moins 300 matchs concernés, le gain propre est négatif de plus de 2 erreurs types ; en attente → adopté si, sur au moins 300 matchs, il est positif de plus de 2 erreurs types ; compteurs remis à zéro à chaque changement ; un signal adopté ne touche que son circuit",
  "semaine": {
   "forme_service|ATP": {
@@ -601,6 +601,36 @@
    "gain_total": null,
    "erreur_type_total": null,
    "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+  },
+  "forme_criteres|ATP": {
+   "adopte": false,
+   "matchs_semaine": 0,
+   "gain_semaine": null,
+   "depuis": "2026-11-12",
+   "matchs_total": 0,
+   "gain_total": null,
+   "erreur_type_total": null,
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+  },
+  "forme_criteres|WTA": {
+   "adopte": false,
+   "matchs_semaine": 0,
+   "gain_semaine": null,
+   "depuis": "2026-11-12",
+   "matchs_total": 0,
+   "gain_total": null,
+   "erreur_type_total": null,
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
+  },
+  "forme_criteres|CH": {
+   "adopte": false,
+   "matchs_semaine": 0,
+   "gain_semaine": null,
+   "depuis": "2026-11-12",
+   "matchs_total": 0,
+   "gain_total": null,
+   "erreur_type_total": null,
+   "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None"
   }
  },
  "decisions": {
@@ -919,6 +949,21 @@
    "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
   },
   "masters_1000|CH": {
+   "adopte": false,
+   "stabilite": "en attente",
+   "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+  },
+  "forme_criteres|ATP": {
+   "adopte": false,
+   "stabilite": "en attente",
+   "raison": "ATP · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+  },
+  "forme_criteres|WTA": {
+   "adopte": false,
+   "stabilite": "en attente",
+   "raison": "WTA · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"
+  },
+  "forme_criteres|CH": {
    "adopte": false,
    "stabilite": "en attente",
    "raison": "CH · semaine du 2026-11-23 : 0 matchs, gain None ; depuis le début : 0 matchs, gain None — depuis le 2026-11-12, erreur type None : en attente"

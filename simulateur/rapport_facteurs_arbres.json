@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-12-06T10:12:30+00:00",
+ "genere_le": "2026-12-06T14:01:24+00:00",
  "paquet": 724,
  "regle": "Par circuit, référence = groupes gardés (721). Arbres communs ou propres au circuit retenus seulement s'ils gagnent ≥ 0,001 et ≥ 2 erreurs types sur le vainqueur, positivement en 2025 et en 2026.",
  "circuits": {
@@ -21,12 +21,12 @@
    "arbres_communs_contre_groupes": {
     "V": {
      "matchs": 7542,
-     "gain": -0.003383,
-     "erreur_type": 0.000801,
-     "erreurs_types": -4.22,
+     "gain": -0.003249,
+     "erreur_type": 0.000815,
+     "erreurs_types": -3.99,
      "par_annee": {
-      "2025": -0.003479,
-      "2026": -0.00329
+      "2025": -0.003299,
+      "2026": -0.003201
      }
     },
     "P": {
@@ -41,18 +41,18 @@
     },
     "brier": {
      "reference": 0.21427,
-     "test": 0.21579
+     "test": 0.21572
     }
    },
    "arbres_propres_contre_groupes": {
     "V": {
      "matchs": 7542,
-     "gain": -0.002995,
-     "erreur_type": 0.000824,
-     "erreurs_types": -3.63,
+     "gain": -0.002924,
+     "erreur_type": 0.000821,
+     "erreurs_types": -3.56,
      "par_annee": {
-      "2025": -0.003359,
-      "2026": -0.002642
+      "2025": -0.003242,
+      "2026": -0.002615
      }
     },
     "P": {
@@ -67,7 +67,7 @@
     },
     "brier": {
      "reference": 0.21427,
-     "test": 0.21561
+     "test": 0.21557
     }
    },
    "choix": "G"
@@ -75,7 +75,7 @@
   "WTA": {
    "matchs": {
     "apprentissage": 7940,
-    "jugement": 10417
+    "jugement": 10436
    },
    "groupes_gardes": [
     "forme_fatigue",
@@ -91,13 +91,13 @@
    ],
    "arbres_communs_contre_groupes": {
     "V": {
-     "matchs": 10417,
-     "gain": 0.002888,
-     "erreur_type": 0.000907,
-     "erreurs_types": 3.18,
+     "matchs": 10436,
+     "gain": 0.002702,
+     "erreur_type": 0.000902,
+     "erreurs_types": 3.0,
      "par_annee": {
-      "2025": 0.003613,
-      "2026": 0.00205
+      "2025": 0.003555,
+      "2026": 0.001721
      }
     },
     "P": {
@@ -111,19 +111,19 @@
      }
     },
     "brier": {
-     "reference": 0.21125,
-     "test": 0.21004
+     "reference": 0.21123,
+     "test": 0.2101
     }
    },
    "arbres_propres_contre_groupes": {
     "V": {
-     "matchs": 10417,
-     "gain": 0.00336,
-     "erreur_type": 0.00087,
-     "erreurs_types": 3.86,
+     "matchs": 10436,
+     "gain": 0.003375,
+     "erreur_type": 0.000888,
+     "erreurs_types": 3.8,
      "par_annee": {
-      "2025": 0.004016,
-      "2026": 0.002603
+      "2025": 0.003911,
+      "2026": 0.002758
      }
     },
     "P": {
@@ -137,7 +137,7 @@
      }
     },
     "brier": {
-     "reference": 0.21125,
+     "reference": 0.21123,
      "test": 0.20977
     }
    },
@@ -146,7 +146,7 @@
   "Challenger": {
    "matchs": {
     "apprentissage": 9684,
-    "jugement": 21541
+    "jugement": 21623
    },
    "groupes_gardes": [
     "forme_fatigue",
@@ -164,13 +164,13 @@
    ],
    "arbres_communs_contre_groupes": {
     "V": {
-     "matchs": 21541,
-     "gain": 0.007096,
-     "erreur_type": 0.000718,
+     "matchs": 21623,
+     "gain": 0.00699,
+     "erreur_type": 0.000707,
      "erreurs_types": 9.89,
      "par_annee": {
-      "2025": 0.006015,
-      "2026": 0.008014
+      "2025": 0.005838,
+      "2026": 0.007962
      }
     },
     "P": {
@@ -184,19 +184,19 @@
      }
     },
     "brier": {
-     "reference": 0.21983,
-     "test": 0.21648
+     "reference": 0.21985,
+     "test": 0.21656
     }
    },
    "arbres_propres_contre_groupes": {
     "V": {
-     "matchs": 21541,
-     "gain": 0.008188,
-     "erreur_type": 0.000808,
-     "erreurs_types": 10.13,
+     "matchs": 21623,
+     "gain": 0.008116,
+     "erreur_type": 0.000806,
+     "erreurs_types": 10.07,
      "par_annee": {
-      "2025": 0.006748,
-      "2026": 0.009412
+      "2025": 0.006831,
+      "2026": 0.0092
      }
     },
     "P": {
@@ -210,8 +210,8 @@
      }
     },
     "brier": {
-     "reference": 0.21983,
-     "test": 0.21613
+     "reference": 0.21985,
+     "test": 0.21617
     }
    },
    "choix": "AP"

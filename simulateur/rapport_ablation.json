@@ -1,5 +1,5 @@
 {
- "n": 2089,
+ "n": 2101,
  "semaines": 7,
  "source": "premiers pronostics pré-match figés",
  "population": "mêmes matchs pour les quatre modèles ; abandons, forfaits et entrées incomplètes exclus",
@@ -11,82 +11,82 @@
  "avertissement": "Moins de 8 semaines : intervalles exploratoires, pas une preuve de supériorité.",
  "modeles": {
   "elo": {
-   "n": 2089,
-   "log_loss": 0.59257,
-   "brier": 0.20436,
-   "reussite_pct": 68.35807
+   "n": 2101,
+   "log_loss": 0.59263,
+   "brier": 0.2044,
+   "reussite_pct": 68.396
   },
   "simulation": {
-   "n": 2089,
-   "log_loss": 0.61549,
-   "brier": 0.21371,
-   "reussite_pct": 65.82097
+   "n": 2101,
+   "log_loss": 0.61542,
+   "brier": 0.21369,
+   "reussite_pct": 65.87339
   },
   "combinaison_base": {
-   "n": 2089,
-   "log_loss": 0.59293,
+   "n": 2101,
+   "log_loss": 0.59291,
    "brier": 0.20403,
-   "reussite_pct": 67.59215
+   "reussite_pct": 67.63446
   },
   "pipeline_complet": {
-   "n": 2089,
-   "log_loss": 0.58882,
-   "brier": 0.20286,
-   "reussite_pct": 67.64002
+   "n": 2101,
+   "log_loss": 0.58913,
+   "brier": 0.20295,
+   "reussite_pct": 67.68206
   }
  },
  "comparaisons": {
   "pipeline_complet_contre_elo": {
    "difference": {
-    "log_loss": 0.00375,
-    "brier": 0.0015
+    "log_loss": 0.0035,
+    "brier": 0.00145
    },
    "ic95": {
     "log_loss": {
-     "bas": -0.00193,
-     "haut": 0.00913
+     "bas": -0.00231,
+     "haut": 0.00906
     },
     "brier": {
-     "bas": -0.00053,
-     "haut": 0.00371
+     "bas": -0.00064,
+     "haut": 0.00365
     }
    },
    "sens": "positif = pipeline complet meilleur (perte de l’autre moins perte du pipeline)"
   },
   "pipeline_complet_contre_simulation": {
    "difference": {
-    "log_loss": 0.02667,
-    "brier": 0.01085
+    "log_loss": 0.02629,
+    "brier": 0.01074
    },
    "ic95": {
     "log_loss": {
-     "bas": 0.01202,
-     "haut": 0.0438
+     "bas": 0.01193,
+     "haut": 0.04331
     },
     "brier": {
      "bas": 0.00512,
-     "haut": 0.01753
+     "haut": 0.01732
     }
    },
    "sens": "positif = pipeline complet meilleur (perte de l’autre moins perte du pipeline)"
   },
   "pipeline_complet_contre_combinaison_base": {
    "difference": {
-    "log_loss": 0.00411,
-    "brier": 0.00117
+    "log_loss": 0.00378,
+    "brier": 0.00108
    },
    "ic95": {
     "log_loss": {
-     "bas": -0.00276,
-     "haut": 0.01058
+     "bas": -0.00309,
+     "haut": 0.01018
     },
     "brier": {
-     "bas": -0.00087,
-     "haut": 0.00332
+     "bas": -0.00095,
+     "haut": 0.00315
     }
    },
    "sens": "positif = pipeline complet meilleur (perte de l’autre moins perte du pipeline)"
   }
  },
- "genere_le": "2026-12-06T04:41:48+00:00"
+ "genere_le": "2026-12-06T14:04:40+00:00"
 }
