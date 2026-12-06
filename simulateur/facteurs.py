@@ -1001,8 +1001,63 @@ ADOPTION_DIRECTE_PAR_CIRCUIT = True
 DIRECTS = {'voyage'}
 
 
+# 06/12/2026 (paquet 724) — DÉCISION DE LUCAS après l'étude 721 (simulateur/etude_facteurs_circuits.py : chaque groupe
+# jugé sur 7 500 à 21 500 matchs par circuit, 2023–2024 appris, 2025 → jugé une fois, règle stricte) : les groupes de
+# chaque circuit ne sont plus choisis sur les 6 dernières semaines. Liste FIXE par circuit = les groupes GARDÉS par 721
+# (vainqueur ou scénario) ; leurs coefficients sont toujours réappris chaque lundi sur les feuilles du circuit. Chaque
+# groupe de la liste reste sous la règle de RETRAIT cumulée (stabilite.decider_cumule : sorti si, sur au moins 300
+# matchs jugés du circuit, son gain sur le vainqueur est négatif de plus de 2 erreurs types). Pression et durée, non
+# jugeables sur les feuilles anciennes (absentes), gardent la règle d'avant. Les autres groupes sont hors du circuit.
+FIXES_PAR_CIRCUIT = {
+    'ATP': ['forme_fatigue', 'vitesse_court', 'points_importants', 'styles', 'contexte_tournoi', 'matchup',
+            'adversaires_communs', 'profil'],
+    'WTA': ['forme_fatigue', 'vitesse_court', 'points_importants', 'face_a_face', 'contexte_tournoi', 'blessure', 'voyage',
+            'matchup', 'adversaires_communs', 'profil'],
+    'CH': ['forme_fatigue', 'vitesse_court', 'morphologie', 'points_importants', 'face_a_face', 'conditions',
+           'contexte_tournoi', 'voyage', 'matchup', 'dotation', 'adversaires_communs', 'profil'],
+}
+NON_JUGEABLES_721 = ('pression', 'duree')
+# 06/12/2026 (paquet 724, étude simulateur/etude_facteurs_arbres.py) — la partie « service » par circuit : sur l'ATP, les
+# arbres (communs ou propres) font PIRE que les groupes gardés (−0,0034, −4,2 erreurs types) → groupes seuls ('G') ; sur
+# la WTA et le Challenger, des arbres appris sur le seul circuit font mieux ('AP' : +0,0034 et +0,0082, 3,9 et 10,1 erreurs
+# types). Ces arbres sont FIGÉS (simulateur/facteurs_arbres_circuits.json, appris sur 2023 → décembre 2026) ; chaque
+# lundi, la règle de retrait cumulée les compare aux groupes gardés sur les nouveaux matchs du circuit.
+ARBRES_PAR_CIRCUIT = {'ATP': 'G', 'WTA': 'AP', 'CH': 'AP'}
+FIGES_ARBRES = os.path.join(ICI, 'facteurs_arbres_circuits.json')
+
+
+def arbres_figes(chemin=None):
+    """{circuit: modèle d'arbres figé} (paquet 724) ; {} si le fichier manque."""
+    try:
+        with open(chemin or FIGES_ARBRES, encoding='utf-8') as f:
+            return {c: v['modele'] for c, v in (json.load(f).get('circuits') or {}).items() if v.get('modele')}
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def arbres_par_circuit(appr, juge, par_circuit, etat_st, figes=None):
+    """06/12/2026 (paquet 724) : pour chaque circuit à liste fixe où l'étude a choisi ses arbres propres, règle de retrait
+    cumulée (arbres figés contre groupes gardés, sur les matchs jugés de la semaine). Écrit 'arbres_propres' et la note."""
+    import stabilite as ST
+    figes = arbres_figes() if figes is None else figes
+    for circ, b in par_circuit.items():
+        if not b.get('liste_fixe') or ARBRES_PAR_CIRCUIT.get(circ) != 'AP' or circ not in figes:
+            b['arbres_propres'] = False
+            continue
+        A = [x for x in appr if x.get('circuit') == circ]
+        J = [x for x in juge if x.get('circuit') == circ]
+        cg = apprendre(A, b.get('adoptes') or []) if A and b.get('adoptes') else {}
+        reste = {k: v for k, v in cg.items() if k != 'service'}
+        _, _, v0 = _vainqueur(J, cg)
+        _, _, v1 = _vainqueur(J, dict(reste, _arbres_service=figes[circ]))
+        P_ = [(str(x.get('jour')), _ll_v(p0), _ll_v(p1)) for x, p0, p1 in zip(J, v0, v1)]
+        ok, note = ST.decider_cumule(etat_st, f"arbres724:{circ}", True, P_)
+        b['arbres_propres'], b['arbres_propres_note'] = ok, note
+    return par_circuit
+
+
 def juger_par_circuit(appr, juge, doc):
-    """{circuit: {adoptes, coefs, groupes, matchs}} — voir la règle dans main (paquet 199)."""
+    """{circuit: {adoptes, coefs, groupes, matchs}} — voir la règle dans main (paquet 199) ; listes fixes (paquet 724)."""
     import stabilite as ST
     try:
         with open(SORTIE, encoding='utf-8') as f:
@@ -1034,9 +1089,20 @@ def juger_par_circuit(appr, juge, doc):
         premier = not ('adoptes' in p_prec and not p_prec.get('note'))
         en_place = global_en_place if premier else set(p_prec['adoptes'])
         G = {}
+        fixe = FIXES_PAR_CIRCUIT.get(circ)
         for g in GROUPES:
             r = juger_groupe(A, J, g)
             P_ = r.pop('paires', None) or {}                # 12/11/2026 (paquet 246)
+            if fixe is not None and g not in NON_JUGEABLES_721:
+                # 06/12/2026 (paquet 724) : liste fixe de l'étude 721 ; retrait seulement par la règle cumulée
+                if g not in fixe:
+                    G[g] = {'adopte_brut': r['adopte'], 'adopte': False, 'stabilite': 'hors de la liste du circuit (étude 721)',
+                            'raison': r['raison']}
+                    continue
+                ok, note = ST.decider_cumule(etat_st, f"facteur724:{g}:{circ}", True, P_.get('vainqueur'))
+                G[g] = {'adopte_brut': r['adopte'], 'adopte': ok, 'stabilite': f"liste fixe (étude 721) — {note}",
+                        'raison': r['raison']}
+                continue
             if premier and ADOPTION_DIRECTE_PAR_CIRCUIT:
                 # 06/11/2026 — décision de Lucas : le PREMIER verdict par circuit s'applique tout de suite (entrées
                 # comme sorties) ; ensuite la stabilité habituelle, donc retrait après deux semaines moins bien.
@@ -1049,7 +1115,8 @@ def juger_par_circuit(appr, juge, doc):
             G[g] = {'adopte_brut': r['adopte'], 'adopte': ok, 'stabilite': note, 'raison': r['raison']}
         adoptes = [g for g, r in G.items() if r['adopte']]
         out[circ] = {'matchs': {'apprentissage': len(A), 'jugement': len(J)}, 'fenetre': fenetre, 'adoptes': adoptes,
-                     'coefs': apprendre(A + J, adoptes) if adoptes else {}, 'groupes': G}
+                     'coefs': apprendre(A + J, adoptes) if adoptes else {}, 'groupes': G,
+                     'liste_fixe': fixe is not None}                          # 06/12/2026 (paquet 724)
     ST.ecrire(etat_st)
     return out
 
@@ -1396,6 +1463,10 @@ def main(argv):
         # Circuit trop petit : la décision globale s'applique.
         try:
             doc['par_circuit'] = juger_par_circuit(appr, juge, doc)
+            import stabilite as ST                           # 06/12/2026 (paquet 724) : arbres propres par circuit
+            etat_st = ST.lire()
+            arbres_par_circuit(appr, juge, doc['par_circuit'], etat_st)
+            ST.ecrire(etat_st)
             for circ, b in doc['par_circuit'].items():
                 print(f"  par circuit {circ:<10} {b.get('note') or ', '.join(b['adoptes']) or 'aucun'}", flush=True)
         except Exception as e:  # noqa: BLE001 — la décision globale reste valable

@@ -1,0 +1,57 @@
+name: Étude - premier pronostic contre dernier (paquet 723)
+
+# 06/12/2026 — paquet 723. Le premier pronostic d'un match ou le dernier avant le début : lequel est le mieux calibré ?
+# Règle dans l'en-tête de simulateur/etude_premier_dernier.py. Écrit simulateur/rapport_premier_dernier.json (comptes
+# seulement). 0 requête d'API. Rien ne change dans l'algo ni sur le site.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: etude-etude_premier_dernier
+  cancel-in-progress: false
+
+jobs:
+  etude:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            /simulateur/
+            /Tennis_Edge_Lab/live/pronostics_resultats.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Étude
+        run: |
+          set -euo pipefail
+          python simulateur/etude_premier_dernier.py . 2>&1 | tee /tmp/etude.log
+          cp simulateur/rapport_premier_dernier.json /tmp/rapport.json
+          echo '### Étude - premier pronostic contre dernier (paquet 723)' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 80 /tmp/etude.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier le rapport
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            cp /tmp/rapport.json simulateur/rapport_premier_dernier.json
+            git add -- simulateur/rapport_premier_dernier.json
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Étude - premier pronostic contre dernier (paquet 723)'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
+          echo '::error::Push impossible après 6 essais'; exit 1

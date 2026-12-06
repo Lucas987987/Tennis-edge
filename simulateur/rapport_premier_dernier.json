@@ -1,0 +1,158 @@
+{
+ "genere_le": "2026-12-06T08:29:40+00:00",
+ "paquet": 723,
+ "donnees_du": "2026-12-03T09:25:47Z",
+ "regle": "Par circuit : log loss du premier − log loss du dernier (% affiché). Dernier meilleur si ≥ 1 000 matchs et ≥ 2 erreurs types ; premier meilleur si ≤ −2 erreurs types ; sinon pas de différence établie. Rien ne change dans l'algo ni sur le site.",
+ "tous": {
+  "matchs": 2014,
+  "gain_du_dernier": 0.00203,
+  "erreur_type": 0.0014,
+  "erreurs_types": 1.45,
+  "brier_premier": 0.2024,
+  "brier_dernier": 0.2018,
+  "vainqueurs_premier_pct": 67.5,
+  "vainqueurs_dernier_pct": 67.4,
+  "verdict": "PAS DE DIFFÉRENCE ÉTABLIE"
+ },
+ "circuits": {
+  "ATP": {
+   "matchs": 204,
+   "gain_du_dernier": 0.0068,
+   "erreur_type": 0.00393,
+   "erreurs_types": 1.73,
+   "brier_premier": 0.2112,
+   "brier_dernier": 0.2084,
+   "vainqueurs_premier_pct": 67.2,
+   "vainqueurs_dernier_pct": 67.6,
+   "verdict": "PAS DE DIFFÉRENCE ÉTABLIE (moins de 1 000 matchs)"
+  },
+  "WTA": {
+   "matchs": 186,
+   "gain_du_dernier": 0.00147,
+   "erreur_type": 0.00148,
+   "erreurs_types": 1.0,
+   "brier_premier": 0.2025,
+   "brier_dernier": 0.2017,
+   "vainqueurs_premier_pct": 67.7,
+   "vainqueurs_dernier_pct": 66.7,
+   "verdict": "PAS DE DIFFÉRENCE ÉTABLIE (moins de 1 000 matchs)"
+  },
+  "Challenger": {
+   "matchs": 1624,
+   "gain_du_dernier": 0.00149,
+   "erreur_type": 0.00165,
+   "erreurs_types": 0.9,
+   "brier_premier": 0.2013,
+   "brier_dernier": 0.201,
+   "vainqueurs_premier_pct": 67.5,
+   "vainqueurs_dernier_pct": 67.5,
+   "verdict": "PAS DE DIFFÉRENCE ÉTABLIE"
+  }
+ },
+ "par_delai": {
+  "12–36 h": {
+   "matchs": 1574,
+   "gain_du_dernier": 0.00326,
+   "erreur_type": 0.00172,
+   "erreurs_types": 1.9,
+   "brier_premier": 0.2085,
+   "brier_dernier": 0.2075,
+   "vainqueurs_premier_pct": 66.6,
+   "vainqueurs_dernier_pct": 66.6
+  },
+  "36–72 h": {
+   "matchs": 146,
+   "gain_du_dernier": -0.00859,
+   "erreur_type": 0.00496,
+   "erreurs_types": -1.73,
+   "brier_premier": 0.1914,
+   "brier_dernier": 0.1953,
+   "vainqueurs_premier_pct": 71.2,
+   "vainqueurs_dernier_pct": 70.5
+  },
+  "< 12 h": {
+   "matchs": 294,
+   "gain_du_dernier": 0.00068,
+   "erreur_type": 0.00094,
+   "erreurs_types": 0.72,
+   "brier_premier": 0.175,
+   "brier_dernier": 0.1748,
+   "vainqueurs_premier_pct": 70.1,
+   "vainqueurs_dernier_pct": 70.4
+  }
+ },
+ "par_ecart": {
+  "2–5 pts": {
+   "matchs": 226,
+   "gain_du_dernier": 0.00629,
+   "erreur_type": 0.00833,
+   "erreurs_types": 0.75,
+   "brier_premier": 0.2101,
+   "brier_dernier": 0.2105,
+   "vainqueurs_premier_pct": 67.7,
+   "vainqueurs_dernier_pct": 66.8
+  },
+  "5–10 pts": {
+   "matchs": 75,
+   "gain_du_dernier": -0.00426,
+   "erreur_type": 0.01939,
+   "erreurs_types": -0.22,
+   "brier_premier": 0.2591,
+   "brier_dernier": 0.2616,
+   "vainqueurs_premier_pct": 56.0,
+   "vainqueurs_dernier_pct": 52.0
+  },
+  "< 2 pts": {
+   "matchs": 1694,
+   "gain_du_dernier": 0.00046,
+   "erreur_type": 0.00034,
+   "erreurs_types": 1.33,
+   "brier_premier": 0.1981,
+   "brier_dernier": 0.1979,
+   "vainqueurs_premier_pct": 68.1,
+   "vainqueurs_dernier_pct": 68.2
+  },
+  "≥ 10 pts": {
+   "matchs": 19,
+   "gain_du_dernier": 0.11626,
+   "erreur_type": 0.07087,
+   "erreurs_types": 1.64,
+   "brier_premier": 0.2704,
+   "brier_dernier": 0.2138,
+   "vainqueurs_premier_pct": 52.6,
+   "vainqueurs_dernier_pct": 63.2
+  }
+ },
+ "par_mois": {
+  "2026-10": {
+   "matchs": 425,
+   "gain_du_dernier": 0.00698,
+   "erreur_type": 0.00353,
+   "erreurs_types": 1.98,
+   "brier_premier": 0.2175,
+   "brier_dernier": 0.2145,
+   "vainqueurs_premier_pct": 65.2,
+   "vainqueurs_dernier_pct": 64.9
+  },
+  "2026-11": {
+   "matchs": 1503,
+   "gain_du_dernier": 0.00149,
+   "erreur_type": 0.00152,
+   "erreurs_types": 0.98,
+   "brier_premier": 0.199,
+   "brier_dernier": 0.1987,
+   "vainqueurs_premier_pct": 67.8,
+   "vainqueurs_dernier_pct": 67.9
+  },
+  "2026-12": {
+   "matchs": 86,
+   "gain_du_dernier": -0.01316,
+   "erreur_type": 0.00748,
+   "erreurs_types": -1.76,
+   "brier_premier": 0.1866,
+   "brier_dernier": 0.1929,
+   "vainqueurs_premier_pct": 73.3,
+   "vainqueurs_dernier_pct": 72.1
+  }
+ }
+}
