@@ -92,9 +92,26 @@ def _minutes_avant(minutes, nom, jour):
     return sum(minutes.get(((jour - dt.timedelta(days=i)).isoformat(), k), 0) for i in range(1, FATIGUE_JOURS + 1))
 
 
+VERSIONS = ('combinaison', 'simulation', 'stats')
+
+
+def bloc_juge(m):
+    """737 (Lucas : « Falei – Burel était à 50-50 mais dans les défaites on voit Falei à 53 % ») : le pronostic jugé est
+    le MÊME que celui du bilan public (simulateur/vitrine.py, _juge) — le dernier avant le match, sinon le premier.
+    Avant, cette section prenait le premier (« p_affiche ») : deux % différents pour un même match.
+    ('dernier'|'premier', p_home) ou (None, p_affiche) pour un vieux résultat sans détail."""
+    for bloc in ('dernier', 'premier'):
+        b = m.get(bloc) or {}
+        for k in VERSIONS:
+            v = b.get(k)
+            if isinstance(v, dict) and v.get('p_home') is not None and v.get('vainqueur_juste') is not None:
+                return bloc, float(v['p_home'])
+    return None, m.get('p_affiche')
+
+
 def favori(m):
     """('home'|'away', p du favori) ou None (pas de %, ou 50 % pile)."""
-    p = m.get('p_affiche')
+    p = bloc_juge(m)[1]
     if not isinstance(p, (int, float)) or p == 0.5:
         return None
     return ('home', p) if p > 0.5 else ('away', 1 - p)
@@ -119,7 +136,7 @@ def avant_match(m, cote, p_fav, minutes=None):
     ps = m.get('p_simulation')                    # % donné AU FAVORI par le modèle qui s'y oppose
     if isinstance(ps, (int, float)) and ps != 0.5 and (ps > 0.5) != (cote == 'home'):
         out['simulation_contre'] = {'favori': round(ps if cote == 'home' else 1 - ps, 3)}
-    pst = (((m.get('premier') or {}).get('stats')) or {}).get('p_home')
+    pst = (((m.get(bloc_juge(m)[0] or 'premier') or {}).get('stats')) or {}).get('p_home')   # 737 : même passage que le %
     if isinstance(pst, (int, float)) and pst != 0.5 and (pst > 0.5) != (cote == 'home'):
         out['stats_contre'] = {'favori': round(pst if cote == 'home' else 1 - pst, 3)}
     jour = _jour(m.get('debut'))
