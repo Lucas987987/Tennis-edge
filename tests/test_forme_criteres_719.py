@@ -59,7 +59,7 @@ def test_branchements():
     assert 'import forme_criteres as FCR' in pj and "fcr_ctl=_forme_criteres_sur(p_base, c, h, a)" in pj
     assert "'forme_criteres', None if 'forme_criteres' in adoptes_ici else" in pj
     am = lire('apres_match.py')
-    assert "E['fantome_forme_criteres']" in am and "'fantome_forme_criteres')" in am
+    assert "E['fantome_forme_criteres']" in am and "'fantome_forme_criteres'" in am.split('FMD_SUIVIS):')[0][-400:]
     import fantomes_circuits as FC
     assert 'forme_criteres' in FC.SIGNAUX
     fc = lire('forme_criteres.py')
