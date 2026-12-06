@@ -47,7 +47,8 @@ def longueur_x(texte):
 
 
 def pc(x):
-    return f'{round(100 * x)} %'
+    # 06/12/2026 (paquet 720) : demis au pair après effacement du bruit des flottants — les deux % font 100
+    return f'{int(round(round(100 * x, 6)))} %'
 
 
 def lien_match(m):
