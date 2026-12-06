@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-12-03T22:40:17+00:00",
+ "genere_le": "2026-12-06T04:41:13+00:00",
  "regle": "par signal et par circuit, règle cumulée : en place → retiré si, depuis son adoption, sur au moins 300 matchs concernés, le gain propre est négatif de plus de 2 erreurs types ; en attente → adopté si, sur au moins 300 matchs, il est positif de plus de 2 erreurs types ; compteurs remis à zéro à chaque changement ; un signal adopté ne touche que son circuit",
  "semaine": {
   "forme_service|ATP": {
@@ -27,10 +27,10 @@
    "matchs_semaine": 165,
    "gain_semaine": 0.00423,
    "depuis": "2026-11-12",
-   "matchs_total": 496,
-   "gain_total": 0.00085,
-   "erreur_type_total": 0.00718,
-   "raison": "CH · semaine du 2026-11-23 : 165 matchs, gain 0.00423 ; depuis le début : 496 matchs, gain 0.00085"
+   "matchs_total": 494,
+   "gain_total": 0.00066,
+   "erreur_type_total": 0.00721,
+   "raison": "CH · semaine du 2026-11-23 : 165 matchs, gain 0.00423 ; depuis le début : 494 matchs, gain 0.00066"
   },
   "entree|ATP": {
    "adopte": false,
@@ -114,13 +114,13 @@
   },
   "elo_service_retour|CH": {
    "adopte": false,
-   "matchs_semaine": 220,
-   "gain_semaine": -0.00557,
-   "depuis": "2026-11-23",
-   "matchs_total": 220,
-   "gain_total": -0.00557,
-   "erreur_type_total": 0.0044,
-   "raison": "CH · semaine du 2026-11-23 : 220 matchs, gain -0.00557 ; depuis le début : 220 matchs, gain -0.00557"
+   "matchs_semaine": 219,
+   "gain_semaine": -0.00617,
+   "depuis": "2026-11-12",
+   "matchs_total": 578,
+   "gain_total": 0.00338,
+   "erreur_type_total": 0.00278,
+   "raison": "CH · semaine du 2026-11-23 : 219 matchs, gain -0.00617 ; depuis le début : 578 matchs, gain 0.00338"
   },
   "forme_set|ATP": {
    "adopte": false,
@@ -204,13 +204,13 @@
   },
   "retour_absence|CH": {
    "adopte": false,
-   "matchs_semaine": 62,
-   "gain_semaine": 0.00365,
+   "matchs_semaine": 60,
+   "gain_semaine": 0.00932,
    "depuis": "2026-11-12",
-   "matchs_total": 136,
-   "gain_total": -0.01357,
-   "erreur_type_total": 0.01544,
-   "raison": "CH · semaine du 2026-11-23 : 62 matchs, gain 0.00365 ; depuis le début : 136 matchs, gain -0.01357"
+   "matchs_total": 133,
+   "gain_total": -0.01115,
+   "erreur_type_total": 0.01522,
+   "raison": "CH · semaine du 2026-11-23 : 60 matchs, gain 0.00932 ; depuis le début : 133 matchs, gain -0.01115"
   },
   "age|ATP": {
    "adopte": false,
@@ -234,13 +234,13 @@
   },
   "age|CH": {
    "adopte": false,
-   "matchs_semaine": 139,
-   "gain_semaine": 0.00471,
+   "matchs_semaine": 138,
+   "gain_semaine": 0.00507,
    "depuis": "2026-11-12",
-   "matchs_total": 379,
-   "gain_total": -0.00031,
-   "erreur_type_total": 0.0036,
-   "raison": "CH · semaine du 2026-11-23 : 139 matchs, gain 0.00471 ; depuis le début : 379 matchs, gain -0.00031"
+   "matchs_total": 377,
+   "gain_total": -0.00021,
+   "erreur_type_total": 0.00362,
+   "raison": "CH · semaine du 2026-11-23 : 138 matchs, gain 0.00507 ; depuis le début : 377 matchs, gain -0.00021"
   },
   "favori_outsider|ATP": {
    "adopte": false,
@@ -264,13 +264,13 @@
   },
   "favori_outsider|CH": {
    "adopte": false,
-   "matchs_semaine": 310,
-   "gain_semaine": -0.00271,
+   "matchs_semaine": 305,
+   "gain_semaine": -0.00283,
    "depuis": "2026-11-12",
-   "matchs_total": 763,
-   "gain_total": -0.00172,
-   "erreur_type_total": 0.00194,
-   "raison": "CH · semaine du 2026-11-23 : 310 matchs, gain -0.00271 ; depuis le début : 763 matchs, gain -0.00172"
+   "matchs_total": 754,
+   "gain_total": -0.00177,
+   "erreur_type_total": 0.00196,
+   "raison": "CH · semaine du 2026-11-23 : 305 matchs, gain -0.00283 ; depuis le début : 754 matchs, gain -0.00177"
   },
   "parcours_tournoi|ATP": {
    "adopte": false,
@@ -327,10 +327,10 @@
    "matchs_semaine": 48,
    "gain_semaine": 0.00883,
    "depuis": "2026-11-12",
-   "matchs_total": 116,
-   "gain_total": 0.00508,
-   "erreur_type_total": 0.00824,
-   "raison": "CH · semaine du 2026-11-23 : 48 matchs, gain 0.00883 ; depuis le début : 116 matchs, gain 0.00508"
+   "matchs_total": 115,
+   "gain_total": 0.00397,
+   "erreur_type_total": 0.00823,
+   "raison": "CH · semaine du 2026-11-23 : 48 matchs, gain 0.00883 ; depuis le début : 115 matchs, gain 0.00397"
   },
   "tiebreak|ATP": {
    "adopte": false,
@@ -354,13 +354,13 @@
   },
   "tiebreak|CH": {
    "adopte": false,
-   "matchs_semaine": 318,
-   "gain_semaine": -0.00597,
+   "matchs_semaine": 313,
+   "gain_semaine": -0.00564,
    "depuis": "2026-11-12",
-   "matchs_total": 774,
-   "gain_total": -0.00087,
-   "erreur_type_total": 0.00204,
-   "raison": "CH · semaine du 2026-11-23 : 318 matchs, gain -0.00597 ; depuis le début : 774 matchs, gain -0.00087"
+   "matchs_total": 765,
+   "gain_total": -0.00069,
+   "erreur_type_total": 0.00205,
+   "raison": "CH · semaine du 2026-11-23 : 313 matchs, gain -0.00564 ; depuis le début : 765 matchs, gain -0.00069"
   },
   "documentation_faible|ATP": {
    "adopte": false,
@@ -384,13 +384,13 @@
   },
   "documentation_faible|CH": {
    "adopte": true,
-   "matchs_semaine": 121,
-   "gain_semaine": 0.02658,
+   "matchs_semaine": 117,
+   "gain_semaine": 0.02494,
    "depuis": "2026-11-12",
-   "matchs_total": 232,
-   "gain_total": 0.01372,
-   "erreur_type_total": 0.01474,
-   "raison": "CH · semaine du 2026-11-23 : 121 matchs, gain 0.02658 ; depuis le début : 232 matchs, gain 0.01372"
+   "matchs_total": 226,
+   "gain_total": 0.01156,
+   "erreur_type_total": 0.01509,
+   "raison": "CH · semaine du 2026-11-23 : 117 matchs, gain 0.02494 ; depuis le début : 226 matchs, gain 0.01156"
   },
   "format_match|ATP": {
    "adopte": false,
@@ -534,13 +534,13 @@
   },
   "favori_moins_doc_sous_500|CH": {
    "adopte": false,
-   "matchs_semaine": 22,
-   "gain_semaine": -0.00511,
+   "matchs_semaine": 20,
+   "gain_semaine": 0.00249,
    "depuis": "2026-11-12",
-   "matchs_total": 22,
-   "gain_total": -0.00511,
-   "erreur_type_total": 0.02134,
-   "raison": "CH · semaine du 2026-11-23 : 22 matchs, gain -0.00511 ; depuis le début : 22 matchs, gain -0.00511"
+   "matchs_total": 20,
+   "gain_total": 0.00249,
+   "erreur_type_total": 0.02265,
+   "raison": "CH · semaine du 2026-11-23 : 20 matchs, gain 0.00249 ; depuis le début : 20 matchs, gain 0.00249"
   },
   "favori_moins_doc_1500_3000|ATP": {
    "adopte": false,
@@ -617,7 +617,7 @@
   "forme_service|CH": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "CH · semaine du 2026-11-23 : 165 matchs, gain 0.00423 ; depuis le début : 496 matchs, gain 0.00085 — depuis le 2026-11-12, erreur type 0.00718 : en attente"
+   "raison": "CH · semaine du 2026-11-23 : 165 matchs, gain 0.00423 ; depuis le début : 494 matchs, gain 0.00066 — depuis le 2026-11-12, erreur type 0.00721 : en attente"
   },
   "entree|ATP": {
    "adopte": false,
@@ -714,7 +714,7 @@
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "CH · semaine du 2026-11-23 : 62 matchs, gain 0.00365 ; depuis le début : 136 matchs, gain -0.01357 — depuis le 2026-11-12, erreur type 0.01544 : en place"
+   "raison": "CH · semaine du 2026-11-23 : 60 matchs, gain 0.00932 ; depuis le début : 133 matchs, gain -0.01115 — depuis le 2026-11-12, erreur type 0.01522 : en place"
   },
   "age|ATP": {
    "adopte": true,
@@ -732,7 +732,7 @@
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "CH · semaine du 2026-11-23 : 139 matchs, gain 0.00471 ; depuis le début : 379 matchs, gain -0.00031 — depuis le 2026-11-12, erreur type 0.0036 : en place"
+   "raison": "CH · semaine du 2026-11-23 : 138 matchs, gain 0.00507 ; depuis le début : 377 matchs, gain -0.00021 — depuis le 2026-11-12, erreur type 0.00362 : en place"
   },
   "favori_outsider|ATP": {
    "adopte": false,
@@ -778,7 +778,7 @@
   "favori_sous_estime|CH": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "CH · semaine du 2026-11-23 : 48 matchs, gain 0.00883 ; depuis le début : 116 matchs, gain 0.00508 — depuis le 2026-11-12, erreur type 0.00824 : en attente"
+   "raison": "CH · semaine du 2026-11-23 : 48 matchs, gain 0.00883 ; depuis le début : 115 matchs, gain 0.00397 — depuis le 2026-11-12, erreur type 0.00823 : en attente"
   },
   "tiebreak|ATP": {
    "adopte": false,
@@ -794,7 +794,7 @@
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "CH · semaine du 2026-11-23 : 318 matchs, gain -0.00597 ; depuis le début : 774 matchs, gain -0.00087 — depuis le 2026-11-12, erreur type 0.00204 : en place"
+   "raison": "CH · semaine du 2026-11-23 : 313 matchs, gain -0.00564 ; depuis le début : 765 matchs, gain -0.00069 — depuis le 2026-11-12, erreur type 0.00205 : en place"
   },
   "documentation_faible|ATP": {
    "adopte": false,
@@ -810,7 +810,7 @@
    "adopte": true,
    "direct": true,
    "stabilite": "en place",
-   "raison": "CH · semaine du 2026-11-23 : 121 matchs, gain 0.02658 ; depuis le début : 232 matchs, gain 0.01372 — depuis le 2026-11-12, erreur type 0.01474 : en place"
+   "raison": "CH · semaine du 2026-11-23 : 117 matchs, gain 0.02494 ; depuis le début : 226 matchs, gain 0.01156 — depuis le 2026-11-12, erreur type 0.01509 : en place"
   },
   "format_match|ATP": {
    "adopte": true,
@@ -890,7 +890,7 @@
   "favori_moins_doc_sous_500|CH": {
    "adopte": false,
    "stabilite": "en attente",
-   "raison": "CH · semaine du 2026-11-23 : 22 matchs, gain -0.00511 ; depuis le début : 22 matchs, gain -0.00511 — depuis le 2026-11-12, erreur type 0.02134 : en attente"
+   "raison": "CH · semaine du 2026-11-23 : 20 matchs, gain 0.00249 ; depuis le début : 20 matchs, gain 0.00249 — depuis le 2026-11-12, erreur type 0.02265 : en attente"
   },
   "favori_moins_doc_1500_3000|ATP": {
    "adopte": false,
