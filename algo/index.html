@@ -1300,7 +1300,7 @@ const T = {
   df_causes:'Ce qu’on retrouve dans les défaites', df_cause:'Cause', df_part:'Défaites', df_vict:'Victoires', df_causes_sous:'Part des défaites du favori où on la retrouve, et la même part quand il gagne : une cause aussi fréquente dans les victoires n’explique rien.',
   df_reperes:'Repères connus avant le match (tous les favoris)', df_reperes_sous:'Le % annoncé contre le % réellement gagné quand le repère est présent. Un écart ne devient une étude qu’à 1 000 matchs, jugé sur deux périodes.',
   df_matchs:'Matchs', df_annonce:'Annoncé', df_gagne:'Gagné', df_liste:'Les défaites, une par une', df_plus:'Voir plus',
-  df_ligne:(f,p,v,sc)=>`${f} (${p}) battu par ${v}, ${sc}`,
+  df_ligne:(f,p,v,sc,fe)=>`${f} (${p}) battu${fe?'e':''} par ${v}, ${sc}`,   // 737 : « battue » pour une joueuse
   df_c:{abandon:'Abandon ou match interrompu', plus_de_points:'Plus de points gagnés que l’adversaire', tie_breaks:'Tie-break perdu', balles_break:'Balles de break mal converties',
     service_favori:'Service du favori sous sa fourchette', adversaire_haut:'Adversaire au-dessus de sa fourchette', rien_d_anormal:'Rien d’anormal dans les chiffres',
     annonce_serre:'Annoncé serré (moins de 60 %)', favori_peu_documente:'Favori peu connu (moins de 30 matchs)', outsider_peu_documente:'Adversaire peu connu (moins de 30 matchs)',
@@ -1646,7 +1646,7 @@ const T = {
   qa_rep:(q,c)=>`<b>${q}</b> des simulations · cote juste ${c}`, qa_joueur:'Joueur', qa_n:'Nombre',
   s_titre:'Le bilan de la semaine', s_du:(a,b)=>`du ${a} au ${b} · tous les matchs ATP, WTA et Challenger`, s_circ:'Circuit',
   s_justes:'Bons vainqueurs', s_annonce:'Annoncé', s_tous:'Tous', s_fav70:n=>`Favoris annoncés à 70 % ou plus (${n} matchs)`,
-  s_fav70_v:(r,a)=>`ont gagné <b>${r}</b> · annoncé ${a}`, s_rates:'Plus gros ratés', s_rate:(m,f,p,sc)=>`${m} : ${f} annoncé à <b>${p} %</b>, battu ${sc}`,
+  s_fav70_v:(r,a)=>`ont gagné <b>${r}</b> · annoncé ${a}`, s_rates:'Plus gros ratés', s_rate:(m,f,p,sc,fe)=>`${m} : ${f} annoncé${fe?'e':''} à <b>${p} %</b>, battu${fe?'e':''} ${sc}`,
   s_exacts:n=>`Score exact = score n° 1 de l'algo : <b>${n}</b> match${n>1?'s':''}`, s_pied:'Rien n\'est trié : chaque match pronostiqué compte, gagné ou perdu · 100 % indépendant',
   b_titre:'Le bilan de l\'algo', b_ok:'Bon vainqueur', b_ko:'Raté', b_vainq:(x,q)=>`${x} gagne · l'algo lui donnait ${q}`,
   b_reel:'Score réel', b_video:'Scénario de la vidéo', b_exact:'score exact', b_sets:'Score en sets', b_sets_v:q=>`prévu à ${q}`,
@@ -1762,7 +1762,7 @@ const T = {
   df_causes:'What shows up in the defeats', df_cause:'Cause', df_part:'Defeats', df_vict:'Wins', df_causes_sous:'Share of the favourite’s defeats where it shows up, and the same share when it wins: a cause just as common in wins explains nothing.',
   df_reperes:'Pre-match markers (all favourites)', df_reperes_sous:'Published % against the % actually won when the marker is present. A gap only becomes a study at 1,000 matches, judged on two periods.',
   df_matchs:'Matches', df_annonce:'Published', df_gagne:'Won', df_liste:'The defeats, one by one', df_plus:'Show more',
-  df_ligne:(f,p,v,sc)=>`${f} (${p}) beaten by ${v}, ${sc}`,
+  df_ligne:(f,p,v,sc,fe)=>`${f} (${p}) beaten by ${v}, ${sc}`,
   df_c:{abandon:'Retirement or interrupted match', plus_de_points:'Won more points than the opponent', tie_breaks:'Tie-break lost', balles_break:'Break points poorly converted',
     service_favori:'Favourite’s serve below its range', adversaire_haut:'Opponent above its range', rien_d_anormal:'Nothing unusual in the numbers',
     annonce_serre:'Published as close (under 60%)', favori_peu_documente:'Little-known favourite (under 30 matches)', outsider_peu_documente:'Little-known opponent (under 30 matches)',
@@ -11147,7 +11147,7 @@ function modeSemaine(){
       <div class="bloc"><div class="sm"><span class="h">${esc(t('s_circ'))}</span><span class="h">${esc(t('s_justes'))}</span><span class="h">${esc(t('s_annonce'))}</span>
         ${ligne('ATP', C.ATP)}${ligne('WTA', C.WTA)}${ligne('Challenger', C.CH)}${ligne(t('s_tous'), S.tous)}</div></div>
       ${S.favoris_70 && S.favoris_70.matchs ? `<div class="bloc" style="margin-top:20px"><h2>${esc(t('s_fav70', S.favoris_70.matchs))}</h2><p class="liste">${t('s_fav70_v', pc(S.favoris_70.justes_pct), pc(S.favoris_70.annonce_pct))}</p></div>` : ''}
-      ${(S.pires_rates||[]).length ? `<div class="bloc" style="margin-top:20px"><h2>❌ ${esc(t('s_rates'))}</h2><ul class="liste">${S.pires_rates.map(x=>`<li>${t('s_rate', esc(x.match), esc(x.favori), x.p, esc(x.score||''))}</li>`).join('')}</ul></div>` : ''}
+      ${(S.pires_rates||[]).length ? `<div class="bloc" style="margin-top:20px"><h2>❌ ${esc(t('s_rates'))}</h2><ul class="liste">${S.pires_rates.map(x=>`<li>${t('s_rate', esc(x.match), esc(x.favori), x.p, esc(x.score||''), x.circuit==='WTA')}</li>`).join('')}</ul></div>` : ''}
       <div class="bloc" style="margin-top:20px"><p class="liste">🎯 ${t('s_exacts', S.scores_exacts || 0)}</p></div>
       <div class="pied" style="margin-top:auto">${esc(t('s_pied'))}</div>${SIGNE}</div>`;
     Promise.race([(document.fonts && document.fonts.ready) || Promise.resolve(), dort(3000)]).then(()=>{ window.__fini = true; });
@@ -11565,7 +11565,7 @@ function rendDefaites(){
   const item = m => {
     const p = Object.entries(m.pendant||{}).map(([k,d])=>`<li>${esc(Dd[k]?Dd[k](d):(C[k]||k))}</li>`).join('');
     const a = Object.entries(m.avant||{}).map(([k,d])=>`<li class="df-av">${esc(t('df_avant'))} — ${esc(Dd[k]?Dd[k](d):(C[k]||k))}</li>`).join('');
-    return `<li><span class="df-t">${esc(String(m.debut||'').slice(0,10))} · ${esc(m.tournoi||'')}</span><br>${esc(t('df_ligne', m.favori, pc0(m.p_favori), m.vainqueur, m.score||''))}<ul>${p}${a}</ul></li>`;
+    return `<li><span class="df-t">${esc(String(m.debut||'').slice(0,10))} · ${esc(m.tournoi||'')}</span><br>${esc(t('df_ligne', m.favori, pc0(m.p_favori), m.vainqueur, m.score||'', m.circuit==='WTA'))}<ul>${p}${a}</ul></li>`;
   };
   const L_ = X.matchs||[];
   el.innerHTML = `<div class="statut"><span>${esc(t('df_bilan', R.defaites, R.favoris, R.attendues))}</span></div><p class="cv-p">${parCirc}</p>

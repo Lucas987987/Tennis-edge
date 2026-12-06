@@ -29,6 +29,22 @@ MIN_MATCHS = 20
 TOP_N = 15
 MIN_SERIE, MIN_SERIE_COURS = 5, 3
 CIRCUITS = ('ATP', 'WTA', 'CH')
+
+
+def p_juge(m):
+    """737 : le % jugé, le même que le bilan de l'accueil (simulateur/vitrine.py, _juge) : dernier avant le match,
+    sinon premier ; à défaut l'ancien champ p_affiche (le premier)."""
+    for bloc in ('dernier', 'premier'):
+        b = m.get(bloc) or {}
+        for k in ('combinaison', 'simulation', 'stats'):
+            v = b.get(k)
+            if isinstance(v, dict) and v.get('p_home') is not None and v.get('vainqueur_juste') is not None:
+                return float(v['p_home'])
+    b = m.get('premier') or {}                           # résultat sans jugement détaillé : le premier, comme avant
+    for k in ('combinaison', 'simulation', 'stats'):
+        if isinstance(b.get(k), dict) and b[k].get('p_home') is not None:
+            return float(b[k]['p_home'])
+    return m.get('p_affiche')
 SOURCE = os.path.join('Tennis_Edge_Lab', 'live', 'pronostics_resultats.json')
 # Matchs dont le % publié venait d'une ERREUR DE DONNÉES de notre côté (corrigée depuis) : ils restent dans le bilan et
 # dans les séries (le pronostic a bien été publié), mais ne sont pas présentés comme l'« exploit » d'un joueur.
@@ -73,7 +89,7 @@ def matchs_publies(racine):
     groupes = {}
     for m in M:
         r = m.get('reel') or {}
-        p = m.get('p_affiche')
+        p = p_juge(m)                     # 737 : même % que le bilan de l'accueil (dernier avant le match)
         if r.get('gagnant') not in ('home', 'away') or r.get('interrompu') or p is None or m.get('circuit') not in CIRCUITS:
             continue
         if not m.get('home') or not m.get('away'):

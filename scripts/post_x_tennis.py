@@ -102,7 +102,8 @@ def post_bilan(plus, site, hier):
         fav = mv['home'] if fav_h else mv['away']
         pf = mv['p_home'] if fav_h else 1 - mv['p_home']
         juste = (mv['gagnant'] == 'home') == fav_h
-        offert = f"Match offert : {fav} favori à {pc(pf)}, " + ('gagné ✅' if juste else 'battu ❌ (surprise)') + '.'
+        e = 'e' if mv.get('circuit') == 'WTA' else ''      # 737
+        offert = f"Match offert : {fav} favori{e} à {pc(pf)}, " + (f'gagné{e} ✅' if juste else f'battu{e} ❌ (surprise)') + '.'
     surprise = plus_grosse_surprise(J)
     pied = ['', 'Chaque pronostic reste en ligne, ratés compris :', f'{SITE}/bilans']
     # 698 : la plus grosse surprise d'abord ; si le post dépasse 280 caractères, le match offert part, puis la surprise
@@ -123,7 +124,8 @@ def plus_grosse_surprise(J):
     if pf < SURPRISE_MIN:
         return None
     fav, vainq = (x['home'], x['away']) if x['p_home'] >= 0.5 else (x['away'], x['home'])
-    return f"Plus grosse surprise : {fav}, annoncé à {pc(pf)}, battu par {vainq} ❌"
+    e = 'e' if x.get('circuit') == 'WTA' else ''          # 737 : « annoncée, battue » pour une joueuse
+    return f"Plus grosse surprise : {fav}, annoncé{e} à {pc(pf)}, battu{e} par {vainq} ❌"
 
 
 def post_nerfs(racine, jour):
