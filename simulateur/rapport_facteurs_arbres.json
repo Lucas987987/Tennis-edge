@@ -1,0 +1,220 @@
+{
+ "genere_le": "2026-12-06T10:12:30+00:00",
+ "paquet": 724,
+ "regle": "Par circuit, référence = groupes gardés (721). Arbres communs ou propres au circuit retenus seulement s'ils gagnent ≥ 0,001 et ≥ 2 erreurs types sur le vainqueur, positivement en 2025 et en 2026.",
+ "circuits": {
+  "ATP": {
+   "matchs": {
+    "apprentissage": 7046,
+    "jugement": 7542
+   },
+   "groupes_gardes": [
+    "forme_fatigue",
+    "vitesse_court",
+    "points_importants",
+    "styles",
+    "contexte_tournoi",
+    "matchup",
+    "adversaires_communs",
+    "profil"
+   ],
+   "arbres_communs_contre_groupes": {
+    "V": {
+     "matchs": 7542,
+     "gain": -0.003383,
+     "erreur_type": 0.000801,
+     "erreurs_types": -4.22,
+     "par_annee": {
+      "2025": -0.003479,
+      "2026": -0.00329
+     }
+    },
+    "P": {
+     "matchs": 0,
+     "gain": null,
+     "erreur_type": null,
+     "erreurs_types": null,
+     "par_annee": {
+      "2025": null,
+      "2026": null
+     }
+    },
+    "brier": {
+     "reference": 0.21427,
+     "test": 0.21579
+    }
+   },
+   "arbres_propres_contre_groupes": {
+    "V": {
+     "matchs": 7542,
+     "gain": -0.002995,
+     "erreur_type": 0.000824,
+     "erreurs_types": -3.63,
+     "par_annee": {
+      "2025": -0.003359,
+      "2026": -0.002642
+     }
+    },
+    "P": {
+     "matchs": 0,
+     "gain": null,
+     "erreur_type": null,
+     "erreurs_types": null,
+     "par_annee": {
+      "2025": null,
+      "2026": null
+     }
+    },
+    "brier": {
+     "reference": 0.21427,
+     "test": 0.21561
+    }
+   },
+   "choix": "G"
+  },
+  "WTA": {
+   "matchs": {
+    "apprentissage": 7940,
+    "jugement": 10417
+   },
+   "groupes_gardes": [
+    "forme_fatigue",
+    "vitesse_court",
+    "points_importants",
+    "face_a_face",
+    "contexte_tournoi",
+    "blessure",
+    "voyage",
+    "matchup",
+    "adversaires_communs",
+    "profil"
+   ],
+   "arbres_communs_contre_groupes": {
+    "V": {
+     "matchs": 10417,
+     "gain": 0.002888,
+     "erreur_type": 0.000907,
+     "erreurs_types": 3.18,
+     "par_annee": {
+      "2025": 0.003613,
+      "2026": 0.00205
+     }
+    },
+    "P": {
+     "matchs": 0,
+     "gain": null,
+     "erreur_type": null,
+     "erreurs_types": null,
+     "par_annee": {
+      "2025": null,
+      "2026": null
+     }
+    },
+    "brier": {
+     "reference": 0.21125,
+     "test": 0.21004
+    }
+   },
+   "arbres_propres_contre_groupes": {
+    "V": {
+     "matchs": 10417,
+     "gain": 0.00336,
+     "erreur_type": 0.00087,
+     "erreurs_types": 3.86,
+     "par_annee": {
+      "2025": 0.004016,
+      "2026": 0.002603
+     }
+    },
+    "P": {
+     "matchs": 0,
+     "gain": null,
+     "erreur_type": null,
+     "erreurs_types": null,
+     "par_annee": {
+      "2025": null,
+      "2026": null
+     }
+    },
+    "brier": {
+     "reference": 0.21125,
+     "test": 0.20977
+    }
+   },
+   "choix": "AP"
+  },
+  "Challenger": {
+   "matchs": {
+    "apprentissage": 9684,
+    "jugement": 21541
+   },
+   "groupes_gardes": [
+    "forme_fatigue",
+    "vitesse_court",
+    "morphologie",
+    "points_importants",
+    "face_a_face",
+    "conditions",
+    "contexte_tournoi",
+    "voyage",
+    "matchup",
+    "dotation",
+    "adversaires_communs",
+    "profil"
+   ],
+   "arbres_communs_contre_groupes": {
+    "V": {
+     "matchs": 21541,
+     "gain": 0.007096,
+     "erreur_type": 0.000718,
+     "erreurs_types": 9.89,
+     "par_annee": {
+      "2025": 0.006015,
+      "2026": 0.008014
+     }
+    },
+    "P": {
+     "matchs": 0,
+     "gain": null,
+     "erreur_type": null,
+     "erreurs_types": null,
+     "par_annee": {
+      "2025": null,
+      "2026": null
+     }
+    },
+    "brier": {
+     "reference": 0.21983,
+     "test": 0.21648
+    }
+   },
+   "arbres_propres_contre_groupes": {
+    "V": {
+     "matchs": 21541,
+     "gain": 0.008188,
+     "erreur_type": 0.000808,
+     "erreurs_types": 10.13,
+     "par_annee": {
+      "2025": 0.006748,
+      "2026": 0.009412
+     }
+    },
+    "P": {
+     "matchs": 0,
+     "gain": null,
+     "erreur_type": null,
+     "erreurs_types": null,
+     "par_annee": {
+      "2025": null,
+      "2026": null
+     }
+    },
+    "brier": {
+     "reference": 0.21983,
+     "test": 0.21613
+    }
+   },
+   "choix": "AP"
+  }
+ }
+}

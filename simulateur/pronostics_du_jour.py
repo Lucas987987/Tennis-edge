@@ -799,6 +799,7 @@ def charger_facteurs(racine):
         if (not doc.get('adoptes') or not doc.get('coefs')) and not par_c:
             return None, None
         import facteurs as FA
+        doc['_arbres_circuits'] = FA.arbres_figes(os.path.join(racine, 'simulateur', 'facteurs_arbres_circuits.json'))  # 724
         with open(os.path.join(racine, 'simulateur', 'facteurs_contexte.json'), encoding='utf-8') as f:
             return doc, FA.Contexte(json.load(f))
     except (OSError, ValueError, ImportError):
@@ -1455,6 +1456,17 @@ def facteurs_en_place(circuit=None):
     b = (FACTEURS.get('par_circuit') or {}).get(circuit) or {}
     complet = bool((FACTEURS.get('coefs') or {}).get('_arbres_service'))
     circ_complet = (FACTEURS.get('modele_complet') or {}).get('circuits')
+    if b.get('liste_fixe') and 'groupes' in b:
+        # 06/12/2026 (paquet 724) : liste fixe du circuit (études 721 et 724) — ses groupes et SES coefficients (aces,
+        # balles de break, et service sauf si les arbres s'appliquent sur ce circuit) ; jamais les groupes communs
+        # 724 : arbres PROPRES au circuit (figés) s'ils restent en place ; jamais les arbres communs (pires sur l'ATP,
+        # moins bons que les propres sur la WTA et le Challenger)
+        adoptes, cb = list(b.get('adoptes') or []), dict(b.get('coefs') or {})
+        arb = (FACTEURS.get('_arbres_circuits') or {}).get(circuit)
+        if b.get('arbres_propres') and arb:
+            cb = {k: v for k, v in cb.items() if k != 'service'}
+            cb['_arbres_service'] = arb
+        return adoptes, cb
     if complet and circ_complet is not None and circuit not in circ_complet:
         # 03/12/2026 (paquet 673) : modèle complet retiré de CE circuit (jugé seul) → les facteurs de ce circuit seul,
         # ou aucun ; jamais la décision prise sur les trois circuits ensemble

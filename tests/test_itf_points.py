@@ -79,6 +79,8 @@ class Collecte(unittest.TestCase):
 
     def test_aucun_script_de_l_algo_ne_lit_ce_dossier(self):
         for p in glob.glob(os.path.join(RACINE, 'simulateur', '*.py')):
+            if os.path.basename(p).startswith('etude_'):     # 722 : l'étude prévue peut le lire ; l'algo, jamais
+                continue
             self.assertNotIn('itf_points', open(p, encoding='utf-8').read(), p)
 
     def test_workflow(self):

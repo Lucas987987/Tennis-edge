@@ -1,0 +1,71 @@
+{
+ "genere_le": "2026-12-06T08:36:15+00:00",
+ "paquet": 722,
+ "regle": "Challenger : z' = z + β·x, x = écart de domination en ITF (part des points gagnés moins l'attendu Elo, 365 jours, ≥ 3 matchs ITF relevés chacun). β appris sur 2026, jugé une fois sur le 1er semestre 2027 (pas de déroulé ITF en 2025 chez TennisApi). Retenu si ≥ 1 000 matchs jugés, gain ≥ 0,001, ≥ 2 erreurs types, même sens sur les deux périodes. Rien en production par ce paquet.",
+ "donnees": {
+  "releves_itf": 15174,
+  "releves_lies_a_l_elo": 15310,
+  "pente_finale": 0.227,
+  "matchs_challenger": 12320,
+  "dernier_jour": "2026-12-02"
+ },
+ "variantes": {
+  "V1_tous": {
+   "beta_appris_2026": -1.85,
+   "beta_reappris_2027": 0.0,
+   "couverture_jugee_pct": null,
+   "2026 (apprentissage)": {
+    "matchs": 3387,
+    "gain": 0.0002,
+    "erreur_type": 0.00034,
+    "erreurs_types": 0.58,
+    "brier_base": 0.20425,
+    "brier": 0.20416
+   },
+   "1er semestre 2027 (jugement)": {
+    "matchs": 0
+   },
+   "quart_le_plus_marque": {
+    "matchs": 0,
+    "plus_dominant_annonce_pct": null,
+    "plus_dominant_reel_pct": null
+   },
+   "retenu": false,
+   "raisons": [
+    "moins de 1 000 matchs jugés",
+    "gain sous 0,001",
+    "gain sous 2 erreurs types",
+    "pas le même sens sur les deux périodes"
+   ]
+  },
+  "V2_peu_connus": {
+   "beta_appris_2026": 7.313,
+   "beta_reappris_2027": 0.0,
+   "couverture_jugee_pct": null,
+   "2026 (apprentissage)": {
+    "matchs": 379,
+    "gain": 0.00362,
+    "erreur_type": 0.00423,
+    "erreurs_types": 0.86,
+    "brier_base": 0.16648,
+    "brier": 0.16531
+   },
+   "1er semestre 2027 (jugement)": {
+    "matchs": 0
+   },
+   "quart_le_plus_marque": {
+    "matchs": 0,
+    "plus_dominant_annonce_pct": null,
+    "plus_dominant_reel_pct": null
+   },
+   "retenu": false,
+   "raisons": [
+    "moins de 1 000 matchs jugés",
+    "gain sous 0,001",
+    "gain sous 2 erreurs types",
+    "pas le même sens sur les deux périodes"
+   ]
+  }
+ },
+ "en_production": false
+}
