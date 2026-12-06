@@ -2123,7 +2123,11 @@ function dtFmt(d, nom, o){ return isNaN(d) ? 'Invalid Date' : dfDe(nom, o).forma
 function fmt(n){ return nfDe(undefined).format(Number(n)); }
 function dec(x,d){ return nfDe(d).format(Number(x)); }
 function pc(x){ return L==='fr' ? dec(x,1)+' %' : dec(x,1)+'%'; }
-function pc0(p){ return L==='fr' ? Math.round(p*100)+' %' : Math.round(p*100)+'%'; }
+// 06/12/2026 (paquet 720) : arrondi « au pair » sur les demis (49,5 → 50, 50,5 → 50), pour que les deux % d'un match
+// fassent toujours 100 (Burel 50 % – Falei 51 % : p = 0,495 arrondi deux fois vers le haut).
+function r100(p){ const x = Math.round(p*1e8)/1e6, f = Math.floor(x);
+  return Math.abs(x-f-0.5) < 1e-6 ? (f % 2 === 0 ? f : f+1) : Math.round(x); }
+function pc0(p){ return L==='fr' ? r100(p)+' %' : r100(p)+'%'; }
 function odds(c){ return c ? dec(c,2) : '—'; }
 const utc = s => new Date(/Z|[+-]\d\d:?\d\d$/.test(s) ? s : s + 'Z');
 function dateLong(s){ return dtFmt(new Date(s+'T12:00:00Z'), 'long', {day:'numeric',month:'long',year:'numeric'}); }
@@ -3343,7 +3347,7 @@ function postX(m, court_){
     const fH = drapeau((m.pays||[])[0]), fA = drapeau((m.pays||[])[1]);
     const nH = n_ => (fH ? fH + ' ' : '') + n_, nA = n_ => n_ + (fA ? ' ' + fA : '');
     const fav = favH ? m.home : m.away, favC = favH ? H : A, outC = favH ? A : H, pf = Math.max(p, 1-p);
-    const pct = v => Math.round(v*100) + ' %', pct1 = v => (Math.round(v*1000)/10).toFixed(1).replace('.', ',') + ' %';
+    const pct = v => r100(v) + ' %', pct1 = v => (Math.round(v*1000)/10).toFixed(1).replace('.', ',') + ' %';
     const d1 = v => Number(v).toFixed(1).replace('.', ',');
     const circ = m.circuit === 'CH' ? 'Challenger' : m.circuit;
     const tag = m.circuit === 'CH' ? '#ATPChallenger' : '#' + m.circuit;
@@ -3443,7 +3447,7 @@ function postResultat(m, court_){
     const H = court(m.home), A = court(m.away), p = m.p_home;
     const fH = drapeau((m.pays||[])[0]), fA = drapeau((m.pays||[])[1]);
     const nH = n_ => (fH ? fH + ' ' : '') + n_, nA = n_ => n_ + (fA ? ' ' + fA : '');
-    const pct = v => Math.round(v*100) + ' %', pct1 = v => (Math.round(v*1000)/10).toFixed(1).replace('.', ',') + ' %';
+    const pct = v => r100(v) + ' %', pct1 = v => (Math.round(v*1000)/10).toFixed(1).replace('.', ',') + ' %';
     const d1 = v => Number(v).toFixed(1).replace('.', ',');
     const tag = m.circuit === 'CH' ? '#ATPChallenger' : '#' + m.circuit;
     const circ = m.circuit === 'CH' ? 'Challenger' : m.circuit;
@@ -3551,7 +3555,7 @@ function analyseComplete(m, court_){
     const nf = n.toLocaleString('fr-FR').replace(/ | /g,' ');
     const H = court(m.home), A = court(m.away), N = [H, A], p = m.p_home, favH = p >= .5, fi = favH ? 0 : 1;
     const fH = drapeau((m.pays||[])[0]), fA = drapeau((m.pays||[])[1]);
-    const pct = v => Math.round(v*100) + ' %', pct1 = v => (Math.round(v*1000)/10).toFixed(1).replace('.', ',') + ' %';
+    const pct = v => r100(v) + ' %', pct1 = v => (Math.round(v*1000)/10).toFixed(1).replace('.', ',') + ' %';
     const d1 = v => Number(v).toFixed(1).replace('.', ','), sg = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(Math.round(x));
     const tag = m.circuit === 'CH' ? '#ATPChallenger' : '#' + m.circuit;
     const date = utc(m.debut).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
