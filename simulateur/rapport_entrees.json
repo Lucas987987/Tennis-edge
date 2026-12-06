@@ -1,11 +1,11 @@
 {
- "genere_le": "2026-12-06T13:04:33Z",
- "pronostics_du": "2026-12-06T12:42:17Z",
+ "genere_le": "2026-12-06T13:44:58Z",
+ "pronostics_du": "2026-12-06T13:19:46Z",
  "statut": "ok",
- "matchs_pronostiques": 74,
+ "matchs_pronostiques": 72,
  "rejets_par_raison": {
   "doublon_meme_match": 3,
-  "surface_inconnue": 37
+  "surface_inconnue": 36
  },
  "rejets": [
   {
@@ -40,12 +40,6 @@
     "Kenta (2004) Miyoshi"
    ],
    "meme_classement": true
-  },
-  {
-   "home": "Johannes Ingildsen",
-   "away": "Rares Teodor Pieleanu",
-   "tournoi": "ATP Challenger Copenhagen",
-   "raison": "surface_inconnue"
   },
   {
    "home": "Oliver Bonding",
@@ -278,28 +272,9 @@
   "conflits": []
  },
  "sans_historique": {
-  "n": 2,
-  "suspects": [
-   {
-    "nom": "Nuno Paez",
-    "tournoi": "ATP Challenger Rio de Janeiro",
-    "meme_nom_de_famille": [
-     "Florencia Paez",
-     "Luciana Paez",
-     "Luis Garcia Paez"
-    ]
-   }
-  ],
+  "n": 1,
+  "suspects": [],
   "liste": [
-   {
-    "nom": "Nuno Paez",
-    "tournoi": "ATP Challenger Rio de Janeiro",
-    "meme_nom_de_famille": [
-     "Florencia Paez",
-     "Luciana Paez",
-     "Luis Garcia Paez"
-    ]
-   },
    {
     "nom": "Felipe Argolo",
     "tournoi": "ATP Challenger Rio de Janeiro",
@@ -308,14 +283,8 @@
   ]
  },
  "sans_programme": {
-  "n": 51,
+  "n": 50,
   "exemples": [
-   {
-    "debut": "2026-12-06T13:00",
-    "tournoi": "ATP Challenger Rio de Janeiro",
-    "home": "Joao Goncalves",
-    "away": "Breno Braga"
-   },
    {
     "debut": "2026-12-06T14:10",
     "tournoi": "ATP Challenger Rio de Janeiro",
@@ -429,6 +398,12 @@
     "tournoi": "ATP Challenger Trnava 2",
     "home": "Ivan Ivanov",
     "away": "Jack Loge"
+   },
+   {
+    "debut": "2026-12-07T09:00",
+    "tournoi": "ATP Challenger Trnava 2",
+    "home": "Filip Jeff Planinsek",
+    "away": "Daniel Siniakov"
    }
   ]
  },
@@ -557,14 +532,14 @@
   },
   {
    "jour": "2026-12-06",
-   "matchs": 74,
+   "matchs": 72,
    "rejets": {
     "doublon_meme_match": 3,
-    "surface_inconnue": 37
+    "surface_inconnue": 36
    },
-   "sans_historique": 2,
+   "sans_historique": 1,
    "deux_classements": 0,
-   "sans_programme": 51
+   "sans_programme": 50
   }
  ]
 }

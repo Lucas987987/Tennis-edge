@@ -538,6 +538,7 @@ def controle_parcours(p_home, c, h, a, tournoi, debut):
 
 BETA_ELO_SR = 0.284   # 04/11/2026 : poids de l'Elo service / retour (étude hors échantillon, dernière semaine apprise)
 FORME_SERVICE = None  # 29/10/2026 : service / retour du moment (forme_service.py), information + modèle fantôme
+RESIDUS_JOUEURS = None  # 06/12/2026 (paquet 727) : résidu par joueur contre la simulation (ATP), fantôme seul
 FORME_CRITERES = None  # 06/12/2026 (paquet 719) : forme dans le jeu, points gagnés au total (forme_criteres.py), fantôme seul
 PROGRAMME = {}        # 29/10/2026 : {(jour, clé, clé) triée: tour} — programme du jour relevé par feuilles_match.py
 
@@ -1202,6 +1203,24 @@ def controles_fmd_suivi(p_home, p_elo, c, h, a):
     return out
 
 
+def _residu_joueur_sur(p_home, c, h, a):
+    """06/12/2026 (paquet 727, étude 726) — fantôme « résidu par joueur » : ATP seul, β figé ; None sinon. Un joueur
+    absent du fichier compte pour 0 (comme dans l'étude) ; les deux absents : rien."""
+    R = RESIDUS_JOUEURS
+    if not R or p_home is None:
+        return None
+    b = (R.get('beta') or {}).get(c)
+    T = (R.get('circuits') or {}).get(c)
+    if not b or not T or (h not in T and a not in T):
+        return None
+    x = float(T.get(h, 0.0)) - float(T.get(a, 0.0))
+    if abs(x) < 1e-9:
+        return None
+    p = min(max(float(p_home), 1e-6), 1 - 1e-6)
+    d = b * x
+    return {'p_home': round(1 / (1 + math.exp(-(math.log(p / (1 - p)) + d))), 4), 'x': round(x, 5), 'decalage': round(d, 4)}
+
+
 def _forme_criteres_sur(p_home, c, h, a):
     """06/12/2026 (paquet 719, étude 718) — fantôme « forme dans le jeu » : ATP et WTA, β figés ; None sinon."""
     if FORME_CRITERES is None:
@@ -1263,7 +1282,7 @@ def controle_qualifs_gc(p_home, p_elo, c, tournoi, tour):
 
 def signaux_du_match(c, p_base, fsv_ctl, ent_ctl, srv_ctl, sr_ctl, cs_ctl=None, ra_ctl=None, age_ctl=None, role_ctl=None,
                      pt_ctl=None, fse_ctl=None, doc_ctl=None, fmt_ctl=None, gc_ctl=None, qgc_ctl=None, fmd_ctl=None,
-                     fmd_suivi=None, ms_ctl=None, fcr_ctl=None):
+                     fmd_suivi=None, ms_ctl=None, fcr_ctl=None, rj_ctl=None):
     """04/11/2026 — décalages (logit) des signaux ADOPTÉS SUR CE CIRCUIT (fantomes_circuits.py) ; {signal: décalage}."""
     if not SIGNAUX_CIRCUIT or p_base is None:
         return {}
@@ -1280,7 +1299,8 @@ def signaux_du_match(c, p_base, fsv_ctl, ent_ctl, srv_ctl, sr_ctl, cs_ctl=None, 
             'qualifs_grand_chelem': (qgc_ctl or {}).get('decalage'),
             'favori_moins_documente': (fmd_ctl or {}).get('decalage'),
             'masters_1000': (ms_ctl or {}).get('decalage'),          # 03/12/2026 (paquet 665)
-            'forme_criteres': (fcr_ctl or {}).get('decalage')}       # 06/12/2026 (paquet 719)
+            'forme_criteres': (fcr_ctl or {}).get('decalage'),       # 06/12/2026 (paquet 719)
+            'residu_joueur': (rj_ctl or {}).get('decalage')}         # 06/12/2026 (paquet 727)
     for sg, f in (fmd_suivi or {}).items():
         cand[sg] = (f or {}).get('decalage')
     return {k: v for k, v in cand.items() if v and c in (SIGNAUX_CIRCUIT.get(k) or [])}
@@ -1886,6 +1906,12 @@ def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
         fiches_ = FE.lire(racine)
     except Exception:  # noqa: BLE001
         fiches_ = None
+    global RESIDUS_JOUEURS
+    try:                            # 06/12/2026 (paquet 727) : résidus par joueur (fantôme ATP), calculés le lundi
+        with open(os.path.join(racine, 'simulateur', 'residus_joueurs.json'), encoding='utf-8') as f_:
+            RESIDUS_JOUEURS = json.load(f_)
+    except (OSError, ValueError):
+        RESIDUS_JOUEURS = None
     global FORME_CRITERES
     try:                            # 06/12/2026 (paquet 719) : forme dans le jeu (nos feuilles, fantôme seul)
         import forme_criteres as FCR
@@ -2087,7 +2113,8 @@ def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
                                        controle_favori_moins_doc(p_base, stats['p_home'], c, h, a),
                                        fmd_suivi=controles_fmd_suivi(p_base, stats['p_home'], c, h, a),
                                        ms_ctl=controle_masters_1000(p_base, stats['p_home'], c, x['tournoi'], tour_),
-                                       fcr_ctl=_forme_criteres_sur(p_base, c, h, a))
+                                       fcr_ctl=_forme_criteres_sur(p_base, c, h, a),
+                                       rj_ctl=_residu_joueur_sur(p_base, c, h, a))
                 adoptes_ici = tuple(k for k, v in SIGNAUX_CIRCUIT.items() if c in (v or []))
                 so_ = signaux_outsiders(c, p_base, h, a, x['tournoi'], x['debut'])      # paquet 274
                 if so_:
@@ -2159,7 +2186,7 @@ def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
                     'entree': entree_du_match(h, a, x['debut']),
                     'tour': tour_du_match(h, a, x['debut']),     # 05/11/2026 : tour du tableau (critère de fragilité)
                     'en_salle': salle_du_match(h, a, x['debut']),   # 12/11/2026 : pour les statistiques annoncées
-                    'controle': _avec_cle(_avec_fmd_suivi(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_serveuses(
+                    'controle': _avec_cle(_avec_cle(_avec_fmd_suivi(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_cle(_avec_serveuses(
                         _avec_entree(_avec_service(_avec_forme(controle_fantome(elo, elo_ref, ref_etat, etat, h, a, c, s,
                                                                                 elo_fem, fem_etat), forme_ctl),
                                                    None if 'forme_service' in adoptes_ici else fsv_ctl),
@@ -2197,7 +2224,9 @@ def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
                         controles_fmd_suivi((combinaison or {}).get('p_home'), (combinaison or {}).get('p_elo'), c, h, a),
                         adoptes_ici),
                         'forme_criteres', None if 'forme_criteres' in adoptes_ici else       # 06/12/2026 (paquet 719)
-                        _forme_criteres_sur((combinaison or {}).get('p_home'), c, h, a))})
+                        _forme_criteres_sur((combinaison or {}).get('p_home'), c, h, a)),
+                        'residu_joueur', None if 'residu_joueur' in adoptes_ici else         # 06/12/2026 (paquet 727)
+                        _residu_joueur_sur((combinaison or {}).get('p_home'), c, h, a))})
     doc = {'genere_le': maintenant.isoformat(timespec='seconds') + 'Z', 'elo_au': etat.get('dernier_match'),
             'horizon_h': HORIZON_H, 'sigma': SIGMA, 'simulations': SIMULATIONS if PR is not None else 0,
             'qualite_horodatages': couverture_horodatages,
