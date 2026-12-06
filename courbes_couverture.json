@@ -1,25 +1,25 @@
 {
- "ecrit_le": "2026-12-05T04:44:30",
- "demandes": 2500,
- "courbes": 2045,
- "book_ne_cote_pas": 455,
- "paires_en_attente": 5534,
- "arret": "plafond du run (2500)",
+ "ecrit_le": "2026-12-06T04:18:44",
+ "demandes": 1,
+ "courbes": 1,
+ "book_ne_cote_pas": 0,
+ "paires_en_attente": 5856,
+ "arret": "quota : 10856 restants, réservés au reste du projet (687/jour jusqu'au renouvellement)",
  "quota": {
   "limit": 50000,
-  "remaining": 11321,
-  "reset_s": 1314764
+  "remaining": 10856,
+  "reset_s": 1238944
  },
- "capture_reservee_par_jour": 600,
- "conso_mesuree_par_jour": 361,
+ "capture_reservee_par_jour": 687,
+ "conso_mesuree_par_jour": 529,
  "quota_fin": {
-  "remaining": 11321,
-  "a": "2026-12-05T07:15:08"
+  "remaining": 10856,
+  "a": "2026-12-06T04:18:48"
  },
  "appris_ne_cote_jamais": [
   "pmu|Challenger",
   "unibet.fr|Challenger",
   "winamax.fr|Challenger"
  ],
- "plus_ancien_en_attente": "2026-11-22T20:40:00"
+ "plus_ancien_en_attente": "2026-12-05T09:00:00"
 }
