@@ -358,8 +358,14 @@ def date_txt(iso, L='fr'):
     return f"{d.day} {m} {d.year}" if L == 'fr' else f"{m} {d.day}, {d.year}"
 
 
+def r100(x):
+    """06/12/2026 (paquet 720) : % entier, demis arrondis au pair après avoir effacé le bruit des flottants — les deux
+    % d'un match font toujours 100 (49,5 → 50 et 50,5 → 50)."""
+    return int(round(round(100 * x, 6)))
+
+
 def pc(x, L='fr'):
-    return f"{100 * x:.0f} %" if L == 'fr' else f"{100 * x:.0f}%"
+    return f"{r100(x)} %" if L == 'fr' else f"{r100(x)}%"
 
 
 def p_annonce(m):
@@ -1221,7 +1227,8 @@ def bloc_cles(m, S, L, profils=None, rangs=None):
 VENIR_PLUS_JS = (
     "(function(){var z=document.querySelector('.panel.venir[data-uid]');if(!z||!window.fetch)return;var u=z.getAttribute('data-uid'),fr=document.documentElement.lang!=='en';"
     "function e(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];});}"
-    "function pc(v){return Math.round(100*v)+(fr?' %':'%');}"
+    "function pc(v){var x=Math.round(v*1e8)/1e6,f=Math.floor(x);"  # 720 : demis au pair, les deux % font 100
+    "var r=Math.abs(x-f-0.5)<1e-6?(f%2===0?f:f+1):Math.round(x);return r+(fr?' %':'%');}"
     "var P=document.querySelector('.panel.prono[data-uid]');"
     # 697 : un compte confirmé (X-Acces compte) voit le % dans le panneau du pronostic ; un abonné Plus, en plus, le calcul
     "fetch('/site.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){var x=r.ok&&r.headers.get('X-Acces');if(x!=='plus'&&x!=='compte')throw 0;return r.json().then(function(d){return [x,d];});}).then(function(R){var d=R[1];"
