@@ -366,6 +366,10 @@ def bilan_match(uid, f, reel, duree_reelle=None):
     if msm.get('p_home') is not None and isinstance(p, (int, float)):
         # 03/12/2026 (paquet 665) : affiché contre le même avec la correction Masters 1000 (si elle n'est pas appliquée)
         E['fantome_masters_1000'] = {'ll_elo': lp_(p), 'll_reference': lp_(msm['p_home'])}
+    fcr = ct.get('forme_criteres') or {}
+    if fcr.get('p_home') is not None and isinstance(p, (int, float)):
+        # 06/12/2026 (paquet 719) : affiché contre le même avec la forme dans le jeu (tant qu'elle n'est pas appliquée)
+        E['fantome_forme_criteres'] = {'ll_elo': lp_(p), 'll_reference': lp_(fcr['p_home'])}
     qgc = ct.get('qualifs_grand_chelem') or {}
     if qgc.get('p_home') is not None and isinstance(p, (int, float)):
         # 11/11/2026 (paquet 232) : pronostic affiché contre le même avec la pente des qualifications de Grand Chelem
@@ -653,7 +657,8 @@ def analyser(B):
                       'fantome_changement_surface', 'fantome_retour_absence', 'fantome_age',
                       'fantome_favori_outsider', 'fantome_favori_sous_estime', 'fantome_tiebreak',
                       'fantome_documentation_faible', 'fantome_format_match', 'fantome_grand_chelem',
-                      'fantome_qualifs_grand_chelem', 'fantome_favori_moins_documente') + tuple('fantome_' + k for k in FMD_SUIVIS):
+                      'fantome_qualifs_grand_chelem', 'fantome_favori_moins_documente', 'fantome_masters_1000',
+                      'fantome_forme_criteres') + tuple('fantome_' + k for k in FMD_SUIVIS):
             fa = [e[cle_f] for e in E if cle_f in e]
             if fa:
                 a_, b_ = _moy([x['ll_elo'] for x in fa]), _moy([x['ll_reference'] for x in fa])

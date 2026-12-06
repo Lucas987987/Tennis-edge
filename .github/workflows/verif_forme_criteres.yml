@@ -1,0 +1,65 @@
+name: Vérification - forme dans le jeu sur 2026 (paquet 719)
+
+# 06/12/2026 — paquet 719. Rejoue la forme « points gagnés au total » (simulateur/forme_criteres.py, mêmes sources que
+# le pronostic : archive puis nos feuilles) et applique ses β figés au % réellement affiché depuis le 27/07/2026.
+# Règle dans l'en-tête de simulateur/forme_criteres.py. Écrit simulateur/rapport_forme_criteres_2026.json (comptes
+# seulement). 0 requête d'API. Rien n'entre dans le %. Lancement à la main.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: simulateur
+  cancel-in-progress: false
+
+jobs:
+  verif:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            /simulateur/
+            /feuilles/
+            /feuilles_points/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Archive Sackmann (fichiers de matchs seulement)
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/Aneeshers/tennis-sackmann-archive.git /tmp/sackmann
+          cd /tmp/sackmann
+          git sparse-checkout set --no-cone 'atp_matches_20*.csv' 'atp_matches_qual_chall_20*.csv' 'wta_matches_20*.csv' 'wta_matches_qual_itf_20*.csv'
+      - name: Rejouer 2026 avec le % affiché comme base
+        run: |
+          set -euo pipefail
+          python simulateur/forme_criteres.py --verifier . | tee /tmp/verif.log
+          cp simulateur/rapport_forme_criteres_2026.json /tmp/rapport.json
+          echo '### Forme dans le jeu — vérification 2026 (paquet 719)' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/verif.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier le rapport
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            cp /tmp/rapport.json simulateur/rapport_forme_criteres_2026.json
+            git add -- simulateur/rapport_forme_criteres_2026.json
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Vérification 719 : forme dans le jeu sur 2026'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
+          echo '::error::Push impossible après 6 essais'; exit 1
