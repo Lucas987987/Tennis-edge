@@ -30,6 +30,8 @@ class Voyage(unittest.TestCase):
 class ParCircuit(unittest.TestCase):
     def test_regle(self):
         vieux = FA.juger_groupe, FA.apprendre, FA.SORTIE
+        fixes = FA.FIXES_PAR_CIRCUIT                       # 06/12/2026 (paquet 724) : la règle d'avant, sans listes fixes
+        FA.FIXES_PAR_CIRCUIT = {}
         import stabilite as ST
         vst = ST.lire, ST.ecrire, ST.decider
         try:
@@ -53,6 +55,7 @@ class ParCircuit(unittest.TestCase):
             self.assertEqual(etat['facteur:forme_fatigue:CH']['adopte'], False)
         finally:
             FA.juger_groupe, FA.apprendre, FA.SORTIE = vieux
+            FA.FIXES_PAR_CIRCUIT = fixes
             ST.lire, ST.ecrire, ST.decider = vst
 
     def test_application(self):
