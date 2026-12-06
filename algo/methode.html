@@ -33,6 +33,11 @@ body{margin:0;background:linear-gradient(180deg,var(--bg2),var(--bg) 420px) var(
 h1{font-family:var(--disp);font-weight:400;font-size:clamp(1.7rem,6vw,2.5rem);line-height:1.15;margin:0 0 12px}
 h1 em{font-style:normal;color:var(--p1)}
 .chapo{color:var(--dim);font-size:1.08rem;margin:0 0 28px}
+.tuto{margin:0 0 26px}.tuto h2{font-family:var(--cond);font-size:1.35rem;margin:0 0 4px}.tuto p{margin:0 0 12px;color:var(--dim)}
+.tuto-cadre{position:relative;display:block;width:min(100%,320px);aspect-ratio:9/16;margin:0 auto;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#000;padding:0;cursor:pointer}
+.tuto-cadre img{width:100%;height:100%;object-fit:cover;display:block}
+.tuto-cadre .lecture{position:absolute;left:50%;top:84%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--p1);color:#0b0b1e;font-size:1.5rem;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.tuto-cadre iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .etape{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 18px 16px 64px;margin:0 0 14px}
 .etape .n{position:absolute;left:16px;top:16px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:var(--disp);font-size:.95rem;background:var(--bg);border:2px solid var(--p1);color:var(--p1)}
 .etape:nth-of-type(2n) .n{border-color:var(--p2);color:var(--p2)}
@@ -104,6 +109,7 @@ const T = {
   titre: 'Comment ça marche — Game Set Algo', retour: '← Les matchs du jour',
   h1: 'Comment l’algo calcule <em>ses %</em>',
   chapo: 'Pas de boule de cristal : deux modèles appris sur des dizaines de milliers de matchs passés, une simulation de chaque match point par point, et un bilan public de tout ce qui a été annoncé.',
+  vd_id: '3zk8tEEO6-A', vd_img: 'video_tuto.jpg', vd_t: 'Comment utiliser le site', vd_p: 'La visite guidée en 1 minute : le match du jour, la fiche d’un match, les clés du match, les tops et l’Arena.', vd_lire: 'Lire la vidéo',
   etapes: [
    ['Les données', 'Tous les matchs joués sur les circuits ATP, WTA et Challenger, avec la surface, le tournoi et le score. Pour chaque joueur : ses points gagnés au service et au retour, corrigés du niveau des adversaires qu’il a rencontrés.'],
    ['Deux façons de mesurer le niveau', 'Un classement Elo par surface : battre un joueur fort rapporte plus que battre un joueur faible, et la terre battue, le dur et le gazon ont chacun leur note. À côté, un modèle service-retour : à quelle fréquence chacun gagne ses points quand il sert et quand il retourne.'],
@@ -145,6 +151,7 @@ const T = {
   titre: 'How it works — Game Set Algo', retour: '← Today’s matches',
   h1: 'How the algorithm gets <em>its %</em>',
   chapo: 'No crystal ball: two models trained on tens of thousands of past matches, a point-by-point simulation of every match, and a public record of everything ever published.',
+  vd_id: 'n0DGvmrgyaQ', vd_img: 'video_tuto_en.jpg', vd_t: 'How to use the site', vd_p: 'The 1-minute guided tour: the match of the day, a match page, the keys to the match, the season leaders and the Arena.', vd_lire: 'Play the video',
   etapes: [
    ['The data', 'Every match on the ATP, WTA and Challenger tours, with surface, event and score. For each player: points won on serve and on return, adjusted for the level of the opponents faced.'],
    ['Two ways to measure level', 'A surface-specific Elo rating: beating a strong player earns more than beating a weak one, and clay, hard and grass each get their own rating. Alongside it, a serve–return model: how often each player wins points when serving and when returning.'],
@@ -186,11 +193,20 @@ document.title = T.titre;
 document.getElementById('page').innerHTML = `
  <div class="haut"><a class="marque" href="${acc}">GAME SET <b>ALGO</b></a><a class="retour" href="${acc}">${T.retour}</a></div>
  <h1>${T.h1}</h1><p class="chapo">${T.chapo}</p>
+ ${T.vd_id ? `<section class="tuto" id="tuto"><h2>${T.vd_t}</h2><p>${T.vd_p}</p><button type="button" class="tuto-cadre" id="tuto-cadre" aria-label="${T.vd_lire}"><img src="${T.vd_img}" alt="" width="360" height="640" loading="lazy"><span class="lecture" aria-hidden="true">▶</span></button></section>` : ''}
  ${T.etapes.map((e, i) => `<section class="etape"><span class="n">${i + 1}</span><h2>${e[0]}</h2><p>${e[1]}</p></section>`).join('')}
  <h3 id="fiables">${T.bilan_t}</h3><div id="bilan"><p class="dim">${T.vide}</p></div>
  <h3>${T.non_t}</h3><ul class="non">${T.non.map(x => `<li>${x}</li>`).join('')}</ul>
  <a class="cta" href="${acc}">${T.cta} →</a>
  <footer><p class="reseaux-txt"><a href="https://x.com/GameSetAlgo" target="_blank" rel="noopener me">X @GameSetAlgo</a> · <a href="https://www.youtube.com/@GameSetAlgo" target="_blank" rel="noopener me">YouTube</a> · <a href="https://www.instagram.com/gamesetalgo/" target="_blank" rel="noopener me">Instagram</a></p><p>${T.jeu}</p><p><a href="apropos.html${L === 'en' ? '?lang=en' : ''}">${T.liens[3]}</a> · <a href="${acc}#mentions">${T.liens[0]}</a> · <a href="${acc}#confidentialite">${T.liens[1]}</a> · <a href="${acc}#cgu">${T.liens[2]}</a></p></footer>`;
+// 730 : le lecteur YouTube (sans cookies) ne se charge qu'au toucher ; référent obligatoire côté YouTube (erreur 153 sinon)
+(function(){ const b = document.getElementById('tuto-cadre'); if (!b) return;
+  b.addEventListener('click', () => {
+    const f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + T.vd_id + '?autoplay=1&playsinline=1&rel=0';
+    f.title = T.vd_t; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    const d = document.createElement('div'); d.className = 'tuto-cadre'; d.appendChild(f); b.replaceWith(d); }); })();
 function grapheCalib(cal){
   // points (annoncé, réel) des tranches d'au moins 30 matchs ; aire du point ∝ nombre de matchs
   const P = (cal || []).filter(c => c.n >= 30), W = 320, m = 40, k = (W - m - 12) / 100;
