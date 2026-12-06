@@ -33,6 +33,11 @@ du % réellement affiché (simulateur/pronostics_hors_echantillon.jsonl.gz, depu
 appris sur 2023–2024 au logit du % affiché : COHÉRENT si gain > 0 et β réappris sur ces matchs > 0 ; CONTRAIRE si gain
 < −2 erreurs types ; sinon NON CONCLUANT. Rien n'est décidé sur cette vérification (quatre mois).
 
+FANTÔME ATP (paquet 727, décision de Lucas du 06/12/2026) : `--exporter` refait les lignes et écrit
+simulateur/residus_joueurs.json (résidu V1 de chaque joueur ATP au jour du calcul, β figé de l'étude), relu par
+pronostics_du_jour pour un % « avec le résidu » jamais affiché, jugé après chaque match (fantomes_circuits).
+Relancé chaque lundi par le workflow « Pronostic ».
+
 Rapport public : simulateur/rapport_residu_joueur.json (comptes et moyennes, aucun nom).
 Usage : python simulateur/etude_residu_joueur.py /tmp/sackmann . /tmp/mcp
 """
@@ -52,6 +57,8 @@ K_RES, FENETRE_J = 20.0, 365
 MIN_JUGES, MARGE, MIN_ET = 1000, 0.001, 2.0
 VARIANTES = ('V1_toute_histoire', 'V2_365_jours')
 SORTIE = os.path.join(ICI, 'rapport_residu_joueur.json')
+EXPORT = os.path.join(ICI, 'residus_joueurs.json')
+BETA_FANTOME = {'ATP': 1.894}            # V1, appris sur 2023–2024 (rapport_residu_joueur.json), figé — paquet 727
 
 
 def _sg(z):
@@ -80,6 +87,17 @@ class Residus:
     def ajouter(self, j, jour, r):
         self.h[j].append((jour, r))
         self.s[j] += r
+
+
+def etat_final(rows, c, v='V1_toute_histoire'):
+    """{joueur: résidu rappelé vers 0} du circuit c, avec TOUS les matchs des lignes (pour les pronostics à venir)."""
+    R = Residus(None if v == 'V1_toute_histoire' else FENETRE_J)
+    fin = max((r['jour'] for r in rows if r['c'] == c), default=None)
+    for r in rows:
+        if r['c'] == c:
+            R.ajouter(r['g'], r['jour'], 1 - r['pv'])
+            R.ajouter(r['p'], r['jour'], -(1 - r['pv']))
+    return {j: round(R.indice(j, fin), 6) for j in R.h} if fin else {}
 
 
 def lignes_residus(rows):
@@ -204,7 +222,7 @@ def main(argv):
     import facteurs as F
     lignes = EFC.lignes_feuilles(F, archive, racine, mcp)
     rows = []
-    for c in EFC.CIRCUITS:
+    for c in (tuple(BETA_FANTOME) if '--exporter' in argv else EFC.CIRCUITS):
         T = [x for x in lignes if x['circuit'] == c]
         A = [x for x in T if x['jour'] < EFC.COUPURE]
         coefs = F.apprendre(A, F.FIXES_PAR_CIRCUIT[c]) if A else {}
@@ -214,6 +232,14 @@ def main(argv):
                          'pv': min(max(F.victoire_ligne(x, coefs), 1e-6), 1 - 1e-6)})
         print(f"{EFC.NOM[c]} : {len(T)} matchs simulés", flush=True)
     rows.sort(key=lambda r: r['jour'])
+    if '--exporter' in argv:
+        doc = {'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'paquet': 727,
+               'beta': BETA_FANTOME, 'k': K_RES,
+               'circuits': {c: etat_final(rows, c) for c in BETA_FANTOME}}
+        with open(EXPORT, 'w', encoding='utf-8') as f:
+            json.dump(doc, f, ensure_ascii=False, separators=(',', ':'))
+        print('résidus exportés :', {c: len(v) for c, v in doc['circuits'].items()})
+        return 0
     lignes_residus(rows)
     res = {EFC.NOM[c]: {v: juger(rows, c, v) for v in VARIANTES} for c in EFC.CIRCUITS}
     for c, V in res.items():
