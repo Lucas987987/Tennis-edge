@@ -104,7 +104,7 @@ T = {
                    'erreurs comprises.',
         bilan_h1='Bilan de la semaine {w} ({y})', bilan_sub='Du {d1} au {d2}', en_cours=' — semaine en cours',
         par_circuit='Par circuit', surprises='Les plus grosses surprises', aucune_surprise="Aucun favori à 75 % ou plus n'a perdu.",
-        matchs_semaine='Les matchs de la semaine', fav_bat='{f} annoncé à {p}, battu par {w}',
+        matchs_semaine='Les matchs de la semaine', fav_bat='{f} annoncé à {p}, battu par {w}', fav_bat_f='{f} annoncée à {p}, battue par {w}',
         titre_matchs="Matchs de tennis analysés par l'algorithme : % annoncé et résultats | Game Set Algo",
         desc_matchs="Tous les matchs de tennis ATP, WTA et Challenger analysés par Game Set Algo : le % de victoire annoncé avant "
                     "le match, le résultat et les statistiques réelles contre prévues.",
@@ -163,7 +163,7 @@ T = {
         desc_bilan='Week {w} ({y}): {n} tennis matches analysed by Game Set Algo, {p} of winners found. Every miss included.',
         bilan_h1='Week {w} ({y}) record', bilan_sub='{d1} to {d2}', en_cours=' — current week',
         par_circuit='By tour', surprises='Biggest upsets', aucune_surprise='No favourite at 75% or more lost.',
-        matchs_semaine="This week's matches", fav_bat='{f} given {p}, beaten by {w}',
+        matchs_semaine="This week's matches", fav_bat='{f} given {p}, beaten by {w}', fav_bat_f='{f} given {p}, beaten by {w}',
         titre_matchs='Tennis matches analysed by the algorithm: win % and results | Game Set Algo',
         desc_matchs='Every ATP, WTA and Challenger match analysed by Game Set Algo: the win % given before the match, the result '
                     'and actual vs expected stats.',
@@ -369,11 +369,23 @@ def pc(x, L='fr'):
 
 
 def p_annonce(m):
-    pr = m.get('premier') or {}
+    """737 : le % jugé est le même partout que dans le bilan de l'accueil (simulateur/vitrine.py, _juge) : le dernier
+    pronostic avant le match, sinon le premier. Avant : le premier seulement, d'où des % différents d'une page à l'autre."""
+    for bloc in ('dernier', 'premier'):
+        pr = m.get(bloc) or {}
+        for k in ('combinaison', 'simulation', 'stats'):
+            if isinstance(pr.get(k), dict) and pr[k].get('p_home') is not None and pr[k].get('vainqueur_juste') is not None:
+                return float(pr[k]['p_home'])
+    pr = m.get('premier') or {}                          # résultat sans jugement détaillé : le premier, comme avant
     for k in ('combinaison', 'simulation', 'stats'):
         if isinstance(pr.get(k), dict) and pr[k].get('p_home') is not None:
             return float(pr[k]['p_home'])
     return float(m['p_affiche']) if m.get('p_affiche') is not None else None
+
+
+def feminin(m):
+    """737 : « battue », « annoncée » pour une joueuse (circuit WTA)."""
+    return (m or {}).get('circuit') == 'WTA'
 
 
 # 29/11/2026 (paquet 574, Lucas) — l'année de naissance que la source ajoute parfois au nom (« Bruno (2002) Oliveira »)
@@ -2605,7 +2617,7 @@ ST = {
            'fav70': 'favoris à 70 % ou plus gagnants', 'par_circuit': 'Par circuit', 'par_mois': 'Mois par mois',
            'th': ('', 'Matchs', 'Vainqueurs trouvés', 'Brier'), 'calib': "L'algo tient-il ses % ?",
            'calib_lien': 'Le détail, tranche par tranche →', 'erreurs': 'Les plus grosses erreurs, assumées',
-           'erreur': "{f} annoncé à {p}, battu par {w}", 'mieux': "Les joueurs que l'algo lit le mieux",
+           "erreur": "{f} annoncé à {p}, battu par {w}", 'erreur_f': "{f} annoncée à {p}, battue par {w}", 'mieux': "Les joueurs que l'algo lit le mieux",
            'moins': "Ceux qu'il lit le moins bien", 'joueur_l': '{k} sur {n} matchs bien vus ({p})',
            'joueurs_aide': "Au moins {m} matchs publiés. « Bien vu » : l'algo avait donné le vainqueur favori.",
            'cta': 'Créer un compte gratuit · le % de chaque match', 'suivre': 'Suivre la saison 2027 dès janvier'},
@@ -2618,7 +2630,7 @@ ST = {
            'fav70': 'favourites at 70% or more who won', 'par_circuit': 'By tour', 'par_mois': 'Month by month',
            'th': ('', 'Matches', 'Winners called', 'Brier'), 'calib': 'Does the algo keep its %?',
            'calib_lien': 'Band-by-band detail →', 'erreurs': 'The biggest misses, owned',
-           'erreur': '{f} rated {p}, beaten by {w}', 'mieux': 'Players the algo reads best',
+           'erreur': '{f} rated {p}, beaten by {w}', 'erreur_f': '{f} rated {p}, beaten by {w}', 'mieux': 'Players the algo reads best',
            'moins': 'Players it reads worst', 'joueur_l': '{k} of {n} matches called right ({p})',
            'joueurs_aide': 'At least {m} published matches. "Called right": the algo had the winner as favourite.',
            'cta': 'Create a free account · the % of every match', 'suivre': 'Follow the 2027 season from January'},
@@ -2677,7 +2689,7 @@ def page_saison(S, L):
     rm = ''.join(f'<tr><td>{e(MOIS_TXT[L][int(mo[5:7]) - 1])} {mo[:4]}</td><td>{b_}</td><td><b>{e(pc(a_ / b_, L))}</b></td>'
                  f'<td>{e(_dec_saison(br, L))}</td></tr>' for mo, (a_, b_), br in x['mois'] if b_)
     tab = lambda r: f'<div class="panel gc-sim calib"><div class="gc-sim-t"><table><thead><tr>{th}</tr></thead><tbody>{r}</tbody></table></div></div>'  # noqa: E731
-    err = ''.join(f'<li><a href="{pre(L)}/match/{m["uid"]}">{e(B["erreur"].format(f=favori(m)[0], p=pc(favori(m)[1], L), w=vainqueur(m)))}</a>'
+    err = ''.join(f'<li><a href="{pre(L)}/match/{m["uid"]}">{e(B["erreur_f" if feminin(m) else "erreur"].format(f=favori(m)[0], p=pc(favori(m)[1], L), w=vainqueur(m)))}</a>'
                   f' <small>{e(m.get("tournoi") or "")} · {e(date_txt(m.get("debut"), L))}</small></li>' for m in x['erreurs'])
     jl = lambda L_: ''.join(f'<li>{lien_j(j)} <small>{e(B["joueur_l"].format(k=a_, n=b_, p=pc(a_ / b_, L)))}</small></li>' for j, a_, b_ in L_)  # noqa: E731
     f_k, f_n = x['f70']
@@ -2722,7 +2734,7 @@ def page_bilan(sem, S, L, maintenant):
     circ = ''.join(f"<li>{e(c)}{' :' if L == 'fr' else ':'} {e(t['trouves'].format(k=a, n=b, p=pc(a / b, L) if b else '—'))}</li>"
                    for c, (a, b) in sorted(((c, _trouves(x)) for c, x in par_c.items()), key=lambda kv: -kv[1][1]) if b)
     surpr = sorted((m for m in ms if juge(m) and vainqueur(m) != favori(m)[0] and favori(m)[1] >= SURPRISE), key=lambda m: -favori(m)[1])[:8]
-    li_s = ''.join(f'<li><a href="{pre(L)}/match/{m["uid"]}">{e(t["fav_bat"].format(f=favori(m)[0], p=pc(favori(m)[1], L), w=vainqueur(m)))}</a>'
+    li_s = ''.join(f'<li><a href="{pre(L)}/match/{m["uid"]}">{e(t["fav_bat_f" if feminin(m) else "fav_bat"].format(f=favori(m)[0], p=pc(favori(m)[1], L), w=vainqueur(m)))}</a>'
                    f' <small>{e(m.get("tournoi") or "")}</small></li>' for m in surpr) or f"<li>{e(t['aucune_surprise'])}</li>"
     corps = f"""<h1>{e(t['bilan_h1'].format(w=int(w), y=y))}</h1><p class="sub">{e(t['bilan_sub'].format(d1=date_txt(lundi.isoformat(), L), d2=date_txt(dimanche.isoformat(), L)))}{e(t['en_cours']) if en_cours else ''}</p>
 <div class="panel"><p><b>{e(t['trouves'].format(k=k, n=n, p=pc(k / n, L) if n else '—'))}</b></p><h2>{e(t['par_circuit'])}</h2><ul class="l">{circ}</ul></div>
