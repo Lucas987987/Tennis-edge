@@ -179,6 +179,38 @@ export async function consoTennisApi(env) {
   } catch (e) { /* rien */ }
   return Object.values(jours).sort((a, b) => (a.jour < b.jour ? -1 : 1)).slice(-30);
 }
+// 732 (Lucas : « d'où viennent les visiteurs ») — provenance des visiteurs humains, regroupée par famille pour
+// l'entonnoir : la première provenance de chaque visiteur du jour (déjà comptée depuis 479/684), rien de nouveau n'est
+// collecté. Un lien marqué (?source=…) passe avant le nom de domaine.
+export const FAMILLES_SOURCES = Object.freeze(['moteurs', 'x', 'youtube', 'instagram', 'tiktok', 'facebook', 'partages', 'appli', 'direct', 'autres']);
+export function familleSource(k) {
+  k = String(k || '').toLowerCase();
+  if (!k || k === 'direct') return 'direct';
+  if (k.startsWith('#')) {
+    const t = k.slice(1);
+    return t === 'x' || t === 'twitter' ? 'x' : t === 'youtube' || t === 'yt' ? 'youtube' : t === 'instagram' || t === 'ig' ? 'instagram'
+      : t === 'tiktok' ? 'tiktok' : t === 'facebook' || t === 'fb' ? 'facebook' : t === 'appli' ? 'appli'
+      : t === 'partage' || t === 'ligue' || t === 'parrain' ? 'partages' : 'autres';
+  }
+  if (/(^|\.)google\.[a-z.]+$|(^|\.)bing\.com$|duckduckgo\.com$|qwant\.com$|ecosia\.org$|(^|\.)yahoo\.com$|^com\.google\.android\.googlequicksearchbox$/.test(k)) return 'moteurs';
+  if (/^(x\.com|t\.co|twitter\.com|mobile\.twitter\.com|mobile\.x\.com)$/.test(k)) return 'x';
+  if (/(^|\.)youtube\.com$|^youtu\.be$|^com\.google\.android\.youtube$/.test(k)) return 'youtube';
+  if (/(^|\.)instagram\.com$/.test(k)) return 'instagram';
+  if (/(^|\.)tiktok\.com$/.test(k)) return 'tiktok';
+  if (/(^|\.)facebook\.com$|^fb\.com$|(^|\.)messenger\.com$/.test(k)) return 'facebook';
+  return 'autres';
+}
+export function sommeSources(parJour, depuis) {
+  const out = Object.fromEntries(FAMILLES_SOURCES.map((f) => [f, 0])), autres = {};
+  for (const [jour, src] of Object.entries(parJour || {})) {
+    if (jour < depuis) continue;
+    for (const [k, n] of Object.entries(src || {})) {
+      const f = familleSource(k), v = Math.max(0, Number(n) || 0); out[f] += v;
+      if (f === 'autres') autres[k] = (autres[k] || 0) + v;
+    }
+  }
+  return { ...out, autres_detail: Object.entries(autres).sort((a, b) => b[1] - a[1]).slice(0, 5) };
+}
 export async function entonnoir(env, maintenant = Date.now()) {
   const comptes = await listeComptes(env);
   const fenetre = (j) => {
@@ -194,11 +226,11 @@ export async function entonnoir(env, maintenant = Date.now()) {
     const b = await env.COFFRE.get(o.key);
     try { const x = JSON.parse(await b.text()); visites[x.jour] = { vues: x.vues || 0, uniques: x.uniques ?? (x.u || []).length }; } catch (e) { /* ignoré */ }
   }
-  const humains = {}, partages = {};                             // 536 : visiteurs avec un signe humain, par jour ; 541 : partages
+  const humains = {}, partages = {}, sources = {};                             // 536 : visiteurs avec un signe humain, par jour ; 541 : partages   // 732 : provenances
   const le = await env.COFFRE.list({ prefix: 'stats/evenements/' });
   for (const o of le.objects || []) {
     const b = await env.COFFRE.get(o.key);
-    try { const x = JSON.parse(await b.text()); humains[x.jour] = x.actifs ?? (x.u || []).length; partages[x.jour] = (x.e || {}).partage || 0; } catch (e) { /* ignoré */ }
+    try { const x = JSON.parse(await b.text()); humains[x.jour] = x.actifs ?? (x.u || []).length; partages[x.jour] = (x.e || {}).partage || 0; sources[x.jour] = x.sources || {}; } catch (e) { /* ignoré */ }
   }
   const out = {};
   for (const j of [1, 7, 30]) {
@@ -206,7 +238,8 @@ export async function entonnoir(env, maintenant = Date.now()) {
     const v = Object.entries(visites).filter(([d]) => d >= f.depuis);
     out[j] = { ...f, visiteurs: v.reduce((a, [, x]) => a + x.uniques, 0), vues: v.reduce((a, [, x]) => a + x.vues, 0),
       humains: Object.entries(humains).filter(([d]) => d >= f.depuis).reduce((a, [, n]) => a + (n || 0), 0),
-      partages: Object.entries(partages).filter(([d]) => d >= f.depuis).reduce((a, [, n]) => a + (n || 0), 0) };
+      partages: Object.entries(partages).filter(([d]) => d >= f.depuis).reduce((a, [, n]) => a + (n || 0), 0),
+      sources: sommeSources(sources, f.depuis) };
   }
   return { fenetres: out, tennisapi: await consoTennisApi(env), total: { comptes: comptes.length, confirmes: comptes.filter((c) => c.verifie).length,
     fondateurs: comptes.filter((c) => c.fondateur).length, plus_payes: comptes.filter((c) => c.abonne && c.paye).length,

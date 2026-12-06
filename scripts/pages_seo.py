@@ -2591,6 +2591,114 @@ def page_calibration(S, L):
     return page(L, C['titre'], C['desc'].format(n=n), '/accuracy', corps, ld, og='website')
 
 
+# 06/12/2026 (paquet 729, Lucas : « bilan de la saison ») — /bilan-saison : TOUS les matchs publiés avant leur début et
+# jugés, depuis le premier pronostic public, sans tri. Chiffres clés, par circuit et par mois, la calibration, les plus
+# grosses erreurs (assumées) et les joueurs que l'algo lit le mieux et le moins bien (au moins SAISON_MIN_JOUEUR matchs).
+SAISON_MIN_JOUEUR = 8
+ST = {
+    'fr': {'titre': "Bilan de la saison de l'algo : {p} de vainqueurs trouvés sur {n} matchs", 'h1': "Le bilan de la saison de l'algo",
+           'desc': "Tous les pronostics tennis publiés par l'algorithme avant le début des matchs, sans tri : {k} vainqueurs trouvés "
+                   "sur {n} matchs ATP, WTA et Challenger ({p}), score de Brier {b}, erreurs comprises.",
+           'sub': "{n} matchs publiés avant leur début, du {a} au {b} — tous, sans en retirer un seul",
+           'cles': 'Les chiffres clés', 'trouves': 'vainqueurs trouvés', 'brier': 'score de Brier',
+           'brier_aide': "Le score de Brier mesure la justesse des % (0 = parfait, 0,25 = pile ou face) : plus bas, c'est mieux.",
+           'fav70': 'favoris à 70 % ou plus gagnants', 'par_circuit': 'Par circuit', 'par_mois': 'Mois par mois',
+           'th': ('', 'Matchs', 'Vainqueurs trouvés', 'Brier'), 'calib': "L'algo tient-il ses % ?",
+           'calib_lien': 'Le détail, tranche par tranche →', 'erreurs': 'Les plus grosses erreurs, assumées',
+           'erreur': "{f} annoncé à {p}, battu par {w}", 'mieux': "Les joueurs que l'algo lit le mieux",
+           'moins': "Ceux qu'il lit le moins bien", 'joueur_l': '{k} sur {n} matchs bien vus ({p})',
+           'joueurs_aide': "Au moins {m} matchs publiés. « Bien vu » : l'algo avait donné le vainqueur favori.",
+           'cta': 'Créer un compte gratuit · le % de chaque match', 'suivre': 'Suivre la saison 2027 dès janvier'},
+    'en': {'titre': "The algo's season review: {p} of winners called over {n} matches", 'h1': "The algo's season review",
+           'desc': "Every tennis prediction the algorithm published before the match started, unfiltered: {k} winners called over "
+                   "{n} ATP, WTA and Challenger matches ({p}), Brier score {b}, misses included.",
+           'sub': "{n} matches published before they started, {a} to {b} — every single one",
+           'cles': 'Key numbers', 'trouves': 'winners called', 'brier': 'Brier score',
+           'brier_aide': 'The Brier score measures how accurate the % are (0 = perfect, 0.25 = coin flip): lower is better.',
+           'fav70': 'favourites at 70% or more who won', 'par_circuit': 'By tour', 'par_mois': 'Month by month',
+           'th': ('', 'Matches', 'Winners called', 'Brier'), 'calib': 'Does the algo keep its %?',
+           'calib_lien': 'Band-by-band detail →', 'erreurs': 'The biggest misses, owned',
+           'erreur': '{f} rated {p}, beaten by {w}', 'mieux': 'Players the algo reads best',
+           'moins': 'Players it reads worst', 'joueur_l': '{k} of {n} matches called right ({p})',
+           'joueurs_aide': 'At least {m} published matches. "Called right": the algo had the winner as favourite.',
+           'cta': 'Create a free account · the % of every match', 'suivre': 'Follow the 2027 season from January'},
+}
+MOIS_TXT = {'fr': ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre',
+                   'novembre', 'décembre'],
+            'en': ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
+                   'November', 'December']}
+
+
+def brier_de(ms):
+    """Score de Brier du % publié (probabilité donnée au vrai vainqueur), None sans match."""
+    v = [(1 - (p_annonce(m) if vainqueur(m) == m['home'] else 1 - p_annonce(m))) ** 2 for m in ms if juge(m)]
+    return sum(v) / len(v) if v else None
+
+
+def _dec_saison(x, L, n=3):
+    return ('—' if x is None else (f'{x:.{n}f}'.replace('.', ',') if L == 'fr' else f'{x:.{n}f}'))
+
+
+def saison(S):
+    """Les chiffres du bilan de la saison (testables sans HTML)."""
+    ms = [m for m in S.matchs if juge(m) and p_annonce(m) is not None]
+    k, n = _trouves(ms)
+    f70 = [m for m in ms if favori(m)[1] >= 0.70]
+    circ = {c: [m for m in ms if m.get('circuit') == c] for c in ('ATP', 'WTA', 'CH')}
+    mois = collections.OrderedDict()
+    for m in sorted(ms, key=lambda m: str(m['debut'])):
+        mois.setdefault(str(m['debut'])[:7], []).append(m)
+    pj = collections.defaultdict(lambda: [0, 0])
+    for m in ms:
+        ok = vainqueur(m) == favori(m)[0]
+        for j in (m['home'], m['away']):
+            pj[j][0] += ok
+            pj[j][1] += 1
+    J = [(j, a, b) for j, (a, b) in pj.items() if b >= SAISON_MIN_JOUEUR]
+    return {'n': n, 'k': k, 'brier': brier_de(ms), 'f70': (sum(1 for m in f70 if vainqueur(m) == favori(m)[0]), len(f70)),
+            'circuits': {c: (_trouves(x), brier_de(x)) for c, x in circ.items() if x},
+            'mois': [(mo, _trouves(x), brier_de(x)) for mo, x in mois.items()],
+            'erreurs': sorted((m for m in ms if vainqueur(m) != favori(m)[0]), key=lambda m: -favori(m)[1])[:10],
+            'mieux': sorted(J, key=lambda t: (-t[1] / t[2], -t[2], t[0]))[:10],
+            'moins': sorted(J, key=lambda t: (t[1] / t[2], -t[2], t[0]))[:10],
+            'du': min((str(m['debut'])[:10] for m in ms), default=None), 'au': max((str(m['debut'])[:10] for m in ms), default=None),
+            'ms': ms}
+
+
+def page_saison(S, L):
+    t, B = T[L], ST[L]
+    x = saison(S)
+    n, k = x['n'], x['k']
+    pct = pc(k / n, L) if n else '—'
+    lien_j = lambda j: (f'<a href="{pre(L)}/joueur/{S.slugs_j[j]}">{e(j)}</a>' if j in S.slugs_j else e(j))  # noqa: E731
+    th = ''.join(f'<th>{e(h)}</th>' for h in B['th'])
+    rc = ''.join(f'<tr><td>{e(CIRCUITS.get(c, c))}</td><td>{b_}</td><td><b>{e(pc(a_ / b_, L))}</b></td><td>{e(_dec_saison(br, L))}</td></tr>'
+                 for c, ((a_, b_), br) in x['circuits'].items() if b_)
+    rm = ''.join(f'<tr><td>{e(MOIS_TXT[L][int(mo[5:7]) - 1])} {mo[:4]}</td><td>{b_}</td><td><b>{e(pc(a_ / b_, L))}</b></td>'
+                 f'<td>{e(_dec_saison(br, L))}</td></tr>' for mo, (a_, b_), br in x['mois'] if b_)
+    tab = lambda r: f'<div class="panel gc-sim calib"><div class="gc-sim-t"><table><thead><tr>{th}</tr></thead><tbody>{r}</tbody></table></div></div>'  # noqa: E731
+    err = ''.join(f'<li><a href="{pre(L)}/match/{m["uid"]}">{e(B["erreur"].format(f=favori(m)[0], p=pc(favori(m)[1], L), w=vainqueur(m)))}</a>'
+                  f' <small>{e(m.get("tournoi") or "")} · {e(date_txt(m.get("debut"), L))}</small></li>' for m in x['erreurs'])
+    jl = lambda L_: ''.join(f'<li>{lien_j(j)} <small>{e(B["joueur_l"].format(k=a_, n=b_, p=pc(a_ / b_, L)))}</small></li>' for j, a_, b_ in L_)  # noqa: E731
+    f_k, f_n = x['f70']
+    inscr = '/?compte=inscription' if L == 'fr' else '/?lang=en&compte=inscription'
+    corps = (f'<h1>{e(B["h1"])}</h1><p class="sub">{e(B["sub"].format(n=n, a=date_txt(x["du"], L) if x["du"] else "—", b=date_txt(x["au"], L) if x["au"] else "—"))}</p>'
+             f'<h2>{e(B["cles"])}</h2><div class="panel"><ul class="l">'
+             f'<li><b>{e(pct)}</b> {e(B["trouves"])} ({k} / {n})</li>'
+             f'<li><b>{e(_dec_saison(x["brier"], L))}</b> {e(B["brier"])}</li>'
+             + (f'<li><b>{e(pc(f_k / f_n, L))}</b> {e(B["fav70"])} ({f_k} / {f_n})</li>' if f_n else '') +
+             f'</ul><p class="sub">{e(B["brier_aide"])}</p></div>'
+             f'<h2>{e(B["par_circuit"])}</h2>{tab(rc)}<h2>{e(B["par_mois"])}</h2>{tab(rm)}'
+             f'<h2>{e(B["calib"])}</h2>{_table_calib(calibration(x["ms"]), CT[L], L)}<p><a href="{pre(L)}/accuracy">{e(B["calib_lien"])}</a></p>'
+             f'<h2>{e(B["erreurs"])}</h2><ul class="l">{err}</ul>'
+             + (f'<h2>{e(B["mieux"])}</h2><ul class="l">{jl(x["mieux"])}</ul><h2>{e(B["moins"])}</h2><ul class="l">{jl(x["moins"])}</ul>'
+                f'<p class="sub">{e(B["joueurs_aide"].format(m=SAISON_MIN_JOUEUR))}</p>' if x['mieux'] else '') +
+             f'<div class="panel"><p><b>{e(B["suivre"])}</b></p><a class="cta" href="{inscr}">{e(B["cta"])}</a>{bouton_partage(L)}</div>'
+             f'<p><a href="{pre(L)}/bilans">{e(t["bilans"])}</a></p>')
+    titre = B['titre'].format(p=pct, n=n)
+    return page(L, titre, B['desc'].format(k=k, n=n, p=pct, b=_dec_saison(x['brier'], L)), '/bilan-saison', corps, og='website')
+
+
 def _li_annonce(m, S, L):
     t = T[L]
     fav, pf = favori(m)
@@ -2663,7 +2771,8 @@ def page_index(L, quoi, S):
     li = ''.join(f'<li><a href="{pre(L)}/bilan/{s}">{e(t["semaine"].format(w=int(s.split("-s")[1]), y=s.split("-s")[0]))}</a> '
                  f'<small>{e(t["trouves"].format(k=_trouves(S.semaines[s])[0], n=_trouves(S.semaines[s])[1], p=pc(_trouves(S.semaines[s])[0] / max(1, _trouves(S.semaines[s])[1]), L)))}</small></li>'
                  for s in sems)
-    corps = f"<h1>{e(t['bilans'])}</h1><p class=\"sub\">{e(t['sub_bilans'])}</p><ul class=\"l\">{li}</ul>"
+    corps = (f"<h1>{e(t['bilans'])}</h1><p class=\"sub\">{e(t['sub_bilans'])}</p>"
+             f"<p><a href=\"{pre(L)}/bilan-saison\"><b>{e(ST[L]['h1'])} →</b></a></p><ul class=\"l\">{li}</ul>")   # 729
     return page(L, t['titre_bilans'], t['desc_bilans'], '/bilans', corps, og='website')
 
 
@@ -2783,6 +2892,8 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
         entrees.append((f"{p}/tennis-predictions-today", jour))
         _ecrire(d, 'accuracy.html', page_calibration(S, L))
         entrees.append((f"{p}/accuracy", jour))
+        _ecrire(d, 'bilan-saison.html', page_saison(S, L))      # 729
+        entrees.append((f"{p}/bilan-saison", jour))
         entrees.append((f"{p}/top", jour))                   # 657 : les tops de la saison (algo/top.html)
         entrees.append((f"{p}/joueurs-algo", jour))          # 679 : les joueurs et l'algo (algo/algo_joueurs.html)
     _ecrire(dossier, 'sitemap.xml', sitemap(entrees))

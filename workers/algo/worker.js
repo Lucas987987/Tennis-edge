@@ -82,7 +82,7 @@ export const PARTAGE_IMG = /^\/(?:en\/)?partage\/(?:match|tt|bad)\/[a-z0-9_-]{1,
 // 27/11/2026 (paquet 514) : tennis de table — une page par match terminé et par joueur (tennis_de_table/pages_tt.py,
 // envoyées à R2 par le workflow horaire), leurs index et leur plan /sitemap-tt.xml
 export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
-  ['matchs', 'joueurs', 'tournois', 'bilans', 'face-a-face', 'tennis-predictions-today', 'accuracy'].map(n => [`${p}/${n}`, `${p.slice(1)}${p ? '/' : ''}${n}.html`]))   // 550 : + face-à-face
+  ['matchs', 'joueurs', 'tournois', 'bilans', 'face-a-face', 'tennis-predictions-today', 'accuracy', 'bilan-saison'].map(n => [`${p}/${n}`, `${p.slice(1)}${p ? '/' : ''}${n}.html`]))   // 550 : + face-à-face
   .concat(['', '/en'].flatMap(p => ['tennis-de-table', 'badminton'].flatMap(sp => ['matchs', 'joueurs', 'tournois', 'methode']   // 551 : + méthode
     .map(n => [`${p}/${sp}/${n}`, `${p.slice(1)}${p ? '/' : ''}${sp}/${n}.html`])))));   // 514 ; 521 ; 547 : + anglais, compétitions
 // 391 : le script et la feuille de style de la page, sortis à la publication (scripts/decouper_page.py) ; leur nom
@@ -102,9 +102,9 @@ const SECURITE = {
   'X-Frame-Options': 'DENY',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
 };
-// 382 : Cloudflare Turnstile (anti-robots des comptes) — son script et son cadre, rien d'autre
+// 382 : Cloudflare Turnstile (anti-robots des comptes) — son script et son cadre ; 730 : le lecteur YouTube sans cookies (vidéo tutoriel)
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; "
-  + "font-src 'self'; img-src 'self' data:; connect-src 'self' wss://gamesetalgo.com wss://algo.tennis-edge.workers.dev; frame-src https://challenges.cloudflare.com; "
+  + "font-src 'self'; img-src 'self' data:; connect-src 'self' wss://gamesetalgo.com wss://algo.tennis-edge.workers.dev; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com; "
   + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 // 334 : lecture dans R2 (bucket du coffre) ; null si absent, vide ou en erreur (le secours GitHub Pages prend le relais)
