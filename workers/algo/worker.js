@@ -67,6 +67,7 @@ export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donne
   '/algo-smash': 'algo-smash.html', '/en/algo-smash': 'algo-smash.html', '/algo-smash.html': 'algo-smash.html', '/jeu_stats.json': 'jeu_stats.json',
   '/tt_joueurs.json': 'tt_joueurs.json', '/bad_joueurs.json': 'bad_joueurs.json',
   '/icone-512.png': 'icone-512.png', '/icone-maskable-512.png': 'icone-maskable-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png',
+  '/video_tuto.jpg': 'video_tuto.jpg', '/video_tuto_en.jpg': 'video_tuto_en.jpg',   // 735 : images de la vidéo « Comment utiliser le site »
   // 30/11/2026 (paquet 597) : pronostics scellés — les empreintes publiques (scripts/sceau.py, publiées par pages.yml)
   '/sceaux.json': 'sceaux.json' };
 export const POLICES = /^\/polices\/[a-z0-9-]{3,40}\.woff2$/;
