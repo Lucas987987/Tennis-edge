@@ -190,7 +190,7 @@ document.getElementById('page').innerHTML = `
  <h3 id="fiables">${T.bilan_t}</h3><div id="bilan"><p class="dim">${T.vide}</p></div>
  <h3>${T.non_t}</h3><ul class="non">${T.non.map(x => `<li>${x}</li>`).join('')}</ul>
  <a class="cta" href="${acc}">${T.cta} →</a>
- <footer><p>${T.jeu}</p><p><a href="apropos.html${L === 'en' ? '?lang=en' : ''}">${T.liens[3]}</a> · <a href="${acc}#mentions">${T.liens[0]}</a> · <a href="${acc}#confidentialite">${T.liens[1]}</a> · <a href="${acc}#cgu">${T.liens[2]}</a></p></footer>`;
+ <footer><p class="reseaux-txt"><a href="https://x.com/GameSetAlgo" target="_blank" rel="noopener me">X @GameSetAlgo</a> · <a href="https://www.youtube.com/@GameSetAlgo" target="_blank" rel="noopener me">YouTube</a> · <a href="https://www.instagram.com/gamesetalgo/" target="_blank" rel="noopener me">Instagram</a></p><p>${T.jeu}</p><p><a href="apropos.html${L === 'en' ? '?lang=en' : ''}">${T.liens[3]}</a> · <a href="${acc}#mentions">${T.liens[0]}</a> · <a href="${acc}#confidentialite">${T.liens[1]}</a> · <a href="${acc}#cgu">${T.liens[2]}</a></p></footer>`;
 function grapheCalib(cal){
   // points (annoncé, réel) des tranches d'au moins 30 matchs ; aire du point ∝ nombre de matchs
   const P = (cal || []).filter(c => c.n >= 30), W = 320, m = 40, k = (W - m - 12) / 100;
