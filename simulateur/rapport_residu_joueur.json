@@ -1,0 +1,239 @@
+{
+ "genere_le": "2026-12-06T12:55:42+00:00",
+ "paquet": 726,
+ "verification_vrai_algo": {
+  "ATP": {
+   "matchs": 1184,
+   "gain": 0.001193,
+   "erreur_type": 0.001671,
+   "erreurs_types": 0.71,
+   "brier_base": 0.20909,
+   "brier": 0.20851,
+   "beta_fige": 1.894,
+   "beta_reappris": 1.627,
+   "verdict": "COHÉRENT"
+  },
+  "WTA": {
+   "matchs": 1373,
+   "gain": -1.9e-05,
+   "erreur_type": 0.000961,
+   "erreurs_types": -0.02,
+   "brier_base": 0.19831,
+   "brier": 0.19839,
+   "beta_fige": 1.412,
+   "beta_reappris": 0.684,
+   "verdict": "NON CONCLUANT"
+  },
+  "Challenger": {
+   "matchs": 4425,
+   "gain": -0.000107,
+   "erreur_type": 0.000391,
+   "erreurs_types": -0.27,
+   "brier_base": 0.21507,
+   "brier": 0.21509,
+   "beta_fige": 0.993,
+   "beta_reappris": 0.339,
+   "verdict": "NON CONCLUANT"
+  }
+ },
+ "regle": "Par circuit et variante : z' = z + β·x, x = écart de résidu (résultat − simulation) des deux joueurs, rappelé vers 0 (K = 20). β appris sur 2023–2024 (Challenger 2024), jugé une fois depuis le 01/01/2025. Retenu si ≥ 1 000 matchs, gain ≥ 0,001, ≥ 2 erreurs types, positif en 2025 et en 2026, β de même signe. Un retenu passe en modèle fantôme avant toute adoption. Rien en production par ce paquet.",
+ "circuits": {
+  "ATP": {
+   "V1_toute_histoire": {
+    "beta_appris": 1.894,
+    "beta_reappris_jugement": 2.7,
+    "apprentissage": {
+     "matchs": 7046,
+     "gain": 0.001858,
+     "erreur_type": 0.000709,
+     "erreurs_types": 2.62,
+     "brier_base": 0.21272,
+     "brier": 0.2119
+    },
+    "jugement": {
+     "matchs": 7542,
+     "gain": 0.003291,
+     "erreur_type": 0.000674,
+     "erreurs_types": 4.89,
+     "brier_base": 0.21427,
+     "brier": 0.21281,
+     "par_annee": {
+      "2025": 0.002511,
+      "2026": 0.004048
+     }
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1886,
+     "qui_gagne_plus_que_prevu_annonce_pct": 53.0,
+     "qui_gagne_plus_que_prevu_reel_pct": 59.5
+    },
+    "retenu": true,
+    "raisons": []
+   },
+   "V2_365_jours": {
+    "beta_appris": 1.546,
+    "beta_reappris_jugement": 2.142,
+    "apprentissage": {
+     "matchs": 7046,
+     "gain": 0.001253,
+     "erreur_type": 0.000582,
+     "erreurs_types": 2.16,
+     "brier_base": 0.21272,
+     "brier": 0.21219
+    },
+    "jugement": {
+     "matchs": 7542,
+     "gain": 0.002567,
+     "erreur_type": 0.000611,
+     "erreurs_types": 4.2,
+     "brier_base": 0.21427,
+     "brier": 0.2131,
+     "par_annee": {
+      "2025": 0.002324,
+      "2026": 0.002804
+     }
+    },
+    "quart_le_plus_marque": {
+     "matchs": 1886,
+     "qui_gagne_plus_que_prevu_annonce_pct": 49.7,
+     "qui_gagne_plus_que_prevu_reel_pct": 56.0
+    },
+    "retenu": true,
+    "raisons": []
+   }
+  },
+  "WTA": {
+   "V1_toute_histoire": {
+    "beta_appris": 1.412,
+    "beta_reappris_jugement": 2.583,
+    "apprentissage": {
+     "matchs": 7940,
+     "gain": 0.000812,
+     "erreur_type": 0.00044,
+     "erreurs_types": 1.84,
+     "brier_base": 0.21557,
+     "brier": 0.21524
+    },
+    "jugement": {
+     "matchs": 10417,
+     "gain": 0.001828,
+     "erreur_type": 0.000356,
+     "erreurs_types": 5.13,
+     "brier_base": 0.21125,
+     "brier": 0.21051,
+     "par_annee": {
+      "2025": 0.001255,
+      "2026": 0.002491
+     }
+    },
+    "quart_le_plus_marque": {
+     "matchs": 2605,
+     "qui_gagne_plus_que_prevu_annonce_pct": 55.4,
+     "qui_gagne_plus_que_prevu_reel_pct": 60.6
+    },
+    "retenu": true,
+    "raisons": []
+   },
+   "V2_365_jours": {
+    "beta_appris": 1.373,
+    "beta_reappris_jugement": 1.436,
+    "apprentissage": {
+     "matchs": 7940,
+     "gain": 0.000799,
+     "erreur_type": 0.000437,
+     "erreurs_types": 1.83,
+     "brier_base": 0.21557,
+     "brier": 0.21523
+    },
+    "jugement": {
+     "matchs": 10417,
+     "gain": 0.000992,
+     "erreur_type": 0.000413,
+     "erreurs_types": 2.4,
+     "brier_base": 0.21125,
+     "brier": 0.21085,
+     "par_annee": {
+      "2025": 0.000839,
+      "2026": 0.001168
+     }
+    },
+    "quart_le_plus_marque": {
+     "matchs": 2605,
+     "qui_gagne_plus_que_prevu_annonce_pct": 51.4,
+     "qui_gagne_plus_que_prevu_reel_pct": 55.6
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001"
+    ]
+   }
+  },
+  "Challenger": {
+   "V1_toute_histoire": {
+    "beta_appris": 0.993,
+    "beta_reappris_jugement": 1.938,
+    "apprentissage": {
+     "matchs": 9684,
+     "gain": 0.000466,
+     "erreur_type": 0.000308,
+     "erreurs_types": 1.51,
+     "brier_base": 0.2235,
+     "brier": 0.22329
+    },
+    "jugement": {
+     "matchs": 21541,
+     "gain": 0.001116,
+     "erreur_type": 0.000187,
+     "erreurs_types": 5.98,
+     "brier_base": 0.21983,
+     "brier": 0.21934,
+     "par_annee": {
+      "2025": 0.000761,
+      "2026": 0.001418
+     }
+    },
+    "quart_le_plus_marque": {
+     "matchs": 5386,
+     "qui_gagne_plus_que_prevu_annonce_pct": 55.2,
+     "qui_gagne_plus_que_prevu_reel_pct": 59.9
+    },
+    "retenu": true,
+    "raisons": []
+   },
+   "V2_365_jours": {
+    "beta_appris": 0.993,
+    "beta_reappris_jugement": 1.278,
+    "apprentissage": {
+     "matchs": 9684,
+     "gain": 0.000466,
+     "erreur_type": 0.000308,
+     "erreurs_types": 1.51,
+     "brier_base": 0.2235,
+     "brier": 0.22329
+    },
+    "jugement": {
+     "matchs": 21541,
+     "gain": 0.000717,
+     "erreur_type": 0.000203,
+     "erreurs_types": 3.53,
+     "brier_base": 0.21983,
+     "brier": 0.21951,
+     "par_annee": {
+      "2025": 0.00074,
+      "2026": 0.000696
+     }
+    },
+    "quart_le_plus_marque": {
+     "matchs": 5386,
+     "qui_gagne_plus_que_prevu_annonce_pct": 52.9,
+     "qui_gagne_plus_que_prevu_reel_pct": 56.2
+    },
+    "retenu": false,
+    "raisons": [
+     "gain sous 0,001"
+    ]
+   }
+  }
+ },
+ "en_production": false
+}
