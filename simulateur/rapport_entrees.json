@@ -1,11 +1,11 @@
 {
- "genere_le": "2026-12-06T18:06:52Z",
- "pronostics_du": "2026-12-06T17:41:44Z",
+ "genere_le": "2026-12-06T18:54:44Z",
+ "pronostics_du": "2026-12-06T18:24:09Z",
  "statut": "ok",
- "matchs_pronostiques": 62,
+ "matchs_pronostiques": 76,
  "rejets_par_raison": {
   "doublon_meme_match": 2,
-  "surface_inconnue": 29
+  "surface_inconnue": 27
  },
  "rejets": [
   {
@@ -29,18 +29,6 @@
     "Kenta (2004) Miyoshi"
    ],
    "meme_classement": true
-  },
-  {
-   "home": "Lucas Trigo",
-   "away": "Manuel Mouilleron Salvo",
-   "tournoi": "ATP Challenger La Paz",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Anders Matta",
-   "away": "Guillermo Tunas",
-   "tournoi": "ATP Challenger La Paz",
-   "raison": "surface_inconnue"
   },
   {
    "home": "Lorenzo Sverzut Corsini",
@@ -219,19 +207,19 @@
   "conflits": []
  },
  "sans_historique": {
-  "n": 1,
+  "n": 0,
   "suspects": [],
-  "liste": [
-   {
-    "nom": "Felipe Argolo",
-    "tournoi": "ATP Challenger Rio de Janeiro",
-    "meme_nom_de_famille": []
-   }
-  ]
+  "liste": []
  },
  "sans_programme": {
-  "n": 55,
+  "n": 70,
   "exemples": [
+   {
+    "debut": "2026-12-06T19:30",
+    "tournoi": "ATP Challenger Rio de Janeiro",
+    "home": "Pedro Andre de Almeida Santos",
+    "away": "Gabriel Schenekenberg"
+   },
    {
     "debut": "2026-12-07T03:00",
     "tournoi": "ATP Challenger Nonthaburi 3",
@@ -345,12 +333,6 @@
     "tournoi": "ATP Challenger Monastir 3",
     "home": "Giorgio Tabacco",
     "away": "Grigory Shebekin"
-   },
-   {
-    "debut": "2026-12-07T10:00",
-    "tournoi": "ATP Challenger Monastir 3",
-    "home": "Lorenzo Carboni",
-    "away": "Toufik Sahtali"
    }
   ]
  },
@@ -479,14 +461,14 @@
   },
   {
    "jour": "2026-12-06",
-   "matchs": 62,
+   "matchs": 76,
    "rejets": {
     "doublon_meme_match": 2,
-    "surface_inconnue": 29
+    "surface_inconnue": 27
    },
-   "sans_historique": 1,
+   "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 55
+   "sans_programme": 70
   }
  ]
 }
