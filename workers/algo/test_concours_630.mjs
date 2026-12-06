@@ -97,3 +97,16 @@ test('631 : /tableau_<tournoi>.json — complet pour Plus, version libre sinon, 
   assert.equal(p.headers.get('X-Acces'), 'plus'); assert.deepEqual(await p.json(), { complet: true });
   assert.equal((await worker.fetch(new Request(SITE + '/tableau_../site.json'), env)).status, 404);
 });
+
+test('734 : tableau tiré, qualifiés en attente — les inscrits ouvrent le choix des champions, l’algo attend les 128', () => {
+  const doc = { circuits: { ATP: { statut: 'incomplet', connus: 112, inscrits: ['Zed Fort', 'Abel Bas', 'Émile Cœur'] },
+    WTA: { statut: 'incomplet', connus: 20 } } };
+  const x = lireTableau(doc);
+  assert.deepEqual(x.ATP.noms, ['Abel Bas', 'Émile Cœur', 'Zed Fort']);
+  assert.equal(x.ATP.favori, null); assert.equal(x.ATP.provisoire, true);
+  assert.equal(x.WTA, undefined);                                        // pas encore tiré : pas de liste
+  const j = {};
+  assert.equal(choisirChampion(j, C, x, 'ATP', 'Abel Bas', T('2027-01-15T10:00:00Z')), null);
+  assert.equal(choisirChampion(j, C, x, 'WTA', 'Mia Haut', T('2027-01-15T10:00:00Z')), 'circuit');
+  assert.equal(lireTableau(tab).ATP.provisoire, undefined);              // tableau complet : comme avant
+});

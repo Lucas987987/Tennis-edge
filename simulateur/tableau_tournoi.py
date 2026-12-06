@@ -39,6 +39,12 @@ calendriers officiels ATP du 14/01/2026 et WTA du 01/10/2026). Ce qui change :
   8. Plusieurs titres de page possibles par tableau (Wikipédia ne nomme pas tous les tournois de la même façon) : le
      premier trouvé sert. SONDE : « --sonde 2026 » lit les pages de l'édition 2026 de chaque tournoi et n'affiche que
      des comptes (joueurs lus, exemptés, vainqueurs, champion trouvé ou non) — pour vérifier la lecture avant 2027.
+06/12/2026 (paquet 734, Lucas : ouvrir le choix des champions de l'Arena dès le tirage) — règle écrite avant :
+  9. Tableau tiré mais pas encore complet (places des qualifiés et des lucky losers en attente) : rien n'est calculé,
+     comme avant, mais dès que au moins taille − INSCRITS_ATTENTE_MAX places sont connues, le bloc publie aussi la liste
+     des joueurs déjà placés (« inscrits »), en ORDRE ALPHABÉTIQUE, sans tête de série ni aucun % : c'est le tableau
+     officiel, public. Elle sert seulement au choix des champions du concours ; les places manquantes s'ajoutent aux
+     passages suivants. Le calcul complet (et le choix de l'algo) attend toujours les 128 noms.
 Usage : python simulateur/tableau_tournoi.py <racine>   (TABLEAU_FORCER=1 : hors période ; TABLEAU_COFFRE_LOCAL=<dossier>)
         python simulateur/tableau_tournoi.py <racine> --sonde 2026   (vérification de la lecture, comptes seulement)
 """
@@ -138,6 +144,7 @@ def tours_de(n):
     return noms, ['t2'] + ATTEINT[len(ATTEINT) - R + 1:]        # 64 places : 2e tour, puis 8es, quarts…
 SEUIL_RENCONTRE = 1e-4          # règle 4
 PAIRES_MAX = int(os.environ.get('TABLEAU_PAIRES_MAX', '600'))     # rencontres calculées par passage, au plus
+INSCRITS_ATTENTE_MAX = 24        # 734 : au plus 24 places en attente (16 qualifiés et des lucky losers) pour publier les inscrits
 FRAIS_H = float(os.environ.get('TABLEAU_FRAIS_H', '24'))          # % d'une rencontre recalculé après ce délai
 INTERVALLE_H = float(os.environ.get('TABLEAU_INTERVALLE_H', '3'))  # publication refaite au plus souvent toutes les 3 h
 VIDE = {'', 'qualifier', 'qualifiers', 'lucky loser', 'bye', 'tbd', 'tba', 'q', 'll', 'winner', 'to be determined'}
@@ -499,6 +506,10 @@ def cle_paire(a, b):
     return a + ' | ' + b if a <= b else b + ' | ' + a
 
 
+def _sans_accents(x):
+    return ''.join(c for c in unicodedata.normalize('NFD', str(x)) if unicodedata.category(c) != 'Mn')
+
+
 def p_lu(cache, a, b):
     """% que a batte b lu dans le cache (stocké pour le nom le plus petit des deux)."""
     x = cache.get(cle_paire(a, b))
@@ -535,7 +546,11 @@ def un_circuit(racine, circuit, conf, texte, cache, maintenant, budget, p_elo=No
     noms = [n for n, _ in tab['joueurs']]
     byes = set(tab.get('byes') or [])
     if len(noms) != N or len(byes) != N - taille or any(not n for i, n in enumerate(noms) if i not in byes):
-        return {'statut': 'incomplet', 'connus': sum(1 for i, n in enumerate(noms) if n and i not in byes)}, 0
+        places_ = [n for i, n in enumerate(noms) if n and i not in byes]
+        bloc = {'statut': 'incomplet', 'connus': len(places_)}
+        if len(places_) >= taille - INSCRITS_ATTENTE_MAX:                 # 734 : règle 9, le tableau tiré, sans aucun %
+            bloc['inscrits'] = sorted(set(places_), key=lambda n: (_sans_accents(n).lower(), n))
+        return bloc, 0
     tetes = [t for _, t in tab['joueurs']]
     gag = gagnants_par_place(tab)
     p_elo = p_elo or elo_rapide(racine, circuit, conf.get('surface') or 'Hard', bool(conf.get('cinq_sets', True)))
@@ -602,7 +617,7 @@ def libre(complet):
     out = {k: v for k, v in complet.items() if k != 'circuits'}
     out['circuits'] = {}
     for c, b in (complet.get('circuits') or {}).items():
-        bb = {k: v for k, v in b.items() if k in ('statut', 'tour', 'connus', 'tours', 'taille')}
+        bb = {k: v for k, v in b.items() if k in ('statut', 'tour', 'connus', 'tours', 'taille', 'inscrits')}   # 734 : + inscrits
         if b.get('joueurs'):
             bb['joueurs'] = [{'n': j['n'], 't': j['t'], 'titre': j['p'][-1]} for j in b['joueurs'][:3]]
             bb['total'] = len(b['joueurs'])
@@ -703,9 +718,8 @@ def main(argv):
             k = bloc.get('calcul') or {}
             print(f"  {c} : {bloc['statut']} · rencontres {k.get('rencontres', 0)} · calculées par l'algo {k.get('algo', 0)}"
                   f" (dont {k.get('ce_passage', 0)} ce passage) · repli {k.get('repli', 0)}")
-        meme = all((doc['circuits'][c].get('empreinte'), doc['circuits'][c].get('statut'))
-                   == ((avant.get('circuits') or {}).get(c, {}).get('empreinte'), (avant.get('circuits') or {}).get(c, {}).get('statut'))
-                   for c in doc['circuits'])
+        cle_m = lambda b: (b.get('empreinte'), b.get('statut'), b.get('connus'))   # 734 : + places connues (inscrits)
+        meme = all(cle_m(doc['circuits'][c]) == cle_m((avant.get('circuits') or {}).get(c, {})) for c in doc['circuits'])
         age_h = 1e9
         try:
             age_h = (maintenant - dt.datetime.fromisoformat(avant['genere_le'].rstrip('Z'))).total_seconds() / 3600

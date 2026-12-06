@@ -15,6 +15,10 @@
 //     (liste des 128 du tableau simulé) et jusqu'au premier match du tableau final ; modifiable jusque-là, verrouillé
 //     ensuite (heure du serveur). L'algo désigne le joueur à qui il donne le plus de chances de titre, figé au même
 //     moment (le top 3 est déjà public). Chaque champion trouvé compte au départage et s'affiche au palmarès.
+//  5. (06/12/2026, paquet 734, Lucas) Le choix des champions ouvre DÈS LE TIRAGE : tant que le tableau n'est pas complet
+//     (qualifiés en attente), la liste est celle des joueurs déjà placés (« inscrits » du tableau simulé, ordre
+//     alphabétique, sans %), complétée à chaque passage. L'algo désigne son favori dès que les 128 sont connus et le
+//     calcul fait ; son choix est figé au premier match, comme avant. Un choix reste valable s'il quitte la liste.
 //  Gratuit, sans mise, sans obligation d'achat : ce n'est pas un pari.
 // Stockage R2 : le champion de chaque joueur dans arena/u/<compte>.json (concours.<clé>), le choix de l'algo figé et le
 // résultat dans arena/concours/<clé>.json.
@@ -52,7 +56,11 @@ export function lireTableau(doc) {
   const out = {};
   for (const [c, b] of Object.entries((doc && doc.circuits) || {})) {
     const J = (b && b.joueurs) || [];
-    if (J.length < 2) continue;
+    if (J.length < 2) {                                                  // 734 : tableau tiré, qualifiés en attente
+      const I = Array.isArray(b && b.inscrits) ? b.inscrits.filter((n) => typeof n === 'string' && n) : [];
+      if (I.length >= 2) out[c] = { noms: [...new Set(I)].sort((a, b_) => a.localeCompare(b_, 'fr')), favori: null, champion: null, provisoire: true };
+      continue;
+    }
     const titre = (x) => Number(Array.isArray(x.p) ? x.p[x.p.length - 1] : x.titre);   // 631 : dernier tour (titre), quelle que soit la taille
     const fav = [...J].sort((a, b_) => titre(b_) - titre(a) || String(a.n).localeCompare(String(b_.n)))[0];
     const champion = J.find((x) => titre(x) >= 100) || null;
@@ -119,6 +127,7 @@ export function vueConcours(C, etat, tableau, classementC, j, id, passes = {}, m
   return { cle: C.cle, nom: C.nom, du: C.du, au: C.au, lot: C.lot, circuits: C.circuits, phase: phase(C, maintenant),
     champion: { ouvert: championOuvert(C, maintenant) && Object.keys(tableau || {}).length > 0, tableau_connu: Object.keys(tableau || {}).length > 0,
       limite: C.limite_champion, algo: (etat && etat.algo) || {}, vainqueurs: (etat && etat.champions) || {},
+      provisoire: Object.keys(tableau || {}).filter((c) => tableau[c].provisoire),   // 734 : qualifiés encore en attente
       moi: Object.fromEntries(Object.entries(mes).map(([c, x]) => [c, x.n])) },
     classement: vueClassementConcours(classementC),
     moi: id ? { ...noterConcours((j && j.choix) || {}, passes, C), rang: (ligne && ligne.rang) || null } : null };
