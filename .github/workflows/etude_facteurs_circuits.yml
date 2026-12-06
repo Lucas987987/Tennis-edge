@@ -1,0 +1,79 @@
+name: Étude - facteurs de la simulation par circuit (paquet 721)
+
+# 06/12/2026 — paquet 721. Chaque groupe de facteurs de la simulation (simulateur/facteurs.py) rejugé circuit par
+# circuit sur nos feuilles depuis 2023 (Challenger : 2024), avec la règle stricte écrite dans l'en-tête de
+# simulateur/etude_facteurs_circuits.py. Écrit simulateur/rapport_facteurs_circuits.json (comptes seulement).
+# 0 requête d'API. Rien ne change en production. Lancement à la main (plusieurs heures).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: etude-etude_facteurs_circuits
+  cancel-in-progress: false
+
+jobs:
+  etude:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            /simulateur/
+            /historique/
+            /feuilles/
+            /feuilles_points/
+            /scripts/feuilles_match.py
+            /scripts/lieux_tournois.py
+            /scripts/points_match.py
+            /scripts/resultats_itf.py
+            /resultats_itf/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Archive Sackmann (fichiers de matchs seulement)
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/Aneeshers/tennis-sackmann-archive.git /tmp/sackmann
+          cd /tmp/sackmann
+          git sparse-checkout set --no-cone 'atp_matches_20*.csv' 'atp_matches_qual_chall_20*.csv' 'wta_matches_20*.csv' 'wta_matches_qual_itf_20*.csv' \
+            'atp_players.csv' 'wta_players.csv' 'atp_rankings_20s.csv' 'atp_rankings_current.csv' 'wta_rankings_20s.csv' 'wta_rankings_current.csv'
+      - name: Match Charting Project — statistiques seulement
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/JeffSackmann/tennis_MatchChartingProject.git /tmp/mcp
+          cd /tmp/mcp
+          git sparse-checkout set --no-cone 'charting-*-matches.csv' 'charting-*-stats-ServeBasics.csv' 'charting-*-stats-ReturnOutcomes.csv' 'charting-*-stats-Rally.csv'
+      - name: Étude
+        run: |
+          set -euo pipefail
+          python simulateur/etude_facteurs_circuits.py /tmp/sackmann . /tmp/mcp 2>&1 | tee /tmp/etude.log
+          cp simulateur/rapport_facteurs_circuits.json /tmp/rapport.json
+          echo '### Étude - facteurs de la simulation par circuit (paquet 721)' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 80 /tmp/etude.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier le rapport
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            cp /tmp/rapport.json simulateur/rapport_facteurs_circuits.json
+            git add -- simulateur/rapport_facteurs_circuits.json
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Étude - facteurs de la simulation par circuit (paquet 721)'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
+          echo '::error::Push impossible après 6 essais'; exit 1

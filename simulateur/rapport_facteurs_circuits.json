@@ -1,0 +1,2046 @@
+{
+ "genere_le": "2026-12-06T09:33:29+00:00",
+ "paquet": 721,
+ "regle": "Par circuit et par groupe : appris sur 2023–2024 (Challenger : 2024), jugé une fois depuis le 01/01/2025. GARDÉ (vainqueur) : ≥ 1 000 matchs, gain de log loss du vainqueur ≥ 0,001 et ≥ 2 erreurs types, positif en 2025 et en 2026. GARDÉ (scénario) : points mieux prédits à ≥ 2 erreurs types, positif les deux années, vainqueur pas pire de plus de 0,0005. NUISIBLE : vainqueur pire de 2 erreurs types. Sinon SANS EFFET PROUVÉ. Rien en production par ce paquet : Lucas décide.",
+ "circuits": {
+  "ATP": {
+   "matchs": {
+    "apprentissage": 7046,
+    "jugement": 7542
+   },
+   "groupes": {
+    "forme_fatigue": {
+     "V": {
+      "matchs": 7542,
+      "gain": 0.004678,
+      "erreur_type": 0.000769,
+      "erreurs_types": 6.08,
+      "par_annee": {
+       "2025": 0.004881,
+       "2026": 0.004482
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": 0.000157,
+      "erreur_type": 2.1e-05,
+      "erreurs_types": 7.51,
+      "par_annee": {
+       "2025": 0.000143,
+       "2026": 0.00017
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 65.1
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21756
+     },
+     "verdict": "GARDÉ (vainqueur)",
+     "en_place": true
+    },
+    "vitesse_court": {
+     "V": {
+      "matchs": 7542,
+      "gain": -6.4e-05,
+      "erreur_type": 3.7e-05,
+      "erreurs_types": -1.71,
+      "par_annee": {
+       "2025": -1.7e-05,
+       "2026": -0.00011
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": 0.000356,
+      "erreur_type": 3e-05,
+      "erreurs_types": 11.81,
+      "par_annee": {
+       "2025": 0.00045,
+       "2026": 0.000265
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 64.9
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21974
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": true
+    },
+    "morphologie": {
+     "V": {
+      "matchs": 7542,
+      "gain": 0.000123,
+      "erreur_type": 0.000182,
+      "erreurs_types": 0.68,
+      "par_annee": {
+       "2025": 6.6e-05,
+       "2026": 0.000179
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": 1e-06,
+      "erreur_type": 6e-06,
+      "erreurs_types": 0.15,
+      "par_annee": {
+       "2025": 6e-06,
+       "2026": -4e-06
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 64.8
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21967
+     },
+     "verdict": "SANS EFFET PROUVÉ",
+     "en_place": false
+    },
+    "points_importants": {
+     "V": {
+      "matchs": 7542,
+      "gain": 0.000193,
+      "erreur_type": 6.7e-05,
+      "erreurs_types": 2.88,
+      "par_annee": {
+       "2025": 0.000178,
+       "2026": 0.000208
+      }
+     },
+     "P": {
+      "matchs": 7538,
+      "gain": 0.001813,
+      "erreur_type": 0.00013,
+      "erreurs_types": 13.97,
+      "par_annee": {
+       "2025": 0.001778,
+       "2026": 0.001847
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 65.0
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21962
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": false
+    },
+    "styles": {
+     "V": {
+      "matchs": 7542,
+      "gain": 0.000789,
+      "erreur_type": 0.000179,
+      "erreurs_types": 4.4,
+      "par_annee": {
+       "2025": 0.00065,
+       "2026": 0.000925
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": 1.2e-05,
+      "erreur_type": 5e-06,
+      "erreurs_types": 2.7,
+      "par_annee": {
+       "2025": 2e-06,
+       "2026": 2.2e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 64.9
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21936
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": false
+    },
+    "face_a_face": {
+     "V": {
+      "matchs": 7542,
+      "gain": 0.000582,
+      "erreur_type": 0.000696,
+      "erreurs_types": 0.84,
+      "par_annee": {
+       "2025": 0.000532,
+       "2026": 0.000631
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": -1.8e-05,
+      "erreur_type": 1.6e-05,
+      "erreurs_types": -1.11,
+      "par_annee": {
+       "2025": -3e-06,
+       "2026": -3.3e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 65.0
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21949
+     },
+     "verdict": "SANS EFFET PROUVÉ",
+     "en_place": false
+    },
+    "conditions": {
+     "V": {
+      "matchs": 7542,
+      "gain": -0.000125,
+      "erreur_type": 0.000151,
+      "erreurs_types": -0.83,
+      "par_annee": {
+       "2025": -0.000209,
+       "2026": -4.4e-05
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": -6e-05,
+      "erreur_type": 1.5e-05,
+      "erreurs_types": -3.91,
+      "par_annee": {
+       "2025": 2.1e-05,
+       "2026": -0.000139
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 64.7
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21977
+     },
+     "verdict": "SANS EFFET PROUVÉ",
+     "en_place": false
+    },
+    "contexte_tournoi": {
+     "V": {
+      "matchs": 7542,
+      "gain": 0.003474,
+      "erreur_type": 0.000617,
+      "erreurs_types": 5.63,
+      "par_annee": {
+       "2025": 0.003339,
+       "2026": 0.003606
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": 0.00011,
+      "erreur_type": 1.5e-05,
+      "erreurs_types": 7.31,
+      "par_annee": {
+       "2025": 9.3e-05,
+       "2026": 0.000127
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 65.3
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21813
+     },
+     "verdict": "GARDÉ (vainqueur)",
+     "en_place": false
+    },
+    "charting": {
+     "V": {
+      "matchs": 7542,
+      "gain": 0.000358,
+      "erreur_type": 0.000301,
+      "erreurs_types": 1.19,
+      "par_annee": {
+       "2025": 3.5e-05,
+       "2026": 0.000672
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": 4e-06,
+      "erreur_type": 6e-06,
+      "erreurs_types": 0.73,
+      "par_annee": {
+       "2025": -1.1e-05,
+       "2026": 1.8e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 65.1
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21956
+     },
+     "verdict": "SANS EFFET PROUVÉ",
+     "en_place": false
+    },
+    "blessure": {
+     "V": {
+      "matchs": 7542,
+      "gain": 4.6e-05,
+      "erreur_type": 8.7e-05,
+      "erreurs_types": 0.52,
+      "par_annee": {
+       "2025": 7e-06,
+       "2026": 8.3e-05
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": -5e-06,
+      "erreur_type": 6e-06,
+      "erreurs_types": -0.74,
+      "par_annee": {
+       "2025": -1e-06,
+       "2026": -9e-06
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 64.9
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21969
+     },
+     "verdict": "SANS EFFET PROUVÉ",
+     "en_place": false
+    },
+    "pression": {
+     "V": {
+      "matchs": 7542,
+      "gain": 0.0,
+      "erreur_type": 0.0,
+      "erreurs_types": null,
+      "par_annee": {
+       "2025": 0.0,
+       "2026": 0.0
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": 0.0,
+      "erreur_type": 0.0,
+      "erreurs_types": null,
+      "par_annee": {
+       "2025": 0.0,
+       "2026": 0.0
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 64.9
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21971
+     },
+     "verdict": "NON JUGEABLE",
+     "en_place": false
+    },
+    "duree": {
+     "V": {
+      "matchs": 7542,
+      "gain": 0.0,
+      "erreur_type": 0.0,
+      "erreurs_types": null,
+      "par_annee": {
+       "2025": 0.0,
+       "2026": 0.0
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": 0.0,
+      "erreur_type": 0.0,
+      "erreurs_types": null,
+      "par_annee": {
+       "2025": 0.0,
+       "2026": 0.0
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 64.9
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21971
+     },
+     "verdict": "NON JUGEABLE",
+     "en_place": false
+    },
+    "densite_air": {
+     "V": {
+      "matchs": 7542,
+      "gain": -1.6e-05,
+      "erreur_type": 5e-06,
+      "erreurs_types": -3.06,
+      "par_annee": {
+       "2025": -1.6e-05,
+       "2026": -1.7e-05
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": 2.8e-05,
+      "erreur_type": 4e-06,
+      "erreurs_types": 6.69,
+      "par_annee": {
+       "2025": 2.3e-05,
+       "2026": 3.3e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 64.9
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21972
+     },
+     "verdict": "NUISIBLE",
+     "en_place": false
+    },
+    "voyage": {
+     "V": {
+      "matchs": 7542,
+      "gain": 8e-06,
+      "erreur_type": 0.0001,
+      "erreurs_types": 0.08,
+      "par_annee": {
+       "2025": 8.9e-05,
+       "2026": -7e-05
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": -4e-06,
+      "erreur_type": 1e-05,
+      "erreurs_types": -0.37,
+      "par_annee": {
+       "2025": -1.2e-05,
+       "2026": 5e-06
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 64.8
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21972
+     },
+     "verdict": "SANS EFFET PROUVÉ",
+     "en_place": false
+    },
+    "matchup": {
+     "V": {
+      "matchs": 7542,
+      "gain": 0.000995,
+      "erreur_type": 0.000221,
+      "erreurs_types": 4.5,
+      "par_annee": {
+       "2025": 0.000757,
+       "2026": 0.001226
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": 5.1e-05,
+      "erreur_type": 8e-06,
+      "erreurs_types": 6.05,
+      "par_annee": {
+       "2025": 3.2e-05,
+       "2026": 7e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 64.6
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21928
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": true
+    },
+    "dotation": {
+     "V": {
+      "matchs": 7542,
+      "gain": -5.7e-05,
+      "erreur_type": 7.2e-05,
+      "erreurs_types": -0.78,
+      "par_annee": {
+       "2025": 3.7e-05,
+       "2026": -0.000148
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": 1.3e-05,
+      "erreur_type": 7e-06,
+      "erreurs_types": 1.93,
+      "par_annee": {
+       "2025": 2.4e-05,
+       "2026": 2e-06
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 64.8
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21973
+     },
+     "verdict": "SANS EFFET PROUVÉ",
+     "en_place": true
+    },
+    "adversaires_communs": {
+     "V": {
+      "matchs": 7542,
+      "gain": 0.005769,
+      "erreur_type": 0.000863,
+      "erreurs_types": 6.68,
+      "par_annee": {
+       "2025": 0.006202,
+       "2026": 0.005349
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": 0.000178,
+      "erreur_type": 1.8e-05,
+      "erreurs_types": 9.67,
+      "par_annee": {
+       "2025": 0.000184,
+       "2026": 0.000172
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 64.4
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21728
+     },
+     "verdict": "GARDÉ (vainqueur)",
+     "en_place": false
+    },
+    "profil": {
+     "V": {
+      "matchs": 7542,
+      "gain": 0.00166,
+      "erreur_type": 0.000334,
+      "erreurs_types": 4.97,
+      "par_annee": {
+       "2025": 0.001221,
+       "2026": 0.002087
+      }
+     },
+     "P": {
+      "matchs": 7542,
+      "gain": 5.5e-05,
+      "erreur_type": 8e-06,
+      "erreurs_types": 6.5,
+      "par_annee": {
+       "2025": 5e-05,
+       "2026": 6e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 64.9,
+      "avec": 64.7
+     },
+     "brier": {
+      "base": 0.21971,
+      "avec": 0.21899
+     },
+     "verdict": "GARDÉ (vainqueur)",
+     "en_place": true
+    }
+   },
+   "gardes": [
+    "forme_fatigue",
+    "vitesse_court",
+    "points_importants",
+    "styles",
+    "contexte_tournoi",
+    "matchup",
+    "adversaires_communs",
+    "profil"
+   ],
+   "en_place": [
+    "forme_fatigue",
+    "vitesse_court",
+    "matchup",
+    "dotation",
+    "profil"
+   ],
+   "ensemble_en_place": {
+    "V": {
+     "matchs": 7542,
+     "gain": 0.005102,
+     "erreur_type": 0.000735,
+     "erreurs_types": 6.94,
+     "par_annee": {
+      "2025": 0.004864,
+      "2026": 0.005334
+     }
+    },
+    "P": {
+     "matchs": 7542,
+     "gain": 0.000488,
+     "erreur_type": 3.4e-05,
+     "erreurs_types": 14.36,
+     "par_annee": {
+      "2025": 0.000558,
+      "2026": 0.00042
+     }
+    },
+    "reussite_pct": {
+     "base": 64.9,
+     "avec": 65.4
+    },
+    "brier": {
+     "base": 0.21971,
+     "avec": 0.21739
+    }
+   },
+   "ensemble_gardes": {
+    "V": {
+     "matchs": 7542,
+     "gain": 0.012347,
+     "erreur_type": 0.001189,
+     "erreurs_types": 10.39,
+     "par_annee": {
+      "2025": 0.012697,
+      "2026": 0.012007
+     }
+    },
+    "P": {
+     "matchs": 7542,
+     "gain": 0.000624,
+     "erreur_type": 3.6e-05,
+     "erreurs_types": 17.48,
+     "par_annee": {
+      "2025": 0.000669,
+      "2026": 0.000581
+     }
+    },
+    "reussite_pct": {
+     "base": 64.9,
+     "avec": 65.7
+    },
+    "brier": {
+     "base": 0.21971,
+     "avec": 0.21427
+    }
+   },
+   "a_retirer": [
+    "dotation"
+   ],
+   "a_ajouter": [
+    "points_importants",
+    "styles",
+    "contexte_tournoi",
+    "adversaires_communs"
+   ],
+   "non_jugeables": [
+    "pression",
+    "duree"
+   ]
+  },
+  "WTA": {
+   "matchs": {
+    "apprentissage": 7940,
+    "jugement": 10417
+   },
+   "groupes": {
+    "forme_fatigue": {
+     "V": {
+      "matchs": 10417,
+      "gain": 0.005061,
+      "erreur_type": 0.00075,
+      "erreurs_types": 6.74,
+      "par_annee": {
+       "2025": 0.005916,
+       "2026": 0.004074
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": 0.000231,
+      "erreur_type": 2.4e-05,
+      "erreurs_types": 9.57,
+      "par_annee": {
+       "2025": 0.00026,
+       "2026": 0.000196
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.5
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.21519
+     },
+     "verdict": "GARDÉ (vainqueur)",
+     "en_place": true
+    },
+    "vitesse_court": {
+     "V": {
+      "matchs": 10417,
+      "gain": 4.3e-05,
+      "erreur_type": 1.7e-05,
+      "erreurs_types": 2.56,
+      "par_annee": {
+       "2025": 4.3e-05,
+       "2026": 4.4e-05
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": 0.000266,
+      "erreur_type": 1.9e-05,
+      "erreurs_types": 13.63,
+      "par_annee": {
+       "2025": 0.000274,
+       "2026": 0.000256
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.1
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.21741
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": true
+    },
+    "morphologie": {
+     "V": {
+      "matchs": 10417,
+      "gain": 3e-06,
+      "erreur_type": 6.1e-05,
+      "erreurs_types": 0.05,
+      "par_annee": {
+       "2025": -6e-05,
+       "2026": 7.6e-05
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": 1.4e-05,
+      "erreur_type": 9e-06,
+      "erreurs_types": 1.59,
+      "par_annee": {
+       "2025": 2.9e-05,
+       "2026": -2e-06
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.1
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.21742
+     },
+     "verdict": "SANS EFFET PROUVÉ",
+     "en_place": false
+    },
+    "points_importants": {
+     "V": {
+      "matchs": 10417,
+      "gain": -1.1e-05,
+      "erreur_type": 2.8e-05,
+      "erreurs_types": -0.4,
+      "par_annee": {
+       "2025": -6e-06,
+       "2026": -1.7e-05
+      }
+     },
+     "P": {
+      "matchs": 10416,
+      "gain": 0.002003,
+      "erreur_type": 9.3e-05,
+      "erreurs_types": 21.59,
+      "par_annee": {
+       "2025": 0.002031,
+       "2026": 0.00197
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.1
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.21743
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": true
+    },
+    "styles": {
+     "V": {
+      "matchs": 10417,
+      "gain": -0.000136,
+      "erreur_type": 0.000106,
+      "erreurs_types": -1.29,
+      "par_annee": {
+       "2025": -0.000196,
+       "2026": -6.8e-05
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": -2e-06,
+      "erreur_type": 5e-06,
+      "erreurs_types": -0.3,
+      "par_annee": {
+       "2025": -4e-06,
+       "2026": 1e-06
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.0
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.21751
+     },
+     "verdict": "SANS EFFET PROUVÉ",
+     "en_place": false
+    },
+    "face_a_face": {
+     "V": {
+      "matchs": 10417,
+      "gain": 0.000656,
+      "erreur_type": 0.000155,
+      "erreurs_types": 4.23,
+      "par_annee": {
+       "2025": 0.000596,
+       "2026": 0.000725
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": 1.2e-05,
+      "erreur_type": 4e-06,
+      "erreurs_types": 3.08,
+      "par_annee": {
+       "2025": 9e-06,
+       "2026": 1.5e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.1
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.21714
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": true
+    },
+    "conditions": {
+     "V": {
+      "matchs": 10417,
+      "gain": 0.00048,
+      "erreur_type": 0.000117,
+      "erreurs_types": 4.11,
+      "par_annee": {
+       "2025": 0.000384,
+       "2026": 0.000591
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": 1e-06,
+      "erreur_type": 1.3e-05,
+      "erreurs_types": 0.04,
+      "par_annee": {
+       "2025": 1.4e-05,
+       "2026": -1.5e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.2
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.21722
+     },
+     "verdict": "SANS EFFET PROUVÉ",
+     "en_place": false
+    },
+    "contexte_tournoi": {
+     "V": {
+      "matchs": 10417,
+      "gain": 0.005602,
+      "erreur_type": 0.000656,
+      "erreurs_types": 8.53,
+      "par_annee": {
+       "2025": 0.005757,
+       "2026": 0.005423
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": 0.000222,
+      "erreur_type": 1.9e-05,
+      "erreurs_types": 11.56,
+      "par_annee": {
+       "2025": 0.000248,
+       "2026": 0.000193
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.5
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.21499
+     },
+     "verdict": "GARDÉ (vainqueur)",
+     "en_place": true
+    },
+    "charting": {
+     "V": {
+      "matchs": 10417,
+      "gain": -0.000803,
+      "erreur_type": 0.000213,
+      "erreurs_types": -3.77,
+      "par_annee": {
+       "2025": -0.000614,
+       "2026": -0.001022
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": 6e-06,
+      "erreur_type": 9e-06,
+      "erreurs_types": 0.69,
+      "par_annee": {
+       "2025": 7e-06,
+       "2026": 6e-06
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.0
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.21782
+     },
+     "verdict": "NUISIBLE",
+     "en_place": true
+    },
+    "blessure": {
+     "V": {
+      "matchs": 10417,
+      "gain": 6.4e-05,
+      "erreur_type": 8.3e-05,
+      "erreurs_types": 0.78,
+      "par_annee": {
+       "2025": 0.000151,
+       "2026": -3.6e-05
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": 7e-06,
+      "erreur_type": 4e-06,
+      "erreurs_types": 2.01,
+      "par_annee": {
+       "2025": 6e-06,
+       "2026": 8e-06
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.2
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.2174
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": false
+    },
+    "pression": {
+     "V": {
+      "matchs": 10417,
+      "gain": 0.0,
+      "erreur_type": 0.0,
+      "erreurs_types": null,
+      "par_annee": {
+       "2025": 0.0,
+       "2026": 0.0
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": 0.0,
+      "erreur_type": 0.0,
+      "erreurs_types": null,
+      "par_annee": {
+       "2025": 0.0,
+       "2026": 0.0
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.1
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.21743
+     },
+     "verdict": "NON JUGEABLE",
+     "en_place": true
+    },
+    "duree": {
+     "V": {
+      "matchs": 10417,
+      "gain": 0.0,
+      "erreur_type": 0.0,
+      "erreurs_types": null,
+      "par_annee": {
+       "2025": 0.0,
+       "2026": 0.0
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": 0.0,
+      "erreur_type": 0.0,
+      "erreurs_types": null,
+      "par_annee": {
+       "2025": 0.0,
+       "2026": 0.0
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.1
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.21743
+     },
+     "verdict": "NON JUGEABLE",
+     "en_place": true
+    },
+    "densite_air": {
+     "V": {
+      "matchs": 10417,
+      "gain": -1.4e-05,
+      "erreur_type": 4e-06,
+      "erreurs_types": -3.65,
+      "par_annee": {
+       "2025": -4e-06,
+       "2026": -2.6e-05
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": 1.8e-05,
+      "erreur_type": 4e-06,
+      "erreurs_types": 3.97,
+      "par_annee": {
+       "2025": 5e-06,
+       "2026": 3.2e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.1
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.21743
+     },
+     "verdict": "NUISIBLE",
+     "en_place": false
+    },
+    "voyage": {
+     "V": {
+      "matchs": 10417,
+      "gain": 0.000624,
+      "erreur_type": 0.000277,
+      "erreurs_types": 2.25,
+      "par_annee": {
+       "2025": 0.000552,
+       "2026": 0.000708
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": 1.8e-05,
+      "erreur_type": 9e-06,
+      "erreurs_types": 2.1,
+      "par_annee": {
+       "2025": 1.7e-05,
+       "2026": 1.9e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.1
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.2172
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": true
+    },
+    "matchup": {
+     "V": {
+      "matchs": 10417,
+      "gain": 0.001523,
+      "erreur_type": 0.000304,
+      "erreurs_types": 5.01,
+      "par_annee": {
+       "2025": 0.0004,
+       "2026": 0.002821
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": 4.9e-05,
+      "erreur_type": 7e-06,
+      "erreurs_types": 6.81,
+      "par_annee": {
+       "2025": 1.9e-05,
+       "2026": 8.4e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.2
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.21679
+     },
+     "verdict": "GARDÉ (vainqueur)",
+     "en_place": true
+    },
+    "dotation": {
+     "V": {
+      "matchs": 10417,
+      "gain": -9.7e-05,
+      "erreur_type": 7e-05,
+      "erreurs_types": -1.38,
+      "par_annee": {
+       "2025": -8.8e-05,
+       "2026": -0.000109
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": -1e-05,
+      "erreur_type": 8e-06,
+      "erreurs_types": -1.19,
+      "par_annee": {
+       "2025": 5e-06,
+       "2026": -2.6e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.1
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.21748
+     },
+     "verdict": "SANS EFFET PROUVÉ",
+     "en_place": false
+    },
+    "adversaires_communs": {
+     "V": {
+      "matchs": 10417,
+      "gain": 0.005883,
+      "erreur_type": 0.000669,
+      "erreurs_types": 8.8,
+      "par_annee": {
+       "2025": 0.004533,
+       "2026": 0.007445
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": 0.000173,
+      "erreur_type": 1.5e-05,
+      "erreurs_types": 11.66,
+      "par_annee": {
+       "2025": 0.000143,
+       "2026": 0.000208
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 65.5
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.21489
+     },
+     "verdict": "GARDÉ (vainqueur)",
+     "en_place": false
+    },
+    "profil": {
+     "V": {
+      "matchs": 10417,
+      "gain": 0.002036,
+      "erreur_type": 0.00048,
+      "erreurs_types": 4.25,
+      "par_annee": {
+       "2025": 0.001656,
+       "2026": 0.002476
+      }
+     },
+     "P": {
+      "matchs": 10417,
+      "gain": 5.9e-05,
+      "erreur_type": 1.3e-05,
+      "erreurs_types": 4.39,
+      "par_annee": {
+       "2025": 7.1e-05,
+       "2026": 4.5e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 65.1,
+      "avec": 64.9
+     },
+     "brier": {
+      "base": 0.21743,
+      "avec": 0.21662
+     },
+     "verdict": "GARDÉ (vainqueur)",
+     "en_place": true
+    }
+   },
+   "gardes": [
+    "forme_fatigue",
+    "vitesse_court",
+    "points_importants",
+    "face_a_face",
+    "contexte_tournoi",
+    "blessure",
+    "voyage",
+    "matchup",
+    "adversaires_communs",
+    "profil"
+   ],
+   "en_place": [
+    "forme_fatigue",
+    "vitesse_court",
+    "points_importants",
+    "face_a_face",
+    "contexte_tournoi",
+    "charting",
+    "pression",
+    "duree",
+    "voyage",
+    "matchup",
+    "profil"
+   ],
+   "ensemble_en_place": {
+    "V": {
+     "matchs": 10417,
+     "gain": 0.011125,
+     "erreur_type": 0.000972,
+     "erreurs_types": 11.44,
+     "par_annee": {
+      "2025": 0.010841,
+      "2026": 0.011453
+     }
+    },
+    "P": {
+     "matchs": 10417,
+     "gain": 0.00052,
+     "erreur_type": 2.6e-05,
+     "erreurs_types": 19.9,
+     "par_annee": {
+      "2025": 0.000537,
+      "2026": 0.000501
+     }
+    },
+    "reussite_pct": {
+     "base": 65.1,
+     "avec": 66.0
+    },
+    "brier": {
+     "base": 0.21743,
+     "avec": 0.21268
+    }
+   },
+   "ensemble_gardes": {
+    "V": {
+     "matchs": 10417,
+     "gain": 0.014458,
+     "erreur_type": 0.001117,
+     "erreurs_types": 12.94,
+     "par_annee": {
+      "2025": 0.013603,
+      "2026": 0.015445
+     }
+    },
+    "P": {
+     "matchs": 10417,
+     "gain": 0.00058,
+     "erreur_type": 2.7e-05,
+     "erreurs_types": 21.56,
+     "par_annee": {
+      "2025": 0.000586,
+      "2026": 0.000573
+     }
+    },
+    "reussite_pct": {
+     "base": 65.1,
+     "avec": 66.4
+    },
+    "brier": {
+     "base": 0.21743,
+     "avec": 0.21125
+    }
+   },
+   "a_retirer": [
+    "charting"
+   ],
+   "a_ajouter": [
+    "blessure",
+    "adversaires_communs"
+   ],
+   "non_jugeables": [
+    "pression",
+    "duree"
+   ]
+  },
+  "Challenger": {
+   "matchs": {
+    "apprentissage": 9684,
+    "jugement": 21541
+   },
+   "groupes": {
+    "forme_fatigue": {
+     "V": {
+      "matchs": 21541,
+      "gain": 0.007246,
+      "erreur_type": 0.000759,
+      "erreurs_types": 9.55,
+      "par_annee": {
+       "2025": 0.008559,
+       "2026": 0.006131
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 0.000352,
+      "erreur_type": 1.9e-05,
+      "erreurs_types": 18.75,
+      "par_annee": {
+       "2025": 0.000334,
+       "2026": 0.000367
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.7
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.22294
+     },
+     "verdict": "GARDÉ (vainqueur)",
+     "en_place": true
+    },
+    "vitesse_court": {
+     "V": {
+      "matchs": 21541,
+      "gain": 2e-06,
+      "erreur_type": 2e-05,
+      "erreurs_types": 0.08,
+      "par_annee": {
+       "2025": 5e-06,
+       "2026": -1e-06
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 0.000558,
+      "erreur_type": 3.1e-05,
+      "erreurs_types": 17.87,
+      "par_annee": {
+       "2025": 0.000593,
+       "2026": 0.000528
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.0
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.2262
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": true
+    },
+    "morphologie": {
+     "V": {
+      "matchs": 21541,
+      "gain": -0.000112,
+      "erreur_type": 0.00022,
+      "erreurs_types": -0.51,
+      "par_annee": {
+       "2025": -0.000118,
+       "2026": -0.000107
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 7.1e-05,
+      "erreur_type": 1.2e-05,
+      "erreurs_types": 5.93,
+      "par_annee": {
+       "2025": 9.1e-05,
+       "2026": 5.4e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.1
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.22627
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": true
+    },
+    "points_importants": {
+     "V": {
+      "matchs": 21541,
+      "gain": 0.000185,
+      "erreur_type": 5.6e-05,
+      "erreurs_types": 3.3,
+      "par_annee": {
+       "2025": 0.000155,
+       "2026": 0.00021
+      }
+     },
+     "P": {
+      "matchs": 21536,
+      "gain": 0.002102,
+      "erreur_type": 9.5e-05,
+      "erreurs_types": 22.01,
+      "par_annee": {
+       "2025": 0.002807,
+       "2026": 0.001504
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.0
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.22611
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": true
+    },
+    "styles": {
+     "V": {
+      "matchs": 21541,
+      "gain": -2.9e-05,
+      "erreur_type": 0.000103,
+      "erreurs_types": -0.29,
+      "par_annee": {
+       "2025": -0.000113,
+       "2026": 4.1e-05
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 5e-06,
+      "erreur_type": 5e-06,
+      "erreurs_types": 0.9,
+      "par_annee": {
+       "2025": 1.4e-05,
+       "2026": -3e-06
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.0
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.22622
+     },
+     "verdict": "SANS EFFET PROUVÉ",
+     "en_place": false
+    },
+    "face_a_face": {
+     "V": {
+      "matchs": 21541,
+      "gain": 0.000271,
+      "erreur_type": 7.5e-05,
+      "erreurs_types": 3.61,
+      "par_annee": {
+       "2025": 0.000252,
+       "2026": 0.000288
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 8e-06,
+      "erreur_type": 2e-06,
+      "erreurs_types": 4.34,
+      "par_annee": {
+       "2025": 8e-06,
+       "2026": 8e-06
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.1
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.22607
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": false
+    },
+    "conditions": {
+     "V": {
+      "matchs": 21541,
+      "gain": 0.000321,
+      "erreur_type": 0.000141,
+      "erreurs_types": 2.28,
+      "par_annee": {
+       "2025": 0.00033,
+       "2026": 0.000313
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 6.1e-05,
+      "erreur_type": 8e-06,
+      "erreurs_types": 7.53,
+      "par_annee": {
+       "2025": 5.7e-05,
+       "2026": 6.5e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.1
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.22606
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": true
+    },
+    "contexte_tournoi": {
+     "V": {
+      "matchs": 21541,
+      "gain": 0.007212,
+      "erreur_type": 0.000596,
+      "erreurs_types": 12.09,
+      "par_annee": {
+       "2025": 0.007037,
+       "2026": 0.007362
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 0.000218,
+      "erreur_type": 1.4e-05,
+      "erreurs_types": 15.8,
+      "par_annee": {
+       "2025": 0.000199,
+       "2026": 0.000234
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.7
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.22298
+     },
+     "verdict": "GARDÉ (vainqueur)",
+     "en_place": true
+    },
+    "charting": {
+     "V": {
+      "matchs": 21541,
+      "gain": 0.000101,
+      "erreur_type": 7.1e-05,
+      "erreurs_types": 1.42,
+      "par_annee": {
+       "2025": 0.000198,
+       "2026": 1.9e-05
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 1e-06,
+      "erreur_type": 2e-06,
+      "erreurs_types": 0.5,
+      "par_annee": {
+       "2025": -0.0,
+       "2026": 2e-06
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.0
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.22616
+     },
+     "verdict": "SANS EFFET PROUVÉ",
+     "en_place": false
+    },
+    "blessure": {
+     "V": {
+      "matchs": 21541,
+      "gain": 0.00016,
+      "erreur_type": 0.000175,
+      "erreurs_types": 0.92,
+      "par_annee": {
+       "2025": 0.000214,
+       "2026": 0.000114
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 7e-06,
+      "erreur_type": 4e-06,
+      "erreurs_types": 1.75,
+      "par_annee": {
+       "2025": 6e-06,
+       "2026": 9e-06
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 62.9
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.22614
+     },
+     "verdict": "SANS EFFET PROUVÉ",
+     "en_place": false
+    },
+    "pression": {
+     "V": {
+      "matchs": 21541,
+      "gain": 0.0,
+      "erreur_type": 0.0,
+      "erreurs_types": null,
+      "par_annee": {
+       "2025": 0.0,
+       "2026": 0.0
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 0.0,
+      "erreur_type": 0.0,
+      "erreurs_types": null,
+      "par_annee": {
+       "2025": 0.0,
+       "2026": 0.0
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.0
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.2262
+     },
+     "verdict": "NON JUGEABLE",
+     "en_place": true
+    },
+    "duree": {
+     "V": {
+      "matchs": 21541,
+      "gain": 0.0,
+      "erreur_type": 0.0,
+      "erreurs_types": null,
+      "par_annee": {
+       "2025": 0.0,
+       "2026": 0.0
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 0.0,
+      "erreur_type": 0.0,
+      "erreurs_types": null,
+      "par_annee": {
+       "2025": 0.0,
+       "2026": 0.0
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.0
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.2262
+     },
+     "verdict": "NON JUGEABLE",
+     "en_place": true
+    },
+    "densite_air": {
+     "V": {
+      "matchs": 21541,
+      "gain": -4.2e-05,
+      "erreur_type": 9e-06,
+      "erreurs_types": -4.66,
+      "par_annee": {
+       "2025": -3.6e-05,
+       "2026": -4.6e-05
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 4.5e-05,
+      "erreur_type": 8e-06,
+      "erreurs_types": 5.93,
+      "par_annee": {
+       "2025": 3.5e-05,
+       "2026": 5.3e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.0
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.22622
+     },
+     "verdict": "NUISIBLE",
+     "en_place": true
+    },
+    "voyage": {
+     "V": {
+      "matchs": 21541,
+      "gain": 0.000556,
+      "erreur_type": 0.000233,
+      "erreurs_types": 2.39,
+      "par_annee": {
+       "2025": 0.00053,
+       "2026": 0.000578
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 3e-05,
+      "erreur_type": 6e-06,
+      "erreurs_types": 5.43,
+      "par_annee": {
+       "2025": 1.8e-05,
+       "2026": 4.1e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.1
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.22596
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": true
+    },
+    "matchup": {
+     "V": {
+      "matchs": 21541,
+      "gain": 0.000582,
+      "erreur_type": 9.4e-05,
+      "erreurs_types": 6.17,
+      "par_annee": {
+       "2025": 0.000422,
+       "2026": 0.000718
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 2.1e-05,
+      "erreur_type": 3e-06,
+      "erreurs_types": 7.16,
+      "par_annee": {
+       "2025": 2.1e-05,
+       "2026": 2.1e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.1
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.22594
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": false
+    },
+    "dotation": {
+     "V": {
+      "matchs": 21541,
+      "gain": 0.000824,
+      "erreur_type": 0.000152,
+      "erreurs_types": 5.44,
+      "par_annee": {
+       "2025": 0.00078,
+       "2026": 0.000861
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 2.7e-05,
+      "erreur_type": 3e-06,
+      "erreurs_types": 7.67,
+      "par_annee": {
+       "2025": 2e-05,
+       "2026": 3.3e-05
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.2
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.22583
+     },
+     "verdict": "GARDÉ (scénario)",
+     "en_place": true
+    },
+    "adversaires_communs": {
+     "V": {
+      "matchs": 21541,
+      "gain": 0.003689,
+      "erreur_type": 0.000379,
+      "erreurs_types": 9.73,
+      "par_annee": {
+       "2025": 0.003271,
+       "2026": 0.004045
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 0.000112,
+      "erreur_type": 9e-06,
+      "erreurs_types": 13.05,
+      "par_annee": {
+       "2025": 9.9e-05,
+       "2026": 0.000124
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.3
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.22458
+     },
+     "verdict": "GARDÉ (vainqueur)",
+     "en_place": true
+    },
+    "profil": {
+     "V": {
+      "matchs": 21541,
+      "gain": 0.004248,
+      "erreur_type": 0.000381,
+      "erreurs_types": 11.16,
+      "par_annee": {
+       "2025": 0.002796,
+       "2026": 0.005481
+      }
+     },
+     "P": {
+      "matchs": 21541,
+      "gain": 0.000209,
+      "erreur_type": 1.1e-05,
+      "erreurs_types": 18.61,
+      "par_annee": {
+       "2025": 0.000152,
+       "2026": 0.000258
+      }
+     },
+     "reussite_pct": {
+      "base": 63.0,
+      "avec": 63.4
+     },
+     "brier": {
+      "base": 0.2262,
+      "avec": 0.22427
+     },
+     "verdict": "GARDÉ (vainqueur)",
+     "en_place": true
+    }
+   },
+   "gardes": [
+    "forme_fatigue",
+    "vitesse_court",
+    "morphologie",
+    "points_importants",
+    "face_a_face",
+    "conditions",
+    "contexte_tournoi",
+    "voyage",
+    "matchup",
+    "dotation",
+    "adversaires_communs",
+    "profil"
+   ],
+   "en_place": [
+    "forme_fatigue",
+    "vitesse_court",
+    "morphologie",
+    "points_importants",
+    "conditions",
+    "contexte_tournoi",
+    "pression",
+    "duree",
+    "densite_air",
+    "voyage",
+    "dotation",
+    "adversaires_communs",
+    "profil"
+   ],
+   "ensemble_en_place": {
+    "V": {
+     "matchs": 21541,
+     "gain": 0.014249,
+     "erreur_type": 0.000873,
+     "erreurs_types": 16.32,
+     "par_annee": {
+      "2025": 0.01399,
+      "2026": 0.01447
+     }
+    },
+    "P": {
+     "matchs": 21541,
+     "gain": 0.000893,
+     "erreur_type": 3.5e-05,
+     "erreurs_types": 25.57,
+     "par_annee": {
+      "2025": 0.000988,
+      "2026": 0.000812
+     }
+    },
+    "reussite_pct": {
+     "base": 63.0,
+     "avec": 64.5
+    },
+    "brier": {
+     "base": 0.2262,
+     "avec": 0.21987
+    }
+   },
+   "ensemble_gardes": {
+    "V": {
+     "matchs": 21541,
+     "gain": 0.014345,
+     "erreur_type": 0.000876,
+     "erreurs_types": 16.37,
+     "par_annee": {
+      "2025": 0.014062,
+      "2026": 0.014585
+     }
+    },
+    "P": {
+     "matchs": 21541,
+     "gain": 0.000959,
+     "erreur_type": 3.5e-05,
+     "erreurs_types": 27.59,
+     "par_annee": {
+      "2025": 0.000994,
+      "2026": 0.00093
+     }
+    },
+    "reussite_pct": {
+     "base": 63.0,
+     "avec": 64.5
+    },
+    "brier": {
+     "base": 0.2262,
+     "avec": 0.21983
+    }
+   },
+   "a_retirer": [
+    "densite_air"
+   ],
+   "a_ajouter": [
+    "face_a_face",
+    "matchup"
+   ],
+   "non_jugeables": [
+    "pression",
+    "duree"
+   ]
+  }
+ },
+ "en_production": false
+}
