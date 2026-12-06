@@ -33,9 +33,29 @@ def lire(racine, debut, fin):
             out.extend(json.load(gzip.open(chemin, 'rt', encoding='utf-8')).values())
         except (OSError, ValueError):
             continue
+    aligner(racine, out)
     return [b for b in out if b.get('circuit') in CIRCUITS and (b.get('ecarts') or {}).get('vainqueur_juste') is not None
             and isinstance((b.get('prevu') or {}).get('p_home'), (int, float))
             and debut.isoformat() <= str(b.get('debut'))[:10] <= fin.isoformat()]
+
+
+def aligner(racine, B):
+    """738 : le % du favori et « trouvé / raté » suivent le bilan de l'accueil (simulateur/vitrine.py, _juge : dernier
+    pronostic avant l'heure prévue), pas la fiche figée au vrai début (différente quand le match commence en retard)."""
+    try:
+        sys.path.insert(0, ICI)
+        import vitrine as V
+        with open(os.path.join(racine, 'Tennis_Edge_Lab', 'live', 'pronostics_resultats.json'), encoding='utf-8') as f:
+            par_uid = {m.get('uid'): m for m in json.load(f).get('matchs') or []}
+    except (OSError, ValueError, ImportError):
+        return
+    for b in B:
+        m, g = par_uid.get(b.get('uid')), (b.get('reel') or {}).get('gagnant')
+        p = V._juge(m)[0] if m else None
+        if p is None or g not in ('home', 'away') or not isinstance(b.get('prevu'), dict):
+            continue
+        b['prevu']['p_home'] = p
+        b.setdefault('ecarts', {})['vainqueur_juste'] = (p > 0.5) == (g == 'home')
 
 
 def calculer(B, debut, fin):

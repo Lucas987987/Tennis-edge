@@ -584,6 +584,27 @@ def _juge(m):
     return None, None
 
 
+def aligner_apres_match(apres, resultats):
+    """738 (Lucas : « regarde s'il n'y a pas d'autres incohérences ») : le bilan après match (« Prévu contre arrivé »)
+    prend son % dans la fiche figée au VRAI début du match ; le bilan de l'accueil, dans le dernier pronostic avant
+    l'heure PRÉVUE. Quand le match commence en retard, les deux peuvent différer (1 cas sur 25, le favori change 1 fois
+    sur 850) : la même carte affichait alors deux % différents. Le vainqueur annoncé et son % suivent désormais le bilan
+    (règle unique, _juge) ; le reste de la fiche (scores, sets, lignes, durée) ne change pas. Modifie apres sur place."""
+    par_uid = {m.get('uid'): m for m in (resultats or {}).get('matchs') or []}
+    for uid, b in (apres or {}).items():
+        m, E = par_uid.get(uid), (b or {}).get('ecarts') if isinstance(b, dict) else None
+        g = ((b or {}).get('reel') or {}).get('gagnant') if isinstance(b, dict) else None
+        if not m or not isinstance(E, dict) or 'p_vainqueur' not in E or g not in ('home', 'away'):
+            continue
+        p = _juge(m)[0]
+        if p is None:
+            continue
+        E['p_vainqueur'] = round(p if g == 'home' else 1 - p, 4)
+        E['vainqueur_juste'] = (p > 0.5) == (g == 'home')
+        if isinstance(b.get('prevu'), dict):
+            b['prevu']['p_home'] = round(p, 4)
+
+
 def _mesures(points):
     """points : [(p annoncée pour le vainqueur RÉEL… non : p_home, y_home)]."""
     n = len(points)
@@ -1360,6 +1381,7 @@ def construire(racine, maintenant=None):
     noter_debut_annonce(lignes, ancien_doc)                             # 524 : première heure annoncée
     lignes = garder_commences(lignes, ancien_doc, maintenant, racine)   # les matchs gardés gardent leur heure de calcul
     bilan_tout = bilan(resultats)
+    aligner_apres_match(apres, resultats)        # 738 : « l'algo lui donnait » = le % du bilan, sur la même carte
     try:                                         # 556 : « Défie l'algo » (Arena)
         defi = choisir_defi(matchs, etat, maintenant, mdj, ancien_doc.get('defi'), resultats, racine, offert2)
     except Exception as e:  # noqa: BLE001

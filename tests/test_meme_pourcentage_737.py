@@ -45,3 +45,36 @@ def test_feminin():
     assert PX.plus_grosse_surprise(J) == 'Plus grosse surprise : A, annoncé à 80 %, battu par B ❌'
     s = open(os.path.join(R, 'algo/index.html'), encoding='utf-8').read()
     assert "battu${fe?'e':''} par" in s and "m.circuit==='WTA')" in s
+
+
+def test_apres_match_suit_le_bilan_738():
+    """738 : la carte « Prévu contre arrivé » et le bilan de la semaine donnent le même % que la ligne du bilan."""
+    m = _m(0.53, 0.503)
+    apres = {'x': {'prevu': {'p_home': 0.61}, 'reel': {'gagnant': 'away'}, 'ecarts': {'p_vainqueur': 0.39, 'vainqueur_juste': False}}}
+    V.aligner_apres_match(apres, {'matchs': [m]})
+    assert apres['x']['ecarts'] == {'p_vainqueur': 0.497, 'vainqueur_juste': False} and apres['x']['prevu']['p_home'] == 0.503
+    import json, tempfile, bilan_semaine as BS
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, 'Tennis_Edge_Lab', 'live'))
+        json.dump({'matchs': [m]}, open(os.path.join(d, 'Tennis_Edge_Lab', 'live', 'pronostics_resultats.json'), 'w'))
+        B = [{'uid': 'x', 'prevu': {'p_home': 0.45}, 'reel': {'gagnant': 'away'}, 'ecarts': {'vainqueur_juste': True}}]
+        BS.aligner(d, B)
+        assert B[0]['prevu']['p_home'] == 0.503 and B[0]['ecarts']['vainqueur_juste'] is False
+
+
+def test_arrondis_738():
+    """738 : Arena, tennis de table, badminton, posts du site : le même arrondi que l'accueil (720)."""
+    for f in ('arena', 'tennis-de-table', 'badminton'):
+        s = open(os.path.join(R, 'algo', f + '.html'), encoding='utf-8').read()
+        assert 'function r100(p)' in s and 'Math.round(p*100)' not in s
+    s = open(os.path.join(R, 'algo/index.html'), encoding='utf-8').read()
+    assert "function pxPct(v){ return r100(v) + ' %'; }" in s
+    assert 'Math.round(100*Math.min(p,1-p))' not in s and 'Math.round(100 * (X.pLead' not in s
+    assert 'const d = r100(p) - r100(m.p_home);' in s
+
+
+def test_favorite_738():
+    s = open(os.path.join(R, 'scripts/pages_seo.py'), encoding='utf-8').read()
+    assert s.count('surprise_f=') == 2 and 'favorite à {p}' in s
+    s = open(os.path.join(R, 'algo/index.html'), encoding='utf-8').read()
+    assert s.count("favori${m.circuit === 'WTA' ? 'te' : ''}") == 4
