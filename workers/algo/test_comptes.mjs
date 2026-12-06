@@ -245,7 +245,7 @@ test('382 : Turnstile exigé pour l’inscription et le mot de passe oublié qua
   globalThis.fetch = async () => new Response('<!doctype html>ok', { status: 200 });
   const csp = (await worker.fetch(get('/'), env)).headers.get('Content-Security-Policy');
   assert.match(csp, /script-src 'self' 'unsafe-inline' https:\/\/challenges\.cloudflare\.com;/);
-  assert.match(csp, /frame-src https:\/\/challenges\.cloudflare\.com;/);
+  assert.match(csp, /frame-src https:\/\/challenges\.cloudflare\.com https:\/\/www\.youtube-nocookie\.com;/);
   assert.match(csp, /connect-src 'self' wss:\/\/gamesetalgo\.com wss:\/\/algo\.tennis-edge\.workers\.dev;/);   // 433 : direct en continu
 });
 
@@ -874,6 +874,23 @@ test('541 : nombre de partages dans l’entonnoir (24 h, 7 j, 30 j)', async () =
   const { pageAdmin } = await import('./comptes.js');
   assert.match(pageAdmin(), /ligne\('Partages','partages'\)/);
   assert.match(V.lignesEvenements({ actifs: 4, e: { partage: 3 } }).join('\n'), /partages 3/);
+});
+
+test('732 : provenance des visiteurs humains dans l’entonnoir, par famille', async () => {
+  const { env, C } = monde();
+  const V = await import('./ventes.js');
+  const j = new Date().toISOString().slice(0, 10);
+  C.m.set(`stats/evenements/${j}.json`, JSON.stringify({ jour: j, actifs: 9, sources: { direct: 3, 'google.fr': 2, 't.co': 1, '#youtube': 1, 'm.youtube.com': 1, 'lequipe.fr': 1 } }));
+  C.m.set('stats/evenements/2020-01-01.json', JSON.stringify({ jour: '2020-01-01', actifs: 5, sources: { 'google.com': 5 } }));
+  const o = await V.entonnoir(env), S = o.fenetres[30].sources;
+  assert.equal(S.direct, 3); assert.equal(S.moteurs, 2); assert.equal(S.x, 1); assert.equal(S.youtube, 2); assert.equal(S.autres, 1);
+  assert.deepEqual(S.autres_detail, [['lequipe.fr', 1]]);
+  assert.equal(o.fenetres[1].sources.moteurs, 2);
+  for (const [k, f] of [['#instagram', 'instagram'], ['l.instagram.com', 'instagram'], ['x.com', 'x'], ['#partage', 'partages'], ['#appli', 'appli'],
+    ['com.google.android.googlequicksearchbox', 'moteurs'], ['duckduckgo.com', 'moteurs'], ['www.tiktok.com', 'tiktok'], ['#truc', 'autres'], ['', 'direct']])
+    assert.equal(V.familleSource(k), f, k);
+  const { pageAdmin } = await import('./comptes.js');
+  assert.match(pageAdmin(), /D’où viennent les humains/);
 });
 
 test('542 : « Un problème ? Écris-nous » — message gardé, alerte admin (Telegram masqué, e-mail en clair), 3 par jour, liste admin', async () => {
