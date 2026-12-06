@@ -38,3 +38,10 @@ def test_aucun_mot_interdit():
         bloc = s[s.index('730'):s.index('730') + 1500]
         for mot in ('marché', 'cote', 'pari'):
             assert mot not in bloc.lower()
+
+
+def test_images_servies_735():
+    """735 : sans ces deux lignes, l'image ne sortait pas en ligne (le worker et Pages ne servent que des fichiers listés)."""
+    w = lire('workers/algo/worker.js')
+    assert "'/video_tuto.jpg': 'video_tuto.jpg'" in w and "'/video_tuto_en.jpg': 'video_tuto_en.jpg'" in w
+    assert 'cp algo/video_tuto.jpg algo/video_tuto_en.jpg _site/algo/' in lire('.github/workflows/pages.yml')
