@@ -3514,7 +3514,7 @@ function postResultat(m, court_){
       ST.forEach(x => { L2.push(...x.txt, ''); });
     }
     L2.push('🎯 CE QU\'IL FAUT RETENIR', '');
-    L2.push(favGagne ? '✅ Vainqueur correctement identifié.' : `❌ Vainqueur non identifié : ${Lo} était donné favori à ${pct(1 - pW)} par l'algo.`);
+    L2.push(favGagne ? '✅ Vainqueur correctement identifié.' : `❌ Vainqueur non identifié : ${Lo} était donné${m.circuit === 'WTA' ? 'e' : ''} favori${m.circuit === 'WTA' ? 'te' : ''} à ${pct(1 - pW)} par l'algo.`);
     if (pSc != null && principal && principal[0] === cleSets) L2.push(`✅ Victoire en ${lng} sets anticipée comme scénario majoritaire.`);
     if (exact) L2.push('✅ Score exact présent dans le TOP 3.');
     ST.filter(x => x.dedans === true).forEach(x => L2.push(`✅ ${x.cle === 'aces' ? 'Aces' : x.cle === 'breaks' ? 'Breaks' : 'Premières balles'} dans la fourchette prévue.`));
@@ -3744,7 +3744,7 @@ function textePostZone(){ const ta = document.getElementById('post-txt'); return
 const PX_W = 1080, PX_H = 1350;
 const PX_C = {bg:'#0E0A24', panel:'#1B1342', panel2:'#241A55', line:'rgba(255,255,255,.12)', ink:'#F4F1FF', dim:'#ABA3D6',
   p1:'#2EE6FF', p2:'#FF4FAE', ball:'#D4FF3A', ok:'#45F0A0', warn:'#FFB547'};
-function pxPct(v){ return Math.round(v * 100) + ' %'; }
+function pxPct(v){ return r100(v) + ' %'; }   // 738 : même arrondi que le site (sinon 51 % – 50 %)
 function pxPct1(v){ return (Math.round(v * 1000) / 10).toFixed(1).replace('.', ',') + ' %'; }
 function pxDonnees(m){
   const N = [court(m.home), court(m.away)], p = m.p_home, fi = p >= .5 ? 0 : 1, pf = Math.max(p, 1 - p);
@@ -4004,7 +4004,7 @@ function pxResultat1(m, X){
   rect(64, y, PX_W - 128, 190, 28, X.juste ? 'rgba(69,240,160,.12)' : 'rgba(255,107,134,.12)');
   pxCoche(T, 120, y + 95, X.juste);
   txt(X.juste ? "L'algo l'avait annoncé" : "L'algo s'est trompé", 172, y + 82, F(700, 44, 'c'), X.juste ? PX_C.ok : '#FF6B86');
-  txt(X.juste ? `${X.W} favori à ${pxPct(X.pW)}` : `Il donnait ${X.Lo} favori à ${pxPct(1 - X.pW)}`, 172, y + 132, F(500, 32), PX_C.ink);
+  txt(X.juste ? `${X.W} favori${m.circuit === 'WTA' ? 'te' : ''} à ${pxPct(X.pW)}` : `Il donnait ${X.Lo} favori${m.circuit === 'WTA' ? 'te' : ''} à ${pxPct(1 - X.pW)}`, 172, y + 132, F(500, 32), PX_C.ink);
   // les autres annonces
   const L_ = [];
   if (X.principal) { const [k, v] = X.principal, i = (+k[0] > +k[2]) ? 0 : 1, lib = `${X.N[i]} ${i ? k.split('-').reverse().join('-') : k}`;
@@ -4104,7 +4104,7 @@ function postLive(m, court_){
     const tag = m.circuit === 'CH' ? '#ATPChallenger' : '#' + m.circuit;
     const tete = [`🔴 EN DIRECT · ${X.N[0]} – ${X.N[1]}`, `🏟️ ${X.tournoi.replace(/ Indoors$/, '')} · ${X.surf}`,
       `🎾 ${X.score}${X.jeuPts ? ` (${X.jeuPts})` : ''}`, ''];
-    const d = Math.round(100 * (X.pLead - X.pAvant));
+    const d = r100(X.pLead) - r100(X.pAvant);   // 738
     const corps = [`🧠 L'algo en direct : ${X.N[X.lead]} ${pxPct(X.pLead)}`,
       `${d > 0 ? '📈' : d < 0 ? '📉' : '➡️'} Avant le match : ${pxPct(X.pAvant)}${d ? ` (${d > 0 ? '+' : '−'}${Math.abs(d)} pts)` : ''}`];
     if (X.mom) corps.push(`⚡ ${momentTexte(X)}`);
@@ -4144,7 +4144,7 @@ function pxLive1(m, X, tot){
   rect(xA - 3, y - 14, 6, 62, 3, PX_C.ink);
   txt(`${X.N[0]} ${pxPct(p)}`, 64, y + 80, F(600, 30), col[0]);
   txt(`${pxPct(1 - p)} ${X.N[1]}`, 64 + w, y + 80, F(600, 30), col[1], 'right');
-  const d = Math.round(100 * (X.pLead - X.pAvant));
+  const d = r100(X.pLead) - r100(X.pAvant);   // 738
   const l = `Trait blanc : avant le match, ${X.N[X.lead]} ${pxPct(X.pAvant)}${d ? ` (${d > 0 ? '+' : '−'}${Math.abs(d)} pts depuis)` : ''}`;
   txt(l, PX_W / 2, 1186, T.ajuste(l, 500, 28, '', 0, PX_W - 128), PX_C.dim, 'center');
   if (X.mom) { const t_ = '⚡ ' + momentTexte(X); txt(t_, PX_W / 2, 1222, T.ajuste(t_, 600, 28, '', 0, PX_W - 128), PX_C.ink, 'center'); }
@@ -5471,7 +5471,7 @@ function trAlgoTest(m){
   if (p == null) return null;
   const pf = Math.max(p, 1 - p);
   if (TR.pct === 'serre') { if (pf >= S.serre) return null; R.push(fr ? `serré ${pc0(p)} – ${pc0(1 - p)}` : `close ${pc0(p)} – ${pc0(1 - p)}`); }
-  if (TR.pct === 'net') { if (pf < S.net) return null; R.push(fr ? `${N[p >= .5 ? 0 : 1]} favori à ${pc0(pf)}` : `${N[p >= .5 ? 0 : 1]} favourite at ${pc0(pf)}`); }
+  if (TR.pct === 'net') { if (pf < S.net) return null; R.push(fr ? `${N[p >= .5 ? 0 : 1]} favori${m.circuit === 'WTA' ? 'te' : ''} à ${pc0(pf)}` : `${N[p >= .5 ? 0 : 1]} favourite at ${pc0(pf)}`); }
   const k = m.lignes_algo || {}, rp = m.rythme && m.rythme.prevision, AC = m.activite || [], CJ = (m.cartes && m.cartes.joueurs) || [], am = m.avant_match || {};
   const parJ = f => [0, 1].filter(i => f(i));
   for (const c of TR.crit) {
@@ -9073,7 +9073,7 @@ function terrainLive(m, r, fini){
 function barreLive(m, r, fini, grand){
   if (fini) return '';
   const p = pctLive(m, r); if (p == null) return '';
-  const d = Math.round(100*p) - Math.round(100*m.p_home);
+  const d = r100(p) - r100(m.p_home);   // 738 : l'écart affiché = l'écart entre les deux % affichés
   const aide = t(LIVE.reeval[m.uid] ? 'live_aide' : 'live_aide_fixe');
   return `<div class="lv-bar" title="${esc(aide)}"><i style="width:${(100*p).toFixed(1)}%"></i><span class="gh" style="left:${(100*m.p_home).toFixed(1)}%"></span></div>
     <div class="lv-pc"><span><b style="color:var(--p1)">${esc(court(m.home))} ${pc0(p)}</b> ${d ? `<span class="${d>0?'lv-up':'lv-down'}">${esc(grand ? t('lv_delta', d) : `${d>0?'▲ +':'▼ −'}${Math.abs(d)} pts`)}</span>` : ''}</span><span class="lv-dim">${esc(t('lv_avant', pc0(m.p_home)))}</span></div>`;
@@ -9823,8 +9823,8 @@ function ouvrirAnalyseDetaillee(m){
   out+=`<section class="ad-s"><h4>${esc(tx('Le duel','The matchup'))}</h4>
     <div class="ad-duel"><span class="c1">${esc(N[0])}</span><b class="c1">${pc0(p)}</b><b class="c2">${pc0(1-p)}</b><span class="c2">${esc(N[1])}</span></div>
     <div class="ad-barre" aria-hidden="true"><i style="width:${(100*p).toFixed(1)}%"></i>${lo!==null&&hi!==null?`<u style="left:${(100*lo).toFixed(1)}%;width:${(100*(hi-lo)).toFixed(1)}%"></u>`:''}</div>
-    <p>${esc(tx(`${N[fi]} ${fem?'favorite':'favori'} : ${N[oi]} gagne ${Math.round(100*Math.min(p,1-p))} simulations sur 100.`,
-                `${N[fi]} is the favourite: ${N[oi]} wins ${Math.round(100*Math.min(p,1-p))} simulations out of 100.`))}
+    <p>${esc(tx(`${N[fi]} ${fem?'favorite':'favori'} : ${N[oi]} gagne ${r100(Math.min(p,1-p))} simulations sur 100.`,
+                `${N[fi]} is the favourite: ${N[oi]} wins ${r100(Math.min(p,1-p))} simulations out of 100.`))}
     ${lo!==null&&hi!==null?esc(tx(` Bande claire : ${pc0(lo)} à ${pc0(hi)} pour ${N[0]} selon l’incertitude sur le niveau des joueurs (8 fois sur 10).`,
                                   ` Light band: ${pc0(lo)} to ${pc0(hi)} for ${N[0]} given the uncertainty on the players’ level (8 times out of 10).`)):''}</p></section>`;
   // 2. où se joue le match
