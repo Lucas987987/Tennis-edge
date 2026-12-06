@@ -212,7 +212,9 @@ try{var th=localStorage.getItem('te_theme')||'light';if(th==='dark'||(th==='auto
 var $=function(i){return document.getElementById(i);},E=null,MSG={};
 var SRC_L=(function(){var v=(Q.get('source')||'').toLowerCase();return /^[a-z0-9-]{1,20}$/.test(v)?v:'';})(),SRC_ENV=0;   // 696 : provenance (?source=ligue…), envoyée une fois
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function pc(p){return Math.round(p*100);}
+// 738 : même arrondi que l'accueil (720) — un 50,5 % s'affiche 50 / 50, jamais 51 / 50
+function r100(p){ const x = Math.round(p*1e8)/1e6, f = Math.floor(x); return Math.abs(x-f-0.5) < 1e-6 ? (f % 2 === 0 ? f : f+1) : Math.round(x); }
+function pc(p){return r100(p);}
 // 557 : la flamme, à partir de SERIE_MIN bons choix de suite
 // 573 : les badges (calculés par le serveur), à côté du pseudo ; « Tes badges » : gagnés en couleur, les autres grisés
 function badgesTxt(b){var B=T[lang].badges;return (b||[]).filter(function(k){return B[k];}).map(function(k){return ' <span title="'+esc(B[k][1])+'" aria-label="'+esc(B[k][1])+'">'+B[k][0]+'</span>';}).join('');}

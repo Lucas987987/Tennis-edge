@@ -75,6 +75,7 @@ T = {
         avant='Avant le match', simule="L'algorithme, qui simule chaque match 20 000 fois point par point, donnait",
         resultat='Résultat', gagne='gagne', sets='sets', fav_ok="✓ Le favori de l'algorithme a gagné.",
         surprise="✗ Surprise : l'algorithme donnait {n} favori à {p}.",
+        surprise_f="✗ Surprise : l'algorithme donnait {n} favorite à {p}.",
         interrompu='Match interrompu ({x}) : il ne compte pas dans le bilan.',
         stats_titre='Statistiques du match : réel contre prévu', prevu='prévu',
         prevu_note='« Prévu » : la moyenne des 20 000 simulations faites avant le match.',
@@ -136,6 +137,7 @@ T = {
         avant='Before the match', simule='The algorithm, which simulates every match 20,000 times point by point, gave',
         resultat='Result', gagne='wins', sets='sets', fav_ok="✓ The algorithm's favourite won.",
         surprise='✗ Upset: the algorithm had {n} as favourite at {p}.',
+        surprise_f='✗ Upset: the algorithm had {n} as favourite at {p}.',
         interrompu='Match interrupted ({x}): it does not count in the record.',
         stats_titre='Match stats: actual vs expected', prevu='expected',
         prevu_note='“Expected”: the average of the 20,000 simulations run before the match.',
@@ -845,7 +847,7 @@ def page_match(m, S, L):
     circ = CIRCUITS.get(m['circuit'], m['circuit'])
     surf = t['surfaces'].get(m.get('surface'), m.get('surface') or '')
     date = date_txt(m.get('debut'), L)
-    issue = f'<p class="ok">{e(t["fav_ok"])}</p>' if w == fav else f'<p class="ko">{e(t["surprise"].format(n=fav, p=pc(pf, L)))}</p>'
+    issue = f'<p class="ok">{e(t["fav_ok"])}</p>' if w == fav else f'<p class="ko">{e(t["surprise_f" if feminin(m) else "surprise"].format(n=fav, p=pc(pf, L)))}</p>'
     if r.get('interrompu'):
         issue = f'<p><small>{e(t["interrompu"].format(x=r["interrompu"]))}</small></p>'
     diag = ((m.get('diagnostic') or {}).get('stats') or {})
