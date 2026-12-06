@@ -1,31 +1,20 @@
 {
- "genere_le": "2026-12-06T14:26:26Z",
- "pronostics_du": "2026-12-06T13:58:43Z",
+ "genere_le": "2026-12-06T15:00:26Z",
+ "pronostics_du": "2026-12-06T14:40:13Z",
  "statut": "ok",
- "matchs_pronostiques": 68,
+ "matchs_pronostiques": 65,
  "rejets_par_raison": {
-  "doublon_meme_match": 3,
-  "surface_inconnue": 35
+  "doublon_meme_match": 2,
+  "surface_inconnue": 34
  },
  "rejets": [
   {
-   "home": "Pedro de Almeida Santos",
-   "away": "Gabriel Schenekenberg",
-   "tournoi": "ATP Challenger Rio de Janeiro",
-   "raison": "doublon_meme_match",
-   "garde": [
-    "Pedro Andre de Almeida Santos",
-    "Gabriel Schenekenberg"
-   ],
-   "meme_classement": true
-  },
-  {
-   "home": "Karan Singh",
+   "home": "Karan (IND) Singh",
    "away": "Moerani Bouzige",
    "tournoi": "ATP Challenger Nonthaburi 3",
    "raison": "doublon_meme_match",
    "garde": [
-    "Karan (IND) Singh",
+    "Karan Singh",
     "Moerani Bouzige"
    ],
    "meme_classement": true
@@ -42,15 +31,15 @@
    "meme_classement": true
   },
   {
-   "home": "John Hallquist Lithen",
-   "away": "Filip Pieczonka",
-   "tournoi": "ATP Challenger Copenhagen",
+   "home": "Gray Voelzke",
+   "away": "Franco Arancibia",
+   "tournoi": "ATP Challenger La Paz",
    "raison": "surface_inconnue"
   },
   {
-   "home": "S Mert Ozdemir",
-   "away": "Filip Pieczonka",
-   "tournoi": "ATP Challenger Copenhagen",
+   "home": "Oliver Andre Solis Encinas",
+   "away": "Pedro Liborio",
+   "tournoi": "ATP Challenger La Paz",
    "raison": "surface_inconnue"
   },
   {
@@ -66,24 +55,6 @@
    "raison": "surface_inconnue"
   },
   {
-   "home": "Gray Voelzke",
-   "away": "Franco Arancibia",
-   "tournoi": "ATP Challenger La Paz",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Oliver Andre Solis Encinas",
-   "away": "Pedro Liborio",
-   "tournoi": "ATP Challenger La Paz",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "William Rejchtman Vinciguerra",
-   "away": "Luc Fomba",
-   "tournoi": "ATP Challenger Copenhagen",
-   "raison": "surface_inconnue"
-  },
-  {
    "home": "Andres Urrea",
    "away": "Santiago Lora",
    "tournoi": "ATP Challenger La Paz",
@@ -93,6 +64,12 @@
    "home": "Robin Eldin",
    "away": "Brandon Perez",
    "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "William Rejchtman Vinciguerra",
+   "away": "Luc Fomba",
+   "tournoi": "ATP Challenger Copenhagen",
    "raison": "surface_inconnue"
   },
   {
@@ -182,6 +159,12 @@
   {
    "home": "Arthur Cazaux",
    "away": "Tanguy Genier",
+   "tournoi": "ATP Challenger Copenhagen",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Alec Deckers",
+   "away": "Nikola Slavic",
    "tournoi": "ATP Challenger Copenhagen",
    "raison": "surface_inconnue"
   },
@@ -277,14 +260,8 @@
   ]
  },
  "sans_programme": {
-  "n": 50,
+  "n": 52,
   "exemples": [
-   {
-    "debut": "2026-12-06T14:10",
-    "tournoi": "ATP Challenger Rio de Janeiro",
-    "home": "Pedro Andre de Almeida Santos",
-    "away": "Gabriel Schenekenberg"
-   },
    {
     "debut": "2026-12-07T03:00",
     "tournoi": "ATP Challenger Nonthaburi 3",
@@ -330,20 +307,20 @@
    {
     "debut": "2026-12-07T05:30",
     "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Karan Singh",
+    "away": "Moerani Bouzige"
+   },
+   {
+    "debut": "2026-12-07T05:45",
+    "tournoi": "ATP Challenger Nonthaburi 3",
     "home": "Markus Malaszszak",
     "away": "Yasutaka Uchiyama"
    },
    {
-    "debut": "2026-12-07T05:30",
+    "debut": "2026-12-07T05:45",
     "tournoi": "ATP Challenger Nonthaburi 3",
     "home": "Ognjen Milic",
     "away": "Robert Strombachs"
-   },
-   {
-    "debut": "2026-12-07T05:30",
-    "tournoi": "ATP Challenger Nonthaburi 3",
-    "home": "Karan (IND) Singh",
-    "away": "Moerani Bouzige"
    },
    {
     "debut": "2026-12-07T06:40",
@@ -352,7 +329,7 @@
     "away": "Maximus Jones"
    },
    {
-    "debut": "2026-12-07T06:40",
+    "debut": "2026-12-07T07:05",
     "tournoi": "ATP Challenger Nonthaburi 3",
     "home": "Pierre Delage",
     "away": "James van Herzeele"
@@ -398,6 +375,12 @@
     "tournoi": "ATP Challenger Trnava 2",
     "home": "Filip Jeff Planinsek",
     "away": "Daniel Siniakov"
+   },
+   {
+    "debut": "2026-12-07T09:00",
+    "tournoi": "ATP Challenger Trnava 2",
+    "home": "Alastair Gray",
+    "away": "Milos Karol"
    }
   ]
  },
@@ -526,14 +509,14 @@
   },
   {
    "jour": "2026-12-06",
-   "matchs": 68,
+   "matchs": 65,
    "rejets": {
-    "doublon_meme_match": 3,
-    "surface_inconnue": 35
+    "doublon_meme_match": 2,
+    "surface_inconnue": 34
    },
    "sans_historique": 1,
    "deux_classements": 0,
-   "sans_programme": 50
+   "sans_programme": 52
   }
  ]
 }
