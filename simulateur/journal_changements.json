@@ -2844,6 +2844,20 @@
    "paquet": 748,
    "quoi": "BASKET : ÉTUDE JOUEUR PAR JOUEUR, TOUTES LES STATISTIQUES (paquet 748, Lucas : « il faut absolument que l'on utilise toutes les statistiques »). Règle écrite dans l'en-tête de basket/etude_joueurs.py avant le calcul. 18 statistiques par joueur (minutes, points, tirs à 2 et à 3 réussis et tentés, lancers francs, rebonds offensifs, défensifs et totaux, passes, interceptions, pertes, contres, fautes commises et provoquées, évaluation), pour les joueurs qui ont joué (la source ne donne pas les compositions avant le match). Candidat : temps de jeu attendu × production par minute × rythme attendu du match (× ce que l'adversaire concède, si le réglage le retient) ; témoin : moyenne de la saison. Jugé une fois sur 2021-22 → 2025-26 (environ 66 000 lignes de joueurs). RETENUES (gain ≥ 2 %, > 2 erreurs types, positif dans les deux compétitions et sur la validation) : minutes +2,4 %, rebonds défensifs +2,9 %, rebonds +2,7 %, pertes +2,9 %, fautes +3,2 %, fautes provoquées +2,4 %, évaluation +2,6 %. Gain réel mais sous le seuil de 2 % : points +1,6 %, tirs à 2 réussis +1,5 % et tentés +1,9 %, lancers +1,0 et +1,4 %, rebonds offensifs +1,6 %, passes +1,3 %, interceptions +2,0 % (EuroLeague +1,45 %). Pas mieux que la moyenne de la saison : tirs à 3 (+0,1 % et −0,7 %), contres (−1,1 %). Fourchettes « 8 fois sur 10 » : couverture de 79,1 à 81,7 % pour les 18 statistiques, toutes dans la cible 75–85 %.",
    "garde_fou": "Étude seule : rien n'est publié."
+  },
+  {
+   "date": "2026-12-07",
+   "statut": "rejete",
+   "paquet": 749,
+   "quoi": "BASKET : IMPORTANCE DU MATCH (paquet 749, Lucas : « un joueur qui ne joue pas n'est pas forcément blessé… il faut calibrer les matchs par ordre d'importance »). Règle écrite dans l'en-tête de basket/etude_enjeu.py avant le calcul. Importance connue avant le match : élimination directe, « en course » ou « plus d'enjeu » au classement (rang le meilleur et le pire encore possibles face aux lignes de qualification), charge (au plus 2 jours de repos). Jugé une fois sur 2021-22 → 2025-26. ÉQUIPES : non retenu (log loss −0,0015 ± 0,0012 ; EuroLeague −0,0034, EuroCup +0,0017) ; seulement ~200 matchs « plus d'enjeu » en cinq saisons. MINUTES des joueurs qui jouent : non retenu (−0,55 %) : quand un joueur joue, ses minutes bougent peu avec l'enjeu. CONSTAT DESCRIPTIF : l'enjeu joue sur la PRÉSENCE — joueurs réguliers absents 12,6 % du temps quand l'équipe est en course, 16,9 % quand elle n'a plus d'enjeu, 8,9 % en élimination directe. L'importance servira donc à estimer la probabilité qu'un joueur soit présent tant que la composition n'est pas connue.",
+   "garde_fou": "Étude seule : rien n'est publié."
+  },
+  {
+   "date": "2026-12-07",
+   "statut": "outil",
+   "paquet": 750,
+   "quoi": "BASKET : SONDE DES COMPOSITIONS (paquet 750, Lucas : « fais les 3 sondes »). Savoir avant un match quels joueurs seront là (l'étude 749 : l'enjeu joue sur la présence des joueurs). Workflow « Basket - sonde des compositions » (lancement manuel, rien écrit dans le dépôt, échantillon en artefact) : (a) rapport de blessures publié avant chaque journée sur le site de l'EuroLeague (absents, incertains, disponibles), relié aux joueurs de nos feuilles ; (b) API officielle : calendrier, effectifs, en-tête et feuille d'un match à venir ; (c) BasketAPI (RapidAPI, plan gratuit de 50 requêtes par jour, 14 au plus pour la sonde) : composition et absents d'un match à venir et d'un match joué.",
+   "garde_fou": "Sonde seule : rien n'est écrit dans le dépôt."
   }
  ]
 }
