@@ -240,7 +240,7 @@ def sonde_rapid(journal):
     out = {'matchs': []}
     auj = dt.datetime.now(dt.timezone.utc).date()
     a_venir = joue = None
-    for k in (0, 1, 2, -1):
+    for k in (0, 1, 2, 3, -1):                       # 751 : jusqu'à 3 jours devant (journée du 10/12)
         d = auj + dt.timedelta(days=k)
         code, j = R.get(f'/api/basketball/matches/{d.day}/{d.month}/{d.year}')
         evs = (j or {}).get('events') or []

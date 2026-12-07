@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Basket · Game Set Algo</title>
+<link rel="icon" href="/icone-192.png">
+<!-- 07/12/2026 (paquet 752) : le basket (EuroLeague, EuroCup), PRIVÉ jusqu'à la décision de lancement (28/02/2027).
+     Données : /basket.json, servi par le worker à l'administrateur seulement (basket/previsions.py → R2). -->
+<style>
+:root{--bg:#0E0A24;--bg2:#15102f;--panel:#191338;--ink:#F4F1FF;--dim:#ABA3D6;--p1:#2EE6FF;--p2:#FF4FAE;--ball:#D4FF3A;--ok:#45F0A0;--ko:#FF6B86;--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.22);color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:760px;margin:0 auto;padding:14px 14px 80px}
+h1{font-size:1.35rem;margin:6px 0 2px}.sub{color:var(--dim);font-size:.86rem;margin:0 0 12px}
+.prive{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid var(--p2);color:var(--p2);vertical-align:middle;margin-left:6px}
+.onglets{display:flex;gap:6px;margin:10px 0 14px}.onglets button{flex:1;padding:9px 6px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font-weight:700;font-size:.9rem}
+.onglets button[aria-pressed="true"]{background:var(--ball);color:#141225;border-color:var(--ball)}
+.jour{color:var(--dim);font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:16px 0 6px}
+.carte{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;margin:0 0 10px}
+.ligne{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.comp{font-size:.7rem;font-weight:800;padding:1px 7px;border-radius:6px;border:1px solid var(--line2);color:var(--dim)}.comp.E{color:var(--ball);border-color:var(--ball)}.comp.U{color:var(--p1);border-color:var(--p1)}
+.eq{font-weight:700}.eq.a{color:var(--p1)}.eq.b{color:var(--p2)}
+.barre{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:8px 0 4px;background:var(--p2)}.barre i{display:block;background:var(--p1)}
+.pc{display:flex;justify-content:space-between;font-weight:800;font-variant-numeric:tabular-nums}
+.score{color:var(--dim);font-size:.85rem;text-align:center}
+.btn{margin-top:8px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--ink);font-weight:600}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.82rem}
+th{color:var(--dim);font-weight:600;font-size:.72rem;text-align:right;padding:4px 5px;white-space:nowrap}td{text-align:right;padding:6px 5px;border-top:1px solid var(--line);white-space:nowrap}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}
+.defile{overflow-x:auto;margin-top:8px}.algo{color:var(--ball)}.moy{color:var(--ink)}
+.leg{color:var(--dim);font-size:.75rem;margin:8px 0 0}
+.detail{background:var(--bg2);border-radius:10px;padding:8px;margin:4px 0;display:grid;grid-template-columns:repeat(2,1fr);gap:4px 10px;font-size:.78rem}
+.detail div{white-space:normal}.detail span{color:var(--dim)}.detail b{font-weight:700}
+input[type=search]{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font-size:1rem}
+.liste{list-style:none;margin:10px 0 0;padding:0}.liste li{display:flex;justify-content:space-between;gap:8px;padding:10px 4px;border-top:1px solid var(--line);cursor:pointer}
+.vide{color:var(--dim);text-align:center;padding:30px 10px}
+.g2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.g2 div{background:var(--bg2);border-radius:10px;padding:6px 8px}.g2 small{display:block;color:var(--dim);font-size:.7rem}.g2 b{font-size:1.05rem}
+</style>
+</head>
+<body>
+<div class="w">
+  <p style="margin:0"><a href="/" style="color:var(--dim);text-decoration:none">← Game Set Algo</a></p>
+  <h1>🏀 Basket <span class="prive">PRIVÉ</span></h1>
+  <p class="sub">EuroLeague et EuroCup · % de victoire et score attendu (simulation possession par possession), statistiques attendues de chaque joueur « s'il joue ».</p>
+  <div class="onglets" role="group">
+    <button type="button" data-o="matchs" aria-pressed="true">Matchs</button>
+    <button type="button" data-o="resultats" aria-pressed="false">Résultats</button>
+    <button type="button" data-o="joueurs" aria-pressed="false">Joueurs</button>
+  </div>
+  <div id="vue"><p class="vide">Chargement…</p></div>
+</div>
+<script>
+'use strict';
+let D = null, onglet = 'matchs', ouvert = {}, toutes = {}, filtre = '';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nomJ = n => { const p = String(n || '').split(','); const t = x => x.trim().toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase());
+  return p.length > 1 ? t(p[1]) + ' ' + t(p[0]) : t(p[0]); };
+const nomE = n => String(n || '').toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase());
+const dec = (x, n = 1) => x == null ? '—' : Number(x).toLocaleString('fr-FR', {minimumFractionDigits: n, maximumFractionDigits: n});
+const jourTxt = d => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'});
+const COURTES = ['minutes','points','rebonds','passes','evaluation'];
+const ABR = {minutes:'MIN', points:'PTS', t2_reussis:'2R', t2_tentes:'2T', t3_reussis:'3R', t3_tentes:'3T', lf_reussis:'LFR', lf_tentes:'LFT',
+  rebonds_off:'RO', rebonds_def:'RD', rebonds:'REB', passes:'PAS', interceptions:'INT', pertes:'PB', contres:'CTR', fautes:'FTE', fautes_provoquees:'FP', evaluation:'PIR'};
+
+function tableau(L, cle) {
+  const cols = toutes[cle] ? D.stats.map(s => s.cle) : COURTES;
+  const tete = `<tr><th>Joueur</th><th>Prés.</th>${cols.map(c => `<th>${ABR[c]}</th>`).join('')}</tr>`;
+  const lignes = L.map((p, k) => {
+    const id = cle + ':' + k;
+    const cel = cols.map(c => { const v = p.stats[c]; return `<td class="${v[3] ? 'algo' : 'moy'}">${dec(v[0])}</td>`; }).join('');
+    const det = ouvert[id] ? `<tr><td colspan="${cols.length + 2}" style="white-space:normal;position:static"><div class="detail">${D.stats.map(s => { const v = p.stats[s.cle];
+      return `<div><span>${esc(s.libelle)}</span> <b class="${v[3] ? 'algo' : ''}">${dec(v[0])}</b> <span>(${dec(v[1])}–${dec(v[2])})</span></div>`; }).join('')}</div></td></tr>` : '';
+    return `<tr data-d="${id}" style="cursor:pointer"><td>${esc(nomJ(p.nom))}</td><td>${p.presence[0]}/${p.presence[1]}</td>${cel}</tr>${det}`;
+  }).join('');
+  return `<div class="defile"><table>${tete}${lignes}</table></div>`;
+}
+
+function vueMatchs() {
+  const M = D.matchs || [];
+  if (!M.length) return '<p class="vide">Aucun match EuroLeague ou EuroCup dans les 8 prochains jours.</p>';
+  let out = '', jour = '';
+  M.forEach((m, i) => {
+    if (m.date !== jour) { jour = m.date; out += `<p class="jour">${esc(jourTxt(m.date))}</p>`; }
+    const p = m.p_dom, k = 'm' + i;
+    out += `<div class="carte"><div class="ligne"><span class="comp ${m.comp}">${m.comp === 'E' ? 'EuroLeague' : 'EuroCup'}</span><span class="sub" style="margin:0">${esc(m.heure || '')}</span></div>
+      <div class="ligne" style="margin-top:6px"><span class="eq a">${esc(nomE(m.dom.nom))}</span><span class="eq b" style="text-align:right">${esc(nomE(m.ext.nom))}</span></div>
+      ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${dec(100 - p, 0)} %</span></div>
+      <p class="score">Score attendu : ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</p>` : '<p class="score">Pas encore assez de matchs pour ces équipes.</p>'}
+      <button type="button" class="btn" data-m="${k}">${ouvert[k] ? 'Masquer les joueurs' : 'Voir les joueurs'}</button>
+      ${ouvert[k] ? ['dom', 'ext'].map(c => `<p class="jour" style="margin-top:12px">${esc(nomE(m[c].nom))}</p>
+        <button type="button" class="btn" style="margin:0 0 4px" data-t="${k + c}">${toutes[k + c] ? 'Stats principales' : 'Toutes les stats (18)'}</button>
+        ${tableau(m.joueurs[c] || [], k + c)}`).join('') + `<p class="leg"><span class="algo">En vert</span> : prévision de l'algo (fourchette 8 fois sur 10 vérifiée). En blanc : moyenne de la saison (fourchette : ses matchs de la saison). « Prés. » : matchs joués sur les 5 derniers. Touchez un joueur pour toutes ses stats et leurs fourchettes. Compositions inconnues avant le match : « s'il joue ».</p>` : ''}
+    </div>`;
+  });
+  return out;
+}
+
+function vueResultats() {
+  const R = D.resultats || [];
+  if (!R.length) return '<p class="vide">Aucun résultat ces 7 derniers jours.</p>';
+  return R.map(r => `<div class="carte"><div class="ligne"><span class="comp ${r.comp}">${r.comp === 'E' ? 'EuroLeague' : 'EuroCup'}</span><span class="sub" style="margin:0">${esc(jourTxt(r.date))}</span></div>
+    <div class="ligne" style="margin-top:6px"><span class="eq a">${esc(nomE(r.dom.nom))}</span><b>${r.pd} – ${r.pe}</b><span class="eq b" style="text-align:right">${esc(nomE(r.ext.nom))}</span></div></div>`).join('');
+}
+
+function vueJoueurs() {
+  const J = Object.entries(D.joueurs || {});
+  const f = filtre.trim().toLowerCase();
+  const iPIR = D.stats.findIndex(s => s.cle === 'evaluation');
+  let L = J.filter(([k, j]) => !f || nomJ(j.nom).toLowerCase().includes(f) || nomE(j.equipe_nom).toLowerCase().includes(f));
+  L.sort((a, b) => (b[1].moyennes[iPIR] || 0) - (a[1].moyennes[iPIR] || 0));
+  const sel = ouvert.joueur && D.joueurs[ouvert.joueur];
+  const fiche = sel ? `<div class="carte"><div class="ligne"><b>${esc(nomJ(sel.nom))}</b><span class="comp ${sel.comp}">${sel.comp === 'E' ? 'EuroLeague' : 'EuroCup'}</span></div>
+    <p class="sub" style="margin:2px 0 6px">${esc(nomE(sel.equipe_nom))} · ${sel.matchs} matchs cette saison · moyennes par match</p>
+    <div class="g2">${D.stats.map((s, i) => `<div><small>${esc(s.libelle)}</small><b>${dec(sel.moyennes[i])}</b></div>`).join('')}</div>
+    <p class="jour">5 derniers matchs</p><div class="defile"><table><tr><th>Date</th><th>Contre</th>${COURTES.map(c => `<th>${ABR[c]}</th>`).join('')}</tr>
+    ${sel.derniers.map(l => `<tr><td>${esc(new Date(l[0] + 'T12:00:00Z').toLocaleDateString('fr-FR', {day: 'numeric', month: 'short', timeZone: 'UTC'}))}</td><td>${esc(l[1])}</td>${COURTES.map(c => `<td>${dec(l[2 + D.stats.findIndex(s => s.cle === c)])}</td>`).join('')}</tr>`).join('')}</table></div>
+    <button type="button" class="btn" data-fermer="1">Fermer</button></div>` : '';
+  return `${fiche}<input type="search" id="cherche" placeholder="Joueur ou équipe…" value="${esc(filtre)}" autocomplete="off">
+    <ul class="liste">${L.slice(0, 60).map(([k, j]) => `<li data-j="${esc(k)}"><span>${esc(nomJ(j.nom))} <small style="color:var(--dim)">· ${esc(nomE(j.equipe_nom))}</small></span><span>${dec(j.moyennes[iPIR])} PIR</span></li>`).join('')}</ul>
+    <p class="leg">Classés par évaluation moyenne (PIR). ${J.length} joueurs cette saison.</p>`;
+}
+
+function rend() {
+  if (!D) return;
+  $('#vue').innerHTML = onglet === 'matchs' ? vueMatchs() : onglet === 'resultats' ? vueResultats() : vueJoueurs();
+  const c = $('#cherche');
+  if (c) { c.oninput = () => { filtre = c.value; const p = c.selectionStart; rend(); const n = $('#cherche'); n.focus(); n.setSelectionRange(p, p); }; }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-o],[data-m],[data-t],[data-d],[data-j],[data-fermer]');
+  if (!b) return;
+  if (b.dataset.o) { onglet = b.dataset.o; document.querySelectorAll('[data-o]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }
+  else if (b.dataset.m) ouvert[b.dataset.m] = !ouvert[b.dataset.m];
+  else if (b.dataset.t) toutes[b.dataset.t] = !toutes[b.dataset.t];
+  else if (b.dataset.d) ouvert[b.dataset.d] = !ouvert[b.dataset.d];
+  else if (b.dataset.j) { ouvert.joueur = b.dataset.j; scrollTo(0, 0); }
+  else if (b.dataset.fermer) ouvert.joueur = null;
+  rend();
+});
+
+fetch('/basket.json', {credentials: 'same-origin', cache: 'no-store'}).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
+  D = d;
+  const g = d.genere_le ? new Date(d.genere_le).toLocaleString('fr-FR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : '';
+  document.querySelector('.sub').insertAdjacentHTML('beforeend', g ? ` Mis à jour le ${esc(g)}.` : '');
+  rend();
+}).catch(() => { $('#vue').innerHTML = '<p class="vide">Section en préparation : réservée au compte administrateur.<br><a href="/" style="color:var(--p1)">Se connecter sur Game Set Algo</a></p>'; });
+</script>
+</body>
+</html>
