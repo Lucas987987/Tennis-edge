@@ -88,6 +88,32 @@ def matchs_itf(racine, F, fin_archive=None, seulement_affichage=None):
     return out
 
 
+NIVEAUX_SORTIE = os.path.join(ICI, 'niveaux_joueurs.json')
+
+
+NIVEAUX_ORDRE = [('tour', 'p'), ('tour', 'q'), ('ch', 'p'), ('ch', 'q'), ('itf', 'p'), ('itf', 'q')]
+
+
+def niveaux_compacts(nv):
+    """{'tour': {'p': [V, D], ...}, ...} → [V, D] × 6 dans l'ordre NIVEAUX_ORDRE (fichier plus léger)."""
+    return [x for n, t in NIVEAUX_ORDRE for x in ((nv.get(n) or {}).get(t) or [0, 0])]
+
+
+def ecrire_niveaux_joueurs(racine, der, H, aujourdhui):
+    """746 : bilan par niveau (12 mois) de chaque joueur qui a joué en ATP, WTA, Challenger ou WTA 125 sur 12 mois,
+    pour les pages joueurs (pages_seo.py) : {'ordre', 'joueurs': {clé du classement: [V, D] × 6}}. Mis dans git une
+    fois par jour (workflow Pronostic)."""
+    out = {}
+    for j, L in der.items():
+        nv = niveaux(L, aujourdhui)
+        if nv and (nv.get('tour') or nv.get('ch')):
+            out[j] = niveaux_compacts(nv)
+    with open(NIVEAUX_SORTIE, 'w', encoding='utf-8') as f:
+        json.dump({'genere_le': aujourdhui.isoformat(), 'ordre': ['_'.join(x) for x in NIVEAUX_ORDRE], 'joueurs': out},
+                  f, ensure_ascii=False, separators=(',', ':'))
+    print(f"Bilans par niveau : {len(out)} joueurs", flush=True)
+
+
 def ajouter_itf_affichage(itf, rows, k):
     """Matchs ITF femmes déjà comptés par l'archive (pas rejoués deux fois) : ajoutés au seul bloc « ses tournois ITF »."""
     for m in rows:
@@ -100,6 +126,118 @@ def ajouter_itf_affichage(itf, rows, k):
         g, p = k(m['nom_g']), k(m['nom_p'])
         itf.setdefault(g, []).append((m['date'], m.get('tournoi'), m.get('tour_itf'), m['nom_p'], 1, sc, ab))
         itf.setdefault(p, []).append((m['date'], m.get('tournoi'), m.get('tour_itf'), m['nom_g'], 0, sc_p, ab))
+
+
+# ------------------------------------------------------------------ 746 : catégorie du tournoi et bilan par niveau
+GC_NOMS = ('australian open', 'roland garros', 'french open', 'wimbledon', 'us open')
+DERNIERS_N, NIVEAUX_J = 10, 365
+
+
+def etiquette_archive(m):
+    """Catégorie d'un match de l'archive Sackmann (circuit du fichier + niveau du tournoi)."""
+    c, n = m.get('circuit'), str(m.get('niveau') or '')
+    if n == 'G':
+        return 'GC'
+    if n in ('D',):
+        return 'Coupe'
+    if n == 'O':
+        return 'JO'
+    if c in ('ATP', 'CH'):
+        return {'M': 'ATP 1000', 'A': 'ATP', 'F': 'ATP Finals'}.get(n, 'CH' if c == 'CH' else 'ATP')
+    if c in ('WTA', 'ITF'):
+        if n.split('+')[0].isdigit():
+            return 'W' + n.split('+')[0]
+        return {'PM': 'WTA 1000', 'P': 'WTA 500', 'I': 'WTA 250', 'F': 'WTA Finals', 'C': 'WTA 125', 'W': 'WTA'}.get(n, 'WTA' if c == 'WTA' else 'ITF')
+    return c or ''
+
+
+def etiquette_itf(nom):
+    """« ITF M25 Vic Men » / « M25 Vic » → « M25 » (« M15+H » → « M15 »)."""
+    t = nom_tournoi_itf(nom).split(' ')[0] if nom else ''
+    t = t.split('+')[0]
+    return t if t[:1] in ('M', 'W') and t[1:].isdigit() else 'ITF'
+
+
+def etiquette_tennisapi(cat, pts, nom):
+    c, n = str(cat or '').lower(), str(nom or '').lower()
+    if 'davis' in c or 'billie' in c or 'united cup' in n or 'laver' in n:
+        return 'Coupe'
+    if pts == 2000 or any(g in n for g in GC_NOMS):
+        return 'GC'
+    if c.startswith('challenger'):
+        return f'CH {pts}' if pts in (50, 75, 100, 125, 175) else 'CH'
+    if c == 'wta 125':
+        return 'WTA 125'
+    if c.startswith('itf'):
+        return etiquette_itf(nom)
+    if c in ('atp', 'wta'):
+        return f'{c.upper()} {pts}' if pts in (250, 500, 1000) else c.upper()
+    return str(cat or '')
+
+
+def niveau_de(cat):
+    """Grand niveau pour le bilan : 'tour' (ATP / WTA, Grand Chelem compris), 'ch' (Challenger, WTA 125), 'itf' ; None : équipes."""
+    if not cat or cat == 'Coupe':
+        return None
+    if cat.startswith('CH') or cat == 'WTA 125':
+        return 'ch'
+    if cat == 'ITF' or (cat[:1] in ('M', 'W') and cat[1:].isdigit()):
+        return 'itf'
+    return 'tour'
+
+
+def index_feuilles(racine):
+    """{identifiant TennisApi: (catégorie, nom du tournoi)} d'après les fiches brutes et feuilles/tournois_infos.json."""
+    import feuilles as FE
+    try:
+        with open(os.path.join(racine, 'feuilles', 'tournois_infos.json'), encoding='utf-8') as f:
+            infos = json.load(f)
+    except (OSError, ValueError):
+        infos = {}
+    out = {}
+    for r in FE.lire(racine):
+        pts = r.get('points_tournoi') or (infos.get(str(r.get('tournoi_id'))) or {}).get('points')
+        nom = r.get('tournoi_unique') or r.get('tournoi') or ''
+        out[r.get('id')] = (etiquette_tennisapi(r.get('categorie'), pts, nom), str(r.get('tournoi') or nom).split(',')[0].strip())
+    return out
+
+
+def etiqueter(tout, idx):
+    """Pose m['_cat'] (catégorie) et m['_tn'] (nom court du tournoi) sur chaque match. Descriptif."""
+    for m in tout:
+        if m.get('source') == 'itf':
+            m['_cat'] = etiquette_itf(m.get('tournoi'))
+            m['_tn'] = ' '.join(nom_tournoi_itf(m.get('tournoi')).split(' ')[1:]) or m.get('tournoi')
+        elif m.get('source') == 'tennisapi':
+            cat, tn = idx.get(m.get('id')) or ({'CH': 'CH', 'ITFH': 'ITF', 'ITF': 'ITF'}.get(m.get('circuit'), m.get('circuit')), m.get('tournoi'))
+            m['_cat'], m['_tn'] = cat, tn
+        else:
+            m['_cat'], m['_tn'] = etiquette_archive(m), m.get('tournoi')
+
+
+def est_qualif(m):
+    if m.get('source') == 'itf':
+        return str(m.get('tour_itf') or '').lower().startswith('qualif')
+    t = m.get('tour')                                     # ordre des tours (donnees.ORDRE_TOURS) : Q1–Q4 = 0 à 3
+    return t is not None and t <= 3
+
+
+def derniers(L, n=DERNIERS_N):
+    """Les n derniers matchs (toutes catégories), du plus récent au plus ancien."""
+    return [{'date': e[0].isoformat(), 'cat': e[1], 'q': e[2], 'tournoi': e[3], 'adv': e[4], 'g': e[5], 'score': e[6]}
+            for e in sorted(L or [], key=lambda e: e[0], reverse=True)[:n]]
+
+
+def niveaux(L, aujourdhui):
+    """{'tour'|'ch'|'itf': {'p': [V, D] tableau principal, 'q': [V, D] qualifications}} sur 365 jours ; None si vide."""
+    out = {}
+    for e in L or []:
+        nv = niveau_de(e[1])
+        if nv is None or not 0 <= (aujourdhui - e[0]).days <= NIVEAUX_J:
+            continue
+        c = out.setdefault(nv, {'p': [0, 0], 'q': [0, 0]})['q' if e[2] else 'p']
+        c[0 if e[5] else 1] += 1
+    return out or None
 
 
 def bloc_itf(L, aujourdhui):
@@ -119,10 +257,12 @@ def score_txt(sets):
     return ' '.join(f'{a}-{b}' for a, b in sets or [])
 
 
-def rejouer(tout, alias=None, lieux=None, itf=None):
+def rejouer(tout, alias=None, lieux=None, itf=None, der=None):
     """Historique par joueur [(date, gagné, attendu|None, sets gagnés, sets perdus, adversaire, abandon)] et
     face-à-face {(a, b) trié: [(date, tournoi, vainqueur, score)]}.
-    745 : itf (dict) reçoit, par joueur, ses matchs ITF [(date, tournoi, tour, adversaire, gagné, score vu par lui, abandon)]."""
+    745 : itf (dict) reçoit, par joueur, ses matchs ITF [(date, tournoi, tour, adversaire, gagné, score vu par lui, abandon)].
+    746 : der (dict) reçoit, par joueur, tous ses matchs [(date, catégorie, qualif, tournoi, adversaire, gagné, score vu par lui)]
+    (catégories posées par etiqueter ; sans elles, rien)."""
     import elo as E
     alias = alias or {}
     k = lambda n: alias.get(E.cle(n), E.cle(n)) if n else None   # noqa: E731
@@ -158,6 +298,12 @@ def rejouer(tout, alias=None, lieux=None, itf=None):
             H[p].append((d, 0, None if pe is None else 1 - pe, sp, sg, g, ab, tuple(1 - x for x in seq), m['circuit'], ctx,
                          s, (dl, dw) if dw and dl else None))
             F[tuple(sorted((g, p)))].append((d, m.get('tournoi'), g, score_txt(sets) + (' ab.' if ab else '')))
+            if der is not None and m.get('_cat') is not None:
+                sc = score_txt(sets) + (' ab.' if ab else '')
+                sc_p = score_txt([(b, a) for a, b in sets]) + (' ab.' if ab else '')
+                q = est_qualif(m)
+                der.setdefault(g, []).append((d, m['_cat'], q, m.get('_tn'), m['nom_p'], 1, sc))
+                der.setdefault(p, []).append((d, m['_cat'], q, m.get('_tn'), m['nom_g'], 0, sc_p))
             if itf is not None and m.get('source') == 'itf':
                 sc = score_txt(sets) + (' ab.' if ab else '')
                 sc_p = score_txt([(b, a) for a, b in sets]) + (' ab.' if ab else '')
@@ -297,7 +443,7 @@ def face_a_face(F, a, b):
                           'score': e[3]} for e in reversed(R[-H2H_N:])]}
 
 
-def construire(matchs, H, F, k, aujourdhui, itf=None):
+def construire(matchs, H, F, k, aujourdhui, itf=None, der=None):
     out = {}
     moy = moyennes_set1(H, aujourdhui)
     for m in matchs:
@@ -307,6 +453,11 @@ def construire(matchs, H, F, k, aujourdhui, itf=None):
         su = m.get('surface')
         out[m['uid']] = {'home': fiche_joueur(H, a, aujourdhui, su), 'away': fiche_joueur(H, b, aujourdhui, su),
                          'face_a_face': face_a_face(F, a, b)}
+        if der:                 # 746 : ses 10 derniers matchs (catégorie du tournoi) et son bilan par niveau (12 mois)
+            for cote, j in (('home', a), ('away', b)):
+                if out[m['uid']].get(cote) is not None:
+                    out[m['uid']][cote]['derniers'] = derniers(der.get(j))
+                    out[m['uid']][cote]['niveaux'] = niveaux(der.get(j), aujourdhui)
         if itf:                 # 745 : ses tournois ITF des 12 derniers mois (descriptif)
             bi = {'home': bloc_itf(itf.get(a), aujourdhui), 'away': bloc_itf(itf.get(b), aujourdhui)}
             if bi['home'] or bi['away']:
@@ -336,15 +487,20 @@ def main(argv):
     except (OSError, ValueError):
         alias = {}
     import conditions_joueurs as CJ
-    itf = {}
-    H, F, k = rejouer(tout, alias, CJ.Lieux(racine), itf)
+    try:                                          # 746 : catégorie de chaque tournoi
+        etiqueter(tout, index_feuilles(racine))
+    except Exception as x:  # noqa: BLE001 — descriptif, jamais bloquant
+        print('ATTENTION catégories non posées :', type(x).__name__, x, file=sys.stderr)
+    itf, der = {}, {}
+    H, F, k = rejouer(tout, alias, CJ.Lieux(racine), itf, der)
     ajouter_itf_affichage(itf, deja, k)
+    ecrire_niveaux_joueurs(racine, der, H, dt.datetime.now(dt.timezone.utc).date())
     try:
         with open(os.path.join(racine, 'Tennis_Edge_Lab', 'live', 'pronostics.json'), encoding='utf-8') as f:
             matchs = json.load(f).get('matchs') or []
     except (OSError, ValueError):
         matchs = []
-    doc = construire(matchs, H, F, k, dt.datetime.now(dt.timezone.utc).date(), itf)
+    doc = construire(matchs, H, F, k, dt.datetime.now(dt.timezone.utc).date(), itf, der)
     with open(SORTIE, 'w', encoding='utf-8') as f:
         json.dump({'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'matchs': doc},
                   f, ensure_ascii=False, separators=(',', ':'))
