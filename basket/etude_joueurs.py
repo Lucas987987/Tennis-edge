@@ -129,11 +129,15 @@ def rejouer(M, R_eq, demi_vie, m0):
         LC = lg_conc.setdefault(c, Pond(NS))
         LR = lg_r.setdefault(c, Pond(1))
         st = m.get('stats')
-        if not m['joueurs'] or not st:
+        futur = m.get('futur')                 # 752 : match à venir (prévision seule, aucune mise à jour)
+        if not m['joueurs'] or (not st and not futur):
             continue
-        po = (EP.possessions(st[0]) + EP.possessions(st[1])) / 2
-        mins = EP.minutes_de(st[0].get('Minutes')) / 5
-        rythme = po * 40 / max(mins, 40) if po > 0 else None
+        if st:
+            po = (EP.possessions(st[0]) + EP.possessions(st[1])) / 2
+            mins = EP.minutes_de(st[0].get('Minutes')) / 5
+            rythme = po * 40 / max(mins, 40) if po > 0 else None
+        else:
+            po, rythme = 0, None
         # rythme attendu du match : moyenne des deux équipes
         r_att = None
         if LR.w > 0:
@@ -168,6 +172,8 @@ def rejouer(M, R_eq, demi_vie, m0):
                         f_a = np.where(la > 0, aa / np.where(la > 0, la, 1), 1.0)
                         f_a[0] = 1.0
                     lignes.append((i, m['comp'], m['saison'], v, temoin, pred, pred * f_a, pid, nom))
+        if futur:
+            continue
         # mises à jour après le match
         for code, adv in ((m['dom'], m['ext']), (m['ext'], m['dom'])):
             tot = np.zeros(NS)

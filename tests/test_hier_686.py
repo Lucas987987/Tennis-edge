@@ -39,7 +39,7 @@ const ctx={console,setTimeout:()=>0,clearTimeout(){},setInterval(){return 0},Pro
  fetch:()=>new Promise(()=>{}),performance:{now:()=>1},matchMedia:()=>({matches:false,addEventListener(){}}),requestAnimationFrame(){},addEventListener(){},getComputedStyle:()=>S,screen:S,crypto:{getRandomValues:a=>a},TextEncoder,atob:x=>x,btoa:x=>x};
 ctx.globalThis=ctx; vm.createContext(ctx); try { vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),ctx); } catch(e) {}
 const X=ctx.__X, A={}, hier=new Date(Date.now()-86400e3), avant=new Date(Date.now()-3*86400e3);
-const h=d=>{const x=new Date(d); x.setUTCHours(12,0,0,0); return x.toISOString();};
+const h=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris'}).format(d)+'T12:00:00.000Z';   // 753 : jour de PARIS (le test échouait de minuit à 1 h)
 for (let i=0;i<10;i++) A['h'+i]={uid:'h'+i,debut:h(hier),circuit:i===2?'WTA':'CH',home:'H'+i,away:'A'+i,prevu:{p_home:i===9?0.8:0.65},reel:{gagnant:i<8?'home':'away',score:'4-6 3-6'}};
 for (let i=0;i<10;i++) A['v'+i]={uid:'v'+i,debut:h(avant),circuit:'ATP',home:'X'+i,away:'Y'+i,prevu:{p_home:0.6},reel:{gagnant:'home',score:'6-1 6-1'}};
 A['peu']={uid:'peu',debut:new Date().toISOString(),circuit:'ATP',home:'Z',away:'W',prevu:{p_home:0.6},reel:{gagnant:'home',score:'6-1 6-1'}};
