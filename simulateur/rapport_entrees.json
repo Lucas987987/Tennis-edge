@@ -1,13 +1,24 @@
 {
- "genere_le": "2026-12-07T14:58:59Z",
- "pronostics_du": "2026-12-07T14:45:10Z",
+ "genere_le": "2026-12-07T15:34:14Z",
+ "pronostics_du": "2026-12-07T15:15:14Z",
  "statut": "ok",
  "matchs_pronostiques": 39,
  "rejets_par_raison": {
-  "doublon_meme_match": 2,
-  "surface_inconnue": 27
+  "doublon_meme_match": 3,
+  "surface_inconnue": 24
  },
  "rejets": [
+  {
+   "home": "Joao Vitor Goncalves Ceolin",
+   "away": "Eric Martins",
+   "tournoi": "ATP Challenger Rio de Janeiro",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Joao Goncalves",
+    "Eric Martins"
+   ],
+   "meme_classement": true
+  },
   {
    "home": "Max Purcell",
    "away": "James Trotter",
@@ -29,24 +40,6 @@
     "Kenta (2004) Miyoshi"
    ],
    "meme_classement": true
-  },
-  {
-   "home": "Adhithya Ganesan",
-   "away": "Pedro Liborio",
-   "tournoi": "ATP Challenger La Paz",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Felipe de Dios",
-   "away": "Brandon Perez",
-   "tournoi": "ATP Challenger La Paz",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Victor Bini",
-   "away": "Andres Urrea",
-   "tournoi": "ATP Challenger La Paz",
-   "raison": "surface_inconnue"
   },
   {
    "home": "Lewie Lane",
@@ -474,8 +467,8 @@
    "jour": "2026-12-07",
    "matchs": 39,
    "rejets": {
-    "doublon_meme_match": 2,
-    "surface_inconnue": 27
+    "doublon_meme_match": 3,
+    "surface_inconnue": 24
    },
    "sans_historique": 0,
    "deux_classements": 0,
