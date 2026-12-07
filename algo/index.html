@@ -5815,12 +5815,13 @@ setInterval(() => { if (document.visibilityState === 'visible') STAT.m = Math.mi
 // 28/11/2026 (paquet 536, Lucas : « nettoyer les statistiques ») — SIGNE HUMAIN : un toucher, un clic, une touche ou un
 // défilement réels (isTrusted), ou 20 s d'onglet visible ; jamais un navigateur piloté (navigator.webdriver). Avant ce
 // signe, rien n'est envoyé : les robots qui parcourent le site ne font plus ni visiteurs, ni pays, ni actions.
+// 741 (07/12, 97 % des « humains » du jour en « Direct ou inconnu », 0 min de moyenne, 4 fiches) : le défilement et les
+// 20 s visibles ne comptent plus — un robot qui affiche la page et la fait défiler par script les déclenchait. Il faut
+// un vrai geste : toucher, clic, touche ou molette.
 (function(){
   if (navigator.webdriver) return;
-  let vis = 0;
   const humain = () => { if (STAT.h) return; STAT.h = true; stat('accueil'); statEnvoyer(false); };
-  ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'].forEach(n => addEventListener(n, e => { if (e.isTrusted) humain(); }, { passive: true }));
-  const t = setInterval(() => { if (STAT.h) return clearInterval(t); if (document.visibilityState === 'visible' && ++vis >= 4) humain(); }, 5000);
+  ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(n => addEventListener(n, e => { if (e.isTrusted) humain(); }, { passive: true }));
 })();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') statEnvoyer(true); });
 document.addEventListener('click', e => { if (e.target.closest('.circuits [data-circuit]')) stat('filtre_circuit'); }, true);

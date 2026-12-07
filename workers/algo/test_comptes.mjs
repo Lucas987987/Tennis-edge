@@ -876,6 +876,22 @@ test('541 : nombre de partages dans l’entonnoir (24 h, 7 j, 30 j)', async () =
   assert.match(V.lignesEvenements({ actifs: 4, e: { partage: 3 } }).join('\n'), /partages 3/);
 });
 
+test('741 : les visiteurs venant d’un hébergeur ne sont pas des humains ; réseaux des humains dans l’entonnoir', async () => {
+  const { env, C } = monde();
+  const V = await import('./ventes.js');
+  const req = (ip, cf) => { const r = new Request(SITE + '/stats/evt', { method: 'POST', headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) Mobile', 'CF-Connecting-IP': ip } }); Object.defineProperty(r, 'cf', { value: cf }); return r; };
+  assert.equal(await V.compterEvenements(req('9.9.9.1', { country: 'US', asn: 16509, asOrganization: 'Amazon.com, Inc.' }), env, { e: { fiche: 1 }, h: 1 }), false);
+  assert.equal(await V.compterEvenements(req('9.9.9.2', { country: 'FI', asn: 24940, asOrganization: 'Hetzner Online GmbH' }), env, { e: { fiche: 1 }, h: 1 }), false);
+  assert.equal(await V.compterEvenements(req('8.8.4.4', { country: 'FR', asn: 3215, asOrganization: 'Orange' }), env, { e: { fiche: 1 }, h: 1 }), true);
+  assert.equal(await V.compterEvenements(req('8.8.4.5', { country: 'FR', asn: 13335, asOrganization: 'Cloudflare, Inc.' }), env, { e: { fiche: 1 }, h: 1 }), true);   // iCloud Private Relay : humain
+  const j = new Date().toISOString().slice(0, 10), d = JSON.parse(C.m.get(`stats/evenements/${j}.json`));
+  assert.equal(d.actifs, 2); assert.equal(d.ecartes_hebergeurs, 2); assert.deepEqual(d.reseaux, { Orange: 1, 'Cloudflare, Inc.': 1 });
+  const o = await V.entonnoir(env);
+  assert.equal(o.fenetres[1].hebergeurs, 2); assert.deepEqual(o.fenetres[1].reseaux, [['Orange', 1], ['Cloudflare, Inc.', 1]]);
+  const { pageAdmin } = await import('./comptes.js');
+  assert.match(pageAdmin(), /Réseaux des humains \(24 h\)/); assert.match(pageAdmin(), /une touche ou la molette/);
+});
+
 test('732 : provenance des visiteurs humains dans l’entonnoir, par famille', async () => {
   const { env, C } = monde();
   const V = await import('./ventes.js');
