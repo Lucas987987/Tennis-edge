@@ -1,31 +1,31 @@
 {
- "genere_le": "2026-11-30T17:29:41+00:00",
+ "genere_le": "2026-12-07T17:29:40+00:00",
  "paquet": 350,
  "regle": "Challenger, favori annoncé 50–60 % ; logit du favori + δ ; δ appris jusqu'au 22/11/2026, jugé à partir du 23/11/2026 sur ≥ 1 000 matchs ; retenu si gain ≥ 0,001, même signe, significatif. Rien ne change dans les pronostics.",
  "apprentissage": {
-  "matchs": 430,
+  "matchs": 429,
   "delta": -0.15,
   "log_loss_production": 0.69056,
-  "log_loss_variante": 0.68798
+  "log_loss_variante": 0.6878
  },
  "jugement": {
-  "matchs": 93
+  "matchs": 171
  },
- "verdict": "pas encore jugeable (93 matchs jugés sur 1000)",
+ "verdict": "pas encore jugeable (171 matchs jugés sur 1000)",
  "diagnostic": {
   "apprentissage": {
    "CH": [
     {
      "tranche": "50–60 %",
-     "matchs": 430,
+     "matchs": 429,
      "annonce_pct": 54.7,
-     "gagne_pct": 51.2
+     "gagne_pct": 51.0
     },
     {
      "tranche": "60–70 %",
-     "matchs": 357,
+     "matchs": 355,
      "annonce_pct": 64.7,
-     "gagne_pct": 66.7
+     "gagne_pct": 66.5
     },
     {
      "tranche": "70–80 %",
@@ -41,7 +41,7 @@
     },
     {
      "tranche": "90–100 %",
-     "matchs": 79,
+     "matchs": 78,
      "annonce_pct": 95.5,
      "gagne_pct": 96.2
     }
@@ -49,9 +49,9 @@
    "ATP": [
     {
      "tranche": "50–60 %",
-     "matchs": 72,
+     "matchs": 71,
      "annonce_pct": 54.9,
-     "gagne_pct": 59.7
+     "gagne_pct": 59.2
     },
     {
      "tranche": "60–70 %",
@@ -115,33 +115,59 @@
    "CH": [
     {
      "tranche": "50–60 %",
-     "matchs": 93,
+     "matchs": 171,
      "annonce_pct": 54.5,
-     "gagne_pct": 55.9
+     "gagne_pct": 57.9
     },
     {
      "tranche": "60–70 %",
-     "matchs": 89,
+     "matchs": 172,
      "annonce_pct": 64.4,
-     "gagne_pct": 62.9
+     "gagne_pct": 67.4
     },
     {
      "tranche": "70–80 %",
-     "matchs": 79,
+     "matchs": 127,
      "annonce_pct": 74.7,
-     "gagne_pct": 79.7
+     "gagne_pct": 79.5
     },
     {
      "tranche": "80–90 %",
-     "matchs": 51,
-     "annonce_pct": 84.8,
-     "gagne_pct": 90.2
+     "matchs": 86,
+     "annonce_pct": 84.3,
+     "gagne_pct": 91.9
     },
     {
      "tranche": "90–100 %",
-     "matchs": 25,
-     "annonce_pct": 93.5,
-     "gagne_pct": 96.0
+     "matchs": 44,
+     "annonce_pct": 93.7,
+     "gagne_pct": 95.5
+    }
+   ],
+   "WTA": [
+    {
+     "tranche": "50–60 %",
+     "matchs": 7,
+     "annonce_pct": 53.8,
+     "gagne_pct": 71.4
+    },
+    {
+     "tranche": "60–70 %",
+     "matchs": 8,
+     "annonce_pct": 65.0,
+     "gagne_pct": 75.0
+    },
+    {
+     "tranche": "70–80 %",
+     "matchs": 4,
+     "annonce_pct": 77.4,
+     "gagne_pct": 50.0
+    },
+    {
+     "tranche": "80–90 %",
+     "matchs": 3,
+     "annonce_pct": 82.9,
+     "gagne_pct": 66.7
     }
    ]
   }
