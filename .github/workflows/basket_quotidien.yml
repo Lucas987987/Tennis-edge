@@ -1,0 +1,68 @@
+name: Basket - mise à jour quotidienne (paquet 752)
+
+# 07/12/2026 — paquet 752 (Lucas : « mettre en place le visu sur les matchs et les joueurs »). PRIVÉ jusqu'à la
+# décision de lancement (28/02/2027). Chaque jour : feuilles de la saison en cours (basket/collecte.py), puis
+# basket/previsions.py → coffre R2 (site/algo/basket_admin.json), servi par le site à l'administrateur seul (/basket).
+# Aucune cote.
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: basket-collecte
+  cancel-in-progress: false
+
+jobs:
+  basket:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /basket/
+            /scripts/r2_io.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Dépendances
+        run: pip install --quiet numpy
+      - name: Feuilles de la saison en cours
+        run: |
+          set -euo pipefail
+          S=$(python -c "import sys; sys.path.insert(0,'basket'); import collecte as C; print(C.saison_en_cours())")
+          python basket/collecte.py --de "$S" --a "$S" --minutes 25 2>&1 | tail -n 20
+      - name: Publier les feuilles
+        run: |
+          set -euo pipefail
+          cp -r basket/brut /tmp/brut
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            mkdir -p basket/brut && cp /tmp/brut/*.json.gz basket/brut/
+            git add -- basket/brut
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Basket : feuilles du jour (paquet 752)'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
+      - name: Prévisions (coffre R2, administrateur seul)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          set -euo pipefail
+          python basket/previsions.py basket/brut 2>&1 | tee /tmp/prev.log
+          echo '### Basket - prévisions (privé)' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 8 /tmp/prev.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"

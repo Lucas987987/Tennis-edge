@@ -2858,6 +2858,13 @@
    "paquet": 750,
    "quoi": "BASKET : SONDE DES COMPOSITIONS (paquet 750, Lucas : « fais les 3 sondes »). Savoir avant un match quels joueurs seront là (l'étude 749 : l'enjeu joue sur la présence des joueurs). Workflow « Basket - sonde des compositions » (lancement manuel, rien écrit dans le dépôt, échantillon en artefact) : (a) rapport de blessures publié avant chaque journée sur le site de l'EuroLeague (absents, incertains, disponibles), relié aux joueurs de nos feuilles ; (b) API officielle : calendrier, effectifs, en-tête et feuille d'un match à venir ; (c) BasketAPI (RapidAPI, plan gratuit de 50 requêtes par jour, 14 au plus pour la sonde) : composition et absents d'un match à venir et d'un match joué.",
    "garde_fou": "Sonde seule : rien n'est écrit dans le dépôt."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 752,
+   "quoi": "BASKET : PAGE PRIVÉE DES MATCHS ET DES JOUEURS (paquet 752, Lucas : « mettre en place le visu sur les matchs et les joueurs »). /basket : vide sans l'accès administrateur (non référencée) ; ses données /basket.json ne sont servies qu'à l'administrateur, depuis le coffre R2 (basket/previsions.py, workflow « Basket - mise à jour quotidienne » : feuilles de la saison en cours puis prévisions). Matchs EuroLeague et EuroCup des 8 prochains jours (calendrier officiel) : % de victoire et score attendu du modèle par possessions (747) ; pour chaque joueur de la rotation, présence sur les 5 derniers matchs et ses 18 statistiques « s'il joue » — prévision de l'algo avec fourchette « 8 fois sur 10 » pour les 7 retenues (748), moyenne de la saison et fourchette de ses matchs pour les 11 autres. Résultats des 7 derniers jours. Joueurs de la saison : moyennes des 18 statistiques et 5 derniers matchs. Lancement public décidé au point du 28/02/2027.",
+   "garde_fou": "Privé : rien de public, rien dans le dépôt. Retrait : supprimer basket.html, /basket.json du worker et le workflow."
   }
  ]
 }
