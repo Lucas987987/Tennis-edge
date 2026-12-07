@@ -623,6 +623,8 @@ ul.fj-l a{color:var(--ink);text-decoration:none;font-weight:600}ul.fj-l small{di
 .mascotte{animation:mas-flotte 4.5s ease-in-out infinite}@keyframes mas-flotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @media(prefers-reduced-motion:reduce){.mascotte{animation:none}}
 .yt-p{margin:4px 0 14px}.yt-ep{display:inline-flex;align-items:center;gap:9px;padding:5px 13px 5px 7px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:.92rem;font-weight:600}.yt-ep:hover{outline:2px solid var(--ball);outline-offset:1px}.yt-logo{flex:none}   /* 743 */
+
+.niv-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.niv-t th{color:var(--dim);font-weight:500;font-size:.85rem;text-align:right;padding:4px 6px}.niv-t td{text-align:right;padding:7px 6px;border-top:1px solid var(--line)}.niv-t td:first-child,.niv-t th:first-child{text-align:left}   /* 746 */
 """
 
 
@@ -1739,7 +1741,7 @@ def page_joueur(nom, S, L):
 <p style="margin:0"><small><b>{e(t['vd'].format(v=v, d=d, sv=('s' if v > 1 else ''), sd=(('s' if d > 1 else '') if L == 'fr' else ('es' if d > 1 else ''))))}</b> {e(t['sur'])}</small></p></div>
 {bloc_performance(nom, S, L)}
 {bloc_profil_saison(nom, L)}{bloc_pression(nom, L)}{bloc_tendances(nom, L)}
-{bloc_tops_joueur(nom, L)}{bloc_itf_joueur(nom, L)}
+{bloc_tops_joueur(nom, L)}{bloc_niveaux_joueur(nom, S, L)}{bloc_itf_joueur(nom, L)}
 <h2>{e(t['ses_matchs'])}</h2><ul class="fj-l">{''.join(li)}</ul>
 {_faces_joueur(nom, S, L)}
 <div class="panel"><p>{e(t['cta_joueur'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a></div>
@@ -1831,6 +1833,45 @@ def bloc_itf_joueur(nom, L):
                  for j, tn, tr, adv, g, sc in R[:5])
     return (f'<div class="panel"><p class="fj-t">{e(T_["titre"])}</p><p style="margin:0 0 6px"><b>{e(bil)}</b></p>'
             f'<ul class="fj-l">{li}</ul><p class="sub" style="margin:8px 0 0">{e(T_["note"])}</p></div>')
+
+
+NIVEAUX_J = {}   # 746 : {clé du classement: [V, D] × 6} (simulateur/niveaux_joueurs.json), rempli par main()
+NIVEAUX_ALIAS = {}
+NIV_T = {'fr': {'titre': 'Bilan par niveau · 12 derniers mois', 'p': 'Tableau principal', 'q': 'Qualifs',
+                'note': 'Tous ses matchs connus, ITF compris (abandons comptés, forfaits exclus).'},
+         'en': {'titre': 'Record by level · last 12 months', 'p': 'Main draw', 'q': 'Qualifying',
+                'note': 'All known matches, ITF included (retirements counted, walkovers excluded).'}}
+
+
+def lire_niveaux(racine, alias):
+    """746 : bilans par niveau écrits par simulateur/infos_avant_match.py (workflow Pronostic)."""
+    with open(os.path.join(racine, 'simulateur', 'niveaux_joueurs.json'), encoding='utf-8') as f:
+        doc = json.load(f)
+    NIVEAUX_ALIAS.clear()
+    NIVEAUX_ALIAS.update(alias or {})
+    return doc.get('joueurs') or {}
+
+
+def bloc_niveaux_joueur(nom, S, L):
+    """746 : ATP / WTA, Challenger / WTA 125, ITF × tableau principal / qualifs, en V–D sur 12 mois. Descriptif."""
+    if not NIVEAUX_J:
+        return ''
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'simulateur'))
+    import elo as E
+    c = E.cle(nom)
+    x = NIVEAUX_J.get(NIVEAUX_ALIAS.get(c, c))
+    if not x or len(x) != 12:
+        return ''
+    fem = any(m.get('circuit') == 'WTA' for m in S.par_joueur.get(nom, []))
+    noms = (('WTA' if fem else 'ATP'), ('WTA 125' if fem else 'Challenger'), 'ITF')
+    T_ = NIV_T[L]
+    vd = lambda v, d: f'{v}–{d}' if v + d else '—'  # noqa: E731
+    lignes = ''.join(f'<tr><td>{e(n)}</td><td>{vd(x[4 * i], x[4 * i + 1])}</td><td>{vd(x[4 * i + 2], x[4 * i + 3])}</td></tr>'
+                     for i, n in enumerate(noms) if sum(x[4 * i:4 * i + 4]))
+    if not lignes:
+        return ''
+    return (f'<div class="panel"><p class="fj-t">{e(T_["titre"])}</p><table class="niv-t"><tr><th></th><th>{e(T_["p"])}</th>'
+            f'<th>{e(T_["q"])}</th></tr>{lignes}</table><p class="sub" style="margin:8px 0 0">{e(T_["note"])}</p></div>')
 
 
 RENCONTRES = {}   # 618 : {frozenset(clé A, clé B): [rencontres]}, rempli par main() (lire_rencontres)
@@ -3143,6 +3184,10 @@ def main(argv):
             TOPS_RANGS.update(json.load(f))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
         print(f'::warning::rangs des tops non lus : {type(x).__name__}')
+    try:                                                     # 746 : bilans par niveau (descriptif)
+        NIVEAUX_J.update(lire_niveaux(racine, alias_))
+    except Exception as x:  # noqa: BLE001 — jamais bloquant
+        print(f'::warning::bilans par niveau non lus : {type(x).__name__}')
     try:                                                     # 745 : résultats ITF des 12 derniers mois (descriptif)
         ITF_J.update(lire_itf(racine))
     except Exception as x:  # noqa: BLE001 — jamais bloquant

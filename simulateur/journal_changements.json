@@ -2823,6 +2823,13 @@
    "paquet": 745,
    "quoi": "RÉSULTATS ITF SUR LE SITE (paquet 745, Lucas : « 1-2-3 »). L'Elo compte les résultats ITF hommes et femmes depuis le 28/10, mais les repères de la fiche (série, face-à-face, victoires réelles contre attendues, après le 1er set) ne les lisaient pas : seules les feuilles ITF d'avant le 22/10 y entraient. simulateur/infos_avant_match.py les rejoue désormais comme l'Elo (même conversion, même identifiant pour ne rien compter deux fois, ITF femmes de l'archive pas rejoué deux fois). Nouveau sur la fiche, dans « Forme et face-à-face » : « Ses tournois ITF · 12 derniers mois » (bilan, titres, finales, 5 derniers matchs). Sur la page de chaque joueur : le même bilan ITF. Résultats seulement : aucun pronostic ITF, le % ne change pas.",
    "garde_fou": "Descriptif : le % de victoire ne change pas. Retrait : remettre infos_avant_match.py du paquet 744 et retirer bloc_itf_joueur de pages_seo.py."
+  },
+  {
+   "date": "2026-12-07",
+   "statut": "site",
+   "paquet": 746,
+   "quoi": "CATÉGORIE DU TOURNOI ET BILAN PAR NIVEAU (paquet 746, Lucas : « Oui »). Sur la fiche, dans « Forme et face-à-face », « Niveaux et derniers matchs · 12 mois » remplace la liste ITF du paquet 745 : pour chaque joueur, son bilan V–D par niveau (ATP ou WTA, Challenger ou WTA 125, ITF ; tableau principal et qualifs) et ses 10 derniers matchs tous circuits, chacun avec la catégorie du tournoi (GC, ATP 1000, ATP 250, CH 75, WTA 125, M25, W35…, « Q » pour les qualifs). Catégories : niveau du tournoi dans l'archive, catégorie et points TennisApi (feuilles/tournois_infos.json en secours ; « CH » seul quand les points sont inconnus), préfixe du nom pour l'ITF. La page de chaque joueur reçoit le même bilan par niveau (simulateur/niveaux_joueurs.json, écrit par infos_avant_match.py, mis dans git une fois par jour). Descriptif : le % ne change pas, aucun pronostic ITF.",
+   "garde_fou": "Descriptif : le % de victoire ne change pas. Retrait : remettre infos_avant_match.py, algo/index.html et scripts/pages_seo.py du paquet 745."
   }
  ]
 }
