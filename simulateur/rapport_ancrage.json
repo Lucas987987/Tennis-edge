@@ -1,22 +1,22 @@
 {
- "genere_le": "2026-11-30T17:11:07+00:00",
+ "genere_le": "2026-12-07T17:12:43+00:00",
  "regle": "δ + κ·|écart| ajouté au service des deux joueurs puis réancrage sur le même % (deux variantes jugées à part) ; appris avant le 08/11/2026, jugé ensuite une fois ≥ 1 000 matchs par circuit ; retenu si gain ≥ 0,001 (lignes « plus de L jeux »), même sens, service pas dégradé de plus de 1 %, Holm sur les 6 cases ; rapport seulement",
- "matchs": 1915,
+ "matchs": 2195,
  "cases": {
   "ATP|ECART": {
-   "n_app": 163,
+   "n_app": 162,
    "n_jug": 45,
    "parametre_appris": 0.4,
    "log_loss_app": {
-    "-0.2": 0.61067,
-    "-0.1": 0.60752,
-    "-0.05": 0.60603,
-    "0.0": 0.60463,
-    "0.05": 0.60331,
-    "0.1": 0.60212,
-    "0.2": 0.60012,
-    "0.3": 0.59877,
-    "0.4": 0.59822
+    "-0.2": 0.6116,
+    "-0.1": 0.60843,
+    "-0.05": 0.60694,
+    "0.0": 0.60554,
+    "0.05": 0.60422,
+    "0.1": 0.60302,
+    "0.2": 0.60102,
+    "0.3": 0.59968,
+    "0.4": 0.59913
    },
    "gain_app": 0.00641,
    "gain_jug": -0.01757,
@@ -80,19 +80,19 @@
    "raison": "pas encore jugeable : 45 matchs jugés sur 1000 (rien n'est conclu)"
   },
   "ATP|NIVEAU": {
-   "n_app": 163,
+   "n_app": 162,
    "n_jug": 45,
    "parametre_appris": 0.05,
    "log_loss_app": {
-    "-0.1": 0.61345,
-    "-0.05": 0.60834,
-    "0.0": 0.60463,
-    "0.05": 0.6028,
-    "0.1": 0.60337,
-    "0.15": 0.60685,
-    "0.2": 0.61374
+    "-0.1": 0.61428,
+    "-0.05": 0.6092,
+    "0.0": 0.60554,
+    "0.05": 0.60376,
+    "0.1": 0.60439,
+    "0.15": 0.60794,
+    "0.2": 0.6149
    },
-   "gain_app": 0.00182,
+   "gain_app": 0.00177,
    "gain_jug": -0.00727,
    "mae_service_jug": {
     "production": 6.031,
@@ -154,17 +154,17 @@
    "raison": "pas encore jugeable : 45 matchs jugés sur 1000 (rien n'est conclu)"
   },
   "ATP|SALLE": {
-   "n_app": 208,
+   "n_app": 207,
    "n_jug": 0,
    "parametre_appris": 0.0,
    "n_jug_salle": 0,
    "log_loss_app": {
-    "0.0": 0.60982,
-    "0.05": 0.60996,
-    "0.1": 0.61268,
-    "0.15": 0.6185,
-    "0.2": 0.62792,
-    "0.3": 0.65935
+    "0.0": 0.61055,
+    "0.05": 0.61075,
+    "0.1": 0.61352,
+    "0.15": 0.6194,
+    "0.2": 0.62889,
+    "0.3": 0.66047
    },
    "gain_app": 0.0,
    "gain_jug": null,
@@ -172,8 +172,8 @@
    "jeux_par_tranche": {
     "production": {
      "50-60": {
-      "n": 72,
-      "jeux_prevus_moins_reels": 0.84
+      "n": 71,
+      "jeux_prevus_moins_reels": 0.82
      },
      "60-70": {
       "n": 62,
@@ -194,8 +194,8 @@
     },
     "appris": {
      "50-60": {
-      "n": 72,
-      "jeux_prevus_moins_reels": 0.84
+      "n": 71,
+      "jeux_prevus_moins_reels": 0.82
      },
      "60-70": {
       "n": 62,
@@ -216,7 +216,7 @@
     }
    },
    "jeux_moyens": {
-    "reels": 24.14,
+    "reels": 24.15,
     "production": 24.24,
     "appris": 24.24
    },
@@ -225,7 +225,7 @@
   },
   "WTA|ECART": {
    "n_app": 176,
-   "n_jug": 17,
+   "n_jug": 39,
    "parametre_appris": -0.2,
    "log_loss_app": {
     "-0.2": 0.66791,
@@ -239,53 +239,61 @@
     "0.4": 0.67141
    },
    "gain_app": 0.00048,
-   "gain_jug": 0.00059,
+   "gain_jug": 0.00044,
    "mae_service_jug": {
-    "production": 7.031,
-    "appris": 6.908,
-    "n": 17
+    "production": 7.186,
+    "appris": 7.215,
+    "n": 37
    },
    "jeux_par_tranche": {
     "production": {
      "50-60": {
-      "n": 7,
-      "jeux_prevus_moins_reels": 0.89
+      "n": 14,
+      "jeux_prevus_moins_reels": -1.46
      },
      "60-70": {
-      "n": 8,
-      "jeux_prevus_moins_reels": 1.68
+      "n": 16,
+      "jeux_prevus_moins_reels": 1.91
      },
      "70-80": {
-      "n": 2,
-      "jeux_prevus_moins_reels": 2.18
+      "n": 6,
+      "jeux_prevus_moins_reels": -0.31
+     },
+     "80-90": {
+      "n": 3,
+      "jeux_prevus_moins_reels": -2.58
      }
     },
     "appris": {
      "50-60": {
-      "n": 7,
-      "jeux_prevus_moins_reels": 0.85
+      "n": 14,
+      "jeux_prevus_moins_reels": -1.48
      },
      "60-70": {
-      "n": 8,
-      "jeux_prevus_moins_reels": 1.57
+      "n": 16,
+      "jeux_prevus_moins_reels": 1.82
      },
      "70-80": {
-      "n": 2,
-      "jeux_prevus_moins_reels": 2.02
+      "n": 6,
+      "jeux_prevus_moins_reels": -0.46
+     },
+     "80-90": {
+      "n": 3,
+      "jeux_prevus_moins_reels": -2.78
      }
     }
    },
    "jeux_moyens": {
-    "reels": 21.47,
-    "production": 22.88,
-    "appris": 22.8
+    "reels": 22.51,
+    "production": 22.53,
+    "appris": 22.45
    },
    "retenu": false,
-   "raison": "pas encore jugeable : 17 matchs jugés sur 1000 (rien n'est conclu)"
+   "raison": "pas encore jugeable : 39 matchs jugés sur 1000 (rien n'est conclu)"
   },
   "WTA|NIVEAU": {
    "n_app": 176,
-   "n_jug": 17,
+   "n_jug": 39,
    "parametre_appris": -0.1,
    "log_loss_app": {
     "-0.1": 0.66697,
@@ -297,55 +305,63 @@
     "0.2": 0.68055
    },
    "gain_app": 0.00142,
-   "gain_jug": 0.00535,
+   "gain_jug": 0.00295,
    "mae_service_jug": {
-    "production": 7.031,
-    "appris": 6.602,
-    "n": 17
+    "production": 7.186,
+    "appris": 7.459,
+    "n": 37
    },
    "jeux_par_tranche": {
     "production": {
      "50-60": {
-      "n": 7,
-      "jeux_prevus_moins_reels": 0.89
+      "n": 14,
+      "jeux_prevus_moins_reels": -1.46
      },
      "60-70": {
-      "n": 8,
-      "jeux_prevus_moins_reels": 1.68
+      "n": 16,
+      "jeux_prevus_moins_reels": 1.91
      },
      "70-80": {
-      "n": 2,
-      "jeux_prevus_moins_reels": 2.18
+      "n": 6,
+      "jeux_prevus_moins_reels": -0.31
+     },
+     "80-90": {
+      "n": 3,
+      "jeux_prevus_moins_reels": -2.58
      }
     },
     "appris": {
      "50-60": {
-      "n": 7,
-      "jeux_prevus_moins_reels": 0.58
+      "n": 14,
+      "jeux_prevus_moins_reels": -1.68
      },
      "60-70": {
-      "n": 8,
-      "jeux_prevus_moins_reels": 1.39
+      "n": 16,
+      "jeux_prevus_moins_reels": 1.68
      },
      "70-80": {
-      "n": 2,
-      "jeux_prevus_moins_reels": 1.91
+      "n": 6,
+      "jeux_prevus_moins_reels": -0.53
+     },
+     "80-90": {
+      "n": 3,
+      "jeux_prevus_moins_reels": -2.8
      }
     }
    },
    "jeux_moyens": {
-    "reels": 21.47,
-    "production": 22.88,
-    "appris": 22.59
+    "reels": 22.51,
+    "production": 22.53,
+    "appris": 22.3
    },
    "retenu": false,
-   "raison": "pas encore jugeable : 17 matchs jugés sur 1000 (rien n'est conclu)"
+   "raison": "pas encore jugeable : 39 matchs jugés sur 1000 (rien n'est conclu)"
   },
   "WTA|SALLE": {
    "n_app": 193,
-   "n_jug": 0,
+   "n_jug": 22,
    "parametre_appris": 0.0,
-   "n_jug_salle": 0,
+   "n_jug_salle": 11,
    "log_loss_app": {
     "0.0": 0.67012,
     "0.05": 0.67012,
@@ -355,65 +371,61 @@
     "0.3": 0.67012
    },
    "gain_app": 0.0,
-   "gain_jug": null,
-   "mae_service_jug": null,
+   "gain_jug": 0.0,
+   "mae_service_jug": {
+    "production": 7.318,
+    "appris": 7.318,
+    "n": 20
+   },
    "jeux_par_tranche": {
     "production": {
      "50-60": {
-      "n": 80,
-      "jeux_prevus_moins_reels": 0.7
+      "n": 7,
+      "jeux_prevus_moins_reels": -3.8
      },
      "60-70": {
-      "n": 59,
-      "jeux_prevus_moins_reels": -0.14
+      "n": 8,
+      "jeux_prevus_moins_reels": 2.15
      },
      "70-80": {
-      "n": 29,
-      "jeux_prevus_moins_reels": 0.03
+      "n": 4,
+      "jeux_prevus_moins_reels": -1.56
      },
      "80-90": {
-      "n": 16,
-      "jeux_prevus_moins_reels": -0.02
-     },
-     "90-100": {
-      "n": 9,
-      "jeux_prevus_moins_reels": 1.12
+      "n": 3,
+      "jeux_prevus_moins_reels": -2.58
      }
     },
     "appris": {
      "50-60": {
-      "n": 80,
-      "jeux_prevus_moins_reels": 0.7
+      "n": 7,
+      "jeux_prevus_moins_reels": -3.8
      },
      "60-70": {
-      "n": 59,
-      "jeux_prevus_moins_reels": -0.14
+      "n": 8,
+      "jeux_prevus_moins_reels": 2.15
      },
      "70-80": {
-      "n": 29,
-      "jeux_prevus_moins_reels": 0.03
+      "n": 4,
+      "jeux_prevus_moins_reels": -1.56
      },
      "80-90": {
-      "n": 16,
-      "jeux_prevus_moins_reels": -0.02
-     },
-     "90-100": {
-      "n": 9,
-      "jeux_prevus_moins_reels": 1.12
+      "n": 3,
+      "jeux_prevus_moins_reels": -2.58
      }
     }
    },
    "jeux_moyens": {
-    "reels": 22.2,
-    "production": 22.5,
-    "appris": 22.5
+    "reels": 23.32,
+    "production": 22.26,
+    "appris": 22.26
    },
    "retenu": false,
-   "raison": "pas encore jugeable : 0 matchs jugés sur 1000, dont 0 en salle sur 300 (rien n'est conclu)"
+   "raison": "pas encore jugeable : 22 matchs jugés sur 1000, dont 11 en salle sur 300 (rien n'est conclu)"
   },
   "CH|ECART": {
    "n_app": 460,
-   "n_jug": 1054,
+   "n_jug": 1313,
    "parametre_appris": -0.1,
    "log_loss_app": {
     "-0.2": 0.64654,
@@ -427,69 +439,69 @@
     "0.4": 0.65116
    },
    "gain_app": 0.00013,
-   "gain_jug": -0.00167,
+   "gain_jug": -0.00127,
    "mae_service_jug": {
-    "production": 6.551,
-    "appris": 6.665,
-    "n": 1046
+    "production": 6.612,
+    "appris": 6.713,
+    "n": 1304
    },
    "jeux_par_tranche": {
     "production": {
      "50-60": {
-      "n": 345,
-      "jeux_prevus_moins_reels": -0.49
+      "n": 422,
+      "jeux_prevus_moins_reels": -0.3
      },
      "60-70": {
-      "n": 286,
-      "jeux_prevus_moins_reels": -0.15
+      "n": 367,
+      "jeux_prevus_moins_reels": -0.01
      },
      "70-80": {
-      "n": 201,
-      "jeux_prevus_moins_reels": -0.7
+      "n": 249,
+      "jeux_prevus_moins_reels": -0.37
      },
      "80-90": {
-      "n": 122,
-      "jeux_prevus_moins_reels": -0.21
+      "n": 157,
+      "jeux_prevus_moins_reels": -0.23
      },
      "90-100": {
-      "n": 100,
-      "jeux_prevus_moins_reels": -0.39
+      "n": 118,
+      "jeux_prevus_moins_reels": -0.02
      }
     },
     "appris": {
      "50-60": {
-      "n": 345,
-      "jeux_prevus_moins_reels": -0.52
+      "n": 422,
+      "jeux_prevus_moins_reels": -0.33
      },
      "60-70": {
-      "n": 286,
-      "jeux_prevus_moins_reels": -0.25
+      "n": 367,
+      "jeux_prevus_moins_reels": -0.11
      },
      "70-80": {
-      "n": 201,
-      "jeux_prevus_moins_reels": -0.87
+      "n": 249,
+      "jeux_prevus_moins_reels": -0.53
      },
      "80-90": {
-      "n": 122,
-      "jeux_prevus_moins_reels": -0.44
+      "n": 157,
+      "jeux_prevus_moins_reels": -0.46
      },
      "90-100": {
-      "n": 100,
-      "jeux_prevus_moins_reels": -0.72
+      "n": 118,
+      "jeux_prevus_moins_reels": -0.34
      }
     }
    },
    "jeux_moyens": {
-    "reels": 22.31,
-    "production": 21.92,
-    "appris": 21.79
+    "reels": 22.08,
+    "production": 21.88,
+    "appris": 21.75
    },
    "retenu": false,
-   "raison": "gain jugé -0.00167 < 0.001 ; pas le même sens sur les deux périodes ; écart du % de points au service dégradé ; non significatif après Holm"
+   "raison": "gain jugé -0.00127 < 0.001 ; pas le même sens sur les deux périodes ; écart du % de points au service dégradé ; non significatif après Holm"
   },
   "CH|NIVEAU": {
    "n_app": 460,
-   "n_jug": 1054,
+   "n_jug": 1313,
    "parametre_appris": 0.0,
    "log_loss_app": {
     "-0.1": 0.64913,
@@ -503,138 +515,138 @@
    "gain_app": 0.0,
    "gain_jug": 0.0,
    "mae_service_jug": {
-    "production": 6.551,
-    "appris": 6.551,
-    "n": 1046
+    "production": 6.612,
+    "appris": 6.612,
+    "n": 1304
    },
    "jeux_par_tranche": {
     "production": {
      "50-60": {
-      "n": 345,
-      "jeux_prevus_moins_reels": -0.49
+      "n": 422,
+      "jeux_prevus_moins_reels": -0.3
      },
      "60-70": {
-      "n": 286,
-      "jeux_prevus_moins_reels": -0.15
+      "n": 367,
+      "jeux_prevus_moins_reels": -0.01
      },
      "70-80": {
-      "n": 201,
-      "jeux_prevus_moins_reels": -0.7
+      "n": 249,
+      "jeux_prevus_moins_reels": -0.37
      },
      "80-90": {
-      "n": 122,
-      "jeux_prevus_moins_reels": -0.21
+      "n": 157,
+      "jeux_prevus_moins_reels": -0.23
      },
      "90-100": {
-      "n": 100,
-      "jeux_prevus_moins_reels": -0.39
+      "n": 118,
+      "jeux_prevus_moins_reels": -0.02
      }
     },
     "appris": {
      "50-60": {
-      "n": 345,
-      "jeux_prevus_moins_reels": -0.49
+      "n": 422,
+      "jeux_prevus_moins_reels": -0.3
      },
      "60-70": {
-      "n": 286,
-      "jeux_prevus_moins_reels": -0.15
+      "n": 367,
+      "jeux_prevus_moins_reels": -0.01
      },
      "70-80": {
-      "n": 201,
-      "jeux_prevus_moins_reels": -0.7
+      "n": 249,
+      "jeux_prevus_moins_reels": -0.37
      },
      "80-90": {
-      "n": 122,
-      "jeux_prevus_moins_reels": -0.21
+      "n": 157,
+      "jeux_prevus_moins_reels": -0.23
      },
      "90-100": {
-      "n": 100,
-      "jeux_prevus_moins_reels": -0.39
+      "n": 118,
+      "jeux_prevus_moins_reels": -0.02
      }
     }
    },
    "jeux_moyens": {
-    "reels": 22.31,
-    "production": 21.92,
-    "appris": 21.92
+    "reels": 22.08,
+    "production": 21.88,
+    "appris": 21.88
    },
    "retenu": false,
    "raison": "l'apprentissage garde la production actuelle ; gain jugé 0.0 < 0.001 ; pas le même sens sur les deux périodes ; non significatif après Holm"
   },
   "CH|SALLE": {
-   "n_app": 1148,
-   "n_jug": 332,
-   "parametre_appris": 0.1,
-   "n_jug_salle": 68,
+   "n_app": 1145,
+   "n_jug": 596,
+   "parametre_appris": 0.15,
+   "n_jug_salle": 156,
    "log_loss_app": {
-    "0.0": 0.64732,
-    "0.05": 0.64599,
-    "0.1": 0.64524,
-    "0.15": 0.64526,
-    "0.2": 0.64628,
-    "0.3": 0.65224
+    "0.0": 0.64725,
+    "0.05": 0.64588,
+    "0.1": 0.64508,
+    "0.15": 0.64505,
+    "0.2": 0.64602,
+    "0.3": 0.65186
    },
-   "gain_app": 0.00208,
-   "gain_jug": 0.00166,
+   "gain_app": 0.00219,
+   "gain_jug": -0.00099,
    "mae_service_jug": {
-    "production": 6.53,
-    "appris": 6.506,
-    "n": 327
+    "production": 6.736,
+    "appris": 6.773,
+    "n": 590
    },
    "jeux_par_tranche": {
     "production": {
      "50-60": {
-      "n": 92,
-      "jeux_prevus_moins_reels": 0.31
+      "n": 171,
+      "jeux_prevus_moins_reels": 0.42
      },
      "60-70": {
-      "n": 89,
-      "jeux_prevus_moins_reels": -0.49
+      "n": 171,
+      "jeux_prevus_moins_reels": 0.09
      },
      "70-80": {
-      "n": 77,
-      "jeux_prevus_moins_reels": -0.25
+      "n": 125,
+      "jeux_prevus_moins_reels": 0.24
      },
      "80-90": {
-      "n": 49,
-      "jeux_prevus_moins_reels": -0.5
+      "n": 85,
+      "jeux_prevus_moins_reels": -0.41
      },
      "90-100": {
-      "n": 25,
-      "jeux_prevus_moins_reels": 0.37
+      "n": 44,
+      "jeux_prevus_moins_reels": 0.85
      }
     },
     "appris": {
      "50-60": {
-      "n": 92,
-      "jeux_prevus_moins_reels": 0.44
+      "n": 171,
+      "jeux_prevus_moins_reels": 0.72
      },
      "60-70": {
-      "n": 89,
-      "jeux_prevus_moins_reels": -0.33
+      "n": 171,
+      "jeux_prevus_moins_reels": 0.34
      },
      "70-80": {
-      "n": 77,
-      "jeux_prevus_moins_reels": -0.12
+      "n": 125,
+      "jeux_prevus_moins_reels": 0.45
      },
      "80-90": {
-      "n": 49,
-      "jeux_prevus_moins_reels": -0.43
+      "n": 85,
+      "jeux_prevus_moins_reels": -0.24
      },
      "90-100": {
-      "n": 25,
-      "jeux_prevus_moins_reels": 0.45
+      "n": 44,
+      "jeux_prevus_moins_reels": 0.97
      }
     }
    },
    "jeux_moyens": {
-    "reels": 21.83,
-    "production": 21.69,
-    "appris": 21.81
+    "reels": 21.49,
+    "production": 21.7,
+    "appris": 21.93
    },
    "retenu": false,
-   "raison": "pas encore jugeable : 332 matchs jugés sur 1000, dont 68 en salle sur 300 (rien n'est conclu)"
+   "raison": "pas encore jugeable : 596 matchs jugés sur 1000, dont 156 en salle sur 300 (rien n'est conclu)"
   }
  },
- "duree_s": 1112
+ "duree_s": 1015
 }

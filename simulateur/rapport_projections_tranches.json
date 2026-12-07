@@ -1,0 +1,4209 @@
+{
+ "etude": "projections_tranches",
+ "paquet": 421,
+ "min_juge": 100,
+ "regle": "Projections figées avant le match, lues du côté jugé le plus probable ; tranches de 5 points jugées à partir de 100 matchs (± 2 erreurs types) ; « met le modèle en valeur » = Brier meilleur que le naïf et au moins 2/3 des tranches jugées qui tiennent. Descriptif : rien ne change dans l'algo.",
+ "matchs_juges": 1892,
+ "projections": {
+  "vainqueur": {
+   "libelle": "Vainqueur du match (favori de l’algo)",
+   "par_circuit": {
+    "TOUS": {
+     "n": 1892,
+     "annonce_pct": 67.5,
+     "arrive_pct": 68.4,
+     "brier": 0.1984,
+     "brier_naif": 0.216,
+     "gain_vs_naif_pct": 8.2,
+     "tranches": {
+      "50-55": {
+       "n": 335,
+       "annonce_pct": 52.5,
+       "bon_pct": 50.4,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 308,
+       "annonce_pct": 57.5,
+       "bon_pct": 59.4,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 272,
+       "annonce_pct": 62.2,
+       "bon_pct": 62.1,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 271,
+       "annonce_pct": 67.3,
+       "bon_pct": 69.4,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 213,
+       "annonce_pct": 72.5,
+       "bon_pct": 74.6,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 153,
+       "annonce_pct": 77.5,
+       "bon_pct": 77.1,
+       "verdict": "tient"
+      },
+      "80-85": {
+       "n": 122,
+       "annonce_pct": 82.1,
+       "bon_pct": 87.7,
+       "verdict": "tient"
+      },
+      "85-90": {
+       "n": 84,
+       "annonce_pct": 87.5,
+       "bon_pct": 86.9,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 71,
+       "annonce_pct": 92.4,
+       "bon_pct": 97.2,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 63,
+       "annonce_pct": 97.3,
+       "bon_pct": 95.2,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 7,
+     "tranches_qui_tiennent": 7,
+     "avis": "met le modèle en valeur"
+    },
+    "ATP": {
+     "n": 158,
+     "annonce_pct": 66.4,
+     "arrive_pct": 67.1,
+     "brier": 0.2106,
+     "brier_naif": 0.2208,
+     "gain_vs_naif_pct": 4.6,
+     "tranches": {
+      "50-55": {
+       "n": 28,
+       "annonce_pct": 52.8,
+       "bon_pct": 46.4,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 28,
+       "annonce_pct": 57.3,
+       "bon_pct": 71.4,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 26,
+       "annonce_pct": 62.1,
+       "bon_pct": 53.8,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 20,
+       "annonce_pct": 67.4,
+       "bon_pct": 70.0,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 18,
+       "annonce_pct": 72.4,
+       "bon_pct": 77.8,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 13,
+       "annonce_pct": 77.1,
+       "bon_pct": 76.9,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 13,
+       "annonce_pct": 81.8,
+       "bon_pct": 84.6,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 8,
+       "annonce_pct": 88.1,
+       "bon_pct": 87.5,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 4,
+       "annonce_pct": 92.4,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "WTA": {
+     "n": 138,
+     "annonce_pct": 65.0,
+     "arrive_pct": 68.1,
+     "brier": 0.2092,
+     "brier_naif": 0.2172,
+     "gain_vs_naif_pct": 3.7,
+     "tranches": {
+      "50-55": {
+       "n": 27,
+       "annonce_pct": 52.1,
+       "bon_pct": 59.3,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 30,
+       "annonce_pct": 57.9,
+       "bon_pct": 66.7,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 21,
+       "annonce_pct": 62.1,
+       "bon_pct": 57.1,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 22,
+       "annonce_pct": 66.7,
+       "bon_pct": 68.2,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 6,
+       "annonce_pct": 71.7,
+       "bon_pct": 83.3,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 17,
+       "annonce_pct": 76.9,
+       "bon_pct": 70.6,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 7,
+       "annonce_pct": 82.2,
+       "bon_pct": 85.7,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 2,
+       "annonce_pct": 88.6,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 4,
+       "annonce_pct": 91.2,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 2,
+       "annonce_pct": 96.8,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "CH": {
+     "n": 1596,
+     "annonce_pct": 67.9,
+     "arrive_pct": 68.6,
+     "brier": 0.1962,
+     "brier_naif": 0.2154,
+     "gain_vs_naif_pct": 8.9,
+     "tranches": {
+      "50-55": {
+       "n": 280,
+       "annonce_pct": 52.5,
+       "bon_pct": 50.0,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 250,
+       "annonce_pct": 57.5,
+       "bon_pct": 57.2,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 225,
+       "annonce_pct": 62.3,
+       "bon_pct": 63.6,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 229,
+       "annonce_pct": 67.3,
+       "bon_pct": 69.4,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 189,
+       "annonce_pct": 72.5,
+       "bon_pct": 74.1,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 123,
+       "annonce_pct": 77.6,
+       "bon_pct": 78.0,
+       "verdict": "tient"
+      },
+      "80-85": {
+       "n": 102,
+       "annonce_pct": 82.2,
+       "bon_pct": 88.2,
+       "verdict": "tient"
+      },
+      "85-90": {
+       "n": 74,
+       "annonce_pct": 87.3,
+       "bon_pct": 86.5,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 63,
+       "annonce_pct": 92.4,
+       "bon_pct": 98.4,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 61,
+       "annonce_pct": 97.3,
+       "bon_pct": 95.1,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 7,
+     "tranches_qui_tiennent": 7,
+     "avis": "met le modèle en valeur"
+    }
+   }
+  },
+  "set1_favori": {
+   "libelle": "Le favori gagne le 1er set",
+   "par_circuit": {
+    "TOUS": {
+     "n": 1853,
+     "annonce_pct": 64.9,
+     "arrive_pct": 64.3,
+     "brier": 0.2151,
+     "brier_naif": 0.2295,
+     "gain_vs_naif_pct": 6.3,
+     "tranches": {
+      "50-55": {
+       "n": 394,
+       "annonce_pct": 52.4,
+       "bon_pct": 49.2,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 378,
+       "annonce_pct": 57.5,
+       "bon_pct": 58.7,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 310,
+       "annonce_pct": 62.6,
+       "bon_pct": 61.3,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 248,
+       "annonce_pct": 67.5,
+       "bon_pct": 67.7,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 184,
+       "annonce_pct": 72.4,
+       "bon_pct": 65.8,
+       "verdict": "trop confiant"
+      },
+      "75-80": {
+       "n": 122,
+       "annonce_pct": 77.3,
+       "bon_pct": 85.2,
+       "verdict": "trop prudent"
+      },
+      "80-85": {
+       "n": 82,
+       "annonce_pct": 82.5,
+       "bon_pct": 86.6,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 62,
+       "annonce_pct": 87.5,
+       "bon_pct": 91.9,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 45,
+       "annonce_pct": 92.3,
+       "bon_pct": 84.4,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 28,
+       "annonce_pct": 96.5,
+       "bon_pct": 96.4,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 6,
+     "tranches_qui_tiennent": 4,
+     "avis": "met le modèle en valeur"
+    },
+    "ATP": {
+     "n": 146,
+     "annonce_pct": 62.7,
+     "arrive_pct": 63.0,
+     "brier": 0.2296,
+     "brier_naif": 0.2331,
+     "gain_vs_naif_pct": 1.5,
+     "tranches": {
+      "50-55": {
+       "n": 38,
+       "annonce_pct": 52.8,
+       "bon_pct": 52.6,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 33,
+       "annonce_pct": 57.7,
+       "bon_pct": 72.7,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 23,
+       "annonce_pct": 62.5,
+       "bon_pct": 47.8,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 20,
+       "annonce_pct": 67.3,
+       "bon_pct": 60.0,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 16,
+       "annonce_pct": 72.4,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 7,
+       "annonce_pct": 77.1,
+       "bon_pct": 71.4,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 6,
+       "annonce_pct": 82.7,
+       "bon_pct": 83.3,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 3,
+       "annonce_pct": 86.8,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "WTA": {
+     "n": 136,
+     "annonce_pct": 62.1,
+     "arrive_pct": 68.4,
+     "brier": 0.2096,
+     "brier_naif": 0.2162,
+     "gain_vs_naif_pct": 3.0,
+     "tranches": {
+      "50-55": {
+       "n": 33,
+       "annonce_pct": 52.1,
+       "bon_pct": 63.6,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 38,
+       "annonce_pct": 57.5,
+       "bon_pct": 60.5,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 25,
+       "annonce_pct": 62.4,
+       "bon_pct": 68.0,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 8,
+       "annonce_pct": 66.8,
+       "bon_pct": 62.5,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 18,
+       "annonce_pct": 71.8,
+       "bon_pct": 72.2,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 6,
+       "annonce_pct": 76.7,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 3,
+       "annonce_pct": 83.1,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 3,
+       "annonce_pct": 85.8,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 2,
+       "annonce_pct": 92.6,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "CH": {
+     "n": 1571,
+     "annonce_pct": 65.4,
+     "arrive_pct": 64.1,
+     "brier": 0.2143,
+     "brier_naif": 0.2301,
+     "gain_vs_naif_pct": 6.9,
+     "tranches": {
+      "50-55": {
+       "n": 323,
+       "annonce_pct": 52.4,
+       "bon_pct": 47.4,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 307,
+       "annonce_pct": 57.5,
+       "bon_pct": 57.0,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 262,
+       "annonce_pct": 62.6,
+       "bon_pct": 61.8,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 220,
+       "annonce_pct": 67.5,
+       "bon_pct": 68.6,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 150,
+       "annonce_pct": 72.5,
+       "bon_pct": 64.0,
+       "verdict": "trop confiant"
+      },
+      "75-80": {
+       "n": 109,
+       "annonce_pct": 77.4,
+       "bon_pct": 85.3,
+       "verdict": "tient"
+      },
+      "80-85": {
+       "n": 73,
+       "annonce_pct": 82.5,
+       "bon_pct": 86.3,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 56,
+       "annonce_pct": 87.7,
+       "bon_pct": 91.1,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 43,
+       "annonce_pct": 92.3,
+       "bon_pct": 83.7,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 28,
+       "annonce_pct": 96.5,
+       "bon_pct": 96.4,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 6,
+     "tranches_qui_tiennent": 5,
+     "avis": "met le modèle en valeur"
+    }
+   }
+  },
+  "sets_secs_favori": {
+   "libelle": "Le favori gagne sans perdre de set (l’autre côté : l’outsider gagne au moins un set)",
+   "par_circuit": {
+    "TOUS": {
+     "n": 1892,
+     "annonce_pct": 48.7,
+     "arrive_pct": 49.8,
+     "brier": 0.228,
+     "brier_naif": 0.25,
+     "gain_vs_naif_pct": 8.8,
+     "tranches": {
+      "50-55": {
+       "n": 436,
+       "annonce_pct": 52.5,
+       "bon_pct": 52.1,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 446,
+       "annonce_pct": 57.6,
+       "bon_pct": 54.7,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 452,
+       "annonce_pct": 62.5,
+       "bon_pct": 64.4,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 358,
+       "annonce_pct": 67.1,
+       "bon_pct": 67.6,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 63,
+       "annonce_pct": 72.0,
+       "bon_pct": 73.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 41,
+       "annonce_pct": 77.2,
+       "bon_pct": 82.9,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 36,
+       "annonce_pct": 82.4,
+       "bon_pct": 91.7,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 29,
+       "annonce_pct": 87.3,
+       "bon_pct": 79.3,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 26,
+       "annonce_pct": 92.9,
+       "bon_pct": 88.5,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 5,
+       "annonce_pct": 95.1,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 4,
+     "tranches_qui_tiennent": 4,
+     "avis": "met le modèle en valeur"
+    },
+    "ATP": {
+     "n": 158,
+     "annonce_pct": 43.7,
+     "arrive_pct": 49.4,
+     "brier": 0.2415,
+     "brier_naif": 0.25,
+     "gain_vs_naif_pct": 3.4,
+     "tranches": {
+      "50-55": {
+       "n": 34,
+       "annonce_pct": 52.7,
+       "bon_pct": 55.9,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 29,
+       "annonce_pct": 57.4,
+       "bon_pct": 51.7,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 38,
+       "annonce_pct": 62.4,
+       "bon_pct": 52.6,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 44,
+       "annonce_pct": 67.7,
+       "bon_pct": 63.6,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 10,
+       "annonce_pct": 70.9,
+       "bon_pct": 70.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 3,
+       "annonce_pct": 76.7,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "WTA": {
+     "n": 138,
+     "annonce_pct": 43.6,
+     "arrive_pct": 47.8,
+     "brier": 0.2272,
+     "brier_naif": 0.2495,
+     "gain_vs_naif_pct": 9.0,
+     "tranches": {
+      "50-55": {
+       "n": 19,
+       "annonce_pct": 53.0,
+       "bon_pct": 52.6,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 35,
+       "annonce_pct": 57.0,
+       "bon_pct": 57.1,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 41,
+       "annonce_pct": 62.3,
+       "bon_pct": 65.9,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 35,
+       "annonce_pct": 67.9,
+       "bon_pct": 62.9,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 4,
+       "annonce_pct": 72.3,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 2,
+       "annonce_pct": 75.7,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 1,
+       "annonce_pct": 83.9,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 1,
+       "annonce_pct": 89.0,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "CH": {
+     "n": 1596,
+     "annonce_pct": 49.7,
+     "arrive_pct": 50.0,
+     "brier": 0.2267,
+     "brier_naif": 0.25,
+     "gain_vs_naif_pct": 9.3,
+     "tranches": {
+      "50-55": {
+       "n": 383,
+       "annonce_pct": 52.5,
+       "bon_pct": 51.7,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 382,
+       "annonce_pct": 57.6,
+       "bon_pct": 54.7,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 373,
+       "annonce_pct": 62.5,
+       "bon_pct": 65.4,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 279,
+       "annonce_pct": 66.9,
+       "bon_pct": 68.8,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 49,
+       "annonce_pct": 72.2,
+       "bon_pct": 71.4,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 36,
+       "annonce_pct": 77.3,
+       "bon_pct": 80.6,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 35,
+       "annonce_pct": 82.4,
+       "bon_pct": 91.4,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 28,
+       "annonce_pct": 87.2,
+       "bon_pct": 78.6,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 26,
+       "annonce_pct": 92.9,
+       "bon_pct": 88.5,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 5,
+       "annonce_pct": 95.1,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 4,
+     "tranches_qui_tiennent": 4,
+     "avis": "met le modèle en valeur"
+    }
+   }
+  },
+  "set_decisif": {
+   "libelle": "Match au set décisif",
+   "par_circuit": {
+    "TOUS": {
+     "n": 1853,
+     "annonce_pct": 32.3,
+     "arrive_pct": 33.0,
+     "brier": 0.2151,
+     "brier_naif": 0.221,
+     "gain_vs_naif_pct": 2.7,
+     "tranches": {
+      "55-60": {
+       "n": 136,
+       "annonce_pct": 58.7,
+       "bon_pct": 61.0,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 579,
+       "annonce_pct": 63.0,
+       "bon_pct": 60.4,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 706,
+       "annonce_pct": 66.9,
+       "bon_pct": 67.1,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 190,
+       "annonce_pct": 72.2,
+       "bon_pct": 70.5,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 106,
+       "annonce_pct": 77.1,
+       "bon_pct": 76.4,
+       "verdict": "tient"
+      },
+      "80-85": {
+       "n": 52,
+       "annonce_pct": 82.2,
+       "bon_pct": 86.5,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 48,
+       "annonce_pct": 87.2,
+       "bon_pct": 87.5,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 30,
+       "annonce_pct": 93.1,
+       "bon_pct": 90.0,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 6,
+       "annonce_pct": 95.5,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 5,
+     "tranches_qui_tiennent": 5,
+     "avis": "met le modèle en valeur"
+    },
+    "ATP": {
+     "n": 146,
+     "annonce_pct": 38.6,
+     "arrive_pct": 35.6,
+     "brier": 0.226,
+     "brier_naif": 0.2293,
+     "gain_vs_naif_pct": 1.5,
+     "tranches": {
+      "55-60": {
+       "n": 84,
+       "annonce_pct": 58.2,
+       "bon_pct": 60.7,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 38,
+       "annonce_pct": 62.3,
+       "bon_pct": 65.8,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 14,
+       "annonce_pct": 67.5,
+       "bon_pct": 64.3,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 4,
+       "annonce_pct": 73.5,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 5,
+       "annonce_pct": 77.5,
+       "bon_pct": 80.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 1,
+       "annonce_pct": 80.4,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "WTA": {
+     "n": 136,
+     "annonce_pct": 37.0,
+     "arrive_pct": 34.6,
+     "brier": 0.2191,
+     "brier_naif": 0.2262,
+     "gain_vs_naif_pct": 3.1,
+     "tranches": {
+      "55-60": {
+       "n": 37,
+       "annonce_pct": 59.5,
+       "bon_pct": 62.2,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 67,
+       "annonce_pct": 61.2,
+       "bon_pct": 59.7,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 20,
+       "annonce_pct": 66.9,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 5,
+       "annonce_pct": 71.3,
+       "bon_pct": 80.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 5,
+       "annonce_pct": 78.1,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 2,
+       "annonce_pct": 87.7,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "CH": {
+     "n": 1571,
+     "annonce_pct": 31.3,
+     "arrive_pct": 32.6,
+     "brier": 0.2137,
+     "brier_naif": 0.2197,
+     "gain_vs_naif_pct": 2.7,
+     "tranches": {
+      "55-60": {
+       "n": 15,
+       "annonce_pct": 59.4,
+       "bon_pct": 60.0,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 474,
+       "annonce_pct": 63.3,
+       "bon_pct": 60.1,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 672,
+       "annonce_pct": 66.9,
+       "bon_pct": 67.0,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 181,
+       "annonce_pct": 72.1,
+       "bon_pct": 69.6,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 96,
+       "annonce_pct": 77.0,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 51,
+       "annonce_pct": 82.2,
+       "bon_pct": 86.3,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 46,
+       "annonce_pct": 87.2,
+       "bon_pct": 87.0,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 30,
+       "annonce_pct": 93.1,
+       "bon_pct": 90.0,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 6,
+       "annonce_pct": 95.5,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 3,
+     "tranches_qui_tiennent": 3,
+     "avis": "met le modèle en valeur"
+    }
+   }
+  },
+  "tie_break": {
+   "libelle": "Au moins un tie-break",
+   "par_circuit": {
+    "TOUS": {
+     "n": 1853,
+     "annonce_pct": 30.3,
+     "arrive_pct": 29.8,
+     "brier": 0.1987,
+     "brier_naif": 0.2094,
+     "gain_vs_naif_pct": 5.1,
+     "tranches": {
+      "50-55": {
+       "n": 101,
+       "annonce_pct": 52.6,
+       "bon_pct": 51.5,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 140,
+       "annonce_pct": 57.6,
+       "bon_pct": 50.7,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 239,
+       "annonce_pct": 62.6,
+       "bon_pct": 63.2,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 368,
+       "annonce_pct": 67.7,
+       "bon_pct": 67.4,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 533,
+       "annonce_pct": 72.5,
+       "bon_pct": 75.2,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 298,
+       "annonce_pct": 77.1,
+       "bon_pct": 76.5,
+       "verdict": "tient"
+      },
+      "80-85": {
+       "n": 93,
+       "annonce_pct": 82.2,
+       "bon_pct": 90.3,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 47,
+       "annonce_pct": 87.4,
+       "bon_pct": 89.4,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 30,
+       "annonce_pct": 92.5,
+       "bon_pct": 86.7,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 4,
+       "annonce_pct": 95.5,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 6,
+     "tranches_qui_tiennent": 6,
+     "avis": "met le modèle en valeur"
+    },
+    "ATP": {
+     "n": 146,
+     "annonce_pct": 43.7,
+     "arrive_pct": 47.9,
+     "brier": 0.2399,
+     "brier_naif": 0.2496,
+     "gain_vs_naif_pct": 3.9,
+     "tranches": {
+      "50-55": {
+       "n": 49,
+       "annonce_pct": 52.5,
+       "bon_pct": 40.8,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 38,
+       "annonce_pct": 57.0,
+       "bon_pct": 44.7,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 32,
+       "annonce_pct": 62.2,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 10,
+       "annonce_pct": 67.2,
+       "bon_pct": 60.0,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 12,
+       "annonce_pct": 72.0,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 5,
+       "annonce_pct": 77.5,
+       "bon_pct": 60.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "WTA": {
+     "n": 136,
+     "annonce_pct": 25.3,
+     "arrive_pct": 25.7,
+     "brier": 0.1915,
+     "brier_naif": 0.1911,
+     "gain_vs_naif_pct": -0.2,
+     "tranches": {
+      "60-65": {
+       "n": 3,
+       "annonce_pct": 63.2,
+       "bon_pct": 66.7,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 15,
+       "annonce_pct": 67.9,
+       "bon_pct": 73.3,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 53,
+       "annonce_pct": 73.1,
+       "bon_pct": 79.2,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 55,
+       "annonce_pct": 77.0,
+       "bon_pct": 69.1,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 7,
+       "annonce_pct": 82.3,
+       "bon_pct": 71.4,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 2,
+       "annonce_pct": 87.1,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 1,
+       "annonce_pct": 91.2,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "CH": {
+     "n": 1571,
+     "annonce_pct": 29.5,
+     "arrive_pct": 28.5,
+     "brier": 0.1954,
+     "brier_naif": 0.2038,
+     "gain_vs_naif_pct": 4.1,
+     "tranches": {
+      "50-55": {
+       "n": 52,
+       "annonce_pct": 52.6,
+       "bon_pct": 61.5,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 102,
+       "annonce_pct": 57.9,
+       "bon_pct": 52.9,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 204,
+       "annonce_pct": 62.6,
+       "bon_pct": 61.3,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 343,
+       "annonce_pct": 67.7,
+       "bon_pct": 67.3,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 468,
+       "annonce_pct": 72.4,
+       "bon_pct": 74.8,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 238,
+       "annonce_pct": 77.1,
+       "bon_pct": 78.6,
+       "verdict": "tient"
+      },
+      "80-85": {
+       "n": 86,
+       "annonce_pct": 82.1,
+       "bon_pct": 91.9,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 45,
+       "annonce_pct": 87.4,
+       "bon_pct": 88.9,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 29,
+       "annonce_pct": 92.6,
+       "bon_pct": 86.2,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 4,
+       "annonce_pct": 95.5,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 5,
+     "tranches_qui_tiennent": 5,
+     "avis": "met le modèle en valeur"
+    }
+   }
+  },
+  "handicap_favori_1.5": {
+   "libelle": "Le favori gagne de plus de 1,5 jeux",
+   "par_circuit": {
+    "TOUS": {
+     "n": 1853,
+     "annonce_pct": 63.7,
+     "arrive_pct": 64.7,
+     "brier": 0.2071,
+     "brier_naif": 0.2284,
+     "gain_vs_naif_pct": 9.3,
+     "tranches": {
+      "50-55": {
+       "n": 594,
+       "annonce_pct": 52.4,
+       "bon_pct": 51.3,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 277,
+       "annonce_pct": 57.3,
+       "bon_pct": 59.9,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 253,
+       "annonce_pct": 62.4,
+       "bon_pct": 62.8,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 201,
+       "annonce_pct": 67.5,
+       "bon_pct": 69.7,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 149,
+       "annonce_pct": 72.4,
+       "bon_pct": 74.5,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 121,
+       "annonce_pct": 77.2,
+       "bon_pct": 78.5,
+       "verdict": "tient"
+      },
+      "80-85": {
+       "n": 86,
+       "annonce_pct": 82.3,
+       "bon_pct": 87.2,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 67,
+       "annonce_pct": 87.7,
+       "bon_pct": 89.6,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 55,
+       "annonce_pct": 92.4,
+       "bon_pct": 98.2,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 50,
+       "annonce_pct": 97.2,
+       "bon_pct": 96.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 6,
+     "tranches_qui_tiennent": 6,
+     "avis": "met le modèle en valeur"
+    },
+    "ATP": {
+     "n": 146,
+     "annonce_pct": 60.5,
+     "arrive_pct": 63.7,
+     "brier": 0.2218,
+     "brier_naif": 0.2312,
+     "gain_vs_naif_pct": 4.1,
+     "tranches": {
+      "50-55": {
+       "n": 52,
+       "annonce_pct": 52.4,
+       "bon_pct": 51.9,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 28,
+       "annonce_pct": 56.8,
+       "bon_pct": 60.7,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 19,
+       "annonce_pct": 62.4,
+       "bon_pct": 57.9,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 14,
+       "annonce_pct": 67.5,
+       "bon_pct": 78.6,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 12,
+       "annonce_pct": 72.1,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 9,
+       "annonce_pct": 77.2,
+       "bon_pct": 88.9,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 5,
+       "annonce_pct": 82.6,
+       "bon_pct": 60.0,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 4,
+       "annonce_pct": 87.1,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 3,
+       "annonce_pct": 90.8,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "WTA": {
+     "n": 136,
+     "annonce_pct": 60.7,
+     "arrive_pct": 63.2,
+     "brier": 0.2219,
+     "brier_naif": 0.2325,
+     "gain_vs_naif_pct": 4.5,
+     "tranches": {
+      "50-55": {
+       "n": 54,
+       "annonce_pct": 52.9,
+       "bon_pct": 51.9,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 21,
+       "annonce_pct": 56.9,
+       "bon_pct": 57.1,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 22,
+       "annonce_pct": 61.9,
+       "bon_pct": 63.6,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 6,
+       "annonce_pct": 66.8,
+       "bon_pct": 33.3,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 16,
+       "annonce_pct": 72.7,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 8,
+       "annonce_pct": 77.8,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 1,
+       "annonce_pct": 82.0,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 6,
+       "annonce_pct": 88.2,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 1,
+       "annonce_pct": 94.8,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 1,
+       "annonce_pct": 97.1,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "CH": {
+     "n": 1571,
+     "annonce_pct": 64.2,
+     "arrive_pct": 64.9,
+     "brier": 0.2045,
+     "brier_naif": 0.2277,
+     "gain_vs_naif_pct": 10.2,
+     "tranches": {
+      "50-55": {
+       "n": 488,
+       "annonce_pct": 52.3,
+       "bon_pct": 51.2,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 228,
+       "annonce_pct": 57.4,
+       "bon_pct": 60.1,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 212,
+       "annonce_pct": 62.5,
+       "bon_pct": 63.2,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 181,
+       "annonce_pct": 67.6,
+       "bon_pct": 70.2,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 121,
+       "annonce_pct": 72.4,
+       "bon_pct": 74.4,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 104,
+       "annonce_pct": 77.2,
+       "bon_pct": 77.9,
+       "verdict": "tient"
+      },
+      "80-85": {
+       "n": 80,
+       "annonce_pct": 82.3,
+       "bon_pct": 88.8,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 57,
+       "annonce_pct": 87.6,
+       "bon_pct": 89.5,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 51,
+       "annonce_pct": 92.5,
+       "bon_pct": 98.0,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 49,
+       "annonce_pct": 97.2,
+       "bon_pct": 95.9,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 6,
+     "tranches_qui_tiennent": 6,
+     "avis": "met le modèle en valeur"
+    }
+   }
+  },
+  "handicap_favori_2.5": {
+   "libelle": "Le favori gagne de plus de 2,5 jeux",
+   "par_circuit": {
+    "TOUS": {
+     "n": 1853,
+     "annonce_pct": 59.6,
+     "arrive_pct": 60.6,
+     "brier": 0.2162,
+     "brier_naif": 0.2389,
+     "gain_vs_naif_pct": 9.5,
+     "tranches": {
+      "50-55": {
+       "n": 599,
+       "annonce_pct": 52.5,
+       "bon_pct": 55.3,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 470,
+       "annonce_pct": 57.3,
+       "bon_pct": 55.1,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 225,
+       "annonce_pct": 62.3,
+       "bon_pct": 68.0,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 154,
+       "annonce_pct": 67.5,
+       "bon_pct": 66.9,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 123,
+       "annonce_pct": 72.5,
+       "bon_pct": 74.0,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 76,
+       "annonce_pct": 77.3,
+       "bon_pct": 85.5,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 70,
+       "annonce_pct": 82.4,
+       "bon_pct": 82.9,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 51,
+       "annonce_pct": 87.5,
+       "bon_pct": 94.1,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 47,
+       "annonce_pct": 92.2,
+       "bon_pct": 93.6,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 38,
+       "annonce_pct": 97.1,
+       "bon_pct": 92.1,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 5,
+     "tranches_qui_tiennent": 5,
+     "avis": "met le modèle en valeur"
+    },
+    "ATP": {
+     "n": 146,
+     "annonce_pct": 54.1,
+     "arrive_pct": 57.5,
+     "brier": 0.2346,
+     "brier_naif": 0.2443,
+     "gain_vs_naif_pct": 4.0,
+     "tranches": {
+      "50-55": {
+       "n": 46,
+       "annonce_pct": 52.6,
+       "bon_pct": 50.0,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 44,
+       "annonce_pct": 57.5,
+       "bon_pct": 54.5,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 29,
+       "annonce_pct": 62.4,
+       "bon_pct": 72.4,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 9,
+       "annonce_pct": 67.6,
+       "bon_pct": 66.7,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 7,
+       "annonce_pct": 72.7,
+       "bon_pct": 57.1,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 2,
+       "annonce_pct": 76.8,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 6,
+       "annonce_pct": 82.5,
+       "bon_pct": 66.7,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 3,
+       "annonce_pct": 87.7,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "WTA": {
+     "n": 136,
+     "annonce_pct": 56.6,
+     "arrive_pct": 58.1,
+     "brier": 0.2349,
+     "brier_naif": 0.2435,
+     "gain_vs_naif_pct": 3.5,
+     "tranches": {
+      "50-55": {
+       "n": 51,
+       "annonce_pct": 52.0,
+       "bon_pct": 51.0,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 45,
+       "annonce_pct": 57.3,
+       "bon_pct": 46.7,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 7,
+       "annonce_pct": 62.4,
+       "bon_pct": 42.9,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 11,
+       "annonce_pct": 68.0,
+       "bon_pct": 63.6,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 10,
+       "annonce_pct": 71.9,
+       "bon_pct": 70.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 4,
+       "annonce_pct": 76.5,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 2,
+       "annonce_pct": 83.2,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 4,
+       "annonce_pct": 86.8,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 1,
+       "annonce_pct": 93.1,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 1,
+       "annonce_pct": 96.1,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "CH": {
+     "n": 1571,
+     "annonce_pct": 60.3,
+     "arrive_pct": 61.0,
+     "brier": 0.2128,
+     "brier_naif": 0.2378,
+     "gain_vs_naif_pct": 10.5,
+     "tranches": {
+      "50-55": {
+       "n": 502,
+       "annonce_pct": 52.5,
+       "bon_pct": 56.2,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 381,
+       "annonce_pct": 57.2,
+       "bon_pct": 56.2,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 189,
+       "annonce_pct": 62.3,
+       "bon_pct": 68.3,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 134,
+       "annonce_pct": 67.4,
+       "bon_pct": 67.2,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 106,
+       "annonce_pct": 72.5,
+       "bon_pct": 75.5,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 70,
+       "annonce_pct": 77.3,
+       "bon_pct": 85.7,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 62,
+       "annonce_pct": 82.4,
+       "bon_pct": 83.9,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 44,
+       "annonce_pct": 87.5,
+       "bon_pct": 93.2,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 46,
+       "annonce_pct": 92.2,
+       "bon_pct": 93.5,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 37,
+       "annonce_pct": 97.1,
+       "bon_pct": 91.9,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 5,
+     "tranches_qui_tiennent": 5,
+     "avis": "met le modèle en valeur"
+    }
+   }
+  },
+  "handicap_favori_3.5": {
+   "libelle": "Le favori gagne de plus de 3,5 jeux",
+   "par_circuit": {
+    "TOUS": {
+     "n": 1853,
+     "annonce_pct": 53.1,
+     "arrive_pct": 53.9,
+     "brier": 0.2235,
+     "brier_naif": 0.2485,
+     "gain_vs_naif_pct": 10.1,
+     "tranches": {
+      "50-55": {
+       "n": 478,
+       "annonce_pct": 52.6,
+       "bon_pct": 53.3,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 497,
+       "annonce_pct": 57.5,
+       "bon_pct": 62.0,
+       "verdict": "trop prudent"
+      },
+      "60-65": {
+       "n": 418,
+       "annonce_pct": 62.3,
+       "bon_pct": 60.5,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 179,
+       "annonce_pct": 67.1,
+       "bon_pct": 72.1,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 83,
+       "annonce_pct": 72.3,
+       "bon_pct": 74.7,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 55,
+       "annonce_pct": 77.4,
+       "bon_pct": 80.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 48,
+       "annonce_pct": 82.2,
+       "bon_pct": 83.3,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 41,
+       "annonce_pct": 87.4,
+       "bon_pct": 92.7,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 32,
+       "annonce_pct": 92.4,
+       "bon_pct": 78.1,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 22,
+       "annonce_pct": 96.7,
+       "bon_pct": 90.9,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 4,
+     "tranches_qui_tiennent": 3,
+     "avis": "met le modèle en valeur"
+    },
+    "ATP": {
+     "n": 146,
+     "annonce_pct": 44.3,
+     "arrive_pct": 45.9,
+     "brier": 0.2303,
+     "brier_naif": 0.2483,
+     "gain_vs_naif_pct": 7.3,
+     "tranches": {
+      "50-55": {
+       "n": 31,
+       "annonce_pct": 52.2,
+       "bon_pct": 54.8,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 31,
+       "annonce_pct": 57.8,
+       "bon_pct": 48.4,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 30,
+       "annonce_pct": 62.3,
+       "bon_pct": 63.3,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 30,
+       "annonce_pct": 67.1,
+       "bon_pct": 63.3,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 17,
+       "annonce_pct": 72.2,
+       "bon_pct": 76.5,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 4,
+       "annonce_pct": 76.7,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 3,
+       "annonce_pct": 81.5,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "WTA": {
+     "n": 136,
+     "annonce_pct": 50.4,
+     "arrive_pct": 52.9,
+     "brier": 0.241,
+     "brier_naif": 0.2491,
+     "gain_vs_naif_pct": 3.3,
+     "tranches": {
+      "50-55": {
+       "n": 35,
+       "annonce_pct": 52.4,
+       "bon_pct": 54.3,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 39,
+       "annonce_pct": 56.7,
+       "bon_pct": 48.7,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 44,
+       "annonce_pct": 62.7,
+       "bon_pct": 54.5,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 7,
+       "annonce_pct": 67.5,
+       "bon_pct": 57.1,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 3,
+       "annonce_pct": 71.2,
+       "bon_pct": 33.3,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 2,
+       "annonce_pct": 77.9,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 4,
+       "annonce_pct": 82.3,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 1,
+       "annonce_pct": 89.8,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 1,
+       "annonce_pct": 93.8,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "CH": {
+     "n": 1571,
+     "annonce_pct": 54.2,
+     "arrive_pct": 54.7,
+     "brier": 0.2213,
+     "brier_naif": 0.2478,
+     "gain_vs_naif_pct": 10.7,
+     "tranches": {
+      "50-55": {
+       "n": 412,
+       "annonce_pct": 52.6,
+       "bon_pct": 53.2,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 427,
+       "annonce_pct": 57.5,
+       "bon_pct": 64.2,
+       "verdict": "trop prudent"
+      },
+      "60-65": {
+       "n": 344,
+       "annonce_pct": 62.3,
+       "bon_pct": 61.0,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 142,
+       "annonce_pct": 67.1,
+       "bon_pct": 74.6,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 63,
+       "annonce_pct": 72.4,
+       "bon_pct": 76.2,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 49,
+       "annonce_pct": 77.4,
+       "bon_pct": 79.6,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 41,
+       "annonce_pct": 82.3,
+       "bon_pct": 80.5,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 40,
+       "annonce_pct": 87.3,
+       "bon_pct": 92.5,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 31,
+       "annonce_pct": 92.4,
+       "bon_pct": 77.4,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 22,
+       "annonce_pct": 96.7,
+       "bon_pct": 90.9,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 4,
+     "tranches_qui_tiennent": 3,
+     "avis": "met le modèle en valeur"
+    }
+   }
+  },
+  "handicap_favori_4.5": {
+   "libelle": "Le favori gagne de plus de 4,5 jeux",
+   "par_circuit": {
+    "TOUS": {
+     "n": 1853,
+     "annonce_pct": 43.8,
+     "arrive_pct": 44.3,
+     "brier": 0.2191,
+     "brier_naif": 0.2467,
+     "gain_vs_naif_pct": 11.2,
+     "tranches": {
+      "50-55": {
+       "n": 313,
+       "annonce_pct": 52.5,
+       "bon_pct": 50.8,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 323,
+       "annonce_pct": 57.4,
+       "bon_pct": 54.8,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 358,
+       "annonce_pct": 62.7,
+       "bon_pct": 63.7,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 393,
+       "annonce_pct": 67.5,
+       "bon_pct": 72.8,
+       "verdict": "trop prudent"
+      },
+      "70-75": {
+       "n": 262,
+       "annonce_pct": 72.2,
+       "bon_pct": 69.1,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 101,
+       "annonce_pct": 77.1,
+       "bon_pct": 84.2,
+       "verdict": "tient"
+      },
+      "80-85": {
+       "n": 52,
+       "annonce_pct": 82.1,
+       "bon_pct": 84.6,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 28,
+       "annonce_pct": 87.7,
+       "bon_pct": 71.4,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 20,
+       "annonce_pct": 93.2,
+       "bon_pct": 85.0,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 3,
+       "annonce_pct": 95.3,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 6,
+     "tranches_qui_tiennent": 5,
+     "avis": "met le modèle en valeur"
+    },
+    "ATP": {
+     "n": 146,
+     "annonce_pct": 31.9,
+     "arrive_pct": 34.9,
+     "brier": 0.2103,
+     "brier_naif": 0.2273,
+     "gain_vs_naif_pct": 7.5,
+     "tranches": {
+      "50-55": {
+       "n": 11,
+       "annonce_pct": 53.4,
+       "bon_pct": 72.7,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 8,
+       "annonce_pct": 57.4,
+       "bon_pct": 37.5,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 22,
+       "annonce_pct": 62.6,
+       "bon_pct": 63.6,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 25,
+       "annonce_pct": 67.7,
+       "bon_pct": 68.0,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 27,
+       "annonce_pct": 72.4,
+       "bon_pct": 51.9,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 32,
+       "annonce_pct": 77.0,
+       "bon_pct": 81.2,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 20,
+       "annonce_pct": 82.3,
+       "bon_pct": 85.0,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 1,
+       "annonce_pct": 87.9,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "WTA": {
+     "n": 136,
+     "annonce_pct": 41.4,
+     "arrive_pct": 46.3,
+     "brier": 0.235,
+     "brier_naif": 0.2486,
+     "gain_vs_naif_pct": 5.5,
+     "tranches": {
+      "50-55": {
+       "n": 20,
+       "annonce_pct": 52.8,
+       "bon_pct": 70.0,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 24,
+       "annonce_pct": 57.4,
+       "bon_pct": 50.0,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 31,
+       "annonce_pct": 62.9,
+       "bon_pct": 64.5,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 33,
+       "annonce_pct": 67.0,
+       "bon_pct": 60.6,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 25,
+       "annonce_pct": 72.0,
+       "bon_pct": 64.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 1,
+       "annonce_pct": 76.3,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 1,
+       "annonce_pct": 83.1,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 1,
+       "annonce_pct": 88.7,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "CH": {
+     "n": 1571,
+     "annonce_pct": 45.1,
+     "arrive_pct": 44.9,
+     "brier": 0.2185,
+     "brier_naif": 0.2474,
+     "gain_vs_naif_pct": 11.7,
+     "tranches": {
+      "50-55": {
+       "n": 282,
+       "annonce_pct": 52.4,
+       "bon_pct": 48.6,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 291,
+       "annonce_pct": 57.4,
+       "bon_pct": 55.7,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 305,
+       "annonce_pct": 62.6,
+       "bon_pct": 63.6,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 335,
+       "annonce_pct": 67.6,
+       "bon_pct": 74.3,
+       "verdict": "trop prudent"
+      },
+      "70-75": {
+       "n": 210,
+       "annonce_pct": 72.1,
+       "bon_pct": 71.9,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 68,
+       "annonce_pct": 77.1,
+       "bon_pct": 85.3,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 31,
+       "annonce_pct": 82.0,
+       "bon_pct": 83.9,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 26,
+       "annonce_pct": 87.7,
+       "bon_pct": 69.2,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 20,
+       "annonce_pct": 93.2,
+       "bon_pct": 85.0,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 3,
+       "annonce_pct": 95.3,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 5,
+     "tranches_qui_tiennent": 4,
+     "avis": "met le modèle en valeur"
+    }
+   }
+  },
+  "handicap_favori_5.5": {
+   "libelle": "Le favori gagne de plus de 5,5 jeux",
+   "par_circuit": {
+    "TOUS": {
+     "n": 1853,
+     "annonce_pct": 34.1,
+     "arrive_pct": 33.2,
+     "brier": 0.1989,
+     "brier_naif": 0.2217,
+     "gain_vs_naif_pct": 10.3,
+     "tranches": {
+      "50-55": {
+       "n": 170,
+       "annonce_pct": 52.6,
+       "bon_pct": 55.3,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 168,
+       "annonce_pct": 57.8,
+       "bon_pct": 63.1,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 227,
+       "annonce_pct": 62.4,
+       "bon_pct": 61.2,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 276,
+       "annonce_pct": 67.5,
+       "bon_pct": 66.7,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 348,
+       "annonce_pct": 72.7,
+       "bon_pct": 73.3,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 370,
+       "annonce_pct": 77.4,
+       "bon_pct": 77.0,
+       "verdict": "tient"
+      },
+      "80-85": {
+       "n": 193,
+       "annonce_pct": 82.0,
+       "bon_pct": 82.4,
+       "verdict": "tient"
+      },
+      "85-90": {
+       "n": 81,
+       "annonce_pct": 87.2,
+       "bon_pct": 85.2,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 20,
+       "annonce_pct": 91.5,
+       "bon_pct": 95.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 7,
+     "tranches_qui_tiennent": 7,
+     "avis": "met le modèle en valeur"
+    },
+    "ATP": {
+     "n": 146,
+     "annonce_pct": 20.8,
+     "arrive_pct": 21.9,
+     "brier": 0.1484,
+     "brier_naif": 0.1711,
+     "gain_vs_naif_pct": 13.3,
+     "tranches": {
+      "50-55": {
+       "n": 8,
+       "annonce_pct": 52.7,
+       "bon_pct": 62.5,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 4,
+       "annonce_pct": 58.1,
+       "bon_pct": 50.0,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 1,
+       "annonce_pct": 61.1,
+       "bon_pct": 0.0,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 13,
+       "annonce_pct": 67.9,
+       "bon_pct": 53.8,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 8,
+       "annonce_pct": 73.5,
+       "bon_pct": 62.5,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 25,
+       "annonce_pct": 77.3,
+       "bon_pct": 80.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 35,
+       "annonce_pct": 82.7,
+       "bon_pct": 82.9,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 39,
+       "annonce_pct": 87.3,
+       "bon_pct": 89.7,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 13,
+       "annonce_pct": 91.7,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "WTA": {
+     "n": 136,
+     "annonce_pct": 31.8,
+     "arrive_pct": 36.8,
+     "brier": 0.2158,
+     "brier_naif": 0.2325,
+     "gain_vs_naif_pct": 7.2,
+     "tranches": {
+      "50-55": {
+       "n": 11,
+       "annonce_pct": 52.5,
+       "bon_pct": 63.6,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 11,
+       "annonce_pct": 57.5,
+       "bon_pct": 54.5,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 14,
+       "annonce_pct": 62.6,
+       "bon_pct": 64.3,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 19,
+       "annonce_pct": 67.5,
+       "bon_pct": 63.2,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 38,
+       "annonce_pct": 73.3,
+       "bon_pct": 73.7,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 32,
+       "annonce_pct": 77.5,
+       "bon_pct": 65.6,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 11,
+       "annonce_pct": 81.1,
+       "bon_pct": 90.9,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "CH": {
+     "n": 1571,
+     "annonce_pct": 35.5,
+     "arrive_pct": 33.9,
+     "brier": 0.2021,
+     "brier_naif": 0.2242,
+     "gain_vs_naif_pct": 9.8,
+     "tranches": {
+      "50-55": {
+       "n": 151,
+       "annonce_pct": 52.6,
+       "bon_pct": 54.3,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 153,
+       "annonce_pct": 57.8,
+       "bon_pct": 64.1,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 212,
+       "annonce_pct": 62.4,
+       "bon_pct": 61.3,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 244,
+       "annonce_pct": 67.5,
+       "bon_pct": 67.6,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 302,
+       "annonce_pct": 72.6,
+       "bon_pct": 73.5,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 313,
+       "annonce_pct": 77.4,
+       "bon_pct": 78.0,
+       "verdict": "tient"
+      },
+      "80-85": {
+       "n": 147,
+       "annonce_pct": 81.9,
+       "bon_pct": 81.6,
+       "verdict": "tient"
+      },
+      "85-90": {
+       "n": 42,
+       "annonce_pct": 87.2,
+       "bon_pct": 81.0,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 7,
+       "annonce_pct": 91.0,
+       "bon_pct": 85.7,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 7,
+     "tranches_qui_tiennent": 7,
+     "avis": "met le modèle en valeur"
+    }
+   }
+  },
+  "total_plus_18.5": {
+   "libelle": "Plus de 18,5 jeux dans le match",
+   "par_circuit": {
+    "TOUS": {
+     "n": 1853,
+     "annonce_pct": 64.7,
+     "arrive_pct": 67.3,
+     "brier": 0.2046,
+     "brier_naif": 0.2201,
+     "gain_vs_naif_pct": 7.0,
+     "tranches": {
+      "50-55": {
+       "n": 132,
+       "annonce_pct": 52.8,
+       "bon_pct": 52.3,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 211,
+       "annonce_pct": 57.7,
+       "bon_pct": 60.2,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 383,
+       "annonce_pct": 62.7,
+       "bon_pct": 66.1,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 460,
+       "annonce_pct": 67.5,
+       "bon_pct": 70.7,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 344,
+       "annonce_pct": 72.2,
+       "bon_pct": 75.3,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 169,
+       "annonce_pct": 77.1,
+       "bon_pct": 79.3,
+       "verdict": "tient"
+      },
+      "80-85": {
+       "n": 96,
+       "annonce_pct": 82.3,
+       "bon_pct": 79.2,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 52,
+       "annonce_pct": 87.2,
+       "bon_pct": 84.6,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 6,
+       "annonce_pct": 91.6,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 6,
+     "tranches_qui_tiennent": 6,
+     "avis": "met le modèle en valeur"
+    },
+    "ATP": {
+     "n": 146,
+     "annonce_pct": 80.0,
+     "arrive_pct": 78.1,
+     "brier": 0.1572,
+     "brier_naif": 0.1711,
+     "gain_vs_naif_pct": 8.2,
+     "tranches": {
+      "50-55": {
+       "n": 3,
+       "annonce_pct": 51.5,
+       "bon_pct": 33.3,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 3,
+       "annonce_pct": 57.2,
+       "bon_pct": 66.7,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 5,
+       "annonce_pct": 61.4,
+       "bon_pct": 40.0,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 3,
+       "annonce_pct": 67.6,
+       "bon_pct": 66.7,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 15,
+       "annonce_pct": 72.6,
+       "bon_pct": 60.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 26,
+       "annonce_pct": 77.6,
+       "bon_pct": 73.1,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 47,
+       "annonce_pct": 82.4,
+       "bon_pct": 87.2,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 38,
+       "annonce_pct": 87.3,
+       "bon_pct": 84.2,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 6,
+       "annonce_pct": 91.6,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "WTA": {
+     "n": 136,
+     "annonce_pct": 67.2,
+     "arrive_pct": 65.4,
+     "brier": 0.2157,
+     "brier_naif": 0.2262,
+     "gain_vs_naif_pct": 4.6,
+     "tranches": {
+      "50-55": {
+       "n": 5,
+       "annonce_pct": 53.4,
+       "bon_pct": 60.0,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 10,
+       "annonce_pct": 58.0,
+       "bon_pct": 70.0,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 16,
+       "annonce_pct": 62.7,
+       "bon_pct": 68.8,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 43,
+       "annonce_pct": 67.9,
+       "bon_pct": 69.8,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 53,
+       "annonce_pct": 71.7,
+       "bon_pct": 67.9,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 9,
+       "annonce_pct": 76.5,
+       "bon_pct": 77.8,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "CH": {
+     "n": 1571,
+     "annonce_pct": 63.1,
+     "arrive_pct": 66.5,
+     "brier": 0.208,
+     "brier_naif": 0.2229,
+     "gain_vs_naif_pct": 6.7,
+     "tranches": {
+      "50-55": {
+       "n": 124,
+       "annonce_pct": 52.8,
+       "bon_pct": 52.4,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 198,
+       "annonce_pct": 57.6,
+       "bon_pct": 59.6,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 362,
+       "annonce_pct": 62.8,
+       "bon_pct": 66.3,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 414,
+       "annonce_pct": 67.4,
+       "bon_pct": 70.8,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 276,
+       "annonce_pct": 72.3,
+       "bon_pct": 77.5,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 134,
+       "annonce_pct": 77.0,
+       "bon_pct": 80.6,
+       "verdict": "tient"
+      },
+      "80-85": {
+       "n": 49,
+       "annonce_pct": 82.2,
+       "bon_pct": 71.4,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 14,
+       "annonce_pct": 86.9,
+       "bon_pct": 85.7,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 6,
+     "tranches_qui_tiennent": 6,
+     "avis": "met le modèle en valeur"
+    }
+   }
+  },
+  "total_plus_19.5": {
+   "libelle": "Plus de 19,5 jeux dans le match",
+   "par_circuit": {
+    "TOUS": {
+     "n": 1853,
+     "annonce_pct": 56.8,
+     "arrive_pct": 59.1,
+     "brier": 0.2262,
+     "brier_naif": 0.2416,
+     "gain_vs_naif_pct": 6.4,
+     "tranches": {
+      "50-55": {
+       "n": 395,
+       "annonce_pct": 52.6,
+       "bon_pct": 53.2,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 510,
+       "annonce_pct": 57.5,
+       "bon_pct": 61.8,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 472,
+       "annonce_pct": 62.4,
+       "bon_pct": 68.4,
+       "verdict": "trop prudent"
+      },
+      "65-70": {
+       "n": 232,
+       "annonce_pct": 67.3,
+       "bon_pct": 71.6,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 119,
+       "annonce_pct": 72.4,
+       "bon_pct": 71.4,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 67,
+       "annonce_pct": 77.4,
+       "bon_pct": 76.1,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 38,
+       "annonce_pct": 81.9,
+       "bon_pct": 76.3,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 16,
+       "annonce_pct": 87.6,
+       "bon_pct": 68.8,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 4,
+       "annonce_pct": 90.6,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 5,
+     "tranches_qui_tiennent": 4,
+     "avis": "met le modèle en valeur"
+    },
+    "ATP": {
+     "n": 146,
+     "annonce_pct": 71.7,
+     "arrive_pct": 68.5,
+     "brier": 0.2087,
+     "brier_naif": 0.2158,
+     "gain_vs_naif_pct": 3.3,
+     "tranches": {
+      "50-55": {
+       "n": 9,
+       "annonce_pct": 52.5,
+       "bon_pct": 44.4,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 4,
+       "annonce_pct": 57.9,
+       "bon_pct": 50.0,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 12,
+       "annonce_pct": 63.2,
+       "bon_pct": 50.0,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 21,
+       "annonce_pct": 67.8,
+       "bon_pct": 66.7,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 42,
+       "annonce_pct": 72.7,
+       "bon_pct": 69.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 38,
+       "annonce_pct": 77.5,
+       "bon_pct": 78.9,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 19,
+       "annonce_pct": 81.9,
+       "bon_pct": 73.7,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 1,
+       "annonce_pct": 87.4,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "WTA": {
+     "n": 136,
+     "annonce_pct": 59.5,
+     "arrive_pct": 58.1,
+     "brier": 0.2326,
+     "brier_naif": 0.2435,
+     "gain_vs_naif_pct": 4.4,
+     "tranches": {
+      "50-55": {
+       "n": 17,
+       "annonce_pct": 52.3,
+       "bon_pct": 58.8,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 27,
+       "annonce_pct": 58.0,
+       "bon_pct": 74.1,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 72,
+       "annonce_pct": 62.6,
+       "bon_pct": 61.1,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 17,
+       "annonce_pct": 66.9,
+       "bon_pct": 64.7,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 2,
+       "annonce_pct": 71.0,
+       "bon_pct": 50.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 1,
+       "annonce_pct": 78.9,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "CH": {
+     "n": 1571,
+     "annonce_pct": 55.1,
+     "arrive_pct": 58.4,
+     "brier": 0.2273,
+     "brier_naif": 0.243,
+     "gain_vs_naif_pct": 6.5,
+     "tranches": {
+      "50-55": {
+       "n": 369,
+       "annonce_pct": 52.7,
+       "bon_pct": 53.1,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 479,
+       "annonce_pct": 57.4,
+       "bon_pct": 61.2,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 388,
+       "annonce_pct": 62.3,
+       "bon_pct": 70.4,
+       "verdict": "trop prudent"
+      },
+      "65-70": {
+       "n": 194,
+       "annonce_pct": 67.2,
+       "bon_pct": 72.7,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 75,
+       "annonce_pct": 72.2,
+       "bon_pct": 73.3,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 28,
+       "annonce_pct": 77.3,
+       "bon_pct": 71.4,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 19,
+       "annonce_pct": 81.9,
+       "bon_pct": 78.9,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 15,
+       "annonce_pct": 87.6,
+       "bon_pct": 66.7,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 4,
+       "annonce_pct": 90.6,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 4,
+     "tranches_qui_tiennent": 3,
+     "avis": "met le modèle en valeur"
+    }
+   }
+  },
+  "total_plus_20.5": {
+   "libelle": "Plus de 20,5 jeux dans le match",
+   "par_circuit": {
+    "TOUS": {
+     "n": 1853,
+     "annonce_pct": 49.8,
+     "arrive_pct": 52.7,
+     "brier": 0.2349,
+     "brier_naif": 0.2493,
+     "gain_vs_naif_pct": 5.8,
+     "tranches": {
+      "50-55": {
+       "n": 861,
+       "annonce_pct": 52.3,
+       "bon_pct": 54.1,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 501,
+       "annonce_pct": 57.2,
+       "bon_pct": 59.7,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 203,
+       "annonce_pct": 61.9,
+       "bon_pct": 63.1,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 126,
+       "annonce_pct": 67.1,
+       "bon_pct": 76.2,
+       "verdict": "trop prudent"
+      },
+      "70-75": {
+       "n": 70,
+       "annonce_pct": 72.1,
+       "bon_pct": 72.9,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 38,
+       "annonce_pct": 77.1,
+       "bon_pct": 84.2,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 22,
+       "annonce_pct": 82.3,
+       "bon_pct": 77.3,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 17,
+       "annonce_pct": 87.1,
+       "bon_pct": 64.7,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 15,
+       "annonce_pct": 91.4,
+       "bon_pct": 86.7,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 4,
+     "tranches_qui_tiennent": 3,
+     "avis": "met le modèle en valeur"
+    },
+    "ATP": {
+     "n": 146,
+     "annonce_pct": 63.9,
+     "arrive_pct": 63.0,
+     "brier": 0.2184,
+     "brier_naif": 0.2331,
+     "gain_vs_naif_pct": 6.3,
+     "tranches": {
+      "50-55": {
+       "n": 8,
+       "annonce_pct": 53.2,
+       "bon_pct": 62.5,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 20,
+       "annonce_pct": 57.1,
+       "bon_pct": 50.0,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 38,
+       "annonce_pct": 62.4,
+       "bon_pct": 57.9,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 45,
+       "annonce_pct": 67.2,
+       "bon_pct": 75.6,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 29,
+       "annonce_pct": 72.2,
+       "bon_pct": 65.5,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 5,
+       "annonce_pct": 76.7,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 1,
+       "annonce_pct": 80.8,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "WTA": {
+     "n": 136,
+     "annonce_pct": 52.8,
+     "arrive_pct": 52.9,
+     "brier": 0.2388,
+     "brier_naif": 0.2491,
+     "gain_vs_naif_pct": 4.1,
+     "tranches": {
+      "50-55": {
+       "n": 50,
+       "annonce_pct": 52.8,
+       "bon_pct": 56.0,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 71,
+       "annonce_pct": 56.7,
+       "bon_pct": 56.3,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 8,
+       "annonce_pct": 61.1,
+       "bon_pct": 50.0,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 5,
+       "annonce_pct": 67.2,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 1,
+       "annonce_pct": 76.9,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 1,
+       "annonce_pct": 83.3,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "CH": {
+     "n": 1571,
+     "annonce_pct": 48.2,
+     "arrive_pct": 51.7,
+     "brier": 0.2361,
+     "brier_naif": 0.2497,
+     "gain_vs_naif_pct": 5.5,
+     "tranches": {
+      "50-55": {
+       "n": 803,
+       "annonce_pct": 52.3,
+       "bon_pct": 53.9,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 410,
+       "annonce_pct": 57.2,
+       "bon_pct": 60.7,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 157,
+       "annonce_pct": 61.9,
+       "bon_pct": 65.0,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 76,
+       "annonce_pct": 67.0,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 41,
+       "annonce_pct": 72.1,
+       "bon_pct": 78.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 32,
+       "annonce_pct": 77.2,
+       "bon_pct": 81.2,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 20,
+       "annonce_pct": 82.3,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 17,
+       "annonce_pct": 87.1,
+       "bon_pct": 64.7,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 15,
+       "annonce_pct": 91.4,
+       "bon_pct": 86.7,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 3,
+     "tranches_qui_tiennent": 3,
+     "avis": "met le modèle en valeur"
+    }
+   }
+  },
+  "total_plus_21.5": {
+   "libelle": "Plus de 21,5 jeux dans le match",
+   "par_circuit": {
+    "TOUS": {
+     "n": 1853,
+     "annonce_pct": 44.9,
+     "arrive_pct": 46.6,
+     "brier": 0.2347,
+     "brier_naif": 0.2489,
+     "gain_vs_naif_pct": 5.7,
+     "tranches": {
+      "50-55": {
+       "n": 837,
+       "annonce_pct": 52.4,
+       "bon_pct": 52.1,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 511,
+       "annonce_pct": 57.1,
+       "bon_pct": 57.7,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 222,
+       "annonce_pct": 62.2,
+       "bon_pct": 65.3,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 112,
+       "annonce_pct": 67.4,
+       "bon_pct": 68.8,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 64,
+       "annonce_pct": 72.5,
+       "bon_pct": 79.7,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 36,
+       "annonce_pct": 77.8,
+       "bon_pct": 83.3,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 28,
+       "annonce_pct": 82.3,
+       "bon_pct": 82.1,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 22,
+       "annonce_pct": 87.3,
+       "bon_pct": 72.7,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 21,
+       "annonce_pct": 92.4,
+       "bon_pct": 90.5,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 4,
+     "tranches_qui_tiennent": 4,
+     "avis": "met le modèle en valeur"
+    },
+    "ATP": {
+     "n": 146,
+     "annonce_pct": 58.7,
+     "arrive_pct": 55.5,
+     "brier": 0.2309,
+     "brier_naif": 0.247,
+     "gain_vs_naif_pct": 6.5,
+     "tranches": {
+      "50-55": {
+       "n": 25,
+       "annonce_pct": 52.4,
+       "bon_pct": 48.0,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 37,
+       "annonce_pct": 57.6,
+       "bon_pct": 51.4,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 46,
+       "annonce_pct": 62.3,
+       "bon_pct": 65.2,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 31,
+       "annonce_pct": 67.4,
+       "bon_pct": 67.7,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 6,
+       "annonce_pct": 71.8,
+       "bon_pct": 83.3,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 1,
+       "annonce_pct": 76.7,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "WTA": {
+     "n": 136,
+     "annonce_pct": 47.9,
+     "arrive_pct": 46.3,
+     "brier": 0.2403,
+     "brier_naif": 0.2486,
+     "gain_vs_naif_pct": 3.4,
+     "tranches": {
+      "50-55": {
+       "n": 101,
+       "annonce_pct": 51.8,
+       "bon_pct": 53.5,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 21,
+       "annonce_pct": 57.0,
+       "bon_pct": 47.6,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 7,
+       "annonce_pct": 62.0,
+       "bon_pct": 57.1,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 2,
+       "annonce_pct": 69.7,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 3,
+       "annonce_pct": 72.4,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 1,
+       "annonce_pct": 80.4,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 1,
+       "annonce_pct": 86.1,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 1,
+     "tranches_qui_tiennent": 1,
+     "avis": "met le modèle en valeur"
+    },
+    "CH": {
+     "n": 1571,
+     "annonce_pct": 43.4,
+     "arrive_pct": 45.8,
+     "brier": 0.2346,
+     "brier_naif": 0.2483,
+     "gain_vs_naif_pct": 5.5,
+     "tranches": {
+      "50-55": {
+       "n": 711,
+       "annonce_pct": 52.5,
+       "bon_pct": 52.0,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 453,
+       "annonce_pct": 57.0,
+       "bon_pct": 58.7,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 169,
+       "annonce_pct": 62.2,
+       "bon_pct": 65.7,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 79,
+       "annonce_pct": 67.3,
+       "bon_pct": 68.4,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 55,
+       "annonce_pct": 72.6,
+       "bon_pct": 78.2,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 35,
+       "annonce_pct": 77.8,
+       "bon_pct": 82.9,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 27,
+       "annonce_pct": 82.4,
+       "bon_pct": 81.5,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 21,
+       "annonce_pct": 87.4,
+       "bon_pct": 71.4,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 21,
+       "annonce_pct": 92.4,
+       "bon_pct": 90.5,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 3,
+     "tranches_qui_tiennent": 3,
+     "avis": "met le modèle en valeur"
+    }
+   }
+  },
+  "total_plus_22.5": {
+   "libelle": "Plus de 22,5 jeux dans le match",
+   "par_circuit": {
+    "TOUS": {
+     "n": 1853,
+     "annonce_pct": 38.8,
+     "arrive_pct": 39.9,
+     "brier": 0.2299,
+     "brier_naif": 0.2399,
+     "gain_vs_naif_pct": 4.1,
+     "tranches": {
+      "50-55": {
+       "n": 343,
+       "annonce_pct": 52.9,
+       "bon_pct": 52.2,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 593,
+       "annonce_pct": 57.6,
+       "bon_pct": 54.8,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 490,
+       "annonce_pct": 62.2,
+       "bon_pct": 63.5,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 182,
+       "annonce_pct": 67.3,
+       "bon_pct": 67.0,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 86,
+       "annonce_pct": 72.3,
+       "bon_pct": 76.7,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 62,
+       "annonce_pct": 77.3,
+       "bon_pct": 79.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 38,
+       "annonce_pct": 82.7,
+       "bon_pct": 86.8,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 30,
+       "annonce_pct": 87.4,
+       "bon_pct": 76.7,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 26,
+       "annonce_pct": 92.8,
+       "bon_pct": 84.6,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 3,
+       "annonce_pct": 95.2,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 4,
+     "tranches_qui_tiennent": 4,
+     "avis": "met le modèle en valeur"
+    },
+    "ATP": {
+     "n": 146,
+     "annonce_pct": 50.2,
+     "arrive_pct": 47.3,
+     "brier": 0.2348,
+     "brier_naif": 0.2492,
+     "gain_vs_naif_pct": 5.8,
+     "tranches": {
+      "50-55": {
+       "n": 83,
+       "annonce_pct": 52.4,
+       "bon_pct": 54.2,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 44,
+       "annonce_pct": 57.4,
+       "bon_pct": 56.8,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 8,
+       "annonce_pct": 61.9,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 7,
+       "annonce_pct": 67.9,
+       "bon_pct": 85.7,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 2,
+       "annonce_pct": 72.6,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 2,
+       "annonce_pct": 75.4,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "WTA": {
+     "n": 136,
+     "annonce_pct": 42.0,
+     "arrive_pct": 40.4,
+     "brier": 0.2349,
+     "brier_naif": 0.2409,
+     "gain_vs_naif_pct": 2.5,
+     "tranches": {
+      "50-55": {
+       "n": 51,
+       "annonce_pct": 53.7,
+       "bon_pct": 54.9,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 53,
+       "annonce_pct": 56.7,
+       "bon_pct": 56.6,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 18,
+       "annonce_pct": 62.3,
+       "bon_pct": 66.7,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 6,
+       "annonce_pct": 66.4,
+       "bon_pct": 50.0,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 3,
+       "annonce_pct": 72.7,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 3,
+       "annonce_pct": 76.4,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 1,
+       "annonce_pct": 83.6,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 1,
+       "annonce_pct": 88.5,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "CH": {
+     "n": 1571,
+     "annonce_pct": 37.4,
+     "arrive_pct": 39.2,
+     "brier": 0.2291,
+     "brier_naif": 0.2384,
+     "gain_vs_naif_pct": 3.9,
+     "tranches": {
+      "50-55": {
+       "n": 209,
+       "annonce_pct": 53.0,
+       "bon_pct": 50.7,
+       "verdict": "tient"
+      },
+      "55-60": {
+       "n": 496,
+       "annonce_pct": 57.7,
+       "bon_pct": 54.4,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 464,
+       "annonce_pct": 62.1,
+       "bon_pct": 63.1,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 169,
+       "annonce_pct": 67.3,
+       "bon_pct": 66.9,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 81,
+       "annonce_pct": 72.2,
+       "bon_pct": 75.3,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 57,
+       "annonce_pct": 77.5,
+       "bon_pct": 77.2,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 37,
+       "annonce_pct": 82.6,
+       "bon_pct": 86.5,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 29,
+       "annonce_pct": 87.4,
+       "bon_pct": 75.9,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 26,
+       "annonce_pct": 92.8,
+       "bon_pct": 84.6,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 3,
+       "annonce_pct": 95.2,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 4,
+     "tranches_qui_tiennent": 4,
+     "avis": "met le modèle en valeur"
+    }
+   }
+  },
+  "total_plus_23.5": {
+   "libelle": "Plus de 23,5 jeux dans le match",
+   "par_circuit": {
+    "TOUS": {
+     "n": 1853,
+     "annonce_pct": 34.6,
+     "arrive_pct": 35.3,
+     "brier": 0.2209,
+     "brier_naif": 0.2284,
+     "gain_vs_naif_pct": 3.3,
+     "tranches": {
+      "50-55": {
+       "n": 90,
+       "annonce_pct": 52.6,
+       "bon_pct": 52.2,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 314,
+       "annonce_pct": 58.2,
+       "bon_pct": 55.1,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 681,
+       "annonce_pct": 62.6,
+       "bon_pct": 61.5,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 407,
+       "annonce_pct": 67.0,
+       "bon_pct": 68.3,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 157,
+       "annonce_pct": 72.2,
+       "bon_pct": 73.2,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 80,
+       "annonce_pct": 77.4,
+       "bon_pct": 77.5,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 49,
+       "annonce_pct": 82.5,
+       "bon_pct": 89.8,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 39,
+       "annonce_pct": 87.3,
+       "bon_pct": 79.5,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 30,
+       "annonce_pct": 92.9,
+       "bon_pct": 86.7,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 6,
+       "annonce_pct": 95.6,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 4,
+     "tranches_qui_tiennent": 4,
+     "avis": "met le modèle en valeur"
+    },
+    "ATP": {
+     "n": 146,
+     "annonce_pct": 43.7,
+     "arrive_pct": 40.4,
+     "brier": 0.2299,
+     "brier_naif": 0.2408,
+     "gain_vs_naif_pct": 4.5,
+     "tranches": {
+      "50-55": {
+       "n": 75,
+       "annonce_pct": 52.5,
+       "bon_pct": 53.3,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 44,
+       "annonce_pct": 57.1,
+       "bon_pct": 61.4,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 13,
+       "annonce_pct": 62.3,
+       "bon_pct": 76.9,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 5,
+       "annonce_pct": 67.0,
+       "bon_pct": 80.0,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 6,
+       "annonce_pct": 73.0,
+       "bon_pct": 83.3,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 3,
+       "annonce_pct": 78.1,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "WTA": {
+     "n": 136,
+     "annonce_pct": 38.2,
+     "arrive_pct": 36.8,
+     "brier": 0.2268,
+     "brier_naif": 0.2325,
+     "gain_vs_naif_pct": 2.4,
+     "tranches": {
+      "55-60": {
+       "n": 75,
+       "annonce_pct": 58.4,
+       "bon_pct": 57.3,
+       "verdict": "trop tôt"
+      },
+      "60-65": {
+       "n": 34,
+       "annonce_pct": 61.8,
+       "bon_pct": 70.6,
+       "verdict": "trop tôt"
+      },
+      "65-70": {
+       "n": 18,
+       "annonce_pct": 67.1,
+       "bon_pct": 55.6,
+       "verdict": "trop tôt"
+      },
+      "70-75": {
+       "n": 2,
+       "annonce_pct": 72.4,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "75-80": {
+       "n": 5,
+       "annonce_pct": 77.9,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 2,
+       "annonce_pct": 87.7,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 0,
+     "tranches_qui_tiennent": 0,
+     "avis": "trop tôt"
+    },
+    "CH": {
+     "n": 1571,
+     "annonce_pct": 33.4,
+     "arrive_pct": 34.7,
+     "brier": 0.2196,
+     "brier_naif": 0.2266,
+     "gain_vs_naif_pct": 3.1,
+     "tranches": {
+      "50-55": {
+       "n": 15,
+       "annonce_pct": 53.6,
+       "bon_pct": 46.7,
+       "verdict": "trop tôt"
+      },
+      "55-60": {
+       "n": 195,
+       "annonce_pct": 58.4,
+       "bon_pct": 52.8,
+       "verdict": "tient"
+      },
+      "60-65": {
+       "n": 634,
+       "annonce_pct": 62.7,
+       "bon_pct": 60.7,
+       "verdict": "tient"
+      },
+      "65-70": {
+       "n": 384,
+       "annonce_pct": 67.0,
+       "bon_pct": 68.8,
+       "verdict": "tient"
+      },
+      "70-75": {
+       "n": 149,
+       "annonce_pct": 72.1,
+       "bon_pct": 72.5,
+       "verdict": "tient"
+      },
+      "75-80": {
+       "n": 72,
+       "annonce_pct": 77.3,
+       "bon_pct": 75.0,
+       "verdict": "trop tôt"
+      },
+      "80-85": {
+       "n": 49,
+       "annonce_pct": 82.5,
+       "bon_pct": 89.8,
+       "verdict": "trop tôt"
+      },
+      "85-90": {
+       "n": 37,
+       "annonce_pct": 87.3,
+       "bon_pct": 78.4,
+       "verdict": "trop tôt"
+      },
+      "90-95": {
+       "n": 30,
+       "annonce_pct": 92.9,
+       "bon_pct": 86.7,
+       "verdict": "trop tôt"
+      },
+      "95-100": {
+       "n": 6,
+       "annonce_pct": 95.6,
+       "bon_pct": 100.0,
+       "verdict": "trop tôt"
+      }
+     },
+     "tranches_jugees": 4,
+     "tranches_qui_tiennent": 4,
+     "avis": "met le modèle en valeur"
+    }
+   }
+  }
+ }
+}
