@@ -1,13 +1,24 @@
 {
- "genere_le": "2026-12-07T07:50:49Z",
- "pronostics_du": "2026-12-07T07:26:40Z",
+ "genere_le": "2026-12-07T09:37:22Z",
+ "pronostics_du": "2026-12-07T09:16:13Z",
  "statut": "ok",
- "matchs_pronostiques": 58,
+ "matchs_pronostiques": 62,
  "rejets_par_raison": {
-  "doublon_meme_match": 1,
-  "surface_inconnue": 34
+  "doublon_meme_match": 2,
+  "surface_inconnue": 32
  },
  "rejets": [
+  {
+   "home": "Max Purcell",
+   "away": "James Trotter",
+   "tournoi": "ATP Challenger Nonthaburi 3",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Max Purcell",
+    "James Kent Trotter"
+   ],
+   "meme_classement": true
+  },
   {
    "home": "Federico Arnaboldi",
    "away": "Kenta Miyoshi",
@@ -18,18 +29,6 @@
     "Kenta (2004) Miyoshi"
    ],
    "meme_classement": true
-  },
-  {
-   "home": "Arthur Cazaux",
-   "away": "Tanguy Genier",
-   "tournoi": "ATP Challenger Copenhagen",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Alec Deckers",
-   "away": "Nikola Slavic",
-   "tournoi": "ATP Challenger Copenhagen",
-   "raison": "surface_inconnue"
   },
   {
    "home": "Hunter Heck",
@@ -243,14 +242,8 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 27,
+  "n": 33,
   "exemples": [
-   {
-    "debut": "2026-12-07T09:00",
-    "tournoi": "ATP Challenger Trnava 2",
-    "home": "Andrej Martin",
-    "away": "Gabriel Debru"
-   },
    {
     "debut": "2026-12-07T15:20",
     "tournoi": "ATP Challenger Rio de Janeiro",
@@ -266,26 +259,62 @@
    {
     "debut": "2026-12-08T03:00",
     "tournoi": "ATP Challenger Nonthaburi 3",
-    "home": "Naoya Honda",
-    "away": "Koki Matsuda"
-   },
-   {
-    "debut": "2026-12-08T03:00",
-    "tournoi": "ATP Challenger Nonthaburi 3",
-    "home": "Kasidit Samrej",
-    "away": "Luca Castelnuovo"
-   },
-   {
-    "debut": "2026-12-08T03:00",
-    "tournoi": "ATP Challenger Nonthaburi 3",
     "home": "Matthew Dellavedova",
     "away": "Amit Vales"
    },
    {
     "debut": "2026-12-08T03:00",
     "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Jake Delaney",
+    "away": "Seongchan Hong"
+   },
+   {
+    "debut": "2026-12-08T04:10",
+    "tournoi": "ATP Challenger Nonthaburi 3",
     "home": "Spencer Johnson",
     "away": "Marat Sharipov"
+   },
+   {
+    "debut": "2026-12-08T04:10",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Max Purcell",
+    "away": "James Kent Trotter"
+   },
+   {
+    "debut": "2026-12-08T04:10",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Yaroslav Demin",
+    "away": "Josip Simundza"
+   },
+   {
+    "debut": "2026-12-08T05:20",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Filip Peliwo",
+    "away": "Pawit Sornlaksup"
+   },
+   {
+    "debut": "2026-12-08T05:20",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "S D Prajwal Dev",
+    "away": "Jie Cui"
+   },
+   {
+    "debut": "2026-12-08T05:20",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Tai Leonard Sach",
+    "away": "Casey Hoole"
+   },
+   {
+    "debut": "2026-12-08T06:30",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Naoya Honda",
+    "away": "Koki Matsuda"
+   },
+   {
+    "debut": "2026-12-08T06:30",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Kasidit Samrej",
+    "away": "Luca Castelnuovo"
    },
    {
     "debut": "2026-12-08T10:00",
@@ -334,36 +363,6 @@
     "tournoi": "ATP Challenger Monastir 3",
     "home": "Aziz Ouakaa",
     "away": "Rocco Piatti"
-   },
-   {
-    "debut": "2026-12-08T10:00",
-    "tournoi": "ATP Challenger Monastir 3",
-    "home": "Eliakim Coulibaly",
-    "away": "Duje Ajdukovic"
-   },
-   {
-    "debut": "2026-12-08T10:00",
-    "tournoi": "ATP Challenger Monastir 3",
-    "home": "Giles Hussey",
-    "away": "Karim Bennani"
-   },
-   {
-    "debut": "2026-12-08T10:00",
-    "tournoi": "ATP Challenger Monastir 3",
-    "home": "Sergi Perez Contri",
-    "away": "John Echeverria"
-   },
-   {
-    "debut": "2026-12-08T13:00",
-    "tournoi": "ATP Challenger Rio de Janeiro",
-    "home": "Javier Barranco Cosano",
-    "away": "Joaquin Aguilar Cardozo"
-   },
-   {
-    "debut": "2026-12-08T13:00",
-    "tournoi": "ATP Challenger Rio de Janeiro",
-    "home": "Vladyslav Orlov",
-    "away": "Franco Ribero"
    }
   ]
  },
@@ -503,14 +502,14 @@
   },
   {
    "jour": "2026-12-07",
-   "matchs": 58,
+   "matchs": 62,
    "rejets": {
-    "doublon_meme_match": 1,
-    "surface_inconnue": 34
+    "doublon_meme_match": 2,
+    "surface_inconnue": 32
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 27
+   "sans_programme": 33
   }
  ]
 }
