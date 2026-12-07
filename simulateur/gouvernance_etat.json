@@ -1,5 +1,5 @@
 {
-  "empreinte": "79d787b662964d4376e2a7a44c0a1a5f9d2af8752ee2c992335890de0742a64f",
+  "empreinte": "b82d7446edf7578118b261d76c60fe522892e447b7fac5fa45d55977dfdf9fe3",
   "choix": {
     "combinaison": {
       "adopte": true,
@@ -31,12 +31,33 @@
       "stabilite": "en place"
     },
     "combinaison_continue": {
-      "n": 2159,
+      "n": 2164,
       "min": 400,
-      "adopte": false,
-      "juge_jusqua": "2026-12-06T13:00",
-      "raison": "en attente : 27 nouveaux matchs depuis le dernier jugement (il en faut 30)",
-      "genere_le": "2026-12-07T12:51:14+00:00"
+      "adopte": true,
+      "poids": {
+        "elo": 0.8718,
+        "simulation": 0.3645
+      },
+      "poids_appris": {
+        "elo": 0.8666,
+        "simulation": 0.356
+      },
+      "jugement": {
+        "n": 32,
+        "depuis": "2026-12-06T13:30",
+        "jusqua": "2026-12-07T10:00",
+        "log_loss_continu": 0.44421,
+        "log_loss_poids_archive": 0.46649,
+        "log_loss_elo_seul": 0.477,
+        "brier_continu": 0.14285,
+        "brier_poids_archive": 0.1501,
+        "brier_elo_seul": 0.1553,
+        "gain_log_loss": 0.022278,
+        "marge_requise": 0.001
+      },
+      "juge_jusqua": "2026-12-07T10:00",
+      "raison": "sur les 32 matchs joués les plus récents : poids appris sur nos matchs 0.4442 contre poids de l'archive 0.4665 (Elo seul 0.477) ; marge exigée 0.001 et Brier non dégradé",
+      "genere_le": "2026-12-07T13:19:04+00:00"
     },
     "combinaison_feuilles": {
       "adopte": false,
