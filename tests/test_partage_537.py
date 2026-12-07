@@ -32,7 +32,7 @@ def test_a_venir_jamais_de_pourcentage():
 def test_pages_avec_image_et_bouton():
     t = lire('scripts/pages_seo.py')
     assert 'content="{SITE}{e(image or \'/partage.png\')}"' in t and 'summary_large_image' in t
-    assert t.count('{bouton_partage(L)}') == 9             # + la page Grand Chelem (540) ; + face-à-face (550) ; + tableaux simulés (639) ; + du jour, justesse (642) ; + bilan de la saison (729) and '{PARTAGE_JS}' in t
+    assert t.count('{bouton_partage(L)}') == 10            # + la page Grand Chelem (540) ; + face-à-face (550) ; + tableaux simulés (639) ; + du jour, justesse (642) ; + bilan de la saison (729) ; + actus (742) and '{PARTAGE_JS}' in t
     assert "image=S.images.get((L, m['uid']))" in t
     assert 'scripts/images_partage.py' in lire('.github/workflows/pages.yml')
 
@@ -42,6 +42,6 @@ def test_bouton_partager_de_la_fiche():
     assert 'id="b-partager"' in i and 'function partagerMatch(m, b)' in i and "stat('partage')" in i
     assert "['ATP', 'WTA', 'CH'].includes(m.circuit)" in i
     v = lire('workers/algo/ventes.js')
-    assert "'partage', 'page_grand-chelem', 'suivre', 'suivre_ok', 'recherche'" in v   # 546 ; 549
+    assert "'partage', 'page_grand-chelem', 'page_actu', 'suivre', 'suivre_ok', 'recherche'" in v   # 546 ; 549 ; 742
     w = lire('workers/algo/worker.js')
     assert 'export const PARTAGE_IMG' in w and "if (carte) return publique(req, '/partage.png', env);" in w

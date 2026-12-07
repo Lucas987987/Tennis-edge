@@ -626,6 +626,35 @@ def libre(complet):
     return out
 
 
+JOURNAL = os.path.join('algo', 'tableau_journal.json')
+
+
+def noter_journal(racine, cle, lib, maintenant):
+    """742 (actus du tournoi) : chaque jour (UTC), le top 3 PUBLIC de chaque circuit (le même que la version libre :
+    nom, tête de série, chances de titre) et le tour en cours. Le dernier passage du jour l'emporte. Rien d'autre :
+    le tableau complet reste réservé (coffre R2, jamais dans le dépôt). algo/tableau_journal.json, commité par le
+    workflow quotidien ; lu par scripts/actus_gc.py (qui monte, qui descend)."""
+    chemin = os.path.join(racine, JOURNAL)
+    try:
+        with open(chemin, encoding='utf-8') as f:
+            J = json.load(f)
+    except (OSError, ValueError):
+        J = {}
+    jour = maintenant.date().isoformat()
+    lignes = {}
+    for c, b in (lib.get('circuits') or {}).items():
+        top = [[j['n'], j.get('t'), j['titre']] for j in (b.get('joueurs') or [])[:3]]
+        if top:
+            lignes[c] = {'tour': b.get('tour'), 'statut': b.get('statut'), 'top': top}
+    if not lignes:
+        return False
+    J.setdefault(cle, {})[jour] = lignes
+    os.makedirs(os.path.dirname(chemin), exist_ok=True)
+    with open(chemin, 'w', encoding='utf-8') as f:
+        json.dump(J, f, ensure_ascii=False, indent=1, sort_keys=True)
+    return True
+
+
 def texte_du_tableau(conf):
     """631 : le premier titre de page qui existe (AO : 'page' ; autres : 'pages')."""
     for titre in conf.get('pages') or [conf['page']]:
@@ -733,6 +762,7 @@ def main(argv):
             continue
         cf.put(cle_site, _json(doc), content_type='application/json')
         cf.put(cle_libre, _json(libre(doc)), content_type='application/json')
+        noter_journal(racine, t['cle'], libre(doc), maintenant)       # 742 : le top 3 du jour, pour le journal du tournoi
         print(f"Tableau {t['cle']} publié ({time.time() - t0:.0f} s).")
     return 0
 
