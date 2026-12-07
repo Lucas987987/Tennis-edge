@@ -40,6 +40,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import performance_joueurs as PJ  # noqa: E402
 import profils_saison as PSA  # noqa: E402  (487 : profil de la saison, descriptif)
 import images_partage as IP  # noqa: E402  (537 : image de partage par match)
+import actus_gc as AG  # noqa: E402  (742 : actus des Grands Chelems, écrites à partir de nos données)
 
 PROFILS = {}   # 487 : {clé du nom: profil de la saison}, rempli par main()
 
@@ -665,7 +666,7 @@ def bascule_theme(L):
 
 # 28/11/2026 (paquet 536) : la page compte sa visite (anonyme, sans cookie) seulement après un signe humain — toucher,
 # clic, touche, défilement réels ou 20 s visible ; jamais un navigateur piloté. Les robots ne font plus les statistiques.
-HUMAIN_JS = "(function(){var p=location.pathname,m=p.match(/^\\/(?:en\\/)?(?:(tennis-de-table|badminton)\\/)?(match|joueur|tournoi|bilan|grand-chelem|face-a-face|tableau)\\//),t=m?'page_'+m[2]+(m[1]==='tennis-de-table'?'_tt':m[1]==='badminton'?'_bad':''):/^\\/tennis-de-table\\/?$/.test(p)?'accueil_tt':/^\\/badminton\\/?$/.test(p)?'accueil_bad':'';if(!t||navigator.webdriver||!/(^|\\.)gamesetalgo\\.com$/.test(location.hostname))return;var ok=0,v=0;function go(){if(ok)return;ok=1;var b={e:{},h:1,l:document.documentElement.lang==='en'?'en':'fr'};b.e[t]=1;try{var d=document.referrer?new URL(document.referrer).hostname:'';if(d&&d!==location.hostname)b.r=d;var s=(new URLSearchParams(location.search).get('source')||'').toLowerCase();if(/^[a-z0-9-]{1,20}$/.test(s))b.s=s;}catch(x){}var c=JSON.stringify(b);try{if(navigator.sendBeacon&&navigator.sendBeacon('/stats/evt',new Blob([c],{type:'application/json'})))return}catch(x){}fetch('/stats/evt',{method:'POST',body:c,headers:{'Content-Type':'application/json'},keepalive:true,credentials:'omit'}).catch(function(){})}['pointerdown','touchstart','keydown','wheel'].forEach(function(n){addEventListener(n,function(x){if(x.isTrusted)go()},{passive:true})})})();"
+HUMAIN_JS = "(function(){var p=location.pathname,m=p.match(/^\\/(?:en\\/)?(?:(tennis-de-table|badminton)\\/)?(match|joueur|tournoi|bilan|grand-chelem|face-a-face|tableau|actu)\\//),t=m?'page_'+m[2]+(m[1]==='tennis-de-table'?'_tt':m[1]==='badminton'?'_bad':''):/^\\/tennis-de-table\\/?$/.test(p)?'accueil_tt':/^\\/badminton\\/?$/.test(p)?'accueil_bad':'';if(!t||navigator.webdriver||!/(^|\\.)gamesetalgo\\.com$/.test(location.hostname))return;var ok=0,v=0;function go(){if(ok)return;ok=1;var b={e:{},h:1,l:document.documentElement.lang==='en'?'en':'fr'};b.e[t]=1;try{var d=document.referrer?new URL(document.referrer).hostname:'';if(d&&d!==location.hostname)b.r=d;var s=(new URLSearchParams(location.search).get('source')||'').toLowerCase();if(/^[a-z0-9-]{1,20}$/.test(s))b.s=s;}catch(x){}var c=JSON.stringify(b);try{if(navigator.sendBeacon&&navigator.sendBeacon('/stats/evt',new Blob([c],{type:'application/json'})))return}catch(x){}fetch('/stats/evt',{method:'POST',body:c,headers:{'Content-Type':'application/json'},keepalive:true,credentials:'omit'}).catch(function(){})}['pointerdown','touchstart','keydown','wheel'].forEach(function(n){addEventListener(n,function(x){if(x.isTrusted)go()},{passive:true})})})();"
 # 537 : bouton « Partager » des pages match et tournoi — le partage du téléphone, sinon le lien copié ; compté (anonyme)
 PARTAGE = {'fr': ('Partager', 'Lien copié'), 'en': ('Share', 'Link copied')}
 PARTAGE_JS = ("(function(){document.querySelectorAll('[data-partage]').forEach(function(x){x.addEventListener('click',function(){"
@@ -2195,6 +2196,81 @@ def _du_gc(g, m):
     return bool(g['motif'].search(str(m.get('tournoi') or ''))) and g['qualifs'] <= d <= g['fin']
 
 
+# 742 (Lucas : « des actus sur l'Open d'Australie, et avant le début du tournoi pour créer du trafic ») — les actus,
+# écrites par scripts/actus_gc.py à partir de nos données ; ici seulement leur mise en page. /actu/<slug> et /actus.
+ACTUS_DONNEES = {}
+ACT_T = {'fr': {'k': 'Actu', 'toutes': 'Toutes les actus', 'titre_liste': "Les actus de Game Set Algo : Grands Chelems, chiffres et journal du tournoi",
+                'desc_liste': "Les actualités des Grands Chelems écrites à partir des données de l'algo : histoire du tournoi, préparation, "
+                              "qualifications et journal de chaque jour.", 'h1_liste': 'Les actus', 'gc': 'Les actus du tournoi',
+                'aucune': "Les premières actus arrivent bientôt."},
+         'en': {'k': 'News', 'toutes': 'All news', 'titre_liste': 'Game Set Algo news: Grand Slams, numbers and daily tournament journal',
+                'desc_liste': "Grand Slam news written from the algo's data: tournament history, build-up, qualifying and a daily journal.",
+                'h1_liste': 'News', 'gc': 'Tournament news', 'aucune': 'The first news is coming soon.'}}
+
+
+def _lien_actu(chemin, L):
+    """Chemin interne → adresse dans la bonne langue (pages de référencement préfixées /en ; accueil et Arena ?lang=en)."""
+    if chemin == '/':
+        return '/' if L == 'fr' else '/?lang=en'
+    return pre(L) + chemin
+
+
+def _segments(seg, L):
+    out = []
+    for x in seg:
+        if isinstance(x, str):
+            out.append(e(x))
+        elif x and x[0] == 'b':
+            out.append(f'<b>{e(x[1])}</b>')
+        elif x and x[0] == 'a':
+            out.append(f'<a href="{e(_lien_actu(x[2], L))}">{e(x[1])}</a>')
+    return ''.join(out)
+
+
+def rendre_blocs(blocs, L):
+    h = []
+    for b in blocs:
+        k = b[0]
+        if k == 'h2':
+            h.append(f'<h2>{e(b[1])}</h2>')
+        elif k == 'p':
+            h.append(f'<p>{_segments(b[1], L)}</p>')
+        elif k == 'ul':
+            h.append('<ul class="l">' + ''.join(f'<li>{_segments(x, L)}</li>' for x in b[1]) + '</ul>')
+        elif k == 'table':
+            h.append('<div class="panel" style="overflow-x:auto"><table style="font-size:.88rem"><tr>' + ''.join(f'<th>{e(c)}</th>' for c in b[1]) + '</tr>'
+                     + ''.join('<tr>' + ''.join(f'<td>{e(str(c))}</td>' for c in r) + '</tr>' for r in b[2]) + '</table></div>')
+        elif k == 'cta':
+            h.append(f'<p><a class="cta" href="{e(_lien_actu(b[2], L))}">{e(b[1])}</a></p>')
+        elif k == 'note':
+            h.append(f'<p class="sub"><small>{e(b[1])}</small></p>')
+    return '\n'.join(h)
+
+
+def page_actu(a, L):
+    A = ACT_T[L]
+    corps = (f'<p class="sub">{e(A["k"])} · {e(date_txt(a["date"], L))}</p><h1>{e(a["titre"][L])}</h1>'
+             f'{rendre_blocs(a["blocs"][L], L)}<div class="panel"><a href="{pre(L)}/actus">{e(A["toutes"])} →</a>{bouton_partage(L)}</div>')
+    ld = {'@context': 'https://schema.org', '@type': 'NewsArticle', 'headline': a['titre'][L][:110], 'description': a['desc'][L],
+          'datePublished': a['date'], 'dateModified': a.get('maj') or a['date'], 'inLanguage': L,
+          'author': {'@type': 'Organization', 'name': 'Game Set Algo', 'url': SITE},
+          'publisher': {'@type': 'Organization', 'name': 'Game Set Algo', 'logo': {'@type': 'ImageObject', 'url': SITE + '/icone-512.png'}},
+          'image': [SITE + '/partage.png'], 'mainEntityOfPage': SITE + pre(L) + f"/actu/{a['slug']}"}
+    return page(L, a['titre'][L], a['desc'][L], f"/actu/{a['slug']}", corps, ld)
+
+
+def _li_actu(a, L):
+    return (f'<li><a href="{pre(L)}/actu/{a["slug"]}">{e(a["titre"][L])}</a>'
+            f'<br><small>{e(date_txt(a["date"], L))} · {e(a["desc"][L])}</small></li>')
+
+
+def page_actus(actus, L):
+    A = ACT_T[L]
+    li = ''.join(_li_actu(a, L) for a in actus)
+    corps = f'<h1>{e(A["h1_liste"])}</h1><p class="sub">{e(A["desc_liste"])}</p>' + (f'<ul class="l">{li}</ul>' if li else f'<p>{e(A["aucune"])}</p>')
+    return page(L, A['titre_liste'], A['desc_liste'], '/actus', corps, og='website')
+
+
 def page_grand_chelem(g, S, L, jour):
     t, G = T[L], GC_T[L]
     n = g['nom'][L]
@@ -2253,6 +2329,9 @@ def page_grand_chelem(g, S, L, jour):
                  f'<h3>{e(G["format_t"])}</h3><p class="gc-chips">{fmt}</p></div></div>'
                  f'<h2>{e(G["tenants_t"])}</h2><p class="sub">{e(G["tenants_s"].format(an=g["tenants_an"]))}</p><div class="gc-2">{ten}</div>'
                  f'{suivre}<h2>{e(G["algo_t"])}</h2><div class="panel"><ul class="gc-algo">{"".join(f"<li>{e(x)}</li>" for x in G["algo"])}</ul></div>')
+    act = [x for x in (getattr(S, 'actus', None) or []) if x.get('gc') == g['slug']][:6]   # 742 : les dernières actus
+    bloc_actus = (f'<h2>{e(ACT_T[L]["gc"])}</h2><ul class="l">' + ''.join(_li_actu(x, L) for x in act)
+                  + f'</ul><p><a href="{pre(L)}/actus">{e(ACT_T[L]["toutes"])} →</a></p>') if act else ''
     sim = ''
     if g.get('tableau'):
         x_sim = e(json.dumps(G['sim_x'], ensure_ascii=False))
@@ -2262,6 +2341,7 @@ def page_grand_chelem(g, S, L, jour):
 <div><p class="gc-k">{e(G['kicker'])}</p><h1>{e(G['h1'].format(n=n))}</h1>
 <p class="sub">{e(g['lieu'])} · {e(surf)} · {e(dates)}</p>{cd}</div></div>
 <div class="panel"><p>{e(etat)}</p><a class="cta" href="{accueil}">{e(G['jour_cta'])}</a>{bouton_partage(L)}</div>
+{bloc_actus}
 {sim}
 {infos}
 <div class="panel"><p>{e(G['suivre'])}</p><a class="cta" href="{inscr}">{e(G['suivre_cta'])}</a></div>
@@ -2863,6 +2943,11 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
     S.images = images_matchs(S, dossier, jour)                 # 537
     S.jour = jour                                              # 540
     S.donnees = donnees or {}                                  # 642 : matchs du jour (copie publique)
+    try:                                                       # 742 : actus (jamais bloquant)
+        S.actus = AG.actus(grands_chelems_ouverts(jour), S.matchs, S.a_venir, ACTUS_DONNEES, p_annonce, pc, S.slugs_j, jour)
+    except Exception as x:  # noqa: BLE001
+        print(f'::warning::actus non calculées : {type(x).__name__}: {x}')
+        S.actus = []
     entrees = [('/', jour), ('/methode.html', jour), ('/apropos.html', jour), ('/tennis-de-table', jour), ('/badminton', jour)]   # 499 ; 520 : badminton
     for L in LANGUES:
         d = dossier if L == 'fr' else os.path.join(dossier, 'en')
@@ -2887,6 +2972,11 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
         for sem in S.semaines:
             _ecrire(d, f"bilan/{sem}.html", page_bilan(sem, S, L, maintenant))
             entrees.append((f"{p}/bilan/{sem}", max(str(m['debut'])[:10] for m in S.semaines[sem])))
+        for a_ in S.actus:                                   # 742 : actus
+            _ecrire(d, f"actu/{a_['slug']}.html", page_actu(a_, L))
+            entrees.append((f"{p}/actu/{a_['slug']}", a_['date']))
+        _ecrire(d, 'actus.html', page_actus(S.actus, L))
+        entrees.append((f"{p}/actus", S.actus[0]['date'] if S.actus else jour))
         for g in grands_chelems_ouverts(jour):                 # 540 : pages des Grands Chelems
             _ecrire(d, f"grand-chelem/{g['slug']}.html", page_grand_chelem(g, S, L, jour))
             entrees.append((f"{p}/grand-chelem/{g['slug']}", jour))
@@ -2964,6 +3054,10 @@ def main(argv):
         RENCONTRES.update(lire_rencontres(racine))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
         print(f'::warning::rencontres non lues : {type(x).__name__}')
+    try:                                                     # 742 : histoire des tournois et journal du tableau simulé
+        ACTUS_DONNEES.update(AG.lire(racine))
+    except Exception as x:  # noqa: BLE001 — jamais bloquant
+        print(f'::warning::données des actus non lues : {type(x).__name__}')
     try:                                                     # 572 : les joueurs à suivre des pages Grand Chelem
         import jeu_stats
         JOUEURS_JEU[:] = jeu_stats.joueurs(racine)

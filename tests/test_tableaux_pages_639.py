@@ -63,7 +63,7 @@ class Pages(unittest.TestCase):
         self.assertIn("'page_tableau'", v)
         y = open(os.path.join(RACINE, '.github', 'workflows', 'pages.yml'), encoding='utf-8').read()
         self.assertIn('simulateur/tableau_tournoi.py', y)
-        self.assertIn('|tableau)', P.HUMAIN_JS)
+        self.assertIn('|tableau|actu)', P.HUMAIN_JS)   # 742 : + actus
         s = open(os.path.join(RACINE, 'scripts', 'pages_seo.py'), encoding='utf-8').read()
         self.assertIn("for t in tableaux_ouverts(jour):", s)
 
