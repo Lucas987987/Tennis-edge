@@ -1,27 +1,27 @@
 # Indice des opérateurs — tennis
 
-*Mesuré sur 5887 matchs et 1675 mouvements de marché. Mise à jour du 2026-11-30.*
+*Mesuré sur 6259 matchs et 1732 mouvements de marché. Mise à jour du 2026-12-07.*
 
 | Opérateur | Marge | Réactivité | Meilleur prix | Licence FR |
 |---|---:|---:|---:|:---:|
-| coolbet | 5.45 % | -0.23 % | 103 | — |
-| unibet | 6.09 % | +0.75 % | 420 | — |
-| williamhill | 6.61 % | +0.78 % | 49 | — |
-| leovegas | 6.64 % | +0.40 % | 7 | — |
-| betway | 6.66 % | -0.91 % | 115 | — |
-| 1xbet | 6.69 % | -1.05 % | 76 | — |
-| 888sport | 6.72 % | -2.23 % | 66 | — |
-| 22bet | 6.93 % | -1.03 % | 115 | — |
-| winamax.fr | 7.01 % | -3.11 % | 15 | ✅ |
-| bwin | 7.32 % | -1.41 % | 166 | — |
-| betsson | 7.58 % | -1.65 % | 66 | — |
-| bet365 | 7.86 % | +0.24 % | 246 | — |
-| netbet | 7.86 % | -3.46 % | 3 | — |
-| marathonbet | 7.92 % | -2.56 % | 19 | — |
+| coolbet | 5.52 % | -0.43 % | 137 | — |
+| unibet | 6.13 % | +0.58 % | 427 | — |
+| williamhill | 6.61 % | +0.54 % | 70 | — |
+| leovegas | 6.70 % | +0.38 % | 5 | — |
+| 1xbet | 6.71 % | -1.26 % | 63 | — |
+| 888sport | 6.77 % | -2.38 % | 99 | — |
+| betway | 6.80 % | -1.12 % | 133 | — |
+| 22bet | 6.96 % | -1.27 % | 78 | — |
+| winamax.fr | 7.01 % | -3.11 % | 14 | ✅ |
+| bwin | 7.43 % | -1.74 % | 181 | — |
+| betsson | 7.73 % | -1.78 % | 75 | — |
+| bet365 | 7.84 % | -0.16 % | 220 | — |
+| netbet | 7.85 % | -3.49 % | 3 | — |
+| marathonbet | 7.98 % | -2.31 % | 24 | — |
 | unibet.fr | 8.70 % | -4.30 % | 3 | ✅ |
-| tipico | 9.14 % | -2.54 % | 51 | — |
+| tipico | 9.25 % | -2.53 % | 66 | — |
 | pmu | 9.41 % | -2.71 % | 0 | ✅ |
-| bet365.fr | 11.94 % | -3.88 % | 0 | ✅ |
+| bet365.fr | 12.42 % | -4.52 % | 0 | ✅ |
 
 **Marge** — ce que l'opérateur prélève, mesuré sur ses cotes de clôture avant match. C'est le coût réel du pari.
 
