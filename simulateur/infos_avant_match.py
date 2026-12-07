@@ -19,6 +19,8 @@ Archive Sackmann (2016 →) + feuilles TennisApi collectées depuis, rejouées d
     points et jeux de service gagnés, breaks) sur cette surface, cette saison et sur 12 mois. Descriptif.
     « +3,1 » = 3 victoires de plus que ses chances ne le laissaient prévoir. Descriptif : les études du 05/11/2026
     (set décisif, tie-breaks) ont montré que ce genre d'écart ne prédit pas le match suivant — rien n'entre dans le %.
+745 (07/12/2026, Lucas) : les résultats ITF hommes et femmes (resultats_itf/) entrent dans ces repères (séries,
+face-à-face, réussite, après le 1er set) comme dans l'Elo, et chaque joueur a son bloc « ses tournois ITF » (12 mois).
 Sortie : simulateur/infos_avant_match.json {uid: {'home': {...}, 'away': {...}, 'face_a_face': {...}}}, fusionnée
 dans algo/donnees.json par vitrine.py.
 Usage : python simulateur/infos_avant_match.py /tmp/sackmann [racine]
@@ -38,13 +40,89 @@ SET1_J, SET1_MIN = 730, 8
 H2H_N = 5
 
 
+# ------------------------------------------------------------------ 745 : les résultats ITF (descriptif)
+ITF_J, ITF_DERNIERS = 365, 5
+
+
+def nom_tournoi_itf(n):
+    """« ITF M15 Yanagawa City Men » → « M15 Yanagawa City »."""
+    n = str(n or '').strip()
+    if n.upper().startswith('ITF '):
+        n = n[4:]
+    for fin in (' Men', ' Women'):
+        if n.endswith(fin):
+            n = n[:-len(fin)]
+    return n
+
+
+def matchs_itf(racine, F, fin_archive=None, seulement_affichage=None):
+    """745 (Lucas : « 1-2-3 ») — résultats ITF hommes et femmes (resultats_itf/, resultats_itf_femmes/), au format donnees
+    (etude_itf_elo.match_itf, la même conversion que l'Elo de production) + tournoi et tour pour l'affichage.
+    Écartés : forfaits ; un match déjà dans nos feuilles F (même identifiant) ; l'ITF femmes jusqu'à la fin de l'archive
+    (déjà dedans). L'ITF femmes seulement si l'étude l'a adopté, comme l'Elo. Descriptif : rien n'entre dans le %."""
+    sys.path.insert(0, os.path.join(ICI, '..', 'scripts'))
+    try:
+        import resultats_itf as RI
+        import etude_itf_elo as EI
+    except ImportError as e:
+        print('ATTENTION résultats ITF non lus :', type(e).__name__, getattr(e, 'name', ''), file=sys.stderr)
+        return []
+    ids = {m.get('id') for m in F if m.get('id') is not None}
+    brut = RI.lire_tout(racine)
+    if EI.itf_femmes_adoptees(racine):
+        brut += RI.lire_tout(racine, RI.DOSSIER_FEMMES)
+    out = []
+    for r in brut:
+        m = EI.match_itf(r)
+        if not m or m.get('id') in ids:
+            continue
+        if m['circuit'] == 'ITF' and fin_archive and m['date'] <= fin_archive:
+            if seulement_affichage is not None:            # déjà rejoué par l'archive : seulement pour le bloc ITF
+                m['tournoi'] = nom_tournoi_itf(r.get('tournoi'))
+                m['tour_itf'] = r.get('tour')
+                seulement_affichage.append(m)
+            continue
+        m['tournoi'] = nom_tournoi_itf(r.get('tournoi'))
+        m['tour_itf'] = r.get('tour')
+        out.append(m)
+    return out
+
+
+def ajouter_itf_affichage(itf, rows, k):
+    """Matchs ITF femmes déjà comptés par l'archive (pas rejoués deux fois) : ajoutés au seul bloc « ses tournois ITF »."""
+    for m in rows:
+        sets = m.get('sets') or []
+        if not sets:
+            continue
+        ab = not m.get('complet', True)
+        sc = score_txt(sets) + (' ab.' if ab else '')
+        sc_p = score_txt([(b, a) for a, b in sets]) + (' ab.' if ab else '')
+        g, p = k(m['nom_g']), k(m['nom_p'])
+        itf.setdefault(g, []).append((m['date'], m.get('tournoi'), m.get('tour_itf'), m['nom_p'], 1, sc, ab))
+        itf.setdefault(p, []).append((m['date'], m.get('tournoi'), m.get('tour_itf'), m['nom_g'], 0, sc_p, ab))
+
+
+def bloc_itf(L, aujourdhui):
+    """{m, v, titres, finales, derniers: [5 plus récents]} sur les 365 derniers jours ; None sans match ITF."""
+    R = [e for e in (L or []) if 0 <= (aujourdhui - e[0]).days <= ITF_J]
+    if not R:
+        return None
+    J = [e for e in R if not e[6]]
+    fin = [e for e in R if e[2] == 'Final']
+    return {'m': len(R), 'v': sum(e[4] for e in R), 'titres': sum(e[4] for e in fin), 'finales': len(fin),
+            'derniers': [{'date': e[0].isoformat(), 'tournoi': e[1], 'tour': e[2], 'adv': e[3], 'g': e[4], 'score': e[5]}
+                         for e in sorted(R, key=lambda e: e[0], reverse=True)[:ITF_DERNIERS]],
+            'sans_abandon': len(J)}
+
+
 def score_txt(sets):
     return ' '.join(f'{a}-{b}' for a, b in sets or [])
 
 
-def rejouer(tout, alias=None, lieux=None):
+def rejouer(tout, alias=None, lieux=None, itf=None):
     """Historique par joueur [(date, gagné, attendu|None, sets gagnés, sets perdus, adversaire, abandon)] et
-    face-à-face {(a, b) trié: [(date, tournoi, vainqueur, score)]}."""
+    face-à-face {(a, b) trié: [(date, tournoi, vainqueur, score)]}.
+    745 : itf (dict) reçoit, par joueur, ses matchs ITF [(date, tournoi, tour, adversaire, gagné, score vu par lui, abandon)]."""
     import elo as E
     alias = alias or {}
     k = lambda n: alias.get(E.cle(n), E.cle(n)) if n else None   # noqa: E731
@@ -61,7 +139,7 @@ def rejouer(tout, alias=None, lieux=None):
         if not g or not p or g == p:
             continue
         s = m.get('surface')
-        if m['circuit'] in ('CH', 'ITF'):
+        if m['circuit'] in ('CH', 'ITF', 'ITFH'):                    # 745 : ITF hommes aussi
             el.presenter(g, 1200.0)
             el.presenter(p, 1200.0)
         sets = m.get('sets') or []
@@ -71,8 +149,8 @@ def rejouer(tout, alias=None, lieux=None):
             sg = sum(1 for a, b in sets if a > b)
             sp = len(sets) - sg
             seq = tuple(1 if a > b else 0 for a, b in sets)       # sets du vainqueur, dans l'ordre
-            ctx = lieux.cases_du_match(m) if lieux is not None else None   # 11/11/2026 (paquet 223)
-            if s:                                                 # 653 : la surface devient une condition comme les autres
+            ctx = lieux.cases_du_match(m) if lieux is not None and m.get('source') != 'itf' else None   # 11/11/2026 (paquet 223)
+            if s and m.get('source') != 'itf':      # 745 : un résultat ITF n'a pas de lieu connu : hors « conditions »                                                 # 653 : la surface devient une condition comme les autres
                 ctx = dict(ctx or {}, surface=s)
             det = m.get('detail') or {}                           # 653 : stats réelles (svpt, in1, w1, w2, ace, df, bpf, bps, sg)
             dw, dl = det.get('w'), det.get('l')
@@ -80,6 +158,11 @@ def rejouer(tout, alias=None, lieux=None):
             H[p].append((d, 0, None if pe is None else 1 - pe, sp, sg, g, ab, tuple(1 - x for x in seq), m['circuit'], ctx,
                          s, (dl, dw) if dw and dl else None))
             F[tuple(sorted((g, p)))].append((d, m.get('tournoi'), g, score_txt(sets) + (' ab.' if ab else '')))
+            if itf is not None and m.get('source') == 'itf':
+                sc = score_txt(sets) + (' ab.' if ab else '')
+                sc_p = score_txt([(b, a) for a, b in sets]) + (' ab.' if ab else '')
+                itf.setdefault(g, []).append((d, m.get('tournoi'), m.get('tour_itf'), m['nom_p'], 1, sc, ab))
+                itf.setdefault(p, []).append((d, m.get('tournoi'), m.get('tour_itf'), m['nom_g'], 0, sc_p, ab))
         attente.append((g, p, s, m.get('niveau') == 'G'))
     return H, F, k
 
@@ -214,7 +297,7 @@ def face_a_face(F, a, b):
                           'score': e[3]} for e in reversed(R[-H2H_N:])]}
 
 
-def construire(matchs, H, F, k, aujourdhui):
+def construire(matchs, H, F, k, aujourdhui, itf=None):
     out = {}
     moy = moyennes_set1(H, aujourdhui)
     for m in matchs:
@@ -224,6 +307,10 @@ def construire(matchs, H, F, k, aujourdhui):
         su = m.get('surface')
         out[m['uid']] = {'home': fiche_joueur(H, a, aujourdhui, su), 'away': fiche_joueur(H, b, aujourdhui, su),
                          'face_a_face': face_a_face(F, a, b)}
+        if itf:                 # 745 : ses tournois ITF des 12 derniers mois (descriptif)
+            bi = {'home': bloc_itf(itf.get(a), aujourdhui), 'away': bloc_itf(itf.get(b), aujourdhui)}
+            if bi['home'] or bi['away']:
+                out[m['uid']]['itf'] = bi
         c = m.get('circuit')
         if c in moy:            # 11/11/2026 (paquet 221) : P(gagner | 1er set gagné) moyenne du circuit ; perdu = 1 − ce chiffre
             out[m['uid']]['set1_circuit'] = {'circuit': c, 'gagne': moy[c], 'perdu': round(1 - moy[c], 4)}
@@ -239,20 +326,25 @@ def main(argv):
     M = donnees.charger(archive, 2016)
     fin_sack = max(x['date'] for x in M) if M else None
     Fe = FE.apres_archive(M, FE.charger(racine), racine)     # 587 : sans les matchs déjà dans l'archive
-    tout = sorted(M + Fe, key=lambda m: (m['date'], m.get('tour', 0), m.get('num', 0)))
+    deja = []
+    I = matchs_itf(racine, Fe, fin_sack, deja)    # 745 : résultats ITF, comme l'Elo de production
+    print(f"Résultats ITF : {len(I)} matchs", flush=True)
+    tout = sorted(M + Fe + I, key=lambda m: (m['date'], m.get('tour', 0), m.get('num', 0)))
     try:
         with open(os.path.join(racine, 'simulateur', 'elo_etat.json'), encoding='utf-8') as f:
             alias = dict(E.migrer_etat(json.load(f)).get('alias') or {})
     except (OSError, ValueError):
         alias = {}
     import conditions_joueurs as CJ
-    H, F, k = rejouer(tout, alias, CJ.Lieux(racine))
+    itf = {}
+    H, F, k = rejouer(tout, alias, CJ.Lieux(racine), itf)
+    ajouter_itf_affichage(itf, deja, k)
     try:
         with open(os.path.join(racine, 'Tennis_Edge_Lab', 'live', 'pronostics.json'), encoding='utf-8') as f:
             matchs = json.load(f).get('matchs') or []
     except (OSError, ValueError):
         matchs = []
-    doc = construire(matchs, H, F, k, dt.datetime.now(dt.timezone.utc).date())
+    doc = construire(matchs, H, F, k, dt.datetime.now(dt.timezone.utc).date(), itf)
     with open(SORTIE, 'w', encoding='utf-8') as f:
         json.dump({'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'matchs': doc},
                   f, ensure_ascii=False, separators=(',', ':'))

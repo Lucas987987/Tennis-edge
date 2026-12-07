@@ -841,6 +841,7 @@ body.carte #video{display:block;width:1080px;height:1350px}
 .s1-vis{display:grid;gap:10px;margin:8px 0 4px}.s1-n{font-weight:700;margin-bottom:2px}.s1-r{display:grid;grid-template-columns:96px 1fr 46px;gap:8px;align-items:center;margin:3px 0}.s1-l{font-size:.8rem}.s1-axe{position:relative;height:12px;border-radius:6px;background:rgba(var(--wv),.06)}.s1-axe u{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink);border-radius:1px;text-decoration:none;opacity:.85}.s1-axe b,.s1-axe em{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%}.s1-axe b.c1{background:var(--p1)}.s1-axe b.c2{background:var(--p2)}.s1-axe em{background:var(--bg);border:2px solid}.s1-axe em.c1{border-color:var(--p1)}.s1-axe em.c2{border-color:var(--p2)}.s1-v{text-align:right;font-family:var(--cond);font-weight:700;font-variant-numeric:tabular-nums}.s1-v.c1{color:var(--p1)}.s1-v.c2{color:var(--p2)}.s1-ax{display:flex;justify-content:space-between;margin:-4px 54px 0 104px;color:var(--dim);font-size:.68rem}
 .cj-vis{display:grid;gap:10px;margin:10px 0 4px}.cj-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;align-items:center}.cj-leg .a{color:var(--p1);font-weight:600}.cj-leg .b{color:var(--p2);font-weight:600}.cj-sens{color:var(--dim);font-size:.72rem;flex-basis:100%}.cj-r{display:grid;gap:3px}.cj-l{font-size:.85rem}.cj-b{display:grid;grid-template-columns:1fr 92px;gap:8px;align-items:center}.cj-axe{position:relative;height:9px;border-radius:5px;background:rgba(var(--wv),.06)}.cj-axe s{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--dim)}.cj-axe i{position:absolute;top:0;bottom:0;border-radius:4px}.cj-axe i.c1{background:var(--p1)}.cj-axe i.c2{background:var(--p2)}.cj-axe i.pale{opacity:.35}.mt-det{margin:4px 16px 0}.cj-b em{font-style:normal;font-size:.75rem;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}.cj-b em.ok{color:var(--ok);font-weight:700}.cj-b em.ko{color:var(--ko);font-weight:700}
 .am-j .nm{font-weight:600}.am-j .nm.a{color:var(--p1)}.am-j .nm.b{color:var(--p2)}.am-j p{margin:4px 0 0;font-size:.83rem}
+.am-itf{margin-top:14px}.am-itf .am-itf-j{margin-top:8px}.am-itf .am-itf-b{font-size:.86rem;margin:2px 0 4px}.am-itf ul{list-style:none;margin:0;padding:0}.am-itf li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:5px 0;font-size:.8rem}.am-itf li .g{color:var(--ok)}.am-itf li .d{color:var(--ko)}   /* 745 */
 .am-h2h{margin-top:12px}.am-h2h .bil{font-family:var(--disp);font-size:1.3rem;text-align:center}
 .am-h2h ul{list-style:none;margin:6px 0 0;padding:0}.am-h2h li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:6px 0;font-size:.82rem}
 .am-h2h .gw{font-weight:600}
@@ -1620,6 +1621,8 @@ const T = {
   am_serie_d:(n,s)=>`${n} défaite${n>1?'s':''} de suite${s?` · ${s} set${s>1?'s':''} perdu${s>1?'s':''} de suite`:''}`,
   am_reussite:(v,n,a)=>`${v} victoires sur ses ${n} derniers matchs, pour ${a} attendues`, am_ecart:e=>`${e>0?'+':''}${e} par rapport à ses chances`,
   am_h2h:'Face-à-face', am_h2h_vide:'Jamais affrontés dans nos données.',
+  am_itf:'Ses tournois ITF · 12 derniers mois', am_itf_b:(v,d,t,f)=>`${v} V – ${d} D${t?` · ${t} titre${t>1?'s':''}`:''}${f>t?` · ${f} finale${f>1?'s':''}`:''}`,   // 745
+  am_itf_tour:{'Final':'finale','Semifinals':'demie','Quarterfinals':'quart','Round of 16':'8e','Round of 32':'16e','Round of 64':'32e','Qualifications':'qualif.'}, am_itf_bat:'bat', am_itf_perd:'perd contre',
   am_note:'Attendues : la somme de ses chances d’avant match (Elo de l’algo) sur ces matchs, abandons exclus. Repères descriptifs : ils ne changent pas le %.',
   ls_titre:'Statistiques en direct', ls_titre_fin:'Statistiques du match (terminé)',
   ls_note_fin:'Feuille du match terminé. Trait vert : ce que l’algo avait prévu avant le match (20 000 simulations). En rouge : hors de sa fourchette (8 fois sur 10). Pas de prévision pour la plus longue série de points.',
@@ -2083,6 +2086,8 @@ const T = {
   am_serie_d:(n,s)=>`${n} loss${n>1?'es':''} in a row${s?` · ${s} set${s>1?'s':''} lost in a row`:''}`,
   am_reussite:(v,n,a)=>`${v} wins in the last ${n} matches, for ${a} expected`, am_ecart:e=>`${e>0?'+':''}${e} versus their chances`,
   am_h2h:'Head-to-head', am_h2h_vide:'Never met in our data.',
+  am_itf:'ITF events · last 12 months', am_itf_b:(v,d,t,f)=>`${v} W – ${d} L${t?` · ${t} title${t>1?'s':''}`:''}${f>t?` · ${f} final${f>1?'s':''}`:''}`,   // 745
+  am_itf_tour:{'Final':'F','Semifinals':'SF','Quarterfinals':'QF','Round of 16':'R16','Round of 32':'R32','Round of 64':'R64','Qualifications':'Q'}, am_itf_bat:'beat', am_itf_perd:'lost to',
   am_note:'Expected: the sum of the pre-match chances (the algorithm’s Elo) over those matches, retirements excluded. Descriptive only: they do not change the %.',
   ls_titre:'Live stats', ls_titre_fin:'Match stats (finished)',
   ls_note_fin:'Final match stats. Green mark: what the algorithm expected before the match (20,000 simulations). In red: outside its range (8 times out of 10). No forecast for the longest run of points.',
@@ -9900,7 +9905,13 @@ function rendAvantMatch(m){
       <div class="bil"><span style="color:var(--p1)">${F.home}</span> – <span style="color:var(--p2)">${F.away}</span></div>
       <ul>${(F.derniers||[]).map(x => `<li><span class="lv-dim">${esc(dateLong(x.date))} · ${esc(x.tournoi||'')}</span><span><span class="gw" style="color:${x.vainqueur==='home'?'var(--p1)':'var(--p2)'}">${esc(court(x.vainqueur==='home'?m.home:m.away))}</span> ${esc(x.score||'')}</span></li>`).join('')}</ul></div>`
     : `<p class="lv-dim" style="margin-top:10px">${esc(t('am_h2h_vide'))}</p>`;
-  return `<div class="panel"><h3>🔁 ${esc(t('am_titre'))}</h3><div style="padding:0 14px 14px">${visAvantMatch(A,m)}<div class="am-j">${j(A.home,'a')}${j(A.away,'b')}</div>${h2h}
+  // 745 : ses tournois ITF des 12 derniers mois (résultats seulement : jamais de pronostic ITF)
+  const I = A.itf, TT = t('am_itf_tour') || {};
+  const itfJ = (x, k) => x ? `<div class="am-itf-j"><span class="nm ${k}">${esc(court(k==='a'?m.home:m.away))}</span>
+      <p class="am-itf-b"><b>${esc(t('am_itf_b', x.v, x.m - x.v, x.titres || 0, x.finales || 0))}</b></p>
+      <ul>${(x.derniers||[]).map(r => `<li><span class="lv-dim">${esc(new Date(r.date + 'T12:00:00Z').toLocaleDateString(loc(), {day:'numeric', month:'short', timeZone:'UTC'}))} · ${esc(r.tournoi||'')}${r.tour ? ' · ' + esc(TT[r.tour] || r.tour) : ''}</span><span><span class="${r.g?'g':'d'}">${esc(t(r.g?'am_itf_bat':'am_itf_perd'))}</span> ${esc(court(r.adv||''))} ${esc(r.score||'')}</span></li>`).join('')}</ul></div>` : '';
+  const itf = I && (I.home || I.away) ? `<div class="am-itf"><div class="lv-grp">${esc(t('am_itf').toUpperCase())}</div>${itfJ(I.home,'a')}${itfJ(I.away,'b')}</div>` : '';
+  return `<div class="panel"><h3>🔁 ${esc(t('am_titre'))}</h3><div style="padding:0 14px 14px">${visAvantMatch(A,m)}<div class="am-j">${j(A.home,'a')}${j(A.away,'b')}</div>${h2h}${itf}
     <p class="styles-note" style="margin:10px 0 0">${esc(t('am_note'))}</p></div></div>`;
 }
 function majLive(){
