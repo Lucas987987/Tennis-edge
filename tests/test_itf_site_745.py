@@ -55,12 +55,12 @@ def test_construire_et_affichage():
 def test_main_lit_l_itf():
     s = (R / 'simulateur/infos_avant_match.py').read_text(encoding='utf-8')
     assert 'I = matchs_itf(racine, Fe, fin_sack, deja)' in s and 'tout = sorted(M + Fe + I' in s
-    assert 'construire(matchs, H, F, k, dt.datetime.now(dt.timezone.utc).date(), itf)' in s
+    assert 'construire(matchs, H, F, k, dt.datetime.now(dt.timezone.utc).date(), itf, der)' in s
 
 
 def test_fiche_bloc_itf():
     s = (R / 'algo/index.html').read_text(encoding='utf-8')
-    assert '${h2h}${itf}' in s and "am_itf:'Ses tournois ITF · 12 derniers mois'" in s and "am_itf:'ITF events · last 12 months'" in s
+    assert '${h2h}${itf}' in s and "am_nv_titre:'Niveaux et derniers matchs · 12 mois'" in s   # 746 : remplace la liste ITF
 
 
 def test_page_joueur_bilan_itf(tmp_path):

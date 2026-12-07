@@ -251,6 +251,9 @@ jobs:
           # 597 : pronostics scellés (empreintes publiques ; journées révélées une fois tous leurs matchs commencés)
           if [ -e algo/sceaux.json ]; then git add -- algo/sceaux.json; fi
           if [ -e algo/tableau_journal.json ]; then git add -- algo/tableau_journal.json; fi   # 742 : top 3 du jour (public)
+          # 746 : bilans par niveau des joueurs (pages joueurs) : une photo par jour suffit
+          git show HEAD:simulateur/niveaux_joueurs.json > /tmp/niveaux_avant.json 2>/dev/null || : > /tmp/niveaux_avant.json
+          if [ -e simulateur/niveaux_joueurs.json ] && ! grep -q "\"genere_le\":\"$(date -u +%F)\"" /tmp/niveaux_avant.json; then git add -- simulateur/niveaux_joueurs.json; fi
           if [ -d algo/sceaux ]; then git add -- algo/sceaux; fi
           for f in simulateur/rapport_entrees.json simulateur/alias_observes.json; do
             if [ -f "$f" ] && ! git check-ignore -q --no-index -- "$f"; then git add -- "$f"; fi
