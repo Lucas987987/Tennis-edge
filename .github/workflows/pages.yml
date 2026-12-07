@@ -331,6 +331,7 @@ jobs:
           if [ -d algo/sceaux ]; then mkdir -p _site/algo/sceaux; cp algo/sceaux/*.json.gz _site/algo/sceaux/ 2>/dev/null || true; fi
           cp algo/tennis-de-table.html _site/algo/ || echo "❌ MANQUANT : algo/tennis-de-table.html"
           cp algo/badminton.html _site/algo/ || echo "❌ MANQUANT : algo/badminton.html"   # 520
+          cp algo/basket.html _site/algo/ || echo "❌ MANQUANT : algo/basket.html"   # 752 : basket (privé)
           cp algo/recherche.html _site/algo/ || echo "❌ MANQUANT : algo/recherche.html"   # 549 : recherche de joueur
           cp algo/arena.html _site/algo/ || echo "❌ MANQUANT : algo/arena.html"   # 556 : Arena « Défie l'algo »
           # 29/11/2026 (paquet 568) : les jeux d'Algo (Plus ou moins, Algo Smash)
