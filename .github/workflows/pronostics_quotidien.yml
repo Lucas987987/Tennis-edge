@@ -250,6 +250,7 @@ jobs:
           if [ -e feuilles/lieux_archive.json ]; then git add -- feuilles/lieux_archive.json; fi
           # 597 : pronostics scellés (empreintes publiques ; journées révélées une fois tous leurs matchs commencés)
           if [ -e algo/sceaux.json ]; then git add -- algo/sceaux.json; fi
+          if [ -e algo/tableau_journal.json ]; then git add -- algo/tableau_journal.json; fi   # 742 : top 3 du jour (public)
           if [ -d algo/sceaux ]; then git add -- algo/sceaux; fi
           for f in simulateur/rapport_entrees.json simulateur/alias_observes.json; do
             if [ -f "$f" ] && ! git check-ignore -q --no-index -- "$f"; then git add -- "$f"; fi
