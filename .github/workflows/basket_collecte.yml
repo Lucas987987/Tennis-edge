@@ -1,0 +1,80 @@
+name: Basket - collecte EuroLeague et EuroCup (paquet 739)
+
+# 07/12/2026 — paquet 739. Étude basket privée (décision de lancement au point du 28/02/2027). Étape 1 : les données.
+# Mode « sonde » : ce qui répond et la forme des réponses ; échantillon en artefact (à m'envoyer), rien dans le dépôt.
+# Mode « collecte » : résultats et feuilles de match publics de l'EuroLeague (E) et de l'EuroCup (U), saisons 2007 →
+# en cours, dans basket/brut/ (reprenable : relancer jusqu'à « Collecte terminée »). Aucune clé, aucune cote.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'sonde ou collecte'
+        required: true
+        default: 'sonde'
+        type: choice
+        options: [sonde, collecte]
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: basket-collecte
+  cancel-in-progress: false
+
+jobs:
+  basket:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /basket/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Sonde
+        if: inputs.mode == 'sonde'
+        run: |
+          set -euo pipefail
+          python basket/collecte.py --sonde --echantillon /tmp/echantillon_basket 2>&1 | tee /tmp/basket.log
+          echo '### Basket - sonde (paquet 739)' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 40 /tmp/basket.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      - name: Échantillon (à envoyer à Claude)
+        if: inputs.mode == 'sonde' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: echantillon_basket
+          path: /tmp/echantillon_basket
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Collecte
+        if: inputs.mode == 'collecte'
+        run: |
+          set -euo pipefail
+          python basket/collecte.py --minutes 300 2>&1 | tee /tmp/basket.log
+          echo '### Basket - collecte (paquet 739)' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 60 /tmp/basket.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+          du -sh basket/brut | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publier
+        if: inputs.mode == 'collecte' && always()
+        run: |
+          set -euo pipefail
+          [ -d basket/brut ] || { echo 'Rien à publier.'; exit 0; }
+          cp -r basket/brut /tmp/brut
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            mkdir -p basket/brut && cp /tmp/brut/*.json.gz basket/brut/
+            git add -- basket/brut
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Basket : collecte EuroLeague et EuroCup (paquet 739)'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done

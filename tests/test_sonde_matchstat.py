@@ -106,3 +106,14 @@ def test_331b_part_des_tournois_connus_sans_la_liste_du_jour(tmp_path, monkeypat
 def test_331b_resultats_ranges_par_tour():
     doc = {'data': {'rounds': [{'name': 'R1', 'matches': [RES['data'][0]]}, {'name': 'F', 'matches': [{'match_winner': 3}]}]}}
     assert len(S.tous_les_matchs(doc)) == 2
+
+
+
+def test_intersaison_sans_challenger_740(tmp_path):
+    """740 : le fichier des tournois du jour peut ne plus contenir aucun Challenger (intersaison) — pas de plantage."""
+    import json
+    f = tmp_path / 'tournois_ids.json'
+    f.write_text(json.dumps({'WTA Finals Riyadh': {'id': 7, 'tour': 'wta'}}), encoding='utf-8')
+    assert S.echantillons_connus(str(f), 2026) == (('wta', '2026', 'principal', 7, 'WTA Finals Riyadh'),)
+    f.write_text(json.dumps({'x': {'id': 0, 'tour': 'atp'}}), encoding='utf-8')
+    assert S.echantillons_connus(str(f), 2026) == ()
