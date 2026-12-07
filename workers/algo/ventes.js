@@ -41,6 +41,17 @@ async function empreinteJour(env, req, jour) {
   return hex(new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(ip + '|' + ua)))).slice(0, 12);
 }
 export const ROBOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|curl|wget|python|scrapy|axios|node-fetch|go-http|java\/|okhttp|httpclient|phantom|selenium|puppeteer|playwright/i;   // 536 : + outils d'aspiration
+// 741 : réseaux d'hébergeurs (centres de données) — un visiteur qui en vient n'est pas un humain chez lui : robot,
+// aspirateur, navigateur automatique. Les relais de confidentialité (iCloud Private Relay : Cloudflare 13335, Akamai
+// 36183, Fastly 54113) ne sont PAS dans la liste : ce sont de vrais utilisateurs de Safari.
+export const ASN_HEBERGEURS = new Set([16509, 14618, 8987, 15169, 396982, 19527, 8075, 8068, 14061, 24940, 213230, 16276, 35540,
+  63949, 20473, 45102, 37963, 132203, 45090, 136907, 55990, 31898, 12876, 51167, 9009, 212238, 60781, 28753, 30633, 46606, 36352,
+  53667, 62567, 202425, 211252, 208091, 49981, 197540, 43350, 47583, 400618, 401115, 398101, 26496, 19318, 64267, 39572,
+  138915, 7941]);
+export function hebergeur(req) {
+  const n = Number((req && req.cf && req.cf.asn) || 0);
+  return ASN_HEBERGEURS.has(n);
+}
 export async function compterVisite(req, env) {
   if (!env.COFFRE || !env.CLE_PRIVEE || ROBOT.test(req.headers.get('User-Agent') || '')) return;
   const jour = jourUtc(), cle = `stats/visites/${jour}.json`, h = await empreinteJour(env, req, jour);
@@ -113,6 +124,7 @@ export async function compterEvenements(req, env, brut) {
   const x = nettoyerEvenements(brut);
   if (!Object.keys(x.e).length && !Object.keys(x.f).length && !x.m) return false;
   if (!x.h) { await majJour(env, jourUtc(), (s) => { s.ecartes = (s.ecartes || 0) + 1; }); return false; }   // 536
+  if (hebergeur(req)) { await majJour(env, jourUtc(), (s) => { s.ecartes_hebergeurs = (s.ecartes_hebergeurs || 0) + 1; }); return false; }   // 741
   const jour = jourUtc(), cle = `stats/evenements/${jour}.json`, h = await empreinteJour(env, req, jour);
   const pays = String((req.cf && req.cf.country) || '').toUpperCase().slice(0, 2) || null, dev = appareil(req.headers.get('User-Agent'));
   for (let essai = 0; essai < 4; essai++) {
@@ -128,6 +140,9 @@ export async function compterEvenements(req, env, brut) {
       if (pays) s.pays[pays] = (s.pays[pays] || 0) + 1;
       if (x.l) s.langues[x.l] = (s.langues[x.l] || 0) + 1;
       const src = x.r || 'direct'; s.sources[src] = (s.sources[src] || 0) + 1;
+      const org = String((req.cf && req.cf.asOrganization) || '?').slice(0, 40);        // 741 : réseau (opérateur), pour repérer un robot
+      s.reseaux = s.reseaux || {};
+      if (s.reseaux[org] || Object.keys(s.reseaux).length < 300) s.reseaux[org] = (s.reseaux[org] || 0) + 1;
     } else if (x.r && Array.isArray(s.u)) {
       // provenance connue plus tard dans la journée : rien (un visiteur = une provenance, la première)
     }
@@ -226,11 +241,11 @@ export async function entonnoir(env, maintenant = Date.now()) {
     const b = await env.COFFRE.get(o.key);
     try { const x = JSON.parse(await b.text()); visites[x.jour] = { vues: x.vues || 0, uniques: x.uniques ?? (x.u || []).length }; } catch (e) { /* ignoré */ }
   }
-  const humains = {}, partages = {}, sources = {};                             // 536 : visiteurs avec un signe humain, par jour ; 541 : partages   // 732 : provenances
+  const humains = {}, partages = {}, sources = {}, reseaux = {}, hebergeurs = {};   // 741                             // 536 : visiteurs avec un signe humain, par jour ; 541 : partages   // 732 : provenances
   const le = await env.COFFRE.list({ prefix: 'stats/evenements/' });
   for (const o of le.objects || []) {
     const b = await env.COFFRE.get(o.key);
-    try { const x = JSON.parse(await b.text()); humains[x.jour] = x.actifs ?? (x.u || []).length; partages[x.jour] = (x.e || {}).partage || 0; sources[x.jour] = x.sources || {}; } catch (e) { /* ignoré */ }
+    try { const x = JSON.parse(await b.text()); humains[x.jour] = x.actifs ?? (x.u || []).length; partages[x.jour] = (x.e || {}).partage || 0; sources[x.jour] = x.sources || {}; reseaux[x.jour] = x.reseaux || {}; hebergeurs[x.jour] = x.ecartes_hebergeurs || 0; } catch (e) { /* ignoré */ }
   }
   const out = {};
   for (const j of [1, 7, 30]) {
@@ -239,7 +254,9 @@ export async function entonnoir(env, maintenant = Date.now()) {
     out[j] = { ...f, visiteurs: v.reduce((a, [, x]) => a + x.uniques, 0), vues: v.reduce((a, [, x]) => a + x.vues, 0),
       humains: Object.entries(humains).filter(([d]) => d >= f.depuis).reduce((a, [, n]) => a + (n || 0), 0),
       partages: Object.entries(partages).filter(([d]) => d >= f.depuis).reduce((a, [, n]) => a + (n || 0), 0),
-      sources: sommeSources(sources, f.depuis) };
+      sources: sommeSources(sources, f.depuis),
+      reseaux: Object.entries(Object.entries(reseaux).filter(([d]) => d >= f.depuis).reduce((o, [, r]) => { for (const [k, n] of Object.entries(r)) o[k] = (o[k] || 0) + n; return o; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 6),
+      hebergeurs: Object.entries(hebergeurs).filter(([d]) => d >= f.depuis).reduce((a, [, n]) => a + (n || 0), 0) };
   }
   return { fenetres: out, tennisapi: await consoTennisApi(env), total: { comptes: comptes.length, confirmes: comptes.filter((c) => c.verifie).length,
     fondateurs: comptes.filter((c) => c.fondateur).length, plus_payes: comptes.filter((c) => c.abonne && c.paye).length,
