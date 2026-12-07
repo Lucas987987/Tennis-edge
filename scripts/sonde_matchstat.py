@@ -106,7 +106,10 @@ def echantillons_connus(fichier='tournois_ids.json', annee=None):
     wta = next(((k, v) for k, v in T if v['tour'] == 'wta' and not re.search(r'\bitf\b|\bw\d{2,3}\b', k, re.I)), None)
     pr = next(((k, v) for k, v in T if v['tour'] == 'atp' and 'challenger' not in k.lower()), None)
     out = []
-    for (k, v), quoi in ((ch, 'challenger'), (wta or pr, 'principal')):
+    for kv, quoi in ((ch, 'challenger'), (wta or pr, 'principal')):
+        if kv is None:                       # 740 : intersaison, plus aucun Challenger en cours (run rouge du 07/12)
+            continue
+        k, v = kv
         out.append((v['tour'], annee, quoi, v['id'], k))
     return tuple(out) if ch or wta or pr else ()
 
