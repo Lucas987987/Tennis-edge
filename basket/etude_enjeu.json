@@ -1,0 +1,215 @@
+{
+ "genere_le": "2026-12-07T22:34:28+00:00",
+ "regle": "importance connue avant le match (élimination, en course, plus d'enjeu ; charge ≤ 2 jours) ; minutes : gain d'EAM ≥ 2 %, > 2 erreurs types ; équipes : log loss ≥ 0,001, > 2 erreurs types, ≥ 1000 matchs ; positif en EuroLeague, en EuroCup et sur la validation ; jugé une fois sur 2021-22 → 2025-26",
+ "repartition_juge": {
+  "course/False": 1978,
+  "course/True": 285,
+  "rien/False": 189,
+  "rien/True": 18,
+  "ko/False": 146,
+  "ko/True": 44
+ },
+ "equipes": {
+  "coefficients": {
+   "enjeu": -0.1,
+   "charge": -0.6
+  },
+  "validation": {
+   "n": 2242,
+   "gain": -0.00035,
+   "erreur_type": 0.00058
+  },
+  "juge": {
+   "n": 2648,
+   "gain": -0.00153,
+   "erreur_type": 0.0012
+  },
+  "par_competition": {
+   "E": {
+    "n": 1686,
+    "gain": -0.00339,
+    "erreur_type": 0.00182
+   },
+   "U": {
+    "n": 962,
+    "gain": 0.00173,
+    "erreur_type": 0.00083
+   }
+  },
+  "retenu": false,
+  "descriptif_juge": {
+   "dom course / ext course": {
+    "n": 2152,
+    "victoires_dom_pct": 61.8,
+    "prevu_pct": 60.5
+   },
+   "dom course / ext rien": {
+    "n": 99,
+    "victoires_dom_pct": 68.7,
+    "prevu_pct": 63.6
+   },
+   "dom ko / ext ko": {
+    "n": 190,
+    "victoires_dom_pct": 62.1,
+    "prevu_pct": 64.3
+   },
+   "dom rien / ext course": {
+    "n": 99,
+    "victoires_dom_pct": 54.5,
+    "prevu_pct": 52.5
+   },
+   "dom rien / ext rien": {
+    "n": 108,
+    "victoires_dom_pct": 63.0,
+    "prevu_pct": 60.7
+   }
+  }
+ },
+ "minutes": {
+  "facteurs_appris": {
+   "banc/course/False": 1.212,
+   "banc/ko/False": 0.902,
+   "banc/ko/True": 0.882,
+   "banc/rien/False": 1.44,
+   "cle/course/False": 0.963,
+   "cle/ko/False": 1.0,
+   "cle/ko/True": 1.016,
+   "cle/rien/False": 0.945,
+   "rotation/course/False": 1.009,
+   "rotation/ko/False": 0.968,
+   "rotation/ko/True": 0.966,
+   "rotation/rien/False": 1.039
+  },
+  "validation": {
+   "n": 45860,
+   "eam_sans": 4.8931,
+   "eam_avec": 4.9008,
+   "gain_pct": -0.16,
+   "erreur_type_pct": 0.11
+  },
+  "juge": {
+   "n": 54831,
+   "eam_sans": 4.685,
+   "eam_avec": 4.7109,
+   "gain_pct": -0.55,
+   "erreur_type_pct": 0.09
+  },
+  "par_competition": {
+   "E": {
+    "n": 35905,
+    "eam_sans": 4.6892,
+    "eam_avec": 4.7216,
+    "gain_pct": -0.69,
+    "erreur_type_pct": 0.11
+   },
+   "U": {
+    "n": 18926,
+    "eam_sans": 4.6771,
+    "eam_avec": 4.6906,
+    "gain_pct": -0.29,
+    "erreur_type_pct": 0.18
+   }
+  },
+  "retenu": false,
+  "descriptif_juge": {
+   "banc/course/False": {
+    "n": 5827,
+    "reel_sur_prevu": 1.154
+   },
+   "banc/course/True": {
+    "n": 924,
+    "reel_sur_prevu": 1.129
+   },
+   "banc/ko/False": {
+    "n": 365,
+    "reel_sur_prevu": 0.821
+   },
+   "banc/ko/True": {
+    "n": 158,
+    "reel_sur_prevu": 0.932
+   },
+   "banc/rien/False": {
+    "n": 591,
+    "reel_sur_prevu": 1.222
+   },
+   "banc/rien/True": {
+    "n": 53,
+    "reel_sur_prevu": 1.105
+   },
+   "cle/course/False": {
+    "n": 10132,
+    "reel_sur_prevu": 0.969
+   },
+   "cle/course/True": {
+    "n": 1332,
+    "reel_sur_prevu": 0.976
+   },
+   "cle/ko/False": {
+    "n": 797,
+    "reel_sur_prevu": 1.023
+   },
+   "cle/ko/True": {
+    "n": 248,
+    "reel_sur_prevu": 0.992
+   },
+   "cle/rien/False": {
+    "n": 913,
+    "reel_sur_prevu": 0.957
+   },
+   "cle/rien/True": {
+    "n": 96,
+    "reel_sur_prevu": 0.973
+   },
+   "rotation/course/False": {
+    "n": 24490,
+    "reel_sur_prevu": 1.001
+   },
+   "rotation/course/True": {
+    "n": 3760,
+    "reel_sur_prevu": 0.999
+   },
+   "rotation/ko/False": {
+    "n": 1887,
+    "reel_sur_prevu": 0.971
+   },
+   "rotation/ko/True": {
+    "n": 542,
+    "reel_sur_prevu": 0.994
+   },
+   "rotation/rien/False": {
+    "n": 2431,
+    "reel_sur_prevu": 0.994
+   },
+   "rotation/rien/True": {
+    "n": 285,
+    "reel_sur_prevu": 1.011
+   }
+  }
+ },
+ "absences_reguliers": {
+  "course/False": {
+   "n": 24320,
+   "absents_pct": 12.6
+  },
+  "course/True": {
+   "n": 3739,
+   "absents_pct": 11.9
+  },
+  "ko/False": {
+   "n": 2347,
+   "absents_pct": 8.9
+  },
+  "ko/True": {
+   "n": 703,
+   "absents_pct": 10.0
+  },
+  "rien/False": {
+   "n": 2978,
+   "absents_pct": 16.9
+  },
+  "rien/True": {
+   "n": 339,
+   "absents_pct": 16.5
+  }
+ }
+}
