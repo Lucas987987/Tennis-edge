@@ -1,13 +1,24 @@
 {
- "genere_le": "2026-12-07T08:32:08Z",
- "pronostics_du": "2026-12-07T08:05:39Z",
+ "genere_le": "2026-12-07T09:02:59Z",
+ "pronostics_du": "2026-12-07T08:45:10Z",
  "statut": "ok",
  "matchs_pronostiques": 64,
  "rejets_par_raison": {
-  "doublon_meme_match": 1,
+  "doublon_meme_match": 2,
   "surface_inconnue": 34
  },
  "rejets": [
+  {
+   "home": "Max Purcell",
+   "away": "James Trotter",
+   "tournoi": "ATP Challenger Nonthaburi 3",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Max Purcell",
+    "James Kent Trotter"
+   ],
+   "meme_classement": true
+  },
   {
    "home": "Federico Arnaboldi",
    "away": "Kenta Miyoshi",
@@ -243,7 +254,7 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 33,
+  "n": 34,
   "exemples": [
    {
     "debut": "2026-12-07T09:00",
@@ -266,26 +277,8 @@
    {
     "debut": "2026-12-08T03:00",
     "tournoi": "ATP Challenger Nonthaburi 3",
-    "home": "Naoya Honda",
-    "away": "Koki Matsuda"
-   },
-   {
-    "debut": "2026-12-08T03:00",
-    "tournoi": "ATP Challenger Nonthaburi 3",
-    "home": "Kasidit Samrej",
-    "away": "Luca Castelnuovo"
-   },
-   {
-    "debut": "2026-12-08T03:00",
-    "tournoi": "ATP Challenger Nonthaburi 3",
     "home": "Matthew Dellavedova",
     "away": "Amit Vales"
-   },
-   {
-    "debut": "2026-12-08T03:00",
-    "tournoi": "ATP Challenger Nonthaburi 3",
-    "home": "Spencer Johnson",
-    "away": "Marat Sharipov"
    },
    {
     "debut": "2026-12-08T03:00",
@@ -296,14 +289,20 @@
    {
     "debut": "2026-12-08T04:10",
     "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Spencer Johnson",
+    "away": "Marat Sharipov"
+   },
+   {
+    "debut": "2026-12-08T04:10",
+    "tournoi": "ATP Challenger Nonthaburi 3",
     "home": "Max Purcell",
-    "away": "James Trotter"
+    "away": "James Kent Trotter"
    },
    {
     "debut": "2026-12-08T04:10",
     "tournoi": "ATP Challenger Nonthaburi 3",
     "home": "Yaroslav Demin",
-    "away": "Josip Šimundža"
+    "away": "Josip Simundza"
    },
    {
     "debut": "2026-12-08T05:20",
@@ -322,6 +321,18 @@
     "tournoi": "ATP Challenger Nonthaburi 3",
     "home": "Tai Leonard Sach",
     "away": "Casey Hoole"
+   },
+   {
+    "debut": "2026-12-08T06:30",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Naoya Honda",
+    "away": "Koki Matsuda"
+   },
+   {
+    "debut": "2026-12-08T06:30",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Kasidit Samrej",
+    "away": "Luca Castelnuovo"
    },
    {
     "debut": "2026-12-08T10:00",
@@ -505,12 +516,12 @@
    "jour": "2026-12-07",
    "matchs": 64,
    "rejets": {
-    "doublon_meme_match": 1,
+    "doublon_meme_match": 2,
     "surface_inconnue": 34
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 33
+   "sans_programme": 34
   }
  ]
 }
