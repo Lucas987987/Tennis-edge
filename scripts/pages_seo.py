@@ -1739,7 +1739,7 @@ def page_joueur(nom, S, L):
 <p style="margin:0"><small><b>{e(t['vd'].format(v=v, d=d, sv=('s' if v > 1 else ''), sd=(('s' if d > 1 else '') if L == 'fr' else ('es' if d > 1 else ''))))}</b> {e(t['sur'])}</small></p></div>
 {bloc_performance(nom, S, L)}
 {bloc_profil_saison(nom, L)}{bloc_pression(nom, L)}{bloc_tendances(nom, L)}
-{bloc_tops_joueur(nom, L)}
+{bloc_tops_joueur(nom, L)}{bloc_itf_joueur(nom, L)}
 <h2>{e(t['ses_matchs'])}</h2><ul class="fj-l">{''.join(li)}</ul>
 {_faces_joueur(nom, S, L)}
 <div class="panel"><p>{e(t['cta_joueur'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a></div>
@@ -1754,6 +1754,83 @@ def page_joueur(nom, S, L):
     ld = {'@context': 'https://schema.org', '@type': 'Person', 'name': nom, 'url': f"{SITE}{pre(L)}/joueur/{S.slugs_j[nom]}"}
     return page(L, titre, desc, f"/joueur/{S.slugs_j[nom]}", corps, [ld, _fil(L, [(t['joueurs'], '/joueurs'), (nom, f"/joueur/{S.slugs_j[nom]}")])],
                 og='profile', indexer=S.indexable(nom), script=FAV_JOUEUR)
+
+
+ITF_J = {}   # 745 : {clé du nom: [(date, tournoi, tour, adversaire, gagné, score vu par lui)]}, 12 derniers mois
+ITF_TOUR = {'fr': {'Final': 'finale', 'Semifinals': 'demie', 'Quarterfinals': 'quart', 'Round of 16': '8e', 'Round of 32': '16e',
+                   'Round of 64': '32e', 'Qualifications': 'qualif.'},
+            'en': {'Final': 'F', 'Semifinals': 'SF', 'Quarterfinals': 'QF', 'Round of 16': 'R16', 'Round of 32': 'R32',
+                   'Round of 64': 'R64', 'Qualifications': 'Q'}}
+ITF_T = {'fr': {'titre': 'En ITF · 12 derniers mois', 'bilan': '{v} V – {d} D', 'titres': '{n} titre{s}', 'finales': '{n} finale{s}',
+                'contre': 'contre', 'note': 'Résultats seulement : l’algo ne publie aucun pronostic ITF. Ils comptent dans son Elo.'},
+         'en': {'titre': 'ITF · last 12 months', 'bilan': '{v} W – {d} L', 'titres': '{n} title{s}', 'finales': '{n} final{s}',
+                'contre': 'vs', 'note': 'Results only: the algo publishes no ITF predictions. They count in its Elo.'}}
+
+
+def lire_itf(racine, aujourdhui=None):
+    """745 (Lucas) — résultats ITF hommes et femmes des 12 derniers mois (resultats_itf/), par joueur (clé du nom).
+    Descriptif : aucune page ITF, aucun pronostic ITF."""
+    import glob
+    import gzip
+    auj = aujourdhui or dt.datetime.now(dt.timezone.utc).date()
+    debut = auj - dt.timedelta(days=365)
+    out, vus = {}, set()
+    for dos in ('resultats_itf', 'resultats_itf_femmes'):
+        for f in sorted(glob.glob(os.path.join(racine, dos, '20??-??.jsonl.gz'))):
+            if os.path.basename(f)[:7] < debut.isoformat()[:7]:
+                continue
+            with gzip.open(f, 'rt', encoding='utf-8') as fh:
+                for l in fh:
+                    try:
+                        r = json.loads(l)
+                    except ValueError:
+                        continue
+                    if r.get('id') in vus or r.get('vainqueur') not in (1, 2) or not r.get('jour'):
+                        continue
+                    st = str((r.get('statut') or {}).get('texte') or '').lower()
+                    if 'walkover' in st:
+                        continue
+                    j = dt.date.fromisoformat(r['jour'])
+                    if not debut <= j <= auj:
+                        continue
+                    vus.add(r.get('id'))
+                    h, a = (r.get('home') or {}).get('nom'), (r.get('away') or {}).get('nom')
+                    sh, sa = (r.get('score_home') or {}).get('sets') or [], (r.get('score_away') or {}).get('sets') or []
+                    if not h or not a or not sh:
+                        continue
+                    ab = ' ab.' if st not in ('ended', 'finished') else ''
+                    tn = str(r.get('tournoi') or '')
+                    tn = tn[4:] if tn.upper().startswith('ITF ') else tn
+                    for fin in (' Men', ' Women'):
+                        tn = tn[:-len(fin)] if tn.endswith(fin) else tn
+                    for moi, adv, a_, b_, g in ((h, a, sh, sa, r['vainqueur'] == 1), (a, h, sa, sh, r['vainqueur'] == 2)):
+                        sc = ' '.join(f'{x}-{y}' for x, y in zip(a_, b_)) + ab
+                        out.setdefault(PSA.cle(moi), []).append((j, tn, r.get('tour'), adv, g, sc))
+    for v in out.values():
+        v.sort(key=lambda x: x[0], reverse=True)
+    return out
+
+
+def bloc_itf_joueur(nom, L):
+    """745 : bilan ITF des 12 derniers mois et les 5 derniers matchs ITF (rien si le joueur n'a pas joué en ITF)."""
+    R = ITF_J.get(PSA.cle(nom))
+    if not R:
+        return ''
+    T_ = ITF_T[L]
+    v = sum(1 for x in R if x[4])
+    fin = [x for x in R if x[2] == 'Final']
+    ti = sum(1 for x in fin if x[4])
+    pl = lambda n: 's' if n > 1 else ''  # noqa: E731
+    bil = T_['bilan'].format(v=v, d=len(R) - v)
+    if ti:
+        bil += ' · ' + T_['titres'].format(n=ti, s=pl(ti))
+    if len(fin) > ti:
+        bil += ' · ' + T_['finales'].format(n=len(fin), s=pl(len(fin)))
+    li = ''.join(f'<li><i class="fj-p{"" if g else " d"}">{T[L]["V"] if g else T[L]["D"]}</i><div>{e(T_["contre"])} {e(adv)}'
+                 f'<small>{e(tn)}{" · " + e(ITF_TOUR[L].get(tr, tr)) if tr else ""} · {e(date_courte(j.isoformat(), L))} · {e(sc)}</small></div><div></div></li>'
+                 for j, tn, tr, adv, g, sc in R[:5])
+    return (f'<div class="panel"><p class="fj-t">{e(T_["titre"])}</p><p style="margin:0 0 6px"><b>{e(bil)}</b></p>'
+            f'<ul class="fj-l">{li}</ul><p class="sub" style="margin:8px 0 0">{e(T_["note"])}</p></div>')
 
 
 RENCONTRES = {}   # 618 : {frozenset(clé A, clé B): [rencontres]}, rempli par main() (lire_rencontres)
@@ -3066,6 +3143,10 @@ def main(argv):
             TOPS_RANGS.update(json.load(f))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
         print(f'::warning::rangs des tops non lus : {type(x).__name__}')
+    try:                                                     # 745 : résultats ITF des 12 derniers mois (descriptif)
+        ITF_J.update(lire_itf(racine))
+    except Exception as x:  # noqa: BLE001 — jamais bloquant
+        print(f'::warning::résultats ITF non lus : {type(x).__name__}')
     try:                                                     # 618 : toutes les rencontres (pages face-à-face)
         RENCONTRES.update(lire_rencontres(racine))
     except Exception as x:  # noqa: BLE001 — jamais bloquant

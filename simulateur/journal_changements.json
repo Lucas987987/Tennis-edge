@@ -2816,6 +2816,13 @@
    "paquet": 727,
    "quoi": "RÉSIDU PAR JOUEUR : MODÈLE FANTÔME ATP (paquet 727, Lucas : « Oui »). Suite de l'étude 726 : le résidu de chaque joueur contre la simulation (résultat − probabilité simulée, cumulé depuis 2023 et rappelé vers 0) est recalculé chaque lundi sur nos feuilles (simulateur/residus_joueurs.json) ; en ATP, β figé de l'étude (1,894). Le pronostic affiché ne change pas : un % « avec le résidu » est calculé à côté et comparé au vainqueur réel après chaque match (fantôme residu_joueur). Seul l'ATP : sur le % affiché d'août à novembre, la WTA et le Challenger n'en tiraient rien (l'Elo le voit déjà). Décision de Lucas vers la mi-janvier 2027 avec le fantôme « forme dans le jeu » ; s'il est activé, règle de retrait cumulée (300 matchs, 2 erreurs types).",
    "garde_fou": "Fantôme seul : le % de victoire ne change pas. Retrait : supprimer simulateur/residus_joueurs.json et l'étape « Résidus par joueur » du workflow Pronostic."
+  },
+  {
+   "date": "2026-12-07",
+   "statut": "site",
+   "paquet": 745,
+   "quoi": "RÉSULTATS ITF SUR LE SITE (paquet 745, Lucas : « 1-2-3 »). L'Elo compte les résultats ITF hommes et femmes depuis le 28/10, mais les repères de la fiche (série, face-à-face, victoires réelles contre attendues, après le 1er set) ne les lisaient pas : seules les feuilles ITF d'avant le 22/10 y entraient. simulateur/infos_avant_match.py les rejoue désormais comme l'Elo (même conversion, même identifiant pour ne rien compter deux fois, ITF femmes de l'archive pas rejoué deux fois). Nouveau sur la fiche, dans « Forme et face-à-face » : « Ses tournois ITF · 12 derniers mois » (bilan, titres, finales, 5 derniers matchs). Sur la page de chaque joueur : le même bilan ITF. Résultats seulement : aucun pronostic ITF, le % ne change pas.",
+   "garde_fou": "Descriptif : le % de victoire ne change pas. Retrait : remettre infos_avant_match.py du paquet 744 et retirer bloc_itf_joueur de pages_seo.py."
   }
  ]
 }
