@@ -621,7 +621,9 @@ ul.fj-l a{color:var(--ink);text-decoration:none;font-weight:600}ul.fj-l small{di
 .gc-dec b{font-family:Bungee,system-ui;font-weight:400;font-size:1.5rem;line-height:1;color:#D4FF3A}.gc-dec span{font-size:.9rem;color:#F4F1FF}
 @media(min-width:640px){.gc-hero .mascotte{width:156px;height:156px}}
 .mascotte{animation:mas-flotte 4.5s ease-in-out infinite}@keyframes mas-flotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-@media(prefers-reduced-motion:reduce){.mascotte{animation:none}}"""
+@media(prefers-reduced-motion:reduce){.mascotte{animation:none}}
+.yt-p{margin:4px 0 14px}.yt-ep{display:inline-flex;align-items:center;gap:9px;padding:5px 13px 5px 7px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:.92rem;font-weight:600}.yt-ep:hover{outline:2px solid var(--ball);outline-offset:1px}.yt-logo{flex:none}   /* 743 */
+"""
 
 
 def pre(L):
@@ -2663,13 +2665,27 @@ def _table_calib(rows, C, L):
             f'<th>{e(C["reel"])}</th><th>{e(C["ecart"])}</th></tr></thead><tbody>{tr}</tbody></table></div></div>')
 
 
+# 743 : vidéos « L'algo expliqué » (YouTube) : un lien par rubrique, sans lecteur intégré
+VIDEOS_YT = {1: {'fr': 'nAXRxEbmiHQ', 'en': 'iqAYRYipDvQ'}}
+VIDEOS_YT_T = {1: {'fr': 'Vidéo 1 min : que veut dire 70 % ?', 'en': '1-min video: what does 70% mean?'}}
+YT_SVG = '<svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg>'
+
+
+def lien_yt(ep, L):
+    v = VIDEOS_YT.get(ep, {}); vid = v.get(L) or v.get('fr')
+    if not vid:
+        return ''
+    return (f'<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/{vid}" target="_blank" rel="noopener">'
+            f'{YT_SVG}<span>{e(VIDEOS_YT_T[ep][L])}</span></a></p>')
+
+
 def page_calibration(S, L):
     C = CT[L]
     ms = [m for m in S.matchs if juge(m)]
     n = len(ms)
     a = date_txt(min(str(m['debut'])[:10] for m in ms), L) if ms else '—'
     b = date_txt(max(str(m['debut'])[:10] for m in ms), L) if ms else '—'
-    corps = (f'<h1>{e(C["h1"])}</h1><p class="sub">{e(C["sub"].format(n=n, a=a, b=b))}</p>'
+    corps = (f'<h1>{e(C["h1"])}</h1><p class="sub">{e(C["sub"].format(n=n, a=a, b=b))}</p>{lien_yt(1, L)}'
              f'<div class="panel"><p>{e(C["intro"])}</p></div>'
              f'<h2>{e(C["tous"])}</h2>{_table_calib(calibration(ms), C, L)}')
     circs = [c for c in ('ATP', 'WTA', 'CH') if any(m.get('circuit') == c for m in ms)]
