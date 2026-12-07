@@ -1,0 +1,68 @@
+{
+ "genere_le": "2026-12-07T22:12:54+00:00",
+ "regle": "apprendre 2007-08 → 2019-20 (2007-08 amorçage) ; 2020-21 exclue ; juger une fois 2021-22 → 2025-26 ; retenu si ≥ 1000 matchs, gain ≥ 0,001, > 2 erreurs types, gain positif en EuroLeague et en EuroCup, et gain positif sur la validation 2015-16 → 2019-20",
+ "temoin": {
+  "K": 32,
+  "avantage": 80,
+  "retour": 0.8,
+  "nouveau": 0,
+  "pente": 1.2
+ },
+ "candidat": {
+  "demi_vie": 24,
+  "reduction": 0.5,
+  "poids_moyenne": 5,
+  "avantage": 0.02,
+  "pente": 1.2
+ },
+ "validation": {
+  "n": 2242,
+  "gain": 0.00989,
+  "erreur_type": 0.00374
+ },
+ "juge": {
+  "n": 2648,
+  "gain": 0.01144,
+  "erreur_type": 0.00314
+ },
+ "par_competition": {
+  "E": {
+   "n": 1686,
+   "gain": 0.01354,
+   "erreur_type": 0.00388
+  },
+  "U": {
+   "n": 962,
+   "gain": 0.00777,
+   "erreur_type": 0.00535
+  }
+ },
+ "retenu": true,
+ "verdicts_separes": {
+  "E": true
+ },
+ "descriptif": {
+  "E": {
+   "n": 1686,
+   "ecart_erreur_moyenne": 9.17,
+   "ecart_biais": -0.75,
+   "total_erreur_moyenne": 13.53,
+   "total_biais": -2.78,
+   "vainqueurs_temoin_pct": 64.7,
+   "vainqueurs_candidat_pct": 65.7,
+   "log_loss_temoin": 0.62732,
+   "log_loss_candidat": 0.61361
+  },
+  "U": {
+   "n": 962,
+   "ecart_erreur_moyenne": 10.35,
+   "ecart_biais": 0.36,
+   "total_erreur_moyenne": 14.13,
+   "total_biais": -3.29,
+   "vainqueurs_temoin_pct": 65.4,
+   "vainqueurs_candidat_pct": 65.8,
+   "log_loss_temoin": 0.61692,
+   "log_loss_candidat": 0.60923
+  }
+ }
+}
