@@ -1,13 +1,13 @@
 {
- "genere_le": "2026-11-30T17:29:39+00:00",
+ "genere_le": "2026-12-07T17:29:38+00:00",
  "regle": "décalage affiché par circuit et statistique, appris jusqu'au 22/11/2026, jugé seulement à partir du 23/11/2026 : ≥ 1 000 cas, biais divisé au moins par deux, écart moyen qui ne monte pas, bon sens, Holm sur 6 cases ; rapport seulement",
- "cas": 6928,
+ "cas": 8030,
  "cases": {
   "ATP|service": {
-   "n_app": 416,
+   "n_app": 414,
    "n_jug": 0,
-   "biais_app_pts": 0.938,
-   "decalage_pts": 0.756,
+   "biais_app_pts": 0.906,
+   "decalage_pts": 0.73,
    "retenu": false,
    "raison": "pas encore jugeable : 0 cas jugés sur 1000 (rien n'est conclu)"
   },
@@ -21,43 +21,51 @@
   },
   "WTA|service": {
    "n_app": 378,
-   "n_jug": 0,
+   "n_jug": 40,
    "biais_app_pts": 0.661,
    "decalage_pts": 0.523,
+   "biais_jug_sans": 2.769,
+   "biais_jug_avec": 2.246,
+   "ecart_jug_sans": 7.318,
+   "ecart_jug_avec": 7.239,
    "retenu": false,
-   "raison": "pas encore jugeable : 0 cas jugés sur 1000 (rien n'est conclu)"
+   "raison": "pas encore jugeable : 40 cas jugés sur 1000 (rien n'est conclu)"
   },
   "WTA|jeux_service": {
    "n_app": 220,
-   "n_jug": 0,
-   "biais_app_pts": -0.068,
-   "decalage_pts": -0.047,
+   "n_jug": 40,
+   "biais_app_pts": -0.118,
+   "decalage_pts": -0.081,
+   "biais_jug_sans": 4.746,
+   "biais_jug_avec": 4.827,
+   "ecart_jug_sans": 15.561,
+   "ecart_jug_avec": 15.573,
    "retenu": false,
-   "raison": "pas encore jugeable : 0 cas jugés sur 1000 (rien n'est conclu)"
+   "raison": "pas encore jugeable : 40 cas jugés sur 1000 (rien n'est conclu)"
   },
   "CH|service": {
-   "n_app": 2350,
-   "n_jug": 664,
+   "n_app": 2342,
+   "n_jug": 1188,
    "biais_app_pts": 0.993,
    "decalage_pts": 0.952,
-   "biais_jug_sans": 0.335,
-   "biais_jug_avec": -0.617,
-   "ecart_jug_sans": 6.598,
-   "ecart_jug_avec": 6.599,
+   "biais_jug_sans": 0.179,
+   "biais_jug_avec": -0.773,
+   "ecart_jug_sans": 6.75,
+   "ecart_jug_avec": 6.76,
    "retenu": false,
-   "raison": "pas encore jugeable : 664 cas jugés sur 1000 (rien n'est conclu)"
+   "raison": "le biais ne baisse pas de moitié ; l'écart moyen monte ; non significatif après Holm"
   },
   "CH|jeux_service": {
-   "n_app": 1954,
-   "n_jug": 658,
-   "biais_app_pts": 2.153,
-   "decalage_pts": 2.048,
-   "biais_jug_sans": 0.757,
-   "biais_jug_avec": -1.291,
-   "ecart_jug_sans": 13.701,
-   "ecart_jug_avec": 13.54,
+   "n_app": 1946,
+   "n_jug": 1174,
+   "biais_app_pts": 2.16,
+   "decalage_pts": 2.054,
+   "biais_jug_sans": 0.544,
+   "biais_jug_avec": -1.51,
+   "ecart_jug_sans": 14.025,
+   "ecart_jug_avec": 13.874,
    "retenu": false,
-   "raison": "pas encore jugeable : 658 cas jugés sur 1000 (rien n'est conclu)"
+   "raison": "le biais ne baisse pas de moitié"
   }
  }
 }
