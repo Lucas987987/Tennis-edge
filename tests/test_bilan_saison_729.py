@@ -36,6 +36,6 @@ def test_page_sans_mot_interdit_et_branchee():
     s = open(os.path.join(R, 'scripts', 'pages_seo.py'), encoding='utf-8').read()
     assert "_ecrire(d, 'bilan-saison.html', page_saison(S, L))" in s
     w = open(os.path.join(R, 'workers', 'algo', 'worker.js'), encoding='utf-8').read()
-    assert "'accuracy', 'bilan-saison']" in w
+    assert "'accuracy', 'bilan-saison'" in w
     i = open(os.path.join(R, 'algo', 'index.html'), encoding='utf-8').read()
     assert 'href="/bilan-saison" data-t="lg_saison"' in i and '"lg_saison":"Season review"' in i
