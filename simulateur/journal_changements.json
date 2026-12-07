@@ -2830,6 +2830,20 @@
    "paquet": 746,
    "quoi": "CATÉGORIE DU TOURNOI ET BILAN PAR NIVEAU (paquet 746, Lucas : « Oui »). Sur la fiche, dans « Forme et face-à-face », « Niveaux et derniers matchs · 12 mois » remplace la liste ITF du paquet 745 : pour chaque joueur, son bilan V–D par niveau (ATP ou WTA, Challenger ou WTA 125, ITF ; tableau principal et qualifs) et ses 10 derniers matchs tous circuits, chacun avec la catégorie du tournoi (GC, ATP 1000, ATP 250, CH 75, WTA 125, M25, W35…, « Q » pour les qualifs). Catégories : niveau du tournoi dans l'archive, catégorie et points TennisApi (feuilles/tournois_infos.json en secours ; « CH » seul quand les points sont inconnus), préfixe du nom pour l'ITF. La page de chaque joueur reçoit le même bilan par niveau (simulateur/niveaux_joueurs.json, écrit par infos_avant_match.py, mis dans git une fois par jour). Descriptif : le % ne change pas, aucun pronostic ITF.",
    "garde_fou": "Descriptif : le % de victoire ne change pas. Retrait : remettre infos_avant_match.py, algo/index.html et scripts/pages_seo.py du paquet 745."
+  },
+  {
+   "date": "2026-12-07",
+   "statut": "etude",
+   "paquet": 747,
+   "quoi": "BASKET : ÉTUDE DE LA SIMULATION PAR POSSESSIONS (paquet 747, étude privée ; règle fixée avec Lucas le 07/12, écrite dans l'en-tête de basket/etude_possessions.py avant tout calcul). Données : 9 230 matchs EuroLeague et EuroCup, 2007-08 → 2026-27 (collecte du paquet 739). Témoin : Elo avec avantage du terrain réglé sur 2008-09 → 2019-20. Candidat : chaque match joué possession par possession à partir des points par possession en attaque et en défense, du rythme et de la part des points à 3, à 2 et aux lancers francs de chaque équipe ; réglé sur 2015-16 → 2019-20. Jugé une seule fois sur 2021-22 → 2025-26 (2020-21 exclue) : 2 648 matchs, log loss 0,0114 ± 0,0031 de mieux que l'Elo ; EuroLeague +0,0135 ± 0,0039 (1 686 matchs, verdict séparé : retenu), EuroCup +0,0078 ± 0,0054 (962 matchs) ; validation +0,0099. RETENU par la règle. Vainqueurs trouvés : EuroLeague 65,7 % (Elo 64,7 %), EuroCup 65,8 % (65,4 %). Descriptif : écart de points prévu à 9,2 points près en moyenne (EuroLeague), total sous-estimé d'environ 3 points. Rien de public ; lancement décidé au point du 28/02/2027.",
+   "garde_fou": "Étude seule : rien n'est publié. Les deux réglages retenus touchent le bord de leur grille (pente 1,2) : à revoir avant tout usage, sans rejuger la période déjà jugée."
+  },
+  {
+   "date": "2026-12-07",
+   "statut": "etude",
+   "paquet": 748,
+   "quoi": "BASKET : ÉTUDE JOUEUR PAR JOUEUR, TOUTES LES STATISTIQUES (paquet 748, Lucas : « il faut absolument que l'on utilise toutes les statistiques »). Règle écrite dans l'en-tête de basket/etude_joueurs.py avant le calcul. 18 statistiques par joueur (minutes, points, tirs à 2 et à 3 réussis et tentés, lancers francs, rebonds offensifs, défensifs et totaux, passes, interceptions, pertes, contres, fautes commises et provoquées, évaluation), pour les joueurs qui ont joué (la source ne donne pas les compositions avant le match). Candidat : temps de jeu attendu × production par minute × rythme attendu du match (× ce que l'adversaire concède, si le réglage le retient) ; témoin : moyenne de la saison. Jugé une fois sur 2021-22 → 2025-26 (environ 66 000 lignes de joueurs). RETENUES (gain ≥ 2 %, > 2 erreurs types, positif dans les deux compétitions et sur la validation) : minutes +2,4 %, rebonds défensifs +2,9 %, rebonds +2,7 %, pertes +2,9 %, fautes +3,2 %, fautes provoquées +2,4 %, évaluation +2,6 %. Gain réel mais sous le seuil de 2 % : points +1,6 %, tirs à 2 réussis +1,5 % et tentés +1,9 %, lancers +1,0 et +1,4 %, rebonds offensifs +1,6 %, passes +1,3 %, interceptions +2,0 % (EuroLeague +1,45 %). Pas mieux que la moyenne de la saison : tirs à 3 (+0,1 % et −0,7 %), contres (−1,1 %). Fourchettes « 8 fois sur 10 » : couverture de 79,1 à 81,7 % pour les 18 statistiques, toutes dans la cible 75–85 %.",
+   "garde_fou": "Étude seule : rien n'est publié."
   }
  ]
 }
