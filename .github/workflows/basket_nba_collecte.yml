@@ -4,6 +4,9 @@ name: Basket - collecte NBA (paquet 769)
 # NBA : les feuilles de match ESPN (publiques, sans clé), reprenables. Toutes les 3 heures : les 3 derniers jours, puis
 # l'historique depuis octobre 2015, 40 minutes par passage, jusqu'à ce que tout soit là. Données dans basket/nba/brut
 # (résultats publics, comme basket/brut). Aucun modèle, aucun %, aucune cote.
+# Paquet 796 : matchs à venir (du jour à J+2, basket/nba/brut/a_venir.json), prolongations, matchs des étoiles ; lecteur
+# des rapports de blessures réparé (texte « un mot par ligne » depuis mai 2023) et relecture, sans réseau, de tous les
+# rapports dont le texte brut est conservé.
 on:
   schedule:
     - cron: '37 */3 * * *'
@@ -35,9 +38,16 @@ jobs:
       - name: Feuilles de match NBA (ESPN)
         run: |
           set -euo pipefail
-          python basket/nba/collecte_nba.py --minutes 35 --echantillon /tmp/nba_echantillon 2>&1 | tail -n 30 | tee /tmp/nba.log
+          python basket/nba/collecte_nba.py --minutes 35 --echantillon /tmp/nba_echantillon 2>&1 | tail -n 60 | tee /tmp/nba.log
           echo '### Basket - collecte NBA' >> "$GITHUB_STEP_SUMMARY"
-          tail -n 4 /tmp/nba.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+          { grep -E '^(Matchs à venir|Saison [0-9]{4} )' /tmp/nba.log || true; tail -n 2 /tmp/nba.log; } | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      - name: Relecture des rapports de blessures conservés (paquet 796, sans réseau)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python basket/nba/blessures_nba.py --relire 2>&1 | tail -n 12 | tee /tmp/relire.log
+          echo '### Basket - blessures NBA, relecture du texte conservé' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/relire.log >> "$GITHUB_STEP_SUMMARY"
       - name: Lecteur PDF (rapport des blessures)
         run: pip install --quiet pypdf==5.1.0
       - name: Rapport officiel des blessures NBA (paquet 778)
@@ -46,7 +56,7 @@ jobs:
           set -euo pipefail
           python basket/nba/blessures_nba.py --minutes 12 --echantillon /tmp/nba_echantillon 2>&1 | tail -n 10 | tee /tmp/bl.log
           echo '### Basket - blessures NBA' >> "$GITHUB_STEP_SUMMARY"
-          tail -n 3 /tmp/bl.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 4 /tmp/bl.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
       - name: Publier les feuilles
         run: |
           set -euo pipefail
@@ -61,7 +71,7 @@ jobs:
             cp /tmp/nba_blessures/* basket/nba/blessures/ 2>/dev/null || true
             git add -- basket/nba/brut basket/nba/blessures
             if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
-            git commit -q -m 'Basket NBA : feuilles de match et rapports des blessures (paquets 769, 778)'
+            git commit -q -m 'Basket NBA - feuilles de match, matchs à venir et rapports des blessures (paquets 769, 778, 796)'
             if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
             sleep $((i * 10))
           done
