@@ -2865,6 +2865,13 @@
    "paquet": 752,
    "quoi": "BASKET : PAGE PRIVÉE DES MATCHS ET DES JOUEURS (paquet 752, Lucas : « mettre en place le visu sur les matchs et les joueurs »). /basket : vide sans l'accès administrateur (non référencée) ; ses données /basket.json ne sont servies qu'à l'administrateur, depuis le coffre R2 (basket/previsions.py, workflow « Basket - mise à jour quotidienne » : feuilles de la saison en cours puis prévisions). Matchs EuroLeague et EuroCup des 8 prochains jours (calendrier officiel) : % de victoire et score attendu du modèle par possessions (747) ; pour chaque joueur de la rotation, présence sur les 5 derniers matchs et ses 18 statistiques « s'il joue » — prévision de l'algo avec fourchette « 8 fois sur 10 » pour les 7 retenues (748), moyenne de la saison et fourchette de ses matchs pour les 11 autres. Résultats des 7 derniers jours. Joueurs de la saison : moyennes des 18 statistiques et 5 derniers matchs. Lancement public décidé au point du 28/02/2027.",
    "garde_fou": "Privé : rien de public, rien dans le dépôt. Retrait : supprimer basket.html, /basket.json du worker et le workflow."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 757,
+   "quoi": "BASKET : REFONTE DE LA PAGE PRIVÉE (paquet 757, Lucas : « choix clair ou sombre, icônes en bas de page comme sur le site de l'algo, recherche des matchs à venir, en direct et terminés, esthétique et simplicité pour retrouver les stats »). Thème clair ou sombre (le même réglage que le site). Barre du bas : Matchs, Joueurs, Classement, Bilan, Tennis. Matchs : Aujourd'hui / À venir / En direct / Terminés avec leur nombre, recherche par équipe ou joueur, EuroLeague ou EuroCup ; un match terminé montre le % d'avant-match (recalculé avec les seules données d'avant) et si l'algo a vu juste. Un match : onglet Joueurs (une statistique à la fois : points, rebonds, passes, 3 pts, évaluation…, valeur attendue et bande « 8 fois sur 10 », et la valeur réelle une fois le match joué) et onglet Équipes (bilan, points marqués et encaissés, classement). Un joueur : la valeur attendue, « En clair » (forme, domicile et extérieur, contre cet adversaire), sa forme sur 10 matchs, ses face-à-face, toutes ses statistiques et ses matchs de la saison. Classements des phases de groupes et bilan de la saison.",
+   "garde_fou": "Privé : rien de public, rien dans le dépôt."
   }
  ]
 }
