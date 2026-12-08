@@ -757,6 +757,58 @@ function corrigeSerie(comp, k, j, p, n) {
   [5, 10].forEach((L, i) => { if (C[i]) { const v = V.slice(0, L); z += C[i] * (v.filter(y => y >= n).length - v.length * q) / L; } });
   return z === 0 ? p : 1 / (1 + Math.exp(-(Math.log(q / (1 - q)) + z)));
 }
+// 810 (basket/etude_direct_joueurs_810.py : appris sur le jeu par jeu 2021-22 → 2025-26, jugé une fois sur 2026-27, compétition
+// par compétition) : modèle du RESTANT d'un joueur en direct. D.direct_810[comp] = {min: [a, k, tau, g, h, c], stats: {stat:
+// {p: [f, d, K], s: seuils, t: [7 tables]}}}, seulement pour les statistiques vérifiées. Fonctions pures, testées égales au
+// Python (tests/test_basket_direct_joueurs_810.py). Minutes restantes attendues : sa part du temps de jeu (attendue, rétrécie
+// vers celle du match), match plié, sur le terrain ou non, fautes, prolongation possible.
+const R810 = [0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125];   // part du temps restant aux 7 instantanés de l'étude
+function minRestantes810(P, m0, mj, r, fautes, terrain, ecart) {
+  const [a, k, tau, g, h, c] = P;
+  if (fautes >= 5 || r <= 0) return 0;
+  const T = 40 * r, t = 40 - T, e = Math.abs(ecart);
+  const Te = T + 5 * Math.min(1, c / Math.sqrt(T + 1) * Math.exp(-e * e / (2 * 3.6 * (T + 1))));
+  let part = Math.min(1, Math.max(0, (k * m0 / 40 + mj) / (k + t)));
+  const G = Math.min(1, Math.max(0, (e / Math.sqrt(3.6 * (T + 1)) - 1) / 2));
+  part = part + h * G * (5 / 12 - part);
+  const base = part * Te + ((terrain ? 1 : 0) - part) * tau * (1 - Math.exp(-Te / tau));
+  return Math.min(Te, Math.max(0, a * base * Math.exp(-g * Math.max(0, fautes - 1 - 3 * (1 - r)))));
+}
+function attendu810(Pm, Ps, stat, s0, m0, cur, mj, r, fautes, terrain, ecart) {
+  const [f, d, K] = Ps, mr = minRestantes810(Pm, m0, mj, r, fautes, terrain, ecart);
+  if (stat === 'minutes') return f * (1 + d * (1 - r)) * mr;
+  const mu = f * (1 + d * (1 - r)) * (K * s0 / Math.max(m0, 1) + cur) / (K + mj) * mr;
+  return stat === 'evaluation' ? mu : Math.max(0, mu);
+}
+function lireTable810(T, seuils, mu, x) {
+  const col = L => {
+    const n = L.length - 1;
+    if (x <= seuils[0]) return L[1];
+    if (x > seuils[n - 1]) return 0;
+    let j = 1; while (seuils[j] < x) j++;
+    return L[j] + (L[j + 1] - L[j]) * (x - seuils[j - 1]) / (seuils[j] - seuils[j - 1]);
+  };
+  if (mu <= T[0][0] || T.length === 1) return col(T[0]);
+  for (let i = 1; i < T.length; i++) {
+    const A = T[i - 1], B = T[i];
+    if (mu <= B[0]) { const va = col(A), vb = col(B); return va + (vb - va) * (mu - A[0]) / (B[0] - A[0]); }
+  }
+  return col(T[T.length - 1]);
+}
+// « au moins n » en direct (modèle 810) ; null = pas de % (pas de modèle vérifié, hors de la fenêtre jugée — de 5 minutes de
+// jeu à 5 minutes de la fin —, prolongation)
+function pDirect810(Pm, S, stat, n, s0, m0, cur, mj, fautes, terrain, ecart, r, q) {
+  const reste = n - cur;
+  if (reste <= 0) return 1;
+  if (!S || !Pm || q > 4 || r < R810[6] - 1e-9 || r > R810[0] + 1e-9) return null;
+  if (fautes >= 5) return 0;
+  const mu = attendu810(Pm, S.p, stat, s0, m0, cur, mj, r, fautes, terrain, ecart);
+  if (!isFinite(mu)) return null;
+  if (mu <= 0 && stat !== 'evaluation') return 0;
+  const rb = Math.min(R810[0], Math.max(R810[6], r)), i = Math.min(R810.length - 2, Math.max(0, Math.floor((R810[0] - rb) / 0.125 + 1e-9)));
+  const w = Math.min(1, Math.max(0, (R810[i] - rb) / 0.125)), pa = lireTable810(S.t[i], S.s, mu, reste);
+  return Math.min(1, Math.max(0, w <= 0 ? pa : pa + (lireTable810(S.t[i + 1], S.s, mu, reste) - pa) * w));
+}
 function blocDemande(m) {
   const tous = [...(m.joueurs.dom || []).map(j => [j, 'dom']), ...(m.joueurs.ext || []).map(j => [j, 'ext'])];
   if (!tous.length) return `<p class="vide">${tx('Pas encore de joueurs pour ce match.', 'No players yet for this match.')}</p>`;
@@ -779,6 +831,15 @@ function blocDemande(m) {
     const qd = Math.min(0.999, Math.max(0.001, v0 || 0)), v = CD && CD[2] !== 1 && v0 != null && reste > 0 && pr > 0 ? 1 / (1 + Math.exp(-CD[2] * Math.log(qd / (1 - qd)))) : v0;
     const okD = ((D.direct_ok || {})[m.comp] || []).includes(k) && (dirM.q || 1) <= 4 && r >= FD[0] - 1e-9 && r <= FD[1] + 1e-9;
     const G = (REP(m.comp).gros_ecart) && Math.abs(dirM.a - dirM.b) >= 18 && (dirM.q || 0) >= 3;
+    // 810 : pour une (compétition, statistique) vérifiée sur la saison en cours, le % du modèle du restant (minutes déjà jouées,
+    // fautes, sur le terrain, écart au score, rendement du match) ; sinon, exactement le comportement du paquet 809 ci-dessous.
+    const M8 = (D.direct_810 || {})[m.comp], S8 = M8 && M8.stats ? M8.stats[k] : null;
+    const v8 = S8 && j.s.minutes && reste > 0 && !dehors ? pDirect810(M8.min, S8, k, E.dn, s[0], j.s.minutes[0], cur, jl[0] || 0, jl[15] || 0, jl[18] ? 1 : 0, Math.abs(dirM.a - dirM.b) || 0, r, dirM.q || 1) : null;
+    if (v8 != null) rep = `<div class="rep"><span class="pc" style="color:var(--ink)">${dec(100 * v8, 0)} %</span><span class="test" style="border-color:var(--dim);color:var(--dim)">${tx('estimation en direct · vérifiée sur la saison en cours', 'live estimate · checked on the current season')}</span><p><b>${esc(phraseQ(j, k, E.dn))}</b></p>
+      <p><small>${tx(`En direct : déjà <b>${dec(cur, Number.isInteger(cur) ? 0 : 1)}</b> · il en faut encore ${dec(reste, Number.isInteger(reste) ? 0 : 1)} · ${dec(jl[0], 0)} min jouées · ${jl[15]} faute${jl[15] > 1 ? 's' : ''} · environ ${dec(REGLEMENTAIRE(dirM) * r, 0)} min à jouer`, `Live: already <b>${dec(cur, Number.isInteger(cur) ? 0 : 1)}</b> · ${dec(reste, Number.isInteger(reste) ? 0 : 1)} still needed · ${dec(jl[0], 0)} min played · ${jl[15]} foul${jl[15] === 1 ? '' : 's'} · about ${dec(REGLEMENTAIRE(dirM) * r, 0)} min left`)}</small></p>
+      <p><small>${tx(`Avant le match : ${dec(s[0])} attendu, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10.`, `Before the match: ${dec(s[0])} expected, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10.`)}</small></p>
+      <p style="margin:6px 0 0"><small style="color:var(--dim)">${tx("L'estimation part de ce qu'il a déjà et de ce qu'il peut encore ajouter : ses minutes probables d'ici la fin (temps de jeu, fautes, écart au score) et son rendement dans ce match. Apprise sur 2021-2026, vérifiée sur les matchs de cette saison : quand elle annonce 30 %, c'est arrivé environ 3 fois sur 10. Donnée de 5 minutes de jeu à 5 minutes de la fin.", "The estimate starts from what he already has and what he can still add: his likely minutes until the end (playing time, fouls, score margin) and his output in this match. Learned on 2021-2026, checked on this season's matches: when it says 30%, it happened about 3 times out of 10. Given from 5 minutes played to 5 minutes from the end.")}</small></p></div>`;
+    else
     rep = `<div class="rep">${reste <= 0 ? `<span class="pc">✅</span><p><b>${tx("C'est fait", 'Done')} : ${esc(phraseQ(j, k, E.dn))}</b></p>` : v == null || !okD ? `<span class="pc">${dec(cur, Number.isInteger(cur) ? 0 : 1)}<small style="font-size:.45em"> / ${E.dn}</small></span><p><b>${esc(phraseQ(j, k, E.dn))}</b></p>` : `<span class="pc" style="color:var(--ink)">${dec(100 * v, 0)} %</span><span class="test" style="border-color:var(--dim);color:var(--dim)">${tx('estimation en direct · vérifié sur 2021-2026', 'live estimate · checked on 2021-2026')}</span><p><b>${esc(phraseQ(j, k, E.dn))}</b></p>`}
       <p><small>${tx(`En direct : déjà <b>${dec(cur, Number.isInteger(cur) ? 0 : 1)}</b>${reste > 0 ? ` · il en faut encore ${dec(reste, Number.isInteger(reste) ? 0 : 1)}` : ''} · ${dec(jl[0], 0)} min jouées · ${jl[15]} faute${jl[15] > 1 ? 's' : ''}${dehors ? ' (éliminé)' : ''} · environ ${dec(REGLEMENTAIRE(dirM) * r, 0)} min à jouer`, `Live: already <b>${dec(cur, Number.isInteger(cur) ? 0 : 1)}</b>${reste > 0 ? ` · ${dec(reste, Number.isInteger(reste) ? 0 : 1)} still needed` : ''} · ${dec(jl[0], 0)} min played · ${jl[15]} foul${jl[15] === 1 ? '' : 's'}${dehors ? ' (fouled out)' : ''} · about ${dec(REGLEMENTAIRE(dirM) * r, 0)} min left`)}</small></p>
       <p><small>${tx(`Avant le match : ${dec(s[0])} attendu, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10.`, `Before the match: ${dec(s[0])} expected, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10.`)}${G ? tx(' Gros écart en cours : les joueurs clés risquent de jouer moins.', ' Big margin right now: key players may play less.') : ''}</small></p>

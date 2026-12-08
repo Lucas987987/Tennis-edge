@@ -3337,6 +3337,21 @@
   {
    "date": "2026-12-08",
    "statut": "production",
+   "paquet": 810,
+   "quoi": "BASKET : LA DEMANDE EN DIRECT REFAITE (paquet 810, suite de 807 et 809). Un modèle du RESTANT d'un joueur remplace « valeur attendue × temps restant » : ses minutes probables d'ici la fin (temps de jeu attendu et déjà joué, sur le terrain ou non, fautes, match plié, prolongation possible), son rendement par minute d'avant-match rétréci vers celui du match en cours, et une loi du restant apprise instant par instant. Appris sur le jeu par jeu 2021-22 → 2025-26 (2 658 matchs), jugé UNE FOIS sur 2026-27 (150 matchs EuroLeague, 128 EuroCup, tous cohérents), compétition par compétition, avec le critère 758/764 (3 points par tranche de 10 %) en global ET au début, au milieu et à la fin du match. VÉRIFIÉES, 9 sur 31 : EuroLeague rebonds défensifs, passes, tirs à 2 tentés, fautes provoquées ; EuroCup points, rebonds, rebonds offensifs, tirs à 2 tentés, évaluation. Pour elles, la page affiche le % du nouveau modèle de 5 minutes de jeu à 5 minutes de la fin (« estimation en direct · vérifiée sur la saison en cours »). Les 22 autres échouent (souvent de peu, une tranche au-delà de 3 points) et gardent le comportement du paquet 809 : pas de % en direct, sauf les 4 vérifiées par 807 dans leur fenêtre. À savoir : le modèle est partout bien plus juste que l'ancienne formule (EuroLeague points : pire écart global 1,2 contre 12,5), mais « juste partout » n'est pas atteint ; sur les 9 vérifiées, 4 seulement avaient aussi passé la validation interne sur 2025-26 (EuroLeague rebonds défensifs et passes, EuroCup rebonds et tirs à 2 tentés) : les 5 autres tiennent en partie à la chance. Un amendement de la table de la loi a été écrit avant le jugement (défaut vu sur la période d'apprentissage). Aucun % d'avant-match ne change.",
+   "fichiers": [
+    "basket/etude_direct_joueurs_810.py",
+    "basket/etude_direct_joueurs_810.json",
+    "basket/previsions.py",
+    "basket/nba/previsions_nba.py",
+    "algo/basket.html",
+    "tests/test_basket_direct_joueurs_810.py",
+    "simulateur/journal_changements.json"
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
    "paquet": 811,
    "quoi": "BASKET NBA : LES QUARTS-TEMPS (paquet 811, Lucas : « les quarts-temps NBA »). La collecte NBA garde désormais les scores par quart-temps et par prolongation de chaque match (champ « quarts », lu dans la réponse ESPN déjà demandée : aucune requête de plus), seulement s'ils sont complets et font le score final. Un mode « quarts » du workflow de collecte (lancement à la main, reprenable, 35 minutes au plus par lancement) les reprend pour les matchs déjà collectés depuis 2015-16 : un tableau ESPN par jour de matchs (environ 2 350 requêtes pour 14 500 matchs), à défaut le résumé du match. Les pages Google NBA des matchs joués affichent le tableau des quarts-temps quand il existe. En direct, la page basket reçoit le repère historique NBA (« en NBA depuis 2015, les équipes qui menaient de 5 à 9 points à la fin du 1er quart-temps ont gagné … »), même forme que l'Europe, tranches d'avance fixées à l'avance (1-4, 5-9, 10-14, 15-19, 20 et plus), compté sur les saisons terminées dont les quarts-temps sont connus ; rien n'est affiché tant que la reprise n'a pas tourné. C'est un décompte descriptif, pas un modèle : aucun % d'avant-match ne change.",
    "fichiers": [
