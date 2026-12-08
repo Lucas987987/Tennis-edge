@@ -43,8 +43,8 @@ def test_page_direct():
     assert 'function tableQuarts(m, d)' in B and 'function carteDirectEquipes(m, d)' in B and 'function bonASavoir(m, d)' in B
     assert "carteDirectEquipes(m, dir || dirF) + vueEquipes(m)" in B   # 798 : aussi le match fini and "${fini ? '' : bonASavoir(m, dir)}" in B
     assert "% de l'algo avant le match · score attendu en fin de match" in B
-    assert "estimation en direct · en test" in B and "live estimate · in test" in B
-    assert "Elle n'est pas encore vérifiée sur des matchs passés" in B
+    assert "estimation en direct · vérifié sur 2021-2026" in B and "Pas de % en direct ici" in B   # 809 : plus de % « en test »
+    assert "notre estimation en direct annonçait trop haut" in B   # 809
     assert "(etat(m) === 'avenir' || etat(m) === 'live')" in B                # Demande : les matchs en direct aussi
 
 

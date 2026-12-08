@@ -297,7 +297,9 @@ def lancer(monkeypatch, capsys, tmp_path, r2=None):
 
 
 def test_publier_nba_faux_rien_sous_site(monkeypatch, capsys, tmp_path):
-    assert N.PUBLIER_NBA is False and N.LANCEMENT_NBA == ''
+    # 807 : la NBA est lancée (PUBLIER_NBA vrai, 09/12/2026) ; ce test vérifie toujours le mode aperçu
+    monkeypatch.setattr(N, 'PUBLIER_NBA', False)
+    monkeypatch.setattr(N, 'LANCEMENT_NBA', '')
     assert N.cles() == ('prive/nba/apercu_nba.json', 'prive/nba/apercu_nba_libre.json', 'prive/nba/apercu_nba_suivi.json', False)
     assert N.cles(True, '') == N.cles() == N.cles(False, '2027-01-05')              # il faut les DEUX pour publier
     assert N.cles(True, '2027-01-05') == ('site/algo/nba.json', 'site/algo/nba_libre.json', 'site/algo/nba_suivi.json', True)
@@ -341,4 +343,4 @@ def test_aucun_mot_interdit_dans_les_textes():
         assert not T.INTERDITS.search(t.lower().replace('new york', '')), t
     src = (R / 'basket' / 'nba' / 'previsions_nba.py').read_text(encoding='utf-8')
     assert not T.INTERDITS.search(src.replace("def paris(", '').replace(' paris(m', '').replace('Europe/Paris', '').replace('de Paris', '').lower())
-    assert 'PUBLIER_NBA = False' in src and not (R / 'site' / 'algo' / 'nba.json').exists()
+    assert 'PUBLIER_NBA = True' in src and "LANCEMENT_NBA = '2026-12-09'" in src and not (R / 'site' / 'algo' / 'nba.json').exists()

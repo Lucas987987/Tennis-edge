@@ -40,3 +40,12 @@ def test_seuils_reperes():
     assert seuils(6.3) == [4, 6, 8]
     assert seuils(0.4) == [1, 2]
     assert "pas = base >= 12 ? 5 : base >= 5 ? 2 : 1" in B
+
+
+def test_minutes_et_rendement_803():
+    # 803 (Lucas : « a-t-il moins marqué parce qu'il a moins joué, ou parce qu'il était moins bon ? »)
+    assert "const im = iStat('minutes'), mins = (P ? P.jeux : []).map(g => g[3 + im]), parMin = k !== 'minutes';" in B
+    assert "pour 10 minutes jouées" in B and "per 10 minutes played" in B
+    assert "surtout de son temps de jeu" in B and "surtout de son rendement par minute" in B
+    assert "mostly from his playing time" in B and "mostly from his output per minute" in B
+    assert "${tps}" in B and ".rp small{" in B
