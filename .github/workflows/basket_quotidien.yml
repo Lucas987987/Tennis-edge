@@ -7,7 +7,7 @@ name: Basket - mise à jour quotidienne (paquet 752)
 # Rien de tout ça dans le dépôt public.
 on:
   schedule:
-    - cron: '23 6 * * *'
+    - cron: '23 6,12,16,22 * * *'   # 762 : quatre passages (7 h 23, 13 h 23, 17 h 23, 23 h 23 à Paris en hiver)
   workflow_dispatch:
 
 permissions:
@@ -57,7 +57,7 @@ jobs:
             if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
             sleep $((i * 10))
           done
-      - name: Prévisions (coffre R2, administrateur seul)
+      - name: Prévisions (coffre R2 : accès Plus, version libre, suivi)
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -65,5 +65,5 @@ jobs:
         run: |
           set -euo pipefail
           python basket/previsions.py basket/brut 2>&1 | tee /tmp/prev.log
-          echo '### Basket - prévisions (privé)' >> "$GITHUB_STEP_SUMMARY"
+          echo '### Basket - prévisions' >> "$GITHUB_STEP_SUMMARY"
           tail -n 8 /tmp/prev.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"

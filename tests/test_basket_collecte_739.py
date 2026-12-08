@@ -63,3 +63,12 @@ def test_saison_en_cours_et_garde_fous():
         assert mot not in s
     w = open(os.path.join(R, '.github/workflows/basket_collecte.yml'), encoding='utf-8').read()
     assert 'secrets.' not in w and 'upload-artifact' in w and 'timeout-minutes: 330' in w
+
+
+def test_rien_de_neuf_rien_de_reecrit_762(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, 'BRUT', str(tmp_path))
+    C.collecter_saison('E2024', True, time.time() + 60, get=faux_get({1, 2}), journal=lambda *_: None)
+    f = tmp_path / 'E2024.json.gz'
+    octets = f.read_bytes()
+    n, _ = C.collecter_saison('E2024', True, time.time() + 60, get=faux_get({1, 2}), journal=lambda *_: None)
+    assert n == 0 and f.read_bytes() == octets                             # plusieurs passages par jour : aucun commit vide
