@@ -1,0 +1,2323 @@
+{
+ "genere_le": "2026-12-08T11:46:32+00:00",
+ "paquet": 769,
+ "regle": "S = réglages choisis séparément pour chaque compétition sur la validation 2015-16 → 2019-20 (grilles des paquets 747 et 748, non réduites) ; jugé UNE fois contre les réglages communs sur 2020-21 + 2021-22 → 2025-26 ; retenu, compétition par compétition, si réglages différents, ≥ 1000 matchs (équipe) ou cas (joueurs), gain ≥ 0,001 (log loss ; 0,1 % d'EAM pour les joueurs), gain > 3 erreurs types, et gain positif sur la validation ; rien n'est intégré",
+ "descriptif": {
+  "saisons": ["2015-16", "2016-17", "2017-18", "2018-19", "2019-20", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26"],
+  "lecture": "chaque mesure = [moyenne, erreur type, nombre de matchs] ; z = différence EuroLeague − EuroCup divisée par son erreur type (au-delà de 3 en valeur absolue : différence nette)",
+  "matchs": {
+   "E": {
+    "total": {
+     "affluence": [8750.197, 79.935, 2865],
+     "ecart_absolu": [10.556, 0.144, 2971],
+     "ecart_domicile": [3.856, 0.233, 2936],
+     "fautes_match": [41.082, 0.104, 2969],
+     "lancers_par_tir_pct": [29.453, 0.159, 2969],
+     "lancers_tentes_match": [36.252, 0.187, 2969],
+     "part_tirs_3_pct": [39.599, 0.103, 2969],
+     "pertes_100_possessions": [17.272, 0.064, 2969],
+     "plus_de_15_points_pct": [21.676, 0.756, 2971],
+     "points_100_possessions": [112.75, 0.195, 2969],
+     "points_match": [162.126, 0.336, 2971],
+     "possessions_40min": [71.436, 0.072, 2969],
+     "prolongation_pct": [4.544, 0.382, 2971],
+     "rebonds_offensifs_pct": [30.753, 0.113, 2969],
+     "reussite_2_pct": [53.915, 0.113, 2969],
+     "reussite_3_pct": [36.413, 0.131, 2969],
+     "reussite_lancers_pct": [77.053, 0.151, 2969],
+     "rotation_plus_10min": [8.904, 0.015, 2970],
+     "victoire_domicile_pct": [63.42, 0.889, 2936],
+     "ecart_type_des_ecarts": [12.606, 0.164, 2971]
+    },
+    "par_saison": {
+     "2015": {
+      "affluence": [7444.226, 234.931, 239],
+      "ecart_absolu": [11.824, 0.533, 250],
+      "ecart_domicile": [4.76, 0.881, 246],
+      "fautes_match": [42.632, 0.375, 250],
+      "lancers_par_tir_pct": [30.383, 0.581, 250],
+      "lancers_tentes_match": [36.704, 0.666, 250],
+      "part_tirs_3_pct": [37.266, 0.346, 250],
+      "pertes_100_possessions": [18.325, 0.228, 250],
+      "plus_de_15_points_pct": [26.4, 2.793, 250],
+      "points_100_possessions": [107.935, 0.704, 250],
+      "points_match": [154.528, 1.118, 250],
+      "possessions_40min": [71.179, 0.236, 250],
+      "prolongation_pct": [4.0, 1.242, 250],
+      "rebonds_offensifs_pct": [30.19, 0.415, 250],
+      "reussite_2_pct": [51.633, 0.378, 250],
+      "reussite_3_pct": [35.669, 0.461, 250],
+      "reussite_lancers_pct": [74.581, 0.562, 250],
+      "rotation_plus_10min": [8.748, 0.048, 250],
+      "victoire_domicile_pct": [64.634, 3.054, 246],
+      "ecart_type_des_ecarts": [13.76, 0.617, 250]
+     },
+     "2016": {
+      "affluence": [8433.537, 230.696, 255],
+      "ecart_absolu": [9.772, 0.462, 259],
+      "ecart_domicile": [3.145, 0.741, 255],
+      "fautes_match": [41.069, 0.351, 259],
+      "lancers_par_tir_pct": [29.113, 0.558, 259],
+      "lancers_tentes_match": [35.687, 0.659, 259],
+      "part_tirs_3_pct": [36.919, 0.321, 259],
+      "pertes_100_possessions": [17.71, 0.215, 259],
+      "plus_de_15_points_pct": [17.761, 2.379, 259],
+      "points_100_possessions": [109.847, 0.668, 259],
+      "points_match": [158.166, 1.119, 259],
+      "possessions_40min": [71.554, 0.254, 259],
+      "prolongation_pct": [4.633, 1.309, 259],
+      "rebonds_offensifs_pct": [30.029, 0.376, 259],
+      "reussite_2_pct": [51.78, 0.358, 259],
+      "reussite_3_pct": [37.117, 0.46, 259],
+      "reussite_lancers_pct": [75.228, 0.506, 259],
+      "rotation_plus_10min": [8.73, 0.046, 259],
+      "victoire_domicile_pct": [62.353, 3.04, 255],
+      "ecart_type_des_ecarts": [11.902, 0.524, 259]
+     },
+     "2017": {
+      "affluence": [8750.713, 210.311, 258],
+      "ecart_absolu": [10.45, 0.489, 260],
+      "ecart_domicile": [3.875, 0.787, 256],
+      "fautes_match": [42.347, 0.372, 259],
+      "lancers_par_tir_pct": [31.283, 0.588, 259],
+      "lancers_tentes_match": [37.942, 0.646, 259],
+      "part_tirs_3_pct": [37.284, 0.354, 259],
+      "pertes_100_possessions": [16.614, 0.218, 259],
+      "plus_de_15_points_pct": [23.077, 2.618, 260],
+      "points_100_possessions": [113.799, 0.628, 259],
+      "points_match": [161.712, 1.011, 260],
+      "possessions_40min": [70.612, 0.225, 259],
+      "prolongation_pct": [5.0, 1.354, 260],
+      "rebonds_offensifs_pct": [30.931, 0.39, 259],
+      "reussite_2_pct": [52.889, 0.345, 259],
+      "reussite_3_pct": [37.598, 0.476, 259],
+      "reussite_lancers_pct": [76.445, 0.537, 259],
+      "rotation_plus_10min": [8.927, 0.047, 260],
+      "victoire_domicile_pct": [63.672, 3.012, 256],
+      "ecart_type_des_ecarts": [12.532, 0.551, 260]
+     },
+     "2018": {
+      "affluence": [8382.466, 235.515, 253],
+      "ecart_absolu": [11.085, 0.507, 260],
+      "ecart_domicile": [3.965, 0.825, 256],
+      "fautes_match": [41.193, 0.373, 259],
+      "lancers_par_tir_pct": [29.331, 0.574, 259],
+      "lancers_tentes_match": [35.741, 0.649, 259],
+      "part_tirs_3_pct": [37.659, 0.348, 259],
+      "pertes_100_possessions": [17.043, 0.203, 259],
+      "plus_de_15_points_pct": [25.385, 2.704, 260],
+      "points_100_possessions": [113.005, 0.645, 259],
+      "points_match": [161.046, 1.044, 260],
+      "possessions_40min": [71.007, 0.246, 259],
+      "prolongation_pct": [2.692, 1.006, 260],
+      "rebonds_offensifs_pct": [30.402, 0.401, 259],
+      "reussite_2_pct": [53.799, 0.371, 259],
+      "reussite_3_pct": [37.006, 0.476, 259],
+      "reussite_lancers_pct": [76.318, 0.518, 259],
+      "rotation_plus_10min": [8.913, 0.047, 259],
+      "victoire_domicile_pct": [63.281, 3.019, 256],
+      "ecart_type_des_ecarts": [13.268, 0.583, 260]
+     },
+     "2019": {
+      "affluence": [8647.496, 208.861, 248],
+      "ecart_absolu": [10.71, 0.505, 252],
+      "ecart_domicile": [3.575, 0.813, 252],
+      "fautes_match": [40.861, 0.327, 252],
+      "lancers_par_tir_pct": [28.809, 0.496, 252],
+      "lancers_tentes_match": [35.401, 0.602, 252],
+      "part_tirs_3_pct": [40.101, 0.303, 252],
+      "pertes_100_possessions": [17.949, 0.236, 252],
+      "plus_de_15_points_pct": [22.222, 2.624, 252],
+      "points_100_possessions": [111.715, 0.707, 252],
+      "points_match": [161.091, 1.17, 252],
+      "possessions_40min": [71.483, 0.234, 252],
+      "prolongation_pct": [6.746, 1.583, 252],
+      "rebonds_offensifs_pct": [30.553, 0.378, 252],
+      "reussite_2_pct": [53.011, 0.391, 252],
+      "reussite_3_pct": [37.157, 0.455, 252],
+      "reussite_lancers_pct": [77.495, 0.519, 252],
+      "rotation_plus_10min": [9.012, 0.049, 252],
+      "victoire_domicile_pct": [61.905, 3.065, 252],
+      "ecart_type_des_ecarts": [12.907, 0.576, 252]
+     },
+     "2021": {
+      "affluence": [5519.637, 182.468, 281],
+      "ecart_absolu": [10.729, 0.449, 299],
+      "ecart_domicile": [4.01, 0.74, 295],
+      "fautes_match": [38.893, 0.317, 299],
+      "lancers_par_tir_pct": [26.512, 0.485, 299],
+      "lancers_tentes_match": [31.819, 0.547, 299],
+      "part_tirs_3_pct": [39.976, 0.302, 299],
+      "pertes_100_possessions": [17.572, 0.204, 299],
+      "plus_de_15_points_pct": [22.408, 2.415, 299],
+      "points_100_possessions": [110.18, 0.634, 299],
+      "points_match": [154.06, 1.025, 299],
+      "possessions_40min": [69.504, 0.205, 299],
+      "prolongation_pct": [4.348, 1.181, 299],
+      "rebonds_offensifs_pct": [29.704, 0.361, 299],
+      "reussite_2_pct": [53.6, 0.35, 299],
+      "reussite_3_pct": [35.589, 0.42, 299],
+      "reussite_lancers_pct": [77.079, 0.522, 299],
+      "rotation_plus_10min": [8.771, 0.048, 299],
+      "victoire_domicile_pct": [65.424, 2.774, 295],
+      "ecart_type_des_ecarts": [12.653, 0.518, 299]
+     },
+     "2022": {
+      "affluence": [9038.374, 214.631, 313],
+      "ecart_absolu": [10.305, 0.443, 328],
+      "ecart_domicile": [4.46, 0.684, 324],
+      "fautes_match": [41.677, 0.33, 328],
+      "lancers_par_tir_pct": [30.451, 0.506, 328],
+      "lancers_tentes_match": [36.838, 0.583, 328],
+      "part_tirs_3_pct": [41.176, 0.304, 328],
+      "pertes_100_possessions": [17.284, 0.187, 328],
+      "plus_de_15_points_pct": [22.256, 2.3, 328],
+      "points_100_possessions": [113.592, 0.549, 328],
+      "points_match": [161.476, 0.929, 328],
+      "possessions_40min": [70.656, 0.2, 328],
+      "prolongation_pct": [4.878, 1.191, 328],
+      "rebonds_offensifs_pct": [30.595, 0.347, 328],
+      "reussite_2_pct": [54.65, 0.349, 328],
+      "reussite_3_pct": [36.099, 0.368, 328],
+      "reussite_lancers_pct": [78.363, 0.435, 328],
+      "rotation_plus_10min": [8.966, 0.047, 328],
+      "victoire_domicile_pct": [62.654, 2.692, 324],
+      "ecart_type_des_ecarts": [12.287, 0.48, 328]
+     },
+     "2023": {
+      "affluence": [10467.846, 265.206, 306],
+      "ecart_absolu": [10.426, 0.428, 331],
+      "ecart_domicile": [3.976, 0.686, 327],
+      "fautes_match": [39.58, 0.301, 331],
+      "lancers_par_tir_pct": [27.8, 0.438, 331],
+      "lancers_tentes_match": [34.474, 0.516, 331],
+      "part_tirs_3_pct": [40.64, 0.278, 331],
+      "pertes_100_possessions": [17.12, 0.199, 331],
+      "plus_de_15_points_pct": [19.94, 2.199, 331],
+      "points_100_possessions": [113.464, 0.548, 331],
+      "points_match": [163.187, 0.963, 331],
+      "possessions_40min": [71.338, 0.207, 331],
+      "prolongation_pct": [5.438, 1.248, 331],
+      "rebonds_offensifs_pct": [30.696, 0.314, 331],
+      "reussite_2_pct": [54.64, 0.315, 331],
+      "reussite_3_pct": [36.424, 0.382, 331],
+      "reussite_lancers_pct": [77.426, 0.444, 331],
+      "rotation_plus_10min": [8.882, 0.045, 331],
+      "victoire_domicile_pct": [64.526, 2.65, 327],
+      "ecart_type_des_ecarts": [12.403, 0.483, 331]
+     },
+     "2024": {
+      "affluence": [10293.106, 273.948, 322],
+      "ecart_absolu": [10.324, 0.436, 330],
+      "ecart_domicile": [3.466, 0.698, 326],
+      "fautes_match": [40.918, 0.292, 330],
+      "lancers_par_tir_pct": [30.068, 0.452, 330],
+      "lancers_tentes_match": [37.552, 0.524, 330],
+      "part_tirs_3_pct": [41.314, 0.286, 330],
+      "pertes_100_possessions": [16.917, 0.178, 330],
+      "plus_de_15_points_pct": [19.091, 2.167, 330],
+      "points_100_possessions": [115.425, 0.525, 330],
+      "points_match": [167.821, 0.91, 330],
+      "possessions_40min": [72.357, 0.205, 330],
+      "prolongation_pct": [3.636, 1.032, 330],
+      "rebonds_offensifs_pct": [31.675, 0.333, 330],
+      "reussite_2_pct": [55.641, 0.332, 330],
+      "reussite_3_pct": [36.147, 0.386, 330],
+      "reussite_lancers_pct": [77.835, 0.434, 330],
+      "rotation_plus_10min": [8.918, 0.042, 330],
+      "victoire_domicile_pct": [61.963, 2.693, 326],
+      "ecart_type_des_ecarts": [12.572, 0.49, 330]
+     },
+     "2025": {
+      "affluence": [9535.885, 255.753, 390],
+      "ecart_absolu": [10.274, 0.371, 402],
+      "ecart_domicile": [3.464, 0.611, 399],
+      "fautes_match": [41.893, 0.254, 402],
+      "lancers_par_tir_pct": [30.625, 0.388, 402],
+      "lancers_tentes_match": [39.321, 0.497, 402],
+      "part_tirs_3_pct": [41.374, 0.277, 402],
+      "pertes_100_possessions": [16.666, 0.162, 402],
+      "plus_de_15_points_pct": [20.149, 2.003, 402],
+      "points_100_possessions": [115.864, 0.494, 402],
+      "points_match": [171.995, 0.924, 402],
+      "possessions_40min": [73.693, 0.198, 402],
+      "prolongation_pct": [4.229, 1.005, 402],
+      "rebonds_offensifs_pct": [32.004, 0.299, 402],
+      "reussite_2_pct": [55.633, 0.307, 402],
+      "reussite_3_pct": [35.89, 0.334, 402],
+      "reussite_lancers_pct": [78.32, 0.348, 402],
+      "rotation_plus_10min": [9.077, 0.04, 402],
+      "victoire_domicile_pct": [63.659, 2.411, 399],
+      "ecart_type_des_ecarts": [12.209, 0.431, 402]
+     }
+    }
+   },
+   "U": {
+    "total": {
+     "affluence": [3359.057, 50.248, 1831],
+     "ecart_absolu": [11.418, 0.19, 1958],
+     "ecart_domicile": [3.413, 0.311, 1958],
+     "fautes_match": [43.126, 0.135, 1953],
+     "lancers_par_tir_pct": [32.135, 0.208, 1953],
+     "lancers_tentes_match": [39.914, 0.243, 1953],
+     "part_tirs_3_pct": [39.112, 0.125, 1953],
+     "pertes_100_possessions": [18.369, 0.078, 1953],
+     "plus_de_15_points_pct": [26.098, 0.993, 1958],
+     "points_100_possessions": [109.499, 0.235, 1953],
+     "points_match": [163.04, 0.423, 1958],
+     "possessions_40min": [73.929, 0.098, 1953],
+     "prolongation_pct": [5.005, 0.493, 1958],
+     "rebonds_offensifs_pct": [30.289, 0.137, 1953],
+     "reussite_2_pct": [53.536, 0.143, 1953],
+     "reussite_3_pct": [35.178, 0.165, 1953],
+     "reussite_lancers_pct": [74.817, 0.183, 1953],
+     "rotation_plus_10min": [8.782, 0.017, 1957],
+     "victoire_domicile_pct": [60.163, 1.107, 1958],
+     "ecart_type_des_ecarts": [13.759, 0.22, 1958]
+    },
+    "par_saison": {
+     "2015": {
+      "affluence": [3623.679, 126.778, 280],
+      "ecart_absolu": [11.102, 0.477, 304],
+      "ecart_domicile": [3.576, 0.769, 304],
+      "fautes_match": [42.792, 0.346, 303],
+      "lancers_par_tir_pct": [30.395, 0.525, 303],
+      "lancers_tentes_match": [37.33, 0.592, 303],
+      "part_tirs_3_pct": [37.187, 0.3, 303],
+      "pertes_100_possessions": [18.601, 0.2, 303],
+      "plus_de_15_points_pct": [24.013, 2.454, 304],
+      "points_100_possessions": [106.694, 0.573, 303],
+      "points_match": [157.141, 0.937, 304],
+      "possessions_40min": [73.139, 0.239, 303],
+      "prolongation_pct": [4.605, 1.204, 304],
+      "rebonds_offensifs_pct": [29.555, 0.368, 303],
+      "reussite_2_pct": [51.619, 0.338, 303],
+      "reussite_3_pct": [35.064, 0.424, 303],
+      "reussite_lancers_pct": [75.412, 0.496, 303],
+      "rotation_plus_10min": [8.512, 0.044, 303],
+      "victoire_domicile_pct": [59.539, 2.82, 304],
+      "ecart_type_des_ecarts": [13.416, 0.545, 304]
+     },
+     "2016": {
+      "affluence": [4710.957, 211.048, 141],
+      "ecart_absolu": [11.699, 0.659, 146],
+      "ecart_domicile": [3.493, 1.138, 146],
+      "fautes_match": [43.273, 0.514, 143],
+      "lancers_par_tir_pct": [31.702, 0.803, 143],
+      "lancers_tentes_match": [38.951, 0.92, 143],
+      "part_tirs_3_pct": [38.964, 0.431, 143],
+      "pertes_100_possessions": [18.974, 0.29, 143],
+      "plus_de_15_points_pct": [27.397, 3.704, 146],
+      "points_100_possessions": [109.679, 0.817, 143],
+      "points_match": [162.288, 1.531, 146],
+      "possessions_40min": [73.431, 0.372, 143],
+      "prolongation_pct": [6.849, 2.098, 146],
+      "rebonds_offensifs_pct": [31.12, 0.496, 143],
+      "reussite_2_pct": [53.709, 0.54, 143],
+      "reussite_3_pct": [36.08, 0.614, 143],
+      "reussite_lancers_pct": [74.318, 0.715, 143],
+      "rotation_plus_10min": [8.979, 0.057, 146],
+      "victoire_domicile_pct": [62.329, 4.024, 146],
+      "ecart_type_des_ecarts": [13.745, 0.807, 146]
+     },
+     "2017": {
+      "affluence": [3764.638, 140.216, 177],
+      "ecart_absolu": [11.147, 0.594, 184],
+      "ecart_domicile": [4.364, 0.963, 184],
+      "fautes_match": [43.772, 0.452, 184],
+      "lancers_par_tir_pct": [33.584, 0.712, 184],
+      "lancers_tentes_match": [41.25, 0.839, 184],
+      "part_tirs_3_pct": [36.706, 0.377, 184],
+      "pertes_100_possessions": [17.921, 0.259, 184],
+      "plus_de_15_points_pct": [26.087, 3.246, 184],
+      "points_100_possessions": [109.283, 0.717, 184],
+      "points_match": [161.679, 1.419, 184],
+      "possessions_40min": [73.257, 0.325, 184],
+      "prolongation_pct": [5.435, 1.676, 184],
+      "rebonds_offensifs_pct": [30.022, 0.442, 184],
+      "reussite_2_pct": [52.857, 0.418, 184],
+      "reussite_3_pct": [35.097, 0.58, 184],
+      "reussite_lancers_pct": [75.143, 0.624, 184],
+      "rotation_plus_10min": [8.739, 0.053, 184],
+      "victoire_domicile_pct": [59.783, 3.625, 184],
+      "ecart_type_des_ecarts": [13.064, 0.683, 184]
+     },
+     "2018": {
+      "affluence": [4004.503, 173.145, 173],
+      "ecart_absolu": [10.495, 0.555, 186],
+      "ecart_domicile": [4.011, 0.904, 186],
+      "fautes_match": [41.806, 0.443, 186],
+      "lancers_par_tir_pct": [30.754, 0.654, 186],
+      "lancers_tentes_match": [37.844, 0.775, 186],
+      "part_tirs_3_pct": [38.5, 0.441, 186],
+      "pertes_100_possessions": [18.174, 0.252, 186],
+      "plus_de_15_points_pct": [23.656, 3.124, 186],
+      "points_100_possessions": [110.192, 0.818, 186],
+      "points_match": [161.215, 1.365, 186],
+      "possessions_40min": [72.548, 0.307, 186],
+      "prolongation_pct": [6.989, 1.875, 186],
+      "rebonds_offensifs_pct": [30.402, 0.475, 186],
+      "reussite_2_pct": [53.002, 0.483, 186],
+      "reussite_3_pct": [36.486, 0.554, 186],
+      "reussite_lancers_pct": [75.17, 0.561, 186],
+      "rotation_plus_10min": [8.788, 0.054, 186],
+      "victoire_domicile_pct": [61.828, 3.572, 186],
+      "ecart_type_des_ecarts": [12.324, 0.641, 186]
+     },
+     "2019": {
+      "affluence": [3190.832, 151.984, 161],
+      "ecart_absolu": [10.476, 0.547, 168],
+      "ecart_domicile": [3.548, 0.939, 168],
+      "fautes_match": [42.917, 0.432, 168],
+      "lancers_par_tir_pct": [31.903, 0.644, 168],
+      "lancers_tentes_match": [38.923, 0.729, 168],
+      "part_tirs_3_pct": [39.025, 0.382, 168],
+      "pertes_100_possessions": [18.777, 0.256, 168],
+      "plus_de_15_points_pct": [20.833, 3.143, 168],
+      "points_100_possessions": [107.813, 0.888, 168],
+      "points_match": [157.964, 1.386, 168],
+      "possessions_40min": [73.189, 0.305, 168],
+      "prolongation_pct": [1.19, 0.839, 168],
+      "rebonds_offensifs_pct": [30.06, 0.479, 168],
+      "reussite_2_pct": [52.537, 0.52, 168],
+      "reussite_3_pct": [35.245, 0.569, 168],
+      "reussite_lancers_pct": [73.701, 0.603, 168],
+      "rotation_plus_10min": [8.812, 0.056, 168],
+      "victoire_domicile_pct": [63.69, 3.721, 168],
+      "ecart_type_des_ecarts": [12.165, 0.666, 168]
+     },
+     "2021": {
+      "affluence": [2479.59, 172.492, 161],
+      "ecart_absolu": [11.741, 0.584, 189],
+      "ecart_domicile": [4.048, 0.993, 189],
+      "fautes_match": [40.492, 0.387, 189],
+      "lancers_par_tir_pct": [28.983, 0.559, 189],
+      "lancers_tentes_match": [36.175, 0.662, 189],
+      "part_tirs_3_pct": [40.002, 0.4, 189],
+      "pertes_100_possessions": [17.906, 0.268, 189],
+      "plus_de_15_points_pct": [28.042, 3.276, 189],
+      "points_100_possessions": [109.905, 0.774, 189],
+      "points_match": [161.18, 1.295, 189],
+      "possessions_40min": [73.0, 0.266, 189],
+      "prolongation_pct": [3.175, 1.279, 189],
+      "rebonds_offensifs_pct": [30.187, 0.449, 189],
+      "reussite_2_pct": [53.377, 0.464, 189],
+      "reussite_3_pct": [35.53, 0.501, 189],
+      "reussite_lancers_pct": [74.592, 0.625, 189],
+      "rotation_plus_10min": [8.735, 0.057, 189],
+      "victoire_domicile_pct": [61.905, 3.542, 189],
+      "ecart_type_des_ecarts": [13.656, 0.704, 189]
+     },
+     "2022": {
+      "affluence": [2922.497, 142.118, 175],
+      "ecart_absolu": [11.051, 0.588, 195],
+      "ecart_domicile": [3.687, 0.951, 195],
+      "fautes_match": [42.624, 0.396, 194],
+      "lancers_par_tir_pct": [31.636, 0.625, 194],
+      "lancers_tentes_match": [39.464, 0.71, 194],
+      "part_tirs_3_pct": [41.029, 0.401, 194],
+      "pertes_100_possessions": [18.328, 0.234, 194],
+      "plus_de_15_points_pct": [24.103, 3.071, 195],
+      "points_100_possessions": [109.772, 0.714, 194],
+      "points_match": [164.426, 1.2, 195],
+      "possessions_40min": [74.649, 0.286, 194],
+      "prolongation_pct": [2.564, 1.135, 195],
+      "rebonds_offensifs_pct": [29.513, 0.418, 194],
+      "reussite_2_pct": [54.772, 0.478, 194],
+      "reussite_3_pct": [34.84, 0.483, 194],
+      "reussite_lancers_pct": [73.898, 0.609, 194],
+      "rotation_plus_10min": [8.664, 0.057, 195],
+      "victoire_domicile_pct": [62.051, 3.484, 195],
+      "ecart_type_des_ecarts": [13.287, 0.675, 195]
+     },
+     "2023": {
+      "affluence": [3164.099, 141.748, 182],
+      "ecart_absolu": [11.769, 0.637, 195],
+      "ecart_domicile": [1.882, 1.049, 195],
+      "fautes_match": [42.754, 0.394, 195],
+      "lancers_par_tir_pct": [31.736, 0.615, 195],
+      "lancers_tentes_match": [40.246, 0.738, 195],
+      "part_tirs_3_pct": [39.588, 0.371, 195],
+      "pertes_100_possessions": [18.58, 0.249, 195],
+      "plus_de_15_points_pct": [28.205, 3.231, 195],
+      "points_100_possessions": [111.031, 0.743, 195],
+      "points_match": [168.949, 1.411, 195],
+      "possessions_40min": [75.248, 0.291, 195],
+      "prolongation_pct": [8.205, 1.97, 195],
+      "rebonds_offensifs_pct": [30.56, 0.386, 195],
+      "reussite_2_pct": [55.399, 0.431, 195],
+      "reussite_3_pct": [35.416, 0.543, 195],
+      "reussite_lancers_pct": [74.654, 0.559, 195],
+      "rotation_plus_10min": [8.859, 0.055, 195],
+      "victoire_domicile_pct": [53.333, 3.582, 195],
+      "ecart_type_des_ecarts": [14.652, 0.744, 195]
+     },
+     "2024": {
+      "affluence": [2878.471, 151.199, 189],
+      "ecart_absolu": [11.673, 0.655, 196],
+      "ecart_domicile": [3.173, 1.037, 196],
+      "fautes_match": [44.704, 0.408, 196],
+      "lancers_par_tir_pct": [34.281, 0.667, 196],
+      "lancers_tentes_match": [42.796, 0.744, 196],
+      "part_tirs_3_pct": [40.493, 0.385, 196],
+      "pertes_100_possessions": [18.521, 0.23, 196],
+      "plus_de_15_points_pct": [25.51, 3.122, 196],
+      "points_100_possessions": [110.403, 0.692, 196],
+      "points_match": [166.51, 1.317, 196],
+      "possessions_40min": [74.728, 0.322, 196],
+      "prolongation_pct": [6.633, 1.782, 196],
+      "rebonds_offensifs_pct": [30.812, 0.447, 196],
+      "reussite_2_pct": [54.683, 0.453, 196],
+      "reussite_3_pct": [34.026, 0.487, 196],
+      "reussite_lancers_pct": [75.716, 0.524, 196],
+      "rotation_plus_10min": [8.985, 0.05, 196],
+      "victoire_domicile_pct": [60.204, 3.505, 196],
+      "ecart_type_des_ecarts": [14.52, 0.735, 196]
+     },
+     "2025": {
+      "affluence": [2959.203, 142.807, 192],
+      "ecart_absolu": [13.097, 0.71, 195],
+      "ecart_domicile": [2.4, 1.166, 195],
+      "fautes_match": [46.205, 0.417, 195],
+      "lancers_par_tir_pct": [37.102, 0.672, 195],
+      "lancers_tentes_match": [47.051, 0.783, 195],
+      "part_tirs_3_pct": [40.503, 0.366, 195],
+      "pertes_100_possessions": [17.947, 0.238, 195],
+      "plus_de_15_points_pct": [33.846, 3.397, 195],
+      "points_100_possessions": [111.613, 0.724, 195],
+      "points_match": [171.221, 1.408, 195],
+      "possessions_40min": [76.177, 0.327, 195],
+      "prolongation_pct": [4.615, 1.506, 195],
+      "rebonds_offensifs_pct": [31.24, 0.395, 195],
+      "reussite_2_pct": [54.307, 0.418, 195],
+      "reussite_3_pct": [34.374, 0.498, 195],
+      "reussite_lancers_pct": [74.963, 0.5, 195],
+      "rotation_plus_10min": [8.949, 0.054, 195],
+      "victoire_domicile_pct": [58.462, 3.538, 195],
+      "ecart_type_des_ecarts": [16.279, 0.826, 195]
+     }
+    }
+   },
+   "difference_E_moins_U": {
+    "affluence": {
+     "E": 8750.197,
+     "U": 3359.057,
+     "difference": 5391.14,
+     "z": 57.1
+    },
+    "ecart_absolu": {
+     "E": 10.556,
+     "U": 11.418,
+     "difference": -0.862,
+     "z": -3.6
+    },
+    "ecart_domicile": {
+     "E": 3.856,
+     "U": 3.413,
+     "difference": 0.443,
+     "z": 1.1
+    },
+    "fautes_match": {
+     "E": 41.082,
+     "U": 43.126,
+     "difference": -2.044,
+     "z": -12.0
+    },
+    "lancers_par_tir_pct": {
+     "E": 29.453,
+     "U": 32.135,
+     "difference": -2.682,
+     "z": -10.2
+    },
+    "lancers_tentes_match": {
+     "E": 36.252,
+     "U": 39.914,
+     "difference": -3.662,
+     "z": -11.9
+    },
+    "part_tirs_3_pct": {
+     "E": 39.599,
+     "U": 39.112,
+     "difference": 0.487,
+     "z": 3.0
+    },
+    "pertes_100_possessions": {
+     "E": 17.272,
+     "U": 18.369,
+     "difference": -1.097,
+     "z": -10.9
+    },
+    "plus_de_15_points_pct": {
+     "E": 21.676,
+     "U": 26.098,
+     "difference": -4.422,
+     "z": -3.5
+    },
+    "points_100_possessions": {
+     "E": 112.75,
+     "U": 109.499,
+     "difference": 3.251,
+     "z": 10.6
+    },
+    "points_match": {
+     "E": 162.126,
+     "U": 163.04,
+     "difference": -0.914,
+     "z": -1.7
+    },
+    "possessions_40min": {
+     "E": 71.436,
+     "U": 73.929,
+     "difference": -2.493,
+     "z": -20.5
+    },
+    "prolongation_pct": {
+     "E": 4.544,
+     "U": 5.005,
+     "difference": -0.461,
+     "z": -0.7
+    },
+    "rebonds_offensifs_pct": {
+     "E": 30.753,
+     "U": 30.289,
+     "difference": 0.464,
+     "z": 2.6
+    },
+    "reussite_2_pct": {
+     "E": 53.915,
+     "U": 53.536,
+     "difference": 0.379,
+     "z": 2.1
+    },
+    "reussite_3_pct": {
+     "E": 36.413,
+     "U": 35.178,
+     "difference": 1.235,
+     "z": 5.9
+    },
+    "reussite_lancers_pct": {
+     "E": 77.053,
+     "U": 74.817,
+     "difference": 2.236,
+     "z": 9.4
+    },
+    "rotation_plus_10min": {
+     "E": 8.904,
+     "U": 8.782,
+     "difference": 0.122,
+     "z": 5.4
+    },
+    "victoire_domicile_pct": {
+     "E": 63.42,
+     "U": 60.163,
+     "difference": 3.257,
+     "z": 2.3
+    },
+    "ecart_type_des_ecarts": {
+     "E": 12.606,
+     "U": 13.759,
+     "difference": -1.153,
+     "z": -4.2
+    }
+   }
+  },
+  "regularite_joueurs": {
+   "E": {
+    "total": {
+     "ecart_type_minutes": [5.764, 0.029, 2089],
+     "ecart_type_points": [4.858, 0.027, 2089],
+     "minutes_moyennes": [19.588, 0.115, 2089],
+     "points_moyens": [7.876, 0.078, 2089],
+     "variation_minutes_pct": [32.279, 0.288, 2089],
+     "variation_points_pct": [69.786, 0.504, 2089]
+    },
+    "par_saison": {
+     "2015": {
+      "ecart_type_minutes": [5.681, 0.091, 217],
+      "ecart_type_points": [4.737, 0.079, 217],
+      "minutes_moyennes": [20.403, 0.356, 217],
+      "points_moyens": [7.762, 0.216, 217],
+      "variation_minutes_pct": [30.37, 0.834, 217],
+      "variation_points_pct": [67.672, 1.39, 217]
+     },
+     "2016": {
+      "ecart_type_minutes": [6.077, 0.11, 178],
+      "ecart_type_points": [4.94, 0.085, 178],
+      "minutes_moyennes": [19.989, 0.405, 178],
+      "points_moyens": [7.859, 0.258, 178],
+      "variation_minutes_pct": [33.461, 1.054, 178],
+      "variation_points_pct": [71.292, 1.849, 178]
+     },
+     "2017": {
+      "ecart_type_minutes": [5.733, 0.088, 185],
+      "ecart_type_points": [4.82, 0.09, 185],
+      "minutes_moyennes": [19.611, 0.367, 185],
+      "points_moyens": [7.877, 0.251, 185],
+      "variation_minutes_pct": [31.936, 0.94, 185],
+      "variation_points_pct": [68.849, 1.675, 185]
+     },
+     "2018": {
+      "ecart_type_minutes": [5.663, 0.084, 183],
+      "ecart_type_points": [4.842, 0.078, 183],
+      "minutes_moyennes": [19.583, 0.384, 183],
+      "points_moyens": [7.95, 0.247, 183],
+      "variation_minutes_pct": [31.753, 0.935, 183],
+      "variation_points_pct": [68.578, 1.778, 183]
+     },
+     "2019": {
+      "ecart_type_minutes": [5.932, 0.096, 218],
+      "ecart_type_points": [4.862, 0.088, 218],
+      "minutes_moyennes": [19.117, 0.346, 218],
+      "points_moyens": [7.621, 0.24, 218],
+      "variation_minutes_pct": [33.828, 0.912, 218],
+      "variation_points_pct": [71.671, 1.503, 218]
+     },
+     "2021": {
+      "ecart_type_minutes": [5.904, 0.084, 210],
+      "ecart_type_points": [4.821, 0.089, 210],
+      "minutes_moyennes": [19.808, 0.378, 210],
+      "points_moyens": [7.607, 0.238, 210],
+      "variation_minutes_pct": [32.929, 0.931, 210],
+      "variation_points_pct": [71.823, 1.652, 210]
+     },
+     "2022": {
+      "ecart_type_minutes": [5.678, 0.087, 215],
+      "ecart_type_points": [4.879, 0.085, 215],
+      "minutes_moyennes": [19.545, 0.351, 215],
+      "points_moyens": [7.878, 0.232, 215],
+      "variation_minutes_pct": [31.666, 0.858, 215],
+      "variation_points_pct": [69.15, 1.481, 215]
+     },
+     "2023": {
+      "ecart_type_minutes": [5.859, 0.094, 215],
+      "ecart_type_points": [4.829, 0.092, 215],
+      "minutes_moyennes": [19.411, 0.366, 215],
+      "points_moyens": [7.852, 0.251, 215],
+      "variation_minutes_pct": [33.115, 0.917, 215],
+      "variation_points_pct": [69.81, 1.546, 215]
+     },
+     "2024": {
+      "ecart_type_minutes": [5.656, 0.085, 215],
+      "ecart_type_points": [4.895, 0.084, 215],
+      "minutes_moyennes": [19.436, 0.358, 215],
+      "points_moyens": [8.107, 0.264, 215],
+      "variation_minutes_pct": [32.088, 0.896, 215],
+      "variation_points_pct": [69.576, 1.676, 215]
+     },
+     "2025": {
+      "ecart_type_minutes": [5.536, 0.085, 253],
+      "ecart_type_points": [4.948, 0.082, 253],
+      "minutes_moyennes": [19.134, 0.323, 253],
+      "points_moyens": [8.197, 0.246, 253],
+      "variation_minutes_pct": [31.815, 0.857, 253],
+      "variation_points_pct": [69.479, 1.476, 253]
+     }
+    }
+   },
+   "U": {
+    "total": {
+     "ecart_type_minutes": [5.438, 0.032, 2033],
+     "ecart_type_points": [4.835, 0.031, 2033],
+     "minutes_moyennes": [20.934, 0.116, 2033],
+     "points_moyens": [8.561, 0.083, 2033],
+     "variation_minutes_pct": [28.308, 0.273, 2033],
+     "variation_points_pct": [64.13, 0.524, 2033]
+    },
+    "par_saison": {
+     "2015": {
+      "ecart_type_minutes": [5.487, 0.087, 290],
+      "ecart_type_points": [4.79, 0.081, 290],
+      "minutes_moyennes": [21.595, 0.337, 290],
+      "points_moyens": [8.487, 0.22, 290],
+      "variation_minutes_pct": [28.0, 0.745, 290],
+      "variation_points_pct": [64.828, 1.505, 290]
+     },
+     "2016": {
+      "ecart_type_minutes": [5.403, 0.115, 154],
+      "ecart_type_points": [4.796, 0.112, 154],
+      "minutes_moyennes": [20.371, 0.422, 154],
+      "points_moyens": [8.322, 0.304, 154],
+      "variation_minutes_pct": [28.585, 0.914, 154],
+      "variation_points_pct": [64.119, 1.549, 154]
+     },
+     "2017": {
+      "ecart_type_minutes": [5.699, 0.105, 206],
+      "ecart_type_points": [4.872, 0.102, 206],
+      "minutes_moyennes": [20.653, 0.361, 206],
+      "points_moyens": [8.358, 0.256, 206],
+      "variation_minutes_pct": [30.144, 0.919, 206],
+      "variation_points_pct": [66.073, 1.687, 206]
+     },
+     "2018": {
+      "ecart_type_minutes": [5.554, 0.111, 192],
+      "ecart_type_points": [4.879, 0.098, 192],
+      "minutes_moyennes": [21.025, 0.378, 192],
+      "points_moyens": [8.607, 0.256, 192],
+      "variation_minutes_pct": [28.808, 0.903, 192],
+      "variation_points_pct": [63.89, 1.668, 192]
+     },
+     "2019": {
+      "ecart_type_minutes": [5.395, 0.105, 203],
+      "ecart_type_points": [4.75, 0.1, 203],
+      "minutes_moyennes": [20.824, 0.346, 203],
+      "points_moyens": [8.244, 0.242, 203],
+      "variation_minutes_pct": [28.015, 0.882, 203],
+      "variation_points_pct": [64.434, 1.562, 203]
+     },
+     "2021": {
+      "ecart_type_minutes": [5.684, 0.099, 200],
+      "ecart_type_points": [4.837, 0.096, 200],
+      "minutes_moyennes": [20.962, 0.379, 200],
+      "points_moyens": [8.465, 0.267, 200],
+      "variation_minutes_pct": [29.792, 0.916, 200],
+      "variation_points_pct": [65.204, 1.703, 200]
+     },
+     "2022": {
+      "ecart_type_minutes": [5.349, 0.096, 194],
+      "ecart_type_points": [4.867, 0.098, 194],
+      "minutes_moyennes": [21.127, 0.408, 194],
+      "points_moyens": [8.775, 0.287, 194],
+      "variation_minutes_pct": [28.083, 0.919, 194],
+      "variation_points_pct": [64.48, 1.954, 194]
+     },
+     "2023": {
+      "ecart_type_minutes": [5.487, 0.11, 202],
+      "ecart_type_points": [4.843, 0.097, 202],
+      "minutes_moyennes": [20.628, 0.364, 202],
+      "points_moyens": [8.565, 0.27, 202],
+      "variation_minutes_pct": [28.807, 0.89, 202],
+      "variation_points_pct": [64.54, 1.67, 202]
+     },
+     "2024": {
+      "ecart_type_minutes": [5.157, 0.092, 197],
+      "ecart_type_points": [4.838, 0.097, 197],
+      "minutes_moyennes": [20.98, 0.329, 197],
+      "points_moyens": [8.848, 0.255, 197],
+      "variation_minutes_pct": [26.088, 0.681, 197],
+      "variation_points_pct": [60.863, 1.486, 197]
+     },
+     "2025": {
+      "ecart_type_minutes": [5.122, 0.091, 195],
+      "ecart_type_points": [4.89, 0.098, 195],
+      "minutes_moyennes": [20.767, 0.351, 195],
+      "points_moyens": [8.95, 0.286, 195],
+      "variation_minutes_pct": [26.848, 0.843, 195],
+      "variation_points_pct": [62.394, 1.664, 195]
+     }
+    }
+   },
+   "difference_E_moins_U": {
+    "ecart_type_minutes": {
+     "E": 5.764,
+     "U": 5.438,
+     "difference": 0.326,
+     "z": 7.5
+    },
+    "ecart_type_points": {
+     "E": 4.858,
+     "U": 4.835,
+     "difference": 0.023,
+     "z": 0.6
+    },
+    "minutes_moyennes": {
+     "E": 19.588,
+     "U": 20.934,
+     "difference": -1.346,
+     "z": -8.2
+    },
+    "points_moyens": {
+     "E": 7.876,
+     "U": 8.561,
+     "difference": -0.685,
+     "z": -6.0
+    },
+    "variation_minutes_pct": {
+     "E": 32.279,
+     "U": 28.308,
+     "difference": 3.971,
+     "z": 10.0
+    },
+    "variation_points_pct": {
+     "E": 69.786,
+     "U": 64.13,
+     "difference": 5.656,
+     "z": 7.8
+    }
+   }
+  },
+  "calendrier": {
+   "E": {
+    "jours_entre_deux_matchs": [5.939, 0.042, 5760],
+    "jours_mediane": 6.0,
+    "moins_de_3_jours_pct": [18.507, 0.512, 5760],
+    "moins_de_3_jours_pct_par_saison": {
+     "2015": 2.941,
+     "2016": 18.327,
+     "2017": 19.841,
+     "2018": 19.048,
+     "2019": 17.284,
+     "2021": 22.069,
+     "2022": 18.809,
+     "2023": 21.584,
+     "2024": 20.405,
+     "2025": 20.663
+    },
+    "resultat_domicile_selon_enchainement": {
+     "aucun_n_enchaine": {
+      "victoire_domicile_pct": [63.733, 1.014, 2250],
+      "ecart_domicile": [3.957, 0.267, 2250]
+     },
+     "domicile_seul_enchaine": {
+      "victoire_domicile_pct": [63.855, 5.305, 83],
+      "ecart_domicile": [4.181, 1.219, 83]
+     },
+     "exterieur_seul_enchaine": {
+      "victoire_domicile_pct": [64.0, 5.58, 75],
+      "ecart_domicile": [3.467, 1.466, 75]
+     },
+     "les_deux_enchainent": {
+      "victoire_domicile_pct": [61.098, 2.335, 437],
+      "ecart_domicile": [3.3, 0.606, 437]
+     }
+    }
+   },
+   "U": {
+    "jours_entre_deux_matchs": [8.832, 0.086, 3680],
+    "jours_mediane": 7.0,
+    "moins_de_3_jours_pct": [0.245, 0.081, 3680],
+    "moins_de_3_jours_pct_par_saison": {
+     "2015": 0.0,
+     "2016": 0.0,
+     "2017": 0.0,
+     "2018": 0.0,
+     "2019": 0.0,
+     "2021": 1.676,
+     "2022": 0.0,
+     "2023": 0.0,
+     "2024": 0.806,
+     "2025": 0.0
+    },
+    "resultat_domicile_selon_enchainement": {
+     "aucun_n_enchaine": {
+      "victoire_domicile_pct": [60.427, 1.144, 1827],
+      "ecart_domicile": [3.5, 0.323, 1827]
+     },
+     "domicile_seul_enchaine": {
+      "victoire_domicile_pct": [0.0, null, 1],
+      "ecart_domicile": [-1.0, null, 1]
+     },
+     "exterieur_seul_enchaine": {
+      "victoire_domicile_pct": [100.0, 0.0, 4],
+      "ecart_domicile": [12.0, 4.983, 4]
+     },
+     "les_deux_enchainent": {
+      "victoire_domicile_pct": [50.0, 50.0, 2],
+      "ecart_domicile": [2.0, 12.0, 2]
+     }
+    }
+   }
+  },
+  "au_fil_de_la_saison": {
+   "E": {
+    "debut": {
+     "matchs": 928,
+     "victoire_domicile_pct": [63.685, 1.58, 928],
+     "ecart_domicile": [3.852, 0.416, 928],
+     "ecart_type_des_ecarts": [12.664, 0.294, 928],
+     "plus_de_15_points_pct": [21.767, 1.355, 928],
+     "algo_actuel": {
+      "log_loss": [0.613, 0.013, 522],
+      "vainqueurs_trouves_pct": [65.709, 2.08],
+      "domicile_annonce_pct": 60.919,
+      "domicile_reel_pct": 65.134
+     }
+    },
+    "milieu": {
+     "matchs": 927,
+     "victoire_domicile_pct": [63.215, 1.585, 927],
+     "ecart_domicile": [3.854, 0.42, 927],
+     "ecart_type_des_ecarts": [12.798, 0.297, 927],
+     "plus_de_15_points_pct": [21.359, 1.347, 927],
+     "algo_actuel": {
+      "log_loss": [0.629, 0.015, 526],
+      "vainqueurs_trouves_pct": [62.738, 2.11],
+      "domicile_annonce_pct": 59.641,
+      "domicile_reel_pct": 61.407
+     }
+    },
+    "fin": {
+     "matchs": 925,
+     "victoire_domicile_pct": [64.0, 1.579, 925],
+     "ecart_domicile": [3.899, 0.411, 925],
+     "ecart_type_des_ecarts": [12.511, 0.291, 925],
+     "plus_de_15_points_pct": [22.703, 1.378, 925],
+     "algo_actuel": {
+      "log_loss": [0.593, 0.015, 524],
+      "vainqueurs_trouves_pct": [68.893, 2.024],
+      "domicile_annonce_pct": 60.828,
+      "domicile_reel_pct": 64.695
+     }
+    },
+    "finales": {
+     "matchs": 191,
+     "victoire_domicile_pct": [59.615, 3.941, 156],
+     "ecart_domicile": [3.628, 0.957, 156],
+     "ecart_type_des_ecarts": [11.891, 0.61, 191],
+     "plus_de_15_points_pct": [17.801, 2.775, 191],
+     "algo_actuel": {
+      "log_loss": [0.645, 0.027, 114],
+      "vainqueurs_trouves_pct": [64.035, 4.514],
+      "domicile_annonce_pct": 61.069,
+      "domicile_reel_pct": 59.649
+     }
+    },
+    "ensemble": {
+     "algo_actuel": {
+      "log_loss": [0.614, 0.008, 1686],
+      "vainqueurs_trouves_pct": [65.658, 1.157],
+      "domicile_annonce_pct": 60.502,
+      "domicile_reel_pct": 63.464
+     }
+    }
+   },
+   "U": {
+    "debut": {
+     "matchs": 601,
+     "victoire_domicile_pct": [58.902, 2.009, 601],
+     "ecart_domicile": [2.817, 0.56, 601],
+     "ecart_type_des_ecarts": [13.72, 0.396, 601],
+     "plus_de_15_points_pct": [25.291, 1.775, 601],
+     "algo_actuel": {
+      "log_loss": [0.633, 0.022, 290],
+      "vainqueurs_trouves_pct": [63.793, 2.827],
+      "domicile_annonce_pct": 60.147,
+      "domicile_reel_pct": 56.552
+     }
+    },
+    "milieu": {
+     "matchs": 601,
+     "victoire_domicile_pct": [58.07, 2.014, 601],
+     "ecart_domicile": [3.146, 0.559, 601],
+     "ecart_type_des_ecarts": [13.708, 0.396, 601],
+     "plus_de_15_points_pct": [25.79, 1.786, 601],
+     "algo_actuel": {
+      "log_loss": [0.606, 0.025, 298],
+      "vainqueurs_trouves_pct": [67.45, 2.719],
+      "domicile_annonce_pct": 60.841,
+      "domicile_reel_pct": 58.054
+     }
+    },
+    "fin": {
+     "matchs": 600,
+     "victoire_domicile_pct": [62.333, 1.98, 600],
+     "ecart_domicile": [3.958, 0.584, 600],
+     "ecart_type_des_ecarts": [14.313, 0.414, 600],
+     "plus_de_15_points_pct": [28.5, 1.844, 600],
+     "algo_actuel": {
+      "log_loss": [0.586, 0.024, 298],
+      "vainqueurs_trouves_pct": [66.107, 2.747],
+      "domicile_annonce_pct": 59.309,
+      "domicile_reel_pct": 60.738
+     }
+    },
+    "finales": {
+     "matchs": 156,
+     "victoire_domicile_pct": [64.744, 3.838, 156],
+     "ecart_domicile": [4.641, 0.94, 156],
+     "ecart_type_des_ecarts": [11.747, 0.667, 156],
+     "plus_de_15_points_pct": [21.154, 3.28, 156],
+     "algo_actuel": {
+      "log_loss": [0.623, 0.054, 76],
+      "vainqueurs_trouves_pct": [65.789, 5.478],
+      "domicile_annonce_pct": 69.19,
+      "domicile_reel_pct": 65.789
+     }
+    },
+    "ensemble": {
+     "algo_actuel": {
+      "log_loss": [0.609, 0.013, 962],
+      "vainqueurs_trouves_pct": [65.8, 1.53],
+      "domicile_annonce_pct": 60.817,
+      "domicile_reel_pct": 59.044
+     }
+    }
+   }
+  },
+  "passages": {
+   "E": {
+    "clubs_saisons": 182,
+    "clubs_arrivants_pct": 16.5,
+    "clubs_venus_de_l_autre_competition_pct": 15.4,
+    "joueurs_saisons": 2902,
+    "joueurs_arrivants_pct": 42.0,
+    "joueurs_venus_de_l_autre_competition_pct": 14.0,
+    "algo_actuel_avec_un_club_arrivant": {
+     "log_loss": [0.667, 0.018, 314],
+     "vainqueurs_trouves_pct": [59.554, 2.774],
+     "domicile_annonce_pct": 60.503,
+     "domicile_reel_pct": 60.51
+    },
+    "algo_actuel_sans_club_arrivant": {
+     "log_loss": [0.601, 0.009, 1372],
+     "vainqueurs_trouves_pct": [67.055, 1.269],
+     "domicile_annonce_pct": 60.502,
+     "domicile_reel_pct": 64.14
+    }
+   },
+   "U": {
+    "clubs_saisons": 236,
+    "clubs_arrivants_pct": 33.9,
+    "clubs_venus_de_l_autre_competition_pct": 8.1,
+    "joueurs_saisons": 3490,
+    "joueurs_arrivants_pct": 66.4,
+    "joueurs_venus_de_l_autre_competition_pct": 9.2,
+    "algo_actuel_avec_un_club_arrivant": {
+     "log_loss": [0.602, 0.021, 398],
+     "vainqueurs_trouves_pct": [66.08, 2.376],
+     "domicile_annonce_pct": 60.856,
+     "domicile_reel_pct": 58.291
+    },
+    "algo_actuel_sans_club_arrivant": {
+     "log_loss": [0.614, 0.017, 564],
+     "vainqueurs_trouves_pct": [65.603, 2.002],
+     "domicile_annonce_pct": 60.789,
+     "domicile_reel_pct": 59.574
+    }
+   }
+  }
+ },
+ "etude": {
+  "modele_equipe": {
+   "commun": {
+    "demi_vie": 24,
+    "reduction": 0.5,
+    "poids_moyenne": 5,
+    "avantage": 0.02,
+    "pente": 1.2
+   },
+   "par_competition": {
+    "E": {
+     "competition": "EuroLeague",
+     "separe": {
+      "demi_vie": 16,
+      "reduction": 0.75,
+      "poids_moyenne": 2,
+      "avantage": 0.03,
+      "pente": 1.1
+     },
+     "identique_au_commun": false,
+     "validation": {
+      "n": 1276,
+      "gain": 0.00176,
+      "erreur_type": 0.00251,
+      "log_loss_commun": 0.58958,
+      "log_loss_separe": 0.58782
+     },
+     "juge": {
+      "n": 2014,
+      "gain": -0.00138,
+      "erreur_type": 0.00204,
+      "log_loss_commun": 0.61989,
+      "log_loss_separe": 0.62127
+     },
+     "pour_information": {
+      "2020-21_seule": {
+       "n": 328,
+       "gain": -0.01304,
+       "erreur_type": 0.0053
+      },
+      "2021-22_a_2025-26": {
+       "n": 1686,
+       "gain": 0.00089,
+       "erreur_type": 0.00221
+      }
+     },
+     "retenu": false,
+     "raison": "gain inférieur à 0.001"
+    },
+    "U": {
+     "competition": "EuroCup",
+     "separe": {
+      "demi_vie": 24,
+      "reduction": 0.5,
+      "poids_moyenne": 5,
+      "avantage": 0.02,
+      "pente": 1.2
+     },
+     "identique_au_commun": true,
+     "validation": {
+      "n": 966,
+      "gain": 0.0,
+      "erreur_type": 0.0,
+      "log_loss_commun": 0.61161,
+      "log_loss_separe": 0.61161
+     },
+     "juge": {
+      "n": 1145,
+      "gain": 0.0,
+      "erreur_type": 0.0,
+      "log_loss_commun": 0.60783,
+      "log_loss_separe": 0.60783
+     },
+     "pour_information": {
+      "2020-21_seule": {
+       "n": 183,
+       "gain": 0.0,
+       "erreur_type": 0.0
+      },
+      "2021-22_a_2025-26": {
+       "n": 962,
+       "gain": 0.0,
+       "erreur_type": 0.0
+      }
+     },
+     "retenu": false,
+     "raison": "identique : la validation de cette compétition choisit les réglages communs"
+    }
+   }
+  },
+  "modele_joueurs": {
+   "minutes": {
+    "commun": {
+     "demi_vie": 5,
+     "poids_minutes": 20,
+     "adversaire": false
+    },
+    "utilise_par_le_site": true,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 5,
+       "poids_minutes": 20,
+       "adversaire": false
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 4.8606,
+       "eam_separe": 4.8606,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 4.705,
+       "eam_separe": 4.705,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 5,
+       "poids_minutes": 20,
+       "adversaire": false
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 4.9386,
+       "eam_separe": 4.9386,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 4.7432,
+       "eam_separe": 4.7432,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     }
+    }
+   },
+   "points": {
+    "commun": {
+     "demi_vie": 10,
+     "poids_minutes": 20,
+     "adversaire": false
+    },
+    "utilise_par_le_site": false,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 10,
+       "poids_minutes": 20,
+       "adversaire": false
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 3.9751,
+       "eam_separe": 3.9751,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 3.9819,
+       "eam_separe": 3.9819,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 5,
+       "poids_minutes": 60,
+       "adversaire": true
+      },
+      "identique_au_commun": false,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 4.0454,
+       "eam_separe": 4.037,
+       "gain_pct": 0.206,
+       "erreur_type_pct": 0.116
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 4.0849,
+       "eam_separe": 4.0944,
+       "gain_pct": -0.234,
+       "erreur_type_pct": 0.109
+      },
+      "retenu": false,
+      "raison": "gain inférieur à 0.001"
+     }
+    }
+   },
+   "t2_reussis": {
+    "commun": {
+     "demi_vie": 10,
+     "poids_minutes": 20,
+     "adversaire": true
+    },
+    "utilise_par_le_site": false,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 10,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 1.2004,
+       "eam_separe": 1.2004,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 1.1914,
+       "eam_separe": 1.1914,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 10,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 1.2343,
+       "eam_separe": 1.2343,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 1.2335,
+       "eam_separe": 1.2335,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     }
+    }
+   },
+   "t2_tentes": {
+    "commun": {
+     "demi_vie": 5,
+     "poids_minutes": 20,
+     "adversaire": true
+    },
+    "utilise_par_le_site": false,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 5,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 1.7215,
+       "eam_separe": 1.7215,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 1.6662,
+       "eam_separe": 1.6662,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 5,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 1.7725,
+       "eam_separe": 1.7725,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 1.7535,
+       "eam_separe": 1.7535,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     }
+    }
+   },
+   "t3_reussis": {
+    "commun": {
+     "demi_vie": 40,
+     "poids_minutes": 20,
+     "adversaire": true
+    },
+    "utilise_par_le_site": false,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 40,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 0.7007,
+       "eam_separe": 0.7007,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 0.7231,
+       "eam_separe": 0.7231,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 40,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 0.7116,
+       "eam_separe": 0.7116,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 0.737,
+       "eam_separe": 0.737,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     }
+    }
+   },
+   "t3_tentes": {
+    "commun": {
+     "demi_vie": 20,
+     "poids_minutes": 20,
+     "adversaire": true
+    },
+    "utilise_par_le_site": false,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 20,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 1.1687,
+       "eam_separe": 1.1687,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 1.2131,
+       "eam_separe": 1.2131,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 40,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": false,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 1.2183,
+       "eam_separe": 1.2179,
+       "gain_pct": 0.032,
+       "erreur_type_pct": 0.033
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 1.268,
+       "eam_separe": 1.2681,
+       "gain_pct": -0.007,
+       "erreur_type_pct": 0.036
+      },
+      "retenu": false,
+      "raison": "gain inférieur à 0.001"
+     }
+    }
+   },
+   "lf_reussis": {
+    "commun": {
+     "demi_vie": 20,
+     "poids_minutes": 20,
+     "adversaire": true
+    },
+    "utilise_par_le_site": false,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 10,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": false,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 1.2264,
+       "eam_separe": 1.2262,
+       "gain_pct": 0.01,
+       "erreur_type_pct": 0.055
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 1.197,
+       "eam_separe": 1.1964,
+       "gain_pct": 0.051,
+       "erreur_type_pct": 0.046
+      },
+      "retenu": false,
+      "raison": "gain inférieur à 0.001"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 40,
+       "poids_minutes": 60,
+       "adversaire": true
+      },
+      "identique_au_commun": false,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 1.289,
+       "eam_separe": 1.2881,
+       "gain_pct": 0.074,
+       "erreur_type_pct": 0.093
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 1.318,
+       "eam_separe": 1.3186,
+       "gain_pct": -0.045,
+       "erreur_type_pct": 0.09
+      },
+      "retenu": false,
+      "raison": "gain inférieur à 0.001"
+     }
+    }
+   },
+   "lf_tentes": {
+    "commun": {
+     "demi_vie": 20,
+     "poids_minutes": 20,
+     "adversaire": true
+    },
+    "utilise_par_le_site": false,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 20,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 1.4993,
+       "eam_separe": 1.4993,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 1.4547,
+       "eam_separe": 1.4547,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 20,
+       "poids_minutes": 60,
+       "adversaire": true
+      },
+      "identique_au_commun": false,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 1.5974,
+       "eam_separe": 1.5949,
+       "gain_pct": 0.158,
+       "erreur_type_pct": 0.094
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 1.6461,
+       "eam_separe": 1.6466,
+       "gain_pct": -0.028,
+       "erreur_type_pct": 0.082
+      },
+      "retenu": false,
+      "raison": "gain inférieur à 0.001"
+     }
+    }
+   },
+   "rebonds_off": {
+    "commun": {
+     "demi_vie": 20,
+     "poids_minutes": 20,
+     "adversaire": false
+    },
+    "utilise_par_le_site": false,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 20,
+       "poids_minutes": 20,
+       "adversaire": false
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 0.7434,
+       "eam_separe": 0.7434,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 0.7487,
+       "eam_separe": 0.7487,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 40,
+       "poids_minutes": 20,
+       "adversaire": false
+      },
+      "identique_au_commun": false,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 0.7762,
+       "eam_separe": 0.7759,
+       "gain_pct": 0.046,
+       "erreur_type_pct": 0.02
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 0.7981,
+       "eam_separe": 0.7976,
+       "gain_pct": 0.066,
+       "erreur_type_pct": 0.018
+      },
+      "retenu": false,
+      "raison": "gain inférieur à 0.001"
+     }
+    }
+   },
+   "rebonds_def": {
+    "commun": {
+     "demi_vie": 10,
+     "poids_minutes": 60,
+     "adversaire": true
+    },
+    "utilise_par_le_site": true,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 10,
+       "poids_minutes": 60,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 1.2662,
+       "eam_separe": 1.2662,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 1.2438,
+       "eam_separe": 1.2438,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 40,
+       "poids_minutes": 60,
+       "adversaire": true
+      },
+      "identique_au_commun": false,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 1.326,
+       "eam_separe": 1.3245,
+       "gain_pct": 0.11,
+       "erreur_type_pct": 0.059
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 1.3276,
+       "eam_separe": 1.3267,
+       "gain_pct": 0.069,
+       "erreur_type_pct": 0.057
+      },
+      "retenu": false,
+      "raison": "gain inférieur à 0.001"
+     }
+    }
+   },
+   "rebonds": {
+    "commun": {
+     "demi_vie": 10,
+     "poids_minutes": 20,
+     "adversaire": true
+    },
+    "utilise_par_le_site": true,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 10,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 1.5745,
+       "eam_separe": 1.5745,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 1.5505,
+       "eam_separe": 1.5505,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 20,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": false,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 1.6453,
+       "eam_separe": 1.6449,
+       "gain_pct": 0.023,
+       "erreur_type_pct": 0.04
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 1.6599,
+       "eam_separe": 1.66,
+       "gain_pct": -0.002,
+       "erreur_type_pct": 0.039
+      },
+      "retenu": false,
+      "raison": "gain inférieur à 0.001"
+     }
+    }
+   },
+   "passes": {
+    "commun": {
+     "demi_vie": 40,
+     "poids_minutes": 20,
+     "adversaire": true
+    },
+    "utilise_par_le_site": false,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 40,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 1.0898,
+       "eam_separe": 1.0898,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 1.086,
+       "eam_separe": 1.086,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 40,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 1.1281,
+       "eam_separe": 1.1281,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 1.1325,
+       "eam_separe": 1.1325,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     }
+    }
+   },
+   "interceptions": {
+    "commun": {
+     "demi_vie": 20,
+     "poids_minutes": 60,
+     "adversaire": true
+    },
+    "utilise_par_le_site": false,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 20,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": false,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 0.6371,
+       "eam_separe": 0.6367,
+       "gain_pct": 0.063,
+       "erreur_type_pct": 0.041
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 0.6424,
+       "eam_separe": 0.6422,
+       "gain_pct": 0.033,
+       "erreur_type_pct": 0.028
+      },
+      "retenu": false,
+      "raison": "gain inférieur à 0.001"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 10,
+       "poids_minutes": 150,
+       "adversaire": true
+      },
+      "identique_au_commun": false,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 0.6777,
+       "eam_separe": 0.6763,
+       "gain_pct": 0.208,
+       "erreur_type_pct": 0.092
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 0.6913,
+       "eam_separe": 0.6897,
+       "gain_pct": 0.227,
+       "erreur_type_pct": 0.084
+      },
+      "retenu": false,
+      "raison": "gain inférieur à 3 erreurs types"
+     }
+    }
+   },
+   "pertes": {
+    "commun": {
+     "demi_vie": 10,
+     "poids_minutes": 60,
+     "adversaire": true
+    },
+    "utilise_par_le_site": true,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 10,
+       "poids_minutes": 60,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 0.8328,
+       "eam_separe": 0.8328,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 0.8259,
+       "eam_separe": 0.8259,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 10,
+       "poids_minutes": 60,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 0.9143,
+       "eam_separe": 0.9143,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 0.9144,
+       "eam_separe": 0.9144,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     }
+    }
+   },
+   "contres": {
+    "commun": {
+     "demi_vie": 20,
+     "poids_minutes": 20,
+     "adversaire": true
+    },
+    "utilise_par_le_site": false,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 10,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": false,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 0.3222,
+       "eam_separe": 0.3219,
+       "gain_pct": 0.112,
+       "erreur_type_pct": 0.061
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 0.3026,
+       "eam_separe": 0.3032,
+       "gain_pct": -0.183,
+       "erreur_type_pct": 0.05
+      },
+      "retenu": false,
+      "raison": "gain inférieur à 0.001"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 40,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": false,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 0.3188,
+       "eam_separe": 0.3185,
+       "gain_pct": 0.09,
+       "erreur_type_pct": 0.031
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 0.3239,
+       "eam_separe": 0.323,
+       "gain_pct": 0.272,
+       "erreur_type_pct": 0.032
+      },
+      "retenu": true,
+      "raison": "tous les critères passent"
+     }
+    }
+   },
+   "fautes": {
+    "commun": {
+     "demi_vie": 20,
+     "poids_minutes": 60,
+     "adversaire": true
+    },
+    "utilise_par_le_site": true,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 20,
+       "poids_minutes": 60,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 1.0119,
+       "eam_separe": 1.0119,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 0.9983,
+       "eam_separe": 0.9983,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 20,
+       "poids_minutes": 60,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 1.0407,
+       "eam_separe": 1.0407,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 1.0402,
+       "eam_separe": 1.0402,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     }
+    }
+   },
+   "fautes_provoquees": {
+    "commun": {
+     "demi_vie": 10,
+     "poids_minutes": 20,
+     "adversaire": true
+    },
+    "utilise_par_le_site": true,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 10,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 1.1862,
+       "eam_separe": 1.1862,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 1.1472,
+       "eam_separe": 1.1472,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 10,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 1.2456,
+       "eam_separe": 1.2456,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 1.2533,
+       "eam_separe": 1.2533,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     }
+    }
+   },
+   "evaluation": {
+    "commun": {
+     "demi_vie": 10,
+     "poids_minutes": 60,
+     "adversaire": true
+    },
+    "utilise_par_le_site": true,
+    "par_competition": {
+     "E": {
+      "separe": {
+       "demi_vie": 10,
+       "poids_minutes": 20,
+       "adversaire": true
+      },
+      "identique_au_commun": false,
+      "validation": {
+       "n": 26758,
+       "matchs": 1279,
+       "eam_commun": 5.5433,
+       "eam_separe": 5.5375,
+       "gain_pct": 0.104,
+       "erreur_type_pct": 0.054
+      },
+      "juge": {
+       "n": 42902,
+       "matchs": 2018,
+       "eam_commun": 5.4953,
+       "eam_separe": 5.484,
+       "gain_pct": 0.207,
+       "erreur_type_pct": 0.038
+      },
+      "retenu": true,
+      "raison": "tous les critères passent"
+     },
+     "U": {
+      "separe": {
+       "demi_vie": 10,
+       "poids_minutes": 60,
+       "adversaire": true
+      },
+      "identique_au_commun": true,
+      "validation": {
+       "n": 19102,
+       "matchs": 982,
+       "eam_commun": 5.6518,
+       "eam_separe": 5.6518,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "juge": {
+       "n": 22498,
+       "matchs": 1153,
+       "eam_commun": 5.7526,
+       "eam_separe": 5.7526,
+       "gain_pct": 0.0,
+       "erreur_type_pct": 0.0
+      },
+      "retenu": false,
+      "raison": "identique : la validation de cette compétition choisit les réglages communs"
+     }
+    }
+   }
+  },
+  "retenus": {
+   "modele_equipe": [],
+   "modele_joueurs": [
+    {
+     "statistique": "contres",
+     "competition": "U",
+     "utilise_par_le_site": false,
+     "reglage": {
+      "demi_vie": 40,
+      "poids_minutes": 20,
+      "adversaire": true
+     }
+    },
+    {
+     "statistique": "evaluation",
+     "competition": "E",
+     "utilise_par_le_site": true,
+     "reglage": {
+      "demi_vie": 10,
+      "poids_minutes": 20,
+      "adversaire": true
+     }
+    }
+   ]
+  }
+ }
+}
