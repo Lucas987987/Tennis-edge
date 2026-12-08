@@ -3227,6 +3227,34 @@
     "basket/nba/modele_nba.py",
     "tests/test_basket_nba_vivant_797.py"
    ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
+   "paquet": 801,
+   "quoi": "NBA : FANTÔME QUOTIDIEN ET PRÉVISIONS PRÉPARÉES (paquet 801). basket/nba/fantome_nba.py fige en privé (coffre, prive/nba/fantome.json) avant chaque match : % vivant, % vivant + absences (dès que le rapport officiel d'au moins 17 h à New York est paru), % Elo, écart et total ; ajoute le score final ; bilan selon la règle validée par Lucas (au moins 1 000 matchs, mieux que l'Elo, calibration moyenne ≤ 3 points, aucune tranche de 200 matchs au-delà de 5). Garde : les coefficients des absences restent à 0 tant que moins de 200 matchs ont un rapport. basket/nba/previsions_nba.py construit le document NBA sous la même forme que l'Europe (comp « N », 18 statistiques dans le même ordre, % unique « en rodage » = vivant + absences si le rapport est paru, absents et incertains, stats des joueurs de l'étude 795, tables « au moins N » NBA, classements Est/Ouest, bilan depuis le lancement, 2 matchs offerts par jour) ; tant que PUBLIER_NBA est faux, il n'écrit qu'un aperçu privé. Workflow NBA : deux passages de plus, 22 h 50 et 23 h 35 UTC, entre le rapport des blessures et les premiers matchs.",
+   "fichiers": [
+    "basket/nba/fantome_nba.py",
+    "basket/nba/previsions_nba.py",
+    "basket/nba/modele_nba.py",
+    ".github/workflows/basket_nba_collecte.yml",
+    "tests/test_basket_nba_fantome_801.py",
+    "tests/test_basket_nba_previsions_801.py",
+    "tests/test_basket_nba_vivant_797.py",
+    "tests/test_basket_nba_769.py",
+    "tests/test_basket_nba_collecte_796.py"
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
+   "paquet": 802,
+   "quoi": "NBA : LA PAGE PRÊTE (paquet 802, Lucas : « même forme que l'EuroLeague »). La page basket charge /nba.json quand la NBA est publiée et la fusionne avec l'Europe : filtre NBA, cartes de match avec « 🧪 en rodage », joueurs (valeurs attendues, fourchettes, % « au moins N » avec les seules tables NBA, Demande), fiches joueurs et clubs, classements Est/Ouest, bilan NBA à part (depuis le lancement et saison recalculée), « Bon à savoir » NBA (l'algo apprend, avantage du terrain du moment, absents et incertains du rapport officiel avec leur raison). Les statistiques que les données NBA ne donnent pas (fautes provoquées, évaluation) ne sont pas proposées. Tant que la NBA n'est pas publiée, /nba.json n'existe pas et la page reste celle de l'Europe.",
+   "fichiers": [
+    "algo/basket.html",
+    "workers/algo/worker.js",
+    "tests/test_basket_nba_page_802.py"
+   ]
   }
  ]
 }

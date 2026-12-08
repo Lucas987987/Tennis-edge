@@ -277,3 +277,20 @@ def test_json_produit():
     assert abs(j['fige_795']['log_loss'] - 0.62003) < 1e-4 and abs(j['elo']['log_loss'] - 0.62644) < 1e-4   # le 795, retrouvé
     assert d['fantome']['matchs_minimum'] >= 1000 and d['fantome_rejoue_2026_27_info']['verdict'].startswith('information')
     assert d['info_2026_27_jamais_jugee']['vivant']['n'] < 1000
+
+
+# ------------------------------------------------------------------------------------------------- 801
+def test_garde_des_absences_et_elo_temoin_801():
+    """801 : coefficients des absences tenus à 0 sous ABSENCES_MIN_RAPPORTS matchs avec rapport ; Elo témoin exposé.
+    (Tests détaillés : tests/test_basket_nba_fantome_801.py.)"""
+    assert V.ABSENCES_MIN_RAPPORTS == 200 and 'absences_min_rapports' not in V.REGLAGES_AVEC_ABSENCES
+    M = fabrique(120)
+    P, et = V.rejouer(M, None, V.REGLAGES_AVEC_ABSENCES)
+    assert et['n_rapport'] == 0 and not V.absences_actives(et) and len(et['abs_pos']) == 3
+    Q, et2 = V.rejouer(M, None, V.REGLAGES)
+    assert et2['abs_pos'] == [] and np.allclose(P['p'], Q['p'])            # sans rapport : exactement le modèle vivant
+    assert V.absences_actives(V.etat_initial(V.reglages(absences='oracle', etage1=V.REGLAGES_AVEC_ABSENCES['etage1'])))
+    p, etat = V.elo_temoin(M)
+    assert np.allclose(p, E.elo(M, 20, 60, 0.6)[0]) and set(etat) == {'notes', 'saison', 'H', 'r'}
+    assert 0 < V.prevoir_elo(etat, dict(M[-1])) < 100
+

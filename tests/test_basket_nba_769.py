@@ -73,7 +73,9 @@ def test_collecte_reprenable(tmp_path, monkeypatch):
 
 def test_workflow():
     w = (R / '.github/workflows/basket_nba_collecte.yml').read_text(encoding='utf-8')
-    assert 'secrets.' not in w and "cron: '37 */3 * * *'" in w and 'basket/nba/brut' in w
+    # 801 : les secrets R2 ne servent qu'à l'étape « fantôme et prévisions préparées » ; la collecte n'en a aucun
+    hors_801 = w.split('- name: Fantôme NBA et prévisions préparées')[0] + w.split('- name: Fantôme NBA et prévisions préparées')[1].split('- name:', 1)[1]
+    assert 'secrets.' not in hors_801 and "cron: '37 */3 * * *'" in w and 'basket/nba/brut' in w
 
 
 CLES = ['minutes', 'points', 'fieldGoalsMade-fieldGoalsAttempted', 'threePointFieldGoalsMade-threePointFieldGoalsAttempted',
