@@ -794,5 +794,5 @@ test('764 : basket en direct — en-tête officiel lu, seulement les matchs en c
   const r = await basketDirect(e, t0 + 3600e3);
   const j = await r.json();
   assert.deepEqual(Object.keys(j.matchs), ['E2026_151']);
-  assert.deepEqual(vus, ['https://live.euroleague.net/api/Header?gamecode=151&seasoncode=E2026']);
+  assert.deepEqual(vus, ['https://live.euroleague.net/api/Header?gamecode=151&seasoncode=E2026', 'https://live.euroleague.net/api/Boxscore?gamecode=151&seasoncode=E2026']);   // 786 : + la feuille
 });

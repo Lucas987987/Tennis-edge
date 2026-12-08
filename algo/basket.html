@@ -114,6 +114,12 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .rg .p{position:absolute;top:3px;width:3px;height:16px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
 .rg .r{position:absolute;top:5px;width:12px;height:12px;margin-left:-6px;border-radius:50%;border:2px solid var(--panel)}
 .rg .r.dedans{background:var(--ok)}.rg .r.dehors{background:var(--ko)}
+.rg .r.direct{background:var(--p2)}   /* 786 */
+.j.terrain .nm small{color:var(--ok)}.j .nm small.l2{white-space:normal}
+.t.qt{margin-top:10px;font-variant-numeric:tabular-nums}.t.qt td,.t.qt th{text-align:center;padding:4px 6px}.t.qt td.a{color:var(--p1);font-weight:700;text-align:left}.t.qt td.b{color:var(--p2);font-weight:700;text-align:left}
+.t.dl td:nth-child(n+2),.t.dl th:nth-child(n+2){text-align:center}.t.dl th.a{color:var(--p1)}.t.dl th.b{color:var(--p2)}.t.dl small{color:var(--dim)}
+.hist{margin:10px 0 0;font-size:.86rem;line-height:1.4;text-align:left}.carte.bas p{margin:6px 0 0;font-size:.88rem;line-height:1.4}
+.rep .test{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid var(--p2);color:var(--p2);margin-left:6px;vertical-align:middle}
 .leg{color:var(--dim);font-size:.76rem;margin:8px 2px 0;line-height:1.4}
 .grille{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 .tuile{background:var(--bg2);border-radius:12px;padding:8px 10px;min-width:0}.tuile small{display:block;color:var(--dim);font-size:.7rem;line-height:1.2}
@@ -288,6 +294,67 @@ function carteTuto() {
 // 764 : scores en direct (/basket/direct.json, relu toutes les 45 s tant qu'un match est en cours)
 let DIRECT = {};
 const txtDirect = d => `${d.q ? (d.q > 4 ? tx('Prol.', 'OT') : 'Q' + d.q) : tx('En cours', 'Live')}${d.t ? ' · ' + esc(d.t) : ''}`;
+// 786 (Lucas : « plus de détail sur le match en live, et Demande à l'algo en live ») : la feuille de match en direct
+// (DIRECT[id].quarts, .eq, .joueurs : 18 valeurs dans l'ordre des stats + sur le terrain), le score attendu en fin de
+// match (étude 786 : score courant + attendu × temps restant ; en EuroCup rythme mélangé k = 0,25), le repère historique
+// de l'équipe qui mène à la fin d'un quart-temps, et les repères descriptifs de l'étude 784. Le % en direct n'a PAS
+// passé l'étude 786 (calibration) : la page garde le % d'avant-match, et l'estimation « au moins N » en direct est
+// marquée « en test ».
+const REP = c => (D.reperes || {})[c] || {};
+function tempsDirect(d) {           // [quarts terminés, fraction du temps réglementaire restante]
+  const q = d.q || 1, x = String(d.t || '').split(':').map(Number).filter(v => !isNaN(v)), r = x.length >= 2 ? x[x.length - 2] + x[x.length - 1] / 60 : (q > 4 ? 5 : 10);
+  const fini = r <= 0.01 ? q : q - 1;
+  return [fini, q > 4 ? Math.max(0, r) / 40 : Math.max(0, ((4 - q) * 10 + Math.min(10, r)) / 40)];
+}
+function scoreFin(m, d) {
+  const [, r] = tempsDirect(d), t = 1 - r, k = ((REP(m.comp).direct || {}).k_score) || 0, w = t > 0.05 ? t * k : 0;
+  const f = (cour, att) => cour + (1 - w) * att * r + (t > 0.05 ? w * cour / t * r : 0);
+  return m.score_dom == null ? null : [f(d.a, m.score_dom), f(d.b, m.score_ext)];
+}
+function ligneHistorique(m, d) {
+  const [fini] = tempsDirect(d), qn = Math.min(fini, 3), H = ((REP(m.comp).direct || {}).historique || {})[qn];
+  if (!H || !(d.quarts || []).length || qn < 1) return '';
+  const a = d.quarts.slice(0, qn).reduce((s, q) => s + q[0], 0), b = d.quarts.slice(0, qn).reduce((s, q) => s + q[1], 0), av = Math.abs(a - b);
+  if (!av) return '';
+  const L = H.find(x => av >= x[0] && av <= x[1]);
+  if (!L || L[2] < 30) return '';
+  const qui = esc(titre((a > b ? m.dom : m.ext).nom)), pc = Math.round(100 * L[3] / L[2]), tr = L[1] > 99 ? tx(`${L[0]} points ou plus`, `${L[0]} points or more`) : tx(`${L[0]} à ${L[1]} points`, `${L[0]} to ${L[1]} points`);
+  return tx(`À la fin du ${qn === 1 ? '1er' : qn + 'e'} quart-temps, ${qui} menait de ${av} : en ${COMP[m.comp]} depuis 2008, les équipes qui menaient de ${tr} à ce moment ont gagné ${pc}\u00a0% de leurs matchs (${L[3]} sur ${L[2]}).`,
+    `At the end of the ${ordEn(qn)} quarter, ${qui} led by ${av}: in the ${COMP[m.comp]} since 2008, teams leading by ${tr} at that point won ${pc}% of their matches (${L[3]} of ${L[2]}).`);
+}
+function tableQuarts(m, d) {
+  const Q = d.quarts || [];
+  if (!Q.length) return '';
+  const tete = Q.map((q, i) => `<th>${i < 4 ? 'Q' + (i + 1) : tx('Prol.', 'OT')}</th>`).join('');
+  const ligne = (c, i, cl) => `<tr><td class="${cl}">${esc(court(m[c].nom))}</td>${Q.map(q => `<td>${q[i]}</td>`).join('')}<td><b>${i ? d.b : d.a}</b></td></tr>`;
+  return `<div class="defile"><table class="t qt"><tr><th></th>${tete}<th>${tx('Total', 'Total')}</th></tr>${ligne('dom', 0, 'a')}${ligne('ext', 1, 'b')}</table></div>`;
+}
+function bonASavoir(m, d) {
+  // repères descriptifs (étude 784) : statut des clubs, devenir des matchs selon l'écart attendu, gros écart en direct
+  const R = REP(m.comp), L = [], st = R.statut || {};
+  const nomSt = s => ({ gros: tx('gros club', 'big club'), moyen: tx('club moyen', 'mid-sized club'), petit: tx('petit club', 'small club') })[s];
+  if (st[m.dom.code] && st[m.ext.code]) L.push(tx(`${esc(titre(m.dom.nom))} : ${nomSt(st[m.dom.code])} · ${esc(titre(m.ext.nom))} : ${nomSt(st[m.ext.code])} (bilan en ${COMP[m.comp]} sur les 5 saisons précédentes).`,
+    `${esc(titre(m.dom.nom))}: ${nomSt(st[m.dom.code])} · ${esc(titre(m.ext.nom))}: ${nomSt(st[m.ext.code])} (record in the ${COMP[m.comp]} over the previous 5 seasons).`));
+  const e = m.score_dom != null ? Math.abs(m.score_dom - m.score_ext) : null, X = R.ecart || {};
+  if (e != null && e < 3 && X.serre_moins_de_3) L.push(tx(`Match annoncé serré (moins de 3 points d'écart attendus) : ${X.serre_moins_de_3[1]} % de ces matchs se sont joués à 5 points ou moins, ${dec(X.serre_moins_de_3[3])} % sont allés en prolongation.`,
+    `Match expected to be close (under 3 points): ${X.serre_moins_de_3[1]}% of these matches ended within 5 points, ${dec(X.serre_moins_de_3[3])}% went to overtime.`));
+  if (e != null && e >= 10 && X.desequilibre_10_et_plus) L.push(tx(`Match annoncé déséquilibré (10 points d'écart attendus ou plus) : ${X.desequilibre_10_et_plus[2]} % de ces matchs ont fini à 16 points ou plus. Dans ce cas, les titulaires jouent moins et le banc plus.`,
+    `Match expected to be one-sided (10+ points): ${X.desequilibre_10_et_plus[2]}% of these matches ended with a 16+ point margin. Then starters play less and the bench more.`));
+  const G = R.gros_ecart;
+  if (d && G && Math.abs(d.a - d.b) >= 18 && (d.q || 0) >= 3) L.push(tx(`Gros écart en cours : quand un match finit à 21 points ou plus, les joueurs clés jouent environ ${Math.round(100 * (1 - G.vainqueur[0]))} à ${Math.round(100 * (1 - G.perdant[0]))} % de minutes en moins que prévu et le banc environ ${Math.round(100 * (G.vainqueur[1] - 1))} % de plus.`,
+    `Big margin right now: when a match ends 21+ points apart, key players play about ${Math.round(100 * (1 - G.vainqueur[0]))} to ${Math.round(100 * (1 - G.perdant[0]))}% fewer minutes than expected and the bench about ${Math.round(100 * (G.vainqueur[1] - 1))}% more.`));
+  return L.length ? `<div class="carte bas"><b>${tx('💡 Bon à savoir', '💡 Good to know')}</b>${L.map(x => `<p>${x}</p>`).join('')}<p class="leg" style="margin:4px 0 0">${tx("Repères tirés des saisons passées : ils décrivent, ils ne changent pas le % de l'algo.", "Markers from past seasons: they describe, they don't change the algo's %.")}</p></div>` : '';
+}
+function carteDirectEquipes(m, d) {
+  if (!d || !d.eq) return '';
+  const [A, B] = d.eq, pc = (x, y) => y ? Math.round(100 * x / y) : null;
+  const lignes = [[tx('Tirs à 2', '2-pointers'), 1, 2], [tx('Tirs à 3', '3-pointers'), 3, 4], [tx('Lancers francs', 'Free throws'), 5, 6], [tx('Rebonds', 'Rebounds'), 9], [tx('Passes', 'Assists'), 10],
+    [tx('Interceptions', 'Steals'), 11], [tx('Pertes de balle', 'Turnovers'), 12], [tx('Contres', 'Blocks'), 13], [tx('Fautes', 'Fouls'), 14]];
+  const cell = (V, i, j) => j == null ? `<b>${V[i]}</b>` : `<b>${V[i]}/${V[j]}</b><small> ${pc(V[i], V[j]) == null ? '' : pc(V[i], V[j]) + ' %'}</small>`;
+  return `<div class="carte"><b>${tx('📊 Le match en direct', '📊 The match live')}</b><div class="defile"><table class="t dl"><tr><th></th><th class="a">${esc(titre(m.dom.nom))}</th><th class="b">${esc(titre(m.ext.nom))}</th></tr>${lignes.map(([n, i, j]) => `<tr><td>${n}</td><td>${cell(A, i, j)}</td><td>${cell(B, i, j)}</td></tr>`).join('')}</table></div></div>`;
+}
+const pidDe = id => String(id).split(':').pop();
+const court = n => { const w = titre(n).split(' ').filter(x => x.length > 3 && !/^(fc|bc|kk|ea7|ldlc|cska)$/i.test(x)); return (w[0] || titre(n)).slice(0, 14); };
 function suivreDirect() {
   const enCours = (D.matchs || []).some(m => etat(m) === 'live');
   if (!enCours) return;
@@ -305,7 +372,7 @@ function carteMatch(m) {
   let pied = '';
   if (p != null) {
     if (fini) { const juste = (p >= 50) === (m.pd > m.pe);
-      pied = `<span>${tx(`L'algo : ${esc(titre(p >= 50 ? m.dom.nom : m.ext.nom))} à ${dec(Math.max(p, 100 - p), 0)} %`, `The algo: ${esc(titre(p >= 50 ? m.dom.nom : m.ext.nom))} at ${dec(Math.max(p, 100 - p), 0)}%`)}</span><span class="${juste ? 'ok' : 'ko'}">${juste ? tx('✓ vu juste', '✓ right') : tx('✗ raté', '✗ missed')}</span>`; }
+      pied = `<span>${tx(`L'algo : ${esc(titre(p >= 50 ? m.dom.nom : m.ext.nom))} à ${100 - Math.round(Math.min(p, 100 - p))} %`, `The algo: ${esc(titre(p >= 50 ? m.dom.nom : m.ext.nom))} at ${dec(Math.max(p, 100 - p), 0)}%`)}</span><span class="${juste ? 'ok' : 'ko'}">${juste ? tx('✓ vu juste', '✓ right') : tx('✗ raté', '✗ missed')}</span>`; }
     else pied = `<span>${tx('Score attendu', 'Expected score')} ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</span>${st === 'avenir' ? '' : `<span>${tx('Voir les joueurs ›', 'See the players ›')}</span>`}`;
   }
   if (m.verrou && !fini) pied = `<span>${tx('🔒 Accès Plus', '🔒 Plus access')}</span><span>${st === 'avenir' ? '' : tx('Résultat à venir', 'Result pending')}</span>`;
@@ -350,31 +417,38 @@ function vueMatch() {
   if (m.verrou && !fini) return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>
     <div class="carte tete-m"><div class="t" style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--dim)"><span class="comp ${m.comp}">${COMP[m.comp]}</span><span>${esc(jourTxt(jourP(new Date(m.debut))))} · ${heureLoc(m)}</span></div>
     <div class="eqs2"><span class="nm a">${esc(titre(m.dom.nom))}</span><span class="gros">🔒</span><span class="nm b">${esc(titre(m.ext.nom))}</span></div></div>${blocPlus()}`;
-  const dir = st === 'live' ? DIRECT[m.id] : null;
+  const dir = st === 'live' ? DIRECT[m.id] : null, sf = dir ? scoreFin(m, dir) : null;   // 786
   const centre = fini ? `<span class="gros">${m.pd}–${m.pe}</span>` : dir ? `<span class="gros">${dir.a}–${dir.b}<small style="display:block;font-size:.8rem;color:var(--p2)">● ${txtDirect(dir)}</small></span>` : `<span class="gros">${p == null ? '' : dec(p, 0) + '%'}</span>`;
   const tete = `<div class="carte tete-m"><div class="t" style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--dim)"><span class="comp ${m.comp}">${COMP[m.comp]}</span><span>${esc(jourTxt(jourP(new Date(m.debut))))} · ${fini ? tx('Terminé', 'Finished') : heureLoc(m)}</span></div>
     <div class="eqs2"><span class="nm a">${esc(titre(m.dom.nom))}</span>${centre}<span class="nm b">${esc(titre(m.ext.nom))}</span></div>
     ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${100 - Math.round(p)} %</span></div>${fini || dir ? '' : `<div class="cjl"><span>${CJ} ${cj(p)}</span><span>${CJ} ${cj(100 - p)}</span></div>`}
-    <p class="sub" style="margin:4px 0 0">${fini ? tx(`% de l'algo avant le match · score attendu ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}`, `The algo's % before the match · expected score ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}`) : tx(`Score attendu ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`, `Expected score ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`)}</p>` : ''}</div>`;
+    <p class="sub" style="margin:4px 0 0">${fini ? tx(`% de l'algo avant le match · score attendu ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}`, `The algo's % before the match · expected score ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}`) : dir && sf ? tx(`% de l'algo avant le match · score attendu en fin de match : <b>${dec(sf[0], 0)} – ${dec(sf[1], 0)}</b>`, `The algo's % before the match · expected final score: <b>${dec(sf[0], 0)} – ${dec(sf[1], 0)}</b>`) : tx(`Score attendu ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`, `Expected score ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`)}</p>` : ''}
+    ${dir ? tableQuarts(m, dir) : ''}${dir && ligneHistorique(m, dir) ? `<p class="hist">📜 ${ligneHistorique(m, dir)}</p>` : ''}</div>`;
   const ong = `<div class="onglets2"><button type="button" data-o="joueurs" aria-pressed="${E.onglet === 'joueurs'}">${tx('👤 Joueurs', '👤 Players')}</button><button type="button" data-o="equipes" aria-pressed="${E.onglet === 'equipes'}">${tx('⚖️ Équipes', '⚖️ Teams')}</button>${fini ? '' : `<button type="button" data-o="demande" aria-pressed="${E.onglet === 'demande'}">${tx('💬 Demande', '💬 Ask')}</button>`}</div>`;
   let corps = '';
-  if (E.onglet === 'equipes') corps = vueEquipes(m);
+  if (E.onglet === 'equipes') corps = carteDirectEquipes(m, dir) + vueEquipes(m);
   else if (E.onglet === 'demande' && !fini) { E.dm = m.id; corps = blocDemande(m); }
   else {
     const k = E.stat, ik = iStat(k);
     const bloc = (c, cl) => {
       const L = (m.joueurs[c] || []).slice().sort((a, b) => (a.incertain ? 1 : 0) - (b.incertain ? 1 : 0) || (b.s[k] ? b.s[k][0] : 0) - (a.s[k] ? a.s[k][0] : 0));   // 764 : incertains en bas
-      return `<div class="eq-titre ${cl}"><span>${esc(titre(m[c].nom))}</span><small>${fini ? tx('prévu · réel', 'forecast · actual') : tx('prévu', 'forecast')}</small></div>` + L.map(j => {
-        const s = j.s[k], reel = j.r ? j.r[ik] : null;
+      const JD = dir && dir.joueurs ? dir.joueurs : null;   // 786 : feuille en direct
+      return `<div class="eq-titre ${cl}"><span>${esc(titre(m[c].nom))}</span><small>${fini ? tx('prévu · réel', 'forecast · actual') : JD ? tx('en direct', 'live') : tx('prévu', 'forecast')}</small></div>` + L.map(j => {
+        const s = j.s[k], reel = j.r ? j.r[ik] : null, x = JD ? JD[pidDe(j.id)] : null;
+        if (JD) {
+          const v = x ? x[ik] : 0, f = x ? x[15] : 0, mn = x ? x[0] : 0;
+          const info = `${x && x[18] ? tx('● sur le terrain · ', '● on court · ') : ''}${tx('prévu', 'forecast')} ${dec(s[0])} · ${dec(mn, 0)} min · ${f >= 5 ? tx('⛔ 5 fautes', '⛔ fouled out') : f >= 4 ? tx('⚠️ 4 fautes', '⚠️ 4 fouls') : f + ' ' + tx(f > 1 ? 'fautes' : 'faute', f === 1 ? 'foul' : 'fouls')}`;
+          return `<div class="j${x && x[18] ? ' terrain' : ''}" data-j="${esc(j.id)}"><span class="nm">${esc(nomJ(j.nom))}<small class="l2">${info}</small></span>${bandeRg(s, v).replace(/class="r (dedans|dehors)"/, 'class="r direct"')}<span class="val">${dec(v, Number.isInteger(v) ? 0 : 1)}</span></div>`;
+        }
         const info = fini ? tx(`réel ${dec(reel)}`, `actual ${dec(reel)}`) : j.incertain ? tx('⚠️ absent des 2 derniers matchs', '⚠️ missed the last 2 matches') : (j.presence ? tx(`${j.presence[0]}/${j.presence[1]} derniers matchs`, `${j.presence[0]} of the last ${j.presence[1]} matches`) : '');
         return `<div class="j${j.incertain && !fini ? ' inc' : ''}" data-j="${esc(j.id)}"><span class="nm">${esc(nomJ(j.nom))}<small>${esc(info)}</small></span>${bandeRg(s, reel)}<span class="val ${s[3] ? 'algo' : ''}">${dec(s[0])}</span></div>`;
       }).join('');
     };
-    corps = puceStats() + bloc('dom', 'a') + bloc('ext', 'b') +
+    corps = puceStats() + bloc('dom', 'a') + bloc('ext', 'b') + (dir && dir.joueurs ? tx(`<p class="leg">En direct : à droite sa valeur du moment, c'est le point rose sur la bande ; la bande reste celle d'avant le match (8 fois sur 10 sur tout le match). Relu toutes les 45 secondes.</p>`, `<p class="leg">Live: on the right his current figure, the pink dot on the band; the band is the pre-match one (8 times out of 10 over the whole match). Refreshed every 45 seconds.</p>`) : '') +
       tx(`<p class="leg"><b style="color:var(--ball)">En vert</b> : prévision de l'algo · en blanc : moyenne de la saison. La bande : 8 fois sur 10 la valeur tombe dedans${fini ? ' · le point : la valeur réelle (vert dedans, rouge dehors)' : ''}. ${fini ? '' : 'Compositions inconnues avant le match : chaque stat se lit « s\'il joue ».'} Touchez un joueur pour sa fiche.</p>`,
         `<p class="leg"><b style="color:var(--ball)">In green</b>: the algo's forecast · in white: season average. The band: 8 times out of 10 the figure lands inside${fini ? ' · the dot: the actual figure (green inside, red outside)' : ''}. ${fini ? '' : 'Line-ups are unknown before the match: every stat reads “if he plays”.'} Tap a player for his profile.</p>`);
   }
-  return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${ong}${corps}`;
+  return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${fini ? '' : bonASavoir(m, dir)}${ong}${corps}`;
 }
 function vueEquipes(m) {
   const e = c => (D.equipes || {})[m.comp + ':' + m[c].code] || null, a = e('dom'), b = e('ext');
@@ -552,8 +626,17 @@ function blocDemande(m) {
   const p = m.p_dom, fav = p >= 50 ? m.dom : m.ext;
   const rapides = [['points', 20, tx('🎯 20 points ?', '🎯 20 points?')], ['points', 15, tx('🏀 15 points ?', '🏀 15 points?')], ['rebonds', 8, tx('💪 8 rebonds ?', '💪 8 rebounds?')], ['passes', 5, tx('🎁 5 passes ?', '🎁 5 assists?')], ['evaluation', 20, tx('⭐ 20 d\'évaluation ?', '⭐ 20 PIR?')]];
   let rep;
-  const alerte = j.incertain ? `<p class="sub" style="color:var(--p2);margin:8px 0 0">${tx(`⚠️ ${esc(nomJ(j.nom))} n'a joué aucun des 2 derniers matchs de son équipe : sa présence est incertaine.`, `⚠️ ${esc(nomJ(j.nom))} played none of his team's last 2 matches: he may not play.`)}</p>` : '';
-  if (Q) {
+  const dirM = etat(m) === 'live' ? DIRECT[m.id] : null, jl = dirM && dirM.joueurs ? dirM.joueurs[pidDe(j.id)] || Array(19).fill(0) : null;   // 786 : en direct
+  const alerte = j.incertain && !jl ? `<p class="sub" style="color:var(--p2);margin:8px 0 0">${tx(`⚠️ ${esc(nomJ(j.nom))} n'a joué aucun des 2 derniers matchs de son équipe : sa présence est incertaine.`, `⚠️ ${esc(nomJ(j.nom))} played none of his team's last 2 matches: he may not play.`)}</p>` : '';
+  if (jl) {
+    const ik = iStat(k), cur = jl[ik], [, r] = tempsDirect(dirM), dehors = jl[15] >= 5, rr = dehors ? 0 : r, reste = E.dn - cur;
+    const pr = s[0] * rr, v = reste <= 0 ? 1 : !Q || pr <= 0 ? (Q ? 0 : null) : Array.isArray(Q) ? pAuMoins(Q, pr, reste) : pAuMoinsStat(Q.loi, Q.table, pr, reste);
+    const G = (REP(m.comp).gros_ecart) && Math.abs(dirM.a - dirM.b) >= 18 && (dirM.q || 0) >= 3;
+    rep = `<div class="rep">${reste <= 0 ? `<span class="pc">✅</span><p><b>${tx("C'est fait", 'Done')} : ${esc(phraseQ(j, k, E.dn))}</b></p>` : v == null ? `<span class="pc">${dec(cur, Number.isInteger(cur) ? 0 : 1)}</span>` : `<span class="pc" style="color:var(--ink)">${dec(100 * v, 0)} %</span><span class="test">${tx('estimation en direct · en test', 'live estimate · in test')}</span><p><b>${esc(phraseQ(j, k, E.dn))}</b></p>`}
+      <p><small>${tx(`En direct : déjà <b>${dec(cur, Number.isInteger(cur) ? 0 : 1)}</b>${reste > 0 ? ` · il en faut encore ${dec(reste, Number.isInteger(reste) ? 0 : 1)}` : ''} · ${dec(jl[0], 0)} min jouées · ${jl[15]} faute${jl[15] > 1 ? 's' : ''}${dehors ? ' (éliminé)' : ''} · environ ${dec(40 * r, 0)} min à jouer`, `Live: already <b>${dec(cur, Number.isInteger(cur) ? 0 : 1)}</b>${reste > 0 ? ` · ${dec(reste, Number.isInteger(reste) ? 0 : 1)} still needed` : ''} · ${dec(jl[0], 0)} min played · ${jl[15]} foul${jl[15] === 1 ? '' : 's'}${dehors ? ' (fouled out)' : ''} · about ${dec(40 * r, 0)} min left`)}</small></p>
+      <p><small>${tx(`Avant le match : ${dec(s[0])} attendu, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10.`, `Before the match: ${dec(s[0])} expected, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10.`)}${G ? tx(' Gros écart en cours : les joueurs clés risquent de jouer moins.', ' Big margin right now: key players may play less.') : ''}</small></p>
+      ${reste > 0 && v != null ? `<p style="margin:6px 0 0"><small style="color:var(--dim)">${tx("En test : l'estimation en direct prend ce qu'il a déjà et ce qu'on attend de lui sur le temps qui reste. Elle n'est pas encore vérifiée sur des matchs passés, contrairement au % d'avant-match.", "In test: the live estimate takes what he already has and what is expected from him in the time left. Unlike the pre-match %, it hasn't been checked on past matches yet.")}</small></p>` : ''}</div>`;
+  } else if (Q) {
     const v = Array.isArray(Q) ? pAuMoins(Q, s[0], E.dn) : pAuMoinsStat(Q.loi, Q.table, s[0], E.dn);   // 764 : 6 stats de plus
     rep = `<div class="rep"><span class="pc">${dec(100 * v, 0)} %</span><p><small>${CJ} ${cj(100 * v)}</small></p><p><b>${esc(phraseQ(j, k, E.dn))}</b></p><p><small>${tx(`s'il joue · valeur attendue ${dec(s[0])}, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10`, `if he plays · expected ${dec(s[0])}, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10`)}</small></p></div>`;
   } else {
@@ -562,7 +645,8 @@ function blocDemande(m) {
   }
   const top = k2 => tous.filter(([x]) => !x.incertain).sort((a, b) => b[0].s[k2][0] - a[0].s[k2][0]).slice(0, 3).map(([x, cc]) => `<span class="${cc === 'dom' ? '' : ''}">${esc(nomJ(x.nom))} ${dec(x.s[k2][0])}</span>`).join(' · ');
   return `<div class="carte dm">
-    <div class="rep" style="margin:0 0 6px"><small>${tx('Qui gagne ?', 'Who wins?')}</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(titre(fav.nom))}</b> ${tx('à', 'at')} <b style="color:var(--ball)">${dec(Math.max(p, 100 - p), 0)} %</b> <small>· ${CJ} ${cj(Math.max(p, 100 - p))}</small></p><small>${tx('Score attendu', 'Expected score')} ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</small></div>
+    ${dirM ? `<div class="rep" style="margin:0 0 6px"><small>● ${tx('En direct', 'Live')} · ${txtDirect(dirM)}</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(titre(m.dom.nom))} ${dirM.a} – ${dirM.b} ${esc(titre(m.ext.nom))}</b></p>${scoreFin(m, dirM) ? `<small>${tx('Score attendu en fin de match', 'Expected final score')} ${dec(scoreFin(m, dirM)[0], 0)} – ${dec(scoreFin(m, dirM)[1], 0)} · ${tx("% de l'algo avant le match", "algo's pre-match %")} : ${esc(titre(fav.nom))} ${100 - Math.round(Math.min(p, 100 - p))} %</small>` : ''}${ligneHistorique(m, dirM) ? `<p class="hist" style="margin-top:6px">📜 ${ligneHistorique(m, dirM)}</p>` : ''}</div>`
+    : `<div class="rep" style="margin:0 0 6px"><small>${tx('Qui gagne ?', 'Who wins?')}</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(titre(fav.nom))}</b> ${tx('à', 'at')} <b style="color:var(--ball)">${100 - Math.round(Math.min(p, 100 - p))} %</b> <small>· ${CJ} ${cj(Math.max(p, 100 - p))}</small></p><small>${tx('Score attendu', 'Expected score')} ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</small></div>`}
     <div class="puces" style="margin-top:10px">${rapides.map(([k2, n, l]) => `<button type="button" class="puce${E.ds === k2 && E.dn === n ? ' choisie' : ''}" data-dq="${k2}:${n}" aria-pressed="${E.ds === k2 && E.dn === n}">${l}</button>`).join('')}</div>
     <label for="dj">${tx('Joueur', 'Player')}</label><select id="dj">${['dom', 'ext'].map(cc => `<optgroup label="${esc(titre(m[cc].nom))}">${(m.joueurs[cc] || []).map(x => `<option value="${esc(x.id)}"${x.id === E.dj ? ' selected' : ''}>${esc(nomJ(x.nom))}${x.incertain ? ' ⚠️' : ''}</option>`).join('')}</optgroup>`).join('')}</select>
     <div class="l2"><div><label for="ds">${tx('Statistique', 'Statistic')}</label><select id="ds">${D.stats.map(x => `<option value="${x.cle}"${x.cle === k ? ' selected' : ''}>${esc(libX(x))}${(D.questions || {})[x.cle] || (D.questions2 || {})[x.cle] ? ' · %' : ''}</option>`).join('')}</select></div>
@@ -575,7 +659,7 @@ function blocDemande(m) {
 }
 function vueDemande() {
   // 760 : on choisit le match dans une liste claire (jour, heure, compétition, recherche), puis on pose la question
-  const A = (D.matchs || []).filter(m => m.statut !== 'termine' && etat(m) === 'avenir' && m.p_dom != null).sort((a, b) => Date.parse(a.debut) - Date.parse(b.debut));
+  const A = (D.matchs || []).filter(m => m.statut !== 'termine' && (etat(m) === 'avenir' || etat(m) === 'live') && m.p_dom != null).sort((a, b) => (etat(b) === 'live') - (etat(a) === 'live') || Date.parse(a.debut) - Date.parse(b.debut));   // 786 : en direct d'abord
   const m = A.find(x => x.id === E.dm);
   if (m) {
     return `<div class="choix"><button type="button" class="puce" data-dmliste="1">${tx('‹ Autres matchs', '‹ Other matches')}</button><span class="comp ${m.comp}">${COMP[m.comp]}</span></div>
@@ -589,7 +673,8 @@ function vueDemande() {
     const j = jourP(new Date(x.debut));
     if (j !== jour) { jour = j; liste += `<p class="jour">${j === auj ? tx("Aujourd'hui", 'Today') : j === dem ? tx('Demain', 'Tomorrow') : esc(jourTxt(j))}</p>`; }
     const p = Math.round(x.p_dom), fav = p >= 50 ? x.dom : x.ext;
-    liste += `<button type="button" class="carte lm" data-dm="${esc(x.id)}"><span class="h">${esc(heureLoc(x))}</span>
+    const dx = etat(x) === 'live' ? DIRECT[x.id] : null;   // 786
+    liste += `<button type="button" class="carte lm" data-dm="${esc(x.id)}"><span class="h">${etat(x) === 'live' ? `<b style="color:var(--p2)">● ${dx ? dx.a + '–' + dx.b : tx('Direct', 'Live')}</b>` : esc(heureLoc(x))}</span>
       <span class="e">${esc(titre(x.dom.nom))} – ${esc(titre(x.ext.nom))}<small><span class="comp ${x.comp}">${COMP[x.comp]}</span></small></span>
       <span class="f">${Math.max(p, 100 - p)} %<small>${esc(titre(fav.nom))}</small><small>${CJ} ${cj(Math.max(x.p_dom, 100 - x.p_dom))}</small></span></button>`;
   }

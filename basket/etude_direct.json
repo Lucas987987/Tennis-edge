@@ -1,0 +1,465 @@
+{
+ "regle": "786 : LE % DE VICTOIRE ET LE SCORE ATTENDU EN DIRECT (Lucas : « plus de détail sur le match en live »).\n\nRÈGLE ÉCRITE AVANT DE CALCULER (8 décembre 2026)\n------------------------------------------------\nDonnées : les feuilles de match EuroLeague (E) et EuroCup (U), score à la fin de chaque quart-temps (EndOfQuarter),\ngardées seulement si le score de fin de 4e quart-temps (ou de prolongation) correspond au résultat officiel. Le %\nd'avant-match est celui de l'algo en production (possessions, paquet 747, avec la pente 1,2), calculé avec les seuls\nmatchs d'avant. Chaque compétition est apprise et jugée à part.\n\nModèle (une seule famille, mouvement brownien de l'écart, standard en basket) : à la fraction t du temps réglementaire\nécoulée, avec l'écart courant c (domicile − extérieur),\n    P(domicile gagne) = Φ( (c + μ·(1 − t)) / (σ·(1 − t)^β) ),   μ = σ·Φ⁻¹(p avant-match)\nce qui redonne exactement le % publié à t = 0. Deux réglages par compétition (σ, β), appris par vraisemblance sur les\ninstantanés de fin de 1er, 2e et 3e quart-temps des saisons 2008-09 à 2019-20 (le huis clos 2020-21 est dans le jugé).\nScore attendu en direct : score courant + score attendu avant le match × (1 − t). Candidat : rythme mélangé,\n(1 − w)·attendu + w·rythme observé, avec w = t·k, k ∈ {0 ; 0,25 ; 0,5 ; 1}, k choisi sur 2008-2020 (écart absolu moyen\ndu total final).\n\nJugé une seule fois sur 2020-21 + 2021-22 à 2025-26. RETENU si, dans chaque compétition, sur ≥ 1000 instantanés :\n  1. le log loss est meilleur que le % d'avant-match seul ET que l'écart seul (μ = 0), à plus de 3 erreurs types ;\n  2. la calibration tient : dans chacune des 10 tranches de % (0-10, …, 90-100), l'écart entre le taux observé et le %\n     annoncé reste sous 3 erreurs types ET sous 5 points de %.\nLe score attendu « rythme mélangé » n'est retenu que s'il bat le score d'avant-match à plus de 3 erreurs types.\nLe % en direct n'est jamais figé ni compté dans le bilan public : seul le % d'avant-match l'est.\n\nPartie descriptive (pas un modèle, rien à juger) : pour chaque compétition, sur 2008-09 à 2025-26, le taux de victoire\nde l'équipe qui mène à la fin du 1er, 2e et 3e quart-temps, par tranche d'avance (1-4, 5-9, 10-14, 15-19, 20 et plus).\nC'est ce que la page affiche en direct, comme un repère historique.\n\nVERDICT (jugé le 8 décembre 2026) : % en direct NON RETENU dans les deux compétitions. Il bat largement le % d'avant-match\n(EuroLeague +0,125 ± 0,006 de log loss, EuroCup +0,151 ± 0,008) et l'écart seul, mais la calibration casse : EuroLeague\ntranches 10-20 % (15,1 annoncé, 20,2 observé) et 30-40 % (35,0 contre 42,4, 3,3 erreurs types) ; EuroCup tranche 50-60 %\n(55,0 contre 49,3, plus de 5 points). Défaut noté sans relancer : en EuroLeague σ a buté sur le haut de la grille (18).\nScore attendu en direct : rythme mélangé (k = 0,25) retenu en EuroCup (−0,078 ± 0,021 point d'erreur sur le total),\npas en EuroLeague (−0,024 ± 0,015) où reste le score courant + score attendu avant le match × temps restant.",
+ "competitions": {
+  "E": {
+   "sigma": 18.0,
+   "beta": 0.6,
+   "n_appris": 8265,
+   "n_juge": 6042,
+   "gain_ll_sur_avant_match": [
+    0.1248,
+    0.0058
+   ],
+   "gain_ll_sur_ecart_seul": [
+    0.0342,
+    0.003
+   ],
+   "calibration": [
+    {
+     "tranche": "0-10",
+     "n": 307,
+     "annonce": 0.0409,
+     "observe": 0.0586,
+     "ecart_et": 1.56,
+     "ok": true
+    },
+    {
+     "tranche": "10-20",
+     "n": 336,
+     "annonce": 0.1509,
+     "observe": 0.2024,
+     "ecart_et": 2.64,
+     "ok": false
+    },
+    {
+     "tranche": "20-30",
+     "n": 374,
+     "annonce": 0.2516,
+     "observe": 0.2995,
+     "ecart_et": 2.13,
+     "ok": true
+    },
+    {
+     "tranche": "30-40",
+     "n": 460,
+     "annonce": 0.3501,
+     "observe": 0.4239,
+     "ecart_et": 3.32,
+     "ok": false
+    },
+    {
+     "tranche": "40-50",
+     "n": 575,
+     "annonce": 0.4507,
+     "observe": 0.433,
+     "ecart_et": -0.85,
+     "ok": true
+    },
+    {
+     "tranche": "50-60",
+     "n": 660,
+     "annonce": 0.5497,
+     "observe": 0.5727,
+     "ecart_et": 1.19,
+     "ok": true
+    },
+    {
+     "tranche": "60-70",
+     "n": 714,
+     "annonce": 0.6485,
+     "observe": 0.6611,
+     "ecart_et": 0.7,
+     "ok": true
+    },
+    {
+     "tranche": "70-80",
+     "n": 757,
+     "annonce": 0.7491,
+     "observe": 0.7596,
+     "ecart_et": 0.66,
+     "ok": true
+    },
+    {
+     "tranche": "80-90",
+     "n": 795,
+     "annonce": 0.8476,
+     "observe": 0.8453,
+     "ecart_et": -0.18,
+     "ok": true
+    },
+    {
+     "tranche": "90-100",
+     "n": 1064,
+     "annonce": 0.9605,
+     "observe": 0.9671,
+     "ecart_et": 1.1,
+     "ok": true
+    }
+   ],
+   "par_quart": {
+    "0.25": {
+     "n": 2014,
+     "ll_direct": 0.5706,
+     "ll_avant": 0.6199,
+     "bons_vainqueurs": 0.6936
+    },
+    "0.5": {
+     "n": 2014,
+     "ll_direct": 0.5066,
+     "ll_avant": 0.6199,
+     "bons_vainqueurs": 0.7468
+    },
+    "0.75": {
+     "n": 2014,
+     "ll_direct": 0.4079,
+     "ll_avant": 0.6199,
+     "bons_vainqueurs": 0.8118
+    }
+   },
+   "retenu": false,
+   "score": {
+    "k_appris": 0.25,
+    "erreur_total_appris": {
+     "0.0": 9.257,
+     "0.25": 9.182,
+     "0.5": 9.205,
+     "1.0": 9.553
+    },
+    "gain_ecart_absolu": [
+     0.024,
+     0.015
+    ],
+    "retenu": false,
+    "erreur_total_juge": 9.47
+   },
+   "historique": {
+    "1": [
+     [
+      1,
+      4,
+      2113,
+      1193
+     ],
+     [
+      5,
+      9,
+      1691,
+      1185
+     ],
+     [
+      10,
+      14,
+      665,
+      545
+     ],
+     [
+      15,
+      19,
+      178,
+      159
+     ],
+     [
+      20,
+      999,
+      30,
+      29
+     ]
+    ],
+    "2": [
+     [
+      1,
+      4,
+      1597,
+      965
+     ],
+     [
+      5,
+      9,
+      1575,
+      1145
+     ],
+     [
+      10,
+      14,
+      964,
+      837
+     ],
+     [
+      15,
+      19,
+      430,
+      403
+     ],
+     [
+      20,
+      999,
+      247,
+      244
+     ]
+    ],
+    "3": [
+     [
+      1,
+      4,
+      1380,
+      863
+     ],
+     [
+      5,
+      9,
+      1398,
+      1106
+     ],
+     [
+      10,
+      14,
+      969,
+      905
+     ],
+     [
+      15,
+      19,
+      561,
+      556
+     ],
+     [
+      20,
+      999,
+      505,
+      505
+     ]
+    ]
+   }
+  },
+  "U": {
+   "sigma": 15.25,
+   "beta": 0.5,
+   "n_appris": 7026,
+   "n_juge": 3435,
+   "gain_ll_sur_avant_match": [
+    0.1512,
+    0.0079
+   ],
+   "gain_ll_sur_ecart_seul": [
+    0.033,
+    0.0044
+   ],
+   "calibration": [
+    {
+     "tranche": "0-10",
+     "n": 260,
+     "annonce": 0.0373,
+     "observe": 0.0346,
+     "ecart_et": -0.23,
+     "ok": true
+    },
+    {
+     "tranche": "10-20",
+     "n": 222,
+     "annonce": 0.152,
+     "observe": 0.1712,
+     "ecart_et": 0.79,
+     "ok": true
+    },
+    {
+     "tranche": "20-30",
+     "n": 227,
+     "annonce": 0.2491,
+     "observe": 0.2247,
+     "ecart_et": -0.85,
+     "ok": true
+    },
+    {
+     "tranche": "30-40",
+     "n": 248,
+     "annonce": 0.3496,
+     "observe": 0.3387,
+     "ecart_et": -0.36,
+     "ok": true
+    },
+    {
+     "tranche": "40-50",
+     "n": 289,
+     "annonce": 0.4493,
+     "observe": 0.4567,
+     "ecart_et": 0.25,
+     "ok": true
+    },
+    {
+     "tranche": "50-60",
+     "n": 296,
+     "annonce": 0.5496,
+     "observe": 0.4932,
+     "ecart_et": -1.95,
+     "ok": false
+    },
+    {
+     "tranche": "60-70",
+     "n": 369,
+     "annonce": 0.6488,
+     "observe": 0.6667,
+     "ecart_et": 0.72,
+     "ok": true
+    },
+    {
+     "tranche": "70-80",
+     "n": 356,
+     "annonce": 0.7516,
+     "observe": 0.7051,
+     "ecart_et": -2.03,
+     "ok": true
+    },
+    {
+     "tranche": "80-90",
+     "n": 423,
+     "annonce": 0.852,
+     "observe": 0.8463,
+     "ecart_et": -0.33,
+     "ok": true
+    },
+    {
+     "tranche": "90-100",
+     "n": 745,
+     "annonce": 0.963,
+     "observe": 0.957,
+     "ecart_et": -0.86,
+     "ok": true
+    }
+   ],
+   "par_quart": {
+    "0.25": {
+     "n": 1145,
+     "ll_direct": 0.5501,
+     "ll_avant": 0.6078,
+     "bons_vainqueurs": 0.7048
+    },
+    "0.5": {
+     "n": 1145,
+     "ll_direct": 0.4617,
+     "ll_avant": 0.6078,
+     "bons_vainqueurs": 0.7677
+    },
+    "0.75": {
+     "n": 1145,
+     "ll_direct": 0.3582,
+     "ll_avant": 0.6078,
+     "bons_vainqueurs": 0.8384
+    }
+   },
+   "retenu": false,
+   "score": {
+    "k_appris": 0.25,
+    "erreur_total_appris": {
+     "0.0": 9.505,
+     "0.25": 9.443,
+     "0.5": 9.481,
+     "1.0": 9.823
+    },
+    "gain_ecart_absolu": [
+     0.078,
+     0.021
+    ],
+    "retenu": true,
+    "erreur_total_juge": 9.55
+   },
+   "historique": {
+    "1": [
+     [
+      1,
+      4,
+      1540,
+      919
+     ],
+     [
+      5,
+      9,
+      1277,
+      912
+     ],
+     [
+      10,
+      14,
+      561,
+      456
+     ],
+     [
+      15,
+      19,
+      148,
+      135
+     ],
+     [
+      20,
+      999,
+      32,
+      32
+     ]
+    ],
+    "2": [
+     [
+      1,
+      4,
+      1172,
+      698
+     ],
+     [
+      5,
+      9,
+      1176,
+      914
+     ],
+     [
+      10,
+      14,
+      707,
+      617
+     ],
+     [
+      15,
+      19,
+      385,
+      369
+     ],
+     [
+      20,
+      999,
+      207,
+      205
+     ]
+    ],
+    "3": [
+     [
+      1,
+      4,
+      965,
+      632
+     ],
+     [
+      5,
+      9,
+      1039,
+      857
+     ],
+     [
+      10,
+      14,
+      720,
+      668
+     ],
+     [
+      15,
+      19,
+      476,
+      472
+     ],
+     [
+      20,
+      999,
+      451,
+      451
+     ]
+    ]
+   }
+  }
+ }
+}
