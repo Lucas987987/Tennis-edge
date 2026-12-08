@@ -91,7 +91,8 @@ export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
     .map(n => [`${p}/${sp}/${n}`, `${p.slice(1)}${p ? '/' : ''}${sp}/${n}.html`])))));   // 514 ; 521 ; 547 : + anglais, compétitions
 // 08/12/2026 (paquet 766) : basket — une page par match, par équipe et par joueur de la saison (basket/pages_basket.py,
 // envoyées à R2 par le workflow du basket, jamais au dépôt), leurs index et leur plan /sitemap-basket.xml
-export const PAGES_BASKET = /^\/basket\/(?:match\/[eu]20\d\d-\d{1,4}|equipe\/(?:euroleague|eurocup)-[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|euroleague|eurocup)$/;   // 775 : + une page par compétition
+// 777 : les mêmes pages en anglais sous /en/basket/… (coffre : site/algo/en/basket/…, comme /en/match/… au tennis)
+export const PAGES_BASKET = /^\/(?:en\/)?basket\/(?:match\/[eu]20\d\d-\d{1,4}|equipe\/(?:euroleague|eurocup)-[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|euroleague|eurocup)$/;   // 775 : + une page par compétition ; 777 : + anglais
 // 391 : le script et la feuille de style de la page, sortis à la publication (scripts/decouper_page.py) ; leur nom
 // contient l'empreinte de leur contenu : gardés un an par le navigateur
 export const EMPREINTES = /^\/(app-[0-9a-f]{12}\.js|style-[0-9a-f]{12}\.css)$/;
@@ -213,7 +214,8 @@ export async function redirection(env, chemin, maintenant = Date.now()) {
 }
 export const viderRedirections = () => { REDIR = { t: 0, m: null }; };
 
-// 766 : une page du basket — au coffre R2 seulement (site/algo/basket/…), jamais dans le dépôt : pas de secours GitHub Pages
+// 766 : une page du basket — au coffre R2 seulement (site/algo/basket/… ; 777 : site/algo/en/basket/… en anglais),
+// jamais dans le dépôt : pas de secours GitHub Pages
 export async function pageBasket(req, chemin, env) {
   const o = PAGES_BASKET.test(chemin) ? await depuisR2(env, 'site/algo' + chemin + '.html') : null;
   if (!o) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
@@ -224,6 +226,8 @@ export async function pageBasket(req, chemin, env) {
 export async function publique(req, chemin, env) {
   if (chemin in RESERVES || TABLEAU_JSON.test(chemin)) return reserve(req, chemin, env);   // 631 : tous les tableaux simulés
   if (PAGES_BASKET.test(chemin)) return pageBasket(req, chemin, env);   // 766 : pages Google du basket
+  // 777 : /en/basket (adresse raccourcie à la main depuis une page anglaise) → l'appli du basket en anglais
+  if (chemin === '/en/basket') return new Response(null, { status: 301, headers: { ...SECURITE, Location: '/basket?lang=en', 'Cache-Control': 'public, max-age=3600' } });
   const f = PUBLICS[chemin] || (POLICES.test(chemin) || EMPREINTES.test(chemin) || MASCOTTE.test(chemin) || SCEAUX.test(chemin) ? chemin.slice(1) : null)
     || INDEX_SEO[chemin] || (PAGES_SEO.test(chemin) ? chemin.slice(1) + '.html' : null)
     || (PARTAGE_IMG.test(chemin) ? chemin.slice(1) : null);
