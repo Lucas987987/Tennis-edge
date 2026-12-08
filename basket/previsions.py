@@ -171,6 +171,26 @@ def version_libre(doc, offerts, maintenant_iso=None):
     return L
 
 
+def fiabilite():
+    """764 : la fiabilité décrite par basket/fiabilite_basket.py (saisons jugées), pour le bilan de la page."""
+    try:
+        with open(os.path.join(ICI, 'fiabilite_basket.json'), encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def questions_calibrees_764():
+    """764 : les statistiques rendues calibrées par basket/etude_calibration_stats.py (loi empirique entière ou binomiale
+    négative) : {stat: {'loi', 'table'}}. Celles déjà calibrées par l'étude 758 gardent leur table."""
+    try:
+        with open(os.path.join(ICI, 'etude_calibration_stats.json'), encoding='utf-8') as f:
+            Q = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return {s: {'loi': x['loi'], 'table': x['table']} for s, x in (Q.get('stats') or {}).items() if x.get('calibree') and x.get('table')}
+
+
 def questions_calibrees():
     """758 : les tables d'écarts des statistiques dont le « au moins N » est calibré (étude basket/etude_questions.py)."""
     try:
@@ -198,6 +218,17 @@ def rotation(M, comp, saison, code, n=5):
             o = out.setdefault(pid, [nom, 0])
             o[1] += 1
     return {pid: (nom, k, len(vus)) for pid, (nom, k) in out.items()}
+
+
+def absents_recents(M, comp, saison, code, n=2):
+    """764 : les joueurs de la rotation qui n'ont joué AUCUN des n derniers matchs de l'équipe (blessure, repos, choix) :
+    « incertains ». Information descriptive (feuilles officielles), sans effet sur les prévisions."""
+    vus = [m for m in M if m['comp'] == comp and m['saison'] == saison and not m.get('futur') and code in m['joueurs']]
+    if len(vus) < n:
+        return set()
+    presents = {pid for m in vus[-n:] for pid, _, _ in m['joueurs'][code]}
+    rot = rotation(M, comp, saison, code)
+    return {pid for pid in rot if pid not in presents}
 
 
 def fourchette(Q, c, negatif=False):
@@ -276,6 +307,7 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None):
         for code in (g['dom'], g['ext']):
             R = rotation(M, g['comp'], g['saison'], code)
             rots[code] = R
+            m.setdefault('absents', {})[code] = absents_recents(M, g['comp'], g['saison'], code)
             m['joueurs'][code] = [(pid, np.zeros(EJ.NS), nom) for pid, (nom, k, n) in R.items()]
         m['rotations'] = rots
         futurs.append(m)
@@ -340,6 +372,8 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None):
                 else:
                     k, n = m['rotations'][code][pid][1:]
                     e['presence'] = [k, n]
+                    if pid in (m.get('absents') or {}).get(code, ()):
+                        e['incertain'] = 1                          # 764 : absent des 2 derniers matchs de l'équipe
                     h2h = [x for x in hist.get(pid, []) if x[4] == adv and x[0] < m['date']][-H2H_N:][::-1]
                     e['h2h'] = [[x[0].isoformat(), x[5]] + [arrondi(y) for y in x[6]] for x in h2h]
                 L.append(e)
@@ -393,7 +427,7 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None):
     return {'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'saison': saison,
             'stats': [{'cle': s, 'libelle': LIBELLES[s], 'retenue': bool(regle_j[s].get('retenu'))} for s in EJ.NOMS],
             'matchs': matchs, 'equipes': equipes, 'classements': classements, 'bilan': bilan, 'joueurs': joueurs,
-            'questions': questions_calibrees()}
+            'questions': questions_calibrees(), 'questions2': questions_calibrees_764(), 'fiabilite': fiabilite()}
 
 
 def main(argv):
@@ -441,6 +475,8 @@ def main(argv):
         r2.put(CLE_SUIVI, json.dumps(suivi, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)
         r2.put(CLE_R2, data, content_type=T)
         r2.put(CLE_LIBRE, json.dumps(libre, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)
+        import arena_basket                      # 767 : le petit fichier lu par l'Arena (arena/basket.json, jamais public)
+        arena_basket.envoyer(r2, doc, suivi, offerts, maintenant)
         print('Envoyé au coffre : complet (accès Plus), version libre, suivi.', flush=True)
     return 0
 

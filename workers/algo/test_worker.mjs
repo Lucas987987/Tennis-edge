@@ -780,3 +780,19 @@ test('761 : basket lancé — sans accès Plus, la version libre ; avec accès, 
   const plus = await worker.fetch(req('/basket.json', { 'X-Cle': CLE }), e);
   assert.equal(await plus.text(), '{"complet":1}');
 });
+
+import { lireEnTeteBasket, basketDirect } from './worker.js';
+test('764 : basket en direct — en-tête officiel lu, seulement les matchs en cours', async () => {
+  assert.equal(lireEnTeteBasket({ ScoreA: '', ScoreB: '' }), null);
+  assert.deepEqual(lireEnTeteBasket({ ScoreA: '45', ScoreB: 40, Quarter: '3', RemainingPartialTime: '05:12', Live: true }), { a: 45, b: 40, q: 3, t: '05:12', live: true });
+  const t0 = Date.parse('2026-12-10T19:45:00Z');
+  const doc = { matchs: [{ id: 'E2026_151', debut: '2026-12-10T19:45Z', statut: 'a_venir' }, { id: 'E2026_152', debut: '2026-12-10T22:00Z', statut: 'a_venir' },
+    { id: 'U2026_80', debut: '2026-12-10T19:00Z', statut: 'termine' }] };
+  const e = { COFFRE: { get: async k => (k === 'site/algo/basket_libre.json' ? { body: JSON.stringify(doc) } : null) } };
+  const vus = [];
+  globalThis.fetch = async u => { vus.push(u); return new Response(JSON.stringify({ ScoreA: 50, ScoreB: 48, Quarter: 3, RemainingPartialTime: '04:00', Live: true })); };
+  const r = await basketDirect(e, t0 + 3600e3);
+  const j = await r.json();
+  assert.deepEqual(Object.keys(j.matchs), ['E2026_151']);
+  assert.deepEqual(vus, ['https://live.euroleague.net/api/Header?gamecode=151&seasoncode=E2026']);
+});

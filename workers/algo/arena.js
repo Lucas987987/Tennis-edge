@@ -81,7 +81,7 @@ const ABANDON = /retir|walk ?over|w\/o|default|abandon|forfait/i;
 // 557 : un match du défi pas encore noté, vu terminé dans le direct → noté tout de suite (provisoire)
 export function noterEnDirect(passes, termines, pct) {
   for (const [u, x] of Object.entries(passes)) {
-    if (x.gagnant || x.annule || typeof pct[u] !== 'number' || (x.sport && x.sport !== 'tennis') || /^(tt|bad):/.test(u)) continue;   // 559 : le direct, c'est le tennis
+    if (x.gagnant || x.annule || typeof pct[u] !== 'number' || (x.sport && x.sport !== 'tennis') || /^(tt|bad|basket):/.test(u)) continue;   // 559 : le direct, c'est le tennis
     const t0 = tUtc(x);
     for (const f of termines || []) {
       if (!f || !f.gagnant || ABANDON.test(String((f.statut && f.statut.texte) || ''))) continue;
@@ -106,12 +106,22 @@ export function noterEnDirect(passes, termines, pct) {
 // et algo). Le ping et le badminton sont notés depuis leurs fichiers (tt.json, bad.json : pronostic figé à l'heure
 // prévue, vainqueur, annulation) et gardés dans arena/autres.json. Même règle partout : le % de l'algo n'apparaît qu'au
 // début du match.
-export const ARENA_N = 5, DEFI_JOURS = 40;
+// 08/12/2026 (paquet 767, Lucas : « ajouter le basket à l'Arena ») — LE BASKET (EuroLeague, EuroCup), sur le modèle du
+// ping et du badminton : son fichier (arena/basket.json, un petit extrait fait par basket/arena_basket.py à chaque
+// passage du basket ; hors de site/, jamais servi au public) a la même forme que tt.json et bad.json (id, t, h, a,
+// tournoi, statut, p_h, g, offert), donc le même chemin : heure réelle, % montré seulement au début du match, notation
+// depuis le fichier (le % publié avant le match, figé ; vainqueur = le score, jamais de match nul), arena/autres.json.
+// Une différence, voulue : les soirs de match, le basket a sa PLACE dans les 5 (au plus BASKET_N matchs, réservés avant
+// de compléter par le tennis), au lieu de n'arriver que les jours creux. Règle fixe : l'EuroLeague d'abord, puis la plus
+// belle affiche (somme des % de victoires des deux équipes cette saison), puis le plus tôt ; sans les matchs offerts du
+// basket ; jamais selon la confiance de l'algo. Sans fichier du basket (ou sans match ce jour-là), rien ne change.
+export const ARENA_N = 5, DEFI_JOURS = 40, BASKET_N = 2;
 const SPORTS = [['tt', 'site/algo/tt.json'], ['bad', 'site/algo/bad.json']];
+const SOURCES = [...SPORTS, ['basket', 'arena/basket.json']];   // 767 : les fichiers lus par l'Arena (ping, badminton, basket)
 const isoMin = (t) => new Date(t * 1000).toISOString().slice(0, 16);
 let MEMOIRE = new WeakMap();
 export const viderMemoire = () => { MEMOIRE = new WeakMap(); };
-async function lireJsonCourt(env, k, ttl = 30e3) {             // site.json, tt.json, bad.json : relus au plus toutes les 30 s
+async function lireJsonCourt(env, k, ttl = 30e3) {             // site.json, tt.json, bad.json, basket : relus au plus toutes les 30 s
   let M = MEMOIRE.get(env.COFFRE);
   if (!M) { M = new Map(); MEMOIRE.set(env.COFFRE, M); }
   const x = M.get(k);
@@ -123,6 +133,7 @@ async function lireJsonCourt(env, k, ttl = 30e3) {             // site.json, tt.
 export function candidatsAutres(docs, jour, maintenant) {
   const L = {};
   for (const [sp, doc] of Object.entries(docs)) {
+    if (sp !== 'tt' && sp !== 'bad') continue;                       // 767 : le basket a sa propre règle (candidatsBasket)
     L[sp] = ((doc && doc.matchs) || []).filter((m) => m.statut === 'a_venir' && !m.offert && typeof m.p_h === 'number' && Number(m.t) * 1000 > maintenant
       && jourParis(Number(m.t) * 1000) === jour).sort((a, b) => (b.elo_somme || 0) - (a.elo_somme || 0) || a.t - b.t || String(a.id).localeCompare(String(b.id)))
       .map((m) => ({ uid: `${sp}:${m.id}`, sport: sp, home: m.h, away: m.a, tournoi: m.tournoi || null,
@@ -131,6 +142,14 @@ export function candidatsAutres(docs, jour, maintenant) {
   const out = [], tt = L.tt || [], bad = L.bad || [];
   for (let i = 0; i < Math.max(tt.length, bad.length); i++) { if (tt[i]) out.push(tt[i]); if (bad[i]) out.push(bad[i]); }
   return out;
+}
+// 767 : les matchs de basket du jour (heure de Paris), à venir, sans les matchs offerts, dans l'ordre de la règle fixe
+export function candidatsBasket(doc, jour, maintenant) {
+  return ((doc && doc.matchs) || []).filter((m) => m.statut === 'a_venir' && !m.offert && typeof m.p_h === 'number' && Number(m.t) * 1000 > maintenant
+    && jourParis(Number(m.t) * 1000) === jour)
+    .sort((a, b) => Number(a.comp !== 'E') - Number(b.comp !== 'E') || (b.niveau || 0) - (a.niveau || 0) || a.t - b.t || String(a.id).localeCompare(String(b.id)))
+    .map((m) => ({ uid: `basket:${m.id}`, sport: 'basket', home: m.h, away: m.a, tournoi: m.tournoi || null, circuit: null,
+      debut: isoMin(Number(m.t)), debut_utc: new Date(Number(m.t) * 1000).toISOString() }));
 }
 export function noterAutres(autres, docs) {
   let change = false;
@@ -143,7 +162,8 @@ export function noterAutres(autres, docs) {
     if (m.statut === 'annule') { x.annule = true; change = true; continue; }
     if (m.statut === 'termine' && (m.g === 1 || m.g === 2) && typeof m.p_h === 'number') {
       Object.assign(x, { gagnant: m.g === 1 ? 'home' : 'away', algo: m.p_h >= 0.5 ? 'home' : 'away', p_home: m.p_h,
-        score: Array.isArray(m.manches) && m.manches.length ? m.manches.map((s_) => s_.join('-')).join(' ') : null });
+        score: Array.isArray(m.manches) && m.manches.length ? m.manches.map((s_) => s_.join('-')).join(' ')
+          : (uid.startsWith('basket:') && typeof m.score === 'string' ? m.score : null) });   // 767 : basket, le score final
       change = true;
     }
   }
@@ -155,7 +175,7 @@ export async function lireDefi(env, lireTermines = null, maintenant = Date.now()
   const pct = {};                                                    // le % de l'algo (montré seulement après le début)
   for (const m of (s && s.matchs) || []) if (typeof m.p_home === 'number') pct[m.uid] = m.p_home;
   const docs = {};
-  for (const [sp, k] of SPORTS) docs[sp] = await lireJsonCourt(env, k);
+  for (const [sp, k] of SOURCES) docs[sp] = await lireJsonCourt(env, k);
   const demarres = [];                                               // ping, badminton : commencés selon leur fichier (heure réelle)
   for (const [sp, doc] of Object.entries(docs)) for (const m of (doc && doc.matchs) || []) {
     if (typeof m.p_h === 'number') pct[`${sp}:${m.id}`] = m.p_h;
@@ -169,7 +189,17 @@ export async function lireDefi(env, lireTermines = null, maintenant = Date.now()
   const J = (await lireJson(env, cleJ)) || { jour: aujourdhui, matchs: [] };
   const avantN = J.matchs.length, pris = new Set(J.matchs.map((x) => x.uid));
   if (d.jour === aujourdhui) {
-    for (const m of d.matchs || []) if (J.matchs.length < ARENA_N && !pris.has(m.uid)) { J.matchs.push({ ...m, sport: 'tennis' }); pris.add(m.uid); }
+    // 767 : les soirs de basket, au plus BASKET_N places lui sont réservées (le tennis prend les autres) ; un match déjà
+    // dans la liste n'est jamais retiré, et la liste ne dépasse jamais ARENA_N
+    const dejaBasket = J.matchs.filter((m) => m.sport === 'basket').length;
+    const B = candidatsBasket(docs.basket, aujourdhui, maintenant).filter((m) => !pris.has(m.uid)).slice(0, Math.max(0, BASKET_N - dejaBasket));
+    for (const m of d.matchs || []) if (J.matchs.length < ARENA_N - B.length && !pris.has(m.uid)) { J.matchs.push({ ...m, sport: 'tennis' }); pris.add(m.uid); }
+    for (const m of B) {
+      if (J.matchs.length >= ARENA_N) break;
+      J.matchs.push(m); pris.add(m.uid);
+      autres[m.uid] = { jour: aujourdhui, sport: m.sport, home: m.home, away: m.away, tournoi: m.tournoi, circuit: m.circuit, debut: m.debut };
+      autresChange = true;
+    }
     if (J.matchs.length < ARENA_N) {
       for (const m of candidatsAutres(docs, aujourdhui, maintenant)) {
         if (J.matchs.length >= ARENA_N) break;
@@ -317,12 +347,12 @@ export function mailArena(u, pseudo, site) {
   const fr = u.lang !== 'en', url = String(site || 'https://gamesetalgo.com').replace(/\/$/, '') + '/arena';
   const T = fr ? { sujet: "Bienvenue dans l'Arena 🏟️ · Game Set Algo", titre: "Ton inscription à l'Arena est confirmée",
     intro: `Te voilà dans « Défie l'algo » ! Ton pseudo : ${pseudo} (tu peux le changer sur la page de l'Arena).`,
-    regles: ['Chaque jour, 5 matchs (tennis, et ping-pong ou badminton les jours creux) : choisis le vainqueur avant le début', "L'algo joue les mêmes matchs", 'Classement du mois dès 30 choix jugés',
+    regles: ['Chaque jour, 5 matchs (tennis, basket les soirs d’EuroLeague et d’EuroCup, ping-pong ou badminton les jours creux) : choisis le vainqueur avant le début', "L'algo joue les mêmes matchs", 'Classement du mois dès 30 choix jugés',
       "Bats l'algo sur le mois : une semaine d'accès Plus à gagner", '🔥 Enchaîne les bons choix : la flamme s’allume à côté de ton pseudo'],
     bouton: 'Jouer les matchs du jour', pied: ["Gratuit, sans mise : ce n'est pas un pari. Le règlement est sur la page de l'Arena.", 'Une question ? Réponds simplement à cet e-mail.'] }
     : { sujet: 'Welcome to the Arena 🏟️ · Game Set Algo', titre: 'Your Arena entry is confirmed',
       intro: `You're in "Beat the algo"! Your nickname: ${pseudo} (you can change it on the Arena page).`,
-      regles: ["Every day, 5 matches (tennis, plus table tennis or badminton on quiet days): pick the winner before the start", 'The algo plays the same matches', 'Monthly ranking from 30 judged picks',
+      regles: ["Every day, 5 matches (tennis, basketball on EuroLeague and EuroCup nights, table tennis or badminton on quiet days): pick the winner before the start", 'The algo plays the same matches', 'Monthly ranking from 30 judged picks',
         'Beat the algo over the month: a week of Plus access to win', '🔥 String right picks together: the flame lights up next to your nickname'],
       bouton: "Play today's matches", pied: ['Free, no stake: this is not a bet. The rules are on the Arena page.', 'A question? Just reply to this email.'] };
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
