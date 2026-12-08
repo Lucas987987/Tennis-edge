@@ -619,11 +619,19 @@ const NOMS_EN = { points: 'points', rebonds: 'rebounds', rebonds_def: 'defensive
   interceptions: 'steals', contres: 'blocks', pertes: 'turnovers', fautes: 'fouls', fautes_provoquees: 'fouls' };
 function phraseQ(j, k, n) { if (EN) return `${nomJ(j.nom)} ${VERBES_EN[k] || 'makes at least'} ${n} ${NOMS_EN[k] || libEn(k)}`;
   const lib = libStat(k).toLowerCase().replace(/ réussis$/, '').replace(/^tirs à (\d)$/, 'tirs à $1 points').replace(/^lancers$/, 'lancers francs'); return `${nomJ(j.nom)} ${VERBES[k] || 'réussit au moins'} ${n} ${k === 'evaluation' ? "d'évaluation" : k === 'minutes' ? 'minutes' : lib}`; }
+// 788 (basket/calibration_788.py) : quand la valeur attendue d'une statistique vient du nouveau centre de l'étude 783 dans
+// une compétition, son % « au moins N » se lit dans la table apprise pour CETTE compétition autour de ce centre
+// (D.questions_comp) ; sinon les tables communes (758, 764). Même format : liste = table d'écarts, objet = {loi, table}.
+// Garde : la table de la compétition ne sert que si la valeur du joueur est bien une prévision de l'algo (s[3] = 1).
+function tableQ(comp, k, s) {
+  const C = ((D.questions_comp || {})[comp] || {})[k];
+  return (C && (!s || s[3]) ? C : null) || (D.questions || {})[k] || (D.questions2 || {})[k];
+}
 function blocDemande(m) {
   const tous = [...(m.joueurs.dom || []).map(j => [j, 'dom']), ...(m.joueurs.ext || []).map(j => [j, 'ext'])];
   if (!tous.length) return `<p class="vide">${tx('Pas encore de joueurs pour ce match.', 'No players yet for this match.')}</p>`;
   if (!tous.some(([j]) => j.id === E.dj)) { E.dj = (tous.slice().sort((a, b) => (a[0].incertain ? 1 : 0) - (b[0].incertain ? 1 : 0) || b[0].s.points[0] - a[0].s.points[0])[0][0]).id; E.dn = null; }
-  const [j, c] = tous.find(([x]) => x.id === E.dj), k = E.ds, s = j.s[k], Q = (D.questions || {})[k] || (D.questions2 || {})[k];
+  const [j, c] = tous.find(([x]) => x.id === E.dj), k = E.ds, s = j.s[k], Q = tableQ(m.comp, k, s);   // 788 : table de la compétition du match si elle existe
   if (E.dn == null) E.dn = Math.max(k === 'evaluation' ? -5 : 1, Math.round(s[0]) + 1);
   const p = m.p_dom, fav = p >= 50 ? m.dom : m.ext;
   const rapides = [['points', 20, tx('🎯 20 points ?', '🎯 20 points?')], ['points', 15, tx('🏀 15 points ?', '🏀 15 points?')], ['rebonds', 8, tx('💪 8 rebonds ?', '💪 8 rebounds?')], ['passes', 5, tx('🎁 5 passes ?', '🎁 5 assists?')], ['evaluation', 20, tx('⭐ 20 d\'évaluation ?', '⭐ 20 PIR?')]];
@@ -651,7 +659,7 @@ function blocDemande(m) {
     : `<div class="rep" style="margin:0 0 6px"><small>${tx('Qui gagne ?', 'Who wins?')}</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(titre(fav.nom))}</b> ${tx('à', 'at')} <b style="color:var(--ball)">${100 - Math.round(Math.min(p, 100 - p))} %</b> <small>· ${CJ} ${cj(Math.max(p, 100 - p))}</small></p><small>${tx('Score attendu', 'Expected score')} ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</small></div>`}
     <div class="puces" style="margin-top:10px">${rapides.map(([k2, n, l]) => `<button type="button" class="puce${E.ds === k2 && E.dn === n ? ' choisie' : ''}" data-dq="${k2}:${n}" aria-pressed="${E.ds === k2 && E.dn === n}">${l}</button>`).join('')}</div>
     <label for="dj">${tx('Joueur', 'Player')}</label><select id="dj">${['dom', 'ext'].map(cc => `<optgroup label="${esc(titre(m[cc].nom))}">${(m.joueurs[cc] || []).map(x => `<option value="${esc(x.id)}"${x.id === E.dj ? ' selected' : ''}>${esc(nomJ(x.nom))}${x.incertain ? ' ⚠️' : ''}</option>`).join('')}</optgroup>`).join('')}</select>
-    <div class="l2"><div><label for="ds">${tx('Statistique', 'Statistic')}</label><select id="ds">${D.stats.map(x => `<option value="${x.cle}"${x.cle === k ? ' selected' : ''}>${esc(libX(x))}${(D.questions || {})[x.cle] || (D.questions2 || {})[x.cle] ? ' · %' : ''}</option>`).join('')}</select></div>
+    <div class="l2"><div><label for="ds">${tx('Statistique', 'Statistic')}</label><select id="ds">${D.stats.map(x => `<option value="${x.cle}"${x.cle === k ? ' selected' : ''}>${esc(libX(x))}${tableQ(m.comp, x.cle) ? ' · %' : ''}</option>`).join('')}</select></div>
       <div><label for="dn">${tx('Au moins', 'At least')}</label><input id="dn" type="number" inputmode="numeric" step="1" value="${Q ? E.dn : ''}" ${Q ? '' : 'disabled placeholder="—"'}></div></div>
     ${rep}
     ${alerte}

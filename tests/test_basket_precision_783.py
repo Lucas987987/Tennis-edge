@@ -51,10 +51,15 @@ def test_constantes_conformes_a_la_regle():
 
 
 def test_aucune_dependance_interdite_et_rien_de_branche():
+    """L'étude 783 elle-même ne branche rien. Mis à jour au paquet 788 (décision de Lucas) : basket/previsions.py appelle
+    maintenant prevoir_783, mais SEULEMENT à travers centres_783 (jamais bloquant, tout ou rien) et seulement pour les
+    (compétition, statistique) validées par basket/calibration_788.py. La page, elle, ne connaît toujours pas l'étude."""
     for src in (SRC, pathlib.Path(__file__).read_text(encoding='utf-8')):
         imports = re.findall(r'^\s*(?:import|from)\s+([\w.]+)', src, flags=re.M)
         assert not {i.split('.')[0] for i in imports} & {'yaml', 'PIL', 'sklearn', 'requests', 'urllib'}
-    assert 'etude_precision' not in (R / 'basket/previsions.py').read_text(encoding='utf-8')
+    prev = (R / 'basket/previsions.py').read_text(encoding='utf-8')
+    assert prev.count('import etude_precision') == 1 and prev.count('EPR.prevoir_783(') == 1
+    assert prev.index('def centres_783(') < prev.index('import etude_precision') < prev.index('def stats_ligne(')
     assert 'etude_precision' not in (R / 'algo/basket.html').read_text(encoding='utf-8')
     assert not re.search(r'bookmaker|marché', SRC, flags=re.I)
 
@@ -514,11 +519,21 @@ def test_prevoir_783_pret_a_brancher_avec_un_match_a_venir(regle_j):
 
 
 def test_previsions_inchange_et_ce_que_stats_ligne_rend():
-    """Le centre 783 n'est pas branché (prevoir_783 n'est appelé nulle part) ; 787 a corrigé les fourchettes affichées
-    (basket/fourchettes_787.json) : stats_ligne rend [valeur, bas, haut, 0/1] (+ « 1 fois sur 2 » quand calibrée)."""
+    """Avant le paquet 788, ce test vérifiait que le centre 783 n'était branché nulle part ('prevoir_783' absent de
+    previsions.py). Le paquet 788 l'a branché pour les seules (compétition, statistique) validées par
+    basket/calibration_788.py : stats_ligne reçoit en plus p783 (la ligne du joueur rendue par prevoir_783). Ce qui
+    reste vrai et vérifié ici : sans p783, stats_ligne rend exactement l'affichage d'avant (787 : [valeur, bas, haut,
+    0/1] + « 1 fois sur 2 » quand calibrée), et l'ancien calcul existe toujours."""
     src = (R / 'basket/previsions.py').read_text(encoding='utf-8')
-    assert 'def stats_ligne(regle_j, d, lignes_saison, comp=None):' in src and 'def fourchette(Q, c, negatif=False):' in src
-    assert "st[s] = [arrondi(d[s]), arrondi(lo), arrondi(hi), 1]" in src and 'prevoir_783' not in src
+    assert 'def stats_ligne(regle_j, d, lignes_saison, comp=None, p783=None):' in src and 'def fourchette(Q, c, negatif=False):' in src
+    assert "st[s] = [arrondi(d[s]), arrondi(lo), arrondi(hi), 1]" in src
+    import previsions as PV
+    _, J = PV.regles()
+    d = {s: 5.0 for s in J}
+    d['temoin'] = [20.0, 14.0] + [2.0] * 16
+    L = [[20, 30] + [2] * 16, [20, 1] + [2] * 16]
+    for comp in ('E', 'U', None):
+        assert PV.stats_ligne(J, d, L, comp) == PV.stats_ligne(J, d, L, comp, None) == PV.stats_ligne(J, d, L, comp, {})
 
 
 # ------------------------------------------------------------------------------------------------- la sortie

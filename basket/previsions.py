@@ -19,11 +19,17 @@ Ce qu'il contient (refonte 757, Lucas : « esthétique et simplicité pour retro
     de la saison (vainqueurs trouvés), et chaque joueur de la saison avec ses 40 derniers matchs (18 statistiques).
 Aucune cote. Les compositions ne sont pas connues avant le match (sonde du paquet 750) : « s'il joue ».
 
+788 (08/12/2026, Lucas) : les valeurs attendues retenues par l'étude 783 sont branchées là où basket/calibration_788.py
+les a validées, compétition par compétition (EuroLeague : tirs à 2 tentés ; EuroCup : points, tirs à 2 tentés) : valeur
+= nouveau centre, fourchettes de 783, et table « au moins N » de la compétition (doc['questions_comp']). Tout ou rien :
+si le calcul échoue, tout garde l'affichage d'avant (centres_783).
+
 Usage : python basket/previsions.py [dossier brut] [sortie locale]   (R2 si les clés R2 sont là)
 """
 import datetime as dt
 import gzip
 import json
+import math
 import os
 import re
 import sys
@@ -306,8 +312,13 @@ def fiabilite():
     except (OSError, ValueError):
         return None
     G = fourchettes_787()
-    c80 = [x[c]['couverture_80'] for x in G.values() for c in ('E', 'U') if c in x and x[c].get('affiche_80')]
-    c50 = [x[c]['couverture_50'] for x in G.values() for c in ('E', 'U') if c in x and x[c].get('affiche_50')]
+    # 789 : la couverture de ce qui est AFFICHÉ (centre et bornes au dixième), pas celle avant arrondi
+    c80 = [x[c].get('couverture_80_affichee', x[c]['couverture_80']) for x in G.values() for c in ('E', 'U') if c in x and x[c].get('affiche_80')]
+    c50 = [x[c].get('couverture_50_affichee', x[c]['couverture_50']) for x in G.values() for c in ('E', 'U') if c in x and x[c].get('affiche_50')]
+    for S in branchement_788().values():                 # 788 : les fourchettes des centres branchés (telles qu'affichées)
+        for x in S.values():
+            c80 += [x['couverture_80']] if x.get('couverture_80') is not None else []
+            c50 += [x['couverture_50']] if x.get('affiche_50') and x.get('couverture_50') is not None else []
     if c80 and isinstance(F.get('joueurs'), dict):
         F['joueurs'].update({'couverture_min': min(c80), 'couverture_max': max(c80)})
         if c50:
@@ -395,6 +406,14 @@ def arrondi(x, n=1):
     return round(float(x), n)
 
 
+def arrondi_haut(x):
+    return math.ceil(round(float(x) * 10, 6)) / 10
+
+
+def arrondi_bas(x):
+    return math.floor(round(float(x) * 10, 6)) / 10
+
+
 JOURS_FINIS = 10
 H2H_N, JEUX_N = 6, 40
 
@@ -435,22 +454,92 @@ def bornes_787(T, c, negatif=False):
     return v if negatif else [max(0.0, y) for y in v]
 
 
-def stats_ligne(regle_j, d, lignes_saison, comp=None):
+_B788 = []
+
+
+def branchement_788():
+    """788 : les (compétition, statistique) dont le centre de l'étude 783 est branché (basket/calibration_788.py :
+    centre retenu + fourchette vérifiée + table « au moins N » calibrée autour du nouveau centre, dans la compétition) :
+    {comp: {stat: {'loi', 'table', 'affiche_50', 'couverture_80', 'couverture_50'}}} ; {} si le fichier manque."""
+    if not _B788:
+        out = {}
+        try:
+            with open(os.path.join(ICI, 'calibration_788.json'), encoding='utf-8') as f:
+                C = json.load(f)['stats']
+            for comp, S in C.items():
+                for s, x in S.items():
+                    if x.get('branchee') and x.get('table') and x.get('loi'):
+                        fa = x.get('fourchette_affichee') or {}
+                        out.setdefault(comp, {})[s] = {'loi': x['loi'], 'table': x['table'], 'affiche_50': bool(x.get('affiche_50')),
+                                                       'couverture_80': fa.get('couverture_80'), 'couverture_50': fa.get('couverture_50')}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            out = {}
+        _B788.append(out)
+    return _B788[0]
+
+
+def questions_par_competition(B=None):
+    """788 : les tables « au moins N » par compétition des statistiques branchées, au format que la page connaît déjà :
+    une liste (table d'écarts 758) ou {'loi', 'table'} (lois 764). {comp: {stat: table}}."""
+    B = branchement_788() if B is None else B
+    return {comp: {s: (x['table'] if x['loi'] == 'ecarts' else {'loi': x['loi'], 'table': x['table']}) for s, x in S.items()}
+            for comp, S in B.items() if S}
+
+
+def centres_783(tout, regle_j, regle_eq, brut, recents, lignes, B=None):
+    """788 : les nouveaux centres (étude 783) et leurs fourchettes pour les matchs affichés : {(indice, id): {stat: […]}}.
+    lignes : les (indice du match, id du joueur) que la page affiche (les clés de prev).
+    TOUT OU RIEN : la moindre erreur, ou une seule ligne affichée sans son nouveau centre, et l'on rend {} — la page
+    garde alors partout l'affichage actuel (centre actuel, fourchettes 787, tables 758/764), jamais un mélange d'une
+    nouvelle table avec un ancien centre. Jamais bloquant."""
+    B = branchement_788() if B is None else B
+    if not brut or not any(B.values()):
+        return {}
+    t0 = time.time()
+    try:
+        import etude_precision as EPR
+        p = EPR.prevoir_783(tout, regle_j, regle_eq, EPR.complements(brut), EPR.charger_sortie(), matchs=recents)
+        manque = 0
+        for (i, pid) in lignes:
+            x = p.get((i, pid)) or {}
+            manque += sum(1 for s in (B.get(tout[i]['comp']) or {})
+                          if s not in x or x[s][6] != 1 or not all(np.isfinite(x[s][:5])))
+        if manque:
+            print(f'Centres 783 incomplets ({manque} valeurs manquantes) : affichage actuel conservé.', flush=True)
+            return {}
+        print(f'Centres 783 branchés (paquet 788) : {", ".join(c + ":" + s for c, S in B.items() for s in S)} · '
+              f'{time.time() - t0:.0f} s', flush=True)
+        return p
+    except Exception as x:  # noqa: BLE001 — l'affichage actuel plutôt que rien
+        print(f'Centres 783 indisponibles ({type(x).__name__}: {str(x)[:120]}) : affichage actuel conservé.', flush=True)
+        return {}
+
+
+def stats_ligne(regle_j, d, lignes_saison, comp=None, p783=None):
     """Les 18 statistiques d'un joueur : [valeur, bas, haut, 1 si prévision de l'algo / 0 si moyenne de la saison]
-    (+ [bas, haut] « 1 fois sur 2 » quand elle est calibrée). 787 (étude 783) : la fourchette « 8 fois sur 10 » des
+    (+ [bas, haut] « 1 fois sur 2 » quand elle est calibrée). 788 : pour les statistiques branchées dans la compétition
+    (branchement_788) et quand p783 (la ligne du joueur rendue par prevoir_783) est donné, la valeur est le nouveau
+    centre de l'étude 783, avec sa fourchette « 8 fois sur 10 » (et « 1 fois sur 2 » si elle est calibrée) ; 1 = algo. 787 (étude 783) : la fourchette « 8 fois sur 10 » des
     statistiques « moyenne de la saison » était trop courte (quantiles des matchs du joueur : 65 % de couverture pour les
     points en EuroLeague) ; elle vient maintenant, comme pour les autres, des écarts passés par décile, compétition par
     compétition (couverture jugée 80-85 %)."""
     st = {}
     F = fourchettes_787()
+    B = (branchement_788().get(comp) or {}) if (comp and p783) else {}
     for j, s in enumerate(EJ.NOMS):
         x = regle_j[s]
+        n = p783.get(s) if s in B else None
+        if n and n[6] == 1:                           # 788 : [valeur, bas 80, haut 80, bas 50, haut 50, régularité, 1]
+            st[s] = [arrondi(n[0]), arrondi(n[1]), arrondi(n[2]), 1] + ([arrondi(n[3]), arrondi(n[4])] if B[s]['affiche_50'] else [])
+            continue
         algo = bool(x.get('retenu') and s in d)
         c = d[s] if algo else d['temoin'][j]
         f = (F.get(s) or {}).get(comp) if comp else None
         if f and f.get('affiche_80') and (F[s].get('centre') == 'algo') == algo:
             b = bornes_787(f['table'], c, s == 'evaluation')
-            st[s] = [arrondi(c), arrondi(b[0]), arrondi(b[3]), int(algo)] + ([arrondi(b[1]), arrondi(b[2])] if f.get('affiche_50') else [])
+            # 789 : bas arrondi vers le haut, haut vers le bas (au dixième) : pour une stat entière, la fourchette affichée
+            # contient exactement les mêmes valeurs que celle jugée (un bas de 0,04 affiché 0,0 englobait les matchs à 0)
+            st[s] = [arrondi(c), arrondi_haut(b[0]), arrondi_bas(b[3]), int(algo)] + ([arrondi_haut(b[1]), arrondi_bas(b[2])] if f.get('affiche_50') else [])
         elif algo:
             lo, hi = fourchette(x['fourchettes'], d[s], s == 'evaluation')
             st[s] = [arrondi(d[s]), arrondi(lo), arrondi(hi), 1]
@@ -460,7 +549,7 @@ def stats_ligne(regle_j, d, lignes_saison, comp=None):
     return st
 
 
-def construire(M, cal, auj, regle_eq, regle_j, groupes_=None):
+def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
     saison = CO.saison_en_cours(auj)
     noms_eq, heure_de = {}, {}
     for g in cal:
@@ -498,6 +587,8 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None):
             for s in stats:
                 j = EJ.NOMS.index(s)
                 d[s] = float((pa if regle_j[s]['reglage']['adversaire'] else p)[j])
+    # 788 : nouveaux centres de l'étude 783 pour les (compétition, statistique) branchées ; {} = affichage actuel
+    p783 = centres_783(tout, regle_j, regle_eq, brut, recents, list(prev))
     # historique de chaque joueur (toutes saisons) : face-à-face ; et matchs de la saison en cours
     hist = {}
     for m in M:
@@ -540,7 +631,7 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None):
                 if not d:
                     continue
                 avant = [x for x in saison_de.get((m['comp'], pid), []) if x[0] < m['date']]
-                e = {'id': f"{m['comp']}:{pid}", 'nom': nom, 's': stats_ligne(regle_j, d, [x[6] for x in avant], m['comp'])}
+                e = {'id': f"{m['comp']}:{pid}", 'nom': nom, 's': stats_ligne(regle_j, d, [x[6] for x in avant], m['comp'], p783.get((i, pid)))}
                 if fini:
                     e['r'] = [arrondi(x) for x in v]
                 else:
@@ -604,8 +695,9 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None):
     return {'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'saison': saison,
             'stats': [{'cle': s, 'libelle': LIBELLES[s], 'retenue': bool(regle_j[s].get('retenu'))} for s in EJ.NOMS],
             'matchs': matchs, 'equipes': equipes, 'classements': classements, 'bilan': bilan, 'joueurs': joueurs,
-            'questions': questions_calibrees(), 'questions2': questions_calibrees_764(), 'fiabilite': fiabilite(),
-            'reperes': reperes_contexte(statuts_clubs(M, saison))}   # 786
+            'questions': questions_calibrees(), 'questions2': questions_calibrees_764(),
+            'questions_comp': questions_par_competition() if p783 else {},   # 788 : seulement si les centres sont branchés
+            'fiabilite': fiabilite(), 'reperes': reperes_contexte(statuts_clubs(M, saison))}   # 786
 
 
 def main(argv):
@@ -622,7 +714,7 @@ def main(argv):
     except Exception as x:  # noqa: BLE001 — sans classement plutôt que rien
         print('Classements indisponibles :', type(x).__name__, flush=True)
         gr = None
-    doc = construire(M, cal, auj, eq, J, gr)
+    doc = construire(M, cal, auj, eq, J, gr, brut)
     maintenant = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
     r2 = None
     if os.environ.get('R2_ACCESS_KEY_ID'):
