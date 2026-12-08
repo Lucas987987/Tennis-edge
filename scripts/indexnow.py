@@ -31,6 +31,8 @@ def url_de(rel):
         return SITE + '/' + rel[len('algo/'):]
     if rel in ('algo/tennis-de-table.html', 'algo/badminton.html'):        # 529 : les pages du ping et du badminton
         return SITE + '/' + rel[len('algo/'):-len('.html')]
+    if rel == 'algo/basket.html':                                          # 775 : la page du basket
+        return SITE + '/basket'
     m = _PAGES.match(rel)
     if not m:
         return None

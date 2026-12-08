@@ -45,6 +45,15 @@ CLE_R2 = 'site/algo/basket.json'                 # 761 : complet (accès Plus)
 CLE_LIBRE = 'site/algo/basket_libre.json'        # 761 : sans accès (2 matchs offerts par jour)
 CLE_SUIVI = 'site/algo/basket_suivi.json'        # 761 : les % publiés avant chaque match, figés
 LANCEMENT = '2026-12-08'
+# 773 — FANTÔME « avantage du terrain par compétition » (Lucas : « oui, mets le fantôme en place »). RÈGLE fixée le
+# 08/12/2026, avant tout match jugé : avantage choisi sur la validation 2015-16 → 2019-20 seule, les autres réglages
+# inchangés (log loss de validation : EuroLeague meilleur à 0,025 — 0,5875 contre 0,5896 à 0,02 ; EuroCup 0,02 et
+# 0,025 à égalité, on garde 0,02, donc rien à juger en EuroCup). Calculé à chaque passage, figé avant chaque match
+# dans le suivi (jamais affiché). Jugé sur les matchs joués à partir du 09/12/2026, compétition par compétition :
+# premier verdict à 300 matchs (adopté si gain de log loss ≥ 0,002 et > 3 erreurs types), sinon suivi jusqu'à
+# 1000 matchs ou la fin de la saison 2027-28 (adopté si ≥ 0,001 et > 2 erreurs types, sinon rejeté).
+FANTOME_TERRAIN = {'E': 0.025, 'U': 0.02}
+FANTOME_DEPUIS = '2026-12-09'
 N_OFFERTS = 2
 JOURS_AVANT, JOURS_APRES = 8, 7
 URL_CAL = 'https://api-live.euroleague.net/v1/schedules?seasonCode={s}'
@@ -137,6 +146,8 @@ def suivre(doc, suivi, maintenant_iso):
         if (m['statut'] == 'a_venir' and m.get('p_dom') is not None and m.get('debut') and m['debut'] > maintenant_iso
                 and m['debut'][:10] >= LANCEMENT):
             S[m['id']] = {'comp': m['comp'], 'debut': m['debut'], 'p_dom': m['p_dom'], 'fige_le': maintenant_iso}
+            if m.get('p_fantome') is not None:           # 773 : le fantôme, figé au même moment
+                S[m['id']]['p_fantome'] = m['p_fantome']
     for m in doc['matchs']:
         x = S.get(m['id'])
         if x and m['statut'] == 'termine':
@@ -153,7 +164,42 @@ def suivre(doc, suivi, maintenant_iso):
     for b in B.values():
         b['annonce'] = arrondi(b['annonce'] / b['n'])
     doc['bilan_direct'] = {'depuis': LANCEMENT, **B}
+    S['_fantome_terrain'] = bilan_fantome(S)
+    for m in doc['matchs']:
+        m.pop('p_fantome', None)                         # 773 : jamais dans un fichier publié
     return S
+
+
+def bilan_fantome(S):
+    """773 : par compétition, log loss du % publié et du fantôme sur les matchs joués depuis FANTOME_DEPUIS où les deux
+    sont figés : {comp: {n, publie, fantome, gain, erreur_type, verdict}}."""
+    import math
+    ll = lambda p, y: -math.log(min(max(p if y else 1 - p, 1e-6), 1))
+    out = {}
+    for k, x in S.items():
+        if k.startswith('_') or 'pd' not in x or x.get('p_fantome') is None or x['pd'] == x['pe'] or x['debut'][:10] < FANTOME_DEPUIS:
+            continue
+        y = x['pd'] > x['pe']
+        out.setdefault(x['comp'], []).append((ll(x['p_dom'] / 100, y), ll(x['p_fantome'] / 100, y)))
+    res = {}
+    for c, L in out.items():
+        n = len(L)
+        d = [a - b for a, b in L]
+        g = sum(d) / n
+        se = (sum((v - g) ** 2 for v in d) / (n - 1)) ** 0.5 / n ** 0.5 if n > 1 else None
+        if FANTOME_TERRAIN.get(c) == 0.02:
+            v = 'rien à juger (même réglage que le modèle publié)'
+        elif n < 300:
+            v = f'en cours ({n}/300 matchs)'
+        elif g >= 0.002 and se and g > 3 * se:
+            v = 'ADOPTÉ (règle du 08/12 : ≥ 0,002 et > 3 erreurs types)'
+        elif n >= 1000 and not (g >= 0.001 and se and g > 2 * se):
+            v = 'REJETÉ'
+        else:
+            v = f'en cours ({n} matchs, pas encore concluant)'
+        res[c] = {'n': n, 'publie': round(sum(a for a, _ in L) / n, 5), 'fantome': round(sum(b for _, b in L) / n, 5),
+                  'gain': round(g, 5), 'erreur_type': round(se, 5) if se else None, 'verdict': v}
+    return res
 
 
 def version_libre(doc, offerts, maintenant_iso=None):
@@ -313,6 +359,7 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None):
         futurs.append(m)
     tout = M + futurs
     R = EP.possessions_simulees(tout, regle_eq['demi_vie'], regle_eq['reduction'], regle_eq['poids_moyenne'], regle_eq['avantage'])
+    RF = EP.possessions_simulees(tout, regle_eq['demi_vie'], regle_eq['reduction'], regle_eq['poids_moyenne'], FANTOME_TERRAIN)   # 773
     recents = {i for i, m in enumerate(tout) if m.get('futur') or (m['saison'] == saison and 0 <= (auj - m['date']).days <= JOURS_FINIS)}
     par_reglage = {}
     for s, x in regle_j.items():
@@ -352,6 +399,8 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None):
         if r:
             p = EP.pente(r[0], regle_eq['pente'])
             bloc.update({'p_dom': arrondi(100 * p), 'score_dom': arrondi((r[2] + r[1]) / 2, 0), 'score_ext': arrondi((r[2] - r[1]) / 2, 0)})
+            if RF[i]:                                    # 773 : % du fantôme, retiré des fichiers publiés (suivi seulement)
+                bloc['p_fantome'] = arrondi(100 * EP.pente(RF[i][0], regle_eq['pente']), 2)
         if fini:
             bloc.update({'pd': m['pd'], 'pe': m['pe']})
         joueurs = {}
@@ -460,6 +509,7 @@ def main(argv):
         if m['id'] in offerts:
             m['offert'] = True
     libre = version_libre(doc, offerts, maintenant)
+    print('Fantôme « terrain par compétition » :', suivi.get('_fantome_terrain') or 'aucun match jugé encore', flush=True)
     print('Offerts :', ', '.join(offerts) or 'aucun', '· bilan depuis le lancement :',
           {k: v for k, v in doc['bilan_direct'].items() if k != 'depuis'}, flush=True)
     data = json.dumps(doc, ensure_ascii=False, separators=(',', ':')).encode('utf-8')

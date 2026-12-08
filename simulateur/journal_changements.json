@@ -2977,6 +2977,27 @@
    "paquet": 772,
    "quoi": "BASKET : CLUBS ARRIVANTS — HÉRITAGE DES NOTES (paquet 772, Lucas : « lance l'étude »). basket/etude_promus.py, règle écrite avant : un club qui arrive dans une compétition part de ses dernières notes connues (converties à l'échelle de la compétition d'arrivée, avec le décalage de niveau appris : un club d'EuroCup qui monte perd environ 4,6 % en attaque et prend 4,1 % en défense), au lieu de la moyenne. Réglé sur 2015-2020, jugé une fois sur 2020-2026 (> 3 erreurs types). EuroLeague : 9 arrivants, 281 matchs concernés, +0,0044 ± 0,0046 (sens bon, mais pas distinguable du hasard) → non retenu. EuroCup : 31 arrivants, 326 matchs, −0,0085 ± 0,0052 (l'héritage dégrade) → non retenu. L'écart du 771 ne vient pas surtout du départ à zéro. etude_possessions.py accepte un paramètre optionnel (sans effet par défaut, vérifié au bit près).",
    "garde_fou": "Aucun changement de l'algo."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "candidat",
+   "paquet": 773,
+   "quoi": "BASKET : FANTÔME « AVANTAGE DU TERRAIN PAR COMPÉTITION » ET BOUTON BASKET EN HAUT (paquet 773, Lucas : « oui, mets le fantôme en place » ; « le logo basket en haut du site, le basket a une place très importante, il faut qu'il soit mis en avant »). Fantôme : même modèle, mais avantage du terrain propre à chaque compétition, choisi sur la validation 2015-2020 seule (EuroLeague 0,025 au lieu de 0,02 ; EuroCup : 0,02 et 0,025 à égalité, on garde 0,02, rien à juger). Calculé à chaque passage, figé avant chaque match dans le suivi privé, jamais affiché. Règle fixée le 08/12 : jugé sur les matchs joués à partir du 09/12 ; premier verdict à 300 matchs d'EuroLeague (adopté si gain ≥ 0,002 et > 3 erreurs types), sinon suivi jusqu'à 1000 matchs ou la fin de la saison 2027-28 (adopté si ≥ 0,001 et > 2 erreurs types, sinon rejeté). Site : bouton orange « 🏀 Basket » en haut de l'accueil, à côté de l'Arena (FR et EN).",
+   "garde_fou": "Le % publié ne change pas tant que le fantôme n'a pas passé sa règle."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 774,
+   "quoi": "SITE : « GAME SET ALGO · tennis · basket » (paquet 774, Lucas : « oui on peut mettre à jour »). Le nom affiché en haut de l'accueil devient « tennis · basket » (EN : « tennis · basketball »), sur une seule ligne même sur un petit écran.",
+   "garde_fou": "Aucun changement de l'algo."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 775,
+   "quoi": "BASKET : RÉFÉRENCEMENT (paquet 775, Lucas : « on va travailler sur le référencement du basket »). /basket lisible sans JavaScript (titre « Pronostics basket EuroLeague et EuroCup par algorithme », présentation, liens, questions fréquentes), remplacée par l'appli dès que les données arrivent (appli identique au pixel près) ; title, description, adresse officielle, hreflang, aperçus de partage, données structurées (page, questions fréquentes, fil d'Ariane). Pages des matchs, équipes et joueurs : titres « pronostic EuroLeague du … », « pronostics et résultats EuroCup 2026-27 », fil d'Ariane, liens internes, date de mise à jour exacte dans le plan du site ; deux nouvelles pages /basket/euroleague et /basket/eurocup. IndexNow prévenu à chaque passage des pages qui changent. Lien « Basket EuroLeague » dans le pied des pages du tennis. Version anglaise des pages statiques : plus tard (gros travail).",
+   "garde_fou": "Aucun %, favori ni score attendu d'un match à venir dans une page publique ; aucun changement de l'algo."
   }
  ]
 }
