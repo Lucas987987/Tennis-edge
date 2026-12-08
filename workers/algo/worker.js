@@ -28,7 +28,6 @@ import { adminAnnonces, envoiAnnonces, stopAnnonces } from './annonces.js';   //
 import { apiCompte, adminComptes, utilisateur, abonne, estAdmin, essaiFondateurs, finsOffert, routeGoogle, relancesVerif } from './comptes.js';   // 615 : essaiFondateurs ; 620 : fins d'accès offert
 import { webhookStripe } from './stripe.js';   // 554
 import { apiArena, quotidienArena } from './arena.js';   // 556 : Arena « Défie l'algo »
-import { apiJeux } from './jeux.js';   // 568 : les jeux d'Algo (classement du jour)
 import { compterVisite, quotidien, poulsVisites, compterEvenements, compterOuverture, relancesDemandes, annulationsDemandes } from './ventes.js';
 import { notifsDirect, notifsMatin, notifsTT, notifsBad, notifsOfferts } from './notifs.js';   // 642 : + matchs offerts du jour   // 483 ; 510 : tennis de table ; 521 : badminton
 
@@ -59,15 +58,11 @@ export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donne
   // 28/11/2026 (paquet 549) : la recherche de joueur (trois sports) et les listes des fiches du ping et du badminton
   '/recherche': 'recherche.html', '/en/recherche': 'recherche.html', '/recherche.html': 'recherche.html',
   '/arena': 'arena.html', '/en/arena': 'arena.html', '/arena.html': 'arena.html',   // 556 : Arena « Défie l'algo »
-  // 29/11/2026 (paquet 568) : les jeux d'Algo — « Plus ou moins ? », « Algo Smash » — et leurs joueurs (descriptif)
-  '/jeux': 'jeux.html', '/en/jeux': 'jeux.html', '/jeux.html': 'jeux.html',
   // 03/12/2026 (paquet 657) : les tops de la saison (scripts/tops.py → tops.json, descriptif)
   '/top': 'top.html', '/en/top': 'top.html', '/top.html': 'top.html', '/tops.json': 'tops.json',
   // 04/12/2026 (paquet 679) : les joueurs et l'algo (scripts/algo_joueurs.py → algo_joueurs.json, descriptif)
   '/joueurs-algo': 'algo_joueurs.html', '/en/joueurs-algo': 'algo_joueurs.html', '/algo_joueurs.html': 'algo_joueurs.html',
   '/algo_joueurs.json': 'algo_joueurs.json',
-  '/plus-ou-moins': 'plus-ou-moins.html', '/en/plus-ou-moins': 'plus-ou-moins.html', '/plus-ou-moins.html': 'plus-ou-moins.html',
-  '/algo-smash': 'algo-smash.html', '/en/algo-smash': 'algo-smash.html', '/algo-smash.html': 'algo-smash.html', '/jeu_stats.json': 'jeu_stats.json',
   '/tt_joueurs.json': 'tt_joueurs.json', '/bad_joueurs.json': 'bad_joueurs.json',
   '/icone-512.png': 'icone-512.png', '/icone-maskable-512.png': 'icone-maskable-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png',
   '/video_tuto.jpg': 'video_tuto.jpg', '/video_tuto_en.jpg': 'video_tuto_en.jpg',   // 735 : images de la vidéo « Comment utiliser le site »
@@ -288,6 +283,15 @@ export function lireFeuilleBasket(j, a, b) {
     P.forEach(p => { joueurs[String(p.Player_ID).trim()] = [minutesDecimales(p.Minutes), ...CHAMPS_FEUILLE.map(c => n(p[c])), surTerrain && Number(p.IsPlaying) === 1 ? 1 : 0]; });
   });
   return { quarts, eq, joueurs };
+}
+// 789 (08/12/2026, Lucas : « on va enlever les jeux de l'algo ») : « Plus ou moins ? » et « Algo Smash » sont retirés.
+// Leurs adresses renvoient vers l'accueil (301) et leur API répond 410 (retirée).
+export const JEUX_RETIRES = new Set(['/jeux', '/en/jeux', '/jeux.html', '/plus-ou-moins', '/en/plus-ou-moins', '/plus-ou-moins.html',
+  '/algo-smash', '/en/algo-smash', '/algo-smash.html', '/jeu_stats.json']);
+export function jeuxRetires(url) {
+  if (url.pathname.startsWith('/jeux/api/') || url.pathname.endsWith('.json'))
+    return new Response(JSON.stringify({ ok: false, erreur: 'retire' }), { status: 410, headers: { ...SECURITE, 'Content-Type': TYPES.json } });
+  return new Response(null, { status: 301, headers: { ...SECURITE, Location: url.pathname.startsWith('/en/') ? '/?lang=en' : '/' } });
 }
 export async function basketDirect(env, maintenant = Date.now()) {
   const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'public, max-age=20' };
@@ -1071,7 +1075,7 @@ export default {
     if (url.pathname === '/video') return video(req, env);
     if (url.pathname.startsWith('/prive/')) return prive(req, env, decodeURIComponent(url.pathname.slice(7)));
     if (url.pathname === '/stripe/webhook' && req.method === 'POST') return webhookStripe(req, env);
-    if (url.pathname.startsWith('/jeux/api/')) return apiJeux(req, env, url);                       // 568 : jeux d'Algo
+    if (JEUX_RETIRES.has(url.pathname) || url.pathname.startsWith('/jeux/api/')) return jeuxRetires(url);   // 789 : jeux d'Algo retirés
     if (url.pathname.startsWith('/arena/api/'))                                                     // 556 ; 557 : notés en direct
       return apiArena(req, env, url, async () => ((await (await live(new Request('https://interne/live/termines'), env, 'termines')).json()).termines || []));   // 554 : paiement carte confirmé (signé)
     if (url.pathname === '/compte/google' || url.pathname === '/compte/google/retour') return routeGoogle(req, env, url);   // 624 : connexion avec Google

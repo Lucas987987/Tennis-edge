@@ -39,34 +39,20 @@ test('568 : vue du classement (rangs, égalités, « mieux que »)', () => {
   assert.equal(vue(null, null).joueurs, 0);
 });
 
-test('568 : jouer — sans compte on lit le classement, avec un compte confirmé on y entre (meilleur score gardé)', async () => {
-  const { env, mails, C } = monde();
-  let r = await (await worker.fetch(get('/jeux/api/classement?jeu=pom'), env)).json();
-  assert.equal(r.ok, true); assert.equal(r.connecte, false); assert.equal(r.joueurs, 0);
-  assert.equal((await worker.fetch(get('/jeux/api/classement?jeu=inconnu'), env)).status, 400);
-  assert.equal((await worker.fetch(post('/jeux/api/score', { jeu: 'pom', score: 5 }), env)).status, 401);
-  const c = await compte(env, mails, 'j@exemple.fr');
-  for (const [s, code] of [[-1, 400], [1.5, 400], [JEUX.pom.max + 1, 400], ['7', 400]])
-    assert.equal((await worker.fetch(post('/jeux/api/score', { jeu: 'pom', score: s }, { Cookie: c }), env)).status, code, String(s));
-  assert.equal((await worker.fetch(post('/jeux/api/score', { jeu: 'pom', score: 5 }, { Cookie: c, Origin: 'https://ailleurs.example' }), env)).status, 403);
-  r = await (await worker.fetch(post('/jeux/api/score', { jeu: 'pom', score: 9 }, { Cookie: c }), env)).json();
-  assert.equal(r.record, true); assert.equal(r.moi.score, 9); assert.match(r.moi.pseudo, /^Joueur /);
-  assert.equal((await worker.fetch(post('/jeux/api/score', { jeu: 'pom', score: 12 }, { Cookie: c }), env)).status, 429);   // 3 s entre deux scores
-  const jour = r.jour, k = cleJour('pom', jour), d = JSON.parse(C.m.get(k));
-  for (const x of Object.values(d.scores)) x.t -= ECART_MS + 1;
-  C.m.set(k, JSON.stringify(d));
-  r = await (await worker.fetch(post('/jeux/api/score', { jeu: 'pom', score: 4 }, { Cookie: c }), env)).json();
-  assert.equal(r.record, false); assert.equal(r.moi.score, 9);                                     // le meilleur reste
-  const c2 = await compte(env, mails, 'k@exemple.fr');
-  r = await (await worker.fetch(post('/jeux/api/score', { jeu: 'smash', score: 40 }, { Cookie: c2 }), env)).json();
-  assert.equal(r.ok, true); assert.equal(r.moi.rang, 1);
-  r = await (await worker.fetch(get('/jeux/api/classement?jeu=pom', { Cookie: c2 }), env)).json();
-  assert.equal(r.joueurs, 1); assert.equal(r.moi, null); assert.equal(r.top[0].score, 9);
-  assert.ok(!JSON.stringify(r).includes('@'));                                                     // jamais d'adresse e-mail
+test('789 : jeux retirés — l\'API répond 410, les pages renvoient vers l\'accueil', async () => {
+  const { env } = monde();
+  let r = await worker.fetch(get('/jeux/api/classement?jeu=pom'), env);
+  assert.equal(r.status, 410);
+  r = await worker.fetch(post('/jeux/api/score', { jeu: 'pom', score: 5 }), env);
+  assert.equal(r.status, 410);
+  for (const [c, cible] of [['/jeux', '/'], ['/plus-ou-moins', '/'], ['/algo-smash', '/'], ['/en/jeux', '/?lang=en'], ['/en/algo-smash', '/?lang=en']]) {
+    r = await worker.fetch(get(c, { Accept: 'text/html' }), env);
+    assert.equal(r.status, 301, c); assert.equal(r.headers.get('Location'), cible, c);
+  }
+  assert.equal((await worker.fetch(get('/jeu_stats.json'), env)).status, 410);
 });
 
-test('568 : pages des jeux et joueurs du jeu servis par le site', () => {
-  for (const c of ['/jeux', '/en/jeux', '/plus-ou-moins', '/en/plus-ou-moins', '/algo-smash', '/en/algo-smash']) assert.ok(PUBLICS[c], c);
-  assert.equal(PUBLICS['/jeu_stats.json'], 'jeu_stats.json');
-  assert.equal(typeof apiJeux, 'function');
+test('789 : pages des jeux plus servies par le site', () => {
+  for (const c of ['/jeux', '/en/jeux', '/plus-ou-moins', '/en/plus-ou-moins', '/algo-smash', '/en/algo-smash', '/jeu_stats.json']) assert.ok(!PUBLICS[c], c);
+  assert.equal(typeof apiJeux, 'function');                    // le module reste (classements passés), plus branché
 });

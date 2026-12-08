@@ -22,8 +22,9 @@ def test_preuve_en_haut():
 
 def test_menu_et_cartes_bas():
     m = I[I.index('<div class="menu-sp" id="menu-sp" hidden>'):I.index('</div></span>', I.index('id="menu-sp"'))]
-    for lien in ('href="/tennis-de-table"', 'href="/badminton"', 'href="/jeux"', 'id="b-gc"'):
+    for lien in ('href="/tennis-de-table"', 'href="/badminton"', 'id="b-gc"'):
         assert lien in m, lien
+    assert 'href="/jeux"' not in m                                          # 789 : jeux retirés
     assert "ev.key === 'Escape'" in I and "b.setAttribute('aria-expanded'" in I
     c = I.index('<div class="cartes-bas">')
     assert I.index('<section id="mdj"') < c < I.index('class="hero-carte hc-arena"')
