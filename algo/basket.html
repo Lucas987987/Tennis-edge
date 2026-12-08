@@ -111,6 +111,7 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .j .val.algo{color:var(--ball)}
 .rg{position:relative;height:22px}.rg .axe{position:absolute;left:0;right:0;top:10px;height:2px;background:var(--line2);border-radius:1px}
 .rg .f{position:absolute;top:6px;height:10px;border-radius:5px;background:rgba(var(--wv),.16)}.rg .f.algo{background:color-mix(in srgb,var(--ball) 35%,transparent)}
+.rg .f5{position:absolute;top:6px;height:10px;border-radius:5px;background:rgba(var(--wv),.22)}.rg .f5.algo{background:color-mix(in srgb,var(--ball) 55%,transparent)}   /* 787 : 1 fois sur 2 */
 .rg .p{position:absolute;top:3px;width:3px;height:16px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
 .rg .r{position:absolute;top:5px;width:12px;height:12px;margin-left:-6px;border-radius:50%;border:2px solid var(--panel)}
 .rg .r.dedans{background:var(--ok)}.rg .r.dehors{background:var(--ko)}
@@ -405,7 +406,8 @@ function vueMatchs() {
 function bandeRg(s, reel) {
   const [v, lo, hi] = s, top = Math.max(hi, reel || 0, 1) * 1.15, pc = x => Math.max(0, Math.min(100, 100 * x / top));
   const r = reel == null ? '' : `<i class="r ${reel >= lo && reel <= hi ? 'dedans' : 'dehors'}" style="left:${pc(reel)}%"></i>`;
-  return `<div class="rg"><i class="axe"></i><i class="f ${s[3] ? 'algo' : ''}" style="left:${pc(lo)}%;width:${pc(hi) - pc(lo)}%"></i><i class="p" style="left:${pc(v)}%"></i>${r}</div>`;
+  const c5 = s.length > 5 ? `<i class="f5 ${s[3] ? 'algo' : ''}" style="left:${pc(s[4])}%;width:${pc(s[5]) - pc(s[4])}%"></i>` : '';   // 787
+  return `<div class="rg"><i class="axe"></i><i class="f ${s[3] ? 'algo' : ''}" style="left:${pc(lo)}%;width:${pc(hi) - pc(lo)}%"></i>${c5}<i class="p" style="left:${pc(v)}%"></i>${r}</div>`;
 }
 function puceStats() {
   return `<div class="puces">${VEDETTES.map(([k, l]) => `<button type="button" class="puce" data-s="${k}" aria-pressed="${E.stat === k}">${EN ? VED_EN[k] : l}</button>`).join('')}</div>`;
@@ -445,8 +447,8 @@ function vueMatch() {
       }).join('');
     };
     corps = puceStats() + bloc('dom', 'a') + bloc('ext', 'b') + (dir && dir.joueurs ? tx(`<p class="leg">En direct : à droite sa valeur du moment, c'est le point rose sur la bande ; la bande reste celle d'avant le match (8 fois sur 10 sur tout le match). Relu toutes les 45 secondes.</p>`, `<p class="leg">Live: on the right his current figure, the pink dot on the band; the band is the pre-match one (8 times out of 10 over the whole match). Refreshed every 45 seconds.</p>`) : '') +
-      tx(`<p class="leg"><b style="color:var(--ball)">En vert</b> : prévision de l'algo · en blanc : moyenne de la saison. La bande : 8 fois sur 10 la valeur tombe dedans${fini ? ' · le point : la valeur réelle (vert dedans, rouge dehors)' : ''}. ${fini ? '' : 'Compositions inconnues avant le match : chaque stat se lit « s\'il joue ».'} Touchez un joueur pour sa fiche.</p>`,
-        `<p class="leg"><b style="color:var(--ball)">In green</b>: the algo's forecast · in white: season average. The band: 8 times out of 10 the figure lands inside${fini ? ' · the dot: the actual figure (green inside, red outside)' : ''}. ${fini ? '' : 'Line-ups are unknown before the match: every stat reads “if he plays”.'} Tap a player for his profile.</p>`);
+      tx(`<p class="leg"><b style="color:var(--ball)">En vert</b> : prévision de l'algo · en blanc : moyenne de la saison. La bande : 8 fois sur 10 la valeur tombe dedans, sa partie foncée 1 fois sur 2${fini ? ' · le point : la valeur réelle (vert dedans, rouge dehors)' : ''}. ${fini ? '' : 'Compositions inconnues avant le match : chaque stat se lit « s\'il joue ».'} Touchez un joueur pour sa fiche.</p>`,
+        `<p class="leg"><b style="color:var(--ball)">In green</b>: the algo's forecast · in white: season average. The band: 8 times out of 10 the figure lands inside, its darker part 1 time in 2${fini ? ' · the dot: the actual figure (green inside, red outside)' : ''}. ${fini ? '' : 'Line-ups are unknown before the match: every stat reads “if he plays”.'} Tap a player for his profile.</p>`);
   }
   return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${fini ? '' : bonASavoir(m, dir)}${ong}${corps}`;
 }
@@ -509,8 +511,8 @@ function vueJoueur() {
   const h2h = ctx ? (ctx.j.h2h || []) : [], mH = moy(h2h.map(g => g[2 + ik]));
   const nom = nomJ(P ? P.nom : ctx.j.nom), eqn = P ? titre(P.equipe_nom) : titre(ctx.m[ctx.c].nom);
   const phrases = [];
-  if (s) phrases.push(tx(`${s[3] ? "Prévision de l'algo" : 'Moyenne de la saison'} : <b>${dec(s[0])}</b> ${esc(libStat(k).toLowerCase())} contre ${esc(titre(adv.nom))}, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10.`,
-    `${s[3] ? "The algo's forecast" : 'Season average'}: <b>${dec(s[0])}</b> ${esc(libEn(k))} against ${esc(titre(adv.nom))}, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10.`));
+  if (s) phrases.push(tx(`${s[3] ? "Prévision de l'algo" : 'Moyenne de la saison'} : <b>${dec(s[0])}</b> ${esc(libStat(k).toLowerCase())} contre ${esc(titre(adv.nom))}, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10${s.length > 5 ? `, entre ${dec(s[4])} et ${dec(s[5])} 1 fois sur 2` : ''}.`,
+    `${s[3] ? "The algo's forecast" : 'Season average'}: <b>${dec(s[0])}</b> ${esc(libEn(k))} against ${esc(titre(adv.nom))}, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10${s.length > 5 ? `, between ${dec(s[4])} and ${dec(s[5])} 1 time in 2` : ''}.`));
   if (m5 != null && mS != null) phrases.push(tx(`Forme : ${dec(m5)} sur ses 5 derniers matchs, ${dec(mS)} sur la saison (${vals.length} matchs).`,
     `Form: ${dec(m5)} over his last 5 matches, ${dec(mS)} over the season (${vals.length} matches).`));
   if (dom != null && ext != null) phrases.push(tx(`À domicile ${dec(dom)} · à l'extérieur ${dec(ext)}.`, `At home ${dec(dom)} · away ${dec(ext)}.`));
@@ -519,7 +521,7 @@ function vueJoueur() {
   const tete = `<div class="carte"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-family:var(--cond);font-size:1.5rem">${esc(nom)}</b><span class="comp ${(P || ctx.m).comp}">${COMP[(P || ctx.m).comp]}</span></div>
     ${P && P.profil ? `<p style="margin:4px 0 2px"><span class="profil">🧩 ${esc(libProfil(P.profil))}</span></p>` : ''}<p class="sub" style="margin:0">${esc(eqn)}${ctx ? tx(` · prochain match : ${ctx.c === 'dom' ? 'contre' : 'à'} ${esc(titre(adv.nom))}, ${esc(jourCourt(jourP(new Date(ctx.m.debut))))}${ctx.j.presence ? ` · ${ctx.j.presence[0]}/${ctx.j.presence[1]} derniers matchs joués` : ''}`,
       ` · next match: ${ctx.c === 'dom' ? 'against' : 'at'} ${esc(titre(adv.nom))}, ${esc(jourCourt(jourP(new Date(ctx.m.debut))))}${ctx.j.presence ? ` · played ${ctx.j.presence[0]} of the last ${ctx.j.presence[1]} matches` : ''}`) : ''}</p></div>`;
-  const vedette = s ? `<div class="carte"><small style="color:var(--dim)">${esc(libStat(k))} · ${tx('prochain match', 'next match')}</small><div class="vedette"><span class="grand ${s[3] ? 'algo' : ''}">${dec(s[0])}</span><span class="sub" style="margin:0;text-align:right">${tx('8 fois sur 10 :', '8 times out of 10:')}<br><b>${dec(s[1])} – ${dec(s[2])}</b></span></div>${bandeRg(s, null)}</div>` : '';
+  const vedette = s ? `<div class="carte"><small style="color:var(--dim)">${esc(libStat(k))} · ${tx('prochain match', 'next match')}</small><div class="vedette"><span class="grand ${s[3] ? 'algo' : ''}">${dec(s[0])}</span><span class="sub" style="margin:0;text-align:right">${tx('8 fois sur 10 :', '8 times out of 10:')}<br><b>${dec(s[1])} – ${dec(s[2])}</b>${s.length > 5 ? `<br>${tx('1 fois sur 2 :', '1 time in 2:')}<br><b>${dec(s[4])} – ${dec(s[5])}</b>` : ''}</span></div>${bandeRg(s, null)}</div>` : '';
   const clair = phrases.length ? `<div class="clair"><span class="tt">${tx('💡 EN CLAIR', '💡 IN PLAIN WORDS')}</span>${phrases.map(x => `<p>${x}</p>`).join('')}</div>` : '';
   const forme = vals.length ? `<div class="carte"><b>${tx('📈 Forme', '📈 Form')} · ${esc(libStat(k))}</b>${svgForme(vals.slice(0, 10).reverse(), s ? s[0] : null)}<p class="leg">${tx(`Ses 10 derniers matchs ${s ? "· en pointillé la valeur attendue au prochain match, en vert les matchs au-dessus" : ''}.`, `His last 10 matches${s ? " · dashed line: the figure expected in the next match; in green, the matches above it" : ''}.`)}</p></div>` : '';
   const h2hB = h2h.length ? `<div class="carte"><b>${tx('🆚 Contre', '🆚 Against')} ${esc(titre(adv.nom))}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Lieu', 'Venue')}</th><th>${esc(libStat(k))}</th><th>MIN</th><th>PIR</th></tr>${h2h.map(g => `<tr><td>${esc(jourCourt(g[0]))} ${g[0].slice(0, 4)}</td><td>${g[1] === 'D' ? tx('Domicile', 'Home') : tx('Extérieur', 'Away')}</td><td><b>${dec(g[2 + ik])}</b></td><td>${dec(g[2 + iStat('minutes')])}</td><td>${dec(g[2 + iStat('evaluation')])}</td></tr>`).join('')}</table></div></div>` : '';
@@ -566,8 +568,8 @@ function blocFiabilite() {
   const J = F.joueurs || {};
   return `<h2>${tx('La fiabilité', 'Reliability')}</h2><p class="sub">${tx(`Saisons ${esc(F.periode || '2021-2026')}, jugées une seule fois et jamais utilisées pour régler l'algo. Quand l'algo donne 70 % au favori, le favori doit gagner environ 7 fois sur 10. Sous 30 matchs : pas de conclusion (—).`,
       `Seasons ${esc(F.periode || '2021-2026')}, judged once only and never used to tune the algo. When the algo gives the favourite 70%, the favourite should win about 7 times out of 10. Under 30 matches: no conclusion (—).`)}</p>${t('E')}${t('U')}
-    <div class="carte"><b>${tx('Joueurs', 'Players')}</b><p style="margin:6px 0 0">${tx(`Fourchettes « 8 fois sur 10 » : la vraie valeur y tombe ${dec(J.couverture_min, 0)} à ${dec(J.couverture_max, 0)} % du temps, pour les ${J.stats || 18} statistiques. Le % « au moins N » est calibré pour ${(J.calibrees || []).length} statistiques : ${(J.calibrees || []).map(k => esc(libStat(k).toLowerCase())).join(', ')}.`,
-      `“8 times out of 10” ranges: the actual figure lands inside ${dec(J.couverture_min, 0)} to ${dec(J.couverture_max, 0)}% of the time, across the ${J.stats || 18} statistics. The “at least N” % is calibrated for ${(J.calibrees || []).length} statistics: ${(J.calibrees || []).map(k => esc(libEn(k))).join(', ')}.`)}</p></div>`;
+    <div class="carte"><b>${tx('Joueurs', 'Players')}</b><p style="margin:6px 0 0">${tx(`Fourchettes « 8 fois sur 10 » : la vraie valeur y tombe ${dec(J.couverture_min, 0)} à ${dec(J.couverture_max, 0)} % du temps, pour les ${J.stats || 18} statistiques.${J.couverture_50_min ? ` Fourchettes « 1 fois sur 2 », quand elles sont affichées : ${dec(J.couverture_50_min, 0)} à ${dec(J.couverture_50_max, 0)} %.` : ''} Le % « au moins N » est calibré pour ${(J.calibrees || []).length} statistiques : ${(J.calibrees || []).map(k => esc(libStat(k).toLowerCase())).join(', ')}.`,
+      `“8 times out of 10” ranges: the actual figure lands inside ${dec(J.couverture_min, 0)} to ${dec(J.couverture_max, 0)}% of the time, across the ${J.stats || 18} statistics.${J.couverture_50_min ? ` “1 time in 2” ranges, when shown: ${dec(J.couverture_50_min, 0)} to ${dec(J.couverture_50_max, 0)}%.` : ''} The “at least N” % is calibrated for ${(J.calibrees || []).length} statistics: ${(J.calibrees || []).map(k => esc(libEn(k))).join(', ')}.`)}</p></div>`;
 }
 
 
