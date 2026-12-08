@@ -9,3 +9,9 @@ def test_lien_basket_pour_tous_761():
     assert 'id="mn-basket" hidden' not in P and "bk.hidden = false" not in P
     assert "if (o.admin) { chargerInterne(); lienAdmin(); }" in P
     assert P.count('le tennis, le tennis de table, le badminton et le basket') == 2
+
+
+def test_carte_basket_accueil_768():
+    assert '<a class="hero-carte hc-basket" href="/basket">' in P and 'data-t="hcb_basket"' in P
+    assert P.count("hcb_basket:'Basket'") == 1 and P.count("hcb_basket:'Basketball'") == 1
+    assert '<a href="/basket" data-t="lg_basket">Basket</a>' in P

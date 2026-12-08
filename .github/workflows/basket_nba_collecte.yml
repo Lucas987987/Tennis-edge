@@ -1,0 +1,64 @@
+name: Basket - collecte NBA (paquet 769)
+
+# 08/12/2026 — paquet 769 (Lucas : « lance le collecteur », « la NBA aura ses analyses indépendantes »). Étape 1 de la
+# NBA : les feuilles de match ESPN (publiques, sans clé), reprenables. Toutes les 3 heures : les 3 derniers jours, puis
+# l'historique depuis octobre 2015, 40 minutes par passage, jusqu'à ce que tout soit là. Données dans basket/nba/brut
+# (résultats publics, comme basket/brut). Aucun modèle, aucun %, aucune cote.
+on:
+  schedule:
+    - cron: '37 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: basket-nba-collecte
+  cancel-in-progress: false
+
+jobs:
+  nba:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /basket/nba/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Feuilles de match NBA (ESPN)
+        run: |
+          set -euo pipefail
+          python basket/nba/collecte_nba.py --minutes 40 --echantillon /tmp/nba_echantillon 2>&1 | tail -n 30 | tee /tmp/nba.log
+          echo '### Basket - collecte NBA' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 4 /tmp/nba.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier les feuilles
+        run: |
+          set -euo pipefail
+          cp -r basket/nba/brut /tmp/nba_brut
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            mkdir -p basket/nba/brut && cp /tmp/nba_brut/* basket/nba/brut/
+            git add -- basket/nba/brut
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Basket NBA : feuilles de match (paquet 769)'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
+      - name: Échantillon (formes des réponses ESPN, à envoyer à Claude)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nba_echantillon
+          path: /tmp/nba_echantillon
+          if-no-files-found: ignore
+          retention-days: 7
