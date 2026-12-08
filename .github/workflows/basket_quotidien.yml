@@ -1,9 +1,10 @@
 name: Basket - mise à jour quotidienne (paquet 752)
 
-# 07/12/2026 — paquet 752 (Lucas : « mettre en place le visu sur les matchs et les joueurs »). PRIVÉ jusqu'à la
-# décision de lancement (28/02/2027). Chaque jour : feuilles de la saison en cours (basket/collecte.py), puis
-# basket/previsions.py → coffre R2 (site/algo/basket_admin.json), servi par le site à l'administrateur seul (/basket).
-# Aucune cote.
+# 07/12/2026 — paquet 752 (Lucas : « mettre en place le visu sur les matchs et les joueurs ») ; LANCÉ le 08/12/2026
+# (paquet 761 : accès Plus, deux matchs offerts par jour). Chaque jour : feuilles de la saison en cours
+# (basket/collecte.py), puis basket/previsions.py → coffre R2 : site/algo/basket.json (accès Plus),
+# site/algo/basket_libre.json (sans accès) et site/algo/basket_suivi.json (les % publiés avant chaque match, figés).
+# Rien de tout ça dans le dépôt public.
 on:
   schedule:
     - cron: '23 6 * * *'
