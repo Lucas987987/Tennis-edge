@@ -45,7 +45,7 @@ def test_page_demande():
         assert x in HTML, x
     bas = HTML.lower()
     for mot in ('cote ', 'cotes', 'over', 'under', 'marché', 'pinnacle', 'parier'):
-        assert not re.search(r'(?<![a-zà-ÿ])' + mot + r'(?![a-zà-ÿ])', bas), mot
+        assert not re.search(r'(?<![a-zà-ÿ])' + mot + r'(?![a-zà-ÿ])', bas.replace('cote juste', '')), mot   # 763 : la cote juste, comme au tennis
 
 
 @pytest.mark.skipif(not shutil.which('node'), reason='node absent')
