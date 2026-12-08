@@ -122,9 +122,11 @@ def test_pages_generees_saison_en_cours_seulement(tmp_path):
     assert sum(1 for c in G if c.startswith('basket/match/')) == 7 + 3
     assert sum(1 for c in G if c.startswith('basket/equipe/')) == 6
     for c, t in G.items():
-        assert re.fullmatch(r'sitemap-basket\.xml|basket/(match/[eu]20\d\d-\d{1,4}|equipe/(euroleague|eurocup)-[a-z0-9-]{1,80}'
+        assert re.fullmatch(r'sitemap-basket\.xml|(en/)?basket/(match/[eu]20\d\d-\d{1,4}|equipe/(euroleague|eurocup)-[a-z0-9-]{1,80}'
                             r'|joueur/[a-z0-9-]{1,90}|equipes|matchs|joueurs|euroleague|eurocup)\.html', c), c   # 775 : + une page par compétition
         assert len(t.encode('utf-8')) < 120_000                   # des pages légères
+    # 777 : chaque page existe aussi en anglais, à la même adresse sous en/
+    assert {c for c in G if c.startswith('en/')} == {'en/' + c for c in G if c.startswith('basket/')}
     assert P.generer(str(tmp_path / 'vide'), None, None, AUJ) == {}
 
 
@@ -225,7 +227,7 @@ def test_balises_comme_au_tennis(tmp_path):
         if not c.endswith('.html'):
             continue
         chemin = '/' + c[:-5]
-        assert p.startswith('<!doctype html>\n<html lang="fr">')
+        assert p.startswith(f'<!doctype html>\n<html lang="{"en" if c.startswith("en/") else "fr"}">')   # 777 : + anglais
         assert p.count('<link rel="canonical"') == 1 and f'<link rel="canonical" href="https://gamesetalgo.com{chemin}">' in p
         assert f'<meta property="og:url" content="https://gamesetalgo.com{chemin}">' in p
         d = re.search(r'<meta name="description" content="([^"]+)">', p)
@@ -245,7 +247,7 @@ def test_balises_comme_au_tennis(tmp_path):
 
 def test_liens_internes_existent(tmp_path):
     G = pages(tmp_path)
-    connus = {'/' + c[:-5] for c in G if c.endswith('.html')} | {'/basket', '/'}
+    connus = {'/' + c[:-5] for c in G if c.endswith('.html')} | {'/basket', '/', '/basket?lang=en', '/?lang=en'}   # 777 : + anglais
     for c, p in G.items():
         for h in re.findall(r'<a [^>]*href="([^"]+)"', p):
             assert h in connus, (c, h)
@@ -281,7 +283,7 @@ def test_envoi_au_coffre_seulement_ce_qui_change(tmp_path):
     assert c.o['site/algo/basket/match/e2026-1.html'].startswith(b'<!doctype html>')
     assert ('site/algo/sitemap-basket.xml', 'application/xml; charset=utf-8') in c.envois
     assert ('site/algo/basket/equipes.html', 'text/html; charset=utf-8') in c.envois
-    assert all(k.startswith(('site/algo/basket/', 'site/algo/sitemap-basket.xml', 'prive/basket/pages.json')) for k, _ in c.envois)
+    assert all(k.startswith(('site/algo/basket/', 'site/algo/en/basket/', 'site/algo/sitemap-basket.xml', 'prive/basket/pages.json')) for k, _ in c.envois)   # 777 : + anglais
     c.envois.clear()
     assert P.publier(c, G, journal=lambda *_: None) == 0 and c.envois == []        # rien n'a changé : rien n'est renvoyé
     G2 = dict(G, **{'basket/equipes.html': G['basket/equipes.html'] + '<!-- -->'})
