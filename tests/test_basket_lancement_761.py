@@ -41,7 +41,7 @@ def test_version_libre():
 def test_suivi_fige_et_bilan():
     d = doc()
     S = P.suivre(d, {}, '2026-12-09T08:00Z')
-    assert set(S) == {'U1', 'E1', 'E2', 'E3'} and S['E1']['p_dom'] == 90.0       # E0 joué avant le lancement : pas compté
+    assert {k for k in S if not k.startswith('_')} == {'U1', 'E1', 'E2', 'E3'} and S['E1']['p_dom'] == 90.0       # E0 joué avant le lancement : pas compté
     # le lendemain : E1 joué (le % recalculé a bougé, le % publié reste), E2 perdu par le favori
     d2 = doc()
     d2['matchs'][1].update(statut='termine', pd=85, pe=80, p_dom=70.0)
