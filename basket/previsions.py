@@ -24,6 +24,11 @@ les a validées, compétition par compétition (EuroLeague : tirs à 2 tentés ;
 = nouveau centre, fourchettes de 783, et table « au moins N » de la compétition (doc['questions_comp']). Tout ou rien :
 si le calcul échoue, tout garde l'affichage d'avant (centres_783).
 
+791 (08/12/2026, Lucas) : les « séries » dans le % « au moins N ». L'étude basket/etude_series.py a retenu, compétition
+par compétition, une correction du % de la loi selon les 5 et 10 derniers matchs du joueur (21 couples compétition ×
+statistique). Le fichier porte les coefficients (doc['series']) et, pour chaque joueur d'un match à venir, les valeurs
+de ses 10 derniers matchs pour les statistiques retenues (clé « ser ») ; la page applique la correction avant le match.
+
 Usage : python basket/previsions.py [dossier brut] [sortie locale]   (R2 si les clés R2 sont là)
 """
 import datetime as dt
@@ -534,6 +539,51 @@ def questions_par_competition(B=None):
             for comp, S in B.items() if S}
 
 
+_S791 = []
+SERIE_L = 10
+
+
+def series_791():
+    """791 : les (compétition, statistique) dont le % « au moins N » est corrigé par la série récente
+    (basket/etude_series.py, jugé une fois sur 2020-21 → 2025-26) : {comp: {stat: [a_5, a_10]}} ; {} si le fichier manque."""
+    if not _S791:
+        out = {}
+        try:
+            with open(os.path.join(ICI, 'etude_series.json'), encoding='utf-8') as f:
+                R = json.load(f)['retenus']
+            for comp, S in R.items():
+                for s, c in S.items():
+                    if s in EJ.NOMS and len(c) == 2 and all(isinstance(x, (int, float)) and math.isfinite(x) for x in c) and any(c):
+                        out.setdefault(comp, {})[s] = [float(c[0]), float(c[1])]
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            out = {}
+        _S791.append(out)
+    return _S791[0]
+
+
+def series_pour_page(avec_783, S=None, B=None):
+    """791 : les coefficients à publier. Une statistique dont le coefficient a été appris autour du centre 783 (paquet
+    788) n'est publiée que si ce centre est bien branché à ce passage (avec_783) : jamais une correction apprise sur
+    une loi et appliquée à une autre."""
+    S = series_791() if S is None else S
+    B = branchement_788() if B is None else B
+    return {comp: d for comp, d in ((c, {s: a for s, a in X.items() if avec_783 or s not in (B.get(c) or {})}) for c, X in S.items()) if d}
+
+
+def valeur_serie(x):
+    """Une valeur compacte qui garde « au moins N » exact pour tout N entier : un entier, sinon le dixième inférieur."""
+    x = float(x)
+    return int(x) if x == int(x) else math.floor(round(x * 10, 6)) / 10
+
+
+def derniers_matchs(h, comp, saison, date, stats, n=SERIE_L):
+    """791 : pour chaque statistique demandée, les valeurs des n derniers matchs joués du joueur dans la compétition
+    (saison en cours et saison précédente, avant la date), le plus récent d'abord — la définition de l'étude.
+    h : son historique [(date, comp, saison, code, adversaire, D/E, valeurs, nom)], dans l'ordre du temps."""
+    der = [x[6] for x in h if x[1] == comp and x[2] >= saison - 1 and x[0] < date][-n:][::-1]
+    return {s: [valeur_serie(v[EJ.NOMS.index(s)]) for v in der] for s in stats} if der else {}
+
+
 def centres_783(tout, regle_j, regle_eq, brut, recents, lignes, B=None):
     """788 : les nouveaux centres (étude 783) et leurs fourchettes pour les matchs affichés : {(indice, id): {stat: […]}}.
     lignes : les (indice du match, id du joueur) que la page affiche (les clés de prev).
@@ -637,6 +687,7 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
                 d[s] = float((pa if regle_j[s]['reglage']['adversaire'] else p)[j])
     # 788 : nouveaux centres de l'étude 783 pour les (compétition, statistique) branchées ; {} = affichage actuel
     p783 = centres_783(tout, regle_j, regle_eq, brut, recents, list(prev))
+    SER = series_pour_page(bool(p783))                   # 791 : {comp: {stat: [a_5, a_10]}}
     # historique de chaque joueur (toutes saisons) : face-à-face ; et matchs de la saison en cours
     hist = {}
     for m in M:
@@ -689,6 +740,9 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
                         e['incertain'] = 1                          # 764 : absent des 2 derniers matchs de l'équipe
                     h2h = [x for x in hist.get(pid, []) if x[4] == adv and x[0] < m['date']][-H2H_N:][::-1]
                     e['h2h'] = [[x[0].isoformat(), x[5]] + [arrondi(y) for y in x[6]] for x in h2h]
+                    ser = derniers_matchs(hist.get(pid, []), m['comp'], m['saison'], m['date'], SER.get(m['comp']) or ())
+                    if ser:
+                        e['ser'] = ser                              # 791 : ses 10 derniers matchs, statistiques retenues
                 L.append(e)
             L.sort(key=lambda x: -x['s']['minutes'][0])
             joueurs[cote] = L
@@ -753,6 +807,7 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
             'matchs': matchs, 'equipes': equipes, 'classements': classements, 'bilan': bilan, 'joueurs': joueurs,
             'questions': questions_calibrees(), 'questions2': questions_calibrees_764(),
             'questions_comp': questions_par_competition() if p783 else {},   # 788 : seulement si les centres sont branchés
+            'series': SER,                                # 791 : correction du % « au moins N » par la série récente
             'fiabilite': fiabilite(), 'reperes': reperes_contexte(statuts_clubs(M, saison))}   # 786
 
 
