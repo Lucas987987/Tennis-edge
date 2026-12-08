@@ -96,6 +96,9 @@ table.t td:first-child,table.t th:first-child{text-align:left}
 .cmp .bb>span:first-child{justify-content:flex-end}.cmp .bb i{display:block;border-radius:4px}.cmp .c1{background:var(--p1)}.cmp .c2{background:var(--p2)}
 .liste{list-style:none;margin:8px 0 0;padding:0}.liste li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 4px;border-top:1px solid var(--line);cursor:pointer}
 .liste li small{color:var(--dim)}
+.dm select,.dm input{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:inherit;font-size:.95rem}
+.dm .l2{display:grid;grid-template-columns:1fr 96px;gap:8px;margin:8px 0}.dm label{display:block;color:var(--dim);font-size:.75rem;font-weight:600;margin:8px 2px 4px}
+.rep{background:var(--bg2);border-radius:14px;padding:14px;margin-top:10px;text-align:center}.rep .pc{font-family:var(--cond);font-weight:700;font-size:3rem;line-height:1;color:var(--ball)}.rep p{margin:6px 0 0;font-size:.92rem}.rep small{color:var(--dim)}
 .nav-bas{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);border-top:1px solid var(--line2);padding:4px 2px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.08)}
 .nav-bas a,.nav-bas button{display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:var(--dim);font-size:.72rem;font-weight:600;padding:4px 0;min-height:48px;justify-content:center;border:0;background:none;cursor:pointer}
 .nav-bas .i{font-size:1.25rem;line-height:1}.nav-bas [aria-current="page"]{color:var(--ink)}
@@ -114,14 +117,14 @@ table.t td:first-child,table.t th:first-child{text-align:left}
 <nav class="nav-bas" aria-label="Navigation">
   <button type="button" data-v="matchs"><span class="i" aria-hidden="true">🏀</span>Matchs</button>
   <button type="button" data-v="joueurs"><span class="i" aria-hidden="true">👤</span>Joueurs</button>
-  <button type="button" data-v="classement" class="centre"><span class="i" aria-hidden="true">🏆</span>Classement</button>
-  <button type="button" data-v="bilan"><span class="i" aria-hidden="true">📊</span>Bilan</button>
+  <button type="button" data-v="demande" class="centre"><span class="i" aria-hidden="true">💬</span>Demande</button>
+  <button type="button" data-v="classement"><span class="i" aria-hidden="true">🏆</span>Classement</button>
   <a href="/"><span class="i" aria-hidden="true">🎾</span>Tennis</a>
 </nav>
 <script>
 'use strict';
 let D = null;
-const E = { vue: 'matchs', filtre: 'auj', comp: '', q: '', match: null, onglet: 'joueurs', stat: 'points', joueur: null, depuis: null, qj: '' };
+const E = { vue: 'matchs', filtre: 'auj', comp: '', q: '', match: null, onglet: 'joueurs', stat: 'points', joueur: null, depuis: null, qj: '', dm: null, dj: null, ds: 'points', dn: null };
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const titre = s => String(s || '').toLowerCase().replace(/(^|[\s\-'’.])\S/g, c => c.toUpperCase());
@@ -223,9 +226,10 @@ function vueMatch() {
     <div class="eqs2"><span class="nm a">${esc(titre(m.dom.nom))}</span>${centre}<span class="nm b">${esc(titre(m.ext.nom))}</span></div>
     ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${dec(100 - p, 0)} %</span></div>
     <p class="sub" style="margin:4px 0 0">${fini ? `% de l'algo avant le match · score attendu ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}` : `Score attendu ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`}</p>` : ''}</div>`;
-  const ong = `<div class="onglets2"><button type="button" data-o="joueurs" aria-pressed="${E.onglet === 'joueurs'}">👤 Joueurs</button><button type="button" data-o="equipes" aria-pressed="${E.onglet === 'equipes'}">⚖️ Équipes</button></div>`;
+  const ong = `<div class="onglets2"><button type="button" data-o="joueurs" aria-pressed="${E.onglet === 'joueurs'}">👤 Joueurs</button><button type="button" data-o="equipes" aria-pressed="${E.onglet === 'equipes'}">⚖️ Équipes</button>${fini ? '' : `<button type="button" data-o="demande" aria-pressed="${E.onglet === 'demande'}">💬 Demande</button>`}</div>`;
   let corps = '';
   if (E.onglet === 'equipes') corps = vueEquipes(m);
+  else if (E.onglet === 'demande' && !fini) { E.dm = m.id; corps = blocDemande(m); }
   else {
     const k = E.stat, ik = iStat(k);
     const bloc = (c, cl) => {
@@ -317,23 +321,88 @@ function vueBilan() {
     <div class="clair"><span class="tt">💡 EN CLAIR</span><p>Sur 2021-2026, jugé une seule fois : 65,7 % de vainqueurs trouvés en EuroLeague, 65,8 % en EuroCup. En basket européen, l'équipe à domicile gagne environ 62 % du temps : c'est le point de départ à battre.</p></div>`;
 }
 
+
+/* ------------------------------------------------------------------ Demande à l'algo (758) */
+// « au moins N » : seulement pour les statistiques dont la probabilité est calibrée (basket/etude_questions.py,
+// jugé une fois sur 2021-2026) ; pour les autres, la valeur attendue et sa fourchette 8 fois sur 10 (couverture vérifiée).
+const QS = Array.from({length: 49}, (_, k) => +(0.02 * (k + 1)).toFixed(2));
+function pAuMoins(T, pred, n) {
+  let ligne = T[T.length - 1];
+  for (const t of T) if (pred <= t[1]) { ligne = t; break; }
+  const q = ligne.slice(2), x = n - 0.5 - pred, z = q.length - 1;
+  if (x <= q[0]) return 1 - QS[0] * Math.max(0, 1 - (q[0] - x) / (Math.abs(q[0]) + 1));
+  if (x >= q[z]) return (1 - QS[z]) * Math.max(0, 1 - (x - q[z]) / (Math.abs(q[z]) + 1));
+  let i = 0; while (i < z - 1 && q[i + 1] <= x) i++;
+  const f = q[i + 1] === q[i] ? 1 : (x - q[i]) / (q[i + 1] - q[i]);
+  return 1 - (QS[i] + f * (QS[i + 1] - QS[i]));
+}
+const VERBES = { points: 'marque au moins', rebonds: 'prend au moins', rebonds_def: 'prend au moins', rebonds_off: 'prend au moins', passes: 'fait au moins',
+  evaluation: 'atteint au moins', minutes: 'joue au moins' };
+function phraseQ(j, k, n) { const lib = libStat(k).toLowerCase(); return `${nomJ(j.nom)} ${VERBES[k] || 'réussit au moins'} ${n} ${k === 'evaluation' ? "d'évaluation" : k === 'minutes' ? 'minutes' : lib}`; }
+function blocDemande(m) {
+  const tous = [...(m.joueurs.dom || []).map(j => [j, 'dom']), ...(m.joueurs.ext || []).map(j => [j, 'ext'])];
+  if (!tous.length) return '<p class="vide">Pas encore de joueurs pour ce match.</p>';
+  if (!tous.some(([j]) => j.id === E.dj)) { E.dj = (tous.slice().sort((a, b) => b[0].s.points[0] - a[0].s.points[0])[0][0]).id; E.dn = null; }
+  const [j, c] = tous.find(([x]) => x.id === E.dj), k = E.ds, s = j.s[k], Q = (D.questions || {})[k];
+  if (E.dn == null) E.dn = Math.max(k === 'evaluation' ? -5 : 1, Math.round(s[0]) + 1);
+  const p = m.p_dom, fav = p >= 50 ? m.dom : m.ext;
+  const rapides = [['points', 20, '🎯 20 points ?'], ['points', 15, '🏀 15 points ?'], ['rebonds', 8, '💪 8 rebonds ?'], ['passes', 5, '🎁 5 passes ?'], ['evaluation', 20, '⭐ 20 d\'évaluation ?']];
+  let rep;
+  if (Q) {
+    const v = pAuMoins(Q, s[0], E.dn);
+    rep = `<div class="rep"><span class="pc">${dec(100 * v, 0)} %</span><p><b>${esc(phraseQ(j, k, E.dn))}</b></p><p><small>s'il joue · valeur attendue ${dec(s[0])}, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10</small></p></div>`;
+  } else {
+    rep = `<div class="rep"><span class="pc">${dec(s[0])}</span><p><b>${esc(nomJ(j.nom))} · ${esc(libStat(k).toLowerCase())} attendu${k === 'evaluation' ? 'e' : ''}</b></p><p><small>entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10 · s'il joue</small></p>
+      <p><small>Pour cette statistique, le % « au moins N » n'est pas encore assez fiable (vérifié sur 2021-2026) : l'algo donne la valeur attendue et sa fourchette.</small></p></div>`;
+  }
+  const top = k2 => tous.slice().sort((a, b) => b[0].s[k2][0] - a[0].s[k2][0]).slice(0, 3).map(([x, cc]) => `<span class="${cc === 'dom' ? '' : ''}">${esc(nomJ(x.nom))} ${dec(x.s[k2][0])}</span>`).join(' · ');
+  return `<div class="carte dm">
+    <div class="rep" style="margin:0 0 6px"><small>Qui gagne ?</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(titre(fav.nom))}</b> à <b style="color:var(--ball)">${dec(Math.max(p, 100 - p), 0)} %</b></p><small>Score attendu ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</small></div>
+    <div class="puces" style="margin-top:10px">${rapides.map(([k2, n, l]) => `<button type="button" class="puce" data-dq="${k2}:${n}">${l}</button>`).join('')}</div>
+    <label for="dj">Joueur</label><select id="dj">${['dom', 'ext'].map(cc => `<optgroup label="${esc(titre(m[cc].nom))}">${(m.joueurs[cc] || []).map(x => `<option value="${esc(x.id)}"${x.id === E.dj ? ' selected' : ''}>${esc(nomJ(x.nom))}</option>`).join('')}</optgroup>`).join('')}</select>
+    <div class="l2"><div><label for="ds">Statistique</label><select id="ds">${D.stats.map(x => `<option value="${x.cle}"${x.cle === k ? ' selected' : ''}>${esc(x.libelle)}${(D.questions || {})[x.cle] ? ' · %' : ''}</option>`).join('')}</select></div>
+      <div><label for="dn">Au moins</label><input id="dn" type="number" inputmode="numeric" step="1" value="${Q ? E.dn : ''}" ${Q ? '' : 'disabled placeholder="—"'}></div></div>
+    ${rep}
+    <p class="leg">Les meilleurs attendus · points : ${top('points')}<br>rebonds : ${top('rebonds')} · passes : ${top('passes')}</p>
+    <p class="leg">Le % « au moins N » n'est donné que pour les statistiques où il est calibré (quand l'algo dit 30 %, ça arrive environ 3 fois sur 10 : vérifié sur 2021-2026) : points, rebonds, rebonds défensifs, passes, tirs à 2, tirs à 3 tentés, fautes commises et provoquées, évaluation. Compositions inconnues avant le match : « s'il joue ».</p></div>`;
+}
+function vueDemande() {
+  const A = (D.matchs || []).filter(m => m.statut !== 'termine' && etat(m) === 'avenir').sort((a, b) => Date.parse(a.debut) - Date.parse(b.debut));
+  if (!A.length) return '<h2>Demande à l\'algo</h2><p class="vide">Aucun match à venir pour l\'instant.</p>';
+  if (!A.some(m => m.id === E.dm)) E.dm = A[0].id;
+  const m = A.find(x => x.id === E.dm);
+  return `<h2>Demande à l'algo</h2><p class="sub">Choisis un match, un joueur, une statistique : l'algo répond avec ses prévisions, sans aucune cote.</p>
+    <label for="dmm" style="display:block;color:var(--dim);font-size:.75rem;font-weight:600;margin:4px 2px">Match</label>
+    <select id="dmm" style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:inherit">${A.map(x => `<option value="${esc(x.id)}"${x.id === m.id ? ' selected' : ''}>${esc(jourCourt(jourP(new Date(x.debut))))} ${esc(heureLoc(x))} · ${esc(titre(x.dom.nom))} – ${esc(titre(x.ext.nom))}</option>`).join('')}</select>
+    <div style="margin-top:10px">${blocDemande(m)}</div>`;
+}
+function brancherDemande() {
+  const dj = $('#dj'), ds = $('#ds'), dn = $('#dn'), dmm = $('#dmm');
+  if (dmm) dmm.onchange = () => { E.dm = dmm.value; E.dj = null; E.dn = null; rend(); };
+  if (dj) dj.onchange = () => { E.dj = dj.value; E.dn = null; rend(); };
+  if (ds) ds.onchange = () => { E.ds = ds.value; E.dn = null; rend(); };
+  if (dn) dn.oninput = () => { const v = Math.round(Number(dn.value)); if (Number.isFinite(v) && dn.value !== '') { E.dn = v; const p = dn.selectionStart; rend(); const n = $('#dn'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} } } };
+}
+
 /* ------------------------------------------------------------------ rendu et clics */
 function rend() {
   if (!D) return;
   const v = E.vue;
-  $('#vue').innerHTML = v === 'match' ? vueMatch() : v === 'joueur' ? vueJoueur() : v === 'joueurs' ? vueJoueurs() : v === 'classement' ? vueClassement() : v === 'bilan' ? vueBilan() : vueMatchs();
+  $('#vue').innerHTML = v === 'match' ? vueMatch() : v === 'joueur' ? vueJoueur() : v === 'joueurs' ? vueJoueurs() : v === 'classement' ? vueClassement() + vueBilan() : v === 'demande' ? vueDemande() : vueMatchs();
+  brancherDemande();
   document.querySelectorAll('.nav-bas [data-v]').forEach(b => b.setAttribute('aria-current', (b.dataset.v === v || (v === 'match' && b.dataset.v === 'matchs') || (v === 'joueur' && b.dataset.v === E.depuis)) ? 'page' : 'false'));
   for (const id of ['q', 'qj']) { const c = $('#' + id); if (c) c.oninput = () => { E[id] = c.value; const p = c.selectionStart; rend(); const n = $('#' + id); n.focus(); n.setSelectionRange(p, p); }; }
 }
 function aller(v) { E.vue = v; rend(); scrollTo(0, 0); }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour]');
+  const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour],[data-dq]');
   if (!b) return;
   if (b.dataset.v) { E.comp = E.comp; aller(b.dataset.v); return; }
   if (b.dataset.f) { E.filtre = b.dataset.f; rend(); return; }
   if (b.dataset.c != null && b.classList.contains('puce')) { E.comp = b.dataset.c; rend(); return; }
   if (b.dataset.match) { E.match = b.dataset.match; E.onglet = 'joueurs'; aller('match'); return; }
   if (b.dataset.o) { E.onglet = b.dataset.o; rend(); return; }
+  if (b.dataset.dq) { const [k2, n] = b.dataset.dq.split(':'); E.ds = k2; E.dn = Number(n); rend(); return; }
   if (b.dataset.s) { E.stat = b.dataset.s; rend(); return; }
   if (b.dataset.j) { E.depuis = E.vue === 'match' ? 'match' : 'joueurs'; E.joueur = b.dataset.j; aller('joueur'); return; }
   if (b.dataset.retour) { aller(b.dataset.retour); }
