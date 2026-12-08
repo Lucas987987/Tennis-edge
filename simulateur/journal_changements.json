@@ -2914,6 +2914,34 @@
    "paquet": 763,
    "quoi": "BASKET : LA COTE JUSTE À CÔTÉ DU % (paquet 763, Lucas : « pour le tennis on affiche cote juste, c'est juste une lecture où les personnes sont plus habituées »). Comme au tennis : 1 / probabilité de l'algo, calculée sur le % non arrondi, partout où un % d'avant-match apparaît — cartes des matchs à venir, en-tête d'un match, « Qui gagne ? », réponse « au moins N » (statistiques calibrées seulement) et liste des matchs de la Demande. Pas sur les matchs joués.",
    "garde_fou": "Une lecture du % de l'algo, jamais une comparaison avec des cotes de bookmakers ni un conseil de pari."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 764,
+   "quoi": "BASKET : FIABILITÉ, ABSENTS, DIRECT, ANGLAIS (paquet 764, Lucas : « je veux tout »). (1) Absents : un joueur de la rotation qui n'a joué aucun des 2 derniers matchs de son équipe est marqué « ⚠️ absent des 2 derniers matchs » (incertain), placé en bas, retiré des « meilleurs attendus » et du joueur proposé par défaut dans la Demande ; information tirée des feuilles officielles, sans effet sur les prévisions. (2) Étude basket/etude_calibration_stats.py (règle écrite avant, apprise sur 2015-2020, jugée une seule fois sur 2021-2026) : loi empirique entière par valeur attendue → 6 statistiques de plus ont un % « au moins N » calibré (minutes, tirs à 3 réussis, lancers tentés, rebonds offensifs, pertes, interceptions) ; restent non calibrés : lancers réussis, contres. 16 statistiques sur 18. Tirs à 3 réussis : calibré sur l'ensemble mais pas sur l'EuroLeague seule (le plus fragile). (3) Bloc « La fiabilité » dans le bilan (basket/fiabilite_basket.py, saisons jugées) : par tranche du % du favori, annoncé et réel, EuroLeague 1686 matchs et EuroCup 962 ; sous 30 matchs, pas de conclusion. (4) Score en direct : /basket/direct.json (worker) lit l'en-tête officiel des matchs en cours, au plus toutes les 30 s ; la page le relit toutes les 45 s. (5) Page /basket en anglais (?lang=en, même choix de langue que le tennis, sélecteur FR/EN).",
+   "garde_fou": "Aucune cote de bookmaker ; la cote juste reste une lecture du % de l'algo. Rien du basket à venir dans le dépôt public."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 765,
+   "quoi": "BASKET : POST DU MATIN (paquet 765). basket/post_offerts.py et le workflow « basket_post_matin » préparent chaque matin, comme au tennis, deux brouillons envoyés au Telegram privé (à copier-coller) : un pour X (280 caractères au plus) et un pour Telegram — les 2 matchs offerts (heure, favori et son %, score attendu, joueur le plus attendu aux points), le bilan de la veille sur les % publiés, le lien /basket. Une fois par jour (état au coffre privé). Garde-fou : aucun texte ne part s'il contient un mot de la liste interdite (vocabulaire des paris).",
+   "garde_fou": "Rien n'est publié tout seul : brouillons au Telegram privé, comme au tennis."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 766,
+   "quoi": "BASKET : PAGES GOOGLE (paquet 766). basket/pages_basket.py génère, à chaque mise à jour, les pages de la saison en cours : matchs joués (score, feuille, % publié avant le match et verdict depuis le lancement), matchs à venir (affiche, classement, forme des équipes, sans aucun %), équipes, joueurs (moyennes réelles), index et sitemap-basket.xml (~1 080 pages). Envoyées au coffre R2 (seulement celles qui changent), servies par le worker sous /basket/match/…, /basket/equipe/…, /basket/joueur/… ; robots.txt annonce le plan du site. Jamais dans le dépôt.",
+   "garde_fou": "Aucun % d'un match à venir dans une page publique. Mention jeu responsable comme au tennis."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 767,
+   "quoi": "BASKET DANS L'ARENA (paquet 767). Les soirs d'EuroLeague ou d'EuroCup, jusqu'à 2 des 5 matchs de l'Arena sont des matchs de basket, choisis par une règle fixe (EuroLeague d'abord, plus belle affiche, jamais selon la confiance de l'algo, hors matchs offerts du jour). L'algo joue avec son % publié avant le match ; noté au passage basket suivant. Petit fichier privé arena/basket.json envoyé par basket/previsions.py ; textes FR et EN de l'Arena mis à jour.",
+   "garde_fou": "Le % de l'algo reste caché avant le match, comme pour les autres sports de l'Arena."
   }
  ]
 }
