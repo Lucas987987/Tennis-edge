@@ -1,0 +1,802 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+basket/nba/pages_nba.py — PAGES GOOGLE DE LA NBA (08/12/2026, paquet 806, Lucas : « les pages Google NBA, comme
+l'Europe »).
+
+Des pages statiques, légères (aucun script), en français (/nba/…) et en anglais (/en/nba/…), pour la saison NBA en
+cours, sur le modèle de basket/pages_basket.py (dont ce script reprend les fonctions : noms, dates, nombres, repères,
+moyennes, plan du site, envoi au coffre, IndexNow) :
+  /nba/match/<équipes>-<date>   (pelicans-warriors-2026-12-08) un match JOUÉ : le score, les prolongations, les meilleurs
+                                joueurs, la feuille de match ; un match À VENIR : l'affiche, la date et l'heure de Paris,
+                                le classement et les derniers résultats des deux équipes, le renvoi vers /basket.
+                                JAMAIS un %, un favori ni un score attendu ;
+  /nba/equipe/<nom>             une franchise : bilan, domicile et extérieur, classement de sa conférence (Est, Ouest),
+                                matchs, joueurs principaux (moyennes réelles) ;
+  /nba/joueur/<nom>             un joueur : moyennes réelles, ses matchs, « Ses repères sur les 10 derniers matchs »
+                                (points, rebonds, passes, minutes) et leur phrase dans la description ;
+  /nba/matchs, /nba/equipes, /nba/joueurs   les index ;
+  /sitemap-nba.xml              le plan de ces pages (annoncé dans robots.txt par le worker).
+  (/nba tout court n'est pas une page : le worker renvoie vers /basket?comp=N, l'appli filtrée sur la NBA.)
+
+RÈGLE : ce script ne lit QUE les données publiques de la collecte (basket/nba/brut : NBA<saison>.json.gz pour les
+matchs joués, a_venir.json pour l'affiche des matchs à venir, réduite à CHAMPS_VENIR). Il ne lit ni le modèle, ni le
+fantôme, ni les prévisions : aucun % de match n'existe ici, pas même pour un match joué (le % NBA est en rodage).
+Aucune cote, aucun conseil. Les matchs des étoiles (All-Star Game, Rising Stars) n'ont pas de page.
+
+Dates : la NBA joue la nuit en France ; toutes les dates et heures des pages sont celles de Paris (un match du 7 au
+soir à La Nouvelle-Orléans est daté du 8 décembre, 2 h 00, heure française), et l'adresse du match porte cette date.
+
+Les pages partent au coffre R2 (site/algo/nba/…, site/algo/en/nba/…, site/algo/sitemap-nba.xml), jamais au dépôt ;
+seules les pages qui ont changé sont renvoyées (empreintes au coffre privé, prive/nba/pages.json) ; les pages nouvelles
+ou modifiées sont signalées à IndexNow (un envoi, jamais bloquant), comme l'Europe.
+
+Usage : python basket/nba/pages_nba.py [dossier brut] [--sans-envoi DOSSIER] [--une-fois-par-jour HEURE] [--forcer]
+  avec les clés R2 : envoie les pages au coffre ;
+  --sans-envoi DOSSIER : écrit les pages dans DOSSIER (nba/match/….html, en/nba/…, sitemap-nba.xml) — essais, jamais
+                         dans le dépôt, rien n'est envoyé ;
+  --une-fois-par-jour 12 : (workflow, toutes les 3 h) ne fait rien avant 12 h UTC ni si les pages ont déjà été faites
+                         ce jour-là (témoin au coffre privé : prive/nba/pages_jour.json) ; --forcer passe outre.
+"""
+import argparse
+import datetime as dt
+import gzip
+import json
+import os
+import re
+import sys
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(ICI, '..'))
+import pages_basket as P  # noqa: E402 — le modèle : tout ce qui n'est pas propre à la NBA vient de là
+
+e, tx, pre, nb, slug = P.e, P.tx, P.pre, P.nb, P.slug
+SITE = P.SITE
+BASE = '/nba'
+COMP = 'N'                                     # comme dans l'appli (algo/basket.html) et basket/nba/previsions_nba.py
+NOM = 'NBA'
+RACINE = 'nba'
+CLE_ETAT = 'prive/nba/pages.json'              # empreintes des pages déjà envoyées (rien n'est renvoyé sans changement)
+CLE_JOUR = 'prive/nba/pages_jour.json'         # témoin « pages faites ce jour » (--une-fois-par-jour)
+SITEMAP = 'sitemap-nba.xml'
+LANCEMENT = '2026-12-08'                       # les pages NBA existent depuis ce jour (date minimale du plan du site)
+LANGUES = P.LANGUES
+CHAMPS_VENIR = ('id', 'date', 'dom', 'ext', 'saison', 'type', 'etoiles')   # tout ce qu'une page à venir peut lire
+PERIME_H = 12                                  # un match « à venir » commencé depuis plus de 12 h n'a plus de page d'affiche
+# les 30 franchises : code de la collecte (ESPN) → (nom complet, nom court, conférence) — mêmes codes que
+# collecte_nba.FRANCHISES, mêmes noms que etude_nba.NOMS_EQUIPES, mêmes conférences que modele_nba.LIEUX (vérifié par
+# tests/test_basket_nba_pages_806.py ; recopiés ici pour ne dépendre ni de numpy ni du modèle)
+FRANCHISES = {
+    'ATL': ('Atlanta Hawks', 'Hawks', 'E'), 'BKN': ('Brooklyn Nets', 'Nets', 'E'), 'BOS': ('Boston Celtics', 'Celtics', 'E'),
+    'CHA': ('Charlotte Hornets', 'Hornets', 'E'), 'CHI': ('Chicago Bulls', 'Bulls', 'E'), 'CLE': ('Cleveland Cavaliers', 'Cavaliers', 'E'),
+    'DAL': ('Dallas Mavericks', 'Mavericks', 'O'), 'DEN': ('Denver Nuggets', 'Nuggets', 'O'), 'DET': ('Detroit Pistons', 'Pistons', 'E'),
+    'GS': ('Golden State Warriors', 'Warriors', 'O'), 'HOU': ('Houston Rockets', 'Rockets', 'O'), 'IND': ('Indiana Pacers', 'Pacers', 'E'),
+    'LAC': ('LA Clippers', 'Clippers', 'O'), 'LAL': ('Los Angeles Lakers', 'Lakers', 'O'), 'MEM': ('Memphis Grizzlies', 'Grizzlies', 'O'),
+    'MIA': ('Miami Heat', 'Heat', 'E'), 'MIL': ('Milwaukee Bucks', 'Bucks', 'E'), 'MIN': ('Minnesota Timberwolves', 'Timberwolves', 'O'),
+    'NO': ('New Orleans Pelicans', 'Pelicans', 'O'), 'NY': ('New York Knicks', 'Knicks', 'E'), 'OKC': ('Oklahoma City Thunder', 'Thunder', 'O'),
+    'ORL': ('Orlando Magic', 'Magic', 'E'), 'PHI': ('Philadelphia 76ers', '76ers', 'E'), 'PHX': ('Phoenix Suns', 'Suns', 'O'),
+    'POR': ('Portland Trail Blazers', 'Trail Blazers', 'O'), 'SA': ('San Antonio Spurs', 'Spurs', 'O'), 'SAC': ('Sacramento Kings', 'Kings', 'O'),
+    'TOR': ('Toronto Raptors', 'Raptors', 'E'), 'UTAH': ('Utah Jazz', 'Jazz', 'O'), 'WSH': ('Washington Wizards', 'Wizards', 'E')}
+CONFS = {'E': ('Est', 'East'), 'O': ('Ouest', 'West')}
+TYPES = {'reguliere': ('saison régulière', 'regular season'), 'play_in': ('play-in', 'play-in'), 'finales': ('playoffs', 'playoffs')}
+# une ligne de feuille de la collecte : [id, nom, titulaire, min, pts, fgm, fga, tpm, tpa, ftm, fta, oreb, dreb, reb,
+# ast, stl, blk, to, pf, pm] → les clés des pages de l'Europe (pages_basket.STATS) ; pas d'évaluation en NBA (0, jamais montrée)
+COLONNES = {'min': 3, 'pts': 4, 't3r': 7, 't3t': 8, 'lfr': 9, 'lft': 10, 'ro': 11, 'rd': 12, 'reb': 13, 'pd': 14, 'int': 15,
+            'ctr': 16, 'bp': 17}
+
+APPEL = "Les stats attendues de chaque joueur et le % de l'algo (en rodage) sur gamesetalgo.com/basket"
+APPEL_EN = "Each player's expected stats and the algo's % (still in its learning phase) on gamesetalgo.com/basket"
+PIED = ("Résultats et feuilles de match : données publiques des matchs NBA ; dates et heures de Paris. En NBA, le % de victoire "
+        "de l'algo est en rodage. " + P.MENTION_JEU)
+PIED_EN = ("Results and box scores: public NBA match data; dates and times are Paris time. In the NBA, the algo's win % is "
+           "still in its learning phase. " + P.MENTION_JEU_EN)
+
+
+# ------------------------------------------------------------------------------------------------- langues, adresses
+def base(L):
+    """La racine des pages d'une langue : /nba ou /en/nba."""
+    return pre(L) + BASE
+
+
+def appli(L):
+    """L'appli du basket filtrée sur la NBA : /basket?comp=N, ou /basket?lang=en&comp=N."""
+    return '/basket?comp=N' if L == 'fr' else '/basket?lang=en&comp=N'
+
+
+def conf_txt(c, L='fr'):
+    """« conférence Est » · « Eastern Conference »."""
+    return f"conférence {CONFS[c][0]}" if L == 'fr' else f"{CONFS[c][1]}ern Conference"
+
+
+def type_txt(t, L='fr'):
+    return TYPES.get(t, TYPES['reguliere'])[0 if L == 'fr' else 1]
+
+
+# ------------------------------------------------------------------------------------------------- données
+def instant(s):
+    """« 2026-12-08T01:00Z » → datetime UTC ; None si illisible."""
+    try:
+        t = dt.datetime.fromisoformat(str(s).replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return (t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)).astimezone(dt.timezone.utc)
+
+
+def base_match(mid, m, saison):
+    """Les champs communs à un match joué et à un match à venir, ou None (date illisible, équipe hors des 30
+    franchises, match des étoiles). La date et l'heure sont celles de Paris."""
+    if not isinstance(m, dict) or m.get('etoiles') or m.get('dom') not in FRANCHISES or m.get('ext') not in FRANCHISES \
+            or m['dom'] == m['ext']:
+        return None
+    t = instant(m.get('date'))
+    if t is None:
+        return None
+    p = t.astimezone(P.PARIS)
+    return {'espn': str(mid), 'comp': COMP, 'saison': saison, 'debut': t, 'date': p.date(), 'heure': f'{p.hour:02d}:{p.minute:02d}',
+            'type': m.get('type') if m.get('type') in TYPES else 'reguliere', 'dom': m['dom'], 'ext': m['ext'],
+            'nom_dom': FRANCHISES[m['dom']][0], 'nom_ext': FRANCHISES[m['ext']][0]}
+
+
+def ligne_joueur(j):
+    """Une ligne de feuille → {pid, nom, titulaire, v} ; None si le joueur n'a pas joué ou si la ligne est illisible."""
+    try:
+        pid, nom = str(j[0]).strip(), re.sub(r'\s+', ' ', str(j[1])).strip()
+        v = {k: float(j[c] or 0) for k, c in COLONNES.items()}
+        v['t2r'], v['t2t'] = max(0.0, float(j[5] or 0) - v['t3r']), max(0.0, float(j[6] or 0) - v['t3t'])
+    except (IndexError, TypeError, ValueError):
+        return None
+    if not pid or not nom or v['min'] <= 0:
+        return None
+    v['eval'] = 0.0                                              # pas d'évaluation en NBA : la clé existe pour pages_basket.moyennes
+    return {'pid': pid, 'nom': nom, 'titulaire': bool(j[2]), 'v': v}
+
+
+def charger(dossier, saison):
+    """Les matchs JOUÉS de la saison (basket/nba/brut/NBA<saison>.json.gz) entre franchises, du plus ancien au plus
+    récent : {espn, comp, saison, debut, date, heure, type, dom, ext, nom_dom, nom_ext, pd, pe, prol, joueurs}.
+    Rend None si le fichier de la saison n'existe pas ou est illisible."""
+    try:
+        with gzip.open(os.path.join(dossier, f'NBA{saison}.json.gz'), 'rt', encoding='utf-8') as h:
+            doc = json.load(h)
+    except (OSError, ValueError, EOFError):
+        return None
+    out = []
+    for mid, brut in sorted(((doc or {}).get('matchs') or {}).items()):
+        m = base_match(mid, brut, saison)
+        try:
+            pd_, pe = int(brut['pd']), int(brut['pe'])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if m is None or pd_ == pe or min(pd_, pe) < 50:          # même garde que l'étude (etude_nba.charger)
+            continue
+        try:
+            prol = max(0, min(9, int(brut.get('prol') or 0)))
+        except (TypeError, ValueError):
+            prol = 0
+        m.update({'pd': pd_, 'pe': pe, 'prol': prol, 'joueurs': {}})
+        for code in (m['dom'], m['ext']):
+            L = [x for x in (ligne_joueur(j) for j in ((brut.get('joueurs') or {}).get(code) or []) if isinstance(j, list)) if x]
+            if L:
+                m['joueurs'][code] = L
+        out.append(m)
+    out.sort(key=lambda m: (m['debut'], m['espn']))
+    return out
+
+
+def affiche(m, saison):
+    """L'affiche d'un match à venir, réduite à CHAMPS_VENIR : jamais un %, jamais un score attendu, jamais un joueur."""
+    if not isinstance(m, dict):
+        return None
+    x = {k: m[k] for k in CHAMPS_VENIR if k in m}
+    if not x.get('id') or x.get('saison') not in (None, saison):
+        return None
+    return base_match(x['id'], x, saison)
+
+
+def a_venir(doc, joues, saison, maintenant):
+    """Les matchs à venir de la collecte (a_venir.json : du jour à J+2), pas encore dans les matchs joués."""
+    faits = {m['espn'] for m in joues}
+    out, vus = [], set()
+    for brut in (doc or {}).get('matchs') or [] if isinstance(doc, dict) else []:
+        m = affiche(brut, saison)
+        if not m or m['espn'] in faits or m['espn'] in vus or m['debut'] < maintenant - dt.timedelta(hours=PERIME_H):
+            continue
+        vus.add(m['espn'])
+        out.append(m)
+    out.sort(key=lambda m: (m['debut'], m['espn']))
+    return out
+
+
+def nommer(joues, venir):
+    """L'adresse de chaque match : « pelicans-warriors-2026-12-08 » (domicile, extérieur, date de Paris), unique ; la
+    même pour l'affiche et, ensuite, pour le résultat. En cas de doublon, le numéro du match départage."""
+    pris = {}
+    for m in sorted(joues + venir, key=lambda m: (m['debut'], m['espn'])):
+        s = f"{slug(FRANCHISES[m['dom']][1])}-{slug(FRANCHISES[m['ext']][1])}-{m['date'].isoformat()}"
+        if s in pris:
+            s = f"{s}-{slug(m['espn'])}"[:80]
+        pris[s] = m['espn']
+        m['id'] = s
+
+
+def equipes_de(joues, venir):
+    """{('N', code): {nom, court, slug, conf, v, d, pour, contre, vd, dd, ve, de, matchs, venir, rang, sur}} — bilan et
+    classement sur la saison régulière (comme la NBA), « matchs » : tous les matchs de la saison."""
+    E = {}
+    for m in joues:
+        for code, pf, pc, dom in ((m['dom'], m['pd'], m['pe'], True), (m['ext'], m['pe'], m['pd'], False)):
+            nom, court, conf = FRANCHISES[code]
+            x = E.setdefault((COMP, code), {'comp': COMP, 'code': code, 'nom': nom, 'court': court, 'conf': conf, 'slug': slug(nom, 70),
+                                           'v': 0, 'd': 0, 'pour': 0, 'contre': 0, 'vd': 0, 'dd': 0, 've': 0, 'de': 0,
+                                           'matchs': [], 'venir': [], 'rang': None})
+            x['matchs'].append(m)
+            if m['type'] != 'reguliere':
+                continue
+            x['v' if pf > pc else 'd'] += 1
+            x[('v' if pf > pc else 'd') + ('d' if dom else 'e')] += 1
+            x['pour'] += pf
+            x['contre'] += pc
+    for m in venir:
+        for c in ('dom', 'ext'):
+            if (COMP, m[c]) in E:
+                E[(COMP, m[c])]['venir'].append(m)
+    for conf in CONFS:                                           # % de victoires, puis écart de points (comme l'appli)
+        L = [x for x in E.values() if x['conf'] == conf and x['v'] + x['d']]
+        L.sort(key=lambda x: (-x['v'] / (x['v'] + x['d']), -(x['pour'] - x['contre']), x['code']))
+        for r, x in enumerate(L, 1):
+            x['rang'], x['sur'] = r, len(L)
+    return E
+
+
+# ------------------------------------------------------------------------------------------------- gabarit
+def fil_ariane(etapes, L='fr'):
+    """Game Set Algo › Basket › NBA › … ; la dernière étape est la page elle-même. → (fil visible, BreadcrumbList)."""
+    tout = [('Game Set Algo', tx(L, '/', '/?lang=en')), (tx(L, 'Basket', 'Basketball'), P.appli(L)), (NOM, f'{base(L)}/matchs')]
+    tout += [x for x in etapes if x[1] != tout[-1][1]]
+    visible = ' › '.join(f'<a href="{e(c)}">{e(n)}</a>' for n, c in tout[:-1]) + f' › <span>{e(tout[-1][0])}</span>'
+    ld = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+        {'@type': 'ListItem', 'position': i, 'name': n, 'item': SITE + c} for i, (n, c) in enumerate(tout, 1)]}
+    return f'<nav class="fil" aria-label="{tx(L, "Fil d&#x27;Ariane", "Breadcrumb")}">{visible}</nav>', ld
+
+
+def page(titre, desc, chemin, corps, ld=None, fil=(), og='article', L='fr'):
+    """chemin : sans préfixe de langue (« /nba/match/… ») ; chaque page existe dans les deux langues, avec sa propre
+    adresse officielle et les mêmes renvois hreflang (fr, en, x-default = le français) — le gabarit de l'Europe."""
+    visible, ld_fil = fil_ariane(list(fil), L)
+    lds = ''.join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace('</', '<\\/') + '</script>'
+                  for x in list(ld or []) + [ld_fil])
+    B, A, EU = base(L), e(appli(L)), P.base(L)
+    url = SITE + pre(L) + chemin
+    autre = 'en' if L == 'fr' else 'fr'
+    alt = (''.join(f'<link rel="alternate" hreflang="{x}" href="{SITE}{e(pre(x) + chemin)}">' for x in LANGUES)
+           + f'<link rel="alternate" hreflang="x-default" href="{SITE}{e(chemin)}">')
+    nav = (f'<a href="{A}">{tx(L, "Pronostics NBA du jour", "Today&#x27;s NBA predictions")}</a> · <a href="{B}/matchs">{tx(L, "Matchs NBA", "NBA matches")}</a>'
+           f' · <a href="{B}/equipes">{tx(L, "Équipes", "Teams")}</a> · <a href="{B}/joueurs">{tx(L, "Joueurs", "Players")}</a>'
+           f' · <a href="{EU}/euroleague">EuroLeague</a> · <a href="{EU}/eurocup">EuroCup</a> · <a href="{tx(L, "/", "/?lang=en")}">Tennis</a>')
+    return f"""<!doctype html>
+<html lang="{L}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(titre)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}">{alt}
+<meta name="theme-color" content="#0E0A24">
+<meta property="og:title" content="{e(titre)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}"><meta property="og:type" content="{og}">
+<meta property="og:site_name" content="Game Set Algo"><meta property="og:locale" content="{tx(L, 'fr_FR', 'en_GB')}"><meta property="og:image" content="{SITE}/partage.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/icone-192.png">{lds}
+<style>{P.CSS}</style></head><body><div class="w">
+<header><img src="/mascotte/logo.svg" alt="" width="30" height="30"><a href="{A}">Game Set Algo · {tx(L, 'basket NBA', 'NBA basketball')}</a><a class="lg" href="{e(pre(autre) + chemin)}" hreflang="{autre}" lang="{autre}">{tx(L, 'English', 'Français')}</a></header>
+{visible}{corps}
+<footer><p>{nav}</p><p>{e(tx(L, PIED, PIED_EN))}</p></footer>
+</div></body></html>
+"""
+
+
+def bloc_appel(L='fr'):
+    plus = tx(L, "Avec l'accès Plus ; deux matchs sont offerts chaque jour.", 'With Plus access; two matches are free every day.')
+    return f'<a class="cta" href="{e(appli(L))}">{e(tx(L, APPEL, APPEL_EN))}</a><p><small>{e(plus)}</small></p>'
+
+
+def lien_equipe(E, code, L='fr', court=False):
+    x = E.get((COMP, code))
+    nom = FRANCHISES[code][1 if court else 0]
+    return f'<a href="{base(L)}/equipe/{x["slug"]}">{e(nom)}</a>' if x else e(nom)
+
+
+def lien_joueur(J, pid, nom=None, L='fr'):
+    j = J.get(pid)
+    return f'<a href="{base(L)}/joueur/{j["slug"]}">{e(j["nom"])}</a>' if j else e(nom or '')
+
+
+def quand(m, L='fr'):
+    """« 8 décembre 2026 à 2 h 00 (heure française) » · « 8 December 2026 at 2:00 (Paris time) »."""
+    return P.quand_txt(m['date'], m['heure'], L) + tx(L, ' (heure française)', ' (Paris time)')
+
+
+def ligne_resultat(m, code, E, L='fr'):
+    """« V 120-119 chez New Orleans Pelicans (8 décembre 2026) » vu de l'équipe code, avec le lien du match."""
+    dom = code == m['dom']
+    pf, pc = (m['pd'], m['pe']) if dom else (m['pe'], m['pd'])
+    v = f'<b class="ok">{tx(L, "V", "W")}</b>' if pf > pc else f'<b class="ko">{tx(L, "D", "L")}</b>'
+    return (f'{v} <a href="{base(L)}/match/{m["id"]}">{pf}-{pc}</a> {P.lieu(dom, L)} {lien_equipe(E, m["ext"] if dom else m["dom"], L)}'
+            f' <small>({e(P.jour_txt(m["date"], L))})</small>')
+
+
+def ligne_classement(x, L='fr'):
+    """« 3e de la conférence Ouest · 15 victoires, 7 défaites » — des rangs et des nombres de matchs, aucun %."""
+    if not x or not x.get('rang'):
+        return ''
+    if L == 'fr':
+        return f"{P.rang_fr(x['rang'])} de la {conf_txt(x['conf'])} · {P.pluriel(x['v'], 'victoire')}, {P.pluriel(x['d'], 'défaite')}"
+    return f"{P.rang_txt(x['rang'], L)} in the {conf_txt(x['conf'], L)} · {P.compte(x['v'], 'win')}, {P.compte(x['d'], 'loss', 'losses')}"
+
+
+def ligne_venir(m, L='fr'):
+    """Un match à venir dans une liste : l'affiche, la date et l'heure de Paris — rien d'autre."""
+    return (f'<li><a href="{base(L)}/match/{m["id"]}">{e(P.versus(m, L))}{tx(L, " : pronostic", ": prediction")}</a> '
+            f'<small>({e(P.quand_txt(m["date"], m["heure"], L))})</small></li>')
+
+
+def ligne_joue(m, L='fr'):
+    return (f'<li><a href="{base(L)}/match/{m["id"]}">{e(m["nom_dom"])} {m["pd"]}-{m["pe"]} {e(m["nom_ext"])}</a> '
+            f'<small>({e(P.jour_txt(m["date"], L))})</small></li>')
+
+
+def evenement(m, E, L='fr'):
+    """Données structurées d'un match (schema.org SportsEvent) : l'affiche, la date et le lieu — rien d'autre."""
+    eqs = []
+    for code, nom in ((m['dom'], m['nom_dom']), (m['ext'], m['nom_ext'])):
+        x = {'@type': 'SportsTeam', 'name': nom}
+        if (COMP, code) in E:
+            x['url'] = f"{SITE}{base(L)}/equipe/{E[(COMP, code)]['slug']}"
+        eqs.append(x)
+    debut = P.debut_iso(m['date'], m['heure'])
+    return {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': P.versus(m, L), 'sport': 'Basketball',
+            'startDate': debut, 'endDate': debut, 'homeTeam': eqs[0], 'awayTeam': eqs[1], 'competitor': eqs, 'performer': eqs,
+            'url': f"{SITE}{base(L)}/match/{m['id']}", 'eventStatus': 'https://schema.org/EventScheduled',
+            'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode', 'image': [SITE + '/partage.png'],
+            'location': {'@type': 'Place', 'name': f"{NOM} · {m['nom_dom']}"},
+            'superEvent': {'@type': 'SportsEvent', 'name': f"{NOM} {P.saison_fr(m['saison'])}"}}
+
+
+# ------------------------------------------------------------------------------------------------- pages
+def meilleurs(m, code):
+    """Les meilleurs d'une équipe dans un match : [(clé, joueur)] pour les points, les rebonds et les passes."""
+    Lj = m['joueurs'].get(code) or []
+    return [(k, max(Lj, key=lambda p: (p['v'][k], p['v']['min'], p['nom']))) for k in ('pts', 'reb', 'pd')] if Lj else []
+
+
+def page_match(m, E, J, L='fr'):
+    """Un match JOUÉ : le score, les prolongations, les meilleurs joueurs, la feuille de match. Aucun % de match."""
+    B, fr = base(L), L == 'fr'
+    dom_gagne = m['pd'] > m['pe']
+    gagnant, perdant = (m['nom_dom'], m['nom_ext']) if dom_gagne else (m['nom_ext'], m['nom_dom'])
+    sc = f"{max(m['pd'], m['pe'])}-{min(m['pd'], m['pe'])}"
+    aff = P.versus(m, L)
+    prol = ''
+    if m['prol']:
+        prol = (f" après {'prolongation' if m['prol'] == 1 else str(m['prol']) + ' prolongations'}" if fr
+                else f" after {'overtime' if m['prol'] == 1 else str(m['prol']) + ' overtimes'}")
+    sous = ' · '.join((NOM, type_txt(m['type'], L), quand(m, L)))
+    noms_stat = {'pts': ('points', 'points'), 'reb': ('rebonds', 'rebounds'), 'pd': ('passes', 'assists')}
+    tops, feuilles, d_top = '', '', ''
+    for code, nom in ((m['dom'], m['nom_dom']), (m['ext'], m['nom_ext'])):
+        Lj = sorted(m['joueurs'].get(code, []), key=lambda p: (-p['v']['min'], p['nom']))
+        if not Lj:
+            continue
+        T = meilleurs(m, code)
+        tops += (f'<li><b>{e(FRANCHISES[code][1])}</b> : ' if fr else f'<li><b>{e(FRANCHISES[code][1])}</b>: ') + ', '.join(
+            f"{lien_joueur(J, p['pid'], p['nom'], L)} {p['v'][k]:.0f} {noms_stat[k][0 if fr else 1]}" for k, p in T) + '</li>'
+        lignes = ''.join(f"<tr><td class=\"n\">{lien_joueur(J, p['pid'], p['nom'], L)}</td><td>{round(p['v']['min'])}</td><td><b>{p['v']['pts']:.0f}</b></td>"
+                         f"<td>{p['v']['reb']:.0f}</td><td>{p['v']['pd']:.0f}</td><td>{p['v']['int']:.0f}</td><td>{p['v']['ctr']:.0f}</td></tr>" for p in Lj)
+        feuilles += (f'<div class="panel"><h2>{lien_equipe(E, code, L)}</h2><table><tr><th>{tx(L, "Joueur", "Player")}</th><th>Min</th><th>Pts</th>'
+                     f'<th>Reb</th><th>{tx(L, "Passes", "Ast")}</th><th>{tx(L, "Int", "Stl")}</th><th>{tx(L, "Ctr", "Blk")}</th></tr>{lignes}</table></div>')
+    gagnant_code = m['dom'] if dom_gagne else m['ext']
+    T = meilleurs(m, gagnant_code)
+    if T:
+        d_top = (f" {T[0][1]['nom']} : {T[0][1]['v']['pts']:.0f} points." if fr else f" {T[0][1]['nom']}: {T[0][1]['v']['pts']:.0f} points.")
+    bloc_tops = (f'<div class="panel"><h2>{tx(L, "Les meilleurs joueurs du match", "Top performers")}</h2><ul class="l">{tops}</ul></div>' if tops else '')
+    eqs = f"{lien_equipe(E, m['dom'], L)} · {lien_equipe(E, m['ext'], L)}"
+    if fr:
+        corps = f"""<h1>{e(aff)} : résultat et statistiques</h1>
+<p class="sub">{e(sous)}</p>
+<div class="panel"><p class="sc">{e(m['nom_dom'])} {m['pd']} – {m['pe']} {e(m['nom_ext'])}</p>
+<p><b>Résultat :</b> {e(gagnant)} bat {e(perdant)} {sc}{prol}.</p></div>
+{bloc_tops}<p>Les équipes : {eqs} · <a href="{B}/matchs">NBA : matchs et résultats</a> · <a href="{B}/equipes">classements</a></p>
+{feuilles}<div class="panel"><p>Avant chaque match NBA :</p>{bloc_appel(L)}</div>"""
+        titre = f"{aff} ({m['pd']}-{m['pe']}) : résultat et statistiques · NBA"
+        desc = f"NBA, {P.jour_fr(m['date'])} : {gagnant} bat {perdant} {sc}{prol}.{d_top} La feuille de match, joueur par joueur."
+    else:
+        corps = f"""<h1>{e(aff)}: result and stats</h1>
+<p class="sub">{e(sous)}</p>
+<div class="panel"><p class="sc">{e(m['nom_dom'])} {m['pd']} – {m['pe']} {e(m['nom_ext'])}</p>
+<p><b>Result:</b> {e(gagnant)} beat {e(perdant)} {sc}{prol}.</p></div>
+{bloc_tops}<p>The teams: {eqs} · <a href="{B}/matchs">NBA: matches and results</a> · <a href="{B}/equipes">standings</a></p>
+{feuilles}<div class="panel"><p>Before each NBA match:</p>{bloc_appel(L)}</div>"""
+        titre = f"{aff} ({m['pd']}-{m['pe']}): result and stats · NBA"
+        desc = f"NBA, {P.jour_txt(m['date'], L)}: {gagnant} beat {perdant} {sc}{prol}.{d_top} The box score, player by player."
+    ld = evenement(m, E, L)
+    ld['description'] = desc
+    return page(titre, desc, f"{BASE}/match/{m['id']}", corps, [ld], L=L, fil=[(aff, f"{B}/match/{m['id']}")])
+
+
+def page_a_venir(m, E, J=None, L='fr'):
+    """Un match À VENIR (même adresse que sa future page de résultat) : l'affiche, la date et l'heure de Paris, le
+    classement et les derniers résultats des deux équipes, et le renvoi vers /basket. Ne reçoit que l'affiche
+    (affiche()) : ni %, ni favori, ni score attendu — dans les deux langues."""
+    B, fr = base(L), L == 'fr'
+    sous = ' · '.join((NOM, type_txt(m['type'], L), quand(m, L)))
+    aff = P.versus(m, L)
+    blocs = ''
+    for code in (m['dom'], m['ext']):
+        x = E.get((COMP, code))
+        cl = ligne_classement(x, L)
+        der = [mm for mm in (x['matchs'] if x else []) if mm['debut'] < m['debut']][-P.DERNIERS:][::-1]
+        res = ''.join(f'<li>{ligne_resultat(mm, code, E, L)}</li>' for mm in der)
+        # les joueurs les plus utilisés de la saison (feuilles des matchs JOUÉS) : des noms et des liens, aucun chiffre
+        vus = ' · '.join(lien_joueur(J, j['pid'], L=L) for j, _ in P.joueurs_equipe(J or {}, (COMP, code))[:P.EN_VUE])
+        if fr:
+            blocs += (f'<div class="panel"><h2>{lien_equipe(E, code, L)}</h2>' + (f'<p>Classement : {cl}</p>' if cl else '')
+                      + (f'<p>Ses derniers résultats :</p><ul class="l">{res}</ul>' if res else '<p><small>Pas encore de match cette saison.</small></p>')
+                      + (f'<p>Ses joueurs les plus utilisés cette saison : {vus}</p>' if vus else '') + '</div>')
+        else:
+            blocs += (f'<div class="panel"><h2>{lien_equipe(E, code, L)}</h2>' + (f'<p>Standings: {cl}</p>' if cl else '')
+                      + (f'<p>Latest results:</p><ul class="l">{res}</ul>' if res else '<p><small>No match yet this season.</small></p>')
+                      + (f'<p>Most-used players this season: {vus}</p>' if vus else '') + '</div>')
+    deja = [mm for mm in (E.get((COMP, m['dom'])) or {}).get('matchs', []) if {mm['dom'], mm['ext']} == {m['dom'], m['ext']}]
+    face = ''
+    if deja:
+        face = (f'<div class="panel"><h2>{tx(L, "Déjà joué cette saison", "Already played this season")}</h2><ul class="l">'
+                + ''.join(ligne_joue(mm, L) for mm in deja[::-1]) + '</ul></div>')
+    if fr:
+        corps = f"""<h1>{e(aff)} : pronostic NBA du {e(P.jour_fr(m['date']))}</h1>
+<p class="sub">{e(sous)}</p>
+<div class="panel"><h2>Avant le match</h2><p>Avant le début, l'algo publie les statistiques attendues de chaque joueur, calculées à partir des feuilles de match. Son % de victoire, lui, est encore en rodage en NBA. Après le match, cette page garde le résultat et la feuille de match.</p>
+{bloc_appel(L)}</div>
+{blocs}{face}<p><a href="{B}/matchs">Tous les matchs NBA</a> · <a href="{B}/equipes">Classements</a></p>"""
+        titre = f"{aff} : pronostic NBA du {P.jour_fr(m['date'])}"
+        desc = (f"NBA, {quand(m)} : {m['nom_dom']} reçoit {m['nom_ext']}. Classement et derniers résultats des deux équipes ; "
+                f"les statistiques attendues des joueurs sont publiées avant le match sur gamesetalgo.com/basket.")
+    else:
+        corps = f"""<h1>{e(aff)}: NBA prediction, {e(P.jour_txt(m['date'], L))}</h1>
+<p class="sub">{e(sous)}</p>
+<div class="panel"><h2>Before the match</h2><p>Before the start, the algo publishes each player's expected stats, computed from the box scores. Its win %, however, is still in its learning phase in the NBA. After the match, this page keeps the result and the box score.</p>
+{bloc_appel(L)}</div>
+{blocs}{face}<p><a href="{B}/matchs">All NBA matches</a> · <a href="{B}/equipes">Standings</a></p>"""
+        titre = f"{aff}: NBA prediction, {P.jour_txt(m['date'], L)}"
+        desc = (f"NBA, {quand(m, L)}: {m['nom_dom']} host {m['nom_ext']}. Standings and latest results of both teams; "
+                f"the players' expected stats are published before the match on gamesetalgo.com/basket.")
+    ld = evenement(m, E, L)
+    ld['description'] = desc
+    return page(titre, desc, f"{BASE}/match/{m['id']}", corps, [ld], L=L, fil=[(aff, f"{B}/match/{m['id']}")])
+
+
+def page_equipe(x, E, J, L='fr'):
+    B, fr = base(L), L == 'fr'
+    n = (x['v'] + x['d']) or 1
+    sa = P.saison_fr(x['matchs'][0]['saison'])
+    cl = ligne_classement(x, L)
+    N = lambda v: nb(v, 1, L)   # noqa: E731
+    kpi = (f'<div class="kpi"><div><b>{x["v"]} – {x["d"]}</b><span>{tx(L, "victoires – défaites", "wins – losses")}</span></div>'
+           + (f'<div><b>{P.rang_txt(x["rang"], L)}</b><span>{e(conf_txt(x["conf"], L))}</span></div>' if x.get('rang') else '')
+           + f'<div><b>{x["vd"]} – {x["dd"]}</b><span>{tx(L, "à domicile", "at home")}</span></div>'
+           f'<div><b>{x["ve"]} – {x["de"]}</b><span>{tx(L, "à l&#x27;extérieur", "away")}</span></div>'
+           f'<div><b>{N(x["pour"] / n)}</b><span>{tx(L, "points marqués par match", "points scored per match")}</span></div>'
+           f'<div><b>{N(x["contre"] / n)}</b><span>{tx(L, "points encaissés par match", "points conceded per match")}</span></div></div>')
+    venir = ''
+    if x['venir']:
+        venir = (f'<div class="panel"><h2>{tx(L, "Prochains matchs", "Upcoming matches")}</h2><ul class="l">'
+                 + ''.join(ligne_venir(m, L) for m in x['venir']) + f'</ul>{bloc_appel(L)}</div>')
+    res = ''.join(f'<li>{ligne_resultat(m, x["code"], E, L)}</li>' for m in x['matchs'][::-1])
+    eff = P.joueurs_equipe(J, (COMP, x['code']))[:P.PRINCIPAUX]
+    lignes = ''.join(f'<tr><td class="n">{lien_joueur(J, j["pid"], L=L)}</td><td>{m["n"]}</td><td>{N(m["min"])}</td><td><b>{N(m["pts"])}</b></td>'
+                     f'<td>{N(m["reb"])}</td><td>{N(m["pd"])}</td></tr>' for j, m in eff)
+    if not eff:
+        effectif = ''
+    elif fr:
+        effectif = ('<div class="panel"><h2>Joueurs principaux</h2><p><small>Moyennes réelles par match cette saison.</small></p><table><tr><th>Joueur</th>'
+                    f'<th>Matchs</th><th>Min</th><th>Pts</th><th>Reb</th><th>Passes</th></tr>{lignes}</table></div>')
+    else:
+        effectif = ('<div class="panel"><h2>Main players</h2><p><small>Real averages per match this season.</small></p><table><tr><th>Player</th>'
+                    f'<th>Matches</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th></tr>{lignes}</table></div>')
+    conf = sorted((y for y in E.values() if y['conf'] == x['conf'] and y.get('rang')), key=lambda y: y['rang'])
+    tableau = (f'<div class="panel"><h2>{e(tx(L, "Classement de la " + conf_txt(x["conf"]), conf_txt(x["conf"], L) + " standings"))}</h2>'
+               f'<table><tr><th>{tx(L, "Équipe", "Team")}</th><th>{tx(L, "V", "W")}</th><th>{tx(L, "D", "L")}</th></tr>'
+               + ''.join(f'<tr><td class="n">{y["rang"]}. ' + (f'<b>{e(y["nom"])}</b>' if y is x else lien_equipe(E, y['code'], L))
+                         + f'</td><td>{y["v"]}</td><td>{y["d"]}</td></tr>' for y in conf) + '</table></div>') if conf else ''
+    if fr:
+        corps = f"""<h1>{e(x['nom'])} : pronostics et résultats NBA {sa}</h1>
+<p class="sub">NBA · {e(conf_txt(x['conf']))} · saison {sa}</p>
+<div class="panel"><h2>Bilan de la saison</h2>{kpi}{f'<p>Classement : {cl}</p>' if cl else ''}</div>
+{venir}{effectif}{tableau}<div class="panel"><h2>Matchs de la saison</h2><ul class="l">{res}</ul></div>
+<p><a href="{B}/matchs">Matchs NBA</a> · <a href="{B}/equipes">Toutes les équipes</a></p>"""
+        titre = f"{x['nom']} : pronostics et résultats NBA {sa}"
+        desc = (f"{x['nom']} en NBA {sa} : {P.pluriel(x['v'], 'victoire')}, {P.pluriel(x['d'], 'défaite')}"
+                + (f", {P.rang_fr(x['rang'])} de la {conf_txt(x['conf'])}" if x.get('rang') else '')
+                + f", {nb(x['pour'] / n)} points marqués par match. Domicile et extérieur, prochains matchs, résultats et joueurs.")
+    else:
+        corps = f"""<h1>{e(x['nom'])}: NBA {sa} predictions and results</h1>
+<p class="sub">NBA · {e(conf_txt(x['conf'], L))} · {sa} season</p>
+<div class="panel"><h2>Season record</h2>{kpi}{f'<p>Standings: {cl}</p>' if cl else ''}</div>
+{venir}{effectif}{tableau}<div class="panel"><h2>Season matches</h2><ul class="l">{res}</ul></div>
+<p><a href="{B}/matchs">NBA matches</a> · <a href="{B}/equipes">All teams</a></p>"""
+        titre = f"{x['nom']}: NBA {sa} predictions and results"
+        desc = (f"{x['nom']} in the NBA {sa}: {P.compte(x['v'], 'win')}, {P.compte(x['d'], 'loss', 'losses')}"
+                + (f", {P.rang_txt(x['rang'], L)} in the {conf_txt(x['conf'], L)}" if x.get('rang') else '')
+                + f", {N(x['pour'] / n)} points scored per match. Home and away, upcoming matches, results and players.")
+    ld = [{'@context': 'https://schema.org', '@type': 'SportsTeam', 'name': x['nom'], 'sport': 'Basketball',
+           'url': f"{SITE}{B}/equipe/{x['slug']}", 'memberOf': {'@type': 'SportsOrganization', 'name': NOM},
+           'athlete': [{'@type': 'Person', 'name': j['nom'], 'url': f"{SITE}{B}/joueur/{j['slug']}"} for j, _ in eff]}]
+    return page(titre, desc, f"{BASE}/equipe/{x['slug']}", corps, ld, og='website', L=L,
+                fil=[(x['nom'], f"{B}/equipe/{x['slug']}")])
+
+
+def page_joueur(j, E, J, L='fr'):
+    B, fr = base(L), L == 'fr'
+    moy = P.moyennes(j['lignes'])
+    eq = E.get(j['equipe'])
+    code = j['equipe'][1]
+    sa = P.saison_fr(j['lignes'][0][0]['saison'])
+    nom_eq = FRANCHISES[code][0]
+    N = lambda v: nb(v, 1, L)   # noqa: E731
+
+    def pct(v):
+        return N(v) + tx(L, ' %', '%') if v is not None else '–'
+
+    def tirs(r, t, p):                                           # « 3,0 sur 6,0 (50,0 %) » · « 3.0 of 6.0 (50.0%) »
+        return f"{N(moy[r])} {tx(L, 'sur', 'of')} {N(moy[t])} ({pct(moy[p])})"
+    kpi = ('<div class="kpi">' + ''.join(f'<div><b>{v}</b><span>{l}</span></div>' for v, l in (
+        (moy['n'], 'matchs joués' if fr else 'matches played'), (N(moy['min']), 'minutes'), (N(moy['pts']), 'points'),
+        (N(moy['reb']), 'rebonds' if fr else 'rebounds'), (N(moy['pd']), 'passes décisives' if fr else 'assists'))) + '</div>')
+    detail = (f'<table><tr><th>{tx(L, "Par match", "Per match")}</th><th>{tx(L, "Moyenne", "Average")}</th></tr>'
+              + ''.join(f'<tr><td>{l}</td><td>{v}</td></tr>' for l, v in (
+                  ('Interceptions' if fr else 'Steals', N(moy['int'])), ('Contres' if fr else 'Blocks', N(moy['ctr'])),
+                  ('Balles perdues' if fr else 'Turnovers', N(moy['bp'])),
+                  ('Rebonds offensifs' if fr else 'Offensive rebounds', N(moy['ro'])),
+                  ('Rebonds défensifs' if fr else 'Defensive rebounds', N(moy['rd'])),
+                  ('Tirs à 2 points' if fr else 'Two-pointers', tirs('t2r', 't2t', 'p2')),
+                  ('Tirs à 3 points' if fr else 'Three-pointers', tirs('t3r', 't3t', 'p3')),
+                  ('Lancers francs' if fr else 'Free throws', tirs('lfr', 'lft', 'plf')))) + '</table>')
+    lignes = ''
+    for m, c, v in j['lignes'][::-1]:
+        dom = c == m['dom']
+        pf, pc = (m['pd'], m['pe']) if dom else (m['pe'], m['pd'])
+        jour = f'{m["date"].day:02d}/{m["date"].month:02d}' if fr else f'{m["date"].day} {P.MOIS_ANGLAIS[m["date"].month - 1][:3]}'
+        gagne = pf > pc
+        lignes += (f'<tr><td class="n">{jour} · {P.lieu(dom, L)} {lien_equipe(E, m["ext"] if dom else m["dom"], L, court=True)} · '
+                   f'<a href="{B}/match/{m["id"]}"><span class="{"ok" if gagne else "ko"}">{tx(L, "V", "W") if gagne else tx(L, "D", "L")}</span> {pf}-{pc}</a></td>'
+                   f'<td>{round(v["min"])}</td><td><b>{v["pts"]:.0f}</b></td><td>{v["reb"]:.0f}</td><td>{v["pd"]:.0f}</td>'
+                   f'<td>{v["int"]:.0f}</td><td>{v["ctr"]:.0f}</td></tr>')
+    suite = (eq or {}).get('venir') or []                        # le prochain match de son équipe (l'affiche seulement)
+    prochain = (f'<p>{tx(L, "Prochain match :", "Next match:")} <a href="{B}/match/{suite[0]["id"]}">{e(P.versus(suite[0], L))}</a> '
+                f'<small>({e(P.quand_txt(suite[0]["date"], suite[0]["heure"], L))})</small></p>') if suite else ''
+    l_eq = lien_equipe(E, code, L)
+    rep, phrase = P.reperes(j['lignes'], L)                      # « Ses repères sur les 10 derniers matchs » (791, 803 : + minutes)
+    if fr:
+        corps = f"""<h1>{e(j['nom'])} : statistiques NBA {sa}</h1>
+<p class="sub">{l_eq} · NBA · saison {sa}</p>
+<div class="panel"><h2>Moyennes réelles par match</h2>{kpi}{detail}</div>
+{rep}<div class="panel"><h2>Ses matchs</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Passes</th><th>Int</th><th>Ctr</th></tr>{lignes}</table></div>
+<div class="panel">{prochain}<p>Avant chaque match de {e(nom_eq)} :</p>{bloc_appel(L)}</div>
+<p>{l_eq} · <a href="{B}/joueurs">Tous les joueurs</a></p>"""
+        titre = f"{j['nom']} : statistiques NBA {sa}"
+        desc = (f"{j['nom']} ({nom_eq}, NBA {sa}) : {nb(moy['pts'])} points, {nb(moy['reb'])} rebonds et {nb(moy['pd'])} passes "
+                f"décisives de moyenne en {P.pluriel(moy['n'], 'match')}. " + (phrase + ' ' if phrase else '') + "Ses statistiques match par match.")
+    else:
+        corps = f"""<h1>{e(j['nom'])}: NBA {sa} stats</h1>
+<p class="sub">{l_eq} · NBA · {sa} season</p>
+<div class="panel"><h2>Real averages per match</h2>{kpi}{detail}</div>
+{rep}<div class="panel"><h2>His matches</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>Stl</th><th>Blk</th></tr>{lignes}</table></div>
+<div class="panel">{prochain}<p>Before each {e(nom_eq)} match:</p>{bloc_appel(L)}</div>
+<p>{l_eq} · <a href="{B}/joueurs">All players</a></p>"""
+        titre = f"{j['nom']}: NBA {sa} stats"
+        desc = (f"{j['nom']} ({nom_eq}, NBA {sa}): {N(moy['pts'])} points, {N(moy['reb'])} rebounds and {N(moy['pd'])} assists "
+                f"on average in {P.compte(moy['n'], 'match', 'matches')}. " + (phrase + ' ' if phrase else '') + "His stats match by match.")
+    if len(titre) + len(nom_eq) + 3 <= 65:                        # la franchise dans le titre s'il tient sans être coupé par Google
+        titre += f" ({nom_eq})"
+    ld = [{'@context': 'https://schema.org', '@type': 'Person', 'name': j['nom'], 'url': f"{SITE}{B}/joueur/{j['slug']}",
+           'jobTitle': tx(L, 'Joueur de basket', 'Basketball player'),
+           'memberOf': {'@type': 'SportsTeam', 'name': nom_eq, **({'url': f"{SITE}{B}/equipe/{eq['slug']}"} if eq else {})}}]
+    return page(titre, desc, f"{BASE}/joueur/{j['slug']}", corps, ld, og='profile', L=L,
+                fil=([(nom_eq, f"{B}/equipe/{eq['slug']}")] if eq else [(tx(L, 'Joueurs', 'Players'), f'{B}/joueurs')])
+                + [(j['nom'], f"{B}/joueur/{j['slug']}")])
+
+
+def classements(E, L='fr'):
+    """Les deux conférences, chaque équipe vers sa page : victoires, défaites, domicile, extérieur, points par match."""
+    out = ''
+    for conf in CONFS:
+        Lg = sorted((x for x in E.values() if x['conf'] == conf), key=lambda x: (x.get('rang') or 99, x['nom']))
+        if not Lg:
+            continue
+        lignes = ''.join(
+            f'<tr><td class="n">{(str(x["rang"]) + ". ") if x.get("rang") else ""}{lien_equipe(E, x["code"], L)}</td><td>{x["v"]}</td><td>{x["d"]}</td>'
+            f'<td>{x["vd"]}-{x["dd"]}</td><td>{x["ve"]}-{x["de"]}</td><td>{nb(x["pour"] / ((x["v"] + x["d"]) or 1), 1, L)}</td>'
+            f'<td>{nb(x["contre"] / ((x["v"] + x["d"]) or 1), 1, L)}</td></tr>' for x in Lg)
+        tete = ('<th>Équipe</th><th>V</th><th>D</th><th>Domicile</th><th>Extérieur</th><th>Pts marqués</th><th>Pts encaissés</th>' if L == 'fr'
+                else '<th>Team</th><th>W</th><th>L</th><th>Home</th><th>Away</th><th>Pts scored</th><th>Pts conceded</th>')
+        titre = f"NBA · {conf_txt(conf)}" if L == 'fr' else f"NBA · {conf_txt(conf, L)}"
+        out += f'<div class="panel"><h2>{e(titre)}</h2><table><tr>{tete}</tr>{lignes}</table></div>'
+    return out
+
+
+def index_equipes(E, saison, L='fr'):
+    B, sa = base(L), P.saison_fr(saison)
+    if L == 'fr':
+        corps = f'<h1>NBA {sa} : équipes et classements des conférences Est et Ouest</h1><p class="sub">Saison {sa} · classements et bilans (saison régulière)</p>'
+        titre = f"NBA {sa} : équipes et classements Est et Ouest"
+        desc = f"Les 30 équipes de la NBA {sa} : classement des conférences Est et Ouest, bilan à domicile et à l'extérieur, points marqués et encaissés, joueurs."
+    else:
+        corps = f'<h1>NBA {sa}: teams and Eastern and Western Conference standings</h1><p class="sub">{sa} season · standings and records (regular season)</p>'
+        titre = f"NBA {sa}: teams and East and West standings"
+        desc = f"The 30 NBA teams in {sa}: Eastern and Western Conference standings, home and away records, points scored and conceded, players."
+    corps += classements(E, L) + f'<div class="panel">{bloc_appel(L)}</div>'
+    return page(titre, desc, f'{BASE}/equipes', corps, og='website', L=L, fil=[(tx(L, 'Équipes', 'Teams'), f'{B}/equipes')])
+
+
+def index_matchs(joues, venir, saison, auj, L='fr'):
+    """L'index des matchs, qui sert aussi de page d'entrée de la NBA : les matchs du jour (à venir : l'affiche
+    seulement ; joués : le score), les matchs à venir, tous les résultats de la saison."""
+    B, sa = base(L), P.saison_fr(saison)
+    if L == 'fr':
+        corps = (f'<h1>Pronostics NBA {sa} : matchs et résultats</h1><p class="sub">Saison {sa} · dates et heures de Paris · '
+                 f'<a href="{B}/equipes">classements</a> · <a href="{B}/joueurs">joueurs</a></p>')
+    else:
+        corps = (f'<h1>NBA predictions {sa}: matches and results</h1><p class="sub">{sa} season · Paris dates and times · '
+                 f'<a href="{B}/equipes">standings</a> · <a href="{B}/joueurs">players</a></p>')
+    du_jour = [m for m in venir if m['date'] == auj]
+    finis = [m for m in joues if m['date'] == auj]
+    if du_jour or finis:
+        corps += (f'<div class="panel"><h2>{tx(L, "Les matchs du jour", "Today&#x27;s matches")}</h2><ul class="l">' + ''.join(ligne_venir(m, L) for m in du_jour)
+                  + ''.join(ligne_joue(m, L) for m in finis) + f'</ul>{bloc_appel(L)}</div>')
+    suite = [m for m in venir if m['date'] != auj]
+    if suite:
+        corps += (f'<div class="panel"><h2>{tx(L, "À venir", "Upcoming")}</h2><ul class="l">' + ''.join(ligne_venir(m, L) for m in suite)
+                  + f'</ul>{"" if du_jour or finis else bloc_appel(L)}</div>')
+    if not (du_jour or finis or suite):
+        corps += f'<div class="panel">{bloc_appel(L)}</div>'
+    if joues:
+        corps += (f'<div class="panel"><h2>NBA · {tx(L, "résultats", "results")}</h2><ul class="l">' + ''.join(ligne_joue(m, L) for m in joues[::-1])
+                  + '</ul></div>')
+    if L == 'fr':
+        titre = f"Pronostics NBA {sa} : matchs et résultats"
+        desc = (f"Tous les matchs de la NBA {sa} : les matchs du jour et à venir (heure de Paris), les résultats et la feuille de chaque "
+                f"match. Les statistiques attendues des joueurs sont publiées avant chaque match.")
+    else:
+        titre = f"NBA predictions {sa}: matches and results"
+        desc = (f"Every NBA {sa} match: today's and upcoming matches (Paris time), the results and the box score of each match. "
+                f"The players' expected stats are published before each match.")
+    ld = [{'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': titre, 'description': desc, 'url': f'{SITE}{B}/matchs',
+           'inLanguage': L, 'about': {'@type': 'SportsOrganization', 'name': NOM, 'sport': 'Basketball'}}]
+    return page(titre, desc, f'{BASE}/matchs', corps, ld, og='website', L=L, fil=[(NOM, f'{B}/matchs')])
+
+
+def index_joueurs(E, J, saison, L='fr'):
+    B, sa = base(L), P.saison_fr(saison)
+    if L == 'fr':
+        corps = f'<h1>NBA {sa} : joueurs et statistiques</h1><p class="sub">Saison {sa} · moyennes réelles</p>'
+        titre = f"NBA {sa} : joueurs et statistiques"
+        desc = f"Les joueurs de la NBA {sa}, équipe par équipe : leurs moyennes réelles, leurs matchs et leurs repères sur les 10 derniers matchs."
+    else:
+        corps = f'<h1>NBA {sa}: players and stats</h1><p class="sub">{sa} season · real averages</p>'
+        titre = f"NBA {sa}: players and stats"
+        desc = f"The NBA {sa} players, team by team: their real averages, their matches and their key markers over the last 10 matches."
+    par = {}
+    for j in J.values():
+        par.setdefault(j['equipe'][1], []).append(j)
+    for code in sorted(par, key=lambda c: FRANCHISES[c][0]):
+        Lj = sorted(par[code], key=lambda j: j['nom'])
+        corps += (f'<div class="panel"><h2>{lien_equipe(E, code, L)}</h2><p>'
+                  + ' · '.join(f'<a href="{B}/joueur/{j["slug"]}">{e(j["nom"])}</a>' for j in Lj) + '</p></div>')
+    return page(titre, desc, f'{BASE}/joueurs', corps, og='website', L=L, fil=[(tx(L, 'Joueurs', 'Players'), f'{B}/joueurs')])
+
+
+# ------------------------------------------------------------------------------------------------- assemblage
+def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES):
+    """{chemin relatif (« nba/match/pelicans-warriors-2026-12-08.html », « en/nba/… », « sitemap-nba.xml »): texte}
+    pour la saison en cours, en français et en anglais. {} s'il n'y a aucune donnée de la saison."""
+    maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
+    if isinstance(maintenant, dt.date) and not isinstance(maintenant, dt.datetime):
+        maintenant = dt.datetime(maintenant.year, maintenant.month, maintenant.day, 12, tzinfo=dt.timezone.utc)
+    auj = maintenant.astimezone(P.PARIS).date()
+    saison = P.saison_en_cours(maintenant.date())
+    joues = charger(brut, saison)
+    if not joues:
+        return {}
+    venir = a_venir(venir_doc, joues, saison, maintenant)
+    nommer(joues, venir)
+    E = equipes_de(joues, venir)
+    J = P.joueurs_de(joues)
+    pages, plan = {}, []
+    jour = maintenant.date().isoformat()
+
+    def poser(L, chemin, texte, maj):
+        pages[(pre(L) + chemin)[1:] + '.html'] = texte
+        plan.append((pre(L) + chemin, maj))
+
+    def depuis(d):                                               # la date d'une page : celle de son dernier match, bornée
+        return min(jour, max(d.isoformat(), LANCEMENT))
+    for L in langues:
+        poser(L, f'{BASE}/matchs', index_matchs(joues, venir, saison, auj, L), jour)
+        poser(L, f'{BASE}/equipes', index_equipes(E, saison, L), jour)
+        poser(L, f'{BASE}/joueurs', index_joueurs(E, J, saison, L), jour)
+        for m in venir:
+            poser(L, f"{BASE}/match/{m['id']}", page_a_venir(m, E, J, L), jour)
+        for m in joues:
+            poser(L, f"{BASE}/match/{m['id']}", page_match(m, E, J, L), depuis(m['date']))
+        for x in E.values():
+            poser(L, f"{BASE}/equipe/{x['slug']}", page_equipe(x, E, J, L), depuis(x['matchs'][-1]['date']))
+        for j in J.values():
+            poser(L, f"{BASE}/joueur/{j['slug']}", page_joueur(j, E, J, L), depuis(j['lignes'][-1][0]['date']))
+    pages[SITEMAP] = P.sitemap(plan)
+    return pages
+
+
+def publier(r2, pages, journal=print, aujourd_hui=None, modifiees=None):
+    """L'envoi de l'Europe (pages_basket.publier : seules les pages qui ont changé, dates gardées pour le plan du site),
+    avec l'état et le plan de la NBA."""
+    return P.publier(r2, pages, journal, aujourd_hui, modifiees, cle_etat=CLE_ETAT, plan_site=SITEMAP, nom='Pages NBA')
+
+
+def signaler_indexnow(modifiees, journal=print, envoyer=None):
+    """Comme l'Europe : un envoi groupé, plafonné, seulement dans le workflow (INDEXNOW_ACTIF=1), jamais bloquant."""
+    return P.signaler_indexnow(modifiees, journal, envoyer, racine=RACINE)
+
+
+def deja_fait(r2, heure, maintenant=None):
+    """--une-fois-par-jour : la raison de ne rien faire à ce passage (avant l'heure UTC voulue, ou pages déjà faites ce
+    jour), ou None s'il faut y aller."""
+    maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
+    if maintenant.hour < heure:
+        return f"avant {heure} h UTC"
+    try:
+        fait = (json.loads(r2.get(CLE_JOUR) or b'{}') or {}).get('jour')
+    except (ValueError, AttributeError):
+        fait = None
+    return "déjà faites aujourd'hui" if fait == maintenant.date().isoformat() else None
+
+
+def noter_jour(r2, maintenant=None):
+    jour = (maintenant or dt.datetime.now(dt.timezone.utc)).date().isoformat()
+    r2.put(CLE_JOUR, json.dumps({'jour': jour}).encode('utf-8'), content_type='application/json; charset=utf-8')
+
+
+def resume(pages):
+    """La ligne du journal : des nombres de pages et un poids — aucun %."""
+    n = {k: sum(1 for c in pages if c.startswith(f'{RACINE}/{k}/')) for k in ('match', 'equipe', 'joueur')}
+    return (f"Pages NBA : {n['match']} matchs, {n['equipe']} équipes, {n['joueur']} joueurs, "
+            f"{sum(1 for c in pages if c.endswith('.html') and c.count('/') == 1)} index, 1 plan · "
+            f"en français et en anglais : {sum(1 for c in pages if c.endswith('.html'))} pages · "
+            f"{sum(len(t.encode('utf-8')) for t in pages.values()) // 1024} Ko")
+
+
+def main(argv=None):
+    a = argparse.ArgumentParser()
+    a.add_argument('brut', nargs='?', default=os.path.join(ICI, 'brut'))
+    a.add_argument('--sans-envoi', default='', metavar='DOSSIER')
+    a.add_argument('--une-fois-par-jour', type=int, default=None, metavar='HEURE')
+    a.add_argument('--forcer', action='store_true')
+    o = a.parse_args(argv)
+    r2 = None
+    if os.environ.get('R2_ACCESS_KEY_ID') and not o.sans_envoi:
+        sys.path.insert(0, os.path.join(ICI, '..', '..', 'scripts'))
+        import r2_io
+        r2 = r2_io.client(quiet=True)
+        if o.une_fois_par_jour is not None and not o.forcer:
+            raison = deja_fait(r2, o.une_fois_par_jour)
+            if raison:
+                print(f'Pages NBA : rien à ce passage ({raison}).')
+                return 0
+    pages = generer(o.brut, P.lire_json(os.path.join(o.brut, 'a_venir.json')))
+    if not pages:
+        print('Pages NBA : aucune donnée de la saison en cours, rien à faire.')
+        return 0
+    print(resume(pages), flush=True)
+    if o.sans_envoi:
+        P.ecrire(pages, o.sans_envoi)
+    if r2:
+        modifiees = []
+        publier(r2, pages, modifiees=modifiees)
+        noter_jour(r2)
+        signaler_indexnow(modifiees)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

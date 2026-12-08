@@ -805,7 +805,9 @@ def reperes(lignes, L='fr'):
     der = [v for _, _, v in lignes[-10:]][::-1]
     tous = [v for _, _, v in lignes][::-1]
     blocs, phrase = [], ''
-    for k, nom_fr, nom_en in (('pts', 'points', 'points'), ('reb', 'rebonds', 'rebounds'), ('pd', 'passes', 'assists')):
+    for k, nom_fr, nom_en in (('pts', 'points', 'points'), ('reb', 'rebonds', 'rebounds'), ('pd', 'passes', 'assists'), ('min', 'minutes', 'minutes')):   # 803 : + minutes
+        if any(k not in x for x in der):
+            continue
         v = [x[k] for x in der]
         n, m = len(v), sum(v) / len(v)
         S = seuils_reperes(m)
@@ -1118,10 +1120,13 @@ def _etat(v):
     return None, None
 
 
-def publier(r2, pages, journal=print, aujourd_hui=None, modifiees=None):
+def publier(r2, pages, journal=print, aujourd_hui=None, modifiees=None, cle_etat=None, plan_site=None, nom='Pages du basket'):
     """Envoie au coffre les pages qui ont changé depuis le dernier passage (empreintes au coffre privé).
     775 : l'état garde aussi le JOUR où chaque page a changé pour la dernière fois ; le plan du site est réécrit avec ces
-    dates (lastmod exact : une page inchangée garde sa date). modifiees : liste remplie avec les pages envoyées."""
+    dates (lastmod exact : une page inchangée garde sa date). modifiees : liste remplie avec les pages envoyées.
+    806 : cle_etat, plan_site et nom permettent aux pages de la NBA (basket/nba/pages_nba.py) de passer par le même envoi,
+    avec leur propre état (prive/nba/pages.json) et leur propre plan (sitemap-nba.xml)."""
+    CLE_ETAT, SITEMAP = cle_etat or globals()['CLE_ETAT'], plan_site or globals()['SITEMAP']
     try:
         etat = json.loads(r2.get(CLE_ETAT) or b'{}')
     except ValueError:
@@ -1155,25 +1160,26 @@ def publier(r2, pages, journal=print, aujourd_hui=None, modifiees=None):
         envoyer(SITEMAP, sitemap(plan), jour)
     if envoyees or etat != neuf:
         r2.put(CLE_ETAT, json.dumps(neuf, separators=(',', ':')).encode('utf-8'), content_type='application/json; charset=utf-8')
-    journal(f'Pages du basket : {len(pages)} pages, {envoyees} envoyées au coffre (les autres inchangées).')
+    journal(f'{nom} : {len(pages)} pages, {envoyees} envoyées au coffre (les autres inchangées).')
     return envoyees
 
 
-def adresses_indexnow(modifiees, plafond=PLAFOND_INDEXNOW):
+def adresses_indexnow(modifiees, plafond=PLAFOND_INDEXNOW, racine='basket'):
     """775 : les adresses publiques des pages envoyées, les plus utiles d'abord (index et compétitions, matchs, équipes,
-    joueurs), plafonnées. Jamais le plan du site ni un fichier privé. 777 : les pages anglaises (/en/basket/…) aussi."""
+    joueurs), plafonnées. Jamais le plan du site ni un fichier privé. 777 : les pages anglaises (/en/basket/…) aussi.
+    806 : racine « nba » pour les pages de la NBA (/nba/…, /en/nba/…)."""
     def rang(c):                                                 # 777 : les deux langues, le français d'abord à rang égal
         x = c[3:] if c.startswith('en/') else c
         return (0 if x.count('/') == 1 else 1 if '/match/' in x else 2 if '/equipe/' in x else 3, c)
-    pages = sorted({c for c in modifiees if re.fullmatch(r'(?:en/)?basket/[a-z0-9/-]+\.html', c)}, key=rang)
+    pages = sorted({c for c in modifiees if re.fullmatch(r'(?:en/)?' + re.escape(racine) + r'/[a-z0-9/-]+\.html', c)}, key=rang)
     return [f'{SITE}/{c[:-5]}' for c in pages[:max(0, plafond)]]
 
 
-def signaler_indexnow(modifiees, journal=print, envoyer=None):
+def signaler_indexnow(modifiees, journal=print, envoyer=None, racine='basket'):
     """775 : signale à IndexNow (Bing, Yandex, Seznam, Naver…) les pages nouvelles ou modifiées, avec scripts/indexnow.py
     (même clé, même appel que le tennis) : UN envoi groupé, plafonné. Seulement dans le workflow (INDEXNOW_ACTIF=1),
     jamais depuis les tests ; un échec n'arrête jamais le passage. Google, lui, lit le plan du site."""
-    urls = adresses_indexnow(modifiees)
+    urls = adresses_indexnow(modifiees, racine=racine)
     if not urls:
         return None
     try:

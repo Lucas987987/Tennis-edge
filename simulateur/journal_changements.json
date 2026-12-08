@@ -3255,6 +3255,84 @@
     "workers/algo/worker.js",
     "tests/test_basket_nba_page_802.py"
    ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
+   "paquet": 803,
+   "quoi": "BASKET : MINUTES ET RENDEMENT PAR MINUTE DANS LES REPÈRES (paquet 803, Lucas : « savoir s'il a moins marqué parce qu'il a moins joué, ou parce qu'il était moins bon »). Sur la fiche joueur, sous chaque pastille de ses 10 derniers matchs, ses minutes ; et une ligne ⏱️ : temps de jeu sur ses 5 derniers matchs contre les 15 d'avant, la statistique pour 10 minutes jouées, et d'où vient la hausse ou la baisse (temps de jeu, rendement par minute, ou les deux : variation découpée en effet des minutes × rendement d'avant et effet du rendement × minutes récentes ; « surtout » si l'un pèse plus du double de l'autre). Pages Google : la ligne des minutes s'ajoute aux repères. Descriptif, Europe et NBA. NBA : comme l'Europe, 10 jours de matchs passés et 40 derniers matchs par joueur (document d'environ 1,6 Mo, 300 Ko transmis compressé).",
+   "fichiers": [
+    "algo/basket.html",
+    "basket/pages_basket.py",
+    "tests/test_basket_reperes_785.py",
+    "basket/nba/previsions_nba.py"
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
+   "paquet": 805,
+   "quoi": "BASKET : LE DIRECT NBA COMME L'EUROPE (paquet 805, Lucas : « le direct NBA comme l'Europe »). Le worker (/basket/direct.json) lit aussi les matchs NBA en cours dans nba_libre.json (commencés depuis moins de 14 h, pas terminés, 12 au plus) et relit leur résumé officiel ESPN (la source de la collecte NBA) au plus toutes les 30 secondes. Il le rend dans la même forme que l'Europe : score domicile / extérieur, période (5 et plus = prolongation), chrono restant, match en cours ou fini, points par période, totaux d'équipe et ligne de chaque joueur dans l'ordre des statistiques du site (tirs à 2 = tirs − 3 points ; fautes provoquées, évaluation et « sur le terrain » à 0 : ESPN ne les donne pas). Lecture défensive : un champ absent ou d'une autre forme est sauté, un match pas commencé ou illisible n'est pas rendu. Page basket : en NBA le temps restant compte 4 périodes de 12 minutes (48 au lieu de 40, prolongation de 5), donc le score attendu en fin de match et la Demande en direct (« en test ») suivent ; un joueur est éliminé à 6 fautes (alerte à 5) au lieu de 5 ; un match NBA reste « en direct » au-delà de 2 h 15 tant que la feuille le dit, et passe « terminé » avec son score et ses stats dès qu'elle l'annonce fini. Pas de repère historique par quart-temps en NBA (aucune étude). Non vérifié sur une vraie réponse ESPN en direct (pas de réseau) : lecteur écrit d'après la forme lue par la collecte, à contrôler au premier match.",
+   "fichiers": [
+    "workers/algo/worker.js",
+    "algo/basket.html",
+    "workers/algo/test_nba_direct_805.mjs",
+    "tests/test_basket_nba_direct_805.py"
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
+   "paquet": 806,
+   "quoi": "NBA : LES PAGES GOOGLE, COMME L'EUROPE (paquet 806, Lucas : « les pages Google NBA, comme l'Europe »). basket/nba/pages_nba.py fabrique, pour la saison NBA en cours, en français (/nba/…) et en anglais (/en/nba/…) : une page par match joué (score, prolongations, meilleurs joueurs, feuille de match), par match à venir (l'affiche, la date et l'heure de Paris, le classement et les derniers résultats des deux équipes, le renvoi vers gamesetalgo.com/basket — jamais un %, un favori ni un score attendu), par équipe (bilan, domicile et extérieur, classement de sa conférence Est ou Ouest, matchs, joueurs principaux), par joueur (moyennes réelles, ses matchs, « Ses repères sur les 10 derniers matchs » : points, rebonds, passes, minutes, et leur phrase dans la description), trois index (matchs, équipes, joueurs) et le plan sitemap-nba.xml ; données structurées (SportsEvent, SportsTeam, Person) et fil d'Ariane comme l'Europe ; adresses lisibles et uniques (pelicans-warriors-2026-12-08) ; aucune page pour les matchs des étoiles. Le script ne lit que les données publiques de la collecte (ni modèle, ni fantôme, ni prévisions) : le % NBA étant en rodage, aucune page ne donne de % de match, pas même après coup. Il reprend les fonctions de basket/pages_basket.py (repères, moyennes, plan, envoi, IndexNow), dont l'envoi accepte maintenant un état et un plan propres. Pages au coffre R2 (site/algo/nba/…, site/algo/en/nba/…), empreintes prive/nba/pages.json (rien n'est renvoyé sans changement), IndexNow. Worker : routes /nba/… et /en/nba/… servies depuis le coffre (page absente : 404), /nba → /basket?comp=N et /en/nba → /basket?lang=en&comp=N (302), /sitemap-nba.xml, annoncé dans robots.txt. Appli : /basket?comp=N présélectionne le filtre NBA, seulement si la NBA est dans les données. Workflow de la collecte NBA : étape « Pages Google NBA » une fois par jour (premier passage à partir de 12 h UTC, témoin au coffre privé ; un lancement à la main les refait). Premier passage sur les données du 08/12 : 340 matchs, 30 équipes, 492 joueurs et 3 index, soit 1 730 pages dans les deux langues (20 Mo). Les données collectées n'ont pas les scores par quart-temps : ils ne sont donc pas affichés. À faire par Lucas : déclarer sitemap-nba.xml dans la Search Console.",
+   "fichiers": [
+    "basket/nba/pages_nba.py",
+    "basket/pages_basket.py",
+    "workers/algo/worker.js",
+    "algo/basket.html",
+    ".github/workflows/basket_nba_collecte.yml",
+    "tests/test_basket_nba_pages_806.py",
+    "workers/algo/test_nba_pages_806.mjs",
+    "simulateur/journal_changements.json"
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
+   "paquet": 808,
+   "quoi": "NBA : LANCEMENT (paquet 808, Lucas : « fais tout »). PUBLIER_NBA vrai, lancement le 09/12/2026 : la NBA apparaît dans la page basket (filtre NBA, % de l'algo vivant + absences marqué « 🧪 en rodage », accès Plus + 2 matchs offerts par jour, Demande à l'algo avec les seules tables NBA, direct ESPN, fiches joueurs et clubs, classements Est/Ouest, bilan public depuis le lancement à part de l'Europe), pages Google /nba et /en/nba, sitemap-nba.xml. Le fantôme privé continue (règle de validation : 1 000 matchs, mieux que l'Elo, calibration moyenne ≤ 3 points, aucune tranche > 5). Aussi : le bouton « 💬 Demander » reste sur les cartes des matchs en cours (Demande en direct), en Europe et en NBA ; badge « en rodage » dans la liste de la Demande et dans « Qui gagne ? ».",
+   "fichiers": [
+    "basket/nba/previsions_nba.py",
+    "algo/basket.html",
+    "tests/test_basket_nba_previsions_801.py",
+    "tests/test_basket_nba_page_802.py"
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
+   "paquet": 807,
+   "quoi": "BASKET : L'ESTIMATION « AU MOINS N » EN DIRECT VÉRIFIÉE SUR DES MATCHS PASSÉS (paquet 807). Étude basket/etude_direct_joueurs.py, règle écrite avant : la formule de la page (ce qu'il a déjà + valeur attendue d'avant-match × part du temps restant, lue dans les tables 758/764/788) est reproduite à l'identique (2 560 cas comparés au JavaScript : écart 0) et rejouée sur le jeu par jeu 2021-22 → 2026-27 à 7 instants par match (milieu de chaque quart-temps, fin des quarts 1 à 3). Contrôle de cohérence : 2 936 matchs, aucun écarté (points, rebonds, passes du jeu par jeu = feuille pour tous les joueurs). Étape 1 (formule actuelle, 2021-22 → 2025-26, critère 758/764 : au plus 3 points d'écart par tranche de 10 % d'au moins 200 questions, au moins 1 000 cas, chaque compétition à part) : passe pour les tirs à 2 tentés en EuroLeague (pire écart 2,58) et en EuroCup (2,63) ; échoue pour les 29 autres couples (elle annonce trop : EuroLeague points 45 % annoncés → 33 % réels, passes 35 → 23). Étape 2 (une correction à 3 paramètres fixée à l'avance, apprise sur 2021-22 → 2023-24, jugée une fois sur 2024-25 → 2025-26) : retenue pour les rebonds en EuroLeague (0,9 ; 0,3 ; 1,1 ; pire écart 2,67) et les tirs à 3 réussis en EuroCup (0,8 ; 0,3 ; 1,1 ; pire écart 2,25) ; non retenue pour les 27 autres. Minutes d'EuroCup non jugées (98,93 % de lignes reconstruites, sous les 99 %). Page : pour ces 4 couples, la pastille « en test » devient « vérifié sur 2021-2026 » avec un texte adapté, de 5 minutes de jeu jusqu'au milieu du 3e quart-temps (décision prudente prise après coup : par instant, l'estimation annonce encore trop en fin de match, 19 % → 14 % au milieu du 4e quart) ; tout le reste garde « en test » et la formule actuelle. Aucun % d'avant-match ne change.",
+   "fichiers": [
+    "basket/etude_direct_joueurs.py",
+    "basket/etude_direct_joueurs.json",
+    "basket/previsions.py",
+    "algo/basket.html",
+    "tests/test_basket_direct_joueurs_807.py",
+    "simulateur/journal_changements.json"
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
+   "paquet": 809,
+   "quoi": "BASKET : PLUS DE % EN DIRECT NON VÉRIFIÉ (paquet 809, suite de l'étude 807). L'étude 807 a vérifié l'estimation « au moins N » en direct sur 2 936 matchs passés reconstruits par le jeu par jeu : elle annonçait trop haut pour presque toutes les statistiques (pire écart de 13 points pour les points en EuroLeague). Elle n'est affichée que là où elle est vérifiée (tirs à 2 tentés dans les deux compétitions, rebonds en EuroLeague et tirs à 3 réussis en EuroCup avec la correction de l'étude), et seulement de 5 minutes de jeu au milieu du 3e quart-temps (fenêtre restreinte après coup, la fin de match annonçant encore trop). Ailleurs, et en NBA tant qu'elle n'est pas vérifiée, la Demande en direct montre ce qu'il a déjà et ce qu'il lui faut encore, sans %.",
+   "fichiers": [
+    "algo/basket.html",
+    "tests/test_basket_direct_joueurs_807.py",
+    "tests/test_basket_direct_786.py",
+    "tests/test_basket_series_791.py"
+   ]
   }
  ]
 }
