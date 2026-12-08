@@ -3111,6 +3111,22 @@
     "tests/test_basket_fourchettes_787.py",
     "tests/test_basket_precision_783.py"
    ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
+   "paquet": 789,
+   "quoi": "SITE : LES JEUX D'ALGO RETIRÉS (paquet 789, Lucas : « on va enlever les jeux de l'algo »). « Plus ou moins ? » et « Algo Smash » ne sont plus publiés : plus de carte sur l'accueil ni de lien dans le menu et le pied de l'Arena ; /jeux, /plus-ou-moins, /algo-smash (et /en/…) renvoient vers l'accueil (301), l'API des jeux répond 410. Les badges des jeux ne s'affichent plus dans l'Arena, sauf pour ceux qui les ont déjà gagnés. scripts/jeu_stats.py reste (les pages des Grands Chelems s'en servent pour les joueurs à suivre).",
+   "fichiers": [
+    "algo/index.html",
+    "algo/arena.html",
+    "workers/algo/worker.js",
+    ".github/workflows/pages.yml",
+    "tests/test_jeux_568.py",
+    "tests/test_accueil_617.py",
+    "tests/test_mascotte_561.py",
+    "workers/algo/test_jeux.mjs"
+   ]
   }
  ]
 }
