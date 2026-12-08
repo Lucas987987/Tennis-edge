@@ -1,0 +1,43 @@
+name: Basket - sonde NBA (paquet 761)
+
+# 08/12/2026 — paquet 761 (Lucas : « ok pour la NBA »). Lancée à la main : quelles sources NBA gratuites répondent depuis
+# GitHub (stats.nba.com, cdn.nba.com, rapport officiel des blessures, ESPN) et jusqu'où remonte l'historique. Rien n'est
+# écrit dans le dépôt : échantillon en artefact (à m'envoyer). Aucune clé, aucune cote.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  sonde:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /basket/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Lecteur PDF (rapport des blessures)
+        run: pip install --quiet pypdf==5.1.0
+      - name: Sonde
+        run: |
+          set -euo pipefail
+          python basket/sonde_nba.py --echantillon /tmp/sonde_nba 2>&1 | tee /tmp/sonde.log
+          echo '### Basket - sonde NBA (paquet 761)' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 40 /tmp/sonde.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      - name: Échantillon (à envoyer à Claude)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonde_nba
+          path: /tmp/sonde_nba
+          if-no-files-found: warn
+          retention-days: 14
