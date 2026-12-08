@@ -1,7 +1,7 @@
 {
   "schema": "recap_apprentissage_v1",
   "semaine": "2026-W50",
-  "genere_le": "2026-12-08T19:03:19+00:00",
+  "genere_le": "2026-12-08T19:33:09+00:00",
   "statut": "a_verifier",
   "lecture_seule": true,
   "modifie_apprentissage": false,
@@ -33,7 +33,7 @@
     },
     "gouvernance": {
       "disponible": true,
-      "genere_le": "2026-12-08T19:03:19.695058+00:00"
+      "genere_le": "2026-12-08T19:33:09.605770+00:00"
     }
   },
   "sources_manquantes": [],
@@ -98,28 +98,10 @@
     "n": 2245,
     "minimum_n": 400,
     "adopte": false,
-    "raison": "sur les 32 matchs joués les plus récents : poids appris sur nos matchs 0.5789 contre poids de l'archive 0.5802 (Elo seul 0.5905) ; marge exigée 0.001 et Brier non dégradé",
-    "poids": {
-      "elo": 0.8736,
-      "simulation": 0.3731
-    },
-    "poids_appris": {
-      "elo": 0.8736,
-      "simulation": 0.3731
-    },
-    "jugement": {
-      "n": 32,
-      "depuis": "2026-12-08T05:20",
-      "jusqua": "2026-12-08T15:00",
-      "log_loss_continu": 0.57887,
-      "log_loss_poids_archive": 0.58025,
-      "log_loss_elo_seul": 0.59052,
-      "brier_continu": 0.20092,
-      "brier_poids_archive": 0.19985,
-      "brier_elo_seul": 0.20266,
-      "gain_log_loss": 0.001378,
-      "marge_requise": 0.001
-    },
+    "raison": "en attente : 0 nouveaux matchs depuis le dernier jugement (il en faut 30)",
+    "poids": null,
+    "poids_appris": null,
+    "jugement": {},
     "statut": "non_adopte",
     "population": "premiers pronostics figés avec simulation et Elo, résultats ultérieurs"
   },
@@ -211,29 +193,17 @@
   "champion": {
     "statut_gouvernance": "a_verifier",
     "initialisation": false,
-    "empreinte_avant": "b1d32860f7c08c6d4f9b601c2b6d59ad72741cb495773c6ed69f09b812d33989",
-    "empreinte_apres": "0d822382d16ae6b7d0d991240c337a642bdc0ff9933ca137a6fc00b83f70b589",
+    "empreinte_avant": "0d822382d16ae6b7d0d991240c337a642bdc0ff9933ca137a6fc00b83f70b589",
+    "empreinte_apres": "b833af49e06002a7b39ca920eb85bb5c95cd3103e249473ab7540398c5429c03",
     "modifie_cette_semaine": true,
     "promotions_demande_es": [],
     "promotions_retenues": [],
     "promotions_differees": [],
     "periodes": {
       "juge_jusqua": "2026-12-08T15:00",
-      "jugement_courant": {
-        "n": 32,
-        "depuis": "2026-12-08T05:20",
-        "jusqua": "2026-12-08T15:00",
-        "log_loss_continu": 0.57887,
-        "log_loss_poids_archive": 0.58025,
-        "log_loss_elo_seul": 0.59052,
-        "brier_continu": 0.20092,
-        "brier_poids_archive": 0.19985,
-        "brier_elo_seul": 0.20266,
-        "gain_log_loss": 0.001378,
-        "marge_requise": 0.001
-      },
+      "jugement_courant": {},
       "minimum_nouveaux_matchs": 30,
-      "n_nouveaux": 32,
+      "n_nouveaux": null,
       "ok": true,
       "problemes": []
     },
