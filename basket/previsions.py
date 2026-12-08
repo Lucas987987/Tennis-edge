@@ -111,6 +111,24 @@ def choisir_offerts(doc, maintenant_iso, n=N_OFFERTS):
     return [m['id'] for m in du[:n]]
 
 
+def offerts_stables(doc, S, maintenant_iso):
+    """762 (plusieurs passages par jour) : les matchs offerts d'un jour sont choisis UNE fois et gardés toute la journée,
+    même une fois commencés (rechoisis seulement si un match retenu disparaît du calendrier). Gardés 3 jours dans le
+    suivi (clé « _offerts »)."""
+    O = S.setdefault('_offerts', {})
+    connus = {m['id'] for m in doc['matchs']}
+    choix = choisir_offerts(doc, maintenant_iso)
+    if choix:
+        m0 = next(m for m in doc['matchs'] if m['id'] == choix[0])
+        jour = jour_paris(m0['debut'])
+        if jour not in O or any(i not in connus for i in O[jour]):
+            O[jour] = choix
+    limite = (dt.date.fromisoformat(maintenant_iso[:10]) - dt.timedelta(days=3)).isoformat()
+    for j in [j for j in O if j < limite]:
+        del O[j]
+    return [i for L in O.values() for i in L if i in connus]
+
+
 def suivre(doc, suivi, maintenant_iso):
     """Fige le % publié de chaque match à venir (le dernier publié avant son début), note le résultat une fois joué, et
     calcule le bilan depuis le lancement. Modifie doc (p_publie des matchs joués, bilan_direct) ; rend le suivi."""
@@ -125,8 +143,8 @@ def suivre(doc, suivi, maintenant_iso):
             x['pd'], x['pe'] = m['pd'], m['pe']
             m['p_publie'] = x['p_dom']
     B = {}
-    for x in S.values():
-        if 'pd' not in x or x['pd'] == x['pe']:
+    for k, x in S.items():
+        if k.startswith('_') or 'pd' not in x or x['pd'] == x['pe']:
             continue
         b = B.setdefault(x['comp'], {'n': 0, 'ok': 0, 'annonce': 0.0})
         b['n'] += 1
@@ -138,11 +156,13 @@ def suivre(doc, suivi, maintenant_iso):
     return S
 
 
-def version_libre(doc, offerts):
-    """Sans accès Plus : tout, sauf les matchs à venir non offerts (ni %, ni score attendu, ni joueurs)."""
+def version_libre(doc, offerts, maintenant_iso=None):
+    """Sans accès Plus : tout, sauf les matchs à venir non offerts (ni %, ni score attendu, ni joueurs). 762 : comme au
+    tennis, un match commencé n'est plus verrouillé (son % d'avant-match est figé)."""
     L = json.loads(json.dumps(doc))
     for m in L['matchs']:
-        if m['statut'] == 'a_venir' and m['id'] not in offerts:
+        commence = maintenant_iso is not None and m.get('debut') and m['debut'] <= maintenant_iso
+        if m['statut'] == 'a_venir' and m['id'] not in offerts and not commence:
             for k in ('p_dom', 'score_dom', 'score_ext'):
                 m.pop(k, None)
             m['joueurs'] = {'dom': [], 'ext': []}
@@ -401,11 +421,11 @@ def main(argv):
     except ValueError:
         suivi = {}
     suivi = suivre(doc, suivi, maintenant)
-    offerts = choisir_offerts(doc, maintenant)
+    offerts = offerts_stables(doc, suivi, maintenant)
     for m in doc['matchs']:
         if m['id'] in offerts:
             m['offert'] = True
-    libre = version_libre(doc, offerts)
+    libre = version_libre(doc, offerts, maintenant)
     print('Offerts :', ', '.join(offerts) or 'aucun', '· bilan depuis le lancement :',
           {k: v for k, v in doc['bilan_direct'].items() if k != 'depuis'}, flush=True)
     data = json.dumps(doc, ensure_ascii=False, separators=(',', ':')).encode('utf-8')

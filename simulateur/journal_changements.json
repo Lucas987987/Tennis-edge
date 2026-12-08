@@ -2900,6 +2900,13 @@
    "paquet": 761,
    "quoi": "BASKET LANCÉ (paquet 761, Lucas : « accès Plus avec 2 matchs offerts par jour […] on peut lancer maintenant », et « ok pour la NBA »). /basket ouvert à tous : complet avec l'accès Plus ; sans accès, tout (classements, joueurs, matchs joués, bilan) sauf les matchs à venir non offerts, verrouillés (ni %, ni score attendu, ni joueurs, ni Demande). Deux matchs offerts par jour, règle fixe : le prochain jour de match, l'EuroLeague d'abord, puis la plus belle affiche (somme des % de victoires des deux équipes), jamais selon la confiance de l'algo. Chaque % publié avant un match est figé (coffre R2, basket_suivi.json) : nouveau bilan « depuis le lancement » qui ne compte que ces % ; un match joué montre le % publié. Menu « 🏀 Basket · EuroLeague » pour tous, page indexée (plan du site), mention jeu responsable, accès Plus = tennis, tennis de table, badminton et basket. NBA : sonde « Basket - sonde NBA » (stats.nba.com, cdn.nba.com et son historique, rapport officiel des blessures, ESPN), rien d'écrit dans le dépôt.",
    "garde_fou": "Les fichiers du basket ne vont qu'au coffre R2, jamais au dépôt public. Aucune cote, aucun conseil de pari."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 762,
+   "quoi": "BASKET : QUATRE MISES À JOUR PAR JOUR (paquet 762, Lucas : « on peut faire tourner plusieurs fois par jour ? »). « Basket - mise à jour quotidienne » passe à 7 h 23, 13 h 23, 17 h 23 et 23 h 23 (heure de Paris en hiver) : les résultats du soir arrivent dans la nuit, les % sont figés au dernier passage avant chaque match. Les deux matchs offerts d'un jour sont choisis une fois et gardés toute la journée, même commencés. Comme au tennis, un match commencé n'est plus verrouillé (son % d'avant-match se montre). Le collecteur ne réécrit plus le fichier d'une saison quand rien n'a changé : pas de commit vide.",
+   "garde_fou": "Toujours rien du basket dans le dépôt public, sauf les feuilles de match officielles. Aucune cote."
   }
  ]
 }
