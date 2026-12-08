@@ -27,11 +27,21 @@ Paquet 796 (08/12/2026, après l'étude 795) :
   - « --completer » (sans réseau) applique prolongations et étoiles aux saisons déjà collectées ; la collecte normale
     le fait aussi d'elle-même au passage suivant.
 
+Paquet 811 (08/12/2026, Lucas : « les quarts-temps NBA ») :
+  - « quarts » = [[dom, ext], …] : les points de chaque quart-temps, puis de chaque prolongation, lus dans les
+    « linescores » des deux équipes (résumé du match, à défaut tableau du jour : aucune requête de plus). Gardés
+    seulement s'ils sont complets (4 périodes au moins, autant des deux côtés) et si leur somme est le score final ;
+  - « --quarts » (reprise de l'historique, reprenable) : pour les matchs déjà collectés sans « quarts », redemande le
+    tableau du jour du match (UNE requête par JOUR de matchs, pas par match), à défaut le résumé du match (une
+    requête) ; un match qu'ESPN ne donne pas porte « essai_quarts » et n'est plus redemandé. Du plus ancien au plus
+    récent, jusqu'à --minutes ; relancer tant qu'il en reste.
+
 Ordre à chaque passage : les 3 derniers jours (résultats de la nuit), puis l'historique du plus ancien au plus récent
 depuis le 01/10/2015, jusqu'à --minutes. Politesse : une requête toutes les PAUSE secondes, nouvelles tentatives
 espacées, arrêt propre si ESPN répond 429.
 
 Usage : python basket/nba/collecte_nba.py [--minutes 40] [--depuis 2015-10-01] [--echantillon DOSSIER] [--completer]
+        python basket/nba/collecte_nba.py --quarts [--minutes 35]
 """
 import argparse
 import datetime as dt
@@ -154,6 +164,53 @@ def date_utc(x):
     return t.replace(tzinfo=dt.timezone.utc) if t.tzinfo is None else t.astimezone(dt.timezone.utc)
 
 
+def points_periodes(c):
+    """Les points par période d'une équipe (« linescores » : [{value | displayValue}, …]) → [int, …], ou None si une
+    période n'est pas un nombre entier ≥ 0 (ou si le champ manque)."""
+    out = []
+    for x in liste(dico(c).get('linescores')):
+        x = dico(x)
+        v = x.get('value') if x.get('value') is not None else x.get('displayValue')
+        if isinstance(v, bool):
+            return None
+        try:
+            f = float(str(v).strip())
+        except (TypeError, ValueError):
+            return None
+        if f != f or f < 0 or f > 150 or f != int(f):
+            return None
+        out.append(int(f))
+    return out or None
+
+
+def lire_quarts(c_dom, c_ext, pd=None, pe=None):
+    """811 : [[dom, ext], …] par quart-temps puis par prolongation, ou None. Exigé : 4 périodes au moins, autant des deux
+    côtés, et la somme = le score final (pd, pe ; à défaut le « score » de chaque équipe)."""
+    a, b = points_periodes(c_dom), points_periodes(c_ext)
+    if not a or not b or len(a) != len(b) or len(a) < 4 or len(a) > 14:
+        return None
+    for L, sc, c in ((a, pd, c_dom), (b, pe, c_ext)):
+        if sc is None:
+            brut = dico(c).get('score')
+            brut = dico(brut).get('value', dico(brut).get('displayValue')) if isinstance(brut, dict) else brut
+            try:
+                sc = float(str(brut).strip())
+            except (TypeError, ValueError):
+                return None
+        if isinstance(sc, bool) or sum(L) != sc:
+            return None
+    return [[x, y] for x, y in zip(a, b)]
+
+
+def quarts_valides(q, pd, pe):
+    """Des « quarts » déjà lus conviennent-ils à ce score ?"""
+    try:
+        return (isinstance(q, list) and len(q) >= 4 and all(isinstance(x, list) and len(x) == 2 for x in q)
+                and sum(x[0] for x in q) == pd and sum(x[1] for x in q) == pe)
+    except TypeError:
+        return False
+
+
 def lire_tableau(j):
     """Tableau d'un jour → [{id, saison, type, fini, + 796 : date (UTC), dom, ext, etat, periodes, etoiles, neutre}]
     (saisons ESPN = année de FIN → année de début). Lecture défensive : un champ absent ou d'une autre forme → la
@@ -184,6 +241,9 @@ def lire_tableau(j):
                                     *[dico(n).get('headline') for n in liste(comp.get('notes'))])}
         if isinstance(comp.get('neutralSite'), bool):
             e['neutre'] = comp['neutralSite']
+        q = lire_quarts(cpt.get('home'), cpt.get('away')) if e['fini'] else None      # 811
+        if q:
+            e['quarts'] = q
         out.append(e)
     return out
 
@@ -271,6 +331,9 @@ def lire_resume(j):
     if not isinstance(periode, (int, float)) or isinstance(periode, bool) or periode < 4:
         periode = max(len(liste(dico(c).get('linescores'))) for c in cpt.values())
     m['prol'] = max(0, int(periode) - 4)
+    q = lire_quarts(cpt['home'], cpt['away'], m['pd'], m['pe'])           # 811 : scores par quart-temps et prolongation
+    if q:
+        m['quarts'] = q
     if hdr.get('neutralSite') is True:
         m['neutre'] = True
     for eq in ((j.get('boxscore') or {}).get('players')) or []:
@@ -459,6 +522,8 @@ def collecter(minutes=40, aujourd_hui=None, get=http, journal=print, echantillon
                 m['type'] = ev['type']
                 if not m['prol'] and ev['periodes'] > 4 and not m.get('etoiles'):
                     m['prol'] = ev['periodes'] - 4                    # 796 : le tableau du jour le dit quand le résumé se tait
+                if 'quarts' not in m and quarts_valides(ev.get('quarts'), m['pd'], m['pe']):
+                    m['quarts'] = ev['quarts']                        # 811 : le tableau du jour quand le résumé se tait
                 if ev['etoiles']:
                     m['etoiles'] = True
                 if ev.get('neutre') is True:
@@ -527,6 +592,9 @@ def reparer(saisons, modifiees, fin, get, journal, ech=None):
                 m['type'], m['blesses'] = doc['matchs'][i].get('type'), {}
                 if doc['matchs'][i].get('neutre') is True:
                     m['neutre'] = True
+                for k in ('quarts', 'essai_quarts'):                    # 811 : ce qui était connu reste
+                    if k not in m and k in doc['matchs'][i] and (k != 'quarts' or quarts_valides(doc['matchs'][i][k], m['pd'], m['pe'])):
+                        m[k] = doc['matchs'][i][k]
                 doc['matchs'][i] = m
                 ok += 1
                 modifiees.add(s)
@@ -561,13 +629,111 @@ def completer_tout(journal=print):
     return out
 
 
+# ------------------------------------------------------------------------------------------------- 811 : --quarts
+def jour_espn(date_iso):
+    """Le jour du tableau ESPN (jour d'Amérique) d'un match d'après sa date UTC : 6 heures plus tôt (un match du soir
+    à New York ou à Los Angeles commence après minuit UTC). None si la date n'est pas lisible."""
+    t = date_utc(date_iso)
+    return (t - dt.timedelta(hours=6)).date() if t is not None else None
+
+
+def collecter_quarts(minutes=35, get=http, journal=print, saisons=None):
+    """811 (« --quarts », reprenable) : remplit « quarts » des matchs déjà collectés qui ne l'ont pas. Par saison, du
+    plus ancien au plus récent ; par jour de matchs : UN tableau du jour (les matchs du jour d'un coup), puis, pour un
+    match que le tableau ne donne pas, le résumé du match (une requête). Un match sans quarts
+    lisibles chez ESPN porte « essai_quarts: 1 » (plus redemandé) ; un tableau ou un résumé ILLISIBLE (panne) ne marque
+    rien : il sera redemandé au passage suivant. Écrit la saison tous les 40 jours et à la fin ; s'arrête à --minutes
+    ou si ESPN répond 429. → {'remplis', 'sans', 'restent', 'requetes'}."""
+    import glob
+    fin = time.time() + 60 * minutes
+    remplis = sans = requetes = 0
+    restent = {}
+    stop = None
+    if saisons is None:
+        saisons = [int(os.path.basename(f)[3:7]) for f in sorted(glob.glob(os.path.join(BRUT, 'NBA????.json.gz')))]
+
+    def demander(url):
+        nonlocal requetes
+        requetes += 1
+        return lire_json(*get(url))
+
+    for s in saisons:
+        doc = lire_saison(s)
+        par_jour = {}
+        for i, m in doc['matchs'].items():
+            m = dico(m)
+            if quarts_valides(m.get('quarts'), m.get('pd'), m.get('pe')) or m.get('essai_quarts'):
+                continue
+            par_jour.setdefault(jour_espn(m.get('date')), []).append(i)
+        a_faire = sum(len(v) for v in par_jour.values())
+        if not a_faire:
+            continue
+        if stop:
+            restent[s] = a_faire
+            continue
+        change = n_s = jours = 0
+        try:
+            for d in sorted(par_jour, key=lambda x: (x is None, x or dt.date.min)):
+                if time.time() > fin:
+                    stop = 'temps'
+                    break
+                vus, lisible = {}, d is None
+                if d is not None:
+                    j = demander(f'{BASE}/scoreboard?dates={d:%Y%m%d}')
+                    if j is not None:
+                        lisible = True
+                        vus = {e['id']: e.get('quarts') for e in lire_tableau(j)}
+                for i in par_jour[d]:
+                    m = doc['matchs'][i]
+                    q = vus.get(i)
+                    if not quarts_valides(q, m.get('pd'), m.get('pe')):
+                        if not lisible or time.time() > fin:
+                            continue                                    # panne ou plus de temps : au passage suivant
+                        r = demander(f'{BASE}/summary?event={i}')
+                        if r is None:
+                            continue
+                        hdr = dico((liste(dico(r.get('header')).get('competitions')) or [{}])[0])
+                        cpt = {dico(c).get('homeAway'): dico(c) for c in liste(hdr.get('competitors'))}
+                        q = lire_quarts(cpt.get('home'), cpt.get('away'), m.get('pd'), m.get('pe'))
+                    if q:
+                        m['quarts'] = q
+                        remplis += 1
+                        n_s += 1
+                    else:
+                        m['essai_quarts'] = 1
+                        sans += 1
+                    change += 1
+                jours += 1
+                if change and jours % 40 == 0:
+                    ecrire_saison(doc)
+                    change = 0
+        except TropDeRequetes:
+            stop = '429'
+        if change:
+            ecrire_saison(doc)
+        reste = sum(1 for m in doc['matchs'].values()
+                    if not quarts_valides(m.get('quarts'), m.get('pd'), m.get('pe')) and not m.get('essai_quarts'))
+        if reste:
+            restent[s] = reste
+        journal(f'Saison {s} : {n_s} matchs avec leurs quarts-temps en plus, {reste} à reprendre.')
+    total = sum(restent.values())
+    journal(f'Quarts-temps NBA : {remplis} matchs remplis, {sans} sans quarts chez ESPN, {requetes} requêtes ; '
+            + ('ESPN demande de ralentir (429), ' if stop == '429' else '')
+            + (f'RESTE {total} matchs : relancer le mode quarts.' if total else 'TERMINÉ, tous les matchs collectés ont été vus.'))
+    return {'remplis': remplis, 'sans': sans, 'restent': total, 'requetes': requetes}
+
+
 def main(argv=None):
     a = argparse.ArgumentParser()
     a.add_argument('--minutes', type=float, default=40)
     a.add_argument('--depuis', default=DEPUIS.isoformat())
     a.add_argument('--echantillon', default='')
     a.add_argument('--completer', action='store_true', help='sans réseau : prolongations et matchs des étoiles, puis s\'arrête')
+    a.add_argument('--quarts', action='store_true', help='811 : reprise des scores par quart-temps des matchs déjà collectés, puis s\'arrête')
     o = a.parse_args(argv)
+    if o.quarts:
+        collecter_quarts(o.minutes)
+        return 0
     if o.completer:
         completer_tout()
         return 0

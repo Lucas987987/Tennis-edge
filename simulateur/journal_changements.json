@@ -3333,6 +3333,21 @@
     "tests/test_basket_direct_786.py",
     "tests/test_basket_series_791.py"
    ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
+   "paquet": 811,
+   "quoi": "BASKET NBA : LES QUARTS-TEMPS (paquet 811, Lucas : « les quarts-temps NBA »). La collecte NBA garde désormais les scores par quart-temps et par prolongation de chaque match (champ « quarts », lu dans la réponse ESPN déjà demandée : aucune requête de plus), seulement s'ils sont complets et font le score final. Un mode « quarts » du workflow de collecte (lancement à la main, reprenable, 35 minutes au plus par lancement) les reprend pour les matchs déjà collectés depuis 2015-16 : un tableau ESPN par jour de matchs (environ 2 350 requêtes pour 14 500 matchs), à défaut le résumé du match. Les pages Google NBA des matchs joués affichent le tableau des quarts-temps quand il existe. En direct, la page basket reçoit le repère historique NBA (« en NBA depuis 2015, les équipes qui menaient de 5 à 9 points à la fin du 1er quart-temps ont gagné … »), même forme que l'Europe, tranches d'avance fixées à l'avance (1-4, 5-9, 10-14, 15-19, 20 et plus), compté sur les saisons terminées dont les quarts-temps sont connus ; rien n'est affiché tant que la reprise n'a pas tourné. C'est un décompte descriptif, pas un modèle : aucun % d'avant-match ne change.",
+   "fichiers": [
+    "basket/nba/collecte_nba.py",
+    "basket/nba/pages_nba.py",
+    "basket/nba/previsions_nba.py",
+    "algo/basket.html",
+    ".github/workflows/basket_nba_collecte.yml",
+    "tests/test_basket_nba_quarts_811.py",
+    "simulateur/journal_changements.json"
+   ]
   }
  ]
 }

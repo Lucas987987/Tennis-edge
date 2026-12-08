@@ -325,8 +325,8 @@ function ligneHistorique(m, d) {
   const L = H.find(x => av >= x[0] && av <= x[1]);
   if (!L || L[2] < 30) return '';
   const qui = esc(titre((a > b ? m.dom : m.ext).nom)), pc = Math.round(100 * L[3] / L[2]), tr = L[1] > 99 ? tx(`${L[0]} points ou plus`, `${L[0]} points or more`) : tx(`${L[0]} à ${L[1]} points`, `${L[0]} to ${L[1]} points`);
-  return tx(`À la fin du ${qn === 1 ? '1er' : qn + 'e'} quart-temps, ${qui} menait de ${av} : en ${COMP[m.comp]} depuis 2008, les équipes qui menaient de ${tr} à ce moment ont gagné ${pc}\u00a0% de leurs matchs (${L[3]} sur ${L[2]}).`,
-    `At the end of the ${ordEn(qn)} quarter, ${qui} led by ${av}: in the ${COMP[m.comp]} since 2008, teams leading by ${tr} at that point won ${pc}% of their matches (${L[3]} of ${L[2]}).`);
+  return tx(`À la fin du ${qn === 1 ? '1er' : qn + 'e'} quart-temps, ${qui} menait de ${av} : en ${COMP[m.comp]} depuis ${m.comp === 'N' ? 2015 : 2008}, les équipes qui menaient de ${tr} à ce moment ont gagné ${pc}\u00a0% de leurs matchs (${L[3]} sur ${L[2]}).`,
+    `At the end of the ${ordEn(qn)} quarter, ${qui} led by ${av}: in the ${COMP[m.comp]} since ${m.comp === 'N' ? 2015 : 2008}, teams leading by ${tr} at that point won ${pc}% of their matches (${L[3]} of ${L[2]}).`);
 }
 function tableQuarts(m, d) {
   const Q = d.quarts || [];
