@@ -769,3 +769,14 @@ test('540 : page Grand Chelem servie depuis R2 (fr et en)', async () => {
   globalThis.fetch = async () => new Response('x', { status: 404 });
   assert.equal((await worker.fetch(new Request('https://gamesetalgo.com/grand-chelem/../x'), envS)).status, 404);
 });
+
+test('761 : basket lancé — sans accès Plus, la version libre ; avec accès, le fichier complet', async () => {
+  const R2 = { 'site/algo/basket_libre.json': '{"acces":"libre"}', 'site/algo/basket.json': '{"complet":1}' };
+  const e = { ...env, COFFRE: { get: async (k) => (k in R2 ? { body: R2[k] } : (k in coffre ? { body: coffre[k] } : null)) } };
+  const libre = await worker.fetch(req('/basket.json'), e);
+  assert.equal(libre.status, 200);
+  assert.equal(libre.headers.get('X-Acces'), 'libre');
+  assert.equal(await libre.text(), '{"acces":"libre"}');
+  const plus = await worker.fetch(req('/basket.json', { 'X-Cle': CLE }), e);
+  assert.equal(await plus.text(), '{"complet":1}');
+});

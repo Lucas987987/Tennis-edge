@@ -3082,7 +3082,7 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
     except Exception as x:  # noqa: BLE001
         print(f'::warning::actus non calculées : {type(x).__name__}: {x}')
         S.actus = []
-    entrees = [('/', jour), ('/methode.html', jour), ('/apropos.html', jour), ('/tennis-de-table', jour), ('/badminton', jour)]   # 499 ; 520 : badminton
+    entrees = [('/', jour), ('/methode.html', jour), ('/apropos.html', jour), ('/tennis-de-table', jour), ('/badminton', jour), ('/basket', jour)]   # 499 ; 520 : badminton ; 761 : basket
     for L in LANGUES:
         d = dossier if L == 'fr' else os.path.join(dossier, 'en')
         p = pre(L)

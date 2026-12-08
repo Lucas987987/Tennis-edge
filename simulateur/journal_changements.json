@@ -2893,6 +2893,13 @@
    "paquet": 760,
    "quoi": "BASKET : CHOIX DU MATCH DANS « DEMANDE À L'ALGO » (paquet 760, Lucas : « un petit symbole à cliquer sur chaque match et revoir quand on passe directement dans demande à l'algo »). Chaque match à venir porte un bouton « 💬 Demander » qui ouvre la Demande sur ce match. Le bouton central Demande ouvre une liste claire des matchs à venir (Aujourd'hui, Demain, puis par jour ; heure, compétition, favori et son %), avec recherche par équipe ou joueur et filtre EuroLeague / EuroCup ; on touche un match, « ‹ Autres matchs » pour revenir. L'ancienne liste déroulante disparaît. Les deux % d'un match font toujours 100 (94 % et 6 %, plus 94 % et 7 %). Si les données n'ont pas encore les tables du paquet 758, la page le dit au lieu d'annoncer un % non fiable.",
    "garde_fou": "Privé (administrateur seul). Aucune cote."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 761,
+   "quoi": "BASKET LANCÉ (paquet 761, Lucas : « accès Plus avec 2 matchs offerts par jour […] on peut lancer maintenant », et « ok pour la NBA »). /basket ouvert à tous : complet avec l'accès Plus ; sans accès, tout (classements, joueurs, matchs joués, bilan) sauf les matchs à venir non offerts, verrouillés (ni %, ni score attendu, ni joueurs, ni Demande). Deux matchs offerts par jour, règle fixe : le prochain jour de match, l'EuroLeague d'abord, puis la plus belle affiche (somme des % de victoires des deux équipes), jamais selon la confiance de l'algo. Chaque % publié avant un match est figé (coffre R2, basket_suivi.json) : nouveau bilan « depuis le lancement » qui ne compte que ces % ; un match joué montre le % publié. Menu « 🏀 Basket · EuroLeague » pour tous, page indexée (plan du site), mention jeu responsable, accès Plus = tennis, tennis de table, badminton et basket. NBA : sonde « Basket - sonde NBA » (stats.nba.com, cdn.nba.com et son historique, rapport officiel des blessures, ESPN), rien d'écrit dans le dépôt.",
+   "garde_fou": "Les fichiers du basket ne vont qu'au coffre R2, jamais au dépôt public. Aucune cote, aucun conseil de pari."
   }
  ]
 }

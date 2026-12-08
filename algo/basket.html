@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>Basket · Game Set Algo</title>
+<meta name="description" content="EuroLeague et EuroCup : le % de victoire de l'algo, le score attendu et les statistiques attendues de chaque joueur, avant chaque match.">
+<title>Basket EuroLeague et EuroCup · Game Set Algo</title>
 <link rel="icon" href="/icone-192.png">
 <!-- 07/12/2026 (paquet 752), refonte 08/12/2026 (paquet 757, Lucas : « choix clair ou sombre, icônes en bas de page comme
      sur le site de l'algo, recherche des matchs à venir, en direct et terminés, esthétique et simplicité pour retrouver
-     les stats »). PRIVÉ jusqu'à la décision de lancement (28/02/2027) : /basket.json n'est servi qu'à l'administrateur. -->
+     les stats »). LANCÉ le 08/12/2026 (paquet 761) : accès Plus, deux matchs offerts par jour, les autres verrouillés. -->
 <script>(function(){try{var v=localStorage.getItem("te_theme")||"light";var d=v==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v;document.documentElement.setAttribute("data-theme",d==="light"?"light":"dark");}catch(e){}})();</script>
 <style>
 @font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(polices/barlow-400.woff2) format("woff2")}
@@ -59,6 +59,9 @@ html[data-theme="light"] .carte{box-shadow:0 6px 22px rgba(40,20,120,.07)}
 .m .pied{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--dim)}
 .ok{color:var(--ok)}.ko{color:var(--ko)}
 .vide{color:var(--dim);text-align:center;padding:34px 10px}
+.offert{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--ball);color:#fff;margin-left:6px}
+.verrou-c{text-align:center}.verrou-c .cad{font-size:2rem}.btn-plus{display:inline-block;margin-top:10px;padding:10px 18px;border-radius:999px;background:var(--ball);color:#fff;font-weight:700;text-decoration:none}
+.pied-jeu{color:var(--dim);font-size:.72rem;text-align:center;margin:26px 6px 0;line-height:1.45}
 .retour{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--dim);font-weight:600;padding:4px 0;cursor:pointer}
 .tete-m{text-align:center}.tete-m .eqs2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:6px 0}
 .tete-m .nm{font-family:var(--cond);font-weight:700;font-size:1.25rem;line-height:1.1}.tete-m .nm.a{color:var(--p1)}.tete-m .nm.b{color:var(--p2)}
@@ -114,10 +117,11 @@ table.t td:first-child,table.t th:first-child{text-align:left}
 <body>
 <div class="w">
   <div class="haut">
-    <a class="marque" href="/basket"><span class="b">🏀</span> Basket <span class="prive">PRIVÉ</span></a>
+    <a class="marque" href="/basket"><span class="b">🏀</span> Basket <span class="prive">NOUVEAU</span></a>
     <button type="button" class="ico" id="theme" aria-label="Thème clair ou sombre" title="Thème clair ou sombre">🌙</button>
   </div>
   <div id="vue"><p class="vide">Chargement…</p></div>
+  <p class="pied-jeu">Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).</p>
 </div>
 <nav class="nav-bas" aria-label="Navigation">
   <button type="button" data-v="matchs"><span class="i" aria-hidden="true">🏀</span>Matchs</button>
@@ -178,8 +182,11 @@ function filtres(M) {
   });
 }
 
+const LIBRE = () => D && D.acces === 'libre';   // 761 : sans accès Plus (deux matchs offerts par jour)
+const VERROU_TXT = 'Le % de l\'algo, le score attendu, les stats de chaque joueur et la Demande à l\'algo sont réservés à l\'accès Plus. Deux matchs restent offerts à tous, chaque jour.';
+const blocPlus = (txt = VERROU_TXT) => `<div class="carte verrou-c"><div class="cad">🔒</div><p style="margin:6px 0 0">${txt}</p><a class="btn-plus" href="/#plus">👑 Découvrir l'accès Plus</a></div>`;
 function carteMatch(m) {
-  const st = etat(m), p = m.p_dom, fini = st === 'fini';
+  const st = etat(m), fini = st === 'fini', p = fini && m.p_publie != null ? m.p_publie : m.p_dom;
   const haut = fini ? 'Terminé' : st === 'live' ? '<span class="live">● En cours</span>' : st === 'attente' ? 'Résultat à venir' : heureLoc(m);
   const vd = fini ? (m.pd > m.pe ? ['gagne', 'perd'] : ['perd', 'gagne']) : ['', ''];
   const droite = c => fini ? (c === 'dom' ? m.pd : m.pe) : (p == null ? '' : `${c === 'dom' ? Math.round(p) : 100 - Math.round(p)} %`);
@@ -189,9 +196,10 @@ function carteMatch(m) {
       pied = `<span>L'algo : ${esc(titre(p >= 50 ? m.dom.nom : m.ext.nom))} à ${dec(Math.max(p, 100 - p), 0)} %</span><span class="${juste ? 'ok' : 'ko'}">${juste ? '✓ vu juste' : '✗ raté'}</span>`; }
     else pied = `<span>Score attendu ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</span>${st === 'avenir' ? '' : '<span>Voir les joueurs ›</span>'}`;
   }
+  if (m.verrou && !fini) pied = `<span>🔒 Accès Plus</span><span>${st === 'avenir' ? '' : 'Résultat à venir'}</span>`;
   const demande = st === 'avenir' && p != null;   // 760 : 💬 sur chaque match à venir → Demande à l'algo pour ce match
   return `<div class="mw"><button type="button" class="carte m" data-match="${esc(m.id)}">
-    <div class="t"><span class="comp ${m.comp}">${COMP[m.comp]}</span><span>${haut}</span></div>
+    <div class="t"><span><span class="comp ${m.comp}">${COMP[m.comp]}</span>${m.offert && !fini ? '<span class="offert">🎁 Offert</span>' : ''}</span><span>${haut}</span></div>
     <div class="eqs"><span class="n a">${esc(titre(m.dom.nom))}</span><span class="v ${vd[0]}">${droite('dom')}</span>
       <span class="n b">${esc(titre(m.ext.nom))}</span><span class="v ${vd[1]}">${droite('ext')}</span></div>
     ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div>` : ''}
@@ -226,7 +234,10 @@ function puceStats() {
 function vueMatch() {
   const m = (D.matchs || []).find(x => x.id === E.match);
   if (!m) { E.vue = 'matchs'; return vueMatchs(); }
-  const st = etat(m), fini = st === 'fini', p = m.p_dom;
+  const st = etat(m), fini = st === 'fini', p = fini && m.p_publie != null ? m.p_publie : m.p_dom;
+  if (m.verrou && !fini) return `<button type="button" class="retour" data-retour="matchs">‹ Les matchs</button>
+    <div class="carte tete-m"><div class="t" style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--dim)"><span class="comp ${m.comp}">${COMP[m.comp]}</span><span>${esc(jourTxt(jourP(new Date(m.debut))))} · ${heureLoc(m)}</span></div>
+    <div class="eqs2"><span class="nm a">${esc(titre(m.dom.nom))}</span><span class="gros">🔒</span><span class="nm b">${esc(titre(m.ext.nom))}</span></div></div>${blocPlus()}`;
   const centre = fini ? `<span class="gros">${m.pd}–${m.pe}</span>` : `<span class="gros">${p == null ? '' : dec(p, 0) + '%'}</span>`;
   const tete = `<div class="carte tete-m"><div class="t" style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--dim)"><span class="comp ${m.comp}">${COMP[m.comp]}</span><span>${esc(jourTxt(jourP(new Date(m.debut))))} · ${fini ? 'Terminé' : heureLoc(m)}</span></div>
     <div class="eqs2"><span class="nm a">${esc(titre(m.dom.nom))}</span>${centre}<span class="nm b">${esc(titre(m.ext.nom))}</span></div>
@@ -323,7 +334,10 @@ function vueClassement() {
 function vueBilan() {
   const B = D.bilan || {};
   const l = c => B[c] ? `<div class="carte"><b>${COMP[c]}</b><div class="vedette"><span class="grand algo">${dec(100 * B[c].ok / B[c].n, 0)} %</span><span class="sub" style="margin:0;text-align:right">vainqueurs trouvés<br><b>${B[c].ok} sur ${B[c].n}</b></span></div></div>` : '';
-  return `<h2>Le bilan</h2><p class="sub">Saison en cours. Le % d'avant-match est recalculé avec les seules données connues avant chaque match (rien n'est encore publié en direct : ce bilan démarrera vraiment au lancement).</p>${l('E')}${l('U')}
+  const BD = D.bilan_direct || {}, lancement = BD.depuis ? new Date(BD.depuis + 'T12:00:00Z').toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'}) : '';
+  const ld = c => BD[c] ? `<div class="carte"><b>${COMP[c]} · depuis le ${lancement}</b><div class="vedette"><span class="grand algo">${dec(100 * BD[c].ok / BD[c].n, 0)} %</span><span class="sub" style="margin:0;text-align:right">vainqueurs trouvés<br><b>${BD[c].ok} sur ${BD[c].n}</b> · annoncé ${dec(BD[c].annonce, 0)} %</span></div></div>` : '';
+  const direct = BD.depuis ? `<h2>Depuis le lancement</h2><p class="sub">Seulement des % publiés avant le match, jamais modifiés.${BD.E || BD.U ? '' : ' Premiers résultats après les premiers matchs.'}</p>${ld('E')}${ld('U')}` : '';
+  return `${direct}<h2>Le bilan de la saison</h2><p class="sub">Saison en cours, avant le lancement compris : le % d'avant-match est recalculé avec les seules données connues avant chaque match.</p>${l('E')}${l('U')}
     <div class="clair"><span class="tt">💡 EN CLAIR</span><p>Sur 2021-2026, jugé une seule fois : 65,7 % de vainqueurs trouvés en EuroLeague, 65,8 % en EuroCup. En basket européen, l'équipe à domicile gagne environ 62 % du temps : c'est le point de départ à battre.</p></div>`;
 }
 
@@ -392,9 +406,9 @@ function vueDemande() {
       <span class="e">${esc(titre(x.dom.nom))} – ${esc(titre(x.ext.nom))}<small><span class="comp ${x.comp}">${COMP[x.comp]}</span></small></span>
       <span class="f">${Math.max(p, 100 - p)} %<small>${esc(titre(fav.nom))}</small></span></button>`;
   }
-  if (!A.length) liste = '<p class="vide">Aucun match à venir pour l\'instant.</p>';
+  if (!A.length) liste = LIBRE() ? blocPlus() : '<p class="vide">Aucun match à venir pour l\'instant.</p>';
   else if (!L.length) liste = '<p class="vide">Aucun match ne correspond.</p>';
-  return `<h2>Demande à l'algo</h2><p class="sub">Touche un match, puis choisis un joueur et une statistique : l'algo répond avec ses prévisions, sans aucune cote.</p>
+  return `<h2>Demande à l'algo</h2><p class="sub">Touche un match, puis choisis un joueur et une statistique : l'algo répond avec ses prévisions.</p>${LIBRE() ? `<p class="sub">🎁 Sans accès Plus : les deux matchs offerts du jour. <a href="/#plus" style="color:var(--ball);font-weight:700">👑 Accès Plus</a> pour tous les matchs.</p>` : ''}
     <div class="ligne-f"><input type="search" id="qd" placeholder="Équipe ou joueur…" value="${esc(E.qd)}" autocomplete="off"></div>
     <div class="puces">${[['', 'Tous'], ['E', 'EuroLeague'], ['U', 'EuroCup']].map(([k, l]) => `<button type="button" class="puce" data-c="${k}" aria-pressed="${E.comp === k}">${l}</button>`).join('')}</div>
     ${liste}`;
@@ -439,9 +453,8 @@ fetch('/basket.json', {credentials: 'same-origin', cache: 'no-store'}).then(r =>
   if (!M.some(m => jourP(new Date(m.debut)) === auj)) E.filtre = M.some(m => etat(m) === 'avenir') ? 'avenir' : 'fini';
   rend();
 }).catch(code => {   // 755 : dire pourquoi (404 : pas reconnu administrateur ; 503 : données pas encore calculées)
-  const msg = code === 503 ? 'Compte administrateur reconnu, mais les données ne sont pas encore calculées : lancez le workflow « Basket - mise à jour quotidienne ».'
-    : 'Section en préparation : réservée au compte administrateur. Connectez-vous dans ce navigateur (pas dans un navigateur intégré à une appli).';
-  $('#vue').innerHTML = `<p class="vide">${msg}<br><a href="/?compte=connexion" style="color:var(--p1)">Se connecter sur Game Set Algo</a><br><small>(code ${esc(code)})</small></p>`; });
+  const msg = code === 503 ? 'Les données arrivent : réessayez dans quelques minutes.' : 'Les données du basket sont momentanément indisponibles.';
+  $('#vue').innerHTML = `<p class="vide">${msg}<br><a href="/" style="color:var(--p1)">Retour à Game Set Algo</a><br><small>(code ${esc(code)})</small></p>`; });
 </script>
 </body>
 </html>
