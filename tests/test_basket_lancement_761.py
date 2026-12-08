@@ -57,3 +57,28 @@ def test_page_libre():
               '09 74 75 13 13', 'NOUVEAU'):
         assert x in h, x
     assert 'PRIVÉ' not in h
+
+
+def test_offerts_stables_762():
+    d = doc()
+    S = {}
+    assert sorted(P.offerts_stables(d, S, '2026-12-09T08:00Z')) == ['E1', 'E2']
+    # 20 h 10 : E1 et E2 ont commencé ; ils restent offerts, et le lendemain a ses propres matchs offerts
+    o = P.offerts_stables(d, S, '2026-12-09T20:10Z')
+    assert set(o) == {'E1', 'E2', 'E3'} and S['_offerts']['2026-12-09'] == ['E2', 'E1']
+    assert P.offerts_stables(d, S, '2026-12-14T08:00Z') == [] and S['_offerts'] == {}   # gardés 3 jours
+    S2 = P.suivre(d, S, '2026-12-09T08:00Z')
+    assert 'pd' not in S2.get('_offerts', {}) and set(d['bilan_direct']) == {'depuis'}
+
+
+def test_commence_plus_verrouille_762():
+    d = doc()
+    L = P.version_libre(d, ['E1'], '2026-12-09T17:00Z')
+    v = {m['id']: m for m in L['matchs']}
+    assert not v['U1'].get('verrou') and v['U1']['p_dom'] == 60.0       # commencé à 16 h : le % d'avant-match se montre
+    assert v['E2']['verrou'] and v['E3']['verrou']
+
+
+def test_quatre_passages_762():
+    w = (R / '.github/workflows/basket_quotidien.yml').read_text(encoding='utf-8')
+    assert "cron: '23 6,12,16,22 * * *'" in w and 'group: basket-collecte' in w

@@ -141,6 +141,7 @@ def collecter_saison(saison, en_cours, fin, get=http, journal=print):
     doc = lire_saison(saison)
     if doc.get('complet'):
         return 0, 'déjà complète'
+    avant = (json.dumps(doc.get('resultats'), sort_keys=True), doc.get('complet'))   # 762 : rien de neuf → rien de réécrit
     st, txt = get(URL_RESULTATS.format(s=saison))
     R = lire_resultats(txt) if st == 200 else []
     if R:
@@ -179,8 +180,10 @@ def collecter_saison(saison, en_cours, fin, get=http, journal=print):
             journal(f'    {saison} : {len(F)} feuilles…')
     attendues = len({numero(x) for x in doc['resultats'] if joue(x)}) if doc['resultats'] else None
     doc['complet'] = (not en_cours) and (attendues is None or len(F) >= attendues) and len(F) > 0
-    doc['maj'] = dt.datetime.utcnow().isoformat(timespec='seconds')
-    if F or doc['resultats']:
+    neuf = nouvelles > 0 or (json.dumps(doc.get('resultats'), sort_keys=True), doc['complet']) != avant
+    if neuf:
+        doc['maj'] = dt.datetime.utcnow().isoformat(timespec='seconds')
+    if (F or doc['resultats']) and neuf:                            # 762 : plusieurs passages par jour, un commit seulement si neuf
         ecrire_saison(doc)
     return nouvelles, (f'{len(F)} feuilles' + (f' / {attendues} matchs joués' if attendues is not None else ' (boucle)')
                        + (' · complète' if doc['complet'] else ''))
