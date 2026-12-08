@@ -35,22 +35,33 @@ jobs:
       - name: Feuilles de match NBA (ESPN)
         run: |
           set -euo pipefail
-          python basket/nba/collecte_nba.py --minutes 40 --echantillon /tmp/nba_echantillon 2>&1 | tail -n 30 | tee /tmp/nba.log
+          python basket/nba/collecte_nba.py --minutes 35 --echantillon /tmp/nba_echantillon 2>&1 | tail -n 30 | tee /tmp/nba.log
           echo '### Basket - collecte NBA' >> "$GITHUB_STEP_SUMMARY"
           tail -n 4 /tmp/nba.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      - name: Lecteur PDF (rapport des blessures)
+        run: pip install --quiet pypdf==5.1.0
+      - name: Rapport officiel des blessures NBA (paquet 778)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python basket/nba/blessures_nba.py --minutes 12 --echantillon /tmp/nba_echantillon 2>&1 | tail -n 10 | tee /tmp/bl.log
+          echo '### Basket - blessures NBA' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 3 /tmp/bl.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
       - name: Publier les feuilles
         run: |
           set -euo pipefail
           cp -r basket/nba/brut /tmp/nba_brut
+          mkdir -p basket/nba/blessures && cp -r basket/nba/blessures /tmp/nba_blessures
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           for i in 1 2 3 4 5 6; do
             git fetch -q origin main
             git reset -q --hard origin/main
-            mkdir -p basket/nba/brut && cp /tmp/nba_brut/* basket/nba/brut/
-            git add -- basket/nba/brut
+            mkdir -p basket/nba/brut basket/nba/blessures && cp /tmp/nba_brut/* basket/nba/brut/
+            cp /tmp/nba_blessures/* basket/nba/blessures/ 2>/dev/null || true
+            git add -- basket/nba/brut basket/nba/blessures
             if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
-            git commit -q -m 'Basket NBA : feuilles de match (paquet 769)'
+            git commit -q -m 'Basket NBA : feuilles de match et rapports des blessures (paquets 769, 778)'
             if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
             sleep $((i * 10))
           done

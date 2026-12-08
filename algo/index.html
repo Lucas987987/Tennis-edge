@@ -197,7 +197,7 @@ h2{font-family:var(--disp);font-weight:400;font-size:1.45rem;line-height:1.15;ma
 .duelx .ligne{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:8px}
 .duelx .nm{font-weight:600;font-size:1.08rem}
 .fav{border:0;background:transparent;color:var(--dim);font-size:1.15rem;line-height:1;cursor:pointer;padding:6px;min-width:36px;min-height:36px;border-radius:8px}.fav.on{color:var(--ball)}.fav:hover{background:rgba(var(--wv),.06)}
-.nm-w{display:inline-flex;align-items:center;gap:2px;min-width:0}.list li{position:relative}.list li > .fav-m{position:absolute;top:4px;right:4px;z-index:2}
+.nm-w{display:inline-flex;align-items:center;gap:2px;min-width:0}.list li{position:relative}.list li.avec-qa .match-open{padding-bottom:46px}.list li .qa-l{position:absolute;right:12px;bottom:9px;z-index:2;border:0;border-radius:999px;background:var(--ball);color:#141225;font:700 .78rem/1 Barlow,system-ui,sans-serif;padding:7px 11px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}   /* 779 */.list li > .fav-m{position:absolute;top:4px;right:4px;z-index:2}
 .fav-j{color:var(--ball);font-size:.85em}.list li.fav-l{box-shadow:inset 3px 0 0 var(--ball)}
 .top-filtre{display:inline-flex;align-items:center;gap:6px}.top-filtre svg{width:13px;height:13px;color:var(--ball)}.top-filtre[aria-pressed="true"] svg{color:#141225}
 .fav-filtre{border:1px solid var(--line2);background:transparent;color:inherit;border-radius:999px;padding:8px 14px;min-height:44px;font:inherit;font-weight:600;cursor:pointer}.fav-filtre[aria-pressed="true"]{background:var(--ball);color:#141225;border-color:transparent}
@@ -645,7 +645,7 @@ html[data-theme="light"] .pq{box-shadow:0 6px 22px rgba(40,20,120,.07)}#pq-lien{
 .panel.qa .qa-r small{color:var(--dim);font-size:.9rem}.panel.qa .qa-note{margin:8px 0 0;font-size:.82rem;color:var(--dim)}.panel.qa #qa-q{max-width:100%}
 .panel.qa .qa-mode[hidden],.panel.qa .qa-live-etat[hidden]{display:none}   /* 685 : le mode direct restait visible avant le match */
 @media (max-width:560px){.panel.qa .qa-th{grid-template-columns:repeat(3,1fr)}}   /* 683 : 6 thèmes sur 2 lignes au téléphone */
-.panel.qa .qa-sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.panel.qa .qa-s{border:1px dashed var(--line2);background:rgba(var(--wv),.03);color:inherit;border-radius:999px;padding:6px 11px;font-size:.86rem;font-weight:600;cursor:pointer;min-height:36px}.panel.qa .qa-s:hover{border-style:solid}
+.panel.qa .qa-sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.panel.qa .qa-s{border:1px dashed var(--line2);background:rgba(var(--wv),.03);color:inherit;border-radius:999px;padding:6px 11px;font-size:.86rem;font-weight:600;cursor:pointer;min-height:36px}.panel.qa .qa-s:hover{border-style:solid}.panel.qa .qa-s.on{border:2px solid var(--ball);background:rgba(var(--wv),.08);box-shadow:0 0 0 2px rgba(var(--wv),.12)}   /* 779 */
 .qa-cta{display:flex;align-items:center;gap:12px;width:100%;max-width:560px;margin:-12px 0 22px;padding:12px 16px;border-radius:16px;border:1px solid var(--p1,#2EE6FF);background:linear-gradient(90deg,rgba(46,230,255,.14),rgba(212,255,58,.10));color:inherit;font:inherit;text-align:left;cursor:pointer}
 .qa-cta .i{font-size:1.7rem;line-height:1}.qa-cta b{display:block;font-family:var(--cond);font-size:1.15rem}.qa-cta small{display:block;color:var(--dim);font-size:.88rem;margin-top:2px}.qa-cta .f{margin-left:auto;font-size:1.3rem;color:var(--p1)}
 .qa-cta:hover{border-color:var(--ball,#D4FF3A)}.mdj-compact .actions .btn.qa-c{flex-basis:100%}
@@ -2877,9 +2877,12 @@ function brancherQuestion(m){
     const x = par[b.dataset.qaGo] || avantMatch.find(y => y.id === b.dataset.qaGo); if (!x) return;
     panneau.querySelectorAll('[data-qa-theme]').forEach(c => { const on = c.dataset.qaTheme === x.theme; c.classList.toggle('on', on); c.setAttribute('aria-selected', on ? 'true' : 'false'); });
     remplir(x.theme); if (par[x.id]) q.value = x.id; stat(mode === 'live' ? 'demande_algo_direct' : 'demande_algo'); maj();
+    panneau.querySelectorAll('[data-qa-go]').forEach(c => { c.classList.toggle('on', c === b); c.setAttribute('aria-pressed', String(c === b)); });   // 779 : la question rapide choisie reste entourée
     r.scrollIntoView({ block: 'nearest', behavior: MOINS_ANIM ? 'auto' : 'smooth' });
   }));
-  [q, j, n, qs].filter(Boolean).forEach(x => x.addEventListener('input', () => { stat(mode === 'live' ? 'demande_algo_direct' : 'demande_algo'); maj(); })); maj();   // 479
+  [q, j, n, qs].filter(Boolean).forEach(x => x.addEventListener('input', () => { stat(mode === 'live' ? 'demande_algo_direct' : 'demande_algo');
+    if (x === q || x === j) panneau.querySelectorAll('[data-qa-go].on').forEach(c => { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); });   // 779 : autre question → plus de puce entourée
+    maj(); })); maj();   // 479
   n.addEventListener('change', () => { const x = par[q.value]; if (!x || !x.n) return;                 // 645 : bornes en quittant la case
     const v = Math.round(Number(n.value)); const b = n.value === '' || !Number.isFinite(v) ? x.n[2] : Math.min(x.n[1], Math.max(x.n[0], v));
     if (String(b) !== n.value) { n.value = b; maj(); } });
@@ -10161,7 +10164,9 @@ function rendListe(){
     return;
   }
   const ligneMatch = m=>{ if (m.verrou) return ligneVerrou(m); const p=m.p_home, star=m.uid===mdj, selection=m.uid===(selectionId||mdj);
-    return `<li class="${star?'star ':''}${selection?'selectionne':''}${estFavMatch(m)?' fav-l':''}">${etoile('match', m.uid, `${m.home} – ${m.away}`, 'fav-m')}<a class="match-open" href="${m.uid===mdj?'#':'#match='+encodeURIComponent(m.uid)}" data-uid="${esc(m.uid)}" data-circuit="${esc(m.circuit)}" aria-current="${selection?'true':'false'}" aria-label="${esc(t('voir_simulation'))} ${esc(m.home)} – ${esc(m.away)}">
+    // 779 (Lucas : « un Demande à l'algo sous le même format sur les matchs de tennis ») : 💬 sur chaque match à venir
+    const qaL = m.simulation && p != null && utc(m.debut).getTime() > Date.now();
+    return `<li class="${star?'star ':''}${selection?'selectionne':''}${estFavMatch(m)?' fav-l':''}${qaL?' avec-qa':''}">${etoile('match', m.uid, `${m.home} – ${m.away}`, 'fav-m')}<a class="match-open" href="${m.uid===mdj?'#':'#match='+encodeURIComponent(m.uid)}" data-uid="${esc(m.uid)}" data-circuit="${esc(m.circuit)}" aria-current="${selection?'true':'false'}" aria-label="${esc(t('voir_simulation'))} ${esc(m.home)} – ${esc(m.away)}">
       <span class="time">${quand(m.debut)}</span><span>
       <span class="tour">${esc(m.tournoi)} · ${esc(SURF[L][m.surface]||m.surface||'')}${star ? `<span class="badge">${esc(L==='fr'?'du jour':'of the day')}</span>` : estOffert(m) ? `<span class="badge offert">${esc(t('offert'))}</span>` : ''}${p == null ? '' : badgeTop(p)}</span>
       <span class="pl a"><span>${favJ(m.home)}${esc(m.home)}${badgesTop(m.home)}</span><b>${pc0(p)}</b></span>
@@ -10169,7 +10174,7 @@ function rendListe(){
       <span class="mini" aria-hidden="true"><i style="width:${(p*100).toFixed(1)}%"></i></span>
       <span class="live-l" data-live="${esc(m.uid)}"></span>
       <span class="meta"><span>${esc(t('cote_juste'))} ${odds(m.cotes_justes[0])} / ${odds(m.cotes_justes[1])}</span>${pastilleFiab(m.fiabilite)}<span class="ouvrir" aria-hidden="true">${selection ? '●' : '→'}</span></span>
-    </span></a></li>`; };
+    </span></a>${qaL ? `<button type="button" class="qa-l" data-qa="${esc(m.uid)}" aria-label="${esc(t('qa_titre'))} : ${esc(m.home)} – ${esc(m.away)}">💬 ${esc(L === 'fr' ? 'Demander' : 'Ask')}</button>` : ''}</li>`; };
   let dernierJour = null;
   const avecJours = m => { let h = '';
     if (statutListe === 'venir' && jourDe(m) !== dernierJour) { dernierJour = jourDe(m); h = `<li class="jour-l">${esc(libJour(dernierJour))}</li>`; }
@@ -10788,6 +10793,8 @@ function inscriptionDirecte(uid, e){
   return true;
 }
 document.getElementById('list').addEventListener('click', e=>{
+  const q = e.target.closest('button[data-qa]');                 // 779 : 💬 Demander → la fiche, question sous le doigt
+  if (q) { e.preventDefault(); stat('qa_liste'); mdjDeplie = true; if (ouvrirMatch(q.dataset.qa, false)) allerQa(); return; }
   const a = e.target.closest('a[data-uid]');
   if (!a || e.button!==0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
   if (inscriptionDirecte(a.dataset.uid, e)) return;
