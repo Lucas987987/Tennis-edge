@@ -297,7 +297,7 @@ export async function basketDirect(env, maintenant = Date.now()) {
   const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'public, max-age=20' };
   let doc = null;
   try { const o = await depuisR2(env, 'site/algo/basket_libre.json'); if (o) doc = await new Response(o.body).json(); } catch (e) { doc = null; }
-  const enCours = ((doc && doc.matchs) || []).filter(m => m.statut !== 'termine' && m.debut && maintenant >= Date.parse(m.debut) && maintenant < Date.parse(m.debut) + 2.5 * 3600e3).slice(0, 12);
+  const enCours = ((doc && doc.matchs) || []).filter(m => m.statut !== 'termine' && m.debut && maintenant >= Date.parse(m.debut) && maintenant < Date.parse(m.debut) + 14 * 3600e3).slice(0, 16);   // 798 : jusqu'à la mise à jour qui le marque terminé (score final gardé)
   const out = {};
   await Promise.all(enCours.map(async m => {
     const x = /^([EU])(\d{4})_(\d+)$/.exec(m.id || '');
