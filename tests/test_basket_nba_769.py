@@ -3,6 +3,7 @@ import datetime as dt
 import gzip
 import json
 import pathlib
+import re
 import sys
 
 R = pathlib.Path(__file__).resolve().parents[1]
@@ -74,7 +75,11 @@ def test_collecte_reprenable(tmp_path, monkeypatch):
 def test_workflow():
     w = (R / '.github/workflows/basket_nba_collecte.yml').read_text(encoding='utf-8')
     # 801 : les secrets R2 ne servent qu'à l'étape « fantôme et prévisions préparées » ; la collecte n'en a aucun
-    hors_801 = w.split('- name: Fantôme NBA et prévisions préparées')[0] + w.split('- name: Fantôme NBA et prévisions préparées')[1].split('- name:', 1)[1]
+    # 806 : … et à l'étape « Pages Google NBA » (envoi des pages au coffre), elle aussi après la collecte et la publication
+    etapes = re.split(r'(?m)^      - name: ', w)
+    avec = [x.split('\n')[0] for x in etapes if 'secrets.' in x]
+    assert len(avec) == 2 and avec[0].startswith('Fantôme NBA et prévisions préparées') and avec[1].startswith('Pages Google NBA')
+    hors_801 = ''.join(x for x in etapes if 'secrets.' not in x)
     assert 'secrets.' not in hors_801 and "cron: '37 */3 * * *'" in w and 'basket/nba/brut' in w
 
 
