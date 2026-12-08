@@ -1,7 +1,7 @@
 {
- "genere_le": "2026-12-08T17:56:41+00:00",
+ "genere_le": "2026-12-08T18:47:04+00:00",
  "paquet": 787,
- "regle": "787 : DES FOURCHETTES VRAIES POUR LES 18 STATISTIQUES, « 8 FOIS SUR 10 » ET « 1 FOIS SUR 2 », PAR COMPÉTITION.\n\nPourquoi : l'étude 783 a montré que la fourchette affichée pour les 11 statistiques « moyenne de la saison » (points,\npasses, tirs…) est trop courte : les quantiles 10-90 % des matchs du joueur cette saison ne couvrent que 65 % des cas\npour les points en EuroLeague et 56 % en EuroCup, sous l'étiquette « 8 fois sur 10 ». Lucas voulait des fourchettes\nplus courtes : la seule fourchette courte honnête est la fourchette « 1 fois sur 2 » (une chance sur deux d'y tomber).\n\nRÈGLE ÉCRITE AVANT (8 décembre 2026)\n------------------------------------\n- Centre : celui affiché aujourd'hui, inchangé (la prévision de l'algo pour les 7 statistiques retenues par l'étude 748,\n  avec ses réglages ; sinon la moyenne de la saison du joueur, ou de la saison d'avant au tout début).\n- Fourchette = centre + quantiles des écarts (réel − centre), par décile du centre, CHAQUE COMPÉTITION À PART : 10 et\n  90 % pour « 8 fois sur 10 », 25 et 75 % pour « 1 fois sur 2 ». Appris sur 2015-16 → 2019-20 (comme l'étude 748),\n  jugé une fois sur 2021-22 → 2025-26 (huis clos 2020-21 à part, comme 748).\n- Affichée si la couverture jugée tombe dans 75-85 % (8 fois sur 10) et dans 45-55 % (1 fois sur 2), par compétition et\n  par statistique. Sinon la page n'affiche pas cette fourchette pour cette statistique dans cette compétition.\n- Rien ne change dans les % « au moins N » (tables 758/764, déjà vérifiées) ni dans la valeur affichée.",
+ "regle": "787 : DES FOURCHETTES VRAIES POUR LES 18 STATISTIQUES, « 8 FOIS SUR 10 » ET « 1 FOIS SUR 2 », PAR COMPÉTITION.\n\nPourquoi : l'étude 783 a montré que la fourchette affichée pour les 11 statistiques « moyenne de la saison » (points,\npasses, tirs…) est trop courte : les quantiles 10-90 % des matchs du joueur cette saison ne couvrent que 65 % des cas\npour les points en EuroLeague et 56 % en EuroCup, sous l'étiquette « 8 fois sur 10 ». Lucas voulait des fourchettes\nplus courtes : la seule fourchette courte honnête est la fourchette « 1 fois sur 2 » (une chance sur deux d'y tomber).\n\nRÈGLE ÉCRITE AVANT (8 décembre 2026)\n------------------------------------\n- Centre : celui affiché aujourd'hui, inchangé (la prévision de l'algo pour les 7 statistiques retenues par l'étude 748,\n  avec ses réglages ; sinon la moyenne de la saison du joueur, ou de la saison d'avant au tout début).\n- Fourchette = centre + quantiles des écarts (réel − centre), par décile du centre, CHAQUE COMPÉTITION À PART : 10 et\n  90 % pour « 8 fois sur 10 », 25 et 75 % pour « 1 fois sur 2 ». Appris sur 2015-16 → 2019-20 (comme l'étude 748),\n  jugé une fois sur 2021-22 → 2025-26 (huis clos 2020-21 à part, comme 748).\n- Affichée si la couverture jugée tombe dans 75-85 % (8 fois sur 10) et dans 45-55 % (1 fois sur 2), par compétition et\n  par statistique. Sinon la page n'affiche pas cette fourchette pour cette statistique dans cette compétition.\n- Rien ne change dans les % « au moins N » (tables 758/764, déjà vérifiées) ni dans la valeur affichée.\n\n789 (correction, notée sans rien réapprendre) : la page reçoit le centre arrondi au dixième, et un bas de 0,04 affiché\n0,0 englobait les matchs à 0. Les bornes sont maintenant arrondies vers l'intérieur (bas vers le haut, haut vers le bas)\net la couverture est AUSSI mesurée sur l'objet affiché (couverture_80_affichee, couverture_50_affichee). « 1 fois sur 2 »\nn'est affichée que si cette couverture affichée tombe dans 45-55 %. Pour « 8 fois sur 10 », les petits nombres\n(interceptions, contres) couvrent plus de 85 % une fois affichés (un intervalle de nombres entiers ne peut pas faire\n80 %) : la fourchette reste affichée, car l'ancienne (65 % pour les points) était pire, et le bilan de la page donne la\ncouverture réelle affichée, sans l'arrondir à « 80 % ».",
  "stats": {
   "minutes": {
    "centre": "algo",
@@ -94,6 +94,8 @@
     "couverture_50": 51.85,
     "largeur_mediane_80": 15.49,
     "largeur_mediane_50": 8.02,
+    "couverture_80_affichee": 81.1,
+    "couverture_50_affichee": 51.29,
     "affiche_80": true,
     "affiche_50": true
    },
@@ -186,6 +188,8 @@
     "couverture_50": 51.92,
     "largeur_mediane_80": 15.2,
     "largeur_mediane_50": 8.21,
+    "couverture_80_affichee": 81.72,
+    "couverture_50_affichee": 51.59,
     "affiche_80": true,
     "affiche_50": true
    }
@@ -281,6 +285,8 @@
     "couverture_50": 50.23,
     "largeur_mediane_80": 13.11,
     "largeur_mediane_50": 7.27,
+    "couverture_80_affichee": 80.13,
+    "couverture_50_affichee": 50.27,
     "affiche_80": true,
     "affiche_50": true
    },
@@ -373,6 +379,8 @@
     "couverture_50": 50.05,
     "largeur_mediane_80": 13.5,
     "largeur_mediane_50": 7.24,
+    "couverture_80_affichee": 80.45,
+    "couverture_50_affichee": 49.92,
     "affiche_80": true,
     "affiche_50": true
    }
@@ -468,6 +476,8 @@
     "couverture_50": 50.33,
     "largeur_mediane_80": 3.22,
     "largeur_mediane_50": 1.96,
+    "couverture_80_affichee": 80.62,
+    "couverture_50_affichee": 51.52,
     "affiche_80": true,
     "affiche_50": true
    },
@@ -560,6 +570,8 @@
     "couverture_50": 53.15,
     "largeur_mediane_80": 4.0,
     "largeur_mediane_50": 2.0,
+    "couverture_80_affichee": 84.28,
+    "couverture_50_affichee": 53.86,
     "affiche_80": true,
     "affiche_50": true
    }
@@ -655,6 +667,8 @@
     "couverture_50": 50.36,
     "largeur_mediane_80": 5.25,
     "largeur_mediane_50": 2.94,
+    "couverture_80_affichee": 80.52,
+    "couverture_50_affichee": 51.01,
     "affiche_80": true,
     "affiche_50": true
    },
@@ -747,6 +761,8 @@
     "couverture_50": 51.77,
     "largeur_mediane_80": 6.02,
     "largeur_mediane_50": 3.13,
+    "couverture_80_affichee": 81.05,
+    "couverture_50_affichee": 52.39,
     "affiche_80": true,
     "affiche_50": true
    }
@@ -842,8 +858,10 @@
     "couverture_50": 54.91,
     "largeur_mediane_80": 2.09,
     "largeur_mediane_50": 1.08,
+    "couverture_80_affichee": 84.9,
+    "couverture_50_affichee": 57.16,
     "affiche_80": true,
-    "affiche_50": true
+    "affiche_50": false
    },
    "U": {
     "table": [
@@ -934,6 +952,8 @@
     "couverture_50": 63.29,
     "largeur_mediane_80": 2.08,
     "largeur_mediane_50": 1.08,
+    "couverture_80_affichee": 84.71,
+    "couverture_50_affichee": 65.65,
     "affiche_80": true,
     "affiche_50": false
    }
@@ -1029,6 +1049,8 @@
     "couverture_50": 53.47,
     "largeur_mediane_80": 4.38,
     "largeur_mediane_50": 2.17,
+    "couverture_80_affichee": 79.31,
+    "couverture_50_affichee": 53.84,
     "affiche_80": true,
     "affiche_50": true
    },
@@ -1121,6 +1143,8 @@
     "couverture_50": 54.29,
     "largeur_mediane_80": 4.5,
     "largeur_mediane_50": 2.2,
+    "couverture_80_affichee": 83.16,
+    "couverture_50_affichee": 54.72,
     "affiche_80": true,
     "affiche_50": true
    }
@@ -1216,6 +1240,8 @@
     "couverture_50": 53.92,
     "largeur_mediane_80": 3.09,
     "largeur_mediane_50": 1.97,
+    "couverture_80_affichee": 83.58,
+    "couverture_50_affichee": 54.81,
     "affiche_80": true,
     "affiche_50": true
    },
@@ -1308,6 +1334,8 @@
     "couverture_50": 48.78,
     "largeur_mediane_80": 3.9,
     "largeur_mediane_50": 2.0,
+    "couverture_80_affichee": 80.21,
+    "couverture_50_affichee": 49.13,
     "affiche_80": true,
     "affiche_50": true
    }
@@ -1403,8 +1431,10 @@
     "couverture_50": 53.83,
     "largeur_mediane_80": 4.08,
     "largeur_mediane_50": 2.07,
+    "couverture_80_affichee": 83.9,
+    "couverture_50_affichee": 55.77,
     "affiche_80": true,
-    "affiche_50": true
+    "affiche_50": false
    },
    "U": {
     "table": [
@@ -1495,6 +1525,8 @@
     "couverture_50": 49.0,
     "largeur_mediane_80": 4.73,
     "largeur_mediane_50": 2.73,
+    "couverture_80_affichee": 84.67,
+    "couverture_50_affichee": 49.99,
     "affiche_80": true,
     "affiche_50": true
    }
@@ -1590,8 +1622,10 @@
     "couverture_50": 54.54,
     "largeur_mediane_80": 2.0,
     "largeur_mediane_50": 1.02,
+    "couverture_80_affichee": 82.0,
+    "couverture_50_affichee": 56.86,
     "affiche_80": true,
-    "affiche_50": true
+    "affiche_50": false
    },
    "U": {
     "table": [
@@ -1682,8 +1716,10 @@
     "couverture_50": 55.83,
     "largeur_mediane_80": 2.02,
     "largeur_mediane_50": 1.07,
+    "couverture_80_affichee": 82.05,
+    "couverture_50_affichee": 53.82,
     "affiche_80": true,
-    "affiche_50": false
+    "affiche_50": true
    }
   },
   "rebonds_def": {
@@ -1777,6 +1813,8 @@
     "couverture_50": 50.66,
     "largeur_mediane_80": 3.98,
     "largeur_mediane_50": 2.0,
+    "couverture_80_affichee": 82.35,
+    "couverture_50_affichee": 49.27,
     "affiche_80": true,
     "affiche_50": true
    },
@@ -1869,6 +1907,8 @@
     "couverture_50": 50.51,
     "largeur_mediane_80": 4.07,
     "largeur_mediane_50": 2.05,
+    "couverture_80_affichee": 80.21,
+    "couverture_50_affichee": 49.08,
     "affiche_80": true,
     "affiche_50": true
    }
@@ -1964,6 +2004,8 @@
     "couverture_50": 50.4,
     "largeur_mediane_80": 5.01,
     "largeur_mediane_50": 2.51,
+    "couverture_80_affichee": 79.68,
+    "couverture_50_affichee": 49.39,
     "affiche_80": true,
     "affiche_50": true
    },
@@ -2056,6 +2098,8 @@
     "couverture_50": 49.76,
     "largeur_mediane_80": 4.98,
     "largeur_mediane_50": 2.9,
+    "couverture_80_affichee": 80.21,
+    "couverture_50_affichee": 49.23,
     "affiche_80": true,
     "affiche_50": true
    }
@@ -2151,6 +2195,8 @@
     "couverture_50": 51.58,
     "largeur_mediane_80": 3.01,
     "largeur_mediane_50": 1.91,
+    "couverture_80_affichee": 83.2,
+    "couverture_50_affichee": 53.77,
     "affiche_80": true,
     "affiche_50": true
    },
@@ -2243,6 +2289,8 @@
     "couverture_50": 54.68,
     "largeur_mediane_80": 3.12,
     "largeur_mediane_50": 1.97,
+    "couverture_80_affichee": 82.32,
+    "couverture_50_affichee": 54.82,
     "affiche_80": true,
     "affiche_50": true
    }
@@ -2338,6 +2386,8 @@
     "couverture_50": 57.96,
     "largeur_mediane_80": 1.96,
     "largeur_mediane_50": 1.0,
+    "couverture_80_affichee": 85.92,
+    "couverture_50_affichee": 64.31,
     "affiche_80": true,
     "affiche_50": false
    },
@@ -2430,6 +2480,8 @@
     "couverture_50": 61.78,
     "largeur_mediane_80": 2.0,
     "largeur_mediane_50": 1.0,
+    "couverture_80_affichee": 85.81,
+    "couverture_50_affichee": 66.82,
     "affiche_80": true,
     "affiche_50": false
    }
@@ -2525,6 +2577,8 @@
     "couverture_50": 50.07,
     "largeur_mediane_80": 2.05,
     "largeur_mediane_50": 1.04,
+    "couverture_80_affichee": 82.28,
+    "couverture_50_affichee": 47.53,
     "affiche_80": true,
     "affiche_50": true
    },
@@ -2617,6 +2671,8 @@
     "couverture_50": 50.3,
     "largeur_mediane_80": 2.98,
     "largeur_mediane_50": 1.92,
+    "couverture_80_affichee": 82.38,
+    "couverture_50_affichee": 49.32,
     "affiche_80": true,
     "affiche_50": true
    }
@@ -2712,6 +2768,8 @@
     "couverture_50": 62.25,
     "largeur_mediane_80": 0.05,
     "largeur_mediane_50": 0.02,
+    "couverture_80_affichee": 90.17,
+    "couverture_50_affichee": 66.83,
     "affiche_80": true,
     "affiche_50": false
    },
@@ -2804,6 +2862,8 @@
     "couverture_50": 70.38,
     "largeur_mediane_80": 0.95,
     "largeur_mediane_50": 0.01,
+    "couverture_80_affichee": 89.29,
+    "couverture_50_affichee": 77.27,
     "affiche_80": true,
     "affiche_50": false
    }
@@ -2899,6 +2959,8 @@
     "couverture_50": 50.99,
     "largeur_mediane_80": 3.08,
     "largeur_mediane_50": 1.97,
+    "couverture_80_affichee": 79.86,
+    "couverture_50_affichee": 53.52,
     "affiche_80": true,
     "affiche_50": true
    },
@@ -2991,6 +3053,8 @@
     "couverture_50": 49.46,
     "largeur_mediane_80": 3.13,
     "largeur_mediane_50": 1.97,
+    "couverture_80_affichee": 78.71,
+    "couverture_50_affichee": 47.09,
     "affiche_80": true,
     "affiche_50": true
    }
@@ -3086,6 +3150,8 @@
     "couverture_50": 51.05,
     "largeur_mediane_80": 3.9,
     "largeur_mediane_50": 1.99,
+    "couverture_80_affichee": 80.15,
+    "couverture_50_affichee": 51.38,
     "affiche_80": true,
     "affiche_50": true
    },
@@ -3178,6 +3244,8 @@
     "couverture_50": 49.57,
     "largeur_mediane_80": 3.96,
     "largeur_mediane_50": 2.0,
+    "couverture_80_affichee": 79.26,
+    "couverture_50_affichee": 49.9,
     "affiche_80": true,
     "affiche_50": true
    }
@@ -3273,6 +3341,8 @@
     "couverture_50": 50.74,
     "largeur_mediane_80": 18.57,
     "largeur_mediane_50": 10.39,
+    "couverture_80_affichee": 80.27,
+    "couverture_50_affichee": 50.76,
     "affiche_80": true,
     "affiche_50": true
    },
@@ -3365,6 +3435,8 @@
     "couverture_50": 49.93,
     "largeur_mediane_80": 19.33,
     "largeur_mediane_50": 10.54,
+    "couverture_80_affichee": 79.66,
+    "couverture_50_affichee": 49.85,
     "affiche_80": true,
     "affiche_50": true
    }
