@@ -26,3 +26,32 @@ def test_budget_et_europeen():
     assert not S.europeen({'tournament': {'name': 'ACB'}})
     w = (R / '.github/workflows/basket_sonde_compositions.yml').read_text(encoding='utf-8')
     assert 'secrets.RAPIDAPI_KEY' in w and 'contents: read' in w
+
+
+def test_repli_par_competitions_759(monkeypatch):
+    import json as js
+    appels = []
+
+    def faux(url, headers=None, pause=0.6):
+        appels.append(url)
+        if '/matches/' in url and '/tournament/' not in url:
+            return 204, ''
+        if url.endswith('/tournament/138/seasons'):
+            return 200, js.dumps({'seasons': [{'id': 77, 'year': '26/27', 'name': 'Euroleague 26/27'}]})
+        ev = lambda i, st: {'id': i, 'status': {'type': st}, 'tournament': {'name': 'Euroleague'}, 'homeTeam': {'name': 'A'},
+                            'awayTeam': {'name': 'B'}, 'startTimestamp': 1}
+        if url.endswith('/season/77/matches/next/0'):
+            return 200, js.dumps({'events': [ev(5, 'notstarted')]})
+        if url.endswith('/season/77/matches/last/0'):
+            return 200, js.dumps({'events': [ev(3, 'finished'), ev(4, 'finished')]})
+        if url.endswith('/lineups'):
+            return 200, js.dumps({'confirmed': False, 'home': {'players': [{'player': {'name': 'x'}}], 'missingPlayers': [{'player': {'name': 'y'}, 'reason': 1}]}, 'away': {}})
+        return 200, '{}'
+    monkeypatch.setattr(S, 'get', faux)
+    monkeypatch.setenv('RAPIDAPI_KEY', 'essai')
+    J = []
+    out = S.sonde_rapid(J)
+    assert sum('/matches/' in u and '/tournament/' not in u for u in appels) == 2          # deux jours vides puis repli
+    assert any(u.endswith('/match/5/lineups') for u in appels) and any(u.endswith('/match/4/lineups') for u in appels)
+    assert out['a_venir_lineups']['home']['absents'][0]['nom'] == 'y'
+    assert out['requetes'] <= S.BUDGET_RAPID and not any('141' in u for u in appels)
