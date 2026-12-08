@@ -3012,6 +3012,20 @@
    "paquet": 777,
    "quoi": "BASKET : PAGES GOOGLE EN ANGLAIS (paquet 777, Lucas : « fais les pages en anglais »). Chaque page des matchs, équipes, joueurs, compétitions et index existe aussi sous /en/basket/… (titres du type « Real Madrid: EuroLeague 2026-27 predictions and results »), dates et nombres à l'anglaise, adresse officielle propre à chaque langue, hreflang croisés FR/EN, fil d'Ariane et données structurées en anglais, lien English/Français en haut de page, mention jeu responsable anglaise du tennis. 2 180 pages (1 090 par langue) générées en moins d'une seconde, seules celles qui changent repartent au coffre et à IndexNow ; plan du site avec les deux langues ; le worker sert /en/basket/… et /en/basket renvoie vers /basket?lang=en.",
    "garde_fou": "Aucun %, favori ni score attendu d'un match à venir dans une page publique, dans les deux langues."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 778,
+   "quoi": "NBA : RAPPORT OFFICIEL DES BLESSURES (paquet 778, Lucas : « oui »). basket/nba/blessures_nba.py, à chaque passage de « Basket - collecte NBA » : (1) le dernier rapport du jour (PDF officiel de la NBA, lu ligne par ligne : match, équipe, joueur, Out / Doubtful / Questionable / Probable / Available, raison — blessure, repos, G League…), un instantané par passage, pour savoir avant le match qui sera absent ; (2) l'historique depuis 2021-22 : pour chaque jour de match déjà collecté, un rapport de fin d'après-midi (heure de New York), pour que l'étude NBA mesure ce que valent les absents annoncés. Texte brut gardé (compressé) pour pouvoir relire. Données dans basket/nba/blessures. Une erreur ici ne bloque jamais la collecte des feuilles.",
+   "garde_fou": "Aucun modèle NBA tant que l'historique n'est pas complet et contrôlé ; aucune cote."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 779,
+   "quoi": "SITE : « 💬 DEMANDER » SUR LES MATCHS DE TENNIS (paquet 779, Lucas : « un Demande à l'algo sous le même format sur les matchs de tennis » ; « quand on sélectionne le bouton de choix, par exemple 20 points, que ça soit entouré »). Chaque match de tennis à venir de la liste porte, comme au basket, un bouton « 💬 Demander » qui ouvre sa fiche directement sur « Demande à l'algo », la question sous le doigt. La question rapide choisie (Durée, Aces… au tennis ; 20 points ?, 8 rebonds ?… au basket) reste entourée tant qu'on ne change pas de question.",
+   "garde_fou": "Aucun changement de l'algo."
   }
  ]
 }

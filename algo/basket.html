@@ -60,6 +60,7 @@ input[type=search]{flex:1;min-width:180px;padding:10px 12px;border-radius:12px;b
 .puces{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}.puces::-webkit-scrollbar{display:none}
 .puce{flex:none;border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:6px 12px;font-weight:600;font-size:.85rem;cursor:pointer;white-space:nowrap}
 .puce[aria-pressed="true"]{background:var(--ball);border-color:var(--ball);color:#141225}
+.puce.choisie{box-shadow:inset 0 0 0 2px var(--ink)}   /* 779 : la question rapide choisie, bien visible */
 .jour{color:var(--dim);font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:16px 2px 6px}
 .carte{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px}
 html[data-theme="light"] .carte{box-shadow:0 6px 22px rgba(40,20,120,.07)}
@@ -520,7 +521,7 @@ function blocDemande(m) {
   const top = k2 => tous.filter(([x]) => !x.incertain).sort((a, b) => b[0].s[k2][0] - a[0].s[k2][0]).slice(0, 3).map(([x, cc]) => `<span class="${cc === 'dom' ? '' : ''}">${esc(nomJ(x.nom))} ${dec(x.s[k2][0])}</span>`).join(' · ');
   return `<div class="carte dm">
     <div class="rep" style="margin:0 0 6px"><small>${tx('Qui gagne ?', 'Who wins?')}</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(titre(fav.nom))}</b> ${tx('à', 'at')} <b style="color:var(--ball)">${dec(Math.max(p, 100 - p), 0)} %</b> <small>· ${CJ} ${cj(Math.max(p, 100 - p))}</small></p><small>${tx('Score attendu', 'Expected score')} ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</small></div>
-    <div class="puces" style="margin-top:10px">${rapides.map(([k2, n, l]) => `<button type="button" class="puce" data-dq="${k2}:${n}">${l}</button>`).join('')}</div>
+    <div class="puces" style="margin-top:10px">${rapides.map(([k2, n, l]) => `<button type="button" class="puce${E.ds === k2 && E.dn === n ? ' choisie' : ''}" data-dq="${k2}:${n}" aria-pressed="${E.ds === k2 && E.dn === n}">${l}</button>`).join('')}</div>
     <label for="dj">${tx('Joueur', 'Player')}</label><select id="dj">${['dom', 'ext'].map(cc => `<optgroup label="${esc(titre(m[cc].nom))}">${(m.joueurs[cc] || []).map(x => `<option value="${esc(x.id)}"${x.id === E.dj ? ' selected' : ''}>${esc(nomJ(x.nom))}${x.incertain ? ' ⚠️' : ''}</option>`).join('')}</optgroup>`).join('')}</select>
     <div class="l2"><div><label for="ds">${tx('Statistique', 'Statistic')}</label><select id="ds">${D.stats.map(x => `<option value="${x.cle}"${x.cle === k ? ' selected' : ''}>${esc(libX(x))}${(D.questions || {})[x.cle] || (D.questions2 || {})[x.cle] ? ' · %' : ''}</option>`).join('')}</select></div>
       <div><label for="dn">${tx('Au moins', 'At least')}</label><input id="dn" type="number" inputmode="numeric" step="1" value="${Q ? E.dn : ''}" ${Q ? '' : 'disabled placeholder="—"'}></div></div>
