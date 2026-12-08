@@ -21,7 +21,7 @@ import r2_io  # noqa: E402
 import r2_parts  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
-TODAY = dt.datetime.now(dt.timezone.utc).date()
+TODAY = dt.datetime.now(dt.timezone.utc).date()   # 756 : les vérifications reçoivent ce jour (le test échouait au passage de minuit UTC)
 D0, D1 = TODAY.isoformat(), (TODAY - dt.timedelta(days=1)).isoformat()
 
 
@@ -235,16 +235,16 @@ class VerifyTests(Base):
         Path("parts", f"pm_ticks_{D1}.jsonl.gz").write_bytes(gz("a"))
         Path("parts", f"pm_ticks_{D0}.jsonl.gz").write_bytes(gz("b"))
         r2_parts.cmd_push(["pm"])
-        self.assertEqual(r2_parts.cmd_verify(["pm"], report_path="r.json"), 0)
+        self.assertEqual(r2_parts.cmd_verify(["pm"], report_path="r.json", today=D0), 0)
         rep = json.load(open("r.json"))
         self.assertEqual(rep["identiques"], 2)
         # Jour en cours qui avance : pas bloquant.
         with open(Path("parts", f"pm_ticks_{D0}.jsonl.gz"), "ab") as f:
             f.write(gz("c"))
-        self.assertEqual(r2_parts.cmd_verify(["pm"]), 0)
+        self.assertEqual(r2_parts.cmd_verify(["pm"], today=D0), 0)
         # Jour clos différent : bloquant.
         Path("parts", f"pm_ticks_{D1}.jsonl.gz").write_bytes(gz("z"))
-        self.assertEqual(r2_parts.cmd_verify(["pm"]), 1)
+        self.assertEqual(r2_parts.cmd_verify(["pm"], today=D0), 1)
 
 
     def test_closed_day_r2_with_lost_git_run_is_ok_but_not_duplicates(self):
@@ -261,14 +261,14 @@ class VerifyTests(Base):
             self.fake.put_raw(key, data)
             r2_io.save_manifest(r2, "kx", {name: r2_io.entry_for("kx", name, data, r2.get_with_etag(key)[1], n)})
         poser(gz("t0") + gz("a1") + gz("b1"), 3)            # ticks du run perdu au milieu
-        self.assertEqual(r2_parts.cmd_verify(["kx"], report_path="v.json"), 0)
+        self.assertEqual(r2_parts.cmd_verify(["kx"], report_path="v.json", today=D0), 0)
         row = json.load(open("v.json"))["lignes"][0]
         self.assertEqual((row["statut"], row["seules_dans_r2"], row["doublons_r2"], row["seules_dans_git"]),
                          ("r2_complet", 1, 0, 0))
         poser(gz("t0") + gz("a1") + gz("b1") + gz("b1"), 4)  # doublon (bug du 22/10) : bloquant
-        self.assertEqual(r2_parts.cmd_verify(["kx"]), 1)
+        self.assertEqual(r2_parts.cmd_verify(["kx"], today=D0), 1)
         poser(gz("t0") + gz("a1"), 2)                        # ligne git absente de R2 : bloquant
-        self.assertEqual(r2_parts.cmd_verify(["kx"]), 1)
+        self.assertEqual(r2_parts.cmd_verify(["kx"], today=D0), 1)
 
 
 class ArchiveAndRestoreTests(Base):
@@ -387,7 +387,7 @@ class DivergenceRepairTests(Base):
         r2 = r2_io.client()
         etag = r2.get_with_etag(key)[1]
         r2_io.save_manifest(r2, "kx", {name: r2_io.entry_for("kx", name, bloated, etag, 6)})
-        self.assertEqual(r2_parts.cmd_verify(["kx"]), 1)
+        self.assertEqual(r2_parts.cmd_verify(["kx"], today=D0), 1)
         self.fake.calls.clear()
         self.assertEqual(r2_parts.cmd_repair(["kx"], report_path="rep.json"), 0)   # diagnostic
         self.assertEqual(self.fake.count("PUT"), 0)
@@ -397,7 +397,7 @@ class DivergenceRepairTests(Base):
         self.assertEqual(r2_parts.cmd_repair(["kx"], apply=True), 0)
         self.assertEqual(sorted(gzip.decompress(path.read_bytes()).split()), [b"a1", b"b1", b"t0"])
         self.assertEqual(self.fake.raw(key), path.read_bytes())
-        self.assertEqual(r2_parts.cmd_verify(["kx"]), 0)
+        self.assertEqual(r2_parts.cmd_verify(["kx"], today=D0), 0)
         self.assertTrue(gzip.decompress(path.read_bytes()).startswith(b"t0\nb1\n"))  # git d'abord
 
 
