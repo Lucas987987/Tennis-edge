@@ -56,7 +56,7 @@ def test_publication_et_route():
 def test_place_sur_le_site():
     i = lire('algo', 'index.html')
     assert 'class="mascotte mas-hero" src="/mascotte/hero.svg"' in i
-    assert i.count('class="hc-mas"') == 3 and '<span class="hc-ico"' not in i   # 568 : + la carte des jeux
+    assert i.count('class="hc-mas"') == 2 and '<span class="hc-ico"' not in i   # 568 : + la carte des jeux ; 789 : retirée
     a = lire('algo', 'arena.html')
     assert 'id="mas" src="/mascotte/hero.svg"' in a and 'class="banniere"' in a
     assert a.count("kicker:'Algo contre toi'") == 1 and a.count("kicker:'Algo vs you'") == 1

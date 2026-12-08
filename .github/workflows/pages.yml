@@ -334,8 +334,7 @@ jobs:
           cp algo/basket.html _site/algo/ || echo "❌ MANQUANT : algo/basket.html"   # 752 : basket (privé)
           cp algo/recherche.html _site/algo/ || echo "❌ MANQUANT : algo/recherche.html"   # 549 : recherche de joueur
           cp algo/arena.html _site/algo/ || echo "❌ MANQUANT : algo/arena.html"   # 556 : Arena « Défie l'algo »
-          # 29/11/2026 (paquet 568) : les jeux d'Algo (Plus ou moins, Algo Smash)
-          cp algo/jeux.html algo/plus-ou-moins.html algo/algo-smash.html _site/algo/ || echo "❌ MANQUANT : les pages des jeux"
+          # 29/11/2026 (paquet 568) : les jeux d'Algo — retirés le 08/12/2026 (paquet 789, Lucas)
           # 03/12/2026 (paquet 657) : les tops de la saison (page + données du workflow « Tops de la saison », descriptif)
           cp algo/top.html _site/algo/ || echo "❌ MANQUANT : algo/top.html"
           # 06/12/2026 (paquet 735) : images de la vidéo « Comment utiliser le site » (accueil et « Comment ça marche »)
@@ -353,8 +352,6 @@ jobs:
           python3 scripts/pages_seo.py . _site/algo || echo "::warning::pages des matchs et des joueurs non construites"
           # 26/11/2026 (paquet 487) : profil de la saison des joueurs du site (descriptif, ne change pas le %)
           if [ -f algo/donnees.json ]; then python3 scripts/profils_saison.py algo/donnees.json _site/algo/profils_saison.json . || echo "::warning::profils de la saison non construits"; fi
-          # 568 : les joueurs du jeu « Plus ou moins » (top 150 ATP et WTA, statistiques de la saison, descriptif)
-          python3 scripts/jeu_stats.py _site/algo/jeu_stats.json . || echo "::warning::jeu Plus ou moins sans joueurs"
           # 23/11/2026 (paquet 391) : appli installable (manifeste, service worker, icônes) et page découpée (script et
           # style dans des fichiers à empreinte, gardés un an par le navigateur). Échec : la page reste d'un seul tenant.
           cp algo/manifest.webmanifest algo/sw.js algo/badge-96.png algo/icone-192.png algo/icone-512.png algo/icone-maskable-512.png algo/apple-touch-icon.png _site/algo/

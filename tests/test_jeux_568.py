@@ -51,12 +51,14 @@ def test_joueurs_du_jeu(tmp_path):
 
 
 def test_publication_et_routes():
+    # 789 (Lucas : « on va enlever les jeux de l'algo ») : plus publiés ; adresses → accueil (301), API → 410
     p = lire('.github', 'workflows', 'pages.yml')
-    assert 'scripts/jeu_stats.py\n' in p and 'python3 scripts/jeu_stats.py _site/algo/jeu_stats.json .' in p
-    assert 'cp algo/jeux.html algo/plus-ou-moins.html algo/algo-smash.html _site/algo/' in p
+    assert 'scripts/jeu_stats.py\n' in p                                   # gardé : pages_seo s'en sert (joueurs à suivre)
+    assert 'python3 scripts/jeu_stats.py _site/algo/jeu_stats.json .' not in p
+    assert 'cp algo/jeux.html algo/plus-ou-moins.html algo/algo-smash.html _site/algo/' not in p
     w = lire('workers', 'algo', 'worker.js')
-    assert "'/plus-ou-moins': 'plus-ou-moins.html'" in w and "'/algo-smash': 'algo-smash.html'" in w and "'/jeu_stats.json': 'jeu_stats.json'" in w
-    assert "if (url.pathname.startsWith('/jeux/api/')) return apiJeux(req, env, url);" in w
+    assert "'/plus-ou-moins': 'plus-ou-moins.html'" not in w and "'/jeux': 'jeux.html'" not in w and 'apiJeux' not in w
+    assert "if (JEUX_RETIRES.has(url.pathname) || url.pathname.startsWith('/jeux/api/')) return jeuxRetires(url);" in w
     assert "'jeux', 'jeu_pom', 'jeu_smash', 'jeu_partage'" in lire('workers', 'algo', 'ventes.js')
 
 
@@ -73,8 +75,8 @@ def test_pages_des_jeux():
     assert "body:JSON.stringify({jeu:'smash',score:n})" in sm and "navigator.vibrate" in sm and "visibilitychange" in sm
     assert 'function top(' not in hub                              # window.top ne se remplace pas
     i = lire('algo', 'index.html')
-    assert 'class="hero-carte hc-jeux" href="/jeux"' in i and i.count('hc_jeux_t:') == 2
-    assert 'id="l-jeux"' in lire('algo', 'arena.html')
+    assert 'class="hero-carte hc-jeux"' not in i and 'href="/jeux"' not in i          # 789 : retirés de l'accueil
+    assert 'id="l-jeux"' not in lire('algo', 'arena.html')
 
 
 def test_script_python_311():

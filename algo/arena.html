@@ -85,7 +85,7 @@ footer{color:var(--dim);font-size:.8rem;margin-top:28px}a{color:var(--lien)}
 <h2 id="h-rec"></h2>
 <div class="panel" id="recents"></div>
 <details class="panel" id="reglement"><summary id="h-regl"></summary><div id="regl"></div></details>
-<footer><p id="pied"></p><p><a href="/" id="l-site"></a> · <a href="/jeux" id="l-jeux">🎮 Les jeux d'Algo</a> · <a href="/#mentions" id="l-mentions"></a></p></footer>
+<footer><p id="pied"></p><p><a href="/" id="l-site"></a> · <a href="/#mentions" id="l-mentions"></a></p></footer>
 </div>
 <script>
 (function(){
@@ -218,7 +218,7 @@ function pc(p){return r100(p);}
 // 557 : la flamme, à partir de SERIE_MIN bons choix de suite
 // 573 : les badges (calculés par le serveur), à côté du pseudo ; « Tes badges » : gagnés en couleur, les autres grisés
 function badgesTxt(b){var B=T[lang].badges;return (b||[]).filter(function(k){return B[k];}).map(function(k){return ' <span title="'+esc(B[k][1])+'" aria-label="'+esc(B[k][1])+'">'+B[k][0]+'</span>';}).join('');}
-function mesBadges(b){var B=T[lang].badges,ok=b||[];return '<div class="bdg"><p class="note" style="margin:10px 0 4px"><b>'+esc(T[lang].badges_t)+'</b></p>'+Object.keys(B).map(function(k){var on=ok.indexOf(k)>=0;
+function mesBadges(b){var B=T[lang].badges,ok=b||[];return '<div class="bdg"><p class="note" style="margin:10px 0 4px"><b>'+esc(T[lang].badges_t)+'</b></p>'+Object.keys(B).filter(function(k){return (k!=='pom20'&&k!=='smash100')||ok.indexOf(k)>=0;}).map(function(k){var on=ok.indexOf(k)>=0;   /* 789 : badges des jeux retirés, gardés s'ils sont gagnés */
   return '<span class="bdg-i'+(on?' on':'')+'" title="'+esc(on?B[k][1]:B[k][2])+'">'+B[k][0]+' <small>'+esc(B[k][1])+'</small></span>';}).join('')+'</div>';}
 function flamme(n){var m=(E&&E.classement&&E.classement.serie_min)||3;return n>=m?' <span title="'+esc(T[lang].flamme(n))+'" aria-label="'+esc(T[lang].flamme(n))+'">🔥'+n+'</span>':'';}
 function heure(d){var x=new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(d)?d:d+'Z');return isNaN(x)?'':x.toLocaleTimeString(lang==='fr'?'fr-FR':'en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'});}
@@ -231,7 +231,7 @@ function textes(){var L=T[lang];document.documentElement.lang=lang;document.titl
   $('titre').textContent=L.titre;$('kicker').textContent=L.kicker;$('intro').textContent=L.intro;$('h-rec').textContent=L.recents;$('h-regl').textContent=L.regl;$('pied').textContent=L.pied;
   $('regl').innerHTML='<ol>'+L.reglement.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol>';$('l-site').textContent=L.site;$('l-mentions').textContent=L.mentions;
   $('b-lang').textContent=lang==='fr'?'EN':'FR';$('b-ret').textContent=L.retour;$('b-ret').setAttribute('href',lang==='fr'?'/':'/?lang=en');$('l-acc').setAttribute('href',lang==='fr'?'/':'/?lang=en');$('l-site').setAttribute('href',lang==='fr'?'/':'/?lang=en');
-  $('l-jeux').textContent=lang==='fr'?"🎮 Les jeux d'Algo":"🎮 Algo's games";$('l-jeux').setAttribute('href',lang==='fr'?'/jeux':'/en/jeux');}   // 568
+  }   // 568 ; 789 : jeux retirés
 function rendMoi(){var L=T[lang],M=E.moi,z=$('moi');
   if(!M){z.innerHTML='<p style="margin:0 0 10px">'+esc(L.compte)+'</p><a class="btn go" href="/?compte=inscription'+(lang==='en'?'&lang=en':'')+'">'+esc(L.creer)+'</a> <a class="btn" href="/?compte=connexion'+(lang==='en'?'&lang=en':'')+'">'+esc(L.cx)+'</a>';return;}
   if(!M.verifie){z.innerHTML='<p style="margin:0">'+esc(L.verif)+'</p>';return;}
