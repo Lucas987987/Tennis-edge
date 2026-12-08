@@ -3154,6 +3154,18 @@
     "tests/test_basket_fourchettes_787.py",
     "tests/test_basket_branchement_788.py"
    ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
+   "paquet": 792,
+   "quoi": "BASKET : FICHE CLUB, ENJEU AU CLASSEMENT, REPÈRES SUR LES PAGES GOOGLE (paquet 792, Lucas : « fais tout »). 1) Fiche club sur la page basket (depuis le classement et l'onglet Équipes d'un match) : gros, moyen ou petit club (bilan des 5 saisons précédentes, règle 784), rang, bilan, à domicile et à l'extérieur, points marqués et encaissés, prochain match, 5 derniers matchs, joueurs clés (évaluation moyenne, avec leur profil). 2) « Bon à savoir » : enjeu au classement de chaque équipe pour les matchs à venir (règle 749/784 : rang le meilleur et le pire encore possibles ; « déjà assuré de sa place », « déjà éliminé », « match à élimination »), avec les minutes du cinq de départ observées dans ces cas (étude 784 : environ −2 minutes au total quand l'enjeu est fixé, +4 en match à élimination). Seulement quand le format de qualification est connu à coup sûr (EuroLeague ; EuroCup en groupes de 10) ; le calendrier publié ne contenant que les matchs joués, les matchs restants sont comptés en aller-retour (2 × (n − 1)). 3) Pages Google des joueurs : « Ses repères sur les 10 derniers matchs » (points, rebonds, passes : les 10 valeurs, « au moins N », régularité, tendance), et une phrase dans la description (« Au moins 15 points dans 8 de ses 10 derniers matchs »). Tout est descriptif : aucun % de l'algo ne change.",
+   "fichiers": [
+    "algo/basket.html",
+    "basket/previsions.py",
+    "basket/pages_basket.py",
+    "tests/test_basket_club_791.py"
+   ]
   }
  ]
 }

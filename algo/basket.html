@@ -84,7 +84,8 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .m .pied{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--dim)}
 .ok{color:var(--ok)}.ko{color:var(--ko)}
 .vide{color:var(--dim);text-align:center;padding:34px 10px}
-.rps{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.rp{text-align:center;padding:6px 0;font-size:.92rem;min-width:0;border-radius:9px;border:1px solid var(--line2);font-family:var(--cond);font-weight:700;font-variant-numeric:tabular-nums}.rp.atteint{background:var(--ball);border-color:var(--ball);color:#141225}
+.rps{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.rp{text-align:center;padding:6px 0;font-size:.92rem;min-width:0;border-radius:9px;border:1px solid var(--line2);font-family:var(--cond);font-weight:700;font-variant-numeric:tabular-nums}.lien-club{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;cursor:pointer;text-align:left}   /* 791 */
+.rp.atteint{background:var(--ball);border-color:var(--ball);color:#141225}
 .profil{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--p1);color:var(--p1)}   /* 785 */
 .tuto{display:flex;align-items:center;gap:12px;width:100%;margin:2px 0 14px;padding:8px 14px 8px 8px;border:1px solid var(--line2);border-radius:14px;background:var(--panel);color:inherit;font:inherit;text-align:left;cursor:pointer}
 .tuto .tuto-b{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-size:1.6rem;background:linear-gradient(135deg,#F2762E,#C4471A);flex:none}
@@ -341,6 +342,16 @@ function bonASavoir(m, d) {
     `Match expected to be close (under 3 points): ${X.serre_moins_de_3[1]}% of these matches ended within 5 points, ${dec(X.serre_moins_de_3[3])}% went to overtime.`));
   if (e != null && e >= 10 && X.desequilibre_10_et_plus) L.push(tx(`Match annoncé déséquilibré (10 points d'écart attendus ou plus) : ${X.desequilibre_10_et_plus[2]} % de ces matchs ont fini à 16 points ou plus. Dans ce cas, les titulaires jouent moins et le banc plus.`,
     `Match expected to be one-sided (10+ points): ${X.desequilibre_10_et_plus[2]}% of these matches ended with a 16+ point margin. Then starters play less and the bench more.`));
+  const EJ = R.enjeu, en = m.enjeu;   // 791 : enjeu au classement (étude 784, descriptif)
+  if (EJ && en) {
+    if (en[0] === 'ko' || en[1] === 'ko') L.push(tx(`Match à élimination : dans ces matchs, le cinq de départ joue en moyenne environ ${dec(Math.abs(EJ.ko), 0)} minutes de plus au total que d'habitude.`,
+      `Knockout match: in these matches, the starting five plays about ${dec(Math.abs(EJ.ko), 0)} more minutes in total than usual on average.`));
+    ['dom', 'ext'].forEach((c, i) => { const v = en[i];
+      if (v === 'qualifie') L.push(tx(`${esc(titre(m[c].nom))} est déjà assuré de sa place pour la suite : dans ce cas, le cinq de départ joue en moyenne environ ${dec(Math.abs(EJ.qualifie), 0)} minutes de moins au total (rotation élargie).`,
+        `${esc(titre(m[c].nom))} has already secured its place: in that case, the starting five plays about ${dec(Math.abs(EJ.qualifie), 0)} fewer minutes in total on average (wider rotation).`));
+      if (v === 'elimine') L.push(tx(`${esc(titre(m[c].nom))} est déjà éliminé : dans ce cas, le cinq de départ joue en moyenne environ ${dec(Math.abs(EJ.elimine), 0)} minutes de moins au total.`,
+        `${esc(titre(m[c].nom))} is already eliminated: in that case, the starting five plays about ${dec(Math.abs(EJ.elimine), 0)} fewer minutes in total on average.`)); });
+  }
   const G = R.gros_ecart;
   if (d && G && Math.abs(d.a - d.b) >= 18 && (d.q || 0) >= 3) L.push(tx(`Gros écart en cours : quand un match finit à 21 points ou plus, les joueurs clés jouent environ ${Math.round(100 * (1 - G.vainqueur[0]))} à ${Math.round(100 * (1 - G.perdant[0]))} % de minutes en moins que prévu et le banc environ ${Math.round(100 * (G.vainqueur[1] - 1))} % de plus.`,
     `Big margin right now: when a match ends 21+ points apart, key players play about ${Math.round(100 * (1 - G.vainqueur[0]))} to ${Math.round(100 * (1 - G.perdant[0]))}% fewer minutes than expected and the bench about ${Math.round(100 * (G.vainqueur[1] - 1))}% more.`));
@@ -459,7 +470,8 @@ function vueEquipes(m) {
     return `<div class="cmp"><span class="n">${n}</span><b style="color:var(--p1)">${dec(x)}</b><div class="bb"><span><i class="c1" style="width:${100 * x / t}%"></i></span><span><i class="c2" style="width:${100 * y / t}%"></i></span></div><b style="color:var(--p2)">${dec(y)}</b></div>`; };
   const rang = c => { for (const g of (D.classements || {})[m.comp] || []) { const i = g.lignes.findIndex(l => l[0] === m[c].code); if (i >= 0) return tx(`${i + 1}e${g.groupe && g.groupe !== 'Regular Season' ? ' du groupe ' + esc(g.groupe) : ''}`, `${ordEn(i + 1)}${g.groupe && g.groupe !== 'Regular Season' ? ' in group ' + esc(g.groupe) : ''}`); } return '—'; };
   return `<div class="carte">${ligne(tx('Victoires', 'Wins'), a.v, b.v)}${ligne(tx('Défaites', 'Losses'), a.d, b.d)}${ligne(tx('Points marqués par match', 'Points scored per match'), a.pour, b.pour)}${ligne(tx('Points encaissés par match', 'Points conceded per match'), a.contre, b.contre)}${ligne(tx('Écart moyen', 'Average margin'), +(a.pour - a.contre).toFixed(1), +(b.pour - b.contre).toFixed(1))}
-    <p class="leg">${tx('Classement :', 'Standings:')} ${esc(titre(m.dom.nom))} ${rang('dom')} · ${esc(titre(m.ext.nom))} ${rang('ext')}. ${tx('Cette saison', 'This season')}, ${COMP[m.comp]}.</p></div>`;
+    <p class="leg">${tx('Classement :', 'Standings:')} ${esc(titre(m.dom.nom))} ${rang('dom')} · ${esc(titre(m.ext.nom))} ${rang('ext')}. ${tx('Cette saison', 'This season')}, ${COMP[m.comp]}.</p>
+    <div class="puces" style="margin-top:8px">${btnClub(m.comp, m.dom.code, '🏛️ ' + esc(titre(m.dom.nom)) + ' ›').replace('lien-club', 'puce')}${btnClub(m.comp, m.ext.code, '🏛️ ' + esc(titre(m.ext.nom)) + ' ›').replace('lien-club', 'puce')}</div></div>`;
 }
 
 /* ------------------------------------------------------------------ un joueur */
@@ -543,10 +555,38 @@ function vueJoueurs() {
     <div class="puces">${[['', tx('Tous', 'All')], ['E', 'EuroLeague'], ['U', 'EuroCup']].map(([k, l]) => `<button type="button" class="puce" data-c="${k}" aria-pressed="${E.comp === k}">${l}</button>`).join('')}</div>
     <ul class="liste">${L.slice(0, 80).map(([k, j, v]) => `<li data-j="${esc(k)}"><span>${esc(nomJ(j.nom))}<br><small>${esc(titre(j.equipe_nom))} · ${j.jeux.length} ${tx('matchs', 'matches')}${j.profil ? ` · ${esc(libProfil(j.profil))}` : ''}</small></span><b style="font-family:var(--cond);font-size:1.2rem;white-space:nowrap">${dec(v)} <small>PIR</small></b></li>`).join('')}</ul>`;
 }
+/* ------------------------------------------------------------------ 791 : fiche club */
+const nomEq = (comp, c) => titre(((D.equipes || {})[comp + ':' + c] || {}).nom || c);
+const btnClub = (comp, code, txt) => `<button type="button" class="lien-club" data-club="${esc(comp + ':' + code)}">${txt}</button>`;
+function rangClub(comp, code) {
+  for (const g of (D.classements || {})[comp] || []) { const i = g.lignes.findIndex(l => l[0] === code); if (i >= 0) return [i + 1, g.groupe && g.groupe !== 'Regular Season' ? g.groupe : '']; }
+  return null;
+}
+function vueClub() {
+  const [comp, code] = String(E.club || '').split(':'), x = (D.equipes || {})[E.club];
+  if (!x) { E.vue = 'classement'; return vueClassement() + vueBilan(); }
+  const st = (REP(comp).statut || {})[code], rg = rangClub(comp, code), ik = iStat('evaluation');
+  const nomSt = { gros: tx('Gros club', 'Big club'), moyen: tx('Club moyen', 'Mid-sized club'), petit: tx('Petit club', 'Small club') }[st];
+  const tuile = (l, v, s2) => `<div class="tuile"><small>${l}</small><b>${v}</b>${s2 ? `<em>${s2}</em>` : ''}</div>`;
+  const vd = x.vd || [0, 0], ve = x.ve || [0, 0];
+  const tete = `<div class="carte"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-family:var(--cond);font-size:1.5rem">${esc(titre(x.nom))}</b><span class="comp ${comp}">${COMP[comp]}</span></div>
+    ${nomSt ? `<p style="margin:4px 0 2px"><span class="profil">🏛️ ${nomSt}</span> <small style="color:var(--dim)">${tx(`bilan en ${COMP[comp]} sur les 5 saisons précédentes`, `record in the ${COMP[comp]} over the previous 5 seasons`)}</small></p>` : ''}
+    <p class="sub" style="margin:0">${rg ? tx(`${rg[0]}e du classement${rg[1] ? ' (groupe ' + esc(rg[1]) + ')' : ''}`, `${ordEn(rg[0])} in the standings${rg[1] ? ' (group ' + esc(rg[1]) + ')' : ''}`) : ''}</p>
+    <div class="grille" style="margin-top:10px">${tuile(tx('Bilan', 'Record'), `${x.v}–${x.d}`, tx('victoires–défaites', 'wins–losses'))}${tuile(tx('À domicile', 'At home'), `${vd[0]}–${vd[1]}`)}${tuile(tx("À l'extérieur", 'Away'), `${ve[0]}–${ve[1]}`)}
+      ${tuile(tx('Marqués', 'Scored'), dec(x.pour), tx('points par match', 'points per match'))}${tuile(tx('Encaissés', 'Conceded'), dec(x.contre), tx('points par match', 'points per match'))}${tuile(tx('Écart moyen', 'Average margin'), (x.pour - x.contre > 0 ? '+' : '') + dec(x.pour - x.contre))}</div></div>`;
+  const der = (x.der || []).length ? `<div class="carte"><b>${tx('🗓️ Ses 5 derniers matchs', '🗓️ Last 5 matches')}</b><table class="t">${x.der.map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td style="text-align:left">${g[2] === 'D' ? tx('contre', 'vs') : tx('à', 'at')} ${btnClub(comp, g[1], esc(nomEq(comp, g[1])))}</td><td><b class="${g[3] > g[4] ? 'ok' : 'ko'}">${g[3] > g[4] ? tx('V', 'W') : tx('D', 'L')}</b> ${g[3]}–${g[4]}</td></tr>`).join('')}</table></div>` : '';
+  const pro = (D.matchs || []).filter(m => m.comp === comp && m.statut !== 'termine' && (m.dom.code === code || m.ext.code === code)).sort((a, b) => Date.parse(a.debut) - Date.parse(b.debut))[0];
+  const prochain = pro ? `<button type="button" class="carte lm" data-match="${esc(pro.id)}"><span class="h">${esc(jourCourt(jourP(new Date(pro.debut))))}<br>${esc(heureLoc(pro))}</span><span class="e">${tx('Prochain match', 'Next match')}<small>${esc(titre(pro.dom.nom))} – ${esc(titre(pro.ext.nom))}</small></span><span class="f">›</span></button>` : '';
+  const J = Object.entries(D.joueurs || {}).filter(([k, j]) => j.comp === comp && j.equipe === code && j.jeux.length >= 3)
+    .map(([k, j]) => [k, j, moy(j.jeux.map(g => g[3 + ik]))]).sort((a, b) => b[2] - a[2]).slice(0, 8);
+  const joueurs = J.length ? `<div class="carte"><b>${tx('⭐ Ses joueurs clés', '⭐ Key players')}</b><ul class="liste">${J.map(([k, j, v]) => `<li data-j="${esc(k)}"><span>${esc(nomJ(j.nom))}<br><small>${dec(moy(j.jeux.map(g => g[3 + iStat('points')])))} pts · ${dec(moy(j.jeux.map(g => g[3 + iStat('rebonds')])))} ${tx('reb', 'reb')} · ${dec(moy(j.jeux.map(g => g[3 + iStat('passes')])))} ${tx('passes', 'ast')}${j.profil ? ' · ' + esc(libProfil(j.profil)) : ''}</small></span><b style="font-family:var(--cond);font-size:1.1rem;white-space:nowrap">${dec(v)} <small>PIR</small></b></li>`).join('')}</ul></div>` : '';
+  return `<button type="button" class="retour" data-retour="${E.depuisClub || 'classement'}">${tx('‹ Retour', '‹ Back')}</button>${tete}${prochain}${der}${joueurs}
+    <p class="leg">${tx('Saison en cours, données officielles. Le statut du club vient de son bilan des saisons passées : il décrit, il ne change pas le % de l’algo.', 'Current season, official data. The club status comes from its record in past seasons: it describes, it doesn’t change the algo’s %.')}</p>`;
+}
 function vueClassement() {
   const C = D.classements || {}, noms = (comp, c) => titre(((D.equipes || {})[comp + ':' + c] || {}).nom || c);
   const bloc = comp => (C[comp] || []).map(g => `<div class="carte"><b>${COMP[comp]}${g.groupe && g.groupe !== 'Regular Season' ? tx(' · groupe ', ' · group ') + esc(g.groupe) : ''}</b>
-    <table class="t"><tr><th>#</th><th style="text-align:left">${tx('Équipe', 'Team')}</th><th>${tx('V', 'W')}</th><th>${tx('D', 'L')}</th><th>${tx('Écart', 'Diff')}</th></tr>${g.lignes.map((l, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${esc(noms(comp, l[0]))}</td><td>${l[1]}</td><td>${l[2]}</td><td>${l[3] > 0 ? '+' : ''}${l[3]}</td></tr>`).join('')}</table></div>`).join('');
+    <table class="t"><tr><th>#</th><th style="text-align:left">${tx('Équipe', 'Team')}</th><th>${tx('V', 'W')}</th><th>${tx('D', 'L')}</th><th>${tx('Écart', 'Diff')}</th></tr>${g.lignes.map((l, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${btnClub(comp, l[0], esc(noms(comp, l[0])))}</td><td>${l[1]}</td><td>${l[2]}</td><td>${l[3] > 0 ? '+' : ''}${l[3]}</td></tr>`).join('')}</table></div>`).join('');
   return `<h2>${tx('Classements', 'Standings')}</h2><p class="sub">${tx('Saison en cours, phase de groupes · victoires, puis écart de points.', 'Current season, group stage · wins, then point difference.')}</p>${bloc('E')}${bloc('U')}`;
 }
 function vueBilan() {
@@ -706,14 +746,14 @@ function brancherDemande() {
 function rend() {
   if (!D) return;
   const v = E.vue;
-  $('#vue').innerHTML = fin(v === 'match' ? vueMatch() : v === 'joueur' ? vueJoueur() : v === 'joueurs' ? vueJoueurs() : v === 'classement' ? vueClassement() + vueBilan() : v === 'demande' ? vueDemande() : vueMatchs());
+  $('#vue').innerHTML = fin(v === 'match' ? vueMatch() : v === 'joueur' ? vueJoueur() : v === 'joueurs' ? vueJoueurs() : v === 'classement' ? vueClassement() + vueBilan() : v === 'club' ? vueClub() : v === 'demande' ? vueDemande() : vueMatchs());
   brancherDemande();
   document.querySelectorAll('.nav-bas [data-v]').forEach(b => b.setAttribute('aria-current', (b.dataset.v === v || (v === 'match' && b.dataset.v === 'matchs') || (v === 'joueur' && b.dataset.v === E.depuis)) ? 'page' : 'false'));
   for (const id of ['q', 'qj', 'qd']) { const c = $('#' + id); if (c) c.oninput = () => { E[id] = c.value; const p = c.selectionStart; rend(); const n = $('#' + id); n.focus(); n.setSelectionRange(p, p); }; }
 }
 function aller(v) { E.vue = v; rend(); scrollTo(0, 0); }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour],[data-dq],[data-dm],[data-dmgo],[data-dmliste],[data-tuto]');
+  const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour],[data-dq],[data-dm],[data-dmgo],[data-dmliste],[data-tuto],[data-club]');
   if (!b) return;
   if (b.dataset.v) { if (b.dataset.v === 'demande') E.dm = null; aller(b.dataset.v); return; }
   if (b.dataset.tuto) { TUTO_OUVERT = true; rend(); return; }   // 781
@@ -726,7 +766,8 @@ document.addEventListener('click', e => {
   if (b.dataset.o) { E.onglet = b.dataset.o; rend(); return; }
   if (b.dataset.dq) { const [k2, n] = b.dataset.dq.split(':'); E.ds = k2; E.dn = Number(n); rend(); return; }
   if (b.dataset.s) { E.stat = b.dataset.s; rend(); return; }
-  if (b.dataset.j) { E.depuis = E.vue === 'match' ? 'match' : 'joueurs'; E.joueur = b.dataset.j; aller('joueur'); return; }
+  if (b.dataset.club) { if (E.vue !== 'club') E.depuisClub = E.vue; E.club = b.dataset.club; aller('club'); return; }   // 791 : fiche club
+  if (b.dataset.j) { E.depuis = E.vue === 'match' || E.vue === 'club' ? E.vue : 'joueurs'; E.joueur = b.dataset.j; aller('joueur'); return; }
   if (b.dataset.retour) { aller(b.dataset.retour); }
 });
 

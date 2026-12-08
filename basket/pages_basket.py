@@ -789,6 +789,53 @@ def page_equipe(x, E, J, L='fr'):
                 fil=[(comp, hub), (x['nom'], f"{B}/equipe/{x['slug']}")])
 
 
+def seuils_reperes(base):
+    """785/791 : mêmes seuils que la fiche joueur du site (pas de 5 au-dessus de 12, de 2 au-dessus de 5, sinon 1)."""
+    pas = 5 if base >= 12 else 2 if base >= 5 else 1
+    t1 = max(pas, int(base // pas) * pas)
+    return [x for x in (t1 - pas, t1, t1 + pas) if x > 0]
+
+
+def reperes(lignes, L='fr'):
+    """791 (Lucas : repères sur les pages Google) : ses 10 derniers matchs, « au moins N dans X des 10 derniers »,
+    régularité et tendance, pour les points, rebonds et passes. Descriptif, comme sur la fiche du site. Rend (html, phrase)."""
+    fr = L == 'fr'
+    if len(lignes) < 5:
+        return '', ''
+    der = [v for _, _, v in lignes[-10:]][::-1]
+    tous = [v for _, _, v in lignes][::-1]
+    blocs, phrase = [], ''
+    for k, nom_fr, nom_en in (('pts', 'points', 'points'), ('reb', 'rebonds', 'rebounds'), ('pd', 'passes', 'assists')):
+        v = [x[k] for x in der]
+        n, m = len(v), sum(v) / len(v)
+        S = seuils_reperes(m)
+        cpt = [(t, sum(1 for x in v if x >= t)) for t in S]
+        sd = (sum((x - m) ** 2 for x in v) / n) ** 0.5
+        cv = sd / m if m > 0.5 else None
+        reg = None if cv is None else (tx(L, 'très régulier', 'very consistent') if cv < 0.25 else tx(L, 'régulier', 'consistent') if cv < 0.4
+                                       else tx(L, 'irrégulier', 'inconsistent') if cv < 0.6 else tx(L, 'très irrégulier', 'very inconsistent'))
+        m5 = sum(x[k] for x in tous[:5]) / min(5, len(tous))
+        avt = [x[k] for x in tous[5:20]]
+        sens = ''
+        if len(avt) >= 3:
+            mA = sum(avt) / len(avt)
+            d = m5 - mA
+            sens = tx(L, 'stable', 'steady') if abs(d) < max(1, 0.12 * abs(mA)) else (tx(L, 'en hausse', 'rising') if d > 0 else tx(L, 'en baisse', 'falling'))
+        nom = nom_fr if fr else nom_en
+        t_ = ', '.join(f"{tx(L, 'au moins', 'at least')} {t} : <b>{c}/{n}</b>" if fr else f"at least {t}: <b>{c}/{n}</b>" for t, c in cpt)
+        vals = ' · '.join(f'{x:.0f}' for x in v)
+        blocs.append(f"<tr><td>{nom.capitalize()}</td><td>{vals}</td><td>{t_}</td><td>{reg or '–'}{(' · ' + sens) if sens else ''}</td></tr>")
+        if k == 'pts' and not phrase:
+            t, c = max(((t, c) for t, c in cpt if c >= 0.7 * n), default=(None, None))
+            if t:
+                phrase = tx(L, f"Au moins {t} points dans {c} de ses {n} derniers matchs.", f"At least {t} points in {c} of his last {n} matches.")
+    html = (f'<div class="panel"><h2>{tx(L, "Ses repères sur les 10 derniers matchs", "Key markers over his last 10 matches")}</h2>'
+            f'<table><tr><th>{tx(L, "Stat", "Stat")}</th><th>{tx(L, "Du plus récent au plus ancien", "Most recent first")}</th>'
+            f'<th>{tx(L, "Au moins", "At least")}</th><th>{tx(L, "Régularité · tendance", "Consistency · trend")}</th></tr>{"".join(blocs)}</table>'
+            f'<p><small>{tx(L, "Repères tirés de ses matchs : ils décrivent, ils ne prédisent pas. Tendance : ses 5 derniers matchs comparés aux 15 d’avant.", "Markers from his matches: they describe, they don’t predict. Trend: his last 5 matches compared with the 15 before.")}</small></p></div>')
+    return html, phrase
+
+
 def page_joueur(j, E, J, L='fr'):
     B = base(L)
     moy = moyennes(j['lignes'])
@@ -832,26 +879,27 @@ def page_joueur(j, E, J, L='fr'):
     prochain = (f'<p>{tx(L, "Prochain match :", "Next match:")} <a href="{B}/match/{suite[0]["id"]}">{e(versus(suite[0], L))}</a> '
                 f'<small>({e(quand_txt(suite[0]["date"], suite[0]["heure"], L))})</small></p>') if suite else ''
     l_eq = lien_equipe(E, j['equipe'][0], j['equipe'][1], L=L)
+    rep, phrase = reperes(j['lignes'], L)                        # 791
     if fr:
         corps = f"""<h1>{e(j['nom'])} : statistiques {comp} {sa}</h1>
 <p class="sub">{l_eq} · {e(comp)} · saison {sa}</p>
 <div class="panel"><h2>Moyennes réelles par match</h2>{kpi}{detail}</div>
-<div class="panel"><h2>Ses matchs</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Passes</th><th>Éval</th></tr>{lignes}</table></div>
+{rep}<div class="panel"><h2>Ses matchs</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Passes</th><th>Éval</th></tr>{lignes}</table></div>
 <div class="panel">{prochain}<p>Avant chaque match de {e(nom_eq)} :</p>{bloc_appel()}</div>
 <p>{l_eq} · <a href="{B}/joueurs">Tous les joueurs</a></p>"""
         titre = f"{j['nom']} : statistiques {comp} {sa}"
         desc = (f"{j['nom']} ({nom_eq}, {comp} {sa}) : {nb(moy['pts'])} points, {nb(moy['reb'])} rebonds et {nb(moy['pd'])} passes "
-                f"décisives de moyenne en {pluriel(moy['n'], 'match')}. Ses statistiques match par match.")
+                f"décisives de moyenne en {pluriel(moy['n'], 'match')}. " + (phrase + ' ' if phrase else '') + "Ses statistiques match par match.")
     else:
         corps = f"""<h1>{e(j['nom'])}: {comp} {sa} stats</h1>
 <p class="sub">{l_eq} · {e(comp)} · {sa} season</p>
 <div class="panel"><h2>Real averages per match</h2>{kpi}{detail}</div>
-<div class="panel"><h2>His matches</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>PIR</th></tr>{lignes}</table></div>
+{rep}<div class="panel"><h2>His matches</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>PIR</th></tr>{lignes}</table></div>
 <div class="panel">{prochain}<p>Before each {e(nom_eq)} match:</p>{bloc_appel(L=L)}</div>
 <p>{l_eq} · <a href="{B}/joueurs">All players</a></p>"""
         titre = f"{j['nom']}: {comp} {sa} stats"
         desc = (f"{j['nom']} ({nom_eq}, {comp} {sa}): {N(moy['pts'])} points, {N(moy['reb'])} rebounds and {N(moy['pd'])} assists "
-                f"on average in {compte(moy['n'], 'match', 'matches')}. His stats match by match.")
+                f"on average in {compte(moy['n'], 'match', 'matches')}. " + (phrase + ' ' if phrase else '') + "His stats match by match.")
     if len(titre) + len(nom_eq) + 3 <= 65:                        # le club dans le titre s'il tient sans être coupé par Google
         titre += f" ({nom_eq})"
     ld = [{'@context': 'https://schema.org', '@type': 'Person', 'name': j['nom'], 'url': f"{SITE}{B}/joueur/{j['slug']}",
