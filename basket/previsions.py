@@ -248,6 +248,50 @@ def profils_joueurs(M, saison):
         return {}
 
 
+def lignes_qualif(comp, saison, n):
+    """Comme etude_enjeu.lignes_de (749) : les lignes de qualification d'un groupe de n équipes."""
+    if comp == 'E' and n >= 16:
+        return [6, 10] if saison >= 2022 else [8]
+    if comp == 'U' and n == 10:
+        return [2, 6] if saison >= 2023 else [8]
+    return [max(1, n // 2)]
+
+
+def enjeux_venir(matchs, par_g, saison):
+    """791 : pour chaque match à venir, l'enjeu de chaque équipe (règle de l'étude 749/784) : « ko » (match à
+    élimination, hors phase de groupe), « qualifie » ou « elimine » (rang le meilleur et le pire encore possibles
+    déjà du même côté de chaque ligne de qualification), sinon « course ». Les matchs restants d'un groupe de n
+    équipes : 2 × (n − 1) (aller-retour), car le calendrier publié ne contient que les matchs joués. Ajoute
+    bloc['enjeu'] = [dom, ext] seulement si l'une des deux n'est pas « course »."""
+    groupe_de = {}
+    for g, T in par_g.items():
+        for code in T:
+            groupe_de[(g[0][0], code)] = g
+    for b in matchs:
+        if b.get('statut') != 'a_venir':
+            continue
+        out = []
+        for c in ('dom', 'ext'):
+            code = b[c]['code']
+            g = groupe_de.get((b['comp'], code))
+            if g is None or b.get('tour') != g[1]:
+                out.append('ko' if g is not None or b.get('tour') not in ('RS', None, '') else 'course')
+                continue
+            T = par_g[g]
+            n = len(T)
+            if not ((b['comp'] == 'E' and n >= 16) or (b['comp'] == 'U' and n == 10)):
+                out.append('course')                       # format de qualification non connu à coup sûr : rien
+                continue
+            tot = 2 * (n - 1)
+            w, reste = T[code][0], max(0, tot - T[code][0] - T[code][1])
+            meilleur = 1 + sum(1 for o, x in T.items() if o != code and x[0] > w + reste)
+            pire = 1 + sum(1 for o, x in T.items() if o != code and x[0] + max(0, tot - x[0] - x[1]) >= w)
+            L = lignes_qualif(b['comp'], saison, n)
+            out.append('course' if any(meilleur <= l < pire for l in L) else ('elimine' if meilleur > max(L) else 'qualifie'))
+        if any(x != 'course' for x in out):
+            b['enjeu'] = out
+
+
 def statuts_clubs(M, saison):
     """786 : statut des clubs de la saison (règle de l'étude 784, par code de club) : bilan des 5 saisons précédentes,
     victoires en EuroLeague (EuroLeague) ; 2 × EuroLeague + EuroCup (EuroCup) ; tiers du haut = gros, tiers du bas ou
@@ -285,7 +329,11 @@ def reperes_contexte(statuts=None):
             e = d['ensemble_hors_2020-21']['2_ecart_attendu_et_scenario']
             f_ = e['fiabilite_du_pourcentage_selon_ecart_attendu']
             g = e['garbage_time_selon_ecart_final_constate']
+            q = d['ensemble_hors_2020-21']['4_enjeu']
             out[comp] = {
+                'enjeu': {'qualifie': round(q['qualifie_tous_adversaires']['titulaires_minutes_vs_habitude'][0], 1),
+                          'elimine': round(q['elimine_tous_adversaires']['titulaires_minutes_vs_habitude'][0], 1),
+                          'ko': round(q['elimination_club_a_domicile']['titulaires_minutes_vs_habitude'][0], 1)},   # 791
                 'statut': (statuts or {}).get(comp, {}),
                 'ecart': {k: [v['n'], round(v['fini_a_5_points_ou_moins_pct'][0]), round(v['fini_a_16_points_ou_plus_pct'][0]), round(v['prolongation_pct'][0], 1)]
                           for k, v in f_.items()},
@@ -660,13 +708,20 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
         if m['saison'] != saison:
             continue
         for code, pf, pc in ((m['dom'], m['pd'], m['pe']), (m['ext'], m['pe'], m['pd'])):
-            e = equipes.setdefault(f"{m['comp']}:{code}", {'nom': noms_eq.get((m['comp'], code), code), 'v': 0, 'd': 0, 'pour': 0, 'contre': 0, 'n': 0})
+            if m.get('futur'):
+                continue
+            e = equipes.setdefault(f"{m['comp']}:{code}", {'nom': noms_eq.get((m['comp'], code), code), 'v': 0, 'd': 0, 'pour': 0, 'contre': 0, 'n': 0,
+                                                           'vd': [0, 0], 've': [0, 0], 'der': []})
             e['n'] += 1
             e['v' if pf > pc else 'd'] += 1
             e['pour'] += pf
             e['contre'] += pc
+            dom = code == m['dom']                                  # 791 : fiche club (domicile / extérieur, 5 derniers)
+            e['vd' if dom else 've'][0 if pf > pc else 1] += 1
+            e['der'].append([m['date'].isoformat(), m['ext'] if dom else m['dom'], 'D' if dom else 'E', pf, pc])
     for e in equipes.values():
         e['pour'], e['contre'] = arrondi(e['pour'] / e['n']), arrondi(e['contre'] / e['n'])
+        e['der'] = e['der'][-5:][::-1]
     # classements : la dernière phase de groupes de la saison, groupe par groupe
     classements = {}
     if groupes_:
@@ -684,6 +739,7 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
             comp = g[0][0]
             lignes = sorted(([c, v, d, diff] for c, (v, d, diff) in T.items()), key=lambda x: (-x[1], -x[3]))
             classements.setdefault(comp, []).append({'phase': g[1], 'groupe': g[2], 'lignes': lignes})
+        enjeux_venir(matchs, par_g, saison)                # 791 : qualifié / éliminé / match à élimination (descriptif)
     # joueurs de la saison : tous leurs matchs (40 derniers)
     joueurs = {}
     PRO = profils_joueurs(M, saison)                     # 785
