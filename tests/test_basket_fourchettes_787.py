@@ -9,6 +9,14 @@ F = json.loads((R / 'basket/fourchettes_787.json').read_text(encoding='utf-8'))[
 B = (R / 'algo/basket.html').read_text(encoding='utf-8')
 
 
+def test_arrondi_vers_l_interieur_789():
+    import previsions as P
+    assert P.arrondi_haut(0.04) == 0.1 and P.arrondi_bas(2.96) == 2.9 and P.arrondi_haut(1.0) == 1.0 and P.arrondi_bas(3.0) == 3.0
+    assert P.arrondi_haut(-1.25) == -1.2 and P.arrondi_bas(-1.25) == -1.3
+    src = (R / 'basket/previsions.py').read_text(encoding='utf-8')
+    assert 'arrondi_haut(b[0]), arrondi_bas(b[3])' in src
+
+
 def test_regle():
     import fourchettes_787 as F7
     assert F7.APPRENDRE == (2015, 2019) and F7.JUGER == (2021, 2025) and F7.EXCLUE == 2020
@@ -22,7 +30,7 @@ def test_couvertures_jugees():
             y = x[c]
             assert len(y['table']) == 10 and y['n_juge'] >= 1000
             assert y['affiche_80'] == (75 <= y['couverture_80'] <= 85)
-            assert y['affiche_50'] == (45 <= y['couverture_50'] <= 55)
+            assert y['affiche_50'] == (45 <= y['couverture_50_affichee'] <= 55)     # 789 : mesurée telle qu'affichée
             assert y['affiche_80'], (s, c)                    # les 18 passent en « 8 fois sur 10 »
     assert F['points']['E']['affiche_50'] and F['points']['U']['affiche_50']
     assert not F['contres']['U']['affiche_50']                 # petits nombres : pas de « 1 fois sur 2 »
@@ -46,7 +54,7 @@ def test_stats_ligne():
 def test_fiabilite_affichee():
     import previsions as P
     j = P.fiabilite()['joueurs']
-    assert 79 <= j['couverture_min'] <= j['couverture_max'] <= 85
+    assert 78 <= j['couverture_min'] <= j['couverture_max'] <= 91              # 789 : telle qu'affichée (contres : 90 %)
     assert 45 <= j['couverture_50_min'] <= j['couverture_50_max'] <= 55
 
 

@@ -3115,6 +3115,20 @@
   {
    "date": "2026-12-08",
    "statut": "production",
+   "paquet": 788,
+   "quoi": "BASKET : LES VALEURS ATTENDUES DE L'ÉTUDE 783 BRANCHÉES, AVEC LEURS % « AU MOINS N » REFAITS PAR COMPÉTITION (paquet 788, décision de Lucas). basket/calibration_788.py, règle écrite avant : une statistique n'est branchée dans une compétition que si 1) son centre et sa fourchette « 8 fois sur 10 » sont retenus par 783, 2) la table « au moins N » réapprise autour du nouveau centre, pour cette compétition seule (apprise 2015-2020, jugée une fois sur 2021-2026, huis clos 2020-21 à part, critère des études 758/764 : au plus 3 points d'écart par tranche de 10 %), est calibrée, 3) la fourchette telle que la page l'affiche (bornes arrondies) couvre 75-85 %. BRANCHÉ : EuroLeague tirs à 2 tentés (35 905 cas, 213 483 questions, pire écart 1,9 point ; fourchette affichée 82,4 % et 53,6 %) ; EuroCup points (18 926 cas, 228 824 questions, pire écart 1,1 ; 81,1 % et 51,9 %) et tirs à 2 tentés (115 117 questions, pire écart 1,4 ; 82,9 % et 54,2 %). Pour elles la page affiche le nouveau centre (erreur moyenne réduite de 2,5 à 3,0 % selon 783), en vert, sa fourchette « 8 fois sur 10 » et « 1 fois sur 2 », et la Demande à l'algo lit la table de la compétition du match (avant-match et en direct). NON BRANCHÉ en EuroCup, affichage inchangé : lancers réussis (fourchette non retenue par 783) ; lancers tentés (table non calibrée : annoncé 82,7 %, réel 85,7 %) ; tirs à 2 réussis, passes, interceptions (tables calibrées, mais la fourchette telle qu'affichée couvre 85,9 %, 87,3 % et 92,9 % : un bas à 0,04 s'affiche 0,0 et contient les matchs à 0). Constat annexe, non traité : mesurées de la même façon, les fourchettes 787 de ces petits nombres en EuroCup couvrent aussi 85 à 90 %. Sécurité : si le calcul des nouveaux centres échoue ou s'il manque une seule valeur, tout garde l'affichage d'avant (jamais une nouvelle table sur un ancien centre). Temps de calcul : environ 70 s de plus par passage (46 s → 115 s pour construire le fichier ; le travail a 60 minutes).",
+   "fichiers": [
+    "basket/calibration_788.py",
+    "basket/calibration_788.json",
+    "basket/previsions.py",
+    "algo/basket.html",
+    "tests/test_basket_branchement_788.py",
+    "tests/test_basket_precision_783.py"
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
    "paquet": 789,
    "quoi": "SITE : LES JEUX D'ALGO RETIRÉS (paquet 789, Lucas : « on va enlever les jeux de l'algo »). « Plus ou moins ? » et « Algo Smash » ne sont plus publiés : plus de carte sur l'accueil ni de lien dans le menu et le pied de l'Arena ; /jeux, /plus-ou-moins, /algo-smash (et /en/…) renvoient vers l'accueil (301), l'API des jeux répond 410. Les badges des jeux ne s'affichent plus dans l'Arena, sauf pour ceux qui les ont déjà gagnés. scripts/jeu_stats.py reste (les pages des Grands Chelems s'en servent pour les joueurs à suivre).",
    "fichiers": [
@@ -3126,6 +3140,19 @@
     "tests/test_accueil_617.py",
     "tests/test_mascotte_561.py",
     "workers/algo/test_jeux.mjs"
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
+   "paquet": 790,
+   "quoi": "BASKET : FOURCHETTES MESURÉES TELLES QU'AFFICHÉES (paquet 790, suite d'un constat du paquet 788). La page reçoit les bornes au dixième : un bas de 0,04 affiché 0,0 englobait les matchs à 0, et les fourchettes de petits nombres couvraient plus que leur étiquette. Les bornes 787 sont maintenant arrondies vers l'intérieur (bas vers le haut, haut vers le bas), et la couverture est mesurée sur ce qui est affiché, sans rien réapprendre. « 8 fois sur 10 » : 78,7 à 90,2 % selon la statistique et la compétition ; au-dessus de 85 % seulement pour les contres et les interceptions (un intervalle de nombres entiers ne peut pas faire 80 %), gardées car l'ancienne fourchette était pire ; le bilan de la page affiche ces couvertures réelles. « 1 fois sur 2 » : n'est plus affichée que là où la couverture affichée tombe dans 45-55 % (retirée pour les tirs à 3 réussis, les interceptions et les contres dans les deux compétitions, et pour les lancers tentés et les rebonds offensifs en EuroLeague).",
+   "fichiers": [
+    "basket/fourchettes_787.py",
+    "basket/fourchettes_787.json",
+    "basket/previsions.py",
+    "tests/test_basket_fourchettes_787.py",
+    "tests/test_basket_branchement_788.py"
    ]
   }
  ]

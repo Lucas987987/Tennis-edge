@@ -16,10 +16,19 @@ RÈGLE ÉCRITE AVANT (8 décembre 2026)
   par statistique. Sinon la page n'affiche pas cette fourchette pour cette statistique dans cette compétition.
 - Rien ne change dans les % « au moins N » (tables 758/764, déjà vérifiées) ni dans la valeur affichée.
 
+789 (correction, notée sans rien réapprendre) : la page reçoit le centre arrondi au dixième, et un bas de 0,04 affiché
+0,0 englobait les matchs à 0. Les bornes sont maintenant arrondies vers l'intérieur (bas vers le haut, haut vers le bas)
+et la couverture est AUSSI mesurée sur l'objet affiché (couverture_80_affichee, couverture_50_affichee). « 1 fois sur 2 »
+n'est affichée que si cette couverture affichée tombe dans 45-55 %. Pour « 8 fois sur 10 », les petits nombres
+(interceptions, contres) couvrent plus de 85 % une fois affichés (un intervalle de nombres entiers ne peut pas faire
+80 %) : la fourchette reste affichée, car l'ancienne (65 % pour les points) était pire, et le bilan de la page donne la
+couverture réelle affichée, sans l'arrondir à « 80 % ».
+
 Usage : python basket/fourchettes_787.py [dossier brut] [sortie json]
 """
 import datetime as dt
 import json
+import math
 import os
 import sys
 
@@ -58,8 +67,19 @@ def bornes(T, c, negatif=False):
     return v if negatif else [max(0.0, y) for y in v]
 
 
-def couverture(T, c, y, negatif=False):
-    B = np.array([bornes(T, x, negatif) for x in c])
+def haut(x):
+    return math.ceil(round(float(x) * 10, 6)) / 10
+
+
+def bas(x):
+    return math.floor(round(float(x) * 10, 6)) / 10
+
+
+def couverture(T, c, y, negatif=False, affichee=False):
+    if affichee:                                  # 789 : ce que la page montre (centre et bornes au dixième)
+        B = np.array([(lambda b: [haut(b[0]), haut(b[1]), bas(b[2]), bas(b[3])])(bornes(T, round(float(x), 1), negatif)) for x in c])
+    else:
+        B = np.array([bornes(T, x, negatif) for x in c])
     c80 = float(((B[:, 0] <= y) & (y <= B[:, 3])).mean())
     c50 = float(((B[:, 1] <= y) & (y <= B[:, 2])).mean())
     return round(100 * c80, 2), round(100 * c50, 2), round(float(np.median(B[:, 3] - B[:, 0])), 2), round(float(np.median(B[:, 2] - B[:, 1])), 2)
@@ -94,10 +114,12 @@ def main():
             cj, yj = tri(JUGER)
             T = table(ca, ya - ca)
             c80, c50, l80, l50 = couverture(T, cj, yj, neg)
+            a80, a50, _, _ = couverture(T, cj, yj, neg, affichee=True)
             out[s][comp] = {'table': T, 'n_appris': int(len(ca)), 'n_juge': int(len(cj)), 'couverture_80': c80, 'couverture_50': c50,
                             'largeur_mediane_80': l80, 'largeur_mediane_50': l50,
-                            'affiche_80': CIBLE_80[0] <= c80 <= CIBLE_80[1], 'affiche_50': CIBLE_50[0] <= c50 <= CIBLE_50[1]}
-            print(f"{comp} {s:18s} {out[s]['centre'][:5]} 80 % : {c80} (largeur {l80}) · 50 % : {c50} (largeur {l50})", flush=True)
+                            'couverture_80_affichee': a80, 'couverture_50_affichee': a50,
+                            'affiche_80': CIBLE_80[0] <= c80 <= CIBLE_80[1], 'affiche_50': CIBLE_50[0] <= a50 <= CIBLE_50[1]}
+            print(f"{comp} {s:18s} {out[s]['centre'][:5]} 80 % : {c80} / affichée {a80} (largeur {l80}) · 50 % : {c50} / affichée {a50} (largeur {l50})", flush=True)
     doc = {'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'paquet': 787,
            'regle': __doc__.split('Usage')[0].strip(), 'stats': out}
     with open(sortie, 'w', encoding='utf-8') as f:
