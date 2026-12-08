@@ -298,12 +298,21 @@ def reperes_contexte(statuts=None):
 
 
 def fiabilite():
-    """764 : la fiabilité décrite par basket/fiabilite_basket.py (saisons jugées), pour le bilan de la page."""
+    """764 : la fiabilité décrite par basket/fiabilite_basket.py (saisons jugées), pour le bilan de la page. 787 : la
+    couverture des fourchettes affichées vient de basket/fourchettes_787.json (par compétition, jugée 2021-2026)."""
     try:
         with open(os.path.join(ICI, 'fiabilite_basket.json'), encoding='utf-8') as f:
-            return json.load(f)
+            F = json.load(f)
     except (OSError, ValueError):
         return None
+    G = fourchettes_787()
+    c80 = [x[c]['couverture_80'] for x in G.values() for c in ('E', 'U') if c in x and x[c].get('affiche_80')]
+    c50 = [x[c]['couverture_50'] for x in G.values() for c in ('E', 'U') if c in x and x[c].get('affiche_50')]
+    if c80 and isinstance(F.get('joueurs'), dict):
+        F['joueurs'].update({'couverture_min': min(c80), 'couverture_max': max(c80)})
+        if c50:
+            F['joueurs'].update({'couverture_50_min': min(c50), 'couverture_50_max': max(c50)})
+    return F
 
 
 def questions_calibrees_764():
@@ -401,12 +410,48 @@ def debut_utc(d, heure):
         return f'{d.isoformat()}T19:00Z'
 
 
-def stats_ligne(regle_j, d, lignes_saison):
-    """Les 18 statistiques d'un joueur : [valeur, bas, haut, 1 si prévision de l'algo / 0 si moyenne de la saison]."""
+_F787 = []
+
+
+def fourchettes_787():
+    """787 : les fourchettes vraies par compétition (basket/fourchettes_787.py) ; {} si le fichier manque."""
+    if not _F787:
+        try:
+            with open(os.path.join(ICI, 'fourchettes_787.json'), encoding='utf-8') as f:
+                _F787.append(json.load(f)['stats'])
+        except (OSError, ValueError, KeyError):
+            _F787.append({})
+    return _F787[0]
+
+
+def bornes_787(T, c, negatif=False):
+    """(bas 80, bas 50, haut 50, haut 80) autour du centre c, d'après la table de son décile."""
+    L = T[-1]
+    for x in T:
+        if c <= x[1]:
+            L = x
+            break
+    v = [c + L[2], c + L[3], c + L[4], c + L[5]]
+    return v if negatif else [max(0.0, y) for y in v]
+
+
+def stats_ligne(regle_j, d, lignes_saison, comp=None):
+    """Les 18 statistiques d'un joueur : [valeur, bas, haut, 1 si prévision de l'algo / 0 si moyenne de la saison]
+    (+ [bas, haut] « 1 fois sur 2 » quand elle est calibrée). 787 (étude 783) : la fourchette « 8 fois sur 10 » des
+    statistiques « moyenne de la saison » était trop courte (quantiles des matchs du joueur : 65 % de couverture pour les
+    points en EuroLeague) ; elle vient maintenant, comme pour les autres, des écarts passés par décile, compétition par
+    compétition (couverture jugée 80-85 %)."""
     st = {}
+    F = fourchettes_787()
     for j, s in enumerate(EJ.NOMS):
         x = regle_j[s]
-        if x.get('retenu') and s in d:
+        algo = bool(x.get('retenu') and s in d)
+        c = d[s] if algo else d['temoin'][j]
+        f = (F.get(s) or {}).get(comp) if comp else None
+        if f and f.get('affiche_80') and (F[s].get('centre') == 'algo') == algo:
+            b = bornes_787(f['table'], c, s == 'evaluation')
+            st[s] = [arrondi(c), arrondi(b[0]), arrondi(b[3]), int(algo)] + ([arrondi(b[1]), arrondi(b[2])] if f.get('affiche_50') else [])
+        elif algo:
             lo, hi = fourchette(x['fourchettes'], d[s], s == 'evaluation')
             st[s] = [arrondi(d[s]), arrondi(lo), arrondi(hi), 1]
         else:
@@ -495,7 +540,7 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None):
                 if not d:
                     continue
                 avant = [x for x in saison_de.get((m['comp'], pid), []) if x[0] < m['date']]
-                e = {'id': f"{m['comp']}:{pid}", 'nom': nom, 's': stats_ligne(regle_j, d, [x[6] for x in avant])}
+                e = {'id': f"{m['comp']}:{pid}", 'nom': nom, 's': stats_ligne(regle_j, d, [x[6] for x in avant], m['comp'])}
                 if fini:
                     e['r'] = [arrondi(x) for x in v]
                 else:

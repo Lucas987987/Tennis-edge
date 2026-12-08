@@ -3086,6 +3086,31 @@
     "tests/test_basket_direct_786.py",
     "workers/algo/test_basket_direct_786.mjs"
    ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "etude",
+   "paquet": 783,
+   "quoi": "BASKET : PRÉCISION DES STATS DES JOUEURS (paquet 783, Lucas : « je n'ai pas envie d'une moyenne de 17 entre 10 et 30 : une fourchette plus courte », moments de la saison, progression, valeurs sûres, séries). basket/etude_precision.py, règle écrite avant, chaque compétition à part, jugé une fois sur 2020-2026 (42 902 cas EuroLeague, 22 498 EuroCup par statistique). 1) La fourchette ne peut presque pas raccourcir honnêtement : la régularité du joueur fait gagner 1 à 5 % de largeur ; même en connaissant ses minutes à l'avance, celle des points ne passerait que de 13,1 à 10,6. 2) DÉFAUT TROUVÉ : la fourchette « 8 fois sur 10 » des 11 statistiques « moyenne de la saison » (quantiles des matchs du joueur) était trop courte : 65 % de couverture pour les points en EuroLeague, 56 % en EuroCup (corrigé au paquet 787). 3) Retour à la moyenne en début de saison (annoncé 14,7 après 1 à 3 matchs, réel 12,1) ; progression : environ 20 % de l'écart récent reste ; « valeur sûre » au sens du coefficient de variation : ne prédit rien ; séries : les joueurs en série font un peu mieux que le % annoncé (au moins 5 points sur 10 matchs : 90,0 % contre 85,9 %). 4) Centres retenus au seuil de 2 % : EuroLeague tirs à 2 tentés ; EuroCup points, tirs à 2, lancers tentés, passes, interceptions. NON BRANCHÉS pour l'instant : il faut d'abord réapprendre les tables « au moins N » autour des nouveaux centres, compétition par compétition.",
+   "fichiers": [
+    "basket/etude_precision.py",
+    "basket/etude_precision.json",
+    "tests/test_basket_precision_783.py"
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
+   "paquet": 787,
+   "quoi": "BASKET : DES FOURCHETTES VRAIES, ET « 1 FOIS SUR 2 » (paquet 787, suite de l'étude 783). basket/fourchettes_787.py, règle écrite avant : fourchette = valeur affichée (inchangée) + écarts passés par décile, chaque compétition à part, apprise 2015-2020, jugée une fois 2021-2026 ; affichée si la couverture tombe dans 75-85 % (« 8 fois sur 10 ») et 45-55 % (« 1 fois sur 2 »). Les 18 statistiques passent en « 8 fois sur 10 » dans les deux compétitions (79,7 à 84,7 %) ; la fourchette des points s'élargit (EuroLeague, largeur médiane 9,5 → 13,1) parce que l'ancienne mentait. La fourchette courte honnête est « 1 fois sur 2 » (points : 7,3 de large, 50,2 % et 50,1 %), affichée pour les statistiques où elle est calibrée (pas pour les petits nombres : contres, interceptions, tirs à 3 réussis en EuroCup…), en partie foncée sur la bande et en texte. Le bilan « fiabilité » de la page reprend ces couvertures. Rien ne change dans les % de victoire ni dans les % « au moins N ».",
+   "fichiers": [
+    "basket/fourchettes_787.py",
+    "basket/fourchettes_787.json",
+    "basket/previsions.py",
+    "algo/basket.html",
+    "tests/test_basket_fourchettes_787.py",
+    "tests/test_basket_precision_783.py"
+   ]
   }
  ]
 }
