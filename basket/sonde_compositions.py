@@ -37,6 +37,9 @@ import collecte as CO  # noqa: E402
 UA = {'User-Agent': 'Mozilla/5.0 (GameSetAlgo sonde basket ; lecture seule)', 'Accept': 'text/html,application/json,*/*'}
 HOTE_BASKET = 'basketapi1.p.rapidapi.com'
 BUDGET_RAPID = 14
+# 759 : le 08/12, « matchs du jour » a répondu 204 (vide) pour 5 jours de suite, même un dimanche plein → on passe aussi
+# par les compétitions elles-mêmes (identifiants de tournoi BasketAPI ; le nom renvoyé est vérifié par europeen()).
+TOURNOIS = {'EuroLeague': 138, 'EuroCup': 141}
 STATUTS = ('ruled out', 'is out', 'are out', 'out for', 'out due', 'out with', 'will not play', 'questionable', 'doubtful',
            'game-time decision', 'available', 'returned', 'registered', 'not fit')
 
@@ -240,10 +243,15 @@ def sonde_rapid(journal):
     out = {'matchs': []}
     auj = dt.datetime.now(dt.timezone.utc).date()
     a_venir = joue = None
+    vides = 0
     for k in (0, 1, 2, 3, -1):                       # 751 : jusqu'à 3 jours devant (journée du 10/12)
+        if vides >= 2:                               # 759 : deux jours vides de suite → ce chemin ne répond pas, on n'insiste pas
+            journal.append('(c) « matchs du jour » vide deux fois : on passe par les compétitions')
+            break
         d = auj + dt.timedelta(days=k)
         code, j = R.get(f'/api/basketball/matches/{d.day}/{d.month}/{d.year}')
         evs = (j or {}).get('events') or []
+        vides = vides + 1 if not evs else 0
         eu = [e for e in evs if europeen(e)]
         journal.append(f'(c) matchs du {d} → {code}, {len(evs)} matchs, {len(eu)} EuroLeague/EuroCup')
         if k == 0 and j is not None:
@@ -259,6 +267,39 @@ def sonde_rapid(journal):
                 joue = e.get('id')
         if a_venir and joue:
             break
+    if not (a_venir and joue):                       # 759 : par les compétitions (saisons → prochains et derniers matchs)
+        out['competitions'] = {}
+        for nom_t, tid in TOURNOIS.items():
+            if a_venir and joue:
+                break
+            code, j = R.get(f'/api/basketball/tournament/{tid}/seasons')
+            saisons = (j or {}).get('seasons') or []
+            c_ = out['competitions'][nom_t] = {'saisons_code': code, 'saisons': [{'id': x.get('id'), 'annee': x.get('year'), 'nom': x.get('name')}
+                                                                                   for x in saisons[:3]]}
+            journal.append(f'(c) saisons {nom_t} ({tid}) → {code}, {len(saisons)} saisons'
+                           + (f" ; la plus récente : {saisons[0].get('name') or saisons[0].get('year')}" if saisons else ''))
+            if not saisons:
+                continue
+            sid = saisons[0].get('id')
+            for sens in ('next', 'last'):
+                if (sens == 'next' and a_venir) or (sens == 'last' and joue):
+                    continue
+                code, j = R.get(f'/api/basketball/tournament/{tid}/season/{sid}/matches/{sens}/0')
+                evs = (j or {}).get('events') or []
+                eu = [e for e in evs if europeen(e)]
+                c_[sens] = {'code': code, 'matchs': len(evs), 'europeens': len(eu)}
+                journal.append(f'(c) {nom_t} matchs {"à venir" if sens == "next" else "joués"} → {code}, {len(evs)} matchs, '
+                               f'{len(eu)} reconnus EuroLeague/EuroCup')
+                L = eu if sens == 'next' else list(reversed(eu))
+                for e in L[:6]:
+                    st = (e.get('status') or {}).get('type')
+                    out['matchs'].append({'id': e.get('id'), 'tournoi': (e.get('tournament') or {}).get('name'), 'statut': st,
+                                          'dom': (e.get('homeTeam') or {}).get('name'), 'ext': (e.get('awayTeam') or {}).get('name'),
+                                          'debut': e.get('startTimestamp')})
+                    if st == 'notstarted' and a_venir is None:
+                        a_venir = e.get('id')
+                    if st == 'finished' and joue is None:
+                        joue = e.get('id')
     for nom, mid in (('a_venir', a_venir), ('joue', joue)):
         if not mid:
             continue
@@ -275,7 +316,10 @@ def sonde_rapid(journal):
                                                     'type': p.get('type')} for p in (x.get('missingPlayers') or [])],
                                        'titulaires': sum(1 for p in (x.get('players') or []) if not p.get('substitute'))}
                 out[cle_]['confirmee'] = j.get('confirmed')
-            journal.append(f'(c) {chemin} → {code}')
+            journal.append(f'(c) {chemin} → {code}' + (f" · compositions : {out[cle_].get('home', {}).get('joueurs', 0)} + "
+                                                          f"{out[cle_].get('away', {}).get('joueurs', 0)} joueurs, absents "
+                                                          f"{len(out[cle_].get('home', {}).get('absents', [])) + len(out[cle_].get('away', {}).get('absents', []))}, "
+                                                          f"confirmée {out[cle_].get('confirmee')}" if ep == 'lineups' and code == 200 else ''))
     out['requetes'] = R.n
     journal.append(f'(c) {R.n} requêtes BasketAPI utilisées sur {BUDGET_RAPID} au plus (plan : 50 par jour)')
     return out
