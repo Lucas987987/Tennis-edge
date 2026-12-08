@@ -2886,6 +2886,13 @@
    "paquet": 759,
    "quoi": "BASKET : SONDE DES COMPOSITIONS, DEUXIÈME VERSION (paquet 759). Résultat du 08/12 : (a) le site de l'EuroLeague refuse la lecture (429) ; (b) l'API officielle ne donne rien d'un match avant son début (en-tête et feuille vides), seulement après ; (c) BasketAPI : « matchs du jour » répond vide (204) cinq jours de suite, même un dimanche chargé. La sonde passe maintenant aussi par les compétitions (saisons EuroLeague puis EuroCup → prochains et derniers matchs → compositions et absents), s'arrête après deux jours vides et reste sous 14 requêtes. Aucune cote, rien d'écrit dans le dépôt.",
    "garde_fou": "Privé. Échantillon en artefact seulement."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 760,
+   "quoi": "BASKET : CHOIX DU MATCH DANS « DEMANDE À L'ALGO » (paquet 760, Lucas : « un petit symbole à cliquer sur chaque match et revoir quand on passe directement dans demande à l'algo »). Chaque match à venir porte un bouton « 💬 Demander » qui ouvre la Demande sur ce match. Le bouton central Demande ouvre une liste claire des matchs à venir (Aujourd'hui, Demain, puis par jour ; heure, compétition, favori et son %), avec recherche par équipe ou joueur et filtre EuroLeague / EuroCup ; on touche un match, « ‹ Autres matchs » pour revenir. L'ancienne liste déroulante disparaît. Les deux % d'un match font toujours 100 (94 % et 6 %, plus 94 % et 7 %). Si les données n'ont pas encore les tables du paquet 758, la page le dit au lieu d'annoncer un % non fiable.",
+   "garde_fou": "Privé (administrateur seul). Aucune cote."
   }
  ]
 }
