@@ -2907,6 +2907,13 @@
    "paquet": 762,
    "quoi": "BASKET : QUATRE MISES À JOUR PAR JOUR (paquet 762, Lucas : « on peut faire tourner plusieurs fois par jour ? »). « Basket - mise à jour quotidienne » passe à 7 h 23, 13 h 23, 17 h 23 et 23 h 23 (heure de Paris en hiver) : les résultats du soir arrivent dans la nuit, les % sont figés au dernier passage avant chaque match. Les deux matchs offerts d'un jour sont choisis une fois et gardés toute la journée, même commencés. Comme au tennis, un match commencé n'est plus verrouillé (son % d'avant-match se montre). Le collecteur ne réécrit plus le fichier d'une saison quand rien n'a changé : pas de commit vide.",
    "garde_fou": "Toujours rien du basket dans le dépôt public, sauf les feuilles de match officielles. Aucune cote."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 763,
+   "quoi": "BASKET : LA COTE JUSTE À CÔTÉ DU % (paquet 763, Lucas : « pour le tennis on affiche cote juste, c'est juste une lecture où les personnes sont plus habituées »). Comme au tennis : 1 / probabilité de l'algo, calculée sur le % non arrondi, partout où un % d'avant-match apparaît — cartes des matchs à venir, en-tête d'un match, « Qui gagne ? », réponse « au moins N » (statistiques calibrées seulement) et liste des matchs de la Demande. Pas sur les matchs joués.",
+   "garde_fou": "Une lecture du % de l'algo, jamais une comparaison avec des cotes de bookmakers ni un conseil de pari."
   }
  ]
 }

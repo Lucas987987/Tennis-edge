@@ -54,6 +54,8 @@ html[data-theme="light"] .carte{box-shadow:0 6px 22px rgba(40,20,120,.07)}
 .eqs .n{font-weight:600;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .eqs .n.a{color:var(--p1)}.eqs .n.b{color:var(--p2)}
 .eqs .v{font-family:var(--cond);font-weight:700;font-size:1.25rem;font-variant-numeric:tabular-nums;text-align:right}
+.eqs .v small.cj{display:block;font-family:var(--sans,inherit);font-weight:500;font-size:.68rem;color:var(--dim);line-height:1.1}
+.cjl{display:flex;justify-content:space-between;color:var(--dim);font-size:.75rem;font-variant-numeric:tabular-nums}
 .eqs .v.gagne{color:var(--ink)}.eqs .v.perd{color:var(--dim);font-weight:600}
 .barre{display:flex;height:6px;border-radius:4px;overflow:hidden;background:var(--p2);margin:4px 0 6px}.barre i{display:block;background:var(--p1)}
 .m .pied{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--dim)}
@@ -182,6 +184,8 @@ function filtres(M) {
   });
 }
 
+// 763 (Lucas : « comme au tennis, la cote juste à côté du % ») : 1 / probabilité, la lecture habituelle ; ce n'est pas un conseil
+const cj = pc => pc > 0.5 && pc < 99.5 ? dec(100 / pc, 2) : '—';
 const LIBRE = () => D && D.acces === 'libre';   // 761 : sans accès Plus (deux matchs offerts par jour)
 const VERROU_TXT = 'Le % de l\'algo, le score attendu, les stats de chaque joueur et la Demande à l\'algo sont réservés à l\'accès Plus. Deux matchs restent offerts à tous, chaque jour.';
 const blocPlus = (txt = VERROU_TXT) => `<div class="carte verrou-c"><div class="cad">🔒</div><p style="margin:6px 0 0">${txt}</p><a class="btn-plus" href="/#plus">👑 Découvrir l'accès Plus</a></div>`;
@@ -189,7 +193,7 @@ function carteMatch(m) {
   const st = etat(m), fini = st === 'fini', p = fini && m.p_publie != null ? m.p_publie : m.p_dom;
   const haut = fini ? 'Terminé' : st === 'live' ? '<span class="live">● En cours</span>' : st === 'attente' ? 'Résultat à venir' : heureLoc(m);
   const vd = fini ? (m.pd > m.pe ? ['gagne', 'perd'] : ['perd', 'gagne']) : ['', ''];
-  const droite = c => fini ? (c === 'dom' ? m.pd : m.pe) : (p == null ? '' : `${c === 'dom' ? Math.round(p) : 100 - Math.round(p)} %`);
+  const droite = c => fini ? (c === 'dom' ? m.pd : m.pe) : (p == null ? '' : `${c === 'dom' ? Math.round(p) : 100 - Math.round(p)} %<small class="cj">cote juste ${cj(c === 'dom' ? p : 100 - p)}</small>`);
   let pied = '';
   if (p != null) {
     if (fini) { const juste = (p >= 50) === (m.pd > m.pe);
@@ -241,7 +245,7 @@ function vueMatch() {
   const centre = fini ? `<span class="gros">${m.pd}–${m.pe}</span>` : `<span class="gros">${p == null ? '' : dec(p, 0) + '%'}</span>`;
   const tete = `<div class="carte tete-m"><div class="t" style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--dim)"><span class="comp ${m.comp}">${COMP[m.comp]}</span><span>${esc(jourTxt(jourP(new Date(m.debut))))} · ${fini ? 'Terminé' : heureLoc(m)}</span></div>
     <div class="eqs2"><span class="nm a">${esc(titre(m.dom.nom))}</span>${centre}<span class="nm b">${esc(titre(m.ext.nom))}</span></div>
-    ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${100 - Math.round(p)} %</span></div>
+    ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${100 - Math.round(p)} %</span></div>${fini ? '' : `<div class="cjl"><span>cote juste ${cj(p)}</span><span>cote juste ${cj(100 - p)}</span></div>`}
     <p class="sub" style="margin:4px 0 0">${fini ? `% de l'algo avant le match · score attendu ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}` : `Score attendu ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`}</p>` : ''}</div>`;
   const ong = `<div class="onglets2"><button type="button" data-o="joueurs" aria-pressed="${E.onglet === 'joueurs'}">👤 Joueurs</button><button type="button" data-o="equipes" aria-pressed="${E.onglet === 'equipes'}">⚖️ Équipes</button>${fini ? '' : `<button type="button" data-o="demande" aria-pressed="${E.onglet === 'demande'}">💬 Demande</button>`}</div>`;
   let corps = '';
@@ -370,14 +374,14 @@ function blocDemande(m) {
   let rep;
   if (Q) {
     const v = pAuMoins(Q, s[0], E.dn);
-    rep = `<div class="rep"><span class="pc">${dec(100 * v, 0)} %</span><p><b>${esc(phraseQ(j, k, E.dn))}</b></p><p><small>s'il joue · valeur attendue ${dec(s[0])}, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10</small></p></div>`;
+    rep = `<div class="rep"><span class="pc">${dec(100 * v, 0)} %</span><p><small>cote juste ${cj(100 * v)}</small></p><p><b>${esc(phraseQ(j, k, E.dn))}</b></p><p><small>s'il joue · valeur attendue ${dec(s[0])}, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10</small></p></div>`;
   } else {
     rep = `<div class="rep"><span class="pc">${dec(s[0])}</span><p><b>${esc(nomJ(j.nom))} · ${esc(libStat(k).toLowerCase())} attendu${k === 'evaluation' ? 'e' : ''}</b></p><p><small>entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10 · s'il joue</small></p>
       <p><small>${D.questions ? "Pour cette statistique, le % « au moins N » n'est pas encore assez fiable (vérifié sur 2021-2026) : l'algo donne la valeur attendue et sa fourchette." : 'Les % « au moins N » arrivent avec la prochaine mise à jour des données (workflow « Basket - mise à jour quotidienne »).'}</small></p></div>`;
   }
   const top = k2 => tous.slice().sort((a, b) => b[0].s[k2][0] - a[0].s[k2][0]).slice(0, 3).map(([x, cc]) => `<span class="${cc === 'dom' ? '' : ''}">${esc(nomJ(x.nom))} ${dec(x.s[k2][0])}</span>`).join(' · ');
   return `<div class="carte dm">
-    <div class="rep" style="margin:0 0 6px"><small>Qui gagne ?</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(titre(fav.nom))}</b> à <b style="color:var(--ball)">${dec(Math.max(p, 100 - p), 0)} %</b></p><small>Score attendu ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</small></div>
+    <div class="rep" style="margin:0 0 6px"><small>Qui gagne ?</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(titre(fav.nom))}</b> à <b style="color:var(--ball)">${dec(Math.max(p, 100 - p), 0)} %</b> <small>· cote juste ${cj(Math.max(p, 100 - p))}</small></p><small>Score attendu ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</small></div>
     <div class="puces" style="margin-top:10px">${rapides.map(([k2, n, l]) => `<button type="button" class="puce" data-dq="${k2}:${n}">${l}</button>`).join('')}</div>
     <label for="dj">Joueur</label><select id="dj">${['dom', 'ext'].map(cc => `<optgroup label="${esc(titre(m[cc].nom))}">${(m.joueurs[cc] || []).map(x => `<option value="${esc(x.id)}"${x.id === E.dj ? ' selected' : ''}>${esc(nomJ(x.nom))}</option>`).join('')}</optgroup>`).join('')}</select>
     <div class="l2"><div><label for="ds">Statistique</label><select id="ds">${D.stats.map(x => `<option value="${x.cle}"${x.cle === k ? ' selected' : ''}>${esc(x.libelle)}${(D.questions || {})[x.cle] ? ' · %' : ''}</option>`).join('')}</select></div>
@@ -404,7 +408,7 @@ function vueDemande() {
     const p = Math.round(x.p_dom), fav = p >= 50 ? x.dom : x.ext;
     liste += `<button type="button" class="carte lm" data-dm="${esc(x.id)}"><span class="h">${esc(heureLoc(x))}</span>
       <span class="e">${esc(titre(x.dom.nom))} – ${esc(titre(x.ext.nom))}<small><span class="comp ${x.comp}">${COMP[x.comp]}</span></small></span>
-      <span class="f">${Math.max(p, 100 - p)} %<small>${esc(titre(fav.nom))}</small></span></button>`;
+      <span class="f">${Math.max(p, 100 - p)} %<small>${esc(titre(fav.nom))}</small><small>cote juste ${cj(Math.max(x.p_dom, 100 - x.p_dom))}</small></span></button>`;
   }
   if (!A.length) liste = LIBRE() ? blocPlus() : '<p class="vide">Aucun match à venir pour l\'instant.</p>';
   else if (!L.length) liste = '<p class="vide">Aucun match ne correspond.</p>';
