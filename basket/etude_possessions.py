@@ -239,7 +239,8 @@ def possessions_simulees(M, demi_vie, reduction, m0, h):
             pa = lppp * (float(A['att'].valeur(lppp, m0)) / lppp) * (float(B['def'].valeur(lppp, m0)) / lppp) * (1 + hh)
             pb = lppp * (float(B['att'].valeur(lppp, m0)) / lppp) * (float(A['def'].valeur(lppp, m0)) / lppp) * (1 - hh)
             n = (float(A['rythme'].valeur(lry, m0)) + float(B['rythme'].valeur(lry, m0))) / 2
-            res = proba_victoire(pa, A['parts'].valeur(lparts, m0), pb, B['parts'].valeur(lparts, m0), n)
+            qa_, qb_ = A['parts'].valeur(lparts, m0), B['parts'].valeur(lparts, m0)
+            res = proba_victoire(pa, qa_, pb, qb_, n) + ((pa, qa_, pb, qb_, n),)   # 758 : réglages du match (lois des points)
         out.append(res)
         st = m['stats']
         if not st:

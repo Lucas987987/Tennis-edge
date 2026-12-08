@@ -79,6 +79,16 @@ def calendrier(saison):
 
 
 # ------------------------------------------------------------------------------------------------- prévisions
+def questions_calibrees():
+    """758 : les tables d'écarts des statistiques dont le « au moins N » est calibré (étude basket/etude_questions.py)."""
+    try:
+        with open(os.path.join(ICI, 'etude_questions.json'), encoding='utf-8') as f:
+            Q = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return {s: x['table'] for s, x in (Q.get('joueurs') or {}).items() if (x.get('fiabilite') or {}).get('calibree')}
+
+
 def regles():
     with open(os.path.join(ICI, 'etude_possessions.json'), encoding='utf-8') as f:
         eq = json.load(f)['candidat']
@@ -290,7 +300,8 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None):
                                     'jeux': [[x[0].isoformat(), x[4], x[5]] + [arrondi(y) for y in x[6]] for x in L[-JEUX_N:][::-1]]}
     return {'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'saison': saison,
             'stats': [{'cle': s, 'libelle': LIBELLES[s], 'retenue': bool(regle_j[s].get('retenu'))} for s in EJ.NOMS],
-            'matchs': matchs, 'equipes': equipes, 'classements': classements, 'bilan': bilan, 'joueurs': joueurs}
+            'matchs': matchs, 'equipes': equipes, 'classements': classements, 'bilan': bilan, 'joueurs': joueurs,
+            'questions': questions_calibrees()}
 
 
 def main(argv):
