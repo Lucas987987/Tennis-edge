@@ -146,7 +146,10 @@ fetch('/basket.json', {credentials: 'same-origin', cache: 'no-store'}).then(r =>
   const g = d.genere_le ? new Date(d.genere_le).toLocaleString('fr-FR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : '';
   document.querySelector('.sub').insertAdjacentHTML('beforeend', g ? ` Mis à jour le ${esc(g)}.` : '');
   rend();
-}).catch(() => { $('#vue').innerHTML = '<p class="vide">Section en préparation : réservée au compte administrateur.<br><a href="/" style="color:var(--p1)">Se connecter sur Game Set Algo</a></p>'; });
+}).catch(code => {   // 755 : dire pourquoi (404 : pas reconnu administrateur ; 503 : données pas encore calculées)
+  const msg = code === 503 ? 'Compte administrateur reconnu, mais les données ne sont pas encore calculées : lancez le workflow « Basket - mise à jour quotidienne ».'
+    : 'Section en préparation : réservée au compte administrateur. Connectez-vous dans ce navigateur (pas dans un navigateur intégré à une appli).';
+  $('#vue').innerHTML = `<p class="vide">${msg}<br><a href="/?compte=connexion" style="color:var(--p1)">Se connecter sur Game Set Algo</a><br><small>(code ${esc(code)})</small></p>`; });
 </script>
 </body>
 </html>
