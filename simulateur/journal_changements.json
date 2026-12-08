@@ -2970,6 +2970,13 @@
    "paquet": 771,
    "quoi": "BASKET : EUROLEAGUE ET EUROCUP ANALYSÉES SÉPARÉMENT (paquet 771, Lucas : « voir si on peut analyser de manière indépendante l'EuroLeague et la Cup, peut-être qu'il y a des subtilités »). basket/etude_competitions.py. Différences (2015-2026 hors 2020-21, 2 971 et 1 958 matchs) : l'EuroCup joue plus vite (73,9 possessions contre 71,4) mais marque moins par possession (109,5 contre 112,7), tire plus de lancers et en réussit moins, fait plus de fautes et de pertes ; plus d'écarts de plus de 15 points (26 % contre 22 %) ; avantage du terrain plus fort en EuroLeague (63,4 % contre 60,2 %), et en EuroCup il monte au fil de la saison (65 % en phases finales) ; l'algo est moins bon en EuroLeague quand un club arrivant joue (log loss 0,667 contre 0,601). Étude (règle écrite avant, jugée une fois sur 2020-21 + 2021-2026, > 3 erreurs types) : réglages d'équipe séparés NON retenus (EuroLeague −0,0014 ± 0,0020 ; EuroCup : le réglage séparé est le réglage commun). Joueurs : 2 cas passent la règle (évaluation en EuroLeague, +0,2 %, gain trop petit pour changer quoi que ce soit ; contres en EuroCup, non affichés). Rien changé dans l'algo. Piste à étudier : un club promu en EuroLeague héritant de son niveau d'EuroCup.",
    "garde_fou": "Aucun changement de l'algo."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "rejete",
+   "paquet": 772,
+   "quoi": "BASKET : CLUBS ARRIVANTS — HÉRITAGE DES NOTES (paquet 772, Lucas : « lance l'étude »). basket/etude_promus.py, règle écrite avant : un club qui arrive dans une compétition part de ses dernières notes connues (converties à l'échelle de la compétition d'arrivée, avec le décalage de niveau appris : un club d'EuroCup qui monte perd environ 4,6 % en attaque et prend 4,1 % en défense), au lieu de la moyenne. Réglé sur 2015-2020, jugé une fois sur 2020-2026 (> 3 erreurs types). EuroLeague : 9 arrivants, 281 matchs concernés, +0,0044 ± 0,0046 (sens bon, mais pas distinguable du hasard) → non retenu. EuroCup : 31 arrivants, 326 matchs, −0,0085 ± 0,0052 (l'héritage dégrade) → non retenu. L'écart du 771 ne vient pas surtout du départ à zéro. etude_possessions.py accepte un paramètre optionnel (sans effet par défaut, vérifié au bit près).",
+   "garde_fou": "Aucun changement de l'algo."
   }
  ]
 }
