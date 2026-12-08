@@ -667,6 +667,18 @@ function tableQ(comp, k, s) {
   const C = ((D.questions_comp || {})[comp] || {})[k];
   return (C && (!s || s[3]) ? C : null) || (D.questions || {})[k] || (D.questions2 || {})[k];
 }
+// 791 (basket/etude_series.py, jugé une fois sur 2020-21 → 2025-26, compétition par compétition) : la série récente
+// corrige le % « au moins N » d'avant-match. D.series[comp][stat] = [a5, a10] ; j.ser[stat] = ses 10 derniers matchs dans
+// la compétition (saison en cours et précédente), le plus récent d'abord. logit(p corrigé) = logit(p) + a5·x5 + a10·x10,
+// x_L = (fois où il a atteint N − matchs × p) / L. Sans coefficient ou sans match passé : p tel quel. Jamais en direct.
+function corrigeSerie(comp, k, j, p, n) {
+  const C = ((D.series || {})[comp] || {})[k], V = ((j && j.ser) || {})[k];
+  if (!C || !V || !V.length) return p;
+  const q = Math.min(0.995, Math.max(0.005, p));
+  let z = 0;
+  [5, 10].forEach((L, i) => { if (C[i]) { const v = V.slice(0, L); z += C[i] * (v.filter(y => y >= n).length - v.length * q) / L; } });
+  return z === 0 ? p : 1 / (1 + Math.exp(-(Math.log(q / (1 - q)) + z)));
+}
 function blocDemande(m) {
   const tous = [...(m.joueurs.dom || []).map(j => [j, 'dom']), ...(m.joueurs.ext || []).map(j => [j, 'ext'])];
   if (!tous.length) return `<p class="vide">${tx('Pas encore de joueurs pour ce match.', 'No players yet for this match.')}</p>`;
@@ -687,8 +699,10 @@ function blocDemande(m) {
       <p><small>${tx(`Avant le match : ${dec(s[0])} attendu, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10.`, `Before the match: ${dec(s[0])} expected, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10.`)}${G ? tx(' Gros écart en cours : les joueurs clés risquent de jouer moins.', ' Big margin right now: key players may play less.') : ''}</small></p>
       ${reste > 0 && v != null ? `<p style="margin:6px 0 0"><small style="color:var(--dim)">${tx("En test : l'estimation en direct prend ce qu'il a déjà et ce qu'on attend de lui sur le temps qui reste. Elle n'est pas encore vérifiée sur des matchs passés, contrairement au % d'avant-match.", "In test: the live estimate takes what he already has and what is expected from him in the time left. Unlike the pre-match %, it hasn't been checked on past matches yet.")}</small></p>` : ''}</div>`;
   } else if (Q) {
-    const v = Array.isArray(Q) ? pAuMoins(Q, s[0], E.dn) : pAuMoinsStat(Q.loi, Q.table, s[0], E.dn);   // 764 : 6 stats de plus
-    rep = `<div class="rep"><span class="pc">${dec(100 * v, 0)} %</span><p><small>${CJ} ${cj(100 * v)}</small></p><p><b>${esc(phraseQ(j, k, E.dn))}</b></p><p><small>${tx(`s'il joue · valeur attendue ${dec(s[0])}, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10`, `if he plays · expected ${dec(s[0])}, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10`)}</small></p></div>`;
+    const v0 = Array.isArray(Q) ? pAuMoins(Q, s[0], E.dn) : pAuMoinsStat(Q.loi, Q.table, s[0], E.dn);   // 764 : 6 stats de plus
+    const v = corrigeSerie(m.comp, k, j, v0, E.dn), cs = ((D.series || {})[m.comp] || {})[k] || [], sv = ((j.ser || {})[k] || []).slice(0, cs[1] ? 10 : 5), sk = sv.filter(y => y >= E.dn).length;   // 791 : sa série récente
+    const serie = Math.abs(v - v0) >= 0.005 ? `<p><small>${tx(`📈 tient compte de ses derniers matchs : atteint ${sk} fois sur ${sv.length > 1 ? `ses ${sv.length} derniers matchs` : 'son dernier match'} (${dec(100 * v0, 0)} % sans eux)`, `📈 takes his recent matches into account: reached ${sk} time${sk === 1 ? '' : 's'} in his last ${sv.length > 1 ? `${sv.length} matches` : 'match'} (${dec(100 * v0, 0)}% without them)`)}</small></p>` : '';
+    rep = `<div class="rep"><span class="pc">${dec(100 * v, 0)} %</span><p><small>${CJ} ${cj(100 * v)}</small></p><p><b>${esc(phraseQ(j, k, E.dn))}</b></p><p><small>${tx(`s'il joue · valeur attendue ${dec(s[0])}, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10`, `if he plays · expected ${dec(s[0])}, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10`)}</small></p>${serie}</div>`;
   } else {
     rep = `<div class="rep"><span class="pc">${dec(s[0])}</span><p><b>${tx(`${esc(nomJ(j.nom))} · ${esc(libStat(k).toLowerCase())} attendu${k === 'evaluation' ? 'e' : ''}`, `${esc(nomJ(j.nom))} · expected ${esc(libEn(k))}`)}</b></p><p><small>${tx(`entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10 · s'il joue`, `between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10 · if he plays`)}</small></p>
       <p><small>${D.questions ? tx("Pour cette statistique, le % « au moins N » n'est pas encore assez fiable (vérifié sur 2021-2026) : l'algo donne la valeur attendue et sa fourchette.", 'For this statistic, the “at least N” % is not reliable enough yet (checked over 2021-2026): the algo gives the expected figure and its range.') : tx('Les % « au moins N » arrivent avec la prochaine mise à jour des données (workflow « Basket - mise à jour quotidienne »).', 'The “at least N” % arrive with the next data update (workflow “Basket - mise à jour quotidienne”).')}</small></p></div>`;
