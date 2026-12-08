@@ -24,7 +24,7 @@ def test_worker_routes_nba():
 
 
 def test_rien_de_publie_tant_que_lucas_ne_lance_pas():
-    assert 'PUBLIER_NBA = False' in P and "LANCEMENT_NBA = ''" in P
+    assert 'PUBLIER_NBA = True' in P and "LANCEMENT_NBA = '2026-12-09'" in P      # 807 : lancée
 
 
 def test_pas_de_vocabulaire_interdit_dans_les_ajouts():

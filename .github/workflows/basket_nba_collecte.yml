@@ -12,6 +12,9 @@ name: Basket - collecte NBA (paquet 769)
 # prive/nba/apercu_nba*.json tant que PUBLIER_NBA est faux — rien sous site/, rien de public). Le rapport des blessures
 # paraît vers 17 h 30 à New York (22 h 30 UTC) et les premiers matchs commencent vers 0 h UTC : deux passages de plus
 # entre les deux (22 h 50 et 23 h 35 UTC). Le résumé ne contient aucun % de match.
+# Paquet 806 : les PAGES GOOGLE NBA (basket/nba/pages_nba.py : /nba/…, /en/nba/…, sitemap-nba.xml, coffre R2), une fois
+# par jour : au premier passage à partir de 12 h UTC (les résultats de la nuit sont là, les matchs du soir sont à venir) ;
+# les autres passages ne font rien (témoin au coffre privé). Un lancement à la main les refait toujours.
 on:
   schedule:
     - cron: '37 */3 * * *'
@@ -39,6 +42,7 @@ jobs:
           sparse-checkout: |
             /basket/
             /scripts/r2_io.py
+            /scripts/indexnow.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -99,6 +103,20 @@ jobs:
           python basket/nba/previsions_nba.py 2>&1 | tee /tmp/previsions_nba.log || echo 'Prévisions NBA - échec (voir le journal)' | tee -a /tmp/previsions_nba.log
           echo '### Basket - NBA, fantôme et prévisions préparées (privé)' >> "$GITHUB_STEP_SUMMARY"
           { grep -E '^Fantôme NBA' /tmp/fantome_nba.log || true; grep -E '^Prévisions NBA' /tmp/previsions_nba.log || true; } | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      # 806 : après la publication des feuilles ; un échec ici ne bloque jamais la collecte. Aucune dépendance (ni numpy ni modèle).
+      - name: Pages Google NBA (paquet 806, coffre R2, une fois par jour)
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          INDEXNOW_ACTIF: '1'
+          FORCER: ${{ github.event_name == 'workflow_dispatch' && '--forcer' || '' }}
+        run: |
+          set -uo pipefail
+          python basket/nba/pages_nba.py basket/nba/brut --une-fois-par-jour 12 $FORCER 2>&1 | tee /tmp/pages_nba.log || echo 'Pages NBA - échec (voir le journal)' | tee -a /tmp/pages_nba.log
+          echo '### Basket - pages Google NBA' >> "$GITHUB_STEP_SUMMARY"
+          { grep -E '^(Pages NBA|IndexNow)' /tmp/pages_nba.log || true; } | tail -n 4 | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
       - name: Échantillon (formes des réponses ESPN, à envoyer à Claude)
         if: always()
         uses: actions/upload-artifact@v4

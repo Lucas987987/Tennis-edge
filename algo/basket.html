@@ -85,7 +85,7 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .m .pied{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--dim)}
 .ok{color:var(--ok)}.ko{color:var(--ko)}
 .vide{color:var(--dim);text-align:center;padding:34px 10px}
-.rps{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.rp{text-align:center;padding:6px 0;font-size:.92rem;min-width:0;border-radius:9px;border:1px solid var(--line2);font-family:var(--cond);font-weight:700;font-variant-numeric:tabular-nums}.lien-club{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;cursor:pointer;text-align:left}   /* 791 */
+.rps{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.rp small{display:block;font-size:.62rem;font-weight:600;opacity:.75;font-family:var(--sans,inherit)}.rp{text-align:center;padding:6px 0;font-size:.92rem;min-width:0;border-radius:9px;border:1px solid var(--line2);font-family:var(--cond);font-weight:700;font-variant-numeric:tabular-nums}.lien-club{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;cursor:pointer;text-align:left}   /* 791 */
 .rp.atteint{background:var(--ball);border-color:var(--ball);color:#141225}
 .profil{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--p1);color:var(--p1)}   /* 785 */
 .tuto{display:flex;align-items:center;gap:12px;width:100%;margin:2px 0 14px;padding:8px 14px 8px 8px;border:1px solid var(--line2);border-radius:14px;background:var(--panel);color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -261,6 +261,7 @@ function etat(m) {
   if (m.statut === 'termine') return 'fini';
   const t = Date.parse(m.debut), n = Date.now();
   if (n >= t && n < t + 2.25 * 3600e3) return 'live';
+  if (m.comp === 'N' && n >= t && n < t + 14 * 3600e3 && (DIRECT[m.id] || {}).live === true) return 'live';   // 805 : un match NBA dure souvent plus de 2 h 15 : en direct tant que la feuille le dit
   return n >= t + 2.25 * 3600e3 ? 'attente' : 'avenir';
 }
 function heureLoc(m) { return new Date(m.debut).toLocaleTimeString(LOC, {hour: '2-digit', minute: '2-digit'}); }
@@ -306,9 +307,10 @@ const txtDirect = d => d && d.live === false && (d.a + d.b) > 0 ? tx('Terminé',
 const REP = c => (D.reperes || {})[c] || {};
 function tempsDirect(d) {           // [quarts terminés, fraction du temps réglementaire restante]
   if (d && d.live === false && (d.a + d.b) > 0) return [4, 0];   // 798 : match fini
-  const q = d.q || 1, x = String(d.t || '').split(':').map(Number).filter(v => !isNaN(v)), r = x.length >= 2 ? x[x.length - 2] + x[x.length - 1] / 60 : (q > 4 ? 5 : 10);
+  const P = d && d.nba ? 12 : 10;   // 805 : en NBA (d.nba, posé par appliquerDirect) une période dure 12 minutes, 48 au total ; prolongation de 5 partout
+  const q = d.q || 1, x = String(d.t || '').split(':').map(Number).filter(v => !isNaN(v)), r = x.length >= 2 ? x[x.length - 2] + x[x.length - 1] / 60 : (q > 4 ? 5 : P);
   const fini = r <= 0.01 ? q : q - 1;
-  return [fini, q > 4 ? Math.max(0, r) / 40 : Math.max(0, ((4 - q) * 10 + Math.min(10, r)) / 40)];
+  return [fini, q > 4 ? Math.max(0, r) / (4 * P) : Math.max(0, ((4 - q) * P + Math.min(P, r)) / (4 * P))];
 }
 function scoreFin(m, d) {
   const [, r] = tempsDirect(d), t = 1 - r, k = ((REP(m.comp).direct || {}).k_score) || 0, w = t > 0.05 ? t * k : 0;
@@ -391,9 +393,14 @@ const court = n => { const w = titre(n).split(' ').filter(x => x.length > 3 && !
 // quand le match est fini (Live faux, score non nul) ; on garde alors le score final et les stats du match, comme un
 // match terminé, sans attendre la mise à jour des données (4 fois par jour).
 const finDirect = d => !!d && d.live === false && (d.a + d.b) > 0;
+// 805 (Lucas : « le direct NBA comme l'Europe ») : même forme de direct pour la NBA (résumés ESPN lus par le worker) ;
+// seules changent la durée (4 × 12 minutes : d.nba) et la limite de fautes (6 au lieu de 5).
+const REGLEMENTAIRE = d => d && d.nba ? 48 : 40;
+const FAUTES_MAX = comp => comp === 'N' ? 6 : 5;
 function appliquerDirect() {
   for (const m of D.matchs || []) {
     const d = DIRECT[m.id];
+    if (d && m.comp === 'N') d.nba = true;
     if (m.statut === 'termine' || !finDirect(d) || d.a === d.b) continue;
     m.statut = 'termine'; m.fin_direct = true; m.pd = d.a; m.pe = d.b;
     if (m.p_publie == null && m.p_dom != null) m.p_publie = m.p_dom;
@@ -421,7 +428,7 @@ function carteMatch(m) {
     else pied = `<span>${tx('Score attendu', 'Expected score')} ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</span>${st === 'avenir' ? '' : `<span>${tx('Voir les joueurs ›', 'See the players ›')}</span>`}`;
   }
   if (m.verrou && !fini) pied = `<span>${tx('🔒 Accès Plus', '🔒 Plus access')}</span><span>${st === 'avenir' ? '' : tx('Résultat à venir', 'Result pending')}</span>`;
-  const demande = st === 'avenir' && p != null;   // 760 : 💬 sur chaque match à venir → Demande à l'algo pour ce match
+  const demande = (st === 'avenir' || st === 'live') && p != null;   // 805 : aussi en direct (Demande en direct)   // 760 : 💬 sur chaque match à venir → Demande à l'algo pour ce match
   return `<div class="mw"><button type="button" class="carte m" data-match="${esc(m.id)}">
     <div class="t"><span><span class="comp ${m.comp}">${COMP[m.comp]}</span>${m.en_rodage && p != null ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}${m.offert && !fini ? `<span class="offert">${tx('🎁 Offert', '🎁 Free')}</span>` : ''}</span><span>${haut}</span></div>
     <div class="eqs"><span class="n a">${esc(titre(m.dom.nom))}</span><span class="v ${vd[0]}">${droite('dom')}</span>
@@ -491,7 +498,7 @@ function vueMatch() {
         const s = j.s[k], reel = j.r ? j.r[ik] : null, x = JD ? JD[pidDe(j.id)] : null;
         if (JD) {
           const v = x ? x[ik] : 0, f = x ? x[15] : 0, mn = x ? x[0] : 0;
-          const info = `${x && x[18] ? tx('● sur le terrain · ', '● on court · ') : ''}${tx('prévu', 'forecast')} ${dec(s[0])} · ${dec(mn, 0)} min · ${f >= 5 ? tx('⛔ 5 fautes', '⛔ fouled out') : f >= 4 ? tx('⚠️ 4 fautes', '⚠️ 4 fouls') : f + ' ' + tx(f > 1 ? 'fautes' : 'faute', f === 1 ? 'foul' : 'fouls')}`;
+          const info = `${x && x[18] ? tx('● sur le terrain · ', '● on court · ') : ''}${tx('prévu', 'forecast')} ${dec(s[0])} · ${dec(mn, 0)} min · ${f >= FAUTES_MAX(m.comp) ? tx(`⛔ ${FAUTES_MAX(m.comp)} fautes`, '⛔ fouled out') : f >= FAUTES_MAX(m.comp) - 1 ? tx(`⚠️ ${f} fautes`, `⚠️ ${f} fouls`) : f + ' ' + tx(f > 1 ? 'fautes' : 'faute', f === 1 ? 'foul' : 'fouls')}`;
           return `<div class="j${x && x[18] ? ' terrain' : ''}" data-j="${esc(j.id)}"><span class="nm">${esc(nomJ(j.nom))}<small class="l2">${info}</small></span>${bandeRg(s, v).replace(/class="r (dedans|dehors)"/, 'class="r direct"')}<span class="val">${dec(v, Number.isInteger(v) ? 0 : 1)}</span></div>`;
         }
         const info = fini ? tx(`réel ${dec(reel)}`, `actual ${dec(reel)}`) : j.incertain ? tx('⚠️ absent des 2 derniers matchs', '⚠️ missed the last 2 matches') : (j.presence ? tx(`${j.presence[0]}/${j.presence[1]} derniers matchs`, `${j.presence[0]} of the last ${j.presence[1]} matches`) : '');
@@ -547,11 +554,28 @@ function reperes(P, k, s) {
     : cv < 0.6 ? [tx('irrégulier', 'inconsistent'), 'ko'] : [tx('très irrégulier', 'very inconsistent'), 'ko'];
   const m5 = moy(tous.slice(0, 5)), avt = tous.slice(5, 20), mA = avt.length >= 3 ? moy(avt) : null;
   const d = mA != null ? m5 - mA : null, sens = d == null ? null : Math.abs(d) < Math.max(1, 0.12 * Math.abs(mA)) ? tx('stable', 'steady') : d > 0 ? tx('en hausse', 'rising') : tx('en baisse', 'falling');
-  const puces = v.map(x => `<span class="rp ${x >= t1 ? 'atteint' : ''}">${dec(x, Number.isInteger(x) ? 0 : 1)}</span>`).join('');
+  // 803 (Lucas : « savoir s'il a moins marqué parce qu'il a moins joué ou parce qu'il était moins bon ») : minutes sous
+  // chaque pastille, et la variation récente découpée en temps de jeu et rendement par minute
+  const im = iStat('minutes'), mins = (P ? P.jeux : []).map(g => g[3 + im]), parMin = k !== 'minutes';
+  const puces = v.map((x, i) => `<span class="rp ${x >= t1 ? 'atteint' : ''}">${dec(x, Number.isInteger(x) ? 0 : 1)}${parMin && mins[i] != null ? `<small>${dec(mins[i], 0)}'</small>` : ''}</span>`).join('');
+  const somme = (a, b) => a.reduce((t, x, i) => (x != null && b[i] != null ? t + x : t), 0);
+  let tps = '';
+  if (parMin && avt.length >= 3) {
+    const s5 = tous.slice(0, 5), n5 = mins.slice(0, 5), sA = avt, nA = mins.slice(5, 20);
+    const M5 = somme(n5, s5) / Math.max(1, n5.filter((x, i) => x != null && s5[i] != null).length), MA = somme(nA, sA) / Math.max(1, nA.filter((x, i) => x != null && sA[i] != null).length);
+    const r5 = somme(n5, s5) > 0 ? somme(s5, n5) / somme(n5, s5) : null, rA = somme(nA, sA) > 0 ? somme(sA, nA) / somme(nA, sA) : null;
+    if (r5 != null && rA != null) {
+      const eMin = (M5 - MA) * rA, eEff = (r5 - rA) * M5, tot = eMin + eEff;
+      const cause = Math.abs(tot) < Math.max(1, 0.12 * Math.abs(mA)) ? '' : Math.abs(eMin) > 2 * Math.abs(eEff) ? tx('surtout de son temps de jeu', 'mostly from his playing time')
+        : Math.abs(eEff) > 2 * Math.abs(eMin) ? tx('surtout de son rendement par minute', 'mostly from his output per minute') : tx('de son temps de jeu et de son rendement', 'from both his playing time and his output per minute');
+      tps = `<p style="margin:8px 0 0">⏱️ ${tx(`Temps de jeu : <b>${dec(M5, 0)} min</b> sur ses 5 derniers (${dec(MA, 0)} avant) · pour 10 minutes jouées : <b>${dec(10 * r5)}</b> (${dec(10 * rA)} avant).`,
+        `Playing time: <b>${dec(M5, 0)} min</b> over his last 5 (${dec(MA, 0)} before) · per 10 minutes played: <b>${dec(10 * r5)}</b> (${dec(10 * rA)} before).`)}${cause ? ` ${tx(tot > 0 ? 'La hausse vient' : 'La baisse vient', tot > 0 ? 'The rise comes' : 'The drop comes')} ${cause}.` : ''}</p>`;
+    }
+  }
   return `<div class="carte"><b>${tx('🎯 Ses repères', '🎯 Key markers')} · ${esc(libStat(k))}</b>
-    <p class="leg" style="margin:6px 0 4px">${tx(`Ses ${n} derniers matchs, du plus récent au plus ancien · en couleur : au moins ${t1}`, `His last ${n} matches, most recent first · coloured: at least ${t1}`)}</p><div class="rps">${puces}</div>
+    <p class="leg" style="margin:6px 0 4px">${tx(`Ses ${n} derniers matchs, du plus récent au plus ancien · en couleur : au moins ${t1}${parMin ? ' · en petit : ses minutes' : ''}`, `His last ${n} matches, most recent first · coloured: at least ${t1}${parMin ? ' · small: his minutes' : ''}`)}</p><div class="rps">${puces}</div>
     <div class="grille" style="margin-top:10px">${seuils.map(t => `<div class="tuile"><small>${tx('Au moins', 'At least')} ${t}</small><b>${v.filter(x => x >= t).length} / ${n}</b><em>${tx('derniers matchs', 'last matches')}</em></div>`).join('')}</div>
-    <p style="margin:10px 0 0">${reg ? `${tx('Régularité : ', 'Consistency: ')}<b class="${reg[1]}">${reg[0]}</b> · ` : ''}${sens ? `${tx('Tendance : ', 'Trend: ')}<b>${sens}</b> (${dec(m5)} ${tx('sur ses 5 derniers', 'over his last 5')}${mA != null ? `, ${dec(mA)} ${tx('avant', 'before')}` : ''})` : ''}</p>
+    <p style="margin:10px 0 0">${reg ? `${tx('Régularité : ', 'Consistency: ')}<b class="${reg[1]}">${reg[0]}</b> · ` : ''}${sens ? `${tx('Tendance : ', 'Trend: ')}<b>${sens}</b> (${dec(m5)} ${tx('sur ses 5 derniers', 'over his last 5')}${mA != null ? `, ${dec(mA)} ${tx('avant', 'before')}` : ''})` : ''}</p>${tps}
     <p class="leg">${tx("Repères tirés de ses matchs passés : ils décrivent, ils ne prédisent pas à eux seuls. La prévision de l'algo et sa fourchette restent la référence.", "Markers taken from his past matches: they describe, they don't predict on their own. The algo's forecast and its range remain the reference.")}</p></div>`;
 }
 function vueJoueur() {
@@ -745,13 +769,20 @@ function blocDemande(m) {
   const dirM = etat(m) === 'live' ? DIRECT[m.id] : null, jl = dirM && dirM.joueurs ? dirM.joueurs[pidDe(j.id)] || Array(19).fill(0) : null;   // 786 : en direct
   const alerte = j.incertain && !jl ? `<p class="sub" style="color:var(--p2);margin:8px 0 0">${tx(`⚠️ ${esc(nomJ(j.nom))} n'a joué aucun des 2 derniers matchs de son équipe : sa présence est incertaine.`, `⚠️ ${esc(nomJ(j.nom))} played none of his team's last 2 matches: he may not play.`)}</p>` : '';
   if (jl) {
-    const ik = iStat(k), cur = jl[ik], [, r] = tempsDirect(dirM), dehors = jl[15] >= 5, rr = dehors ? 0 : r, reste = E.dn - cur;
-    const pr = s[0] * rr, v = reste <= 0 ? 1 : !Q || pr <= 0 ? (Q ? 0 : null) : Array.isArray(Q) ? pAuMoins(Q, pr, reste) : pAuMoinsStat(Q.loi, Q.table, pr, reste);
+    const ik = iStat(k), cur = jl[ik], [, r] = tempsDirect(dirM), dehors = jl[15] >= FAUTES_MAX(m.comp), rr = dehors ? 0 : r, reste = E.dn - cur;
+    // 807 (basket/etude_direct_joueurs.py, jeu par jeu 2021-22 → 2025-26, compétition par compétition) : D.direct_ok[comp] = les
+    // statistiques dont l'estimation en direct est vérifiée ; D.direct_corr[comp][stat] = [f, w, b] quand elle ne l'est qu'avec
+    // la correction de l'étude (attendu sur le temps restant = f·r·max(0, attendu + w·(son avance sur ce qu'on attendait de lui)),
+    // puis logit × b). « Vérifié » seulement dans la fenêtre de temps jugée (D.direct_fenetre) et hors prolongation.
+    const CD = ((D.direct_corr || {})[m.comp] || {})[k], FD = D.direct_fenetre || [1, 0];
+    const pr = CD ? CD[0] * rr * Math.max(0, s[0] + CD[1] * (cur - s[0] * (1 - rr))) : s[0] * rr, v0 = reste <= 0 ? 1 : !Q || pr <= 0 ? (Q ? 0 : null) : Array.isArray(Q) ? pAuMoins(Q, pr, reste) : pAuMoinsStat(Q.loi, Q.table, pr, reste);
+    const qd = Math.min(0.999, Math.max(0.001, v0 || 0)), v = CD && CD[2] !== 1 && v0 != null && reste > 0 && pr > 0 ? 1 / (1 + Math.exp(-CD[2] * Math.log(qd / (1 - qd)))) : v0;
+    const okD = ((D.direct_ok || {})[m.comp] || []).includes(k) && (dirM.q || 1) <= 4 && r >= FD[0] - 1e-9 && r <= FD[1] + 1e-9;
     const G = (REP(m.comp).gros_ecart) && Math.abs(dirM.a - dirM.b) >= 18 && (dirM.q || 0) >= 3;
-    rep = `<div class="rep">${reste <= 0 ? `<span class="pc">✅</span><p><b>${tx("C'est fait", 'Done')} : ${esc(phraseQ(j, k, E.dn))}</b></p>` : v == null ? `<span class="pc">${dec(cur, Number.isInteger(cur) ? 0 : 1)}</span>` : `<span class="pc" style="color:var(--ink)">${dec(100 * v, 0)} %</span><span class="test">${tx('estimation en direct · en test', 'live estimate · in test')}</span><p><b>${esc(phraseQ(j, k, E.dn))}</b></p>`}
-      <p><small>${tx(`En direct : déjà <b>${dec(cur, Number.isInteger(cur) ? 0 : 1)}</b>${reste > 0 ? ` · il en faut encore ${dec(reste, Number.isInteger(reste) ? 0 : 1)}` : ''} · ${dec(jl[0], 0)} min jouées · ${jl[15]} faute${jl[15] > 1 ? 's' : ''}${dehors ? ' (éliminé)' : ''} · environ ${dec(40 * r, 0)} min à jouer`, `Live: already <b>${dec(cur, Number.isInteger(cur) ? 0 : 1)}</b>${reste > 0 ? ` · ${dec(reste, Number.isInteger(reste) ? 0 : 1)} still needed` : ''} · ${dec(jl[0], 0)} min played · ${jl[15]} foul${jl[15] === 1 ? '' : 's'}${dehors ? ' (fouled out)' : ''} · about ${dec(40 * r, 0)} min left`)}</small></p>
+    rep = `<div class="rep">${reste <= 0 ? `<span class="pc">✅</span><p><b>${tx("C'est fait", 'Done')} : ${esc(phraseQ(j, k, E.dn))}</b></p>` : v == null || !okD ? `<span class="pc">${dec(cur, Number.isInteger(cur) ? 0 : 1)}<small style="font-size:.45em"> / ${E.dn}</small></span><p><b>${esc(phraseQ(j, k, E.dn))}</b></p>` : `<span class="pc" style="color:var(--ink)">${dec(100 * v, 0)} %</span><span class="test" style="border-color:var(--dim);color:var(--dim)">${tx('estimation en direct · vérifié sur 2021-2026', 'live estimate · checked on 2021-2026')}</span><p><b>${esc(phraseQ(j, k, E.dn))}</b></p>`}
+      <p><small>${tx(`En direct : déjà <b>${dec(cur, Number.isInteger(cur) ? 0 : 1)}</b>${reste > 0 ? ` · il en faut encore ${dec(reste, Number.isInteger(reste) ? 0 : 1)}` : ''} · ${dec(jl[0], 0)} min jouées · ${jl[15]} faute${jl[15] > 1 ? 's' : ''}${dehors ? ' (éliminé)' : ''} · environ ${dec(REGLEMENTAIRE(dirM) * r, 0)} min à jouer`, `Live: already <b>${dec(cur, Number.isInteger(cur) ? 0 : 1)}</b>${reste > 0 ? ` · ${dec(reste, Number.isInteger(reste) ? 0 : 1)} still needed` : ''} · ${dec(jl[0], 0)} min played · ${jl[15]} foul${jl[15] === 1 ? '' : 's'}${dehors ? ' (fouled out)' : ''} · about ${dec(REGLEMENTAIRE(dirM) * r, 0)} min left`)}</small></p>
       <p><small>${tx(`Avant le match : ${dec(s[0])} attendu, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10.`, `Before the match: ${dec(s[0])} expected, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10.`)}${G ? tx(' Gros écart en cours : les joueurs clés risquent de jouer moins.', ' Big margin right now: key players may play less.') : ''}</small></p>
-      ${reste > 0 && v != null ? `<p style="margin:6px 0 0"><small style="color:var(--dim)">${tx("En test : l'estimation en direct prend ce qu'il a déjà et ce qu'on attend de lui sur le temps qui reste. Elle n'est pas encore vérifiée sur des matchs passés, contrairement au % d'avant-match.", "In test: the live estimate takes what he already has and what is expected from him in the time left. Unlike the pre-match %, it hasn't been checked on past matches yet.")}</small></p>` : ''}</div>`;
+      ${reste > 0 && v != null && okD ? `<p style="margin:6px 0 0"><small style="color:var(--dim)">${tx(`Vérifié sur des matchs passés (2021-2026) : l'estimation en direct prend ce qu'il a déjà et ce qu'on attend de lui sur le temps qui reste${CD ? ', ajusté selon son avance ou son retard sur ce qu\'on attendait de lui' : ''}. Quand elle annonce 30 %, c'est arrivé environ 3 fois sur 10. Vérifié jusqu'au milieu du 3e quart-temps ; ensuite, plus de % en direct.`, `Checked on past matches (2021-2026): the live estimate takes what he already has and what is expected from him in the time left${CD ? ', adjusted for how far ahead or behind he is on what was expected of him' : ''}. When it says 30%, it happened about 3 times out of 10. Checked up to the middle of the 3rd quarter; after that, no live %.`)}</small></p>` : reste > 0 ? `<p style="margin:6px 0 0"><small style="color:var(--dim)">${tx("Pas de % en direct ici : vérifiée sur les matchs passés (2021-2026), notre estimation en direct annonçait trop haut pour cette statistique ou à ce moment du match. L'algo donne ce qu'il a déjà et ce qu'il lui faut encore ; le % d'avant-match, lui, est vérifié.", "No live % here: checked on past matches (2021-2026), our live estimate was too high for this statistic or at this point of the match. The algo shows what he already has and what he still needs; the pre-match % is checked.")}</small></p>` : ''}</div>`;
   } else if (Q) {
     const v0 = Array.isArray(Q) ? pAuMoins(Q, s[0], E.dn) : pAuMoinsStat(Q.loi, Q.table, s[0], E.dn);   // 764 : 6 stats de plus
     const v = corrigeSerie(m.comp, k, j, v0, E.dn), cs = ((D.series || {})[m.comp] || {})[k] || [], sv = ((j.ser || {})[k] || []).slice(0, cs[1] ? 10 : 5), sk = sv.filter(y => y >= E.dn).length;   // 791 : sa série récente
@@ -764,7 +795,7 @@ function blocDemande(m) {
   const top = k2 => tous.filter(([x]) => !x.incertain).sort((a, b) => b[0].s[k2][0] - a[0].s[k2][0]).slice(0, 3).map(([x, cc]) => `<span class="${cc === 'dom' ? '' : ''}">${esc(nomJ(x.nom))} ${dec(x.s[k2][0])}</span>`).join(' · ');
   return `<div class="carte dm">
     ${dirM ? `<div class="rep" style="margin:0 0 6px"><small>● ${tx('En direct', 'Live')} · ${txtDirect(dirM)}</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(titre(m.dom.nom))} ${dirM.a} – ${dirM.b} ${esc(titre(m.ext.nom))}</b></p>${scoreFin(m, dirM) ? `<small>${tx('Score attendu en fin de match', 'Expected final score')} ${dec(scoreFin(m, dirM)[0], 0)} – ${dec(scoreFin(m, dirM)[1], 0)} · ${tx("% de l'algo avant le match", "algo's pre-match %")} : ${esc(titre(fav.nom))} ${100 - Math.round(Math.min(p, 100 - p))} %</small>` : ''}${ligneHistorique(m, dirM) ? `<p class="hist" style="margin-top:6px">📜 ${ligneHistorique(m, dirM)}</p>` : ''}</div>`
-    : `<div class="rep" style="margin:0 0 6px"><small>${tx('Qui gagne ?', 'Who wins?')}</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(titre(fav.nom))}</b> ${tx('à', 'at')} <b style="color:var(--ball)">${100 - Math.round(Math.min(p, 100 - p))} %</b> <small>· ${CJ} ${cj(Math.max(p, 100 - p))}</small></p><small>${tx('Score attendu', 'Expected score')} ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</small></div>`}
+    : `<div class="rep" style="margin:0 0 6px"><small>${tx('Qui gagne ?', 'Who wins?')}${m.en_rodage ? ` <span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(titre(fav.nom))}</b> ${tx('à', 'at')} <b style="color:var(--ball)">${100 - Math.round(Math.min(p, 100 - p))} %</b> <small>· ${CJ} ${cj(Math.max(p, 100 - p))}</small></p><small>${tx('Score attendu', 'Expected score')} ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</small></div>`}
     <div class="puces" style="margin-top:10px">${rapides.map(([k2, n, l]) => `<button type="button" class="puce${E.ds === k2 && E.dn === n ? ' choisie' : ''}" data-dq="${k2}:${n}" aria-pressed="${E.ds === k2 && E.dn === n}">${l}</button>`).join('')}</div>
     <label for="dj">${tx('Joueur', 'Player')}</label><select id="dj">${['dom', 'ext'].map(cc => `<optgroup label="${esc(titre(m[cc].nom))}">${(m.joueurs[cc] || []).map(x => `<option value="${esc(x.id)}"${x.id === E.dj ? ' selected' : ''}>${esc(nomJ(x.nom))}${x.incertain ? ' ⚠️' : ''}</option>`).join('')}</optgroup>`).join('')}</select>
     <div class="l2"><div><label for="ds">${tx('Statistique', 'Statistic')}</label><select id="ds">${D.stats.filter(x => dispo(m.comp, x.cle)).map(x => `<option value="${x.cle}"${x.cle === k ? ' selected' : ''}>${esc(libX(x))}${tableQ(m.comp, x.cle) ? ' · %' : ''}</option>`).join('')}</select></div>
@@ -794,7 +825,7 @@ function vueDemande() {
     const p = Math.round(x.p_dom), fav = p >= 50 ? x.dom : x.ext;
     const dx = etat(x) === 'live' ? DIRECT[x.id] : null;   // 786
     liste += `<button type="button" class="carte lm" data-dm="${esc(x.id)}"><span class="h">${etat(x) === 'live' ? `<b style="color:var(--p2)">● ${dx ? dx.a + '–' + dx.b : tx('Direct', 'Live')}</b>` : esc(heureLoc(x))}</span>
-      <span class="e">${esc(titre(x.dom.nom))} – ${esc(titre(x.ext.nom))}<small><span class="comp ${x.comp}">${COMP[x.comp]}</span></small></span>
+      <span class="e">${esc(titre(x.dom.nom))} – ${esc(titre(x.ext.nom))}<small><span class="comp ${x.comp}">${COMP[x.comp]}</span>${x.en_rodage ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</small></span>
       <span class="f">${Math.max(p, 100 - p)} %<small>${esc(titre(fav.nom))}</small><small>${CJ} ${cj(Math.max(x.p_dom, 100 - x.p_dom))}</small></span></button>`;
   }
   if (!A.length) liste = LIBRE() ? blocPlus() : `<p class="vide">${tx('Aucun match à venir pour l\'instant.', 'No upcoming match for now.')}</p>`;
@@ -842,7 +873,7 @@ document.addEventListener('click', e => {
 
 // 802 : la NBA (basket/nba/previsions_nba.py → /nba.json, même forme que l'Europe, comp 'N'), fusionnée dans D si elle est publiée
 let NBA = null;
-const chargeNBA = fetch('/nba.json', {credentials: 'same-origin', cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null).then(x => { NBA = x; if (D) { fusionNBA(); rend(); } });
+const chargeNBA = fetch('/nba.json', {credentials: 'same-origin', cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null).then(x => { NBA = x; if (D) { fusionNBA(); rend(); suivreDirect(); } });   // 805 : le direct NBA sans attendre 45 s
 function fusionNBA() {
   if (!NBA || !D || D._nba) return;
   D._nba = true;
@@ -854,6 +885,14 @@ function fusionNBA() {
   D.questions_comp = Object.assign({}, D.questions_comp || {}, {N: (NBA.questions_comp || {}).N || {}});
   D.reperes = Object.assign({}, D.reperes || {}, {N: (NBA.reperes || {}).N || {}});
   D.stats_nba = NBA.stats_nba; D.bilan_direct_N = NBA.bilan_direct || {}; D.fiabilite_N = NBA.fiabilite || {};
+  filtreURL();   // 806
+}
+// 806 : /basket?comp=N (les pages Google NBA et l'adresse /nba y mènent) présélectionne le filtre NBA — une seule fois, et
+// seulement si la NBA est dans D ; sinon le paramètre est ignoré (la page reste celle de l'Europe)
+let COMP_URL = (() => { try { return new URLSearchParams(location.search).get('comp'); } catch (e) { return null; } })();
+function filtreURL() {
+  if (COMP_URL !== 'N' || !D || !(D.matchs || []).some(m => m.comp === 'N')) return;
+  COMP_URL = null; E.comp = 'N';
 }
 fetch('/basket.json', {credentials: 'same-origin', cache: 'no-store'}).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
   D = d;

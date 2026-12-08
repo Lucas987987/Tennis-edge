@@ -267,7 +267,7 @@ def test_page_applique_la_serie_avant_match_seulement():
     assert 'function corrigeSerie(comp, k, j, p, n) {' in HTML and HTML.count('corrigeSerie(') == 2      # définie, appelée une fois
     b = HTML[HTML.index('function blocDemande(m) {'):HTML.index('function vueDemande()')]
     direct, avant = b[b.index('if (jl) {'):b.index('} else if (Q) {')], b[b.index('} else if (Q) {'):b.index("  const top = k2")]
-    assert 'corrigeSerie' not in direct and 'en test' in direct                 # en direct : rien ne change
+    assert 'corrigeSerie' not in direct and 'Pas de % en direct ici' in direct    # en direct : pas de série (809 : % seulement si vérifié)
     assert 'pAuMoins(Q, pr, reste)' in direct
     assert 'const v = corrigeSerie(m.comp, k, j, v0, E.dn)' in avant and 'pAuMoins(Q, s[0], E.dn)' in avant
     assert 'Math.abs(v - v0) >= 0.005' in avant and '${serie}</div>' in avant

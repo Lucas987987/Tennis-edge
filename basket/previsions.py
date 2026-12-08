@@ -570,6 +570,35 @@ def series_pour_page(avec_783, S=None, B=None):
     return {comp: d for comp, d in ((c, {s: a for s, a in X.items() if avec_783 or s not in (B.get(c) or {})}) for c, X in S.items()) if d}
 
 
+def direct_807(avec_783, chemin=None):
+    """807 : l'estimation « au moins N » EN DIRECT vérifiée sur des matchs passés (basket/etude_direct_joueurs.py, jeu par
+    jeu 2021-22 → 2025-26). Rend (ok, corr, fenetre) : ok = {comp: [statistiques vérifiées]} ; corr = {comp: {stat:
+    [f, w, b]}} pour celles qui ne passent qu'avec la correction de l'étude ; fenetre = [min, max] de la part du temps
+    restant où la page peut écrire « vérifié ». Une statistique vérifiée avec la table de sa compétition (788) n'est
+    publiée que si les centres 783 sont bien branchés à ce passage (avec_783). ({}, {}, None) si le fichier manque."""
+    try:
+        with open(chemin or os.path.join(ICI, 'etude_direct_joueurs.json'), encoding='utf-8') as f:
+            R = json.load(f)
+        if R.get('etat') != 'terminé':
+            return {}, {}, None
+        ok, corr = {}, {}
+        for comp, L in (R.get('verifie') or {}).items():
+            for s in L:
+                x = (R['stats'][comp] or {}).get(s) or {}
+                if s not in EJ.NOMS or (str(x.get('table', '')).startswith('compétition') and not avec_783):
+                    continue
+                c = (R.get('corrections') or {}).get(comp, {}).get(s)
+                if c is not None:
+                    if not (len(c) == 3 and all(isinstance(v, (int, float)) and math.isfinite(v) for v in c) and c[0] > 0 and c[1] >= 0 and c[2] > 0):
+                        continue
+                    corr.setdefault(comp, {})[s] = [float(v) for v in c]
+                ok.setdefault(comp, []).append(s)
+        fen = [float(v) for v in R['fenetre_page']]
+        return ({c: sorted(L) for c, L in ok.items()}, corr, fen) if len(fen) == 2 and 0 <= fen[0] < fen[1] <= 1 else ({}, {}, None)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}, {}, None
+
+
 def valeur_serie(x):
     """Une valeur compacte qui garde « au moins N » exact pour tout N entier : un entier, sinon le dixième inférieur."""
     x = float(x)
@@ -808,6 +837,7 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
             'questions': questions_calibrees(), 'questions2': questions_calibrees_764(),
             'questions_comp': questions_par_competition() if p783 else {},   # 788 : seulement si les centres sont branchés
             'series': SER,                                # 791 : correction du % « au moins N » par la série récente
+            **dict(zip(('direct_ok', 'direct_corr', 'direct_fenetre'), direct_807(bool(p783)))),   # 807 : « au moins N » en direct vérifié
             'fiabilite': fiabilite(), 'reperes': reperes_contexte(statuts_clubs(M, saison))}   # 786
 
 
