@@ -599,6 +599,43 @@ def direct_807(avec_783, chemin=None):
         return {}, {}, None
 
 
+def direct_810(avec_783, chemin=None, B=None):
+    """810 : le modèle du RESTANT d'un joueur en direct (basket/etude_direct_joueurs_810.py : appris sur le jeu par jeu
+    2021-22 → 2025-26, jugé une fois sur 2026-27). Rend {comp: {'min': [a, k, tau, g, h, c], 'stats': {stat: {'p': [f, d,
+    K], 's': seuils, 't': [7 tables]}}}} pour les (compétition, statistique) VÉRIFIÉES seulement. Une statistique dont la
+    valeur attendue est le centre 783 (paquet 788) n'est publiée que si ce centre est branché à ce passage (avec_783) :
+    le modèle a été appris avec cette valeur-là. {} si le fichier manque ou est mal formé."""
+    try:
+        with open(chemin or os.path.join(ICI, 'etude_direct_joueurs_810.json'), encoding='utf-8') as f:
+            R = json.load(f)
+        if R.get('etat') != 'terminé':
+            return {}
+        B = branchement_788() if B is None else B
+        nb = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)   # noqa: E731
+        out = {}
+        for comp, L in (R.get('verifie') or {}).items():
+            M = (R.get('modele') or {}).get(comp) or {}
+            Pm = M.get('min')
+            if not (isinstance(Pm, list) and len(Pm) == 6 and all(nb(v) for v in Pm) and Pm[1] > 0 and Pm[2] > 0):
+                continue
+            for s in L:
+                S = (M.get('stats') or {}).get(s)
+                J = (((R.get('stats') or {}).get(comp) or {}).get(s) or {}).get('jugement_2026_27') or {}
+                if s not in EJ.NOMS or not S or not J.get('verifie') or (s in (B.get(comp) or {}) and not avec_783):
+                    continue
+                p, se, t = S.get('p'), S.get('s'), S.get('t')
+                if not (isinstance(p, list) and len(p) == 3 and all(nb(v) for v in p) and p[2] >= 0 and isinstance(se, list) and se
+                        and all(nb(v) for v in se) and all(a < b for a, b in zip(se, se[1:])) and isinstance(t, list) and len(t) == 7):
+                    continue
+                if not all(isinstance(T, list) and T and all(isinstance(l, list) and len(l) == len(se) + 1 and all(nb(v) for v in l) for l in T)
+                           and all(a[0] < b[0] for a, b in zip(T, T[1:])) for T in t):
+                    continue
+                out.setdefault(comp, {'min': [float(v) for v in Pm], 'stats': {}})['stats'][s] = {'p': p, 's': se, 't': t}
+        return out
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}
+
+
 def valeur_serie(x):
     """Une valeur compacte qui garde « au moins N » exact pour tout N entier : un entier, sinon le dixième inférieur."""
     x = float(x)
@@ -838,6 +875,7 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
             'questions_comp': questions_par_competition() if p783 else {},   # 788 : seulement si les centres sont branchés
             'series': SER,                                # 791 : correction du % « au moins N » par la série récente
             **dict(zip(('direct_ok', 'direct_corr', 'direct_fenetre'), direct_807(bool(p783)))),   # 807 : « au moins N » en direct vérifié
+            'direct_810': direct_810(bool(p783)),         # 810 : modèle du restant en direct, statistiques vérifiées sur 2026-27
             'fiabilite': fiabilite(), 'reperes': reperes_contexte(statuts_clubs(M, saison))}   # 786
 
 
