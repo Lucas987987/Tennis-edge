@@ -40,7 +40,8 @@ test('766 : la règle des adresses du basket', () => {
     '/basket/equipe/eurocup-cosea-jl-bourg-en-bresse', '/basket/joueur/nando-de-colo', '/basket/joueur/gary-browne-p009911',
     '/basket/equipes', '/basket/matchs', '/basket/joueurs', '/basket/euroleague', '/basket/eurocup']) assert.ok(W.PAGES_BASKET.test(ok), ok);   // 775 : + compétitions
   for (const ko of ['/basket', '/basket/', '/basket.json', '/basket/match/e2026-17.html', '/basket/match/x2026-1', '/basket/match/../../prive/x',
-    '/basket/equipe/nba-lakers', '/basket/joueur/', '/basket/joueur/Nando', '/basket/joueur/a/b', '/en/basket/joueur/nando-de-colo',
+    '/basket/equipe/nba-lakers', '/basket/joueur/', '/basket/joueur/Nando', '/basket/joueur/a/b', '/fr/basket/joueur/nando-de-colo', '/en/en/basket/matchs',
+    '/en/basket', '/en/basket/', '/en/basket.json', '/en/basket/match/e2026-17.html', '/en/basket/equipe/nba-lakers', '/en/basket/match/../../prive/x', '/EN/basket/matchs',
     '/basket/pages.json', '/basket/match/e2026-17?x', '/basket/nba', '/basket/euroleague/', '/basket/euroleague.html']) assert.ok(!W.PAGES_BASKET.test(ko), ko);
 });
 
@@ -98,4 +99,44 @@ test('766 : la page /basket et ses données restent servies comme avant', async 
   const j = await get('/basket.json', E);
   assert.equal(j.status, 200);
   assert.equal((await j.json()).acces, 'libre');                               // sans compte : la version libre
+});
+
+// Paquet 777 (Lucas : « Fais les pages en anglais ») : les mêmes pages sous /en/basket/…, au coffre site/algo/en/basket/…
+test('777 : la règle des adresses accepte /en/basket/… (mêmes adresses, mêmes slugs)', () => {
+  for (const ok of ['/en/basket/match/e2026-17', '/en/basket/match/u2026-128', '/en/basket/equipe/euroleague-real-madrid',
+    '/en/basket/equipe/eurocup-cosea-jl-bourg-en-bresse', '/en/basket/joueur/nando-de-colo', '/en/basket/equipes', '/en/basket/matchs',
+    '/en/basket/joueurs', '/en/basket/euroleague', '/en/basket/eurocup']) assert.ok(W.PAGES_BASKET.test(ok), ok);
+});
+
+test('777 : une page anglaise du basket est servie depuis le coffre R2 (site/algo/en/basket/…)', async () => {
+  globalThis.fetch = async () => { throw new Error('aucun appel sortant attendu'); };
+  const EN = '<!doctype html><html lang="en"><title>page</title></html>';
+  const E = env({ 'site/algo/en/basket/match/e2026-17.html': EN, 'site/algo/en/basket/equipe/euroleague-real-madrid.html': EN,
+    'site/algo/en/basket/joueur/nando-de-colo.html': EN, 'site/algo/en/basket/euroleague.html': EN, 'site/algo/basket/match/e2026-17.html': HTML });
+  for (const p of ['/en/basket/match/e2026-17', '/en/basket/equipe/euroleague-real-madrid', '/en/basket/joueur/nando-de-colo', '/en/basket/euroleague']) {
+    const r = await get(p, E);
+    assert.equal(r.status, 200, p);
+    assert.equal(r.headers.get('Content-Type'), 'text/html; charset=utf-8');
+    assert.match(r.headers.get('Content-Security-Policy'), /default-src 'self'/);
+    assert.equal(r.headers.get('X-Robots-Tag'), null);
+    assert.equal(await r.text(), EN);                                          // la page anglaise, pas la française
+    assert.ok(E.lus.includes('site/algo' + p + '.html'), p);
+  }
+  assert.equal(await (await get('/basket/match/e2026-17', E)).text(), HTML);   // le français reste à sa place
+  const h = await get('/en/basket/match/e2026-17', E, { method: 'HEAD' });
+  assert.equal(h.status, 200); assert.equal(await h.text(), '');
+});
+
+test('777 : page anglaise absente → 404 sans secours ; /en/basket → l\'appli en anglais', async () => {
+  let appels = 0;
+  globalThis.fetch = async () => { appels++; return new Response('x', { status: 200 }); };
+  const E = env({ 'site/algo/basket/joueur/nando-de-colo.html': HTML });       // la page française seule ne sert pas l'anglaise
+  for (const p of ['/en/basket/joueur/nando-de-colo', '/en/basket/match/e2026-999', '/en/basket/equipe/euroleague-inconnue']) {
+    assert.equal((await get(p, E)).status, 404, p);
+  }
+  assert.equal(appels, 0);
+  const r = await get('/en/basket', E);
+  assert.equal(r.status, 301);
+  assert.equal(r.headers.get('Location'), '/basket?lang=en');
+  assert.equal(appels, 0);
 });

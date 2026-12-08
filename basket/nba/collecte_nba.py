@@ -46,6 +46,15 @@ STATS = ('min', 'pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb',
 ETIQUETTES = {'MIN': ('min',), 'PTS': ('pts',), 'FG': ('fgm', 'fga'), '3PT': ('tpm', 'tpa'), 'FT': ('ftm', 'fta'),
               'OREB': ('oreb',), 'DREB': ('dreb',), 'REB': ('reb',), 'AST': ('ast',), 'STL': ('stl',), 'BLK': ('blk',),
               'TO': ('to',), 'PF': ('pf',), '+/-': ('pm',)}
+# 776 : certaines feuilles (≈ 12 % en 2015-2017) n'ont pas d'étiquettes courtes mais des noms longs (« keys ») :
+# lus aussi, sinon la ligne restait à zéro (premier passage du 08/12 : 434 matchs à zéro, repris par reparer())
+CLES = {'MINUTES': ('min',), 'POINTS': ('pts',), 'FIELDGOALSMADE-FIELDGOALSATTEMPTED': ('fgm', 'fga'),
+        'THREEPOINTFIELDGOALSMADE-THREEPOINTFIELDGOALSATTEMPTED': ('tpm', 'tpa'),
+        'FREETHROWSMADE-FREETHROWSATTEMPTED': ('ftm', 'fta'), 'OFFENSIVEREBOUNDS': ('oreb',), 'DEFENSIVEREBOUNDS': ('dreb',),
+        'REBOUNDS': ('reb',), 'ASSISTS': ('ast',), 'STEALS': ('stl',), 'BLOCKS': ('blk',), 'TURNOVERS': ('to',),
+        'FOULS': ('pf',), 'PERSONALFOULS': ('pf',), 'PLUSMINUS': ('pm',)}
+ORDRE_ESPN = ['MIN', 'FG', '3PT', 'FT', 'OREB', 'DREB', 'REB', 'AST', 'STL', 'BLK', 'TO', 'PF', '+/-', 'PTS']   # ordre habituel
+JOURS_BLESSES = 2          # 776 : ESPN donne les blessés du JOUR, même pour un vieux match : gardés seulement si récent
 
 
 class TropDeRequetes(Exception):
@@ -90,7 +99,7 @@ def ligne_stats(etiquettes, valeurs):
     """Les valeurs ESPN d'un joueur (chaînes, « 8-15 » pour les tirs) → liste dans l'ordre de STATS."""
     v = dict.fromkeys(STATS, 0.0)
     for e, x in zip(etiquettes, valeurs):
-        cles = ETIQUETTES.get(str(e).upper())
+        cles = ETIQUETTES.get(str(e).upper()) or CLES.get(str(e).upper())
         if not cles:
             continue
         if len(cles) == 2:
@@ -117,6 +126,22 @@ def lire_tableau(j):
     return out
 
 
+def choisir_etiquettes(bloc):
+    """Les étiquettes des colonnes : courtes (labels / names) si elles contiennent PTS, sinon les noms longs (keys), sinon
+    l'ordre habituel d'ESPN si le nombre de colonnes correspond."""
+    for k in ('labels', 'names', 'keys'):
+        L = bloc.get(k) or []
+        if any(str(e).upper() in ('PTS', 'POINTS') for e in L):
+            return L
+    a = next((x.get('stats') for x in bloc.get('athletes') or [] if x.get('stats')), None)
+    return ORDRE_ESPN if a and len(a) == len(ORDRE_ESPN) else []
+
+
+def coherent(m):
+    """La somme des points des joueurs = le score de chaque équipe."""
+    return all(sum(j[4] for j in m['joueurs'].get(c, [])) == sc for c, sc in ((m['dom'], m['pd']), (m['ext'], m['pe'])))
+
+
 def lire_resume(j):
     """Résumé d'un match → le match compact (voir l'en-tête), ou None si la feuille n'est pas lisible."""
     if not isinstance(j, dict):
@@ -134,7 +159,7 @@ def lire_resume(j):
     for eq in ((j.get('boxscore') or {}).get('players')) or []:
         code = str(((eq.get('team') or {}).get('abbreviation')) or '')
         bloc = (eq.get('statistics') or [{}])[0]
-        etq = bloc.get('labels') or bloc.get('names') or []
+        etq = choisir_etiquettes(bloc)
         J, A = [], []
         for a in bloc.get('athletes') or []:
             at = a.get('athlete') or {}
@@ -221,9 +246,11 @@ def collecter(minutes=40, aujourd_hui=None, get=http, journal=print, echantillon
     fin = time.time() + 60 * minutes
     etat = lire_etat()
     saisons, modifiees = {}, set()
-    nouveaux = jours = 0
+    nouveaux = jours = incoherents = 0
     ech = {}
     try:
+        # 776 : d'abord les réparations (au plus 30 % du temps), puis les jours
+        reparer(saisons, modifiees, min(fin, time.time() + 0.3 * 60 * minutes), get, journal, ech if echantillon else None)
         for d in jours_a_parcourir(aujourd_hui, etat['jours_faits'], depuis):
             if time.time() > fin:
                 journal(f'Temps écoulé : reprise au prochain passage (dernier jour vu {d}).')
@@ -254,6 +281,15 @@ def collecter(minutes=40, aujourd_hui=None, get=http, journal=print, echantillon
                     journal(f'{d} : feuille {ev["id"]} illisible ({st2})')
                     continue
                 m['type'] = ev['type']
+                if d < aujourd_hui - dt.timedelta(days=JOURS_BLESSES):
+                    m['blesses'] = {}                                  # 776 : blessés du jour, pas ceux du match
+                if not coherent(m):
+                    incoherents += 1
+                    if echantillon and 'bloc_incoherent' not in ech:
+                        b = (((r.get('boxscore') or {}).get('players')) or [{}])[0].get('statistics') or [{}]
+                        ech['bloc_incoherent'] = {'id': ev['id'], 'champs': sorted(b[0].keys()),
+                                                  **{k: b[0].get(k) for k in ('labels', 'names', 'keys') if k in b[0]},
+                                                  'stats_1er': ((b[0].get('athletes') or [{}])[0]).get('stats')}
                 doc['matchs'][ev['id']] = m
                 modifiees.add(ev['saison'])
                 nouveaux += 1
@@ -275,9 +311,47 @@ def collecter(minutes=40, aujourd_hui=None, get=http, journal=print, echantillon
         with open(os.path.join(echantillon, 'formes_espn.json'), 'w', encoding='utf-8') as f:
             json.dump(ech, f, ensure_ascii=False, indent=1)
     par_saison = {s: len(lire_saison(s)['matchs']) for s in sorted(modifiees)}
-    journal(f'{jours} jours parcourus, {nouveaux} nouvelles feuilles ; par saison : {par_saison} ; '
+    journal(f'{jours} jours parcourus, {nouveaux} nouvelles feuilles ({incoherents} où points des joueurs ≠ score) ; par saison : {par_saison} ; '
             f'{len(etat["jours_faits"])} jours terminés en tout.')
     return nouveaux
+
+
+def reparer(saisons, modifiees, fin, get, journal, ech=None):
+    """776 : reprend, dans toutes les saisons déjà collectées, les feuilles incohérentes (points des joueurs ≠ score, en
+    pratique des lignes à zéro) en redemandant le résumé du match, et retire les blessés des matchs passés (ESPN donnait
+    ceux du jour). Plafonné par le temps restant."""
+    import glob
+    for f in sorted(glob.glob(os.path.join(BRUT, 'NBA*.json.gz'))):
+        s = int(os.path.basename(f)[3:7])
+        doc = saisons.get(s) or saisons.setdefault(s, lire_saison(s))
+        a_reprendre = [i for i, m in doc['matchs'].items() if not coherent(m) and not m.get('essai_reparation')]
+        for m in doc['matchs'].values():
+            if m.get('blesses') and m.get('date', '')[:10] < (dt.date.today() - dt.timedelta(days=JOURS_BLESSES + 1)).isoformat():
+                m['blesses'] = {}
+                modifiees.add(s)
+        n = ok = 0
+        for i in a_reprendre:
+            if time.time() > fin:
+                break
+            st, txt = get(f'{BASE}/summary?event={i}')
+            r = lire_json(st, txt)
+            m = lire_resume(r)
+            n += 1
+            if m is not None and coherent(m):
+                m['type'], m['blesses'] = doc['matchs'][i].get('type'), {}
+                doc['matchs'][i] = m
+                ok += 1
+                modifiees.add(s)
+            else:
+                doc['matchs'][i]['essai_reparation'] = 1                # une seule tentative : la feuille d'ESPN est ainsi
+                modifiees.add(s)
+            if not ok and ech is not None and 'bloc_incoherent' not in ech and r:
+                b = (((r.get('boxscore') or {}).get('players')) or [{}])[0].get('statistics') or [{}]
+                ech['bloc_incoherent'] = {'id': i, 'champs': sorted(b[0].keys()),
+                                          **{k: b[0].get(k) for k in ('labels', 'names', 'keys') if k in b[0]},
+                                          'stats_1er': ((b[0].get('athletes') or [{}])[0]).get('stats')}
+        if a_reprendre:
+            journal(f'Saison {s} : {len(a_reprendre)} feuilles incohérentes, {n} reprises, {ok} corrigées.')
 
 
 def main(argv=None):

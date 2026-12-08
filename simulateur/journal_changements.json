@@ -2998,6 +2998,20 @@
    "paquet": 775,
    "quoi": "BASKET : RÉFÉRENCEMENT (paquet 775, Lucas : « on va travailler sur le référencement du basket »). /basket lisible sans JavaScript (titre « Pronostics basket EuroLeague et EuroCup par algorithme », présentation, liens, questions fréquentes), remplacée par l'appli dès que les données arrivent (appli identique au pixel près) ; title, description, adresse officielle, hreflang, aperçus de partage, données structurées (page, questions fréquentes, fil d'Ariane). Pages des matchs, équipes et joueurs : titres « pronostic EuroLeague du … », « pronostics et résultats EuroCup 2026-27 », fil d'Ariane, liens internes, date de mise à jour exacte dans le plan du site ; deux nouvelles pages /basket/euroleague et /basket/eurocup. IndexNow prévenu à chaque passage des pages qui changent. Lien « Basket EuroLeague » dans le pied des pages du tennis. Version anglaise des pages statiques : plus tard (gros travail).",
    "garde_fou": "Aucun %, favori ni score attendu d'un match à venir dans une page publique ; aucun changement de l'algo."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 776,
+   "quoi": "NBA : COLLECTEUR CORRIGÉ (paquet 776). Premier passage : 3 449 feuilles en 40 minutes (2015-16 complète : 1 231 matchs de saison régulière et 86 de phases finales ; 2016-17 complète ; 2017-18 en cours ; 13 matchs de 2026-27). Contrôle : environ 12 % des feuilles de 2015-2018 avaient des lignes à zéro (points des joueurs ≠ score) — ESPN y nomme les colonnes autrement (noms longs) ; le lecteur lit maintenant les deux formes, et chaque passage reprend d'abord les feuilles incohérentes (au plus 30 % du temps, une tentative par feuille). Les blessés donnés par ESPN sont ceux du jour, même pour un vieux match : gardés seulement pour un match de moins de 2 jours.",
+   "garde_fou": "Aucun modèle NBA tant que l'historique n'est pas complet et contrôlé."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 777,
+   "quoi": "BASKET : PAGES GOOGLE EN ANGLAIS (paquet 777, Lucas : « fais les pages en anglais »). Chaque page des matchs, équipes, joueurs, compétitions et index existe aussi sous /en/basket/… (titres du type « Real Madrid: EuroLeague 2026-27 predictions and results »), dates et nombres à l'anglaise, adresse officielle propre à chaque langue, hreflang croisés FR/EN, fil d'Ariane et données structurées en anglais, lien English/Français en haut de page, mention jeu responsable anglaise du tennis. 2 180 pages (1 090 par langue) générées en moins d'une seconde, seules celles qui changent repartent au coffre et à IndexNow ; plan du site avec les deux langues ; le worker sert /en/basket/… et /en/basket renvoie vers /basket?lang=en.",
+   "garde_fou": "Aucun %, favori ni score attendu d'un match à venir dans une page publique, dans les deux langues."
   }
  ]
 }
