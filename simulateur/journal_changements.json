@@ -2942,6 +2942,27 @@
    "paquet": 767,
    "quoi": "BASKET DANS L'ARENA (paquet 767). Les soirs d'EuroLeague ou d'EuroCup, jusqu'à 2 des 5 matchs de l'Arena sont des matchs de basket, choisis par une règle fixe (EuroLeague d'abord, plus belle affiche, jamais selon la confiance de l'algo, hors matchs offerts du jour). L'algo joue avec son % publié avant le match ; noté au passage basket suivant. Petit fichier privé arena/basket.json envoyé par basket/previsions.py ; textes FR et EN de l'Arena mis à jour.",
    "garde_fou": "Le % de l'algo reste caché avant le match, comme pour les autres sports de l'Arena."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 768,
+   "quoi": "BASKET SUR L'ACCUEIL (paquet 768, Lucas : « le logo basket sur la page de l'algo sans avoir à aller dans le menu »). Une carte « 🏀 Basket » orange dans la rangée de l'accueil (à côté de l'Arena, de l'Open d'Australie et des jeux), et un lien Basket en bas de page ; FR et EN. Arena : 2 places basket les soirs de match, validé par Lucas. Sonde NBA du 08/12 : stats.nba.com coupe GitHub (délai dépassé) ; cdn.nba.com refuse aussi (403) ; le rapport officiel des blessures répond et se lit (46 rapports listés, statuts Out / Questionable lus) ; ESPN répond, historique compris (match de 2016 avec 14 statistiques par joueur).",
+   "garde_fou": "Aucun changement de l'algo."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 769,
+   "quoi": "NBA : COLLECTEUR (paquet 769, Lucas : « lance le collecteur », « la NBA aura ses analyses indépendantes »). basket/nba/collecte_nba.py et le workflow « Basket - collecte NBA » (toutes les 3 heures, 40 minutes par passage) : feuilles de match ESPN (publiques, sans clé), joueur par joueur (minutes, points, tirs, 3 pts, lancers, rebonds off. et déf., passes, interceptions, contres, pertes, fautes, +/-), joueurs absents avec leur raison et blessés annoncés ; saison régulière, play-in et phases finales depuis octobre 2015 ; reprenable (un jour terminé n'est plus redemandé), arrêt propre si ESPN demande de ralentir. Données dans basket/nba/brut. Aucun modèle, rien de publié.",
+   "garde_fou": "Étude NBA à part, avec sa propre règle écrite avant, quand l'historique sera là."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 770,
+   "quoi": "CORRECTIF : « Basket - mise à jour quotidienne » ne se lançait plus (paquet 770, Lucas : « problème le workflow basket quotidien »). Depuis le paquet 762, le nom d'une étape contenait « : » (« coffre R2 : accès Plus… ») : YAML invalide, GitHub n'affichait plus que le chemin du fichier et aucun passage ne partait. Nom corrigé ; nouveau test qui refuse un « : » nu dans le nom de tout workflow ou de toute étape ; tous les workflows du dépôt relus par un lecteur YAML : aucun autre en défaut.",
+   "garde_fou": "Aucun changement de l'algo."
   }
  ]
 }
