@@ -1,12 +1,24 @@
 {
- "genere_le": "2026-12-08T17:17:03Z",
- "pronostics_du": "2026-12-08T17:03:10Z",
+ "genere_le": "2026-12-08T17:48:55Z",
+ "pronostics_du": "2026-12-08T17:29:51Z",
  "statut": "ok",
  "matchs_pronostiques": 48,
  "rejets_par_raison": {
-  "surface_inconnue": 14
+  "doublon_meme_match": 1,
+  "surface_inconnue": 15
  },
  "rejets": [
+  {
+   "home": "Rares Teodor Pieleanu",
+   "away": "Kenta Miyoshi",
+   "tournoi": "ATP Challenger Copenhagen",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Rares Teodor Pieleanu",
+    "Kenta (2004) Miyoshi"
+   ],
+   "meme_classement": true
+  },
   {
    "home": "Yanaki Milev",
    "away": "August Holmgren",
@@ -20,14 +32,14 @@
    "raison": "surface_inconnue"
   },
   {
-   "home": "Alex Hernandez",
-   "away": "Luciano Emanuel Ambrogi",
+   "home": "Gray Voelzke",
+   "away": "Nicolas Hollender",
    "tournoi": "ATP Challenger La Paz",
    "raison": "surface_inconnue"
   },
   {
-   "home": "Gray Voelzke",
-   "away": "Nicolas Hollender",
+   "home": "Alex Hernandez",
+   "away": "Luciano Emanuel Ambrogi",
    "tournoi": "ATP Challenger La Paz",
    "raison": "surface_inconnue"
   },
@@ -56,14 +68,14 @@
    "raison": "surface_inconnue"
   },
   {
-   "home": "Elmer Moller",
-   "away": "Olle Wallin",
+   "home": "Alec Deckers",
+   "away": "Adrian Oetzbach",
    "tournoi": "ATP Challenger Copenhagen",
    "raison": "surface_inconnue"
   },
   {
-   "home": "Alec Deckers",
-   "away": "Adrian Oetzbach",
+   "home": "Leonardo Rossi",
+   "away": "Daniel Rincon",
    "tournoi": "ATP Challenger Copenhagen",
    "raison": "surface_inconnue"
   },
@@ -74,8 +86,14 @@
    "raison": "surface_inconnue"
   },
   {
-   "home": "Leonardo Rossi",
-   "away": "Daniel Rincon",
+   "home": "Buvaysar Gadamauri",
+   "away": "William Rejchtman Vinciguerra",
+   "tournoi": "ATP Challenger Copenhagen",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Elmer Moller",
+   "away": "Olle Wallin",
    "tournoi": "ATP Challenger Copenhagen",
    "raison": "surface_inconnue"
   },
@@ -162,6 +180,12 @@
     "away": "Martin Borisiouk"
    },
    {
+    "debut": "2026-12-09T10:00",
+    "tournoi": "ATP Challenger Monastir 3",
+    "home": "Robin Bertrand",
+    "away": "Tiago Pereira"
+   },
+   {
     "debut": "2026-12-09T11:00",
     "tournoi": "ATP Challenger Monastir 3",
     "home": "Jacopo Berrettini",
@@ -170,14 +194,14 @@
    {
     "debut": "2026-12-09T11:00",
     "tournoi": "ATP Challenger Monastir 3",
-    "home": "Felix Balshaw",
-    "away": "Fausto Tabacco"
+    "home": "Karim Bennani",
+    "away": "Lorenzo Carboni"
    },
    {
     "debut": "2026-12-09T11:00",
     "tournoi": "ATP Challenger Monastir 3",
-    "home": "Karim Bennani",
-    "away": "Lorenzo Carboni"
+    "home": "Felix Balshaw",
+    "away": "Fausto Tabacco"
    },
    {
     "debut": "2026-12-09T11:00",
@@ -204,18 +228,6 @@
     "away": "Tomas Talajka"
    },
    {
-    "debut": "2026-12-09T11:10",
-    "tournoi": "ATP Challenger Copenhagen",
-    "home": "Buvaysar Gadamauri",
-    "away": "William Rejchtman Vinciguerra"
-   },
-   {
-    "debut": "2026-12-09T12:00",
-    "tournoi": "ATP Challenger Monastir 3",
-    "home": "Robin Bertrand",
-    "away": "Tiago Pereira"
-   },
-   {
     "debut": "2026-12-09T12:20",
     "tournoi": "ATP Challenger Trnava 2",
     "home": "Petr Brunclik",
@@ -226,6 +238,12 @@
     "tournoi": "ATP Challenger Trnava 2",
     "home": "Ivan Ivanov",
     "away": "Peter Makk"
+   },
+   {
+    "debut": "2026-12-09T13:00",
+    "tournoi": "ATP Challenger Rio de Janeiro",
+    "home": "Wilson Leite",
+    "away": "Gonzalo Villanueva"
    },
    {
     "debut": "2026-12-09T13:00",
@@ -384,7 +402,8 @@
    "jour": "2026-12-08",
    "matchs": 48,
    "rejets": {
-    "surface_inconnue": 14
+    "doublon_meme_match": 1,
+    "surface_inconnue": 15
    },
    "sans_historique": 0,
    "deux_classements": 0,
