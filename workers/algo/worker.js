@@ -53,8 +53,8 @@ export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donne
   '/tennis-de-table': 'tennis-de-table.html', '/tennis-de-table.html': 'tennis-de-table.html', '/table-tennis': 'tennis-de-table.html',
   // 27/11/2026 (paquet 520) : la page du badminton (indépendante) ; ses données : /bad.json (RESERVES)
   '/badminton': 'badminton.html', '/badminton.html': 'badminton.html',
-  // 07/12/2026 (paquet 752) : le basket (EuroLeague, EuroCup), PRIVÉ jusqu'au lancement : la page est vide sans l'accès
-  // administrateur ; ses données /basket.json (RESERVES) ne sont servies qu'à l'administrateur
+  // 07/12/2026 (paquet 752) : le basket (EuroLeague, EuroCup) ; LANCÉ le 08/12/2026 (paquet 761) : /basket.json complet
+  // pour l'accès Plus, sinon la version libre (deux matchs offerts par jour, les autres matchs à venir verrouillés)
   '/basket': 'basket.html', '/basket.html': 'basket.html',
   // 28/11/2026 (paquet 549) : la recherche de joueur (trois sports) et les listes des fiches du ping et du badminton
   '/recherche': 'recherche.html', '/en/recherche': 'recherche.html', '/recherche.html': 'recherche.html',
@@ -152,11 +152,12 @@ export const RESERVES = Object.freeze({ '/site.json': 'site.json', '/donnees.jso
   '/tt.json': 'tt.json',   // 499 : tennis de table (tennis_de_table/pronostics_tt.py, envoyé directement à R2)
   '/bad.json': 'bad.json',   // 520 : badminton (badminton/pronostics_badminton.py, envoyé directement à R2)
   '/tableau_ao.json': 'tableau_ao.json',   // 573 (suite ci-dessous)
-  '/basket.json': 'basket_admin.json',   // 752 : basket (basket/previsions.py, envoyé à R2), administrateur seul
+  '/basket.json': 'basket.json',   // 752 : basket (basket/previsions.py, envoyé à R2) ; 761 : lancé, complet = accès Plus
   '/selection.json': 'selection_admin.json' });   // 599 : « Confiance du jour » (simulateur/selection_du_jour.py), administrateur seul
 // 573 : l'Open d'Australie simulé en entier (simulateur/tableau_tournoi.py)
 // 499 : version libre de chaque fichier réservé (par défaut celle du tennis) ; 573 : tableau, top 3 seulement
-export const LIBRES = Object.freeze({ '/tt.json': 'tt_libre.json', '/bad.json': 'bad_libre.json', '/tableau_ao.json': 'tableau_ao_libre.json' });
+export const LIBRES = Object.freeze({ '/tt.json': 'tt_libre.json', '/bad.json': 'bad_libre.json', '/tableau_ao.json': 'tableau_ao_libre.json',
+  '/basket.json': 'basket_libre.json' });   // 761 : basket, deux matchs offerts par jour
 // 631 : tableaux simulés des Grands Chelems et des 1000 (simulateur/tableau_tournoi.py) — /tableau_<tournoi>.json :
 // complet pour un abonné Plus, version libre (top 3, chances de titre) pour les autres
 export const TABLEAU_JSON = /^\/tableau_[a-z0-9]+(?:-[a-z0-9]+)*\.json$/;
@@ -174,7 +175,6 @@ async function reserve(req, chemin, env) {
   const tableau = TABLEAU_JSON.test(chemin);
   const admin = chemin !== '/site.json' && chemin !== '/tt.json' && chemin !== '/bad.json' && !tableau && await accesAdmin(req, env);
   const plus = admin || await accesPlus(req, env);
-  if (chemin === '/basket.json' && !admin) return new Response('Page introuvable.', { status: 404, headers: SECURITE });   // 752 : privé
   // /donnees.json complet (avec les sections internes) : administrateur seulement ; un abonné reçoit site.json
   // 599 : la sélection privée, comme les sections internes, n'est servie qu'à l'administrateur (jamais aux abonnés)
   // 697 (Lucas : « que les personnes créent des comptes pour avoir les % ») : un compte gratuit CONFIRMÉ reçoit le % de

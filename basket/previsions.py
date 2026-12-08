@@ -2,8 +2,11 @@
 # -*- coding: utf-8 -*-
 """
 basket/previsions.py — paquet 752 (07/12/2026, Lucas : « est-ce que l'on peut mettre en place le visu sur les matchs et
-les joueurs »). PRIVÉ jusqu'à la décision de lancement (point du 28/02/2027) : le fichier va au coffre R2
-(site/algo/basket_admin.json) et le site ne le sert qu'à l'administrateur (/basket.json). Rien dans le dépôt.
+les joueurs »). LANCÉ le 08/12/2026 (paquet 761, Lucas : « accès Plus avec 2 matchs offerts par jour, on peut lancer
+maintenant ») : deux fichiers vont au coffre R2, jamais au dépôt — site/algo/basket.json (complet, accès Plus) et
+site/algo/basket_libre.json (sans accès : tout, sauf les matchs à venir non offerts, verrouillés). Deux matchs offerts
+par jour, choisis par une règle fixe (jamais selon la confiance de l'algo). Chaque % d'un match à venir est figé dans
+site/algo/basket_suivi.json : le bilan « depuis le lancement » ne compte que des % publiés avant le match.
 
 Ce qu'il contient (refonte 757, Lucas : « esthétique et simplicité pour retrouver les stats ») :
   - les matchs EuroLeague et EuroCup des 8 prochains jours et des 10 derniers jours (calendrier officiel, heure de
@@ -38,7 +41,11 @@ import collecte as CO  # noqa: E402
 import etude_possessions as EP  # noqa: E402
 import etude_joueurs as EJ  # noqa: E402
 
-CLE_R2 = 'site/algo/basket_admin.json'
+CLE_R2 = 'site/algo/basket.json'                 # 761 : complet (accès Plus)
+CLE_LIBRE = 'site/algo/basket_libre.json'        # 761 : sans accès (2 matchs offerts par jour)
+CLE_SUIVI = 'site/algo/basket_suivi.json'        # 761 : les % publiés avant chaque match, figés
+LANCEMENT = '2026-12-08'
+N_OFFERTS = 2
 JOURS_AVANT, JOURS_APRES = 8, 7
 URL_CAL = 'https://api-live.euroleague.net/v1/schedules?seasonCode={s}'
 LIBELLES = {'minutes': 'Minutes', 'points': 'Points', 't2_reussis': 'Tirs à 2 réussis', 't2_tentes': 'Tirs à 2 tentés',
@@ -79,6 +86,71 @@ def calendrier(saison):
 
 
 # ------------------------------------------------------------------------------------------------- prévisions
+# ------------------------------------------------------------------------------------------------- 761 : lancement
+def jour_paris(iso):
+    from zoneinfo import ZoneInfo
+    return dt.datetime.fromisoformat(iso.replace('Z', '+00:00')).astimezone(ZoneInfo('Europe/Paris')).date().isoformat()
+
+
+def choisir_offerts(doc, maintenant_iso, n=N_OFFERTS):
+    """Les matchs offerts : ceux du prochain jour de match (heure de Paris), par une règle fixe — l'EuroLeague d'abord,
+    puis la plus belle affiche (somme des % de victoires des deux équipes cette saison), puis le plus tôt. Jamais selon
+    la confiance de l'algo."""
+    av = [m for m in doc['matchs'] if m['statut'] == 'a_venir' and m.get('p_dom') is not None and m.get('debut') and m['debut'] > maintenant_iso]
+    if not av:
+        return []
+    jour = min(jour_paris(m['debut']) for m in av)
+    E = doc.get('equipes') or {}
+    def niveau(m):
+        t = 0.0
+        for c in ('dom', 'ext'):
+            e = E.get(f"{m['comp']}:{m[c]['code']}") or {}
+            t += e.get('v', 0) / e['n'] if e.get('n') else 0.5
+        return t
+    du = sorted((m for m in av if jour_paris(m['debut']) == jour), key=lambda m: (m['comp'] != 'E', -niveau(m), m['debut'], m['id']))
+    return [m['id'] for m in du[:n]]
+
+
+def suivre(doc, suivi, maintenant_iso):
+    """Fige le % publié de chaque match à venir (le dernier publié avant son début), note le résultat une fois joué, et
+    calcule le bilan depuis le lancement. Modifie doc (p_publie des matchs joués, bilan_direct) ; rend le suivi."""
+    S = dict(suivi or {})
+    for m in doc['matchs']:
+        if (m['statut'] == 'a_venir' and m.get('p_dom') is not None and m.get('debut') and m['debut'] > maintenant_iso
+                and m['debut'][:10] >= LANCEMENT):
+            S[m['id']] = {'comp': m['comp'], 'debut': m['debut'], 'p_dom': m['p_dom'], 'fige_le': maintenant_iso}
+    for m in doc['matchs']:
+        x = S.get(m['id'])
+        if x and m['statut'] == 'termine':
+            x['pd'], x['pe'] = m['pd'], m['pe']
+            m['p_publie'] = x['p_dom']
+    B = {}
+    for x in S.values():
+        if 'pd' not in x or x['pd'] == x['pe']:
+            continue
+        b = B.setdefault(x['comp'], {'n': 0, 'ok': 0, 'annonce': 0.0})
+        b['n'] += 1
+        b['ok'] += int((x['p_dom'] >= 50) == (x['pd'] > x['pe']))
+        b['annonce'] += max(x['p_dom'], 100 - x['p_dom'])
+    for b in B.values():
+        b['annonce'] = arrondi(b['annonce'] / b['n'])
+    doc['bilan_direct'] = {'depuis': LANCEMENT, **B}
+    return S
+
+
+def version_libre(doc, offerts):
+    """Sans accès Plus : tout, sauf les matchs à venir non offerts (ni %, ni score attendu, ni joueurs)."""
+    L = json.loads(json.dumps(doc))
+    for m in L['matchs']:
+        if m['statut'] == 'a_venir' and m['id'] not in offerts:
+            for k in ('p_dom', 'score_dom', 'score_ext'):
+                m.pop(k, None)
+            m['joueurs'] = {'dom': [], 'ext': []}
+            m['verrou'] = True
+    L['acces'] = 'libre'
+    return L
+
+
 def questions_calibrees():
     """758 : les tables d'écarts des statistiques dont le « au moins N » est calibré (étude basket/etude_questions.py)."""
     try:
@@ -319,16 +391,37 @@ def main(argv):
         print('Classements indisponibles :', type(x).__name__, flush=True)
         gr = None
     doc = construire(M, cal, auj, eq, J, gr)
+    maintenant = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
+    r2 = None
+    if os.environ.get('R2_ACCESS_KEY_ID'):
+        import r2_io
+        r2 = r2_io.client(quiet=True)
+    try:
+        suivi = json.loads((r2.get(CLE_SUIVI) if r2 else None) or b'{}')
+    except ValueError:
+        suivi = {}
+    suivi = suivre(doc, suivi, maintenant)
+    offerts = choisir_offerts(doc, maintenant)
+    for m in doc['matchs']:
+        if m['id'] in offerts:
+            m['offert'] = True
+    libre = version_libre(doc, offerts)
+    print('Offerts :', ', '.join(offerts) or 'aucun', '· bilan depuis le lancement :',
+          {k: v for k, v in doc['bilan_direct'].items() if k != 'depuis'}, flush=True)
     data = json.dumps(doc, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     print(f"{len(doc['matchs'])} matchs (à venir et terminés), {len(doc['joueurs'])} joueurs · "
           f"{len(data) // 1024} Ko · {time.time() - t0:.0f} s", flush=True)
     if locale:
         with open(locale, 'wb') as f:
             f.write(data)
-    if os.environ.get('R2_ACCESS_KEY_ID'):
-        import r2_io
-        r2_io.client(quiet=True).put(CLE_R2, data, content_type='application/json; charset=utf-8')
-        print('Envoyé au coffre (réservé à l’administrateur).', flush=True)
+        with open(re.sub(r'(\.json)?$', '_libre.json', locale, count=1), 'w', encoding='utf-8') as f:
+            json.dump(libre, f, ensure_ascii=False, separators=(',', ':'))
+    if r2:
+        T = 'application/json; charset=utf-8'
+        r2.put(CLE_SUIVI, json.dumps(suivi, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)
+        r2.put(CLE_R2, data, content_type=T)
+        r2.put(CLE_LIBRE, json.dumps(libre, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)
+        print('Envoyé au coffre : complet (accès Plus), version libre, suivi.', flush=True)
     return 0
 
 
