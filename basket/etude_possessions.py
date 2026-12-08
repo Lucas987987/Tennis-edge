@@ -212,12 +212,16 @@ def proba_victoire(ppp_a, parts_a, ppp_b, parts_b, n):
     return p, n * (ppp_a - ppp_b), n * (ppp_a + ppp_b)
 
 
-def possessions_simulees(M, demi_vie, reduction, m0, h):
-    """P(domicile), écart et total attendus avant chaque match (None tant qu'une équipe n'a aucun match)."""
+def possessions_simulees(M, demi_vie, reduction, m0, h, heritage=None):
+    """P(domicile), écart et total attendus avant chaque match (None tant qu'une équipe n'a aucun match).
+    heritage (paquet 772, optionnel) : fonction appelée juste avant le premier match d'un club qui ARRIVE dans une
+    compétition (première saison, ou retour après au moins une saison d'absence) ; elle peut poser ses notes de
+    départ dans `eq` (voir basket/etude_promus.py). Absent (None) : comportement d'origine, au bit près."""
     lam = 0.5 ** (1 / demi_vie)
     eq = {}                       # (comp, code) -> {att, def, rythme, parts}
     lg = {}                       # comp -> Moy des points par possession, rythme, parts
     saison_vue = {}
+    derniere = {}                 # 772 : (comp, code) -> dernière saison jouée (ne sert que si heritage est donné)
     out = []
     for m in M:
         c = m['comp']
@@ -228,6 +232,11 @@ def possessions_simulees(M, demi_vie, reduction, m0, h):
                         x.reduire(reduction)
             saison_vue[c] = m['saison']
         L = lg.setdefault(c, {'ppp': Moy(), 'rythme': Moy(), 'parts': Moy()})
+        if heritage is not None:                               # 772 : notes de départ d'un club arrivant
+            for code in (m['dom'], m['ext']):
+                if derniere.get((c, code), -99) < m['saison'] - 1:
+                    heritage(eq, lg, saison_vue, derniere, c, code, m['saison'], reduction, m0)
+                derniere[(c, code)] = m['saison']
         A = eq.setdefault((c, m['dom']), {'att': Moy(), 'def': Moy(), 'rythme': Moy(), 'parts': Moy()})
         B = eq.setdefault((c, m['ext']), {'att': Moy(), 'def': Moy(), 'rythme': Moy(), 'parts': Moy()})
         res = None

@@ -1,0 +1,312 @@
+{
+ "genere_le": "2026-12-08T12:04:14+00:00",
+ "paquet": 772,
+ "regle": "P (héritage) = notes de départ d'un club arrivant reprises de ses dernières notes connues (autre compétition, ou la même), converties à l'échelle de la compétition d'arrivée, k × l'écart à la moyenne + décalage de niveau appris, poids w ; (k, w) parmi 0,5/0,75/1 × 2/5/10 et décalage appris sur 2015-16 → 2019-20 seulement ; jugé UNE fois contre le modèle commun sur 2020-21 + 2021-22 → 2025-26 ; retenu, compétition par compétition, si sur les matchs où joue un club arrivant qui hérite (toute sa saison d'arrivée) : ≥ 250 matchs, gain ≥ 0,01, gain > 3 erreurs types, gain positif sur la validation, gain positif pour plus de la moitié des clubs ; et gain ≥ −0,0005 sur l'ensemble des matchs ; rien n'est intégré",
+ "temoin": {
+  "demi_vie": 24,
+  "reduction": 0.5,
+  "poids_moyenne": 5,
+  "avantage": 0.02,
+  "pente": 1.2
+ },
+ "clubs_arrivants": {
+  "lecture": "[clubs engagés, arrivants, venus de l’autre compétition, de retour dans la même, sans historique]",
+  "par_competition": {
+   "E": {
+    "2008-09": [24, 5, 4, 0, 1],
+    "2009-10": [24, 6, 4, 0, 2],
+    "2010-11": [24, 4, 4, 0, 0],
+    "2011-12": [24, 6, 5, 0, 1],
+    "2012-13": [24, 6, 6, 0, 0],
+    "2013-14": [24, 8, 7, 0, 1],
+    "2014-15": [24, 9, 8, 0, 1],
+    "2015-16": [24, 7, 6, 0, 1],
+    "2016-17": [16, 2, 2, 0, 0],
+    "2017-18": [16, 3, 3, 0, 0],
+    "2018-19": [16, 4, 4, 0, 0],
+    "2019-20": [18, 5, 5, 0, 0],
+    "2020-21": [18, 0, 0, 0, 0],
+    "2021-22": [18, 2, 2, 0, 0],
+    "2022-23": [18, 3, 3, 0, 0],
+    "2023-24": [18, 0, 0, 0, 0],
+    "2024-25": [18, 1, 1, 0, 0],
+    "2025-26": [20, 3, 2, 0, 1],
+    "2026-27": [20, 1, 1, 0, 0]
+   },
+   "U": {
+    "2008-09": [32, 9, 4, 0, 5],
+    "2009-10": [32, 14, 4, 5, 5],
+    "2010-11": [32, 18, 2, 5, 11],
+    "2011-12": [32, 17, 5, 5, 7],
+    "2012-13": [32, 16, 6, 5, 5],
+    "2013-14": [56, 35, 13, 8, 14],
+    "2014-15": [44, 14, 6, 4, 4],
+    "2015-16": [44, 18, 5, 6, 7],
+    "2016-17": [20, 8, 4, 1, 3],
+    "2017-18": [24, 12, 3, 6, 3],
+    "2018-19": [24, 9, 4, 2, 3],
+    "2019-20": [24, 10, 3, 5, 2],
+    "2020-21": [24, 8, 1, 4, 3],
+    "2021-22": [20, 4, 1, 2, 1],
+    "2022-23": [20, 6, 0, 1, 5],
+    "2023-24": [20, 3, 0, 2, 1],
+    "2024-25": [20, 4, 1, 3, 0],
+    "2025-26": [20, 6, 0, 4, 2],
+    "2026-27": [32, 15, 0, 6, 9]
+   }
+  }
+ },
+ "grille": [
+  {
+   "k": 0.5,
+   "w": 2,
+   "validation_concernes": {
+    "n": 973,
+    "gain": 6e-05,
+    "erreur_type": 0.00193
+   }
+  },
+  {
+   "k": 0.5,
+   "w": 5,
+   "validation_concernes": {
+    "n": 973,
+    "gain": 0.00201,
+    "erreur_type": 0.00207
+   }
+  },
+  {
+   "k": 0.5,
+   "w": 10,
+   "validation_concernes": {
+    "n": 973,
+    "gain": 0.00284,
+    "erreur_type": 0.00268
+   }
+  },
+  {
+   "k": 0.75,
+   "w": 2,
+   "validation_concernes": {
+    "n": 973,
+    "gain": 0.00032,
+    "erreur_type": 0.00189
+   }
+  },
+  {
+   "k": 0.75,
+   "w": 5,
+   "validation_concernes": {
+    "n": 973,
+    "gain": 0.00244,
+    "erreur_type": 0.00204
+   }
+  },
+  {
+   "k": 0.75,
+   "w": 10,
+   "validation_concernes": {
+    "n": 973,
+    "gain": 0.00339,
+    "erreur_type": 0.00266
+   }
+  },
+  {
+   "k": 1.0,
+   "w": 2,
+   "validation_concernes": {
+    "n": 973,
+    "gain": 0.00055,
+    "erreur_type": 0.00186
+   }
+  },
+  {
+   "k": 1.0,
+   "w": 5,
+   "validation_concernes": {
+    "n": 973,
+    "gain": 0.00274,
+    "erreur_type": 0.00207
+   }
+  },
+  {
+   "k": 1.0,
+   "w": 10,
+   "validation_concernes": {
+    "n": 973,
+    "gain": 0.00368,
+    "erreur_type": 0.00275
+   }
+  }
+ ],
+ "choisi": {
+  "k": 1.0,
+  "w": 10,
+  "decalage": {
+   "EuroLeague_vers_EuroCup": {
+    "attaque": 0.0303,
+    "defense": -0.0361,
+    "clubs": 19
+   },
+   "EuroCup_vers_EuroLeague": {
+    "attaque": -0.0461,
+    "defense": 0.0409,
+    "clubs": 20
+   }
+  }
+ },
+ "par_competition": {
+  "E": {
+   "competition": "EuroLeague",
+   "validation_concernes": {
+    "n": 474,
+    "gain": 0.00751,
+    "erreur_type": 0.00344,
+    "log_loss_temoin": 0.58824,
+    "log_loss_heritage": 0.58073
+   },
+   "juge_concernes": {
+    "n": 281,
+    "gain": 0.00441,
+    "erreur_type": 0.00461,
+    "log_loss_temoin": 0.66126,
+    "log_loss_heritage": 0.65684
+   },
+   "juge_ensemble": {
+    "n": 2014,
+    "gain": 0.00048,
+    "erreur_type": 0.00066,
+    "log_loss_temoin": 0.61989,
+    "log_loss_heritage": 0.61941
+   },
+   "clubs_arrivants_juges": 8,
+   "clubs_gain_positif": 5,
+   "pour_information": {
+    "2020-21_seule": {
+     "n": 0
+    },
+    "2021-22_a_2025-26": {
+     "n": 281,
+     "gain": 0.00441,
+     "erreur_type": 0.00461
+    },
+    "10_premiers_matchs": {
+     "n": 73,
+     "gain": 0.01477,
+     "erreur_type": 0.01382
+    },
+    "erreur_type_par_club": 0.00332,
+    "par_sens": {
+     "venus_de_l_autre_competition": {
+      "n": 281,
+      "gain": 0.00441,
+      "erreur_type": 0.00461
+     },
+     "retours_dans_la_meme": {
+      "n": 0
+     }
+    },
+    "premiers_matchs_prevus_par_heritage_seul": {
+     "n": 3,
+     "log_loss": 0.80963
+    },
+    "gain_par_club": {
+     "2021-22 MCO": 0.0085,
+     "2021-22 UNK": -0.0082,
+     "2022-23 PAM": 0.0053,
+     "2022-23 PAR": -0.0082,
+     "2022-23 VIR": 0.018,
+     "2024-25 PRS": 0.0066,
+     "2025-26 HTA": -0.0056,
+     "2025-26 PAM": 0.0098
+    }
+   },
+   "retenu": false,
+   "raison": "gain inférieur à 0.01 sur les matchs concernés"
+  },
+  "U": {
+   "competition": "EuroCup",
+   "validation_concernes": {
+    "n": 499,
+    "gain": 5e-05,
+    "erreur_type": 0.00425,
+    "log_loss_temoin": 0.60867,
+    "log_loss_heritage": 0.60862
+   },
+   "juge_concernes": {
+    "n": 326,
+    "gain": -0.00847,
+    "erreur_type": 0.00518,
+    "log_loss_temoin": 0.60124,
+    "log_loss_heritage": 0.60972
+   },
+   "juge_ensemble": {
+    "n": 1145,
+    "gain": -0.00338,
+    "erreur_type": 0.00152,
+    "log_loss_temoin": 0.60783,
+    "log_loss_heritage": 0.61121
+   },
+   "clubs_arrivants_juges": 19,
+   "clubs_gain_positif": 9,
+   "pour_information": {
+    "2020-21_seule": {
+     "n": 66,
+     "gain": -0.01176,
+     "erreur_type": 0.00996
+    },
+    "2021-22_a_2025-26": {
+     "n": 260,
+     "gain": -0.00764,
+     "erreur_type": 0.00599
+    },
+    "10_premiers_matchs": {
+     "n": 178,
+     "gain": -0.02,
+     "erreur_type": 0.00682
+    },
+    "erreur_type_par_club": 0.00649,
+    "par_sens": {
+     "venus_de_l_autre_competition": {
+      "n": 63,
+      "gain": -0.00526,
+      "erreur_type": 0.01165
+     },
+     "retours_dans_la_meme": {
+      "n": 269,
+      "gain": -0.00903,
+      "erreur_type": 0.00572
+     }
+    },
+    "premiers_matchs_prevus_par_heritage_seul": {
+     "n": 0,
+     "log_loss": null
+    },
+    "gain_par_club": {
+     "2020-21 ANT": -0.0678,
+     "2020-21 CAN": -0.0005,
+     "2020-21 LKB": -0.0155,
+     "2020-21 MBA": 0.0238,
+     "2020-21 PAI": -0.0015,
+     "2021-22 PAM": 0.0029,
+     "2021-22 TTK": 0.0244,
+     "2021-22 WRO": -0.0301,
+     "2022-23 BRE": 0.0114,
+     "2023-24 ARI": 0.0145,
+     "2023-24 BES": 0.0189,
+     "2024-25 BAH": -0.0314,
+     "2024-25 JER": 0.0113,
+     "2024-25 PAM": -0.0173,
+     "2024-25 TSO": -0.0699,
+     "2025-26 KLA": 0.0203,
+     "2025-26 LLI": 0.0007,
+     "2025-26 NIO": -0.0651,
+     "2025-26 WRO": -0.0009
+    }
+   },
+   "retenu": false,
+   "raison": "gain inférieur à 0.01 sur les matchs concernés"
+  }
+ },
+ "retenus": []
+}
