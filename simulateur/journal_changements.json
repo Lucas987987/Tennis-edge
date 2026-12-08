@@ -2963,6 +2963,13 @@
    "paquet": 770,
    "quoi": "CORRECTIF : « Basket - mise à jour quotidienne » ne se lançait plus (paquet 770, Lucas : « problème le workflow basket quotidien »). Depuis le paquet 762, le nom d'une étape contenait « : » (« coffre R2 : accès Plus… ») : YAML invalide, GitHub n'affichait plus que le chemin du fichier et aucun passage ne partait. Nom corrigé ; nouveau test qui refuse un « : » nu dans le nom de tout workflow ou de toute étape ; tous les workflows du dépôt relus par un lecteur YAML : aucun autre en défaut.",
    "garde_fou": "Aucun changement de l'algo."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "etude",
+   "paquet": 771,
+   "quoi": "BASKET : EUROLEAGUE ET EUROCUP ANALYSÉES SÉPARÉMENT (paquet 771, Lucas : « voir si on peut analyser de manière indépendante l'EuroLeague et la Cup, peut-être qu'il y a des subtilités »). basket/etude_competitions.py. Différences (2015-2026 hors 2020-21, 2 971 et 1 958 matchs) : l'EuroCup joue plus vite (73,9 possessions contre 71,4) mais marque moins par possession (109,5 contre 112,7), tire plus de lancers et en réussit moins, fait plus de fautes et de pertes ; plus d'écarts de plus de 15 points (26 % contre 22 %) ; avantage du terrain plus fort en EuroLeague (63,4 % contre 60,2 %), et en EuroCup il monte au fil de la saison (65 % en phases finales) ; l'algo est moins bon en EuroLeague quand un club arrivant joue (log loss 0,667 contre 0,601). Étude (règle écrite avant, jugée une fois sur 2020-21 + 2021-2026, > 3 erreurs types) : réglages d'équipe séparés NON retenus (EuroLeague −0,0014 ± 0,0020 ; EuroCup : le réglage séparé est le réglage commun). Joueurs : 2 cas passent la règle (évaluation en EuroLeague, +0,2 %, gain trop petit pour changer quoi que ce soit ; contres en EuroCup, non affichés). Rien changé dans l'algo. Piste à étudier : un club promu en EuroLeague héritant de son niveau d'EuroCup.",
+   "garde_fou": "Aucun changement de l'algo."
   }
  ]
 }
