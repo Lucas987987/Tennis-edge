@@ -8,11 +8,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'sonde ou collecte'
+        description: 'sonde, collecte, sonde_jeu_par_jeu ou jeu_par_jeu (paquet 786)'
         required: true
         default: 'sonde'
         type: choice
-        options: [sonde, collecte]
+        options: [sonde, collecte, sonde_jeu_par_jeu, jeu_par_jeu]
 
 permissions:
   contents: write
@@ -52,6 +52,29 @@ jobs:
           path: /tmp/echantillon_basket
           if-no-files-found: warn
           retention-days: 14
+      - name: Sonde du jeu par jeu (paquet 786)
+        if: inputs.mode == 'sonde_jeu_par_jeu'
+        run: |
+          set -euo pipefail
+          python basket/collecte_pbp.py --sonde /tmp/echantillon_basket 2>&1 | tee /tmp/basket.log
+          echo '### Basket - sonde du jeu par jeu (paquet 786)' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 40 /tmp/basket.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      - name: Échantillon du jeu par jeu
+        if: inputs.mode == 'sonde_jeu_par_jeu' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: echantillon_jeu_par_jeu
+          path: /tmp/echantillon_basket
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Collecte du jeu par jeu (paquet 786)
+        if: inputs.mode == 'jeu_par_jeu'
+        run: |
+          set -euo pipefail
+          python basket/collecte_pbp.py --minutes 300 2>&1 | tee /tmp/basket.log
+          echo '### Basket - jeu par jeu (paquet 786)' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 40 /tmp/basket.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+          du -sh basket/brut | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Collecte
         if: inputs.mode == 'collecte'
         run: |
@@ -61,7 +84,7 @@ jobs:
           tail -n 60 /tmp/basket.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
           du -sh basket/brut | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Publier
-        if: inputs.mode == 'collecte' && always()
+        if: (inputs.mode == 'collecte' || inputs.mode == 'jeu_par_jeu') && always()
         run: |
           set -euo pipefail
           [ -d basket/brut ] || { echo 'Rien à publier.'; exit 0; }
@@ -74,7 +97,7 @@ jobs:
             mkdir -p basket/brut && cp /tmp/brut/*.json.gz basket/brut/
             git add -- basket/brut
             if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
-            git commit -q -m 'Basket : collecte EuroLeague et EuroCup (paquet 739)'
+            git commit -q -m "Basket : collecte EuroLeague et EuroCup (${{ inputs.mode }})"
             if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
             sleep $((i * 10))
           done

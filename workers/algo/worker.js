@@ -263,6 +263,32 @@ export function lireEnTeteBasket(j) {
   if (a == null || b == null) return null;
   return { a, b, q: n(j.Quarter), t: typeof j.RemainingPartialTime === 'string' ? j.RemainingPartialTime.slice(0, 8) : null, live: j.Live === true || j.Live === 'true' };
 }
+// 786 (Lucas : « plus de détail sur le match en live ») : la feuille de match en direct (même source que la collecte,
+// live.euroleague.net/api/Boxscore). Par équipe : points par quart-temps et totaux ; par joueur : ses 18 valeurs dans
+// l'ordre des stats du site (minutes en décimal) et s'il est sur le terrain (seulement si son équipe en a exactement 5).
+export const CHAMPS_FEUILLE = ['Points', 'FieldGoalsMade2', 'FieldGoalsAttempted2', 'FieldGoalsMade3', 'FieldGoalsAttempted3', 'FreeThrowsMade',
+  'FreeThrowsAttempted', 'OffensiveRebounds', 'DefensiveRebounds', 'TotalRebounds', 'Assistances', 'Steals', 'Turnovers', 'BlocksFavour',
+  'FoulsCommited', 'FoulsReceived', 'Valuation'];
+export function minutesDecimales(x) {
+  const m = /^(\d+):(\d+)$/.exec(String(x || '').trim());
+  return m ? Math.round((Number(m[1]) + Number(m[2]) / 60) * 10) / 10 : 0;
+}
+export function lireFeuilleBasket(j, a, b) {
+  if (!j || !Array.isArray(j.Stats) || j.Stats.length !== 2) return null;
+  const n = x => (x == null || x === '' || isNaN(Number(x)) ? 0 : Number(x));
+  let S = j.Stats, Q = Array.isArray(j.ByQuarter) ? j.ByQuarter : [];
+  const pts = t => n(t && t.totr && t.totr.Points);
+  if (a != null && b != null && a !== b && pts(S[0]) === b && pts(S[1]) === a) { S = [S[1], S[0]]; Q = Q.slice().reverse(); }   // A = domicile
+  const quarts = Q.length === 2 ? Object.keys(Q[0]).filter(k => /^(Quarter\d|Extra)/.test(k)).map(k => [n(Q[0][k]), n(Q[1][k])]).filter((q, i) => i < 4 || q[0] + q[1] > 0) : [];
+  const eq = S.map(t => CHAMPS_FEUILLE.map(c => n(t.totr && t.totr[c])));
+  const joueurs = {};
+  S.forEach(t => {
+    const P = (t.PlayersStats || []).filter(p => p && p.Player_ID);
+    const surTerrain = P.filter(p => Number(p.IsPlaying) === 1).length === 5;
+    P.forEach(p => { joueurs[String(p.Player_ID).trim()] = [minutesDecimales(p.Minutes), ...CHAMPS_FEUILLE.map(c => n(p[c])), surTerrain && Number(p.IsPlaying) === 1 ? 1 : 0]; });
+  });
+  return { quarts, eq, joueurs };
+}
 export async function basketDirect(env, maintenant = Date.now()) {
   const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'public, max-age=20' };
   let doc = null;
@@ -273,10 +299,13 @@ export async function basketDirect(env, maintenant = Date.now()) {
     const x = /^([EU])(\d{4})_(\d+)$/.exec(m.id || '');
     if (!x) return;
     try {
-      const r = await fetch(`https://live.euroleague.net/api/Header?gamecode=${x[3]}&seasoncode=${x[1]}${x[2]}`, { cf: { cacheTtl: 30, cacheEverything: true } });
+      const q = `gamecode=${x[3]}&seasoncode=${x[1]}${x[2]}`, cf = { cf: { cacheTtl: 30, cacheEverything: true } };
+      const [r, rf] = await Promise.all([fetch(`https://live.euroleague.net/api/Header?${q}`, cf), fetch(`https://live.euroleague.net/api/Boxscore?${q}`, cf).catch(() => null)]);
       if (!r.ok) return;
       const e = lireEnTeteBasket(JSON.parse((await r.text()) || 'null'));
-      if (e) out[m.id] = e;
+      if (!e) return;
+      try { if (rf && rf.ok) { const f = lireFeuilleBasket(JSON.parse((await rf.text()) || 'null'), e.a, e.b); if (f) Object.assign(e, f); } } catch (err) { /* 786 : sans feuille, le score seul */ }
+      out[m.id] = e;
     } catch (e) { /* un match sans en-tête : rien */ }
   }));
   return new Response(JSON.stringify({ maj: new Date(maintenant).toISOString(), matchs: out }), { headers: h });
