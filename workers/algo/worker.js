@@ -211,10 +211,16 @@ export async function redirection(env, chemin, maintenant = Date.now()) {
 }
 export const viderRedirections = () => { REDIR = { t: 0, m: null }; };
 
+// 806 (Lucas : « les pages Google NBA, comme l'Europe ») : les pages de la NBA (basket/nba/pages_nba.py, envoyées à R2 par le
+// workflow de la collecte NBA) — /nba/match/…, /nba/equipe/…, /nba/joueur/…, leurs index, en anglais sous /en/nba/… et leur
+// plan /sitemap-nba.xml. /nba tout court n'est pas une page : il mène à l'appli du basket filtrée sur la NBA (NBA_APPLI).
+export const PAGES_NBA = /^\/(?:en\/)?nba\/(?:match\/[a-z0-9-]{1,80}|equipe\/[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs)$/;
+export const NBA_APPLI = { '/nba': '/basket?comp=N', '/en/nba': '/basket?lang=en&comp=N' };
+
 // 766 : une page du basket — au coffre R2 seulement (site/algo/basket/… ; 777 : site/algo/en/basket/… en anglais),
 // jamais dans le dépôt : pas de secours GitHub Pages
 export async function pageBasket(req, chemin, env) {
-  const o = PAGES_BASKET.test(chemin) ? await depuisR2(env, 'site/algo' + chemin + '.html') : null;
+  const o = PAGES_BASKET.test(chemin) || PAGES_NBA.test(chemin) ? await depuisR2(env, 'site/algo' + chemin + '.html') : null;   // 806 : + NBA (site/algo/nba/…, site/algo/en/nba/…)
   if (!o) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
   return new Response(req.method === 'HEAD' ? null : o.body, { headers: { ...SECURITE, 'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'public, max-age=300', 'Content-Security-Policy': CSP } });
@@ -222,7 +228,9 @@ export async function pageBasket(req, chemin, env) {
 
 export async function publique(req, chemin, env) {
   if (chemin in RESERVES || TABLEAU_JSON.test(chemin)) return reserve(req, chemin, env);   // 631 : tous les tableaux simulés
-  if (PAGES_BASKET.test(chemin)) return pageBasket(req, chemin, env);   // 766 : pages Google du basket
+  if (PAGES_BASKET.test(chemin) || PAGES_NBA.test(chemin)) return pageBasket(req, chemin, env);   // 766 : pages Google du basket ; 806 : et de la NBA
+  // 806 : /nba et /en/nba → l'appli du basket, filtre NBA présélectionné (302 : l'adresse reste libre pour une vraie page plus tard)
+  if (chemin in NBA_APPLI) return new Response(null, { status: 302, headers: { ...SECURITE, Location: NBA_APPLI[chemin], 'Cache-Control': 'public, max-age=300' } });
   // 777 : /en/basket (adresse raccourcie à la main depuis une page anglaise) → l'appli du basket en anglais
   if (chemin === '/en/basket') return new Response(null, { status: 301, headers: { ...SECURITE, Location: '/basket?lang=en', 'Cache-Control': 'public, max-age=3600' } });
   const f = PUBLICS[chemin] || (POLICES.test(chemin) || EMPREINTES.test(chemin) || MASCOTTE.test(chemin) || SCEAUX.test(chemin) ? chemin.slice(1) : null)
@@ -295,13 +303,126 @@ export function jeuxRetires(url) {
     return new Response(JSON.stringify({ ok: false, erreur: 'retire' }), { status: 410, headers: { ...SECURITE, 'Content-Type': TYPES.json } });
   return new Response(null, { status: 301, headers: { ...SECURITE, Location: url.pathname.startsWith('/en/') ? '/?lang=en' : '/' } });
 }
+// ------------------------------------------------------------------ 805 : NBA, le direct comme l'Europe
+// Lucas (08/12/2026) : « le direct NBA comme l'Europe ». Les matchs NBA en cours sont lus dans nba_libre.json (ids
+// « N<saison>_<id ESPN> ») ; leur résumé ESPN (la source de la collecte, basket/nba/collecte_nba.py : summary?event=ID,
+// public, gratuit) est relu au plus toutes les 30 s (cache du réseau Cloudflare). Rendu dans LA MÊME forme que l'Europe :
+// a (domicile), b (extérieur), q (période, 5 et plus = prolongation), t (« mm:ss » restant), live, quarts, eq et joueurs
+// dans l'ordre de CHAMPS_FEUILLE. ESPN ne donne ni les fautes provoquées, ni l'évaluation, ni qui est sur le terrain : 0.
+export const ESPN_NBA = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
+export const NBA_DIRECT_MAX = 12;
+// étiquettes ESPN des colonnes d'un joueur (courtes, ou noms longs des vieilles feuilles) → nos clés ; « 8-15 » = réussis-tentés
+const ETIQUETTES_NBA = { MIN: ['min'], PTS: ['pts'], FG: ['fgm', 'fga'], '3PT': ['tpm', 'tpa'], FT: ['ftm', 'fta'], OREB: ['oreb'], DREB: ['dreb'],
+  REB: ['reb'], AST: ['ast'], STL: ['stl'], BLK: ['blk'], TO: ['to'], PF: ['pf'],
+  MINUTES: ['min'], POINTS: ['pts'], 'FIELDGOALSMADE-FIELDGOALSATTEMPTED': ['fgm', 'fga'],
+  'THREEPOINTFIELDGOALSMADE-THREEPOINTFIELDGOALSATTEMPTED': ['tpm', 'tpa'], 'FREETHROWSMADE-FREETHROWSATTEMPTED': ['ftm', 'fta'],
+  OFFENSIVEREBOUNDS: ['oreb'], DEFENSIVEREBOUNDS: ['dreb'], REBOUNDS: ['reb'], TOTALREBOUNDS: ['reb'], ASSISTS: ['ast'], STEALS: ['stl'],
+  BLOCKS: ['blk'], TURNOVERS: ['to'], TOTALTURNOVERS: ['to'], FOULS: ['pf'], PERSONALFOULS: ['pf'] };
+const ORDRE_ESPN_NBA = ['MIN', 'FG', '3PT', 'FT', 'OREB', 'DREB', 'REB', 'AST', 'STL', 'BLK', 'TO', 'PF', '+/-', 'PTS'];   // ordre habituel
+const nbNBA = x => { const v = Number(String(x == null ? '' : x).replace('+', '').trim()); return String(x == null ? '' : x).trim() === '' || isNaN(v) ? 0 : v; };
+const objNBA = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+const lstNBA = x => (Array.isArray(x) ? x : []);
+function etiquettesNBA(bloc) {
+  for (const k of ['labels', 'names', 'keys']) {
+    const L = lstNBA(bloc[k]);
+    if (L.some(e => ['PTS', 'POINTS'].includes(String(e).toUpperCase()))) return L;
+  }
+  const a = lstNBA(bloc.athletes).map(x => objNBA(x).stats).find(s => Array.isArray(s) && s.length);
+  return a && a.length === ORDRE_ESPN_NBA.length ? ORDRE_ESPN_NBA : [];
+}
+function valeursNBA(etiquettes, valeurs) {            // → {min, pts, fgm, fga, tpm, …} (0 si absent)
+  const v = {};
+  lstNBA(etiquettes).forEach((e, i) => {
+    const cles = ETIQUETTES_NBA[String(e).toUpperCase()], x = lstNBA(valeurs)[i];
+    if (!cles || x == null) return;
+    if (cles.length === 2) { const p = String(x).split('-'); v[cles[0]] = nbNBA(p[0]); v[cles[1]] = nbNBA(p[1]); }
+    else if (cles[0] === 'min') v.min = /^\d+:\d+$/.test(String(x).trim()) ? minutesDecimales(x) : nbNBA(x);
+    else v[cles[0]] = nbNBA(x);
+  });
+  if (!v.reb && (v.oreb || v.dreb)) v.reb = (v.oreb || 0) + (v.dreb || 0);
+  return v;
+}
+// dans l'ordre de CHAMPS_FEUILLE : points, tirs à 2 (total − 3 points), tirs à 3, lancers, rebonds, passes, interceptions,
+// pertes, contres, fautes, fautes provoquées (0), évaluation (0)
+const ligneNBA = v => { const g = k => v[k] || 0; return [g('pts'), Math.max(0, g('fgm') - g('tpm')), Math.max(0, g('fga') - g('tpa')), g('tpm'), g('tpa'), g('ftm'), g('fta'),
+  g('oreb'), g('dreb'), g('reb'), g('ast'), g('stl'), g('to'), g('blk'), g('pf'), 0, 0]; };
+export function chronoNBA(x) {                         // « 5:32 » → « 05:32 » ; « 32.4 » (moins d'une minute) → « 00:32 »
+  const s = String(x == null ? '' : x).trim();
+  let m = /^(\d{1,2}):(\d{1,2})(?:\.\d+)?$/.exec(s);
+  if (m) return m[1].padStart(2, '0') + ':' + m[2].padStart(2, '0');
+  m = /^(\d{1,2})(?:\.\d+)?$/.exec(s);
+  return m ? '00:' + m[1].padStart(2, '0') : null;
+}
+export function lireResumeNBA(j) {
+  if (!j || typeof j !== 'object') return null;
+  const hdr = objNBA(lstNBA(objNBA(j.header).competitions)[0]);
+  const cpt = {};
+  lstNBA(hdr.competitors).forEach(c => { const o = objNBA(c); if (o.homeAway === 'home' || o.homeAway === 'away') cpt[o.homeAway] = o; });
+  if (!cpt.home || !cpt.away) return null;
+  const sc = c => (c.score == null || String(c.score).trim() === '' || isNaN(Number(c.score)) ? null : Number(c.score));
+  const a = sc(cpt.home), b = sc(cpt.away);
+  if (a == null || b == null) return null;
+  const st = objNBA(hdr.status), ty = objNBA(st.type), etat = String(ty.state || '').toLowerCase(), nom = String(ty.name || '').toUpperCase();
+  if (etat === 'pre') return null;                      // pas commencé : rien, comme l'Europe sans en-tête
+  // fini : ESPN le dit (completed, ou STATUS_FINAL) ; un match suspendu ou reporté ne l'est pas
+  const fini = ty.completed === true || nom.includes('FINAL') || (etat === 'post' && !nom && ty.completed == null);
+  const lignes = c => lstNBA(c.linescores).map(x => { const o = objNBA(x); return nbNBA(o.value != null ? o.value : o.displayValue); });
+  const qa = lignes(cpt.home), qb = lignes(cpt.away), nq = Math.max(qa.length, qb.length);
+  const quarts = nq ? Array.from({ length: Math.max(4, nq) }, (_, i) => [qa[i] || 0, qb[i] || 0]) : [];
+  let q = typeof st.period === 'number' && st.period >= 1 ? Math.floor(st.period) : (nq || null);
+  const e = { a, b, q, t: fini ? null : chronoNBA(st.displayClock), live: !fini, quarts };
+  // feuille : un bloc par équipe, rangé domicile / extérieur d'après le code (ou l'identifiant) de l'en-tête
+  const cote = eq => { const t = objNBA(objNBA(eq).team);
+    for (const c of ['home', 'away']) { const h = objNBA(cpt[c].team);
+      if ((t.abbreviation && t.abbreviation === h.abbreviation) || (t.id != null && h.id != null && String(t.id) === String(h.id))) return c; }
+    return objNBA(eq).homeAway === 'home' || objNBA(eq).homeAway === 'away' ? eq.homeAway : null; };
+  const joueurs = {}, sommes = {};
+  lstNBA(objNBA(j.boxscore).players).forEach(eq => {
+    const bloc = objNBA(lstNBA(objNBA(eq).statistics)[0]), etq = etiquettesNBA(bloc), c = cote(eq);
+    if (!etq.length) return;
+    lstNBA(bloc.athletes).forEach(x => {
+      const o = objNBA(x), id = String(objNBA(o.athlete).id == null ? '' : objNBA(o.athlete).id).trim();
+      if (!id || o.didNotPlay || !Array.isArray(o.stats) || !o.stats.length) return;
+      const v = valeursNBA(etq, o.stats), L = ligneNBA(v);
+      joueurs[id] = [Math.round((v.min || 0) * 10) / 10, ...L, 0];
+      if (c) sommes[c] = (sommes[c] || Array(CHAMPS_FEUILLE.length).fill(0)).map((s, i) => s + L[i]);
+    });
+  });
+  if (Object.keys(joueurs).length) e.joueurs = joueurs;
+  // totaux d'équipe : ceux d'ESPN (boxscore.teams) quand ils sont lisibles, sinon la somme des joueurs ; points = le score
+  const totaux = {};
+  lstNBA(objNBA(j.boxscore).teams).forEach(eq => {
+    const c = cote(eq), S = lstNBA(objNBA(eq).statistics);
+    if (!c || !S.length) return;
+    const v = valeursNBA(S.map(s => { const o = objNBA(s); return ETIQUETTES_NBA[String(o.name).toUpperCase()] ? o.name : (o.abbreviation != null ? o.abbreviation : o.label); }),
+      S.map(s => objNBA(s).displayValue));
+    if (v.fga || v.reb || v.ast) totaux[c] = ligneNBA(v);
+  });
+  if ((totaux.home || sommes.home) && (totaux.away || sommes.away))
+    e.eq = [['home', a], ['away', b]].map(([c, pts]) => { const T = totaux[c], S = sommes[c] || Array(CHAMPS_FEUILLE.length).fill(0);
+      const L = CHAMPS_FEUILLE.map((_, i) => (T && T[i] ? T[i] : S[i])); L[0] = pts; return L; });
+  return e;
+}
+async function directNBA(env, maintenant, out) {
+  let doc = null;
+  try { const o = await depuisR2(env, 'site/algo/nba_libre.json'); if (o) doc = await new Response(o.body).json(); } catch (e) { doc = null; }
+  const enCours = ((doc && doc.matchs) || []).filter(m => m && /^N\d{4}_\d+$/.test(m.id || '') && m.statut !== 'termine' && m.debut && maintenant >= Date.parse(m.debut) && maintenant < Date.parse(m.debut) + 14 * 3600e3).slice(0, NBA_DIRECT_MAX);
+  await Promise.all(enCours.map(async m => {
+    try {
+      const r = await fetch(`${ESPN_NBA}/summary?event=${m.id.split('_')[1]}`, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (GameSetAlgo direct basket ; lecture seule)' }, cf: { cacheTtl: 30, cacheEverything: true } });
+      if (!r || !r.ok) return;
+      const e = lireResumeNBA(JSON.parse((await r.text()) || 'null'));
+      if (e) out[m.id] = e;
+    } catch (e) { /* un match sans résumé lisible : rien */ }
+  }));
+}
 export async function basketDirect(env, maintenant = Date.now()) {
   const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'public, max-age=20' };
   let doc = null;
   try { const o = await depuisR2(env, 'site/algo/basket_libre.json'); if (o) doc = await new Response(o.body).json(); } catch (e) { doc = null; }
   const enCours = ((doc && doc.matchs) || []).filter(m => m.statut !== 'termine' && m.debut && maintenant >= Date.parse(m.debut) && maintenant < Date.parse(m.debut) + 14 * 3600e3).slice(0, 16);   // 798 : jusqu'à la mise à jour qui le marque terminé (score final gardé)
   const out = {};
-  await Promise.all(enCours.map(async m => {
+  await Promise.all([directNBA(env, maintenant, out).catch(() => {}), ...enCours.map(async m => {
     const x = /^([EU])(\d{4})_(\d+)$/.exec(m.id || '');
     if (!x) return;
     try {
@@ -313,7 +434,7 @@ export async function basketDirect(env, maintenant = Date.now()) {
       try { if (rf && rf.ok) { const f = lireFeuilleBasket(JSON.parse((await rf.text()) || 'null'), e.a, e.b); if (f) Object.assign(e, f); } } catch (err) { /* 786 : sans feuille, le score seul */ }
       out[m.id] = e;
     } catch (e) { /* un match sans en-tête : rien */ }
-  }));
+  })]);   // 805 : + la NBA (résumés ESPN)
   return new Response(JSON.stringify({ maj: new Date(maintenant).toISOString(), matchs: out }), { headers: h });
 }
 
@@ -347,7 +468,7 @@ function publiqueOuManifeste(req, url, env) {
 export const PAGES_SITEMAP = ['/', '/methode.html', '/apropos.html', '/tennis-de-table', '/badminton'];   // 499 : tennis de table ; 520 : badminton
 export function robotsTxt(officiel) {
   return officiel
-    ? `User-agent: *\nAllow: /\nDisallow: /compte/\nDisallow: /live\nDisallow: /admin\n\nSitemap: ${SITE_OFFICIEL}/sitemap.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-tt.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-bad.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-basket.xml\n`   // 766 : basket
+    ? `User-agent: *\nAllow: /\nDisallow: /compte/\nDisallow: /live\nDisallow: /admin\n\nSitemap: ${SITE_OFFICIEL}/sitemap.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-tt.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-bad.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-basket.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-nba.xml\n`   // 766 : basket ; 806 : NBA
     : 'User-agent: *\nDisallow: /\n';
 }
 export function sitemapXml(jour) {
@@ -1104,8 +1225,8 @@ export default {
       const o = await depuisR2(env, 'site/algo/sitemap.xml');
       return new Response(o ? o.body : sitemapXml(new Date().toISOString().slice(0, 10)), { headers: { ...SECURITE, 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
     }
-    if (url.pathname === '/sitemap-basket.xml' && officiel) {   // 766 : le plan des pages du basket (basket/pages_basket.py)
-      const o = await depuisR2(env, 'site/algo/sitemap-basket.xml');
+    if ((url.pathname === '/sitemap-basket.xml' || url.pathname === '/sitemap-nba.xml') && officiel) {   // 766 : le plan des pages du basket (basket/pages_basket.py) ; 806 : celui de la NBA (basket/nba/pages_nba.py)
+      const o = await depuisR2(env, 'site/algo' + url.pathname);
       if (!o) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
       return new Response(o.body, { headers: { ...SECURITE, 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
     }

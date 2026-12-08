@@ -57,8 +57,8 @@ import previsions as PE  # noqa: E402 — l'Europe : la règle des matchs offert
 
 PAQUET = 801
 # ---- PUBLICATION : désactivée. Pour lancer la NBA sur le site : PUBLIER_NBA = True ET LANCEMENT_NBA = 'AAAA-MM-JJ'.
-PUBLIER_NBA = False
-LANCEMENT_NBA = ''                               # date du lancement public (le bilan « depuis le lancement » part de là)
+PUBLIER_NBA = True    # 807 : lancement décidé par Lucas (08/12/2026, « fais tout »)
+LANCEMENT_NBA = '2026-12-09'                               # date du lancement public (le bilan « depuis le lancement » part de là)
 CLE_R2 = 'site/algo/nba.json'                    # complet (accès Plus)
 CLE_LIBRE = 'site/algo/nba_libre.json'           # sans accès (2 matchs offerts par jour)
 CLE_SUIVI = 'site/algo/nba_suivi.json'           # les % publiés avant chaque match, figés
@@ -66,8 +66,8 @@ CLE_APERCU = 'prive/nba/apercu_nba.json'         # tant que rien n'est publié :
 CLE_APERCU_LIBRE = 'prive/nba/apercu_nba_libre.json'
 CLE_APERCU_SUIVI = 'prive/nba/apercu_nba_suivi.json'
 COMP = 'N'
-JOURS_FINIS = 4                                  # matchs joués gardés dans le document (jours de New York)
-ROTATION_N, H2H_N, JEUX_N = 5, 6, 20
+JOURS_FINIS = 10                                 # matchs joués gardés dans le document (jours de New York)
+ROTATION_N, H2H_N, JEUX_N = 5, 6, 40   # 803 : comme l'Europe (Lucas)
 NOMS18 = list(PE.EJ.NOMS)                        # les 18 statistiques de l'Europe, dans l'ordre de la page
 # feuille ESPN : [id, nom, titulaire, min, pts, fgm, fga, tpm, tpa, ftm, fta, oreb, dreb, reb, ast, stl, blk, to, pf, pm]
 COLONNES18 = {'minutes': 3, 'points': 4, 't2_reussis': (5, 7), 't2_tentes': (6, 8), 't3_reussis': 7, 't3_tentes': 8,
