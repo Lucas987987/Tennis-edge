@@ -58,3 +58,11 @@ def test_js_egal_python(tmp_path):
     js_v = json.loads(r.stdout)
     py_v = [EQ.p_au_moins(T, 10, n) for n in (0, 3, 8, 10, 11, 14, 20, 30)] + [EQ.p_au_moins(T, 2, 3)]
     assert all(abs(a - b) < 1e-9 for a, b in zip(js_v, py_v)), (js_v, py_v)
+
+
+def test_choix_du_match_760():
+    for x in ('data-dmgo="', 'class="ask"', '💬 Demander', 'data-dmliste="1"', '‹ Autres matchs', 'id="qd"', "'Demain'",
+              "if (b.dataset.v === 'demande') E.dm = null", "for (const id of ['q', 'qj', 'qd'])"):
+        assert x in HTML, x
+    assert 'id="dmm"' not in HTML                              # l'ancienne liste déroulante des matchs a disparu
+    assert '100 - Math.round(p)' in HTML                       # 94 % + 6 %, plus 94 % + 7 %
