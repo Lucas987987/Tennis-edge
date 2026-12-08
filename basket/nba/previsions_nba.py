@@ -1,0 +1,547 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+basket/nba/previsions_nba.py — paquet 801 (08/12/2026). Les PRÉVISIONS NBA, PRÉPARÉES ET NON PUBLIÉES.
+
+Décisions de Lucas (08/12/2026) : la NBA ira sur le site « sous la même forme que l'Europe », avec UN SEUL % de
+victoire — l'algo vivant + absences, marqué « en rodage » (l'algo apprend), bilan public depuis le lancement ; accès
+comme l'Europe : Plus + 2 matchs offerts par jour. Pour l'instant RIEN n'est publié : tant que PUBLIER_NBA est faux
+(ou que LANCEMENT_NBA est vide), ce script n'écrit QUE dans le coffre privé (prive/nba/apercu_nba.json,
+apercu_nba_libre.json, apercu_nba_suivi.json), pour tout vérifier. Une fois les deux constantes renseignées :
+site/algo/nba.json (complet, accès Plus), site/algo/nba_libre.json (sans accès), site/algo/nba_suivi.json (les %
+publiés avant chaque match, figés). Sans les variables R2 : des fichiers locaux, sans échouer.
+
+Le document a la FORME de celui de l'Europe (basket/previsions.py), pour que la page algo/basket.html le fusionne
+avec lui sans changement :
+  - comp 'N' partout ; joueurs 'N:<id ESPN>' ; équipes 'N:<code>' ; classements['N'] (groupes « Est » et « Ouest ») ;
+    bilan['N'] ; bilan_direct['N'] ; reperes['N'] = {'terrain_pts': l'avantage du terrain vivant du jour, …} ;
+  - stats : EXACTEMENT les 18 statistiques de l'Europe, dans le même ordre. ESPN ne donne ni les fautes provoquées ni
+    de quoi calculer l'évaluation : null dans les tableaux (jeux, r, h2h), et absentes de « s ». Les tirs à 2 sont
+    déduits (tirs réussis/tentés − tirs à 3) dans les tableaux ; ils n'ont pas de valeur attendue jugée : absents
+    de « s ». Les deux statistiques NBA en plus (tirs réussis, tirs tentés, retenues par l'étude 795) sont dans « s »
+    sous leurs clés propres et décrites dans stats_nba ;
+  - matchs : les matchs à venir (a_venir.json de la collecte) et ceux des JOURS_FINIS derniers jours. Match à venir :
+    p_dom = l'algo vivant + absences si le rapport officiel de fin d'après-midi est paru avant le match (et transmis
+    par les deux équipes), sinon l'algo vivant ; score attendu ; en_rodage: true ; absents (Out, Doubtful) et
+    incertains (Questionable) du dernier rapport officiel : {dom: [[id, nom, statut, raison]], ext: […]} ; pour chaque
+    joueur probable (rotation des 5 derniers matchs, hors absents annoncés) : « s » = {stat: [valeur, bas 80, haut 80,
+    1 si valeur de l'algo / 0 si moyenne de la saison, bas 50, haut 50]} avec les réglages, fourchettes et tables de
+    l'étude 795 (basket/nba/etude_nba.json). Match joué : le % d'avant-match rejoué avec les seules données d'avant ;
+  - questions_comp['N'] : les tables « au moins N » de l'étude 795, au format {'loi': 'empirique', 'table': [[centre,
+    P(≥1), P(≥2), …]]} que la page lit déjà (pAuMoinsStat) ; pas de table pour les contres (non calibrée).
+    questions et questions2 restent vides (ce sont les tables de l'Europe).
+Deux matchs offerts par jour : la règle fixe de l'Europe, par le même code (previsions.offerts_stables).
+Étude sportive seulement : des résultats, des feuilles de stats et des rapports de blessures, rien d'autre.
+
+Usage : python basket/nba/previsions_nba.py [sortie locale] [--brut DOSSIER] [--blessures DOSSIER]
+"""
+import collections
+import datetime as dt
+import json
+import math
+import os
+import re
+import sys
+import time
+
+import numpy as np
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ICI)
+sys.path.insert(0, os.path.join(ICI, '..'))
+sys.path.insert(0, os.path.join(ICI, '..', '..', 'scripts'))
+import etude_nba as E  # noqa: E402
+import modele_nba as V  # noqa: E402
+import fantome_nba as F  # noqa: E402
+import previsions as PE  # noqa: E402 — l'Europe : la règle des matchs offerts, la version libre, les libellés
+
+PAQUET = 801
+# ---- PUBLICATION : désactivée. Pour lancer la NBA sur le site : PUBLIER_NBA = True ET LANCEMENT_NBA = 'AAAA-MM-JJ'.
+PUBLIER_NBA = False
+LANCEMENT_NBA = ''                               # date du lancement public (le bilan « depuis le lancement » part de là)
+CLE_R2 = 'site/algo/nba.json'                    # complet (accès Plus)
+CLE_LIBRE = 'site/algo/nba_libre.json'           # sans accès (2 matchs offerts par jour)
+CLE_SUIVI = 'site/algo/nba_suivi.json'           # les % publiés avant chaque match, figés
+CLE_APERCU = 'prive/nba/apercu_nba.json'         # tant que rien n'est publié : coffre privé seulement
+CLE_APERCU_LIBRE = 'prive/nba/apercu_nba_libre.json'
+CLE_APERCU_SUIVI = 'prive/nba/apercu_nba_suivi.json'
+COMP = 'N'
+JOURS_FINIS = 4                                  # matchs joués gardés dans le document (jours de New York)
+ROTATION_N, H2H_N, JEUX_N = 5, 6, 20
+NOMS18 = list(PE.EJ.NOMS)                        # les 18 statistiques de l'Europe, dans l'ordre de la page
+# feuille ESPN : [id, nom, titulaire, min, pts, fgm, fga, tpm, tpa, ftm, fta, oreb, dreb, reb, ast, stl, blk, to, pf, pm]
+COLONNES18 = {'minutes': 3, 'points': 4, 't2_reussis': (5, 7), 't2_tentes': (6, 8), 't3_reussis': 7, 't3_tentes': 8,
+              'lf_reussis': 9, 'lf_tentes': 10, 'rebonds_off': 11, 'rebonds_def': 12, 'rebonds': 13, 'passes': 14,
+              'interceptions': 15, 'pertes': 17, 'contres': 16, 'fautes': 18, 'fautes_provoquees': None, 'evaluation': None}
+STATS_PLUS = {'tirs_reussis': 'Tirs réussis', 'tirs_tentes': 'Tirs tentés'}      # NBA seulement (étude 795)
+NOMS_FRANCHISES = {}
+for _nom, _code in E.NOMS_EQUIPES.items():
+    NOMS_FRANCHISES.setdefault(_code, _nom)
+NOMS_FRANCHISES['LAC'] = 'LA Clippers'
+TOURS = {'reguliere': 'RS', 'play_in': 'PI', 'finales': 'PO'}
+STATUTS_ABSENT, STATUTS_INCERTAIN = ('Out', 'Doubtful'), ('Questionable',)
+
+
+# ------------------------------------------------------------------------------------------------ outils
+def arrondi(x, n=1):
+    return round(float(x), n)
+
+
+def valeurs18(j):
+    """Ligne de feuille ESPN → les 18 valeurs dans l'ordre de l'Europe (null si ESPN ne la donne pas)."""
+    out = []
+    for s in NOMS18:
+        c = COLONNES18[s]
+        out.append(None if c is None else (j[c[0]] - j[c[1]] if isinstance(c, tuple) else j[c]))
+    return out
+
+
+def paris(debut_iso):
+    """« 2026-12-09T00:30Z » → heure de Paris « HH:MM »."""
+    try:
+        from zoneinfo import ZoneInfo
+        t = dt.datetime.fromisoformat(debut_iso.replace('Z', '+00:00')).astimezone(ZoneInfo('Europe/Paris'))
+    except Exception:  # noqa: BLE001
+        t = dt.datetime.fromisoformat(debut_iso.replace('Z', '+00:00')) + dt.timedelta(hours=1)
+    return t.strftime('%H:%M')
+
+
+# ------------------------------------------------------------------------------------------------ étude 795
+def regles_nba(chemin=None):
+    """Ce que l'étude 795 a figé pour les joueurs : {'reglages', 'stats': {stat: {'algo', 'fourchettes', 'affiche_80',
+    'affiche_50', 'table' (ou None), 'couverture_80', 'couverture_50'}}} — centre affiché = celui du verdict."""
+    with open(chemin or os.path.join(ICI, 'etude_nba.json'), encoding='utf-8') as f:
+        J = json.load(f)['joueurs']
+    out = {'reglages': J['reglages'], 'stats': {}}
+    for s in E.NOMS_STATS:
+        b = J['stats'][s]
+        c = b.get('centre_a_afficher') or 'temoin'
+        fj, tj = (b.get('fourchettes_jugees') or {}).get(c) or {}, (b.get('tables_jugees') or {}).get(c) or {}
+        out['stats'][s] = {'algo': c == 'candidat', 'fourchettes': b['fourchettes'][c],
+                           'affiche_80': bool(fj.get('bonne_80')), 'affiche_50': bool(fj.get('bonne_50')),
+                           'couverture_80': fj.get('couverture_80'), 'couverture_50': fj.get('couverture_50'),
+                           'table': b['tables'][c] if tj.get('calibree') else None}
+    return out
+
+
+def table_page(T):
+    """Table « au moins N » de l'étude 795 → format de la page (loi empirique 764) : [[centre, P(≥1), P(≥2), …]]."""
+    return [[c] + list(p) for c, p in zip(T['centres'], T['au_moins'])]
+
+
+def questions_nba(regles):
+    """{stat: {'loi': 'empirique', 'table': …}} pour les statistiques dont la table est calibrée (étude 795)."""
+    return {s: {'loi': 'empirique', 'table': table_page(x['table'])} for s, x in regles['stats'].items() if x['table']}
+
+
+def ligne_stat(x, centre):
+    """[valeur, bas 80, haut 80, 1 algo / 0 moyenne de la saison (, bas 50, haut 50)] — fourchettes de l'étude 795 :
+    quantiles des écarts par décile du centre ; bas arrondi vers le haut, haut vers le bas (au dixième), comme
+    l'Europe (789), pour que la fourchette affichée contienne les mêmes valeurs entières que celle jugée."""
+    Fq = x['fourchettes']
+    q = Fq['quantiles'][int(np.searchsorted(np.array(Fq['bornes']), centre, side='right'))]
+    b = [max(0.0, centre + v) for v in q]
+    out = [arrondi(centre), PE.arrondi_haut(b[0]), PE.arrondi_bas(b[3]), int(x['algo'])]
+    out[1] = min(out[1], out[2])                               # fourchette plus étroite qu'un dixième : bas = haut
+    if x['affiche_50']:                                        # toujours bas 80 ≤ bas 50 ≤ haut 50 ≤ haut 80
+        b50 = min(max(PE.arrondi_haut(b[1]), out[1]), out[2])
+        out += [b50, min(max(PE.arrondi_bas(b[2]), b50), out[2])]
+    return out
+
+
+def stats_joueur(regles, cand, temoin):
+    """« s » d'un joueur : les statistiques NBA (clés de l'Europe quand elles existent, plus tirs réussis/tentés)."""
+    s = {}
+    for k, nom in enumerate(E.NOMS_STATS):
+        x = regles['stats'][nom]
+        c = float(cand[k] if x['algo'] else temoin[k])
+        if x['affiche_80'] and math.isfinite(c):
+            s[nom] = ligne_stat(x, max(0.0, c))
+    return s
+
+
+def fiabilite_nba():
+    """Les chiffres JUGÉS (795 pour les joueurs, 797 pour les équipes : « vivant + absences », second regard), à la
+    forme de la fiabilité de l'Europe. Le % d'équipe n'a pas été retenu comme calibré : d'où « en rodage »."""
+    try:
+        with open(os.path.join(ICI, 'etude_nba_vivant.json'), encoding='utf-8') as f:
+            X = json.load(f)
+        x = X['juge']['vivant_absences']
+        cal = {t['tranche']: t for t in x['calibration']}
+        tr = []
+        for de in (50, 60, 70, 80, 90):
+            haut, bas = cal.get(f'{de}-{de + 10} %'), cal.get(f'{90 - de}-{100 - de} %')
+            n = (haut or {}).get('n', 0) + (bas or {}).get('n', 0)
+            if not n:
+                continue
+            an = ((haut or {}).get('n', 0) * (haut or {}).get('annonce', 0) + (bas or {}).get('n', 0) * (100 - (bas or {}).get('annonce', 0))) / n
+            re_ = ((haut or {}).get('n', 0) * (haut or {}).get('reel', 0) + (bas or {}).get('n', 0) * (100 - (bas or {}).get('reel', 0))) / n
+            tr.append({'de': de, 'a': de + 10, 'n': n, 'annonce': round(an, 1), 'reel': round(re_, 1)})
+        v = X.get('verdict') or {}
+        eq = {'n': x['n'], 'vainqueurs_pct': x['vainqueurs_pct'], 'tranches': tr,
+              'erreur_calibration_moyenne_pts': x.get('erreur_calibration_moyenne_pts'),
+              'pire_ecart_tranche_pts': x.get('pire_ecart_tranche_pts'), 'calibre': bool(x.get('calibre')),
+              'gain_sur_elo_erreurs_types': (v.get('J1_vivant_absences') or {}).get('z')}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    out = {'genere_le': X.get('genere_le'), 'periode': '2021-22 → 2025-26', 'en_rodage': True, 'equipes': {COMP: eq},
+           'note': "Second regard sur une période déjà vue (étude 797) : l'algo fait mieux que l'Elo témoin mais n'est pas "
+                   "encore jugé calibré (une tranche à plus de 3 points). Il est donc affiché « en rodage », avec son "
+                   "bilan depuis le lancement."}
+    try:
+        R = regles_nba()['stats']
+        c80 = [x['couverture_80'] for x in R.values() if x['affiche_80'] and x['couverture_80'] is not None]
+        c50 = [x['couverture_50'] for x in R.values() if x['affiche_50'] and x['couverture_50'] is not None]
+        out['joueurs'] = {'couverture_min': min(c80), 'couverture_max': max(c80), 'couverture_50_min': min(c50),
+                          'couverture_50_max': max(c50), 'stats': len(c80),
+                          'calibrees': sorted(s for s, x in R.items() if x['table'])}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ joueurs
+def couches(futurs):
+    """Range les matchs à venir en couches où chaque équipe ne joue qu'une fois (un joueur n'est prévu qu'avec ses
+    matchs réellement joués : jamais avec un match à venir qui le précède)."""
+    n, L = collections.Counter(), []
+    for f in futurs:
+        k = max(n[f['dom']], n[f['ext']])
+        n[f['dom']] = n[f['ext']] = k + 1
+        while len(L) <= k:
+            L.append([])
+        L[k].append(f)
+    return L
+
+
+def previsions_joueurs(M, futurs, rotations, recents, regles):
+    """Valeurs attendues (candidat de l'étude 795 et moyenne de la saison) pour les joueurs des matchs joués récents
+    (indices `recents` de M) et des matchs à venir (rotation donnée). Même calcul que l'étude : etude_nba.passe_joueurs
+    et previsions_joueurs, réglages figés. Rend {(id du match, id du joueur): (candidat[16], témoin[16])}."""
+    reg_eq = V.MOTEUR_795
+    args = (reg_eq['ke'], reg_eq['kt'], reg_eq['r'], ('fixe', 2.5), reg_eq['kl'], reg_eq['depart'])
+    PM = E.possessions(M, *args)
+    out = {}
+    L = couches(futurs) or [[]]
+    for k, couche in enumerate(L):
+        faux = []
+        for f in couche:
+            J = {c: [[pid, nom] + [0] * 18 for pid, nom in rotations.get((f['id'], c), [])] for c in (f['dom'], f['ext'])}
+            faux.append(dict(f, exploitable=True, pd=0, pe=0, poss=100.0, rythme=100.0, minutes_equipe=240.0, joueurs=J))
+        P = {c: np.concatenate([PM[c], [E.possessions(M + [g], *args)[c][-1] for g in faux]]) for c in PM}
+        tout = M + faux
+        C = E.passe_joueurs(tout, P)
+        veux = set(range(len(M), len(tout))) | (set(recents) if k == 0 else set())
+        idx = np.flatnonzero(np.isin(C['match'], np.fromiter(veux, dtype=np.int64, count=len(veux)))) if veux else np.array([], dtype=int)
+        if not len(idx):
+            continue
+        sub = {c: C[c][idx] for c in ('match', 'temoin', 'num', 'den', 'minutes', 'ctx', 'ligue')}
+        cand = E.previsions_joueurs(sub, regles['reglages'])
+        for r, n in enumerate(idx):
+            out[(tout[int(C['match'][n])]['id'], C['pid'][n])] = (cand[r], sub['temoin'][r].astype(float))
+    return out
+
+
+def saison_des_joueurs(M, saison):
+    """Passe sur la saison en cours → (jeux par joueur {pid: [(jour, équipe, adversaire, 'D'|'E', ligne)]}, feuilles
+    par équipe {code: [(indice, match)]})."""
+    jeux, par_eq = collections.defaultdict(list), collections.defaultdict(list)
+    for i, m in enumerate(M):
+        if m['saison'] != saison:
+            continue
+        for code, adv, lieu in ((m['dom'], m['ext'], 'D'), (m['ext'], m['dom'], 'E')):
+            par_eq[code].append((i, m))
+            if m.get('exploitable'):
+                for j in m['joueurs'][code]:
+                    jeux[j[0]].append((m['jour'], code, adv, lieu, j))
+    return jeux, par_eq
+
+
+def rotation(par_eq, jeux, code, n=ROTATION_N):
+    """Les joueurs de l'équipe sur ses n dernières feuilles exploitables, toujours dans l'équipe (dernier match joué
+    sous ce maillot) : {pid: [nom, matchs joués sur n, n, absent des 2 derniers ?]}."""
+    vus = [m for _, m in par_eq.get(code, []) if m.get('exploitable')][-n:]
+    out = {}
+    for k, m in enumerate(vus):
+        for j in m['joueurs'][code]:
+            o = out.setdefault(j[0], [j[1], 0, len(vus), True])
+            o[0] = j[1]
+            o[1] += 1
+            if k >= len(vus) - 2:
+                o[3] = False
+    return {pid: o for pid, o in out.items() if jeux[pid] and jeux[pid][-1][1] == code}
+
+
+def annonces(m, rapport, effectifs):
+    """Le rapport officiel pour ce match → ({camp: absents}, {camp: incertains}), chaque joueur [id, nom, statut,
+    raison] (id 'N:<id ESPN>' si le joueur est reconnu dans l'effectif de la saison, sinon null)."""
+    A, Q = {'dom': [], 'ext': []}, {'dom': [], 'ext': []}
+    if not rapport:
+        return A, Q
+    for camp in ('dom', 'ext'):
+        code = m[camp]
+        eff = effectifs.get(code) or {}
+        for x in rapport.get('lignes') or []:
+            if x[0] != m['jour'] or x[1] != code or x[4] not in STATUTS_ABSENT + STATUTS_INCERTAIN:
+                continue
+            cle = x[3]
+            if cle not in eff and cle:                             # même nom de famille, un seul candidat (comme le modèle)
+                c = [k for k in eff if k.split()[-1:] == cle.split()[-1:]]
+                cle = c[0] if len(c) == 1 else cle
+            pid, nom = eff.get(cle, (None, x[2]))
+            (A if x[4] in STATUTS_ABSENT else Q)[camp].append([f'{COMP}:{pid}' if pid else None, nom, x[4], x[5]])
+    return A, Q
+
+
+# ------------------------------------------------------------------------------------------------ document
+def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, rapports_affiches=None):
+    """Le document NBA (forme de l'Europe). rapports : {jour: rapport de fin d'après-midi} (celui du %) ;
+    rapports_affiches : {jour: dernier rapport paru}, pour la liste des absents (à défaut : rapports)."""
+    regles = regles or regles_nba()
+    rejeux = rejeux or F.rejouer_tout(M, rapports)
+    rapports_affiches = rapports_affiches or rapports
+    (Pv, et_v), (Pa, et_a) = rejeux['vivant'], rejeux['absences']
+    saison = M[-1]['saison'] if M else None
+    futurs = F.preparer_a_venir(brut_a_venir, maintenant, {m['id'] for m in M})
+    if futurs:
+        saison = max(saison or 0, max(f['saison'] for f in futurs))
+    jour_ny = E.new_york(F.iso(maintenant)).date()
+    limite = (jour_ny - dt.timedelta(days=JOURS_FINIS)).isoformat()
+    recents = [i for i, m in enumerate(M) if m['saison'] == saison and m['jour'] >= limite]
+    jeux, par_eq = saison_des_joueurs(M, saison)
+    effectifs = collections.defaultdict(dict)                 # {code: {clé du nom: (id, nom)}} — dernier maillot
+    for pid, L in jeux.items():
+        effectifs[L[-1][1]][E.cle_nom(L[-1][4][1])] = (pid, L[-1][4][1])
+    # matchs à venir : rapport, absents, rotation
+    infos, rotations = {}, {}
+    for f in futurs:
+        r_aff = rapports_affiches.get(f['jour']) or rapports_affiches.get(jour_ny.isoformat())
+        A, Q = annonces(f, r_aff, effectifs)
+        couvert = bool(r_aff and any(x[0] == f['jour'] for x in r_aff.get('lignes') or []))
+        hors = {x[0] for c in ('dom', 'ext') for x in A[c] if x[0]}
+        doute = {x[0] for c in ('dom', 'ext') for x in Q[c] if x[0]}
+        rots = {}
+        for code in (f['dom'], f['ext']):
+            R = {pid: o for pid, o in rotation(par_eq, jeux, code).items() if f'{COMP}:{pid}' not in hors}
+            rots[code] = R
+            rotations[(f['id'], code)] = [(pid, o[0]) for pid, o in R.items()]
+        infos[f['id']] = {'absents': A, 'incertains': Q, 'doute': doute, 'rots': rots,
+                          'rapport': {'nom': r_aff.get('nom'), 'heure_ny': r_aff.get('heure')} if couvert else None}
+    prev = previsions_joueurs(M, futurs, rotations, recents, regles)
+    # face-à-face : l'historique complet des seuls joueurs des matchs à venir
+    besoin = {pid for L in rotations.values() for pid, _ in L}
+    hist = collections.defaultdict(list)
+    if besoin:
+        for m in M:
+            if not m.get('exploitable'):
+                continue
+            for code, adv, lieu in ((m['dom'], m['ext'], 'D'), (m['ext'], m['dom'], 'E')):
+                for j in m['joueurs'][code]:
+                    if j[0] in besoin:
+                        hist[j[0]].append((m['jour'], adv, lieu, j))
+    matchs = []
+
+    def bloc_de(m, fini):
+        b = {'id': f"{COMP}{m['saison']}_{m['id']}", 'comp': COMP, 'date': m['jour'], 'heure': paris(m['date']),
+             'tour': TOURS.get(m.get('type'), 'RS'), 'statut': 'termine' if fini else 'a_venir',
+             'dom': {'code': m['dom'], 'nom': NOMS_FRANCHISES.get(m['dom'], m['dom'])},
+             'ext': {'code': m['ext'], 'nom': NOMS_FRANCHISES.get(m['ext'], m['ext'])},
+             'debut': m['date'], 'en_rodage': True}
+        return b
+
+    for i in recents:
+        m = M[i]
+        avec = bool(Pa['rapport'][i])
+        P = Pa if avec else Pv
+        b = bloc_de(m, True)
+        b.update({'p_dom': arrondi(100 * P['p'][i]), 'score_dom': arrondi((P['total'][i] + P['mu'][i]) / 2, 0),
+                  'score_ext': arrondi((P['total'][i] - P['mu'][i]) / 2, 0), 'avec_absences': avec,
+                  'pd': m['pd'], 'pe': m['pe']})
+        J = {}
+        for camp in ('dom', 'ext'):
+            L = []
+            for j in (m['joueurs'][m[camp]] if m.get('exploitable') else []):
+                d = prev.get((m['id'], j[0]))
+                if d is None:
+                    continue
+                L.append({'id': f'{COMP}:{j[0]}', 'nom': j[1], 's': stats_joueur(regles, *d), 'r': valeurs18(j)})
+            L.sort(key=lambda x: -(x['s'].get('minutes') or [0])[0])
+            J[camp] = L
+        b['joueurs'] = J
+        matchs.append(b)
+    for f in futurs:
+        info = infos[f['id']]
+        r = F.rapport_utilisable(rapports, f, maintenant)
+        pv = V.prevoir(et_a, f, r) if r is not None else None
+        if pv is None or not pv['rapport_utilise']:
+            pv = V.prevoir(et_v, f)
+        b = bloc_de(f, False)
+        b.update({'p_dom': pv['p_dom'], 'score_dom': arrondi(pv['score_dom'], 0), 'score_ext': arrondi(pv['score_ext'], 0),
+                  'avec_absences': bool(pv['rapport_utilise']), 'rapport': info['rapport'],
+                  'absents': info['absents'], 'incertains': info['incertains']})
+        J = {}
+        for camp, adv in (('dom', f['ext']), ('ext', f['dom'])):
+            L = []
+            for pid, o in info['rots'][f[camp]].items():
+                d = prev.get((f['id'], pid))
+                if d is None:
+                    continue
+                e = {'id': f'{COMP}:{pid}', 'nom': o[0], 's': stats_joueur(regles, *d), 'presence': [o[1], o[2]]}
+                if e['id'] in info['doute'] or o[3]:
+                    e['incertain'] = 1                          # annoncé « Questionable », ou absent des 2 derniers matchs
+                h = [x for x in hist.get(pid, []) if x[1] == adv and x[0] < f['jour']][-H2H_N:][::-1]
+                e['h2h'] = [[x[0], x[2]] + valeurs18(x[3]) for x in h]
+                L.append(e)
+            L.sort(key=lambda x: -(x['s'].get('minutes') or [0])[0])
+            J[camp] = L
+        b['joueurs'] = J
+        matchs.append(b)
+    # bilan de la saison : le % d'avant-match rejoué (vivant + absences si rapport, sinon vivant)
+    bilan = {}
+    for i, m in enumerate(M):
+        if m['saison'] != saison:
+            continue
+        p = (Pa if Pa['rapport'][i] else Pv)['p'][i]
+        b = bilan.setdefault(COMP, {'n': 0, 'ok': 0})
+        b['n'] += 1
+        b['ok'] += int((p >= 0.5) == (m['pd'] > m['pe']))
+    # équipes et classements (saison régulière ; les 5 derniers matchs : tous)
+    equipes = {}
+    for code in sorted(par_eq):
+        e = {'nom': NOMS_FRANCHISES.get(code, code), 'v': 0, 'd': 0, 'pour': 0, 'contre': 0, 'n': 0, 'vd': [0, 0], 've': [0, 0], 'der': []}
+        for _, m in par_eq[code]:
+            dom = code == m['dom']
+            pf, pc = (m['pd'], m['pe']) if dom else (m['pe'], m['pd'])
+            e['der'].append([m['jour'], m['ext'] if dom else m['dom'], 'D' if dom else 'E', pf, pc])
+            if m.get('type', 'reguliere') != 'reguliere':
+                continue
+            e['n'] += 1
+            e['v' if pf > pc else 'd'] += 1
+            e['pour'] += pf
+            e['contre'] += pc
+            e['vd' if dom else 've'][0 if pf > pc else 1] += 1
+        e['diff'] = e['pour'] - e['contre']
+        if e['n']:
+            e['pour'], e['contre'] = arrondi(e['pour'] / e['n']), arrondi(e['contre'] / e['n'])
+        e['der'] = e['der'][-5:][::-1]
+        equipes[f'{COMP}:{code}'] = e
+    groupes = []
+    for conf, nom in (('E', 'Est'), ('O', 'Ouest')):
+        lignes = [[c, equipes[f'{COMP}:{c}']['v'], equipes[f'{COMP}:{c}']['d'], equipes[f'{COMP}:{c}']['diff']]
+                  for c in V.LIEUX if V.LIEUX[c][2] == conf and f'{COMP}:{c}' in equipes]
+        lignes.sort(key=lambda x: (-(x[1] / (x[1] + x[2]) if x[1] + x[2] else 0.0), -x[3], x[0]))
+        if lignes:
+            groupes.append({'phase': 'RS', 'groupe': nom, 'lignes': lignes})
+    for e in equipes.values():
+        e.pop('diff', None)
+    joueurs = {}
+    for pid, L in jeux.items():
+        code = L[-1][1]
+        joueurs[f'{COMP}:{pid}'] = {'nom': L[-1][4][1], 'comp': COMP, 'equipe': code,
+                                    'equipe_nom': NOMS_FRANCHISES.get(code, code),
+                                    'jeux': [[x[0], x[2], x[3]] + valeurs18(x[4]) for x in L[-JEUX_N:][::-1]]}
+    ev = V.etat_vivant(et_v)
+    dans_s = {s for s, x in regles['stats'].items() if x['affiche_80']}
+    return {'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'saison': saison,
+            'en_rodage': True, 'comp': COMP,
+            'stats': [{'cle': s, 'libelle': PE.LIBELLES[s], 'retenue': bool(s in regles['stats'] and regles['stats'][s]['algo'])}
+                      for s in NOMS18],
+            'stats_nba': {'absentes_de_s': [s for s in NOMS18 if s not in dans_s],
+                          'sans_donnee': [s for s in NOMS18 if COLONNES18[s] is None],
+                          'plus': [{'cle': s, 'libelle': lib, 'retenue': bool(regles['stats'][s]['algo'])}
+                                   for s, lib in STATS_PLUS.items() if s in dans_s]},
+            'matchs': matchs, 'equipes': equipes, 'classements': {COMP: groupes} if groupes else {}, 'bilan': bilan,
+            'joueurs': joueurs, 'questions': {}, 'questions2': {}, 'questions_comp': {COMP: questions_nba(regles)},
+            'questions_centre': {COMP: {s: int(x['algo']) for s, x in regles['stats'].items() if x['table']}},
+            'series': {}, 'fiabilite': fiabilite_nba(),
+            'reperes': {COMP: {'terrain_pts': ev['terrain_pts'], 'pente': ev['pente'], 'dernier_jour': ev['dernier_jour']}}}
+
+
+def suivre(doc, suivi, maintenant_iso, lancement=None):
+    """Comme l'Europe (previsions.suivre) : fige le % de chaque match à venir (le dernier écrit avant son début,
+    jamais modifié ensuite), note le résultat une fois joué, calcule le bilan depuis le lancement. Modifie doc
+    (p_publie des matchs joués, bilan_direct) ; rend le suivi."""
+    S = dict(suivi or {})
+    depuis = lancement or ''
+    for m in doc['matchs']:
+        if (m['statut'] == 'a_venir' and m.get('p_dom') is not None and m.get('debut') and m['debut'] > maintenant_iso
+                and m['debut'][:10] >= depuis):
+            S[m['id']] = {'comp': m['comp'], 'debut': m['debut'], 'p_dom': m['p_dom'], 'fige_le': maintenant_iso,
+                          'avec_absences': bool(m.get('avec_absences'))}
+    for m in doc['matchs']:
+        x = S.get(m['id'])
+        if x and m['statut'] == 'termine':
+            x['pd'], x['pe'] = m['pd'], m['pe']
+            m['p_publie'] = x['p_dom']
+    B = {}
+    for k, x in S.items():
+        if k.startswith('_') or 'pd' not in x or x['pd'] == x['pe']:
+            continue
+        b = B.setdefault(x['comp'], {'n': 0, 'ok': 0, 'annonce': 0.0})
+        b['n'] += 1
+        b['ok'] += int((x['p_dom'] >= 50) == (x['pd'] > x['pe']))
+        b['annonce'] += max(x['p_dom'], 100 - x['p_dom'])
+    for b in B.values():
+        b['annonce'] = arrondi(b['annonce'] / b['n'])
+    doc['bilan_direct'] = {'depuis': lancement or None, **B}
+    return S
+
+
+def version_libre(doc, offerts, maintenant_iso):
+    """La règle de l'Europe (previsions.version_libre) ; en plus, un match verrouillé ne porte ni absents ni rapport."""
+    L = PE.version_libre(doc, offerts, maintenant_iso)
+    for m in L['matchs']:
+        if m.get('verrou'):
+            for k in ('absents', 'incertains', 'rapport', 'avec_absences'):
+                m.pop(k, None)
+    return L
+
+
+def cles(publier=None, lancement=None):
+    """(clé du document, de la version libre, du suivi, publié ?). Rien sous site/ tant que PUBLIER_NBA est faux ou
+    que la date de lancement manque."""
+    publier = PUBLIER_NBA if publier is None else publier
+    lancement = LANCEMENT_NBA if lancement is None else lancement
+    if publier and lancement:
+        return CLE_R2, CLE_LIBRE, CLE_SUIVI, True
+    return CLE_APERCU, CLE_APERCU_LIBRE, CLE_APERCU_SUIVI, False
+
+
+def main(argv=None, maintenant=None):
+    locale, brut, blessures = F.arguments(sys.argv[1:] if argv is None else argv, 'nba_apercu.json')
+    maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
+    t0 = time.time()
+    M, _ = E.charger(brut)
+    jour_ny = E.new_york(F.iso(maintenant)).date().isoformat()
+    rapports = F.charger_rapports(blessures, M, jour_ny)
+    affiches = F.charger_rapports(blessures, M, jour_ny, heure_min=0)
+    doc = construire(M, F.lire_a_venir(os.path.join(brut, 'a_venir.json')), rapports, maintenant, rapports_affiches=affiches)
+    cle, cle_libre, cle_suivi, publie = cles()
+    base = re.sub(r'\.json$', '', locale)
+    loc = {cle: base + '.json', cle_libre: base + '_libre.json', cle_suivi: base + '_suivi.json'}
+    r2 = F.coffre()
+    quand = F.iso(maintenant)
+    suivi = suivre(doc, F.lire_json(r2, cle_suivi, loc[cle_suivi]), quand, LANCEMENT_NBA if publie else None)
+    offerts = PE.offerts_stables(doc, suivi, quand)
+    for m in doc['matchs']:
+        if m['id'] in offerts:
+            m['offert'] = True
+    if not publie:
+        doc['apercu'] = True
+    libre = version_libre(doc, offerts, quand)
+    ou = [F.ecrire_json(r2, k, loc[k], d, prive=not publie) for k, d in ((cle_suivi, suivi), (cle, doc), (cle_libre, libre))]
+    taille = len(json.dumps(doc, ensure_ascii=False, separators=(',', ':')).encode('utf-8')) // 1024
+    av = [m for m in doc['matchs'] if m['statut'] == 'a_venir']
+    # résumé : AUCUN % de match individuel
+    print(f"Prévisions NBA ({'PUBLIÉES' if publie else 'aperçu privé, rien de publié'}) : {len(av)} matchs à venir "
+          f"(dont {sum(1 for m in av if m.get('avec_absences'))} avec le rapport des blessures), "
+          f"{len(doc['matchs']) - len(av)} joués, {len(doc['joueurs'])} joueurs, {len(offerts)} offerts", flush=True)
+    b = doc['bilan'].get(COMP) or {'n': 0, 'ok': 0}
+    print(f"Prévisions NBA : bilan de la saison {b['ok']}/{b['n']} vainqueurs ; depuis le lancement : "
+          f"{ {k: v for k, v in doc['bilan_direct'].items() if k != 'depuis'} or 'rien encore' } · {taille} Ko · "
+          f"{time.time() - t0:.0f} s · écrit : {ou[1]}", flush=True)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -24,6 +24,15 @@ RÉGLAGES (en bas de ce bloc) : figés par l'étude 797 sur le développement 20
 
 Le lecteur de rapports de production est en réparation (autre tâche) : `charger_rapports` passe pour l'instant par
 le lecteur de l'étude 795.
+
+Paquet 801 (08/12/2026) — deux ajouts, sans toucher aux réglages figés :
+  - GARDE DES ABSENCES (défaut vu au diagnostic 797 : aux tout premiers rapports les coefficients des absences,
+    partis de 0, sont instables — un % annoncé à 0,0) : tant que le modèle a appris sur moins de
+    ABSENCES_MIN_RAPPORTS matchs avec rapport, les coefficients des absences sont TENUS À 0 dans la prévision (ils
+    continuent d'être appris). L'étude 797 a été jugée AVANT cette garde : ses chiffres « vivant + absences » de
+    2021-22 ne seraient plus exactement les mêmes si on la relançait (elle n'est pas relancée : pas de second jugement) ;
+  - l'Elo témoin (celui du 795 : K 20, terrain 60, retour 0,6) rejoué ici avec son état final (`elo_temoin`,
+    `prevoir_elo`), pour figer son % avant un match à venir (fantôme, basket/nba/fantome_nba.py).
 """
 import collections
 import datetime as dt
@@ -100,6 +109,15 @@ REGLAGES_AVEC_ABSENCES = reglages(terrain_moteur=('suivi', 0.002),
 FANTOME_NBA_DEPUIS = '2026-12-09'
 FANTOME_NBA_MIN = 1000
 
+# 801 — GARDE DES ABSENCES. Nombre de matchs AVEC rapport à avoir appris avant que les coefficients des absences
+# comptent dans une prévision. Fixé par convention, SANS regarder 2021-2026 : c'est le seuil que ce module et les
+# études 795/797 emploient déjà partout pour « assez de matchs pour croire un chiffre » (la pente du % n'est apprise
+# qu'à partir de 200 matchs ; une tranche de calibration n'est jugée qu'à partir de 200 matchs), et c'est quatre fois
+# l'amorçage de l'étage 1 (50 matchs pour 6 colonnes toujours renseignées), parce que les 3 colonnes d'absences sont
+# très liées entre elles et nulles ou presque dans beaucoup de matchs. 200 matchs ≈ un mois de saison régulière.
+ABSENCES_MIN_RAPPORTS = 200
+ELO_TEMOIN_795 = {'K': 20, 'H': 60, 'r': 0.6}                 # témoin Elo du 795 (référence du fantôme)
+
 
 # ------------------------------------------------------------------------------------------------ outils
 def _km(a, b):
@@ -162,12 +180,13 @@ def etat_initial(reg=None):
           'bilan': collections.defaultdict(lambda: [0, 0]),
           'res_dom': collections.defaultdict(float), 'res_ext': collections.defaultdict(float),
           'feuilles': collections.defaultdict(lambda: collections.deque(maxlen=10)), 'saison_feuilles': {},
-          'joueurs': {}, 'ligue_sj': 0.0, 'ligue_min': 0.0,
+          'joueurs': {}, 'ligue_sj': 0.0, 'ligue_min': 0.0, 'n_rapport': 0, 'abs_pos': [],
           'cols': tuple(e1['colonnes']) if e1 else (), 'e1': None, 'tot': None,
           'pente': reg['pente'][1] if reg['pente'][0] == 'fixe' else 0.1, 'jour_pente': None,
           'h_mu': np.zeros(4096), 'h_y': np.zeros(4096)}
     if e1:
         et['idx'] = [COLONNES.index(c) for c in et['cols']]
+        et['abs_pos'] = [k for k, c in enumerate(et['cols']) if c in ABSENCES['plus_minus']]     # 801 : garde
         et['e1'] = _Carres(len(et['cols']), e1.get('demi_vie'))
     if reg['total'][0] == 'vivant':
         et['tot'] = _Carres(len(COL_TOTAL), reg['total'][1], rappel=1e-3)
@@ -306,7 +325,11 @@ def _prevision(et, v):
         mu, terrain = x[1] + 2.5 * x[0], 2.5
     else:
         xs = x[et['idx']]
-        mu = float(xs @ et['e1'].beta)
+        beta = et['e1'].beta
+        if et['abs_pos'] and not absences_actives(et):         # 801 : coefficients des absences tenus à 0
+            beta = beta.copy()
+            beta[et['abs_pos']] = 0.0
+        mu = float(xs @ beta)
         terrain = float(et['e1'].beta[0])
     tm = v['ry'] * (v['eh'] + v['ea']) / 100.0
     if et['tot'] is None:
@@ -368,6 +391,8 @@ def _apprendre(et, m, v, prev):
     # étages 1 et 2, total
     if et['e1'] is not None:
         et['e1'].apprendre(v['x'][et['idx']], ecart)
+    if v.get('rapport') and reg.get('absences') == 'rapport':
+        et['n_rapport'] += 1                                    # 801 : matchs appris AVEC un rapport d'avant-match
     if et['tot'] is not None:
         et['tot'].apprendre(np.array([1.0, prev['total_moteur'], v['finales']]), float(m['pd'] + m['pe']))
     n = et['n']
@@ -427,6 +452,41 @@ def _pente_du_jour(et, jour):
     et['pente'] = pente_ponderee(et['h_mu'][:n], et['h_y'][:n], w, depart=et['pente'])
 
 
+def absences_actives(et):
+    """801 : les coefficients des absences comptent-ils déjà ? (assez de matchs appris avec rapport ; le mode
+    « oracle » du développement n'est pas concerné)."""
+    if et['reg'].get('absences') != 'rapport':
+        return bool(et['reg'].get('absences'))
+    return et['n_rapport'] >= et['reg'].get('absences_min_rapports', ABSENCES_MIN_RAPPORTS)
+
+
+# ------------------------------------------------------------------------------------------------ Elo témoin (801)
+def elo_temoin(M, K=None, H=None, r=None):
+    """L'Elo témoin du 795 (etude_nba.elo, même calcul) rejoué sur M → (P(domicile) avant chaque match, état final
+    {'notes', 'saison', 'H', 'r'}) : l'état sert à `prevoir_elo` pour un match à venir."""
+    K, H, r = (ELO_TEMOIN_795[k] if v is None else v for k, v in (('K', K), ('H', H), ('r', r)))
+    R, saison = {}, None
+    p = np.zeros(len(M))
+    for i, m in enumerate(M):
+        if m['saison'] != saison:
+            saison = m['saison']
+            for k in R:
+                R[k] = 1500 + r * (R[k] - 1500)
+        a, b = R.get(m['dom'], 1500.0), R.get(m['ext'], 1500.0)
+        pi = 1.0 / (1.0 + 10 ** (-(a - b + (0 if m.get('bulle') else H)) / 400.0))
+        p[i] = pi
+        y = 1.0 if m['pd'] > m['pe'] else 0.0
+        R[m['dom']], R[m['ext']] = a + K * (y - pi), b - K * (y - pi)
+    return p, {'notes': R, 'saison': saison, 'H': H, 'r': r}
+
+
+def prevoir_elo(etat, m):
+    """% de l'équipe à domicile selon l'Elo témoin pour un match à venir (ne modifie pas l'état)."""
+    f = etat['r'] if (etat['saison'] is not None and m['saison'] != etat['saison']) else 1.0
+    a, b = (1500 + f * (etat['notes'].get(c, 1500.0) - 1500) for c in (m['dom'], m['ext']))
+    return round(100.0 / (1.0 + 10 ** (-(a - b + (0 if m.get('bulle') else etat['H'])) / 400.0)), 1)
+
+
 # ------------------------------------------------------------------------------------------------ interface
 def lignes_du_match(m, rapport):
     """Rapport du jour → {équipe: lignes} si le rapport précède le coup d'envoi et si les DEUX équipes l'ont transmis,
@@ -474,6 +534,7 @@ def prevoir(et, m, rapport=None):
     return {'dom': m['dom'], 'ext': m['ext'], 'jour': m['jour'], 'p_dom': round(100 * p['p'], 1), 'ecart': round(p['mu'], 1),
             'total': round(p['total'], 1), 'score_dom': round((p['total'] + p['mu']) / 2, 1),
             'score_ext': round((p['total'] - p['mu']) / 2, 1), 'rapport_utilise': bool(v['rapport']),
+            'absences_actives': bool(et['abs_pos'] and absences_actives(et)), 'terrain_pts': round(p['terrain_pts'], 2),
             'absents_comptes': {c: [list(t) for t in L] for c, L in v['absents'].items()}}
 
 
@@ -489,6 +550,9 @@ def etat_vivant(et):
         out['terrain_pts'] = round(float(et['e1'].beta[0]), 2)
     else:
         out['terrain_pts'] = round(float(et['HA'] * et['Lp'] / 100.0), 2)
+    if et['abs_pos']:                                           # 801
+        out['matchs_avec_rapport'] = et['n_rapport']
+        out['absences_actives'] = bool(absences_actives(et))
     if et['tot'] is not None:
         out['total_coefficients'] = {c: round(float(b), 3) for c, b in zip(COL_TOTAL, et['tot'].beta)}
     return out
