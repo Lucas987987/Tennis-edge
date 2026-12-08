@@ -3058,6 +3058,34 @@
     "algo/basket.html",
     "tests/test_basket_reperes_785.py"
    ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "rejete",
+   "paquet": 784,
+   "quoi": "BASKET : CONTEXTE DES MATCHS (paquet 784, Lucas : gros et petits clubs, matchs serrés ou déséquilibrés, gestion des minutes, fatigue, enjeu). basket/etude_contexte.py, règle écrite avant ; EuroLeague et EuroCup séparées ; candidats choisis sur 2015-2020, jugés une fois sur 2020-21 + 2021-2026 (> 3 erreurs types, ≥ 1000 cas). Constats : en EuroLeague le gros club gagne plus que prévu contre le petit (+4,9 ± 1,4 points de %), mais l'effet fond depuis 2021 (+2,6 ± 2,3) et rien en EuroCup ; garbage time massif et symétrique à 21 points d'écart (titulaires ~0,87 de leurs minutes, banc ~1,3) mais l'écart annoncé prédit mal l'écart final (corrélation 0,2) ; fatigue, séries, nouvel entraîneur, horaire : rien de solide ; domicile EuroLeague sous-annoncé de +3,1 ± 0,7, déjà suivi par le fantôme 773 ; avantage propre d'un club non reproductible (0,09 ± 0,07). Test : statut gros/petit EL −0,0042 ± 0,0023 (sens inversé), pente des matchs déséquilibrés, terrain du club, voyage, revanche : rien ; minutes selon l'écart attendu réel en EL (+0,063 % ± 0,016) mais 8 fois sous le seuil. Rien changé dans l'algo.",
+   "fichiers": [
+    "basket/etude_contexte.py",
+    "basket/etude_contexte.json",
+    "tests/test_basket_contexte_784.py"
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
+   "paquet": 786,
+   "quoi": "BASKET : LE MATCH EN DIRECT EN DÉTAIL ET DEMANDE À L'ALGO EN DIRECT (paquet 786, Lucas : « plus de détail sur le match en live, et demande à l'algo en live aussi » ; « tu peux mettre des informations descriptives, les gens aiment ça »). 1) Le direct lit aussi la feuille de match officielle (live.euroleague.net/api/Boxscore, comme la collecte) : score par quart-temps, stats des deux équipes (tirs, rebonds, passes, pertes, fautes…), et pour chaque joueur sa valeur du moment, ses minutes, ses fautes et s'il est sur le terrain. 2) Étude basket/etude_direct.py (règle écrite avant, apprise 2008-2020, jugée une fois 2020-2026) : le % de victoire en direct bat largement le % d'avant-match mais sa calibration casse (EuroLeague tranches 10-20 et 30-40 %, EuroCup 50-60 %) : NON RETENU, la page garde le % d'avant-match, nommé comme tel. Score attendu en fin de match = score courant + score attendu × temps restant (EuroCup : rythme du match mélangé, k = 0,25, retenu de justesse). À la place du % : un repère historique (« à la fin du 2e quart-temps, X menait de 3 : depuis 2008, les équipes dans ce cas ont gagné 60 % de leurs matchs »). 3) Demande à l'algo en direct : « déjà 12, il en faut encore 5 », minutes et fautes, et une estimation « au moins N » marquée « en test » (ce qu'il a déjà + ce qu'on attend de lui sur le temps qui reste), sans cote juste : elle n'est pas vérifiée sur des matchs passés. Pour la vérifier, collecte du jeu par jeu 2021-2026 (basket/collecte_pbp.py, mode jeu_par_jeu du workflow de collecte). 4) « 💡 Bon à savoir » sur chaque match (étude 784, descriptif) : gros, moyen ou petit club selon le bilan des 5 saisons précédentes, devenir des matchs annoncés serrés ou déséquilibrés, minutes des titulaires quand l'écart dépasse 20 points en direct. Aucun % de l'algo n'est changé.",
+   "fichiers": [
+    "workers/algo/worker.js",
+    "algo/basket.html",
+    "basket/previsions.py",
+    "basket/etude_direct.py",
+    "basket/etude_direct.json",
+    "basket/collecte_pbp.py",
+    ".github/workflows/basket_collecte.yml",
+    "tests/test_basket_direct_786.py",
+    "workers/algo/test_basket_direct_786.mjs"
+   ]
   }
  ]
 }

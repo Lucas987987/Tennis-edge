@@ -242,6 +242,61 @@ def profils_joueurs(M, saison):
         return {}
 
 
+def statuts_clubs(M, saison):
+    """786 : statut des clubs de la saison (règle de l'étude 784, par code de club) : bilan des 5 saisons précédentes,
+    victoires en EuroLeague (EuroLeague) ; 2 × EuroLeague + EuroCup (EuroCup) ; tiers du haut = gros, tiers du bas ou
+    aucune victoire = petit."""
+    import math
+    vic, clubs = {}, {'E': set(), 'U': set()}
+    for m in M:
+        g = m['dom'] if m['pd'] > m['pe'] else m['ext']
+        vic[(m['comp'], m['saison'], g)] = vic.get((m['comp'], m['saison'], g), 0) + 1
+        if m['saison'] == saison:
+            clubs[m['comp']].update((m['dom'], m['ext']))
+    out = {}
+    for comp, L in clubs.items():
+        notes = {}
+        for c in L:
+            e = sum(vic.get(('E', s, c), 0) for s in range(saison - 5, saison))
+            u = sum(vic.get(('U', s, c), 0) for s in range(saison - 5, saison))
+            notes[c] = e if comp == 'E' else 2 * e + u
+        tri = sorted(notes, key=lambda c: (-notes[c], c))
+        n, t = len(tri), int(math.ceil(len(tri) / 3))
+        out[comp] = {c: ('petit' if notes[c] <= 0 or r >= n - t else 'gros' if r < t else 'moyen') for r, c in enumerate(tri)}
+    return out
+
+
+def reperes_contexte(statuts=None):
+    """786 : repères DESCRIPTIFS pour la page (études 784 et 786), par compétition ; ils ne changent aucune prévision.
+    statut des clubs (gros / moyen / petit sur les saisons passées), devenir des matchs selon l'écart attendu, minutes
+    quand l'écart final dépasse 20 points, et en direct : victoires de l'équipe qui mène à la fin d'un quart-temps."""
+    out = {}
+    try:
+        with open(os.path.join(ICI, 'etude_contexte.json'), encoding='utf-8') as f:
+            C = json.load(f)
+        for comp, nom in (('E', 'EuroLeague'), ('U', 'EuroCup')):
+            d = C['descriptif'][nom]
+            e = d['ensemble_hors_2020-21']['2_ecart_attendu_et_scenario']
+            f_ = e['fiabilite_du_pourcentage_selon_ecart_attendu']
+            g = e['garbage_time_selon_ecart_final_constate']
+            out[comp] = {
+                'statut': (statuts or {}).get(comp, {}),
+                'ecart': {k: [v['n'], round(v['fini_a_5_points_ou_moins_pct'][0]), round(v['fini_a_16_points_ou_plus_pct'][0]), round(v['prolongation_pct'][0], 1)]
+                          for k, v in f_.items()},
+                'gros_ecart': {c: [round(g['ecart_final_21_et_plus/' + c]['cle']['minutes_reel_sur_prevu'][0], 2),
+                                   round(g['ecart_final_21_et_plus/' + c]['banc']['minutes_reel_sur_prevu'][0], 2)] for c in ('vainqueur', 'perdant')}}
+    except (OSError, ValueError, KeyError, TypeError):
+        out = {}
+    try:
+        with open(os.path.join(ICI, 'etude_direct.json'), encoding='utf-8') as f:
+            X = json.load(f)
+        for comp, x in X['competitions'].items():
+            out.setdefault(comp, {})['direct'] = {'historique': x['historique'], 'k_score': x['score']['k_appris'] if x['score']['retenu'] else 0.0}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return out
+
+
 def fiabilite():
     """764 : la fiabilité décrite par basket/fiabilite_basket.py (saisons jugées), pour le bilan de la page."""
     try:
@@ -504,7 +559,8 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None):
     return {'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'saison': saison,
             'stats': [{'cle': s, 'libelle': LIBELLES[s], 'retenue': bool(regle_j[s].get('retenu'))} for s in EJ.NOMS],
             'matchs': matchs, 'equipes': equipes, 'classements': classements, 'bilan': bilan, 'joueurs': joueurs,
-            'questions': questions_calibrees(), 'questions2': questions_calibrees_764(), 'fiabilite': fiabilite()}
+            'questions': questions_calibrees(), 'questions2': questions_calibrees_764(), 'fiabilite': fiabilite(),
+            'reperes': reperes_contexte(statuts_clubs(M, saison))}   # 786
 
 
 def main(argv):
