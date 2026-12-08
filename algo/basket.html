@@ -84,6 +84,8 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .m .pied{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--dim)}
 .ok{color:var(--ok)}.ko{color:var(--ko)}
 .vide{color:var(--dim);text-align:center;padding:34px 10px}
+.rps{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.rp{text-align:center;padding:6px 0;font-size:.92rem;min-width:0;border-radius:9px;border:1px solid var(--line2);font-family:var(--cond);font-weight:700;font-variant-numeric:tabular-nums}.rp.atteint{background:var(--ball);border-color:var(--ball);color:#141225}
+.profil{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--p1);color:var(--p1)}   /* 785 */
 .tuto{display:flex;align-items:center;gap:12px;width:100%;margin:2px 0 14px;padding:8px 14px 8px 8px;border:1px solid var(--line2);border-radius:14px;background:var(--panel);color:inherit;font:inherit;text-align:left;cursor:pointer}
 .tuto .tuto-b{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-size:1.6rem;background:linear-gradient(135deg,#F2762E,#C4471A);flex:none}
 .tuto .tx{flex:1;min-width:0}.tuto b{display:block;font-family:var(--cond);font-size:1.05rem}.tuto small{color:var(--dim);font-size:.86rem}
@@ -399,6 +401,30 @@ function svgForme(vals, ligne) {
   return `<svg class="forme" viewBox="0 0 ${W} ${H}" role="img" aria-label="${tx('Ses derniers matchs', 'His last matches')}">${barres}${l}<text x="0" y="${H - 4}" font-size="10" fill="var(--dim)">${tx('plus ancien', 'oldest')}</text><text x="${W}" y="${H - 4}" font-size="10" fill="var(--dim)" text-anchor="end">${tx('dernier', 'latest')}</text></svg>`;
 }
 function moy(a) { return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; }
+// 785 (Lucas : « les 5 derniers matchs du joueur, au moins 10 points sur les 10 derniers, valeurs sûres ou inconstants,
+// progression, profils ») : des repères DESCRIPTIFS, tirés de ses matchs ; ils ne changent pas la prévision de l'algo
+const PROFILS_EN = { 'joueur de devoir': 'role player', 'pivot contreur': 'shot-blocking centre', 'intérieur scoreur qui provoque des fautes': 'foul-drawing scoring big',
+  'shooteur à 3 points': '3-point shooter', 'intérieur finisseur à 2 points': 'inside finisher', 'ailier polyvalent': 'versatile wing',
+  'meneur passeur': 'pass-first point guard', 'arrière scoreur': 'scoring guard', 'leader offensif': 'go-to scorer' };
+const libProfil = p => p ? (EN ? PROFILS_EN[p] || p : p.charAt(0).toUpperCase() + p.slice(1)) : '';
+function reperes(P, k, s) {
+  const ik = iStat(k), tous = (P ? P.jeux : []).map(g => g[3 + ik]), v = tous.slice(0, 10);
+  if (v.length < 3) return '';
+  const base = s ? s[0] : moy(v), pas = base >= 12 ? 5 : base >= 5 ? 2 : 1;
+  const t1 = Math.max(pas, Math.floor(base / pas) * pas), seuils = [t1 - pas, t1, t1 + pas].filter(x => x > 0);
+  const n = v.length, m = moy(v), sd = Math.sqrt(moy(v.map(x => (x - m) ** 2)));
+  const cv = m > 0.5 ? sd / m : null;
+  const reg = cv == null ? null : cv < 0.25 ? [tx('très régulier', 'very consistent'), 'ok'] : cv < 0.4 ? [tx('régulier', 'consistent'), 'ok']
+    : cv < 0.6 ? [tx('irrégulier', 'inconsistent'), 'ko'] : [tx('très irrégulier', 'very inconsistent'), 'ko'];
+  const m5 = moy(tous.slice(0, 5)), avt = tous.slice(5, 20), mA = avt.length >= 3 ? moy(avt) : null;
+  const d = mA != null ? m5 - mA : null, sens = d == null ? null : Math.abs(d) < Math.max(1, 0.12 * Math.abs(mA)) ? tx('stable', 'steady') : d > 0 ? tx('en hausse', 'rising') : tx('en baisse', 'falling');
+  const puces = v.map(x => `<span class="rp ${x >= t1 ? 'atteint' : ''}">${dec(x, Number.isInteger(x) ? 0 : 1)}</span>`).join('');
+  return `<div class="carte"><b>${tx('🎯 Ses repères', '🎯 Key markers')} · ${esc(libStat(k))}</b>
+    <p class="leg" style="margin:6px 0 4px">${tx(`Ses ${n} derniers matchs, du plus récent au plus ancien · en couleur : au moins ${t1}`, `His last ${n} matches, most recent first · coloured: at least ${t1}`)}</p><div class="rps">${puces}</div>
+    <div class="grille" style="margin-top:10px">${seuils.map(t => `<div class="tuile"><small>${tx('Au moins', 'At least')} ${t}</small><b>${v.filter(x => x >= t).length} / ${n}</b><em>${tx('derniers matchs', 'last matches')}</em></div>`).join('')}</div>
+    <p style="margin:10px 0 0">${reg ? `${tx('Régularité : ', 'Consistency: ')}<b class="${reg[1]}">${reg[0]}</b> · ` : ''}${sens ? `${tx('Tendance : ', 'Trend: ')}<b>${sens}</b> (${dec(m5)} ${tx('sur ses 5 derniers', 'over his last 5')}${mA != null ? `, ${dec(mA)} ${tx('avant', 'before')}` : ''})` : ''}</p>
+    <p class="leg">${tx("Repères tirés de ses matchs passés : ils décrivent, ils ne prédisent pas à eux seuls. La prévision de l'algo et sa fourchette restent la référence.", "Markers taken from his past matches: they describe, they don't predict on their own. The algo's forecast and its range remain the reference.")}</p></div>`;
+}
 function vueJoueur() {
   const P = (D.joueurs || {})[E.joueur], ctx = contexte(E.joueur);
   if (!P && !ctx) { E.vue = 'joueurs'; return vueJoueurs(); }
@@ -417,7 +443,7 @@ function vueJoueur() {
   if (h2h.length) phrases.push(tx(`Contre ${esc(titre(adv.nom))} : ${dec(mH)} en moyenne sur ses ${h2h.length} derniers matchs face à eux.`,
     `Against ${esc(titre(adv.nom))}: ${dec(mH)} on average over his last ${h2h.length} matches against them.`));
   const tete = `<div class="carte"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-family:var(--cond);font-size:1.5rem">${esc(nom)}</b><span class="comp ${(P || ctx.m).comp}">${COMP[(P || ctx.m).comp]}</span></div>
-    <p class="sub" style="margin:0">${esc(eqn)}${ctx ? tx(` · prochain match : ${ctx.c === 'dom' ? 'contre' : 'à'} ${esc(titre(adv.nom))}, ${esc(jourCourt(jourP(new Date(ctx.m.debut))))}${ctx.j.presence ? ` · ${ctx.j.presence[0]}/${ctx.j.presence[1]} derniers matchs joués` : ''}`,
+    ${P && P.profil ? `<p style="margin:4px 0 2px"><span class="profil">🧩 ${esc(libProfil(P.profil))}</span></p>` : ''}<p class="sub" style="margin:0">${esc(eqn)}${ctx ? tx(` · prochain match : ${ctx.c === 'dom' ? 'contre' : 'à'} ${esc(titre(adv.nom))}, ${esc(jourCourt(jourP(new Date(ctx.m.debut))))}${ctx.j.presence ? ` · ${ctx.j.presence[0]}/${ctx.j.presence[1]} derniers matchs joués` : ''}`,
       ` · next match: ${ctx.c === 'dom' ? 'against' : 'at'} ${esc(titre(adv.nom))}, ${esc(jourCourt(jourP(new Date(ctx.m.debut))))}${ctx.j.presence ? ` · played ${ctx.j.presence[0]} of the last ${ctx.j.presence[1]} matches` : ''}`) : ''}</p></div>`;
   const vedette = s ? `<div class="carte"><small style="color:var(--dim)">${esc(libStat(k))} · ${tx('prochain match', 'next match')}</small><div class="vedette"><span class="grand ${s[3] ? 'algo' : ''}">${dec(s[0])}</span><span class="sub" style="margin:0;text-align:right">${tx('8 fois sur 10 :', '8 times out of 10:')}<br><b>${dec(s[1])} – ${dec(s[2])}</b></span></div>${bandeRg(s, null)}</div>` : '';
   const clair = phrases.length ? `<div class="clair"><span class="tt">${tx('💡 EN CLAIR', '💡 IN PLAIN WORDS')}</span>${phrases.map(x => `<p>${x}</p>`).join('')}</div>` : '';
@@ -427,7 +453,7 @@ function vueJoueur() {
     (P ? `<div class="carte"><b>${tx('📋 Moyennes de la saison', '📋 Season averages')}</b><div class="grille">${D.stats.map((x, i) => `<div class="tuile"><small>${esc(libX(x))}</small><b>${dec(moy(jeux.map(g => g[3 + i])))}</b></div>`).join('')}</div></div>` : '');
   const cols = ['minutes', 'points', 'rebonds', 'passes', 't3_reussis', 'evaluation'];
   const tab = jeux.length ? `<div class="carte"><b>${tx('🗓️ Ses matchs de la saison', '🗓️ His matches this season')}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Contre', 'Opponent')}</th>${cols.map(c => `<th>${esc(tx({minutes:'MIN',points:'PTS',rebonds:'REB',passes:'PAS',t3_reussis:'3PTS',evaluation:'PIR'}, {minutes:'MIN',points:'PTS',rebonds:'REB',passes:'AST',t3_reussis:'3PT',evaluation:'PIR'})[c])}</th>`).join('')}</tr>${jeux.slice(0, 12).map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td>${g[2] === 'D' ? '' : '@ '}${esc(g[1])}</td>${cols.map(c => `<td>${dec(g[3 + iStat(c)], c === 'minutes' ? 0 : 0)}</td>`).join('')}</tr>`).join('')}</table></div></div>` : '';
-  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${tete}${puceStats()}${vedette}${clair}${forme}${h2hB}${toutes}${tab}`;
+  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${tete}${puceStats()}${vedette}${reperes(P, k, s)}${clair}${forme}${h2hB}${toutes}${tab}`;
 }
 
 /* ------------------------------------------------------------------ joueurs, classement, bilan */
@@ -439,7 +465,7 @@ function vueJoueurs() {
   return `<h2>${tx('Les joueurs', 'Players')}</h2><p class="sub">${tx(`${J.length} joueurs cette saison · classés par évaluation moyenne (PIR).`, `${J.length} players this season · ranked by average PIR (index rating).`)}</p>
     <div class="ligne-f"><input type="search" id="qj" placeholder="${tx('Joueur ou équipe…', 'Player or team…')}" value="${esc(E.qj)}" autocomplete="off"></div>
     <div class="puces">${[['', tx('Tous', 'All')], ['E', 'EuroLeague'], ['U', 'EuroCup']].map(([k, l]) => `<button type="button" class="puce" data-c="${k}" aria-pressed="${E.comp === k}">${l}</button>`).join('')}</div>
-    <ul class="liste">${L.slice(0, 80).map(([k, j, v]) => `<li data-j="${esc(k)}"><span>${esc(nomJ(j.nom))}<br><small>${esc(titre(j.equipe_nom))} · ${j.jeux.length} ${tx('matchs', 'matches')}</small></span><b style="font-family:var(--cond);font-size:1.2rem">${dec(v)} <small>PIR</small></b></li>`).join('')}</ul>`;
+    <ul class="liste">${L.slice(0, 80).map(([k, j, v]) => `<li data-j="${esc(k)}"><span>${esc(nomJ(j.nom))}<br><small>${esc(titre(j.equipe_nom))} · ${j.jeux.length} ${tx('matchs', 'matches')}${j.profil ? ` · ${esc(libProfil(j.profil))}` : ''}</small></span><b style="font-family:var(--cond);font-size:1.2rem;white-space:nowrap">${dec(v)} <small>PIR</small></b></li>`).join('')}</ul>`;
 }
 function vueClassement() {
   const C = D.classements || {}, noms = (comp, c) => titre(((D.equipes || {})[comp + ':' + c] || {}).nom || c);

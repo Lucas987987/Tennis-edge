@@ -43,7 +43,10 @@ def test_aucune_dependance_interdite_et_rien_de_branche():
     for src in (SRC, pathlib.Path(__file__).read_text(encoding='utf-8')):
         imports = re.findall(r'^\s*(?:import|from)\s+([\w.]+)', src, flags=re.M)
         assert not {i.split('.')[0] for i in imports} & {'yaml', 'PIL', 'sklearn', 'requests', 'urllib'}
-    assert 'etude_profils' not in (R / 'basket/previsions.py').read_text(encoding='utf-8')
+    # 785 : le profil est AFFICHÉ (fiche joueur) ; il n'entre dans aucune prévision
+    prev = (R / 'basket/previsions.py').read_text(encoding='utf-8')
+    hors = prev[:prev.index('def profils_joueurs(')] + prev[prev.index('def fiabilite('):]
+    assert 'etude_profils' not in hors.replace("PRO = profils_joueurs(M, saison)", '')
     assert not re.search(r'bookmaker|marché', SRC, flags=re.I)
 
 
