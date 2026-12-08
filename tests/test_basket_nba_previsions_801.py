@@ -1,0 +1,344 @@
+"""801 : prévisions NBA préparées (basket/nba/previsions_nba.py) — tests rapides, hors réseau, sur des données
+fabriquées : forme du document identique à celle de l'Europe pour les clés que lit la page, rien sous site/ tant que
+PUBLIER_NBA est faux, règle des matchs offerts de l'Europe, aucun mot interdit."""
+import datetime as dt
+import json
+import pathlib
+import re
+import sys
+
+import numpy as np
+
+R = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(R / 'tests'))
+sys.path.insert(0, str(R / 'basket' / 'nba'))
+import test_basket_nba_fantome_801 as T  # noqa: E402 — la fabrique de données
+import etude_nba as E  # noqa: E402
+import fantome_nba as F  # noqa: E402
+import modele_nba as V  # noqa: E402
+import previsions_nba as N  # noqa: E402
+
+PE = N.PE
+NOMS18 = ['minutes', 'points', 't2_reussis', 't2_tentes', 't3_reussis', 't3_tentes', 'lf_reussis', 'lf_tentes', 'rebonds_off',
+          'rebonds_def', 'rebonds', 'passes', 'interceptions', 'pertes', 'contres', 'fautes', 'fautes_provoquees', 'evaluation']
+_CACHE = {}
+
+
+def monde(tmp_path_factory=None):
+    """Un petit monde fabriqué, construit une fois : 240 matchs joués, 3 à venir (BOS joue deux fois), un rapport du jour."""
+    if _CACHE:
+        return _CACHE
+    import tempfile
+    brut = T.brut_fabrique(240)
+    M = T.charger(tempfile.mkdtemp(prefix='nba801_'), brut)
+    dernier = T.fin_des_matchs(brut)
+    jour = (dernier + dt.timedelta(days=1)).date().isoformat()
+    lendemain = (dernier + dt.timedelta(days=2)).date().isoformat()
+    maintenant = dt.datetime.fromisoformat(f'{jour}T22:50:00+00:00')
+    A = [{'id': '9000', 'date': f'{jour}T23:30Z', 'dom': 'BOS', 'ext': 'NY', 'saison': 2026, 'type': 'reguliere', 'etoiles': False},
+         {'id': '9001', 'date': f'{jour}T23:59Z', 'dom': 'DEN', 'ext': 'LAL', 'saison': 2026, 'type': 'reguliere', 'etoiles': False},
+         {'id': '9002', 'date': f'{lendemain}T23:30Z', 'dom': 'MIA', 'ext': 'BOS', 'saison': 2026, 'type': 'reguliere', 'etoiles': False}]
+    Rp = {jour: T.rapport(jour, [('BOS', 'Joueur BOSa', 'Out'), ('BOS', 'Joueur BOSc', 'Doubtful'), ('NY', 'Joueur NYb', 'Questionable'),
+                                 ('NY', 'Joueur NYd', 'Probable'), ('NY', 'Inconnu Total', 'Out')])}
+    doc = N.construire(M, A, Rp, maintenant)
+    _CACHE.update(brut=brut, M=M, A=A, R=Rp, maintenant=maintenant, jour=jour, doc=doc)
+    return _CACHE
+
+
+def textes(x):
+    if isinstance(x, str):
+        yield x
+    elif isinstance(x, dict):
+        for k, v in x.items():
+            yield str(k)
+            yield from textes(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from textes(v)
+
+
+# ------------------------------------------------------------------------------------------------- forme
+def test_memes_cles_que_l_europe():
+    doc = json.loads(json.dumps(monde()['doc']))                       # passe par JSON : tout est sérialisable
+    src = (R / 'basket' / 'previsions.py').read_text(encoding='utf-8')
+    retour = src[src.index("    return {'genere_le'"):src.index('def main(argv)')]
+    europe = set(re.findall(r"'(\w+)': ", retour)) - {'cle', 'libelle', 'retenue'}
+    assert {'stats', 'matchs', 'equipes', 'classements', 'bilan', 'joueurs', 'questions', 'questions2', 'questions_comp',
+            'series', 'fiabilite', 'reperes', 'saison', 'genere_le'} <= europe
+    assert europe <= set(doc), europe - set(doc)
+    assert doc['comp'] == 'N' and doc['en_rodage'] is True and doc['saison'] == 2026
+    # les 18 statistiques de l'Europe, dans le même ordre, avec ses libellés
+    assert NOMS18 == list(PE.EJ.NOMS) == [x['cle'] for x in doc['stats']]
+    assert all(set(x) == {'cle', 'libelle', 'retenue'} and x['libelle'] == PE.LIBELLES[x['cle']] for x in doc['stats'])
+    assert doc['stats_nba']['sans_donnee'] == ['fautes_provoquees', 'evaluation']
+    assert doc['stats_nba']['absentes_de_s'] == ['t2_reussis', 't2_tentes', 'fautes_provoquees', 'evaluation']
+    assert [x['cle'] for x in doc['stats_nba']['plus']] == ['tirs_reussis', 'tirs_tentes']
+    # comp 'N' partout
+    assert all(m['comp'] == 'N' and m['id'].startswith('N2026_') for m in doc['matchs'])
+    assert all(k.startswith('N:') for k in doc['equipes']) and all(k.startswith('N:') and j['comp'] == 'N' for k, j in doc['joueurs'].items())
+    assert set(doc['classements']) == {'N'} and set(doc['bilan']) == {'N'} and set(doc['questions_comp']) == {'N'}
+    assert doc['questions'] == {} and doc['questions2'] == {} and doc['series'] == {}
+    assert isinstance(doc['reperes']['N']['terrain_pts'], float) and 0 < doc['reperes']['N']['terrain_pts'] < 8
+
+
+def test_match_a_venir():
+    c = monde()
+    doc = c['doc']
+    av = {m['id']: m for m in doc['matchs'] if m['statut'] == 'a_venir'}
+    assert set(av) == {'N2026_9000', 'N2026_9001', 'N2026_9002'}
+    m = av['N2026_9000']
+    for k in ('id', 'comp', 'date', 'heure', 'tour', 'statut', 'dom', 'ext', 'debut', 'p_dom', 'score_dom', 'score_ext', 'joueurs'):
+        assert k in m, k
+    assert m['en_rodage'] is True and m['dom'] == {'code': 'BOS', 'nom': 'Boston Celtics'} and m['ext']['nom'] == 'New York Knicks'
+    assert m['debut'] == c['A'][0]['date'] and m['date'] == c['jour'] and re.fullmatch(r'\d\d:\d\d', m['heure']) and m['tour'] == 'RS'
+    assert 0 < m['p_dom'] < 100 and 60 < m['score_ext'] < 160 and set(m['joueurs']) == {'dom', 'ext'}
+    assert all(mm['en_rodage'] is True and 'pd' not in mm for mm in av.values())
+    # absents : {dom: [[id, nom, statut, raison]], ext: […]} — Out et Doubtful ; incertains : Questionable ; Probable : rien
+    assert m['absents']['dom'] == [['N:BOS0', 'Joueur BOSa', 'Out', 'Injury/Illness - essai'], ['N:BOS2', 'Joueur BOSc', 'Doubtful', 'Injury/Illness - essai']]
+    assert m['absents']['ext'] == [[None, 'Inconnu Total', 'Out', 'Injury/Illness - essai']]
+    assert m['incertains'] == {'dom': [], 'ext': [['N:NY1', 'Joueur NYb', 'Questionable', 'Injury/Illness - essai']]}
+    assert m['avec_absences'] is True and m['rapport']['heure_ny'] == 17 * 60 + 30
+    ids = [j['id'] for j in m['joueurs']['dom']]
+    assert 'N:BOS0' not in ids and 'N:BOS2' not in ids and len(ids) == 6                  # les absents annoncés ne sont pas « probables »
+    ny = {j['id']: j for j in m['joueurs']['ext']}
+    assert ny['N:NY1'].get('incertain') == 1 and 'incertain' not in ny['N:NY3'] and len(ny) == 8
+    # un seul % : vivant + absences si le rapport est là, sinon vivant
+    rj = F.rejouer_tout(c['M'], c['R'])
+    f = F.preparer_a_venir(c['A'], c['maintenant'])
+    pa = V.prevoir(rj['absences'][1], f[0], c['R'][c['jour']])
+    assert m['p_dom'] == pa['p_dom'] and pa['rapport_utilise'] and pa['absents_comptes']['BOS']
+    # (ici aucun rapport passé : la garde 801 tient encore les coefficients des absences à 0, le % est celui du vivant)
+    assert pa['absences_actives'] is False and pa['p_dom'] == V.prevoir(rj['vivant'][1], f[0])['p_dom']
+    sans = av['N2026_9002']                                                                  # lendemain : pas de rapport
+    assert sans['avec_absences'] is False and sans['p_dom'] == V.prevoir(rj['vivant'][1], f[2])['p_dom']
+    assert sans['absents'] == {'dom': [], 'ext': []} and sans['rapport'] is None
+    assert len(sans['joueurs']['ext']) == 8                                                  # BOS au complet : son 2e match ne voit pas le 1er
+    # sans rapport du tout : le même document, avec le % du modèle vivant
+    doc0 = N.construire(c['M'], c['A'], {}, c['maintenant'])
+    m0 = next(x for x in doc0['matchs'] if x['id'] == 'N2026_9000')
+    assert m0['avec_absences'] is False and m0['p_dom'] == V.prevoir(rj['vivant'][1], f[0])['p_dom'] and len(m0['joueurs']['dom']) == 8
+
+
+def test_joueurs_et_statistiques():
+    c = monde()
+    doc = c['doc']
+    m = next(x for x in doc['matchs'] if x['id'] == 'N2026_9001')
+    regles = N.regles_nba()
+    algo = {s for s, x in regles['stats'].items() if x['algo']}
+    assert len(algo) == 10 and len(regles['stats']) == 16
+    for j in m['joueurs']['dom'] + m['joueurs']['ext']:
+        assert j['id'].startswith('N:') and set(j) >= {'id', 'nom', 's', 'presence', 'h2h'}
+        s = j['s']
+        assert set(s) == set(E.NOMS_STATS)                                # les 16 de l'étude NBA…
+        assert not {'t2_reussis', 't2_tentes', 'fautes_provoquees', 'evaluation'} & set(s)    # … jamais une stat sans valeur jugée
+        for k, v in s.items():
+            assert len(v) == 6 and v[3] == int(k in algo), (k, v)
+            assert 0 <= v[1] <= v[4] <= v[5] <= v[2] and v[1] <= v[0] + 0.05 and v[0] - 0.05 <= v[2], (k, v)
+        assert j['presence'][1] == N.ROTATION_N and 1 <= j['presence'][0] <= N.ROTATION_N
+        assert all(len(h) == 2 + 18 and h[1] in ('D', 'E') and h[-1] is None and h[-2] is None for h in j['h2h']) and j['h2h']
+    L = [j['s']['minutes'][0] for j in m['joueurs']['dom']]
+    assert L == sorted(L, reverse=True)
+    # même calcul que l'étude 795 : valeur du candidat (10 stats) ou moyenne de la saison (6 stats)
+    j = m['joueurs']['dom'][0]
+    pid = j['id'][2:]
+    lignes = [x for mm in c['M'] for code in (mm['dom'], mm['ext']) for x in mm['joueurs'][code] if x[0] == pid]
+    assert abs(j['s']['lf_reussis'][0] - np.mean([x[9] for x in lignes])) < 0.051 and j['s']['lf_reussis'][3] == 0
+    assert abs(j['s']['contres'][0] - np.mean([x[16] for x in lignes])) < 0.051
+    # joueurs de la saison : jeux = [date, adversaire, 'D'|'E', 18 valeurs dans l'ordre de l'Europe]
+    P = doc['joueurs'][j['id']]
+    assert set(P) == {'nom', 'comp', 'equipe', 'equipe_nom', 'jeux'} and P['equipe'] == 'DEN' and P['equipe_nom'] == 'Denver Nuggets'
+    assert 1 <= len(P['jeux']) <= N.JEUX_N and P['jeux'][0][0] >= P['jeux'][-1][0]
+    g, x = P['jeux'][0], lignes[-1]
+    assert len(g) == 21 and g[2] in ('D', 'E') and g[3:] == [x[3], x[4], x[5] - x[7], x[6] - x[8], x[7], x[8], x[9], x[10], x[11], x[12],
+                                                           x[13], x[14], x[15], x[17], x[16], x[18], None, None]
+    assert N.valeurs18(x) == g[3:] and len(N.valeurs18(x)) == len(NOMS18)
+
+
+def test_fourchettes_toujours_ordonnees():
+    regles = N.regles_nba()
+    for s, x in regles['stats'].items():
+        haut = x['fourchettes']['bornes'][-1] * 1.6 + 1
+        for c in np.linspace(0, haut, 160):
+            v = N.ligne_stat(x, float(c))
+            assert len(v) == 6 and 0 <= v[1] <= v[4] <= v[5] <= v[2] and v[3] == int(x['algo']), (s, c, v)
+    # un cas au bord (fourchette « 1 fois sur 2 » plus étroite qu'un dixième)
+    x = {'algo': False, 'affiche_50': True, 'fourchettes': {'bornes': [1.0], 'quantiles': [[-0.18, -0.14, -0.14, 0.8], [-1, -0.5, 0.5, 1]]}}
+    assert N.ligne_stat(x, 0.2) == [0.2, 0.1, 1.0, 0, 0.1, 0.1]
+
+
+def test_match_joue_equipes_classements_bilan():
+    c = monde()
+    doc = c['doc']
+    finis = [m for m in doc['matchs'] if m['statut'] == 'termine']
+    assert finis and all(m['date'] >= (dt.date.fromisoformat(c['jour']) - dt.timedelta(days=N.JOURS_FINIS)).isoformat() for m in finis)
+    m = finis[-1]
+    assert {'pd', 'pe', 'p_dom', 'score_dom', 'score_ext'} <= set(m) and m['en_rodage'] is True and 'absents' not in m
+    j = m['joueurs']['dom'][0]
+    assert len(j['r']) == 18 and j['r'][-2:] == [None, None] and set(j['s']) == set(E.NOMS_STATS) and 'presence' not in j
+    # le % d'un match joué est celui d'AVANT le match (rejeu), pas un % refait après coup
+    rj = F.rejouer_tout(c['M'], c['R'])
+    i = next(k for k, mm in enumerate(c['M']) if f"N2026_{mm['id']}" == m['id'])
+    assert m['p_dom'] == round(100 * float(rj['vivant'][0]['p'][i]), 1)
+    e = doc['equipes']['N:BOS']
+    assert set(e) == {'nom', 'v', 'd', 'pour', 'contre', 'n', 'vd', 've', 'der'} and e['nom'] == 'Boston Celtics'
+    assert e['v'] + e['d'] == e['n'] == sum(e['vd']) + sum(e['ve']) and len(e['der']) == 5 and len(e['der'][0]) == 5
+    G = doc['classements']['N']
+    assert [g['groupe'] for g in G] == ['Est', 'Ouest'] and all(set(g) == {'phase', 'groupe', 'lignes'} for g in G)
+    assert {l[0] for l in G[0]['lignes']} == {'BOS', 'NY', 'MIA', 'TOR'} and {l[0] for l in G[1]['lignes']} == {'DEN', 'LAL'}
+    assert all(len(l) == 4 for g in G for l in g['lignes'])
+    pct = [l[1] / (l[1] + l[2]) for l in G[0]['lignes']]
+    assert pct == sorted(pct, reverse=True)
+    assert all(V.LIEUX[c_][2] == ('E' if k == 0 else 'O') for k, g in enumerate(G) for c_ in (l[0] for l in g['lignes']))
+    b = doc['bilan']['N']
+    assert b['n'] == 240 and 0.4 * b['n'] < b['ok'] <= b['n']
+
+
+def test_tables_au_moins_n_lues_par_la_page():
+    Q = monde()['doc']['questions_comp']['N']
+    with open(R / 'basket' / 'nba' / 'etude_nba.json', encoding='utf-8') as f:
+        J = json.load(f)['joueurs']['stats']
+    assert 'contres' not in Q and len(Q) == 15 and set(Q) <= set(E.NOMS_STATS)
+
+    def page(T_, att, n):                    # algo/basket.html, pAuMoinsStat, loi « empirique »
+        n = int(np.ceil(n))
+        if n <= 0:
+            return 1.0
+        v = lambda t: t[n] if n < len(t) else 0.0
+        if att <= T_[0][0]:
+            return v(T_[0])
+        for a, b in zip(T_, T_[1:]):
+            if att <= b[0]:
+                return v(a) + (v(b) - v(a)) * (att - a[0]) / (b[0] - a[0])
+        return v(T_[-1])
+
+    for s, x in Q.items():
+        assert set(x) == {'loi', 'table'} and x['loi'] == 'empirique'
+        centre = J[s]['centre_a_afficher']
+        assert J[s]['tables_jugees'][centre]['calibree'] and monde()['doc']['questions_centre']['N'][s] == int(centre == 'candidat')
+        T0 = J[s]['tables'][centre]
+        assert [r[0] for r in x['table']] == T0['centres'] and all(r[1:] == p for r, p in zip(x['table'], T0['au_moins']))
+        for att in (0.0, T0['centres'][0], 0.37 * T0['centres'][-1], T0['centres'][-1] + 3):
+            for n in (1, 2, 5, 60):
+                assert abs(page(x['table'], att, n) - float(E.proba_au_moins(T0, np.array([att]), np.array([n]))[0])) < 1e-9, (s, att, n)
+    F_ = monde()['doc']['fiabilite']
+    assert F_['en_rodage'] is True and set(F_['equipes']) == {'N'} and F_['equipes']['N']['n'] >= 1000
+    assert all(set(t) == {'de', 'a', 'n', 'annonce', 'reel'} for t in F_['equipes']['N']['tranches']) and F_['equipes']['N']['tranches'][0]['de'] == 50
+    assert sum(t['n'] for t in F_['equipes']['N']['tranches']) == F_['equipes']['N']['n']
+    assert 75 <= F_['joueurs']['couverture_min'] <= F_['joueurs']['couverture_max'] <= 85 and len(F_['joueurs']['calibrees']) == 15
+
+
+# ------------------------------------------------------------------------------------------------- suivi, offerts, libre
+def test_suivi_fige_avant_le_match_et_bilan_direct():
+    c = monde()
+    doc = json.loads(json.dumps(c['doc']))
+    t = F.iso(c['maintenant'])
+    S = N.suivre(doc, {}, t, None)
+    assert set(S) == {'N2026_9000', 'N2026_9001', 'N2026_9002'} and doc['bilan_direct'] == {'depuis': None}
+    assert S['N2026_9000'] == {'comp': 'N', 'debut': c['A'][0]['date'], 'p_dom': S['N2026_9000']['p_dom'], 'fige_le': t, 'avec_absences': True}
+    # le match a commencé : son % ne bouge plus, même si le document en propose un autre ; joué : résultat noté
+    apres = F.iso(c['maintenant'] + dt.timedelta(hours=2))
+    doc2 = json.loads(json.dumps(doc))
+    m = next(x for x in doc2['matchs'] if x['id'] == 'N2026_9000')
+    fige = S['N2026_9000']['p_dom']
+    m['p_dom'] = 99.0
+    S2 = N.suivre(doc2, S, apres, None)
+    assert S2['N2026_9000']['p_dom'] == fige and S2['N2026_9000']['fige_le'] == t
+    m.update(statut='termine', pd=120, pe=101)
+    S3 = N.suivre(doc2, S2, apres, None)
+    assert (S3['N2026_9000']['pd'], S3['N2026_9000']['pe']) == (120, 101) and m['p_publie'] == fige
+    assert doc2['bilan_direct'] == {'depuis': None, 'N': {'n': 1, 'ok': int(fige >= 50), 'annonce': max(fige, round(100 - fige, 1))}}
+    # avec une date de lancement : rien n'est figé avant elle
+    assert N.suivre(json.loads(json.dumps(doc)), {}, t, '2099-01-01') == {}
+    d = json.loads(json.dumps(doc))
+    N.suivre(d, {}, t, '2026-10-01')
+    assert d['bilan_direct']['depuis'] == '2026-10-01'
+
+
+def test_deux_offerts_regle_de_l_europe_et_version_libre():
+    c = monde()
+    doc = json.loads(json.dumps(c['doc']))
+    t = F.iso(c['maintenant'])
+    S = N.suivre(doc, {}, t, None)
+    offerts = PE.offerts_stables(doc, S, t)
+    assert offerts == PE.choisir_offerts(doc, t) and len(offerts) == PE.N_OFFERTS == 2
+    assert set(offerts) == {'N2026_9000', 'N2026_9001'}                       # les deux du prochain jour de match
+    # la règle fixe : la plus belle affiche d'abord (somme des % de victoires des deux équipes), jamais le % de l'algo
+    niv = lambda m: sum(doc['equipes'][f"N:{m[k]['code']}"]['v'] / doc['equipes'][f"N:{m[k]['code']}"]['n'] for k in ('dom', 'ext'))
+    par_id = {m['id']: m for m in doc['matchs']}
+    assert niv(par_id[offerts[0]]) >= niv(par_id[offerts[1]])
+    jour_offert = PE.jour_paris(par_id[offerts[0]]['debut'])
+    plus_tard = PE.offerts_stables(doc, S, F.iso(c['maintenant'] + dt.timedelta(hours=3)))     # les deux matchs ont commencé
+    assert S['_offerts'][jour_offert] == offerts and plus_tard[:2] == offerts                  # gardés toute la journée
+    L = N.version_libre(doc, offerts, t)
+    assert L['acces'] == 'libre' and 'acces' not in doc
+    for m in L['matchs']:
+        if m['statut'] != 'a_venir' or m['id'] in offerts:
+            assert 'verrou' not in m and 'p_dom' in m
+            continue
+        assert m['verrou'] is True and m['joueurs'] == {'dom': [], 'ext': []} and m['en_rodage'] is True
+        assert not {'p_dom', 'score_dom', 'score_ext', 'absents', 'incertains', 'rapport', 'avec_absences'} & set(m)
+    assert sum(1 for m in L['matchs'] if m.get('verrou')) == 1
+    assert L['joueurs'] == doc['joueurs'] and L['equipes'] == doc['equipes']
+
+
+# ------------------------------------------------------------------------------------------------- publication
+def lancer(monkeypatch, capsys, tmp_path, r2=None):
+    c = monde()
+    for k in ('R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_ENDPOINT'):
+        monkeypatch.delenv(k, raising=False)
+    if r2 is not None:
+        monkeypatch.setattr(F, 'coffre', lambda: r2)
+    d = pathlib.Path(T.ecrire_brut(tmp_path / 'brut', c['brut']))
+    (d / 'a_venir.json').write_text(json.dumps({'matchs': c['A']}), encoding='utf-8')
+    (tmp_path / 'bl').mkdir(exist_ok=True)
+    sortie = tmp_path / 'sortie' / 'apercu.json'
+    assert N.main([str(sortie), '--brut', str(d), '--blessures', str(tmp_path / 'bl')], c['maintenant']) == 0
+    return sortie, capsys.readouterr().out
+
+
+def test_publier_nba_faux_rien_sous_site(monkeypatch, capsys, tmp_path):
+    assert N.PUBLIER_NBA is False and N.LANCEMENT_NBA == ''
+    assert N.cles() == ('prive/nba/apercu_nba.json', 'prive/nba/apercu_nba_libre.json', 'prive/nba/apercu_nba_suivi.json', False)
+    assert N.cles(True, '') == N.cles() == N.cles(False, '2027-01-05')              # il faut les DEUX pour publier
+    assert N.cles(True, '2027-01-05') == ('site/algo/nba.json', 'site/algo/nba_libre.json', 'site/algo/nba_suivi.json', True)
+    r2 = T.FauxR2()
+    sortie, journal = lancer(monkeypatch, capsys, tmp_path, r2)
+    assert sorted(r2.objets) == ['prive/nba/apercu_nba.json', 'prive/nba/apercu_nba_libre.json', 'prive/nba/apercu_nba_suivi.json']
+    assert not any(k.startswith('site/') for k in r2.objets) and not sortie.parent.exists()
+    doc, libre = json.loads(r2.objets['prive/nba/apercu_nba.json']), json.loads(r2.objets['prive/nba/apercu_nba_libre.json'])
+    assert doc['apercu'] is True and doc['bilan_direct'] == {'depuis': None} and libre['acces'] == 'libre'
+    assert sum(1 for m in doc['matchs'] if m.get('offert')) == 2 and sum(1 for m in libre['matchs'] if m.get('verrou')) == 1
+    assert 'rien de publié' in journal and journal.count('Prévisions NBA') == 2
+    assert not T.UN_POURCENT.search(journal) and not T.INTERDITS.search(journal.lower())
+    # une écriture privée refuse toute clé publique
+    try:
+        F.ecrire_json(r2, N.CLE_R2, 'x', {}, prive=True)
+        assert False
+    except ValueError:
+        pass
+    # second passage : le suivi privé est relu, les offerts du jour restent les mêmes
+    offerts = json.loads(r2.objets['prive/nba/apercu_nba_suivi.json'])['_offerts']
+    lancer(monkeypatch, capsys, tmp_path, r2)
+    assert json.loads(r2.objets['prive/nba/apercu_nba_suivi.json'])['_offerts'] == offerts and len(r2.objets) == 3
+
+
+def test_sans_r2_fichiers_locaux(monkeypatch, capsys, tmp_path):
+    sortie, journal = lancer(monkeypatch, capsys, tmp_path)
+    d = sortie.parent
+    assert sorted(p.name for p in d.iterdir()) == ['apercu.json', 'apercu_libre.json', 'apercu_suivi.json']
+    doc = json.loads(sortie.read_text(encoding='utf-8'))
+    assert len([m for m in doc['matchs'] if m['statut'] == 'a_venir']) == 3 and 'fichier local' in journal
+    # a_venir.json absent : le document se fait quand même (matchs joués seulement)
+    (tmp_path / 'brut' / 'a_venir.json').unlink()
+    assert N.main([str(sortie), '--brut', str(tmp_path / 'brut'), '--blessures', str(tmp_path / 'bl')], monde()['maintenant']) == 0
+    doc = json.loads(sortie.read_text(encoding='utf-8'))
+    assert doc['matchs'] and all(m['statut'] == 'termine' for m in doc['matchs'])
+
+
+def test_aucun_mot_interdit_dans_les_textes():
+    doc = monde()['doc']
+    for t in textes(doc):
+        assert not T.INTERDITS.search(t.lower().replace('new york', '')), t
+    src = (R / 'basket' / 'nba' / 'previsions_nba.py').read_text(encoding='utf-8')
+    assert not T.INTERDITS.search(src.replace("def paris(", '').replace(' paris(m', '').replace('Europe/Paris', '').replace('de Paris', '').lower())
+    assert 'PUBLIER_NBA = False' in src and not (R / 'site' / 'algo' / 'nba.json').exists()
