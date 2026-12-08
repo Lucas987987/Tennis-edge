@@ -15,13 +15,23 @@ dom, ext, pd, pe, prol, joueurs: {équipe: [[id, nom, titulaire, min, pts, fgm, 
 reb, ast, stl, blk, to, pf, pm], …]}, absents: {équipe: [[id, nom, raison], …]}, blesses: {équipe: [[id, nom,
 statut], …]}}}} ; basket/nba/brut/etat.json = les jours déjà parcourus (un jour terminé n'est plus jamais redemandé).
 Saison : l'année de DÉBUT (NBA2025 = 2025-26), d'après la saison ESPN de chaque match (fin de saison 2019-20 en
-octobre 2020 comprise). Saison régulière (2), play-in (5) et phases finales (3) ; ni présaison ni All-Star.
+octobre 2020 comprise). Saison régulière (2), play-in (5) et phases finales (3) ; pas de présaison.
+
+Paquet 796 (08/12/2026, après l'étude 795) :
+  - « prol » = nombre de prolongations : périodes jouées − 4 quand ESPN les donne, sinon d'après les minutes de la
+    feuille (25 minutes de plus par équipe et par prolongation). Reste 0 si la feuille n'a pas ses minutes ;
+  - les matchs des étoiles (All-Star Game, Rising Stars : ESPN les range en saison régulière, avec des codes d'équipe
+    hors des 30 franchises) portent « etoiles: true » ; « neutre: true » quand ESPN annonce un terrain neutre ;
+  - les matchs À VENIR (du jour à J+2) vont dans un fichier à part, basket/nba/brut/a_venir.json = {du, au, matchs:
+    [{id, date (UTC), dom, ext, saison, type, etoiles, neutre si ESPN le dit}]}, réécrit à chaque passage ;
+  - « --completer » (sans réseau) applique prolongations et étoiles aux saisons déjà collectées ; la collecte normale
+    le fait aussi d'elle-même au passage suivant.
 
 Ordre à chaque passage : les 3 derniers jours (résultats de la nuit), puis l'historique du plus ancien au plus récent
 depuis le 01/10/2015, jusqu'à --minutes. Politesse : une requête toutes les PAUSE secondes, nouvelles tentatives
 espacées, arrêt propre si ESPN répond 429.
 
-Usage : python basket/nba/collecte_nba.py [--minutes 40] [--depuis 2015-10-01] [--echantillon DOSSIER]
+Usage : python basket/nba/collecte_nba.py [--minutes 40] [--depuis 2015-10-01] [--echantillon DOSSIER] [--completer]
 """
 import argparse
 import datetime as dt
@@ -54,6 +64,9 @@ CLES = {'MINUTES': ('min',), 'POINTS': ('pts',), 'FIELDGOALSMADE-FIELDGOALSATTEM
         'REBOUNDS': ('reb',), 'ASSISTS': ('ast',), 'STEALS': ('stl',), 'BLOCKS': ('blk',), 'TURNOVERS': ('to',),
         'FOULS': ('pf',), 'PERSONALFOULS': ('pf',), 'PLUSMINUS': ('pm',)}
 ORDRE_ESPN = ['MIN', 'FG', '3PT', 'FT', 'OREB', 'DREB', 'REB', 'AST', 'STL', 'BLK', 'TO', 'PF', '+/-', 'PTS']   # ordre habituel
+FRANCHISES = ('ATL', 'BKN', 'BOS', 'CHA', 'CHI', 'CLE', 'DAL', 'DEN', 'DET', 'GS', 'HOU', 'IND', 'LAC', 'LAL', 'MEM',
+              'MIA', 'MIL', 'MIN', 'NO', 'NY', 'OKC', 'ORL', 'PHI', 'PHX', 'POR', 'SA', 'SAC', 'TOR', 'UTAH', 'WSH')
+JOURS_A_VENIR = 2          # 796 : matchs à venir, du jour à J+2
 JOURS_BLESSES = 2          # 776 : ESPN donne les blessés du JOUR, même pour un vieux match : gardés seulement si récent
 
 
@@ -112,18 +125,117 @@ def ligne_stats(etiquettes, valeurs):
     return [int(v[k]) if float(v[k]).is_integer() else v[k] for k in STATS]
 
 
+def dico(x):
+    return x if isinstance(x, dict) else {}
+
+
+def liste(x):
+    return x if isinstance(x, list) else []
+
+
+def code_equipe(c):
+    return str(dico(dico(c).get('team')).get('abbreviation') or '')
+
+
+def est_etoiles(dom, ext, *textes):
+    """Match des étoiles (All-Star Game, Rising Stars…) : un code d'équipe hors des 30 franchises, ou ESPN le dit."""
+    if (dom and dom not in FRANCHISES) or (ext and ext not in FRANCHISES):
+        return True
+    t = ' '.join(str(x) for x in textes if x).upper().replace('-', ' ').replace('_', ' ')
+    return 'ALL STAR' in t or 'ALLSTAR' in t or 'RISING STARS' in t
+
+
+def date_utc(x):
+    """« 2026-12-09T00:30Z » → datetime UTC (ou None)."""
+    try:
+        t = dt.datetime.fromisoformat(str(x).replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return t.replace(tzinfo=dt.timezone.utc) if t.tzinfo is None else t.astimezone(dt.timezone.utc)
+
+
 def lire_tableau(j):
-    """Tableau d'un jour → [{id, saison, type, fini}] (saisons ESPN = année de FIN → année de début)."""
+    """Tableau d'un jour → [{id, saison, type, fini, + 796 : date (UTC), dom, ext, etat, periodes, etoiles, neutre}]
+    (saisons ESPN = année de FIN → année de début). Lecture défensive : un champ absent ou d'une autre forme → la
+    valeur reste vide ; un événement sans id, sans saison ou d'un type non suivi est sauté."""
     out = []
-    for ev in (j or {}).get('events') or []:
-        s = ev.get('season') or {}
+    for ev in liste(dico(j).get('events')):
+        ev = dico(ev)
+        s = dico(ev.get('season'))
         t = s.get('type')
-        comp = (ev.get('competitions') or [{}])[0]
-        st = ((comp.get('status') or ev.get('status') or {}).get('type') or {})
-        if t not in TYPES or not ev.get('id') or not s.get('year'):
+        comp = dico((liste(ev.get('competitions')) or [{}])[0])
+        statut = dico(comp.get('status') or ev.get('status'))
+        st = dico(statut.get('type'))
+        try:
+            annee = int(s.get('year'))
+        except (TypeError, ValueError):
             continue
-        out.append({'id': str(ev['id']), 'saison': int(s['year']) - 1, 'type': TYPES[t], 'fini': bool(st.get('completed'))})
+        if isinstance(t, bool) or t not in TYPES or not ev.get('id'):
+            continue
+        cpt = {dico(c).get('homeAway'): dico(c) for c in liste(comp.get('competitors'))}
+        dom, ext = code_equipe(cpt.get('home')), code_equipe(cpt.get('away'))
+        periodes = statut.get('period')
+        if not isinstance(periodes, int) or isinstance(periodes, bool):
+            periodes = max([len(liste(c.get('linescores'))) for c in cpt.values()] or [0])
+        e = {'id': str(ev['id']), 'saison': annee - 1, 'type': TYPES[t], 'fini': bool(st.get('completed')),
+             'date': str(comp.get('date') or ev.get('date') or ''), 'dom': dom, 'ext': ext,
+             'etat': str(st.get('state') or ''), 'nom_etat': str(st.get('name') or ''), 'periodes': periodes,
+             'etoiles': est_etoiles(dom, ext, dico(comp.get('type')).get('abbreviation'), ev.get('name'),
+                                    *[dico(n).get('headline') for n in liste(comp.get('notes'))])}
+        if isinstance(comp.get('neutralSite'), bool):
+            e['neutre'] = comp['neutralSite']
+        out.append(e)
     return out
+
+
+def lire_a_venir(j, maintenant):
+    """Tableau d'un jour → les matchs PAS ENCORE COMMENCÉS : [{id, date (UTC, « AAAA-MM-JJTHH:MMZ »), dom, ext, saison,
+    type, etoiles, neutre (seulement si ESPN le dit)}]. Sautés : match fini, en cours, reporté ou annulé, sans date
+    lisible, sans les deux équipes."""
+    out = []
+    for e in lire_tableau(j):
+        t = date_utc(e['date'])
+        if t is None or not e['dom'] or not e['ext'] or e['fini']:
+            continue
+        if any(x in e['nom_etat'].upper() for x in ('POSTPONED', 'CANCEL', 'SUSPENDED')):
+            continue
+        if e['etat'] != 'pre' and (e['etat'] or t <= maintenant):
+            continue
+        m = {'id': e['id'], 'date': t.strftime('%Y-%m-%dT%H:%MZ'), 'dom': e['dom'], 'ext': e['ext'], 'saison': e['saison'],
+             'type': e['type'], 'etoiles': e['etoiles']}
+        if 'neutre' in e:
+            m['neutre'] = e['neutre']
+        out.append(m)
+    return out
+
+
+def prol_minutes(m):
+    """Nombre de prolongations d'après les minutes de la feuille (une prolongation = 25 minutes de plus par équipe) :
+    on prend l'équipe qui a le MOINS de minutes (quelques feuilles gonflent une seule des deux équipes). None si la
+    feuille ne permet pas de le dire (moins de 200 minutes d'un côté)."""
+    try:
+        mn = [sum(j[3] for j in (m.get('joueurs') or {}).get(c) or []) for c in (m.get('dom'), m.get('ext'))]
+    except (TypeError, IndexError):
+        return None
+    if min(mn) < 200:
+        return None
+    return max(0, int(round((min(mn) - 240) / 25.0)))
+
+
+def completer(m):
+    """796 (sans réseau) : marque un match des étoiles (etoiles: true) et remplit « prol » d'après les minutes quand
+    il est à 0. → True si le match a changé."""
+    if est_etoiles(m.get('dom'), m.get('ext')):
+        if m.get('etoiles') is True:
+            return False
+        m['etoiles'] = True
+        return True
+    if not m.get('prol'):
+        p = prol_minutes(m)
+        if p:
+            m['prol'] = p
+            return True
+    return False
 
 
 def choisir_etiquettes(bloc):
@@ -154,8 +266,13 @@ def lire_resume(j):
     dom, ext = ab(cpt['home']), ab(cpt['away'])
     m = {'date': str(hdr.get('date') or ''), 'dom': dom, 'ext': ext, 'pd': int(nombre(cpt['home'].get('score'))),
          'pe': int(nombre(cpt['away'].get('score'))), 'joueurs': {}, 'absents': {}, 'blesses': {}}
-    periode = ((hdr.get('status') or {}).get('period'))
-    m['prol'] = max(0, int(periode) - 4) if isinstance(periode, (int, float)) else 0
+    # 796 : prolongations = périodes jouées − 4 (statut, sinon scores par période) ; à défaut, les minutes (plus bas)
+    periode = dico(hdr.get('status')).get('period')
+    if not isinstance(periode, (int, float)) or isinstance(periode, bool) or periode < 4:
+        periode = max(len(liste(dico(c).get('linescores'))) for c in cpt.values())
+    m['prol'] = max(0, int(periode) - 4)
+    if hdr.get('neutralSite') is True:
+        m['neutre'] = True
     for eq in ((j.get('boxscore') or {}).get('players')) or []:
         code = str(((eq.get('team') or {}).get('abbreviation')) or '')
         bloc = (eq.get('statistics') or [{}])[0]
@@ -177,6 +294,7 @@ def lire_resume(j):
                                x.get('status') or ''] for x in eq.get('injuries') or []]
     if not any(m['joueurs'].values()):
         return None
+    completer(m)
     return m
 
 
@@ -227,6 +345,60 @@ def ecrire_etat(etat):
         json.dump(etat, f, separators=(',', ':'))
 
 
+def chemin_a_venir():
+    return os.path.join(BRUT, 'a_venir.json')
+
+
+def lire_fichier_a_venir():
+    try:
+        with open(chemin_a_venir(), encoding='utf-8') as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) and isinstance(d.get('matchs'), list) else {'matchs': []}
+    except (OSError, ValueError):
+        return {'matchs': []}
+
+
+def collecter_a_venir(aujourd_hui, maintenant, get=http, journal=print, ech=None):
+    """796 : les matchs à venir, du jour à J+2 → basket/nba/brut/a_venir.json = {du, au, matchs: [{id, date (UTC), dom,
+    ext, saison, type, etoiles, neutre}]}, triés par date. On demande aussi la veille (la « journée » d'ESPN est celle
+    de l'Amérique : à 3 h UTC, les matchs de la soirée sont encore rangés la veille). Un tableau illisible → on garde
+    pour ce passage les matchs à venir déjà connus. Le fichier n'est réécrit que s'il change."""
+    jours = [aujourd_hui + dt.timedelta(days=k) for k in range(-1, JOURS_A_VENIR + 1)]
+    vus, rate = {}, 0
+    for d in jours:
+        j = lire_json(*get(f'{BASE}/scoreboard?dates={d:%Y%m%d}'))
+        if j is None:
+            rate += 1
+            continue
+        A = lire_a_venir(j, maintenant)
+        for m in A:
+            vus[m['id']] = m
+        if ech is not None and A and 'a_venir' not in ech:           # la forme d'un match à venir, pour contrôle
+            ev = next((dico(e) for e in liste(j.get('events')) if str(dico(e).get('id')) == A[0]['id']), {})
+            ech['a_venir'] = {'evenement': forme({k: v for k, v in ev.items() if k != 'competitions'}),
+                              'competition': forme(dico((liste(ev.get('competitions')) or [{}])[0])), 'lu': A[0]}
+    ancien = lire_fichier_a_venir()
+    if rate:
+        if rate == len(jours):
+            journal('Matchs à venir : aucun tableau lisible, fichier gardé tel quel.')
+            return None
+        for m in ancien['matchs']:
+            t = date_utc(dico(m).get('date'))
+            if t is not None and t > maintenant and m.get('id') and m['id'] not in vus:
+                vus[m['id']] = m
+    doc = {'du': aujourd_hui.isoformat(), 'au': jours[-1].isoformat(),
+           'matchs': sorted(vus.values(), key=lambda m: (m['date'], m['id']))}
+    if doc != ancien:
+        os.makedirs(BRUT, exist_ok=True)
+        with open(chemin_a_venir() + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(doc, f, ensure_ascii=False, indent=0, sort_keys=True)
+        os.replace(chemin_a_venir() + '.tmp', chemin_a_venir())
+    journal(f'Matchs à venir ({doc["du"]} → {doc["au"]}) : {len(doc["matchs"])}'
+            + (f' ; {rate} tableau(x) illisible(s)' if rate else '')
+            + (f' ; dont {sum(1 for m in doc["matchs"] if m["etoiles"])} des étoiles' if any(m['etoiles'] for m in doc['matchs']) else ''))
+    return doc
+
+
 def jours_a_parcourir(aujourd_hui, faits, depuis=DEPUIS):
     """Les 3 derniers jours d'abord (toujours), puis l'historique non encore parcouru, du plus ancien au plus récent.
     Juillet à fin septembre sautés (intersaison), sauf 2020 (saison 2019-20 finie en octobre dans la bulle)."""
@@ -241,14 +413,18 @@ def jours_a_parcourir(aujourd_hui, faits, depuis=DEPUIS):
 
 
 # ------------------------------------------------------------------------------------------------- collecte
-def collecter(minutes=40, aujourd_hui=None, get=http, journal=print, echantillon='', depuis=DEPUIS):
-    aujourd_hui = aujourd_hui or dt.datetime.now(dt.timezone.utc).date()
+def collecter(minutes=40, aujourd_hui=None, get=http, journal=print, echantillon='', depuis=DEPUIS, maintenant=None):
+    if maintenant is None:
+        maintenant = (dt.datetime.now(dt.timezone.utc) if aujourd_hui is None
+                      else dt.datetime.combine(aujourd_hui, dt.time(0), dt.timezone.utc))
+    aujourd_hui = aujourd_hui or maintenant.date()
     fin = time.time() + 60 * minutes
     etat = lire_etat()
     saisons, modifiees = {}, set()
     nouveaux = jours = incoherents = 0
     ech = {}
     try:
+        collecter_a_venir(aujourd_hui, maintenant, get, journal, ech if echantillon else None)     # 796 : d'abord, c'est court (4 tableaux)
         # 776 : d'abord les réparations (au plus 30 % du temps), puis les jours
         reparer(saisons, modifiees, min(fin, time.time() + 0.3 * 60 * minutes), get, journal, ech if echantillon else None)
         for d in jours_a_parcourir(aujourd_hui, etat['jours_faits'], depuis):
@@ -281,6 +457,12 @@ def collecter(minutes=40, aujourd_hui=None, get=http, journal=print, echantillon
                     journal(f'{d} : feuille {ev["id"]} illisible ({st2})')
                     continue
                 m['type'] = ev['type']
+                if not m['prol'] and ev['periodes'] > 4 and not m.get('etoiles'):
+                    m['prol'] = ev['periodes'] - 4                    # 796 : le tableau du jour le dit quand le résumé se tait
+                if ev['etoiles']:
+                    m['etoiles'] = True
+                if ev.get('neutre') is True:
+                    m['neutre'] = True
                 if d < aujourd_hui - dt.timedelta(days=JOURS_BLESSES):
                     m['blesses'] = {}                                  # 776 : blessés du jour, pas ceux du match
                 if not coherent(m):
@@ -325,6 +507,10 @@ def reparer(saisons, modifiees, fin, get, journal, ech=None):
         s = int(os.path.basename(f)[3:7])
         doc = saisons.get(s) or saisons.setdefault(s, lire_saison(s))
         a_reprendre = [i for i, m in doc['matchs'].items() if not coherent(m) and not m.get('essai_reparation')]
+        n796 = sum([completer(m) for m in doc['matchs'].values()])     # 796 : prolongations et matchs des étoiles (sans réseau)
+        if n796:
+            modifiees.add(s)
+            journal(f'Saison {s} : {n796} matchs complétés (prolongations d\'après les minutes, matchs des étoiles).')
         for m in doc['matchs'].values():
             if m.get('blesses') and m.get('date', '')[:10] < (dt.date.today() - dt.timedelta(days=JOURS_BLESSES + 1)).isoformat():
                 m['blesses'] = {}
@@ -339,6 +525,8 @@ def reparer(saisons, modifiees, fin, get, journal, ech=None):
             n += 1
             if m is not None and coherent(m):
                 m['type'], m['blesses'] = doc['matchs'][i].get('type'), {}
+                if doc['matchs'][i].get('neutre') is True:
+                    m['neutre'] = True
                 doc['matchs'][i] = m
                 ok += 1
                 modifiees.add(s)
@@ -354,12 +542,35 @@ def reparer(saisons, modifiees, fin, get, journal, ech=None):
             journal(f'Saison {s} : {len(a_reprendre)} feuilles incohérentes, {n} reprises, {ok} corrigées.')
 
 
+def completer_tout(journal=print):
+    """796, sans réseau (« --completer ») : prolongations et matchs des étoiles dans toutes les saisons déjà collectées.
+    La collecte normale le fait aussi à chaque passage (reparer). → {saison: matchs complétés}."""
+    import glob
+    out = {}
+    for f in sorted(glob.glob(os.path.join(BRUT, 'NBA????.json.gz'))):
+        s = int(os.path.basename(f)[3:7])
+        doc = lire_saison(s)
+        n = sum([completer(m) for m in doc['matchs'].values()])
+        if n:
+            ecrire_saison(doc)
+        M = doc['matchs'].values()
+        out[s] = n
+        journal(f'Saison {s} : {n} matchs complétés ; {sum(1 for m in M if m.get("prol"))} avec prolongation, '
+                f'{sum(1 for m in M if m.get("etoiles"))} des étoiles, '
+                f'{sum(1 for m in M if not m.get("etoiles") and prol_minutes(m) is None)} feuilles sans minutes (prolongation inconnue).')
+    return out
+
+
 def main(argv=None):
     a = argparse.ArgumentParser()
     a.add_argument('--minutes', type=float, default=40)
     a.add_argument('--depuis', default=DEPUIS.isoformat())
     a.add_argument('--echantillon', default='')
+    a.add_argument('--completer', action='store_true', help='sans réseau : prolongations et matchs des étoiles, puis s\'arrête')
     o = a.parse_args(argv)
+    if o.completer:
+        completer_tout()
+        return 0
     collecter(o.minutes, echantillon=o.echantillon, depuis=dt.date.fromisoformat(o.depuis))
     return 0
 

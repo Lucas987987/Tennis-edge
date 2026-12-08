@@ -295,7 +295,7 @@ function carteTuto() {
 }
 // 764 : scores en direct (/basket/direct.json, relu toutes les 45 s tant qu'un match est en cours)
 let DIRECT = {};
-const txtDirect = d => `${d.q ? (d.q > 4 ? tx('Prol.', 'OT') : 'Q' + d.q) : tx('En cours', 'Live')}${d.t ? ' · ' + esc(d.t) : ''}`;
+const txtDirect = d => d && d.live === false && (d.a + d.b) > 0 ? tx('Terminé', 'Finished') : `${d.q ? (d.q > 4 ? tx('Prol.', 'OT') : 'Q' + d.q) : tx('En cours', 'Live')}${d.t ? ' · ' + esc(d.t) : ''}`;
 // 786 (Lucas : « plus de détail sur le match en live, et Demande à l'algo en live ») : la feuille de match en direct
 // (DIRECT[id].quarts, .eq, .joueurs : 18 valeurs dans l'ordre des stats + sur le terrain), le score attendu en fin de
 // match (étude 786 : score courant + attendu × temps restant ; en EuroCup rythme mélangé k = 0,25), le repère historique
@@ -304,6 +304,7 @@ const txtDirect = d => `${d.q ? (d.q > 4 ? tx('Prol.', 'OT') : 'Q' + d.q) : tx('
 // marquée « en test ».
 const REP = c => (D.reperes || {})[c] || {};
 function tempsDirect(d) {           // [quarts terminés, fraction du temps réglementaire restante]
+  if (d && d.live === false && (d.a + d.b) > 0) return [4, 0];   // 798 : match fini
   const q = d.q || 1, x = String(d.t || '').split(':').map(Number).filter(v => !isNaN(v)), r = x.length >= 2 ? x[x.length - 2] + x[x.length - 1] / 60 : (q > 4 ? 5 : 10);
   const fini = r <= 0.01 ? q : q - 1;
   return [fini, q > 4 ? Math.max(0, r) / 40 : Math.max(0, ((4 - q) * 10 + Math.min(10, r)) / 40)];
@@ -363,14 +364,27 @@ function carteDirectEquipes(m, d) {
   const lignes = [[tx('Tirs à 2', '2-pointers'), 1, 2], [tx('Tirs à 3', '3-pointers'), 3, 4], [tx('Lancers francs', 'Free throws'), 5, 6], [tx('Rebonds', 'Rebounds'), 9], [tx('Passes', 'Assists'), 10],
     [tx('Interceptions', 'Steals'), 11], [tx('Pertes de balle', 'Turnovers'), 12], [tx('Contres', 'Blocks'), 13], [tx('Fautes', 'Fouls'), 14]];
   const cell = (V, i, j) => j == null ? `<b>${V[i]}</b>` : `<b>${V[i]}/${V[j]}</b><small> ${pc(V[i], V[j]) == null ? '' : pc(V[i], V[j]) + ' %'}</small>`;
-  return `<div class="carte"><b>${tx('📊 Le match en direct', '📊 The match live')}</b><div class="defile"><table class="t dl"><tr><th></th><th class="a">${esc(titre(m.dom.nom))}</th><th class="b">${esc(titre(m.ext.nom))}</th></tr>${lignes.map(([n, i, j]) => `<tr><td>${n}</td><td>${cell(A, i, j)}</td><td>${cell(B, i, j)}</td></tr>`).join('')}</table></div></div>`;
+  return `<div class="carte"><b>${finDirect(d) ? tx('📊 Les stats du match', '📊 Match stats') : tx('📊 Le match en direct', '📊 The match live')}</b><div class="defile"><table class="t dl"><tr><th></th><th class="a">${esc(titre(m.dom.nom))}</th><th class="b">${esc(titre(m.ext.nom))}</th></tr>${lignes.map(([n, i, j]) => `<tr><td>${n}</td><td>${cell(A, i, j)}</td><td>${cell(B, i, j)}</td></tr>`).join('')}</table></div></div>`;
 }
 const pidDe = id => String(id).split(':').pop();
 const court = n => { const w = titre(n).split(' ').filter(x => x.length > 3 && !/^(fc|bc|kk|ea7|ldlc|cska)$/i.test(x)); return (w[0] || titre(n)).slice(0, 14); };
+// 798 (Lucas : « résultat à venir alors que le match est fini ; score incohérent 157-131 ») : la feuille officielle dit
+// quand le match est fini (Live faux, score non nul) ; on garde alors le score final et les stats du match, comme un
+// match terminé, sans attendre la mise à jour des données (4 fois par jour).
+const finDirect = d => !!d && d.live === false && (d.a + d.b) > 0;
+function appliquerDirect() {
+  for (const m of D.matchs || []) {
+    const d = DIRECT[m.id];
+    if (m.statut === 'termine' || !finDirect(d) || d.a === d.b) continue;
+    m.statut = 'termine'; m.fin_direct = true; m.pd = d.a; m.pe = d.b;
+    if (m.p_publie == null && m.p_dom != null) m.p_publie = m.p_dom;
+    for (const c of ['dom', 'ext']) for (const j of (m.joueurs || {})[c] || []) { const x = (d.joueurs || {})[pidDe(j.id)]; if (x) j.r = x.slice(0, 18); }
+  }
+}
 function suivreDirect() {
-  const enCours = (D.matchs || []).some(m => etat(m) === 'live');
-  if (!enCours) return;
-  fetch('/basket/direct.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.matchs) { DIRECT = j.matchs; if (!document.querySelector('input:focus,select:focus,.tuto-cadre')) rend(); } }).catch(() => {});
+  const aSuivre = (D.matchs || []).some(m => etat(m) === 'live' || etat(m) === 'attente');
+  if (!aSuivre) return;
+  fetch('/basket/direct.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.matchs) { DIRECT = j.matchs; appliquerDirect(); if (!document.querySelector('input:focus,select:focus,.tuto-cadre')) rend(); } }).catch(() => {});
 }   // 761 : sans accès Plus (deux matchs offerts par jour)
 const VERROU_TXT = tx('Le % de l\'algo, le score attendu, les stats de chaque joueur et la Demande à l\'algo sont réservés à l\'accès Plus. Deux matchs restent offerts à tous, chaque jour.',
   'The algo\'s %, the expected score, each player\'s stats and Ask the algo are reserved for Plus access. Two matches stay free for everyone, every day.');
@@ -431,15 +445,16 @@ function vueMatch() {
     <div class="carte tete-m"><div class="t" style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--dim)"><span class="comp ${m.comp}">${COMP[m.comp]}</span><span>${esc(jourTxt(jourP(new Date(m.debut))))} · ${heureLoc(m)}</span></div>
     <div class="eqs2"><span class="nm a">${esc(titre(m.dom.nom))}</span><span class="gros">🔒</span><span class="nm b">${esc(titre(m.ext.nom))}</span></div></div>${blocPlus()}`;
   const dir = st === 'live' ? DIRECT[m.id] : null, sf = dir ? scoreFin(m, dir) : null;   // 786
+  const dirF = m.fin_direct ? DIRECT[m.id] : null;   // 798 : match fini d'après la feuille officielle
   const centre = fini ? `<span class="gros">${m.pd}–${m.pe}</span>` : dir ? `<span class="gros">${dir.a}–${dir.b}<small style="display:block;font-size:.8rem;color:var(--p2)">● ${txtDirect(dir)}</small></span>` : `<span class="gros">${p == null ? '' : dec(p, 0) + '%'}</span>`;
   const tete = `<div class="carte tete-m"><div class="t" style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--dim)"><span class="comp ${m.comp}">${COMP[m.comp]}</span><span>${esc(jourTxt(jourP(new Date(m.debut))))} · ${fini ? tx('Terminé', 'Finished') : heureLoc(m)}</span></div>
     <div class="eqs2"><span class="nm a">${esc(titre(m.dom.nom))}</span>${centre}<span class="nm b">${esc(titre(m.ext.nom))}</span></div>
     ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${100 - Math.round(p)} %</span></div>${fini || dir ? '' : `<div class="cjl"><span>${CJ} ${cj(p)}</span><span>${CJ} ${cj(100 - p)}</span></div>`}
     <p class="sub" style="margin:4px 0 0">${fini ? tx(`% de l'algo avant le match · score attendu ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}`, `The algo's % before the match · expected score ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}`) : dir && sf ? tx(`% de l'algo avant le match · score attendu en fin de match : <b>${dec(sf[0], 0)} – ${dec(sf[1], 0)}</b>`, `The algo's % before the match · expected final score: <b>${dec(sf[0], 0)} – ${dec(sf[1], 0)}</b>`) : tx(`Score attendu ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`, `Expected score ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`)}</p>` : ''}
-    ${dir ? tableQuarts(m, dir) : ''}${dir && ligneHistorique(m, dir) ? `<p class="hist">📜 ${ligneHistorique(m, dir)}</p>` : ''}</div>`;
+    ${dir || dirF ? tableQuarts(m, dir || dirF) : ''}${dir && ligneHistorique(m, dir) ? `<p class="hist">📜 ${ligneHistorique(m, dir)}</p>` : ''}</div>`;
   const ong = `<div class="onglets2"><button type="button" data-o="joueurs" aria-pressed="${E.onglet === 'joueurs'}">${tx('👤 Joueurs', '👤 Players')}</button><button type="button" data-o="equipes" aria-pressed="${E.onglet === 'equipes'}">${tx('⚖️ Équipes', '⚖️ Teams')}</button>${fini ? '' : `<button type="button" data-o="demande" aria-pressed="${E.onglet === 'demande'}">${tx('💬 Demande', '💬 Ask')}</button>`}</div>`;
   let corps = '';
-  if (E.onglet === 'equipes') corps = carteDirectEquipes(m, dir) + vueEquipes(m);
+  if (E.onglet === 'equipes') corps = carteDirectEquipes(m, dir || dirF) + vueEquipes(m);
   else if (E.onglet === 'demande' && !fini) { E.dm = m.id; corps = blocDemande(m); }
   else {
     const k = E.stat, ik = iStat(k);
