@@ -64,6 +64,7 @@ input[type=search]{flex:1;min-width:180px;padding:10px 12px;border-radius:12px;b
 .jour{color:var(--dim);font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:16px 2px 6px}
 .carte{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px}
 html[data-theme="light"] .carte{box-shadow:0 6px 22px rgba(40,20,120,.07)}
+html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:not([data-theme="light"]) .btn-plus{color:#141225}   /* 780 : texte sombre sur le vert clair du thème sombre (lisible) */
 .m{cursor:pointer;display:block;width:100%;text-align:left}
 .mw{position:relative}.ask{position:absolute;right:12px;bottom:9px;border:0;border-radius:999px;background:var(--ball);color:#fff;font:inherit;font-weight:700;font-size:.78rem;padding:4px 11px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .lm{display:grid;grid-template-columns:48px 1fr auto;gap:2px 10px;align-items:center;width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit;padding:10px 12px;margin:0 0 6px}
@@ -83,6 +84,11 @@ html[data-theme="light"] .carte{box-shadow:0 6px 22px rgba(40,20,120,.07)}
 .m .pied{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--dim)}
 .ok{color:var(--ok)}.ko{color:var(--ko)}
 .vide{color:var(--dim);text-align:center;padding:34px 10px}
+.tuto{display:flex;align-items:center;gap:12px;width:100%;margin:2px 0 14px;padding:8px 14px 8px 8px;border:1px solid var(--line2);border-radius:14px;background:var(--panel);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tuto .tuto-b{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-size:1.6rem;background:linear-gradient(135deg,#F2762E,#C4471A);flex:none}
+.tuto .tx{flex:1;min-width:0}.tuto b{display:block;font-family:var(--cond);font-size:1.05rem}.tuto small{color:var(--dim);font-size:.86rem}
+.tuto .lecture{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--p1);color:#0b0b1e;font-size:.9rem}
+.tuto-cadre{position:relative;width:min(100%,360px);aspect-ratio:9/16;margin:2px auto 14px;border-radius:14px;overflow:hidden;background:#000}.tuto-cadre iframe{position:absolute;inset:0;width:100%;height:100%;border:0}   /* 781 */
 .j.inc{opacity:.55}.j.inc small{color:var(--p2)}
 .offert{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--ball);color:#fff;margin-left:6px}
 .verrou-c{text-align:center}.verrou-c .cad{font-size:2rem}.btn-plus{display:inline-block;margin-top:10px;padding:10px 18px;border-radius:999px;background:var(--ball);color:#fff;font-weight:700;text-decoration:none}
@@ -267,13 +273,23 @@ function filtres(M) {
 // 763 (Lucas : « comme au tennis, la cote juste à côté du % ») : 1 / probabilité, la lecture habituelle ; ce n'est pas un conseil
 const cj = pc => pc > 0.5 && pc < 99.5 ? dec(100 / pc, 2) : '—';
 const LIBRE = () => D && D.acces === 'libre';
+// 781 (Lucas : « ajoute le bouton comment fonctionne l'algo sur la page basket ») : la vidéo de la page basket, dans la
+// langue de la page, lue sur place (lecteur YouTube sans cookie, comme la visite guidée du tennis)
+const VIDEO_BASKET = { fr: 'LUe0tKOG7l8', en: 'uPZxRGn71lI' };
+let TUTO_OUVERT = false;
+function carteTuto() {
+  const id = VIDEO_BASKET[EN ? 'en' : 'fr'];
+  if (!id) return '';
+  if (TUTO_OUVERT) return `<div class="tuto-cadre"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0" title="${esc(tx('Comment marche la page basket', 'How the basketball page works'))}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  return `<button type="button" class="tuto" data-tuto="1"><span class="tuto-b" aria-hidden="true">🏀</span><span class="tx"><b>${tx('Comment fonctionne la page basket', 'How the basketball page works')}</b><small>${tx('La visite en 1 minute', 'The 1-minute tour')}</small></span><span class="lecture" aria-hidden="true">▶</span></button>`;
+}
 // 764 : scores en direct (/basket/direct.json, relu toutes les 45 s tant qu'un match est en cours)
 let DIRECT = {};
 const txtDirect = d => `${d.q ? (d.q > 4 ? tx('Prol.', 'OT') : 'Q' + d.q) : tx('En cours', 'Live')}${d.t ? ' · ' + esc(d.t) : ''}`;
 function suivreDirect() {
   const enCours = (D.matchs || []).some(m => etat(m) === 'live');
   if (!enCours) return;
-  fetch('/basket/direct.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.matchs) { DIRECT = j.matchs; if (!document.querySelector('input:focus,select:focus')) rend(); } }).catch(() => {});
+  fetch('/basket/direct.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.matchs) { DIRECT = j.matchs; if (!document.querySelector('input:focus,select:focus,.tuto-cadre')) rend(); } }).catch(() => {});
 }   // 761 : sans accès Plus (deux matchs offerts par jour)
 const VERROU_TXT = tx('Le % de l\'algo, le score attendu, les stats de chaque joueur et la Demande à l\'algo sont réservés à l\'accès Plus. Deux matchs restent offerts à tous, chaque jour.',
   'The algo\'s %, the expected score, each player\'s stats and Ask the algo are reserved for Plus access. Two matches stay free for everyone, every day.');
@@ -309,7 +325,7 @@ function vueMatchs() {
   let liste = '', jour = '';
   for (const m of L) { const j = jourP(new Date(m.debut)); if (j !== jour) { jour = j; liste += `<p class="jour">${j === auj ? tx("Aujourd'hui", 'Today') : esc(jourTxt(j))}</p>`; } liste += carteMatch(m); }
   if (!L.length) liste = `<p class="vide">${E.filtre === 'live' ? tx('Aucun match en cours.', 'No match in progress.') : E.filtre === 'auj' ? tx("Pas de match aujourd'hui. Regarde « À venir ».", 'No match today. Look under “Upcoming”.') : tx('Aucun match ici.', 'No match here.')}</p>`;
-  return `<h2>${tx('Les matchs', 'Matches')}</h2><p class="sub">${tx("EuroLeague et EuroCup · le % de l'algo, le score attendu et les stats de chaque joueur. Heure de ton appareil.", "EuroLeague and EuroCup · the algo's %, the expected score and each player's stats. Times are your device's local time.")}</p>
+  return `<h2>${tx('Les matchs', 'Matches')}</h2><p class="sub">${tx("EuroLeague et EuroCup · le % de l'algo, le score attendu et les stats de chaque joueur. Heure de ton appareil.", "EuroLeague and EuroCup · the algo's %, the expected score and each player's stats. Times are your device's local time.")}</p>${carteTuto()}
     <div class="seg" role="group">${seg}</div>
     <div class="ligne-f"><input type="search" id="q" placeholder="${tx('Équipe ou joueur…', 'Team or player…')}" value="${esc(E.q)}" autocomplete="off"></div>
     <div class="puces">${[['', tx('Tous', 'All')], ['E', 'EuroLeague'], ['U', 'EuroCup']].map(([k, l]) => `<button type="button" class="puce" data-c="${k}" aria-pressed="${E.comp === k}">${l}</button>`).join('')}</div>
@@ -576,9 +592,10 @@ function rend() {
 }
 function aller(v) { E.vue = v; rend(); scrollTo(0, 0); }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour],[data-dq],[data-dm],[data-dmgo],[data-dmliste]');
+  const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour],[data-dq],[data-dm],[data-dmgo],[data-dmliste],[data-tuto]');
   if (!b) return;
   if (b.dataset.v) { if (b.dataset.v === 'demande') E.dm = null; aller(b.dataset.v); return; }
+  if (b.dataset.tuto) { TUTO_OUVERT = true; rend(); return; }   // 781
   if (b.dataset.dmgo) { E.dm = b.dataset.dmgo; E.dj = null; E.dn = null; aller('demande'); return; }
   if (b.dataset.dm) { E.dm = b.dataset.dm; E.dj = null; E.dn = null; aller('demande'); return; }
   if (b.dataset.dmliste) { E.dm = null; aller('demande'); return; }
