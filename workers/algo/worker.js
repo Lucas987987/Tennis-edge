@@ -151,11 +151,13 @@ export const RESERVES = Object.freeze({ '/site.json': 'site.json', '/donnees.jso
   '/tt.json': 'tt.json',   // 499 : tennis de table (tennis_de_table/pronostics_tt.py, envoyé directement à R2)
   '/bad.json': 'bad.json',   // 520 : badminton (badminton/pronostics_badminton.py, envoyé directement à R2)
   '/tableau_ao.json': 'tableau_ao.json',   // 573 (suite ci-dessous)
+  '/nba.json': 'nba.json',   // 802 : NBA (basket/nba/previsions_nba.py, quand PUBLIER_NBA est vrai) ; accès Plus
   '/basket.json': 'basket.json',   // 752 : basket (basket/previsions.py, envoyé à R2) ; 761 : lancé, complet = accès Plus
   '/selection.json': 'selection_admin.json' });   // 599 : « Confiance du jour » (simulateur/selection_du_jour.py), administrateur seul
 // 573 : l'Open d'Australie simulé en entier (simulateur/tableau_tournoi.py)
 // 499 : version libre de chaque fichier réservé (par défaut celle du tennis) ; 573 : tableau, top 3 seulement
 export const LIBRES = Object.freeze({ '/tt.json': 'tt_libre.json', '/bad.json': 'bad_libre.json', '/tableau_ao.json': 'tableau_ao_libre.json',
+  '/nba.json': 'nba_libre.json',   // 802 : NBA, deux matchs offerts par jour
   '/basket.json': 'basket_libre.json' });   // 761 : basket, deux matchs offerts par jour
 // 631 : tableaux simulés des Grands Chelems et des 1000 (simulateur/tableau_tournoi.py) — /tableau_<tournoi>.json :
 // complet pour un abonné Plus, version libre (top 3, chances de titre) pour les autres

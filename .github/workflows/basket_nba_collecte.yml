@@ -7,9 +7,16 @@ name: Basket - collecte NBA (paquet 769)
 # Paquet 796 : matchs à venir (du jour à J+2, basket/nba/brut/a_venir.json), prolongations, matchs des étoiles ; lecteur
 # des rapports de blessures réparé (texte « un mot par ligne » depuis mai 2023) et relecture, sans réseau, de tous les
 # rapports dont le texte brut est conservé.
+# Paquet 801 : après la collecte, le FANTÔME NBA (basket/nba/fantome_nba.py : les % figés avant chaque match, coffre
+# privé prive/nba/fantome.json) et les prévisions NBA PRÉPARÉES (basket/nba/previsions_nba.py : coffre privé
+# prive/nba/apercu_nba*.json tant que PUBLIER_NBA est faux — rien sous site/, rien de public). Le rapport des blessures
+# paraît vers 17 h 30 à New York (22 h 30 UTC) et les premiers matchs commencent vers 0 h UTC : deux passages de plus
+# entre les deux (22 h 50 et 23 h 35 UTC). Le résumé ne contient aucun % de match.
 on:
   schedule:
     - cron: '37 */3 * * *'
+    - cron: '50 22 * * *'
+    - cron: '35 23 * * *'
   workflow_dispatch:
 
 permissions:
@@ -30,7 +37,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           sparse-checkout: |
-            /basket/nba/
+            /basket/
+            /scripts/r2_io.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -75,6 +83,22 @@ jobs:
             if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
             sleep $((i * 10))
           done
+      # 801 : après la publication des feuilles (un échec ici ne bloque jamais la collecte). numpy pour le modèle ;
+      # basket/previsions.py (règle des matchs offerts de l'Europe) et scripts/r2_io.py viennent du sparse-checkout.
+      - name: Dépendances du modèle NBA
+        run: pip install --quiet numpy
+      - name: Fantôme NBA et prévisions préparées (paquet 801, coffre privé, rien de publié)
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          set -uo pipefail
+          python basket/nba/fantome_nba.py 2>&1 | tee /tmp/fantome_nba.log || echo 'Fantôme NBA - échec (voir le journal)' | tee -a /tmp/fantome_nba.log
+          python basket/nba/previsions_nba.py 2>&1 | tee /tmp/previsions_nba.log || echo 'Prévisions NBA - échec (voir le journal)' | tee -a /tmp/previsions_nba.log
+          echo '### Basket - NBA, fantôme et prévisions préparées (privé)' >> "$GITHUB_STEP_SUMMARY"
+          { grep -E '^Fantôme NBA' /tmp/fantome_nba.log || true; grep -E '^Prévisions NBA' /tmp/previsions_nba.log || true; } | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
       - name: Échantillon (formes des réponses ESPN, à envoyer à Claude)
         if: always()
         uses: actions/upload-artifact@v4
