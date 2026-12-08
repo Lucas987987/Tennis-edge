@@ -460,7 +460,8 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
             'matchs': matchs, 'equipes': equipes, 'classements': {COMP: groupes} if groupes else {}, 'bilan': bilan,
             'joueurs': joueurs, 'questions': {}, 'questions2': {}, 'questions_comp': {COMP: questions_nba(regles)},
             'questions_centre': {COMP: {s: int(x['algo']) for s, x in regles['stats'].items() if x['table']}},
-            'series': {}, 'fiabilite': fiabilite_nba(),
+            'series': {}, 'direct_810': {},   # 810 : le modèle du restant en direct n'est appris et vérifié qu'en Europe
+            'fiabilite': fiabilite_nba(),
             'reperes': {COMP: {'terrain_pts': ev['terrain_pts'], 'pente': ev['pente'], 'dernier_jour': ev['dernier_jour']}}}
 
 
