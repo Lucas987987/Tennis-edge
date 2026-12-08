@@ -12,16 +12,16 @@ import collecte_nba as C  # noqa: E402
 ETQ = ['MIN', 'PTS', 'FG', '3PT', 'FT', 'REB', 'AST', 'TO', 'STL', 'BLK', 'OREB', 'DREB', 'PF', '+/-']
 
 
-def resume(eid):
+def resume(eid, pd='112', pe='105', cles=None):
     joueur = lambda i, n, st: {'athlete': {'id': i, 'displayName': n}, 'starter': st, 'didNotPlay': False,
                                'stats': ['34', '25', '9-18', '3-7', '4-4', '6', '5', '2', '1', '0', '1', '5', '3', '+7']}
     return {'header': {'competitions': [{'date': '2016-01-15T00:30Z', 'status': {'period': 5},
-                                         'competitors': [{'homeAway': 'home', 'team': {'abbreviation': 'GS'}, 'score': '112'},
-                                                         {'homeAway': 'away', 'team': {'abbreviation': 'CHI'}, 'score': '105'}]}]},
-            'boxscore': {'players': [{'team': {'abbreviation': 'GS'}, 'statistics': [{'labels': ETQ, 'athletes': [
+                                         'competitors': [{'homeAway': 'home', 'team': {'abbreviation': 'GS'}, 'score': pd},
+                                                         {'homeAway': 'away', 'team': {'abbreviation': 'CHI'}, 'score': pe}]}]},
+            'boxscore': {'players': [{'team': {'abbreviation': 'GS'}, 'statistics': [{**({'keys': cles} if cles else {'labels': ETQ}), 'athletes': [
                 joueur('1', 'Stephen Curry', True), {'athlete': {'id': '2', 'displayName': 'Andrew Bogut'}, 'didNotPlay': True,
                                                      'reason': 'DNP-REST', 'stats': []}]}]},
-                                     {'team': {'abbreviation': 'CHI'}, 'statistics': [{'labels': ETQ, 'athletes': [joueur('3', 'Jimmy Butler', True)]}]}]},
+                                     {'team': {'abbreviation': 'CHI'}, 'statistics': [{**({'keys': cles} if cles else {'labels': ETQ}), 'athletes': [joueur('3', 'Jimmy Butler', True)]}]}]},
             'injuries': [{'team': {'abbreviation': 'CHI'}, 'injuries': [{'athlete': {'id': '4', 'displayName': 'Joakim Noah'}, 'status': 'Out'}]}]}
 
 
@@ -57,7 +57,7 @@ def test_collecte_reprenable(tmp_path, monkeypatch):
         appels.append(url)
         if 'scoreboard' in url:
             return 200, json.dumps(tableau(('10', 2, True), ('12', 3, False)) if url.endswith('20151002') else {'events': []})
-        return 200, json.dumps(resume('10'))
+        return 200, json.dumps(resume('10', '25', '25'))
     n = C.collecter(5, aujourd_hui=dt.date(2015, 10, 8), get=get, journal=lambda *_: None, depuis=dt.date(2015, 10, 1))
     assert n == 1
     doc = json.load(gzip.open(tmp_path / 'NBA2015.json.gz', 'rt'))
@@ -74,3 +74,26 @@ def test_collecte_reprenable(tmp_path, monkeypatch):
 def test_workflow():
     w = (R / '.github/workflows/basket_nba_collecte.yml').read_text(encoding='utf-8')
     assert 'secrets.' not in w and "cron: '37 */3 * * *'" in w and 'basket/nba/brut' in w
+
+
+CLES = ['minutes', 'points', 'fieldGoalsMade-fieldGoalsAttempted', 'threePointFieldGoalsMade-threePointFieldGoalsAttempted',
+        'freeThrowsMade-freeThrowsAttempted', 'rebounds', 'assists', 'turnovers', 'steals', 'blocks', 'offensiveRebounds',
+        'defensiveRebounds', 'fouls', 'plusMinus']
+
+
+def test_noms_longs_et_coherence_776():
+    m = C.lire_resume(resume('9', '25', '25', cles=CLES))
+    assert m['joueurs']['GS'][0][3:5] == [34, 25] and C.coherent(m)
+    assert not C.coherent(C.lire_resume(resume('9')))                     # 25 points de joueurs pour 112 au score
+
+
+def test_reparer_776(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, 'BRUT', str(tmp_path))
+    faux = C.lire_resume(resume('9', '25', '25'))
+    faux['joueurs']['GS'][0][4] = 0                                       # ligne à zéro (étiquettes non lues)
+    faux['type'], faux['blesses'] = 'reguliere', {'GS': [['5', 'X', 'Out']]}
+    C.ecrire_saison({'saison': 2015, 'matchs': {'9': faux}})
+    sais, mod = {}, set()
+    C.reparer(sais, mod, 10 ** 12, lambda u: (200, json.dumps(resume('9', '25', '25', cles=CLES))), lambda *_: None)
+    m = sais[2015]['matchs']['9']
+    assert C.coherent(m) and m['type'] == 'reguliere' and m['blesses'] == {} and mod == {2015}
