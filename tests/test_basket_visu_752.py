@@ -30,7 +30,7 @@ def test_prive():
     assert "if (chemin === '/basket.json' && !admin) return new Response('Page introuvable.'" in w
     assert P.CLE_R2 == 'site/algo/basket_admin.json'
     h = (R / 'algo/basket.html').read_text(encoding='utf-8')
-    assert 'noindex' in h and "fetch('/basket.json'" in h
+    assert 'noindex' in h and "fetch('/basket.json'" in h and 'code === 503' in h
     s = (R / 'basket/previsions.py').read_text(encoding='utf-8')
     assert 'odds' not in s.lower() and 'pinnacle' not in s.lower()
     y = (R / '.github/workflows/basket_quotidien.yml').read_text(encoding='utf-8')
