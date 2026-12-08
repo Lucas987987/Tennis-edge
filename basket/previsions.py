@@ -217,6 +217,31 @@ def version_libre(doc, offerts, maintenant_iso=None):
     return L
 
 
+def profils_joueurs(M, saison):
+    """785 : le profil de jeu de chaque joueur de la saison (étude 782 : 9 profils, centres figés dans etude_profils.json),
+    calculé avec ses matchs passés (saisons précédentes à demi-poids). Descriptif : sans effet sur les prévisions.
+    {(comp, pid): nom du profil}. Jamais bloquant."""
+    try:
+        import etude_profils as PF
+        with open(os.path.join(ICI, 'etude_profils.json'), encoding='utf-8') as f:
+            P = json.load(f)['profils_joueurs']['profils']
+        C, noms = np.array([p['centre'] for p in P]), [p['nom'] for p in P]
+        _, sj, se, fin = PF.parcourir(M)
+        UJ, _, _ = PF.unites_saison(sj, se)
+        ref = PF.references({k: [u[3] for u in L] for k, L in UJ.items()})
+        out = {}
+        for (c, pid), (car, s_, _nom, _code) in fin['jo'].items():
+            if car is None or s_ < saison:
+                continue
+            z = PF.standardiser(car, PF.reference_avant(ref, c, s_ + 1))
+            if z is not None:
+                out[(c, pid)] = noms[int(PF.affecter(z, C)[0])]
+        return out
+    except Exception as x:  # noqa: BLE001 — sans profils plutôt que rien
+        print('Profils indisponibles :', type(x).__name__, flush=True)
+        return {}
+
+
 def fiabilite():
     """764 : la fiabilité décrite par basket/fiabilite_basket.py (saisons jugées), pour le bilan de la page."""
     try:
@@ -470,9 +495,12 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None):
             classements.setdefault(comp, []).append({'phase': g[1], 'groupe': g[2], 'lignes': lignes})
     # joueurs de la saison : tous leurs matchs (40 derniers)
     joueurs = {}
+    PRO = profils_joueurs(M, saison)                     # 785
     for (comp, pid), L in saison_de.items():
         joueurs[f'{comp}:{pid}'] = {'nom': L[-1][7], 'comp': comp, 'equipe': L[-1][3], 'equipe_nom': noms_eq.get((comp, L[-1][3]), L[-1][3]),
                                     'jeux': [[x[0].isoformat(), x[4], x[5]] + [arrondi(y) for y in x[6]] for x in L[-JEUX_N:][::-1]]}
+        if (comp, pid) in PRO:
+            joueurs[f'{comp}:{pid}']['profil'] = PRO[(comp, pid)]
     return {'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'saison': saison,
             'stats': [{'cle': s, 'libelle': LIBELLES[s], 'retenue': bool(regle_j[s].get('retenu'))} for s in EJ.NOMS],
             'matchs': matchs, 'equipes': equipes, 'classements': classements, 'bilan': bilan, 'joueurs': joueurs,
