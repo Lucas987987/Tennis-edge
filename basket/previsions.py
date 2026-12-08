@@ -5,16 +5,15 @@ basket/previsions.py — paquet 752 (07/12/2026, Lucas : « est-ce que l'on peut
 les joueurs »). PRIVÉ jusqu'à la décision de lancement (point du 28/02/2027) : le fichier va au coffre R2
 (site/algo/basket_admin.json) et le site ne le sert qu'à l'administrateur (/basket.json). Rien dans le dépôt.
 
-Ce qu'il contient :
-  - les matchs EuroLeague et EuroCup des 8 prochains jours (calendrier officiel) : % de victoire et score attendu du
-    modèle par possessions (étude 747, retenu), et pour chaque joueur de la rotation : sa présence récente et ses
-    18 statistiques attendues « s'il joue » ;
-      · les 7 statistiques retenues par l'étude 748 (minutes, rebonds défensifs et totaux, pertes, fautes commises et
-        provoquées, évaluation) : la prévision de l'algo et sa fourchette « 8 fois sur 10 » (couverture vérifiée) ;
-      · les 11 autres : la moyenne de la saison (le témoin, qui fait aussi bien), avec la fourchette de ses matchs
-        de la saison (10e–90e centile, descriptive) ;
-  - les résultats des 7 derniers jours ;
-  - chaque joueur de la saison en cours : moyennes des 18 statistiques par match et ses 5 derniers matchs.
+Ce qu'il contient (refonte 757, Lucas : « esthétique et simplicité pour retrouver les stats ») :
+  - les matchs EuroLeague et EuroCup des 8 prochains jours et des 10 derniers jours (calendrier officiel, heure de
+    début en UTC) : % de victoire et score attendu du modèle par possessions (étude 747, retenu ; pour un match joué,
+    le % d'avant-match recalculé avec les seules données d'avant) ; pour chaque joueur : ses 18 statistiques
+    attendues avec leur fourchette « 8 fois sur 10 » (prévision de l'algo pour les 7 retenues par l'étude 748,
+    moyenne de la saison pour les 11 autres), sa présence récente et ses derniers face-à-face contre l'adversaire ;
+    pour un match joué, ses vraies statistiques ;
+  - les équipes de la saison (bilan, points marqués et encaissés), les classements des phases de groupes, le bilan
+    de la saison (vainqueurs trouvés), et chaque joueur de la saison avec ses 40 derniers matchs (18 statistiques).
 Aucune cote. Les compositions ne sont pas connues avant le match (sonde du paquet 750) : « s'il joue ».
 
 Usage : python basket/previsions.py [dossier brut] [sortie locale]   (R2 si les clés R2 sont là)
@@ -128,16 +127,46 @@ def arrondi(x, n=1):
     return round(float(x), n)
 
 
-def construire(M, cal, auj, regle_eq, regle_j):
+JOURS_FINIS = 10
+H2H_N, JEUX_N = 6, 40
+
+
+def debut_utc(d, heure):
+    """Date + heure du calendrier (heure de Paris) → ISO UTC (zoneinfo ; heure inconnue : 20:00)."""
+    try:
+        from zoneinfo import ZoneInfo
+        h, mi = (int(x) for x in (heure or '20:00').split(':')[:2])
+        t = dt.datetime(d.year, d.month, d.day, h, mi, tzinfo=ZoneInfo('Europe/Paris'))
+        return t.astimezone(dt.timezone.utc).isoformat(timespec='minutes').replace('+00:00', 'Z')
+    except Exception:  # noqa: BLE001
+        return f'{d.isoformat()}T19:00Z'
+
+
+def stats_ligne(regle_j, d, lignes_saison):
+    """Les 18 statistiques d'un joueur : [valeur, bas, haut, 1 si prévision de l'algo / 0 si moyenne de la saison]."""
+    st = {}
+    for j, s in enumerate(EJ.NOMS):
+        x = regle_j[s]
+        if x.get('retenu') and s in d:
+            lo, hi = fourchette(x['fourchettes'], d[s], s == 'evaluation')
+            st[s] = [arrondi(d[s]), arrondi(lo), arrondi(hi), 1]
+        else:
+            vals = np.array([l[j] for l in lignes_saison]) if len(lignes_saison) else np.array([d['temoin'][j]])
+            st[s] = [arrondi(d['temoin'][j]), arrondi(np.quantile(vals, 0.1)), arrondi(np.quantile(vals, 0.9)), 0]
+    return st
+
+
+def construire(M, cal, auj, regle_eq, regle_j, groupes_=None):
     saison = CO.saison_en_cours(auj)
-    noms_eq = {}
+    noms_eq, heure_de = {}, {}
     for g in cal:
         noms_eq[(g['comp'], g['dom'])] = g['nom_dom']
         noms_eq[(g['comp'], g['ext'])] = g['nom_ext']
+        heure_de[(g['comp'], g['num'])] = g['heure']
     joues = {(m['comp'], m['saison'], m['num']) for m in M}
     futurs = []
     for g in sorted(cal, key=lambda g: (g['date'], g['heure'])):
-        if g['joue'] or (g['comp'], g['saison'], g['num']) in joues or not 0 <= (g['date'] - auj).days <= JOURS_AVANT:
+        if g['joue'] or (g['comp'], g['saison'], g['num']) in joues or not -1 <= (g['date'] - auj).days <= JOURS_AVANT:
             continue
         m = {'comp': g['comp'], 'saison': g['saison'], 'date': g['date'], 'num': g['num'], 'tour': g['tour'], 'dom': g['dom'],
              'ext': g['ext'], 'pd': 0, 'pe': 0, 'stats': None, 'futur': True, 'heure': g['heure'], 'joueurs': {}}
@@ -149,75 +178,119 @@ def construire(M, cal, auj, regle_eq, regle_j):
         m['rotations'] = rots
         futurs.append(m)
     tout = M + futurs
-    # équipes
     R = EP.possessions_simulees(tout, regle_eq['demi_vie'], regle_eq['reduction'], regle_eq['poids_moyenne'], regle_eq['avantage'])
-    eq_prev = {id(m): r for m, r in zip(tout, R)}
-    # joueurs : une passe par réglage (demi-vie, poids) des statistiques
+    recents = {i for i, m in enumerate(tout) if m.get('futur') or (m['saison'] == saison and 0 <= (auj - m['date']).days <= JOURS_FINIS)}
     par_reglage = {}
     for s, x in regle_j.items():
         par_reglage.setdefault((x['reglage']['demi_vie'], x['reglage']['poids_minutes']), []).append(s)
-    prev = {}                                    # (id match, id joueur) -> {stat: valeur}
+    prev = {}
     for (hv, m0), stats in par_reglage.items():
-        L = EJ.rejouer(tout, None, hv, m0)
-        for (i, cp, sa, v, t, p, pa, pid, nom) in L:
-            if not tout[i].get('futur'):
+        for (i, cp, sa, v, t, p, pa, pid, nom) in EJ.rejouer(tout, None, hv, m0):
+            if i not in recents:
                 continue
             d = prev.setdefault((i, pid), {'temoin': t})
             for s in stats:
                 j = EJ.NOMS.index(s)
                 d[s] = float((pa if regle_j[s]['reglage']['adversaire'] else p)[j])
-    SJ = {c: saison_joueur(M, c, saison) for c in CO.COMPETITIONS}
-    matchs = []
+    # historique de chaque joueur (toutes saisons) : face-à-face ; et matchs de la saison en cours
+    hist = {}
+    for m in M:
+        for code, adv in ((m['dom'], m['ext']), (m['ext'], m['dom'])):
+            for pid, v, nom in m['joueurs'].get(code, []):
+                hist.setdefault(pid, []).append((m['date'], m['comp'], m['saison'], code, adv, 'D' if code == m['dom'] else 'E', v, nom))
+    saison_de = {}
+    for pid, L in hist.items():
+        for x in L:
+            if x[2] == saison:
+                saison_de.setdefault((x[1], pid), []).append(x)
+    matchs, bilan = [], {}
     for i, m in enumerate(tout):
-        if not m.get('futur'):
+        if i not in recents:
             continue
-        r = eq_prev.get(id(m))
-        bloc = {'comp': m['comp'], 'date': m['date'].isoformat(), 'heure': m['heure'], 'tour': m['tour'],
+        r = R[i]
+        fini = not m.get('futur')
+        bloc = {'id': f"{m['comp']}{m['saison']}_{m['num']}", 'comp': m['comp'], 'date': m['date'].isoformat(),
+                'heure': m.get('heure') or heure_de.get((m['comp'], m['num']), ''), 'tour': m['tour'],
+                'statut': 'termine' if fini else 'a_venir',
                 'dom': {'code': m['dom'], 'nom': noms_eq.get((m['comp'], m['dom']), m['dom'])},
                 'ext': {'code': m['ext'], 'nom': noms_eq.get((m['comp'], m['ext']), m['ext'])}}
+        bloc['debut'] = debut_utc(m['date'], bloc['heure'])
         if r:
             p = EP.pente(r[0], regle_eq['pente'])
             bloc.update({'p_dom': arrondi(100 * p), 'score_dom': arrondi((r[2] + r[1]) / 2, 0), 'score_ext': arrondi((r[2] - r[1]) / 2, 0)})
+        if fini:
+            bloc.update({'pd': m['pd'], 'pe': m['pe']})
         joueurs = {}
-        for cote, code in (('dom', m['dom']), ('ext', m['ext'])):
+        for cote, code, adv in (('dom', m['dom'], m['ext']), ('ext', m['ext'], m['dom'])):
             L = []
-            for pid, (nom, k, n) in m['rotations'].get(code, {}).items():
+            if fini:
+                presents = [(pid, nom, v) for pid, v, nom in m['joueurs'].get(code, [])]
+            else:
+                presents = [(pid, nom, None) for pid, (nom, k, n) in m['rotations'].get(code, {}).items()]
+            for pid, nom, v in presents:
                 d = prev.get((i, pid))
                 if not d:
                     continue
-                lignes = [x[2] for x in SJ[m['comp']].get(pid, {}).get('lignes', [])]
-                st = {}
-                for j, s in enumerate(EJ.NOMS):
-                    x = regle_j[s]
-                    if x.get('retenu') and s in d:
-                        lo, hi = fourchette(x['fourchettes'], d[s], s == 'evaluation')
-                        st[s] = [arrondi(d[s]), arrondi(lo), arrondi(hi), 1]
-                    else:
-                        vals = np.array([l[j] for l in lignes]) if lignes else np.array([d['temoin'][j]])
-                        st[s] = [arrondi(d['temoin'][j]), arrondi(np.quantile(vals, 0.1)), arrondi(np.quantile(vals, 0.9)), 0]
-                L.append({'id': pid, 'nom': nom, 'presence': [k, n], 'stats': st})
-            L.sort(key=lambda x: -x['stats']['minutes'][0])
+                avant = [x for x in saison_de.get((m['comp'], pid), []) if x[0] < m['date']]
+                e = {'id': f"{m['comp']}:{pid}", 'nom': nom, 's': stats_ligne(regle_j, d, [x[6] for x in avant])}
+                if fini:
+                    e['r'] = [arrondi(x) for x in v]
+                else:
+                    k, n = m['rotations'][code][pid][1:]
+                    e['presence'] = [k, n]
+                    h2h = [x for x in hist.get(pid, []) if x[4] == adv and x[0] < m['date']][-H2H_N:][::-1]
+                    e['h2h'] = [[x[0].isoformat(), x[5]] + [arrondi(y) for y in x[6]] for x in h2h]
+                L.append(e)
+            L.sort(key=lambda x: -x['s']['minutes'][0])
             joueurs[cote] = L
         bloc['joueurs'] = joueurs
         matchs.append(bloc)
-    # résultats des 7 derniers jours
-    resultats = []
+    # bilan de la saison : % d'avant-match (recalculé avec les seules données d'avant chaque match)
+    for m, r in zip(M, R[:len(M)]):
+        if m['saison'] != saison or r is None:
+            continue
+        p = EP.pente(r[0], regle_eq['pente'])
+        b = bilan.setdefault(m['comp'], {'n': 0, 'ok': 0})
+        b['n'] += 1
+        b['ok'] += (p >= 0.5) == (m['pd'] > m['pe'])
+    # équipes de la saison
+    equipes = {}
     for m in M:
-        if 0 <= (auj - m['date']).days <= JOURS_APRES and m['saison'] == saison:
-            resultats.append({'comp': m['comp'], 'date': m['date'].isoformat(), 'dom': {'code': m['dom'], 'nom': noms_eq.get((m['comp'], m['dom']), m['dom'])},
-                              'ext': {'code': m['ext'], 'nom': noms_eq.get((m['comp'], m['ext']), m['ext'])}, 'pd': m['pd'], 'pe': m['pe']})
-    # joueurs de la saison
+        if m['saison'] != saison:
+            continue
+        for code, pf, pc in ((m['dom'], m['pd'], m['pe']), (m['ext'], m['pe'], m['pd'])):
+            e = equipes.setdefault(f"{m['comp']}:{code}", {'nom': noms_eq.get((m['comp'], code), code), 'v': 0, 'd': 0, 'pour': 0, 'contre': 0, 'n': 0})
+            e['n'] += 1
+            e['v' if pf > pc else 'd'] += 1
+            e['pour'] += pf
+            e['contre'] += pc
+    for e in equipes.values():
+        e['pour'], e['contre'] = arrondi(e['pour'] / e['n']), arrondi(e['contre'] / e['n'])
+    # classements : la dernière phase de groupes de la saison, groupe par groupe
+    classements = {}
+    if groupes_:
+        cle_de, taille, _ = groupes_
+        par_g = {}
+        for m in M:
+            g = cle_de.get((m['comp'] + str(m['saison']), m['num']))
+            if m['saison'] != saison or not g or taille.get(g, 2) <= 2:
+                continue
+            for code, pf, pc in ((m['dom'], m['pd'], m['pe']), (m['ext'], m['pe'], m['pd'])):
+                x = par_g.setdefault(g, {}).setdefault(code, [0, 0, 0])
+                x[0 if pf > pc else 1] += 1
+                x[2] += pf - pc
+        for g, T in par_g.items():
+            comp = g[0][0]
+            lignes = sorted(([c, v, d, diff] for c, (v, d, diff) in T.items()), key=lambda x: (-x[1], -x[3]))
+            classements.setdefault(comp, []).append({'phase': g[1], 'groupe': g[2], 'lignes': lignes})
+    # joueurs de la saison : tous leurs matchs (40 derniers)
     joueurs = {}
-    for c, S in SJ.items():
-        for pid, o in S.items():
-            V = np.array([l[2] for l in o['lignes']])
-            joueurs[f'{c}:{pid}'] = {'nom': o['nom'], 'comp': c, 'equipe': o['equipe'],
-                                     'equipe_nom': noms_eq.get((c, o['equipe']), o['equipe']), 'matchs': len(V),
-                                     'moyennes': [arrondi(x) for x in V.mean(axis=0)],
-                                     'derniers': [[l[0].isoformat(), l[1]] + [arrondi(x) for x in l[2]] for l in o['lignes'][-5:][::-1]]}
+    for (comp, pid), L in saison_de.items():
+        joueurs[f'{comp}:{pid}'] = {'nom': L[-1][7], 'comp': comp, 'equipe': L[-1][3], 'equipe_nom': noms_eq.get((comp, L[-1][3]), L[-1][3]),
+                                    'jeux': [[x[0].isoformat(), x[4], x[5]] + [arrondi(y) for y in x[6]] for x in L[-JEUX_N:][::-1]]}
     return {'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'saison': saison,
             'stats': [{'cle': s, 'libelle': LIBELLES[s], 'retenue': bool(regle_j[s].get('retenu'))} for s in EJ.NOMS],
-            'matchs': matchs, 'resultats': sorted(resultats, key=lambda x: x['date'], reverse=True), 'joueurs': joueurs}
+            'matchs': matchs, 'equipes': equipes, 'classements': classements, 'bilan': bilan, 'joueurs': joueurs}
 
 
 def main(argv):
@@ -228,9 +301,15 @@ def main(argv):
     M = EJ.charger_joueurs(brut)
     cal = calendrier(CO.saison_en_cours(auj))
     eq, J = regles()
-    doc = construire(M, cal, auj, eq, J)
+    try:
+        import etude_enjeu as EE
+        gr = EE.groupes(brut)
+    except Exception as x:  # noqa: BLE001 — sans classement plutôt que rien
+        print('Classements indisponibles :', type(x).__name__, flush=True)
+        gr = None
+    doc = construire(M, cal, auj, eq, J, gr)
     data = json.dumps(doc, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
-    print(f"{len(doc['matchs'])} matchs à venir, {len(doc['resultats'])} résultats, {len(doc['joueurs'])} joueurs · "
+    print(f"{len(doc['matchs'])} matchs (à venir et terminés), {len(doc['joueurs'])} joueurs · "
           f"{len(data) // 1024} Ko · {time.time() - t0:.0f} s", flush=True)
     if locale:
         with open(locale, 'wb') as f:
