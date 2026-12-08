@@ -151,9 +151,34 @@ def ligne_joueur(j):
     return {'pid': pid, 'nom': nom, 'titulaire': bool(j[2]), 'v': v}
 
 
+def quarts_de(brut, pd_, pe):
+    """811 : les scores par quart-temps (puis par prolongation) d'un match brut, ([domicile…], [extérieur…]) comme
+    l'Europe, ou None s'ils manquent, sont incomplets ou ne font pas le score final."""
+    q = brut.get('quarts')
+    try:
+        if not isinstance(q, list) or len(q) < 4 or any(not isinstance(x, list) or len(x) != 2 for x in q):
+            return None
+        a, b = [int(x[0]) for x in q], [int(x[1]) for x in q]
+    except (TypeError, ValueError):
+        return None
+    return (a, b) if sum(a) == pd_ and sum(b) == pe and min(a + b) >= 0 else None
+
+
+def table_quarts(m, L='fr'):
+    """811 : le tableau des quarts-temps d'un match joué (même forme que basket/pages_basket.py), ou '' sans données."""
+    if not m.get('quarts'):
+        return ''
+    a, b = m['quarts']
+    noms = [tx(L, f"QT{i + 1}", f"Q{i + 1}") if i < 4 else tx(L, f"Prol. {i - 3}", f"OT{i - 3}") for i in range(len(a))]
+    return (f'<table><tr><th>{tx(L, "Équipe", "Team")}</th>' + ''.join(f'<th>{n}</th>' for n in noms) + '<th>Total</th></tr>'
+            + ''.join(f'<tr><td>{e(n)}</td>' + ''.join(f'<td>{x}</td>' for x in Lq) + f'<td><b>{t}</b></td></tr>'
+                      for n, Lq, t in ((m['nom_dom'], a, m['pd']), (m['nom_ext'], b, m['pe']))) + '</table>')
+
+
 def charger(dossier, saison):
     """Les matchs JOUÉS de la saison (basket/nba/brut/NBA<saison>.json.gz) entre franchises, du plus ancien au plus
-    récent : {espn, comp, saison, debut, date, heure, type, dom, ext, nom_dom, nom_ext, pd, pe, prol, joueurs}.
+    récent : {espn, comp, saison, debut, date, heure, type, dom, ext, nom_dom, nom_ext, pd, pe, prol, joueurs, quarts
+    (811 : ([domicile…], [extérieur…]) ou None)}.
     Rend None si le fichier de la saison n'existe pas ou est illisible."""
     try:
         with gzip.open(os.path.join(dossier, f'NBA{saison}.json.gz'), 'rt', encoding='utf-8') as h:
@@ -173,7 +198,7 @@ def charger(dossier, saison):
             prol = max(0, min(9, int(brut.get('prol') or 0)))
         except (TypeError, ValueError):
             prol = 0
-        m.update({'pd': pd_, 'pe': pe, 'prol': prol, 'joueurs': {}})
+        m.update({'pd': pd_, 'pe': pe, 'prol': prol, 'joueurs': {}, 'quarts': quarts_de(brut, pd_, pe)})
         for code in (m['dom'], m['ext']):
             L = [x for x in (ligne_joueur(j) for j in ((brut.get('joueurs') or {}).get(code) or []) if isinstance(j, list)) if x]
             if L:
@@ -397,7 +422,7 @@ def page_match(m, E, J, L='fr'):
         corps = f"""<h1>{e(aff)} : résultat et statistiques</h1>
 <p class="sub">{e(sous)}</p>
 <div class="panel"><p class="sc">{e(m['nom_dom'])} {m['pd']} – {m['pe']} {e(m['nom_ext'])}</p>
-<p><b>Résultat :</b> {e(gagnant)} bat {e(perdant)} {sc}{prol}.</p></div>
+<p><b>Résultat :</b> {e(gagnant)} bat {e(perdant)} {sc}{prol}.</p>{table_quarts(m, L)}</div>
 {bloc_tops}<p>Les équipes : {eqs} · <a href="{B}/matchs">NBA : matchs et résultats</a> · <a href="{B}/equipes">classements</a></p>
 {feuilles}<div class="panel"><p>Avant chaque match NBA :</p>{bloc_appel(L)}</div>"""
         titre = f"{aff} ({m['pd']}-{m['pe']}) : résultat et statistiques · NBA"
@@ -406,7 +431,7 @@ def page_match(m, E, J, L='fr'):
         corps = f"""<h1>{e(aff)}: result and stats</h1>
 <p class="sub">{e(sous)}</p>
 <div class="panel"><p class="sc">{e(m['nom_dom'])} {m['pd']} – {m['pe']} {e(m['nom_ext'])}</p>
-<p><b>Result:</b> {e(gagnant)} beat {e(perdant)} {sc}{prol}.</p></div>
+<p><b>Result:</b> {e(gagnant)} beat {e(perdant)} {sc}{prol}.</p>{table_quarts(m, L)}</div>
 {bloc_tops}<p>The teams: {eqs} · <a href="{B}/matchs">NBA: matches and results</a> · <a href="{B}/equipes">standings</a></p>
 {feuilles}<div class="panel"><p>Before each NBA match:</p>{bloc_appel(L)}</div>"""
         titre = f"{aff} ({m['pd']}-{m['pe']}): result and stats · NBA"

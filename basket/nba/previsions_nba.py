@@ -15,6 +15,11 @@ Le document a la FORME de celui de l'Europe (basket/previsions.py), pour que la 
 avec lui sans changement :
   - comp 'N' partout ; joueurs 'N:<id ESPN>' ; équipes 'N:<code>' ; classements['N'] (groupes « Est » et « Ouest ») ;
     bilan['N'] ; bilan_direct['N'] ; reperes['N'] = {'terrain_pts': l'avantage du terrain vivant du jour, …} ;
+    811 : reperes['N'].direct = {'historique': {"1": [[avance_min, avance_max, n, victoires du meneur], …], "2": …,
+    "3": …}} — le repère historique en direct, même forme que l'Europe (basket/etude_direct.py, historique) : sur les
+    saisons TERMINÉES dont les scores par quart-temps sont connus (collecte 811), l'équipe qui mène à la fin du 1er,
+    2e, 3e quart-temps a-t-elle gagné ? Descriptif (un décompte, pas un modèle ni un %) ; absent tant que la collecte
+    n'a pas les quarts-temps : la page n'affiche alors rien ;
   - stats : EXACTEMENT les 18 statistiques de l'Europe, dans le même ordre. ESPN ne donne ni les fautes provoquées ni
     de quoi calculer l'évaluation : null dans les tableaux (jeux, r, h2h), et absentes de « s ». Les tirs à 2 sont
     déduits (tirs réussis/tentés − tirs à 3) dans les tableaux ; ils n'ont pas de valeur attendue jugée : absents
@@ -37,6 +42,8 @@ Usage : python basket/nba/previsions_nba.py [sortie locale] [--brut DOSSIER] [--
 """
 import collections
 import datetime as dt
+import glob
+import gzip
 import json
 import math
 import os
@@ -457,6 +464,43 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
             'reperes': {COMP: {'terrain_pts': ev['terrain_pts'], 'pente': ev['pente'], 'dernier_jour': ev['dernier_jour']}}}
 
 
+AVANCES_NBA = ((1, 4), (5, 9), (10, 14), (15, 19), (20, 999))      # 811 : tranches d'avance fixées à l'avance
+
+
+def historique_quarts(brut, saison_en_cours, avances=AVANCES_NBA):
+    """811 : {"1": [[avance_min, avance_max, n, victoires du meneur], …], "2": …, "3": …} sur les saisons terminées
+    (avant saison_en_cours) dont les quarts-temps sont connus ; None si aucun match n'en a. Gardés : les matchs entre
+    franchises (pas ceux des étoiles), avec un vainqueur, dont les quarts-temps font le score final."""
+    C = {q: [[a, b, 0, 0] for a, b in avances] for q in (1, 2, 3)}
+    n = 0
+    for f in sorted(glob.glob(os.path.join(brut, 'NBA????.json.gz'))):
+        try:
+            s = int(os.path.basename(f)[3:7])
+            if saison_en_cours is None or s >= saison_en_cours:
+                continue
+            with gzip.open(f, 'rt', encoding='utf-8') as h:
+                matchs = (json.load(h) or {}).get('matchs') or {}
+        except (OSError, ValueError, EOFError, AttributeError):
+            continue
+        for m in matchs.values():
+            try:
+                Q, pd_, pe = m.get('quarts'), int(m['pd']), int(m['pe'])
+                if (m.get('etoiles') or m.get('dom') not in E.FRANCHISES or m.get('ext') not in E.FRANCHISES or pd_ == pe
+                        or min(pd_, pe) < 50 or not isinstance(Q, list) or len(Q) < 4
+                        or sum(int(x[0]) for x in Q) != pd_ or sum(int(x[1]) for x in Q) != pe):
+                    continue
+                cumul = [sum(int(x[0]) - int(x[1]) for x in Q[:q]) for q in (1, 2, 3)]
+            except (KeyError, TypeError, ValueError, IndexError, AttributeError):
+                continue
+            n += 1
+            for q, c in zip((1, 2, 3), cumul):
+                for L in C[q]:
+                    if L[0] <= abs(c) <= L[1]:
+                        L[2] += 1
+                        L[3] += int((c > 0) == (pd_ > pe))
+    return {str(q): C[q] for q in (1, 2, 3)} if n else None
+
+
 def suivre(doc, suivi, maintenant_iso, lancement=None):
     """Comme l'Europe (previsions.suivre) : fige le % de chaque match à venir (le dernier écrit avant son début,
     jamais modifié ensuite), note le résultat une fois joué, calcule le bilan depuis le lancement. Modifie doc
@@ -516,6 +560,9 @@ def main(argv=None, maintenant=None):
     rapports = F.charger_rapports(blessures, M, jour_ny)
     affiches = F.charger_rapports(blessures, M, jour_ny, heure_min=0)
     doc = construire(M, F.lire_a_venir(os.path.join(brut, 'a_venir.json')), rapports, maintenant, rapports_affiches=affiches)
+    hq = historique_quarts(brut, doc.get('saison'))               # 811 : repère historique en direct (rien sans quarts-temps)
+    if hq:
+        doc['reperes'].setdefault(COMP, {})['direct'] = {'historique': hq}
     cle, cle_libre, cle_suivi, publie = cles()
     base = re.sub(r'\.json$', '', locale)
     loc = {cle: base + '.json', cle_libre: base + '_libre.json', cle_suivi: base + '_suivi.json'}
