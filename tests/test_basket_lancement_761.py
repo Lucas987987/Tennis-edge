@@ -1,0 +1,59 @@
+"""761 : lancement du basket — deux matchs offerts par jour (règle fixe), version libre, % publiés figés."""
+import pathlib
+import sys
+
+R = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(R / 'basket'))
+import previsions as P  # noqa: E402
+
+
+def M(i, comp, debut, p=60.0, statut='a_venir', dom='A', ext='B', **kw):
+    return {'id': i, 'comp': comp, 'debut': debut, 'p_dom': p, 'score_dom': 80, 'score_ext': 75, 'statut': statut,
+            'dom': {'code': dom, 'nom': dom}, 'ext': {'code': ext, 'nom': ext}, 'joueurs': {'dom': [{'id': 'x', 's': {}}], 'ext': []}, **kw}
+
+
+def doc():
+    return {'matchs': [M('U1', 'U', '2026-12-09T16:00Z', dom='C', ext='D'), M('E1', 'E', '2026-12-09T19:00Z', 90.0),
+                       M('E2', 'E', '2026-12-09T19:45Z', 52.0, dom='C', ext='D'), M('E3', 'E', '2026-12-10T19:00Z'),
+                       M('E0', 'E', '2026-12-07T19:00Z', statut='termine', pd=80, pe=70)],
+            'equipes': {'E:A': {'v': 2, 'n': 10}, 'E:B': {'v': 3, 'n': 10}, 'E:C': {'v': 9, 'n': 10}, 'E:D': {'v': 8, 'n': 10}}}
+
+
+def test_offerts_regle_fixe():
+    d = doc()
+    o = P.choisir_offerts(d, '2026-12-09T08:00Z')
+    assert o == ['E2', 'E1']                                    # EuroLeague d'abord, plus belle affiche (C–D), jour le plus proche
+    d['matchs'][2]['p_dom'] = 99.0                              # la confiance de l'algo ne change rien
+    assert P.choisir_offerts(d, '2026-12-09T08:00Z') == ['E2', 'E1']
+    assert P.choisir_offerts(d, '2026-12-09T20:00Z') == ['E3']  # plus de match ce jour-là → le suivant
+
+
+def test_version_libre():
+    d = doc()
+    L = P.version_libre(d, ['E1', 'E2'])
+    v = {m['id']: m for m in L['matchs']}
+    assert L['acces'] == 'libre' and v['U1']['verrou'] and v['E3']['verrou']
+    assert 'p_dom' not in v['U1'] and 'score_dom' not in v['E3'] and v['U1']['joueurs'] == {'dom': [], 'ext': []}
+    assert v['E1']['p_dom'] == 90.0 and not v['E1'].get('verrou') and v['E0']['p_dom'] == 60.0   # offerts et matchs joués : tout
+    assert d['matchs'][0]['p_dom'] == 60.0                      # le fichier complet n'est pas touché
+
+
+def test_suivi_fige_et_bilan():
+    d = doc()
+    S = P.suivre(d, {}, '2026-12-09T08:00Z')
+    assert set(S) == {'U1', 'E1', 'E2', 'E3'} and S['E1']['p_dom'] == 90.0       # E0 joué avant le lancement : pas compté
+    # le lendemain : E1 joué (le % recalculé a bougé, le % publié reste), E2 perdu par le favori
+    d2 = doc()
+    d2['matchs'][1].update(statut='termine', pd=85, pe=80, p_dom=70.0)
+    d2['matchs'][2].update(statut='termine', pd=70, pe=80)
+    S2 = P.suivre(d2, S, '2026-12-10T08:00Z')
+    assert S2['E1']['p_dom'] == 90.0 and d2['matchs'][1]['p_publie'] == 90.0
+    assert d2['bilan_direct'] == {'depuis': P.LANCEMENT, 'E': {'n': 2, 'ok': 1, 'annonce': 71.0}}
+
+
+def test_page_libre():
+    h = (R / 'algo/basket.html').read_text(encoding='utf-8')
+    for x in ("D.acces === 'libre'", '🎁 Offert', '🔒 Accès Plus', "href=\"/#plus\"", 'Depuis le lancement', 'm.p_publie',
+              '09 74 75 13 13', 'NOUVEAU'):
+        assert x in h, x
+    assert 'PRIVÉ' not in h

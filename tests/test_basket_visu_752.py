@@ -26,11 +26,11 @@ def test_fourchette():
 
 def test_prive():
     w = (R / 'workers/algo/worker.js').read_text(encoding='utf-8')
-    assert "'/basket': 'basket.html'" in w and "'/basket.json': 'basket_admin.json'" in w
-    assert "if (chemin === '/basket.json' && !admin) return new Response('Page introuvable.'" in w
-    assert P.CLE_R2 == 'site/algo/basket_admin.json'
+    assert "'/basket': 'basket.html'" in w and "'/basket.json': 'basket.json'" in w     # 761 : lancé
+    assert "'/basket.json': 'basket_libre.json'" in w and "chemin === '/basket.json' && !admin" not in w
+    assert P.CLE_R2 == 'site/algo/basket.json' and P.CLE_LIBRE == 'site/algo/basket_libre.json'
     h = (R / 'algo/basket.html').read_text(encoding='utf-8')
-    assert 'noindex' in h and "fetch('/basket.json'" in h and 'code === 503' in h
+    assert 'noindex' not in h and "fetch('/basket.json'" in h and 'code === 503' in h
     s = (R / 'basket/previsions.py').read_text(encoding='utf-8')
     assert 'odds' not in s.lower() and 'pinnacle' not in s.lower()
     y = (R / '.github/workflows/basket_quotidien.yml').read_text(encoding='utf-8')

@@ -13,9 +13,9 @@ def test_liens_et_textes():
     h = lire('algo', 'index.html')
     assert 'href="/badminton" data-t="bad_btn">🏸 Badminton</a>' in h and 'data-t="lg_bad"' in h
     assert h.count("bad_btn:'🏸 Badminton', lg_bad:'Badminton'") == 2
-    assert 'le tennis, le tennis de table et le badminton' in h and 'tennis, table tennis and badminton' in h
+    assert 'le tennis, le tennis de table, le badminton et le basket' in h and 'tennis, table tennis, badminton and basketball' in h   # 761
     t = lire('algo', 'tennis-de-table.html')
     assert '<a class="btn" href="/badminton" id="l-bad">Badminton</a>' in t
-    assert 'le tennis, le tennis de table et le badminton' in t
+    assert 'le tennis, le tennis de table, le badminton et le basket' in t   # 761
     for p in ('tennis-de-table.html', 'badminton.html'):
         assert 'flex-wrap:wrap;justify-content:flex-end}' in lire('algo', p)
