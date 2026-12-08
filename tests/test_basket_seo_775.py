@@ -143,11 +143,15 @@ def test_fil_d_ariane(tmp_path):
         assert len(fils) == 1, c
         el = fils[0]['itemListElement']
         assert [x['position'] for x in el] == list(range(1, len(el) + 1)) and len(el) >= 3
-        assert el[0]['item'] == SITE + '/' and el[1] == {'@type': 'ListItem', 'position': 2, 'name': 'Basket', 'item': SITE + '/basket'}
+        if c.startswith('en/'):                                   # 777 : en anglais, l'accueil et l'appli en anglais
+            assert el[0]['item'] == SITE + '/?lang=en' and el[1] == {'@type': 'ListItem', 'position': 2, 'name': 'Basketball', 'item': SITE + '/basket?lang=en'}
+            assert '<nav class="fil" aria-label="Breadcrumb">' in p and p.index('<nav class="fil"') < p.index('<h1>')
+        else:
+            assert el[0]['item'] == SITE + '/' and el[1] == {'@type': 'ListItem', 'position': 2, 'name': 'Basket', 'item': SITE + '/basket'}
+            assert '<nav class="fil" aria-label="Fil d\'Ariane">' in p and p.index('<nav class="fil"') < p.index('<h1>')
         assert el[-1]['item'] == SITE + '/' + c[:-5]               # la dernière étape est la page elle-même
         for x in el[2:-1]:                                        # les étapes du milieu existent
             assert x['item'][len(SITE) + 1:] + '.html' in G, (c, x['item'])
-        assert '<nav class="fil" aria-label="Fil d\'Ariane">' in p and p.index('<nav class="fil"') < p.index('<h1>')
     el = [x for x in lds(G['basket/match/e2026-5.html']) if x['@type'] == 'BreadcrumbList'][0]['itemListElement']
     assert [x['name'] for x in el] == ['Game Set Algo', 'Basket', 'EuroLeague', 'Real Madrid – LDLC ASVEL Villeurbanne']
     el = [x for x in lds(G['basket/joueur/nando-de-colo.html']) if x['@type'] == 'BreadcrumbList'][0]['itemListElement']
@@ -160,7 +164,10 @@ def test_liens_internes(tmp_path):
     def liens(c):
         return set(re.findall(r'<a [^>]*href="([^"]+)"', G[c]))
     for c in G:
-        if c.endswith('.html'):                                   # chaque page : /basket, les index, les deux compétitions
+        if c.endswith('.html') and c.startswith('en/'):           # 777 : en anglais, les mêmes liens dans la langue
+            assert {'/basket?lang=en', '/en/basket/matchs', '/en/basket/equipes', '/en/basket/joueurs', '/en/basket/euroleague',
+                    '/en/basket/eurocup', '/?lang=en'} <= liens(c), c
+        elif c.endswith('.html'):                                 # chaque page : /basket, les index, les deux compétitions
             assert {'/basket', '/basket/matchs', '/basket/equipes', '/basket/joueurs', '/basket/euroleague', '/basket/eurocup', '/'} <= liens(c), c
     v = liens('basket/match/e2026-5.html')                        # à venir : ses équipes, leurs joueurs, sa compétition
     assert {'/basket/equipe/euroleague-real-madrid', '/basket/equipe/euroleague-ldlc-asvel-villeurbanne', '/basket/joueur/nando-de-colo'} <= v
@@ -256,9 +263,10 @@ def test_indexnow_un_seul_envoi_plafonne(tmp_path, monkeypatch):
     mod = []
     P.publier(T.Coffre(), G, journal=lambda *_: None, modifiees=mod)
     urls = P.adresses_indexnow(mod)
-    assert len(urls) == len(G) - 1 and all(u.startswith(SITE + '/basket/') and not u.endswith(('.html', '.xml')) for u in urls)
+    assert len(urls) == len(G) - 1 and all(u.startswith((SITE + '/basket/', SITE + '/en/basket/')) and not u.endswith(('.html', '.xml')) for u in urls)   # 777 : + anglais
     assert set(urls[:5]) == {SITE + '/basket/' + x for x in ('matchs', 'equipes', 'joueurs', 'euroleague', 'eurocup')}   # les index d'abord
-    assert '/match/' in urls[5] and '/joueur/' in urls[-1]
+    assert set(urls[5:10]) == {SITE + '/en/basket/' + x for x in ('matchs', 'equipes', 'joueurs', 'euroleague', 'eurocup')}   # 777
+    assert '/match/' in urls[10] and '/joueur/' in urls[-1]
     assert P.adresses_indexnow(['sitemap-basket.xml', 'prive/basket/pages.json', '../x.html', 'basket/matchs.html']) == [SITE + '/basket/matchs']
     assert len(P.adresses_indexnow([f'basket/joueur/j{i}.html' for i in range(5000)])) == P.PLAFOND_INDEXNOW <= IN.LOT
     # même clé, même appel que le tennis : scripts/indexnow.py, un seul lot
