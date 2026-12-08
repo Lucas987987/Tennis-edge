@@ -3215,6 +3215,18 @@
     "tests/test_basket_nba_blessures_778.py",
     "tests/test_basket_nba_collecte_796.py"
    ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "etude",
+   "paquet": 797,
+   "quoi": "NBA : MODÈLE D'ÉQUIPE « VIVANT » (paquet 797, Lucas : « recalibre ; l'avantage du terrain a baissé : que l'algo soit vivant »). basket/nba/etude_nba_vivant.py et basket/nba/modele_nba.py, règle écrite avant : familles choisies sur 2015-2021 au fil de l'eau, jugées une fois sur 2021-2026 (second regard sur cette période, écrit dans la règle). Terrain, pente et écart appris en continu : le terrain suivi passe de 2,97 points (2016-17) à 1,69 aujourd'hui. Sur 6 605 matchs : vivant 66,3 % de vainqueurs trouvés, log loss 0,6185 (Elo 0,6264, 4,6 erreurs types ; 795 figé 0,6200), calibration moyenne 1,6 point au lieu de 2,5, pire tranche 4,0 points (80-90 % : 84,0 annoncé, 80,0 réel) ; avec les absences du rapport officiel : 66,8 %, log loss 0,6140, pire tranche 3,1 (2,6 en saison régulière). Aucune famille ne passe 3 erreurs types seule, et la calibration reste hors du critère de 3 points : NON RETENU pour publication. Total vivant : biais des phases finales ramené de +6,4 à 0 point. Suite : fantôme 2026-27 privé, au moins 1 000 matchs, avant toute publication du %.",
+   "fichiers": [
+    "basket/nba/etude_nba_vivant.py",
+    "basket/nba/etude_nba_vivant.json",
+    "basket/nba/modele_nba.py",
+    "tests/test_basket_nba_vivant_797.py"
+   ]
   }
  ]
 }
