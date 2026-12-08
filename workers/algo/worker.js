@@ -91,7 +91,7 @@ export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
     .map(n => [`${p}/${sp}/${n}`, `${p.slice(1)}${p ? '/' : ''}${sp}/${n}.html`])))));   // 514 ; 521 ; 547 : + anglais, compétitions
 // 08/12/2026 (paquet 766) : basket — une page par match, par équipe et par joueur de la saison (basket/pages_basket.py,
 // envoyées à R2 par le workflow du basket, jamais au dépôt), leurs index et leur plan /sitemap-basket.xml
-export const PAGES_BASKET = /^\/basket\/(?:match\/[eu]20\d\d-\d{1,4}|equipe\/(?:euroleague|eurocup)-[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs)$/;
+export const PAGES_BASKET = /^\/basket\/(?:match\/[eu]20\d\d-\d{1,4}|equipe\/(?:euroleague|eurocup)-[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|euroleague|eurocup)$/;   // 775 : + une page par compétition
 // 391 : le script et la feuille de style de la page, sortis à la publication (scripts/decouper_page.py) ; leur nom
 // contient l'empreinte de leur contenu : gardés un an par le navigateur
 export const EMPREINTES = /^\/(app-[0-9a-f]{12}\.js|style-[0-9a-f]{12}\.css)$/;

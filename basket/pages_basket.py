@@ -20,6 +20,12 @@ RÈGLE : le dépôt est public et ces pages sont servies à tous. Rien de ce scr
     le résultat est dans basket/brut ;
   - l'affiche d'un match à venir vient de la version libre (coffre : site/algo/basket_libre.json), réduite par
     affiche() aux seuls champs de CHAMPS_VENIR (ni p_dom, ni score_dom, ni score_ext, ni joueurs).
+08/12/2026, paquet 775 (Lucas : « On va travailler sur le référencement du basket ») : titres, descriptions et H1
+travaillés (« pronostic EuroLeague du 10 décembre 2026 »), fil d'Ariane (visible et BreadcrumbList), une page par
+compétition (/basket/euroleague, /basket/eurocup), les matchs du jour en tête de l'index, davantage de liens internes,
+date de mise à jour exacte dans le plan du site (le jour où la page a vraiment changé, gardé avec son empreinte) et
+signalement des pages nouvelles ou modifiées à IndexNow (scripts/indexnow.py, un seul envoi, jamais bloquant).
+
 Les pages partent au coffre R2 (site/algo/basket/…), jamais au dépôt ; seules les pages qui ont changé sont renvoyées
 (empreintes gardées au coffre privé, prive/basket/pages.json). Aucune cote, aucun conseil.
 
@@ -50,6 +56,8 @@ SITEMAP = 'sitemap-basket.xml'
 LANCEMENT = '2026-12-08'                       # le suivi des % publiés commence là (basket/previsions.py)
 COMPS = {'E': ('EuroLeague', 'euroleague'), 'U': ('EuroCup', 'eurocup')}
 CHAMPS_VENIR = ('id', 'comp', 'date', 'heure', 'tour', 'debut', 'dom', 'ext', 'offert')   # tout ce qu'une page à venir peut lire
+PLAFOND_INDEXNOW = 2000                        # 775 : adresses signalées à IndexNow par passage, au plus (un seul envoi)
+EN_VUE = 5                                     # 775 : joueurs les plus utilisés cités sur une page de match à venir
 DERNIERS = 5                                   # derniers résultats montrés sur une page de match à venir
 PRINCIPAUX = 14                                # joueurs listés sur une page d'équipe
 MOIS = ('janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre')
@@ -384,7 +392,7 @@ th:first-child,td:first-child{text-align:left}td.n{white-space:normal}
 .kpi{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.kpi div{flex:1 1 90px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .kpi b{display:block;font-size:1.15rem}.kpi span{font-size:.78rem;color:var(--dim)}
 .cta{display:inline-block;margin-top:8px;background:var(--ball);color:#141225;font-weight:600;padding:9px 15px;border-radius:18px;text-decoration:none}
-footer{color:var(--dim);font-size:.8rem;margin-top:24px}"""
+footer{color:var(--dim);font-size:.8rem;margin-top:24px}.fil{color:var(--dim);font-size:.82rem;margin:0 0 4px}.fil a{color:var(--dim)}"""
 MENTION_JEU = ("Ce site ne donne aucun conseil de pari. Les paris sportifs sont interdits aux mineurs ; jouer comporte des "
                "risques : 09 74 75 13 13 (appel non surtaxé).")   # 764 : la mention jeu responsable des pages du tennis
 APPEL = "Le % de l'algo et les stats attendues de chaque joueur sur gamesetalgo.com/basket"
@@ -393,21 +401,33 @@ PIED = ("Résultats et feuilles de match : données officielles de l'EuroLeague 
 
 
 
-def page(titre, desc, chemin, corps, ld=None, indexer=True):
+def fil_ariane(etapes):
+    """775 : fil d'Ariane — [(nom, chemin)] après « Game Set Algo › Basket » ; la dernière étape est la page elle-même.
+    → (le fil visible, les données structurées BreadcrumbList)."""
+    tout = [('Game Set Algo', '/'), ('Basket', BASE)] + list(etapes)
+    visible = ' › '.join(f'<a href="{e(c)}">{e(n)}</a>' for n, c in tout[:-1]) + f' › <span>{e(tout[-1][0])}</span>'
+    ld = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+        {'@type': 'ListItem', 'position': i, 'name': n, 'item': SITE + c} for i, (n, c) in enumerate(tout, 1)]}
+    return f'<nav class="fil" aria-label="Fil d\'Ariane">{visible}</nav>', ld
+
+
+def page(titre, desc, chemin, corps, ld=None, indexer=True, fil=None, og='article'):
+    visible, ld_fil = fil_ariane(fil) if fil else ('', None)
     lds = ''.join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace('</', '<\\/') + '</script>'
-                  for x in (ld or []))
-    nav = (f'<a href="{BASE}">Les matchs du jour</a> · <a href="{BASE}/matchs">Matchs</a> · <a href="{BASE}/equipes">Équipes</a>'
+                  for x in list(ld or []) + ([ld_fil] if ld_fil else []))
+    nav = (f'<a href="{BASE}">Pronostics basket du jour</a> · <a href="{BASE}/{COMPS["E"][1]}">EuroLeague</a> · '
+           f'<a href="{BASE}/{COMPS["U"][1]}">EuroCup</a> · <a href="{BASE}/matchs">Matchs</a> · <a href="{BASE}/equipes">Équipes</a>'
            f' · <a href="{BASE}/joueurs">Joueurs</a> · <a href="/">Tennis</a>')
     return f"""<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(titre)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{SITE}{e(chemin)}">
 {'' if indexer else '<meta name="robots" content="noindex, follow">'}<meta name="theme-color" content="#0E0A24">
-<meta property="og:title" content="{e(titre)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{SITE}{e(chemin)}">
+<meta property="og:title" content="{e(titre)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{SITE}{e(chemin)}"><meta property="og:type" content="{og}">
 <meta property="og:site_name" content="Game Set Algo"><meta property="og:locale" content="fr_FR"><meta property="og:image" content="{SITE}/partage.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/icone-192.png">{lds}
 <style>{CSS}</style></head><body><div class="w">
 <header><img src="/mascotte/logo.svg" alt="" width="30" height="30"><a href="{BASE}">Game Set Algo · basket</a></header>
-{corps}
+{visible}{corps}
 <footer><p>{nav}</p><p>{e(PIED)}</p></footer>
 </div></body></html>
 """
@@ -498,20 +518,22 @@ def page_match(m, E, J, p_publie=None):
                          f"<td>{p['v']['reb']:.0f}</td><td>{p['v']['pd']:.0f}</td><td>{p['v']['eval']:.0f}</td></tr>" for p in L)
         feuilles += (f'<div class="panel"><h2>{lien_equipe(E, m["comp"], code, nom)}</h2><table><tr><th>Joueur</th><th>Min</th><th>Pts</th>'
                      f'<th>Reb</th><th>Passes</th><th>Éval</th></tr>{lignes}</table></div>')
-    corps = f"""<h1>{e(m['nom_dom'])} – {e(m['nom_ext'])} : résultat et statistiques</h1>
+    quoi = "résultat et pronostic de l'algo" if p_publie is not None else 'résultat et statistiques'   # 775 : jamais « pronostic » sans % publié
+    corps = f"""<h1>{e(m['nom_dom'])} – {e(m['nom_ext'])} : {quoi}</h1>
 <p class="sub">{e(sous)}</p>
 <div class="panel"><p class="sc">{e(m['nom_dom'])} {m['pd']} – {m['pe']} {e(m['nom_ext'])}</p>
 <p><b>Résultat :</b> {e(gagnant)} bat {e(perdant)} {sc}.</p>{quarts}{algo}</div>
-<p>Les équipes : {lien_equipe(E, m['comp'], m['dom'], m['nom_dom'])} · {lien_equipe(E, m['comp'], m['ext'], m['nom_ext'])}</p>
+<p>Les équipes : {lien_equipe(E, m['comp'], m['dom'], m['nom_dom'])} · {lien_equipe(E, m['comp'], m['ext'], m['nom_ext'])} · <a href="{BASE}/{COMPS[m['comp']][1]}">{comp} : matchs et classement</a></p>
 {feuilles}<div class="panel"><p>Avant chaque match d'EuroLeague et d'EuroCup :</p>{bloc_appel()}</div>"""
-    titre = f"{m['nom_dom']} – {m['nom_ext']} ({m['pd']}-{m['pe']}) : résultat et statistiques · {comp}"
+    titre = f"{m['nom_dom']} – {m['nom_ext']} ({m['pd']}-{m['pe']}) : {quoi} · {comp}"
     desc = f"{comp}, {jour_fr(m['date'])} : {gagnant} bat {perdant} {sc}.{d_algo} La feuille de match, joueur par joueur."
     ld = evenement(m, E)
     ld['description'] = desc
-    return page(titre, desc, f"{BASE}/match/{m['id']}", corps, [ld])
+    return page(titre, desc, f"{BASE}/match/{m['id']}", corps, [ld],
+                fil=[(comp, f"{BASE}/{COMPS[m['comp']][1]}"), (f"{m['nom_dom']} – {m['nom_ext']}", f"{BASE}/match/{m['id']}")])
 
 
-def page_a_venir(m, E):
+def page_a_venir(m, E, J=None):
     """Un match À VENIR (même adresse que sa future page de résultat) : l'affiche, la date, l'heure, le classement et
     les derniers résultats des deux équipes, et le renvoi vers /basket. Ne reçoit que l'affiche (affiche()) : ni %, ni
     favori, ni score attendu."""
@@ -524,9 +546,13 @@ def page_a_venir(m, E):
         cl = ligne_classement(x)
         der = [mm for mm in (x['matchs'] if x else []) if mm['date'] < m['date']][-DERNIERS:][::-1]
         res = ''.join(f'<li>{ligne_resultat(mm, code, E)}</li>' for mm in der)
+        # 775 : les joueurs les plus utilisés de la saison (feuilles officielles des matchs JOUÉS) — des noms et des liens,
+        # aucun chiffre, rien de la prévision
+        vus = ' · '.join(lien_joueur(J, j['pid']) for j, _ in joueurs_equipe(J or {}, (m['comp'], code))[:EN_VUE])
         blocs += (f'<div class="panel"><h2>{lien_equipe(E, m["comp"], code, nom)}</h2>'
                   + (f'<p>Classement : {cl}</p>' if cl else '')
                   + (f'<p>Ses derniers résultats :</p><ul class="l">{res}</ul>' if res else '<p><small>Pas encore de match cette saison.</small></p>')
+                  + (f'<p>Ses joueurs les plus utilisés cette saison : {vus}</p>' if vus else '')
                   + '</div>')
     deja = [mm for mm in (E.get((m['comp'], m['dom'])) or {}).get('matchs', []) if {mm['dom'], mm['ext']} == {m['dom'], m['ext']}]
     face = ''
@@ -534,17 +560,19 @@ def page_a_venir(m, E):
         face = ('<div class="panel"><h2>Déjà joué cette saison</h2><ul class="l">'
                 + ''.join(f'<li><a href="{BASE}/match/{mm["id"]}">{e(mm["nom_dom"])} {mm["pd"]}-{mm["pe"]} {e(mm["nom_ext"])}</a> '
                           f'<small>({e(jour_fr(mm["date"]))})</small></li>' for mm in deja[::-1]) + '</ul></div>')
-    corps = f"""<h1>{e(m['nom_dom'])} – {e(m['nom_ext'])} : l'avant-match</h1>
+    hub = f"{BASE}/{COMPS[m['comp']][1]}"
+    corps = f"""<h1>{e(m['nom_dom'])} – {e(m['nom_ext'])} : pronostic {comp} du {e(jour_fr(m['date']))}</h1>
 <p class="sub">{e(sous)}</p>
-<div class="panel"><h2>Qui va gagner ?</h2><p>L'algo a fait ses calculs pour ce match. Ils sont publiés avant le début, puis jugés ici après le match : le résultat, et si l'algo a vu juste.</p>
+<div class="panel"><h2>Qui va gagner ?</h2><p>Le pronostic de l'algo pour ce match est calculé à partir des feuilles de match officielles. Il est publié avant le début, puis jugé ici après le match : le résultat, et si l'algo a vu juste.</p>
 {bloc_appel(m.get('offert') is True)}</div>
-{blocs}{face}<p><a href="{BASE}/matchs">Tous les matchs</a></p>"""
-    titre = f"{m['nom_dom']} – {m['nom_ext']} : avant-match, classement et forme · {comp}, {jour_fr(m['date'])}"
-    desc = (f"{comp}, {quand} : {m['nom_dom']} reçoit {m['nom_ext']}. Le classement et les derniers résultats des deux équipes ; "
-            f"les calculs de l'algo sont publiés avant le match sur gamesetalgo.com/basket.")
+{blocs}{face}<p><a href="{hub}">Pronostics {comp}</a> · <a href="{BASE}/matchs">Tous les matchs</a></p>"""
+    titre = f"{m['nom_dom']} – {m['nom_ext']} : pronostic {comp} du {jour_fr(m['date'])}"
+    desc = (f"{comp}, {quand} : {m['nom_dom']} reçoit {m['nom_ext']}. Classement et derniers résultats des deux équipes ; "
+            f"le pronostic de l'algorithme est publié avant le match sur gamesetalgo.com/basket.")
     ld = evenement(m, E)
     ld['description'] = desc
-    return page(titre, desc, f"{BASE}/match/{m['id']}", corps, [ld])
+    return page(titre, desc, f"{BASE}/match/{m['id']}", corps, [ld],
+                fil=[(comp, hub), (f"{m['nom_dom']} – {m['nom_ext']}", f"{BASE}/match/{m['id']}")])
 
 
 def joueurs_equipe(J, cle):
@@ -570,7 +598,7 @@ def page_equipe(x, E, J):
     venir = ''
     if x['venir']:
         venir = ('<div class="panel"><h2>Prochains matchs</h2><ul class="l">' + ''.join(
-            f'<li><a href="{BASE}/match/{m["id"]}">{e(m["nom_dom"])} – {e(m["nom_ext"])}</a> <small>({e(quand_fr(m["date"], m["heure"]))})</small></li>'
+            f'<li><a href="{BASE}/match/{m["id"]}">{e(m["nom_dom"])} – {e(m["nom_ext"])} : pronostic</a> <small>({e(quand_fr(m["date"], m["heure"]))})</small></li>'
             for m in x['venir']) + f'</ul>{bloc_appel()}</div>')
     res = ''.join(f'<li>{ligne_resultat(m, x["code"], E)}</li>' for m in x['matchs'][::-1])
     eff = joueurs_equipe(J, (x['comp'], x['code']))[:PRINCIPAUX]
@@ -578,19 +606,21 @@ def page_equipe(x, E, J):
                      f'<td>{nb(m["reb"])}</td><td>{nb(m["pd"])}</td><td>{nb(m["eval"])}</td></tr>' for j, m in eff)
     effectif = (f'<div class="panel"><h2>Joueurs principaux</h2><p><small>Moyennes réelles par match cette saison.</small></p><table><tr><th>Joueur</th><th>Matchs</th>'
                 f'<th>Min</th><th>Pts</th><th>Reb</th><th>Passes</th><th>Éval</th></tr>{lignes}</table></div>') if eff else ''
-    corps = f"""<h1>{e(x['nom'])} : bilan, classement et joueurs</h1>
+    hub = f"{BASE}/{COMPS[x['comp']][1]}"
+    corps = f"""<h1>{e(x['nom'])} : pronostics et résultats {comp} {sa}</h1>
 <p class="sub">{e(comp)} · saison {sa}</p>
 <div class="panel"><h2>Bilan de la saison</h2>{kpi}{f'<p>Classement : {cl}</p>' if cl else ''}</div>
 {venir}{effectif}<div class="panel"><h2>Matchs de la saison</h2><ul class="l">{res}</ul></div>
-<p><a href="{BASE}/equipes">Toutes les équipes</a></p>"""
-    titre = f"{x['nom']} : bilan, classement, résultats et joueurs · {comp} {sa}"
+<p><a href="{hub}">Pronostics {comp}</a> · <a href="{BASE}/equipes">Toutes les équipes</a></p>"""
+    titre = f"{x['nom']} : pronostics et résultats {comp} {sa}"
     desc = (f"{x['nom']} en {comp} {sa} : {pluriel(x['v'], 'victoire')}, {pluriel(x['d'], 'défaite')}"
             + (f", {rang_fr(x['rang'])} ({x['groupe']})" if x.get('rang') else '')
-            + f", {nb(x['pour'] / n)} points marqués par match. Résultats et moyennes des joueurs.")
+            + f", {nb(x['pour'] / n)} points marqués par match. Prochains matchs, résultats et joueurs.")
     ld = [{'@context': 'https://schema.org', '@type': 'SportsTeam', 'name': x['nom'], 'sport': 'Basketball',
            'url': f"{SITE}{BASE}/equipe/{x['slug']}", 'memberOf': {'@type': 'SportsOrganization', 'name': comp},
            'athlete': [{'@type': 'Person', 'name': j['nom'], 'url': f"{SITE}{BASE}/joueur/{j['slug']}"} for j, _ in eff]}]
-    return page(titre, desc, f"{BASE}/equipe/{x['slug']}", corps, ld)
+    return page(titre, desc, f"{BASE}/equipe/{x['slug']}", corps, ld, og='website',
+                fil=[(comp, hub), (x['nom'], f"{BASE}/equipe/{x['slug']}")])
 
 
 def page_joueur(j, E, J):
@@ -619,62 +649,125 @@ def page_joueur(j, E, J):
         lignes += (f'<tr><td class="n">{m["date"].day:02d}/{m["date"].month:02d} · {"contre" if dom else "chez"} {adv} · '
                    f'<a href="{BASE}/match/{m["id"]}"><span class="{"ok" if pf > pc else "ko"}">{"V" if pf > pc else "D"}</span> {pf}-{pc}</a></td>'
                    f'<td>{round(v["min"])}</td><td><b>{v["pts"]:.0f}</b></td><td>{v["reb"]:.0f}</td><td>{v["pd"]:.0f}</td><td>{v["eval"]:.0f}</td></tr>')
-    corps = f"""<h1>{e(j['nom'])} : ses statistiques cette saison</h1>
+    # 775 : le prochain match de son équipe (l'affiche seulement), vers sa page
+    suite = (eq or {}).get('venir') or []
+    prochain = (f'<p>Prochain match : <a href="{BASE}/match/{suite[0]["id"]}">{e(suite[0]["nom_dom"])} – {e(suite[0]["nom_ext"])}</a> '
+                f'<small>({e(quand_fr(suite[0]["date"], suite[0]["heure"]))})</small></p>') if suite else ''
+    corps = f"""<h1>{e(j['nom'])} : statistiques {comp} {sa}</h1>
 <p class="sub">{lien_equipe(E, j['equipe'][0], j['equipe'][1])} · {e(comp)} · saison {sa}</p>
 <div class="panel"><h2>Moyennes réelles par match</h2>{kpi}{detail}</div>
 <div class="panel"><h2>Ses matchs</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Passes</th><th>Éval</th></tr>{lignes}</table></div>
-<div class="panel"><p>Avant chaque match de {e(nom_eq)} :</p>{bloc_appel()}</div>
-<p><a href="{BASE}/joueurs">Tous les joueurs</a></p>"""
-    titre = f"{j['nom']} : statistiques {sa} ({nom_eq}, {comp})"
+<div class="panel">{prochain}<p>Avant chaque match de {e(nom_eq)} :</p>{bloc_appel()}</div>
+<p>{lien_equipe(E, j['equipe'][0], j['equipe'][1])} · <a href="{BASE}/joueurs">Tous les joueurs</a></p>"""
+    titre = f"{j['nom']} : statistiques {comp} {sa}"
+    if len(titre) + len(nom_eq) + 3 <= 65:                        # le club dans le titre s'il tient sans être coupé par Google
+        titre += f" ({nom_eq})"
     desc = (f"{j['nom']} ({nom_eq}, {comp} {sa}) : {nb(moy['pts'])} points, {nb(moy['reb'])} rebonds et {nb(moy['pd'])} passes "
             f"décisives de moyenne en {pluriel(moy['n'], 'match')}. Ses statistiques match par match.")
     ld = [{'@context': 'https://schema.org', '@type': 'Person', 'name': j['nom'], 'url': f"{SITE}{BASE}/joueur/{j['slug']}",
            'jobTitle': 'Joueur de basket', 'memberOf': {'@type': 'SportsTeam', 'name': nom_eq,
                                                        **({'url': f"{SITE}{BASE}/equipe/{eq['slug']}"} if eq else {})}}]
-    return page(titre, desc, f"{BASE}/joueur/{j['slug']}", corps, ld)
+    return page(titre, desc, f"{BASE}/joueur/{j['slug']}", corps, ld, og='profile',
+                fil=([(nom_eq, f"{BASE}/equipe/{eq['slug']}")] if eq else [('Joueurs', f'{BASE}/joueurs')])
+                + [(j['nom'], f"{BASE}/joueur/{j['slug']}")])
+
+
+def classements(E, comp):
+    """Les classements d'une compétition, groupe par groupe (un tableau par groupe), chaque équipe vers sa page."""
+    nom, out = COMPS[comp][0], ''
+    groupes = {}
+    for x in E.values():
+        if x['comp'] == comp:
+            groupes.setdefault(x.get('cle_groupe') or ('', ''), []).append(x)
+    for g in sorted(groupes):
+        L = sorted(groupes[g], key=lambda x: (x.get('rang') or 99, x['nom']))
+        titre = nom + (' · ' + L[0]['groupe'] if L[0].get('rang') else '')
+        lignes = ''.join(f'<tr><td class="n">{(str(x["rang"]) + ". ") if x.get("rang") else ""}<a href="{BASE}/equipe/{x["slug"]}">{e(x["nom"])}</a></td>'
+                         f'<td>{x["v"]}</td><td>{x["d"]}</td><td>{nb(x["pour"] / (x["v"] + x["d"]))}</td><td>{nb(x["contre"] / (x["v"] + x["d"]))}</td></tr>' for x in L)
+        out += (f'<div class="panel"><h2>{e(titre)}</h2><table><tr><th>Équipe</th><th>V</th><th>D</th><th>Pts marqués</th>'
+                f'<th>Pts encaissés</th></tr>{lignes}</table></div>')
+    return out
+
+
+def ligne_venir(m, avec_comp=True):
+    """Un match à venir dans une liste : l'affiche, la date et l'heure — rien d'autre."""
+    quand = e(quand_fr(m["date"], m["heure"]))
+    return (f'<li><a href="{BASE}/match/{m["id"]}">{e(m["nom_dom"])} – {e(m["nom_ext"])} : pronostic</a> '
+            f'<small>({(COMPS[m["comp"]][0] + " · ") if avec_comp else ""}{quand})</small></li>')
+
+
+def ligne_joue(m):
+    return (f'<li><a href="{BASE}/match/{m["id"]}">{e(m["nom_dom"])} {m["pd"]}-{m["pe"]} {e(m["nom_ext"])}</a> '
+            f'<small>({e(jour_fr(m["date"]))})</small></li>')
 
 
 def index_equipes(E, saison):
-    corps = f'<h1>Basket : les équipes d\'EuroLeague et d\'EuroCup</h1><p class="sub">Saison {saison_fr(saison)} · classements et bilans</p>'
-    for comp, (nom, _) in COMPS.items():
-        eqs = [x for x in E.values() if x['comp'] == comp]
-        if not eqs:
-            continue
-        groupes = {}
-        for x in eqs:
-            groupes.setdefault(x.get('cle_groupe') or ('', ''), []).append(x)
-        for g in sorted(groupes):
-            L = sorted(groupes[g], key=lambda x: (x.get('rang') or 99, x['nom']))
-            titre = nom + (' · ' + L[0]['groupe'] if L[0].get('rang') else '')
-            lignes = ''.join(f'<tr><td class="n">{(str(x["rang"]) + ". ") if x.get("rang") else ""}<a href="{BASE}/equipe/{x["slug"]}">{e(x["nom"])}</a></td>'
-                             f'<td>{x["v"]}</td><td>{x["d"]}</td><td>{nb(x["pour"] / (x["v"] + x["d"]))}</td><td>{nb(x["contre"] / (x["v"] + x["d"]))}</td></tr>' for x in L)
-            corps += (f'<div class="panel"><h2>{e(titre)}</h2><table><tr><th>Équipe</th><th>V</th><th>D</th><th>Pts marqués</th>'
-                      f'<th>Pts encaissés</th></tr>{lignes}</table></div>')
+    corps = f'<h1>Basket : équipes et classements d\'EuroLeague et d\'EuroCup {saison_fr(saison)}</h1><p class="sub">Saison {saison_fr(saison)} · classements et bilans</p>'
+    for comp in COMPS:
+        corps += classements(E, comp)
     corps += f'<div class="panel">{bloc_appel()}</div>'
-    return page(f"Basket : équipes, classements et bilans · EuroLeague et EuroCup {saison_fr(saison)}",
+    return page(f"Basket : équipes et classements EuroLeague et EuroCup {saison_fr(saison)}",
                 f"Les équipes d'EuroLeague et d'EuroCup {saison_fr(saison)} : classement, bilan, points marqués et encaissés, joueurs.",
-                f'{BASE}/equipes', corps)
+                f'{BASE}/equipes', corps, og='website', fil=[('Équipes', f'{BASE}/equipes')])
 
 
-def index_matchs(joues, venir, saison):
-    corps = f'<h1>Basket : les matchs d\'EuroLeague et d\'EuroCup</h1><p class="sub">Saison {saison_fr(saison)}</p>'
-    if venir:
-        corps += ('<div class="panel"><h2>À venir</h2><ul class="l">' + ''.join(
-            f'<li><a href="{BASE}/match/{m["id"]}">{e(m["nom_dom"])} – {e(m["nom_ext"])}</a> <small>({COMPS[m["comp"]][0]} · {e(quand_fr(m["date"], m["heure"]))})</small></li>'
-            for m in venir) + f'</ul>{bloc_appel()}</div>')
+def page_competition(comp, joues, venir, E, saison, auj):
+    """775 : la page d'une compétition (/basket/euroleague, /basket/eurocup) — les matchs à venir (l'affiche seulement),
+    le classement, les derniers résultats. Aucun %, aucun favori."""
+    nom, sl = COMPS[comp]
+    sa = saison_fr(saison)
+    V = [m for m in venir if m['comp'] == comp]
+    R = [m for m in joues if m['comp'] == comp][::-1]
+    corps = (f'<h1>Pronostics {nom} {sa} : matchs, classement et résultats</h1><p class="sub">Basket · saison {sa}</p>'
+             f'<div class="panel"><p>Avant chaque match d\'{nom}, l\'algorithme de Game Set Algo publie son pronostic : le % de victoire '
+             f'de chaque équipe, le score attendu et les statistiques attendues de chaque joueur. Après le match, la page garde le '
+             f'résultat et dit si l\'algo a vu juste.</p>{bloc_appel()}</div>')
+    if V:
+        du_jour = [m for m in V if m['date'] == auj]
+        if du_jour:
+            corps += f'<div class="panel"><h2>Aujourd\'hui en {nom}</h2><ul class="l">' + ''.join(ligne_venir(m, False) for m in du_jour) + '</ul></div>'
+        suite = [m for m in V if m['date'] != auj]
+        if suite:
+            corps += f'<div class="panel"><h2>Matchs à venir</h2><ul class="l">' + ''.join(ligne_venir(m, False) for m in suite) + '</ul></div>'
+    corps += classements(E, comp)
+    if R:
+        corps += ('<div class="panel"><h2>Derniers résultats</h2><ul class="l">' + ''.join(ligne_joue(m) for m in R[:12])
+                  + f'</ul><p><a href="{BASE}/matchs">Tous les matchs et résultats</a></p></div>')
+    autre = next(c for c in COMPS if c != comp)
+    corps += (f'<p><a href="{BASE}/{COMPS[autre][1]}">Pronostics {COMPS[autre][0]}</a> · <a href="{BASE}/equipes">Équipes</a> · '
+              f'<a href="{BASE}/joueurs">Joueurs</a></p>')
+    titre = f"Pronostics {nom} {sa} : matchs, classement et résultats · basket"
+    desc = (f"Pronostics {nom} {sa} par algorithme : les matchs à venir, le classement et les résultats. Le pronostic de l'algo "
+            f"est publié avant chaque match, puis comparé au résultat.")
+    ld = [{'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': titre, 'description': desc, 'url': f'{SITE}{BASE}/{sl}',
+           'inLanguage': 'fr', 'about': {'@type': 'SportsOrganization', 'name': nom, 'sport': 'Basketball'}}]
+    return page(titre, desc, f'{BASE}/{sl}', corps, ld, og='website', fil=[(nom, f'{BASE}/{sl}')])
+
+
+def index_matchs(joues, venir, saison, auj=None):
+    corps = (f'<h1>Pronostics basket : les matchs d\'EuroLeague et d\'EuroCup {saison_fr(saison)}</h1><p class="sub">Saison {saison_fr(saison)} · '
+             f'<a href="{BASE}/{COMPS["E"][1]}">EuroLeague</a> · <a href="{BASE}/{COMPS["U"][1]}">EuroCup</a></p>')
+    # 775 : les matchs du jour en tête (à venir : l'affiche seulement ; joués : le score)
+    du_jour = [m for m in venir if m['date'] == auj]
+    finis = [m for m in joues if m['date'] == auj]
+    if du_jour or finis:
+        corps += ('<div class="panel"><h2>Les matchs du jour</h2><ul class="l">' + ''.join(ligne_venir(m) for m in du_jour)
+                  + ''.join(ligne_joue(m) for m in finis) + f'</ul>{bloc_appel()}</div>')
+    suite = [m for m in venir if m['date'] != auj]
+    if suite:
+        corps += ('<div class="panel"><h2>À venir</h2><ul class="l">' + ''.join(ligne_venir(m) for m in suite)
+                  + f'</ul>{"" if du_jour or finis else bloc_appel()}</div>')
     for comp, (nom, _) in COMPS.items():
         L = [m for m in joues if m['comp'] == comp][::-1]
         if L:
-            corps += (f'<div class="panel"><h2>{nom} · résultats</h2><ul class="l">' + ''.join(
-                f'<li><a href="{BASE}/match/{m["id"]}">{e(m["nom_dom"])} {m["pd"]}-{m["pe"]} {e(m["nom_ext"])}</a> <small>({e(jour_fr(m["date"]))})</small></li>'
-                for m in L) + '</ul></div>')
-    return page(f"Basket : matchs et résultats · EuroLeague et EuroCup {saison_fr(saison)}",
-                f"Tous les matchs d'EuroLeague et d'EuroCup {saison_fr(saison)} : les matchs à venir, les résultats et la feuille de chaque match.",
-                f'{BASE}/matchs', corps)
+            corps += f'<div class="panel"><h2>{nom} · résultats</h2><ul class="l">' + ''.join(ligne_joue(m) for m in L) + '</ul></div>'
+    return page(f"Pronostics basket : matchs et résultats EuroLeague et EuroCup {saison_fr(saison)}",
+                f"Tous les matchs d'EuroLeague et d'EuroCup {saison_fr(saison)} : les matchs du jour et à venir avec le pronostic de l'algo, les résultats et la feuille de chaque match.",
+                f'{BASE}/matchs', corps, og='website', fil=[('Matchs', f'{BASE}/matchs')])
 
 
 def index_joueurs(E, J, saison):
-    corps = f'<h1>Basket : les joueurs d\'EuroLeague et d\'EuroCup</h1><p class="sub">Saison {saison_fr(saison)} · moyennes réelles</p>'
+    corps = f'<h1>Basket : joueurs et statistiques d\'EuroLeague et d\'EuroCup {saison_fr(saison)}</h1><p class="sub">Saison {saison_fr(saison)} · moyennes réelles</p>'
     par = {}
     for j in J.values():
         par.setdefault(j['equipe'], []).append(j)
@@ -682,9 +775,9 @@ def index_joueurs(E, J, saison):
         L = sorted(par[cle], key=lambda j: j['nom'])
         corps += (f'<div class="panel"><h2>{lien_equipe(E, cle[0], cle[1])} <small>· {COMPS[cle[0]][0]}</small></h2><p>'
                   + ' · '.join(f'<a href="{BASE}/joueur/{j["slug"]}">{e(j["nom"])}</a>' for j in L) + '</p></div>')
-    return page(f"Basket : joueurs et statistiques · EuroLeague et EuroCup {saison_fr(saison)}",
+    return page(f"Basket : joueurs et statistiques EuroLeague et EuroCup {saison_fr(saison)}",
                 f"Les joueurs d'EuroLeague et d'EuroCup {saison_fr(saison)}, équipe par équipe : leurs moyennes réelles et leurs matchs.",
-                f'{BASE}/joueurs', corps)
+                f'{BASE}/joueurs', corps, og='website', fil=[('Joueurs', f'{BASE}/joueurs')])
 
 
 def sitemap(chemins):
@@ -711,10 +804,13 @@ def generer(brut, suivi=None, libre=None, aujourd_hui=None):
         pages[chemin[1:] + '.html'] = texte
         plan.append((chemin, maj))
     poser(f'{BASE}/equipes', index_equipes(E, saison), jour)
-    poser(f'{BASE}/matchs', index_matchs(joues, venir, saison), jour)
+    poser(f'{BASE}/matchs', index_matchs(joues, venir, saison, auj), jour)
+    for comp, (_, sl) in COMPS.items():                          # 775 : une page par compétition
+        if any(x['comp'] == comp for x in E.values()):
+            poser(f'{BASE}/{sl}', page_competition(comp, joues, venir, E, saison, auj), jour)
     poser(f'{BASE}/joueurs', index_joueurs(E, J, saison), jour)
     for m in venir:
-        poser(f"{BASE}/match/{m['id']}", page_a_venir(m, E), jour)
+        poser(f"{BASE}/match/{m['id']}", page_a_venir(m, E, J), jour)
     for m in joues:
         poser(f"{BASE}/match/{m['id']}", page_match(m, E, J, P.get(m['id'])), min(jour, max(m['date'].isoformat(), LANCEMENT)))
     for x in E.values():
@@ -733,28 +829,84 @@ def ecrire(pages, dossier):
             h.write(texte)
 
 
-def publier(r2, pages, journal=print):
-    """Envoie au coffre les pages qui ont changé depuis le dernier passage (empreintes au coffre privé)."""
+def _etat(v):
+    """Une ligne de l'état : « empreinte » (avant le 775) ou [empreinte, jour de la dernière modification]."""
+    if isinstance(v, str):
+        return v, None
+    if isinstance(v, list) and len(v) == 2 and isinstance(v[0], str) and re.fullmatch(r'20\d\d-\d\d-\d\d', str(v[1])):
+        return v[0], v[1]
+    return None, None
+
+
+def publier(r2, pages, journal=print, aujourd_hui=None, modifiees=None):
+    """Envoie au coffre les pages qui ont changé depuis le dernier passage (empreintes au coffre privé).
+    775 : l'état garde aussi le JOUR où chaque page a changé pour la dernière fois ; le plan du site est réécrit avec ces
+    dates (lastmod exact : une page inchangée garde sa date). modifiees : liste remplie avec les pages envoyées."""
     try:
         etat = json.loads(r2.get(CLE_ETAT) or b'{}')
     except ValueError:
         etat = {}
     etat = etat if isinstance(etat, dict) else {}
+    jour = (aujourd_hui or dt.datetime.now(dt.timezone.utc).date()).isoformat()
+    naturel = {c[len(SITE) + 1:] + '.html': d for c, d in re.findall(r'<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>', pages.get(SITEMAP) or '')}
     neuf, envoyees = {}, 0
-    for chemin, texte in sorted(pages.items()):
+
+    def envoyer(chemin, texte, date):
+        nonlocal envoyees
         data = texte.encode('utf-8')
         h = hashlib.sha256(data).hexdigest()[:20]
-        neuf[chemin] = h
-        if etat.get(chemin) == h:
-            continue
+        avant, quand = _etat(etat.get(chemin))
+        if avant == h:
+            neuf[chemin] = [h, quand or date]
+            return
+        neuf[chemin] = [h, jour]
         r2.put(PREFIXE + chemin, data, content_type='application/xml; charset=utf-8' if chemin.endswith('.xml') else 'text/html; charset=utf-8')
         envoyees += 1
+        if modifiees is not None:
+            modifiees.append(chemin)
         if envoyees % 200 == 0:                                  # point de reprise : un passage interrompu ne renvoie pas tout
             r2.put(CLE_ETAT, json.dumps({**etat, **neuf}, separators=(',', ':')).encode('utf-8'), content_type='application/json; charset=utf-8')
-    if envoyees or set(etat) != set(neuf):
+    for chemin, texte in sorted(pages.items()):
+        if chemin != SITEMAP:
+            envoyer(chemin, texte, min(jour, naturel.get(chemin) or jour))
+    if SITEMAP in pages:                                         # le plan, en dernier : il porte les dates gardées dans l'état
+        plan = [(c, neuf[c[1:] + '.html'][1]) for c in (x[len(SITE):] for x in re.findall(r'<loc>([^<]+)</loc>', pages[SITEMAP]))
+                if c[1:] + '.html' in neuf]
+        envoyer(SITEMAP, sitemap(plan), jour)
+    if envoyees or etat != neuf:
         r2.put(CLE_ETAT, json.dumps(neuf, separators=(',', ':')).encode('utf-8'), content_type='application/json; charset=utf-8')
     journal(f'Pages du basket : {len(pages)} pages, {envoyees} envoyées au coffre (les autres inchangées).')
     return envoyees
+
+
+def adresses_indexnow(modifiees, plafond=PLAFOND_INDEXNOW):
+    """775 : les adresses publiques des pages envoyées, les plus utiles d'abord (index et compétitions, matchs, équipes,
+    joueurs), plafonnées. Jamais le plan du site ni un fichier privé."""
+    rang = lambda c: (0 if c.count('/') == 1 else 1 if '/match/' in c else 2 if '/equipe/' in c else 3, c)   # noqa: E731
+    pages = sorted({c for c in modifiees if re.fullmatch(r'basket/[a-z0-9/-]+\.html', c)}, key=rang)
+    return [f'{SITE}/{c[:-5]}' for c in pages[:max(0, plafond)]]
+
+
+def signaler_indexnow(modifiees, journal=print, envoyer=None):
+    """775 : signale à IndexNow (Bing, Yandex, Seznam, Naver…) les pages nouvelles ou modifiées, avec scripts/indexnow.py
+    (même clé, même appel que le tennis) : UN envoi groupé, plafonné. Seulement dans le workflow (INDEXNOW_ACTIF=1),
+    jamais depuis les tests ; un échec n'arrête jamais le passage. Google, lui, lit le plan du site."""
+    urls = adresses_indexnow(modifiees)
+    if not urls:
+        return None
+    try:
+        if envoyer is None:
+            if os.environ.get('INDEXNOW_ACTIF') != '1':
+                return None
+            sys.path.insert(0, os.path.join(ICI, '..', 'scripts'))
+            import indexnow
+            envoyer = indexnow.envoyer
+        codes = envoyer(urls)
+        journal(f'IndexNow : {len(urls)} adresse(s) signalée(s) · réponses {codes}')
+        return codes
+    except Exception as x:  # noqa: BLE001 — jamais bloquant
+        journal(f'IndexNow : non signalé ({type(x).__name__}).')
+        return None
 
 
 def lire_json(chemin):
@@ -792,12 +944,15 @@ def main(argv=None):
         print('Pages du basket : aucune donnée de la saison en cours, rien à faire.')
         return 0
     n = {k: sum(1 for c in pages if c.startswith(f'basket/{k}/')) for k in ('match', 'equipe', 'joueur')}
-    print(f"Pages du basket : {n['match']} matchs, {n['equipe']} équipes, {n['joueur']} joueurs, 3 index, 1 plan · "
+    print(f"Pages du basket : {n['match']} matchs, {n['equipe']} équipes, {n['joueur']} joueurs, "
+          f"{sum(1 for c in pages if c.endswith('.html') and c.count('/') == 1)} index, 1 plan · "
           f"{sum(len(t.encode('utf-8')) for t in pages.values()) // 1024} Ko", flush=True)
     if o.sortie:
         ecrire(pages, o.sortie)
     if r2:
-        publier(r2, pages)
+        modifiees = []
+        publier(r2, pages, modifiees=modifiees)
+        signaler_indexnow(modifiees)
     return 0
 
 

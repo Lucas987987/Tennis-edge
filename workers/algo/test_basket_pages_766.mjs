@@ -38,10 +38,10 @@ const get = (chemin, E, init) => worker.fetch(new Request('https://gamesetalgo.c
 test('766 : la règle des adresses du basket', () => {
   for (const ok of ['/basket/match/e2026-17', '/basket/match/u2026-128', '/basket/equipe/euroleague-real-madrid',
     '/basket/equipe/eurocup-cosea-jl-bourg-en-bresse', '/basket/joueur/nando-de-colo', '/basket/joueur/gary-browne-p009911',
-    '/basket/equipes', '/basket/matchs', '/basket/joueurs']) assert.ok(W.PAGES_BASKET.test(ok), ok);
+    '/basket/equipes', '/basket/matchs', '/basket/joueurs', '/basket/euroleague', '/basket/eurocup']) assert.ok(W.PAGES_BASKET.test(ok), ok);   // 775 : + compétitions
   for (const ko of ['/basket', '/basket/', '/basket.json', '/basket/match/e2026-17.html', '/basket/match/x2026-1', '/basket/match/../../prive/x',
     '/basket/equipe/nba-lakers', '/basket/joueur/', '/basket/joueur/Nando', '/basket/joueur/a/b', '/en/basket/joueur/nando-de-colo',
-    '/basket/pages.json', '/basket/match/e2026-17?x']) assert.ok(!W.PAGES_BASKET.test(ko), ko);
+    '/basket/pages.json', '/basket/match/e2026-17?x', '/basket/nba', '/basket/euroleague/', '/basket/euroleague.html']) assert.ok(!W.PAGES_BASKET.test(ko), ko);
 });
 
 test('766 : une page du basket est servie depuis le coffre R2, avec la CSP des pages', async () => {

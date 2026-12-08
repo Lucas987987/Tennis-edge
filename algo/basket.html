@@ -3,17 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="EuroLeague et EuroCup : le % de victoire de l'algo, le score attendu et les statistiques attendues de chaque joueur, avant chaque match.">
-<title>Basket EuroLeague et EuroCup · Game Set Algo</title>
+<meta name="description" content="Pronostics basket par algorithme : le % de victoire, le score attendu et les stats de chaque joueur pour chaque match d&#x27;EuroLeague et d&#x27;EuroCup. Bilan public.">
+<title>Pronostics basket EuroLeague et EuroCup par algorithme · Game Set Algo</title>
 <link rel="icon" href="/icone-192.png">
+<!-- 08/12/2026 (paquet 775, Lucas : « On va travailler sur le référencement du basket ») : adresse officielle, langues,
+     aperçu de partage et données structurées (page, fil d'Ariane, questions fréquentes : le texte même de la page) -->
+<link rel="canonical" href="https://gamesetalgo.com/basket">
+<link rel="alternate" hreflang="fr" href="https://gamesetalgo.com/basket?lang=fr"><link rel="alternate" hreflang="en" href="https://gamesetalgo.com/basket?lang=en"><link rel="alternate" hreflang="x-default" href="https://gamesetalgo.com/basket">
+<meta property="og:url" content="https://gamesetalgo.com/basket"><meta property="og:site_name" content="Game Set Algo"><meta property="og:locale" content="fr_FR"><meta property="og:locale:alternate" content="en_GB">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pronostics basket EuroLeague et EuroCup par algorithme">
+<meta property="og:description" content="Pronostics basket par algorithme : le % de victoire, le score attendu et les stats de chaque joueur pour chaque match d&#x27;EuroLeague et d&#x27;EuroCup. Bilan public.">
+<meta property="og:image" content="https://gamesetalgo.com/partage.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@GameSetAlgo">
+<meta name="twitter:title" content="Pronostics basket EuroLeague et EuroCup par algorithme"><meta name="twitter:description" content="Pronostics basket par algorithme : le % de victoire, le score attendu et les stats de chaque joueur pour chaque match d&#x27;EuroLeague et d&#x27;EuroCup. Bilan public.">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://gamesetalgo.com/basket#page","url":"https://gamesetalgo.com/basket","name":"Pronostics basket EuroLeague et EuroCup par algorithme · Game Set Algo","description":"Pronostics basket par algorithme : le % de victoire, le score attendu et les stats de chaque joueur pour chaque match d'EuroLeague et d'EuroCup. Bilan public.","inLanguage":["fr","en"],"isPartOf":{"@id":"https://gamesetalgo.com/#site"},"publisher":{"@id":"https://gamesetalgo.com/#org"},"about":[{"@type":"SportsOrganization","name":"EuroLeague","sport":"Basketball"},{"@type":"SportsOrganization","name":"EuroCup","sport":"Basketball"}],"breadcrumb":{"@id":"https://gamesetalgo.com/basket#fil"},"primaryImageOfPage":"https://gamesetalgo.com/partage.png"},{"@type":"BreadcrumbList","@id":"https://gamesetalgo.com/basket#fil","itemListElement":[{"@type":"ListItem","position":1,"name":"Game Set Algo","item":"https://gamesetalgo.com/"},{"@type":"ListItem","position":2,"name":"Pronostics basket","item":"https://gamesetalgo.com/basket"}]},{"@type":"FAQPage","@id":"https://gamesetalgo.com/basket#faq","mainEntity":[{"@type":"Question","name":"Comment l'algorithme calcule-t-il un pronostic basket ?","acceptedAnswer":{"@type":"Answer","text":"À partir des feuilles de match officielles de l'EuroLeague et de l'EuroCup. Pour chaque équipe, l'algo mesure son rythme (le nombre de possessions) et ses points marqués et encaissés par possession, les matchs récents pesant plus lourd. Il ajoute l'avantage du terrain, puis joue le match possession par possession : il en sort le % de victoire de chaque équipe et le score attendu. Les statistiques attendues de chaque joueur viennent de ses matchs de la saison."}},{"@type":"Question","name":"Les pronostics de l'algo sont-ils fiables ?","acceptedAnswer":{"@type":"Answer","text":"La méthode a été réglée sur les saisons passées, puis jugée une seule fois sur 2021-2026 : 65,7 % de vainqueurs trouvés en EuroLeague et 65,8 % en EuroCup. Repère : en basket européen, l'équipe à domicile gagne environ 62 % du temps. Quand l'algo annonce 70 %, cela arrive environ 7 fois sur 10. Depuis le lancement du 8 décembre 2026, chaque % publié est compté dans un bilan public."}},{"@type":"Question","name":"Quels matchs sont couverts ?","acceptedAnswer":{"@type":"Answer","text":"Tous les matchs d'EuroLeague et d'EuroCup de la saison 2026-27 : saison régulière, puis phases finales. Chaque match, chaque équipe et chaque joueur a sa page, avec les résultats, les classements et les moyennes réelles."}},{"@type":"Question","name":"Faut-il payer pour voir les pronostics ?","acceptedAnswer":{"@type":"Answer","text":"Deux matchs sont offerts chaque jour de match, ouverts à tous. Les autres matchs à venir se lisent avec l'accès Plus, le même que pour le tennis. Les résultats, les classements, les statistiques des joueurs et le bilan de l'algo restent libres."}}]}]}</script>
 <!-- 07/12/2026 (paquet 752), refonte 08/12/2026 (paquet 757, Lucas : « choix clair ou sombre, icônes en bas de page comme
      sur le site de l'algo, recherche des matchs à venir, en direct et terminés, esthétique et simplicité pour retrouver
      les stats »). LANCÉ le 08/12/2026 (paquet 761) : accès Plus, deux matchs offerts par jour, les autres verrouillés. -->
 <script>(function(){try{var v=localStorage.getItem("te_theme")||"light";var d=v==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v;document.documentElement.setAttribute("data-theme",d==="light"?"light":"dark");}catch(e){}})();</script>
 <script>/* 764 : langue, même règle que la page tennis (?lang=, puis te_lang, puis la langue de l'appareil ; robots : français) */
-(function(){var l='fr';try{var q=new URLSearchParams(location.search);l=q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').toLowerCase().indexOf('fr')===0?'fr':'en'));}catch(e){}
-if(l!=='en')return;document.documentElement.lang='en';document.title='EuroLeague and EuroCup basketball · Game Set Algo';
-var m=document.querySelector('meta[name="description"]');if(m)m.setAttribute('content',"EuroLeague and EuroCup: the algo's win %, the expected score and each player's expected stats, before every match.");})();</script>
+(function(){document.documentElement.className+=' js';var l='fr';try{var q=new URLSearchParams(location.search);l=q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').toLowerCase().indexOf('fr')===0?'fr':'en'));}catch(e){}
+if(l!=='en')return;document.documentElement.lang='en';document.title='EuroLeague and EuroCup basketball predictions by algorithm · Game Set Algo';
+var m=document.querySelector('meta[name="description"]');if(m)m.setAttribute('content',"Basketball predictions by algorithm: for every EuroLeague and EuroCup match, the win %, the expected score and each player's expected stats. Public track record.");})();</script>
 <style>
 @font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(polices/barlow-400.woff2) format("woff2")}
 @font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(polices/barlow-600.woff2) format("woff2")}
@@ -123,6 +136,13 @@ table.t td:first-child,table.t th:first-child{text-align:left}
 .nav-bas .i{font-size:1.25rem;line-height:1}.nav-bas [aria-current="page"]{color:var(--ink)}
 .nav-bas .centre .i{display:grid;place-items:center;width:46px;height:46px;margin-top:-18px;border-radius:50%;background:var(--ball);box-shadow:0 4px 12px rgba(0,0,0,.18);font-size:1.4rem}
 @media (min-width:761px){.nav-bas{max-width:760px;margin:0 auto;border-left:1px solid var(--line2);border-right:1px solid var(--line2);border-radius:16px 16px 0 0}}
+/* 775 : le texte de présentation, lu par Google et par un visiteur sans script ; l'appli le remplace dès que les données
+   arrivent (rend() réécrit #vue) : rien ne change une fois la page chargée. En anglais : seulement « Loading… ». */
+#seo h1{font-family:var(--cond);font-size:1.6rem;line-height:1.15;margin:4px 0 8px;letter-spacing:.01em}
+#seo h2{font-size:1.3rem;margin:16px 0 6px}#seo h3{font-size:1rem;margin:12px 0 2px}
+#seo p{margin:0 0 8px;font-size:.92rem}#seo a{color:var(--p1)}#seo .seo-l{line-height:1.9}
+html[lang="en"] #seo{display:none}html:not(.js) #vue>.vide{display:none}
+html.js #vue>.vide+#seo{margin-top:-14px}
 </style>
 </head>
 <body>
@@ -134,7 +154,12 @@ table.t td:first-child,table.t th:first-child{text-align:left}
     <button type="button" class="ico" id="theme" aria-label="Thème clair ou sombre" title="Thème clair ou sombre">🌙</button>
     </div>
   </div>
-  <div id="vue"><p class="vide">Chargement…</p></div>
+  <div id="vue"><p class="vide">Chargement…</p>
+  <!-- 775 : contenu lisible sans script (référencement) ; remplacé par l'appli dès que les données arrivent -->
+  <div id="seo"><h1>Pronostics basket EuroLeague et EuroCup par algorithme</h1>
+  <p>Game Set Algo calcule un pronostic basket pour chaque match d&#x27;EuroLeague et d&#x27;EuroCup : le % de victoire de chaque équipe, le score attendu et les statistiques attendues de chaque joueur (points, rebonds, passes…). Chaque % est publié avant le match, figé, puis comparé au résultat : tous les matchs comptent, erreurs comprises.</p>
+  <p class="seo-l"><a href="/basket/matchs">Matchs et résultats</a> · <a href="/basket/euroleague">Pronostics EuroLeague</a> · <a href="/basket/eurocup">Pronostics EuroCup</a> · <a href="/basket/equipes">Équipes et classements</a> · <a href="/basket/joueurs">Joueurs</a> · <a href="/#plus">Accès Plus</a> · <a href="/">Pronostics tennis</a></p>
+  <h2>Questions fréquentes</h2><h3>Comment l&#x27;algorithme calcule-t-il un pronostic basket ?</h3><p>À partir des feuilles de match officielles de l&#x27;EuroLeague et de l&#x27;EuroCup. Pour chaque équipe, l&#x27;algo mesure son rythme (le nombre de possessions) et ses points marqués et encaissés par possession, les matchs récents pesant plus lourd. Il ajoute l&#x27;avantage du terrain, puis joue le match possession par possession : il en sort le % de victoire de chaque équipe et le score attendu. Les statistiques attendues de chaque joueur viennent de ses matchs de la saison.</p><h3>Les pronostics de l&#x27;algo sont-ils fiables ?</h3><p>La méthode a été réglée sur les saisons passées, puis jugée une seule fois sur 2021-2026 : 65,7 % de vainqueurs trouvés en EuroLeague et 65,8 % en EuroCup. Repère : en basket européen, l&#x27;équipe à domicile gagne environ 62 % du temps. Quand l&#x27;algo annonce 70 %, cela arrive environ 7 fois sur 10. Depuis le lancement du 8 décembre 2026, chaque % publié est compté dans un bilan public.</p><h3>Quels matchs sont couverts ?</h3><p>Tous les matchs d&#x27;EuroLeague et d&#x27;EuroCup de la saison 2026-27 : saison régulière, puis phases finales. Chaque match, chaque équipe et chaque joueur a sa page, avec les résultats, les classements et les moyennes réelles.</p><h3>Faut-il payer pour voir les pronostics ?</h3><p>Deux matchs sont offerts chaque jour de match, ouverts à tous. Les autres matchs à venir se lisent avec l&#x27;accès Plus, le même que pour le tennis. Les résultats, les classements, les statistiques des joueurs et le bilan de l&#x27;algo restent libres.</p></div></div>
   <p class="pied-jeu">Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).</p>
 </div>
 <nav class="nav-bas" aria-label="Navigation">
