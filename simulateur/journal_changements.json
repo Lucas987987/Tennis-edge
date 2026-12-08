@@ -3190,6 +3190,31 @@
     "basket/nba/etude_nba.json",
     "tests/test_basket_nba_etude_795.py"
    ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
+   "paquet": 798,
+   "quoi": "BASKET : SCORE FINAL GARDÉ DÈS LA FIN DU MATCH (paquet 798, Lucas : « résultat à venir alors que le match est fini ; score incohérent 157-131 »). Après le coup de sifflet final, la feuille officielle ne donne plus le quart-temps : la page croyait le match au 1er quart et ajoutait 3/4 du score attendu (157-131 pour 92-71). Désormais, quand la feuille dit le match fini (plus en direct, score non nul), la page l'affiche comme un match terminé : score final, « Terminé », quarts-temps, stats des deux équipes, valeur réelle de chaque joueur face à sa prévision, « vu juste / raté » avec le % d'avant-match ; et le direct est suivi jusqu'à la mise à jour qui marque le match terminé (14 h au plus), au lieu de 2 h 30. Le bilan public reste celui des % figés avant le match.",
+   "fichiers": [
+    "algo/basket.html",
+    "workers/algo/worker.js",
+    "tests/test_basket_fin_direct_798.py",
+    "tests/test_basket_direct_786.py"
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "production",
+   "paquet": 796,
+   "quoi": "NBA : LECTEUR DES BLESSURES RÉPARÉ, MATCHS À VENIR COLLECTÉS (paquet 796, Lucas : « répare le lecteur »). Le rapport officiel de blessures sort depuis mai 2023 « un mot par ligne » : l'ancien lecteur n'y lisait plus rien. Nouveau lecteur à deux formes (contrôle croisé : 35 582 lignes sur 35 589 retrouvées sur l'ancienne forme remise mot à mot), texte brut toujours gardé, relecture sans réseau des rapports conservés : 64 342 lignes récupérées (2023-24 : 18 941 ; 2024-25 : 20 424 ; 2025-26 : 20 176 ; 2026-27 : 4 525). « Page 1 of 3 » n'est plus collé aux raisons. Collecte : matchs à venir (J à J+2) dans basket/nba/brut/a_venir.json, prolongations remplies, matchs des étoiles marqués à part. Rien de publié sur le site.",
+   "fichiers": [
+    "basket/nba/blessures_nba.py",
+    "basket/nba/collecte_nba.py",
+    ".github/workflows/basket_nba_collecte.yml",
+    "tests/test_basket_nba_blessures_778.py",
+    "tests/test_basket_nba_collecte_796.py"
+   ]
   }
  ]
 }

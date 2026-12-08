@@ -41,7 +41,7 @@ def test_fins_de_quart():
 def test_page_direct():
     assert 'function tempsDirect(d)' in B and 'function scoreFin(m, d)' in B and 'function ligneHistorique(m, d)' in B
     assert 'function tableQuarts(m, d)' in B and 'function carteDirectEquipes(m, d)' in B and 'function bonASavoir(m, d)' in B
-    assert "carteDirectEquipes(m, dir) + vueEquipes(m)" in B and "${fini ? '' : bonASavoir(m, dir)}" in B
+    assert "carteDirectEquipes(m, dir || dirF) + vueEquipes(m)" in B   # 798 : aussi le match fini and "${fini ? '' : bonASavoir(m, dir)}" in B
     assert "% de l'algo avant le match · score attendu en fin de match" in B
     assert "estimation en direct · en test" in B and "live estimate · in test" in B
     assert "Elle n'est pas encore vérifiée sur des matchs passés" in B
