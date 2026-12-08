@@ -35,3 +35,16 @@ def test_prive():
     assert 'odds' not in s.lower() and 'pinnacle' not in s.lower()
     y = (R / '.github/workflows/basket_quotidien.yml').read_text(encoding='utf-8')
     assert 'basket/previsions.py' in y and 'secrets.R2_ACCESS_KEY_ID' in y
+
+
+def test_refonte_757():
+    import numpy as np
+    assert P.debut_utc(dt.date(2026, 12, 10), '20:45') == '2026-12-10T19:45Z'          # heure de Paris → UTC (hiver)
+    assert P.debut_utc(dt.date(2026, 5, 10), '20:45') == '2026-05-10T18:45Z'           # été
+    regle = {s: {'retenu': s == 'minutes', 'fourchettes': [[0, 100, -5, 5]]} for s in P.EJ.NOMS}
+    t = np.arange(P.EJ.NS, dtype=float)
+    st = P.stats_ligne(regle, {'temoin': t, 'minutes': 25.0}, [t, t + 2])
+    assert st['minutes'] == [25.0, 20.0, 30.0, 1] and st['points'][3] == 0 and st['points'][0] == 1.0
+    h = (R / 'algo/basket.html').read_text(encoding='utf-8')
+    for x in ('data-f="${k}"', "['live', '● En direct']", 'class="nav-bas"', 'id="theme"', "localStorage.setItem('te_theme'", 'function vueJoueur()', 'function vueClassement()'):
+        assert x in h, x
