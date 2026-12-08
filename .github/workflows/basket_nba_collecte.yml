@@ -15,12 +15,24 @@ name: Basket - collecte NBA (paquet 769)
 # Paquet 806 : les PAGES GOOGLE NBA (basket/nba/pages_nba.py : /nba/…, /en/nba/…, sitemap-nba.xml, coffre R2), une fois
 # par jour : au premier passage à partir de 12 h UTC (les résultats de la nuit sont là, les matchs du soir sont à venir) ;
 # les autres passages ne font rien (témoin au coffre privé). Un lancement à la main les refait toujours.
+# Paquet 811 : les SCORES PAR QUART-TEMPS (champ « quarts » de chaque match, lus dans la réponse ESPN déjà demandée).
+# Lancement à la main avec le mode « quarts » : à la place de la collecte habituelle, reprend les quarts-temps des
+# matchs déjà collectés depuis 2015-16 (un tableau ESPN par jour de matchs, environ 2 400 requêtes, 35 minutes au
+# plus par lancement ; reprenable : relancer tant que le résumé dit « RESTE »). Le reste du passage est inchangé.
 on:
   schedule:
     - cron: '37 */3 * * *'
     - cron: '50 22 * * *'
     - cron: '35 23 * * *'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'normal = collecte habituelle ; quarts = reprise des scores par quart-temps (paquet 811)'
+        type: choice
+        default: normal
+        options:
+          - normal
+          - quarts
 
 permissions:
   contents: write
@@ -48,8 +60,17 @@ jobs:
         with:
           python-version: '3.11'
       - name: Feuilles de match NBA (ESPN)
+        env:
+          MODE: ${{ github.event.inputs.mode || 'normal' }}
         run: |
           set -euo pipefail
+          if [ "$MODE" = "quarts" ]; then
+            # 811 : reprise des quarts-temps des matchs déjà collectés (à la place de la collecte habituelle, ce passage-ci)
+            python basket/nba/collecte_nba.py --quarts --minutes 35 2>&1 | tail -n 60 | tee /tmp/nba.log
+            echo '### Basket - NBA, reprise des quarts-temps (paquet 811)' >> "$GITHUB_STEP_SUMMARY"
+            sed 's/^/    /' /tmp/nba.log >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           python basket/nba/collecte_nba.py --minutes 35 --echantillon /tmp/nba_echantillon 2>&1 | tail -n 60 | tee /tmp/nba.log
           echo '### Basket - collecte NBA' >> "$GITHUB_STEP_SUMMARY"
           { grep -E '^(Matchs à venir|Saison [0-9]{4} )' /tmp/nba.log || true; tail -n 2 /tmp/nba.log; } | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
@@ -83,7 +104,7 @@ jobs:
             cp /tmp/nba_blessures/* basket/nba/blessures/ 2>/dev/null || true
             git add -- basket/nba/brut basket/nba/blessures
             if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
-            git commit -q -m 'Basket NBA - feuilles de match, matchs à venir et rapports des blessures (paquets 769, 778, 796)'
+            git commit -q -m 'Basket NBA - feuilles de match, quarts-temps, matchs à venir et rapports des blessures (paquets 769, 778, 796, 811)'
             if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
             sleep $((i * 10))
           done
