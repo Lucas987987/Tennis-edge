@@ -82,3 +82,9 @@ def test_commence_plus_verrouille_762():
 def test_quatre_passages_762():
     w = (R / '.github/workflows/basket_quotidien.yml').read_text(encoding='utf-8')
     assert "cron: '23 6,12,16,22 * * *'" in w and 'group: basket-collecte' in w
+
+
+def test_cote_juste_763():
+    h = (R / 'algo/basket.html').read_text(encoding='utf-8')
+    assert "const cj = pc => pc > 0.5 && pc < 99.5 ? dec(100 / pc, 2) : '—';" in h
+    assert "const CJ = tx('cote juste', 'fair odds')" in h and h.count('${CJ} ${cj(') >= 6   # carte (×2), en-tête (×2), qui gagne, au moins N, liste (764 : bilingue)

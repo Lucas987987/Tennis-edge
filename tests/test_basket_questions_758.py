@@ -44,13 +44,13 @@ def test_page_demande():
               'Qui gagne ?', "s'il joue", '8 fois sur 10', "n'est pas encore assez fiable"):
         assert x in HTML, x
     bas = HTML.lower()
-    for mot in ('cote ', 'cotes', 'over', 'under', 'marché', 'pinnacle', 'parier'):
-        assert not re.search(r'(?<![a-zà-ÿ])' + mot + r'(?![a-zà-ÿ])', bas), mot
+    for mot in ('cote ', 'cotes', 'marché', 'pinnacle', 'parier', 'bet', 'betting'):   # 764 : page bilingue (over, under : de l'anglais ordinaire)
+        assert not re.search(r'(?<![a-zà-ÿ])' + mot + r'(?![a-zà-ÿ])', bas.replace('cote juste', '').replace('this site gives no betting advice. sports betting is for adults only', '')), mot   # 763 : la cote juste, comme au tennis
 
 
 @pytest.mark.skipif(not shutil.which('node'), reason='node absent')
 def test_js_egal_python(tmp_path):
-    m = re.search(r'const QS = .*?\n(function pAuMoins.*?\n})', HTML, re.S)
+    m = re.search(r'const QS = .*?\n(function pAuMoins\(.*?\n})', HTML, re.S)
     js = m.group(0) + f'\nconst T = {json.dumps(T)};\nconsole.log(JSON.stringify([0,3,8,10,11,14,20,30].map(n => pAuMoins(T, 10, n)).concat([pAuMoins(T, 2, 3)])));'
     f = tmp_path / 'q.js'
     f.write_text(js, encoding='utf-8')
