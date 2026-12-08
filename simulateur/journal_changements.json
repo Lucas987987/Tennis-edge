@@ -3040,6 +3040,13 @@
    "paquet": 781,
    "quoi": "BASKET : LA VIDÉO DE LA PAGE, SUR LA PAGE (paquet 781, Lucas : « ajoute le bouton comment fonctionne l'algo sur la page basket »). En haut de la liste des matchs, une carte « 🏀 Comment fonctionne la page basket · La visite en 1 minute » ; touchée, elle lit sur place la vidéo YouTube (lecteur sans cookie) dans la langue de la page : française (LUe0tKOG7l8) ou anglaise (uPZxRGn71lI). Le score en direct ne relance pas la vidéo pendant qu'on la regarde.",
    "garde_fou": "Aucun changement de l'algo."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "rejete",
+   "paquet": 782,
+   "quoi": "BASKET : PROFILS DE JOUEURS ET D'ÉQUIPES, EFFETS D'APPARIEMENT (paquet 782, Lucas : « l'algo doit ajuster en fonction du type d'équipe et de joueurs qui s'affrontent »). basket/etude_profils.py, règle écrite avant. 9 profils de joueurs (joueur de devoir, pivot contreur, intérieur scoreur qui provoque des fautes, shooteur à 3 points, intérieur finisseur, ailier polyvalent, meneur passeur, arrière scoreur, leader offensif) et des styles d'équipes en attaque et en défense, par compétition, calculés avec les seuls matchs d'avant. Les effets d'appariement existent mais sont petits (quelques dixièmes : meneur passeur contre une défense qui concède des tirs à 2 : +0,34 ± 0,05 tir tenté ; shooteur à 3 contre une défense qui concède des 3 : +0,21 ± 0,12 point). Test jugé une fois sur 2020-2026 (> 3 erreurs types) : équipes EuroLeague −0,0009 ± 0,0009, EuroCup −0,0003 ± 0,0006 ; joueurs : aucune des 36 statistiques × compétitions ne passe (les meilleures, +0,15 à +0,21 %, font aussi bien sans profil). Rien changé dans l'algo. Constat annexe à étudier : les joueurs annoncés à 13-17 points par leur moyenne de la saison en marquent environ 12,5.",
+   "garde_fou": "Aucun changement de l'algo."
   }
  ]
 }
