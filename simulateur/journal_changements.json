@@ -2872,6 +2872,20 @@
    "paquet": 757,
    "quoi": "BASKET : REFONTE DE LA PAGE PRIVÉE (paquet 757, Lucas : « choix clair ou sombre, icônes en bas de page comme sur le site de l'algo, recherche des matchs à venir, en direct et terminés, esthétique et simplicité pour retrouver les stats »). Thème clair ou sombre (le même réglage que le site). Barre du bas : Matchs, Joueurs, Classement, Bilan, Tennis. Matchs : Aujourd'hui / À venir / En direct / Terminés avec leur nombre, recherche par équipe ou joueur, EuroLeague ou EuroCup ; un match terminé montre le % d'avant-match (recalculé avec les seules données d'avant) et si l'algo a vu juste. Un match : onglet Joueurs (une statistique à la fois : points, rebonds, passes, 3 pts, évaluation…, valeur attendue et bande « 8 fois sur 10 », et la valeur réelle une fois le match joué) et onglet Équipes (bilan, points marqués et encaissés, classement). Un joueur : la valeur attendue, « En clair » (forme, domicile et extérieur, contre cet adversaire), sa forme sur 10 matchs, ses face-à-face, toutes ses statistiques et ses matchs de la saison. Classements des phases de groupes et bilan de la saison.",
    "garde_fou": "Privé : rien de public, rien dans le dépôt."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 758,
+   "quoi": "BASKET : « DEMANDE À L'ALGO » (paquet 758, privé ; Lucas : « il faut que l'on ajoute une demande à l'algo en reprenant toutes les statistiques possibles et imaginables »). Étude basket/etude_questions.py, règle écrite avant calcul, jugée une seule fois sur 2021-22 → 2025-26 : une probabilité « au moins N » n'est affichée que si elle est calibrée (quand l'algo dit 30 %, ça arrive environ 3 fois sur 10 ; écart ≤ 3 points dans chaque tranche de 10 % d'au moins 200 questions). Joueurs calibrés (10 statistiques) : points, rebonds, rebonds défensifs, passes, tirs à 2 réussis et tentés, tirs à 3 tentés, fautes, fautes provoquées, évaluation. Non calibrés (8) : minutes, tirs à 3 réussis, lancers francs, rebonds offensifs, contres, pertes, interceptions → l'algo donne la valeur attendue et sa fourchette 8 fois sur 10 (couverture vérifiée pour les 18). Équipes : aucun « au moins N » calibré (écart, total, points d'une équipe ; prolongation annoncée 2,8 % pour 4,7 % réels) → seulement « qui gagne ? » et le score attendu. Page /basket : bouton central 💬 Demande (choix du match, du joueur, de la statistique et de N, questions rapides) et onglet Demande dans chaque match à venir ; le bilan passe sous Classement. Aucune cote. Tests : test_basket_questions_758.",
+   "garde_fou": "Privé (administrateur seul). Aucune cote. Seules les probabilités calibrées sont affichées ; « s'il joue » tant que les compositions ne sont pas connues."
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "outil",
+   "paquet": 759,
+   "quoi": "BASKET : SONDE DES COMPOSITIONS, DEUXIÈME VERSION (paquet 759). Résultat du 08/12 : (a) le site de l'EuroLeague refuse la lecture (429) ; (b) l'API officielle ne donne rien d'un match avant son début (en-tête et feuille vides), seulement après ; (c) BasketAPI : « matchs du jour » répond vide (204) cinq jours de suite, même un dimanche chargé. La sonde passe maintenant aussi par les compétitions (saisons EuroLeague puis EuroCup → prochains et derniers matchs → compositions et absents), s'arrête après deux jours vides et reste sous 14 requêtes. Aucune cote, rien d'écrit dans le dépôt.",
+   "garde_fou": "Privé. Échantillon en artefact seulement."
   }
  ]
 }
