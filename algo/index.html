@@ -958,6 +958,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
         <a id="b-gc" href="/grand-chelem/open-australie-2027" data-t="gc_btn" hidden>🏆 Open d'Australie</a>   <!-- 560 : Open d'Australie 2027 -->
         <a href="/tennis-de-table" data-t="tt_btn">🏓 Tennis de table</a>
         <a href="/badminton" data-t="bad_btn">🏸 Badminton</a>   <!-- 528 -->
+        <a href="/basket" id="mn-basket" hidden>🏀 Basket (privé)</a>   <!-- 754 : administrateur seul, jusqu'au lancement -->
         <a href="/top" data-t="mn_tops">🏆 Les tops de la saison</a>   <!-- 657 : les tops de la saison -->
         <a href="/joueurs-algo" data-t="mn_algo_joueurs">🔮 Les joueurs et l’algo</a>   <!-- 679 -->
         <button type="button" class="mn-regl" id="mn-regl" data-t="mn_regl">⚙️ Réglages</button>   <!-- 657 : les réglages passent dans le menu sur téléphone -->
@@ -11715,6 +11716,7 @@ function brancherCompte(){
     COMPTES_DISPO = true; majEtoiles();                                     // 476 : favoris
     if (D) { rendMdj(); rendListe(); }
     if (o.admin) { chargerInterne(); lienAdmin(); }
+    if (o.admin) { const bk = document.getElementById('mn-basket'); if (bk) bk.hidden = false; }   // 754 : basket privé (administrateur seul)
     // 509 : la page du tennis de table renvoie ici pour créer un compte ou se connecter (?compte=inscription|connexion)
     if (!Q.get('suivre') && ['inscription', 'connexion'].includes(Q.get('compte'))) ouvrirCompte(COMPTE ? 'moi' : Q.get('compte'));
     if (Q.get('paiement')) retourPaiement();                          // 554 : retour de la page de paiement Stripe
