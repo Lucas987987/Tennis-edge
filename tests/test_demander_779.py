@@ -16,3 +16,11 @@ def test_tennis_bouton_demander():
 def test_puces_choisies():
     assert "c.classList.toggle('on', c === b); c.setAttribute('aria-pressed', String(c === b));" in I and '.panel.qa .qa-s.on{' in I
     assert "class=\"puce${E.ds === k2 && E.dn === n ? ' choisie' : ''}\"" in B and '.puce.choisie{' in B
+
+
+def test_video_basket_781():
+    assert "const VIDEO_BASKET = { fr: 'LUe0tKOG7l8', en: 'uPZxRGn71lI' };" in B
+    assert 'https://www.youtube-nocookie.com/embed/${id}' in B and "${carteTuto()}" in B
+    assert "querySelector('input:focus,select:focus,.tuto-cadre')" in B          # le direct ne relance pas la vidéo
+    w = (R / 'workers/algo/worker.js').read_text(encoding='utf-8')
+    assert 'https://www.youtube-nocookie.com' in w                                # le lecteur est permis par la page
