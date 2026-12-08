@@ -1,0 +1,48 @@
+name: Basket - post du matin (paquet 765)
+
+# 08/12/2026 — paquet 765 (Lucas : « publier les 2 matchs offerts chaque matin sur X et Telegram, comme au tennis »).
+# Comme le post X du tennis (post_x_tennis.yml) : chaque matin, après 8 h (Paris), deux brouillons prêts à copier
+# (le post X en 280 caractères, le post plus complet pour le canal Telegram) arrivent sur le Telegram PRIVÉ, une seule
+# fois par jour (état au coffre R2 : prive/basket/post_matin.json). Rien n'est publié tout seul. Le journal ne montre
+# ni le texte ni aucun secret. Lit site/algo/basket.json au coffre (basket_quotidien.yml, passage de 6 h 23 UTC) :
+# tant que ce passage n'est pas arrivé, le post attend le passage suivant (d'où plusieurs heures de cron).
+on:
+  schedule:
+    - cron: '5 7-10 * * *'   # 8 h 05 à Paris en hiver (9 h 05 en été), puis trois rattrapages ; une seule fois par jour
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: basket-post-matin
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /basket/post_offerts.py
+            /scripts/r2_io.py
+            /simulateur/telegram_envoi.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Brouillons du matin (Telegram privé)
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python basket/post_offerts.py

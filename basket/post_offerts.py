@@ -1,0 +1,341 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+basket/post_offerts.py — LE POST DU MATIN, BASKET (08/12/2026, paquet 765, Lucas : « publier les 2 matchs offerts chaque
+matin sur X et Telegram, comme au tennis »).
+
+Comme au tennis (scripts/post_x_tennis.py, tennis_de_table/pronostics_tt.py « post du jour ») : chaque matin, après 8 h
+(Paris), deux brouillons prêts à copier-coller arrivent sur le Telegram PRIVÉ de Lucas (TELEGRAM_TOKEN, TELEGRAM_CHAT_ID,
+envoi par simulateur/telegram_envoi.py) — rien n'est publié tout seul :
+  1. le post X (280 caractères au plus ; un lien compte 23, un émoji 2, comme scripts/carte_bilan_x.py) ;
+  2. le post plus complet pour le canal Telegram.
+Contenu : les matchs offerts du jour (heure de Paris, équipes, le favori de l'algo et son %, le score attendu, le joueur
+le plus attendu aux points — « s'il joue », les compositions ne sont pas connues avant le match), puis, s'il y a eu des
+matchs la veille, le bilan de la veille sur les % PUBLIÉS avant chaque match (p_publie, figé par basket/previsions.py),
+et l'adresse de la page. Sans match offert aujourd'hui : le bilan de la veille seul s'il existe, sinon pas de post.
+
+Source : site/algo/basket.json au coffre R2 (écrit par basket/previsions.py, 4 passages par jour). Le post attend le
+passage du matin (genere_le du jour, heure de Paris) : sinon « attente », et le passage suivant du workflow réessaie.
+État (une fois par jour, par brouillon) : prive/basket/post_matin.json dans R2. Sans coffre : rien n'est envoyé.
+Jamais de conseil, jamais de prix : un garde-fou (MOTS_INTERDITS) refuse d'envoyer un texte qui en parlerait.
+Le journal (public) n'affiche que ce qui a été fait, jamais le texte ni un secret.
+
+Usage : python basket/post_offerts.py              (envoi, une fois par jour)
+        python basket/post_offerts.py --essai [basket.json local]   (affiche les deux textes, n'envoie rien, ne note rien)
+"""
+import datetime as dt
+import json
+import os
+import re
+import sys
+from zoneinfo import ZoneInfo
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+PARIS = ZoneInfo('Europe/Paris')
+SITE = 'https://gamesetalgo.com'
+PAGE = SITE + '/basket'
+CLE_DOC = 'site/algo/basket.json'              # le fichier complet : les matchs offerts y portent « offert »
+CLE_ETAT = 'prive/basket/post_matin.json'      # {'jour', 'x', 'telegram', 'le'} — comme prive/tennis/post_x.json
+HEURE_POST = 8                                 # heure de Paris à partir de laquelle le post part
+LIMITE_X = 280
+COMPS = {'E': 'EuroLeague', 'U': 'EuroCup'}
+URL = re.compile(r'https?://\S+')
+# Mots qui n'ont rien à faire dans un texte public du basket (aucun prix, aucun conseil). Mots entiers : « Paris »
+# (Paris Basketball, heure de Paris) n'est pas « pari ».
+MOTS_INTERDITS = ('cote', 'cotes', 'pari', 'parier', 'pariez', 'marché', 'marchés', 'marche', 'pinnacle', 'value', 'mise',
+                  'mises', 'miser', 'misez', 'bookmaker', 'bookmakers')
+_INTERDIT = re.compile(r'(?<![\wÀ-ÿ])(' + '|'.join(MOTS_INTERDITS) + r')(?![\wÀ-ÿ])', re.I)
+
+
+# ------------------------------------------------------------------------------------------------- petits outils
+def longueur_x(texte):
+    """Longueur comptée par X : un lien vaut 23, un émoji 2 (même calcul que scripts/carte_bilan_x.py)."""
+    t = URL.sub('x' * 23, texte)
+    return len(t) + sum(1 for ch in t if ord(ch) >= 0x1F000)
+
+
+def mots_interdits(texte):
+    """Les mots interdits trouvés dans le texte (liste vide : le texte peut partir)."""
+    return sorted({m.group(1).lower() for m in _INTERDIT.finditer(texte or '')})
+
+
+def titre(s):
+    """« REAL MADRID » → « Real Madrid » (même règle que la page : algo/basket.html, fonction titre)."""
+    return re.sub(r"(^|[\s\-'’.])\S", lambda m: m.group(0).upper(), str(s or '').strip().lower())
+
+
+def nom_joueur(n, court=False):
+    """« NUNN, KENDRICK » → « Kendrick Nunn » (court, pour X : « Nunn »), comme nomJ de la page."""
+    p = [x.strip() for x in str(n or '').split(',')]
+    if len(p) > 1 and p[0] and p[1]:
+        return titre(p[0]) if court else titre(p[1]) + ' ' + titre(p[0])
+    return titre(p[0])
+
+
+def fr(x):
+    """17.4 → « 17,4 » ; 17.0 → « 17 »."""
+    return f'{float(x):.1f}'.replace('.0', '').replace('.', ',')
+
+
+def pc(p):
+    return f'{int(round(round(float(p), 6)))} %'
+
+
+def debut(m):
+    try:
+        d = dt.datetime.fromisoformat(str(m.get('debut')).replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return (d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)).astimezone(PARIS)
+
+
+def heure_fr(d):
+    return f'{d.hour} h {d.minute:02d}'
+
+
+def nombre(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+# ------------------------------------------------------------------------------------------------- ce qu'on publie
+def offerts_du_jour(doc, jour):
+    """Les matchs offerts qui se jouent aujourd'hui (heure de Paris), pas encore terminés, dans l'ordre des horaires.
+    (« offert » reste posé 3 jours sur les matchs des jours passés, et peut désigner un jour à venir : on filtre.)"""
+    L = []
+    for m in doc.get('matchs') or []:
+        d = debut(m)
+        if m.get('offert') and m.get('statut') == 'a_venir' and nombre(m.get('p_dom')) and d and d.date().isoformat() == jour:
+            L.append((d, str(m.get('id')), m))
+    return [m for _, _, m in sorted(L, key=lambda x: x[:2])]
+
+
+def favori(m):
+    """(nom du favori de l'algo, son % de victoire)."""
+    p = float(m['p_dom'])
+    return (titre(m['dom']['nom']), p) if p >= 50 else (titre(m['ext']['nom']), 100 - p)
+
+
+def score_attendu(m):
+    if nombre(m.get('score_dom')) and nombre(m.get('score_ext')):
+        return f"{int(round(m['score_dom']))}-{int(round(m['score_ext']))}"
+    return None
+
+
+def plus_attendu(m):
+    """Le joueur le plus attendu aux points du match, les deux équipes confondues : (nom brut, équipe, points) ou None."""
+    mieux = None
+    for cote in ('dom', 'ext'):
+        for j in (m.get('joueurs') or {}).get(cote) or []:
+            s = (j.get('s') or {}).get('points')
+            if isinstance(s, (list, tuple)) and s and nombre(s[0]) and j.get('nom') and (mieux is None or s[0] > mieux[2]):
+                mieux = (j['nom'], titre(m[cote]['nom']), float(s[0]))
+    return mieux
+
+
+def bilan_veille(doc, hier):
+    """{'n', 'ok'} des matchs joués la veille (heure de Paris), jugés sur le % PUBLIÉ avant le match ; None sans match."""
+    n = ok = 0
+    for m in doc.get('matchs') or []:
+        d = debut(m)
+        if (m.get('statut') != 'termine' or not d or d.date().isoformat() != hier or not nombre(m.get('p_publie'))
+                or not nombre(m.get('pd')) or not nombre(m.get('pe')) or m['pd'] == m['pe']):
+            continue
+        n += 1
+        ok += int((m['p_publie'] >= 50) == (m['pd'] > m['pe']))
+    return {'n': n, 'ok': ok} if n else None
+
+
+def bilan_lancement(doc):
+    """{'n', 'ok', 'depuis'} depuis le lancement (bilan_direct de previsions.py : % publiés seulement) ; None sans match."""
+    B = doc.get('bilan_direct') or {}
+    n = sum(b.get('n', 0) for b in B.values() if isinstance(b, dict))
+    ok = sum(b.get('ok', 0) for b in B.values() if isinstance(b, dict))
+    return {'n': n, 'ok': ok, 'depuis': str(B.get('depuis') or '')} if n else None
+
+
+def _phrase_bilan(b):
+    if b['n'] == 1:
+        return "Hier : 1 match, vainqueur " + ('trouvé.' if b['ok'] else 'manqué.')
+    return f"Hier : {b['ok']} vainqueur{'s' if b['ok'] > 1 else ''} trouvé{'s' if b['ok'] > 1 else ''} sur {b['n']} matchs."
+
+
+def _tete(n):
+    return '🏀 Basket · ' + ('le match offert du jour' if n == 1 else f'les {n} matchs offerts du jour')
+
+
+def post_x(doc, jour, hier):
+    """Le post X (≤ 280), ou None (ni match offert aujourd'hui, ni bilan de la veille). Trop long : le joueur part
+    d'abord, puis le bilan, puis le score attendu — les matchs, les % et le lien restent."""
+    O, b = offerts_du_jour(doc, jour), bilan_veille(doc, hier)
+    if not O and not b:
+        return None
+    if not O:
+        return '\n'.join(["🏀 Basket · le bilan d'hier", '', _phrase_bilan(b),
+                          'Chaque % est publié avant le match, erreurs comprises :', PAGE])
+
+    def texte(joueurs, bilan, score):
+        L = [_tete(len(O)).replace('Basket · l', 'L')]          # « 🏀 Les 2 matchs offerts du jour » : chaque caractère compte
+        for m in O:
+            p = float(m['p_dom'])
+            L += ['', f"{heure_fr(debut(m))} · {titre(m['dom']['nom'])} {pc(p)} – {pc(100 - p)} {titre(m['ext']['nom'])}"]
+            sc, j = score_attendu(m) if score else None, plus_attendu(m) if joueurs else None
+            bas = ([f'{sc} attendu'] if sc else []) + ([f'{nom_joueur(j[0], court=True)} {fr(j[2])} pts'] if j else [])
+            if bas:
+                L.append(' · '.join(bas))
+        L += [''] + ([_phrase_bilan(b).replace(' matchs.', '.')] if bilan and b else []) + [PAGE]
+        return '\n'.join(L)
+
+    for essai in ((True, True, True), (False, True, True), (False, False, True), (False, False, False)):
+        t = texte(*essai)
+        if longueur_x(t) <= LIMITE_X:
+            return t
+    return None
+
+
+def post_telegram(doc, jour, hier):
+    """Le post complet pour le canal Telegram, ou None (ni match offert aujourd'hui, ni bilan de la veille)."""
+    O, b = offerts_du_jour(doc, jour), bilan_veille(doc, hier)
+    if not O and not b:
+        return None
+    L = [_tete(len(O)) if O else "🏀 Basket · le bilan d'hier"]
+    for m in O:
+        fav, pf = favori(m)
+        sc, j = score_attendu(m), plus_attendu(m)
+        L += ['', f"{COMPS.get(m.get('comp'), 'Basket')} · {heure_fr(debut(m))}",
+              f"{titre(m['dom']['nom'])} – {titre(m['ext']['nom'])}",
+              f"L'algo : {fav} à {pc(pf)}" + (f' · score attendu {sc}' if sc else '')]
+        if j:
+            L.append(f"Le plus attendu aux points : {nom_joueur(j[0])} ({j[1]}), {fr(j[2])} points s'il joue")
+    if b:
+        L += ['', _phrase_bilan(b)[:-1] + ' (sur les % publiés avant chaque match).']
+        c = bilan_lancement(doc)
+        if c and c['n'] > b['n']:
+            try:
+                depuis = ' (' + dt.date.fromisoformat(c['depuis'][:10]).strftime('%d/%m') + ')'
+            except ValueError:
+                depuis = ''
+            L.append(f"Depuis le lancement{depuis} : {c['ok']} sur {c['n']}.")
+    L += ['', "Toutes les prévisions, matchs et joueurs, erreurs comprises :", PAGE]
+    return '\n'.join(L)
+
+
+# ------------------------------------------------------------------------------------------------- envoi
+def envoyer_telegram(texte):
+    """Au Telegram PRIVÉ, par l'envoi commun du dépôt (simulateur/telegram_envoi.py : un échec n'affiche que le code HTTP)."""
+    if not (os.environ.get('TELEGRAM_TOKEN') and os.environ.get('TELEGRAM_CHAT_ID')):
+        return False
+    sys.path.insert(0, os.path.join(ICI, '..', 'simulateur'))
+    import telegram_envoi
+    return telegram_envoi.envoyer(texte) > 0
+
+
+def passage(cf, maintenant=None, envoyer=envoyer_telegram, journal=print):
+    """Un passage du workflow : 'tot', 'deja', 'attente', 'rien', 'interdit', 'echec' ou 'envoye'."""
+    maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
+    local = maintenant.astimezone(PARIS)
+    jour, hier = local.date().isoformat(), (local.date() - dt.timedelta(days=1)).isoformat()
+    if local.hour < HEURE_POST:
+        journal(f'post basket : avant {HEURE_POST} h, rien à faire')
+        return 'tot'
+    try:
+        etat = json.loads(cf.get(CLE_ETAT) or b'{}')
+    except (ValueError, TypeError):
+        etat = {}
+    if not isinstance(etat, dict) or etat.get('jour') != jour:
+        etat = {'jour': jour}
+    if etat.get('x') and etat.get('telegram'):
+        journal("post basket : déjà envoyé aujourd'hui")
+        return 'deja'
+    try:
+        doc = json.loads(cf.get(CLE_DOC) or b'{}')
+    except (ValueError, TypeError):
+        doc = {}
+    try:
+        g = dt.datetime.fromisoformat(str(doc.get('genere_le')).replace('Z', '+00:00'))
+        frais = (g if g.tzinfo else g.replace(tzinfo=dt.timezone.utc)).astimezone(PARIS).date().isoformat() == jour
+    except ValueError:
+        frais = False
+    if not frais:
+        journal("post basket : le passage du matin du basket n'est pas encore arrivé au coffre, on attend")
+        return 'attente'
+    textes = {'x': post_x(doc, jour, hier), 'telegram': post_telegram(doc, jour, hier)}
+    if not textes['telegram']:
+        journal("post basket : ni match offert aujourd'hui, ni match hier — pas de post")
+        return 'rien'
+    for k, t in textes.items():
+        if t and mots_interdits(t):                           # garde-fou : jamais de prix ni de conseil dans un texte public
+            journal(f'::warning::post basket : brouillon {k} retenu (mot interdit dans le texte)')
+            return 'interdit'
+    titres = {'x': '📝 Brouillon pour X (basket) — à copier-coller',
+              'telegram': '📝 Brouillon pour le canal Telegram (basket) — à copier-coller'}
+    partis = []
+    for k in ('x', 'telegram'):
+        if etat.get(k):
+            continue
+        if not textes[k]:                                     # post X impossible à tenir en 280 : le Telegram part quand même
+            journal('::warning::post basket : post X trop long, non envoyé')
+            etat[k] = True
+            continue
+        if envoyer(titres[k] + '\n\n' + textes[k]):
+            etat[k] = True
+            partis.append(k)
+    if partis or (etat.get('x') and etat.get('telegram')):
+        etat['le'] = maintenant.isoformat()
+        cf.put(CLE_ETAT, json.dumps(etat).encode())
+    if not partis:
+        journal('::warning::post basket : envoi Telegram impossible')
+        return 'echec'
+    journal(f"post basket : {', '.join(partis)} envoyé au Telegram privé")
+    return 'envoye'
+
+
+def essai(doc, maintenant=None, sortie=print):
+    """--essai : affiche les deux textes du jour, sans rien envoyer ni noter."""
+    local = (maintenant or dt.datetime.now(dt.timezone.utc)).astimezone(PARIS)
+    jour, hier = local.date().isoformat(), (local.date() - dt.timedelta(days=1)).isoformat()
+    x, t = post_x(doc, jour, hier), post_telegram(doc, jour, hier)
+    if not t:
+        sortie(f"post basket (essai, {jour}) : ni match offert aujourd'hui, ni match hier — pas de post")
+        return 0
+    sortie(f'--- X ({longueur_x(x)} / {LIMITE_X}) ---\n{x}' if x else '--- X : trop long, pas de post X ---')
+    sortie(f'\n--- Telegram ---\n{t}')
+    mauvais = mots_interdits((x or '') + '\n' + t)
+    if mauvais:
+        sortie('\n::warning::mots interdits : ' + ', '.join(mauvais))
+        return 1
+    return 0
+
+
+def _coffre():
+    sys.path.insert(0, os.path.join(ICI, '..', 'scripts'))
+    try:
+        import r2_io
+        return r2_io.client(quiet=True)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def main(argv):
+    args = argv[1:]
+    if '--essai' in args:
+        fichiers = [a for a in args if not a.startswith('--')]
+        if fichiers:
+            with open(fichiers[0], encoding='utf-8') as f:
+                doc = json.load(f)
+        else:
+            cf = _coffre()
+            if cf is None:
+                print('post basket (essai) : coffre R2 indisponible — donner un basket.json local')
+                return 0
+            doc = json.loads(cf.get(CLE_DOC) or b'{}')
+        return essai(doc)
+    cf = _coffre()
+    if cf is None:                                            # sans mémoire du jour, on enverrait à chaque passage
+        print('::warning::post basket : coffre R2 indisponible, rien envoyé')
+        return 0
+    passage(cf)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))

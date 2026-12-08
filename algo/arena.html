@@ -90,7 +90,7 @@ footer{color:var(--dim);font-size:.8rem;margin-top:28px}a{color:var(--lien)}
 <script>
 (function(){
 var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo contre toi',
-  bulles:{attend:"Je t'attends. Montre-moi ce que tu vaux.",mene:function(t,a){return 'Je mène ce mois : '+a+' contre '+t+' pour toi. À toi de jouer.';},egal:function(t,a){return 'Égalité ce mois : '+a+' pour moi, '+t+' pour toi. Le prochain nous départagera.';},battu:function(t,a){return 'Tu me bats ce mois : '+t+' contre '+a+'… pour l\'instant.';}},intro:"Chaque jour, choisis le vainqueur de 5 matchs (tennis, et ping-pong ou badminton les jours creux). L'algo joue aussi. Bats-le sur le mois et gagne une semaine d'accès Plus. Gratuit, sans mise.",
+  bulles:{attend:"Je t'attends. Montre-moi ce que tu vaux.",mene:function(t,a){return 'Je mène ce mois : '+a+' contre '+t+' pour toi. À toi de jouer.';},egal:function(t,a){return 'Égalité ce mois : '+a+' pour moi, '+t+' pour toi. Le prochain nous départagera.';},battu:function(t,a){return 'Tu me bats ce mois : '+t+' contre '+a+'… pour l\'instant.';}},intro:"Chaque jour, choisis le vainqueur de 5 matchs (tennis, basket les soirs d'EuroLeague et d'EuroCup, ping-pong ou badminton les jours creux). L'algo joue aussi. Bats-le sur le mois et gagne une semaine d'accès Plus. Gratuit, sans mise.",
   jour:function(d){return 'Les 5 matchs du jour'+(d?' · '+d:'');},classement:function(m){return 'Classement de '+m;},recents:'Derniers résultats',regl:'Règlement',
   site:'Les pronostics du jour',mentions:'Mentions légales',
   compte:"Pour jouer, il faut un compte gratuit (une adresse e-mail suffit).",creer:'Créer mon compte gratuit',cx:'Se connecter',
@@ -98,7 +98,7 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   score:function(s){return s.n?'Ce mois : '+s.bons+' bon'+(s.bons>1?'s':'')+' choix sur '+s.n+' · l’algo : '+s.algo+' sur ces mêmes matchs':'Ce mois : pas encore de choix jugé.';},
   rang:function(r){return 'Ton rang : '+r;},manque:function(k,s){return 'Encore '+k+' choix jugé'+(k>1?'s':'')+' pour entrer au classement ('+s+').';},
   vide:"Pas de défi pour le moment : les matchs du jour arrivent le matin. Reviens un peu plus tard !",
-  voir:'Voir le match →',verrou:'🔒 Commencé : choix verrouillés',choisis:'Touche le joueur qui va gagner.',enreg:'✓ Choix enregistré',
+  voir:'Voir le match →',verrou:'🔒 Commencé : choix verrouillés',choisis:'Touche le vainqueur de chaque match.',enreg:'✓ Choix enregistré',
   algoP:function(n,p){return "L'algo : "+n+' à '+p+' %';},gagne:function(n,s){return 'Vainqueur : '+n+(s?' ('+s+')':'');},
   toi:'Toi',algo:'Algo',bon:'✅',mauvais:'❌',annule:'Abandon ou forfait : ne compte pour personne.',pasChoisi:'pas de choix',
   ia_titre:'🤖 L’avis des IA qui lisent l’actu',ia_note:'Deux IA (Claude Haiku et Claude Sonnet) lisent l’actualité des joueurs avant le match : des faits seulement, jamais l’avis d’autres pronostiqueurs. Classées comme les joueurs, hors lot.',
@@ -138,7 +138,7 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   pied:"Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Pour être aidé : 09 74 75 13 13 (appel non surtaxé).",
   reglement:["Organisateur : Game Set Algo, l'éditeur indiqué dans les mentions légales du site.",
    "Participation gratuite et sans obligation d'achat, réservée aux personnes majeures, avec un compte confirmé. Un seul compte par personne.",
-   "Chaque jour, 5 matchs ATP, WTA ou Challenger sont choisis par une règle fixe : les plus belles affiches (somme des Elo des deux joueurs), sans les matchs ITF ni le match offert du jour. S'il en manque (trêve, jours creux), la liste est complétée par les plus belles affiches du tennis de table et du badminton du jour, à tour de rôle, sans leurs matchs offerts. Un match choisi le reste toute la journée. La confiance de l'algo n'entre jamais dans ce choix.",
+   "Chaque jour, 5 matchs sont choisis par une règle fixe. Tennis (ATP, WTA ou Challenger) : les plus belles affiches (somme des Elo des deux joueurs), sans les matchs ITF ni le match offert du jour. Les soirs d'EuroLeague ou d'EuroCup, jusqu'à 2 des 5 matchs sont des matchs de basket : l'EuroLeague d'abord, puis les plus belles affiches (somme des pourcentages de victoires des deux équipes cette saison), sans les matchs offerts du basket ; le vainqueur est celui du score final, prolongations comprises. S'il en manque (trêve, jours creux), la liste est complétée par les plus belles affiches du tennis de table et du badminton du jour, à tour de rôle, sans leurs matchs offerts. Un match choisi le reste toute la journée. La confiance de l'algo n'entre jamais dans ce choix.",
    "Le joueur choisit le vainqueur de chaque match. Il peut changer d'avis jusqu'au début du match ; ensuite le choix est verrouillé (heure du serveur). Un abandon ou un forfait ne compte pour personne.",
    "L'algo joue les mêmes matchs : son choix est son pronostic figé au début du match, celui du bilan public.",
    "Classement du mois (heure de Paris), réservé aux joueurs d'au moins 30 choix jugés dans le mois : d'abord le % de bons choix, puis le nombre de bons choix, puis le nombre de choix.",
@@ -148,7 +148,7 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
    "Ce jeu n'est pas un pari : il n'y a aucune mise et aucun gain d'argent.",
    "L'organisateur peut faire évoluer ou arrêter le jeu ; la version en vigueur est celle affichée ici. Version du 04/12/2026."]},
  en:{retour:'← Predictions',titre:'Arena · Beat the algo',kicker:'Algo vs you',
-  bulles:{attend:"I'm waiting. Show me what you've got.",mene:function(t,a){return "I'm ahead this month: "+a+' against your '+t+'. Your move.';},egal:function(t,a){return "It's a tie this month: "+a+' for me, '+t+' for you. The next one decides.';},battu:function(t,a){return "You're beating me this month: "+t+' against '+a+'… for now.';}},intro:'Every day, pick the winner of 5 matches (tennis, plus table tennis or badminton on quiet days). The algo plays too. Beat it over the month and win a week of Plus access. Free, no stake.',
+  bulles:{attend:"I'm waiting. Show me what you've got.",mene:function(t,a){return "I'm ahead this month: "+a+' against your '+t+'. Your move.';},egal:function(t,a){return "It's a tie this month: "+a+' for me, '+t+' for you. The next one decides.';},battu:function(t,a){return "You're beating me this month: "+t+' against '+a+'… for now.';}},intro:'Every day, pick the winner of 5 matches (tennis, basketball on EuroLeague and EuroCup nights, table tennis or badminton on quiet days). The algo plays too. Beat it over the month and win a week of Plus access. Free, no stake.',
   jour:function(d){return "Today's 5 matches"+(d?' · '+d:'');},classement:function(m){return 'Ranking for '+m;},recents:'Latest results',regl:'Rules',
   site:"Today's predictions",mentions:'Legal notice',
   compte:'To play, you need a free account (an email address is enough).',creer:'Create my free account',cx:'Sign in',
@@ -156,7 +156,7 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   score:function(s){return s.n?'This month: '+s.bons+' right out of '+s.n+' · the algo: '+s.algo+' on the same matches':'This month: no judged pick yet.';},
   rang:function(r){return 'Your rank: '+r;},manque:function(k,s){return k+' more judged pick'+(k>1?'s':'')+' to enter the ranking ('+s+').';},
   vide:"No challenge right now: today's matches arrive in the morning. Come back a bit later!",
-  voir:'See the match →',verrou:'🔒 Started: picks locked',choisis:'Tap the player who will win.',enreg:'✓ Pick saved',
+  voir:'See the match →',verrou:'🔒 Started: picks locked',choisis:'Tap the winner of each match.',enreg:'✓ Pick saved',
   algoP:function(n,p){return 'The algo: '+n+' at '+p+'%';},gagne:function(n,s){return 'Winner: '+n+(s?' ('+s+')':'');},
   toi:'You',algo:'Algo',bon:'✅',mauvais:'❌',annule:'Retirement or walkover: counts for no one.',pasChoisi:'no pick',
   ia_titre:'🤖 What the news-reading AIs said',ia_note:'Two AIs (Claude Haiku and Claude Sonnet) read the players’ news before the match: facts only, never other tipsters’ views. Ranked like players, no prize.',
@@ -196,7 +196,7 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   pied:'This site gives no betting advice. Sports betting is forbidden to minors. For help in France: 09 74 75 13 13 (standard rate).',
   reglement:['Organiser: Game Set Algo, the publisher named in the site’s legal notice.',
    'Free entry, no purchase necessary, for adults with a confirmed account. One account per person.',
-   'Every day, 5 ATP, WTA or Challenger matches are chosen by a fixed rule: the biggest matchups (sum of both players’ Elo), excluding ITF matches and the free match of the day. If there are not enough (off-season, quiet days), the list is completed with the day’s biggest table tennis and badminton matchups, taking turns, excluding their free matches. A chosen match stays all day. The algo’s confidence never plays a part in this choice.',
+   'Every day, 5 matches are chosen by a fixed rule. Tennis (ATP, WTA or Challenger): the biggest matchups (sum of both players’ Elo), excluding ITF matches and the free match of the day. On EuroLeague or EuroCup nights, up to 2 of the 5 matches are basketball games: EuroLeague first, then the biggest matchups (sum of both teams’ win percentages this season), excluding basketball’s free matches; the winner is the team ahead in the final score, overtime included. If there are not enough (off-season, quiet days), the list is completed with the day’s biggest table tennis and badminton matchups, taking turns, excluding their free matches. A chosen match stays all day. The algo’s confidence never plays a part in this choice.',
    'The player picks the winner of each match and can change their mind until the match starts; the pick is then locked (server time). A retirement or walkover counts for no one.',
    'The algo plays the same matches: its pick is its prediction frozen at the start of the match, the one in the public record.',
    'Monthly ranking (Paris time), for players with at least 30 judged picks in the month: first the % of right picks, then the number of right picks, then the number of picks.',
@@ -253,6 +253,7 @@ function fouleTxt(m,fini){var L=T[lang],F=m.foule;if(!F||!F.n)return '';var ph=M
 // 572 : tennis — la page du match montre le calcul de l'algo aux abonnés Plus ; ping-pong et badminton — tant que le
 // match n'est pas jugé, la carte du match sur la page du sport (le % y est pour les abonnés), ensuite sa page de résultat.
 function urlMatch(m){var u=String(m.uid),en=lang==='en'?'/en':'';
+  if(m.sport==='basket')return '/basket';   // 767 : la page du basket (pas de page par match) ; le % y est pour les abonnés
   if(m.sport==='tt'||m.sport==='bad'){var pg=m.sport==='tt'?'/tennis-de-table':'/badminton',id=encodeURIComponent(u.split(':')[1]||'');
     return (m.gagnant||m.annule)?en+pg+'/match/'+id:pg+(lang==='en'?'?lang=en':'')+'#match='+id;}
   return en+'/match/'+encodeURIComponent(u);}
@@ -270,7 +271,7 @@ function ligne(m){var L=T[lang],h=m.home,a=m.away,joue=!!E.moi&&E.moi.verifie,bl
     res='<p class="res">'+esc(L.gagne(w,m.score))+(m.provisoire?' <small class="note">· '+esc(L.provisoire)+'</small>':'')+'<br>'+esc(L.toi)+' : '+(m.choix?(m.choix===m.gagnant?L.bon:L.mauvais):esc(L.pasChoisi))+' · '+esc(L.algo)+' ('+esc(al)+(typeof m.p_home==='number'?', '+pc(m.algo==='home'?m.p_home:1-m.p_home)+(lang==='fr'?' %':'%'):'')+') : '+(m.algo===m.gagnant?L.bon:L.mauvais)+'</p>';}
   else if(m.commence)res='<p class="res">'+esc(L.verrou)+(typeof m.p_home==='number'?' · '+esc(L.algoP(m.p_home>=.5?h:a,pc(m.p_home>=.5?m.p_home:1-m.p_home))):'')+'</p>';
   else if(MSG[m.uid])res='<p class="res ok">'+esc(MSG[m.uid])+'</p>';
-  var ico=(m.concours?'🏆 ':'')+(m.sport==='tt'?'🏓 ':m.sport==='bad'?'🏸 ':'🎾 '),circ=m.sport==='tt'?(lang==='fr'&&m.circuit==='Poland'?'Pologne':m.circuit):m.circuit==='CH'?'Challenger':m.circuit;   // 559
+  var ico=(m.concours?'🏆 ':'')+(m.sport==='tt'?'🏓 ':m.sport==='bad'?'🏸 ':m.sport==='basket'?'🏀 ':'🎾 '),circ=m.sport==='tt'?(lang==='fr'&&m.circuit==='Poland'?'Pologne':m.circuit):m.circuit==='CH'?'Challenger':m.circuit;   // 559 ; 767 : basket 🏀
   return '<div class="m"><div class="t">'+ico+esc(m.tournoi||'')+(circ?' · '+esc(circ):'')+' · '+esc(heure(m.debut))+'</div><div class="duo">'+b('home',h)+b('away',a)+'</div>'+res+fouleTxt(m,!!m.gagnant)+iaTxt(m)+lienMatch(m)+'</div>';}
 function rendJour(){var L=T[lang];$('h-jour').textContent=L.jour(jourTxt(E.jour));
   $('jour').innerHTML=E.matchs.length?(E.moi&&E.moi.verifie&&E.matchs.some(function(m){return !m.commence;})?'<p class="note" style="margin:0 0 4px">'+esc(L.choisis)+'</p>':'')+E.matchs.map(ligne).join(''):'<p class="note" style="margin:0">'+esc(L.vide)+'</p>';}
@@ -302,7 +303,7 @@ function rendHistorique(){var L=T[lang],H=E.historique||[],z=$('historique');$('
       +(pod?'<span class="po">'+esc(L.hist_podium)+pod+'</span>':'')
       +(h.moi&&h.moi.n?'<span class="li"><span class="toi">'+esc(L.hist_toi(h.moi))+'</span></span>':'')+'</div>';}).join('');}
 function rendRecents(){var L=T[lang],R=E.recents||[];$('h-rec').hidden=!R.length;$('recents').hidden=!R.length;
-  $('recents').innerHTML=R.map(function(m){var w=m.gagnant==='home'?m.home:m.away;return '<div class="m"><div class="t">'+(m.sport==='tt'?'🏓 ':m.sport==='bad'?'🏸 ':'🎾 ')+esc(jourTxt(m.jour))+' · '+esc(m.tournoi||'')+'</div><div>'+esc(m.home)+' – '+esc(m.away)+'</div>'
+  $('recents').innerHTML=R.map(function(m){var w=m.gagnant==='home'?m.home:m.away;return '<div class="m"><div class="t">'+(m.sport==='tt'?'🏓 ':m.sport==='bad'?'🏸 ':m.sport==='basket'?'🏀 ':'🎾 ')+esc(jourTxt(m.jour))+' · '+esc(m.tournoi||'')+'</div><div>'+esc(m.home)+' – '+esc(m.away)+'</div>'
     +(m.annule?'<p class="res note">'+esc(L.annule)+'</p>':'<p class="res">'+esc(L.gagne(w))+' · '+esc(L.toi)+' : '+(m.choix?(m.choix===m.gagnant?L.bon:L.mauvais):esc(L.pasChoisi))+' · '+esc(L.algo)+' : '+(m.algo===m.gagnant?L.bon:L.mauvais)+'</p>'+fouleTxt(m,true))+'</div>';}).join('');}
 // 561 : la mascotte réagit au score du mois. 575 (Lucas : « il faut que ça soit le résultat global, tous les matchs
 // doivent compter ») : ton taux de réussite sur tous tes matchs jugés du mois contre celui de l'algo sur TOUS les matchs

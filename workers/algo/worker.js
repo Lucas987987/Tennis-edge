@@ -89,6 +89,9 @@ export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
   ['matchs', 'joueurs', 'tournois', 'bilans', 'face-a-face', 'tennis-predictions-today', 'accuracy', 'bilan-saison', 'actus'].map(n => [`${p}/${n}`, `${p.slice(1)}${p ? '/' : ''}${n}.html`]))   // 550 : + face-à-face
   .concat(['', '/en'].flatMap(p => ['tennis-de-table', 'badminton'].flatMap(sp => ['matchs', 'joueurs', 'tournois', 'methode']   // 551 : + méthode
     .map(n => [`${p}/${sp}/${n}`, `${p.slice(1)}${p ? '/' : ''}${sp}/${n}.html`])))));   // 514 ; 521 ; 547 : + anglais, compétitions
+// 08/12/2026 (paquet 766) : basket — une page par match, par équipe et par joueur de la saison (basket/pages_basket.py,
+// envoyées à R2 par le workflow du basket, jamais au dépôt), leurs index et leur plan /sitemap-basket.xml
+export const PAGES_BASKET = /^\/basket\/(?:match\/[eu]20\d\d-\d{1,4}|equipe\/(?:euroleague|eurocup)-[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs)$/;
 // 391 : le script et la feuille de style de la page, sortis à la publication (scripts/decouper_page.py) ; leur nom
 // contient l'empreinte de leur contenu : gardés un an par le navigateur
 export const EMPREINTES = /^\/(app-[0-9a-f]{12}\.js|style-[0-9a-f]{12}\.css)$/;
@@ -210,8 +213,17 @@ export async function redirection(env, chemin, maintenant = Date.now()) {
 }
 export const viderRedirections = () => { REDIR = { t: 0, m: null }; };
 
+// 766 : une page du basket — au coffre R2 seulement (site/algo/basket/…), jamais dans le dépôt : pas de secours GitHub Pages
+export async function pageBasket(req, chemin, env) {
+  const o = PAGES_BASKET.test(chemin) ? await depuisR2(env, 'site/algo' + chemin + '.html') : null;
+  if (!o) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
+  return new Response(req.method === 'HEAD' ? null : o.body, { headers: { ...SECURITE, 'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'public, max-age=300', 'Content-Security-Policy': CSP } });
+}
+
 export async function publique(req, chemin, env) {
   if (chemin in RESERVES || TABLEAU_JSON.test(chemin)) return reserve(req, chemin, env);   // 631 : tous les tableaux simulés
+  if (PAGES_BASKET.test(chemin)) return pageBasket(req, chemin, env);   // 766 : pages Google du basket
   const f = PUBLICS[chemin] || (POLICES.test(chemin) || EMPREINTES.test(chemin) || MASCOTTE.test(chemin) || SCEAUX.test(chemin) ? chemin.slice(1) : null)
     || INDEX_SEO[chemin] || (PAGES_SEO.test(chemin) ? chemin.slice(1) + '.html' : null)
     || (PARTAGE_IMG.test(chemin) ? chemin.slice(1) : null);
@@ -234,6 +246,36 @@ export async function publique(req, chemin, env) {
   const r = await fetch(ORIGINE + f, { cf: { cacheTtl: immuable ? 31536000 : fixe ? 86400 : 60, cacheEverything: true } });
   if (!r.ok) return new Response('Indisponible, réessayer dans un instant.', { status: r.status === 404 ? 404 : 502, headers: SECURITE });
   return new Response(r.body, { headers: h });
+}
+
+// ------------------------------------------------------------------ 764 : basket, scores en direct
+// Lucas (08/12/2026) : « le score en direct pendant les matchs ». Les matchs en cours (début passé depuis moins de 2 h 30)
+// sont lus dans basket_libre.json ; leur en-tête officiel (live.euroleague.net, public, gratuit) est relu au plus toutes
+// les 30 s (cache du réseau Cloudflare, partagé entre tous les visiteurs). Score, quart-temps, temps restant ; rien d'autre.
+export function lireEnTeteBasket(j) {
+  if (!j || typeof j !== 'object') return null;
+  const n = x => (x === '' || x == null || isNaN(Number(x)) ? null : Number(x));
+  const a = n(j.ScoreA), b = n(j.ScoreB);
+  if (a == null || b == null) return null;
+  return { a, b, q: n(j.Quarter), t: typeof j.RemainingPartialTime === 'string' ? j.RemainingPartialTime.slice(0, 8) : null, live: j.Live === true || j.Live === 'true' };
+}
+export async function basketDirect(env, maintenant = Date.now()) {
+  const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'public, max-age=20' };
+  let doc = null;
+  try { const o = await depuisR2(env, 'site/algo/basket_libre.json'); if (o) doc = await new Response(o.body).json(); } catch (e) { doc = null; }
+  const enCours = ((doc && doc.matchs) || []).filter(m => m.statut !== 'termine' && m.debut && maintenant >= Date.parse(m.debut) && maintenant < Date.parse(m.debut) + 2.5 * 3600e3).slice(0, 12);
+  const out = {};
+  await Promise.all(enCours.map(async m => {
+    const x = /^([EU])(\d{4})_(\d+)$/.exec(m.id || '');
+    if (!x) return;
+    try {
+      const r = await fetch(`https://live.euroleague.net/api/Header?gamecode=${x[3]}&seasoncode=${x[1]}${x[2]}`, { cf: { cacheTtl: 30, cacheEverything: true } });
+      if (!r.ok) return;
+      const e = lireEnTeteBasket(JSON.parse((await r.text()) || 'null'));
+      if (e) out[m.id] = e;
+    } catch (e) { /* un match sans en-tête : rien */ }
+  }));
+  return new Response(JSON.stringify({ maj: new Date(maintenant).toISOString(), matchs: out }), { headers: h });
 }
 
 // ------------------------------------------------------------------ 334 : site privé (Lab, tableau)
@@ -266,7 +308,7 @@ function publiqueOuManifeste(req, url, env) {
 export const PAGES_SITEMAP = ['/', '/methode.html', '/apropos.html', '/tennis-de-table', '/badminton'];   // 499 : tennis de table ; 520 : badminton
 export function robotsTxt(officiel) {
   return officiel
-    ? `User-agent: *\nAllow: /\nDisallow: /compte/\nDisallow: /live\nDisallow: /admin\n\nSitemap: ${SITE_OFFICIEL}/sitemap.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-tt.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-bad.xml\n`
+    ? `User-agent: *\nAllow: /\nDisallow: /compte/\nDisallow: /live\nDisallow: /admin\n\nSitemap: ${SITE_OFFICIEL}/sitemap.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-tt.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-bad.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-basket.xml\n`   // 766 : basket
     : 'User-agent: *\nDisallow: /\n';
 }
 export function sitemapXml(jour) {
@@ -989,6 +1031,7 @@ export default {
     if (url.pathname === '/live/points') return livePoints(req, env, url);
     // 444 : clé IndexNow (publique par nature : le protocole demande qu'elle soit lisible sur le site)
     if (url.pathname === '/' + INDEXNOW_CLE + '.txt') return new Response(INDEXNOW_CLE, { headers: { ...SECURITE, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
+    if (url.pathname === '/basket/direct.json') return basketDirect(env);   // 764 : scores du basket en direct
     if (url.pathname === '/live/flux') return flux(req, env);              // 433 : direct poussé (WebSocket)
     if (url.pathname === '/live') return live(req, env);
     if (url.pathname === '/live/termines') return live(req, env, 'termines');
@@ -1021,6 +1064,11 @@ export default {
     if (url.pathname === '/sitemap.xml' && officiel) {   // 418 : le plan complet (pages des matchs et des joueurs) s'il est publié
       const o = await depuisR2(env, 'site/algo/sitemap.xml');
       return new Response(o ? o.body : sitemapXml(new Date().toISOString().slice(0, 10)), { headers: { ...SECURITE, 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+    }
+    if (url.pathname === '/sitemap-basket.xml' && officiel) {   // 766 : le plan des pages du basket (basket/pages_basket.py)
+      const o = await depuisR2(env, 'site/algo/sitemap-basket.xml');
+      if (!o) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
+      return new Response(o.body, { headers: { ...SECURITE, 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
     }
     if ((url.pathname === '/sitemap-tt.xml' || url.pathname === '/sitemap-bad.xml') && officiel) {   // 514 ; 521 : badminton
       const o = await depuisR2(env, 'site/algo' + url.pathname);

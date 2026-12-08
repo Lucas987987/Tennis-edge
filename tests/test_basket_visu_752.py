@@ -46,5 +46,5 @@ def test_refonte_757():
     st = P.stats_ligne(regle, {'temoin': t, 'minutes': 25.0}, [t, t + 2])
     assert st['minutes'] == [25.0, 20.0, 30.0, 1] and st['points'][3] == 0 and st['points'][0] == 1.0
     h = (R / 'algo/basket.html').read_text(encoding='utf-8')
-    for x in ('data-f="${k}"', "['live', '● En direct']", 'class="nav-bas"', 'id="theme"', "localStorage.setItem('te_theme'", 'function vueJoueur()', 'function vueClassement()'):
+    for x in ('data-f="${k}"', "['live', tx('● En direct', '● Live')]", 'class="nav-bas"', 'id="theme"', "localStorage.setItem('te_theme'", 'function vueJoueur()', 'function vueClassement()'):
         assert x in h, x
