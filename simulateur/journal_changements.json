@@ -3179,6 +3179,17 @@
     "basket/pages_basket.py",
     "tests/test_basket_club_791.py"
    ]
+  },
+  {
+   "date": "2026-12-08",
+   "statut": "etude",
+   "paquet": 795,
+   "quoi": "NBA : PREMIÈRE ÉTUDE, INDÉPENDANTE DE L'EUROPE (paquet 795, Lucas : « la NBA aura ses analyses indépendantes »). basket/nba/etude_nba.py, règle écrite avant : appris 2015-16 → 2019-20, jugé une fois 2021-22 → 2025-26 (6 605 matchs), 2020-21 à part. Données : 14 500 matchs ESPN ; feuilles de joueurs vides sur 13 % des matchs de 2015-2018 (scores seuls) ; bulle d'Orlando en terrain neutre ; matchs des étoiles écartés. 1) Équipes : le modèle par possessions (avec le repos : un match la veille coûte environ 2 points) bat l'Elo (log loss 0,6200 contre 0,6264, 3,95 erreurs types ; 66,0 % de vainqueurs trouvés) mais n'est pas calibré (pire tranche 5,2 points : l'avantage du terrain a baissé, 58,0 % → 55,5 %) : NON RETENU, aucun % NBA publiable pour l'instant. 2) Joueurs : valeur attendue retenue pour 10 statistiques sur 16 (minutes +8,1 %, points +2,5 %, rebonds, passes, tirs, fautes, pertes…) ; fourchettes justes pour les 16 (78-81 % et 49-53 %) ; % « au moins N » calibrés pour 15 sur 16 (pas les contres). 3) Absences : « Out » ne joue pas 99,9 % du temps, « Questionable » une fois sur deux ; les retirer du % d'équipe : 2,5 erreurs types, non retenu. À corriger : le lecteur des rapports de blessures ne lit plus rien depuis mai 2023 (format du PDF) ; la collecte ne garde pas encore les matchs à venir. Rien n'est sur le site.",
+   "fichiers": [
+    "basket/nba/etude_nba.py",
+    "basket/nba/etude_nba.json",
+    "tests/test_basket_nba_etude_795.py"
+   ]
   }
  ]
 }
