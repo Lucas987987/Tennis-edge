@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Importateur Arena V1.7. Source JSON explicitement configurée, sans cotes."""
-import datetime as dt, json, os, sys, urllib.request, urllib.error
+import datetime as dt, json, os, re, sys, urllib.request, urllib.error
 from pathlib import Path
 from urllib.parse import urlparse
 import collections, re, unicodedata, subprocess, tempfile, time
@@ -72,6 +72,7 @@ def main():
     for m in matches:
         if not isinstance(m,dict):continue
         tournament=str(m.get('sport_title') or '').strip()
+        if re.search(r'next\s*-?\s*gen|d?jeddah',tournament,re.I):continue  # 816 : Next Gen hors algo
         upper=tournament.upper()
         if 'CHALLENGER' in upper:circuit='CHALLENGER'
         elif upper.startswith('WTA ') or upper=='WTA':circuit='WTA'
