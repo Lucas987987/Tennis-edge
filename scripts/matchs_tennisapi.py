@@ -43,6 +43,8 @@ JOURS = 4
 BUDGET = int(os.environ.get('MATCHS_BUDGET', '40'))
 RESERVE = int(os.environ.get('MATCHS_RESERVE', '1500'))
 QUALIF = re.compile(r',\s*(Qualifying|Qualification|Qualifiers?)\s*$', re.I)
+# 09/12/2026 (paquet 816, Lucas : « On enlève les matchs Next Gen ») : format à part, hors algo.
+NEXT_GEN = re.compile(r'next\s*-?\s*gen|d?jeddah', re.I)
 
 
 def titre(categorie, tournoi):
@@ -77,6 +79,8 @@ def matchs_du_document(doc, categorie, maintenant, horizon_h=HORIZON_H):
             continue
         t = e.get('tournament') or {}
         ut = t.get('uniqueTournament') or {}
+        if NEXT_GEN.search(f"{t.get('name') or ''} {ut.get('name') or ''}"):   # 816 : Next Gen hors algo
+            continue
         out.append({'id': f"tennisapi_{e['id']}", 'source': 'tennisapi',
                     'sport_title': titre(categorie, t.get('name')), 'tournoi_tennisapi': t.get('name'),
                     'commence_time': debut.strftime('%Y-%m-%dT%H:%M:%SZ'),
