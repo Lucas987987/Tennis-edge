@@ -3403,6 +3403,30 @@
    "statut": "production",
    "paquet": 818,
    "quoi": "E-MAILS : LE BASKET DANS TOUS LES E-MAILS (paquet 818, Lucas : « modifier tous les mails envoyés en intégrant le basket dedans »). En-tête de tous les e-mails : « GAME SET ALGO tennis · basket ». Bienvenue, essai offert, fin d'accès offert et accès Plus ouvert : une ligne basket (EuroLeague, EuroCup et NBA en rodage : % de l'algo, score attendu, stats prévues de chaque joueur, Demande à l'algo, direct) ; l'Arena « 5 matchs de tennis ou de basket ». Fin d'accès offert corrigée : le % de chaque match de tennis reste gratuit et deux matchs restent offerts chaque jour (l'ancien texte disait « seul le match du jour »). Aucune cote."
+  },
+  {
+   "date": "2026-12-09",
+   "statut": "production",
+   "paquet": 819,
+   "quoi": "PAGES GOOGLE : PLUS AUCUNE PAGE NEUVE DEPUIS LE PAQUET 742 (paquet 819, Lucas : page « Les clés du match » Balshaw–Tabacco indisponible alors que « Pages » est vert). Cause : scripts/pages_seo.py importe scripts/actus_gc.py (actus des Grands Chelems, 742), absent du sparse-checkout de pages.yml → ModuleNotFoundError avalé par « || echo ::warning:: » : ni pages de match (à venir et terminés), ni pages joueurs, ni plan du site mis à jour ; les anciennes restaient en ligne. Correction : actus_gc.py ajouté au checkout ; l'échec de pages_seo devient une annotation d'erreur visible ; test qui vérifie que tous les imports de premier niveau des scripts lancés par pages.yml sont dans le checkout. Rien attendu dans le dépôt pour Betclic Élite : mise en attente (Lucas)."
+  },
+  {
+   "date": "2026-12-09",
+   "statut": "production",
+   "paquet": 820,
+   "quoi": "BASKET : VIDÉO « LE MODE D'EMPLOI COMPLET » SUR LA PAGE (paquet 820). La carte « Comment fonctionne la page basket » lance désormais la vidéo détaillée (2 min 16, 8 chapitres : matchs, avant le match, Demande à l'algo, direct, après le match, joueurs et clubs, classements et bilan, NBA), en français ou en anglais selon la langue de la page ; la visite en 1 minute reste accessible par un lien discret dessous. Lecteur YouTube sans cookie, comme avant."
+  },
+  {
+   "date": "2026-12-09",
+   "statut": "production",
+   "paquet": 821,
+   "quoi": "VIDÉOS « L'ALGO EXPLIQUÉ » #5 ET #6 SUR LE SITE (paquet 821). Liens YouTube (sans lecteur intégré, la bonne langue), comme les épisodes 1 à 4 : #5 « Deux matchs à 65 %, même confiance ? » dans le bilan, rubrique « Réussite par niveau de fiabilité » ; #6 « Pourquoi aucun % ne peut être changé après coup » dans la rubrique des sceaux ; les deux sur la page méthode, sous le bilan."
+  },
+  {
+   "date": "2026-12-09",
+   "statut": "production",
+   "paquet": 822,
+   "quoi": "TESTS : correction du run rouge du paquet 821 (l'entrée du journal citait le titre de la page méthode, dont un mot est interdit dans le journal publié). Texte de l'entrée corrigé, rien d'autre ne change."
   }
  ]
 }
