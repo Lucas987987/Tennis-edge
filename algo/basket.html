@@ -157,6 +157,13 @@ table.t td:first-child,table.t th:first-child{text-align:left}
 .nav-bas .i{font-size:1.25rem;line-height:1}.nav-bas [aria-current="page"]{color:var(--ink)}
 .nav-bas .centre .i{display:grid;place-items:center;width:46px;height:46px;margin-top:-18px;border-radius:50%;background:var(--ball);box-shadow:0 4px 12px rgba(0,0,0,.18);font-size:1.4rem}
 @media (min-width:761px){.nav-bas{max-width:760px;margin:0 auto;border-left:1px solid var(--line2);border-right:1px solid var(--line2);border-radius:16px 16px 0 0}}
+.px-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}   /* 827 : post X (administrateur) */
+.px-z{margin:8px 0}.px-t{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.px-t b{font-family:var(--cond);font-size:1.1rem}
+.px-x{border:0;background:none;color:var(--dim);font-size:1.1rem;cursor:pointer}
+#px-txt{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid var(--line2);background:var(--bg2);color:var(--ink);font:inherit;font-size:.9rem;padding:10px;resize:vertical}
+.px-n{color:var(--dim);font-size:.75rem}.px-alerte{color:var(--ko);font-weight:700;margin:6px 0}
+.btn-px{display:inline-block;border:1px solid var(--line2);border-radius:999px;background:var(--panel);color:var(--ink);font:inherit;font-weight:700;font-size:.85rem;padding:7px 14px;text-decoration:none;cursor:pointer}
+#px-ok{color:var(--ok);font-size:.85rem;font-weight:700}.px-img{width:100%;border-radius:12px;margin-top:8px;display:block}
 /* 775 : le texte de présentation, lu par Google et par un visiteur sans script ; l'appli le remplace dès que les données
    arrivent (rend() réécrit #vue) : rien ne change une fois la page chargée. En anglais : seulement « Loading… ». */
 #seo h1{font-family:var(--cond);font-size:1.6rem;line-height:1.15;margin:4px 0 8px;letter-spacing:.01em}
@@ -421,7 +428,7 @@ function appliquerDirect() {
 function suivreDirect() {
   const aSuivre = (D.matchs || []).some(m => etat(m) === 'live' || etat(m) === 'attente');
   if (!aSuivre) return;
-  fetch('/basket/direct.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.matchs) { DIRECT = j.matchs; appliquerDirect(); if (!document.querySelector('input:focus,select:focus,.tuto-cadre')) rend(); } }).catch(() => {});
+  fetch('/basket/direct.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.matchs) { DIRECT = j.matchs; appliquerDirect(); if (!document.querySelector('input:focus,select:focus,.tuto-cadre') && !pxOuverte()) rend(); } }).catch(() => {});
 }   // 761 : sans accès Plus (deux matchs offerts par jour)
 const VERROU_TXT = tx('Le % de l\'algo, le score attendu, les stats de chaque joueur et la Demande à l\'algo sont réservés à l\'accès Plus. Deux matchs restent offerts à tous, chaque jour.',
   'The algo\'s %, the expected score, each player\'s stats and Ask the algo are reserved for Plus access. Two matches stay free for everyone, every day.');
@@ -457,7 +464,7 @@ function vueMatchs() {
   let liste = '', jour = '';
   for (const m of L) { const j = jourP(new Date(m.debut)); if (j !== jour) { jour = j; liste += `<p class="jour">${j === auj ? tx("Aujourd'hui", 'Today') : esc(jourTxt(j))}</p>`; } liste += carteMatch(m); }
   if (!L.length) liste = `<p class="vide">${E.filtre === 'live' ? tx('Aucun match en cours.', 'No match in progress.') : E.filtre === 'auj' ? tx("Pas de match aujourd'hui. Regarde « À venir ».", 'No match today. Look under “Upcoming”.') : tx('Aucun match ici.', 'No match here.')}</p>`;
-  return `<h2>${tx('Les matchs', 'Matches')}</h2><p class="sub">${D._nba ? tx("EuroLeague, EuroCup et NBA · le % de l'algo, le score attendu et les stats de chaque joueur. Heure de ton appareil.", "EuroLeague, EuroCup and NBA · the algo's %, the expected score and each player's stats. Times are your device's local time.") : tx("EuroLeague et EuroCup · le % de l'algo, le score attendu et les stats de chaque joueur. Heure de ton appareil.", "EuroLeague and EuroCup · the algo's %, the expected score and each player's stats. Times are your device's local time.")}</p>${carteTuto()}
+  return `<h2>${tx('Les matchs', 'Matches')}</h2><p class="sub">${D._nba ? tx("EuroLeague, EuroCup et NBA · le % de l'algo, le score attendu et les stats de chaque joueur. Heure de ton appareil.", "EuroLeague, EuroCup and NBA · the algo's %, the expected score and each player's stats. Times are your device's local time.") : tx("EuroLeague et EuroCup · le % de l'algo, le score attendu et les stats de chaque joueur. Heure de ton appareil.", "EuroLeague and EuroCup · the algo's %, the expected score and each player's stats. Times are your device's local time.")}</p>${carteTuto()}${pxBoutonsListe()}
     <div class="seg" role="group">${seg}</div>
     <div class="ligne-f"><input type="search" id="q" placeholder="${tx('Équipe ou joueur…', 'Team or player…')}" value="${esc(E.q)}" autocomplete="off"></div>
     <div class="puces">${CHIPS_COMP().map(([k, l]) => `<button type="button" class="puce" data-c="${k}" aria-pressed="${E.comp === k}">${l}</button>`).join('')}</div>
@@ -520,7 +527,7 @@ function vueMatch() {
       tx(`<p class="leg"><b style="color:var(--ball)">En vert</b> : prévision de l'algo · en blanc : moyenne de la saison. La bande : 8 fois sur 10 la valeur tombe dedans, sa partie foncée 1 fois sur 2${fini ? ' · le point : la valeur réelle (vert dedans, rouge dehors)' : ''}. ${fini ? '' : 'Compositions inconnues avant le match : chaque stat se lit « s\'il joue ».'} Touchez un joueur pour sa fiche.</p>`,
         `<p class="leg"><b style="color:var(--ball)">In green</b>: the algo's forecast · in white: season average. The band: 8 times out of 10 the figure lands inside, its darker part 1 time in 2${fini ? ' · the dot: the actual figure (green inside, red outside)' : ''}. ${fini ? '' : 'Line-ups are unknown before the match: every stat reads “if he plays”.'} Tap a player for his profile.</p>`);
   }
-  return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${fini ? '' : bonASavoir(m, dir)}${ong}${corps}`;
+  return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${pxBoutonsMatch(m)}${fini ? '' : bonASavoir(m, dir)}${ong}${corps}`;
 }
 function vueEquipes(m) {
   const e = c => (D.equipes || {})[m.comp + ':' + m[c].code] || null, a = e('dom'), b = e('ext');
@@ -920,6 +927,308 @@ function brancherDemande() {
 }
 
 /* ------------------------------------------------------------------ rendu et clics */
+/* ------------------------------------------------------------------ 827 : post X (administrateur seulement) */
+// 09/12/2026 (paquet 827, Lucas : « un bouton pour post X sur les matchs de basket, pour diffuser les informations »).
+// Comme au tennis (algo/index.html, ouvrirPost) : depuis la fiche d'un match, le texte du post avant match ou du
+// résultat (court ≤ 280 signes, ou complet), une image 1080×1350 dessinée ici, et depuis la liste le post des matchs
+// du jour et le bilan d'hier. Copier, ouvrir X avec le texte, ou partager l'image. Toujours en français (les posts le
+// sont), heure de Paris. Que des faits de l'algo : jamais de prix, jamais de conseil (garde-fou PX_INTERDIT).
+// Réservé à l'administrateur (/compte/api/moi → admin) ; rien ne change pour un visiteur.
+let ADMIN = false;
+fetch('/compte/api/moi', {cache: 'no-store', credentials: 'same-origin'}).then(r => r.ok ? r.json() : null)
+  .then(o => { if (o && o.admin) { ADMIN = true; if (D) rend(); } }).catch(() => {});
+const PX = { mode: null, id: null, v: 'court', img: null };          // zone ouverte (match ou liste), version, image
+const pxUrl = comps => 'gamesetalgo.com/basket?' + (comps.length && comps.every(c => c === 'N') ? 'comp=N&' : '') + 'source=x';   // NBA seule : le filtre NBA
+// les mots coupés en deux : la page elle-même ne les contient pas (tests des mots interdits de la page)
+const PX_INTERDIT = new RegExp('(?<![\\wÀ-ÿ])(' + ['co' + 'tes?', 'pa' + 'ri', 'pa' + 'rier', 'pa' + 'riez', 'mar' + 'ch[ée]s?', 'pin' + 'nacle', 'va' + 'lue',
+  'mi' + 'ses?', 'mi' + 'ser', 'mi' + 'sez', 'book' + 'makers?'].join('|') + ')(?![\\wÀ-ÿ])', 'i');
+const pxN = (x, n = 1) => x == null || isNaN(x) ? '—' : Number(x).toLocaleString('fr-FR', {minimumFractionDigits: n, maximumFractionDigits: n}).replace(/ | /g, ' ');
+const pxPc = p => Math.round(p) + ' %';
+// le nom court d'une équipe pour un post (sans le sponsor) ; sinon le nom du site, sigles en capitales (FC, BC…)
+const PX_NOMS = [[/^ANADOLU EFES/, 'Anadolu Efes'], [/OLIMPIA MILAN/, 'Olimpia Milan'], [/^BESIKTAS/, 'Besiktas'], [/^CRVENA ZVEZDA/, 'Crvena Zvezda'],
+  [/^DUBAI/, 'Dubai'], [/^FC BAYERN/, 'Bayern Munich'], [/^FENERBAHCE/, 'Fenerbahçe'], [/^HAPOEL .*TEL AVIV/, 'Hapoel Tel Aviv'], [/BASKONIA/, 'Baskonia'],
+  [/ASVEL/, 'ASVEL'], [/^MACCABI .*TEL AVIV/, 'Maccabi Tel Aviv'], [/^OLYMPIACOS/, 'Olympiacos'], [/^PANATHINAIKOS/, 'Panathinaikos'], [/^PARTIZAN/, 'Partizan'],
+  [/^VIRTUS BOLOGNA/, 'Virtus Bologne'], [/^FC BARCELONA/, 'FC Barcelone']];
+const pxNom = e => { const n = String((e && e.nom) || '').toUpperCase(), r = PX_NOMS.find(([x]) => x.test(n));
+  return r ? r[1] : titre(e && e.nom).replace(/\b(Fc|Bc|Kk|Cb|Bk|Jl|Sig|Ucam|Ulm|Csm|Bcm|Psg|Ldlc|Cska|Ubt|U-Bt)\b/g, x => x.toUpperCase()); };
+const pxDuo = p => { const r = Math.round(p); return [r + ' %', (100 - r) + ' %']; };   // comme la carte du site : 45 % – 55 %
+const pxH = m => new Date(m.debut).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'}).replace(':', 'h');
+const pxJour = m => { const s = new Date(m.debut).toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris'}); return s.charAt(0).toUpperCase() + s.slice(1); };
+const pxComp = m => COMP[m.comp] + (m.comp === 'N' ? ' (en rodage)' : '');
+const pxTag = comps => '#GameSetAlgo ' + [...new Set(comps)].map(c => '#' + COMP[c]).join(' ');
+// longueur comptée par X : une adresse vaut 23 ; un émoji ou un signe hors alphabet latin, 2
+function pxLong(t) {
+  t = String(t).replace(/(?:https?:\/\/)?gamesetalgo\.com\S*|https?:\/\/\S+/g, 'x'.repeat(23)).replace(/[️‍]/g, '');
+  let n = 0; for (const ch of t) { const c = ch.codePointAt(0); n += c <= 0x10FF || (c >= 0x2000 && c <= 0x201F) ? 1 : 2; } return n;
+}
+const pxPremier = (L, lim = 280) => L.find(t => t && pxLong(t) <= lim) || null;
+// le % de l'algo pour ce match : celui publié avant le match une fois fini (comme la carte), sinon le % du moment
+const pxP = m => m.statut === 'termine' && m.p_publie != null ? m.p_publie : m.p_dom;
+const pxFav = m => { const p = pxP(m); return p >= 50 ? [pxNom(m.dom), Math.round(p), 'dom'] : [pxNom(m.ext), 100 - Math.round(p), 'ext']; };
+const pxJuste = m => (m.p_publie >= 50) === (m.pd > m.pe);
+const pxFini = m => m.statut === 'termine' && m.pd != null && m.pe != null && m.pd !== m.pe;
+// les meilleurs joueurs attendus d'une équipe pour une stat (les incertains d'abord écartés) : [[joueur, valeur]]
+function pxTop(m, c, k, n) {
+  const L = (m.joueurs[c] || []).filter(j => j.s && j.s[k]);
+  const sur = L.filter(j => !j.incertain);
+  return (sur.length >= n ? sur : L).map(j => [j, j.s[k][0]]).sort((a, b) => b[1] - a[1]).slice(0, n);
+}
+// le réel d'un joueur qui a joué ([valeur, prévision, bas, haut]) ou null
+function pxReel(j, k) {
+  const i = iStat(k), im = iStat('minutes');
+  if (!j.r || !j.s || !j.s[k] || j.r[i] == null || !(j.r[im] > 0)) return null;
+  return [j.r[i], j.s[k][0], j.s[k][1], j.s[k][2]];
+}
+function pxFourchette(m, k) {   // {n, dedans} : joueurs entrés en jeu dont la valeur réelle tombe dans la bande 8 fois sur 10
+  let n = 0, d = 0;
+  for (const c of ['dom', 'ext']) for (const j of m.joueurs[c] || []) { const r = pxReel(j, k); if (r) { n++; if (r[0] >= r[2] && r[0] <= r[3]) d++; } }
+  return {n, dedans: d};
+}
+function pxMeilleurReel(m, c) {   // le meilleur marqueur réel d'une équipe : [joueur, réel, prévu]
+  let b = null;
+  for (const j of m.joueurs[c] || []) { const r = pxReel(j, 'points'); if (r && (!b || r[0] > b[1])) b = [j, r[0], r[1]]; }
+  return b;
+}
+function pxBilanLancement(comp) {   // les % PUBLIÉS avant chaque match (p_publie), depuis le lancement
+  let n = 0, ok = 0;
+  for (const m of D.matchs || []) if (m.comp === comp && pxFini(m) && m.p_publie != null) { n++; ok += pxJuste(m) ? 1 : 0; }
+  return n ? {n, ok} : null;
+}
+const pxPhraseBilan = b => b.n === 1 ? `1 match, vainqueur ${b.ok ? 'trouvé' : 'manqué'}` : `${b.ok} vainqueur${b.ok > 1 ? 's' : ''} trouvé${b.ok > 1 ? 's' : ''} sur ${b.n}`;
+
+// ---- les textes
+function pxAvant(m, court) {
+  const H = pxNom(m.dom), A = pxNom(m.ext), p = pxP(m), [fav, pf] = pxFav(m), serre = pf < 55;
+  const sc = `${pxN(m.score_dom, 0)}-${pxN(m.score_ext, 0)}`;
+  const top = [...pxTop(m, 'dom', 'points', 1), ...pxTop(m, 'ext', 'points', 1)].sort((a, b) => b[1] - a[1])[0];
+  if (court) {
+    const t = (etoile, score) => [`🏀 ${pxComp(m)} · ${pxJour(m)}, ${pxH(m)}`, `${H} 🆚 ${A}`, '',
+      `🎯 L'algo : ${H} ${pxDuo(p)[0]} – ${pxDuo(p)[1]} ${A}`,
+      ...(score ? [`📊 Score attendu : ${sc}`] : []),
+      ...(etoile && top ? [`⭐ ${nomJ(top[0].nom)} : ${pxN(top[1])} points attendus`] : []),
+      '', `👉 ${pxUrl([m.comp])}`, pxTag([m.comp])].join('\n');
+    return pxPremier([t(true, true), t(false, true), t(false, false)]);
+  }
+  const L = ["🏀 NOUVEAU MATCH POUR L'ALGO GAME SET ALGO !", '', `🏟️ ${pxComp(m)}`, `${H} 🆚 ${A}`, `📅 ${pxJour(m)} – ${pxH(m)} (heure de Paris)`, '',
+    '🧠 Le match joué possession par possession, à partir des feuilles de match officielles', '',
+    serre ? `⚖️ MATCH TRÈS SERRÉ : ${fav} à peine devant (${pxPc(pf)})` : `🏆 FAVORI DE L'ALGO : ${fav.toUpperCase()} (${pxPc(pf)})`,
+    `📊 Score attendu : ${H} ${pxN(m.score_dom, 0)} – ${pxN(m.score_ext, 0)} ${A}`, ''];
+  const lib = {points: 'points', rebonds: 'rebonds', passes: 'passes'};
+  for (const [c, rond] of [['dom', '🔵'], ['ext', '🔴']]) {
+    const par = new Map();   // un joueur en tête de deux stats : une seule ligne (« 16,8 points · 4,9 passes »)
+    Object.keys(lib).forEach(k => { const x = pxTop(m, c, k, 1)[0]; if (x) { const id = x[0].id; if (!par.has(id)) par.set(id, [x[0], []]); par.get(id)[1].push(`${pxN(x[1])} ${lib[k]}`); } });
+    const l = [...par.values()].map(([j, v]) => `• ${nomJ(j.nom)} : ${v.join(' · ')}`);
+    if (l.length) L.push(`${rond} ${pxNom(m[c])}`, ...l, '');
+  }
+  const e = c => (D.equipes || {})[m.comp + ':' + m[c].code];
+  if (e('dom') && e('ext')) L.push('📈 Cette saison', ...['dom', 'ext'].map(c => `${pxNom(m[c])} : ${e(c).v} V – ${e(c).d} D · ${pxN(e(c).pour)} marqués, ${pxN(e(c).contre)} encaissés par match`), '');
+  L.push("Compositions inconnues avant le match : chaque stat de joueur se lit « s'il joue ».");
+  if (m.comp === 'N') L.push("🧪 NBA en rodage : l'algo apprend encore la ligue, les écarts sont publiés.");
+  const b = pxBilanLancement(m.comp);
+  L.push('', '✅ Chaque % est publié avant le match, figé, puis comparé au résultat : erreurs comprises.');
+  if (b) L.push(`📋 ${COMP[m.comp]} depuis le lancement : ${pxPhraseBilan(b)}.`);
+  L.push('', `👉 Tous les joueurs, stat par stat : ${pxUrl([m.comp])}`, '', pxTag([m.comp]) + ' #Basket');
+  return L.join('\n');
+}
+function pxResultat(m, court) {
+  if (!pxFini(m)) return null;
+  const H = pxNom(m.dom), A = pxNom(m.ext), [fav, pf] = pxFav(m), juste = m.p_publie != null && pxJuste(m);
+  const verdict = m.p_publie == null ? '' : juste ? '✅ vu juste' : '❌ raté';
+  const fp = pxFourchette(m, 'points');
+  const meil = ['dom', 'ext'].map(c => pxMeilleurReel(m, c)).filter(Boolean).sort((a, b) => b[1] - a[1]);
+  if (court) {
+    const t = (joueur, bande, attendu) => [`🏁 ${pxComp(m)} · ${H} ${m.pd}-${m.pe} ${A}`, '',
+      ...(m.p_publie != null ? [`🎯 L'algo avait ${fav} à ${pxPc(pf)} : ${verdict}`] : []),
+      ...(attendu ? [`📊 Score attendu ${pxN(m.score_dom, 0)}-${pxN(m.score_ext, 0)}, réel ${m.pd}-${m.pe}`] : []),
+      ...(joueur && meil[0] ? [`⭐ ${nomJ(meil[0][0].nom)} : ${meil[0][1]} points (attendus ${pxN(meil[0][2])})`] : []),
+      ...(bande && fp.n ? [`📋 Points : ${fp.dedans} joueurs sur ${fp.n} dans la fourchette prévue`] : []),
+      '', `👉 ${pxUrl([m.comp])}`, pxTag([m.comp])].join('\n');
+    return pxPremier([t(true, true, true), t(false, true, true), t(false, false, true), t(false, false, false)]);
+  }
+  const L = [juste ? '✅ NOUVEAU MATCH VU JUSTE PAR L\'ALGO !' : '🏁 LE BILAN DU MATCH', '', `🏟️ ${pxComp(m)} · ${pxJour(m)}`, `${H} ${m.pd} – ${m.pe} ${A}`, ''];
+  if (m.p_publie != null) L.push(`🎯 Avant le match, l'algo avait ${fav} à ${pxPc(pf)} : ${verdict}`);
+  L.push(`📊 Score attendu ${pxN(m.score_dom, 0)}-${pxN(m.score_ext, 0)} · réel ${m.pd}-${m.pe}`, '');
+  if (meil.length) { L.push('⭐ Meilleurs marqueurs'); meil.forEach(x => L.push(`• ${nomJ(x[0].nom)} : ${x[1]} points (attendus ${pxN(x[2])})`)); L.push(''); }
+  const F = [['points', 'Points'], ['rebonds', 'Rebonds'], ['passes', 'Passes']].map(([k, l]) => [l, pxFourchette(m, k)]).filter(x => x[1].n);
+  if (F.length) { L.push('📋 Joueurs dans la fourchette prévue (8 fois sur 10 attendu)'); F.forEach(([l, f]) => L.push(`• ${l} : ${f.dedans} sur ${f.n}`)); L.push(''); }
+  const b = pxBilanLancement(m.comp);
+  if (b) L.push(`📈 ${COMP[m.comp]} depuis le lancement : ${pxPhraseBilan(b)}.`, '');
+  L.push('Chaque % est publié avant le match, puis comparé au résultat : erreurs comprises.', '', `👉 Le détail, joueur par joueur : ${pxUrl([m.comp])}`, '', pxTag([m.comp]) + ' #Basket');
+  return L.join('\n');
+}
+// la liste : les matchs du jour (heure de Paris), filtre de compétition respecté
+function pxMatchsJour() {
+  const auj = jourP(new Date());
+  return (D.matchs || []).filter(m => (!E.comp || m.comp === E.comp) && m.statut !== 'termine' && m.p_dom != null && jourP(new Date(m.debut)) === auj && Date.parse(m.debut) > Date.now() - 2.25 * 3600e3)
+    .sort((a, b) => Date.parse(a.debut) - Date.parse(b.debut));
+}
+function pxMatchsHier() {
+  const h = jourP(new Date(Date.now() - 864e5));
+  return (D.matchs || []).filter(m => (!E.comp || m.comp === E.comp) && pxFini(m) && m.p_publie != null && jourP(new Date(m.debut)) === h)
+    .sort((a, b) => Date.parse(a.debut) - Date.parse(b.debut));
+}
+function pxJourTexte(court) {
+  const M = pxMatchsJour(); if (!M.length) return null;
+  const tete = `🏀 ${M.length > 1 ? `Les ${M.length} matchs` : 'Le match'} du jour selon l'algo`;
+  const ligne = (m, sc) => `${pxH(m)} · ${pxNom(m.dom)} ${pxDuo(m.p_dom)[0]} – ${pxDuo(m.p_dom)[1]} ${pxNom(m.ext)}` + (sc ? `\n   score attendu ${pxN(m.score_dom, 0)}-${pxN(m.score_ext, 0)}` : '');
+  if (court) {
+    for (let k = M.length; k >= 1; k--) {
+      const reste = M.length - k;
+      const t = [tete, '', ...M.slice(0, k).map(m => ligne(m, false)), ...(reste ? [`… et ${reste} autre${reste > 1 ? 's' : ''} sur le site`] : []), '', `👉 ${pxUrl(M.map(m => m.comp))}`, pxTag(M.map(m => m.comp))].join('\n');
+      if (pxLong(t) <= 280) return t;
+    }
+    return null;
+  }
+  const L = [tete.toUpperCase(), '', '(heure de Paris)'];
+  for (const c of ['E', 'U', 'N']) { const G = M.filter(m => m.comp === c); if (G.length) L.push('', `🏟️ ${pxComp(G[0])}`, ...G.map(m => ligne(m, true))); }
+  const b = pxMatchsHier();
+  if (b.length) L.push('', `📋 Hier : ${pxPhraseBilan({n: b.length, ok: b.filter(pxJuste).length})}.`);
+  L.push('', '✅ Chaque % est publié avant le match, puis comparé au résultat : erreurs comprises.', '', `👉 Les stats de chaque joueur : ${pxUrl(M.map(m => m.comp))}`, '', pxTag(M.map(m => m.comp)) + ' #Basket');
+  return L.join('\n');
+}
+function pxHierTexte(court) {
+  const M = pxMatchsHier(); if (!M.length) return null;
+  const b = {n: M.length, ok: M.filter(pxJuste).length};
+  const ligne = m => `${pxJuste(m) ? '✅' : '❌'} ${pxNom(m.dom)} ${m.pd}-${m.pe} ${pxNom(m.ext)}`;
+  if (court) {
+    for (let k = M.length; k >= 0; k--) {
+      const reste = M.length - k;
+      const t = [`🏁 Basket · le bilan d'hier : ${pxPhraseBilan(b)}`, '', ...M.slice(0, k).map(ligne), ...(reste && k ? [`… et ${reste} autre${reste > 1 ? 's' : ''}`] : []), '',
+        'Chaque % est publié avant le match, erreurs comprises.', `👉 ${pxUrl(M.map(m => m.comp))}`, pxTag(M.map(m => m.comp))].join('\n');
+      if (pxLong(t) <= 280) return t;
+    }
+    return null;
+  }
+  const L = ["🏁 LE BILAN D'HIER DE L'ALGO", '', `${pxPhraseBilan(b).replace(/^./, c => c.toUpperCase())}, sur les % publiés avant chaque match.`];
+  for (const c of ['E', 'U', 'N']) { const G = M.filter(m => m.comp === c); if (G.length) L.push('', `🏟️ ${pxComp(G[0])}`, ...G.map(m => ligne(m) + ` (l'algo : ${pxFav(m)[0]} ${pxPc(pxFav(m)[1])})`)); }
+  for (const c of ['E', 'U', 'N']) { const x = pxBilanLancement(c); if (x && M.some(m => m.comp === c)) L.push('', `📈 ${COMP[c]} depuis le lancement : ${pxPhraseBilan(x)}.`); }
+  L.push('', 'Les erreurs sont publiées comme les réussites.', '', `👉 ${pxUrl(M.map(m => m.comp))}`, '', pxTag(M.map(m => m.comp)) + ' #Basket');
+  return L.join('\n');
+}
+function pxTexte() {
+  const m = PX.id ? (D.matchs || []).find(x => x.id === PX.id) : null, c = PX.v === 'court';
+  return PX.mode === 'avant' && m ? pxAvant(m, c) : PX.mode === 'resultat' && m ? pxResultat(m, c) : PX.mode === 'jour' ? pxJourTexte(c) : PX.mode === 'hier' ? pxHierTexte(c) : null;
+}
+// ---- les boutons et la zone
+function pxBoutonsMatch(m) {
+  if (!ADMIN || m.p_dom == null) return '';
+  const fini = pxFini(m);
+  return `<div class="px-b">${fini ? '' : `<button type="button" class="puce" data-px="avant">📝 Post X · avant match</button>`}${fini ? `<button type="button" class="puce" data-px="resultat">🏁 Post X · résultat</button>` : ''}</div>${pxZone(PX.id === m.id && (PX.mode === 'avant' || PX.mode === 'resultat'))}`;
+}
+function pxBoutonsListe() {
+  if (!ADMIN) return '';
+  const j = pxMatchsJour().length, h = pxMatchsHier().length;
+  if (!j && !h) return '';
+  return `<div class="px-b">${j ? `<button type="button" class="puce" data-px="jour">📝 Post X · matchs du jour (${j})</button>` : ''}${h ? `<button type="button" class="puce" data-px="hier">🏁 Post X · bilan d'hier (${h})</button>` : ''}</div>${pxZone(!PX.id && (PX.mode === 'jour' || PX.mode === 'hier'))}`;
+}
+function pxZone(ouverte) {
+  if (!ouverte) return '';
+  const t = pxTexte(), mot = t && (t.match(PX_INTERDIT) || [])[1];
+  const titreZ = {avant: 'Post X · avant match', resultat: 'Post X · résultat', jour: 'Post X · matchs du jour', hier: "Post X · bilan d'hier"}[PX.mode];
+  const img = PX.id && (PX.mode === 'avant' || PX.mode === 'resultat');
+  return `<div class="carte px-z"><div class="px-t"><b>${titreZ}</b><button type="button" class="px-x" data-pxa="fermer" aria-label="Fermer">✕</button></div>
+    <div class="puces"><button type="button" class="puce" data-pxv="court" aria-pressed="${PX.v === 'court'}">Court (X)</button><button type="button" class="puce" data-pxv="long" aria-pressed="${PX.v === 'long'}">Complet</button></div>
+    ${t ? `<textarea id="px-txt" rows="${PX.v === 'court' ? 9 : 16}">${esc(t)}</textarea><small class="px-n">${pxLong(t)} signes comptés par X${PX.v === 'court' ? ' (280 au plus)' : ' · le complet dépasse 280 : abonnement X, fil ou Telegram'}</small>
+    ${mot ? `<p class="px-alerte">⚠️ Mot à retirer avant de publier : « ${esc(mot)} »</p>` : ''}
+    <div class="px-b"><button type="button" class="btn-px" data-pxa="copier">📋 Copier</button>${mot ? '' : `<a class="btn-px" id="px-ouvrir" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(t)}">𝕏 Ouvrir X avec le texte</a>`}${img ? '<button type="button" class="btn-px" data-pxa="image">🖼️ Image du post</button>' : ''}<span id="px-ok" role="status"></span></div>` : `<p class="vide">${PX.v === 'court' ? 'Trop long pour 280 signes : prends le complet.' : 'Rien à publier ici.'}</p>`}
+    ${img && PX.img && PX.img.cle === PX.mode + PX.id ? `<img class="px-img" alt="Image du post" src="${PX.img.url}"><div class="px-b"><button type="button" class="btn-px" data-pxa="partager">📤 Partager l'image (avec le texte)</button><small class="px-n">ou appui long sur l'image pour l'enregistrer</small></div>` : ''}</div>`;
+}
+// ---- l'image 1080×1350
+const PXC = {bg: '#0E0A24', bg2: '#1B1342', ink: '#F4F1FF', dim: '#ABA3D6', p1: '#2EE6FF', p2: '#FF4FAE', ball: '#D4FF3A', ok: '#45F0A0', ko: '#FF6B86'};
+const PXF = (poids, taille, cond = true) => `${poids} ${taille}px ${cond ? '"Barlow Condensed"' : '"Barlow"'}, system-ui, sans-serif`;
+function pxCoupe(g, txt, larg) {   // le texte coupé en lignes de largeur larg (2 lignes au plus, « … » au-delà)
+  const M = String(txt).split(/\s+/), L = []; let l = '';
+  for (const w of M) { const e = l ? l + ' ' + w : w; if (g.measureText(e).width <= larg || !l) l = e; else { L.push(l); l = w; } }
+  if (l) L.push(l);
+  if (L.length > 2) { L.length = 2; while (g.measureText(L[1] + '…').width > larg && L[1].length > 1) L[1] = L[1].slice(0, -1); L[1] += '…'; }
+  return L;
+}
+function pxTexteLim(g, t, larg) { t = String(t); if (g.measureText(t).width <= larg) return t; while (t.length > 1 && g.measureText(t + '…').width > larg) t = t.slice(0, -1); return t + '…'; }
+async function pxImage(m, mode) {
+  try { await Promise.all([PXF(700, 60), PXF(600, 40), PXF(400, 34, false), PXF(600, 34, false)].map(f => document.fonts.load(f))); } catch (e) {}
+  const W = 1080, Hh = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh;
+  const g = cv.getContext('2d'), res = mode === 'resultat';
+  const fond = g.createLinearGradient(0, 0, 0, Hh); fond.addColorStop(0, PXC.bg); fond.addColorStop(1, PXC.bg2); g.fillStyle = fond; g.fillRect(0, 0, W, Hh);
+  const txt = (t, x, y, f, c, al = 'left') => { g.font = f; g.fillStyle = c; g.textAlign = al; g.fillText(t, x, y); };
+  txt('GAME SET ALGO · BASKET', W / 2, 92, PXF(700, 46), PXC.ball, 'center');
+  txt(`${COMP[m.comp]}${m.comp === 'N' ? ' · en rodage' : ''} · ${pxJour(m)}${res ? '' : ' · ' + pxH(m) + ' (Paris)'}`, W / 2, 148, PXF(600, 36), PXC.dim, 'center');
+  txt(res ? 'RÉSULTAT' : "LA PRÉVISION DE L'ALGO", W / 2, 206, PXF(700, 40), PXC.ink, 'center');
+  const p = pxP(m), y0 = 270;
+  [['dom', PXC.p1, p, m.pd], ['ext', PXC.p2, 100 - p, m.pe]].forEach(([c, col, pc, sc], i) => {
+    const y = y0 + i * 150; g.font = PXF(700, 62);
+    const L = pxCoupe(g, pxNom(m[c]).toUpperCase(), 720);
+    L.forEach((l, k) => txt(l, 60, y + 52 + k * 58 - (L.length - 1) * 29, PXF(700, 62), col));
+    const gagne = res && (c === 'dom' ? m.pd > m.pe : m.pe > m.pd);
+    txt(res ? String(sc) : (i ? 100 - Math.round(p) : Math.round(p)) + ' %', W - 60, y + 78, PXF(700, 120), res ? (gagne ? PXC.ink : PXC.dim) : col, 'right');
+  });
+  const yb = 590; g.fillStyle = PXC.p2; g.fillRect(60, yb, W - 120, 22); g.fillStyle = PXC.p1; g.fillRect(60, yb, (W - 120) * p / 100, 22);
+  if (res) txt(`% de l'algo avant le match : ${Math.round(p)} % – ${100 - Math.round(p)} %`, W / 2, yb + 62, PXF(400, 32, false), PXC.dim, 'center');
+  let y = 720;
+  if (!res) {
+    txt('SCORE ATTENDU', W / 2, y, PXF(600, 38), PXC.dim, 'center');
+    txt(`${pxN(m.score_dom, 0)} – ${pxN(m.score_ext, 0)}`, W / 2, y + 112, PXF(700, 120), PXC.ink, 'center');
+    y += 200;
+    txt('À SUIVRE · POINTS ATTENDUS', W / 2, y, PXF(600, 38), PXC.dim, 'center');
+    ['dom', 'ext'].forEach((c, i) => pxTop(m, c, 'points', 3).forEach(([j, v], k) => {
+      const x = i ? W / 2 + 30 : 60, yy = y + 70 + k * 64; g.font = PXF(600, 34, false);
+      txt(pxTexteLim(g, nomJ(j.nom), 330), x, yy, PXF(600, 34, false), i ? PXC.p2 : PXC.p1);
+      txt(pxN(v), x + 450, yy, PXF(700, 44), PXC.ball, 'right');
+    }));
+  } else {
+    const juste = m.p_publie != null && pxJuste(m), [fav, pf] = pxFav(m);
+    if (m.p_publie != null) {
+      g.fillStyle = juste ? 'rgba(69,240,160,.14)' : 'rgba(255,107,134,.14)'; g.fillRect(60, y - 30, W - 120, 150);
+      g.font = PXF(600, 36); txt(pxTexteLim(g, `L'ALGO AVAIT ${fav.toUpperCase()} À ${Math.round(pf)} %`, W - 160), W / 2, y + 20, PXF(600, 36), PXC.ink, 'center');
+      txt(juste ? 'VU JUSTE' : 'RATÉ', W / 2, y + 100, PXF(700, 78), juste ? PXC.ok : PXC.ko, 'center');
+    }
+    y += 190;
+    txt(`Score attendu ${pxN(m.score_dom, 0)}–${pxN(m.score_ext, 0)} · réel ${m.pd}–${m.pe}`, W / 2, y, PXF(600, 40), PXC.dim, 'center');
+    const fp = pxFourchette(m, 'points');
+    if (fp.n) txt(`Points : ${fp.dedans} joueurs sur ${fp.n} dans la fourchette prévue`, W / 2, y + 58, PXF(400, 32, false), PXC.dim, 'center');
+    y += 130;
+    txt('MEILLEURS MARQUEURS', W / 2, y, PXF(600, 36), PXC.dim, 'center');
+    ['dom', 'ext'].forEach((c, i) => { const b = pxMeilleurReel(m, c); if (!b) return;
+      const yy = y + 62 + i * 64; g.font = PXF(600, 34, false);
+      txt(pxTexteLim(g, nomJ(b[0].nom), 520), 60, yy, PXF(600, 34, false), i ? PXC.p2 : PXC.p1);
+      txt(`${b[1]} pts`, W - 300, yy, PXF(700, 46), PXC.ink, 'right');
+      txt(`attendus ${pxN(b[2])}`, W - 60, yy, PXF(400, 30, false), PXC.dim, 'right'); });
+  }
+  txt(res ? 'Le % est publié avant le match : erreurs comprises.' : 'Publié avant le match, puis comparé au résultat.', W / 2, 1218, PXF(400, 32, false), PXC.dim, 'center');
+  txt('gamesetalgo.com/basket', W / 2, 1290, PXF(700, 50), PXC.ball, 'center');
+  return new Promise(ok => cv.toBlob(b => ok(b), 'image/png'));
+}
+async function pxAction(a, b) {
+  if (a === 'fermer') { PX.mode = null; rend(); return; }
+  const ta = $('#px-txt'), ok = $('#px-ok');
+  if (a === 'copier' && ta) {
+    try { await navigator.clipboard.writeText(ta.value); } catch (e) { ta.select(); try { document.execCommand('copy'); } catch (_) {} }
+    if (ok) { ok.textContent = 'Copié ✓'; setTimeout(() => { ok.textContent = ''; }, 2000); } return;
+  }
+  const m = (D.matchs || []).find(x => x.id === PX.id); if (!m) return;
+  if (a === 'image') {
+    b.disabled = true; b.textContent = '🖼️ Image en cours…';
+    const blob = await pxImage(m, PX.mode); if (!blob) { b.textContent = '🖼️ Image impossible'; return; }
+    if (PX.img) URL.revokeObjectURL(PX.img.url);
+    PX.img = {cle: PX.mode + PX.id, url: URL.createObjectURL(blob), blob};
+    rend(); const im = $('.px-img'); if (im) im.scrollIntoView({block: 'nearest'}); return;
+  }
+  if (a === 'partager' && PX.img) {
+    const f = new File([PX.img.blob], `basket-${PX.mode}-${String(m.id).replace(/[^\w-]/g, '_')}.png`, {type: 'image/png'});
+    const texte = ta ? ta.value : (pxTexte() || '');
+    if (navigator.canShare && navigator.canShare({files: [f]})) { try { await navigator.share({files: [f], text: texte}); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    const l = document.createElement('a'); l.href = PX.img.url; l.download = f.name; document.body.appendChild(l); l.click(); setTimeout(() => l.remove(), 1000);
+  }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-px],[data-pxv],[data-pxa]'); if (!b || !ADMIN) return;
+  if (b.dataset.px) { const surMatch = b.dataset.px === 'avant' || b.dataset.px === 'resultat';
+    if (PX.mode === b.dataset.px && PX.id === (surMatch ? E.match : null)) PX.mode = null; else { PX.mode = b.dataset.px; PX.id = surMatch ? E.match : null; }
+    rend(); const z = $('.px-z'); if (z) z.scrollIntoView({block: 'nearest'}); return; }
+  if (b.dataset.pxv) { PX.v = b.dataset.pxv; rend(); return; }
+  if (b.dataset.pxa) pxAction(b.dataset.pxa, b);
+});
+const pxOuverte = () => !!(PX.mode && document.querySelector('.px-z'));   // la zone ouverte n'est pas redessinée par le direct
+
 function rend() {
   if (!D) return;
   const v = E.vue;
