@@ -42,3 +42,16 @@ def test_episodes_2_a_4_744():
         assert s.count(f"{k}:'") == 2                                    # FR et EN
     m = (R / 'algo/methode.html').read_text(encoding='utf-8')
     assert "yt2_id: 'RuPFxvr6A6Y'" in m and "yt2_id: 'zoBlnTOAnmY'" in m
+
+
+def test_episodes_5_et_6_821():
+    s = (R / 'algo/index.html').read_text(encoding='utf-8')
+    assert "5: { fr: '7ByJ6hgD6PU', en: 'hgun2y60WYU' }, 6: { fr: 'DFgUPgkkZHs', en: 'wIYbujbJ9AA' }" in s
+    assert "fmt((R0||{}).matchs||0)))}</p>${lienYT(5)}" in s                 # #5 : bilan par niveau de fiabilité
+    assert "${esc(t('sc_sous'))}</p>${lienYT(6)}" in s                       # #6 : les sceaux
+    for k in ('yt5', 'yt6'):
+        assert s.count(f"{k}:'") == 2                                    # FR et EN
+    m = (R / 'algo/methode.html').read_text(encoding='utf-8')
+    for x in ('7ByJ6hgD6PU', 'hgun2y60WYU', 'DFgUPgkkZHs', 'wIYbujbJ9AA'):
+        assert x in m
+    assert '${T.yt5_id ?' in m and '${T.yt6_id ?' in m
