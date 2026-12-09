@@ -55,3 +55,16 @@ def test_episodes_5_et_6_821():
     for x in ('7ByJ6hgD6PU', 'hgun2y60WYU', 'DFgUPgkkZHs', 'wIYbujbJ9AA'):
         assert x in m
     assert '${T.yt5_id ?' in m and '${T.yt6_id ?' in m
+
+
+def test_episode_7_arena_823():
+    a = (R / 'algo/arena.html').read_text(encoding='utf-8')
+    assert 'id="l-yt"' in a and "'ywjfbhQ7sJQ':'yuh29tQXAto'" in a and '.yt-ep{' in a
+    assert "7: { fr: 'ywjfbhQ7sJQ', en: 'yuh29tQXAto' }" in (R / 'algo/index.html').read_text(encoding='utf-8')
+
+
+def test_episodes_8_9_824():
+    s = (R / 'algo/index.html').read_text(encoding='utf-8')
+    assert "8: { fr: 'omabHI0GaqE', en: 'mlvVeFlJ79Y' }" in s and '${lienYT(8)}${qaRapides(Q)}' in s and s.count("yt8:'") == 2
+    b = (R / 'algo/basket.html').read_text(encoding='utf-8')
+    assert "const VIDEO_BASKET_EP9 = { fr: 'l8302rnvoxk', en: '92BuNv7tqUQ' };" in b and '${VIDEO_BASKET_EP9[L]}' in b and '.yt-ep{' in b

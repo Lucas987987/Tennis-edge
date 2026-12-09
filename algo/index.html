@@ -1461,6 +1461,7 @@ const T = {
   yt1:'Vidéo 1 min : que veut dire 70 % ?',   // 743
   yt2:'Vidéo : un match simulé 20 000 fois', yt3:'Vidéo : le scénario du match', yt4:'Vidéo : pourquoi le % bouge en direct',   // 744
   yt5:'Vidéo : deux matchs à 65 %, même confiance ?', yt6:'Vidéo : pourquoi aucun % ne peut être changé après coup',   // 821
+  yt8:'Vidéo : comment poser tes questions à l’algo',   // 824
   calib_lien:'Le détail par circuit et par tranche du favori →',   // 643
   calib_sous:"Quand l'algo annonce 70 %, le joueur doit gagner environ 7 fois sur 10. Chaque match compte des deux côtés.",
   annonce:'Annoncé', reel:'Réel', matchs:'Matchs', tranche:'Tranche',
@@ -1929,6 +1930,7 @@ const T = {
   yt1:'1-min video: what does 70% mean?',   // 743
   yt2:'Video: one match simulated 20,000 times', yt3:'Video: the match scenario', yt4:'Video: why the % moves live',   // 744
   yt5:'Video: two matches at 65%, same confidence?', yt6:'Video: why no % can be changed afterwards',   // 821
+  yt8:'Video: how to ask the algo your questions',   // 824
   calib_lien:'Details by tour and by favourite band →',   // 643
   calib_sous:'When the algorithm says 70%, that player should win about 7 times out of 10. Each match counts from both sides.',
   annonce:'Forecast', reel:'Actual', matchs:'Matches', tranche:'Range',
@@ -2814,7 +2816,7 @@ function rendQuestion(m){
   return `<div class="panel qa"><h3>💬 ${esc(t('qa_titre'))}</h3><div class="pad"><p class="aide">${esc(fr
       ? `${fmt(Q.length)} questions sur ce match : ses ${fmt(nSim)} simulations, les statistiques prévues, les joueurs, les conditions et leur historique.`
       : `${fmt(Q.length)} questions on this match: its ${fmt(nSim)} simulations, predicted stats, the players, the conditions and their history.`)}</p>
-    ${qaRapides(Q)}
+    ${lienYT(8)}${qaRapides(Q)}
     <div class="qa-mode" hidden><button type="button" class="qa-m on" data-qa-mode="avant" aria-pressed="true">${esc(fr ? 'Avant le match' : 'Before the match')}</button><button type="button" class="qa-m" data-qa-mode="live" aria-pressed="false">🔴 ${esc(fr ? 'Depuis le score actuel' : 'From the current score')}</button></div>
     <div class="qa-live-etat" hidden></div>
     <div class="qa-th" role="tablist">${themes.map(([id, lib], i) => `<button type="button" role="tab" class="qa-t${i ? '' : ' on'}" data-qa-theme="${id}" aria-selected="${i ? 'false' : 'true'}">${esc(tx(lib))}</button>`).join('')}</div>
@@ -10735,7 +10737,9 @@ function rendTuto(){
 // 743 : vidéos « L'algo expliqué » : un lien (logo YouTube) par rubrique, la bonne langue
 const VIDEOS_YT = { 1: { fr: 'nAXRxEbmiHQ', en: 'iqAYRYipDvQ' }, 2: { fr: 'RuPFxvr6A6Y', en: 'zoBlnTOAnmY' },
                     3: { fr: 'fwqHRzlp--w', en: 'EELYDsMZmts' }, 4: { fr: 'arHQdd3u1Xg', en: '0s5MyuJyeUM' },   // 744 : #2 à #4
-                    5: { fr: '7ByJ6hgD6PU', en: 'hgun2y60WYU' }, 6: { fr: 'DFgUPgkkZHs', en: 'wIYbujbJ9AA' } };   // 821 : #5 fiabilité, #6 sceaux
+                    5: { fr: '7ByJ6hgD6PU', en: 'hgun2y60WYU' }, 6: { fr: 'DFgUPgkkZHs', en: 'wIYbujbJ9AA' },   // 821 : #5 fiabilité, #6 sceaux
+                    7: { fr: 'ywjfbhQ7sJQ', en: 'yuh29tQXAto' },   // 823 : #7 l'Arena (lien sur la page de l'Arena)
+                    8: { fr: 'omabHI0GaqE', en: 'mlvVeFlJ79Y' }, 9: { fr: 'l8302rnvoxk', en: '92BuNv7tqUQ' } };   // 824 : #8 Demande à l'algo, #9 le basket (page basket)
 const YT_SVG = '<svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg>';
 function lienYT(n){                     // pastille pour les rubriques rendues en JS (fiche, scénarios, direct)
   const v = VIDEOS_YT[n], id = v && (v[L] || v.fr);
