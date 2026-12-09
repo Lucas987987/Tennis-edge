@@ -24,3 +24,9 @@ def test_video_basket_781():
     assert "querySelector('input:focus,select:focus,.tuto-cadre')" in B          # le direct ne relance pas la vidéo
     w = (R / 'workers/algo/worker.js').read_text(encoding='utf-8')
     assert 'https://www.youtube-nocookie.com' in w                                # le lecteur est permis par la page
+
+
+def test_video_basket_complete_820():
+    assert "const VIDEO_BASKET_COMPLET = { fr: 'gUPT2hh45xI', en: '3csB0I7qAig' };" in B
+    assert 'data-tuto="complet"' in B and 'data-tuto="court"' in B and '.tuto-court{' in B
+    assert "TUTO_OUVERT = b.dataset.tuto === 'court' ? 'court' : 'complet'" in B
