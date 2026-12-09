@@ -174,6 +174,9 @@ table.t td:first-child,table.t th:first-child{text-align:left}
 #seo p{margin:0 0 8px;font-size:.92rem}#seo a{color:var(--p1)}#seo .seo-l{line-height:1.9}
 html[lang="en"] #seo{display:none}html:not(.js) #vue>.vide{display:none}
 html.js #vue>.vide+#seo{margin-top:-14px}
+.qm{display:grid;grid-template-columns:28px 1fr 56px;align-items:center;gap:8px;margin:5px 0;font-variant-numeric:tabular-nums}.qm b{text-align:right}   /* 836 */
+.qm-b{position:relative;height:12px;border-radius:6px;background:var(--line2)}.qm-b::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--dim)}
+.qm-b i{position:absolute;top:0;bottom:0;border-radius:6px}.qm-b i.p{left:50%;background:var(--p1)}.qm-b i.n{right:50%;background:var(--p2)}
 </style>
 </head>
 <body>
@@ -372,7 +375,18 @@ function phraseQt(m, c, qn, mene) {
   const nom = esc(court(m[c].nom));
   return `<br>${mene ? '📈' : '📉'} ${mene ? tx(`${nom}, quand il menait ${moment}`, `${nom}, when leading ${moment}`) : tx(`${nom}, quand il était mené ${moment}`, `${nom}, when trailing ${moment}`)}${tx(' : ', ': ')}${bouts.join(' · ')}.`;
 }
-const lignesClubsQt = (m, qn, c) => phraseQt(m, c, qn, true) + phraseQt(m, c === 'dom' ? 'ext' : 'dom', qn, false);
+function lignesDirect836(m, qn, c) {
+  const Q_ = (typeof D !== 'undefined' && D && D.equipes) || {}, o = c === 'dom' ? 'ext' : 'dom', eo = Q_[m.comp + ':' + m[o].code], L = [];
+  if (!eo && !Q_[m.comp + ':' + m[c].code]) return '';
+  if (eo && eo.remontee && eo.remontee[0] >= 5) L.push(tx(`🔄 Sa plus grosse remontée cette saison : ${eo.remontee[0]} points de retard à la fin d'un quart-temps, contre ${esc(nomClub(m.comp, eo.remontee[2]))}.`,
+    `🔄 Its biggest comeback this season: ${eo.remontee[0]} points down at the end of a quarter, against ${esc(nomClub(m.comp, eo.remontee[2]))}.`));
+  const a = Q_[m.comp + ':' + m.dom.code], b = Q_[m.comp + ':' + m.ext.code];
+  if (qn < 4 && a && b && a.qm && b.qm && (a.qm_n || 0) >= 3 && (b.qm_n || 0) >= 3)
+    L.push(tx(`⏱️ Au ${ordQ(qn)} quart-temps cette saison : ${esc(court(m.dom.nom))} ${signe1(a.qm[qn])}, ${esc(court(m.ext.nom))} ${signe1(b.qm[qn])} en moyenne.`,
+      `⏱️ In the ${ordQ(qn)} quarter this season: ${esc(court(m.dom.nom))} ${signe1(a.qm[qn])}, ${esc(court(m.ext.nom))} ${signe1(b.qm[qn])} on average.`));
+  return L.map(x => '<br>' + x).join('');
+}
+const lignesClubsQt = (m, qn, c) => phraseQt(m, c, qn, true) + phraseQt(m, c === 'dom' ? 'ext' : 'dom', qn, false) + lignesDirect836(m, qn, c);
 function tableQuarts(m, d) {
   const Q = d.quarts || [];
   if (!Q.length) return '';
@@ -397,6 +411,52 @@ function blocNBA(m, d) {
     "The official injury report isn't out yet (around 5:30 pm New York time): the % will be recalculated with the absences."));
   return `<div class="carte bas"><b>${tx('💡 Bon à savoir', '💡 Good to know')}</b>${L.map(x => `<p>${x}</p>`).join('')}</div>`;
 }
+// ------------------------------------------------------------------ 836 : les stats de chaque club (Lucas : « on fait tout »)
+// basket/previsions.py → equipes[comp:code] : qm (écart moyen de chaque quart-temps, saison), serres ([joués, gagnés],
+// s = saison, t = toutes les saisons connues), remontee / perdu ([points à la fin d'un quart-temps, date, adversaire]), serie (+ victoires,
+// − défaites de suite) ; matchs[].ff : les deux clubs face à face, toutes saisons. Descriptif : le % ne change pas.
+const EQ = (comp, code) => (D.equipes || {})[comp + ':' + code] || null;
+const nomClub = (comp, code) => { const e = EQ(comp, code); return e ? titre(e.nom) : code; };
+const signe1 = x => (x > 0 ? '+' : x < 0 ? '−' : '') + dec(Math.abs(x));
+const ordQ = i => tx(i === 0 ? '1er' : (i + 1) + 'e', ordEn(i + 1));
+function phraseSerie(m, c) {
+  const e = EQ(m.comp, m[c].code), n = e && e.serie;
+  if (!n || Math.abs(n) < 3) return '';
+  return n > 0 ? tx(`🔥 ${esc(titre(m[c].nom))} : ${n} victoires de suite.`, `🔥 ${esc(titre(m[c].nom))}: ${n} wins in a row.`)
+    : tx(`❄️ ${esc(titre(m[c].nom))} : ${-n} défaites de suite.`, `❄️ ${esc(titre(m[c].nom))}: ${-n} losses in a row.`);
+}
+function phraseQuartsForts(m) {   // le quart-temps où chaque club est le meilleur, cette saison
+  const f = c => { const e = EQ(m.comp, m[c].code); if (!e || !e.qm || (e.qm_n || 0) < 3) return null; const i = e.qm.indexOf(Math.max(...e.qm)); return [i, e.qm[i]]; };
+  const a = f('dom'), b = f('ext'); if (!a || !b) return '';
+  const p = (c, x) => tx(`${esc(court(m[c].nom))} au ${ordQ(x[0])} quart (${signe1(x[1])} en moyenne)`, `${esc(court(m[c].nom))} in the ${ordQ(x[0])} quarter (${signe1(x[1])} on average)`);
+  return tx(`⏱️ Leur meilleur quart-temps cette saison : ${p('dom', a)} · ${p('ext', b)}.`, `⏱️ Their best quarter this season: ${p('dom', a)} · ${p('ext', b)}.`);
+}
+function phraseSerres(m) {
+  const f = c => { const e = EQ(m.comp, m[c].code), v = e && e.serres && e.serres.s; return v && v[0] >= 2 ? `${esc(court(m[c].nom))} ${v[1]}/${v[0]}` : null; };
+  const a = f('dom'), b = f('ext'); if (!a && !b) return '';
+  return tx(`🤏 Dans les matchs serrés cette saison (5 points ou moins, ou prolongation) : ${[a, b].filter(Boolean).join(' · ')}.`,
+    `🤏 In close games this season (5 points or fewer, or overtime): ${[a, b].filter(Boolean).join(' · ')}.`);
+}
+function carteFaceAFace(m) {
+  const f = m.ff; if (!f || !f.n) return '';
+  const A = esc(titre(m.dom.nom)), B = esc(titre(m.ext.nom));
+  const der = (f.der || []).map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td style="text-align:left">${g[1] ? A + ' – ' + B : B + ' – ' + A}</td><td><b>${g[1] ? g[2] + '–' + g[3] : g[3] + '–' + g[2]}</b></td></tr>`).join('');
+  return `<div class="carte"><b>${tx('🤝 Face à face', '🤝 Head to head')}</b>
+    <p class="sub" style="margin:4px 0 6px">${tx(`En ${COMP[m.comp]} depuis ${QT_DEPUIS} : ${f.n} match${f.n > 1 ? 's' : ''} · ${A} ${f.v} victoire${f.v > 1 ? 's' : ''}, ${B} ${f.n - f.v} · écart moyen ${signe1(f.ecart)} pour ${A}`,
+      `In the ${COMP[m.comp]} since ${QT_DEPUIS}: ${f.n} match${f.n > 1 ? 'es' : ''} · ${A} ${f.v} win${f.v === 1 ? '' : 's'}, ${B} ${f.n - f.v} · average margin ${signe1(f.ecart)} for ${A}`)}</p>
+    ${der ? `<table class="t">${der}</table>` : ''}</div>`;
+}
+function algoEtClub(comp, code) {   // les % publiés avant les matchs de ce club (depuis le lancement) et le résultat
+  const M = (D.matchs || []).filter(m => m.comp === comp && m.statut === 'termine' && m.p_publie != null && m.pd != null && (m.dom.code === code || m.ext.code === code))
+    .sort((a, b) => Date.parse(b.debut) - Date.parse(a.debut));
+  if (!M.length) return '';
+  const ok = M.filter(m => (m.p_publie >= 50) === (m.pd > m.pe)).length;
+  const L = M.slice(0, 6).map(m => { const dom = m.dom.code === code, p = Math.round(dom ? m.p_publie : 100 - m.p_publie), g = dom ? m.pd > m.pe : m.pe > m.pd, juste = (m.p_publie >= 50) === (m.pd > m.pe);
+    return `<tr><td>${esc(jourCourt(jourP(new Date(m.debut))))}</td><td style="text-align:left">${dom ? tx('contre', 'vs') : tx('à', 'at')} ${esc(court((dom ? m.ext : m.dom).nom))}</td><td>${p} %</td><td>${g ? tx('V', 'W') : tx('D', 'L')}</td><td>${juste ? '✅' : '❌'}</td></tr>`; }).join('');
+  return `<div class="carte"><b>${tx("🎯 L'algo et ce club", '🎯 The algo and this club')}</b>
+    <p class="sub" style="margin:4px 0 6px">${tx(`Depuis le lancement : vainqueur trouvé ${ok} fois sur ${M.length} · le % est celui publié avant le match, pour ce club`, `Since launch: winner called ${ok} times out of ${M.length} · the % is the one published before the match, for this club`)}</p>
+    <table class="t">${L}</table></div>`;
+}
 function bonASavoir(m, d) {
   if (m.comp === 'N') return blocNBA(m, d);
   // repères descriptifs (étude 784) : statut des clubs, devenir des matchs selon l'écart attendu, gros écart en direct
@@ -409,6 +469,7 @@ function bonASavoir(m, d) {
     `Match expected to be close (under 3 points): ${X.serre_moins_de_3[1]}% of these matches ended within 5 points, ${dec(X.serre_moins_de_3[3])}% went to overtime.`));
   if (e != null && e >= 10 && X.desequilibre_10_et_plus) L.push(tx(`Match annoncé déséquilibré (10 points d'écart attendus ou plus) : ${X.desequilibre_10_et_plus[2]} % de ces matchs ont fini à 16 points ou plus. Dans ce cas, les titulaires jouent moins et le banc plus.`,
     `Match expected to be one-sided (10+ points): ${X.desequilibre_10_et_plus[2]}% of these matches ended with a 16+ point margin. Then starters play less and the bench more.`));
+  if (!d) [phraseSerie(m, 'dom'), phraseSerie(m, 'ext'), phraseQuartsForts(m), e != null && e < 6 ? phraseSerres(m) : ''].filter(Boolean).forEach(x => L.push(x));   // 836
   const EJ = R.enjeu, en = m.enjeu;   // 791 : enjeu au classement (étude 784, descriptif)
   if (EJ && en) {
     if (en[0] === 'ko' || en[1] === 'ko') L.push(tx(`Match à élimination : dans ces matchs, le cinq de départ joue en moyenne environ ${dec(Math.abs(EJ.ko), 0)} minutes de plus au total que d'habitude.`,
@@ -557,7 +618,7 @@ function vueMatch() {
       tx(`<p class="leg"><b style="color:var(--ball)">En vert</b> : prévision de l'algo · en blanc : moyenne de la saison. La bande : 8 fois sur 10 la valeur tombe dedans, sa partie foncée 1 fois sur 2${fini ? ' · le point : la valeur réelle (vert dedans, rouge dehors)' : ''}. ${fini ? '' : 'Compositions inconnues avant le match : chaque stat se lit « s\'il joue ».'} Touchez un joueur pour sa fiche.</p>`,
         `<p class="leg"><b style="color:var(--ball)">In green</b>: the algo's forecast · in white: season average. The band: 8 times out of 10 the figure lands inside, its darker part 1 time in 2${fini ? ' · the dot: the actual figure (green inside, red outside)' : ''}. ${fini ? '' : 'Line-ups are unknown before the match: every stat reads “if he plays”.'} Tap a player for his profile.</p>`) + ytEp15();   // 829
   }
-  return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${pxBoutonsMatch(m)}${fini ? '' : bonASavoir(m, dir)}${ong}${corps}`;
+  return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${pxBoutonsMatch(m)}${fini ? '' : bonASavoir(m, dir)}${m.comp !== 'N' ? carteFaceAFace(m) : ''}${ong}${corps}`;
 }
 function vueEquipes(m) {
   const e = c => (D.equipes || {})[m.comp + ':' + m[c].code] || null, a = e('dom'), b = e('ext');
@@ -702,7 +763,20 @@ function vueClub() {
     <p class="sub" style="margin:4px 0 6px">${tx('Victoires sur matchs, selon le score à ce moment', 'Wins out of matches, by the score at that point')}</p>
     <table class="t"><tr><th></th><th>${tx('Il mène', 'Leading')}</th><th>${tx('Il est mené', 'Trailing')}</th></tr>${momQ.map((l, i) => ligQ('s', i, l)).join('')}</table>
     ${(Q.t || []).some((v, i) => v[0] + v[2] > ((Q.s || [])[i] || [0, 0, 0, 0]).reduce((a, b, j) => a + (j % 2 ? 0 : b), 0)) ? `<p class="sub" style="margin:8px 0 4px">${tx(`Depuis ${QT_DEPUIS} en ${COMP[comp]}`, `Since ${QT_DEPUIS} in the ${COMP[comp]}`)}</p><table class="t"><tr><th></th><th>${tx('Il mène', 'Leading')}</th><th>${tx('Il est mené', 'Trailing')}</th></tr>${momQ.map((l, i) => ligQ('t', i, l)).join('')}</table>` : ''}</div>` : '';
-  return `<button type="button" class="retour" data-retour="${E.depuisClub || 'classement'}">${tx('‹ Retour', '‹ Back')}</button>${tete}${prochain}${der}${qt}${joueurs}
+  // 836 : série, quart-temps par quart-temps, matchs serrés, remontée et avance perdue, l'algo et ce club
+  const sr = x.serie && Math.abs(x.serie) >= 2 ? `<p style="margin:0 0 8px">${x.serie > 0 ? tx(`🔥 ${x.serie} victoires de suite`, `🔥 ${x.serie} wins in a row`) : tx(`❄️ ${-x.serie} défaites de suite`, `❄️ ${-x.serie} losses in a row`)}</p>` : '';
+  const qmax = x.qm ? Math.max(...x.qm.map(Math.abs), 1) : 1;
+  const qm = x.qm && (x.qm_n || 0) >= 3 ? `<div class="carte"><b>${tx('📊 Quart-temps par quart-temps', '📊 Quarter by quarter')}</b><p class="sub" style="margin:4px 0 8px">${tx(`Écart moyen dans chaque quart-temps, cette saison (${x.qm_n} matchs)`, `Average margin in each quarter, this season (${x.qm_n} matches)`)}</p>
+    ${x.qm.map((v, i) => `<div class="qm"><span>Q${i + 1}</span><span class="qm-b"><i class="${v >= 0 ? 'p' : 'n'}" style="width:${Math.round(48 * Math.abs(v) / qmax)}%"></i></span><b>${signe1(v)}</b></div>`).join('')}
+    <p class="sub" style="margin:8px 0 0">${tx(`Son meilleur quart : le ${ordQ(x.qm.indexOf(Math.max(...x.qm)))}`, `Best quarter: the ${ordQ(x.qm.indexOf(Math.max(...x.qm)))}`)}</p></div>` : '';
+  const se = x.serres || {}, rem = x.remontee, per = x.perdu;
+  const mom = (se.s && se.s[0]) || rem || per ? `<div class="carte"><b>${tx('🤏 Dans les moments serrés', '🤏 In tight moments')}</b><div class="grille" style="margin-top:8px">
+    ${se.s && se.s[0] ? tuile(tx('Matchs serrés', 'Close games'), `${se.s[1]}/${se.s[0]}`, tx('5 points ou moins, ou prolongation · cette saison', '5 points or fewer, or overtime · this season')) : ''}
+    ${se.t && se.t[0] > (se.s ? se.s[0] : 0) && se.t[0] >= 10 ? tuile(tx(`Depuis ${QT_DEPUIS}`, `Since ${QT_DEPUIS}`), `${se.t[1]}/${se.t[0]}`, tx('matchs serrés gagnés', 'close games won')) : ''}
+    ${rem ? tuile(tx('Plus grosse remontée', 'Biggest comeback'), `${rem[0]} pts`, tx(`contre ${nomClub(comp, rem[2])}, ${jourCourt(rem[1])}`, `vs ${nomClub(comp, rem[2])}, ${jourCourt(rem[1])}`)) : ''}
+    ${per ? tuile(tx('Plus grosse avance perdue', 'Biggest lead lost'), `${per[0]} pts`, tx(`contre ${nomClub(comp, per[2])}, ${jourCourt(per[1])}`, `vs ${nomClub(comp, per[2])}, ${jourCourt(per[1])}`)) : ''}</div>
+    <p class="leg" style="margin:6px 0 0">${tx("Remontée et avance perdue : l'écart à la fin d'un quart-temps.", 'Comeback and lead lost: the margin at the end of a quarter.')}</p></div>` : '';
+  return `<button type="button" class="retour" data-retour="${E.depuisClub || 'classement'}">${tx('‹ Retour', '‹ Back')}</button>${tete.replace('<div class="grille"', sr + '<div class="grille"')}${prochain}${der}${qm}${qt}${mom}${algoEtClub(comp, code)}${joueurs}
     <p class="leg">${tx('Saison en cours, données officielles. Le statut du club vient de son bilan des saisons passées : il décrit, il ne change pas le % de l’algo.', 'Current season, official data. The club status comes from its record in past seasons: it describes, it doesn’t change the algo’s %.')}</p>`;
 }
 function vueClassement() {
