@@ -56,3 +56,20 @@ class TestBasketPostX827(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestBasketPostX830(unittest.TestCase):
+    """830 (Lucas : « trop fade ») : accroches, le plus net, le plus serré, le joueur à suivre, le duel, le verdict d'abord."""
+    def test_accroches(self):
+        for x in ("function pxQuand(m)", "'cette nuit'", "'ce soir'", "duel ultra serré", "grand favori", "⭐ Le duel : ",
+                  "💪 Le plus net : ", "⚖️ Le plus serré : ", "⭐ À suivre : ", "matchs passés à l'algo", "`✅ VU JUSTE · ", "`❌ RATÉ · "):
+            self.assertIn(x, BLOC, x)
+
+    def test_toujours_sous_280(self):
+        self.assertIn('if (M.length === 1) return pxAvant(M[0], court);', BLOC)
+        self.assertGreaterEqual(BLOC.count('pxPremier(['), 4)
+        self.assertGreaterEqual(BLOC.count('pxLong(t) <= 280'), 1)
+
+    def test_noms_eurocup(self):
+        self.assertIn("[/JL BOURG/, 'Bourg-en-Bresse']", BLOC)
+        self.assertIn(".replace(/-(En|De|La|Le|Sur|Sous|Lès|Les)-/g, x => x.toLowerCase())", BLOC)
