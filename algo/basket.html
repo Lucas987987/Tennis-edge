@@ -93,6 +93,7 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .tuto .tuto-b{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-size:1.6rem;background:linear-gradient(135deg,#F2762E,#C4471A);flex:none}
 .tuto .tx{flex:1;min-width:0}.tuto b{display:block;font-family:var(--cond);font-size:1.05rem}.tuto small{color:var(--dim);font-size:.86rem}
 .tuto .lecture{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--p1);color:#0b0b1e;font-size:.9rem}
+.tuto-court{display:block;margin:-8px 0 14px auto;padding:2px 4px;border:0;background:none;color:var(--dim);font:inherit;font-size:.86rem;cursor:pointer;text-decoration:underline}   /* 820 */
 .tuto-cadre{position:relative;width:min(100%,360px);aspect-ratio:9/16;margin:2px auto 14px;border-radius:14px;overflow:hidden;background:#000}.tuto-cadre iframe{position:absolute;inset:0;width:100%;height:100%;border:0}   /* 781 */
 .j.inc{opacity:.55}.j.inc small{color:var(--p2)}
 .offert{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--ball);color:#fff;margin-left:6px}
@@ -289,12 +290,16 @@ const LIBRE = () => D && D.acces === 'libre';
 // 781 (Lucas : « ajoute le bouton comment fonctionne l'algo sur la page basket ») : la vidéo de la page basket, dans la
 // langue de la page, lue sur place (lecteur YouTube sans cookie, comme la visite guidée du tennis)
 const VIDEO_BASKET = { fr: 'LUe0tKOG7l8', en: 'uPZxRGn71lI' };
-let TUTO_OUVERT = false;
+// 820 (Lucas, 09/12/2026 : la vidéo détaillée « comme pour le tennis ») : le mode d'emploi complet (2 min 16, 8 chapitres)
+// en premier ; la visite en 1 minute reste un lien plus discret dessous
+const VIDEO_BASKET_COMPLET = { fr: 'gUPT2hh45xI', en: '3csB0I7qAig' };
+let TUTO_OUVERT = null;
 function carteTuto() {
-  const id = VIDEO_BASKET[EN ? 'en' : 'fr'];
+  const L = EN ? 'en' : 'fr', id = TUTO_OUVERT === 'court' ? VIDEO_BASKET[L] : VIDEO_BASKET_COMPLET[L];
   if (!id) return '';
   if (TUTO_OUVERT) return `<div class="tuto-cadre"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0" title="${esc(tx('Comment marche la page basket', 'How the basketball page works'))}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
-  return `<button type="button" class="tuto" data-tuto="1"><span class="tuto-b" aria-hidden="true">🏀</span><span class="tx"><b>${tx('Comment fonctionne la page basket', 'How the basketball page works')}</b><small>${tx('La visite en 1 minute', 'The 1-minute tour')}</small></span><span class="lecture" aria-hidden="true">▶</span></button>`;
+  return `<button type="button" class="tuto" data-tuto="complet"><span class="tuto-b" aria-hidden="true">🏀</span><span class="tx"><b>${tx('Comment fonctionne la page basket', 'How the basketball page works')}</b><small>${tx('Le mode d’emploi complet · 2 min', 'The complete guide · 2 min')}</small></span><span class="lecture" aria-hidden="true">▶</span></button>`
+    + `<button type="button" class="tuto-court" data-tuto="court">${tx('Pressé ? La visite en 1 minute ›', 'In a hurry? The 1-minute tour ›')}</button>`;
 }
 // 764 : scores en direct (/basket/direct.json, relu toutes les 45 s tant qu'un match est en cours)
 let DIRECT = {};
@@ -923,7 +928,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour],[data-dq],[data-dm],[data-dmgo],[data-dmliste],[data-tuto],[data-club],[data-cl]');
   if (!b) return;
   if (b.dataset.v) { if (b.dataset.v === 'demande') E.dm = null; aller(b.dataset.v); return; }
-  if (b.dataset.tuto) { TUTO_OUVERT = true; rend(); return; }   // 781
+  if (b.dataset.tuto) { TUTO_OUVERT = b.dataset.tuto === 'court' ? 'court' : 'complet'; rend(); return; }   // 781 ; 820 : deux vidéos
   if (b.dataset.dmgo) { E.dm = b.dataset.dmgo; E.dj = null; E.dn = null; aller('demande'); return; }
   if (b.dataset.dm) { E.dm = b.dataset.dm; E.dj = null; E.dn = null; aller('demande'); return; }
   if (b.dataset.dmliste) { E.dm = null; aller('demande'); return; }
