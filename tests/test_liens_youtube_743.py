@@ -76,3 +76,17 @@ def test_episodes_10_a_12_825():
     assert '${lienYT(11)}` }; });' in s and 'data-yt="12"' in s and s.count("yt12:'") == 2 and '"yt12":"Video: how to read the record"' in s
     b = (R / 'algo/basket.html').read_text(encoding='utf-8')
     assert "const VIDEO_BASKET_EP10 = { fr: '-wB8BGfJWtM', en: 'BxowmfDtm_s' };" in b and '${VIDEO_BASKET_EP10[L]}' in b
+
+
+def test_episodes_13_14_828():
+    s = (R / 'algo/index.html').read_text(encoding='utf-8')
+    assert "13: { fr: '4eGkWcmjV-M', en: 'F22offkQxps' }, 14: { fr: 'b1Y7-lzrRG8', en: 'I873r7u2yK0' }" in s
+    assert "${pageMatch(m) ? lienYT(13) : ''}" in s and s.count("yt13:'") == 2
+    p = (R / 'scripts/pages_seo.py').read_text(encoding='utf-8')
+    assert "13: {'fr': '4eGkWcmjV-M', 'en': 'F22offkQxps'}, 14: {'fr': 'b1Y7-lzrRG8', 'en': 'I873r7u2yK0'}" in p
+    assert '{lien_yt(13, L)}</div>' in p and p.count('{lien_yt(14, L)}') == 2
+    import pages_seo as P
+    for L in ('fr', 'en'):
+        assert 'youtube.com/shorts/' in P.lien_yt(13, L) and 'youtube.com/shorts/' in P.lien_yt(14, L)
+    assert 'pour les abonnés Plus.' not in P.T['fr']['cta_joueur'] if hasattr(P, 'T') else True
+    assert "gratuit avec un compte ; le scénario complet est réservé à l'accès Plus." in p
