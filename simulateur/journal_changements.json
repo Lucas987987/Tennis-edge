@@ -3379,6 +3379,12 @@
    "statut": "production",
    "paquet": 814,
    "quoi": "TESTS : correction du run rouge « appliquer » (paquet 814). Le test 801 interdisait basket/nba/brut/a_venir.json dans le dépôt, or ce calendrier public y est versé par la collecte depuis 796. Le test n'interdit plus que les gels privés du fantôme (aucun fichier « fantome » suivi par git)."
+  },
+  {
+   "date": "2026-12-09",
+   "statut": "etude",
+   "paquet": 815,
+   "quoi": "BASKET : SONDE BETCLIC ÉLITE (paquet 815, Lucas : « Fais la faisabilité de la Betclic Élite »). Workflow lancé à la main « Basket - sonde Betclic Elite » : jeton anonyme du site lnb.fr, routes de l'API officielle (api-prod.lnb.fr) lues dans les scripts publics du site, saisons disponibles de 2005 à l'an prochain, routes calendrier / feuille / quarts / direct essayées sur une saison récente et une ancienne, statut des secours pour l'historique (basketball-reference, proballers). Rien n'est écrit dans le dépôt ; le jeton n'est jamais écrit. Critères de décision : ≥ 1000 matchs d'historique avec date et score (idéalement quarts et minutes des joueurs), direct lisible, sinon pas de lancement."
   }
  ]
 }
