@@ -1,9 +1,11 @@
-name: Basket - sonde Betclic Elite (paquet 815)
+name: Basket - sonde Betclic Elite (paquet 817)
 
 # 09/12/2026 — paquet 815 (Lucas : « Fais la faisabilité de la Betclic Élite »). Lancée à la main : la source officielle du
 # site lnb.fr (api-prod.lnb.fr, jeton anonyme du site, sans clé) répond-elle depuis GitHub, que donne-t-elle (calendrier,
 # scores, quarts, feuilles, direct) et jusqu'où remonte l'historique. Rien n'est écrit dans le dépôt : échantillon en
-# artefact (à m'envoyer). Aucune clé, aucune cote ; le jeton n'est jamais écrit.
+# artefact (à m'envoyer). Aucune cote ; le jeton n'est jamais écrit.
+# 817 : lnb.fr répond 403 aux serveurs GitHub (même le jeton) → BasketAPI (RapidAPI, formule Basic déjà active, même clé
+# RAPIDAPI_KEY, 12 requêtes au plus sur les 50 du jour), compétition 156 (LNB Élite). La clé n'est jamais écrite.
 on:
   workflow_dispatch:
 
@@ -27,10 +29,12 @@ jobs:
         with:
           python-version: '3.11'
       - name: Sonde
+        env:
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
         run: |
           set -euo pipefail
           python basket/lnb/sonde_lnb.py --echantillon /tmp/sonde_lnb 2>&1 | tee /tmp/sonde.log
-          echo '### Basket - sonde Betclic Elite (paquet 815)' >> "$GITHUB_STEP_SUMMARY"
+          echo '### Basket - sonde Betclic Elite (paquet 817)' >> "$GITHUB_STEP_SUMMARY"
           tail -n 40 /tmp/sonde.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
       - name: Échantillon (à envoyer à Claude)
         if: always()
