@@ -1,81 +1,38 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-basket/lnb/sonde_lnb.py — paquet 815 (09/12/2026, Lucas : « Fais la faisabilité de la Betclic Élite »). Sonde lancée À LA
-MAIN depuis GitHub : la source officielle du site lnb.fr (api-prod.lnb.fr, jeton anonyme de lnb.fr/api/token, sans clé)
-répond-elle depuis un serveur GitHub, que donne-t-elle (calendrier, scores, quarts, feuilles de match, direct) et jusqu'où
-remonte l'historique ? Rien n'est écrit dans le dépôt ; un échantillon (formes des réponses, jamais de données en masse)
-part en artefact. Le jeton n'est JAMAIS écrit (ni journal, ni échantillon). Aucune cote.
+basket/lnb/sonde_lnb.py — faisabilité de la Betclic Élite (LNB Élite), lancée À LA MAIN depuis GitHub. Rien n'est écrit
+dans le dépôt ; un échantillon (formes des réponses, jamais de données en masse) part en artefact. Aucune cote.
 
-  (a) jeton anonyme (lnb.fr/api/token, durée de vie connue : 15 min) ;
-  (b) routes de l'API lues dans les scripts publics du site (le site les appelle lui-même) ;
-  (c) saisons : getMainCompetition?year=… de 2005 à l'an prochain → quelles saisons de l'élite existent ;
-  (d) matchs : les routes « calendrier / match / feuille / direct » essayées sur une saison récente et une ancienne ;
-  (e) secours pour l'historique : basketball-reference et proballers répondent-ils (statut seulement).
+  Paquet 815 (09/12/2026) : la source officielle du site lnb.fr (api-prod.lnb.fr) → 403 partout depuis GitHub, même le
+  jeton anonyme et les pages du site : la LNB ferme sa porte aux serveurs. On ne la contourne pas.
+  Paquet 817 (09/12/2026) : BasketAPI (RapidAPI, basketapi1, formule Basic déjà active pour les compositions, 50 requêtes
+  par jour, même clé RAPIDAPI_KEY) — compétition 156 (« LNB Élite », ex-Pro A). 12 requêtes au plus :
+    (a) saisons disponibles (jusqu'où remonte l'historique) ;
+    (b) matchs joués de 3 saisons (récente, milieu, la plus ancienne) : scores, quarts, prolongations, statuts ;
+    (c) feuille (compositions + statistiques des joueurs, minutes ?) d'un match ancien et d'un récent ; détail d'un récent ;
+    (d) matchs à venir de la saison en cours.
+  La clé n'est JAMAIS écrite (ni journal, ni échantillon).
 
 Usage : python basket/lnb/sonde_lnb.py [--echantillon DOSSIER]
 """
 import argparse
-import datetime as dt
 import json
 import os
-import re
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 
-SITE = 'https://www.lnb.fr'
-API = 'https://api-prod.lnb.fr'
-UA = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
-      'Accept': 'application/json, text/plain, */*', 'Accept-Language': 'fr-FR,fr;q=0.9',
-      'Origin': SITE, 'Referer': SITE + '/'}
-PAGES = ('/', '/elite', '/elite/calendrier', '/elite/resultats', '/elite/classement', '/elite/statistiques')
-MOTS_MATCHS = ('calend', 'match', 'game', 'score', 'box', 'pbp', 'play', 'live', 'direct', 'journee', 'round', 'fixture',
-               'result')
-PARAMS_ID = ('match_external_id', 'matchExternalId', 'match_id', 'matchId', 'external_id', 'id')
-MAX_APPELS = 120
+HOTE = 'basketapi1.p.rapidapi.com'
+TOURNOI = 156                                     # LNB Élite (Betclic Élite), ex-« France Pro A »
+BUDGET = 12
+CLES_QUARTS = ('period1', 'period2', 'period3', 'period4', 'overtime')
 
 
-class Session:
-    """Appels comptés, jeton gardé en mémoire seulement (jamais rendu, jamais écrit)."""
-
-    def __init__(self, get=None):
-        self._jeton = None
-        self.appels = 0
-        self._get = get or brut
-
-    def jeton(self, journal):
-        code, x = self._get(SITE + '/api/token', UA)
-        self.appels += 1
-        j = lire_json(code, x)
-        self._jeton = extraire_jeton(j) if j is not None else (x.strip() if code == 200 and 20 <= len(x.strip()) < 4000
-                                                                and ' ' not in x.strip() else None)
-        journal.append(f"(a) jeton anonyme → {code}, réponse {('JSON, clés ' + ', '.join(sorted(j)[:8])) if isinstance(j, dict) else (str(len(x)) + ' caractères')}"
-                       f", jeton {'obtenu' if self._jeton else 'ABSENT'}")
-        return bool(self._jeton)
-
-    def api(self, route, params=None, methode='GET'):
-        if self.appels >= MAX_APPELS:
-            return 'budget', ''
-        self.appels += 1
-        h = dict(UA)
-        if self._jeton:
-            h['Authorization'] = 'Bearer ' + self._jeton
-        url = f"{API}/{route.lstrip('/')}"
-        if methode == 'GET' and params:
-            url += '?' + urllib.parse.urlencode(params)
-        corps = json.dumps(params or {}).encode() if methode == 'POST' else None
-        if corps is not None:
-            h['Content-Type'] = 'application/json'
-        return self._get(url, h, corps=corps)
-
-
-def brut(url, headers=None, timeout=30, corps=None):
-    time.sleep(0.3)
+def brut(url, headers, timeout=40):
+    time.sleep(1.2)
     try:
-        req = urllib.request.Request(url, headers=headers or UA, data=corps, method='POST' if corps is not None else 'GET')
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as r:
             return r.status, r.read().decode('utf-8', 'replace')
     except urllib.error.HTTPError as e:
         return e.code, ''
@@ -83,26 +40,20 @@ def brut(url, headers=None, timeout=30, corps=None):
         return type(e).__name__, ''
 
 
-def lire_json(code, x):
-    try:
-        return json.loads(x) if code == 200 and x else None
-    except ValueError:
-        return None
+class Rapid:
+    def __init__(self, cle, budget=BUDGET):
+        self._cle, self.n, self.budget = cle, 0, budget
 
-
-def extraire_jeton(j):
-    """Le jeton dans la réponse de lnb.fr/api/token, quelle que soit la clé (token, access_token, data.token…)."""
-    if isinstance(j, str):
-        return j if len(j) >= 20 else None
-    if isinstance(j, dict):
-        for k in ('token', 'access_token', 'accessToken', 'jwt', 'bearer'):
-            if isinstance(j.get(k), str) and len(j[k]) >= 20:
-                return j[k]
-        for v in j.values():
-            t = extraire_jeton(v) if isinstance(v, dict) else None
-            if t:
-                return t
-    return None
+    def get(self, chemin):
+        if self.n >= self.budget:
+            return 'budget', None
+        self.n += 1
+        code, x = brut(f'https://{HOTE}{chemin}', {'X-RapidAPI-Key': self._cle, 'X-RapidAPI-Host': HOTE,
+                                                   'Accept': 'application/json'})
+        try:
+            return code, (json.loads(x) if x else None)
+        except ValueError:
+            return code, None
 
 
 def forme(x, prof=0):
@@ -116,162 +67,36 @@ def forme(x, prof=0):
     return type(x).__name__
 
 
-def scripts_page(html):
-    """Les scripts d'une page du site (les routes de l'API y sont écrites)."""
-    src = re.findall(r'<script[^>]+src="([^"]+\.js[^"]*)"', html)
-    return [s if s.startswith('http') else SITE + ('' if s.startswith('/') else '/') + s for s in src]
+def resume_matchs(evs):
+    """Ce qu'une page de matchs joués apprend : nombre, statuts, quarts présents, prolongations, dates extrêmes."""
+    fin = [e for e in evs if (e.get('status') or {}).get('type') == 'finished']
+    quarts = sum(1 for e in fin if all(k in (e.get('homeScore') or {}) for k in CLES_QUARTS[:4]))
+    prol = sum(1 for e in fin if 'overtime' in (e.get('homeScore') or {}))
+    ts = sorted(e.get('startTimestamp') for e in evs if e.get('startTimestamp'))
+    statuts = {}
+    for e in evs:
+        s = (e.get('status') or {}).get('type')
+        statuts[s] = statuts.get(s, 0) + 1
+    return {'matchs': len(evs), 'finis': len(fin), 'avec_4_quarts': quarts, 'prolongations': prol, 'statuts': statuts,
+            'premier_ts': ts[0] if ts else None, 'dernier_ts': ts[-1] if ts else None,
+            'tournois': sorted({(e.get('tournament') or {}).get('name') for e in evs if e.get('tournament')})[:4]}
 
 
-RE_ROUTE_API = re.compile(r'api-prod\.lnb\.fr/([A-Za-z][A-Za-z0-9_\-]*/[A-Za-z][A-Za-z0-9_\-]*)(?![A-Za-z0-9_\-]|\.\w)')
-RE_ROUTE_REL = re.compile(r'["\'`]/?((?:altrstats|competition|match|matches|teams|team|person|stats|live|common|calendar|'
-                          r'event|events|game|games|standing|standings|round|rounds|division|phase|season)/[a-zA-Z][A-Za-z0-9_\-]{2,60})(?![A-Za-z0-9_\-]|\.\w)')
-
-
-def extraire_routes(texte):
-    """Routes de l'API (« dossier/nom ») citées dans un script du site."""
-    r = set(RE_ROUTE_API.findall(texte)) | set(RE_ROUTE_REL.findall(texte))
-    return sorted(x for x in r if not x.lower().endswith(('.js', '.css', '.png', '.svg', '.jpg', '.webp')))
-
-
-def trouver(obj, motif, prof=0, n=12):
-    """Valeurs des clés dont le nom contient « motif » (ids de compétition, de match…), dans l'ordre, sans doublons."""
-    out = []
-
-    def visite(o, p):
-        if p > 7 or len(out) >= n:
-            return
-        if isinstance(o, dict):
-            for k, v in o.items():
-                if motif in k.lower() and isinstance(v, (str, int)) and v not in out:
-                    out.append(v)
-                visite(v, p + 1)
-        elif isinstance(o, list):
-            for v in o[:400]:
-                visite(v, p + 1)
-    visite(obj, prof)
-    return out[:n]
-
-
-def textes(obj, n=40):
-    """Les petits textes d'une réponse (noms de compétitions), pour reconnaître l'élite."""
-    out = []
-
-    def visite(o):
-        if len(out) >= n:
-            return
-        if isinstance(o, dict):
-            for v in o.values():
-                visite(v)
-        elif isinstance(o, list):
-            for v in o[:200]:
-                visite(v)
-        elif isinstance(o, str) and 3 <= len(o) <= 60 and o not in out:
-            out.append(o)
-    visite(obj)
+def resume_feuille(j):
+    """Compositions : joueurs par équipe, clés des statistiques individuelles (minutes ?), absents."""
+    out = {}
+    for cote in ('home', 'away'):
+        x = (j or {}).get(cote) or {}
+        P = x.get('players') or []
+        stats = sorted({k for p in P for k in (p.get('statistics') or {})})
+        out[cote] = {'joueurs': len(P), 'avec_stats': sum(1 for p in P if p.get('statistics')),
+                     'cles_stats': stats[:40], 'minutes': any('minute' in k.lower() or k in ('secondsPlayed',) for k in stats),
+                     'absents': len(x.get('missingPlayers') or [])}
     return out
 
 
-def est_elite(nom):
-    n = str(nom).lower()
-    return any(m in n for m in ('elite', 'élite', 'pro a', 'proa', 'jeep')) and not any(m in n for m in ('elite 2', 'élite 2', 'espoir', 'u21'))
-
-
-# ------------------------------------------------------------------------------------------------- (b)
-def sonde_routes(s, journal, ech):
-    routes, scripts = set(), []
-    for p in PAGES:
-        code, html = s._get(SITE + p, UA)
-        journal.append(f'(b) page {p} → {code}, {len(html)} caractères')
-        routes |= set(extraire_routes(html))
-        scripts += [u for u in scripts_page(html) if u not in scripts]
-    lus = 0
-    for u in scripts[:60]:
-        code, js = s._get(u, UA)
-        if code == 200:
-            lus += 1
-            routes |= set(extraire_routes(js))
-    routes = sorted(routes)
-    journal.append(f'(b) {lus} scripts lus sur {len(scripts)} → {len(routes)} routes : ' + ', '.join(routes[:80]))
-    ech['routes'] = routes
-    return routes
-
-
-# ------------------------------------------------------------------------------------------------- (c)
-def sonde_saisons(s, journal, ech, annee_max):
-    saisons = {}
-    for y in range(2005, annee_max + 1):
-        code, x = s.api('competition/getMainCompetition', {'year': y})
-        j = lire_json(code, x)
-        noms = textes(j) if j is not None else []
-        ids = trouver(j, 'external_id') if j is not None else []
-        saisons[y] = {'code': code, 'elite': [n for n in noms if est_elite(n)][:3], 'ids': ids[:6]}
-        if y in (2005, 2015, annee_max) and j is not None:
-            ech.setdefault('formes', {})[f'getMainCompetition_{y}'] = forme(j)
-    ok = [y for y, v in saisons.items() if v['elite']]
-    journal.append(f"(c) saisons avec l'élite : {ok[0] if ok else '—'} → {ok[-1] if ok else '—'} ({len(ok)} saisons) ; "
-                   f"codes : " + ' '.join(f'{y}:{v["code"]}' for y, v in saisons.items()))
-    ech['saisons'] = saisons
-    return saisons
-
-
-# ------------------------------------------------------------------------------------------------- (d)
-def essayer(s, route, params):
-    code, x = s.api(route, params)
-    if code in (404, 405, 400):
-        c2, x2 = s.api(route, params, 'POST')
-        if c2 == 200:
-            return c2, x2, 'POST'
-    return code, x, 'GET'
-
-
-def sonde_matchs(s, journal, ech, routes, saisons):
-    avec = [y for y, v in sorted(saisons.items()) if v['ids']]
-    choix = sorted({avec[-1], avec[-2] if len(avec) > 1 else avec[-1], avec[0]}) if avec else []
-    candidates = [r for r in routes if any(m in r.lower() for m in MOTS_MATCHS)][:25]
-    journal.append(f"(d) {len(candidates)} routes « matchs » à essayer, saisons {choix}")
-    ids_match = []
-    for y in choix:
-        for cid in saisons[y]['ids'][:2]:
-            for r in candidates:
-                code, x, m = essayer(s, r, {'competition_external_id': cid, 'year': y})
-                j = lire_json(code, x)
-                if j is None:
-                    continue
-                ids = trouver(j, 'match') or trouver(j, 'external_id')
-                ech.setdefault('formes', {})[f'{r}_{y}'] = forme(j)
-                journal.append(f'(d) {r} ({m}, {y}, compétition {cid}) → 200, {len(x)} caractères, ids de match : {ids[:3]}')
-                ids_match += [(y, i) for i in ids[:2] if (y, i) not in ids_match]
-            if s.appels >= MAX_APPELS:
-                break
-    # le détail d'un match (feuille, quarts, direct) : chaque route « match » avec l'id d'un match ancien et récent
-    vus = set()
-    for y, mid in ids_match[:4]:
-        for r in candidates:
-            for p in PARAMS_ID:
-                code, x, m = essayer(s, r, {p: mid})
-                j = lire_json(code, x)
-                if j is None:
-                    continue
-                cle = f'{r}?{p}'
-                if cle not in vus:
-                    vus.add(cle)
-                    t = json.dumps(j).lower()
-                    indices = [k for k in ('quarter', 'periode', 'period', 'q1', 'minutes', 'boxscore', 'players', 'joueurs',
-                                           'play_by_play', 'actions', 'live', 'status', 'overtime', 'prolong') if k in t]
-                    ech.setdefault('formes', {})[f'detail_{cle}_{y}'] = forme(j)
-                    journal.append(f'(d) détail {cle} ({m}, match {mid} de {y}) → 200, {len(x)} caractères, contient : {indices}')
-                break
-            if s.appels >= MAX_APPELS:
-                break
-    journal.append(f'(d) appels à l\'API : {s.appels} (plafond {MAX_APPELS})')
-
-
-# ------------------------------------------------------------------------------------------------- (e)
-def sonde_secours(s, journal):
-    for u in ('https://www.basketball-reference.com/international/france-lnb-pro-a/',
-              'https://www.proballers.com/fr/basketball/ligue/3/france-jeep-elite'):
-        code, x = s._get(u, UA)
-        journal.append(f'(e) {u.split("/")[2]} → {code}, {len(x)} caractères')
+def nom_saison(s):
+    return s.get('year') or s.get('name')
 
 
 def main(argv=None):
@@ -279,18 +104,64 @@ def main(argv=None):
     ap.add_argument('--echantillon', default='/tmp/sonde_lnb')
     a = ap.parse_args(argv)
     os.makedirs(a.echantillon, exist_ok=True)
-    journal, ech, s = [], {}, Session()
-    annee_max = dt.date.today().year + 1
-    etapes = [('a', lambda: s.jeton(journal))]
-    etapes.append(('b', lambda: sonde_routes(s, journal, ech)))
-    etapes.append(('c', lambda: sonde_saisons(s, journal, ech, annee_max)))
-    etapes.append(('d', lambda: sonde_matchs(s, journal, ech, ech.get('routes', []), ech.get('saisons', {}))))
-    etapes.append(('e', lambda: sonde_secours(s, journal)))
-    for cle, f in etapes:
-        try:
-            f()
-        except Exception as e:  # noqa: BLE001
-            journal.append(f'({cle}) erreur {type(e).__name__} {e}')
+    journal, ech = [], {'tournoi': TOURNOI}
+    cle = os.environ.get('RAPIDAPI_KEY', '')
+    if not cle:
+        print('pas de clé RAPIDAPI_KEY : sonde sautée')
+        return
+    R = Rapid(cle)
+    try:
+        # (a) saisons
+        code, j = R.get(f'/api/basketball/tournament/{TOURNOI}/seasons')
+        S = (j or {}).get('seasons') or []
+        ech['saisons'] = [{'id': s.get('id'), 'annee': nom_saison(s)} for s in S]
+        journal.append(f"(a) saisons LNB Élite ({TOURNOI}) → {code}, {len(S)} saisons"
+                       + (f" : de {nom_saison(S[-1])} à {nom_saison(S[0])}" if S else '')
+                       + (' (403 = pas abonné à BasketAPI)' if code == 403 else ''))
+        # (b) matchs joués : la plus récente terminée, une du milieu, la plus ancienne
+        choix = []
+        for i in (1, len(S) // 2, len(S) - 1):
+            if 0 <= i < len(S) and S[i] not in choix:
+                choix.append(S[i])
+        ids = []
+        for s in choix:
+            code, j = R.get(f"/api/basketball/tournament/{TOURNOI}/season/{s.get('id')}/matches/last/0")
+            evs = (j or {}).get('events') or []
+            r = resume_matchs(evs)
+            r['page_suivante'] = (j or {}).get('hasNextPage')
+            ech.setdefault('matchs', {})[str(nom_saison(s))] = r
+            if evs and 'forme_page' not in ech:
+                ech['forme_page'] = forme(j)
+            journal.append(f"(b) {nom_saison(s)} matchs joués (page 0) → {code}, {r['matchs']} matchs, {r['finis']} finis, "
+                           f"{r['avec_4_quarts']} avec les 4 quarts, {r['prolongations']} prolongations, "
+                           f"page suivante : {r['page_suivante']}, statuts {r['statuts']}")
+            fin = [e for e in evs if (e.get('status') or {}).get('type') == 'finished']
+            if fin:
+                ids.append((nom_saison(s), fin[-1].get('id')))
+        # (c) feuilles : la plus récente et la plus ancienne ; détail de la récente
+        for (an, mid) in ([ids[0], ids[-1]] if len(ids) > 1 else ids):
+            code, j = R.get(f'/api/basketball/match/{mid}/lineups')
+            f = resume_feuille(j) if j else None
+            ech.setdefault('feuilles', {})[str(an)] = {'code': code, 'resume': f, 'forme': forme(j) if j else None}
+            journal.append(f"(c) feuille d'un match de {an} → {code}"
+                           + (f" · {f['home']['joueurs']} + {f['away']['joueurs']} joueurs, statistiques "
+                              f"{f['home']['avec_stats']} + {f['away']['avec_stats']}, minutes : {f['home']['minutes']}, "
+                              f"clés : {', '.join(f['home']['cles_stats'][:14])}" if f else ''))
+        if ids:
+            code, j = R.get(f'/api/basketball/match/{ids[0][1]}')
+            ev = (j or {}).get('event') or {}
+            ech['detail'] = forme(j) if j else None
+            journal.append(f"(c) détail d'un match de {ids[0][0]} → {code}, score domicile : "
+                           f"{sorted((ev.get('homeScore') or {}).keys())}, temps : {sorted((ev.get('time') or {}).keys())[:8]}")
+        # (d) à venir
+        if S:
+            code, j = R.get(f"/api/basketball/tournament/{TOURNOI}/season/{S[0].get('id')}/matches/next/0")
+            evs = (j or {}).get('events') or []
+            journal.append(f"(d) {nom_saison(S[0])} matchs à venir → {code}, {len(evs)} matchs"
+                           + (f", journée {(evs[0].get('roundInfo') or {}).get('round')}" if evs else ''))
+    except Exception as e:  # noqa: BLE001
+        journal.append(f'erreur {type(e).__name__} {e}')
+    journal.append(f'{R.n} requêtes BasketAPI utilisées sur {BUDGET} au plus (plan Basic : 50 par jour)')
     with open(os.path.join(a.echantillon, 'sonde_lnb.json'), 'w', encoding='utf-8') as f:
         json.dump({'journal': journal, **ech}, f, ensure_ascii=False, indent=1, default=str)
     print('\n'.join(journal))

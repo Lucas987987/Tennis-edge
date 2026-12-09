@@ -3391,6 +3391,12 @@
    "statut": "production",
    "paquet": 816,
    "quoi": "TENNIS : MATCHS NEXT GEN RETIRÉS (paquet 816, Lucas : « On enlève les matchs Next Gen pour le tennis »). Next Gen ATP Finals (Djeddah) : format à part que l'algo ne modélise pas. Écartés des pronostics (liste principale et secours TennisApi), du bilan (un pronostic déjà affiché n'y entre pas ; décision prise avant tout résultat Next Gen, aucun n'était encore jugé) et de l'import Arena. Reconnus par « Next Gen » ou « Jeddah / Djeddah » dans le nom du tournoi."
+  },
+  {
+   "date": "2026-12-09",
+   "statut": "etude",
+   "paquet": 817,
+   "quoi": "BASKET : SONDE BETCLIC ÉLITE, 2e ESSAI (paquet 817). Résultat de la 815 : lnb.fr et son API répondent 403 aux serveurs GitHub (jeton, pages, API), proballers aussi ; basketball-reference répond. On ne contourne pas un blocage. La sonde passe par BasketAPI (RapidAPI, formule Basic déjà active, même clé RAPIDAPI_KEY), compétition 156 « LNB Élite » : saisons disponibles, matchs joués de 3 saisons (quarts, prolongations), feuilles d'un match ancien et récent (minutes des joueurs ?), matchs à venir. 12 requêtes au plus sur les 50 du jour."
   }
  ]
 }
