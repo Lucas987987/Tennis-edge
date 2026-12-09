@@ -10,7 +10,8 @@ W = (R / 'workers/algo/worker.js').read_text(encoding='utf-8')
 
 
 def test_page():
-    assert 'const finDirect = d => !!d && d.live === false && (d.a + d.b) > 0;' in B
+    # 835 : finDirect reconnaît aussi une période 0 et « 00:00 » après le 4e quart (même résultat pour live faux)
+    assert "const finDirect = d => !!d && (d.a + d.b) > 0 && d.a !== d.b && (d.live === false ||" in B
     assert 'function appliquerDirect()' in B and 'DIRECT = j.matchs; appliquerDirect();' in B
     assert "etat(m) === 'live' || etat(m) === 'attente'" in B
     assert "tx('📊 Les stats du match', '📊 Match stats')" in B
