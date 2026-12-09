@@ -1,0 +1,42 @@
+name: Basket - sonde Betclic Elite (paquet 815)
+
+# 09/12/2026 — paquet 815 (Lucas : « Fais la faisabilité de la Betclic Élite »). Lancée à la main : la source officielle du
+# site lnb.fr (api-prod.lnb.fr, jeton anonyme du site, sans clé) répond-elle depuis GitHub, que donne-t-elle (calendrier,
+# scores, quarts, feuilles, direct) et jusqu'où remonte l'historique. Rien n'est écrit dans le dépôt : échantillon en
+# artefact (à m'envoyer). Aucune clé, aucune cote ; le jeton n'est jamais écrit.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  sonde:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /basket/lnb/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Sonde
+        run: |
+          set -euo pipefail
+          python basket/lnb/sonde_lnb.py --echantillon /tmp/sonde_lnb 2>&1 | tee /tmp/sonde.log
+          echo '### Basket - sonde Betclic Elite (paquet 815)' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 40 /tmp/sonde.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      - name: Échantillon (à envoyer à Claude)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonde_lnb
+          path: /tmp/sonde_lnb
+          if-no-files-found: warn
+          retention-days: 14
