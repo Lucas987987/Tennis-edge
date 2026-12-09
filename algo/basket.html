@@ -321,7 +321,9 @@ function carteTuto() {
 }
 // 764 : scores en direct (/basket/direct.json, relu toutes les 45 s tant qu'un match est en cours)
 let DIRECT = {};
-const txtDirect = d => d && d.live === false && (d.a + d.b) > 0 ? tx('Terminé', 'Finished') : `${d.q ? (d.q > 4 ? tx('Prol.', 'OT') : 'Q' + d.q) : tx('En cours', 'Live')}${d.t ? ' · ' + esc(d.t) : ''}`;
+// 835 : la source européenne renvoie parfois une période 0 avec « 00:00 » une fois le match fini (09/12, Napoli –
+// Buducnost affiché « En cours · 00:00 » et 186 – 161 attendus) : la période se déduit alors des quarts-temps joués
+const txtDirect = d => finDirect(d) ? (d.live === false ? tx('Terminé', 'Finished') : tx('Fin du match', 'Full time')) : `${qDirect(d) ? (qDirect(d) > 4 ? tx('Prol.', 'OT') : 'Q' + qDirect(d)) : tx('En cours', 'Live')}${d.t ? ' · ' + esc(d.t) : ''}`;
 // 786 (Lucas : « plus de détail sur le match en live, et Demande à l'algo en live ») : la feuille de match en direct
 // (DIRECT[id].quarts, .eq, .joueurs : 18 valeurs dans l'ordre des stats + sur le terrain), le score attendu en fin de
 // match (étude 786 : score courant + attendu × temps restant ; en EuroCup rythme mélangé k = 0,25), le repère historique
@@ -330,9 +332,10 @@ const txtDirect = d => d && d.live === false && (d.a + d.b) > 0 ? tx('Terminé',
 // marquée « en test ».
 const REP = c => (D.reperes || {})[c] || {};
 function tempsDirect(d) {           // [quarts terminés, fraction du temps réglementaire restante]
-  if (d && d.live === false && (d.a + d.b) > 0) return [4, 0];   // 798 : match fini
+  const qq = (d && d.q) || ((d && d.quarts) || []).filter(x => x[0] + x[1] > 0).length || 0;   // 835 : période 0 → quarts joués
+  if (d && (d.a + d.b) > 0 && d.a !== d.b && (d.live === false || (qq >= 4 && /^0?0:00/.test(String(d.t || ''))))) return [4, 0];   // 798 : match fini (835 : aussi période 0 et « 00:00 » après le 4e quart)
   const P = d && d.nba ? 12 : 10;   // 805 : en NBA (d.nba, posé par appliquerDirect) une période dure 12 minutes, 48 au total ; prolongation de 5 partout
-  const q = d.q || 1, x = String(d.t || '').split(':').map(Number).filter(v => !isNaN(v)), r = x.length >= 2 ? x[x.length - 2] + x[x.length - 1] / 60 : (q > 4 ? 5 : P);
+  const q = qq || 1, x = String(d.t || '').split(':').map(Number).filter(v => !isNaN(v)), r = x.length >= 2 ? x[x.length - 2] + x[x.length - 1] / 60 : (q > 4 ? 5 : P);
   const fini = r <= 0.01 ? q : q - 1;
   return [fini, q > 4 ? Math.max(0, r) / (4 * P) : Math.max(0, ((4 - q) * P + Math.min(P, r)) / (4 * P))];
 }
@@ -349,9 +352,27 @@ function ligneHistorique(m, d) {
   const L = H.find(x => av >= x[0] && av <= x[1]);
   if (!L || L[2] < 30) return '';
   const qui = esc(titre((a > b ? m.dom : m.ext).nom)), pc = Math.round(100 * L[3] / L[2]), tr = L[1] > 99 ? tx(`${L[0]} points ou plus`, `${L[0]} points or more`) : tx(`${L[0]} à ${L[1]} points`, `${L[0]} to ${L[1]} points`);
-  return tx(`À la fin du ${qn === 1 ? '1er' : qn + 'e'} quart-temps, ${qui} menait de ${av} : en ${COMP[m.comp]} depuis ${m.comp === 'N' ? 2015 : 2008}, les équipes qui menaient de ${tr} à ce moment ont gagné ${pc}\u00a0% de leurs matchs (${L[3]} sur ${L[2]}).`,
+  const gen = tx(`À la fin du ${qn === 1 ? '1er' : qn + 'e'} quart-temps, ${qui} menait de ${av} : en ${COMP[m.comp]} depuis ${m.comp === 'N' ? 2015 : 2008}, les équipes qui menaient de ${tr} à ce moment ont gagné ${pc}\u00a0% de leurs matchs (${L[3]} sur ${L[2]}).`,
     `At the end of the ${ordEn(qn)} quarter, ${qui} led by ${av}: in the ${COMP[m.comp]} since ${m.comp === 'N' ? 2015 : 2008}, teams leading by ${tr} at that point won ${pc}% of their matches (${L[3]} of ${L[2]}).`);
+  return gen + lignesClubsQt(m, qn, a > b ? 'dom' : 'ext');   // 835
 }
+// 835 (Lucas : « la stat de fin de quart-temps, la voir aussi pour chaque club ») : le bilan du club qui mène quand il
+// menait à ce moment, et du club mené quand il était mené (saison en cours ; et toutes les saisons connues dans la compétition).
+// basket/previsions.py → equipes[comp:code].qt = {s, t : [[menait, gagnés, mené, gagnés] × 3 quarts]}. Descriptif.
+const QT_DEPUIS = 2008;   // EuroLeague et EuroCup seulement (la NBA n'a pas ces feuilles)
+function phraseQt(m, c, qn, mene) {
+  const x = ((D.equipes || {})[m.comp + ':' + m[c].code] || {}).qt; if (!x) return '';
+  const S = (x.s || [])[qn - 1] || [], T = (x.t || [])[qn - 1] || [], o = mene ? 0 : 2;
+  const ns = S[o] || 0, vs = S[o + 1] || 0, nt = T[o] || 0, vt = T[o + 1] || 0;
+  const bouts = [];
+  if (ns >= 3) bouts.push(tx(`${vs} victoire${vs > 1 ? 's' : ''} sur ${ns} cette saison`, `${vs} win${vs === 1 ? '' : 's'} in ${ns} this season`));
+  if (nt >= 10 && nt > ns) bouts.push(tx(`${vt} sur ${nt} depuis ${QT_DEPUIS}`, `${vt} of ${nt} since ${QT_DEPUIS}`));
+  if (!bouts.length) return '';
+  const moment = qn === 2 ? tx('à la mi-temps', 'at half-time') : tx(`à la fin du ${qn === 1 ? '1er' : '3e'} quart-temps`, `at the end of the ${ordEn(qn)} quarter`);
+  const nom = esc(court(m[c].nom));
+  return `<br>${mene ? '📈' : '📉'} ${mene ? tx(`${nom}, quand il menait ${moment}`, `${nom}, when leading ${moment}`) : tx(`${nom}, quand il était mené ${moment}`, `${nom}, when trailing ${moment}`)}${tx(' : ', ': ')}${bouts.join(' · ')}.`;
+}
+const lignesClubsQt = (m, qn, c) => phraseQt(m, c, qn, true) + phraseQt(m, c === 'dom' ? 'ext' : 'dom', qn, false);
 function tableQuarts(m, d) {
   const Q = d.quarts || [];
   if (!Q.length) return '';
@@ -399,7 +420,7 @@ function bonASavoir(m, d) {
         `${esc(titre(m[c].nom))} is already eliminated: in that case, the starting five plays about ${dec(Math.abs(EJ.elimine), 0)} fewer minutes in total on average.`)); });
   }
   const G = R.gros_ecart;
-  if (d && G && Math.abs(d.a - d.b) >= 18 && (d.q || 0) >= 3) L.push(tx(`Gros écart en cours : quand un match finit à 21 points ou plus, les joueurs clés jouent environ ${Math.round(100 * (1 - G.vainqueur[0]))} à ${Math.round(100 * (1 - G.perdant[0]))} % de minutes en moins que prévu et le banc environ ${Math.round(100 * (G.vainqueur[1] - 1))} % de plus.`,
+  if (d && G && Math.abs(d.a - d.b) >= 18 && qDirect(d) >= 3) L.push(tx(`Gros écart en cours : quand un match finit à 21 points ou plus, les joueurs clés jouent environ ${Math.round(100 * (1 - G.vainqueur[0]))} à ${Math.round(100 * (1 - G.perdant[0]))} % de minutes en moins que prévu et le banc environ ${Math.round(100 * (G.vainqueur[1] - 1))} % de plus.`,
     `Big margin right now: when a match ends 21+ points apart, key players play about ${Math.round(100 * (1 - G.vainqueur[0]))} to ${Math.round(100 * (1 - G.perdant[0]))}% fewer minutes than expected and the bench about ${Math.round(100 * (G.vainqueur[1] - 1))}% more.`));
   return L.length ? `<div class="carte bas"><b>${tx('💡 Bon à savoir', '💡 Good to know')}</b>${L.map(x => `<p>${x}</p>`).join('')}<p class="leg" style="margin:4px 0 0">${tx("Repères tirés des saisons passées : ils décrivent, ils ne changent pas le % de l'algo.", "Markers from past seasons: they describe, they don't change the algo's %.")}</p></div>` : '';
 }
@@ -416,7 +437,10 @@ const court = n => { const w = titre(n).split(' ').filter(x => x.length > 3 && !
 // 798 (Lucas : « résultat à venir alors que le match est fini ; score incohérent 157-131 ») : la feuille officielle dit
 // quand le match est fini (Live faux, score non nul) ; on garde alors le score final et les stats du match, comme un
 // match terminé, sans attendre la mise à jour des données (4 fois par jour).
-const finDirect = d => !!d && d.live === false && (d.a + d.b) > 0;
+// 835 : la source européenne renvoie parfois une période 0 avec « 00:00 » une fois le match fini (09/12, Napoli – Buducnost
+// affiché « En cours · 00:00 » et 186 – 161 attendus) : la période se déduit alors des quarts-temps joués, et le match est fini
+const qDirect = d => (d && d.q) || ((d && d.quarts) || []).filter(x => x[0] + x[1] > 0).length || 0;
+const finDirect = d => !!d && (d.a + d.b) > 0 && d.a !== d.b && (d.live === false || (qDirect(d) >= 4 && /^0?0:00/.test(String(d.t || ''))));
 // 805 (Lucas : « le direct NBA comme l'Europe ») : même forme de direct pour la NBA (résumés ESPN lus par le worker) ;
 // seules changent la durée (4 × 12 minutes : d.nba) et la limite de fautes (6 au lieu de 5).
 const REGLEMENTAIRE = d => d && d.nba ? 48 : 40;
@@ -671,7 +695,14 @@ function vueClub() {
   const J = Object.entries(D.joueurs || {}).filter(([k, j]) => j.comp === comp && j.equipe === code && j.jeux.length >= 3)
     .map(([k, j]) => [k, j, moy(j.jeux.map(g => g[3 + ik]))]).sort((a, b) => b[2] - a[2]).slice(0, 8);
   const joueurs = J.length ? `<div class="carte"><b>${tx('⭐ Ses joueurs clés', '⭐ Key players')}</b><ul class="liste">${J.map(([k, j, v]) => `<li data-j="${esc(k)}"><span>${esc(nomJ(j.nom))}<br><small>${dec(moy(j.jeux.map(g => g[3 + iStat('points')])))} pts · ${dec(moy(j.jeux.map(g => g[3 + iStat('rebonds')])))} ${tx('reb', 'reb')} · ${dec(moy(j.jeux.map(g => g[3 + iStat('passes')])))} ${tx('passes', 'ast')}${j.profil ? ' · ' + esc(libProfil(j.profil)) : ''}</small></span><b style="font-family:var(--cond);font-size:1.1rem;white-space:nowrap">${dec(v)} <small>PIR</small></b></li>`).join('')}</ul></div>` : '';
-  return `<button type="button" class="retour" data-retour="${E.depuisClub || 'classement'}">${tx('‹ Retour', '‹ Back')}</button>${tete}${prochain}${der}${joueurs}
+  // 835 : quand il mène / quand il est mené à la fin de chaque quart-temps
+  const Q = x.qt, ligQ = (k, i, l) => { const v = ((Q || {})[k] || [])[i] || [0, 0, 0, 0]; return `<tr><td style="text-align:left">${l}</td><td>${v[0] ? `<b>${v[1]}</b>/${v[0]}` : '—'}</td><td>${v[2] ? `<b>${v[3]}</b>/${v[2]}` : '—'}</td></tr>`; };
+  const momQ = [tx('Fin du 1er quart', 'End of Q1'), tx('Mi-temps', 'Half-time'), tx('Fin du 3e quart', 'End of Q3')];
+  const qt = Q && (Q.s || []).some(v => v[0] + v[2] > 0) ? `<div class="carte"><b>${tx('⏱️ Quand il mène, quand il est mené', '⏱️ When leading, when trailing')}</b>
+    <p class="sub" style="margin:4px 0 6px">${tx('Victoires sur matchs, selon le score à ce moment', 'Wins out of matches, by the score at that point')}</p>
+    <table class="t"><tr><th></th><th>${tx('Il mène', 'Leading')}</th><th>${tx('Il est mené', 'Trailing')}</th></tr>${momQ.map((l, i) => ligQ('s', i, l)).join('')}</table>
+    ${(Q.t || []).some((v, i) => v[0] + v[2] > ((Q.s || [])[i] || [0, 0, 0, 0]).reduce((a, b, j) => a + (j % 2 ? 0 : b), 0)) ? `<p class="sub" style="margin:8px 0 4px">${tx(`Depuis ${QT_DEPUIS} en ${COMP[comp]}`, `Since ${QT_DEPUIS} in the ${COMP[comp]}`)}</p><table class="t"><tr><th></th><th>${tx('Il mène', 'Leading')}</th><th>${tx('Il est mené', 'Trailing')}</th></tr>${momQ.map((l, i) => ligQ('t', i, l)).join('')}</table>` : ''}</div>` : '';
+  return `<button type="button" class="retour" data-retour="${E.depuisClub || 'classement'}">${tx('‹ Retour', '‹ Back')}</button>${tete}${prochain}${der}${qt}${joueurs}
     <p class="leg">${tx('Saison en cours, données officielles. Le statut du club vient de son bilan des saisons passées : il décrit, il ne change pas le % de l’algo.', 'Current season, official data. The club status comes from its record in past seasons: it describes, it doesn’t change the algo’s %.')}</p>`;
 }
 function vueClassement() {
