@@ -90,3 +90,9 @@ def test_episodes_13_14_828():
         assert 'youtube.com/shorts/' in P.lien_yt(13, L) and 'youtube.com/shorts/' in P.lien_yt(14, L)
     assert 'pour les abonnés Plus.' not in P.T['fr']['cta_joueur'] if hasattr(P, 'T') else True
     assert "gratuit avec un compte ; le scénario complet est réservé à l'accès Plus." in p
+
+
+def test_episode_15_basket_829():
+    b = (R / 'algo/basket.html').read_text(encoding='utf-8')
+    assert "const VIDEO_BASKET_EP15 = { fr: 'DETs4LzcH9k', en: 'z819I0owVmU' };" in b
+    assert '${tete}${ytEp15()}${puceStats(compJ)}' in b and "Tap a player for his profile.</p>`) + ytEp15();" in b
