@@ -294,7 +294,8 @@ const VIDEO_BASKET = { fr: 'LUe0tKOG7l8', en: 'uPZxRGn71lI' };
 // 820 (Lucas, 09/12/2026 : la vidéo détaillée « comme pour le tennis ») : le mode d'emploi complet (2 min 16, 8 chapitres)
 // en premier ; la visite en 1 minute reste un lien plus discret dessous
 const VIDEO_BASKET_COMPLET = { fr: 'gUPT2hh45xI', en: '3csB0I7qAig' };
-const VIDEO_BASKET_EP9 = { fr: 'l8302rnvoxk', en: '92BuNv7tqUQ' };   // 824 : « L'algo expliqué » #9, comment l'algo s'y prend (lien YouTube)
+const VIDEO_BASKET_EP9 = { fr: 'l8302rnvoxk', en: '92BuNv7tqUQ' };
+const VIDEO_BASKET_EP10 = { fr: '-wB8BGfJWtM', en: 'BxowmfDtm_s' };   // 825 : #10, la NBA « vivante »   // 824 : « L'algo expliqué » #9, comment l'algo s'y prend (lien YouTube)
 let TUTO_OUVERT = null;
 function carteTuto() {
   const L = EN ? 'en' : 'fr', id = TUTO_OUVERT === 'court' ? VIDEO_BASKET[L] : VIDEO_BASKET_COMPLET[L];
@@ -302,7 +303,8 @@ function carteTuto() {
   if (TUTO_OUVERT) return `<div class="tuto-cadre"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0" title="${esc(tx('Comment marche la page basket', 'How the basketball page works'))}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
   return `<button type="button" class="tuto" data-tuto="complet"><span class="tuto-b" aria-hidden="true">🏀</span><span class="tx"><b>${tx('Comment fonctionne la page basket', 'How the basketball page works')}</b><small>${tx('Le mode d’emploi complet · 2 min', 'The complete guide · 2 min')}</small></span><span class="lecture" aria-hidden="true">▶</span></button>`
     + `<button type="button" class="tuto-court" data-tuto="court">${tx('Pressé ? La visite en 1 minute ›', 'In a hurry? The 1-minute tour ›')}</button>`
-    + `<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/${VIDEO_BASKET_EP9[L]}" target="_blank" rel="noopener"><svg viewBox="0 0 28 20" width="28" height="20" aria-hidden="true" style="flex:none"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span>${tx('Vidéo : comment l’algo prédit le basket', 'Video: how the algo predicts basketball')}</span></a></p>`;
+    + `<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/${VIDEO_BASKET_EP9[L]}" target="_blank" rel="noopener"><svg viewBox="0 0 28 20" width="28" height="20" aria-hidden="true" style="flex:none"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span>${tx('Vidéo : comment l’algo prédit le basket', 'Video: how the algo predicts basketball')}</span></a></p>`
+    + `<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/${VIDEO_BASKET_EP10[L]}" target="_blank" rel="noopener"><svg viewBox="0 0 28 20" width="28" height="20" aria-hidden="true" style="flex:none"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span>${tx('Vidéo : la NBA, un algo vivant', 'Video: the NBA, a living algo')}</span></a></p>`;
 }
 // 764 : scores en direct (/basket/direct.json, relu toutes les 45 s tant qu'un match est en cours)
 let DIRECT = {};
