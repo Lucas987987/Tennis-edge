@@ -31,7 +31,10 @@
 @font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(polices/barlow-600.woff2) format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url(polices/barlow-condensed-500.woff2) format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(polices/barlow-condensed-600.woff2) format("woff2")}
-@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(polices/barlow-condensed-700.woff2) format("woff2")}</style>
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(polices/barlow-condensed-700.woff2) format("woff2")}.mot-aide{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:5px;border-radius:50%;border:1px solid currentColor;background:none;color:inherit;opacity:.75;font:700 .72rem/1 system-ui,sans-serif;cursor:pointer;vertical-align:middle;padding:0}   /* 833 */
+#mot-bulle{position:fixed;left:12px;right:12px;bottom:96px;z-index:9999;max-width:520px;margin:0 auto;padding:16px 40px 14px 16px;border-radius:16px;background:var(--panel,#1B1342);color:var(--ink,#F4F1FF);box-shadow:0 10px 40px rgba(0,0,0,.45);border:1px solid rgba(127,127,127,.35);font-size:.95rem}
+#mot-bulle p{margin:6px 0 8px}#mot-bulle a{font-weight:700}#mot-bulle .mb-x{position:absolute;top:8px;right:10px;border:0;background:none;color:inherit;font-size:1.05rem;cursor:pointer}
+</style>
 <style>
 /* Tennis Edge — l'algo · thème « arcade » (24/10/2026)
    Un seul thème, sombre, comme une borne d'arcade : fond violet nuit, néons cyan (joueur 1) et magenta
@@ -368,6 +371,11 @@ svg.curve{width:100%;height:auto;display:block}
   .nav-bas a .i{font-size:1.25rem;line-height:1}.nav-bas a:active{color:var(--ink)}
   .nav-bas a.centre{color:#160E33}.nav-bas a.centre .i{display:grid;place-items:center;width:46px;height:46px;margin-top:-18px;border-radius:50%;background:var(--ball,#D4FF3A);box-shadow:0 4px 12px rgba(0,0,0,.18);font-size:1.4rem}
   .nav-bas a.centre span:last-child{color:var(--ink)}
+  /* 834 (Lucas : « la rubrique où l'on est en surbrillance ») : pastille derrière l'icône, libellé en gras */
+  .nav-bas a .i{transition:background .15s}.nav-bas a.actif{color:var(--ink);font-weight:800}
+  .nav-bas a.actif:not(.centre) .i{background:color-mix(in srgb,var(--ball,#D4FF3A) 45%,transparent);border-radius:999px;padding:4px 14px}
+  .nav-bas a.centre.actif .i{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ball,#D4FF3A),0 4px 12px rgba(0,0,0,.18)}
+  .nav-bas a.centre span:last-child{font-weight:inherit}.nav-bas a.centre:not(.actif) span:last-child{color:var(--dim)}
   body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 }
 .plus .pay-modes{display:block;font-size:.95rem;font-weight:600;color:var(--ink);text-align:center;margin:12px auto 0}   /* 685 : une ligne de texte, plus une étiquette en capitales */
@@ -2179,6 +2187,27 @@ function jourCourt(s){ return dtFmt(utc(s), 'jc', {weekday:'short',day:'numeric'
 // 18/11/2026 (paquet 269) : les matchs arrivent jusqu'à 3 jours avant → le jour s'affiche s'il ne s'agit pas d'aujourd'hui
 function quand(s){ const d = utc(s), a = new Date(); return d.toDateString() === a.toDateString() ? esc(heure(s)) : `<small class="jour">${esc(jourCourt(s))}</small>${esc(heure(s))}`; }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// 833 (Lucas : « mieux expliquer l'Elo et le Brier ») : un « ? » à côté des mots Elo et Brier ouvre une bulle en clair,
+// avec un lien vers la page méthode (section « Les mots de l'algo »). Descriptif : rien ne change dans les %.
+const MOTS_AIDE = {
+  elo: { fr: ['L’Elo, la note de chaque joueur', 'Une note de niveau par joueur et par surface. Elle monte quand il gagne, baisse quand il perd, d’autant plus que l’adversaire était fort (ou faible). L’écart des deux notes donne les chances : 100 points d’écart ≈ 64 %, 200 ≈ 76 %, 400 ≈ 91 %, 800 ≈ 99 %.'],
+         en: ['Elo, every player’s rating', 'A rating per player and per surface. It goes up when he wins, down when he loses, all the more so when the opponent was strong (or weak). The gap between two ratings gives the chances: 100 points ≈ 64%, 200 ≈ 76%, 400 ≈ 91%, 800 ≈ 99%.'] },
+  brier: { fr: ['Le score de Brier, la note de nos %', 'Après chaque match : l’écart entre le % annoncé et le résultat, au carré, puis la moyenne. 70 % annoncé et il gagne : 0,09 ; il perd : 0,49. Répondre 50 % partout donne 0,25. Plus bas = mieux.'],
+           en: ['The Brier score, our %’s grade', 'After each match: the gap between the published % and the result, squared, then averaged. 70% published and he wins: 0.09; he loses: 0.49. Saying 50% every time gives 0.25. Lower is better.'] }
+};
+function motAide(k) { return `<button type="button" class="mot-aide" data-mot="${k}" aria-label="${L === 'en' ? 'What is it?' : 'C’est quoi ?'}">?</button>`; }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-mot]'), bulle = document.getElementById('mot-bulle');
+  if (!b) { if (bulle && !e.target.closest('#mot-bulle')) bulle.remove(); return; }
+  e.preventDefault(); e.stopPropagation();
+  if (bulle) bulle.remove();
+  const [titre, txt] = MOTS_AIDE[b.dataset.mot][L === 'en' ? 'en' : 'fr'];
+  const d = document.createElement('div'); d.id = 'mot-bulle'; d.setAttribute('role', 'dialog');
+  d.innerHTML = `<button type="button" class="mb-x" aria-label="${L === 'en' ? 'Close' : 'Fermer'}">✕</button><b>${esc(titre)}</b><p>${esc(txt)}</p><a href="methode.html${L === 'en' ? '?lang=en' : ''}#mot-${b.dataset.mot}">${L === 'en' ? 'More on the method page →' : 'En savoir plus sur la page méthode →'}</a>`;
+  d.querySelector('.mb-x').onclick = () => d.remove();
+  document.body.appendChild(d);
+}, true);
 function hm(min){ const h=Math.floor(min/60), m=Math.round(min%60); return L==='fr' ? `${h} h ${String(m).padStart(2,'0')}` : `${h}h ${String(m).padStart(2,'0')}m`; }
 // 05/11/2026 — « Demande à l'algo » (idée reprise de Stokastic) : réponses précalculées par vitrine.questions sur la
 // distribution exacte COMPLÈTE des scores (la distribution publiée est coupée sous 0,1 %), aucune cote.
@@ -2702,7 +2731,7 @@ function qaCatalogue(m){
   const mo = m.modeles || {};
   if (mo.p_elo != null && mo.p_simulation != null) add('modeles', 'match', {fr:'Elo et simulation : que dit chacun ?', en:'Elo and simulation: what does each say?'}, j => {
     const e = j === 0 ? mo.p_elo : 1 - mo.p_elo, s_ = j === 0 ? mo.p_simulation : 1 - mo.p_simulation;
-    return { txt: `${esc(fr ? 'Classement Elo seul' : 'Elo rating alone')}${fr ? ' : ' : ': '}<b>${pc0(e)}</b><br>${esc(fr ? 'Simulation point par point seule' : 'Point-by-point simulation alone')}${fr ? ' : ' : ': '}<b>${pc0(s_)}</b><br>${esc(fr ? '% publié (les deux combinés, avec les signaux retenus)' : 'Published % (both combined, with the adopted signals)')}${fr ? ' : ' : ': '}<b>${pc0(pj(j))}</b>` }; });
+    return { txt: `${esc(fr ? 'Classement Elo seul' : 'Elo rating alone')}${motAide('elo')}${fr ? ' : ' : ': '}<b>${pc0(e)}</b><br>${esc(fr ? 'Simulation point par point seule' : 'Point-by-point simulation alone')}${fr ? ' : ' : ': '}<b>${pc0(s_)}</b><br>${esc(fr ? '% publié (les deux combinés, avec les signaux retenus)' : 'Published % (both combined, with the adopted signals)')}${fr ? ' : ' : ': '}<b>${pc0(pj(j))}</b>` }; });
   const ev = m.evolution;
   if (ev && ev.premier_p_home != null) add('evol', 'match', {fr:'Le % a-t-il bougé depuis sa 1re publication ?', en:'Has the % moved since it was first published?'}, j => {
     const a = j === 0 ? ev.premier_p_home : 1 - ev.premier_p_home, d = ev.premier_le ? dateHeure(ev.premier_le) : '';
@@ -5578,7 +5607,27 @@ function brancherNavBas(){
     else if (k === 'bilan') aller('bilan-h');
     else if (k === 'plus') aller('plus');
     else if (k === 'qa') { const m = matchQaAccueil(); if (m) { mdjDeplie = true; ouvrirMatch(m.uid, false); allerQa(); } else aller('mdj'); }
+    navActive(k); NAV_FIGE = Date.now() + 1200;   // 834 : le bouton touché s'allume tout de suite, le défilement suit
   });
+  // 834 : la rubrique à l'écran est en surbrillance — Matchs (haut de page, jusqu'à « Plus »), Plus, Bilan ;
+  // Demande quand la question « Demande à l'algo » d'une fiche ouverte est à l'écran
+  let att = false;
+  const suivre = () => { att = false; if (Date.now() < NAV_FIGE) return;
+    const h = innerHeight, y = el => { const x = document.getElementById(el); return x ? x.getBoundingClientRect().top : Infinity; };
+    const qa = document.querySelector('.fiche .qa'), rq = qa && qa.getBoundingClientRect();
+    let k = 'matchs';
+    if (y('plus') < h * 0.45) k = 'plus';
+    if (y('bilan-h') < h * 0.45) k = 'bilan';
+    if (rq && rq.top < h * 0.7 && rq.bottom > h * 0.2) k = 'qa';
+    navActive(k);
+  };
+  addEventListener('scroll', () => { if (!att) { att = true; requestAnimationFrame(suivre); } }, { passive: true });
+  addEventListener('hashchange', () => setTimeout(suivre, 300));
+  suivre();
+}
+let NAV_FIGE = 0;
+function navActive(k){
+  document.querySelectorAll('#nav-bas [data-nav]').forEach(a => { const on = a.dataset.nav === k; a.classList.toggle('actif', on); if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
 }
 // 683 (Lucas : « on met plus en avant Demande à l'algo ») — en haut de l'accueil, un bouton vers « Demande à l'algo »
 // du match du jour (jamais un match réservé à l'accès Plus) : il ouvre la fiche complète et met la question sous le doigt
@@ -9755,7 +9804,7 @@ function rendBilanTop(T){
   const lig = (lib, sous, v, fort) => v ? `<tr><td>${fort ? `<b>${esc(lib)}</b>` : esc(lib)}<br><span class="cv-n">${esc(sous)}</span></td>
     <td>${pc(v.annonce_pct)}</td><td><b>${pc(v.pct)}</b><br><span class="cv-n">${fmt(v.vainqueurs)} / ${fmt(v.n)}</span></td><td>${dec(v.brier,3)}</td></tr>` : '';
   el.innerHTML = `<h3 class="cv-h" style="margin-top:0">${esc(t('tc_titre', T.part_pct))}</h3><p class="cv-p">${esc(t('tc_sous', T.part_pct, T.seuil_pct))}</p>
-    <div class="cv-wrap"><table class="calib cv fs-t"><thead><tr><th></th><th>${esc(t('bf_annonce'))}</th><th>${esc(t('bf_trouve'))}</th><th>Brier</th></tr></thead><tbody>
+    <div class="cv-wrap"><table class="calib cv fs-t"><thead><tr><th></th><th>${esc(t('bf_annonce'))}</th><th>${esc(t('bf_trouve'))}</th><th>Brier${motAide('brier')}</th></tr></thead><tbody>
     ${lig(t('tc_haut', T.part_pct), t('tc_haut_sous', pc(T.seuil_pct)), T.haut, true)}${lig(t('tc_reste', 100 - T.part_pct), t('cv_m', (T.reste||{}).n || 0), T.reste)}${lig(t('tc_tous'), t('cv_m', (T.tous||{}).n || 0), T.tous)}
     </tbody></table></div>${T.haut.n < 100 ? `<p class="cv-p">${esc(t('tc_peu'))}</p>` : ''}
     <p class="cv-p">${esc(t('tc_badge_note'))} ${badgeTop(1)}</p>`;
@@ -10395,7 +10444,7 @@ function rendBilan(){
   facts.innerHTML = `<div class="scores">
     <div><div class="k">${esc(t('matchs_juges'))}</div><div class="v">${fmt(g.n)}</div></div>
     <div><div class="k">${esc(t('vainqueurs'))}</div><div class="v">${pc(g.pct)}</div><div class="k">${fmt(g.vainqueurs)} / ${fmt(g.n)}</div></div>
-    <div><div class="k">${esc(t('brier'))}</div><div class="v">${dec(g.brier,3)}</div><div class="k">${esc(t('brier_aide'))}</div></div>
+    <div><div class="k">${esc(t('brier'))}${motAide('brier')}</div><div class="v">${dec(g.brier,3)}</div><div class="k">${esc(t('brier_aide'))}</div></div>
   </div>${topBilan ? `<div class="circ"><span style="color:var(--dim)">${TC_ICONE.replace('<svg', '<svg style="width:12px;height:12px;color:var(--ball);vertical-align:-1px"')} ${esc(t('tb_note', TB.part_pct, L === 'fr' ? String(TB.seuil_pct).replace('.', ',') : TB.seuil_pct))}</span></div>`
     : C ? '' : `<div class="circ"><span style="color:var(--dim)">${esc(t('par_circuit'))} :</span> ${esc(circ)}</div>`}`;
   rendBilanTop(C ? C.top_confiance : B.top_confiance);
@@ -10450,7 +10499,7 @@ function rendSuivi(){
 function rendDesaccords(){
   const X = D.desaccords; if (!X) return '';
   const lig = (lib, v, n_) => `<tr><td>${esc(lib)}<br><span class="cv-n">${esc(t('ds_n', v.desaccords, n_))}</span></td><td>${pc(v.elo_pct)}</td><td>${pc(v.simulation_pct)}</td><td><b>${pc(v.affiche_pct)}</b></td></tr>`;
-  const tab = (rows) => `<div class="cv-wrap"><table class="calib cv ds-t"><thead><tr><th></th><th>Elo</th><th>${esc(t('ds_sim'))}</th><th>${esc(t('ds_aff'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const tab = (rows) => `<div class="cv-wrap"><table class="calib cv ds-t"><thead><tr><th></th><th>Elo${motAide('elo')}</th><th>${esc(t('ds_sim'))}</th><th>${esc(t('ds_aff'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   const dir = X.en_direct || {}, ref = X.reference || {}, ordre = ['TOUS','ATP','WTA','CH'];
   const rd = ordre.filter(k=>dir[k] && dir[k].desaccords).map(k=>lig(k==='TOUS'?t('tous_circuits'):(CIRC[k]||k), dir[k], dir[k].matchs)).join('');
   const rr_ = ordre.filter(k=>ref[k]).map(k=>lig(k==='TOUS'?t('tous_circuits'):(CIRC[k]||k), ref[k], ref[k].matchs)).join('');
@@ -10486,7 +10535,7 @@ function rendCouverture(c){
   return `<h3 class="cv-h">${esc(t('cv_titre'))}</h3><p class="cv-p">${esc(t('cv_sous'))}</p>
   <div class="cv-wrap"><table class="calib cv"><thead><tr><th>${esc(t('cv_circuit'))}</th><th>${esc(t('cv_med'))}</th><th>&lt; 500</th><th>&lt; 1 500</th></tr></thead><tbody>${circ}</tbody></table></div>
   <h3 class="cv-h">${esc(t('cv_titre2'))}</h3><p class="cv-p">${esc(t(c.mesure_tranches==='au_jour_du_match'?'cv_sous2_jour':'cv_sous2'))}</p>
-  <div class="cv-wrap"><table class="calib cv"><thead><tr><th>${esc(t('cv_moins_doc'))}</th><th>${esc(t('cv_trouves'))}</th><th>${esc(t('cv_conf'))}</th><th>Brier</th></tr></thead><tbody>${tr}</tbody></table></div>`;
+  <div class="cv-wrap"><table class="calib cv"><thead><tr><th>${esc(t('cv_moins_doc'))}</th><th>${esc(t('cv_trouves'))}</th><th>${esc(t('cv_conf'))}</th><th>Brier${motAide('brier')}</th></tr></thead><tbody>${tr}</tbody></table></div>`;
 }
 function tableCalib(c){
   return `<table class="calib"><thead><tr><th>${esc(t('tranche'))}</th><th>${esc(t('annonce'))}</th><th>${esc(t('reel'))}</th><th>${esc(t('matchs'))}</th></tr></thead><tbody>
