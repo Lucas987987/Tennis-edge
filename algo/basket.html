@@ -85,7 +85,8 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .m .pied{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--dim)}
 .ok{color:var(--ok)}.ko{color:var(--ko)}
 .vide{color:var(--dim);text-align:center;padding:34px 10px}
-.rps{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.rp small{display:block;font-size:.62rem;font-weight:600;opacity:.75;font-family:var(--sans,inherit)}.rp{text-align:center;padding:6px 0;font-size:.92rem;min-width:0;border-radius:9px;border:1px solid var(--line2);font-family:var(--cond);font-weight:700;font-variant-numeric:tabular-nums}.lien-club{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;cursor:pointer;text-align:left}   /* 791 */
+.rps{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.rp small{display:block;font-size:.62rem;font-weight:600;opacity:.75;font-family:var(--sans,inherit)}.rp{text-align:center;padding:6px 0;font-size:.92rem;min-width:0;border-radius:9px;border:1px solid var(--line2);font-family:var(--cond);font-weight:700;font-variant-numeric:tabular-nums}.ong-cl{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:8px 0;margin:0 0 6px;background:var(--bg)}.ong-cl .puce{flex:0 0 auto}   /* 813 */
+.lien-club{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;cursor:pointer;text-align:left}   /* 791 */
 .rp.atteint{background:var(--ball);border-color:var(--ball);color:#141225}
 .profil{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--p1);color:var(--p1)}   /* 785 */
 .tuto{display:flex;align-items:center;gap:12px;width:100%;margin:2px 0 14px;padding:8px 14px 8px 8px;border:1px solid var(--line2);border-radius:14px;background:var(--panel);color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -652,9 +653,14 @@ function vueClub() {
 }
 function vueClassement() {
   const C = D.classements || {}, noms = (comp, c) => titre(((D.equipes || {})[comp + ':' + c] || {}).nom || c);
-  const bloc = comp => (C[comp] || []).map(g => `<div class="carte"><b>${COMP[comp]}${g.groupe && g.groupe !== 'Regular Season' ? tx(' · groupe ', ' · group ') + esc(g.groupe) : ''}</b>
+  const bloc = comp => (C[comp] || []).map(g => `<div class="carte"><b>${COMP[comp]}${g.groupe && g.groupe !== 'Regular Season' ? (comp === 'N' ? tx(' · conférence ', ' · ') + esc(comp === 'N' && EN ? ({Est: 'Eastern Conference', Ouest: 'Western Conference'})[g.groupe] || g.groupe : g.groupe) : tx(' · groupe ', ' · group ') + esc(g.groupe)) : ''}</b>
     <table class="t"><tr><th>#</th><th style="text-align:left">${tx('Équipe', 'Team')}</th><th>${tx('V', 'W')}</th><th>${tx('D', 'L')}</th><th>${tx('Écart', 'Diff')}</th></tr>${g.lignes.map((l, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${btnClub(comp, l[0], esc(noms(comp, l[0])))}</td><td>${l[1]}</td><td>${l[2]}</td><td>${l[3] > 0 ? '+' : ''}${l[3]}</td></tr>`).join('')}</table></div>`).join('');
-  return `<h2>${tx('Classements', 'Standings')}</h2><p class="sub">${tx('Saison en cours, phase de groupes · victoires, puis écart de points.', 'Current season, group stage · wins, then point difference.')}</p>${bloc('E')}${bloc('U')}${bloc('N')}`;
+  // 813 (Lucas : « une entête pour trouver plus facilement les choses ») : onglets fixés en haut, une compétition à la fois, et le bilan
+  const ongl = [['E', 'EuroLeague'], ['U', 'EuroCup'], ...((C.N || []).length ? [['N', 'NBA']] : []), ['bilan', tx('📊 Bilan', '📊 Record')]];
+  if (!ongl.some(([c]) => c === E.cl)) E.cl = E.comp && (C[E.comp] || []).length ? E.comp : 'E';
+  const tete = `<div class="ong-cl" role="tablist">${ongl.map(([c, l]) => `<button type="button" class="puce${E.cl === c ? ' choisie' : ''}" data-cl="${c}" aria-pressed="${E.cl === c}">${l}</button>`).join('')}</div>`;
+  if (E.cl === 'bilan') return `<h2>${tx('Classements et bilan', 'Standings and record')}</h2>${tete}${vueBilan()}${bilanNBA()}`;
+  return `<h2>${tx('Classements et bilan', 'Standings and record')}</h2>${tete}<p class="sub">${E.cl === 'N' ? tx('Saison régulière NBA, par conférence · pourcentage de victoires.', 'NBA regular season, by conference · winning percentage.') : tx('Saison en cours, phase de groupes · victoires, puis écart de points.', 'Current season, group stage · wins, then point difference.')}</p>${bloc(E.cl)}`;
 }
 function bilanNBA() {
   // 802 : NBA, % en rodage — bilan depuis son lancement (figés avant le match) et saison (recalculée), à part de l'Europe
@@ -907,14 +913,14 @@ function brancherDemande() {
 function rend() {
   if (!D) return;
   const v = E.vue;
-  $('#vue').innerHTML = fin(v === 'match' ? vueMatch() : v === 'joueur' ? vueJoueur() : v === 'joueurs' ? vueJoueurs() : v === 'classement' ? vueClassement() + vueBilan() + bilanNBA() : v === 'club' ? vueClub() : v === 'demande' ? vueDemande() : vueMatchs());
+  $('#vue').innerHTML = fin(v === 'match' ? vueMatch() : v === 'joueur' ? vueJoueur() : v === 'joueurs' ? vueJoueurs() : v === 'classement' ? vueClassement() : v === 'club' ? vueClub() : v === 'demande' ? vueDemande() : vueMatchs());
   brancherDemande();
   document.querySelectorAll('.nav-bas [data-v]').forEach(b => b.setAttribute('aria-current', (b.dataset.v === v || (v === 'match' && b.dataset.v === 'matchs') || (v === 'joueur' && b.dataset.v === E.depuis)) ? 'page' : 'false'));
   for (const id of ['q', 'qj', 'qd']) { const c = $('#' + id); if (c) c.oninput = () => { E[id] = c.value; const p = c.selectionStart; rend(); const n = $('#' + id); n.focus(); n.setSelectionRange(p, p); }; }
 }
 function aller(v) { E.vue = v; rend(); scrollTo(0, 0); }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour],[data-dq],[data-dm],[data-dmgo],[data-dmliste],[data-tuto],[data-club]');
+  const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour],[data-dq],[data-dm],[data-dmgo],[data-dmliste],[data-tuto],[data-club],[data-cl]');
   if (!b) return;
   if (b.dataset.v) { if (b.dataset.v === 'demande') E.dm = null; aller(b.dataset.v); return; }
   if (b.dataset.tuto) { TUTO_OUVERT = true; rend(); return; }   // 781
@@ -927,6 +933,7 @@ document.addEventListener('click', e => {
   if (b.dataset.o) { E.onglet = b.dataset.o; rend(); return; }
   if (b.dataset.dq) { const [k2, n] = b.dataset.dq.split(':'); E.ds = k2; E.dn = Number(n); rend(); return; }
   if (b.dataset.s) { E.stat = b.dataset.s; rend(); return; }
+  if (b.dataset.cl) { E.cl = b.dataset.cl; rend(); window.scrollTo(0, 0); return; }   // 813
   if (b.dataset.club) { if (E.vue !== 'club') E.depuisClub = E.vue; E.club = b.dataset.club; aller('club'); return; }   // 791 : fiche club
   if (b.dataset.j) { E.depuis = E.vue === 'match' || E.vue === 'club' ? E.vue : 'joueurs'; E.joueur = b.dataset.j; aller('joueur'); return; }
   if (b.dataset.retour) { aller(b.dataset.retour); }

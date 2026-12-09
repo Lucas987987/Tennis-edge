@@ -322,7 +322,15 @@ def test_textes_sans_mots_interdits_et_rien_dans_le_depot():
     src = (R / 'basket' / 'nba' / 'fantome_nba.py').read_text(encoding='utf-8')
     assert not INTERDITS.search(src.lower()) and "CLE_FANTOME = 'prive/nba/fantome.json'" in src
     assert "'site/" not in src and '"site/' not in src                              # aucune clé publique dans le code
-    assert not (R / 'basket' / 'nba' / 'fantome.json').exists() and not (R / 'basket' / 'nba' / 'brut' / 'a_venir.json').exists()
+    # a_venir.json est public (calendrier, versé au dépôt par la collecte 796) ; seuls les gels privés sont interdits
+    for f in ('fantome.json', 'brut/fantome.json', 'brut/apercu.json', 'brut/etat_fantome.json'):
+        assert not (R / 'basket' / 'nba' / f).exists(), f
+    import subprocess
+    try:
+        suivis = subprocess.run(['git', 'ls-files', 'basket/nba'], cwd=R, capture_output=True, text=True).stdout.split()
+    except Exception:
+        suivis = []
+    assert not [f for f in suivis if 'fantome' in f and f.endswith('.json')]
 
 
 def test_workflow_801():
