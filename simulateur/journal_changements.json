@@ -3385,6 +3385,12 @@
    "statut": "etude",
    "paquet": 815,
    "quoi": "BASKET : SONDE BETCLIC ÉLITE (paquet 815, Lucas : « Fais la faisabilité de la Betclic Élite »). Workflow lancé à la main « Basket - sonde Betclic Elite » : jeton anonyme du site lnb.fr, routes de l'API officielle (api-prod.lnb.fr) lues dans les scripts publics du site, saisons disponibles de 2005 à l'an prochain, routes calendrier / feuille / quarts / direct essayées sur une saison récente et une ancienne, statut des secours pour l'historique (basketball-reference, proballers). Rien n'est écrit dans le dépôt ; le jeton n'est jamais écrit. Critères de décision : ≥ 1000 matchs d'historique avec date et score (idéalement quarts et minutes des joueurs), direct lisible, sinon pas de lancement."
+  },
+  {
+   "date": "2026-12-09",
+   "statut": "production",
+   "paquet": 816,
+   "quoi": "TENNIS : MATCHS NEXT GEN RETIRÉS (paquet 816, Lucas : « On enlève les matchs Next Gen pour le tennis »). Next Gen ATP Finals (Djeddah) : format à part que l'algo ne modélise pas. Écartés des pronostics (liste principale et secours TennisApi), du bilan (un pronostic déjà affiché n'y entre pas ; décision prise avant tout résultat Next Gen, aucun n'était encore jugé) et de l'import Arena. Reconnus par « Next Gen » ou « Jeddah / Djeddah » dans le nom du tournoi."
   }
  ]
 }

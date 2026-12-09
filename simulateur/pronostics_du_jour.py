@@ -1659,6 +1659,15 @@ def adversaire_fictif(nom):
     return bool(_FICTIF.match(re.sub(r'[\s._-]+', '', str(nom or '')).strip()))
 
 
+# 09/12/2026 (paquet 816, Lucas : « On enlève les matchs Next Gen pour le tennis ») — Next Gen ATP Finals (Djeddah) :
+# format à part (sets en 4 jeux, points décisifs…) que l'algo ne modélise pas. Ni pronostic, ni bilan, ni Arena.
+_HORS_ALGO = re.compile(r'next\s*-?\s*gen|d?jeddah', re.I)
+
+
+def tournoi_hors_algo(*noms):
+    return any(_HORS_ALGO.search(str(n or '')) for n in noms)
+
+
 def matchs_a_venir(racine, maintenant, avec_couverture=False):
     try:
         with open(os.path.join(racine, 'matches_oddspapi.json'), encoding='utf-8') as f:
@@ -1681,6 +1690,8 @@ def matchs_a_venir(racine, maintenant, avec_couverture=False):
         if not h or not a:
             continue
         if adversaire_fictif(h) or adversaire_fictif(a):     # 04/11/2026 : « R16P6 », « Qf1 »… = vainqueur à venir
+            continue
+        if tournoi_hors_algo(m.get('sport_title'), m.get('tournament'), m.get('tournoi_tennisapi')):   # 816 : Next Gen
             continue
         out.append({'debut': debut, 'debut_utc': debut_utc.isoformat(),
                     'horodatage': {'nature': 'debut_planifie', 'source': 'oddspapi.commence_time',
@@ -1783,6 +1794,8 @@ def matchs_secours(racine, maintenant, deja, ecart_h=18):
             continue
         h, a = m.get('home_team'), m.get('away_team')
         if not h or not a or adversaire_fictif(h) or adversaire_fictif(a):
+            continue
+        if tournoi_hors_algo(m.get('sport_title'), m.get('tournoi_tennisapi')):   # 816 : Next Gen
             continue
         p = _paire(h, a)
         if any(abs((debut - d).total_seconds()) < ecart_h * 3600 for d in connus.get(p, [])):
@@ -2813,6 +2826,8 @@ def resoudre(racine, maintenant=None):
     inst = lire_instantanes(racine, depuis=debut_min)
     out = []
     for r in passes:
+        if tournoi_hors_algo(r.get('tournoi')):            # 816 : un Next Gen déjà affiché n'entre pas au bilan
+            continue
         d0 = dt.date.fromisoformat(r['debut'][:10])
         res, sens = NR.resultat(sr, d0, r['home'], r['away'])
         fi, inv = idx.trouver(r['debut'][:10], r['home'], r['away'])
