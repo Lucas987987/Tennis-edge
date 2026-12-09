@@ -1,10 +1,10 @@
 {
- "genere_le": "2026-12-09T07:30:50Z",
- "pronostics_du": "2026-12-09T07:12:07Z",
+ "genere_le": "2026-12-09T08:07:11Z",
+ "pronostics_du": "2026-12-09T07:48:05Z",
  "statut": "ok",
- "matchs_pronostiques": 44,
+ "matchs_pronostiques": 45,
  "rejets_par_raison": {
-  "doublon_meme_match": 1,
+  "doublon_meme_match": 3,
   "surface_inconnue": 16
  },
  "rejets": [
@@ -16,6 +16,28 @@
    "garde": [
     "Rares Teodor Pieleanu",
     "Kenta (2004) Miyoshi"
+   ],
+   "meme_classement": true
+  },
+  {
+   "home": "Moise Kouame",
+   "away": "Rei Sakamoto",
+   "tournoi": "Next Gen ATP Finals Men Singles",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Rei Sakamoto",
+    "Moise Kouame"
+   ],
+   "meme_classement": true
+  },
+  {
+   "home": "Moise Kouame",
+   "away": "Jan Kumstat",
+   "tournoi": "Next Gen ATP Finals Men Singles",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Jan Kumstat",
+    "Moise Kouame"
    ],
    "meme_classement": true
   },
@@ -135,7 +157,7 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 28,
+  "n": 29,
   "exemples": [
    {
     "debut": "2026-12-09T10:00",
@@ -190,6 +212,12 @@
     "tournoi": "ATP Challenger Nonthaburi 3",
     "home": "Filip Peliwo",
     "away": "Marat Sharipov"
+   },
+   {
+    "debut": "2026-12-10T03:30",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Matthew Dellavedova",
+    "away": "Ognjen Milic"
    },
    {
     "debut": "2026-12-10T10:00",
@@ -247,15 +275,9 @@
    },
    {
     "debut": "2026-12-10T13:00",
-    "tournoi": "ATP Next Gen Finals Reggio Calabria",
-    "home": "Jan Kumstat",
-    "away": "Pierluigi Basile"
-   },
-   {
-    "debut": "2026-12-10T13:00",
-    "tournoi": "ATP Next Gen Finals Reggio Calabria",
-    "home": "Moise Kouame",
-    "away": "Rei Sakamoto"
+    "tournoi": "Next Gen ATP Finals Men Singles",
+    "home": "Rei Sakamoto",
+    "away": "Moise Kouame"
    }
   ]
  },
@@ -417,14 +439,14 @@
   },
   {
    "jour": "2026-12-09",
-   "matchs": 44,
+   "matchs": 45,
    "rejets": {
-    "doublon_meme_match": 1,
+    "doublon_meme_match": 3,
     "surface_inconnue": 16
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 28
+   "sans_programme": 29
   }
  ]
 }
