@@ -714,18 +714,24 @@ def stats_ligne(regle_j, d, lignes_saison, comp=None, p783=None):
 
 
 
-def menes_quarts(brut, saison):
-    """835 (Lucas, 09/12/2026 : « la stat de fin de 1er quart-temps, la voir aussi pour chaque club ») — pour chaque club
-    (« E:MAD »), quand il MENAIT à la fin du 1er, du 2e et du 3e quart-temps : combien de matchs et combien gagnés ; et
-    quand il était MENÉ : combien et combien gagnés (les remontées). Saison en cours (« s ») et toutes les saisons depuis
-    2008 dans la même compétition (« t »). Feuilles officielles (EndOfQuarter), gardées seulement si le score final de la
-    feuille est le résultat officiel (même contrôle que basket/etude_direct.py). Égalités ignorées. Descriptif : ne
-    change pas le % de l'algo. → {'E:MAD': {'s': [[menait, gagnés, mené, gagnés] × 3 quarts], 't': idem}}"""
+def stats_clubs(brut, saison):
+    """835-836 (Lucas, 09/12/2026 : « la stat de fin de quart-temps pour chaque club », puis « on fait tout ») — en un
+    passage sur les feuilles officielles (EndOfQuarter, gardées seulement si le score final de la feuille est le résultat
+    officiel), pour chaque club (« E:MAD ») :
+      qt       mène / mené à la fin du 1er, 2e et 3e quart : [[menait, gagnés, mené, gagnés] × 3], saison « s » et « t »
+               (toutes les saisons depuis 2008 dans la compétition) ;
+      qm       écart moyen de CHAQUE quart-temps (points marqués − encaissés dans ce quart), saison en cours, et qm_n ;
+      serres   matchs finis à 5 points ou moins, ou en prolongation : [joués, gagnés], « s » et « t » ;
+      remontee le plus gros retard à la fin d'un quart-temps dans un match gagné (saison) : [retard, date, adversaire] ;
+      perdu    la plus grosse avance à la fin d'un quart-temps dans un match perdu (saison) : [avance, date, adversaire].
+    Et les face-à-face : {(comp, code_a, code_b) triés : [[date, dom, ext, pd, pe], …]} depuis 2008, tous matchs joués.
+    Descriptif : rien de tout cela ne change le % de l'algo."""
     import glob
     import gzip
-    out = {}
+    clubs, duels = {}, {}
     if not brut or not os.path.isdir(brut):
-        return out
+        return clubs, duels
+    Q = ('Quarter1', 'Quarter2', 'Quarter3', 'Quarter4')
     for f in sorted(glob.glob(os.path.join(brut, '[EU]20??.json.gz'))):
         try:
             with gzip.open(f, 'rt', encoding='utf-8') as h:
@@ -743,31 +749,73 @@ def menes_quarts(brut, saison):
                 pd_, pe = int(r['homescore']), int(r['awayscore'])
             except (KeyError, TypeError, ValueError):
                 continue
+            dom, ext = r.get('homecode'), r.get('awaycode')
+            if pd_ == pe or not dom or not ext:
+                continue
+            dt_ = EP.date_de(r.get('date'))
+            date = dt_.isoformat() if dt_ else ''
+            duels.setdefault((comp,) + tuple(sorted((dom, ext))), []).append([date, dom, ext, pd_, pe])
             fe = F.get(str(r.get('gamenumber')))
             eq = (fe or {}).get('EndOfQuarter') or []
-            if pd_ == pe or len(eq) != 2:
+            if len(eq) != 2:
                 continue
             try:
                 fin = [max(int(x.get(k) or 0) for k in x if k.startswith('Quarter') or k.startswith('Extra')) for x in eq]
                 a, b = (eq[0], eq[1]) if fin == [pd_, pe] else (eq[1], eq[0]) if fin == [pe, pd_] else (None, None)
                 if a is None:
                     continue
-                ecarts = [int(a[q]) - int(b[q]) for q in ('Quarter1', 'Quarter2', 'Quarter3')]
+                cum = [int(a[q]) - int(b[q]) for q in Q]                       # écart cumulé à la fin de chaque quart
             except (KeyError, TypeError, ValueError):
                 continue
-            for code, signe, gagne in ((r.get('homecode'), 1, pd_ > pe), (r.get('awaycode'), -1, pe > pd_)):
-                if not code:
-                    continue
-                e = out.setdefault(f'{comp}:{code}', {'s': [[0, 0, 0, 0] for _ in range(3)], 't': [[0, 0, 0, 0] for _ in range(3)]})
-                for i, c in enumerate(ecarts):
+            prol = cum[3] == 0
+            par_q = [cum[0]] + [cum[k] - cum[k - 1] for k in (1, 2, 3)]          # écart de chaque quart-temps
+            for code, signe, gagne, adv in ((dom, 1, pd_ > pe, ext), (ext, -1, pe > pd_, dom)):
+                e = clubs.setdefault(f'{comp}:{code}', {'qt': {'s': [[0, 0, 0, 0] for _ in range(3)], 't': [[0, 0, 0, 0] for _ in range(3)]},
+                                                         'qm_somme': [0, 0, 0, 0], 'qm_n': 0, 'serres': {'s': [0, 0], 't': [0, 0]},
+                                                         'remontee': None, 'perdu': None})
+                cles = ('s', 't') if s_ == saison else ('t',)
+                for i, c in enumerate(cum[:3]):
                     c *= signe
                     if not c:
                         continue
                     j = 0 if c > 0 else 2
-                    for cle in (('s', 't') if s_ == saison else ('t',)):
-                        e[cle][i][j] += 1
-                        e[cle][i][j + 1] += int(gagne)
-    return out
+                    for cle in cles:
+                        e['qt'][cle][i][j] += 1
+                        e['qt'][cle][i][j + 1] += int(gagne)
+                if abs(pd_ - pe) <= 5 or prol:
+                    for cle in cles:
+                        e['serres'][cle][0] += 1
+                        e['serres'][cle][1] += int(gagne)
+                if s_ != saison:
+                    continue
+                e['qm_n'] += 1
+                for k in range(4):
+                    e['qm_somme'][k] += signe * par_q[k]
+                ext_ = [signe * c for c in cum[:3]]
+                if gagne and min(ext_) < 0 and (e['remontee'] is None or -min(ext_) > e['remontee'][0]):
+                    e['remontee'] = [-min(ext_), date, adv]
+                if not gagne and max(ext_) > 0 and (e['perdu'] is None or max(ext_) > e['perdu'][0]):
+                    e['perdu'] = [max(ext_), date, adv]
+    for e in clubs.values():
+        n = e['qm_n']
+        e['qm'] = [round(x / n, 1) for x in e.pop('qm_somme')] if n else None
+    return clubs, duels
+
+
+def menes_quarts(brut, saison):
+    """835 : mène / mené à la fin de chaque quart-temps, club par club (voir stats_clubs)."""
+    return {k: v['qt'] for k, v in stats_clubs(brut, saison)[0].items()}
+
+
+def face_a_face(duels, comp, a, b, avant=None):
+    """836 : les face-à-face de deux clubs dans la compétition depuis 2008 : {n, v (victoires de a), ecart (moyen, vu de a),
+    der (5 derniers : [date, a à domicile ?, points de a, points de b])}, ou None."""
+    L = sorted(x for x in duels.get((comp,) + tuple(sorted((a, b))), []) if not avant or x[0] < avant)
+    if not L:
+        return None
+    pts = [(x[3], x[4]) if x[1] == a else (x[4], x[3]) for x in L]
+    return {'n': len(L), 'v': sum(1 for p, q in pts if p > q), 'ecart': round(sum(p - q for p, q in pts) / len(L), 1),
+            'der': [[x[0], int(x[1] == a), p, q] for x, (p, q) in list(zip(L, pts))[-5:][::-1]]}
 
 
 def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
@@ -898,15 +946,34 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
             e['der'].append([m['date'].isoformat(), m['ext'] if dom else m['dom'], 'D' if dom else 'E', pf, pc])
     for e in equipes.values():
         e['pour'], e['contre'] = arrondi(e['pour'] / e['n']), arrondi(e['contre'] / e['n'])
+        serie = 0                                                   # 836 : série en cours (+ victoires, − défaites)
+        for g in reversed(e['der']):
+            gv = g[3] > g[4]
+            if serie == 0 or (serie > 0) == gv:
+                serie += 1 if gv else -1
+            else:
+                break
+        e['serie'] = serie
         e['der'] = e['der'][-5:][::-1]
-    try:                                                            # 835 : mène / mené à la fin de chaque quart-temps
-        MQ = menes_quarts(brut, saison)
+    try:                                                            # 835-836 : les stats de chaque club
+        SC, DUELS = stats_clubs(brut, saison)
     except Exception as x:  # noqa: BLE001 — un fichier abîmé ne doit pas casser les prévisions
-        print('835 : mène / mené par quart-temps indisponible :', x)
-        MQ = {}
+        print('835 : stats des clubs indisponibles :', x)
+        SC, DUELS = {}, {}
     for k, e in equipes.items():
-        if k in MQ:
-            e['qt'] = MQ[k]
+        c = SC.get(k)
+        if c:
+            e['qt'] = c['qt']
+            for cle in ('qm', 'qm_n', 'serres', 'remontee', 'perdu'):
+                if c.get(cle) is not None:
+                    e[cle] = c[cle]
+    for b_ in matchs:                                               # 836 : les deux clubs face à face, sur la fiche du match
+        try:
+            ff = face_a_face(DUELS, b_['comp'], b_['dom']['code'], b_['ext']['code'], avant=str(b_.get('date') or '')[:10] or None)
+        except (KeyError, TypeError):
+            ff = None
+        if ff:
+            b_['ff'] = ff
     # classements : la dernière phase de groupes de la saison, groupe par groupe
     classements = {}
     if groupes_:

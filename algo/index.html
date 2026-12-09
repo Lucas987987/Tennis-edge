@@ -9218,6 +9218,34 @@ function pointsServiceLive(uid, inverse){
   const h = {n:+fs[1]||0, w:+sp[0]||0}, a = {n:+fs[3]||0, w:+sp[2]||0};
   return inverse ? [a, h] : [h, a];
 }
+// 837 (Lucas : « après un set perdu… sur la fiche et en direct ») : les moments clés de la saison (moments.json, écrit par
+// scripts/pages_seo.py depuis les feuilles ATP, WTA et Challenger) — en direct, après le 1er set : le bilan du joueur qui
+// l'a perdu quand il perd le 1er set, et de l'autre quand il le gagne ; au set décisif : le bilan des deux au set décisif.
+// Descriptif : le % ne change pas.
+let MOMENTS_J = null;
+function chargerMoments(){ return MOMENTS_J !== null ? Promise.resolve(MOMENTS_J)
+  : fetch('moments.json', {cache:'no-store'}).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => (MOMENTS_J = j || {})); }
+const cleJoueur = n => (String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().match(/[a-z]+/g) || []).join(' ');
+function momentsLive(m, r){
+  if (!MOMENTS_J || !r || !r.x) return '';
+  const x = r.x, h = r.inverse ? x.score_away : x.score_home, a = r.inverse ? x.score_home : x.score_away;
+  const SH = (h && h.sets) || [], SA = (a && a.sets) || [], N = (m.simulation && m.simulation.sets_gagnants) || 2;
+  const fini = (u, v) => typeof setFini === 'function' ? setFini(u, v) : (u >= 6 && u - v >= 2) || u === 7;
+  const faits = []; for (let i = 0; i < SH.length; i++) { const u = +SH[i] || 0, v = +(SA[i] ?? 0) || 0; if (fini(u, v) || fini(v, u)) faits.push(u > v ? 0 : 1); else break; }
+  if (!faits.length) return '';
+  const J = [m.home, m.away].map(n => [n, MOMENTS_J[cleJoueur(n)]]), sw = [faits.filter(w => w === 0).length, faits.filter(w => w === 1).length];
+  const bil = (c, n, v) => tx(`${v} victoire${v > 1 ? 's' : ''} sur ${n}`, `${v} win${v === 1 ? '' : 's'} out of ${n}`), L = [];
+  if (sw[0] === N - 1 && sw[1] === N - 1) {
+    const t = J.filter(j => j[1] && j[1][4] >= 3).map(([n, v]) => `${esc(court(n))} ${bil(0, v[4], v[5])}`);
+    if (t.length) L.push(tx(`🔥 Set décisif. Au set décisif cette saison : ${t.join(' · ')}.`, `🔥 Deciding set. In deciding sets this season: ${t.join(' · ')}.`));
+  } else {
+    const g = faits[0], p_ = 1 - g, vp = J[p_][1], vg = J[g][1];
+    if (vp && vp[0] >= 3) L.push(tx(`📉 ${esc(court(J[p_][0]))} a perdu le 1er set : cette saison, après un 1er set perdu, ${bil(0, vp[0], vp[1])}.`,
+      `📉 ${esc(court(J[p_][0]))} lost the 1st set: this season, after losing the 1st set, ${bil(0, vp[0], vp[1])}.`));
+    if (vg && vg[2] >= 3) L.push(tx(`📈 ${esc(court(J[g][0]))}, après un 1er set gagné : ${bil(0, vg[2], vg[3])}.`, `📈 ${esc(court(J[g][0]))}, after winning the 1st set: ${bil(0, vg[2], vg[3])}.`));
+  }
+  return L.map(t => `<p>${t}</p>`).join('');
+}
 function pctLive(m, r){
   const e = etatLive(m, r); if (!e) return null;
   try {
@@ -9932,7 +9960,8 @@ function ouvrirAnalyseDetaillee(m){
   if(live){ const q=typeof pctLive==='function'?pctLive(m,live):null;
     if(q!==null) out+=`<section class="ad-s"><h4>${esc(tx('En direct','Live'))}</h4>
       <div class="ad-barre" aria-hidden="true"><i style="width:${(100*q).toFixed(1)}%"></i><u class="avant" style="left:${(100*p).toFixed(1)}%"></u></div>
-      <p>${esc(tx(`${N[0]} ${pc0(q)} maintenant, contre ${pc0(p)} avant le match (trait blanc).`,`${N[0]} ${pc0(q)} now, against ${pc0(p)} before the match (white mark).`))}</p></section>`; }
+      <p>${esc(tx(`${N[0]} ${pc0(q)} maintenant, contre ${pc0(p)} avant le match (trait blanc).`,`${N[0]} ${pc0(q)} now, against ${pc0(p)} before the match (white mark).`))}</p><div class="mk-live" data-uid="${esc(m.uid)}">${momentsLive(m, live)}</div></section>`;
+    if(MOMENTS_J===null) chargerMoments().then(()=>{ const z=document.querySelector(`.mk-live[data-uid="${CSS.escape(m.uid)}"]`); if(z) z.innerHTML=momentsLive(m, live); }); }
   out+=`<p class="ad-note">${esc(tx('Des estimations, pas des certitudes.','Estimates, not certainties.'))}</p>`;
   zone.innerHTML=out;
   zone.hidden=false;btn.setAttribute('aria-expanded','true');

@@ -40,6 +40,6 @@ def test_menes_quarts():
 
 def test_page_club_et_direct():
     assert 'function phraseQt(m, c, qn, mene)' in B and "return gen + lignesClubsQt(m, qn, a > b ? 'dom' : 'ext');" in B
-    assert "⏱️ Quand il mène, quand il est mené" in B and '${der}${qt}${joueurs}' in B
+    assert "⏱️ Quand il mène, quand il est mené" in B and '${der}${qm}${qt}${mom}' in B
     assert 'const qDirect = d =>' in B and B.count('const finDirect') == 1
     assert "(qDirect(d) >= 4 && /^0?0:00/.test(String(d.t || '')))" in B and "const q = qq || 1" in B

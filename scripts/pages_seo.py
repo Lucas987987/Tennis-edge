@@ -538,6 +538,7 @@ header{flex-wrap:wrap;row-gap:8px}header>a:first-of-type{white-space:nowrap}
 .th button[aria-pressed="true"]{background:var(--ball);color:var(--cta-txt)}
 .ch{flex:1 1 100%;margin:0}.ch input{width:100%;font:inherit;font-size:.95rem;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
 /* 29/11/2026 (paquet 566, Lucas : « fais la même pour toutes les fiches et tous les sports ») : la fiche joueur */
+.mk{width:100%;border-collapse:collapse;font-size:.95rem}.mk td{padding:7px 4px;border-bottom:1px solid var(--line,rgba(127,127,127,.2))}.mk td:nth-child(2),.mk td:nth-child(3){text-align:right;white-space:nowrap}.mk2 td:nth-child(2){text-align:center;white-space:normal;opacity:.85}.mk2 td:first-child{text-align:left}
 .fj-id{margin:6px 0 12px;border-radius:20px;padding:16px;color:#F4F1FF;background:radial-gradient(130% 150% at 0% 0%,#2B1F78 0%,#140F3A 55%,#0E0A24 100%);border:1px solid rgba(255,255,255,.1);position:relative;overflow:hidden}
 .fj-id:after{content:'';position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;border:14px solid rgba(212,255,58,.14);pointer-events:none}
 .fj-k{font-weight:700;font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:#D4FF3A;margin:0;position:relative}
@@ -1220,6 +1221,111 @@ def cles_du_match(h, a, S, L, profils=None, circuit=None, rangs=None):
     return [(intro, 9)] + phrases, cmp_
 
 
+
+# ------------------------------------------------------------------ 837 : les moments clés de chaque joueur
+# Lucas (09/12/2026, « on fait tout ») : comme la stat de fin de quart-temps au basket — pour chaque joueur, sur la saison
+# en cours (feuilles finies ATP, WTA et Challenger, celles des pages face-à-face) : après un 1er set perdu, après un 1er set
+# gagné, au set décisif (3e set en 2 sets gagnants, 5e en 3), et contre les joueurs du top 20, 50 et 100 (classement
+# ACTUEL de l'adversaire, celui du profil de la saison). Descriptif : ne change pas le % de l'algo.
+MOMENTS = {}   # {clé du nom: {'an', 's1p': [n, v], 's1g': [n, v], 'dec': [n, v], 'top': {'20': [n, v], '50': …, '100': …}}}
+MOM_TXT = {'fr': {'titre': 'Dans les moments clés · saison {an}', 's1p': 'Après un 1er set perdu', 's1g': 'Après un 1er set gagné',
+                  'dec': 'Au set décisif', 'top': 'Contre le top {k}', 'v': '{v} victoire{s} sur {n}',
+                  'note': 'Saison {an}, ATP, WTA et Challenger. « Top 20, 50, 100 » : le classement actuel de l’adversaire. Descriptif : le % de l’algo ne change pas.',
+                  'cles': 'Dans les moments clés (saison {an})'},
+           'en': {'titre': 'In the key moments · {an} season', 's1p': 'After losing the 1st set', 's1g': 'After winning the 1st set',
+                  'dec': 'In the deciding set', 'top': 'Against the top {k}', 'v': '{v} win{s} out of {n}',
+                  'note': '{an} season, ATP, WTA and Challenger. “Top 20, 50, 100”: the opponent’s current ranking. Descriptive: the algo’s % does not change.',
+                  'cles': 'In the key moments ({an} season)'}}
+
+
+def _sets_du_score(score):
+    """« 6-4 3-6 7-6 » (vu du vainqueur) → [(jeux du vainqueur, jeux du perdant), …] ; [] si illisible."""
+    out = []
+    for x in str(score or '').split():
+        try:
+            a, b = x.split('-')
+            out.append((int(a), int(b)))
+        except ValueError:
+            return []
+    return out
+
+
+def lire_moments(rencontres, profils, an=None):
+    """{clé: moments de la saison} depuis les rencontres (lire_rencontres), année `an` (par défaut : la plus récente)."""
+    toutes = [r for L in rencontres.values() for r in L if r.get('jour')]
+    if not toutes:
+        return {}
+    an = an or max(r['jour'][:4] for r in toutes)
+    rang = lambda k: ((profils.get(k) or {}).get('cl') or {}).get('rang')  # noqa: E731
+    out = {}
+    for cles, L in rencontres.items():
+        if len(cles) != 2:
+            continue
+        for r in L:
+            if r['jour'][:4] != an:
+                continue
+            sets = _sets_du_score(r.get('score'))
+            if not sets or not all(max(a, b) >= 6 and (abs(a - b) >= 2 or max(a, b) == 7) for a, b in sets):
+                continue                                   # abandon (set inachevé) ou score illisible : écarté
+            g = r.get('g')
+            p = next((k for k in cles if k != g), None)
+            if not g or not p:
+                continue
+            gs = sum(1 for a, b in sets if a > b)
+            decisif = (len(sets) == 3 and gs == 2) or (len(sets) == 5 and gs == 3)
+            s1_g = sets[0][0] > sets[0][1]                 # le vainqueur du match a-t-il gagné le 1er set ?
+            for k, gagne in ((g, True), (p, False)):
+                x = out.setdefault(k, {'an': an, 's1p': [0, 0], 's1g': [0, 0], 'dec': [0, 0], 'top': {'20': [0, 0], '50': [0, 0], '100': [0, 0]}})
+                a_gagne_s1 = s1_g if gagne else not s1_g
+                c = x['s1g' if a_gagne_s1 else 's1p']
+                c[0] += 1
+                c[1] += int(gagne)
+                if decisif:
+                    x['dec'][0] += 1
+                    x['dec'][1] += int(gagne)
+                ra = rang(p if gagne else g)
+                for t in ('20', '50', '100'):
+                    if ra and ra <= int(t):
+                        x['top'][t][0] += 1
+                        x['top'][t][1] += int(gagne)
+    return out
+
+
+def _bilan_txt(c, L):
+    n, v = c
+    return MOM_TXT[L]['v'].format(v=v, n=n, s=('s' if v > 1 else '') if L == 'fr' else ('' if v == 1 else 's'))
+
+
+def bloc_moments(nom, L):
+    x = MOMENTS.get(PSA.cle(nom))
+    if not x:
+        return ''
+    M = MOM_TXT[L]
+    lignes = [(M['s1p'], x['s1p']), (M['s1g'], x['s1g']), (M['dec'], x['dec'])] + [(M['top'].format(k=t), x['top'][t]) for t in ('20', '50', '100')]
+    lignes = [(lib, c) for lib, c in lignes if c[0] >= 1]
+    if len(lignes) < 2:
+        return ''
+    tr = ''.join(f'<tr><td>{e(lib)}</td><td><b>{c[1]}/{c[0]}</b></td><td><small>{e(_pct_txt(100 * c[1] / c[0], L))}</small></td></tr>' for lib, c in lignes)
+    return (f'<div class="panel"><h2 style="margin-top:0">{e(M["titre"].format(an=x["an"]))}</h2><table class="mk">{tr}</table>'
+            f'<p><small>{e(M["note"].format(an=x["an"]))}</small></p></div>')
+
+
+def bloc_moments_cles(h, a, L):
+    """Pour « Les clés du match » : les deux joueurs côte à côte, lignes où chacun a au moins 3 matchs."""
+    xh, xa = MOMENTS.get(PSA.cle(h)), MOMENTS.get(PSA.cle(a))
+    if not xh or not xa:
+        return ''
+    M = MOM_TXT[L]
+    rows = []
+    for lib, k, t in ((M['s1p'], 's1p', None), (M['dec'], 'dec', None), (M['top'].format(k=50), 'top', '50')):
+        ch, ca = (xh[k][t] if t else xh[k]), (xa[k][t] if t else xa[k])
+        if ch[0] >= 3 and ca[0] >= 3:
+            rows.append(f'<tr><td><b class="a">{ch[1]}/{ch[0]}</b></td><td>{e(lib)}</td><td><b class="b2">{ca[1]}/{ca[0]}</b></td></tr>')
+    if not rows:
+        return ''
+    return f'<h3>{e(M["cles"].format(an=xh["an"]))}</h3><table class="mk mk2">{"".join(rows)}</table>'
+
+
 def bloc_cles(m, S, L, profils=None, rangs=None):
     """Le bloc HTML « Les clés du match » ('' si trop peu de données)."""
     h, a = m['home'], m['away']
@@ -1234,7 +1340,7 @@ def bloc_cles(m, S, L, profils=None, rangs=None):
         for lib, va, vb, w in cmp_)
     cmp_html = (f'<h3>{e(C["cmp"])}</h3><div class="cm">{lignes}</div>' if len(cmp_) >= 2 else '')
     j = C['j'][1 if m.get('circuit') == 'WTA' else 0]
-    return (f'<div class="panel cles"><h2 style="margin-top:0">{e(C["titre"])}</h2>{corps}{cmp_html}'
+    return (f'<div class="panel cles"><h2 style="margin-top:0">{e(C["titre"])}</h2>{corps}{cmp_html}{bloc_moments_cles(h, a, L)}'
             f'<p><small>{e(C["note"].format(j=j))}</small></p>{lien_yt(13, L)}</div>')   # 828
 
 
@@ -1740,7 +1846,7 @@ def page_joueur(nom, S, L):
 <div class="fj-forme">{pastilles or '—'}</div>
 <p style="margin:0"><small><b>{e(t['vd'].format(v=v, d=d, sv=('s' if v > 1 else ''), sd=(('s' if d > 1 else '') if L == 'fr' else ('es' if d > 1 else ''))))}</b> {e(t['sur'])}</small></p></div>
 {bloc_performance(nom, S, L)}
-{bloc_profil_saison(nom, L)}{bloc_pression(nom, L)}{bloc_tendances(nom, L)}
+{bloc_profil_saison(nom, L)}{bloc_pression(nom, L)}{bloc_moments(nom, L)}{bloc_tendances(nom, L)}
 {bloc_tops_joueur(nom, L)}{bloc_niveaux_joueur(nom, S, L)}{bloc_itf_joueur(nom, L)}
 <h2>{e(t['ses_matchs'])}</h2><ul class="fj-l">{''.join(li)}</ul>
 {_faces_joueur(nom, S, L)}
@@ -3141,6 +3247,10 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
     # 25/11/2026 (paquet 437, Lucas : « accéder à la fiche du joueur en cliquant dessus ») : nom → adresse de sa page,
     # pour que la fiche d'un match relie chaque joueur qui a une page (au moins MIN_MATCHS_JOUEUR matchs publiés).
     _ecrire(dossier, 'joueurs_pages.json', json.dumps(S.slugs_j, ensure_ascii=False, separators=(',', ':'), sort_keys=True))
+    # 837 : les moments clés de la saison, pour l'appli en direct (après un 1er set perdu / gagné, au set décisif) :
+    # clé du nom → [1er set perdu : matchs, victoires, 1er set gagné : matchs, victoires, set décisif : matchs, victoires, année]
+    _ecrire(dossier, 'moments.json', json.dumps({k: x['s1p'] + x['s1g'] + x['dec'] + [int(x['an'])] for k, x in MOMENTS.items()},
+                                                separators=(',', ':'), sort_keys=True))
     # 25/11/2026 (paquet 440) : « L'algo voit-il juste sur ce joueur ? » dans Demande à l'algo — nom → [matchs, % moyen
     # annoncé, victoires, fiabilité du joueur] (les mêmes chiffres que sa page)
     perf = {}
@@ -3199,6 +3309,10 @@ def main(argv):
         RENCONTRES.update(lire_rencontres(racine))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
         print(f'::warning::rencontres non lues : {type(x).__name__}')
+    try:                                                     # 837 : les moments clés de chaque joueur (descriptif)
+        MOMENTS.update(lire_moments(RENCONTRES, PROFILS))
+    except Exception as x:  # noqa: BLE001 — jamais bloquant
+        print(f'::warning::moments clés non calculés : {type(x).__name__}')
     try:                                                     # 742 : histoire des tournois et journal du tableau simulé
         ACTUS_DONNEES.update(AG.lire(racine))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
