@@ -1,11 +1,11 @@
 {
- "genere_le": "2026-12-09T19:31:20Z",
- "pronostics_du": "2026-12-09T19:20:52Z",
+ "genere_le": "2026-12-09T19:58:36Z",
+ "pronostics_du": "2026-12-09T19:44:55Z",
  "statut": "ok",
- "matchs_pronostiques": 26,
+ "matchs_pronostiques": 25,
  "rejets_par_raison": {
   "doublon_meme_match": 1,
-  "surface_inconnue": 8
+  "surface_inconnue": 11
  },
  "rejets": [
   {
@@ -20,14 +20,14 @@
    "meme_classement": true
   },
   {
-   "home": "Georgii Kravchenko",
-   "away": "Alec Deckers",
+   "home": "Rares Teodor Pieleanu",
+   "away": "Kenta (2004) Miyoshi",
    "tournoi": "ATP Challenger Copenhagen",
    "raison": "surface_inconnue"
   },
   {
-   "home": "Rares Teodor Pieleanu",
-   "away": "Kenta (2004) Miyoshi",
+   "home": "Georgii Kravchenko",
+   "away": "Alec Deckers",
    "tournoi": "ATP Challenger Copenhagen",
    "raison": "surface_inconnue"
   },
@@ -44,8 +44,8 @@
    "raison": "surface_inconnue"
   },
   {
-   "home": "Buvaysar Gadamauri",
-   "away": "Daniel de Jonge",
+   "home": "Elmer Moller",
+   "away": "Filip Pieczonka",
    "tournoi": "ATP Challenger Copenhagen",
    "raison": "surface_inconnue"
   },
@@ -65,6 +65,24 @@
    "home": "Nicolas Hollender",
    "away": "Mateus Alves",
    "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Luis Carlos Alvarez Valdes",
+   "away": "Franco Agamenone",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Juan Pablo Ficovich",
+   "away": "Lucas Andrade Da Silva",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Buvaysar Gadamauri",
+   "away": "Daniel de Jonge",
+   "tournoi": "ATP Challenger Copenhagen",
    "raison": "surface_inconnue"
   }
  ],
@@ -87,7 +105,7 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 26,
+  "n": 25,
   "exemples": [
    {
     "debut": "2026-12-10T04:00",
@@ -144,6 +162,12 @@
     "away": "Roberto Carballes Baena"
    },
    {
+    "debut": "2026-12-10T10:00",
+    "tournoi": "ATP Challenger Copenhagen",
+    "home": "Buvaysar Gadamauri",
+    "away": "Daniel De Jonge"
+   },
+   {
     "debut": "2026-12-10T11:10",
     "tournoi": "ATP Challenger Monastir 3",
     "home": "Gilles Arnaud Bailly",
@@ -192,22 +216,16 @@
     "away": "Gonzalo Villanueva"
    },
    {
-    "debut": "2026-12-10T16:00",
-    "tournoi": "ATP Challenger Copenhagen",
-    "home": "Elmer Moller",
-    "away": "Filip Pieczonka"
-   },
-   {
-    "debut": "2026-12-10T16:00",
-    "tournoi": "ATP Challenger La Paz",
-    "home": "Juan Pablo Ficovich",
-    "away": "Lucas Andrade Da Silva"
-   },
-   {
     "debut": "2026-12-11T04:00",
     "tournoi": "ATP Challenger Nonthaburi 3",
     "home": "Maximus Jones",
     "away": "Yasutaka Uchiyama"
+   },
+   {
+    "debut": "2026-12-11T04:00",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Matthew Dellavedova",
+    "away": "Ognjen Milic"
    }
   ]
  },
@@ -369,14 +387,14 @@
   },
   {
    "jour": "2026-12-09",
-   "matchs": 26,
+   "matchs": 25,
    "rejets": {
     "doublon_meme_match": 1,
-    "surface_inconnue": 8
+    "surface_inconnue": 11
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 26
+   "sans_programme": 25
   }
  ]
 }
