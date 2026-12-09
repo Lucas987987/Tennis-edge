@@ -1460,6 +1460,7 @@ const T = {
   calib_titre:'Calibration : annoncé contre réel',
   yt1:'Vidéo 1 min : que veut dire 70 % ?',   // 743
   yt2:'Vidéo : un match simulé 20 000 fois', yt3:'Vidéo : le scénario du match', yt4:'Vidéo : pourquoi le % bouge en direct',   // 744
+  yt5:'Vidéo : deux matchs à 65 %, même confiance ?', yt6:'Vidéo : pourquoi aucun % ne peut être changé après coup',   // 821
   calib_lien:'Le détail par circuit et par tranche du favori →',   // 643
   calib_sous:"Quand l'algo annonce 70 %, le joueur doit gagner environ 7 fois sur 10. Chaque match compte des deux côtés.",
   annonce:'Annoncé', reel:'Réel', matchs:'Matchs', tranche:'Tranche',
@@ -1927,6 +1928,7 @@ const T = {
   calib_titre:'Calibration: forecast vs reality',
   yt1:'1-min video: what does 70% mean?',   // 743
   yt2:'Video: one match simulated 20,000 times', yt3:'Video: the match scenario', yt4:'Video: why the % moves live',   // 744
+  yt5:'Video: two matches at 65%, same confidence?', yt6:'Video: why no % can be changed afterwards',   // 821
   calib_lien:'Details by tour and by favourite band →',   // 643
   calib_sous:'When the algorithm says 70%, that player should win about 7 times out of 10. Each match counts from both sides.',
   annonce:'Forecast', reel:'Actual', matchs:'Matches', tranche:'Range',
@@ -9765,7 +9767,7 @@ function rendSceaux(){
   const q = le => new Date(le).toLocaleString(loc(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const li = (s, i) => `<div class="sc-i"><div class="sc-q">${esc(q(s.le))} · ${esc(t('sc_n', fmt(s.n)))}</div>${s.revele
     ? `<button type="button" class="sc-v" data-i="${i}">${esc(t('sc_verifier'))}</button>` : `<div class="sc-a">${esc(t('sc_attente'))}</div>`}<code class="sc-e">${esc(String(s.empreinte).slice(0, 24))}…</code><div class="sc-r" id="sc-r-${i}"></div></div>`;
-  el.innerHTML = `<h3 class="cv-h" style="margin-top:0">🔒 ${esc(t('sc_titre'))}</h3><p class="cv-p">${esc(t('sc_sous'))}</p>
+  el.innerHTML = `<h3 class="cv-h" style="margin-top:0">🔒 ${esc(t('sc_titre'))}</h3><p class="cv-p">${esc(t('sc_sous'))}</p>${lienYT(6)}
     <div class="sc-l">${S.slice(0, 8).map(li).join('')}</div><p class="cv-p">${esc(t('sc_pied', fmt(S.length)))}</p>`;
   el.onclick = ev => { const b = ev.target.closest('.sc-v'); if (b) verifierSceau(+b.dataset.i); };
 }
@@ -10414,7 +10416,7 @@ function rendBilanFiab(PF, circ){
   const niv = ['normal','fragile'].filter(k=>(R && R[k]) || (PF && PF[k]));
   el.hidden = !niv.length; if (!niv.length) { el.innerHTML = ''; return; }
   const direct = k => { const v = PF && PF[k]; return v ? t('bf_direct', fmt(v.n), pc(v.pct)) : t('bf_direct0'); };
-  el.innerHTML = `<h3 class="cv-h" style="margin-top:0">${esc(t('bf_titre'))}</h3><p class="cv-p">${esc(t('bf_sous', fmt((R0||{}).matchs||0)))}</p>
+  el.innerHTML = `<h3 class="cv-h" style="margin-top:0">${esc(t('bf_titre'))}</h3><p class="cv-p">${esc(t('bf_sous', fmt((R0||{}).matchs||0)))}</p>${lienYT(5)}
     <div class="cv-wrap"><table class="calib cv fs-t"><thead><tr><th>${esc(t('bf_niveau'))}</th><th>${esc(t('bf_annonce'))}</th><th>${esc(t('bf_trouve'))}</th></tr></thead><tbody>${niv.map(k=>{const v=(R&&R[k])||{};
       return `<tr${v.assez?'':' style="opacity:.6"'}><td>${esc(t('niv_'+k))}<br><span class="cv-n">${v.n?esc(t('cv_m',v.n)):''}${v.n&&!v.assez?' · '+esc(t('bf_peu')):''}</span><br><span class="cv-n">${esc(direct(k))}</span></td><td>${v.n?pc(v.confiance_pct):'—'}</td><td><b>${v.n?pc(v.pct):'—'}</b><br><span class="cv-n">${v.n?`${fmt(v.vainqueurs)} / ${fmt(v.n)}`:''}</span></td></tr>`;}).join('')}</tbody></table></div>`;
 }
@@ -10732,7 +10734,8 @@ function rendTuto(){
 }
 // 743 : vidéos « L'algo expliqué » : un lien (logo YouTube) par rubrique, la bonne langue
 const VIDEOS_YT = { 1: { fr: 'nAXRxEbmiHQ', en: 'iqAYRYipDvQ' }, 2: { fr: 'RuPFxvr6A6Y', en: 'zoBlnTOAnmY' },
-                    3: { fr: 'fwqHRzlp--w', en: 'EELYDsMZmts' }, 4: { fr: 'arHQdd3u1Xg', en: '0s5MyuJyeUM' } };   // 744 : #2 à #4
+                    3: { fr: 'fwqHRzlp--w', en: 'EELYDsMZmts' }, 4: { fr: 'arHQdd3u1Xg', en: '0s5MyuJyeUM' },   // 744 : #2 à #4
+                    5: { fr: '7ByJ6hgD6PU', en: 'hgun2y60WYU' }, 6: { fr: 'DFgUPgkkZHs', en: 'wIYbujbJ9AA' } };   // 821 : #5 fiabilité, #6 sceaux
 const YT_SVG = '<svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg>';
 function lienYT(n){                     // pastille pour les rubriques rendues en JS (fiche, scénarios, direct)
   const v = VIDEOS_YT[n], id = v && (v[L] || v.fr);
