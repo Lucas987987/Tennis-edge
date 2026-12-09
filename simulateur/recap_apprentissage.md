@@ -1,6 +1,6 @@
 # Récapitulatif de l’apprentissage — 2026-W50
 
-Généré le 2026-12-09T19:44:55+00:00 · état **a_verifier**.
+Généré le 2026-12-09T20:12:26+00:00 · état **a_verifier**.
 
 > Lecture seule des rapports hebdomadaires. Les populations restent séparées ; aucune adoption nouvelle n’est déclenchée par ce document et aucun gain de ROI n’est déduit.
 
@@ -8,7 +8,7 @@ Généré le 2026-12-09T19:44:55+00:00 · état **a_verifier**.
 
 - **Facteurs adoptés** : Adversaires communs, Conditions, Contexte du tournoi, dotation, Durée, Face-à-face, Forme et fatigue, Matchup, Morphologie, Points importants, Pression, Profil de réaction, Styles, Vitesse du court, voyage.
 - **Candidats encore en attente** : densite_air.
-- **Apprentissage sur nos propres pronostics** : non_adopte — 2291/400 matchs documentés ; en attente : 29 nouveaux matchs depuis le dernier jugement (il en faut 30)
+- **Apprentissage sur nos propres pronostics** : adopte — 2293/400 matchs documentés ; sur les 31 matchs joués les plus récents : poids appris sur nos matchs 0.4495 contre poids de l'archive 0.4757 (Elo seul 0.4959) ; marge exigée 0.001 et Brier non dégradé
 - **Pronostics récents évalués** : 2155 matchs ; exactitude de la combinaison 68.03 %.
 - **Dérive** : surveillance ; 0 alerte(s).
 - **Champion modifié cette semaine** : oui.
@@ -54,10 +54,10 @@ Direct : **2159** pronostics sur **8** semaine(s). Rejoué : **7307** pronostics
 ## Gouvernance, dérive et champion
 
 - **Gouvernance** : a_verifier.
-- **Promotions retenues** : aucune.
+- **Promotions retenues** : combinaison_continue.
 - **Promotions différées** : aucune.
 - **Dérive** : surveillance, sur 2155 matchs ; alertes : aucune.
-- **Empreinte du champion** : `23e8106d661f9acfea62c9b7dab0014a56f31598a46cd7c4f14cbac3bc1cccf2`.
+- **Empreinte du champion** : `7709cbc4a000a15f43073a4c76ee6a5296ddefd7f3c7af92bde2b59bb2e9790d`.
 - **Sources manquantes** : aucune.
 
 Ce récapitulatif décrit l’apprentissage et ses contrôles. Il ne constitue ni une preuve prospective supplémentaire ni une promesse d’amélioration future des vainqueurs, des scores ou du ROI.
