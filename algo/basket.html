@@ -302,7 +302,10 @@ const VIDEO_BASKET = { fr: 'LUe0tKOG7l8', en: 'uPZxRGn71lI' };
 // en premier ; la visite en 1 minute reste un lien plus discret dessous
 const VIDEO_BASKET_COMPLET = { fr: 'gUPT2hh45xI', en: '3csB0I7qAig' };
 const VIDEO_BASKET_EP9 = { fr: 'l8302rnvoxk', en: '92BuNv7tqUQ' };
-const VIDEO_BASKET_EP10 = { fr: '-wB8BGfJWtM', en: 'BxowmfDtm_s' };   // 825 : #10, la NBA « vivante »   // 824 : « L'algo expliqué » #9, comment l'algo s'y prend (lien YouTube)
+const VIDEO_BASKET_EP10 = { fr: '-wB8BGfJWtM', en: 'BxowmfDtm_s' };
+// 829 : « L'algo expliqué » #15, la prévision de chaque joueur (page d'un joueur, onglet Joueurs d'un match)
+const VIDEO_BASKET_EP15 = { fr: 'DETs4LzcH9k', en: 'z819I0owVmU' };
+const ytEp15 = () => `<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/${VIDEO_BASKET_EP15[EN ? 'en' : 'fr']}" target="_blank" rel="noopener"><svg viewBox="0 0 28 20" width="28" height="20" aria-hidden="true" style="flex:none"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span>${tx('Vidéo : la prévision de chaque joueur', 'Video: every player’s forecast')}</span></a></p>`;   // 825 : #10, la NBA « vivante »   // 824 : « L'algo expliqué » #9, comment l'algo s'y prend (lien YouTube)
 let TUTO_OUVERT = null;
 function carteTuto() {
   const L = EN ? 'en' : 'fr', id = TUTO_OUVERT === 'court' ? VIDEO_BASKET[L] : VIDEO_BASKET_COMPLET[L];
@@ -525,7 +528,7 @@ function vueMatch() {
     };
     corps = puceStats(m.comp) + bloc('dom', 'a') + bloc('ext', 'b') + (dir && dir.joueurs ? tx(`<p class="leg">En direct : à droite sa valeur du moment, c'est le point rose sur la bande ; la bande reste celle d'avant le match (8 fois sur 10 sur tout le match). Relu toutes les 45 secondes.</p>`, `<p class="leg">Live: on the right his current figure, the pink dot on the band; the band is the pre-match one (8 times out of 10 over the whole match). Refreshed every 45 seconds.</p>`) : '') +
       tx(`<p class="leg"><b style="color:var(--ball)">En vert</b> : prévision de l'algo · en blanc : moyenne de la saison. La bande : 8 fois sur 10 la valeur tombe dedans, sa partie foncée 1 fois sur 2${fini ? ' · le point : la valeur réelle (vert dedans, rouge dehors)' : ''}. ${fini ? '' : 'Compositions inconnues avant le match : chaque stat se lit « s\'il joue ».'} Touchez un joueur pour sa fiche.</p>`,
-        `<p class="leg"><b style="color:var(--ball)">In green</b>: the algo's forecast · in white: season average. The band: 8 times out of 10 the figure lands inside, its darker part 1 time in 2${fini ? ' · the dot: the actual figure (green inside, red outside)' : ''}. ${fini ? '' : 'Line-ups are unknown before the match: every stat reads “if he plays”.'} Tap a player for his profile.</p>`);
+        `<p class="leg"><b style="color:var(--ball)">In green</b>: the algo's forecast · in white: season average. The band: 8 times out of 10 the figure lands inside, its darker part 1 time in 2${fini ? ' · the dot: the actual figure (green inside, red outside)' : ''}. ${fini ? '' : 'Line-ups are unknown before the match: every stat reads “if he plays”.'} Tap a player for his profile.</p>`) + ytEp15();   // 829
   }
   return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${pxBoutonsMatch(m)}${fini ? '' : bonASavoir(m, dir)}${ong}${corps}`;
 }
@@ -626,7 +629,7 @@ function vueJoueur() {
     (P ? `<div class="carte"><b>${tx('📋 Moyennes de la saison', '📋 Season averages')}</b><div class="grille">${D.stats.map((x, i) => `<div class="tuile"><small>${esc(libX(x))}</small><b>${dec(moy(jeux.map(g => g[3 + i])))}</b></div>`).join('')}</div></div>` : '');
   const cols = ['minutes', 'points', 'rebonds', 'passes', 't3_reussis', 'evaluation'];
   const tab = jeux.length ? `<div class="carte"><b>${tx('🗓️ Ses matchs de la saison', '🗓️ His matches this season')}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Contre', 'Opponent')}</th>${cols.map(c => `<th>${esc(tx({minutes:'MIN',points:'PTS',rebonds:'REB',passes:'PAS',t3_reussis:'3PTS',evaluation:'PIR'}, {minutes:'MIN',points:'PTS',rebonds:'REB',passes:'AST',t3_reussis:'3PT',evaluation:'PIR'})[c])}</th>`).join('')}</tr>${jeux.slice(0, 12).map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td>${g[2] === 'D' ? '' : '@ '}${esc(g[1])}</td>${cols.map(c => `<td>${dec(g[3 + iStat(c)], c === 'minutes' ? 0 : 0)}</td>`).join('')}</tr>`).join('')}</table></div></div>` : '';
-  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${tete}${puceStats(compJ)}${vedette}${reperes(P, k, s)}${clair}${forme}${h2hB}${toutes}${tab}`;
+  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${tete}${ytEp15()}${puceStats(compJ)}${vedette}${reperes(P, k, s)}${clair}${forme}${h2hB}${toutes}${tab}`;
 }
 
 /* ------------------------------------------------------------------ joueurs, classement, bilan */
