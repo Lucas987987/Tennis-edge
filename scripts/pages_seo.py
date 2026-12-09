@@ -90,7 +90,7 @@ T = {
         analyses='{n} match{s} analysé{s} par Game Set Algo', vd='{v} victoire{sv} – {d} défaite{sd}', sur='sur les matchs analysés.',
         par_surface='Par surface', forme='Forme récente (du plus récent au plus ancien)', ses_matchs='Ses matchs analysés',
         contre='contre', annonce="Annoncé à {p} par l'algorithme", V='V', D='D',
-        cta_joueur='Le % de victoire de chaque match à venir est publié avant le match pour les abonnés Plus.',
+        cta_joueur="Le % de victoire de chaque match à venir est publié avant le match, gratuit avec un compte ; le scénario complet est réservé à l'accès Plus.",   # 828 (697 : le % est gratuit avec un compte)
         titre_joueur='Pronostic {n} : forme, statistiques et pronostics de l\'algo | Game Set Algo',
         # 694 (Search Console : les recherches sont « [joueur] prediction ») — avec un match à venir, le titre le nomme
         titre_joueur_prochain='Pronostic {n} : prochain match contre {a} le {d} | forme et statistiques',
@@ -152,7 +152,7 @@ T = {
         analyses='{n} match{s} analysed by Game Set Algo', vd='{v} win{sv} – {d} loss{sd}', sur='in analysed matches.',
         par_surface='By surface', forme='Recent form (most recent first)', ses_matchs='Analysed matches',
         contre='vs', annonce='Given {p} by the algorithm', V='W', D='L',
-        cta_joueur='The win % of every upcoming match is published before the match for Plus subscribers.',
+        cta_joueur='The win % of every upcoming match is published before the match, free with an account; the full scenario is for Plus access.',   # 828
         titre_joueur='{n} prediction: form, stats and algo picks | Game Set Algo',
         titre_joueur_prochain='{n} prediction: next match vs {a} on {d} | form and stats',
         desc_joueur_prochain='{n} plays {a} ({t}, {d}): the algorithm\'s prediction, simulated 20,000 times. ',
@@ -1235,7 +1235,7 @@ def bloc_cles(m, S, L, profils=None, rangs=None):
     cmp_html = (f'<h3>{e(C["cmp"])}</h3><div class="cm">{lignes}</div>' if len(cmp_) >= 2 else '')
     j = C['j'][1 if m.get('circuit') == 'WTA' else 0]
     return (f'<div class="panel cles"><h2 style="margin-top:0">{e(C["titre"])}</h2>{corps}{cmp_html}'
-            f'<p><small>{e(C["note"].format(j=j))}</small></p></div>')
+            f'<p><small>{e(C["note"].format(j=j))}</small></p>{lien_yt(13, L)}</div>')   # 828
 
 
 # 572 (Lucas : « sur Défie l'algo, quand je clique sur un match… je n'ai pas accès aux informations alors que je suis
@@ -1734,7 +1734,7 @@ def page_joueur(nom, S, L):
     x = _perf(S, nom)
     if x and len(kp) < 3:
         kp.append((pc(x['annonce_moyen'], L), F['moyen']))
-    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{_kpis(kp)}{bloc_suivre(nom, L)}</div>
+    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{_kpis(kp)}{bloc_suivre(nom, L)}</div>{lien_yt(14, L)}
 <p class="sub">{e(' · '.join(circuits))} · {e(t['analyses'].format(n=len(ms), s=pl if L == 'fr' else ('es' if len(ms) > 1 else '')))}</p>
 <div class="panel">{_prochain_fj(nom, S, L)}<p class="fj-t">{e(F['forme'])} <span>· {e(F['forme_s'])}</span></p>
 <div class="fj-forme">{pastilles or '—'}</div>
@@ -2063,7 +2063,7 @@ def page_face(s, S, L):
         kpis.append((f'{va} – {vb}', F['sub'].format(n=len(ms), a=a, b=b, va=va, vb=vb).split(' · ')[0]))
     circ = sorted({CIRCUITS.get(m['circuit'], m['circuit']) for m in ms} | {CIRCUITS.get(r['circuit'], r['circuit']) for r in R})
     bandeau = (f'<div class="fj-id"><p class="fj-k">{e("🎾 " + " · ".join(circ + [F["kick"]]))}</p>'
-               f'<h1>{e(F["h1"].format(a=a, b=b))}</h1>{_kpis(kpis)}</div>')
+               f'<h1>{e(F["h1"].format(a=a, b=b))}</h1>{_kpis(kpis)}</div>{lien_yt(14, L)}')   # 828
     par_jour = {}
     for m in ms:
         par_jour.setdefault(str(m.get('debut') or '')[:10], m)
@@ -2784,8 +2784,11 @@ def _table_calib(rows, C, L):
 
 
 # 743 : vidéos « L'algo expliqué » (YouTube) : un lien par rubrique, sans lecteur intégré
-VIDEOS_YT = {1: {'fr': 'nAXRxEbmiHQ', 'en': 'iqAYRYipDvQ'}}
-VIDEOS_YT_T = {1: {'fr': 'Vidéo 1 min : que veut dire 70 % ?', 'en': '1-min video: what does 70% mean?'}}
+VIDEOS_YT = {1: {'fr': 'nAXRxEbmiHQ', 'en': 'iqAYRYipDvQ'},
+             13: {'fr': '4eGkWcmjV-M', 'en': 'F22offkQxps'}, 14: {'fr': 'b1Y7-lzrRG8', 'en': 'I873r7u2yK0'}}   # 828
+VIDEOS_YT_T = {1: {'fr': 'Vidéo 1 min : que veut dire 70 % ?', 'en': '1-min video: what does 70% mean?'},
+               13: {'fr': 'Vidéo : les clés du match', 'en': 'Video: keys to the match'},
+               14: {'fr': 'Vidéo : les pages joueurs et face-à-face', 'en': 'Video: player and head-to-head pages'}}
 YT_SVG = '<svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg>'
 
 
