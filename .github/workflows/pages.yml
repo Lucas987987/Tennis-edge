@@ -134,6 +134,7 @@ jobs:
             scripts/site_leger.py
             scripts/decouper_page.py
             scripts/pages_seo.py
+            scripts/actus_gc.py
             resultats_itf/
             resultats_itf_femmes/
             simulateur/niveaux_joueurs.json
@@ -349,7 +350,7 @@ jobs:
           # 24/11/2026 (paquet 418) : une page par match terminé et par joueur, et le plan du site complet (référencement)
           # 28/11/2026 (paquet 537) : images de partage des matchs (Pillow). Absent : les pages gardent l'image générique.
           python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --user --break-system-packages pillow > /dev/null 2>&1 || echo "::warning::Pillow absent, pas d'images de partage"
-          python3 scripts/pages_seo.py . _site/algo || echo "::warning::pages des matchs et des joueurs non construites"
+          python3 scripts/pages_seo.py . _site/algo || echo "::error::pages des matchs et des joueurs non construites (erreur juste au-dessus) — 819"
           # 26/11/2026 (paquet 487) : profil de la saison des joueurs du site (descriptif, ne change pas le %)
           if [ -f algo/donnees.json ]; then python3 scripts/profils_saison.py algo/donnees.json _site/algo/profils_saison.json . || echo "::warning::profils de la saison non construits"; fi
           # 23/11/2026 (paquet 391) : appli installable (manifeste, service worker, icônes) et page découpée (script et
