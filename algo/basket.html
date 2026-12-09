@@ -302,7 +302,10 @@ const VIDEO_BASKET = { fr: 'LUe0tKOG7l8', en: 'uPZxRGn71lI' };
 // en premier ; la visite en 1 minute reste un lien plus discret dessous
 const VIDEO_BASKET_COMPLET = { fr: 'gUPT2hh45xI', en: '3csB0I7qAig' };
 const VIDEO_BASKET_EP9 = { fr: 'l8302rnvoxk', en: '92BuNv7tqUQ' };
-const VIDEO_BASKET_EP10 = { fr: '-wB8BGfJWtM', en: 'BxowmfDtm_s' };   // 825 : #10, la NBA « vivante »   // 824 : « L'algo expliqué » #9, comment l'algo s'y prend (lien YouTube)
+const VIDEO_BASKET_EP10 = { fr: '-wB8BGfJWtM', en: 'BxowmfDtm_s' };
+// 829 : « L'algo expliqué » #15, la prévision de chaque joueur (page d'un joueur, onglet Joueurs d'un match)
+const VIDEO_BASKET_EP15 = { fr: 'DETs4LzcH9k', en: 'z819I0owVmU' };
+const ytEp15 = () => `<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/${VIDEO_BASKET_EP15[EN ? 'en' : 'fr']}" target="_blank" rel="noopener"><svg viewBox="0 0 28 20" width="28" height="20" aria-hidden="true" style="flex:none"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span>${tx('Vidéo : la prévision de chaque joueur', 'Video: every player’s forecast')}</span></a></p>`;   // 825 : #10, la NBA « vivante »   // 824 : « L'algo expliqué » #9, comment l'algo s'y prend (lien YouTube)
 let TUTO_OUVERT = null;
 function carteTuto() {
   const L = EN ? 'en' : 'fr', id = TUTO_OUVERT === 'court' ? VIDEO_BASKET[L] : VIDEO_BASKET_COMPLET[L];
@@ -525,7 +528,7 @@ function vueMatch() {
     };
     corps = puceStats(m.comp) + bloc('dom', 'a') + bloc('ext', 'b') + (dir && dir.joueurs ? tx(`<p class="leg">En direct : à droite sa valeur du moment, c'est le point rose sur la bande ; la bande reste celle d'avant le match (8 fois sur 10 sur tout le match). Relu toutes les 45 secondes.</p>`, `<p class="leg">Live: on the right his current figure, the pink dot on the band; the band is the pre-match one (8 times out of 10 over the whole match). Refreshed every 45 seconds.</p>`) : '') +
       tx(`<p class="leg"><b style="color:var(--ball)">En vert</b> : prévision de l'algo · en blanc : moyenne de la saison. La bande : 8 fois sur 10 la valeur tombe dedans, sa partie foncée 1 fois sur 2${fini ? ' · le point : la valeur réelle (vert dedans, rouge dehors)' : ''}. ${fini ? '' : 'Compositions inconnues avant le match : chaque stat se lit « s\'il joue ».'} Touchez un joueur pour sa fiche.</p>`,
-        `<p class="leg"><b style="color:var(--ball)">In green</b>: the algo's forecast · in white: season average. The band: 8 times out of 10 the figure lands inside, its darker part 1 time in 2${fini ? ' · the dot: the actual figure (green inside, red outside)' : ''}. ${fini ? '' : 'Line-ups are unknown before the match: every stat reads “if he plays”.'} Tap a player for his profile.</p>`);
+        `<p class="leg"><b style="color:var(--ball)">In green</b>: the algo's forecast · in white: season average. The band: 8 times out of 10 the figure lands inside, its darker part 1 time in 2${fini ? ' · the dot: the actual figure (green inside, red outside)' : ''}. ${fini ? '' : 'Line-ups are unknown before the match: every stat reads “if he plays”.'} Tap a player for his profile.</p>`) + ytEp15();   // 829
   }
   return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${pxBoutonsMatch(m)}${fini ? '' : bonASavoir(m, dir)}${ong}${corps}`;
 }
@@ -626,7 +629,7 @@ function vueJoueur() {
     (P ? `<div class="carte"><b>${tx('📋 Moyennes de la saison', '📋 Season averages')}</b><div class="grille">${D.stats.map((x, i) => `<div class="tuile"><small>${esc(libX(x))}</small><b>${dec(moy(jeux.map(g => g[3 + i])))}</b></div>`).join('')}</div></div>` : '');
   const cols = ['minutes', 'points', 'rebonds', 'passes', 't3_reussis', 'evaluation'];
   const tab = jeux.length ? `<div class="carte"><b>${tx('🗓️ Ses matchs de la saison', '🗓️ His matches this season')}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Contre', 'Opponent')}</th>${cols.map(c => `<th>${esc(tx({minutes:'MIN',points:'PTS',rebonds:'REB',passes:'PAS',t3_reussis:'3PTS',evaluation:'PIR'}, {minutes:'MIN',points:'PTS',rebonds:'REB',passes:'AST',t3_reussis:'3PT',evaluation:'PIR'})[c])}</th>`).join('')}</tr>${jeux.slice(0, 12).map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td>${g[2] === 'D' ? '' : '@ '}${esc(g[1])}</td>${cols.map(c => `<td>${dec(g[3 + iStat(c)], c === 'minutes' ? 0 : 0)}</td>`).join('')}</tr>`).join('')}</table></div></div>` : '';
-  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${tete}${puceStats(compJ)}${vedette}${reperes(P, k, s)}${clair}${forme}${h2hB}${toutes}${tab}`;
+  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${tete}${ytEp15()}${puceStats(compJ)}${vedette}${reperes(P, k, s)}${clair}${forme}${h2hB}${toutes}${tab}`;
 }
 
 /* ------------------------------------------------------------------ joueurs, classement, bilan */
@@ -948,19 +951,39 @@ const pxPc = p => Math.round(p) + ' %';
 const PX_NOMS = [[/^ANADOLU EFES/, 'Anadolu Efes'], [/OLIMPIA MILAN/, 'Olimpia Milan'], [/^BESIKTAS/, 'Besiktas'], [/^CRVENA ZVEZDA/, 'Crvena Zvezda'],
   [/^DUBAI/, 'Dubai'], [/^FC BAYERN/, 'Bayern Munich'], [/^FENERBAHCE/, 'Fenerbahçe'], [/^HAPOEL .*TEL AVIV/, 'Hapoel Tel Aviv'], [/BASKONIA/, 'Baskonia'],
   [/ASVEL/, 'ASVEL'], [/^MACCABI .*TEL AVIV/, 'Maccabi Tel Aviv'], [/^OLYMPIACOS/, 'Olympiacos'], [/^PANATHINAIKOS/, 'Panathinaikos'], [/^PARTIZAN/, 'Partizan'],
-  [/^VIRTUS BOLOGNA/, 'Virtus Bologne'], [/^FC BARCELONA/, 'FC Barcelone']];
+  [/^VIRTUS BOLOGNA/, 'Virtus Bologne'], [/^FC BARCELONA/, 'FC Barcelone'],
+  [/JL BOURG/, 'Bourg-en-Bresse'], [/^LIETKABELIS/, 'Lietkabelis'], [/^TOFAS/, 'Tofas Bursa'], [/^TURK TELEKOM/, 'Türk Telekom'], [/^U-BT CLUJ/, 'Cluj'],
+  [/^PROMETEY/, 'Prometey'], [/^HAPOEL .*JERUSALEM/, 'Hapoel Jérusalem'], [/^CEDEVITA/, 'Cedevita Olimpija'], [/^UMANA REYER/, 'Venise'], [/^REYER/, 'Venise'],
+  [/^DOLOMITI ENERGIA/, 'Trento'], [/^ALBA BERLIN/, 'Alba Berlin'], [/^RATIOPHARM ULM/, 'Ulm'], [/^BUDUCNOST/, 'Buducnost'], [/^SLASK/, 'Slask Wroclaw']];   // 830 : EuroCup
 const pxNom = e => { const n = String((e && e.nom) || '').toUpperCase(), r = PX_NOMS.find(([x]) => x.test(n));
-  return r ? r[1] : titre(e && e.nom).replace(/\b(Fc|Bc|Kk|Cb|Bk|Jl|Sig|Ucam|Ulm|Csm|Bcm|Psg|Ldlc|Cska|Ubt|U-Bt)\b/g, x => x.toUpperCase()); };
+  return r ? r[1] : titre(e && e.nom).replace(/\b(Fc|Bc|Kk|Cb|Bk|Jl|Sig|Ucam|Ulm|Csm|Bcm|Psg|Ldlc|Cska|Ubt|U-Bt)\b/g, x => x.toUpperCase())
+    .replace(/-(En|De|La|Le|Sur|Sous|Lès|Les)-/g, x => x.toLowerCase()); };   // 830 : Bourg-en-Bresse
 const pxDuo = p => { const r = Math.round(p); return [r + ' %', (100 - r) + ' %']; };   // comme la carte du site : 45 % – 55 %
 const pxH = m => new Date(m.debut).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'}).replace(':', 'h');
 const pxJour = m => { const s = new Date(m.debut).toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris'}); return s.charAt(0).toUpperCase() + s.slice(1); };
 const pxComp = m => COMP[m.comp] + (m.comp === 'N' ? ' (en rodage)' : '');
+// 830 (Lucas : « le post basket fait trop fade ») : « ce soir », « cette nuit », « demain »… plutôt qu'une date sèche
+function pxQuand(m) {
+  const j = jourP(new Date(m.debut)), auj = jourP(new Date()), dem = jourP(new Date(Date.now() + 864e5));
+  const h = Number(new Date(m.debut).toLocaleTimeString('fr-FR', {hour: '2-digit', hour12: false, timeZone: 'Europe/Paris'}).slice(0, 2));
+  if (j === auj) return h < 8 ? 'cette nuit' : h >= 17 ? 'ce soir' : "aujourd'hui";
+  if (j === dem) return h < 8 ? 'cette nuit' : 'demain';
+  return pxJour(m).toLowerCase().replace(/^(\S+)/, 'ce $1');
+}
+// le joueur le plus attendu aux points parmi des matchs : [joueur, points, match, côté]
+function pxStar(M) {
+  let b = null;
+  for (const m of M) for (const c of ['dom', 'ext']) { const x = pxTop(m, c, 'points', 1)[0]; if (x && (!b || x[1] > b[1])) b = [x[0], x[1], m, c]; }
+  return b;
+}
+const pxCompsTxt = M => { const C = [...new Set(M.map(m => m.comp))]; return C.length === 1 ? COMP[C[0]] : C.map(c => COMP[c]).join(' & '); };
 const pxTag = comps => '#GameSetAlgo ' + [...new Set(comps)].map(c => '#' + COMP[c]).join(' ');
 // longueur comptée par X : une adresse vaut 23 ; un émoji ou un signe hors alphabet latin, 2
 function pxLong(t) {
   t = String(t).replace(/(?:https?:\/\/)?gamesetalgo\.com\S*|https?:\/\/\S+/g, 'x'.repeat(23)).replace(/[️‍]/g, '');
   let n = 0; for (const ch of t) { const c = ch.codePointAt(0); n += c <= 0x10FF || (c >= 0x2000 && c <= 0x201F) ? 1 : 2; } return n;
 }
+const pxNomJ = j => { const p = String(j.nom || '').split(','); return p.length > 1 ? titre(p[0].trim()) : nomJ(j.nom).split(' ').slice(-1)[0]; };   // 830 : « White »
 const pxPremier = (L, lim = 280) => L.find(t => t && pxLong(t) <= lim) || null;
 // le % de l'algo pour ce match : celui publié avant le match une fois fini (comme la carte), sinon le % du moment
 const pxP = m => m.statut === 'termine' && m.p_publie != null ? m.p_publie : m.p_dom;
@@ -1002,12 +1025,18 @@ function pxAvant(m, court) {
   const sc = `${pxN(m.score_dom, 0)}-${pxN(m.score_ext, 0)}`;
   const top = [...pxTop(m, 'dom', 'points', 1), ...pxTop(m, 'ext', 'points', 1)].sort((a, b) => b[1] - a[1])[0];
   if (court) {
-    const t = (etoile, score) => [`🏀 ${pxComp(m)} · ${pxJour(m)}, ${pxH(m)}`, `${H} 🆚 ${A}`, '',
-      `🎯 L'algo : ${H} ${pxDuo(p)[0]} – ${pxDuo(p)[1]} ${A}`,
+    // 830 : une accroche selon le match (très serré, grand favori, sinon l'heure), et le duel des deux meilleurs marqueurs attendus
+    const q = pxQuand(m), C = COMP[m.comp];
+    const accroche = serre ? `⚖️ ${C} · duel ultra serré ${q}, ${pxH(m)}` : pf >= 75 ? `🏀 ${C} · ${fav} grand favori ${q}, ${pxH(m)}` : `🏀 ${C} · ${q}, ${pxH(m)}`;
+    const dh = pxTop(m, 'dom', 'points', 1)[0], de = pxTop(m, 'ext', 'points', 1)[0];
+    const duel = dh && de ? `⭐ Le duel : ${pxNomJ(dh[0])} ${pxN(dh[1])} pts 🆚 ${pxNomJ(de[0])} ${pxN(de[1])} pts` : top ? `⭐ ${nomJ(top[0].nom)} : ${pxN(top[1])} points attendus` : null;
+    const verdict = serre ? `🎯 L'algo : ${H} ${pxDuo(p)[0]} – ${pxDuo(p)[1]} ${A}, rien n'est joué` : `🎯 L'algo : ${H} ${pxDuo(p)[0]} – ${pxDuo(p)[1]} ${A}`;
+    const t = (etoile, score, rodage) => [accroche, `${H} 🆚 ${A}`, '', verdict,
       ...(score ? [`📊 Score attendu : ${sc}`] : []),
-      ...(etoile && top ? [`⭐ ${nomJ(top[0].nom)} : ${pxN(top[1])} points attendus`] : []),
-      '', `👉 ${pxUrl([m.comp])}`, pxTag([m.comp])].join('\n');
-    return pxPremier([t(true, true), t(false, true), t(false, false)]);
+      ...(etoile && duel ? [duel] : []),
+      ...(rodage && m.comp === 'N' ? ["🧪 NBA en rodage : l'algo apprend encore"] : []),
+      '', `👉 ${pxUrl([m.comp])}`, pxTag([m.comp]) + ' #Basket'].join('\n');
+    return pxPremier([t(true, true, true), t(true, true, false), t(false, true, false), t(false, false, false)]);
   }
   const L = ["🏀 NOUVEAU MATCH POUR L'ALGO GAME SET ALGO !", '', `🏟️ ${pxComp(m)}`, `${H} 🆚 ${A}`, `📅 ${pxJour(m)} – ${pxH(m)} (heure de Paris)`, '',
     '🧠 Le match joué possession par possession, à partir des feuilles de match officielles', '',
@@ -1037,13 +1066,14 @@ function pxResultat(m, court) {
   const fp = pxFourchette(m, 'points');
   const meil = ['dom', 'ext'].map(c => pxMeilleurReel(m, c)).filter(Boolean).sort((a, b) => b[1] - a[1]);
   if (court) {
-    const t = (joueur, bande, attendu) => [`🏁 ${pxComp(m)} · ${H} ${m.pd}-${m.pe} ${A}`, '',
-      ...(m.p_publie != null ? [`🎯 L'algo avait ${fav} à ${pxPc(pf)} : ${verdict}`] : []),
+    const tete = m.p_publie == null ? `🏁 ${COMP[m.comp]} · terminé` : juste ? `✅ VU JUSTE · ${COMP[m.comp]}` : `❌ RATÉ · ${COMP[m.comp]}`;   // 830 : le verdict d'abord
+    const t = (joueur, bande, attendu) => [tete, `${H} ${m.pd}-${m.pe} ${A}`, '',
+      ...(m.p_publie != null ? [`🎯 Avant le match, l'algo avait ${fav} à ${pxPc(pf)}`] : []),
       ...(attendu ? [`📊 Score attendu ${pxN(m.score_dom, 0)}-${pxN(m.score_ext, 0)}, réel ${m.pd}-${m.pe}`] : []),
       ...(joueur && meil[0] ? [`⭐ ${nomJ(meil[0][0].nom)} : ${meil[0][1]} points (attendus ${pxN(meil[0][2])})`] : []),
       ...(bande && fp.n ? [`📋 Points : ${fp.dedans} joueurs sur ${fp.n} dans la fourchette prévue`] : []),
-      '', `👉 ${pxUrl([m.comp])}`, pxTag([m.comp])].join('\n');
-    return pxPremier([t(true, true, true), t(false, true, true), t(false, false, true), t(false, false, false)]);
+      '', `👉 ${pxUrl([m.comp])}`, pxTag([m.comp]) + ' #Basket'].join('\n');
+    return pxPremier([t(true, true, true), t(true, false, true), t(false, true, true), t(false, false, true), t(false, false, false)]);
   }
   const L = [juste ? '✅ NOUVEAU MATCH VU JUSTE PAR L\'ALGO !' : '🏁 LE BILAN DU MATCH', '', `🏟️ ${pxComp(m)} · ${pxJour(m)}`, `${H} ${m.pd} – ${m.pe} ${A}`, ''];
   if (m.p_publie != null) L.push(`🎯 Avant le match, l'algo avait ${fav} à ${pxPc(pf)} : ${verdict}`);
@@ -1069,21 +1099,35 @@ function pxMatchsHier() {
 }
 function pxJourTexte(court) {
   const M = pxMatchsJour(); if (!M.length) return null;
-  const tete = `🏀 ${M.length > 1 ? `Les ${M.length} matchs` : 'Le match'} du jour selon l'algo`;
-  const ligne = (m, sc) => `${pxH(m)} · ${pxNom(m.dom)} ${pxDuo(m.p_dom)[0]} – ${pxDuo(m.p_dom)[1]} ${pxNom(m.ext)}` + (sc ? `\n   score attendu ${pxN(m.score_dom, 0)}-${pxN(m.score_ext, 0)}` : '');
+  if (M.length === 1) return pxAvant(M[0], court);
+  // 830 (Lucas : « trop fade ») : plus de liste sèche — le plus net, le plus serré, le joueur à suivre, la veille
+  const C = pxCompsTxt(M), q = pxQuand(M[0]), tags = pxTag(M.map(m => m.comp)) + ' #Basket';
+  const ecart = m => Math.abs(m.p_dom - 50);
+  const net = M.slice().sort((a, b) => ecart(b) - ecart(a))[0], serre = M.slice().sort((a, b) => ecart(a) - ecart(b))[0];
+  const [fN, pN, cN] = pxFav(net), advN = pxNom(net[cN === 'dom' ? 'ext' : 'dom']);
+  const st = pxStar(M), H = pxMatchsHier(), bh = H.length ? {n: H.length, ok: H.filter(pxJuste).length} : null;
+  const lNet = `💪 Le plus net : ${fN} à ${pN} % contre ${advN}`;
+  const lSerre = `⚖️ Le plus serré : ${pxNom(serre.dom)} ${pxDuo(serre.p_dom)[0]} – ${pxDuo(serre.p_dom)[1]} ${pxNom(serre.ext)}`;
+  const lStar = eq => st ? `⭐ À suivre : ${nomJ(st[0].nom)}${eq ? ` (${pxNom(st[2][st[3]])})` : ''}, ${pxN(st[1])} points attendus` : null;
+  const lHier = bh ? `📋 Hier : ${bh.ok} vainqueur${bh.ok > 1 ? 's' : ''} trouvé${bh.ok > 1 ? 's' : ''} sur ${bh.n}` : null;
   if (court) {
-    for (let k = M.length; k >= 1; k--) {
-      const reste = M.length - k;
-      const t = [tete, '', ...M.slice(0, k).map(m => ligne(m, false)), ...(reste ? [`… et ${reste} autre${reste > 1 ? 's' : ''} sur le site`] : []), '', `👉 ${pxUrl(M.map(m => m.comp))}`, pxTag(M.map(m => m.comp))].join('\n');
-      if (pxLong(t) <= 280) return t;
-    }
-    return null;
+    const t = (eq, hier, s_) => [`🏀 ${C} ${q} : ${M.length} matchs passés à l'algo`, '', lNet, ...(s_ && serre !== net ? [lSerre] : []),
+      ...(lStar(eq) ? [lStar(eq)] : []), ...(hier && lHier ? [lHier] : []),
+      '', `👉 ${pxUrl(M.map(m => m.comp))}`, tags].join('\n');
+    return pxPremier([t(true, true, true), t(false, true, true), t(true, false, true), t(false, false, true), t(false, false, false)])
+      || pxPremier([t(false, false, false).replace(' #Basket', '')]);
   }
-  const L = [tete.toUpperCase(), '', '(heure de Paris)'];
-  for (const c of ['E', 'U', 'N']) { const G = M.filter(m => m.comp === c); if (G.length) L.push('', `🏟️ ${pxComp(G[0])}`, ...G.map(m => ligne(m, true))); }
-  const b = pxMatchsHier();
-  if (b.length) L.push('', `📋 Hier : ${pxPhraseBilan({n: b.length, ok: b.filter(pxJuste).length})}.`);
-  L.push('', '✅ Chaque % est publié avant le match, puis comparé au résultat : erreurs comprises.', '', `👉 Les stats de chaque joueur : ${pxUrl(M.map(m => m.comp))}`, '', pxTag(M.map(m => m.comp)) + ' #Basket');
+  const L = [`🏀 ${C.toUpperCase()} ${q.toUpperCase()} : ${M.length} MATCHS PASSÉS À L'ALGO`, '', lNet];
+  if (serre !== net) L.push(lSerre);
+  if (lStar(true)) L.push(lStar(true));
+  for (const c of ['E', 'U', 'N']) {
+    const G = M.filter(m => m.comp === c); if (!G.length) continue;
+    L.push('', `🏟️ ${pxComp(G[0])} (heure de Paris)`);
+    G.forEach(m => { const [f, pf] = pxFav(m);
+      L.push(`🕗 ${pxH(m)} · ${pxNom(m.dom)} 🆚 ${pxNom(m.ext)}`, `   ${pf < 55 ? '⚖️' : '🎯'} ${pxDuo(m.p_dom)[0]} – ${pxDuo(m.p_dom)[1]} · score attendu ${pxN(m.score_dom, 0)}-${pxN(m.score_ext, 0)}`); });
+  }
+  if (lHier) L.push('', lHier + ', sur les % publiés avant chaque match.');
+  L.push('', '✅ Chaque % est publié avant le match, figé, puis comparé au résultat : erreurs comprises.', '', `👉 Les stats attendues de chaque joueur : ${pxUrl(M.map(m => m.comp))}`, '', tags);
   return L.join('\n');
 }
 function pxHierTexte(court) {
