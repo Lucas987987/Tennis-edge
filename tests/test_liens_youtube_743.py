@@ -96,3 +96,16 @@ def test_episode_15_basket_829():
     b = (R / 'algo/basket.html').read_text(encoding='utf-8')
     assert "const VIDEO_BASKET_EP15 = { fr: 'DETs4LzcH9k', en: 'z819I0owVmU' };" in b
     assert '${tete}${ytEp15()}${puceStats(compJ)}' in b and "Tap a player for his profile.</p>`) + ytEp15();" in b
+
+
+def test_episode_16_tt_badminton_831():
+    for f in ('tennis-de-table', 'badminton'):
+        s = (R / f'algo/{f}.html').read_text(encoding='utf-8')
+        assert 'id="yt16" href="https://youtube.com/shorts/SJnrkaimRDo"' in s and "(lang==='en'?'Gl797kFqZvM':'SJnrkaimRDo')" in s
+        assert '.yt-ep{' in s
+
+
+def test_episode_17_methode_832():
+    s = (R / 'algo/methode.html').read_text(encoding='utf-8')
+    assert "yt17_id: 'ZjD7qyhIejU'" in s and "yt17_id: '2MSz_S9zS6Q'" in s
+    assert '<h3>${T.non_t}</h3>${T.yt17_id ?' in s
