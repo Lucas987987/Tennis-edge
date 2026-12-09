@@ -13,7 +13,7 @@ def test_page_fusionne_la_nba():
     assert B.count('CHIPS_COMP()') == 3 and "['N', 'NBA']" in B
     assert "if (comp === 'N') return C || null;" in B                       # jamais les tables européennes pour la NBA
     assert 'function blocNBA(m, d)' in B and "if (m.comp === 'N') return blocNBA(m, d);" in B
-    assert 'function bilanNBA()' in B and "vueBilan() + bilanNBA()" in B and "${bloc('N')}" in B
+    assert 'function bilanNBA()' in B and "${vueBilan()}${bilanNBA()}" in B and "${bloc(E.cl)}" in B   # 813 : onglets
     assert "tx('🧪 en rodage', '🧪 learning')" in B and B.count('class="rodage"') >= 3
     assert 'const dispo = (comp, k) => !ABSENTES(comp).includes(k);' in B
     assert "a = a.filter(x => x != null);" in B                              # stats absentes : pas de fausse moyenne
@@ -32,3 +32,11 @@ def test_pas_de_vocabulaire_interdit_dans_les_ajouts():
     import re
     for mot in (r'\bparis?\b(?! *\))', 'marché', 'odds', r'\bbets?\b'):
         assert not re.search(mot, corps.replace('heure de Paris', ''), re.I), mot
+
+
+def test_entete_classements_813():
+    # 813 (Lucas : « une entête pour trouver plus facilement les choses ») : onglets fixés en haut de la page Classement
+    assert 'class="ong-cl" role="tablist"' in B and 'data-cl="${c}"' in B and '.ong-cl{position:sticky;top:0' in B
+    assert "if (b.dataset.cl) { E.cl = b.dataset.cl; rend(); window.scrollTo(0, 0); return; }" in B
+    assert "v === 'classement' ? vueClassement() :" in B
+    assert "tx('Classements et bilan', 'Standings and record')" in B and "tx(' · conférence ', ' · ')" in B

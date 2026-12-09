@@ -3363,6 +3363,22 @@
     "tests/test_basket_nba_quarts_811.py",
     "simulateur/journal_changements.json"
    ]
+  },
+  {
+   "date": "2026-12-09",
+   "statut": "production",
+   "paquet": 813,
+   "quoi": "BASKET : ENTÊTE DE LA PAGE CLASSEMENT (paquet 813, Lucas : « une entête pour trouver plus facilement les choses »). Onglets fixés en haut de l'écran : EuroLeague, EuroCup, NBA, 📊 Bilan ; une compétition à la fois (celle du filtre choisi par défaut), le bilan (depuis le lancement, saison, fiabilité, NBA en rodage) sous son propre onglet. NBA : « conférence Est / Ouest » et rang au pourcentage de victoires. Lucas garde la cote juste en NBA.",
+   "fichiers": [
+    "algo/basket.html",
+    "tests/test_basket_nba_page_802.py"
+   ]
+  },
+  {
+   "date": "2026-12-09",
+   "statut": "production",
+   "paquet": 814,
+   "quoi": "TESTS : correction du run rouge « appliquer » (paquet 814). Le test 801 interdisait basket/nba/brut/a_venir.json dans le dépôt, or ce calendrier public y est versé par la collecte depuis 796. Le test n'interdit plus que les gels privés du fantôme (aucun fichier « fantome » suivi par git)."
   }
  ]
 }
