@@ -713,6 +713,63 @@ def stats_ligne(regle_j, d, lignes_saison, comp=None, p783=None):
     return st
 
 
+
+def menes_quarts(brut, saison):
+    """835 (Lucas, 09/12/2026 : « la stat de fin de 1er quart-temps, la voir aussi pour chaque club ») — pour chaque club
+    (« E:MAD »), quand il MENAIT à la fin du 1er, du 2e et du 3e quart-temps : combien de matchs et combien gagnés ; et
+    quand il était MENÉ : combien et combien gagnés (les remontées). Saison en cours (« s ») et toutes les saisons depuis
+    2008 dans la même compétition (« t »). Feuilles officielles (EndOfQuarter), gardées seulement si le score final de la
+    feuille est le résultat officiel (même contrôle que basket/etude_direct.py). Égalités ignorées. Descriptif : ne
+    change pas le % de l'algo. → {'E:MAD': {'s': [[menait, gagnés, mené, gagnés] × 3 quarts], 't': idem}}"""
+    import glob
+    import gzip
+    out = {}
+    if not brut or not os.path.isdir(brut):
+        return out
+    for f in sorted(glob.glob(os.path.join(brut, '[EU]20??.json.gz'))):
+        try:
+            with gzip.open(f, 'rt', encoding='utf-8') as h:
+                d = json.load(h)
+        except (OSError, ValueError):
+            continue
+        comp, s_ = d['saison'][0], int(d['saison'][1:])
+        if s_ < 2008:
+            continue
+        F = d.get('feuilles') or {}
+        for r in d.get('resultats') or []:
+            if r.get('played') != 'true':
+                continue
+            try:
+                pd_, pe = int(r['homescore']), int(r['awayscore'])
+            except (KeyError, TypeError, ValueError):
+                continue
+            fe = F.get(str(r.get('gamenumber')))
+            eq = (fe or {}).get('EndOfQuarter') or []
+            if pd_ == pe or len(eq) != 2:
+                continue
+            try:
+                fin = [max(int(x.get(k) or 0) for k in x if k.startswith('Quarter') or k.startswith('Extra')) for x in eq]
+                a, b = (eq[0], eq[1]) if fin == [pd_, pe] else (eq[1], eq[0]) if fin == [pe, pd_] else (None, None)
+                if a is None:
+                    continue
+                ecarts = [int(a[q]) - int(b[q]) for q in ('Quarter1', 'Quarter2', 'Quarter3')]
+            except (KeyError, TypeError, ValueError):
+                continue
+            for code, signe, gagne in ((r.get('homecode'), 1, pd_ > pe), (r.get('awaycode'), -1, pe > pd_)):
+                if not code:
+                    continue
+                e = out.setdefault(f'{comp}:{code}', {'s': [[0, 0, 0, 0] for _ in range(3)], 't': [[0, 0, 0, 0] for _ in range(3)]})
+                for i, c in enumerate(ecarts):
+                    c *= signe
+                    if not c:
+                        continue
+                    j = 0 if c > 0 else 2
+                    for cle in (('s', 't') if s_ == saison else ('t',)):
+                        e[cle][i][j] += 1
+                        e[cle][i][j + 1] += int(gagne)
+    return out
+
+
 def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
     saison = CO.saison_en_cours(auj)
     noms_eq, heure_de = {}, {}
@@ -842,6 +899,14 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
     for e in equipes.values():
         e['pour'], e['contre'] = arrondi(e['pour'] / e['n']), arrondi(e['contre'] / e['n'])
         e['der'] = e['der'][-5:][::-1]
+    try:                                                            # 835 : mène / mené à la fin de chaque quart-temps
+        MQ = menes_quarts(brut, saison)
+    except Exception as x:  # noqa: BLE001 — un fichier abîmé ne doit pas casser les prévisions
+        print('835 : mène / mené par quart-temps indisponible :', x)
+        MQ = {}
+    for k, e in equipes.items():
+        if k in MQ:
+            e['qt'] = MQ[k]
     # classements : la dernière phase de groupes de la saison, groupe par groupe
     classements = {}
     if groupes_:
