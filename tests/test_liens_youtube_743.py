@@ -68,3 +68,11 @@ def test_episodes_8_9_824():
     assert "8: { fr: 'omabHI0GaqE', en: 'mlvVeFlJ79Y' }" in s and '${lienYT(8)}${qaRapides(Q)}' in s and s.count("yt8:'") == 2
     b = (R / 'algo/basket.html').read_text(encoding='utf-8')
     assert "const VIDEO_BASKET_EP9 = { fr: 'l8302rnvoxk', en: '92BuNv7tqUQ' };" in b and '${VIDEO_BASKET_EP9[L]}' in b and '.yt-ep{' in b
+
+
+def test_episodes_10_a_12_825():
+    s = (R / 'algo/index.html').read_text(encoding='utf-8')
+    assert "10: { fr: '-wB8BGfJWtM', en: 'BxowmfDtm_s' }, 11: { fr: 'nZGbrjWIi-w', en: 'k1x1-Uzeh3w' }, 12: { fr: 'rzUrRkmW_fY', en: 'bihHPWXyoGA' }" in s
+    assert '${lienYT(11)}` }; });' in s and 'data-yt="12"' in s and s.count("yt12:'") == 2 and '"yt12":"Video: how to read the record"' in s
+    b = (R / 'algo/basket.html').read_text(encoding='utf-8')
+    assert "const VIDEO_BASKET_EP10 = { fr: '-wB8BGfJWtM', en: 'BxowmfDtm_s' };" in b and '${VIDEO_BASKET_EP10[L]}' in b
