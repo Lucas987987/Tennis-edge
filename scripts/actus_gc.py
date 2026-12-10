@@ -29,7 +29,7 @@ import os
 ACTUS = {
     'open-australie-2027': {
         'histoire': 'ao', 'tableau': 'ao-2027', 'arena': True,
-        'dates_histoire': ('2026-12-07', '2026-12-14', '2026-12-21'),
+        'dates_histoire': ('2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28'),   # 848 : + dates et horaires
         'preparation': ('2027-01-04', '2027-01-11'),
         'nom_court': {'fr': "l'Open d'Australie", 'en': 'the Australian Open'},
         'ville': 'Melbourne',
@@ -263,6 +263,45 @@ def actus_histoire(g, cfg, H, jour):
         b.append(('note', source[L]))
         return b
 
+    def a4(L):
+        """848 (10/12/2026, Lucas : « préparer la reprise ») : les dates, les horaires en France, le lieu et comment suivre
+        le tournoi avec l'algo — ce que les gens cherchent avant le tournoi (« open d'australie 2027 dates / horaires »).
+        Tout vient de GRANDS_CHELEMS (vérifié le 29/11/2026 sur le site officiel), rien d'inventé."""
+        fr = L == 'fr'
+        jf = lambda iso: _d(iso, L)
+        h = g.get('heures') or ('1 h', '9 h', '00:00', '08:00')
+        veille = (dt.date.fromisoformat(g['debut']) - dt.timedelta(days=1)).isoformat()
+        b = [('h2', 'Les dates' if fr else 'The dates'),
+             ('ul', [[f"Qualifications : du {jf(g['qualifs'])} au {jf(veille)}" if fr else f"Qualifying: {jf(g['qualifs'])} to {jf(veille)}"],
+                     [f"Tableau final : du {jf(g['debut'])} au {jf(g['fin'])}" if fr else f"Main draw: {jf(g['debut'])} to {jf(g['fin'])}"]]
+              + ([[f"Finale dames : {jf(g['finale_f'])}" if fr else f"Women's final: {jf(g['finale_f'])}"]] if g.get('finale_f') else [])
+              + ([[f"Finale messieurs : {jf(g['finale_h'])}" if fr else f"Men's final: {jf(g['finale_h'])}"]] if g.get('finale_h') else [])),
+             ('h2', 'Les horaires en France' if fr else 'Start times in Europe'),
+             ('p', [(f"Melbourne a 10 heures d'avance sur Paris en janvier : les premiers matchs commencent vers {h[0]} du matin (heure de Paris), "
+                     f"les sessions de soirée vers {h[1]}. La nuit française, c'est la journée à Melbourne." if fr else
+                     f"Melbourne is 10 hours ahead of Paris in January: the first matches start around {h[2]} UTC, "
+                     f"the night sessions around {h[3]} UTC.")]),
+             ('h2', 'Le lieu' if fr else 'The venue'),
+             ('p', [(f"{g.get('lieu', 'Melbourne Park')}, à {cfg.get('ville', 'Melbourne')}, sur dur ; le court central est la {g.get('court', 'Rod Laver Arena')}." if fr else
+                     f"{g.get('lieu', 'Melbourne Park')}, {cfg.get('ville', 'Melbourne')}, on hard courts; the main court is {g.get('court', 'Rod Laver Arena')}.")])]
+        tenants = g.get('tenants') or []
+        if tenants:
+            b.append(('p', [("Les tenants du titre : " if fr else "Defending champions: "),
+                            ('b', ' et '.join(x[1] for x in tenants) if fr else ' and '.join(x[1] for x in tenants)), '.']))
+        b += [('h2', "Suivre le tournoi avec l'algo" if fr else 'Follow the tournament with the algo'),
+              ('ul', [["Chaque match simulé 20 000 fois, point par point : le % de victoire de chaque match est gratuit avec un compte." if fr else
+                       "Every match simulated 20,000 times, point by point: each match's win % is free with an account."],
+                      ["Le tableau simulé dès le tirage : les chances de titre (le top 3 pour tous, chaque joueur avec Plus)." if fr else
+                       "The draw simulated as soon as it is made: title chances (the top 3 for everyone, every player with Plus)."],
+                      ["Chaque jour du tournoi, une actu : les résultats, ce que l'algo avait vu, la plus grosse surprise." if fr else
+                       "Every day of the tournament, a news post: results, what the algo saw, the biggest upset."]]),
+              ('cta', "La page du tournoi →" if fr else 'The tournament page →', f"/grand-chelem/{g['slug']}")]
+        if cfg.get('arena'):
+            b += [('p', [("Et dans l'Arena, le concours de l'Open d'Australie : défie l'algo, gratuitement." if fr else
+                          "And in the Arena, the Australian Open contest: take on the algo, for free.")]),
+                  ('cta', "L'Arena →" if fr else 'The Arena →', '/arena')]
+        return b
+
     defs = [
         (f"{g['slug']}-favoris-histoire", cfg['dates_histoire'][0],
          {'fr': f"{nom['fr']} : les favoris gagnent-ils ? {n_ed} ans de chiffres",
@@ -284,6 +323,14 @@ def actus_histoire(g, cfg, H, jour):
          {'fr': f"Tous les vainqueurs et finalistes de l'Open d'Australie depuis {de}, avec le score de la finale et la tête de série.",
           'en': f"Every Australian Open winner and runner-up since {de}, with the final score and the seeding."}, a3),
     ]
+    if len(cfg['dates_histoire']) > 3:                                # 848
+        defs.append((f"{g['slug']}-dates-horaires", cfg['dates_histoire'][3],
+                     {'fr': f"{nom['fr']} : dates, horaires en France et programme",
+                      'en': f"{nom['en']}: dates, start times and schedule"},
+                     {'fr': f"Qualifications, tableau final, finales, horaires en France (la nuit !), lieu et tenants du titre : "
+                            f"tout le programme de l'{nom['fr']}.",
+                      'en': f"Qualifying, main draw, finals, start times, venue and defending champions: the full "
+                            f"{nom['en']} schedule."}, a4))
     for s, d, titre, desc, f in defs:
         if jour >= d:
             out.append({'slug': s, 'date': d, 'type': 'histoire', 'gc': g['slug'], 'titre': titre, 'desc': desc,
