@@ -161,6 +161,8 @@ table.t td:first-child,table.t th:first-child{text-align:left}
 .nav-bas .centre .i{display:grid;place-items:center;width:46px;height:46px;margin-top:-18px;border-radius:50%;background:var(--ball);box-shadow:0 4px 12px rgba(0,0,0,.18);font-size:1.4rem}
 @media (min-width:761px){.nav-bas{max-width:760px;margin:0 auto;border-left:1px solid var(--line2);border-right:1px solid var(--line2);border-radius:16px 16px 0 0}}
 .px-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}   /* 827 : post X (administrateur) */
+.cap-ok{position:relative}.px-cap{position:absolute;right:8px;bottom:8px;border:1px solid var(--line2);border-radius:999px;background:var(--panel);color:var(--ink);font:inherit;font-size:.8rem;font-weight:700;padding:3px 9px;cursor:pointer;opacity:.85;z-index:2}   /* 843 : image de la carte (admin) */
+.cap-voile{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:14px;overflow:auto;gap:10px}.cap-voile img{max-width:100%;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.5)}.cap-voile textarea{width:100%;max-width:540px;min-height:84px;font:inherit;border-radius:10px;padding:8px}
 .px-z{margin:8px 0}.px-t{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.px-t b{font-family:var(--cond);font-size:1.1rem}
 .px-x{border:0;background:none;color:var(--dim);font-size:1.1rem;cursor:pointer}
 #px-txt{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid var(--line2);background:var(--bg2);color:var(--ink);font:inherit;font-size:.9rem;padding:10px;resize:vertical}
@@ -1383,11 +1385,106 @@ document.addEventListener('click', e => {
 });
 const pxOuverte = () => !!(PX.mode && document.querySelector('.px-z'));   // la zone ouverte n'est pas redessinée par le direct
 
+// 843 (10/12/2026, Lucas : « un bouton pour faire des images des posts X sur le basket et sur les différents critères de
+// la page joueurs ») — ADMIN : un bouton 📸 sur chaque carte des pages match, joueur et club. La carte, telle qu'affichée
+// (thème compris), est redessinée en image 1080 px de large dans un cadre aux couleurs du site (en-tête, adresse en
+// bas), sans script ni service extérieur (SVG foreignObject → canvas). Ce qui ne doit jamais aller sur X est retiré de
+// l’image : la lecture CJ, et toute ligne qui contiendrait un mot de PX_INTERDIT. Le bouton n’est pas dessiné.
+const CAP_VUES = new Set(['match', 'joueur', 'club']), CAP_POLICES = [['Barlow', 400, 'barlow-400'], ['Barlow', 600, 'barlow-600'],
+  ['Barlow Condensed', 600, 'barlow-condensed-600'], ['Barlow Condensed', 700, 'barlow-condensed-700']];
+let CAP_FF = null, CAP = null;
+function capBoutons() {
+  if (!ADMIN || !CAP_VUES.has(E.vue)) return;
+  document.querySelectorAll('#vue div.carte').forEach((c, i) => {
+    if (c.closest('.px-z') || c.querySelector(':scope > .px-cap') || c.offsetHeight < 40) return;
+    c.classList.add('cap-ok'); c.dataset.capi = i;
+    c.insertAdjacentHTML('beforeend', `<button type="button" class="px-cap" data-cap="${i}" aria-label="Image de la carte">📸</button>`);
+  });
+}
+async function capPolices() {
+  if (CAP_FF) return CAP_FF;
+  const b64 = buf => { let t = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(t); };
+  const L = await Promise.all(CAP_POLICES.map(([f, w, n]) => fetch(`polices/${n}.woff2`).then(r => r.ok ? r.arrayBuffer() : null)
+    .then(x => x ? `@font-face{font-family:"${f}";font-weight:${w};src:url(data:font/woff2;base64,${b64(x)}) format("woff2")}` : '').catch(() => '')));
+  return (CAP_FF = L.join(''));
+}
+function capContexte() {
+  if (E.vue === 'match') { const m = (D.matchs || []).find(x => x.id === E.match); return m ? [`${titre(m.dom.nom)} – ${titre(m.ext.nom)}`, `${COMP[m.comp]} · ${jourCourt(jourP(new Date(m.debut)))}`, m.comp] : ['', '', '']; }
+  if (E.vue === 'joueur') { const P = (D.joueurs || {})[E.joueur], ctx = contexte(E.joueur); if (!P && !ctx) return ['', '', ''];
+    const comp = P ? P.comp : ctx.m.comp; return [nomJ(P ? P.nom : ctx.j.nom), `${titre(P ? P.equipe_nom : ctx.m[ctx.c].nom)} · ${COMP[comp]}`, comp]; }
+  if (E.vue === 'club') { const [comp] = String(E.club || '').split(':'), x = (D.equipes || {})[E.club]; return [x ? titre(x.nom || '') : '', COMP[comp] || '', comp]; }
+  return ['', '', ''];
+}
+function capNettoyer(cl) {
+  cl.querySelectorAll('.px-cap,.px-b,.cjl,.cj').forEach(x => x.remove());
+  for (let tour = 0; tour < 4; tour++) {
+    const w = document.createTreeWalker(cl, NodeFilter.SHOW_TEXT), mauvais = [];
+    while (w.nextNode()) if (PX_INTERDIT.test(w.currentNode.nodeValue) || w.currentNode.nodeValue.toLowerCase().includes(CJ.toLowerCase())) mauvais.push(w.currentNode);
+    if (!mauvais.length) return true;
+    mauvais.forEach(t => { const e = t.parentElement && t.parentElement.closest('small,p,li,tr,span,div,em,b'); if (e && e !== cl) e.remove(); else t.remove(); });
+  }
+  return !PX_INTERDIT.test(cl.textContent);
+}
+function capStyles(o, c) {   // styles calculés recopiés en ligne (la carte se dessine hors de la page)
+  if (o.nodeType !== 1) return;
+  const cs = getComputedStyle(o); let t = '';
+  for (let i = 0; i < cs.length; i++) { const k = cs[i]; t += `${k}:${cs.getPropertyValue(k)};`; }
+  c.setAttribute('style', t);
+  const oc = o.children, cc = c.children;
+  for (let i = 0; i < oc.length && i < cc.length; i++) capStyles(oc[i], cc[i]);
+}
+async function capImage(carte) {
+  const ff = await capPolices();
+  const w = carte.offsetWidth, cl = carte.cloneNode(true);
+  capStyles(carte, cl);
+  if (!capNettoyer(cl)) return null;
+  cl.style.margin = '0'; cl.style.width = w + 'px'; cl.style.position = 'static';
+  const tmp = document.createElement('div'); tmp.style.cssText = `position:absolute;left:-9999px;top:0;width:${w}px`;
+  tmp.appendChild(cl); document.body.appendChild(tmp); const h = cl.offsetHeight; tmp.remove();
+  const W = 1080, mx = 54, s = (W - 2 * mx) / w, Hc = Math.ceil(h * s), haut = 190, bas = 120, H = haut + Hc + bas;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W - 2 * mx}" height="${Hc}" viewBox="0 0 ${w} ${h}"><foreignObject x="0" y="0" width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml"><style>${ff}</style>${new XMLSerializer().serializeToString(cl)}</div></foreignObject></svg>`;
+  const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await im.decode();
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  const fond = g.createLinearGradient(0, 0, 0, H); fond.addColorStop(0, PXC.bg); fond.addColorStop(1, PXC.bg2); g.fillStyle = fond; g.fillRect(0, 0, W, H);
+  const [t1, t2] = capContexte(), txt = (t, x, y, f, c, al = 'center') => { g.font = f; g.fillStyle = c; g.textAlign = al; g.fillText(t, x, y); };
+  txt('GAME SET ALGO · BASKET', W / 2, 70, PXF(700, 44), PXC.ball);
+  if (t1) { g.font = PXF(700, 52); txt(pxTexteLim(g, t1, W - 2 * mx), W / 2, 128, PXF(700, 52), PXC.ink); }
+  if (t2) txt(t2, W / 2, 168, PXF(600, 32), PXC.dim);
+  g.drawImage(im, mx, haut);
+  txt('gamesetalgo.com/basket', W / 2, H - 50, PXF(700, 46), PXC.ball);
+  return new Promise(ok => cv.toBlob(b => ok(b), 'image/png'));
+}
+function capFermer() { const v = document.querySelector('.cap-voile'); if (v) v.remove(); if (CAP) { URL.revokeObjectURL(CAP.url); CAP = null; } }
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-cap],[data-capa]'); if (!b || !ADMIN) return;
+  if (b.dataset.capa === 'fermer') { capFermer(); return; }
+  if (b.dataset.capa === 'partager' && CAP) {
+    const f = new File([CAP.blob], CAP.nom, {type: 'image/png'}), ta = document.querySelector('.cap-voile textarea'), texte = ta ? ta.value : '';
+    if (navigator.canShare && navigator.canShare({files: [f]})) { try { await navigator.share({files: [f], text: texte}); return; } catch (x) { if (x && x.name === 'AbortError') return; } }
+    const l = document.createElement('a'); l.href = CAP.url; l.download = CAP.nom; document.body.appendChild(l); l.click(); setTimeout(() => l.remove(), 1000); return;
+  }
+  if (b.dataset.capa === 'copier') { const ta = document.querySelector('.cap-voile textarea'); if (ta) { try { await navigator.clipboard.writeText(ta.value); b.textContent = 'Copié ✓'; } catch (x) { ta.select(); } } return; }
+  if (b.dataset.cap == null) return;
+  const carte = b.closest('.carte'); if (!carte) return;
+  b.disabled = true; b.textContent = '⏳';
+  let blob = null; try { blob = await capImage(carte); } catch (x) { blob = null; }
+  b.disabled = false; b.textContent = '📸';
+  if (!blob) { alertePx('Image impossible pour cette carte.'); return; }
+  capFermer();
+  const [t1, , comp] = capContexte(), texte = `${t1 ? t1 + ' · ' : ''}les stats de l'algo 🏀\n👉 ${pxUrl([comp])}`;
+  CAP = {blob, url: URL.createObjectURL(blob), nom: `basket-${E.vue}-${Date.now()}.png`};
+  document.body.insertAdjacentHTML('beforeend', `<div class="cap-voile" role="dialog" aria-label="Image de la carte"><img alt="Image de la carte" src="${CAP.url}">
+    <textarea aria-label="Texte du post">${esc(texte)}</textarea><div class="px-b"><button type="button" class="btn-px" data-capa="partager">📤 Partager (image + texte)</button><button type="button" class="btn-px" data-capa="copier">📋 Copier le texte</button><button type="button" class="btn-px" data-capa="fermer">✕ Fermer</button></div><small style="color:#ddd">ou appui long sur l'image pour l'enregistrer</small></div>`);
+});
+function alertePx(t) { const v = document.createElement('div'); v.className = 'cap-voile'; v.innerHTML = `<p style="color:#fff">${esc(t)}</p><button type="button" class="btn-px" data-capa="fermer">✕ Fermer</button>`; document.body.appendChild(v); }
+
 function rend() {
   if (!D) return;
   const v = E.vue;
   $('#vue').innerHTML = fin(v === 'match' ? vueMatch() : v === 'joueur' ? vueJoueur() : v === 'joueurs' ? vueJoueurs() : v === 'classement' ? vueClassement() : v === 'club' ? vueClub() : v === 'demande' ? vueDemande() : vueMatchs());
   brancherDemande();
+  capBoutons();   // 843 : 📸 sur chaque carte (admin)
   document.querySelectorAll('.nav-bas [data-v]').forEach(b => b.setAttribute('aria-current', (b.dataset.v === v || (v === 'match' && b.dataset.v === 'matchs') || (v === 'joueur' && b.dataset.v === E.depuis)) ? 'page' : 'false'));
   for (const id of ['q', 'qj', 'qd']) { const c = $('#' + id); if (c) c.oninput = () => { E[id] = c.value; const p = c.selectionStart; rend(); const n = $('#' + id); n.focus(); n.setSelectionRange(p, p); }; }
 }
