@@ -168,7 +168,8 @@ def test_affiche_ne_garde_que_l_affiche():
     # le script ne lit nulle part le % ou le score attendu de la version libre
     src = (R / 'basket' / 'pages_basket.py').read_text(encoding='utf-8')
     assert "'score_dom'" not in src and "'score_ext'" not in src
-    assert 'basket.json' not in src.replace('basket_libre.json', '').replace('basket_suivi.json', '')   # jamais le fichier complet
+    # 846 : seule exception, l'adresse que le SCRIPT de la page demande au site (servie selon l'accès du visiteur)
+    assert 'basket.json' not in src.replace('basket_libre.json', '').replace('basket_suivi.json', '').replace("'/basket.json'", '')   # jamais le fichier complet
 
 
 def test_match_joue_resultat_et_pourcent_publie(tmp_path):
@@ -236,6 +237,7 @@ def test_balises_comme_au_tennis(tmp_path):
         assert re.search(r'<title>[^<]{20,140}</title>', p) and p.count('<h1>') == 1
         assert 'noindex' not in p
         # compatible avec la CSP du worker : aucun script exécuté, aucune ressource externe
+        p = p.replace('<script>' + P.VENIR_JS + '</script>', '')   # 846 : le seul script, sur les matchs à venir (CSP : inline permis)
         assert not re.search(r'<script(?! type="application/ld\+json")', p) and not re.search(r'(?:src|href)="https?://(?!gamesetalgo\.com)', p)
         assert not re.search(r'\son[a-z]+="', p)
         for x in re.findall(r'<script type="application/ld\+json">(.*?)</script>', p, flags=re.S):
@@ -248,9 +250,10 @@ def test_balises_comme_au_tennis(tmp_path):
 
 def test_liens_internes_existent(tmp_path):
     G = pages(tmp_path)
-    connus = {'/' + c[:-5] for c in G if c.endswith('.html')} | {'/basket', '/', '/basket?lang=en', '/?lang=en'}   # 777 : + anglais
+    connus = {'/' + c[:-5] for c in G if c.endswith('.html')} | {'/basket', '/', '/basket?lang=en', '/?lang=en',   # 777 : + anglais
+              '/?compte=inscription', '/?compte=connexion', '/?lang=en&amp;compte=inscription', '/?lang=en&amp;compte=connexion'}   # 846
     for c, p in G.items():
-        for h in re.findall(r'<a [^>]*href="([^"]+)"', p):
+        for h in re.findall(r'<a [^>]*href="([^"]+)"', p.replace('<script>' + P.VENIR_JS + '</script>', '')):   # 846
             assert h in connus, (c, h)
 
 

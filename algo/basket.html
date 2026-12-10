@@ -98,7 +98,8 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .tuto-cadre{position:relative;width:min(100%,360px);aspect-ratio:9/16;margin:2px auto 14px;border-radius:14px;overflow:hidden;background:#000}.tuto-cadre iframe{position:absolute;inset:0;width:100%;height:100%;border:0}   /* 781 */
 .j.inc{opacity:.55}.j.inc small{color:var(--p2)}
 .offert{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--ball);color:#fff;margin-left:6px}
-.verrou-c{text-align:center}.verrou-c .cad{font-size:2rem}.btn-plus{display:inline-block;margin-top:10px;padding:10px 18px;border-radius:999px;background:var(--ball);color:#fff;font-weight:700;text-decoration:none}
+.bandeau-compte{display:block;margin:8px 0;padding:10px 14px;border-radius:14px;border:2px solid var(--ok);color:var(--ink);text-decoration:none;font-size:.92rem;background:var(--panel)}
+.verrou-c{text-align:center}.compte-g{border:2px solid var(--ok)}.btn-compte{background:var(--ok)}.compte-p{color:var(--ok);font-weight:700}.verrou-c .cad{font-size:2rem}.btn-plus{display:inline-block;margin-top:10px;padding:10px 18px;border-radius:999px;background:var(--ball);color:#fff;font-weight:700;text-decoration:none}
 .pied-jeu{color:var(--dim);font-size:.72rem;text-align:center;margin:26px 6px 0;line-height:1.45}
 .retour{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--dim);font-weight:600;padding:4px 0;cursor:pointer}
 .tete-m{text-align:center}.tete-m .eqs2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:6px 0}
@@ -525,9 +526,17 @@ function suivreDirect() {
   if (!aSuivre) return;
   fetch('/basket/direct.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.matchs) { DIRECT = j.matchs; appliquerDirect(); if (!document.querySelector('input:focus,select:focus,.tuto-cadre') && !pxOuverte()) rend(); } }).catch(() => {});
 }   // 761 : sans accès Plus (deux matchs offerts par jour)
-const VERROU_TXT = tx('Le % de l\'algo, le score attendu, les stats de chaque joueur et la Demande à l\'algo sont réservés à l\'accès Plus. Deux matchs restent offerts à tous, chaque jour.',
-  'The algo\'s %, the expected score, each player\'s stats and Ask the algo are reserved for Plus access. Two matches stay free for everyone, every day.');
+// 846 (10/12/2026, Lucas : « comme pour le tennis, on affiche le % » ; « il faut que l'on voie clairement compte
+// gratuit ») : le % de CHAQUE match est gratuit avec un compte confirmé (/basket.json servi « compte ») ; le score
+// attendu, les joueurs et la Demande restent à l'accès Plus ; deux matchs offerts en entier, chaque jour, comme avant.
+const COMPTE = () => D && D.acces === 'compte';
+const VERROU_TXT = tx('Le score attendu, les stats de chaque joueur et la Demande à l\'algo sont réservés à l\'accès Plus. Deux matchs restent offerts en entier, chaque jour.',
+  'The expected score, each player\'s stats and Ask the algo are reserved for Plus access. Two matches stay fully free, every day.');
+const LIEN_INSCR = EN ? '/?lang=en&compte=inscription' : '/?compte=inscription', LIEN_CX = LIEN_INSCR.replace('inscription', 'connexion');
 const blocPlus = (txt = VERROU_TXT) => `<div class="carte verrou-c"><div class="cad">🔒</div><p style="margin:6px 0 0">${txt}</p><a class="btn-plus" href="/#plus">${tx("👑 Découvrir l'accès Plus", '👑 See Plus access')}</a></div>`;
+const blocCompte = () => `<div class="carte verrou-c compte-g"><div class="cad">🔓</div><p style="margin:6px 0 0"><b>${tx("Le % de l'algo est GRATUIT avec un compte", "The algo's % is FREE with an account")}</b><br>${tx('Une adresse e-mail suffit : le % et la cote juste de chaque match, EuroLeague, EuroCup et NBA.', 'An email address is enough: the % and fair odds of every match, EuroLeague, EuroCup and NBA.')}</p>
+  <a class="btn-plus btn-compte" href="${LIEN_INSCR}">${tx('✅ Créer mon compte gratuit', '✅ Create my free account')}</a><p style="margin:8px 0 0"><a href="${LIEN_CX}">${tx("J'ai déjà un compte : me connecter", 'I already have an account: log in')}</a></p>
+  <p style="margin:10px 0 0"><small>${VERROU_TXT}</small></p><a href="/#plus" style="font-size:.85rem">${tx("👑 Découvrir l'accès Plus", '👑 See Plus access')}</a></div>`;
 function carteMatch(m) {
   const st = etat(m), fini = st === 'fini', p = fini && m.p_publie != null ? m.p_publie : m.p_dom;
   const dir = st === 'live' ? DIRECT[m.id] : null;   // 764 : score en direct
@@ -540,8 +549,9 @@ function carteMatch(m) {
       pied = `<span>${tx(`L'algo : ${esc(titre(p >= 50 ? m.dom.nom : m.ext.nom))} à ${100 - Math.round(Math.min(p, 100 - p))} %`, `The algo: ${esc(titre(p >= 50 ? m.dom.nom : m.ext.nom))} at ${dec(Math.max(p, 100 - p), 0)}%`)}</span><span class="${juste ? 'ok' : 'ko'}">${juste ? tx('✓ vu juste', '✓ right') : tx('✗ raté', '✗ missed')}</span>`; }
     else pied = `<span>${tx('Score attendu', 'Expected score')} ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</span>${st === 'avenir' ? '' : `<span>${tx('Voir les joueurs ›', 'See the players ›')}</span>`}`;
   }
-  if (m.verrou && !fini) pied = `<span>${tx('🔒 Accès Plus', '🔒 Plus access')}</span><span>${st === 'avenir' ? '' : tx('Résultat à venir', 'Result pending')}</span>`;
-  const demande = (st === 'avenir' || st === 'live') && p != null;   // 805 : aussi en direct (Demande en direct)   // 760 : 💬 sur chaque match à venir → Demande à l'algo pour ce match
+  if (m.verrou && !fini) pied = p != null ? `<span>${tx('🔒 Score attendu et joueurs : Plus', '🔒 Expected score and players: Plus')}</span>`
+    : `<span class="compte-p">${tx('🔓 % gratuit avec un compte', '🔓 % free with an account')}</span><span>${st === 'avenir' ? '' : tx('Résultat à venir', 'Result pending')}</span>`;   // 846
+  const demande = (st === 'avenir' || st === 'live') && p != null && !m.verrou;   // 805 : aussi en direct (Demande en direct)   // 760 : 💬 sur chaque match à venir → Demande à l'algo pour ce match
   return `<div class="mw"><button type="button" class="carte m" data-match="${esc(m.id)}">
     <div class="t"><span><span class="comp ${m.comp}">${COMP[m.comp]}</span>${m.en_rodage && p != null ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}${m.offert && !fini ? `<span class="offert">${tx('🎁 Offert', '🎁 Free')}</span>` : ''}</span><span>${haut}</span></div>
     <div class="eqs"><span class="n a">${esc(titre(m.dom.nom))}</span><span class="v ${vd[0]}">${droite('dom')}</span>
@@ -560,6 +570,7 @@ function vueMatchs() {
   for (const m of L) { const j = jourP(new Date(m.debut)); if (j !== jour) { jour = j; liste += `<p class="jour">${j === auj ? tx("Aujourd'hui", 'Today') : esc(jourTxt(j))}</p>`; } liste += carteMatch(m); }
   if (!L.length) liste = `<p class="vide">${E.filtre === 'live' ? tx('Aucun match en cours.', 'No match in progress.') : E.filtre === 'auj' ? tx("Pas de match aujourd'hui. Regarde « À venir ».", 'No match today. Look under “Upcoming”.') : tx('Aucun match ici.', 'No match here.')}</p>`;
   return `<h2>${tx('Les matchs', 'Matches')}</h2><p class="sub">${D._nba ? tx("EuroLeague, EuroCup et NBA · le % de l'algo, le score attendu et les stats de chaque joueur. Heure de ton appareil.", "EuroLeague, EuroCup and NBA · the algo's %, the expected score and each player's stats. Times are your device's local time.") : tx("EuroLeague et EuroCup · le % de l'algo, le score attendu et les stats de chaque joueur. Heure de ton appareil.", "EuroLeague and EuroCup · the algo's %, the expected score and each player's stats. Times are your device's local time.")}</p>${carteTuto()}${pxBoutonsListe()}
+    ${LIBRE() ? `<a class="bandeau-compte" href="${LIEN_INSCR}">${tx("🔓 <b>Compte gratuit</b> : le % de l'algo sur chaque match →", "🔓 <b>Free account</b>: the algo's % on every match →")}</a>` : ''}
     <div class="seg" role="group">${seg}</div>
     <div class="ligne-f"><input type="search" id="q" placeholder="${tx('Équipe ou joueur…', 'Team or player…')}" value="${esc(E.q)}" autocomplete="off"></div>
     <div class="puces">${CHIPS_COMP().map(([k, l]) => `<button type="button" class="puce" data-c="${k}" aria-pressed="${E.comp === k}">${l}</button>`).join('')}</div>
@@ -588,8 +599,9 @@ function vueMatch() {
   if (!dispo(m.comp, E.ds)) { E.ds = 'points'; E.dn = null; }   // 802
   const st = etat(m), fini = st === 'fini', p = fini && m.p_publie != null ? m.p_publie : m.p_dom;
   if (m.verrou && !fini) return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>
-    <div class="carte tete-m"><div class="t" style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--dim)"><span class="comp ${m.comp}">${COMP[m.comp]}</span><span>${esc(jourTxt(jourP(new Date(m.debut))))} · ${heureLoc(m)}</span></div>
-    <div class="eqs2"><span class="nm a">${esc(titre(m.dom.nom))}</span><span class="gros">🔒</span><span class="nm b">${esc(titre(m.ext.nom))}</span></div></div>${blocPlus()}`;
+    <div class="carte tete-m"><div class="t" style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--dim)"><span><span class="comp ${m.comp}">${COMP[m.comp]}</span>${m.en_rodage && p != null ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</span><span>${esc(jourTxt(jourP(new Date(m.debut))))} · ${heureLoc(m)}</span></div>
+    <div class="eqs2"><span class="nm a">${esc(titre(m.dom.nom))}</span><span class="gros">${p == null ? '🔒' : dec(p, 0) + '%'}</span><span class="nm b">${esc(titre(m.ext.nom))}</span></div>
+    ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${100 - Math.round(p)} %</span></div><div class="cjl"><span>${CJ} ${cj(p)}</span><span>${CJ} ${cj(100 - p)}</span></div>` : ''}</div>${p != null ? blocPlus() : blocCompte()}`;   // 846 : compte gratuit → le %
   const dir = st === 'live' ? DIRECT[m.id] : null, sf = dir ? scoreFin(m, dir) : null;   // 786
   const dirF = m.fin_direct ? DIRECT[m.id] : null;   // 798 : match fini d'après la feuille officielle
   const centre = fini ? `<span class="gros">${m.pd}–${m.pe}</span>` : dir ? `<span class="gros">${dir.a}–${dir.b}<small style="display:block;font-size:.8rem;color:var(--p2)">● ${txtDirect(dir)}</small></span>` : `<span class="gros">${p == null ? '' : dec(p, 0) + '%'}</span>`;
@@ -1027,7 +1039,7 @@ function vueDemande() {
       <span class="e">${esc(titre(x.dom.nom))} – ${esc(titre(x.ext.nom))}<small><span class="comp ${x.comp}">${COMP[x.comp]}</span>${x.en_rodage ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</small></span>
       <span class="f">${Math.max(p, 100 - p)} %<small>${esc(titre(fav.nom))}</small><small>${CJ} ${cj(Math.max(x.p_dom, 100 - x.p_dom))}</small></span></button>`;
   }
-  if (!A.length) liste = LIBRE() ? blocPlus() : `<p class="vide">${tx('Aucun match à venir pour l\'instant.', 'No upcoming match for now.')}</p>`;
+  if (!A.length) liste = LIBRE() ? blocCompte() : COMPTE() ? blocPlus() : `<p class="vide">${tx('Aucun match à venir pour l\'instant.', 'No upcoming match for now.')}</p>`;
   else if (!L.length) liste = `<p class="vide">${tx('Aucun match ne correspond.', 'No match found.')}</p>`;
   return `<h2>${tx("Demande à l'algo", 'Ask the algo')}</h2><p class="sub">${tx("Touche un match, puis choisis un joueur et une statistique : l'algo répond avec ses prévisions.", 'Tap a match, then pick a player and a statistic: the algo answers with its forecasts.')}</p>${LIBRE() ? tx(`<p class="sub">🎁 Sans accès Plus : les deux matchs offerts du jour. <a href="/#plus" style="color:var(--ball);font-weight:700">👑 Accès Plus</a> pour tous les matchs.</p>`, `<p class="sub">🎁 Without Plus access: today's two free matches. <a href="/#plus" style="color:var(--ball);font-weight:700">👑 Plus access</a> for all matches.</p>`) : ''}
     <div class="ligne-f"><input type="search" id="qd" placeholder="${tx('Équipe ou joueur…', 'Team or player…')}" value="${esc(E.qd)}" autocomplete="off"></div>

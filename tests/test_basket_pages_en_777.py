@@ -229,6 +229,7 @@ def test_canonical_et_hreflang_croises(tmp_path):
         d = re.search(r'<meta name="description" content="([^"]+)">', p)
         assert d and 50 <= len(html.unescape(d.group(1))) <= 260, (c, d and len(html.unescape(d.group(1))))
         assert re.search(r'<title>[^<]{20,140}</title>', p) and p.count('<h1>') == 1 and 'noindex' not in p
+        p = p.replace('<script>' + P.VENIR_JS + '</script>', '')   # 846 : le seul script, sur les matchs à venir
         assert not re.search(r'<script(?! type="application/ld\+json")', p) and not re.search(r'\son[a-z]+="', p)
         assert not re.search(r'(?:src|href)="https?://(?!gamesetalgo\.com)', p)
         n += 1
@@ -238,9 +239,9 @@ def test_canonical_et_hreflang_croises(tmp_path):
 def test_liens_internes_dans_la_langue(tmp_path):
     G = T.pages(tmp_path)
     en = anglaises(G)
-    connus = {'/' + c[:-5] for c in en} | {'/basket?lang=en', '/?lang=en'}
+    connus = {'/' + c[:-5] for c in en} | {'/basket?lang=en', '/?lang=en', '/?lang=en&amp;compte=inscription', '/?lang=en&amp;compte=connexion'}   # 846
     for c, p in en.items():
-        liens = re.findall(r'<a ([^>]*)href="([^"]+)"', p)
+        liens = re.findall(r'<a ([^>]*)href="([^"]+)"', p.replace('<script>' + P.VENIR_JS + '</script>', ''))   # 846
         vers_fr = [h for a, h in liens if 'class="lg"' in a]
         assert vers_fr == ['/' + c[3:-5]], c                      # un seul lien vers le français : le changement de langue
         for a, h in liens:
