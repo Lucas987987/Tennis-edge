@@ -30,7 +30,7 @@ def test_pages_passe_seulement(tmp_path):
     j = (tmp_path / 'joueur' / 'aaa-bbb.html').read_text(encoding='utf-8')
     assert '1 victoire – 1 défaite' in j and '4-6 5-7' in j
     assert PS.score_vu_par('6-4 3-6 7-6', False) == '4-6 6-3 6-7' and PS.score_vu_par('6-4', True) == '6-4'
-    tout = ''.join(p.read_text(encoding='utf-8') for p in tmp_path.rglob('*.html'))
+    tout = re.sub(r'(?i)cote juste|fair odds', '', ''.join(p.read_text(encoding='utf-8') for p in tmp_path.rglob('*.html')))  # 845 : seule la cote juste de l'algo (« cote juste », « fair odds ») est permise
     for mot in ('cote', 'marché', 'Pinnacle', 'odds', '7.77', 'ITF', 'futur', 'pas_fini'):
         assert mot not in tout, mot
     m = (tmp_path / 'match' / '2026-11-20_aa_bb.html').read_text(encoding='utf-8')
@@ -70,7 +70,7 @@ def test_tournoi_semaine_et_anglais(tmp_path):
     assert 'href="/en/tournoi/atp-challenger-test-2026"' in en and 'href="/en/bilan/2026-s47"' in en
     fr = (tmp_path / 'match' / '2026-11-21_aa_cc.html').read_text(encoding='utf-8')
     assert 'hreflang="en" href="https://gamesetalgo.com/en/match/2026-11-21_aa_cc"' in fr
-    tout = ''.join(p.read_text(encoding='utf-8') for p in tmp_path.rglob('*.html'))
+    tout = re.sub(r'(?i)cote juste|fair odds', '', ''.join(p.read_text(encoding='utf-8') for p in tmp_path.rglob('*.html')))  # 845 : seule la cote juste de l'algo (« cote juste », « fair odds ») est permise
     for mot in ('cote', 'marché', 'Pinnacle', 'odds', '7.77', 'Elo', 'calibr', 'value'):
         assert mot not in tout, mot
 

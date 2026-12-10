@@ -176,7 +176,7 @@ def test_mots_interdits_en_anglais(tmp_path):
         for c, p in anglaises(G).items():
             brut = T.texte(p)
             assert brut.count(P.MENTION_JEU_EN) == 1, c           # la mention jeu responsable, une fois, en bas de page
-            t = brut.replace(P.MENTION_JEU_EN, '')
+            t = re.sub(r'(?i)cote juste|fair odds', '', brut.replace(P.MENTION_JEU_EN, ''))  # 845 : seule la cote juste de l'algo (« cote juste », « fair odds ») est permise
             for motif in INTERDITS_EN + T.INTERDITS:              # les mots interdits anglais ET français
                 assert not re.search(motif, t), (c, motif, re.search(motif, t).group(0))
             assert P.MENTION_JEU not in brut and '09 74 75 13 13' not in brut
@@ -186,7 +186,7 @@ def test_mots_interdits_en_anglais(tmp_path):
                 t = T.texte(p)
                 assert t.count(P.MENTION_JEU) == 1 and P.MENTION_JEU_EN not in t, c
                 for motif in T.INTERDITS + INTERDITS_EN[:6] + INTERDITS_EN[9:]:   # (« value » est déjà dans la liste française)
-                    assert not re.search(motif, t.replace(P.MENTION_JEU, '')), (c, motif)
+                    assert not re.search(motif, re.sub(r'(?i)cote juste|fair odds', '', t.replace(P.MENTION_JEU, ''))), (c, motif)   # 845
     # le garde-fou attrape bien ce qu'il doit attraper
     for mot in ('odds', 'a bet', 'Betting', 'wager', 'market', 'Pinnacle', 'value bet', 'tip', 'tipster', 'lock', 'tip-off'):
         assert any(re.search(m, mot) for m in INTERDITS_EN), mot
