@@ -305,7 +305,8 @@ def test_publier_nba_faux_rien_sous_site(monkeypatch, capsys, tmp_path):
     assert N.cles(True, '2027-01-05') == ('site/algo/nba.json', 'site/algo/nba_libre.json', 'site/algo/nba_suivi.json', True)
     r2 = T.FauxR2()
     sortie, journal = lancer(monkeypatch, capsys, tmp_path, r2)
-    assert sorted(r2.objets) == ['prive/nba/apercu_nba.json', 'prive/nba/apercu_nba_libre.json', 'prive/nba/apercu_nba_suivi.json']
+    assert sorted(r2.objets) == ['prive/nba/apercu_nba.json', 'prive/nba/apercu_nba_compte.json', 'prive/nba/apercu_nba_libre.json',
+                                 'prive/nba/apercu_nba_suivi.json']   # 846 : + la version « compte gratuit »
     assert not any(k.startswith('site/') for k in r2.objets) and not sortie.parent.exists()
     doc, libre = json.loads(r2.objets['prive/nba/apercu_nba.json']), json.loads(r2.objets['prive/nba/apercu_nba_libre.json'])
     assert doc['apercu'] is True and doc['bilan_direct'] == {'depuis': None} and libre['acces'] == 'libre'
@@ -321,13 +322,13 @@ def test_publier_nba_faux_rien_sous_site(monkeypatch, capsys, tmp_path):
     # second passage : le suivi privé est relu, les offerts du jour restent les mêmes
     offerts = json.loads(r2.objets['prive/nba/apercu_nba_suivi.json'])['_offerts']
     lancer(monkeypatch, capsys, tmp_path, r2)
-    assert json.loads(r2.objets['prive/nba/apercu_nba_suivi.json'])['_offerts'] == offerts and len(r2.objets) == 3
+    assert json.loads(r2.objets['prive/nba/apercu_nba_suivi.json'])['_offerts'] == offerts and len(r2.objets) == 4   # 846 : + compte
 
 
 def test_sans_r2_fichiers_locaux(monkeypatch, capsys, tmp_path):
     sortie, journal = lancer(monkeypatch, capsys, tmp_path)
     d = sortie.parent
-    assert sorted(p.name for p in d.iterdir()) == ['apercu.json', 'apercu_libre.json', 'apercu_suivi.json']
+    assert sorted(p.name for p in d.iterdir()) == ['apercu.json', 'apercu_compte.json', 'apercu_libre.json', 'apercu_suivi.json']   # 846
     doc = json.loads(sortie.read_text(encoding='utf-8'))
     assert len([m for m in doc['matchs'] if m['statut'] == 'a_venir']) == 3 and 'fichier local' in journal
     # a_venir.json absent : le document se fait quand même (matchs joués seulement)

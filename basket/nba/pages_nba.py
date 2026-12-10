@@ -284,7 +284,7 @@ def fil_ariane(etapes, L='fr'):
     return f'<nav class="fil" aria-label="{tx(L, "Fil d&#x27;Ariane", "Breadcrumb")}">{visible}</nav>', ld
 
 
-def page(titre, desc, chemin, corps, ld=None, fil=(), og='article', L='fr'):
+def page(titre, desc, chemin, corps, ld=None, fil=(), og='article', L='fr', script=''):
     """chemin : sans préfixe de langue (« /nba/match/… ») ; chaque page existe dans les deux langues, avec sa propre
     adresse officielle et les mêmes renvois hreflang (fr, en, x-default = le français) — le gabarit de l'Europe."""
     visible, ld_fil = fil_ariane(list(fil), L)
@@ -309,12 +309,13 @@ def page(titre, desc, chemin, corps, ld=None, fil=(), og='article', L='fr'):
 <header><img src="/mascotte/logo-duo.svg" alt="" width="30" height="30"><a href="{A}">Game Set Algo · {tx(L, 'basket NBA', 'NBA basketball')}</a><a class="lg" href="{e(pre(autre) + chemin)}" hreflang="{autre}" lang="{autre}">{tx(L, 'English', 'Français')}</a></header>
 {visible}{corps}
 <footer><p>{nav}</p><p>{e(tx(L, PIED, PIED_EN))}</p></footer>
-</div></body></html>
+</div>{('<script>' + script + '</script>') if script else ''}</body></html>
 """
 
 
 def bloc_appel(L='fr'):
-    plus = tx(L, "Avec l'accès Plus ; deux matchs sont offerts chaque jour.", 'With Plus access; two matches are free every day.')
+    plus = tx(L, "Le % est gratuit avec un compte ; le reste du calcul et les joueurs avec l'accès Plus (deux matchs offerts en entier chaque jour).",
+              'The % is free with an account; the rest of the calculation and the players with Plus access (two matches fully free every day).')   # 846
     return f'<a class="cta" href="{e(appli(L))}">{e(tx(L, APPEL, APPEL_EN))}</a><p><small>{e(plus)}</small></p>'
 
 
@@ -388,8 +389,48 @@ def meilleurs(m, code):
     return [(k, max(Lj, key=lambda p: (p['v'][k], p['v']['min'], p['nom']))) for k in ('pts', 'reb', 'pd')] if Lj else []
 
 
-def page_match(m, E, J, L='fr'):
-    """Un match JOUÉ : le score, les prolongations, les meilleurs joueurs, la feuille de match. Aucun % de match."""
+LANCEMENT_PCT = '2026-12-09'                   # 846 : le % NBA est publié (et figé) depuis ce jour (previsions_nba.LANCEMENT_NBA)
+CLE_SUIVI = 'site/algo/nba_suivi.json'          # 846 : les % publiés avant chaque match, figés
+
+
+def publies(suivi, joues):
+    """846 : {id de page: % publié pour l'équipe à domicile} — matchs JOUÉS, % figé AVANT le début, depuis le lancement."""
+    out = {}
+    for m in joues:
+        x = (suivi or {}).get(f"N{m['saison']}_{m['espn']}")
+        if not isinstance(x, dict) or isinstance(x.get('p_dom'), bool) or not isinstance(x.get('p_dom'), (int, float)):
+            continue
+        debut, fige = str(x.get('debut') or ''), str(x.get('fige_le') or '')
+        if not 0 <= x['p_dom'] <= 100 or debut[:10] < LANCEMENT_PCT or (fige and debut and fige >= debut):
+            continue
+        out[m['id']] = float(x['p_dom'])
+    return out
+
+
+def bloc_algo(m, p_publie, L='fr'):
+    """846 (Lucas : « comme le tennis, on affiche le % ») : le % publié avant le match, sa cote juste et le verdict,
+    comme l'Europe ; « en rodage » en NBA."""
+    if p_publie is None:
+        return '', ''
+    fav_dom, dom_gagne = p_publie >= 50, m['pd'] > m['pe']
+    fav, pct = (m['nom_dom'] if fav_dom else m['nom_ext']), round(p_publie if fav_dom else 100 - p_publie)
+    cj = f"{round(100 / max(p_publie if fav_dom else 100 - p_publie, 0.1), 2):.2f}"
+    bon = fav_dom == dom_gagne
+    if L == 'fr':
+        cj = cj.replace('.', ',')
+        v = '<span class="ok">✅ l\'algo a vu juste</span>' if bon else '<span class="ko">❌ l\'algo s\'est trompé</span>'
+        return ((f'<p><b>L\'algo avant le match :</b> {e(fav)} gagnant à {pct} % (cote juste {cj}) — {v}.</p><p><small>🧪 En rodage en NBA. '
+                 f'Ce % a été publié avant le match, figé, puis comparé au résultat : tous les matchs comptent, erreurs comprises.</small></p>'),
+                f" L'algo donnait {fav} gagnant à {pct} % avant le match (cote juste {cj}) : {'vu juste' if bon else 'manqué'}.")
+    v = '<span class="ok">✅ the algo was right</span>' if bon else '<span class="ko">❌ the algo was wrong</span>'
+    return ((f'<p><b>The algo before the match:</b> {e(fav)} to win at {pct}% (fair odds {cj}) — {v}.</p><p><small>🧪 Learning phase in the NBA. '
+             f'This % was published before the match, frozen, then compared with the result: every match counts, errors included.</small></p>'),
+            f" The algo had {fav} to win at {pct}% before the match (fair odds {cj}): {'right' if bon else 'wrong'}.")
+
+
+def page_match(m, E, J, L='fr', p_publie=None):
+    """Un match JOUÉ : le score, les prolongations, les meilleurs joueurs, la feuille de match ; 846 : et le % publié
+    avant le match (s'il a été suivi depuis le lancement), sa cote juste et le verdict."""
     B, fr = base(L), L == 'fr'
     dom_gagne = m['pd'] > m['pe']
     gagnant, perdant = (m['nom_dom'], m['nom_ext']) if dom_gagne else (m['nom_ext'], m['nom_dom'])
@@ -419,24 +460,27 @@ def page_match(m, E, J, L='fr'):
         d_top = (f" {T[0][1]['nom']} : {T[0][1]['v']['pts']:.0f} points." if fr else f" {T[0][1]['nom']}: {T[0][1]['v']['pts']:.0f} points.")
     bloc_tops = (f'<div class="panel"><h2>{tx(L, "Les meilleurs joueurs du match", "Top performers")}</h2><ul class="l">{tops}</ul></div>' if tops else '')
     eqs = f"{lien_equipe(E, m['dom'], L)} · {lien_equipe(E, m['ext'], L)}"
+    algo, d_algo = bloc_algo(m, p_publie, L)
+    quoi = (tx(L, "résultat et pronostic de l'algo", "result and the algo's prediction") if p_publie is not None
+            else tx(L, 'résultat et statistiques', 'result and stats'))
     if fr:
-        corps = f"""<h1>{e(aff)} : résultat et statistiques</h1>
+        corps = f"""<h1>{e(aff)} : {quoi}</h1>
 <p class="sub">{e(sous)}</p>
 <div class="panel"><p class="sc">{e(m['nom_dom'])} {m['pd']} – {m['pe']} {e(m['nom_ext'])}</p>
-<p><b>Résultat :</b> {e(gagnant)} bat {e(perdant)} {sc}{prol}.</p>{table_quarts(m, L)}</div>
+<p><b>Résultat :</b> {e(gagnant)} bat {e(perdant)} {sc}{prol}.</p>{table_quarts(m, L)}{algo}</div>
 {bloc_tops}<p>Les équipes : {eqs} · <a href="{B}/matchs">NBA : matchs et résultats</a> · <a href="{B}/equipes">classements</a></p>
 {feuilles}<div class="panel"><p>Avant chaque match NBA :</p>{bloc_appel(L)}</div>"""
-        titre = f"{aff} ({m['pd']}-{m['pe']}) : résultat et statistiques · NBA"
-        desc = f"NBA, {P.jour_fr(m['date'])} : {gagnant} bat {perdant} {sc}{prol}.{d_top} La feuille de match, joueur par joueur."
+        titre = f"{aff} ({m['pd']}-{m['pe']}) : {quoi} · NBA"
+        desc = f"NBA, {P.jour_fr(m['date'])} : {gagnant} bat {perdant} {sc}{prol}.{d_algo or d_top} La feuille de match, joueur par joueur."
     else:
-        corps = f"""<h1>{e(aff)}: result and stats</h1>
+        corps = f"""<h1>{e(aff)}: {e(quoi)}</h1>
 <p class="sub">{e(sous)}</p>
 <div class="panel"><p class="sc">{e(m['nom_dom'])} {m['pd']} – {m['pe']} {e(m['nom_ext'])}</p>
-<p><b>Result:</b> {e(gagnant)} beat {e(perdant)} {sc}{prol}.</p>{table_quarts(m, L)}</div>
+<p><b>Result:</b> {e(gagnant)} beat {e(perdant)} {sc}{prol}.</p>{table_quarts(m, L)}{algo}</div>
 {bloc_tops}<p>The teams: {eqs} · <a href="{B}/matchs">NBA: matches and results</a> · <a href="{B}/equipes">standings</a></p>
 {feuilles}<div class="panel"><p>Before each NBA match:</p>{bloc_appel(L)}</div>"""
-        titre = f"{aff} ({m['pd']}-{m['pe']}): result and stats · NBA"
-        desc = f"NBA, {P.jour_txt(m['date'], L)}: {gagnant} beat {perdant} {sc}{prol}.{d_top} The box score, player by player."
+        titre = f"{aff} ({m['pd']}-{m['pe']}): {quoi} · NBA"
+        desc = f"NBA, {P.jour_txt(m['date'], L)}: {gagnant} beat {perdant} {sc}{prol}.{d_algo or d_top} The box score, player by player."
     ld = evenement(m, E, L)
     ld['description'] = desc
     return page(titre, desc, f"{BASE}/match/{m['id']}", corps, [ld], L=L, fil=[(aff, f"{B}/match/{m['id']}")])
@@ -473,6 +517,7 @@ def page_a_venir(m, E, J=None, L='fr'):
     if fr:
         corps = f"""<h1>{e(aff)} : pronostic NBA du {e(P.jour_fr(m['date']))}</h1>
 <p class="sub">{e(sous)}</p>
+{P.panneau_compte(f"N{m['saison']}_{m['espn']}", '/nba.json', m['nom_dom'], m['nom_ext'], L)}
 <div class="panel"><h2>Avant le match</h2><p>Avant le début, l'algo publie les statistiques attendues de chaque joueur, calculées à partir des feuilles de match. Son % de victoire, lui, est encore en rodage en NBA. Après le match, cette page garde le résultat et la feuille de match.</p>
 {bloc_appel(L)}</div>
 {blocs}{face}<p><a href="{B}/matchs">Tous les matchs NBA</a> · <a href="{B}/equipes">Classements</a></p>"""
@@ -482,6 +527,7 @@ def page_a_venir(m, E, J=None, L='fr'):
     else:
         corps = f"""<h1>{e(aff)}: NBA prediction, {e(P.jour_txt(m['date'], L))}</h1>
 <p class="sub">{e(sous)}</p>
+{P.panneau_compte(f"N{m['saison']}_{m['espn']}", '/nba.json', m['nom_dom'], m['nom_ext'], L)}
 <div class="panel"><h2>Before the match</h2><p>Before the start, the algo publishes each player's expected stats, computed from the box scores. Its win %, however, is still in its learning phase in the NBA. After the match, this page keeps the result and the box score.</p>
 {bloc_appel(L)}</div>
 {blocs}{face}<p><a href="{B}/matchs">All NBA matches</a> · <a href="{B}/equipes">Standings</a></p>"""
@@ -490,7 +536,8 @@ def page_a_venir(m, E, J=None, L='fr'):
                 f"the players' expected stats are published before the match on gamesetalgo.com/basket.")
     ld = evenement(m, E, L)
     ld['description'] = desc
-    return page(titre, desc, f"{BASE}/match/{m['id']}", corps, [ld], L=L, fil=[(aff, f"{B}/match/{m['id']}")])
+    return page(titre, desc, f"{BASE}/match/{m['id']}", corps, [ld], L=L, fil=[(aff, f"{B}/match/{m['id']}")],
+                script=P.VENIR_JS)
 
 
 def page_equipe(x, E, J, L='fr'):
@@ -714,7 +761,7 @@ def index_joueurs(E, J, saison, L='fr'):
 
 
 # ------------------------------------------------------------------------------------------------- assemblage
-def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES):
+def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None):
     """{chemin relatif (« nba/match/pelicans-warriors-2026-12-08.html », « en/nba/… », « sitemap-nba.xml »): texte}
     pour la saison en cours, en français et en anglais. {} s'il n'y a aucune donnée de la saison."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
@@ -729,6 +776,7 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES):
     nommer(joues, venir)
     E = equipes_de(joues, venir)
     J = P.joueurs_de(joues)
+    Pp = publies(suivi, joues)                                    # 846 : les % publiés et figés
     pages, plan = {}, []
     jour = maintenant.date().isoformat()
 
@@ -745,7 +793,7 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES):
         for m in venir:
             poser(L, f"{BASE}/match/{m['id']}", page_a_venir(m, E, J, L), jour)
         for m in joues:
-            poser(L, f"{BASE}/match/{m['id']}", page_match(m, E, J, L), depuis(m['date']))
+            poser(L, f"{BASE}/match/{m['id']}", page_match(m, E, J, L, Pp.get(m['id'])), depuis(m['date']))
         for x in E.values():
             poser(L, f"{BASE}/equipe/{x['slug']}", page_equipe(x, E, J, L), depuis(x['matchs'][-1]['date']))
         for j in J.values():
@@ -809,7 +857,13 @@ def main(argv=None):
             if raison:
                 print(f'Pages NBA : rien à ce passage ({raison}).')
                 return 0
-    pages = generer(o.brut, P.lire_json(os.path.join(o.brut, 'a_venir.json')))
+    suivi = None
+    if r2:                                                        # 846 : les % publiés (coffre)
+        try:
+            suivi = json.loads(r2.get(CLE_SUIVI) or b'null')
+        except ValueError:
+            suivi = None
+    pages = generer(o.brut, P.lire_json(os.path.join(o.brut, 'a_venir.json')), suivi=suivi)
     if not pages:
         print('Pages NBA : aucune donnée de la saison en cours, rien à faire.')
         return 0

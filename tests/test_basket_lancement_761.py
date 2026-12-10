@@ -53,7 +53,7 @@ def test_suivi_fige_et_bilan():
 
 def test_page_libre():
     h = (R / 'algo/basket.html').read_text(encoding='utf-8')
-    for x in ("D.acces === 'libre'", '🎁 Offert', '🔒 Accès Plus', "href=\"/#plus\"", 'Depuis le lancement', 'm.p_publie',
+    for x in ("D.acces === 'libre'", '🎁 Offert', '🔒 Score attendu et joueurs : Plus', '🔓 % gratuit avec un compte', "href=\"/#plus\"", 'Depuis le lancement', 'm.p_publie',
               '09 74 75 13 13', 'NOUVEAU'):
         assert x in h, x
     assert 'PRIVÉ' not in h
