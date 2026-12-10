@@ -50,7 +50,7 @@ def test_icones_de_l_appli():
 def test_publication_et_route():
     assert 'cp algo/mascotte/*.svg _site/algo/mascotte/' in lire('.github', 'workflows', 'pages.yml')
     w = lire('workers', 'algo', 'worker.js')
-    assert 'export const MASCOTTE = /^\\/mascotte\\/[a-z]{3,20}\\.svg$/;' in w and "svg: 'image/svg+xml'" in w
+    assert 'export const MASCOTTE = /^\\/mascotte\\/[a-z]{3,20}(?:-[a-z]{3,20})?\\.svg$/;' in w   # 847 : un tiret permis (logo-duo) and "svg: 'image/svg+xml'" in w
 
 
 def test_place_sur_le_site():
