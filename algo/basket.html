@@ -399,7 +399,9 @@ function blocNBA(m, d) {
   const L = [], R = REP('N');
   L.push(tx(`🧪 % en rodage : l'algo NBA apprend au fil des matchs (avantage du terrain, forme des équipes, absents). Chaque % est figé avant le match et compté dans le bilan public.`,
     `🧪 % in its learning phase: the NBA algo learns match after match (home advantage, team form, absences). Every % is frozen before the match and counted in the public record.`));
-  if (R.terrain_pts != null) L.push(tx(`Avantage du terrain en ce moment : environ ${dec(R.terrain_pts)} point${R.terrain_pts >= 2 ? 's' : ''} pour l'équipe à domicile (il était proche de 3 points il y a dix ans).`,
+  if (m.neutre) L.push(tx(`🏟️ Terrain neutre : aucune des deux équipes ne joue chez elle, l'algo ne compte aucun avantage du terrain.`,
+    `🏟️ Neutral venue: neither team plays at home, the algo counts no home advantage.`));
+  else if (R.terrain_pts != null) L.push(tx(`Avantage du terrain en ce moment : environ ${dec(R.terrain_pts)} point${R.terrain_pts >= 2 ? 's' : ''} pour l'équipe à domicile (il était proche de 3 points il y a dix ans).`,
     `Home advantage right now: about ${dec(R.terrain_pts)} point${R.terrain_pts === 1 ? '' : 's'} for the home team (it was close to 3 points ten years ago).`));
   const liste = (c, cle) => ((m[cle] || {})[c] || []).map(x => `${esc(nomJ(x[1]))}${x[3] ? ` <small>(${esc(String(x[3]).replace(/(\w)- (\w)/g, '$1-$2'))})</small>` : ''}`).join(', ');
   for (const c of ['dom', 'ext']) {

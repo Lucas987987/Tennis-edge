@@ -354,6 +354,8 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
              'dom': {'code': m['dom'], 'nom': NOMS_FRANCHISES.get(m['dom'], m['dom'])},
              'ext': {'code': m['ext'], 'nom': NOMS_FRANCHISES.get(m['ext'], m['ext'])},
              'debut': m['date'], 'en_rodage': True}
+        if m.get('neutre') is True:
+            b['neutre'] = True                       # 840 : terrain neutre (ESPN) — aucun avantage du terrain compté
         return b
 
     for i in recents:
