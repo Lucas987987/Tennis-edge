@@ -147,8 +147,20 @@ def badminton():
               f'<path d="M56 92 L84 92 Q84 116 70 116 Q56 116 56 92 Z" fill="{GOLD}" stroke="{NAVY}" stroke-width="6"/></g>')
     return place(f'<g filter="url(#contour)">{raq}{volant}{place(tete(), 186, 222, 1.0)}</g>', 206, 200, .86)
 
+def tete_duo_brute():
+    """860 (10/12/2026, Lucas : « une photo de profil avec les 2 balles, moitié moitié », puis l'icône du site) : la tête
+    d'Algo coupée au milieu de la balle — moitié gauche en balle de tennis, moitié droite en ballon de basket. Mêmes
+    coordonnées que tete() (la balle est centrée en 200, 200), à placer comme elle."""
+    t = tete()
+    i, j = t.index(BALLE_TENNIS[0]), t.index(BALLE_TENNIS[1])
+    b = t[:i] + BALLON_BASKET + t[j:]
+    return (f'<clipPath id="moitie-g"><rect x="-400" y="-400" width="600" height="1200"/></clipPath>'
+            f'<clipPath id="moitie-d"><rect x="200" y="-400" width="600" height="1200"/></clipPath>'
+            f'<g clip-path="url(#moitie-g)">{t}</g><g clip-path="url(#moitie-d)">{b}</g>')
+
+
 def icone():
-    return f'<rect width="400" height="400" rx="88" fill="{NAVY}"/>' + f'<g filter="url(#contour)">{place(tete(), 220, 210, 1.12)}</g>'
+    return f'<rect width="400" height="400" rx="88" fill="{NAVY}"/>' + f'<g filter="url(#contour)">{place(tete_duo_brute(), 220, 210, 1.12)}</g>'
 
 def tete_seule(s=1.0):
     """La tête seule, sans fond : petites vignettes (cartes de l'accueil, ligne de l'algo au classement)."""
@@ -157,12 +169,12 @@ def tete_seule(s=1.0):
 
 def masquable():
     """Icône « maskable » d'Android : fond plein, la tête dans la zone sûre (cercle de 80 %)."""
-    return f'<rect width="400" height="400" fill="{NAVY}"/>' + f'<g filter="url(#contour)">{place(tete(), 214, 206, .9)}</g>'
+    return f'<rect width="400" height="400" fill="{NAVY}"/>' + f'<g filter="url(#contour)">{place(tete_duo_brute(), 214, 206, .9)}</g>'   # 860 : moitié-moitié
 
 
 def carre():
     """Icône d'écran d'accueil d'iPhone : fond plein (iOS arrondit lui-même les coins)."""
-    return f'<rect width="400" height="400" fill="{NAVY}"/>' + f'<g filter="url(#contour)">{place(tete(), 220, 210, 1.12)}</g>'
+    return f'<rect width="400" height="400" fill="{NAVY}"/>' + f'<g filter="url(#contour)">{place(tete_duo_brute(), 220, 210, 1.12)}</g>'   # 860
 
 
 def badge():
