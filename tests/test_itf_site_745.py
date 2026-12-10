@@ -60,7 +60,7 @@ def test_main_lit_l_itf():
 
 def test_fiche_bloc_itf():
     s = (R / 'algo/index.html').read_text(encoding='utf-8')
-    assert '${h2h}${itf}' in s and "am_nv_titre:'Niveaux et derniers matchs · 12 mois'" in s   # 746 : remplace la liste ITF
+    assert '${h2h}${ici}${itf}' in s and "am_nv_titre:'Niveaux et derniers matchs · 12 mois'" in s   # 746 : remplace la liste ITF
 
 
 def test_page_joueur_bilan_itf(tmp_path):

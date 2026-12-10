@@ -1,0 +1,69 @@
+name: Basket - étude du % en direct (paquet 861)
+
+# 10/12/2026 — paquet 861 (Lucas : « si c'est pour une meilleure étude, on lance »). Deuxième étude du % de victoire en
+# direct (basket/etude_direct_861.py : la règle est en tête du fichier). Chaque lundi : les réglages sont appris une fois
+# (saisons passées), puis on COMPTE les instantanés des matchs joués depuis le 11/12/2026 avec un % publié avant le match.
+# Aucun chiffre de performance avant 1000 instantanés dans une compétition ; au seuil, jugement UNE fois, verdict écrit
+# dans basket/rapport_direct_861.json (commité), jamais rejugé. Rien n'est affiché sur le site par ce workflow.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: etude-direct-861
+  cancel-in-progress: false
+
+jobs:
+  etude:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            /basket/
+            /scripts/r2_io.py
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Dépendances
+        run: pip install --quiet numpy
+
+      - name: Étude 861
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          set -euo pipefail
+          python basket/etude_direct_861.py --coffre | tee /tmp/etude.log
+          echo '### Étude 861 - % en direct' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/etude.log >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publier le rapport
+        run: |
+          set -euo pipefail
+          cp basket/rapport_direct_861.json /tmp/rapport_861.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            cp /tmp/rapport_861.json basket/rapport_direct_861.json
+            git add -- basket/rapport_direct_861.json
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Basket - étude 861 du % en direct : rapport de la semaine'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
