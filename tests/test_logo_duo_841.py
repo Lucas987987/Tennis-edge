@@ -42,6 +42,10 @@ def test_en_tetes():
 
 def test_passages_du_soir_nba():
     w = lire('.github', 'workflows', 'basket_nba_collecte.yml')
-    assert "cron: '5 22,23,0,1,2,3 * * *'" in w and "cron: '35 0,1,2,3 * * *'" in w
+    assert "cron: '5 22,23,0,1,2,3 * * *'" not in w and 'nbaSoir' in w                   # 842 : lancés par Cloudflare
+    assert 'workflow_dispatch:' in w and "default: normal" in w
+    js = lire('workers', 'algo', 'worker.js')
+    assert 'basket_nba_collecte.yml/dispatches' in js and "inputs: { mode: 'normal' }" in js
+    assert "nbaSoir(env, (event && event.scheduledTime) || Date.now())" in js
     assert 'cancel-in-progress: false' in w
     assert not any(': ' in l.split('name:', 1)[1] for l in w.splitlines() if l.startswith('name:'))
