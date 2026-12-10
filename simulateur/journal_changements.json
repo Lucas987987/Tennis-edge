@@ -3667,6 +3667,18 @@
    "statut": "site",
    "paquet": "862",
    "quoi": "Fiche d'un match : « Dans ce tournoi », les résultats de chaque joueur aux éditions précédentes du tournoi qu'il joue (même ville, même niveau, qualifs comprises), avec le tour atteint et le dernier match. Nouvelle page « Alternative à TennisExplorer » en français et en anglais : ce que le site couvre (ATP, Challenger, résultats ITF, face-à-face, surface) et ce qu'il ne couvre pas. Descriptif : rien ne change dans le %."
+  },
+  {
+   "date": "2026-12-11",
+   "statut": "site",
+   "paquet": "863",
+   "quoi": "Une page pour chaque joueur actif (au moins 5 matchs sur 12 mois), Challenger et ITF compris, même sans match analysé par l'algo : bilan par saison, par niveau et par surface, et tous ses matchs connus depuis 2016, filtrables par année, surface et niveau (aussi sur les pages des joueurs de l'algo). Nouvelle page « Résultats tennis » : les 3 derniers jours connus, ATP, WTA, Challenger, WTA 125 et ITF, tournoi par tournoi. Case « Que te manque-t-il de TennisExplorer ? » sur la page alternative (réponses gardées en privé). Résultats seulement : rien ne change dans le %."
+  },
+  {
+   "date": "2026-12-11",
+   "statut": "outil",
+   "paquet": "864",
+   "quoi": "Correctif du paquet 863 : deux lignes des pages Google écrites pour Python 3.12 refusaient de se charger avec le Python 3.11 des workflows. Même contenu, rien ne change dans le %."
   }
  ]
 }

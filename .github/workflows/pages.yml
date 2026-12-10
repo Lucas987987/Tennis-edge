@@ -134,6 +134,8 @@ jobs:
             scripts/site_leger.py
             scripts/decouper_page.py
             scripts/pages_seo.py
+            scripts/joueurs_tous.py
+            simulateur/infos_avant_match.py
             scripts/actus_gc.py
             resultats_itf/
             resultats_itf_femmes/
@@ -296,6 +298,25 @@ jobs:
           python scripts/pronostics_prives.py pull . --seulement algo/donnees.json || echo "::warning::pronostics complets non rapatriés, copie publique seulement"
           # 414 : résultats jugés à jour (git n'en a qu'une photo toutes les 2 h)
           python scripts/pronostics_prives.py pull . --seulement Tennis_Edge_Lab/live/pronostics_resultats.json || echo "::warning::résultats non rapatriés, photo git seulement"
+      # 863 (11/12/2026) : l'archive Sackmann depuis 2016, pour l'historique complet des pages joueurs (scripts/joueurs_tous.py).
+      # Gardée en cache une semaine ; si elle manque, les pages se construisent avec nos feuilles seulement.
+      - name: Semaine de l'archive Sackmann
+        id: semaine_sackmann
+        run: echo "s=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Archive Sackmann en cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/sackmann
+          key: sackmann-${{ steps.semaine_sackmann.outputs.s }}
+      - name: Archive Sackmann (pages joueurs, jamais bloquant)
+        run: |
+          if [ ! -d /tmp/sackmann/.git ]; then
+            rm -rf /tmp/sackmann
+            git clone --depth 1 --filter=blob:none --sparse https://github.com/Aneeshers/tennis-sackmann-archive.git /tmp/sackmann \
+              && (cd /tmp/sackmann && git sparse-checkout set --no-cone 'atp_matches_20*.csv' 'atp_matches_qual_chall_20*.csv' 'wta_matches_20*.csv' 'wta_matches_qual_itf_20*.csv') \
+              || { echo "::warning::archive Sackmann indisponible : historique des pages joueurs depuis nos feuilles seulement"; rm -rf /tmp/sackmann; }
+          fi
+          du -sh /tmp/sackmann 2>/dev/null || true
       - name: Construire _site
         env:
           LAB_PRECEDENT: ${{ steps.precedent.outputs.base }}

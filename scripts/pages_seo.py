@@ -1859,7 +1859,7 @@ def page_joueur(nom, S, L):
 {bloc_profil_saison(nom, L)}{bloc_pression(nom, L)}{bloc_moments(nom, L)}{bloc_tendances(nom, L)}
 {bloc_tops_joueur(nom, L)}{bloc_niveaux_joueur(nom, S, L)}{bloc_itf_joueur(nom, L)}
 <h2>{e(t['ses_matchs'])}</h2><ul class="fj-l">{''.join(li)}</ul>
-{_faces_joueur(nom, S, L)}
+{bloc_historique(PSA.cle(nom), S, L)}{_faces_joueur(nom, S, L)}
 <div class="panel"><p>{e(t['cta_joueur'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a></div>
 <p><a href="{pre(L)}/joueurs">{e(t['retour_joueurs'])}</a></p>"""
     titre = t['titre_joueur'].format(n=nom)
@@ -1871,7 +1871,7 @@ def page_joueur(nom, S, L):
         desc = t['desc_joueur_prochain'].format(n=nom, a=adv, t=px.get('tournoi') or '', d=quand) + desc
     ld = {'@context': 'https://schema.org', '@type': 'Person', 'name': nom, 'url': f"{SITE}{pre(L)}/joueur/{S.slugs_j[nom]}"}
     return page(L, titre, desc, f"/joueur/{S.slugs_j[nom]}", corps, [ld, _fil(L, [(t['joueurs'], '/joueurs'), (nom, f"/joueur/{S.slugs_j[nom]}")])],
-                og='profile', indexer=S.indexable(nom), script=FAV_JOUEUR)
+                og='profile', indexer=S.indexable(nom), script=FAV_JOUEUR + HIST_JS)   # 863 : + l'historique complet
 
 
 ITF_J = {}   # 745 : {clé du nom: [(date, tournoi, tour, adversaire, gagné, score vu par lui)]}, 12 derniers mois
@@ -3155,6 +3155,207 @@ def images_matchs(S, dossier, jour, racine=None):
     return out
 
 
+# ------------------------------------------------------------------ 863 : tous les joueurs, résultats du jour, historique
+# 11/12/2026 (Lucas : « Fais 1-2-3-4 », après l'annonce de TennisExplorer → Flashscore). Données : scripts/joueurs_tous.py
+# (feuilles, résultats ITF, archive Sackmann). Résultats seulement : jamais de %, jamais de pronostic ITF, jamais de cote.
+TOUS = [None]   # joueurs_tous.Resultats, rempli par main()
+TT = {'fr': {'titre': '{n} : résultats et statistiques tennis | Game Set Algo',
+             'desc': "{n} : bilan {an} ({v}-{d}), résultats par saison, par surface et par niveau (ATP, Challenger, ITF), et tous ses matchs connus.",
+             'algo_aucun': "Résultats seulement : l'algo n'a encore analysé aucun de ses matchs.",
+             'saison': 'Saison {an}', 'titres': 'titres', 'titre1': 'titre', 'connus': 'matchs connus', 'sur': 'sur {s}',
+             'hist': 'Tous ses matchs', 'hist_note': "Tous ses matchs connus depuis {d} : ATP, Challenger et ITF, qualifs comprises. Forfaits exclus, « ab. » = abandon. Pour les matchs anciens, la date est celle du début du tournoi.",
+             'par_saison': 'Par saison', 'annee': 'Année', 'titres_c': 'Titres', 'par_surface': 'Par surface, toutes saisons',
+             'tous_an': 'Toutes les années', 'tous_su': 'Toutes surfaces', 'tous_nv': 'Tous niveaux', 'plus': 'Voir plus',
+             'n': '{n} match{s} · {v} V – {d} D', 'contre': 'contre',
+             'cta': 'Voir les matchs du jour', 'cta_txt': "Les matchs du jour, avec le % de l'algo pour l'ATP, la WTA et les Challengers.",
+             'res': 'Les résultats des derniers jours',
+             'r_titre': 'Résultats tennis : ATP, WTA, Challenger et ITF | Game Set Algo',
+             'r_desc': "Les résultats tennis des derniers jours : ATP, WTA, Challenger, WTA 125 et ITF hommes et femmes, tournoi par tournoi, avec les scores.",
+             'r_h1': 'Résultats tennis', 'r_sub': "Les {n} derniers jours connus, du circuit ATP jusqu'à l'ITF. Scores seulement, jamais de pronostic ITF.",
+             'r_note': "Les résultats ITF arrivent avec environ un jour de décalage. Un clic sur un joueur ouvre sa page : tous ses matchs connus.",
+             'bat': 'bat', 'r_vide': 'Aucun résultat connu pour le moment.',
+             'cats': {'ATP': 'ATP', 'WTA': 'WTA', 'Challenger': 'Challenger', 'WTA 125': 'WTA 125', 'ITF Men': 'ITF hommes', 'ITF Women': 'ITF femmes'}},
+      'en': {'titre': '{n}: tennis results and stats | Game Set Algo',
+             'desc': "{n}: {an} record ({v}-{d}), results by season, surface and level (ATP, Challenger, ITF), and every known match.",
+             'algo_aucun': 'Results only: the model has not analysed any of their matches yet.',
+             'saison': '{an} season', 'titres': 'titles', 'titre1': 'title', 'connus': 'known matches', 'sur': 'on {s}',
+             'hist': 'All matches', 'hist_note': "Every known match since {d}: ATP, Challenger and ITF, qualifying included. Walkovers excluded, “ret.” = retired. For older matches, the date is the start of the event.",
+             'par_saison': 'By season', 'annee': 'Year', 'titres_c': 'Titles', 'par_surface': 'By surface, all seasons',
+             'tous_an': 'All years', 'tous_su': 'All surfaces', 'tous_nv': 'All levels', 'plus': 'Show more',
+             'n': '{n} match{s} · {v} W – {d} L', 'contre': 'vs',
+             'cta': "See today's matches", 'cta_txt': "Today's matches, with the model's % for ATP, WTA and Challenger.",
+             'res': 'Results of the last days',
+             'r_titre': 'Tennis results: ATP, WTA, Challenger and ITF | Game Set Algo',
+             'r_desc': 'Tennis results of the last days: ATP, WTA, Challenger, WTA 125 and ITF men and women, event by event, with scores.',
+             'r_h1': 'Tennis results', 'r_sub': 'The last {n} days on record, from the ATP tour down to ITF. Scores only, never an ITF prediction.',
+             'r_note': 'ITF results arrive about one day late. Tap a player to open their page: every known match.',
+             'bat': 'def.', 'r_vide': 'No results on record yet.',
+             'cats': {'ATP': 'ATP', 'WTA': 'WTA', 'Challenger': 'Challenger', 'WTA 125': 'WTA 125', 'ITF Men': 'ITF men', 'ITF Women': 'ITF women'}}}
+TT_TOUR = {'fr': {'Q': 'qualif.', 'RR': 'poule', 'R128': '64e', 'R64': '32e', 'R32': '16e', 'R16': '8e', 'QF': 'quart', 'SF': 'demie', 'F': 'finale'},
+           'en': {'Q': 'Q', 'RR': 'RR', 'R128': 'R128', 'R64': 'R64', 'R32': 'R32', 'R16': 'R16', 'QF': 'QF', 'SF': 'SF', 'F': 'F'}}
+TT_SURF = {'fr': {'d': 'dur', 't': 'terre battue', 'g': 'gazon', 'c': 'moquette'}, 'en': {'d': 'hard', 't': 'clay', 'g': 'grass', 'c': 'carpet'}}
+HIST_JS = ("(function(){var d=document.getElementById('fh-d'),l=document.getElementById('fh-l');if(!d||!l)return;"
+           "var M=JSON.parse(d.textContent),fr=document.documentElement.lang!=='en',p=d.getAttribute('data-p')||'',"
+           "N=JSON.parse(d.getAttribute('data-n')),"
+           "TR=fr?{Q:'qualif.',RR:'poule',R128:'64e',R64:'32e',R32:'16e',R16:'8e',QF:'quart',SF:'demie',F:'finale'}:{},"
+           "SU=fr?{d:'dur',t:'terre battue',g:'gazon',c:'moquette'}:{d:'hard',t:'clay',g:'grass',c:'carpet'},"
+           "MO=fr?['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.']:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],"
+           "f={an:'',su:'',nv:''},n=15,b=document.getElementById('fh-plus'),c=document.getElementById('fh-n');"
+           "function es(s){return String(s).replace(/[&<>\"]/g,function(x){return{'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[x]})}"
+           "function dt(s){var y=s.slice(0,4),m=+s.slice(5,7),j=+s.slice(8,10);return fr?j+' '+MO[m-1]+' '+y:MO[m-1]+' '+j+', '+y}"
+           "function sc(s){return fr?s:s.replace(' ab.',' ret.')}"
+           "function li(x){var a=x[8]?'<a href=\"'+p+'/joueur/'+x[8]+'\">'+es(x[5])+'</a>':es(x[5]),s=[es(x[2]),N[x[1]]];if(x[3])s.push(TR[x[3]]||x[3]);if(x[4])s.push(SU[x[4]]);s.push(dt(x[0]));s.push(es(sc(x[7])));"
+           "return '<li><i class=\"fj-p'+(x[6]?'':' d')+'\">'+(x[6]?(fr?'V':'W'):(fr?'D':'L'))+'</i><div>'+(fr?'contre ':'vs ')+a+'<small>'+s.join(' · ')+'</small></div><div></div></li>'}"
+           "function maj(){var R=M.filter(function(x){return(!f.an||x[0].slice(0,4)===f.an)&&(!f.su||x[4]===f.su)&&(!f.nv||x[1]===f.nv)}),v=0;R.forEach(function(x){v+=x[6]});"
+           "c.textContent=fr?R.length+' match'+(R.length>1?'s':'')+' · '+v+' V – '+(R.length-v)+' D':R.length+' match'+(R.length>1?'es':'')+' · '+v+' W – '+(R.length-v)+' L';"
+           "l.innerHTML=R.slice(0,n).map(li).join('');if(b)b.style.display=R.length<=n?'none':''}"
+           "document.querySelectorAll('[data-fh]').forEach(function(s){s.addEventListener('change',function(){f[s.getAttribute('data-fh')]=s.options[s.selectedIndex].getAttribute('data-v')||'';n=15;maj()})});"
+           "if(b)b.addEventListener('click',function(){n+=50;maj()});})();")
+
+
+def _niv_noms(fem):
+    return {'A': 'WTA' if fem else 'ATP', 'C': 'WTA 125' if fem else 'Challenger', 'I': 'ITF'}
+
+
+def _sc(sc, L):
+    return sc if L == 'fr' else str(sc).replace(' ab.', ' ret.')
+
+
+def _li_hist(x, S, L, fem):
+    """Une ligne de l'historique (même rendu que HIST_JS)."""
+    sl = (getattr(S, 'slug_k', None) or {}).get(x[6])
+    adv = f'<a href="{pre(L)}/joueur/{sl}">{e(x[5])}</a>' if sl else e(x[5])
+    bouts = [e(x[2]), _niv_noms(fem)[x[1]]] + ([e(TT_TOUR[L].get(x[3], x[3]))] if x[3] else []) + \
+        ([TT_SURF[L][x[4]]] if x[4] else []) + [e(date_txt(x[0], L)), e(_sc(x[8], L))]
+    g = T[L]['V'] if x[7] else T[L]['D']
+    return (f'<li><i class="fj-p{"" if x[7] else " d"}">{g}</i><div>{e(TT[L]["contre"])} {adv}'
+            f'<small>{" · ".join(bouts)}</small></div><div></div></li>')
+
+
+def bloc_historique(k, S, L):
+    """863 : par saison, par surface, puis tous ses matchs connus (15 en HTML, le reste et les filtres en JS)."""
+    import joueurs_tous as JT
+    R = TOUS[0]
+    H = (R.hist.get(k) if R else None) or []
+    if not H:
+        return ''
+    X = TT[L]
+    fem = k in R.femmes
+    NN = _niv_noms(fem)
+    B = JT.bilan_saisons(H)
+    nivs = [n for n in 'ACI' if any(sum(b[n]) for b in B.values())]
+    vd = lambda x: f'{x[0]}–{x[1]}' if sum(x) else '—'  # noqa: E731
+    lignes = ''.join(f'<tr><td>{a}</td>' + ''.join(f'<td>{vd(B[a][n])}</td>' for n in nivs) + f'<td>{B[a]["titres"] or "—"}</td></tr>'
+                     for a in sorted(B, reverse=True))
+    tab = (f'<p class="fj-t">{e(X["par_saison"])}</p><table class="niv-t"><tr><th>{e(X["annee"])}</th>'
+           + ''.join(f'<th>{NN[n]}</th>' for n in nivs) + f'<th>{e(X["titres_c"])}</th></tr>{lignes}</table>')
+    SU = JT.bilan_surfaces(H)
+    su = ' · '.join(f'{TT_SURF[L][s].capitalize()} {vd(SU[s])}' for s in ('d', 't', 'g', 'c') if s in SU)
+    su = f'<p class="fj-t" style="margin-top:12px">{e(X["par_surface"])}</p><p style="margin:0">{e(su)}</p>' if su else ''
+    v = sum(x[7] for x in H)
+    nb = X['n'].format(n=len(H), s=('s' if L == 'fr' else 'es') if len(H) > 1 else '', v=v, d=len(H) - v)
+    ans = sorted({x[0][:4] for x in H}, reverse=True)
+    sel = 'style="font:inherit;font-size:.85rem;padding:5px 8px;border-radius:9px;border:1px solid var(--line);background:var(--chip);color:inherit"'
+    opt = lambda lib, vals: f'<option data-v="">{e(lib)}</option>' + ''.join(f'<option data-v="{a}">{e(b)}</option>' for a, b in vals)  # noqa: E731
+    filtres = (f'<p style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'
+               f'<select data-fh="an" {sel} aria-label="{e(X["tous_an"])}">{opt(X["tous_an"], [(a, a) for a in ans])}</select>'
+               f'<select data-fh="su" {sel} aria-label="{e(X["tous_su"])}">{opt(X["tous_su"], [(s, TT_SURF[L][s]) for s in ("d", "t", "g", "c") if s in SU])}</select>'
+               f'<select data-fh="nv" {sel} aria-label="{e(X["tous_nv"])}">{opt(X["tous_nv"], [(n, NN[n]) for n in nivs])}</select></p>')
+    donnees = json.dumps([[x[0], x[1], x[2], x[3], x[4], x[5], x[7], x[8], (getattr(S, 'slug_k', None) or {}).get(x[6], '')] for x in H],
+                         ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+    cache = '' if len(H) > 15 else ' style="display:none"'
+    plus = f'<button type="button" class="fj-voir" id="fh-plus"{cache}>{e(X["plus"])}</button>'
+    return (f'<h2>{e(X["hist"])}</h2><div class="panel">{tab}{su}</div>'
+            f'<div class="panel">{filtres}<p style="margin:0 0 6px"><b id="fh-n">{e(nb)}</b></p>'
+            f'<ul class="fj-l" id="fh-l">{"".join(_li_hist(x, S, L, fem) for x in H[:15])}</ul>{plus}'
+            f'<p class="sub" style="margin:8px 0 0">{e(X["hist_note"].format(d=date_txt(R.debut, L) if R.debut else "—"))}</p>'
+            f'<script type="application/json" id="fh-d" data-n="{e(json.dumps(NN))}" data-p="{pre(L)}">{donnees}</script></div>')
+
+
+def page_joueur_tous(k, S, L):
+    """863 : la page d'un joueur actif sans match analysé par l'algo (Challenger, ITF…) : résultats seulement."""
+    import joueurs_tous as JT
+    R, X = TOUS[0], TT[L]
+    H, nom, sl = R.hist[k], R.noms[k], S.slug_k[k]
+    fem = k in R.femmes
+    an = str(getattr(S, 'jour', '') or H[0][0])[:4]
+    b = JT.bilan_saisons(H).get(an) or {'A': [0, 0], 'C': [0, 0], 'I': [0, 0], 'titres': 0}
+    v, d = sum(b[n][0] for n in 'ACI'), sum(b[n][1] for n in 'ACI')
+    d0 = (dt.date.fromisoformat(H[0][0]) - dt.timedelta(days=365)).isoformat()
+    nivs = [n for n in 'ACI' if any(x[1] == n and x[0] >= d0 for x in H)]
+    kp = [(f'{v}-{d}', X['saison'].format(an=an))]
+    su = JT.bilan_surfaces([x for x in H if x[0][:4] == an])
+    su = [(s, x) for s, x in su.items() if sum(x) >= 3]
+    if su:
+        s, x = max(su, key=lambda sx: (sx[1][0] / sum(sx[1]), sum(sx[1])))
+        kp.append((TT_SURF[L][s].capitalize(), X['sur'].format(s=f'{x[0]}-{x[1]}')))
+    ti = sum(1 for x in H if x[7] and x[3] == 'F')
+    kp.append((str(ti), X['titres'] if ti != 1 else X['titre1']) if ti else (str(len(H)), X['connus']))
+    kick = '🎾 ' + ' · '.join(_niv_noms(fem)[n] for n in nivs)
+    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{_kpis(kp)}</div>'
+             f'<p class="sub">{e(X["algo_aucun"])}</p>{bloc_historique(k, S, L)}{_faces_joueur(nom, S, L)}'
+             f'<div class="panel"><p>{e(X["cta_txt"])}</p><a class="cta" href="{"/" if L == "fr" else "/?lang=en"}">{e(X["cta"])} →</a>'
+             f'<p style="margin:10px 0 0"><a href="{pre(L)}/resultats-tennis">{e(X["res"])}</a></p></div>')
+    ld = {'@context': 'https://schema.org', '@type': 'Person', 'name': nom, 'url': f"{SITE}{pre(L)}/joueur/{sl}"}
+    return page(L, X['titre'].format(n=nom), X['desc'].format(n=nom, an=an, v=v, d=d), f'/joueur/{sl}', corps,
+                [ld, _fil(L, [(T[L]['joueurs'], '/joueurs'), (nom, f'/joueur/{sl}')])], og='profile', script=HIST_JS)
+
+
+def slugs_tous(S, aujourdhui):
+    """863 : clé du nom → adresse de sa page, pour les joueurs de l'algo (S.slugs_j) puis les joueurs actifs sans page.
+    S.nouveaux : les joueurs actifs qui reçoivent une page « résultats seulement »."""
+    R = TOUS[0]
+    S.slug_k = {PSA.cle(n): s for n, s in S.slugs_j.items()}
+    S.nouveaux = {}
+    if not R:
+        return
+    pris = set(S.slug_k.values())
+    for k in sorted(R.actifs(aujourdhui), key=lambda k: (-len(R.hist[k]), k)):
+        if k in S.slug_k or not slug(R.noms.get(k)):
+            continue
+        s, i = slug(R.noms[k]), 2
+        while s in pris:
+            s, i = f'{slug(R.noms[k])}-{i}', i + 1
+        pris.add(s)
+        S.nouveaux[k] = S.slug_k[k] = s
+
+
+RES_ORDRE = ('ATP', 'WTA', 'Challenger', 'WTA 125', 'ITF Men', 'ITF Women')
+LEGER = ' style="font-weight:400"'
+
+
+def page_resultats(S, L):
+    """863 : /resultats-tennis — les derniers jours connus, catégorie par catégorie, tournoi par tournoi (finales d'abord)."""
+    import joueurs_tous as JT
+    R, X = TOUS[0], TT[L]
+    jours = R.derniers_jours(JT.JOURS_RESULTATS, dt.date.fromisoformat(str(getattr(S, 'jour', '') or dt.date.today())[:10])) if R else []
+    sk = getattr(S, 'slug_k', None) or {}
+    lien = lambda k, n, st='': f'<a href="{pre(L)}/joueur/{sk[k]}"{st}>{e(n)}</a>' if k in sk else e(n)  # noqa: E731
+    corps = f'<h1>{e(X["r_h1"])}</h1><p class="sub">{e(X["r_sub"].format(n=len(jours)))}</p>'
+    if not jours:
+        corps += f'<div class="panel"><p>{e(X["r_vide"])}</p></div>'
+    for j in jours:
+        corps += f'<h2>{e(date_txt(j, L))}</h2>'
+        par = collections.defaultdict(lambda: collections.defaultdict(list))
+        for r in R.jours[j]:
+            par[r['cat']][(r['tn'], r['surf'])].append(r)
+        for c in RES_ORDRE:
+            if c not in par:
+                continue
+            itf = c.startswith('ITF')
+            blocs = ''
+            for (tn, su), rs in sorted(par[c].items(), key=lambda kv: kv[0][0]):
+                rs = sorted(rs, key=lambda r: (-JT.ORDRE_TOUR.get(r['tour'], 9) if r['tour'] else 0, r['gn']))
+                li = ''.join(f'<li>{"<small>" + e(TT_TOUR[L].get(r["tour"], r["tour"])) + "</small> " if r["tour"] else ""}'
+                             f'<b>{lien(r["gk"], r["gn"])}</b> {e(X["bat"])} {lien(r["pk"], r["pn"], LEGER)} {e(_sc(r["sc"], L))}</li>' for r in rs)
+                blocs += (f'<details{"" if itf else " open"}><summary>{e(tn)}{" · " + e(TT_SURF[L][su]) if su else ""} ({len(rs)})</summary>'
+                          f'<ul style="margin:6px 0 10px;padding-left:18px">{li}</ul></details>')
+            corps += f'<div class="panel"><p class="fj-t">{e(X["cats"][c])}</p>{blocs}</div>'
+    corps += (f'<p class="sub">{e(X["r_note"])}</p><div class="panel"><p>{e(X["cta_txt"])}</p>'
+              f'<a class="cta" href="{"/" if L == "fr" else "/?lang=en"}">{e(X["cta"])} →</a>{bouton_partage(L)}</div>')
+    return page(L, X['r_titre'], X['r_desc'], '/resultats-tennis', corps, None, og='website')
+
+
 # 862 (10/12/2026, Lucas : « TennisExplorer et Sofascore, deux personnes qui se plaignent ») — /alternative-tennisexplorer :
 # TennisExplorer annonce son passage sur Flashscore le 16/12/2026. Une page factuelle pour ceux qui cherchent un site de
 # stats : ce qu'on couvre ET ce qu'on ne couvre pas, sans dénigrer personne. Le bilan est calculé (tous les matchs jugés).
@@ -3171,6 +3372,8 @@ ALT = {
                    "Face-à-face : toutes les rencontres connues, avec la date, le tournoi et le score.",
                    "Surface : bilan et statistiques réelles sur dur, terre battue et gazon (aces, 1res balles, jeux de service gagnés, breaks).",
                    "Dans ce tournoi : ses résultats aux éditions précédentes du tournoi qu'il joue, avec le tour atteint.",
+                   "Une page pour chaque joueur actif, Challenger et ITF compris, avec tous ses matchs connus, filtrables par année, surface et niveau.",
+                   "Les résultats des derniers jours, ATP, Challenger et ITF, tournoi par tournoi.",
                    "Niveaux : son bilan sur 12 mois en ATP, Challenger et ITF, tableau principal et qualifs à part.",
                    "Le direct : score et statistiques pendant le match.",
                    "Des pages joueurs, tournois et face-à-face, en français et en anglais, sur téléphone d'abord."],
@@ -3186,6 +3389,11 @@ ALT = {
                    "les matchs. Avec Plus : l'analyse complète de chaque match.",
            'cta_txt': 'Les matchs du jour, avec la forme, les face-à-face et le % de chaque joueur.',
            'cta': 'Voir les matchs du jour',
+           'manque_t': 'Que te manque-t-il de TennisExplorer ?',
+           'manque': "Dis-nous ce que tu y utilisais et que tu ne trouves pas ici. Chaque réponse est lue.",
+           'manque_ph': 'Par exemple : les tableaux ITF complets, les classements…', 'envoyer': 'Envoyer',
+           'merci': "Merci, c'est bien reçu.", 'rate': "Pas envoyé : réessaie un peu plus tard.", 'trop': "Merci ! Tu as déjà beaucoup écrit aujourd'hui.",
+           'res': 'Les résultats des derniers jours',
            'faq': [("TennisExplorer ferme-t-il ?", "Le site annonce son passage sur Flashscore le 16 décembre 2026."),
                    ("Game Set Algo couvre-t-il l'ITF ?", "Oui pour les résultats et les bilans des joueurs (hommes et femmes). Pas de pronostic ITF."),
                    ("Est-ce gratuit ?", "Oui pour consulter les matchs, les joueurs et le bilan ; un compte gratuit donne le % de tous les matchs.")]},
@@ -3201,6 +3409,8 @@ ALT = {
                    "Head-to-head: every known meeting, with date, event and score.",
                    "Surface: record and real stats on hard, clay and grass (aces, 1st serves, service games won, breaks).",
                    "At this event: the player's results at previous editions of the event they are playing, with the round reached.",
+                   "A page for every active player, Challenger and ITF included, with every known match, filterable by year, surface and level.",
+                   "Results of the last days, ATP, Challenger and ITF, event by event.",
                    "Levels: 12-month record at ATP, Challenger and ITF level, main draw and qualifying apart.",
                    "Live: score and stats during the match.",
                    "Player, event and head-to-head pages, in English and French, built for phones first."],
@@ -3215,6 +3425,11 @@ ALT = {
                    "match. With Plus: the full analysis of every match.",
            'cta_txt': "Today's matches, with form, head-to-head and each player's %.",
            'cta': "See today's matches",
+           'manque_t': 'What do you miss from TennisExplorer?',
+           'manque': "Tell us what you used there and can't find here. Every answer is read.",
+           'manque_ph': 'For example: full ITF draws, rankings…', 'envoyer': 'Send',
+           'merci': 'Thanks, got it.', 'rate': 'Not sent: please try again a bit later.', 'trop': "Thanks! You've already written a lot today.",
+           'res': 'Results of the last days',
            'faq': [("Is TennisExplorer closing?", "The site announces its move to Flashscore on 16 December 2026."),
                    ("Does Game Set Algo cover ITF?", "Yes for results and player records (men and women). No ITF predictions."),
                    ("Is it free?", "Yes to browse matches, players and the track record; a free account shows the % of every match.")]},
@@ -3232,12 +3447,31 @@ def page_alternative(S, L):
              f'<div class="panel"><h2>{e(A["oui_t"])}</h2><ul style="list-style:none;padding-left:0">{li(A["oui"], "✅")}</ul></div>'
              f'<div class="panel"><h2>{e(A["non_t"])}</h2><ul style="list-style:none;padding-left:0">{li(A["non"], "➖")}</ul></div>'
              f'<div class="panel"><h2>{e(A["bilan_t"])}</h2><p>{e(bilan)}</p>'
-             f'<p><a href="{p}/accuracy">{e(A["calib"])}</a> · <a href="{p}/bilan-saison">{e(A["saison"])}</a></p></div>'
+             f'<p><a href="{p}/accuracy">{e(A["calib"])}</a> · <a href="{p}/bilan-saison">{e(A["saison"])}</a> · <a href="{p}/resultats-tennis">{e(A["res"])}</a></p></div>'
              f'<div class="panel"><h2>{e(A["prix_t"])}</h2><p>{e(A["prix"])}</p></div>'
+             f'<div class="panel"><h2>{e(A["manque_t"])}</h2><p>{e(A["manque"])}</p><form id="rt-f" data-m="{e(A["merci"])}" data-r="{e(A["rate"])}" data-t="{e(A["trop"])}">'
+             f'<textarea id="rt-t" name="t" rows="4" maxlength="600" required placeholder="{e(A["manque_ph"])}" aria-label="{e(A["manque_t"])}" '
+             f'style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:inherit"></textarea>'
+             f'<input id="rt-s" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">'
+             f'<p style="margin:8px 0 0"><button type="submit" class="cta" style="border:0;cursor:pointer">{e(A["envoyer"])}</button></p>'
+             f'<p id="rt-m" aria-live="polite" style="margin:8px 0 0"></p></form></div>'
              f'<div class="panel"><p>{e(A["cta_txt"])}</p><a class="cta" href="{acc}">{e(A["cta"])} →</a>{bouton_partage(L)}</div>')
     ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'inLanguage': L,
           'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': r}} for q, r in A['faq']]}
-    return page(L, A['titre'], A['desc'], '/alternative-tennisexplorer', corps, ld, og='website')
+    return page(L, A['titre'], A['desc'], '/alternative-tennisexplorer', corps, ld, og='website', script=RETOUR_JS)
+
+
+# 863 : la case « Que te manque-t-il ? » → POST /retour (workers/algo/retours.js), sur gamesetalgo.com seulement
+RETOUR_JS = ("(function(){var f=document.getElementById('rt-f');if(!f)return;f.addEventListener('submit',function(x){x.preventDefault();"
+             "var D=new FormData(f),t=String(D.get('t')||''),m=document.getElementById('rt-m'),b=f.querySelector('button');if(!t.trim())return;b.disabled=true;"
+             "fetch('/retour',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify({t:t,"
+             "l:document.documentElement.lang==='en'?'en':'fr',site:String(D.get('site')||'')})})"
+             ".then(function(r){return r.json().then(function(o){return[r.status,o]})})"
+             ".then(function(a){if(a[1]&&a[1].ok){m.textContent=f.getAttribute('data-m');f.reset()}else{m.textContent=f.getAttribute(a[0]===429?'data-t':'data-r');b.disabled=false}})"
+             ".catch(function(){m.textContent=f.getAttribute('data-r');b.disabled=false})})})();")
+
+
+SITEMAP_MAX = 49000
 
 
 def sitemap(entrees):
@@ -3280,12 +3514,14 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
     jour = maintenant[:10]
     S.images = images_matchs(S, dossier, jour)                 # 537
     S.jour = jour                                              # 540
+    slugs_tous(S, dt.date.fromisoformat(jour))                 # 863 : une page pour chaque joueur actif
     S.donnees = donnees or {}                                  # 642 : matchs du jour (copie publique)
     try:                                                       # 742 : actus (jamais bloquant)
         S.actus = AG.actus(grands_chelems_ouverts(jour), S.matchs, S.a_venir, ACTUS_DONNEES, p_annonce, pc, S.slugs_j, jour)
     except Exception as x:  # noqa: BLE001
         print(f'::warning::actus non calculées : {type(x).__name__}: {x}')
         S.actus = []
+    nouveaux_ = []                                             # 863 : adresses des pages « résultats seulement »
     entrees = [('/', jour), ('/methode.html', jour), ('/apropos.html', jour), ('/tennis-de-table', jour), ('/badminton', jour), ('/basket', jour)]   # 499 ; 520 : badminton ; 761 : basket
     for L in LANGUES:
         d = dossier if L == 'fr' else os.path.join(dossier, 'en')
@@ -3304,6 +3540,11 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
             _ecrire(d, f"joueur/{s}.html", page_joueur(n, S, L))
             if S.indexable(n):
                 entrees.append((f"{p}/joueur/{s}", str(S.par_joueur[n][0]['debut'])[:10]))
+        for k_, s in S.nouveaux.items():                    # 863 : joueurs actifs sans match analysé (résultats seulement)
+            _ecrire(d, f"joueur/{s}.html", page_joueur_tous(k_, S, L))
+            nouveaux_.append((f"{p}/joueur/{s}", TOUS[0].hist[k_][0][0]))
+        _ecrire(d, 'resultats-tennis.html', page_resultats(S, L))   # 863 : résultats des derniers jours, ITF compris
+        entrees.append((f"{p}/resultats-tennis", jour))
         for s, ed in S.editions.items():
             _ecrire(d, f"tournoi/{s}.html", page_tournoi(s, S, L))
             entrees.append((f"{p}/tournoi/{s}", str(ed['matchs'][0]['debut'])[:10]))
@@ -3340,6 +3581,10 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
         entrees.append((f"{p}/alternative-tennisexplorer", jour))
         entrees.append((f"{p}/top", jour))                   # 657 : les tops de la saison (algo/top.html)
         entrees.append((f"{p}/joueurs-algo", jour))          # 679 : les joueurs et l'algo (algo/algo_joueurs.html)
+    place = max(0, SITEMAP_MAX - len(entrees))                 # 863 : un plan du site garde moins de 50 000 adresses
+    if len(nouveaux_) > place:
+        print(f'::warning::plan du site plein : {len(nouveaux_) - place} pages joueurs « résultats seulement » hors plan')
+    entrees += nouveaux_[:place]
     _ecrire(dossier, 'sitemap.xml', sitemap(entrees))
     # 25/11/2026 (paquet 437, Lucas : « accéder à la fiche du joueur en cliquant dessus ») : nom → adresse de sa page,
     # pour que la fiche d'un match relie chaque joueur qui a une page (au moins MIN_MATCHS_JOUEUR matchs publiés).
@@ -3360,7 +3605,7 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
     R = redirections(anciens or {}, S)
     _ecrire(dossier, 'redirections.json', json.dumps(R, ensure_ascii=False, separators=(',', ':'), sort_keys=True))
     construire.dernier = {'redirections': len(R), 'a_venir': len(S.a_venir), 'matchs': len(S.matchs), 'joueurs': sum(1 for n in S.slugs_j if S.indexable(n)), 'tournois': len(S.editions),
-                          'semaines': len(S.semaines), 'faces': len(S.faces), 'adresses': len(entrees)}
+                          'semaines': len(S.semaines), 'faces': len(S.faces), 'adresses': len(entrees), 'joueurs_resultats': len(S.nouveaux)}
     return len(S.matchs), construire.dernier['joueurs']
 
 
@@ -3402,6 +3647,12 @@ def main(argv):
         ITF_J.update(lire_itf(racine))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
         print(f'::warning::résultats ITF non lus : {type(x).__name__}')
+    try:                                                     # 863 : tous les résultats (pages joueurs, résultats, historique)
+        import joueurs_tous as JT
+        TOUS[0] = JT.lire(racine, os.environ.get('SACKMANN_DIR', '/tmp/sackmann'))
+        print(f'Tous les résultats : {len(TOUS[0].hist)} joueurs, depuis {TOUS[0].debut}')
+    except Exception as x:  # noqa: BLE001 — jamais bloquant
+        print(f'::warning::résultats de tous les joueurs non lus : {type(x).__name__}: {x}')
     try:                                                     # 618 : toutes les rencontres (pages face-à-face)
         RENCONTRES.update(lire_rencontres(racine))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
@@ -3429,7 +3680,7 @@ def main(argv):
     x = construire.dernier
     print(f"Pages de référencement : {x['a_venir']} matchs à venir, {x['matchs']} matchs, {x['joueurs']} joueurs, {x['tournois']} tournois, "
           f"{x['semaines']} semaines, en français et en anglais ; {x['adresses']} adresses dans le plan du site ; "
-          f"{x['redirections']} anciennes adresses redirigées")
+          f"{x['redirections']} anciennes adresses redirigées ; {x.get('joueurs_resultats', 0)} pages joueurs « résultats seulement »")
     return 0
 
 
