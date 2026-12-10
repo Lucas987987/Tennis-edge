@@ -729,6 +729,26 @@ export async function videoDuMatin(env, maintenant = Date.now()) {
   return 'lancee';
 }
 
+// 10/12/2026 (paquet 842, Lucas : « on peut demander à Cloudflare de déclencher, car GitHub n'est pas fiable ») — LES
+// PASSAGES NBA DU SOIR lancés par le worker : à :05 et :35, de 22 h à 3 h UTC (23 h → 4 h 35 à Paris), le worker
+// lance basket_nba_collecte.yml (collecte, rapport des blessures, % recalculés) avec le jeton GH_TOKEN. Le % publié,
+// le dernier avant le début de chaque match, voit ainsi le dernier rapport paru. Hors saison (juillet → septembre) :
+// rien. Un refus de GitHub n'est pas rattrapé : le passage suivant est 30 minutes plus tard.
+export const NBA_SOIR_HEURES = [22, 23, 0, 1, 2, 3], NBA_SOIR_MINUTES = [5, 35];
+export async function nbaSoir(env, maintenant = Date.now()) {
+  const d = new Date(maintenant), mois = d.getUTCMonth() + 1;
+  if (mois >= 7 && mois <= 9) return 'hors_saison';
+  if (!NBA_SOIR_HEURES.includes(d.getUTCHours()) || !NBA_SOIR_MINUTES.includes(d.getUTCMinutes())) return 'hors_heure';
+  if (!env.GH_TOKEN) return 'sans_jeton';
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/basket_nba_collecte.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { mode: 'normal' } }),
+  });
+  return r.status === 204 ? 'lance' : 'refus_' + r.status;
+}
+
 // 4. SCORES EN DIRECT (06/11/2026, demande de Lucas) : GET /live → les matchs de simple en cours (TennisApi,
 //    /api/tennis/events/live), compactés : score par set, points du jeu, serveur. Une seule requête TennisApi par
 //    période de fraîcheur, quel que soit le nombre de visiteurs : réponse gardée en mémoire et au coffre R2 (le cache
@@ -1159,7 +1179,8 @@ export default {
       // 510 : le tennis de table toutes les 5 minutes (sa page n'est refaite qu'une fois par heure ; rien si rien de neuf)
       const mn_ = new Date((event && event.scheduledTime) || Date.now()).getUTCMinutes() % 5;
       const tt = mn_ === 2 ? notifsTT(env).catch(() => null) : mn_ === 4 ? notifsBad(env).catch(() => null) : null;   // 521 : badminton
-      return ctx.waitUntil(Promise.all([notifsDirect(env, () => directPourNotifs(env), Date.now(), (id) => statsPourNotifs(env, id)).catch(() => null), tt]));
+      return ctx.waitUntil(Promise.all([notifsDirect(env, () => directPourNotifs(env), Date.now(), (id) => statsPourNotifs(env, id)).catch(() => null), tt,
+        nbaSoir(env, (event && event.scheduledTime) || Date.now()).catch(() => null)]));   // 842 : passages NBA du soir
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
       .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), relancesVerif(env).catch(() => null), envoiAnnonces(env).catch(() => null), notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null)]));   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
