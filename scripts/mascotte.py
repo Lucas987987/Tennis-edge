@@ -181,11 +181,38 @@ def badge():
             '<rect width="400" height="400" fill="#fff" mask="url(#silh)"/>')
 
 
+# 841 (10/12/2026, Lucas : « un logo avec le basket […] double face, il bougerait sur le site ») : la même tête en
+# ballon de basket (orange, coutures noires, grain du cuir ; bandeau, yeux et sourire inchangés), et le logo DOUBLE
+# FACE des en-têtes : tennis → basket → tennis…, un demi-tour (écrasement horizontal) toutes les 5 secondes, en CSS
+# dans le SVG (aucun script). Mouvement réduit demandé par l'appareil : la face tennis, immobile.
+BALLE_TENNIS = ('<circle cx="200" cy="200" r="112" fill="#A6CC14"/>', '<path d="M90 142 Q200 104 310 142')
+BALLON_BASKET = ('<circle cx="200" cy="200" r="112" fill="#C8561A"/><g clip-path="url(#boule)"><circle cx="184" cy="182" r="110" fill="#F08A2C"/><path d="M86 240 A118 118 0 0 0 300 292 A112 112 0 0 1 86 240 Z" fill="#9C3F0E" opacity=".6"/><g fill="#B04A12" opacity=".45"><circle cx="150" cy="250" r="2.2"/><circle cx="166" cy="268" r="2.2"/><circle cx="182" cy="282" r="2.2"/><circle cx="262" cy="262" r="2.2"/><circle cx="278" cy="246" r="2.2"/><circle cx="246" cy="280" r="2.2"/><circle cx="130" cy="232" r="2.2"/><circle cx="292" cy="228" r="2.2"/><circle cx="210" cy="284" r="2.2"/><circle cx="230" cy="272" r="2.2"/><circle cx="118" cy="250" r="2.2"/><circle cx="300" cy="250" r="2.2"/></g><path d="M200 84 L200 316" fill="none" stroke="#0E0A24" stroke-width="7" stroke-linecap="round"/><path d="M92 266 Q200 296 308 266" fill="none" stroke="#0E0A24" stroke-width="7" stroke-linecap="round"/><path d="M96 104 C150 150 150 252 98 296" fill="none" stroke="#0E0A24" stroke-width="7" stroke-linecap="round"/><path d="M304 104 C250 150 250 252 302 296" fill="none" stroke="#0E0A24" stroke-width="7" stroke-linecap="round"/><path d="M84 160 Q200 128 316 160 L316 214 Q200 192 84 214 Z" fill="#6B2A06" opacity=".5"/><path d="M300 150 A112 112 0 0 1 296 252" fill="none" stroke="#2EE6FF" stroke-width="5" stroke-linecap="round" opacity=".85"/><path d="M124 120 Q146 100 176 96 Q150 112 136 132 Z" fill="#FFFFFF" opacity=".75"/></g>')
+STYLE_DUO = ('<style>.t,.b{transform-origin:200px 200px}.t{animation:ft 10s infinite}'
+             '.b{animation:fb 10s infinite;transform:scaleX(0)}'
+             '@keyframes ft{0%,40%{transform:scaleX(1);animation-timing-function:ease-in}'
+             '46%,94%{transform:scaleX(0);animation-timing-function:ease-out}100%{transform:scaleX(1)}}'
+             '@keyframes fb{0%,46%{transform:scaleX(0);animation-timing-function:ease-out}'
+             '52%,88%{transform:scaleX(1);animation-timing-function:ease-in}94%,100%{transform:scaleX(0)}}'
+             '@media (prefers-reduced-motion:reduce){.t,.b{animation:none}.b{transform:scaleX(0)}}</style>')
+
+
+def tete_basket(s=1.0):
+    """La tête seule, en ballon de basket."""
+    c = tete_seule(s)
+    i, j = c.index(BALLE_TENNIS[0]), c.index(BALLE_TENNIS[1])
+    return c[:i] + BALLON_BASKET + c[j:]
+
+
+def logo_duo():
+    return STYLE_DUO + f'<g class="t">{tete_seule(.92)}</g><g class="b">{tete_basket(.92)}</g>'
+
+
 # Noms servis par le site (/mascotte/<nom>.svg) : hero = l'emblème sans texte, logo = la tête seule (petites tailles),
 # marque = le logo complet avec « ALGO ».
 POSES = {'hero': embleme, 'logo': lambda: tete_seule(.92), 'marque': logo, 'smash': smash, 'victoire': victoire,
          'analyse': analyse, 'revanche': revanche, 'pingpong': pingpong, 'badminton': badminton,
-         'icone': icone, 'masquable': masquable, 'carre': carre, 'badge': badge}
+         'icone': icone, 'masquable': masquable, 'carre': carre, 'badge': badge,
+         'logo-basket': lambda: tete_basket(.92), 'logo-duo': logo_duo}
 
 
 def svg(nom):
