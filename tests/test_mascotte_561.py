@@ -44,7 +44,7 @@ def test_icones_de_l_appli():
         assert h[:8] == b'\x89PNG\r\n\x1a\n' and h[12:16] == b'IHDR', f
         assert struct.unpack('>II', h[16:24]) == (t, t), f
     assert 'icone-maskable-512.png' in lire('algo', 'manifest.webmanifest')
-    assert "const CACHE = 'gsa-v4';" in lire('algo', 'sw.js')   # 571       # les anciennes icônes quittent le cache des appareils
+    assert "const CACHE = 'gsa-v5';" in lire('algo', 'sw.js')   # 571 ; 860 : v5       # les anciennes icônes quittent le cache des appareils
 
 
 def test_publication_et_route():
@@ -117,9 +117,9 @@ def test_logo_et_notifications_571():
         h = x.read(26)
     assert struct.unpack('>II', h[16:24]) == (96, 96) and h[25] == 6           # PNG 96 × 96 avec transparence (RGBA)
     sw = lire('algo', 'sw.js')
-    assert "icon: 'icone-192.png?v=571', badge: 'badge-96.png?v=571'" in sw
+    assert "icon: 'icone-192.png?v=860', badge: 'badge-96.png?v=571'" in sw   # 860 : nouvelle icône
     m = lire('algo', 'manifest.webmanifest')
-    assert m.count('?v=571') == 3
+    assert m.count('?v=860') == 3   # 860
     for f in ('index.html', 'arena.html', 'jeux.html', 'plus-ou-moins.html', 'algo-smash.html', 'recherche.html', 'tennis-de-table.html', 'badminton.html'):
         assert 'src="/mascotte/logo-duo.svg"' in lire('algo', f), f             # 841 : logo double face tennis / basket
     for f in (('scripts', 'pages_seo.py'), ('tennis_de_table', 'pages_tt.py'), ('badminton', 'pages_badminton.py')):
