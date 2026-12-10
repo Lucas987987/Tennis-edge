@@ -596,7 +596,7 @@ def un_circuit(racine, circuit, conf, texte, cache, maintenant, budget, p_elo=No
         if i in byes:
             continue
         joueurs.append({'n': noms[i], 't': tetes[i], 'p': [round(100 * P[i][r], 1) for r in range(1, R + 1)],
-                        'e': _elimine(i, gag)})
+                        'e': _elimine(i, gag), 'i': i})   # 855 : la place dans le tableau (vidéo du tableau simulé)
     joueurs.sort(key=lambda x: tuple(-v for v in x['p'][::-1][:4]) + (x['n'],))
     return {'statut': 'pret' if manquantes == 0 else 'partiel', 'tour': tours[tour] if tour < R else 'termine',
             'tours': atteint, 'taille': taille,
