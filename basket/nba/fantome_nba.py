@@ -97,7 +97,7 @@ def preparer_a_venir(brut_a_venir, maintenant, deja_joues=()):
         r = {'id': mid, 'saison': saison, 'date': iso(t), 'jour': ny.date().isoformat(),
              'heure_ny': ny.hour * 60 + ny.minute, 'type': typ, 'dom': m['dom'], 'ext': m['ext'], 'bulle': False}
         if m.get('neutre') is True:
-            r['neutre'] = True                                 # noté ; le modèle le traite comme le rejeu (à domicile)
+            r['neutre'] = True                                 # 840 : aucun avantage du terrain (modele_nba.terrain_neutre)
         vus.add(mid)
         out.append(r)
     out.sort(key=lambda r: (r['date'], r['id']))
