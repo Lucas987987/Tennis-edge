@@ -71,5 +71,7 @@ class TestBasketPostX830(unittest.TestCase):
         self.assertGreaterEqual(BLOC.count('pxLong(t) <= 280'), 1)
 
     def test_noms_eurocup(self):
-        self.assertIn("[/JL BOURG/, 'Bourg-en-Bresse']", BLOC)
-        self.assertIn(".replace(/-(En|De|La|Le|Sur|Sous|Lès|Les)-/g, x => x.toLowerCase())", BLOC)
+        # 849 : la table des noms usuels est commune au site et aux posts (NOMS_USUELS, en tête de la page)
+        self.assertIn("const pxNom = e => nq(e && e.nom);", BLOC)
+        self.assertIn("[/JL BOURG/, 'Bourg-en-Bresse']", PAGE)
+        self.assertIn(".replace(/-(En|De|La|Le|Sur|Sous|Lès|Les)-/g, x => x.toLowerCase())", PAGE)

@@ -104,6 +104,7 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .tuto-cadre{position:relative;width:min(100%,360px);aspect-ratio:9/16;margin:2px auto 14px;border-radius:14px;overflow:hidden;background:#000}.tuto-cadre iframe{position:absolute;inset:0;width:100%;height:100%;border:0}   /* 781 */
 .j.inc{opacity:.55}.j.inc small{color:var(--p2)}
 .offert{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--ball);color:#fff;margin-left:6px}
+.nom-off{display:block;color:var(--dim);font-size:.78rem;margin-top:2px}
 .bandeau-compte{display:block;margin:8px 0;padding:10px 14px;border-radius:14px;border:2px solid var(--ok);color:var(--ink);text-decoration:none;font-size:.92rem;background:var(--panel)}
 .aide-eval{margin:4px 0 8px;font-size:.88rem;color:var(--dim)}.aide-eval summary{cursor:pointer;color:var(--ink);font-weight:700}.aide-eval p{margin:6px 0 0}
 .t tr.q1 td:first-child{box-shadow:inset 4px 0 0 var(--ok)}.t tr.q2 td:first-child{box-shadow:inset 4px 0 0 #E0A526}.t tr.qfin td{border-bottom:2px dashed var(--line2)}.qp{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 2px;vertical-align:-1px}.qp.q1{background:var(--ok)}.qp.q2{background:#E0A526}
@@ -238,6 +239,27 @@ const fin = h => { if (!EN) return h; h = h.replace(/(\d) %/g, '$1%'); return LA
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const titre = s => String(s || '').toLowerCase().replace(/(^|[\s\-'’.])\S/g, c => c.toUpperCase());
 const nomJ = n => { const p = String(n || '').split(','); return p.length > 1 ? titre(p[1].trim()) + ' ' + titre(p[0].trim()) : titre(p[0]); };
+// 849 : le nom usuel d'une équipe, comme Sofascore (« Fenerbahçe », pas « Fenerbahce Tarfin Istanbul ») — partout sur le site et dans les posts.
+// Même table que basket/pages_basket.py (NOMS_USUELS) : un test vérifie que les deux donnent le même nom. Le nom officiel complet reste en petit sur la page du club.
+const NOMS_USUELS = [[/^ANADOLU EFES/, 'Anadolu Efes'], [/OLIMPIA MILAN/, 'Olimpia Milan'], [/^BESIKTAS/, 'Besiktas'], [/^CRVENA ZVEZDA/, 'Crvena Zvezda'],
+  [/^DUBAI/, 'Dubai'], [/^FC BAYERN/, 'Bayern Munich'], [/^FENERBAHCE/, 'Fenerbahçe'], [/^HAPOEL .*TEL AVIV/, 'Hapoel Tel Aviv'], [/BASKONIA/, 'Baskonia'],
+  [/ASVEL/, 'ASVEL'], [/^MACCABI .*TEL AVIV/, 'Maccabi Tel Aviv'], [/^OLYMPIACOS/, 'Olympiacos'], [/^PANATHINAIKOS/, 'Panathinaikos'], [/^PARTIZAN/, 'Partizan Belgrade'],
+  [/^VIRTUS .*BOLOGNA/, 'Virtus Bologne'], [/^FC BARCELONA/, 'Barcelone'], [/^REAL MADRID/, 'Real Madrid'], [/^VALENCIA BASKET/, 'Valence'], [/^ZALGIRIS/, 'Žalgiris'],
+  [/^PARIS BASKETBALL/, 'Paris Basketball'], [/^AS MONACO/, 'Monaco'],
+  [/JL BOURG/, 'Bourg-en-Bresse'], [/^LIETKABELIS/, 'Lietkabelis'], [/^TOFAS/, 'Tofas Bursa'], [/^TURK TELEKOM/, 'Türk Telekom'], [/^U-BT CLUJ/, 'Cluj'],
+  [/^PROMETEY/, 'Prometey'], [/^HAPOEL .*JERUSALEM/, 'Hapoel Jérusalem'], [/^CEDEVITA/, 'Cedevita Olimpija'], [/REYER/, 'Venise'],
+  [/^DOLOMITI ENERGIA/, 'Trento'], [/^ALBA BERLIN/, 'Alba Berlin'], [/^RATIOPHARM ULM/, 'Ulm'], [/^BUDUCNOST/, 'Buducnost'], [/^SLASK/, 'Slask Wroclaw'],
+  [/^ARIS /, 'Aris'], [/^BAHCESEHIR/, 'Bahçeşehir'], [/BURGOS$/, 'Burgos'], [/^BOSNA /, 'Bosna Sarajevo'], [/^SKYLINERS/, 'Francfort'], [/^NEPTUNAS/, 'Neptunas'],
+  [/^LE MANS/, 'Le Mans'], [/MANRESA$/, 'Manresa'], [/^NAPOLI/, 'Naples'], [/CHEMNITZ$/, 'Chemnitz'], [/^PAOK/, 'PAOK'], [/^RIGA ZELLI/, 'Riga'],
+  [/^ROSTOCK/, 'Rostock'], [/^SIAULIAI/, 'Siauliai'], [/TENERIFE$/, 'Tenerife'], [/TORTONA$/, 'Tortona'], [/^LONDON LIONS/, 'London Lions'],
+  [/^BALKAN/, 'Balkan Botevgrad'], [/^ROMA BASKETBALL/, 'Rome'], [/^MAXIMA ROMA/, 'Rome']];
+// sinon : le nom tel quel s'il est déjà en minuscules (NBA : « LA Clippers »), ou en capitales → sigles gardés (FC, BC…) et « Bourg-en-Bresse »
+const nq = n => { const s = String(n || ''), u = s.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, ''), r = NOMS_USUELS.find(([x]) => x.test(u));
+  if (r) return r[1];
+  if (/[a-zà-ÿ]/.test(s)) return s;
+  return titre(s).replace(/\b(Fc|Bc|Kk|Cb|Bk|Jl|Sig|Ucam|Csm|Bcm|Psg|Ldlc|Cska|Ubt|U-Bt|Aek|Bh|Sc|Mks|Jda|Ax|Unics|Ea7)\b/g, x => x.toUpperCase())
+    .replace(/-(En|De|La|Le|Sur|Sous|Lès|Les)-/g, x => x.toLowerCase()); };
+const nqOff = n => { const o = String(n || ''); return /[a-z]/.test(o) ? o : titre(o).replace(/\b(Fc|Bc|Kk|Cb|Bk|Jl|Sig|Ldlc|Cska|U-Bt|Aek|Bh|Ea7)\b/g, x => x.toUpperCase()).replace(/-(En|De|La|Le|Sur)-/g, x => x.toLowerCase()); };
 const dec = (x, n = 1) => x == null || isNaN(x) ? '—' : Number(x).toLocaleString(LOC, {minimumFractionDigits: n, maximumFractionDigits: n});
 const jourP = d => new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Paris'}).format(d);
 const jourTxt = s => new Date(s + 'T12:00:00Z').toLocaleDateString(LOC, {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'});
@@ -381,7 +403,7 @@ function ligneHistorique(m, d) {
   if (!av) return '';
   const L = H.find(x => av >= x[0] && av <= x[1]);
   if (!L || L[2] < 30) return '';
-  const qui = esc(titre((a > b ? m.dom : m.ext).nom)), pc = Math.round(100 * L[3] / L[2]), tr = L[1] > 99 ? tx(`${L[0]} points ou plus`, `${L[0]} points or more`) : tx(`${L[0]} à ${L[1]} points`, `${L[0]} to ${L[1]} points`);
+  const qui = esc(nq((a > b ? m.dom : m.ext).nom)), pc = Math.round(100 * L[3] / L[2]), tr = L[1] > 99 ? tx(`${L[0]} points ou plus`, `${L[0]} points or more`) : tx(`${L[0]} à ${L[1]} points`, `${L[0]} to ${L[1]} points`);
   const gen = tx(`À la fin du ${qn === 1 ? '1er' : qn + 'e'} quart-temps, ${qui} menait de ${av} : en ${COMP[m.comp]} depuis ${m.comp === 'N' ? 2015 : 2008}, les équipes qui menaient de ${tr} à ce moment ont gagné ${pc}\u00a0% de leurs matchs (${L[3]} sur ${L[2]}).`,
     `At the end of the ${ordEn(qn)} quarter, ${qui} led by ${av}: in the ${COMP[m.comp]} since ${m.comp === 'N' ? 2015 : 2008}, teams leading by ${tr} at that point won ${pc}% of their matches (${L[3]} of ${L[2]}).`);
   return gen + lignesClubsQt(m, qn, a > b ? 'dom' : 'ext');   // 835
@@ -433,8 +455,8 @@ function blocNBA(m, d) {
   const liste = (c, cle) => ((m[cle] || {})[c] || []).map(x => `${esc(nomJ(x[1]))}${x[3] ? ` <small>(${esc(String(x[3]).replace(/(\w)- (\w)/g, '$1-$2'))})</small>` : ''}`).join(', ');
   for (const c of ['dom', 'ext']) {
     const a = liste(c, 'absents'), q = liste(c, 'incertains');
-    if (a) L.push(`<b>${esc(titre(m[c].nom))}</b> · ${tx('absents annoncés', 'ruled out')} : ${a}`);
-    if (q) L.push(`<b>${esc(titre(m[c].nom))}</b> · ${tx('incertains', 'questionable')} : ${q}`);
+    if (a) L.push(`<b>${esc(nq(m[c].nom))}</b> · ${tx('absents annoncés', 'ruled out')} : ${a}`);
+    if (q) L.push(`<b>${esc(nq(m[c].nom))}</b> · ${tx('incertains', 'questionable')} : ${q}`);
   }
   if (m.statut !== 'termine' && !m.avec_absences) L.push(tx("Le rapport officiel des blessures n'est pas encore paru (vers 23 h 30, heure de Paris) : le % sera recalculé avec les absents.",
     "The official injury report isn't out yet (around 5:30 pm New York time): the % will be recalculated with the absences."));
@@ -445,14 +467,14 @@ function blocNBA(m, d) {
 // s = saison, t = toutes les saisons connues), remontee / perdu ([points à la fin d'un quart-temps, date, adversaire]), serie (+ victoires,
 // − défaites de suite) ; matchs[].ff : les deux clubs face à face, toutes saisons. Descriptif : le % ne change pas.
 const EQ = (comp, code) => (D.equipes || {})[comp + ':' + code] || null;
-const nomClub = (comp, code) => { const e = EQ(comp, code); return e ? titre(e.nom) : code; };
+const nomClub = (comp, code) => { const e = EQ(comp, code); return e ? nq(e.nom) : code; };
 const signe1 = x => (x > 0 ? '+' : x < 0 ? '−' : '') + dec(Math.abs(x));
 const ordQ = i => tx(i === 0 ? '1er' : (i + 1) + 'e', ordEn(i + 1));
 function phraseSerie(m, c) {
   const e = EQ(m.comp, m[c].code), n = e && e.serie;
   if (!n || Math.abs(n) < 3) return '';
-  return n > 0 ? tx(`🔥 ${esc(titre(m[c].nom))} : ${n} victoires de suite.`, `🔥 ${esc(titre(m[c].nom))}: ${n} wins in a row.`)
-    : tx(`❄️ ${esc(titre(m[c].nom))} : ${-n} défaites de suite.`, `❄️ ${esc(titre(m[c].nom))}: ${-n} losses in a row.`);
+  return n > 0 ? tx(`🔥 ${esc(nq(m[c].nom))} : ${n} victoires de suite.`, `🔥 ${esc(nq(m[c].nom))}: ${n} wins in a row.`)
+    : tx(`❄️ ${esc(nq(m[c].nom))} : ${-n} défaites de suite.`, `❄️ ${esc(nq(m[c].nom))}: ${-n} losses in a row.`);
 }
 function phraseQuartsForts(m) {   // le quart-temps où chaque club est le meilleur, cette saison
   const f = c => { const e = EQ(m.comp, m[c].code); if (!e || !e.qm || (e.qm_n || 0) < 3) return null; const i = e.qm.indexOf(Math.max(...e.qm)); return [i, e.qm[i]]; };
@@ -468,7 +490,7 @@ function phraseSerres(m) {
 }
 function carteFaceAFace(m) {
   const f = m.ff; if (!f || !f.n) return '';
-  const A = esc(titre(m.dom.nom)), B = esc(titre(m.ext.nom));
+  const A = esc(nq(m.dom.nom)), B = esc(nq(m.ext.nom));
   const der = (f.der || []).map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td style="text-align:left">${g[1] ? A + ' – ' + B : B + ' – ' + A}</td><td><b>${g[1] ? g[2] + '–' + g[3] : g[3] + '–' + g[2]}</b></td></tr>`).join('');
   return `<div class="carte"><b>${tx('🤝 Face à face', '🤝 Head to head')}</b>
     <p class="sub" style="margin:4px 0 6px">${tx(`En ${COMP[m.comp]} depuis ${QT_DEPUIS} : ${f.n} match${f.n > 1 ? 's' : ''} · ${A} ${f.v} victoire${f.v > 1 ? 's' : ''}, ${B} ${f.n - f.v} · écart moyen ${signe1(f.ecart)} pour ${A}`,
@@ -491,8 +513,8 @@ function bonASavoir(m, d) {
   // repères descriptifs (étude 784) : statut des clubs, devenir des matchs selon l'écart attendu, gros écart en direct
   const R = REP(m.comp), L = [], st = R.statut || {};
   const nomSt = s => ({ gros: tx('gros club', 'big club'), moyen: tx('club moyen', 'mid-sized club'), petit: tx('petit club', 'small club') })[s];
-  if (st[m.dom.code] && st[m.ext.code]) L.push(tx(`${esc(titre(m.dom.nom))} : ${nomSt(st[m.dom.code])} · ${esc(titre(m.ext.nom))} : ${nomSt(st[m.ext.code])} (bilan en ${COMP[m.comp]} sur les 5 saisons précédentes).`,
-    `${esc(titre(m.dom.nom))}: ${nomSt(st[m.dom.code])} · ${esc(titre(m.ext.nom))}: ${nomSt(st[m.ext.code])} (record in the ${COMP[m.comp]} over the previous 5 seasons).`));
+  if (st[m.dom.code] && st[m.ext.code]) L.push(tx(`${esc(nq(m.dom.nom))} : ${nomSt(st[m.dom.code])} · ${esc(nq(m.ext.nom))} : ${nomSt(st[m.ext.code])} (bilan en ${COMP[m.comp]} sur les 5 saisons précédentes).`,
+    `${esc(nq(m.dom.nom))}: ${nomSt(st[m.dom.code])} · ${esc(nq(m.ext.nom))}: ${nomSt(st[m.ext.code])} (record in the ${COMP[m.comp]} over the previous 5 seasons).`));
   const e = m.score_dom != null ? Math.abs(m.score_dom - m.score_ext) : null, X = R.ecart || {};
   if (e != null && e < 3 && X.serre_moins_de_3) L.push(tx(`Match annoncé serré (moins de 3 points d'écart attendus) : ${X.serre_moins_de_3[1]} % de ces matchs se sont joués à 5 points ou moins, ${dec(X.serre_moins_de_3[3])} % sont allés en prolongation.`,
     `Match expected to be close (under 3 points): ${X.serre_moins_de_3[1]}% of these matches ended within 5 points, ${dec(X.serre_moins_de_3[3])}% went to overtime.`));
@@ -504,10 +526,10 @@ function bonASavoir(m, d) {
     if (en[0] === 'ko' || en[1] === 'ko') L.push(tx(`Match à élimination : dans ces matchs, le cinq de départ joue en moyenne environ ${dec(Math.abs(EJ.ko), 0)} minutes de plus au total que d'habitude.`,
       `Knockout match: in these matches, the starting five plays about ${dec(Math.abs(EJ.ko), 0)} more minutes in total than usual on average.`));
     ['dom', 'ext'].forEach((c, i) => { const v = en[i];
-      if (v === 'qualifie') L.push(tx(`${esc(titre(m[c].nom))} est déjà assuré de sa place pour la suite : dans ce cas, le cinq de départ joue en moyenne environ ${dec(Math.abs(EJ.qualifie), 0)} minutes de moins au total (rotation élargie).`,
-        `${esc(titre(m[c].nom))} has already secured its place: in that case, the starting five plays about ${dec(Math.abs(EJ.qualifie), 0)} fewer minutes in total on average (wider rotation).`));
-      if (v === 'elimine') L.push(tx(`${esc(titre(m[c].nom))} est déjà éliminé : dans ce cas, le cinq de départ joue en moyenne environ ${dec(Math.abs(EJ.elimine), 0)} minutes de moins au total.`,
-        `${esc(titre(m[c].nom))} is already eliminated: in that case, the starting five plays about ${dec(Math.abs(EJ.elimine), 0)} fewer minutes in total on average.`)); });
+      if (v === 'qualifie') L.push(tx(`${esc(nq(m[c].nom))} est déjà assuré de sa place pour la suite : dans ce cas, le cinq de départ joue en moyenne environ ${dec(Math.abs(EJ.qualifie), 0)} minutes de moins au total (rotation élargie).`,
+        `${esc(nq(m[c].nom))} has already secured its place: in that case, the starting five plays about ${dec(Math.abs(EJ.qualifie), 0)} fewer minutes in total on average (wider rotation).`));
+      if (v === 'elimine') L.push(tx(`${esc(nq(m[c].nom))} est déjà éliminé : dans ce cas, le cinq de départ joue en moyenne environ ${dec(Math.abs(EJ.elimine), 0)} minutes de moins au total.`,
+        `${esc(nq(m[c].nom))} is already eliminated: in that case, the starting five plays about ${dec(Math.abs(EJ.elimine), 0)} fewer minutes in total on average.`)); });
   }
   const G = R.gros_ecart;
   if (d && G && Math.abs(d.a - d.b) >= 18 && qDirect(d) >= 3) L.push(tx(`Gros écart en cours : quand un match finit à 21 points ou plus, les joueurs clés jouent environ ${Math.round(100 * (1 - G.vainqueur[0]))} à ${Math.round(100 * (1 - G.perdant[0]))} % de minutes en moins que prévu et le banc environ ${Math.round(100 * (G.vainqueur[1] - 1))} % de plus.`,
@@ -520,10 +542,10 @@ function carteDirectEquipes(m, d) {
   const lignes = [[tx('Tirs à 2', '2-pointers'), 1, 2], [tx('Tirs à 3', '3-pointers'), 3, 4], [tx('Lancers francs', 'Free throws'), 5, 6], [tx('Rebonds', 'Rebounds'), 9], [tx('Passes', 'Assists'), 10],
     [tx('Interceptions', 'Steals'), 11], [tx('Pertes de balle', 'Turnovers'), 12], [tx('Contres', 'Blocks'), 13], [tx('Fautes', 'Fouls'), 14]];
   const cell = (V, i, j) => j == null ? `<b>${V[i]}</b>` : `<b>${V[i]}/${V[j]}</b><small> ${pc(V[i], V[j]) == null ? '' : pc(V[i], V[j]) + ' %'}</small>`;
-  return `<div class="carte"><b>${finDirect(d) ? tx('📊 Les stats du match', '📊 Match stats') : tx('📊 Le match en direct', '📊 The match live')}</b><div class="defile"><table class="t dl"><tr><th></th><th class="a">${esc(titre(m.dom.nom))}</th><th class="b">${esc(titre(m.ext.nom))}</th></tr>${lignes.map(([n, i, j]) => `<tr><td>${n}</td><td>${cell(A, i, j)}</td><td>${cell(B, i, j)}</td></tr>`).join('')}</table></div></div>`;
+  return `<div class="carte"><b>${finDirect(d) ? tx('📊 Les stats du match', '📊 Match stats') : tx('📊 Le match en direct', '📊 The match live')}</b><div class="defile"><table class="t dl"><tr><th></th><th class="a">${esc(nq(m.dom.nom))}</th><th class="b">${esc(nq(m.ext.nom))}</th></tr>${lignes.map(([n, i, j]) => `<tr><td>${n}</td><td>${cell(A, i, j)}</td><td>${cell(B, i, j)}</td></tr>`).join('')}</table></div></div>`;
 }
 const pidDe = id => String(id).split(':').pop();
-const court = n => { const w = titre(n).split(' ').filter(x => x.length > 3 && !/^(fc|bc|kk|ea7|ldlc|cska)$/i.test(x)); return (w[0] || titre(n)).slice(0, 14); };
+const court = n => { const u = nq(n); if (u.length <= 14) return u; const w = u.split(' ').filter(x => x.length > 3); return (w[0] || u).slice(0, 14); };   // 849 : le nom usuel
 // 798 (Lucas : « résultat à venir alors que le match est fini ; score incohérent 157-131 ») : la feuille officielle dit
 // quand le match est fini (Live faux, score non nul) ; on garde alors le score final et les stats du match, comme un
 // match terminé, sans attendre la mise à jour des données (4 fois par jour).
@@ -570,7 +592,7 @@ function carteMatch(m) {
   let pied = '';
   if (p != null) {
     if (fini) { const juste = (p >= 50) === (m.pd > m.pe);
-      pied = `<span>${tx(`L'algo : ${esc(titre(p >= 50 ? m.dom.nom : m.ext.nom))} à ${100 - Math.round(Math.min(p, 100 - p))} %`, `The algo: ${esc(titre(p >= 50 ? m.dom.nom : m.ext.nom))} at ${dec(Math.max(p, 100 - p), 0)}%`)}</span><span class="${juste ? 'ok' : 'ko'}">${juste ? tx('✓ vu juste', '✓ right') : tx('✗ raté', '✗ missed')}</span>`; }
+      pied = `<span>${tx(`L'algo : ${esc(nq(p >= 50 ? m.dom.nom : m.ext.nom))} à ${100 - Math.round(Math.min(p, 100 - p))} %`, `The algo: ${esc(nq(p >= 50 ? m.dom.nom : m.ext.nom))} at ${dec(Math.max(p, 100 - p), 0)}%`)}</span><span class="${juste ? 'ok' : 'ko'}">${juste ? tx('✓ vu juste', '✓ right') : tx('✗ raté', '✗ missed')}</span>`; }
     else pied = `<span>${tx('Score attendu', 'Expected score')} ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</span>${st === 'avenir' ? '' : `<span>${tx('Voir les joueurs ›', 'See the players ›')}</span>`}`;
   }
   if (m.verrou && !fini) pied = p != null ? `<span>${tx('🔒 Score attendu et joueurs : Plus', '🔒 Expected score and players: Plus')}</span>`
@@ -578,8 +600,8 @@ function carteMatch(m) {
   const demande = (st === 'avenir' || st === 'live') && p != null && !m.verrou;   // 805 : aussi en direct (Demande en direct)   // 760 : 💬 sur chaque match à venir → Demande à l'algo pour ce match
   return `<div class="mw"><button type="button" class="carte m" data-match="${esc(m.id)}">
     <div class="t"><span><span class="comp ${m.comp}">${COMP[m.comp]}</span>${m.en_rodage && p != null ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}${m.offert && !fini ? `<span class="offert">${tx('🎁 Offert', '🎁 Free')}</span>` : ''}</span><span>${haut}</span></div>
-    <div class="eqs"><span class="n a">${esc(titre(m.dom.nom))}</span><span class="v ${vd[0]}">${droite('dom')}</span>
-      <span class="n b">${esc(titre(m.ext.nom))}</span><span class="v ${vd[1]}">${droite('ext')}</span></div>
+    <div class="eqs"><span class="n a">${esc(nq(m.dom.nom))}</span><span class="v ${vd[0]}">${droite('dom')}</span>
+      <span class="n b">${esc(nq(m.ext.nom))}</span><span class="v ${vd[1]}">${droite('ext')}</span></div>
     ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div>` : ''}
     <div class="pied">${pied}</div></button>${demande ? `<button type="button" class="ask" data-dmgo="${esc(m.id)}" aria-label="${tx("Demander à l'algo pour ce match", 'Ask the algo about this match')}">${tx('💬 Demander', '💬 Ask')}</button>` : ''}</div>`;
 }
@@ -624,13 +646,13 @@ function vueMatch() {
   const st = etat(m), fini = st === 'fini', p = fini && m.p_publie != null ? m.p_publie : m.p_dom;
   if (m.verrou && !fini) return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>
     <div class="carte tete-m"><div class="t" style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--dim)"><span><span class="comp ${m.comp}">${COMP[m.comp]}</span>${m.en_rodage && p != null ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</span><span>${esc(jourTxt(jourP(new Date(m.debut))))} · ${heureLoc(m)}</span></div>
-    <div class="eqs2"><span class="nm a">${esc(titre(m.dom.nom))}</span><span class="gros">${p == null ? '🔒' : dec(p, 0) + '%'}</span><span class="nm b">${esc(titre(m.ext.nom))}</span></div>
+    <div class="eqs2"><span class="nm a">${esc(nq(m.dom.nom))}</span><span class="gros">${p == null ? '🔒' : dec(p, 0) + '%'}</span><span class="nm b">${esc(nq(m.ext.nom))}</span></div>
     ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${100 - Math.round(p)} %</span></div><div class="cjl"><span>${CJ} ${cj(p)}</span><span>${CJ} ${cj(100 - p)}</span></div>` : ''}</div>${p != null ? blocPlus() : blocCompte()}`;   // 846 : compte gratuit → le %
   const dir = st === 'live' ? DIRECT[m.id] : null, sf = dir ? scoreFin(m, dir) : null;   // 786
   const dirF = m.fin_direct ? DIRECT[m.id] : null;   // 798 : match fini d'après la feuille officielle
   const centre = fini ? `<span class="gros">${m.pd}–${m.pe}</span>` : dir ? `<span class="gros">${dir.a}–${dir.b}<small style="display:block;font-size:.8rem;color:var(--p2)">● ${txtDirect(dir)}</small></span>` : `<span class="gros">${p == null ? '' : dec(p, 0) + '%'}</span>`;
   const tete = `<div class="carte tete-m"><div class="t" style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--dim)"><span><span class="comp ${m.comp}">${COMP[m.comp]}</span>${m.en_rodage && p != null ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</span><span>${esc(jourTxt(jourP(new Date(m.debut))))} · ${fini ? tx('Terminé', 'Finished') : heureLoc(m)}</span></div>
-    <div class="eqs2"><span class="nm a">${esc(titre(m.dom.nom))}</span>${centre}<span class="nm b">${esc(titre(m.ext.nom))}</span></div>
+    <div class="eqs2"><span class="nm a">${esc(nq(m.dom.nom))}</span>${centre}<span class="nm b">${esc(nq(m.ext.nom))}</span></div>
     ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${100 - Math.round(p)} %</span></div>${fini || dir ? '' : `<div class="cjl"><span>${CJ} ${cj(p)}</span><span>${CJ} ${cj(100 - p)}</span></div>`}
     <p class="sub" style="margin:4px 0 0">${fini ? tx(`% de l'algo avant le match · score attendu ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}`, `The algo's % before the match · expected score ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}`) : dir && sf ? tx(`% de l'algo avant le match · score attendu en fin de match : <b>${dec(sf[0], 0)} – ${dec(sf[1], 0)}</b>`, `The algo's % before the match · expected final score: <b>${dec(sf[0], 0)} – ${dec(sf[1], 0)}</b>`) : tx(`Score attendu ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`, `Expected score ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`)}</p>` : ''}
     ${dir || dirF ? tableQuarts(m, dir || dirF) : ''}${dir && ligneHistorique(m, dir) ? `<p class="hist">📜 ${ligneHistorique(m, dir)}</p>` : ''}</div>`;
@@ -643,7 +665,7 @@ function vueMatch() {
     const bloc = (c, cl) => {
       const L = (m.joueurs[c] || []).slice().sort((a, b) => (a.incertain ? 1 : 0) - (b.incertain ? 1 : 0) || (b.s[k] ? b.s[k][0] : 0) - (a.s[k] ? a.s[k][0] : 0));   // 764 : incertains en bas
       const JD = dir && dir.joueurs ? dir.joueurs : null;   // 786 : feuille en direct
-      return `<div class="eq-titre ${cl}"><span>${esc(titre(m[c].nom))}</span><small>${fini ? tx('prévu · réel', 'forecast · actual') : JD ? tx('en direct', 'live') : tx('prévu', 'forecast')}</small></div>` + L.map(j => {
+      return `<div class="eq-titre ${cl}"><span>${esc(nq(m[c].nom))}</span><small>${fini ? tx('prévu · réel', 'forecast · actual') : JD ? tx('en direct', 'live') : tx('prévu', 'forecast')}</small></div>` + L.map(j => {
         const s = j.s[k], reel = j.r ? j.r[ik] : null, x = JD ? JD[pidDe(j.id)] : null;
         if (JD) {
           const v = x ? x[ik] : 0, f = x ? x[15] : 0, mn = x ? x[0] : 0;
@@ -667,8 +689,8 @@ function vueEquipes(m) {
     return `<div class="cmp"><span class="n">${n}</span><b style="color:var(--p1)">${dec(x)}</b><div class="bb"><span><i class="c1" style="width:${100 * x / t}%"></i></span><span><i class="c2" style="width:${100 * y / t}%"></i></span></div><b style="color:var(--p2)">${dec(y)}</b></div>`; };
   const rang = c => { for (const g of (D.classements || {})[m.comp] || []) { const i = g.lignes.findIndex(l => l[0] === m[c].code); if (i >= 0) return tx(`${i + 1}e${g.groupe && g.groupe !== 'Regular Season' ? ' du groupe ' + esc(g.groupe) : ''}`, `${ordEn(i + 1)}${g.groupe && g.groupe !== 'Regular Season' ? ' in group ' + esc(g.groupe) : ''}`); } return '—'; };
   return `<div class="carte">${ligne(tx('Victoires', 'Wins'), a.v, b.v)}${ligne(tx('Défaites', 'Losses'), a.d, b.d)}${ligne(tx('Points marqués par match', 'Points scored per match'), a.pour, b.pour)}${ligne(tx('Points encaissés par match', 'Points conceded per match'), a.contre, b.contre)}${ligne(tx('Écart moyen', 'Average margin'), +(a.pour - a.contre).toFixed(1), +(b.pour - b.contre).toFixed(1))}
-    <p class="leg">${tx('Classement :', 'Standings:')} ${esc(titre(m.dom.nom))} ${rang('dom')} · ${esc(titre(m.ext.nom))} ${rang('ext')}. ${tx('Cette saison', 'This season')}, ${COMP[m.comp]}.</p>
-    <div class="puces" style="margin-top:8px">${btnClub(m.comp, m.dom.code, '🏛️ ' + esc(titre(m.dom.nom)) + ' ›').replace('lien-club', 'puce')}${btnClub(m.comp, m.ext.code, '🏛️ ' + esc(titre(m.ext.nom)) + ' ›').replace('lien-club', 'puce')}</div></div>`;
+    <p class="leg">${tx('Classement :', 'Standings:')} ${esc(nq(m.dom.nom))} ${rang('dom')} · ${esc(nq(m.ext.nom))} ${rang('ext')}. ${tx('Cette saison', 'This season')}, ${COMP[m.comp]}.</p>
+    <div class="puces" style="margin-top:8px">${btnClub(m.comp, m.dom.code, '🏛️ ' + esc(nq(m.dom.nom)) + ' ›').replace('lien-club', 'puce')}${btnClub(m.comp, m.ext.code, '🏛️ ' + esc(nq(m.ext.nom)) + ' ›').replace('lien-club', 'puce')}</div></div>`;
 }
 
 /* ------------------------------------------------------------------ un joueur */
@@ -737,22 +759,22 @@ function vueJoueur() {
   const s = ctx ? ctx.j.s[k] : null, adv = ctx ? ctx.m[ctx.c === 'dom' ? 'ext' : 'dom'] : null;
   const m5 = moy(vals.slice(0, 5)), mS = moy(vals), dom = moy(jeux.filter(g => g[2] === 'D').map(g => g[3 + ik])), ext = moy(jeux.filter(g => g[2] === 'E').map(g => g[3 + ik]));
   const h2h = ctx ? (ctx.j.h2h || []) : [], mH = moy(h2h.map(g => g[2 + ik]));
-  const nom = nomJ(P ? P.nom : ctx.j.nom), eqn = P ? titre(P.equipe_nom) : titre(ctx.m[ctx.c].nom);
+  const nom = nomJ(P ? P.nom : ctx.j.nom), eqn = P ? nq(P.equipe_nom) : nq(ctx.m[ctx.c].nom);
   const phrases = [];
-  if (s) phrases.push(tx(`${s[3] ? "Prévision de l'algo" : 'Moyenne de la saison'} : <b>${dec(s[0])}</b> ${esc(libStat(k).toLowerCase())} contre ${esc(titre(adv.nom))}, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10${s.length > 5 ? `, entre ${dec(s[4])} et ${dec(s[5])} 1 fois sur 2` : ''}.`,
-    `${s[3] ? "The algo's forecast" : 'Season average'}: <b>${dec(s[0])}</b> ${esc(libEn(k))} against ${esc(titre(adv.nom))}, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10${s.length > 5 ? `, between ${dec(s[4])} and ${dec(s[5])} 1 time in 2` : ''}.`));
+  if (s) phrases.push(tx(`${s[3] ? "Prévision de l'algo" : 'Moyenne de la saison'} : <b>${dec(s[0])}</b> ${esc(libStat(k).toLowerCase())} contre ${esc(nq(adv.nom))}, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10${s.length > 5 ? `, entre ${dec(s[4])} et ${dec(s[5])} 1 fois sur 2` : ''}.`,
+    `${s[3] ? "The algo's forecast" : 'Season average'}: <b>${dec(s[0])}</b> ${esc(libEn(k))} against ${esc(nq(adv.nom))}, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10${s.length > 5 ? `, between ${dec(s[4])} and ${dec(s[5])} 1 time in 2` : ''}.`));
   if (m5 != null && mS != null) phrases.push(tx(`Forme : ${dec(m5)} sur ses 5 derniers matchs, ${dec(mS)} sur la saison (${vals.length} matchs).`,
     `Form: ${dec(m5)} over his last 5 matches, ${dec(mS)} over the season (${vals.length} matches).`));
   if (dom != null && ext != null) phrases.push(tx(`À domicile ${dec(dom)} · à l'extérieur ${dec(ext)}.`, `At home ${dec(dom)} · away ${dec(ext)}.`));
-  if (h2h.length) phrases.push(tx(`Contre ${esc(titre(adv.nom))} : ${dec(mH)} en moyenne sur ses ${h2h.length} derniers matchs face à eux.`,
-    `Against ${esc(titre(adv.nom))}: ${dec(mH)} on average over his last ${h2h.length} matches against them.`));
+  if (h2h.length) phrases.push(tx(`Contre ${esc(nq(adv.nom))} : ${dec(mH)} en moyenne sur ses ${h2h.length} derniers matchs face à eux.`,
+    `Against ${esc(nq(adv.nom))}: ${dec(mH)} on average over his last ${h2h.length} matches against them.`));
   const tete = `<div class="carte"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-family:var(--cond);font-size:1.5rem">${esc(nom)}</b><span class="comp ${(P || ctx.m).comp}">${COMP[(P || ctx.m).comp]}</span></div>
-    ${P && P.profil ? `<p style="margin:4px 0 2px"><span class="profil">🧩 ${esc(libProfil(P.profil))}</span></p>` : ''}<p class="sub" style="margin:0">${esc(eqn)}${ctx ? tx(` · prochain match : ${ctx.c === 'dom' ? 'contre' : 'à'} ${esc(titre(adv.nom))}, ${esc(jourCourt(jourP(new Date(ctx.m.debut))))}${ctx.j.presence ? ` · ${ctx.j.presence[0]}/${ctx.j.presence[1]} derniers matchs joués` : ''}`,
-      ` · next match: ${ctx.c === 'dom' ? 'against' : 'at'} ${esc(titre(adv.nom))}, ${esc(jourCourt(jourP(new Date(ctx.m.debut))))}${ctx.j.presence ? ` · played ${ctx.j.presence[0]} of the last ${ctx.j.presence[1]} matches` : ''}`) : ''}</p></div>`;
+    ${P && P.profil ? `<p style="margin:4px 0 2px"><span class="profil">🧩 ${esc(libProfil(P.profil))}</span></p>` : ''}<p class="sub" style="margin:0">${esc(eqn)}${ctx ? tx(` · prochain match : ${ctx.c === 'dom' ? 'contre' : 'à'} ${esc(nq(adv.nom))}, ${esc(jourCourt(jourP(new Date(ctx.m.debut))))}${ctx.j.presence ? ` · ${ctx.j.presence[0]}/${ctx.j.presence[1]} derniers matchs joués` : ''}`,
+      ` · next match: ${ctx.c === 'dom' ? 'against' : 'at'} ${esc(nq(adv.nom))}, ${esc(jourCourt(jourP(new Date(ctx.m.debut))))}${ctx.j.presence ? ` · played ${ctx.j.presence[0]} of the last ${ctx.j.presence[1]} matches` : ''}`) : ''}</p></div>`;
   const vedette = s ? `<div class="carte"><small style="color:var(--dim)">${esc(libStat(k))} · ${tx('prochain match', 'next match')}</small><div class="vedette"><span class="grand ${s[3] ? 'algo' : ''}">${dec(s[0])}</span><span class="sub" style="margin:0;text-align:right">${tx('8 fois sur 10 :', '8 times out of 10:')}<br><b>${dec(s[1])} – ${dec(s[2])}</b>${s.length > 5 ? `<br>${tx('1 fois sur 2 :', '1 time in 2:')}<br><b>${dec(s[4])} – ${dec(s[5])}</b>` : ''}</span></div>${bandeRg(s, null)}</div>` : '';
   const clair = phrases.length ? `<div class="clair"><span class="tt">${tx('💡 EN CLAIR', '💡 IN PLAIN WORDS')}</span>${phrases.map(x => `<p>${x}</p>`).join('')}</div>` : '';
   const forme = vals.length ? `<div class="carte"><b>${tx('📈 Forme', '📈 Form')} · ${esc(libStat(k))}</b>${svgForme(vals.slice(0, 10).reverse(), s ? s[0] : null)}<p class="leg">${tx(`Ses 10 derniers matchs ${s ? "· en pointillé la valeur attendue au prochain match, en vert les matchs au-dessus" : ''}.`, `His last 10 matches${s ? " · dashed line: the figure expected in the next match; in green, the matches above it" : ''}.`)}</p></div>` : '';
-  const h2hB = h2h.length ? `<div class="carte"><b>${tx('🆚 Contre', '🆚 Against')} ${esc(titre(adv.nom))}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Lieu', 'Venue')}</th><th>${esc(libStat(k))}</th><th>MIN</th><th>${labEval(compJ)}</th></tr>${h2h.map(g => `<tr><td>${esc(jourCourt(g[0]))} ${g[0].slice(0, 4)}</td><td>${g[1] === 'D' ? tx('Domicile', 'Home') : tx('Extérieur', 'Away')}</td><td><b>${dec(g[2 + ik])}</b></td><td>${dec(g[2 + iStat('minutes')])}</td><td>${dec(evalDe(compJ, g, 2))}</td></tr>`).join('')}</table></div></div>` : '';
+  const h2hB = h2h.length ? `<div class="carte"><b>${tx('🆚 Contre', '🆚 Against')} ${esc(nq(adv.nom))}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Lieu', 'Venue')}</th><th>${esc(libStat(k))}</th><th>MIN</th><th>${labEval(compJ)}</th></tr>${h2h.map(g => `<tr><td>${esc(jourCourt(g[0]))} ${g[0].slice(0, 4)}</td><td>${g[1] === 'D' ? tx('Domicile', 'Home') : tx('Extérieur', 'Away')}</td><td><b>${dec(g[2 + ik])}</b></td><td>${dec(g[2 + iStat('minutes')])}</td><td>${dec(evalDe(compJ, g, 2))}</td></tr>`).join('')}</table></div></div>` : '';
   const toutes = ctx ? `<div class="carte"><b>${tx('📋 Toutes ses stats attendues', '📋 All his expected stats')}</b><div class="grille">${D.stats.filter(x => ctx.j.s[x.cle]).map(x => { const v = ctx.j.s[x.cle]; return `<div class="tuile"><small>${esc(libX(x))}</small><b class="${v[3] ? 'algo' : ''}">${dec(v[0])}</b><em>${dec(v[1])} – ${dec(v[2])}</em></div>`; }).join('')}</div></div>` :
     (P ? `<div class="carte"><b>${tx('📋 Moyennes de la saison', '📋 Season averages')}</b><div class="grille">${D.stats.map((x, i) => `<div class="tuile"><small>${esc(libX(x))}</small><b>${dec(moy(jeux.map(g => g[3 + i])))}</b></div>`).join('')}</div></div>` : '');
   const cols = ['minutes', 'points', 'rebonds', 'passes', 't3_reussis', 'evaluation'];
@@ -764,15 +786,15 @@ function vueJoueur() {
 function vueJoueurs() {
   const J = Object.entries(D.joueurs || {}), q = E.qj.trim().toLowerCase();
   const L = J.map(([k, j]) => [k, j, moy(j.jeux.map(g => evalDe(j.comp, g, 3)).filter(x => x != null)) || 0])   // 847
-    .filter(([k, j]) => (!E.comp || j.comp === E.comp) && (!q || nomJ(j.nom).toLowerCase().includes(q) || titre(j.equipe_nom).toLowerCase().includes(q)))
+    .filter(([k, j]) => (!E.comp || j.comp === E.comp) && (!q || nomJ(j.nom).toLowerCase().includes(q) || (nq(j.equipe_nom) + ' ' + String(j.equipe_nom || '')).toLowerCase().includes(q)))
     .sort((a, b) => b[2] - a[2]);
   return `<h2>${tx('Les joueurs', 'Players')}</h2><p class="sub">${tx(`${J.length} joueurs cette saison · classés par évaluation moyenne (PIR en Europe, ÉVAL en NBA).`, `${J.length} players this season · ranked by average rating (PIR in Europe, EFF in the NBA).`)}</p>${AIDE_EVAL()}
     <div class="ligne-f"><input type="search" id="qj" placeholder="${tx('Joueur ou équipe…', 'Player or team…')}" value="${esc(E.qj)}" autocomplete="off"></div>
     <div class="puces">${CHIPS_COMP().map(([k, l]) => `<button type="button" class="puce" data-c="${k}" aria-pressed="${E.comp === k}">${l}</button>`).join('')}</div>
-    <ul class="liste">${L.slice(0, 80).map(([k, j, v]) => `<li data-j="${esc(k)}"><span>${esc(nomJ(j.nom))}<br><small>${esc(titre(j.equipe_nom))} · ${j.jeux.length} ${tx('matchs', 'matches')}${j.profil ? ` · ${esc(libProfil(j.profil))}` : ''}</small></span><b style="font-family:var(--cond);font-size:1.2rem;white-space:nowrap">${dec(v)} <small>${labEval(j.comp)}</small></b></li>`).join('')}</ul>`;
+    <ul class="liste">${L.slice(0, 80).map(([k, j, v]) => `<li data-j="${esc(k)}"><span>${esc(nomJ(j.nom))}<br><small>${esc(nq(j.equipe_nom))} · ${j.jeux.length} ${tx('matchs', 'matches')}${j.profil ? ` · ${esc(libProfil(j.profil))}` : ''}</small></span><b style="font-family:var(--cond);font-size:1.2rem;white-space:nowrap">${dec(v)} <small>${labEval(j.comp)}</small></b></li>`).join('')}</ul>`;
 }
 /* ------------------------------------------------------------------ 791 : fiche club */
-const nomEq = (comp, c) => titre(((D.equipes || {})[comp + ':' + c] || {}).nom || c);
+const nomEq = (comp, c) => nq(((D.equipes || {})[comp + ':' + c] || {}).nom || c);
 const btnClub = (comp, code, txt) => `<button type="button" class="lien-club" data-club="${esc(comp + ':' + code)}">${txt}</button>`;
 function rangClub(comp, code) {
   for (const g of (D.classements || {})[comp] || []) { const i = g.lignes.findIndex(l => l[0] === code); if (i >= 0) return [i + 1, g.groupe && g.groupe !== 'Regular Season' ? g.groupe : '']; }
@@ -785,14 +807,15 @@ function vueClub() {
   const nomSt = { gros: tx('Gros club', 'Big club'), moyen: tx('Club moyen', 'Mid-sized club'), petit: tx('Petit club', 'Small club') }[st];
   const tuile = (l, v, s2) => `<div class="tuile"><small>${l}</small><b>${v}</b>${s2 ? `<em>${s2}</em>` : ''}</div>`;
   const vd = x.vd || [0, 0], ve = x.ve || [0, 0];
-  const tete = `<div class="carte"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-family:var(--cond);font-size:1.5rem">${esc(titre(x.nom))}</b><span class="comp ${comp}">${COMP[comp]}</span></div>
+  const tete = `<div class="carte"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-family:var(--cond);font-size:1.5rem">${esc(nq(x.nom))}</b><span class="comp ${comp}">${COMP[comp]}</span></div>
+    ${nqOff(x.nom) !== nq(x.nom) ? `<small class="nom-off">${tx('Nom officiel', 'Official name')} : ${esc(nqOff(x.nom))}</small>` : ''}
     ${nomSt ? `<p style="margin:4px 0 2px"><span class="profil">🏛️ ${nomSt}</span> <small style="color:var(--dim)">${tx(`bilan en ${COMP[comp]} sur les 5 saisons précédentes`, `record in the ${COMP[comp]} over the previous 5 seasons`)}</small></p>` : ''}
     <p class="sub" style="margin:0">${rg ? tx(`${rg[0]}e du classement${rg[1] ? ' (groupe ' + esc(rg[1]) + ')' : ''}`, `${ordEn(rg[0])} in the standings${rg[1] ? ' (group ' + esc(rg[1]) + ')' : ''}`) : ''}</p>
     <div class="grille" style="margin-top:10px">${tuile(tx('Bilan', 'Record'), `${x.v}–${x.d}`, tx('victoires–défaites', 'wins–losses'))}${tuile(tx('À domicile', 'At home'), `${vd[0]}–${vd[1]}`)}${tuile(tx("À l'extérieur", 'Away'), `${ve[0]}–${ve[1]}`)}
       ${tuile(tx('Marqués', 'Scored'), dec(x.pour), tx('points par match', 'points per match'))}${tuile(tx('Encaissés', 'Conceded'), dec(x.contre), tx('points par match', 'points per match'))}${tuile(tx('Écart moyen', 'Average margin'), (x.pour - x.contre > 0 ? '+' : '') + dec(x.pour - x.contre))}</div></div>`;
   const der = (x.der || []).length ? `<div class="carte"><b>${tx('🗓️ Ses 5 derniers matchs', '🗓️ Last 5 matches')}</b><table class="t">${x.der.map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td style="text-align:left">${g[2] === 'D' ? tx('contre', 'vs') : tx('à', 'at')} ${btnClub(comp, g[1], esc(nomEq(comp, g[1])))}</td><td><b class="${g[3] > g[4] ? 'ok' : 'ko'}">${g[3] > g[4] ? tx('V', 'W') : tx('D', 'L')}</b> ${g[3]}–${g[4]}</td></tr>`).join('')}</table></div>` : '';
   const pro = (D.matchs || []).filter(m => m.comp === comp && m.statut !== 'termine' && (m.dom.code === code || m.ext.code === code)).sort((a, b) => Date.parse(a.debut) - Date.parse(b.debut))[0];
-  const prochain = pro ? `<button type="button" class="carte lm" data-match="${esc(pro.id)}"><span class="h">${esc(jourCourt(jourP(new Date(pro.debut))))}<br>${esc(heureLoc(pro))}</span><span class="e">${tx('Prochain match', 'Next match')}<small>${esc(titre(pro.dom.nom))} – ${esc(titre(pro.ext.nom))}</small></span><span class="f">›</span></button>` : '';
+  const prochain = pro ? `<button type="button" class="carte lm" data-match="${esc(pro.id)}"><span class="h">${esc(jourCourt(jourP(new Date(pro.debut))))}<br>${esc(heureLoc(pro))}</span><span class="e">${tx('Prochain match', 'Next match')}<small>${esc(nq(pro.dom.nom))} – ${esc(nq(pro.ext.nom))}</small></span><span class="f">›</span></button>` : '';
   const J = Object.entries(D.joueurs || {}).filter(([k, j]) => j.comp === comp && j.equipe === code && j.jeux.length >= 3)
     .map(([k, j]) => [k, j, moy(j.jeux.map(g => evalDe(comp, g, 3)).filter(x => x != null)) || 0]).sort((a, b) => b[2] - a[2]).slice(0, 8);   // 847
   const joueurs = J.length ? `<div class="carte"><b>${tx('⭐ Ses joueurs clés', '⭐ Key players')}</b><ul class="liste">${J.map(([k, j, v]) => `<li data-j="${esc(k)}"><span>${esc(nomJ(j.nom))}<br><small>${dec(moy(j.jeux.map(g => g[3 + iStat('points')])))} pts · ${dec(moy(j.jeux.map(g => g[3 + iStat('rebonds')])))} ${tx('reb', 'reb')} · ${dec(moy(j.jeux.map(g => g[3 + iStat('passes')])))} ${tx('passes', 'ast')}${j.profil ? ' · ' + esc(libProfil(j.profil)) : ''}</small></span><b style="font-family:var(--cond);font-size:1.1rem;white-space:nowrap">${dec(v)} <small>${labEval(comp)}</small></b></li>`).join('')}</ul></div>` : '';
@@ -835,7 +858,7 @@ function legQualif(comp, n) {
   return `<p class="leg">${Q.map(([r, l], k) => `<span class="qp ${k === 0 ? 'q1' : 'q2'}"></span>${k === 0 ? 1 : Q[k - 1][0] + 1}–${r} : ${l}`).join(' · ')}</p>`;
 }
 function vueClassement() {
-  const C = D.classements || {}, noms = (comp, c) => titre(((D.equipes || {})[comp + ':' + c] || {}).nom || c);
+  const C = D.classements || {}, noms = (comp, c) => nq(((D.equipes || {})[comp + ':' + c] || {}).nom || c);
   const bloc = comp => (C[comp] || []).map(g => `<div class="carte"><b>${COMP[comp]}${g.groupe && g.groupe !== 'Regular Season' ? (comp === 'N' ? tx(' · conférence ', ' · ') + esc(comp === 'N' && EN ? ({Est: 'Eastern Conference', Ouest: 'Western Conference'})[g.groupe] || g.groupe : g.groupe) : tx(' · groupe ', ' · group ') + esc(g.groupe)) : ''}</b>
     <table class="t"><tr><th>#</th><th style="text-align:left">${tx('Équipe', 'Team')}</th><th>${tx('V', 'W')}</th><th>${tx('D', 'L')}</th><th>${tx('Écart', 'Diff')}</th></tr>${g.lignes.map((l, i) => { const Q = lignesQualif(comp, g.lignes.length), z = Q.findIndex(([r]) => i < r); return `<tr class="${z === 0 ? 'q1' : z === 1 ? 'q2' : ''}${Q.some(([r]) => i + 1 === r) ? ' qfin' : ''}"><td>${i + 1}</td><td style="text-align:left">${btnClub(comp, l[0], esc(noms(comp, l[0])))}</td><td>${l[1]}</td><td>${l[2]}</td><td>${l[3] > 0 ? '+' : ''}${l[3]}</td></tr>`; }).join('')}</table>${legQualif(comp, g.lignes.length)}</div>`).join('');
   // 813 (Lucas : « une entête pour trouver plus facilement les choses ») : onglets fixés en haut, une compétition à la fois, et le bilan
@@ -1044,10 +1067,10 @@ function blocDemande(m) {
   }
   const top = k2 => tous.filter(([x]) => !x.incertain).sort((a, b) => b[0].s[k2][0] - a[0].s[k2][0]).slice(0, 3).map(([x, cc]) => `<span class="${cc === 'dom' ? '' : ''}">${esc(nomJ(x.nom))} ${dec(x.s[k2][0])}</span>`).join(' · ');
   return `<div class="carte dm">
-    ${dirM ? `<div class="rep" style="margin:0 0 6px"><small>● ${tx('En direct', 'Live')} · ${txtDirect(dirM)}</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(titre(m.dom.nom))} ${dirM.a} – ${dirM.b} ${esc(titre(m.ext.nom))}</b></p>${scoreFin(m, dirM) ? `<small>${tx('Score attendu en fin de match', 'Expected final score')} ${dec(scoreFin(m, dirM)[0], 0)} – ${dec(scoreFin(m, dirM)[1], 0)} · ${tx("% de l'algo avant le match", "algo's pre-match %")} : ${esc(titre(fav.nom))} ${100 - Math.round(Math.min(p, 100 - p))} %</small>` : ''}${ligneHistorique(m, dirM) ? `<p class="hist" style="margin-top:6px">📜 ${ligneHistorique(m, dirM)}</p>` : ''}</div>`
-    : `<div class="rep" style="margin:0 0 6px"><small>${tx('Qui gagne ?', 'Who wins?')}${m.en_rodage ? ` <span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(titre(fav.nom))}</b> ${tx('à', 'at')} <b style="color:var(--ball)">${100 - Math.round(Math.min(p, 100 - p))} %</b> <small>· ${CJ} ${cj(Math.max(p, 100 - p))}</small></p><small>${tx('Score attendu', 'Expected score')} ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</small></div>`}
+    ${dirM ? `<div class="rep" style="margin:0 0 6px"><small>● ${tx('En direct', 'Live')} · ${txtDirect(dirM)}</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(nq(m.dom.nom))} ${dirM.a} – ${dirM.b} ${esc(nq(m.ext.nom))}</b></p>${scoreFin(m, dirM) ? `<small>${tx('Score attendu en fin de match', 'Expected final score')} ${dec(scoreFin(m, dirM)[0], 0)} – ${dec(scoreFin(m, dirM)[1], 0)} · ${tx("% de l'algo avant le match", "algo's pre-match %")} : ${esc(nq(fav.nom))} ${100 - Math.round(Math.min(p, 100 - p))} %</small>` : ''}${ligneHistorique(m, dirM) ? `<p class="hist" style="margin-top:6px">📜 ${ligneHistorique(m, dirM)}</p>` : ''}</div>`
+    : `<div class="rep" style="margin:0 0 6px"><small>${tx('Qui gagne ?', 'Who wins?')}${m.en_rodage ? ` <span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(nq(fav.nom))}</b> ${tx('à', 'at')} <b style="color:var(--ball)">${100 - Math.round(Math.min(p, 100 - p))} %</b> <small>· ${CJ} ${cj(Math.max(p, 100 - p))}</small></p><small>${tx('Score attendu', 'Expected score')} ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</small></div>`}
     <div class="puces" style="margin-top:10px">${rapides.map(([k2, n, l]) => `<button type="button" class="puce${E.ds === k2 && E.dn === n ? ' choisie' : ''}" data-dq="${k2}:${n}" aria-pressed="${E.ds === k2 && E.dn === n}">${l}</button>`).join('')}</div>
-    <label for="dj">${tx('Joueur', 'Player')}</label><select id="dj">${['dom', 'ext'].map(cc => `<optgroup label="${esc(titre(m[cc].nom))}">${(m.joueurs[cc] || []).map(x => `<option value="${esc(x.id)}"${x.id === E.dj ? ' selected' : ''}>${esc(nomJ(x.nom))}${x.incertain ? ' ⚠️' : ''}</option>`).join('')}</optgroup>`).join('')}</select>
+    <label for="dj">${tx('Joueur', 'Player')}</label><select id="dj">${['dom', 'ext'].map(cc => `<optgroup label="${esc(nq(m[cc].nom))}">${(m.joueurs[cc] || []).map(x => `<option value="${esc(x.id)}"${x.id === E.dj ? ' selected' : ''}>${esc(nomJ(x.nom))}${x.incertain ? ' ⚠️' : ''}</option>`).join('')}</optgroup>`).join('')}</select>
     <div class="l2"><div><label for="ds">${tx('Statistique', 'Statistic')}</label><select id="ds">${D.stats.filter(x => dispo(m.comp, x.cle)).map(x => `<option value="${x.cle}"${x.cle === k ? ' selected' : ''}>${esc(libX(x))}${tableQ(m.comp, x.cle) ? ' · %' : ''}</option>`).join('')}</select></div>
       <div><label for="dn">${tx('Au moins', 'At least')}</label><input id="dn" type="number" inputmode="numeric" step="1" value="${Q ? E.dn : ''}" ${Q ? '' : 'disabled placeholder="—"'}></div></div>
     ${rep}
@@ -1063,7 +1086,7 @@ function vueDemande() {
   const m = A.find(x => x.id === E.dm);
   if (m) {
     return `<div class="choix"><button type="button" class="puce" data-dmliste="1">${tx('‹ Autres matchs', '‹ Other matches')}</button><span class="comp ${m.comp}">${COMP[m.comp]}</span></div>
-      <h2 style="margin-bottom:2px">${esc(titre(m.dom.nom))} – ${esc(titre(m.ext.nom))}</h2>
+      <h2 style="margin-bottom:2px">${esc(nq(m.dom.nom))} – ${esc(nq(m.ext.nom))}</h2>
       <p class="sub">${esc(jourTxt(jourP(new Date(m.debut))))} · ${esc(heureLoc(m))}</p>${blocDemande(m)}`;
   }
   const auj = jourP(new Date()), dem = jourP(new Date(Date.now() + 864e5)), q = E.qd.trim().toLowerCase();
@@ -1075,8 +1098,8 @@ function vueDemande() {
     const p = Math.round(x.p_dom), fav = p >= 50 ? x.dom : x.ext;
     const dx = etat(x) === 'live' ? DIRECT[x.id] : null;   // 786
     liste += `<button type="button" class="carte lm" data-dm="${esc(x.id)}"><span class="h">${etat(x) === 'live' ? `<b style="color:var(--p2)">● ${dx ? dx.a + '–' + dx.b : tx('Direct', 'Live')}</b>` : esc(heureLoc(x))}</span>
-      <span class="e">${esc(titre(x.dom.nom))} – ${esc(titre(x.ext.nom))}<small><span class="comp ${x.comp}">${COMP[x.comp]}</span>${x.en_rodage ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</small></span>
-      <span class="f">${Math.max(p, 100 - p)} %<small>${esc(titre(fav.nom))}</small><small>${CJ} ${cj(Math.max(x.p_dom, 100 - x.p_dom))}</small></span></button>`;
+      <span class="e">${esc(nq(x.dom.nom))} – ${esc(nq(x.ext.nom))}<small><span class="comp ${x.comp}">${COMP[x.comp]}</span>${x.en_rodage ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</small></span>
+      <span class="f">${Math.max(p, 100 - p)} %<small>${esc(nq(fav.nom))}</small><small>${CJ} ${cj(Math.max(x.p_dom, 100 - x.p_dom))}</small></span></button>`;
   }
   if (!A.length) liste = LIBRE() ? blocCompte() : COMPTE() ? blocPlus() : `<p class="vide">${tx('Aucun match à venir pour l\'instant.', 'No upcoming match for now.')}</p>`;
   else if (!L.length) liste = `<p class="vide">${tx('Aucun match ne correspond.', 'No match found.')}</p>`;
@@ -1110,17 +1133,7 @@ const PX_INTERDIT = new RegExp('(?<![\\wÀ-ÿ])(' + ['co' + 'tes?', 'pa' + 'ri',
   'mi' + 'ses?', 'mi' + 'ser', 'mi' + 'sez', 'book' + 'makers?'].join('|') + ')(?![\\wÀ-ÿ])', 'i');
 const pxN = (x, n = 1) => x == null || isNaN(x) ? '—' : Number(x).toLocaleString('fr-FR', {minimumFractionDigits: n, maximumFractionDigits: n}).replace(/ | /g, ' ');
 const pxPc = p => Math.round(p) + ' %';
-// le nom court d'une équipe pour un post (sans le sponsor) ; sinon le nom du site, sigles en capitales (FC, BC…)
-const PX_NOMS = [[/^ANADOLU EFES/, 'Anadolu Efes'], [/OLIMPIA MILAN/, 'Olimpia Milan'], [/^BESIKTAS/, 'Besiktas'], [/^CRVENA ZVEZDA/, 'Crvena Zvezda'],
-  [/^DUBAI/, 'Dubai'], [/^FC BAYERN/, 'Bayern Munich'], [/^FENERBAHCE/, 'Fenerbahçe'], [/^HAPOEL .*TEL AVIV/, 'Hapoel Tel Aviv'], [/BASKONIA/, 'Baskonia'],
-  [/ASVEL/, 'ASVEL'], [/^MACCABI .*TEL AVIV/, 'Maccabi Tel Aviv'], [/^OLYMPIACOS/, 'Olympiacos'], [/^PANATHINAIKOS/, 'Panathinaikos'], [/^PARTIZAN/, 'Partizan Belgrade'],
-  [/^VIRTUS BOLOGNA/, 'Virtus Bologne'], [/^FC BARCELONA/, 'FC Barcelone'],
-  [/JL BOURG/, 'Bourg-en-Bresse'], [/^LIETKABELIS/, 'Lietkabelis'], [/^TOFAS/, 'Tofas Bursa'], [/^TURK TELEKOM/, 'Türk Telekom'], [/^U-BT CLUJ/, 'Cluj'],
-  [/^PROMETEY/, 'Prometey'], [/^HAPOEL .*JERUSALEM/, 'Hapoel Jérusalem'], [/^CEDEVITA/, 'Cedevita Olimpija'], [/^UMANA REYER/, 'Venise'], [/^REYER/, 'Venise'],
-  [/^DOLOMITI ENERGIA/, 'Trento'], [/^ALBA BERLIN/, 'Alba Berlin'], [/^RATIOPHARM ULM/, 'Ulm'], [/^BUDUCNOST/, 'Buducnost'], [/^SLASK/, 'Slask Wroclaw']];   // 830 : EuroCup
-const pxNom = e => { const n = String((e && e.nom) || '').toUpperCase(), r = PX_NOMS.find(([x]) => x.test(n));
-  return r ? r[1] : titre(e && e.nom).replace(/\b(Fc|Bc|Kk|Cb|Bk|Jl|Sig|Ucam|Ulm|Csm|Bcm|Psg|Ldlc|Cska|Ubt|U-Bt)\b/g, x => x.toUpperCase())
-    .replace(/-(En|De|La|Le|Sur|Sous|Lès|Les)-/g, x => x.toLowerCase()); };   // 830 : Bourg-en-Bresse
+const pxNom = e => nq(e && e.nom);   // 849 : le nom usuel (NOMS_USUELS), sans le sponsor
 const pxDuo = p => { const r = Math.round(p); return [r + ' %', (100 - r) + ' %']; };   // comme la carte du site : 45 % – 55 %
 const pxH = m => new Date(m.debut).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'}).replace(':', 'h');
 const pxJour = m => { const s = new Date(m.debut).toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris'}); return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -1460,10 +1473,10 @@ async function capPolices() {
   return (CAP_FF = L.join(''));
 }
 function capContexte() {
-  if (E.vue === 'match') { const m = (D.matchs || []).find(x => x.id === E.match); return m ? [`${titre(m.dom.nom)} – ${titre(m.ext.nom)}`, `${COMP[m.comp]} · ${jourCourt(jourP(new Date(m.debut)))}`, m.comp] : ['', '', '']; }
+  if (E.vue === 'match') { const m = (D.matchs || []).find(x => x.id === E.match); return m ? [`${nq(m.dom.nom)} – ${nq(m.ext.nom)}`, `${COMP[m.comp]} · ${jourCourt(jourP(new Date(m.debut)))}`, m.comp] : ['', '', '']; }
   if (E.vue === 'joueur') { const P = (D.joueurs || {})[E.joueur], ctx = contexte(E.joueur); if (!P && !ctx) return ['', '', ''];
-    const comp = P ? P.comp : ctx.m.comp; return [nomJ(P ? P.nom : ctx.j.nom), `${titre(P ? P.equipe_nom : ctx.m[ctx.c].nom)} · ${COMP[comp]}`, comp]; }
-  if (E.vue === 'club') { const [comp] = String(E.club || '').split(':'), x = (D.equipes || {})[E.club]; return [x ? titre(x.nom || '') : '', COMP[comp] || '', comp]; }
+    const comp = P ? P.comp : ctx.m.comp; return [nomJ(P ? P.nom : ctx.j.nom), `${nq(P ? P.equipe_nom : ctx.m[ctx.c].nom)} · ${COMP[comp]}`, comp]; }
+  if (E.vue === 'club') { const [comp] = String(E.club || '').split(':'), x = (D.equipes || {})[E.club]; return [x ? nq(x.nom || '') : '', COMP[comp] || '', comp]; }
   return ['', '', ''];
 }
 function capNettoyer(cl) {
