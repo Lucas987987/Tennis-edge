@@ -1649,6 +1649,8 @@ const T = {
   am_itf:'Ses tournois ITF · 12 derniers mois', am_itf_b:(v,d,t,f)=>`${v} V – ${d} D${t?` · ${t} titre${t>1?'s':''}`:''}${f>t?` · ${f} finale${f>1?'s':''}`:''}`,   // 745
   am_nv_titre:'Niveaux et derniers matchs · 12 mois', am_nv_p:'Tableau principal', am_nv_q:'Qualifs', am_plus:n=>`${n} match${n>1?'s':''} de plus`, am_coupe:'Équipes',   // 746
   am_itf_tour:{'Final':'finale','Semifinals':'demie','Quarterfinals':'quart','Round of 16':'8e','Round of 32':'16e','Round of 64':'32e','Qualifications':'qualif.'}, am_itf_bat:'bat', am_itf_perd:'perd contre',
+  am_ici:n=>`Dans ce tournoi · ${n}`, am_ici_b:(v,d,e)=>`${v} V – ${d} D · ${e} édition${e>1?'s':''}`, am_ici_vide:'Première fois ici.', am_ici_titre:'🏆 titre', am_ici_cours:'en cours', am_ici_q:'issu des qualifs',   // 862
+  am_ici_tour:['qualif.','qualif.','qualif.','qualif.','64e','32e','16e','8e','quart','demie','finale'],
   am_note:'Attendues : la somme de ses chances d’avant match (Elo de l’algo) sur ces matchs, abandons exclus. Repères descriptifs : ils ne changent pas le %.',
   ls_titre:'Statistiques en direct', ls_titre_fin:'Statistiques du match (terminé)',
   ls_note_fin:'Feuille du match terminé. Trait vert : ce que l’algo avait prévu avant le match (20 000 simulations). En rouge : hors de sa fourchette (8 fois sur 10). Pas de prévision pour la plus longue série de points.',
@@ -2119,6 +2121,8 @@ const T = {
   am_itf:'ITF events · last 12 months', am_itf_b:(v,d,t,f)=>`${v} W – ${d} L${t?` · ${t} title${t>1?'s':''}`:''}${f>t?` · ${f} final${f>1?'s':''}`:''}`,   // 745
   am_nv_titre:'Levels and last matches · 12 months', am_nv_p:'Main draw', am_nv_q:'Qualifying', am_plus:n=>`${n} more match${n>1?'es':''}`, am_coupe:'Team',   // 746
   am_itf_tour:{'Final':'F','Semifinals':'SF','Quarterfinals':'QF','Round of 16':'R16','Round of 32':'R32','Round of 64':'R64','Qualifications':'Q'}, am_itf_bat:'beat', am_itf_perd:'lost to',
+  am_ici:n=>`At this event · ${n}`, am_ici_b:(v,d,e)=>`${v} W – ${d} L · ${e} edition${e>1?'s':''}`, am_ici_vide:'First time here.', am_ici_titre:'🏆 title', am_ici_cours:'in progress', am_ici_q:'from qualifying',   // 862
+  am_ici_tour:['Q','Q','Q','Q','R128','R64','R32','R16','QF','SF','F'],
   am_note:'Expected: the sum of the pre-match chances (the algorithm’s Elo) over those matches, retirements excluded. Descriptive only: they do not change the %.',
   ls_titre:'Live stats', ls_titre_fin:'Match stats (finished)',
   ls_note_fin:'Final match stats. Green mark: what the algorithm expected before the match (20,000 simulations). In red: outside its range (8 times out of 10). No forecast for the longest run of points.',
@@ -10024,9 +10028,21 @@ function rendAvantMatch(m){
     const liste = D_.length ? `<ul>${D_.slice(0,5).map(ligneM).join('')}</ul>${D_.length > 5 ? `<details class="am-plus"><summary>${esc(t('am_plus', D_.length - 5))}</summary><ul>${D_.slice(5).map(ligneM).join('')}</ul></details>` : ''}` : '';
     return `<div class="am-itf-j"><span class="nm ${k}">${esc(court(k==='a'?m.home:m.away))}</span>${tab}${liste}</div>`;
   };
+  // 862 (Lucas, après les plaintes sur TennisExplorer) : ses éditions précédentes de CE tournoi (même ville, même niveau)
+  const dEd = d => new Date(d + 'T12:00:00Z').toLocaleDateString(loc(), {month:'short', year:'numeric', timeZone:'UTC'});
+  const tourIci = (x, fin) => x === null || x === undefined ? '' : fin && x === 6 ? (L==='fr' ? 'poule' : 'round robin') : (t('am_ici_tour')[x] || '');
+  const ligneEd = e => { const tr = tourIci(e.tour, m.tournoi && /final/i.test(m.tournoi));
+    const res = e.titre ? esc(t('am_ici_titre')) : `${tr ? esc(tr) + ' · ' : ''}<span class="${e.g?'g':'d'}">${esc(t(e.g?'am_itf_bat':'am_itf_perd'))}</span> ${esc(court(e.adv||''))} <span style="white-space:nowrap">${esc(e.score||'')}</span>`;
+    return `<li><span class="lv-dim">${esc(dEd(e.date))} · ${e.v}–${e.d}${e.q ? ` · <i class="am-cat q">Q</i>` : ''}${e.en_cours ? ` · ${esc(t('am_ici_cours'))}` : ''}</span><span>${res}</span></li>`; };
+  const iciJ = (x, k) => { const I = x && x.ici;
+    return `<div class="am-itf-j"><span class="nm ${k}">${esc(court(k==='a'?m.home:m.away))}</span>${I
+      ? `<p class="lv-dim" style="margin:2px 0 4px;font-size:.82rem">${esc(t('am_ici_b', I.v, I.d, I.editions))}</p><ul>${(I.ed||[]).map(ligneEd).join('')}</ul>`
+      : `<p class="lv-dim" style="margin:2px 0 4px;font-size:.82rem">${esc(t('am_ici_vide'))}</p>`}</div>`; };
+  const iciNom = ((A.home||{}).ici || (A.away||{}).ici || {}).nom;
+  const ici = iciNom ? `<div class="am-itf am-ici"><div class="lv-grp">${esc(t('am_ici', iciNom).toUpperCase())}</div>${iciJ(A.home,'a')}${iciJ(A.away,'b')}</div>` : '';
   const nivA = nivJ(A.home,'a'), nivB = nivJ(A.away,'b');
   const itf = nivA || nivB ? `<div class="am-itf"><div class="lv-grp">${esc(t('am_nv_titre').toUpperCase())}</div>${nivA}${nivB}</div>` : '';
-  return `<div class="panel"><h3>🔁 ${esc(t('am_titre'))}</h3><div style="padding:0 14px 14px">${visAvantMatch(A,m)}<div class="am-j">${j(A.home,'a')}${j(A.away,'b')}</div>${h2h}${itf}
+  return `<div class="panel"><h3>🔁 ${esc(t('am_titre'))}</h3><div style="padding:0 14px 14px">${visAvantMatch(A,m)}<div class="am-j">${j(A.home,'a')}${j(A.away,'b')}</div>${h2h}${ici}${itf}
     <p class="styles-note" style="margin:10px 0 0">${esc(t('am_note'))}</p></div></div>`;
 }
 function majLive(){

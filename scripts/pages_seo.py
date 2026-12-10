@@ -3155,6 +3155,91 @@ def images_matchs(S, dossier, jour, racine=None):
     return out
 
 
+# 862 (10/12/2026, Lucas : « TennisExplorer et Sofascore, deux personnes qui se plaignent ») — /alternative-tennisexplorer :
+# TennisExplorer annonce son passage sur Flashscore le 16/12/2026. Une page factuelle pour ceux qui cherchent un site de
+# stats : ce qu'on couvre ET ce qu'on ne couvre pas, sans dénigrer personne. Le bilan est calculé (tous les matchs jugés).
+ALT = {
+    'fr': {'titre': 'Alternative à TennisExplorer : stats ATP, Challenger et ITF | Game Set Algo',
+           'desc': "TennisExplorer passe sur Flashscore le 16 décembre 2026. Game Set Algo : face-à-face, bilan par surface, "
+                   "ATP, Challenger et ITF, historique dans le tournoi et un % publié avant chaque match.",
+           'h1': 'Une alternative à TennisExplorer',
+           'sub': "TennisExplorer a annoncé son passage sur Flashscore le 16 décembre 2026. Si tu y allais pour les stats des "
+                  "joueurs, du circuit ATP jusqu'à l'ITF, voici ce que tu trouves ici, et ce que tu ne trouves pas.",
+           'oui_t': 'Ce que tu retrouves',
+           'oui': ["ATP, WTA, Challenger et WTA 125 : chaque match du jour, avec le % de victoire de l'algo publié avant le début.",
+                   "ITF hommes et femmes : résultats, bilan et titres sur 12 mois dans la fiche de chaque joueur. Jamais de pronostic ITF.",
+                   "Face-à-face : toutes les rencontres connues, avec la date, le tournoi et le score.",
+                   "Surface : bilan et statistiques réelles sur dur, terre battue et gazon (aces, 1res balles, jeux de service gagnés, breaks).",
+                   "Dans ce tournoi : ses résultats aux éditions précédentes du tournoi qu'il joue, avec le tour atteint.",
+                   "Niveaux : son bilan sur 12 mois en ATP, Challenger et ITF, tableau principal et qualifs à part.",
+                   "Le direct : score et statistiques pendant le match.",
+                   "Des pages joueurs, tournois et face-à-face, en français et en anglais, sur téléphone d'abord."],
+           'non_t': 'Ce que tu ne trouves pas',
+           'non': ['Le double : le simple seulement.', 'Les juniors.',
+                   "Les pronostics ITF : résultats et bilans seulement, par choix."],
+           'bilan_t': 'Un bilan public, erreurs comprises',
+           'bilan': "{k} vainqueurs trouvés sur {n} matchs jugés ({p}). Chaque % est publié avant le match et n'est jamais retiré.",
+           'bilan_vide': "Chaque % est publié avant le match et n'est jamais retiré : le bilan se lit match par match.",
+           'calib': 'Voir la justesse des %', 'saison': 'Le bilan de la saison',
+           'prix_t': 'Gratuit ?',
+           'prix': "Sans compte : les matchs du jour, les fiches des joueurs et le bilan. Avec un compte gratuit : le % de tous "
+                   "les matchs. Avec Plus : l'analyse complète de chaque match.",
+           'cta_txt': 'Les matchs du jour, avec la forme, les face-à-face et le % de chaque joueur.',
+           'cta': 'Voir les matchs du jour',
+           'faq': [("TennisExplorer ferme-t-il ?", "Le site annonce son passage sur Flashscore le 16 décembre 2026."),
+                   ("Game Set Algo couvre-t-il l'ITF ?", "Oui pour les résultats et les bilans des joueurs (hommes et femmes). Pas de pronostic ITF."),
+                   ("Est-ce gratuit ?", "Oui pour consulter les matchs, les joueurs et le bilan ; un compte gratuit donne le % de tous les matchs.")]},
+    'en': {'titre': 'TennisExplorer alternative: ATP, Challenger and ITF stats | Game Set Algo',
+           'desc': "TennisExplorer moves to Flashscore on 16 December 2026. Game Set Algo: head-to-head, surface record, ATP, "
+                   "Challenger and ITF, history at the event and a win % published before every match.",
+           'h1': 'A TennisExplorer alternative',
+           'sub': "TennisExplorer has announced its move to Flashscore on 16 December 2026. If you used it for player stats, "
+                  "from the ATP tour down to ITF, here is what you get here, and what you don't.",
+           'oui_t': 'What you get',
+           'oui': ["ATP, WTA, Challenger and WTA 125: every match of the day, with the model's win % published before it starts.",
+                   "ITF men and women: results, record and titles over 12 months on every player's card. Never an ITF prediction.",
+                   "Head-to-head: every known meeting, with date, event and score.",
+                   "Surface: record and real stats on hard, clay and grass (aces, 1st serves, service games won, breaks).",
+                   "At this event: the player's results at previous editions of the event they are playing, with the round reached.",
+                   "Levels: 12-month record at ATP, Challenger and ITF level, main draw and qualifying apart.",
+                   "Live: score and stats during the match.",
+                   "Player, event and head-to-head pages, in English and French, built for phones first."],
+           'non_t': "What you don't get",
+           'non': ['Doubles: singles only.', 'Juniors.', 'ITF predictions: results and records only, by choice.'],
+           'bilan_t': 'A public track record, misses included',
+           'bilan': "{k} winners called out of {n} matches settled ({p}). Every % is published before the match and never removed.",
+           'bilan_vide': "Every % is published before the match and never removed: the record can be checked match by match.",
+           'calib': 'How accurate the % are', 'saison': 'Season review',
+           'prix_t': 'Is it free?',
+           'prix': "Without an account: today's matches, player cards and the track record. With a free account: the % of every "
+                   "match. With Plus: the full analysis of every match.",
+           'cta_txt': "Today's matches, with form, head-to-head and each player's %.",
+           'cta': "See today's matches",
+           'faq': [("Is TennisExplorer closing?", "The site announces its move to Flashscore on 16 December 2026."),
+                   ("Does Game Set Algo cover ITF?", "Yes for results and player records (men and women). No ITF predictions."),
+                   ("Is it free?", "Yes to browse matches, players and the track record; a free account shows the % of every match.")]},
+}
+
+
+def page_alternative(S, L):
+    A = ALT[L]
+    ms = [m for m in S.matchs if juge(m) and (m.get('reel') or {}).get('gagnant') in ('home', 'away')]
+    k = sum(1 for m in ms if vainqueur(m) == favori(m)[0])
+    bilan = A['bilan'].format(k=k, n=len(ms), p=pc(k / len(ms), L)) if len(ms) >= 30 else A['bilan_vide']
+    li = lambda xs, ico: ''.join(f'<li>{ico} {e(x)}</li>' for x in xs)   # noqa: E731
+    p, acc = pre(L), '/' if L == 'fr' else '/?lang=en'
+    corps = (f'<h1>{e(A["h1"])}</h1><p class="sub">{e(A["sub"])}</p>'
+             f'<div class="panel"><h2>{e(A["oui_t"])}</h2><ul style="list-style:none;padding-left:0">{li(A["oui"], "✅")}</ul></div>'
+             f'<div class="panel"><h2>{e(A["non_t"])}</h2><ul style="list-style:none;padding-left:0">{li(A["non"], "➖")}</ul></div>'
+             f'<div class="panel"><h2>{e(A["bilan_t"])}</h2><p>{e(bilan)}</p>'
+             f'<p><a href="{p}/accuracy">{e(A["calib"])}</a> · <a href="{p}/bilan-saison">{e(A["saison"])}</a></p></div>'
+             f'<div class="panel"><h2>{e(A["prix_t"])}</h2><p>{e(A["prix"])}</p></div>'
+             f'<div class="panel"><p>{e(A["cta_txt"])}</p><a class="cta" href="{acc}">{e(A["cta"])} →</a>{bouton_partage(L)}</div>')
+    ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'inLanguage': L,
+          'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': r}} for q, r in A['faq']]}
+    return page(L, A['titre'], A['desc'], '/alternative-tennisexplorer', corps, ld, og='website')
+
+
 def sitemap(entrees):
     l = ''.join(f"  <url><loc>{e(SITE + c)}</loc><lastmod>{d}</lastmod></url>\n" for c, d in entrees)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{l}</urlset>\n'
@@ -3251,6 +3336,8 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
         entrees.append((f"{p}/accuracy", jour))
         _ecrire(d, 'bilan-saison.html', page_saison(S, L))      # 729
         entrees.append((f"{p}/bilan-saison", jour))
+        _ecrire(d, 'alternative-tennisexplorer.html', page_alternative(S, L))   # 862
+        entrees.append((f"{p}/alternative-tennisexplorer", jour))
         entrees.append((f"{p}/top", jour))                   # 657 : les tops de la saison (algo/top.html)
         entrees.append((f"{p}/joueurs-algo", jour))          # 679 : les joueurs et l'algo (algo/algo_joueurs.html)
     _ecrire(dossier, 'sitemap.xml', sitemap(entrees))

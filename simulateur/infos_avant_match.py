@@ -21,6 +21,10 @@ Archive Sackmann (2016 →) + feuilles TennisApi collectées depuis, rejouées d
     (set décisif, tie-breaks) ont montré que ce genre d'écart ne prédit pas le match suivant — rien n'entre dans le %.
 745 (07/12/2026, Lucas) : les résultats ITF hommes et femmes (resultats_itf/) entrent dans ces repères (séries,
 face-à-face, réussite, après le 1er set) comme dans l'Elo, et chaque joueur a son bloc « ses tournois ITF » (12 mois).
+862 (10/12/2026, Lucas, après les plaintes sur TennisExplorer) : « ses résultats dans ce tournoi » — chaque édition
+précédente du tournoi du match (même ville, même niveau : ATP / WTA ou Challenger / WTA 125, qualifs comprises), avec
+son bilan, le tour atteint et le dernier match. Une édition : des matchs à moins de 10 jours d'écart, chacun un tour plus
+loin que le précédent (sépare les semaines 1, 2 et 3 d'une même ville). Descriptif.
 Sortie : simulateur/infos_avant_match.json {uid: {'home': {...}, 'away': {...}, 'face_a_face': {...}}}, fusionnée
 dans algo/donnees.json par vitrine.py.
 Usage : python simulateur/infos_avant_match.py /tmp/sackmann [racine]
@@ -112,6 +116,87 @@ def ecrire_niveaux_joueurs(racine, der, H, aujourdhui):
         json.dump({'genere_le': aujourdhui.isoformat(), 'ordre': ['_'.join(x) for x in NIVEAUX_ORDRE], 'joueurs': out},
                   f, ensure_ascii=False, separators=(',', ':'))
     print(f"Bilans par niveau : {len(out)} joueurs", flush=True)
+
+
+# ------------------------------------------------------------------ 862 : ses résultats dans ce tournoi (descriptif)
+ICI_EDITIONS, ICI_ECART_J = 6, 9
+_ICI_PREFIXES = ('atp challenger ', 'wta 125 ', 'challenger ', 'atp ', 'wta ', 'itf ')
+_ICI_SUFFIXES = (' qualifying', ' qualification', ' singles', ' men', ' women', ' masters', ' ch')
+_ICI_ALIAS = {'french open': 'roland garros', 'toronto': 'canada', 'montreal': 'canada', 'queen s club': 'london',
+}
+
+
+def _nettoyer_tournoi(nom):
+    """Nom lisible : sans circuit, sans pays, sans numéro de semaine (« ATP Challenger Nonthaburi 3 » → « Nonthaburi »)."""
+    import re
+    n = str(nom or '').split(',')[0].strip()
+    bas = n.lower()
+    for p in _ICI_PREFIXES:
+        if bas.startswith(p):
+            n, bas = n[len(p):], bas[len(p):]
+            break
+    fini = False
+    while not fini:
+        fini = True
+        for f in _ICI_SUFFIXES:
+            if bas.endswith(f):
+                n, bas, fini = n[:-len(f)], bas[:-len(f)], False
+        m = re.search(r'\s+\d+$', n)
+        if m:
+            n, bas, fini = n[:m.start()], bas[:m.start()], False
+    return n.strip()
+
+
+def cle_tournoi(nom):
+    """Clé commune à l'archive, aux feuilles et au titre du pronostic : « Nonthaburi 3, Thailand », « Nonthaburi CH »,
+    « ATP Challenger Nonthaburi 3 » → « nonthaburi » ; « Indian Wells Masters » et « Indian Wells, USA » → « indian wells »."""
+    import re
+    import unicodedata
+    s = unicodedata.normalize('NFKD', _nettoyer_tournoi(nom)).encode('ascii', 'ignore').decode().lower()
+    s = ' '.join(re.sub(r'[^a-z0-9]+', ' ', s).split())
+    if 'final' in s and 'next gen' not in s:
+        return 'finals'
+    return _ICI_ALIAS.get(s, s)
+
+
+def niveau_du_titre(titre):
+    """Niveau du match du jour d'après son titre : 'ch' (Challenger, WTA 125), sinon 'tour'."""
+    b = str(titre or '').lower()
+    return 'ch' if b.startswith('atp challenger') or b.startswith('wta 125') or ' ch' == b[-3:] else 'tour'
+
+
+def dans_ce_tournoi(L, titre, aujourdhui, n=ICI_EDITIONS):
+    """862 : {nom, v, d, editions, ed: [n éditions, la plus récente d'abord]} ; None s'il n'y a jamais joué.
+    L : ses matchs (rejouer, der) [(date, catégorie, qualif, tournoi, adversaire, gagné, score[, tour])].
+    Chaque édition : {date (1er match), v, d, q (passé par les qualifs), tour (ordre du dernier tour joué), g, adv, score,
+    titre (finale gagnée), en_cours (dernier match il y a moins de 10 jours)}."""
+    cle, nv = cle_tournoi(titre), niveau_du_titre(titre)
+    if not cle:
+        return None
+    R = sorted((e for e in L or [] if e[0] <= aujourdhui and niveau_de(e[1]) == nv and cle_tournoi(e[3]) == cle),
+               key=lambda e: e[0])
+    if not R:
+        return None
+    eds = []
+    tr = lambda e: e[7] if len(e) > 7 else None   # noqa: E731
+    for e in R:
+        if eds:                 # même édition : moins de 10 jours après, et un tour plus loin (la poule des Finals se répète)
+            p = eds[-1][-1]
+            recule = tr(e) is not None and tr(p) is not None and (tr(e) < tr(p) or (tr(e) == tr(p) and cle != 'finals'))
+            if (e[0] - p[0]).days <= ICI_ECART_J and not recule:
+                eds[-1].append(e)
+                continue
+        eds.append([e])
+    out = []
+    for ed in reversed(eds[-n:]):
+        der = ed[-1]
+        tour = der[7] if len(der) > 7 else None
+        out.append({'date': ed[0][0].isoformat(), 'v': sum(e[5] for e in ed), 'd': sum(1 - e[5] for e in ed),
+                    'q': any(e[2] for e in ed), 'tour': tour, 'g': der[5], 'adv': der[4], 'score': der[6],
+                    'titre': bool(der[5] and tour == 10 and cle != 'finals'),
+                    'en_cours': (aujourdhui - der[0]).days <= ICI_ECART_J})
+    return {'nom': _nettoyer_tournoi(titre), 'v': sum(e[5] for e in R), 'd': sum(1 - e[5] for e in R),
+            'editions': len(eds), 'ed': out}
 
 
 def ajouter_itf_affichage(itf, rows, k):
@@ -302,8 +387,9 @@ def rejouer(tout, alias=None, lieux=None, itf=None, der=None):
                 sc = score_txt(sets) + (' ab.' if ab else '')
                 sc_p = score_txt([(b, a) for a, b in sets]) + (' ab.' if ab else '')
                 q = est_qualif(m)
-                der.setdefault(g, []).append((d, m['_cat'], q, m.get('_tn'), m['nom_p'], 1, sc))
-                der.setdefault(p, []).append((d, m['_cat'], q, m.get('_tn'), m['nom_g'], 0, sc_p))
+                tr = None if m.get('source') == 'itf' else m.get('tour')         # 862 : tour joué (ordre des tours)
+                der.setdefault(g, []).append((d, m['_cat'], q, m.get('_tn'), m['nom_p'], 1, sc, tr))
+                der.setdefault(p, []).append((d, m['_cat'], q, m.get('_tn'), m['nom_g'], 0, sc_p, tr))
             if itf is not None and m.get('source') == 'itf':
                 sc = score_txt(sets) + (' ab.' if ab else '')
                 sc_p = score_txt([(b, a) for a, b in sets]) + (' ab.' if ab else '')
@@ -458,6 +544,9 @@ def construire(matchs, H, F, k, aujourdhui, itf=None, der=None):
                 if out[m['uid']].get(cote) is not None:
                     out[m['uid']][cote]['derniers'] = derniers(der.get(j))
                     out[m['uid']][cote]['niveaux'] = niveaux(der.get(j), aujourdhui)
+                    ici = dans_ce_tournoi(der.get(j), m.get('tournoi'), aujourdhui)   # 862 : ses éditions ici
+                    if ici:
+                        out[m['uid']][cote]['ici'] = ici
         if itf:                 # 745 : ses tournois ITF des 12 derniers mois (descriptif)
             bi = {'home': bloc_itf(itf.get(a), aujourdhui), 'away': bloc_itf(itf.get(b), aujourdhui)}
             if bi['home'] or bi['away']:
