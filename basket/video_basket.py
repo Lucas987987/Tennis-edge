@@ -493,6 +493,17 @@ def textes_joueur(S):
     return [str(x) for x in L]
 
 
+def joueur_du_match(docs, m):
+    """857 : le joueur le plus attendu aux points d'un match (les incertains écartés s'il y a mieux), qui a déjà joué
+    cette saison (sa carte a besoin de ses matchs) — « VEZENKOV, SASHA » → « E:P003469 »."""
+    connus = {k for d in docs for k, j in (d.get('joueurs') or {}).items() if j.get('jeux')}
+    L = [(j, c) for c in ('dom', 'ext') for j in ((m.get('joueurs') or {}).get(c) or []) if j.get('id') in connus and _v(j, 'points') > 0]
+    if not L:
+        return None
+    sur = [x for x in L if not x[0].get('incertain')] or L
+    return max(sur, key=lambda x: _v(x[0], 'points'))[0]['id']
+
+
 def joueur_de_match(docs, mid, cote, rang=0):
     """Le meilleur marqueur attendu d'un côté d'un match (pour un essai)."""
     m = choisir(docs, mid)
@@ -798,13 +809,23 @@ def main(argv=None):
     a = ap.parse_args(argv)
     docs = lire_coffre() if a.coffre else [charger(a.source), charger(a.nba)]
     if a.joueur.strip():
-        S = scenario_joueur(docs, a.joueur.strip(), a.lang)
+        pid = a.joueur.strip()
+        if pid == 'auto':                                            # 857 : le joueur le plus attendu du match du jour
+            m = choisir(docs, a.match.strip() or None)
+            pid = joueur_du_match(docs, m) if m else None
+            if not pid:
+                print('Aucun joueur attendu pour le match du jour : pas de carte joueur.')
+                return 0
+        S = scenario_joueur(docs, pid, a.lang)
         if not S:
-            raise SystemExit(f'{a.joueur} : joueur introuvable ou sans match cette saison')
+            raise SystemExit(f'{pid} : joueur introuvable ou sans match cette saison')
         print(f"Joueur : {S['nom']} · {S['equipe']} · {S['duree']:.1f} s")
         f = rendre(S, a.sortie, [float(x) for x in a.apercu.split(',') if x.strip()] or None, son=not a.sans_son)
         if f:
             print('Vidéo :', f, f'{os.path.getsize(f) / 1e6:.1f} Mo')
+            if a.sortie_github and a.lang == 'fr':                     # 857 : pour le Reel Instagram
+                with open(a.sortie_github, 'a', encoding='utf-8') as g:
+                    g.write(f"joueur_fichier={f}\njoueur_id={pid}\njoueur_titre={S['nom']} ({S['equipe']})\njoueur_comp={S['comp_nom']}\n")
         return 0
     m = choisir(docs, a.match.strip() or None)
     if not m:
