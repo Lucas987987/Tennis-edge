@@ -159,6 +159,9 @@ export const RESERVES = Object.freeze({ '/site.json': 'site.json', '/donnees.jso
 export const LIBRES = Object.freeze({ '/tt.json': 'tt_libre.json', '/bad.json': 'bad_libre.json', '/tableau_ao.json': 'tableau_ao_libre.json',
   '/nba.json': 'nba_libre.json',   // 802 : NBA, deux matchs offerts par jour
   '/basket.json': 'basket_libre.json' });   // 761 : basket, deux matchs offerts par jour
+// 846 (10/12/2026, Lucas : « comme le tennis ») : un compte gratuit CONFIRMÉ reçoit le % de chaque match de basket
+// (EuroLeague, EuroCup, NBA) ; le score attendu, les joueurs et la Demande restent à l'accès Plus
+export const COMPTES = Object.freeze({ '/basket.json': 'basket_compte.json', '/nba.json': 'nba_compte.json' });
 // 631 : tableaux simulés des Grands Chelems et des 1000 (simulateur/tableau_tournoi.py) — /tableau_<tournoi>.json :
 // complet pour un abonné Plus, version libre (top 3, chances de titre) pour les autres
 export const TABLEAU_JSON = /^\/tableau_[a-z0-9]+(?:-[a-z0-9]+)*\.json$/;
@@ -181,14 +184,14 @@ async function reserve(req, chemin, env) {
   // 697 (Lucas : « que les personnes créent des comptes pour avoir les % ») : un compte gratuit CONFIRMÉ reçoit le % de
   // chaque match (site_compte.json) ; sans compte, la version libre (le % seulement une fois le match commencé)
   let compte = false;
-  if (!plus && (chemin === '/site.json' || chemin === '/donnees.json')) { const u = await utilisateur(req, env); compte = !!(u && u.verifie); }
+  if (!plus && (chemin === '/site.json' || chemin === '/donnees.json' || chemin in COMPTES)) { const u = await utilisateur(req, env); compte = !!(u && u.verifie); }
   const f = chemin === '/site_admin.json' || chemin === '/selection.json' ? (admin ? RESERVES[chemin] : null)
-    : compte ? 'site_compte.json'
+    : compte ? (COMPTES[chemin] || 'site_compte.json')
     : !plus ? (LIBRES[chemin] || (tableau ? chemin.slice(1, -5) + '_libre.json' : 'site_libre.json'))
       : (chemin === '/donnees.json' && !admin ? 'site.json' : RESERVES[chemin] || (tableau ? chemin.slice(1) : null));
   if (!f) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
   const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie', 'X-Acces': plus ? 'plus' : compte ? 'compte' : 'libre' };
-  const o = (await depuisR2(env, 'site/algo/' + f)) || (compte ? await depuisR2(env, 'site/algo/site_libre.json') : null);   // 697 : avant le premier passage
+  const o = (await depuisR2(env, 'site/algo/' + f)) || (compte ? await depuisR2(env, 'site/algo/' + (LIBRES[chemin] || 'site_libre.json')) : null);   // 697 : avant le premier passage
   if (o) return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
   if (plus) {
     const r = await fetch(ORIGINE + f, { cf: { cacheTtl: 60, cacheEverything: true } });
