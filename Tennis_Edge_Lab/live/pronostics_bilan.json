@@ -1,6 +1,6 @@
 {
- "genere_le": "2026-12-09T23:37:43Z",
- "pronostiques": 3523,
+ "genere_le": "2026-12-10T00:08:45Z",
+ "pronostiques": 3524,
  "joues_avec_resultat": 277,
  "tous": {
   "combinaison": {
@@ -27,25 +27,25 @@
  },
  "7_derniers_jours": {
   "combinaison": {
-   "n": 124,
-   "reussite_pct": 75.0,
-   "log_loss": 0.5493,
-   "score_sets_juste_pct": 48.7,
-   "n_sets": 76
+   "n": 122,
+   "reussite_pct": 75.4,
+   "log_loss": 0.549,
+   "score_sets_juste_pct": 48.6,
+   "n_sets": 74
   },
   "simulation": {
-   "n": 124,
-   "reussite_pct": 73.4,
-   "log_loss": 0.556,
-   "score_sets_juste_pct": 51.3,
-   "n_sets": 76
+   "n": 122,
+   "reussite_pct": 73.8,
+   "log_loss": 0.5561,
+   "score_sets_juste_pct": 51.4,
+   "n_sets": 74
   },
   "stats_seules": {
-   "n": 124,
-   "reussite_pct": 69.4,
-   "log_loss": 0.5766,
-   "score_sets_juste_pct": 42.1,
-   "n_sets": 76
+   "n": 122,
+   "reussite_pct": 68.9,
+   "log_loss": 0.58,
+   "score_sets_juste_pct": 41.9,
+   "n_sets": 74
   }
  },
  "calibration": {
@@ -490,81 +490,81 @@
   }
  ],
  "match_simule_contre_feuille": {
-  "n": 2799,
+  "n": 2802,
   "stats": {
    "aces": {
-    "n": 5598,
+    "n": 5604,
     "prevu": 4.45,
     "reel": 4.6,
     "ecart_moyen": 2.3,
     "dans_fourchette_pct": 80.1
    },
    "doubles_fautes": {
-    "n": 5598,
+    "n": 5604,
     "prevu": 2.98,
     "reel": 2.64,
     "ecart_moyen": 1.61,
-    "dans_fourchette_pct": 86.9
+    "dans_fourchette_pct": 86.8
    },
    "premiere_pct": {
-    "n": 5598,
+    "n": 5604,
     "prevu": 62.39,
-    "reel": 64.05,
+    "reel": 64.04,
     "ecart_moyen": 6.08,
     "dans_fourchette_pct": 76.8
    },
    "gagnes_1re_pct": {
-    "n": 5598,
+    "n": 5604,
     "prevu": 67.88,
-    "reel": 68.67,
+    "reel": 68.66,
     "ecart_moyen": 7.5,
-    "dans_fourchette_pct": 76.6
+    "dans_fourchette_pct": 76.5
    },
    "gagnes_2e_pct": {
-    "n": 5598,
+    "n": 5604,
     "prevu": 49.13,
-    "reel": 49.78,
+    "reel": 49.77,
     "ecart_moyen": 9.4,
     "dans_fourchette_pct": 78.4
    },
    "breaks": {
-    "n": 5598,
+    "n": 5604,
     "prevu": 2.9,
     "reel": 2.72,
     "ecart_moyen": 1.36,
     "dans_fourchette_pct": 90.5
    },
    "jeux": {
-    "n": 5598,
+    "n": 5604,
     "prevu": 11.22,
     "reel": 11.22,
-    "ecart_moyen": 2.91,
+    "ecart_moyen": 2.92,
     "dans_fourchette_pct": 84.7
    },
    "balles_break_obtenues": {
-    "n": 3802,
+    "n": 3808,
     "prevu": 6.79,
     "reel": 6.57,
     "ecart_moyen": 2.98,
-    "dans_fourchette_pct": 84.9
+    "dans_fourchette_pct": 84.8
    },
    "jeux_service_gagnes_pct": {
-    "n": 3802,
+    "n": 3808,
     "prevu": 72.27,
-    "reel": 73.89,
-    "ecart_moyen": 13.63,
-    "dans_fourchette_pct": 86.2
+    "reel": 73.86,
+    "ecart_moyen": 13.65,
+    "dans_fourchette_pct": 86.1
    },
    "points_gagnes": {
-    "n": 3802,
+    "n": 3808,
     "prevu": 70.36,
-    "reel": 70.65,
+    "reel": 70.63,
     "ecart_moyen": 16.83,
     "dans_fourchette_pct": 83.6
    },
    "total_jeux": {
-    "n": 2799,
-    "prevu": 22.45,
+    "n": 2802,
+    "prevu": 22.44,
     "reel": 22.43,
     "ecart_moyen": 4.84,
     "dans_fourchette_pct": 84.6
