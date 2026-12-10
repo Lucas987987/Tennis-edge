@@ -25,7 +25,7 @@
 //    /donnees.json ne sont servis complets qu'à un abonné (ou avec la clé privée) ; les autres reçoivent
 //    site_libre.json (le match du jour complet, les autres matchs sans aucun pronostic). Voir comptes.js.
 import { adminAnnonces, envoiAnnonces, stopAnnonces } from './annonces.js';   // 640 : annonce du concours par e-mail
-import { apiCompte, adminComptes, utilisateur, abonne, estAdmin, essaiFondateurs, finsOffert, routeGoogle, relancesVerif } from './comptes.js';   // 615 : essaiFondateurs ; 620 : fins d'accès offert
+import { apiCompte, adminComptes, utilisateur, abonne, estAdmin, memeOrigine, essaiFondateurs, finsOffert, routeGoogle, relancesVerif } from './comptes.js';   // 615 : essaiFondateurs ; 620 : fins d'accès offert
 import { webhookStripe } from './stripe.js';   // 554
 import { apiArena, quotidienArena } from './arena.js';   // 556 : Arena « Défie l'algo »
 import { compterVisite, quotidien, poulsVisites, compterEvenements, compterOuverture, relancesDemandes, annulationsDemandes } from './ventes.js';
@@ -707,6 +707,44 @@ export async function video(req, env) {
                                               : 'Vidéo lancée : elle arrive sur ton Telegram privé dans 5 à 10 minutes.' });
 }
 
+// 10/12/2026 (paquet 851, Lucas : « pouvoir créer la vidéo pour tous les matchs et tous les joueurs en cliquant sur un
+// bouton ») — VIDÉOS BASKET À LA DEMANDE : POST /video/basket {type: 'match' | 'joueur', id, langue} depuis basket.html
+// (bouton 🎬, administrateur seulement) lance le workflow basket_video.yml (« L'algo rejoue le match » ou la carte
+// joueur) ; la vidéo arrive sur le Telegram PRIVÉ. Compte administrateur ou clé privée exigés, même origine ; jeton
+// GitHub (GH_TOKEN) jamais exposé ; 20 s au moins entre deux demandes (double clic).
+export const VIDEO_BASKET_MATCH = /^[EUN]20\d\d_\d{1,12}$/, VIDEO_BASKET_JOUEUR = /^[EUN]:[A-Za-z0-9_-]{1,24}$/;
+export const VIDEO_BASKET_LANGUES = ['fr', 'en', 'les deux'];
+const ECART_VIDEO_BASKET_MS = 20 * 1000;
+export async function videoBasket(req, env) {
+  const h = { ...SECURITE, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' };
+  const rep = (status, o) => new Response(JSON.stringify(o), { status, headers: h });
+  if (req.method !== 'POST') return rep(405, { ok: false, message: 'POST attendu.' });
+  if (!memeOrigine(req)) return rep(403, { ok: false, message: 'Origine refusée.' });
+  if (!(await accesAdmin(req, env))) return rep(403, { ok: false, message: "Réservé à l'administrateur." });
+  if (!env.GH_TOKEN) return rep(503, { ok: false, message: 'Jeton GitHub du worker absent (secret GH_TOKEN).' });
+  let corps = {};
+  try { corps = await req.json(); } catch (e) { corps = {}; }
+  const type = corps.type === 'joueur' ? 'joueur' : 'match', id = String(corps.id || '');
+  if (!(type === 'joueur' ? VIDEO_BASKET_JOUEUR : VIDEO_BASKET_MATCH).test(id)) return rep(400, { ok: false, message: 'Match ou joueur inconnu.' });
+  const langue = VIDEO_BASKET_LANGUES.includes(corps.langue) ? corps.langue : 'fr';
+  const cle = 'prive/video_basket_derniere.json';
+  const dernier = env.COFFRE ? await env.COFFRE.get(cle) : null;
+  if (dernier) {
+    let o = {};
+    try { o = JSON.parse(await dernier.text()) || {}; } catch (e) { o = {}; }
+    if (Date.now() - (Number(o.t) || 0) < ECART_VIDEO_BASKET_MS) return rep(429, { ok: false, message: 'Une vidéo vient de partir : réessayer dans quelques secondes.' });
+  }
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/basket_video.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { match: type === 'match' ? id : '', joueur: type === 'joueur' ? id : '', langue } }),
+  });
+  if (r.status !== 204) return rep(502, { ok: false, message: `GitHub a refusé (HTTP ${r.status}).` });
+  if (env.COFFRE) await env.COFFRE.put(cle, JSON.stringify({ t: Date.now(), type, id }));
+  return rep(202, { ok: true, message: 'Vidéo lancée : elle arrive sur ton Telegram privé dans 3 à 6 minutes.' });
+}
+
 // 05/12/2026 (paquet 701, Lucas : « il faut passer par Cloudflare, qui est efficace ») — LA VIDÉO DU MATIN lancée par le
 // worker, plus par le cron de GitHub (qui a sauté le 05/12). Chaque heure à :07 (et à 07:17 UTC), à partir de 7 h UTC et
 // jusqu'à 12 h UTC : si la vidéo du jour n'est pas encore lancée, le worker lance video_simulation.yml (youtube = oui,
@@ -1219,6 +1257,7 @@ export default {
     if (url.pathname === '/live/flux') return flux(req, env);              // 433 : direct poussé (WebSocket)
     if (url.pathname === '/live') return live(req, env);
     if (url.pathname === '/live/termines') return live(req, env, 'termines');
+    if (url.pathname === '/video/basket') return videoBasket(req, env);   // 851
     if (url.pathname === '/video') return video(req, env);
     if (url.pathname.startsWith('/prive/')) return prive(req, env, decodeURIComponent(url.pathname.slice(7)));
     if (url.pathname === '/stripe/webhook' && req.method === 'POST') return webhookStripe(req, env);
