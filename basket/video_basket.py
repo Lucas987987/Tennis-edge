@@ -29,6 +29,7 @@ Usage :
   python basket/video_basket.py [--match ID] [--source basket.json] [--nba nba.json] [--lang fr|en]
                                 [--sortie dossier] [--apercu 1.0,8.5,…] [--sans-son] [--coffre]
   --match : E2026_150, N2026_401937107… (vide : le premier match offert du jour, EuroLeague d'abord, puis la NBA)
+  --joueur : E:P003469, N:3157465… (paquet 851) : la CARTE JOUEUR animée (~19 s) au lieu du match
   --coffre : lit site/algo/basket.json et site/algo/nba.json au coffre R2 (le workflow) ; sinon --source / --nba.
   --apercu : quelques images PNG aux instants donnés (secondes), sans vidéo — pour vérifier.
 Sortie : <sortie>/basket_<id>_<lang>.mp4 (et rien d'autre). Navigateur : Playwright (Chromium) ; ffmpeg ; numpy.
@@ -352,6 +353,153 @@ def textes(S):
     return [t if isinstance(t, str) else ' '.join(t) for t in L]
 
 
+# ------------------------------------------------------------------------------------------------- la carte joueur
+# 851 (10/12/2026, Lucas : « créer aussi la carte joueur ») : ~15 s, rien que des chiffres réels de la saison (moyennes,
+# rang dans la compétition, 10 derniers matchs, adresse au tir) et, s'il a un match à venir, ce que l'algo attend de lui
+# (sa fourchette 8 fois sur 10, celle du site). Rang : parmi les joueurs de la même compétition qui ont joué au moins
+# 40 % des matchs du plus assidu (et au moins 3) — un rang n'est montré que s'il est dans les 10 premiers.
+TXT_J = {
+    'fr': {'titre': 'CARTE JOUEUR', 'saison': 'SA SAISON EN {c}', 'pts': 'POINTS', 'reb': 'REBONDS', 'pas': 'PASSES', 'min': 'MINUTES',
+           'par': 'par match', 'rang': '{r} {c}', 'rang1': '1er {c}', 'der': 'SES {n} DERNIERS MATCHS · POINTS', 'moy': 'moyenne',
+           'adresse': 'ADRESSE AU TIR', 't2': 'À 2 POINTS', 't3': 'À 3 POINTS', 'lf': 'LANCERS', 'prochain': 'PROCHAIN MATCH',
+           'contre': 'contre {a}', 'attend': "L'ALGO ATTEND", 'points_att': 'points', 'fourchette': 'entre {a} et {b} points 8 fois sur 10',
+           'fin': 'Toutes ses stats, match par match', 'matchs': '{n} matchs', 'profil': 'PROFIL'},
+    'en': {'titre': 'PLAYER CARD', 'saison': 'HIS {c} SEASON', 'pts': 'POINTS', 'reb': 'REBOUNDS', 'pas': 'ASSISTS', 'min': 'MINUTES',
+           'par': 'per game', 'rang': '{r} {c}', 'rang1': '1st {c}', 'der': 'LAST {n} GAMES · POINTS', 'moy': 'average',
+           'adresse': 'SHOOTING', 't2': '2-POINTERS', 't3': '3-POINTERS', 'lf': 'FREE THROWS', 'prochain': 'NEXT GAME',
+           'contre': 'vs {a}', 'attend': 'THE ALGO EXPECTS', 'points_att': 'points', 'fourchette': 'between {a} and {b} points 8 times out of 10',
+           'fin': 'All his stats, game by game', 'matchs': '{n} games', 'profil': 'PROFILE'},
+}
+
+
+def profils_en():
+    """La traduction des profils, celle du site (algo/basket.html, PROFILS_EN) : une seule source."""
+    try:
+        h = open(os.path.join(RACINE, 'algo', 'basket.html'), encoding='utf-8').read()
+        bloc = h[h.index('const PROFILS_EN = {'):]
+        bloc = bloc[:bloc.index('};')]
+        return dict(re.findall(r"'([^']+)':\s*'([^']+)'", bloc))
+    except (OSError, ValueError):
+        return {}
+
+
+def ordinal(r, lang):
+    if lang == 'fr':
+        return '1er' if r == 1 else f'{r}e'
+    return f"{r}{'th' if 10 <= r % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(r % 10, 'th')}"
+
+
+def moyennes(j, stats, comp):
+    """{cle: moyenne} sur les matchs de la saison (jeux) ; évaluation NBA calculée comme le site (EFF)."""
+    ix = {k: 3 + i for i, k in enumerate(stats)}
+    J = j.get('jeux') or []
+
+    def m(k):
+        v = [g[ix[k]] for g in J if k in ix and len(g) > ix[k] and isinstance(g[ix[k]], (int, float))]
+        return sum(v) / len(v) if v else None
+    out = {k: m(k) for k in stats}
+    if comp == 'N':
+        ks = ['points', 'rebonds', 'passes', 'interceptions', 'contres', 't2_reussis', 't2_tentes', 't3_reussis', 't3_tentes', 'lf_reussis', 'lf_tentes', 'pertes']
+        if all(out.get(k) is not None for k in ks):
+            o = out
+            out['evaluation'] = (o['points'] + o['rebonds'] + o['passes'] + o['interceptions'] + o['contres'] - (o['t2_tentes'] + o['t3_tentes'] - o['t2_reussis'] - o['t3_reussis'])
+                                 - (o['lf_tentes'] - o['lf_reussis']) - o['pertes'])
+    return out
+
+
+def scenario_joueur(docs, pid, lang='fr', maintenant=None):
+    T, TJ = TXT[lang], TXT_J[lang]
+    doc = next((d for d in docs if pid in (d.get('joueurs') or {})), None)
+    if doc is None:
+        return None
+    j = doc['joueurs'][pid]
+    comp = j.get('comp') if j.get('comp') in COMPS else ('N' if pid.startswith('N:') else 'E')
+    stats = [x['cle'] for x in doc.get('stats') or []]
+    if not stats or not j.get('jeux'):
+        return None
+    moy = moyennes(j, stats, comp)
+    # le rang dans la compétition
+    pairs = [(k, x) for k, x in doc['joueurs'].items() if x.get('comp', comp) == comp and x.get('jeux')]
+    mini = max(3, 0.4 * max(len(x['jeux']) for _, x in pairs))
+    pool = {k: moyennes(x, stats, comp) for k, x in pairs if len(x['jeux']) >= mini}
+    rangs = {}
+    for cle in ('points', 'rebonds', 'passes', 'evaluation'):
+        if pid in pool and pool[pid].get(cle) is not None:
+            v = sorted((y[cle] for y in pool.values() if y.get(cle) is not None), reverse=True)
+            r = 1 + sum(1 for x in v if x > pool[pid][cle] + 1e-9)
+            if r <= 10:
+                de = ({'E': "de l'EuroLeague", 'U': "de l'EuroCup", 'N': 'de la NBA'} if lang == 'fr' else {'E': 'in the EuroLeague', 'U': 'in the EuroCup', 'N': 'in the NBA'})[comp]
+                rangs[cle] = TJ['rang1' if r == 1 else 'rang'].format(r=ordinal(r, lang), c=de)
+    ix = {k: 3 + i for i, k in enumerate(stats)}
+    der = [[g[0], str(g[1]), g[2], g[ix['points']]] for g in (j['jeux'] or [])[:10] if isinstance(g[ix['points']], (int, float))][::-1]
+
+    def pct(r, t):
+        a, b = moy.get(r), moy.get(t)
+        return round(100 * a / b) if a is not None and b and b >= 0.8 else None      # moins d'un essai par match : pas de %
+    adresse = [[TJ['t2'], pct('t2_reussis', 't2_tentes'), moy.get('t2_reussis'), moy.get('t2_tentes')],
+               [TJ['t3'], pct('t3_reussis', 't3_tentes'), moy.get('t3_reussis'), moy.get('t3_tentes')],
+               [TJ['lf'], pct('lf_reussis', 'lf_tentes'), moy.get('lf_reussis'), moy.get('lf_tentes')]]
+    # le prochain match, et ce que l'algo attend (fourchette 8 fois sur 10 du site)
+    maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
+    prochain = None
+    for m in sorted(doc.get('matchs') or [], key=lambda m: str(m.get('debut'))):
+        if m.get('statut') != 'a_venir':
+            continue
+        for c in ('dom', 'ext'):
+            x = next((y for y in (m.get('joueurs') or {}).get(c) or [] if y.get('id') == pid), None)
+            sp = (x or {}).get('s', {}).get('points') if x else None
+            if isinstance(sp, (list, tuple)) and len(sp) >= 3 and all(isinstance(v, (int, float)) for v in sp[:3]):
+                adv = m['ext' if c == 'dom' else 'dom']
+                try:
+                    d = dt.datetime.fromisoformat(str(m.get('debut')).replace('Z', '+00:00')).astimezone(PARIS)
+                except ValueError:
+                    d = None
+                if d is not None and d < maintenant:
+                    continue
+                quand = '' if d is None else (f"{JOURS[lang][d.weekday()]} {d.day} {MOIS[lang][d.month - 1]} · {d.hour:02d}h{d.minute:02d}" if lang == 'fr'
+                                              else f"{JOURS[lang][d.weekday()]}, {MOIS[lang][d.month - 1]} {d.day} · {d.strftime('%I:%M %p').lstrip('0')}")
+                prochain = {'adv': nom_equipe(adv, comp, lang), 'lieu': c, 'quand': quand, 'moy': round(sp[0], 1), 'bas': round(sp[1], 1), 'haut': round(sp[2], 1),
+                            'incertain': bool(x.get('incertain'))}
+                break
+        if prochain:
+            break
+    prof = j.get('profil') or ''
+    if prof and lang == 'en':
+        prof = profils_en().get(prof, prof)
+    elif prof:
+        prof = prof[0].upper() + prof[1:]
+    S = {'mode': 'joueur', 'id': 'joueur_' + re.sub(r'[^A-Za-z0-9]', '_', pid), 'lang': lang, 'comp': comp, 'comp_nom': COMPS[comp], 'rodage': comp == 'N',
+         'nom': nom_joueur(j.get('nom')), 'equipe': nom_equipe({'nom': j.get('equipe_nom') or j.get('equipe')}, comp, lang), 'profil': prof,
+         'n': len(j['jeux']), 'moy': {k: (None if moy.get(k) is None else round(moy[k], 1)) for k in ('points', 'rebonds', 'passes', 'minutes', 'evaluation')},
+         'lab_eval': ('ÉVAL' if lang == 'fr' else 'EFF') if comp == 'N' else 'PIR', 'rangs': rangs, 'der': der, 'adresse': adresse,
+         'prochain': prochain, 'txt': T, 'txtj': TJ}
+    # chronologie : intro, saison, 10 derniers, adresse, (prochain match), fin
+    t, parts = 0.0, []
+    for nom_, d_ in (('intro', 1.8), ('saison', 3.8), ('der', 3.6), ('adresse', 3.0)) + ((('prochain', 3.8),) if prochain else ()) + (('fin', 3.0),):
+        parts.append([nom_, round(t, 3), round(t + d_, 3)])
+        t += d_
+    S['parts'], S['duree'] = parts, round(t, 3)
+    for x in textes_joueur(S):
+        if MOTS_INTERDITS.search(x):
+            raise ValueError(f'mot interdit dans un texte de la vidéo : {x!r}')
+    return S
+
+
+def textes_joueur(S):
+    L = list(S['txt'].values()) + list(S['txtj'].values()) + [S['nom'], S['equipe'], S['profil'], S['comp_nom']] + list(S['rangs'].values())
+    L += [x[1] for x in S['der']] + [x[0] for x in S['adresse']]
+    if S['prochain']:
+        L += [S['prochain']['adv'], S['prochain']['quand']]
+    return [str(x) for x in L]
+
+
+def joueur_de_match(docs, mid, cote, rang=0):
+    """Le meilleur marqueur attendu d'un côté d'un match (pour un essai)."""
+    m = choisir(docs, mid)
+    L = sorted(((m.get('joueurs') or {}).get(cote) or []), key=lambda x: -_v(x, 'points'))
+    return L[rang]['id'] if len(L) > rang else None
+
+
 # ------------------------------------------------------------------------------------------------- choix du match
 def charger(source):
     try:
@@ -391,44 +539,37 @@ def choisir(docs, mid=None, maintenant=None):
 SR = 48000
 
 
-def bande_son(S, rng=None):
-    """Bande-son stéréo de salle, calée sur le scénario : public, sirènes, ballon et filets au ralenti."""
-    rng = rng or np.random.default_rng(graine(S['id']) + 2)
-    n = int(S['duree'] * SR) + SR // 2
-    out = np.zeros((n, 2), np.float32)
+class Sons:
+    """Les bruits de salle, tirés avec la graine du scénario (la même bande-son à chaque lancement)."""
 
-    def bruit_rose(k):
-        b = rng.standard_normal(k + 8).astype(np.float32)
-        b = np.cumsum(b) * 0.02
-        b = b - np.convolve(b, np.ones(400) / 400, 'same')       # coupe les très basses
-        return b[:k]
+    def __init__(self, duree, graine_):
+        self.rng = np.random.default_rng(graine_)
+        self.n = int(duree * SR) + SR // 2
+        self.out = np.zeros((self.n, 2), np.float32)
 
-    def poser(t, s, gain=1.0, pan=0.0):
+    def bruit_rose(self, k):
+        b = np.cumsum(self.rng.standard_normal(k + 8).astype(np.float32)) * 0.02
+        return (b - np.convolve(b, np.ones(400) / 400, 'same'))[:k]       # coupe les très basses
+
+    def poser(self, t, s, gain=1.0, pan=0.0):
         i = int(t * SR)
-        if i >= n or i + len(s) <= 0:
+        if i >= self.n or i < 0:
             return
-        s = s[:n - i]
-        out[i:i + len(s), 0] += s * gain * (1 - max(0, pan))
-        out[i:i + len(s), 1] += s * gain * (1 + min(0, pan))
+        s = np.asarray(s[:self.n - i], np.float32)
+        self.out[i:i + len(s), 0] += s * gain * (1 - max(0, pan))
+        self.out[i:i + len(s), 1] += s * gain * (1 + min(0, pan))
 
-    tt = np.arange(n) / SR
-    # le public : un fond qui respire, plus fort au ralenti et à la fin
-    fond = bruit_rose(n)
-    fond = np.convolve(fond, np.ones(6) / 6, 'same')
-    env = 0.35 + 0.12 * np.sin(2 * np.pi * 0.23 * tt) + 0.08 * np.sin(2 * np.pi * 0.61 * tt + 1)
-    env[tt < S['intro']] *= np.clip(tt[tt < S['intro']] / S['intro'], 0.2, 1)
-    env[(tt >= S['lent_debut']) & (tt < S['fin_jeu'])] *= 1.35
-    env[tt >= S['fin_jeu'] + FIN_MATCH] *= np.exp(-(tt[tt >= S['fin_jeu'] + FIN_MATCH] - S['fin_jeu'] - FIN_MATCH) / 2.5)
-    out[:, 0] += fond * env
-    out[:, 1] += np.roll(fond, 997) * env
+    def fond(self, env):
+        f = np.convolve(self.bruit_rose(self.n), np.ones(6) / 6, 'same')
+        self.out[:, 0] += f * env
+        self.out[:, 1] += np.roll(f, 997) * env
 
-    def clameur(d=1.2, f=1.0):
+    def clameur(self, d=1.2, f=1.0):
         k = int(d * SR)
-        b = bruit_rose(k)
-        b = np.convolve(b, np.ones(4) / 4, 'same')
-        e = np.minimum(1, np.arange(k) / (0.12 * SR)) * np.exp(-np.arange(k) / (d * SR / 3))
-        return b * e * f
+        b = np.convolve(self.bruit_rose(k), np.ones(4) / 4, 'same')
+        return b * np.minimum(1, np.arange(k) / (0.12 * SR)) * np.exp(-np.arange(k) / (d * SR / 3)) * f
 
+    @staticmethod
     def sirene(d=0.8):
         k = int(d * SR)
         x = np.arange(k) / SR
@@ -436,60 +577,110 @@ def bande_son(S, rng=None):
         s = np.convolve(s, np.ones(12) / 12, 'same')
         return s * np.minimum(1, np.arange(k) / 400) * np.minimum(1, (k - np.arange(k)) / 1200)
 
+    @staticmethod
     def rebond():
-        k = int(0.09 * SR)
-        x = np.arange(k) / SR
+        x = np.arange(int(0.09 * SR)) / SR
         return np.sin(2 * np.pi * (140 - 500 * x) * x) * np.exp(-x / 0.025)
 
-    def filet():
+    def filet(self):
         k = int(0.28 * SR)
-        b = rng.standard_normal(k)
-        b = b - np.convolve(b, np.ones(6) / 6, 'same')
-        return b * np.exp(-np.arange(k) / (0.07 * SR)) * 0.5
+        b = self.rng.standard_normal(k)
+        return (b - np.convolve(b, np.ones(6) / 6, 'same')) * np.exp(-np.arange(k) / (0.07 * SR)) * 0.5
 
+    @staticmethod
     def cercle():
-        k = int(0.35 * SR)
-        x = np.arange(k) / SR
+        x = np.arange(int(0.35 * SR)) / SR
         return sum(np.sin(2 * np.pi * f * x) * a for f, a in ((523, .5), (1270, .3), (2210, .2))) * np.exp(-x / 0.08)
 
-    def souffle(d=0.45):
+    def souffle(self, d=0.45):
         k = int(d * SR)
-        b = rng.standard_normal(k)
-        f = np.linspace(2, 40, k).astype(int)
-        b = np.array([b[max(0, i - f[i]):i + 1].mean() for i in range(0, k)]) if k < 30000 else b
+        b = np.convolve(self.rng.standard_normal(k), np.ones(24) / 24, 'same') * 4
         return b * np.sin(np.linspace(0, np.pi, k)) * 0.8
 
-    # l'intro : deux souffles (les noms) et un coup sourd (le ballon)
-    poser(0.25, souffle(), 0.6, -0.6)
-    poser(0.6, souffle(), 0.6, 0.6)
-    k = int(0.5 * SR)
-    x = np.arange(k) / SR
-    poser(0.95, np.sin(2 * np.pi * (70 - 40 * x) * x) * np.exp(-x / 0.18), 0.9)
+    @staticmethod
+    def coup(d=0.5):
+        x = np.arange(int(d * SR)) / SR
+        return np.sin(2 * np.pi * (70 - 40 * x) * x) * np.exp(-x / 0.18)
+
+    @staticmethod
+    def tic():
+        x = np.arange(int(0.03 * SR)) / SR
+        return np.sin(2 * np.pi * 1800 * x) * np.exp(-x / 0.006) * 0.5
+
+    @staticmethod
+    def ding():
+        x = np.arange(int(0.8 * SR)) / SR
+        return (np.sin(2 * np.pi * 880 * x) + 0.4 * np.sin(2 * np.pi * 1320 * x)) * np.exp(-x / 0.25) * 0.5
+
+    def fini(self):
+        """Mise à niveau (≈ −16 LUFS des réseaux : RMS ≈ −18 dBFS), crête à 0,95."""
+        out = self.out
+        rms = float(np.sqrt((out ** 2).mean())) or 1.0
+        out *= 10 ** (-18 / 20) / rms
+        pk = float(np.abs(out).max()) or 1.0
+        if pk > 0.95:
+            out = np.tanh(out / pk * 1.4) * 0.95 / np.tanh(1.4)
+        return out
+
+
+def bande_son(S, rng=None):
+    """Bande-son stéréo de salle, calée sur le scénario : public, sirènes, ballon et filets au ralenti."""
+    if S.get('mode') == 'joueur':
+        return bande_son_joueur(S)
+    B = Sons(S['duree'], graine(S['id']) + 2)
+    tt = np.arange(B.n) / SR
+    env = 0.35 + 0.12 * np.sin(2 * np.pi * 0.23 * tt) + 0.08 * np.sin(2 * np.pi * 0.61 * tt + 1)
+    env[tt < S['intro']] *= np.clip(tt[tt < S['intro']] / S['intro'], 0.2, 1)
+    env[(tt >= S['lent_debut']) & (tt < S['fin_jeu'])] *= 1.35
+    fin = S['fin_jeu'] + FIN_MATCH
+    env[tt >= fin] *= np.exp(-(tt[tt >= fin] - fin) / 2.5)
+    B.fond(env)
+    B.poser(0.25, B.souffle(), 0.6, -0.6)                           # l'intro : les deux noms, puis le ballon
+    B.poser(0.6, B.souffle(), 0.6, 0.6)
+    B.poser(0.95, B.coup(), 0.9)
     for x in S['ev']:
         pan = -0.35 if x['e'] == 0 else 0.35
         if x['lent']:
             if x['type'] == 'perte':
                 continue
-            for r in range(3):                                   # le dribble avant le tir
-                poser(x['t'] - 0.95 + 0.3 * r, rebond(), 0.5, pan)
+            for r in range(3):                                       # le dribble avant le tir
+                B.poser(x['t'] - 0.95 + 0.3 * r, B.rebond(), 0.5, pan)
             if x['pts']:
-                poser(x['t'], filet(), 0.9, pan)
-                poser(x['t'] + 0.05, clameur(1.6, 1.4 if x['pts'] == 3 else 1.0), 0.7, pan)
+                B.poser(x['t'], B.filet(), 0.9, pan)
+                B.poser(x['t'] + 0.05, B.clameur(1.6, 1.4 if x['pts'] == 3 else 1.0), 0.7, pan)
             else:
-                poser(x['t'], cercle(), 0.35, pan)
+                B.poser(x['t'], B.cercle(), 0.35, pan)
         elif x['pts'] == 3:
-            poser(x['t'], clameur(0.9, 0.8), 0.45, pan)
+            B.poser(x['t'], B.clameur(0.9, 0.8), 0.45, pan)
     for (t0, d_, _) in S['pauses']:
-        poser(t0, sirene(), 0.35)
-    poser(S['fin_jeu'], sirene(1.1), 0.45)
-    poser(S['fin_jeu'] + 0.1, clameur(3.0, 1.8), 0.8)
-    # mise à niveau (≈ −16 LUFS des réseaux : RMS ≈ −18 dBFS), crête à 0,95
-    rms = float(np.sqrt((out ** 2).mean())) or 1.0
-    out *= 10 ** (-18 / 20) / rms
-    pk = float(np.abs(out).max()) or 1.0
-    if pk > 0.95:
-        out = np.tanh(out / pk * 1.4) * 0.95 / np.tanh(1.4)
-    return out
+        B.poser(t0, B.sirene(), 0.35)
+    B.poser(S['fin_jeu'], B.sirene(1.1), 0.45)
+    B.poser(S['fin_jeu'] + 0.1, B.clameur(3.0, 1.8), 0.8)
+    return B.fini()
+
+
+def bande_son_joueur(S):
+    """La carte joueur : un fond de salle plus discret, un coup sourd à l'apparition de la carte, un souffle à chaque
+    partie, des tics pendant que les chiffres montent, une note claire sur ce que l'algo attend."""
+    B = Sons(S['duree'], graine(S['id']) + 3)
+    tt = np.arange(B.n) / SR
+    B.fond(0.22 + 0.06 * np.sin(2 * np.pi * 0.3 * tt))
+    B.poser(0.2, B.souffle(0.5), 0.7)
+    B.poser(0.55, B.coup(), 1.0)
+    for nom, t0, t1 in S['parts'][1:]:
+        B.poser(max(0.0, t0 - 0.15), B.souffle(0.4), 0.55)
+        if nom == 'saison':
+            for k in range(4):
+                for r in range(8):
+                    B.poser(t0 + 0.35 + 0.18 * k + r * 0.1, B.tic(), 0.35)
+        if nom == 'der':
+            for k in range(len(S['der'])):
+                B.poser(t0 + 0.4 + 0.12 * k, B.rebond(), 0.45)
+        if nom == 'prochain':
+            B.poser(t0 + 1.2, B.ding(), 0.6)
+        if nom == 'fin':
+            B.poser(t0 + 0.1, B.clameur(2.5, 1.2), 0.6)
+    return B.fini()
 
 
 def ecrire_wav(chemin, a):
@@ -594,6 +785,7 @@ def lire_coffre():
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--match', default='')
+    ap.add_argument('--joueur', default='', help='851 : la carte joueur (E:P003469, N:3157465…) au lieu du match')
     ap.add_argument('--source', default=os.path.join(RACINE, 'site', 'algo', 'basket.json'))
     ap.add_argument('--nba', default=os.path.join(RACINE, 'site', 'algo', 'nba.json'))
     ap.add_argument('--lang', default='fr', choices=['fr', 'en'])
@@ -604,6 +796,15 @@ def main(argv=None):
     ap.add_argument('--sortie-github', default=os.environ.get('GITHUB_OUTPUT', ''))
     a = ap.parse_args(argv)
     docs = lire_coffre() if a.coffre else [charger(a.source), charger(a.nba)]
+    if a.joueur.strip():
+        S = scenario_joueur(docs, a.joueur.strip(), a.lang)
+        if not S:
+            raise SystemExit(f'{a.joueur} : joueur introuvable ou sans match cette saison')
+        print(f"Joueur : {S['nom']} · {S['equipe']} · {S['duree']:.1f} s")
+        f = rendre(S, a.sortie, [float(x) for x in a.apercu.split(',') if x.strip()] or None, son=not a.sans_son)
+        if f:
+            print('Vidéo :', f, f'{os.path.getsize(f) / 1e6:.1f} Mo')
+        return 0
     m = choisir(docs, a.match.strip() or None)
     if not m:
         print('Aucun match à annoncer (ni demandé, ni à venir).')
