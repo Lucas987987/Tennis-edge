@@ -1,0 +1,265 @@
+{
+ "genere_le": "2026-12-09T22:35:55+00:00",
+ "regle": "par circuit et par mesure : β appris 2018–2022 ; retenue si −0,001 de log loss et plus de 3 erreurs types sur ≥ 1 000 matchs 2023 → juin 2026, β de même signe sur les deux périodes",
+ "deja_juge": {
+  "set_decisif": "rapport_set_decisif.json (non retenu)",
+  "face_a_face": "facteurs.json",
+  "pression_rebond": "facteurs.json"
+ },
+ "circuits": {
+  "ATP": {
+   "matchs": {
+    "2018–2022": 11538,
+    "2023 → juin 2026": 9203
+   },
+   "log_loss_juge": {
+    "avant_match_elo": 0.6055,
+    "apres_1er_set": 0.4594
+   },
+   "avant_match": {
+    "s1p": {
+     "beta_2018_2022": 0.392,
+     "beta_2023_2026": 0.205,
+     "gain_log_loss_juge": 0.0,
+     "erreur_type": 0.00013,
+     "retenue": false
+    },
+    "s1g": {
+     "beta_2018_2022": 1.128,
+     "beta_2023_2026": 0.993,
+     "gain_log_loss_juge": 0.00025,
+     "erreur_type": 0.00027,
+     "retenue": false
+    },
+    "fort": {
+     "beta_2018_2022": 0.979,
+     "beta_2023_2026": 0.81,
+     "gain_log_loss_juge": 0.0004,
+     "erreur_type": 0.00037,
+     "retenue": false
+    }
+   },
+   "direct_apres_1er_set": {
+    "remontee": {
+     "beta_2018_2022": 2.311,
+     "beta_2023_2026": 2.412,
+     "gain_log_loss_juge": 0.0034,
+     "erreur_type": 0.00081,
+     "retenue": true
+    },
+    "fort_live": {
+     "beta_2018_2022": 0.984,
+     "beta_2023_2026": 0.872,
+     "gain_log_loss_juge": 0.00037,
+     "erreur_type": 0.00031,
+     "retenue": false
+    }
+   },
+   "controle_apres_coup": {
+    "avant_match": {
+     "temoin_glob": {
+      "beta": 1.588,
+      "gain_juge": 0.00058,
+      "erreur_type": 0.00042
+     },
+     "fort_en_plus_du_temoin": {
+      "beta": 0.633,
+      "gain_juge": 0.0001,
+      "erreur_type": 0.00024
+     }
+    },
+    "direct_apres_1er_set": {
+     "temoin_glob": {
+      "beta": 1.16,
+      "gain_juge": 0.00023,
+      "erreur_type": 0.00025
+     },
+     "remontee_en_plus_du_temoin": {
+      "beta": 1.979,
+      "gain_juge": 0.0026,
+      "erreur_type": 0.00069
+     },
+     "fort_live_en_plus_du_temoin": {
+      "beta": 0.732,
+      "gain_juge": 0.00017,
+      "erreur_type": 0.00023
+     }
+    }
+   }
+  },
+  "WTA": {
+   "matchs": {
+    "2018–2022": 10524,
+    "2023 → juin 2026": 8826
+   },
+   "log_loss_juge": {
+    "avant_match_elo": 0.5964,
+    "apres_1er_set": 0.4375
+   },
+   "avant_match": {
+    "s1p": {
+     "beta_2018_2022": -0.003,
+     "beta_2023_2026": 0.088,
+     "gain_log_loss_juge": -0.0,
+     "erreur_type": 0.0,
+     "retenue": false
+    },
+    "s1g": {
+     "beta_2018_2022": 1.061,
+     "beta_2023_2026": -0.297,
+     "gain_log_loss_juge": -0.00071,
+     "erreur_type": 0.00032,
+     "retenue": false
+    },
+    "fort": {
+     "beta_2018_2022": 0.828,
+     "beta_2023_2026": 0.106,
+     "gain_log_loss_juge": -0.00021,
+     "erreur_type": 0.00025,
+     "retenue": false
+    }
+   },
+   "direct_apres_1er_set": {
+    "remontee": {
+     "beta_2018_2022": 1.756,
+     "beta_2023_2026": 1.713,
+     "gain_log_loss_juge": 0.00168,
+     "erreur_type": 0.00062,
+     "retenue": false
+    },
+    "fort_live": {
+     "beta_2018_2022": 0.513,
+     "beta_2023_2026": -0.192,
+     "gain_log_loss_juge": -0.00014,
+     "erreur_type": 0.00013,
+     "retenue": false
+    }
+   },
+   "controle_apres_coup": {
+    "avant_match": {
+     "temoin_glob": {
+      "beta": 1.05,
+      "gain_juge": -0.0002,
+      "erreur_type": 0.00033
+     },
+     "fort_en_plus_du_temoin": {
+      "beta": 0.415,
+      "gain_juge": -0.00018,
+      "erreur_type": 0.00013
+     }
+    },
+    "direct_apres_1er_set": {
+     "temoin_glob": {
+      "beta": 0.666,
+      "gain_juge": -0.00013,
+      "erreur_type": 0.00017
+     },
+     "remontee_en_plus_du_temoin": {
+      "beta": 1.563,
+      "gain_juge": 0.00133,
+      "erreur_type": 0.00055
+     },
+     "fort_live_en_plus_du_temoin": {
+      "beta": 0.254,
+      "gain_juge": -9e-05,
+      "erreur_type": 6e-05
+     }
+    }
+   }
+  },
+  "CH": {
+   "matchs": {
+    "2018–2022": 32793,
+    "2023 → juin 2026": 34546
+   },
+   "log_loss_juge": {
+    "avant_match_elo": 0.6212,
+    "apres_1er_set": 0.4491
+   },
+   "avant_match": {
+    "s1p": {
+     "beta_2018_2022": 0.158,
+     "beta_2023_2026": -0.261,
+     "gain_log_loss_juge": -5e-05,
+     "erreur_type": 3e-05,
+     "retenue": false
+    },
+    "s1g": {
+     "beta_2018_2022": -0.398,
+     "beta_2023_2026": 0.155,
+     "gain_log_loss_juge": -0.00013,
+     "erreur_type": 6e-05,
+     "retenue": false
+    },
+    "fort": {
+     "beta_2018_2022": 0.69,
+     "beta_2023_2026": 0.678,
+     "gain_log_loss_juge": 0.00023,
+     "erreur_type": 0.00012,
+     "retenue": false
+    }
+   },
+   "direct_apres_1er_set": {
+    "remontee": {
+     "beta_2018_2022": 2.362,
+     "beta_2023_2026": 2.612,
+     "gain_log_loss_juge": 0.00469,
+     "erreur_type": 0.00046,
+     "retenue": true
+    },
+    "fort_live": {
+     "beta_2018_2022": 0.705,
+     "beta_2023_2026": 0.77,
+     "gain_log_loss_juge": 0.00022,
+     "erreur_type": 0.0001,
+     "retenue": false
+    }
+   },
+   "controle_apres_coup": {
+    "avant_match": {
+     "temoin_glob": {
+      "beta": 0.361,
+      "gain_juge": 6e-05,
+      "erreur_type": 5e-05
+     },
+     "fort_en_plus_du_temoin": {
+      "beta": 0.592,
+      "gain_juge": 0.00017,
+      "erreur_type": 0.0001
+     }
+    },
+    "direct_apres_1er_set": {
+     "temoin_glob": {
+      "beta": 0.353,
+      "gain_juge": 1e-05,
+      "erreur_type": 4e-05
+     },
+     "remontee_en_plus_du_temoin": {
+      "beta": 2.292,
+      "gain_juge": 0.00443,
+      "erreur_type": 0.00045
+     },
+     "fort_live_en_plus_du_temoin": {
+      "beta": 0.61,
+      "gain_juge": 0.00017,
+      "erreur_type": 8e-05
+     }
+    }
+   }
+  }
+ },
+ "premiere_execution_elo_sans_reglage": {
+  "note": "exécution faite par erreur sur un classement non réglé ; ne fait pas foi",
+  "retenues": {
+   "ATP": [
+    "avant_match:fort",
+    "direct_apres_1er_set:remontee"
+   ],
+   "WTA": [],
+   "CH": [
+    "avant_match:fort",
+    "direct_apres_1er_set:remontee"
+   ]
+  }
+ }
+}
