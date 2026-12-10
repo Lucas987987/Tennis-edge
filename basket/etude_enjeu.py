@@ -50,6 +50,8 @@ VALIDATION, JUGER, EXCLUE = EP.VALIDATION, EP.JUGER, EP.EXCLUE
 def lignes_de(comp, saison, n):
     if comp == 'E' and n >= 16:
         return [6, 10] if saison >= 2022 else [8]
+    if comp == 'U' and n == 8 and saison >= 2026:     # 848 : 4 groupes de 8, les 4 premiers en huitièmes de finale
+        return [4]
     if comp == 'U' and n == 10:
         return [2, 6] if saison >= 2023 else [8]
     return [max(1, n // 2)]
