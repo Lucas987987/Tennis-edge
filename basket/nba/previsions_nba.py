@@ -72,6 +72,8 @@ CLE_SUIVI = 'site/algo/nba_suivi.json'           # les % publiés avant chaque m
 CLE_APERCU = 'prive/nba/apercu_nba.json'         # tant que rien n'est publié : coffre privé seulement
 CLE_APERCU_LIBRE = 'prive/nba/apercu_nba_libre.json'
 CLE_APERCU_SUIVI = 'prive/nba/apercu_nba_suivi.json'
+CLE_COMPTE = 'site/algo/nba_compte.json'         # 846 : compte gratuit confirmé — le % de chaque match
+CLE_APERCU_COMPTE = 'prive/nba/apercu_nba_compte.json'
 COMP = 'N'
 JOURS_FINIS = 10                                 # matchs joués gardés dans le document (jours de New York)
 ROTATION_N, H2H_N, JEUX_N = 5, 6, 40   # 803 : comme l'Europe (Lucas)
@@ -544,6 +546,18 @@ def version_libre(doc, offerts, maintenant_iso):
     return L
 
 
+def version_compte(doc, offerts, maintenant_iso):
+    """846 : la version libre, plus le % de chaque match verrouillé (compte gratuit confirmé, comme le tennis) ; ni
+    score attendu, ni joueurs, ni absents : accès Plus."""
+    L = version_libre(doc, offerts, maintenant_iso)
+    P = {m['id']: m.get('p_dom') for m in doc['matchs']}
+    for m in L['matchs']:
+        if m.get('verrou') and P.get(m['id']) is not None:
+            m['p_dom'] = P[m['id']]
+    L['acces'] = 'compte'
+    return L
+
+
 def cles(publier=None, lancement=None):
     """(clé du document, de la version libre, du suivi, publié ?). Rien sous site/ tant que PUBLIER_NBA est faux ou
     que la date de lancement manque."""
@@ -579,7 +593,10 @@ def main(argv=None, maintenant=None):
     if not publie:
         doc['apercu'] = True
     libre = version_libre(doc, offerts, quand)
-    ou = [F.ecrire_json(r2, k, loc[k], d, prive=not publie) for k, d in ((cle_suivi, suivi), (cle, doc), (cle_libre, libre))]
+    cle_compte = CLE_COMPTE if publie else CLE_APERCU_COMPTE        # 846
+    loc[cle_compte] = base + '_compte.json'
+    ou = [F.ecrire_json(r2, k, loc[k], d, prive=not publie) for k, d in ((cle_suivi, suivi), (cle, doc), (cle_libre, libre),
+                                                                         (cle_compte, version_compte(doc, offerts, quand)))]
     taille = len(json.dumps(doc, ensure_ascii=False, separators=(',', ':')).encode('utf-8')) // 1024
     av = [m for m in doc['matchs'] if m['statut'] == 'a_venir']
     # résumé : AUCUN % de match individuel

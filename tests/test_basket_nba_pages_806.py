@@ -186,7 +186,8 @@ def test_page_a_venir_ni_pourcentage_ni_score_attendu(tmp_path):
     # le script ne lit ni le modèle, ni le fantôme, ni les prévisions
     src = (R / 'basket/nba/pages_nba.py').read_text(encoding='utf-8')
     assert not re.search(r'^\s*(?:import|from)\s+(?:modele_nba|fantome_nba|previsions_nba|etude_nba|numpy)', src, flags=re.M)
-    assert 'apercu_nba' not in src and "'prive/nba/fantome" not in src and 'nba.json' not in src
+    # 846 : seule exception, l'adresse que le SCRIPT de la page demande au site (servie selon l'accès du visiteur)
+    assert 'apercu_nba' not in src and "'prive/nba/fantome" not in src and 'nba.json' not in src.replace("'/nba.json'", '')
 
 
 def test_aucun_pourcentage_de_match_nulle_part_hors_adresse_des_tirs(tmp_path):

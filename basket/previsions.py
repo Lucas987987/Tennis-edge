@@ -55,6 +55,7 @@ import etude_joueurs as EJ  # noqa: E402
 CLE_R2 = 'site/algo/basket.json'                 # 761 : complet (accès Plus)
 CLE_LIBRE = 'site/algo/basket_libre.json'        # 761 : sans accès (2 matchs offerts par jour)
 CLE_SUIVI = 'site/algo/basket_suivi.json'        # 761 : les % publiés avant chaque match, figés
+CLE_COMPTE = 'site/algo/basket_compte.json'      # 846 : compte gratuit confirmé — le % de chaque match (comme le tennis)
 LANCEMENT = '2026-12-08'
 # 773 — FANTÔME « avantage du terrain par compétition » (Lucas : « oui, mets le fantôme en place »). RÈGLE fixée le
 # 08/12/2026, avant tout match jugé : avantage choisi sur la validation 2015-16 → 2019-20 seule, les autres réglages
@@ -225,6 +226,20 @@ def version_libre(doc, offerts, maintenant_iso=None):
             m['joueurs'] = {'dom': [], 'ext': []}
             m['verrou'] = True
     L['acces'] = 'libre'
+    return L
+
+
+def version_compte(doc, offerts, maintenant_iso=None):
+    """846 (10/12/2026, Lucas : « comme pour le tennis, on affiche le % » ; choix « comme le tennis ») : un compte
+    gratuit CONFIRMÉ reçoit le % de CHAQUE match (et donc sa cote juste) ; le score attendu, les joueurs et la Demande
+    restent à l'accès Plus (deux matchs offerts en entier chaque jour, comme avant). Servi par le worker sous /basket.json
+    quand le compte est confirmé (X-Acces compte)."""
+    L = version_libre(doc, offerts, maintenant_iso)
+    P = {m['id']: m.get('p_dom') for m in doc['matchs']}
+    for m in L['matchs']:
+        if m.get('verrou') and P.get(m['id']) is not None:
+            m['p_dom'] = P[m['id']]
+    L['acces'] = 'compte'
     return L
 
 
@@ -1041,6 +1056,7 @@ def main(argv):
         if m['id'] in offerts:
             m['offert'] = True
     libre = version_libre(doc, offerts, maintenant)
+    compte = version_compte(doc, offerts, maintenant)          # 846
     print('Fantôme « terrain par compétition » :', suivi.get('_fantome_terrain') or 'aucun match jugé encore', flush=True)
     print('Offerts :', ', '.join(offerts) or 'aucun', '· bilan depuis le lancement :',
           {k: v for k, v in doc['bilan_direct'].items() if k != 'depuis'}, flush=True)
@@ -1052,11 +1068,14 @@ def main(argv):
             f.write(data)
         with open(re.sub(r'(\.json)?$', '_libre.json', locale, count=1), 'w', encoding='utf-8') as f:
             json.dump(libre, f, ensure_ascii=False, separators=(',', ':'))
+        with open(re.sub(r'(\.json)?$', '_compte.json', locale, count=1), 'w', encoding='utf-8') as f:
+            json.dump(compte, f, ensure_ascii=False, separators=(',', ':'))
     if r2:
         T = 'application/json; charset=utf-8'
         r2.put(CLE_SUIVI, json.dumps(suivi, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)
         r2.put(CLE_R2, data, content_type=T)
         r2.put(CLE_LIBRE, json.dumps(libre, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)
+        r2.put(CLE_COMPTE, json.dumps(compte, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)   # 846
         import arena_basket                      # 767 : le petit fichier lu par l'Arena (arena/basket.json, jamais public)
         arena_basket.envoyer(r2, doc, suivi, offerts, maintenant)
         print('Envoyé au coffre : complet (accès Plus), version libre, suivi.', flush=True)

@@ -492,7 +492,7 @@ def fil_ariane(etapes, L='fr'):
     return f'<nav class="fil" aria-label="{nom}">{visible}</nav>', ld
 
 
-def page(titre, desc, chemin, corps, ld=None, indexer=True, fil=None, og='article', L='fr'):
+def page(titre, desc, chemin, corps, ld=None, indexer=True, fil=None, og='article', L='fr', script=''):
     """chemin : sans préfixe de langue (« /basket/match/e2026-17 ») ; la page existe dans les deux langues (777), chacune
     avec sa propre adresse officielle et les mêmes renvois hreflang (fr, en, x-default = le français)."""
     visible, ld_fil = fil_ariane(fil, L) if fil else ('', None)
@@ -517,17 +517,51 @@ def page(titre, desc, chemin, corps, ld=None, indexer=True, fil=None, og='articl
 <header><img src="/mascotte/logo-duo.svg" alt="" width="30" height="30"><a href="{A}">Game Set Algo · {tx(L, 'basket', 'basketball')}</a><a class="lg" href="{e(pre(autre) + chemin)}" hreflang="{autre}" lang="{autre}">{tx(L, 'English', 'Français')}</a></header>
 {visible}{corps}
 <footer><p>{nav}</p><p>{e(tx(L, PIED, PIED_EN))}</p></footer>
-</div></body></html>
+</div>{('<script>' + script + '</script>') if script else ''}</body></html>
 """
+
+
+# 846 (10/12/2026, Lucas : « comme pour le tennis, on affiche le % » ; « il faut que l'on voie clairement compte
+# gratuit ») : sur la page d'un match À VENIR, le % de l'algo est GRATUIT avec un compte confirmé. Le HTML n'en contient
+# aucun (Google ne voit jamais un %) : VENIR_JS demande au site le fichier du basket que CE visiteur a le droit de lire
+# (« compte » ou « plus » s'il est connecté, « libre » sinon, avec les deux matchs offerts du jour) et remplit le panneau ;
+# sinon, l'appel au compte gratuit. Le générateur, lui, ne lit toujours que la version libre.
+VENIR_JS = (
+    "(function(){var z=document.querySelector('.panel.prono-b[data-id]');if(!z||!window.fetch)return;var fr=document.documentElement.lang!=='en';"
+    "function e(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];});}"
+    "function cj(v){var x=(100/Math.max(v,0.1)).toFixed(2);return fr?x.replace('.',','):x;}"
+    "fetch(z.getAttribute('data-src'),{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){"
+    "var m=((d&&d.matchs)||[]).filter(function(x){return x.id===z.getAttribute('data-id')&&typeof x.p_dom==='number';})[0];if(!m)return;"
+    "var p=Math.round(m.p_dom),q=100-p,s=fr?' %':'%',dom=z.getAttribute('data-dom'),ext=z.getAttribute('data-ext');"
+    "z.innerHTML='<h2 style=\"margin-top:0\">'+e(z.querySelector('h2').textContent)+'</h2>'"
+    "+'<p class=\"vs\"><b>'+e(dom)+'</b> '+p+s+' – '+q+s+' <b>'+e(ext)+'</b></p>'"
+    "+'<p><small>'+(fr?'Cote juste : ':'Fair odds: ')+cj(m.p_dom)+' – '+cj(100-m.p_dom)+(m.en_rodage?(fr?' · 🧪 en rodage':' · 🧪 learning'):'')+'</small></p>'"
+    "+'<a class=\"cta\" href=\"'+e(z.getAttribute('data-app'))+'\">'+(fr?'Voir le match dans l\\'appli →':'See the match in the app →')+'</a>';"
+    "}).catch(function(){});})();")
+
+
+def panneau_compte(id_appli, src, dom, ext, L='fr'):
+    """846 : le panneau « % de l'algo » d'un match à venir — fermé dans le HTML, ouvert par VENIR_JS."""
+    ins = '/?compte=inscription' if L == 'fr' else '/?lang=en&compte=inscription'
+    cx = ins.replace('inscription', 'connexion')
+    if L == 'fr':
+        h, txt, cta, deja = ("Le % de l'algo", "🔓 Le % de victoire de l'algo pour ce match est <b>gratuit avec un compte</b> "
+                             "(une adresse e-mail suffit).", 'Créer mon compte gratuit', "J'ai déjà un compte")
+    else:
+        h, txt, cta, deja = ("The algo's %", "🔓 The algo's win % for this match is <b>free with an account</b> "
+                             "(an email address is enough).", 'Create my free account', 'I already have an account')
+    return (f'<div class="panel prono-b" data-id="{e(id_appli)}" data-src="{e(src)}" data-dom="{e(dom)}" data-ext="{e(ext)}" '
+            f'data-app="{e(appli(L))}"><h2 style="margin-top:0">{e(h)}</h2><p>{txt}</p>'
+            f'<p><a class="cta" href="{e(ins)}">{e(cta)} →</a> <a href="{e(cx)}">{e(deja)}</a></p></div>')
 
 
 def bloc_appel(offert=False, L='fr'):
     if L == 'fr':
         plus = ('<p><small>Ce match est offert aujourd\'hui : il est ouvert à tous.</small></p>' if offert
-                else '<p><small>Avec l\'accès Plus ; deux matchs sont offerts chaque jour.</small></p>')
+                else '<p><small>Le % est gratuit avec un compte ; le reste du calcul et les joueurs avec l\'accès Plus (deux matchs offerts en entier chaque jour).</small></p>')
     else:
         plus = ('<p><small>This match is free today: it is open to everyone.</small></p>' if offert
-                else '<p><small>With Plus access; two matches are free every day.</small></p>')
+                else '<p><small>The % is free with an account; the rest of the calculation and the players with Plus access (two matches fully free every day).</small></p>')
     return f'<a class="cta" href="{appli(L)}">{e(tx(L, APPEL, APPEL_EN))}</a>{plus}'
 
 
@@ -707,6 +741,7 @@ def page_a_venir(m, E, J=None, L='fr'):
     if L == 'fr':
         corps = f"""<h1>{e(aff)} : pronostic {comp} du {e(jour_fr(m['date']))}</h1>
 <p class="sub">{e(sous)}</p>
+{panneau_compte(f"{m['comp']}{m['saison']}_{m['num']}", '/basket.json', m['nom_dom'], m['nom_ext'], L)}
 <div class="panel"><h2>Qui va gagner ?</h2><p>Le pronostic de l'algo pour ce match est calculé à partir des feuilles de match officielles. Il est publié avant le début, puis jugé ici après le match : le résultat, et si l'algo a vu juste.</p>
 {bloc_appel(m.get('offert') is True)}</div>
 {blocs}{face}<p><a href="{hub}">Pronostics {comp}</a> · <a href="{B}/matchs">Tous les matchs</a></p>"""
@@ -716,6 +751,7 @@ def page_a_venir(m, E, J=None, L='fr'):
     else:
         corps = f"""<h1>{e(aff)}: {comp} prediction, {e(jour_txt(m['date'], L))}</h1>
 <p class="sub">{e(sous)}</p>
+{panneau_compte(f"{m['comp']}{m['saison']}_{m['num']}", '/basket.json', m['nom_dom'], m['nom_ext'], L)}
 <div class="panel"><h2>Who will win?</h2><p>The algo's prediction for this match is computed from the official box scores. It is published before the start, then judged here after the match: the result, and whether the algo was right.</p>
 {bloc_appel(m.get('offert') is True, L)}</div>
 {blocs}{face}<p><a href="{hub}">{comp} predictions</a> · <a href="{B}/matchs">All matches</a></p>"""
@@ -725,7 +761,7 @@ def page_a_venir(m, E, J=None, L='fr'):
     ld = evenement(m, E, L)
     ld['description'] = desc
     return page(titre, desc, f"{BASE}/match/{m['id']}", corps, [ld], L=L,
-                fil=[(comp, hub), (aff, f"{B}/match/{m['id']}")])
+                fil=[(comp, hub), (aff, f"{B}/match/{m['id']}")], script=VENIR_JS)
 
 
 def joueurs_equipe(J, cle):

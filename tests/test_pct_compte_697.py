@@ -34,9 +34,9 @@ def test_trois_versions():
 
 
 def test_worker_sert_le_pourcentage_aux_comptes_confirmes():
-    assert "compte = !!(u && u.verifie)" in W and "compte ? 'site_compte.json'" in W
+    assert "compte = !!(u && u.verifie)" in W and "compte ? (COMPTES[chemin] || 'site_compte.json')" in W   # 846 : + basket et NBA
     assert "'X-Acces': plus ? 'plus' : compte ? 'compte' : 'libre'" in W
-    assert "(compte ? await depuisR2(env, 'site/algo/site_libre.json') : null)" in W
+    assert "(compte ? await depuisR2(env, 'site/algo/' + (LIBRES[chemin] || 'site_libre.json')) : null)" in W
 
 
 def test_page_propose_le_compte():
