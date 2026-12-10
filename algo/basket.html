@@ -406,8 +406,21 @@ function ligneHistorique(m, d) {
   if (!L || L[2] < 30) return '';
   const qui = esc(nq((a > b ? m.dom : m.ext).nom)), pc = Math.round(100 * L[3] / L[2]), tr = L[1] > 99 ? tx(`${L[0]} points ou plus`, `${L[0]} points or more`) : tx(`${L[0]} à ${L[1]} points`, `${L[0]} to ${L[1]} points`);
   const gen = tx(`À la fin du ${qn === 1 ? '1er' : qn + 'e'} quart-temps, ${qui} menait de ${av} : en ${COMP[m.comp]} depuis ${m.comp === 'N' ? 2015 : 2008}, les équipes qui menaient de ${tr} à ce moment ont gagné ${pc}\u00a0% de leurs matchs (${L[3]} sur ${L[2]}).`,
-    `At the end of the ${ordEn(qn)} quarter, ${qui} led by ${av}: in the ${COMP[m.comp]} since ${m.comp === 'N' ? 2015 : 2008}, teams leading by ${tr} at that point won ${pc}% of their matches (${L[3]} of ${L[2]}).`);
+    `At the end of the ${ordEn(qn)} quarter, ${qui} led by ${av}: in the ${COMP[m.comp]} since ${m.comp === 'N' ? 2015 : 2008}, teams leading by ${tr} at that point won ${pc}% of their matches (${L[3]} of ${L[2]}).`)
+    + ligneLieu(m, qn, av, a > b ? 'dom' : 'ext');   // 858
   return gen + lignesClubsQt(m, qn, a > b ? 'dom' : 'ext');   // 835
+}
+// 858 (Lucas, 10/12/2026 : « le cas quand l'équipe est à domicile et l'équipe à l'extérieur ») — le même repère de la
+// ligue, selon le lieu de l'équipe qui mène (saisons terminées, à partir de 2008 ; basket/previsions.py : reperes.direct.lieu),
+// et pour chaque club, son bilan à domicile ou à l'extérieur selon où il joue ce soir (equipes.qt_lieu). Descriptif.
+const LIEU_TXT = c => c === 'dom' ? tx('à domicile', 'at home') : tx("à l'extérieur", 'away');
+function ligneLieu(m, qn, av, c) {
+  const H = ((REP(m.comp).direct || {}).lieu || {})[qn], x = H && H.find(t => av >= t[0] && av <= t[1]);
+  if (!x) return '';
+  const n = c === 'dom' ? x[2] : x[4], v = c === 'dom' ? x[3] : x[5];
+  if (n < 30) return '';
+  const L = LIEU_TXT(c), pc = Math.round(100 * v / n), qui = esc(court(m[c].nom));
+  return tx(` Quand cette équipe jouait ${L}, comme ${qui} ce soir : ${pc}\u00a0% (${v} sur ${n}).`, ` When that team was playing ${L}, like ${qui} tonight: ${pc}% (${v} of ${n}).`);
 }
 // 835 (Lucas : « la stat de fin de quart-temps, la voir aussi pour chaque club ») : le bilan du club qui mène quand il
 // menait à ce moment, et du club mené quand il était mené (saison en cours ; et toutes les saisons connues dans la compétition).
@@ -420,6 +433,14 @@ function phraseQt(m, c, qn, mene) {
   const bouts = [];
   if (ns >= 3) bouts.push(tx(`${vs} victoire${vs > 1 ? 's' : ''} sur ${ns} cette saison`, `${vs} win${vs === 1 ? '' : 's'} in ${ns} this season`));
   if (nt >= 10 && nt > ns) bouts.push(tx(`${vt} sur ${nt} depuis ${QT_DEPUIS}`, `${vt} of ${nt} since ${QT_DEPUIS}`));
+  // 858 : son bilan dans la même situation, à domicile ou à l'extérieur selon où il joue ce soir
+  const X = ((D.equipes || {})[m.comp + ':' + m[c].code] || {}).qt_lieu;
+  if (X) {
+    const b = (c === 'dom' ? 0 : 4) + o, SL = (X.s || [])[qn - 1] || [], TL = (X.t || [])[qn - 1] || [], l = [];
+    if ((SL[b] || 0) >= 2) l.push(tx(`${SL[b + 1] || 0} sur ${SL[b]} cette saison`, `${SL[b + 1] || 0} of ${SL[b]} this season`));
+    if ((TL[b] || 0) >= 10 && TL[b] > (SL[b] || 0)) l.push(tx(`${TL[b + 1] || 0} sur ${TL[b]} depuis ${QT_DEPUIS}`, `${TL[b + 1] || 0} of ${TL[b]} since ${QT_DEPUIS}`));
+    if (l.length && bouts.length) bouts.push(`${LIEU_TXT(c)}${tx(' : ', ': ')}${l.join(tx(', ', ', '))}`);
+  }
   if (!bouts.length) return '';
   const moment = qn === 2 ? tx('à la mi-temps', 'at half-time') : tx(`à la fin du ${qn === 1 ? '1er' : '3e'} quart-temps`, `at the end of the ${ordEn(qn)} quarter`);
   const nom = esc(court(m[c].nom));

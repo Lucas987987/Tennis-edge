@@ -90,6 +90,19 @@ jobs:
           done
           ls -la videos || true
 
+      # 10/12/2026 (paquet 857, Lucas : « la carte joueur automatique ») — au passage du matin, la carte du joueur le plus
+      # attendu du même match (FR) : Telegram privé (étape suivante) et Reel Instagram (plus bas).
+      - name: Carte joueur du jour
+        id: carte
+        if: inputs.youtube && inputs.joueur == '' && steps.vid.outputs.id != ''
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          ID: ${{ steps.vid.outputs.id }}
+        run: python basket/video_basket.py --coffre --match "$ID" --joueur auto --lang fr --sortie videos
+
       # 852 : la version FR du match en Short YouTube, une fois par jour (état dans R2) ; sans les secrets YT_*, rien.
       - name: Publier sur YouTube (Short)
         if: inputs.youtube && inputs.joueur == '' && steps.vid.outputs.id != ''
@@ -120,6 +133,22 @@ jobs:
           TITRE: ${{ steps.vid.outputs.titre }}
           COMP: ${{ steps.vid.outputs.comp }}
         run: python scripts/publier_instagram.py "videos/basket_${ID}_fr.mp4" basket "$ID" "$TITRE" "$COMP"
+
+      # 857 : la carte joueur du jour en Reel Instagram (une fois par jour, état à part)
+      - name: Publier la carte joueur sur Instagram (Reel)
+        if: steps.carte.outputs.joueur_fichier != ''
+        continue-on-error: true
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          FICHIER: ${{ steps.carte.outputs.joueur_fichier }}
+          JID: ${{ steps.carte.outputs.joueur_id }}
+          TITRE: ${{ steps.carte.outputs.joueur_titre }}
+          COMP: ${{ steps.carte.outputs.joueur_comp }}
+        run: python scripts/publier_instagram.py "$FICHIER" joueur "$JID" "$TITRE" "$COMP"
 
       - name: Envoyer sur le Telegram privé
         env:

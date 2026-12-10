@@ -16,7 +16,8 @@ graph.instagram.com si le jeton est refusé (connexion Instagram).
 Secrets GitHub (jamais dans le dépôt ni dans le journal) : IG_TOKEN, IG_USER_ID. Sans eux, ou sans le coffre : rien n'est
 envoyé, le passage continue. Le journal ne montre que le résultat (identifiant du Reel), jamais le jeton.
 La légende passe le même garde-fou que les posts X : ni prix, ni conseil.
-Usage : python scripts/publier_instagram.py <video.mp4> <tennis|basket> <id du match> "<légende>"
+857 : aussi la CARTE JOUEUR du jour (sport « joueur » : le joueur le plus attendu du match basket du jour).
+Usage : python scripts/publier_instagram.py <video.mp4> <tennis|basket|joueur> <id> "<affiche>" ["<tournoi ou compétition>"]
 """
 import datetime as dt
 import json
@@ -64,6 +65,18 @@ def legende_basket(affiche, comp, mid):
         "Chaque % est publié avant le match, puis comparé au résultat, erreurs comprises.",
         '',
         f'#basket #basketball {tags} #GameSetAlgo'])[:LEGENDE_MAX]
+
+
+def legende_joueur(affiche, comp, pid):
+    """857 : la carte joueur du jour (le joueur le plus attendu du match du jour)."""
+    return '\n'.join([
+        f"🃏 {affiche}{' · ' + comp if comp else ''}",
+        '',
+        "Sa saison en chiffres, ses 10 derniers matchs, son adresse au tir, et ce que l'algo attend de lui pour son prochain match.",
+        '',
+        "Les stats attendues de chaque joueur, match par match : gamesetalgo.com/basket (lien en bio)",
+        '',
+        '#basket #basketball #EuroLeague #NBA #GameSetAlgo'])[:LEGENDE_MAX]
 
 
 def appel(methode, url, params, timeout=60):
@@ -120,7 +133,7 @@ def main(argv, environ=None, cf=None, maintenant=None, poster=None):
         return 2
     chemin, sport, mid, affiche = argv[1], argv[2], argv[3], argv[4]
     sous = argv[5] if len(argv) > 5 else ''
-    if sport not in ('tennis', 'basket'):
+    if sport not in ('tennis', 'basket', 'joueur'):                 # 857 : + la carte joueur du jour
         print('::warning::Instagram : sport inconnu, rien envoyé')
         return 0
     if not (e.get('IG_TOKEN') and e.get('IG_USER_ID')):
@@ -129,7 +142,7 @@ def main(argv, environ=None, cf=None, maintenant=None, poster=None):
     if not (mid and os.path.isfile(chemin) and os.path.getsize(chemin) > 0):
         print('::warning::Instagram : vidéo ou match absent, rien envoyé')
         return 0
-    legende = legende_tennis(affiche, sous, mid) if sport == 'tennis' else legende_basket(affiche, sous, mid)
+    legende = {'tennis': legende_tennis, 'basket': legende_basket, 'joueur': legende_joueur}[sport](affiche, sous, mid)
     if MOTS_INTERDITS.search(legende):
         print('::warning::Instagram : mot interdit dans la légende, rien envoyé')
         return 0
