@@ -1,0 +1,103 @@
+name: Vidéo - tableau simulé d'un tournoi (paquet 855)
+
+# 10/12/2026 — paquet 855 (Lucas : « l'Open d'Australie : le tableau simulé en vidéo »). Vidéo verticale 1080×1920
+# (~27 s, son) : les quarts de finale les plus probables, le tableau qui se remplit jusqu'au vainqueur, le favori de
+# l'algo et le top 3 des chances de titre (les seuls chiffres : ceux de la version publique). Voir
+# simulateur/video_tableau.py. Lit le tableau complet au coffre R2 (simulateur/tableau_tournoi.py). « demo » : un
+# tableau inventé, marqué DÉMO (pour voir la vidéo avant le vrai tableau, jamais à publier). La vidéo arrive sur le
+# Telegram PRIVÉ et nulle part ailleurs : pas d'artefact, rien de commité, rien de publié tout seul.
+on:
+  workflow_dispatch:
+    inputs:
+      tournoi:
+        description: "Tournoi (ao-2027, ou la clé d'un 1000 de 2027)"
+        required: false
+        default: 'ao-2027'
+      circuit:
+        description: "Circuit"
+        type: choice
+        options: ['les deux', 'ATP', 'WTA']
+        default: 'les deux'
+      langue:
+        description: "Langue de la vidéo"
+        type: choice
+        options: ['fr', 'en', 'les deux']
+        default: 'fr'
+      demo:
+        description: "Tableau inventé, marqué DÉMO (avant la sortie du vrai tableau)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: video-tableau-${{ inputs.tournoi }}-${{ inputs.circuit }}-${{ inputs.langue }}
+  cancel-in-progress: false
+
+jobs:
+  video:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /simulateur/video_tableau.py
+            /simulateur/video_tableau.html
+            /simulateur/tableau_tournoi.py
+            /basket/video_basket.py
+            /algo/polices/
+            /scripts/r2_io.py
+            /scripts/installer_video.sh
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Navigateur et ffmpeg
+        run: |
+          bash scripts/installer_video.sh
+          pip install --quiet numpy
+
+      - name: Vidéo
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TOURNOI: ${{ inputs.tournoi }}
+          CIRCUIT: ${{ inputs.circuit }}
+          LANGUE: ${{ inputs.langue }}
+          DEMO: ${{ inputs.demo }}
+        run: |
+          circuits="$CIRCUIT"; [ "$circuits" = "les deux" ] && circuits="ATP WTA"
+          langues="$LANGUE"; [ "$langues" = "les deux" ] && langues="fr en"
+          source="--coffre"; [ "$DEMO" = "true" ] && source="--demo"
+          for c in $circuits; do for l in $langues; do
+            python simulateur/video_tableau.py --tournoi "${TOURNOI:-ao-2027}" --circuit "$c" --lang "$l" $source --sortie videos
+          done; done
+          ls -la videos || true
+
+      - name: Envoyer sur le Telegram privé
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::error::Telegram non configuré : vidéo non envoyée.'; exit 1; fi
+          shopt -s nullglob
+          f=(videos/tableau_*.mp4)
+          if [ ${#f[@]} -eq 0 ]; then echo "Pas de vidéo (tableau pas encore calculé)."; exit 0; fi
+          for v in "${f[@]}"; do
+            n=$(basename "$v" .mp4)
+            curl --fail-with-body -sS -o /dev/null -w "Telegram ${n} : HTTP %{http_code}\n" \
+              -F chat_id="${TELEGRAM_CHAT_ID}" -F supports_streaming=true \
+              -F caption="🎾 Le tableau simulé par l'algo (${n#tableau_}) — vidéo verticale pour X, Shorts, Reels, TikTok" \
+              -F video=@"$v" \
+              "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendVideo"
+          done

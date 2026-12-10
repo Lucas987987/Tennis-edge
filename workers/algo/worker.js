@@ -30,6 +30,7 @@ import { webhookStripe } from './stripe.js';   // 554
 import { apiArena, quotidienArena } from './arena.js';   // 556 : Arena « Défie l'algo »
 import { compterVisite, quotidien, poulsVisites, compterEvenements, compterOuverture, relancesDemandes, annulationsDemandes } from './ventes.js';
 import { notifsDirect, notifsMatin, notifsTT, notifsBad, notifsOfferts } from './notifs.js';   // 642 : + matchs offerts du jour   // 483 ; 510 : tennis de table ; 521 : badminton
+import { notifsBasket } from './notifs.js';   // 854 : alertes des équipes et joueurs suivis au basket
 
 const ORIGINE = 'https://lucas987987.github.io/Tennis-edge/algo/';
 const LAB = 'https://lucas987987.github.io';
@@ -77,7 +78,10 @@ export const MASCOTTE = /^\/mascotte\/[a-z]{3,20}(?:-[a-z]{3,20})?\.svg$/;   // 
 export const PAGES_SEO = /^\/(?:(?:en\/)?(?:match\/[a-z0-9_-]{5,140}|joueur\/[a-z0-9-]{1,90}|tournoi\/[a-z0-9-]{1,140}|bilan\/\d{4}-s\d{2}|grand-chelem\/[a-z0-9-]{3,80}|actu\/[a-z0-9-]{3,120}|tableau\/[a-z0-9-]{3,80}|face-a-face\/[a-z0-9-]{3,200})|(?:en\/)?(?:tennis-de-table|badminton)\/(?:match\/\d{1,14}|joueur\/[a-z0-9-]{1,100}|tournoi\/[a-z0-9-]{1,100}))$/;   // 639 : + tableau (tableaux simulés des 1000) ; 521 : + badminton ; 540 : + grand-chelem ; 547 : + anglais et compétitions (tennis de table, badminton) ; 550 : + face-à-face
 // 28/11/2026 (paquet 537) : image de partage d'un match (pages_seo.py ; tennis de table, badminton : leurs scripts).
 // Absente (match trop ancien) : l'image générique. Cache court : l'image d'un match à venir change quand il est joué.
-export const PARTAGE_IMG = /^\/(?:en\/)?partage\/(?:match|tt|bad)\/[a-z0-9_-]{1,140}\.png$/;
+// 10/12/2026 (paquet 856) : la vidéo du jour posée par scripts/publier_instagram.py (site/algo/reels/), que l'API
+// Instagram vient chercher à cette adresse publique pour en faire un Reel. Jamais en cache.
+export const REELS = /^\/reels\/(?:tennis|basket)\.mp4$/;
+export const PARTAGE_IMG = /^\/(?:en\/)?partage\/(?:match|tt|bad|basket|nba)\/[a-z0-9_-]{1,140}\.png$/;   // 853 : + basket, nba
 // 27/11/2026 (paquet 514) : tennis de table — une page par match terminé et par joueur (tennis_de_table/pages_tt.py,
 // envoyées à R2 par le workflow horaire), leurs index et leur plan /sitemap-tt.xml
 export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
@@ -94,6 +98,7 @@ export const EMPREINTES = /^\/(app-[0-9a-f]{12}\.js|style-[0-9a-f]{12}\.css)$/;
 const TYPES = { json: 'application/json; charset=utf-8', html: 'text/html; charset=utf-8', png: 'image/png', woff2: 'font/woff2',
   js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', webmanifest: 'application/manifest+json', svg: 'image/svg+xml',
   gz: 'application/gzip' };   // 597 : journées de sceaux révélées
+TYPES.mp4 = 'video/mp4';   // 856 : la vidéo du jour pour Instagram (Reels)
 // DOIT correspondre à scripts/coffre.py (SERVIS)
 export const PRIVES = new Set(['h18_signal_log.jsonl', 'h18_signal_state.json', 'h19_signal_log.jsonl',
   'h19_signal_state.json', 'h20_signal_log.jsonl', 'h20_signal_state.json', 'h20.json', 'pronostics.json',
@@ -238,12 +243,12 @@ export async function publique(req, chemin, env) {
   if (chemin === '/en/basket') return new Response(null, { status: 301, headers: { ...SECURITE, Location: '/basket?lang=en', 'Cache-Control': 'public, max-age=3600' } });
   const f = PUBLICS[chemin] || (POLICES.test(chemin) || EMPREINTES.test(chemin) || MASCOTTE.test(chemin) || SCEAUX.test(chemin) ? chemin.slice(1) : null)
     || INDEX_SEO[chemin] || (PAGES_SEO.test(chemin) ? chemin.slice(1) + '.html' : null)
-    || (PARTAGE_IMG.test(chemin) ? chemin.slice(1) : null);
+    || (PARTAGE_IMG.test(chemin) ? chemin.slice(1) : null) || (REELS.test(chemin) ? chemin.slice(1) : null);   // 856 : Reels
   if (!f) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
   const ext = f.split('.').pop(), fixe = ext === 'woff2' || ext === 'png', immuable = EMPREINTES.test(chemin), carte = PARTAGE_IMG.test(chemin);
   const type = TYPES[ext] || 'text/html; charset=utf-8';
   const h = { ...SECURITE, 'Content-Type': type,
-    'Cache-Control': immuable ? 'public, max-age=31536000, immutable' : f === 'sw.js' ? 'no-cache' : carte ? 'public, max-age=3600' : fixe ? 'public, max-age=604800' : ext === 'svg' ? 'public, max-age=86400' : 'public, max-age=60' };
+    'Cache-Control': immuable ? 'public, max-age=31536000, immutable' : f === 'sw.js' ? 'no-cache' : ext === 'mp4' ? 'no-store' : carte ? 'public, max-age=3600' : fixe ? 'public, max-age=604800' : ext === 'svg' ? 'public, max-age=86400' : 'public, max-age=60' };
   if (type.startsWith('text/html')) h['Content-Security-Policy'] = CSP;
   if (ext === 'svg') h['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'";   // 561 : un dessin, jamais de script
   // 334 : R2 d'abord (site/algo/, publié par pages.yml), GitHub Pages en secours
@@ -770,6 +775,32 @@ export async function videoDuMatin(env, maintenant = Date.now()) {
   return 'lancee';
 }
 
+// 10/12/2026 (paquet 852, Lucas : « vidéos basket automatiques chaque matin ») — LA VIDÉO BASKET DU MATIN : chaque heure à :07,
+// de 9 h à 13 h UTC (10 h 07 → 14 h 07 à Paris en hiver, après le passage basket du matin), si elle n'est pas encore
+// lancée ce jour-là, le worker lance basket_video.yml (match vide = le match offert du jour, langue fr, youtube = oui) :
+// Telegram privé et Short YouTube. Une seule fois par jour de Paris (état au coffre : prive/video/basket_auto.json).
+// Hors saison (juillet → septembre) : rien. Un refus de GitHub n'est pas noté : l'heure suivante réessaie.
+export const VIDEO_BASKET_AUTO = 'prive/video/basket_auto.json', VIDEO_BASKET_HEURE_MIN = 9, VIDEO_BASKET_HEURE_MAX = 14;
+export async function videoBasketMatin(env, maintenant = Date.now()) {
+  if (!env.GH_TOKEN || !env.COFFRE) return 'sans_jeton';
+  const d = new Date(maintenant), h = d.getUTCHours(), mois = d.getUTCMonth() + 1;
+  if (mois >= 7 && mois <= 9) return 'hors_saison';
+  if (h < VIDEO_BASKET_HEURE_MIN || h >= VIDEO_BASKET_HEURE_MAX) return 'hors_heure';
+  const jour = d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  let e = null;
+  try { const o = await env.COFFRE.get(VIDEO_BASKET_AUTO); e = o ? JSON.parse(await o.text()) : null; } catch (x) { e = null; }
+  if (e && e.jour === jour) return 'deja';
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/basket_video.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { match: '', joueur: '', langue: 'fr', youtube: 'true' } }),
+  });
+  if (r.status !== 204) return 'refus_' + r.status;
+  await env.COFFRE.put(VIDEO_BASKET_AUTO, JSON.stringify({ jour, t: maintenant }));
+  return 'lancee';
+}
+
 // 10/12/2026 (paquet 842, Lucas : « on peut demander à Cloudflare de déclencher, car GitHub n'est pas fiable ») — LES
 // PASSAGES NBA DU SOIR lancés par le worker : à :05 et :35, de 22 h à 3 h UTC (23 h → 4 h 35 à Paris), le worker
 // lance basket_nba_collecte.yml (collecte, rapport des blessures, % recalculés) avec le jeton GH_TOKEN. Le % publié,
@@ -1224,7 +1255,7 @@ export default {
         nbaSoir(env, (event && event.scheduledTime) || Date.now()).catch(() => null)]));   // 842 : passages NBA du soir
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
-      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), relancesVerif(env).catch(() => null), envoiAnnonces(env).catch(() => null), notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null)]));   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
+      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), relancesVerif(env).catch(() => null), envoiAnnonces(env).catch(() => null), notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null)]));   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
     ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), quotidienArena(env).catch(() => null), videoDuMatin(env).catch(() => null)]));   // 701   // 556 : gagnant Arena du mois ; 558 : archive de la foule, bilan de la veille
   },
   async fetch(req, env, ctx) {

@@ -31,12 +31,14 @@ jobs:
             /basket/
             /scripts/r2_io.py
             /scripts/indexnow.py
+            /scripts/images_partage.py
+            /algo/polices/
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - name: Dépendances
-        run: pip install --quiet numpy
+        run: pip install --quiet numpy pillow   # 853 : pillow pour les images de partage des matchs
       - name: Feuilles de la saison en cours
         run: |
           set -euo pipefail

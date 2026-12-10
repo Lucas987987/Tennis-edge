@@ -510,7 +510,8 @@ def charger(source):
 
 
 def choisir(docs, mid=None, maintenant=None):
-    """Le match demandé ; sinon le premier match offert du jour (EuroLeague, EuroCup, puis NBA), sinon le prochain."""
+    """Le match demandé ; sinon le premier match offert du jour (EuroLeague, EuroCup, puis NBA), sinon le prochain.
+    852 : « du jour » = qui commence dans les 20 heures (la nuit NBA de Paris compte pour le jour qui commence)."""
     M = [m for d in docs for m in (d.get('matchs') or [])]
     if mid:
         return next((m for m in M if str(m.get('id')) == mid), None)
@@ -528,7 +529,7 @@ def choisir(docs, mid=None, maintenant=None):
             return None
     rang = {'E': 0, 'U': 1, 'N': 2}
     C = [m for m in M if ok(m) and quand(m) and quand(m) > maintenant]
-    du_jour = [m for m in C if quand(m).astimezone(PARIS).date().isoformat() == jour]
+    du_jour = [m for m in C if quand(m).astimezone(PARIS).date().isoformat() == jour or quand(m) - maintenant <= dt.timedelta(hours=20)]
     for L in ([m for m in du_jour if m.get('offert')], du_jour, C):
         if L:
             return sorted(L, key=lambda m: (rang.get(m.get('comp'), 3), quand(m)))[0]
@@ -715,12 +716,12 @@ def ffmpeg_bin():
         raise SystemExit('ffmpeg introuvable')
 
 
-def rendre(S, sortie, apercu=None, son=True, journal=print):
+def rendre(S, sortie, apercu=None, son=True, journal=print, page='basket/video_scene.html', son_fn=None, nom=None):
     from playwright.sync_api import sync_playwright
     os.makedirs(sortie, exist_ok=True)
     srv = servir(RACINE)
-    url = f'http://127.0.0.1:{srv.server_address[1]}/basket/video_scene.html'
-    base = os.path.join(sortie, f"basket_{S['id']}_{S['lang']}")
+    url = f'http://127.0.0.1:{srv.server_address[1]}/{page}'          # 855 : une autre scène possible (tableau simulé)
+    base = os.path.join(sortie, nom or f"basket_{S['id']}_{S['lang']}")
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--disable-gpu'])
         pg = b.new_page(viewport={'width': 1080, 'height': 1920}, device_scale_factor=1)
@@ -741,7 +742,7 @@ def rendre(S, sortie, apercu=None, son=True, journal=print):
             return None
         wav = base + '.wav'
         if son:
-            ecrire_wav(wav, bande_son(S))
+            ecrire_wav(wav, (son_fn or bande_son)(S))
         mp4, tmp = base + '.mp4', base + '.tmp.mp4'
         cmd = [ffmpeg_bin(), '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', str(IPS), '-c:v', 'mjpeg', '-i', '-']
         if son:
@@ -816,9 +817,9 @@ def main(argv=None):
     f = rendre(S, a.sortie, [float(x) for x in a.apercu.split(',') if x.strip()] or None, son=not a.sans_son)
     if f:
         print('Vidéo :', f, f'{os.path.getsize(f) / 1e6:.1f} Mo')
-        if a.sortie_github:
+        if a.sortie_github and a.lang == 'fr':                         # 852 : le Short YouTube est la version française
             with open(a.sortie_github, 'a', encoding='utf-8') as g:
-                g.write(f"fichier={f}\ntitre={S['noms'][0]} – {S['noms'][1]}\ncomp={S['comp_nom']}\n")
+                g.write(f"fichier={f}\ntitre={S['noms'][0]} – {S['noms'][1]}\ncomp={S['comp_nom']}\nid={S['id']}\n")
     return 0
 
 

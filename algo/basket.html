@@ -105,6 +105,7 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .j.inc{opacity:.55}.j.inc small{color:var(--p2)}
 .offert{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--ball);color:#fff;margin-left:6px}
 .nom-off{display:block;color:var(--dim);font-size:.78rem;margin-top:2px}
+.fav[aria-pressed="true"]{border-color:var(--ball);color:var(--ink)}.fav-msg{margin:4px 2px 10px;font-size:.9rem;color:var(--dim)}.fav-msg a{color:inherit}
 .bandeau-compte{display:block;margin:8px 0;padding:10px 14px;border-radius:14px;border:2px solid var(--ok);color:var(--ink);text-decoration:none;font-size:.92rem;background:var(--panel)}
 .aide-eval{margin:4px 0 8px;font-size:.88rem;color:var(--dim)}.aide-eval summary{cursor:pointer;color:var(--ink);font-weight:700}.aide-eval p{margin:6px 0 0}
 .t tr.q1 td:first-child{box-shadow:inset 4px 0 0 var(--ok)}.t tr.q2 td:first-child{box-shadow:inset 4px 0 0 #E0A526}.t tr.qfin td{border-bottom:2px dashed var(--line2)}.qp{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 2px;vertical-align:-1px}.qp.q1{background:var(--ok)}.qp.q2{background:#E0A526}
@@ -600,8 +601,8 @@ function carteMatch(m) {
   const demande = (st === 'avenir' || st === 'live') && p != null && !m.verrou;   // 805 : aussi en direct (Demande en direct)   // 760 : 💬 sur chaque match à venir → Demande à l'algo pour ce match
   return `<div class="mw"><button type="button" class="carte m" data-match="${esc(m.id)}">
     <div class="t"><span><span class="comp ${m.comp}">${COMP[m.comp]}</span>${m.en_rodage && p != null ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}${m.offert && !fini ? `<span class="offert">${tx('🎁 Offert', '🎁 Free')}</span>` : ''}</span><span>${haut}</span></div>
-    <div class="eqs"><span class="n a">${esc(nq(m.dom.nom))}</span><span class="v ${vd[0]}">${droite('dom')}</span>
-      <span class="n b">${esc(nq(m.ext.nom))}</span><span class="v ${vd[1]}">${droite('ext')}</span></div>
+    <div class="eqs"><span class="n a">${etoileEq(m, 'dom')}${esc(nq(m.dom.nom))}</span><span class="v ${vd[0]}">${droite('dom')}</span>
+      <span class="n b">${etoileEq(m, 'ext')}${esc(nq(m.ext.nom))}</span><span class="v ${vd[1]}">${droite('ext')}</span></div>
     ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div>` : ''}
     <div class="pied">${pied}</div></button>${demande ? `<button type="button" class="ask" data-dmgo="${esc(m.id)}" aria-label="${tx("Demander à l'algo pour ce match", 'Ask the algo about this match')}">${tx('💬 Demander', '💬 Ask')}</button>` : ''}</div>`;
 }
@@ -779,7 +780,7 @@ function vueJoueur() {
     (P ? `<div class="carte"><b>${tx('📋 Moyennes de la saison', '📋 Season averages')}</b><div class="grille">${D.stats.map((x, i) => `<div class="tuile"><small>${esc(libX(x))}</small><b>${dec(moy(jeux.map(g => g[3 + i])))}</b></div>`).join('')}</div></div>` : '');
   const cols = ['minutes', 'points', 'rebonds', 'passes', 't3_reussis', 'evaluation'];
   const tab = jeux.length ? `<div class="carte"><b>${tx('🗓️ Ses matchs de la saison', '🗓️ His matches this season')}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Contre', 'Opponent')}</th>${cols.map(c => `<th>${esc(tx({minutes:'MIN',points:'PTS',rebonds:'REB',passes:'PAS',t3_reussis:'3PTS',evaluation:labEval(compJ)}, {minutes:'MIN',points:'PTS',rebonds:'REB',passes:'AST',t3_reussis:'3PT',evaluation:labEval(compJ)})[c])}</th>`).join('')}</tr>${jeux.slice(0, 12).map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td>${g[2] === 'D' ? '' : '@ '}${esc(g[1])}</td>${cols.map(c => `<td>${dec(c === 'evaluation' ? evalDe(compJ, g, 3) : g[3 + iStat(c)], 0)}</td>`).join('')}</tr>`).join('')}</table></div></div>` : '';
-  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${P && ADMIN ? `<div class="px-b">${vidBouton('joueur', E.joueur)}</div>` : ''}${tete}${ytEp15()}${puceStats(compJ)}${vedette}${reperes(P, k, s)}${clair}${forme}${h2hB}${toutes}${tab}`;
+  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${P && ADMIN ? `<div class="px-b">${vidBouton('joueur', E.joueur)}</div>` : ''}${favBouton(cleJ(E.joueur), nomJ(P ? P.nom : ctx.j.nom))}${tete}${ytEp15()}${puceStats(compJ)}${vedette}${reperes(P, k, s)}${clair}${forme}${h2hB}${toutes}${tab}`;
 }
 
 /* ------------------------------------------------------------------ joueurs, classement, bilan */
@@ -839,7 +840,7 @@ function vueClub() {
     ${rem ? tuile(tx('Plus grosse remontée', 'Biggest comeback'), `${rem[0]} pts`, tx(`contre ${nomClub(comp, rem[2])}, ${jourCourt(rem[1])}`, `vs ${nomClub(comp, rem[2])}, ${jourCourt(rem[1])}`)) : ''}
     ${per ? tuile(tx('Plus grosse avance perdue', 'Biggest lead lost'), `${per[0]} pts`, tx(`contre ${nomClub(comp, per[2])}, ${jourCourt(per[1])}`, `vs ${nomClub(comp, per[2])}, ${jourCourt(per[1])}`)) : ''}</div>
     <p class="leg" style="margin:6px 0 0">${tx("Remontée et avance perdue : l'écart à la fin d'un quart-temps.", 'Comeback and lead lost: the margin at the end of a quarter.')}</p></div>` : '';
-  return `<button type="button" class="retour" data-retour="${E.depuisClub || 'classement'}">${tx('‹ Retour', '‹ Back')}</button>${tete.replace('<div class="grille"', sr + '<div class="grille"')}${prochain}${der}${qm}${qt}${mom}${algoEtClub(comp, code)}${joueurs}
+  return `<button type="button" class="retour" data-retour="${E.depuisClub || 'classement'}">${tx('‹ Retour', '‹ Back')}</button>${tete.replace('<div class="grille"', sr + '<div class="grille"')}${favBouton(cleEq(comp, code), nq(x.nom))}${prochain}${der}${qm}${qt}${mom}${algoEtClub(comp, code)}${joueurs}
     <p class="leg">${tx('Saison en cours, données officielles. Le statut du club vient de son bilan des saisons passées : il décrit, il ne change pas le % de l’algo.', 'Current season, official data. The club status comes from its record in past seasons: it describes, it doesn’t change the algo’s %.')}</p>`;
 }
 // 848 (10/12/2026, Lucas : « pour le format de qualification de l'EuroCup, fais la réalité ») : les places qualificatives
@@ -1116,6 +1117,72 @@ function brancherDemande() {
 }
 
 /* ------------------------------------------------------------------ rendu et clics */
+/* ------------------------------------------------------------------ 854 : suivre ses équipes et ses joueurs */
+// 10/12/2026 (paquet 854, Lucas : « alertes sur les équipes et les joueurs suivis ») — ☆ Suivre sur la page d'un club et
+// d'un joueur (mêmes favoris que le tennis, sur le compte, préfixe « bk: » : équipe « bk:eq:E:ULK », joueur
+// « bk:j:E:P003469 ») ; ⭐ devant une équipe suivie sur les cartes. Le jour où elles jouent, une notification le matin
+// (worker, notifs.js : notifsBasket) avec le % de l'algo (gratuit avec un compte, comme sur le site) ; les points attendus
+// d'un joueur suivi : Plus. Sans compte : l'invitation à en créer un. Le téléphone s'active ici même (🔔).
+const FAV = {connecte: false, verifie: false, appareils: 0, cles: new Set(), msg: '', msgCle: ''};
+function favLire(o) {
+  const c = o && o.compte;
+  FAV.connecte = !!c; FAV.verifie = !!(c && (c.verifie || c.abonne)); FAV.appareils = (c && c.appareils) || 0;
+  FAV.cles = new Set(((c && c.favoris && c.favoris.joueurs) || []).filter(k => String(k).startsWith('bk:')));
+}
+const cleEq = (comp, code) => `bk:eq:${comp}:${code}`, cleJ = id => `bk:j:${id}`;
+const suit = k => FAV.cles.has(k);
+const etoileEq = (m, c) => m && m[c] && suit(cleEq(m.comp, m[c].code)) ? '⭐ ' : '';
+function favBouton(cle, nom) {
+  const on = suit(cle), n = esc(nom);
+  return `<div class="px-b"><button type="button" class="puce fav" data-fav="${esc(cle)}" aria-pressed="${on}">${on ? tx(`⭐ ${n} : suivi`, `⭐ Following ${n}`) : tx(`☆ Suivre ${n}`, `☆ Follow ${n}`)}</button></div>${FAV.msgCle === cle && FAV.msg ? `<p class="fav-msg" role="status">${FAV.msg}</p>` : ''}`;
+}
+const NT_POSSIBLE = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+function favInvite() {
+  if (!FAV.verifie) return tx("✅ Suivi. Confirme ton adresse e-mail (lien reçu à l'inscription) pour recevoir les alertes.", '✅ Following. Confirm your e-mail address (link sent when you signed up) to get the alerts.');
+  if (FAV.appareils) return tx('✅ Suivi : une alerte sur ton téléphone le jour où il joue, avec le % de l’algo.', '✅ Following: an alert on your phone on match day, with the algo’s %.');
+  if (!NT_POSSIBLE()) return tx("✅ Suivi. Ce navigateur ne reçoit pas les notifications (sur iPhone : ajoute d'abord le site à l'écran d'accueil).", '✅ Following. This browser cannot get notifications (on iPhone: add the site to your home screen first).');
+  return tx('✅ Suivi.', '✅ Following.') + ` <button type="button" class="puce" data-bk-notif="1">${tx('🔔 Activer les alertes sur ce téléphone', '🔔 Turn on alerts on this phone')}</button>`;
+}
+function favBasculer(cle) {
+  FAV.msgCle = cle;
+  if (!FAV.connecte) {
+    FAV.msg = tx(`Crée ton compte gratuit pour suivre tes équipes et tes joueurs : une alerte le jour où ils jouent, avec le % de l'algo. <a href="${LIEN_INSCR}">Créer mon compte</a> · <a href="${LIEN_CX}">Me connecter</a>`,
+      `Create your free account to follow your teams and players: an alert on match day, with the algo's %. <a href="${LIEN_INSCR}">Create my account</a> · <a href="${LIEN_CX}">Log in</a>`);
+    rend(); return;
+  }
+  const actif = !suit(cle);
+  fetch('/compte/api/favoris', {method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({type: 'joueur', cle, actif, lang: EN ? 'en' : 'fr'})}).then(r => r.json()).then(o => {
+    if (o && o.ok) { FAV.cles = new Set(((o.favoris && o.favoris.joueurs) || []).filter(k => String(k).startsWith('bk:'))); FAV.msg = actif ? favInvite() : ''; }
+    else FAV.msg = tx('Impossible pour l’instant, réessaie.', 'Not possible right now, try again.');
+    rend();
+  }).catch(() => { FAV.msg = tx('Impossible pour l’instant, réessaie.', 'Not possible right now, try again.'); rend(); });
+}
+function cleOctetsBk(b) { b = b.replace(/-/g, '+').replace(/_/g, '/'); const x = atob(b + '='.repeat((4 - b.length % 4) % 4)); return Uint8Array.from(x, c => c.charCodeAt(0)); }
+async function notifActiver(b) {
+  b.disabled = true;
+  try {
+    if (await Notification.requestPermission() !== 'granted') { FAV.msg = tx('Notifications refusées : à autoriser dans les réglages du navigateur.', 'Notifications blocked: allow them in the browser settings.'); return rend(); }
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    const reg = await navigator.serviceWorker.ready, o = await (await fetch('/compte/api/push/cle', {cache: 'no-store'})).json();
+    if (!o || !o.ok || !o.cle) throw new Error('cle');
+    const cle = cleOctetsBk(o.cle);
+    let sub = await reg.pushManager.getSubscription();
+    const meme = sub && sub.options && sub.options.applicationServerKey && new Uint8Array(sub.options.applicationServerKey).join() === cle.join();
+    if (sub && !meme) { await sub.unsubscribe(); sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: cle});
+    const j = sub.toJSON(), r = await (await fetch('/compte/api/push', {method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({lang: EN ? 'en' : 'fr', appareil: {endpoint: j.endpoint, keys: j.keys}})})).json();
+    if (!r || !r.ok) throw new Error('push');
+    FAV.appareils = r.appareils || 1; FAV.msg = tx('🔔 Alertes activées sur ce téléphone.', '🔔 Alerts on for this phone.');
+  } catch (e) { FAV.msg = tx('Activation impossible pour l’instant, réessaie.', 'Could not turn alerts on right now, try again.'); }
+  rend();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fav]'); if (b) { e.preventDefault(); favBasculer(b.dataset.fav); return; }
+  const n = e.target.closest('[data-bk-notif]'); if (n) { e.preventDefault(); notifActiver(n); }
+});
+
 /* ------------------------------------------------------------------ 827 : post X (administrateur seulement) */
 // 09/12/2026 (paquet 827, Lucas : « un bouton pour post X sur les matchs de basket, pour diffuser les informations »).
 // Comme au tennis (algo/index.html, ouvrirPost) : depuis la fiche d'un match, le texte du post avant match ou du
@@ -1125,7 +1192,7 @@ function brancherDemande() {
 // Réservé à l'administrateur (/compte/api/moi → admin) ; rien ne change pour un visiteur.
 let ADMIN = false;
 fetch('/compte/api/moi', {cache: 'no-store', credentials: 'same-origin'}).then(r => r.ok ? r.json() : null)
-  .then(o => { if (o && o.admin) { ADMIN = true; if (D) rend(); } }).catch(() => {});
+  .then(o => { favLire(o); if (o && o.admin) { ADMIN = true; } if (D) rend(); }).catch(() => {});   // 854 : + favoris
 const PX = { mode: null, id: null, v: 'court', img: null };          // zone ouverte (match ou liste), version, image
 const pxUrl = comps => 'gamesetalgo.com/basket?' + (comps.length && comps.every(c => c === 'N') ? 'comp=N&' : '') + 'source=x';   // NBA seule : le filtre NBA
 // les mots coupés en deux : la page elle-même ne les contient pas (tests des mots interdits de la page)

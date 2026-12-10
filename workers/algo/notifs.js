@@ -449,6 +449,85 @@ export async function notifsOfferts(env, maintenant = Date.now()) {
   return { envoyes: n, prevus: envois.length };
 }
 
+// ------------------------------------------------------------------ 854 : BASKET, les équipes et les joueurs suivis
+// 10/12/2026 (paquet 854, Lucas : « alertes sur les équipes et les joueurs suivis ») — favoris « bk:eq:<comp>:<code> »
+// (équipe) et « bk:j:<id> » (joueur), posés sur la page basket. Une fois par jour de Paris (cron horaire, de 9 h à 14 h,
+// dès que la page basket du matin est passée ; à 14 h au plus tard avec ce qu'il y a) : les matchs des 20 prochaines heures
+// (le soir en Europe, la nuit en NBA) où joue une équipe suivie ou un joueur suivi. Le % de l'algo est dans le message
+// (il est gratuit avec un compte confirmé sur la page basket, paquet 846) ; les points attendus d'un joueur : Plus
+// seulement. Pour tout compte confirmé qui a un appareil. État à part (notifs/etat_basket.json). Aucune cote.
+export const ETAT_BASKET_R2 = 'notifs/etat_basket.json', BASKET_R2 = ['site/algo/basket.json', 'site/algo/nba.json'];
+export const TXT_BK = {
+  fr: { t: (n) => (n > 1 ? '🏀 Tes favoris jouent' : '🏀 Ton favori joue'),
+    eq: (n, adv, h, pc) => `${n} – ${adv} à ${h}` + (pc != null ? ` (l'algo : ${n} ${pc} %)` : ''),
+    j: (n, eq, adv, h, pts) => `${n} (${eq}) contre ${adv} à ${h}` + (pts != null ? ` : ${String(pts).replace('.', ',')} points attendus` : '') },
+  en: { t: (n) => (n > 1 ? '🏀 Your favourites play' : '🏀 Your favourite plays'),
+    eq: (n, adv, h, pc) => `${n} vs ${adv} at ${h}` + (pc != null ? ` (the algo: ${n} ${pc}%)` : ''),
+    j: (n, eq, adv, h, pts) => `${n} (${eq}) vs ${adv} at ${h}` + (pts != null ? `: ${pts} points expected` : '') },
+};
+const nomBk = (x) => String((x && (x.usuel || x.nom)) || '');
+export function nomJoueurBk(n) {                                    // « VEZENKOV, SASHA » → « Sasha Vezenkov »
+  const s = String(n || '').trim();
+  if (!s.includes(',')) return s;
+  const [f, p] = s.split(',').map((x) => x.trim()), maj = (x) => x.toLowerCase().replace(/(^|[\s\-'’])\S/g, (c) => c.toUpperCase());
+  return maj(p + ' ' + f);
+}
+export function lignesBasket(matchs, favs, plus, lang, maintenant) {
+  const T = TXT_BK[lang] || TXT_BK.fr, L = [], fin = maintenant + 20 * 3600e3;
+  const M = matchs.filter((m) => m && m.statut === 'a_venir' && Number.isFinite(Date.parse(m.debut)) && Date.parse(m.debut) > maintenant && Date.parse(m.debut) <= fin)
+    .sort((a, b) => Date.parse(a.debut) - Date.parse(b.debut));
+  for (const m of M) {
+    const h = heureParis(m.debut, lang);
+    for (const c of ['dom', 'ext']) {
+      const x = m[c], adv = m[c === 'dom' ? 'ext' : 'dom'];
+      if (x && favs.has(`bk:eq:${m.comp}:${x.code}`)) {
+        const pc = typeof m.p_dom === 'number' ? Math.round(c === 'dom' ? m.p_dom : 100 - m.p_dom) : null;
+        L.push(T.eq(nomBk(x), nomBk(adv), h, pc));
+      }
+    }
+    for (const c of ['dom', 'ext']) {
+      for (const j of ((m.joueurs || {})[c] || [])) {
+        if (!j || !favs.has(`bk:j:${j.id}`)) continue;
+        const s = j.s && j.s.points, pts = plus && Array.isArray(s) && typeof s[0] === 'number' ? Math.round(s[0] * 10) / 10 : null;
+        L.push(T.j(nomJoueurBk(j.nom), nomBk(m[c]), nomBk(m[c === 'dom' ? 'ext' : 'dom']), h, pts));
+      }
+    }
+  }
+  return L;
+}
+export async function notifsBasket(env, maintenant = Date.now()) {
+  if (!env.COFFRE) return { envoyes: 0 };
+  const h = heureDeParis(maintenant);
+  if (h < 9 || h > 14) return { envoyes: 0, heure: true };
+  const jour = jourDeParis(maintenant);
+  const { doc: I } = await lireJson(env, INDEX_R2);
+  const qui = I && I.u ? Object.entries(I.u).filter(([, e]) => (e.j || []).some((k) => String(k).startsWith('bk:'))) : [];
+  if (!qui.length) return { envoyes: 0, rien: true };
+  const { doc: e0 } = await lireJson(env, ETAT_BASKET_R2);
+  const etat = e0 || {};
+  if (etat.jour === jour) return { envoyes: 0, deja: true };
+  const docs = [];
+  for (const k of BASKET_R2) { const { doc } = await lireJson(env, k); if (doc && Array.isArray(doc.matchs)) docs.push(doc); }
+  const frais = docs.some((d) => d.genere_le && jourDeParis(Date.parse(d.genere_le)) === jour);
+  if (!frais && h < 14) return { envoyes: 0, attente: true };                     // la page du matin n'est pas passée : l'heure suivante
+  const matchs = docs.flatMap((d) => d.matchs);
+  const envois = [];
+  for (const [id, e] of qui) {
+    const u = await lire(env, id);
+    if (!u || !(u.verifie || abonne(u))) continue;
+    const favs = new Set((e.j || []).filter((k) => String(k).startsWith('bk:')));
+    const L = lignesBasket(matchs, favs, abonne(u), e.lang, maintenant);
+    if (!L.length) continue;
+    const T = TXT_BK[e.lang] || TXT_BK.fr;
+    envois.push({ id, msg: { titre: T.t(L.length), texte: L.slice(0, 5).join(' · ') + (L.length > 5 ? ` (+${L.length - 5})` : ''),
+      url: e.lang === 'en' ? '/basket?lang=en' : '/basket', tag: 'gsa-basket', libre: true } });
+  }
+  etat.jour = jour;
+  const n = envois.length ? await distribuer(env, I, etat, envois, 8 * 3600) : 0;
+  await env.COFFRE.put(ETAT_BASKET_R2, JSON.stringify(etat));
+  return { envoyes: n, prevus: envois.length };
+}
+
 // ------------------------------------------------------------------ 510 : TENNIS DE TABLE
 // 27/11/2026 (paquet 510, Lucas : « ok pour le système de favoris sur le tennis de table ») — mêmes favoris (préfixe
 // « tt: » : joueur « tt:<nom> », match « tt:<numéro> »), mêmes appareils, même réserve Plus. La source est la page du
