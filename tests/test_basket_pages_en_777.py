@@ -78,7 +78,7 @@ def test_chaque_page_existe_dans_les_deux_langues(tmp_path):
 def test_titres_h1_et_textes_anglais(tmp_path):
     G = T.pages(tmp_path)
     t, h = titre_h1(G['en/basket/match/e2026-5.html'])             # à venir
-    assert t == h == 'Real Madrid vs LDLC ASVEL Villeurbanne: EuroLeague prediction, 11 December 2026'
+    assert t == h == 'Real Madrid vs ASVEL: EuroLeague prediction, 11 December 2026'
     t, h = titre_h1(G['en/basket/match/e2026-4.html'])             # joué, % publié avant le match
     assert t == "Paris Basketball vs Real Madrid (99-90): result and the algo's prediction · EuroLeague"
     assert h == "Paris Basketball vs Real Madrid: result and the algo's prediction"
@@ -102,7 +102,7 @@ def test_titres_h1_et_textes_anglais(tmp_path):
     juste = html.unescape(P.page_match(P.charger(T.brut(tmp_path / 'b'), 2026)[0], {}, {}, 71.4, L='en'))
     assert 'Real Madrid to win at 71%' in juste and 'the algo was right' in juste
     avant = G['en/basket/match/e2026-2.html']                      # avant le lancement : le résultat, pas de %
-    assert 'Paris Basketball beat LDLC ASVEL Villeurbanne 85-84' in html.unescape(avant) and not re.search(r'\d\s*%', sans_style(avant))
+    assert 'Paris Basketball beat ASVEL 85-84' in html.unescape(avant) and not re.search(r'\d\s*%', sans_style(avant))
     # équipe et joueur : nombres, rangs et dates à l'anglaise
     eq = html.unescape(G['en/basket/equipe/euroleague-real-madrid.html'])
     assert '<b>2 – 1</b><span>wins – losses</span>' in eq and 'Standings: 1st of 3 (regular season) · 2 wins, 1 loss' in eq
@@ -256,7 +256,7 @@ def test_liens_internes_dans_la_langue(tmp_path):
     v = {h for _, h in re.findall(r'<a ([^>]*)href="([^"]+)"', en['en/basket/match/e2026-5.html'])}
     assert {'/en/basket/equipe/euroleague-real-madrid', '/en/basket/equipe/euroleague-ldlc-asvel-villeurbanne',
             '/en/basket/joueur/nando-de-colo', '/en/basket/match/e2026-3'} <= v
-    assert 'Next match: <a href="/en/basket/match/e2026-5">Real Madrid vs LDLC ASVEL Villeurbanne</a>' in html.unescape(en['en/basket/joueur/wade-baldwin-iv.html'])
+    assert 'Next match: <a href="/en/basket/match/e2026-5">Real Madrid vs ASVEL</a>' in html.unescape(en['en/basket/joueur/wade-baldwin-iv.html'])
 
 
 def test_fil_d_ariane_et_donnees_structurees_en_anglais(tmp_path):
@@ -276,11 +276,11 @@ def test_fil_d_ariane_et_donnees_structurees_en_anglais(tmp_path):
             if isinstance(v, str) and v.startswith(SITE + '/basket/'):
                 raise AssertionError((c, v))
     ev = lds(G['en/basket/match/e2026-5.html'])[0]
-    assert ev['@type'] == 'SportsEvent' and ev['name'] == 'Real Madrid vs LDLC ASVEL Villeurbanne' and ev['startDate'] == '2026-12-11T19:00+01:00'
+    assert ev['@type'] == 'SportsEvent' and ev['name'] == 'Real Madrid vs ASVEL' and ev['startDate'] == '2026-12-11T19:00+01:00'
     assert ev['url'] == SITE + '/en/basket/match/e2026-5' and ev['homeTeam']['url'] == SITE + '/en/basket/equipe/euroleague-real-madrid'
-    assert ev['description'].startswith('EuroLeague, 11 December 2026 at 19:00: Real Madrid host LDLC ASVEL Villeurbanne.')
+    assert ev['description'].startswith('EuroLeague, 11 December 2026 at 19:00: Real Madrid host ASVEL.')
     el = [x for x in lds(G['en/basket/match/e2026-5.html']) if x['@type'] == 'BreadcrumbList'][0]['itemListElement']
-    assert [x['name'] for x in el] == ['Game Set Algo', 'Basketball', 'EuroLeague', 'Real Madrid vs LDLC ASVEL Villeurbanne']
+    assert [x['name'] for x in el] == ['Game Set Algo', 'Basketball', 'EuroLeague', 'Real Madrid vs ASVEL']
     pers = lds(G['en/basket/joueur/nando-de-colo.html'])[0]
     assert pers['@type'] == 'Person' and pers['jobTitle'] == 'Basketball player' and pers['url'] == SITE + '/en/basket/joueur/nando-de-colo'
     assert pers['memberOf']['url'].startswith(SITE + '/en/basket/equipe/euroleague-')
