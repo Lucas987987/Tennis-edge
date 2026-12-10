@@ -212,7 +212,7 @@ def test_rien_d_un_match_a_venir_nulle_part(tmp_path):
             if not c.startswith('basket/match/') or not joue:
                 assert not re.search(r'(?i)score attendu de|favori|gagnant à|donnait ', T.texte(p).replace(P.APPEL, '')), c
             if c.endswith('.html'):
-                t = T.texte(p).replace(P.MENTION_JEU, '')
+                t = re.sub(r'(?i)cote juste|fair odds', '', T.texte(p).replace(P.MENTION_JEU, ''))  # 845 : seule la cote juste de l'algo (« cote juste », « fair odds ») est permise
                 for motif in T.INTERDITS:
                     assert not re.search(motif, t), (c, motif)
     assert not {'p_dom', 'score_dom', 'score_ext', 'joueurs'} & set(P.CHAMPS_VENIR)

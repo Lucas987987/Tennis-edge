@@ -377,7 +377,8 @@ def evenement(m, E, L='fr'):
             'url': f"{SITE}{base(L)}/match/{m['id']}", 'eventStatus': 'https://schema.org/EventScheduled',
             'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode', 'image': [SITE + '/partage.png'],
             'location': {'@type': 'Place', 'name': f"{NOM} · {m['nom_dom']}"},
-            'superEvent': {'@type': 'SportsEvent', 'name': f"{NOM} {P.saison_fr(m['saison'])}"}}
+            # 844 : plus de superEvent (Google le lisait comme un événement sans date ni lieu) ; l'organisateur à la place
+            'organizer': {'@type': 'SportsOrganization', 'name': 'NBA', 'url': 'https://www.nba.com'}}
 
 
 # ------------------------------------------------------------------------------------------------- pages

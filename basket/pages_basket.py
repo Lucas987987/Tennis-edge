@@ -585,7 +585,10 @@ def evenement(m, E, L='fr'):
             'eventStatus': 'https://schema.org/EventScheduled',
             'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
             'image': [SITE + '/partage.png'], 'location': {'@type': 'Place', 'name': f"{comp} · {m['nom_dom']}"},
-            'superEvent': {'@type': 'SportsEvent', 'name': f"{comp} {saison_fr(m['saison'])}"}}
+            # 844 (10/12/2026, Search Console : 38 « Événements » non valides, « startDate » et « location » manquants) :
+            # c'était le superEvent « EuroLeague 2026-27 », lu par Google comme un second événement incomplet. Retiré ;
+            # l'organisateur, sûr, est ajouté (recommandé par Google).
+            'organizer': {'@type': 'SportsOrganization', 'name': 'Euroleague Basketball', 'url': 'https://www.euroleaguebasketball.net'}}
 
 
 # ------------------------------------------------------------------------------------------------- pages
@@ -604,16 +607,19 @@ def page_match(m, E, J, p_publie=None, L='fr'):
         fav_dom = p_publie >= 50
         fav, pct = (m['nom_dom'] if fav_dom else m['nom_ext']), round(p_publie if fav_dom else 100 - p_publie)
         bon = fav_dom == dom_gagne
+        # 845 (Lucas : « on devrait parler des cotes ») : la cote juste de l'algo, 1 / probabilité — comme sur /basket
+        cj = f"{round(100 / max(p_publie if fav_dom else 100 - p_publie, 0.1), 2):.2f}"
+        cj = cj.replace('.', ',') if L == 'fr' else cj
         if L == 'fr':
             verdict = '<span class="ok">✅ l\'algo a vu juste</span>' if bon else '<span class="ko">❌ l\'algo s\'est trompé</span>'
-            algo = (f'<p><b>L\'algo avant le match :</b> {e(fav)} gagnant à {pct} % — {verdict}.</p><p><small>Ce % a été publié avant '
+            algo = (f'<p><b>L\'algo avant le match :</b> {e(fav)} gagnant à {pct} % (cote juste {cj}) — {verdict}.</p><p><small>Ce % a été publié avant '
                     f'le match, figé, puis comparé au résultat : tous les matchs comptent, erreurs comprises.</small></p>')
-            d_algo = f" L'algo donnait {fav} gagnant à {pct} % avant le match : {'vu juste' if bon else 'manqué'}."
+            d_algo = f" L'algo donnait {fav} gagnant à {pct} % avant le match (cote juste {cj}) : {'vu juste' if bon else 'manqué'}."
         else:
             verdict = '<span class="ok">✅ the algo was right</span>' if bon else '<span class="ko">❌ the algo was wrong</span>'
-            algo = (f'<p><b>The algo before the match:</b> {e(fav)} to win at {pct}% — {verdict}.</p><p><small>This % was published '
+            algo = (f'<p><b>The algo before the match:</b> {e(fav)} to win at {pct}% (fair odds {cj}) — {verdict}.</p><p><small>This % was published '
                     f'before the match, frozen, then compared with the result: every match counts, errors included.</small></p>')
-            d_algo = f" The algo had {fav} to win at {pct}% before the match: {'right' if bon else 'wrong'}."
+            d_algo = f" The algo had {fav} to win at {pct}% before the match (fair odds {cj}): {'right' if bon else 'wrong'}."
     quarts = ''
     if m.get('quarts'):
         a, b = m['quarts']

@@ -216,6 +216,7 @@ def test_mots_interdits_absents(tmp_path):
         if not c.endswith('.html'):
             continue                                              # le plan : des adresses seulement (« …-paris-basketball »)
         t = texte(p).replace(P.MENTION_JEU, '')                 # 764 : la mention jeu responsable, seule exception
+        t = re.sub(r'(?i)cote juste|fair odds', '', t)  # 845 : seule la cote juste de l'algo (« cote juste », « fair odds ») est permise
         for motif in INTERDITS:
             assert not re.search(motif, t), (c, motif, re.search(motif, t).group(0))
         assert '<script src' not in p and 'http://' not in p.replace('http://www.sitemaps.org', '')
