@@ -62,7 +62,7 @@ def test_page_calibration_et_branchements():
     assert "L'algo tient-il ses % ?" in h and '<td>65–70 %</td><td>40</td>' in h and 'trop peu de matchs' not in h
     assert '"@type": "Dataset"' in h
     w = open(os.path.join(R, 'workers', 'algo', 'worker.js'), encoding='utf-8').read()
-    assert "'tennis-predictions-today', 'accuracy', 'bilan-saison', 'actus'].map(n =>" in w
+    assert "'tennis-predictions-today', 'accuracy', 'bilan-saison', 'actus', 'alternative-tennisexplorer'].map(n =>" in w
     s = open(os.path.join(R, 'scripts', 'pages_seo.py'), encoding='utf-8').read()
     assert "_ecrire(d, 'tennis-predictions-today.html'" in s and "_ecrire(d, 'accuracy.html'" in s
     assert '{p}/tennis-predictions-today' in s and '{p}/accuracy' in s
