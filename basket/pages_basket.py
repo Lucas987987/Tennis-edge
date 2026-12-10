@@ -514,7 +514,7 @@ def page(titre, desc, chemin, corps, ld=None, indexer=True, fil=None, og='articl
 <meta property="og:site_name" content="Game Set Algo"><meta property="og:locale" content="{tx(L, 'fr_FR', 'en_GB')}"><meta property="og:image" content="{SITE}/partage.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/icone-192.png">{lds}
 <style>{CSS}</style></head><body><div class="w">
-<header><img src="/mascotte/logo.svg" alt="" width="30" height="30"><a href="{A}">Game Set Algo · {tx(L, 'basket', 'basketball')}</a><a class="lg" href="{e(pre(autre) + chemin)}" hreflang="{autre}" lang="{autre}">{tx(L, 'English', 'Français')}</a></header>
+<header><img src="/mascotte/logo-duo.svg" alt="" width="30" height="30"><a href="{A}">Game Set Algo · {tx(L, 'basket', 'basketball')}</a><a class="lg" href="{e(pre(autre) + chemin)}" hreflang="{autre}" lang="{autre}">{tx(L, 'English', 'Français')}</a></header>
 {visible}{corps}
 <footer><p>{nav}</p><p>{e(tx(L, PIED, PIED_EN))}</p></footer>
 </div></body></html>
