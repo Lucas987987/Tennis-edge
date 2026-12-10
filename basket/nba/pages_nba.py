@@ -761,7 +761,7 @@ def index_joueurs(E, J, saison, L='fr'):
 
 
 # ------------------------------------------------------------------------------------------------- assemblage
-def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None):
+def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, cartes=None):
     """{chemin relatif (« nba/match/pelicans-warriors-2026-12-08.html », « en/nba/… », « sitemap-nba.xml »): texte}
     pour la saison en cours, en français et en anglais. {} s'il n'y a aucune donnée de la saison."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
@@ -799,6 +799,13 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None):
         for j in J.values():
             poser(L, f"{BASE}/joueur/{j['slug']}", page_joueur(j, E, J, L), depuis(j['lignes'][-1][0]['date']))
     pages[SITEMAP] = P.sitemap(plan)
+    # 853 : une image de partage par match récent ou à venir (basket/cartes_basket.py) ; sans Pillow, l'image générique
+    import cartes_basket as CB
+    S = CB.specs(joues, venir, Pp, auj, 'nba', langues)
+    if CB.disponible():
+        CB.appliquer(pages, S, 'nba')
+        if cartes is not None:
+            cartes.update(S)
     return pages
 
 
@@ -863,16 +870,25 @@ def main(argv=None):
             suivi = json.loads(r2.get(CLE_SUIVI) or b'null')
         except ValueError:
             suivi = None
-    pages = generer(o.brut, P.lire_json(os.path.join(o.brut, 'a_venir.json')), suivi=suivi)
+    cartes = {}
+    pages = generer(o.brut, P.lire_json(os.path.join(o.brut, 'a_venir.json')), suivi=suivi, cartes=cartes)
     if not pages:
         print('Pages NBA : aucune donnée de la saison en cours, rien à faire.')
         return 0
     print(resume(pages), flush=True)
+    import cartes_basket as CB
+    images = CB.dessiner(cartes) if cartes else {}                 # 853 : les images de partage
     if o.sans_envoi:
         P.ecrire(pages, o.sans_envoi)
+        for c, data in images.items():
+            os.makedirs(os.path.dirname(os.path.join(o.sans_envoi, c)), exist_ok=True)
+            with open(os.path.join(o.sans_envoi, c), 'wb') as h:
+                h.write(data)
     if r2:
         modifiees = []
         publier(r2, pages, modifiees=modifiees)
+        if images:
+            CB.publier(r2, images, 'prive/nba/cartes.json')
         noter_jour(r2)
         signaler_indexnow(modifiees)
     return 0

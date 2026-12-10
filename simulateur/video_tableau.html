@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Vidéo du tableau simulé · scène (outil interne)</title>
+<!-- paquet 855 : la scène de simulateur/video_tableau.py. Le script donne le scénario (window.charger) puis demande
+     chaque image (window.image(t)). Jamais servi par le site. -->
+<style>html,body{margin:0;background:#0E0A24}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+'use strict';
+const W = 1080, H = 1920;
+const C = {bg: '#0E0A24', bg2: '#1B1342', ink: '#F4F1FF', dim: '#ABA3D6', p: ['#2EE6FF', '#FF4FAE'], ball: '#D4FF3A'};
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+let S = null, FOND = null;
+const F = (w, s, cond = true) => `${w} ${s}px ${cond ? '"Barlow Condensed"' : '"Barlow"'}, sans-serif`;
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const eo = x => 1 - Math.pow(1 - cl(x), 3);
+const eb = x => { x = cl(x); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const lerp = (a, b, u) => a + (b - a) * u;
+function txt(t, x, y, f, c, al = 'center', a = 1) { if (a <= 0) return; g.save(); g.globalAlpha *= a; g.font = f; g.fillStyle = c; g.textAlign = al; g.fillText(t, x, y); g.restore(); }
+function ajuste(t, w, taille, poids = 700, cond = true) { let s = taille; g.font = F(poids, s, cond); while (s > 16 && g.measureText(t).width > w) { s -= 2; g.font = F(poids, s, cond); } return F(poids, s, cond); }
+function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const nomJ = j => (j.t ? `[${j.t}] ` : '') + j.n;
+function partie(t) { for (const [n, a, b] of S.parts) if (t >= a && t < b) return [n, t - a, b - a]; const d = S.parts[S.parts.length - 1]; return [d[0], t - d[1], d[2] - d[1]]; }
+function fond(t) {
+  g.drawImage(FOND, 0, 0);
+  const x = 540 + 300 * Math.sin(t * 0.33), y = 900 + 500 * Math.cos(t * 0.21);
+  const r = g.createRadialGradient(x, y, 0, x, y, 950); r.addColorStop(0, 'rgba(46,230,255,0.13)'); r.addColorStop(1, 'rgba(46,230,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, W, H);
+}
+function balle(x, y, r, a = 1) {
+  g.save(); g.globalAlpha *= a; g.shadowColor = C.ball; g.shadowBlur = r; g.fillStyle = C.ball; g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); g.shadowBlur = 0;
+  g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = Math.max(2, r * 0.09);
+  g.beginPath(); g.arc(x - r * 1.05, y, r * 0.75, -0.95, 0.95); g.stroke(); g.beginPath(); g.arc(x + r * 1.05, y, r * 0.75, Math.PI - 0.95, Math.PI + 0.95); g.stroke(); g.restore();
+}
+function tete(a = 1) {
+  txt('GAME SET ALGO', 540, 92, F(700, 48), C.ball, 'center', a);
+  txt(S.tournoi, 540, 160, ajuste(S.tournoi, 980, 60), C.ink, 'center', a);
+  txt(S.circuit, 540, 212, F(600, 38), C.dim, 'center', a);
+}
+// ---- la boîte d'un joueur dans le tableau
+function boite(x, y, w, h, j, etat, a = 1, col = C.p[0]) {
+  if (a <= 0) return;
+  g.save(); g.globalAlpha = a * (etat === 'perdu' ? 0.38 : 1);
+  g.fillStyle = etat === 'gagne' ? 'rgba(212,255,58,0.16)' : 'rgba(255,255,255,0.07)'; rr(x, y, w, h, 14); g.fill();
+  g.strokeStyle = etat === 'gagne' ? C.ball : 'rgba(214,206,255,0.25)'; g.lineWidth = etat === 'gagne' ? 3 : 1.5; g.stroke();
+  g.fillStyle = col; rr(x, y, 7, h, 3); g.fill();
+  g.restore();
+  const n = nomJ(j);
+  txt(n, x + 20, y + h / 2 + 12, ajuste(n, w - 32, 34, 600), etat === 'gagne' ? C.ball : C.ink, 'left', a * (etat === 'perdu' ? 0.45 : 1));
+}
+// géométrie du tableau : 3 colonnes (quarts, demies, finale), le vainqueur en bas
+const COL = [30, 380, 730], BW = 320, BH = 70, Y0 = 400, PAS = 142;
+const yQ = k => Y0 + k * PAS, yS = m => (yQ(2 * m) + yQ(2 * m + 1)) / 2, yF = f => (yS(2 * f) + yS(2 * f + 1)) / 2;
+const TEMPS = [0.9, 1.45, 2.0, 2.55, 3.6, 4.4, 5.6];             // = video_tableau.temps_tableau()
+function lien(x0, y0, x1, y1, u, col) {
+  if (u <= 0) return;
+  const xm = (x0 + x1) / 2, P = [[x0, y0], [xm, y0], [xm, y1], [x1, y1]];
+  let reste = u * (Math.abs(xm - x0) + Math.abs(y1 - y0) + Math.abs(x1 - xm));
+  g.save(); g.strokeStyle = col; g.lineWidth = 3; g.shadowColor = col; g.shadowBlur = 8; g.beginPath(); g.moveTo(x0, y0);
+  for (let i = 1; i < P.length && reste > 0; i++) {
+    const [ax, ay] = P[i - 1], [bx, by] = P[i], l = Math.abs(bx - ax) + Math.abs(by - ay), k = l ? Math.min(1, reste / l) : 1;
+    g.lineTo(ax + (bx - ax) * k, ay + (by - ay) * k); reste -= l;
+  }
+  g.stroke(); g.restore();
+}
+function tableau(u, a = 1) {
+  const [Q, D, Fi, V] = S.tours, col = k => C.p[k < 4 ? 0 : 1];
+  txt(S.txt.tours[0], COL[0] + BW / 2, Y0 - 30, F(600, 32), C.dim, 'center', a);
+  txt(S.txt.tours[1], COL[1] + BW / 2, Y0 - 30, F(600, 32), C.dim, 'center', a * eo((u - 0.5) / 0.3));
+  txt(S.txt.tours[2], COL[2] + BW / 2, Y0 - 30, F(600, 32), C.dim, 'center', a * eo((u - 3.2) / 0.3));
+  Q.forEach((j, k) => {
+    const m = k >> 1, gagne = D[m].n === j.n, t = TEMPS[m];
+    boite(COL[0], yQ(k), BW, BH, j, u > t ? (gagne ? 'gagne' : 'perdu') : '', a, col(k));
+    if (gagne) lien(COL[0] + BW, yQ(k) + BH / 2, COL[1], yS(m) + BH / 2, eo((u - t + 0.35) / 0.35), C.ball);
+  });
+  D.forEach((j, m) => {
+    const t = TEMPS[m], f = m >> 1, gagne = Fi[f].n === j.n, tf = TEMPS[4 + f];
+    if (u > t) boite(COL[1], yS(m), BW, BH, j, u > tf ? (gagne ? 'gagne' : 'perdu') : '', a * eo((u - t) / 0.25), col(2 * m));
+    if (gagne && u > tf - 0.35) lien(COL[1] + BW, yS(m) + BH / 2, COL[2], yF(f) + BH / 2, eo((u - tf + 0.35) / 0.35), C.ball);
+  });
+  Fi.forEach((j, f) => {
+    const t = TEMPS[4 + f], gagne = V[0].n === j.n, tv = TEMPS[6];
+    if (u > t) boite(COL[2], yF(f), BW, BH, j, u > tv ? (gagne ? 'gagne' : 'perdu') : '', a * eo((u - t) / 0.25), col(4 * f));
+  });
+  // le vainqueur, en bas
+  const tv = TEMPS[6];
+  if (u > tv - 0.3) {
+    const fv = Fi[0].n === V[0].n ? 0 : 1, x0 = COL[2] + BW / 2, y0 = yF(fv) + BH, yv = 1560, k = eo((u - tv + 0.3) / 0.3);   // sous la boîte du vainqueur
+    g.save(); g.strokeStyle = C.ball; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0, lerp(y0, yv - 90, k)); g.stroke(); g.restore();
+  }
+  if (u > tv) {
+    const k = eb((u - tv) / 0.5), n = nomJ(V[0]);
+    txt(S.txt.vainqueur, 540, 1540, F(600, 40), C.dim, 'center', a * eo((u - tv) / 0.3));
+    g.save(); g.translate(540, 1640); g.scale(k, k); g.shadowColor = C.ball; g.shadowBlur = 30; txt(n, 0, 0, ajuste(n, 960, 92), C.ball, 'center', a); g.restore();
+    // éclats
+    const e = u - tv;
+    if (e < 1.6) for (let i = 0; i < 26; i++) {
+      const ang = i * 2.399, d = 80 + 520 * eo(e / 1.6), x = 540 + Math.cos(ang) * d, y = 1610 + Math.sin(ang) * d * 0.55;
+      g.save(); g.globalAlpha = a * (1 - e / 1.6); g.fillStyle = [C.ball, C.p[0], C.p[1]][i % 3]; g.fillRect(x, y, 12, 12); g.restore();
+    }
+  }
+}
+function quarts(u, a = 1) {
+  txt(S.txt.qf, 540, 300, ajuste(S.txt.qf, 980, 50), C.ink, 'center', a * eo(u / 0.3));
+  txt(S.txt.qf_sous, 540, 350, F(600, 36), C.dim, 'center', a * eo((u - 0.2) / 0.3));
+  S.tours[0].forEach((j, k) => {
+    const v = eb((u - 0.6 - 0.35 * k) / 0.45);
+    boite(lerp(-400, COL[0], v), yQ(k), BW, BH, j, '', a * cl(v * 1.5), C.p[k < 4 ? 0 : 1]);
+  });
+}
+function favori(u) {
+  const f = S.favori;
+  txt(S.txt.favori, 540, 420, F(600, 52), C.ink, 'center', eo(u / 0.3));
+  txt(f.n.toUpperCase(), 540, 560, ajuste(f.n.toUpperCase(), 980, 120), C.ball, 'center', eo((u - 0.2) / 0.3));
+  const v = Math.round(lerp(0, f.titre, eo((u - 0.4) / 0.9)));
+  g.save(); g.shadowColor = C.ball; g.shadowBlur = 30; txt(`${v} %`, 540, 790, F(700, 220), C.ball, 'center', eo((u - 0.4) / 0.2)); g.restore();
+  txt(S.txt.chances, 540, 860, F(600, 42), C.dim, 'center', eo((u - 0.6) / 0.3));
+  txt(S.txt.top, 540, 1040, F(600, 44), C.ink, 'center', eo((u - 1.4) / 0.3));
+  const max = Math.max(...S.top.map(x => x.titre), 1);
+  S.top.forEach((j, k) => {
+    const y = 1110 + k * 150, a = eo((u - 1.7 - 0.25 * k) / 0.35), w = 880 * j.titre / max * eo((u - 1.8 - 0.25 * k) / 0.6);
+    txt(nomJ(j), 100, y + 40, ajuste(nomJ(j), 640, 46, 600), C.ink, 'left', a);
+    txt(`${String(j.titre).replace('.', S.lang === 'fr' ? ',' : '.')} %`, 980, y + 40, F(700, 56), [C.ball, C.p[0], C.p[1]][k], 'right', a);
+    g.save(); g.globalAlpha = a; g.fillStyle = [C.ball, C.p[0], C.p[1]][k]; rr(100, y + 66, Math.max(8, w), 16, 8); g.fill(); g.restore();
+  });
+}
+function fin(u) {
+  const pul = 1 + 0.04 * Math.sin(u * 5);
+  txt(S.txt.fin, 540, 900, F(600, 54), C.ink, 'center', eo(u / 0.3));
+  g.save(); g.translate(540, 1010); g.scale(pul, pul); txt('gamesetalgo.com', 0, 0, F(700, 96), C.ball, 'center', eo((u - 0.2) / 0.3)); g.restore();
+  txt(S.txt.plus, 540, 1110, ajuste(S.txt.plus, 960, 40, 600), C.dim, 'center', eo((u - 0.5) / 0.3));
+}
+function dessine(t) {
+  fond(t);
+  const [n, u, d] = partie(t), sortie = 1 - cl((u - (d - 0.3)) / 0.3);
+  if (n === 'intro') {
+    const a = sortie;
+    txt('GAME SET ALGO', 540, 300, F(700, 60), C.ball, 'center', a * eo(u / 0.3));
+    balle(540, 560, 110 * eb((u - 0.3) / 0.5), a);
+    txt(S.tournoi, 540, 840, ajuste(S.tournoi, 980, 110), C.ink, 'center', a * eo((u - 0.6) / 0.3));
+    txt(S.txt.titre, 540, 960, ajuste(S.txt.titre, 980, 70), C.ball, 'center', a * eo((u - 0.9) / 0.3));
+    txt(S.circuit, 540, 1040, F(600, 46), C.dim, 'center', a * eo((u - 1.1) / 0.3));
+    txt(S.txt.sous.replace('{n}', S.n), 540, 1120, ajuste(S.txt.sous, 980, 42, 600), C.ink, 'center', a * eo((u - 1.4) / 0.3));
+  } else if (n === 'quarts') { tete(); quarts(u, sortie); }
+  else if (n === 'tableau') { tete(); tableau(u, n === 'tableau' && u > d - 0.3 ? sortie : 1); }
+  else if (n === 'favori') { tete(); favori(u); }
+  else { tete(); fin(u); }
+  if (S.demo) { g.save(); g.translate(910, 1840); g.rotate(-0.12); txt(S.txt.demo, 0, 0, F(700, 70), 'rgba(255,79,174,0.85)'); g.restore(); }
+}
+window.charger = async sc => {
+  S = sc;
+  const P = [['Barlow Condensed', 600, 'barlow-condensed-600'], ['Barlow Condensed', 700, 'barlow-condensed-700'], ['Barlow', 400, 'barlow-400'], ['Barlow', 600, 'barlow-600']];
+  await Promise.all(P.map(([f, w, n]) => new FontFace(f, `url(../algo/polices/${n}.woff2)`, {weight: String(w)}).load().then(x => document.fonts.add(x)).catch(() => null)));
+  FOND = document.createElement('canvas'); FOND.width = W; FOND.height = H;
+  const k = FOND.getContext('2d'), l = k.createLinearGradient(0, 0, 0, H); l.addColorStop(0, C.bg); l.addColorStop(1, C.bg2); k.fillStyle = l; k.fillRect(0, 0, W, H);
+  return S.duree;
+};
+window.image = (t, type = 'image/jpeg') => { dessine(t); return cv.toDataURL(type, 0.92); };
+</script>
+</body>
+</html>

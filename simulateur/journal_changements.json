@@ -3601,6 +3601,36 @@
    "statut": "production",
    "paquet": "851",
    "quoi": "Basket : nouvelle vidéo « carte joueur » (format vertical, ~15 à 19 s) : la carte du joueur qui se retourne, ses moyennes de la saison avec son rang s'il est dans les 10 premiers, ses 10 derniers matchs, son adresse au tir et, s'il joue bientôt, ce que l'algo attend de lui. Pour l'administrateur, un bouton 🎬 sur chaque match et chaque joueur lance la vidéo (match rejoué ou carte joueur), qui arrive sur le Telegram privé."
+  },
+  {
+   "date": "2026-12-10",
+   "statut": "production",
+   "paquet": "852",
+   "quoi": "Basket : la vidéo « L'algo rejoue le match » se fait toute seule chaque matin (à partir de 10 h 07 à Paris, lancée par Cloudflare) sur le match offert du jour, ou à défaut le prochain match de la journée, NBA de la nuit comprise. Elle arrive sur le Telegram privé et part aussi en Short sur la chaîne YouTube, une fois par jour."
+  },
+  {
+   "date": "2026-12-10",
+   "statut": "production",
+   "paquet": "853",
+   "quoi": "Basket : chaque page de match (EuroLeague, EuroCup, NBA) a maintenant sa propre image quand on partage son lien (X, WhatsApp, Google Discover), comme au tennis : les deux équipes, la compétition et la date. Pour un match joué ces 3 derniers jours : le % publié avant le match, le vainqueur, et si l'algo avait vu juste. Jamais de % pour un match à venir."
+  },
+  {
+   "date": "2026-12-10",
+   "statut": "production",
+   "paquet": "854",
+   "quoi": "Basket : on peut suivre ses équipes et ses joueurs (☆ Suivre sur la page d'un club ou d'un joueur, ⭐ devant une équipe suivie sur les matchs). Le jour où ils jouent, une notification sur le téléphone le matin, avec le % de l'algo (gratuit avec un compte) ; les points attendus d'un joueur suivi pour les abonnés Plus. Les alertes s'activent directement depuis la page basket."
+  },
+  {
+   "date": "2026-12-10",
+   "statut": "production",
+   "paquet": "855",
+   "quoi": "Tennis : nouvelle vidéo du tableau simulé d'un tournoi (Open d'Australie, Grands Chelems, 1000), format vertical, ~27 s : les quarts de finale les plus probables, le tableau qui se remplit jusqu'au vainqueur, puis le favori de l'algo et le top 3 des chances de titre (les chiffres publics). Lancement à la main dès que le tableau est calculé, envoi sur le Telegram privé ; une version démo permet de la voir avant la sortie du tableau."
+  },
+  {
+   "date": "2026-12-10",
+   "statut": "production",
+   "paquet": "856",
+   "quoi": "Instagram : la vidéo du jour part aussi en Reel sur Instagram, toute seule, au passage du matin : la simulation courte du tennis et « L'algo rejoue le match » du basket, une fois par jour chacune, en même temps que le Short YouTube."
   }
  ]
 }

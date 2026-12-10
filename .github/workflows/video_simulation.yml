@@ -100,6 +100,7 @@ jobs:
             /scripts/sons_stade.py
             /scripts/voix.py
             /scripts/publier_youtube.py
+            /scripts/publier_instagram.py
             /sons/
 
       - uses: actions/setup-python@v6
@@ -225,3 +226,19 @@ jobs:
           TITRE: ${{ steps.mdj.outputs.titre }}
           TOURNOI: ${{ steps.mdj.outputs.tournoi }}
         run: python scripts/publier_youtube.py videos/simulation_courte_fr.mp4 "$UID_MDJ" "$TITRE" "$TOURNOI"
+
+      # 10/12/2026 (paquet 856, Lucas : « automatiser aussi vers Instagram ») — la même version courte FR en Reel Instagram,
+      # une fois par jour (état dans R2), au même passage que le Short. Sans les secrets IG_*, rien n'est envoyé.
+      - name: Publier sur Instagram (Reel)
+        if: steps.mdj.outputs.ok == '1' && matrix.lang == 'fr' && matrix.duree == 'courte' && (inputs.format || '9x16') == '9x16' && (github.event_name != 'workflow_dispatch' || inputs.youtube) && (inputs.duree == '' || inputs.duree == null || inputs.duree == 'les deux' || inputs.duree == 'courte')
+        continue-on-error: true
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          UID_MDJ: ${{ steps.mdj.outputs.uid }}
+          TITRE: ${{ steps.mdj.outputs.titre }}
+          TOURNOI: ${{ steps.mdj.outputs.tournoi }}
+        run: python scripts/publier_instagram.py videos/simulation_courte_fr.mp4 tennis "$UID_MDJ" "$TITRE" "$TOURNOI"
