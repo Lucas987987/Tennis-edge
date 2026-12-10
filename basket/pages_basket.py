@@ -1140,7 +1140,7 @@ def sitemap(chemins):
 
 
 # ------------------------------------------------------------------------------------------------- assemblage
-def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES):
+def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES, cartes=None):
     """{chemin relatif (« basket/match/e2026-17.html », « en/basket/match/e2026-17.html », « sitemap-basket.xml »): texte}
     pour la saison en cours — 777 : chaque page en français et en anglais, mêmes adresses sous /en/."""
     auj = aujourd_hui or dt.datetime.now(dt.timezone.utc).date()
@@ -1174,6 +1174,13 @@ def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES):
         for j in J.values():
             poser(L, f"{BASE}/joueur/{j['slug']}", page_joueur(j, E, J, L), min(jour, max(j['lignes'][-1][0]['date'].isoformat(), LANCEMENT)))
     pages[SITEMAP] = sitemap(plan)
+    # 853 : une image de partage par match récent ou à venir (cartes_basket.py) ; sans Pillow, l'image générique
+    import cartes_basket as CB
+    S = CB.specs(joues, venir, P, auj, 'basket', langues)
+    if CB.disponible():
+        CB.appliquer(pages, S, 'basket')
+        if cartes is not None:
+            cartes.update(S)
     return pages
 
 
@@ -1301,7 +1308,8 @@ def main(argv=None):
                 return None
         suivi = suivi if suivi is not None else du_coffre(CLE_SUIVI)
         libre = libre if libre is not None else du_coffre(CLE_LIBRE)
-    pages = generer(o.brut, suivi, libre)
+    cartes = {}
+    pages = generer(o.brut, suivi, libre, cartes=cartes)
     if not pages:
         print('Pages du basket : aucune donnée de la saison en cours, rien à faire.')
         return 0
@@ -1310,11 +1318,19 @@ def main(argv=None):
           f"{sum(1 for c in pages if c.endswith('.html') and c.count('/') == 1)} index, 1 plan · "
           f"en français et en anglais : {sum(1 for c in pages if c.endswith('.html'))} pages · "
           f"{sum(len(t.encode('utf-8')) for t in pages.values()) // 1024} Ko", flush=True)
+    import cartes_basket as CB
+    images = CB.dessiner(cartes) if cartes else {}                 # 853 : les images de partage
     if o.sortie:
         ecrire(pages, o.sortie)
+        for c, data in images.items():
+            os.makedirs(os.path.dirname(os.path.join(o.sortie, c)), exist_ok=True)
+            with open(os.path.join(o.sortie, c), 'wb') as h:
+                h.write(data)
     if r2:
         modifiees = []
         publier(r2, pages, modifiees=modifiees)
+        if images:
+            CB.publier(r2, images, 'prive/basket/cartes.json')
         signaler_indexnow(modifiees)
     return 0
 
