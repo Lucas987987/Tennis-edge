@@ -301,15 +301,120 @@ function dessine(t) {
   else { const u = t - finJeu; if (u < 0.6) jeu(finJeu - 0.001, 1 - u / 0.6); else { g.save(); g.globalAlpha = 0.12; g.drawImage(COURT, 0, 0); g.restore(); } carte(u); }
 }
 
+// ---------------------------------------------------------------- 851 : la carte joueur
+const nb = (x, n = 1) => x == null ? '—' : Number(x).toFixed(n).replace('.', S.lang === 'fr' ? ',' : '.');
+function partie(t) { for (const [n, a, b] of S.parts) if (t >= a && t < b) return [n, t - a, b - a]; const d = S.parts[S.parts.length - 1]; return [d[0], t - d[1], d[2] - d[1]]; }
+function carteJ(t) {
+  const u = eb((t - 0.15) / 0.7), x = 60, y = 150, w = 960, h = 430;
+  if (t < 0.15) return;
+  const monte = lerp(560, 0, eo((t - 1.35) / 0.45));                   // la carte apparaît au centre, puis monte
+  g.save(); g.translate(0, monte); g.translate(540, y + h / 2); g.scale(Math.max(0.02, u), 1); g.translate(-540, -(y + h / 2));
+  const bord = g.createLinearGradient(x, y, x + w, y + h); bord.addColorStop(0, C.ball); bord.addColorStop(0.5, C.p[0]); bord.addColorStop(1, C.p[1]);
+  g.fillStyle = bord; rr(x - 5, y - 5, w + 10, h + 10, 34); g.fill();
+  const f = g.createLinearGradient(0, y, 0, y + h); f.addColorStop(0, '#231a52'); f.addColorStop(1, '#140f33'); g.fillStyle = f; rr(x, y, w, h, 30); g.fill();
+  // un reflet qui passe sur la carte
+  const r = ((t - 0.6) % 4) / 1.2; if (r >= 0 && r <= 1) { g.save(); rr(x, y, w, h, 30); g.clip(); const xx = x - 300 + (w + 600) * r; const l = g.createLinearGradient(xx - 120, 0, xx + 120, 0);
+    l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.5, 'rgba(255,255,255,0.10)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(x, y, w, h); g.restore(); }
+  ballon(x + w - 80, y + 78, 40, t * 0.8);
+  txt(S.comp_nom + (S.rodage ? (S.lang === 'fr' ? ' · en rodage' : ' · learning') : ''), x + 40, y + 70, F(600, 36), C.dim, 'left');
+  txt(S.equipe, x + 40, y + 122, ajuste(S.equipe, w - 200, 44, 600), C.p[0], 'left');
+  const p = S.nom.split(' '), pre = p.length > 1 ? p[0] : '', fam = (p.length > 1 ? p.slice(1).join(' ') : S.nom).toUpperCase();
+  if (pre) txt(pre, x + 40, y + 205, F(600, 50), C.ink, 'left');
+  txt(fam, x + 40, y + 320, ajuste(fam, w - 80, 128), C.ink, 'left');
+  const bas = (S.profil ? S.profil + '  ·  ' : '') + S.txtj.matchs.replace('{n}', S.n) + (S.moy.minutes != null ? `  ·  ${nb(S.moy.minutes, 0)} min` : '');
+  txt(bas, x + 40, y + 390, ajuste(bas, w - 80, 36, 600), C.ball, 'left');
+  g.restore();
+}
+function glisse(u, d) { return u < 0.35 ? lerp(1080, 0, eo(u / 0.35)) : u > d - 0.3 ? lerp(0, -1080, cl((u - (d - 0.3)) / 0.3) ** 2) : 0; }
+function tuile(x, y, w, h, lab, v, n, rang, u) {
+  g.fillStyle = 'rgba(255,255,255,0.06)'; rr(x, y, w, h, 24); g.fill();
+  txt(lab, x + w / 2, y + 62, F(600, 40), C.dim);
+  const vv = v == null ? null : v * eo(u / 0.9);
+  txt(vv == null ? '—' : nb(vv, n), x + w / 2, y + 230, F(700, 160), rang ? C.ball : C.ink);
+  txt(S.txtj.par, x + w / 2, y + 285, F(600, 32), C.dim);
+  if (rang && u > 0.8) { g.save(); g.globalAlpha = eo((u - 0.8) / 0.3); g.font = ajuste(rang, w - 60, 34); const ww = Math.min(w - 30, g.measureText(rang).width + 44);
+    g.fillStyle = 'rgba(212,255,58,0.16)'; rr(x + w / 2 - ww / 2, y + h - 78, ww, 52, 26); g.fill(); g.strokeStyle = C.ball; g.lineWidth = 2; g.stroke(); g.restore();
+    txt(rang, x + w / 2, y + h - 41, ajuste(rang, w - 60, 34), C.ball, 'center', eo((u - 0.8) / 0.3)); }
+}
+function saisonJ(u) {
+  txt(S.txtj.saison.replace('{c}', S.comp_nom.toUpperCase()), 540, 690, F(600, 46), C.dim);
+  const T = [['pts', 'points'], ['reb', 'rebonds'], ['pas', 'passes'], [null, 'evaluation']];
+  T.forEach(([l, k], i) => tuile(i % 2 ? 560 : 60, i < 2 ? 740 : 1170, 460, 400, l ? S.txtj[l] : S.lab_eval, S.moy[k], 1, S.rangs[k], u - 0.3 - 0.18 * i));
+}
+function derJ(u) {
+  const D = S.der, n = D.length; txt(S.txtj.der.replace('{n}', n), 540, 690, ajuste(S.txtj.der.replace('{n}', n), 960, 44, 600), C.dim);
+  if (!n) return;
+  const max = Math.max(10, ...D.map(d => d[3])), x0 = 100, x1 = 980, y0 = 1480, hmax = 600, bw = (x1 - x0) / n;
+  const moyv = D.reduce((a, d) => a + d[3], 0) / n, top = Math.max(...D.map(d => d[3]));
+  D.forEach((d, i) => {
+    const v = eo((u - 0.4 - 0.1 * i) / 0.5), h = hmax * d[3] / max * v, x = x0 + i * bw + bw * 0.14, w = bw * 0.72;
+    const col = d[3] === top ? C.ball : C.p[0];
+    g.save(); g.fillStyle = col; g.shadowColor = col; g.shadowBlur = d[3] === top ? 24 : 0; rr(x, y0 - Math.max(h, 2), w, Math.max(h, 2), 8); g.fill(); g.restore();
+    if (v > 0.6) txt(String(Math.round(d[3])), x + w / 2, y0 - h - 16, F(700, 46), col === C.ball ? C.ball : C.ink, 'center', (v - 0.6) / 0.4);
+    txt(d[1], x + w / 2, y0 + 48, F(600, 30), C.dim);
+    txt(d[2] === 'D' ? (S.lang === 'fr' ? 'dom.' : 'home') : (S.lang === 'fr' ? 'ext.' : 'away'), x + w / 2, y0 + 82, F(600, 24), 'rgba(171,163,214,0.7)');
+  });
+  const a = eo((u - 1.6) / 0.4), y = y0 - hmax * moyv / max;
+  g.save(); g.globalAlpha = a; g.setLineDash([14, 10]); g.strokeStyle = C.p[1]; g.lineWidth = 4; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + (x1 - x0) * a, y); g.stroke(); g.restore();
+  txt(`${S.txtj.moy} ${nb(moyv)}`, x1, y - 18, F(700, 40), C.p[1], 'right', a);
+}
+function adresseJ(u) {
+  txt(S.txtj.adresse, 540, 690, F(600, 46), C.dim);
+  S.adresse.forEach(([lab, p, r, t], i) => {
+    const cx = 540, cy = 860 + i * 290, R = 105, v = eo((u - 0.35 - 0.2 * i) / 0.8), col = [C.p[0], C.ball, C.p[1]][i];
+    g.lineWidth = 22; g.strokeStyle = 'rgba(255,255,255,0.08)'; g.beginPath(); g.arc(cx - 250, cy, R, 0, 2 * Math.PI); g.stroke();
+    if (p != null) { g.save(); g.strokeStyle = col; g.lineCap = 'round'; g.shadowColor = col; g.shadowBlur = 16; g.beginPath(); g.arc(cx - 250, cy, R, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * p / 100 * v); g.stroke(); g.restore(); }
+    txt(p == null ? '—' : `${Math.round(p * v)}%`, cx - 250, cy + 24, F(700, 64), C.ink);
+    txt(lab, cx - 90, cy - 10, F(700, 54), col, 'left', eo((u - 0.3 - 0.2 * i) / 0.3));
+    if (r != null && t != null) txt(`${nb(r)} / ${nb(t)} ${S.txtj.par}`, cx - 90, cy + 46, F(600, 38), C.dim, 'left', eo((u - 0.4 - 0.2 * i) / 0.3));
+  });
+}
+function prochainJ(u) {
+  const P = S.prochain;
+  txt(S.txtj.prochain, 540, 690, F(600, 46), C.dim);
+  const c = S.txtj.contre.replace('{a}', P.adv);
+  txt(c, 540, 800, ajuste(c, 960, 84), C.p[1], 'center', eo((u - 0.3) / 0.3));
+  txt(P.quand + (S.lang === 'fr' ? ' (heure de Paris)' : ' (Paris time)'), 540, 862, ajuste(P.quand, 960, 38, 600), C.dim, 'center', eo((u - 0.4) / 0.3));
+  txt(S.txtj.attend, 540, 990, F(600, 50), C.ink, 'center', eo((u - 0.7) / 0.3));
+  const v = eo((u - 0.9) / 0.8);
+  g.save(); g.shadowColor = C.ball; g.shadowBlur = 30; txt(nb(P.moy * v), 540, 1190, F(700, 210), C.ball, 'center', eo((u - 0.9) / 0.2)); g.restore();
+  txt(S.txtj.points_att, 540, 1250, F(600, 44), C.dim, 'center', eo((u - 0.9) / 0.3));
+  const hi = Math.max(10, Math.ceil(P.haut * 1.2 / 5) * 5), X = vv => 120 + 840 * vv / hi, y = 1390, b = eo((u - 1.4) / 0.7);
+  g.fillStyle = 'rgba(255,255,255,0.10)'; rr(120, y - 8, 840, 16, 8); g.fill();
+  const m = (P.bas + P.haut) / 2, xa = X(lerp(m, P.bas, b)), xb = X(lerp(m, P.haut, b));
+  g.save(); g.fillStyle = 'rgba(46,230,255,0.35)'; g.strokeStyle = C.p[0]; g.lineWidth = 3; rr(xa, y - 30, Math.max(4, xb - xa), 60, 14); g.fill(); g.stroke(); g.restore();
+  if (u > 1.4) { g.fillStyle = C.ball; g.beginPath(); g.arc(X(P.moy), y, 18, 0, 2 * Math.PI); g.fill(); }
+  [[0, '0'], [P.bas, nb(P.bas)], [P.haut, nb(P.haut)]].forEach(([vv, l], k) => txt(l, X(vv), y + 76, F(600, 36), k ? C.p[0] : C.dim, 'center', k ? b : 1));
+  const f = S.txtj.fourchette.replace('{a}', nb(P.bas)).replace('{b}', nb(P.haut));
+  txt(f, 540, 1560, ajuste(f, 960, 40, 600), C.ink, 'center', eo((u - 2.0) / 0.4));
+}
+function finJ(u) {
+  const pul = 1 + 0.04 * Math.sin(u * 5);
+  g.save(); g.translate(540, 1080); g.scale(pul, pul); txt('gamesetalgo.com/basket', 0, 0, F(700, 76), C.ball, 'center', eo(u / 0.4)); g.restore();
+  txt(S.txtj.fin, 540, 1170, F(600, 44), C.ink, 'center', eo((u - 0.3) / 0.4));
+  if (S.rodage) txt(S.txt.rodage, 540, 1260, ajuste(S.txt.rodage, 960, 36, 600), C.dim, 'center', eo((u - 0.5) / 0.4));
+}
+function dessineJ(t) {
+  fond(t);
+  txt('GAME SET ALGO · BASKET', 540, 100, F(700, 50), C.ball, 'center', eo(t / 0.4));
+  carteJ(t);
+  const [n, u, d] = partie(t);
+  if (n === 'intro') { txt(S.txtj.titre, 540, 600, F(700, 90), C.ink, 'center', Math.min(eo((u - 0.5) / 0.3), 1 - cl((u - 1.2) / 0.25))); return; }
+  g.save(); g.translate(n === 'fin' ? 0 : glisse(u, d), 0);
+  ({saison: saisonJ, der: derJ, adresse: adresseJ, prochain: prochainJ, fin: finJ})[n](u);
+  g.restore();
+  txt('gamesetalgo.com/basket', 540, 1860, F(600, 34), C.dim, 'center', n === 'fin' ? 0 : 1);
+}
+
 // ---------------------------------------------------------------- l'interface pour le script
 window.charger = async sc => {
   S = sc;
   const P = [['Barlow Condensed', 600, 'barlow-condensed-600'], ['Barlow Condensed', 700, 'barlow-condensed-700'], ['Barlow', 400, 'barlow-400'], ['Barlow', 600, 'barlow-600']];
   await Promise.all(P.map(([f, w, n]) => new FontFace(f, `url(../algo/polices/${n}.woff2)`, {weight: String(w)}).load().then(x => document.fonts.add(x)).catch(() => null)));
-  FOND = faireFond(); COURT = faireTerrain();
+  FOND = faireFond(); if (S.mode !== 'joueur') COURT = faireTerrain();
   return S.duree;
 };
-window.image = (t, type = 'image/jpeg') => { dessine(t); return cv.toDataURL(type, 0.92); };
+window.image = (t, type = 'image/jpeg') => { if (S.mode === 'joueur') dessineJ(t); else dessine(t); return cv.toDataURL(type, 0.92); };
 </script>
 </body>
 </html>
