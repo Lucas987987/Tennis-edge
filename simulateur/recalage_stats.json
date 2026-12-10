@@ -1,10 +1,10 @@
 {
- "genere_le": "2026-12-07T14:00:28+00:00",
+ "genere_le": "2026-12-10T06:34:55+00:00",
  "regle": "appris avant la dernière semaine complète, jugé sur elle ; gagnant si l'erreur de couverture baisse d'au moins 2 points, l'écart moyen ne monte pas et aucune case ne s'éloigne de 80 % de plus de 5 points ; adopté après deux semaines gagnantes de suite",
  "cas": {
   "apprentissage": 12192,
   "jugement": 2184,
-  "total": 14440
+  "total": 15504
  },
  "jugement": {
   "sans_recalage": {
@@ -181,15 +181,15 @@
    "cas_semaine": 40,
    "ecart_sans": 8.366,
    "ecart_avec": 8.585,
-   "semaines_pires": 1,
-   "retire": false
+   "semaines_pires": 2,
+   "retire": true
   },
   "CH|premiere_pct": {
    "cas_semaine": 506,
    "ecart_sans": 5.912,
    "ecart_avec": 5.925,
-   "semaines_pires": 1,
-   "retire": false
+   "semaines_pires": 2,
+   "retire": true
   },
   "ATP|aces": {
    "cas_semaine": 50,
@@ -202,8 +202,8 @@
    "cas_semaine": 40,
    "ecart_sans": 1.66,
    "ecart_avec": 1.665,
-   "semaines_pires": 1,
-   "retire": false
+   "semaines_pires": 2,
+   "retire": true
   }
  },
  "amplification_profils": {
@@ -363,10 +363,10 @@
    "note": "semaine : 0 cas, inchangé"
   },
   "WTA|aces": {
-   "variante": "complet",
-   "depuis": "2026-11-11",
-   "semaines_pires": 1,
-   "note": "semaine : 0 cas, inchangé",
+   "variante": "sans",
+   "depuis": "2026-12-07",
+   "semaines_pires": 0,
+   "retiree": "complet",
    "semaine": {
     "sans": {
      "couverture": 85.0,
@@ -403,10 +403,10 @@
    }
   },
   "WTA|premiere_pct": {
-   "variante": "complet",
-   "depuis": "2026-11-11",
-   "semaines_pires": 1,
-   "note": "semaine : 0 cas, inchangé",
+   "variante": "sans",
+   "depuis": "2026-12-07",
+   "semaines_pires": 0,
+   "retiree": "complet",
    "semaine": {
     "sans": {
      "couverture": 62.5,
@@ -480,9 +480,10 @@
    }
   },
   "CH|premiere_pct": {
-   "variante": "delta",
-   "depuis": "2026-11-11",
-   "semaines_pires": 1,
+   "variante": "sans",
+   "depuis": "2026-12-07",
+   "semaines_pires": 0,
+   "retiree": "delta",
    "semaine": {
     "sans": {
      "couverture": 84.2,
