@@ -30,65 +30,65 @@
  "origine_pentes_base": "ATP / WTA : note v3 en place (archive 2016–2022), moyenne des cases de chaque classe d'expérience. Challenger (corrigé le 26/11, paquet 464) : pente de l'Elo de production seul, par classe d'expérience, sur le rejeu comme en production 01/2025 → 05/2026 AVEC les 57 230 résultats ITF hommes (analyse 448 relancée sur les données à jour). Les pentes du paquet 461 (1,046 / 0,944 / 0,887 / 0,829) venaient d'une analyse 448 lancée sur GitHub SANS les résultats ITF : le workflow ne récupérait pas scripts/feuilles_match.py, dont scripts/resultats_itf.py a besoin, et l'import échouait sans bruit.",
  "effets": {
   "beta": {
-   "favoris_opposes": -0.0544,
-   "ecart_modeles_10": 0.0422,
-   "experience_30": -0.1297,
-   "experience_60": -0.003,
-   "match_serre": -0.0952,
-   "gros_favori": 0.0715,
-   "huitiemes": -0.1681,
-   "pronostic_bouge": -0.1765,
-   "joueur_peu_fiable": 0.0082
+   "favoris_opposes": -0.0864,
+   "ecart_modeles_10": 0.0203,
+   "experience_30": -0.1091,
+   "experience_60": 0.0009,
+   "match_serre": -0.0265,
+   "gros_favori": 0.049,
+   "huitiemes": -0.1342,
+   "pronostic_bouge": -0.1535,
+   "joueur_peu_fiable": -0.0398
   },
   "facteurs": {
-   "favoris_opposes": 0.947,
-   "ecart_modeles_10": 1.043,
-   "experience_30": 0.878,
-   "experience_60": 0.997,
-   "match_serre": 0.909,
-   "gros_favori": 1.074,
-   "huitiemes": 0.845,
-   "pronostic_bouge": 0.838,
-   "joueur_peu_fiable": 1.008
+   "favoris_opposes": 0.917,
+   "ecart_modeles_10": 1.021,
+   "experience_30": 0.897,
+   "experience_60": 1.001,
+   "match_serre": 0.974,
+   "gros_favori": 1.05,
+   "huitiemes": 0.874,
+   "pronostic_bouge": 0.858,
+   "joueur_peu_fiable": 0.961
   },
   "gamma": {
-   "ATP|0": -0.013,
-   "ATP|1": 0.0132,
-   "ATP|2": -0.0769,
-   "ATP|3": 0.1443,
-   "WTA|0": 0.0521,
-   "WTA|1": -0.0428,
-   "WTA|2": 0.1669,
-   "WTA|3": -0.0459,
-   "CH|0": -0.1689,
-   "CH|1": 0.0277,
-   "CH|2": 0.0448,
-   "CH|3": 0.3066
+   "ATP|0": -0.0165,
+   "ATP|1": 0.0131,
+   "ATP|2": -0.068,
+   "ATP|3": 0.1575,
+   "WTA|0": 0.0525,
+   "WTA|1": -0.0447,
+   "WTA|2": 0.175,
+   "WTA|3": -0.0417,
+   "CH|0": -0.1451,
+   "CH|1": 0.099,
+   "CH|2": 0.0556,
+   "CH|3": 0.314
   },
   "pentes_base_ajustees": {
-   "ATP|0": 0.81,
+   "ATP|0": 0.807,
    "ATP|1": 0.897,
-   "ATP|2": 0.814,
-   "ATP|3": 1.095,
+   "ATP|2": 0.821,
+   "ATP|3": 1.109,
    "WTA|0": 1.067,
-   "WTA|1": 0.997,
-   "WTA|2": 1.216,
-   "WTA|3": 1.005,
-   "CH|0": 0.922,
-   "CH|1": 1.105,
-   "CH|2": 1.154,
-   "CH|3": 1.212
+   "WTA|1": 0.995,
+   "WTA|2": 1.226,
+   "WTA|3": 1.009,
+   "CH|0": 0.945,
+   "CH|1": 1.187,
+   "CH|2": 1.166,
+   "CH|3": 1.221
   },
   "matchs_par_critere": {
-   "favoris_opposes": 379,
-   "ecart_modeles_10": 505,
-   "experience_30": 192,
-   "experience_60": 402,
-   "match_serre": 520,
-   "gros_favori": 340,
-   "huitiemes": 336,
-   "pronostic_bouge": 92,
-   "joueur_peu_fiable": 725
+   "favoris_opposes": 410,
+   "ecart_modeles_10": 550,
+   "experience_30": 206,
+   "experience_60": 430,
+   "match_serre": 554,
+   "gros_favori": 368,
+   "huitiemes": 359,
+   "pronostic_bouge": 106,
+   "joueur_peu_fiable": 812
   },
   "matchs_par_classe": {
    "ATP|0": 7,
@@ -99,21 +99,21 @@
    "WTA|1": 15,
    "WTA|2": 61,
    "WTA|3": 66,
-   "CH|0": 182,
-   "CH|1": 488,
-   "CH|2": 833,
-   "CH|3": 94
+   "CH|0": 196,
+   "CH|1": 536,
+   "CH|2": 914,
+   "CH|3": 95
   },
-  "matchs": 1900,
+  "matchs": 2044,
   "a_priori": "chaque ajustement ~ N(0, 0.3²) sur le log de la pente",
-  "appris_le": "2026-12-07"
+  "appris_le": "2026-12-10"
  },
  "dernier_controle": {
-  "jour": "2026-12-07",
-  "matchs": 387,
+  "jour": "2026-12-10",
+  "matchs": 523,
   "assez": true,
-  "log_loss_pente_nouvelle": 0.54176,
-  "log_loss_pente_ancienne": 0.55016,
+  "log_loss_pente_nouvelle": 0.54156,
+  "log_loss_pente_ancienne": 0.5512,
   "tranches_nouvelle": {
    "50–60": {
     "matchs": 3,
@@ -126,60 +126,60 @@
     "note_annoncee": 64.0
    },
    "70–80": {
-    "matchs": 46,
-    "pente": 1.44,
-    "note_reelle": 69.5,
-    "note_annoncee": 74.8
+    "matchs": 54,
+    "pente": 1.344,
+    "note_reelle": 74.4,
+    "note_annoncee": 75.0
    },
    "80–90": {
-    "matchs": 142,
-    "pente": 1.231,
-    "note_reelle": 81.3,
-    "note_annoncee": 84.5
+    "matchs": 215,
+    "pente": 1.297,
+    "note_reelle": 77.1,
+    "note_annoncee": 84.7
    },
    "90–100": {
-    "matchs": 172,
-    "pente": 1.412,
-    "note_reelle": 70.8,
+    "matchs": 227,
+    "pente": 1.457,
+    "note_reelle": 68.6,
     "note_annoncee": 94.9
    }
   },
   "tranches_ancienne": {
    "70–80": {
-    "matchs": 255,
-    "pente": 1.432,
-    "note_reelle": 69.9,
-    "note_annoncee": 76.4
+    "matchs": 323,
+    "pente": 1.419,
+    "note_reelle": 70.5,
+    "note_annoncee": 76.5
    },
    "80–90": {
-    "matchs": 32,
-    "pente": 1.766,
-    "note_reelle": 56.6,
-    "note_annoncee": 80.9
+    "matchs": 58,
+    "pente": 1.792,
+    "note_reelle": 55.8,
+    "note_annoncee": 81.2
    },
    "90–100": {
-    "matchs": 100,
-    "pente": 1.08,
-    "note_reelle": 92.6,
-    "note_annoncee": 92.3
+    "matchs": 142,
+    "pente": 1.125,
+    "note_reelle": 88.9,
+    "note_annoncee": 92.2
    }
   },
   "deux_niveaux": {
    "fragile": {
-    "matchs": 141,
-    "pente_annoncee": 0.805,
-    "pente_reelle": 1.613
+    "matchs": 160,
+    "pente_annoncee": 0.812,
+    "pente_reelle": 1.554
    },
    "normal": {
-    "matchs": 246,
-    "pente_annoncee": 1.119,
-    "pente_reelle": 1.26
+    "matchs": 363,
+    "pente_annoncee": 1.12,
+    "pente_reelle": 1.305
    },
    "candidat_pente_fragiles": {
-    "matchs": 141,
-    "gain_log_loss": -0.01799,
-    "gain_1re_moitie": -0.01134,
-    "gain_2de_moitie": -0.02455,
+    "matchs": 160,
+    "gain_log_loss": -0.01679,
+    "gain_1re_moitie": -0.01244,
+    "gain_2de_moitie": -0.02114,
     "a_proposer": false,
     "regle": "suivi seulement ; proposé à Lucas si ≥ 1000 matchs fragiles jugés, gain ≥ 0,001 et même sens sur les deux moitiés ; jamais appliqué automatiquement"
    }
@@ -188,78 +188,78 @@
  },
  "reference_deux_niveaux": {
   "methode": "classé hors échantillon : effets appris sur les 60 % de matchs les plus anciens pour les 40 % suivants, et l'inverse",
-  "calcule_le": "2026-12-07",
-  "matchs": 1900,
+  "calcule_le": "2026-12-10",
+  "matchs": 2044,
   "par_circuit": {
    "ATP": {
     "fragile": {
-     "n": 66,
-     "vainqueurs": 47,
-     "pct": 71.2,
-     "confiance_pct": 65.6,
-     "pente_reelle": 1.036,
+     "n": 65,
+     "vainqueurs": 46,
+     "pct": 70.8,
+     "confiance_pct": 67.3,
+     "pente_reelle": 0.878,
      "assez": false
     },
     "normal": {
-     "n": 92,
-     "vainqueurs": 59,
-     "pct": 64.1,
-     "confiance_pct": 66.9,
-     "pente_reelle": 0.946,
+     "n": 93,
+     "vainqueurs": 60,
+     "pct": 64.5,
+     "confiance_pct": 65.8,
+     "pente_reelle": 1.072,
      "assez": false
     }
    },
    "CH": {
     "fragile": {
-     "n": 362,
-     "vainqueurs": 241,
-     "pct": 66.6,
-     "confiance_pct": 64.7,
-     "pente_reelle": 1.091,
+     "n": 441,
+     "vainqueurs": 297,
+     "pct": 67.3,
+     "confiance_pct": 65.2,
+     "pente_reelle": 1.158,
      "assez": true
     },
     "normal": {
-     "n": 1235,
-     "vainqueurs": 855,
-     "pct": 69.2,
-     "confiance_pct": 68.8,
-     "pente_reelle": 1.068,
+     "n": 1300,
+     "vainqueurs": 909,
+     "pct": 69.9,
+     "confiance_pct": 68.9,
+     "pente_reelle": 1.086,
      "assez": true
     }
    },
    "WTA": {
     "fragile": {
-     "n": 40,
-     "vainqueurs": 31,
-     "pct": 77.5,
-     "confiance_pct": 63.3,
-     "pente_reelle": 2.507,
+     "n": 33,
+     "vainqueurs": 25,
+     "pct": 75.8,
+     "confiance_pct": 66.3,
+     "pente_reelle": 2.233,
      "assez": false
     },
     "normal": {
-     "n": 105,
-     "vainqueurs": 68,
-     "pct": 64.8,
-     "confiance_pct": 65.5,
-     "pente_reelle": 0.903,
+     "n": 112,
+     "vainqueurs": 74,
+     "pct": 66.1,
+     "confiance_pct": 64.5,
+     "pente_reelle": 0.923,
      "assez": true
     }
    }
   },
   "fragile": {
-   "n": 468,
-   "vainqueurs": 319,
-   "pct": 68.2,
-   "confiance_pct": 64.8,
-   "pente_reelle": 1.148,
+   "n": 539,
+   "vainqueurs": 368,
+   "pct": 68.3,
+   "confiance_pct": 65.5,
+   "pente_reelle": 1.158,
    "assez": true
   },
   "normal": {
-   "n": 1432,
-   "vainqueurs": 982,
-   "pct": 68.6,
+   "n": 1505,
+   "vainqueurs": 1043,
+   "pct": 69.3,
    "confiance_pct": 68.4,
-   "pente_reelle": 1.05,
+   "pente_reelle": 1.076,
    "assez": true
   }
  }
