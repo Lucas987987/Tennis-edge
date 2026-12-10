@@ -95,6 +95,7 @@ function vueCompte(u) {
     reference: referenceVirement(u), paye: !!(u.acces || {}).paye, factures: u.factures || [],
     acces_immediat: (u.acces_immediat || {}).le || null, fondateur_place: u.fondateur_place || null,   // 474 : toujours visible
     sans_mdp: !u.hash, google: !!u.google, relance_verif: u.relance_verif || null,   // 624
+    origine: u.origine || null, verifie_le: u.verifie_le || null,   // 848
     essai: u.essai_le || null,   // 615
     fondateur_perdu: !!u.fondateur_perdu, fondateur_tarif: !!(u.acces || {}).fondateur_tarif, promo_longue: !!u.promo_longue,   // 608
     demande: u.demande ? { le: u.demande.le, formule: u.demande.formule, montant: u.demande.montant, fondateur: !!u.demande.fondateur,
@@ -524,6 +525,11 @@ export async function humain(req, env, jeton) {
   } catch (e) { return false; }
 }
 const LANG = (b) => (b && b.lang === 'en' ? 'en' : 'fr');
+// 848 (10/12/2026, Lucas : « mesurer les inscriptions ») : d'où vient un nouveau compte (« google:match », « x:basket »,
+// « pages:basket »… : la source du premier passage, puis la première page), retenu à l'inscription, montré dans /compte/admin
+export const ORIGINE = /^[a-z0-9_-]{1,24}:[a-z0-9_-]{1,24}$/;
+const origineDe = (x) => (typeof x === 'string' && ORIGINE.test(x) ? x : null);
+const COOKIE_ORIGINE = 'gsa_origine';
 
 async function inscription(req, env, b) {
   if (!(await humain(req, env, b.turnstile))) return rep({ ok: false, erreur: 'robot' }, 403);
@@ -545,7 +551,8 @@ async function inscription(req, env, b) {
   }
   const u = { id, email, ...(await hacher(b.mdp, null, env.PBKDF2_TOURS)), v: 0, verifie: false, cree: new Date(maintenant).toISOString(),
     acces: { formule: null, jusqu_au: null }, echecs: 0, dernier_mail: maintenant, lang: LANG(b),
-    ...(typeof b.parrain === 'string' && CODE_PARRAIN.test(b.parrain) ? { parrain_de: b.parrain } : {}) };   // 573
+    ...(typeof b.parrain === 'string' && CODE_PARRAIN.test(b.parrain) ? { parrain_de: b.parrain } : {}),   // 573
+    ...(origineDe(b.origine) ? { origine: b.origine } : {}) };   // 848
   await ecrire(env, u);
   await alerte(env, `nouveau compte : ${masquer(email)} (adresse pas encore confirmée)`);
   const m = await envoyerMail(env, email, messageMail('verif', `${base(req, env)}/?verifier=${await lien(env, u, 'verif', VERIF_H)}`, LANG(b)));
@@ -630,10 +637,12 @@ export async function routeGoogle(req, env, url) {
     const parrain = String(url.searchParams.get('parrain') || '').toUpperCase();
     const corps_ = [etat, nonce, CODE_PARRAIN.test(parrain) ? parrain : '', lang, Date.now()].join('.');
     const cookie = `${COOKIE_GOOGLE}=${corps_}.${await signer(env, 'g|' + corps_)}; Path=/compte/google; HttpOnly; Secure; SameSite=Lax; Max-Age=${GOOGLE_MIN * 60}`;
+    const o_ = origineDe(String(url.searchParams.get('origine') || ''));   // 848 : l'origine, à part (le cookie signé ne change pas)
+    const cookieO = o_ ? `${COOKIE_ORIGINE}=${o_}; Path=/compte/google; HttpOnly; Secure; SameSite=Lax; Max-Age=${GOOGLE_MIN * 60}` : null;
     const g = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     for (const [k, v] of Object.entries({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: retour, response_type: 'code', scope: 'openid email',
       state: etat, nonce, prompt: 'select_account', hl: lang })) g.searchParams.set(k, v);
-    return versAccueil(g.toString(), [cookie]);
+    return versAccueil(g.toString(), cookieO ? [cookie, cookieO] : [cookie]);
   }
   // --- retour de Google
   const morceaux = lireCookie(req, COOKIE_GOOGLE).split('.');
@@ -659,7 +668,8 @@ export async function routeGoogle(req, env, url) {
   let u = await lire(env, id), essai = false;
   if (!u) {
     u = { id, email, v: 0, verifie: false, cree: new Date().toISOString(), acces: { formule: null, jusqu_au: null }, echecs: 0, lang: lg,
-      google: jeton.sub, ...(CODE_PARRAIN.test(parrain) ? { parrain_de: parrain } : {}) };
+      google: jeton.sub, ...(CODE_PARRAIN.test(parrain) ? { parrain_de: parrain } : {}),
+      ...(origineDe(lireCookie(req, COOKIE_ORIGINE)) ? { origine: lireCookie(req, COOKIE_ORIGINE) } : { origine: 'google-connexion:inconnue' }) };   // 848
     await alerte(env, `nouveau compte avec Google : ${masquer(email)}`);
   }
   if (u.bloque_jusqu && u.bloque_jusqu > Date.now()) return erreur('bloque');
@@ -848,7 +858,7 @@ async function exporter(req, env) {
   const u = await utilisateur(req, env);
   if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
   const garde = ['email', 'cree', 'verifie', 'verifie_le', 'vu', 'acces', 'historique', 'lang', 'fondateur', 'factures', 'acces_immediat',
-    'fondateur_place', 'ouverture_envoyee', 'demande', 'favoris', 'push', 'messages'];   // 542 : + ses messages
+    'fondateur_place', 'ouverture_envoyee', 'demande', 'favoris', 'push', 'messages', 'origine'];   // 542 : + ses messages ; 848 : + d'où il vient
   const d = Object.fromEntries(garde.filter((k) => k in u).map((k) => [k, u[k]]));
   d.mot_de_passe = 'jamais stocké en clair : seulement une empreinte (PBKDF2-SHA256)';
   return new Response(JSON.stringify(d, null, 1), { headers: { ...H, 'Content-Disposition': 'attachment; filename="mes-donnees-gamesetalgo.json"' } });
@@ -1107,6 +1117,7 @@ export function pageAdmin() {
 .c{background:#1b1342;border-radius:12px;padding:12px;margin:10px 0}input,select,button{font:inherit;padding:10px;border-radius:9px;border:1px solid #443a7a;background:#0e0a24;color:#f4f1ff;margin:4px 0;width:100%;box-sizing:border-box}
 button{background:#2ee6ff;color:#0e0a24;font-weight:700;border:0}.ok{color:#7dff9a}.non{color:#ff4fae}small{color:#a99fd6}</style></head><body>
 <h2>Comptes abonnés</h2>
+<div class="c"><b>📈 Inscriptions</b><br><small>848 : comptes créés, confirmés et payants, jour par jour, et d'où ils viennent (source du premier passage : google, x, youtube, pages = une page Google du site, direct… ; puis la première page vue). Les comptes d'avant le 10/12/2026 : « inconnue ».</small><div id="ins"><small>…</small></div></div>
 <div class="c"><b>Annonce par e-mail</b><br><small>Concours de l’Open d’Australie, aux comptes confirmés non désinscrits. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL). 2) « Envoyer à tous » : 150 au plus par jour, une fois par compte.</small><div id="an"><small>…</small></div><button type="button" id="ant">Envoyer le test</button><button type="button" id="anl">Envoyer à tous</button><button type="button" id="anp" style="background:#443a7a;color:#f4f1ff">Pause</button><div id="anr"></div></div>
 <div class="c"><b>Demandes en attente</b><div id="dm"><small>…</small></div></div>
 <div class="c"><b>Paiements par carte (Stripe)</b><div id="st"><small>…</small></div></div>
@@ -1135,7 +1146,19 @@ $('l').innerHTML='<p><small>'+L.length+' compte(s)</small></p>'+L.map(c=>{const 
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sup]');if(!b)return;if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confirmer la suppression de '+b.dataset.sup;return;}b.disabled=true;fetch('/compte/admin/api/supprimer_non_confirme',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:b.dataset.sup})}).then(r=>r.json()).then(o=>{if(o.ok){b.closest('.c').remove();}else{b.textContent='Refusé : '+(o.erreur||'?');b.disabled=false;delete b.dataset.ok;}});});
 // 624 : renvoyer l'e-mail de confirmation à un compte non confirmé
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rv]');if(!b)return;b.disabled=true;fetch('/compte/admin/api/relance_verif',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:b.dataset.rv})}).then(r=>r.json()).then(o=>{b.textContent=o.ok?'E-mail renvoyé ✓':'Refusé : '+(o.erreur||'envoi impossible');if(!o.ok)b.disabled=false;});});
-function charger(){fetch('/compte/admin/api/liste',{cache:'no-store'}).then(r=>r.json()).then(o=>{TOUS=o.comptes;FOND=TOUS.filter(c=>c.fondateur&&c.verifie).sort((a,b)=>String(a.fondateur).localeCompare(String(b.fondateur))).map(c=>c.email);
+function inscriptions(T){var el=document.getElementById('ins');if(!el)return;var J=function(x){return String(x||'').slice(0,10);},auj=new Date(),jours=[];
+for(var i=0;i<14;i++){var d=new Date(auj.getTime()-i*864e5);jours.push(d.toISOString().slice(0,10));}
+var paye=function(c){return !!c.paye&&!c.admin;},n=T.filter(function(c){return !c.admin;}),conf=n.filter(function(c){return c.verifie;}),pay=n.filter(paye);
+var pc=function(a,b){return b?Math.round(100*a/b)+' %':'—';};
+var h='<p>'+n.length+' comptes · '+conf.length+' confirmés ('+pc(conf.length,n.length)+') · '+pay.length+' payants ('+pc(pay.length,conf.length)+' des confirmés)</p>';
+h+='<table style="width:100%;border-collapse:collapse"><tr><th style="text-align:left">Jour</th><th>Créés</th><th>Confirmés</th><th>Payants</th></tr>';
+jours.forEach(function(j){var c=n.filter(function(x){return J(x.cree)===j;});h+='<tr><td>'+j.slice(8,10)+'/'+j.slice(5,7)+'</td><td style="text-align:center">'+c.length+'</td><td style="text-align:center">'+c.filter(function(x){return x.verifie;}).length+'</td><td style="text-align:center">'+c.filter(paye).length+'</td></tr>';});
+h+='</table>';var par=function(f){var m={};n.forEach(function(c){var k=f(c);m[k]=m[k]||[0,0,0];m[k][0]++;if(c.verifie)m[k][1]++;if(paye(c))m[k][2]++;});return Object.keys(m).sort(function(a,b){return m[b][0]-m[a][0];}).map(function(k){return [k,m[k]];});};
+var tab=function(titre,L){return '<p style="margin:10px 0 2px"><b>'+titre+'</b></p><table style="width:100%;border-collapse:collapse"><tr><th style="text-align:left"></th><th>Comptes</th><th>Confirmés</th><th>Payants</th></tr>'+L.map(function(x){return '<tr><td>'+x[0].replace(/[<>&]/g,'')+'</td><td style="text-align:center">'+x[1][0]+'</td><td style="text-align:center">'+x[1][1]+'</td><td style="text-align:center">'+x[1][2]+'</td></tr>';}).join('')+'</table>';};
+h+=tab('Par source',par(function(c){return c.origine?c.origine.split(':')[0]:'inconnue';}));
+h+=tab('Par première page',par(function(c){return c.origine?c.origine.split(':')[1]:'inconnue';}));
+el.innerHTML=h;}
+function charger(){fetch('/compte/admin/api/liste',{cache:'no-store'}).then(r=>r.json()).then(o=>{TOUS=o.comptes;try{inscriptions(TOUS);}catch(e){}FOND=TOUS.filter(c=>c.fondateur&&c.verifie).sort((a,b)=>String(a.fondateur).localeCompare(String(b.fondateur))).map(c=>c.email);
 const DEM=TOUS.filter(c=>c.demande).length;attente();$('lf').innerHTML='<small>'+DEM+' demande(s) d’abonnement en attente · '+FOND.length+' réservation(s)'+(FOND.length>100?' — '+(FOND.length-100)+' au-delà des 100 places':'')+'</small>';rendre();});}
 // 532 : demandes d'abonnement en attente de virement, la plus ancienne d'abord
 function attente(){const e=s=>String(s||'').replace(/</g,'&lt;'),D=TOUS.filter(c=>c.demande).sort((a,b)=>String(a.demande.le).localeCompare(String(b.demande.le)));
