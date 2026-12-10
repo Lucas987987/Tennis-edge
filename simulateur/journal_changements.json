@@ -3520,13 +3520,13 @@
   },
   {
    "date": "2026-12-09",
-   "statut": "étude",
+   "statut": "etude",
    "paquet": 838,
    "quoi": "ÉTUDE : LES BILANS AFFICHÉS AMÉLIORENT-ILS L'ALGO ? (paquet 838, privée, rien de branché). Règle écrite avant : appris sur le passé, jugé une seule fois sur les saisons récentes, ≥ 1 000 matchs, plus de 3 erreurs types, même sens sur les deux périodes, chaque compétition à part. BASKET (EuroLeague et EuroCup) : face-à-face, matchs serrés, remontées et avances perdues, profil par quart-temps, avant le match comme en direct : rien de retenu (12 jugements). TENNIS (Elo de production) : avant le match, ni le bilan après le 1er set perdu ou gagné ni « contre plus fort que soi » n'apportent quoi que ce soit. En direct, après le 1er set : le bilan de remontée de celui qui l'a perdu face au bilan de conclusion de celui qui l'a gagné est retenu sur ATP et Challenger ; WTA juste sous le seuil. Le contrôle fait après coup montre que ce n'est pas un simple retard de l'Elo. Candidat pour le direct, à rejuger sur le modèle en direct du site avant tout branchement."
   },
   {
    "date": "2026-12-10",
-   "statut": "étude",
+   "statut": "etude",
    "paquet": 839,
    "quoi": "ÉTUDE : LE BILAN DE REMONTÉE CONTRE LE VRAI % EN DIRECT (paquet 839, privée, rien de branché). Suite du 838 : la mesure retenue contre un calcul simple est rejugée au début du 2e set contre le % en direct du site (qui lit déjà les points joués). Appris juin → août 2026, jugé une fois de septembre au 9 décembre. Résultat : non retenue. Challenger 3 827 matchs, aucun gain ; WTA 1 012 matchs, gain sous le seuil ; ATP 666 matchs, en attente mais dans le mauvais sens. Appliqué tel quel, le réglage du 838 dégrade le % du site sur les trois circuits. Le % en direct reste inchangé ; le bilan reste une description sur la fiche."
   },
@@ -3655,6 +3655,18 @@
    "statut": "production",
    "paquet": "860",
    "quoi": "Nouvelle icône du site et de l'appli : la mascotte Algo moitié balle de tennis, moitié ballon de basket, comme la nouvelle photo de profil des réseaux. Les téléphones qui ont installé l'appli reçoivent la nouvelle icône."
+  },
+  {
+   "date": "2026-12-10",
+   "statut": "etude",
+   "paquet": "861",
+   "quoi": "Basket : deuxième étude du % de victoire en direct lancée. La première (8 décembre) prévoyait bien mais ses % n'étaient pas assez justes dans certaines tranches. La nouvelle version corrige les deux défauts repérés et sera jugée une seule fois, sur des matchs joués à partir du 11 décembre, dès qu'il y aura 1000 situations dans une compétition : NBA vers fin janvier, EuroLeague et EuroCup la saison prochaine. D'ici là, rien ne change sur le site."
+  },
+  {
+   "date": "2026-12-10",
+   "statut": "site",
+   "paquet": "862",
+   "quoi": "Fiche d'un match : « Dans ce tournoi », les résultats de chaque joueur aux éditions précédentes du tournoi qu'il joue (même ville, même niveau, qualifs comprises), avec le tour atteint et le dernier match. Nouvelle page « Alternative à TennisExplorer » en français et en anglais : ce que le site couvre (ATP, Challenger, résultats ITF, face-à-face, surface) et ce qu'il ne couvre pas. Descriptif : rien ne change dans le %."
   }
  ]
 }

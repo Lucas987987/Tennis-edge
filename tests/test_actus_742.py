@@ -90,6 +90,6 @@ def test_noter_journal_top3_seulement(tmp_path):
 
 def test_routes_et_workflow():
     w = open(os.path.join(R, 'workers/algo/worker.js'), encoding='utf-8').read()
-    assert 'actu\\/[a-z0-9-]{3,120}' in w and "'bilan-saison', 'actus']" in w
+    assert 'actu\\/[a-z0-9-]{3,120}' in w and "'bilan-saison', 'actus', 'alternative-tennisexplorer']" in w
     y = open(os.path.join(R, '.github/workflows/pronostics_quotidien.yml'), encoding='utf-8').read()
     assert 'git add -- algo/tableau_journal.json' in y
