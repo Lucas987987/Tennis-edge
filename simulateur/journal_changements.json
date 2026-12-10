@@ -3517,6 +3517,12 @@
    "statut": "production",
    "paquet": 837,
    "quoi": "TENNIS : LES MOMENTS CLÉS DE CHAQUE JOUEUR (paquet 837). Page joueur : sur la saison (ATP, WTA et Challenger), ses victoires après un 1er set perdu, après un 1er set gagné, au set décisif, et contre le top 20, 50 et 100 (classement actuel de l'adversaire). « Les clés du match » : les deux joueurs côte à côte sur ces moments. En direct (fiche du match, analyse détaillée) : après le 1er set, le bilan du joueur qui l'a perdu et de celui qui l'a gagné ; au set décisif, le bilan des deux. Descriptif : le % ne change pas."
+  },
+  {
+   "date": "2026-12-09",
+   "statut": "étude",
+   "paquet": 838,
+   "quoi": "ÉTUDE : LES BILANS AFFICHÉS AMÉLIORENT-ILS L'ALGO ? (paquet 838, privée, rien de branché). Règle écrite avant : appris sur le passé, jugé une seule fois sur les saisons récentes, ≥ 1 000 matchs, plus de 3 erreurs types, même sens sur les deux périodes, chaque compétition à part. BASKET (EuroLeague et EuroCup) : face-à-face, matchs serrés, remontées et avances perdues, profil par quart-temps, avant le match comme en direct : rien de retenu (12 jugements). TENNIS (Elo de production) : avant le match, ni le bilan après le 1er set perdu ou gagné ni « contre plus fort que soi » n'apportent quoi que ce soit. En direct, après le 1er set : le bilan de remontée de celui qui l'a perdu face au bilan de conclusion de celui qui l'a gagné est retenu sur ATP et Challenger ; WTA juste sous le seuil. Le contrôle fait après coup montre que ce n'est pas un simple retard de l'Elo. Candidat pour le direct, à rejuger sur le modèle en direct du site avant tout branchement."
   }
  ]
 }
