@@ -19,8 +19,9 @@ test('mascotte : chaque pose est servie en image SVG, sans script possible', asy
 });
 
 test('mascotte : seuls des noms simples en .svg', async () => {
-  for (const c of ['/mascotte/hero.svg', '/mascotte/pingpong.svg']) assert.ok(MASCOTTE.test(c), c);
-  for (const c of ['/mascotte/../sw.js', '/mascotte/hero.png', '/mascotte/HERO.svg', '/mascotte/a.svg', '/mascotte/', '/mascotte/x/y.svg'])
+  for (const c of ['/mascotte/hero.svg', '/mascotte/pingpong.svg', '/mascotte/logo-duo.svg', '/mascotte/logo-basket.svg']) assert.ok(MASCOTTE.test(c), c);   // 847
+  for (const c of ['/mascotte/../sw.js', '/mascotte/hero.png', '/mascotte/HERO.svg', '/mascotte/a.svg', '/mascotte/', '/mascotte/x/y.svg',
+                   '/mascotte/logo--duo.svg', '/mascotte/logo-duo-x.svg', '/mascotte/-logo.svg'])
     assert.ok(!MASCOTTE.test(c), c);
   globalThis.fetch = async () => new Response('x', { status: 200 });
   assert.equal((await worker.fetch(req('/mascotte/hero.png'), env)).status, 404);
