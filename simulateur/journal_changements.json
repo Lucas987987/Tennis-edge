@@ -3541,6 +3541,18 @@
    "statut": "production",
    "paquet": 841,
    "quoi": "LOGO DOUBLE FACE ET NBA À LA DERNIÈRE MINUTE (paquet 841). Le logo des en-têtes se retourne toutes les 5 secondes : la balle de tennis, puis la même tête en ballon de basket, puis la balle de tennis… (immobile si l'appareil demande moins d'animations). NBA : le soir des matchs, un calcul toutes les 30 minutes de 23 h à 4 h 35 (heure de Paris). Le % publié, le dernier avant le début du match, tient ainsi compte du dernier rapport des blessures, au plus 30 minutes avant."
+  },
+  {
+   "date": "2026-12-10",
+   "statut": "production",
+   "paquet": 842,
+   "quoi": "NBA : LES CALCULS DU SOIR LANCÉS PAR CLOUDFLARE (paquet 842). Les calculs de 23 h à 4 h 35 (heure de Paris), toutes les 30 minutes, sont désormais déclenchés par le worker du site, à l'heure pile, et plus par l'horloge de GitHub, qui prend parfois du retard ou saute un passage. Les passages habituels restent en secours."
+  },
+  {
+   "date": "2026-12-10",
+   "statut": "production",
+   "paquet": 843,
+   "quoi": "BASKET : IMAGES POUR X (paquet 843, réservé à l'administrateur). Sur les pages match, joueur et club, un bouton 📸 sur chaque carte (repères, forme, face-à-face, stats attendues, matchs de la saison…) en fait une image de 1080 px de large, dans un cadre aux couleurs du site (nom du joueur ou du match en haut, adresse du site en bas), prête à partager avec un texte. Ce qui ne doit pas aller sur X est retiré de l'image automatiquement."
   }
  ]
 }
