@@ -99,6 +99,7 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .j.inc{opacity:.55}.j.inc small{color:var(--p2)}
 .offert{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--ball);color:#fff;margin-left:6px}
 .bandeau-compte{display:block;margin:8px 0;padding:10px 14px;border-radius:14px;border:2px solid var(--ok);color:var(--ink);text-decoration:none;font-size:.92rem;background:var(--panel)}
+.aide-eval{margin:4px 0 8px;font-size:.88rem;color:var(--dim)}.aide-eval summary{cursor:pointer;color:var(--ink);font-weight:700}.aide-eval p{margin:6px 0 0}
 .verrou-c{text-align:center}.compte-g{border:2px solid var(--ok)}.btn-compte{background:var(--ok)}.compte-p{color:var(--ok);font-weight:700}.verrou-c .cad{font-size:2rem}.btn-plus{display:inline-block;margin-top:10px;padding:10px 18px;border-radius:999px;background:var(--ball);color:#fff;font-weight:700;text-decoration:none}
 .pied-jeu{color:var(--dim);font-size:.72rem;text-align:center;margin:26px 6px 0;line-height:1.45}
 .retour{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--dim);font-weight:600;padding:4px 0;cursor:pointer}
@@ -237,6 +238,22 @@ const jourCourt = s => new Date(s + 'T12:00:00Z').toLocaleDateString(LOC, {day: 
 const COMP = { E: 'EuroLeague', U: 'EuroCup', N: 'NBA' };   // 802 : la NBA
 const VEDETTES = [['points','Points'],['rebonds','Rebonds'],['passes','Passes'],['t3_reussis','3 pts'],['evaluation','Évaluation'],['minutes','Minutes'],['interceptions','Interceptions'],['contres','Contres'],['pertes','Pertes']];
 const iStat = k => D.stats.findIndex(s => s.cle === k);
+// 847 (10/12/2026, Lucas : « sur la page joueur NBA, la stat PIR est à 0, et je ne sais même pas ce que c'est ») : les
+// feuilles NBA ne donnent pas le PIR (ni fautes provoquées, ni contres subis). En NBA, l'évaluation NBA (EFF), calculée
+// avec ce que la feuille donne : points + rebonds + passes + interceptions + contres − tirs ratés − lancers ratés −
+// pertes de balle. En Europe, le PIR officiel. row = une ligne de matchs (off = où commencent les stats).
+const labEval = comp => comp === 'N' ? tx('ÉVAL', 'EFF') : 'PIR';
+function evalDe(comp, row, off) {
+  if (comp !== 'N') { const x = row[off + iStat('evaluation')]; return x == null ? null : x; }
+  const v = k => row[off + iStat(k)];
+  const ks = ['points', 'rebonds', 'passes', 'interceptions', 'contres', 't2_reussis', 't2_tentes', 't3_reussis', 't3_tentes', 'lf_reussis', 'lf_tentes', 'pertes'];
+  if (ks.some(k => iStat(k) < 0 || v(k) == null)) return null;
+  return v('points') + v('rebonds') + v('passes') + v('interceptions') + v('contres')
+    - ((v('t2_tentes') + v('t3_tentes')) - (v('t2_reussis') + v('t3_reussis'))) - (v('lf_tentes') - v('lf_reussis')) - v('pertes');
+}
+const AIDE_EVAL = () => `<details class="aide-eval"><summary>${tx("ⓘ C'est quoi le PIR ?", 'ⓘ What is PIR?')}</summary><p>${tx(
+  "Le <b>PIR</b> (Performance Index Rating) est la note officielle de l'EuroLeague : tout ce que le joueur apporte, moins ce qu'il coûte. <b>Points + rebonds + passes + interceptions + contres + fautes provoquées − tirs ratés − lancers ratés − pertes de balle − contres subis − fautes commises.</b> Repères : 10 = bon match, 20 = très grand match.<br>En <b>NBA</b>, les feuilles de match ne donnent ni les fautes provoquées ni les contres subis : on affiche l'<b>évaluation NBA</b> (ÉVAL), la même idée sans ces deux lignes ni les fautes.",
+  "<b>PIR</b> (Performance Index Rating) is the EuroLeague's official rating: everything a player brings, minus what he costs. <b>Points + rebounds + assists + steals + blocks + fouls drawn − missed shots − missed free throws − turnovers − shots blocked − fouls committed.</b> Rule of thumb: 10 = good game, 20 = huge game.<br>In the <b>NBA</b>, box scores give neither fouls drawn nor shots blocked: we show the <b>NBA efficiency</b> (EFF), the same idea without those two lines and fouls.")}</p></details>`;
 const libStat = k => (EN && STAT_EN[k]) || (D.stats.find(s => s.cle === k) || {}).libelle || k;
 const libX = x => (EN && STAT_EN[x.cle]) || x.libelle;                                   // 764 : libellé d'une ligne de D.stats
 const libEn = k => k === 'evaluation' ? 'PIR' : libStat(k).toLowerCase();               // 764 : libellé anglais au fil d'une phrase
@@ -728,24 +745,24 @@ function vueJoueur() {
   const vedette = s ? `<div class="carte"><small style="color:var(--dim)">${esc(libStat(k))} · ${tx('prochain match', 'next match')}</small><div class="vedette"><span class="grand ${s[3] ? 'algo' : ''}">${dec(s[0])}</span><span class="sub" style="margin:0;text-align:right">${tx('8 fois sur 10 :', '8 times out of 10:')}<br><b>${dec(s[1])} – ${dec(s[2])}</b>${s.length > 5 ? `<br>${tx('1 fois sur 2 :', '1 time in 2:')}<br><b>${dec(s[4])} – ${dec(s[5])}</b>` : ''}</span></div>${bandeRg(s, null)}</div>` : '';
   const clair = phrases.length ? `<div class="clair"><span class="tt">${tx('💡 EN CLAIR', '💡 IN PLAIN WORDS')}</span>${phrases.map(x => `<p>${x}</p>`).join('')}</div>` : '';
   const forme = vals.length ? `<div class="carte"><b>${tx('📈 Forme', '📈 Form')} · ${esc(libStat(k))}</b>${svgForme(vals.slice(0, 10).reverse(), s ? s[0] : null)}<p class="leg">${tx(`Ses 10 derniers matchs ${s ? "· en pointillé la valeur attendue au prochain match, en vert les matchs au-dessus" : ''}.`, `His last 10 matches${s ? " · dashed line: the figure expected in the next match; in green, the matches above it" : ''}.`)}</p></div>` : '';
-  const h2hB = h2h.length ? `<div class="carte"><b>${tx('🆚 Contre', '🆚 Against')} ${esc(titre(adv.nom))}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Lieu', 'Venue')}</th><th>${esc(libStat(k))}</th><th>MIN</th><th>PIR</th></tr>${h2h.map(g => `<tr><td>${esc(jourCourt(g[0]))} ${g[0].slice(0, 4)}</td><td>${g[1] === 'D' ? tx('Domicile', 'Home') : tx('Extérieur', 'Away')}</td><td><b>${dec(g[2 + ik])}</b></td><td>${dec(g[2 + iStat('minutes')])}</td><td>${dec(g[2 + iStat('evaluation')])}</td></tr>`).join('')}</table></div></div>` : '';
+  const h2hB = h2h.length ? `<div class="carte"><b>${tx('🆚 Contre', '🆚 Against')} ${esc(titre(adv.nom))}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Lieu', 'Venue')}</th><th>${esc(libStat(k))}</th><th>MIN</th><th>${labEval(compJ)}</th></tr>${h2h.map(g => `<tr><td>${esc(jourCourt(g[0]))} ${g[0].slice(0, 4)}</td><td>${g[1] === 'D' ? tx('Domicile', 'Home') : tx('Extérieur', 'Away')}</td><td><b>${dec(g[2 + ik])}</b></td><td>${dec(g[2 + iStat('minutes')])}</td><td>${dec(evalDe(compJ, g, 2))}</td></tr>`).join('')}</table></div></div>` : '';
   const toutes = ctx ? `<div class="carte"><b>${tx('📋 Toutes ses stats attendues', '📋 All his expected stats')}</b><div class="grille">${D.stats.filter(x => ctx.j.s[x.cle]).map(x => { const v = ctx.j.s[x.cle]; return `<div class="tuile"><small>${esc(libX(x))}</small><b class="${v[3] ? 'algo' : ''}">${dec(v[0])}</b><em>${dec(v[1])} – ${dec(v[2])}</em></div>`; }).join('')}</div></div>` :
     (P ? `<div class="carte"><b>${tx('📋 Moyennes de la saison', '📋 Season averages')}</b><div class="grille">${D.stats.map((x, i) => `<div class="tuile"><small>${esc(libX(x))}</small><b>${dec(moy(jeux.map(g => g[3 + i])))}</b></div>`).join('')}</div></div>` : '');
   const cols = ['minutes', 'points', 'rebonds', 'passes', 't3_reussis', 'evaluation'];
-  const tab = jeux.length ? `<div class="carte"><b>${tx('🗓️ Ses matchs de la saison', '🗓️ His matches this season')}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Contre', 'Opponent')}</th>${cols.map(c => `<th>${esc(tx({minutes:'MIN',points:'PTS',rebonds:'REB',passes:'PAS',t3_reussis:'3PTS',evaluation:'PIR'}, {minutes:'MIN',points:'PTS',rebonds:'REB',passes:'AST',t3_reussis:'3PT',evaluation:'PIR'})[c])}</th>`).join('')}</tr>${jeux.slice(0, 12).map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td>${g[2] === 'D' ? '' : '@ '}${esc(g[1])}</td>${cols.map(c => `<td>${dec(g[3 + iStat(c)], c === 'minutes' ? 0 : 0)}</td>`).join('')}</tr>`).join('')}</table></div></div>` : '';
+  const tab = jeux.length ? `<div class="carte"><b>${tx('🗓️ Ses matchs de la saison', '🗓️ His matches this season')}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Contre', 'Opponent')}</th>${cols.map(c => `<th>${esc(tx({minutes:'MIN',points:'PTS',rebonds:'REB',passes:'PAS',t3_reussis:'3PTS',evaluation:labEval(compJ)}, {minutes:'MIN',points:'PTS',rebonds:'REB',passes:'AST',t3_reussis:'3PT',evaluation:labEval(compJ)})[c])}</th>`).join('')}</tr>${jeux.slice(0, 12).map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td>${g[2] === 'D' ? '' : '@ '}${esc(g[1])}</td>${cols.map(c => `<td>${dec(c === 'evaluation' ? evalDe(compJ, g, 3) : g[3 + iStat(c)], 0)}</td>`).join('')}</tr>`).join('')}</table></div></div>` : '';
   return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${tete}${ytEp15()}${puceStats(compJ)}${vedette}${reperes(P, k, s)}${clair}${forme}${h2hB}${toutes}${tab}`;
 }
 
 /* ------------------------------------------------------------------ joueurs, classement, bilan */
 function vueJoueurs() {
-  const J = Object.entries(D.joueurs || {}), q = E.qj.trim().toLowerCase(), iP = iStat('evaluation');
-  const L = J.map(([k, j]) => [k, j, moy(j.jeux.map(g => g[3 + iP])) || 0])
+  const J = Object.entries(D.joueurs || {}), q = E.qj.trim().toLowerCase();
+  const L = J.map(([k, j]) => [k, j, moy(j.jeux.map(g => evalDe(j.comp, g, 3)).filter(x => x != null)) || 0])   // 847
     .filter(([k, j]) => (!E.comp || j.comp === E.comp) && (!q || nomJ(j.nom).toLowerCase().includes(q) || titre(j.equipe_nom).toLowerCase().includes(q)))
     .sort((a, b) => b[2] - a[2]);
-  return `<h2>${tx('Les joueurs', 'Players')}</h2><p class="sub">${tx(`${J.length} joueurs cette saison · classés par évaluation moyenne (PIR).`, `${J.length} players this season · ranked by average PIR (index rating).`)}</p>
+  return `<h2>${tx('Les joueurs', 'Players')}</h2><p class="sub">${tx(`${J.length} joueurs cette saison · classés par évaluation moyenne (PIR en Europe, ÉVAL en NBA).`, `${J.length} players this season · ranked by average rating (PIR in Europe, EFF in the NBA).`)}</p>${AIDE_EVAL()}
     <div class="ligne-f"><input type="search" id="qj" placeholder="${tx('Joueur ou équipe…', 'Player or team…')}" value="${esc(E.qj)}" autocomplete="off"></div>
     <div class="puces">${CHIPS_COMP().map(([k, l]) => `<button type="button" class="puce" data-c="${k}" aria-pressed="${E.comp === k}">${l}</button>`).join('')}</div>
-    <ul class="liste">${L.slice(0, 80).map(([k, j, v]) => `<li data-j="${esc(k)}"><span>${esc(nomJ(j.nom))}<br><small>${esc(titre(j.equipe_nom))} · ${j.jeux.length} ${tx('matchs', 'matches')}${j.profil ? ` · ${esc(libProfil(j.profil))}` : ''}</small></span><b style="font-family:var(--cond);font-size:1.2rem;white-space:nowrap">${dec(v)} <small>PIR</small></b></li>`).join('')}</ul>`;
+    <ul class="liste">${L.slice(0, 80).map(([k, j, v]) => `<li data-j="${esc(k)}"><span>${esc(nomJ(j.nom))}<br><small>${esc(titre(j.equipe_nom))} · ${j.jeux.length} ${tx('matchs', 'matches')}${j.profil ? ` · ${esc(libProfil(j.profil))}` : ''}</small></span><b style="font-family:var(--cond);font-size:1.2rem;white-space:nowrap">${dec(v)} <small>${labEval(j.comp)}</small></b></li>`).join('')}</ul>`;
 }
 /* ------------------------------------------------------------------ 791 : fiche club */
 const nomEq = (comp, c) => titre(((D.equipes || {})[comp + ':' + c] || {}).nom || c);
@@ -770,8 +787,8 @@ function vueClub() {
   const pro = (D.matchs || []).filter(m => m.comp === comp && m.statut !== 'termine' && (m.dom.code === code || m.ext.code === code)).sort((a, b) => Date.parse(a.debut) - Date.parse(b.debut))[0];
   const prochain = pro ? `<button type="button" class="carte lm" data-match="${esc(pro.id)}"><span class="h">${esc(jourCourt(jourP(new Date(pro.debut))))}<br>${esc(heureLoc(pro))}</span><span class="e">${tx('Prochain match', 'Next match')}<small>${esc(titre(pro.dom.nom))} – ${esc(titre(pro.ext.nom))}</small></span><span class="f">›</span></button>` : '';
   const J = Object.entries(D.joueurs || {}).filter(([k, j]) => j.comp === comp && j.equipe === code && j.jeux.length >= 3)
-    .map(([k, j]) => [k, j, moy(j.jeux.map(g => g[3 + ik]))]).sort((a, b) => b[2] - a[2]).slice(0, 8);
-  const joueurs = J.length ? `<div class="carte"><b>${tx('⭐ Ses joueurs clés', '⭐ Key players')}</b><ul class="liste">${J.map(([k, j, v]) => `<li data-j="${esc(k)}"><span>${esc(nomJ(j.nom))}<br><small>${dec(moy(j.jeux.map(g => g[3 + iStat('points')])))} pts · ${dec(moy(j.jeux.map(g => g[3 + iStat('rebonds')])))} ${tx('reb', 'reb')} · ${dec(moy(j.jeux.map(g => g[3 + iStat('passes')])))} ${tx('passes', 'ast')}${j.profil ? ' · ' + esc(libProfil(j.profil)) : ''}</small></span><b style="font-family:var(--cond);font-size:1.1rem;white-space:nowrap">${dec(v)} <small>PIR</small></b></li>`).join('')}</ul></div>` : '';
+    .map(([k, j]) => [k, j, moy(j.jeux.map(g => evalDe(comp, g, 3)).filter(x => x != null)) || 0]).sort((a, b) => b[2] - a[2]).slice(0, 8);   // 847
+  const joueurs = J.length ? `<div class="carte"><b>${tx('⭐ Ses joueurs clés', '⭐ Key players')}</b><ul class="liste">${J.map(([k, j, v]) => `<li data-j="${esc(k)}"><span>${esc(nomJ(j.nom))}<br><small>${dec(moy(j.jeux.map(g => g[3 + iStat('points')])))} pts · ${dec(moy(j.jeux.map(g => g[3 + iStat('rebonds')])))} ${tx('reb', 'reb')} · ${dec(moy(j.jeux.map(g => g[3 + iStat('passes')])))} ${tx('passes', 'ast')}${j.profil ? ' · ' + esc(libProfil(j.profil)) : ''}</small></span><b style="font-family:var(--cond);font-size:1.1rem;white-space:nowrap">${dec(v)} <small>${labEval(comp)}</small></b></li>`).join('')}</ul></div>` : '';
   // 835 : quand il mène / quand il est mené à la fin de chaque quart-temps
   const Q = x.qt, ligQ = (k, i, l) => { const v = ((Q || {})[k] || [])[i] || [0, 0, 0, 0]; return `<tr><td style="text-align:left">${l}</td><td>${v[0] ? `<b>${v[1]}</b>/${v[0]}` : '—'}</td><td>${v[2] ? `<b>${v[3]}</b>/${v[2]}` : '—'}</td></tr>`; };
   const momQ = [tx('Fin du 1er quart', 'End of Q1'), tx('Mi-temps', 'Half-time'), tx('Fin du 3e quart', 'End of Q3')];
