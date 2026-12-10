@@ -779,7 +779,7 @@ function vueJoueur() {
     (P ? `<div class="carte"><b>${tx('📋 Moyennes de la saison', '📋 Season averages')}</b><div class="grille">${D.stats.map((x, i) => `<div class="tuile"><small>${esc(libX(x))}</small><b>${dec(moy(jeux.map(g => g[3 + i])))}</b></div>`).join('')}</div></div>` : '');
   const cols = ['minutes', 'points', 'rebonds', 'passes', 't3_reussis', 'evaluation'];
   const tab = jeux.length ? `<div class="carte"><b>${tx('🗓️ Ses matchs de la saison', '🗓️ His matches this season')}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Contre', 'Opponent')}</th>${cols.map(c => `<th>${esc(tx({minutes:'MIN',points:'PTS',rebonds:'REB',passes:'PAS',t3_reussis:'3PTS',evaluation:labEval(compJ)}, {minutes:'MIN',points:'PTS',rebonds:'REB',passes:'AST',t3_reussis:'3PT',evaluation:labEval(compJ)})[c])}</th>`).join('')}</tr>${jeux.slice(0, 12).map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td>${g[2] === 'D' ? '' : '@ '}${esc(g[1])}</td>${cols.map(c => `<td>${dec(c === 'evaluation' ? evalDe(compJ, g, 3) : g[3 + iStat(c)], 0)}</td>`).join('')}</tr>`).join('')}</table></div></div>` : '';
-  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${tete}${ytEp15()}${puceStats(compJ)}${vedette}${reperes(P, k, s)}${clair}${forme}${h2hB}${toutes}${tab}`;
+  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${P && ADMIN ? `<div class="px-b">${vidBouton('joueur', E.joueur)}</div>` : ''}${tete}${ytEp15()}${puceStats(compJ)}${vedette}${reperes(P, k, s)}${clair}${forme}${h2hB}${toutes}${tab}`;
 }
 
 /* ------------------------------------------------------------------ joueurs, classement, bilan */
@@ -1330,10 +1330,28 @@ function pxTexte() {
   return PX.mode === 'avant' && m ? pxAvant(m, c) : PX.mode === 'resultat' && m ? pxResultat(m, c) : PX.mode === 'jour' ? pxJourTexte(c) : PX.mode === 'hier' ? pxHierTexte(c) : null;
 }
 // ---- les boutons et la zone
+// 851 (10/12/2026, Lucas : « pouvoir créer la vidéo pour tous les matchs et tous les joueurs en cliquant sur un bouton »)
+// — ADMIN : 🎬 sur la fiche d'un match (« L'algo rejoue le match ») et d'un joueur (la carte joueur animée). Le worker
+// (POST /video/basket, compte administrateur exigé) lance le workflow basket_video.yml ; la vidéo arrive sur le Telegram
+// privé, dans la langue de la page. Rien n'est publié tout seul.
+const VID = {cle: null, msg: ''};
+function vidBouton(type, id) {
+  if (!ADMIN || !id) return '';
+  const lab = type === 'match' ? "🎬 Vidéo · l'algo rejoue le match" : '🎬 Vidéo · carte joueur';
+  return `<button type="button" class="puce" data-vid="${type}" data-vid-id="${esc(id)}">${lab}</button>${VID.cle === type + id && VID.msg ? `<span class="px-n" role="status">${esc(VID.msg)}</span>` : ''}`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-vid]'); if (!b || !ADMIN) return;
+  const type = b.dataset.vid, id = b.dataset.vidId;
+  VID.cle = type + id; VID.msg = '⏳ Lancement…'; rend();
+  fetch('/video/basket', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({type, id, langue: EN ? 'en' : 'fr'})})
+    .then(r => r.json().catch(() => ({}))).then(o => { VID.msg = (o.ok ? '✅ ' : '⚠️ ') + (o.message || 'Réponse illisible.'); rend(); })
+    .catch(() => { VID.msg = '⚠️ Pas de réponse du serveur.'; rend(); });
+});
 function pxBoutonsMatch(m) {
   if (!ADMIN || m.p_dom == null) return '';
   const fini = pxFini(m);
-  return `<div class="px-b">${fini ? '' : `<button type="button" class="puce" data-px="avant">📝 Post X · avant match</button>`}${fini ? `<button type="button" class="puce" data-px="resultat">🏁 Post X · résultat</button>` : ''}</div>${pxZone(PX.id === m.id && (PX.mode === 'avant' || PX.mode === 'resultat'))}`;
+  return `<div class="px-b">${fini ? '' : `<button type="button" class="puce" data-px="avant">📝 Post X · avant match</button>`}${fini ? `<button type="button" class="puce" data-px="resultat">🏁 Post X · résultat</button>` : ''}${vidBouton('match', m.id)}</div>${pxZone(PX.id === m.id && (PX.mode === 'avant' || PX.mode === 'resultat'))}`;
 }
 function pxBoutonsListe() {
   if (!ADMIN) return '';
