@@ -1,12 +1,24 @@
 {
- "genere_le": "2026-12-10T17:49:49Z",
- "pronostics_du": "2026-12-10T17:38:39Z",
+ "genere_le": "2026-12-10T18:09:27Z",
+ "pronostics_du": "2026-12-10T18:02:32Z",
  "statut": "ok",
- "matchs_pronostiques": 16,
+ "matchs_pronostiques": 14,
  "rejets_par_raison": {
-  "surface_inconnue": 5
+  "doublon_meme_match": 1,
+  "surface_inconnue": 6
  },
  "rejets": [
+  {
+   "home": "Kenta Miyoshi",
+   "away": "Johannus Monday",
+   "tournoi": "ATP Challenger Copenhagen",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Kenta (2004) Miyoshi",
+    "Johannus Monday"
+   ],
+   "meme_classement": true
+  },
   {
    "home": "Valerio Aboian",
    "away": "Bruno Fernandez",
@@ -22,6 +34,12 @@
   {
    "home": "Georgii Kravchenko",
    "away": "Daniel Rincon",
+   "tournoi": "ATP Challenger Copenhagen",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Kenta (2004) Miyoshi",
+   "away": "Johannus Monday",
    "tournoi": "ATP Challenger Copenhagen",
    "raison": "surface_inconnue"
   },
@@ -57,7 +75,7 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 15,
+  "n": 14,
   "exemples": [
    {
     "debut": "2026-12-11T04:00",
@@ -72,16 +90,16 @@
     "away": "Ognjen Milic"
    },
    {
-    "debut": "2026-12-11T05:10",
+    "debut": "2026-12-11T04:00",
     "tournoi": "ATP Challenger Nonthaburi 3",
-    "home": "Max Purcell",
-    "away": "Filip Peliwo"
+    "home": "Maximus Jones",
+    "away": "Yasutaka Uchiyama"
    },
    {
     "debut": "2026-12-11T05:10",
     "tournoi": "ATP Challenger Nonthaburi 3",
-    "home": "Maximus Jones",
-    "away": "Yasutaka Uchiyama"
+    "home": "Max Purcell",
+    "away": "Filip Peliwo"
    },
    {
     "debut": "2026-12-11T10:00",
@@ -104,26 +122,20 @@
    {
     "debut": "2026-12-11T10:00",
     "tournoi": "ATP Challenger Monastir 3",
-    "home": "Sergi Perez Contri",
-    "away": "Pavel Lagutin"
-   },
-   {
-    "debut": "2026-12-11T10:00",
-    "tournoi": "ATP Challenger Monastir 3",
     "home": "Aziz Ouakaa",
     "away": "Roberto Carballes Baena"
    },
    {
-    "debut": "2026-12-11T10:00",
+    "debut": "2026-12-11T11:10",
+    "tournoi": "ATP Challenger Monastir 3",
+    "home": "Sergi Perez Contri",
+    "away": "Pavel Lagutin"
+   },
+   {
+    "debut": "2026-12-11T11:10",
     "tournoi": "ATP Challenger Monastir 3",
     "home": "Karim Bennani",
     "away": "Gilles Arnaud Bailly"
-   },
-   {
-    "debut": "2026-12-11T10:00",
-    "tournoi": "ATP Challenger Copenhagen",
-    "home": "Kenta Miyoshi",
-    "away": "Johannus Monday"
    },
    {
     "debut": "2026-12-11T11:10",
@@ -320,13 +332,14 @@
   },
   {
    "jour": "2026-12-10",
-   "matchs": 16,
+   "matchs": 14,
    "rejets": {
-    "surface_inconnue": 5
+    "doublon_meme_match": 1,
+    "surface_inconnue": 6
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 15
+   "sans_programme": 14
   }
  ]
 }
