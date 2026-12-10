@@ -1,0 +1,85 @@
+{
+ "genere_le": "2026-12-10T06:23:29+00:00",
+ "regle": "par circuit, au début du 2e set : β appris juin → août 2026 sur le % en direct du site ; retenue si −0,001 de log loss et plus de 3 erreurs types sur ≥ 1 000 matchs de septembre → dernière feuille, β de même signe",
+ "sigma_en_place": {
+  "ATP": 0.15,
+  "WTA": 0.15,
+  "CH": 0.225
+ },
+ "rejets": {
+  "déroulé incohérent avec le score": 523,
+  "sans point par point": 17
+ },
+ "derniere_feuille": "2026-12-09",
+ "circuits": {
+  "ATP": {
+   "matchs": {
+    "juin → août": 996,
+    "septembre →": 666
+   },
+   "log_loss_juge_site": 0.4455,
+   "beta_juin_aout": 0.647,
+   "beta_septembre": -1.726,
+   "gain_log_loss_juge": -0.00142,
+   "erreur_type": 0.00082,
+   "info_beta_838_sur_juin_decembre": {
+    "beta": 2.311,
+    "matchs": 1662,
+    "gain": -0.00364,
+    "erreur_type": 0.00197
+   },
+   "verdict": "en attente (moins de 1 000 matchs jugés)",
+   "tendance_si_seuil_atteint": "défavorable"
+  },
+  "WTA": {
+   "matchs": {
+    "juin → août": 1133,
+    "septembre →": 1012
+   },
+   "log_loss_juge_site": 0.38268,
+   "beta_juin_aout": 0.096,
+   "beta_septembre": 1.412,
+   "gain_log_loss_juge": 0.00011,
+   "erreur_type": 8e-05,
+   "info_beta_838_sur_juin_decembre": {
+    "beta": 1.756,
+    "matchs": 2145,
+    "gain": -0.00024,
+    "erreur_type": 0.00108
+   },
+   "verdict": "non retenue",
+   "tendance_si_seuil_atteint": "défavorable"
+  },
+  "CH": {
+   "matchs": {
+    "juin → août": 3041,
+    "septembre →": 3827
+   },
+   "log_loss_juge_site": 0.4247,
+   "beta_juin_aout": -0.937,
+   "beta_septembre": -0.434,
+   "gain_log_loss_juge": -4e-05,
+   "erreur_type": 0.00051,
+   "info_beta_838_sur_juin_decembre": {
+    "beta": 2.362,
+    "matchs": 6868,
+    "gain": -0.00477,
+    "erreur_type": 0.00099
+   },
+   "verdict": "non retenue",
+   "tendance_si_seuil_atteint": "défavorable"
+  },
+  "tous": {
+   "matchs": {
+    "juin → août": 5170,
+    "septembre →": 5505
+   },
+   "log_loss_juge_site": 0.41949,
+   "beta_juin_aout": -0.422,
+   "beta_septembre": -0.327,
+   "gain_log_loss_juge": 5e-05,
+   "erreur_type": 0.00018,
+   "verdict": "information"
+  }
+ }
+}

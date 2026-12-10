@@ -126,6 +126,13 @@ def _km(a, b):
     return 12742.0 * math.asin(min(1.0, math.sqrt(h)))
 
 
+def terrain_neutre(m):
+    """840 (10/12/2026) : pas d'équipe à domicile — bulle d'Orlando, ou terrain neutre annoncé par ESPN (finale de la
+    NBA Cup à Indianapolis, matchs délocalisés en Europe ou au Mexique). Même traitement que la bulle : aucun avantage du
+    terrain (moteur, colonnes, terrain par équipe, Elo). Le rejeu historique n'a aucun match marqué : inchangé."""
+    return bool(m.get('bulle') or m.get('neutre') is True)
+
+
 def lieu(m):
     """Où se joue le match : la salle de l'équipe à domicile (bulle : Orlando ; Toronto 2020-21 : Tampa)."""
     if m.get('bulle'):
@@ -282,7 +289,7 @@ def _voir(et, m, lignes=None):
     h, a = m['dom'], m['ext']
     r = reg['r'] if (et['saison'] is not None and m['saison'] != et['saison']) else 1.0     # retour vers la moyenne
     relo = ELO_ECART_795['r'] if r != 1.0 else 1.0
-    bulle = bool(m.get('bulle'))
+    bulle = terrain_neutre(m)
     Oh, Oa, Dh, Da, Th, Ta = (r * et[k][c] for k, c in (('O', h), ('O', a), ('D', h), ('D', a), ('T', h), ('T', a)))
     ha = 0.0 if bulle else et['HA']
     ry = et['Lp'] + Th + Ta
@@ -299,6 +306,8 @@ def _voir(et, m, lignes=None):
     x[0], x[1], x[2], x[3] = terrain, force, rh[1], ra[1]
     x[4] = (Rh - Ra) / 25.0
     x[5], x[6], x[7] = rh[0] - ra[0], ra[2] - rh[2], ra[3] - rh[3]
+    if m.get('neutre') is True and not m.get('bulle'):
+        x[7] = 0.0                     # 840 : salle neutre inconnue des données → pas de différence de voyage
     x[8] = force * max(0.0, 1.0 - min(nh, na) / 20.0)
     x[9], x[10] = terrain * finales, force * finales
     if 'elimine' in et['cols']:
@@ -374,15 +383,15 @@ def _apprendre(et, m, v, prev):
     et['O'][a] += ke * ra
     et['D'][h] += ke * ra
     et['Le'] += kl * (rh + ra) / 2
-    if reg['terrain_moteur'][0] == 'suivi' and not m.get('bulle'):
+    if reg['terrain_moteur'][0] == 'suivi' and not terrain_neutre(m):
         et['HA'] += reg['terrain_moteur'][1] * (rh - ra) / 2
     # étage 0 — Elo à l'écart
-    d = v['Rh'] - v['Ra'] + (0 if m.get('bulle') else ELO_ECART_795['H'])
+    d = v['Rh'] - v['Ra'] + (0 if terrain_neutre(m) else ELO_ECART_795['H'])
     pe = 1.0 / (1.0 + 10 ** (-d / 400.0))
     k = ELO_ECART_795['K'] * math.log(abs(ecart) + 1) * 2.2 / (0.001 * (d if y else -d) + 2.2)
     et['elo'][h], et['elo'][a] = v['Rh'] + k * (y - pe), v['Ra'] - k * (y - pe)
     # terrain par équipe : écart réel − écart attendu SANS cette colonne, en moyenne avec oubli, à domicile et dehors
-    if 'terrain_equipe' in et['cols'] and et['e1'].n >= 50 and not m.get('bulle'):
+    if 'terrain_equipe' in et['cols'] and et['e1'].n >= 50 and not terrain_neutre(m):
         g = reg['etage1'].get('gain_terrain_equipe', 0.05)
         j = et['cols'].index('terrain_equipe')
         res = ecart - (prev['mu'] - et['e1'].beta[j] * v['x'][13])
@@ -473,7 +482,7 @@ def elo_temoin(M, K=None, H=None, r=None):
             for k in R:
                 R[k] = 1500 + r * (R[k] - 1500)
         a, b = R.get(m['dom'], 1500.0), R.get(m['ext'], 1500.0)
-        pi = 1.0 / (1.0 + 10 ** (-(a - b + (0 if m.get('bulle') else H)) / 400.0))
+        pi = 1.0 / (1.0 + 10 ** (-(a - b + (0 if terrain_neutre(m) else H)) / 400.0))
         p[i] = pi
         y = 1.0 if m['pd'] > m['pe'] else 0.0
         R[m['dom']], R[m['ext']] = a + K * (y - pi), b - K * (y - pi)
@@ -484,7 +493,7 @@ def prevoir_elo(etat, m):
     """% de l'équipe à domicile selon l'Elo témoin pour un match à venir (ne modifie pas l'état)."""
     f = etat['r'] if (etat['saison'] is not None and m['saison'] != etat['saison']) else 1.0
     a, b = (1500 + f * (etat['notes'].get(c, 1500.0) - 1500) for c in (m['dom'], m['ext']))
-    return round(100.0 / (1.0 + 10 ** (-(a - b + (0 if m.get('bulle') else etat['H'])) / 400.0)), 1)
+    return round(100.0 / (1.0 + 10 ** (-(a - b + (0 if terrain_neutre(m) else etat['H'])) / 400.0)), 1)
 
 
 # ------------------------------------------------------------------------------------------------ interface
