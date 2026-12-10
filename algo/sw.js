@@ -5,7 +5,7 @@
 //  • TOUT LE RESTE passe sans être touché : données (site*.json, donnees.json), direct (/live…), comptes (/compte/…),
 //    vidéo, Lab. Rien de personnel ni de réservé n'est jamais mis en cache ici.
 // Arrêt d'urgence : publier un sw.js qui contient seulement « self.registration.unregister() ».
-const CACHE = 'gsa-v4';   // 483 : + notifications (push), en bas du fichier ; 561 : v2, les icônes changent (mascotte Algo) ; 563 : v3 (Algo e-sport) ; 571 : v4 (Algo dans les notifications)
+const CACHE = 'gsa-v5';   // 860 : v5 (icône moitié tennis, moitié basket) ; 483 : + notifications (push), en bas du fichier ; 561 : v2, les icônes changent (mascotte Algo) ; 563 : v3 (Algo e-sport) ; 571 : v4 (Algo dans les notifications)
 const FIXES = /\/(app-[0-9a-f]{12}\.js|style-[0-9a-f]{12}\.css|polices\/[a-z0-9-]+\.woff2|icone-[a-z0-9-]+\.png|apple-touch-icon\.png|manifest\.webmanifest)$/;
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -64,7 +64,7 @@ self.addEventListener('push', (e) => {
   try { m = e.data ? e.data.json() : {}; } catch (x) { m = { texte: e.data ? e.data.text() : '' }; }
   const titre = String(m.titre || 'Game Set Algo').slice(0, 120);
   e.waitUntil(self.registration.showNotification(titre, {
-    body: String(m.texte || '').slice(0, 300), icon: 'icone-192.png?v=571', badge: 'badge-96.png?v=571',   // 484 : petite icône de la barre, blanche sur fond transparent (Android n'en garde que la forme) ; 571 : la silhouette d'Algo, adresses neuves pour passer les caches
+    body: String(m.texte || '').slice(0, 300), icon: 'icone-192.png?v=860', badge: 'badge-96.png?v=571',   // 484 : petite icône de la barre, blanche sur fond transparent (Android n'en garde que la forme) ; 571 : la silhouette d'Algo, adresses neuves pour passer les caches
     tag: m.tag || 'gsa', renotify: true, data: { url: typeof m.url === 'string' && m.url.startsWith('/') ? m.url : '/' } }));
 });
 self.addEventListener('notificationclick', (e) => {
