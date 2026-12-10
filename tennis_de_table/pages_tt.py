@@ -284,7 +284,7 @@ def page(titre, desc, chemin, corps, ld=None, indexer=True, image=None, L='fr'):
 <meta property="og:site_name" content="Game Set Algo"><meta property="og:locale" content="{'fr_FR' if fr else 'en_GB'}"><meta property="og:image" content="{SITE}{e(image or '/partage.png')}">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/icone-192.png">{lds}
 <style>{CSS}</style></head><body><div class="w">
-<header><img class="bm" src="/mascotte/logo.svg" alt="" width="30" height="30" style="width:30px;height:30px;margin:-6px -2px -6px -4px;flex:none"><a href="{acc}">Game Set Algo · {'tennis de table' if fr else 'table tennis'}</a>{cherche}</header>
+<header><img class="bm" src="/mascotte/logo-duo.svg" alt="" width="30" height="30" style="width:30px;height:30px;margin:-6px -2px -6px -4px;flex:none"><a href="{acc}">Game Set Algo · {'tennis de table' if fr else 'table tennis'}</a>{cherche}</header>
 {corps}
 <footer><p>{nav}</p><p>{e(PIED if fr else PIED_EN)}</p></footer>
 </div><script>{HUMAIN_JS}{PARTAGE_JS}{FAV_JOUEUR}</script></body></html>

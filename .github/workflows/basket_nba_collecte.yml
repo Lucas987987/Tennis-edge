@@ -19,11 +19,17 @@ name: Basket - collecte NBA (paquet 769)
 # Lancement à la main avec le mode « quarts » : à la place de la collecte habituelle, reprend les quarts-temps des
 # matchs déjà collectés depuis 2015-16 (un tableau ESPN par jour de matchs, environ 2 400 requêtes, 35 minutes au
 # plus par lancement ; reprenable : relancer tant que le résumé dit « RESTE »). Le reste du passage est inchangé.
+# Paquet 841 (10/12/2026, Lucas : « il peut y avoir des absences de dernière minute ») : le soir des matchs, un passage
+# toutes les 30 minutes de 22 h 05 à 3 h 35 UTC (23 h → 4 h 35 à Paris), en plus des passages habituels. Le % publié
+# est le dernier calculé avant le début du match : il voit ainsi le dernier rapport des blessures paru, au plus
+# 30 minutes avant (hors retard de GitHub). Deux passages qui tombent ensemble attendent leur tour (concurrence).
 on:
   schedule:
     - cron: '37 */3 * * *'
     - cron: '50 22 * * *'
     - cron: '35 23 * * *'
+    - cron: '5 22,23,0,1,2,3 * * *'
+    - cron: '35 0,1,2,3 * * *'
   workflow_dispatch:
     inputs:
       mode:
