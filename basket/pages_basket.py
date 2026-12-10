@@ -137,6 +137,34 @@ def nom_equipe(brut):
     return ' '.join(out)
 
 
+# 849 : le nom usuel d'une équipe, comme Sofascore (« Fenerbahçe », pas « Fenerbahce Tarfin Istanbul ») : c'est ce que les gens tapent.
+# Même table que NOMS_USUELS dans algo/basket.html (un test compare les deux). Motifs sur le nom officiel en capitales, sans accents.
+NOMS_USUELS = (
+    (r'^ANADOLU EFES', 'Anadolu Efes'), (r'OLIMPIA MILAN', 'Olimpia Milan'), (r'^BESIKTAS', 'Besiktas'), (r'^CRVENA ZVEZDA', 'Crvena Zvezda'),
+    (r'^DUBAI', 'Dubai'), (r'^FC BAYERN', 'Bayern Munich'), (r'^FENERBAHCE', 'Fenerbahçe'), (r'^HAPOEL .*TEL AVIV', 'Hapoel Tel Aviv'), (r'BASKONIA', 'Baskonia'),
+    (r'ASVEL', 'ASVEL'), (r'^MACCABI .*TEL AVIV', 'Maccabi Tel Aviv'), (r'^OLYMPIACOS', 'Olympiacos'), (r'^PANATHINAIKOS', 'Panathinaikos'),
+    (r'^PARTIZAN', 'Partizan Belgrade'), (r'^VIRTUS .*BOLOGNA', 'Virtus Bologne'), (r'^FC BARCELONA', 'Barcelone'), (r'^REAL MADRID', 'Real Madrid'),
+    (r'^VALENCIA BASKET', 'Valence'), (r'^ZALGIRIS', 'Žalgiris'), (r'^PARIS BASKETBALL', 'Paris Basketball'), (r'^AS MONACO', 'Monaco'),
+    (r'JL BOURG', 'Bourg-en-Bresse'), (r'^LIETKABELIS', 'Lietkabelis'), (r'^TOFAS', 'Tofas Bursa'), (r'^TURK TELEKOM', 'Türk Telekom'), (r'^U-BT CLUJ', 'Cluj'),
+    (r'^PROMETEY', 'Prometey'), (r'^HAPOEL .*JERUSALEM', 'Hapoel Jérusalem'), (r'^CEDEVITA', 'Cedevita Olimpija'), (r'REYER', 'Venise'),
+    (r'^DOLOMITI ENERGIA', 'Trento'), (r'^ALBA BERLIN', 'Alba Berlin'), (r'^RATIOPHARM ULM', 'Ulm'), (r'^BUDUCNOST', 'Buducnost'), (r'^SLASK', 'Slask Wroclaw'),
+    (r'^ARIS ', 'Aris'), (r'^BAHCESEHIR', 'Bahçeşehir'), (r'BURGOS$', 'Burgos'), (r'^BOSNA ', 'Bosna Sarajevo'), (r'^SKYLINERS', 'Francfort'), (r'^NEPTUNAS', 'Neptunas'),
+    (r'^LE MANS', 'Le Mans'), (r'MANRESA$', 'Manresa'), (r'^NAPOLI', 'Naples'), (r'CHEMNITZ$', 'Chemnitz'), (r'^PAOK', 'PAOK'), (r'^RIGA ZELLI', 'Riga'),
+    (r'^ROSTOCK', 'Rostock'), (r'^SIAULIAI', 'Siauliai'), (r'TENERIFE$', 'Tenerife'), (r'TORTONA$', 'Tortona'), (r'^LONDON LIONS', 'London Lions'),
+    (r'^BALKAN', 'Balkan Botevgrad'), (r'^ROMA BASKETBALL', 'Rome'), (r'^MAXIMA ROMA', 'Rome'))
+_NOMS_USUELS = tuple((re.compile(a), b) for a, b in NOMS_USUELS)
+
+
+def nom_usuel(brut):
+    """« FENERBAHCE TARFIN ISTANBUL » → « Fenerbahçe » ; un club absent de la table garde son nom officiel bien écrit (nom_equipe)."""
+    u = unicodedata.normalize('NFD', str(brut or '').upper())
+    u = ''.join(c for c in u if not unicodedata.combining(c))
+    for x, n in _NOMS_USUELS:
+        if x.search(u):
+            return n
+    return nom_equipe(brut)
+
+
 def nom_joueur(brut):
     """« BACOT JR., ARMANDO » → « Armando Bacot Jr. » ; « COLEMAN -JONES, JARED » → « Jared Coleman-Jones »."""
     s = re.sub(r'\s*-\s*', '-', re.sub(r'\s+', ' ', str(brut or '').strip()))
@@ -291,8 +319,8 @@ def charger(dossier, saison):
                 continue
             m = {'id': id_page(comp, saison, num), 'comp': comp, 'saison': saison, 'num': num, 'date': date,
                  'heure': r.get('time') or '', 'tour': r.get('round') or 'RS', 'groupe': str(r.get('group') or ''),
-                 'dom': r['homecode'], 'ext': r['awaycode'], 'nom_dom': nom_equipe(r.get('hometeam') or r['homecode']),
-                 'nom_ext': nom_equipe(r.get('awayteam') or r['awaycode']), 'pd': pd_, 'pe': pe, 'quarts': None, 'joueurs': {}}
+                 'dom': r['homecode'], 'ext': r['awaycode'], 'nom_dom': nom_usuel(r.get('hometeam') or r['homecode']), 'off_dom': nom_equipe(r.get('hometeam') or r['homecode']),
+                 'nom_ext': nom_usuel(r.get('awayteam') or r['awaycode']), 'off_ext': nom_equipe(r.get('awayteam') or r['awaycode']), 'pd': pd_, 'pe': pe, 'quarts': None, 'joueurs': {}}
             fe = (d.get('feuilles') or {}).get(str(num)) or {}
             for eq in fe.get('Stats') or []:
                 for p in eq.get('PlayersStats') or []:
@@ -334,8 +362,8 @@ def affiche(m):
             return None
         return {'id': id_page(comp, int(saison), int(num)), 'comp': comp, 'saison': int(saison), 'num': int(num), 'date': date,
                 'heure': str(x.get('heure') or ''), 'tour': str(x.get('tour') or 'RS'), 'groupe': '',
-                'dom': str(dom['code']), 'ext': str(ext['code']), 'nom_dom': nom_equipe(dom.get('nom') or dom['code']),
-                'nom_ext': nom_equipe(ext.get('nom') or ext['code']), 'offert': x.get('offert') is True}
+                'dom': str(dom['code']), 'ext': str(ext['code']), 'nom_dom': nom_usuel(dom.get('nom') or dom['code']), 'off_dom': nom_equipe(dom.get('nom') or dom['code']),
+                'nom_ext': nom_usuel(ext.get('nom') or ext['code']), 'off_ext': nom_equipe(ext.get('nom') or ext['code']), 'offert': x.get('offert') is True}
     except (AttributeError, KeyError, TypeError, ValueError):
         return None
 
@@ -373,10 +401,11 @@ def equipes_de(joues, venir):
     """{(comp, code): {nom, slug, v, d, pour, contre, matchs, venir, rang, groupe, cv, cd}} pour la saison."""
     E = {}
     for m in joues:
-        for code, nom, pf, pc in ((m['dom'], m['nom_dom'], m['pd'], m['pe']), (m['ext'], m['nom_ext'], m['pe'], m['pd'])):
-            x = E.setdefault((m['comp'], code), {'comp': m['comp'], 'code': code, 'nom': nom, 'v': 0, 'd': 0, 'pour': 0,
+        for code, nom, off, pf, pc in ((m['dom'], m['nom_dom'], m.get('off_dom') or m['nom_dom'], m['pd'], m['pe']),
+                                       (m['ext'], m['nom_ext'], m.get('off_ext') or m['nom_ext'], m['pe'], m['pd'])):
+            x = E.setdefault((m['comp'], code), {'comp': m['comp'], 'code': code, 'nom': nom, 'officiel': off, 'v': 0, 'd': 0, 'pour': 0,
                                                 'contre': 0, 'matchs': [], 'venir': [], 'rang': None})
-            x['nom'] = nom                                       # le nom le plus récent (les parrains changent)
+            x['nom'], x['officiel'] = nom, off                   # le nom le plus récent (les parrains changent) ; 849 : nom usuel + nom officiel
             x['v' if pf > pc else 'd'] += 1
             x['pour'] += pf
             x['contre'] += pc
@@ -389,7 +418,7 @@ def equipes_de(joues, venir):
                 x['venir'].append(m)
     vus = {}
     for k, x in sorted(E.items()):
-        s = COMPS[x['comp']][1] + '-' + (slug(x['nom'], 70) or x['code'].lower())
+        s = COMPS[x['comp']][1] + '-' + (slug(x.get('officiel') or x['nom'], 70) or x['code'].lower())   # 849 : adresse inchangée (nom officiel)
         if s in vus:
             s += '-' + x['code'].lower()
         vus[s] = k
@@ -804,9 +833,11 @@ def page_equipe(x, E, J, L='fr'):
         effectif = (f'<div class="panel"><h2>Main players</h2><p><small>Real averages per match this season.</small></p><table><tr><th>Player</th><th>Matches</th>'
                     f'<th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>PIR</th></tr>{lignes}</table></div>')
     hub = f"{B}/{COMPS[x['comp']][1]}"
+    o = x.get('officiel') or x['nom']
+    off = '' if o == x['nom'] else f" · {tx(L, 'nom officiel', 'official name')} : {e(o)}".replace(' : ', ': ' if L != 'fr' else ' : ')
     if L == 'fr':
         corps = f"""<h1>{e(x['nom'])} : pronostics et résultats {comp} {sa}</h1>
-<p class="sub">{e(comp)} · saison {sa}</p>
+<p class="sub">{e(comp)} · saison {sa}{off}</p>
 <div class="panel"><h2>Bilan de la saison</h2>{kpi}{f'<p>Classement : {cl}</p>' if cl else ''}</div>
 {venir}{effectif}<div class="panel"><h2>Matchs de la saison</h2><ul class="l">{res}</ul></div>
 <p><a href="{hub}">Pronostics {comp}</a> · <a href="{B}/equipes">Toutes les équipes</a></p>"""
@@ -816,7 +847,7 @@ def page_equipe(x, E, J, L='fr'):
                 + f", {nb(x['pour'] / n)} points marqués par match. Prochains matchs, résultats et joueurs.")
     else:
         corps = f"""<h1>{e(x['nom'])}: {comp} {sa} predictions and results</h1>
-<p class="sub">{e(comp)} · {sa} season</p>
+<p class="sub">{e(comp)} · {sa} season{off}</p>
 <div class="panel"><h2>Season record</h2>{kpi}{f'<p>Standings: {cl}</p>' if cl else ''}</div>
 {venir}{effectif}<div class="panel"><h2>Season matches</h2><ul class="l">{res}</ul></div>
 <p><a href="{hub}">{comp} predictions</a> · <a href="{B}/equipes">All teams</a></p>"""
@@ -825,6 +856,7 @@ def page_equipe(x, E, J, L='fr'):
                 + (f", {rang_txt(x['rang'], L)} ({groupe_de(x, L)})" if x.get('rang') else '')
                 + f", {N(x['pour'] / n)} points scored per match. Upcoming matches, results and players.")
     ld = [{'@context': 'https://schema.org', '@type': 'SportsTeam', 'name': x['nom'], 'sport': 'Basketball',
+           **({'alternateName': o} if o != x['nom'] else {}),
            'url': f"{SITE}{B}/equipe/{x['slug']}", 'memberOf': {'@type': 'SportsOrganization', 'name': comp},
            'athlete': [{'@type': 'Person', 'name': j['nom'], 'url': f"{SITE}{B}/joueur/{j['slug']}"} for j, _ in eff]}]
     return page(titre, desc, f"{BASE}/equipe/{x['slug']}", corps, ld, og='website', L=L,

@@ -333,7 +333,7 @@ let EN = false;
 const tx = (fr, en) => EN ? en : fr;
 const ordEn = n => n + (['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 const esc = s => String(s == null ? '' : s);
-const titre = s => String(s || '');
+const titre = s => String(s || ''), nq = titre;
 const COMP = {{ E: 'EuroLeague', U: 'EuroCup', N: 'NBA' }};
 let D = {{ reperes: {{ N: {{ terrain_pts: 2.1, direct: {{ historique: {{ '1': {json.dumps(hist)}, '2': {json.dumps(hist)}, '3': {json.dumps(hist)} }} }} }},
                        E: {{ direct: {{ k_score: 0, historique: {{ '1': {json.dumps(hist)} }} }} }} }} }};

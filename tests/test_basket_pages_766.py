@@ -162,7 +162,7 @@ def test_match_a_venir_sans_aucun_calcul(tmp_path):
 
 def test_affiche_ne_garde_que_l_affiche():
     a = P.affiche(LIBRE['matchs'][0])
-    assert set(a) == {'id', 'comp', 'saison', 'num', 'date', 'heure', 'tour', 'groupe', 'dom', 'ext', 'nom_dom', 'nom_ext', 'offert'}
+    assert set(a) == {'id', 'comp', 'saison', 'num', 'date', 'heure', 'tour', 'groupe', 'dom', 'ext', 'nom_dom', 'nom_ext', 'off_dom', 'off_ext', 'offert'}   # 849 : + nom officiel
     assert not {'p_dom', 'score_dom', 'score_ext', 'joueurs'} & set(P.CHAMPS_VENIR)
     assert P.affiche({'id': 'E2026_5'}) is None and P.affiche(None) is None
     # le script ne lit nulle part le % ou le score attendu de la version libre
@@ -179,7 +179,7 @@ def test_match_joue_resultat_et_pourcent_publie(tmp_path):
     assert 'Real Madrid gagnant à 62 %' in p and "l'algo s'est trompé" in p
     assert 'Nando De Colo' in p and '/basket/joueur/nando-de-colo' in p and '<th>QT1</th>' in p
     avant = G['basket/match/e2026-2.html']                         # avant le lancement : le résultat, pas de %
-    assert 'Paris Basketball bat LDLC ASVEL Villeurbanne 85-84' in html.unescape(avant)
+    assert 'Paris Basketball bat ASVEL 85-84' in html.unescape(avant)
     assert not re.search(r'\d\s*%', re.sub(r'<style>.*?</style>', '', avant, flags=re.S)) and 'gagnant à' not in avant
     juste = html.unescape(P.page_match(P.charger(brut(tmp_path / 'b'), 2026)[0], {}, {}, 71.4))
     assert 'Real Madrid gagnant à 71 %' in juste and "l'algo a vu juste" in juste

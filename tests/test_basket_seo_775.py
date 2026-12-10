@@ -116,7 +116,7 @@ def test_titres_et_h1(tmp_path):
         p = html.unescape(G[c])
         return re.search(r'<title>([^<]+)</title>', p).group(1), re.search(r'<h1>(.*?)</h1>', p).group(1)
     t, h = t_h1('basket/match/e2026-5.html')                       # à venir
-    assert t == h == 'Real Madrid – LDLC ASVEL Villeurbanne : pronostic EuroLeague du 11 décembre 2026'
+    assert t == h == 'Real Madrid – ASVEL : pronostic EuroLeague du 11 décembre 2026'
     t, h = t_h1('basket/match/e2026-4.html')                       # joué, % publié avant le match
     assert t == "Paris Basketball – Real Madrid (99-90) : résultat et pronostic de l'algo · EuroLeague"
     assert h == "Paris Basketball – Real Madrid : résultat et pronostic de l'algo"
@@ -153,7 +153,7 @@ def test_fil_d_ariane(tmp_path):
         for x in el[2:-1]:                                        # les étapes du milieu existent
             assert x['item'][len(SITE) + 1:] + '.html' in G, (c, x['item'])
     el = [x for x in lds(G['basket/match/e2026-5.html']) if x['@type'] == 'BreadcrumbList'][0]['itemListElement']
-    assert [x['name'] for x in el] == ['Game Set Algo', 'Basket', 'EuroLeague', 'Real Madrid – LDLC ASVEL Villeurbanne']
+    assert [x['name'] for x in el] == ['Game Set Algo', 'Basket', 'EuroLeague', 'Real Madrid – ASVEL']
     el = [x for x in lds(G['basket/joueur/nando-de-colo.html']) if x['@type'] == 'BreadcrumbList'][0]['itemListElement']
     assert el[2]['item'].startswith(SITE + '/basket/equipe/euroleague-')
 
@@ -178,7 +178,7 @@ def test_liens_internes(tmp_path):
     # un joueur : son équipe et le prochain match de son équipe
     lj = liens('basket/joueur/wade-baldwin-iv.html')               # son dernier match : avec le Real Madrid
     assert '/basket/equipe/euroleague-real-madrid' in lj and '/basket/match/e2026-5' in lj
-    assert 'Prochain match : <a href="/basket/match/e2026-5">Real Madrid – LDLC ASVEL Villeurbanne</a>' in html.unescape(G['basket/joueur/wade-baldwin-iv.html'])
+    assert 'Prochain match : <a href="/basket/match/e2026-5">Real Madrid – ASVEL</a>' in html.unescape(G['basket/joueur/wade-baldwin-iv.html'])
     assert 'Prochain match' not in G['basket/joueur/nando-de-colo.html']      # Paris n'a pas de match à venir dans le jeu d'essai
     h = liens('basket/euroleague.html')                           # la compétition : ses matchs à venir, ses équipes, ses résultats
     assert {'/basket/match/e2026-5', '/basket/match/e2026-4', '/basket/equipe/euroleague-real-madrid', '/basket/eurocup'} <= h
