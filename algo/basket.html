@@ -22,6 +22,12 @@
 <!-- 07/12/2026 (paquet 752), refonte 08/12/2026 (paquet 757, Lucas : « choix clair ou sombre, icônes en bas de page comme
      sur le site de l'algo, recherche des matchs à venir, en direct et terminés, esthétique et simplicité pour retrouver
      les stats »). LANCÉ le 08/12/2026 (paquet 761) : accès Plus, deux matchs offerts par jour, les autres verrouillés. -->
+<script>/* 848 (Lucas : « mesurer les inscriptions ») : d'où vient le visiteur, retenu une fois (premier passage) et envoyé avec l'inscription */
+(function(){try{if(localStorage.getItem('gsa_origine'))return;var c=function(x){return String(x||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,24);};
+var q=new URLSearchParams(location.search),s=c(q.get('source')||q.get('utm_source')),seg=function(p){var a=String(p||'').split('/').filter(Boolean);if(a[0]==='en')a.shift();return c(a[0]||'accueil')||'accueil';},l=seg(location.pathname);
+if(!s){var r=document.referrer||'';if(!r)s='direct';else{var h=new URL(r),H=h.hostname.replace(/^www\./,'');if(H===location.hostname.replace(/^www\./,'')){s='pages';l=seg(h.pathname);}
+else s=/google\./.test(H)?'google':/bing\./.test(H)?'bing':/(^|\.)t\.co$|twitter\.|(^|\.)x\.com$/.test(H)?'x':/youtube|youtu\.be/.test(H)?'youtube':/instagram/.test(H)?'instagram':/facebook|fb\./.test(H)?'facebook':/telegram|(^|\.)t\.me$/.test(H)?'telegram':c(H.split('.').slice(-2,-1)[0])||'autre';}}
+localStorage.setItem('gsa_origine',s+':'+l);}catch(e){}})();</script>
 <script>(function(){try{var v=localStorage.getItem("te_theme")||"light";var d=v==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v;document.documentElement.setAttribute("data-theme",d==="light"?"light":"dark");}catch(e){}})();</script>
 <script>/* 764 : langue, même règle que la page tennis (?lang=, puis te_lang, puis la langue de l'appareil ; robots : français) */
 (function(){document.documentElement.className+=' js';var l='fr';try{var q=new URLSearchParams(location.search);l=q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').toLowerCase().indexOf('fr')===0?'fr':'en'));}catch(e){}
@@ -100,6 +106,7 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .offert{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--ball);color:#fff;margin-left:6px}
 .bandeau-compte{display:block;margin:8px 0;padding:10px 14px;border-radius:14px;border:2px solid var(--ok);color:var(--ink);text-decoration:none;font-size:.92rem;background:var(--panel)}
 .aide-eval{margin:4px 0 8px;font-size:.88rem;color:var(--dim)}.aide-eval summary{cursor:pointer;color:var(--ink);font-weight:700}.aide-eval p{margin:6px 0 0}
+.t tr.q1 td:first-child{box-shadow:inset 4px 0 0 var(--ok)}.t tr.q2 td:first-child{box-shadow:inset 4px 0 0 #E0A526}.t tr.qfin td{border-bottom:2px dashed var(--line2)}.qp{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 2px;vertical-align:-1px}.qp.q1{background:var(--ok)}.qp.q2{background:#E0A526}
 .verrou-c{text-align:center}.compte-g{border:2px solid var(--ok)}.btn-compte{background:var(--ok)}.compte-p{color:var(--ok);font-weight:700}.verrou-c .cad{font-size:2rem}.btn-plus{display:inline-block;margin-top:10px;padding:10px 18px;border-radius:999px;background:var(--ball);color:#fff;font-weight:700;text-decoration:none}
 .pied-jeu{color:var(--dim);font-size:.72rem;text-align:center;margin:26px 6px 0;line-height:1.45}
 .retour{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--dim);font-weight:600;padding:4px 0;cursor:pointer}
@@ -812,10 +819,25 @@ function vueClub() {
   return `<button type="button" class="retour" data-retour="${E.depuisClub || 'classement'}">${tx('‹ Retour', '‹ Back')}</button>${tete.replace('<div class="grille"', sr + '<div class="grille"')}${prochain}${der}${qm}${qt}${mom}${algoEtClub(comp, code)}${joueurs}
     <p class="leg">${tx('Saison en cours, données officielles. Le statut du club vient de son bilan des saisons passées : il décrit, il ne change pas le % de l’algo.', 'Current season, official data. The club status comes from its record in past seasons: it describes, it doesn’t change the algo’s %.')}</p>`;
 }
+// 848 (10/12/2026, Lucas : « pour le format de qualification de l'EuroCup, fais la réalité ») : les places qualificatives
+// de chaque compétition, saison 2026-27 — EuroLeague (20 clubs) : 1–6 playoffs, 7–10 play-in ; EuroCup (4 groupes de 8) :
+// les 4 premiers de chaque groupe en huitièmes de finale (séries au meilleur des 3 matchs) ; NBA (conférences de 15) :
+// 1–6 playoffs, 7–10 play-in. Un format inconnu (autre taille de groupe) : rien n'est dessiné.
+function lignesQualif(comp, n) {
+  if (comp === 'E' && n >= 16) return [[6, tx('playoffs', 'playoffs')], [10, tx('play-in', 'play-in')]];
+  if (comp === 'U' && n === 8) return [[4, tx('huitièmes de finale (au meilleur des 3 matchs)', 'Round of 16 (best of three)')]];
+  if (comp === 'N' && n === 15) return [[6, tx('playoffs', 'playoffs')], [10, tx('play-in', 'play-in')]];
+  return [];
+}
+function legQualif(comp, n) {
+  const Q = lignesQualif(comp, n);
+  if (!Q.length) return '';
+  return `<p class="leg">${Q.map(([r, l], k) => `<span class="qp ${k === 0 ? 'q1' : 'q2'}"></span>${k === 0 ? 1 : Q[k - 1][0] + 1}–${r} : ${l}`).join(' · ')}</p>`;
+}
 function vueClassement() {
   const C = D.classements || {}, noms = (comp, c) => titre(((D.equipes || {})[comp + ':' + c] || {}).nom || c);
   const bloc = comp => (C[comp] || []).map(g => `<div class="carte"><b>${COMP[comp]}${g.groupe && g.groupe !== 'Regular Season' ? (comp === 'N' ? tx(' · conférence ', ' · ') + esc(comp === 'N' && EN ? ({Est: 'Eastern Conference', Ouest: 'Western Conference'})[g.groupe] || g.groupe : g.groupe) : tx(' · groupe ', ' · group ') + esc(g.groupe)) : ''}</b>
-    <table class="t"><tr><th>#</th><th style="text-align:left">${tx('Équipe', 'Team')}</th><th>${tx('V', 'W')}</th><th>${tx('D', 'L')}</th><th>${tx('Écart', 'Diff')}</th></tr>${g.lignes.map((l, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${btnClub(comp, l[0], esc(noms(comp, l[0])))}</td><td>${l[1]}</td><td>${l[2]}</td><td>${l[3] > 0 ? '+' : ''}${l[3]}</td></tr>`).join('')}</table></div>`).join('');
+    <table class="t"><tr><th>#</th><th style="text-align:left">${tx('Équipe', 'Team')}</th><th>${tx('V', 'W')}</th><th>${tx('D', 'L')}</th><th>${tx('Écart', 'Diff')}</th></tr>${g.lignes.map((l, i) => { const Q = lignesQualif(comp, g.lignes.length), z = Q.findIndex(([r]) => i < r); return `<tr class="${z === 0 ? 'q1' : z === 1 ? 'q2' : ''}${Q.some(([r]) => i + 1 === r) ? ' qfin' : ''}"><td>${i + 1}</td><td style="text-align:left">${btnClub(comp, l[0], esc(noms(comp, l[0])))}</td><td>${l[1]}</td><td>${l[2]}</td><td>${l[3] > 0 ? '+' : ''}${l[3]}</td></tr>`; }).join('')}</table>${legQualif(comp, g.lignes.length)}</div>`).join('');
   // 813 (Lucas : « une entête pour trouver plus facilement les choses ») : onglets fixés en haut, une compétition à la fois, et le bilan
   const ongl = [['E', 'EuroLeague'], ['U', 'EuroCup'], ...((C.N || []).length ? [['N', 'NBA']] : []), ['bilan', tx('📊 Bilan', '📊 Record')]];
   if (!ongl.some(([c]) => c === E.cl)) E.cl = E.comp && (C[E.comp] || []).length ? E.comp : 'E';
@@ -1091,7 +1113,7 @@ const pxPc = p => Math.round(p) + ' %';
 // le nom court d'une équipe pour un post (sans le sponsor) ; sinon le nom du site, sigles en capitales (FC, BC…)
 const PX_NOMS = [[/^ANADOLU EFES/, 'Anadolu Efes'], [/OLIMPIA MILAN/, 'Olimpia Milan'], [/^BESIKTAS/, 'Besiktas'], [/^CRVENA ZVEZDA/, 'Crvena Zvezda'],
   [/^DUBAI/, 'Dubai'], [/^FC BAYERN/, 'Bayern Munich'], [/^FENERBAHCE/, 'Fenerbahçe'], [/^HAPOEL .*TEL AVIV/, 'Hapoel Tel Aviv'], [/BASKONIA/, 'Baskonia'],
-  [/ASVEL/, 'ASVEL'], [/^MACCABI .*TEL AVIV/, 'Maccabi Tel Aviv'], [/^OLYMPIACOS/, 'Olympiacos'], [/^PANATHINAIKOS/, 'Panathinaikos'], [/^PARTIZAN/, 'Partizan'],
+  [/ASVEL/, 'ASVEL'], [/^MACCABI .*TEL AVIV/, 'Maccabi Tel Aviv'], [/^OLYMPIACOS/, 'Olympiacos'], [/^PANATHINAIKOS/, 'Panathinaikos'], [/^PARTIZAN/, 'Partizan Belgrade'],
   [/^VIRTUS BOLOGNA/, 'Virtus Bologne'], [/^FC BARCELONA/, 'FC Barcelone'],
   [/JL BOURG/, 'Bourg-en-Bresse'], [/^LIETKABELIS/, 'Lietkabelis'], [/^TOFAS/, 'Tofas Bursa'], [/^TURK TELEKOM/, 'Türk Telekom'], [/^U-BT CLUJ/, 'Cluj'],
   [/^PROMETEY/, 'Prometey'], [/^HAPOEL .*JERUSALEM/, 'Hapoel Jérusalem'], [/^CEDEVITA/, 'Cedevita Olimpija'], [/^UMANA REYER/, 'Venise'], [/^REYER/, 'Venise'],

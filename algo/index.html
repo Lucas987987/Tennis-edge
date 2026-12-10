@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0E0A24">
+<script>/* 848 (Lucas : « mesurer les inscriptions ») : d'où vient le visiteur, retenu une fois (premier passage) et envoyé avec l'inscription */
+(function(){try{if(localStorage.getItem('gsa_origine'))return;var c=function(x){return String(x||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,24);};
+var q=new URLSearchParams(location.search),s=c(q.get('source')||q.get('utm_source')),seg=function(p){var a=String(p||'').split('/').filter(Boolean);if(a[0]==='en')a.shift();return c(a[0]||'accueil')||'accueil';},l=seg(location.pathname);
+if(!s){var r=document.referrer||'';if(!r)s='direct';else{var h=new URL(r),H=h.hostname.replace(/^www\./,'');if(H===location.hostname.replace(/^www\./,'')){s='pages';l=seg(h.pathname);}
+else s=/google\./.test(H)?'google':/bing\./.test(H)?'bing':/(^|\.)t\.co$|twitter\.|(^|\.)x\.com$/.test(H)?'x':/youtube|youtu\.be/.test(H)?'youtube':/instagram/.test(H)?'instagram':/facebook|fb\./.test(H)?'facebook':/telegram|(^|\.)t\.me$/.test(H)?'telegram':c(H.split('.').slice(-2,-1)[0])||'autre';}}
+localStorage.setItem('gsa_origine',s+':'+l);}catch(e){}})();</script>
 <script>/* 29/11/2026 (paquet 573, Lucas : « vitesse de l'accueil ») — les données des matchs sont demandées dès le début de la page, en même temps que le script et la feuille de style (avant : seulement après leur exécution) */(function(){try{var q=new URLSearchParams(location.search);if(q.get("video")||q.get("carte")||q.get("bilan")||q.get("semaine")||q.get("projections")||!window.fetch)return;var v=Math.floor(Date.now()/60000);window.__SITE0={v:v,p:fetch("site.json?v="+v).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})};window.__SITE0.p.catch(function(){});}catch(e){}})();</script>
 <script>/* 07/11/2026 (paquet 217) — thème clair / sombre, appliqué avant l'affichage */(function(){try{var q=new URLSearchParams(location.search);if(q.get("video")||q.get("carte")||q.get("bilan")||q.get("semaine"))return;var v=localStorage.getItem("te_theme")||"light";var d=v==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v;document.documentElement.setAttribute("data-theme",d==="light"?"light":"dark");}catch(e){}})();</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230E0A24'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23D4FF3A'/%3E%3Cpath d='M17 20c12 4 12 20 0 24M47 20c-12 4-12 20 0 24' fill='none' stroke='%230E0A24' stroke-width='3'/%3E%3C/svg%3E">
@@ -11643,7 +11649,8 @@ const LOGO_G = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAYAAACOEf
 function boutonGoogle(){
   if (!GOOGLE) return '';
   let p = ''; try { const x = JSON.parse(localStorage.getItem(CLE_PARRAIN) || 'null'); if (x && CODE_PARRAIN.test(x.c)) p = x.c; } catch(e){ /* rien */ }
-  const u = '/compte/google?lang=' + L + (p ? '&parrain=' + p : '');
+  let o = ''; try { o = localStorage.getItem('gsa_origine') || ''; } catch(e){ /* rien */ }   // 848
+  const u = '/compte/google?lang=' + L + (p ? '&parrain=' + p : '') + (o ? '&origine=' + encodeURIComponent(o) : '');
   return `<a class="btn btn-google" href="${u}" data-google="1"><img src="${LOGO_G}" alt="" width="20" height="20"><span>${esc(t('gg_btn'))}</span></a>
     <p style="text-align:center;margin:6px 0 2px;color:var(--dim);font-size:.9rem">${esc(t('gg_ou'))}</p>`;
 }
@@ -11677,7 +11684,7 @@ function envoyerCompte(form){
       COMPTE = o.compte || COMPTE; ouvrirCompte('moi', t('cp_mdp_ok'), true);
     });
   }
-  const corps = v === 'reinit' ? { jeton: form.dataset.jeton, mdp } : v === 'oubli' ? { email: e, turnstile: jetonTurnstile() } : { email: e, mdp, turnstile: jetonTurnstile(), ...(v === 'inscription' && parrainRetenu() ? { parrain: parrainRetenu() } : {}) };
+  const corps = v === 'reinit' ? { jeton: form.dataset.jeton, mdp } : v === 'oubli' ? { email: e, turnstile: jetonTurnstile() } : { email: e, mdp, turnstile: jetonTurnstile(), ...(v === 'inscription' && parrainRetenu() ? { parrain: parrainRetenu() } : {}), ...(v === 'inscription' ? { origine: (() => { try { return localStorage.getItem('gsa_origine') || ''; } catch(x) { return ''; } })() } : {}) };   // 848
   apiCompte(v, corps).then(o => {
     if (bouton) bouton.disabled = false;
     if (v === 'inscription') return o.ok ? ouvrirCompte('message', t(o.envoye === false ? 'cp_ins_sans_mail' : 'cp_ins_ok'), o.envoye !== false) : ouvrirCompte('inscription', erreurCompte(o.erreur));

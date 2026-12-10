@@ -272,6 +272,8 @@ def lignes_qualif(comp, saison, n):
     """Comme etude_enjeu.lignes_de (749) : les lignes de qualification d'un groupe de n équipes."""
     if comp == 'E' and n >= 16:
         return [6, 10] if saison >= 2022 else [8]
+    if comp == 'U' and n == 8 and saison >= 2026:     # 848 : 4 groupes de 8, les 4 premiers en huitièmes de finale
+        return [4]
     if comp == 'U' and n == 10:
         return [2, 6] if saison >= 2023 else [8]
     return [max(1, n // 2)]
@@ -299,7 +301,7 @@ def enjeux_venir(matchs, par_g, saison):
                 continue
             T = par_g[g]
             n = len(T)
-            if not ((b['comp'] == 'E' and n >= 16) or (b['comp'] == 'U' and n == 10)):
+            if not ((b['comp'] == 'E' and n >= 16) or (b['comp'] == 'U' and (n == 10 or (n == 8 and saison >= 2026)))):   # 848
                 out.append('course')                       # format de qualification non connu à coup sûr : rien
                 continue
             tot = 2 * (n - 1)

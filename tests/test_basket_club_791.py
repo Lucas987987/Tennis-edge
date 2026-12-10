@@ -26,11 +26,14 @@ def test_enjeux_venir():
     M2 = [{'statut': 'a_venir', 'comp': 'E', 'tour': 'RS', 'dom': {'code': 'T0'}, 'ext': {'code': 'T1'}}]
     PV.enjeux_venir(M2, par2, 2026)
     assert 'enjeu' not in M2[0]
-    # format inconnu (EuroCup en groupes de 8) : rien
+    # 848 : l'EuroCup 2026-27 en 4 groupes de 8 (les 4 premiers en huitièmes) — format connu désormais
     par3 = {('U2026', 'RS', 'A'): {f'U{i}': [13 - i, i + 1, 0] for i in range(8)}}
     M3 = [{'statut': 'a_venir', 'comp': 'U', 'tour': 'RS', 'dom': {'code': 'U0'}, 'ext': {'code': 'U7'}}]
     PV.enjeux_venir(M3, par3, 2026)
-    assert 'enjeu' not in M3[0]
+    assert M3[0]['enjeu'] == ['qualifie', 'elimine']
+    M4 = [{'statut': 'a_venir', 'comp': 'U', 'tour': 'RS', 'dom': {'code': 'U0'}, 'ext': {'code': 'U7'}}]
+    PV.enjeux_venir(M4, par3, 2025)                            # une autre saison en groupes de 8 : format inconnu, rien
+    assert 'enjeu' not in M4[0]
 
 
 def test_reperes_enjeu_et_equipes():
