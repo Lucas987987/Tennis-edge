@@ -1,0 +1,100 @@
+name: Basket - vidéo du match rejoué (paquet 850)
+
+# 10/12/2026 — paquet 850 (Lucas : « des animations pour annoncer les matchs […] que l'on partagerait aussi sur les
+# autres réseaux »). L'équivalent basket de la vidéo 3D du tennis : « L'ALGO REJOUE LE MATCH », vidéo verticale
+# 1080×1920 (~32 s, son de salle) pour Shorts, Reels, TikTok et X. Voir basket/video_basket.py (la règle du match type).
+# 851 : aussi la CARTE JOUEUR animée (entrée « joueur ») ; les deux se lancent depuis le site, bouton 🎬 (administrateur),
+# par le worker (POST /video/basket).
+# Lancement à la main : un match précis (E2026_150, N2026_401937107…) ou, vide, le premier match offert du jour
+# (EuroLeague d'abord, puis EuroCup, puis NBA). Lit site/algo/basket.json et site/algo/nba.json au coffre R2 (passage
+# du matin). La vidéo arrive sur le Telegram PRIVÉ et nulle part ailleurs : pas d'artefact (le dépôt est public),
+# rien de commité, rien de publié tout seul.
+on:
+  workflow_dispatch:
+    inputs:
+      match:
+        description: "Match (E2026_150, N2026_…) ; vide = le premier match offert du jour"
+        required: false
+        default: ''
+      joueur:
+        description: "Paquet 851 : la carte joueur (E:P003469, N:3157465…) ; rempli, le match est ignoré"
+        required: false
+        default: ''
+      langue:
+        description: "Langue de la vidéo"
+        type: choice
+        options: ['fr', 'en', 'les deux']
+        default: 'fr'
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+# 851 : une file par vidéo demandée (plusieurs boutons 🎬 à la suite ne s'annulent pas entre eux)
+concurrency:
+  group: basket-video-${{ inputs.match }}${{ inputs.joueur }}-${{ inputs.langue }}
+  cancel-in-progress: false
+
+jobs:
+  video:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /basket/video_basket.py
+            /basket/video_scene.html
+            /basket/pages_basket.py
+            /algo/basket.html
+            /algo/polices/
+            /scripts/r2_io.py
+            /scripts/installer_video.sh
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Navigateur et ffmpeg
+        run: |
+          bash scripts/installer_video.sh
+          pip install --quiet numpy
+
+      - name: Vidéo
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          MATCH: ${{ inputs.match }}
+          JOUEUR: ${{ inputs.joueur }}
+          LANGUE: ${{ inputs.langue }}
+        run: |
+          langues="$LANGUE"; [ -z "$langues" ] && langues="fr"; [ "$langues" = "les deux" ] && langues="fr en"
+          for l in $langues; do
+            python basket/video_basket.py --coffre --match "$MATCH" --joueur "$JOUEUR" --lang "$l" --sortie videos
+          done
+          ls -la videos || true
+
+      - name: Envoyer sur le Telegram privé
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::error::Telegram non configuré : vidéo non envoyée.'; exit 1; fi
+          shopt -s nullglob
+          f=(videos/basket_*.mp4)
+          if [ ${#f[@]} -eq 0 ]; then echo "Pas de vidéo (aucun match à annoncer)."; exit 0; fi
+          for v in "${f[@]}"; do
+            n=$(basename "$v" .mp4)
+            quoi="🏀 L'algo rejoue le match"; case "$n" in basket_joueur_*) quoi="🃏 Carte joueur";; esac
+            curl --fail-with-body -sS -o /dev/null -w "Telegram ${n} : HTTP %{http_code}\n" \
+              -F chat_id="${TELEGRAM_CHAT_ID}" -F supports_streaming=true \
+              -F caption="${quoi} (${n#basket_}) — vidéo verticale pour X, Shorts, Reels, TikTok" \
+              -F video=@"$v" \
+              "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendVideo"
+          done
