@@ -84,8 +84,8 @@ T = {
         cta='Voir les matchs du jour', retour_matchs='← Tous les matchs analysés', retour_joueurs='← Tous les joueurs',
         retour_tournois='← Tous les tournois', retour_bilans='← Tous les bilans',
         meme_tournoi='Autres matchs du tournoi', face_a_face='Leurs autres matchs analysés', semaine_de='Bilan de la semaine',
-        titre_match='Pronostic {h} – {a} : résultat, % annoncé et statistiques | {t} {y}',   # 632 : « pronostic » gardé après le match (Search Console)
-        desc_match='{h} – {a} ({t}, {d}) : Game Set Algo donnait {f} gagnant à {p} avant le match. Résultat : {w} gagne{s}. '
+        titre_match='Pronostic {h} – {a} : résultat, % annoncé, cote juste et statistiques | {t} {y}',   # 845 : « cote juste »   # 632 : « pronostic » gardé après le match (Search Console)
+        desc_match='{h} – {a} ({t}, {d}) : Game Set Algo donnait {f} gagnant à {p} avant le match (cote juste {c}). Résultat : {w} gagne{s}. '
                    'Statistiques réelles contre prévues.',
         analyses='{n} match{s} analysé{s} par Game Set Algo', vd='{v} victoire{sv} – {d} défaite{sd}', sur='sur les matchs analysés.',
         par_surface='Par surface', forme='Forme récente (du plus récent au plus ancien)', ses_matchs='Ses matchs analysés',
@@ -146,8 +146,8 @@ T = {
         cta="See today's matches", retour_matchs='← All analysed matches', retour_joueurs='← All players',
         retour_tournois='← All tournaments', retour_bilans='← All weekly records',
         meme_tournoi='Other matches in this tournament', face_a_face='Their other analysed matches', semaine_de='Weekly record',
-        titre_match='{h} vs {a} prediction and result: win probability and stats | {t} {y}',   # 632 : « prediction » gardé (Search Console)
-        desc_match='{h} vs {a} ({t}, {d}): Game Set Algo gave {f} a {p} chance to win before the match. Result: {w} wins{s}. '
+        titre_match='{h} vs {a} prediction and result: win probability, fair odds and stats | {t} {y}',   # 845 : « fair odds »   # 632 : « prediction » gardé (Search Console)
+        desc_match='{h} vs {a} ({t}, {d}): Game Set Algo gave {f} a {p} chance to win before the match (fair odds {c}). Result: {w} wins{s}. '
                    'Actual vs expected stats.',
         analyses='{n} match{s} analysed by Game Set Algo', vd='{v} win{sv} – {d} loss{sd}', sur='in analysed matches.',
         par_surface='By surface', forme='Recent form (most recent first)', ses_matchs='Analysed matches',
@@ -189,8 +189,8 @@ T = {
 # ni le scénario, ni la fiabilité du match (le % est gratuit avec un compte : paquets 695 et 697) — l'affiche, la forme et la performance publiques des
 # joueurs, et le face-à-face déjà publié. Après le match, la même adresse devient la page du match terminé.
 T['fr']['venir'] = dict(
-    titre='Pronostic {h} – {a} : % de victoire et scénario du match | {t} {y}',
-    desc="{h} – {a} ({t}, {d}) : l'algorithme Game Set Algo simule le match 20 000 fois — % de victoire, score set par set, "
+    titre='Pronostic {h} – {a} : % de victoire, cote juste et scénario | {t} {y}',   # 845
+    desc="{h} – {a} ({t}, {d}) : l'algorithme Game Set Algo simule le match 20 000 fois — % de victoire, cote juste, score set par set, "
          "jeux, aces, breaks et durée. Forme et statistiques des deux joueurs.",
     h1='Pronostic {h} – {a}', calcule="Ce que l'algorithme a calculé pour ce match",
     calcule_p="Le match a été simulé 20 000 fois, point par point. Le résultat est publié avant le début, puis jugé après, "
@@ -209,8 +209,8 @@ T['fr']['venir'] = dict(
     voir_joueur='Toute sa performance →', a_venir='Matchs à venir', prochain='Prochain match',
     face='Leurs matchs déjà analysés', vs='{h} – {a}', le_='le {d} à {hh}')
 T['en']['venir'] = dict(
-    titre='{h} vs {a} prediction: win % and match scenario | {t} {y}',
-    desc="{h} vs {a} ({t}, {d}): the Game Set Algo algorithm simulates the match 20,000 times — win %, set-by-set score, "
+    titre='{h} vs {a} prediction & fair odds: win % and match scenario | {t} {y}',   # 845
+    desc="{h} vs {a} ({t}, {d}): the Game Set Algo algorithm simulates the match 20,000 times — win %, fair odds, set-by-set score, "
          "games, aces, breaks and duration. Form and stats for both players.",
     h1='{h} vs {a} prediction', calcule='What the algorithm computed for this match',
     calcule_p='The match was simulated 20,000 times, point by point. The result is published before the start, then '
@@ -365,6 +365,15 @@ def r100(x):
     """06/12/2026 (paquet 720) : % entier, demis arrondis au pair après avoir effacé le bruit des flottants — les deux
     % d'un match font toujours 100 (49,5 → 50 et 50,5 → 50)."""
     return int(round(round(100 * x, 6)))
+
+
+def cote_juste(x, L='fr'):
+    """845 (10/12/2026, Lucas : « on devrait parler des cotes ») : la cote juste de l'algo, 1 / probabilité, arrondie
+    comme dans l'appli (2 décimales). Aucune donnée de bookmaker : c'est le % de l'algo écrit autrement."""
+    if not x or x <= 0.001:
+        return '—'
+    v = f"{round(100 / (100 * x), 2):.2f}"
+    return v.replace('.', ',') if L == 'fr' else v
 
 
 def pc(x, L='fr'):
@@ -896,12 +905,13 @@ def page_match(m, S, L):
     corps = f"""<h1>{e(h)} – {e(a)}</h1><p class="sub">{lieu_html} · {e(surf)} · {e(date)}</p>
 <div class="panel"><h2 style="margin-top:0">{e(t['avant'])}</h2><p>{e(t['simule'])}
 <b class="a">{S.lien_j(h, L)} {pc(p, L)}</b> – <b class="b2">{pc(1 - p, L)} {S.lien_j(a, L)}</b>.</p>
+<p><small>{'Cote juste (1 / probabilité) : ' if L == 'fr' else 'Fair odds (1 / probability): '}{cote_juste(p, L)} – {cote_juste(1 - p, L)}</small></p>
 <h2>{e(t['resultat'])}</h2><p><b>{S.lien_j(w, L)}</b> {e(t['gagne'])}{(' ' + e(r['score'])) if r.get('score') else ''}{(' (' + t['sets'] + ' ' + e(r['sets']) + ')') if r.get('sets') else ''}.</p>{issue}</div>
 {stats}{liens}
 <div class="panel"><p>{e(t['cta_txt'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a>{bouton_partage(L)}</div>
 <p><a href="{pre(L)}/bilan/{sem}">{e(t['semaine_de'])} {e(sem.replace('-s', ' · '))}</a> · <a href="{pre(L)}/matchs">{e(t['retour_matchs'])}</a></p>"""
     titre = t['titre_match'].format(h=h, a=a, t=m.get('tournoi') or circ, y=str(m.get('debut'))[:4])
-    desc = t['desc_match'].format(h=h, a=a, t=m.get('tournoi') or circ, d=date, f=fav, p=pc(pf, L), w=w,
+    desc = t['desc_match'].format(h=h, a=a, t=m.get('tournoi') or circ, d=date, f=fav, p=pc(pf, L), c=cote_juste(pf, L), w=w,
                                   s=(' ' + r['score']) if r.get('score') else '')
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': f"{h} – {a}", 'sport': 'Tennis',
           'startDate': str(m.get('debut')), 'location': {'@type': 'Place', 'name': m.get('tournoi') or circ},

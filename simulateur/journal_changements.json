@@ -3553,6 +3553,18 @@
    "statut": "production",
    "paquet": 843,
    "quoi": "BASKET : IMAGES POUR X (paquet 843, réservé à l'administrateur). Sur les pages match, joueur et club, un bouton 📸 sur chaque carte (repères, forme, face-à-face, stats attendues, matchs de la saison…) en fait une image de 1080 px de large, dans un cadre aux couleurs du site (nom du joueur ou du match en haut, adresse du site en bas), prête à partager avec un texte. Ce qui ne doit pas aller sur X est retiré de l'image automatiquement."
+  },
+  {
+   "date": "2026-12-10",
+   "statut": "production",
+   "paquet": 844,
+   "quoi": "RÉFÉRENCEMENT : ÉVÉNEMENTS BASKET VALIDES (paquet 844). Google signalait 38 pages de matchs de basket avec un « événement » sans date ni lieu : c'était la saison (« EuroLeague 2026-27 », « NBA 2026-27 ») glissée dans chaque match. Elle est retirée ; l'organisateur (Euroleague Basketball, NBA) est ajouté. Les pages redeviennent éligibles aux résultats enrichis."
+  },
+  {
+   "date": "2026-12-10",
+   "statut": "production",
+   "paquet": 845,
+   "quoi": "RÉFÉRENCEMENT : LA LECTURE « 1 / PROBABILITÉ » SUR LES PAGES GOOGLE (paquet 845). L'appli la montrait déjà à côté de chaque % ; les pages de match lues par Google la montrent aussi maintenant (tennis et basket, matchs terminés), et les titres en parlent, en français et en anglais. C'est le % de l'algo écrit autrement : aucune donnée extérieure, aucun conseil. Les pages des matchs à venir ne dévoilent toujours aucun chiffre."
   }
  ]
 }
