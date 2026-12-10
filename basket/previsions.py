@@ -268,6 +268,15 @@ def profils_joueurs(M, saison):
         return {}
 
 
+def nom_usuel(nom):
+    """854 : « FENERBAHCE TARFIN ISTANBUL » → « Fenerbahçe » (la table de pages_basket.py, paquet 849)."""
+    try:
+        import pages_basket as PB
+        return PB.nom_usuel(nom)
+    except Exception:  # noqa: BLE001 — jamais bloquant : le nom officiel
+        return str(nom or '')
+
+
 def lignes_qualif(comp, saison, n):
     """Comme etude_enjeu.lignes_de (749) : les lignes de qualification d'un groupe de n équipes."""
     if comp == 'E' and n >= 16:
@@ -898,6 +907,8 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
                 'statut': 'termine' if fini else 'a_venir',
                 'dom': {'code': m['dom'], 'nom': noms_eq.get((m['comp'], m['dom']), m['dom'])},
                 'ext': {'code': m['ext'], 'nom': noms_eq.get((m['comp'], m['ext']), m['ext'])}}
+        for c in ('dom', 'ext'):                                  # 854 : le nom usuel (849), pour les notifications du worker
+            bloc[c]['usuel'] = nom_usuel(bloc[c]['nom'])
         bloc['debut'] = debut_utc(m['date'], bloc['heure'])
         if r:
             p = EP.pente(r[0], regle_eq['pente'])

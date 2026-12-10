@@ -5,6 +5,8 @@ name: Basket - vidéo du match rejoué (paquet 850)
 # 1080×1920 (~32 s, son de salle) pour Shorts, Reels, TikTok et X. Voir basket/video_basket.py (la règle du match type).
 # 851 : aussi la CARTE JOUEUR animée (entrée « joueur ») ; les deux se lancent depuis le site, bouton 🎬 (administrateur),
 # par le worker (POST /video/basket).
+# 852 : chaque matin, le worker Cloudflare lance seul ce workflow (videoBasketMatin, une fois par jour de Paris, à partir
+# de 10 h 37) avec youtube = oui : le match offert du jour arrive sur le Telegram privé ET part en Short YouTube.
 # Lancement à la main : un match précis (E2026_150, N2026_401937107…) ou, vide, le premier match offert du jour
 # (EuroLeague d'abord, puis EuroCup, puis NBA). Lit site/algo/basket.json et site/algo/nba.json au coffre R2 (passage
 # du matin). La vidéo arrive sur le Telegram PRIVÉ et nulle part ailleurs : pas d'artefact (le dépôt est public),
@@ -25,6 +27,10 @@ on:
         type: choice
         options: ['fr', 'en', 'les deux']
         default: 'fr'
+      youtube:
+        description: "Paquet 852 : publier aussi la vidéo FR du match en Short YouTube et en Reel Instagram (856) ; le passage du matin le fait"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -50,6 +56,9 @@ jobs:
             /basket/video_basket.py
             /basket/video_scene.html
             /basket/pages_basket.py
+            /basket/youtube_basket.py
+            /scripts/publier_youtube.py
+            /scripts/publier_instagram.py
             /algo/basket.html
             /algo/polices/
             /scripts/r2_io.py
@@ -66,6 +75,7 @@ jobs:
           pip install --quiet numpy
 
       - name: Vidéo
+        id: vid
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -79,6 +89,37 @@ jobs:
             python basket/video_basket.py --coffre --match "$MATCH" --joueur "$JOUEUR" --lang "$l" --sortie videos
           done
           ls -la videos || true
+
+      # 852 : la version FR du match en Short YouTube, une fois par jour (état dans R2) ; sans les secrets YT_*, rien.
+      - name: Publier sur YouTube (Short)
+        if: inputs.youtube && inputs.joueur == '' && steps.vid.outputs.id != ''
+        continue-on-error: true
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          ID: ${{ steps.vid.outputs.id }}
+          TITRE: ${{ steps.vid.outputs.titre }}
+          COMP: ${{ steps.vid.outputs.comp }}
+        run: python basket/youtube_basket.py "videos/basket_${ID}_fr.mp4" "$ID" "$TITRE" "$COMP"
+
+      # 856 : la même vidéo FR en Reel Instagram, une fois par jour (état dans R2) ; sans les secrets IG_*, rien.
+      - name: Publier sur Instagram (Reel)
+        if: inputs.youtube && inputs.joueur == '' && steps.vid.outputs.id != ''
+        continue-on-error: true
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          ID: ${{ steps.vid.outputs.id }}
+          TITRE: ${{ steps.vid.outputs.titre }}
+          COMP: ${{ steps.vid.outputs.comp }}
+        run: python scripts/publier_instagram.py "videos/basket_${ID}_fr.mp4" basket "$ID" "$TITRE" "$COMP"
 
       - name: Envoyer sur le Telegram privé
         env:

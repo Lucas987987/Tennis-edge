@@ -61,6 +61,8 @@ jobs:
             /basket/
             /scripts/r2_io.py
             /scripts/indexnow.py
+            /scripts/images_partage.py
+            /algo/polices/
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -117,7 +119,7 @@ jobs:
       # 801 : après la publication des feuilles (un échec ici ne bloque jamais la collecte). numpy pour le modèle ;
       # basket/previsions.py (règle des matchs offerts de l'Europe) et scripts/r2_io.py viennent du sparse-checkout.
       - name: Dépendances du modèle NBA
-        run: pip install --quiet numpy
+        run: pip install --quiet numpy pillow   # 853 : pillow pour les images de partage des pages NBA
       - name: Fantôme NBA et prévisions préparées (paquet 801, coffre privé, rien de publié)
         continue-on-error: true
         env:
