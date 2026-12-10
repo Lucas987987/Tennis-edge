@@ -1323,6 +1323,74 @@ function pxAvant(m, court) {
   L.push('', `👉 Tous les joueurs, stat par stat : ${pxUrl([m.comp])}`, '', pxTag([m.comp]) + ' #Basket');
   return L.join('\n');
 }
+// 859 (10/12/2026, Lucas : « ajoute aussi le bouton post live pour les matchs de basket ») — le post EN DIRECT : le
+// score et le moment, le % de l'algo avant le match, ce qui fait la différence (la plus nette des stats d'équipe en
+// direct), le meilleur marqueur et ses points attendus, et le repère de fin de quart-temps (club, puis ligue, selon le
+// lieu : 858). Même garde-fou que les autres posts ; l'image : le bouton 📸 de la carte du match.
+function pxMoment(d) {
+  const q = qDirect(d) || 1, fin = /^0?0:00/.test(String(d.t || ''));
+  if (q > 4) return fin ? 'fin de la prolongation' : `prolongation, ${d.t} à jouer`;
+  if (fin) return q === 2 ? 'mi-temps' : `fin du ${q === 1 ? '1er' : q + 'e'} quart-temps`;
+  return `${q === 1 ? '1er' : q + 'e'} quart-temps${d.t ? `, ${d.t} à jouer` : ''}`;
+}
+function pxContrastes(m, d) {   // [[écart relatif, texte], …] du plus net au moins net, côté de l'équipe qui mène
+  if (!d.eq || d.a === d.b) return [];
+  const iL = d.a > d.b ? 0 : 1, L = d.eq[iL], T = d.eq[1 - iL], nL = pxNom(m[iL ? 'ext' : 'dom']), nT = pxNom(m[iL ? 'dom' : 'ext']);
+  const C = [], rel = (x, y) => (x - y) / Math.max(4, x + y);
+  if (L[3] - T[3] >= 3) C.push([rel(L[3], T[3]), `${nL} : ${L[3]} tirs à 3 réussis, contre ${T[3]}`]);
+  if (T[12] - L[12] >= 4) C.push([rel(T[12], L[12]), `${nT} : ${T[12]} pertes de balle, contre ${L[12]}`]);
+  if (L[9] - T[9] >= 6) C.push([rel(L[9], T[9]), `${nL} domine au rebond : ${L[9]} contre ${T[9]}`]);
+  if (L[11] - T[11] >= 4) C.push([rel(L[11], T[11]), `${nL} : ${L[11]} interceptions, contre ${T[11]}`]);
+  if (L[10] - T[10] >= 5) C.push([rel(L[10], T[10]), `${nL} : ${L[10]} passes décisives, contre ${T[10]}`]);
+  const pc = (x, y) => y ? Math.round(100 * x / y) : null, aL = pc(L[1] + L[3], L[2] + L[4]), aT = pc(T[1] + T[3], T[2] + T[4]);
+  if (aL != null && aT != null && aL - aT >= 8) C.push([(aL - aT) / 40, `${nL} à ${aL} % aux tirs, ${nT} à ${aT} %`]);
+  return C.sort((a, b) => b[0] - a[0]);
+}
+function pxMeilleurDirect(m, d, c) {   // [nom, points en direct, points attendus] du meilleur marqueur d'une équipe
+  if (!d.joueurs) return null;
+  const ip = iStat('points'); let b = null;
+  for (const j of m.joueurs[c] || []) { const r = d.joueurs[pidDe(j.id)]; if (r && r[ip] != null && (!b || r[ip] > b[1])) b = [nomJ(j.nom), r[ip], j.s && j.s.points ? j.s.points[0] : null]; }
+  return b;
+}
+function pxRepereDirect(m, d) {   // le repère de fin de quart-temps de l'équipe menée (ou de la ligue), en texte brut
+  const [fini] = tempsDirect(d), qn = Math.min(fini, 3);
+  if (qn < 1 || !(d.quarts || []).length) return null;
+  const a = d.quarts.slice(0, qn).reduce((s, q) => s + q[0], 0), b = d.quarts.slice(0, qn).reduce((s, q) => s + q[1], 0); if (a === b) return null;
+  const cL = a > b ? 'dom' : 'ext', cT = a > b ? 'ext' : 'dom', moment = qn === 2 ? 'à la pause' : `à la fin du ${qn === 1 ? '1er' : '3e'} quart-temps`;
+  const x = ((D.equipes || {})[m.comp + ':' + m[cT].code] || {}).qt, S = x && (x.s || [])[qn - 1];
+  if (S && S[2] >= 3) return `📉 ${pxNom(m[cT])}, mené ${moment} cette saison : ${S[3]} victoire${S[3] > 1 ? 's' : ''} sur ${S[2]}`;
+  const y = ((D.equipes || {})[m.comp + ':' + m[cL].code] || {}).qt, SL = y && (y.s || [])[qn - 1];
+  if (SL && SL[0] >= 3) return `📈 ${pxNom(m[cL])}, quand il mène ${moment} cette saison : ${SL[1]} victoire${SL[1] > 1 ? 's' : ''} sur ${SL[0]}`;
+  return null;
+}
+function pxDirect(m, court) {
+  const d = DIRECT[m.id]; if (!d || etat(m) !== 'live') return null;
+  const H = pxNom(m.dom), A = pxNom(m.ext), [fav, pf] = pxFav(m), mo = pxMoment(d), C = COMP[m.comp];
+  const k = pxContrastes(m, d), rep = pxRepereDirect(m, d);
+  const meil = ['dom', 'ext'].map(c => pxMeilleurDirect(m, d, c)).filter(Boolean).sort((x, y) => y[1] - x[1]);
+  const lJ = x => `⭐ ${x[0]} : ${x[1]} point${x[1] > 1 ? 's' : ''}${x[2] != null ? ` (${pxN(x[2])} attendus)` : ''}`;
+  const sf = scoreFin(m, d);
+  if (court) {
+    const t = (nk, repere, joueur, sc) => [`🔴 ${C} · ${mo}`, `${H} ${d.a}-${d.b} ${A}`, '',
+      ...(m.p_dom != null ? [`🎯 Avant le match, l'algo avait ${fav} à ${pxPc(pf)}`] : []),
+      ...(sc && sf ? [`📊 Score attendu en fin de match : ${Math.round(sf[0])}-${Math.round(sf[1])}`] : []),
+      ...k.slice(0, nk).map(x => `🔥 ${x[1]}`),
+      ...(joueur && meil[0] ? [lJ(meil[0])] : []),
+      ...(repere && rep ? [rep] : []),
+      '', `👉 ${pxUrl([m.comp])}`, pxTag([m.comp])].join('\n');
+    return pxPremier([t(2, true, true, false), t(1, true, true, false), t(2, true, false, false), t(1, true, false, false), t(1, false, true, false),
+      t(1, false, false, false), t(0, true, false, false), t(0, false, false, false)]);
+  }
+  const L = [`🔴 EN DIRECT · ${C.toUpperCase()}`, `${H} ${d.a}-${d.b} ${A} (${mo})`, ''];
+  if (m.p_dom != null) L.push(`🎯 Avant le match, l'algo donnait ${fav} à ${pxPc(pf)}${m.score_dom != null ? `, score attendu ${pxN(m.score_dom, 0)}-${pxN(m.score_ext, 0)}` : ''}.`);
+  if (sf) L.push(`📊 Score attendu en fin de match, au rythme actuel : ${Math.round(sf[0])}-${Math.round(sf[1])}`);
+  if (k.length) { L.push('', '🔥 Ce qui fait la différence :'); k.slice(0, 3).forEach(x => L.push(`• ${x[1]}`)); }
+  if (meil.length) { L.push(''); meil.forEach(x => L.push(lJ(x))); }
+  if (rep) L.push('', rep);
+  if (m.comp === 'N') L.push('', "🧪 NBA en rodage : l'algo apprend encore la ligue.");
+  L.push('', 'Le % est publié avant le match, puis comparé au résultat, erreurs comprises.', '', `👉 Le direct, joueur par joueur : ${pxUrl([m.comp])}`, '', pxTag([m.comp]) + ' #Basket');
+  return L.join('\n');
+}
 function pxResultat(m, court) {
   if (!pxFini(m)) return null;
   const H = pxNom(m.dom), A = pxNom(m.ext), [fav, pf] = pxFav(m), juste = m.p_publie != null && pxJuste(m);
@@ -1415,7 +1483,7 @@ function pxHierTexte(court) {
 }
 function pxTexte() {
   const m = PX.id ? (D.matchs || []).find(x => x.id === PX.id) : null, c = PX.v === 'court';
-  return PX.mode === 'avant' && m ? pxAvant(m, c) : PX.mode === 'resultat' && m ? pxResultat(m, c) : PX.mode === 'jour' ? pxJourTexte(c) : PX.mode === 'hier' ? pxHierTexte(c) : null;
+  return PX.mode === 'avant' && m ? pxAvant(m, c) : PX.mode === 'resultat' && m ? pxResultat(m, c) : PX.mode === 'direct' && m ? pxDirect(m, c) : PX.mode === 'jour' ? pxJourTexte(c) : PX.mode === 'hier' ? pxHierTexte(c) : null;
 }
 // ---- les boutons et la zone
 // 851 (10/12/2026, Lucas : « pouvoir créer la vidéo pour tous les matchs et tous les joueurs en cliquant sur un bouton »)
@@ -1439,7 +1507,8 @@ document.addEventListener('click', e => {
 function pxBoutonsMatch(m) {
   if (!ADMIN || m.p_dom == null) return '';
   const fini = pxFini(m);
-  return `<div class="px-b">${fini ? '' : `<button type="button" class="puce" data-px="avant">📝 Post X · avant match</button>`}${fini ? `<button type="button" class="puce" data-px="resultat">🏁 Post X · résultat</button>` : ''}${vidBouton('match', m.id)}</div>${pxZone(PX.id === m.id && (PX.mode === 'avant' || PX.mode === 'resultat'))}`;
+  const enDirect = etat(m) === 'live' && DIRECT[m.id] && !finDirect(DIRECT[m.id]);   // 859
+  return `<div class="px-b">${fini || enDirect ? '' : `<button type="button" class="puce" data-px="avant">📝 Post X · avant match</button>`}${enDirect ? `<button type="button" class="puce" data-px="direct">🔴 Post X · en direct</button>` : ''}${fini ? `<button type="button" class="puce" data-px="resultat">🏁 Post X · résultat</button>` : ''}${vidBouton('match', m.id)}</div>${pxZone(PX.id === m.id && (PX.mode === 'avant' || PX.mode === 'resultat' || PX.mode === 'direct'))}`;
 }
 function pxBoutonsListe() {
   if (!ADMIN) return '';
@@ -1450,7 +1519,7 @@ function pxBoutonsListe() {
 function pxZone(ouverte) {
   if (!ouverte) return '';
   const t = pxTexte(), mot = t && (t.match(PX_INTERDIT) || [])[1];
-  const titreZ = {avant: 'Post X · avant match', resultat: 'Post X · résultat', jour: 'Post X · matchs du jour', hier: "Post X · bilan d'hier"}[PX.mode];
+  const titreZ = {avant: 'Post X · avant match', resultat: 'Post X · résultat', direct: 'Post X · en direct', jour: 'Post X · matchs du jour', hier: "Post X · bilan d'hier"}[PX.mode];
   const img = PX.id && (PX.mode === 'avant' || PX.mode === 'resultat');
   return `<div class="carte px-z"><div class="px-t"><b>${titreZ}</b><button type="button" class="px-x" data-pxa="fermer" aria-label="Fermer">✕</button></div>
     <div class="puces"><button type="button" class="puce" data-pxv="court" aria-pressed="${PX.v === 'court'}">Court (X)</button><button type="button" class="puce" data-pxv="long" aria-pressed="${PX.v === 'long'}">Complet</button></div>
@@ -1547,7 +1616,7 @@ async function pxAction(a, b) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-px],[data-pxv],[data-pxa]'); if (!b || !ADMIN) return;
-  if (b.dataset.px) { const surMatch = b.dataset.px === 'avant' || b.dataset.px === 'resultat';
+  if (b.dataset.px) { const surMatch = b.dataset.px === 'avant' || b.dataset.px === 'resultat' || b.dataset.px === 'direct';   // 859 : + direct
     if (PX.mode === b.dataset.px && PX.id === (surMatch ? E.match : null)) PX.mode = null; else { PX.mode = b.dataset.px; PX.id = surMatch ? E.match : null; }
     rend(); const z = $('.px-z'); if (z) z.scrollIntoView({block: 'nearest'}); return; }
   if (b.dataset.pxv) { PX.v = b.dataset.pxv; rend(); return; }
