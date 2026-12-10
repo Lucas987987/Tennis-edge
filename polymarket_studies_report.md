@@ -1,45 +1,45 @@
-# Études Polymarket/Kalshi — rapport du 2026-12-09
+# Études Polymarket/Kalshi — rapport du 2026-12-10
 
 ```
 --- polymarket_leadlag ---
-Polymarket : 8 partition(s), 929618 ticks lus, 362 match(s) avec série 'match'
-  book_curves_live.jsonl: 4081 courbes reconstruites | 415558 points | 4 partitions
-Pinnacle   : 300 match(s) avec courbe exploitable
+Polymarket : 8 partition(s), 955744 ticks lus, 360 match(s) avec série 'match'
+  book_curves_live.jsonl: 3308 courbes reconstruites | 381915 points | 4 partitions
+Pinnacle   : 241 match(s) avec courbe exploitable
 
 ========================================================================
 LEAD/LAG POLYMARKET vs PINNACLE — marché 'match'
-283 match(s) · grille 5 min · variations, pas niveaux
+230 match(s) · grille 5 min · variations, pas niveaux
 ========================================================================
   décalage |  corrélation | qui mène
 ------------------------------------------------------------------------
-    -60min |       +0.005 | Polymarket devant
-    -55min |       -0.008 | Polymarket devant
-    -50min |       +0.000 | Polymarket devant
-    -45min |       +0.014 | Polymarket devant
-    -40min |       +0.001 | Polymarket devant
-    -35min |       -0.001 | Polymarket devant
-    -30min |       -0.012 | Polymarket devant
-    -25min |       +0.000 | Polymarket devant
-    -20min |       -0.001 | Polymarket devant
-    -15min |       +0.006 | Polymarket devant
-    -10min |       +0.019 | Polymarket devant
-     -5min |       +0.057 | Polymarket devant  <<<
-     +0min |       +0.044 | simultané
-     +5min |       +0.015 | Pinnacle devant
+    -60min |       -0.005 | Polymarket devant
+    -55min |       -0.006 | Polymarket devant
+    -50min |       +0.008 | Polymarket devant
+    -45min |       +0.005 | Polymarket devant
+    -40min |       +0.010 | Polymarket devant
+    -35min |       -0.010 | Polymarket devant
+    -30min |       -0.011 | Polymarket devant
+    -25min |       -0.005 | Polymarket devant
+    -20min |       +0.007 | Polymarket devant
+    -15min |       +0.005 | Polymarket devant
+    -10min |       +0.025 | Polymarket devant
+     -5min |       +0.039 | Polymarket devant  <<<
+     +0min |       +0.005 | simultané
+     +5min |       +0.016 | Pinnacle devant
     +10min |       +0.008 | Pinnacle devant
-    +15min |       +0.005 | Pinnacle devant
-    +20min |       +0.007 | Pinnacle devant
-    +25min |       +0.006 | Pinnacle devant
-    +30min |       +0.006 | Pinnacle devant
-    +35min |       +0.005 | Pinnacle devant
-    +40min |       +0.003 | Pinnacle devant
-    +45min |       +0.002 | Pinnacle devant
-    +50min |       -0.008 | Pinnacle devant
-    +55min |       -0.004 | Pinnacle devant
-    +60min |       -0.004 | Pinnacle devant
+    +15min |       -0.001 | Pinnacle devant
+    +20min |       +0.006 | Pinnacle devant
+    +25min |       +0.001 | Pinnacle devant
+    +30min |       +0.008 | Pinnacle devant
+    +35min |       +0.002 | Pinnacle devant
+    +40min |       -0.004 | Pinnacle devant
+    +45min |       +0.013 | Pinnacle devant
+    +50min |       -0.009 | Pinnacle devant
+    +55min |       -0.003 | Pinnacle devant
+    +60min |       +0.003 | Pinnacle devant
 
-Maximum à -5 min (corrélation +0.057)
-Seuil de bruit (95e centile sur 200 appariements factices) : +0.059
+Maximum à -5 min (corrélation +0.039)
+Seuil de bruit (95e centile sur 200 appariements factices) : +0.052
 → NON CONCLUANT : le maximum ne dépasse pas ce que produisent
   des paires de matchs sans rapport. Aucun lead/lag démontré.
 ⚠️ |décalage| <= 5 min = pas de la grille. Les courbes pinnacle sont échantillonnées toutes les 5-10 min : un décalage
@@ -49,29 +49,29 @@ Rapport écrit dans polymarket_leadlag_report.json
 
 --- polymarket_studies ---
 Source(s) : kalshi (8 partition(s))
-  929618 ticks lus · 361 match(s) exploitables (fourchette max 10 pts)
-Books      : 326 match(s), dont 300 avec pinnacle
+  955744 ticks lus · 359 match(s) exploitables (fourchette max 10 pts)
+Books      : 257 match(s), dont 241 avec pinnacle
 
 ==========================================================================
 1. VALIDATION DU DÉVIGAGE — Shin(Pinnacle) vs marché de prédiction
 ==========================================================================
-  n = 295 matchs (31808 instants, grille 5 min)
-  écart moyen Shin - marché      : -0.04 pts  IC95 [-0.13 ; +0.05]
-  écart médian par match : -0.09 pts
+  n = 239 matchs (27597 instants, grille 5 min)
+  écart moyen Shin - marché      : -0.06 pts  IC95 [-0.17 ; +0.04]
+  écart médian par match : -0.07 pts
 
   méthode          matchs  écart moyen                IC95
   --------------------------------------------------------
-  Shin                295       -0.04  [-0.13 ; +0.05]
-  proportionnel       295       -0.16  [-0.33 ; +0.00]
-  → plus proche de Polymarket : Shin (écart 0.04 contre 0.16 pt)
+  Shin                239       -0.06  [-0.17 ; +0.04]
+  proportionnel       239       -0.23  [-0.40 ; -0.06]
+  → plus proche de Polymarket : Shin (écart 0.06 contre 0.23 pt)
 
    tranche favori | matchs |  écart moyen |               IC95
   ------------------------------------------------------------
-           50-60% |    67 |       +0.15 | [ -0.25 ;  +0.54]
-           60-70% |   100 |       +0.01 | [ -0.13 ;  +0.16]
-           70-80% |    79 |       -0.09 | [ -0.47 ;  +0.30]
-           80-90% |    58 |       +0.02 | [ -0.29 ;  +0.34]
-             90%+ |    27 |       +0.18 | [ -0.11 ;  +0.47]
+           50-60% |    57 |       +0.13 | [ -0.34 ;  +0.59]
+           60-70% |    81 |       -0.01 | [ -0.16 ;  +0.14]
+           70-80% |    65 |       -0.13 | [ -0.58 ;  +0.33]
+           80-90% |    50 |       -0.05 | [ -0.41 ;  +0.30]
+             90%+ |    16 |       +0.09 | [ -0.33 ;  +0.51]
 
   → Shin est INDISCERNABLE du prix du marché de prédiction : le dévigage
     partout dans le projet est validé.
@@ -86,9 +86,9 @@ Books      : 326 match(s), dont 300 avec pinnacle
 ==========================================================================
     Polymarket |  n écarts |  CLV médian |  CLV moyen |               IC95
   --------------------------------------------------------------------
-      confirme |        16 |      +17.4% |     +17.3% | [ +11.7 ;  +23.0]
+      confirme |         9 |      +20.0% |     +20.1% | [ +14.3 ;  +25.9]
        infirme |         0 | trop peu
-          muet |        16 |       +9.8% |     +10.2% | [  +8.3 ;  +12.0]
+          muet |         8 |       +7.7% |      +9.2% | [  +6.4 ;  +12.1]
 
   → pas encore assez d'écarts dans les deux groupes pour comparer.
 
@@ -101,7 +101,7 @@ Books      : 326 match(s), dont 300 avec pinnacle
 Rapport écrit dans polymarket_studies_report.json
 
 --- pm_calibration_track ---
-ResultIndex : 4179 résultats · 4068 paires · fenêtre ±5 j
+ResultIndex : 4287 résultats · 4171 paires · fenêtre ±5 j
 
 ==============================================================================
 HYPOTHÈSE GELÉE N°12 — calibration des marchés de prédiction
@@ -114,11 +114,7 @@ Gelée le 2026-08-24 · tranches et sens FIXÉS, non modifiables
 POLYMARKET
 ==============================================================================
 
-  HORS ÉCHANTILLON (décisif) — 2 observation(s)
-  tranche           n   annoncé   observé    écart          IC95 écart
-  --------------------------------------------------------------------
-  30 – 45 %         0   trop peu
-  55 – 70 %         0   trop peu
+  HORS ÉCHANTILLON (décisif) — 0 observation(s)
 
   origine (pour mémoire) — 0 observation(s)
 
@@ -126,11 +122,11 @@ POLYMARKET
 KALSHI
 ==============================================================================
 
-  HORS ÉCHANTILLON (décisif) — 6 observation(s)
+  HORS ÉCHANTILLON (décisif) — 2 observation(s)
   tranche           n   annoncé   observé    écart          IC95 écart
   --------------------------------------------------------------------
-  30 – 45 %         2   trop peu
-  55 – 70 %         2   trop peu
+  30 – 45 %         1   trop peu
+  55 – 70 %         1   trop peu
 
   origine (pour mémoire) — 0 observation(s)
 
@@ -141,29 +137,29 @@ KALSHI
 Rapport écrit dans pm_calibration_track.json
 
 --- pm_observations ---
-ResultIndex : 4179 résultats · 4068 paires · fenêtre ±5 j
-6793 match(s) en contexte · 6517 avec courbe pinnacle
-polymarket : 4,768,267 ticks lus · 236 observation(s)
-kalshi : 929,618 ticks lus · 640 observation(s)
+ResultIndex : 4287 résultats · 4171 paires · fenêtre ±5 j
+6704 match(s) en contexte · 6466 avec courbe pinnacle
+polymarket : 4,744,152 ticks lus · 142 observation(s)
+kalshi : 955,744 ticks lus · 514 observation(s)
 
 ==========================================================================
-TABLE CONSOLIDÉE — 876 observation(s)
+TABLE CONSOLIDÉE — 656 observation(s)
 ==========================================================================
-  avec résultat connu     : 8
-  postérieures au gel     : 8
-  avec prix pinnacle    : 802
+  avec résultat connu     : 2
+  postérieures au gel     : 2
+  avec prix pinnacle    : 610
 
-  par marché (avec résultat) : kalshi 6 · polymarket 2
+  par marché (avec résultat) : kalshi 2
 
-  par niveau (avec résultat) : challenger 8
+  par niveau (avec résultat) : challenger 2
 
   tranche de prix      n  dont après gel
   ----------------------------------------
   0 – 15 %             0               0
   15 – 30 %            0               0
-  30 – 45 %            2               2
-  45 – 55 %            4               4
-  55 – 70 %            2               2
+  30 – 45 %            1               1
+  45 – 55 %            0               0
+  55 – 70 %            1               1
   70 – 85 %            0               0
   85 – 100 %           0               0
 
@@ -174,6 +170,6 @@ pm_observations.jsonl
 --- kalshi_lead_track ---
 HYPOTHÈSE GELÉE N°13 — Kalshi mène-t-il Pinnacle ? (gel 2026-09-05)
   horizon 45 min · seuil signal 1.0 pt · fourchette <= 2 pts
-  1368 observation(s) construite(s) · 531 nouvelle(s) · 40542 au journal kalshi_lead_obs.jsonl
+  541 observation(s) construite(s) · 342 nouvelle(s) · 40884 au journal kalshi_lead_obs.jsonl
 
 ```
