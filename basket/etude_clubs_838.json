@@ -1,0 +1,131 @@
+{
+ "regle": "par compétition et par famille : b appris 2008-09 → 2019-20 ; retenu si −0,001 de log loss et plus de 3 erreurs types (par match) sur ≥ 1 000 matchs 2020-21 → 2025-26, b de même signe",
+ "deja_juge": {
+  "series_forme": "etude_contexte.json (784, rien de retenu)",
+  "pct_en_direct": "etude_direct.json (786, non retenu)"
+ },
+ "competitions": {
+  "E": {
+   "matchs": {
+    "appris": 2756,
+    "juges": 2014,
+    "juges_avec_quarts": 2014
+   },
+   "avant_match": {
+    "log_loss_juge": 0.6199,
+    "ff_bilan": {
+     "b_appris": 0.048,
+     "b_juge": 0.043,
+     "gain_log_loss_juge": 1e-05,
+     "erreur_type": 0.00012,
+     "matchs": 2014,
+     "retenu": false
+    },
+    "ff_residu": {
+     "b_appris": -0.367,
+     "b_juge": -0.374,
+     "gain_log_loss_juge": 0.00077,
+     "erreur_type": 0.00086,
+     "matchs": 2014,
+     "retenu": false
+    },
+    "serres": {
+     "b_appris": -0.156,
+     "b_juge": -0.417,
+     "gain_log_loss_juge": 0.0001,
+     "erreur_type": 0.00015,
+     "matchs": 2014,
+     "retenu": false
+    },
+    "caractere": {
+     "b_appris": 0.457,
+     "b_juge": -1.159,
+     "gain_log_loss_juge": -0.00038,
+     "erreur_type": 0.00025,
+     "matchs": 2014,
+     "retenu": false
+    }
+   },
+   "direct": {
+    "log_loss_juge": 0.495,
+    "profil_quarts": {
+     "b_appris": 0.181,
+     "b_juge": -0.304,
+     "gain_log_loss_juge": -0.00022,
+     "erreur_type": 0.00018,
+     "matchs": 2014,
+     "retenu": false
+    },
+    "remontee": {
+     "b_appris": -0.22,
+     "b_juge": -0.732,
+     "gain_log_loss_juge": 0.00012,
+     "erreur_type": 0.00012,
+     "matchs": 2014,
+     "retenu": false
+    }
+   }
+  },
+  "U": {
+   "matchs": {
+    "appris": 2355,
+    "juges": 1145,
+    "juges_avec_quarts": 1145
+   },
+   "avant_match": {
+    "log_loss_juge": 0.6078,
+    "ff_bilan": {
+     "b_appris": -0.086,
+     "b_juge": 0.111,
+     "gain_log_loss_juge": -9e-05,
+     "erreur_type": 0.00022,
+     "matchs": 1145,
+     "retenu": false
+    },
+    "ff_residu": {
+     "b_appris": 0.294,
+     "b_juge": -0.367,
+     "gain_log_loss_juge": -0.0013,
+     "erreur_type": 0.00083,
+     "matchs": 1145,
+     "retenu": false
+    },
+    "serres": {
+     "b_appris": 0.703,
+     "b_juge": 0.838,
+     "gain_log_loss_juge": 0.00091,
+     "erreur_type": 0.00107,
+     "matchs": 1145,
+     "retenu": false
+    },
+    "caractere": {
+     "b_appris": 0.455,
+     "b_juge": 0.823,
+     "gain_log_loss_juge": 0.00047,
+     "erreur_type": 0.00056,
+     "matchs": 1145,
+     "retenu": false
+    }
+   },
+   "direct": {
+    "log_loss_juge": 0.4566,
+    "profil_quarts": {
+     "b_appris": -0.093,
+     "b_juge": 0.283,
+     "gain_log_loss_juge": -0.00019,
+     "erreur_type": 0.00018,
+     "matchs": 1145,
+     "retenu": false
+    },
+    "remontee": {
+     "b_appris": 0.432,
+     "b_juge": 0.77,
+     "gain_log_loss_juge": 0.00046,
+     "erreur_type": 0.00047,
+     "matchs": 1145,
+     "retenu": false
+    }
+   }
+  }
+ }
+}
