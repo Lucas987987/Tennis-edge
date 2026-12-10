@@ -347,6 +347,9 @@ def statuts_clubs(M, saison):
     return out
 
 
+_LIEU_LIGUE = {}   # 858 : rempli pendant le calcul des stats des clubs (stats_clubs, lieu=…)
+
+
 def reperes_contexte(statuts=None):
     """786 : repères DESCRIPTIFS pour la page (études 784 et 786), par compétition ; ils ne changent aucune prévision.
     statut des clubs (gros / moyen / petit sur les saisons passées), devenir des matchs selon l'écart attendu, minutes
@@ -379,6 +382,8 @@ def reperes_contexte(statuts=None):
             out.setdefault(comp, {})['direct'] = {'historique': x['historique'], 'k_score': x['score']['k_appris'] if x['score']['retenu'] else 0.0}
     except (OSError, ValueError, KeyError, TypeError):
         pass
+    for c_, x_ in (_LIEU_LIGUE or {}).items():                      # 858 : le repère de la ligue, à domicile / à l'extérieur
+        out.setdefault(c_, {}).setdefault('direct', {})['lieu'] = x_
     return out
 
 
@@ -740,7 +745,10 @@ def stats_ligne(regle_j, d, lignes_saison, comp=None, p783=None):
 
 
 
-def stats_clubs(brut, saison):
+AVANCES_LIEU = ((1, 4), (5, 9), (10, 14), (15, 19), (20, 999))    # les tranches d'avance de etude_direct.historique
+
+
+def stats_clubs(brut, saison, lieu=None):
     """835-836 (Lucas, 09/12/2026 : « la stat de fin de quart-temps pour chaque club », puis « on fait tout ») — en un
     passage sur les feuilles officielles (EndOfQuarter, gardées seulement si le score final de la feuille est le résultat
     officiel), pour chaque club (« E:MAD ») :
@@ -750,7 +758,12 @@ def stats_clubs(brut, saison):
       serres   matchs finis à 5 points ou moins, ou en prolongation : [joués, gagnés], « s » et « t » ;
       remontee le plus gros retard à la fin d'un quart-temps dans un match gagné (saison) : [retard, date, adversaire] ;
       perdu    la plus grosse avance à la fin d'un quart-temps dans un match perdu (saison) : [avance, date, adversaire].
+      lieu     858 : la même chose que qt, À DOMICILE et À L'EXTÉRIEUR : {« s », « t »} → [[menait, gagnés, mené, gagnés]
+               à domicile + [menait, gagnés, mené, gagnés] à l'extérieur] × 3 (8 nombres par quart).
     Et les face-à-face : {(comp, code_a, code_b) triés : [[date, dom, ext, pd, pe], …]} depuis 2008, tous matchs joués.
+    858 (Lucas, 10/12/2026 : « le cas quand l'équipe est à domicile et à l'extérieur ») : si `lieu` est un dict, il reçoit
+    pour chaque compétition le repère de la ligue selon le lieu du meneur, saisons terminées depuis 2008 :
+    {comp: {quart: [[avance_min, avance_max, n meneur à domicile, gagnés, n meneur à l'extérieur, gagnés], …]}}.
     Descriptif : rien de tout cela ne change le % de l'algo."""
     import glob
     import gzip
@@ -794,9 +807,19 @@ def stats_clubs(brut, saison):
             except (KeyError, TypeError, ValueError):
                 continue
             prol = cum[3] == 0
+            if lieu is not None and s_ < saison:                                # 858 : le repère de la ligue, par lieu du meneur
+                L = lieu.setdefault(comp, {str(q): [[a_, b_, 0, 0, 0, 0] for a_, b_ in AVANCES_LIEU] for q in (1, 2, 3)})
+                for i, c in enumerate(cum[:3]):
+                    if not c:
+                        continue
+                    t_ = next(x for x in L[str(i + 1)] if x[0] <= abs(c) <= x[1])
+                    k = 2 if c > 0 else 4
+                    t_[k] += 1
+                    t_[k + 1] += int((c > 0) == (pd_ > pe))
             par_q = [cum[0]] + [cum[k] - cum[k - 1] for k in (1, 2, 3)]          # écart de chaque quart-temps
             for code, signe, gagne, adv in ((dom, 1, pd_ > pe, ext), (ext, -1, pe > pd_, dom)):
                 e = clubs.setdefault(f'{comp}:{code}', {'qt': {'s': [[0, 0, 0, 0] for _ in range(3)], 't': [[0, 0, 0, 0] for _ in range(3)]},
+                                                         'lieu': {'s': [[0] * 8 for _ in range(3)], 't': [[0] * 8 for _ in range(3)]},
                                                          'qm_somme': [0, 0, 0, 0], 'qm_n': 0, 'serres': {'s': [0, 0], 't': [0, 0]},
                                                          'remontee': None, 'perdu': None})
                 cles = ('s', 't') if s_ == saison else ('t',)
@@ -805,9 +828,12 @@ def stats_clubs(brut, saison):
                     if not c:
                         continue
                     j = 0 if c > 0 else 2
+                    jl = j + (0 if signe == 1 else 4)                            # 858 : à domicile, puis à l'extérieur
                     for cle in cles:
                         e['qt'][cle][i][j] += 1
                         e['qt'][cle][i][j + 1] += int(gagne)
+                        e['lieu'][cle][i][jl] += 1
+                        e['lieu'][cle][i][jl + 1] += int(gagne)
                 if abs(pd_ - pe) <= 5 or prol:
                     for cle in cles:
                         e['serres'][cle][0] += 1
@@ -984,14 +1010,16 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
         e['serie'] = serie
         e['der'] = e['der'][-5:][::-1]
     try:                                                            # 835-836 : les stats de chaque club
-        SC, DUELS = stats_clubs(brut, saison)
+        LIEU = {}
+        SC, DUELS = stats_clubs(brut, saison, lieu=LIEU)
     except Exception as x:  # noqa: BLE001 — un fichier abîmé ne doit pas casser les prévisions
         print('835 : stats des clubs indisponibles :', x)
-        SC, DUELS = {}, {}
+        SC, DUELS, LIEU = {}, {}, {}
     for k, e in equipes.items():
         c = SC.get(k)
         if c:
             e['qt'] = c['qt']
+            e['qt_lieu'] = c['lieu']                                     # 858
             for cle in ('qm', 'qm_n', 'serres', 'remontee', 'perdu'):
                 if c.get(cle) is not None:
                     e[cle] = c[cle]
@@ -1028,6 +1056,8 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
                                     'jeux': [[x[0].isoformat(), x[4], x[5]] + [arrondi(y) for y in x[6]] for x in L[-JEUX_N:][::-1]]}
         if (comp, pid) in PRO:
             joueurs[f'{comp}:{pid}']['profil'] = PRO[(comp, pid)]
+    global _LIEU_LIGUE
+    _LIEU_LIGUE = LIEU                                              # 858 : lu par reperes_contexte (repère par lieu)
     return {'genere_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'saison': saison,
             'stats': [{'cle': s, 'libelle': LIBELLES[s], 'retenue': bool(regle_j[s].get('retenu'))} for s in EJ.NOMS],
             'matchs': matchs, 'equipes': equipes, 'classements': classements, 'bilan': bilan, 'joueurs': joueurs,
