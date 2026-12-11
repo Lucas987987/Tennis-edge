@@ -859,6 +859,34 @@ body.carte #video{display:block;width:1080px;height:1350px}
 .cj-vis{display:grid;gap:10px;margin:10px 0 4px}.cj-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;align-items:center}.cj-leg .a{color:var(--p1);font-weight:600}.cj-leg .b{color:var(--p2);font-weight:600}.cj-sens{color:var(--dim);font-size:.72rem;flex-basis:100%}.cj-r{display:grid;gap:3px}.cj-l{font-size:.85rem}.cj-b{display:grid;grid-template-columns:1fr 92px;gap:8px;align-items:center}.cj-axe{position:relative;height:9px;border-radius:5px;background:rgba(var(--wv),.06)}.cj-axe s{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--dim)}.cj-axe i{position:absolute;top:0;bottom:0;border-radius:4px}.cj-axe i.c1{background:var(--p1)}.cj-axe i.c2{background:var(--p2)}.cj-axe i.pale{opacity:.35}.mt-det{margin:4px 16px 0}.cj-b em{font-style:normal;font-size:.75rem;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}.cj-b em.ok{color:var(--ok);font-weight:700}.cj-b em.ko{color:var(--ko);font-weight:700}
 .am-j .nm{font-weight:600}.am-j .nm.a{color:var(--p1)}.am-j .nm.b{color:var(--p2)}.am-j p{margin:4px 0 0;font-size:.83rem}
 .am-itf{margin-top:14px}.am-itf .am-itf-j{margin-top:8px}.am-itf .am-itf-b{font-size:.86rem;margin:2px 0 4px}.am-itf ul{list-style:none;margin:0;padding:0}.am-itf li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:5px 0;font-size:.8rem}.am-itf li .g{color:var(--ok)}.am-itf li .d{color:var(--ko)}   /* 745 */
+/* 883 : bilan face aux prix, nouvelle lecture (même feuille que la page du joueur, pages_seo.BCX_CSS) */
+.bcx{--bh:var(--p1,#0A7FA3);--bhb:rgba(10,127,163,.14);--bo:#9A4209;--bob:rgba(230,120,40,.16)}
+html:not([data-theme="light"]) .bcx{--bhb:rgba(46,230,255,.14);--bo:#FFB27A;--bob:rgba(255,160,90,.16)}
+.bcx-tabs{display:flex;gap:6px;overflow-x:auto;margin:10px 0 8px;padding-bottom:2px}
+.bcx-tabs button{flex:none;font:inherit;font-size:.9rem;font-weight:600;padding:8px 14px;min-height:40px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.bcx-tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bcx-tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.bcx-t{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--chip,rgba(127,127,160,.06))}
+.bcx-t>span{font-size:.82rem;font-weight:600;color:var(--dim)}.bcx-t>b{font-size:2rem;line-height:1.05}.bcx-t small{font-size:.78rem;color:var(--dim)}
+.bcx-lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.78rem;color:var(--dim);margin:6px 0 2px}
+.bcx-lg i{display:inline-block;width:20px;height:7px;border-radius:4px;background:var(--bh);vertical-align:middle;margin-right:6px}
+.bcx-lg s{display:inline-block;width:2px;height:13px;background:var(--ink);vertical-align:middle;margin-right:6px}
+.bcx-sec{margin-top:12px;padding:2px 14px;border-radius:14px;border:1px solid var(--line)}
+.bcx-sec h3{margin:12px 0 2px;font-size:1.02rem}
+.bcx-p{margin:2px 0 4px;font-size:.82rem;line-height:1.4;color:var(--dim)}
+.bcx-r{display:flex;flex-direction:column;gap:6px;padding:11px 0;border-bottom:1px solid var(--line)}
+.bcx-h{display:flex;align-items:baseline;gap:8px}.bcx-l{flex:1;min-width:0}.bcx-h .bcx-l{font-size:.95rem}.bcx-h b{font-size:1.2rem}
+.bcx-r small{font-size:.78rem;color:var(--dim)}
+.bcx-c{font-style:normal;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.bcx-c.h{background:var(--bhb);color:var(--bh)}.bcx-c.b{background:var(--bob);color:var(--bo)}.bcx-c.g{background:rgba(127,127,160,.16);color:var(--dim)}
+.bcx-b{position:relative;height:7px;border-radius:4px;background:var(--piste,rgba(127,127,160,.2))}
+.bcx-b .f{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--bh)}.bcx-b.peu .f{opacity:.45}
+.bcx-b .m{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.bcx-s{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.bcx-s .bcx-l{flex:0 0 34%}.bcx-s .bcx-b{flex:1}.bcx-s b{flex:none;width:44px;text-align:right}
+.bcx-sec>.bcx-r:last-child,.bcx-sec>.bcx-s:last-child{border-bottom:0}
+.bcx-i{margin:10px 0;font-size:.88rem;line-height:1.45}
+.bcx-j{margin-top:10px}.bcx-j .bcx-r{padding:9px 0}.bcx-x{margin:6px 0 2px;font-size:.8rem;line-height:1.4}.bcx-x p{margin:4px 0}.bcx-st{margin:10px 0 0;font-size:.82rem;font-weight:700;color:var(--dim)}.bcx-j details{margin-top:6px}
 .am-cat{display:inline-block;font-style:normal;font-weight:700;font-size:.68rem;line-height:1.5;padding:0 5px;margin-right:3px;border-radius:5px;border:1px solid var(--line2);color:var(--ink)}.am-cat.tr{border-color:var(--ball);color:var(--ball)}.am-cat.ch{border-color:var(--p1);color:var(--p1)}.am-cat.itf{color:var(--dim)}.am-cat.q{border-color:var(--p2);color:var(--p2)}.am-nv{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:.84rem;font-variant-numeric:tabular-nums}.am-nv th{color:var(--dim);font-weight:500;font-size:.76rem;text-align:right;padding:2px 4px}.am-nv td{text-align:right;padding:3px 4px;border-top:1px solid var(--line)}.am-nv td:first-child,.am-nv th:first-child{text-align:left}.am-plus summary{cursor:pointer;color:var(--dim);font-size:.8rem;padding:4px 0}   /* 746 */
 .am-h2h{margin-top:12px}.am-h2h .bil{font-family:var(--disp);font-size:1.3rem;text-align:center}
 .am-h2h ul{list-style:none;margin:6px 0 0;padding:0}.am-h2h li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:6px 0;font-size:.82rem}
@@ -10047,40 +10075,63 @@ function chargerCles(){
 const BCK = {};
 const cleBC = n => ((String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().match(/[a-z]+/g)) || []).join(' ');
 function bcCase(c) { return c ? `${c[1]}/${c[0]} (${dec(c[2], 0)}${L === 'fr' ? ' %' : '%'}) · ${L === 'fr' ? 'annoncé' : 'implied'} ${dec(c[3], 0)}${L === 'fr' ? ' %' : '%'}${c[0] < 30 ? (L === 'fr' ? ' · peu de matchs' : ' · few matches') : ''}` : null; }
+// 883 (Lucas : « beaucoup mieux, fais ça ») : même lecture que la page du joueur — une ligne par cas, le % réel, une
+// barre (ce qui est arrivé), un trait (ce qui était annoncé), une pastille pour l'écart (grise sous 30 matchs).
+function bcxChip(c) {
+  const fr = L === 'fr', e = Math.round(c[2] - c[3]), t = (e > 0 ? '+' : '−') + Math.abs(e) + ' pts';
+  if (c[0] < 30) return ['g', fr ? 'peu de matchs' : 'few matches', t];
+  if (Math.abs(e) < 2) return ['g', fr ? 'comme annoncé' : 'as implied', t];
+  return [e > 0 ? 'h' : 'b', t, t];
+}
+function bcxBarre(c) {
+  const w = Math.max(0, Math.min(100, c[2])), m_ = Math.max(0, Math.min(100, c[3]));
+  return `<div class="bcx-b${c[0] < 30 ? ' peu' : ''}"><span class="f" style="width:${w}%"></span><span class="m" style="left:calc(${m_}% - 1px)"></span></div>`;
+}
+function bcxLi(l, c, x) {
+  if (!c) return '';
+  const fr = L === 'fr', k_ = bcxChip(c), pc_ = v => dec(v, 0) + (fr ? ' %' : '%');
+  return `<div class="bcx-r"><div class="bcx-h"><span class="bcx-l">${esc(l)}</span><b>${pc_(c[2])}</b><em class="bcx-c ${k_[0]}">${k_[1]}</em></div>${bcxBarre(c)}`
+    + `<small>${c[1]}${fr ? ' sur ' : ' of '}${c[0]} · ${fr ? 'annoncé ' : 'implied '}${pc_(c[3])}${c[0] < 30 ? ' · ' + (fr ? 'écart ' : 'gap ') + k_[2] : ''}${x || ''}</small></div>`;
+}
+function bcxLc(l, c) {
+  if (!c) return '';
+  const k_ = bcxChip(c);
+  return `<div class="bcx-s"><span class="bcx-l">${esc(l)}</span>${bcxBarre(c)}<b>${dec(c[2], 0)}${L === 'fr' ? ' %' : '%'}</b><em class="bcx-c ${k_[0]}">${c[0] < 30 ? k_[2] : k_[1]}</em></div>`;
+}
 function bcJoueur(nom, b, m, k) {
   const fr = L === 'fr', C = fr ? 'co' + 'te' : 'od' + 'ds', niv = m.circuit === 'CH' ? 'C' : 'A', sf = m.surface;
   const tete = `<span class="nm ${k}">${esc(court(nom))}</span>`;
   if (b === 403) return `<div class="am-itf-j">${tete}<p class="lv-dim" style="margin:2px 0 4px;font-size:.82rem">${fr ? '🔒 Accès Plus : son bilan en favori et en outsider, tranche par tranche, et en sets et en jeux.' : '🔒 Plus access: his record as favourite and as underdog, range by range, plus sets and games.'}</p></div>`;
   if (!b) return `<div class="am-itf-j">${tete}<p class="lv-dim" style="margin:2px 0 4px;font-size:.82rem">${fr ? 'Pas assez de matchs avec une ' + C + ' de clôture.' : 'Not enough matches with a closing ' + C + '.'}</p></div>`;
-  const L_ = [], ajoute = (l, c) => { const t_ = bcCase(c); if (t_) L_.push(`<li><span class="lv-dim">${esc(l)}</span><span>${t_}</span></li>`); };
+  const L_ = [], ajoute = (l, c) => { const t_ = bcxLi(l, c); if (t_) L_.push(t_); };
   ajoute(fr ? 'En favori' : 'As favourite', b.favori); ajoute(fr ? 'En outsider' : 'As underdog', b.outsider);
   const N = (b.niveaux || {})[niv], nN = niv === 'C' ? 'Challenger' : (fr ? 'circuit principal' : 'main tour');
-  if (N) { ajoute((fr ? 'Favori, ' : 'Favourite, ') + nN, N.favori); ajoute((fr ? 'Outsider, ' : 'Underdog, ') + nN, N.outsider); }
+  if (N && Object.keys(b.niveaux).length > 1) { ajoute((fr ? 'Favori, ' : 'Favourite, ') + nN, N.favori); ajoute((fr ? 'Outsider, ' : 'Underdog, ') + nN, N.outsider); }
   const S = sf && (b.surfaces || {})[sf], nS = sf && SURF[L][sf] || sf;
-  if (S) { ajoute((fr ? 'Favori, ' : 'Favourite, ') + nS, S.favori); ajoute((fr ? 'Outsider, ' : 'Underdog, ') + nS, S.outsider); }
+  if (S) { ajoute((fr ? 'Favori sur ' : 'Favourite on ') + nS, S.favori); ajoute((fr ? 'Outsider sur ' : 'Underdog on ') + nS, S.outsider); }
   // 882 : un match de Grand Chelem → son bilan en Grand Chelem (tableau final ; 5 sets chez les hommes)
   const G = b.grand_chelem, tn = String(m.tournoi || '');
   if (G && /australian open|roland garros|french open|wimbledon|us open/i.test(tn) && !/qualif/i.test(tn + ' ' + (m.tour || ''))) {
     ajoute(fr ? 'Favori, Grand Chelem' : 'Favourite, Grand Slam', G.favori); ajoute(fr ? 'Outsider, Grand Chelem' : 'Underdog, Grand Slam', G.outsider); }
-  const T = (b.tranches || []).map(t_ => `<li><span class="lv-dim">${esc((fr ? C.charAt(0).toUpperCase() + C.slice(1) + ' ' : '') + t_[0])}</span><span>${bcCase(t_.slice(1))}</span></li>`).join('');
-  // 878 : mouvement de son prix, ouverture contre résultat, marge moyenne des books, surcoté / sous-coté (sans nom de book)
-  const pc_ = v => dec(v, 0) + (fr ? '\u00a0%' : '%'), sg = v => (v > 0 ? '+' : '') + dec(v, 1), X = [];
+  const T = (b.tranches || []).map(t_ => bcxLc((fr ? C.charAt(0).toUpperCase() + C.slice(1) + ' ' : '') + t_[0], t_.slice(1))).join('');
+  // 878 : mouvement de son prix, ouverture contre résultat, marge moyenne des books, surcoté ou sous-coté (sans nom de book)
+  const pc_ = v => dec(v, 0) + (fr ? ' %' : '%'), sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + dec(Math.abs(v), 1), X = [];
   const mv = b.mouvement, o = b.ouverture, mg = b.marge, ec = b.ecart;
-  if (mv) { X.push(`<li><span class="lv-dim">${fr ? 'Sa ' + C + ', ouverture → clôture' : 'His ' + C + ', open → close'}</span><span>${sg(mv.moy)}${fr ? '\u00a0%' : '%'} · ${fr ? 'baisse' : 'shortens'} ${pc_(mv.baisse_pct)}</span></li>`);
-    const bf = bcCase(mv.baisse_forte), hf = bcCase(mv.hausse_forte);
-    if (bf) X.push(`<li><span class="lv-dim">${fr ? 'Quand elle baisse de 5\u00a0% ou plus' : 'When it shortens 5%+'}</span><span>${bf}</span></li>`);
-    if (hf) X.push(`<li><span class="lv-dim">${fr ? 'Quand elle monte de 5\u00a0% ou plus' : 'When it drifts 5%+'}</span><span>${hf}</span></li>`); }
-  if (o) X.push(`<li><span class="lv-dim">${fr ? 'Ouverture contre résultat' : 'Opening vs result'} (${o[0]})</span><span>${fr ? 'ouverture' : 'open'} ${pc_(o[3])} · ${fr ? 'clôture' : 'close'} ${pc_(o[4])} · ${fr ? 'réel' : 'actual'} ${pc_(o[2])}</span></li>`);
-  if (mg) X.push(`<li><span class="lv-dim">${fr ? 'Marge moyenne des books' : 'Average margin of the books'} (${mg[0]})</span><span>${dec(mg[1], 1)}${fr ? '\u00a0%' : '%'} · ${fr ? 'niveau' : 'level'} ${dec(mg[2], 1)}${fr ? '\u00a0%' : '%'}</span></li>`);
-  if (ec) X.push(`<li><span class="lv-dim">${fr ? 'Surcoté ou sous-coté ?' : 'Over- or underpriced?'} (${ec.n})</span><span>${ec.v}/${dec(ec.att, 1)} · ${sg(ec.pts)} pts · ${ec.z >= 2 ? (fr ? 'plutôt sous-coté' : 'underpriced') : ec.z <= -2 ? (fr ? 'plutôt surcoté' : 'overpriced') : (fr ? 'dans le hasard' : 'within chance')}</span></li>`);
-  // 881 : les sets et les jeux (2-0, 0-2, 3 sets, total et handicap de jeux), mêmes règles (scripts/bilan_derives.py)
-  const Dv = b.derives;
-  if (Dv) { const Y = [], dl = (l, x) => { const t_ = x && bcCase(x.c); if (t_) Y.push(`<li><span class="lv-dim">${esc(l)}</span><span>${t_}</span></li>`); };
+  if (o) X.push(`<b>${fr ? 'Ouverture contre résultat' : 'Opening vs result'}</b> (${o[0]}) · ${fr ? 'ouverture' : 'open'} ${pc_(o[3])} → ${fr ? 'fin' : 'final'} ${pc_(o[4])} → ${fr ? 'réel' : 'actual'} <b>${pc_(o[2])}</b>`);
+  if (mv) X.push(`<b>${fr ? 'Sa ' + C + ' bouge' : 'His ' + C + ' moves'}</b> (${mv.n}) · ${sg(mv.moy)}${fr ? ' %' : '%'} ${fr ? 'en moyenne, baisse dans' : 'on average, shortens in'} ${pc_(mv.baisse_pct)}`);
+  if (mg) X.push(`<b>${fr ? 'Marge moyenne des books' : 'Average margin of the books'}</b> (${mg[0]}) · ${dec(mg[1], 1)}${fr ? ' %' : '%'}, ${fr ? 'niveau' : 'level'} ${dec(mg[2], 1)}${fr ? ' %' : '%'}`);
+  if (ec) X.push(`<b>${fr ? 'Surcoté ou sous-coté ?' : 'Over- or underpriced?'}</b> (${ec.n}) · ${sg(ec.pts)} pts : ${ec.z >= 2 ? (fr ? 'plutôt sous-coté' : 'underpriced') : ec.z <= -2 ? (fr ? 'plutôt surcoté' : 'overpriced') : (fr ? 'dans le hasard' : 'within chance')}`);
+  const MV = mv ? bcxLi(fr ? 'Quand elle baisse de 5 % ou plus' : 'When it shortens 5%+', mv.baisse_forte) + bcxLi(fr ? 'Quand elle monte de 5 % ou plus' : 'When it drifts 5%+', mv.hausse_forte) : '';
+  // 881 : les sets et les jeux (2-0, 0-2, 3 sets, total et handicap de jeux, 1er set), mêmes règles (scripts/bilan_derives.py)
+  const Dv = b.derives; const Y = [];
+  if (Dv) { const dl = (l, x) => { const t_ = x && bcxLi(l, x.c); if (t_) Y.push(t_); };
     dl(fr ? 'Gagne 2-0' : 'Wins 2-0', Dv.v20); dl(fr ? 'Perd 0-2' : 'Loses 0-2', Dv.p02); dl(fr ? 'Match en 3 sets' : 'Goes to 3 sets', Dv.trois);
     dl(fr ? 'Plus de jeux que la ligne' : 'Over the games line', Dv.jeux); dl(fr ? 'Couvre son handicap de jeux' : 'Covers his games handicap', Dv.hand);
-    dl(fr ? '1er set : plus de jeux que la ligne' : 'First set: over the games line', Dv.set1);
-    if (Y.length) X.push(`<li><b>${fr ? 'Sets et jeux' : 'Sets and games'}</b><span class="lv-dim">${Dv.n} ${fr ? 'matchs' : 'matches'}</span></li>`, ...Y); }
-  return `<div class="am-itf-j">${tete}<ul>${L_.join('')}${X.join('')}</ul>${T ? `<details class="am-plus"><summary>${fr ? 'Tranche par tranche' : 'Range by range'}</summary><ul>${T}</ul></details>` : ''}</div>`;
+    dl(fr ? '1er set : plus de jeux que la ligne' : 'First set: over the games line', Dv.set1); }
+  return `<div class="am-itf-j bcx bcx-j">${tete}${L_.join('')}${MV}`
+    + (X.length ? `<div class="bcx-x">${X.map(x => `<p>${x}</p>`).join('')}</div>` : '')
+    + (Y.length ? `<details class="am-plus"><summary>${fr ? 'Sets et jeux' : 'Sets and games'} · ${Dv.n} ${fr ? 'matchs' : 'matches'}</summary>${Y.join('')}</details>` : '')
+    + (T ? `<details class="am-plus"><summary>${fr ? 'Tranche par tranche' : 'Range by range'}</summary>${T}</details>` : '') + '</div>';
 }
 function remplirBC() {
   const el = document.querySelector('[data-bc-h]'); if (!el) return;
@@ -10092,7 +10143,9 @@ function remplirBC() {
     const bh = dh === 403 ? 403 : (dh || {})[kh], ba = da === 403 ? 403 : (da || {})[ka];
     if (!bh && !ba) { el.hidden = true; return; }
     const fr = L === 'fr', C = fr ? 'co' + 'te' : 'od' + 'ds';
-    el.innerHTML = `<div class="lv-grp">${(fr ? 'FAVORI OU OUTSIDER : LEUR VRAI BILAN' : 'FAVOURITE OR UNDERDOG: THEIR REAL RECORD')}</div>${bcJoueur(m.home, bh, m, 'a')}${bcJoueur(m.away, ba, m, 'b')}`
+    el.innerHTML = `<div class="lv-grp">${(fr ? 'FAVORI OU OUTSIDER : LEUR VRAI BILAN' : 'FAVOURITE OR UNDERDOG: THEIR REAL RECORD')}</div>`
+      + `<div class="bcx bcx-lg"><span><i></i>${fr ? 'ce qui est arrivé' : 'what happened'}</span><span><s></s>${fr ? 'ce qu’annonçait la ' + C : 'what the ' + C + ' implied'}</span></div>`
+      + `${bcJoueur(m.home, bh, m, 'a')}${bcJoueur(m.away, ba, m, 'b')}`
       + `<p class="styles-note" style="margin:6px 0 0">${fr ? 'Victoires sur matchs, selon sa ' + C + ' de clôture ; « annoncé » : le % que donnait la ' + C + ', marge retirée. Une information, pas un conseil : le % de l’algo n’en dépend pas.' : 'Wins out of matches, by his closing ' + C + '; "implied": the % the ' + C + ' gave, margin removed. Information, not advice: the algo’s % does not use it.'}</p>`;
     el.hidden = false;
   });
