@@ -4720,6 +4720,11 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
     # 588 : anciennes adresses des pages joueurs (nom réuni, année retirée) → page actuelle (redirection 301 du worker)
     R = redirections(anciens or {}, S)
     _ecrire(dossier, 'redirections.json', json.dumps(R, ensure_ascii=False, separators=(',', ':'), sort_keys=True))
+    try:                                                     # 888 : la lettre du lundi (coffre privé : prive/site/hebdo.json)
+        with open(os.path.join(dossier, '..', 'hebdo.json'), 'w', encoding='utf-8') as f:
+            json.dump(hebdo_json(S, donnees, S.jour), f, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+    except Exception as x:  # noqa: BLE001 — jamais bloquant
+        print(f'::warning::lettre du lundi non préparée : {type(x).__name__} {x}')
     if BC:                                                   # 875 : hors de algo/ → coffre privé (prive/site/bilan_cotes/)
         import bilan_cotes as BCM
         BCM.ecrire(BC, os.path.join(dossier, '..', 'bilan_cotes'))
@@ -4734,6 +4739,58 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
     construire.dernier = {'redirections': len(R), 'a_venir': len(S.a_venir), 'matchs': len(S.matchs), 'joueurs': sum(1 for n in S.slugs_j if S.indexable(n)), 'tournois': len(S.editions),
                           'semaines': len(S.semaines), 'faces': len(S.faces), 'adresses': len(entrees), 'joueurs_resultats': len(S.nouveaux)}
     return len(S.matchs), construire.dernier['joueurs']
+
+
+# 888 (11/12/2026, Lucas : « ok pour le mail du lundi ») — LE CONTENU DE LA LETTRE DU LUNDI (workers/algo/hebdo.js) :
+# _site/hebdo.json, au coffre PRIVÉ (prive/site/hebdo.json, jamais sur GitHub Pages : il porte le % des matchs à suivre,
+# réservé aux comptes, 697). Deux parties ; le bilan de la semaine, lui, est calculé par le worker (site_plus.json) :
+#   · la curiosité de la semaine — un classement des curiosités (/records), un thème par semaine à tour de rôle ;
+#   · trois matchs à suivre — les 7 prochains jours, ATP et WTA d'abord, ceux des joueurs à suivre d'abord.
+HEBDO_THEMES = (('ATP', 'r1'), ('WTA', 'tb'), ('ATP', 'dec'), ('WTA', 'r1'), ('ATP', 'tb'), ('WTA', 'dec'),
+                ('ATP', 'lend'), ('WTA', 'p1'), ('ATP', 'g'), ('WTA', 'lend'), ('ATP', 'p1'), ('WTA', 'g'))
+HEBDO_T = {'fr': {'r1': '{nom} renverse {p} des matchs où {il} perd le 1er set ({v} sur {n}) : {le} meilleur{e} du circuit {c} sur 24 mois.',
+                  'p1': '{nom} gagne {p} des matchs où {il} prend le 1er set ({v} sur {n}) : {le} plus solide du circuit {c} sur 24 mois.',
+                  'tb': '{nom} gagne {p} de ses tie-breaks ({v} sur {n}) : {le} meilleur{e} du circuit {c} sur 24 mois.',
+                  'dec': '{nom} gagne {p} de ses matchs allés au set décisif ({v} sur {n}) : {le} meilleur{e} du circuit {c} sur 24 mois.',
+                  'g': '{nom} gagne {p} de ses matchs contre les gauchers ({v} sur {n}) : {le} meilleur{e} du circuit {c} sur 24 mois.',
+                  'lend': "Le lendemain d'un long match, {nom} gagne {p} du temps ({v} sur {n}) : {le} meilleur{e} du circuit {c} sur 24 mois."},
+           'en': {'r1': '{nom} turns around {p} of the matches {il} starts by losing the first set ({v} of {n}): the best on the {c} tour over 24 months.',
+                  'p1': '{nom} wins {p} of the matches where {il} takes the first set ({v} of {n}): the most solid on the {c} tour over 24 months.',
+                  'tb': '{nom} wins {p} of {his} tie-breaks ({v} of {n}): the best on the {c} tour over 24 months.',
+                  'dec': '{nom} wins {p} of {his} deciding-set matches ({v} of {n}): the best on the {c} tour over 24 months.',
+                  'g': '{nom} wins {p} of {his} matches against left-handers ({v} of {n}): the best on the {c} tour over 24 months.',
+                  'lend': 'The day after a long match, {nom} wins {p} of the time ({v} of {n}): the best on the {c} tour over 24 months.'}}
+
+
+def hebdo_json(S, donnees, jour):
+    """→ {'semaine', 'curiosite': {'fr', 'en', 'url'} | None, 'a_suivre': [{home, away, tournoi, circuit, debut, fav, pct}]}."""
+    j = dt.date.fromisoformat(str(jour)[:10])
+    an, sem, _ = j.isocalendar()
+    out = {'semaine': f'{an}-W{sem:02d}', 'curiosite': None, 'a_suivre': []}
+    R, CU = TOUS[0], getattr(S, 'curiosites', None) or {}
+    if R is not None:
+        for k in range(len(HEBDO_THEMES)):
+            c, t = HEBDO_THEMES[(sem + k) % len(HEBDO_THEMES)]
+            L_ = (CU.get(c) or {}).get(t) or []
+            if not L_:
+                continue
+            cle, taux, n, v = L_[0]
+            fem = cle in R.femmes
+            nom = R.noms.get(cle, cle)
+            out['curiosite'] = {L: HEBDO_T[L][t].format(nom=nom, p=pc(taux, L), v=v, n=n, c=c, il=('elle' if fem else 'il') if L == 'fr' else ('she' if fem else 'he'),
+                                                         his='her' if fem else 'his', le='la' if fem else 'le', e='e' if fem else '') for L in ('fr', 'en')}
+            out['curiosite']['url'] = f'/records#curiosites-{c.lower()}'
+            break
+    P_ = {m.get('uid'): m.get('p_home') for m in (donnees or {}).get('matchs') or []}
+    fin = (j + dt.timedelta(days=7)).isoformat()
+    suivis = {x['n'] for x in JOUEURS_JEU}
+    cands = [m for m in getattr(S, 'a_venir', None) or [] if str(m.get('debut') or '')[:10] <= fin and isinstance(P_.get(m['uid']), (int, float))]
+    cands.sort(key=lambda m: (m.get('circuit') not in ('ATP', 'WTA'), not ({m['home'], m['away']} & suivis), str(m['debut'])))
+    for m in cands[:3]:
+        p = P_[m['uid']]
+        out['a_suivre'].append({'home': m['home'], 'away': m['away'], 'tournoi': m.get('tournoi') or '', 'circuit': m.get('circuit'),
+                                'debut': m['debut'], 'fav': m['home'] if p >= 0.5 else m['away'], 'pct': round(100 * max(p, 1 - p))})
+    return out
 
 
 # 886 (Lucas : « 1-4-5 ») — LE CONTRÔLE DES NOUVEAUTÉS (paquets 881 à 886), en fin de construction : une ligne lisible

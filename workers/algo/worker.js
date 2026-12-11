@@ -25,6 +25,7 @@
 //    /donnees.json ne sont servis complets qu'à un abonné (ou avec la clé privée) ; les autres reçoivent
 //    site_libre.json (le match du jour complet, les autres matchs sans aucun pronostic). Voir comptes.js.
 import { adminAnnonces, envoiAnnonces, stopAnnonces } from './annonces.js';   // 640 : annonce du concours par e-mail
+import { adminHebdo, envoiHebdo } from './hebdo.js';   // 888 : la lettre du lundi
 import { retour } from './retours.js';   // 863 : « Que te manque-t-il de TennisExplorer ? »
 import { apiCompte, adminComptes, utilisateur, abonne, estAdmin, memeOrigine, essaiFondateurs, finsOffert, routeGoogle, relancesVerif } from './comptes.js';   // 615 : essaiFondateurs ; 620 : fins d'accès offert
 import { webhookStripe } from './stripe.js';   // 554
@@ -97,7 +98,7 @@ export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
 // 08/12/2026 (paquet 766) : basket — une page par match, par équipe et par joueur de la saison (basket/pages_basket.py,
 // envoyées à R2 par le workflow du basket, jamais au dépôt), leurs index et leur plan /sitemap-basket.xml
 // 777 : les mêmes pages en anglais sous /en/basket/… (coffre : site/algo/en/basket/…, comme /en/match/… au tennis)
-export const PAGES_BASKET = /^\/(?:en\/)?basket\/(?:match\/[eu]20\d\d-\d{1,4}|equipe\/(?:euroleague|eurocup)-[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|euroleague|eurocup|(?:euroleague|eurocup)\/(?:projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]{1,30}))$/;   // 872 : + projection, classement de l'algo, stats avancées ; 775 : + une page par compétition ; 777 : + anglais
+export const PAGES_BASKET = /^\/(?:en\/)?basket\/(?:match\/[eu]20\d\d-\d{1,4}|equipe\/(?:euroleague|eurocup)-[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|euroleague|eurocup|curiosites|bilan-tranches|(?:euroleague|eurocup)\/(?:projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]{1,30}))$/;   // 889 : + curiosites, bilan-tranches   // 872 : + projection, classement de l'algo, stats avancées ; 775 : + une page par compétition ; 777 : + anglais
 // 391 : le script et la feuille de style de la page, sortis à la publication (scripts/decouper_page.py) ; leur nom
 // contient l'empreinte de leur contenu : gardés un an par le navigateur
 export const EMPREINTES = /^\/(app-[0-9a-f]{12}\.js|style-[0-9a-f]{12}\.css|js-[0-9a-f]{12}\.js)$/;   // 885 : + scripts communs des pages Google
@@ -228,7 +229,7 @@ export const viderRedirections = () => { REDIR = { t: 0, m: null }; };
 // 806 (Lucas : « les pages Google NBA, comme l'Europe ») : les pages de la NBA (basket/nba/pages_nba.py, envoyées à R2 par le
 // workflow de la collecte NBA) — /nba/match/…, /nba/equipe/…, /nba/joueur/…, leurs index, en anglais sous /en/nba/… et leur
 // plan /sitemap-nba.xml. /nba tout court n'est pas une page : il mène à l'appli du basket filtrée sur la NBA (NBA_APPLI).
-export const PAGES_NBA = /^\/(?:en\/)?nba\/(?:match\/[a-z0-9-]{1,80}|equipe\/[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]{1,30})$/;   // 873 : + /nba/projection ; 874 : classement de l'algo, stats avancées, meilleurs joueurs
+export const PAGES_NBA = /^\/(?:en\/)?nba\/(?:match\/[a-z0-9-]{1,80}|equipe\/[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]{1,30}|curiosites)$/;   // 889 : + /nba/curiosites ; 873 : + /nba/projection ; 874 : classement de l'algo, stats avancées, meilleurs joueurs
 export const NBA_APPLI = { '/nba': '/basket?comp=N', '/en/nba': '/basket?lang=en&comp=N' };
 
 // 766 : une page du basket — au coffre R2 seulement (site/algo/basket/… ; 777 : site/algo/en/basket/… en anglais),
@@ -1273,7 +1274,7 @@ export default {
         nbaSoir(env, (event && event.scheduledTime) || Date.now()).catch(() => null)]));   // 842 : passages NBA du soir
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
-      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), relancesVerif(env).catch(() => null), envoiAnnonces(env).catch(() => null), notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null)]));   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
+      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), relancesVerif(env).catch(() => null), envoiAnnonces(env).catch(() => null), envoiHebdo(env).catch(() => null), notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null)]));   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
     ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), quotidienArena(env).catch(() => null), videoDuMatin(env).catch(() => null)]));   // 701   // 556 : gagnant Arena du mois ; 558 : archive de la foule, bilan de la veille
   },
   async fetch(req, env, ctx) {
@@ -1304,6 +1305,11 @@ export default {
     // 444 : clé IndexNow (publique par nature : le protocole demande qu'elle soit lisible sur le site)
     if (url.pathname === '/' + INDEXNOW_CLE + '.txt') return new Response(INDEXNOW_CLE, { headers: { ...SECURITE, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
     if (url.pathname === '/basket/direct.json') return basketDirect(env);   // 764 : scores du basket en direct
+    if (url.pathname === '/basket/profils.json') {                // 889 : le profil des matchs des équipes (public : des résultats seulement)
+      const o = await depuisR2(env, 'site/algo/basket/profils.json');
+      return o ? new Response(o.body, { headers: { ...SECURITE, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } })
+        : new Response('{}', { status: 404, headers: { ...SECURITE, 'Content-Type': 'application/json; charset=utf-8' } });
+    }
     if (url.pathname === '/live/flux') return flux(req, env);              // 433 : direct poussé (WebSocket)
     if (url.pathname === '/live') return live(req, env);
     if (url.pathname === '/live/termines') return live(req, env, 'termines');
@@ -1321,7 +1327,7 @@ export default {
       // 377 : jamais sur gamesetalgo.com ; clé privée exigée (cookie du Lab ou en-tête X-Cle)
       if (MARQUES.has(url.hostname)) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
       if (!(await autorise(req, env))) return new Response(null, { status: 303, headers: { ...ENTETES_PRIVES, Location: '/connexion?suite=' + encodeURIComponent('/compte/admin') } });
-      return (await adminAnnonces(req, env, url)) || adminComptes(req, env, url);   // 640
+      return (await adminAnnonces(req, env, url)) || (await adminHebdo(req, env, url)) || adminComptes(req, env, url);   // 640 ; 888 : lettre du lundi
     }
     // 334 : site privé, seulement hors de gamesetalgo.com (adresse workers.dev)
     if (!MARQUES.has(url.hostname)) {
