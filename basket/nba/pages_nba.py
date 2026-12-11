@@ -594,11 +594,33 @@ def page_equipe(x, E, J, L='fr'):
         desc = (f"{x['nom']} in the NBA {sa}: {P.compte(x['v'], 'win')}, {P.compte(x['d'], 'loss', 'losses')}"
                 + (f", {P.rang_txt(x['rang'], L)} in the {conf_txt(x['conf'], L)}" if x.get('rang') else '')
                 + f", {N(x['pour'] / n)} points scored per match. Home and away, upcoming matches, results and players.")
+    import profil_basket as PB                                   # 889 : le profil de ses matchs (sans « % » : le % NBA est en rodage)
+    pf, faq = PB.bloc_equipe('N', x['code'], x['nom'], P.PROFIL['P'], P.PROFIL['G'], L, pct=False)
+    if pf:
+        corps = corps.replace('<div class="panel"><h2>Matchs de la saison</h2>', pf + '<div class="panel"><h2>Matchs de la saison</h2>', 1) \
+            .replace('<div class="panel"><h2>Season matches</h2>', pf + '<div class="panel"><h2>Season matches</h2>', 1)
     ld = [{'@context': 'https://schema.org', '@type': 'SportsTeam', 'name': x['nom'], 'sport': 'Basketball',
            'url': f"{SITE}{B}/equipe/{x['slug']}", 'memberOf': {'@type': 'SportsOrganization', 'name': NOM},
            'athlete': [{'@type': 'Person', 'name': j['nom'], 'url': f"{SITE}{B}/joueur/{j['slug']}"} for j, _ in eff]}]
-    return page(titre, desc, f"{BASE}/equipe/{x['slug']}", corps, ld, og='website', L=L,
+    return page(titre, desc, f"{BASE}/equipe/{x['slug']}", corps, ld + ([faq] if faq else []), og='website', L=L,
                 fil=[(x['nom'], f"{B}/equipe/{x['slug']}")])
+
+
+def page_curiosites(E, auj, L='fr'):
+    """889 : /nba/curiosites — les records et curiosités de la NBA (profil des matchs, play-offs, titres), sans « % »."""
+    import profil_basket as PB
+    B = base(L)
+    nom_lien = lambda code: lien_equipe(E, code, L) if code in FRANCHISES else e(code)  # noqa: E731
+    h = PB.corps_curiosites('N', P.PROFIL['P'], P.PROFIL['G'], auj, nom_lien, L, pct=False)
+    if not h:
+        return ''
+    corps = (f'<h1>{tx(L, "Records et curiosités de la NBA", "NBA records and curiosities")}</h1>'
+             f'<p class="sub">{tx(L, "Les franchises sur les 24 derniers mois (retours, matchs serrés, prolongations, 4e quart-temps, deux matchs en deux jours), puis les play-offs et les titres depuis 2015-16. Des résultats seulement.", "Franchises over the last 24 months (comebacks, close games, overtime, fourth quarter, back-to-backs), then playoffs and titles since 2015-16. Results only.")}</p>'
+             f'{h}<p><a href="{B}/equipes">{tx(L, "Toutes les équipes", "All teams")}</a> · <a href="/basket/curiosites">EuroLeague · EuroCup</a></p>')
+    return page(tx(L, 'Records et curiosités de la NBA', 'NBA records and curiosities'),
+                tx(L, 'Les franchises qui reviennent le plus souvent, les meilleures dans les matchs serrés, en prolongation et en back-to-back, les titres NBA depuis 2016.',
+                   'The franchises that come back most often, the best in close games, overtime and back-to-backs, NBA titles since 2016.'),
+                f'{BASE}/curiosites', corps, og='website', L=L, fil=[(tx(L, 'Records et curiosités', 'Records and curiosities'), f'{B}/curiosites')])
 
 
 def page_joueur(j, E, J, L='fr'):
@@ -994,6 +1016,7 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, 
     E = equipes_de(joues, venir)
     J = P.joueurs_de(joues)
     Pp = publies(suivi, joues)                                    # 846 : les % publiés et figés
+    P.charger_profils(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(brut))), 'brut'))   # 889 : profil des matchs
     pages, plan = {}, []
     jour = maintenant.date().isoformat()
 
@@ -1007,6 +1030,9 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, 
         poser(L, f'{BASE}/matchs', index_matchs(joues, venir, saison, auj, L), jour)
         poser(L, f'{BASE}/equipes', index_equipes(E, saison, L), jour)
         poser(L, f'{BASE}/joueurs', index_joueurs(E, J, saison, L), jour)
+        t_c = page_curiosites(E, auj, L)                          # 889
+        if t_c:
+            poser(L, f'{BASE}/curiosites', t_c, jour)
         pr = page_projection(PROJECTION, E, saison, auj, L)       # 873
         if pr:
             poser(L, f'{BASE}/projection', pr, jour)

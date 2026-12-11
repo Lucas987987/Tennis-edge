@@ -467,7 +467,7 @@ jobs:
       # même quand l'envoi à R2 échoue (Pages garde alors _site)
       - name: Bilan face aux cotes, jamais sur GitHub Pages
         if: always()
-        run: rm -rf _site/bilan_cotes
+        run: rm -rf _site/bilan_cotes _site/hebdo.json   # 888 : + la lettre du lundi (le % des matchs à suivre)
       # 25/11/2026 (paquet 444) : signaler à Bing les pages nouvelles ou modifiées (IndexNow) ; jamais bloquant
       - name: IndexNow (Bing)
         if: steps.r2.outcome == 'success'
