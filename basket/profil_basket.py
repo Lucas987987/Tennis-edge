@@ -184,7 +184,12 @@ def profil(matchs, code):
 
 
 def titres(M):
-    """{(c, code): [saisons titrées]} : EuroLeague (« CHAMPIONSHIP GAME »), EuroCup (la finale), NBA (la dernière série)."""
+    """{(c, code): [saisons titrées]} : EuroLeague (« CHAMPIONSHIP GAME »), EuroCup (la finale), NBA (la dernière série).
+
+    NBA : la dernière série n'est la finale que si aucune autre série ne se joue en même temps
+    (889 : en 2020-21 les matchs de la finale manquent dans les données ; sans cette règle,
+    la finale de conférence LAC-PHX passait pour la finale et donnait le titre à Phoenix).
+    """
     out = collections.defaultdict(list)
     par = collections.defaultdict(list)
     for m in M:
@@ -200,6 +205,8 @@ def titres(M):
                 continue
             duo = {P[-1]['dom'], P[-1]['ext']}
             F = [m for m in P if {m['dom'], m['ext']} == duo and m['date'] >= (dt.date.fromisoformat(P[-1]['date']) - dt.timedelta(days=21)).isoformat()]
+            if F and any({m['dom'], m['ext']} != duo and m['date'] >= F[0]['date'] for m in P):
+                continue                                     # une autre série en même temps : pas la finale
         if not F:
             continue
         v = collections.Counter(m['dom'] if m['pd'] > m['pe'] else m['ext'] for m in F)
@@ -293,7 +300,7 @@ def palmares(c, g, L):
     ff = ((f" · {g['ff_n']} Final Four ({g['ff'][1]} victoire{'s' if g['ff'][1] > 1 else ''}, {g['ff'][0] - g['ff'][1]} défaite{'s' if g['ff'][0] - g['ff'][1] > 1 else ''})" if fr
            else f" · {g['ff_n']} Final Four{'s' if g['ff_n'] > 1 else ''} ({g['ff'][1]}-{g['ff'][0] - g['ff'][1]})") if g.get('ff_n') else '')
     ph = ('play-offs' if c == 'N' else 'phase finale') if fr else ('playoffs' if c == 'N' else 'final phase')
-    pf = (f' · {ph} : {v} victoires, {n - v} défaites (saisons {DEBUT[c]} et suivantes)' if fr else f' · {ph}: {v}-{n - v} (since {DEBUT[c]})') if n else ''
+    pf = (f" · {ph} : {v} victoire{'s' if v > 1 else ''}, {n - v} défaite{'s' if n - v > 1 else ''} (saisons {DEBUT[c]} et suivantes)" if fr else f' · {ph}: {v}-{n - v} (since {DEBUT[c]})') if n else ''
     return (tit[0].upper() + tit[1:] + ff + pf + '.')
 
 
