@@ -82,3 +82,51 @@ def profil(H, mains=None):
         if c[0] >= MIN:
             out[k] = c
     return out if len(out) > 3 else None
+
+
+# 886 (Lucas : « 1-4-5 », la page de l'Open d'Australie) — SON GRAND CHELEM EN CHIFFRES, des résultats seulement :
+#   · en Grand Chelem (tableau final, qualifications exclues), sur les 24 derniers mois : victoires et défaites ;
+#   · le set décisif en Grand Chelem (3e set chez les femmes, 5e chez les hommes), 24 derniers mois ;
+#   · dans UN tournoi (l'Open d'Australie pour la page de Melbourne), tous ses matchs connus (depuis 2018) : victoires,
+#     défaites et meilleur résultat (le tour de son dernier match de l'édition ; « W » s'il a gagné la finale).
+RANG = {'R128': 2, 'R64': 3, 'R32': 4, 'R16': 5, 'QF': 6, 'SF': 7, 'F': 8, 'W': 9}
+
+
+def profil_gc(H, tournoi='australianopen'):
+    """→ {'gc': [n, v], 'dec': [n, v], 't': [n, v], 'best': code, 'best_an': année} (clés absentes sans match)."""
+    import bilan_cotes as BCM
+    if not H:
+        return {}
+    fin = dt.date.fromisoformat(max(x[0] for x in H))
+    d0 = (fin - dt.timedelta(days=FENETRE_JOURS)).isoformat()
+    gc, dec, t = [0, 0], [0, 0], [0, 0]
+    editions = {}
+    for x in H:
+        if not BCM.est_gc(x[2], x[3]) or re.search(r'(?i)ab\.|ret|w/o', str(x[8] or '')):
+            continue
+        g = int(x[7])
+        if x[0] >= d0:
+            gc[0] += 1
+            gc[1] += g
+            s = sets_du(x[8])
+            if s and decisif(s):
+                dec[0] += 1
+                dec[1] += g
+        if BCM._norm(x[2]) == tournoi:
+            t[0] += 1
+            t[1] += g
+            r = 'W' if x[3] == 'F' and g else x[3]
+            if r in RANG:
+                an = x[0][:4]
+                editions[an] = max(editions.get(an, r), r, key=lambda c: RANG[c])
+    out = {}
+    if gc[0]:
+        out['gc'] = gc
+    if dec[0]:
+        out['dec'] = dec
+    if t[0]:
+        out['t'] = t
+    if editions:
+        an, r = max(editions.items(), key=lambda kv: (RANG[kv[1]], kv[0]))
+        out['best'], out['best_an'] = r, an
+    return out
