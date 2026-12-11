@@ -241,7 +241,7 @@ export async function pageBasket(req, chemin, env) {
 
 // 875 (11/12/2026, Lucas : « quand tel joueur a une cote de tant, il gagne tant de fois ») : le bilan de chaque joueur
 // face à ses cotes de clôture (scripts/bilan_cotes.py, au coffre privé prive/site/bilan_cotes/) — à l'accès Plus seulement
-export const BILAN_COTES = /^\/bc\/[a-z0-9]\.json$/;   // adresse courte : les pages Google ne contiennent pas le mot
+export const BILAN_COTES = /^\/bc\/(?:[a-z0-9]|actuel)\.json$/;   // 879 B : + actuel.json (tranche de la cote du moment)   // adresse courte : les pages Google ne contiennent pas le mot
 export async function bilanCotes(req, chemin, env) {
   const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
   if (!(await accesPlus(req, env))) return new Response('{"plus":false}', { status: 403, headers: h });
