@@ -462,6 +462,86 @@ def collecter_a_venir(aujourd_hui, maintenant, get=http, journal=print, ech=None
     return doc
 
 
+# ------------------------------------------------------------------------------------------------- 873 : calendrier
+# 873 (11/12/2026, Lucas : « oui » à la projection NBA, calendrier relu une fois par jour) : le calendrier COMPLET de
+# la saison régulière (le tableau d'ESPN, jour par jour, la même lecture que lire_tableau) → basket/nba/brut/
+# calendrier.json = {saison, jours: {AAAA-MM-JJ: {vu: AAAA-MM-JJ, matchs: [{id, date, dom, ext, type, etoiles, fini,
+# etat, neutre?}]}}}. Politesse : un jour des CAL_PROCHE prochains jours est relu une fois par jour ; un jour plus
+# lointain une fois tous les CAL_RELIRE jours ; au plus CAL_MAX requêtes par passage (le plus proche d'abord). En
+# régime de croisière : une vingtaine de requêtes par jour. Les jours passés sortent du fichier.
+CAL_PROCHE = 14
+CAL_RELIRE = 7
+CAL_MAX = 150
+
+
+def chemin_calendrier():
+    return os.path.join(BRUT, 'calendrier.json')
+
+
+def lire_fichier_calendrier():
+    try:
+        with open(chemin_calendrier(), encoding='utf-8') as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) and isinstance(d.get('jours'), dict) else {'jours': {}}
+    except (OSError, ValueError):
+        return {'jours': {}}
+
+
+def saison_de(jour):
+    """Année de DÉBUT de la saison qui couvre ce jour (août → juillet)."""
+    return jour.year if jour.month >= 8 else jour.year - 1
+
+
+def jours_calendrier(aujourd_hui, cal):
+    """Les jours à (re)lire, du plus proche au plus lointain : de la veille au 20 avril de la fin de saison."""
+    saison = saison_de(aujourd_hui)
+    fin = dt.date(saison + 1, 4, 20)
+    d = max(aujourd_hui - dt.timedelta(days=1), dt.date(saison, 10, 1))
+    out = []
+    while d <= fin:
+        vu = (cal.get('jours') or {}).get(d.isoformat(), {}).get('vu')
+        age = (aujourd_hui - dt.date.fromisoformat(vu)).days if vu else None
+        proche = d <= aujourd_hui + dt.timedelta(days=CAL_PROCHE)
+        if age is None or (proche and age >= 1) or age >= CAL_RELIRE:
+            out.append(d)
+        d += dt.timedelta(days=1)
+    return out
+
+
+def collecter_calendrier(aujourd_hui, get=http, journal=print, maxi=CAL_MAX):
+    """873 : met à jour basket/nba/brut/calendrier.json (voir plus haut). Rend le document."""
+    cal = lire_fichier_calendrier()
+    saison = saison_de(aujourd_hui)
+    if cal.get('saison') != saison:
+        cal = {'saison': saison, 'jours': {}}
+    lus = rate = 0
+    for d in jours_calendrier(aujourd_hui, cal)[:maxi]:
+        j = lire_json(*get(f'{BASE}/scoreboard?dates={d:%Y%m%d}'))
+        if j is None:
+            rate += 1
+            continue
+        L = []
+        for e in lire_tableau(j):
+            if not e['dom'] or not e['ext']:
+                continue
+            m = {k: e[k] for k in ('id', 'date', 'dom', 'ext', 'type', 'etoiles', 'fini', 'etat')}
+            if 'neutre' in e:
+                m['neutre'] = e['neutre']
+            L.append(m)
+        cal['jours'][d.isoformat()] = {'vu': aujourd_hui.isoformat(), 'matchs': sorted(L, key=lambda m: (m['date'], m['id']))}
+        lus += 1
+    limite = (aujourd_hui - dt.timedelta(days=1)).isoformat()
+    cal['jours'] = {k: v for k, v in sorted(cal['jours'].items()) if k >= limite}
+    if lus:
+        os.makedirs(BRUT, exist_ok=True)
+        with open(chemin_calendrier() + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(cal, f, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+        os.replace(chemin_calendrier() + '.tmp', chemin_calendrier())
+    n = sum(1 for v in cal['jours'].values() for m in v['matchs'] if m['type'] == 'reguliere' and not m['fini'] and not m['etoiles'])
+    journal(f'Calendrier NBA : {lus} jour(s) relu(s){f", {rate} illisible(s)" if rate else ""} ; {n} matchs de saison régulière à jouer.')
+    return cal
+
+
 def jours_a_parcourir(aujourd_hui, faits, depuis=DEPUIS):
     """Les 3 derniers jours d'abord (toujours), puis l'historique non encore parcouru, du plus ancien au plus récent.
     Juillet à fin septembre sautés (intersaison), sauf 2020 (saison 2019-20 finie en octobre dans la bulle)."""
@@ -488,6 +568,12 @@ def collecter(minutes=40, aujourd_hui=None, get=http, journal=print, echantillon
     ech = {}
     try:
         collecter_a_venir(aujourd_hui, maintenant, get, journal, ech if echantillon else None)     # 796 : d'abord, c'est court (4 tableaux)
+        try:
+            collecter_calendrier(aujourd_hui, get, journal)          # 873 : le calendrier complet (projection de fin de saison)
+        except TropDeRequetes:
+            raise
+        except Exception as x:  # noqa: BLE001 — jamais bloquant pour la collecte
+            journal(f'Calendrier NBA : échec ({type(x).__name__}).')
         # 776 : d'abord les réparations (au plus 30 % du temps), puis les jours
         reparer(saisons, modifiees, min(fin, time.time() + 0.3 * 60 * minutes), get, journal, ech if echantillon else None)
         for d in jours_a_parcourir(aujourd_hui, etat['jours_faits'], depuis):

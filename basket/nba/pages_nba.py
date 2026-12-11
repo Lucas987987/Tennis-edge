@@ -390,6 +390,7 @@ def meilleurs(m, code):
 
 
 LANCEMENT_PCT = '2026-12-09'                   # 846 : le % NBA est publié (et figé) depuis ce jour (previsions_nba.LANCEMENT_NBA)
+CLE_LIBRE = 'site/algo/nba_libre.json'          # 873 : la version libre (on n'y lit que la projection)
 CLE_SUIVI = 'site/algo/nba_suivi.json'          # 846 : les % publiés avant chaque match, figés
 
 
@@ -689,6 +690,58 @@ def classements(E, L='fr'):
     return out
 
 
+def page_projection(PR, E, saison, auj, L='fr'):
+    """873 : /nba/projection — la projection de fin de saison régulière, conférence par conférence (version libre :
+    previsions_nba.projection_nba, en rodage). Les chances de chaque zone et de chaque place ; jamais le % d'un match."""
+    G = [g for g in (PR or {}).get(COMP) or [] if g.get('equipes')]
+    if not G:
+        return None
+    B, sa = base(L), P.saison_fr(saison)
+    corps = ''
+    for g in G:
+        conf = 'E' if g['groupe'] == 'Est' else 'O'
+        zones = g['zones_fr' if L == 'fr' else 'zones_en']
+        T = sorted(g['equipes'].items(), key=lambda kv: (kv[1]['rang_moy'], -kv[1]['v_att']))
+        tete = ''.join(f'<th>{e(z.split(" directs")[0])}</th>' for z in zones[:-1])
+        lignes = ''.join(
+            f'<tr><td class="n">{lien_equipe(E, c, L, court=True)}</td><td>{x["v"]}–{x["d"]}</td><td><b>{P.nb(x["v_att"], 1, L)}</b><br>'
+            f'<small>{x["v_bas"]}–{x["v_haut"]}</small></td>' + ''.join(f'<td>{P.pc(v, L)}</td>' for v in x['zones'][:-1])
+            + f'<td>{P.pc(x["premier"], L)}</td></tr>' for c, x in T)
+        chaleur = ''.join(f'<tr><td class="n">{lien_equipe(E, c, L, court=True)}</td>' + ''.join(P.case_chaleur(v, L) for v in x['places']) + '</tr>'
+                          for c, x in T)
+        corps += (f'<div class="panel"><h2>{e(tx(L, "NBA · " + conf_txt(conf), "NBA · " + conf_txt(conf, L)))}</h2><table class="cp"><tr>'
+                  f'<th>{tx(L, "Équipe", "Team")}</th><th>{tx(L, "Bilan", "Record")}</th><th>{tx(L, "V. att.", "Proj. W")}</th>{tete}<th>{tx(L, "1er", "1st")}</th></tr>'
+                  f'{lignes}</table></div><div class="panel"><h2>{tx(L, "Chances de finir à chaque place", "Chances of finishing in each position")} · '
+                  f'{e(conf_txt(conf, L))}</h2><table class="cp hm"><tr><th>{tx(L, "Équipe", "Team")}</th>'
+                  + ''.join(f'<th>{i}</th>' for i in range(1, len(T) + 1)) + f'</tr>{chaleur}</table></div>')
+    if L == 'fr':
+        intro = (f'<h1>Projection NBA {sa} : chances de playoffs et de play-in de chaque équipe</h1>'
+                 f'<p class="sub">Basket · saison {sa} · calculée le {P.jour_txt(auj, L)} · 🧪 en rodage</p>'
+                 f'<div class="panel"><p>L\'algorithme de Game Set Algo joue <b>10 000 fois la fin de la saison régulière</b> : chaque match '
+                 f'restant du calendrier est tiré au sort avec le % de victoire de l\'algo NBA, puis chaque conférence est classée (victoires, '
+                 f'puis confrontations directes, puis écart de points). <b>1 à 6</b> : playoffs directs ; <b>7 à 10</b> : play-in.</p>'
+                 f'<p><small>En NBA, l\'algo est en rodage : il apprend au fil des matchs. Une projection, pas une certitude ; aucun conseil. '
+                 f'<b>V. att.</b> : victoires attendues ; dessous, 8 saisons simulées sur 10.</small></p></div>')
+        titre = f"Projection NBA {sa} : chances de playoffs et de play-in de chaque équipe (Est et Ouest)"
+        desc = (f"Projection de fin de saison NBA {sa} par algorithme : victoires attendues, chances de playoffs directs, de play-in "
+                f"et de finir à chaque place dans les conférences Est et Ouest, recalculées chaque jour.")
+    else:
+        intro = (f'<h1>NBA {sa} projections: each team\'s playoff and play-in chances</h1>'
+                 f'<p class="sub">Basketball · {sa} season · calculated on {P.jour_txt(auj, L)} · 🧪 learning</p>'
+                 f'<div class="panel"><p>The Game Set Algo algorithm plays the rest of the regular season <b>10,000 times</b>: each remaining '
+                 f'match on the schedule is drawn with the NBA algo\'s win %, then each conference is ranked (wins, then head-to-head, then '
+                 f'points difference). <b>1 to 6</b>: straight to the playoffs; <b>7 to 10</b>: play-in.</p>'
+                 f'<p><small>In the NBA, the algo is still learning match after match. A projection, not a certainty; no advice. '
+                 f'<b>Proj. W</b>: projected wins; below, 8 simulated seasons out of 10.</small></p></div>')
+        titre = f"NBA {sa} projections: each team's playoff and play-in chances (East and West)"
+        desc = (f"NBA {sa} end-of-season projections by algorithm: projected wins, chances of reaching the playoffs, the play-in and of "
+                f"finishing in each position in the Eastern and Western Conferences, updated daily.")
+    corps = intro + corps + f'<p><a href="{B}/equipes">{tx(L, "Équipes et classements NBA", "NBA teams and standings")}</a> · <a href="{B}/matchs">{tx(L, "Matchs NBA", "NBA matches")}</a></p>'
+    ld = [{'@context': 'https://schema.org', '@type': 'WebPage', 'name': titre, 'description': desc, 'url': f'{SITE}{B}/projection',
+           'inLanguage': L, 'dateModified': auj.isoformat(), 'about': {'@type': 'SportsOrganization', 'name': 'NBA', 'sport': 'Basketball'}}]
+    return page(titre, desc, f'{BASE}/projection', corps, ld, og='website', L=L, fil=[(tx(L, 'Projection', 'Projections'), f'{B}/projection')])
+
+
 def index_equipes(E, saison, L='fr'):
     B, sa = base(L), P.saison_fr(saison)
     if L == 'fr':
@@ -699,7 +752,8 @@ def index_equipes(E, saison, L='fr'):
         corps = f'<h1>NBA {sa}: teams and Eastern and Western Conference standings</h1><p class="sub">{sa} season · standings and records (regular season)</p>'
         titre = f"NBA {sa}: teams and East and West standings"
         desc = f"The 30 NBA teams in {sa}: Eastern and Western Conference standings, home and away records, points scored and conceded, players."
-    corps += classements(E, L) + f'<div class="panel">{bloc_appel(L)}</div>'
+    corps += (classements(E, L) + (f'<p><a href="{B}/projection">{tx(L, "🔮 Projection de fin de saison : chances de playoffs et de play-in", "🔮 Season projection: playoff and play-in chances")}</a></p>'
+                                   if PROJECTION.get(COMP) else '') + f'<div class="panel">{bloc_appel(L)}</div>')   # 873
     return page(titre, desc, f'{BASE}/equipes', corps, og='website', L=L, fil=[(tx(L, 'Équipes', 'Teams'), f'{B}/equipes')])
 
 
@@ -761,7 +815,10 @@ def index_joueurs(E, J, saison, L='fr'):
 
 
 # ------------------------------------------------------------------------------------------------- assemblage
-def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, cartes=None):
+PROJECTION = {}                                # 873 : la projection de la version libre (main, ou generer(projection=…))
+
+
+def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, cartes=None, projection=None):
     """{chemin relatif (« nba/match/pelicans-warriors-2026-12-08.html », « en/nba/… », « sitemap-nba.xml »): texte}
     pour la saison en cours, en français et en anglais. {} s'il n'y a aucune donnée de la saison."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
@@ -774,6 +831,8 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, 
         return {}
     venir = a_venir(venir_doc, joues, saison, maintenant)
     nommer(joues, venir)
+    PROJECTION.clear()
+    PROJECTION.update(projection or {})                          # 873
     E = equipes_de(joues, venir)
     J = P.joueurs_de(joues)
     Pp = publies(suivi, joues)                                    # 846 : les % publiés et figés
@@ -790,6 +849,9 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, 
         poser(L, f'{BASE}/matchs', index_matchs(joues, venir, saison, auj, L), jour)
         poser(L, f'{BASE}/equipes', index_equipes(E, saison, L), jour)
         poser(L, f'{BASE}/joueurs', index_joueurs(E, J, saison, L), jour)
+        pr = page_projection(PROJECTION, E, saison, auj, L)       # 873
+        if pr:
+            poser(L, f'{BASE}/projection', pr, jour)
         for m in venir:
             poser(L, f"{BASE}/match/{m['id']}", page_a_venir(m, E, J, L), jour)
         for m in joues:
@@ -853,6 +915,7 @@ def main(argv=None):
     a.add_argument('--sans-envoi', default='', metavar='DOSSIER')
     a.add_argument('--une-fois-par-jour', type=int, default=None, metavar='HEURE')
     a.add_argument('--forcer', action='store_true')
+    a.add_argument('--libre', default='', metavar='FICHIER')     # 873 : essais sans coffre (la version libre de la NBA)
     o = a.parse_args(argv)
     r2 = None
     if os.environ.get('R2_ACCESS_KEY_ID') and not o.sans_envoi:
@@ -870,8 +933,14 @@ def main(argv=None):
             suivi = json.loads(r2.get(CLE_SUIVI) or b'null')
         except ValueError:
             suivi = None
+    projection = None
+    try:                                                          # 873 : la projection (version libre publiée, ou --libre)
+        libre = json.loads(r2.get(CLE_LIBRE) or b'null') if r2 else (P.lire_json(o.libre) if o.libre else None)
+        projection = (libre or {}).get('projection') if isinstance(libre, dict) else None
+    except ValueError:
+        projection = None
     cartes = {}
-    pages = generer(o.brut, P.lire_json(os.path.join(o.brut, 'a_venir.json')), suivi=suivi, cartes=cartes)
+    pages = generer(o.brut, P.lire_json(os.path.join(o.brut, 'a_venir.json')), suivi=suivi, cartes=cartes, projection=projection)
     if not pages:
         print('Pages NBA : aucune donnée de la saison en cours, rien à faire.')
         return 0

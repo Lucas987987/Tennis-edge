@@ -491,7 +491,7 @@ h2{font-size:1.1rem;margin:0 0 8px}.sub{color:var(--dim);margin:0 0 12px}
 .sc{font-size:1.9rem;font-weight:700;margin:4px 0}
 table{border-collapse:collapse;font-size:.92rem;margin:6px 0}
 th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--dim);font-weight:600}
-th:first-child,td:first-child{text-align:left}td.n{white-space:normal}
+th:first-child,td:first-child{text-align:left}td.n{white-space:normal}.cp th,.cp td{padding:4px 5px;font-size:.84rem}.cp td.n{min-width:96px;text-align:left}.hm td:first-child,.hm th:first-child{position:sticky;left:0;background:var(--panel);z-index:1}
 .kpi{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.kpi div{flex:1 1 90px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .kpi b{display:block;font-size:1.15rem}.kpi span{font-size:.78rem;color:var(--dim)}
 .cta{display:inline-block;margin-top:8px;background:var(--ball);color:#141225;font-weight:600;padding:9px 15px;border-radius:18px;text-decoration:none}
@@ -839,7 +839,7 @@ def page_equipe(x, E, J, L='fr'):
         corps = f"""<h1>{e(x['nom'])} : pronostics et résultats {comp} {sa}</h1>
 <p class="sub">{e(comp)} · saison {sa}{off}</p>
 <div class="panel"><h2>Bilan de la saison</h2>{kpi}{f'<p>Classement : {cl}</p>' if cl else ''}</div>
-{venir}{effectif}<div class="panel"><h2>Matchs de la saison</h2><ul class="l">{res}</ul></div>
+{venir}{bloc_saison_equipe(x, L)}{effectif}<div class="panel"><h2>Matchs de la saison</h2><ul class="l">{res}</ul></div>
 <p><a href="{hub}">Pronostics {comp}</a> · <a href="{B}/equipes">Toutes les équipes</a></p>"""
         titre = f"{x['nom']} : pronostics et résultats {comp} {sa}"
         desc = (f"{x['nom']} en {comp} {sa} : {pluriel(x['v'], 'victoire')}, {pluriel(x['d'], 'défaite')}"
@@ -849,7 +849,7 @@ def page_equipe(x, E, J, L='fr'):
         corps = f"""<h1>{e(x['nom'])}: {comp} {sa} predictions and results</h1>
 <p class="sub">{e(comp)} · {sa} season{off}</p>
 <div class="panel"><h2>Season record</h2>{kpi}{f'<p>Standings: {cl}</p>' if cl else ''}</div>
-{venir}{effectif}<div class="panel"><h2>Season matches</h2><ul class="l">{res}</ul></div>
+{venir}{bloc_saison_equipe(x, L)}{effectif}<div class="panel"><h2>Season matches</h2><ul class="l">{res}</ul></div>
 <p><a href="{hub}">{comp} predictions</a> · <a href="{B}/equipes">All teams</a></p>"""
         titre = f"{x['nom']}: {comp} {sa} predictions and results"
         desc = (f"{x['nom']} in the {comp} {sa}: {compte(x['v'], 'win')}, {compte(x['d'], 'loss', 'losses')}"
@@ -1059,7 +1059,7 @@ def page_competition(comp, joues, venir, E, saison, auj, L='fr'):
         if suite:
             corps += (f'<div class="panel"><h2>{tx(L, "Matchs à venir", "Upcoming matches")}</h2><ul class="l">'
                       + ''.join(ligne_venir(m, False, L) for m in suite) + '</ul></div>')
-    corps += classements(E, comp, L)
+    corps += bloc_saison_competition(comp, E, L) + classements(E, comp, L)   # 872
     if R:
         corps += (f'<div class="panel"><h2>{tx(L, "Derniers résultats", "Latest results")}</h2><ul class="l">' + ''.join(ligne_joue(m, L) for m in R[:12])
                   + f'</ul><p><a href="{B}/matchs">{tx(L, "Tous les matchs et résultats", "All matches and results")}</a></p></div>')
@@ -1079,6 +1079,285 @@ def page_competition(comp, joues, venir, E, saison, auj, L='fr'):
     ld = [{'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': titre, 'description': desc, 'url': f'{SITE}{B}/{sl}',
            'inLanguage': L, 'about': {'@type': 'SportsOrganization', 'name': nom, 'sport': 'Basketball'}}]
     return page(titre, desc, f'{BASE}/{sl}', corps, ld, og='website', L=L, fil=[(nom, f'{B}/{sl}')])
+
+
+# ------------------------------------------------------------------------------------------------- 872 : saison
+# 872 (11/12/2026, Lucas : « il faut qu'on se différencie … dès que quelqu'un recherche quelque chose, il tombe sur
+# notre site ») : trois pages par compétition, en français et en anglais, lues dans la version libre (basket_libre.json,
+# clés 'projection', 'force' et equipes[…]['av'] posées par basket/projection.py) :
+#   /basket/<comp>/projection        la projection de fin de saison (chances de chaque zone, de chaque place) ;
+#   /basket/<comp>/classement-algo   le classement de l'algo (force sur terrain neutre, attaque et défense attendues) ;
+#   /basket/<comp>/stats-avancees    les statistiques avancées réelles (rythme, efficacités, quatre facteurs).
+# Une projection de classement, jamais le % d'un match à venir ; aucun conseil. Sans ces clés : pas de page.
+PAGES_SAISON = ('projection', 'classement-algo', 'stats-avancees')
+SAISON_872 = {'projection': {}, 'force': {}, 'av': {}}
+
+
+def poser_saison(libre):
+    """Range les données 872 de la version libre (ou les vide)."""
+    libre = libre or {}
+    SAISON_872['projection'] = libre.get('projection') or {}
+    SAISON_872['force'] = libre.get('force') or {}
+    SAISON_872['av'] = {k: v['av'] for k, v in (libre.get('equipes') or {}).items() if isinstance(v, dict) and v.get('av')}
+
+
+def pc(v, L='fr'):
+    """Un % lisible : « 87 % », « <1 % », « >99 % », « 0 % », « 100 % » (en anglais sans espace)."""
+    s = ' %' if L == 'fr' else '%'
+    if v is None:
+        return '–'
+    if v <= 0:
+        return '0' + s
+    if v >= 100:
+        return '100' + s
+    if v < 1:
+        return '&lt;1' + s
+    if v > 99:
+        return '&gt;99' + s
+    return f'{round(v)}' + s
+
+
+def case_chaleur(v, L='fr'):
+    """Une case du tableau des places : fond plus vif quand la chance est grande."""
+    a = 0 if not v else min(0.85, 0.08 + v / 100 * 1.4)
+    return f'<td style="background:rgba(62,224,138,{a:.2f})">{pc(v, L) if v and v >= 0.5 else ""}</td>'
+
+
+def liens_saison(comp, L='fr', sauf=None):
+    B = base(L)
+    sl = COMPS[comp][1]
+    noms = {'projection': tx(L, 'Projection de fin de saison', 'Season projection'),
+            'classement-algo': tx(L, "Classement de l'algo", 'Algo power rankings'),
+            'stats-avancees': tx(L, 'Statistiques avancées', 'Advanced stats')}
+    return ' · '.join(f'<a href="{B}/{sl}/{p}">{noms[p]}</a>' for p in PAGES_SAISON if p != sauf)
+
+
+def page_projection(comp, E, saison, auj, L='fr'):
+    """872 : /basket/<comp>/projection."""
+    G = SAISON_872['projection'].get(comp) or []
+    if not G:
+        return None
+    B = base(L)
+    nom, sl = COMPS[comp]
+    sa = saison_fr(saison)
+    z1 = G[0]['zones_fr' if L == 'fr' else 'zones_en']
+    corps = ''
+    for g in G:
+        zones = g['zones_fr' if L == 'fr' else 'zones_en']
+        T = sorted(g['equipes'].items(), key=lambda kv: (kv[1]['rang_moy'], -kv[1]['v_att']))
+        n = len(T)
+        tete = ''.join(f'<th>{e(z.split(" de ")[0])}</th>' for z in zones[:-1])
+        lignes = ''.join(
+            f'<tr><td class="n">{lien_equipe(E, comp, c, L=L)}</td><td>{x["v"]}–{x["d"]}</td><td><b>{nb(x["v_att"], 1, L)}</b><br>'
+            f'<small>{x["v_bas"]}–{x["v_haut"]}</small></td>' + ''.join(f'<td>{pc(v, L)}</td>' for v in x['zones'][:-1])
+            + f'<td>{pc(x["premier"], L)}</td></tr>' for c, x in T)
+        titre_g = '' if len(G) == 1 else f'<h2>{tx(L, "Groupe", "Group")} {e(g["groupe"])}</h2>'
+        if L == 'fr':
+            tableau = (f'<table class="cp"><tr><th>Équipe</th><th>Bilan</th><th>V. att.</th>{tete}<th>1er</th></tr>{lignes}</table>'
+                       f'<p><small>{g["n_restants"]} matchs restants dans {"ce groupe" if len(G) > 1 else "la saison régulière"}. '
+                       f'<b>V. att.</b> : victoires attendues en fin de saison ; dessous, 8 saisons simulées sur 10 finissent dans cette fourchette.</small></p>')
+        else:
+            tableau = (f'<table class="cp"><tr><th>Team</th><th>Record</th><th>Proj. W</th>{tete}<th>1st</th></tr>{lignes}</table>'
+                       f'<p><small>{g["n_restants"]} matches left in {"this group" if len(G) > 1 else "the regular season"}. '
+                       f'<b>Proj. W</b>: projected wins at season end; below, 8 simulated seasons out of 10 end within this range.</small></p>')
+        chaleur = ''.join(f'<tr><td class="n">{lien_equipe(E, comp, c, L=L)}</td>' + ''.join(case_chaleur(v, L) for v in x['places']) + '</tr>'
+                          for c, x in T)
+        corps += (f'<div class="panel">{titre_g}{tableau}</div><div class="panel"><h2>{tx(L, "Chances de finir à chaque place", "Chances of finishing in each position")}'
+                  f'{"" if len(G) == 1 else " · " + tx(L, "groupe ", "group ") + e(g["groupe"])}</h2><table class="cp hm"><tr><th>{tx(L, "Équipe", "Team")}</th>'
+                  + ''.join(f'<th>{i}</th>' for i in range(1, n + 1)) + f'</tr>{chaleur}</table></div>')
+    if L == 'fr':
+        intro = (f'<h1>Projection {nom} {sa} : les chances de chaque équipe ({e(z1[0].lower())}{", " + e(z1[1].lower()) if len(z1) > 2 else ""})</h1>'
+                 f'<p class="sub">Basket · saison {sa} · calculée le {jour_txt(auj, L)}</p>'
+                 + f'<div class="panel"><p>L\'algorithme de Game Set Algo joue <b>20 000 fois la fin de la saison régulière</b> : chaque match '
+                 f'restant est tiré au sort avec le % de victoire de l\'algo (le même que ses pronostics), puis le classement est établi '
+                 f'(victoires, puis confrontations directes, puis écart de points). Le tableau donne, pour chaque équipe, les victoires '
+                 f'attendues et la part des saisons simulées où elle finit dans chaque zone.</p><p><small>Une projection, pas une certitude : '
+                 f'elle change après chaque journée. Aucun conseil.</small></p><p>{liens_saison(comp, L, "projection")}</p></div>')
+        titre = f"Projection {nom} {sa} : chances de {z1[0].lower()} et de {z1[1].lower() if len(z1) > 2 else 'qualification'} de chaque équipe"
+        desc = (f"Projection de fin de saison {nom} {sa} par algorithme : victoires attendues, chances de "
+                f"{z1[0].lower()}{', de ' + z1[1].lower() if len(z1) > 2 else ''} et de finir à chaque place, recalculées chaque jour.")
+    else:
+        intro = (f'<h1>{nom} {sa} projections: each team\'s chances ({e(z1[0].lower())}{", " + e(z1[1].lower()) if len(z1) > 2 else ""})</h1>'
+                 f'<p class="sub">Basketball · {sa} season · calculated on {jour_txt(auj, L)}</p>'
+                 f'<div class="panel"><p>The Game Set Algo algorithm plays the rest of the regular season <b>20,000 times</b>: each remaining '
+                 f'match is drawn with the algo\'s win % (the same as its predictions), then the standings are built (wins, then head-to-head, '
+                 f'then points difference). The table gives each team\'s projected wins and the share of simulated seasons in which it finishes '
+                 f'in each zone.</p><p><small>A projection, not a certainty: it changes after every round. No advice.</small></p>'
+                 f'<p>{liens_saison(comp, L, "projection")}</p></div>')
+        titre = f"{nom} {sa} projections: each team's {z1[0].lower()} and {z1[1].lower() if len(z1) > 2 else 'qualification'} chances"
+        desc = (f"{nom} {sa} end-of-season projections by algorithm: projected wins, chances of reaching the "
+                f"{z1[0].lower()}{', the ' + z1[1].lower() if len(z1) > 2 else ''} and of finishing in each position, updated daily.")
+    corps = intro + corps + f'<p><a href="{B}/{sl}">{tx(L, "Pronostics " + nom, nom + " predictions")}</a> · <a href="{B}/equipes">{tx(L, "Équipes", "Teams")}</a></p>'
+    chemin = f'{BASE}/{sl}/projection'
+    ld = [{'@context': 'https://schema.org', '@type': 'WebPage', 'name': titre, 'description': desc, 'url': f'{SITE}{B}/{sl}/projection',
+           'inLanguage': L, 'dateModified': auj.isoformat(), 'about': {'@type': 'SportsOrganization', 'name': nom, 'sport': 'Basketball'}}]
+    return page(titre, desc, chemin, corps, ld, og='website', L=L,
+                fil=[(nom, f'{B}/{sl}'), (tx(L, 'Projection', 'Projections'), f'{B}/{sl}/projection')])
+
+
+def page_classement_algo_basket(comp, E, saison, auj, L='fr'):
+    """872 : /basket/<comp>/classement-algo."""
+    F = {k.split(':', 1)[1]: v for k, v in SAISON_872['force'].items() if k.startswith(comp + ':') and (comp, k.split(':', 1)[1]) in E}
+    if len(F) < 3:
+        return None
+    B = base(L)
+    nom, sl = COMPS[comp]
+    sa = saison_fr(saison)
+    AV = SAISON_872['av']
+    rangs = {c: r for r, c in enumerate(sorted(F, key=lambda c: F[c]['rang']), 1)}
+    lignes = ''
+    for c in sorted(F, key=lambda c: rangs[c]):
+        f, x, a = F[c], E[(comp, c)], AV.get(f'{comp}:{c}') or {}
+        tnd = a.get('tendance')
+        fl = '' if tnd is None else (f'<span class="ok">▲{round(tnd)}</span>' if tnd >= 3 else f'<span class="ko">▼{round(-tnd)}</span>' if tnd <= -3 else '=')
+        lignes += (f'<tr><td>{rangs[c]}</td><td class="n">{lien_equipe(E, comp, c, L=L)}</td><td><b>{pc(f["force"], L)}</b></td>'
+                   f'<td>{nb(f["att"], 1, L)}</td><td>{nb(f["def"], 1, L)}</td><td>{x.get("rang") or "–"} <small>{x["v"]}–{x["d"]}</small></td>'
+                   f'<td>{fl}</td></tr>')
+    if L == 'fr':
+        tableau = (f'<table class="cp"><tr><th>#</th><th style="text-align:left">Équipe</th><th>Force</th><th>Att.</th><th>Déf.</th><th>Clas.</th><th>Forme</th></tr>{lignes}</table>'
+                   '<p><small><b>Force</b> : % moyen de victoire de l\'équipe contre chacune des autres, sur terrain neutre, selon l\'algo. '
+                   '<b>Att. / Déf.</b> : points marqués / encaissés attendus pour 100 possessions contre une équipe moyenne. '
+                   '<b>Clas.</b> : place au classement officiel, et le bilan. <b>Forme</b> : écart de points pour 100 possessions des 5 derniers '
+                   'matchs comparé à celui de la saison (▲ / ▼ au-delà de 3 points).</small></p>')
+        corps = (f'<h1>Classement {nom} de l\'algorithme {sa} : la vraie force de chaque équipe</h1>'
+                 f'<p class="sub">Basket · saison {sa} · calculé le {jour_txt(auj, L)}</p>'
+                 f'<div class="panel"><p>Le classement officiel compte les victoires ; celui de l\'algo mesure le <b>niveau de jeu</b>, '
+                 f'possession par possession, en tenant compte des adversaires et du terrain. Une équipe peut être 3e au classement et 8e '
+                 f'pour l\'algo : ses victoires ont peut-être été serrées, ou obtenues contre des équipes faibles.</p><p>{liens_saison(comp, L, "classement-algo")}</p></div>'
+                 f'<div class="panel">{tableau}</div>')
+        titre = f"Classement {nom} {sa} de l'algorithme : la force de chaque équipe (power ranking)"
+        desc = (f"Power ranking {nom} {sa} : le classement de l'algorithme de Game Set Algo, force de chaque équipe sur terrain neutre, "
+                f"attaque et défense pour 100 possessions, forme récente. Mis à jour chaque jour.")
+    else:
+        tableau = (f'<table class="cp"><tr><th>#</th><th style="text-align:left">Team</th><th>Strength</th><th>Off.</th><th>Def.</th><th>Stand.</th><th>Form</th></tr>{lignes}</table>'
+                   '<p><small><b>Strength</b>: the team\'s average win % against each of the others, on a neutral court, according to the algo. '
+                   '<b>Off. / Def.</b>: expected points scored / conceded per 100 possessions against an average team. '
+                   '<b>Stand.</b>: position in the official standings, and the record. <b>Form</b>: net rating of the last 5 matches '
+                   'compared with the season (▲ / ▼ beyond 3 points).</small></p>')
+        corps = (f'<h1>{nom} {sa} power rankings by algorithm: each team\'s real strength</h1>'
+                 f'<p class="sub">Basketball · {sa} season · calculated on {jour_txt(auj, L)}</p>'
+                 f'<div class="panel"><p>The official standings count wins; the algo\'s ranking measures the <b>level of play</b>, possession '
+                 f'by possession, taking opponents and home court into account. A team can be 3rd in the standings and 8th for the algo: '
+                 f'its wins may have been close, or against weak teams.</p><p>{liens_saison(comp, L, "classement-algo")}</p></div>'
+                 f'<div class="panel">{tableau}</div>')
+        titre = f"{nom} {sa} power rankings by algorithm: each team's strength"
+        desc = (f"{nom} {sa} power rankings: the Game Set Algo algorithm's ranking, each team's strength on a neutral court, offence and "
+                f"defence per 100 possessions, recent form. Updated daily.")
+    corps += f'<p><a href="{B}/{sl}">{tx(L, "Pronostics " + nom, nom + " predictions")}</a> · <a href="{B}/equipes">{tx(L, "Équipes", "Teams")}</a></p>'
+    ld = [{'@context': 'https://schema.org', '@type': 'WebPage', 'name': titre, 'description': desc, 'url': f'{SITE}{B}/{sl}/classement-algo',
+           'inLanguage': L, 'dateModified': auj.isoformat(), 'about': {'@type': 'SportsOrganization', 'name': nom, 'sport': 'Basketball'}}]
+    return page(titre, desc, f'{BASE}/{sl}/classement-algo', corps, ld, og='website', L=L,
+                fil=[(nom, f'{B}/{sl}'), (tx(L, "Classement de l'algo", 'Power rankings'), f'{B}/{sl}/classement-algo')])
+
+
+COLONNES_AV = (('rythme', 'Rythme', 'Pace'), ('off', 'Attaque', 'Off. rtg'), ('def', 'Défense', 'Def. rtg'), ('net', 'Écart', 'Net rtg'))
+FACTEURS = (('efg', 'eFG%'), ('tov', 'Pertes', 'TOV%'), ('orb', 'Reb. off.', 'ORB%'), ('ftr', 'LF / tir', 'FT rate'))
+
+
+def val_rang(a, k, L, gras=False):
+    v = nb(a[k], 1, L)
+    return f'<td>{"<b>" + v + "</b>" if gras else v} <small>{a.get("rangs", {}).get(k, "")}</small></td>'
+
+
+def page_stats_avancees(comp, E, saison, auj, L='fr'):
+    """872 : /basket/<comp>/stats-avancees."""
+    AV = {k.split(':', 1)[1]: v for k, v in SAISON_872['av'].items() if k.startswith(comp + ':') and (comp, k.split(':', 1)[1]) in E}
+    if len(AV) < 3:
+        return None
+    B = base(L)
+    nom, sl = COMPS[comp]
+    sa = saison_fr(saison)
+    ordre = sorted(AV, key=lambda c: -AV[c]['net'])
+    t1 = ''.join(f'<tr><td class="n">{lien_equipe(E, comp, c, L=L)}</td><td>{AV[c]["n"]}</td>' + ''.join(val_rang(AV[c], k, L, k == 'net') for k, *_ in COLONNES_AV) + '</tr>' for c in ordre)
+    noms_f = [f[1] if len(f) == 2 else tx(L, f[1], f[2]) for f in FACTEURS]
+    t2 = ''.join(f'<tr><td class="n">{lien_equipe(E, comp, c, L=L)}</td>' + ''.join(val_rang(AV[c], f[0], L) for f in FACTEURS) + '</tr>' for c in ordre)
+    t3 = ''.join(f'<tr><td class="n">{lien_equipe(E, comp, c, L=L)}</td>' + ''.join(val_rang(AV[c], f[0] + '_c', L) for f in FACTEURS) + '</tr>' for c in ordre)
+    th = ''.join(f'<th>{x}</th>' for x in noms_f)
+    if L == 'fr':
+        corps = (f'<h1>Statistiques avancées {nom} {sa} : rythme, efficacité offensive et défensive, quatre facteurs</h1>'
+                 f'<p class="sub">Basket · saison {sa} · feuilles de match officielles · calculées le {jour_txt(auj, L)}</p>'
+                 f'<div class="panel"><p>Les points par match dépendent du rythme : une équipe qui joue vite marque plus sans être meilleure. '
+                 f'Ces statistiques ramènent tout à <b>100 possessions</b>. Le petit nombre à côté de chaque valeur est le rang dans la compétition.</p>'
+                 f'<p>{liens_saison(comp, L, "stats-avancees")}</p></div>'
+                 f'<div class="panel"><h2>Efficacité</h2><table class="cp"><tr><th>Équipe</th><th>Matchs</th>'
+                 + ''.join(f'<th>{c[1]}</th>' for c in COLONNES_AV) + f'</tr>{t1}</table>'
+                 '<p><small><b>Rythme</b> : possessions par 40 minutes. <b>Attaque / Défense</b> : points marqués / encaissés pour 100 possessions. '
+                 '<b>Écart</b> : la différence.</small></p></div>'
+                 f'<div class="panel"><h2>Les quatre facteurs en attaque</h2><table class="cp"><tr><th>Équipe</th>{th}</tr>{t2}</table>'
+                 '<p><small><b>eFG%</b> : réussite au tir, un tir à 3 points comptant pour 1,5. <b>Pertes</b> : pertes de balle pour 100 possessions. '
+                 '<b>Reb. off.</b> : part des rebonds offensifs pris. <b>LF / tir</b> : lancers francs réussis pour 100 tirs tentés.</small></p></div>'
+                 f'<div class="panel"><h2>Les quatre facteurs en défense (adversaires)</h2><table class="cp"><tr><th>Équipe</th>{th}</tr>{t3}</table>'
+                 '<p><small>Les mêmes valeurs pour les adversaires : plus elles sont basses, meilleure est la défense (sauf les pertes provoquées).</small></p></div>')
+        titre = f"Statistiques avancées {nom} {sa} : rythme, efficacité offensive et défensive, quatre facteurs"
+        desc = (f"Statistiques avancées des équipes de {nom} {sa} : possessions, points pour 100 possessions en attaque et en défense, "
+                f"eFG%, pertes, rebonds offensifs, lancers francs. Mises à jour après chaque match.")
+    else:
+        corps = (f'<h1>{nom} {sa} advanced stats: pace, offensive and defensive rating, four factors</h1>'
+                 f'<p class="sub">Basketball · {sa} season · official box scores · calculated on {jour_txt(auj, L)}</p>'
+                 f'<div class="panel"><p>Points per game depend on pace: a fast team scores more without being better. These stats bring '
+                 f'everything back to <b>100 possessions</b>. The small number next to each figure is the rank in the competition.</p>'
+                 f'<p>{liens_saison(comp, L, "stats-avancees")}</p></div>'
+                 f'<div class="panel"><h2>Efficiency</h2><table class="cp"><tr><th>Team</th><th>Matches</th>'
+                 + ''.join(f'<th>{c[2]}</th>' for c in COLONNES_AV) + f'</tr>{t1}</table>'
+                 '<p><small><b>Pace</b>: possessions per 40 minutes. <b>Off. / Def. rtg</b>: points scored / conceded per 100 possessions. '
+                 '<b>Net rtg</b>: the difference.</small></p></div>'
+                 f'<div class="panel"><h2>Four factors on offence</h2><table class="cp"><tr><th>Team</th>{th}</tr>{t2}</table>'
+                 '<p><small><b>eFG%</b>: shooting with a three counting as 1.5. <b>TOV%</b>: turnovers per 100 possessions. '
+                 '<b>ORB%</b>: share of offensive rebounds grabbed. <b>FT rate</b>: free throws made per 100 field-goal attempts.</small></p></div>'
+                 f'<div class="panel"><h2>Four factors on defence (opponents)</h2><table class="cp"><tr><th>Team</th>{th}</tr>{t3}</table>'
+                 '<p><small>The same figures for opponents: the lower, the better the defence (except turnovers forced).</small></p></div>')
+        titre = f"{nom} {sa} advanced stats: pace, offensive and defensive rating, four factors"
+        desc = (f"{nom} {sa} team advanced stats: possessions, points per 100 possessions on offence and defence, eFG%, turnovers, "
+                f"offensive rebounds, free throws. Updated after every match.")
+    corps += f'<p><a href="{B}/{sl}">{tx(L, "Pronostics " + nom, nom + " predictions")}</a> · <a href="{B}/equipes">{tx(L, "Équipes", "Teams")}</a></p>'
+    ld = [{'@context': 'https://schema.org', '@type': 'WebPage', 'name': titre, 'description': desc, 'url': f'{SITE}{B}/{sl}/stats-avancees',
+           'inLanguage': L, 'dateModified': auj.isoformat(), 'about': {'@type': 'SportsOrganization', 'name': nom, 'sport': 'Basketball'}}]
+    return page(titre, desc, f'{BASE}/{sl}/stats-avancees', corps, ld, og='website', L=L,
+                fil=[(nom, f'{B}/{sl}'), (tx(L, 'Statistiques avancées', 'Advanced stats'), f'{B}/{sl}/stats-avancees')])
+
+
+def bloc_saison_equipe(x, L='fr'):
+    """872 : sur la page d'une équipe, sa projection, sa place dans le classement de l'algo et ses stats avancées."""
+    comp, code = x['comp'], x['code']
+    pr = None
+    for g in SAISON_872['projection'].get(comp) or []:
+        if code in g['equipes']:
+            pr = (g, g['equipes'][code])
+    f = SAISON_872['force'].get(f'{comp}:{code}')
+    a = SAISON_872['av'].get(f'{comp}:{code}')
+    if not (pr or f or a):
+        return ''
+    k = ''
+    if pr:
+        g, p = pr
+        zones = g['zones_fr' if L == 'fr' else 'zones_en']
+        k += f'<div><b>{nb(p["v_att"], 1, L)}</b><span>{tx(L, "victoires attendues en fin de saison", "projected wins at season end")}</span></div>'
+        for z, v in list(zip(zones, p['zones']))[:-1]:
+            k += f'<div><b>{pc(v, L)}</b><span>{e(z)}</span></div>'
+    if f:
+        k += f'<div><b>{rang_txt(f["rang"], L)}</b><span>{tx(L, "classement de l&#x27;algo", "algo power ranking")} ({pc(f["force"], L)})</span></div>'
+    if a:
+        k += (f'<div><b>{nb(a["off"], 1, L)}</b><span>{tx(L, "attaque, pts / 100 poss.", "off. rating")} ({rang_txt(a["rangs"]["off"], L)})</span></div>'
+              f'<div><b>{nb(a["def"], 1, L)}</b><span>{tx(L, "défense, pts / 100 poss.", "def. rating")} ({rang_txt(a["rangs"]["def"], L)})</span></div>'
+              f'<div><b>{nb(a["rythme"], 1, L)}</b><span>{tx(L, "rythme (possessions / 40 min)", "pace (possessions / 40 min)")}</span></div>')
+    return (f'<div class="panel"><h2>{tx(L, "Projection et statistiques avancées", "Projection and advanced stats")}</h2><div class="kpi">{k}</div>'
+            f'<p>{liens_saison(comp, L)}</p></div>')
+
+
+def bloc_saison_competition(comp, E, L='fr'):
+    """872 : sur la page d'une compétition, les trois équipes en tête de la projection et les liens."""
+    G = SAISON_872['projection'].get(comp) or []
+    if not (G or SAISON_872['force'] or SAISON_872['av']):
+        return ''
+    tete = ''
+    if len(G) == 1:
+        g = G[0]
+        zones = g['zones_fr' if L == 'fr' else 'zones_en']
+        T = sorted(g['equipes'].items(), key=lambda kv: kv[1]['rang_moy'])[:3]
+        tete = '<ul class="l">' + ''.join(f'<li>{lien_equipe(E, comp, c, L=L)} : {nb(p["v_att"], 1, L)} {tx(L, "victoires attendues", "projected wins")}, '
+                                         f'{e(zones[0].lower())} {pc(p["zones"][0], L)}</li>'.replace(' : ', ': ' if L != 'fr' else ' : ') for c, p in T) + '</ul>'
+    return (f'<div class="panel"><h2>{tx(L, "La saison vue par l&#x27;algo", "The season according to the algo")}</h2>{tete}'
+            f'<p>{liens_saison(comp, L)}</p></div>')
 
 
 def index_matchs(joues, venir, saison, auj=None, L='fr'):
@@ -1149,6 +1428,7 @@ def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES, car
     if not joues and not glob.glob(os.path.join(brut, f'[EU]{saison}.json.gz')):
         return {}
     venir = a_venir(libre, joues, saison)
+    poser_saison(libre)                                          # 872 : projection, classement de l'algo, stats avancées
     E = equipes_de(joues, venir)
     J = joueurs_de(joues)
     P = publies(suivi, joues)
@@ -1164,6 +1444,11 @@ def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES, car
         for comp, (_, sl) in COMPS.items():                      # 775 : une page par compétition
             if any(x['comp'] == comp for x in E.values()):
                 poser(L, f'{BASE}/{sl}', page_competition(comp, joues, venir, E, saison, auj, L), jour)
+                for nom_p, f_p in (('projection', page_projection), ('classement-algo', page_classement_algo_basket),
+                                   ('stats-avancees', page_stats_avancees)):   # 872
+                    t_p = f_p(comp, E, saison, auj, L)
+                    if t_p:
+                        poser(L, f'{BASE}/{sl}/{nom_p}', t_p, jour)
         poser(L, f'{BASE}/joueurs', index_joueurs(E, J, saison, L), jour)
         for m in venir:
             poser(L, f"{BASE}/match/{m['id']}", page_a_venir(m, E, J, L), jour)
