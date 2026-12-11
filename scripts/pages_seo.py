@@ -2308,7 +2308,7 @@ def page_tournoi(s, S, L):
         par_jour.setdefault(str(m['debut'])[:10], []).append(m)
     blocs = ''.join(f"<h2>{e(date_txt(j, L))}</h2><ul class=\"l\">{''.join(_li_annonce(m, S, L) for m in x)}</ul>" for j, x in par_jour.items())
     corps = f"""<h1>{e(ed['nom'])} {e(ed['annee'])}</h1><p class="sub">{e(t['tournoi_sub'].format(c=circ, s=surf, d1=d1, d2=d2))}</p>
-<div class="panel"><p><b>{e(t['trouves'].format(k=k, n=n, p=pc(k / n, L) if n else '—'))}</b></p></div>{blocs}
+<div class="panel"><p><b>{e(t['trouves'].format(k=k, n=n, p=pc(k / n, L) if n else '—'))}</b></p></div>{bloc_tournoi_cj(ms, L)}{blocs}
 <div class="panel"><p>{e(t['cta_txt'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a>{bouton_partage(L)}</div>
 <p><a href="{pre(L)}/tournois">{e(t['retour_tournois'])}</a></p>"""
     titre = t['titre_tournoi'].format(t=ed['nom'], y=ed['annee'])
@@ -2336,6 +2336,7 @@ GRANDS_CHELEMS = [
      'qualifs_utc': '2027-01-11T00:00:00Z', 'tableau_utc': '2027-01-17T00:00:00Z', 'fin_utc': '2027-01-31T13:00:00Z',
      'finale_f': '2027-01-30', 'finale_h': '2027-01-31', 'heures': ('1 h', '9 h', '00:00', '08:00'), 'court': 'Rod Laver Arena',
      'tenants_an': 2026, 'tenants': [('H', 'Carlos Alcaraz', 'Novak Djokovic', ''), ('F', 'Elena Rybakina', 'Aryna Sabalenka', '6-4 4-6 6-4')],
+     'tn_cle': 'australianopen', 'ville': {'fr': 'À Melbourne', 'en': 'In Melbourne'},   # 886 : leur Grand Chelem en chiffres
      # 573 : le tournoi simulé en entier (simulateur/tableau_tournoi.py) ; complet pour Plus, top 3 pour les autres
      'tableau': '/tableau_ao.json'},
 ]
@@ -2364,6 +2365,10 @@ GC_T = {
                                                'Dames : 2 sets gagnants', 'Surface : dur', 'Court central : {c}'),
            'tenants_t': 'Les tenants du titre', 'tenants_s': 'Vainqueurs de l\'édition {an}.', 'H': 'Messieurs', 'F': 'Dames',
            'bat': 'bat {a} en finale', 'suivre_t': 'Les joueurs à suivre', 'atp': 'ATP', 'wta': 'WTA',
+           # 886 : leur Grand Chelem en chiffres, et la cote juste de l'algo en Grand Chelem
+           'gcc_t': 'Leur Grand Chelem en chiffres', 'gcc_s': "Résultats seulement, abandons écartés : rien ne change dans le % de l'algo. « {lieu} » : tous leurs matchs connus depuis 2018.",
+           'gcc_th': ('Joueur', 'Grand Chelem, 24 mois', 'Set décisif', '{lieu} (meilleur)'), 'titre_w': 'titre',
+           'gcj_t': "En Grand Chelem, la cote juste de l'algo a-t-elle tenu ?", 'gcj_l': 'Toutes les tranches, par circuit et par surface →',
            'suivre_s': "Les mieux classés aujourd'hui, avec leur saison. Information descriptive : elle ne change pas le % de l'algo.",
            'ligne': '{v}-{d} cette saison', 'titres': ' · {n} titre{s}', 'algo_t': "Ce que l'algo fera pendant le tournoi",
            'algo': ('Chaque match du tableau simulé 20 000 fois, point par point', 'Le % de chaque match gratuit avec un compte avant qu\'il commence ; le '
@@ -2402,6 +2407,9 @@ GC_T = {
                                                 'Surface: hard court', 'Centre court: {c}'),
            'tenants_t': 'Defending champions', 'tenants_s': '{an} winners.', 'H': 'Men', 'F': 'Women',
            'bat': 'beat {a} in the final', 'suivre_t': 'Players to watch', 'atp': 'ATP', 'wta': 'WTA',
+           'gcc_t': 'Their Grand Slam numbers', 'gcc_s': "Results only, retirements excluded: nothing changes the algo's %. “{lieu}”: every known match since 2018.",
+           'gcc_th': ('Player', 'Grand Slams, 24 months', 'Deciding set', '{lieu} (best)'), 'titre_w': 'title',
+           'gcj_t': "At the Grand Slams, did the algo's fair odds hold?", 'gcj_l': 'Every band, by tour and surface →',
            'suivre_s': "The highest ranked today, with their season. Descriptive only: it does not change the algo's %.",
            'ligne': '{v}-{d} this season', 'titres': ' · {n} title{s}', 'algo_t': 'What the algo will do during the tournament',
            'algo': ('Every main-draw match simulated 20,000 times, point by point', 'Each match\'s % free with an account before it starts; the full '
@@ -2534,6 +2542,50 @@ def page_actus(actus, L):
     return page(L, A['titre_liste'], A['desc_liste'], '/actus', corps, og='website')
 
 
+# 886 (Lucas : « 1-4-5 ») — sur la page d'un Grand Chelem : les joueurs à suivre, leur Grand Chelem en chiffres (24 mois,
+# set décisif, tous leurs matchs connus dans CE tournoi et leur meilleur résultat), et la cote juste de l'algo en Grand
+# Chelem, tranche par tranche (même tableau que /tranches-favoris). Des résultats et le % de l'algo seulement.
+GC_TOUS = re.compile(r'australian open|open d.australie|roland|french open|wimbledon|us open', re.I)
+
+
+def bloc_gc_chiffres(g, S, L):
+    R = TOUS[0]
+    if R is None or not g.get('tn_cle'):
+        return ''
+    import profil_matchs as PM
+    import profils_saison as PSA
+    G = GC_T[L]
+    lieu = (g.get('ville') or {}).get(L, '')
+    lien = lambda nom: S.lien_j(nom, L) if nom in getattr(S, 'slugs_j', {}) else e(nom)  # noqa: E731
+    vd = lambda c: f'{c[1]}-{c[0] - c[1]}' if c else '—'  # noqa: E731
+    th = ''.join(f'<th>{e(h.format(lieu=lieu))}</th>' for h in G['gcc_th'])
+    tabs = ''
+    for circ in ('ATP', 'WTA'):
+        lignes = ''
+        for j_ in [x for x in JOUEURS_JEU if x.get('c') == circ][:8]:
+            x = PM.profil_gc(R.hist.get(PSA.cle(j_['n'])) or [], g['tn_cle'])
+            if not x:
+                continue
+            best = (G['titre_w'] if x['best'] == 'W' else TT_TOUR[L].get(x['best'], x['best'])) + f" {x['best_an']}" if x.get('best') else '—'
+            lignes += (f'<tr><td>{lien(j_["n"])}</td><td>{vd(x.get("gc"))}</td><td>{vd(x.get("dec"))}</td>'
+                       f'<td>{vd(x.get("t"))}<br><small>{e(best)}</small></td></tr>')
+        if lignes:
+            tabs += (f'<div class="panel gc-sim calib"><h3>{e(G[circ.lower()])}</h3><div class="gc-sim-t"><table><thead><tr>{th}</tr></thead>'
+                     f'<tbody>{lignes}</tbody></table></div></div>')
+    if not tabs:
+        return ''
+    return f'<h2>{e(G["gcc_t"])}</h2><p class="sub">{e(G["gcc_s"].format(lieu=lieu))}</p>{tabs}'
+
+
+def bloc_gc_cote_juste(S, L):
+    G = GC_T[L]
+    ms = [m for m in S.matchs if juge(m) and p_annonce(m) is not None and GC_TOUS.search(str(m.get('tournoi') or ''))]
+    tb = _table_cj(tranches_cj(ms), CJ[L], L) if ms else ''
+    if not tb:
+        return ''
+    return f'<h2>{e(G["gcj_t"])}</h2>{tb}<p><a href="{pre(L)}/tranches-favoris">{e(G["gcj_l"])}</a></p>'
+
+
 def page_grand_chelem(g, S, L, jour):
     t, G = T[L], GC_T[L]
     n = g['nom'][L]
@@ -2591,7 +2643,7 @@ def page_grand_chelem(g, S, L, jour):
                  f'<div class="panel"><h3>{e(G["heure_t"])}</h3><p>{e(G["heure_p"].format(a=a, b=b, c=c, d=d))}</p>'
                  f'<h3>{e(G["format_t"])}</h3><p class="gc-chips">{fmt}</p></div></div>'
                  f'<h2>{e(G["tenants_t"])}</h2><p class="sub">{e(G["tenants_s"].format(an=g["tenants_an"]))}</p><div class="gc-2">{ten}</div>'
-                 f'{suivre}<h2>{e(G["algo_t"])}</h2><div class="panel"><ul class="gc-algo">{"".join(f"<li>{e(x)}</li>" for x in G["algo"])}</ul></div>')
+                 f'{suivre}{bloc_gc_chiffres(g, S, L)}{bloc_gc_cote_juste(S, L)}<h2>{e(G["algo_t"])}</h2><div class="panel"><ul class="gc-algo">{"".join(f"<li>{e(x)}</li>" for x in G["algo"])}</ul></div>')
     act = [x for x in (getattr(S, 'actus', None) or []) if x.get('gc') == g['slug']][:6]   # 742 : les dernières actus
     bloc_actus = (f'<h2>{e(ACT_T[L]["gc"])}</h2><ul class="l">' + ''.join(_li_actu(x, L) for x in act)
                   + f'</ul><p><a href="{pre(L)}/actus">{e(ACT_T[L]["toutes"])} →</a></p>') if act else ''
@@ -3060,7 +3112,11 @@ CJ = {
                       "différence. Proche de 0 : la cote juste tient. Une tranche de moins de {m} matchs est trop petite pour conclure.",
            'regle': "Règle : chaque match du bilan public compte, jugé sur le % publié avant son début. Abandons et forfaits exclus. Mis à jour chaque heure.",
            'liens': (('/accuracy', "L'algo tient-il ses % ? →"), ('/bilan-saison', 'Le bilan de la saison →'), ('/bilans', 'Les bilans de la semaine →')),
-           'cta': 'Créer un compte gratuit · la cote juste de chaque match'},
+           'cta': 'Créer un compte gratuit · la cote juste de chaque match',
+           # 886 : tournoi par tournoi
+           'tn_t': "La cote juste de l'algo a-t-elle tenu dans ce tournoi ?", 'tn_s': "Ses favoris ont gagné {p} de leurs matchs, pour {a} annoncé en moyenne ({n} matchs jugés).",
+           'tn_l': 'Sur tout le circuit, tranche par tranche →', 'par_tn': 'Tournoi par tournoi', 'par_tn_s': 'Les tournois d\'au moins {m} matchs jugés, du plus récent au plus ancien.',
+           'tn_li': '{p} de favoris gagnants · {a} annoncé · {n} matchs'},
     'en': {'titre': "Do the algo's fair odds hold? Tennis favourites band by band ({n} matches)",
            'h1': 'Do the fair odds hold?',
            'desc': 'When the algorithm gives the favourite fair odds of 1.50, does it win 2 times out of 3? Band by band, over {n} ATP, '
@@ -3075,7 +3131,10 @@ CJ = {
                       "difference. Close to 0: the fair odds hold. A band with fewer than {m} matches is too small to conclude.",
            'regle': 'Rule: every match in the public record counts, judged on the % published before it started. Retirements and walkovers excluded. Updated every hour.',
            'liens': (('/accuracy', 'Does the algo keep its %? →'), ('/bilan-saison', 'Season review →'), ('/bilans', 'Weekly records →')),
-           'cta': 'Create a free account · the fair odds of every match'},
+           'cta': 'Create a free account · the fair odds of every match',
+           'tn_t': "Did the algo's fair odds hold at this tournament?", 'tn_s': 'Its favourites won {p} of their matches, for {a} predicted on average ({n} matches settled).',
+           'tn_l': 'Across the whole tour, band by band →', 'par_tn': 'Tournament by tournament', 'par_tn_s': 'Tournaments with at least {m} settled matches, most recent first.',
+           'tn_li': '{p} of favourites won · {a} predicted · {n} matches'},
 }
 
 
@@ -3106,6 +3165,27 @@ def _table_cj(rows, X, L):
     return f'<div class="panel gc-sim calib"><div class="gc-sim-t"><table><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table></div></div>'
 
 
+MIN_TOURNOI_CJ = 20                                          # 886 : un tournoi montre son tableau dès 20 matchs jugés
+
+
+def resume_cj(ms):
+    """886 : (matchs jugés, part des favoris gagnants, % annoncé moyen du favori), ou None sans match."""
+    x = [m for m in ms if juge(m) and p_annonce(m) is not None]
+    if not x:
+        return None
+    return len(x), sum(1 for m in x if vainqueur(m) == favori(m)[0]) / len(x), sum(favori(m)[1] for m in x) / len(x)
+
+
+def bloc_tournoi_cj(ms, L):
+    """886 : sur la page d'un tournoi, la cote juste de l'algo tranche par tranche (dès MIN_TOURNOI_CJ matchs jugés)."""
+    r = resume_cj(ms)
+    if not r or r[0] < MIN_TOURNOI_CJ:
+        return ''
+    X = CJ[L]
+    return (f'<h2>{e(X["tn_t"])}</h2><p class="sub">{e(X["tn_s"].format(p=pc(r[1], L), a=pc(r[2], L), n=r[0]))}</p>'
+            f'{_table_cj(tranches_cj(ms), X, L)}<p><a href="{pre(L)}/tranches-favoris">{e(X["tn_l"])}</a></p>')
+
+
 def page_tranches_favoris(S, L):
     t, X = T[L], CJ[L]
     ms = [m for m in S.matchs if juge(m) and p_annonce(m) is not None]
@@ -3118,9 +3198,18 @@ def page_tranches_favoris(S, L):
                    for tb in [_table_cj(tranches_cj([m for m in ms if m.get('surface') == s_]), X, L)] if tb)
     inscr = '/?compte=inscription' if L == 'fr' else '/?lang=en&compte=inscription'
     liens = ' · '.join(f'<a href="{pre(L)}{h}">{e(l)}</a>' for h, l in X['liens'])
+    eds = []                                                         # 886 : tournoi par tournoi
+    for s_, ed in (getattr(S, 'editions', None) or {}).items():
+        r = resume_cj(ed['matchs'])
+        if r and r[0] >= MIN_TOURNOI_CJ:
+            eds.append((max(str(m['debut']) for m in ed['matchs']), s_, ed, r))
+    li_t = ''.join(f'<li><a href="{pre(L)}/tournoi/{s_}">{e(ed["nom"])} {e(ed["annee"])}</a> '
+                   f'<small>{e(X["tn_li"].format(p=pc(r[1], L), a=pc(r[2], L), n=r[0]))}</small></li>'
+                   for _, s_, ed, r in sorted(eds, key=lambda t: t[0], reverse=True)[:40])
+    tn = f'<h2>{e(X["par_tn"])}</h2><p class="sub">{e(X["par_tn_s"].format(m=MIN_TOURNOI_CJ))}</p><ul class="l">{li_t}</ul>' if li_t else ''
     corps = (f'<h1>{e(X["h1"])}</h1><p class="sub">{e(X["sub"].format(n=n, a=date_txt(du, L) if du else "—", b=date_txt(au, L) if au else "—"))}</p>'
              f'<p>{e(X["intro"])}</p><h2>{e(X["tous"])}</h2>{_table_cj(tranches_cj(ms), X, L)}'
-             + (f'<h2>{e(X["circ"])}</h2>{circ}' if circ else '') + (f'<h2>{e(X["surf"])}</h2>{surf}' if surf else '') +
+             + (f'<h2>{e(X["circ"])}</h2>{circ}' if circ else '') + (f'<h2>{e(X["surf"])}</h2>{surf}' if surf else '') + tn +
              f'<p class="sub">{e(X["lecture"].format(m=CALIB_MIN))}</p><p class="sub">{e(X["regle"])}</p>'
              f'<div class="panel"><a class="cta" href="{inscr}">{e(X["cta"])}</a>{bouton_partage(L)}</div><p>{liens}</p>')
     return page(L, X['titre'].format(n=n), X['desc'].format(n=n), '/tranches-favoris', corps, og='website')
@@ -4585,6 +4674,45 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
     return len(S.matchs), construire.dernier['joueurs']
 
 
+# 886 (Lucas : « 1-4-5 ») — LE CONTRÔLE DES NOUVEAUTÉS (paquets 881 à 886), en fin de construction : une ligne lisible
+# dans le journal de « Deploy Pages », et un avertissement (::warning::) pour chaque chose qui ne marche pas en vrai.
+SANTE = {}
+
+
+def controle_sante(dossier):
+    """→ [lignes à afficher] : la ligne du bilan, puis un ::warning:: par anomalie."""
+    pm = os.path.join(dossier, 'pm')
+    fichiers_pm = sorted(f for f in os.listdir(pm) if f.endswith('.json')) if os.path.isdir(pm) else []
+    n_pm = 0
+    for f in fichiers_pm:
+        try:
+            with open(os.path.join(pm, f), encoding='utf-8') as h:
+                n_pm += len(json.load(h))
+        except (OSError, ValueError):
+            pass
+    circuit = os.path.isfile(os.path.join(dossier, '..', 'bilan_cotes', 'circuit.json'))
+    mains = len(mains_de(TOUS[0])) if TOUS[0] is not None else 0
+    gc = sum(1 for b in BC.values() if b.get('grand_chelem'))
+    lab, td = SANTE.get('lab', 0), SANTE.get('tennis_data', 0)
+    L = [f"Contrôle des nouveautés : bilan face aux cotes {len(BC)} joueurs (tennis-data {td} lignes, nos relevés {lab}) · "
+         f"sets et jeux {SANTE.get('sets_jeux', 0)} joueurs · Grand Chelem {gc} joueurs · profil des matchs {n_pm} joueurs dans "
+         f"{len(fichiers_pm)} fichiers /pm · mains connues {mains} joueurs · tout le circuit {'oui' if circuit else 'non'} · "
+         f"scripts communs {len(EXTERNES)}"]
+    if BC and not lab:
+        L.append('::warning::contrôle : nos relevés ne sont reliés à aucun joueur (« nos relevés 0 ») — le Challenger manque au bilan face aux cotes')
+    if not td:
+        L.append('::warning::contrôle : historique tennis-data vide ou absent')
+    if not fichiers_pm:
+        L.append('::warning::contrôle : aucun fichier /pm (profil des matchs) écrit')
+    if TOUS[0] is not None and not mains:
+        L.append('::warning::contrôle : aucune main connue (archive Sackmann absente ?) — pas de ligne gauchers / droitiers')
+    if BC and not circuit:
+        L.append('::warning::contrôle : circuit.json (tout le circuit, accès Plus) non écrit')
+    if not EXTERNES:
+        L.append('::warning::contrôle : aucun script commun écrit (pages joueur plus lourdes)')
+    return L
+
+
 def main(argv):
     racine = argv[1] if len(argv) > 1 else '.'
     dossier = argv[2] if len(argv) > 2 else os.path.join('_site', 'algo')
@@ -4637,6 +4765,7 @@ def main(argv):
             BC.update(BCM.depuis_racine(racine, TOUS[0].noms, TOUS[0].femmes, R=TOUS[0]))   # 875 B : + nos clôtures
             RACINE_BC[0] = racine
             print(f'Bilan face aux cotes : {len(BC)} joueurs · lignes {getattr(BCM.depuis_racine, "sources", {})}')
+            SANTE.update(getattr(BCM.depuis_racine, 'sources', {}) or {})
             CIRCUIT_BC['vainqueurs'] = getattr(BCM.depuis_racine, 'circuit', {})
             try:                                             # 881 : les sets et les jeux de chaque joueur, et tout le circuit
                 import bilan_derives as BDM
@@ -4644,6 +4773,7 @@ def main(argv):
                 BDM.fusionner(BC, D_)
                 CIRCUIT_BC['derives'] = CD_
                 print(f'Sets et jeux : {len(D_)} joueurs · {getattr(BDM.depuis_racine, "n", 0)} matchs relevés retrouvés')
+                SANTE['sets_jeux'] = len(D_)
             except Exception as x:  # noqa: BLE001 — jamais bloquant
                 print(f'::warning::sets et jeux non calculés : {type(x).__name__} {x}')
         except Exception as x:  # noqa: BLE001 — jamais bloquant
@@ -4678,6 +4808,8 @@ def main(argv):
     print(f"Pages de référencement : {x['a_venir']} matchs à venir, {x['matchs']} matchs, {x['joueurs']} joueurs, {x['tournois']} tournois, "
           f"{x['semaines']} semaines, en français et en anglais ; {x['adresses']} adresses dans le plan du site ; "
           f"{x['redirections']} anciennes adresses redirigées ; {x.get('joueurs_resultats', 0)} pages joueurs « résultats seulement »")
+    for l_ in controle_sante(dossier):                       # 886 : le contrôle des nouveautés (881 à 886)
+        print(l_)
     return 0
 
 
