@@ -136,6 +136,8 @@ jobs:
             scripts/pages_seo.py
             scripts/joueurs_tous.py
             simulateur/infos_avant_match.py
+            scripts/bilan_cotes.py
+            historique/tennis_data.csv.gz
             scripts/actus_gc.py
             resultats_itf/
             resultats_itf_femmes/
@@ -457,6 +459,11 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: python scripts/publier_r2.py envoyer --site _site --urls-indexnow /tmp/indexnow.txt
+      # 11/12/2026 (paquet 875) : le bilan face aux cotes (accès Plus) n'existe qu'au coffre privé — jamais sur GitHub Pages,
+      # même quand l'envoi à R2 échoue (Pages garde alors _site)
+      - name: Bilan face aux cotes, jamais sur GitHub Pages
+        if: always()
+        run: rm -rf _site/bilan_cotes
       # 25/11/2026 (paquet 444) : signaler à Bing les pages nouvelles ou modifiées (IndexNow) ; jamais bloquant
       - name: IndexNow (Bing)
         if: steps.r2.outcome == 'success'

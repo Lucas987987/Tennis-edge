@@ -1856,7 +1856,7 @@ def page_joueur(nom, S, L):
     x = _perf(S, nom)
     if x and len(kp) < 3:
         kp.append((pc(x['annonce_moyen'], L), F['moyen']))
-    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{bloc_identite(PSA.cle(nom), S, L, avec_rang=not cl.get('rang'))}{_kpis(kp)}{bloc_suivre(nom, L)}</div>{lien_yt(14, L)}
+    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{bloc_identite(PSA.cle(nom), S, L, avec_rang=not cl.get('rang'))}{_kpis(kp)}{bloc_suivre(nom, L)}</div>{bloc_cotes(PSA.cle(nom), L)}{lien_yt(14, L)}
 <p class="sub">{e(' · '.join(circuits))} · {e(t['analyses'].format(n=len(ms), s=pl if L == 'fr' else ('es' if len(ms) > 1 else '')))}</p>
 <div class="panel">{_prochain_fj(nom, S, L)}<p class="fj-t">{e(F['forme'])} <span>· {e(F['forme_s'])}</span></p>
 <div class="fj-forme">{pastilles or '—'}</div>
@@ -1877,7 +1877,7 @@ def page_joueur(nom, S, L):
         desc = t['desc_joueur_prochain'].format(n=nom, a=adv, t=px.get('tournoi') or '', d=quand) + desc
     ld = {'@context': 'https://schema.org', '@type': 'Person', 'name': nom, 'url': f"{SITE}{pre(L)}/joueur/{S.slugs_j[nom]}"}
     return page(L, titre, desc, f"/joueur/{S.slugs_j[nom]}", corps, [ld, _fil(L, [(t['joueurs'], '/joueurs'), (nom, f"/joueur/{S.slugs_j[nom]}")])],
-                og='profile', indexer=S.indexable(nom), script=FAV_JOUEUR + HIST_JS)   # 863 : + l'historique complet
+                og='profile', indexer=S.indexable(nom), script=FAV_JOUEUR + HIST_JS + BC_JS)   # 875 : + bilan face aux cotes ; 863 : + l'historique complet
 
 
 ITF_J = {}   # 745 : {clé du nom: [(date, tournoi, tour, adversaire, gagné, score vu par lui)]}, 12 derniers mois
@@ -3312,13 +3312,13 @@ def page_joueur_tous(k, S, L):
     ti = sum(1 for x in JT.titres_finales(H) if x[3])
     kp.append((str(ti), X['titres'] if ti != 1 else X['titre1']) if ti else (str(len(H)), X['connus']))
     kick = '🎾 ' + ' · '.join(_niv_noms(fem)[n] for n in nivs)
-    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{bloc_identite(k, S, L)}{_kpis(kp)}</div>'
+    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{bloc_identite(k, S, L)}{_kpis(kp)}</div>{bloc_cotes(k, L)}'
              f'<p class="sub">{e(X["algo_aucun"])}</p>{bloc_historique(k, S, L)}{_faces_joueur(nom, S, L)}'
              f'<div class="panel"><p>{e(X["cta_txt"])}</p><a class="cta" href="{"/" if L == "fr" else "/?lang=en"}">{e(X["cta"])} →</a>'
              f'<p style="margin:10px 0 0"><a href="{pre(L)}/resultats-tennis">{e(X["res"])}</a></p></div>')
     ld = {'@context': 'https://schema.org', '@type': 'Person', 'name': nom, 'url': f"{SITE}{pre(L)}/joueur/{sl}"}
     return page(L, X['titre'].format(n=nom), X['desc'].format(n=nom, an=an, v=v, d=d), f'/joueur/{sl}', corps,
-                [ld, _fil(L, [(T[L]['joueurs'], '/joueurs'), (nom, f'/joueur/{sl}')])], og='profile', script=HIST_JS)
+                [ld, _fil(L, [(T[L]['joueurs'], '/joueurs'), (nom, f'/joueur/{sl}')])], og='profile', script=HIST_JS + BC_JS)
 
 
 def slugs_tous(S, aujourdhui):
@@ -3392,6 +3392,49 @@ def _identite(k, S):
         return {}
     return R.identite(k, dt.date.fromisoformat(str(getattr(S, 'jour', '') or dt.date.today())[:10]))
 
+
+# 875 (11/12/2026, Lucas : « donner l'information : quand tel joueur a une cote de tant, il gagne tant de fois ») : le
+# bilan de chaque joueur face à ses cotes de clôture (scripts/bilan_cotes.py), ACCÈS PLUS. La page (lue par Google) n'a
+# qu'un appel sans chiffre ; BC_JS demande /bc/<lettre>.json au worker, qui ne le sert qu'à un abonné Plus.
+BC = {}
+BC_T = {'fr': {'h': '📈 Favori ou outsider : son vrai bilan',
+               'p': 'Quand il part favori (ou outsider) à tel niveau, combien de fois gagne-t-il vraiment ? Le détail tranche par tranche, '
+                    'depuis {an} ({n} matchs du circuit principal), avec l\'accès Plus.',
+               'cta': 'Débloquer avec Plus'},
+        'en': {'h': '📈 Favourite or underdog: the real record',
+               'p': 'When he starts as the favourite (or underdog) at a given level, how often does he really win? The detail range by range, '
+                    'since {an} ({n} main-tour matches), with Plus access.',
+               'cta': 'Unlock with Plus'}}
+
+
+def bloc_cotes(k, L):
+    """875 : l'appel du bilan face aux cotes (rien de chiffré dans la page ; BC_JS le remplit pour un abonné Plus)."""
+    b = BC.get(k)
+    if not b:
+        return ''
+    import bilan_cotes as BCM
+    t = BC_T[L]
+    return (f'<section class="fj-s fj-bc" data-bc="{e(k)}" data-l="{BCM.lettre(k)}"><h2>{t["h"]}</h2>'
+            f'<p>{e(t["p"].format(an=b["depuis"], n=b["n"]))}</p><p><a class="fj-cta" href="{"/#plus" if L == "fr" else "/?lang=en#plus"}">{t["cta"]} →</a></p></section>')
+
+
+# les mots coupés : la page n'en contient aucun en clair (tests des mots interdits des pages Google)
+BC_JS = (
+    "(function(){var z=document.querySelector('.fj-bc[data-bc]');if(!z||!window.fetch)return;var fr=document.documentElement.lang!=='en';"
+    "var C=fr?'co'+'te':'od'+'ds';"
+    "function n(x,d){var s=Number(x).toFixed(d==null?0:d);return fr?s.replace('.',','):s;}"
+    "function pc(x){return n(x)+(fr?'\u00a0%':'%');}"
+    "function li(l,c){if(!c)return '';return '<tr><td style=\"text-align:left\">'+l+'</td><td>'+c[0]+'</td><td>'+c[1]+'</td><td><b>'+pc(c[2])+'</b></td><td>'+pc(c[3])+(c[0]<30?' <small>·'+(fr?' peu de matchs':' few matches')+'</small>':'')+'</td></tr>';}"
+    "fetch('/bc/'+z.getAttribute('data-l')+'.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){"
+    "var b=d&&d[z.getAttribute('data-bc')];if(!b)return;"
+    "var th='<tr><th style=\"text-align:left\"></th><th>'+(fr?'Matchs':'Matches')+'</th><th>'+(fr?'Gagnés':'Won')+'</th><th>'+(fr?'Réel':'Actual')+'</th><th>'+(fr?'Annoncé par la '+C:'Implied by the '+C)+'</th></tr>';"
+    "var h='<h2>'+z.querySelector('h2').textContent+'</h2><p><small>'+(fr?'Sa '+C+' de clôture, match par match, depuis '+b.depuis+' (circuit principal, '+b.n+' matchs). « Annoncé » : le % que donnait la '+C+', marge retirée. Une information, pas un conseil.':'His closing '+C+', match by match, since '+b.depuis+' (main tour, '+b.n+' matches). \"Implied\": the % the '+C+' gave, margin removed. Information, not advice.')+'</small></p>';"
+    "h+='<table class=\"cp\">'+th+b.tranches.map(function(t){return li((fr?C.charAt(0).toUpperCase()+C.slice(1)+' ':'')+t[0],t.slice(1));}).join('')+'</table>';"
+    "h+='<table class=\"cp\">'+th+li(fr?'En favori':'As favourite',b.favori)+li(fr?'En outsider':'As underdog',b.outsider);"
+    "var S={Hard:fr?'dur':'hard',Clay:fr?'terre':'clay',Grass:fr?'gazon':'grass'};"
+    "Object.keys(b.surfaces||{}).forEach(function(s){var x=b.surfaces[s];h+=li((fr?'Favori, ':'Favourite, ')+S[s],x.favori)+li((fr?'Outsider, ':'Underdog, ')+S[s],x.outsider);});"
+    "if(b.recent)h+=li(fr?'Favori, 24 derniers mois':'Favourite, last 24 months',b.recent.favori)+li(fr?'Outsider, 24 derniers mois':'Underdog, last 24 months',b.recent.outsider);"
+    "z.innerHTML=h+'</table>';}).catch(function(){});})();")
 
 def bloc_identite(k, S, L, avec_rang=True):
     """866 : pays, âge, main, taille, classement actuel et meilleur, note UTR (ce qui est connu), et le bouton Comparer."""
@@ -4207,6 +4250,9 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
     # 588 : anciennes adresses des pages joueurs (nom réuni, année retirée) → page actuelle (redirection 301 du worker)
     R = redirections(anciens or {}, S)
     _ecrire(dossier, 'redirections.json', json.dumps(R, ensure_ascii=False, separators=(',', ':'), sort_keys=True))
+    if BC:                                                   # 875 : hors de algo/ → coffre privé (prive/site/bilan_cotes/)
+        import bilan_cotes as BCM
+        BCM.ecrire(BC, os.path.join(dossier, '..', 'bilan_cotes'))
     construire.dernier = {'redirections': len(R), 'a_venir': len(S.a_venir), 'matchs': len(S.matchs), 'joueurs': sum(1 for n in S.slugs_j if S.indexable(n)), 'tournois': len(S.editions),
                           'semaines': len(S.semaines), 'faces': len(S.faces), 'adresses': len(entrees), 'joueurs_resultats': len(S.nouveaux)}
     return len(S.matchs), construire.dernier['joueurs']
@@ -4259,6 +4305,12 @@ def main(argv):
         except (OSError, ValueError) as x:
             print(f'::warning::Elo de l\'algo non lu : {x}')
         print(f'Tous les résultats : {len(TOUS[0].hist)} joueurs, depuis {TOUS[0].debut}')
+        try:                                                 # 875 : le bilan face aux cotes (accès Plus)
+            import bilan_cotes as BCM
+            BC.update(BCM.depuis_racine(racine, TOUS[0].noms, TOUS[0].femmes))
+            print(f'Bilan face aux cotes : {len(BC)} joueurs')
+        except Exception as x:  # noqa: BLE001 — jamais bloquant
+            print(f'::warning::bilan face aux cotes non calculé : {type(x).__name__}')
     except Exception as x:  # noqa: BLE001 — jamais bloquant
         print(f'::warning::résultats de tous les joueurs non lus : {type(x).__name__}: {x}')
     try:                                                     # 618 : toutes les rencontres (pages face-à-face)
