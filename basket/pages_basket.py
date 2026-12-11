@@ -855,11 +855,16 @@ def page_equipe(x, E, J, L='fr'):
         desc = (f"{x['nom']} in the {comp} {sa}: {compte(x['v'], 'win')}, {compte(x['d'], 'loss', 'losses')}"
                 + (f", {rang_txt(x['rang'], L)} ({groupe_de(x, L)})" if x.get('rang') else '')
                 + f", {N(x['pour'] / n)} points scored per match. Upcoming matches, results and players.")
+    import profil_basket as PB                                   # 889 : le profil de ses matchs, en questions-réponses
+    pf, faq = PB.bloc_equipe(x['comp'], x['code'], x['nom'], PROFIL['P'], PROFIL['G'], L, pct=True)
+    if pf:
+        corps = corps.replace('<div class="panel"><h2>Matchs de la saison</h2>', pf + '<div class="panel"><h2>Matchs de la saison</h2>', 1) \
+            .replace('<div class="panel"><h2>Season matches</h2>', pf + '<div class="panel"><h2>Season matches</h2>', 1)
     ld = [{'@context': 'https://schema.org', '@type': 'SportsTeam', 'name': x['nom'], 'sport': 'Basketball',
            **({'alternateName': o} if o != x['nom'] else {}),
            'url': f"{SITE}{B}/equipe/{x['slug']}", 'memberOf': {'@type': 'SportsOrganization', 'name': comp},
            'athlete': [{'@type': 'Person', 'name': j['nom'], 'url': f"{SITE}{B}/joueur/{j['slug']}"} for j, _ in eff]}]
-    return page(titre, desc, f"{BASE}/equipe/{x['slug']}", corps, ld, og='website', L=L,
+    return page(titre, desc, f"{BASE}/equipe/{x['slug']}", corps, ld + ([faq] if faq else []), og='website', L=L,
                 fil=[(comp, hub), (x['nom'], f"{B}/equipe/{x['slug']}")])
 
 
@@ -1078,6 +1083,8 @@ def page_competition(comp, joues, venir, E, saison, auj, L='fr'):
                 f"is published before each match, then compared with the result.")
     ld = [{'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': titre, 'description': desc, 'url': f'{SITE}{B}/{sl}',
            'inLanguage': L, 'about': {'@type': 'SportsOrganization', 'name': nom, 'sport': 'Basketball'}}]
+    corps += ('<p>' + (f'<a href="{B}/curiosites">{tx(L, "Records et curiosités", "Records and curiosities")}</a> · ' if PROFIL.get('curio') else '')
+              + f'<a href="{B}/bilan-tranches">{tx(L, "L&#x27;algo tient-il ses % ?", "Does the algo keep its %?")}</a></p>')   # 889
     return page(titre, desc, f'{BASE}/{sl}', corps, ld, og='website', L=L, fil=[(nom, f'{B}/{sl}')])
 
 
@@ -1607,6 +1614,108 @@ def sitemap(chemins):
 
 
 # ------------------------------------------------------------------------------------------------- assemblage
+# 889 (11/12/2026, Lucas : « tout le travail d'aujourd'hui sur le basket ») : le profil des matchs de chaque équipe et ses
+# grands rendez-vous (basket/profil_basket.py : des résultats seulement), sur sa page en questions-réponses (FAQPage),
+# dans /basket/profils.json pour l'appli, sur /basket/curiosites ; et /basket/bilan-tranches : l'algo tient-il ses %,
+# tranche par tranche (les % publiés avant les matchs, depuis le lancement ; jamais le mot « favori » : tests 775/777).
+PROFIL = {'P': {}, 'G': {}, 'noms': {}}
+CLE_PROFILS = 'site/algo/basket/profils.json'                   # 889 : pour la fiche du match de l'appli (public), hors des pages
+
+
+def profils_json():
+    """Le texte de /basket/profils.json (après charger_profils), ou None."""
+    if not (PROFIL['P'] or PROFIL['G']):
+        return None
+    import profil_basket as PB
+    return json.dumps(PB.json_app(PROFIL['P'], PROFIL['G']), ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+
+
+def charger_profils(brut):
+    """Remplit PROFIL à partir de basket/brut et de basket/nba/brut (jamais bloquant)."""
+    try:
+        import profil_basket as PB
+        M = PB.europe(brut) + PB.nba(os.path.join(os.path.dirname(os.path.abspath(brut)), 'nba', 'brut'))
+        PROFIL['P'] = {k: x for k, L in PB.par_equipe(M).items() for x in [PB.profil(L, k[1])] if x}
+        PROFIL['G'] = PB.grands(M)
+        PROFIL['noms'] = dict(PB.NOMS)
+    except Exception as x:  # noqa: BLE001
+        print(f'Profil des matchs du basket non calculé : {type(x).__name__} {x}')
+    return PROFIL
+
+
+BANDES = ((50, 55), (55, 65), (65, 80), (80, 101))
+
+
+def bandes_favori(joues, P_publies):
+    """[(de, à, matchs, % annoncé moyen, part des matchs gagnés)] : le % le plus haut des deux équipes, publié avant le
+    match, tranche par tranche ; un match à 50 % tout rond est écarté."""
+    x = []
+    for m in joues:
+        p = P_publies.get(m['id'])
+        if p is None or p == 50:
+            continue
+        f = max(p, 100 - p)
+        x.append((f, (p > 50) == (m['pd'] > m['pe'])))
+    out = []
+    for a, b in BANDES:
+        y = [(f, g) for f, g in x if a <= f < b]
+        out.append((a, b, len(y), sum(f for f, _ in y) / len(y) if y else None, sum(1 for _, g in y if g) / len(y) if y else None))
+    return out
+
+
+def page_tranches(joues, P_publies, auj, L='fr'):
+    """/basket/bilan-tranches : l'algo tient-il ses % ? EuroLeague et EuroCup, depuis le lancement (jamais un match à venir)."""
+    B = base(L)
+    R = bandes_favori(joues, P_publies)
+    n = sum(r[2] for r in R)
+    pc_ = lambda v: f'{round(100 * v)} %' if L == 'fr' else f'{round(100 * v)}%'  # noqa: E731
+    pp = lambda v: f'{v:.0f} %' if L == 'fr' else f'{v:.0f}%'  # noqa: E731
+    lignes = ''.join(f'<tr><td>{a} – {min(b, 100)}{" %" if L == "fr" else "%"}</td><td>{k}</td><td>{pp(pm) if k else "—"}</td><td><b>{pc_(g) if k else "—"}</b></td>'
+                     f'<td>{"" if not k else (("+" if 100 * g - pm > 0 else "−" if 100 * g - pm < 0 else "") + f"{abs(100 * g - pm):.0f} pt")}{"" if k >= 30 else " <small>(" + tx(L, "peu de matchs", "few games") + ")</small>" if k else ""}</td></tr>'
+                     for a, b, k, pm, g in R)
+    th = ''.join(f'<th>{h}</th>' for h in (tx(L, '% de l&#x27;algo', 'Algo %'), tx(L, 'Matchs', 'Games'), tx(L, 'Annoncé', 'Predicted'),
+                                           tx(L, 'Gagné', 'Won'), tx(L, 'Écart', 'Gap')))
+    corps = (f'<h1>{tx(L, "L&#x27;algo tient-il ses % ?", "Does the algo keep its %?")}</h1>'
+             f'<p class="sub">{tx(L, f"EuroLeague et EuroCup · {n} matchs jugés depuis le 8 décembre 2026, chacun avec le % publié avant son début", f"EuroLeague and EuroCup · {n} games settled since 8 December 2026, each with the % published before the game")}</p>'
+             f'<div class="panel"><p>{tx(L, "Quand l&#x27;algo donne 65 – 80 % à une équipe, gagne-t-elle vraiment 7 fois sur 10 ? Voici, tranche par tranche (le % le plus haut des deux équipes), ce qu&#x27;il annonçait en moyenne et ce qui est arrivé, défaites comprises.", "When the algo gives a team 65 – 80%, does it really win 7 times out of 10? Here is, band by band (the higher % of the two teams), what it predicted on average and what happened, misses included.")}</p>'
+             f'<table><tr>{th}</tr>{lignes}</table>'
+             f'<p class="sub">{tx(L, "Une tranche de moins de 30 matchs est trop petite pour conclure : le tableau se remplit à chaque journée.", "A band with fewer than 30 games is too small to conclude: the table fills up every round.")}</p></div>'
+             f'<p><a href="{B}/euroleague">EuroLeague</a> · <a href="{B}/eurocup">EuroCup</a>'
+             + (f' · <a href="{B}/curiosites">{tx(L, "Records et curiosités", "Records and curiosities")}</a>' if PROFIL.get('curio') else '') + '</p>')
+    return page(tx(L, "Basket : l'algo tient-il ses % ? Tranche par tranche", "Basketball: does the algo keep its %? Band by band"),
+                tx(L, f"EuroLeague et EuroCup : quand l'algo annonce 65 ou 80 %, l'équipe gagne-t-elle vraiment ? {n} matchs, tranche par tranche, défaites comprises.",
+                   f"EuroLeague and EuroCup: when the algo says 65 or 80%, does the team really win? {n} games, band by band, misses included."),
+                f'{BASE}/bilan-tranches', corps, og='website', L=L, fil=[(tx(L, "L'algo tient-il ses % ?", 'Does the algo keep its %?'), f'{B}/bilan-tranches')])
+
+
+def page_curiosites(E, auj, L='fr'):
+    """/basket/curiosites : les records et curiosités d'EuroLeague et d'EuroCup (profil des matchs et grands rendez-vous)."""
+    import profil_basket as PB
+    B = base(L)
+
+    def nom_lien(comp):
+        def f(code):
+            x = E.get((comp, code))
+            if x:
+                return lien_equipe(E, comp, code, L=L)
+            return e(nom_usuel(PROFIL['noms'].get((comp, code)) or code))
+        return f
+    h = ''
+    for comp, (nom, sl) in COMPS.items():
+        c = PB.corps_curiosites(comp, PROFIL['P'], PROFIL['G'], auj, nom_lien(comp), L, pct=True)
+        if c:
+            h += f'<h2 id="{sl}">{nom}</h2>{c}'
+    if not h:
+        return ''
+    corps = (f'<h1>{tx(L, "Records et curiosités du basket", "Basketball records and curiosities")}</h1>'
+             f'<p class="sub">{tx(L, "EuroLeague et EuroCup : les équipes en activité sur les 24 derniers mois (retours, matchs serrés, prolongations, 4e quart-temps), puis les palmarès depuis 2007-08. Des résultats seulement.", "EuroLeague and EuroCup: active teams over the last 24 months (comebacks, close games, overtime, fourth quarter), then the records since 2007-08. Results only.")}</p>'
+             f'{h}<p><a href="{B}/bilan-tranches">{tx(L, "L&#x27;algo tient-il ses % ?", "Does the algo keep its %?")}</a> · <a href="/nba/curiosites">NBA</a></p>')
+    return page(tx(L, 'Records et curiosités du basket : EuroLeague et EuroCup', 'Basketball records and curiosities: EuroLeague and EuroCup'),
+                tx(L, "Les équipes qui reviennent le plus souvent, les meilleures dans les matchs serrés et en prolongation, les palmarès de l'EuroLeague et de l'EuroCup depuis 2007.",
+                   'The teams that come back most often, the best in close games and overtime, EuroLeague and EuroCup records since 2007.'),
+                f'{BASE}/curiosites', corps, og='website', L=L, fil=[(tx(L, 'Records et curiosités', 'Records and curiosities'), f'{B}/curiosites')])
+
+
 def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES, cartes=None):
     """{chemin relatif (« basket/match/e2026-17.html », « en/basket/match/e2026-17.html », « sitemap-basket.xml »): texte}
     pour la saison en cours — 777 : chaque page en français et en anglais, mêmes adresses sous /en/."""
@@ -1620,6 +1729,8 @@ def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES, car
     E = equipes_de(joues, venir)
     J = joueurs_de(joues)
     P = publies(suivi, joues)
+    charger_profils(brut)                                        # 889
+    PROFIL['curio'] = bool(page_curiosites(E, auj, 'fr'))        # 889 : un lien seulement si la page existe
     pages, plan = {}, []
     jour = auj.isoformat()
 
@@ -1642,6 +1753,10 @@ def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES, car
                     if t_m:
                         poser(L, f'{BASE}/{sl}/meilleurs-' + (st_ or 'joueurs'), t_m, jour)
         poser(L, f'{BASE}/joueurs', index_joueurs(E, J, saison, L), jour)
+        poser(L, f'{BASE}/bilan-tranches', page_tranches(joues, P, auj, L), jour)   # 889
+        t_c = page_curiosites(E, auj, L)                         # 889
+        if t_c:
+            poser(L, f'{BASE}/curiosites', t_c, jour)
         for m in venir:
             poser(L, f"{BASE}/match/{m['id']}", page_a_venir(m, E, J, L), jour)
         for m in joues:
@@ -1797,8 +1912,11 @@ def main(argv=None):
           f"{sum(len(t.encode('utf-8')) for t in pages.values()) // 1024} Ko", flush=True)
     import cartes_basket as CB
     images = CB.dessiner(cartes) if cartes else {}                 # 853 : les images de partage
+    pj = profils_json()                                          # 889
     if o.sortie:
         ecrire(pages, o.sortie)
+        if pj:
+            ecrire({'basket/profils.json': pj}, o.sortie)
         for c, data in images.items():
             os.makedirs(os.path.dirname(os.path.join(o.sortie, c)), exist_ok=True)
             with open(os.path.join(o.sortie, c), 'wb') as h:
@@ -1806,6 +1924,9 @@ def main(argv=None):
     if r2:
         modifiees = []
         publier(r2, pages, modifiees=modifiees)
+        if pj:                                                   # 889 : le profil des matchs, pour l'appli
+            r2.put(CLE_PROFILS, pj.encode('utf-8'), content_type='application/json; charset=utf-8')
+            print(f"Profil des matchs du basket : {sum(len(v) for v in json.loads(pj).values())} équipes", flush=True)
         if images:
             CB.publier(r2, images, 'prive/basket/cartes.json')
         signaler_indexnow(modifiees)
