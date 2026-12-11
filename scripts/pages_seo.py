@@ -3703,18 +3703,63 @@ def faq_ld(k, L, nom=None):
             'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in Q]}
 
 
+PROFILS_M = [None]                                    # 887 : (R, {clé: profil}) calculé une fois par construction
+
+
+def profils_tous(R):
+    """887 : {clé: profil des matchs} de tous les joueurs (mains comprises), calculé une seule fois."""
+    import profil_matchs as PM
+    if PROFILS_M[0] is None or PROFILS_M[0][0] is not R:
+        M = mains_de(R)
+        PROFILS_M[0] = (R, {k: x for k, H in R.hist.items() for x in [PM.profil(H, M)] if x})
+    return PROFILS_M[0][1]
+
+
 def profils_json(R):
     """884 : {lettre: {clé: profil}} — le profil des matchs de chaque joueur (public : des résultats seulement), pour la
-    fiche du match de l'appli et la page Comparer (/pm/<lettre>.json)."""
+    fiche du match de l'appli et la page Comparer (/pm/<lettre>.json). 887 : + « gs », son Grand Chelem (24 mois, set
+    décisif, chacun des quatre tournois : victoires, défaites, meilleur résultat), pour la fiche d'un match de Grand Chelem."""
     import profil_matchs as PM
     import bilan_cotes as BCM
     out = collections.defaultdict(dict)
     M = mains_de(R)
+    P_ = profils_tous(R)
     for k, H in R.hist.items():
-        x = PM.profil(H, M)
-        if x:
-            out[BCM.lettre(k)][k] = dict({c: x[c] for c in ('n',) + PM_ORDRE + ('g', 'd', 'tout') if c in x}, **({'m': M[k]} if k in M else {}))
+        x, gs = P_.get(k), PM.profil_chelems(H)
+        if x or gs:
+            d = {c: x[c] for c in ('n',) + PM_ORDRE + ('g', 'd', 'tout') if c in x} if x else {}
+            if k in M:
+                d['m'] = M[k]
+            if gs:
+                d['gs'] = gs
+            out[BCM.lettre(k)][k] = d
     return out
+
+
+# 887 (Lucas : « 3-4 », « Records et curiosités ») — sur /records, par circuit : les curiosités des 24 derniers mois, tirées
+# du profil des matchs (retours après un set perdu, tie-breaks, set décisif, gauchers, lendemain d'un long match). Seuls
+# les joueurs ACTIFS du circuit principal (au moins CUR_MIN_A matchs ATP / WTA sur la période, un match dans les 120
+# derniers jours) ; chaque liste a son minimum de cas (CUR_MIN). Des résultats seulement.
+CUR_MIN_A = 15
+CUR_MIN = {'r1': 20, 'p1': 30, 'tb': 20, 'dec': 15, 'g': 15, 'lend': 10}
+CUR_TOP = 10
+
+
+def curiosites(R, aujourdhui):
+    """→ {'ATP' | 'WTA': {type: [(clé, taux, n, v)] (10 premiers)}}."""
+    P_ = profils_tous(R)
+    j = dt.date.fromisoformat(str(aujourdhui)[:10])
+    d0, actif = (j - dt.timedelta(days=730)).isoformat(), (j - dt.timedelta(days=120)).isoformat()
+    out = {'ATP': collections.defaultdict(list), 'WTA': collections.defaultdict(list)}
+    for k, x in P_.items():
+        H = R.hist.get(k) or []
+        if not H or max(h[0] for h in H) < actif or sum(1 for h in H if h[1] == 'A' and h[0] >= d0) < CUR_MIN_A:
+            continue
+        c = 'WTA' if k in R.femmes else 'ATP'
+        for t, m in CUR_MIN.items():
+            if t in x and x[t][0] >= m:
+                out[c][t].append((k, x[t][1] / x[t][0], x[t][0], x[t][1]))
+    return {c: {t: sorted(L_, key=lambda z: (-z[1], -z[2], z[0]))[:CUR_TOP] for t, L_ in D.items()} for c, D in out.items()}
 
 
 # les mots coupés : la page n'en contient aucun en clair (tests des mots interdits des pages Google)
@@ -4066,7 +4111,12 @@ REC_T = {'fr': {'titre': 'Records et palmarès du tennis : saison {an} et depuis
                 'saisons': 'Meilleures saisons (au moins {n} matchs)', 'rivalites': 'Rivalités les plus jouées',
                 'surf': 'Le plus de titres sur {s}', 'surprises': "Plus grosses surprises de l'algo en {an}", 'n_t': '{n} titre{s}',
                 'n_v': '{n} victoires', 'n_s': '{n} victoires de suite', 'du': 'du {a} au {b}', 'en_cours': 'en cours', 'vd': '{v}–{d}',
-                'fav_bat': '{w} bat {f}, donné à {p}', 'aucun': 'Rien pour le moment.'},
+                'fav_bat': '{w} bat {f}, donné à {p}', 'aucun': 'Rien pour le moment.',
+                # 887 : les curiosités
+                'cur': 'Curiosités des 24 derniers mois', 'cur_s': "Tirées du profil des matchs de chaque joueur actif (au moins {m} matchs du circuit principal sur la période), abandons écartés. Résultats seulement.",
+                'c_r1': 'Le plus de matchs renversés après avoir perdu le 1er set', 'c_p1': 'Le plus solide après avoir gagné le 1er set',
+                'c_tb': 'Le meilleur en tie-break', 'c_dec': 'Le meilleur au set décisif', 'c_g': 'Le meilleur contre les gauchers',
+                'c_lend': "Le meilleur le lendemain d'un long match", 'c_min': 'au moins {m} cas', 'c_li': '{v} sur {n}'},
          'en': {'titre': 'Tennis records: {an} season and since 2016 | Game Set Algo',
                 'desc': 'Records of the {an} season and since 2016, ATP and WTA: titles, wins, longest streaks, best seasons, rivalries, titles by surface and biggest upsets.',
                 'h1': 'Records', 'sub': 'The {an} season and since 2016, from every known main-tour match (qualifying included). Updated daily.',
@@ -4075,7 +4125,11 @@ REC_T = {'fr': {'titre': 'Records et palmarès du tennis : saison {an} et depuis
                 'saisons': 'Best seasons (at least {n} matches)', 'rivalites': 'Most played rivalries',
                 'surf': 'Most titles on {s}', 'surprises': "The model's biggest upsets in {an}", 'n_t': '{n} title{s}',
                 'n_v': '{n} wins', 'n_s': '{n} wins in a row', 'du': '{a} to {b}', 'en_cours': 'ongoing', 'vd': '{v}–{d}',
-                'fav_bat': '{w} beat {f}, given {p}', 'aucun': 'Nothing yet.'}}
+                'fav_bat': '{w} beat {f}, given {p}', 'aucun': 'Nothing yet.',
+                'cur': 'Curiosities of the last 24 months', 'cur_s': 'From the match profile of every active player (at least {m} main-tour matches over the period), retirements excluded. Results only.',
+                'c_r1': 'Most comebacks after losing the first set', 'c_p1': 'Most solid after winning the first set',
+                'c_tb': 'Best in tie-breaks', 'c_dec': 'Best in deciding sets', 'c_g': 'Best against left-handers',
+                'c_lend': 'Best the day after a long match', 'c_min': 'at least {m} cases', 'c_li': '{v} of {n}'}}
 
 
 def records(S, aujourdhui):
@@ -4188,6 +4242,13 @@ def page_records(S, L):
             if T_.get('surf_' + s):
                 h += (f'<div class="panel"><p class="fj-t">{e(X["surf"].format(s=TT_SURF[L][s]))}</p>'
                       + liste(T_['surf_' + s], lambda z: f'{nom(z[0])} · <b>{e(X["n_t"].format(n=z[1], s=pl(z[1])))}</b>') + '</div>')
+        CU = (getattr(S, 'curiosites', None) or {}).get(c) or {}            # 887 : les curiosités
+        if any(CU.values()):
+            h += f'<h2 id="curiosites-{c.lower()}">{e(X["cur"])}</h2><p class="sub">{e(X["cur_s"].format(m=CUR_MIN_A))}</p>'
+            for t_ in ('r1', 'p1', 'tb', 'dec', 'g', 'lend'):
+                if CU.get(t_):
+                    h += (f'<div class="panel"><p class="fj-t">{e(X["c_" + t_])} <small>({e(X["c_min"].format(m=CUR_MIN[t_]))})</small></p>'
+                          + liste(CU[t_], lambda z: f'{nom(z[0])} · <b>{e(pc(z[1], L))}</b> <small>({e(X["c_li"].format(v=z[3], n=z[2]))})</small>') + '</div>')
         corps += h + '</div>'
     su = RC.get('surprises') or []
     corps += (f'<h2>{e(X["surprises"].format(an=an))}</h2><div class="panel">'
@@ -4553,6 +4614,7 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
     slugs_tous(S, dt.date.fromisoformat(jour))                 # 863 : une page pour chaque joueur actif
     S.classement = classement_algo(S, dt.date.fromisoformat(jour))   # 868 : le classement de l'algo
     S.records = records(S, dt.date.fromisoformat(jour))                # 869 : records et palmarès
+    S.curiosites = curiosites(TOUS[0], jour) if TOUS[0] is not None else {}   # 887 : les curiosités du profil des matchs
     S.donnees = donnees or {}                                  # 642 : matchs du jour (copie publique)
     try:                                                       # 742 : actus (jamais bloquant)
         S.actus = AG.actus(grands_chelems_ouverts(jour), S.matchs, S.a_venir, ACTUS_DONNEES, p_annonce, pc, S.slugs_j, jour)
