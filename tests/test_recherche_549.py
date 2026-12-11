@@ -15,7 +15,7 @@ def test_page_recherche():
     s = lire('algo/recherche.html')
     for u in ("'/joueurs_pages.json'", "'/tt_joueurs.json'", "'/bad_joueurs.json'"):
         assert u in s
-    assert set(re.findall(r"(?:fetch|lire)\('(/[^']+)'", s)) <= {'/joueurs_pages.json', '/tt_joueurs.json', '/bad_joueurs.json'}
+    assert set(re.findall(r"(?:fetch|lire)\('(/[^']+)'", s)) <= {'/joueurs_pages.json', '/tt_joueurs.json', '/bad_joueurs.json', '/joueurs_tous.json'}   # 866 : + joueurs « résultats seulement »
     assert 'if(auto&&R.length===1){compter();location.replace(' in s      # un seul joueur : sa fiche, tout de suite
     assert '<meta name="robots" content="noindex, follow">' in s
     for w in ('marché', 'pinnacle', 'cote', 'odds', 'workers.dev', 'github', 'leovegas', '4casters'):
