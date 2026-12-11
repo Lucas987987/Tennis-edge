@@ -47,11 +47,15 @@ def test_titres_et_grands():
     M += [_m(f'2025-06-{d:02d}', 'OKC', 'IND', 100, 90 if d != 10 else 105, c='N', saison=2024, phase='finales') for d in (5, 7, 10, 12, 14)]
     T = PB.titres(M)
     assert T[('E', 'AAA')] == [2025] and T[('U', 'XXX')] == [2025] and T[('N', 'OKC')] == [2024] and ('U', 'ZZZ') not in T
+    # NBA : une dernière série jouée en même temps qu'une autre n'est pas la finale (finale absente des données)
+    N2 = [_m(f'2021-06-{d:02d}', 'PHX', 'LAC', 110, 100, c='N', saison=2020, phase='finales') for d in (20, 22, 24, 26)]
+    N2 += [_m(f'2021-06-{d:02d}', 'MIL', 'ATL', 110, 100, c='N', saison=2020, phase='finales') for d in (21, 23, 25, 27)]
+    assert not any(k[0] == 'N' and 2020 in v for k, v in PB.titres(N2).items())
     G = PB.grands(M)
     assert G[('E', 'AAA')]['pf'] == [3, 3] and G[('E', 'AAA')]['ff'] == [2, 2] and G[('E', 'AAA')]['ff_n'] == 1
     assert G[('U', 'XXX')]['pf'] == [4, 3] and G[('N', 'IND')]['pf'] == [5, 1]
     assert PB.palmares('E', G[('E', 'AAA')], 'fr').startswith('1 titre (2026) · 1 Final Four (2 victoires, 0 défaite)')
-    assert PB.palmares('N', G[('N', 'IND')], 'fr') == 'Aucun titre depuis 2015-16 · play-offs : 1 victoires, 4 défaites (saisons 2015-16 et suivantes).'
+    assert PB.palmares('N', G[('N', 'IND')], 'fr') == 'Aucun titre depuis 2015-16 · play-offs : 1 victoire, 4 défaites (saisons 2015-16 et suivantes).'
 
 
 def _PG():
