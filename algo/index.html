@@ -10058,7 +10058,17 @@ function bcJoueur(nom, b, m, k) {
   const S = sf && (b.surfaces || {})[sf], nS = sf && SURF[L][sf] || sf;
   if (S) { ajoute((fr ? 'Favori, ' : 'Favourite, ') + nS, S.favori); ajoute((fr ? 'Outsider, ' : 'Underdog, ') + nS, S.outsider); }
   const T = (b.tranches || []).map(t_ => `<li><span class="lv-dim">${esc((fr ? C.charAt(0).toUpperCase() + C.slice(1) + ' ' : '') + t_[0])}</span><span>${bcCase(t_.slice(1))}</span></li>`).join('');
-  return `<div class="am-itf-j">${tete}<ul>${L_.join('')}</ul>${T ? `<details class="am-plus"><summary>${fr ? 'Tranche par tranche' : 'Range by range'}</summary><ul>${T}</ul></details>` : ''}</div>`;
+  // 878 : mouvement de son prix, ouverture contre résultat, marge moyenne des books, surcoté / sous-coté (sans nom de book)
+  const pc_ = v => dec(v, 0) + (fr ? '\u00a0%' : '%'), sg = v => (v > 0 ? '+' : '') + dec(v, 1), X = [];
+  const mv = b.mouvement, o = b.ouverture, mg = b.marge, ec = b.ecart;
+  if (mv) { X.push(`<li><span class="lv-dim">${fr ? 'Sa ' + C + ', ouverture → clôture' : 'His ' + C + ', open → close'}</span><span>${sg(mv.moy)}${fr ? '\u00a0%' : '%'} · ${fr ? 'baisse' : 'shortens'} ${pc_(mv.baisse_pct)}</span></li>`);
+    const bf = bcCase(mv.baisse_forte), hf = bcCase(mv.hausse_forte);
+    if (bf) X.push(`<li><span class="lv-dim">${fr ? 'Quand elle baisse de 5\u00a0% ou plus' : 'When it shortens 5%+'}</span><span>${bf}</span></li>`);
+    if (hf) X.push(`<li><span class="lv-dim">${fr ? 'Quand elle monte de 5\u00a0% ou plus' : 'When it drifts 5%+'}</span><span>${hf}</span></li>`); }
+  if (o) X.push(`<li><span class="lv-dim">${fr ? 'Ouverture contre résultat' : 'Opening vs result'} (${o[0]})</span><span>${fr ? 'ouverture' : 'open'} ${pc_(o[3])} · ${fr ? 'clôture' : 'close'} ${pc_(o[4])} · ${fr ? 'réel' : 'actual'} ${pc_(o[2])}</span></li>`);
+  if (mg) X.push(`<li><span class="lv-dim">${fr ? 'Marge moyenne des books' : 'Average margin of the books'} (${mg[0]})</span><span>${dec(mg[1], 1)}${fr ? '\u00a0%' : '%'} · ${fr ? 'niveau' : 'level'} ${dec(mg[2], 1)}${fr ? '\u00a0%' : '%'}</span></li>`);
+  if (ec) X.push(`<li><span class="lv-dim">${fr ? 'Surcoté ou sous-coté ?' : 'Over- or underpriced?'} (${ec.n})</span><span>${ec.v}/${dec(ec.att, 1)} · ${sg(ec.pts)} pts · ${ec.z >= 2 ? (fr ? 'plutôt sous-coté' : 'underpriced') : ec.z <= -2 ? (fr ? 'plutôt surcoté' : 'overpriced') : (fr ? 'dans le hasard' : 'within chance')}</span></li>`);
+  return `<div class="am-itf-j">${tete}<ul>${L_.join('')}${X.join('')}</ul>${T ? `<details class="am-plus"><summary>${fr ? 'Tranche par tranche' : 'Range by range'}</summary><ul>${T}</ul></details>` : ''}</div>`;
 }
 function remplirBC() {
   const el = document.querySelector('[data-bc-h]'); if (!el) return;

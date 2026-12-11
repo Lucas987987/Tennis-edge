@@ -37,6 +37,8 @@ jobs:
           D="$RUNNER_TEMP/tennis_data"; mkdir -p "$D"
           an=$(date -u +%Y); annees="$an"
           if [ "$(date -u +%m)" = "01" ]; then annees="$((an-1)) $an"; fi
+          # 878 : tant que l'historique n'a pas les cotes moyennes des books (marge), toutes les saisons depuis 2010
+          if ! python -c "import csv,gzip,sys; r=next(csv.DictReader(gzip.open('historique/tennis_data.csv.gz','rt',encoding='utf-8-sig'))); sys.exit(0 if r.get('avgw') else 1)"; then annees="$(seq -s ' ' 2010 $an)"; fi
           for y in $annees; do
             curl -fsL -A "Mozilla/5.0" -o "$D/atp_$y.xlsx" "http://www.tennis-data.co.uk/$y/$y.xlsx" || echo "ATP $y indisponible"
             curl -fsL -A "Mozilla/5.0" -o "$D/wta_$y.xlsx" "http://www.tennis-data.co.uk/${y}w/$y.xlsx" || echo "WTA $y indisponible"

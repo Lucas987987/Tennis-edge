@@ -3436,7 +3436,16 @@ BC_JS = (
     "if(b.recent)h+=li(fr?'Favori, 24 derniers mois':'Favourite, last 24 months',b.recent.favori)+li(fr?'Outsider, 24 derniers mois':'Underdog, last 24 months',b.recent.outsider);"
     "var N={A:fr?'circuit principal':'main tour',C:'Challenger'};"
     "Object.keys(b.niveaux||{}).forEach(function(v){var x=b.niveaux[v];h+=li((fr?'Favori, ':'Favourite, ')+N[v],x.favori)+li((fr?'Outsider, ':'Underdog, ')+N[v],x.outsider);});"
-    "h+='</table>';var Y=Object.keys(b.saisons||{}).sort().reverse();"
+    "h+='</table>';"
+    # 878 : mouvement de son prix, ouverture contre résultat, marge moyenne des books, surcoté / sous-coté
+    "function p1(x){return (x>0?'+':'')+n(x,1);}var P=[];"
+    "if(b.ouverture){var o=b.ouverture;P.push(fr?'📊 <b>Ouverture contre résultat</b> ('+o[0]+' matchs) : la '+C+' d’ouverture annonçait '+pc(o[3])+', celle de clôture '+pc(o[4])+' ; il a gagné '+pc(o[2])+'.':'📊 <b>Opening vs result</b> ('+o[0]+' matches): the opening '+C+' implied '+pc(o[3])+', the closing one '+pc(o[4])+'; he won '+pc(o[2])+'.');}"
+    "if(b.mouvement){var v=b.mouvement;P.push(fr?'📉 <b>Mouvement de sa '+C+'</b> ('+v.n+' matchs) : '+p1(v.moy)+' % en moyenne de l’ouverture à la clôture ; elle baisse dans '+pc(v.baisse_pct)+' de ses matchs, monte dans '+pc(v.hausse_pct)+'.':'📉 <b>How his '+C+' moves</b> ('+v.n+' matches): '+p1(v.moy)+'% on average from open to close; it shortens in '+pc(v.baisse_pct)+' of his matches, drifts in '+pc(v.hausse_pct)+'.');}"
+    "if(b.marge){P.push(fr?'💼 <b>Marge moyenne des books</b> sur ses matchs : '+n(b.marge[1],1)+' % ('+b.marge[0]+' matchs), contre '+n(b.marge[2],1)+' % en moyenne au même niveau.':'💼 <b>Average margin of the books</b> on his matches: '+n(b.marge[1],1)+'% ('+b.marge[0]+' matches), vs '+n(b.marge[2],1)+'% on average at the same level.');}"
+    "if(b.ecart){var e=b.ecart,t=e.z>=2?(fr?'plutôt sous-coté':'tends to be underpriced'):e.z<=-2?(fr?'plutôt surcoté':'tends to be overpriced'):(fr?'dans les limites du hasard':'within chance');P.push(fr?'⚖️ <b>Surcoté ou sous-coté ?</b> Sur '+e.n+' matchs, il a gagné '+e.v+' fois pour '+n(e.att,1)+' annoncées ('+p1(e.pts)+' points) : '+t+'.':'⚖️ <b>Over- or underpriced?</b> Over '+e.n+' matches, he won '+e.v+' times for '+n(e.att,1)+' implied ('+p1(e.pts)+' points): '+t+'.');}"
+    "if(P.length)h+='<h3>'+(fr?'Ce que disent ses '+C+'s':'What his '+C+' say')+'</h3>'+P.map(function(x){return '<p>'+x+'</p>';}).join('');"
+    "if(b.mouvement&&(b.mouvement.baisse_forte||b.mouvement.hausse_forte))h+='<table class=\"cp\">'+th+li(fr?'Quand sa '+C+' baisse d’au moins 5 %':'When his '+C+' shortens 5%+',b.mouvement.baisse_forte)+li(fr?'Quand elle monte d’au moins 5 %':'When it drifts 5%+',b.mouvement.hausse_forte)+'</table>';"
+    "var Y=Object.keys(b.saisons||{}).sort().reverse();"
     "if(Y.length)h+='<h3>'+(fr?'Saison par saison':'Season by season')+'</h3><table class=\"cp\">'+th+Y.map(function(y){var x=b.saisons[y];return li((fr?'Favori ':'Favourite ')+y,x.favori)+li((fr?'Outsider ':'Underdog ')+y,x.outsider);}).join('');"
     "z.innerHTML=h+'</table>';}).catch(function(){});})();")
 

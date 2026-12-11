@@ -152,8 +152,9 @@ def test_nos_clotures(tmp_path):
     E = BC.lire_clotures(str(tmp_path))
     assert len(E) == 3 and BC.cloture(e2) == (1.6, 2.4) and BC.cloture(e1) == (3.1, 1.4)
     L = BC.lignes_lab(E, _R())
-    assert L == [(dt.date(2026, 7, 2), 'adam alpha', 'bob beta', 1.4, 3.1, 'Clay', 'C'),
-                 (dt.date(2026, 7, 10), 'bob beta', 'adam alpha', 2.4, 1.6, 'Hard', 'A')]
+    assert [x[:7] for x in L] == [(dt.date(2026, 7, 2), 'adam alpha', 'bob beta', 1.4, 3.1, 'Clay', 'C'),
+                                  (dt.date(2026, 7, 10), 'bob beta', 'adam alpha', 2.4, 1.6, 'Hard', 'A')]
+    assert L[1][7] == {'ow': 2.7, 'ol': 1.5, 'm': None}             # 878 : l'ouverture suit le joueur (nom à l'envers)
     deja = {(dt.date(2026, 7, 9), frozenset(('adam alpha', 'bob beta')))}
     assert len(BC.lignes_lab(E, _R(), deja)) == 1                       # déjà dans tennis-data : compté une fois
     B = BC.calculer_cles(L * 10, dt.date(2026, 12, 1))
