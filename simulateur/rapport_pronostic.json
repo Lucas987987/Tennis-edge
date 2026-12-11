@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-12-11T16:20:27+00:00",
+ "genere_le": "2026-12-11T16:42:40+00:00",
  "objectif": "deviner le vainqueur et le score (pas battre Pinnacle)",
  "elo": "FiveThirtyEight (Kovalchik 2016) : K = 250/(n+5)^0,4, ×1,1 en Grand Chelem ; général + surface à parts égales ; aucun réglage",
  "variantes": {
@@ -15,39 +15,39 @@
     "brier": 0.212
    },
    "B": {
-    "n": 3177,
-    "reussite_pct": 64.5,
+    "n": 3229,
+    "reussite_pct": 64.3,
     "ic95_pct": [
-     62.8,
-     66.1
+     62.7,
+     66.0
     ],
-    "log_loss": 0.6379,
-    "brier": 0.2224
+    "log_loss": 0.6387,
+    "brier": 0.2228
    },
    "B_calibration": [
     {
      "tranche": "50–60 %",
-     "n": 1144,
+     "n": 1159,
      "prevu": 54.9,
-     "reel": 55.2
+     "reel": 54.9
     },
     {
      "tranche": "60–70 %",
-     "n": 929,
+     "n": 946,
      "prevu": 64.7,
      "reel": 65.0
     },
     {
      "tranche": "70–80 %",
-     "n": 675,
+     "n": 691,
      "prevu": 74.5,
-     "reel": 69.9
+     "reel": 70.0
     },
     {
      "tranche": "80–90 %",
-     "n": 338,
+     "n": 342,
      "prevu": 84.1,
-     "reel": 79.0
+     "reel": 78.4
     },
     {
      "tranche": "90–100 %",
@@ -78,45 +78,45 @@
     "brier": 0.2118
    },
    "B": {
-    "n": 3177,
-    "reussite_pct": 64.3,
+    "n": 3229,
+    "reussite_pct": 64.1,
     "ic95_pct": [
-     62.6,
-     66.0
+     62.5,
+     65.8
     ],
-    "log_loss": 0.6382,
-    "brier": 0.2229
+    "log_loss": 0.639,
+    "brier": 0.2232
    },
    "B_calibration": [
     {
      "tranche": "50–60 %",
-     "n": 1109,
+     "n": 1126,
      "prevu": 54.9,
-     "reel": 55.0
+     "reel": 54.6
     },
     {
      "tranche": "60–70 %",
-     "n": 914,
+     "n": 926,
      "prevu": 64.8,
      "reel": 63.3
     },
     {
      "tranche": "70–80 %",
-     "n": 685,
+     "n": 703,
      "prevu": 74.5,
      "reel": 70.4
     },
     {
      "tranche": "80–90 %",
-     "n": 370,
+     "n": 374,
      "prevu": 84.1,
-     "reel": 78.4
+     "reel": 77.8
     },
     {
      "tranche": "90–100 %",
-     "n": 99,
-     "prevu": 93.1,
-     "reel": 82.8
+     "n": 100,
+     "prevu": 93.0,
+     "reel": 83.0
     }
    ],
    "tennis_data": {
@@ -141,45 +141,45 @@
     "brier": 0.2118
    },
    "B": {
-    "n": 3177,
-    "reussite_pct": 64.3,
+    "n": 3229,
+    "reussite_pct": 64.1,
     "ic95_pct": [
-     62.6,
-     66.0
+     62.5,
+     65.8
     ],
-    "log_loss": 0.6383,
-    "brier": 0.2229
+    "log_loss": 0.639,
+    "brier": 0.2232
    },
    "B_calibration": [
     {
      "tranche": "50–60 %",
-     "n": 1111,
+     "n": 1128,
      "prevu": 54.9,
-     "reel": 55.1
+     "reel": 54.7
     },
     {
      "tranche": "60–70 %",
-     "n": 912,
+     "n": 924,
      "prevu": 64.8,
-     "reel": 63.3
+     "reel": 63.2
     },
     {
      "tranche": "70–80 %",
-     "n": 685,
+     "n": 703,
      "prevu": 74.5,
      "reel": 70.4
     },
     {
      "tranche": "80–90 %",
-     "n": 370,
+     "n": 374,
      "prevu": 84.1,
-     "reel": 78.4
+     "reel": 77.8
     },
     {
      "tranche": "90–100 %",
-     "n": 99,
-     "prevu": 93.1,
-     "reel": 82.8
+     "n": 100,
+     "prevu": 93.0,
+     "reel": 83.0
     }
    ],
    "tennis_data": {
@@ -204,39 +204,39 @@
     "brier": 0.2102
    },
    "B": {
-    "n": 3177,
-    "reussite_pct": 64.4,
+    "n": 3229,
+    "reussite_pct": 64.3,
     "ic95_pct": [
      62.7,
-     66.1
+     66.0
     ],
-    "log_loss": 0.6354,
-    "brier": 0.222
+    "log_loss": 0.6362,
+    "brier": 0.2224
    },
    "B_calibration": [
     {
      "tranche": "50–60 %",
-     "n": 1165,
+     "n": 1187,
      "prevu": 55.0,
-     "reel": 55.1
+     "reel": 55.0
     },
     {
      "tranche": "60–70 %",
-     "n": 920,
+     "n": 931,
      "prevu": 64.7,
-     "reel": 64.5
+     "reel": 64.2
     },
     {
      "tranche": "70–80 %",
-     "n": 677,
+     "n": 695,
      "prevu": 74.6,
-     "reel": 70.9
+     "reel": 71.1
     },
     {
      "tranche": "80–90 %",
-     "n": 331,
+     "n": 332,
      "prevu": 84.2,
-     "reel": 78.9
+     "reel": 78.6
     },
     {
      "tranche": "90–100 %",
@@ -267,39 +267,39 @@
     "brier": 0.2102
    },
    "B": {
-    "n": 3177,
-    "reussite_pct": 66.0,
+    "n": 3229,
+    "reussite_pct": 65.9,
     "ic95_pct": [
-     64.3,
-     67.6
+     64.2,
+     67.5
     ],
-    "log_loss": 0.6237,
-    "brier": 0.217
+    "log_loss": 0.6243,
+    "brier": 0.2172
    },
    "B_calibration": [
     {
      "tranche": "50–60 %",
-     "n": 1155,
+     "n": 1174,
      "prevu": 55.0,
-     "reel": 58.2
+     "reel": 58.0
     },
     {
      "tranche": "60–70 %",
-     "n": 964,
+     "n": 982,
      "prevu": 64.7,
-     "reel": 63.3
+     "reel": 63.2
     },
     {
      "tranche": "70–80 %",
-     "n": 635,
+     "n": 644,
      "prevu": 74.5,
-     "reel": 74.3
+     "reel": 74.2
     },
     {
      "tranche": "80–90 %",
-     "n": 346,
+     "n": 352,
      "prevu": 84.0,
-     "reel": 79.2
+     "reel": 79.3
     },
     {
      "tranche": "90–100 %",
@@ -312,8 +312,8 @@
     "ajoutes": 0,
     "non_reconnus": 300,
     "doublons_ecartes": 1550,
-    "feuilles_ajoutees": 9032,
-    "feuilles_doublons": 3159,
+    "feuilles_ajoutees": 8980,
+    "feuilles_doublons": 3211,
     "noms_relie": 3389,
     "noms_ambigu": 299,
     "noms_absent": 12,
@@ -332,53 +332,53 @@
     "brier": 0.2101
    },
    "B": {
-    "n": 3177,
-    "reussite_pct": 65.8,
+    "n": 3229,
+    "reussite_pct": 65.9,
     "ic95_pct": [
-     64.2,
-     67.5
+     64.3,
+     67.6
     ],
-    "log_loss": 0.6173,
-    "brier": 0.2146
+    "log_loss": 0.6176,
+    "brier": 0.2147
    },
    "B_calibration": [
     {
      "tranche": "50–60 %",
-     "n": 1221,
+     "n": 1238,
      "prevu": 55.0,
-     "reel": 56.7
+     "reel": 56.9
     },
     {
      "tranche": "60–70 %",
-     "n": 946,
+     "n": 961,
      "prevu": 64.6,
-     "reel": 64.3
+     "reel": 64.4
     },
     {
      "tranche": "70–80 %",
-     "n": 625,
+     "n": 640,
      "prevu": 74.6,
      "reel": 75.0
     },
     {
      "tranche": "80–90 %",
-     "n": 304,
+     "n": 308,
      "prevu": 84.2,
-     "reel": 81.9
+     "reel": 81.5
     },
     {
      "tranche": "90–100 %",
-     "n": 81,
-     "prevu": 93.2,
-     "reel": 91.4
+     "n": 82,
+     "prevu": 93.3,
+     "reel": 91.5
     }
    ],
    "tennis_data": {
     "ajoutes": 0,
     "non_reconnus": 300,
     "doublons_ecartes": 1550,
-    "feuilles_ajoutees": 51827,
-    "feuilles_doublons": 3159,
+    "feuilles_ajoutees": 51775,
+    "feuilles_doublons": 3211,
     "noms_relie": 3389,
     "noms_ambigu": 299,
     "noms_absent": 12,
@@ -409,7 +409,7 @@
    "surface 0.3 · welo non · incertitude 0": 0.60697
   },
   "adopte": true,
-  "raison": "log loss ATP/WTA 2024–2026 0.6069 contre 0.6106 ; nos matchs 0.6354 contre 0.6382"
+  "raison": "log loss ATP/WTA 2024–2026 0.6069 contre 0.6106 ; nos matchs 0.6362 contre 0.639"
  },
  "feuilles_dans_elo": {
   "adopte": true,
@@ -417,14 +417,14 @@
    "ajoutes": 0,
    "non_reconnus": 300,
    "doublons_ecartes": 1550,
-   "feuilles_ajoutees": 9032,
-   "feuilles_doublons": 3159,
+   "feuilles_ajoutees": 8980,
+   "feuilles_doublons": 3211,
    "noms_relie": 3389,
    "noms_ambigu": 299,
    "noms_absent": 12,
    "nouveaux_joueurs": 0
   },
-  "raison": "nos matchs : log loss 0.6237 avec les feuilles contre 0.6354 sans (vainqueur 66.0 % contre 64.4 %) ; ATP/WTA 2024–2026 0.6069 contre 0.6069",
+  "raison": "nos matchs : log loss 0.6243 avec les feuilles contre 0.6362 sans (vainqueur 65.9 % contre 64.3 %) ; ATP/WTA 2024–2026 0.6069 contre 0.6069",
   "adopte_brut": true
  },
  "itf_dans_elo": {
@@ -433,15 +433,15 @@
   "avant_archive": 57230,
   "apres_archive": 42795,
   "decision": "Lucas, 28/10/2026 (étude : etude_itf_elo.json) ; retiré si l'étude échoue 2 semaines de suite",
-  "suivi": "nos matchs : log loss 0.6173 avec l'ITF contre 0.6237 sans ; ATP/WTA 2024–2026 0.6065 contre 0.6069"
+  "suivi": "nos matchs : log loss 0.6176 avec l'ITF contre 0.6243 sans ; ATP/WTA 2024–2026 0.6065 contre 0.6069"
  },
  "depart_itf_hommes": {
   "depuis": "2026-11-12",
-  "matchs": 213,
-  "gain_log_loss": 0.00659,
-  "erreur_type": 0.00456,
-  "brier_avant": 0.20159,
-  "brier": 0.19865,
+  "matchs": 261,
+  "gain_log_loss": 0.00667,
+  "erreur_type": 0.0043,
+  "brier_avant": 0.20524,
+  "brier": 0.20218,
   "retrait": false,
   "depart": {
    "ITFH": 1000.0
@@ -450,11 +450,11 @@
   "regle": "retour à 1200 si, sur nos matchs Challenger depuis le 2026-11-12, dès 300 matchs, le gain cumulé de log loss est négatif de plus de 2 erreurs types",
   "tous_nos_matchs_challenger_pour_memoire": {
    "depuis": "0000",
-   "matchs": 1188,
-   "gain_log_loss": 0.00754,
-   "erreur_type": 0.00181,
-   "brier_avant": 0.21465,
-   "brier": 0.21138
+   "matchs": 1236,
+   "gain_log_loss": 0.00752,
+   "erreur_type": 0.0018,
+   "brier_avant": 0.21491,
+   "brier": 0.21163
   },
   "en_place": true
  },
@@ -483,7 +483,7 @@
  "joueurs_relies_nom_different": 237,
  "joueurs_reunis_par_identite": 81,
  "sackmann_jusqu_au": "2026-06-02",
- "nos_matchs": 3177,
+ "nos_matchs": 3229,
  "historique_nos_feuilles_depuis_2023": {
   "actif": true,
   "archive_gardee": 357853,
@@ -497,8 +497,8 @@
   "ajoutes": 0,
   "non_reconnus": 300,
   "doublons_ecartes": 1550,
-  "feuilles_ajoutees": 51827,
-  "feuilles_doublons": 3159,
+  "feuilles_ajoutees": 51775,
+  "feuilles_doublons": 3211,
   "noms_relie": 3389,
   "noms_ambigu": 299,
   "noms_absent": 12,
@@ -663,90 +663,90 @@
  "B_nos_matchs": {
   "tous": {
    "stats_seules": {
-    "n": 3177,
-    "reussite_pct": 65.8,
+    "n": 3229,
+    "reussite_pct": 65.9,
     "ic95_pct": [
-     64.2,
-     67.5
+     64.3,
+     67.6
     ],
-    "log_loss": 0.6173,
-    "brier": 0.2146
+    "log_loss": 0.6176,
+    "brier": 0.2147
    },
    "stats_plus_marche": {
-    "n": 3160,
+    "n": 3210,
     "reussite_pct": 66.7,
     "ic95_pct": [
      65.0,
      68.3
     ],
-    "log_loss": 0.5959,
-    "brier": 0.2063
+    "log_loss": 0.5968,
+    "brier": 0.2066
    }
   },
   "joueurs connus (≥ 10 matchs)": {
    "stats_seules": {
-    "n": 3145,
-    "reussite_pct": 65.8,
+    "n": 3196,
+    "reussite_pct": 65.9,
     "ic95_pct": [
-     64.1,
-     67.4
+     64.2,
+     67.5
     ],
-    "log_loss": 0.6172,
-    "brier": 0.2146
+    "log_loss": 0.6175,
+    "brier": 0.2148
    },
    "stats_plus_marche": {
-    "n": 3128,
-    "reussite_pct": 66.5,
+    "n": 3177,
+    "reussite_pct": 66.4,
     "ic95_pct": [
      64.8,
      68.1
     ],
-    "log_loss": 0.5986,
-    "brier": 0.2074
+    "log_loss": 0.5997,
+    "brier": 0.2077
    }
   },
   "ATP": {
    "stats_seules": {
-    "n": 1096,
+    "n": 1100,
     "reussite_pct": 66.1,
     "ic95_pct": [
      63.3,
-     69.0
+     68.9
     ],
-    "log_loss": 0.6364,
-    "brier": 0.2219
+    "log_loss": 0.6366,
+    "brier": 0.222
    },
    "stats_plus_marche": {
-    "n": 1094,
+    "n": 1097,
     "reussite_pct": 64.7,
     "ic95_pct": [
      61.9,
      67.5
     ],
-    "log_loss": 0.619,
-    "brier": 0.2153
+    "log_loss": 0.6192,
+    "brier": 0.2154
    }
   },
   "CH": {
    "stats_seules": {
-    "n": 1188,
-    "reussite_pct": 65.7,
+    "n": 1236,
+    "reussite_pct": 66.0,
     "ic95_pct": [
-     63.0,
-     68.4
+     63.4,
+     68.7
     ],
-    "log_loss": 0.6087,
-    "brier": 0.2114
+    "log_loss": 0.6095,
+    "brier": 0.2116
    },
    "stats_plus_marche": {
-    "n": 1176,
-    "reussite_pct": 68.1,
+    "n": 1223,
+    "reussite_pct": 68.0,
     "ic95_pct": [
      65.4,
-     70.8
+     70.6
     ],
-    "log_loss": 0.5812,
-    "brier": 0.2003
+    "log_loss": 0.5838,
+    "brier": 0.2012
    }
   },
   "WTA": {
@@ -782,65 +782,65 @@
   "calibration_stats_seules": [
    {
     "tranche": "50–60 %",
-    "n": 1221,
+    "n": 1238,
     "prevu": 55.0,
-    "reel": 56.7
+    "reel": 56.9
    },
    {
     "tranche": "60–70 %",
-    "n": 946,
+    "n": 961,
     "prevu": 64.6,
-    "reel": 64.3
+    "reel": 64.4
    },
    {
     "tranche": "70–80 %",
-    "n": 625,
+    "n": 640,
     "prevu": 74.6,
     "reel": 75.0
    },
    {
     "tranche": "80–90 %",
-    "n": 304,
+    "n": 308,
     "prevu": 84.2,
-    "reel": 81.9
+    "reel": 81.5
    },
    {
     "tranche": "90–100 %",
-    "n": 81,
-    "prevu": 93.2,
-    "reel": 91.4
+    "n": 82,
+    "prevu": 93.3,
+    "reel": 91.5
    }
   ],
   "calibration_marche": [
    {
     "tranche": "50–60 %",
-    "n": 972,
+    "n": 982,
     "prevu": 55.3,
-    "reel": 53.6
+    "reel": 53.7
    },
    {
     "tranche": "60–70 %",
-    "n": 955,
+    "n": 976,
     "prevu": 64.6,
-    "reel": 62.8
+    "reel": 62.9
    },
    {
     "tranche": "70–80 %",
-    "n": 673,
+    "n": 680,
     "prevu": 74.6,
-    "reel": 73.8
+    "reel": 73.7
    },
    {
     "tranche": "80–90 %",
-    "n": 387,
+    "n": 393,
     "prevu": 84.1,
-    "reel": 82.9
+    "reel": 82.7
    },
    {
     "tranche": "90–100 %",
-    "n": 173,
+    "n": 179,
     "prevu": 93.9,
-    "reel": 97.1
+    "reel": 96.6
    }
   ],
   "diagnostic": {
@@ -848,21 +848,21 @@
     "ATP": [
      {
       "tranche": "50–60 %",
-      "n": 427,
+      "n": 429,
       "prevu": 55.1,
       "reel": 61.1
      },
      {
       "tranche": "60–70 %",
-      "n": 322,
+      "n": 323,
       "prevu": 64.7,
-      "reel": 62.7
+      "reel": 62.5
      },
      {
       "tranche": "70–80 %",
-      "n": 229,
+      "n": 230,
       "prevu": 74.7,
-      "reel": 73.8
+      "reel": 73.9
      },
      {
       "tranche": "80–90 %",
@@ -874,27 +874,27 @@
     "CH": [
      {
       "tranche": "50–60 %",
-      "n": 466,
-      "prevu": 54.9,
-      "reel": 55.2
+      "n": 481,
+      "prevu": 54.8,
+      "reel": 55.7
      },
      {
       "tranche": "60–70 %",
-      "n": 376,
+      "n": 390,
       "prevu": 64.5,
-      "reel": 65.4
+      "reel": 65.9
      },
      {
       "tranche": "70–80 %",
-      "n": 225,
+      "n": 239,
       "prevu": 74.5,
-      "reel": 76.4
+      "reel": 76.2
      },
      {
       "tranche": "80–90 %",
-      "n": 99,
+      "n": 103,
       "prevu": 84.0,
-      "reel": 84.8
+      "reel": 83.5
      }
     ],
     "WTA": [
@@ -932,62 +932,62 @@
    },
    "par_origine_du_favori": {
     "surtout ITF / Challenger (≥ 70 % de ses matchs)": {
-     "n": 1577,
+     "n": 1627,
      "stats_seules": {
-      "n": 1577,
-      "reussite_pct": 65.6,
+      "n": 1627,
+      "reussite_pct": 65.8,
       "ic95_pct": [
-       63.3,
-       68.0
+       63.5,
+       68.1
       ],
-      "log_loss": 0.6184,
-      "brier": 0.215
+      "log_loss": 0.6191,
+      "brier": 0.2153
      },
      "calibration": [
       {
        "tranche": "50–60 %",
-       "n": 688,
-       "prevu": 54.9,
-       "reel": 57.0
+       "n": 704,
+       "prevu": 54.8,
+       "reel": 57.2
       },
       {
        "tranche": "60–70 %",
-       "n": 484,
+       "n": 499,
        "prevu": 64.5,
-       "reel": 65.7
+       "reel": 65.9
       },
       {
        "tranche": "70–80 %",
-       "n": 259,
-       "prevu": 74.5,
-       "reel": 77.6
+       "n": 273,
+       "prevu": 74.4,
+       "reel": 77.3
       },
       {
        "tranche": "80–90 %",
-       "n": 118,
-       "prevu": 84.1,
-       "reel": 83.9
+       "n": 122,
+       "prevu": 84.0,
+       "reel": 82.8
       }
      ]
     },
     "mixte (30–70 %)": {
-     "n": 1049,
+     "n": 1051,
      "stats_seules": {
-      "n": 1049,
-      "reussite_pct": 63.4,
+      "n": 1051,
+      "reussite_pct": 63.5,
       "ic95_pct": [
-       60.5,
-       66.3
+       60.6,
+       66.4
       ],
-      "log_loss": 0.6344,
-      "brier": 0.2224
+      "log_loss": 0.6341,
+      "brier": 0.2223
      },
      "calibration": [
       {
        "tranche": "50–60 %",
-       "n": 411,
+       "n": 412,
        "prevu": 55.2,
-       "reel": 54.3
+       "reel": 54.4
       },
       {
        "tranche": "60–70 %",
@@ -997,9 +997,9 @@
       },
       {
        "tranche": "70–80 %",
-       "n": 215,
+       "n": 216,
        "prevu": 74.5,
-       "reel": 74.4
+       "reel": 74.5
       },
       {
        "tranche": "80–90 %",
@@ -1058,21 +1058,21 @@
   },
   "scores_en_sets": {
    "stats_seules": {
-    "n": 2839,
-    "log_score": 1.2653,
-    "score_le_plus_probable_juste_pct": 44.1,
+    "n": 2887,
+    "log_score": 1.2644,
+    "score_le_plus_probable_juste_pct": 44.2,
     "trois_sets_prevu_pct": 37.8,
-    "trois_sets_reel_pct": 36.4
+    "trois_sets_reel_pct": 36.1
    },
    "stats_plus_marche": {
-    "n": 2839,
-    "log_score": 1.2416,
-    "score_le_plus_probable_juste_pct": 44.9,
+    "n": 2887,
+    "log_score": 1.2405,
+    "score_le_plus_probable_juste_pct": 45.1,
     "trois_sets_prevu_pct": 36.8,
-    "trois_sets_reel_pct": 36.4
+    "trois_sets_reel_pct": 36.1
    }
   },
-  "periode": "2026-06-07 → 2026-12-10"
+  "periode": "2026-06-07 → 2026-12-11"
  },
- "duree_s": 146
+ "duree_s": 202
 }
