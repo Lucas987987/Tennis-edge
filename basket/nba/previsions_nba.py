@@ -466,6 +466,7 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
             'questions_centre': {COMP: {s: int(x['algo']) for s, x in regles['stats'].items() if x['table']}},
             'series': {}, 'direct_810': {},   # 810 : le modèle du restant en direct n'est appris et vérifié qu'en Europe
             'fiabilite': fiabilite_nba(),
+            'projection': {}, 'force': {},           # 872 : mêmes clés que l'Europe ; 873 : projection posée par main (calendrier)
             'reperes': {COMP: {'terrain_pts': ev['terrain_pts'], 'pente': ev['pente'], 'dernier_jour': ev['dernier_jour']}}}
 
 
@@ -551,9 +552,12 @@ def version_compte(doc, offerts, maintenant_iso):
     score attendu, ni joueurs, ni absents : accès Plus."""
     L = version_libre(doc, offerts, maintenant_iso)
     P = {m['id']: m.get('p_dom') for m in doc['matchs']}
+    EJ_ = {m['id']: m.get('enjeu_proj') for m in doc['matchs']}       # 873 : avec le %, l'enjeu
     for m in L['matchs']:
         if m.get('verrou') and P.get(m['id']) is not None:
             m['p_dom'] = P[m['id']]
+            if EJ_.get(m['id']):
+                m['enjeu_proj'] = EJ_[m['id']]
     L['acces'] = 'compte'
     return L
 
@@ -568,6 +572,81 @@ def cles(publier=None, lancement=None):
     return CLE_APERCU, CLE_APERCU_LIBRE, CLE_APERCU_SUIVI, False
 
 
+def lire_calendrier(chemin):
+    """873 : basket/nba/brut/calendrier.json (collecte_nba.collecter_calendrier) → (matchs, saison) ; ([], None) sans fichier."""
+    try:
+        with open(chemin, encoding='utf-8') as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return [], None
+    if not isinstance(d, dict) or not isinstance(d.get('jours'), dict):
+        return [], None
+    return [m for v in d['jours'].values() if isinstance(v, dict) for m in (v.get('matchs') or []) if isinstance(m, dict)], d.get('saison')
+
+
+N_SIMS_NBA = 10000
+
+
+def projection_nba(M, calendrier, saison, et, doc=None, n=N_SIMS_NBA, graine=0):
+    """873 (11/12/2026, Lucas : « oui » à la projection NBA) : la projection de fin de saison régulière, conférence
+    par conférence, par basket/projection.py (mêmes règles que l'Europe : N saisons simulées, départage victoires,
+    puis confrontations directes, puis écart). Matchs restants = le calendrier complet de la collecte (saison régulière,
+    ni joués, ni terminés, ni matchs des étoiles, entre deux franchises), y compris ceux contre l'autre conférence ;
+    % de chaque match = l'algo vivant (sans absences : on ne les connaît pas à l'avance), EN RODAGE comme son %
+    publié. Zones : 1 à 6 playoffs directs, 7 à 10 play-in. Pose l'enjeu ('enjeu_proj') sur les matchs à venir du
+    document. Descriptif ; jugé à la fin de la saison. → {'N': [{groupe 'Est' | 'Ouest', …}]} ou {}."""
+    import projection as PJ
+    if not calendrier or saison is None:
+        return {}
+    joues = [m for m in M if m['saison'] == saison and m.get('type', 'reguliere') == 'reguliere']
+    ids = {m['id'] for m in M}
+    bilan = {c: [0, 0, 0] for c in V.LIEUX}
+    h2h = {}
+    for m in joues:
+        for code, adv, pf, pc in ((m['dom'], m['ext'], m['pd'], m['pe']), (m['ext'], m['dom'], m['pe'], m['pd'])):
+            b = bilan[code]
+            b[0 if pf > pc else 1] += 1
+            b[2] += pf - pc
+            if pf > pc:
+                h2h[(code, adv)] = h2h.get((code, adv), 0) + 1
+    rest, vus = [], set()
+    for c in sorted(calendrier, key=lambda c: (str(c.get('date')), str(c.get('id')))):
+        mid = str(c.get('id') or '')
+        if (c.get('type') != 'reguliere' or c.get('etoiles') or c.get('fini') or not mid or mid in ids or mid in vus
+                or c.get('dom') not in V.LIEUX or c.get('ext') not in V.LIEUX or c['dom'] == c['ext']):
+            continue
+        vus.add(mid)
+        rest.append(c)
+    if not rest:
+        return {}
+    jp = et.get('jour_pente')
+    matchs = []
+    for c in rest:
+        ny = E.new_york(c['date'])
+        m = {'saison': saison, 'jour': ny.date().isoformat(), 'heure_ny': ny.hour * 60 + ny.minute, 'dom': c['dom'],
+             'ext': c['ext'], 'type': 'reguliere', 'bulle': False}
+        if c.get('neutre') is True:
+            m['neutre'] = True
+        if jp is not None:
+            et['jour_pente'] = m['jour']       # la pente apprise aujourd'hui sert pour tous (l'historique ne change pas)
+        matchs.append((c['dom'], c['ext'], V.prevoir(et, m)['p_dom'] / 100.0))
+    et['jour_pente'] = jp
+    classes = {nom: [c for c in V.LIEUX if V.LIEUX[c][2] == conf] for conf, nom in (('E', 'Est'), ('O', 'Ouest'))}
+    av = [b for b in ((doc or {}).get('matchs') or []) if b.get('statut') == 'a_venir' and b.get('tour', 'RS') == 'RS']
+    suivis = [(b['dom']['code'], b['ext']['code']) for b in av]
+    par, enj = PJ.simuler(sorted(V.LIEUX), bilan, h2h, matchs, [6, 10], n=n, graine=graine, suivis=suivis, classes=classes)
+    for b in av:
+        e = enj.get((b['dom']['code'], b['ext']['code']))
+        if e:
+            b['enjeu_proj'] = {'dom': e[b['dom']['code']], 'ext': e[b['ext']['code']]}
+    out = []
+    for nom, membres in classes.items():
+        out.append({'phase': 'RS', 'groupe': nom, 'lignes': [6, 10], 'n_restants': sum(1 for a, b, _ in matchs if a in membres or b in membres),
+                    'zones_fr': PJ.noms_zones('N', [6, 10], 'fr'), 'zones_en': PJ.noms_zones('N', [6, 10], 'en'),
+                    'en_rodage': True, 'equipes': {c: par[c] for c in membres if c in par}})
+    return {COMP: out}
+
+
 def main(argv=None, maintenant=None):
     locale, brut, blessures = F.arguments(sys.argv[1:] if argv is None else argv, 'nba_apercu.json')
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
@@ -576,7 +655,14 @@ def main(argv=None, maintenant=None):
     jour_ny = E.new_york(F.iso(maintenant)).date().isoformat()
     rapports = F.charger_rapports(blessures, M, jour_ny)
     affiches = F.charger_rapports(blessures, M, jour_ny, heure_min=0)
-    doc = construire(M, F.lire_a_venir(os.path.join(brut, 'a_venir.json')), rapports, maintenant, rapports_affiches=affiches)
+    rejeux = F.rejouer_tout(M, rapports)
+    doc = construire(M, F.lire_a_venir(os.path.join(brut, 'a_venir.json')), rapports, maintenant, rejeux=rejeux, rapports_affiches=affiches)
+    try:                                                          # 873 : projection de fin de saison (calendrier complet)
+        cal, s_cal = lire_calendrier(os.path.join(brut, 'calendrier.json'))
+        doc['projection'] = projection_nba(M, cal, s_cal if s_cal == doc.get('saison') else None, rejeux['vivant'][1], doc,
+                                           graine=int(maintenant.strftime('%Y%m%d')))
+    except Exception as x:  # noqa: BLE001 — sans projection plutôt que rien
+        print('873 : projection NBA indisponible :', type(x).__name__, x, flush=True)
     hq = historique_quarts(brut, doc.get('saison'))               # 811 : repère historique en direct (rien sans quarts-temps)
     if hq:
         doc['reperes'].setdefault(COMP, {})['direct'] = {'historique': hq}
