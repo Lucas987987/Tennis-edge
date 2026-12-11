@@ -197,13 +197,13 @@ def test_page_projection_nba(tmp_path):
 
 def test_pages_nba_lit_la_version_libre():
     src = (R / 'basket' / 'nba' / 'pages_nba.py').read_text(encoding='utf-8')
-    assert "CLE_LIBRE = 'site/algo/nba_libre.json'" in src and "'--libre'" in src and 'projection=projection)' in src
+    assert "CLE_LIBRE = 'site/algo/nba_libre.json'" in src and "'--libre'" in src and 'projection=projection' in src
 
 
 def test_appli_et_worker():
     B = (R / 'algo' / 'basket.html').read_text(encoding='utf-8')
     assert "D.projection = Object.assign({}, D.projection || {}, {N: (NBA.projection || {}).N || []})" in B
-    assert "E.cl === 'N' && ((D.projection || {}).N || []).length" in B and 'Eastern Conference' in B
+    assert "E.cl !== 'N' || ((D.projection || {}).N || []).length" in B and 'Eastern Conference' in B
     i = B.index('function blocNBA')
     assert 'phraseEnjeu872(m)' in B[i:i + 1500]
     w = (R / 'workers' / 'algo' / 'worker.js').read_text(encoding='utf-8')

@@ -254,8 +254,8 @@ PLUS_PETIT = frozenset(('def', 'tov', 'efg_c', 'orb_c', 'ftr_c'))      # plus c'
 
 
 def stats_avancees(M, saison):
-    """{'comp:code': {rythme, off, def, net, efg, tov, orb, ftr, efg_c, tov_c, orb_c, ftr_c, n, tendance, rangs}}."""
-    acc = {}
+    """Europe : {'comp:code': {rythme, off, def, net, efg, tov, orb, ftr, efg_c, tov_c, orb_c, ftr_c, n, tendance, rangs}}."""
+    lignes = []
     for m in M:
         if m['saison'] != saison or m.get('futur') or not m.get('stats'):
             continue
@@ -267,31 +267,61 @@ def stats_avancees(M, saison):
         if po <= 0:
             continue
         mn = minutes_match(a)
-        for code, s, o, pf, pc in ((m['dom'], a, b, m['pd'], m['pe']), (m['ext'], b, a, m['pe'], m['pd'])):
-            x = acc.setdefault(f"{m['comp']}:{code}", {'n': 0, 'po': 0.0, 'mn': 0.0, 'pf': 0, 'pc': 0, 'nets': [],
-                                                       'S': dict.fromkeys(('fgm', 'fg3', 'fga', 'tov', 'orb', 'drb', 'ftm'), 0.0),
-                                                       'O': dict.fromkeys(('fgm', 'fg3', 'fga', 'tov', 'orb', 'drb', 'ftm'), 0.0)})
-            x['n'] += 1
-            x['po'] += po
-            x['mn'] += mn
-            x['pf'] += pf
-            x['pc'] += pc
-            x['nets'].append(100 * (pf - pc) / po)
-            for k, t in (('S', s), ('O', o)):
-                y = x[k]
-                y['fgm'] += t['FieldGoalsMade2'] + t['FieldGoalsMade3']
-                y['fg3'] += t['FieldGoalsMade3']
-                y['fga'] += t['FieldGoalsAttempted2'] + t['FieldGoalsAttempted3']
-                y['tov'] += t['Turnovers']
-                y['orb'] += t['OffensiveRebounds']
-                y['drb'] += t['DefensiveRebounds']
-                y['ftm'] += t['FreeThrowsMade']
+        tot = lambda t: {'fgm': t['FieldGoalsMade2'] + t['FieldGoalsMade3'], 'fg3': t['FieldGoalsMade3'],   # noqa: E731
+                         'fga': t['FieldGoalsAttempted2'] + t['FieldGoalsAttempted3'], 'tov': t['Turnovers'],
+                         'orb': t['OffensiveRebounds'], 'drb': t['DefensiveRebounds'], 'ftm': t['FreeThrowsMade']}
+        try:
+            A, B = tot(a), tot(b)
+        except KeyError:
+            continue
+        lignes.append((f"{m['comp']}:{m['dom']}", A, B, m['pd'], m['pe'], po, mn))
+        lignes.append((f"{m['comp']}:{m['ext']}", B, A, m['pe'], m['pd'], po, mn))
+    return avancees(lignes, 40)
+
+
+def stats_avancees_nba(M, saison, comp='N'):
+    """873 : la NBA (basket/nba/etude_nba.charger : matchs exploitables, lignes de feuille [id, nom, titulaire, min,
+    pts, fgm, fga, tpm, tpa, ftm, fta, oreb, dreb, reb, ast, stl, blk, to, pf, pm]) ; saison régulière seulement ;
+    rythme = possessions par 48 minutes."""
+    lignes = []
+    for m in M:
+        if m['saison'] != saison or not m.get('exploitable') or m.get('type', 'reguliere') != 'reguliere' or not m.get('poss'):
+            continue
+        tot = {}
+        for code in (m['dom'], m['ext']):
+            J = m['joueurs'].get(code) or []
+            s_ = lambda c: sum(j[c] for j in J)   # noqa: E731
+            tot[code] = {'fgm': s_(5), 'fg3': s_(7), 'fga': s_(6), 'tov': s_(17), 'orb': s_(11), 'drb': s_(12), 'ftm': s_(9)}
+        mn = m.get('minutes_equipe', 240.0) / 5
+        A, B = tot[m['dom']], tot[m['ext']]
+        lignes.append((f"{comp}:{m['dom']}", A, B, m['pd'], m['pe'], m['poss'], mn))
+        lignes.append((f"{comp}:{m['ext']}", B, A, m['pe'], m['pd'], m['poss'], mn))
+    return avancees(lignes, 48)
+
+
+def avancees(lignes, duree):
+    """lignes : (clé 'comp:code', totaux de l'équipe, totaux de l'adversaire, points pour, points contre, possessions
+    du match, minutes de jeu), dans l'ordre des dates. Totaux : fgm, fg3, fga, tov, orb, drb, ftm."""
+    acc = {}
+    for k, S_, O_, pf, pc, po, mn in lignes:
+        x = acc.setdefault(k, {'n': 0, 'po': 0.0, 'mn': 0.0, 'pf': 0, 'pc': 0, 'nets': [],
+                               'S': dict.fromkeys(('fgm', 'fg3', 'fga', 'tov', 'orb', 'drb', 'ftm'), 0.0),
+                               'O': dict.fromkeys(('fgm', 'fg3', 'fga', 'tov', 'orb', 'drb', 'ftm'), 0.0)})
+        x['n'] += 1
+        x['po'] += po
+        x['mn'] += mn
+        x['pf'] += pf
+        x['pc'] += pc
+        x['nets'].append(100 * (pf - pc) / po)
+        for c in x['S']:
+            x['S'][c] += S_[c]
+            x['O'][c] += O_[c]
     out = {}
     for k, x in acc.items():
         S, O = x['S'], x['O']
         if not x['po'] or not S['fga'] or not O['fga']:
             continue
-        e = {'n': x['n'], 'rythme': round(40 * x['po'] / x['mn'], 1),
+        e = {'n': x['n'], 'rythme': round(duree * x['po'] / x['mn'], 1),
              'off': round(100 * x['pf'] / x['po'], 1), 'def': round(100 * x['pc'] / x['po'], 1)}
         e['net'] = round(e['off'] - e['def'], 1)
         e['efg'] = round(100 * (S['fgm'] + 0.5 * S['fg3']) / S['fga'], 1)
@@ -314,3 +344,18 @@ def stats_avancees(M, saison):
             for r, k in enumerate(tri, 1):
                 out[k].setdefault('rangs', {})[c] = r
     return out
+
+
+# ------------------------------------------------------------------------------------------------ 873 : la veille
+def memoriser(suivi, projection, jour):
+    """873 : garde au suivi (clé « _projection ») la chance de la première zone de chaque club, et rend celle de la
+    VEILLE (le dernier calcul du jour précédent) : {'comp:code|groupe': %} — pour dire qui a gagné ou perdu des chances
+    (post X de l'administrateur, appli). Modifie suivi."""
+    cur = {f'{comp}:{c}': x['zones'][0] for comp, G in (projection or {}).items() for g in G for c, x in g['equipes'].items()}
+    P = suivi.get('_projection') if isinstance(suivi.get('_projection'), dict) else {}
+    if P.get('jour') != jour:
+        P = {'jour': jour, 'veille': P.get('actuel') or {}, 'actuel': cur}
+    else:
+        P['actuel'] = cur
+    suivi['_projection'] = P
+    return P['veille']

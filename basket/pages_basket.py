@@ -773,7 +773,7 @@ def page_a_venir(m, E, J=None, L='fr'):
 {panneau_compte(f"{m['comp']}{m['saison']}_{m['num']}", '/basket.json', m['nom_dom'], m['nom_ext'], L)}
 <div class="panel"><h2>Qui va gagner ?</h2><p>Le pronostic de l'algo pour ce match est calculé à partir des feuilles de match officielles. Il est publié avant le début, puis jugé ici après le match : le résultat, et si l'algo a vu juste.</p>
 {bloc_appel(m.get('offert') is True)}</div>
-{blocs}{face}<p><a href="{hub}">Pronostics {comp}</a> · <a href="{B}/matchs">Tous les matchs</a></p>"""
+{cles_europe(m, E, L)}{blocs}{face}<p><a href="{hub}">Pronostics {comp}</a> · <a href="{B}/matchs">Tous les matchs</a></p>"""
         titre = f"{aff} : pronostic {comp} du {jour_fr(m['date'])}"
         desc = (f"{comp}, {quand} : {m['nom_dom']} reçoit {m['nom_ext']}. Classement et derniers résultats des deux équipes ; "
                 f"le pronostic de l'algorithme est publié avant le match sur gamesetalgo.com/basket.")
@@ -783,7 +783,7 @@ def page_a_venir(m, E, J=None, L='fr'):
 {panneau_compte(f"{m['comp']}{m['saison']}_{m['num']}", '/basket.json', m['nom_dom'], m['nom_ext'], L)}
 <div class="panel"><h2>Who will win?</h2><p>The algo's prediction for this match is computed from the official box scores. It is published before the start, then judged here after the match: the result, and whether the algo was right.</p>
 {bloc_appel(m.get('offert') is True, L)}</div>
-{blocs}{face}<p><a href="{hub}">{comp} predictions</a> · <a href="{B}/matchs">All matches</a></p>"""
+{cles_europe(m, E, L)}{blocs}{face}<p><a href="{hub}">{comp} predictions</a> · <a href="{B}/matchs">All matches</a></p>"""
         titre = f"{aff}: {comp} prediction, {jour_txt(m['date'], L)}"
         desc = (f"{comp}, {quand}: {m['nom_dom']} host {m['nom_ext']}. Standings and latest results of both teams; "
                 f"the algorithm's prediction is published before the match on gamesetalgo.com/basket.")
@@ -1129,7 +1129,8 @@ def liens_saison(comp, L='fr', sauf=None):
     noms = {'projection': tx(L, 'Projection de fin de saison', 'Season projection'),
             'classement-algo': tx(L, "Classement de l'algo", 'Algo power rankings'),
             'stats-avancees': tx(L, 'Statistiques avancées', 'Advanced stats')}
-    return ' · '.join(f'<a href="{B}/{sl}/{p}">{noms[p]}</a>' for p in PAGES_SAISON if p != sauf)
+    return ' · '.join([f'<a href="{B}/{sl}/{p}">{noms[p]}</a>' for p in PAGES_SAISON if p != sauf]
+                      + [f'<a href="{B}/{sl}/meilleurs-joueurs">{tx(L, "Meilleurs joueurs", "Stat leaders")}</a>'])   # 874
 
 
 def page_projection(comp, E, saison, auj, L='fr'):
@@ -1360,6 +1361,193 @@ def bloc_saison_competition(comp, E, L='fr'):
             f'<p>{liens_saison(comp, L)}</p></div>')
 
 
+# ------------------------------------------------------------------------------------------------- 874 : meilleurs
+# 874 (11/12/2026, Lucas : « fais 1-2-3-4 ») : les meilleurs joueurs de la saison, statistique par statistique (une page
+# Google par statistique et par compétition : « meilleur marqueur EuroLeague »…), moyennes RÉELLES par match ; un joueur
+# compte s'il a joué au moins la moitié des matchs de son équipe (au moins 2). Et les « clés du match » : ce qui oppose
+# les deux équipes d'après leurs statistiques avancées réelles de la saison (rangs dans la compétition). Rien de l'algo
+# sur un match à venir : que des statistiques réelles.
+MEILLEURS = (('marqueurs', 'pts', 'Meilleurs marqueurs', 'Top scorers', 'points par match', 'points per game', 'Pts'),
+             ('rebondeurs', 'reb', 'Meilleurs rebondeurs', 'Top rebounders', 'rebonds par match', 'rebounds per game', 'Reb'),
+             ('passeurs', 'pd', 'Meilleurs passeurs', 'Assist leaders', 'passes décisives par match', 'assists per game', 'Passes'),
+             ('intercepteurs', 'int', 'Meilleurs intercepteurs', 'Steals leaders', 'interceptions par match', 'steals per game', 'Int'),
+             ('contreurs', 'ctr', 'Meilleurs contreurs', 'Blocks leaders', 'contres par match', 'blocks per game', 'Ctr'),
+             ('tireurs-a-3-points', 't3r', 'Meilleurs tireurs à 3 points', 'Three-point leaders', 'tirs à 3 points réussis par match',
+              'three-pointers made per game', '3 pts'),
+             ('evaluation', 'eval', 'Meilleures évaluations', 'PIR leaders', 'évaluation par match', 'PIR per game', 'Éval'))
+TOP_MEILLEURS = 25
+
+
+def meilleurs(J, garder, cle, n=TOP_MEILLEURS):
+    """[(joueur, matchs, moyenne, minutes, % à 3 points)] des n meilleurs pour cle, parmi les joueurs j tels que
+    garder(j) ; au moins la moitié des matchs de son équipe (au moins 2)."""
+    matchs_eq = {}
+    for j in J.values():
+        for m, code, v in j['lignes']:
+            matchs_eq.setdefault((m['comp'], code), set()).add(id(m))   # les matchs joués par chaque équipe
+    L = []
+    for j in J.values():
+        if not garder(j):
+            continue
+        lig = [v for m, code, v in j['lignes'] if (m['comp'], code) == j['equipe'] and v.get('min', 0) > 0]
+        n_ = len(lig)
+        if n_ < max(2, len(matchs_eq.get(j['equipe'], ())) / 2):
+            continue
+        moy = sum(v.get(cle, 0) for v in lig) / n_
+        t3 = sum(v.get('t3t', 0) for v in lig)
+        L.append((j, n_, moy, sum(v['min'] for v in lig) / n_, 100 * sum(v.get('t3r', 0) for v in lig) / t3 if t3 else None))
+    L.sort(key=lambda x: (-x[2], -x[1], x[0]['nom']))
+    return L[:n]
+
+
+def table_meilleurs(rows, cle, lien_j, lien_e, L='fr'):
+    """Le tableau d'une statistique : rang, joueur, équipe, matchs, moyenne (aucun % : les pages du basket n'en montrent
+    jamais hors des pages de saison)."""
+    tete = (f'<tr><th>#</th><th style="text-align:left">{tx(L, "Joueur", "Player")}</th><th style="text-align:left">{tx(L, "Équipe", "Team")}</th>'
+            f'<th>{tx(L, "Matchs", "Games")}</th><th>{tx(L, "Moy.", "Avg")}</th></tr>')
+    corps = ''.join(f'<tr><td>{r}</td><td class="n">{lien_j(j)}</td><td class="n">{lien_e(j)}</td><td>{n}</td><td><b>{nb(v, 1, L)}</b></td>'
+                    + '</tr>' for r, (j, n, v, mn, p3) in enumerate(rows, 1))
+    return f'<table class="cp">{tete}{corps}</table>'
+
+
+def page_meilleurs(comp, J, E, saison, auj, sl_stat, L='fr'):
+    """874 : /basket/<comp>/meilleurs-<stat> (une statistique) ou /basket/<comp>/meilleurs-joueurs (sl_stat None : le
+    résumé, les 5 premiers de chaque statistique)."""
+    B = base(L)
+    nom, sl = COMPS[comp]
+    sa = saison_fr(saison)
+    garder = lambda j: j.get('equipe', ('', ''))[0] == comp   # noqa: E731
+    lj = lambda j: lien_joueur(J, j['pid'], L=L)   # noqa: E731
+    le = lambda j: lien_equipe(E, comp, j['equipe'][1], L=L)   # noqa: E731
+    autres = ' · '.join(f'<a href="{B}/{sl}/meilleurs-{x[0]}">{tx(L, x[2], x[3])}</a>' for x in MEILLEURS if x[0] != sl_stat)
+    regle = tx(L, "Moyennes réelles par match, saison en cours ; au moins la moitié des matchs de son équipe joués.",
+               "Real averages per game, current season; at least half of the team's games played.")
+    if sl_stat is None:
+        corps = ''
+        for s_, cle, tf, te, uf, ue, court in MEILLEURS:
+            rows = meilleurs(J, garder, cle, 5)
+            if rows:
+                corps += (f'<div class="panel"><h2>{tx(L, tf, te)}</h2>{table_meilleurs(rows, cle, lj, le, L)}'
+                          f'<p><a href="{B}/{sl}/meilleurs-{s_}">{tx(L, "Le classement complet →", "Full ranking →")}</a></p></div>')
+        if not corps:
+            return None
+        titre = tx(L, f"Meilleurs joueurs {nom} {sa} : marqueurs, rebondeurs, passeurs, évaluation",
+                   f"{nom} {sa} stat leaders: top scorers, rebounders, assists, PIR")
+        desc = tx(L, f"Les meilleurs joueurs de l'{nom} {sa} statistique par statistique : points, rebonds, passes, interceptions, contres, "
+                     f"tirs à 3 points et évaluation par match. Mis à jour après chaque match.",
+                  f"The best {nom} {sa} players stat by stat: points, rebounds, assists, steals, blocks, three-pointers and PIR per game. "
+                  f"Updated after every match.")
+        h1 = tx(L, f"Meilleurs joueurs {nom} {sa} : les leaders de chaque statistique", f"{nom} {sa} stat leaders")
+        chemin = f'{BASE}/{sl}/meilleurs-joueurs'
+        corps = f'<h1>{e(h1)}</h1><p class="sub">{e(regle)}</p>' + corps
+        fil = [(nom, f'{B}/{sl}'), (tx(L, 'Meilleurs joueurs', 'Stat leaders'), f'{B}/{sl}/meilleurs-joueurs')]
+    else:
+        s_, cle, tf, te, uf, ue, court = next(x for x in MEILLEURS if x[0] == sl_stat)
+        rows = meilleurs(J, garder, cle)
+        if len(rows) < 3:
+            return None
+        t = tx(L, tf, te)
+        un = tx(L, uf, ue)
+        j1, n1, v1 = rows[0][0], rows[0][1], rows[0][2]
+        h1 = tx(L, f"{tf} {nom} {sa} : le classement ({uf})", f"{nom} {sa} {te.lower()}: {ue} ranking")
+        titre = tx(L, f"{tf} {nom} {sa} : classement des {uf}", f"{nom} {sa} {te.lower()}: {ue} leaders")
+        desc = tx(L, f"{tf} de l'{nom} {sa} : {nom_joueur_txt(j1['nom'])} en tête avec {nb(v1, 1, L)} {uf} ({n1} matchs). "
+                     f"Le classement complet, mis à jour après chaque match.",
+                  f"{nom} {sa} {te.lower()}: {nom_joueur_txt(j1['nom'])} leads with {nb(v1, 1, L)} {ue} ({n1} games). "
+                  f"The full ranking, updated after every match.")
+        corps = (f'<h1>{e(h1)}</h1><p class="sub">{e(regle)} {tx(L, "Calculé le", "Calculated on")} {jour_txt(auj, L)}.</p>'
+                 f'<div class="panel"><h2>{e(t)} · {e(un)}</h2>{table_meilleurs(rows, cle, lj, le, L)}</div>')
+        chemin = f'{BASE}/{sl}/meilleurs-{s_}'
+        fil = [(nom, f'{B}/{sl}'), (tx(L, 'Meilleurs joueurs', 'Stat leaders'), f'{B}/{sl}/meilleurs-joueurs'), (t, f'{B}/{sl}/meilleurs-{s_}')]
+    corps += (f'<div class="panel"><p>{autres}</p><p><a href="{B}/{sl}/meilleurs-joueurs">{tx(L, "Tous les leaders", "All stat leaders")}</a> · '
+              f'<a href="{B}/{sl}">{tx(L, "Pronostics " + nom, nom + " predictions")}</a> · <a href="{B}/joueurs">{tx(L, "Joueurs", "Players")}</a></p></div>')
+    ld = [{'@context': 'https://schema.org', '@type': 'WebPage', 'name': titre, 'description': desc, 'url': SITE + pre(L) + chemin,
+           'inLanguage': L, 'dateModified': auj.isoformat(), 'about': {'@type': 'SportsOrganization', 'name': nom, 'sport': 'Basketball'}}]
+    return page(titre, desc, chemin, corps, ld, og='website', L=L, fil=fil)
+
+
+def nom_joueur_txt(nom):
+    """« DE COLO, NANDO » → « Nando De Colo » (le nom tel que les pages l'affichent)."""
+    p = str(nom or '').split(',')
+    return ' '.join(x.strip().title() for x in (p[1:] + p[:1])).strip() if len(p) > 1 else str(nom or '')
+
+
+# ------------------------------------------------------------------------------------------------- 874 : clés du match
+LIGNES_CLES = (('rythme', 'Rythme', 'Pace'), ('off', 'Attaque', 'Off. rtg'), ('def', 'Défense', 'Def. rtg'), ('net', 'Écart', 'Net rtg'),
+               ('efg', 'eFG%', 'eFG%'), ('tov', 'Pertes', 'TOV%'), ('orb', 'Reb. off.', 'ORB%'), ('ftr', 'LF / tir', 'FT rate'),
+               ('tov_c', 'Pertes provoquées', 'TOV forced'))
+
+
+def phrases_cles(a, b, na, nb_, n, L='fr'):
+    """874 : [phrase] — ce qui oppose deux équipes d'après leurs rangs (n équipes dans la compétition) ; les plus nettes
+    d'abord, 4 au plus. Haut = dans les k premiers, bas = dans les k derniers (k = max(3, n // 6)) ; la netteté d'un
+    rang du haut vaut k + 1 − rang, d'un rang du bas rang − (n − k) ; une phrase additionne ses deux rangs (la forme :
+    la moitié de son écart). La même règle dans l'appli (algo/basket.html, phrasesCles874)."""
+    k = max(3, n // 6)
+    haut = lambda x, c: x['rangs'][c] <= k   # noqa: E731
+    bas = lambda x, c: x['rangs'][c] > n - k   # noqa: E731
+    fh = lambda x, c: k + 1 - x['rangs'][c]   # noqa: E731
+    fb = lambda x, c: x['rangs'][c] - (n - k)   # noqa: E731
+    R = lambda x, c: rang_txt(x['rangs'][c], L)   # noqa: E731
+    Rf = lambda x, c: (f"{x['rangs'][c]}{'re' if x['rangs'][c] == 1 else 'e'}" if L == 'fr' else rang_txt(x['rangs'][c], L) + '-ranked')   # noqa: E731 — « la 1re attaque »
+    out = []
+    for x, y, nx, ny in ((a, b, na, nb_), (b, a, nb_, na)):
+        if haut(x, 'off') and bas(y, 'def'):
+            out.append((fh(x, 'off') + fb(y, 'def'), tx(L, f"{nx} a la {Rf(x, 'off')} attaque, {ny} la {Rf(y, 'def')} défense : avantage {nx} sur le papier.",
+                                                      f"{nx} has the {Rf(x, 'off')} offence, {ny} the {Rf(y, 'def')} defence: edge {nx} on paper.")))
+        elif haut(x, 'off') and haut(y, 'def'):
+            out.append((fh(x, 'off') + fh(y, 'def'), tx(L, f"Le choc : la {Rf(x, 'off')} attaque ({nx}) contre la {Rf(y, 'def')} défense ({ny}).",
+                                                      f"The clash: the {Rf(x, 'off')} offence ({nx}) against the {Rf(y, 'def')} defence ({ny}).")))
+        if haut(x, 'orb') and bas(y, 'orb_c'):
+            out.append((fh(x, 'orb') + fb(y, 'orb_c'), tx(L, f"{nx} prend beaucoup de rebonds offensifs ({R(x, 'orb')}) et {ny} en laisse beaucoup : les secondes chances compteront.",
+                                                        f"{nx} grabs a lot of offensive rebounds ({R(x, 'orb')}) and {ny} allows many: second chances will matter.")))
+        if haut(x, 'tov_c') and bas(y, 'tov'):
+            out.append((fh(x, 'tov_c') + fb(y, 'tov'), tx(L, f"{nx} provoque beaucoup de pertes de balle ({R(x, 'tov_c')}) ; {ny} en commet beaucoup ({R(y, 'tov')}).",
+                                                        f"{nx} forces a lot of turnovers ({R(x, 'tov_c')}); {ny} commits many ({R(y, 'tov')}).")))
+        if haut(x, 'efg') and bas(y, 'efg_c'):
+            out.append((fh(x, 'efg') + fb(y, 'efg_c'), tx(L, f"{nx} est l'une des équipes les plus adroites ({R(x, 'efg')} en eFG%) ; {ny} laisse ses adversaires bien tirer.",
+                                                        f"{nx} is one of the best shooting teams ({R(x, 'efg')} in eFG%); {ny} lets opponents shoot well.")))
+        t = x.get('tendance')
+        if t is not None and abs(t) >= 5:
+            out.append((abs(t) / 2, tx(L, f"{nx} {'est en forme' if t > 0 else 'traverse un creux'} : {'+' if t > 0 else '−'}{nb(abs(t), 1, L)} points d'écart pour 100 possessions sur ses 5 derniers matchs par rapport à sa saison.",
+                                       f"{nx} is {'in form' if t > 0 else 'in a slump'}: {'+' if t > 0 else '−'}{nb(abs(t), 1, L)} net points per 100 possessions over its last 5 games compared with its season.")))
+    if haut(a, 'rythme') and bas(b, 'rythme') or haut(b, 'rythme') and bas(a, 'rythme'):
+        v, l_ = (a, na) if a['rangs']['rythme'] < b['rangs']['rythme'] else (b, nb_)
+        w, s_ = (b, nb_) if v is a else (a, na)
+        out.append((fh(v, 'rythme') + fb(w, 'rythme'), tx(L, f"Opposition de styles : {l_} joue vite ({R(v, 'rythme')} au rythme), {s_} lentement ({R(w, 'rythme')}).",
+                                                          f"Clash of styles: {l_} plays fast ({R(v, 'rythme')} in pace), {s_} slowly ({R(w, 'rythme')}).")))
+    elif haut(a, 'rythme') and haut(b, 'rythme'):
+        out.append((fh(a, 'rythme') + fh(b, 'rythme'), tx(L, "Deux des équipes qui jouent le plus vite : beaucoup de possessions en vue.", "Two of the fastest teams: plenty of possessions ahead.")))
+    elif bas(a, 'rythme') and bas(b, 'rythme'):
+        out.append((fb(a, 'rythme') + fb(b, 'rythme'), tx(L, "Deux des équipes qui jouent le plus lentement : un match à peu de possessions en vue.", "Two of the slowest teams: a low-possession game ahead.")))
+    out.sort(key=lambda t: -t[0])
+    return [p for _, p in out[:4]]
+
+
+def bloc_cles_match(a, b, na, nb_, n, L='fr', duree=40):
+    """874 : le panneau « Clés du match » d'une page de match (statistiques avancées réelles des deux équipes)."""
+    if not a or not b or 'rangs' not in a or 'rangs' not in b:
+        return ''
+    P_ = phrases_cles(a, b, na, nb_, n, L)
+    lignes = ''.join(f'<tr><td class="n">{tx(L, f_, e_)}</td><td>{nb(a[k], 1, L)} <small>{a["rangs"][k]}</small></td>'
+                     f'<td>{nb(b[k], 1, L)} <small>{b["rangs"][k]}</small></td></tr>' for k, f_, e_ in LIGNES_CLES)
+    note = tx(L, f"Cette saison, pour 100 possessions ; rythme : possessions par {duree} minutes ; le petit nombre est le rang sur {n}.",
+              f"This season, per 100 possessions; pace: possessions per {duree} minutes; the small number is the rank out of {n}.")
+    return (f'<div class="panel"><h2>{tx(L, "🔑 Les clés du match", "🔑 Keys to the match")}</h2>'
+            + (('<ul class="l">' + ''.join(f'<li>{e(p)}</li>' for p in P_) + '</ul>') if P_ else '')
+            + f'<table class="cp"><tr><th></th><th>{e(na)}</th><th>{e(nb_)}</th></tr>{lignes}</table><p><small>{e(note)}</small></p></div>')
+
+
+def cles_europe(m, E, L='fr'):
+    """874 : les clés d'un match de l'Europe (page à venir ou jouée), d'après SAISON_872['av']."""
+    AV = SAISON_872['av']
+    a, b = AV.get(f"{m['comp']}:{m['dom']}"), AV.get(f"{m['comp']}:{m['ext']}")
+    n = sum(1 for k in AV if k.startswith(m['comp'] + ':'))
+    na = (E.get((m['comp'], m['dom'])) or {}).get('nom') or m.get('nom_dom') or m['dom']
+    nb_ = (E.get((m['comp'], m['ext'])) or {}).get('nom') or m.get('nom_ext') or m['ext']
+    return bloc_cles_match(a, b, na, nb_, n, L)
+
+
 def index_matchs(joues, venir, saison, auj=None, L='fr'):
     B, sa = base(L), saison_fr(saison)
     if L == 'fr':
@@ -1449,6 +1637,10 @@ def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES, car
                     t_p = f_p(comp, E, saison, auj, L)
                     if t_p:
                         poser(L, f'{BASE}/{sl}/{nom_p}', t_p, jour)
+                for st_ in [None] + [x[0] for x in MEILLEURS]:          # 874 : les meilleurs joueurs, statistique par statistique
+                    t_m = page_meilleurs(comp, J, E, saison, auj, st_, L)
+                    if t_m:
+                        poser(L, f'{BASE}/{sl}/meilleurs-' + (st_ or 'joueurs'), t_m, jour)
         poser(L, f'{BASE}/joueurs', index_joueurs(E, J, saison, L), jour)
         for m in venir:
             poser(L, f"{BASE}/match/{m['id']}", page_a_venir(m, E, J, L), jour)
