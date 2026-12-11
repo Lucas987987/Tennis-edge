@@ -10166,7 +10166,11 @@ function remplirPM() {
     const N = fr ? {p1: '1er set gagné → match gagné', r1: '1er set perdu → match renversé', tb: 'Tie-breaks gagnés', dec: 'Sets décisifs gagnés', lend: 'Le lendemain d’un long match'}
       : {p1: 'Won the 1st set → won', r1: 'Lost the 1st set → came back', tb: 'Tie-breaks won', dec: 'Deciding sets won', lend: 'The day after a long match'};
     const rows = ['p1', 'r1', 'tb', 'dec', 'lend'].filter(c => P.some(p => p && p[c]))
-      .map(c => `<div class="pm-r"><span class="lv-dim">${N[c]}</span><span>${v(P[0] && P[0][c])}</span><span>${v(P[1] && P[1][c])}</span></div>`).join('');
+      .map(c => `<div class="pm-r"><span class="lv-dim">${N[c]}</span><span>${v(P[0] && P[0][c])}</span><span>${v(P[1] && P[1][c])}</span></div>`).join('')
+      // 885 : contre la main de son adversaire (gaucher ou droitier, d'après l'archive)
+      + (() => { const M = [0, 1].map(i => { const o = P[1 - i] && P[1 - i].m, c = o === 'L' ? P[i] && P[i].g : o === 'R' ? P[i] && P[i].d : null;
+          return c ? `${v(c)} <small class="lv-dim">${o === 'L' ? (fr ? 'gauchers' : 'lefties') : (fr ? 'droitiers' : 'righties')}</small>` : null; });
+        return M[0] || M[1] ? `<div class="pm-r"><span class="lv-dim">${fr ? 'Contre la main de son adversaire' : "Against the opponent's hand"}</span><span>${M[0] || '<span class="lv-dim">—</span>'}</span><span>${M[1] || '<span class="lv-dim">—</span>'}</span></div>` : ''; })();
     el.innerHTML = `<div class="lv-grp">${fr ? 'LE PROFIL DE LEURS MATCHS' : 'HOW THEIR MATCHES GO'}</div>`
       + `<div class="pm-r pm-t"><span></span><span class="nm a">${esc(court(m.home))}</span><span class="nm b">${esc(court(m.away))}</span></div>${rows}`
       + `<p class="styles-note" style="margin:6px 0 0">${fr ? '24 derniers mois, abandons écartés. Résultats seulement : le % de l’algo n’en dépend pas.' : 'Last 24 months, retirements excluded. Results only: the algo’s % does not use it.'}</p>`;

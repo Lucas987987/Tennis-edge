@@ -724,6 +724,25 @@ def completer_evenement(x, desc, image):
     return x
 
 
+# 885 (Lucas : « 2-5 », la vitesse des pages) : pendant la construction, un script de page de plus de SEUIL_EXTERNE
+# caractères (pages joueur : historique, bilan Plus, favoris ; Comparer…) part dans UN fichier commun /js-<empreinte>.js,
+# chargé en « defer » et gardé en cache par le téléphone (le worker le sert comme fichier immuable) : la page HTML
+# s'allège d'autant à chaque visite. Le CSS reste dans la page (premier affichage sans attente).
+EXTERNES = {}
+EXTERNALISER = [False]
+SEUIL_EXTERNE = 3000
+
+
+def script_externe(script):
+    """Le nom du fichier commun (js-<12 hex>.js) d'un script long, ou None (script court, ou hors construction)."""
+    if not EXTERNALISER[0] or len(script or '') < SEUIL_EXTERNE:
+        return None
+    import hashlib
+    nom = f"js-{hashlib.sha256(script.encode('utf-8')).hexdigest()[:12]}.js"
+    EXTERNES[nom] = script
+    return nom
+
+
 def page(L, titre, description, chemin, corps, ld=None, og='article', indexer=True, script='', image=None):
     """chemin : sans préfixe de langue (« /match/x ») ; la page existe dans les deux langues."""
     t = T[L]
@@ -735,6 +754,7 @@ def page(L, titre, description, chemin, corps, ld=None, og='article', indexer=Tr
     accueil = '/' if L == 'fr' else '/?lang=en'
     autre = 'en' if L == 'fr' else 'fr'
     p = pre(L)
+    ext = script_externe(script)                                 # 885
     return f"""<!doctype html>
 <html lang="{L}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>{THEME_TETE}</script>
@@ -749,7 +769,7 @@ def page(L, titre, description, chemin, corps, ld=None, og='article', indexer=Tr
 {corps}
 <footer><p class="rs"><a href="https://x.com/GameSetAlgo" target="_blank" rel="noopener me">X @GameSetAlgo</a> · <a href="https://www.youtube.com/@GameSetAlgo" target="_blank" rel="noopener me">YouTube</a> · <a href="https://www.instagram.com/gamesetalgo/" target="_blank" rel="noopener me">Instagram</a></p><p><a href="{accueil}">{e(t['accueil'])}</a> · <a href="{p}/matchs">{e(t['matchs'])}</a> · <a href="{p}/joueurs">{e(t['joueurs'])}</a> · <a href="{p}/tournois">{e(t['tournois'])}</a> · <a href="{p}/bilans">{e(t['bilans'])}</a> · <a href="{p}/tennis-predictions-today">{e(t['du_jour'])}</a> · <a href="{p}/accuracy">{e(t['calib'])}</a> · <a href="/methode.html{'' if L == 'fr' else '?lang=en'}">{e(t['methode'])}</a> · <a href="/basket{'' if L == 'fr' else '?lang=en'}">{'Basket EuroLeague' if L == 'fr' else 'EuroLeague basketball'}</a> · <a href="/#mentions">{e(t['mentions'])}</a> · <a href="/#cgv">{e(t['cgv'])}</a></p>
 <p>{e(t['pied'])}</p></footer>
-</div><script>{THEME_BASCULE}{script}{HUMAIN_JS}{PARTAGE_JS}</script></body></html>
+</div><script>{THEME_BASCULE}{'' if ext else script}{HUMAIN_JS}{PARTAGE_JS}</script>{f'<script src="/{ext}" defer></script>' if ext else ''}</body></html>
 """
 
 
@@ -3519,24 +3539,35 @@ PM_T = {'fr': {'h': '🧩 Le profil de ses matchs',
                      'r1': 'Combien de fois {nom} renverse-t-{il} un match après avoir perdu le 1er set ?',
                      'tb': 'Quel est le bilan de {nom} en tie-break ?',
                      'dec': 'Comment {nom} s\'en sort-{il} quand le match va au set décisif ?',
-                     'lend': 'Comment {nom} joue-t-{il} le lendemain d\'un long match ?'},
+                     'lend': 'Comment {nom} joue-t-{il} le lendemain d\'un long match ?',
+                     'g': 'Quel est le bilan de {nom} contre les gauchers ?'},
                'a': {'p1': '{p} du temps : {v} matchs gagnés sur {n} après avoir pris le 1er set, sur ses 24 derniers mois.',
                      'r1': '{p} du temps : {v} matchs renversés sur {n} après avoir perdu le 1er set, sur ses 24 derniers mois.',
                      'tb': '{v} tie-breaks gagnés sur {n} ({p}), sur ses 24 derniers mois.',
                      'dec': '{v} matchs gagnés sur {n} allés au set décisif ({p}), sur ses 24 derniers mois.',
-                     'lend': 'Le lendemain d\'un match allé au set décisif : {v} victoires sur {n} ({p}), contre {q} sur l\'ensemble de ses matchs.'}},
+                     'lend': 'Le lendemain d\'un match allé au set décisif : {v} victoires sur {n} ({p}), contre {q} sur l\'ensemble de ses matchs.',
+                     'g': '{v} victoires sur {n} contre des gauchers ({p}){dr}, sur ses 24 derniers mois.', 'dr': ', {p} contre des droitiers'}},
         'en': {'h': '🧩 How {his} matches go',
                'sub': '{N} matches over the last 24 months, retirements excluded. Results only: nothing changes the algo’s %.',
                'q': {'p1': 'How often does {nom} win the match after winning the first set?',
                      'r1': 'How often does {nom} come back after losing the first set?',
                      'tb': "What is {nom}'s tie-break record?",
                      'dec': 'How does {nom} do when the match goes to a deciding set?',
-                     'lend': 'How does {nom} play the day after a long match?'},
+                     'lend': 'How does {nom} play the day after a long match?',
+                     'g': "What is {nom}'s record against left-handers?"},
                'a': {'p1': '{p} of the time: {v} matches won out of {n} after taking the first set, over the last 24 months.',
                      'r1': '{p} of the time: {v} comebacks out of {n} after losing the first set, over the last 24 months.',
                      'tb': '{v} tie-breaks won out of {n} ({p}), over the last 24 months.',
                      'dec': '{v} deciding-set matches won out of {n} ({p}), over the last 24 months.',
-                     'lend': 'The day after a deciding-set match: {v} wins out of {n} ({p}), vs {q} over all {his} matches.'}}}
+                     'lend': 'The day after a deciding-set match: {v} wins out of {n} ({p}), vs {q} over all {his} matches.',
+                     'g': '{v} wins out of {n} against left-handers ({p}){dr}, over the last 24 months.', 'dr': ', {p} against right-handers'}}}
+MAINS = [None]                                       # 885 : {clé: 'R' | 'L'} (archive), calculé une fois
+
+
+def mains_de(R):
+    if MAINS[0] is None or MAINS[0][0] is not R:
+        MAINS[0] = (R, {k: b['main'] for k, b in (getattr(R, 'bio', None) or {}).items() if b.get('main') in ('R', 'L')})
+    return MAINS[0][1]
 PM_ORDRE = ('p1', 'r1', 'tb', 'dec', 'lend')
 
 
@@ -3546,7 +3577,7 @@ def profil_qr(k, L, nom=None):
     if R is None or k not in R.hist:
         return [], None
     import profil_matchs as PM
-    x = PM.profil(R.hist[k])
+    x = PM.profil(R.hist[k], mains_de(R))
     if not x:
         return [], None
     fem = k in R.femmes
@@ -3555,8 +3586,9 @@ def profil_qr(k, L, nom=None):
     nom = nom or R.noms.get(k) or k
     X = PM_T[L]
     pr = lambda c: pc(c[1] / c[0], L)  # noqa: E731
-    return [(X['q'][c].format(nom=nom, il=il), X['a'][c].format(his=his, v=x[c][1], n=x[c][0], p=pr(x[c]), q=pr(x['tout'])))
-            for c in PM_ORDRE if c in x], x
+    dr = X['a']['dr'].format(p=pr(x['d'])) if 'd' in x else ''
+    return [(X['q'][c].format(nom=nom, il=il), X['a'][c].format(his=his, v=x[c][1], n=x[c][0], p=pr(x[c]), q=pr(x['tout']), dr=dr))
+            for c in PM_ORDRE + ('g',) if c in x], x
 
 
 def bloc_profil_matchs(k, L, nom=None):
@@ -3588,10 +3620,11 @@ def profils_json(R):
     import profil_matchs as PM
     import bilan_cotes as BCM
     out = collections.defaultdict(dict)
+    M = mains_de(R)
     for k, H in R.hist.items():
-        x = PM.profil(H)
+        x = PM.profil(H, M)
         if x:
-            out[BCM.lettre(k)][k] = {c: x[c] for c in ('n',) + PM_ORDRE + ('tout',) if c in x}
+            out[BCM.lettre(k)][k] = dict({c: x[c] for c in ('n',) + PM_ORDRE + ('g', 'd', 'tout') if c in x}, **({'m': M[k]} if k in M else {}))
     return out
 
 
@@ -3801,7 +3834,7 @@ CMP_JS = ("(function(){var A=document.getElementById('cmp-a'),B=document.getElem
 
 # 884 (Lucas : « 1-2-3-4 ») : sous la comparaison, le profil de leurs matchs (/pm/<lettre>.json, public) et, pour
 # Plus, leur bilan en favori, en outsider et en Grand Chelem (/bc/<lettre>.json ; sans Plus, l'appel seulement).
-CMP_EXTRAS = r"""function cleN(s){return ((String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().match(/[a-z]+/g))||[]).join(' ')}function lettreN(k){var m=k.match(/[a-z0-9]/);return m?m[0]:'0'}function extras(a,b){var ka=cleN(a.nom),kb=cleN(b.nom),Q={},pc_=function(x){return Math.round(x)+T.pct};var TX=fr?{pm:'Le profil de leurs matchs (24 derniers mois)',p1:'1er set gagné → match gagné',r1:'1er set perdu → match renversé',tb:'Tie-breaks gagnés',dec:'Sets décisifs gagnés',lend:'Le lendemain d’un long match',bc:'Favori ou outsider : leur vrai bilan',fav:'En favori',out:'En outsider',gf:'Favori, Grand Chelem',go:'Outsider, Grand Chelem',ann:'annoncé',lock:'Plus : leur bilan en favori, en outsider et en Grand Chelem, face à ce qui était annoncé.'}:{pm:'How their matches go (last 24 months)',p1:'Won the 1st set → won the match',r1:'Lost the 1st set → came back',tb:'Tie-breaks won',dec:'Deciding sets won',lend:'The day after a long match',bc:'Favourite or underdog: their real record',fav:'As favourite',out:'As underdog',gf:'Favourite, Grand Slam',go:'Underdog, Grand Slam',ann:'implied',lock:'Plus: their record as favourite, as underdog and at the Grand Slams, against what was implied.'};function get(u){return Q[u]||(Q[u]=fetch(u,{credentials:'same-origin',cache:'no-cache'}).then(function(r){return r.status===403?403:r.ok?r.json():{}}).catch(function(){return{}}))}Promise.all([get('/pm/'+lettreN(ka)+'.json'),get('/pm/'+lettreN(kb)+'.json'),get('/bc/'+lettreN(ka)+'.json'),get('/bc/'+lettreN(kb)+'.json')]).then(function(R){var pa=(R[0]||{})[ka],pb=(R[1]||{})[kb],h='',tete='<table class="niv-t" style="width:100%"><tr><th></th><th>'+es(a.nom)+'</th><th>'+es(b.nom)+'</th></tr>';function vp(c){return c?pc_(100*c[1]/c[0])+' <small>('+c[1]+'/'+c[0]+')</small>':'—'}if(pa||pb){h+='<p class="fj-t" style="margin-top:14px">'+es(TX.pm)+'</p>'+tete;['p1','r1','tb','dec','lend'].forEach(function(c){var x=(pa||{})[c],y=(pb||{})[c];if(!x&&!y)return; h+=ligne(TX[c],vp(x),vp(y),function(){return x&&y?(x[1]/x[0]>y[1]/y[0]?1:x[1]/x[0]<y[1]/y[0]?-1:0):0})});h+='</table>'}if(R[2]===403||R[3]===403)h+='<p class="sub" style="margin-top:12px">🔒 '+es(TX.lock)+' <a href="'+(fr?'/#plus':'/?lang=en#plus')+'">Plus →</a></p>';else{var xa=(R[2]||{})[ka],xb=(R[3]||{})[kb],vb=function(c){return c?pc_(c[2])+' <small>('+TX.ann+' '+pc_(c[3])+')</small>':'—'}; if(xa||xb){var g=function(o,c){return o&&o.grand_chelem?o.grand_chelem[c]:null},L_=[[TX.fav,xa&&xa.favori,xb&&xb.favori],[TX.out,xa&&xa.outsider,xb&&xb.outsider],[TX.gf,g(xa,'favori'),g(xb,'favori')],[TX.go,g(xa,'outsider'),g(xb,'outsider')]];  h+='<p class="fj-t" style="margin-top:14px">'+es(TX.bc)+'</p>'+tete+L_.map(function(r){return r[1]||r[2]?ligne(r[0],vb(r[1]),vb(r[2])):''}).join('')+'</table>'}}if(h){var d=document.createElement('div');d.innerHTML=h;O.appendChild(d)}})}"""
+CMP_EXTRAS = r"""function cleN(s){return ((String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().match(/[a-z]+/g))||[]).join(' ')}function lettreN(k){var m=k.match(/[a-z0-9]/);return m?m[0]:'0'}function extras(a,b){var ka=cleN(a.nom),kb=cleN(b.nom),Q={},pc_=function(x){return Math.round(x)+T.pct};var TX=fr?{pm:'Le profil de leurs matchs (24 derniers mois)',p1:'1er set gagné → match gagné',r1:'1er set perdu → match renversé',tb:'Tie-breaks gagnés',dec:'Sets décisifs gagnés',lend:'Le lendemain d’un long match',g:'Contre les gauchers',d:'Contre les droitiers',bc:'Favori ou outsider : leur vrai bilan',fav:'En favori',out:'En outsider',gf:'Favori, Grand Chelem',go:'Outsider, Grand Chelem',ann:'annoncé',lock:'Plus : leur bilan en favori, en outsider et en Grand Chelem, face à ce qui était annoncé.'}:{pm:'How their matches go (last 24 months)',p1:'Won the 1st set → won the match',r1:'Lost the 1st set → came back',tb:'Tie-breaks won',dec:'Deciding sets won',lend:'The day after a long match',g:'Against left-handers',d:'Against right-handers',bc:'Favourite or underdog: their real record',fav:'As favourite',out:'As underdog',gf:'Favourite, Grand Slam',go:'Underdog, Grand Slam',ann:'implied',lock:'Plus: their record as favourite, as underdog and at the Grand Slams, against what was implied.'};function get(u){return Q[u]||(Q[u]=fetch(u,{credentials:'same-origin',cache:'no-cache'}).then(function(r){return r.status===403?403:r.ok?r.json():{}}).catch(function(){return{}}))}Promise.all([get('/pm/'+lettreN(ka)+'.json'),get('/pm/'+lettreN(kb)+'.json'),get('/bc/'+lettreN(ka)+'.json'),get('/bc/'+lettreN(kb)+'.json')]).then(function(R){var pa=(R[0]||{})[ka],pb=(R[1]||{})[kb],h='',tete='<table class="niv-t" style="width:100%"><tr><th></th><th>'+es(a.nom)+'</th><th>'+es(b.nom)+'</th></tr>';function vp(c){return c?pc_(100*c[1]/c[0])+' <small>('+c[1]+'/'+c[0]+')</small>':'—'}if(pa||pb){h+='<p class="fj-t" style="margin-top:14px">'+es(TX.pm)+'</p>'+tete;['p1','r1','tb','dec','lend','g','d'].forEach(function(c){var x=(pa||{})[c],y=(pb||{})[c];if(!x&&!y)return; h+=ligne(TX[c],vp(x),vp(y),function(){return x&&y?(x[1]/x[0]>y[1]/y[0]?1:x[1]/x[0]<y[1]/y[0]?-1:0):0})});h+='</table>'}if(R[2]===403||R[3]===403)h+='<p class="sub" style="margin-top:12px">🔒 '+es(TX.lock)+' <a href="'+(fr?'/#plus':'/?lang=en#plus')+'">Plus →</a></p>';else{var xa=(R[2]||{})[ka],xb=(R[3]||{})[kb],vb=function(c){return c?pc_(c[2])+' <small>('+TX.ann+' '+pc_(c[3])+')</small>':'—'}; if(xa||xb){var g=function(o,c){return o&&o.grand_chelem?o.grand_chelem[c]:null},L_=[[TX.fav,xa&&xa.favori,xb&&xb.favori],[TX.out,xa&&xa.outsider,xb&&xb.outsider],[TX.gf,g(xa,'favori'),g(xb,'favori')],[TX.go,g(xa,'outsider'),g(xb,'outsider')]];  h+='<p class="fj-t" style="margin-top:14px">'+es(TX.bc)+'</p>'+tete+L_.map(function(r){return r[1]||r[2]?ligne(r[0],vb(r[1]),vb(r[2])):''}).join('')+'</table>'}}if(h){var d=document.createElement('div');d.innerHTML=h;O.appendChild(d)}})}"""
 CMP_JS = CMP_JS.replace("O.innerHTML=h}", "O.innerHTML=h;extras(a,b)}", 1).replace("function go(){", CMP_EXTRAS + "function go(){", 1)
 
 
@@ -4403,6 +4436,19 @@ def _ecrire(dossier, rel, texte):
 
 
 def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens=None):
+    """885 : construit les pages (_construire) avec les scripts longs dans des fichiers communs /js-<empreinte>.js."""
+    EXTERNES.clear()
+    EXTERNALISER[0] = True
+    try:
+        r = _construire(doc, dossier, maintenant, bilans, donnees, anciens)
+        for nom, js in EXTERNES.items():
+            _ecrire(dossier, nom, js)
+        return r
+    finally:
+        EXTERNALISER[0] = False
+
+
+def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens=None):
     """Écrit toutes les pages (deux langues) et le plan du site ; renvoie (matchs, joueurs).
     bilans (après match) et donnees (matchs du jour) : pour la « Performance des joueurs » (paquet 438), facultatifs."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M')
