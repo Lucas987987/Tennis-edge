@@ -367,7 +367,7 @@ def test_ligne_de_commande_ecrit_les_deux_langues(tmp_path, capsys, monkeypatch)
     assert (tmp_path / 's' / 'en' / 'basket' / 'match' / 'e2026-5.html').is_file() and (tmp_path / 's' / 'basket' / 'match' / 'e2026-5.html').is_file()
     assert (tmp_path / 's' / 'en' / 'basket' / 'euroleague.html').read_text(encoding='utf-8').startswith('<!doctype html>\n<html lang="en">')
     sortie = capsys.readouterr().out
-    assert 'Pages du basket : 10 matchs, 6 équipes' in sortie and 'en français et en anglais : 48 pages' in sortie
+    assert 'Pages du basket : 10 matchs, 6 équipes' in sortie and 'en français et en anglais : 64 pages' in sortie   # 874 : + 16 pages des meilleurs joueurs
 
 
 # ------------------------------------------------------------------------------------------------ branchements
