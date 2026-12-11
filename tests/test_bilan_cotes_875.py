@@ -46,7 +46,8 @@ def test_calcul():
     assert a['n'] == 40 and a['tranches'] == [['1,25–1,50', 40, 30, 75.0, p]] and a['favori'] == [40, 30, 75.0, p]
     assert a['outsider'] is None and a['surfaces']['Clay']['favori'][0] == 40 and 'Hard' not in a['surfaces']
     assert b['tranches'] == [['3,00–5,00', 40, 10, 25.0, round(100 - p, 1)]] and b['outsider'][1] == 10
-    assert a['recent']['favori'][0] == 40 and a['depuis'] == 2026
+    assert a['recent']['favori'][0] == 40 and a['depuis'] == 2026 and a['n_challenger'] == 0
+    assert a['niveaux'] == {'A': {'favori': a['favori'], 'outsider': None}} and a['saisons']['2026']['favori'] == a['favori']
     assert BC.calculer(lignes(9), {'adam alpha': 'Adam Alpha'}, set()) == {}            # moins de 10 : rien
     assert [BC.tranche(x) for x in (1.1, 1.25, 1.79, 2.2, 4.99, 9)] == [0, 1, 2, 4, 5, 6]
 
@@ -86,7 +87,7 @@ def test_pages():
     assert PS.bloc_cotes('adam alpha', 'fr') == ''
     PS.BC['adam alpha'] = {'depuis': 2016, 'n': 321, 'tranches': [['1,25–1,50', 40, 30, 75.0, 70.0]]}
     h = PS.bloc_cotes('adam alpha', 'fr')
-    assert 'data-bc="adam alpha"' in h and 'data-l="a"' in h and 'depuis 2016 (321 matchs' in h and 'Plus' in h
+    assert 'data-bc="adam alpha"' in h and 'data-l="a"' in h and 'depuis 2016 (321 matchs)' in h and 'Plus' in h
     assert '75' not in h and '%' not in h                              # aucun chiffre du bilan dans la page
     assert 'Unlock with Plus' in PS.bloc_cotes('adam alpha', 'en')
     PS.BC.clear()
@@ -128,3 +129,34 @@ def test_journal():
     assert e and e[-1]['statut'] == 'site'
     for mot in ('cote', 'marché', 'pinnacle', 'value'):
         assert mot not in e[-1]['quoi'].lower()
+
+
+class _R:
+    def __init__(self):
+        self.hist = {'adam alpha': [('2026-07-02', 'C', 'Challenger X', 'R32', 't', 'Bob Beta', 'bob beta', 1, '6-4 6-4'),
+                                    ('2026-07-10', 'A', 'Open Y', 'R32', 'd', 'Bob Beta', 'bob beta', 0, '4-6 4-6')],
+                     'bob beta': [('2026-07-02', 'C', 'Challenger X', 'R32', 't', 'Adam Alpha', 'adam alpha', 0, '4-6 4-6'),
+                                  ('2026-07-10', 'A', 'Open Y', 'R32', 'd', 'Adam Alpha', 'adam alpha', 1, '6-4 6-4')]}
+
+
+def test_nos_clotures(tmp_path):
+    (tmp_path / 'closing_lines').mkdir()
+    e1 = {'home': 'Bob Beta', 'away': 'Adam Alpha', 'commence_time': '2026-07-01T23:00:00Z', 'clv_home': {'close': 3.1}, 'clv_away': {'close': 1.4}}
+    e2 = {'home': 'Alpha Adam', 'away': 'Bob Beta', 'commence_time': '2026-07-10T12:00:00Z',     # nom à l'envers
+          'history': [{'t': '2026-07-10T11:00:00Z', 'home': 1.5, 'away': 2.7}, {'t': '2026-07-10T11:59:00Z', 'home': 1.6, 'away': 2.4},
+                      {'t': '2026-07-10T13:00:00Z', 'home': 9.0, 'away': 1.05}]}
+    e3 = {'home': 'Inconnu Joueur', 'away': 'Bob Beta', 'commence_time': '2026-07-11T12:00:00Z', 'clv_home': {'close': 2}, 'clv_away': {'close': 2}}
+    with open(tmp_path / 'closing_lines' / 'closing_lines_2026-07.jsonl', 'w') as f:
+        for i, e in enumerate((e1, e2, e3)):
+            f.write(json.dumps({'uid': f'u{i}', 'entry': e}) + '\n')
+    E = BC.lire_clotures(str(tmp_path))
+    assert len(E) == 3 and BC.cloture(e2) == (1.6, 2.4) and BC.cloture(e1) == (3.1, 1.4)
+    L = BC.lignes_lab(E, _R())
+    assert L == [(dt.date(2026, 7, 2), 'adam alpha', 'bob beta', 1.4, 3.1, 'Clay', 'C'),
+                 (dt.date(2026, 7, 10), 'bob beta', 'adam alpha', 2.4, 1.6, 'Hard', 'A')]
+    deja = {(dt.date(2026, 7, 9), frozenset(('adam alpha', 'bob beta')))}
+    assert len(BC.lignes_lab(E, _R(), deja)) == 1                       # déjà dans tennis-data : compté une fois
+    B = BC.calculer_cles(L * 10, dt.date(2026, 12, 1))
+    a = B['adam alpha']
+    assert a['n'] == 20 and a['n_challenger'] == 10 and a['niveaux']['C']['favori'] == [10, 10, 100.0, a['niveaux']['C']['favori'][3]]
+    assert a['niveaux']['A']['favori'][1] == 0 and a['niveaux']['A']['outsider'] is None and set(a['surfaces']) == {'Clay', 'Hard'}
