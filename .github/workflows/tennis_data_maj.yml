@@ -1,0 +1,71 @@
+name: Historique tennis-data (mise a jour)
+
+# 11/12/2026 (paquet 875) : chaque lundi, les matchs ATP et WTA de l'année (tennis-data.co.uk, cote de clôture des deux
+# joueurs) s'ajoutent à historique/tennis_data.csv.gz, lu par scripts/bilan_cotes.py (le bilan de chaque joueur face à
+# ses cotes, accès Plus, construit par les pages du site). Ajout seulement ; push normal, jamais forcé.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 6 * * 1'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tennis-data-maj
+  cancel-in-progress: false
+
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /historique/tennis_data.csv.gz
+            /scripts/maj_tennis_data.py
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Saisons de l'année (ATP et WTA)
+        run: |
+          pip install --quiet pandas openpyxl
+          D="$RUNNER_TEMP/tennis_data"; mkdir -p "$D"
+          an=$(date -u +%Y); annees="$an"
+          if [ "$(date -u +%m)" = "01" ]; then annees="$((an-1)) $an"; fi
+          for y in $annees; do
+            curl -fsL -A "Mozilla/5.0" -o "$D/atp_$y.xlsx" "http://www.tennis-data.co.uk/$y/$y.xlsx" || echo "ATP $y indisponible"
+            curl -fsL -A "Mozilla/5.0" -o "$D/wta_$y.xlsx" "http://www.tennis-data.co.uk/${y}w/$y.xlsx" || echo "WTA $y indisponible"
+          done
+          python - "$D" <<'PY'
+          import glob, sys, pandas as pd
+          for x in sorted(glob.glob(sys.argv[1] + '/*.xlsx')):
+              try:
+                  pd.read_excel(x).to_csv(x[:-5] + '.csv', index=False)
+              except Exception as e:
+                  print('illisible', x.split('/')[-1], type(e).__name__)
+          PY
+          python scripts/maj_tennis_data.py "$D" .
+      - name: Commit (push normal, jamais forcé)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -- historique/tennis_data.csv.gz
+          if git diff --staged --quiet; then echo "Rien à committer."; exit 0; fi
+          git commit -m "Historique tennis-data : matchs de la semaine (paquet 875)"
+          attente=2
+          for essai in 1 2 3 4 5 6; do
+            git fetch origin main || true
+            if git merge origin/main --no-edit; then :; else
+              git merge --abort 2>/dev/null || true
+              sleep "$attente"; attente=$((attente*2)); continue
+            fi
+            if git push origin HEAD:main; then echo "✅ PUSH OK"; exit 0; fi
+            sleep "$attente"; attente=$((attente*2))
+          done
+          echo "❌ push impossible — relancer le workflow."
+          exit 1
