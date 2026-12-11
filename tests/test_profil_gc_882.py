@@ -100,6 +100,7 @@ class _R:
     def __init__(self, H, fem=False):
         self.hist = {'eve eta': H}
         self.femmes = {'eve eta'} if fem else set()
+        self.noms = {'eve eta': 'Eve Eta'}
 
 
 def test_bloc_public():
@@ -110,8 +111,8 @@ def test_bloc_public():
     try:
         P.TOUS[0] = _R(H, fem=True)
         fr, en = P.bloc_profil_matchs('eve eta', 'fr'), P.bloc_profil_matchs('eve eta', 'en')
-        assert 'Le profil de ses matchs' in fr and 'Quand elle gagne le 1er set, elle gagne le match' in fr and 'Tie-breaks' in fr
-        assert 'How her matches go' in en and 'Her 60 matches' in en and 'When she wins the first set' in en
+        assert 'Le profil de ses matchs' in fr and 'Combien de fois Eve Eta gagne-t-elle le match après avoir gagné le 1er set ?' in fr and 'tie-break' in fr
+        assert 'How her matches go' in en and 'Her 60 matches' in en and 'How often does Eve Eta win the match after winning the first set?' in en
         for h in (fr, en):
             for mot in INTERDITS:
                 assert not re.search(mot, h), mot
@@ -122,7 +123,7 @@ def test_bloc_public():
         P.TOUS[0] = vieux
     src = (R / 'scripts' / 'pages_seo.py').read_text(encoding='utf-8')
     assert 'scripts/profil_matchs.py' in (R / '.github' / 'workflows' / 'pages.yml').read_text(encoding='utf-8')
-    assert '{bloc_cotes(PSA.cle(nom), L)}{bloc_profil_matchs(PSA.cle(nom), L)}' in src and '{bloc_cotes(k, L)}{bloc_profil_matchs(k, L)}' in src
+    assert '{bloc_cotes(PSA.cle(nom), L)}{bloc_profil_matchs(PSA.cle(nom), L, nom)}' in src and '{bloc_cotes(k, L)}{bloc_profil_matchs(k, L, nom)}' in src
 
 
 def test_js_plus():
