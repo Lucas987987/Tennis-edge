@@ -34,7 +34,7 @@ def test_pages_passe_seulement(tmp_path):
     for mot in ('cote', 'marché', 'Pinnacle', 'odds', '7.77', 'futur', 'pas_fini'):
         assert mot not in tout, mot
     # 862 : la page « alternative à TennisExplorer » parle de l'ITF (résultats, jamais de pronostic) ; aucune autre
-    assert 'ITF' not in ''.join(p.read_text(encoding='utf-8') for p in tmp_path.rglob('*.html') if p.name not in ('alternative-tennisexplorer.html', 'resultats-tennis.html'))
+    assert 'ITF' not in ''.join(p.read_text(encoding='utf-8') for p in tmp_path.rglob('*.html') if p.name not in ('alternative-tennisexplorer.html', 'resultats-tennis.html', 'comparer.html'))
     m = (tmp_path / 'match' / '2026-11-20_aa_bb.html').read_text(encoding='utf-8')
     assert '<link rel="canonical" href="https://gamesetalgo.com/match/2026-11-20_aa_bb">' in m
     assert '70 %' in m and 'Le favori de l\'algorithme a gagné' in m and 'href="/joueur/aaa-bbb"' in m
@@ -43,14 +43,14 @@ def test_pages_passe_seulement(tmp_path):
     # 540 : + 2 × la page de l'Open d'Australie 2027 (en ligne depuis le 12/11/2026)
     # 639 : + 2 × chaque tableau simulé déjà en ligne au 24/11/2026 (Doha, Dubaï : TABLEAU_AVANT jours avant)
     # 642 : + 2 × (pronostics du jour, justesse des %)
-    assert len(re.findall('<url>', sm)) == 6 + 2 * (4 + 2 + 1 + 1 + 1 + 1 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + len(PS.tableaux_ouverts('2026-11-24'))) and '/match/2026-11-21_aa_cc' in sm and '/joueur/aaa-bbb' in sm   # 520 : + /badminton ; 679 : + /joueurs-algo ; 729 : + /bilan-saison ; 761 : + /basket
+    assert len(re.findall('<url>', sm)) == 6 + 2 * (4 + 2 + 1 + 1 + 1 + 1 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + len(PS.tableaux_ouverts('2026-11-24'))) and '/match/2026-11-21_aa_cc' in sm and '/joueur/aaa-bbb' in sm   # 520 : + /badminton ; 679 : + /joueurs-algo ; 729 : + /bilan-saison ; 761 : + /basket
 
 
 def test_branche_dans_pages_et_le_worker():
     y = (R / '.github' / 'workflows' / 'pages.yml').read_text(encoding='utf-8')
     assert 'python3 scripts/pages_seo.py . _site/algo' in y and 'scripts/pages_seo.py\n' in y
     w = (R / 'workers' / 'algo' / 'worker.js').read_text(encoding='utf-8')
-    assert 'PAGES_SEO' in w and "['matchs', 'joueurs', 'tournois', 'bilans', 'face-a-face', 'tennis-predictions-today', 'accuracy', 'bilan-saison', 'actus', 'alternative-tennisexplorer', 'resultats-tennis']" in w and 'tournoi' in w and "depuisR2(env, 'site/algo/sitemap.xml')" in w
+    assert 'PAGES_SEO' in w and "['matchs', 'joueurs', 'tournois', 'bilans', 'face-a-face', 'tennis-predictions-today', 'accuracy', 'bilan-saison', 'actus', 'alternative-tennisexplorer', 'resultats-tennis', 'comparer']" in w and 'tournoi' in w and "depuisR2(env, 'site/algo/sitemap.xml')" in w
     p = (R / 'algo' / 'index.html').read_text(encoding='utf-8')
     assert 'href="/matchs" data-t="lg_matchs"' in p and p.count('lg_joueurs') >= 3
     assert 'href="/tournois" data-t="lg_tournois"' in p and 'href="/bilans" data-t="lg_bilans"' in p

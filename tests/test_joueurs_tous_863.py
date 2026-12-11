@@ -80,6 +80,9 @@ def test_pages_resultats_seulement(tmp_path):
     assert (S / 'en' / 'joueur' / 'zed-alpha.html').exists()
     a = (S / 'joueur' / 'aaa-bbb.html').read_text(encoding='utf-8')                 # page d'un joueur de l'algo
     assert 'id="fh-d"' in a and 'Tous ses matchs' in a
+    # 865 (Jon @TidbitsTennis) : victoires–défaites par saison ET par surface
+    assert 'Par saison et par surface' in j and '<th>Dur</th>' in j and '<th>Terre</th>' in j
+    assert re.search(r'<tr><td>2026</td><td>1–0</td><td>5–0</td><td><b>6–0</b></td></tr>', j)
     r = (S / 'resultats-tennis.html').read_text(encoding='utf-8')
     assert 'ITF hommes' in r and 'M15 Monastir' in r and '/joueur/zed-alpha' in r and 'Nonthaburi 3' in r
     assert r.index('9 décembre 2026') < r.index('4 décembre 2026')
@@ -101,7 +104,7 @@ def test_branchements():
     assert 'scripts/joueurs_tous.py\n' in y and 'simulateur/infos_avant_match.py\n' in y
     assert 'tennis-sackmann-archive' in y and 'actions/cache@v4' in y and 'sackmann-${{ steps.semaine_sackmann.outputs.s }}' in y
     w = (R / 'workers' / 'algo' / 'worker.js').read_text(encoding='utf-8')
-    assert "'resultats-tennis']" in w and "url.pathname === '/retour'" in w and "from './retours.js'" in w
+    assert "'resultats-tennis', 'comparer']" in w and "url.pathname === '/retour'" in w and "from './retours.js'" in w
     s = (R / 'scripts' / 'pages_seo.py').read_text(encoding='utf-8')
     assert "TOUS[0] = JT.lire(racine, os.environ.get('SACKMANN_DIR', '/tmp/sackmann'))" in s and 'SITEMAP_MAX = 49000' in s
 
