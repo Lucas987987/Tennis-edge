@@ -72,5 +72,5 @@ def test_page_alternative():
             assert mot not in txt, (L, mot)
         assert ('jamais de pronostic itf' if L == 'fr' else 'never an itf prediction') in txt
     w = (R / 'workers' / 'algo' / 'worker.js').read_text(encoding='utf-8')
-    assert "'actus', 'alternative-tennisexplorer', 'resultats-tennis', 'comparer', 'classement-algo', 'records']" in w
+    assert "'actus', 'alternative-tennisexplorer', 'resultats-tennis', 'comparer', 'classement-algo', 'records', 'tranches-favoris']" in w
     assert "page_alternative(S, L)" in (R / 'scripts' / 'pages_seo.py').read_text(encoding='utf-8')

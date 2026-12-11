@@ -104,7 +104,7 @@ def test_branchements():
     assert 'scripts/joueurs_tous.py\n' in y and 'simulateur/infos_avant_match.py\n' in y
     assert 'tennis-sackmann-archive' in y and 'actions/cache@v4' in y and 'sackmann-${{ steps.semaine_sackmann.outputs.s }}' in y
     w = (R / 'workers' / 'algo' / 'worker.js').read_text(encoding='utf-8')
-    assert "'resultats-tennis', 'comparer', 'classement-algo', 'records']" in w and "url.pathname === '/retour'" in w and "from './retours.js'" in w
+    assert "'resultats-tennis', 'comparer', 'classement-algo', 'records', 'tranches-favoris']" in w and "url.pathname === '/retour'" in w and "from './retours.js'" in w
     s = (R / 'scripts' / 'pages_seo.py').read_text(encoding='utf-8')
     assert "TOUS[0] = JT.lire(racine, os.environ.get('SACKMANN_DIR', '/tmp/sackmann'))" in s and 'SITEMAP_MAX = 49000' in s
 

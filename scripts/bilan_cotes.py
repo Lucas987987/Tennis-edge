@@ -390,12 +390,33 @@ def ecrire(bilans, dossier):
     return len(par)
 
 
+def circuit_ml(rows):
+    """881 (Lucas, « 1-2 ») : tout le circuit, accès Plus — rows : [(groupe ATP|WTA|Challenger, cote vainqueur, cote
+    perdant)] ; les deux joueurs de chaque match comptent. → {groupe: [[tranche, matchs, victoires, % réel, % annoncé]]}
+    (une tranche sous MIN_CASE n'est pas montrée)."""
+    G = collections.defaultdict(lambda: collections.defaultdict(list))
+    for g, cw, cl in rows:
+        pw = (1 / cw) / (1 / cw + 1 / cl)
+        G[g][tranche(cw)].append((1, pw))
+        G[g][tranche(cl)].append((0, 1 - pw))
+    out = {}
+    for g in ('ATP', 'WTA', 'Challenger'):
+        T = [[NOMS_TRANCHES[i]] + c for i in range(len(NOMS_TRANCHES)) for c in [_case(G[g][i])] if c]
+        if T:
+            out[g] = T
+    return out
+
+
 def depuis_racine(racine, noms, femmes, aujourdhui=None, R=None):
-    """tennis-data + (si R, les résultats de joueurs_tous) nos propres clôtures, sans double compte."""
-    A = lignes_source(lire_source(os.path.join(racine, 'historique', 'tennis_data.csv.gz')), noms, femmes)
+    """tennis-data + (si R, les résultats de joueurs_tous) nos propres clôtures, sans double compte. 881 : aussi le
+    tableau de tout le circuit (depuis_racine.circuit)."""
+    brut = lire_source(os.path.join(racine, 'historique', 'tennis_data.csv.gz'))
+    A = lignes_source(brut, noms, femmes)
     B = []
     if R is not None:
         deja = {(x[0], frozenset((x[1], x[2]))) for x in A if x[1] and x[2]}
         B = lignes_lab(lire_clotures_uid(racine), R, deja, lire_marche(racine))
     depuis_racine.sources = {'tennis_data': len(A), 'lab': len(B)}
+    depuis_racine.circuit = circuit_ml([(x[1], x[4], x[5]) for x in brut] +
+                                       [('Challenger' if x[6] == 'C' else ('WTA' if x[1] in femmes or x[2] in femmes else 'ATP'), x[3], x[4]) for x in B])
     return calculer_cles(A + B, aujourdhui)

@@ -82,6 +82,6 @@ def test_branchements_868_870():
     assert "_ecrire(d, 'classement-algo.html', page_classement_algo(S, L))" in s and "_ecrire(d, 'records.html', page_records(S, L))" in s
     assert "_ecrire(dossier, 'cles.json', json.dumps(cles_json(S)" in s and "{bloc_face_tous(a, b, S, L)}" in s
     w = (R / 'workers' / 'algo' / 'worker.js').read_text(encoding='utf-8')
-    assert "'comparer', 'classement-algo', 'records']" in w and "'/cles.json': 'cles.json'" in w
+    assert "'comparer', 'classement-algo', 'records', 'tranches-favoris']" in w and "'/cles.json': 'cles.json'" in w
     h = (R / 'algo' / 'index.html').read_text(encoding='utf-8')
     assert 'data-cles="${esc(m.uid)}"' in h and "fetch('cles.json'" in h and 'chargerCles();' in h
