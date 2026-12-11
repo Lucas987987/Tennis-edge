@@ -11,7 +11,8 @@ Tous les résultats connus, par joueur et par jour, pour les pages Google (scrip
     l'a récupérée : pour la profondeur de l'historique (les feuilles Challenger ne commencent qu'en 2026). Ses dates sont
     le lundi du tournoi. Un match de l'archive déjà connu par une autre source (mêmes joueurs, même niveau, même tournoi,
     à quelques jours près) n'est pas compté deux fois.
-Un même match (même identifiant TennisApi) n'est compté qu'une fois. Forfaits (walkover) exclus ; abandons notés « ab. ».
+Un même match (même identifiant TennisApi) n'est compté qu'une fois. 869 : un match de l'archive est aussi écarté quand
+le vainqueur a, dans une autre source, le même tournoi et le même score à quelques jours près (adversaire écrit autrement). Forfaits (walkover) exclus ; abandons notés « ab. ».
 
 Servent à :
   1. une page pour chaque joueur ACTIF (au moins MIN_ACTIF matchs sur les 365 derniers jours), même si l'algo n'a
@@ -138,10 +139,14 @@ class Resultats:
         """Index des matchs déjà connus, pour écarter les doublons de l'archive (après les autres sources)."""
         import infos_avant_match as I
         self._idx = collections.defaultdict(list)
+        self._idx_score = collections.defaultdict(list)   # 869 : même joueur, même tournoi, même score (nom de l'adversaire écrit autrement)
         for k, v in self.hist.items():
             for x in v:
+                tk = I.cle_tournoi(x[2])
                 if k < x[6]:
-                    self._idx[self._cle_doublon(k, x[6], x[1])].append((dt.date.fromisoformat(x[0]), I.cle_tournoi(x[2])))
+                    self._idx[self._cle_doublon(k, x[6], x[1])].append((dt.date.fromisoformat(x[0]), tk))
+                if x[7]:
+                    self._idx_score[(k, x[1], tk, x[8].replace(' ab.', ''))].append(dt.date.fromisoformat(x[0]))
 
     def ajouter_archive(self, jour, niv, tn, tour, surface, gn, pn, score):
         """Un match de l'archive Sackmann (date = lundi du tournoi ; score vu du vainqueur, « RET » = abandon)."""
@@ -167,6 +172,9 @@ class Resultats:
         for d2, tk2 in self._idx.get(self._cle_doublon(kg, kp, niv), ()):
             if -4 <= (d2 - d).days <= 16 and (tk2 == tk or not tk or not tk2):
                 return
+        sv = ' '.join(f'{p}-{q}' for p, q in sets)              # 869 : « Daniel Merida » / « Daniel Merida Aguilar »
+        if tk and any(-4 <= (d2 - d).days <= 16 for d2 in self._idx_score.get((kg, niv, tk, sv), ())):
+            return
         self._mois[jour[:7]] += 1
         for moi, km, adv, ka_, gagne, x in ((gn, kg, pn, kp, 1, sets), (pn, kp, gn, kg, 0, [(b, a) for a, b in sets])):
             self.hist[km].append((jour, niv, tn, tour, surface, adv, ka_, gagne, ' '.join(f'{p}-{q}' for p, q in x) + ab))
