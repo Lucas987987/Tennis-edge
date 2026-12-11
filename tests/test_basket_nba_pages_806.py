@@ -139,7 +139,7 @@ def test_aucune_page_pour_les_matchs_des_etoiles_ni_hors_franchises(tmp_path):
 def test_adresses_propres_et_uniques(tmp_path):
     G = pages(tmp_path)
     for c in G:
-        assert re.fullmatch(r'(?:en/)?nba/(?:(?:match|equipe|joueur)/[a-z0-9]+(?:-[a-z0-9]+)*|matchs|equipes|joueurs)\.html|sitemap-nba\.xml', c), c
+        assert re.fullmatch(r'(?:en/)?nba/(?:(?:match|equipe|joueur)/[a-z0-9]+(?:-[a-z0-9]+)*|matchs|equipes|joueurs|projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]+)\.html|sitemap-nba\.xml', c), c   # 873-874
     locs = re.findall(r'<loc>([^<]+)</loc>', G['sitemap-nba.xml'])
     assert len(locs) == len(set(locs)) == len(G) - 1
     # deux matchs entre les mêmes équipes le même jour de Paris, et deux joueurs du même nom : le numéro départage

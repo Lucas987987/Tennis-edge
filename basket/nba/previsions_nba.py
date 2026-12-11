@@ -647,6 +647,40 @@ def projection_nba(M, calendrier, saison, et, doc=None, n=N_SIMS_NBA, graine=0):
     return {COMP: out}
 
 
+def PJ_avancees(M, saison):
+    import projection as PJ
+    return PJ.stats_avancees_nba(M, saison, COMP) if saison is not None else {}
+
+
+def force_nba(et, saison, maintenant):
+    """874 : le classement de l'algo NBA — pour chaque franchise, le % moyen de victoire de l'algo vivant contre
+    chacune des 29 autres sur terrain NEUTRE (sans absences), et les points marqués / encaissés attendus par match
+    (moyennes de ces 29 duels). En rodage, comme le % NBA. → {'N:code': {force, att, def, rang, unite: 'match'}}."""
+    import projection as PJ
+    if saison is None:
+        return {}
+    ny = E.new_york(F.iso(maintenant))
+    jour = ny.date().isoformat()
+    jp = et.get('jour_pente')
+    R = {}
+    for a in V.LIEUX:
+        for b in V.LIEUX:
+            if a != b:
+                if jp is not None:
+                    et['jour_pente'] = jour
+                R[(a, b)] = V.prevoir(et, {'saison': saison, 'jour': jour, 'heure_ny': 19 * 60, 'dom': a, 'ext': b,
+                                           'type': 'reguliere', 'bulle': False, 'neutre': True})
+    et['jour_pente'] = jp
+
+    def notes(comp, a, b):
+        r = R[(a, b)]
+        return (r['p_dom'] / 100.0, r['score_dom'] / 100.0, r['score_ext'] / 100.0)
+    out = PJ.force({COMP: sorted(V.LIEUX)}, notes)
+    for x in out.values():
+        x['unite'] = 'match'
+    return out
+
+
 def main(argv=None, maintenant=None):
     locale, brut, blessures = F.arguments(sys.argv[1:] if argv is None else argv, 'nba_apercu.json')
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
@@ -663,6 +697,13 @@ def main(argv=None, maintenant=None):
                                            graine=int(maintenant.strftime('%Y%m%d')))
     except Exception as x:  # noqa: BLE001 — sans projection plutôt que rien
         print('873 : projection NBA indisponible :', type(x).__name__, x, flush=True)
+    try:                                                          # 874 : classement de l'algo et statistiques avancées
+        doc['force'] = force_nba(rejeux['vivant'][1], doc.get('saison'), maintenant)
+        for k, v in PJ_avancees(M, doc.get('saison')).items():
+            if k in doc['equipes']:
+                doc['equipes'][k]['av'] = v
+    except Exception as x:  # noqa: BLE001
+        print('874 : classement de l\'algo NBA indisponible :', type(x).__name__, x, flush=True)
     hq = historique_quarts(brut, doc.get('saison'))               # 811 : repère historique en direct (rien sans quarts-temps)
     if hq:
         doc['reperes'].setdefault(COMP, {})['direct'] = {'historique': hq}
@@ -672,6 +713,11 @@ def main(argv=None, maintenant=None):
     r2 = F.coffre()
     quand = F.iso(maintenant)
     suivi = suivre(doc, F.lire_json(r2, cle_suivi, loc[cle_suivi]), quand, LANCEMENT_NBA if publie else None)
+    try:                                                          # 873 : la projection de la veille
+        import projection as PJ
+        doc['projection_veille'] = PJ.memoriser(suivi, doc.get('projection'), quand[:10])
+    except Exception as x:  # noqa: BLE001
+        print('873 : veille de la projection indisponible :', type(x).__name__, flush=True)
     offerts = PE.offerts_stables(doc, suivi, quand)
     for m in doc['matchs']:
         if m['id'] in offerts:

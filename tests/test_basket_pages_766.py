@@ -123,7 +123,8 @@ def test_pages_generees_saison_en_cours_seulement(tmp_path):
     assert sum(1 for c in G if c.startswith('basket/equipe/')) == 6
     for c, t in G.items():
         assert re.fullmatch(r'sitemap-basket\.xml|(en/)?basket/(match/[eu]20\d\d-\d{1,4}|equipe/(euroleague|eurocup)-[a-z0-9-]{1,80}'
-                            r'|joueur/[a-z0-9-]{1,90}|equipes|matchs|joueurs|euroleague|eurocup)\.html', c), c   # 775 : + une page par compétition
+                            r'|joueur/[a-z0-9-]{1,90}|equipes|matchs|joueurs|euroleague|eurocup'
+                            r'|(euroleague|eurocup)/(projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]+))\.html', c), c   # 775 : + une page par compétition ; 872-874 : pages de saison
         assert len(t.encode('utf-8')) < 120_000                   # des pages légères
     # 777 : chaque page existe aussi en anglais, à la même adresse sous en/
     assert {c for c in G if c.startswith('en/')} == {'en/' + c for c in G if c.startswith('basket/')}

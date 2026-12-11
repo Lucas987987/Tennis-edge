@@ -704,7 +704,7 @@ function vueMatch() {
       tx(`<p class="leg"><b style="color:var(--ball)">En vert</b> : prévision de l'algo · en blanc : moyenne de la saison. La bande : 8 fois sur 10 la valeur tombe dedans, sa partie foncée 1 fois sur 2${fini ? ' · le point : la valeur réelle (vert dedans, rouge dehors)' : ''}. ${fini ? '' : 'Compositions inconnues avant le match : chaque stat se lit « s\'il joue ».'} Touchez un joueur pour sa fiche.</p>`,
         `<p class="leg"><b style="color:var(--ball)">In green</b>: the algo's forecast · in white: season average. The band: 8 times out of 10 the figure lands inside, its darker part 1 time in 2${fini ? ' · the dot: the actual figure (green inside, red outside)' : ''}. ${fini ? '' : 'Line-ups are unknown before the match: every stat reads “if he plays”.'} Tap a player for his profile.</p>`) + ytEp15();   // 829
   }
-  return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${pxBoutonsMatch(m)}${fini ? '' : bonASavoir(m, dir)}${m.comp !== 'N' ? carteFaceAFace(m) : ''}${ong}${corps}`;
+  return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${pxBoutonsMatch(m)}${fini ? '' : bonASavoir(m, dir)}${carteCles874(m)}${m.comp !== 'N' ? carteFaceAFace(m) : ''}${ong}${corps}`;
 }
 function vueEquipes(m) {
   const e = c => (D.equipes || {})[m.comp + ':' + m[c].code] || null, a = e('dom'), b = e('ext');
@@ -838,7 +838,7 @@ function vueProjection(comp) {
 function vueForce(comp) {
   const F = Object.entries(D.force || {}).filter(([k]) => k.startsWith(comp + ':')).sort((a, b) => a[1].rang - b[1].rang);
   if (!F.length) return '';
-  return `<p class="sub">${tx("Force : % moyen de victoire contre chacune des autres équipes, sur terrain neutre. Att. / Déf. : points marqués / encaissés attendus pour 100 possessions.", 'Strength: average win % against each of the other teams, on a neutral court. Off. / Def.: expected points scored / conceded per 100 possessions.')}</p>
+  return `<p class="sub">${comp === 'N' ? tx("🧪 En rodage. Force : % moyen de victoire contre chacune des 29 autres équipes, sur terrain neutre. Att. / Déf. : points marqués / encaissés attendus par match.", '🧪 Learning. Strength: average win % against each of the other 29 teams, on a neutral court. Off. / Def.: expected points scored / conceded per game.') : tx("Force : % moyen de victoire contre chacune des autres équipes, sur terrain neutre. Att. / Déf. : points marqués / encaissés attendus pour 100 possessions.", 'Strength: average win % against each of the other teams, on a neutral court. Off. / Def.: expected points scored / conceded per 100 possessions.')}</p>
     <div class="carte"><table class="t"><tr><th>#</th><th style="text-align:left">${tx('Équipe', 'Team')}</th><th>${tx('Force', 'Strength')}</th><th>${tx('Att.', 'Off.')}</th><th>${tx('Déf.', 'Def.')}</th><th>${tx('Clas.', 'Stand.')}</th></tr>
     ${F.map(([k, f]) => { const c = k.split(':')[1], r = rangClub(comp, c); return `<tr><td>${f.rang}</td><td style="text-align:left">${btnClub(comp, c, esc(nomEq(comp, c)))}</td><td><b>${pc872(f.force)}</b></td><td>${dec(f.att)}</td><td>${dec(f.def)}</td><td>${r ? r[0] : '—'}</td></tr>`; }).join('')}</table></div>`;
 }
@@ -852,6 +852,54 @@ function vueAvancees(comp) {
     <div class="carte"><b>${tx('Les quatre facteurs en attaque', 'Four factors on offence')}</b><table class="t"><tr><th style="text-align:left">${tx('Équipe', 'Team')}</th><th>eFG%</th><th>${tx('Pertes', 'TOV%')}</th><th>${tx('Reb. off.', 'ORB%')}</th><th>${tx('LF/tir', 'FT rate')}</th></tr>
     ${A.map(([k, x]) => `<tr><td style="text-align:left">${btnClub(comp, k.split(':')[1], esc(nq(x.nom)))}</td>${v(x.av, 'efg')}${v(x.av, 'tov')}${v(x.av, 'orb')}${v(x.av, 'ftr')}</tr>`).join('')}</table>
     <p class="leg">${tx('eFG% : réussite au tir (un tir à 3 compte 1,5) · Pertes : pour 100 possessions · Reb. off. : part des rebonds offensifs pris · LF/tir : lancers réussis pour 100 tirs.', 'eFG%: shooting with a three worth 1.5 · TOV%: per 100 possessions · ORB%: share of offensive rebounds grabbed · FT rate: free throws made per 100 shots.')}</p></div>`;
+}
+// 874 (Lucas : « fais 1-2-3-4 ») : les clés du match (statistiques avancées réelles des deux équipes, rangs dans la
+// compétition — la même règle que basket/pages_basket.phrases_cles) et les meilleurs joueurs par statistique (moyennes
+// réelles des matchs de la saison présents dans D.joueurs, au moins la moitié des matchs de l'équipe).
+function phrasesCles874(a, b, na, nb, n) {   // la règle de basket/pages_basket.phrases_cles
+  const k = Math.max(3, Math.floor(n / 6)), haut = (x, c) => x.rangs[c] <= k, bas = (x, c) => x.rangs[c] > n - k, fh = (x, c) => k + 1 - x.rangs[c], fb = (x, c) => x.rangs[c] - (n - k);
+  const R = (x, c) => EN ? ordEn(x.rangs[c]) : x.rangs[c] + (x.rangs[c] === 1 ? 'er' : 'e'), Rf = (x, c) => EN ? ordEn(x.rangs[c]) + '-ranked' : x.rangs[c] + (x.rangs[c] === 1 ? 're' : 'e');
+  const out = [];
+  for (const [x, y, nx, ny] of [[a, b, na, nb], [b, a, nb, na]]) {
+    if (haut(x, 'off') && bas(y, 'def')) out.push([fh(x, 'off') + fb(y, 'def'), tx(`${nx} a la ${Rf(x, 'off')} attaque, ${ny} la ${Rf(y, 'def')} défense : avantage ${nx} sur le papier.`, `${nx} has the ${Rf(x, 'off')} offence, ${ny} the ${Rf(y, 'def')} defence: edge ${nx} on paper.`)]);
+    else if (haut(x, 'off') && haut(y, 'def')) out.push([fh(x, 'off') + fh(y, 'def'), tx(`Le choc : la ${Rf(x, 'off')} attaque (${nx}) contre la ${Rf(y, 'def')} défense (${ny}).`, `The clash: the ${Rf(x, 'off')} offence (${nx}) against the ${Rf(y, 'def')} defence (${ny}).`)]);
+    if (haut(x, 'orb') && bas(y, 'orb_c')) out.push([fh(x, 'orb') + fb(y, 'orb_c'), tx(`${nx} prend beaucoup de rebonds offensifs (${R(x, 'orb')}) et ${ny} en laisse beaucoup : les secondes chances compteront.`, `${nx} grabs a lot of offensive rebounds (${R(x, 'orb')}) and ${ny} allows many: second chances will matter.`)]);
+    if (haut(x, 'tov_c') && bas(y, 'tov')) out.push([fh(x, 'tov_c') + fb(y, 'tov'), tx(`${nx} provoque beaucoup de pertes de balle (${R(x, 'tov_c')}) ; ${ny} en commet beaucoup (${R(y, 'tov')}).`, `${nx} forces a lot of turnovers (${R(x, 'tov_c')}); ${ny} commits many (${R(y, 'tov')}).`)]);
+    if (haut(x, 'efg') && bas(y, 'efg_c')) out.push([fh(x, 'efg') + fb(y, 'efg_c'), tx(`${nx} est l'une des équipes les plus adroites (${R(x, 'efg')} en eFG%) ; ${ny} laisse ses adversaires bien tirer.`, `${nx} is one of the best shooting teams (${R(x, 'efg')} in eFG%); ${ny} lets opponents shoot well.`)]);
+    const t = x.tendance;
+    if (t != null && Math.abs(t) >= 5) out.push([Math.abs(t) / 2, tx(`${nx} ${t > 0 ? 'est en forme' : 'traverse un creux'} : ${t > 0 ? '+' : '−'}${dec(Math.abs(t))} points d'écart pour 100 possessions sur ses 5 derniers matchs par rapport à sa saison.`, `${nx} is ${t > 0 ? 'in form' : 'in a slump'}: ${t > 0 ? '+' : '−'}${dec(Math.abs(t))} net points per 100 possessions over its last 5 games compared with its season.`)]);
+  }
+  if ((haut(a, 'rythme') && bas(b, 'rythme')) || (haut(b, 'rythme') && bas(a, 'rythme'))) { const [v, l] = a.rangs.rythme < b.rangs.rythme ? [a, na] : [b, nb], [w, sl] = v === a ? [b, nb] : [a, na];
+    out.push([fh(v, 'rythme') + fb(w, 'rythme'), tx(`Opposition de styles : ${l} joue vite (${R(v, 'rythme')} au rythme), ${sl} lentement (${R(w, 'rythme')}).`, `Clash of styles: ${l} plays fast (${R(v, 'rythme')} in pace), ${sl} slowly (${R(w, 'rythme')}).`)]); }
+  else if (haut(a, 'rythme') && haut(b, 'rythme')) out.push([fh(a, 'rythme') + fh(b, 'rythme'), tx('Deux des équipes qui jouent le plus vite : beaucoup de possessions en vue.', 'Two of the fastest teams: plenty of possessions ahead.')]);
+  else if (bas(a, 'rythme') && bas(b, 'rythme')) out.push([fb(a, 'rythme') + fb(b, 'rythme'), tx('Deux des équipes qui jouent le plus lentement : un match à peu de possessions en vue.', 'Two of the slowest teams: a low-possession game ahead.')]);
+  return out.map((x, i) => [x[0], i, x[1]]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).slice(0, 4).map(x => x[2]);
+}
+function carteCles874(m) {
+  const Eq = D.equipes || {}, a = (Eq[m.comp + ':' + m.dom.code] || {}).av, b = (Eq[m.comp + ':' + m.ext.code] || {}).av;
+  if (!a || !b || !a.rangs || !b.rangs) return '';
+  const n = Object.entries(Eq).filter(([k, x]) => k.startsWith(m.comp + ':') && x.av).length, na = esc(nq(m.dom.nom)), nb = esc(nq(m.ext.nom));
+  const P = phrasesCles874(a, b, na, nb, n), duree = m.comp === 'N' ? 48 : 40;
+  const L = [['rythme', 'Rythme', 'Pace'], ['off', 'Attaque', 'Off. rtg'], ['def', 'Défense', 'Def. rtg'], ['net', 'Écart', 'Net rtg'], ['efg', 'eFG%', 'eFG%'], ['tov', 'Pertes', 'TOV%'], ['orb', 'Reb. off.', 'ORB%'], ['ftr', 'LF/tir', 'FT rate']];
+  return `<div class="carte"><b>${tx('🔑 Les clés du match', '🔑 Keys to the match')}</b>${P.map(x => `<p>${x}</p>`).join('')}
+    <table class="t"><tr><th></th><th>${na}</th><th>${nb}</th></tr>${L.map(([k, f, e]) => `<tr><td style="text-align:left">${tx(f, e)}</td><td>${dec(a[k])} <small>${a.rangs[k]}</small></td><td>${dec(b[k])} <small>${b.rangs[k]}</small></td></tr>`).join('')}</table>
+    <p class="leg">${tx(`Cette saison, pour 100 possessions (rythme : par ${duree} minutes) · le petit nombre est le rang sur ${n}. Des faits, pas le % de l'algo.`, `This season, per 100 possessions (pace: per ${duree} minutes) · the small number is the rank out of ${n}. Facts, not the algo's %.`)}</p></div>`;
+}
+const LEADERS874 = [['points', 'Meilleurs marqueurs', 'Top scorers', 'marqueurs'], ['rebonds', 'Meilleurs rebondeurs', 'Top rebounders', 'rebondeurs'], ['passes', 'Meilleurs passeurs', 'Assist leaders', 'passeurs'],
+  ['interceptions', 'Meilleurs intercepteurs', 'Steals leaders', 'intercepteurs'], ['contres', 'Meilleurs contreurs', 'Blocks leaders', 'contreurs'], ['t3_reussis', 'Meilleurs tireurs à 3 points', 'Three-point leaders', 'tireurs-a-3-points'], ['evaluation', 'Meilleures évaluations', 'PIR leaders', 'evaluation']];
+function vueMeilleurs(comp) {
+  const Eq = D.equipes || {}, saison = String(D.saison || ''), sl = comp === 'N' ? '/nba' : '/basket/' + (comp === 'E' ? 'euroleague' : 'eurocup');
+  const J = Object.entries(D.joueurs || {}).filter(([k, j]) => j.comp === comp).map(([k, j]) => {
+    const e = Eq[comp + ':' + j.equipe] || {}, n_eq = (e.v || 0) + (e.d || 0), G = (j.jeux || []).filter(g => g[3 + iStat('minutes')] > 0);
+    return [k, j, G, n_eq]; }).filter(([k, j, G, n_eq]) => G.length >= Math.max(2, n_eq / 2));
+  const blocs = LEADERS874.filter(([s]) => iStat(s) >= 0 && !(comp === 'N' && s === 'evaluation')).map(([s, f, e, slug]) => {
+    const i = 3 + iStat(s), T = J.map(([k, j, G]) => { const v = G.map(g => g[i]).filter(x => x != null); return [k, j, v.length ? v.reduce((x, y) => x + y, 0) / v.length : null, G.length]; })
+      .filter(x => x[2] != null).sort((x, y) => y[2] - x[2]).slice(0, 10);
+    if (!T.length) return '';
+    return `<div class="carte"><b>${tx(f, e)}</b><table class="t"><tr><th>#</th><th style="text-align:left">${tx('Joueur', 'Player')}</th><th>${tx('Matchs', 'Games')}</th><th>${tx('Moy.', 'Avg')}</th></tr>
+      ${T.map(([k, j, v, n], r) => `<tr><td>${r + 1}</td><td style="text-align:left"><button type="button" class="lien-club" data-j="${esc(k)}">${esc(nomJ(j.nom))}</button><br><small>${esc(nomEq(comp, j.equipe))}</small></td><td>${n}</td><td><b>${dec(v)}</b></td></tr>`).join('')}</table>
+      <p class="leg"><a href="${tx('', '/en')}${sl}/meilleurs-${slug}">${tx('Le classement complet →', 'Full ranking →')}</a></p></div>`; }).join('');
+  return blocs ? `<p class="sub">${tx("Moyennes réelles par match sur les matchs récents de la saison · au moins la moitié des matchs de l'équipe.", "Real averages per game over the season's recent games · at least half of the team's games.")}</p>${blocs}` : '';
 }
 function phraseEnjeu872(m) {
   const P = m.enjeu_proj;
@@ -945,9 +993,9 @@ function vueClassement() {
   if (!ongl.some(([c]) => c === E.cl)) E.cl = E.comp && (C[E.comp] || []).length ? E.comp : 'E';
   const tete = `<div class="ong-cl" role="tablist">${ongl.map(([c, l]) => `<button type="button" class="puce${E.cl === c ? ' choisie' : ''}" data-cl="${c}" aria-pressed="${E.cl === c}">${l}</button>`).join('')}</div>`;
   if (E.cl === 'bilan') return `<h2>${tx('Classements et bilan', 'Standings and record')}</h2>${tete}${vueBilan()}${bilanNBA()}`;
-  const sous = E.cl === 'E' || E.cl === 'U' || (E.cl === 'N' && ((D.projection || {}).N || []).length) ? `<div class="puces" style="margin:8px 0">${[['class', tx('Classement', 'Standings')], ['proj', tx('🔮 Projection', '🔮 Projection')], ...(E.cl === 'N' ? [] : [['algo', tx("💪 Classement de l'algo", '💪 Power rankings')], ['av', tx('📐 Stats avancées', '📐 Advanced stats')]])].map(([v, l]) => `<button type="button" class="puce" data-vcl="${v}" aria-pressed="${(E.vcl || 'class') === v}">${l}</button>`).join('')}</div>` : '';   // 872
-  if (E.cl === 'N' && (E.vcl === 'algo' || E.vcl === 'av')) E.vcl = 'proj';   // 873 : la NBA n'a que la projection
-  if (sous && E.vcl && E.vcl !== 'class') return `<h2>${tx('Classements et bilan', 'Standings and record')}</h2>${tete}${sous}${E.vcl === 'proj' ? vueProjection(E.cl) : E.vcl === 'algo' ? vueForce(E.cl) : vueAvancees(E.cl)}`;
+  const aN = Object.keys(D.force || {}).some(k => k.startsWith('N:')), vN = Object.entries(D.equipes || {}).some(([k, x]) => k.startsWith('N:') && x.av);   // 874
+  const sous = E.cl === 'E' || E.cl === 'U' || E.cl === 'N' ? `<div class="puces" style="margin:8px 0">${[['class', tx('Classement', 'Standings')], ...(E.cl !== 'N' || ((D.projection || {}).N || []).length ? [['proj', tx('🔮 Projection', '🔮 Projection')]] : []), ...(E.cl !== 'N' || aN ? [['algo', tx("💪 Classement de l'algo", '💪 Power rankings')]] : []), ...(E.cl !== 'N' || vN ? [['av', tx('📐 Stats avancées', '📐 Advanced stats')]] : []), ['lead', tx('🏅 Meilleurs joueurs', '🏅 Stat leaders')]].map(([v, l]) => `<button type="button" class="puce" data-vcl="${v}" aria-pressed="${(E.vcl || 'class') === v}">${l}</button>`).join('')}</div>` : '';   // 872
+  if (sous && E.vcl && E.vcl !== 'class') return `<h2>${tx('Classements et bilan', 'Standings and record')}</h2>${tete}${sous}${pxBoutonsProj(E.cl)}${E.vcl === 'proj' ? vueProjection(E.cl) : E.vcl === 'algo' ? vueForce(E.cl) : E.vcl === 'lead' ? vueMeilleurs(E.cl) : vueAvancees(E.cl)}`;   // 874 : + meilleurs joueurs, post X
   return `<h2>${tx('Classements et bilan', 'Standings and record')}</h2>${tete}${sous}<p class="sub">${E.cl === 'N' ? tx('Saison régulière NBA, par conférence · pourcentage de victoires.', 'NBA regular season, by conference · winning percentage.') : tx('Saison en cours, phase de groupes · victoires, puis écart de points.', 'Current season, group stage · wins, then point difference.')}</p>${bloc(E.cl)}`;
 }
 function bilanNBA() {
@@ -1541,7 +1589,43 @@ function pxHierTexte(court) {
   L.push('', 'Les erreurs sont publiées comme les réussites.', '', `👉 ${pxUrl(M.map(m => m.comp))}`, '', pxTag(M.map(m => m.comp)) + ' #Basket');
   return L.join('\n');
 }
+// 874 (Lucas : « des posts X tirés de la projection ») : la course aux places vue par l'algo — qui a gagné ou perdu des
+// chances depuis la veille (D.projection_veille, gardée au suivi par basket/projection.memoriser), sinon la tête et la
+// bulle. Que des chances de classement, jamais de prix ni de conseil (garde-fou PX_INTERDIT).
+function pxProjection(comp, court) {
+  const G = (D.projection || {})[comp] || []; if (!G.length) return null;
+  const V = D.projection_veille || {}, C = COMP[comp], url = 'gamesetalgo.com' + (comp === 'N' ? '/nba' : '/basket/' + (comp === 'E' ? 'euroleague' : 'eurocup')) + '/projection';
+  const T = [];
+  G.forEach(g => Object.entries(g.equipes).forEach(([c, x]) => T.push({c, x, g, z: (g.zones_fr || [])[0] || '', top: (g.lignes || [])[0], av: V[comp + ':' + c]})));
+  const nomC = c => nomEq(comp, c), pc = v => v <= 0 ? '0 %' : v >= 100 ? '100 %' : v < 1 ? '<1 %' : v > 99 ? '>99 %' : Math.round(v) + ' %';
+  const mv = T.filter(t => t.av != null && Math.abs(t.x.zones[0] - t.av) >= 5).sort((a, b) => Math.abs(b.x.zones[0] - b.av) - Math.abs(a.x.zones[0] - a.av));
+  const ligneMv = t => `${t.x.zones[0] > t.av ? '⬆️' : '⬇️'} ${nomC(t.c)} : ${pc(t.av)} → ${pc(t.x.zones[0])}`;
+  const tete = T.slice().sort((a, b) => b.x.zones[0] - a.x.zones[0]).filter(t => t.x.zones[0] >= 99).slice(0, 3);
+  const bulle = T.filter(t => t.x.zones[0] >= 25 && t.x.zones[0] <= 75).sort((a, b) => Math.abs(a.x.zones[0] - 50) - Math.abs(b.x.zones[0] - 50)).slice(0, 3);
+  const zone = T[0].top ? `top ${T[0].top}` : 'qualification';
+  const titreP = `📈 ${C}${comp === 'N' ? ' (en rodage)' : ''} · la course au ${zone} vue par l'algo`;
+  const pied = ["", `👉 ${url}`, `#GameSetAlgo #${C} #Basket`];
+  const lignes = (nM, nT, nB) => [
+    ...(mv.length ? [`Depuis hier, en chances de ${zone} :`, ...mv.slice(0, nM).map(ligneMv)] : []),
+    ...(tete.length && nT ? [`🔒 Presque assurés : ${tete.slice(0, nT).map(t => nomC(t.c)).join(', ')}`] : []),
+    ...(bulle.length && nB ? [`⚖️ Sur le fil : ${bulle.slice(0, nB).map(t => `${nomC(t.c)} ${pc(t.x.zones[0])}`).join(', ')}`] : [])];
+  if (court) {
+    const t = (a, b, c_) => [titreP, '', ...lignes(a, b, c_), ...pied].join('\n');
+    return pxPremier([t(4, 3, 3), t(3, 2, 2), t(3, 0, 2), t(2, 0, 2), t(2, 0, 1), t(1, 0, 1), t(1, 0, 0), t(0, 0, 1)]);
+  }
+  const L = [titreP.toUpperCase(), '', `🎲 ${comp === 'N' ? '10 000' : '20 000'} fins de saison simulées avec le % de l'algo pour chaque match restant.`, '', ...lignes(8, 3, 4)];
+  G.forEach(g => { const Z = g.zones_fr || [], nomG = G.length > 1 ? (comp === 'N' ? ` · conférence ${g.groupe}` : ` · groupe ${g.groupe}`) : '';
+    L.push('', `🏟️ ${C}${nomG} : chances de ${(Z[0] || '').toLowerCase()}`);
+    Object.entries(g.equipes).sort((a, b) => a[1].rang_moy - b[1].rang_moy).slice(0, 8).forEach(([c, x], i) => L.push(`${i + 1}. ${nomC(c)} ${pc(x.zones[0])} · ${pxN(x.v_att)} victoires attendues`)); });
+  L.push('', 'Une projection, pas une certitude : elle change après chaque journée.', ...pied);
+  return L.join('\n');
+}
+function pxBoutonsProj(comp) {
+  if (!ADMIN || !((D.projection || {})[comp] || []).length) return '';
+  return `<div class="px-b"><button type="button" class="puce" data-px="proj" data-pxc="${comp}">📈 Post X · projection</button></div>${pxZone(PX.mode === 'proj' && PX.id === 'P' + comp)}`;
+}
 function pxTexte() {
+  if (PX.mode === 'proj') return pxProjection(String(PX.id || '').slice(1), PX.v === 'court');   // 874
   const m = PX.id ? (D.matchs || []).find(x => x.id === PX.id) : null, c = PX.v === 'court';
   return PX.mode === 'avant' && m ? pxAvant(m, c) : PX.mode === 'resultat' && m ? pxResultat(m, c) : PX.mode === 'direct' && m ? pxDirect(m, c) : PX.mode === 'jour' ? pxJourTexte(c) : PX.mode === 'hier' ? pxHierTexte(c) : null;
 }
@@ -1579,7 +1663,7 @@ function pxBoutonsListe() {
 function pxZone(ouverte) {
   if (!ouverte) return '';
   const t = pxTexte(), mot = t && (t.match(PX_INTERDIT) || [])[1];
-  const titreZ = {avant: 'Post X · avant match', resultat: 'Post X · résultat', direct: 'Post X · en direct', jour: 'Post X · matchs du jour', hier: "Post X · bilan d'hier"}[PX.mode];
+  const titreZ = {avant: 'Post X · avant match', resultat: 'Post X · résultat', direct: 'Post X · en direct', jour: 'Post X · matchs du jour', hier: "Post X · bilan d'hier", proj: 'Post X · projection'}[PX.mode];
   const img = PX.id && (PX.mode === 'avant' || PX.mode === 'resultat');
   return `<div class="carte px-z"><div class="px-t"><b>${titreZ}</b><button type="button" class="px-x" data-pxa="fermer" aria-label="Fermer">✕</button></div>
     <div class="puces"><button type="button" class="puce" data-pxv="court" aria-pressed="${PX.v === 'court'}">Court (X)</button><button type="button" class="puce" data-pxv="long" aria-pressed="${PX.v === 'long'}">Complet</button></div>
@@ -1677,7 +1761,8 @@ async function pxAction(a, b) {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-px],[data-pxv],[data-pxa]'); if (!b || !ADMIN) return;
   if (b.dataset.px) { const surMatch = b.dataset.px === 'avant' || b.dataset.px === 'resultat' || b.dataset.px === 'direct';   // 859 : + direct
-    if (PX.mode === b.dataset.px && PX.id === (surMatch ? E.match : null)) PX.mode = null; else { PX.mode = b.dataset.px; PX.id = surMatch ? E.match : null; }
+    const idPx = surMatch ? E.match : b.dataset.pxc ? 'P' + b.dataset.pxc : null;   // 874 : la projection d'une compétition
+    if (PX.mode === b.dataset.px && PX.id === idPx) PX.mode = null; else { PX.mode = b.dataset.px; PX.id = idPx; }
     rend(); const z = $('.px-z'); if (z) z.scrollIntoView({block: 'nearest'}); return; }
   if (b.dataset.pxv) { PX.v = b.dataset.pxv; rend(); return; }
   if (b.dataset.pxa) pxAction(b.dataset.pxa, b);
@@ -1823,6 +1908,8 @@ function fusionNBA() {
   D.questions_comp = Object.assign({}, D.questions_comp || {}, {N: (NBA.questions_comp || {}).N || {}});
   D.reperes = Object.assign({}, D.reperes || {}, {N: (NBA.reperes || {}).N || {}});
   D.projection = Object.assign({}, D.projection || {}, {N: (NBA.projection || {}).N || []});   // 873 : projection NBA (conférences)
+  D.force = Object.assign({}, D.force || {}, NBA.force || {});   // 874 : classement de l'algo NBA
+  D.projection_veille = Object.assign({}, D.projection_veille || {}, NBA.projection_veille || {});   // 874
   D.stats_nba = NBA.stats_nba; D.bilan_direct_N = NBA.bilan_direct || {}; D.fiabilite_N = NBA.fiabilite || {};
   filtreURL();   // 806
 }
