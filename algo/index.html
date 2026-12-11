@@ -10050,7 +10050,7 @@ function bcCase(c) { return c ? `${c[1]}/${c[0]} (${dec(c[2], 0)}${L === 'fr' ? 
 function bcJoueur(nom, b, m, k) {
   const fr = L === 'fr', C = fr ? 'co' + 'te' : 'od' + 'ds', niv = m.circuit === 'CH' ? 'C' : 'A', sf = m.surface;
   const tete = `<span class="nm ${k}">${esc(court(nom))}</span>`;
-  if (b === 403) return `<div class="am-itf-j">${tete}<p class="lv-dim" style="margin:2px 0 4px;font-size:.82rem">${fr ? '🔒 Accès Plus : son bilan en favori et en outsider, tranche par tranche.' : '🔒 Plus access: his record as favourite and as underdog, range by range.'}</p></div>`;
+  if (b === 403) return `<div class="am-itf-j">${tete}<p class="lv-dim" style="margin:2px 0 4px;font-size:.82rem">${fr ? '🔒 Accès Plus : son bilan en favori et en outsider, tranche par tranche, et en sets et en jeux.' : '🔒 Plus access: his record as favourite and as underdog, range by range, plus sets and games.'}</p></div>`;
   if (!b) return `<div class="am-itf-j">${tete}<p class="lv-dim" style="margin:2px 0 4px;font-size:.82rem">${fr ? 'Pas assez de matchs avec une ' + C + ' de clôture.' : 'Not enough matches with a closing ' + C + '.'}</p></div>`;
   const L_ = [], ajoute = (l, c) => { const t_ = bcCase(c); if (t_) L_.push(`<li><span class="lv-dim">${esc(l)}</span><span>${t_}</span></li>`); };
   ajoute(fr ? 'En favori' : 'As favourite', b.favori); ajoute(fr ? 'En outsider' : 'As underdog', b.outsider);
@@ -10069,6 +10069,12 @@ function bcJoueur(nom, b, m, k) {
   if (o) X.push(`<li><span class="lv-dim">${fr ? 'Ouverture contre résultat' : 'Opening vs result'} (${o[0]})</span><span>${fr ? 'ouverture' : 'open'} ${pc_(o[3])} · ${fr ? 'clôture' : 'close'} ${pc_(o[4])} · ${fr ? 'réel' : 'actual'} ${pc_(o[2])}</span></li>`);
   if (mg) X.push(`<li><span class="lv-dim">${fr ? 'Marge moyenne des books' : 'Average margin of the books'} (${mg[0]})</span><span>${dec(mg[1], 1)}${fr ? '\u00a0%' : '%'} · ${fr ? 'niveau' : 'level'} ${dec(mg[2], 1)}${fr ? '\u00a0%' : '%'}</span></li>`);
   if (ec) X.push(`<li><span class="lv-dim">${fr ? 'Surcoté ou sous-coté ?' : 'Over- or underpriced?'} (${ec.n})</span><span>${ec.v}/${dec(ec.att, 1)} · ${sg(ec.pts)} pts · ${ec.z >= 2 ? (fr ? 'plutôt sous-coté' : 'underpriced') : ec.z <= -2 ? (fr ? 'plutôt surcoté' : 'overpriced') : (fr ? 'dans le hasard' : 'within chance')}</span></li>`);
+  // 881 : les sets et les jeux (2-0, 0-2, 3 sets, total et handicap de jeux), mêmes règles (scripts/bilan_derives.py)
+  const Dv = b.derives;
+  if (Dv) { const Y = [], dl = (l, x) => { const t_ = x && bcCase(x.c); if (t_) Y.push(`<li><span class="lv-dim">${esc(l)}</span><span>${t_}</span></li>`); };
+    dl(fr ? 'Gagne 2-0' : 'Wins 2-0', Dv.v20); dl(fr ? 'Perd 0-2' : 'Loses 0-2', Dv.p02); dl(fr ? 'Match en 3 sets' : 'Goes to 3 sets', Dv.trois);
+    dl(fr ? 'Plus de jeux que la ligne' : 'Over the games line', Dv.jeux); dl(fr ? 'Couvre son handicap de jeux' : 'Covers his games handicap', Dv.hand);
+    if (Y.length) X.push(`<li><b>${fr ? 'Sets et jeux' : 'Sets and games'}</b><span class="lv-dim">${Dv.n} ${fr ? 'matchs' : 'matches'}</span></li>`, ...Y); }
   return `<div class="am-itf-j">${tete}<ul>${L_.join('')}${X.join('')}</ul>${T ? `<details class="am-plus"><summary>${fr ? 'Tranche par tranche' : 'Range by range'}</summary><ul>${T}</ul></details>` : ''}</div>`;
 }
 function remplirBC() {

@@ -3018,6 +3018,93 @@ def saison(S):
             'ms': ms}
 
 
+# 881 (11/12/2026, Lucas : « 1-2 ») — /tranches-favoris : la cote juste DE L'ALGO (1 / son %, la même que sur chaque
+# match) tranche par tranche, et combien de fois le favori a vraiment gagné — tous circuits, par circuit et par surface.
+# Les mêmes tranches que le bilan des joueurs (accès Plus). Tous les matchs publiés avant leur début et jugés, sans tri.
+# Aucune donnée extérieure : c'est le % de l'algo écrit autrement (845).
+CJ_TRANCHES = ((1.0, 1.25, '1,01–1,25', '1.01–1.25'), (1.25, 1.50, '1,25–1,50', '1.25–1.50'),
+               (1.50, 1.80, '1,50–1,80', '1.50–1.80'), (1.80, 2.0001, '1,80–2,00', '1.80–2.00'))
+CJ = {
+    'fr': {'titre': "La cote juste de l'algo tient-elle ? Les favoris tennis tranche par tranche ({n} matchs)",
+           'h1': 'La cote juste tient-elle ?',
+           'desc': "Quand l'algorithme donne au favori une cote juste de 1,50, gagne-t-il 2 fois sur 3 ? Tranche par tranche, sur {n} "
+                   "matchs ATP, WTA et Challenger publiés avant leur début, erreurs comprises.",
+           'sub': '{n} matchs jugés, publiés avant leur début, du {a} au {b}',
+           'intro': "La cote juste, c'est le % de l'algo écrit autrement : 1 divisé par sa probabilité (65 % → 1,54). Une cote juste "
+                    "de 1,50 annonce une victoire 2 fois sur 3, une cote juste de 1,25 4 fois sur 5. Voici, tranche par tranche, "
+                    "combien de fois le favori de l'algo a vraiment gagné.",
+           'th': ('Cote juste du favori', 'Matchs', 'Annoncé', 'Gagné', 'Écart'), 'tous': 'Tous circuits', 'circ': 'Par circuit',
+           'surf': 'Par surface', 'peu': 'trop peu de matchs',
+           'lecture': "Lecture : « Annoncé » est le % moyen que donnait la cote juste, « Gagné » la part des victoires du favori, l'écart la "
+                      "différence. Proche de 0 : la cote juste tient. Une tranche de moins de {m} matchs est trop petite pour conclure.",
+           'regle': "Règle : chaque match du bilan public compte, jugé sur le % publié avant son début. Abandons et forfaits exclus. Mis à jour chaque heure.",
+           'liens': (('/accuracy', "L'algo tient-il ses % ? →"), ('/bilan-saison', 'Le bilan de la saison →'), ('/bilans', 'Les bilans de la semaine →')),
+           'cta': 'Créer un compte gratuit · la cote juste de chaque match'},
+    'en': {'titre': "Do the algo's fair odds hold? Tennis favourites band by band ({n} matches)",
+           'h1': 'Do the fair odds hold?',
+           'desc': 'When the algorithm gives the favourite fair odds of 1.50, does it win 2 times out of 3? Band by band, over {n} ATP, '
+                   'WTA and Challenger matches published before they started, misses included.',
+           'sub': '{n} judged matches, published before they started, {a} to {b}',
+           'intro': "Fair odds are the algo's % written another way: 1 divided by its probability (65% → 1.54). Fair odds of 1.50 "
+                    "mean a win 2 times out of 3, fair odds of 1.25 4 times out of 5. Here is, band by band, how often the algo's "
+                    "favourite really won.",
+           'th': ('Favourite fair odds', 'Matches', 'Predicted', 'Won', 'Gap'), 'tous': 'All tours', 'circ': 'By tour',
+           'surf': 'By surface', 'peu': 'too few matches',
+           'lecture': "How to read it: “Predicted” is the average % the fair odds gave, “Won” how often the favourite won, the gap the "
+                      "difference. Close to 0: the fair odds hold. A band with fewer than {m} matches is too small to conclude.",
+           'regle': 'Rule: every match in the public record counts, judged on the % published before it started. Retirements and walkovers excluded. Updated every hour.',
+           'liens': (('/accuracy', 'Does the algo keep its %? →'), ('/bilan-saison', 'Season review →'), ('/bilans', 'Weekly records →')),
+           'cta': 'Create a free account · the fair odds of every match'},
+}
+
+
+def tranches_cj(ms):
+    """[(tranche fr, tranche en, matchs, % annoncé moyen, part de victoires du favori)] — la cote juste du favori = 1 / son %."""
+    out = []
+    for a, b, nf, ne in CJ_TRANCHES:
+        x = [(favori(m)[1], vainqueur(m) == favori(m)[0]) for m in ms if juge(m) and favori(m)[1] > 0 and a <= 1 / favori(m)[1] < b]
+        n = len(x)
+        out.append((nf, ne, n, sum(p for p, _ in x) / n if n else None, sum(1 for _, g in x if g) / n if n else None))
+    return out
+
+
+def _table_cj(rows, X, L):
+    tr = ''
+    for nf, ne, n, pm, re_ in rows:
+        if not n:
+            continue
+        ecart = re_ - pm
+        sg = '' if round(abs(100 * ecart)) == 0 else '+' if ecart > 0 else '−'
+        cl = '' if n >= CALIB_MIN else ' class="peu"'
+        peu = '' if n >= CALIB_MIN else ' <small>(' + e(X['peu']) + ')</small>'
+        tr += (f'<tr{cl}><td>{nf if L == "fr" else ne}</td><td>{n}</td><td>{e(_pc1(pm, L))}</td><td><b>{e(_pc1(re_, L))}</b></td>'
+               f'<td>{sg}{abs(100 * ecart):.0f} pt{peu}</td></tr>')
+    if not tr:
+        return ''
+    th = ''.join(f'<th>{e(h)}</th>' for h in X['th'])
+    return f'<div class="panel gc-sim calib"><div class="gc-sim-t"><table><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table></div></div>'
+
+
+def page_tranches_favoris(S, L):
+    t, X = T[L], CJ[L]
+    ms = [m for m in S.matchs if juge(m) and p_annonce(m) is not None]
+    n = len(ms)
+    du = min((str(m['debut'])[:10] for m in ms), default=None)
+    au = max((str(m['debut'])[:10] for m in ms), default=None)
+    circ = ''.join(f'<h3>{e(CIRCUITS[c])}</h3>{tb}' for c in ('ATP', 'WTA', 'CH')
+                   for tb in [_table_cj(tranches_cj([m for m in ms if m.get('circuit') == c]), X, L)] if tb)
+    surf = ''.join(f'<h3>{e(t["surfaces"][s_].capitalize())}</h3>{tb}' for s_ in ('Hard', 'Clay', 'Grass')
+                   for tb in [_table_cj(tranches_cj([m for m in ms if m.get('surface') == s_]), X, L)] if tb)
+    inscr = '/?compte=inscription' if L == 'fr' else '/?lang=en&compte=inscription'
+    liens = ' · '.join(f'<a href="{pre(L)}{h}">{e(l)}</a>' for h, l in X['liens'])
+    corps = (f'<h1>{e(X["h1"])}</h1><p class="sub">{e(X["sub"].format(n=n, a=date_txt(du, L) if du else "—", b=date_txt(au, L) if au else "—"))}</p>'
+             f'<p>{e(X["intro"])}</p><h2>{e(X["tous"])}</h2>{_table_cj(tranches_cj(ms), X, L)}'
+             + (f'<h2>{e(X["circ"])}</h2>{circ}' if circ else '') + (f'<h2>{e(X["surf"])}</h2>{surf}' if surf else '') +
+             f'<p class="sub">{e(X["lecture"].format(m=CALIB_MIN))}</p><p class="sub">{e(X["regle"])}</p>'
+             f'<div class="panel"><a class="cta" href="{inscr}">{e(X["cta"])}</a>{bouton_partage(L)}</div><p>{liens}</p>')
+    return page(L, X['titre'].format(n=n), X['desc'].format(n=n), '/tranches-favoris', corps, og='website')
+
+
 def page_saison(S, L):
     t, B = T[L], ST[L]
     x = saison(S)
@@ -3125,7 +3212,8 @@ def page_index(L, quoi, S):
                  f'<small>{e(t["trouves"].format(k=_trouves(S.semaines[s])[0], n=_trouves(S.semaines[s])[1], p=pc(_trouves(S.semaines[s])[0] / max(1, _trouves(S.semaines[s])[1]), L)))}</small></li>'
                  for s in sems)
     corps = (f"<h1>{e(t['bilans'])}</h1><p class=\"sub\">{e(t['sub_bilans'])}</p>"
-             f"<p><a href=\"{pre(L)}/bilan-saison\"><b>{e(ST[L]['h1'])} →</b></a></p><ul class=\"l\">{li}</ul>")   # 729
+             f"<p><a href=\"{pre(L)}/bilan-saison\"><b>{e(ST[L]['h1'])} →</b></a></p>"
+             f"<p><a href=\"{pre(L)}/tranches-favoris\"><b>{e(CJ[L]['h1'])} →</b></a></p><ul class=\"l\">{li}</ul>")   # 729 ; 881
     return page(L, t['titre_bilans'], t['desc_bilans'], '/bilans', corps, og='website')
 
 
@@ -3398,12 +3486,13 @@ def _identite(k, S):
 # qu'un appel sans chiffre ; BC_JS demande /bc/<lettre>.json au worker, qui ne le sert qu'à un abonné Plus.
 BC = {}
 RACINE_BC = ['.']                                   # 879 B : racine du dépôt (nos relevés du moment)
+CIRCUIT_BC = {}                                     # 881 : tout le circuit (vainqueurs, sets et jeux), accès Plus
 BC_T = {'fr': {'h': '📈 Favori ou outsider : son vrai bilan',
-               'p': 'Quand il part favori (ou outsider) à tel niveau, combien de fois gagne-t-il vraiment ? Le détail tranche par tranche, '
+               'p': 'Quand il part favori (ou outsider) à tel niveau, combien de fois gagne-t-il vraiment ? Et en 2 sets, en 3 sets, sur les jeux ? Le détail tranche par tranche, '
                     'depuis {an} ({n} matchs), avec l\'accès Plus.',
                'cta': 'Débloquer avec Plus'},
         'en': {'h': '📈 Favourite or underdog: the real record',
-               'p': 'When he starts as the favourite (or underdog) at a given level, how often does he really win? The detail range by range, '
+               'p': 'When he starts as the favourite (or underdog) at a given level, how often does he really win? And in straight sets, in three sets, on games? The detail range by range, '
                     'since {an} ({n} matches), with Plus access.',
                'cta': 'Unlock with Plus'}}
 
@@ -3416,7 +3505,7 @@ def bloc_cotes(k, L):
     import bilan_cotes as BCM
     t = BC_T[L]
     return (f'<section class="fj-s fj-bc" data-bc="{e(k)}" data-l="{BCM.lettre(k)}"><h2>{t["h"]}</h2>'
-            f'<p>{e(t["p"].format(an=b["depuis"], n=b["n"]))}</p><p><a class="fj-cta" href="{"/#plus" if L == "fr" else "/?lang=en#plus"}">{t["cta"]} →</a></p></section>')
+            f'<p>{e(t["p"].format(an=b["depuis"], n=b["n"] or (b.get("derives") or {}).get("n", 0)))}</p><p><a class="fj-cta" href="{"/#plus" if L == "fr" else "/?lang=en#plus"}">{t["cta"]} →</a></p></section>')
 
 
 # les mots coupés : la page n'en contient aucun en clair (tests des mots interdits des pages Google)
@@ -3429,7 +3518,7 @@ BC_JS = (
     "fetch('/bc/'+z.getAttribute('data-l')+'.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){"
     "var b=d&&d[z.getAttribute('data-bc')];if(!b)return;"
     "var th='<tr><th style=\"text-align:left\"></th><th>'+(fr?'Matchs':'Matches')+'</th><th>'+(fr?'Gagnés':'Won')+'</th><th>'+(fr?'Réel':'Actual')+'</th><th>'+(fr?'Annoncé par la '+C:'Implied by the '+C)+'</th></tr>';"
-    "var h='<h2>'+z.querySelector('h2').textContent+'</h2><p><small>'+(fr?'Sa '+C+' de clôture, match par match, depuis '+b.depuis+' ('+b.n+' matchs'+(b.n_challenger?', dont '+b.n_challenger+' en Challenger':'')+'). « Annoncé » : le % que donnait la '+C+', marge retirée. Une information, pas un conseil.':'His closing '+C+', match by match, since '+b.depuis+' ('+b.n+' matches'+(b.n_challenger?', '+b.n_challenger+' at Challenger level':'')+'). \"Implied\": the % the '+C+' gave, margin removed. Information, not advice.')+'</small></p>';"
+    "var h='<h2>'+z.querySelector('h2').textContent+'</h2>';if(b.n){h+='<p><small>'+(fr?'Sa '+C+' de clôture, match par match, depuis '+b.depuis+' ('+b.n+' matchs'+(b.n_challenger?', dont '+b.n_challenger+' en Challenger':'')+'). « Annoncé » : le % que donnait la '+C+', marge retirée. Une information, pas un conseil.':'His closing '+C+', match by match, since '+b.depuis+' ('+b.n+' matches'+(b.n_challenger?', '+b.n_challenger+' at Challenger level':'')+'). \"Implied\": the % the '+C+' gave, margin removed. Information, not advice.')+'</small></p>';"
     "h+='<table class=\"cp\">'+th+b.tranches.map(function(t){return li((fr?C.charAt(0).toUpperCase()+C.slice(1)+' ':'')+t[0],t.slice(1));}).join('')+'</table>';"
     "h+='<table class=\"cp\">'+th+li(fr?'En favori':'As favourite',b.favori)+li(fr?'En outsider':'As underdog',b.outsider);"
     "var S={Hard:fr?'dur':'hard',Clay:fr?'terre':'clay',Grass:fr?'gazon':'grass'};"
@@ -3447,8 +3536,25 @@ BC_JS = (
     "if(P.length)h+='<h3>'+(fr?'Ce que disent ses '+C+'s':'What his '+C+' say')+'</h3>'+P.map(function(x){return '<p>'+x+'</p>';}).join('');"
     "if(b.mouvement&&(b.mouvement.baisse_forte||b.mouvement.hausse_forte))h+='<table class=\"cp\">'+th+li(fr?'Quand sa '+C+' baisse d’au moins 5 %':'When his '+C+' shortens 5%+',b.mouvement.baisse_forte)+li(fr?'Quand elle monte d’au moins 5 %':'When it drifts 5%+',b.mouvement.hausse_forte)+'</table>';"
     "var Y=Object.keys(b.saisons||{}).sort().reverse();"
-    "if(Y.length)h+='<h3>'+(fr?'Saison par saison':'Season by season')+'</h3><table class=\"cp\">'+th+Y.map(function(y){var x=b.saisons[y];return li((fr?'Favori ':'Favourite ')+y,x.favori)+li((fr?'Outsider ':'Underdog ')+y,x.outsider);}).join('');"
-    "z.innerHTML=h+'</table>';}).catch(function(){});})();")
+    "if(Y.length)h+='<h3>'+(fr?'Saison par saison':'Season by season')+'</h3><table class=\"cp\">'+th+Y.map(function(y){var x=b.saisons[y];return li((fr?'Favori ':'Favourite ')+y,x.favori)+li((fr?'Outsider ':'Underdog ')+y,x.outsider);}).join('')+'</table>';}"
+    # 881 : les sets et les jeux (2-0, 0-2, 3 sets, total et handicap de jeux), puis tout le circuit (/bc/circuit.json)
+    "var th2='<tr><th style=\"text-align:left\"></th><th>'+(fr?'Matchs':'Matches')+'</th><th>'+(fr?'Arrivé':'Happened')+'</th><th>'+(fr?'Réel':'Actual')+'</th><th>'+(fr?'Annoncé':'Implied')+'</th></tr>';"
+    "function lj(x){return x&&x.ligne!=null?' <small>('+(fr?'ligne moyenne ':'average line ')+(x.ligne>0&&x.joues==null?'+':'')+n(x.ligne,1)+(x.joues!=null?(fr?' ; joués en moyenne ':'; played on average ')+n(x.joues,1):'')+')</small>':'';}"
+    "function cinq(D,soi){return (D.v20?li(soi?(fr?'Gagne 2-0':'Wins 2-0'):(fr?'Un joueur gagne 2-0':'A player wins 2-0'),D.v20.c):'')+(D.p02?li(fr?'Perd 0-2':'Loses 0-2',D.p02.c):'')"
+    "+(D.trois?li(fr?'Match en 3 sets':'Goes to 3 sets',D.trois.c):'')+(D.jeux?li((fr?'Plus de jeux que la ligne':'Over the games line')+lj(D.jeux),D.jeux.c):'')"
+    "+(D.hand?li((soi?(fr?'Couvre son handicap de jeux':'Covers his games handicap'):(fr?'Le favori couvre son handicap de jeux':'The favourite covers the games handicap'))+lj(D.hand),D.hand.c):'');}"
+    "function trs(x,l){return x&&x.tranches?x.tranches.map(function(t){return li(l+t[0],t.slice(1));}).join(''):'';}"
+    "var D=b.derives;if(D){h+='<h3>'+(fr?'Les sets et les jeux':'Sets and games')+'</h3><p><small>'+(fr?'Ses matchs relevés depuis le '+D.depuis.split('-').reverse().join('/')+' ('+D.n+' matchs) : ce qu’annonçaient les '+C+'s des sets et des jeux, marge retirée, et ce qui est arrivé. Une information, pas un conseil.':'His tracked matches since '+D.depuis+' ('+D.n+' matches): what the set and game '+C+' implied, margin removed, and what happened. Information, not advice.')+'</small></p>'"
+    "+'<table class=\"cp\">'+th2+cinq(D,1)+'</table>';var t3=trs(D.v20,fr?'Gagner 2-0, '+C+' ':'Win 2-0, '+C+' ')+trs(D.p02,fr?'Perdre 0-2, '+C+' ':'Lose 0-2, '+C+' ')+trs(D.trois,fr?'3 sets, '+C+' ':'3 sets, '+C+' ');"
+    "if(t3)h+='<table class=\"cp\">'+th2+t3+'</table>';}"
+    "z.innerHTML=h;"
+    "fetch('/bc/circuit.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(c){var g='',G=['ATP','WTA','Challenger'];"
+    "G.forEach(function(k){var a=(c.vainqueurs||{})[k],x=(c.derives||{})[k];if(!a&&!x)return;g+='<h4>'+k+'</h4>';"
+    "if(a)g+='<table class=\"cp\">'+th+a.map(function(t){return li((fr?C.charAt(0).toUpperCase()+C.slice(1)+' ':'')+t[0],t.slice(1));}).join('')+'</table>';"
+    "if(x)g+='<table class=\"cp\">'+th2+cinq(x,0)+trs(x.v20,fr?'Gagner 2-0, '+C+' ':'Win 2-0, '+C+' ')+trs(x.trois,fr?'3 sets, '+C+' ':'3 sets, '+C+' ')+'</table>';});"
+    "if(g){var d=document.createElement('details');d.innerHTML='<summary><b>'+(fr?'Tout le circuit, pour comparer':'The whole tour, for comparison')+'</b></summary><p><small>'+(fr?'Les mêmes chiffres sur tous les matchs relevés (les deux joueurs de chaque match).':'The same figures over every tracked match (both players of each match).')+'</small></p>'+g;z.appendChild(d);}"
+    "}).catch(function(){});"
+    "}).catch(function(){});})();")
 
 def bloc_identite(k, S, L, avec_rang=True):
     """866 : pays, âge, main, taille, classement actuel et meilleur, note UTR (ce qui est connu), et le bouton Comparer."""
@@ -4232,6 +4338,8 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
         entrees.append((f"{p}/accuracy", jour))
         _ecrire(d, 'bilan-saison.html', page_saison(S, L))      # 729
         entrees.append((f"{p}/bilan-saison", jour))
+        _ecrire(d, 'tranches-favoris.html', page_tranches_favoris(S, L))   # 881
+        entrees.append((f"{p}/tranches-favoris", jour))
         _ecrire(d, 'alternative-tennisexplorer.html', page_alternative(S, L))   # 862
         entrees.append((f"{p}/alternative-tennisexplorer", jour))
         entrees.append((f"{p}/top", jour))                   # 657 : les tops de la saison (algo/top.html)
@@ -4272,6 +4380,9 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
                 json.dump(BCM.tranches_du_moment(RACINE_BC[0]), f, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
         except Exception as x:  # noqa: BLE001 — jamais bloquant
             print(f'::warning::tranches du moment non écrites : {type(x).__name__}')
+        if CIRCUIT_BC:                                       # 881 : tout le circuit (vainqueurs, sets et jeux)
+            with open(os.path.join(dossier, '..', 'bilan_cotes', 'circuit.json'), 'w', encoding='utf-8') as f:
+                json.dump(CIRCUIT_BC, f, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
     construire.dernier = {'redirections': len(R), 'a_venir': len(S.a_venir), 'matchs': len(S.matchs), 'joueurs': sum(1 for n in S.slugs_j if S.indexable(n)), 'tournois': len(S.editions),
                           'semaines': len(S.semaines), 'faces': len(S.faces), 'adresses': len(entrees), 'joueurs_resultats': len(S.nouveaux)}
     return len(S.matchs), construire.dernier['joueurs']
@@ -4329,6 +4440,15 @@ def main(argv):
             BC.update(BCM.depuis_racine(racine, TOUS[0].noms, TOUS[0].femmes, R=TOUS[0]))   # 875 B : + nos clôtures
             RACINE_BC[0] = racine
             print(f'Bilan face aux cotes : {len(BC)} joueurs · lignes {getattr(BCM.depuis_racine, "sources", {})}')
+            CIRCUIT_BC['vainqueurs'] = getattr(BCM.depuis_racine, 'circuit', {})
+            try:                                             # 881 : les sets et les jeux de chaque joueur, et tout le circuit
+                import bilan_derives as BDM
+                D_, CD_ = BDM.depuis_racine(racine, TOUS[0])
+                BDM.fusionner(BC, D_)
+                CIRCUIT_BC['derives'] = CD_
+                print(f'Sets et jeux : {len(D_)} joueurs · {getattr(BDM.depuis_racine, "n", 0)} matchs relevés retrouvés')
+            except Exception as x:  # noqa: BLE001 — jamais bloquant
+                print(f'::warning::sets et jeux non calculés : {type(x).__name__} {x}')
         except Exception as x:  # noqa: BLE001 — jamais bloquant
             print(f'::warning::bilan face aux cotes non calculé : {type(x).__name__}')
     except Exception as x:  # noqa: BLE001 — jamais bloquant
