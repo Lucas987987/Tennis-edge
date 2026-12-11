@@ -25,7 +25,8 @@ RÈGLE ÉCRITE AVANT LE CODE
       · match en 3 sets (plus de 2,5 sets) ;
       · total de jeux, ligne principale (celle dont le prix juste est le plus proche de 50 %) : part des matchs au-dessus
         de la ligne, ligne moyenne et jeux joués en moyenne ;
-      · handicap de jeux, ligne principale, de SON côté : part des matchs où il le couvre, ligne moyenne.
+      · handicap de jeux, ligne principale, de SON côté : part des matchs où il le couvre, ligne moyenne ;
+      · 882 : jeux du 1er set, ligne principale : part des 1ers sets au-dessus de la ligne, ligne et jeux moyens.
     Une case de moins de MIN_CASE (10) matchs n'est pas montrée ; moins de 30 : « peu de matchs ».
   - Tout le circuit (même accès Plus) : les mêmes cinq lignes par circuit (ATP, WTA, Challenger), le 2-0 tranche par
     tranche — la référence pour lire celles d'un joueur.
@@ -143,6 +144,10 @@ def evenements(M, sets):
     x = principale(M, 'total_jeux', 'Over', 'Under')
     if x and jh + ja != x[0]:                                    # ligne entière tombée pile : remboursé, écarté
         ev['jeux'] = (int(jh + ja > x[0]), juste(x[1], x[2]), x[1], x[0], jh + ja)
+    x = principale(M, 'total_jeux_set1', 'Over', 'Under')         # 882 : jeux du 1er set
+    j1 = sets[0][0] + sets[0][1]
+    if x and j1 != x[0]:
+        ev['set1'] = (int(j1 > x[0]), juste(x[1], x[2]), x[1], x[0], j1)
     x = principale(M, 'handicap_jeux', '1', '2')
     if x and jh - ja + x[0] != 0:
         ev['hand_h'] = (int(jh - ja + x[0] > 0), juste(x[1], x[2]), x[1], x[0])
@@ -187,6 +192,8 @@ def _cote(ev, cote):
         r['trois'] = ev['trois']
     if 'jeux' in ev:
         r['jeux'] = ev['jeux']
+    if 'set1' in ev:
+        r['set1'] = ev['set1']
     if f'hand_{cote}' in ev:
         r['hand'] = ev[f'hand_{cote}']
     return r
@@ -217,7 +224,7 @@ def _bloc(L):
     return b
 
 
-TYPES = ('v20', 'p02', 'trois', 'jeux', 'hand')
+TYPES = ('v20', 'p02', 'trois', 'jeux', 'hand', 'set1')
 
 
 def par_joueur(LG):
@@ -248,14 +255,14 @@ def circuit(LG):
         for c in ('h', 'a'):
             if f'v20_{c}' in ev:
                 G[g]['v20'].append(ev[f'v20_{c}'])
-        for t in ('trois', 'jeux'):
+        for t in ('trois', 'jeux', 'set1'):
             if t in ev:
                 G[g][t].append(ev[t])
         if 'hand_h' in ev:                                   # le côté qui rend des jeux (ligne négative)
             G[g]['hand'].append(ev['hand_h'] if ev['hand_h'][3] < 0 else ev['hand_a'])
     out = {}
     for g in GROUPES:
-        b = {t: x for t in ('v20', 'trois', 'jeux', 'hand') for x in [_bloc(G[g][t])] if x and G[g][t]}
+        b = {t: x for t in ('v20', 'trois', 'jeux', 'hand', 'set1') for x in [_bloc(G[g][t])] if x and G[g][t]}
         if b:
             out[g] = b
     return out
