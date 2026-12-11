@@ -704,7 +704,7 @@ function vueMatch() {
       tx(`<p class="leg"><b style="color:var(--ball)">En vert</b> : prévision de l'algo · en blanc : moyenne de la saison. La bande : 8 fois sur 10 la valeur tombe dedans, sa partie foncée 1 fois sur 2${fini ? ' · le point : la valeur réelle (vert dedans, rouge dehors)' : ''}. ${fini ? '' : 'Compositions inconnues avant le match : chaque stat se lit « s\'il joue ».'} Touchez un joueur pour sa fiche.</p>`,
         `<p class="leg"><b style="color:var(--ball)">In green</b>: the algo's forecast · in white: season average. The band: 8 times out of 10 the figure lands inside, its darker part 1 time in 2${fini ? ' · the dot: the actual figure (green inside, red outside)' : ''}. ${fini ? '' : 'Line-ups are unknown before the match: every stat reads “if he plays”.'} Tap a player for his profile.</p>`) + ytEp15();   // 829
   }
-  return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${pxBoutonsMatch(m)}${fini ? '' : bonASavoir(m, dir)}${carteCles874(m)}${m.comp !== 'N' ? carteFaceAFace(m) : ''}${ong}${corps}`;
+  return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${pxBoutonsMatch(m)}${fini ? '' : bonASavoir(m, dir)}${carteProfil889(m)}${carteCles874(m)}${m.comp !== 'N' ? carteFaceAFace(m) : ''}${ong}${corps}`;
 }
 function vueEquipes(m) {
   const e = c => (D.equipes || {})[m.comp + ':' + m[c].code] || null, a = e('dom'), b = e('ext');
@@ -874,6 +874,38 @@ function phrasesCles874(a, b, na, nb, n) {   // la règle de basket/pages_basket
   else if (haut(a, 'rythme') && haut(b, 'rythme')) out.push([fh(a, 'rythme') + fh(b, 'rythme'), tx('Deux des équipes qui jouent le plus vite : beaucoup de possessions en vue.', 'Two of the fastest teams: plenty of possessions ahead.')]);
   else if (bas(a, 'rythme') && bas(b, 'rythme')) out.push([fb(a, 'rythme') + fb(b, 'rythme'), tx('Deux des équipes qui jouent le plus lentement : un match à peu de possessions en vue.', 'Two of the slowest teams: a low-possession game ahead.')]);
   return out.map((x, i) => [x[0], i, x[1]]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).slice(0, 4).map(x => x[2]);
+}
+// 889 (11/12/2026, Lucas : « tout le travail d'aujourd'hui sur le basket ») : le profil de leurs matchs, côte à côte — mi-temps,
+// retours, matchs serrés, prolongations, 4e quart-temps, deux matchs en deux jours, palmarès (basket/profil_basket.py ;
+// /basket/profils.json, public : des résultats seulement). Chargé une fois, au premier match ouvert.
+let PF889 = null, PF889_att = null;
+function chargerPF889() {
+  if (PF889_att) return PF889_att;
+  PF889_att = fetch('/basket/profils.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => {
+    PF889 = j || {};
+    document.querySelectorAll('[data-pf889]').forEach(el => { try { el.outerHTML = carteProfil889(JSON.parse(el.getAttribute('data-pf889'))); } catch (e) { el.remove(); } });
+    return PF889; });
+  return PF889_att;
+}
+function carteProfil889(m) {
+  if (!m || !m.dom || !m.ext) return '';
+  if (!PF889) { chargerPF889(); return `<div data-pf889="${esc(JSON.stringify({ comp: m.comp, dom: { code: m.dom.code, nom: m.dom.nom }, ext: { code: m.ext.code, nom: m.ext.nom } }))}"></div>`; }
+  const C = PF889[m.comp] || {}, a = C[m.dom.code], b = C[m.ext.code];
+  if (!a && !b) return '';
+  const v = c => c ? `<b>${Math.round(100 * c[1] / c[0])}${tx(' %', '%')}</b> <small>${c[1]}/${c[0]}</small>` : '<small>—</small>';
+  const L = [['mt_v', 'En tête à la mi-temps → victoire', 'Leading at half-time → win'], ['mt_r', 'Menée à la mi-temps → victoire', 'Trailing at half-time → win'],
+    ['serre', 'Matchs serrés (5 pts ou moins)', 'Close games (5 pts or fewer)'], ['prol', 'Prolongations', 'Overtime'],
+    ['q4', '4e quart-temps gagné', 'Fourth quarter won'], ['b2b', 'Le lendemain d’un match', 'Back-to-back days']]
+    .filter(([k]) => (a && a[k]) || (b && b[k]));
+  const t = x => x && x.g && x.g.t && x.g.t.length ? `<b>${x.g.t.length}</b> <small>${x.g.t.slice(-2).join(', ')}</small>` : '<small>—</small>';
+  const pf = x => x && x.g && x.g.pf && x.g.pf[0] ? `<b>${x.g.pf[1]}-${x.g.pf[0] - x.g.pf[1]}</b>` : '<small>—</small>';
+  const palm = (a && a.g) || (b && b.g) ? `<tr><td style="text-align:left">${tx('Titres', 'Titles')}</td><td>${t(a)}</td><td>${t(b)}</td></tr>`
+    + `<tr><td style="text-align:left">${m.comp === 'N' ? tx('Play-offs', 'Playoffs') : tx('Phase finale', 'Final phase')}</td><td>${pf(a)}</td><td>${pf(b)}</td></tr>` : '';
+  if (!L.length && !palm) return '';
+  const na = esc(nq(m.dom.nom)), nb = esc(nq(m.ext.nom)), dep = m.comp === 'N' ? '2015-16' : '2007-08';
+  return `<div class="carte"><b>${tx('🧩 Le profil de leurs matchs', '🧩 How their games go')}</b>
+    <table class="t"><tr><th></th><th>${na}</th><th>${nb}</th></tr>${L.map(([k, f, e]) => `<tr><td style="text-align:left">${tx(f, e)}</td><td>${v(a && a[k])}</td><td>${v(b && b[k])}</td></tr>`).join('')}${palm}</table>
+    <p class="leg">${tx(`24 derniers mois ; titres et phase finale depuis ${dep}. Des résultats seulement : le % de l'algo n'en dépend pas.`, `Last 24 months; titles and final phase since ${dep}. Results only: the algo's % does not use it.`)}</p></div>`;
 }
 function carteCles874(m) {
   const Eq = D.equipes || {}, a = (Eq[m.comp + ':' + m.dom.code] || {}).av, b = (Eq[m.comp + ':' + m.ext.code] || {}).av;
