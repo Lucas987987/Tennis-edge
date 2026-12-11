@@ -15,6 +15,10 @@ Challenger 1 fois par semaine ») :
   - le LUNDI, un 3e brouillon : la semaine passée sur le circuit Challenger (bilan public, compte exact) ;
   - le DIMANCHE, le FIL de la semaine (scripts/fils_x.py), un message à part, un tweet par bloc.
 Chaque brouillon tient dans 280 caractères (un lien compte 23 caractères sur X). Jamais de conseil de pari, ni de cote.
+11/12/2026 (paquet 884, Lucas : « un post X automatique chaque semaine avec un chiffre du circuit ») : le VENDREDI, un
+brouillon « chiffre du circuit » tiré de l'historique tennis-data (historique/tennis_data.csv.gz : ATP et WTA depuis
+2010, cotes de fin) — le seul où le mot « cote » est permis (Lucas l'a autorisé sur X le 11/12, sans jamais dire de
+parier) ; un thème par semaine, à tour de rôle (THEMES_CIRCUIT). Une information, jamais un conseil.
 Données : les fichiers publics du site (site.json, site_plus.json), sinon algo/donnees.json du dépôt.
 État (une fois par jour) : prive/tennis/post_x.json dans R2. Le journal n'affiche que ce qui a été fait, pas le texte.
 """
@@ -228,6 +232,73 @@ def envoyer_telegram(texte):
         return False
 
 
+# 884 : le chiffre du circuit du vendredi — (circuit, tranche, Grand Chelem ? True / False / None = tout, texte)
+THEMES_CIRCUIT = (
+    ('ATP', 0, None, "🎾 Sur le circuit ATP, un favori à une cote de 1,01–1,25 gagne {r} de ses matchs. Sa cote annonçait {a}.\n\n"
+                     "{n} matchs depuis 2010. Une info, pas un conseil.\n\nLe bilan de chaque joueur face à ses cotes : {site}"),
+    ('ATP', 6, None, "📉 Les gros outsiders ATP, à une cote de 5,00 et plus, gagnent {r} du temps. Leur cote annonçait {a}.\n\n"
+                     "{n} matchs depuis 2010. Une info, pas un conseil.\n\nLe détail joueur par joueur : {site}"),
+    ('ATP', 0, True, "🏆 En Grand Chelem, un favori ATP à 1,01–1,25 gagne {r} de ses matchs (sa cote annonçait {a}). Ailleurs sur le "
+                     "circuit : {r2}.\n\nEn 5 sets, le favori surprend moins. {n} matchs depuis 2010.\n\n{site}"),
+    ('WTA', 2, None, "🎾 WTA : une favorite à une cote de 1,50–1,80 gagne {r} de ses matchs. Sa cote annonçait {a}.\n\n"
+                     "{n} matchs depuis 2010. Une info, pas un conseil.\n\nLe bilan de chaque joueuse : {site}"),
+    ('ATP', 3, None, "⚖️ Une cote de 1,80–2,20 sur le circuit ATP, c'est presque pile ou face : {r} de victoires, pour {a} annoncé.\n\n"
+                     "Au milieu, les cotes sont justes. C'est aux extrêmes que ça bouge. {n} matchs.\n\n{site}"),
+    ('WTA', 1, True, "🏆 En Grand Chelem, une favorite WTA à 1,25–1,50 gagne {r} de ses matchs (sa cote annonçait {a}). Ailleurs sur "
+                     "le circuit : {r2}.\n\n{n} matchs depuis 2010. Une info, pas un conseil.\n\n{site}"),
+)
+
+
+def _fr1(x):
+    return f'{x:.1f}'.replace('.', ',') + ' %'
+
+
+def _milliers(n):
+    return f'{n:,}'.replace(',', ' ')
+
+
+def stats_circuit(brut, circuit, i, gc=None):
+    """(matchs, victoires, % réel, % annoncé) des joueurs dont la cote de fin tombe dans la tranche i, sur un circuit ;
+    gc : True = Grands Chelems seulement, False = hors Grands Chelems, None = tout. None sous 1 000 matchs."""
+    import bilan_cotes as BCM
+    n = v = 0
+    att = 0.0
+    for x in brut:
+        if x[1] != circuit or (gc is not None and BCM.est_gc(x[8] if len(x) > 8 else '') != gc):
+            continue
+        cw, cl = x[4], x[5]
+        pw = (1 / cw) / (1 / cw + 1 / cl)
+        for c, g, p in ((cw, 1, pw), (cl, 0, 1 - pw)):
+            if BCM.tranche(c) == i:
+                n += 1
+                v += g
+                att += p
+    return (n, v, 100 * v / n, 100 * att / n) if n >= 1000 else None
+
+
+def post_circuit(racine, jour):
+    """884 : le vendredi, un chiffre du circuit (un thème par semaine, à tour de rôle). None sinon."""
+    d = dt.date.fromisoformat(jour)
+    if d.weekday() != 4:
+        return None
+    import bilan_cotes as BCM
+    brut = BCM.lire_source(os.path.join(racine, 'historique', 'tennis_data.csv.gz'))
+    if not brut:
+        return None
+    circ, i, gc, modele = THEMES_CIRCUIT[d.isocalendar()[1] % len(THEMES_CIRCUIT)]
+    x = stats_circuit(brut, circ, i, gc)
+    if not x:
+        return None
+    r2 = ''
+    if gc:
+        y = stats_circuit(brut, circ, i, False)
+        if not y:
+            return None
+        r2 = _fr1(y[2])
+    t = modele.format(r=_fr1(x[2]), a=_fr1(x[3]), n=_milliers(x[0]), r2=r2, site=SITE)
+    return t if longueur_x(t) <= 280 else None
+
+
 def passage(racine, cf, maintenant=None, envoyer=envoyer_telegram, journal=print):
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
     local = maintenant.astimezone(PARIS)
@@ -246,6 +317,7 @@ def passage(racine, cf, maintenant=None, envoyer=envoyer_telegram, journal=print
         etat = {'jour': jour}
     jd = local.date()
     attendus = (['prono', 'bilan'] + (['challenger'] if jd.weekday() == 0 else []) + (['nerfs'] if jd.weekday() == 2 else [])   # 710
+                + (['circuit'] if jd.weekday() == 4 else [])   # 884
                 + (['fil'] if jd.weekday() == 6 and jd >= fils_x.DEBUT else []))   # 698
     if all(etat.get(k) for k in attendus):
         journal("post X tennis : déjà envoyé aujourd'hui")
@@ -262,7 +334,8 @@ def passage(racine, cf, maintenant=None, envoyer=envoyer_telegram, journal=print
     neufs = [(k, p) for k, p in (('prono', None if etat.get('prono') else post_pronostic(site, jour)),
                                  ('bilan', None if etat.get('bilan') else post_bilan(plus, site, hier)),
                                  ('challenger', None if etat.get('challenger') or 'challenger' not in attendus else post_challenger(plus, site, jour)),
-                                 ('nerfs', None if etat.get('nerfs') or 'nerfs' not in attendus else post_nerfs(racine, jour)))
+                                 ('nerfs', None if etat.get('nerfs') or 'nerfs' not in attendus else post_nerfs(racine, jour)),
+                                 ('circuit', None if etat.get('circuit') or 'circuit' not in attendus else post_circuit(racine, jour)))
              if p]
     if not neufs:
         if etat.get('fil') and cf is not None:
