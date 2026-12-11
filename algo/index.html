@@ -10058,6 +10058,10 @@ function bcJoueur(nom, b, m, k) {
   if (N) { ajoute((fr ? 'Favori, ' : 'Favourite, ') + nN, N.favori); ajoute((fr ? 'Outsider, ' : 'Underdog, ') + nN, N.outsider); }
   const S = sf && (b.surfaces || {})[sf], nS = sf && SURF[L][sf] || sf;
   if (S) { ajoute((fr ? 'Favori, ' : 'Favourite, ') + nS, S.favori); ajoute((fr ? 'Outsider, ' : 'Underdog, ') + nS, S.outsider); }
+  // 882 : un match de Grand Chelem → son bilan en Grand Chelem (tableau final ; 5 sets chez les hommes)
+  const G = b.grand_chelem, tn = String(m.tournoi || '');
+  if (G && /australian open|roland garros|french open|wimbledon|us open/i.test(tn) && !/qualif/i.test(tn + ' ' + (m.tour || ''))) {
+    ajoute(fr ? 'Favori, Grand Chelem' : 'Favourite, Grand Slam', G.favori); ajoute(fr ? 'Outsider, Grand Chelem' : 'Underdog, Grand Slam', G.outsider); }
   const T = (b.tranches || []).map(t_ => `<li><span class="lv-dim">${esc((fr ? C.charAt(0).toUpperCase() + C.slice(1) + ' ' : '') + t_[0])}</span><span>${bcCase(t_.slice(1))}</span></li>`).join('');
   // 878 : mouvement de son prix, ouverture contre résultat, marge moyenne des books, surcoté / sous-coté (sans nom de book)
   const pc_ = v => dec(v, 0) + (fr ? '\u00a0%' : '%'), sg = v => (v > 0 ? '+' : '') + dec(v, 1), X = [];
@@ -10074,6 +10078,7 @@ function bcJoueur(nom, b, m, k) {
   if (Dv) { const Y = [], dl = (l, x) => { const t_ = x && bcCase(x.c); if (t_) Y.push(`<li><span class="lv-dim">${esc(l)}</span><span>${t_}</span></li>`); };
     dl(fr ? 'Gagne 2-0' : 'Wins 2-0', Dv.v20); dl(fr ? 'Perd 0-2' : 'Loses 0-2', Dv.p02); dl(fr ? 'Match en 3 sets' : 'Goes to 3 sets', Dv.trois);
     dl(fr ? 'Plus de jeux que la ligne' : 'Over the games line', Dv.jeux); dl(fr ? 'Couvre son handicap de jeux' : 'Covers his games handicap', Dv.hand);
+    dl(fr ? '1er set : plus de jeux que la ligne' : 'First set: over the games line', Dv.set1);
     if (Y.length) X.push(`<li><b>${fr ? 'Sets et jeux' : 'Sets and games'}</b><span class="lv-dim">${Dv.n} ${fr ? 'matchs' : 'matches'}</span></li>`, ...Y); }
   return `<div class="am-itf-j">${tete}<ul>${L_.join('')}${X.join('')}</ul>${T ? `<details class="am-plus"><summary>${fr ? 'Tranche par tranche' : 'Range by range'}</summary><ul>${T}</ul></details>` : ''}</div>`;
 }

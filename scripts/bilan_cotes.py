@@ -37,6 +37,10 @@ RÈGLE ÉCRITE AVANT LE CODE
         simulateur/marche_matchs.json.gz, privé) contre la marge moyenne de tous les matchs du même niveau ;
       · surcoté / sous-coté : victoires réelles contre victoires annoncées (somme des % de clôture) et l'écart en
         erreurs types z ; affiché à partir de FIABLE (30) matchs, « dans le hasard » sous |z| = 2.
+  - 882 (Lucas : « 1-2-3-4 », avant l'Open d'Australie) : EN GRAND CHELEM — les matchs des quatre Grands Chelems
+    (tableau final, qualifications exclues ; 5 sets chez les hommes) : en favori, en outsider et tranche par tranche, à
+    côté du reste du circuit principal ; et dans le tableau de tout le circuit, « ATP Grand Chelem » et « WTA Grand
+    Chelem ».
 Les fichiers partent dans _site/bilan_cotes/ (→ coffre privé prive/site/bilan_cotes/, jamais GitHub Pages), un par
 première lettre de la clé du joueur ; le worker ne les sert qu'à l'accès Plus (/bilan_cotes/<lettre>.json).
 """
@@ -57,6 +61,12 @@ MIN_CASE = 10
 FIABLE = 30
 RECENT_MOIS = 24
 SURFACES = ('Hard', 'Clay', 'Grass')
+GC = re.compile(r'^(australianopen|frenchopen|rolandgarros|usopen|wimbledon)$')
+
+
+def est_gc(tournoi, tour=''):
+    """882 : un match du tableau final d'un Grand Chelem (« Q » = qualifications, exclues)."""
+    return bool(GC.match(_norm(tournoi or ''))) and tour != 'Q'
 
 
 def _norm(s):
@@ -107,7 +117,7 @@ def lire_source(chemin):
                 continue
             aw, al = _num(r.get('avgw')), _num(r.get('avgl'))           # 878 : cotes moyennes des books (marge)
             m = round(100 * (1 / aw + 1 / al - 1), 2) if aw and al and 0 <= 1 / aw + 1 / al - 1 <= 0.25 else None
-            out.append((d, r['circuit'], r.get('vainqueur'), r.get('perdant'), cw, cl, (r.get('surface') or '').strip(), m))
+            out.append((d, r['circuit'], r.get('vainqueur'), r.get('perdant'), cw, cl, (r.get('surface') or '').strip(), m, r.get('tournoi') or ''))
     return out
 
 
@@ -144,7 +154,10 @@ def lignes_source(lignes, noms, femmes):
         kw = lien.get((circ,) + cs_w) if cs_w else None
         kl = lien.get((circ,) + cs_l) if cs_l else None
         if kw or kl:
-            out.append((d, kw, kl, cw, cl, surf, 'A', {'m': m} if m is not None else {}))
+            ex = {'m': m} if m is not None else {}
+            if len(x) > 8 and est_gc(x[8]):                          # 882
+                ex['gc'] = True
+            out.append((d, kw, kl, cw, cl, surf, 'A', ex))
     return out
 
 
@@ -261,10 +274,11 @@ def lignes_lab(entrees, R, deja=(), marche=None):
             x['oh'], x['oa'] = o
         if isinstance(mk.get('m'), (int, float)):
             x['m'] = float(mk['m'])
+        gc = {'gc': True} if est_gc(m[2], m[3]) else {}           # 882
         if m[7]:
-            out.append((jour, kh, ka, c[0], c[1], surf, m[1], {'ow': x.get('oh'), 'ol': x.get('oa'), 'm': x.get('m')}))
+            out.append((jour, kh, ka, c[0], c[1], surf, m[1], dict({'ow': x.get('oh'), 'ol': x.get('oa'), 'm': x.get('m')}, **gc)))
         else:
-            out.append((jour, ka, kh, c[1], c[0], surf, m[1], {'ow': x.get('oa'), 'ol': x.get('oh'), 'm': x.get('m')}))
+            out.append((jour, ka, kh, c[1], c[0], surf, m[1], dict({'ow': x.get('oa'), 'ol': x.get('oh'), 'm': x.get('m')}, **gc)))
     return out
 
 
@@ -288,7 +302,7 @@ def calculer_cles(lignes, aujourdhui=None):
             ref[niv].append(ex['m'])
         for k, c, p, gagne, fav, o, p_o in ((kw, cw, pw, 1, cw < cl, ow, po), (kl, cl, 1 - pw, 0, cl < cw, ol, None if po is None else 1 - po)):
             if k:
-                par[k].append((d, c, p, gagne, surf, fav, niv, o, p_o, ex.get('m')))
+                par[k].append((d, c, p, gagne, surf, fav, niv, o, p_o, ex.get('m'), bool(ex.get('gc'))))
     refm = {n: sum(v) / len(v) for n, v in ref.items() if v}
     out = {}
     for k, M in par.items():
@@ -308,6 +322,14 @@ def calculer_cles(lignes, aujourdhui=None):
                     G[nom_g] = {'favori': fv, 'outsider': ou}
             if G:
                 b[cle_] = G
+        G_ = [x for x in M if x[10]]                          # 882 : en Grand Chelem, à côté du reste du circuit principal
+        gf, go = _case(duo([x for x in G_ if x[5]])), _case(duo([x for x in G_ if not x[5]]))
+        if gf or go:
+            H_ = [x for x in M if x[6] == 'A' and not x[10]]
+            b['grand_chelem'] = {'n': len(G_), 'favori': gf, 'outsider': go,
+                                 'tranches': [[NOMS_TRANCHES[i]] + t for i in range(len(NOMS_TRANCHES))
+                                              for t in [_case(duo([x for x in G_ if tranche(x[1]) == i]))] if t],
+                                 'hors': {'favori': _case(duo([x for x in H_ if x[5]])), 'outsider': _case(duo([x for x in H_ if not x[5]]))}}
         Rc = [x for x in M if x[0] >= limite]
         rf, ro = _case(duo([x for x in Rc if x[5]])), _case(duo([x for x in Rc if not x[5]]))
         if rf or ro:
@@ -392,15 +414,17 @@ def ecrire(bilans, dossier):
 
 def circuit_ml(rows):
     """881 (Lucas, « 1-2 ») : tout le circuit, accès Plus — rows : [(groupe ATP|WTA|Challenger, cote vainqueur, cote
-    perdant)] ; les deux joueurs de chaque match comptent. → {groupe: [[tranche, matchs, victoires, % réel, % annoncé]]}
-    (une tranche sous MIN_CASE n'est pas montrée)."""
+    perdant[, Grand Chelem])] ; les deux joueurs de chaque match comptent. → {groupe: [[tranche, matchs, victoires, % réel,
+    % annoncé]]} (une tranche sous MIN_CASE n'est pas montrée). 882 : aussi « ATP Grand Chelem », « WTA Grand Chelem »."""
     G = collections.defaultdict(lambda: collections.defaultdict(list))
-    for g, cw, cl in rows:
+    for r in rows:
+        g, cw, cl = r[:3]
         pw = (1 / cw) / (1 / cw + 1 / cl)
-        G[g][tranche(cw)].append((1, pw))
-        G[g][tranche(cl)].append((0, 1 - pw))
+        for g_ in (g, g + ' Grand Chelem') if len(r) > 3 and r[3] else (g,):
+            G[g_][tranche(cw)].append((1, pw))
+            G[g_][tranche(cl)].append((0, 1 - pw))
     out = {}
-    for g in ('ATP', 'WTA', 'Challenger'):
+    for g in ('ATP', 'WTA', 'Challenger', 'ATP Grand Chelem', 'WTA Grand Chelem'):
         T = [[NOMS_TRANCHES[i]] + c for i in range(len(NOMS_TRANCHES)) for c in [_case(G[g][i])] if c]
         if T:
             out[g] = T
@@ -417,6 +441,7 @@ def depuis_racine(racine, noms, femmes, aujourdhui=None, R=None):
         deja = {(x[0], frozenset((x[1], x[2]))) for x in A if x[1] and x[2]}
         B = lignes_lab(lire_clotures_uid(racine), R, deja, lire_marche(racine))
     depuis_racine.sources = {'tennis_data': len(A), 'lab': len(B)}
-    depuis_racine.circuit = circuit_ml([(x[1], x[4], x[5]) for x in brut] +
-                                       [('Challenger' if x[6] == 'C' else ('WTA' if x[1] in femmes or x[2] in femmes else 'ATP'), x[3], x[4]) for x in B])
+    depuis_racine.circuit = circuit_ml([(x[1], x[4], x[5], est_gc(x[8])) for x in brut] +
+                                       [('Challenger' if x[6] == 'C' else ('WTA' if x[1] in femmes or x[2] in femmes else 'ATP'), x[3], x[4],
+                                         bool(x[7].get('gc'))) for x in B])
     return calculer_cles(A + B, aujourdhui)

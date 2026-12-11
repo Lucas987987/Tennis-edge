@@ -1856,7 +1856,7 @@ def page_joueur(nom, S, L):
     x = _perf(S, nom)
     if x and len(kp) < 3:
         kp.append((pc(x['annonce_moyen'], L), F['moyen']))
-    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{bloc_identite(PSA.cle(nom), S, L, avec_rang=not cl.get('rang'))}{_kpis(kp)}{bloc_suivre(nom, L)}</div>{bloc_cotes(PSA.cle(nom), L)}{lien_yt(14, L)}
+    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{bloc_identite(PSA.cle(nom), S, L, avec_rang=not cl.get('rang'))}{_kpis(kp)}{bloc_suivre(nom, L)}</div>{bloc_cotes(PSA.cle(nom), L)}{bloc_profil_matchs(PSA.cle(nom), L)}{lien_yt(14, L)}
 <p class="sub">{e(' · '.join(circuits))} · {e(t['analyses'].format(n=len(ms), s=pl if L == 'fr' else ('es' if len(ms) > 1 else '')))}</p>
 <div class="panel">{_prochain_fj(nom, S, L)}<p class="fj-t">{e(F['forme'])} <span>· {e(F['forme_s'])}</span></p>
 <div class="fj-forme">{pastilles or '—'}</div>
@@ -3400,7 +3400,7 @@ def page_joueur_tous(k, S, L):
     ti = sum(1 for x in JT.titres_finales(H) if x[3])
     kp.append((str(ti), X['titres'] if ti != 1 else X['titre1']) if ti else (str(len(H)), X['connus']))
     kick = '🎾 ' + ' · '.join(_niv_noms(fem)[n] for n in nivs)
-    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{bloc_identite(k, S, L)}{_kpis(kp)}</div>{bloc_cotes(k, L)}'
+    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{bloc_identite(k, S, L)}{_kpis(kp)}</div>{bloc_cotes(k, L)}{bloc_profil_matchs(k, L)}'
              f'<p class="sub">{e(X["algo_aucun"])}</p>{bloc_historique(k, S, L)}{_faces_joueur(nom, S, L)}'
              f'<div class="panel"><p>{e(X["cta_txt"])}</p><a class="cta" href="{"/" if L == "fr" else "/?lang=en"}">{e(X["cta"])} →</a>'
              f'<p style="margin:10px 0 0"><a href="{pre(L)}/resultats-tennis">{e(X["res"])}</a></p></div>')
@@ -3508,6 +3508,44 @@ def bloc_cotes(k, L):
             f'<p>{e(t["p"].format(an=b["depuis"], n=b["n"] or (b.get("derives") or {}).get("n", 0)))}</p><p><a class="fj-cta" href="{"/#plus" if L == "fr" else "/?lang=en#plus"}">{t["cta"]} →</a></p></section>')
 
 
+# 882 (Lucas : « 1-2-3-4 ») : le profil de ses matchs (scripts/profil_matchs.py), PUBLIC — des résultats seulement.
+PM_T = {'fr': {'h': '🧩 Le profil de ses matchs',
+               'sub': 'Ses {n} matchs des 24 derniers mois, abandons écartés. Résultats seulement : rien ne change dans le % de l\'algo.',
+               'p1': 'Quand {il} gagne le 1er set, {il} gagne le match {p} du temps ({v} sur {n}).',
+               'r1': 'Après avoir perdu le 1er set, {il} renverse le match {p} du temps ({v} sur {n}).',
+               'tb': 'Tie-breaks : {v} gagnés sur {n} ({p}).',
+               'dec': 'Matchs allés au set décisif : {v} gagnés sur {n} ({p}).',
+               'lend': 'Le lendemain d\'un match allé au set décisif : {v} victoires sur {n} ({p}), contre {q} sur l\'ensemble de ses matchs.'},
+        'en': {'h': '🧩 How {his} matches go',
+               'sub': '{N} matches over the last 24 months, retirements excluded. Results only: nothing changes the algo’s %.',
+               'p1': 'When {il} wins the first set, {il} wins the match {p} of the time ({v} of {n}).',
+               'r1': 'After losing the first set, {il} turns the match around {p} of the time ({v} of {n}).',
+               'tb': 'Tie-breaks: {v} won out of {n} ({p}).',
+               'dec': 'Matches that went to a deciding set: {v} won out of {n} ({p}).',
+               'lend': 'The day after a deciding-set match: {v} wins out of {n} ({p}), vs {q} over all {his} matches.'}}
+
+
+def bloc_profil_matchs(k, L):
+    """882 : 1er set gagné ou perdu, tie-breaks, set décisif, lendemain d'un long match (24 derniers mois)."""
+    R = TOUS[0]
+    if R is None or k not in R.hist:
+        return ''
+    import profil_matchs as PM
+    x = PM.profil(R.hist[k])
+    if not x:
+        return ''
+    fem = k in R.femmes
+    il = ('elle' if fem else 'il') if L == 'fr' else ('she' if fem else 'he')
+    his = 'her' if fem else 'his'
+    X = PM_T[L]
+    pr = lambda c: pc(c[1] / c[0], L)  # noqa: E731
+    li = ''.join(f'<li>{e(X[c].format(il=il, his=his, v=x[c][1], n=x[c][0], p=pr(x[c]), q=pr(x["tout"])))}</li>'
+                 for c in ('p1', 'r1', 'tb', 'dec', 'lend') if c in x)
+    tete = X['h'].format(his=his)
+    sub = X['sub'].format(n=x['n'], N=('Her ' if fem else 'His ') + str(x['n']) if L == 'en' else x['n'])
+    return f'<section class="fj-s fj-pm"><h2>{e(tete)}</h2><p class="sub">{e(sub)}</p><ul class="l">{li}</ul></section>'
+
+
 # les mots coupés : la page n'en contient aucun en clair (tests des mots interdits des pages Google)
 BC_JS = (
     "(function(){var z=document.querySelector('.fj-bc[data-bc]');if(!z||!window.fetch)return;var fr=document.documentElement.lang!=='en';"
@@ -3526,7 +3564,11 @@ BC_JS = (
     "if(b.recent)h+=li(fr?'Favori, 24 derniers mois':'Favourite, last 24 months',b.recent.favori)+li(fr?'Outsider, 24 derniers mois':'Underdog, last 24 months',b.recent.outsider);"
     "var N={A:fr?'circuit principal':'main tour',C:'Challenger'};"
     "Object.keys(b.niveaux||{}).forEach(function(v){var x=b.niveaux[v];h+=li((fr?'Favori, ':'Favourite, ')+N[v],x.favori)+li((fr?'Outsider, ':'Underdog, ')+N[v],x.outsider);});"
+    # 882 : en Grand Chelem, à côté du reste du circuit principal
+    "var GC=b.grand_chelem;if(GC)h+=li(fr?'Favori, Grand Chelem':'Favourite, Grand Slam',GC.favori)+li(fr?'Outsider, Grand Chelem':'Underdog, Grand Slam',GC.outsider)"
+    "+li(fr?'Favori, reste du circuit principal':'Favourite, rest of the main tour',GC.hors.favori)+li(fr?'Outsider, reste du circuit principal':'Underdog, rest of the main tour',GC.hors.outsider);"
     "h+='</table>';"
+    "if(GC&&GC.tranches.length)h+='<h3>'+(fr?'En Grand Chelem, tranche par tranche':'At the Grand Slams, range by range')+'</h3><table class=\"cp\">'+th+GC.tranches.map(function(t){return li((fr?C.charAt(0).toUpperCase()+C.slice(1)+' ':'')+t[0],t.slice(1));}).join('')+'</table>';"
     # 878 : mouvement de son prix, ouverture contre résultat, marge moyenne des books, surcoté / sous-coté
     "function p1(x){return (x>0?'+':'')+n(x,1);}var P=[];"
     "if(b.ouverture){var o=b.ouverture;P.push(fr?'📊 <b>Ouverture contre résultat</b> ('+o[0]+' matchs) : la '+C+' d’ouverture annonçait '+pc(o[3])+', celle de clôture '+pc(o[4])+' ; il a gagné '+pc(o[2])+'.':'📊 <b>Opening vs result</b> ('+o[0]+' matches): the opening '+C+' implied '+pc(o[3])+', the closing one '+pc(o[4])+'; he won '+pc(o[2])+'.');}"
@@ -3542,14 +3584,15 @@ BC_JS = (
     "function lj(x){return x&&x.ligne!=null?' <small>('+(fr?'ligne moyenne ':'average line ')+(x.ligne>0&&x.joues==null?'+':'')+n(x.ligne,1)+(x.joues!=null?(fr?' ; joués en moyenne ':'; played on average ')+n(x.joues,1):'')+')</small>':'';}"
     "function cinq(D,soi){return (D.v20?li(soi?(fr?'Gagne 2-0':'Wins 2-0'):(fr?'Un joueur gagne 2-0':'A player wins 2-0'),D.v20.c):'')+(D.p02?li(fr?'Perd 0-2':'Loses 0-2',D.p02.c):'')"
     "+(D.trois?li(fr?'Match en 3 sets':'Goes to 3 sets',D.trois.c):'')+(D.jeux?li((fr?'Plus de jeux que la ligne':'Over the games line')+lj(D.jeux),D.jeux.c):'')"
-    "+(D.hand?li((soi?(fr?'Couvre son handicap de jeux':'Covers his games handicap'):(fr?'Le favori couvre son handicap de jeux':'The favourite covers the games handicap'))+lj(D.hand),D.hand.c):'');}"
+    "+(D.hand?li((soi?(fr?'Couvre son handicap de jeux':'Covers his games handicap'):(fr?'Le favori couvre son handicap de jeux':'The favourite covers the games handicap'))+lj(D.hand),D.hand.c):'')"
+    "+(D.set1?li((fr?'1er set : plus de jeux que la ligne':'First set: over the games line')+lj(D.set1),D.set1.c):'');}"
     "function trs(x,l){return x&&x.tranches?x.tranches.map(function(t){return li(l+t[0],t.slice(1));}).join(''):'';}"
     "var D=b.derives;if(D){h+='<h3>'+(fr?'Les sets et les jeux':'Sets and games')+'</h3><p><small>'+(fr?'Ses matchs relevés depuis le '+D.depuis.split('-').reverse().join('/')+' ('+D.n+' matchs) : ce qu’annonçaient les '+C+'s des sets et des jeux, marge retirée, et ce qui est arrivé. Une information, pas un conseil.':'His tracked matches since '+D.depuis+' ('+D.n+' matches): what the set and game '+C+' implied, margin removed, and what happened. Information, not advice.')+'</small></p>'"
     "+'<table class=\"cp\">'+th2+cinq(D,1)+'</table>';var t3=trs(D.v20,fr?'Gagner 2-0, '+C+' ':'Win 2-0, '+C+' ')+trs(D.p02,fr?'Perdre 0-2, '+C+' ':'Lose 0-2, '+C+' ')+trs(D.trois,fr?'3 sets, '+C+' ':'3 sets, '+C+' ');"
     "if(t3)h+='<table class=\"cp\">'+th2+t3+'</table>';}"
     "z.innerHTML=h;"
-    "fetch('/bc/circuit.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(c){var g='',G=['ATP','WTA','Challenger'];"
-    "G.forEach(function(k){var a=(c.vainqueurs||{})[k],x=(c.derives||{})[k];if(!a&&!x)return;g+='<h4>'+k+'</h4>';"
+    "fetch('/bc/circuit.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(c){var g='',G=['ATP','WTA','Challenger','ATP Grand Chelem','WTA Grand Chelem'];"
+    "G.forEach(function(k){var a=(c.vainqueurs||{})[k],x=(c.derives||{})[k];if(!a&&!x)return;g+='<h4>'+(fr?k:k.replace('Grand Chelem','Grand Slams'))+'</h4>';"
     "if(a)g+='<table class=\"cp\">'+th+a.map(function(t){return li((fr?C.charAt(0).toUpperCase()+C.slice(1)+' ':'')+t[0],t.slice(1));}).join('')+'</table>';"
     "if(x)g+='<table class=\"cp\">'+th2+cinq(x,0)+trs(x.v20,fr?'Gagner 2-0, '+C+' ':'Win 2-0, '+C+' ')+trs(x.trois,fr?'3 sets, '+C+' ':'3 sets, '+C+' ')+'</table>';});"
     "if(g){var d=document.createElement('details');d.innerHTML='<summary><b>'+(fr?'Tout le circuit, pour comparer':'The whole tour, for comparison')+'</b></summary><p><small>'+(fr?'Les mêmes chiffres sur tous les matchs relevés (les deux joueurs de chaque match).':'The same figures over every tracked match (both players of each match).')+'</small></p>'+g;z.appendChild(d);}"
