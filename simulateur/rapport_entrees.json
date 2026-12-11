@@ -1,11 +1,22 @@
 {
- "genere_le": "2026-12-11T17:35:56Z",
- "pronostics_du": "2026-12-11T17:30:03Z",
+ "genere_le": "2026-12-11T18:02:45Z",
+ "pronostics_du": "2026-12-11T17:54:17Z",
  "statut": "ok",
  "matchs_pronostiques": 8,
- "rejets_par_raison": {},
- "rejets": [],
- "surfaces_inconnues": [],
+ "rejets_par_raison": {
+  "surface_inconnue": 1
+ },
+ "rejets": [
+  {
+   "home": "Valerio Aboian",
+   "away": "Mateus Alves",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  }
+ ],
+ "surfaces_inconnues": [
+  "ATP Challenger La Paz"
+ ],
  "fusions": {
   "n": 81,
   "deux_classements": [],
@@ -248,7 +259,9 @@
   {
    "jour": "2026-12-11",
    "matchs": 8,
-   "rejets": {},
+   "rejets": {
+    "surface_inconnue": 1
+   },
    "sans_historique": 0,
    "deux_classements": 0,
    "sans_programme": 7
