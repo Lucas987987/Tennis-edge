@@ -128,7 +128,7 @@ def test_bloc_public():
 def test_js_plus():
     js = P.BC_JS
     assert 'var GC=b.grand_chelem;' in js and 'En Grand Chelem, tranche par tranche' in js and "'ATP Grand Chelem','WTA Grand Chelem'" in js
-    assert "D.set1?li((fr?'1er set : plus de jeux que la ligne'" in js
+    assert "D.set1?li(fr?'1er set : plus de jeux que la ligne'" in js
     I = (R / 'algo' / 'index.html').read_text(encoding='utf-8')
     i = I.index('// 882 : un match de Grand Chelem'); j = I.index('function remplirBC()', i)
     assert 'b.grand_chelem' in I[i:j] and 'Dv.set1' in I[i:j]
