@@ -3615,7 +3615,11 @@ def bloc_cotes(k, L):
         return ''
     import bilan_cotes as BCM
     t = BC_T[L]
-    return (f'<section class="fj-s fj-bc" data-bc="{e(k)}" data-l="{BCM.lettre(k)}"><h2>{t["h"]}</h2>'
+    # 890 (Lucas : « pourquoi j'ai de la WTA et du Challenger sur la fiche d'Alcaraz ? ») : data-t dit son circuit (W pour
+    # une joueuse, A sinon) ; l'onglet Circuit ne montre que le sien et son Grand Chelem, plus le Challenger s'il y a joué
+    # au moins MIN_CH_CIRCUIT matchs.
+    tour = 'W' if TOUS[0] is not None and k in TOUS[0].femmes else 'A'
+    return (f'<section class="fj-s fj-bc" data-bc="{e(k)}" data-l="{BCM.lettre(k)}" data-t="{tour}"><h2>{t["h"]}</h2>'
             f'<p>{e(t["p"].format(an=b["depuis"], n=b["n"] or (b.get("derives") or {}).get("n", 0)))}</p><p><a class="fj-cta" href="{"/#plus" if L == "fr" else "/?lang=en#plus"}">{t["cta"]} →</a></p></section>')
 
 
@@ -3793,6 +3797,7 @@ html:not([data-theme="light"]) .bcx{--bhb:rgba(46,230,255,.14);--bo:#FFB27A;--bo
 .bcx-s .bcx-l{flex:0 0 34%}.bcx-s .bcx-b{flex:1}.bcx-s b{flex:none;width:44px;text-align:right}
 .bcx-sec>.bcx-r:last-child,.bcx-sec>.bcx-s:last-child{border-bottom:0}
 .bcx-i{margin:10px 0;font-size:.88rem;line-height:1.45}"""
+MIN_CH_CIRCUIT = 10       # 890 : le Challenger dans l'onglet Circuit d'un joueur qui y a joué au moins 10 matchs
 BC_JS = r"""(function(){var z=document.querySelector('.fj-bc[data-bc]');if(!z||!window.fetch)return;
 var fr=document.documentElement.lang!=='en',C=fr?'co'+'te':'od'+'ds',CM=C.charAt(0).toUpperCase()+C.slice(1);
 var F=fr?'Favori':'Favourite',O=fr?'Outsider':'Underdog',PEU=fr?'peu de matchs':'few matches';
@@ -3857,13 +3862,15 @@ var h='<h2>'+z.querySelector('h2').textContent+'</h2><p class="bcx-p">'+(b.n?(fr
 z.classList.add('bcx');z.innerHTML=h;
 function circuit(){var q=z.querySelector('[data-bcx-c]');if(!q||q.getAttribute('data-ok'))return;q.setAttribute('data-ok','1');
  fetch('/bc/circuit.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(c){var g='';
- ['ATP','WTA','Challenger','ATP Grand Chelem','WTA Grand Chelem'].forEach(function(k){var a=(c.vainqueurs||{})[k],x=(c.derives||{})[k];if(!a&&!x)return;
+ var tr=z.getAttribute('data-t'),K=tr==='W'?['WTA','WTA Grand Chelem']:tr==='A'?['ATP','ATP Grand Chelem']:['ATP','WTA','Challenger','ATP Grand Chelem','WTA Grand Chelem'];
+ if(tr&&(b.n_challenger||0)>=MIN_CH)K.push('Challenger');
+ K.forEach(function(k){var a=(c.vainqueurs||{})[k],x=(c.derives||{})[k];if(!a&&!x)return;
   g+=sec(fr?k:k.replace('Grand Chelem','Grand Slams'),(a?a.map(function(t){return lc(CM+' '+t[0],t.slice(1));}).join(''):'')+cinq(x,0)+trs(x&&x.v20,fr?'Gagner 2-0 à ':'Win 2-0 at ')+trs(x&&x.trois,fr?'3 sets à ':'3 sets at '));});
- q.outerHTML='<p class="bcx-p">'+(fr?'Tout le circuit, pour comparer : les mêmes chiffres sur tous les matchs relevés (les deux joueurs de chaque match).':'The whole tour, for comparison: the same figures over every tracked match (both players of each match).')+'</p>'+g;}).catch(function(){q.textContent=fr?'Indisponible pour le moment.':'Unavailable right now.';});}
+ q.outerHTML='<p class="bcx-p">'+(tr?(fr?'Son circuit, pour comparer : les mêmes chiffres sur tous les matchs relevés (les deux joueurs de chaque match).':'Their tour, for comparison: the same figures over every tracked match (both players of each match).'):(fr?'Tout le circuit, pour comparer : les mêmes chiffres sur tous les matchs relevés (les deux joueurs de chaque match).':'The whole tour, for comparison: the same figures over every tracked match (both players of each match).'))+'</p>'+g;}).catch(function(){q.textContent=fr?'Indisponible pour le moment.':'Unavailable right now.';});}
 z.querySelectorAll('.bcx-tabs button').forEach(function(bt){bt.addEventListener('click',function(){var o=bt.getAttribute('data-o');
  z.querySelectorAll('.bcx-tabs button').forEach(function(x){x.setAttribute('aria-selected',x===bt?'true':'false');});
  z.querySelectorAll('[data-p]').forEach(function(x){x.hidden=x.getAttribute('data-p')!==o;});if(o==='c')circuit();});});
-}).catch(function(){});})();""".replace('BCX_CSS', json.dumps(BCX_CSS))
+}).catch(function(){});})();""".replace('MIN_CH', str(MIN_CH_CIRCUIT)).replace('BCX_CSS', json.dumps(BCX_CSS))
 
 
 def bloc_identite(k, S, L, avec_rang=True):
