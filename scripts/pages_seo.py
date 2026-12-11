@@ -3399,11 +3399,11 @@ def _identite(k, S):
 BC = {}
 BC_T = {'fr': {'h': '📈 Favori ou outsider : son vrai bilan',
                'p': 'Quand il part favori (ou outsider) à tel niveau, combien de fois gagne-t-il vraiment ? Le détail tranche par tranche, '
-                    'depuis {an} ({n} matchs du circuit principal), avec l\'accès Plus.',
+                    'depuis {an} ({n} matchs), avec l\'accès Plus.',
                'cta': 'Débloquer avec Plus'},
         'en': {'h': '📈 Favourite or underdog: the real record',
                'p': 'When he starts as the favourite (or underdog) at a given level, how often does he really win? The detail range by range, '
-                    'since {an} ({n} main-tour matches), with Plus access.',
+                    'since {an} ({n} matches), with Plus access.',
                'cta': 'Unlock with Plus'}}
 
 
@@ -3428,12 +3428,16 @@ BC_JS = (
     "fetch('/bc/'+z.getAttribute('data-l')+'.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){"
     "var b=d&&d[z.getAttribute('data-bc')];if(!b)return;"
     "var th='<tr><th style=\"text-align:left\"></th><th>'+(fr?'Matchs':'Matches')+'</th><th>'+(fr?'Gagnés':'Won')+'</th><th>'+(fr?'Réel':'Actual')+'</th><th>'+(fr?'Annoncé par la '+C:'Implied by the '+C)+'</th></tr>';"
-    "var h='<h2>'+z.querySelector('h2').textContent+'</h2><p><small>'+(fr?'Sa '+C+' de clôture, match par match, depuis '+b.depuis+' (circuit principal, '+b.n+' matchs). « Annoncé » : le % que donnait la '+C+', marge retirée. Une information, pas un conseil.':'His closing '+C+', match by match, since '+b.depuis+' (main tour, '+b.n+' matches). \"Implied\": the % the '+C+' gave, margin removed. Information, not advice.')+'</small></p>';"
+    "var h='<h2>'+z.querySelector('h2').textContent+'</h2><p><small>'+(fr?'Sa '+C+' de clôture, match par match, depuis '+b.depuis+' ('+b.n+' matchs'+(b.n_challenger?', dont '+b.n_challenger+' en Challenger':'')+'). « Annoncé » : le % que donnait la '+C+', marge retirée. Une information, pas un conseil.':'His closing '+C+', match by match, since '+b.depuis+' ('+b.n+' matches'+(b.n_challenger?', '+b.n_challenger+' at Challenger level':'')+'). \"Implied\": the % the '+C+' gave, margin removed. Information, not advice.')+'</small></p>';"
     "h+='<table class=\"cp\">'+th+b.tranches.map(function(t){return li((fr?C.charAt(0).toUpperCase()+C.slice(1)+' ':'')+t[0],t.slice(1));}).join('')+'</table>';"
     "h+='<table class=\"cp\">'+th+li(fr?'En favori':'As favourite',b.favori)+li(fr?'En outsider':'As underdog',b.outsider);"
     "var S={Hard:fr?'dur':'hard',Clay:fr?'terre':'clay',Grass:fr?'gazon':'grass'};"
     "Object.keys(b.surfaces||{}).forEach(function(s){var x=b.surfaces[s];h+=li((fr?'Favori, ':'Favourite, ')+S[s],x.favori)+li((fr?'Outsider, ':'Underdog, ')+S[s],x.outsider);});"
     "if(b.recent)h+=li(fr?'Favori, 24 derniers mois':'Favourite, last 24 months',b.recent.favori)+li(fr?'Outsider, 24 derniers mois':'Underdog, last 24 months',b.recent.outsider);"
+    "var N={A:fr?'circuit principal':'main tour',C:'Challenger'};"
+    "Object.keys(b.niveaux||{}).forEach(function(v){var x=b.niveaux[v];h+=li((fr?'Favori, ':'Favourite, ')+N[v],x.favori)+li((fr?'Outsider, ':'Underdog, ')+N[v],x.outsider);});"
+    "h+='</table>';var Y=Object.keys(b.saisons||{}).sort().reverse();"
+    "if(Y.length)h+='<h3>'+(fr?'Saison par saison':'Season by season')+'</h3><table class=\"cp\">'+th+Y.map(function(y){var x=b.saisons[y];return li((fr?'Favori ':'Favourite ')+y,x.favori)+li((fr?'Outsider ':'Underdog ')+y,x.outsider);}).join('');"
     "z.innerHTML=h+'</table>';}).catch(function(){});})();")
 
 def bloc_identite(k, S, L, avec_rang=True):
@@ -4307,8 +4311,8 @@ def main(argv):
         print(f'Tous les résultats : {len(TOUS[0].hist)} joueurs, depuis {TOUS[0].debut}')
         try:                                                 # 875 : le bilan face aux cotes (accès Plus)
             import bilan_cotes as BCM
-            BC.update(BCM.depuis_racine(racine, TOUS[0].noms, TOUS[0].femmes))
-            print(f'Bilan face aux cotes : {len(BC)} joueurs')
+            BC.update(BCM.depuis_racine(racine, TOUS[0].noms, TOUS[0].femmes, R=TOUS[0]))   # 875 B : + nos clôtures
+            print(f'Bilan face aux cotes : {len(BC)} joueurs · lignes {getattr(BCM.depuis_racine, "sources", {})}')
         except Exception as x:  # noqa: BLE001 — jamais bloquant
             print(f'::warning::bilan face aux cotes non calculé : {type(x).__name__}')
     except Exception as x:  # noqa: BLE001 — jamais bloquant
