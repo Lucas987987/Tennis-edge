@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-12-11T22:12:48+00:00",
+ "genere_le": "2026-12-11T22:35:45+00:00",
  "objectif": "deviner le vainqueur et le score (pas battre Pinnacle)",
  "elo": "FiveThirtyEight (Kovalchik 2016) : K = 250/(n+5)^0,4, ×1,1 en Grand Chelem ; général + surface à parts égales ; aucun réglage",
  "variantes": {
@@ -312,7 +312,7 @@
     "ajoutes": 0,
     "non_reconnus": 300,
     "doublons_ecartes": 1550,
-    "feuilles_ajoutees": 8990,
+    "feuilles_ajoutees": 8992,
     "feuilles_doublons": 3211,
     "noms_relie": 3389,
     "noms_ambigu": 299,
@@ -377,7 +377,7 @@
     "ajoutes": 0,
     "non_reconnus": 300,
     "doublons_ecartes": 1550,
-    "feuilles_ajoutees": 51785,
+    "feuilles_ajoutees": 51787,
     "feuilles_doublons": 3211,
     "noms_relie": 3389,
     "noms_ambigu": 299,
@@ -417,7 +417,7 @@
    "ajoutes": 0,
    "non_reconnus": 300,
    "doublons_ecartes": 1550,
-   "feuilles_ajoutees": 8990,
+   "feuilles_ajoutees": 8992,
    "feuilles_doublons": 3211,
    "noms_relie": 3389,
    "noms_ambigu": 299,
@@ -497,7 +497,7 @@
   "ajoutes": 0,
   "non_reconnus": 300,
   "doublons_ecartes": 1550,
-  "feuilles_ajoutees": 51785,
+  "feuilles_ajoutees": 51787,
   "feuilles_doublons": 3211,
   "noms_relie": 3389,
   "noms_ambigu": 299,
@@ -673,14 +673,14 @@
     "brier": 0.2147
    },
    "stats_plus_marche": {
-    "n": 3210,
+    "n": 3212,
     "reussite_pct": 66.7,
     "ic95_pct": [
-     65.0,
+     65.1,
      68.3
     ],
-    "log_loss": 0.5968,
-    "brier": 0.2066
+    "log_loss": 0.5966,
+    "brier": 0.2065
    }
   },
   "joueurs connus (≥ 10 matchs)": {
@@ -695,14 +695,14 @@
     "brier": 0.2148
    },
    "stats_plus_marche": {
-    "n": 3177,
-    "reussite_pct": 66.4,
+    "n": 3179,
+    "reussite_pct": 66.5,
     "ic95_pct": [
      64.8,
      68.1
     ],
-    "log_loss": 0.5997,
-    "brier": 0.2077
+    "log_loss": 0.5995,
+    "brier": 0.2076
    }
   },
   "ATP": {
@@ -717,14 +717,14 @@
     "brier": 0.222
    },
    "stats_plus_marche": {
-    "n": 1097,
-    "reussite_pct": 64.7,
+    "n": 1098,
+    "reussite_pct": 64.8,
     "ic95_pct": [
      61.9,
-     67.5
+     67.6
     ],
-    "log_loss": 0.6192,
-    "brier": 0.2154
+    "log_loss": 0.6188,
+    "brier": 0.2153
    }
   },
   "CH": {
@@ -739,14 +739,14 @@
     "brier": 0.2116
    },
    "stats_plus_marche": {
-    "n": 1223,
-    "reussite_pct": 68.0,
+    "n": 1224,
+    "reussite_pct": 68.1,
     "ic95_pct": [
      65.4,
-     70.6
+     70.7
     ],
-    "log_loss": 0.5838,
-    "brier": 0.2012
+    "log_loss": 0.5836,
+    "brier": 0.2011
    }
   },
   "WTA": {
@@ -820,7 +820,7 @@
    },
    {
     "tranche": "60–70 %",
-    "n": 976,
+    "n": 977,
     "prevu": 64.6,
     "reel": 62.9
    },
@@ -832,7 +832,7 @@
    },
    {
     "tranche": "80–90 %",
-    "n": 393,
+    "n": 394,
     "prevu": 84.1,
     "reel": 82.7
    },
@@ -1058,21 +1058,21 @@
   },
   "scores_en_sets": {
    "stats_seules": {
-    "n": 2887,
-    "log_score": 1.2644,
+    "n": 2889,
+    "log_score": 1.2642,
     "score_le_plus_probable_juste_pct": 44.2,
     "trois_sets_prevu_pct": 37.8,
     "trois_sets_reel_pct": 36.1
    },
    "stats_plus_marche": {
-    "n": 2887,
-    "log_score": 1.2405,
+    "n": 2889,
+    "log_score": 1.2404,
     "score_le_plus_probable_juste_pct": 45.1,
-    "trois_sets_prevu_pct": 36.8,
+    "trois_sets_prevu_pct": 36.7,
     "trois_sets_reel_pct": 36.1
    }
   },
   "periode": "2026-06-07 → 2026-12-11"
  },
- "duree_s": 203
+ "duree_s": 143
 }
