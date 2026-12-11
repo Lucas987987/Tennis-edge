@@ -5725,6 +5725,7 @@ function rendMdj(){
         <div id="video-zone" hidden style="margin-top:8px"><p class="ligne" style="gap:8px;justify-content:flex-start;flex-wrap:wrap;align-items:center"><input id="video-cle" type="password" autocomplete="off" placeholder="Clé privée" aria-label="Clé privée" style="flex:1;min-width:160px;background:rgba(var(--wv),.04);color:inherit;border:1px solid var(--line2);border-radius:999px;padding:9px 14px;font:inherit"><button type="button" class="btn" id="video-ok">Lancer</button></p></div>
         <p id="video-msg" class="aide" aria-live="polite"></p>
       </div>
+      <div class="panel cles-app" data-cles="${esc(m.uid)}" data-cles-u="${esc(pageMatch(m) || '')}" hidden></div>
       <div class="panel live-match" data-live-match="${esc(m.uid)}" hidden></div>
       <div class="panel live-stats" data-live-stats="${esc(m.uid)}" hidden></div>
       <div class="panel" id="post-zone" hidden>
@@ -5967,7 +5968,7 @@ function matchsFiltres(){
 // en cours et que l'onglet est visible. Le % affiché reste celui d'avant match.
 // 13/11/2026 (paquet 256) : toutes les 3 s ; le worker sert sa copie de 3 s au plus (plus longue si le quota du jour
 // se resserre), donc 100 visiteurs = toujours une seule requête TennisApi.
-const LIVE = { par_uid: {}, vus: {}, minuterie: null, moteurs: {}, stats: {}, attente: {}, formes: {}, reeval: {}, essai: {}, points: {}, cal: {}, ouverts: {}, tousPoints: false, filSt: {}, filTout: false };
+const LIVE = { par_uid: {}, vus: {}, minuterie: null, moteurs: {}, stats: {}, attente: {}, formes: {}, reeval: {}, essai: {}, points: {}, pointsFinal: {}, cal: {}, ouverts: {}, tousPoints: false, filSt: {}, filTout: false };
 function motsNom(n){ return new Set(String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
   .replace(/[^a-z\s-]/g,' ').split(/[\s-]+/).filter(w=>w.length>=2)); }
 // 30/11/2026 (paquet 575) : un mot du NOM de famille, pas seulement un prénom commun (« Juan », « Nicolas » reliaient
@@ -9392,13 +9393,18 @@ function rendStatsLive(){
 }
 // 06/11/2026 (paquet 210) — LE MATCH EN DIRECT (fiche) : grand tableau d'affichage, courbe du % jeu après jeu tirée du
 // point par point (/live/points), moments clés (breaks, sets) et jeu par jeu.
+// 867 (Lucas : « garder la courbe après le match ») : un match TERMINÉ (liste des terminés, 36 h) garde sa courbe du %,
+// ses moments clés et ses points : le point par point définitif est demandé une fois (le worker le garde), puis toutes
+// les 2 min tant qu'il n'est pas marqué définitif. En direct : toutes les 25 s, comme avant.
 function chargerPoints(){
   const el = document.querySelector('[data-live-match]'); if (!el || document.hidden) return;
-  const uid = el.getAttribute('data-live-match'), r = LIVE.par_uid[uid];
-  if (!r || !r.x.id || LIVE.attente['p'+uid] || Date.now() - (LIVE.essai['p'+uid] || 0) < 25000) return;
+  const uid = el.getAttribute('data-live-match'), enDirect = !!LIVE.par_uid[uid], r = LIVE.par_uid[uid] || LIVE.vus[uid];
+  if (!r || !r.x || !r.x.id || LIVE.attente['p'+uid]) return;
+  if (!enDirect && LIVE.pointsFinal[uid]) return;
+  if (Date.now() - (LIVE.essai['p'+uid] || 0) < (enDirect || !LIVE.points[uid] ? 25000 : 120000)) return;
   LIVE.attente['p'+uid] = true; LIVE.essai['p'+uid] = Date.now();
   fetch('/live/points?id=' + encodeURIComponent(r.x.id), {cache:'no-store'}).then(x=>x.ok ? x.json() : null).then(o=>{
-    if (o && Array.isArray(o.jeux)) LIVE.points[uid] = o.jeux;
+    if (o && Array.isArray(o.jeux)) { LIVE.points[uid] = o.jeux; if (o.final && !enDirect) LIVE.pointsFinal[uid] = true; }
   }).catch(()=>{}).finally(()=>{ LIVE.attente['p'+uid] = false; rendMatchLive(); });
 }
 function pAvecPoints(m, S, srv, pts){
@@ -10017,6 +10023,22 @@ function chargerIdent(){
   if (IDENT) { setTimeout(remplirIdent, 0); return; }
   fetch('identites.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { IDENT = j || {}; remplirIdent(); });
 }
+// 870 (Lucas : « On a les clés du match mais peut-être pas assez mis en avant ») — les 4 premières phrases du texte
+// automatique « Les clés du match » (cles.json, écrit chaque heure par pages_seo.py pour les matchs à venir), juste sous
+// le pronostic, avec le lien vers la page complète. Descriptif : rien ne change dans le %.
+let CLES = null;
+function remplirCles(){
+  const el = document.querySelector('[data-cles]'); if (!el || !CLES) return;
+  const x = CLES[el.getAttribute('data-cles')], P = x && (x[L] || x.fr), u = el.getAttribute('data-cles-u');
+  if (!P || !P.length) { el.hidden = true; return; }
+  el.innerHTML = `<h3 style="margin-top:0">🔑 ${L === 'fr' ? 'Les clés du match' : 'Keys to the match'}</h3>${P.map(p => `<p style="margin:6px 0">${p}</p>`).join('')}`
+    + (u ? `<p style="margin:8px 0 0"><a href="${esc(u)}">${L === 'fr' ? 'Tout lire, et les deux joueurs côte à côte →' : 'Read all, with both players side by side →'}</a></p>` : '');
+  el.hidden = false;
+}
+function chargerCles(){
+  if (CLES) { setTimeout(remplirCles, 0); return; }
+  fetch('cles.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { CLES = j || {}; remplirCles(); });
+}
 function rendAvantMatch(m){
   const A = m.avant_match; if (!A) return '';
   // 22/11/2026 (paquet 354) : la série en tuile (gros chiffre) ; victoires et attendues sont déjà sur la jauge au-dessus
@@ -10062,6 +10084,7 @@ function rendAvantMatch(m){
   const nivA = nivJ(A.home,'a'), nivB = nivJ(A.away,'b');
   const itf = nivA || nivB ? `<div class="am-itf"><div class="lv-grp">${esc(t('am_nv_titre').toUpperCase())}</div>${nivA}${nivB}</div>` : '';
   chargerIdent();                                  // 866 : pays, âge, main, taille, classement sous chaque nom
+  chargerCles();                                   // 870 : « Les clés du match » en haut de la fiche
   return `<div class="panel"><h3>🔁 ${esc(t('am_titre'))}</h3><div style="padding:0 14px 14px">${visAvantMatch(A,m)}<div class="am-j">${j(A.home,'a')}${j(A.away,'b')}</div>${h2h}${ici}${itf}
     <p class="styles-note" style="margin:10px 0 0">${esc(t('am_note'))}</p></div></div>`;
 }
