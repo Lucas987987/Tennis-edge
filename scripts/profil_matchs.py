@@ -16,6 +16,8 @@ RÈGLE ÉCRITE AVANT LE CODE
       · set décisif : matchs allés au dernier set (3e en 2 sets gagnants, 5e en 3) gagnés ;
       · le lendemain d'un match allé au set décisif : son bilan dans le match joué le jour suivant, à côté de son
         bilan sur toute la fenêtre.
+  - 885 (Lucas : « 2-5 ») : contre les gauchers et contre les droitiers — ses matchs contre un adversaire dont la main
+    est connue (archive Sackmann : R / L), gagnés.
   - Une ligne de moins de MIN (10) cas n'est pas montrée.
 """
 import datetime as dt
@@ -41,20 +43,25 @@ def decisif(sets):
     return abs(g - p) == 1 and len(sets) in (3, 5) and max(g, p) == (len(sets) + 1) // 2
 
 
-def profil(H):
+def profil(H, mains=None):
     """H : ses matchs (jour, niveau, tournoi, tour, surface, adversaire, clé, gagné, score), du plus récent au plus ancien.
-    → {'n', 'depuis', 'p1': [n, v], 'r1': [n, v], 'tb': [n, v], 'dec': [n, v], 'lend': [n, v], 'tout': [n, v]} (une
-    ligne sous MIN absente) ; None sans match."""
+    → {'n', 'depuis', 'p1': [n, v], 'r1': [n, v], 'tb': [n, v], 'dec': [n, v], 'lend': [n, v], 'g': [n, v] (contre les
+    gauchers), 'd': [n, v] (contre les droitiers), 'tout': [n, v]} (une ligne sous MIN absente) ; None sans match.
+    mains : {clé de l'adversaire: 'R' | 'L'} (885)."""
     if not H:
         return None
     fin = dt.date.fromisoformat(max(x[0] for x in H))
     d0 = (fin - dt.timedelta(days=FENETRE_JOURS)).isoformat()
-    M = sorted(((x[0], int(x[7]), s) for x in H if x[0] >= d0 for s in [sets_du(x[8])] if s), key=lambda t: t[0])
+    M = sorted(((x[0], int(x[7]), s, (mains or {}).get(x[6])) for x in H if x[0] >= d0 for s in [sets_du(x[8])] if s), key=lambda t: t[0])
     if not M:
         return None
-    p1, r1, tb, dec, lend = [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]
-    veilles = {j for j, _, s in M if decisif(s)}
-    for j, g, s in M:
+    p1, r1, tb, dec, lend, cg, cd = [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]
+    veilles = {j for j, _, s, _ in M if decisif(s)}
+    for j, g, s, ma in M:
+        if ma in ('L', 'R'):                                # 885 : contre un gaucher, contre un droitier
+            c = cg if ma == 'L' else cd
+            c[0] += 1
+            c[1] += g
         a, b = s[0]
         if a != b:
             c = p1 if a > b else r1
@@ -70,8 +77,8 @@ def profil(H):
         if (dt.date.fromisoformat(j) - dt.timedelta(days=1)).isoformat() in veilles:
             lend[0] += 1
             lend[1] += g
-    out = {'n': len(M), 'depuis': M[0][0], 'tout': [len(M), sum(g for _, g, _ in M)]}
-    for k, c in (('p1', p1), ('r1', r1), ('tb', tb), ('dec', dec), ('lend', lend)):
+    out = {'n': len(M), 'depuis': M[0][0], 'tout': [len(M), sum(g for _, g, _, _ in M)]}
+    for k, c in (('p1', p1), ('r1', r1), ('tb', tb), ('dec', dec), ('lend', lend), ('g', cg), ('d', cd)):
         if c[0] >= MIN:
             out[k] = c
     return out if len(out) > 3 else None
