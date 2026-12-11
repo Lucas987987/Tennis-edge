@@ -239,7 +239,18 @@ export async function pageBasket(req, chemin, env) {
     'Cache-Control': 'public, max-age=300', 'Content-Security-Policy': CSP } });
 }
 
+// 875 (11/12/2026, Lucas : « quand tel joueur a une cote de tant, il gagne tant de fois ») : le bilan de chaque joueur
+// face à ses cotes de clôture (scripts/bilan_cotes.py, au coffre privé prive/site/bilan_cotes/) — à l'accès Plus seulement
+export const BILAN_COTES = /^\/bc\/[a-z0-9]\.json$/;   // adresse courte : les pages Google ne contiennent pas le mot
+export async function bilanCotes(req, chemin, env) {
+  const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
+  if (!(await accesPlus(req, env))) return new Response('{"plus":false}', { status: 403, headers: h });
+  const o = await depuisR2(env, 'prive/site/bilan_cotes/' + chemin.slice(4));
+  return o ? new Response(req.method === 'HEAD' ? null : o.body, { headers: h }) : new Response('{}', { status: 404, headers: h });
+}
+
 export async function publique(req, chemin, env) {
+  if (BILAN_COTES.test(chemin)) return bilanCotes(req, chemin, env);   // 875
   if (chemin in RESERVES || TABLEAU_JSON.test(chemin)) return reserve(req, chemin, env);   // 631 : tous les tableaux simulés
   if (PAGES_BASKET.test(chemin) || PAGES_NBA.test(chemin)) return pageBasket(req, chemin, env);   // 766 : pages Google du basket ; 806 : et de la NBA
   // 806 : /nba et /en/nba → l'appli du basket, filtre NBA présélectionné (302 : l'adresse reste libre pour une vraie page plus tard)
