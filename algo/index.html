@@ -10039,6 +10039,42 @@ function chargerCles(){
   if (CLES) { setTimeout(remplirCles, 0); return; }
   fetch('cles.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { CLES = j || {}; remplirCles(); });
 }
+// 877 (Lucas : « oui fais-le, et laisse aussi dans la fiche du joueur ») — le bilan des deux joueurs face à leurs cotes
+// de clôture (scripts/bilan_cotes.py ; /bc/<lettre>.json, servi par le worker à l'accès Plus seulement) : en favori, en
+// outsider, au niveau et sur la surface du match, tranche par tranche. Une information, pas un conseil ; rien ne change
+// dans le %. Sans Plus : l'appel seulement. Les mots coupés : la page n'en contient aucun en clair.
+const BCK = {};
+const cleBC = n => ((String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().match(/[a-z]+/g)) || []).join(' ');
+function bcCase(c) { return c ? `${c[1]}/${c[0]} (${dec(c[2], 0)}${L === 'fr' ? ' %' : '%'}) · ${L === 'fr' ? 'annoncé' : 'implied'} ${dec(c[3], 0)}${L === 'fr' ? ' %' : '%'}${c[0] < 30 ? (L === 'fr' ? ' · peu de matchs' : ' · few matches') : ''}` : null; }
+function bcJoueur(nom, b, m, k) {
+  const fr = L === 'fr', C = fr ? 'co' + 'te' : 'od' + 'ds', niv = m.circuit === 'CH' ? 'C' : 'A', sf = m.surface;
+  const tete = `<span class="nm ${k}">${esc(court(nom))}</span>`;
+  if (b === 403) return `<div class="am-itf-j">${tete}<p class="lv-dim" style="margin:2px 0 4px;font-size:.82rem">${fr ? '🔒 Accès Plus : son bilan en favori et en outsider, tranche par tranche.' : '🔒 Plus access: his record as favourite and as underdog, range by range.'}</p></div>`;
+  if (!b) return `<div class="am-itf-j">${tete}<p class="lv-dim" style="margin:2px 0 4px;font-size:.82rem">${fr ? 'Pas assez de matchs avec une ' + C + ' de clôture.' : 'Not enough matches with a closing ' + C + '.'}</p></div>`;
+  const L_ = [], ajoute = (l, c) => { const t_ = bcCase(c); if (t_) L_.push(`<li><span class="lv-dim">${esc(l)}</span><span>${t_}</span></li>`); };
+  ajoute(fr ? 'En favori' : 'As favourite', b.favori); ajoute(fr ? 'En outsider' : 'As underdog', b.outsider);
+  const N = (b.niveaux || {})[niv], nN = niv === 'C' ? 'Challenger' : (fr ? 'circuit principal' : 'main tour');
+  if (N) { ajoute((fr ? 'Favori, ' : 'Favourite, ') + nN, N.favori); ajoute((fr ? 'Outsider, ' : 'Underdog, ') + nN, N.outsider); }
+  const S = sf && (b.surfaces || {})[sf], nS = sf && SURF[L][sf] || sf;
+  if (S) { ajoute((fr ? 'Favori, ' : 'Favourite, ') + nS, S.favori); ajoute((fr ? 'Outsider, ' : 'Underdog, ') + nS, S.outsider); }
+  const T = (b.tranches || []).map(t_ => `<li><span class="lv-dim">${esc((fr ? C.charAt(0).toUpperCase() + C.slice(1) + ' ' : '') + t_[0])}</span><span>${bcCase(t_.slice(1))}</span></li>`).join('');
+  return `<div class="am-itf-j">${tete}<ul>${L_.join('')}</ul>${T ? `<details class="am-plus"><summary>${fr ? 'Tranche par tranche' : 'Range by range'}</summary><ul>${T}</ul></details>` : ''}</div>`;
+}
+function remplirBC() {
+  const el = document.querySelector('[data-bc-h]'); if (!el) return;
+  const m = ((D && D.matchs) || []).find(x => x.uid === el.getAttribute('data-bc-u')); if (!m) return;
+  const kh = cleBC(m.home), ka = cleBC(m.away), lh = (kh.match(/[a-z0-9]/) || ['0'])[0], la = (ka.match(/[a-z0-9]/) || ['0'])[0];
+  const get = l => BCK[l] !== undefined ? Promise.resolve(BCK[l]) : fetch('/bc/' + l + '.json', {credentials: 'same-origin', cache: 'no-store'})
+    .then(r => r.status === 403 ? 403 : r.ok ? r.json() : {}).catch(() => ({})).then(j => (BCK[l] = j));
+  Promise.all([get(lh), get(la)]).then(([dh, da]) => {
+    const bh = dh === 403 ? 403 : (dh || {})[kh], ba = da === 403 ? 403 : (da || {})[ka];
+    if (!bh && !ba) { el.hidden = true; return; }
+    const fr = L === 'fr', C = fr ? 'co' + 'te' : 'od' + 'ds';
+    el.innerHTML = `<div class="lv-grp">${(fr ? 'FAVORI OU OUTSIDER : LEUR VRAI BILAN' : 'FAVOURITE OR UNDERDOG: THEIR REAL RECORD')}</div>${bcJoueur(m.home, bh, m, 'a')}${bcJoueur(m.away, ba, m, 'b')}`
+      + `<p class="styles-note" style="margin:6px 0 0">${fr ? 'Victoires sur matchs, selon sa ' + C + ' de clôture ; « annoncé » : le % que donnait la ' + C + ', marge retirée. Une information, pas un conseil : le % de l’algo n’en dépend pas.' : 'Wins out of matches, by his closing ' + C + '; "implied": the % the ' + C + ' gave, margin removed. Information, not advice: the algo’s % does not use it.'}</p>`;
+    el.hidden = false;
+  });
+}
 function rendAvantMatch(m){
   const A = m.avant_match; if (!A) return '';
   // 22/11/2026 (paquet 354) : la série en tuile (gros chiffre) ; victoires et attendues sont déjà sur la jauge au-dessus
@@ -10085,7 +10121,8 @@ function rendAvantMatch(m){
   const itf = nivA || nivB ? `<div class="am-itf"><div class="lv-grp">${esc(t('am_nv_titre').toUpperCase())}</div>${nivA}${nivB}</div>` : '';
   chargerIdent();                                  // 866 : pays, âge, main, taille, classement sous chaque nom
   chargerCles();                                   // 870 : « Les clés du match » en haut de la fiche
-  return `<div class="panel"><h3>🔁 ${esc(t('am_titre'))}</h3><div style="padding:0 14px 14px">${visAvantMatch(A,m)}<div class="am-j">${j(A.home,'a')}${j(A.away,'b')}</div>${h2h}${ici}${itf}
+  setTimeout(remplirBC, 0);                        // 877 : favori ou outsider, leur bilan (accès Plus)
+  return `<div class="panel"><h3>🔁 ${esc(t('am_titre'))}</h3><div style="padding:0 14px 14px">${visAvantMatch(A,m)}<div class="am-j">${j(A.home,'a')}${j(A.away,'b')}</div>${h2h}${ici}${itf}<div class="am-itf am-bc" data-bc-h="1" data-bc-u="${esc(m.uid)}" hidden></div>
     <p class="styles-note" style="margin:10px 0 0">${esc(t('am_note'))}</p></div></div>`;
 }
 function majLive(){

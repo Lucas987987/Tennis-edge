@@ -21,6 +21,13 @@ RÈGLE ÉCRITE AVANT LE CODE
     conclu sous 30).
   - Noms : « Bublik A. » (source) relié à la page du joueur seulement si UNE seule page répond à ce nom de famille +
     initiale sur ce circuit (sinon rien : jamais de rapprochement douteux).
+  - 875 B (Lucas : « récupère tout ce que tu peux, il nous faut un max d'informations ») : AUSSI nos propres clôtures
+    (pipeline du Lab, depuis juin 2026 : closing_lines/closing_lines_AAAA-MM.jsonl et closing_lines.json, rapatriés du
+    coffre privé ; cote de clôture des deux joueurs = clv_home/clv_away « close », sinon le dernier relevé avant le
+    début), Challenger et WTA 125 compris. Le vainqueur, le niveau et la surface viennent de NOS résultats
+    (scripts/joueurs_tous.py), le match étant retrouvé chez le joueur contre le même adversaire à 2 jours près ; un
+    match déjà dans tennis-data (même paire à 2 jours près) n'est pas compté deux fois ; pas d'ITF.
+  - En plus des tranches : en favori / en outsider par niveau (circuit principal, Challenger) et saison par saison.
 Les fichiers partent dans _site/bilan_cotes/ (→ coffre privé prive/site/bilan_cotes/, jamais GitHub Pages), un par
 première lettre de la clé du joueur ; le worker ne les sert qu'à l'accès Plus (/bilan_cotes/<lettre>.json).
 """
@@ -112,41 +119,150 @@ def _case(L):
     return [n, v, round(100 * v / n, 1), round(100 * sum(x[1] for x in L) / n, 1)]
 
 
-def calculer(lignes, noms, femmes, aujourdhui=None):
-    """{clé du joueur: bilan} ; bilan = {depuis, jusqu, n, tranches: [[nom, n, v, % réel, % annoncé]], favori, outsider,
-    surfaces: {Hard: {favori, outsider}}, recent: {favori, outsider}}."""
-    aujourdhui = aujourdhui or dt.date.today()
+SURF_CODE = {'d': 'Hard', 'i': 'Hard', 't': 'Clay', 'g': 'Grass'}
+
+
+def lignes_source(lignes, noms, femmes):
+    """tennis-data → [(date, clé vainqueur, clé perdant, cote vainqueur, cote perdant, surface, niveau 'A')]."""
     lien = associer(noms, femmes)
+    out = []
+    for d, circ, w, l, cw, cl, surf in lignes:
+        cs_w, cs_l = cle_source(w), cle_source(l)
+        kw = lien.get((circ,) + cs_w) if cs_w else None
+        kl = lien.get((circ,) + cs_l) if cs_l else None
+        if kw or kl:
+            out.append((d, kw, kl, cw, cl, surf, 'A'))
+    return out
+
+
+def lire_clotures(racine):
+    """Nos clôtures (pipeline du Lab) : les entrées de closing_lines (archives mensuelles puis fichier chaud)."""
+    import glob
+    E = {}
+    for p in sorted(glob.glob(os.path.join(racine, 'closing_lines', 'closing_lines_*.jsonl'))):
+        try:
+            with open(p, encoding='utf-8') as f:
+                for l_ in f:
+                    try:
+                        r = json.loads(l_)
+                    except ValueError:
+                        continue
+                    if isinstance(r, dict) and isinstance(r.get('entry'), dict):
+                        E[r.get('uid')] = r['entry']
+        except OSError:
+            continue
+    try:
+        with open(os.path.join(racine, 'closing_lines.json'), encoding='utf-8') as f:
+            chaud = json.load(f)
+        if isinstance(chaud, dict):
+            E.update({k: v for k, v in chaud.items() if isinstance(v, dict)})
+    except (OSError, ValueError):
+        pass
+    return list(E.values())
+
+
+def _num(x):
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return v if 1.0 < v < 100 else None
+
+
+def cloture(e):
+    """(cote home, cote away) de clôture : clv_home/clv_away « close », sinon le dernier relevé avant le début."""
+    h, a = _num((e.get('clv_home') or {}).get('close')), _num((e.get('clv_away') or {}).get('close'))
+    if h and a:
+        return h, a
+    debut = str(e.get('commence_time') or '')
+    pts = [p for p in (e.get('history') or []) if isinstance(p, dict) and str(p.get('t') or '') < debut and _num(p.get('home')) and _num(p.get('away'))]
+    if not pts:
+        return None
+    p = max(pts, key=lambda p: str(p.get('t')))
+    return float(p['home']), float(p['away'])
+
+
+def _cle_resultats(nom, R):
+    import profils_saison as PSA
+    k = PSA.cle(nom)
+    if k in R.hist:
+        return k
+    r = ' '.join(reversed(k.split()))
+    return r if r in R.hist else None
+
+
+def lignes_lab(entrees, R, deja=()):
+    """Nos clôtures → [(date, clé vainqueur, clé perdant, cote vainqueur, cote perdant, surface, niveau)] ; le
+    vainqueur, le niveau (A / C) et la surface d'après nos résultats R (joueurs_tous.Resultats). deja : {(date, frozenset
+    des deux clés)} des matchs tennis-data (pas deux fois le même match)."""
+    out, vus = [], set()
+    for e in entrees:
+        c = cloture(e)
+        try:
+            d = dt.date.fromisoformat(str(e.get('commence_time') or e.get('date'))[:10])
+        except ValueError:
+            continue
+        kh, ka = _cle_resultats(e.get('home'), R), _cle_resultats(e.get('away'), R)
+        if not c or not kh or not ka or kh == ka:
+            continue
+        m = next((x for x in R.hist[kh] if x[6] == ka and abs((dt.date.fromisoformat(x[0]) - d).days) <= 2), None)
+        if not m or m[1] not in ('A', 'C'):
+            continue
+        paire = frozenset((kh, ka))
+        if any((d + dt.timedelta(days=j), paire) in deja for j in range(-2, 3)) or (m[0], paire) in vus:
+            continue
+        vus.add((m[0], paire))
+        jour = dt.date.fromisoformat(m[0])
+        surf = SURF_CODE.get(m[4], '')
+        if m[7]:
+            out.append((jour, kh, ka, c[0], c[1], surf, m[1]))
+        else:
+            out.append((jour, ka, kh, c[1], c[0], surf, m[1]))
+    return out
+
+
+def calculer_cles(lignes, aujourdhui=None):
+    """lignes : (date, clé vainqueur, clé perdant, cote vainqueur, cote perdant, surface, niveau) — une clé peut être
+    None (joueur sans page). → {clé: bilan} ; bilan = {depuis, jusqu, n, n_challenger, tranches, favori, outsider,
+    surfaces, recent, niveaux: {A|C: {favori, outsider}}, saisons: {AAAA: {favori, outsider}}}."""
+    aujourdhui = aujourdhui or dt.date.today()
     limite = aujourdhui - dt.timedelta(days=int(RECENT_MOIS * 30.44))
     par = collections.defaultdict(list)
-    for d, circ, w, l, cw, cl, surf in lignes:
+    for d, kw, kl, cw, cl, surf, niv in lignes:
         pw = (1 / cw) / (1 / cw + 1 / cl)
-        for nom, c, p, gagne in ((w, cw, pw, 1), (l, cl, 1 - pw, 0)):
-            cs = cle_source(nom)
-            k = lien.get((circ,) + cs) if cs else None
+        for k, c, p, gagne, fav in ((kw, cw, pw, 1, cw < cl), (kl, cl, 1 - pw, 0, cl < cw)):
             if k:
-                par[k].append((d, c, p, gagne, surf, c < (cl if gagne else cw)))
+                par[k].append((d, c, p, gagne, surf, fav, niv))
     out = {}
     for k, M in par.items():
         M.sort(key=lambda x: x[0])
-        T = [_case([(x[3], x[2]) for x in M if tranche(x[1]) == i]) for i in range(len(NOMS_TRANCHES))]
-        b = {'depuis': M[0][0].year, 'jusqu': M[-1][0].isoformat(), 'n': len(M),
+        duo = lambda L: [(x[3], x[2]) for x in L]   # noqa: E731
+        T = [_case(duo([x for x in M if tranche(x[1]) == i])) for i in range(len(NOMS_TRANCHES))]
+        b = {'depuis': M[0][0].year, 'jusqu': M[-1][0].isoformat(), 'n': len(M), 'n_challenger': sum(1 for x in M if x[6] == 'C'),
              'tranches': [[NOMS_TRANCHES[i]] + t for i, t in enumerate(T) if t],
-             'favori': _case([(x[3], x[2]) for x in M if x[5]]), 'outsider': _case([(x[3], x[2]) for x in M if not x[5]])}
-        S = {}
-        for s in SURFACES:
-            f, o = _case([(x[3], x[2]) for x in M if x[4] == s and x[5]]), _case([(x[3], x[2]) for x in M if x[4] == s and not x[5]])
-            if f or o:
-                S[s] = {'favori': f, 'outsider': o}
-        if S:
-            b['surfaces'] = S
-        R = [x for x in M if x[0] >= limite]
-        rf, ro = _case([(x[3], x[2]) for x in R if x[5]]), _case([(x[3], x[2]) for x in R if not x[5]])
+             'favori': _case(duo([x for x in M if x[5]])), 'outsider': _case(duo([x for x in M if not x[5]]))}
+        for cle_, groupes in (('surfaces', [(s_, lambda x, s_=s_: x[4] == s_) for s_ in SURFACES]),
+                              ('niveaux', [(n_, lambda x, n_=n_: x[6] == n_) for n_ in ('A', 'C')]),
+                              ('saisons', [(str(a_), lambda x, a_=a_: x[0].year == a_) for a_ in sorted({x[0].year for x in M})])):
+            G = {}
+            for nom_g, f_ in groupes:
+                fv, ou = _case(duo([x for x in M if f_(x) and x[5]])), _case(duo([x for x in M if f_(x) and not x[5]]))
+                if fv or ou:
+                    G[nom_g] = {'favori': fv, 'outsider': ou}
+            if G:
+                b[cle_] = G
+        Rc = [x for x in M if x[0] >= limite]
+        rf, ro = _case(duo([x for x in Rc if x[5]])), _case(duo([x for x in Rc if not x[5]]))
         if rf or ro:
             b['recent'] = {'favori': rf, 'outsider': ro}
         if b['tranches'] or b['favori'] or b['outsider']:
             out[k] = b
     return out
+
+
+def calculer(lignes, noms, femmes, aujourdhui=None):
+    """tennis-data seul (lignes de lire_source) → {clé: bilan} (voir calculer_cles)."""
+    return calculer_cles(lignes_source(lignes, noms, femmes), aujourdhui)
 
 
 def lettre(k):
@@ -166,5 +282,12 @@ def ecrire(bilans, dossier):
     return len(par)
 
 
-def depuis_racine(racine, noms, femmes, aujourdhui=None):
-    return calculer(lire_source(os.path.join(racine, 'historique', 'tennis_data.csv.gz')), noms, femmes, aujourdhui)
+def depuis_racine(racine, noms, femmes, aujourdhui=None, R=None):
+    """tennis-data + (si R, les résultats de joueurs_tous) nos propres clôtures, sans double compte."""
+    A = lignes_source(lire_source(os.path.join(racine, 'historique', 'tennis_data.csv.gz')), noms, femmes)
+    B = []
+    if R is not None:
+        deja = {(x[0], frozenset((x[1], x[2]))) for x in A if x[1] and x[2]}
+        B = lignes_lab(lire_clotures(racine), R, deja)
+    depuis_racine.sources = {'tennis_data': len(A), 'lab': len(B)}
+    return calculer_cles(A + B, aujourdhui)
