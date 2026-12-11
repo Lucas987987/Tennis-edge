@@ -19,6 +19,11 @@ Servent à :
   2. la page « Résultats tennis » : les JOURS_RESULTATS derniers jours connus, ITF compris ;
   3. l'historique complet (tous ses matchs connus) sur chaque page joueur.
 Résultats seulement : jamais de pronostic ITF, jamais de cote. Rien n'entre dans le % de l'algo.
+
+866 (11/12/2026, Lucas : « Créer 1-2 ») — l'IDENTITÉ du joueur : pays (feuilles, sinon archive), âge (date de naissance
+resserrée d'après l'âge au dixième d'année de chaque match de l'archive), main, taille (archive), classement actuel et
+meilleur, note UTR (historique/stats_annee/classements.jsonl.gz) ; les TITRES ET FINALES ; la SALLE comptée à part
+(surface « indoor » des feuilles et des résultats ITF ; l'archive ne la donne pas).
 """
 import collections
 import datetime as dt
@@ -26,6 +31,7 @@ import glob
 import gzip
 import json
 import os
+import re
 import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -39,6 +45,15 @@ TOURS = {'round of 128': 'R128', 'round of 64': 'R64', 'round of 32': 'R32', 'ro
          'quarterfinals': 'QF', 'semifinals': 'SF', 'final': 'F'}
 ORDRE_TOUR = {'Q': 0, 'RR': 1, 'R128': 2, 'R64': 3, 'R32': 4, 'R16': 5, 'QF': 6, 'SF': 7, 'F': 8, '': 9}
 SURF = {'Hard': 'd', 'Clay': 't', 'Grass': 'g', 'Carpet': 'c'}
+PAYS2 = {'AGO': 'AO', 'ALB': 'AL', 'AND': 'AD', 'ARE': 'AE', 'ARG': 'AR', 'ARM': 'AM', 'ATG': 'AG', 'AUS': 'AU', 'AUT': 'AT', 'AZE': 'AZ', 'BDI': 'BI', 'BEL': 'BE', 'BGR': 'BG', 'BHR': 'BH', 'BHS': 'BS', 'BIH': 'BA', 'BLR': 'BY', 'BMU': 'BM', 'BOL': 'BO', 'BRA': 'BR', 'BRB': 'BB', 'BUL': 'BG', 'BWA': 'BW', 'CAN': 'CA', 'CHE': 'CH', 'CHI': 'CL', 'CHL': 'CL', 'CHN': 'CN', 'CIV': 'CI', 'COD': 'CD', 'COL': 'CO', 'CRI': 'CR', 'CRO': 'HR', 'CUB': 'CU', 'CYP': 'CY', 'CZE': 'CZ', 'DEN': 'DK', 'DEU': 'DE', 'DNK': 'DK', 'DOM': 'DO', 'DZA': 'DZ', 'ECU': 'EC', 'EGY': 'EG', 'ESP': 'ES', 'EST': 'EE', 'FIN': 'FI', 'FRA': 'FR', 'GBR': 'GB', 'GEO': 'GE', 'GER': 'DE', 'GHA': 'GH', 'GRC': 'GR', 'GRE': 'GR', 'GTM': 'GT', 'HKG': 'HK', 'HRV': 'HR', 'HUN': 'HU', 'IDN': 'ID', 'INA': 'ID', 'IND': 'IN', 'IRL': 'IE', 'IRN': 'IR', 'ISL': 'IS', 'ISR': 'IL', 'ITA': 'IT', 'JAM': 'JM', 'JOR': 'JO', 'JPN': 'JP', 'KAZ': 'KZ', 'KEN': 'KE', 'KGZ': 'KG', 'KOR': 'KR', 'LAO': 'LA', 'LAT': 'LV', 'LBN': 'LB', 'LIE': 'LI', 'LKA': 'LK', 'LTU': 'LT', 'LUX': 'LU', 'LVA': 'LV', 'MAR': 'MA', 'MCO': 'MC', 'MDA': 'MD', 'MEX': 'MX', 'MKD': 'MK', 'MLT': 'MT', 'MNE': 'ME', 'MNP': 'MP', 'MON': 'MC', 'MOZ': 'MZ', 'MYS': 'MY', 'NCL': 'NC', 'NED': 'NL', 'NGA': 'NG', 'NLD': 'NL', 'NOR': 'NO', 'NPL': 'NP', 'NZL': 'NZ', 'PAK': 'PK', 'PAN': 'PA', 'PAR': 'PY', 'PER': 'PE', 'PHL': 'PH', 'PNG': 'PG', 'POL': 'PL', 'POR': 'PT', 'PRI': 'PR', 'PRT': 'PT', 'PRY': 'PY', 'QAT': 'QA', 'ROU': 'RO', 'RSA': 'ZA', 'RUS': 'RU', 'SAU': 'SA', 'SGP': 'SG', 'SLO': 'SI', 'SLV': 'SV', 'SMR': 'SM', 'SRB': 'RS', 'SUI': 'CH', 'SUR': 'SR', 'SVK': 'SK', 'SVN': 'SI', 'SWE': 'SE', 'THA': 'TH', 'TPE': 'TW', 'TTO': 'TT', 'TUN': 'TN', 'TUR': 'TR', 'TWN': 'TW', 'UKR': 'UA', 'URU': 'UY', 'URY': 'UY', 'USA': 'US', 'UZB': 'UZ', 'VEN': 'VE', 'VNM': 'VN', 'XKX': 'XK', 'ZAF': 'ZA', 'ZWE': 'ZW'}
+
+
+def drapeau(code):
+    """« NED » / « NLD » → 🇳🇱 ; inconnu → ''."""
+    a2 = PAYS2.get(str(code or '').upper())
+    if not a2:
+        return ''
+    return ''.join(chr(0x1F1E6 + ord(c) - 65) for c in a2)
 
 
 def tour_code(t):
@@ -63,8 +78,10 @@ def nom_tournoi(n):
 
 
 def surface_code(s):
+    """d dur, i dur en salle (866), t terre battue, g gazon, c moquette."""
     import profils_saison as PSA
-    return SURF.get(PSA.surface_site(s), '')
+    c = SURF.get(PSA.surface_site(s), '')
+    return 'i' if c == 'd' and 'indoor' in str(s or '').lower() else c
 
 
 class Resultats:
@@ -76,6 +93,7 @@ class Resultats:
         self.hist = collections.defaultdict(list)
         self.noms, self.femmes, self.jours, self.debut = {}, set(), collections.defaultdict(list), None
         self._vus, self._date_nom, self._mois = set(), {}, collections.Counter()
+        self.pays, self._date_pays, self.bio, self.cl = {}, {}, {}, {}      # 866 : identité
 
     def ajouter(self, r):
         import profils_saison as PSA
@@ -103,6 +121,9 @@ class Resultats:
             self.hist[km].append((jour, niv, tn, tr, su, adv, ka_, int(gagne), sc))
             if jour >= self._date_nom.get(km, ''):
                 self._date_nom[km], self.noms[km] = jour, moi
+            py = ((r.get('home') if km == kh else r.get('away')) or {}).get('pays')
+            if py and jour >= self._date_pays.get(km, ''):
+                self._date_pays[km], self.pays[km] = jour, str(py).upper()
             if cat in FEMMES:
                 self.femmes.add(km)
         gs = ' '.join(f'{p}-{q}' if g == 1 else f'{q}-{p}' for p, q in sets) + ab
@@ -152,6 +173,55 @@ class Resultats:
             if jour > self._date_nom.get(km, ''):
                 self._date_nom[km], self.noms[km] = jour, moi
 
+    def bio_archive(self, nom, jour, pays, main, taille, age):
+        """866 : identité lue dans l'archive (pays, main, taille ; naissance resserrée par l'âge au dixième d'année)."""
+        import profils_saison as PSA
+        k = PSA.cle(nom)
+        if not k:
+            return
+        b = self.bio.setdefault(k, {})
+        if pays and jour >= b.get('_j', ''):
+            b['pays'], b['_j'] = str(pays).upper(), jour
+        if main in ('R', 'L'):
+            b['main'] = main
+        try:
+            t = int(float(taille))
+            if 150 <= t <= 215:
+                b['taille'] = t
+        except (TypeError, ValueError):
+            pass
+        try:
+            a = float(age)
+        except (TypeError, ValueError):
+            return
+        dec = len(str(age).split('.')[1]) if '.' in str(age) else 0
+        demi = 0.5 / (10 ** dec)
+        d = dt.date.fromisoformat(jour).toordinal()
+        lo, hi = d - (a + demi) * 365.2425, d - (a - demi) * 365.2425
+        n = b.get('nai')
+        if n and lo <= n[1] and n[0] <= hi:
+            b['nai'] = [max(lo, n[0]), min(hi, n[1])]
+        elif not n:
+            b['nai'] = [lo, hi]
+
+    def identite(self, k, aujourdhui):
+        """866 : {pays, drapeau, age, main, taille, rang, meilleur, meilleur_le, utr} (ce qui est connu seulement)."""
+        b, c = self.bio.get(k) or {}, self.cl.get(k) or {}
+        out = {}
+        pays = self.pays.get(k) or b.get('pays')
+        if pays:
+            out['pays'], out['drapeau'] = pays, drapeau(pays)
+        if b.get('nai'):
+            ne = dt.date.fromordinal(int(round((b['nai'][0] + b['nai'][1]) / 2)))
+            age = aujourdhui.year - ne.year - ((aujourdhui.month, aujourdhui.day) < (ne.month, ne.day))
+            if 13 <= age <= 50:
+                out['age'] = age
+        for x in ('main', 'taille'):
+            if b.get(x):
+                out[x] = b[x]
+        out.update({x: c[x] for x in ('rang', 'meilleur', 'meilleur_le', 'utr') if c.get(x)})
+        return out
+
     def finir(self):
         for v in self.hist.values():
             v.sort(key=lambda x: (x[0], ORDRE_TOUR.get(x[3], 9)), reverse=True)
@@ -187,6 +257,10 @@ def lire(racine, sackmann=None, depuis=2016):
             continue
         for r in lignes:
             R.ajouter(r)
+    try:                                                    # 866 : classements et notes UTR
+        lire_classements(R, racine)
+    except Exception as x:  # noqa: BLE001 — jamais bloquant
+        print(f'::warning::classements non lus pour les pages joueurs : {type(x).__name__}: {x}')
     if sackmann and os.path.isdir(sackmann):
         try:
             lire_archive(R, sackmann, depuis)
@@ -234,6 +308,9 @@ def lire_archive(R, dossier, depuis=2016):
                     tn = tn[:-3] if tn.endswith(' CH') else tn
                     R.ajouter_archive(f'{d[:4]}-{d[4:6]}-{d[6:]}', niv, tn, ROUNDS.get(str(r.get('round') or '').upper(), ''),
                                       SURF.get(r.get('surface'), ''), r.get('winner_name'), r.get('loser_name'), r.get('score'))
+                    j_ = f'{d[:4]}-{d[4:6]}-{d[6:]}'
+                    for c in ('winner', 'loser'):                   # 866 : identité
+                        R.bio_archive(r.get(f'{c}_name'), j_, r.get(f'{c}_ioc'), r.get(f'{c}_hand'), r.get(f'{c}_ht'), r.get(f'{c}_age'))
                     if fem:
                         import profils_saison as PSA
                         R.femmes.add(PSA.cle(r.get('winner_name')))
@@ -246,7 +323,7 @@ def bilan_saisons(L):
     for x in L:
         b = out.setdefault(x[0][:4], {'A': [0, 0], 'C': [0, 0], 'I': [0, 0], 'titres': 0})
         b[x[1]][0 if x[7] else 1] += 1
-        if x[7] and x[3] == 'F':
+        if x[7] and x[3] == 'F' and not EQUIPES.search(x[2] or ''):
             b['titres'] += 1
     return out
 
@@ -258,3 +335,40 @@ def bilan_surfaces(L):
         if x[4]:
             out.setdefault(x[4], [0, 0])[0 if x[7] else 1] += 1
     return out
+
+
+def lire_classements(R, racine):
+    """866 : classement (ATP ou WTA) actuel et meilleur, note UTR, par joueur (historique/stats_annee/classements.jsonl.gz).
+    Un nom porté par deux joueurs : le mieux classé."""
+    import profils_saison as PSA
+    f = os.path.join(racine, 'historique', 'stats_annee', 'classements.jsonl.gz')
+    if not os.path.exists(f):
+        return
+    with gzip.open(f, 'rt', encoding='utf-8') as fh:
+        for l in fh:
+            try:
+                r = json.loads(l)
+            except ValueError:
+                continue
+            k = PSA.cle(r.get('nom'))
+            if not k:
+                continue
+            c = {}
+            for x in r.get('classements') or []:
+                if x.get('rankingClass') == 'team' and x.get('ranking'):
+                    c['rang'], c['meilleur'] = x['ranking'], x.get('bestRanking')
+                    ts = x.get('bestRankingDateTimestamp')
+                    if ts:
+                        c['meilleur_le'] = dt.datetime.fromtimestamp(int(ts), dt.timezone.utc).date().isoformat()
+                elif x.get('rankingClass') == 'utr' and x.get('points'):
+                    c['utr'] = round(float(x['points']), 2)
+            if c and (k not in R.cl or c.get('rang', 10 ** 6) < R.cl[k].get('rang', 10 ** 6)):
+                R.cl[k] = c
+
+
+EQUIPES = re.compile(r'united cup|davis|billie jean|laver|hopman|atp cup', re.I)
+
+
+def titres_finales(L):
+    """866 : [(année, tournoi, niveau, gagné)] des finales jouées, de la plus récente à la plus ancienne."""
+    return [(x[0][:4], x[2], x[1], x[7]) for x in L if x[3] == 'F' and not EQUIPES.search(x[2] or '')]

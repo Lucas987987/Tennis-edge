@@ -58,8 +58,8 @@ function norm(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').re
 function adresse(sp,slug){var p=lang==='en'?'/en':'';return sp==='tennis'?p+'/joueur/'+slug:p+(sp==='tt'?'/tennis-de-table':'/badminton')+'/joueur/'+slug;}
 function lire(u,sp){return fetch(u,{cache:'no-cache'}).then(function(r){return r.ok?r.json():{};}).catch(function(){return {};}).then(function(o){
   var L=[];Object.keys(o||{}).forEach(function(n){var s=o[n];if(typeof s==='string'&&/^[a-z0-9-]{1,120}$/.test(s))L.push({n:n,k:norm(n),s:s,sp:sp});});return L;});}
-function charger(){return J||(J=Promise.all([lire('/joueurs_pages.json','tennis'),lire('/tt_joueurs.json','tt'),lire('/bad_joueurs.json','bad')])
-  .then(function(r){return r[0].concat(r[1],r[2]);}));}
+function charger(){return J||(J=Promise.all([lire('/joueurs_pages.json','tennis'),lire('/tt_joueurs.json','tt'),lire('/bad_joueurs.json','bad'),lire('/joueurs_tous.json','tennis')])
+  .then(function(r){return r[0].concat(r[1],r[2],r[3]);}));}   /* 866 : + les joueurs « résultats seulement » (Challenger, ITF) */
 function chercher(q,L){var m=norm(q).split(' ').filter(Boolean);if(!m.length)return [];var out=[];
   L.forEach(function(j){var mots=j.k.split(' '),pts=0;for(var i=0;i<m.length;i++){var t=m[i],best=0;
       for(var w=0;w<mots.length;w++){if(mots[w]===t){best=3;break;}if(mots[w].indexOf(t)===0)best=Math.max(best,2);else if(t.length>2&&mots[w].indexOf(t)>0)best=Math.max(best,1);}
