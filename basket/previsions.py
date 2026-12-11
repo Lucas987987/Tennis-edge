@@ -221,7 +221,7 @@ def version_libre(doc, offerts, maintenant_iso=None):
     for m in L['matchs']:
         commence = maintenant_iso is not None and m.get('debut') and m['debut'] <= maintenant_iso
         if m['statut'] == 'a_venir' and m['id'] not in offerts and not commence:
-            for k in ('p_dom', 'score_dom', 'score_ext'):
+            for k in ('p_dom', 'score_dom', 'score_ext', 'enjeu_proj'):   # 872 : l'enjeu aussi (on en déduirait le %)
                 m.pop(k, None)
             m['joueurs'] = {'dom': [], 'ext': []}
             m['verrou'] = True
@@ -236,9 +236,12 @@ def version_compte(doc, offerts, maintenant_iso=None):
     quand le compte est confirmé (X-Acces compte)."""
     L = version_libre(doc, offerts, maintenant_iso)
     P = {m['id']: m.get('p_dom') for m in doc['matchs']}
+    EJ_ = {m['id']: m.get('enjeu_proj') for m in doc['matchs']}       # 872 : avec le %, l'enjeu
     for m in L['matchs']:
         if m.get('verrou') and P.get(m['id']) is not None:
             m['p_dom'] = P[m['id']]
+            if EJ_.get(m['id']):
+                m['enjeu_proj'] = EJ_[m['id']]
     L['acces'] = 'compte'
     return L
 
@@ -275,6 +278,46 @@ def nom_usuel(nom):
         return PB.nom_usuel(nom)
     except Exception:  # noqa: BLE001 — jamais bloquant : le nom officiel
         return str(nom or '')
+
+
+def saison_872(M, saison, groupes_, regle_eq, auj, matchs):
+    """872 (basket/projection.py) : les % de tous les matchs restants de la saison régulière et de chaque duel sur
+    terrain neutre, avec les notes du jour du modèle par possessions (des matchs futurs ne changent pas les notes) ;
+    puis la projection de fin de saison, l'enjeu des matchs à venir (posé sur chaque match : 'enjeu_proj'), le
+    classement de l'algo et les statistiques avancées réelles."""
+    import projection as PJ
+    clubs = {}
+    for m in M:
+        if m['saison'] == saison and not m.get('futur'):
+            clubs.setdefault(m['comp'], set()).update((m['dom'], m['ext']))
+    demain = auj + dt.timedelta(days=1)
+    synth, ou = [], {}
+    for comp, cs in sorted(clubs.items()):
+        for a in sorted(cs):
+            for b in sorted(cs):
+                if a == b:
+                    continue
+                for tour in ('RS', 'FF'):
+                    ou[(tour, comp, a, b)] = len(M) + len(synth)
+                    synth.append({'comp': comp, 'saison': saison, 'date': demain, 'num': 0, 'tour': tour, 'dom': a, 'ext': b,
+                                  'pd': 0, 'pe': 0, 'stats': None, 'futur': True, 'joueurs': {}})
+    R = EP.possessions_simulees(list(M) + synth, regle_eq['demi_vie'], regle_eq['reduction'], regle_eq['poids_moyenne'], regle_eq['avantage'])
+
+    def proba(comp, a, b):
+        r = R[ou[('RS', comp, a, b)]]
+        return EP.pente(r[0], regle_eq['pente']) if r else 0.5
+
+    def notes(comp, a, b):
+        r = R[ou[('FF', comp, a, b)]]
+        return (EP.pente(r[0], regle_eq['pente']), r[3][0], r[3][2]) if r else None
+    suivis = [(b['comp'], b['dom']['code'], b['ext']['code']) for b in matchs if b.get('statut') == 'a_venir' and b.get('tour') == 'RS']
+    proj, enj = PJ.projeter(M, saison, groupes_, proba, lignes_qualif, auj, suivis)
+    for b in matchs:
+        e = enj.get((b['comp'], b['dom']['code'], b['ext']['code']))
+        if e and b.get('statut') == 'a_venir':
+            b['enjeu_proj'] = {'dom': e[b['dom']['code']], 'ext': e[b['ext']['code']]}
+    return {'projection': proj, 'force': PJ.force({c: sorted(cs) for c, cs in clubs.items()}, notes),
+            'avancees': PJ.stats_avancees(M, saison)}
 
 
 def lignes_qualif(comp, saison, n):
@@ -1048,6 +1091,14 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
             lignes = sorted(([c, v, d, diff] for c, (v, d, diff) in T.items()), key=lambda x: (-x[1], -x[3]))
             classements.setdefault(comp, []).append({'phase': g[1], 'groupe': g[2], 'lignes': lignes})
         enjeux_venir(matchs, par_g, saison)                # 791 : qualifié / éliminé / match à élimination (descriptif)
+    try:                                                   # 872 : projection, enjeux, classement de l'algo, stats avancées
+        P872 = saison_872(M, saison, groupes_, regle_eq, auj, matchs)
+    except Exception as x:  # noqa: BLE001 — sans projection plutôt que rien
+        print('872 : projection indisponible :', type(x).__name__, x, flush=True)
+        P872 = {}
+    for k, v in (P872.get('avancees') or {}).items():
+        if k in equipes:
+            equipes[k]['av'] = v
     # joueurs de la saison : tous leurs matchs (40 derniers)
     joueurs = {}
     PRO = profils_joueurs(M, saison)                     # 785
@@ -1066,6 +1117,7 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
             'series': SER,                                # 791 : correction du % « au moins N » par la série récente
             **dict(zip(('direct_ok', 'direct_corr', 'direct_fenetre'), direct_807(bool(p783)))),   # 807 : « au moins N » en direct vérifié
             'direct_810': direct_810(bool(p783)),         # 810 : modèle du restant en direct, statistiques vérifiées sur 2026-27
+            'projection': P872.get('projection') or {}, 'force': P872.get('force') or {},   # 872
             'fiabilite': fiabilite(), 'reperes': reperes_contexte(statuts_clubs(M, saison))}   # 786
 
 
