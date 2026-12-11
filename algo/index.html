@@ -886,7 +886,7 @@ html:not([data-theme="light"]) .bcx{--bhb:rgba(46,230,255,.14);--bo:#FFB27A;--bo
 .bcx-s .bcx-l{flex:0 0 34%}.bcx-s .bcx-b{flex:1}.bcx-s b{flex:none;width:44px;text-align:right}
 .bcx-sec>.bcx-r:last-child,.bcx-sec>.bcx-s:last-child{border-bottom:0}
 .bcx-i{margin:10px 0;font-size:.88rem;line-height:1.45}
-.bcx-j{margin-top:10px}.bcx-j .bcx-r{padding:9px 0}.bcx-x{margin:6px 0 2px;font-size:.8rem;line-height:1.4}.bcx-x p{margin:4px 0}.bcx-st{margin:10px 0 0;font-size:.82rem;font-weight:700;color:var(--dim)}.bcx-j details{margin-top:6px}
+.pm-r{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:baseline;border-top:1px solid var(--line);padding:6px 0;font-size:.82rem}.pm-r>span+span{text-align:right}.pm-t{border-top:0;padding-top:4px}/* 884 */.bcx-j{margin-top:10px}.bcx-j .bcx-r{padding:9px 0}.bcx-x{margin:6px 0 2px;font-size:.8rem;line-height:1.4}.bcx-x p{margin:4px 0}.bcx-st{margin:10px 0 0;font-size:.82rem;font-weight:700;color:var(--dim)}.bcx-j details{margin-top:6px}
 .am-cat{display:inline-block;font-style:normal;font-weight:700;font-size:.68rem;line-height:1.5;padding:0 5px;margin-right:3px;border-radius:5px;border:1px solid var(--line2);color:var(--ink)}.am-cat.tr{border-color:var(--ball);color:var(--ball)}.am-cat.ch{border-color:var(--p1);color:var(--p1)}.am-cat.itf{color:var(--dim)}.am-cat.q{border-color:var(--p2);color:var(--p2)}.am-nv{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:.84rem;font-variant-numeric:tabular-nums}.am-nv th{color:var(--dim);font-weight:500;font-size:.76rem;text-align:right;padding:2px 4px}.am-nv td{text-align:right;padding:3px 4px;border-top:1px solid var(--line)}.am-nv td:first-child,.am-nv th:first-child{text-align:left}.am-plus summary{cursor:pointer;color:var(--dim);font-size:.8rem;padding:4px 0}   /* 746 */
 .am-h2h{margin-top:12px}.am-h2h .bil{font-family:var(--disp);font-size:1.3rem;text-align:center}
 .am-h2h ul{list-style:none;margin:6px 0 0;padding:0}.am-h2h li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:6px 0;font-size:.82rem}
@@ -10150,6 +10150,29 @@ function remplirBC() {
     el.hidden = false;
   });
 }
+// 884 (Lucas : « 1-2-3-4 ») : le profil de leurs matchs, côte à côte — 1er set gagné ou perdu, tie-breaks, set décisif,
+// lendemain d'un long match (scripts/profil_matchs.py ; /pm/<lettre>.json, public : des résultats seulement).
+const PMK = {};
+function remplirPM() {
+  const el = document.querySelector('[data-pm-u]'); if (!el) return;
+  const m = ((D && D.matchs) || []).find(x => x.uid === el.getAttribute('data-pm-u')); if (!m) return;
+  const ks = [cleBC(m.home), cleBC(m.away)], lt = k => (k.match(/[a-z0-9]/) || ['0'])[0];
+  const get = l => PMK[l] !== undefined ? Promise.resolve(PMK[l]) : fetch('/pm/' + l + '.json', {cache: 'no-cache'})
+    .then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => (PMK[l] = j));
+  Promise.all(ks.map(k => get(lt(k)))).then(R => {
+    const P = R.map((d, i) => (d || {})[ks[i]]);
+    if (!P[0] && !P[1]) { el.hidden = true; return; }
+    const fr = L === 'fr', v = c => c ? `<b>${Math.round(100 * c[1] / c[0])}${fr ? ' %' : '%'}</b> <small class="lv-dim">${c[1]}/${c[0]}</small>` : '<span class="lv-dim">—</span>';
+    const N = fr ? {p1: '1er set gagné → match gagné', r1: '1er set perdu → match renversé', tb: 'Tie-breaks gagnés', dec: 'Sets décisifs gagnés', lend: 'Le lendemain d’un long match'}
+      : {p1: 'Won the 1st set → won', r1: 'Lost the 1st set → came back', tb: 'Tie-breaks won', dec: 'Deciding sets won', lend: 'The day after a long match'};
+    const rows = ['p1', 'r1', 'tb', 'dec', 'lend'].filter(c => P.some(p => p && p[c]))
+      .map(c => `<div class="pm-r"><span class="lv-dim">${N[c]}</span><span>${v(P[0] && P[0][c])}</span><span>${v(P[1] && P[1][c])}</span></div>`).join('');
+    el.innerHTML = `<div class="lv-grp">${fr ? 'LE PROFIL DE LEURS MATCHS' : 'HOW THEIR MATCHES GO'}</div>`
+      + `<div class="pm-r pm-t"><span></span><span class="nm a">${esc(court(m.home))}</span><span class="nm b">${esc(court(m.away))}</span></div>${rows}`
+      + `<p class="styles-note" style="margin:6px 0 0">${fr ? '24 derniers mois, abandons écartés. Résultats seulement : le % de l’algo n’en dépend pas.' : 'Last 24 months, retirements excluded. Results only: the algo’s % does not use it.'}</p>`;
+    el.hidden = false;
+  });
+}
 // 879 (Lucas : « ici, quand le joueur est à 1,50, il gagne 75 % du temps ») — sous les prix justes : pour chaque
 // joueur, son bilan RÉEL quand son prix de fin était dans la même tranche que le prix juste de l'algo pour ce match
 // (scripts/bilan_cotes.py, accès Plus). Une information, pas un conseil ; le % de l'algo n'en dépend pas.
@@ -10227,7 +10250,8 @@ function rendAvantMatch(m){
   chargerIdent();                                  // 866 : pays, âge, main, taille, classement sous chaque nom
   chargerCles();                                   // 870 : « Les clés du match » en haut de la fiche
   setTimeout(remplirBC, 0);                        // 877 : favori ou outsider, leur bilan (accès Plus)
-  return `<div class="panel"><h3>🔁 ${esc(t('am_titre'))}</h3><div style="padding:0 14px 14px">${visAvantMatch(A,m)}<div class="am-j">${j(A.home,'a')}${j(A.away,'b')}</div>${h2h}${ici}${itf}<div class="am-itf am-bc" data-bc-h="1" data-bc-u="${esc(m.uid)}" hidden></div>
+  setTimeout(remplirPM, 0);                        // 884 : le profil de leurs matchs (public)
+  return `<div class="panel"><h3>🔁 ${esc(t('am_titre'))}</h3><div style="padding:0 14px 14px">${visAvantMatch(A,m)}<div class="am-j">${j(A.home,'a')}${j(A.away,'b')}</div>${h2h}${ici}${itf}<div class="am-itf am-pm" data-pm-u="${esc(m.uid)}" hidden></div><div class="am-itf am-bc" data-bc-h="1" data-bc-u="${esc(m.uid)}" hidden></div>
     <p class="styles-note" style="margin:10px 0 0">${esc(t('am_note'))}</p></div></div>`;
 }
 function majLive(){

@@ -85,6 +85,7 @@ export const PAGES_SEO = /^\/(?:(?:en\/)?(?:match\/[a-z0-9_-]{5,140}|joueur\/[a-
 // Absente (match trop ancien) : l'image générique. Cache court : l'image d'un match à venir change quand il est joué.
 // 10/12/2026 (paquet 856) : la vidéo du jour posée par scripts/publier_instagram.py (site/algo/reels/), que l'API
 // Instagram vient chercher à cette adresse publique pour en faire un Reel. Jamais en cache.
+export const PROFILS_MATCHS = /^\/pm\/[a-z0-9]\.json$/;   // 884 : le profil des matchs de chaque joueur (public, résultats seulement)
 export const REELS = /^\/reels\/(?:tennis|basket|joueur)\.mp4$/;   // 857 : + la carte joueur du jour
 export const PARTAGE_IMG = /^\/(?:en\/)?partage\/(?:match|tt|bad|basket|nba)\/[a-z0-9_-]{1,140}\.png$/;   // 853 : + basket, nba
 // 27/11/2026 (paquet 514) : tennis de table — une page par match terminé et par joueur (tennis_de_table/pages_tt.py,
@@ -259,7 +260,8 @@ export async function publique(req, chemin, env) {
   if (chemin === '/en/basket') return new Response(null, { status: 301, headers: { ...SECURITE, Location: '/basket?lang=en', 'Cache-Control': 'public, max-age=3600' } });
   const f = PUBLICS[chemin] || (POLICES.test(chemin) || EMPREINTES.test(chemin) || MASCOTTE.test(chemin) || SCEAUX.test(chemin) ? chemin.slice(1) : null)
     || INDEX_SEO[chemin] || (PAGES_SEO.test(chemin) ? chemin.slice(1) + '.html' : null)
-    || (PARTAGE_IMG.test(chemin) ? chemin.slice(1) : null) || (REELS.test(chemin) ? chemin.slice(1) : null);   // 856 : Reels
+    || (PARTAGE_IMG.test(chemin) ? chemin.slice(1) : null) || (REELS.test(chemin) ? chemin.slice(1) : null)   // 856 : Reels
+    || (PROFILS_MATCHS.test(chemin) ? chemin.slice(1) : null);   // 884
   if (!f) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
   const ext = f.split('.').pop(), fixe = ext === 'woff2' || ext === 'png', immuable = EMPREINTES.test(chemin), carte = PARTAGE_IMG.test(chemin);
   const type = TYPES[ext] || 'text/html; charset=utf-8';
