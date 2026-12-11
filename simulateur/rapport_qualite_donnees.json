@@ -1,32 +1,32 @@
 {
- "genere_le": "2026-12-09T22:44:58+00:00",
+ "genere_le": "2026-12-11T00:37:00+00:00",
  "paquet": 272,
  "fenetre_jours": 30,
  "regle": "résolu                 — présent dans Tennis_Edge_Lab/live/pronostics_resultats.json ;   adversaire fictif      — « R16P3 », « QF7 »… (vainqueur à venir ; filtré depuis le 04/11, restes du journal) ;   doublon reprogrammé    — même paire de joueurs sous un autre uid à moins de 48 h (match déplacé) : une seule fois                            dans les bilans, rien à réparer ;   abandon / forfait      — feuille TennisApi « Retired » / « Walkover » : volontairement non jugés ;   annulé ou reporté      — feuille « Canceled », « Postponed »… ;   feuille terminée non résolue — feuille « Ended » trouvée mais pas de résultat : DÉFAUT à corriger ;   adversaire remplacé    — pas de feuille pour la paire, mais un des joueurs a joué un autre adversaire à ± 3 h de                            l'horaire prévu (repêché, forfait remplacé) : le match annoncé n'a pas eu lieu ;   aucune feuille         — rien du tout : TROU DE COLLECTE (ou match pas encore relevé). Aussi : paires affichées deux fois sur le site (algo/donnees.json) et paires résolues deux fois (bilans faussés). ALERTE (Telegram privé) si, sur la veille, « aucune feuille » + « feuille terminée non résolue » dépassent 10 % des matchs réels (hors adversaires fictifs et doublons), ou si une paire est résolue deux fois.",
- "matchs": 1858,
+ "matchs": 1792,
  "causes": {
-  "résolu": 1341,
+  "résolu": 1280,
   "adversaire fictif": 0,
-  "doublon reprogrammé": 424,
-  "abandon / forfait": 48,
+  "doublon reprogrammé": 420,
+  "abandon / forfait": 45,
   "annulé ou reporté": 0,
-  "feuille terminée non résolue": 13,
-  "adversaire remplacé": 12,
-  "aucune feuille": 20
+  "feuille terminée non résolue": 17,
+  "adversaire remplacé": 11,
+  "aucune feuille": 19
  },
  "par_circuit": {
   "ATP": {
-   "résolu": 32,
+   "résolu": 26,
    "adversaire fictif": 0,
    "doublon reprogrammé": 12,
-   "abandon / forfait": 2,
+   "abandon / forfait": 1,
    "annulé ou reporté": 0,
-   "feuille terminée non résolue": 0,
-   "adversaire remplacé": 1,
+   "feuille terminée non résolue": 4,
+   "adversaire remplacé": 0,
    "aucune feuille": 0
   },
   "WTA": {
-   "résolu": 33,
+   "résolu": 31,
    "adversaire fictif": 0,
    "doublon reprogrammé": 0,
    "abandon / forfait": 0,
@@ -36,37 +36,32 @@
    "aucune feuille": 0
   },
   "CH": {
-   "résolu": 1276,
+   "résolu": 1223,
    "adversaire fictif": 0,
-   "doublon reprogrammé": 412,
-   "abandon / forfait": 46,
+   "doublon reprogrammé": 408,
+   "abandon / forfait": 44,
    "annulé ou reporté": 0,
    "feuille terminée non résolue": 13,
    "adversaire remplacé": 10,
-   "aucune feuille": 20
+   "aucune feuille": 19
   }
  },
- "defauts_pct": 2.3,
+ "defauts_pct": 2.6,
  "veille": {
-  "jour": "2026-12-08",
+  "jour": "2026-12-10",
   "causes": {
-   "résolu": 64,
+   "résolu": 17,
    "adversaire fictif": 0,
-   "doublon reprogrammé": 8,
+   "doublon reprogrammé": 0,
    "abandon / forfait": 0,
    "annulé ou reporté": 0,
-   "feuille terminée non résolue": 1,
+   "feuille terminée non résolue": 0,
    "adversaire remplacé": 0,
-   "aucune feuille": 1
+   "aucune feuille": 5
   },
-  "defauts_pct": 3.0
+  "defauts_pct": 22.7
  },
  "par_jour": {
-  "2026-11-26": {
-   "matchs": 41,
-   "resolus": 33,
-   "defauts_pct": 0.0
-  },
   "2026-11-27": {
    "matchs": 28,
    "resolus": 26,
@@ -114,7 +109,7 @@
   },
   "2026-12-06": {
    "matchs": 84,
-   "resolus": 61,
+   "resolus": 62,
    "defauts_pct": 2.9
   },
   "2026-12-07": {
@@ -128,13 +123,20 @@
    "defauts_pct": 3.0
   },
   "2026-12-09": {
-   "matchs": 19,
-   "resolus": 11,
-   "defauts_pct": 33.3
+   "matchs": 43,
+   "resolus": 27,
+   "defauts_pct": 12.5
+  },
+  "2026-12-10": {
+   "matchs": 22,
+   "resolus": 17,
+   "defauts_pct": 22.7
   }
  },
  "paires_resolues_deux_fois": 0,
  "paires_en_double_sur_le_site": 0,
- "alerte": [],
+ "alerte": [
+  "veille : 22.7 % de matchs sans résultat exploitable (seuil 10 %)"
+ ],
  "descriptif": "le % de victoire ne change pas"
 }
