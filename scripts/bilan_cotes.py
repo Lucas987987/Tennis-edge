@@ -348,6 +348,31 @@ def calculer(lignes, noms, femmes, aujourdhui=None):
     return calculer_cles(lignes_source(lignes, noms, femmes), aujourdhui)
 
 
+def tranches_du_moment(racine, maintenant=None, jours=3):
+    """879 B (Lucas : « oui » à la vraie cote pour choisir la tranche) : pour chaque match À VENIR de nos relevés
+    (closing_lines, dans les `jours` prochains jours), la TRANCHE de la cote de référence du moment de chaque joueur
+    (dernier relevé) — jamais le prix lui-même. → {"clé joueur 1|clé joueur 2": [tranche 1, tranche 2]} (clés de nom
+    comme le site : profils_saison.cle). Servi à l'accès Plus seulement (/bc/actuel.json)."""
+    import profils_saison as PSA
+    maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
+    lim_bas = maintenant.strftime('%Y-%m-%dT%H:%M')
+    lim_haut = (maintenant + dt.timedelta(days=jours)).strftime('%Y-%m-%dT%H:%M')
+    out = {}
+    for e in lire_clotures_uid(racine).values():
+        debut = str(e.get('commence_time') or '')[:16]
+        if not (lim_bas < debut <= lim_haut):
+            continue
+        pts = [p for p in (e.get('history') or []) if isinstance(p, dict) and _num(p.get('home')) and _num(p.get('away'))]
+        kh, ka = PSA.cle(e.get('home')), PSA.cle(e.get('away'))
+        if not pts or not kh or not ka:
+            continue
+        p = max(pts, key=lambda p: str(p.get('t')))
+        th, ta = NOMS_TRANCHES[tranche(float(p['home']))], NOMS_TRANCHES[tranche(float(p['away']))]
+        out[f'{kh}|{ka}'] = [th, ta]
+        out[f'{ka}|{kh}'] = [ta, th]
+    return out
+
+
 def lettre(k):
     m = re.search(r'[a-z0-9]', str(k))
     return m.group(0) if m else '0'

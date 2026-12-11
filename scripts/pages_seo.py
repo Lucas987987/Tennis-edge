@@ -3397,6 +3397,7 @@ def _identite(k, S):
 # bilan de chaque joueur face à ses cotes de clôture (scripts/bilan_cotes.py), ACCÈS PLUS. La page (lue par Google) n'a
 # qu'un appel sans chiffre ; BC_JS demande /bc/<lettre>.json au worker, qui ne le sert qu'à un abonné Plus.
 BC = {}
+RACINE_BC = ['.']                                   # 879 B : racine du dépôt (nos relevés du moment)
 BC_T = {'fr': {'h': '📈 Favori ou outsider : son vrai bilan',
                'p': 'Quand il part favori (ou outsider) à tel niveau, combien de fois gagne-t-il vraiment ? Le détail tranche par tranche, '
                     'depuis {an} ({n} matchs), avec l\'accès Plus.',
@@ -4266,6 +4267,11 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
     if BC:                                                   # 875 : hors de algo/ → coffre privé (prive/site/bilan_cotes/)
         import bilan_cotes as BCM
         BCM.ecrire(BC, os.path.join(dossier, '..', 'bilan_cotes'))
+        try:                                                 # 879 B : la tranche de la cote du moment (jamais le prix)
+            with open(os.path.join(dossier, '..', 'bilan_cotes', 'actuel.json'), 'w', encoding='utf-8') as f:
+                json.dump(BCM.tranches_du_moment(RACINE_BC[0]), f, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+        except Exception as x:  # noqa: BLE001 — jamais bloquant
+            print(f'::warning::tranches du moment non écrites : {type(x).__name__}')
     construire.dernier = {'redirections': len(R), 'a_venir': len(S.a_venir), 'matchs': len(S.matchs), 'joueurs': sum(1 for n in S.slugs_j if S.indexable(n)), 'tournois': len(S.editions),
                           'semaines': len(S.semaines), 'faces': len(S.faces), 'adresses': len(entrees), 'joueurs_resultats': len(S.nouveaux)}
     return len(S.matchs), construire.dernier['joueurs']
@@ -4321,6 +4327,7 @@ def main(argv):
         try:                                                 # 875 : le bilan face aux cotes (accès Plus)
             import bilan_cotes as BCM
             BC.update(BCM.depuis_racine(racine, TOUS[0].noms, TOUS[0].femmes, R=TOUS[0]))   # 875 B : + nos clôtures
+            RACINE_BC[0] = racine
             print(f'Bilan face aux cotes : {len(BC)} joueurs · lignes {getattr(BCM.depuis_racine, "sources", {})}')
         except Exception as x:  # noqa: BLE001 — jamais bloquant
             print(f'::warning::bilan face aux cotes non calculé : {type(x).__name__}')
