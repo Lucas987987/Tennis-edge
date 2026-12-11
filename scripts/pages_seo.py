@@ -1856,7 +1856,7 @@ def page_joueur(nom, S, L):
     x = _perf(S, nom)
     if x and len(kp) < 3:
         kp.append((pc(x['annonce_moyen'], L), F['moyen']))
-    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{bloc_identite(PSA.cle(nom), S, L, avec_rang=not cl.get('rang'))}{_kpis(kp)}{bloc_suivre(nom, L)}</div>{bloc_cotes(PSA.cle(nom), L)}{bloc_profil_matchs(PSA.cle(nom), L)}{lien_yt(14, L)}
+    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{bloc_identite(PSA.cle(nom), S, L, avec_rang=not cl.get('rang'))}{_kpis(kp)}{bloc_suivre(nom, L)}</div>{bloc_cotes(PSA.cle(nom), L)}{bloc_profil_matchs(PSA.cle(nom), L, nom)}{lien_yt(14, L)}
 <p class="sub">{e(' · '.join(circuits))} · {e(t['analyses'].format(n=len(ms), s=pl if L == 'fr' else ('es' if len(ms) > 1 else '')))}</p>
 <div class="panel">{_prochain_fj(nom, S, L)}<p class="fj-t">{e(F['forme'])} <span>· {e(F['forme_s'])}</span></p>
 <div class="fj-forme">{pastilles or '—'}</div>
@@ -1876,7 +1876,8 @@ def page_joueur(nom, S, L):
         titre = t['titre_joueur_prochain'].format(n=nom, a=adv, d=quand)
         desc = t['desc_joueur_prochain'].format(n=nom, a=adv, t=px.get('tournoi') or '', d=quand) + desc
     ld = {'@context': 'https://schema.org', '@type': 'Person', 'name': nom, 'url': f"{SITE}{pre(L)}/joueur/{S.slugs_j[nom]}"}
-    return page(L, titre, desc, f"/joueur/{S.slugs_j[nom]}", corps, [ld, _fil(L, [(t['joueurs'], '/joueurs'), (nom, f"/joueur/{S.slugs_j[nom]}")])],
+    faq = faq_ld(PSA.cle(nom), L, nom)                           # 884 : les questions-réponses du profil de ses matchs
+    return page(L, titre, desc, f"/joueur/{S.slugs_j[nom]}", corps, [ld, _fil(L, [(t['joueurs'], '/joueurs'), (nom, f"/joueur/{S.slugs_j[nom]}")])] + ([faq] if faq else []),
                 og='profile', indexer=S.indexable(nom), script=FAV_JOUEUR + HIST_JS + BC_JS)   # 875 : + bilan face aux cotes ; 863 : + l'historique complet
 
 
@@ -3400,13 +3401,14 @@ def page_joueur_tous(k, S, L):
     ti = sum(1 for x in JT.titres_finales(H) if x[3])
     kp.append((str(ti), X['titres'] if ti != 1 else X['titre1']) if ti else (str(len(H)), X['connus']))
     kick = '🎾 ' + ' · '.join(_niv_noms(fem)[n] for n in nivs)
-    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{bloc_identite(k, S, L)}{_kpis(kp)}</div>{bloc_cotes(k, L)}{bloc_profil_matchs(k, L)}'
+    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{bloc_identite(k, S, L)}{_kpis(kp)}</div>{bloc_cotes(k, L)}{bloc_profil_matchs(k, L, nom)}'
              f'<p class="sub">{e(X["algo_aucun"])}</p>{bloc_historique(k, S, L)}{_faces_joueur(nom, S, L)}'
              f'<div class="panel"><p>{e(X["cta_txt"])}</p><a class="cta" href="{"/" if L == "fr" else "/?lang=en"}">{e(X["cta"])} →</a>'
              f'<p style="margin:10px 0 0"><a href="{pre(L)}/resultats-tennis">{e(X["res"])}</a></p></div>')
     ld = {'@context': 'https://schema.org', '@type': 'Person', 'name': nom, 'url': f"{SITE}{pre(L)}/joueur/{sl}"}
+    faq = faq_ld(k, L, nom)                                      # 884
     return page(L, X['titre'].format(n=nom), X['desc'].format(n=nom, an=an, v=v, d=d), f'/joueur/{sl}', corps,
-                [ld, _fil(L, [(T[L]['joueurs'], '/joueurs'), (nom, f'/joueur/{sl}')])], og='profile', script=HIST_JS + BC_JS)
+                [ld, _fil(L, [(T[L]['joueurs'], '/joueurs'), (nom, f'/joueur/{sl}')])] + ([faq] if faq else []), og='profile', script=HIST_JS + BC_JS)
 
 
 def slugs_tous(S, aujourdhui):
@@ -3509,41 +3511,88 @@ def bloc_cotes(k, L):
 
 
 # 882 (Lucas : « 1-2-3-4 ») : le profil de ses matchs (scripts/profil_matchs.py), PUBLIC — des résultats seulement.
+# 884 (Lucas : « 1-2-3-4 ») : écrit en QUESTIONS-RÉPONSES, celles qu'on tape dans Google (« Alcaraz après avoir gagné le
+# 1er set »), avec le balisage FAQPage ; les mêmes chiffres partent dans /pm/<lettre>.json (fiche du match, Comparer).
 PM_T = {'fr': {'h': '🧩 Le profil de ses matchs',
                'sub': 'Ses {n} matchs des 24 derniers mois, abandons écartés. Résultats seulement : rien ne change dans le % de l\'algo.',
-               'p1': 'Quand {il} gagne le 1er set, {il} gagne le match {p} du temps ({v} sur {n}).',
-               'r1': 'Après avoir perdu le 1er set, {il} renverse le match {p} du temps ({v} sur {n}).',
-               'tb': 'Tie-breaks : {v} gagnés sur {n} ({p}).',
-               'dec': 'Matchs allés au set décisif : {v} gagnés sur {n} ({p}).',
-               'lend': 'Le lendemain d\'un match allé au set décisif : {v} victoires sur {n} ({p}), contre {q} sur l\'ensemble de ses matchs.'},
+               'q': {'p1': 'Combien de fois {nom} gagne-t-{il} le match après avoir gagné le 1er set ?',
+                     'r1': 'Combien de fois {nom} renverse-t-{il} un match après avoir perdu le 1er set ?',
+                     'tb': 'Quel est le bilan de {nom} en tie-break ?',
+                     'dec': 'Comment {nom} s\'en sort-{il} quand le match va au set décisif ?',
+                     'lend': 'Comment {nom} joue-t-{il} le lendemain d\'un long match ?'},
+               'a': {'p1': '{p} du temps : {v} matchs gagnés sur {n} après avoir pris le 1er set, sur ses 24 derniers mois.',
+                     'r1': '{p} du temps : {v} matchs renversés sur {n} après avoir perdu le 1er set, sur ses 24 derniers mois.',
+                     'tb': '{v} tie-breaks gagnés sur {n} ({p}), sur ses 24 derniers mois.',
+                     'dec': '{v} matchs gagnés sur {n} allés au set décisif ({p}), sur ses 24 derniers mois.',
+                     'lend': 'Le lendemain d\'un match allé au set décisif : {v} victoires sur {n} ({p}), contre {q} sur l\'ensemble de ses matchs.'}},
         'en': {'h': '🧩 How {his} matches go',
                'sub': '{N} matches over the last 24 months, retirements excluded. Results only: nothing changes the algo’s %.',
-               'p1': 'When {il} wins the first set, {il} wins the match {p} of the time ({v} of {n}).',
-               'r1': 'After losing the first set, {il} turns the match around {p} of the time ({v} of {n}).',
-               'tb': 'Tie-breaks: {v} won out of {n} ({p}).',
-               'dec': 'Matches that went to a deciding set: {v} won out of {n} ({p}).',
-               'lend': 'The day after a deciding-set match: {v} wins out of {n} ({p}), vs {q} over all {his} matches.'}}
+               'q': {'p1': 'How often does {nom} win the match after winning the first set?',
+                     'r1': 'How often does {nom} come back after losing the first set?',
+                     'tb': "What is {nom}'s tie-break record?",
+                     'dec': 'How does {nom} do when the match goes to a deciding set?',
+                     'lend': 'How does {nom} play the day after a long match?'},
+               'a': {'p1': '{p} of the time: {v} matches won out of {n} after taking the first set, over the last 24 months.',
+                     'r1': '{p} of the time: {v} comebacks out of {n} after losing the first set, over the last 24 months.',
+                     'tb': '{v} tie-breaks won out of {n} ({p}), over the last 24 months.',
+                     'dec': '{v} deciding-set matches won out of {n} ({p}), over the last 24 months.',
+                     'lend': 'The day after a deciding-set match: {v} wins out of {n} ({p}), vs {q} over all {his} matches.'}}}
+PM_ORDRE = ('p1', 'r1', 'tb', 'dec', 'lend')
 
 
-def bloc_profil_matchs(k, L):
-    """882 : 1er set gagné ou perdu, tie-breaks, set décisif, lendemain d'un long match (24 derniers mois)."""
+def profil_qr(k, L, nom=None):
+    """884 : [(question, réponse)] du profil de ses matchs (vide sans profil), et le profil."""
     R = TOUS[0]
     if R is None or k not in R.hist:
-        return ''
+        return [], None
     import profil_matchs as PM
     x = PM.profil(R.hist[k])
     if not x:
-        return ''
+        return [], None
     fem = k in R.femmes
-    il = ('elle' if fem else 'il') if L == 'fr' else ('she' if fem else 'he')
+    il = 'elle' if fem else 'il'
     his = 'her' if fem else 'his'
+    nom = nom or R.noms.get(k) or k
     X = PM_T[L]
     pr = lambda c: pc(c[1] / c[0], L)  # noqa: E731
-    li = ''.join(f'<li>{e(X[c].format(il=il, his=his, v=x[c][1], n=x[c][0], p=pr(x[c]), q=pr(x["tout"])))}</li>'
-                 for c in ('p1', 'r1', 'tb', 'dec', 'lend') if c in x)
-    tete = X['h'].format(his=his)
+    return [(X['q'][c].format(nom=nom, il=il), X['a'][c].format(his=his, v=x[c][1], n=x[c][0], p=pr(x[c]), q=pr(x['tout'])))
+            for c in PM_ORDRE if c in x], x
+
+
+def bloc_profil_matchs(k, L, nom=None):
+    """882 : 1er set gagné ou perdu, tie-breaks, set décisif, lendemain d'un long match (24 derniers mois) ; 884 : en
+    questions-réponses."""
+    Q, x = profil_qr(k, L, nom)
+    if not Q:
+        return ''
+    fem = k in TOUS[0].femmes
+    his = 'her' if fem else 'his'
+    X = PM_T[L]
+    li = ''.join(f'<li><b>{e(q)}</b><br>{e(a)}</li>' for q, a in Q)
     sub = X['sub'].format(n=x['n'], N=('Her ' if fem else 'His ') + str(x['n']) if L == 'en' else x['n'])
-    return f'<section class="fj-s fj-pm"><h2>{e(tete)}</h2><p class="sub">{e(sub)}</p><ul class="l">{li}</ul></section>'
+    return f'<section class="fj-s fj-pm"><h2>{e(X["h"].format(his=his))}</h2><p class="sub">{e(sub)}</p><ul class="l">{li}</ul></section>'
+
+
+def faq_ld(k, L, nom=None):
+    """884 : le balisage FAQPage des mêmes questions-réponses (None sans profil)."""
+    Q, _ = profil_qr(k, L, nom)
+    if not Q:
+        return None
+    return {'@context': 'https://schema.org', '@type': 'FAQPage',
+            'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in Q]}
+
+
+def profils_json(R):
+    """884 : {lettre: {clé: profil}} — le profil des matchs de chaque joueur (public : des résultats seulement), pour la
+    fiche du match de l'appli et la page Comparer (/pm/<lettre>.json)."""
+    import profil_matchs as PM
+    import bilan_cotes as BCM
+    out = collections.defaultdict(dict)
+    for k, H in R.hist.items():
+        x = PM.profil(H)
+        if x:
+            out[BCM.lettre(k)][k] = {c: x[c] for c in ('n',) + PM_ORDRE + ('tout',) if c in x}
+    return out
 
 
 # les mots coupés : la page n'en contient aucun en clair (tests des mots interdits des pages Google)
@@ -3749,6 +3798,11 @@ CMP_JS = ("(function(){var A=document.getElementById('cmp-a'),B=document.getElem
           "Promise.all([lire('/joueurs_pages.json'),lire('/joueurs_tous.json')]).then(function(L){L.forEach(function(o){Object.keys(o).forEach(function(n){if(typeof o[n]==='string'){S[n]=o[n];INV[o[n]]=n}})});"
           "dl.innerHTML=Object.keys(S).sort().map(function(n){return '<option>'+es(n)+'</option>'}).join('');"
           "if(INV[q.get('a')])A['val'+'ue']=INV[q.get('a')];if(INV[q.get('b')])B['val'+'ue']=INV[q.get('b')];if(q.get('a')&&q.get('b'))go()})})();")
+
+# 884 (Lucas : « 1-2-3-4 ») : sous la comparaison, le profil de leurs matchs (/pm/<lettre>.json, public) et, pour
+# Plus, leur bilan en favori, en outsider et en Grand Chelem (/bc/<lettre>.json ; sans Plus, l'appel seulement).
+CMP_EXTRAS = r"""function cleN(s){return ((String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().match(/[a-z]+/g))||[]).join(' ')}function lettreN(k){var m=k.match(/[a-z0-9]/);return m?m[0]:'0'}function extras(a,b){var ka=cleN(a.nom),kb=cleN(b.nom),Q={},pc_=function(x){return Math.round(x)+T.pct};var TX=fr?{pm:'Le profil de leurs matchs (24 derniers mois)',p1:'1er set gagné → match gagné',r1:'1er set perdu → match renversé',tb:'Tie-breaks gagnés',dec:'Sets décisifs gagnés',lend:'Le lendemain d’un long match',bc:'Favori ou outsider : leur vrai bilan',fav:'En favori',out:'En outsider',gf:'Favori, Grand Chelem',go:'Outsider, Grand Chelem',ann:'annoncé',lock:'Plus : leur bilan en favori, en outsider et en Grand Chelem, face à ce qui était annoncé.'}:{pm:'How their matches go (last 24 months)',p1:'Won the 1st set → won the match',r1:'Lost the 1st set → came back',tb:'Tie-breaks won',dec:'Deciding sets won',lend:'The day after a long match',bc:'Favourite or underdog: their real record',fav:'As favourite',out:'As underdog',gf:'Favourite, Grand Slam',go:'Underdog, Grand Slam',ann:'implied',lock:'Plus: their record as favourite, as underdog and at the Grand Slams, against what was implied.'};function get(u){return Q[u]||(Q[u]=fetch(u,{credentials:'same-origin',cache:'no-cache'}).then(function(r){return r.status===403?403:r.ok?r.json():{}}).catch(function(){return{}}))}Promise.all([get('/pm/'+lettreN(ka)+'.json'),get('/pm/'+lettreN(kb)+'.json'),get('/bc/'+lettreN(ka)+'.json'),get('/bc/'+lettreN(kb)+'.json')]).then(function(R){var pa=(R[0]||{})[ka],pb=(R[1]||{})[kb],h='',tete='<table class="niv-t" style="width:100%"><tr><th></th><th>'+es(a.nom)+'</th><th>'+es(b.nom)+'</th></tr>';function vp(c){return c?pc_(100*c[1]/c[0])+' <small>('+c[1]+'/'+c[0]+')</small>':'—'}if(pa||pb){h+='<p class="fj-t" style="margin-top:14px">'+es(TX.pm)+'</p>'+tete;['p1','r1','tb','dec','lend'].forEach(function(c){var x=(pa||{})[c],y=(pb||{})[c];if(!x&&!y)return; h+=ligne(TX[c],vp(x),vp(y),function(){return x&&y?(x[1]/x[0]>y[1]/y[0]?1:x[1]/x[0]<y[1]/y[0]?-1:0):0})});h+='</table>'}if(R[2]===403||R[3]===403)h+='<p class="sub" style="margin-top:12px">🔒 '+es(TX.lock)+' <a href="'+(fr?'/#plus':'/?lang=en#plus')+'">Plus →</a></p>';else{var xa=(R[2]||{})[ka],xb=(R[3]||{})[kb],vb=function(c){return c?pc_(c[2])+' <small>('+TX.ann+' '+pc_(c[3])+')</small>':'—'}; if(xa||xb){var g=function(o,c){return o&&o.grand_chelem?o.grand_chelem[c]:null},L_=[[TX.fav,xa&&xa.favori,xb&&xb.favori],[TX.out,xa&&xa.outsider,xb&&xb.outsider],[TX.gf,g(xa,'favori'),g(xb,'favori')],[TX.go,g(xa,'outsider'),g(xb,'outsider')]];  h+='<p class="fj-t" style="margin-top:14px">'+es(TX.bc)+'</p>'+tete+L_.map(function(r){return r[1]||r[2]?ligne(r[0],vb(r[1]),vb(r[2])):''}).join('')+'</table>'}}if(h){var d=document.createElement('div');d.innerHTML=h;O.appendChild(d)}})}"""
+CMP_JS = CMP_JS.replace("O.innerHTML=h}", "O.innerHTML=h;extras(a,b)}", 1).replace("function go(){", CMP_EXTRAS + "function go(){", 1)
 
 
 def page_comparer(S, L):
@@ -4451,6 +4505,9 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
                                                      ensure_ascii=False, separators=(',', ':'), sort_keys=True))
     _ecrire(dossier, 'identites.json', json.dumps(identites_du_jour(S), ensure_ascii=False, separators=(',', ':'), sort_keys=True))
     _ecrire(dossier, 'cles.json', json.dumps(cles_json(S), ensure_ascii=False, separators=(',', ':'), sort_keys=True))   # 870
+    if TOUS[0] is not None:                                   # 884 : le profil des matchs, par première lettre (public)
+        for l_, d_ in profils_json(TOUS[0]).items():
+            _ecrire(dossier, f'pm/{l_}.json', json.dumps(d_, ensure_ascii=False, separators=(',', ':'), sort_keys=True))
     # 837 : les moments clés de la saison, pour l'appli en direct (après un 1er set perdu / gagné, au set décisif) :
     # clé du nom → [1er set perdu : matchs, victoires, 1er set gagné : matchs, victoires, set décisif : matchs, victoires, année]
     _ecrire(dossier, 'moments.json', json.dumps({k: x['s1p'] + x['s1g'] + x['dec'] + [int(x['an'])] for k, x in MOMENTS.items()},
