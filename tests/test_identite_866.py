@@ -82,7 +82,7 @@ def test_pages_identite_et_comparateur(tmp_path):
 def test_branchements_866():
     w = (R / 'workers' / 'algo' / 'worker.js').read_text(encoding='utf-8')
     assert "'/joueurs_tous.json': 'joueurs_tous.json', '/identites.json': 'identites.json', '/moments.json': 'moments.json'" in w
-    assert "'resultats-tennis', 'comparer', 'classement-algo', 'records']" in w
+    assert "'resultats-tennis', 'comparer', 'classement-algo', 'records', 'tranches-favoris']" in w
     h = (R / 'algo' / 'index.html').read_text(encoding='utf-8')
     assert "fetch('identites.json'" in h and 'data-idn="${esc(k===' in h and 'chargerIdent();' in h
     assert "lire('/joueurs_tous.json','tennis')" in (R / 'algo' / 'recherche.html').read_text(encoding='utf-8')

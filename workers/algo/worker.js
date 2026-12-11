@@ -90,7 +90,7 @@ export const PARTAGE_IMG = /^\/(?:en\/)?partage\/(?:match|tt|bad|basket|nba)\/[a
 // 27/11/2026 (paquet 514) : tennis de table — une page par match terminé et par joueur (tennis_de_table/pages_tt.py,
 // envoyées à R2 par le workflow horaire), leurs index et leur plan /sitemap-tt.xml
 export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
-  ['matchs', 'joueurs', 'tournois', 'bilans', 'face-a-face', 'tennis-predictions-today', 'accuracy', 'bilan-saison', 'actus', 'alternative-tennisexplorer', 'resultats-tennis', 'comparer', 'classement-algo', 'records'].map(n => [`${p}/${n}`, `${p.slice(1)}${p ? '/' : ''}${n}.html`]))   // 550 : + face-à-face ; 862 : + alternative-tennisexplorer ; 863 : + resultats-tennis ; 866 : + comparer ; 868 : + classement-algo ; 869 : + records
+  ['matchs', 'joueurs', 'tournois', 'bilans', 'face-a-face', 'tennis-predictions-today', 'accuracy', 'bilan-saison', 'actus', 'alternative-tennisexplorer', 'resultats-tennis', 'comparer', 'classement-algo', 'records', 'tranches-favoris'].map(n => [`${p}/${n}`, `${p.slice(1)}${p ? '/' : ''}${n}.html`]))   // 550 : + face-à-face ; 862 : + alternative-tennisexplorer ; 863 : + resultats-tennis ; 866 : + comparer ; 868 : + classement-algo ; 869 : + records ; 881 : + tranches-favoris
   .concat(['', '/en'].flatMap(p => ['tennis-de-table', 'badminton'].flatMap(sp => ['matchs', 'joueurs', 'tournois', 'methode']   // 551 : + méthode
     .map(n => [`${p}/${sp}/${n}`, `${p.slice(1)}${p ? '/' : ''}${sp}/${n}.html`])))));   // 514 ; 521 ; 547 : + anglais, compétitions
 // 08/12/2026 (paquet 766) : basket — une page par match, par équipe et par joueur de la saison (basket/pages_basket.py,
@@ -241,7 +241,7 @@ export async function pageBasket(req, chemin, env) {
 
 // 875 (11/12/2026, Lucas : « quand tel joueur a une cote de tant, il gagne tant de fois ») : le bilan de chaque joueur
 // face à ses cotes de clôture (scripts/bilan_cotes.py, au coffre privé prive/site/bilan_cotes/) — à l'accès Plus seulement
-export const BILAN_COTES = /^\/bc\/(?:[a-z0-9]|actuel)\.json$/;   // 879 B : + actuel.json (tranche de la cote du moment)   // adresse courte : les pages Google ne contiennent pas le mot
+export const BILAN_COTES = /^\/bc\/(?:[a-z0-9]|actuel|circuit)\.json$/;   // 879 B : + actuel.json (tranche de la cote du moment) ; 881 : + circuit.json (tout le circuit)   // adresse courte : les pages Google ne contiennent pas le mot
 export async function bilanCotes(req, chemin, env) {
   const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
   if (!(await accesPlus(req, env))) return new Response('{"plus":false}', { status: 403, headers: h });
