@@ -62,6 +62,14 @@ jobs:
                   print('illisible', x, e)
           print(len(glob.glob(sys.argv[1] + '/*.csv')), 'saisons')
           PY
+      # 11/12/2026 (paquet 878) : ouverture et marge moyenne des books de chaque match (privé, au coffre) — pour les infos
+      # de cotes des joueurs (accès Plus, scripts/bilan_cotes.py)
+      - name: Marché des matchs (privé)
+        continue-on-error: true
+        run: |
+          python scripts/marche_matchs.py .
+          python scripts/coffre.py push --groupe marche || true
+          python scripts/coffre.py retirer --groupe marche || true
       - name: Carte de la valeur (Telegram, canal privé)
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}

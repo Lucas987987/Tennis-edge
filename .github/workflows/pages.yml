@@ -210,6 +210,7 @@ jobs:
           # 345 : journaux des canaux (instantané du Lab) et verdicts en direct (réconciliation)
           python scripts/coffre.py pull --groupe canaux || true
           python scripts/coffre.py pull --groupe verdicts || true
+          python scripts/coffre.py pull --groupe marche || true   # 878 : ouverture et marge des books (bilan face aux cotes)
       - name: Reconstruire les données Tennis Edge Lab
         env:
           LAB_CHECK_PREVIOUS: '1'

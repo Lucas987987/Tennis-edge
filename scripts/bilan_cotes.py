@@ -28,6 +28,15 @@ RÈGLE ÉCRITE AVANT LE CODE
     (scripts/joueurs_tous.py), le match étant retrouvé chez le joueur contre le même adversaire à 2 jours près ; un
     match déjà dans tennis-data (même paire à 2 jours près) n'est pas compté deux fois ; pas d'ITF.
   - En plus des tranches : en favori / en outsider par niveau (circuit principal, Challenger) et saison par saison.
+  - 878 (Lucas : mouvement de la cote, marge des books, ouverture contre résultat, surcoté / sous-coté) — la cote de
+    référence n'est jamais nommée ; la marge est la MOYENNE des books, sans nom :
+      · mouvement : sa cote, ouverture → clôture (nos relevés seulement) : variation moyenne, part des matchs où elle
+        baisse d'au moins 2 %, et son bilan quand elle baisse (ou monte) d'au moins 5 % ;
+      · ouverture contre résultat : % annoncé à l'ouverture, à la clôture, et % réel, sur les mêmes matchs ;
+      · marge : marge moyenne des books sur ses matchs (tennis-data : cotes moyennes AvgW / AvgL ; nos relevés :
+        simulateur/marche_matchs.json.gz, privé) contre la marge moyenne de tous les matchs du même niveau ;
+      · surcoté / sous-coté : victoires réelles contre victoires annoncées (somme des % de clôture) et l'écart en
+        erreurs types z ; affiché à partir de FIABLE (30) matchs, « dans le hasard » sous |z| = 2.
 Les fichiers partent dans _site/bilan_cotes/ (→ coffre privé prive/site/bilan_cotes/, jamais GitHub Pages), un par
 première lettre de la clé du joueur ; le worker ne les sert qu'à l'accès Plus (/bilan_cotes/<lettre>.json).
 """
@@ -96,7 +105,9 @@ def lire_source(chemin):
                 continue
             if not (1.0 < cw < 100 and 1.0 < cl < 100) or r.get('circuit') not in ('ATP', 'WTA'):
                 continue
-            out.append((d, r['circuit'], r.get('vainqueur'), r.get('perdant'), cw, cl, (r.get('surface') or '').strip()))
+            aw, al = _num(r.get('avgw')), _num(r.get('avgl'))           # 878 : cotes moyennes des books (marge)
+            m = round(100 * (1 / aw + 1 / al - 1), 2) if aw and al and 0 <= 1 / aw + 1 / al - 1 <= 0.25 else None
+            out.append((d, r['circuit'], r.get('vainqueur'), r.get('perdant'), cw, cl, (r.get('surface') or '').strip(), m))
     return out
 
 
@@ -126,17 +137,34 @@ def lignes_source(lignes, noms, femmes):
     """tennis-data → [(date, clé vainqueur, clé perdant, cote vainqueur, cote perdant, surface, niveau 'A')]."""
     lien = associer(noms, femmes)
     out = []
-    for d, circ, w, l, cw, cl, surf in lignes:
+    for x in lignes:
+        d, circ, w, l, cw, cl, surf = x[:7]
+        m = x[7] if len(x) > 7 else None
         cs_w, cs_l = cle_source(w), cle_source(l)
         kw = lien.get((circ,) + cs_w) if cs_w else None
         kl = lien.get((circ,) + cs_l) if cs_l else None
         if kw or kl:
-            out.append((d, kw, kl, cw, cl, surf, 'A'))
+            out.append((d, kw, kl, cw, cl, surf, 'A', {'m': m} if m is not None else {}))
     return out
 
 
 def lire_clotures(racine):
     """Nos clôtures (pipeline du Lab) : les entrées de closing_lines (archives mensuelles puis fichier chaud)."""
+    return list(lire_clotures_uid(racine).values())
+
+
+def lire_marche(racine):
+    """878 : simulateur/marche_matchs.json.gz (privé, scripts/marche_matchs.py) — {uid: {o, m, nb}} ; {} sans fichier."""
+    try:
+        with gzip.open(os.path.join(racine, 'simulateur', 'marche_matchs.json.gz'), 'rt', encoding='utf-8') as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError, EOFError):
+        return {}
+
+
+def lire_clotures_uid(racine):
+    """{uid: entrée} de closing_lines (archives mensuelles puis fichier chaud, le chaud gagne)."""
     import glob
     E = {}
     for p in sorted(glob.glob(os.path.join(racine, 'closing_lines', 'closing_lines_*.jsonl'))):
@@ -158,7 +186,7 @@ def lire_clotures(racine):
             E.update({k: v for k, v in chaud.items() if isinstance(v, dict)})
     except (OSError, ValueError):
         pass
-    return list(E.values())
+    return E
 
 
 def _num(x):
@@ -191,12 +219,25 @@ def _cle_resultats(nom, R):
     return r if r in R.hist else None
 
 
-def lignes_lab(entrees, R, deja=()):
+def ouverture(e):
+    """878 : (home, away) du premier relevé de la référence avant le début, ou None."""
+    debut = str(e.get('commence_time') or '')
+    pts = [p for p in (e.get('history') or []) if isinstance(p, dict) and _num(p.get('home')) and _num(p.get('away'))
+           and (not debut or str(p.get('t') or '') < debut)]
+    if not pts:
+        return None
+    p = min(pts, key=lambda p: str(p.get('t')))
+    return float(p['home']), float(p['away'])
+
+
+def lignes_lab(entrees, R, deja=(), marche=None):
     """Nos clôtures → [(date, clé vainqueur, clé perdant, cote vainqueur, cote perdant, surface, niveau)] ; le
     vainqueur, le niveau (A / C) et la surface d'après nos résultats R (joueurs_tous.Resultats). deja : {(date, frozenset
     des deux clés)} des matchs tennis-data (pas deux fois le même match)."""
     out, vus = [], set()
-    for e in entrees:
+    marche = marche or {}
+    items = entrees.items() if isinstance(entrees, dict) else ((None, e) for e in entrees)
+    for uid, e in items:
         c = cloture(e)
         try:
             d = dt.date.fromisoformat(str(e.get('commence_time') or e.get('date'))[:10])
@@ -214,25 +255,41 @@ def lignes_lab(entrees, R, deja=()):
         vus.add((m[0], paire))
         jour = dt.date.fromisoformat(m[0])
         surf = SURF_CODE.get(m[4], '')
+        o, mk = ouverture(e), (marche.get(uid) or {}) if uid else {}
+        x = {}
+        if o:
+            x['oh'], x['oa'] = o
+        if isinstance(mk.get('m'), (int, float)):
+            x['m'] = float(mk['m'])
         if m[7]:
-            out.append((jour, kh, ka, c[0], c[1], surf, m[1]))
+            out.append((jour, kh, ka, c[0], c[1], surf, m[1], {'ow': x.get('oh'), 'ol': x.get('oa'), 'm': x.get('m')}))
         else:
-            out.append((jour, ka, kh, c[1], c[0], surf, m[1]))
+            out.append((jour, ka, kh, c[1], c[0], surf, m[1], {'ow': x.get('oa'), 'ol': x.get('oh'), 'm': x.get('m')}))
     return out
 
 
 def calculer_cles(lignes, aujourdhui=None):
-    """lignes : (date, clé vainqueur, clé perdant, cote vainqueur, cote perdant, surface, niveau) — une clé peut être
-    None (joueur sans page). → {clé: bilan} ; bilan = {depuis, jusqu, n, n_challenger, tranches, favori, outsider,
-    surfaces, recent, niveaux: {A|C: {favori, outsider}}, saisons: {AAAA: {favori, outsider}}}."""
+    """lignes : (date, clé vainqueur, clé perdant, cote vainqueur, cote perdant, surface, niveau[, extra]) — extra (878) :
+    {'ow', 'ol' : cotes d'ouverture vainqueur / perdant, 'm' : marge moyenne des books en %}. Une clé peut être None
+    (joueur sans page). → {clé: bilan} ; bilan = {depuis, jusqu, n, n_challenger, tranches, favori, outsider, surfaces,
+    recent, niveaux, saisons, et 878 : mouvement, ouverture, marge, ecart}."""
+    import math
     aujourdhui = aujourdhui or dt.date.today()
     limite = aujourdhui - dt.timedelta(days=int(RECENT_MOIS * 30.44))
     par = collections.defaultdict(list)
-    for d, kw, kl, cw, cl, surf, niv in lignes:
+    ref = collections.defaultdict(list)                      # marge de tous les matchs, par niveau
+    for x in lignes:
+        d, kw, kl, cw, cl, surf, niv = x[:7]
+        ex = (x[7] if len(x) > 7 else None) or {}
         pw = (1 / cw) / (1 / cw + 1 / cl)
-        for k, c, p, gagne, fav in ((kw, cw, pw, 1, cw < cl), (kl, cl, 1 - pw, 0, cl < cw)):
+        ow, ol = ex.get('ow'), ex.get('ol')
+        po = (1 / ow) / (1 / ow + 1 / ol) if ow and ol else None
+        if ex.get('m') is not None:
+            ref[niv].append(ex['m'])
+        for k, c, p, gagne, fav, o, p_o in ((kw, cw, pw, 1, cw < cl, ow, po), (kl, cl, 1 - pw, 0, cl < cw, ol, None if po is None else 1 - po)):
             if k:
-                par[k].append((d, c, p, gagne, surf, fav, niv))
+                par[k].append((d, c, p, gagne, surf, fav, niv, o, p_o, ex.get('m')))
+    refm = {n: sum(v) / len(v) for n, v in ref.items() if v}
     out = {}
     for k, M in par.items():
         M.sort(key=lambda x: x[0])
@@ -255,6 +312,32 @@ def calculer_cles(lignes, aujourdhui=None):
         rf, ro = _case(duo([x for x in Rc if x[5]])), _case(duo([x for x in Rc if not x[5]]))
         if rf or ro:
             b['recent'] = {'favori': rf, 'outsider': ro}
+        # 878 : mouvement de sa cote (ouverture → clôture)
+        O = [x for x in M if x[7]]
+        if len(O) >= MIN_CASE:
+            mv = [x[1] / x[7] - 1 for x in O]
+            b['mouvement'] = {'n': len(O), 'moy': round(100 * sum(mv) / len(mv), 1),
+                              'baisse_pct': round(100 * sum(1 for v in mv if v <= -0.02) / len(mv), 1),
+                              'hausse_pct': round(100 * sum(1 for v in mv if v >= 0.02) / len(mv), 1),
+                              'baisse_forte': _case(duo([x for x, v in zip(O, mv) if v <= -0.05])),
+                              'hausse_forte': _case(duo([x for x, v in zip(O, mv) if v >= 0.05]))}
+            P = [x for x in O if x[8] is not None]
+            if len(P) >= MIN_CASE:
+                n_ = len(P)
+                v_ = sum(x[3] for x in P)
+                b['ouverture'] = [n_, v_, round(100 * v_ / n_, 1), round(100 * sum(x[8] for x in P) / n_, 1), round(100 * sum(x[2] for x in P) / n_, 1)]
+        # 878 : marge moyenne des books sur ses matchs, contre tous les matchs du même niveau
+        Mg = [x for x in M if x[9] is not None]
+        if len(Mg) >= MIN_CASE:
+            r_ = sum(refm.get(x[6], x[9]) for x in Mg) / len(Mg)
+            b['marge'] = [len(Mg), round(sum(x[9] for x in Mg) / len(Mg), 2), round(r_, 2)]
+        # 878 : surcoté / sous-coté (victoires réelles contre annoncées à la clôture)
+        if len(M) >= FIABLE:
+            att = sum(x[2] for x in M)
+            var = sum(x[2] * (1 - x[2]) for x in M)
+            v_ = sum(x[3] for x in M)
+            b['ecart'] = {'n': len(M), 'v': v_, 'att': round(att, 1), 'pts': round(100 * (v_ - att) / len(M), 1),
+                          'z': round((v_ - att) / math.sqrt(var), 2) if var > 0 else 0.0}
         if b['tranches'] or b['favori'] or b['outsider']:
             out[k] = b
     return out
@@ -288,6 +371,6 @@ def depuis_racine(racine, noms, femmes, aujourdhui=None, R=None):
     B = []
     if R is not None:
         deja = {(x[0], frozenset((x[1], x[2]))) for x in A if x[1] and x[2]}
-        B = lignes_lab(lire_clotures(racine), R, deja)
+        B = lignes_lab(lire_clotures_uid(racine), R, deja, lire_marche(racine))
     depuis_racine.sources = {'tennis_data': len(A), 'lab': len(B)}
     return calculer_cles(A + B, aujourdhui)
