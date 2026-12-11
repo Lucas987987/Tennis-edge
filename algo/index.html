@@ -10171,8 +10171,23 @@ function remplirPM() {
       + (() => { const M = [0, 1].map(i => { const o = P[1 - i] && P[1 - i].m, c = o === 'L' ? P[i] && P[i].g : o === 'R' ? P[i] && P[i].d : null;
           return c ? `${v(c)} <small class="lv-dim">${o === 'L' ? (fr ? 'gauchers' : 'lefties') : (fr ? 'droitiers' : 'righties')}</small>` : null; });
         return M[0] || M[1] ? `<div class="pm-r"><span class="lv-dim">${fr ? 'Contre la main de son adversaire' : "Against the opponent's hand"}</span><span>${M[0] || '<span class="lv-dim">—</span>'}</span><span>${M[1] || '<span class="lv-dim">—</span>'}</span></div>` : ''; })();
+    // 887 (Lucas : « 3-4 ») : un match de Grand Chelem (tableau final) → leur Grand Chelem : 24 mois, set décisif, et ce
+    // tournoi (victoires, défaites, meilleur résultat) — profil_matchs.profil_chelems, dans le même fichier /pm.
+    const tn = String(m.tournoi || ''), gsC = /australian open|open d.australie/i.test(tn) ? 'ao' : /roland|french open/i.test(tn) ? 'rg'
+      : /wimbledon/i.test(tn) ? 'wb' : /us open/i.test(tn) ? 'uo' : null;
+    let gsRows = '';
+    if (gsC && !/qualif/i.test(tn + ' ' + (m.tour || '')) && P.some(p => p && p.gs)) {
+      const lieu = fr ? {ao: 'À Melbourne', rg: 'À Roland-Garros', wb: 'À Wimbledon', uo: 'À l’US Open'}[gsC] : {ao: 'In Melbourne', rg: 'At Roland-Garros', wb: 'At Wimbledon', uo: 'At the US Open'}[gsC];
+      const TR = fr ? {W: 'titre', F: 'finale', SF: 'demie', QF: 'quart', R16: '8e', R32: '16e', R64: '32e', R128: '64e'} : {W: 'title', F: 'final', SF: 'SF', QF: 'QF', R16: 'R16', R32: 'R32', R64: 'R64', R128: 'R128'};
+      const ici = c => c ? `<b>${c[1]}-${c[0] - c[1]}</b>${c[2] ? ` <small class="lv-dim">${TR[c[2]] || c[2]} ${c[3]}</small>` : ''}` : '<span class="lv-dim">—</span>';
+      const G = P.map(p => (p && p.gs) || {});
+      gsRows = `<div class="pm-r pm-t"><span class="lv-dim"><b>${fr ? 'En Grand Chelem' : 'At the Grand Slams'}</b></span><span></span><span></span></div>`
+        + `<div class="pm-r"><span class="lv-dim">${fr ? 'Grand Chelem, 24 mois' : 'Grand Slams, 24 months'}</span><span>${v(G[0].gc)}</span><span>${v(G[1].gc)}</span></div>`
+        + `<div class="pm-r"><span class="lv-dim">${fr ? 'Set décisif en Grand Chelem' : 'Deciding sets at Slams'}</span><span>${v(G[0].dec)}</span><span>${v(G[1].dec)}</span></div>`
+        + `<div class="pm-r"><span class="lv-dim">${lieu} ${fr ? '(depuis 2018)' : '(since 2018)'}</span><span>${ici(G[0][gsC])}</span><span>${ici(G[1][gsC])}</span></div>`;
+    }
     el.innerHTML = `<div class="lv-grp">${fr ? 'LE PROFIL DE LEURS MATCHS' : 'HOW THEIR MATCHES GO'}</div>`
-      + `<div class="pm-r pm-t"><span></span><span class="nm a">${esc(court(m.home))}</span><span class="nm b">${esc(court(m.away))}</span></div>${rows}`
+      + `<div class="pm-r pm-t"><span></span><span class="nm a">${esc(court(m.home))}</span><span class="nm b">${esc(court(m.away))}</span></div>${gsRows}${rows}`
       + `<p class="styles-note" style="margin:6px 0 0">${fr ? '24 derniers mois, abandons écartés. Résultats seulement : le % de l’algo n’en dépend pas.' : 'Last 24 months, retirements excluded. Results only: the algo’s % does not use it.'}</p>`;
     el.hidden = false;
   });
