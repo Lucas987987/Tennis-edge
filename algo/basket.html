@@ -205,7 +205,7 @@ html.js #vue>.vide+#seo{margin-top:-14px}
   <!-- 775 : contenu lisible sans script (référencement) ; remplacé par l'appli dès que les données arrivent -->
   <div id="seo"><h1>Pronostics basket EuroLeague et EuroCup par algorithme</h1>
   <p>Game Set Algo calcule un pronostic basket pour chaque match d&#x27;EuroLeague et d&#x27;EuroCup : le % de victoire de chaque équipe, le score attendu et les statistiques attendues de chaque joueur (points, rebonds, passes…). Chaque % est publié avant le match, figé, puis comparé au résultat : tous les matchs comptent, erreurs comprises.</p>
-  <p class="seo-l"><a href="/basket/matchs">Matchs et résultats</a> · <a href="/basket/euroleague">Pronostics EuroLeague</a> · <a href="/basket/eurocup">Pronostics EuroCup</a> · <a href="/basket/equipes">Équipes et classements</a> · <a href="/basket/joueurs">Joueurs</a> · <a href="/#plus">Accès Plus</a> · <a href="/">Pronostics tennis</a></p>
+  <p class="seo-l"><a href="/basket/matchs">Matchs et résultats</a> · <a href="/basket/euroleague">Pronostics EuroLeague</a> · <a href="/basket/eurocup">Pronostics EuroCup</a> · <a href="/basket/equipes">Équipes et classements</a> · <a href="/basket/euroleague/projection">Projection EuroLeague</a> · <a href="/basket/euroleague/classement-algo">Classement de l&#x27;algo EuroLeague</a> · <a href="/basket/euroleague/stats-avancees">Statistiques avancées EuroLeague</a> · <a href="/basket/eurocup/projection">Projection EuroCup</a> · <a href="/basket/joueurs">Joueurs</a> · <a href="/#plus">Accès Plus</a> · <a href="/">Pronostics tennis</a></p>
   <h2>Questions fréquentes</h2><h3>Comment l&#x27;algorithme calcule-t-il un pronostic basket ?</h3><p>À partir des feuilles de match officielles de l&#x27;EuroLeague et de l&#x27;EuroCup. Pour chaque équipe, l&#x27;algo mesure son rythme (le nombre de possessions) et ses points marqués et encaissés par possession, les matchs récents pesant plus lourd. Il ajoute l&#x27;avantage du terrain, puis joue le match possession par possession : il en sort le % de victoire de chaque équipe et le score attendu. Les statistiques attendues de chaque joueur viennent de ses matchs de la saison.</p><h3>Les pronostics de l&#x27;algo sont-ils fiables ?</h3><p>La méthode a été réglée sur les saisons passées, puis jugée une seule fois sur 2021-2026 : 65,7 % de vainqueurs trouvés en EuroLeague et 65,8 % en EuroCup. Repère : en basket européen, l&#x27;équipe à domicile gagne environ 62 % du temps. Quand l&#x27;algo annonce 70 %, cela arrive environ 7 fois sur 10. Depuis le lancement du 8 décembre 2026, chaque % publié est compté dans un bilan public.</p><h3>Quels matchs sont couverts ?</h3><p>Tous les matchs d&#x27;EuroLeague et d&#x27;EuroCup de la saison 2026-27 : saison régulière, puis phases finales. Chaque match, chaque équipe et chaque joueur a sa page, avec les résultats, les classements et les moyennes réelles.</p><h3>Faut-il payer pour voir les pronostics ?</h3><p>Deux matchs sont offerts chaque jour de match, ouverts à tous. Les autres matchs à venir se lisent avec l&#x27;accès Plus, le même que pour le tennis. Les résultats, les classements, les statistiques des joueurs et le bilan de l&#x27;algo restent libres.</p></div></div>
   <p class="pied-jeu">Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).</p>
 </div>
@@ -470,6 +470,7 @@ function blocNBA(m, d) {
   const L = [], R = REP('N');
   L.push(tx(`🧪 % en rodage : l'algo NBA apprend au fil des matchs (avantage du terrain, forme des équipes, absents). Chaque % est figé avant le match et compté dans le bilan public.`,
     `🧪 % in its learning phase: the NBA algo learns match after match (home advantage, team form, absences). Every % is frozen before the match and counted in the public record.`));
+  if (!d) phraseEnjeu872(m).forEach(x => L.push(x));   // 873 : l'enjeu au classement (projection NBA)
   if (m.neutre) L.push(tx(`🏟️ Terrain neutre : aucune des deux équipes ne joue chez elle, l'algo ne compte aucun avantage du terrain.`,
     `🏟️ Neutral venue: neither team plays at home, the algo counts no home advantage.`));
   else if (R.terrain_pts != null) L.push(tx(`Avantage du terrain en ce moment : environ ${dec(R.terrain_pts)} point${R.terrain_pts >= 2 ? 's' : ''} pour l'équipe à domicile (il était proche de 3 points il y a dix ans).`,
@@ -543,6 +544,7 @@ function bonASavoir(m, d) {
   if (e != null && e >= 10 && X.desequilibre_10_et_plus) L.push(tx(`Match annoncé déséquilibré (10 points d'écart attendus ou plus) : ${X.desequilibre_10_et_plus[2]} % de ces matchs ont fini à 16 points ou plus. Dans ce cas, les titulaires jouent moins et le banc plus.`,
     `Match expected to be one-sided (10+ points): ${X.desequilibre_10_et_plus[2]}% of these matches ended with a 16+ point margin. Then starters play less and the bench more.`));
   if (!d) [phraseSerie(m, 'dom'), phraseSerie(m, 'ext'), phraseQuartsForts(m), e != null && e < 6 ? phraseSerres(m) : ''].filter(Boolean).forEach(x => L.push(x));   // 836
+  if (!d) phraseEnjeu872(m).forEach(x => L.push(x));   // 872 : l'enjeu au classement (projection)
   const EJ = R.enjeu, en = m.enjeu;   // 791 : enjeu au classement (étude 784, descriptif)
   if (EJ && en) {
     if (en[0] === 'ko' || en[1] === 'ko') L.push(tx(`Match à élimination : dans ces matchs, le cinq de départ joue en moyenne environ ${dec(Math.abs(EJ.ko), 0)} minutes de plus au total que d'habitude.`,
@@ -817,6 +819,61 @@ function vueJoueurs() {
 }
 /* ------------------------------------------------------------------ 791 : fiche club */
 const nomEq = (comp, c) => nq(((D.equipes || {})[comp + ':' + c] || {}).nom || c);
+// 872 (Lucas : « il faut qu'on se différencie ») : la saison vue par l'algo — projection de fin de saison (20 000 saisons
+// simulées avec le % de chaque match restant), classement de l'algo (force sur terrain neutre), statistiques avancées
+// réelles (pour 100 possessions, quatre facteurs). basket/projection.py → D.projection, D.force, D.equipes[…].av.
+const pc872 = v => v == null ? '—' : v <= 0 ? '0' + tx(' %', '%') : v >= 100 ? '100' + tx(' %', '%') : v < 1 ? '&lt;1' + tx(' %', '%') : v > 99 ? '&gt;99' + tx(' %', '%') : Math.round(v) + tx(' %', '%');
+function projDe(comp, code) { for (const g of (D.projection || {})[comp] || []) if (g.equipes[code]) return [g, g.equipes[code]]; return null; }
+const zones872 = g => (EN ? g.zones_en : g.zones_fr) || [];
+function vueProjection(comp) {
+  const G = (D.projection || {})[comp] || [];
+  if (!G.length) return `<p class="sub">${tx('Pas de projection pour cette compétition en ce moment.', 'No projection for this competition right now.')}</p>`;
+  return `<p class="sub">${(comp === 'N' ? tx("10 000 fins de saison simulées avec le % de l'algo NBA (en rodage) pour chaque match restant · 1 à 6 : playoffs directs, 7 à 10 : play-in.", "10,000 simulated season endings with the NBA algo's % (learning) for each remaining match · 1-6: playoffs, 7-10: play-in.") : tx("20 000 fins de saison simulées avec le % de l'algo pour chaque match restant · victoires, puis confrontations directes, puis écart.", "20,000 simulated season endings with the algo's % for each remaining match · wins, then head-to-head, then points difference."))}</p>` + G.map(g => {
+    const Z = zones872(g), T = Object.entries(g.equipes).sort((a, b) => a[1].rang_moy - b[1].rang_moy);
+    const nomG = comp === 'N' ? tx(' · conférence ', ' · ') + esc(EN ? ({Est: 'Eastern Conference', Ouest: 'Western Conference'})[g.groupe] || g.groupe : g.groupe) : tx(' · groupe ', ' · group ') + esc(g.groupe);
+    return `<div class="carte"><b>${COMP[comp]}${G.length > 1 ? nomG : ''}${g.en_rodage ? ` <span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</b><table class="t"><tr><th style="text-align:left">${tx('Équipe', 'Team')}</th><th>${tx('V. att.', 'Proj. W')}</th>${Z.slice(0, -1).map(z => `<th>${esc(z.split(' de ')[0])}</th>`).join('')}<th>${tx('1er', '1st')}</th></tr>
+      ${T.map(([c, x]) => `<tr><td style="text-align:left">${btnClub(comp, c, esc(nomEq(comp, c)))}<br><small>${x.v}–${x.d}</small></td><td><b>${dec(x.v_att)}</b><br><small>${x.v_bas}–${x.v_haut}</small></td>${x.zones.slice(0, -1).map(v => `<td>${pc872(v)}</td>`).join('')}<td>${pc872(x.premier)}</td></tr>`).join('')}</table>
+      <p class="leg">${tx(`${g.n_restants} matchs restants. V. att. : victoires attendues ; dessous, 8 saisons sur 10.`, `${g.n_restants} matches left. Proj. W: projected wins; below, 8 seasons out of 10.`)}</p></div>`; }).join('') + `<p class="leg"><a href="${tx('', '/en')}${comp === 'N' ? '/nba' : '/basket/' + (comp === 'E' ? 'euroleague' : 'eurocup')}/projection">${tx('Chances de finir à chaque place →', 'Chances of finishing in each position →')}</a></p>`;
+}
+function vueForce(comp) {
+  const F = Object.entries(D.force || {}).filter(([k]) => k.startsWith(comp + ':')).sort((a, b) => a[1].rang - b[1].rang);
+  if (!F.length) return '';
+  return `<p class="sub">${tx("Force : % moyen de victoire contre chacune des autres équipes, sur terrain neutre. Att. / Déf. : points marqués / encaissés attendus pour 100 possessions.", 'Strength: average win % against each of the other teams, on a neutral court. Off. / Def.: expected points scored / conceded per 100 possessions.')}</p>
+    <div class="carte"><table class="t"><tr><th>#</th><th style="text-align:left">${tx('Équipe', 'Team')}</th><th>${tx('Force', 'Strength')}</th><th>${tx('Att.', 'Off.')}</th><th>${tx('Déf.', 'Def.')}</th><th>${tx('Clas.', 'Stand.')}</th></tr>
+    ${F.map(([k, f]) => { const c = k.split(':')[1], r = rangClub(comp, c); return `<tr><td>${f.rang}</td><td style="text-align:left">${btnClub(comp, c, esc(nomEq(comp, c)))}</td><td><b>${pc872(f.force)}</b></td><td>${dec(f.att)}</td><td>${dec(f.def)}</td><td>${r ? r[0] : '—'}</td></tr>`; }).join('')}</table></div>`;
+}
+function vueAvancees(comp) {
+  const A = Object.entries(D.equipes || {}).filter(([k, x]) => k.startsWith(comp + ':') && x.av).sort((a, b) => b[1].av.net - a[1].av.net);
+  if (!A.length) return '';
+  const v = (a, k) => `<td>${dec(a[k])} <small>${(a.rangs || {})[k] || ''}</small></td>`;
+  return `<p class="sub">${tx('Tout ramené à 100 possessions · le petit nombre est le rang · feuilles officielles.', 'Everything per 100 possessions · the small number is the rank · official box scores.')}</p>
+    <div class="carte"><b>${tx('Efficacité', 'Efficiency')}</b><table class="t"><tr><th style="text-align:left">${tx('Équipe', 'Team')}</th><th>${tx('Rythme', 'Pace')}</th><th>${tx('Att.', 'Off.')}</th><th>${tx('Déf.', 'Def.')}</th><th>${tx('Écart', 'Net')}</th></tr>
+    ${A.map(([k, x]) => `<tr><td style="text-align:left">${btnClub(comp, k.split(':')[1], esc(nq(x.nom)))}</td>${v(x.av, 'rythme')}${v(x.av, 'off')}${v(x.av, 'def')}${v(x.av, 'net')}</tr>`).join('')}</table></div>
+    <div class="carte"><b>${tx('Les quatre facteurs en attaque', 'Four factors on offence')}</b><table class="t"><tr><th style="text-align:left">${tx('Équipe', 'Team')}</th><th>eFG%</th><th>${tx('Pertes', 'TOV%')}</th><th>${tx('Reb. off.', 'ORB%')}</th><th>${tx('LF/tir', 'FT rate')}</th></tr>
+    ${A.map(([k, x]) => `<tr><td style="text-align:left">${btnClub(comp, k.split(':')[1], esc(nq(x.nom)))}</td>${v(x.av, 'efg')}${v(x.av, 'tov')}${v(x.av, 'orb')}${v(x.av, 'ftr')}</tr>`).join('')}</table>
+    <p class="leg">${tx('eFG% : réussite au tir (un tir à 3 compte 1,5) · Pertes : pour 100 possessions · Reb. off. : part des rebonds offensifs pris · LF/tir : lancers réussis pour 100 tirs.', 'eFG%: shooting with a three worth 1.5 · TOV%: per 100 possessions · ORB%: share of offensive rebounds grabbed · FT rate: free throws made per 100 shots.')}</p></div>`;
+}
+function phraseEnjeu872(m) {
+  const P = m.enjeu_proj;
+  if (!P) return [];
+  return ['dom', 'ext'].map(c => { const x = P[c], pr = projDe(m.comp, m[c].code); if (!x || !pr) return '';
+    const g = pr[0], top = (g.lignes || [])[0], z = zones872(g)[0] || '';
+    if (!top || x.gagne[0] == null || Math.abs(x.gagne[0] - x.perd[0]) < 3) return '';
+    return tx(`Enjeu pour ${esc(nq(m[c].nom))} : avec une victoire, il finit dans le top ${top} (${esc(z.toLowerCase())}) dans ${pc872(x.gagne[0])} des saisons simulées ; avec une défaite, dans ${pc872(x.perd[0])}.`,
+      `At stake for ${esc(nq(m[c].nom))}: with a win, it finishes in the top ${top} (${esc(z.toLowerCase())}) in ${pc872(x.gagne[0])} of simulated seasons; with a loss, in ${pc872(x.perd[0])}.`); }).filter(Boolean);
+}
+function tuilesClub872(comp, code) {
+  const pr = projDe(comp, code), f = (D.force || {})[comp + ':' + code], a = ((D.equipes || {})[comp + ':' + code] || {}).av;
+  if (!pr && !f && !a) return '';
+  const tuile = (l, v, s2) => `<div class="tuile"><small>${l}</small><b>${v}</b>${s2 ? `<em>${s2}</em>` : ''}</div>`;
+  let t = '';
+  if (pr) { const [g, x] = pr, Z = zones872(g); t += tuile(tx('Fin de saison', 'Season end'), dec(x.v_att), tx('victoires attendues', 'projected wins')); Z.slice(0, -1).forEach((z, i) => { t += tuile(esc(z.split(' de ')[0]), pc872(x.zones[i]), tx('chances (projection)', 'chances (projection)')); }); }
+  if (f) t += tuile(tx("Classement de l'algo", 'Algo ranking'), EN ? ordEn(f.rang) : f.rang + (f.rang === 1 ? 'er' : 'e'), tx(`force ${pc872(f.force)}`, `strength ${pc872(f.force)}`));
+  if (a) { const r = k => EN ? ordEn(a.rangs[k]) : a.rangs[k] + (a.rangs[k] === 1 ? 'er' : 'e');
+    t += tuile(tx('Attaque', 'Offence'), dec(a.off), tx(`pts / 100 poss. · ${r('off')}`, `pts / 100 poss. · ${r('off')}`)) + tuile(tx('Défense', 'Defence'), dec(a.def), tx(`pts / 100 poss. · ${r('def')}`, `pts / 100 poss. · ${r('def')}`))
+      + tuile(tx('Rythme', 'Pace'), dec(a.rythme), tx('possessions / 40 min', 'possessions / 40 min')); }
+  return `<div class="carte"><b>${tx("🔮 La saison vue par l'algo", '🔮 The season according to the algo')}</b><div class="grille" style="margin-top:8px">${t}</div></div>`;
+}
 const btnClub = (comp, code, txt) => `<button type="button" class="lien-club" data-club="${esc(comp + ':' + code)}">${txt}</button>`;
 function rangClub(comp, code) {
   for (const g of (D.classements || {})[comp] || []) { const i = g.lignes.findIndex(l => l[0] === code); if (i >= 0) return [i + 1, g.groupe && g.groupe !== 'Regular Season' ? g.groupe : '']; }
@@ -861,7 +918,7 @@ function vueClub() {
     ${rem ? tuile(tx('Plus grosse remontée', 'Biggest comeback'), `${rem[0]} pts`, tx(`contre ${nomClub(comp, rem[2])}, ${jourCourt(rem[1])}`, `vs ${nomClub(comp, rem[2])}, ${jourCourt(rem[1])}`)) : ''}
     ${per ? tuile(tx('Plus grosse avance perdue', 'Biggest lead lost'), `${per[0]} pts`, tx(`contre ${nomClub(comp, per[2])}, ${jourCourt(per[1])}`, `vs ${nomClub(comp, per[2])}, ${jourCourt(per[1])}`)) : ''}</div>
     <p class="leg" style="margin:6px 0 0">${tx("Remontée et avance perdue : l'écart à la fin d'un quart-temps.", 'Comeback and lead lost: the margin at the end of a quarter.')}</p></div>` : '';
-  return `<button type="button" class="retour" data-retour="${E.depuisClub || 'classement'}">${tx('‹ Retour', '‹ Back')}</button>${tete.replace('<div class="grille"', sr + '<div class="grille"')}${favBouton(cleEq(comp, code), nq(x.nom))}${prochain}${der}${qm}${qt}${mom}${algoEtClub(comp, code)}${joueurs}
+  return `<button type="button" class="retour" data-retour="${E.depuisClub || 'classement'}">${tx('‹ Retour', '‹ Back')}</button>${tete.replace('<div class="grille"', sr + '<div class="grille"')}${favBouton(cleEq(comp, code), nq(x.nom))}${tuilesClub872(comp, code)}${prochain}${der}${qm}${qt}${mom}${algoEtClub(comp, code)}${joueurs}
     <p class="leg">${tx('Saison en cours, données officielles. Le statut du club vient de son bilan des saisons passées : il décrit, il ne change pas le % de l’algo.', 'Current season, official data. The club status comes from its record in past seasons: it describes, it doesn’t change the algo’s %.')}</p>`;
 }
 // 848 (10/12/2026, Lucas : « pour le format de qualification de l'EuroCup, fais la réalité ») : les places qualificatives
@@ -888,7 +945,10 @@ function vueClassement() {
   if (!ongl.some(([c]) => c === E.cl)) E.cl = E.comp && (C[E.comp] || []).length ? E.comp : 'E';
   const tete = `<div class="ong-cl" role="tablist">${ongl.map(([c, l]) => `<button type="button" class="puce${E.cl === c ? ' choisie' : ''}" data-cl="${c}" aria-pressed="${E.cl === c}">${l}</button>`).join('')}</div>`;
   if (E.cl === 'bilan') return `<h2>${tx('Classements et bilan', 'Standings and record')}</h2>${tete}${vueBilan()}${bilanNBA()}`;
-  return `<h2>${tx('Classements et bilan', 'Standings and record')}</h2>${tete}<p class="sub">${E.cl === 'N' ? tx('Saison régulière NBA, par conférence · pourcentage de victoires.', 'NBA regular season, by conference · winning percentage.') : tx('Saison en cours, phase de groupes · victoires, puis écart de points.', 'Current season, group stage · wins, then point difference.')}</p>${bloc(E.cl)}`;
+  const sous = E.cl === 'E' || E.cl === 'U' || (E.cl === 'N' && ((D.projection || {}).N || []).length) ? `<div class="puces" style="margin:8px 0">${[['class', tx('Classement', 'Standings')], ['proj', tx('🔮 Projection', '🔮 Projection')], ...(E.cl === 'N' ? [] : [['algo', tx("💪 Classement de l'algo", '💪 Power rankings')], ['av', tx('📐 Stats avancées', '📐 Advanced stats')]])].map(([v, l]) => `<button type="button" class="puce" data-vcl="${v}" aria-pressed="${(E.vcl || 'class') === v}">${l}</button>`).join('')}</div>` : '';   // 872
+  if (E.cl === 'N' && (E.vcl === 'algo' || E.vcl === 'av')) E.vcl = 'proj';   // 873 : la NBA n'a que la projection
+  if (sous && E.vcl && E.vcl !== 'class') return `<h2>${tx('Classements et bilan', 'Standings and record')}</h2>${tete}${sous}${E.vcl === 'proj' ? vueProjection(E.cl) : E.vcl === 'algo' ? vueForce(E.cl) : vueAvancees(E.cl)}`;
+  return `<h2>${tx('Classements et bilan', 'Standings and record')}</h2>${tete}${sous}<p class="sub">${E.cl === 'N' ? tx('Saison régulière NBA, par conférence · pourcentage de victoires.', 'NBA regular season, by conference · winning percentage.') : tx('Saison en cours, phase de groupes · victoires, puis écart de points.', 'Current season, group stage · wins, then point difference.')}</p>${bloc(E.cl)}`;
 }
 function bilanNBA() {
   // 802 : NBA, % en rodage — bilan depuis son lancement (figés avant le match) et saison (recalculée), à part de l'Europe
@@ -1729,7 +1789,7 @@ function rend() {
 }
 function aller(v) { E.vue = v; rend(); scrollTo(0, 0); }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour],[data-dq],[data-dm],[data-dmgo],[data-dmliste],[data-tuto],[data-club],[data-cl]');
+  const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour],[data-dq],[data-dm],[data-dmgo],[data-dmliste],[data-tuto],[data-club],[data-cl],[data-vcl]');
   if (!b) return;
   if (b.dataset.v) { if (b.dataset.v === 'demande') E.dm = null; aller(b.dataset.v); return; }
   if (b.dataset.tuto) { TUTO_OUVERT = b.dataset.tuto === 'court' ? 'court' : 'complet'; rend(); return; }   // 781 ; 820 : deux vidéos
@@ -1743,6 +1803,7 @@ document.addEventListener('click', e => {
   if (b.dataset.dq) { const [k2, n] = b.dataset.dq.split(':'); E.ds = k2; E.dn = Number(n); rend(); return; }
   if (b.dataset.s) { E.stat = b.dataset.s; rend(); return; }
   if (b.dataset.cl) { E.cl = b.dataset.cl; rend(); window.scrollTo(0, 0); return; }   // 813
+  if (b.dataset.vcl) { E.vcl = b.dataset.vcl; rend(); return; }   // 872
   if (b.dataset.club) { if (E.vue !== 'club') E.depuisClub = E.vue; E.club = b.dataset.club; aller('club'); return; }   // 791 : fiche club
   if (b.dataset.j) { E.depuis = E.vue === 'match' || E.vue === 'club' ? E.vue : 'joueurs'; E.joueur = b.dataset.j; aller('joueur'); return; }
   if (b.dataset.retour) { aller(b.dataset.retour); }
@@ -1761,6 +1822,7 @@ function fusionNBA() {
   D.bilan = Object.assign({}, D.bilan || {}, {N: (NBA.bilan || {}).N});
   D.questions_comp = Object.assign({}, D.questions_comp || {}, {N: (NBA.questions_comp || {}).N || {}});
   D.reperes = Object.assign({}, D.reperes || {}, {N: (NBA.reperes || {}).N || {}});
+  D.projection = Object.assign({}, D.projection || {}, {N: (NBA.projection || {}).N || []});   // 873 : projection NBA (conférences)
   D.stats_nba = NBA.stats_nba; D.bilan_direct_N = NBA.bilan_direct || {}; D.fiabilite_N = NBA.fiabilite || {};
   filtreURL();   // 806
 }
