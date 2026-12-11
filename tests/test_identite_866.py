@@ -66,6 +66,7 @@ def test_pages_identite_et_comparateur(tmp_path):
     en = (S / 'en' / 'joueur' / 'zed-alpha.html').read_text(encoding='utf-8')
     assert 'left-handed · 1.88 m · World No. 120 (best: 88) · UTR 14.24' in en and 'href="/en/comparer?a=zed-alpha"' in en
     c = (S / 'comparer.html').read_text(encoding='utf-8')
+    c += ''.join((S / x).read_text(encoding='utf-8') for x in re.findall(r'<script src="/(js-[0-9a-f]{12}\.js)" defer>', c))   # 885 : script commun
     assert 'id="cmp-a"' in c and 'id="cmp-b"' in c and "lire('/joueurs_tous.json')" in c and (S / 'en' / 'comparer.html').exists()
     assert json.loads((S / 'joueurs_tous.json').read_text(encoding='utf-8'))['Zed Alpha'] == 'zed-alpha'
     assert json.loads((S / 'identites.json').read_text(encoding='utf-8'))['Zed Alpha']['main'] == 'L'

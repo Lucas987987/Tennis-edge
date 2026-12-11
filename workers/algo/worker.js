@@ -100,7 +100,7 @@ export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
 export const PAGES_BASKET = /^\/(?:en\/)?basket\/(?:match\/[eu]20\d\d-\d{1,4}|equipe\/(?:euroleague|eurocup)-[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|euroleague|eurocup|(?:euroleague|eurocup)\/(?:projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]{1,30}))$/;   // 872 : + projection, classement de l'algo, stats avancées ; 775 : + une page par compétition ; 777 : + anglais
 // 391 : le script et la feuille de style de la page, sortis à la publication (scripts/decouper_page.py) ; leur nom
 // contient l'empreinte de leur contenu : gardés un an par le navigateur
-export const EMPREINTES = /^\/(app-[0-9a-f]{12}\.js|style-[0-9a-f]{12}\.css)$/;
+export const EMPREINTES = /^\/(app-[0-9a-f]{12}\.js|style-[0-9a-f]{12}\.css|js-[0-9a-f]{12}\.js)$/;   // 885 : + scripts communs des pages Google
 const TYPES = { json: 'application/json; charset=utf-8', html: 'text/html; charset=utf-8', png: 'image/png', woff2: 'font/woff2',
   js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', webmanifest: 'application/manifest+json', svg: 'image/svg+xml',
   gz: 'application/gzip' };   // 597 : journées de sceaux révélées
