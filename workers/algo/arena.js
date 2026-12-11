@@ -484,6 +484,7 @@ export async function apiArena(req, env, url, lireTermines = null) {
         rivaux: j ? await rivauxDuJour(env, j, d.matchs, d.passes) : [],
         serie: serie((j && j.choix) || {}, d.passes), inscrit: !!(j && j.cree), badges: badges(j || {}, d.passes),   // 573
         rang: (c.joueurs.find((x) => x.id === u.id) || {}).rang || null,
+        carte: carte(j || {}, d.passes, vueHistorique(H, u.id), mois, noter((j && j.choix) || {}, d.passes, mois), (c.joueurs.find((x) => x.id === u.id) || {}).rang || null),   // 871
         ligues: j && u.verifie ? await vueLigues(env, j, c, u.id) : [] } : null });   // 696
   }
   if (p === 'defi' && req.method === 'GET') {                             // 621 : qui me défie ? (pseudo seulement)
@@ -669,6 +670,32 @@ export async function historiqueMois(env, maintenant = Date.now(), lireTermines 
   await ecrireJson(env, 'arena/historique.json', r);
   return r;
 }
+// 11/12/2026 (paquet 871, Lucas : « On fait déjà ça mais oui améliore le système », après l'étude de Tennis Temple) —
+// LA CARTE DU JOUEUR, calculée sur ce que le site garde déjà (aucune écriture de plus) : sur 12 mois (les mois archivés
+// + le mois en cours) le nombre de bons choix, le % et le NIVEAU (1 + un niveau tous les NIVEAU_PAS bons choix, sur 12
+// mois glissants : il peut redescendre si l'on ne joue plus) ; le rang de chaque mois ; toi contre l'algo sur les mêmes
+// matchs ; et TES JOUEURS (ceux que tu choisis le plus, sur les DEFI_JOURS derniers jours) avec ta réussite sur eux.
+// Seulement pour le joueur connecté ; jamais les choix des autres.
+export const NIVEAU_PAS = 10, CARTE_JOUEURS = 8;
+export function carte(j, passes, hist, mois, moisScore, rangMois) {
+  const H = (hist || []).filter((h) => h.moi && h.moi.n).map((h) => ({ mois: h.mois, n: h.moi.n, bons: h.moi.bons, algo: h.moi.algo, rang: h.moi.rang || null }));
+  const cur = moisScore && moisScore.n ? [{ mois, n: moisScore.n, bons: moisScore.bons, algo: moisScore.algo, rang: rangMois || null }] : [];
+  const M = [...cur, ...H].slice(0, 13);
+  const n = M.reduce((t, x) => t + x.n, 0), bons = M.reduce((t, x) => t + x.bons, 0), algo = M.reduce((t, x) => t + (x.algo || 0), 0);
+  const P = {};
+  for (const [u, c] of Object.entries((j && j.choix) || {})) {
+    const x = passes && passes[u];
+    if (!x || x.annule || !x.gagnant || !c || !c.c) continue;
+    const nom = c.c === 'home' ? x.home : x.away;
+    if (!nom) continue;
+    const q = P[nom] = P[nom] || { nom, n: 0, bons: 0 };
+    q.n++; q.bons += Number(c.c === x.gagnant);
+  }
+  const joueurs = Object.values(P).sort((a, b) => b.n - a.n || b.bons - a.bons || a.nom.localeCompare(b.nom)).slice(0, CARTE_JOUEURS);
+  return { n, bons, algo, niveau: 1 + Math.floor(bons / NIVEAU_PAS), vers: bons % NIVEAU_PAS, pas: NIVEAU_PAS,
+    mois: M.map(({ mois: m, n: nn, bons: b, rang }) => ({ mois: m, n: nn, bons: b, rang })), joueurs };
+}
+
 // ce que reçoit la page : le podium public, et le score du seul joueur connecté
 export function vueHistorique(H, id) {
   return (H && H.mois || []).map((a) => ({ mois: a.mois, algo: a.algo || { n: 0, bons: 0, pct: null }, joueurs: a.joueurs || 0, battent: a.battent || 0,

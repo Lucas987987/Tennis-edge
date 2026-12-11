@@ -43,14 +43,14 @@ def test_pages_passe_seulement(tmp_path):
     # 540 : + 2 × la page de l'Open d'Australie 2027 (en ligne depuis le 12/11/2026)
     # 639 : + 2 × chaque tableau simulé déjà en ligne au 24/11/2026 (Doha, Dubaï : TABLEAU_AVANT jours avant)
     # 642 : + 2 × (pronostics du jour, justesse des %)
-    assert len(re.findall('<url>', sm)) == 6 + 2 * (4 + 2 + 1 + 1 + 1 + 1 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + len(PS.tableaux_ouverts('2026-11-24'))) and '/match/2026-11-21_aa_cc' in sm and '/joueur/aaa-bbb' in sm   # 520 : + /badminton ; 679 : + /joueurs-algo ; 729 : + /bilan-saison ; 761 : + /basket
+    assert len(re.findall('<url>', sm)) == 6 + 2 * (4 + 2 + 1 + 1 + 1 + 1 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + len(PS.tableaux_ouverts('2026-11-24'))) and '/match/2026-11-21_aa_cc' in sm and '/joueur/aaa-bbb' in sm   # 520 : + /badminton ; 679 : + /joueurs-algo ; 729 : + /bilan-saison ; 761 : + /basket
 
 
 def test_branche_dans_pages_et_le_worker():
     y = (R / '.github' / 'workflows' / 'pages.yml').read_text(encoding='utf-8')
     assert 'python3 scripts/pages_seo.py . _site/algo' in y and 'scripts/pages_seo.py\n' in y
     w = (R / 'workers' / 'algo' / 'worker.js').read_text(encoding='utf-8')
-    assert 'PAGES_SEO' in w and "['matchs', 'joueurs', 'tournois', 'bilans', 'face-a-face', 'tennis-predictions-today', 'accuracy', 'bilan-saison', 'actus', 'alternative-tennisexplorer', 'resultats-tennis', 'comparer']" in w and 'tournoi' in w and "depuisR2(env, 'site/algo/sitemap.xml')" in w
+    assert 'PAGES_SEO' in w and "['matchs', 'joueurs', 'tournois', 'bilans', 'face-a-face', 'tennis-predictions-today', 'accuracy', 'bilan-saison', 'actus', 'alternative-tennisexplorer', 'resultats-tennis', 'comparer', 'classement-algo', 'records']" in w and 'tournoi' in w and "depuisR2(env, 'site/algo/sitemap.xml')" in w
     p = (R / 'algo' / 'index.html').read_text(encoding='utf-8')
     assert 'href="/matchs" data-t="lg_matchs"' in p and p.count('lg_joueurs') >= 3
     assert 'href="/tournois" data-t="lg_tournois"' in p and 'href="/bilans" data-t="lg_bilans"' in p
@@ -73,8 +73,12 @@ def test_tournoi_semaine_et_anglais(tmp_path):
     fr = (tmp_path / 'match' / '2026-11-21_aa_cc.html').read_text(encoding='utf-8')
     assert 'hreflang="en" href="https://gamesetalgo.com/en/match/2026-11-21_aa_cc"' in fr
     tout = re.sub(r'(?i)cote juste|fair odds', '', ''.join(p.read_text(encoding='utf-8') for p in tmp_path.rglob('*.html')))  # 845 : seule la cote juste de l'algo (« cote juste », « fair odds ») est permise
-    for mot in ('cote', 'marché', 'Pinnacle', 'odds', '7.77', 'Elo', 'calibr', 'value'):
+    for mot in ('cote', 'marché', 'Pinnacle', 'odds', '7.77', 'calibr', 'value'):
         assert mot not in tout, mot
+    # 868 (Lucas : « Très bonnes idées ») : l'Elo de l'algo a sa page (classement) et sa ligne dans le comparateur ;
+    # aucune autre page n'en parle
+    assert 'Elo' not in ''.join(p.read_text(encoding='utf-8') for p in tmp_path.rglob('*.html')
+                                if p.name not in ('classement-algo.html', 'comparer.html'))
 
 
 def test_437_page_pour_chaque_joueur_et_index_nom_adresse(tmp_path):
