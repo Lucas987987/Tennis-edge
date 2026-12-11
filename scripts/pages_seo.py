@@ -3547,57 +3547,108 @@ def bloc_profil_matchs(k, L):
 
 
 # les mots coupés : la page n'en contient aucun en clair (tests des mots interdits des pages Google)
-BC_JS = (
-    "(function(){var z=document.querySelector('.fj-bc[data-bc]');if(!z||!window.fetch)return;var fr=document.documentElement.lang!=='en';"
-    "var C=fr?'co'+'te':'od'+'ds';"
-    "function n(x,d){var s=Number(x).toFixed(d==null?0:d);return fr?s.replace('.',','):s;}"
-    "function pc(x){return n(x)+(fr?'\u00a0%':'%');}"
-    "function li(l,c){if(!c)return '';return '<tr><td style=\"text-align:left\">'+l+'</td><td>'+c[0]+'</td><td>'+c[1]+'</td><td><b>'+pc(c[2])+'</b></td><td>'+pc(c[3])+(c[0]<30?' <small>·'+(fr?' peu de matchs':' few matches')+'</small>':'')+'</td></tr>';}"
-    "fetch('/bc/'+z.getAttribute('data-l')+'.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){"
-    "var b=d&&d[z.getAttribute('data-bc')];if(!b)return;"
-    "var th='<tr><th style=\"text-align:left\"></th><th>'+(fr?'Matchs':'Matches')+'</th><th>'+(fr?'Gagnés':'Won')+'</th><th>'+(fr?'Réel':'Actual')+'</th><th>'+(fr?'Annoncé par la '+C:'Implied by the '+C)+'</th></tr>';"
-    "var h='<h2>'+z.querySelector('h2').textContent+'</h2>';if(b.n){h+='<p><small>'+(fr?'Sa '+C+' de clôture, match par match, depuis '+b.depuis+' ('+b.n+' matchs'+(b.n_challenger?', dont '+b.n_challenger+' en Challenger':'')+'). « Annoncé » : le % que donnait la '+C+', marge retirée. Une information, pas un conseil.':'His closing '+C+', match by match, since '+b.depuis+' ('+b.n+' matches'+(b.n_challenger?', '+b.n_challenger+' at Challenger level':'')+'). \"Implied\": the % the '+C+' gave, margin removed. Information, not advice.')+'</small></p>';"
-    "h+='<table class=\"cp\">'+th+b.tranches.map(function(t){return li((fr?C.charAt(0).toUpperCase()+C.slice(1)+' ':'')+t[0],t.slice(1));}).join('')+'</table>';"
-    "h+='<table class=\"cp\">'+th+li(fr?'En favori':'As favourite',b.favori)+li(fr?'En outsider':'As underdog',b.outsider);"
-    "var S={Hard:fr?'dur':'hard',Clay:fr?'terre':'clay',Grass:fr?'gazon':'grass'};"
-    "Object.keys(b.surfaces||{}).forEach(function(s){var x=b.surfaces[s];h+=li((fr?'Favori, ':'Favourite, ')+S[s],x.favori)+li((fr?'Outsider, ':'Underdog, ')+S[s],x.outsider);});"
-    "if(b.recent)h+=li(fr?'Favori, 24 derniers mois':'Favourite, last 24 months',b.recent.favori)+li(fr?'Outsider, 24 derniers mois':'Underdog, last 24 months',b.recent.outsider);"
-    "var N={A:fr?'circuit principal':'main tour',C:'Challenger'};"
-    "Object.keys(b.niveaux||{}).forEach(function(v){var x=b.niveaux[v];h+=li((fr?'Favori, ':'Favourite, ')+N[v],x.favori)+li((fr?'Outsider, ':'Underdog, ')+N[v],x.outsider);});"
-    # 882 : en Grand Chelem, à côté du reste du circuit principal
-    "var GC=b.grand_chelem;if(GC)h+=li(fr?'Favori, Grand Chelem':'Favourite, Grand Slam',GC.favori)+li(fr?'Outsider, Grand Chelem':'Underdog, Grand Slam',GC.outsider)"
-    "+li(fr?'Favori, reste du circuit principal':'Favourite, rest of the main tour',GC.hors.favori)+li(fr?'Outsider, reste du circuit principal':'Underdog, rest of the main tour',GC.hors.outsider);"
-    "h+='</table>';"
-    "if(GC&&GC.tranches.length)h+='<h3>'+(fr?'En Grand Chelem, tranche par tranche':'At the Grand Slams, range by range')+'</h3><table class=\"cp\">'+th+GC.tranches.map(function(t){return li((fr?C.charAt(0).toUpperCase()+C.slice(1)+' ':'')+t[0],t.slice(1));}).join('')+'</table>';"
-    # 878 : mouvement de son prix, ouverture contre résultat, marge moyenne des books, surcoté / sous-coté
-    "function p1(x){return (x>0?'+':'')+n(x,1);}var P=[];"
-    "if(b.ouverture){var o=b.ouverture;P.push(fr?'📊 <b>Ouverture contre résultat</b> ('+o[0]+' matchs) : la '+C+' d’ouverture annonçait '+pc(o[3])+', celle de clôture '+pc(o[4])+' ; il a gagné '+pc(o[2])+'.':'📊 <b>Opening vs result</b> ('+o[0]+' matches): the opening '+C+' implied '+pc(o[3])+', the closing one '+pc(o[4])+'; he won '+pc(o[2])+'.');}"
-    "if(b.mouvement){var v=b.mouvement;P.push(fr?'📉 <b>Mouvement de sa '+C+'</b> ('+v.n+' matchs) : '+p1(v.moy)+' % en moyenne de l’ouverture à la clôture ; elle baisse dans '+pc(v.baisse_pct)+' de ses matchs, monte dans '+pc(v.hausse_pct)+'.':'📉 <b>How his '+C+' moves</b> ('+v.n+' matches): '+p1(v.moy)+'% on average from open to close; it shortens in '+pc(v.baisse_pct)+' of his matches, drifts in '+pc(v.hausse_pct)+'.');}"
-    "if(b.marge){P.push(fr?'💼 <b>Marge moyenne des books</b> sur ses matchs : '+n(b.marge[1],1)+' % ('+b.marge[0]+' matchs), contre '+n(b.marge[2],1)+' % en moyenne au même niveau.':'💼 <b>Average margin of the books</b> on his matches: '+n(b.marge[1],1)+'% ('+b.marge[0]+' matches), vs '+n(b.marge[2],1)+'% on average at the same level.');}"
-    "if(b.ecart){var e=b.ecart,t=e.z>=2?(fr?'plutôt sous-coté':'tends to be underpriced'):e.z<=-2?(fr?'plutôt surcoté':'tends to be overpriced'):(fr?'dans les limites du hasard':'within chance');P.push(fr?'⚖️ <b>Surcoté ou sous-coté ?</b> Sur '+e.n+' matchs, il a gagné '+e.v+' fois pour '+n(e.att,1)+' annoncées ('+p1(e.pts)+' points) : '+t+'.':'⚖️ <b>Over- or underpriced?</b> Over '+e.n+' matches, he won '+e.v+' times for '+n(e.att,1)+' implied ('+p1(e.pts)+' points): '+t+'.');}"
-    "if(P.length)h+='<h3>'+(fr?'Ce que disent ses '+C+'s':'What his '+C+' say')+'</h3>'+P.map(function(x){return '<p>'+x+'</p>';}).join('');"
-    "if(b.mouvement&&(b.mouvement.baisse_forte||b.mouvement.hausse_forte))h+='<table class=\"cp\">'+th+li(fr?'Quand sa '+C+' baisse d’au moins 5 %':'When his '+C+' shortens 5%+',b.mouvement.baisse_forte)+li(fr?'Quand elle monte d’au moins 5 %':'When it drifts 5%+',b.mouvement.hausse_forte)+'</table>';"
-    "var Y=Object.keys(b.saisons||{}).sort().reverse();"
-    "if(Y.length)h+='<h3>'+(fr?'Saison par saison':'Season by season')+'</h3><table class=\"cp\">'+th+Y.map(function(y){var x=b.saisons[y];return li((fr?'Favori ':'Favourite ')+y,x.favori)+li((fr?'Outsider ':'Underdog ')+y,x.outsider);}).join('')+'</table>';}"
-    # 881 : les sets et les jeux (2-0, 0-2, 3 sets, total et handicap de jeux), puis tout le circuit (/bc/circuit.json)
-    "var th2='<tr><th style=\"text-align:left\"></th><th>'+(fr?'Matchs':'Matches')+'</th><th>'+(fr?'Arrivé':'Happened')+'</th><th>'+(fr?'Réel':'Actual')+'</th><th>'+(fr?'Annoncé':'Implied')+'</th></tr>';"
-    "function lj(x){return x&&x.ligne!=null?' <small>('+(fr?'ligne moyenne ':'average line ')+(x.ligne>0&&x.joues==null?'+':'')+n(x.ligne,1)+(x.joues!=null?(fr?' ; joués en moyenne ':'; played on average ')+n(x.joues,1):'')+')</small>':'';}"
-    "function cinq(D,soi){return (D.v20?li(soi?(fr?'Gagne 2-0':'Wins 2-0'):(fr?'Un joueur gagne 2-0':'A player wins 2-0'),D.v20.c):'')+(D.p02?li(fr?'Perd 0-2':'Loses 0-2',D.p02.c):'')"
-    "+(D.trois?li(fr?'Match en 3 sets':'Goes to 3 sets',D.trois.c):'')+(D.jeux?li((fr?'Plus de jeux que la ligne':'Over the games line')+lj(D.jeux),D.jeux.c):'')"
-    "+(D.hand?li((soi?(fr?'Couvre son handicap de jeux':'Covers his games handicap'):(fr?'Le favori couvre son handicap de jeux':'The favourite covers the games handicap'))+lj(D.hand),D.hand.c):'')"
-    "+(D.set1?li((fr?'1er set : plus de jeux que la ligne':'First set: over the games line')+lj(D.set1),D.set1.c):'');}"
-    "function trs(x,l){return x&&x.tranches?x.tranches.map(function(t){return li(l+t[0],t.slice(1));}).join(''):'';}"
-    "var D=b.derives;if(D){h+='<h3>'+(fr?'Les sets et les jeux':'Sets and games')+'</h3><p><small>'+(fr?'Ses matchs relevés depuis le '+D.depuis.split('-').reverse().join('/')+' ('+D.n+' matchs) : ce qu’annonçaient les '+C+'s des sets et des jeux, marge retirée, et ce qui est arrivé. Une information, pas un conseil.':'His tracked matches since '+D.depuis+' ('+D.n+' matches): what the set and game '+C+' implied, margin removed, and what happened. Information, not advice.')+'</small></p>'"
-    "+'<table class=\"cp\">'+th2+cinq(D,1)+'</table>';var t3=trs(D.v20,fr?'Gagner 2-0, '+C+' ':'Win 2-0, '+C+' ')+trs(D.p02,fr?'Perdre 0-2, '+C+' ':'Lose 0-2, '+C+' ')+trs(D.trois,fr?'3 sets, '+C+' ':'3 sets, '+C+' ');"
-    "if(t3)h+='<table class=\"cp\">'+th2+t3+'</table>';}"
-    "z.innerHTML=h;"
-    "fetch('/bc/circuit.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(c){var g='',G=['ATP','WTA','Challenger','ATP Grand Chelem','WTA Grand Chelem'];"
-    "G.forEach(function(k){var a=(c.vainqueurs||{})[k],x=(c.derives||{})[k];if(!a&&!x)return;g+='<h4>'+(fr?k:k.replace('Grand Chelem','Grand Slams'))+'</h4>';"
-    "if(a)g+='<table class=\"cp\">'+th+a.map(function(t){return li((fr?C.charAt(0).toUpperCase()+C.slice(1)+' ':'')+t[0],t.slice(1));}).join('')+'</table>';"
-    "if(x)g+='<table class=\"cp\">'+th2+cinq(x,0)+trs(x.v20,fr?'Gagner 2-0, '+C+' ':'Win 2-0, '+C+' ')+trs(x.trois,fr?'3 sets, '+C+' ':'3 sets, '+C+' ')+'</table>';});"
-    "if(g){var d=document.createElement('details');d.innerHTML='<summary><b>'+(fr?'Tout le circuit, pour comparer':'The whole tour, for comparison')+'</b></summary><p><small>'+(fr?'Les mêmes chiffres sur tous les matchs relevés (les deux joueurs de chaque match).':'The same figures over every tracked match (both players of each match).')+'</small></p>'+g;z.appendChild(d);}"
-    "}).catch(function(){});"
-    "}).catch(function(){});})();")
+# 883 (Lucas : « beaucoup mieux, fais ça », d'après la maquette) : une ligne par cas — le % réel en gros, une barre pour
+# ce qui est arrivé, un trait pour ce qui était annoncé, une pastille pour l'écart (bleue au-dessus, orange en dessous,
+# grise sous 30 matchs) ; deux tuiles en tête (favori, outsider) et des onglets Vainqueur · Sets et jeux · Saisons ·
+# Circuit. Mêmes couleurs que le thème (clair et sombre). Les mots coupés, comme avant.
+BCX_CSS = """.bcx{--bh:var(--p1,#0A7FA3);--bhb:rgba(10,127,163,.14);--bo:#9A4209;--bob:rgba(230,120,40,.16)}
+html:not([data-theme="light"]) .bcx{--bhb:rgba(46,230,255,.14);--bo:#FFB27A;--bob:rgba(255,160,90,.16)}
+.bcx-tabs{display:flex;gap:6px;overflow-x:auto;margin:10px 0 8px;padding-bottom:2px}
+.bcx-tabs button{flex:none;font:inherit;font-size:.9rem;font-weight:600;padding:8px 14px;min-height:40px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.bcx-tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bcx-tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.bcx-t{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--chip,rgba(127,127,160,.06))}
+.bcx-t>span{font-size:.82rem;font-weight:600;color:var(--dim)}.bcx-t>b{font-size:2rem;line-height:1.05}.bcx-t small{font-size:.78rem;color:var(--dim)}
+.bcx-lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.78rem;color:var(--dim);margin:6px 0 2px}
+.bcx-lg i{display:inline-block;width:20px;height:7px;border-radius:4px;background:var(--bh);vertical-align:middle;margin-right:6px}
+.bcx-lg s{display:inline-block;width:2px;height:13px;background:var(--ink);vertical-align:middle;margin-right:6px}
+.bcx-sec{margin-top:12px;padding:2px 14px;border-radius:14px;border:1px solid var(--line)}
+.bcx-sec h3{margin:12px 0 2px;font-size:1.02rem}
+.bcx-p{margin:2px 0 4px;font-size:.82rem;line-height:1.4;color:var(--dim)}
+.bcx-r{display:flex;flex-direction:column;gap:6px;padding:11px 0;border-bottom:1px solid var(--line)}
+.bcx-h{display:flex;align-items:baseline;gap:8px}.bcx-l{flex:1;min-width:0}.bcx-h .bcx-l{font-size:.95rem}.bcx-h b{font-size:1.2rem}
+.bcx-r small{font-size:.78rem;color:var(--dim)}
+.bcx-c{font-style:normal;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.bcx-c.h{background:var(--bhb);color:var(--bh)}.bcx-c.b{background:var(--bob);color:var(--bo)}.bcx-c.g{background:rgba(127,127,160,.16);color:var(--dim)}
+.bcx-b{position:relative;height:7px;border-radius:4px;background:var(--piste,rgba(127,127,160,.2))}
+.bcx-b .f{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--bh)}.bcx-b.peu .f{opacity:.45}
+.bcx-b .m{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.bcx-s{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.bcx-s .bcx-l{flex:0 0 34%}.bcx-s .bcx-b{flex:1}.bcx-s b{flex:none;width:44px;text-align:right}
+.bcx-sec>.bcx-r:last-child,.bcx-sec>.bcx-s:last-child{border-bottom:0}
+.bcx-i{margin:10px 0;font-size:.88rem;line-height:1.45}"""
+BC_JS = r"""(function(){var z=document.querySelector('.fj-bc[data-bc]');if(!z||!window.fetch)return;
+var fr=document.documentElement.lang!=='en',C=fr?'co'+'te':'od'+'ds',CM=C.charAt(0).toUpperCase()+C.slice(1);
+var F=fr?'Favori':'Favourite',O=fr?'Outsider':'Underdog',PEU=fr?'peu de matchs':'few matches';
+if(!document.getElementById('bcx-css')){var st=document.createElement('style');st.id='bcx-css';st.textContent=BCX_CSS;document.head.appendChild(st);}
+function n(x,d){var s=Number(x).toFixed(d==null?0:d);return fr?s.replace('.',','):s;}
+function pc(x){return n(x)+(fr?' %':'%');}
+function p1(x){return (x>0?'+':x<0?'−':'')+n(Math.abs(x),1);}
+function chip(c){var e=Math.round(c[2]-c[3]),t=(e>0?'+':'−')+Math.abs(e)+' pts';
+ if(c[0]<30)return ['g',PEU,t];if(Math.abs(e)<2)return ['g',fr?'comme annoncé':'as implied',t];return [e>0?'h':'b',t,t];}
+function barre(c){var w=Math.max(0,Math.min(100,c[2])),m=Math.max(0,Math.min(100,c[3]));
+ return '<div class="bcx-b'+(c[0]<30?' peu':'')+'"><span class="f" style="width:'+w+'%"></span><span class="m" style="left:calc('+m+'% - 1px)"></span></div>';}
+function li(l,c,x){if(!c)return '';var k=chip(c);
+ return '<div class="bcx-r"><div class="bcx-h"><span class="bcx-l">'+l+'</span><b>'+pc(c[2])+'</b><em class="bcx-c '+k[0]+'">'+k[1]+'</em></div>'+barre(c)
+ +'<small>'+c[1]+(fr?' sur ':' of ')+c[0]+' · '+(fr?'annoncé ':'implied ')+pc(c[3])+(c[0]<30?' · '+(fr?'écart ':'gap ')+k[2]:'')+(x||'')+'</small></div>';}
+function lc(l,c){if(!c)return '';var k=chip(c);
+ return '<div class="bcx-s"><span class="bcx-l">'+l+'</span>'+barre(c)+'<b>'+pc(c[2])+'</b><em class="bcx-c '+k[0]+'">'+(c[0]<30?k[2]:k[1])+'</em></div>';}
+function sec(t,h,s){return h?'<section class="bcx-sec"><h3>'+t+'</h3>'+(s?'<p class="bcx-p">'+s+'</p>':'')+h+'</section>':'';}
+function tuile(l,c){if(!c)return '';var k=chip(c);
+ return '<div class="bcx-t"><span>'+l+'</span><b>'+pc(c[2])+'</b><small>'+(fr?'annoncé ':'implied ')+pc(c[3])+'</small><em class="bcx-c '+k[0]+'">'+k[1]+'</em><small>'+c[1]+(fr?' gagnés sur ':' won of ')+c[0]+'</small></div>';}
+function lj(x){return x&&x.ligne!=null?' · '+(fr?'ligne ':'line ')+(x.ligne>0&&x.joues==null?'+':'')+n(x.ligne,1)+(x.joues!=null?(fr?', joués ':', played ')+n(x.joues,1):''):'';}
+function cinq(D,soi){if(!D)return '';
+ return (D.v20?li(soi?(fr?'Gagne 2-0':'Wins 2-0'):(fr?'Un joueur gagne 2-0':'A player wins 2-0'),D.v20.c):'')+(D.p02?li(fr?'Perd 0-2':'Loses 0-2',D.p02.c):'')
+ +(D.trois?li(fr?'Match en 3 sets':'Goes to 3 sets',D.trois.c):'')+(D.jeux?li(fr?'Plus de jeux que la ligne':'Over the games line',D.jeux.c,lj(D.jeux)):'')
+ +(D.hand?li(soi?(fr?'Couvre son handicap de jeux':'Covers his games handicap'):(fr?'Le favori couvre son handicap de jeux':'The favourite covers the games handicap'),D.hand.c,lj(D.hand)):'')
+ +(D.set1?li(fr?'1er set : plus de jeux que la ligne':'First set: over the games line',D.set1.c,lj(D.set1)):'');}
+function trs(x,l){return x&&x.tranches?x.tranches.map(function(t){return lc(l+t[0],t.slice(1));}).join(''):'';}
+fetch('/bc/'+z.getAttribute('data-l')+'.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){
+var b=d&&d[z.getAttribute('data-bc')];if(!b)return;
+var SU={Hard:fr?'dur':'hard',Clay:fr?'terre':'clay',Grass:fr?'gazon':'grass'},NV={A:fr?'circuit principal':'main tour',C:'Challenger'};
+var P={},V='';
+if(b.n){
+ V+='<div class="bcx-tg">'+tuile(fr?'En favori':'As favourite',b.favori)+tuile(fr?'En outsider':'As underdog',b.outsider)+'</div>';
+ V+=sec(fr?'Selon sa '+C:'By his '+C,(b.tranches||[]).map(function(t){return li(CM+' '+t[0],t.slice(1));}).join(''),fr?'Sa '+C+' de fin, marge retirée, match par match.':'His final '+C+', margin removed, match by match.');
+ var Q='';Object.keys(b.surfaces||{}).forEach(function(s){var x=b.surfaces[s];Q+=li(F+(fr?' sur ':' on ')+SU[s],x.favori)+li(O+(fr?' sur ':' on ')+SU[s],x.outsider);});
+ if(b.recent)Q+=li(F+(fr?', 24 derniers mois':', last 24 months'),b.recent.favori)+li(O+(fr?', 24 derniers mois':', last 24 months'),b.recent.outsider);
+ Object.keys(b.niveaux||{}).forEach(function(v){var x=b.niveaux[v];if(Object.keys(b.niveaux).length>1)Q+=li(F+', '+NV[v],x.favori)+li(O+', '+NV[v],x.outsider);});
+ V+=sec(fr?'Selon la surface et la période':'By surface and period',Q);
+ // 882 : en Grand Chelem, à côté du reste du circuit principal
+ var GC=b.grand_chelem;if(GC){V+=sec('Grand Chelem',li(F+', Grand Chelem',GC.favori)+li(O+', Grand Chelem',GC.outsider)+li(F+(fr?', reste du circuit principal':', rest of the main tour'),GC.hors.favori)+li(O+(fr?', reste du circuit principal':', rest of the main tour'),GC.hors.outsider),fr?'Tableau final, 5 sets chez les hommes.':'Main draw, best of 5 for men.');
+  if(GC.tranches.length)V+=sec(fr?'En Grand Chelem, tranche par tranche':'At the Grand Slams, range by range',GC.tranches.map(function(t){return lc(CM+' '+t[0],t.slice(1));}).join(''));}
+ // 878 : ouverture contre résultat, mouvement de son prix, marge moyenne des books, surcoté / sous-coté
+ var I=[];
+ if(b.ouverture){var o=b.ouverture;I.push('<b>'+(fr?'Ouverture contre résultat':'Opening vs result')+'</b> · '+o[0]+(fr?' matchs':' matches')+'<br>'+(fr?'ouverture ':'opening ')+pc(o[3])+' → '+(fr?'fin ':'final ')+pc(o[4])+' → '+(fr?'réel ':'actual ')+'<b>'+pc(o[2])+'</b>');}
+ if(b.mouvement){var v=b.mouvement;I.push('<b>'+(fr?'Mouvement de sa '+C:'How his '+C+' moves')+'</b> · '+v.n+(fr?' matchs':' matches')+'<br>'+p1(v.moy)+(fr?' % en moyenne · baisse dans ':'% on average · shortens in ')+pc(v.baisse_pct)+(fr?', monte dans ':', drifts in ')+pc(v.hausse_pct));}
+ if(b.marge)I.push('<b>'+(fr?'Marge moyenne des books':'Average margin of the books')+'</b> · '+b.marge[0]+(fr?' matchs':' matches')+'<br>'+n(b.marge[1],1)+(fr?' % sur ses matchs, ':'% on his matches, ')+n(b.marge[2],1)+(fr?' % au même niveau':'% at the same level'));
+ if(b.ecart){var e=b.ecart,t=e.z>=2?(fr?'plutôt sous-coté':'tends to be underpriced'):e.z<=-2?(fr?'plutôt surcoté':'tends to be overpriced'):(fr?'dans les limites du hasard':'within chance');
+  I.push('<b>'+(fr?'Surcoté ou sous-coté ?':'Over- or underpriced?')+'</b> · '+e.n+(fr?' matchs':' matches')+'<br>'+e.v+(fr?' victoires pour ':' wins for ')+n(e.att,1)+(fr?' annoncées (':' implied (')+p1(e.pts)+(fr?' pts) : ':' pts): ')+'<b>'+t+'</b>');}
+ var M=b.mouvement?li(fr?'Quand sa '+C+' baisse de 5 % ou plus':'When his '+C+' shortens 5%+',b.mouvement.baisse_forte)+li(fr?'Quand elle monte de 5 % ou plus':'When it drifts 5%+',b.mouvement.hausse_forte):'';
+ if(I.length||M)V+=sec(fr?'Ce que disent ses '+C+'s':'What his '+C+' say',I.map(function(x){return '<p class="bcx-i">'+x+'</p>';}).join('')+M);
+ P.v=V;}
+var D=b.derives;if(D){P.s=sec(fr?'Les sets et les jeux':'Sets and games',cinq(D,1),(fr?D.n+' matchs relevés depuis le '+D.depuis.split('-').reverse().join('/')+'. Ce qu’annonçaient les '+C+'s des sets et des jeux, marge retirée.':D.n+' tracked matches since '+D.depuis+'. What the set and game '+C+' implied, margin removed.'))
+ +sec(fr?'Selon le prix':'By price',trs(D.v20,fr?'Gagner 2-0 à ':'Win 2-0 at ')+trs(D.p02,fr?'Perdre 0-2 à ':'Lose 0-2 at ')+trs(D.trois,fr?'3 sets à ':'3 sets at '));}
+var Y=Object.keys(b.saisons||{}).sort().reverse();
+if(Y.length)P.a=sec(fr?'En favori, saison par saison':'As favourite, season by season',Y.map(function(y){return lc(y,b.saisons[y].favori);}).join(''))
+ +sec(fr?'En outsider, saison par saison':'As underdog, season by season',Y.map(function(y){return lc(y,b.saisons[y].outsider);}).join(''));
+P.c='<p class="bcx-p" data-bcx-c>…</p>';
+var T=[['v',fr?'Vainqueur':'Winner'],['s',fr?'Sets et jeux':'Sets and games'],['a',fr?'Saisons':'Seasons'],['c',fr?'Circuit':'Tour']].filter(function(x){return P[x[0]];});
+var h='<h2>'+z.querySelector('h2').textContent+'</h2><p class="bcx-p">'+(b.n?(fr?b.n+' matchs depuis '+b.depuis+(b.n_challenger?', dont '+b.n_challenger+' en Challenger':''):b.n+' matches since '+b.depuis+(b.n_challenger?', '+b.n_challenger+' at Challenger level':''))+'. ':'')+(fr?'Une information, pas un conseil.':'Information, not advice.')+'</p>'
+ +'<div class="bcx-tabs" role="tablist">'+T.map(function(x,i){return '<button type="button" role="tab" data-o="'+x[0]+'" aria-selected="'+(i?'false':'true')+'">'+x[1]+'</button>';}).join('')+'</div>'
+ +'<div class="bcx-lg"><span><i></i>'+(fr?'ce qui est arrivé':'what happened')+'</span><span><s></s>'+(fr?'ce qu’annonçait la '+C:'what the '+C+' implied')+'</span><span><em class="bcx-c g">'+(fr?'gris':'grey')+'</em> '+(fr?'moins de 30 matchs : rien à conclure':'under 30 matches: nothing to conclude')+'</span></div>'
+ +T.map(function(x,i){return '<div data-p="'+x[0]+'"'+(i?' hidden':'')+'>'+P[x[0]]+'</div>';}).join('');
+z.classList.add('bcx');z.innerHTML=h;
+function circuit(){var q=z.querySelector('[data-bcx-c]');if(!q||q.getAttribute('data-ok'))return;q.setAttribute('data-ok','1');
+ fetch('/bc/circuit.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(c){var g='';
+ ['ATP','WTA','Challenger','ATP Grand Chelem','WTA Grand Chelem'].forEach(function(k){var a=(c.vainqueurs||{})[k],x=(c.derives||{})[k];if(!a&&!x)return;
+  g+=sec(fr?k:k.replace('Grand Chelem','Grand Slams'),(a?a.map(function(t){return lc(CM+' '+t[0],t.slice(1));}).join(''):'')+cinq(x,0)+trs(x&&x.v20,fr?'Gagner 2-0 à ':'Win 2-0 at ')+trs(x&&x.trois,fr?'3 sets à ':'3 sets at '));});
+ q.outerHTML='<p class="bcx-p">'+(fr?'Tout le circuit, pour comparer : les mêmes chiffres sur tous les matchs relevés (les deux joueurs de chaque match).':'The whole tour, for comparison: the same figures over every tracked match (both players of each match).')+'</p>'+g;}).catch(function(){q.textContent=fr?'Indisponible pour le moment.':'Unavailable right now.';});}
+z.querySelectorAll('.bcx-tabs button').forEach(function(bt){bt.addEventListener('click',function(){var o=bt.getAttribute('data-o');
+ z.querySelectorAll('.bcx-tabs button').forEach(function(x){x.setAttribute('aria-selected',x===bt?'true':'false');});
+ z.querySelectorAll('[data-p]').forEach(function(x){x.hidden=x.getAttribute('data-p')!==o;});if(o==='c')circuit();});});
+}).catch(function(){});})();""".replace('BCX_CSS', json.dumps(BCX_CSS))
+
 
 def bloc_identite(k, S, L, avec_rang=True):
     """866 : pays, âge, main, taille, classement actuel et meilleur, note UTR (ce qui est connu), et le bouton Comparer."""
