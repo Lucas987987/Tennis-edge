@@ -521,7 +521,7 @@ def page_a_venir(m, E, J=None, L='fr'):
 {P.panneau_compte(f"N{m['saison']}_{m['espn']}", '/nba.json', m['nom_dom'], m['nom_ext'], L)}
 <div class="panel"><h2>Avant le match</h2><p>Avant le début, l'algo publie les statistiques attendues de chaque joueur, calculées à partir des feuilles de match. Son % de victoire, lui, est encore en rodage en NBA. Après le match, cette page garde le résultat et la feuille de match.</p>
 {bloc_appel(L)}</div>
-{blocs}{face}<p><a href="{B}/matchs">Tous les matchs NBA</a> · <a href="{B}/equipes">Classements</a></p>"""
+{cles_nba(m, L)}{blocs}{face}<p><a href="{B}/matchs">Tous les matchs NBA</a> · <a href="{B}/equipes">Classements</a></p>"""
         titre = f"{aff} : pronostic NBA du {P.jour_fr(m['date'])}"
         desc = (f"NBA, {quand(m)} : {m['nom_dom']} reçoit {m['nom_ext']}. Classement et derniers résultats des deux équipes ; "
                 f"les statistiques attendues des joueurs sont publiées avant le match sur gamesetalgo.com/basket.")
@@ -531,7 +531,7 @@ def page_a_venir(m, E, J=None, L='fr'):
 {P.panneau_compte(f"N{m['saison']}_{m['espn']}", '/nba.json', m['nom_dom'], m['nom_ext'], L)}
 <div class="panel"><h2>Before the match</h2><p>Before the start, the algo publishes each player's expected stats, computed from the box scores. Its win %, however, is still in its learning phase in the NBA. After the match, this page keeps the result and the box score.</p>
 {bloc_appel(L)}</div>
-{blocs}{face}<p><a href="{B}/matchs">All NBA matches</a> · <a href="{B}/equipes">Standings</a></p>"""
+{cles_nba(m, L)}{blocs}{face}<p><a href="{B}/matchs">All NBA matches</a> · <a href="{B}/equipes">Standings</a></p>"""
         titre = f"{aff}: NBA prediction, {P.jour_txt(m['date'], L)}"
         desc = (f"NBA, {quand(m, L)}: {m['nom_dom']} host {m['nom_ext']}. Standings and latest results of both teams; "
                 f"the players' expected stats are published before the match on gamesetalgo.com/basket.")
@@ -742,6 +742,163 @@ def page_projection(PR, E, saison, auj, L='fr'):
     return page(titre, desc, f'{BASE}/projection', corps, ld, og='website', L=L, fil=[(tx(L, 'Projection', 'Projections'), f'{B}/projection')])
 
 
+# ------------------------------------------------------------------------------------------------- 874
+# 874 (11/12/2026, Lucas : « fais 1-2-3-4 ») : /nba/classement-algo (le classement de l'algo NBA, en rodage),
+# /nba/stats-avancees (statistiques avancées réelles, pour 100 possessions, rythme par 48 minutes), /nba/meilleurs-…
+# (les meilleurs joueurs par statistique, moyennes réelles), et les clés du match sur la page d'un match à venir. Lu dans
+# la version libre de la NBA (force, equipes[…].av) ; rien de l'algo sur un match à venir.
+SAISON = {'force': {}, 'av': {}}
+MEILLEURS_NBA = tuple(x for x in P.MEILLEURS if x[1] != 'eval')        # pas d'évaluation en NBA
+
+
+def rangs_officiels(E):
+    return {x['code']: x.get('rang') for x in E.values()}
+
+
+def page_classement_algo(E, saison, auj, L='fr'):
+    F = {k.split(':', 1)[1]: v for k, v in SAISON['force'].items() if k.startswith(COMP + ':') and (COMP, k.split(':', 1)[1]) in E}
+    if len(F) < 3:
+        return None
+    B, sa = base(L), P.saison_fr(saison)
+    lignes = ''
+    for c in sorted(F, key=lambda c: F[c]['rang']):
+        f, x, a = F[c], E[(COMP, c)], SAISON['av'].get(f'{COMP}:{c}') or {}
+        tnd = a.get('tendance')
+        fl = '' if tnd is None else (f'<span class="ok">▲{round(tnd)}</span>' if tnd >= 3 else f'<span class="ko">▼{round(-tnd)}</span>' if tnd <= -3 else '=')
+        lignes += (f'<tr><td>{f["rang"]}</td><td class="n">{lien_equipe(E, c, L, court=True)}</td><td><b>{P.pc(f["force"], L)}</b></td>'
+                   f'<td>{nb(f["att"], 1, L)}</td><td>{nb(f["def"], 1, L)}</td><td>{x["v"]}–{x["d"]}</td><td>{fl}</td></tr>')
+    tete = (f'<tr><th>#</th><th style="text-align:left">{tx(L, "Équipe", "Team")}</th><th>{tx(L, "Force", "Strength")}</th><th>{tx(L, "Att.", "Off.")}</th>'
+            f'<th>{tx(L, "Déf.", "Def.")}</th><th>{tx(L, "Bilan", "Record")}</th><th>{tx(L, "Forme", "Form")}</th></tr>')
+    if L == 'fr':
+        intro = (f'<h1>Classement NBA de l\'algorithme {sa} : la vraie force de chaque équipe (power ranking)</h1>'
+                 f'<p class="sub">Basket · saison {sa} · calculé le {P.jour_txt(auj, L)} · 🧪 en rodage</p>'
+                 '<div class="panel"><p>Le bilan compte les victoires ; l\'algo mesure le <b>niveau de jeu</b>, possession par possession, '
+                 'en tenant compte des adversaires, du terrain, du repos et des voyages.</p><p><small><b>Force</b> : % moyen de victoire contre '
+                 'chacune des 29 autres équipes, sur terrain neutre. <b>Att. / Déf.</b> : points marqués / encaissés attendus par match. '
+                 '<b>Forme</b> : écart de points pour 100 possessions des 5 derniers matchs comparé à la saison (▲ / ▼ au-delà de 3). '
+                 'En NBA, l\'algo est en rodage.</small></p></div>')
+        titre = f"Classement NBA {sa} de l'algorithme : power ranking des 30 équipes"
+        desc = (f"Power ranking NBA {sa} : le classement de l'algorithme de Game Set Algo, force de chaque équipe sur terrain neutre, "
+                f"points marqués et encaissés attendus, forme récente. Mis à jour chaque jour.")
+    else:
+        intro = (f'<h1>NBA {sa} power rankings by algorithm: each team\'s real strength</h1>'
+                 f'<p class="sub">Basketball · {sa} season · calculated on {P.jour_txt(auj, L)} · 🧪 learning</p>'
+                 '<div class="panel"><p>Records count wins; the algo measures the <b>level of play</b>, possession by possession, taking '
+                 'opponents, home court, rest and travel into account.</p><p><small><b>Strength</b>: average win % against each of the other 29 '
+                 'teams, on a neutral court. <b>Off. / Def.</b>: expected points scored / conceded per game. <b>Form</b>: net rating of the '
+                 'last 5 games compared with the season (▲ / ▼ beyond 3). In the NBA, the algo is still learning.</small></p></div>')
+        titre = f"NBA {sa} power rankings by algorithm: all 30 teams"
+        desc = (f"NBA {sa} power rankings: the Game Set Algo algorithm's ranking, each team's strength on a neutral court, expected points "
+                f"scored and conceded, recent form. Updated daily.")
+    corps = intro + f'<div class="panel"><table class="cp">{tete}{lignes}</table></div>' + liens_nba(L, 'classement-algo')
+    ld = [{'@context': 'https://schema.org', '@type': 'WebPage', 'name': titre, 'description': desc, 'url': f'{SITE}{B}/classement-algo',
+           'inLanguage': L, 'dateModified': auj.isoformat(), 'about': {'@type': 'SportsOrganization', 'name': 'NBA', 'sport': 'Basketball'}}]
+    return page(titre, desc, f'{BASE}/classement-algo', corps, ld, og='website', L=L, fil=[(tx(L, "Classement de l'algo", 'Power rankings'), f'{B}/classement-algo')])
+
+
+def page_stats_avancees(E, saison, auj, L='fr'):
+    AV = {k.split(':', 1)[1]: v for k, v in SAISON['av'].items() if k.startswith(COMP + ':') and (COMP, k.split(':', 1)[1]) in E}
+    if len(AV) < 3:
+        return None
+    B, sa = base(L), P.saison_fr(saison)
+    ordre = sorted(AV, key=lambda c: -AV[c]['net'])
+    le = lambda c: lien_equipe(E, c, L, court=True)   # noqa: E731
+    t1 = ''.join(f'<tr><td class="n">{le(c)}</td><td>{AV[c]["n"]}</td>' + ''.join(P.val_rang(AV[c], k, L, k == 'net') for k, *_ in P.COLONNES_AV) + '</tr>' for c in ordre)
+    th = ''.join(f'<th>{f[1] if len(f) == 2 else tx(L, f[1], f[2])}</th>' for f in P.FACTEURS)
+    t2 = ''.join(f'<tr><td class="n">{le(c)}</td>' + ''.join(P.val_rang(AV[c], f[0], L) for f in P.FACTEURS) + '</tr>' for c in ordre)
+    t3 = ''.join(f'<tr><td class="n">{le(c)}</td>' + ''.join(P.val_rang(AV[c], f[0] + '_c', L) for f in P.FACTEURS) + '</tr>' for c in ordre)
+    eff = ''.join(f'<th>{tx(L, c[1], c[2])}</th>' for c in P.COLONNES_AV)
+    if L == 'fr':
+        corps = (f'<h1>Statistiques avancées NBA {sa} : rythme, offensive et defensive rating, quatre facteurs</h1>'
+                 f'<p class="sub">Basket · saison régulière {sa} · feuilles de match · calculées le {P.jour_txt(auj, L)}</p>'
+                 '<div class="panel"><p>Tout est ramené à <b>100 possessions</b> (rythme : possessions par 48 minutes). Le petit nombre est le rang sur 30.</p></div>'
+                 f'<div class="panel"><h2>Efficacité</h2><table class="cp"><tr><th>Équipe</th><th>Matchs</th>{eff}</tr>{t1}</table></div>'
+                 f'<div class="panel"><h2>Les quatre facteurs en attaque</h2><table class="cp"><tr><th>Équipe</th>{th}</tr>{t2}</table>'
+                 '<p><small><b>eFG%</b> : réussite au tir, un tir à 3 points comptant 1,5. <b>Pertes</b> : pour 100 possessions. <b>Reb. off.</b> : '
+                 'part des rebonds offensifs pris. <b>LF / tir</b> : lancers francs réussis pour 100 tirs tentés.</small></p></div>'
+                 f'<div class="panel"><h2>Les quatre facteurs en défense (adversaires)</h2><table class="cp"><tr><th>Équipe</th>{th}</tr>{t3}</table></div>')
+        titre = f"Statistiques avancées NBA {sa} : rythme, offensive et defensive rating, quatre facteurs"
+        desc = (f"Statistiques avancées des 30 équipes NBA {sa} : possessions, points pour 100 possessions en attaque et en défense, eFG%, "
+                f"pertes, rebonds offensifs, lancers francs. Mises à jour après chaque soir de matchs.")
+    else:
+        corps = (f'<h1>NBA {sa} advanced stats: pace, offensive and defensive rating, four factors</h1>'
+                 f'<p class="sub">Basketball · {sa} regular season · box scores · calculated on {P.jour_txt(auj, L)}</p>'
+                 '<div class="panel"><p>Everything per <b>100 possessions</b> (pace: possessions per 48 minutes). The small number is the rank out of 30.</p></div>'
+                 f'<div class="panel"><h2>Efficiency</h2><table class="cp"><tr><th>Team</th><th>Games</th>{eff}</tr>{t1}</table></div>'
+                 f'<div class="panel"><h2>Four factors on offence</h2><table class="cp"><tr><th>Team</th>{th}</tr>{t2}</table>'
+                 '<p><small><b>eFG%</b>: shooting with a three counting as 1.5. <b>TOV%</b>: per 100 possessions. <b>ORB%</b>: share of '
+                 'offensive rebounds grabbed. <b>FT rate</b>: free throws made per 100 field-goal attempts.</small></p></div>'
+                 f'<div class="panel"><h2>Four factors on defence (opponents)</h2><table class="cp"><tr><th>Team</th>{th}</tr>{t3}</table></div>')
+        titre = f"NBA {sa} advanced stats: pace, offensive and defensive rating, four factors"
+        desc = (f"NBA {sa} team advanced stats for all 30 teams: possessions, points per 100 possessions on offence and defence, eFG%, "
+                f"turnovers, offensive rebounds, free throws. Updated after every night of games.")
+    corps += liens_nba(L, 'stats-avancees')
+    ld = [{'@context': 'https://schema.org', '@type': 'WebPage', 'name': titre, 'description': desc, 'url': f'{SITE}{B}/stats-avancees',
+           'inLanguage': L, 'dateModified': auj.isoformat(), 'about': {'@type': 'SportsOrganization', 'name': 'NBA', 'sport': 'Basketball'}}]
+    return page(titre, desc, f'{BASE}/stats-avancees', corps, ld, og='website', L=L, fil=[(tx(L, 'Statistiques avancées', 'Advanced stats'), f'{B}/stats-avancees')])
+
+
+def liens_nba(L='fr', sauf=None):
+    B = base(L)
+    P_ = [('projection', tx(L, 'Projection de fin de saison', 'Season projection')), ('classement-algo', tx(L, "Classement de l'algo", 'Power rankings')),
+          ('stats-avancees', tx(L, 'Statistiques avancées', 'Advanced stats')), ('meilleurs-joueurs', tx(L, 'Meilleurs joueurs', 'Stat leaders'))]
+    existe = {'projection': bool(PROJECTION.get(COMP)), 'classement-algo': bool(SAISON['force']), 'stats-avancees': bool(SAISON['av']),
+              'meilleurs-joueurs': True}
+    return '<p>' + ' · '.join(f'<a href="{B}/{c}">{t}</a>' for c, t in P_ if c != sauf and existe[c]) + f' · <a href="{B}/equipes">{tx(L, "Classements", "Standings")}</a></p>'
+
+
+def page_meilleurs_nba(J, E, saison, auj, sl_stat, L='fr'):
+    B, sa = base(L), P.saison_fr(saison)
+    garder = lambda j: True   # noqa: E731
+    lj = lambda j: lien_joueur(J, j['pid'], L=L)   # noqa: E731
+    le = lambda j: lien_equipe(E, j['equipe'][1], L, court=True)   # noqa: E731
+    regle = tx(L, "Moyennes réelles par match, saison en cours ; au moins la moitié des matchs de son équipe joués.",
+               "Real averages per game, current season; at least half of the team's games played.")
+    autres = ' · '.join(f'<a href="{B}/meilleurs-{x[0]}">{tx(L, x[2], x[3])}</a>' for x in MEILLEURS_NBA if x[0] != sl_stat)
+    if sl_stat is None:
+        corps = ''
+        for s_, cle, tf, te, uf, ue, court in MEILLEURS_NBA:
+            rows = P.meilleurs(J, garder, cle, 5)
+            if rows:
+                corps += (f'<div class="panel"><h2>{tx(L, tf, te)}</h2>{P.table_meilleurs(rows, cle, lj, le, L)}'
+                          f'<p><a href="{B}/meilleurs-{s_}">{tx(L, "Le classement complet →", "Full ranking →")}</a></p></div>')
+        if not corps:
+            return None
+        titre = tx(L, f"Meilleurs joueurs NBA {sa} : marqueurs, rebondeurs, passeurs", f"NBA {sa} stat leaders: points, rebounds, assists")
+        desc = tx(L, f"Les meilleurs joueurs NBA {sa} statistique par statistique : points, rebonds, passes, interceptions, contres et tirs à 3 points "
+                     f"par match. Mis à jour après chaque soir de matchs.",
+                  f"The best NBA {sa} players stat by stat: points, rebounds, assists, steals, blocks and three-pointers per game. "
+                  f"Updated after every night of games.")
+        corps = f'<h1>{e(tx(L, f"Meilleurs joueurs NBA {sa} : les leaders de chaque statistique", f"NBA {sa} stat leaders"))}</h1><p class="sub">{e(regle)}</p>' + corps
+        chemin, fil = f'{BASE}/meilleurs-joueurs', [(tx(L, 'Meilleurs joueurs', 'Stat leaders'), f'{B}/meilleurs-joueurs')]
+    else:
+        s_, cle, tf, te, uf, ue, court = next(x for x in MEILLEURS_NBA if x[0] == sl_stat)
+        rows = P.meilleurs(J, garder, cle)
+        if len(rows) < 3:
+            return None
+        j1, n1, v1 = rows[0][0], rows[0][1], rows[0][2]
+        titre = tx(L, f"{tf} NBA {sa} : classement des {uf}", f"NBA {sa} {te.lower()}: {ue} leaders")
+        desc = tx(L, f"{tf} NBA {sa} : {P.nom_joueur_txt(j1['nom'])} en tête avec {nb(v1, 1, L)} {uf} ({n1} matchs). Le classement complet, "
+                     f"mis à jour après chaque soir de matchs.",
+                  f"NBA {sa} {te.lower()}: {P.nom_joueur_txt(j1['nom'])} leads with {nb(v1, 1, L)} {ue} ({n1} games). The full ranking, "
+                  f"updated after every night of games.")
+        corps = (f'<h1>{e(tx(L, f"{tf} NBA {sa} : le classement ({uf})", f"NBA {sa} {te.lower()}: {ue} ranking"))}</h1>'
+                 f'<p class="sub">{e(regle)} {tx(L, "Calculé le", "Calculated on")} {P.jour_txt(auj, L)}.</p>'
+                 f'<div class="panel"><h2>{e(tx(L, tf, te))}</h2>{P.table_meilleurs(rows, cle, lj, le, L)}</div>')
+        chemin = f'{BASE}/meilleurs-{s_}'
+        fil = [(tx(L, 'Meilleurs joueurs', 'Stat leaders'), f'{B}/meilleurs-joueurs'), (tx(L, tf, te), f'{B}/meilleurs-{s_}')]
+    corps += f'<div class="panel"><p>{autres}</p>{liens_nba(L, "meilleurs-joueurs" if sl_stat is None else None)}</div>'
+    ld = [{'@context': 'https://schema.org', '@type': 'WebPage', 'name': titre, 'description': desc, 'url': SITE + pre(L) + chemin,
+           'inLanguage': L, 'dateModified': auj.isoformat(), 'about': {'@type': 'SportsOrganization', 'name': 'NBA', 'sport': 'Basketball'}}]
+    return page(titre, desc, chemin, corps, ld, og='website', L=L, fil=fil)
+
+
+def cles_nba(m, L='fr'):
+    AV = SAISON['av']
+    return P.bloc_cles_match(AV.get(f"{COMP}:{m['dom']}"), AV.get(f"{COMP}:{m['ext']}"), FRANCHISES[m['dom']][1], FRANCHISES[m['ext']][1],
+                             sum(1 for k in AV if k.startswith(COMP + ':')), L, 48)
+
+
 def index_equipes(E, saison, L='fr'):
     B, sa = base(L), P.saison_fr(saison)
     if L == 'fr':
@@ -753,7 +910,7 @@ def index_equipes(E, saison, L='fr'):
         titre = f"NBA {sa}: teams and East and West standings"
         desc = f"The 30 NBA teams in {sa}: Eastern and Western Conference standings, home and away records, points scored and conceded, players."
     corps += (classements(E, L) + (f'<p><a href="{B}/projection">{tx(L, "🔮 Projection de fin de saison : chances de playoffs et de play-in", "🔮 Season projection: playoff and play-in chances")}</a></p>'
-                                   if PROJECTION.get(COMP) else '') + f'<div class="panel">{bloc_appel(L)}</div>')   # 873
+                                   if PROJECTION.get(COMP) else '') + liens_nba(L) + f'<div class="panel">{bloc_appel(L)}</div>')   # 873
     return page(titre, desc, f'{BASE}/equipes', corps, og='website', L=L, fil=[(tx(L, 'Équipes', 'Teams'), f'{B}/equipes')])
 
 
@@ -818,7 +975,7 @@ def index_joueurs(E, J, saison, L='fr'):
 PROJECTION = {}                                # 873 : la projection de la version libre (main, ou generer(projection=…))
 
 
-def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, cartes=None, projection=None):
+def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, cartes=None, projection=None, force=None, av=None):
     """{chemin relatif (« nba/match/pelicans-warriors-2026-12-08.html », « en/nba/… », « sitemap-nba.xml »): texte}
     pour la saison en cours, en français et en anglais. {} s'il n'y a aucune donnée de la saison."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
@@ -833,6 +990,7 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, 
     nommer(joues, venir)
     PROJECTION.clear()
     PROJECTION.update(projection or {})                          # 873
+    SAISON['force'], SAISON['av'] = force or {}, av or {}        # 874
     E = equipes_de(joues, venir)
     J = P.joueurs_de(joues)
     Pp = publies(suivi, joues)                                    # 846 : les % publiés et figés
@@ -852,6 +1010,13 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, 
         pr = page_projection(PROJECTION, E, saison, auj, L)       # 873
         if pr:
             poser(L, f'{BASE}/projection', pr, jour)
+        for ch_, t_ in (('classement-algo', page_classement_algo(E, saison, auj, L)), ('stats-avancees', page_stats_avancees(E, saison, auj, L))):   # 874
+            if t_:
+                poser(L, f'{BASE}/{ch_}', t_, jour)
+        for st_ in [None] + [x[0] for x in MEILLEURS_NBA]:
+            t_ = page_meilleurs_nba(J, E, saison, auj, st_, L)
+            if t_:
+                poser(L, f'{BASE}/meilleurs-' + (st_ or 'joueurs'), t_, jour)
         for m in venir:
             poser(L, f"{BASE}/match/{m['id']}", page_a_venir(m, E, J, L), jour)
         for m in joues:
@@ -904,7 +1069,8 @@ def resume(pages):
     """La ligne du journal : des nombres de pages et un poids — aucun %."""
     n = {k: sum(1 for c in pages if c.startswith(f'{RACINE}/{k}/')) for k in ('match', 'equipe', 'joueur')}
     return (f"Pages NBA : {n['match']} matchs, {n['equipe']} équipes, {n['joueur']} joueurs, "
-            f"{sum(1 for c in pages if c.endswith('.html') and c.count('/') == 1)} index, 1 plan · "
+            f"{sum(1 for c in pages if c.endswith('.html') and c.count('/') == 1 and c[len(RACINE) + 1:-5] in ('matchs', 'equipes', 'joueurs'))} index, 1 plan · "
+            f"{sum(1 for c in pages if c.endswith('.html') and c.count('/') == 1 and c[len(RACINE) + 1:-5] not in ('matchs', 'equipes', 'joueurs'))} pages de saison · "   # 873-874
             f"en français et en anglais : {sum(1 for c in pages if c.endswith('.html'))} pages · "
             f"{sum(len(t.encode('utf-8')) for t in pages.values()) // 1024} Ko")
 
@@ -938,9 +1104,12 @@ def main(argv=None):
         libre = json.loads(r2.get(CLE_LIBRE) or b'null') if r2 else (P.lire_json(o.libre) if o.libre else None)
         projection = (libre or {}).get('projection') if isinstance(libre, dict) else None
     except ValueError:
-        projection = None
+        libre, projection = None, None
+    libre = libre if isinstance(libre, dict) else {}
+    force_ = libre.get('force') or {}                             # 874
+    av_ = {k: v['av'] for k, v in (libre.get('equipes') or {}).items() if isinstance(v, dict) and v.get('av')}
     cartes = {}
-    pages = generer(o.brut, P.lire_json(os.path.join(o.brut, 'a_venir.json')), suivi=suivi, cartes=cartes, projection=projection)
+    pages = generer(o.brut, P.lire_json(os.path.join(o.brut, 'a_venir.json')), suivi=suivi, cartes=cartes, projection=projection, force=force_, av=av_)
     if not pages:
         print('Pages NBA : aucune donnée de la saison en cours, rien à faire.')
         return 0

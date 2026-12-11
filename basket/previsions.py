@@ -1146,6 +1146,11 @@ def main(argv):
     except ValueError:
         suivi = {}
     suivi = suivre(doc, suivi, maintenant)
+    try:                                                   # 873 : la projection de la veille (qui gagne ou perd des chances)
+        import projection as PJ
+        doc['projection_veille'] = PJ.memoriser(suivi, doc.get('projection'), maintenant[:10])
+    except Exception as x:  # noqa: BLE001
+        print('873 : veille de la projection indisponible :', type(x).__name__, flush=True)
     offerts = offerts_stables(doc, suivi, maintenant)
     for m in doc['matchs']:
         if m['id'] in offerts:
