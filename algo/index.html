@@ -5713,6 +5713,7 @@ function rendMdj(){
         <div class="ligne l2"><span class="nm-w"><span class="nm" data-joueur="${esc(m.away)}">${esc(m.away)}</span>${badgesTop(m.away)}${etoile('joueur', m.away, m.away)}</span><span class="pc">${pc0(1-p)}</span></div>
         ${ligneTopsFiche(m)}
         <div class="ligne" style="margin-top:8px"><span class="cj">${esc(t('cote_juste'))} ${odds(m.cotes_justes[0])}</span><span class="cj">${esc(t('cote_juste'))} ${odds(m.cotes_justes[1])}</span></div>
+        <div class="bc-cj" data-bcj="${esc(m.uid)}" hidden></div>
 
         ${Array.isArray(m.fourchette) ? `<p class="evol" title="${esc(t('fourchette_aide'))}">${esc(t('fourchette', court(m.home), pc0(m.fourchette[0]), pc0(m.fourchette[1])))}</p>` : ''}
         ${m.evolution && Math.abs(m.evolution.ecart_pts) >= 1 ? `<p class="evol">${esc(t('es_premier', pc0(m.evolution.premier_p_home), court(m.home), m.evolution.premier_le ? dateHeure(m.evolution.premier_le) : ''))}</p>` : ''}
@@ -10085,7 +10086,37 @@ function remplirBC() {
     el.hidden = false;
   });
 }
+// 879 (Lucas : « ici, quand le joueur est à 1,50, il gagne 75 % du temps ») — sous les prix justes : pour chaque
+// joueur, son bilan RÉEL quand son prix de fin était dans la même tranche que le prix juste de l'algo pour ce match
+// (scripts/bilan_cotes.py, accès Plus). Une information, pas un conseil ; le % de l'algo n'en dépend pas.
+const BC_BORNES = [1.25, 1.50, 1.80, 2.20, 3.00, 5.00], BC_NOMS = ['1,01–1,25', '1,25–1,50', '1,50–1,80', '1,80–2,20', '2,20–3,00', '3,00–5,00', '5,00+'];
+const bcTranche = c => { for (let i = 0; i < BC_BORNES.length; i++) if (c < BC_BORNES[i]) return BC_NOMS[i]; return BC_NOMS[BC_NOMS.length - 1]; };
+function remplirBCJ() {
+  const el = document.querySelector('[data-bcj]'); if (!el) return;
+  const m = ((D && D.matchs) || []).find(x => x.uid === el.getAttribute('data-bcj')); if (!m || !Array.isArray(m.cotes_justes)) return;
+  const fr = L === 'fr', C = fr ? 'co' + 'te' : 'od' + 'ds', noms = [m.home, m.away], cles = noms.map(cleBC);
+  const get = l => BCK[l] !== undefined ? Promise.resolve(BCK[l]) : fetch('/bc/' + l + '.json', {credentials: 'same-origin', cache: 'no-store'})
+    .then(r => r.status === 403 ? 403 : r.ok ? r.json() : {}).catch(() => ({})).then(j => (BCK[l] = j));
+  Promise.all(cles.map(k => get((k.match(/[a-z0-9]/) || ['0'])[0])).concat([get('actuel')])).then(R => {
+    const ACT = R.pop(), act = ACT && ACT !== 403 ? ACT[cles[0] + '|' + cles[1]] : null;   // 879 B : tranche du prix du moment
+    if (R.some(x => x === 403)) {
+      el.innerHTML = `<p class="evol">🔒 ${fr ? 'Plus : quand ils ont eu une ' + C + ' comme celle-ci, combien de fois ont-ils gagné ?' : 'Plus: when they had ' + C + ' like these, how often did they win?'}</p>`;
+      el.hidden = false; return;
+    }
+    const L_ = [0, 1].map(j => {
+      const b = (R[j] || {})[cles[j]], c = m.cotes_justes[j]; if (!b || (!c && !act)) return '';
+      const tr = act ? act[j] : bcTranche(c), x = (b.tranches || []).find(t_ => t_[0] === tr); if (!x) return '';
+      const pc_ = v => dec(v, 0) + (fr ? ' %' : '%');
+      const ici = act ? (fr ? `sa ${C} du moment est dans la tranche ${tr} : à ce niveau,` : `his ${C} right now is in the ${tr} range: at that level,`)
+        : (fr ? `quand il a eu une ${C} de ${tr} (comme la ${C} juste ici),` : `with ${C} of ${tr} (like the fair ${C} here),`);
+      return `<p class="evol">${esc(court(noms[j]))} : ${ici} ${fr ? `il a gagné <b>${pc_(x[3])}</b> de ses matchs (${x[2]} sur ${x[1]} · annoncé ${pc_(x[4])})` : `he won <b>${pc_(x[3])}</b> of his matches (${x[2]} of ${x[1]} · implied ${pc_(x[4])})`}${x[1] < 30 ? (fr ? ' · peu de matchs' : ' · few matches') : ''}</p>`;
+    }).filter(Boolean);
+    if (!L_.length) { el.hidden = true; return; }
+    el.innerHTML = L_.join(''); el.hidden = false;
+  });
+}
 function rendAvantMatch(m){
+  setTimeout(remplirBCJ, 0);                       // 879 : sous les cotes justes, leur bilan réel (accès Plus), même sans avant-match
   const A = m.avant_match; if (!A) return '';
   // 22/11/2026 (paquet 354) : la série en tuile (gros chiffre) ; victoires et attendues sont déjà sur la jauge au-dessus
   const fr = L==='fr';
