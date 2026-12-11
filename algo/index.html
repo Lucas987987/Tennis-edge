@@ -9998,6 +9998,25 @@ function visAvantMatch(A, m){
   }
   return out.length ? `<div class="am-vis">${out.join('')}</div>` : '';
 }
+// 866 (Lucas : « Créer 1-2 ») — l'identité des joueurs du jour (identites.json, écrit chaque heure par pages_seo.py) :
+// pays, âge, main, taille, classement, note UTR. Descriptif : rien ne change dans le %.
+let IDENT = null;
+function idTexte(I){
+  if (!I) return '';
+  const fr = L === 'fr', b = [];
+  if (I.pays) b.push(`${I.drapeau || ''} ${I.pays}`.trim());
+  if (I.age) b.push(fr ? `${I.age} ans` : `${I.age} y/o`);
+  if (I.main) b.push(I.main === 'L' ? (fr ? 'gaucher' : 'left-handed') : (fr ? 'droitier' : 'right-handed'));
+  if (I.taille) b.push(fr ? `${(I.taille/100).toFixed(2).replace('.', ',')} m` : `${(I.taille/100).toFixed(2)} m`);
+  if (I.rang) b.push(fr ? `${I.rang}e mondial` : `World No. ${I.rang}`);
+  if (I.utr) b.push(`UTR ${fr ? String(I.utr).replace('.', ',') : I.utr}`);
+  return b.join(' · ');
+}
+function remplirIdent(){ document.querySelectorAll('.am-id[data-idn]').forEach(el => { el.textContent = idTexte((IDENT || {})[el.getAttribute('data-idn')]); }); }
+function chargerIdent(){
+  if (IDENT) { setTimeout(remplirIdent, 0); return; }
+  fetch('identites.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { IDENT = j || {}; remplirIdent(); });
+}
 function rendAvantMatch(m){
   const A = m.avant_match; if (!A) return '';
   // 22/11/2026 (paquet 354) : la série en tuile (gros chiffre) ; victoires et attendues sont déjà sur la jauge au-dessus
@@ -10007,7 +10026,7 @@ function rendAvantMatch(m){
     const serie = se.n ? `<div class="am-se ${v ? 'v' : 'd'}"><b>${se.n}</b><span>${esc(v ? (fr ? `victoire${se.n>1?'s':''} de suite` : `win${se.n>1?'s':''} in a row`) : (fr ? `défaite${se.n>1?'s':''} de suite` : `loss${se.n>1?'es':''} in a row`))}</span></div>` : '';
     const sets = se.sets_n ? `<span class="am-ch">${esc(fr ? `${se.sets_n} set${se.sets_n>1?'s':''} ${v ? 'gagné' : 'perdu'}${se.sets_n>1?'s':''} de suite` : `${se.sets_n} set${se.sets_n>1?'s':''} ${v ? 'won' : 'lost'} in a row`)}</span>` : '';
     const att = re ? `<span class="am-ch">${esc(fr ? `${re.victoires} victoires pour ${dec(re.attendu,1)} attendues` : `${re.victoires} wins for ${dec(re.attendu,1)} expected`)}</span>` : '';
-    return `<div><span class="nm ${k}">${esc(court(k==='a'?m.home:m.away))}</span>${serie}<div class="am-chs">${sets}${att}</div></div>`; };
+    return `<div><span class="nm ${k}">${esc(court(k==='a'?m.home:m.away))}</span><span class="am-id lv-dim" style="display:block;font-size:.78rem;margin:2px 0 4px" data-idn="${esc(k==='a'?m.home:m.away)}"></span>${serie}<div class="am-chs">${sets}${att}</div></div>`; };
   const F = A.face_a_face;
   const h2h = F ? `<div class="am-h2h"><div class="lv-grp">${esc(t('am_h2h').toUpperCase())}</div>
       <div class="bil"><span style="color:var(--p1)">${F.home}</span> – <span style="color:var(--p2)">${F.away}</span></div>
@@ -10042,6 +10061,7 @@ function rendAvantMatch(m){
   const ici = iciNom ? `<div class="am-itf am-ici"><div class="lv-grp">${esc(t('am_ici', iciNom).toUpperCase())}</div>${iciJ(A.home,'a')}${iciJ(A.away,'b')}</div>` : '';
   const nivA = nivJ(A.home,'a'), nivB = nivJ(A.away,'b');
   const itf = nivA || nivB ? `<div class="am-itf"><div class="lv-grp">${esc(t('am_nv_titre').toUpperCase())}</div>${nivA}${nivB}</div>` : '';
+  chargerIdent();                                  // 866 : pays, âge, main, taille, classement sous chaque nom
   return `<div class="panel"><h3>🔁 ${esc(t('am_titre'))}</h3><div style="padding:0 14px 14px">${visAvantMatch(A,m)}<div class="am-j">${j(A.home,'a')}${j(A.away,'b')}</div>${h2h}${ici}${itf}
     <p class="styles-note" style="margin:10px 0 0">${esc(t('am_note'))}</p></div></div>`;
 }

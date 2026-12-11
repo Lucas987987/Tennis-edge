@@ -1850,7 +1850,7 @@ def page_joueur(nom, S, L):
     x = _perf(S, nom)
     if x and len(kp) < 3:
         kp.append((pc(x['annonce_moyen'], L), F['moyen']))
-    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{_kpis(kp)}{bloc_suivre(nom, L)}</div>{lien_yt(14, L)}
+    corps = f"""<div class="fj-id"><p class="fj-k">{e(' · '.join(kick))}</p><h1>{e(nom)}</h1>{bloc_identite(PSA.cle(nom), S, L, avec_rang=not cl.get('rang'))}{_kpis(kp)}{bloc_suivre(nom, L)}</div>{lien_yt(14, L)}
 <p class="sub">{e(' · '.join(circuits))} · {e(t['analyses'].format(n=len(ms), s=pl if L == 'fr' else ('es' if len(ms) > 1 else '')))}</p>
 <div class="panel">{_prochain_fj(nom, S, L)}<p class="fj-t">{e(F['forme'])} <span>· {e(F['forme_s'])}</span></p>
 <div class="fj-forme">{pastilles or '—'}</div>
@@ -3164,7 +3164,7 @@ TT = {'fr': {'titre': '{n} : résultats et statistiques tennis | Game Set Algo',
              'algo_aucun': "Résultats seulement : l'algo n'a encore analysé aucun de ses matchs.",
              'saison': 'Saison {an}', 'titres': 'titres', 'titre1': 'titre', 'connus': 'matchs connus', 'sur': 'sur {s}',
              'hist': 'Tous ses matchs', 'hist_note': "Tous ses matchs connus depuis {d} : ATP, Challenger et ITF, qualifs comprises. Forfaits exclus, « ab. » = abandon. Pour les matchs anciens, la date est celle du début du tournoi.",
-             'par_saison': 'Par saison', 'annee': 'Année', 'titres_c': 'Titres', 'par_surface': 'Par surface, toutes saisons',
+             'par_saison': 'Par saison et par niveau', 'saison_surface': 'Par saison et par surface', 'total': 'Total', 'annee': 'Année', 'titres_c': 'Titres', 'par_surface': 'Par surface, toutes saisons',
              'tous_an': 'Toutes les années', 'tous_su': 'Toutes surfaces', 'tous_nv': 'Tous niveaux', 'plus': 'Voir plus',
              'n': '{n} match{s} · {v} V – {d} D', 'contre': 'contre',
              'cta': 'Voir les matchs du jour', 'cta_txt': "Les matchs du jour, avec le % de l'algo pour l'ATP, la WTA et les Challengers.",
@@ -3180,7 +3180,7 @@ TT = {'fr': {'titre': '{n} : résultats et statistiques tennis | Game Set Algo',
              'algo_aucun': 'Results only: the model has not analysed any of their matches yet.',
              'saison': '{an} season', 'titres': 'titles', 'titre1': 'title', 'connus': 'known matches', 'sur': 'on {s}',
              'hist': 'All matches', 'hist_note': "Every known match since {d}: ATP, Challenger and ITF, qualifying included. Walkovers excluded, “ret.” = retired. For older matches, the date is the start of the event.",
-             'par_saison': 'By season', 'annee': 'Year', 'titres_c': 'Titles', 'par_surface': 'By surface, all seasons',
+             'par_saison': 'By season and level', 'saison_surface': 'By season and surface', 'total': 'Total', 'annee': 'Year', 'titres_c': 'Titles', 'par_surface': 'By surface, all seasons',
              'tous_an': 'All years', 'tous_su': 'All surfaces', 'tous_nv': 'All levels', 'plus': 'Show more',
              'n': '{n} match{s} · {v} W – {d} L', 'contre': 'vs',
              'cta': "See today's matches", 'cta_txt': "Today's matches, with the model's % for ATP, WTA and Challenger.",
@@ -3193,12 +3193,14 @@ TT = {'fr': {'titre': '{n} : résultats et statistiques tennis | Game Set Algo',
              'cats': {'ATP': 'ATP', 'WTA': 'WTA', 'Challenger': 'Challenger', 'WTA 125': 'WTA 125', 'ITF Men': 'ITF men', 'ITF Women': 'ITF women'}}}
 TT_TOUR = {'fr': {'Q': 'qualif.', 'RR': 'poule', 'R128': '64e', 'R64': '32e', 'R32': '16e', 'R16': '8e', 'QF': 'quart', 'SF': 'demie', 'F': 'finale'},
            'en': {'Q': 'Q', 'RR': 'RR', 'R128': 'R128', 'R64': 'R64', 'R32': 'R32', 'R16': 'R16', 'QF': 'QF', 'SF': 'SF', 'F': 'F'}}
-TT_SURF = {'fr': {'d': 'dur', 't': 'terre battue', 'g': 'gazon', 'c': 'moquette'}, 'en': {'d': 'hard', 't': 'clay', 'g': 'grass', 'c': 'carpet'}}
+TT_SURF = {'fr': {'d': 'dur', 'i': 'salle', 't': 'terre battue', 'g': 'gazon', 'c': 'moquette'}, 'en': {'d': 'hard', 'i': 'indoor', 't': 'clay', 'g': 'grass', 'c': 'carpet'}}
+TT_SURF_COURT = {'fr': {'d': 'Dur', 'i': 'Salle', 't': 'Terre', 'g': 'Gazon', 'c': 'Moquette'}, 'en': {'d': 'Hard', 'i': 'Indoor', 't': 'Clay', 'g': 'Grass', 'c': 'Carpet'}}
+SURF_ORDRE = ('d', 'i', 't', 'g', 'c')
 HIST_JS = ("(function(){var d=document.getElementById('fh-d'),l=document.getElementById('fh-l');if(!d||!l)return;"
            "var M=JSON.parse(d.textContent),fr=document.documentElement.lang!=='en',p=d.getAttribute('data-p')||'',"
            "N=JSON.parse(d.getAttribute('data-n')),"
            "TR=fr?{Q:'qualif.',RR:'poule',R128:'64e',R64:'32e',R32:'16e',R16:'8e',QF:'quart',SF:'demie',F:'finale'}:{},"
-           "SU=fr?{d:'dur',t:'terre battue',g:'gazon',c:'moquette'}:{d:'hard',t:'clay',g:'grass',c:'carpet'},"
+           "SU=fr?{d:'dur',i:'salle',t:'terre battue',g:'gazon',c:'moquette'}:{d:'hard',i:'indoor',t:'clay',g:'grass',c:'carpet'},"
            "MO=fr?['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.']:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],"
            "f={an:'',su:'',nv:''},n=15,b=document.getElementById('fh-plus'),c=document.getElementById('fh-n');"
            "function es(s){return String(s).replace(/[&<>\"]/g,function(x){return{'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[x]})}"
@@ -3250,8 +3252,20 @@ def bloc_historique(k, S, L):
     tab = (f'<p class="fj-t">{e(X["par_saison"])}</p><table class="niv-t"><tr><th>{e(X["annee"])}</th>'
            + ''.join(f'<th>{NN[n]}</th>' for n in nivs) + f'<th>{e(X["titres_c"])}</th></tr>{lignes}</table>')
     SU = JT.bilan_surfaces(H)
-    su = ' · '.join(f'{TT_SURF[L][s].capitalize()} {vd(SU[s])}' for s in ('d', 't', 'g', 'c') if s in SU)
+    su = ' · '.join(f'{TT_SURF[L][s].capitalize()} {vd(SU[s])}' for s in SURF_ORDRE if s in SU)
     su = f'<p class="fj-t" style="margin-top:12px">{e(X["par_surface"])}</p><p style="margin:0">{e(su)}</p>' if su else ''
+    # 865 (Jon @TidbitsTennis, relayé par Lucas : « W/L par saison et par surface ») : le croisement année × surface
+    sus = [x for x in SURF_ORDRE if x in SU]
+    if sus:
+        par = {}
+        for x in H:
+            c = par.setdefault(x[0][:4], {})
+            c.setdefault(x[4] or '?', [0, 0])[0 if x[7] else 1] += 1
+        tot = lambda c: [sum(v[0] for v in c.values()), sum(v[1] for v in c.values())]  # noqa: E731
+        lig = ''.join(f'<tr><td>{a}</td>' + ''.join(f'<td>{vd(par[a].get(x, [0, 0]))}</td>' for x in sus)
+                      + f'<td><b>{vd(tot(par[a]))}</b></td></tr>' for a in sorted(par, reverse=True))
+        su += (f'<p class="fj-t" style="margin-top:12px">{e(X["saison_surface"])}</p><table class="niv-t"><tr><th>{e(X["annee"])}</th>'
+               + ''.join(f'<th>{e(TT_SURF_COURT[L][x])}</th>' for x in sus) + f'<th>{e(X["total"])}</th></tr>{lig}</table>')
     v = sum(x[7] for x in H)
     nb = X['n'].format(n=len(H), s=('s' if L == 'fr' else 'es') if len(H) > 1 else '', v=v, d=len(H) - v)
     ans = sorted({x[0][:4] for x in H}, reverse=True)
@@ -3259,13 +3273,13 @@ def bloc_historique(k, S, L):
     opt = lambda lib, vals: f'<option data-v="">{e(lib)}</option>' + ''.join(f'<option data-v="{a}">{e(b)}</option>' for a, b in vals)  # noqa: E731
     filtres = (f'<p style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'
                f'<select data-fh="an" {sel} aria-label="{e(X["tous_an"])}">{opt(X["tous_an"], [(a, a) for a in ans])}</select>'
-               f'<select data-fh="su" {sel} aria-label="{e(X["tous_su"])}">{opt(X["tous_su"], [(s, TT_SURF[L][s]) for s in ("d", "t", "g", "c") if s in SU])}</select>'
+               f'<select data-fh="su" {sel} aria-label="{e(X["tous_su"])}">{opt(X["tous_su"], [(s, TT_SURF[L][s]) for s in SURF_ORDRE if s in SU])}</select>'
                f'<select data-fh="nv" {sel} aria-label="{e(X["tous_nv"])}">{opt(X["tous_nv"], [(n, NN[n]) for n in nivs])}</select></p>')
     donnees = json.dumps([[x[0], x[1], x[2], x[3], x[4], x[5], x[7], x[8], (getattr(S, 'slug_k', None) or {}).get(x[6], '')] for x in H],
                          ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     cache = '' if len(H) > 15 else ' style="display:none"'
     plus = f'<button type="button" class="fj-voir" id="fh-plus"{cache}>{e(X["plus"])}</button>'
-    return (f'<h2>{e(X["hist"])}</h2><div class="panel">{tab}{su}</div>'
+    return (f'<h2>{e(X["hist"])}</h2><div class="panel">{tab}{su}{bloc_titres(H, L, fem)}</div>'
             f'<div class="panel">{filtres}<p style="margin:0 0 6px"><b id="fh-n">{e(nb)}</b></p>'
             f'<ul class="fj-l" id="fh-l">{"".join(_li_hist(x, S, L, fem) for x in H[:15])}</ul>{plus}'
             f'<p class="sub" style="margin:8px 0 0">{e(X["hist_note"].format(d=date_txt(R.debut, L) if R.debut else "—"))}</p>'
@@ -3289,10 +3303,10 @@ def page_joueur_tous(k, S, L):
     if su:
         s, x = max(su, key=lambda sx: (sx[1][0] / sum(sx[1]), sum(sx[1])))
         kp.append((TT_SURF[L][s].capitalize(), X['sur'].format(s=f'{x[0]}-{x[1]}')))
-    ti = sum(1 for x in H if x[7] and x[3] == 'F')
+    ti = sum(1 for x in JT.titres_finales(H) if x[3])
     kp.append((str(ti), X['titres'] if ti != 1 else X['titre1']) if ti else (str(len(H)), X['connus']))
     kick = '🎾 ' + ' · '.join(_niv_noms(fem)[n] for n in nivs)
-    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{_kpis(kp)}</div>'
+    corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{bloc_identite(k, S, L)}{_kpis(kp)}</div>'
              f'<p class="sub">{e(X["algo_aucun"])}</p>{bloc_historique(k, S, L)}{_faces_joueur(nom, S, L)}'
              f'<div class="panel"><p>{e(X["cta_txt"])}</p><a class="cta" href="{"/" if L == "fr" else "/?lang=en"}">{e(X["cta"])} →</a>'
              f'<p style="margin:10px 0 0"><a href="{pre(L)}/resultats-tennis">{e(X["res"])}</a></p></div>')
@@ -3354,6 +3368,142 @@ def page_resultats(S, L):
     corps += (f'<p class="sub">{e(X["r_note"])}</p><div class="panel"><p>{e(X["cta_txt"])}</p>'
               f'<a class="cta" href="{"/" if L == "fr" else "/?lang=en"}">{e(X["cta"])} →</a>{bouton_partage(L)}</div>')
     return page(L, X['r_titre'], X['r_desc'], '/resultats-tennis', corps, None, og='website')
+
+
+# ------------------------------------------------------------------ 866 : identité, titres et finales, comparateur
+# 11/12/2026 (Lucas : « Créer 1-2 … Ok pour le 5 ») — après l'étude des concurrents (TennisExplorer, Sofascore).
+ID_T = {'fr': {'ans': '{n} ans', 'R': 'droitier', 'L': 'gaucher', 'rang': '{r}e mondial', 'meilleur': 'meilleur : {r}e',
+               'utr': 'UTR {u}', 'comparer': '⚖️ Comparer avec un autre joueur', 'tf': 'Titres et finales',
+               'tf_n': '{t} titre{st} · {f} finale{sf} perdue{sf}', 'finale': 'finale', 'tf_vide': 'Aucune finale connue.'},
+        'en': {'ans': '{n} years old', 'R': 'right-handed', 'L': 'left-handed', 'rang': 'World No. {r}', 'meilleur': 'best: {r}',
+               'utr': 'UTR {u}', 'comparer': '⚖️ Compare with another player', 'tf': 'Titles and finals',
+               'tf_n': '{t} title{st} · {f} final{sf} lost', 'finale': 'final', 'tf_vide': 'No final on record.'}}
+
+
+def _identite(k, S):
+    R = TOUS[0]
+    if not R:
+        return {}
+    return R.identite(k, dt.date.fromisoformat(str(getattr(S, 'jour', '') or dt.date.today())[:10]))
+
+
+def bloc_identite(k, S, L, avec_rang=True):
+    """866 : pays, âge, main, taille, classement actuel et meilleur, note UTR (ce qui est connu), et le bouton Comparer."""
+    I, X = _identite(k, S), ID_T[L]
+    b = []
+    if I.get('pays'):
+        b.append(f"{I.get('drapeau', '')} {I['pays']}".strip())
+    if I.get('age'):
+        b.append(X['ans'].format(n=I['age']))
+    if I.get('main'):
+        b.append(X[I['main']])
+    if I.get('taille'):
+        t = I['taille'] / 100
+        b.append((f'{t:.2f} m'.replace('.', ',')) if L == 'fr' else f'{t:.2f} m')
+    if avec_rang and I.get('rang'):
+        b.append(X['rang'].format(r=I['rang']) + (f" ({X['meilleur'].format(r=I['meilleur'])})" if I.get('meilleur') and I['meilleur'] != I['rang'] else ''))
+    if I.get('utr'):
+        b.append(X['utr'].format(u=(f"{I['utr']:.2f}".replace('.', ',') if L == 'fr' else f"{I['utr']:.2f}")))
+    sl = (getattr(S, 'slug_k', None) or {}).get(k)
+    ligne = f'<p style="margin:8px 0 0;font-size:.92rem;opacity:.92">{e(" · ".join(b))}</p>' if b else ''
+    bouton = f'<p style="margin:10px 0 0"><a class="fj-voir" href="{pre(L)}/comparer?a={sl}">{e(X["comparer"])}</a></p>' if sl else ''
+    donnees = json.dumps(I, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+    return f'{ligne}{bouton}<script type="application/json" id="fj-id">{donnees}</script>'
+
+
+def bloc_titres(H, L, fem):
+    """866 : titres et finales perdues, par année (équipes exclues)."""
+    import joueurs_tous as JT
+    X, F = ID_T[L], JT.titres_finales(H)
+    if not F:
+        return ''
+    t = sum(1 for x in F if x[3])
+    f = len(F) - t
+    pl = lambda n: 's' if n > 1 else ''  # noqa: E731
+    par = collections.OrderedDict()
+    for a, tn, niv, g in F:
+        par.setdefault(a, []).append((tn, niv, g))
+    lig = ''.join(f'<li><b>{a}</b> · ' + ' · '.join(f'{"🏆 " if g else ""}{e(tn)} <small>({_niv_noms(fem)[niv]}{"" if g else ", " + X["finale"]})</small>'
+                                                    for tn, niv, g in xs) + '</li>' for a, xs in par.items())
+    return (f'<p class="fj-t" style="margin-top:12px">{e(X["tf"])}</p><p style="margin:0 0 6px"><b>{e(X["tf_n"].format(t=t, st=pl(t), f=f, sf=pl(f)))}</b></p>'
+            f'<ul style="margin:0;padding-left:18px">{lig}</ul>')
+
+
+CMP_T = {'fr': {'titre': 'Comparer deux joueurs de tennis : bilans, surfaces, titres | Game Set Algo',
+                'desc': "Compare deux joueurs de tennis côte à côte : âge, classement, bilan par saison, par surface et par niveau (ATP, Challenger, ITF), titres, forme et face-à-face.",
+                'h1': 'Comparer deux joueurs', 'sub': "Tous leurs matchs connus, côte à côte. Résultats seulement : rien ne change dans le % de l'algo.",
+                'a': 'Premier joueur', 'b': 'Second joueur', 'go': 'Comparer'},
+         'en': {'titre': 'Compare two tennis players: records, surfaces, titles | Game Set Algo',
+                'desc': 'Compare two tennis players side by side: age, ranking, record by season, surface and level (ATP, Challenger, ITF), titles, form and head-to-head.',
+                'h1': 'Compare two players', 'sub': "Every known match, side by side. Results only: nothing changes the model's %.",
+                'a': 'First player', 'b': 'Second player', 'go': 'Compare'}}
+CMP_JS = ("(function(){var A=document.getElementById('cmp-a'),B=document.getElementById('cmp-b'),O=document.getElementById('cmp-r'),dl=document.getElementById('cmp-l');if(!A||!O)return;"
+          "var fr=document.documentElement.lang!=='en',P=fr?'':'/en',q=new URLSearchParams(location.search),S={},INV={},an=String(new Date().getFullYear());"
+          "var T=fr?{id:'Identité',age:'Âge',main:'Main',taille:'Taille',rang:'Classement',meilleur:'Meilleur classement',utr:'UTR',tout:'Tous ses matchs connus',saison:'Saison ',"
+          "sur:'Sur ',niv:'En ',titres:'Titres',finales:'Finales perdues',forme:'10 derniers matchs',h2h:'Face-à-face',aucun:'Jamais affrontés dans nos données.',R:'droitier',L:'gaucher',"
+          "choix:'Choisis deux joueurs dans la liste.',charge:'Chargement…',rate:'Page du joueur introuvable.',ans:' ans',V:'V',D:'D',pct:'\u00a0%',salle:'En salle'}"
+          ":{id:'Profile',age:'Age',main:'Plays',taille:'Height',rang:'Ranking',meilleur:'Best ranking',utr:'UTR',tout:'All known matches',saison:'Season ',"
+          "sur:'On ',niv:'At ',titres:'Titles',finales:'Finals lost',forme:'Last 10 matches',h2h:'Head-to-head',aucun:'Never met in our data.',R:'right-handed',L:'left-handed',"
+          "choix:'Pick two players from the list.',charge:'Loading…',rate:'Player page not found.',ans:'',V:'W',D:'L',pct:'%',salle:'Indoor'},"
+          "SU=fr?{d:'dur',i:'salle',t:'terre battue',g:'gazon',c:'moquette'}:{d:'hard',i:'indoor',t:'clay',g:'grass',c:'carpet'};"
+          "function nb(x,d){var t=Number(x).toFixed(d);return fr?t.replace('.',','):t}function es(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(x){return{'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[x]})}"
+          "function lire(u){return fetch(u,{cache:'no-cache'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return{}})}"
+          "function joueur(sl){return fetch('/joueur/'+sl,{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(h){var d=new DOMParser().parseFromString(h,'text/html'),"
+          "x=d.getElementById('fh-d'),y=d.getElementById('fj-id'),n=d.querySelector('h1');return{sl:sl,nom:n?n.textContent:sl,M:x?JSON.parse(x.textContent):[],N:x?JSON.parse(x.getAttribute('data-n')):{A:'ATP',C:'Challenger',I:'ITF'},I:y?JSON.parse(y.textContent):{}}})}"
+          "function vd(L){var v=0;L.forEach(function(x){v+=x[6]});return[v,L.length-v]}"
+          "function txt(b){return b[0]+b[1]?b[0]+'–'+b[1]+' ('+Math.round(100*b[0]/(b[0]+b[1]))+T.pct+')':'—'}"
+          "function ligne(lib,a,b,cmp){var w=cmp?cmp():0;return '<tr><th>'+es(lib)+'</th><td'+(w>0?' style=\"font-weight:700\"':'')+'>'+a+'</td><td'+(w<0?' style=\"font-weight:700\"':'')+'>'+b+'</td></tr>'}"
+          "function pc(b){return b[0]+b[1]?b[0]/(b[0]+b[1]):-1}"
+          "function bil(a,b,lib,fa,fb){var x=vd(a.M.filter(fa)),y=vd(b.M.filter(fb||fa));return(x[0]+x[1]+y[0]+y[1])?ligne(lib,txt(x),txt(y),function(){var p=pc(x),r=pc(y);return x[0]+x[1]>=5&&y[0]+y[1]>=5?(p>r?1:p<r?-1:0):0}):''}"
+          "function rendre(a,b){var Ia=a.I,Ib=b.I,h='<table class=\"niv-t\" style=\"width:100%\"><tr><th></th><th><a href=\"'+P+'/joueur/'+a.sl+'\">'+es(a.nom)+'</a></th><th><a href=\"'+P+'/joueur/'+b.sl+'\">'+es(b.nom)+'</a></th></tr>';"
+          "h+=ligne(T.id,es((Ia.drapeau||'')+' '+(Ia.pays||'')),es((Ib.drapeau||'')+' '+(Ib.pays||'')));"
+          "if(Ia.age||Ib.age)h+=ligne(T.age,Ia.age?Ia.age+T.ans:'—',Ib.age?Ib.age+T.ans:'—');"
+          "if(Ia.main||Ib.main)h+=ligne(T.main,Ia.main?T[Ia.main]:'—',Ib.main?T[Ib.main]:'—');"
+          "if(Ia.taille||Ib.taille)h+=ligne(T.taille,Ia.taille?nb(Ia.taille/100,2)+' m':'—',Ib.taille?nb(Ib.taille/100,2)+' m':'—');"
+          "if(Ia.rang||Ib.rang)h+=ligne(T.rang,Ia.rang||'—',Ib.rang||'—',function(){return Ia.rang&&Ib.rang?(Ia.rang<Ib.rang?1:-1):0});"
+          "if(Ia.meilleur||Ib.meilleur)h+=ligne(T.meilleur,Ia.meilleur||'—',Ib.meilleur||'—',function(){return Ia.meilleur&&Ib.meilleur?(Ia.meilleur<Ib.meilleur?1:Ia.meilleur>Ib.meilleur?-1:0):0});"
+          "if(Ia.utr||Ib.utr)h+=ligne(T.utr,Ia.utr?nb(Ia.utr,2):'—',Ib.utr?nb(Ib.utr,2):'—',function(){return Ia.utr&&Ib.utr?(Ia.utr>Ib.utr?1:-1):0});"
+          "h+=bil(a,b,T.tout,function(){return true});h+=bil(a,b,T.saison+an,function(x){return x[0].slice(0,4)===an});"
+          "['d','i','t','g'].forEach(function(s){h+=bil(a,b,s==='i'?T.salle:T.sur+SU[s],function(x){return x[4]===s})});"
+          "['A','C','I'].forEach(function(n){h+=bil(a,b,T.niv+a.N[n]+(a.N[n]!==b.N[n]?' / '+b.N[n]:''),function(x){return x[1]===n})});"
+          "function tf(p,g){return p.M.filter(function(x){return x[3]==='F'&&!!x[6]===g&&!/united cup|davis|billie jean|laver|hopman/i.test(x[2])}).length}"
+          "h+=ligne(T.titres,tf(a,true),tf(b,true),function(){var x=tf(a,true),y=tf(b,true);return x>y?1:x<y?-1:0});h+=ligne(T.finales,tf(a,false),tf(b,false));"
+          "function fo(p){return p.M.slice(0,10).map(function(x){return x[6]?T.V:T.D}).join(' ')||'—'}h+=ligne(T.forme,fo(a),fo(b));h+='</table>';"
+          "var F=a.M.filter(function(x){return x[8]===b.sl||x[5]===b.nom}),f=vd(F);"
+          "h+='<p class=\"fj-t\" style=\"margin-top:14px\">'+es(T.h2h)+'</p>'+(F.length?'<p style=\"margin:0 0 6px\"><b>'+es(a.nom)+' '+f[0]+' – '+f[1]+' '+es(b.nom)+'</b></p><ul style=\"margin:0;padding-left:18px\">'"
+          "+F.slice(0,8).map(function(x){return '<li>'+es(x[0])+' · '+es(x[2])+' · '+es(x[6]?a.nom:b.nom)+' '+es(x[6]?x[7]:x[7].split(' ').map(function(s){var t=s.split('-');return t.length===2?t[1]+'-'+t[0]:s}).join(' '))+'</li>'}).join('')+'</ul>':'<p>'+es(T.aucun)+'</p>');"
+          "O.innerHTML=h}"
+          "function go(){var sa=S[A['val'+'ue']],sb=S[B['val'+'ue']];if(!sa||!sb||sa===sb){O.textContent=T.choix;return}O.textContent=T.charge;"
+          "try{history.replaceState(null,'',location.pathname+'?a='+sa+'&b='+sb)}catch(e){}"
+          "Promise.all([joueur(sa),joueur(sb)]).then(function(r){rendre(r[0],r[1])}).catch(function(){O.textContent=T.rate})}"
+          "document.getElementById('cmp-go').addEventListener('click',go);"
+          "Promise.all([lire('/joueurs_pages.json'),lire('/joueurs_tous.json')]).then(function(L){L.forEach(function(o){Object.keys(o).forEach(function(n){if(typeof o[n]==='string'){S[n]=o[n];INV[o[n]]=n}})});"
+          "dl.innerHTML=Object.keys(S).sort().map(function(n){return '<option>'+es(n)+'</option>'}).join('');"
+          "if(INV[q.get('a')])A['val'+'ue']=INV[q.get('a')];if(INV[q.get('b')])B['val'+'ue']=INV[q.get('b')];if(q.get('a')&&q.get('b'))go()})})();")
+
+
+def page_comparer(S, L):
+    """866 : /comparer?a=<adresse>&b=<adresse> — deux joueurs côte à côte, à partir de leurs pages (aucune donnée en plus)."""
+    X = CMP_T[L]
+    champ = 'style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:inherit;margin:4px 0 8px"'
+    corps = (f'<h1>{e(X["h1"])}</h1><p class="sub">{e(X["sub"])}</p><div class="panel">'
+             f'<label for="cmp-a"><small>{e(X["a"])}</small></label><input id="cmp-a" list="cmp-l" autocomplete="off" {champ}>'
+             f'<label for="cmp-b"><small>{e(X["b"])}</small></label><input id="cmp-b" list="cmp-l" autocomplete="off" {champ}>'
+             f'<datalist id="cmp-l"></datalist><button type="button" id="cmp-go" class="cta" style="border:0;cursor:pointer">{e(X["go"])}</button></div>'
+             f'<div class="panel" id="cmp-r" aria-live="polite"></div>')
+    return page(L, X['titre'], X['desc'], '/comparer', corps, None, og='website', script=CMP_JS)
+
+
+def identites_du_jour(S):
+    """866 : nom (tel qu'affiché dans l'appli) → identité, pour les joueurs des matchs du jour (fiche d'un match)."""
+    out = {}
+    for m in ((getattr(S, 'donnees', None) or {}).get('matchs') or []) + list(getattr(S, 'a_venir', None) or []):
+        for n in (m.get('home'), m.get('away')):
+            if n and n not in out:
+                I = _identite(PSA.cle(n), S)
+                if I:
+                    out[n] = {k: v for k, v in I.items() if k != 'meilleur_le'}
+    return out
 
 
 # 862 (10/12/2026, Lucas : « TennisExplorer et Sofascore, deux personnes qui se plaignent ») — /alternative-tennisexplorer :
@@ -3545,6 +3695,8 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
             nouveaux_.append((f"{p}/joueur/{s}", TOUS[0].hist[k_][0][0]))
         _ecrire(d, 'resultats-tennis.html', page_resultats(S, L))   # 863 : résultats des derniers jours, ITF compris
         entrees.append((f"{p}/resultats-tennis", jour))
+        _ecrire(d, 'comparer.html', page_comparer(S, L))           # 866 : comparer deux joueurs
+        entrees.append((f"{p}/comparer", jour))
         for s, ed in S.editions.items():
             _ecrire(d, f"tournoi/{s}.html", page_tournoi(s, S, L))
             entrees.append((f"{p}/tournoi/{s}", str(ed['matchs'][0]['debut'])[:10]))
@@ -3589,6 +3741,10 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
     # 25/11/2026 (paquet 437, Lucas : « accéder à la fiche du joueur en cliquant dessus ») : nom → adresse de sa page,
     # pour que la fiche d'un match relie chaque joueur qui a une page (au moins MIN_MATCHS_JOUEUR matchs publiés).
     _ecrire(dossier, 'joueurs_pages.json', json.dumps(S.slugs_j, ensure_ascii=False, separators=(',', ':'), sort_keys=True))
+    # 866 : les pages « résultats seulement » (recherche, comparateur) et l'identité des joueurs du jour (fiche d'un match)
+    _ecrire(dossier, 'joueurs_tous.json', json.dumps({TOUS[0].noms[k]: s for k, s in S.nouveaux.items()} if TOUS[0] else {},
+                                                     ensure_ascii=False, separators=(',', ':'), sort_keys=True))
+    _ecrire(dossier, 'identites.json', json.dumps(identites_du_jour(S), ensure_ascii=False, separators=(',', ':'), sort_keys=True))
     # 837 : les moments clés de la saison, pour l'appli en direct (après un 1er set perdu / gagné, au set décisif) :
     # clé du nom → [1er set perdu : matchs, victoires, 1er set gagné : matchs, victoires, set décisif : matchs, victoires, année]
     _ecrire(dossier, 'moments.json', json.dumps({k: x['s1p'] + x['s1g'] + x['dec'] + [int(x['an'])] for k, x in MOMENTS.items()},
