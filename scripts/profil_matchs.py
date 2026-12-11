@@ -93,7 +93,7 @@ RANG = {'R128': 2, 'R64': 3, 'R32': 4, 'R16': 5, 'QF': 6, 'SF': 7, 'F': 8, 'W': 
 
 
 def profil_gc(H, tournoi='australianopen'):
-    """→ {'gc': [n, v], 'dec': [n, v], 't': [n, v], 'best': code, 'best_an': année} (clés absentes sans match)."""
+    """tournoi : un nom normalisé ou un tuple de noms (Roland-Garros : « frenchopen » et « rolandgarros »). → {'gc': [n, v], 'dec': [n, v], 't': [n, v], 'best': code, 'best_an': année} (clés absentes sans match)."""
     import bilan_cotes as BCM
     if not H:
         return {}
@@ -112,7 +112,7 @@ def profil_gc(H, tournoi='australianopen'):
             if s and decisif(s):
                 dec[0] += 1
                 dec[1] += g
-        if BCM._norm(x[2]) == tournoi:
+        if BCM._norm(x[2]) in ((tournoi,) if isinstance(tournoi, str) else tuple(tournoi)):
             t[0] += 1
             t[1] += g
             r = 'W' if x[3] == 'F' and g else x[3]
@@ -129,4 +129,21 @@ def profil_gc(H, tournoi='australianopen'):
     if editions:
         an, r = max(editions.items(), key=lambda kv: (RANG[kv[1]], kv[0]))
         out['best'], out['best_an'] = r, an
+    return out
+
+
+# 887 (Lucas : « 3-4 ») : les quatre Grands Chelems, pour la fiche d'un match de Grand Chelem dans l'appli
+CHELEMS = {'ao': ('australianopen',), 'rg': ('frenchopen', 'rolandgarros'), 'wb': ('wimbledon',), 'uo': ('usopen',)}
+
+
+def profil_chelems(H):
+    """→ {'gc': [n, v], 'dec': [n, v], 'ao' | 'rg' | 'wb' | 'uo': [n, v, meilleur, année]} (vide sans Grand Chelem)."""
+    out = {}
+    for c, noms in CHELEMS.items():
+        x = profil_gc(H, noms)
+        for k in ('gc', 'dec'):
+            if k in x:
+                out[k] = x[k]
+        if 't' in x:
+            out[c] = x['t'] + [x.get('best', ''), x.get('best_an', '')]
     return out
