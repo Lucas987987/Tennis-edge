@@ -1,8 +1,8 @@
 {
- "genere_le": "2026-12-12T06:55:13Z",
- "pronostics_du": "2026-12-12T06:48:35Z",
+ "genere_le": "2026-12-12T07:14:10Z",
+ "pronostics_du": "2026-12-12T07:08:18Z",
  "statut": "ok",
- "matchs_pronostiques": 6,
+ "matchs_pronostiques": 7,
  "rejets_par_raison": {
   "surface_inconnue": 4
  },
@@ -51,8 +51,15 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 0,
-  "exemples": []
+  "n": 1,
+  "exemples": [
+   {
+    "debut": "2026-12-13T03:00",
+    "tournoi": "ATP Challenger Nonthaburi 3",
+    "home": "Matthew Dellavedova",
+    "away": "Max Purcell"
+   }
+  ]
  },
  "regle": "lecture seule ; alerte si un joueur réuni garde deux classements ou si un doublon écarté avait deux classements différents (lien alors appris en direct)",
  "historique": [
@@ -244,13 +251,13 @@
   },
   {
    "jour": "2026-12-12",
-   "matchs": 6,
+   "matchs": 7,
    "rejets": {
     "surface_inconnue": 4
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 0
+   "sans_programme": 1
   }
  ]
 }
