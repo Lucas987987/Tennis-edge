@@ -52,3 +52,10 @@ def test_plus_18_avantages():
     assert '<div class="plus-av" id="plus-av"></div>' in I and '<details class="plus-comp-det">' in I
     assert "['« Pourquoi ce % ? » : les raisons de l’algo', false, true], ['Les décalages du jour', ['1 par jour'], true]" in I
     assert 'rendAvantages();                                                      // 905' in I
+
+
+def test_grille_907():
+    """907 (Lucas : « comme l'image du post, plus lisible ») : grille de cartes, 2 colonnes puis 4 ; un appui déplie."""
+    assert '.pav-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' in I
+    assert '@media (min-width:760px){.pav-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}' in I
+    assert '<details class="pav-i"><summary>' in I and 'PLUS_AV_OUVERT' not in I
