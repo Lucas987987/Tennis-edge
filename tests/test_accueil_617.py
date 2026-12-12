@@ -16,7 +16,7 @@ def test_preuve_en_haut():
         assert I.count(cle) == 2, cle
     assert "pv_cta_ins:'Créer un compte · 3 jours offerts'" in I
     assert "'cta_preuve'" in (Path(__file__).resolve().parents[1] / 'workers/algo/ventes.js').read_text(encoding='utf-8')
-    seg = I[I.index("pv_pct_l:n=>`vainqueurs"):I.index("pv_cta_plus:")]
+    seg = I[I.index("pv_pct_l:(n,d)=>`vainqueurs"):I.index("pv_cta_plus:")]
     assert 'cote' not in seg and 'marché' not in seg
 
 

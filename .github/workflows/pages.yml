@@ -132,6 +132,7 @@ jobs:
             Tennis_Edge_Lab/registry
             scripts/validation_report.py
             scripts/site_leger.py
+            scripts/pre_rendu_preuve.py
             scripts/decouper_page.py
             scripts/pages_seo.py
             scripts/joueurs_tous.py
@@ -356,6 +357,7 @@ jobs:
           # 21/11/2026 (paquet 328) : site plus rapide et « pro ». site.json (l'essentiel, chargé d'abord) et site_plus.json
           # (bilan, journal, fiabilité, chargés ensuite) ; donnees.json reste publié (images et vidéos, secours de la page).
           if [ -f algo/donnees.json ]; then python3 scripts/site_leger.py algo/donnees.json _site/algo || echo "⚠️ site léger non construit : la page lira donnees.json"; fi
+          python3 scripts/pre_rendu_preuve.py _site/algo || echo "::warning::preuve non pré-remplie"   # 905 : les chiffres dans la page (robots, Google)
           cp algo/editeur.json algo/partage.png algo/methode.html algo/apropos.html _site/algo/
           # 597 : pronostics scellés (empreintes publiques et journées révélées, scripts/sceau.py)
           if [ -f algo/sceaux.json ]; then cp algo/sceaux.json _site/algo/; fi
