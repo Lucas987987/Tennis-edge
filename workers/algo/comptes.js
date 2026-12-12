@@ -89,6 +89,34 @@ export function relanceDe(u) {
   return h && h.le ? h.le : new Date(Date.parse(u.demande.le) + 48 * 3600e3).toISOString();
 }
 export const annulationDe = (u) => { const r = relanceDe(u); return r ? new Date(Date.parse(r) + ANNULE_J * 86400e3).toISOString() : null; };
+// 12/12/2026 (paquet 896, Lucas : « 1 abonné payant pour 20 comptes gratuits » → « on fait 1-2 ») — règles écrites avant :
+// 1. QUESTION DE FIN D'ACCÈS : un compte confirmé, sans Plus aujourd'hui, dont un accès Plus (essai, code, parrainage,
+//    abonnement) est terminé, et qui n'a pas encore répondu, voit UNE question : « Qu'est-ce qui t'a manqué pour passer
+//    à Plus ? » (AVIS_CHOIX, en un appui ; un mot libre facultatif, AVIS_TEXTE_MAX caractères). « Ne plus demander »
+//    compte comme une réponse (« passe »). Réponse gardée dans le compte (avis_plus), visible dans /compte/admin, et
+//    signalée sur le canal Telegram du site (sans l'adresse).
+// 2. USAGE DES COMPTES : à chaque ouverture du site connecté (/compte/api/moi), le jour (UTC) est noté UNE fois par jour
+//    (jours_vus : les JOURS_VUS_MAX derniers ; jours_total : le compte de tous). /compte/admin montre le dernier jour,
+//    les jours actifs sur 30 jours et en tout, et la liste des comptes gratuits les plus actifs. Rien d'autre (pas de
+//    pages vues par compte). Écrit dans la page Confidentialité.
+export const AVIS_CHOIX = ['prix', 'valeur', 'contenu', 'curieux', 'autre', 'passe'];
+export const AVIS_TEXTE_MAX = 300, JOURS_VUS_MAX = 90;
+export function noterVisite(u, maintenant = Date.now()) {
+  const j = new Date(maintenant).toISOString().slice(0, 10);
+  if (!u || u.vu_jour === j) return false;
+  u.vu_jour = j;
+  u.jours_vus = [...(Array.isArray(u.jours_vus) ? u.jours_vus : []), j].slice(-JOURS_VUS_MAX);
+  u.jours_total = (u.jours_total || 0) + 1;
+  return true;
+}
+export function avisDemande(u, maintenant = Date.now()) {
+  const fin = Date.parse(((u && u.acces) || {}).jusqu_au || '');
+  return !!u && !!u.verifie && !u.avis_plus && !estAdmin(u) && !abonne(u, maintenant) && Number.isFinite(fin) && fin <= maintenant;
+}
+const actifs30 = (u, maintenant = Date.now()) => {
+  const d = new Date(maintenant - 29 * 86400e3).toISOString().slice(0, 10);
+  return (Array.isArray(u.jours_vus) ? u.jours_vus : []).filter((j) => j >= d).length;
+};
 function vueCompte(u) {
   return { email: u.email, verifie: !!u.verifie, abonne: abonne(u), admin: estAdmin(u), formule: (u.acces || {}).formule || null,
     jusqu_au: (u.acces || {}).jusqu_au || null, cree: u.cree, fondateur: (u.fondateur || {}).le || null,
@@ -102,7 +130,9 @@ function vueCompte(u) {
       relance: relanceDe(u), annulation: annulationDe(u) } : null,   // 602
     favoris: favorisDe(u), appareils: Array.isArray(u.push) ? u.push.length : 0,   // 483
     parrainage: u.verifie && u.parrain_code ? { code: u.parrain_code, filleuls: (u.filleuls || []).length,
-      semaines: (u.filleuls || []).filter((f) => f.ok).length, max_mois: PARRAIN_MAX_MOIS } : null };   // 573
+      semaines: (u.filleuls || []).filter((f) => f.ok).length, max_mois: PARRAIN_MAX_MOIS } : null,   // 573
+    vu_jour: u.vu_jour || null, actifs_30j: actifs30(u), jours_total: u.jours_total || 0,   // 896 : usage
+    avis_plus: u.avis_plus || null, avis_demande: avisDemande(u) };   // 896 : question de fin d'accès
 }
 // 29/11/2026 (paquet 573, Lucas : « parrainage : un ami s'inscrit avec ton lien et vous gagnez chacun une semaine Plus ») —
 // chaque compte confirmé reçoit un code tiré au hasard (8 caractères, index parrainage/codes/<code>.json → compte) ;
@@ -853,6 +883,21 @@ export function favorisDe(u) {
   const f = (u && u.favoris) || {};
   return { joueurs: Array.isArray(f.joueurs) ? f.joueurs : [], matchs: Array.isArray(f.matchs) ? f.matchs : [] };
 }
+const AVIS_LIB = { prix: 'le prix', valeur: "je n'ai pas vu ce que Plus apporte", contenu: 'il manque des matchs, tournois ou sports',
+  curieux: 'je regarde par curiosité', autre: 'autre chose', passe: 'ne plus demander' };
+async function avisPlus(req, env, b) {
+  const u = await utilisateur(req, env);
+  if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
+  const choix = String(b.choix || '');
+  if (!AVIS_CHOIX.includes(choix)) return rep({ ok: false, erreur: 'requete' }, 400);
+  if (u.avis_plus) return rep({ ok: true, compte: vueCompte(u) });          // une seule réponse
+  const texte = String(b.texte || '').replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, AVIS_TEXTE_MAX);
+  u.avis_plus = { choix, le: new Date().toISOString(), ...(texte ? { texte } : {}) };
+  await ecrire(env, u);
+  if (choix !== 'passe') { try { await alerte(env, `avis de fin d'accès Plus : ${AVIS_LIB[choix]}${texte ? ' · « ' + texte.slice(0, 200) + ' »' : ''}`); } catch (e) { /* rien */ } }
+  return rep({ ok: true, compte: vueCompte(u) });
+}
+
 async function favoris(req, env, b) {
   const u = await utilisateur(req, env);
   if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
@@ -870,7 +915,7 @@ async function exporter(req, env) {
   const u = await utilisateur(req, env);
   if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
   const garde = ['email', 'cree', 'verifie', 'verifie_le', 'vu', 'acces', 'historique', 'lang', 'fondateur', 'factures', 'acces_immediat',
-    'fondateur_place', 'ouverture_envoyee', 'demande', 'favoris', 'push', 'messages', 'origine'];   // 542 : + ses messages ; 848 : + d'où il vient
+    'fondateur_place', 'ouverture_envoyee', 'demande', 'favoris', 'push', 'messages', 'origine', 'jours_vus', 'jours_total', 'avis_plus'];   // 542 : + ses messages ; 848 : + d'où il vient ; 896 : + jours de visite, réponse de fin d'accès
   const d = Object.fromEntries(garde.filter((k) => k in u).map((k) => [k, u[k]]));
   d.mot_de_passe = 'jamais stocké en clair : seulement une empreinte (PBKDF2-SHA256)';
   return new Response(JSON.stringify(d, null, 1), { headers: { ...H, 'Content-Disposition': 'attachment; filename="mes-donnees-gamesetalgo.json"' } });
@@ -884,6 +929,7 @@ export async function apiCompte(req, env, url, cle = false) {
     // 474 : comptes confirmés avant les places automatiques : place calculée une seule fois, puis gardée
     if (u && u.verifie && !u.fondateur_calcule && !u.fondateur_place) { try { if (await attribuerFondateur(env, u)) await ecrire(env, u); } catch (e) { /* plus tard */ } }
     if (u && u.verifie && !u.parrain_code) { try { if (await codeParrain(env, u)) await ecrire(env, u); } catch (e) { /* 573 : plus tard */ } }
+    if (u && noterVisite(u)) { try { await ecrire(env, u); } catch (e) { /* 896 : la prochaine fois */ } }
     return rep({ ok: true, compte: u ? vueCompte(u) : null, admin: !!cle || estAdmin(u), paiement: paiementDe(u, env), tarifs: TARIFS, promo_fondateur: PROMO_FONDATEUR,   // 608
       carte: carteActive(env) ? { test: modeTest(env) } : null,   // 554 : bouton « Payer par carte »
       turnstile: env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY ? String(env.TURNSTILE_SITEKEY) : null, google: googleActif(env) });   // 624
@@ -913,6 +959,7 @@ export async function apiCompte(req, env, url, cle = false) {
   if (p === 'rib') return renvoyerRib(req, env);                  // 484 : coordonnées du virement renvoyées par e-mail
   if (p === 'favoris') return favoris(req, env, b);
   if (p === 'message') return messageClient(req, env, b);       // 542 : « Un problème ? Écris-nous »
+  if (p === 'avis') return avisPlus(req, env, b);                // 896 : question de fin d'accès
   if (p === 'push') {                                           // 483 : notifications du téléphone (abonnés Plus)
     const u = await utilisateur(req, env);
     if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
@@ -1158,6 +1205,7 @@ button{background:#2ee6ff;color:#0e0a24;font-weight:700;border:0}.ok{color:#7dff
 <div class="c"><b>Paiements par carte (Stripe)</b><div id="st"><small>…</small></div></div>
 <div class="c"><b>Messages des clients</b><div id="msg"><small>…</small></div></div>
 <div class="c"><b>Entonnoir</b><div id="en"><small>…</small></div></div>
+<div class="c"><b>Pourquoi pas Plus ? · comptes actifs</b><br><small>896 : la réponse des comptes dont l’accès Plus est terminé, et les comptes gratuits qui reviennent le plus (jours d’ouverture du site connecté, sur 30 jours). Suivi depuis le 12/12/2026.</small><div id="av"><small>…</small></div></div>
 <div class="c"><b>Canal Telegram du site</b><br><small>Comptes, demandes, virements, visites (une fois par heure s'il y a du nouveau, et le bilan de la veille chaque matin). 1) Crée un canal privé et ajoute le bot comme administrateur. 2) Publie un message dans le canal. 3) « Chercher mes canaux », copie l'identifiant (-100…) dans le secret GitHub TELEGRAM_SITE_CHAT_ID, relance « Déployer le worker algo ». 4) « Envoyer un test ».</small><div style="margin-top:8px"><button id="tgc">Chercher mes canaux</button> <button id="tgt">Envoyer un test</button></div><p id="tgr"></p></div>
 <div class="c"><b>Virement reçu</b><br><small>Donne l'accès, crée la facture numérotée et l'envoie au client.</small>
 <input id="vc" type="text" placeholder="e-mail ou référence (GSA-…)"><select id="vf"><option value="semaine">Semaine</option><option value="mois" selected>Mois</option><option value="trimestre">Trimestre</option><option value="annee">Année</option></select>
@@ -1176,11 +1224,20 @@ button{background:#2ee6ff;color:#0e0a24;font-weight:700;border:0}.ok{color:#7dff
 const $=id=>document.getElementById(id);
 let TOUS=[],FOND=[];
 function rendre(){const q=$('q').value.trim().toLowerCase(),L=TOUS.filter(c=>!q||c.email.toLowerCase().includes(q)||String(c.reference).toLowerCase().includes(q));
-$('l').innerHTML='<p><small>'+L.length+' compte(s)</small></p>'+L.map(c=>{const n=FOND.indexOf(c.email);return '<div class="c"><b>'+c.email.replace(/</g,'&lt;')+'</b><br><small>créé le '+String(c.cree).slice(0,10)+(c.verifie?'':' · e-mail non confirmé')+' · virement : '+c.reference+(c.acces_immediat?' · accès immédiat demandé le '+String(c.acces_immediat).slice(0,10):' · accès immédiat non demandé')+'</small><br>'+(c.demande?'<span class="ok">Demande : '+c.demande.formule+' · '+String(c.demande.montant.toFixed(2)).replace('.',',')+' €'+(c.demande.fondateur?' (fondateur)':'')+' · le '+String(c.demande.le).slice(0,10)+'</span> <button data-pre="'+c.reference+'|'+c.demande.formule+'|'+c.demande.montant+'|'+(c.demande.fondateur?1:0)+'">Préremplir le virement</button><br>':'')+(c.abonne?'<span class="ok">Plus · '+(c.formule||'')+(c.jusqu_au?' jusqu’au '+c.jusqu_au.slice(0,10):'')+'</span>':'<span class="non">gratuit</span>')+(n>=0?' · <span class="ok">fondateur n° '+(n+1)+(n>=100?' (au-delà des 100 places)':'')+'</span>':'')+(c.verifie?'':'<br><button data-rv="'+c.email.replace(/"/g,'&quot;')+'">Renvoyer l’e-mail de confirmation</button>'+(c.relance_verif?' <small>dernière relance le '+String(c.relance_verif).slice(0,10)+'</small>':''))+(!c.verifie&&!c.abonne&&Date.now()-Date.parse(c.cree)>=7*864e5?'<br><button data-sup="'+c.email.replace(/"/g,'&quot;')+'" style="background:#f06292">Supprimer (non confirmé depuis '+Math.floor((Date.now()-Date.parse(c.cree))/864e5)+' j)</button>':'')+'</div>'}).join('');}
+$('l').innerHTML='<p><small>'+L.length+' compte(s)</small></p>'+L.map(c=>{const n=FOND.indexOf(c.email);return '<div class="c"><b>'+c.email.replace(/</g,'&lt;')+'</b><br><small>créé le '+String(c.cree).slice(0,10)+(c.verifie?'':' · e-mail non confirmé')+' · virement : '+c.reference+(c.acces_immediat?' · accès immédiat demandé le '+String(c.acces_immediat).slice(0,10):' · accès immédiat non demandé')+(c.vu_jour?' · vu le '+c.vu_jour+' · actif '+c.actifs_30j+' j sur 30 · '+c.jours_total+' j en tout':'')+'</small>'+(c.avis_plus?'<br><small>avis : <span class="ok">'+(AV[c.avis_plus.choix]||c.avis_plus.choix)+'</span>'+(c.avis_plus.texte?' · « '+c.avis_plus.texte.replace(/</g,'&lt;')+' »':'')+'</small>':'')+'<br>'+(c.demande?'<span class="ok">Demande : '+c.demande.formule+' · '+String(c.demande.montant.toFixed(2)).replace('.',',')+' €'+(c.demande.fondateur?' (fondateur)':'')+' · le '+String(c.demande.le).slice(0,10)+'</span> <button data-pre="'+c.reference+'|'+c.demande.formule+'|'+c.demande.montant+'|'+(c.demande.fondateur?1:0)+'">Préremplir le virement</button><br>':'')+(c.abonne?'<span class="ok">Plus · '+(c.formule||'')+(c.jusqu_au?' jusqu’au '+c.jusqu_au.slice(0,10):'')+'</span>':'<span class="non">gratuit</span>')+(n>=0?' · <span class="ok">fondateur n° '+(n+1)+(n>=100?' (au-delà des 100 places)':'')+'</span>':'')+(c.verifie?'':'<br><button data-rv="'+c.email.replace(/"/g,'&quot;')+'">Renvoyer l’e-mail de confirmation</button>'+(c.relance_verif?' <small>dernière relance le '+String(c.relance_verif).slice(0,10)+'</small>':''))+(!c.verifie&&!c.abonne&&Date.now()-Date.parse(c.cree)>=7*864e5?'<br><button data-sup="'+c.email.replace(/"/g,'&quot;')+'" style="background:#f06292">Supprimer (non confirmé depuis '+Math.floor((Date.now()-Date.parse(c.cree))/864e5)+' j)</button>':'')+'</div>'}).join('');}
 // 702 : supprimer un compte jamais confirmé depuis 7 jours ou plus (deux appuis : le second confirme)
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sup]');if(!b)return;if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confirmer la suppression de '+b.dataset.sup;return;}b.disabled=true;fetch('/compte/admin/api/supprimer_non_confirme',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:b.dataset.sup})}).then(r=>r.json()).then(o=>{if(o.ok){b.closest('.c').remove();}else{b.textContent='Refusé : '+(o.erreur||'?');b.disabled=false;delete b.dataset.ok;}});});
 // 624 : renvoyer l'e-mail de confirmation à un compte non confirmé
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rv]');if(!b)return;b.disabled=true;fetch('/compte/admin/api/relance_verif',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:b.dataset.rv})}).then(r=>r.json()).then(o=>{b.textContent=o.ok?'E-mail renvoyé ✓':'Refusé : '+(o.erreur||'envoi impossible');if(!o.ok)b.disabled=false;});});
+// 896 : réponses à « qu'est-ce qui t'a manqué ? » et comptes gratuits les plus actifs
+const AV={prix:'le prix',valeur:"pas vu ce que Plus apporte",contenu:'il manque des matchs / tournois / sports',curieux:'regarde par curiosité',autre:'autre',passe:'ne plus demander'};
+function avis(T){var el=document.getElementById('av');if(!el)return;var e=function(x){return String(x||'').replace(/</g,'&lt;');};
+var R=T.filter(function(c){return c.avis_plus;}),m={};R.forEach(function(c){m[c.avis_plus.choix]=(m[c.avis_plus.choix]||0)+1;});
+var h='<p>'+R.length+' réponse(s)'+(R.length?' : '+Object.keys(m).sort(function(a,b){return m[b]-m[a];}).map(function(k){return (AV[k]||k)+' '+m[k];}).join(' · '):'')+'</p>';
+var M=R.filter(function(c){return c.avis_plus.texte;});if(M.length)h+='<ul>'+M.map(function(c){return '<li><small>'+e(c.avis_plus.le).slice(0,10)+' · '+e(c.email)+' : « '+e(c.avis_plus.texte)+' »</small></li>';}).join('')+'</ul>';
+var A=T.filter(function(c){return c.verifie&&!c.abonne&&!c.admin&&c.actifs_30j>0;}).sort(function(a,b){return b.actifs_30j-a.actifs_30j||String(b.vu_jour).localeCompare(String(a.vu_jour));}).slice(0,15);
+h+='<p style="margin:10px 0 2px"><b>Comptes gratuits les plus actifs (30 jours)</b></p>'+(A.length?'<table style="width:100%;border-collapse:collapse"><tr><th style="text-align:left">Compte</th><th>Jours</th><th>Vu le</th><th>Favoris</th></tr>'+A.map(function(c){return '<tr><td><small>'+e(c.email)+'</small></td><td style="text-align:center">'+c.actifs_30j+'</td><td style="text-align:center"><small>'+e(c.vu_jour).slice(5)+'</small></td><td style="text-align:center">'+(c.favoris?((c.favoris.joueurs||[]).length+(c.favoris.matchs||[]).length):0)+'</td></tr>';}).join('')+'</table>':'<small>Pas encore de visite notée.</small>');
+el.innerHTML=h;}
 function inscriptions(T){var el=document.getElementById('ins');if(!el)return;var J=function(x){return String(x||'').slice(0,10);},auj=new Date(),jours=[];
 for(var i=0;i<14;i++){var d=new Date(auj.getTime()-i*864e5);jours.push(d.toISOString().slice(0,10));}
 var paye=function(c){return !!c.paye&&!c.admin;},n=T.filter(function(c){return !c.admin;}),conf=n.filter(function(c){return c.verifie;}),pay=n.filter(paye);
@@ -1193,7 +1250,7 @@ var tab=function(titre,L){return '<p style="margin:10px 0 2px"><b>'+titre+'</b><
 h+=tab('Par source',par(function(c){return c.origine?c.origine.split(':')[0]:'inconnue';}));
 h+=tab('Par première page',par(function(c){return c.origine?c.origine.split(':')[1]:'inconnue';}));
 el.innerHTML=h;}
-function charger(){fetch('/compte/admin/api/liste',{cache:'no-store'}).then(r=>r.json()).then(o=>{TOUS=o.comptes;try{inscriptions(TOUS);}catch(e){}FOND=TOUS.filter(c=>c.fondateur&&c.verifie).sort((a,b)=>String(a.fondateur).localeCompare(String(b.fondateur))).map(c=>c.email);
+function charger(){fetch('/compte/admin/api/liste',{cache:'no-store'}).then(r=>r.json()).then(o=>{TOUS=o.comptes;try{inscriptions(TOUS);}catch(e){}try{avis(TOUS);}catch(e){}FOND=TOUS.filter(c=>c.fondateur&&c.verifie).sort((a,b)=>String(a.fondateur).localeCompare(String(b.fondateur))).map(c=>c.email);
 const DEM=TOUS.filter(c=>c.demande).length;attente();$('lf').innerHTML='<small>'+DEM+' demande(s) d’abonnement en attente · '+FOND.length+' réservation(s)'+(FOND.length>100?' — '+(FOND.length-100)+' au-delà des 100 places':'')+'</small>';rendre();});}
 // 532 : demandes d'abonnement en attente de virement, la plus ancienne d'abord
 function attente(){const e=s=>String(s||'').replace(/</g,'&lt;'),D=TOUS.filter(c=>c.demande).sort((a,b)=>String(a.demande.le).localeCompare(String(b.demande.le)));
