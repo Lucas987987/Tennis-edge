@@ -348,6 +348,97 @@ def json_app(P, G):
     return dict(out)
 
 
+
+# ---------------------------------------------------------------------------------------------------- face-à-face
+def face_a_face(M, equipes, n_derniers=3):
+    """894 (Lucas : « comparer deux équipes de basket ») : pour chaque paire d'équipes de `equipes` ({(c, code)}), dans
+    la même compétition : {c: {'A|B' (codes triés): [victoires de A, victoires de B, [[date, points A, points B, A à
+    domicile (1/0)], … les n_derniers plus récents]]}} sur toutes les saisons connues (depuis DEBUT). Des résultats."""
+    out = collections.defaultdict(dict)
+    for m in M:
+        c, a, b = m['c'], m['dom'], m['ext']
+        if (c, a) not in equipes or (c, b) not in equipes or a == b:
+            continue
+        x, y = sorted((a, b))
+        px, py = (m['pd'], m['pe']) if x == a else (m['pe'], m['pd'])
+        f = out[c].setdefault(f'{x}|{y}', [0, 0, []])
+        f[0 if px > py else 1] += 1
+        f[2].append([m['date'], px, py, int(x == a)])
+        if len(f[2]) > n_derniers:
+            f[2] = f[2][-n_derniers:]
+    return {c: dict(v) for c, v in out.items()}
+
+
+# 894 : la page « Comparer deux équipes » (/basket/comparer, /nba/comparer). Les données de la page (équipes, liens,
+# face-à-face) sont dans la page (<script type="application/json" id="cmp-d">) ; le profil des matchs et le palmarès
+# viennent de /basket/profils.json. pct=False (NBA, % en rodage sur les pages) : « 41 sur 51 », jamais de %.
+CMP_JS = r"""(function(){
+var el=document.getElementById('cmp-d');if(!el)return;
+var D=JSON.parse(el.textContent),fr=document.documentElement.lang!=='en',PF=null;
+function tx(a,b){return fr?a:b;}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var LIG=[['mt_v','En tête à la mi-temps → victoire','Leading at half-time → win'],['mt_r','Menée à la mi-temps → victoire','Trailing at half-time → win'],
+['serre','Matchs serrés (5 points ou moins)','Close games (5 points or fewer)'],['prol','Prolongations','Overtime'],
+['q4','4e quart-temps gagné','Fourth quarter won'],['b2b','Le lendemain d’un match','Back-to-back days'],['tout','Tous les matchs','All games']];
+var sc=document.getElementById('cmp-c'),sa=document.getElementById('cmp-a'),sb=document.getElementById('cmp-b'),out=document.getElementById('cmp-r');
+var q=new URLSearchParams(location.search);
+function choisi(s){var o=s.options[s.selectedIndex];return o?o.getAttribute('data-c'):'';}
+function remplir(s,c,code){var T=D.c[c].t;s.innerHTML=T.map(function(t){return '<option data-c="'+esc(t[0])+'"'+(t[0]===code?' selected':'')+'>'+esc(t[1])+'</option>';}).join('');}
+function comp(){return sc?choisi(sc):Object.keys(D.c)[0];}
+function init(){var c=q.get('c')&&D.c[q.get('c')]?q.get('c'):Object.keys(D.c)[0];
+ if(sc){sc.innerHTML=Object.keys(D.c).map(function(k){return '<option data-c="'+k+'"'+(k===c?' selected':'')+'>'+esc(D.c[k].nom)+'</option>';}).join('');}
+ var T=D.c[c].t;remplir(sa,c,q.get('a')||(T[0]||[])[0]);remplir(sb,c,q.get('b')||(T[1]||[])[0]);}
+FORMAT
+function nomDe(c,code){var t=D.c[c].t.filter(function(x){return x[0]===code;})[0];return t?t:[code,code,''];}
+function dessiner(){var c=comp(),a=choisi(sa),b=choisi(sb);if(!a||!b)return;
+ try{history.replaceState(null,'','?c='+c+'&a='+a+'&b='+b);}catch(e){}
+ var A=nomDe(c,a),B=nomDe(c,b),pa=PF&&PF[c]?PF[c][a]:null,pb=PF&&PF[c]?PF[c][b]:null;
+ var h='<table class="t"><tr><th></th><th><a href="'+esc(A[2])+'">'+esc(A[1])+'</a></th><th><a href="'+esc(B[2])+'">'+esc(B[1])+'</a></th></tr>';
+ LIG.forEach(function(l){var x=pa&&pa[l[0]],y=pb&&pb[l[0]];if(x||y)h+='<tr><td>'+tx(l[1],l[2])+'</td><td>'+cellule(x)+'</td><td>'+cellule(y)+'</td></tr>';});
+ function ti(p){return p&&p.g&&p.g.t&&p.g.t.length?'<b>'+p.g.t.length+'</b> <small>'+p.g.t.slice(-3).join(', ')+'</small>':'—';}
+ function pf(p){return p&&p.g&&p.g.pf&&p.g.pf[0]?'<b>'+p.g.pf[1]+'-'+(p.g.pf[0]-p.g.pf[1])+'</b>':'—';}
+ function ff(p){return p&&p.g&&p.g.ff_n?'<b>'+p.g.ff_n+'</b>':'—';}
+ h+='<tr><td>'+tx('Titres','Titles')+'</td><td>'+ti(pa)+'</td><td>'+ti(pb)+'</td></tr>';
+ h+='<tr><td>'+D.c[c].phase+'</td><td>'+pf(pa)+'</td><td>'+pf(pb)+'</td></tr>';
+ if(c==='E')h+='<tr><td>Final Four</td><td>'+ff(pa)+'</td><td>'+ff(pb)+'</td></tr>';
+ h+='</table>';
+ if(a===b){h='<p>'+tx('Choisis deux équipes différentes.','Pick two different teams.')+'</p>';}
+ else{var k=a<b?a+'|'+b:b+'|'+a,f=(D.c[c].h2h||{})[k];
+  if(f){var va=a<b?f[0]:f[1],vb=a<b?f[1]:f[0];
+   h+='<h2>'+tx('Face-à-face','Head to head')+'</h2><p><b>'+esc(A[1])+' '+va+' – '+vb+' '+esc(B[1])+'</b> <small>'+tx('depuis ','since ')+D.c[c].debut+'</small></p><ul>';
+   f[2].slice().reverse().forEach(function(m){var x=a<b?a:b,y=a<b?b:a,dom=m[3]?x:y,ext=m[3]?y:x,sd=m[3]?m[1]:m[2],se=m[3]?m[2]:m[1];
+    h+='<li>'+esc(m[0])+' · '+esc(nomDe(c,dom)[1])+' '+sd+' – '+se+' '+esc(nomDe(c,ext)[1])+'</li>';});
+   h+='</ul>';}
+  else h+='<p>'+tx('Pas encore de face-à-face entre ces deux équipes dans nos données.','No head-to-head between these two teams in our data yet.')+'</p>';}
+ out.innerHTML=h;}
+init();
+if(sc)sc.addEventListener('change',function(){var c=comp(),T=D.c[c].t;remplir(sa,c,(T[0]||[])[0]);remplir(sb,c,(T[1]||[])[0]);dessiner();});
+sa.addEventListener('change',dessiner);sb.addEventListener('change',dessiner);
+fetch('/basket/profils.json').then(function(r){return r.ok?r.json():null;}).then(function(P){PF=P||{};dessiner();}).catch(function(){PF={};dessiner();});
+})();"""
+CMP_FMT_PCT = "function cellule(c){return c?'<b>'+Math.round(100*c[1]/c[0])+' %</b> <small>'+c[1]+'/'+c[0]+'</small>':'—';}"
+CMP_FMT_N = "function cellule(c){return c?'<b>'+c[1]+'</b> <small>'+tx('sur ','of ')+c[0]+'</small>':'—';}"
+
+
+def comparer_js(pct=True):
+    """894 : le script de la page Comparer (avec ou sans %)."""
+    return CMP_JS.replace('FORMAT', CMP_FMT_PCT if pct else CMP_FMT_N)
+
+
+def comparer_corps(donnees, L, intro, pied):
+    """894 : le corps HTML de la page Comparer : choix (compétition si plusieurs, équipe A, équipe B), résultat rempli par
+    le script, données de la page en JSON. Sans script : la liste des équipes (liens) reste lisible."""
+    multi = len(donnees['c']) > 1
+    lab = (lambda f, e_: f if L == 'fr' else e_)
+    sel = ((f'<label>{lab("Compétition", "Competition")} <select id="cmp-c"></select></label> ' if multi else '')
+           + f'<label>{lab("Équipe", "Team")} 1 <select id="cmp-a"></select></label> '
+           + f'<label>{lab("Équipe", "Team")} 2 <select id="cmp-b"></select></label>')
+    liste = ''.join(f'<h2>{_html.escape(x["nom"])}</h2><p>' + ' · '.join(f'<a href="{_html.escape(t[2])}">{_html.escape(t[1])}</a>' for t in x['t']) + '</p>'
+                    for x in donnees['c'].values())
+    data = json.dumps(donnees, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+    return (f'{intro}<div class="carte" style="padding:12px">{sel}</div><div id="cmp-r"><noscript>{liste}</noscript></div>'
+            f'<p class="sub">{pied}</p><script type="application/json" id="cmp-d">{data}</script>')
+
 # ---------------------------------------------------------------------------------------------------- les curiosités
 CUR_MIN = {'mt_r': 15, 'serre': 15, 'prol': MIN_PROL, 'q4': 30, 'b2b': 10, 'mt_v': 20}
 CUR_ACTIF_J = 150

@@ -857,6 +857,8 @@ def page_equipe(x, E, J, L='fr'):
                 + f", {N(x['pour'] / n)} points scored per match. Upcoming matches, results and players.")
     import profil_basket as PB                                   # 889 : le profil de ses matchs, en questions-réponses
     pf, faq = PB.bloc_equipe(x['comp'], x['code'], x['nom'], PROFIL['P'], PROFIL['G'], L, pct=True)
+    if pf and PROFIL.get('M'):                                  # 894 : vers la page Comparer
+        pf += ('<p><a href="' + B + '/comparer?c=' + x['comp'] + '&amp;a=' + x['code'] + '">' + tx(L, 'Comparer avec une autre équipe →', 'Compare with another team →') + '</a></p>')
     if pf:
         corps = corps.replace('<div class="panel"><h2>Matchs de la saison</h2>', pf + '<div class="panel"><h2>Matchs de la saison</h2>', 1) \
             .replace('<div class="panel"><h2>Season matches</h2>', pf + '<div class="panel"><h2>Season matches</h2>', 1)
@@ -1630,11 +1632,42 @@ def profils_json():
     return json.dumps(PB.json_app(PROFIL['P'], PROFIL['G']), ensure_ascii=False, separators=(',', ':'), sort_keys=True)
 
 
+CLE_CURIO_X = 'prive/basket/curiosites_x.json'                   # 894 : pour le post X du mardi (privé)
+
+
+def curiosites_x(aujourdhui):
+    """894 (Lucas : « post X basket du mardi ») : les 3 premiers de chaque curiosité (EuroLeague, EuroCup, NBA), avec
+    les noms, pour basket/post_offerts.py : {'maj', 'c': {comp: {type: [[nom, victoires, matchs], …]}}}. None sans profil."""
+    import profil_basket as PB
+    if not (PROFIL.get('P') or PROFIL.get('G')):
+        return None
+    noms_nba = {}
+    try:
+        sys.path.insert(0, os.path.join(ICI, 'nba'))
+        import pages_nba as PN
+        noms_nba = {k: v[0] for k, v in PN.FRANCHISES.items()}
+    except Exception:  # noqa: BLE001 — la NBA sans ses noms : laissée de côté
+        pass
+    out = {}
+    for c in ('E', 'U', 'N'):
+        C = PB.curiosites(PROFIL['P'], PROFIL['G'], c, aujourdhui)
+        nom = (lambda code: noms_nba.get(code)) if c == 'N' else (lambda code: nom_usuel(PROFIL['noms'].get((c, code)) or code))
+        T = {}
+        for t in ('mt_r', 'serre', 'prol', 'q4', 'b2b', 'mt_v'):
+            L = [[nom(z[0]), z[3], z[2]] for z in C.get(t) or [] if nom(z[0])][:3]
+            if len(L) == 3:
+                T[t] = L
+        if T:
+            out[c] = T
+    return {'maj': str(aujourdhui), 'c': out} if out else None
+
+
 def charger_profils(brut):
     """Remplit PROFIL à partir de basket/brut et de basket/nba/brut (jamais bloquant)."""
     try:
         import profil_basket as PB
         M = PB.europe(brut) + PB.nba(os.path.join(os.path.dirname(os.path.abspath(brut)), 'nba', 'brut'))
+        PROFIL['M'] = M                                          # 894 : pour le face-à-face de /basket/comparer
         PROFIL['P'] = {k: x for k, L in PB.par_equipe(M).items() for x in [PB.profil(L, k[1])] if x}
         PROFIL['G'] = PB.grands(M)
         PROFIL['noms'] = dict(PB.NOMS)
@@ -1716,6 +1749,36 @@ def page_curiosites(E, auj, L='fr'):
                 f'{BASE}/curiosites', corps, og='website', L=L, fil=[(tx(L, 'Records et curiosités', 'Records and curiosities'), f'{B}/curiosites')])
 
 
+def page_comparer(E, L='fr'):
+    """894 (Lucas : « comparer deux équipes de basket ») : /basket/comparer — deux équipes de la saison (EuroLeague ou
+    EuroCup) côte à côte : profil de leurs matchs (24 derniers mois), titres, phase finale, Final Four, face-à-face
+    depuis 2007-08. Des résultats seulement ; rien si le profil n'a pas été calculé."""
+    import profil_basket as PB
+    if not PROFIL.get('M'):
+        return ''
+    B = base(L)
+    equipes = {k for k in E if k[0] in COMPS}
+    h2h = PB.face_a_face(PROFIL['M'], equipes)
+    D = {'c': {}}
+    for comp, (nom, sl) in COMPS.items():
+        T = sorted(([x['code'], x['nom'], f"{B}/equipe/{x['slug']}"] for k, x in E.items() if k[0] == comp), key=lambda t: t[1])
+        if len(T) >= 2:
+            D['c'][comp] = {'nom': nom, 't': T, 'h2h': h2h.get(comp, {}), 'debut': PB.DEBUT[comp],
+                            'phase': tx(L, 'Phase finale', 'Final phase')}
+    if not D['c']:
+        return ''
+    intro = (f'<h1>{tx(L, "Comparer deux équipes de basket", "Compare two basketball teams")}</h1>'
+             f'<p class="sub">{tx(L, "EuroLeague ou EuroCup : choisis deux équipes pour voir le profil de leurs matchs, leur palmarès et leur face-à-face.", "EuroLeague or EuroCup: pick two teams to see how their games go, their records and their head to head.")}</p>')
+    pied = tx(L, "Profil des matchs : 24 derniers mois. Titres, phase finale et face-à-face : depuis 2007-08. Des résultats seulement : le % de l'algo n'en dépend pas.",
+              "Game profile: last 24 months. Titles, final phase and head to head: since 2007-08. Results only: the algo's % does not use them.") + \
+        (f' <a href="{pre(L)}/nba/comparer">NBA</a>' if any(k[0] == 'N' for k in PROFIL.get('P') or {}) else '')
+    return page(tx(L, 'Comparer deux équipes de basket : EuroLeague et EuroCup', 'Compare two basketball teams: EuroLeague and EuroCup'),
+                tx(L, "Deux équipes d'EuroLeague ou d'EuroCup côte à côte : retours, matchs serrés, prolongations, titres et face-à-face.",
+                   'Two EuroLeague or EuroCup teams side by side: comebacks, close games, overtime, titles and head to head.'),
+                f'{BASE}/comparer', PB.comparer_corps(D, L, intro, pied), og='website', L=L,
+                fil=[(tx(L, 'Comparer deux équipes', 'Compare two teams'), f'{B}/comparer')], script=PB.comparer_js(True))
+
+
 def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES, cartes=None):
     """{chemin relatif (« basket/match/e2026-17.html », « en/basket/match/e2026-17.html », « sitemap-basket.xml »): texte}
     pour la saison en cours — 777 : chaque page en français et en anglais, mêmes adresses sous /en/."""
@@ -1757,6 +1820,9 @@ def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES, car
         t_c = page_curiosites(E, auj, L)                         # 889
         if t_c:
             poser(L, f'{BASE}/curiosites', t_c, jour)
+        t_k = page_comparer(E, L)                                # 894
+        if t_k:
+            poser(L, f'{BASE}/comparer', t_k, jour)
         for m in venir:
             poser(L, f"{BASE}/match/{m['id']}", page_a_venir(m, E, J, L), jour)
         for m in joues:
@@ -1926,6 +1992,12 @@ def main(argv=None):
         publier(r2, pages, modifiees=modifiees)
         if pj:                                                   # 889 : le profil des matchs, pour l'appli
             r2.put(CLE_PROFILS, pj.encode('utf-8'), content_type='application/json; charset=utf-8')
+        try:                                                     # 894 : pour le post X du mardi
+            cx = curiosites_x(dt.datetime.now(dt.timezone.utc).date())
+            if cx:
+                r2.put(CLE_CURIO_X, json.dumps(cx, ensure_ascii=False).encode('utf-8'), content_type='application/json; charset=utf-8')
+        except Exception as x:  # noqa: BLE001
+            print(f'Curiosités pour X non écrites : {type(x).__name__}', flush=True)
             print(f"Profil des matchs du basket : {sum(len(v) for v in json.loads(pj).values())} équipes", flush=True)
         if images:
             CB.publier(r2, images, 'prive/basket/cartes.json')

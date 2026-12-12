@@ -17,6 +17,14 @@ INTERDITS = (r'(?i)\bcotes?\b', r'(?i)\bpari\b', r'\bparis\b', r'(?i)\bpari(?:er
              r'(?i)\bmarkets?\b', r'(?i)\bpinnacle\b', r'(?i)\bvalue\b', r'(?i)\bbookmakers?\b', r'(?i)\bmises?\b')
 
 
+
+def sans_scripts(p):
+    """Le HTML sans les scripts permis : celui des matchs à venir (846) et celui de la page Comparer et ses données (894)."""
+    import profil_basket as PB
+    p = p.replace('<script>' + P.VENIR_JS + '</script>', '').replace('<script>' + PB.comparer_js(True) + '</script>', '')
+    p = p.replace('<script>' + PB.comparer_js(False) + '</script>', '')
+    return re.sub(r'<script type="application/json" id="cmp-d">.*?</script>', '', p, flags=re.S)
+
 def joueur(pid, nom, code, mn, pts, reb=3, pd=2):
     return {'Player_ID': pid + '   ', 'Team': code, 'Player': nom, 'Minutes': mn, 'Points': pts, 'FieldGoalsMade2': 3,
             'FieldGoalsAttempted2': 6, 'FieldGoalsMade3': 1, 'FieldGoalsAttempted3': 4, 'FreeThrowsMade': 2,
@@ -123,7 +131,7 @@ def test_pages_generees_saison_en_cours_seulement(tmp_path):
     assert sum(1 for c in G if c.startswith('basket/equipe/')) == 6
     for c, t in G.items():
         assert re.fullmatch(r'sitemap-basket\.xml|(en/)?basket/(match/[eu]20\d\d-\d{1,4}|equipe/(euroleague|eurocup)-[a-z0-9-]{1,80}'
-                            r'|joueur/[a-z0-9-]{1,90}|equipes|matchs|joueurs|euroleague|eurocup|curiosites|bilan-tranches'
+                            r'|joueur/[a-z0-9-]{1,90}|equipes|matchs|joueurs|euroleague|eurocup|curiosites|bilan-tranches|comparer'
                             r'|(euroleague|eurocup)/(projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]+))\.html', c), c   # 775 : + une page par compétition ; 872-874 : pages de saison
         assert len(t.encode('utf-8')) < 120_000                   # des pages légères
     # 777 : chaque page existe aussi en anglais, à la même adresse sous en/
@@ -238,7 +246,7 @@ def test_balises_comme_au_tennis(tmp_path):
         assert re.search(r'<title>[^<]{20,140}</title>', p) and p.count('<h1>') == 1
         assert 'noindex' not in p
         # compatible avec la CSP du worker : aucun script exécuté, aucune ressource externe
-        p = p.replace('<script>' + P.VENIR_JS + '</script>', '')   # 846 : le seul script, sur les matchs à venir (CSP : inline permis)
+        p = sans_scripts(p)   # 846 : le script des matchs à venir ; 894 : celui de /basket/comparer et ses données (CSP : inline permis)
         assert not re.search(r'<script(?! type="application/ld\+json")', p) and not re.search(r'(?:src|href)="https?://(?!gamesetalgo\.com)', p)
         assert not re.search(r'\son[a-z]+="', p)
         for x in re.findall(r'<script type="application/ld\+json">(.*?)</script>', p, flags=re.S):
@@ -254,7 +262,8 @@ def test_liens_internes_existent(tmp_path):
     connus = {'/' + c[:-5] for c in G if c.endswith('.html')} | {'/basket', '/', '/basket?lang=en', '/?lang=en',   # 777 : + anglais
               '/?compte=inscription', '/?compte=connexion', '/?lang=en&amp;compte=inscription', '/?lang=en&amp;compte=connexion'}   # 846
     for c, p in G.items():
-        for h in re.findall(r'<a [^>]*href="([^"]+)"', p.replace('<script>' + P.VENIR_JS + '</script>', '')):   # 846
+        for h in re.findall(r'<a [^>]*href="([^"]+)"', sans_scripts(p)):   # 846
+            h = re.sub(r'^(/(?:en/)?basket/comparer)\?.*$', r'\1', h)   # 894 : /basket/comparer?c=E&amp;a=MAD
             assert h in connus, (c, h)
 
 

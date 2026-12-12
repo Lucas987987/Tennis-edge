@@ -596,6 +596,8 @@ def page_equipe(x, E, J, L='fr'):
                 + f", {N(x['pour'] / n)} points scored per match. Home and away, upcoming matches, results and players.")
     import profil_basket as PB                                   # 889 : le profil de ses matchs (sans « % » : le % NBA est en rodage)
     pf, faq = PB.bloc_equipe('N', x['code'], x['nom'], P.PROFIL['P'], P.PROFIL['G'], L, pct=False)
+    if pf and P.PROFIL.get('M'):                                  # 894 : vers la page Comparer
+        pf += ('<p><a href="' + B + '/comparer?c=N&amp;a=' + x['code'] + '">' + tx(L, 'Comparer avec une autre équipe →', 'Compare with another team →') + '</a></p>')
     if pf:
         corps = corps.replace('<div class="panel"><h2>Matchs de la saison</h2>', pf + '<div class="panel"><h2>Matchs de la saison</h2>', 1) \
             .replace('<div class="panel"><h2>Season matches</h2>', pf + '<div class="panel"><h2>Season matches</h2>', 1)
@@ -621,6 +623,30 @@ def page_curiosites(E, auj, L='fr'):
                 tx(L, 'Les franchises qui reviennent le plus souvent, les meilleures dans les matchs serrés, en prolongation et en back-to-back, les titres NBA depuis 2016.',
                    'The franchises that come back most often, the best in close games, overtime and back-to-backs, NBA titles since 2016.'),
                 f'{BASE}/curiosites', corps, og='website', L=L, fil=[(tx(L, 'Records et curiosités', 'Records and curiosities'), f'{B}/curiosites')])
+
+
+def page_comparer(E, L='fr'):
+    """894 : /nba/comparer — deux franchises côte à côte : profil de leurs matchs (24 derniers mois, « 41 sur 51 », sans
+    « % » : le % NBA est en rodage), titres et play-offs depuis 2015-16, face-à-face. Rien sans profil calculé."""
+    import profil_basket as PB
+    if not P.PROFIL.get('M'):
+        return ''
+    B = base(L)
+    T = sorted(([x['code'], x['nom'], f"{B}/equipe/{x['slug']}"] for k, x in E.items() if k[0] == 'N'), key=lambda t: t[1])
+    if len(T) < 2:
+        return ''
+    D = {'c': {'N': {'nom': NOM, 't': T, 'h2h': PB.face_a_face(P.PROFIL['M'], {k for k in E if k[0] == 'N'}).get('N', {}),
+                     'debut': PB.DEBUT['N'], 'phase': tx(L, 'Play-offs', 'Playoffs')}}}
+    intro = (f'<h1>{tx(L, "Comparer deux équipes NBA", "Compare two NBA teams")}</h1>'
+             f'<p class="sub">{tx(L, "Choisis deux franchises pour voir le profil de leurs matchs, leurs titres, leurs play-offs et leur face-à-face.", "Pick two franchises to see how their games go, their titles, their playoffs and their head to head.")}</p>')
+    pied = tx(L, "Profil des matchs : 24 derniers mois. Titres, play-offs et face-à-face : depuis 2015-16. Des résultats seulement.",
+              'Game profile: last 24 months. Titles, playoffs and head to head: since 2015-16. Results only.') + \
+        (f' <a href="{pre(L)}/basket/comparer">EuroLeague · EuroCup</a>' if any(k[0] in 'EU' for k in P.PROFIL.get('P') or {}) else '')
+    return page(tx(L, 'Comparer deux équipes NBA', 'Compare two NBA teams'),
+                tx(L, 'Deux franchises NBA côte à côte : retours, matchs serrés, prolongations, titres, play-offs et face-à-face.',
+                   'Two NBA franchises side by side: comebacks, close games, overtime, titles, playoffs and head to head.'),
+                f'{BASE}/comparer', PB.comparer_corps(D, L, intro, pied), og='website', L=L,
+                fil=[(tx(L, 'Comparer deux équipes', 'Compare two teams'), f'{B}/comparer')], script=PB.comparer_js(False))
 
 
 def page_joueur(j, E, J, L='fr'):
@@ -1033,6 +1059,9 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, 
         t_c = page_curiosites(E, auj, L)                          # 889
         if t_c:
             poser(L, f'{BASE}/curiosites', t_c, jour)
+        t_k = page_comparer(E, L)                                 # 894
+        if t_k:
+            poser(L, f'{BASE}/comparer', t_k, jour)
         pr = page_projection(PROJECTION, E, saison, auj, L)       # 873
         if pr:
             poser(L, f'{BASE}/projection', pr, jour)
