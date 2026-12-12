@@ -264,9 +264,9 @@ def test_indexnow_un_seul_envoi_plafonne(tmp_path, monkeypatch):
     P.publier(T.Coffre(), G, journal=lambda *_: None, modifiees=mod)
     urls = P.adresses_indexnow(mod)
     assert len(urls) == len(G) - 1 and all(u.startswith((SITE + '/basket/', SITE + '/en/basket/')) and not u.endswith(('.html', '.xml')) for u in urls)   # 777 : + anglais
-    assert set(urls[:6]) == {SITE + '/basket/' + x for x in ('matchs', 'equipes', 'joueurs', 'euroleague', 'eurocup', 'bilan-tranches')}   # les index d'abord ; 889
-    assert set(urls[6:12]) == {SITE + '/en/basket/' + x for x in ('matchs', 'equipes', 'joueurs', 'euroleague', 'eurocup', 'bilan-tranches')}   # 777
-    assert '/match/' in urls[12] and '/joueur/' in urls[-1]
+    assert set(urls[:7]) == {SITE + '/basket/' + x for x in ('matchs', 'equipes', 'joueurs', 'euroleague', 'eurocup', 'bilan-tranches', 'comparer')}   # les index d'abord ; 889 ; 894
+    assert set(urls[7:14]) == {SITE + '/en/basket/' + x for x in ('matchs', 'equipes', 'joueurs', 'euroleague', 'eurocup', 'bilan-tranches', 'comparer')}   # 777
+    assert '/match/' in urls[14] and '/joueur/' in urls[-1]
     assert P.adresses_indexnow(['sitemap-basket.xml', 'prive/basket/pages.json', '../x.html', 'basket/matchs.html']) == [SITE + '/basket/matchs']
     assert len(P.adresses_indexnow([f'basket/joueur/j{i}.html' for i in range(5000)])) == P.PLAFOND_INDEXNOW <= IN.LOT
     # même clé, même appel que le tennis : scripts/indexnow.py, un seul lot

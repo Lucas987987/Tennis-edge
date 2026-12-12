@@ -118,6 +118,27 @@ def valeurs18(j):
     return out
 
 
+CLE_DEBUTS = 'prive/nba/debuts.json'           # 894 : les heures de début à venir, pour le passage d'avant-match du worker
+
+
+def heure_rapport_paris(jour_ny, minutes):
+    """894 (Lucas : « on peut afficher l'heure du rapport ») : l'heure d'un rapport des blessures (jour de New York,
+    minutes depuis minuit à New York) → « HH:MM », heure française. None si illisible."""
+    try:
+        from zoneinfo import ZoneInfo
+        h, mn = divmod(int(minutes), 60)
+        t = dt.datetime.fromisoformat(jour_ny).replace(hour=h, minute=mn, tzinfo=ZoneInfo('America/New_York'))
+        return t.astimezone(ZoneInfo('Europe/Paris')).strftime('%H:%M')
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def debuts_a_venir(doc, maintenant_iso):
+    """894 : les heures de début (UTC, ISO) des matchs NBA pas encore commencés, sans doublon, triées."""
+    return sorted({m['debut'] for m in doc.get('matchs') or []
+                   if m.get('statut') == 'a_venir' and m.get('debut') and m['debut'] > maintenant_iso})
+
+
 def paris(debut_iso):
     """« 2026-12-09T00:30Z » → heure de Paris « HH:MM »."""
     try:
@@ -405,6 +426,7 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
         b = bloc_de(f, False)
         b.update({'p_dom': pv['p_dom'], 'score_dom': arrondi(pv['score_dom'], 0), 'score_ext': arrondi(pv['score_ext'], 0),
                   'avec_absences': bool(pv['rapport_utilise']), 'rapport': info['rapport'],
+                  'rapport_pct': heure_rapport_paris(f['jour'], r.get('heure')) if pv['rapport_utilise'] and r else None,   # 894
                   'absents': info['absents'], 'incertains': info['incertains']})
         J = {}
         for camp, adv in (('dom', f['ext']), ('ext', f['dom'])):
@@ -558,7 +580,7 @@ def version_libre(doc, offerts, maintenant_iso):
     L = PE.version_libre(doc, offerts, maintenant_iso)
     for m in L['matchs']:
         if m.get('verrou'):
-            for k in ('absents', 'incertains', 'rapport', 'avec_absences'):
+            for k in ('absents', 'incertains', 'rapport', 'avec_absences', 'rapport_pct'):
                 m.pop(k, None)
     return L
 
@@ -745,6 +767,10 @@ def main(argv=None, maintenant=None):
     loc[cle_compte] = base + '_compte.json'
     ou = [F.ecrire_json(r2, k, loc[k], d, prive=not publie) for k, d in ((cle_suivi, suivi), (cle, doc), (cle_libre, libre),
                                                                          (cle_compte, version_compte(doc, offerts, quand)))]
+    try:                                                          # 894 : pour le passage d'avant-match (worker)
+        ou.append(F.ecrire_json(r2, CLE_DEBUTS, base + '_debuts.json', {'maj': quand, 'debuts': debuts_a_venir(doc, quand)}))
+    except Exception as x:  # noqa: BLE001
+        print('894 : heures de début non écrites :', type(x).__name__, flush=True)
     taille = len(json.dumps(doc, ensure_ascii=False, separators=(',', ':')).encode('utf-8')) // 1024
     av = [m for m in doc['matchs'] if m['statut'] == 'a_venir']
     # résumé : AUCUN % de match individuel

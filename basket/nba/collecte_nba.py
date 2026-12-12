@@ -542,14 +542,20 @@ def collecter_calendrier(aujourd_hui, get=http, journal=print, maxi=CAL_MAX):
     return cal
 
 
+def juillet_2021(d):
+    """894 : du 1er au 22 juillet 2021, la fin des play-offs 2020-21 (finale MIL-PHX du 6 au 20 juillet)."""
+    return d.year == 2021 and d.month == 7 and d.day <= 22
+
 def jours_a_parcourir(aujourd_hui, faits, depuis=DEPUIS):
     """Les 3 derniers jours d'abord (toujours), puis l'historique non encore parcouru, du plus ancien au plus récent.
-    Juillet à fin septembre sautés (intersaison), sauf 2020 (saison 2019-20 finie en octobre dans la bulle)."""
+    Juillet à fin septembre sautés (intersaison), sauf 2020 (saison 2019-20 finie en octobre dans la bulle) et
+    juillet 2021 jusqu'au 22 (894, Lucas : la finale 2020-21 MIL-PHX s'est jouée du 6 au 20 juillet 2021 ; sautée
+    jusque-là, elle manquait aux données et au palmarès)."""
     recents = [aujourd_hui - dt.timedelta(days=k) for k in (1, 2, 3)]
     out, d = list(recents), depuis
     faits = set(faits)
     while d < aujourd_hui - dt.timedelta(days=3):
-        if (d.month not in (7, 8, 9) or d.year == 2020) and d.isoformat() not in faits:
+        if (d.month not in (7, 8, 9) or d.year == 2020 or juillet_2021(d)) and d.isoformat() not in faits:
             out.append(d)
         d += dt.timedelta(days=1)
     return out
