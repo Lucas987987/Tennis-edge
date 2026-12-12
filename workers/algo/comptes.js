@@ -298,7 +298,7 @@ export async function essaiFondateurs(env, maintenant = Date.now()) {
 }
 async function recompenserParrainage(env, u, maintenant = Date.now()) {
   const code = u.parrain_de;
-  if (!code || !CODE_PARRAIN.test(code)) return null;
+  if (!code || !CODE_PARRAIN.test(code) || jetable(u.email)) return null;   // 893 : filleul à adresse jetable
   let idx = null;
   try { const o = await env.COFFRE.get(cleParrain(code)); idx = o ? JSON.parse(await o.text()) : null; } catch (e) { idx = null; }
   if (!idx || !idx.id || idx.id === u.id) return null;
@@ -531,10 +531,22 @@ export const ORIGINE = /^[a-z0-9_-]{1,24}:[a-z0-9_-]{1,24}$/;
 const origineDe = (x) => (typeof x === 'string' && ORIGINE.test(x) ? x : null);
 const COOKIE_ORIGINE = 'gsa_origine';
 
+// 893 (Lucas, 12/12/2026 : « il peut toujours cumuler les parrainages ? », puis « fais la 1 ») : pas d'inscription par
+// e-mail avec une ADRESSE JETABLE (créer de faux filleuls pour se parrainer soi-même). Le domaine de l'adresse, ou
+// un de ses domaines parents, est dans JETABLES → « email_jetable ». Et un filleul à adresse jetable (compte créé avant
+// ce paquet) ne déclenche aucune récompense. La connexion Google n'est pas concernée (pas d'adresse jetable).
+export const JETABLES = new Set(`yopmail.com yopmail.fr yopmail.net cool.fr.nf jetable.fr.nf courriel.fr.nf moncourrier.fr.nf monemail.fr.nf monmail.fr.nf nospam.ze.tc nomail.xl.cx mega.zik.dj speed.1s.fr jetable.org jetable.com jetable.net mailinator.com mailinator.net mailinator.org guerrillamail.com guerrillamail.net guerrillamail.org guerrillamail.biz guerrillamail.de guerrillamailblock.com sharklasers.com grr.la pokemail.net spam4.me 10minutemail.com 10minutemail.net 10minutemail.co.uk 10minemail.com 20minutemail.com temp-mail.org temp-mail.io tempmail.com tempmail.net tempmail.dev tempmailo.com tempail.com tempr.email throwawaymail.com trashmail.com trashmail.net trashmail.de trash-mail.com trashmail.fr getnada.com nada.email dispostable.com maildrop.cc mailnesia.com mailcatch.com mintemail.com mohmal.com mytemp.email emailondeck.com fakeinbox.com fakemail.net fakemailgenerator.com spamgourmet.com spambox.us mailpoof.com moakt.com tmpmail.org tmpmail.net emailfake.com email-fake.com crazymailing.com discard.email discardmail.com discardmail.de mail-temp.com tempinbox.com burnermail.io inboxkitten.com mailsac.com harakirimail.com 33mail.com anonbox.net spamdecoy.net mvrht.com byom.de wegwerfmail.de wegwerfmail.net einrot.com emltmp.com 1secmail.com 1secmail.net 1secmail.org minuteinbox.com tempmailaddress.com luxusmail.org kzccv.com dropmail.me`.split(' '));
+export function jetable(email) {
+  const d = String(email || '').toLowerCase().split('@')[1] || '';
+  const p = d.split('.');
+  for (let i = 0; i < p.length - 1; i++) if (JETABLES.has(p.slice(i).join('.'))) return true;
+  return false;
+}
 async function inscription(req, env, b) {
   if (!(await humain(req, env, b.turnstile))) return rep({ ok: false, erreur: 'robot' }, 403);
   const email = normaliser(b.email);
   if (!email) return rep({ ok: false, erreur: 'email_invalide' }, 400);
+  if (jetable(email)) return rep({ ok: false, erreur: 'email_jetable' }, 400);   // 893
   if (!mdpValide(b.mdp)) return rep({ ok: false, erreur: 'mdp_court' }, 400);
   const id = await idCompte(email);
   const deja = await lire(env, id);
@@ -1038,6 +1050,28 @@ export async function listeCodes(env) {
   } while (curseur);
   return out.sort((a, b) => String(b.cree).localeCompare(String(a.cree))).slice(0, 200);
 }
+// 892 (Lucas, 12/12/2026 : un compte avait utilisé 3 codes d'une même offre publiée sur X) : UN SEUL CODE PAR COMPTE
+// ET PAR CAMPAGNE. La campagne est la note du code (/compte/admin, champ « note »), comparée sans casse ni espaces en
+// trop ; les codes sans note forment une campagne à eux seuls. Un compte qui a déjà utilisé un code de la même campagne
+// reçoit « code_campagne » et le code reste libre pour un autre. Contrôle fait en relisant les codes du coffre
+// (comptes/codes/, peu nombreux), donc valable aussi pour les codes utilisés avant ce paquet.
+const campagne = (n) => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase();
+async function dejaCampagne(env, email, note, sauf) {
+  const c = campagne(note);
+  let curseur;
+  do {
+    const l = await env.COFFRE.list({ prefix: 'comptes/codes/', cursor: curseur, limit: 1000 });
+    for (const o of l.objects || []) {
+      if (o.key === sauf) continue;
+      try {
+        const x = JSON.parse(await (await env.COFFRE.get(o.key)).text());
+        if (x.utilise_par === email && campagne(x.note) === c) return true;
+      } catch (e) { /* ignoré */ }
+    }
+    curseur = l.truncated ? l.cursor : undefined;
+  } while (curseur);
+  return false;
+}
 async function utiliserCode(req, env, b) {
   const u = await utilisateur(req, env);
   if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
@@ -1054,6 +1088,7 @@ async function utiliserCode(req, env, b) {
     await ecrire(env, u);
     return rep({ ok: false, erreur: raison }, 400);
   }
+  if (await dejaCampagne(env, u.email, x.note, cle)) return rep({ ok: false, erreur: 'code_campagne' }, 400);   // 892
   x.utilise_par = u.email; x.utilise_le = new Date().toISOString();
   const pose = await env.COFFRE.put(cle, JSON.stringify(x), { onlyIf: { etagMatches: o.etag } });
   if (!pose) return rep({ ok: false, erreur: 'code_utilise' }, 400);           // un autre compte l'a pris à l'instant
