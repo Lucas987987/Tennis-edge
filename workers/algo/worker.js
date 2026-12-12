@@ -26,6 +26,7 @@
 //    site_libre.json (le match du jour complet, les autres matchs sans aucun pronostic). Voir comptes.js.
 import { adminAnnonces, envoiAnnonces, stopAnnonces } from './annonces.js';   // 640 : annonce du concours par e-mail
 import { adminHebdo, envoiHebdo } from './hebdo.js';   // 888 : la lettre du lundi
+import { widget, WIDGET, INTEGRER } from './widget.js';   // 903 : le widget à intégrer
 import { retour } from './retours.js';   // 863 : « Que te manque-t-il de TennisExplorer ? »
 import { apiCompte, adminComptes, utilisateur, abonne, estAdmin, memeOrigine, essaiFondateurs, finsOffert, routeGoogle, relancesVerif } from './comptes.js';   // 615 : essaiFondateurs ; 620 : fins d'accès offert
 import { webhookStripe } from './stripe.js';   // 554
@@ -267,6 +268,7 @@ export async function bilanCotes(req, chemin, env) {
 export async function publique(req, chemin, env) {
   if (BILAN_COTES.test(chemin)) return bilanCotes(req, chemin, env);   // 875
   if (chemin === DECALAGES) return decalagesJour(req, env);   // 898 : les décalages du jour
+  if (WIDGET.includes(chemin) || INTEGRER.includes(chemin)) return widget(req, chemin, env);   // 903 : widget à intégrer
   if (chemin in RESERVES || TABLEAU_JSON.test(chemin)) return reserve(req, chemin, env);   // 631 : tous les tableaux simulés
   if (PAGES_BASKET.test(chemin) || PAGES_NBA.test(chemin)) return pageBasket(req, chemin, env);   // 766 : pages Google du basket ; 806 : et de la NBA
   // 806 : /nba et /en/nba → l'appli du basket, filtre NBA présélectionné (302 : l'adresse reste libre pour une vraie page plus tard)
