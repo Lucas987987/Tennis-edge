@@ -458,6 +458,8 @@ function lignesDirect836(m, qn, c) {
   return L.map(x => '<br>' + x).join('');
 }
 const lignesClubsQt = (m, qn, c) => phraseQt(m, c, qn, true) + phraseQt(m, c === 'dom' ? 'ext' : 'dom', qn, false) + lignesDirect836(m, qn, c);
+// 891 (Lucas : « il faudrait que l'on garde les informations de chaque quart temps ») : aussi sur un match fini, d'après
+// m.quarts (previsions.py / previsions_nba.py : [[dom, ext]] par quart-temps, gardés si leur somme fait le score final).
 function tableQuarts(m, d) {
   const Q = d.quarts || [];
   if (!Q.length) return '';
@@ -679,7 +681,7 @@ function vueMatch() {
     <div class="eqs2"><span class="nm a">${esc(nq(m.dom.nom))}</span>${centre}<span class="nm b">${esc(nq(m.ext.nom))}</span></div>
     ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${100 - Math.round(p)} %</span></div>${fini || dir ? '' : `<div class="cjl"><span>${CJ} ${cj(p)}</span><span>${CJ} ${cj(100 - p)}</span></div>`}
     <p class="sub" style="margin:4px 0 0">${fini ? tx(`% de l'algo avant le match · score attendu ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}`, `The algo's % before the match · expected score ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}`) : dir && sf ? tx(`% de l'algo avant le match · score attendu en fin de match : <b>${dec(sf[0], 0)} – ${dec(sf[1], 0)}</b>`, `The algo's % before the match · expected final score: <b>${dec(sf[0], 0)} – ${dec(sf[1], 0)}</b>`) : tx(`Score attendu ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`, `Expected score ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`)}</p>` : ''}
-    ${dir || dirF ? tableQuarts(m, dir || dirF) : ''}${dir && ligneHistorique(m, dir) ? `<p class="hist">📜 ${ligneHistorique(m, dir)}</p>` : ''}</div>`;
+    ${dir || dirF ? tableQuarts(m, dir || dirF) : fini && (m.quarts || []).length ? tableQuarts(m, { quarts: m.quarts, a: m.pd, b: m.pe }) : ''}${dir && ligneHistorique(m, dir) ? `<p class="hist">📜 ${ligneHistorique(m, dir)}</p>` : ''}</div>`;
   const ong = `<div class="onglets2"><button type="button" data-o="joueurs" aria-pressed="${E.onglet === 'joueurs'}">${tx('👤 Joueurs', '👤 Players')}</button><button type="button" data-o="equipes" aria-pressed="${E.onglet === 'equipes'}">${tx('⚖️ Équipes', '⚖️ Teams')}</button>${fini ? '' : `<button type="button" data-o="demande" aria-pressed="${E.onglet === 'demande'}">${tx('💬 Demande', '💬 Ask')}</button>`}</div>`;
   let corps = '';
   if (E.onglet === 'equipes') corps = carteDirectEquipes(m, dir || dirF) + vueEquipes(m);
