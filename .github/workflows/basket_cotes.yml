@@ -1,0 +1,56 @@
+name: Basket - cotes de clôture (paquet 899)
+
+# 12/12/2026 — paquet 899 (Lucas : « Pourquoi pas pour la collecte ») : collecte PRIVÉE des cotes de clôture du basket
+# (NBA, EuroLeague, EuroCup), même fournisseur et même clé que le tennis. Rien de public : tout va au coffre privé R2
+# (prive/basket/cotes/). Règle complète : scripts/cotes_basket.py.
+#   - sonde : à lancer UNE fois à la main (3 à 5 requêtes) ; si tout est clair, la collecte démarre seule ;
+#   - programme : deux fois par jour (cron ci-dessous) : les matchs à venir et leurs heures de début ;
+#   - avant : lancé par le worker (workers/algo/worker.js, basketCotesAvant) 10 à 16 minutes avant chaque début.
+# Sans config (sonde pas faite ou pas concluante), programme et avant ne dépensent aucune requête.
+on:
+  schedule:
+    - cron: '41 10,17 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'sonde = vérifier le fournisseur (une fois) ; programme = matchs à venir ; avant = clôture'
+        type: choice
+        default: sonde
+        options:
+          - sonde
+          - programme
+          - avant
+
+permissions:
+  contents: read
+
+concurrency:
+  group: basket-cotes
+  cancel-in-progress: false
+
+jobs:
+  cotes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /scripts/r2_io.py
+            /scripts/oddspapi_v5.py
+            /scripts/cotes_basket.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Cotes du basket
+        env:
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/cotes_basket.py "${{ github.event_name == 'schedule' && 'programme' || inputs.mode }}"
