@@ -229,6 +229,51 @@ def envoyer_telegram(texte):
     return telegram_envoi.envoyer(texte) > 0
 
 
+# 894 (12/12/2026, Lucas : « 4 » — un post X basket du mardi) : le MARDI, un troisième brouillon, une curiosité tirée des
+# profils de matchs (pages_basket.py l'écrit au coffre privé : prive/basket/curiosites_x.json). Un thème par semaine, à
+# tour de rôle (numéro de semaine), parmi ceux qui ont leurs 3 premiers. EuroLeague / EuroCup : « 9 sur 20 (45 %) » ;
+# NBA : « 36 sur 68 », sans % (comme ses pages). Des résultats seulement, jamais un conseil.
+CLE_CURIO_X = 'prive/basket/curiosites_x.json'
+JOUR_MARDI = 1
+THEMES_MARDI = (('E', 'mt_r'), ('N', 'mt_r'), ('E', 'serre'), ('N', 'serre'), ('E', 'prol'), ('N', 'b2b'), ('U', 'mt_r'),
+                ('E', 'q4'), ('N', 'prol'), ('E', 'mt_v'), ('U', 'q4'), ('N', 'q4'))
+TEXTES_MARDI = {
+    'mt_r': ('🔄', "qui revient le plus souvent après avoir été mené à la pause ?", 'victoires sur'),
+    'serre': ('⏱️', 'la meilleure dans les matchs serrés (5 points ou moins) ?', 'victoires sur'),
+    'prol': ('➕', 'la meilleure en prolongation ?', 'victoires sur'),
+    'q4': ('🔥', 'qui gagne le plus souvent le 4e quart-temps ?', 'fois sur'),
+    'b2b': ('🔋', "la meilleure le lendemain d'un match ?", 'victoires sur'),
+    'mt_v': ('🧱', 'la plus solide quand elle mène à la pause ?', 'victoires sur'),
+}
+NOMS_COMP = {'E': 'EuroLeague', 'U': 'EuroCup', 'N': 'NBA'}
+
+
+def post_mardi(cx, jour):
+    """Le brouillon X du mardi (≤ 280), ou None (autre jour, données absentes, trop long)."""
+    d = dt.date.fromisoformat(jour)
+    if d.weekday() != JOUR_MARDI or not isinstance(cx, dict):
+        return None
+    C = cx.get('c') or {}
+    themes = [(c, t) for c, t in THEMES_MARDI if len((C.get(c) or {}).get(t) or []) == 3]
+    if not themes:
+        return None
+    c, t = themes[d.isocalendar()[1] % len(themes)]
+    (n1, v1, m1), (n2, v2, m2), (n3, v3, m3) = C[c][t]
+    emo, q, sur = TEXTES_MARDI[t]
+    pc_ = (lambda v, m: f' ({round(100 * v / m)} %)') if c != 'N' else (lambda v, m: '')
+    url = SITE + ('/nba/curiosites' if c == 'N' else '/basket/curiosites')
+    texte = (f'{emo} {NOMS_COMP[c]} : {q}\n\n{n1} : {v1} {sur} {m1}{pc_(v1, m1)}.\n'
+             f'Derrière : {n2} ({v2}/{m2}) et {n3} ({v3}/{m3}).\n\n24 derniers mois. Toutes les curiosités : {url}')
+    return texte if longueur_x(texte) <= LIMITE_X else None
+
+
+def lire_cx(cf):
+    try:
+        return json.loads(cf.get(CLE_CURIO_X) or b'{}')
+    except (ValueError, TypeError, AttributeError):
+        return {}
+
+
 def passage(cf, maintenant=None, envoyer=envoyer_telegram, journal=print):
     """Un passage du workflow : 'tot', 'deja', 'attente', 'rien', 'interdit', 'echec' ou 'envoye'."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
@@ -243,7 +288,8 @@ def passage(cf, maintenant=None, envoyer=envoyer_telegram, journal=print):
         etat = {}
     if not isinstance(etat, dict) or etat.get('jour') != jour:
         etat = {'jour': jour}
-    if etat.get('x') and etat.get('telegram'):
+    mardi = None if etat.get('mardi') else post_mardi(lire_cx(cf), jour)   # 894
+    if etat.get('x') and etat.get('telegram') and not mardi:
         journal("post basket : déjà envoyé aujourd'hui")
         return 'deja'
     try:
@@ -258,8 +304,8 @@ def passage(cf, maintenant=None, envoyer=envoyer_telegram, journal=print):
     if not frais:
         journal("post basket : le passage du matin du basket n'est pas encore arrivé au coffre, on attend")
         return 'attente'
-    textes = {'x': post_x(doc, jour, hier), 'telegram': post_telegram(doc, jour, hier)}
-    if not textes['telegram']:
+    textes = {'x': post_x(doc, jour, hier), 'telegram': post_telegram(doc, jour, hier), 'mardi': mardi}
+    if not textes['telegram'] and not mardi:
         journal("post basket : ni match offert aujourd'hui, ni match hier — pas de post")
         return 'rien'
     for k, t in textes.items():
@@ -267,10 +313,13 @@ def passage(cf, maintenant=None, envoyer=envoyer_telegram, journal=print):
             journal(f'::warning::post basket : brouillon {k} retenu (mot interdit dans le texte)')
             return 'interdit'
     titres = {'x': '📝 Brouillon pour X (basket) — à copier-coller',
-              'telegram': '📝 Brouillon pour le canal Telegram (basket) — à copier-coller'}
+              'telegram': '📝 Brouillon pour le canal Telegram (basket) — à copier-coller',
+              'mardi': '📝 Brouillon X du mardi (curiosité basket) — à copier-coller'}
     partis = []
-    for k in ('x', 'telegram'):
-        if etat.get(k):
+    if not textes['telegram']:                                # 894 : un mardi sans match offert ni match la veille
+        etat['x'] = etat['telegram'] = True
+    for k in ('x', 'telegram', 'mardi'):
+        if etat.get(k) or (k == 'mardi' and not mardi):
             continue
         if not textes[k]:                                     # post X impossible à tenir en 280 : le Telegram part quand même
             journal('::warning::post basket : post X trop long, non envoyé')

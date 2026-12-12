@@ -98,7 +98,7 @@ export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
 // 08/12/2026 (paquet 766) : basket — une page par match, par équipe et par joueur de la saison (basket/pages_basket.py,
 // envoyées à R2 par le workflow du basket, jamais au dépôt), leurs index et leur plan /sitemap-basket.xml
 // 777 : les mêmes pages en anglais sous /en/basket/… (coffre : site/algo/en/basket/…, comme /en/match/… au tennis)
-export const PAGES_BASKET = /^\/(?:en\/)?basket\/(?:match\/[eu]20\d\d-\d{1,4}|equipe\/(?:euroleague|eurocup)-[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|euroleague|eurocup|curiosites|bilan-tranches|(?:euroleague|eurocup)\/(?:projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]{1,30}))$/;   // 889 : + curiosites, bilan-tranches   // 872 : + projection, classement de l'algo, stats avancées ; 775 : + une page par compétition ; 777 : + anglais
+export const PAGES_BASKET = /^\/(?:en\/)?basket\/(?:match\/[eu]20\d\d-\d{1,4}|equipe\/(?:euroleague|eurocup)-[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|euroleague|eurocup|curiosites|bilan-tranches|comparer|(?:euroleague|eurocup)\/(?:projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]{1,30}))$/;   // 894 : + comparer   // 889 : + curiosites, bilan-tranches   // 872 : + projection, classement de l'algo, stats avancées ; 775 : + une page par compétition ; 777 : + anglais
 // 391 : le script et la feuille de style de la page, sortis à la publication (scripts/decouper_page.py) ; leur nom
 // contient l'empreinte de leur contenu : gardés un an par le navigateur
 export const EMPREINTES = /^\/(app-[0-9a-f]{12}\.js|style-[0-9a-f]{12}\.css|js-[0-9a-f]{12}\.js)$/;   // 885 : + scripts communs des pages Google
@@ -229,7 +229,7 @@ export const viderRedirections = () => { REDIR = { t: 0, m: null }; };
 // 806 (Lucas : « les pages Google NBA, comme l'Europe ») : les pages de la NBA (basket/nba/pages_nba.py, envoyées à R2 par le
 // workflow de la collecte NBA) — /nba/match/…, /nba/equipe/…, /nba/joueur/…, leurs index, en anglais sous /en/nba/… et leur
 // plan /sitemap-nba.xml. /nba tout court n'est pas une page : il mène à l'appli du basket filtrée sur la NBA (NBA_APPLI).
-export const PAGES_NBA = /^\/(?:en\/)?nba\/(?:match\/[a-z0-9-]{1,80}|equipe\/[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]{1,30}|curiosites)$/;   // 889 : + /nba/curiosites ; 873 : + /nba/projection ; 874 : classement de l'algo, stats avancées, meilleurs joueurs
+export const PAGES_NBA = /^\/(?:en\/)?nba\/(?:match\/[a-z0-9-]{1,80}|equipe\/[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]{1,30}|curiosites|comparer)$/;   // 894 : + /nba/comparer ; 889 : + /nba/curiosites ; 873 : + /nba/projection ; 874 : classement de l'algo, stats avancées, meilleurs joueurs
 export const NBA_APPLI = { '/nba': '/basket?comp=N', '/en/nba': '/basket?lang=en&comp=N' };
 
 // 766 : une page du basket — au coffre R2 seulement (site/algo/basket/… ; 777 : site/algo/en/basket/… en anglais),
@@ -840,6 +840,49 @@ export async function nbaSoir(env, maintenant = Date.now()) {
   return r.status === 204 ? 'lance' : 'refus_' + r.status;
 }
 
+// 12/12/2026 (paquet 894, Lucas : « un joueur incertain, mais on sait qu'il va jouer » → « fais 1 ») — UN PASSAGE NBA
+// JUSTE AVANT CHAQUE MATCH, en plus des passages fixes de :05 et :35 : pour chaque heure de début à venir (coffre privé
+// prive/nba/debuts.json, écrit par previsions_nba.py à chaque passage), le worker lance basket_nba_collecte.yml entre
+// AVANT_MATCH_MIN et AVANT_MATCH_MAX minutes avant le début (le temps que le passage finisse), UNE fois par heure de
+// début (état : prive/nba/avant_match.json, gardé 2 jours). Le % publié, le dernier écrit avant le début, voit ainsi
+// le dernier rapport des blessures paru. Pas à une minute d'un passage fixe (il ferait doublon : la minute suivante
+// est encore dans la fenêtre). Hors saison (juillet → septembre) : rien. Un refus de GitHub n'est pas noté : la minute
+// suivante réessaie, tant qu'on est dans la fenêtre.
+export const NBA_DEBUTS = 'prive/nba/debuts.json', NBA_AVANT = 'prive/nba/avant_match.json';
+export const AVANT_MATCH_MIN = 10, AVANT_MATCH_MAX = 16;
+let DEBUTS_MEMO = null;                     // { t, debuts } : relu au plus toutes les 5 minutes
+export const viderDebutsMemo = () => { DEBUTS_MEMO = null; };   // tests
+export async function nbaAvantMatch(env, maintenant = Date.now()) {
+  const d = new Date(maintenant), mois = d.getUTCMonth() + 1;
+  if (mois >= 7 && mois <= 9) return 'hors_saison';
+  if (!env.GH_TOKEN || !env.COFFRE) return 'sans_jeton';
+  if (NBA_SOIR_HEURES.includes(d.getUTCHours()) && NBA_SOIR_MINUTES.includes(d.getUTCMinutes())) return 'passage_fixe';
+  if (!DEBUTS_MEMO || maintenant - DEBUTS_MEMO.t > 5 * 60e3) {
+    let L = [];
+    try { const o = await env.COFFRE.get(NBA_DEBUTS); L = o ? (JSON.parse(await o.text()).debuts || []) : []; } catch (x) { L = []; }
+    DEBUTS_MEMO = { t: maintenant, debuts: L };
+  }
+  const proche = DEBUTS_MEMO.debuts.find((x) => {
+    const m = (Date.parse(x) - maintenant) / 60e3;
+    return m >= AVANT_MATCH_MIN && m < AVANT_MATCH_MAX;
+  });
+  if (!proche) return 'rien';
+  let e = {};
+  try { const o = await env.COFFRE.get(NBA_AVANT); e = o ? JSON.parse(await o.text()) : {}; } catch (x) { e = {}; }
+  if (e[proche]) return 'deja';
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/basket_nba_collecte.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { mode: 'normal' } }),
+  });
+  if (r.status !== 204) return 'refus_' + r.status;
+  e[proche] = new Date(maintenant).toISOString();
+  for (const k of Object.keys(e)) if (Date.parse(k) < maintenant - 2 * 86400e3) delete e[k];
+  await env.COFFRE.put(NBA_AVANT, JSON.stringify(e));
+  return 'lance';
+}
+
 // 4. SCORES EN DIRECT (06/11/2026, demande de Lucas) : GET /live → les matchs de simple en cours (TennisApi,
 //    /api/tennis/events/live), compactés : score par set, points du jeu, serveur. Une seule requête TennisApi par
 //    période de fraîcheur, quel que soit le nombre de visiteurs : réponse gardée en mémoire et au coffre R2 (le cache
@@ -1271,7 +1314,8 @@ export default {
       const mn_ = new Date((event && event.scheduledTime) || Date.now()).getUTCMinutes() % 5;
       const tt = mn_ === 2 ? notifsTT(env).catch(() => null) : mn_ === 4 ? notifsBad(env).catch(() => null) : null;   // 521 : badminton
       return ctx.waitUntil(Promise.all([notifsDirect(env, () => directPourNotifs(env), Date.now(), (id) => statsPourNotifs(env, id)).catch(() => null), tt,
-        nbaSoir(env, (event && event.scheduledTime) || Date.now()).catch(() => null)]));   // 842 : passages NBA du soir
+        nbaSoir(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 842 : passages NBA du soir
+        nbaAvantMatch(env, (event && event.scheduledTime) || Date.now()).catch(() => null)]));   // 894 : passage d'avant-match
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
       .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), relancesVerif(env).catch(() => null), envoiAnnonces(env).catch(() => null), envoiHebdo(env).catch(() => null), notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null)]));   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
