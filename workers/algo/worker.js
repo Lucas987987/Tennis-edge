@@ -244,6 +244,19 @@ export async function pageBasket(req, chemin, env) {
 // 875 (11/12/2026, Lucas : « quand tel joueur a une cote de tant, il gagne tant de fois ») : le bilan de chaque joueur
 // face à ses cotes de clôture (scripts/bilan_cotes.py, au coffre privé prive/site/bilan_cotes/) — à l'accès Plus seulement
 export const BILAN_COTES = /^\/bc\/(?:[a-z0-9]|actuel|circuit)\.json$/;   // 879 B : + actuel.json (tranche de la cote du moment) ; 881 : + circuit.json (tout le circuit)   // adresse courte : les pages Google ne contiennent pas le mot
+// 12/12/2026 (paquet 898, Lucas : « les décalages du jour », maquette validée) — /dc/jour.json : la liste complète à
+// l'accès Plus (prive/site/decalages/jour.json) ; à un compte gratuit connecté, la version libre (le décalage offert en
+// entier, des autres l'heure, le sens et l'écart : libre.json) ; sans compte : 401 {"compte":false}. Jamais en cache.
+export const DECALAGES = '/dc/jour.json';
+export async function decalagesJour(req, env) {
+  const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
+  const plus = await accesPlus(req, env);
+  if (!plus && !(await utilisateur(req, env))) return new Response('{"compte":false}', { status: 401, headers: h });
+  const o = await depuisR2(env, 'prive/site/decalages/' + (plus ? 'jour.json' : 'libre.json'));
+  if (!o) return new Response('{"vide":true}', { status: 404, headers: h });
+  return new Response(req.method === 'HEAD' ? null : o.body, { headers: { ...h, 'X-Acces': plus ? 'plus' : 'compte' } });
+}
+
 export async function bilanCotes(req, chemin, env) {
   const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
   if (!(await accesPlus(req, env))) return new Response('{"plus":false}', { status: 403, headers: h });
@@ -253,6 +266,7 @@ export async function bilanCotes(req, chemin, env) {
 
 export async function publique(req, chemin, env) {
   if (BILAN_COTES.test(chemin)) return bilanCotes(req, chemin, env);   // 875
+  if (chemin === DECALAGES) return decalagesJour(req, env);   // 898 : les décalages du jour
   if (chemin in RESERVES || TABLEAU_JSON.test(chemin)) return reserve(req, chemin, env);   // 631 : tous les tableaux simulés
   if (PAGES_BASKET.test(chemin) || PAGES_NBA.test(chemin)) return pageBasket(req, chemin, env);   // 766 : pages Google du basket ; 806 : et de la NBA
   // 806 : /nba et /en/nba → l'appli du basket, filtre NBA présélectionné (302 : l'adresse reste libre pour une vraie page plus tard)

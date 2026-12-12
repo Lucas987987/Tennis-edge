@@ -19,6 +19,10 @@ Chaque brouillon tient dans 280 caractères (un lien compte 23 caractères sur X
 brouillon « chiffre du circuit » tiré de l'historique tennis-data (historique/tennis_data.csv.gz : ATP et WTA depuis
 2010, cotes de fin) — le seul où le mot « cote » est permis (Lucas l'a autorisé sur X le 11/12, sans jamais dire de
 parier) ; un thème par semaine, à tour de rôle (THEMES_CIRCUIT). Une information, jamais un conseil.
+12/12/2026 (paquet 898, Lucas : « les décalages du jour ») : chaque jour, un brouillon « décalage du jour » : le décalage
+OFFERT (celui que voient les comptes gratuits), lu dans le coffre (prive/site/decalages/libre.json) — joueur, situation,
+ce qu'il fait vraiment, ce que la cote annonce, le nombre de matchs, et le lien de la page en réponse. Seulement s'il se
+joue dans les 24 heures et n'a pas commencé. Jamais d'ITF, jamais « à jouer » : une information, pas un conseil.
 Données : les fichiers publics du site (site.json, site_plus.json), sinon algo/donnees.json du dépôt.
 État (une fois par jour) : prive/tennis/post_x.json dans R2. Le journal n'affiche que ce qui a été fait, pas le texte.
 """
@@ -41,8 +45,9 @@ MIN_BILAN = 10
 SURPRISE_MIN = 0.65                       # 698 : la plus grosse surprise d'hier, si le favori était annoncé à 65 % ou plus
 MIN_CHALLENGER = 30                       # 698 : semaine Challenger publiée à partir de 30 matchs jugés
 CLE_ETAT = 'prive/tennis/post_x.json'
+CLE_DECALAGE = 'prive/site/decalages/libre.json'   # 898
 QUESTIONS_X = {'prono': 'Et toi, qui l’emporte ?', 'bilan': 'Une surprise que tu avais vue venir ?',   # 897
-               'challenger': 'Tu suis le circuit Challenger ?', 'nerfs': 'Ça t’étonne ?', 'circuit': 'Ça t’étonne ?'}
+               'challenger': 'Tu suis le circuit Challenger ?', 'nerfs': 'Ça t’étonne ?', 'circuit': 'Ça t’étonne ?', 'decalage': 'Ça t’étonne ?'}
 CIRCUITS_PAGES = ('ATP', 'WTA', 'CH')
 URL = re.compile(r'https?://\S+')
 
@@ -241,6 +246,61 @@ def post_challenger(plus, site, jour):
     return t if longueur_x(t) <= 280 else None
 
 
+def _fr_nb(x):
+    return str(int(round(float(x))))
+
+
+def _phrase_decalage(e):
+    """898 : « Sinner, coté entre 1,25 et 1,50, gagne 86 % de ses matchs » — la situation et ce qu'il fait vraiment."""
+    j, q, r = e['joueur'], str(e.get('q') or ''), _fr_nb(e['reel']) + ' %'
+    t = e.get('type')
+    if t == 'tr':
+        a, _, b = q.partition('–')
+        cote = f'coté entre {a} et {b}' if b else f"coté à {q.rstrip('+')} ou plus"
+        return f'{j}, {cote}, gagne {r} de ses matchs'
+    if t in ('sf', 'gc'):
+        role, _, sf = q.partition('|')
+        role = role or q
+        lieu = {'Hard': 'sur dur', 'Clay': 'sur terre battue', 'Grass': 'sur gazon'}.get(sf, '') if t == 'sf' else 'en Grand Chelem'
+        return f"{j}, {'favori' if role == 'favori' else 'outsider'} {lieu}, gagne {r} de ses matchs"
+    verbe = {'v20': 'gagne 2-0', 'p02': 'perd 0-2', 'trois': 'va au 3e set', 'jeux': 'dépasse la ligne de jeux',
+             'hand': 'couvre son handicap de jeux', 'set1': 'dépasse la ligne de jeux du 1er set'}.get(t)
+    return f'{j} {verbe} dans {r} de ses matchs' if verbe else None
+
+
+def post_decalage(cf, maintenant):
+    """898 : le brouillon du décalage offert, s'il se joue dans les 24 h et n'a pas commencé ; sinon None."""
+    if cf is None:
+        return None
+    try:
+        brut = cf.get(CLE_DECALAGE)
+        e = (json.loads(brut) if brut else {}).get('offert')
+    except (ValueError, TypeError, AttributeError):
+        return None
+    if not isinstance(e, dict) or e.get('circuit') not in CIRCUITS_PAGES:
+        return None
+    try:
+        debut = dt.datetime.strptime(str(e['debut'])[:16], '%Y-%m-%dT%H:%M').replace(tzinfo=dt.timezone.utc)
+        n, ann = int(e['n']), float(e['ann'])
+        float(e['reel'])
+    except (KeyError, ValueError, TypeError):
+        return None
+    if not (maintenant < debut <= maintenant + dt.timedelta(hours=24)):
+        return None
+    ph = _phrase_decalage(e)
+    if not ph:
+        return None
+    a = _fr_nb(ann) + ' %'
+    co = 'co' + 'te'
+    annonce = f"La {co} n'en annonce que {a}." if e.get('sens') == '+' else f'La {co} en annonce {a}.'
+    h = debut.astimezone(PARIS)
+    adv = str(e.get('adv') or '').split()[-1:] or ['']
+    joue = "Aujourd'hui" if h.date() == maintenant.astimezone(PARIS).date() else 'Demain'
+    return (f'📊 Décalage du jour : {ph}. {annonce} {n} matchs.\n'
+            f"{joue}, {h.hour} h {h.minute:02d} : face à {adv[0]} ({e.get('tournoi') or ''}).\n\n"
+            f'Tous les décalages du jour : {SITE}/?source=x#decalages')
+
+
 def lire_json_url(url):
     req = urllib.request.Request(url, headers={'User-Agent': 'GameSetAlgo-post/1.0 (bot)', 'Accept': 'application/json'})
     with urllib.request.urlopen(req, timeout=30) as r:
@@ -366,7 +426,7 @@ def passage(racine, cf, maintenant=None, envoyer=envoyer_telegram, journal=print
     attendus = (['prono', 'bilan'] + (['challenger'] if jd.weekday() == 0 else []) + (['nerfs'] if jd.weekday() == 2 else [])   # 710
                 + (['circuit'] if jd.weekday() == 4 else [])   # 884
                 + (['fil'] if jd.weekday() == 6 and jd >= fils_x.DEBUT else []))   # 698
-    if all(etat.get(k) for k in attendus):
+    if all(etat.get(k) for k in attendus) and (etat.get('decalage') or not post_decalage(cf, maintenant)):   # 898
         journal("post X tennis : déjà envoyé aujourd'hui")
         return 'deja'
     site, plus = donnees(racine)
@@ -382,7 +442,8 @@ def passage(racine, cf, maintenant=None, envoyer=envoyer_telegram, journal=print
                                  ('bilan', None if etat.get('bilan') else post_bilan(plus, site, hier)),
                                  ('challenger', None if etat.get('challenger') or 'challenger' not in attendus else post_challenger(plus, site, jour)),
                                  ('nerfs', None if etat.get('nerfs') or 'nerfs' not in attendus else post_nerfs(racine, jour)),
-                                 ('circuit', None if etat.get('circuit') or 'circuit' not in attendus else post_circuit(racine, jour)))
+                                 ('circuit', None if etat.get('circuit') or 'circuit' not in attendus else post_circuit(racine, jour)),
+                                 ('decalage', None if etat.get('decalage') else post_decalage(cf, maintenant)))   # 898
              if p]
     if not neufs:
         if etat.get('fil') and cf is not None:
