@@ -65,7 +65,7 @@ def test_version_libre_et_fuites(tmp_path):
 
 def test_textes_deux_offerts():
     i = open(os.path.join(R, 'algo', 'index.html'), encoding='utf-8').read()
-    assert "Deux matchs restent offerts à tous, chaque jour." in i and 'Two matches stay free for everyone, every day.' in i
+    assert 'deux matchs offerts en entier chaque jour' in i and 'two matches in full every day' in i   # 905
     assert 'le match du jour est offert' not in i.lower()
     assert 'id="mdj-offert"' in i and 'function rendOffert()' in i and "D.match_offert" in i
     assert "mdj_offert:'🎁 Also free today'" in i

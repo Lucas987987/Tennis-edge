@@ -114,6 +114,8 @@ def decouper(doc):
     if g.get('n') and h.get('n'):
         site['bilan_resume'] = {'global': {k: g[k] for k in ('n', 'pct') if k in g},
                                 'top_confiance': {'haut': {k: h[k] for k in ('n', 'pct') if k in h}}}
+        if bl.get('depuis'):                                  # 905 : la période, écrite à côté du chiffre
+            site['bilan_resume']['depuis'] = bl['depuis']
     for kb in ('bilan', 'bilan_30j'):
         if isinstance(plus.get(kb), dict) and 'calibration' in plus[kb]:
             plus[kb] = {k: v for k, v in plus[kb].items() if k != 'calibration'}
