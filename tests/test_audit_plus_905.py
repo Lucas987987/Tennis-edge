@@ -59,3 +59,12 @@ def test_grille_907():
     assert '.pav-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' in I
     assert '@media (min-width:760px){.pav-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}' in I
     assert '<details class="pav-i"><summary>' in I and 'PLUS_AV_OUVERT' not in I
+
+
+def test_bilan_sans_sections_internes_908():
+    """908 (Lucas : « je n'ai plus rien dans bilan ») : sans les sections internes (visiteur, abonné), leurs fonctions
+    sortent sans erreur ; sinon l'erreur coupait le chargement du bas de page (bilan vide)."""
+    assert "el = document.getElementById('journal'); if (!el) return;" in I
+    assert "if (!document.getElementById('suivi-sous')) return;" in I
+    assert "el = document.getElementById('qualite-donnees'); if (!el) return;" in I
+    assert "el = document.getElementById('defaites-favoris'); if (!el) return;" in I
