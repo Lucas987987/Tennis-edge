@@ -1,14 +1,14 @@
 {
- "genere_le": "2026-12-12T00:48:27+00:00",
+ "genere_le": "2026-12-12T23:21:11+00:00",
  "paquet": 272,
  "fenetre_jours": 30,
  "regle": "résolu                 — présent dans Tennis_Edge_Lab/live/pronostics_resultats.json ;   adversaire fictif      — « R16P3 », « QF7 »… (vainqueur à venir ; filtré depuis le 04/11, restes du journal) ;   doublon reprogrammé    — même paire de joueurs sous un autre uid à moins de 48 h (match déplacé) : une seule fois                            dans les bilans, rien à réparer ;   abandon / forfait      — feuille TennisApi « Retired » / « Walkover » : volontairement non jugés ;   annulé ou reporté      — feuille « Canceled », « Postponed »… ;   feuille terminée non résolue — feuille « Ended » trouvée mais pas de résultat : DÉFAUT à corriger ;   adversaire remplacé    — pas de feuille pour la paire, mais un des joueurs a joué un autre adversaire à ± 3 h de                            l'horaire prévu (repêché, forfait remplacé) : le match annoncé n'a pas eu lieu ;   aucune feuille         — rien du tout : TROU DE COLLECTE (ou match pas encore relevé). Aussi : paires affichées deux fois sur le site (algo/donnees.json) et paires résolues deux fois (bilans faussés). ALERTE (Telegram privé) si, sur la veille, « aucune feuille » + « feuille terminée non résolue » dépassent 10 % des matchs réels (hors adversaires fictifs et doublons), ou si une paire est résolue deux fois.",
- "matchs": 1777,
+ "matchs": 1758,
  "causes": {
-  "résolu": 1263,
+  "résolu": 1255,
   "adversaire fictif": 0,
-  "doublon reprogrammé": 422,
-  "abandon / forfait": 44,
+  "doublon reprogrammé": 415,
+  "abandon / forfait": 40,
   "annulé ou reporté": 0,
   "feuille terminée non résolue": 23,
   "adversaire remplacé": 11,
@@ -16,17 +16,17 @@
  },
  "par_circuit": {
   "ATP": {
-   "résolu": 21,
+   "résolu": 18,
    "adversaire fictif": 0,
    "doublon reprogrammé": 16,
-   "abandon / forfait": 1,
+   "abandon / forfait": 0,
    "annulé ou reporté": 0,
    "feuille terminée non résolue": 10,
    "adversaire remplacé": 0,
    "aucune feuille": 0
   },
   "WTA": {
-   "résolu": 29,
+   "résolu": 27,
    "adversaire fictif": 0,
    "doublon reprogrammé": 0,
    "abandon / forfait": 0,
@@ -36,21 +36,21 @@
    "aucune feuille": 0
   },
   "CH": {
-   "résolu": 1213,
+   "résolu": 1210,
    "adversaire fictif": 0,
-   "doublon reprogrammé": 406,
-   "abandon / forfait": 43,
+   "doublon reprogrammé": 399,
+   "abandon / forfait": 40,
    "annulé ou reporté": 0,
    "feuille terminée non résolue": 13,
    "adversaire remplacé": 10,
    "aucune feuille": 14
   }
  },
- "defauts_pct": 2.7,
+ "defauts_pct": 2.8,
  "veille": {
   "jour": "2026-12-11",
   "causes": {
-   "résolu": 13,
+   "résolu": 21,
    "adversaire fictif": 0,
    "doublon reprogrammé": 0,
    "abandon / forfait": 1,
@@ -62,11 +62,6 @@
   "defauts_pct": 0.0
  },
  "par_jour": {
-  "2026-11-28": {
-   "matchs": 14,
-   "resolus": 12,
-   "defauts_pct": 0.0
-  },
   "2026-11-29": {
    "matchs": 78,
    "resolus": 70,
@@ -94,7 +89,7 @@
   },
   "2026-12-04": {
    "matchs": 42,
-   "resolus": 37,
+   "resolus": 39,
    "defauts_pct": 0.0
   },
   "2026-12-05": {
@@ -128,8 +123,13 @@
    "defauts_pct": 18.2
   },
   "2026-12-11": {
-   "matchs": 14,
-   "resolus": 13,
+   "matchs": 22,
+   "resolus": 21,
+   "defauts_pct": 0.0
+  },
+  "2026-12-12": {
+   "matchs": 5,
+   "resolus": 5,
    "defauts_pct": 0.0
   }
  },
