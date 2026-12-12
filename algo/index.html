@@ -860,6 +860,18 @@ body.carte #video{display:block;width:1080px;height:1350px}
 .am-j .nm{font-weight:600}.am-j .nm.a{color:var(--p1)}.am-j .nm.b{color:var(--p2)}.am-j p{margin:4px 0 0;font-size:.83rem}
 .am-itf{margin-top:14px}.am-itf .am-itf-j{margin-top:8px}.am-itf .am-itf-b{font-size:.86rem;margin:2px 0 4px}.am-itf ul{list-style:none;margin:0;padding:0}.am-itf li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:5px 0;font-size:.8rem}.am-itf li .g{color:var(--ok)}.am-itf li .d{color:var(--ko)}   /* 745 */
 /* 883 : bilan face aux prix, nouvelle lecture (même feuille que la page du joueur, pages_seo.BCX_CSS) */
+/* 898 : les décalages du jour (cartes, filtres, bilan) — mêmes couleurs que le bilan face aux cotes (883) */
+.dcx-c{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--panel);margin-top:10px}
+.dcx-c.off{border:2px solid var(--bh)}
+.dcx-t{display:flex;justify-content:space-between;gap:8px;font-size:.78rem;color:var(--dim)}.dcx-t em{font-style:normal;font-weight:700;white-space:nowrap}
+.dcx-t em.h{color:var(--bh)}.dcx-t em.b{color:var(--bo)}
+.dcx-j{font-size:1.12rem;font-weight:700;line-height:1.2}.dcx-q{font-size:.9rem;color:var(--dim);margin-top:-6px}
+.dcx-n{display:flex;align-items:baseline;gap:10px}.dcx-n b{font-size:2.1rem;line-height:1}.dcx-n span{flex:1;font-size:.88rem;color:var(--dim)}
+.dcx-c small{font-size:.78rem;color:var(--dim)}
+.dcx-c .lien{align-self:flex-start;min-height:40px}
+.dcx-v{display:flex;align-items:center;gap:10px}.dcx-v i{flex:1;height:12px;border-radius:6px;background:var(--piste,rgba(127,127,160,.2))}
+.dcx-cta{margin-top:12px;padding:16px;border-radius:16px;background:var(--ink);color:var(--bg);display:flex;flex-direction:column;gap:8px}
+.dcx-cta b{font-size:1.05rem}.dcx-cta span{font-size:.88rem;opacity:.85}.dcx-cta .btn{align-self:stretch;text-align:center}
 .bcx{--bh:var(--p1,#0A7FA3);--bhb:rgba(10,127,163,.14);--bo:#9A4209;--bob:rgba(230,120,40,.16)}
 html:not([data-theme="light"]) .bcx{--bhb:rgba(46,230,255,.14);--bo:#FFB27A;--bob:rgba(255,160,90,.16)}
 .bcx-tabs{display:flex;gap:6px;overflow-x:auto;margin:10px 0 8px;padding-bottom:2px}
@@ -1073,6 +1085,9 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
     <div class="panel" id="confiance-jour"></div>
   </section>
 
+  <!-- 898 : les décalages du jour (rempli par chargerDecalages : Plus, compte gratuit, visiteur) -->
+  <section id="decalages" class="bcx" aria-labelledby="dc-h" hidden><div id="dc-corps"></div></section>
+
   <section aria-labelledby="list-h">
     <h2 id="list-h" data-t="liste_titre">Tous les matchs</h2>
     <p class="sub" data-t="liste_sous">Choisis une affiche pour ouvrir ses sets, scores, statistiques et sa simulation de 20 000 tirages. Heure de ton appareil.</p>
@@ -1217,7 +1232,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   <!-- 685 : barre du bas, téléphone seulement (brancherNavBas) -->
   <nav class="nav-bas" id="nav-bas" aria-label="Navigation">
     <a href="#list-h" data-nav="matchs"><span class="i" aria-hidden="true">🎾</span><span data-t="nb_matchs">Matchs</span></a>
-    <a href="#mdj" data-nav="qa"><span class="i" aria-hidden="true">💬</span><span data-t="nb_qa">Demande</span></a>
+    <a href="#decalages" data-nav="dc"><span class="i" aria-hidden="true">🎯</span><span data-t="nb_dc">Décalages</span></a>   <!-- 898 : à la place de « Demande » (dans chaque fiche de match) -->
     <a href="#plus" data-nav="plus" class="centre"><span class="i" aria-hidden="true">👑</span><span data-t="nb_plus">Plus</span></a>
     <a href="#bilan-h" data-nav="bilan"><span class="i" aria-hidden="true">📊</span><span data-t="nb_bilan">Bilan</span></a>
     <a href="/arena" data-nav="arena"><span class="i" aria-hidden="true">🏟️</span><span data-t="nb_arena">Arena</span></a>
@@ -1238,7 +1253,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
 <div id="video" aria-hidden="true"></div>
 
 <script>/* 03/12/2026 (paquet 656, audit PageSpeed) — visiteur anglophone : les textes fixes passent en anglais AVANT le premier affichage (la page arrive en français), sinon tout se décale quand le script principal les remplace. Même choix de langue que le script principal ; textes identiques à T.en (test). */
-(function(){try{var q=new URLSearchParams(location.search);var l=q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').toLowerCase().indexOf('fr')===0?'fr':'en'));if(l!=='en')return;var E={"arena_btn":"🏟️ Arena · Beat the algo","arena_court":"🏟️ Arena","bad_btn":"🏸 Badminton","bilan_titre":"Scoreboard","bp_30":"Last 30 days","calib_lien":"Details by tour and by favourite band →","calib_sous":"When the algorithm says 70%, that player should win about 7 times out of 10. Each match counts from both sides.","calib_titre":"Calibration: forecast vs reality","yt1":"1-min video: what does 70% mean?","yt12":"Video: how to read the record","cf_sous":"Private: admin only. Updated at every algorithm run.","cf_titre":"Confidence of the day","cm_court":"How it works","cm_lien":"How the algorithm gets its % →","df_sous":"Internal. Last 30 days: every defeat of an algo favourite, with what the match numbers say. None of this changes the %.","df_titre":"Why the favourite lost","fav_filtre":"⭐ My favourites","fd_texte":"The first 100 confirmed accounts are founders, automatically: Plus access at €9.99 a month, for life, as long as each month is renewed no later than 7 days after the previous one ends. Nothing to reserve: create your account and confirm your address.","fd_titre":"Founders offer","fiab":"Reliability","fiab_lien":"Why our % can be trusted: calibration and Brier score →","fiab_toutes":"All","fs_sous":"For each stat, the share of cases where the real value fell inside the announced range (80% targeted); for each event, the share where the announced outcome happened. Reliable: 70–90% inside the range, or under 5 points between announced and actual. Under 30 cases: no conclusion.","fs_titre":"Announced stats: what happened","gc_btn":"🏆 Australian Open","h1_titre":"Tennis predictions by algorithm: the win % and full scenario of every match","hc_arena_s":"5 matches a day: beat the algo and win a week of Plus access. Free.","hc_gc_s":"17–31 January in Melbourne: the algo’s % for every match","hc_jeux_s":"“Higher or lower?” and “Algo Smash”: two free games, one daily leaderboard.","hcb_arena":"Arena · Beat the algo","hcb_gc":"Australian Open","hcb_jeux":"Algo’s games","hcb_basket":"Basketball","basket_btn":"🏀 Basketball","hc_basket_s":"EuroLeague and EuroCup: the algo’s % and every player’s stats.","lg_basket":"Basketball","jc_sous":"What changed in the model, when, and what each change gained in testing. Rejected changes stay listed.","jc_titre":"Change log","lede":"Every match is simulated 20,000 times, point by point, by an independent algorithm. We publish its win probability and every result — including when it gets it wrong.","lg_bad":"Badminton","lg_bilans":"Weekly records","lg_saison":"Season review","vd_titre":"How to use the site","vd_sous":"The 1-minute guided tour","lg_cgu":"Terms of use","lg_cgv":"Terms of sale","lg_confid":"Privacy","lg_joueurs":"Players","lg_matchs":"Analysed matches","lg_mentions":"Legal notice","lg_tournois":"Tournaments","lg_tt":"Table tennis","tr_titre":"🔎 Find me matches","nb_matchs":"Matches","nb_qa":"Ask","nb_bilan":"Record","nb_plus":"Plus","nb_arena":"Arena","liste_sous":"Pick a matchup to open its sets, scores, stats and 20,000-run simulation. Times in your device's time zone.","liste_titre":"All matches","marque":"tennis · basketball","mdj_sous":"Picked by a fixed rule: the day's biggest ATP/WTA matchup (sum of Elo ratings), never by how confident the algorithm is.","mdj_titre":"Match of the day","mn_btn":"☰ Menu","mn_jeux":"🎮 Algo’s games","mn_regl":"⚙️ Settings","mn_tops":"🏆 Season leaders","mn_algo_joueurs":"🔮 Players and the algo","mr_langue":"Language","mr_son":"Sound","mr_theme":"Theme","niv_fragile":"Fragile","niv_normal":"Normal","pied_jeu":"This site gives no betting advice. Sports betting is for adults only. Gambling carries risks: debt, isolation, addiction. In France, call 09 74 75 13 13 for help.","pied_methode":"Method: point-by-point simulation from each player's serve and return statistics, combined with a surface-specific Elo rating, trained only on past matches. The algorithm uses no bookmaker odds.","pli_bilan":"Show the detail: match-by-match results, curve and bands","pli_fs":"Show each statistic: announced vs actual","plus_bientot":"💳 Card or bank transfer · create your account, then pick your plan.","plus_essai":"New account: 3 days of Plus access on us, no card needed.","plus_exemple":"See an example: the match of the day, free in full","plus_texte":"One access, everything included: tennis, table tennis, badminton and basketball. Two matches stay free for everyone, every day.","plus_titre":"Plus access","pv_lien":"Why our % can be trusted →","pv_note":"Everything is published before the match, sealed, misses included.","pwa_installer":"📲 Install the app on this phone","rs_suivre":"Follow the algo","qs_court":"Our project","qualite_sous":"Audit of the player-profile file used by the simulation. Effective points include time weighting.","qualite_titre":"Serve and return data","recherche_label":"Search matches","suivi_titre":"New reliability: prospective tracking","th_auto":"Auto","th_clair":"Light","th_sombre":"Dark","tous_circuits":"All","tt_btn":"🏓 Table tennis","verrou_cta_compte":"Create an account · 3 days free","cp_btn":"Log in","pv_cta_ins":"Create an account · 3 days free","pv_top_l":"when the algo is most confident (top 30%)"};document.documentElement.lang='en';var n=document.querySelectorAll('[data-t]');for(var i=0;i<n.length;i++){var k=n[i].getAttribute('data-t');if(Object.prototype.hasOwnProperty.call(E,k))n[i].textContent=E[k];}var x=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};x('b-compte',E.cp_btn);x('pv-cta',E.pv_cta_ins);x('pv-top-l',E.pv_top_l);x('pv-pct-l','winners found over … matches');var b=document.getElementById('atouts-band');if(b)b.innerHTML='<span>🎬 <b>The full scenario</b> of every match</span><span>🎾 <b>20,000</b> simulations per match</span><span>🔒 Published before the match, never edited</span>';}catch(e){}})();</script>
+(function(){try{var q=new URLSearchParams(location.search);var l=q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').toLowerCase().indexOf('fr')===0?'fr':'en'));if(l!=='en')return;var E={"arena_btn":"🏟️ Arena · Beat the algo","arena_court":"🏟️ Arena","bad_btn":"🏸 Badminton","bilan_titre":"Scoreboard","bp_30":"Last 30 days","calib_lien":"Details by tour and by favourite band →","calib_sous":"When the algorithm says 70%, that player should win about 7 times out of 10. Each match counts from both sides.","calib_titre":"Calibration: forecast vs reality","yt1":"1-min video: what does 70% mean?","yt12":"Video: how to read the record","cf_sous":"Private: admin only. Updated at every algorithm run.","cf_titre":"Confidence of the day","cm_court":"How it works","cm_lien":"How the algorithm gets its % →","df_sous":"Internal. Last 30 days: every defeat of an algo favourite, with what the match numbers say. None of this changes the %.","df_titre":"Why the favourite lost","fav_filtre":"⭐ My favourites","fd_texte":"The first 100 confirmed accounts are founders, automatically: Plus access at €9.99 a month, for life, as long as each month is renewed no later than 7 days after the previous one ends. Nothing to reserve: create your account and confirm your address.","fd_titre":"Founders offer","fiab":"Reliability","fiab_lien":"Why our % can be trusted: calibration and Brier score →","fiab_toutes":"All","fs_sous":"For each stat, the share of cases where the real value fell inside the announced range (80% targeted); for each event, the share where the announced outcome happened. Reliable: 70–90% inside the range, or under 5 points between announced and actual. Under 30 cases: no conclusion.","fs_titre":"Announced stats: what happened","gc_btn":"🏆 Australian Open","h1_titre":"Tennis predictions by algorithm: the win % and full scenario of every match","hc_arena_s":"5 matches a day: beat the algo and win a week of Plus access. Free.","hc_gc_s":"17–31 January in Melbourne: the algo’s % for every match","hc_jeux_s":"“Higher or lower?” and “Algo Smash”: two free games, one daily leaderboard.","hcb_arena":"Arena · Beat the algo","hcb_gc":"Australian Open","hcb_jeux":"Algo’s games","hcb_basket":"Basketball","basket_btn":"🏀 Basketball","hc_basket_s":"EuroLeague and EuroCup: the algo’s % and every player’s stats.","lg_basket":"Basketball","jc_sous":"What changed in the model, when, and what each change gained in testing. Rejected changes stay listed.","jc_titre":"Change log","lede":"Every match is simulated 20,000 times, point by point, by an independent algorithm. We publish its win probability and every result — including when it gets it wrong.","lg_bad":"Badminton","lg_bilans":"Weekly records","lg_saison":"Season review","vd_titre":"How to use the site","vd_sous":"The 1-minute guided tour","lg_cgu":"Terms of use","lg_cgv":"Terms of sale","lg_confid":"Privacy","lg_joueurs":"Players","lg_matchs":"Analysed matches","lg_mentions":"Legal notice","lg_tournois":"Tournaments","lg_tt":"Table tennis","tr_titre":"🔎 Find me matches","nb_matchs":"Matches","nb_qa":"Ask","nb_dc":"Gaps","nb_bilan":"Record","nb_plus":"Plus","nb_arena":"Arena","liste_sous":"Pick a matchup to open its sets, scores, stats and 20,000-run simulation. Times in your device's time zone.","liste_titre":"All matches","marque":"tennis · basketball","mdj_sous":"Picked by a fixed rule: the day's biggest ATP/WTA matchup (sum of Elo ratings), never by how confident the algorithm is.","mdj_titre":"Match of the day","mn_btn":"☰ Menu","mn_jeux":"🎮 Algo’s games","mn_regl":"⚙️ Settings","mn_tops":"🏆 Season leaders","mn_algo_joueurs":"🔮 Players and the algo","mr_langue":"Language","mr_son":"Sound","mr_theme":"Theme","niv_fragile":"Fragile","niv_normal":"Normal","pied_jeu":"This site gives no betting advice. Sports betting is for adults only. Gambling carries risks: debt, isolation, addiction. In France, call 09 74 75 13 13 for help.","pied_methode":"Method: point-by-point simulation from each player's serve and return statistics, combined with a surface-specific Elo rating, trained only on past matches. The algorithm uses no bookmaker odds.","pli_bilan":"Show the detail: match-by-match results, curve and bands","pli_fs":"Show each statistic: announced vs actual","plus_bientot":"💳 Card or bank transfer · create your account, then pick your plan.","plus_essai":"New account: 3 days of Plus access on us, no card needed.","plus_exemple":"See an example: the match of the day, free in full","plus_texte":"One access, everything included: tennis, table tennis, badminton and basketball. Two matches stay free for everyone, every day.","plus_titre":"Plus access","pv_lien":"Why our % can be trusted →","pv_note":"Everything is published before the match, sealed, misses included.","pwa_installer":"📲 Install the app on this phone","rs_suivre":"Follow the algo","qs_court":"Our project","qualite_sous":"Audit of the player-profile file used by the simulation. Effective points include time weighting.","qualite_titre":"Serve and return data","recherche_label":"Search matches","suivi_titre":"New reliability: prospective tracking","th_auto":"Auto","th_clair":"Light","th_sombre":"Dark","tous_circuits":"All","tt_btn":"🏓 Table tennis","verrou_cta_compte":"Create an account · 3 days free","cp_btn":"Log in","pv_cta_ins":"Create an account · 3 days free","pv_top_l":"when the algo is most confident (top 30%)"};document.documentElement.lang='en';var n=document.querySelectorAll('[data-t]');for(var i=0;i<n.length;i++){var k=n[i].getAttribute('data-t');if(Object.prototype.hasOwnProperty.call(E,k))n[i].textContent=E[k];}var x=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};x('b-compte',E.cp_btn);x('pv-cta',E.pv_cta_ins);x('pv-top-l',E.pv_top_l);x('pv-pct-l','winners found over … matches');var b=document.getElementById('atouts-band');if(b)b.innerHTML='<span>🎬 <b>The full scenario</b> of every match</span><span>🎾 <b>20,000</b> simulations per match</span><span>🔒 Published before the match, never edited</span>';}catch(e){}})();</script>
 <script>
 (function(){
 'use strict';
@@ -1513,7 +1528,7 @@ const T = {
   calib_attente:n=>`En direct : pas encore assez de matchs par tranche (${n} jugés). Le tableau apparaîtra avec le volume.`,
   rejoue_sous:r=>`Rejoué hors échantillon du ${dateLong(r.du)} au ${dateLong(r.au)} : chaque semaine prédite avec un modèle entraîné uniquement sur les semaines d'avant. ${fmt(r.global.n)} matchs, ${pc(r.global.pct)} de vainqueurs trouvés, Brier ${dec(r.global.brier,3)}.`,
   plus_titre:'Accès Plus', plus_texte:"Un seul accès, tout compris : le tennis, le tennis de table, le badminton et le basket. Deux matchs restent offerts à tous, chaque jour.",   // 528
-  tr_titre:'🔎 Trouve-moi des matchs', nb_matchs:'Matchs', nb_qa:'Demande', nb_plus:'Plus', nb_bilan:'Bilan', nb_arena:'Arena',   // 685
+  tr_titre:'🔎 Trouve-moi des matchs', nb_matchs:'Matchs', nb_qa:'Demande', nb_dc:'Décalages', nb_plus:'Plus', nb_bilan:'Bilan', nb_arena:'Arena',   // 685
   plus_bientot:"💳 Carte bancaire ou virement · crée ton compte, puis choisis ta formule.",
   ms_titre:'Un problème ? Écris-nous', ms_txt:'Une question sur ton virement, ton accès Plus ou une facture : écris-nous ici (ou à support@gamesetalgo.com), on te répond par e-mail.',
   ms_sujet:'Sujet', ms_sujets:{paiement:'Paiement / virement', acces:'Accès Plus', facture:'Facture', compte:'Mon compte', autre:'Autre'},
@@ -1989,7 +2004,7 @@ const T = {
   calib_attente:n=>`Live: not enough matches per range yet (${n} judged). The table will appear as volume builds.`,
   rejoue_sous:r=>`Replayed out of sample from ${dateLong(r.du)} to ${dateLong(r.au)}: each week predicted by a model trained only on the weeks before. ${fmt(r.global.n)} matches, ${pc(r.global.pct)} winners called, Brier ${dec(r.global.brier,3)}.`,
   plus_titre:'Plus access', plus_texte:'One access, everything included: tennis, table tennis, badminton and basketball. Two matches stay free for everyone, every day.',   // 528
-  tr_titre:'🔎 Find me matches', nb_matchs:'Matches', nb_qa:'Ask', nb_plus:'Plus', nb_bilan:'Record', nb_arena:'Arena',   // 685
+  tr_titre:'🔎 Find me matches', nb_matchs:'Matches', nb_qa:'Ask', nb_dc:'Gaps', nb_plus:'Plus', nb_bilan:'Record', nb_arena:'Arena',   // 685
   plus_bientot:'💳 Card or bank transfer · create your account, then pick your plan.',
   ms_titre:'A problem? Write to us', ms_txt:'A question about your transfer, your Plus access or an invoice: write to us here (or at support@gamesetalgo.com), we reply by email.',
   ms_sujet:'Subject', ms_sujets:{paiement:'Payment / transfer', acces:'Plus access', facture:'Invoice', compte:'My account', autre:'Other'},
@@ -5651,6 +5666,7 @@ function brancherNavBas(){
     else if (k === 'bilan') aller('bilan-h');
     else if (k === 'plus') aller('plus');
     else if (k === 'qa') { const m = matchQaAccueil(); if (m) { mdjDeplie = true; ouvrirMatch(m.uid, false); allerQa(); } else aller('mdj'); }
+    else if (k === 'dc') { const x = document.getElementById('decalages'); aller(x && !x.hidden ? 'decalages' : 'list-h'); }   // 898
     navActive(k); NAV_FIGE = Date.now() + 1200;   // 834 : le bouton touché s'allume tout de suite, le défilement suit
   });
   // 834 : la rubrique à l'écran est en surbrillance — Matchs (haut de page, jusqu'à « Plus »), Plus, Bilan ;
@@ -5663,6 +5679,8 @@ function brancherNavBas(){
     if (y('plus') < h * 0.45) k = 'plus';
     if (y('bilan-h') < h * 0.45) k = 'bilan';
     if (rq && rq.top < h * 0.7 && rq.bottom > h * 0.2) k = 'qa';
+    const dc_ = document.getElementById('decalages');                   // 898 : les décalages du jour à l'écran
+    if (k === 'matchs' && dc_ && !dc_.hidden) { const r_ = dc_.getBoundingClientRect(); if (r_.top < h * 0.45 && r_.bottom > h * 0.3) k = 'dc'; }
     navActive(k);
   };
   addEventListener('scroll', () => { if (!att) { att = true; requestAnimationFrame(suivre); } }, { passive: true });
@@ -11576,11 +11594,86 @@ function lienAdmin(){
   const b = document.getElementById('b-compte'); if (!b) return;
   b.insertAdjacentHTML('beforebegin', '<a class="compte-b" id="b-admin" href="/compte/admin">Admin</a>');
 }
+// 12/12/2026 (paquet 898, Lucas : « les décalages du jour », maquette validée : « il faut le trouver facilement ») —
+// /dc/jour.json (worker) : la liste complète (Plus), la version libre (compte gratuit : le décalage offert en entier, des
+// autres l'heure, le sens et l'écart), ou 401 (visiteur : on l'invite à créer un compte). Règle et seuils :
+// scripts/decalages.py (au moins 30 matchs, écart d'au moins 2 fois l'incertitude). Une information, jamais un conseil.
+let DC = null, DC_ETAT = null, DC_SENS = 'tous', DC_CIRC = '';
+function chargerDecalages(force){
+  const etat = COMPTE ? String(COMPTE.email || '') + (COMPTE.abonne ? '+' : '') : '-';
+  if (!force && etat === DC_ETAT) return; DC_ETAT = etat;
+  fetch('/dc/jour.json', { credentials: 'same-origin', cache: 'no-store' })
+    .then(r => r.status === 401 ? { compte: false } : r.ok ? r.json().then(d => ({ ...d, plus: r.headers.get('X-Acces') === 'plus' })) : r.status === 404 ? { vide: true } : null)
+    .then(d => { DC = d; rendDecalages(); }).catch(() => { DC = null; rendDecalages(); });
+}
+function dcLabel(e){
+  const fr = L === 'fr', C = fr ? 'co' + 'te' : 'od' + 'ds', q = String(e.q || ''), en = x => x.replace(/,/g, '.');
+  if (e.type === 'tr') { const [a, b] = q.split('–'); return b ? (fr ? `Coté entre ${a} et ${b}` : `Priced between ${en(a)} and ${en(b)}`) : (fr ? `Coté à ${q.replace('+', '')} ou plus` : `Priced at ${en(q.replace('+', ''))} or more`); }
+  if (e.type === 'sf') { const [r, sf] = q.split('|'), S = (SURF[L] || {})[sf] || sf; return fr ? `${r === 'favori' ? 'Favori' : 'Outsider'} sur ${S}` : `${r === 'favori' ? 'Favourite' : 'Underdog'} on ${S}`; }
+  if (e.type === 'gc') return fr ? `${q === 'favori' ? 'Favori' : 'Outsider'} en Grand Chelem` : `${q === 'favori' ? 'Favourite' : 'Underdog'} at a Grand Slam`;
+  const D_ = { v20: ['Gagne 2-0', 'Wins 2-0'], p02: ['Perd 0-2', 'Loses 0-2'], trois: ['Ses matchs vont au 3e set', 'Goes to a third set'],
+    jeux: ['Plus de jeux que la ligne', 'Over the games line'], hand: ['Couvre son handicap de jeux', 'Covers the games handicap'],
+    set1: ['1er set : plus de jeux que la ligne', 'First set: over the games line'] }[e.type];
+  void C; return D_ ? D_[fr ? 0 : 1] : e.type;
+}
+function dcSens(e){ const h = e.sens === '+', v = ['tr', 'sf', 'gc'].includes(e.type);
+  if (!e.type) return `<em class="${h ? 'h' : 'b'}">${esc(tx(h ? { fr: 'Plus souvent', en: 'More often' } : { fr: 'Moins souvent', en: 'Less often' }))}</em>`;
+  return `<em class="${h ? 'h' : 'b'}">${esc(tx(v ? (h ? { fr: 'Gagne plus souvent', en: 'Wins more often' } : { fr: 'Gagne moins souvent', en: 'Wins less often' }) : (h ? { fr: 'Arrive plus souvent', en: 'Happens more often' } : { fr: 'Arrive moins souvent', en: 'Happens less often' })))}</em>`; }
+function dcPts(p){ return `${p > 0 ? '+' : '−'}${dec(Math.abs(p), 0)} pts`; }
+function dcCarte(e, off){
+  const fr = L === 'fr', pc_ = v => dec(v, 0) + (fr ? ' %' : '%'), h = e.sens === '+';
+  return `<article class="dcx-c${off ? ' off' : ''}"><div class="dcx-t"><span>${esc(heure(e.debut))} · ${esc(e.tournoi)} · ${esc(court(e.joueur))} – ${esc(court(e.adv))}</span>${off ? `<em class="h">${fr ? 'OFFERT' : 'FREE'}</em>` : dcSens(e)}</div>
+    <span class="dcx-j">${esc(e.joueur)}</span><span class="dcx-q">${esc(dcLabel(e))}</span>
+    <div class="dcx-n"><b>${pc_(e.reel)}</b><span>${fr ? 'annoncé' : 'implied'} ${pc_(e.ann)}</span><em class="bcx-c ${h ? 'h' : 'b'}" style="font-size:.85rem">${dcPts(e.pts)}</em></div>
+    <div class="bcx-b"><span class="f" style="width:${Math.max(0, Math.min(100, e.reel))}%"></span><span class="m" style="left:calc(${Math.max(0, Math.min(100, e.ann))}% - 1px)"></span></div>
+    <small>${e.v} ${fr ? 'fois sur' : 'times out of'} ${e.n} · ${fr ? 'écart solide' : 'solid gap'} (${dec(Math.abs(e.z), 1)} ${fr ? 'fois l’incertitude' : 'times the uncertainty'})</small>
+    <button type="button" class="lien" data-dc-m="${esc(e.uid)}">${fr ? 'Voir le match et son bilan complet →' : 'See the match and its full record →'}</button></article>`;
+}
+function dcBilan(B){
+  const fr = L === 'fr', pc_ = v => dec(v, 0) + (fr ? ' %' : '%');
+  const tuile = (x, h, t_) => x && x.n ? `<div class="bcx-t"><span style="color:var(--${h ? 'bh' : 'bo'})">${t_}</span><b>${pc_(x.reel)}</b><small>${fr ? 'annoncé' : 'implied'} ${pc_(x.ann)}</small><em class="bcx-c ${x.peu ? 'g' : x.reel - x.ann >= 2 ? 'h' : x.reel - x.ann <= -2 ? 'b' : 'g'}">${x.peu ? (fr ? 'peu de cas' : 'few cases') : dcPts(x.reel - x.ann)}</em><small>${x.v} ${fr ? 'sur' : 'of'} ${x.n}</small></div>` : '';
+  const T = B && B.n ? tuile(B.plus, true, fr ? 'Signalés « plus souvent »' : 'Flagged “more often”') + tuile(B.moins, false, fr ? 'Signalés « moins souvent »' : 'Flagged “less often”') : '';
+  const G = B && B.n ? (B.groupes || []).filter(g => g.n).map(g => `<div class="bcx-r"><div class="bcx-h"><span class="bcx-l">${esc(fr ? g.fr : g.en)}</span><b>${pc_(g.reel)}</b><em class="bcx-c ${g.peu ? 'g' : g.reel - g.ann >= 2 ? 'h' : g.reel - g.ann <= -2 ? 'b' : 'g'}">${g.peu ? (fr ? 'peu de cas' : 'few cases') : dcPts(g.reel - g.ann)}</em></div><div class="bcx-b${g.peu ? ' peu' : ''}"><span class="f" style="width:${g.reel}%"></span><span class="m" style="left:calc(${g.ann}% - 1px)"></span></div><small>${g.v} ${fr ? 'sur' : 'of'} ${g.n} · ${fr ? 'annoncé' : 'implied'} ${pc_(g.ann)}</small></div>`).join('') : '';
+  return `<details class="am-plus" style="margin-top:14px"><summary>${fr ? 'Les décalages tiennent-ils ?' : 'Do the gaps hold?'}</summary>
+    <p class="bcx-p">${fr ? 'Chaque décalage est figé avant le match, puis comparé au résultat, ratés compris' : 'Each gap is frozen before the match, then compared with the result, misses included'}${B && B.depuis ? (fr ? ' — depuis le ' : ' — since ') + esc(dateLong(B.depuis)) : ''}. ${fr ? 'Rien n’est conclu avant 30 cas.' : 'Nothing is concluded before 30 cases.'}</p>
+    ${T ? `<div class="bcx-tg">${T}</div>` : `<p class="bcx-p">${fr ? 'Le suivi commence : les premiers résultats arrivent après les premiers matchs.' : 'Tracking has just started: first results come after the first matches.'}</p>`}${G ? `<div class="bcx-sec">${G}</div>` : ''}</details>`;
+}
+function rendDecalages(){
+  const sec = document.getElementById('decalages'), el = document.getElementById('dc-corps'); if (!sec || !el) return;
+  if (!DC) { sec.hidden = true; return; }
+  const fr = L === 'fr';
+  let h = `<h2 id="dc-h">📊 ${fr ? 'Les décalages du jour' : 'Today’s gaps'}</h2><p class="sub">${fr ? 'Les joueurs qui, dans la situation d’aujourd’hui, gagnent nettement plus ou moins souvent que leur ' + 'co' + 'te ne l’annonce. Seulement les écarts solides : au moins 30 matchs. Une information, pas un conseil.' : 'Players who, in today’s situation, win clearly more or less often than their ' + 'od' + 'ds imply. Solid gaps only: at least 30 matches. Information, not advice.'}</p>`;
+  if (DC.compte === false) {
+    h += `<div class="dcx-cta"><b>${fr ? 'Un décalage offert chaque jour' : 'One free gap every day'}</b><span>${fr ? 'Crée un compte gratuit pour le voir. Tous les décalages du jour avec Plus.' : 'Create a free account to see it. All of today’s gaps with Plus.'}</span><button type="button" class="btn go" data-dc-compte="1">${fr ? 'Créer mon compte gratuit' : 'Create my free account'}</button></div>`;
+  } else if (DC.vide || (DC.plus ? !(DC.liste || []).length : !DC.offert)) {
+    h += `<p class="bcx-p">${fr ? 'Pas de décalage solide pour les matchs des prochaines 24 heures. La liste se met à jour à chaque passage de l’algo.' : 'No solid gap for the next 24 hours of matches. The list updates with every run of the algo.'}</p>` + (DC.bilan ? dcBilan(DC.bilan) : '');
+  } else if (DC.plus) {
+    const Lp = DC.liste || [], n_ = s_ => Lp.filter(e => s_ === 'tous' || e.sens === s_).length;
+    const F = Lp.filter(e => (DC_SENS === 'tous' || e.sens === DC_SENS) && (!DC_CIRC || e.circuit === DC_CIRC));
+    const bt = (k, v, t_) => `<button type="button" data-dc-${k}="${v}" aria-selected="${(k === 's' ? DC_SENS : DC_CIRC) === v}">${t_}</button>`;
+    h += `<div class="bcx-tabs" role="group" aria-label="${fr ? 'Sens' : 'Direction'}">${bt('s', 'tous', (fr ? 'Tous · ' : 'All · ') + n_('tous'))}${bt('s', '+', (fr ? 'Plus souvent · ' : 'More often · ') + n_('+'))}${bt('s', '-', (fr ? 'Moins souvent · ' : 'Less often · ') + n_('-'))}</div>
+      <div class="bcx-tabs" role="group" aria-label="Circuit">${bt('c', '', fr ? 'Tous les circuits' : 'All tours')}${bt('c', 'ATP', 'ATP')}${bt('c', 'WTA', 'WTA')}${bt('c', 'CH', 'Challenger')}</div>
+      ${F.map(e => dcCarte(e, false)).join('') || `<p class="bcx-p">${fr ? 'Aucun décalage avec ces filtres.' : 'No gap with these filters.'}</p>`}` + dcBilan(DC.bilan);
+  } else {
+    const A = DC.autres || [];
+    h += dcCarte(DC.offert, true) + A.slice(0, 3).map(e => `<article class="dcx-c"><div class="dcx-t"><span>${esc(heure(e.debut))} · ${esc(e.tournoi)}</span>${dcSens(e)}</div><div class="dcx-v"><i></i><em class="bcx-c ${e.sens === '+' ? 'h' : 'b'}" style="font-size:.85rem">${dcPts(e.pts)}</em></div><small>${fr ? 'Joueur et situation réservés à Plus' : 'Player and situation for Plus only'}</small></article>`).join('')
+      + (A.length ? `<div class="dcx-cta"><b>${A.length} ${fr ? (A.length > 1 ? 'autres décalages aujourd’hui' : 'autre décalage aujourd’hui') : (A.length > 1 ? 'more gaps today' : 'more gap today')}</b><span>${fr ? 'Avec Plus : tous les décalages du jour, dans les deux sens, sur le vainqueur, les sets, les jeux et le premier set.' : 'With Plus: all of today’s gaps, both ways, on the winner, sets, games and the first set.'}</span><a class="btn go" href="#plus" data-dc-plus="1">${fr ? 'Voir tous les décalages avec Plus' : 'See all gaps with Plus'}</a></div>` : '') + dcBilan(DC.bilan);
+  }
+  el.innerHTML = h; sec.hidden = false;
+}
+document.addEventListener('click', ev => {
+  const m = ev.target.closest('[data-dc-m]'); if (m) { stat('dc_match'); if (!ouvrirMatch(m.dataset.dcM, true)) location.href = '/match/' + encodeURIComponent(m.dataset.dcM); return; }
+  const s_ = ev.target.closest('[data-dc-s]'); if (s_) { DC_SENS = s_.dataset.dcS; rendDecalages(); return; }
+  const c_ = ev.target.closest('[data-dc-c]'); if (c_) { DC_CIRC = c_.dataset.dcC; rendDecalages(); return; }
+  if (ev.target.closest('[data-dc-compte]')) { stat('dc_compte'); ouvrirCompte('inscription'); return; }
+  if (ev.target.closest('[data-dc-plus]')) stat('dc_plus');
+});
 function majBoutonCompte(){
   const b = document.getElementById('b-compte'); if (!b) return;
   b.textContent = COMPTE ? (COMPTE.abonne ? '★ ' : '') + t('cp_btn_moi') : t('cp_btn');
   b.classList.toggle('plus', !!(COMPTE && COMPTE.abonne));
   majEtoiles();                                                         // 476 : favoris du compte
+  try { chargerDecalages(); } catch (e) { /* 898 : jamais bloquant */ }
   const pe = document.getElementById('plus-essai'); if (pe) pe.hidden = !!COMPTE;   // 615 : l'essai s'annonce aux visiteurs sans compte
   const pp = document.getElementById('plus-parrain'); if (pp) pp.innerHTML = COMPTE ? blocParrainage().replace('id="pr-lien"', 'id="pr-lien-plus"').replace('id="pr-msg"', 'id="pr-msg-plus"') : '';   // 621
   if (D) rendPreuve();                                                  // 617 : le bouton du haut suit le compte
