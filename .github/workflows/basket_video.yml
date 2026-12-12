@@ -59,6 +59,7 @@ jobs:
             /basket/youtube_basket.py
             /scripts/publier_youtube.py
             /scripts/publier_instagram.py
+            /scripts/textes_x_video.py
             /algo/basket.html
             /algo/polices/
             /scripts/r2_io.py
@@ -154,6 +155,9 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ID: ${{ steps.vid.outputs.id }}
+          TITRE: ${{ steps.vid.outputs.titre }}
+          COMP: ${{ steps.vid.outputs.comp }}
         run: |
           if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::error::Telegram non configuré : vidéo non envoyée.'; exit 1; fi
           shopt -s nullglob
@@ -167,4 +171,8 @@ jobs:
               -F caption="${quoi} (${n#basket_}) — vidéo verticale pour X, Shorts, Reels, TikTok" \
               -F video=@"$v" \
               "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendVideo"
+            # 897 : sous la vidéo du match en français, le texte du post X (sans lien, avec une question) et la réponse avec le lien
+            if [ -n "${ID}" ] && [ "$n" = "basket_${ID}_fr" ]; then
+              python scripts/textes_x_video.py basket "${ID}" "${TITRE}" "${COMP}" || echo "::warning::texte X de la vidéo non envoyé"
+            fi
           done
