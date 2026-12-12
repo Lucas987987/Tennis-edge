@@ -419,7 +419,7 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
         matchs.append(b)
     for f in futurs:
         info = infos[f['id']]
-        r = F.rapport_utilisable(rapports, f, maintenant)
+        r = F.rapport_utilisable(rapports, f, maintenant, rapports_affiches)   # 895 : matchs avant 18 h 30 (New York)
         pv = V.prevoir(et_a, f, r) if r is not None else None
         if pv is None or not pv['rapport_utilise']:
             pv = V.prevoir(et_v, f)
