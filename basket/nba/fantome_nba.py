@@ -49,6 +49,7 @@ PAQUET = 801
 CLE_FANTOME = 'prive/nba/fantome.json'          # coffre privé : jamais dans le dépôt, jamais sous site/
 FENETRE_GEL_H = 12                              # un match est figé à sa première vue dans les 12 h avant son début
 HEURE_RAPPORT_MIN = 17 * 60                     # rapport de fin d'après-midi (New York) : 17 h au plus tôt
+AVANCE_RAPPORT = 90                             # 895 : match avant 18 h 30 (New York) : rapport ≥ début − 90 min
 RE_NOM_RAPPORT = re.compile(r'_(\d{2})(?:_(\d{2}))?(AM|PM)\.pdf$', re.I)
 
 
@@ -176,10 +177,35 @@ def rejouer_tout(M, rapports):
             'elo': V.elo_temoin(M)}
 
 
-def rapport_utilisable(rapports, m, maintenant):
+def seuil_rapport(m):
+    """895 : l'heure (minutes, New York) à partir de laquelle un rapport du jour compte pour le % de CE match :
+    HEURE_RAPPORT_MIN (17 h), ou début du match − AVANCE_RAPPORT s'il commence avant 18 h 30 (week-end, jours fériés).
+    None si le début est illisible (→ 17 h, comme avant)."""
+    try:
+        ny = E.new_york(m['date'])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return min(HEURE_RAPPORT_MIN, ny.hour * 60 + ny.minute - AVANCE_RAPPORT)
+
+
+def rapport_utilisable(rapports, m, maintenant, tot=None):
     """Le rapport du jour du match s'il peut servir MAINTENANT pour ce match : rapport de fin d'après-midi (heure ≥
     HEURE_RAPPORT_MIN), déjà paru à l'heure qu'il est, antérieur au début du match, transmis par les deux équipes.
-    Sinon None."""
+    Sinon None.
+    895 (12/12/2026, Lucas : « rapport des blessures 23 h 30, mais le match est à 23 h ») — règle écrite avant le code :
+    un match qui commence avant 18 h 30 à New York n'avait JAMAIS de rapport de 17 h avant son début, donc jamais
+    d'absents dans son %. Pour lui, le rapport qui compte est le dernier paru (`tot` : {jour: dernier rapport du jour,
+    toutes heures}) s'il est paru au plus tôt à seuil_rapport(m) (début − 90 min) et avant le début. Les matchs du
+    soir ne changent pas (17 h). Le % reste figé une seule fois, au premier rapport utilisable."""
+    s_ = seuil_rapport(m)
+    if tot is not None and s_ is not None and s_ < HEURE_RAPPORT_MIN:
+        r = tot.get(m['jour'])
+        if not r or r.get('heure') is None or r['heure'] < s_ or r['heure'] >= s_ + AVANCE_RAPPORT:
+            return None
+        ny = E.new_york(iso(maintenant))
+        if (ny.date().isoformat(), ny.hour * 60 + ny.minute) < (m['jour'], r['heure']):
+            return None
+        return r if V.lignes_du_match(m, r) is not None else None
     r = rapports.get(m['jour'])
     if not r or (r.get('heure') or 0) < HEURE_RAPPORT_MIN:
         return None
@@ -189,7 +215,7 @@ def rapport_utilisable(rapports, m, maintenant):
     return r if V.lignes_du_match(m, r) is not None else None
 
 
-def figer(suivi, a_venir, rejeux, rapports, maintenant):
+def figer(suivi, a_venir, rejeux, rapports, maintenant, tot=None):
     """Fige ce qui doit l'être (une seule fois par champ, voir l'en-tête). Modifie `suivi` ; rend (nouveaux matchs
     figés, absences figées à ce passage)."""
     et_v, et_a, et_e = rejeux['vivant'][1], rejeux['absences'][1], rejeux['elo'][1]
@@ -212,7 +238,7 @@ def figer(suivi, a_venir, rejeux, rapports, maintenant):
                 x['neutre'] = True
             neufs += 1
         if x.get('p_vivant_absences') is None and not x.get('fige_absences_le') and 'pd' not in x:
-            r = rapport_utilisable(rapports, m, maintenant)
+            r = rapport_utilisable(rapports, m, maintenant, tot)   # 895
             if r is not None:
                 pa = V.prevoir(et_a, m, r)
                 if pa['rapport_utilise']:
@@ -235,7 +261,7 @@ def noter_scores(suivi, M):
     return n
 
 
-def mettre_a_jour(doc, M, brut_a_venir, rapports, maintenant, rejeux=None):
+def mettre_a_jour(doc, M, brut_a_venir, rapports, maintenant, rejeux=None, tot=None):
     """Un passage complet (sans lecture ni écriture de fichier) : rend (document du fantôme, bilan du passage)."""
     t0 = time.time()
     doc = dict(doc) if isinstance(doc, dict) else {}
@@ -243,7 +269,7 @@ def mettre_a_jour(doc, M, brut_a_venir, rapports, maintenant, rejeux=None):
     rejeux = rejeux or rejouer_tout(M, rapports)
     a_venir = preparer_a_venir(brut_a_venir, maintenant, {m['id'] for m in M})
     scores = noter_scores(suivi, M)
-    neufs, abs_ = figer(suivi, a_venir, rejeux, rapports, maintenant)
+    neufs, abs_ = figer(suivi, a_venir, rejeux, rapports, maintenant, tot)   # 895 : tot pour les matchs tôt
     et_a = V.etat_vivant(rejeux['absences'][1])
     doc.update({
         'paquet': PAQUET, 'maj': iso(maintenant), 'depuis': V.FANTOME_NBA_DEPUIS, 'matchs_minimum': V.FANTOME_NBA_MIN,
@@ -324,9 +350,10 @@ def main(argv=None, maintenant=None):
     t0 = time.time()
     M, _ = E.charger(brut)
     rapports = charger_rapports(blessures, M, E.new_york(iso(maintenant)).date().isoformat())
+    tot = charger_rapports(blessures, M, E.new_york(iso(maintenant)).date().isoformat(), heure_min=0)   # 895
     r2 = coffre()
     doc, p = mettre_a_jour(lire_json(r2, CLE_FANTOME, locale), M, lire_a_venir(os.path.join(brut, 'a_venir.json')),
-                           rapports, maintenant)
+                           rapports, maintenant, tot=tot)
     doc['temps_s'] = round(time.time() - t0, 1)
     ou = ecrire_json(r2, CLE_FANTOME, locale, doc)
     ev = doc['etat_vivant']
