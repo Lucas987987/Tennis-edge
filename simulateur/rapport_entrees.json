@@ -1,12 +1,18 @@
 {
- "genere_le": "2026-12-12T13:44:11Z",
- "pronostics_du": "2026-12-12T13:36:21Z",
+ "genere_le": "2026-12-12T14:07:36Z",
+ "pronostics_du": "2026-12-12T13:58:28Z",
  "statut": "ok",
- "matchs_pronostiques": 17,
+ "matchs_pronostiques": 18,
  "rejets_par_raison": {
-  "surface_inconnue": 2
+  "surface_inconnue": 3
  },
  "rejets": [
+  {
+   "home": "Arthur Cazaux",
+   "away": "Buvaysar Gadamauri",
+   "tournoi": "ATP Challenger Copenhagen",
+   "raison": "surface_inconnue"
+  },
   {
    "home": "Mateus Alves",
    "away": "Luis Carlos Alvarez Valdes",
@@ -21,6 +27,7 @@
   }
  ],
  "surfaces_inconnues": [
+  "ATP Challenger Copenhagen",
   "ATP Challenger La Paz"
  ],
  "fusions": {
@@ -38,7 +45,7 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 15,
+  "n": 16,
   "exemples": [
    {
     "debut": "2026-12-13T03:00",
@@ -129,6 +136,12 @@
     "tournoi": "ATP Challenger Trnava 2",
     "home": "Miloš Karol",
     "away": "Lui Maxted"
+   },
+   {
+    "debut": "2026-12-13T11:00",
+    "tournoi": "ATP Challenger Monastir 3",
+    "home": "Felix Balshaw",
+    "away": "Roberto Carballés Baena"
    }
   ]
  },
@@ -322,13 +335,13 @@
   },
   {
    "jour": "2026-12-12",
-   "matchs": 17,
+   "matchs": 18,
    "rejets": {
-    "surface_inconnue": 2
+    "surface_inconnue": 3
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 15
+   "sans_programme": 16
   }
  ]
 }
