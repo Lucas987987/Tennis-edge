@@ -897,6 +897,41 @@ export async function nbaAvantMatch(env, maintenant = Date.now()) {
   return 'lance';
 }
 
+// 12/12/2026 (paquet 899, Lucas : « Pourquoi pas pour la collecte ») : COTES DE CLÔTURE DU BASKET, collecte privée.
+// scripts/cotes_basket.py (mode programme) écrit au coffre les heures de début des 48 prochaines heures
+// (prive/basket/cotes/debuts.json) ; 10 à 16 minutes avant chacune, le worker lance basket_cotes.yml (mode avant), UNE
+// fois par heure de début (état : prive/basket/cotes/avant.json, 2 jours). Sans fichier (sonde pas faite), rien.
+export const COTES_DEBUTS = 'prive/basket/cotes/debuts.json', COTES_AVANT = 'prive/basket/cotes/avant.json';
+let COTES_MEMO = null;
+export function viderCotesMemo() { COTES_MEMO = null; }
+export async function basketCotesAvant(env, maintenant = Date.now()) {
+  if (!env.GH_TOKEN || !env.COFFRE) return 'sans_jeton';
+  if (!COTES_MEMO || maintenant - COTES_MEMO.t > 5 * 60e3) {
+    let L = [];
+    try { const o = await env.COFFRE.get(COTES_DEBUTS); L = o ? (JSON.parse(await o.text()).debuts || []) : []; } catch (x) { L = []; }
+    COTES_MEMO = { t: maintenant, debuts: L };
+  }
+  const proche = COTES_MEMO.debuts.find((x) => {
+    const m = (Date.parse(x) - maintenant) / 60e3;
+    return m >= AVANT_MATCH_MIN && m < AVANT_MATCH_MAX;
+  });
+  if (!proche) return 'rien';
+  let e = {};
+  try { const o = await env.COFFRE.get(COTES_AVANT); e = o ? JSON.parse(await o.text()) : {}; } catch (x) { e = {}; }
+  if (e[proche]) return 'deja';
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/basket_cotes.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { mode: 'avant' } }),
+  });
+  if (r.status !== 204) return 'refus_' + r.status;
+  e[proche] = new Date(maintenant).toISOString();
+  for (const k of Object.keys(e)) if (Date.parse(k) < maintenant - 2 * 86400e3) delete e[k];
+  await env.COFFRE.put(COTES_AVANT, JSON.stringify(e));
+  return 'lance';
+}
+
 // 4. SCORES EN DIRECT (06/11/2026, demande de Lucas) : GET /live → les matchs de simple en cours (TennisApi,
 //    /api/tennis/events/live), compactés : score par set, points du jeu, serveur. Une seule requête TennisApi par
 //    période de fraîcheur, quel que soit le nombre de visiteurs : réponse gardée en mémoire et au coffre R2 (le cache
@@ -1329,7 +1364,8 @@ export default {
       const tt = mn_ === 2 ? notifsTT(env).catch(() => null) : mn_ === 4 ? notifsBad(env).catch(() => null) : null;   // 521 : badminton
       return ctx.waitUntil(Promise.all([notifsDirect(env, () => directPourNotifs(env), Date.now(), (id) => statsPourNotifs(env, id)).catch(() => null), tt,
         nbaSoir(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 842 : passages NBA du soir
-        nbaAvantMatch(env, (event && event.scheduledTime) || Date.now()).catch(() => null)]));   // 894 : passage d'avant-match
+        nbaAvantMatch(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 894 : passage d'avant-match
+        basketCotesAvant(env, (event && event.scheduledTime) || Date.now()).catch(() => null)]));   // 899 : clôtures basket
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
       .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), relancesVerif(env).catch(() => null), envoiAnnonces(env).catch(() => null), envoiHebdo(env).catch(() => null), notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null)]));   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
