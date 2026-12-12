@@ -101,6 +101,7 @@ jobs:
             /scripts/voix.py
             /scripts/publier_youtube.py
             /scripts/publier_instagram.py
+            /scripts/textes_x_video.py
             /sons/
 
       - uses: actions/setup-python@v6
@@ -184,6 +185,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TITRE: ${{ steps.mdj.outputs.titre }}
           TOURNOI: ${{ steps.mdj.outputs.tournoi }}
+          UID: ${{ steps.mdj.outputs.uid }}
         run: |
           if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::error::Telegram non configuré : vidéos non envoyées.'; exit 1; fi
           suffixe=""; [ "${{ inputs.format || '9x16' }}" = "4x5" ] && suffixe="_4x5"
@@ -206,6 +208,10 @@ jobs:
                 -F chat_id="${TELEGRAM_CHAT_ID}" -F caption="📊 Toutes les projections (${lang}) — ${TITRE}" \
                 -F photo=@"videos/projections_${lang}.png" \
                 "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendPhoto"
+            fi
+            # 897 : sous la version courte FR, le texte du post X (sans lien, avec une question) et la réponse avec le lien
+            if [ -n "${court}" ] && [ "${lang}" = "fr" ]; then
+              python scripts/textes_x_video.py tennis "${TITRE}" "${TOURNOI}" "${UID}" || echo "::warning::texte X de la vidéo non envoyé"
             fi
           done
 
