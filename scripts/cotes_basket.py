@@ -1,0 +1,431 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+cotes_basket.py — COLLECTE PRIVÉE DES COTES DE CLÔTURE DU BASKET (12/12/2026, paquet 899).
+
+Lucas : « Pourquoi pas pour la collecte » (les décalages du jour au basket plus tard : il faut d'abord savoir ce que les
+cotes annonçaient). Même fournisseur que le tennis (odds-api1 sur RapidAPI, client scripts/oddspapi_v5.py, même clé),
+même book de référence. RIEN n'est publié : tout va au coffre privé R2, sous prive/basket/cotes/. Aucun conseil, aucun
+pari : une collecte, pour des bilans plus tard (rien n'est conclu avant 30 matchs par situation).
+
+RÈGLE
+-----
+Trois modes (python scripts/cotes_basket.py <mode>) :
+  • sonde (à la main, une fois) : 3 à 5 requêtes. Trouve le sport basket (/sports), les compétitions NBA, EuroLeague
+    et EuroCup (/tournaments), les noms des marchés (/markets) et regarde les cotes à venir de chaque compétition
+    (/fixtures/odds/main) pour reconnaître le marché VAINQUEUR DU MATCH (prolongation comprise, 2 issues) :
+      1. par son nom (moneyline, vainqueur prolongation comprise…) ;
+      2. sinon par la forme des cotes : le seul marché à 2 issues dont l'écart entre les deux cotes varie vraiment
+         d'un match à l'autre (handicaps et totaux restent autour de 1,90 / 1,90).
+    Si tout est clair, écrit la config (prive/basket/cotes/config.json) : la collecte démarre seule. Sinon, rien
+    n'est écrit et le résumé dit ce qui manque. Le verdict part sur le Telegram privé (sans aucun secret).
+  • programme (2 fois par jour) : une requête par compétition : les matchs à venir avec leurs cotes du moment (un point
+    de la courbe) et la liste des heures de début des 48 prochaines heures (prive/basket/cotes/debuts.json), que le
+    worker lit pour lancer le mode avant.
+  • avant (lancé par le worker 10 à 16 minutes avant chaque heure de début) : UNE requête pour tous les matchs qui
+    commencent dans les 30 minutes : leur cote juste avant le match (la clôture).
+Coût : environ 6 requêtes par jour pour le programme, 1 par heure de début ; quelques centaines par mois.
+Données : prive/basket/cotes/AAAA-MM.json (mois du début), une entrée par match (clé : identifiant du fournisseur) :
+{comp, commence_time, home, away, history: [{t, home, away}]} — même forme que les clôtures du tennis. Une clôture
+n'est fiable que si son dernier point est pris au plus CLOTURE_MAX_MIN minutes avant le début (fiable()).
+Sans config (sonde pas encore faite ou pas concluante), programme et avant ne font rien et ne dépensent rien.
+"""
+import datetime as dt
+import json
+import math
+import os
+import re
+import sys
+from collections import Counter, defaultdict
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+if ICI not in sys.path:
+    sys.path.insert(0, ICI)
+
+PAQUET = 899
+PREFIXE = 'prive/basket/cotes/'
+CLE_CONFIG = PREFIXE + 'config.json'
+CLE_DEBUTS = PREFIXE + 'debuts.json'
+CLE_SONDE = PREFIXE + 'sonde.json'
+BOOK = 'pinnacle'
+COMPETITIONS = ('nba', 'euroleague', 'eurocup')
+HORIZON_H = 48              # heures de début gardées pour le worker
+AVANT_MIN = 30              # mode avant : matchs qui commencent dans les 30 minutes
+CLOTURE_MAX_MIN = 35        # une clôture fiable : dernier point au plus 35 minutes avant le début
+NOMS_MARCHE = re.compile(r'money\s*line|\bml\b|incl(?:uding|\.)?\s*(?:ot|overtime)\b|vainqueur.*prolong|winner.*\b(?:ot|overtime)\b', re.I)
+NON_MARCHE = re.compile(r'half|quarter|1st|2nd|3rd|4th|handicap|spread|total|over|under|odd|even|race|period|mi-temps|quart', re.I)
+EXCLUS_COMP = re.compile(r'women|femmes|wnba|g[\s-]*league|summer|all[\s-]*star|srl|simulated|esports?|2k|ebasket|nbl\b|cup\s*final\s*four', re.I)
+MOTIFS_COMP = {'nba': re.compile(r'\bnba\b', re.I), 'euroleague': re.compile(r'euro\s*league', re.I),
+               'eurocup': re.compile(r'euro\s*cup', re.I)}
+
+
+# ------------------------------------------------------------------------------------------------- lecture tolérante
+def _dicts(x):
+    """Tous les dictionnaires d'une réponse JSON, à toute profondeur."""
+    if isinstance(x, dict):
+        yield x
+        for v in x.values():
+            yield from _dicts(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from _dicts(v)
+
+
+def _nom(d, *cles):
+    for k in cles:
+        v = d.get(k)
+        if isinstance(v, str) and v.strip():
+            return v.strip()
+    return ''
+
+
+def trouver_sport(sports):
+    """→ identifiant du sport basket (nom contenant « basket », hors e-sport), ou None."""
+    for d in _dicts(sports):
+        i, n = d.get('sportId', d.get('id')), _nom(d, 'sportName', 'name', 'slug')
+        if i is not None and re.search(r'basket', n, re.I) and not re.search(r'e-?sport|3x3|ebasket', n, re.I):
+            return i
+    return None
+
+
+def trouver_tournois(tournois):
+    """→ {comp: [(id, nom, pays/catégorie)]} : les candidats NBA, EuroLeague, EuroCup (féminines, G League, etc. exclues).
+    Le premier de chaque liste est le choix : nom exact d'abord (« NBA », « EuroLeague », « EuroCup »), puis le plus court."""
+    out = {c: [] for c in COMPETITIONS}
+    vus = set()
+    for d in _dicts(tournois):
+        i, n = d.get('tournamentId', d.get('id')), _nom(d, 'tournamentName', 'name')
+        if i is None or not n or (i, n) in vus:
+            continue
+        cat = _nom(d, 'categoryName', 'countryName', 'category', 'country')
+        if EXCLUS_COMP.search(n) or EXCLUS_COMP.search(cat):
+            continue
+        for c, m in MOTIFS_COMP.items():
+            if m.search(n) and not (c == 'nba' and re.search(r'euro', n, re.I)):
+                out[c].append((i, n, cat))
+                vus.add((i, n))
+    exact = {'nba': 'nba', 'euroleague': 'euroleague', 'eurocup': 'eurocup'}
+    for c in out:
+        out[c].sort(key=lambda t: (re.sub(r'[\s-]', '', t[1].lower()) != exact[c], len(t[1])))
+    return out
+
+
+def noms_marches(marches):
+    """→ {marketId: nom} lu dans /markets (forme tolérante)."""
+    out = {}
+    for d in _dicts(marches):
+        i, n = d.get('marketId'), _nom(d, 'marketName', 'marketNameEn', 'name')
+        if i is not None and n and i not in out:
+            out[i] = n
+    return out
+
+
+def _cotes_book(fx, book):
+    o = (fx.get('odds') or {}).get(book) or {}
+    return [v for v in (o.values() if isinstance(o, dict) else o) if isinstance(v, dict)]
+
+
+def marches_candidats(fixtures, book=BOOK):
+    """→ {marketId: {'n', 'home', 'away', 'ecart', 'marge'}} : les marchés à 2 issues du book, par match.
+    home/away : l'outcomeId le plus vu sous l'étiquette « home » / « away » (sinon le plus petit / le plus grand) ;
+    ecart : médiane de |ln(cote home / cote away)| ; marge : médiane de 1/h + 1/a − 1."""
+    par = defaultdict(lambda: {'n': 0, 'h': Counter(), 'a': Counter(), 'e': [], 'm': []})
+    for fx in fixtures or []:
+        groupes = defaultdict(list)
+        for v in _cotes_book(fx, book):
+            if v.get('marketId') is None or v.get('price') in (None, 0) or not v.get('active', True) or not v.get('marketActive', True):
+                continue
+            groupes[v['marketId']].append(v)
+        for mid, L in groupes.items():
+            if len({v.get('outcomeId') for v in L}) != 2:
+                continue
+            lab = {str(v.get('bookmakerOutcomeId') or '').lower(): v for v in L}
+            if 'home' in lab and 'away' in lab:
+                h, a = lab['home'], lab['away']
+            else:
+                h, a = sorted(L, key=lambda v: (v.get('outcomeId') is None, v.get('outcomeId')))[:2]
+            try:
+                ph, pa = float(h['price']), float(a['price'])
+            except (TypeError, ValueError):
+                continue
+            if ph <= 1 or pa <= 1:
+                continue
+            p = par[mid]
+            p['n'] += 1
+            p['h'][h.get('outcomeId')] += 1
+            p['a'][a.get('outcomeId')] += 1
+            p['e'].append(abs(math.log(ph / pa)))
+            p['m'].append(1 / ph + 1 / pa - 1)
+    med = lambda L: sorted(L)[len(L) // 2] if L else 0.0
+    return {mid: {'n': p['n'], 'home': p['h'].most_common(1)[0][0], 'away': p['a'].most_common(1)[0][0],
+                  'ecart': round(med(p['e']), 3), 'marge': round(med(p['m']), 4)} for mid, p in par.items()}
+
+
+def choisir_marche(cands, noms=None, n_min=3):
+    """→ (marketId, outcome home, outcome away, raison) ou None. Par le nom d'abord (et il faut qu'il ait la forme
+    d'un marché vainqueur), sinon par la forme seule : écart médian ≥ 0,30 et au moins 3 fois celui de tout autre."""
+    noms = noms or {}
+    ok = {m: c for m, c in cands.items() if c['n'] >= n_min and 0 <= c['marge'] <= 0.12}
+    par_nom = [m for m in ok if NOMS_MARCHE.search(noms.get(m, '')) and not NON_MARCHE.search(re.sub(NOMS_MARCHE, '', noms.get(m, '')))]
+    par_nom = [m for m in par_nom if ok[m]['ecart'] >= 0.15]
+    if len(par_nom) == 1:
+        m = par_nom[0]
+        return m, ok[m]['home'], ok[m]['away'], f"nom « {noms.get(m)} »"
+    tri = sorted(ok, key=lambda m: -ok[m]['ecart'])
+    if tri and ok[tri[0]]['ecart'] >= 0.30 and (len(tri) == 1 or ok[tri[0]]['ecart'] >= 3 * ok[tri[1]]['ecart']):
+        m = tri[0]
+        return m, ok[m]['home'], ok[m]['away'], f"forme des cotes (écart {ok[m]['ecart']} contre {ok[tri[1]]['ecart'] if len(tri) > 1 else '—'})"
+    return None
+
+
+# ------------------------------------------------------------------------------------------------- données
+def _iso(ts):
+    try:
+        return dt.datetime.fromtimestamp(int(ts), dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    except (TypeError, ValueError, OverflowError):
+        return str(ts) if ts else ''
+
+
+def _quand(iso):
+    try:
+        return dt.datetime.strptime(str(iso)[:19], '%Y-%m-%dT%H:%M:%S').replace(tzinfo=dt.timezone.utc)
+    except ValueError:
+        return None
+
+
+def cotes_match(fx, config):
+    """(cote home, cote away) du marché vainqueur choisi, ou None."""
+    mid, oh, oa = config['marche']['id'], config['marche']['home'], config['marche']['away']
+    h = a = None
+    for v in _cotes_book(fx, config.get('book', BOOK)):
+        if v.get('marketId') != mid or not v.get('active', True) or not v.get('marketActive', True):
+            continue
+        lab = str(v.get('bookmakerOutcomeId') or '').lower()
+        if v.get('outcomeId') == oh or (lab == 'home' and v.get('outcomeId') != oa):
+            h = v.get('price')
+        elif v.get('outcomeId') == oa or lab == 'away':
+            a = v.get('price')
+    try:
+        h, a = float(h), float(a)
+    except (TypeError, ValueError):
+        return None
+    return (h, a) if h > 1 and a > 1 else None
+
+
+def comp_de(fx, config):
+    tid = (fx.get('tournament') or {}).get('tournamentId')
+    for c, i in (config.get('tournois') or {}).items():
+        if str(i) == str(tid):
+            return c
+    return None
+
+
+def enregistrer(mois, fixtures, config, maintenant):
+    """Ajoute un point {t, home, away} à chaque match à venir (un seul point par minute). mois : {AAAA-MM: {fid: entrée}}.
+    Un match déjà commencé n'est plus touché (sa clôture ne bouge plus). Rend le nombre de points ajoutés."""
+    n, t = 0, maintenant.strftime('%Y-%m-%dT%H:%M:%SZ')
+    for fx in fixtures or []:
+        fid, c = fx.get('fixtureId'), comp_de(fx, config)
+        debut = _iso(fx.get('startTime'))
+        q, cotes = _quand(debut), cotes_match(fx, config)
+        if not fid or not c or not q or not cotes or q <= maintenant:
+            continue
+        pr = fx.get('participants') or {}
+        M = mois.setdefault(debut[:7], {})
+        e = M.setdefault(str(fid), {'comp': c, 'history': []})
+        e.update({'comp': c, 'commence_time': debut, 'home': pr.get('participant1Name') or e.get('home', ''),
+                  'away': pr.get('participant2Name') or e.get('away', '')})
+        if e['history'] and e['history'][-1]['t'][:16] == t[:16]:
+            continue
+        e['history'].append({'t': t, 'home': cotes[0], 'away': cotes[1]})
+        n += 1
+    return n
+
+
+def fiable(e):
+    """Vrai si le dernier point de l'entrée a été pris au plus CLOTURE_MAX_MIN minutes avant le début."""
+    q, h = _quand(e.get('commence_time')), e.get('history') or []
+    d = _quand(h[-1]['t']) if h else None
+    return bool(q and d and dt.timedelta(0) <= q - d <= dt.timedelta(minutes=CLOTURE_MAX_MIN))
+
+
+def debuts(fixtures, config, maintenant, prec=None):
+    """→ {maj, debuts: [heures de début distinctes, 48 h], fixtures: {fid: {t, comp}}} — gardés : les matchs encore à venir
+    déjà connus (prec) que cette réponse ne contient plus (cote retirée un moment)."""
+    F = {}
+    for fid, x in ((prec or {}).get('fixtures') or {}).items():
+        q = _quand(x.get('t'))
+        if q and maintenant - dt.timedelta(minutes=5) < q <= maintenant + dt.timedelta(hours=HORIZON_H):
+            F[fid] = x
+    for fx in fixtures or []:
+        fid, c, debut = fx.get('fixtureId'), comp_de(fx, config), _iso(fx.get('startTime'))
+        q = _quand(debut)
+        if fid and c and q and maintenant < q <= maintenant + dt.timedelta(hours=HORIZON_H):
+            F[str(fid)] = {'t': debut, 'comp': c}
+    return {'maj': maintenant.strftime('%Y-%m-%dT%H:%M:%SZ'), 'debuts': sorted({x['t'] for x in F.values()}), 'fixtures': F}
+
+
+def a_capturer(D, maintenant):
+    """Identifiants des matchs qui commencent dans les AVANT_MIN prochaines minutes (ou depuis moins de 2 minutes)."""
+    out = []
+    for fid, x in ((D or {}).get('fixtures') or {}).items():
+        q = _quand(x.get('t'))
+        if q and maintenant - dt.timedelta(minutes=2) <= q <= maintenant + dt.timedelta(minutes=AVANT_MIN):
+            out.append(fid)
+    return sorted(out)
+
+
+# ------------------------------------------------------------------------------------------------- coffre et réseau
+def _lire(cf, cle, defaut=None):
+    try:
+        b = cf.get(cle)
+        return json.loads(b) if b else defaut
+    except (ValueError, TypeError):
+        return defaut
+
+
+def _ecrire(cf, cle, obj):
+    cf.put(cle, json.dumps(obj, ensure_ascii=False, separators=(',', ':')).encode())
+
+
+def _fixtures(data):
+    return data if isinstance(data, list) else (data or {}).get('fixtures', []) if isinstance(data, dict) else []
+
+
+def envoyer_telegram(texte):
+    tok, chat = os.environ.get('TELEGRAM_TOKEN'), os.environ.get('TELEGRAM_CHAT_ID')
+    if not (tok and chat):
+        return False
+    import urllib.parse
+    import urllib.request
+    try:
+        corps = urllib.parse.urlencode({'chat_id': chat, 'text': texte, 'disable_web_page_preview': 'true'}).encode()
+        with urllib.request.urlopen(f'https://api.telegram.org/bot{tok}/sendMessage', data=corps, timeout=20) as r:
+            return r.status == 200
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _resume(lignes):
+    p = os.environ.get('GITHUB_STEP_SUMMARY')
+    if p:
+        with open(p, 'a', encoding='utf-8') as f:
+            f.write('\n'.join(lignes) + '\n')
+
+
+def sonde(cf, api, maintenant, envoyer=envoyer_telegram, journal=print):
+    """Le mode sonde (voir la règle). api(chemin, params) → (data, status). Rend la config écrite, ou None."""
+    L = [f'## Sonde des cotes basket ({maintenant:%d/%m/%Y %H:%M} UTC)', '']
+    sports, st = api('/sports', None)
+    sid = trouver_sport(sports)
+    if sid is None:
+        L.append(f'❌ Sport basket introuvable (statut {st}).')
+        _resume(L)
+        journal('\n'.join(L))
+        envoyer('🏀 Sonde des cotes basket : sport basket introuvable chez le fournisseur.')
+        return None
+    L.append(f'Sport basket : identifiant {sid}')
+    tournois, _ = api('/tournaments', {'sportId': sid})
+    T = trouver_tournois(tournois)
+    marches, _ = api('/markets', {'sportId': sid})
+    noms = noms_marches(marches)
+    choix, fixtures, compte = {}, [], {}
+    for c in COMPETITIONS:
+        cand = T.get(c) or []
+        L.append(f"- {c} : {', '.join(f'{n} [{i}]' for i, n, _ in cand[:4]) or 'introuvable'}")
+        if not cand:
+            continue
+        choix[c] = cand[0][0]
+        data, st = api('/fixtures/odds/main', {'tournamentId': cand[0][0], 'bookmakers': BOOK})
+        F = _fixtures(data)
+        compte[c] = (len(F), sum(1 for f in F if _cotes_book(f, BOOK)))
+        L.append(f'  matchs à venir : {compte[c][0]}, cotés par le book de référence : {compte[c][1]} (statut {st})')
+        fixtures += F
+    cands = marches_candidats(fixtures)
+    L += ['', 'Marchés à 2 issues (n, écart, marge, nom) :']
+    for m, c in sorted(cands.items(), key=lambda kv: -kv[1]['ecart'])[:8]:
+        L.append(f"- {m} : n={c['n']} écart={c['ecart']} marge={c['marge']} « {noms.get(m, '?')} »")
+    m = choisir_marche(cands, noms)
+    config = None
+    if m and choix:
+        config = {'paquet': PAQUET, 'le': maintenant.strftime('%Y-%m-%dT%H:%M:%SZ'), 'sport_id': sid, 'book': BOOK,
+                  'tournois': choix, 'marche': {'id': m[0], 'home': m[1], 'away': m[2], 'raison': m[3], 'nom': noms.get(m[0], '')}}
+        _ecrire(cf, CLE_CONFIG, config)
+        L += ['', f"✅ Marché vainqueur : {m[0]} ({m[3]}). Config écrite : la collecte démarre."]
+    else:
+        L += ['', '⚠️ Marché vainqueur pas reconnu avec certitude : rien écrit, la collecte ne démarre pas.']
+    _ecrire(cf, CLE_SONDE, {'le': maintenant.strftime('%Y-%m-%dT%H:%M:%SZ'), 'sport_id': sid, 'tournois': T, 'compte': compte,
+                            'candidats': {str(k): v for k, v in cands.items()}, 'noms': {str(k): v for k, v in noms.items()},
+                            'config': config})
+    _resume(L)
+    journal('\n'.join(L))
+    comps = ', '.join(f'{c} {compte.get(c, (0, 0))[1]}/{compte.get(c, (0, 0))[0]}' for c in choix) or 'aucune'
+    envoyer('🏀 Sonde des cotes basket\n' + (f'✅ Tout est bon, la collecte démarre (matchs à venir cotés : {comps}).' if config
+             else f'⚠️ Pas concluant (compétitions : {comps}). Envoie le résumé du lancement à Claude.'))
+    return config
+
+
+def programme(cf, api, maintenant, journal=print):
+    config = _lire(cf, CLE_CONFIG)
+    if not config:
+        journal('cotes basket : pas de config (lance la sonde), rien à faire')
+        return 'sans_config'
+    fixtures = []
+    for c, tid in (config.get('tournois') or {}).items():
+        data, st = api('/fixtures/odds/main', {'tournamentId': tid, 'bookmakers': config.get('book', BOOK)})
+        F = _fixtures(data)
+        journal(f'cotes basket : {c} → {len(F)} matchs (statut {st})')
+        fixtures += F
+    return _ranger(cf, config, fixtures, maintenant, journal, avec_debuts=True)
+
+
+def avant(cf, api, maintenant, journal=print):
+    config = _lire(cf, CLE_CONFIG)
+    if not config:
+        journal('cotes basket : pas de config, rien à faire')
+        return 'sans_config'
+    D = _lire(cf, CLE_DEBUTS, {})
+    ids = a_capturer(D, maintenant)
+    if not ids:
+        journal('cotes basket : aucun match dans les 30 minutes')
+        return 'rien'
+    data, st = api('/fixtures/odds/main', {'fixtureIds': ','.join(ids), 'bookmakers': config.get('book', BOOK)})
+    journal(f'cotes basket : {len(ids)} matchs à clôturer (statut {st})')
+    return _ranger(cf, config, _fixtures(data), maintenant, journal, avec_debuts=False)
+
+
+def _ranger(cf, config, fixtures, maintenant, journal, avec_debuts):
+    mois_vus = sorted({_iso(f.get('startTime'))[:7] for f in fixtures if f.get('startTime')} - {''})
+    mois = {m: _lire(cf, f'{PREFIXE}{m}.json', {}) or {} for m in mois_vus}
+    n = enregistrer(mois, fixtures, config, maintenant)
+    for m, M in mois.items():
+        if M:
+            _ecrire(cf, f'{PREFIXE}{m}.json', M)
+    if avec_debuts:
+        _ecrire(cf, CLE_DEBUTS, debuts(fixtures, config, maintenant, _lire(cf, CLE_DEBUTS, {})))
+    journal(f'cotes basket : {n} points ajoutés')
+    return 'ok'
+
+
+def main(argv):
+    mode = (argv[1] if len(argv) > 1 else 'programme').strip() or 'programme'
+    import r2_io
+    cf = r2_io.client(quiet=True)
+    if cf is None:
+        print('::warning::cotes basket : coffre R2 indisponible, rien fait')
+        return 0
+    import oddspapi_v5 as ov
+    os.environ.setdefault('ODDS_RETRIES', '1')
+    if not ov.KEY:
+        print('::warning::cotes basket : clé du fournisseur absente, rien fait')
+        return 0
+    api = lambda chemin, params: ov.api_get(chemin, params)
+    maintenant = dt.datetime.now(dt.timezone.utc)
+    {'sonde': sonde, 'avant': avant}.get(mode, programme)(cf, api, maintenant)
+    q = ov.QUOTA or {}
+    print(f"cotes basket : {ov.REQUETES_RESEAU} requête(s) ; quota restant {q.get('remaining', '?')}")
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))
