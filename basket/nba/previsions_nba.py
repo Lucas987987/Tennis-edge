@@ -88,6 +88,19 @@ for _nom, _code in E.NOMS_EQUIPES.items():
     NOMS_FRANCHISES.setdefault(_code, _nom)
 NOMS_FRANCHISES['LAC'] = 'LA Clippers'
 TOURS = {'reguliere': 'RS', 'play_in': 'PI', 'finales': 'PO'}
+
+def quarts_valides(m):
+    """891 (Lucas : « il faudrait que l'on garde les informations de chaque quart temps ») : le score de chaque
+    quart-temps (champ « quarts » de la collecte, 811), seulement s'il y en a au moins 4 et que leur somme redonne le
+    score final ; sinon None (rien plutôt que faux)."""
+    try:
+        Q = [[int(x[0]), int(x[1])] for x in (m.get('quarts') or [])]
+        if len(Q) >= 4 and sum(x[0] for x in Q) == int(m['pd']) and sum(x[1] for x in Q) == int(m['pe']):
+            return Q
+    except (KeyError, TypeError, ValueError, IndexError):
+        pass
+    return None
+
 STATUTS_ABSENT, STATUTS_INCERTAIN = ('Out', 'Doubtful'), ('Questionable',)
 
 
@@ -368,6 +381,9 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
         b.update({'p_dom': arrondi(100 * P['p'][i]), 'score_dom': arrondi((P['total'][i] + P['mu'][i]) / 2, 0),
                   'score_ext': arrondi((P['total'][i] - P['mu'][i]) / 2, 0), 'avec_absences': avec,
                   'pd': m['pd'], 'pe': m['pe']})
+        Q = quarts_valides(m)
+        if Q:
+            b['quarts'] = Q                          # 891 : [[dom, ext]] par quart-temps (et prolongation)
         J = {}
         for camp in ('dom', 'ext'):
             L = []

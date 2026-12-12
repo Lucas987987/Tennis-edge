@@ -913,6 +913,38 @@ def face_a_face(duels, comp, a, b, avant=None):
             'der': [[x[0], int(x[1] == a), p, q] for x, (p, q) in list(zip(L, pts))[-5:][::-1]]}
 
 
+
+def quarts_matchs(brut, cles):
+    """891 (Lucas, 12/12/2026 : « il faudrait que l'on garde les informations de chaque quart temps ») : le score de
+    chaque quart-temps (et de chaque prolongation) des matchs finis, lu dans la feuille officielle (ByQuarter).
+    cles = {(comp, saison, num)} → {(comp, saison, num): [[dom, ext], …]}. Gardé seulement si la somme des quarts
+    redonne le score final ; sinon le match n'a pas de quarts (rien plutôt que faux). Descriptif."""
+    import gzip
+    import profil_basket as PB
+    out = {}
+    if not brut or not cles:
+        return out
+    for comp, saison in sorted({(c, s_) for c, s_, _ in cles}):
+        f = os.path.join(brut, f'{comp}{saison}.json.gz')
+        try:
+            with gzip.open(f, 'rt', encoding='utf-8') as h:
+                d = json.load(h)
+        except (OSError, ValueError, EOFError):
+            continue
+        F = d.get('feuilles') or {}
+        for r in d.get('resultats') or []:
+            try:
+                num, pd_, pe = int(r.get('gamenumber')), int(r['homescore']), int(r['awayscore'])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if (comp, saison, num) not in cles:
+                continue
+            q = PB._quarts(F.get(str(num)), pd_, pe)
+            if q:
+                out[(comp, saison, num)] = [[x, y] for x, y in zip(*q)]
+    return out
+
+
 def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
     saison = CO.saison_en_cours(auj)
     noms_eq, heure_de = {}, {}
@@ -966,6 +998,8 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
             if x[2] == saison:
                 saison_de.setdefault((x[1], pid), []).append(x)
     matchs, bilan = [], {}
+    QT = quarts_matchs(brut, {(m['comp'], m['saison'], m['num']) for i, m in enumerate(tout)
+                              if i in recents and not m.get('futur')})          # 891
     for i, m in enumerate(tout):
         if i not in recents:
             continue
@@ -986,6 +1020,8 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
                 bloc['p_fantome'] = arrondi(100 * EP.pente(RF[i][0], regle_eq['pente']), 2)
         if fini:
             bloc.update({'pd': m['pd'], 'pe': m['pe']})
+            if QT.get((m['comp'], m['saison'], m['num'])):
+                bloc['quarts'] = QT[(m['comp'], m['saison'], m['num'])]   # 891 : [[dom, ext]] par quart-temps
         joueurs = {}
         for cote, code, adv in (('dom', m['dom'], m['ext']), ('ext', m['ext'], m['dom'])):
             L = []
