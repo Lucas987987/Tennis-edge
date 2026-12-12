@@ -10748,7 +10748,7 @@ function rendFiabStats(){
   el.innerHTML = h;
 }
 function rendJournal(){
-  const J = D.journal_changements, el = document.getElementById('journal');
+  const J = D.journal_changements, el = document.getElementById('journal'); if (!el) return;   // 908 : section absente hors administrateur
   if (!J || !Array.isArray(J.changements)){ el.closest('section').hidden = true; return; }
   // 29/10/2026 : un fantôme par changement (chacun contre la version d'avant, sur les mêmes matchs réels)
   const FS_ = Array.isArray(J.fantomes) && J.fantomes.length ? J.fantomes : ((J.fantome||{}).TOUS ? [Object.assign({cle:'fantome'}, J.fantome.TOUS)] : []);
@@ -10836,6 +10836,7 @@ function rendBilanFiab(PF, circ){
 }
 function rendSuivi(){
   const B = D.validation_fiabilite || {}, g = B.global;
+  if (!document.getElementById('suivi-sous')) return;               // 908 : section absente hors administrateur
   document.getElementById('suivi-sous').textContent = t('suivi_sous', B.depuis || '2026-10-27');
   const el = document.getElementById('suivi-fiabilite');
   const circuits = Object.entries(B.par_circuit || {}).sort((a,b)=>b[1].n-a[1].n);
@@ -10867,7 +10868,7 @@ function rendDesaccords(){
     ${rr_ ? `<p class="cv-p"><b>${esc(t('ds_ref'))}</b>${T_ ? ' — '+esc(t('ds_ref_txt', T_.part_pct, T_.accord_pct)) : ''}</p>${tab(rr_)}` : ''}`;
 }
 function rendQualite(){
-  const q = D.qualite_donnees, el = document.getElementById('qualite-donnees');
+  const q = D.qualite_donnees, el = document.getElementById('qualite-donnees'); if (!el) return;   // 908
   if (!q){ el.innerHTML = `<div class="empty">${esc(t('bilan_vide'))}</div>`; return; }
   const b = q.balles_effectives || {}, anomalies = Object.values(q.anomalies||{}).reduce((a,n)=>a+Number(n||0),0);
   // 29/10/2026 : en tête, les joueurs ACTIFS (feuille ATP, WTA ou Challenger ces 30 derniers jours) ; le total des profils
