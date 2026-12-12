@@ -39,6 +39,23 @@ h1 em{font-style:normal;color:var(--p1)}
 .tuto-cadre .lecture{position:absolute;left:50%;top:84%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--p1);color:#0b0b1e;font-size:1.5rem;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .tuto-cadre iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .etape{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 18px 16px 64px;margin:0 0 14px}
+/* 901 (12/12/2026, Lucas) : « pourquoi l'algo ne ressemble pas aux autres », après l'étape 3 */
+.diff{margin:30px 0 24px}
+.diff h3{margin:0 0 6px}
+.diff-g{display:grid;grid-template-columns:1fr;gap:12px;margin:14px 0 10px}
+@media(min-width:620px){.diff-g{grid-template-columns:1fr 1fr}}
+.diff-c{border:1px solid var(--line);border-radius:18px;padding:14px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:6px}
+.diff-c.algo{border:2px solid var(--p1);background:var(--panel)}
+.diff-c h4{margin:0 0 4px;font-family:var(--cond);font-weight:700;font-size:1rem;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);text-align:center}
+.diff-c.algo h4{color:var(--p1)}
+.diff-b{border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center;font-weight:600;line-height:1.25}
+.diff-b small{display:block;font-weight:400;color:var(--dim);font-size:.85rem}
+.diff-f{text-align:center;color:var(--dim);line-height:1;font-size:1.1rem}
+.diff-c.algo .diff-f{color:var(--p1)}
+.diff-b.fin{background:rgba(255,255,255,.1);border-color:transparent}
+.diff-c.algo .diff-b.fin{background:var(--ball);color:var(--bg)}
+.diff-n{font-size:.92rem;text-align:center;color:var(--dim);margin:4px 0 0}
+.diff-c.algo .diff-n{color:var(--ink)}
 .etape .n{position:absolute;left:16px;top:16px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:var(--disp);font-size:.95rem;background:var(--bg);border:2px solid var(--p1);color:var(--p1)}
 .etape:nth-of-type(2n) .n{border-color:var(--p2);color:var(--p2)}
 h2{font-family:var(--cond);font-weight:700;font-size:1.35rem;margin:0 0 6px;letter-spacing:.01em}
@@ -117,6 +134,11 @@ const T = {
   yt2_id: 'RuPFxvr6A6Y', yt2: 'Vidéo : un match simulé 20 000 fois',   // 744
   yt5_id: '7ByJ6hgD6PU', yt5: 'Vidéo : deux matchs à 65 %, même confiance ?', yt6_id: 'DFgUPgkkZHs', yt6: 'Vidéo : pourquoi aucun % ne peut être changé après coup',   // 821
   // 833 (Lucas : « mieux expliquer l'Elo et le Brier ») : les mots de l'algo, avec des exemples
+  diff: { t: 'Pourquoi l’algo ne ressemble pas aux autres',   // 901
+   p: 'Beaucoup de modèles partent des prix déjà affichés pour le match, les corrigent un peu, et retombent presque sur le même %. Ils sont bien calibrés… mais ils ne disent rien de nouveau.',
+   g: ['La plupart des modèles', [['Les prix déjà affichés'], ['Une petite correction'], ['Presque le même %']], 'Bien calibrés, mais ils répètent ce qui est déjà affiché.'],
+   d: ['Game Set Algo', [['Le jeu des joueurs', 'service, retour, surface'], ['20 000 matchs simulés', 'point par point'], ['Son propre %']], 'Il ne regarde jamais ces prix. Calibré, ratés compris.'],
+   fin: 'C’est pour ça que son % peut s’écarter de ce que tout le monde dit — et que chaque % est publié avant le match, puis comparé au résultat, sans rien effacer.' },
   mots_t: 'Les mots de l’algo, en clair',
   mots: [
    ['elo', 'L’Elo, la note de chaque joueur', 'Chaque joueur a une note de niveau, sur chaque surface. Elle monte quand il gagne et baisse quand il perd, d’autant plus que l’adversaire était fort (ou faible). L’écart entre les deux notes donne les chances de chacun :',
@@ -175,6 +197,11 @@ const T = {
   yt1_id: 'iqAYRYipDvQ', yt1: '1-min video: what does 70% mean?',   // 743
   yt2_id: 'zoBlnTOAnmY', yt2: 'Video: one match simulated 20,000 times',   // 744
   yt5_id: 'hgun2y60WYU', yt5: 'Video: two matches at 65%, same confidence?', yt6_id: 'wIYbujbJ9AA', yt6: 'Video: why no % can be changed afterwards',   // 821
+  diff: { t: 'Why the algorithm doesn’t look like the others',   // 901
+   p: 'Many models start from the prices already shown for the match, tweak them a little, and land on almost the same %. They are well calibrated… but they say nothing new.',
+   g: ['Most models', [['The prices already shown'], ['A small tweak'], ['Almost the same %']], 'Well calibrated, but they repeat what is already shown.'],
+   d: ['Game Set Algo', [['How the players play', 'serve, return, surface'], ['20,000 simulated matches', 'point by point'], ['Its own %']], 'It never looks at those prices. Calibrated, misses included.'],
+   fin: 'That is why its % can differ from what everyone says — and why every % is published before the match, then compared with the result, with nothing deleted.' },
   mots_t: 'The algorithm’s words, in plain English',
   mots: [
    ['elo', 'Elo, every player’s rating', 'Every player has a rating, on each surface. It goes up when he wins and down when he loses, all the more so when the opponent was strong (or weak). The gap between two ratings gives each player’s chances:',
@@ -225,6 +252,12 @@ const T = {
   liens: ['Legal notice', 'Privacy', 'Terms of use', 'Our project']
  }
 }[L];
+// 901 : les deux colonnes (la plupart des modèles / Game Set Algo) ; la seconde est mise en avant. Un <div>, pas une
+// <section> : l'alternance des couleurs des étapes (.etape:nth-of-type) ne bouge pas.
+function diffAlgo(D){
+  const col = ([h, L_, n], algo) => `<div class="diff-c${algo ? ' algo' : ''}"><h4>${h}</h4>${L_.map(([b, s], i) => `<div class="diff-b${i === L_.length - 1 ? ' fin' : ''}">${b}${s ? `<small>${s}</small>` : ''}</div>`).join('<div class="diff-f" aria-hidden="true">↓</div>')}<p class="diff-n">${n}</p></div>`;
+  return `<div class="diff" id="different"><h3>${D.t}</h3><p class="dim">${D.p}</p><div class="diff-g">${col(D.g, false)}${col(D.d, true)}</div><p>${D.fin}</p></div>`;
+}
 const acc = './' + (L === 'en' ? '?lang=en' : '');
 document.title = T.titre;
 document.getElementById('page').innerHTML = `
@@ -232,7 +265,7 @@ document.getElementById('page').innerHTML = `
  <h1>${T.h1}</h1><p class="chapo">${T.chapo}</p>
  ${T.vd_id ? `<section class="tuto" id="tuto"><h2>${T.vd_t}</h2><p>${T.vd_p}</p><button type="button" class="tuto-cadre" id="tuto-cadre" aria-label="${T.vd_lire}"><img src="${T.vd_img}" alt="" width="360" height="640" loading="lazy"><span class="lecture" aria-hidden="true">▶</span></button></section>` : ''}
  ${T.yt2_id ? `<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/${T.yt2_id}" target="_blank" rel="noopener"><svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span>${T.yt2}</span></a></p>` : ''}
- ${T.etapes.map((e, i) => `<section class="etape"><span class="n">${i + 1}</span><h2>${e[0]}</h2><p>${e[1]}</p></section>`).join('')}
+ ${T.etapes.map((e, i) => `<section class="etape"><span class="n">${i + 1}</span><h2>${e[0]}</h2><p>${e[1]}</p></section>` + (i === 2 ? diffAlgo(T.diff) : '')).join('')}
  <h3 id="mots">${T.mots_t}</h3><div class="mots">${T.mots.map(([id, t, p, tab, n]) => `<section class="mot" id="mot-${id}"><h4>${t}</h4><p>${p}</p>${tab ? `<table class="mot-t">${tab.map(([a, b]) => `<tr><td>${a}</td><td><b>${b}</b></td></tr>`).join('')}</table>` : ''}${n ? `<p class="mot-n">${n}</p>` : ''}${id === 'elo' && T.yt11_id ? `<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/${T.yt11_id}" target="_blank" rel="noopener"><svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span>${T.yt11}</span></a></p>` : ''}</section>`).join('')}</div>
  <h3 id="fiables">${T.bilan_t}</h3>${T.yt1_id ? `<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/${T.yt1_id}" target="_blank" rel="noopener"><svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span>${T.yt1}</span></a></p>` : ''}${T.yt5_id ? `<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/${T.yt5_id}" target="_blank" rel="noopener"><svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span>${T.yt5}</span></a></p>` : ''}${T.yt6_id ? `<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/${T.yt6_id}" target="_blank" rel="noopener"><svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span>${T.yt6}</span></a></p>` : ''}<div id="bilan"><p class="dim">${T.vide}</p></div>
  <h3>${T.non_t}</h3>${T.yt17_id ? `<p class="yt-p"><a class="yt-ep" href="https://youtube.com/shorts/${T.yt17_id}" target="_blank" rel="noopener"><svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span>${T.yt17}</span></a></p>` : ''}<ul class="non">${T.non.map(x => `<li>${x}</li>`).join('')}</ul>
