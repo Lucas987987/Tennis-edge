@@ -137,6 +137,7 @@ jobs:
             scripts/joueurs_tous.py
             simulateur/infos_avant_match.py
             scripts/bilan_cotes.py
+            scripts/decalages.py
             scripts/bilan_derives.py
             scripts/profil_matchs.py
             parts/hist_derives_*
@@ -304,6 +305,8 @@ jobs:
           python scripts/pronostics_prives.py pull . --seulement algo/donnees.json || echo "::warning::pronostics complets non rapatriés, copie publique seulement"
           # 414 : résultats jugés à jour (git n'en a qu'une photo toutes les 2 h)
           python scripts/pronostics_prives.py pull . --seulement Tennis_Edge_Lab/live/pronostics_resultats.json || echo "::warning::résultats non rapatriés, photo git seulement"
+          # 898 : le journal des décalages du jour (figés avant chaque match), pour le compléter sans rien réécrire
+          python scripts/publier_r2.py telecharger --prefixe prive/site/decalages/ --vers decalages_prec || echo "::warning::journal des décalages non rapatrié (premier passage ?)"
       # 863 (11/12/2026) : l'archive Sackmann depuis 2016, pour l'historique complet des pages joueurs (scripts/joueurs_tous.py).
       # Gardée en cache une semaine ; si elle manque, les pages se construisent avec nos feuilles seulement.
       - name: Semaine de l'archive Sackmann
@@ -467,7 +470,7 @@ jobs:
       # même quand l'envoi à R2 échoue (Pages garde alors _site)
       - name: Bilan face aux cotes, jamais sur GitHub Pages
         if: always()
-        run: rm -rf _site/bilan_cotes _site/hebdo.json   # 888 : + la lettre du lundi (le % des matchs à suivre)
+        run: rm -rf _site/bilan_cotes _site/hebdo.json _site/decalages   # 888 : + la lettre du lundi (le % des matchs à suivre) ; 898 : + les décalages du jour
       # 25/11/2026 (paquet 444) : signaler à Bing les pages nouvelles ou modifiées (IndexNow) ; jamais bloquant
       - name: IndexNow (Bing)
         if: steps.r2.outcome == 'success'
