@@ -1,10 +1,11 @@
 {
- "genere_le": "2026-12-12T18:00:26Z",
- "pronostics_du": "2026-12-12T17:47:44Z",
+ "genere_le": "2026-12-12T18:30:16Z",
+ "pronostics_du": "2026-12-12T18:17:22Z",
  "statut": "alerte",
  "matchs_pronostiques": 26,
  "rejets_par_raison": {
-  "doublon_meme_match": 1
+  "doublon_meme_match": 1,
+  "surface_inconnue": 11
  },
  "rejets": [
   {
@@ -17,9 +18,78 @@
     "Veerawit Kamput"
    ],
    "meme_classement": false
+  },
+  {
+   "home": "Lucas Andrade Da Silva",
+   "away": "Luciano Emanuel Ambrogi",
+   "tournoi": "ATP Challenger La Paz",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Federico Iannaccone",
+   "away": "Lorenzo Rottoli",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Martin Borisiouk",
+   "away": "Hunter Heck",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Robin Catry",
+   "away": "Petr Minakhin",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "William Mirarchi",
+   "away": "Alec Deckers",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Jelle Sels",
+   "away": "Kai Wehnelt",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Theo Papamalamis",
+   "away": "Arthur Bouquier",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Leonardo Rossi",
+   "away": "Matteo Sciahbasi",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Loann Massard",
+   "away": "Imanol Lopez Morillo",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Andrea Colombo",
+   "away": "Benjamin Pietri",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Oliver Bonding",
+   "away": "Aidan McHugh",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
   }
  ],
- "surfaces_inconnues": [],
+ "surfaces_inconnues": [
+  "ATP Challenger Guanzate",
+  "ATP Challenger La Paz"
+ ],
  "fusions": {
   "n": 82,
   "deux_classements": [],
@@ -351,7 +421,8 @@
    "jour": "2026-12-12",
    "matchs": 26,
    "rejets": {
-    "doublon_meme_match": 1
+    "doublon_meme_match": 1,
+    "surface_inconnue": 11
    },
    "sans_historique": 0,
    "deux_classements": 0,
