@@ -41,6 +41,8 @@ MIN_BILAN = 10
 SURPRISE_MIN = 0.65                       # 698 : la plus grosse surprise d'hier, si le favori était annoncé à 65 % ou plus
 MIN_CHALLENGER = 30                       # 698 : semaine Challenger publiée à partir de 30 matchs jugés
 CLE_ETAT = 'prive/tennis/post_x.json'
+QUESTIONS_X = {'prono': 'Et toi, qui l’emporte ?', 'bilan': 'Une surprise que tu avais vue venir ?',   # 897
+               'challenger': 'Tu suis le circuit Challenger ?', 'nerfs': 'Ça t’étonne ?', 'circuit': 'Ça t’étonne ?'}
 CIRCUITS_PAGES = ('ATP', 'WTA', 'CH')
 URL = re.compile(r'https?://\S+')
 
@@ -48,6 +50,51 @@ URL = re.compile(r'https?://\S+')
 def longueur_x(texte):
     """Longueur comptée par X : chaque lien vaut 23 caractères."""
     return len(URL.sub('x' * 23, texte))
+
+
+# 897 (12/12/2026, Lucas : « fais A ») — règle écrite avant : sur X, un post qui contient un lien est bien moins diffusé.
+# Chaque brouillon X devient donc DEUX messages : le POST, sans aucun lien, terminé par une question (pour lancer les
+# réponses) s'il reste la place (≤ 280), puis la RÉPONSE à mettre sous le post, avec le lien et sa phrase d'annonce.
+# Une ligne qui contient un lien part dans la réponse ; si la ligne d'avant finit par « : », sa dernière phrase (ou la
+# ligne entière) part avec. Les autres canaux (Telegram public) ne changent pas.
+def scinder_x(texte, question=None, limite=280):
+    """→ (post sans lien, réponse avec le(s) lien(s) ou '')."""
+    out, rep = [], []
+    for ligne in str(texte).split('\n'):
+        if not URL.search(ligne):
+            out.append(ligne)
+            continue
+        avant = ligne[:URL.search(ligne).start()]
+        if URL.sub('', ligne).strip():
+            i = max(avant.rfind('. '), avant.rfind('! '), avant.rfind('? '))
+            if i >= 0:                                  # « 24 derniers mois. Toutes les curiosités : lien » : la 1re phrase reste
+                out.append(avant[:i + 1])
+                rep.append(ligne[i + 2:].strip())
+            else:
+                rep.append(ligne.strip())
+            continue
+        annonce = ''
+        if out and out[-1].rstrip().endswith(':'):
+            prec = out.pop().rstrip()
+            i = max(prec.rfind('. '), prec.rfind('! '), prec.rfind('? '))
+            if i >= 0:
+                out.append(prec[:i + 1])
+                annonce = prec[i + 2:]
+            else:
+                annonce = prec
+        rep.append((annonce + ' ' if annonce else '') + ligne.strip())
+    while out and not out[-1].strip():
+        out.pop()
+    post = '\n'.join(out)
+    if question and not post.rstrip().endswith('?') and longueur_x(post + '\n\n' + question) <= limite:
+        post += '\n\n' + question
+    return post, '\n'.join(rep)
+
+
+def brouillon_x(texte, question=None):
+    """Le texte envoyé sur le Telegram privé : le post, puis la réponse à mettre dessous (897)."""
+    post, rep = scinder_x(texte, question)
+    return post + (f'\n\n↪️ En réponse sous ton post (le lien) :\n{rep}' if rep else '')
 
 
 def pc(x):
@@ -344,7 +391,7 @@ def passage(racine, cf, maintenant=None, envoyer=envoyer_telegram, journal=print
         journal("post X tennis : rien de nouveau (match offert du jour ou bilan d'hier pas encore prêt)")
         return 'rien'
     texte = ('📝 Brouillon' + ('s' if len(neufs) > 1 else '') + ' pour X (tennis) — à copier-coller\n\n'
-             + '\n\n— — —\n\n'.join(p for _, p in neufs))
+             + '\n\n— — —\n\n'.join(brouillon_x(p, QUESTIONS_X.get(k)) for k, p in neufs))   # 897 : lien en réponse
     if not envoyer(texte):
         journal('::warning::post X tennis : envoi Telegram impossible')
         return 'echec'
