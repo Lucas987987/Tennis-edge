@@ -490,8 +490,10 @@ function blocNBA(m, d) {
     if (a) L.push(`<b>${esc(nq(m[c].nom))}</b> · ${tx('absents annoncés', 'ruled out')} : ${a}`);
     if (q) L.push(`<b>${esc(nq(m[c].nom))}</b> · ${tx('incertains', 'questionable')} : ${q}`);
   }
-  if (m.statut !== 'termine' && !m.avec_absences) L.push(tx("Le rapport officiel des blessures n'est pas encore paru (vers 23 h 30, heure de Paris) : le % sera recalculé avec les absents.",
-    "The official injury report isn't out yet (around 5:30 pm New York time): the % will be recalculated with the absences."));
+  // 895 : l'heure dépend du match (soir : rapport de 17 h à New York, 23 h en France ; match plus tôt : dernier rapport
+  // paru dans les 90 minutes avant le début) — plus d'heure fixe ici.
+  if (m.statut !== 'termine' && !m.avec_absences) L.push(tx("Le rapport officiel des blessures n'est pas encore paru : le % sera recalculé avec les absents dès sa sortie, avant le match.",
+    "The official injury report isn't out yet: the % will be recalculated with the absences as soon as it is, before the match."));
   return `<div class="carte bas"><b>${tx('💡 Bon à savoir', '💡 Good to know')}</b>${L.map(x => `<p>${x}</p>`).join('')}</div>`;
 }
 // ------------------------------------------------------------------ 836 : les stats de chaque club (Lucas : « on fait tout »)
