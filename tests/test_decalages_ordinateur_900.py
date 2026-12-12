@@ -16,3 +16,8 @@ def test_acces_grand_ecran():
     assert "const a_ = ev.target.closest('[data-dc-aller]');" in I
     for k in ('dc_haut', 'dc_menu', 'dc_hero'):
         assert f"'{k}'" in V
+
+
+def test_bouton_cache_sans_decalage_906():
+    """906 (Lucas : « pas de titre à côté de la cible ») : sans décalage, le bouton du haut est vraiment caché."""
+    assert '#dc-cta[hidden]{display:none}' in I
