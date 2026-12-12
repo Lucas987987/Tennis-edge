@@ -136,7 +136,7 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   dfT:'Défie un ami',dfTxt:"Envoie le défi : ton ami choisit les mêmes matchs, et ce soir on voit qui de vous deux, ou de l'algo, a vu le plus juste.",
   dfGo:'Envoyer le défi',dfNote:"S'il crée son compte avec ton lien : une semaine d'accès Plus offerte à chacun.",
   dfMsg:function(p){return p+" te défie sur les 5 matchs de tennis du jour. Fais mieux que lui, et que l'algo 🎾";},
-  dfCopie:'Lien copié.',jrT:function(d){return 'Ta journée'+(d?' · '+d:'');},jrPart:'Partager ma journée',
+  dfCopie:'Lien copié.',jrT:function(d){return 'Ta journée'+(d?' · '+d:'');},jrPart:'Partager ma journée',imgPart:'📸 Image de ma journée',imgG:"J'ai battu l'algo 🏆",imgE:"Égalité avec l'algo",imgP:"L'algo m'a battu… revanche demain",imgQ:'Et toi, tu fais mieux ?',imgMoi:'Moi',imgAlgo:"L'algo",imgDefi:"Défie l'algo",
   jrMsg:function(g,b,n,a,d){return g+'\nArena Game Set Algo · '+d+'\nMoi '+b+'/'+n+' · l\'algo '+a+'/'+n+' 🎾\n'+(b>a?"J'ai battu l'algo. Et toi ?":b===a?"À égalité avec l'algo. Et toi ?":"L'algo m'a battu. Et toi ?");},
   rcK:'Défi reçu',rcT:function(p){return p+' te défie';},rcTxt:"Choisis les vainqueurs des 5 matchs du jour : fais mieux que lui, et que l'algo.",
   rcGo:'Relever le défi · compte gratuit',rcNote:"3 jours d'accès Plus offerts à la confirmation, plus une semaine grâce au lien de ton ami.",
@@ -197,7 +197,7 @@ var T={fr:{retour:'← Pronostics',titre:"Arena · Défie l'algo",kicker:'Algo c
   dfT:'Challenge a friend',dfTxt:'Send the challenge: your friend picks the same matches, and tonight we see which of you, or the algo, called it best.',
   dfGo:'Send the challenge',dfNote:'If they create their account with your link: one week of Plus access each.',
   dfMsg:function(p){return p+" challenges you on today's 5 tennis matches. Beat them, and the algo 🎾";},
-  dfCopie:'Link copied.',jrT:function(d){return 'Your day'+(d?' · '+d:'');},jrPart:'Share my day',
+  dfCopie:'Link copied.',jrT:function(d){return 'Your day'+(d?' · '+d:'');},jrPart:'Share my day',imgPart:'📸 Image of my day',imgG:'I beat the algo 🏆',imgE:'Tied with the algo',imgP:'The algo beat me… rematch tomorrow',imgQ:'Can you do better?',imgMoi:'Me',imgAlgo:'The algo',imgDefi:'Beat the algo',
   jrMsg:function(g,b,n,a,d){return g+'\nGame Set Algo Arena · '+d+'\nMe '+b+'/'+n+' · the algo '+a+'/'+n+' 🎾\n'+(b>a?'I beat the algo. Can you?':b===a?'Level with the algo. Can you do better?':'The algo beat me. Can you do better?');},
   rcK:'Challenge received',rcT:function(p){return p+' challenges you';},rcTxt:"Pick the winners of today's 5 matches: beat them, and the algo.",
   rcGo:'Take the challenge · free account',rcNote:"3 days of Plus access when you confirm, plus a week thanks to your friend's link.",
@@ -341,8 +341,35 @@ function rendJournee(){var L=T[lang],M=E.moi,z=$('journee'),A=M&&M.aujourdhui;
     +'<div><small>'+esc(L.algo)+'</small><b>'+A.algo+'/'+A.n+'</b></div>';
   var tx=L.jrMsg(g,A.bons,A.n,A.algo,d),url=lienDefi()||'https://gamesetalgo.com/arena';
   z.innerHTML='<h2>'+esc(L.jrT(jourTxt(E.jour)))+'</h2><div class="vs3">'+cas+'</div><div class="apercu">'+esc(tx)+'\n'+esc(url.replace('https://',''))+'</div>'
-    +'<button type="button" class="btn dark" id="b-jr">'+esc(L.jrPart)+'</button><p class="note" id="jr-msg" role="status" style="margin:6px 0 0"></p>';
-  $('b-jr').addEventListener('click',function(){stat('arena_journee');partager(tx,url,$('jr-msg'));});}
+    +'<button type="button" class="btn dark" id="b-jr">'+esc(L.jrPart)+'</button> <button type="button" class="btn" id="b-jr-img">'+esc(L.imgPart)+'</button><p class="note" id="jr-msg" role="status" style="margin:6px 0 0"></p>';
+  $('b-jr').addEventListener('click',function(){stat('arena_journee');partager(tx,url,$('jr-msg'));});
+  $('b-jr-img').addEventListener('click',function(){stat('arena_image');imageJournee(A,d,tx,url);});}
+// 12/12/2026 (paquet 904, Lucas : « 5 » — une image à partager) : l'image carrée (1080 px) de la journée : mon score et
+// celui de l'algo, le verdict, la grille (jamais les choix), « Et toi, tu fais mieux ? » et l'adresse de l'Arena. Dessinée
+// dans la page (canvas), partagée par le téléphone (X, Instagram, WhatsApp…) ou téléchargée ailleurs.
+function verdictJournee(A){return A.bons>A.algo?'imgG':A.bons===A.algo?'imgE':'imgP';}
+function imageJournee(A,dTxt,tx,url){var L=T[lang],W=1080,c=document.createElement('canvas');c.width=W;c.height=W;var g=c.getContext('2d');
+  var polices=[['Bungee','/polices/bungee-400.woff2','400'],['Barlow','/polices/barlow-600.woff2','600']].map(function(f){try{var x=new FontFace(f[0],'url('+f[1]+')',{weight:f[2]});document.fonts.add(x);return x.load().catch(function(){});}catch(e){return Promise.resolve();}});
+  Promise.all(polices).then(function(){
+    var gr=g.createLinearGradient(0,0,0,W);gr.addColorStop(0,'#22145C');gr.addColorStop(1,'#0E0A24');g.fillStyle=gr;g.fillRect(0,0,W,W);
+    var t=function(s,x,y,f,col,al){g.font=f;g.fillStyle=col;g.textAlign=al||'left';g.fillText(s,x,y);};
+    g.fillStyle='#D4FF3A';g.beginPath();g.arc(92,104,22,0,Math.PI*2);g.fill();
+    t('GAME SET ',130,118,'400 40px Bungee,system-ui','#F4F1FF');var w0=g.measureText('GAME SET ').width;t('ALGO',130+w0,118,'400 40px Bungee,system-ui','#2EE6FF');
+    t(L.imgDefi+(dTxt?' · '+dTxt:''),W-70,116,'600 32px Barlow,system-ui','#ABA3D6','right');
+    var v=L[verdictJournee(A)],gagne=A.bons>A.algo;
+    var col=function(x,lab,val,c1){g.fillStyle='rgba(255,255,255,.06)';g.beginPath();if(g.roundRect)g.roundRect(x,230,400,300,36);else g.rect(x,230,400,300);g.fill();
+      t(lab,x+200,300,'600 40px Barlow,system-ui','#ABA3D6','center');t(val,x+200,450,'400 120px Bungee,system-ui',c1,'center');};
+    col(100,L.imgMoi,A.bons+'/'+A.n,gagne?'#D4FF3A':'#F4F1FF');col(580,L.imgAlgo,A.algo+'/'+A.n,'#2EE6FF');
+    var tv=58;g.font='400 '+tv+'px Bungee,system-ui';while(tv>28&&g.measureText(v).width>960){tv-=2;g.font='400 '+tv+'px Bungee,system-ui';}
+    t(v,W/2,640,'400 '+tv+'px Bungee,system-ui',gagne?'#D4FF3A':'#F4F1FF','center');
+    var G=A.grille||[],n=G.length,lc=Math.min(96,Math.floor(820/Math.max(n,1))-14),x0=(W-(n*(lc+14)-14))/2;
+    G.forEach(function(k,i){g.fillStyle=k==='b'?'#45F0A0':k==='m'?'#FF4FAE':'rgba(255,255,255,.18)';g.beginPath();if(g.roundRect)g.roundRect(x0+i*(lc+14),700,lc,lc,18);else g.rect(x0+i*(lc+14),700,lc,lc);g.fill();});
+    t(L.imgQ,W/2,920,'600 46px Barlow,system-ui','#F4F1FF','center');
+    t('gamesetalgo.com/arena',W/2,990,'400 34px Bungee,system-ui','#2EE6FF','center');
+    c.toBlob(function(b){if(!b)return;var nom='journee-game-set-algo.png',f=new File([b],nom,{type:'image/png'});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:tx+'\n'+url}).catch(function(){});return;}
+      var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nom;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},2000);},'image/png');
+  });}
 function rendRecu(){var L=T[lang],z=$('defi-recu');if(!RECU){z.hidden=true;return;}z.hidden=false;
   var M=E&&E.moi,img='<img src="/mascotte/hero.svg" alt="" width="76" height="76">';
   if(RECU.ok){z.innerHTML='<div class="recu">'+img+'<div><p class="kicker" style="color:var(--dim)">'+esc(L.rcK)+'</p><p style="margin:2px 0 0"><b>'+esc(L.rcOk(RECU.pseudo))+'</b></p></div></div>';return;}
