@@ -4743,6 +4743,12 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
         if CIRCUIT_BC:                                       # 881 : tout le circuit (vainqueurs, sets et jeux)
             with open(os.path.join(dossier, '..', 'bilan_cotes', 'circuit.json'), 'w', encoding='utf-8') as f:
                 json.dump(CIRCUIT_BC, f, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+        try:                                                 # 898 : les décalages du jour (coffre privé : prive/site/decalages/)
+            import decalages as DCM
+            DCM.construire(BC, (donnees or {}).get('matchs') or [], RACINE_BC[0], os.path.join(dossier, '..', 'decalages'),
+                           R=TOUS[0], journal_prec=os.path.join(RACINE_BC[0], 'decalages_prec', 'journal.json'))
+        except Exception as x:  # noqa: BLE001 — jamais bloquant
+            print(f'::warning::décalages du jour non construits : {type(x).__name__} {x}')
     construire.dernier = {'redirections': len(R), 'a_venir': len(S.a_venir), 'matchs': len(S.matchs), 'joueurs': sum(1 for n in S.slugs_j if S.indexable(n)), 'tournois': len(S.editions),
                           'semaines': len(S.semaines), 'faces': len(S.faces), 'adresses': len(entrees), 'joueurs_resultats': len(S.nouveaux)}
     return len(S.matchs), construire.dernier['joueurs']
