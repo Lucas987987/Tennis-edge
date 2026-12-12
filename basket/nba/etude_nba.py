@@ -295,6 +295,8 @@ def preparer_match(mid, m, saison):
          'heure_ny': ny.hour * 60 + ny.minute, 'type': m.get('type') or 'reguliere', 'dom': dom, 'ext': ext,
          'pd': int(m['pd']), 'pe': int(m['pe'])}
     r['bulle'] = bool(saison == 2019 and r['jour'] >= BULLE_DEPUIS)
+    if m.get('quarts'):
+        r['quarts'] = m['quarts']                 # 891 : le score de chaque quart-temps, pour la carte du match fini
     ok, eq, mins = True, [], []
     for code, score in ((dom, r['pd']), (ext, r['pe'])):
         J = (m.get('joueurs') or {}).get(code) or []
