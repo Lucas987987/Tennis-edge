@@ -1,11 +1,11 @@
 {
- "genere_le": "2026-12-12T18:59:08Z",
- "pronostics_du": "2026-12-12T18:46:08Z",
+ "genere_le": "2026-12-12T19:26:09Z",
+ "pronostics_du": "2026-12-12T19:13:39Z",
  "statut": "alerte",
- "matchs_pronostiques": 26,
+ "matchs_pronostiques": 30,
  "rejets_par_raison": {
-  "doublon_meme_match": 1,
-  "surface_inconnue": 12
+  "doublon_meme_match": 3,
+  "surface_inconnue": 14
  },
  "rejets": [
   {
@@ -18,6 +18,28 @@
     "Veerawit Kamput"
    ],
    "meme_classement": false
+  },
+  {
+   "home": "James Trotter",
+   "away": "Amit Vales",
+   "tournoi": "ATP Challenger Nonthaburi 4",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "James Kent Trotter",
+    "Amit Vales"
+   ],
+   "meme_classement": true
+  },
+  {
+   "home": "Karan Singh",
+   "away": "Robert Strombachs",
+   "tournoi": "ATP Challenger Nonthaburi 4",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Karan (IND) Singh",
+    "Robert Strombachs"
+   ],
+   "meme_classement": true
   },
   {
    "home": "Lucas Andrade Da Silva",
@@ -90,6 +112,18 @@
    "away": "Johannus Monday",
    "tournoi": "ATP Challenger Copenhagen",
    "raison": "surface_inconnue"
+  },
+  {
+   "home": "Cem Ilkel",
+   "away": "Giulio Perego",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Yanaki Milev",
+   "away": "Rocco Piatti",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
   }
  ],
  "surfaces_inconnues": [
@@ -112,7 +146,7 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 26,
+  "n": 30,
   "exemples": [
    {
     "debut": "2026-12-13T03:00",
@@ -193,10 +227,22 @@
     "away": "Veerawit Kamput"
    },
    {
+    "debut": "2026-12-13T09:30",
+    "tournoi": "WTA Limoges",
+    "home": "Aneta Kucmova",
+    "away": "Min Liu"
+   },
+   {
     "debut": "2026-12-13T10:00",
     "tournoi": "ATP Challenger Trnava 2",
     "home": "Milos Karol",
     "away": "Lui Maxted"
+   },
+   {
+    "debut": "2026-12-13T10:40",
+    "tournoi": "WTA Limoges",
+    "home": "Mina Hodzic",
+    "away": "Liv Boulard"
    },
    {
     "debut": "2026-12-13T11:00",
@@ -205,34 +251,22 @@
     "away": "Roberto Carballes Baena"
    },
    {
+    "debut": "2026-12-13T11:50",
+    "tournoi": "WTA Limoges",
+    "home": "Aneta Laboutkova",
+    "away": "Ekaterina Kazionova"
+   },
+   {
+    "debut": "2026-12-13T13:00",
+    "tournoi": "WTA Limoges",
+    "home": "Diana Martynov",
+    "away": "Tina Nadine Smith"
+   },
+   {
     "debut": "2026-12-13T14:00",
     "tournoi": "ATP Challenger Rio de Janeiro",
     "home": "Oriol Roca Batalla",
     "away": "Gonzalo Villanueva"
-   },
-   {
-    "debut": "2026-12-14T03:00",
-    "tournoi": "ATP Challenger Nonthaburi 4",
-    "home": "Yaroslav Demin",
-    "away": "Matthew Dellavedova"
-   },
-   {
-    "debut": "2026-12-14T03:00",
-    "tournoi": "ATP Challenger Nonthaburi 4",
-    "home": "James Kent Trotter",
-    "away": "Amit Vales"
-   },
-   {
-    "debut": "2026-12-14T03:00",
-    "tournoi": "ATP Challenger Nonthaburi 4",
-    "home": "Karan (IND) Singh",
-    "away": "Robert Strombachs"
-   },
-   {
-    "debut": "2026-12-14T03:00",
-    "tournoi": "ATP Challenger Nonthaburi 4",
-    "home": "Markus Malaszszak",
-    "away": "Marat Sharipov"
    }
   ]
  },
@@ -426,14 +460,14 @@
   },
   {
    "jour": "2026-12-12",
-   "matchs": 26,
+   "matchs": 30,
    "rejets": {
-    "doublon_meme_match": 1,
-    "surface_inconnue": 12
+    "doublon_meme_match": 3,
+    "surface_inconnue": 14
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 26
+   "sans_programme": 30
   }
  ]
 }
