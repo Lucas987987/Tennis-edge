@@ -11,7 +11,7 @@ P = (R / 'algo' / 'index.html').read_text(encoding='utf-8')
 def test_site():
     assert "verrou_favori:n => `Favori de l’algo : ${n}`" in P and "t(utc(m.debut).getTime() <= Date.now() ? 'verrou_commence' : 'verrou_gratuit')" in P
     assert "'verrou_b_compte' : 'verrou_detail'" in P   # 697 : sans compte, le badge parle du compte gratuit
-    assert "['% de victoire de tous les matchs, avant le match', true, true]" in P and "['Win % for every match, before the match', true, true]" in P
+    assert "['% de victoire de tous les matchs, avant le match (compte gratuit)', true, true]" in P and "['Win % for every match, before the match (free account)', true, true]" in P   # 905
     assert "['Tableau simulé complet des grands tournois', ['top 3'], true]" in P
     assert "D.matchs.some(m => m.verrou && m.p_home == null)" in P
 
