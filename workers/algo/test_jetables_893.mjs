@@ -42,6 +42,7 @@ test('893 : adresses jetables', async () => {
   assert.equal(jetable('a@yopmail.com'), true);
   assert.equal(jetable('a@YOPMAIL.FR'), true);
   assert.equal(jetable('a@x.mailinator.com'), true);          // sous-domaine
+  for (const d of ['gamelug.com', 'epaiy.com', 'lazago.com', 'linuzer.com']) assert.equal(jetable('a@' + d), true);   // vus dans les comptes (12/12)
   assert.equal(jetable('a@gmail.com'), false);
   assert.equal(jetable('a@notyopmail.com'), false);           // pas un simple suffixe de texte
   assert.equal(jetable('a@orange.fr'), false);
