@@ -181,3 +181,12 @@ def test_952_suivi_du_premier_passage():
     assert s["F1:2026-12-14:Paris SG:Le Mans"]["score"] == [2, 0]
     assert PV.bilan_direct(s)["F1"]["n"] == 1 and PV.retraits(s) == {}
     assert len(PV.termines(s, dt.date(2026, 12, 15), "2026-12-15T00:00Z")) == 1
+
+
+def test_968_page_foot_publiee_et_haut_de_page():
+    """968 : foot.html était absent de la liste des fichiers publiés par « Deploy Pages » (page « indisponible »)."""
+    y = open(os.path.join(R, ".github", "workflows", "pages.yml"), encoding="utf-8").read()
+    assert "cp algo/foot.html _site/algo/" in y
+    i = open(os.path.join(R, "algo", "index.html"), encoding="utf-8").read()
+    assert '<a class="arena-nav foot-nav" id="b-foot" href="/foot" data-t="foot_btn">⚽ Foot</a>' in i
+    assert '<a href="/foot" data-t="lg_foot">Foot</a>' in i

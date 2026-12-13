@@ -1,6 +1,6 @@
 {
  "paquet": 949,
- "date": "2026-12-13",
+ "date": "2026-12-14",
  "championnats": {
   "F1": {
    "nom": "Ligue 1",
@@ -8,7 +8,8 @@
    "n": 1298,
    "publiables": [
     "1n2",
-    "plus2.5"
+    "plus2.5",
+    "plus3.5"
    ],
    "brier_1n2": 0.5969,
    "brier_1n2_naif": 0.6478,
@@ -93,6 +94,36 @@
      ],
      "brier": 0.2443,
      "taux_reel": 54.5
+    },
+    "plus3.5": {
+     "calibration": [
+      {
+       "tranche": "10-20",
+       "n": 33,
+       "annonce": 18.5,
+       "realise": 30.3
+      },
+      {
+       "tranche": "20-30",
+       "n": 591,
+       "annonce": 25.9,
+       "realise": 24.7
+      },
+      {
+       "tranche": "30-40",
+       "n": 546,
+       "annonce": 34.1,
+       "realise": 35.7
+      },
+      {
+       "tranche": "40-50",
+       "n": 119,
+       "annonce": 43.4,
+       "realise": 45.4
+      }
+     ],
+     "brier": 0.2114,
+     "taux_reel": 31.4
     }
    },
    "fiabilite": {
@@ -336,7 +367,9 @@
    "publiables": [
     "1n2",
     "plus1.5",
-    "plus2.5"
+    "plus2.5",
+    "plus3.5",
+    "btts"
    ],
    "brier_1n2": 0.5929,
    "brier_1n2_naif": 0.651,
@@ -445,6 +478,60 @@
      ],
      "brier": 0.231,
      "taux_reel": 61.6
+    },
+    "plus3.5": {
+     "calibration": [
+      {
+       "tranche": "20-30",
+       "n": 150,
+       "annonce": 26.7,
+       "realise": 28.0
+      },
+      {
+       "tranche": "30-40",
+       "n": 572,
+       "annonce": 35.3,
+       "realise": 36.7
+      },
+      {
+       "tranche": "40-50",
+       "n": 373,
+       "annonce": 44.1,
+       "realise": 49.9
+      },
+      {
+       "tranche": "50-60",
+       "n": 105,
+       "annonce": 53.8,
+       "realise": 49.5
+      }
+     ],
+     "brier": 0.2343,
+     "taux_reel": 41.2
+    },
+    "btts": {
+     "calibration": [
+      {
+       "tranche": "50-60",
+       "n": 495,
+       "annonce": 56.5,
+       "realise": 53.7
+      },
+      {
+       "tranche": "60-70",
+       "n": 669,
+       "annonce": 63.9,
+       "realise": 63.1
+      },
+      {
+       "tranche": "70-80",
+       "n": 33,
+       "annonce": 71.5,
+       "realise": 84.8
+      }
+     ],
+     "brier": 0.2381,
+     "taux_reel": 59.9
     }
    },
    "fiabilite": {
@@ -494,9 +581,8 @@
    "saisons": "2022-23 → 2025-26",
    "n": 1520,
    "publiables": [
-    "plus1.5",
-    "plus3.5",
-    "btts"
+    "1n2",
+    "plus1.5"
    ],
    "brier_1n2": 0.5925,
    "brier_1n2_naif": 0.6588,
@@ -575,82 +661,46 @@
      ],
      "brier": 0.1943,
      "taux_reel": 73.4
-    },
-    "plus3.5": {
-     "calibration": [
-      {
-       "tranche": "10-20",
-       "n": 152,
-       "annonce": 18.1,
-       "realise": 20.4
-      },
-      {
-       "tranche": "20-30",
-       "n": 858,
-       "annonce": 25.2,
-       "realise": 22.7
-      },
-      {
-       "tranche": "30-40",
-       "n": 455,
-       "annonce": 33.8,
-       "realise": 28.8
-      },
-      {
-       "tranche": "40-50",
-       "n": 55,
-       "annonce": 42.6,
-       "realise": 32.7
-      }
-     ],
-     "brier": 0.186,
-     "taux_reel": 24.7
-    },
-    "btts": {
-     "calibration": [
-      {
-       "tranche": "40-50",
-       "n": 575,
-       "annonce": 46.7,
-       "realise": 47.1
-      },
-      {
-       "tranche": "50-60",
-       "n": 869,
-       "annonce": 54.0,
-       "realise": 52.2
-      },
-      {
-       "tranche": "60-70",
-       "n": 73,
-       "annonce": 61.9,
-       "realise": 42.5
-      }
-     ],
-     "brier": 0.251,
-     "taux_reel": 49.9
     }
    },
    "fiabilite": {
-    "marche": "plus1.5",
+    "marche": "1n2",
     "tranches": [
      {
+      "tranche": "30-40",
+      "n": 214,
+      "annonce": 37.9,
+      "realise": 38.3
+     },
+     {
+      "tranche": "40-50",
+      "n": 500,
+      "annonce": 45.0,
+      "realise": 43.2
+     },
+     {
+      "tranche": "50-60",
+      "n": 412,
+      "annonce": 55.0,
+      "realise": 56.8
+     },
+     {
       "tranche": "60-70",
-      "n": 310,
-      "annonce": 67.1,
-      "realise": 69.7
+      "n": 255,
+      "annonce": 64.5,
+      "realise": 64.7
      },
      {
       "tranche": "70-80",
-      "n": 972,
-      "annonce": 74.9,
-      "realise": 72.9
+      "n": 118,
+      "annonce": 73.9,
+      "realise": 71.2
      },
      {
       "tranche": "80-90",
-      "n": 235,
-      "annonce": 82.4,
-      "realise": 80.4
+      "n": 21,
+      "annonce": 82.6,
+      "realise": 76.2
      }
     ]
    }
@@ -662,7 +712,8 @@
    "publiables": [
     "1n2",
     "plus1.5",
-    "plus2.5"
+    "plus2.5",
+    "plus3.5"
    ],
    "brier_1n2": 0.5814,
    "brier_1n2_naif": 0.642,
@@ -771,6 +822,36 @@
      ],
      "brier": 0.2413,
      "taux_reel": 48.1
+    },
+    "plus3.5": {
+     "calibration": [
+      {
+       "tranche": "10-20",
+       "n": 369,
+       "annonce": 17.5,
+       "realise": 18.4
+      },
+      {
+       "tranche": "20-30",
+       "n": 794,
+       "annonce": 24.7,
+       "realise": 22.5
+      },
+      {
+       "tranche": "30-40",
+       "n": 288,
+       "annonce": 34.0,
+       "realise": 33.7
+      },
+      {
+       "tranche": "40-50",
+       "n": 63,
+       "annonce": 43.6,
+       "realise": 49.2
+      }
+     ],
+     "brier": 0.1803,
+     "taux_reel": 24.8
     }
    },
    "fiabilite": {

@@ -25,8 +25,13 @@ collectés comme données : Portugal, Pays-Bas, Belgique, Écosse, Turquie, Grè
    marquent), tous matchs joués de la coupe. Si la coupe a moins de 100 matchs sur ces 3 ans (débuts de la
    Conference League), la référence prend les fréquences de la Ligue Europa (fixé d'avance).
 5. Un pronostic (1N2, plus 2,5, les deux marquent) est PUBLIABLE dans une coupe si le modèle bat le naïf : gain de
-   log loss ≥ 0,001 sur ≥ 500 matchs jugés (seuil baissé par Lucas), gain > 0 dans chaque moitié, et ECE du modèle
-   ≤ ECE du naïf + 0,01.
+   log loss ≥ 0,001 sur ≥ 500 matchs jugés (seuil baissé par Lucas), gain > 0 dans chaque moitié, et calibration
+   acceptée par le test de foot/calibration_foot.py : l'ECE observée ne dépasse pas le quantile 95 % des ECE de
+   2 000 tirages des issues selon les % annoncés (graine fixe 968), ET la pente de calibration a un intervalle à
+   95 % qui contient 1 ou vaut entre 0,8 et 1,25.
+   (Point modifié le 14/12/2026, paquet 968, AVANT tout calcul sur données réelles — cette étude n'a encore jamais
+   été lancée : l'ancien contrôle « ECE du modèle ≤ ECE du naïf + 0,01 » était injuste, le naïf ayant une ECE
+   quasi nulle par construction ; il est remplacé par le même test que pour les championnats, sans exception.)
 6. Seuls les matchs dont les DEUX équipes sont reconnues sont jugés ; le taux de couverture est compté et publié par
    coupe et par saison. Reconnaissance d'un nom ESPN : d'abord la table des noms ESPN → football-data
    (charger_noms(), tous championnats) ; sinon le nom normalisé (accents, « FC », « AFC », « SC », tirets…) est
@@ -51,6 +56,7 @@ import numpy as np
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
+import calibration_foot as CA  # noqa: E402
 import collecte_foot as CO  # noqa: E402
 import coupes_foot as CF  # noqa: E402
 import etude_modele_foot as EM  # noqa: E402
@@ -70,7 +76,6 @@ REGLAGE_DONNEES = {"xi": 0.0015, "pen": 4.0, "delta": 0.2, "w": 0.0}
 PRONOSTICS = ("1n2", "plus2.5", "btts")
 N_MIN = 500
 GAIN_MIN = 0.001
-ECE_MARGE = 0.01
 SORTIE = os.path.join(ICI, "etude_coupes_foot.json")
 
 
@@ -209,9 +214,13 @@ def etudier(championnats: dict, reglages: dict, noms: dict, doc_coupes: dict, co
                  "n_moities": [int(len(i)) for i in mi],
                  "ll_modele": round(float(lm.mean()), 5), "ll_naif": round(float(ln.mean()), 5),
                  "ece_modele": round(EM.ece(jug, cle), 4), "ece_naif": round(EM.ece(jug, cle, naif=True), 4)}
+            cal = CA.arrondi(CA.tester_lignes(jug, cle))
+            r.update({"seuil_q95": cal["seuil_q95"], "p_valeur": cal["p_valeur"], "ece_ok": cal["ece_ok"],
+                      "pente": cal["pente"], "pente_ic95": cal["pente_ic95"], "pente_ok": cal["pente_ok"],
+                      "calibration_ok": cal["ok"]})
             r["publiable"] = bool(r["n"] >= n_min and r["gain"] >= GAIN_MIN
                                   and all(g is not None and g > 0 for g in r["gain_moities"])
-                                  and r["ece_modele"] <= r["ece_naif"] + ECE_MARGE)
+                                  and r["calibration_ok"])
             pron[cle] = r
         cj = [couverture[c][s] for s in jugement if s in couverture[c]]
         joues = sum(v["joues"] for v in cj)
@@ -226,7 +235,7 @@ def etudier(championnats: dict, reglages: dict, noms: dict, doc_coupes: dict, co
             r = pron[cle]
             if r["n"]:
                 journal(f"   {cle:8} gain {r['gain']:+.5f} (moitiés {r['gain_moities']}) ; ECE {r['ece_modele']} "
-                        f"contre {r['ece_naif']}")
+                        f"(seuil {r['seuil_q95']}) ; pente {r['pente']} {r['pente_ic95']}")
     return {"parametres": params, "coupes": resultats}
 
 
