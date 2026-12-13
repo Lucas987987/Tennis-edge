@@ -1,39 +1,39 @@
 {
- "genere_le": "2026-12-12T01:24:29+00:00",
+ "genere_le": "2026-12-12T23:57:45+00:00",
  "couverture_utr": 0.9935,
  "regle": "Challenger : log loss −0,001 au moins avec l'UTR, ATP : pas plus de +0,0005 ; deux semaines de suite ; matchs jugés depuis le 01/01/2025 ; rien n'est jugé sous 95 % de jours collectés (fixée le 24/11/2026, avant tout résultat)",
  "matchs_utr": 22633,
  "joueurs_utr": 2807,
  "challenger": {
-  "n": 24443,
-  "log_loss_sans": 0.607869,
-  "log_loss_avec": 0.607865,
-  "gain": 4e-06,
+  "n": 24455,
+  "log_loss_sans": 0.607804,
+  "log_loss_avec": 0.607804,
+  "gain": 0.0,
   "vainqueurs_sans_pct": 66.1,
   "vainqueurs_avec_pct": 66.1
  },
  "atp": {
-  "n": 6361,
-  "log_loss_sans": 0.611931,
-  "log_loss_avec": 0.611689,
+  "n": 6363,
+  "log_loss_sans": 0.611989,
+  "log_loss_avec": 0.611747,
   "gain": 0.000242,
   "vainqueurs_sans_pct": 65.8,
   "vainqueurs_avec_pct": 65.9
  },
  "descriptif": {
   "challenger_avec_joueur_utr": {
-   "n": 5501,
-   "log_loss_sans": 0.561094,
-   "log_loss_avec": 0.561075,
-   "gain": 1.9e-05,
+   "n": 5506,
+   "log_loss_sans": 0.561078,
+   "log_loss_avec": 0.561069,
+   "gain": 9e-06,
    "vainqueurs_sans_pct": 71.0,
    "vainqueurs_avec_pct": 71.0
   },
   "challenger_peu_vus": {
-   "n": 3023,
-   "log_loss_sans": 0.510544,
-   "log_loss_avec": 0.509746,
-   "gain": 0.000798,
+   "n": 3025,
+   "log_loss_sans": 0.510425,
+   "log_loss_avec": 0.509633,
+   "gain": 0.000792,
    "vainqueurs_sans_pct": 75.3,
    "vainqueurs_avec_pct": 75.4
   }
