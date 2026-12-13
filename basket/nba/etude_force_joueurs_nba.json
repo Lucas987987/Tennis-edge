@@ -1,0 +1,432 @@
+{
+ "paquet": 914,
+ "genere_le": "2026-12-13T11:50:31+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nLe % étudié est celui que le site affiche : le rejeu « avec absences » quand le rapport a servi, sinon « vivant »\n(modele_nba, réglages actuels). Il connaît déjà les absents du rapport (minutes, production, plus-minus perdus).\n\nUne seule idée : l'écart que donnent les JOUEURS. Pour chaque équipe, les présents « comme sur le site » = les joueurs\nde ses 5 dernières feuilles, toujours dans l'équipe, moins les « Out » et « Doubtful » du rapport officiel du jour\nquand il existe (sinon la rotation entière). Pour chaque présent : ses points et ses minutes attendus par le modèle\njoueurs v2 (913, coefficients figés), calculés avec ces présents. Points de l'équipe = somme des points des présents\nramenée à 240 minutes (× 240 / somme des minutes attendues). Signal x = (points dom − points ext) − écart attendu par\nle % affiché. Correction : p' = logistique(logit(p) + b × x / 10), un seul coefficient b.\n  APPRENDRE b sur 2021-22 → 2022-23 (les rapports n'existent que depuis 2021-22) ; JUGER UNE SEULE FOIS sur\n  2023-24 → 2025-26 ; 2026-27 (en cours) jamais jugée, en information. Matchs sans feuille exploitable : x = 0.\n  RETENU si, sur la période jugée : ≥ 1 000 matchs ; log loss plus bas d'au moins 0,001 ; gain dans le même sens sur\n  l'apprentissage ; ET la calibration vue du domicile n'est pas pire (pire tranche d'au moins 200 matchs, 911).\n  Retenu : le site applique la correction aux matchs à venir (et rejoués) ; le suivi « depuis le lancement » la juge.\nSortie : basket/nba/etude_force_joueurs_nba.json.",
+ "b": 0.14712,
+ "signal": {
+  "matchs_avec_presents": 13967,
+  "ecart_type_juge": 8.04,
+  "moyenne_juge": 0.5
+ },
+ "apprentissage": {
+  "avant": {
+   "n": 2643,
+   "log_loss": 0.6289,
+   "vainqueurs_pct": 65.9,
+   "pire_ecart_tranche_pts": 4.1,
+   "calibre": false,
+   "calibration": [
+    {
+     "tranche": "10-20 %",
+     "n": 35,
+     "annonce": 16.1,
+     "reel": 14.3
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 143,
+     "annonce": 25.5,
+     "reel": 24.5
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 276,
+     "annonce": 35.5,
+     "reel": 36.6
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 431,
+     "annonce": 45.2,
+     "reel": 41.1
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 587,
+     "annonce": 55.1,
+     "reel": 58.9
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 588,
+     "annonce": 64.9,
+     "reel": 65.8
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 396,
+     "annonce": 74.4,
+     "reel": 72.5
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 171,
+     "annonce": 83.5,
+     "reel": 81.9
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 16,
+     "annonce": 91.6,
+     "reel": 87.5
+    }
+   ]
+  },
+  "apres": {
+   "n": 2643,
+   "log_loss": 0.62764,
+   "vainqueurs_pct": 65.2,
+   "pire_ecart_tranche_pts": 2.5,
+   "calibre": true,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 2,
+     "annonce": 9.6,
+     "reel": 0.0
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 41,
+     "annonce": 16.5,
+     "reel": 17.1
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 142,
+     "annonce": 26.0,
+     "reel": 25.4
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 265,
+     "annonce": 35.7,
+     "reel": 34.0
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 437,
+     "annonce": 45.2,
+     "reel": 44.6
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 584,
+     "annonce": 55.2,
+     "reel": 56.3
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 575,
+     "annonce": 64.9,
+     "reel": 67.1
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 408,
+     "annonce": 74.6,
+     "reel": 72.1
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 174,
+     "annonce": 83.7,
+     "reel": 82.2
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 15,
+     "annonce": 91.9,
+     "reel": 80.0
+    }
+   ]
+  },
+  "gain_log_loss": 0.00126
+ },
+ "juge": {
+  "saisons": [
+   2023,
+   2024,
+   2025
+  ],
+  "avant": {
+   "n": 3962,
+   "log_loss": 0.60065,
+   "vainqueurs_pct": 67.4,
+   "pire_ecart_tranche_pts": 3.2,
+   "calibre": false,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 13,
+     "annonce": 7.3,
+     "reel": 7.7
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 143,
+     "annonce": 15.9,
+     "reel": 9.1
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 317,
+     "annonce": 25.3,
+     "reel": 24.9
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 449,
+     "annonce": 35.3,
+     "reel": 33.6
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 610,
+     "annonce": 45.2,
+     "reel": 45.1
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 685,
+     "annonce": 55.0,
+     "reel": 56.2
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 651,
+     "annonce": 65.0,
+     "reel": 63.6
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 629,
+     "annonce": 74.8,
+     "reel": 74.4
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 378,
+     "annonce": 84.4,
+     "reel": 81.2
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 87,
+     "annonce": 92.2,
+     "reel": 95.4
+    }
+   ]
+  },
+  "apres": {
+   "n": 3962,
+   "log_loss": 0.59869,
+   "vainqueurs_pct": 66.9,
+   "pire_ecart_tranche_pts": 2.7,
+   "calibre": true,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 15,
+     "annonce": 7.9,
+     "reel": 6.7
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 134,
+     "annonce": 15.8,
+     "reel": 9.7
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 323,
+     "annonce": 25.3,
+     "reel": 22.6
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 446,
+     "annonce": 35.4,
+     "reel": 34.1
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 600,
+     "annonce": 45.3,
+     "reel": 47.2
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 701,
+     "annonce": 55.2,
+     "reel": 53.8
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 644,
+     "annonce": 65.0,
+     "reel": 63.4
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 607,
+     "annonce": 74.7,
+     "reel": 75.0
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 409,
+     "annonce": 84.2,
+     "reel": 81.9
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 83,
+     "annonce": 92.3,
+     "reel": 95.2
+    }
+   ]
+  },
+  "gain_log_loss": 0.00196,
+  "erreur_type": 0.00084,
+  "z": 2.3
+ },
+ "verdict": {
+  "retenu": true
+ },
+ "info_2026_27_jamais_jugee": {
+  "avant": {
+   "n": 355,
+   "log_loss": 0.64982,
+   "vainqueurs_pct": 63.1,
+   "pire_ecart_tranche_pts": 0.0,
+   "calibre": true,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 4,
+     "annonce": 9.6,
+     "reel": 25.0
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 15,
+     "annonce": 15.6,
+     "reel": 20.0
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 43,
+     "annonce": 25.3,
+     "reel": 25.6
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 33,
+     "annonce": 35.1,
+     "reel": 36.4
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 46,
+     "annonce": 44.7,
+     "reel": 47.8
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 54,
+     "annonce": 55.2,
+     "reel": 63.0
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 60,
+     "annonce": 65.3,
+     "reel": 51.7
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 57,
+     "annonce": 75.1,
+     "reel": 56.1
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 36,
+     "annonce": 84.7,
+     "reel": 80.6
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 7,
+     "annonce": 92.1,
+     "reel": 85.7
+    }
+   ]
+  },
+  "apres": {
+   "n": 355,
+   "log_loss": 0.63908,
+   "vainqueurs_pct": 64.5,
+   "pire_ecart_tranche_pts": 0.0,
+   "calibre": true,
+   "calibration": [
+    {
+     "tranche": "10-20 %",
+     "n": 17,
+     "annonce": 14.7,
+     "reel": 17.6
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 36,
+     "annonce": 25.3,
+     "reel": 27.8
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 35,
+     "annonce": 34.5,
+     "reel": 31.4
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 46,
+     "annonce": 44.6,
+     "reel": 41.3
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 61,
+     "annonce": 55.1,
+     "reel": 62.3
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 59,
+     "annonce": 64.4,
+     "reel": 54.2
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 60,
+     "annonce": 74.9,
+     "reel": 56.7
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 34,
+     "annonce": 84.0,
+     "reel": 82.4
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 7,
+     "annonce": 91.2,
+     "reel": 85.7
+    }
+   ]
+  }
+ },
+ "temps_s": 21.1
+}

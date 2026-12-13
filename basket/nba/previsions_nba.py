@@ -61,6 +61,7 @@ import etude_nba as E  # noqa: E402
 import modele_nba as V  # noqa: E402
 import fantome_nba as F  # noqa: E402
 import etude_joueurs_v2_nba as W  # noqa: E402 — 913 : les joueurs « v2 » (contexte du match), retenus stat par stat
+import etude_force_joueurs_nba as G  # noqa: E402 — 914 : le % corrigé par l'écart que donnent les joueurs présents
 import previsions as PE  # noqa: E402 — l'Europe : la règle des matchs offerts, la version libre, les libellés
 
 PAQUET = 801
@@ -296,6 +297,16 @@ def fiabilite_nba():
                              'gain_log_loss': (K.get('juge') or {}).get('gain_log_loss')}
     except (OSError, ValueError, AttributeError):
         pass
+    try:                                                          # 914 : la correction par les joueurs présents
+        with open(os.path.join(ICI, 'etude_force_joueurs_nba.json'), encoding='utf-8') as f:
+            G2 = json.load(f)
+        out['force_joueurs'] = {'paquet': G2.get('paquet'), 'retenue': bool((G2.get('verdict') or {}).get('retenu')),
+                                'n': ((G2.get('juge') or {}).get('avant') or {}).get('n'),
+                                'gain_log_loss': (G2.get('juge') or {}).get('gain_log_loss'),
+                                'pire_tranche_avant': ((G2.get('juge') or {}).get('avant') or {}).get('pire_ecart_tranche_pts'),
+                                'pire_tranche_apres': ((G2.get('juge') or {}).get('apres') or {}).get('pire_ecart_tranche_pts')}
+    except (OSError, ValueError, AttributeError):
+        pass
     try:
         R = regles_nba()['stats']
         c80 = [x['couverture_80'] for x in R.values() if x['affiche_80'] and x['couverture_80'] is not None]
@@ -379,6 +390,37 @@ def previsions_joueurs(M, futurs, rotations, recents, regles):
             out[(tout[int(C['match'][n])]['id'], C['pid'][n])] = (cand[r], sub['temoin'][r].astype(float),
                                                                     None if v2 is None else v2[r])
     return out
+
+
+def force_joueurs_b(chemin=None):
+    """914 : le coefficient b de la correction par les joueurs si l'étude l'a RETENUE, sinon None."""
+    try:
+        with open(chemin or os.path.join(ICI, 'etude_force_joueurs_nba.json'), encoding='utf-8') as f:
+            X = json.load(f)
+        return float(X['b']) if (X.get('verdict') or {}).get('retenu') else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def corriger_par_joueurs(b, p_dom, ecart, f, rots, prev):
+    """914 : % domicile corrigé (même calcul que l'étude) — points attendus des présents (v2) ramenés à 240 minutes,
+    x = (points dom − points ext) − écart attendu ; p' = logistique(logit(p) + b·x/10). None s'il manque des joueurs."""
+    if b is None or p_dom is None or ecart is None:
+        return None
+    pts = []
+    for code in (f['dom'], f['ext']):
+        P_, Mi = 0.0, 0.0
+        for pid in rots.get(code, {}):
+            d = prev.get((f['id'], pid))
+            if not d or d[2] is None:
+                continue
+            P_ += float(d[2][W.IX['points']])
+            Mi += float(d[2][W.IX['minutes']])
+        if Mi < 100:
+            return None
+        pts.append(P_ * 240.0 / Mi)
+    x = (pts[0] - pts[1]) - float(ecart)
+    return arrondi(100 * float(G.corriger(p_dom / 100.0, x, b)))
 
 
 def avec_veille(L):
@@ -480,6 +522,7 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
         infos[f['id']] = {'absents': A, 'incertains': Q, 'doute': doute, 'rots': rots,
                           'rapport': {'nom': r_aff.get('nom'), 'heure_ny': r_aff.get('heure')} if couvert else None}
     prev = previsions_joueurs(M, futurs, rotations, recents, regles)
+    bj = force_joueurs_b() if regles.get('v2') else None      # 914 : la correction suppose les joueurs v2
     # face-à-face : l'historique complet des seuls joueurs des matchs à venir
     besoin = {pid for L in rotations.values() for pid, _ in L}
     hist = collections.defaultdict(list)
@@ -534,7 +577,8 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
         if pv is None or not pv['rapport_utilise']:
             pv = V.prevoir(et_v, f)
         b = bloc_de(f, False)
-        b.update({'p_dom': pv['p_dom'], 'score_dom': arrondi(pv['score_dom'], 0), 'score_ext': arrondi(pv['score_ext'], 0),
+        pj = corriger_par_joueurs(bj, pv['p_dom'], pv.get('ecart'), f, info['rots'], prev)     # 914
+        b.update({'p_dom': pj if pj is not None else pv['p_dom'], 'score_dom': arrondi(pv['score_dom'], 0), 'score_ext': arrondi(pv['score_ext'], 0),
                   'avec_absences': bool(pv['rapport_utilise']), 'rapport': info['rapport'],
                   'rapport_pct': heure_rapport_paris(f['jour'], r.get('heure')) if pv['rapport_utilise'] and r else None,   # 894
                   'absents': info['absents'], 'incertains': info['incertains']})
