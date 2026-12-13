@@ -817,9 +817,21 @@ function vueJoueur() {
   const h2hB = h2h.length ? `<div class="carte"><b>${tx('🆚 Contre', '🆚 Against')} ${esc(nq(adv.nom))}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Lieu', 'Venue')}</th><th>${esc(libStat(k))}</th><th>MIN</th><th>${labEval(compJ)}</th></tr>${h2h.map(g => `<tr><td>${esc(jourCourt(g[0]))} ${g[0].slice(0, 4)}</td><td>${g[1] === 'D' ? tx('Domicile', 'Home') : tx('Extérieur', 'Away')}</td><td><b>${dec(g[2 + ik])}</b></td><td>${dec(g[2 + iStat('minutes')])}</td><td>${dec(evalDe(compJ, g, 2))}</td></tr>`).join('')}</table></div></div>` : '';
   const toutes = ctx ? `<div class="carte"><b>${tx('📋 Toutes ses stats attendues', '📋 All his expected stats')}</b><div class="grille">${D.stats.filter(x => ctx.j.s[x.cle]).map(x => { const v = ctx.j.s[x.cle]; return `<div class="tuile"><small>${esc(libX(x))}</small><b class="${v[3] ? 'algo' : ''}">${dec(v[0])}</b><em>${dec(v[1])} – ${dec(v[2])}</em></div>`; }).join('')}</div></div>` :
     (P ? `<div class="carte"><b>${tx('📋 Moyennes de la saison', '📋 Season averages')}</b><div class="grille">${D.stats.map((x, i) => `<div class="tuile"><small>${esc(libX(x))}</small><b>${dec(moy(jeux.map(g => g[3 + i])))}</b></div>`).join('')}</div></div>` : '');
+  const combos = ctx ? combosJoueur(ctx.j) : '';   // 913
   const cols = ['minutes', 'points', 'rebonds', 'passes', 't3_reussis', 'evaluation'];
   const tab = jeux.length ? `<div class="carte"><b>${tx('🗓️ Ses matchs de la saison', '🗓️ His matches this season')}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Contre', 'Opponent')}</th>${cols.map(c => `<th>${esc(tx({minutes:'MIN',points:'PTS',rebonds:'REB',passes:'PAS',t3_reussis:'3PTS',evaluation:labEval(compJ)}, {minutes:'MIN',points:'PTS',rebonds:'REB',passes:'AST',t3_reussis:'3PT',evaluation:labEval(compJ)})[c])}</th>`).join('')}</tr>${jeux.slice(0, 12).map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td>${g[2] === 'D' ? '' : '@ '}${esc(g[1])}</td>${cols.map(c => `<td>${dec(c === 'evaluation' ? evalDe(compJ, g, 3) : g[3 + iStat(c)], 0)}</td>`).join('')}</tr>`).join('')}</table></div></div>` : '';
-  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${P && ADMIN ? `<div class="px-b">${vidBouton('joueur', E.joueur)}</div>` : ''}${favBouton(cleJ(E.joueur), nomJ(P ? P.nom : ctx.j.nom))}${tete}${ytEp15()}${puceStats(compJ)}${vedette}${reperes(P, k, s)}${clair}${forme}${h2hB}${toutes}${tab}`;
+  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${P && ADMIN ? `<div class="px-b">${vidBouton('joueur', E.joueur)}</div>` : ''}${favBouton(cleJ(E.joueur), nomJ(P ? P.nom : ctx.j.nom))}${tete}${ytEp15()}${puceStats(compJ)}${vedette}${reperes(P, k, s)}${clair}${forme}${h2hB}${toutes}${combos}${tab}`;
+}
+
+/* 913 : combinaisons attendues (points + rebonds + passes…) et triple-double — étude NBA v2 */
+const COMBOS_LIB = {pts_reb_pas: ['Points + rebonds + passes', 'Points + rebounds + assists'], pts_reb: ['Points + rebonds', 'Points + rebounds'],
+  pts_pas: ['Points + passes', 'Points + assists'], reb_pas: ['Rebonds + passes', 'Rebounds + assists'], con_int: ['Contres + interceptions', 'Blocks + steals']};
+function combosJoueur(j) {
+  const c = j.c || {}, ks = Object.keys(COMBOS_LIB).filter(k => c[k]);
+  if (!ks.length && j.td == null) return '';
+  const tu = ks.map(k => { const v = c[k]; return `<div class="tuile"><small>${esc(tx(...COMBOS_LIB[k]))}</small><b class="algo">${dec(v[0])}</b><em>${dec(v[1])} – ${dec(v[2])}</em></div>`; }).join('');
+  const td = j.td != null ? `<div class="tuile"><small>${tx('Triple-double', 'Triple-double')}</small><b class="algo">${j.td < 1 ? '&lt; 1' : dec(j.td)} %</b><em>${tx('chance', 'chance')}</em></div>` : '';
+  return `<div class="carte"><b>${tx('🧮 Ses combinaisons attendues', '🧮 His expected combinations')}</b><div class="grille">${tu}${td}</div><p class="leg">${tx('Valeur centrale (la moitié des matchs finissent en dessous) et fourchette 8 fois sur 10, jugées sur 2023-24 → 2025-26.', 'Central figure (half of the matches end below it) and 8-in-10 range, judged on 2023-24 → 2025-26.')}</p></div>`;
 }
 
 /* ------------------------------------------------------------------ joueurs, classement, bilan */
