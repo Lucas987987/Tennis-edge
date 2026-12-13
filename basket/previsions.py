@@ -1391,6 +1391,15 @@ def main(argv):
         print('Classements indisponibles :', type(x).__name__, flush=True)
         gr = None
     doc = construire(M, cal, auj, eq, J, gr, brut)
+    try:                                                          # 935 : défense par poste, postes, notes de performance
+        import defense_postes as DP
+        saison_ = doc.get('saison')
+        MS = [{'comp': m['comp'], 'dom': m['dom'], 'ext': m['ext'],
+               'J': {c: [(f"{m['comp']}:{pid}", [float(x) for x in v]) for pid, v, _ in L] for c, L in (m.get('joueurs') or {}).items()}}
+              for m in M if m.get('saison') == saison_ and not m.get('futur') and m.get('joueurs')]   # toute la saison jouée
+        DP.enrichir(doc, DP.poste_lecteur(os.path.join(brut, 'postes_europe.json'), CO.code_poste), ('E', 'U'), MS)
+    except Exception as x:  # noqa: BLE001
+        print('935 : défense par poste indisponible :', type(x).__name__, flush=True)
     maintenant = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
     r2 = None
     if os.environ.get('R2_ACCESS_KEY_ID'):
