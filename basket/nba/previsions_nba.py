@@ -61,7 +61,8 @@ import etude_nba as E  # noqa: E402
 import modele_nba as V  # noqa: E402
 import fantome_nba as F  # noqa: E402
 import etude_joueurs_v2_nba as W  # noqa: E402 — 913 : les joueurs « v2 » (contexte du match), retenus stat par stat
-import etude_force_joueurs_nba as G  # noqa: E402 — 914 : le % corrigé par l'écart que donnent les joueurs présents
+import etude_force_joueurs_nba as G  # noqa: E402
+import projections_suivi as PS  # noqa: E402 — 920 : bilan public des projections des joueurs — 914 : le % corrigé par l'écart que donnent les joueurs présents
 import previsions as PE  # noqa: E402 — l'Europe : la règle des matchs offerts, la version libre, les libellés
 
 PAQUET = 801
@@ -191,6 +192,21 @@ def regles_nba(chemin=None, chemin_v2=None):
                          'couverture_80': b['fourchettes_jugees'].get('couverture_80')}
                      for k, b in (W2.get('combinaisons') or {}).items() if b.get('affichee')}
     out['doubles'] = {k: b['coefficients'] for k, b in (W2.get('doubles') or {}).items() if b.get('affiche')}
+    try:                                                    # 918 : tables décalées et triple-double par les tables
+        with open(os.path.join(os.path.dirname(chemin_v2 or os.path.join(ICI, 'x')), 'etude_tables_dd_nba.json'), encoding='utf-8') as f:
+            T8 = json.load(f)
+        C8 = T8.get('c') or {}
+        tab = {k: (T8['tables'][k]['table'] if k in T8['tables'] else W2['stats'][k]['table']) for k in W.CAT_DD}
+        out['tables_918'] = {k: (T8['tables'][k]['table'] if k in T8['tables'] else W2['stats'][k]['table'])
+                             for k, b in (C8.get('tables') or {}).items()
+                             if b.get('affichee') and k in E.NOMS_STATS and not out['stats'][k].get('table')}
+        dd8 = {k: b['a_b'] for k, b in (C8.get('doubles') or {}).items() if b.get('affiche')}
+        if dd8:
+            out['doubles_918'] = {'a_b': dd8, 'tables': tab}
+            for k in dd8:
+                out['doubles'].pop(k, None)                # la version 918 remplace celle de 913
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
     return out
 
 
@@ -200,8 +216,12 @@ def table_page(T):
 
 
 def questions_nba(regles):
-    """{stat: {'loi': 'empirique', 'table': …}} pour les statistiques dont la table est calibrée (étude 795)."""
-    return {s: {'loi': 'empirique', 'table': table_page(x['table'])} for s, x in regles['stats'].items() if x['table']}
+    """{stat: {'loi': 'empirique', 'table': …}} pour les statistiques dont la table est calibrée (étude 795 ; 913 v2).
+    918 : les tables décalées jugées sur 2026-27 (loi « empirique_decalee »)."""
+    out = {s: {'loi': 'empirique', 'table': table_page(x['table'])} for s, x in regles['stats'].items() if x['table']}
+    for s, T in (regles.get('tables_918') or {}).items():
+        out.setdefault(s, {'loi': 'empirique_decalee', 'table': table_page(T)})
+    return out
 
 
 def ligne_stat(x, centre):
@@ -228,7 +248,7 @@ def centres(regles, cand, temoin, v2=None):
     return out
 
 
-def stats_joueur(regles, cand, temoin, v2=None):
+def stats_joueur(regles, cand, temoin, v2=None, pq=None):
     """« s » d'un joueur : les statistiques NBA (clés de l'Europe quand elles existent, plus tirs réussis/tentés)."""
     s = {}
     C = centres(regles, cand, temoin, v2)
@@ -240,7 +260,7 @@ def stats_joueur(regles, cand, temoin, v2=None):
     return s
 
 
-def extras_joueur(regles, cand, temoin, v2=None):
+def extras_joueur(regles, cand, temoin, v2=None, pq=None):
     """913 : {'c': {combinaison: [valeur, bas 80, haut 80, 1 (, bas 50, haut 50)]}, 'td': % de triple-double} pour ce
     que l'étude v2 a jugé affichable (centre = somme des centres affichés ; triple-double : régression logistique)."""
     out = {}
@@ -258,6 +278,15 @@ def extras_joueur(regles, cand, temoin, v2=None):
         p = float(E.sig(W.x_dd(C[None, :]) @ np.array(w))[0])
         if math.isfinite(p):
             out[k] = arrondi(100 * p, 1)
+    D8 = regles.get('doubles_918')
+    if D8:                                                  # 918 : P(au moins 10) de chaque catégorie, puis recalée
+        import etude_tables_dd_nba as G8
+        q = np.array([[float(G8.proba_decalee(D8['tables'][c], np.array([C[W.IX[c]]]), np.array([10.0]))[0]) for c in W.CAT_DD]])
+        for k, (a, b) in D8['a_b'].items():
+            pi = G8.au_moins_k(q, 3 if k == 'td' else 2)
+            p = float(E.sig(a * G8.logit(pi) + b)[0])
+            if math.isfinite(p):
+                out[k] = arrondi(100 * p, 1)
     return out
 
 
@@ -386,9 +415,16 @@ def previsions_joueurs(M, futurs, rotations, recents, regles):
                         x['retour'] = 0
             Z = W.matrices({'match': sub['match'], 'pid': [C['pid'][n] for n in idx], 'temoin': sub['temoin']}, Fv, cand)
             v2 = W.predire(Z, regles['v2']['coefs'])
+            futurs_idx = [r for r, n in enumerate(idx) if tout[int(C['match'][n])].get('faux')]
+            pq = {}
+            if futurs_idx:                                     # 924 : « Pourquoi cette projection ? » (matchs à venir)
+                Zf = {k_: (v_[futurs_idx] if hasattr(v_, '__len__') and len(v_) == len(idx) else v_) for k_, v_ in Z.items()}
+                for r, d_ in zip(futurs_idx, W.decomposer(Zf, regles['v2']['coefs'])):
+                    pq[r] = d_
         for r, n in enumerate(idx):
             out[(tout[int(C['match'][n])]['id'], C['pid'][n])] = (cand[r], sub['temoin'][r].astype(float),
-                                                                    None if v2 is None else v2[r])
+                                                                    None if v2 is None else v2[r],
+                                                                    (pq.get(r) if v2 is not None else None))
     return out
 
 
@@ -591,6 +627,8 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
                     continue
                 e = dict({'id': f'{COMP}:{pid}', 'nom': o[0], 's': stats_joueur(regles, *d), 'presence': [o[1], o[2]]},
                          **extras_joueur(regles, *d))
+                if len(d) > 3 and d[3]:
+                    e['pq'] = d[3]                             # 924 : la projection décomposée (Plus)
                 if e['id'] in info['doute'] or o[3]:
                     e['incertain'] = 1                          # annoncé « Questionable », ou absent des 2 derniers matchs
                 h = [x for x in hist.get(pid, []) if x[1] == adv and x[0] < f['jour']][-H2H_N:][::-1]
@@ -657,7 +695,8 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
             'matchs': matchs, 'equipes': equipes, 'classements': {COMP: groupes} if groupes else {}, 'bilan': bilan,
             'joueurs': joueurs, 'questions': {}, 'questions2': {}, 'questions_comp': {COMP: questions_nba(regles)},
             'questions_bloquees': {},                # 916 : même clés que l'Europe
-            'questions_centre': {COMP: {s: int(x['algo']) for s, x in regles['stats'].items() if x['table']}},
+            'questions_centre': {COMP: dict({s: int(x['algo']) for s, x in regles['stats'].items() if x['table']},
+                                            **{s: 1 for s in (regles.get('tables_918') or {})})},
             'series': {}, 'direct_810': {},   # 810 : le modèle du restant en direct n'est appris et vérifié qu'en Europe
             'fiabilite': fiabilite_nba(),
             'projection': {}, 'force': {},           # 872 : mêmes clés que l'Europe ; 873 : projection posée par main (calendrier)
@@ -707,11 +746,14 @@ def suivre(doc, suivi, maintenant_iso, lancement=None):
     (p_publie des matchs joués, bilan_direct) ; rend le suivi."""
     S = dict(suivi or {})
     depuis = lancement or ''
+    alertes = [a for a in (S.get('_alertes') or []) if a.get('debut', '') > maintenant_iso]   # 925 : matchs pas commencés
     for m in doc['matchs']:
         if (m['statut'] == 'a_venir' and m.get('p_dom') is not None and m.get('debut') and m['debut'] > maintenant_iso
                 and m['debut'][:10] >= depuis):
+            alertes = alertes_projections(S.get(m['id']), m, alertes)
             S[m['id']] = {'comp': m['comp'], 'debut': m['debut'], 'p_dom': m['p_dom'], 'fige_le': maintenant_iso,
                           'avec_absences': bool(m.get('avec_absences'))}
+            PS.figer(S[m['id']], m, maintenant_iso)       # 920 : les projections des joueurs publiées, figées
     for m in doc['matchs']:
         x = S.get(m['id'])
         if x and m['statut'] == 'termine':
@@ -728,12 +770,44 @@ def suivre(doc, suivi, maintenant_iso, lancement=None):
     for b in B.values():
         b['annonce'] = arrondi(b['annonce'] / b['n'])
     doc['bilan_direct'] = {'depuis': lancement or None, **B}
+    if alertes:
+        S['_alertes'] = alertes[-200:]
+    else:
+        S.pop('_alertes', None)
+    doc['projections_bougent'] = alertes                 # 925 : lu par le worker (favoris, Plus) ; retiré des versions libres
+    PS.noter(S, doc)                                     # 920 : projections des joueurs contre le réel
+    doc['bilan_joueurs'] = PS.bilan(S)
+    doc['projections_hier'] = PS.hier(S, (dt.date.fromisoformat(maintenant_iso[:10]) - dt.timedelta(days=2)).isoformat())
     return S
+
+
+SEUIL_ALERTE_PTS, SEUIL_ALERTE_PART = 2.5, 0.15          # 925
+
+
+def alertes_projections(ancien, m, alertes):
+    """925 : quand le rapport officiel des blessures a servi pour ce match, les joueurs dont les points attendus ont bougé
+    d'au moins 2,5 points ET 15 % depuis le passage précédent (projection figée dans le suivi). Une alerte par joueur,
+    match et nouvelle valeur (la plus récente remplace l'ancienne)."""
+    if not ancien or not ancien.get('joueurs') or not m.get('avec_absences'):
+        return alertes
+    out = list(alertes)
+    for c in ('dom', 'ext'):
+        for j in (m.get('joueurs') or {}).get(c) or []:
+            a = ((ancien['joueurs'].get(j.get('id')) or {}).get('points') or [None])[0]
+            n = ((j.get('s') or {}).get('points') or [None])[0]
+            if a is None or n is None:
+                continue
+            if abs(n - a) >= SEUIL_ALERTE_PTS and abs(n - a) >= SEUIL_ALERTE_PART * max(a, 1.0):
+                out = [x for x in out if not (x['match'] == m['id'] and x['id'] == j['id'])]
+                out.append({'match': m['id'], 'debut': m['debut'], 'id': j['id'], 'nom': j.get('nom'),
+                            'equipe': (m.get(c) or {}).get('nom'), 'avant': round(float(a), 1), 'apres': round(float(n), 1)})
+    return out
 
 
 def version_libre(doc, offerts, maintenant_iso):
     """La règle de l'Europe (previsions.version_libre) ; en plus, un match verrouillé ne porte ni absents ni rapport."""
     L = PE.version_libre(doc, offerts, maintenant_iso)
+    L.pop('projections_bougent', None)                   # 925 : alertes des favoris, accès Plus seulement
     for m in L['matchs']:
         if m.get('verrou'):
             for k in ('absents', 'incertains', 'rapport', 'avec_absences', 'rapport_pct'):
@@ -951,6 +1025,12 @@ def main(argv=None, maintenant=None):
     loc[cle_compte] = base + '_compte.json'
     ou = [F.ecrire_json(r2, k, loc[k], d, prive=not publie) for k, d in ((cle_suivi, suivi), (cle, doc), (cle_libre, libre),
                                                                          (cle_compte, version_compte(doc, offerts, quand)))]
+    if publie and r2 is not None:                                 # 927 : la question « Bats la projection » de l'Arena
+        try:
+            import arena_proj_nba as AP
+            AP.envoyer(r2, doc, quand)
+        except Exception as x:  # noqa: BLE001
+            print('927 : question de l\'Arena non écrite :', type(x).__name__, flush=True)
     try:                                                          # 894 : pour le passage d'avant-match (worker)
         ou.append(F.ecrire_json(r2, CLE_DEBUTS, base + '_debuts.json', {'maj': quand, 'debuts': debuts_a_venir(doc, quand)}))
     except Exception as x:  # noqa: BLE001

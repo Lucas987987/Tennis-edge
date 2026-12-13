@@ -283,6 +283,36 @@ def predire(Z, coefs):
     return out
 
 
+# 924 : « Pourquoi cette projection ? » — la valeur v2 décomposée terme à terme (avant le plancher à 0)
+GROUPES_MIN = {'forme': (0, 1, 2, 3, 4, 5, 6), 'absents': (7, 8), 'ecart': (9, 10), 'domicile': (11,), 'veille': (12, 13),
+               'retour': (14, 15), 'repos': (16,), 'nouveau': (17, 18)}
+GROUPES_STAT = {'forme': (0, 1, 2, 3, 4), 'temps_de_jeu': (5,), 'absents': (6,), 'adversaire': (7,), 'rythme': (8,),
+                'domicile': (9,), 'veille': (10,), 'ecart': (11,), 'nouveau': (12,)}
+
+
+def decomposer(Z, coefs, stats=('minutes', 'points', 'rebonds', 'passes', 't3_reussis')):
+    """[{stat: {'saison': moyenne de la saison, 'forme': …, 'absents': …, …}}] par ligne : la somme des termes = la valeur
+    v2 avant le plancher à 0 ; « forme » = habitude et forme récente, moins la moyenne de la saison."""
+    out = [dict() for _ in range(len(Z['tenant']))]
+    Xm = x_minutes(Z) * np.array(coefs['minutes'])[None, :]
+    m2 = np.maximum(0.0, Xm.sum(1))
+    for s in stats:
+        k = IX[s]
+        if s == 'minutes':
+            T, G = Xm, GROUPES_MIN
+        else:
+            T, G = x_stat(Z, k, m2) * np.array(coefs[s])[None, :], GROUPES_STAT
+        base = Z['temoin'][:, k]
+        for r in range(len(base)):
+            d = {'saison': round(float(base[r]), 2)}
+            for g, cols in G.items():
+                v = float(T[r, list(cols)].sum()) - (float(base[r]) if g == 'forme' else 0.0)
+                if abs(v) >= 0.005:
+                    d[g] = round(v, 2)
+            out[r][s] = d
+    return out
+
+
 def moindres_carres(X, y, tours=30, plancher=0.25):
     """Régression médiane (moindres écarts absolus) par moindres carrés repondérés, départ aux moindres carrés."""
     b = np.linalg.lstsq(X, y, rcond=None)[0]

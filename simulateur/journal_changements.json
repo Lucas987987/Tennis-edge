@@ -3969,6 +3969,69 @@
    "statut": "site",
    "paquet": 917,
    "quoi": "Challenger : les aces annoncés tiennent maintenant compte de la forme récente des deux joueurs (leurs 10 derniers matchs : aces du joueur, aces concédés par l'adversaire). Jugé une seule fois sur 1 628 cas (21/11 → 12/12/2026) : erreur moyenne −3,3 %, fourchette juste 77 % du temps. Testé aussi : doubles fautes, % de 1res balles, breaks, % de jeux de service gagnés, ATP et WTA — rien d'autre ne passe la règle, rien d'autre ne change."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "site",
+   "paquet": 918,
+   "quoi": "NBA : nouvelle question « au moins N contres » et nouvelle chance de triple-double, calculées à partir des tables « au moins 10 » de chaque catégorie. Jugé une seule fois sur la saison 2026-27 : fiables. Testé aussi, sans succès : les tables « au moins N » des grosses combinaisons (points + rebonds + passes) et le double-double, qui restent non affichés."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "collecte",
+   "paquet": 919,
+   "prive": true,
+   "quoi": "NBA : compter les joueurs incertains pour leur seule chance de jouer dans le % (correction 914). Jugé sur 2023-24 → 2025-26 : pas mieux (log loss 0,59869 → 0,59877). Rien ne change."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "site",
+   "paquet": 920,
+   "quoi": "Basket : bilan public des projections des joueurs. Les projections publiées avant chaque match (minutes, points, rebonds, passes, et points + rebonds + passes en NBA) sont figées puis comparées au réel : part des valeurs dans la fourchette « 8 fois sur 10 » et sous la valeur centrale, depuis le 14 décembre, tous les joueurs qui ont joué."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "site",
+   "paquet": 921,
+   "quoi": "EuroLeague et EuroCup : le direct « vérifié » revient pour les statistiques passées au nouveau calcul (il repart de l'ancienne valeur, avec laquelle il a été appris), et les corrections par la série récente sont réapprises autour du nouveau calcul : 8 statistiques retenues en EuroLeague, 9 en EuroCup."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "collecte",
+   "paquet": "922",
+   "prive": true,
+   "quoi": "NBA : règle écrite pour recaler les projections des joueurs sur la saison en cours (décalage médian de la saison, pesé par le nombre de matchs). Jugée une seule fois le 17/01/2027 sur les matchs du 14/12 au 15/01 ; rien n'est branché d'ici là."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "collecte",
+   "paquet": "923",
+   "prive": true,
+   "quoi": "Europe : étude des joueurs incertains sans rapport officiel dans le % des matchs. Non retenue (EuroLeague et EuroCup) : rien ne change sur le site."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "site",
+   "paquet": "924",
+   "quoi": "NBA, accès Plus : « Pourquoi cette projection ? » sur la fiche d'un joueur avant son match : sa moyenne de la saison, puis ce qui la fait monter ou baisser (forme, absents, adversaire, rythme, domicile, veille…), jusqu'à la projection."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "site",
+   "paquet": "925",
+   "quoi": "NBA, accès Plus : une notification quand le rapport des blessures fait bouger d'au moins 2,5 points (et 15 %) les points attendus d'un joueur suivi en favori."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "site",
+   "paquet": "926",
+   "quoi": "Pages Google NBA : la page d'un joueur montre la projection de l'algo pour son prochain match quand ce match est offert du jour (points, rebonds, passes, minutes, avec la fourchette)."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "site",
+   "paquet": "927",
+   "quoi": "Arena : nouveau jeu « Bats la projection ». Chaque jour, un joueur NBA d'un match offert : il marquera plus ou moins que la projection de l'algo ? Gratuit, à part du classement du défi."
   }
  ]
 }

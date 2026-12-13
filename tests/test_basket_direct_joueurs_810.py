@@ -292,8 +292,8 @@ def test_previsions_publie(tmp_path):
     f.write_text(json.dumps(d), encoding='utf-8')
     assert PV.direct_810(True, str(f)) == {}
     src = (R / 'basket/previsions.py').read_text(encoding='utf-8')
-    assert "'direct_810': sans_v2(direct_810(bool(p783)), faits_v2)" in src
-    assert "('direct_ok', 'direct_corr', 'direct_fenetre'), direct_807_v2(bool(p783), faits_v2)" in src      # 807/809 (916 : sans les stats v2)
+    assert "'direct_810': direct_810(bool(p783))" in src
+    assert "('direct_ok', 'direct_corr', 'direct_fenetre'), direct_807(bool(p783))" in src      # 807/809 (921 : rétablis)
     assert len(json.dumps(D8, separators=(',', ':'))) < 120_000
 
 
@@ -303,7 +303,7 @@ def test_page():
     direct = HTML[a:HTML.index('  } else if (Q) {', a)]
     # le nouveau modèle seulement pour une (compétition, statistique) publiée ; sinon le comportement 809, inchangé
     assert "const M8 = (D.direct_810 || {})[m.comp], S8 = M8 && M8.stats ? M8.stats[k] : null;" in direct
-    assert "const v8 = S8 && j.s.minutes && reste > 0 && !dehors ? pDirect810(M8.min, S8, k, E.dn, s[0], j.s.minutes[0], cur, jl[0] || 0, jl[15] || 0, jl[18] ? 1 : 0, Math.abs(dirM.a - dirM.b) || 0, r, dirM.q || 1) : null;" in direct
+    assert "const v8 = S8 && m0 != null && reste > 0 && !dehors ? pDirect810(M8.min, S8, k, E.dn, c0, m0, cur, jl[0] || 0, jl[15] || 0, jl[18] ? 1 : 0, Math.abs(dirM.a - dirM.b) || 0, r, dirM.q || 1) : null;" in direct   # 921
     assert direct.index('const okD = ') < direct.index('const v8 = ') < direct.index('if (v8 != null) rep = ') < direct.index('    else\n    rep = `<div class="rep">${reste <= 0 ?')
     assert "Pas de % en direct ici" in direct and "estimation en direct · vérifié sur 2021-2026" in direct      # 809 et 807 toujours là
     assert 'cj(' not in direct and 'corrigeSerie' not in direct and 'marché' not in direct.lower()               # ni cote juste ni séries en direct
