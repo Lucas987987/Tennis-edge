@@ -42,7 +42,7 @@ def test_script_et_corps():
 
 def test_route_et_liens():
     w = (R / 'workers' / 'algo' / 'worker.js').read_text(encoding='utf-8')
-    assert '|curiosites|bilan-tranches|comparer|' in w and '|curiosites|comparer)$/' in w
+    assert '|curiosites|bilan-tranches|comparer|' in w and '|curiosites|comparer|bilan-projections|equipe-type|defense-par-poste)$/' in w   # 940
     for f in ('basket/pages_basket.py', 'basket/nba/pages_nba.py'):
         assert "'/comparer?c=" in (R / f).read_text(encoding='utf-8')
 

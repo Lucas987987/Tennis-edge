@@ -25,7 +25,7 @@ const NOMS = %s; const D = {stats: NOMS.map(c => ({cle: c})), notes_ref: %s, def
 const iStat = k => NOMS.indexOf(k); const tx = (a, b) => a; const esc = x => String(x); const nq = x => x; const COMP = {N: 'NBA', E: 'EuroLeague'};
 const dec = (v, d = 1) => v == null ? '–' : Number(v).toFixed(d).replace('.', ','); const jourCourt = x => x;
 function moy(a) { a = a.filter(x => x != null); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; }
-const libStat = k => k; const tableQ = () => [[0]]; const pAuMoins = (Q, c, n) => n <= c ? 0.6 : 0.4; const pAuMoinsStat = () => 0.5; const corrigeSerie = (c, k, j, p) => p;
+const libStat = k => k; const libEn = k => k; const suit = k => false; const alerteSeuil = () => ''; const tableQ = () => [[0]]; const pAuMoins = (Q, c, n) => n <= c ? 0.6 : 0.4; const pAuMoinsStat = () => 0.5; const corrigeSerie = (c, k, j, p) => p;
 """ % (json.dumps(NOMS18), json.dumps({c: (NP.references().get(c) or {}).get('seuils') for c in ('N', 'E')}),
        json.dumps({'N': {'groupes': list(DP.GROUPES), 'n_equipes': 30, 'part_connue': 88.0,
                          'equipes': {'SA': {'exterieurs': {'points': [27.2, 21], 'tir': [42.9, 12]}, 'ailiers': {'points': [15.1, 1]},
@@ -77,7 +77,7 @@ console.log(JSON.stringify({a, b, n: noteCarte(P, 'N'), d: defensePoste(ctx, P, 
 
 
 def test_branchements():
-    assert '${matchParMatch(P, ctx, k, s, compJ)}${defensePoste(ctx, P, k)}${zonesCarte(P, ctx, compJ)}${noteCarte(P, compJ)}${reperes(P, k, s)}${clair}' in B
+    assert '${matchParMatch(P, ctx, k, s, compJ)}${defensePoste(ctx, P, k)}${zonesCarte(P, ctx, compJ)}${noteCarte(P, compJ, ctx)}${reperes(P, k, s)}${clair}' in B
     assert "D.notes_ref = Object.assign({}, D.notes_ref || {}, NBA.notes_ref || {});" in B and "closest('[data-seuil]')" in B
 
 

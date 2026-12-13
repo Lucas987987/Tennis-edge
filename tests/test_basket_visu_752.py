@@ -26,7 +26,7 @@ def test_fourchette():
 
 def test_prive():
     w = (R / 'workers/algo/worker.js').read_text(encoding='utf-8')
-    assert "'/basket': 'basket.html'" in w and "'/basket.json': 'basket.json'" in w     # 761 : lancé
+    assert "'/basket': 'basket.html'" in w and "'/basket.json': 'basket_plus.json'" in w     # 942     # 761 : lancé
     assert "'/basket.json': 'basket_libre.json'" in w and "chemin === '/basket.json' && !admin" not in w
     assert P.CLE_R2 == 'site/algo/basket.json' and P.CLE_LIBRE == 'site/algo/basket_libre.json'
     h = (R / 'algo/basket.html').read_text(encoding='utf-8')
