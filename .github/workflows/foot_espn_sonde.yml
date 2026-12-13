@@ -1,0 +1,28 @@
+name: Foot - sonde ESPN (paquet 953)
+
+# 13/12/2026 — paquet 953 : lecture seule. Ce qu'ESPN renvoie pour chaque championnat suivi et pour les coupes
+# (Ligue des champions, Ligue Europa, Coupe de France) : nombre de matchs, états, un exemple. Rien n'est écrit.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sonde:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /foot/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Sonde
+        run: |
+          python foot/espn_foot.py --sonde 2>&1 | tee /tmp/sonde.log
+          echo '### Foot - sonde ESPN' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/sonde.log >> "$GITHUB_STEP_SUMMARY"

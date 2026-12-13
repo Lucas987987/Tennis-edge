@@ -46,6 +46,8 @@ sys.path.insert(0, os.path.join(ICI, "..", "scripts"))
 import collecte_foot as CO  # noqa: E402
 import etude_recalage_foot as RC  # noqa: E402
 import modele_foot as MO  # noqa: E402
+import modele_foot_v2 as V2  # noqa: E402
+import nouveaux_foot as NF  # noqa: E402
 
 CLE_SUIVI = "prive/foot/suivi.json"
 CLE_RETRAITS = "prive/foot/retraits.json"
@@ -80,6 +82,44 @@ def reglages() -> dict:
                     "recales": set(rc.get("recalage_retenu", [])),
                     "publiables": list(rc.get("publiables", []))}
     return out
+
+
+def pistes_956() -> dict:
+    """956 : les pistes retenues par l'étude des améliorations (aujourd'hui : relégués de Ligue 1 en Ligue 2)."""
+    p = os.path.join(ICI, "etude_ameliorations_foot.json")
+    if not os.path.exists(p):
+        return {}
+    out = {}
+    for div, v in json.load(open(p, encoding="utf-8"))["championnats"].items():
+        a = v.get("pistes", {}).get("A", {})
+        if a.get("retenue") and a.get("applicable"):
+            out[div] = {"autre": a["autre_division"], **a["appris"]}
+    return out
+
+
+def priors_autre_division(div: str, ch: MO.Championnat, cur: str, promus: set) -> dict | None:
+    """956 : a priori des équipes venues de l'autre division (force mesurée là-bas la saison passée)."""
+    piste = pistes_956().get(div)
+    if not piste:
+        return None
+    autre = MO.Championnat(CO.charger(piste["autre"]))
+    prec = MO.saison_precedente(cur)
+    venus = {e for e in promus if e in autre.equipes_saison.get(prec, set())}
+    if not venus:
+        return None
+    jours = [int(ch.j[k]) for k in range(len(ch.j)) if ch.saison[k] == cur]
+    coupure = min(jours) if jours else dt.date.today().toordinal()
+    r = reglages()[piste["autre"]]
+    forces = V2.forces_division(autre, coupure, r["xi"], r["pen"], r["delta"], r["w"], prec)
+    return V2.priors_autre_division(venus, forces, piste["kappa"], piste["decalage"]) or None
+
+
+def nouveaux_954() -> dict:
+    """954 : paramètres gelés et pronostics publiables de l'étude des nouveaux pronostics, par championnat."""
+    try:
+        return NF.parametres()
+    except (OSError, ValueError, KeyError):
+        return {}
 
 
 def historique() -> dict:
@@ -138,10 +178,22 @@ def predire_div(div: str, reg: dict, calendrier: list, aujourd_hui: dt.date, pub
         if e not in ch.idx:
             promus.add(e)
     coupure = aujourd_hui.toordinal()
-    par = MO.ajuster(ch, coupure, reg["xi"], reg["pen"], reg["delta"], reg["w"], promus,
-                     a_predire=equipes & set(ch.idx))
+    priors = priors_autre_division(div, ch, cur, promus)
+    if priors:                                          # 956 : Ligue 2, les relégués de Ligue 1
+        par = V2.ajuster_v2(ch, coupure, reg["xi"], reg["pen"], reg["delta"], reg["w"], promus,
+                            a_predire=equipes & set(ch.idx), priors=priors)
+    else:
+        par = MO.ajuster(ch, coupure, reg["xi"], reg["pen"], reg["delta"], reg["w"], promus,
+                         a_predire=equipes & set(ch.idx))
     if par is None:
         return []
+    n954 = nouveaux_954().get(div, {})
+    pub954 = set(n954.get("publiables", []))
+    comptes = {}
+    for fam, cle in (("corners", "corners"), ("cartons", "jaunes")):   # 954 : corners et cartons jaunes
+        if any(x.startswith(cle + "_") for x in pub954) and n954.get(fam):
+            cc = NF.Comptes(CO.charger(div), fam)
+            comptes[cle] = NF.pronostics_comptes(cc, coupure, [(c[3], c[4]) for c in a_venir], n954[fam])
     par["delta_inconnu"] = reg["delta"]
     nv = naif(ch, coupure)
     joues = {}
@@ -168,6 +220,31 @@ def predire_div(div: str, reg: dict, calendrier: list, aujourd_hui: dt.date, pub
              "_nv": nv}
         if "1n2" in pub:
             m["scores"] = p["scores"][:3]
+        if pub954:                                         # 954 : les nouveaux pronostics jugés publiables
+            g = MO.grille(lam, mu, par["rho"])
+            q1 = {k: p[k] for k in "1N2"} if n954.get("double_chance_recalee") else None
+            x = NF.depuis_grille(g, q1)
+            mt = NF.mi_temps(lam, mu, n954["mi_temps"]["kappa"], n954["mi_temps"].get("rho", 0.0)) if n954.get("mi_temps") else None
+            i = a_venir.index(c)
+            for k in sorted(pub954):
+                if k in x:
+                    pp[k] = round(x[k], 4)
+                elif k == "mt_1n2" and mt:
+                    pp[k] = {r: round(mt[r], 4) for r in "1N2"}
+                elif k.startswith("mt_plus") and mt:
+                    pp[k] = round(mt["plus"][float(k[7:])], 4)
+                else:
+                    cle, _, quoi = k.partition("_")
+                    lst = comptes.get(cle) or []
+                    if i < len(lst):
+                        if quoi == "le_plus":
+                            pp[k] = {"1": round(lst[i]["dom"], 4), "N": round(lst[i]["egal"], 4), "2": round(lst[i]["ext"], 4)}
+                        elif quoi.startswith("plus"):
+                            pp[k] = round(lst[i]["plus"][float(quoi[4:])], 4)
+            for cle in comptes:
+                if i < len(comptes[cle]):
+                    m["attendu_" + cle] = round(comptes[cle][i]["attendu"], 1)
+        m["rho"] = round(par["rho"], 4)                   # 957 : « Demande à l'algo » recalcule la grille dans la page
         m["fiab"] = note_fiabilite(hist_div, pp, marche, min(joues.get(dom, 0), joues.get(ext, 0)),
                                    dom in promus or ext in promus)
         sortie.append(m)
@@ -175,8 +252,31 @@ def predire_div(div: str, reg: dict, calendrier: list, aujourd_hui: dt.date, pub
 
 
 # ------------------------------------------------------------------ suivi, bilan, retrait
+def calendrier() -> list:
+    """Le calendrier de football-data (la semaine), complété (953) par celui d'ESPN (3 semaines) : un match ESPN n'est
+    ajouté que si la même affiche n'est pas déjà annoncée à 3 jours près."""
+    def lire(nom):
+        p = os.path.join(CO.BRUT, nom)
+        try:
+            return json.load(open(p, encoding="utf-8"))["matchs"] if os.path.exists(p) else []
+        except (ValueError, KeyError):
+            return []
+    cal = lire("calendrier.json")
+    for c in lire("calendrier_espn.json"):
+        if not any(x[0] == c[0] and x[3] == c[3] and x[4] == c[4] and _jours(x[1], c[1]) <= 3 for x in cal):
+            cal.append(c)
+    return sorted(cal, key=lambda c: (c[1], c[2], c[0]))
+
+
 def resultats() -> dict:
+    """Les scores connus : football-data, puis (953) les résultats rapides d'ESPN déjà traduits en noms football-data."""
     out = {}
+    p = os.path.join(CO.BRUT, "rapides.json")
+    if os.path.exists(p):
+        try:
+            out.update(json.load(open(p, encoding="utf-8")).get("resultats", {}))
+        except ValueError:
+            pass
     for div in CO.DIVS:
         for s in CO.charger(div)["saisons"].values():
             for r in s:
@@ -240,12 +340,22 @@ def migrer(suivi: dict) -> dict:
     return suivi
 
 
+ISSUES_SCORE = {"btts": lambda x, y: x > 0 and y > 0, "1N": lambda x, y: x >= y, "N2": lambda x, y: x <= y,
+                "12": lambda x, y: x != y, "dom_marque": lambda x, y: x > 0, "ext_marque": lambda x, y: y > 0,
+                "dom_sans_encaisser": lambda x, y: y == 0, "ext_sans_encaisser": lambda x, y: x == 0}
+
+
+def jugeable(marche: str) -> bool:
+    """Les pronostics que le score final suffit à juger (954 : mi-temps, corners et cartons à part)."""
+    return marche == "1n2" or marche in ISSUES_SCORE or (marche.startswith("plus") and marche[4:].replace(".", "").isdigit())
+
+
 def _issue(marche: str, score) -> bool | str:
     x, y = score
     if marche == "1n2":
         return "1" if x > y else ("N" if x == y else "2")
-    if marche == "btts":
-        return x > 0 and y > 0
+    if marche in ISSUES_SCORE:
+        return ISSUES_SCORE[marche](x, y)
     return x + y > float(marche[4:])
 
 
@@ -265,6 +375,8 @@ def bilan_direct(suivi: dict) -> dict:
         b = out.setdefault(v["div"], {"n": 0, "n1n2": 0, "favori_ok": 0, "brier": 0.0, "cal": {}, "marches": {}})
         b["n"] += 1
         for marche, p in v["p"].items():
+            if not jugeable(marche):
+                continue
             o = _issue(marche, v["score"])
             if marche == "1n2":
                 b["n1n2"] += 1
@@ -305,6 +417,8 @@ def retraits(suivi: dict, anciens: dict | None = None) -> dict:
         if k.startswith("_") or "score" not in v or not v.get("nv"):
             continue
         for marche, p in v["p"].items():
+            if not jugeable(marche):
+                continue
             o = _issue(marche, v["score"])
             if marche == "1n2":
                 if not all(r in v["nv"] for r in "1N2"):
@@ -376,6 +490,7 @@ def versions(matchs: list[dict], fini: list[dict], regs: dict, retires: dict, hi
         pub = [m for m in r["publiables"] if m not in retires.get(d, [])]
         h = hist.get(d, {})
         champs[d] = {"nom": CO.DIVS[d], "slug": SLUGS[d], "publiables": pub, "retires": retires.get(d, []),
+                     "nouveaux": sorted(nouveaux_954().get(d, {}).get("publiables", [])),   # 954
                      "historique": {k: h[k] for k in ("saisons", "n", "brier_1n2", "brier_1n2_naif", "favori_gagne",
                                                        "calibration_1n2", "marches") if k in h},
                      "direct": direct.get(d, {"n": 0, "rodage": True})}
@@ -387,7 +502,7 @@ def versions(matchs: list[dict], fini: list[dict], regs: dict, retires: dict, hi
     comp, libre = [], []
     for m in propres:
         marche = principal(champs[m["div"]]["publiables"])
-        mc = {k: v for k, v in m.items() if k not in ("p", "buts", "scores", "fiab")}
+        mc = {k: v for k, v in m.items() if k not in ("p", "buts", "scores", "fiab", "rho", "attendu_corners", "attendu_jaunes")}
         if marche:
             mc["p"] = {marche: m["p"][marche]}
         mc["verrou"] = True
@@ -401,7 +516,7 @@ def versions(matchs: list[dict], fini: list[dict], regs: dict, retires: dict, hi
     fini_l = []
     for m in fini:
         marche = principal(list(m.get("p", {})))
-        fini_l.append({**{k: v for k, v in m.items() if k not in ("p", "buts", "scores", "fiab")},
+        fini_l.append({**{k: v for k, v in m.items() if k not in ("p", "buts", "scores", "fiab", "attendu_corners", "attendu_jaunes")},
                        **({"p": {marche: m["p"][marche]}} if marche else {})})
     return {"plus": plus, "compte": {**base, "acces": "compte", "matchs": comp + fini_l},
             "libre": {**base, "acces": "libre", "matchs": libre + fini_l}}
@@ -412,8 +527,7 @@ def main(argv: list[str]) -> int:
     maintenant = maintenant_dt.strftime("%Y-%m-%dT%H:%MZ")
     auj = maintenant_dt.astimezone(PARIS).date()
     regs, hist = reglages(), historique()
-    p_cal = os.path.join(CO.BRUT, "calendrier.json")
-    cal = json.load(open(p_cal, encoding="utf-8"))["matchs"] if os.path.exists(p_cal) else []
+    cal = calendrier()
     r2 = None
     if os.environ.get("R2_ACCESS_KEY_ID") and ("--local" not in argv or "--r2" in argv):
         import r2_io
@@ -454,6 +568,9 @@ def main(argv: list[str]) -> int:
         print("R2 absent : rien d'envoyé.")
         return 0
     T = "application/json; charset=utf-8"
+    p_noms = os.path.join(CO.BRUT, "noms_espn.json")      # 953 : la table des noms, pour le direct du worker
+    if os.path.exists(p_noms):
+        r2.put("site/algo/foot_noms.json", open(p_noms, "rb").read(), content_type=T)
     for nom, cle in CLES.items():
         r2.put(cle, json.dumps(V[nom], ensure_ascii=False, separators=(",", ":")).encode("utf-8"), content_type=T)
     r2.put(CLE_SUIVI, json.dumps(suivi, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), content_type=T)
