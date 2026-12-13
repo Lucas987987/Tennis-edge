@@ -52,5 +52,5 @@ def test_bouton_basket_en_haut():
 
 def test_marque_tennis_basket_774():
     h = (R / 'algo/index.html').read_text(encoding='utf-8')
-    assert 'Game Set Algo <small data-t="marque">tennis · basket</small>' in h
-    assert "marque:'tennis · basket'" in h and "marque:'tennis · basketball'" in h and '"marque":"tennis · basketball"' in h
+    assert 'Game Set Algo <small data-t="marque">tennis · basket · foot</small>' in h   # 968 : + foot
+    assert "marque:'tennis · basket · foot'" in h and "marque:'tennis · basketball · football'" in h and '"marque":"tennis · basketball · football"' in h
