@@ -125,7 +125,9 @@ def test_joueurs_et_statistiques():
     m = next(x for x in doc['matchs'] if x['id'] == 'N2026_9001')
     regles = N.regles_nba()
     algo = {s for s, x in regles['stats'].items() if x['algo']}
-    assert len(algo) == 10 and len(regles['stats']) == 16
+    assert len(algo) == 16 and len(regles['stats']) == 16          # 913 : les 16 retenues par l'étude v2
+    assert {s for s, x in N.regles_nba(chemin_v2=False)['stats'].items() if x['algo']} and \
+        len({s for s, x in N.regles_nba(chemin_v2=False)['stats'].items() if x['algo']}) == 10
     for j in m['joueurs']['dom'] + m['joueurs']['ext']:
         assert j['id'].startswith('N:') and set(j) >= {'id', 'nom', 's', 'presence', 'h2h'}
         s = j['s']
@@ -138,7 +140,10 @@ def test_joueurs_et_statistiques():
         assert all(len(h) == 2 + 18 and h[1] in ('D', 'E') and h[-1] is None and h[-2] is None for h in j['h2h']) and j['h2h']
     L = [j['s']['minutes'][0] for j in m['joueurs']['dom']]
     assert L == sorted(L, reverse=True)
-    # même calcul que l'étude 795 : valeur du candidat (10 stats) ou moyenne de la saison (6 stats)
+    # 795 seul (chemin_v2=False) : valeur du candidat (10 stats) ou moyenne de la saison (6 stats)
+    d795 = N.construire(c['M'], c['A'], c['R'], c['maintenant'], regles=N.regles_nba(chemin_v2=False))
+    m = next(x for x in d795['matchs'] if x['id'] == 'N2026_9001')
+    assert all('c' not in j and 'td' not in j for j in m['joueurs']['dom'])
     j = m['joueurs']['dom'][0]
     pid = j['id'][2:]
     lignes = [x for mm in c['M'] for code in (mm['dom'], mm['ext']) for x in mm['joueurs'][code] if x[0] == pid]
@@ -197,7 +202,9 @@ def test_tables_au_moins_n_lues_par_la_page():
     Q = monde()['doc']['questions_comp']['N']
     with open(R / 'basket' / 'nba' / 'etude_nba.json', encoding='utf-8') as f:
         J = json.load(f)['joueurs']['stats']
-    assert 'contres' not in Q and len(Q) == 15 and set(Q) <= set(E.NOMS_STATS)
+    assert 'contres' not in Q and 'tirs_tentes' not in Q and len(Q) == 14 and set(Q) <= set(E.NOMS_STATS)   # 913
+    with open(R / 'basket' / 'nba' / 'etude_joueurs_v2_nba.json', encoding='utf-8') as f:
+        W2 = json.load(f)['stats']
 
     def page(T_, att, n):                    # algo/basket.html, pAuMoinsStat, loi « empirique »
         n = int(np.ceil(n))
@@ -213,9 +220,8 @@ def test_tables_au_moins_n_lues_par_la_page():
 
     for s, x in Q.items():
         assert set(x) == {'loi', 'table'} and x['loi'] == 'empirique'
-        centre = J[s]['centre_a_afficher']
-        assert J[s]['tables_jugees'][centre]['calibree'] and monde()['doc']['questions_centre']['N'][s] == int(centre == 'candidat')
-        T0 = J[s]['tables'][centre]
+        assert W2[s]['retenu'] and W2[s]['table_jugee']['calibree'] and monde()['doc']['questions_centre']['N'][s] == 1
+        T0 = W2[s]['table']
         assert [r[0] for r in x['table']] == T0['centres'] and all(r[1:] == p for r, p in zip(x['table'], T0['au_moins']))
         for att in (0.0, T0['centres'][0], 0.37 * T0['centres'][-1], T0['centres'][-1] + 3):
             for n in (1, 2, 5, 60):
@@ -224,7 +230,7 @@ def test_tables_au_moins_n_lues_par_la_page():
     assert F_['en_rodage'] is True and set(F_['equipes']) == {'N'} and F_['equipes']['N']['n'] >= 1000
     assert all(set(t) == {'de', 'a', 'n', 'annonce', 'reel'} for t in F_['equipes']['N']['tranches']) and F_['equipes']['N']['tranches'][0]['de'] == 50
     assert sum(t['n'] for t in F_['equipes']['N']['tranches']) == F_['equipes']['N']['n']
-    assert 75 <= F_['joueurs']['couverture_min'] <= F_['joueurs']['couverture_max'] <= 85 and len(F_['joueurs']['calibrees']) == 15
+    assert 75 <= F_['joueurs']['couverture_min'] <= F_['joueurs']['couverture_max'] <= 85 and len(F_['joueurs']['calibrees']) == 14
 
 
 # ------------------------------------------------------------------------------------------------- suivi, offerts, libre

@@ -60,6 +60,7 @@ sys.path.insert(0, os.path.join(ICI, '..', '..', 'scripts'))
 import etude_nba as E  # noqa: E402
 import modele_nba as V  # noqa: E402
 import fantome_nba as F  # noqa: E402
+import etude_joueurs_v2_nba as W  # noqa: E402 — 913 : les joueurs « v2 » (contexte du match), retenus stat par stat
 import previsions as PE  # noqa: E402 — l'Europe : la règle des matchs offerts, la version libre, les libellés
 
 PAQUET = 801
@@ -150,9 +151,12 @@ def paris(debut_iso):
 
 
 # ------------------------------------------------------------------------------------------------ étude 795
-def regles_nba(chemin=None):
+def regles_nba(chemin=None, chemin_v2=None):
     """Ce que l'étude 795 a figé pour les joueurs : {'reglages', 'stats': {stat: {'algo', 'fourchettes', 'affiche_80',
-    'affiche_50', 'table' (ou None), 'couverture_80', 'couverture_50'}}} — centre affiché = celui du verdict."""
+    'affiche_50', 'table' (ou None), 'couverture_80', 'couverture_50'}}} — centre affiché = celui du verdict.
+    913 : si l'étude v2 (etude_joueurs_v2_nba.json) a RETENU une statistique, son centre, ses fourchettes et sa table
+    (si calibrée) remplacent ceux de 795 (« v2 »: True) ; 'v2' = ses coefficients ; 'combos' = les combinaisons
+    affichées ; 'doubles' = {'dd'|'td': coefficients} pour ceux affichés. chemin_v2=False : 795 seul."""
     with open(chemin or os.path.join(ICI, 'etude_nba.json'), encoding='utf-8') as f:
         J = json.load(f)['joueurs']
     out = {'reglages': J['reglages'], 'stats': {}}
@@ -164,6 +168,28 @@ def regles_nba(chemin=None):
                            'affiche_80': bool(fj.get('bonne_80')), 'affiche_50': bool(fj.get('bonne_50')),
                            'couverture_80': fj.get('couverture_80'), 'couverture_50': fj.get('couverture_50'),
                            'table': b['tables'][c] if tj.get('calibree') else None}
+    if chemin_v2 is False:
+        return out
+    try:
+        with open(chemin_v2 or os.path.join(ICI, 'etude_joueurs_v2_nba.json'), encoding='utf-8') as f:
+            W2 = json.load(f)
+    except (OSError, ValueError):
+        return out
+    retenues = [s for s in E.NOMS_STATS if (W2.get('stats', {}).get(s) or {}).get('retenu')]
+    if not retenues:
+        return out
+    out['v2'] = {'paquet': W2.get('paquet'), 'coefs': W2['coefficients']}
+    for s in retenues:
+        b = W2['stats'][s]
+        fj, tj = b['fourchettes_jugees'], b['table_jugee']
+        out['stats'][s].update(algo=True, v2=True, fourchettes=b['fourchettes'], affiche_80=bool(fj.get('bonne_80')),
+                               affiche_50=bool(fj.get('bonne_50')), couverture_80=fj.get('couverture_80'),
+                               couverture_50=fj.get('couverture_50'), table=b['table'] if tj.get('calibree') else None)
+    out['combos'] = {k: {'parts': b['parts'], 'fourchettes': b['fourchettes'], 'algo': True,
+                         'affiche_50': bool(b['fourchettes_jugees'].get('bonne_50')),
+                         'couverture_80': b['fourchettes_jugees'].get('couverture_80')}
+                     for k, b in (W2.get('combinaisons') or {}).items() if b.get('affichee')}
+    out['doubles'] = {k: b['coefficients'] for k, b in (W2.get('doubles') or {}).items() if b.get('affiche')}
     return out
 
 
@@ -192,15 +218,46 @@ def ligne_stat(x, centre):
     return out
 
 
-def stats_joueur(regles, cand, temoin):
-    """« s » d'un joueur : les statistiques NBA (clés de l'Europe quand elles existent, plus tirs réussis/tentés)."""
-    s = {}
+def centres(regles, cand, temoin, v2=None):
+    """913 : les 16 centres affichés — v2 si retenu, sinon le candidat 795 si retenu, sinon la moyenne de la saison."""
+    out = np.zeros(len(E.NOMS_STATS))
     for k, nom in enumerate(E.NOMS_STATS):
         x = regles['stats'][nom]
-        c = float(cand[k] if x['algo'] else temoin[k])
+        out[k] = float(v2[k] if (x.get('v2') and v2 is not None) else (cand[k] if x['algo'] else temoin[k]))
+    return out
+
+
+def stats_joueur(regles, cand, temoin, v2=None):
+    """« s » d'un joueur : les statistiques NBA (clés de l'Europe quand elles existent, plus tirs réussis/tentés)."""
+    s = {}
+    C = centres(regles, cand, temoin, v2)
+    for k, nom in enumerate(E.NOMS_STATS):
+        x = regles['stats'][nom]
+        c = C[k]
         if x['affiche_80'] and math.isfinite(c):
             s[nom] = ligne_stat(x, max(0.0, c))
     return s
+
+
+def extras_joueur(regles, cand, temoin, v2=None):
+    """913 : {'c': {combinaison: [valeur, bas 80, haut 80, 1 (, bas 50, haut 50)]}, 'td': % de triple-double} pour ce
+    que l'étude v2 a jugé affichable (centre = somme des centres affichés ; triple-double : régression logistique)."""
+    out = {}
+    if v2 is None or not regles.get('v2'):
+        return out
+    C = np.maximum(0.0, centres(regles, cand, temoin, v2))
+    cb = {}
+    for k, x in (regles.get('combos') or {}).items():
+        c = float(sum(C[W.IX[p]] for p in x['parts']))
+        if math.isfinite(c):
+            cb[k] = ligne_stat(x, c)
+    if cb:
+        out['c'] = cb
+    for k, w in (regles.get('doubles') or {}).items():
+        p = float(E.sig(W.x_dd(C[None, :]) @ np.array(w))[0])
+        if math.isfinite(p):
+            out[k] = arrondi(100 * p, 1)
+    return out
 
 
 def fiabilite_nba():
@@ -246,6 +303,10 @@ def fiabilite_nba():
         out['joueurs'] = {'couverture_min': min(c80), 'couverture_max': max(c80), 'couverture_50_min': min(c50),
                           'couverture_50_max': max(c50), 'stats': len(c80),
                           'calibrees': sorted(s for s, x in R.items() if x['table'])}
+        RR = regles_nba()
+        if RR.get('v2'):                                          # 913 : le modèle joueurs « v2 » (contexte du match)
+            out['joueurs'].update(v2=True, periode_v2='2023-24 → 2025-26', combinaisons=sorted(RR.get('combos') or {}),
+                                  doubles=sorted(RR.get('doubles') or {}))
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return out
@@ -274,11 +335,23 @@ def previsions_joueurs(M, futurs, rotations, recents, regles):
     PM = E.possessions(M, *args)
     out = {}
     L = couches(futurs) or [[]]
+    # 913 : la veille et le match à venir précédent de chaque équipe se lisent sur TOUS les matchs à venir (une couche
+    # ne contient pas le match à venir de la veille)
+    ordre = sorted(futurs, key=lambda f: (f['date'], f['id']))
+    VF = {m['id']: (m['veille_dom'], m['veille_ext']) for m in avec_veille(list(M) + ordre)[len(M):]}
+    avant, der = {}, {}
+    for f in ordre:
+        for code in (f['dom'], f['ext']):
+            if code in der:
+                avant[(f['id'], code)] = der[code]
+            der[code] = f['jour']
     for k, couche in enumerate(L):
         faux = []
         for f in couche:
             J = {c: [[pid, nom] + [0] * 18 for pid, nom in rotations.get((f['id'], c), [])] for c in (f['dom'], f['ext'])}
-            faux.append(dict(f, exploitable=True, pd=0, pe=0, poss=100.0, rythme=100.0, minutes_equipe=240.0, joueurs=J))
+            vd, ve = VF.get(f['id'], (0, 0))
+            faux.append(dict(f, exploitable=True, pd=0, pe=0, poss=100.0, rythme=100.0, minutes_equipe=240.0, joueurs=J, faux=True,
+                             veille_dom=vd, veille_ext=ve))
         P = {c: np.concatenate([PM[c], [E.possessions(M + [g], *args)[c][-1] for g in faux]]) for c in PM}
         tout = M + faux
         C = E.passe_joueurs(tout, P)
@@ -288,8 +361,36 @@ def previsions_joueurs(M, futurs, rotations, recents, regles):
             continue
         sub = {c: C[c][idx] for c in ('match', 'temoin', 'num', 'den', 'minutes', 'ctx', 'ligue')}
         cand = E.previsions_joueurs(sub, regles['reglages'])
+        v2 = None
+        if regles.get('v2'):                                   # 913 : le contexte du match (mêmes calculs que l'étude)
+            mu = E.ecart_attendu(P, V.FIGE_795['repos_fixe'], avec_veille(tout))
+            Fv = W.passe_v2(tout, P, mu, garder=set(int(i) for i in C['match'][idx]))
+            for (i, pid), x in Fv.items():                     # un match à venir APRÈS un autre match à venir de l'équipe
+                g = tout[i]
+                if g.get('faux'):
+                    code = g['dom'] if x['domicile'] else g['ext']
+                    d0 = avant.get((g['id'], code))
+                    if d0:
+                        x['repos'] = min(10, (dt.date.fromisoformat(g['jour']) - dt.date.fromisoformat(d0)).days)
+                        x['retour'] = 0
+            Z = W.matrices({'match': sub['match'], 'pid': [C['pid'][n] for n in idx], 'temoin': sub['temoin']}, Fv, cand)
+            v2 = W.predire(Z, regles['v2']['coefs'])
         for r, n in enumerate(idx):
-            out[(tout[int(C['match'][n])]['id'], C['pid'][n])] = (cand[r], sub['temoin'][r].astype(float))
+            out[(tout[int(C['match'][n])]['id'], C['pid'][n])] = (cand[r], sub['temoin'][r].astype(float),
+                                                                    None if v2 is None else v2[r])
+    return out
+
+
+def avec_veille(L):
+    """913 : veille_dom / veille_ext (match la veille, jour de New York) pour les matchs qui ne les ont pas (à venir)."""
+    der, out = {}, []
+    for m in L:
+        j = dt.date.fromisoformat(m['jour'])
+        if 'veille_dom' not in m or 'veille_ext' not in m:
+            m = dict(m, veille_dom=int(der.get(m['dom']) == j - dt.timedelta(days=1)),
+                     veille_ext=int(der.get(m['ext']) == j - dt.timedelta(days=1)))
+        der[m['dom']] = der[m['ext']] = j
+        out.append(m)
     return out
 
 
@@ -420,7 +521,8 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
                 d = prev.get((m['id'], j[0]))
                 if d is None:
                     continue
-                L.append({'id': f'{COMP}:{j[0]}', 'nom': j[1], 's': stats_joueur(regles, *d), 'r': valeurs18(j)})
+                L.append(dict({'id': f'{COMP}:{j[0]}', 'nom': j[1], 's': stats_joueur(regles, *d), 'r': valeurs18(j)},
+                              **extras_joueur(regles, *d)))
             L.sort(key=lambda x: -(x['s'].get('minutes') or [0])[0])
             J[camp] = L
         b['joueurs'] = J
@@ -443,7 +545,8 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
                 d = prev.get((f['id'], pid))
                 if d is None:
                     continue
-                e = {'id': f'{COMP}:{pid}', 'nom': o[0], 's': stats_joueur(regles, *d), 'presence': [o[1], o[2]]}
+                e = dict({'id': f'{COMP}:{pid}', 'nom': o[0], 's': stats_joueur(regles, *d), 'presence': [o[1], o[2]]},
+                         **extras_joueur(regles, *d))
                 if e['id'] in info['doute'] or o[3]:
                     e['incertain'] = 1                          # annoncé « Questionable », ou absent des 2 derniers matchs
                 h = [x for x in hist.get(pid, []) if x[1] == adv and x[0] < f['jour']][-H2H_N:][::-1]
