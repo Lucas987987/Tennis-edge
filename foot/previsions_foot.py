@@ -46,6 +46,7 @@ sys.path.insert(0, os.path.join(ICI, "..", "scripts"))
 import collecte_foot as CO  # noqa: E402
 import etude_recalage_foot as RC  # noqa: E402
 import modele_foot as MO  # noqa: E402
+import fiabilite_foot as FI  # noqa: E402
 import modele_foot_v2 as V2  # noqa: E402
 import nouveaux_foot as NF  # noqa: E402
 
@@ -245,8 +246,9 @@ def predire_div(div: str, reg: dict, calendrier: list, aujourd_hui: dt.date, pub
                 if i < len(comptes[cle]):
                     m["attendu_" + cle] = round(comptes[cle][i]["attendu"], 1)
         m["rho"] = round(par["rho"], 4)                   # 957 : « Demande à l'algo » recalcule la grille dans la page
-        m["fiab"] = note_fiabilite(hist_div, pp, marche, min(joues.get(dom, 0), joues.get(ext, 0)),
-                                   dom in promus or ext in promus)
+        jm, pr = min(joues.get(dom, 0), joues.get(ext, 0)), dom in promus or ext in promus
+        n2 = FI.note_v2(div, marche, pp.get(marche), jm, pr) if marche else None   # 960 : la note mesurée, là où retenue
+        m["fiab"] = n2 if n2 is not None else note_fiabilite(hist_div, pp, marche, jm, pr)
         sortie.append(m)
     return sortie
 
@@ -288,7 +290,20 @@ def _jours(a: str, b: str) -> int:
     return abs((dt.date.fromisoformat(a) - dt.date.fromisoformat(b)).days)
 
 
-def suivre(suivi: dict, matchs: list[dict], maintenant: str, res: dict) -> dict:
+def details() -> dict:
+    """963 : mi-temps, corners et cartons jaunes de chaque match joué (football-data seulement : ESPN n'en donne pas)."""
+    out = {}
+    for div in CO.DIVS:
+        for s in CO.charger(div)["saisons"].values():
+            for r in s:
+                d = {k: [r[i], r[i + 1]] for k, i in (("mt", 6), ("corners", 12), ("jaunes", 14))
+                     if r[i] is not None and r[i + 1] is not None}
+                if d:
+                    out[f"{div}:{r[0]}:{r[2]}:{r[3]}"] = d
+    return out
+
+
+def suivre(suivi: dict, matchs: list[dict], maintenant: str, res: dict, det: dict | None = None) -> dict:
     """Le dernier % publié avant le coup d'envoi est figé ; le score est ajouté quand il est connu.
     Revue 949 : un match reporté (même affiche, autre date à 10 jours au plus) remplace l'ancienne entrée tant que
     celle-ci n'a pas de score ; un résultat publié à une autre date que celle prévue (± 7 jours) est quand même relié."""
@@ -306,6 +321,11 @@ def suivre(suivi: dict, matchs: list[dict], maintenant: str, res: dict) -> dict:
     for k, sc in res.items():
         div, date, dom, ext = k.split(":", 3)
         par_affiche.setdefault((div, dom, ext), []).append((date, sc))
+    for k, v in suivi.items():                         # 963 : les détails arrivent parfois après le score (ESPN)
+        if not k.startswith("_") and det and "details" not in v:
+            cle = k if k in det else (f"{v['div']}:{v['joue_le']}:{v['dom']}:{v['ext']}" if v.get("joue_le") else None)
+            if cle in det:
+                v["details"] = det[cle]
     for k, v in suivi.items():
         if k.startswith("_") or "score" in v:
             continue
@@ -317,6 +337,10 @@ def suivre(suivi: dict, matchs: list[dict], maintenant: str, res: dict) -> dict:
             if proches:
                 _, d, sc = min(proches)
                 v["score"], v["joue_le"] = sc, d
+        if det and "details" not in v and "score" in v:
+            cle = k if k in det else f"{v['div']}:{v.get('joue_le', '')}:{v['dom']}:{v['ext']}"
+            if cle in det:
+                v["details"] = det[cle]
     return suivi
 
 
@@ -343,6 +367,23 @@ def migrer(suivi: dict) -> dict:
 ISSUES_SCORE = {"btts": lambda x, y: x > 0 and y > 0, "1N": lambda x, y: x >= y, "N2": lambda x, y: x <= y,
                 "12": lambda x, y: x != y, "dom_marque": lambda x, y: x > 0, "ext_marque": lambda x, y: y > 0,
                 "dom_sans_encaisser": lambda x, y: y == 0, "ext_sans_encaisser": lambda x, y: x == 0}
+
+
+def issue_suivi(marche: str, v: dict):
+    """963 : l'issue d'un pronostic suivi, ou None s'il ne peut pas encore être jugé (détail manquant)."""
+    if jugeable(marche):
+        return _issue(marche, v["score"])
+    d = v.get("details") or {}
+    if marche.startswith("mt_") and "mt" in d:
+        a, b = d["mt"]
+        return ("1" if a > b else "N" if a == b else "2") if marche == "mt_1n2" else a + b > float(marche[7:])
+    for cle in ("corners", "jaunes"):
+        if marche.startswith(cle + "_") and cle in d:
+            a, b = d[cle]
+            if marche == cle + "_le_plus":
+                return "1" if a > b else "N" if a == b else "2"
+            return a + b > float(marche[len(cle) + 5:])
+    return None
 
 
 def jugeable(marche: str) -> bool:
@@ -375,9 +416,15 @@ def bilan_direct(suivi: dict) -> dict:
         b = out.setdefault(v["div"], {"n": 0, "n1n2": 0, "favori_ok": 0, "brier": 0.0, "cal": {}, "marches": {}})
         b["n"] += 1
         for marche, p in v["p"].items():
-            if not jugeable(marche):
+            o = issue_suivi(marche, v)
+            if o is None:
                 continue
-            o = _issue(marche, v["score"])
+            if isinstance(p, dict) and marche != "1n2":    # 963 : mi-temps, qui obtient le plus de corners
+                mm = b["marches"].setdefault(marche, {"n": 0, "ok": 0, "brier": 0.0})
+                mm["n"] += 1
+                mm["ok"] += max("1N2", key=lambda r: p[r]) == o
+                mm["brier"] += sum((p[r] - (r == o)) ** 2 for r in "1N2")
+                continue
             if marche == "1n2":
                 b["n1n2"] += 1
                 b["favori_ok"] += max("1N2", key=lambda r: p[r]) == o
@@ -554,7 +601,7 @@ def main(argv: list[str]) -> int:
         matchs += ms
     matchs = [m for m in matchs if m["debut"] > maintenant]
     matchs.sort(key=lambda m: (m["debut"], m["div"]))
-    suivi = suivre(suivi, matchs, maintenant, resultats())
+    suivi = suivre(suivi, matchs, maintenant, resultats(), details())
     offerts = offerts_du_jour(matchs, suivi, auj.isoformat())
     V = versions(matchs, termines(suivi, auj, maintenant), regs, retires, hist, bilan_direct(suivi), offerts, maintenant)
     if "--local" in argv:

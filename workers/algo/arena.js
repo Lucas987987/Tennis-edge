@@ -82,7 +82,7 @@ const ABANDON = /retir|walk ?over|w\/o|default|abandon|forfait/i;
 // 557 : un match du défi pas encore noté, vu terminé dans le direct → noté tout de suite (provisoire)
 export function noterEnDirect(passes, termines, pct) {
   for (const [u, x] of Object.entries(passes)) {
-    if (x.gagnant || x.annule || typeof pct[u] !== 'number' || (x.sport && x.sport !== 'tennis') || /^(tt|bad|basket):/.test(u)) continue;   // 559 : le direct, c'est le tennis
+    if (x.gagnant || x.annule || typeof pct[u] !== 'number' || (x.sport && x.sport !== 'tennis') || /^(tt|bad|basket|foot):/.test(u)) continue;   // 559 : le direct, c'est le tennis ; 962 : + foot
     const t0 = tUtc(x);
     for (const f of termines || []) {
       if (!f || !f.gagnant || ABANDON.test(String((f.statut && f.statut.texte) || ''))) continue;
@@ -116,9 +116,47 @@ export function noterEnDirect(passes, termines, pct) {
 // de compléter par le tennis), au lieu de n'arriver que les jours creux. Règle fixe : l'EuroLeague d'abord, puis la plus
 // belle affiche (somme des % de victoires des deux équipes cette saison), puis le plus tôt ; sans les matchs offerts du
 // basket ; jamais selon la confiance de l'algo. Sans fichier du basket (ou sans match ce jour-là), rien ne change.
+// 13/12/2026 (paquet 962, Lucas : « ajoute le foot comme source de matchs du défi ») — LE FOOT, sport secondaire comme le
+// ping et le badminton : il ne complète la liste que les jours où il manque des matchs (après le tennis et le basket),
+// à tour de rôle avec eux (foot, ping, badminton). Son fichier est celui de la page (site/algo/foot.json, version
+// complète, lue ici côté worker seulement), ramené par docFoot à la forme de tt.json : même chemin ensuite (% caché
+// jusqu'au début, notation depuis le fichier, arena/autres.json). Seuls les matchs dont le 1N2 est publié dans leur
+// championnat sont proposés (sinon l'algo n'a pas de favori : pas de match). Le défi reste « qui gagne ? » : le favori
+// de l'algo est l'équipe au plus grand % de victoire, son % est donné HORS MATCH NUL (p1 / (p1 + p2)), et un match nul
+// ne compte pour personne (comme un abandon au tennis). Règle fixe : l'ordre des championnats (FOOT_ORDRE), puis le
+// plus tôt ; sans les matchs offerts du foot ; jamais selon la confiance de l'algo.
 export const ARENA_N = 5, DEFI_JOURS = 40, BASKET_N = 2;
+// 965 (13/12/2026, Lucas : « le foot passe avant le tennis et le ping-pong ») : comme le basket, au plus FOOT_N places
+// sont réservées au foot les jours où il y en a (avant le tennis) ; le tennis prend les autres, puis ping et badminton.
+export const FOOT_N = 2;
+export const FOOT_R2 = 'site/algo/foot.json', FOOT_ORDRE = ['F1', 'E0', 'SP1', 'I1', 'D1', 'F2', 'E1'];
 const SPORTS = [['tt', 'site/algo/tt.json'], ['bad', 'site/algo/bad.json']];
 const SOURCES = [...SPORTS, ['basket', 'arena/basket.json']];   // 767 : les fichiers lus par l'Arena (ping, badminton, basket)
+export function docFoot(doc) {                                   // 962 : foot.json → la forme de tt.json (id, t, h, a, tournoi, statut, p_h, g, offert)
+  const off = new Set((doc && Array.isArray(doc.offerts) && doc.offerts) || []), matchs = [];
+  for (const m of (doc && Array.isArray(doc.matchs) && doc.matchs) || []) {
+    const q = m && m.p && m.p['1n2'], t = Date.parse(m && m.debut);
+    if (!q || !m.id || !m.dom || !m.ext || !Number.isFinite(t)) continue;
+    const p1 = q['1'], p2 = q['2'];
+    if (typeof p1 !== 'number' || typeof p2 !== 'number' || typeof q.N !== 'number' || !(p1 + p2 > 0)) continue;
+    const x = { id: String(m.id), t: Math.floor(t / 1000), h: m.dom, a: m.ext, tournoi: m.comp || m.div || null, div: m.div || null,
+      statut: 'a_venir', p_h: Math.round(1e4 * p1 / (p1 + p2)) / 1e4, ...(m.offert || off.has(m.id) ? { offert: true } : {}) };
+    if (m.fini && Array.isArray(m.score) && m.score.length === 2) {
+      const [a, b] = m.score.map(Number);
+      x.score = `${a}-${b}`;
+      if (a === b) { x.statut = 'annule'; x.nul = true; } else { x.statut = 'termine'; x.g = a > b ? 1 : 2; }
+    } else if (m.fini || m.attente) x.statut = 'en_cours';
+    matchs.push(x);
+  }
+  return { matchs };
+}
+export function candidatsFoot(doc, jour, maintenant) {           // 962 : du jour (Paris), à venir, sans les offerts, règle fixe
+  const rang = (m) => { const i = FOOT_ORDRE.indexOf(m.div); return i < 0 ? FOOT_ORDRE.length : i; };
+  return ((doc && doc.matchs) || []).filter((m) => m.statut === 'a_venir' && !m.offert && typeof m.p_h === 'number' && Number(m.t) * 1000 > maintenant
+    && jourParis(Number(m.t) * 1000) === jour).sort((a, b) => rang(a) - rang(b) || a.t - b.t || String(a.id).localeCompare(String(b.id)))
+    .map((m) => ({ uid: `foot:${m.id}`, sport: 'foot', home: m.h, away: m.a, tournoi: m.tournoi || null, circuit: null,
+      debut: isoMin(Number(m.t)), debut_utc: new Date(Number(m.t) * 1000).toISOString() }));
+}
 const isoMin = (t) => new Date(t * 1000).toISOString().slice(0, 16);
 let MEMOIRE = new WeakMap();
 export const viderMemoire = () => { MEMOIRE = new WeakMap(); };
@@ -140,8 +178,8 @@ export function candidatsAutres(docs, jour, maintenant) {
       .map((m) => ({ uid: `${sp}:${m.id}`, sport: sp, home: m.h, away: m.a, tournoi: m.tournoi || null,
         circuit: sp === 'tt' ? (m.ligue || null) : (m.epreuve || null), debut: isoMin(Number(m.t)), debut_utc: new Date(Number(m.t) * 1000).toISOString() }));
   }
-  const out = [], tt = L.tt || [], bad = L.bad || [];
-  for (let i = 0; i < Math.max(tt.length, bad.length); i++) { if (tt[i]) out.push(tt[i]); if (bad[i]) out.push(bad[i]); }
+  const out = [], tt = L.tt || [], bad = L.bad || [], foot = candidatsFoot(docs.foot, jour, maintenant);   // 962 : + foot, à tour de rôle
+  for (let i = 0; i < Math.max(tt.length, bad.length, foot.length); i++) { if (foot[i]) out.push(foot[i]); if (tt[i]) out.push(tt[i]); if (bad[i]) out.push(bad[i]); }
   return out;
 }
 // 767 : les matchs de basket du jour (heure de Paris), à venir, sans les matchs offerts, dans l'ordre de la règle fixe
@@ -160,11 +198,11 @@ export function noterAutres(autres, docs) {
     if (x.gagnant || x.annule) continue;
     const m = index[uid];
     if (!m) continue;
-    if (m.statut === 'annule') { x.annule = true; change = true; continue; }
+    if (m.statut === 'annule') { x.annule = true; if (m.nul) Object.assign(x, { nul: true, score: m.score || null, p_home: m.p_h }); change = true; continue; }   // 962 : foot, match nul
     if (m.statut === 'termine' && (m.g === 1 || m.g === 2) && typeof m.p_h === 'number') {
       Object.assign(x, { gagnant: m.g === 1 ? 'home' : 'away', algo: m.p_h >= 0.5 ? 'home' : 'away', p_home: m.p_h,
         score: Array.isArray(m.manches) && m.manches.length ? m.manches.map((s_) => s_.join('-')).join(' ')
-          : (uid.startsWith('basket:') && typeof m.score === 'string' ? m.score : null) });   // 767 : basket, le score final
+          : ((uid.startsWith('basket:') || uid.startsWith('foot:')) && typeof m.score === 'string' ? m.score : null) });   // 767 : basket, le score final ; 962 : foot
       change = true;
     }
   }
@@ -177,6 +215,7 @@ export async function lireDefi(env, lireTermines = null, maintenant = Date.now()
   for (const m of (s && s.matchs) || []) if (typeof m.p_home === 'number') pct[m.uid] = m.p_home;
   const docs = {};
   for (const [sp, k] of SOURCES) docs[sp] = await lireJsonCourt(env, k);
+  docs.foot = docFoot(await lireJsonCourt(env, FOOT_R2));           // 962 : le foot, ramené à la même forme
   const demarres = [];                                               // ping, badminton : commencés selon leur fichier (heure réelle)
   for (const [sp, doc] of Object.entries(docs)) for (const m of (doc && doc.matchs) || []) {
     if (typeof m.p_h === 'number') pct[`${sp}:${m.id}`] = m.p_h;
@@ -194,6 +233,9 @@ export async function lireDefi(env, lireTermines = null, maintenant = Date.now()
     // dans la liste n'est jamais retiré, et la liste ne dépasse jamais ARENA_N
     const dejaBasket = J.matchs.filter((m) => m.sport === 'basket').length;
     const B = candidatsBasket(docs.basket, aujourdhui, maintenant).filter((m) => !pris.has(m.uid)).slice(0, Math.max(0, BASKET_N - dejaBasket));
+    const dejaFoot = J.matchs.filter((m) => m.sport === 'foot').length;   // 965 : le foot avant le tennis
+    const F = candidatsFoot(docs.foot, aujourdhui, maintenant).filter((m) => !pris.has(m.uid)).slice(0, Math.max(0, FOOT_N - dejaFoot));
+    B.push(...F);
     for (const m of d.matchs || []) if (J.matchs.length < ARENA_N - B.length && !pris.has(m.uid)) { J.matchs.push({ ...m, sport: 'tennis' }); pris.add(m.uid); }
     for (const m of B) {
       if (J.matchs.length >= ARENA_N) break;
@@ -348,12 +390,12 @@ export function mailArena(u, pseudo, site) {
   const fr = u.lang !== 'en', url = String(site || 'https://gamesetalgo.com').replace(/\/$/, '') + '/arena';
   const T = fr ? { sujet: "Bienvenue dans l'Arena 🏟️ · Game Set Algo", titre: "Ton inscription à l'Arena est confirmée",
     intro: `Te voilà dans « Défie l'algo » ! Ton pseudo : ${pseudo} (tu peux le changer sur la page de l'Arena).`,
-    regles: ['Chaque jour, 5 matchs (tennis, basket les soirs d’EuroLeague et d’EuroCup, ping-pong ou badminton les jours creux) : choisis le vainqueur avant le début', "L'algo joue les mêmes matchs", 'Classement du mois dès 30 choix jugés',
+    regles: ['Chaque jour, 5 matchs (tennis, basket les soirs d’EuroLeague et d’EuroCup, foot, ping-pong ou badminton les jours creux) : choisis le vainqueur avant le début', "L'algo joue les mêmes matchs", 'Classement du mois dès 30 choix jugés',
       "Bats l'algo sur le mois : une semaine d'accès Plus à gagner", '🔥 Enchaîne les bons choix : la flamme s’allume à côté de ton pseudo'],
     bouton: 'Jouer les matchs du jour', pied: ["Gratuit, sans mise : ce n'est pas un pari. Le règlement est sur la page de l'Arena.", 'Une question ? Réponds simplement à cet e-mail.'] }
     : { sujet: 'Welcome to the Arena 🏟️ · Game Set Algo', titre: 'Your Arena entry is confirmed',
       intro: `You're in "Beat the algo"! Your nickname: ${pseudo} (you can change it on the Arena page).`,
-      regles: ["Every day, 5 matches (tennis, basketball on EuroLeague and EuroCup nights, table tennis or badminton on quiet days): pick the winner before the start", 'The algo plays the same matches', 'Monthly ranking from 30 judged picks',
+      regles: ["Every day, 5 matches (tennis, basketball on EuroLeague and EuroCup nights, football, table tennis or badminton on quiet days): pick the winner before the start", 'The algo plays the same matches', 'Monthly ranking from 30 judged picks',
         'Beat the algo over the month: a week of Plus access to win', '🔥 String right picks together: the flame lights up next to your nickname'],
       bouton: "Play today's matches", pied: ['Free, no stake: this is not a bet. The rules are on the Arena page.', 'A question? Just reply to this email.'] };
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -561,14 +603,14 @@ export async function apiArena(req, env, url, lireTermines = null) {
       const x = d.passes[m.uid] || {}, commence = !(tUtc(m) > maintenant) || (d.demarres || []).includes(m.uid) || !!x.gagnant || !!x.annule;
       return { uid: m.uid, sport: m.sport || 'tennis', home: m.home, away: m.away, tournoi: m.tournoi, circuit: m.circuit, debut: m.debut, commence,
         ...(commence && typeof (x.p_home ?? d.pct[m.uid]) === 'number' ? { p_home: x.p_home ?? d.pct[m.uid] } : {}),
-        ...(x.gagnant ? { gagnant: x.gagnant, algo: x.algo, score: x.score || null, provisoire: !!x.provisoire } : {}), ...(x.annule ? { annule: true } : {}),
+        ...(x.gagnant ? { gagnant: x.gagnant, algo: x.algo, score: x.score || null, provisoire: !!x.provisoire } : {}), ...(x.annule ? { annule: true, ...(x.nul ? { nul: true, score: x.score || null } : {}) } : {}),   // 962 : foot, match nul
         ...(j && j.choix && j.choix[m.uid] ? { choix: j.choix[m.uid].c } : {}), ...(voit(m.uid, commence) && F[m.uid] ? { foule: F[m.uid] } : {}),
         ...(commence && IA[m.uid] ? { ia: IA[m.uid] } : {}) };
     });
     const recents = Object.entries(d.passes).filter(([u_]) => !d.matchs.some((m) => m.uid === u_))
       .filter(([, x]) => x.gagnant || x.annule).sort((a, b) => String(b[1].debut).localeCompare(String(a[1].debut))).slice(0, 15)
       .map(([u_, x]) => ({ uid: u_, sport: x.sport || 'tennis', home: x.home, away: x.away, tournoi: x.tournoi, jour: x.jour, gagnant: x.gagnant || null, algo: x.algo || null,
-        p_home: x.p_home ?? null, annule: !!x.annule, ...(j && j.choix && j.choix[u_] ? { choix: j.choix[u_].c } : {}), ...(F[u_] ? { foule: F[u_] } : {}) }));
+        p_home: x.p_home ?? null, annule: !!x.annule, ...(x.nul ? { nul: true, score: x.score || null } : {}), ...(j && j.choix && j.choix[u_] ? { choix: j.choix[u_].c } : {}), ...(F[u_] ? { foule: F[u_] } : {}) }));
     const c = await classement(env, maintenant, false, moisParis(maintenant), lireTermines);
     let H = null;
     try { H = await historiqueMois(env, maintenant, lireTermines); } catch (e) { H = null; }   // 601 : jamais bloquant

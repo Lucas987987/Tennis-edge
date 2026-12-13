@@ -563,6 +563,113 @@ export async function notifsBasket(env, maintenant = Date.now()) {
   return { envoyes: n, prevus: envois.length };
 }
 
+// ------------------------------------------------------------------ 961 : FOOT, les équipes suivies
+// 13/12/2026 (paquet 961, Lucas : « étendre au foot ce qui existe pour le basket ») — favori « ft:eq:<div>:<équipe> »
+// (ex. « ft:eq:F1:Lens »), posé sur la page foot (⭐ sur le détail d'un match). Trois alertes, dans le cron horaire :
+//   1. « joue aujourd'hui » : une fois par jour de Paris (de 8 h à 13 h), les matchs du jour encore à venir, avec l'heure
+//      de Paris et le % de victoire de l'algo quand le 1N2 est publié dans ce championnat (gratuit avec un compte
+//      confirmé sur la page foot, comme au basket) ;
+//   2. le coup d'envoi : les matchs qui commencent autour de ce passage (de 40 min avant à 25 min après : le cron est
+//      horaire, les coups d'envoi tombent à :00, :15, :30 ou :45) ;
+//   3. le résultat final : le score, dès que le direct (ESPN, /foot/direct.json) ou le coffre le donne.
+// Comme au basket : pour tout compte confirmé qui a un appareil (« libre »), sans accès Plus. JAMAIS DEUX FOIS : l'état
+// (notifs/etat_foot.json : le jour de l'alerte du matin, et une marque par match et par alerte, gardée 4 jours) est
+// écrit au coffre AVANT l'envoi. Une marque vaut pour tous : un match déjà annoncé ne l'est plus, même à qui suit
+// l'équipe ensuite. Aucune cote, aucun conseil.
+export const ETAT_FOOT_R2 = 'notifs/etat_foot.json', FOOT_R2 = 'site/algo/foot.json';
+export const FOOT_AVANT_MIN = 25, FOOT_APRES_MIN = 40, FOOT_FIN_H = 30, FOOT_GARDE_J = 4;
+export const cleFoot = (div, nom) => `ft:eq:${div}:${nom}`;
+export const TXT_FT = {
+  fr: { jour_t: (n) => (n > 1 ? "⚽ Tes équipes jouent aujourd'hui" : "⚽ Ton équipe joue aujourd'hui"),
+    jour: (m, h, n, pc) => `${m.dom} – ${m.ext} à ${h}` + (pc != null ? ` (l'algo : ${n} ${pc} %)` : ''),
+    debut_t: () => "⚽ Coup d'envoi", debut: (m, h, parti) => `${m.dom} – ${m.ext} : ` + (parti ? `c'est parti (${h})` : `coup d'envoi à ${h}`),
+    fin_t: () => '⚽ Résultat final', fin: (m, s) => `${m.dom} ${s[0]}-${s[1]} ${m.ext}` },
+  en: { jour_t: (n) => (n > 1 ? '⚽ Your teams play today' : '⚽ Your team plays today'),
+    jour: (m, h, n, pc) => `${m.dom} vs ${m.ext} at ${h}` + (pc != null ? ` (the algo: ${n} ${pc}%)` : ''),
+    debut_t: () => '⚽ Kick-off', debut: (m, h, parti) => `${m.dom} vs ${m.ext}: ` + (parti ? `under way (${h})` : `kick-off at ${h}`),
+    fin_t: () => '⚽ Full time', fin: (m, s) => `${m.dom} ${s[0]}-${s[1]} ${m.ext}` },
+};
+const scoreFoot = (m, direct) => {
+  if (m.fini && Array.isArray(m.score) && m.score.length === 2 && m.score.every((x) => Number.isInteger(x))) return [m.score[0], m.score[1]];
+  const d = direct && direct[m.id];
+  return d && d.etat === 'fini' && Number.isInteger(d.a) && Number.isInteger(d.b) ? [d.a, d.b] : null;
+};
+// Ce qu'il y a à annoncer maintenant, sans rien changer à l'état : { jour: [match], debut: [match], fin: [[match, score]] }
+// (« jour » vaut null hors de la fenêtre du matin ou si l'alerte du jour est déjà partie).
+export function evenementsFoot(matchs, direct, etat, maintenant) {
+  const faits = (etat && etat.faits) || {}, vus = new Set(), M = [];
+  for (const m of matchs || []) {
+    if (!m || !m.id || !m.dom || !m.ext || !Number.isFinite(Date.parse(m.debut)) || vus.has(m.id)) continue;
+    vus.add(m.id); M.push(m);
+  }
+  M.sort((a, b) => Date.parse(a.debut) - Date.parse(b.debut) || String(a.id).localeCompare(String(b.id)));
+  const h = heureDeParis(maintenant), auj = jourDeParis(maintenant), ev = { jour: null, debut: [], fin: [] };
+  if (h >= 8 && h <= 13 && !(etat && etat.jour === auj))
+    ev.jour = M.filter((m) => !m.fini && Date.parse(m.debut) > maintenant && jourDeParis(Date.parse(m.debut)) === auj);
+  for (const m of M) {
+    const t = Date.parse(m.debut), s = scoreFoot(m, direct);
+    if (!s && !m.fini && !faits['d|' + m.id] && t > maintenant - FOOT_APRES_MIN * 60e3 && t <= maintenant + FOOT_AVANT_MIN * 60e3) ev.debut.push(m);
+    if (s && !faits['f|' + m.id] && t < maintenant && t > maintenant - FOOT_FIN_H * 3600e3) ev.fin.push([m, s]);
+  }
+  return ev;
+}
+// Les lignes d'un compte pour une alerte (une ligne par match, même s'il suit les deux équipes).
+export function lignesFoot(type, L, favs, lang, maintenant) {
+  const T = TXT_FT[lang] || TXT_FT.fr, out = [];
+  for (const x of L || []) {
+    const m = type === 'fin' ? x[0] : x;
+    const c = favs.has(cleFoot(m.div, m.dom)) ? 'dom' : favs.has(cleFoot(m.div, m.ext)) ? 'ext' : null;
+    if (!c) continue;
+    const h = heureParis(m.debut, lang);
+    if (type === 'fin') out.push(T.fin(m, x[1]));
+    else if (type === 'debut') out.push(T.debut(m, h, Date.parse(m.debut) <= maintenant));
+    else {
+      const q = m.p && m.p['1n2'], v = q && q[c === 'dom' ? '1' : '2'];
+      out.push(T.jour(m, h, m[c], typeof v === 'number' ? Math.round(100 * v) : null));
+    }
+  }
+  return out;
+}
+export async function notifsFoot(env, lireDirect = null, maintenant = Date.now()) {
+  if (!env.COFFRE) return { envoyes: 0 };
+  const { doc } = await lireJson(env, FOOT_R2);
+  if (!doc || !Array.isArray(doc.matchs)) return { envoyes: 0, rien: true };       // pas de données : rien n'est marqué
+  const { doc: e0 } = await lireJson(env, ETAT_FOOT_R2);
+  const etat = e0 || {};
+  etat.faits = Object.fromEntries(Object.entries(etat.faits || {}).filter(([, t]) => maintenant - t < FOOT_GARDE_J * 86400e3));
+  const proches = doc.matchs.some((m) => m && !(m.fini && Array.isArray(m.score)) && Math.abs(Date.parse(m.debut) - maintenant) < 5 * 3600e3 && Date.parse(m.debut) < maintenant);
+  let direct = null;
+  if (lireDirect && proches) { try { direct = (await lireDirect()) || null; } catch (e) { direct = null; } }
+  const ev = evenementsFoot(doc.matchs, direct, etat, maintenant);
+  if (!ev.jour && !ev.debut.length && !ev.fin.length) return { envoyes: 0, calme: true };
+  // l'état d'abord (jamais deux fois, même si l'envoi s'interrompt), pour tous les matchs, suivis ou non
+  if (ev.jour) etat.jour = jourDeParis(maintenant);
+  for (const m of ev.debut) etat.faits['d|' + m.id] = maintenant;
+  for (const [m] of ev.fin) etat.faits['f|' + m.id] = maintenant;
+  await env.COFFRE.put(ETAT_FOOT_R2, JSON.stringify(etat));
+  const { doc: I } = await lireJson(env, INDEX_R2);
+  const qui = I && I.u ? Object.entries(I.u).filter(([, e]) => (e.j || []).some((k) => String(k).startsWith('ft:eq:'))) : [];
+  if (!qui.length) return { envoyes: 0, personne: true };
+  const lots = { fin: [], debut: [], jour: [] };
+  for (const [id, e] of qui) {
+    const favs = new Set((e.j || []).filter((k) => String(k).startsWith('ft:eq:'))), T = TXT_FT[e.lang] || TXT_FT.fr;
+    for (const type of ['fin', 'debut', 'jour']) {
+      const L = lignesFoot(type, ev[type], favs, e.lang, maintenant);
+      if (!L.length) continue;
+      lots[type].push({ id, msg: { titre: T[type + '_t'](L.length), texte: L.slice(0, 5).join(' · ') + (L.length > 5 ? ` (+${L.length - 5})` : ''),
+        url: e.lang === 'en' ? '/foot?lang=en' : '/foot', tag: 'gsa-foot-' + type, libre: true } });   // libre : compte confirmé, sans Plus
+    }
+  }
+  let n = 0, prevus = 0;
+  for (const [type, ttl] of [['fin', 6 * 3600], ['debut', 3600], ['jour', 8 * 3600]]) {
+    if (!lots[type].length) continue;
+    prevus += lots[type].length;
+    n += await distribuer(env, I, etat, lots[type], ttl);
+  }
+  if (prevus) await env.COFFRE.put(ETAT_FOOT_R2, JSON.stringify(etat));             // le compteur du jour par compte
+  return { envoyes: n, prevus };
+}
+
 // ------------------------------------------------------------------ 925 : NBA, une projection de joueur qui bouge
 // 13/12/2026 (paquet 925, Lucas : « on fait tout ») — quand le rapport officiel des blessures fait bouger les points attendus
 // d'un joueur suivi (« bk:j:<id> ») d'au moins 2,5 points et 15 % (basket/nba/previsions_nba.py, alertes_projections :

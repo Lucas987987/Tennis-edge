@@ -33,9 +33,19 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 import collecte_foot as CO  # noqa: E402
 
-BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={d1}-{d2}&limit=500"
+# 965 : la première sonde (13/12) a reçu 0 match partout en ~0,1 s — refus immédiat de l'adresse avec « &limit=500 ».
+# Plus de « limit » ; une plage refusée est relue jour par jour ; la sonde affiche le code HTTP de chaque variante.
+BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={d1}-{d2}"
+JOUR = "https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={d}"
+NU = "https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard"
+DERNIER = {"code": None}
 LIGUES = {"F1": "fra.1", "E0": "eng.1", "D1": "ger.1", "I1": "ita.1", "SP1": "esp.1", "F2": "fra.2", "E1": "eng.2"}
-COUPES = {"CL": "uefa.champions", "EL": "uefa.europa", "CDF": "fra.coupe_de_france"}   # sonde seulement (paquet 953)
+COUPES = {"CL": "uefa.champions", "EL": "uefa.europa", "ECL": "uefa.europa.conf", "CDF": "fra.coupe_de_france"}
+# 964 : les championnats « données » (collecte_foot.DIVS_DONNEES), pour relier les noms des équipes des coupes
+LIGUES_DONNEES = {"P1": "por.1", "N1": "ned.1", "B1": "bel.1", "SC0": "sco.1", "T1": "tur.1", "G1": "gre.1"}
+F_COUPES = os.path.join(CO.BRUT, "coupes.json.gz")
+DEBUT_COUPES = dt.date(2011, 7, 1)
+PAQUETS_COUPES = 40                                  # tranches de 30 jours lues par passage (l'historique se remplit en quelques jours)
 UA = {"User-Agent": "Mozilla/5.0 (GameSetAlgo foot ; lecture seule)", "Accept": "application/json"}
 F_NOMS = os.path.join(CO.BRUT, "noms_espn.json")
 F_RAPIDES = os.path.join(CO.BRUT, "rapides.json")
@@ -47,12 +57,14 @@ def http(url: str, essais: int = 3) -> dict | None:
     for i in range(essais):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
+                DERNIER["code"] = r.status
                 return json.loads(r.read().decode("utf-8", "replace"))
         except urllib.error.HTTPError as e:
+            DERNIER["code"] = e.code
             if e.code in (400, 404):
                 return None
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as e:  # noqa: BLE001
+            DERNIER["code"] = type(e).__name__
         time.sleep(2 * (i + 1))
     return None
 
@@ -108,7 +120,14 @@ def evenements(slug: str, d1: dt.date, d2: dt.date, get=http, pas: int = 30) -> 
     out, d = [], d1
     while d <= d2:
         f = min(d2, d + dt.timedelta(days=pas - 1))
-        out += lire(get(BASE.format(slug=slug, d1=f"{d:%Y%m%d}", d2=f"{f:%Y%m%d}")))
+        j = get(BASE.format(slug=slug, d1=f"{d:%Y%m%d}", d2=f"{f:%Y%m%d}"))
+        if j is None:                                    # 965 : plage refusée → jour par jour
+            x = d
+            while x <= f:
+                out += lire(get(JOUR.format(slug=slug, d=f"{x:%Y%m%d}")))
+                x += dt.timedelta(days=1)
+        else:
+            out += lire(j)
         d = f + dt.timedelta(days=1)
     vus, uniq = set(), []
     for e in out:
@@ -120,6 +139,19 @@ def evenements(slug: str, d1: dt.date, d2: dt.date, get=http, pas: int = 30) -> 
 
 def apprendre_noms(ev: list[dict], lignes_fd: list) -> dict:
     """Couples de noms ESPN → football-data, appris sur les matchs joués présents des deux côtés."""
+    votes = votes_noms(ev, lignes_fd)
+    table = {}
+    for n, c in votes.items():
+        (fd, k), = c.most_common(1)
+        if k >= 2 and k == sum(c.values()):
+            table[n] = fd
+    # un nom football-data ne doit venir que d'un seul nom ESPN
+    inverse = collections.Counter(table.values())
+    return {n: fd for n, fd in table.items() if inverse[fd] == 1}
+
+
+def votes_noms(ev: list[dict], lignes_fd: list) -> dict:
+    """{nom ESPN: Counter(nom football-data)} : un vote par match présent des deux côtés (même jour ±1, même score)."""
     index = collections.defaultdict(list)
     for r in lignes_fd:
         index[(r[0], r[4], r[5])].append(r)
@@ -134,14 +166,62 @@ def apprendre_noms(ev: list[dict], lignes_fd: list) -> dict:
         if len(cands) == 1:
             votes[e["dom"]][cands[0][2]] += 1
             votes[e["ext"]][cands[0][3]] += 1
-    table = {}
+    return votes
+
+
+def table_historique(votes: dict) -> dict:
+    """967 : table tirée des votes accumulés sur l'historique — au moins 3 votes, 90 % pour le même nom, et un nom
+    football-data qui ne vient que d'un seul nom ESPN."""
+    t = {}
     for n, c in votes.items():
-        (fd, k), = c.most_common(1)
-        if k >= 2 and k == sum(c.values()):
-            table[n] = fd
-    # un nom football-data ne doit venir que d'un seul nom ESPN
-    inverse = collections.Counter(table.values())
-    return {n: fd for n, fd in table.items() if inverse[fd] == 1}
+        if not c:
+            continue
+        fd, k = max(c.items(), key=lambda x: x[1])
+        if k >= 3 and k >= 0.9 * sum(c.values()):
+            t[n] = fd
+    inverse = collections.Counter(t.values())
+    return {n: fd for n, fd in t.items() if inverse[fd] == 1}
+
+
+F_NOMS_HIST = os.path.join(CO.BRUT, "noms_historique.json")
+NOMS_PAQUETS = 120                                   # tranches de 30 jours par passage (tous championnats confondus)
+
+
+def noms_historique(get, auj: dt.date) -> int:
+    """967 (Coupes d'Europe) : les noms des équipes des saisons passées — Man United, Ath Madrid… ne se devinent pas.
+    Les tableaux ESPN de chaque championnat depuis juillet 2011 sont lus par tranches (NOMS_PAQUETS par passage, état
+    dans foot/brut/noms_historique.json), les votes s'accumulent, puis la table des noms est complétée (la table de la
+    saison en cours garde la priorité)."""
+    etat = json.load(open(F_NOMS_HIST, encoding="utf-8")) if os.path.exists(F_NOMS_HIST) else {"jusqua": {}, "votes": {}}
+    budget = NOMS_PAQUETS
+    for div, slug in {**LIGUES, **LIGUES_DONNEES}.items():
+        lignes = [r for s in CO.charger(div)["saisons"].values() for r in s]
+        if not lignes:
+            continue
+        d = dt.date.fromisoformat(etat["jusqua"].get(div) or "2011-07-01")
+        vd = {n: collections.Counter(c) for n, c in etat["votes"].get(div, {}).items()}
+        while d < auj - dt.timedelta(days=1) and budget > 0:
+            f = min(d + dt.timedelta(days=29), auj - dt.timedelta(days=1))
+            proches = [r for r in lignes if (d - dt.timedelta(days=1)).isoformat() <= r[0] <= (f + dt.timedelta(days=1)).isoformat()]
+            if proches:
+                for n, c in votes_noms(evenements(slug, d, f, get), proches).items():
+                    vd.setdefault(n, collections.Counter()).update(c)
+            d = f + dt.timedelta(days=1)
+            budget -= 1
+        etat["jusqua"][div] = d.isoformat()
+        etat["votes"][div] = {n: dict(c) for n, c in vd.items()}
+    ecrire(F_NOMS_HIST, etat)
+    noms = charger_noms()
+    for div, v in etat["votes"].items():
+        t = table_historique({n: collections.Counter(c) for n, c in v.items()})
+        actuel = noms.get(div, {})
+        deja = set(actuel.values())
+        noms[div] = {**{n: fd for n, fd in t.items() if fd not in deja}, **actuel}
+    ecrire(F_NOMS, noms)
+    fini = sum(1 for div in {**LIGUES, **LIGUES_DONNEES} if etat["jusqua"].get(div, "") >= (auj - dt.timedelta(days=1)).isoformat())
+    print(f"noms historiques : {fini}/{len(LIGUES) + len(LIGUES_DONNEES)} championnats lus jusqu'à hier ; "
+          f"{sum(len(v) for v in noms.values())} noms dans la table")
+    return 0
 
 
 def charger_noms() -> dict:
@@ -163,11 +243,57 @@ def ecrire(chemin: str, doc) -> None:
     os.replace(tmp, chemin)
 
 
+def charger_coupes() -> dict:
+    import gzip
+    if not os.path.exists(F_COUPES):
+        return {"maj": None, "jusqua": {}, "matchs": {}}
+    with gzip.open(F_COUPES, "rt", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def coupes(get, auj: dt.date, maj: str) -> int:
+    """964 : l'historique des Coupes d'Europe (Ligue des champions, Ligue Europa, Conference League) depuis 2011-12,
+    rempli par tranches de 30 jours (PAQUETS_COUPES par passage), puis les 30 derniers jours et les 21 prochains à
+    chaque passage. Fichier : foot/brut/coupes.json.gz {jusqua: {coupe: date}, matchs: {coupe: {id: [début UTC,
+    domicile ESPN, extérieur ESPN, buts dom, buts ext, état]}}}. Les noms restent ceux d'ESPN (table des noms à part)."""
+    import gzip
+    doc = charger_coupes()
+    budget = PAQUETS_COUPES
+    for code, slug in COUPES.items():
+        if code == "CDF":
+            continue
+        mm = doc["matchs"].setdefault(code, {})
+        d = dt.date.fromisoformat(doc["jusqua"].get(code) or DEBUT_COUPES.isoformat())
+        fins = []
+        while d < auj - dt.timedelta(days=30) and budget > 0:
+            f = d + dt.timedelta(days=29)
+            fins.append((d, f))
+            d = f + dt.timedelta(days=1)
+            budget -= 1
+        fins.append((max(d, auj - dt.timedelta(days=30)), auj + dt.timedelta(days=21)))
+        for d1, d2 in fins:
+            for e in lire(get(BASE.format(slug=slug, d1=f"{d1:%Y%m%d}", d2=f"{d2:%Y%m%d}"))):
+                mm[e["id"]] = [e["debut"], e["dom"], e["ext"], e["sd"], e["se"], "annule" if e["annule"] else e["etat"]]
+        doc["jusqua"][code] = min(d, auj - dt.timedelta(days=30)).isoformat()
+        print(f"{code} : {len(mm)} matchs connus (historique lu jusqu'au {doc['jusqua'][code]})", flush=True)
+    doc["maj"] = maj
+    tmp = F_COUPES + ".tmp"
+    with gzip.open(tmp, "wt", encoding="utf-8") as f:
+        json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, F_COUPES)
+    return 0
+
+
 def main(argv: list[str], get=http) -> int:
     auj = dt.date.today()
     maj = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
     if "--sonde" in argv:
-        for code, slug in {**LIGUES, **COUPES}.items():
+        for nom, url in (("plage", BASE.format(slug="fra.1", d1=f"{auj - dt.timedelta(days=7):%Y%m%d}", d2=f"{auj:%Y%m%d}")),
+                         ("jour", JOUR.format(slug="fra.1", d=f"{auj - dt.timedelta(days=1):%Y%m%d}")),
+                         ("sans date", NU.format(slug="fra.1"))):
+            j = get(url)
+            print(f"variante {nom:9} : HTTP {DERNIER['code']} · {len(lire(j))} matchs · {url}", flush=True)
+        for code, slug in {**LIGUES, **LIGUES_DONNEES, **COUPES}.items():
             ev = evenements(slug, auj - dt.timedelta(days=7), auj + dt.timedelta(days=14), get)
             etats = collections.Counter(e["etat"] for e in ev)
             ex = ev[0] if ev else {}
@@ -178,7 +304,9 @@ def main(argv: list[str], get=http) -> int:
         noms = charger_noms()
         cur = CO.saison_en_cours(auj)
         debut = dt.date(2000 + int(cur[:2]), 7, 1)
-        for div, slug in LIGUES.items():
+        for div, slug in {**LIGUES, **LIGUES_DONNEES}.items():
+            if "--manquants" in argv and noms.get(div):        # 964 : seulement les championnats pas encore reliés
+                continue
             lignes = CO.charger(div)["saisons"].get(cur, [])
             ev = evenements(slug, debut, auj, get)
             t = apprendre_noms(ev, lignes)
@@ -188,6 +316,10 @@ def main(argv: list[str], get=http) -> int:
             print(f"{div} : {len(t)} noms appris ({len(set(t.values()) & equipes)}/{len(equipes)} équipes)", flush=True)
         ecrire(F_NOMS, noms)
         return 0
+    if "--coupes" in argv:
+        return coupes(get, auj, maj)
+    if "--noms-historique" in argv:
+        return noms_historique(get, auj)
     noms = charger_noms()
     if not noms:
         print("::warning::table des noms absente : lancer d'abord --noms")
