@@ -3951,6 +3951,12 @@
    "statut": "site",
    "paquet": 914,
    "quoi": "NBA : le % du vainqueur tient maintenant compte des joueurs présents. Les points attendus de chaque joueur disponible (rotation moins les absents du rapport officiel) donnent un écart que le % corrige. Jugé une seule fois sur 2023-24 → 2025-26 (3 962 matchs) : log loss 0,6007 → 0,5987 et % mieux calibrés (pire tranche 3,2 → 2,7 points)."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "site",
+   "paquet": 915,
+   "quoi": "NBA : les combinaisons (points + rebonds + passes, points + rebonds, points + passes, rebonds + passes, contres + interceptions) se choisissent maintenant comme une statistique dans la liste des joueurs d'un match, avec la valeur réelle une fois le match joué."
   }
  ]
 }
