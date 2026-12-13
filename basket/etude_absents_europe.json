@@ -1,0 +1,58 @@
+{
+ "paquet": 923,
+ "genere_le": "2026-12-13T13:39:11+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nLe tenant : le % du site (modèle par possessions 747, pente comprise). Aucun rapport de blessures en Europe ; la page\nmarque déjà « incertain » un joueur de la rotation (5 derniers matchs de l'équipe dans la saison) qui n'a joué AUCUN des\n2 derniers matchs de son équipe (basket/previsions.py, absents_recents).\nUne seule idée : la production de ces incertains manque probablement. Pour chaque équipe, perte = somme, sur ses\nincertains, de leur évaluation (PIR) moyenne par match cette saison avant le match. x = perte extérieur − perte domicile.\nCorrection : p' = logistique(logit(p) + b × x / 10), b appris par compétition (EuroLeague, EuroCup À PART).\nAPPRENDRE sur 2010-11 → 2019-20 ; JUGER UNE SEULE FOIS sur 2021-22 → 2025-26 (2020-21 exclue) ; 2026-27 en information.\nRETENU, par compétition, si sur la période jugée : ≥ 1 000 matchs ; log loss plus bas d'au moins 0,001 ; gain dans le\nmême sens sur l'apprentissage ; calibration vue du domicile pas pire (pire tranche de 10 % d'au moins 200 matchs).\nRetenu : le site applique la correction aux matchs à venir ; le suivi « depuis le lancement » la juge ensuite.\nSortie : basket/etude_absents_europe.json.",
+ "competitions": {
+  "E": {
+   "b": 0.0652,
+   "matchs_avec_incertains_juges_pct": 86.1,
+   "apprentissage": {
+    "n": 2390,
+    "avant": 0.5789,
+    "apres": 0.57861
+   },
+   "juge": {
+    "n": 1686,
+    "avant": 0.61361,
+    "apres": 0.6142,
+    "pire_tranche_avant": 7.6,
+    "pire_tranche_apres": 11.4,
+    "vainqueurs_avant_pct": 65.7,
+    "vainqueurs_apres_pct": 65.0
+   },
+   "info_2026_27": {
+    "n": 156,
+    "avant": 0.64542,
+    "apres": 0.64486
+   },
+   "gain_log_loss": -0.00059,
+   "retenu": false
+  },
+  "U": {
+   "b": -0.00786,
+   "matchs_avec_incertains_juges_pct": 76.9,
+   "apprentissage": {
+    "n": 2063,
+    "avant": 0.61154,
+    "apres": 0.61153
+   },
+   "juge": {
+    "n": 962,
+    "avant": 0.60923,
+    "apres": 0.60946,
+    "pire_tranche_avant": 0.0,
+    "pire_tranche_apres": 0.0,
+    "vainqueurs_avant_pct": 65.8,
+    "vainqueurs_apres_pct": 65.8
+   },
+   "info_2026_27": {
+    "n": 136,
+    "avant": 0.60418,
+    "apres": 0.60374
+   },
+   "gain_log_loss": -0.00023,
+   "retenu": false
+  }
+ },
+ "temps_s": 4.7
+}

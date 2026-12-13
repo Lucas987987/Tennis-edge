@@ -77,6 +77,7 @@ footer{color:var(--dim);font-size:.8rem;margin-top:28px}a{color:var(--lien)}
 <div class="panel sobre" id="concours" hidden></div>
 <h2 id="h-jour"></h2>
 <div class="panel" id="jour"><p class="note">…</p></div>
+<div class="panel sobre" id="proj" hidden></div>   <!-- 927 : Bats la projection (NBA) -->
 <div class="panel sobre" id="defier" hidden></div>
 <div class="panel sobre" id="journee" hidden></div>
 <div class="panel sobre" id="ligues" hidden></div>   <!-- 696 : ligues privées -->
@@ -496,8 +497,29 @@ function rendCarte(){var z=$('carte'),C=E.moi&&E.moi.carte,L=T[lang];if(!C||!C.n
     +(C.joueurs.length?'<p class="note" style="margin:0 0 4px">'+esc(L.ca_j)+'</p><ul style="margin:0;padding-left:18px">'+C.joueurs.map(function(x){return '<li>'+esc(x.nom)+' · '+x.bons+'/'+x.n+' <small>('+pt(x.bons,x.n)+')</small></li>';}).join('')+'</ul>':'')
     +'<p class="note" style="margin:10px 0 0">'+esc(L.ca_note)+'</p>';
   z.hidden=false;}
-function rendre(){if(!E)return;humeur();rendMoi();rendCarte();rendConcours();rendJour();rendDefier();rendJournee();rendRecu();rendLigueRecu();rendLigues();rendHumains();rendClassement();rendHistorique();rendRecents();}
-function charger(){return api('etat').then(function(o){if(o&&o.ok){E=o;rendre();}else $('jour').innerHTML='<p class="note">'+esc(err(o&&o.erreur))+'</p>';});}
+function rendre(){rendProj();if(!E)return;humeur();rendMoi();rendCarte();rendConcours();rendJour();rendDefier();rendJournee();rendRecu();rendLigueRecu();rendLigues();rendHumains();rendClassement();rendHistorique();rendRecents();}
+/* 927 : « Bats la projection » — une question NBA par jour : plus ou moins de points que la projection de l'algo */
+var PJ=null,PJMSG='';
+function rendProj(){var z=$('proj'),fr=lang==='fr';if(!PJ||(!PJ.question&&!PJ.recents.length&&!PJ.en_cours.length)){z.hidden=true;return;}
+  var n1=function(v){return String(v).replace('.',fr?',':'.');},q=PJ.question,h='<h3 style="margin:0 0 6px">🏀 '+(fr?'Bats la projection':'Beat the projection')+'</h3>';
+  if(q){var bl=!(PJ.connecte&&PJ.verifie);
+    h+='<p style="margin:0 0 4px"><b>'+esc(q.nom)+'</b> <small>('+esc(q.equipe||'')+(fr?' contre ':' vs ')+esc(q.adv||'')+', '+esc(jourTxt(q.jour))+' '+esc(heure(q.debut))+')</small></p>'
+      +'<p style="margin:0 0 8px">'+(fr?'La projection de l’algo : ':'The algo’s projection: ')+'<b>'+n1(q.v)+' points</b>. '+(fr?'Il en marquera…':'He will score…')+'</p>'
+      +'<div class="duo pj">'+['plus','moins'].map(function(k){return '<button type="button" data-pj="'+esc(q.id)+'" data-c="'+k+'" aria-pressed="'+(q.choix===k)+'"'+(bl?' disabled':'')+'>'+(k==='plus'?(fr?'Plus':'More'):(fr?'Moins':'Fewer'))+'</button>';}).join('')+'</div>'
+      +(q.choix?'<p class="note" style="margin:6px 0 0">'+(fr?'Ton choix : ':'Your pick: ')+(q.choix==='plus'?(fr?'plus de ':'more than '):(fr?'moins de ':'fewer than '))+n1(q.v_choix)+' points'+(q.v_choix!==q.v?(fr?' (la projection a bougé depuis : choisis à nouveau pour prendre la nouvelle)':' (the projection has moved since: pick again to take the new one)'):'')+'</p>':'')
+      +(bl?'<p class="note" style="margin:6px 0 0">'+esc(PJ.connecte?T[lang].verif:T[lang].compte)+'</p>':'')+'<p class="note" role="status" style="margin:4px 0 0">'+esc(PJMSG)+'</p>';}
+  var res=function(x){var r=x.resultat;return '<li>'+esc(jourTxt(x.jour))+' · '+esc(x.nom)+' : '+(x.annule?(fr?'annulé':'cancelled'):'<b>'+n1(x.reel)+'</b> pts / '+n1(x.choix?x.v_choix:x.v)+(fr?' projetés':' projected'))
+    +(x.choix?(' · '+(fr?'toi : ':'you: ')+(x.choix==='plus'?(fr?'plus':'more'):(fr?'moins':'fewer'))+(r==='bon'?' ✅':r==='rate'?' ❌':r==='egal'?' =':'')):'')+'</li>';};
+  if(PJ.en_cours.length)h+='<p class="note" style="margin:10px 0 2px">'+(fr?'En cours':'In progress')+'</p><ul style="margin:0;padding-left:18px">'+PJ.en_cours.map(function(x){return '<li>'+esc(x.nom)+' · '+(x.choix==='plus'?(fr?'plus':'more'):(fr?'moins':'fewer'))+' '+n1(x.v_choix)+'</li>';}).join('')+'</ul>';
+  if(PJ.recents.length)h+='<p class="note" style="margin:10px 0 2px">'+(fr?'Derniers jours':'Last days')+'</p><ul style="margin:0;padding-left:18px">'+PJ.recents.map(res).join('')+'</ul>';
+  if(PJ.bilan&&PJ.bilan.n)h+='<p style="margin:8px 0 0"><b>'+(fr?'Ton bilan : ':'Your record: ')+PJ.bilan.bons+'/'+PJ.bilan.n+'</b></p>';
+  h+='<p class="note" style="margin:8px 0 0">'+(fr?'Un jeu gratuit, à part du classement du défi. Le joueur est choisi chaque jour par une règle fixe dans un match offert. Ta valeur est celle affichée quand tu choisis ; égalité : ne compte pas.':'A free game, separate from the challenge ranking. The player is picked each day by a fixed rule in a free match. Your line is the one shown when you pick; a tie does not count.')+'</p>';
+  z.innerHTML=h;z.hidden=false;}
+function chargerProj(){return api('proj').then(function(o){if(o&&o.ok){if(PJ&&PJ.question&&(!o.question||o.question.id!==PJ.question.id))PJMSG='';PJ=o;rendProj();}});}
+document.addEventListener('click',function(ev){var x=ev.target.closest('.pj button');if(!x||x.disabled)return;
+  var id=x.getAttribute('data-pj'),c=x.getAttribute('data-c');x.parentNode.querySelectorAll('button').forEach(function(b){b.disabled=true;});
+  api('proj',{id:id,c:c}).then(function(o){PJMSG=o.ok?(lang==='fr'?'✓ Choix enregistré':'✓ Pick saved'):(o.erreur==='question'?(lang==='fr'?'Question fermée.':'Question closed.'):err(o.erreur));if(o.ok)stat('arena_proj');chargerProj();});});
+function charger(){chargerProj();return api('etat').then(function(o){if(o&&o.ok){E=o;rendre();}else $('jour').innerHTML='<p class="note">'+esc(err(o&&o.erreur))+'</p>';});}
 document.addEventListener('click',function(ev){var x=ev.target.closest('.duo button');if(!x||x.disabled)return;
   var uid=x.getAttribute('data-uid'),c=x.getAttribute('data-c'),m=E.matchs.find(function(y){return y.uid===uid;});if(!m)return;
   var nouveau=m.choix===c?null:c;x.parentNode.querySelectorAll('button').forEach(function(b){b.disabled=true;});

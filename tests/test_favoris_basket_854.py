@@ -27,7 +27,7 @@ def test_page():
 
 
 def test_worker():
-    assert 'notifsBasket(env).catch(() => null)' in W and "import { notifsBasket } from './notifs.js';" in W
+    assert 'notifsBasket(env).catch(() => null)' in W and "import { notifsBasket, notifsProjections } from './notifs.js';" in W   # 925
     assert "export const ETAT_BASKET_R2 = 'notifs/etat_basket.json'" in N and "libre: true" in N[N.index('export async function notifsBasket'):]
     assert re.search(r"if \(h < 9 \|\| h > 14\)", N)
 

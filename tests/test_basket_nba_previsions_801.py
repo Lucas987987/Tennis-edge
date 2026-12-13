@@ -212,7 +212,9 @@ def test_tables_au_moins_n_lues_par_la_page():
     Q = monde()['doc']['questions_comp']['N']
     with open(R / 'basket' / 'nba' / 'etude_nba.json', encoding='utf-8') as f:
         J = json.load(f)['joueurs']['stats']
-    assert 'contres' not in Q and 'tirs_tentes' not in Q and len(Q) == 14 and set(Q) <= set(E.NOMS_STATS)   # 913
+    assert Q['contres']['loi'] == 'empirique_decalee'                             # 918 : table décalée jugée sur 2026-27
+    Q = {k: v for k, v in Q.items() if k != 'contres'}
+    assert 'tirs_tentes' not in Q and len(Q) == 14 and set(Q) <= set(E.NOMS_STATS)   # 913
     with open(R / 'basket' / 'nba' / 'etude_joueurs_v2_nba.json', encoding='utf-8') as f:
         W2 = json.load(f)['stats']
 
@@ -250,7 +252,9 @@ def test_suivi_fige_avant_le_match_et_bilan_direct():
     t = F.iso(c['maintenant'])
     S = N.suivre(doc, {}, t, None)
     assert set(S) == {'N2026_9000', 'N2026_9001', 'N2026_9002'} and doc['bilan_direct'] == {'depuis': None}
-    assert S['N2026_9000'] == {'comp': 'N', 'debut': c['A'][0]['date'], 'p_dom': S['N2026_9000']['p_dom'], 'fige_le': t, 'avec_absences': True}
+    x0 = {k: v for k, v in S['N2026_9000'].items() if k not in ('joueurs', 'joueurs_fige_le')}   # 920 : + projections figées
+    assert x0 == {'comp': 'N', 'debut': c['A'][0]['date'], 'p_dom': S['N2026_9000']['p_dom'], 'fige_le': t, 'avec_absences': True}
+    assert S['N2026_9000']['joueurs_fige_le'] == t and all('points' in P for P in S['N2026_9000']['joueurs'].values())
     # le match a commencé : son % ne bouge plus, même si le document en propose un autre ; joué : résultat noté
     apres = F.iso(c['maintenant'] + dt.timedelta(hours=2))
     doc2 = json.loads(json.dumps(doc))
