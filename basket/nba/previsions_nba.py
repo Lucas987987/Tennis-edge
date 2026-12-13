@@ -719,6 +719,28 @@ def force_nba(et, saison, maintenant):
     return out
 
 
+EN_COURS_H = 6                                    # 910 : un match NBA commencé reste affiché 6 h au plus (prolongations comprises)
+
+
+def garder_en_cours(doc, ancien, maintenant, heures=EN_COURS_H):
+    """910 (12/12/2026, Lucas : « je n'ai pas le match en direct ») — RÈGLE : un match commencé n'est plus « à venir »
+    pour la collecte (ESPN) et pas encore « joué » : il disparaissait de la page jusqu'à la fin, donc pas de direct. On
+    garde tel quel, depuis le document déjà publié, chaque match « à venir » commencé depuis moins de `heures` heures
+    et absent du nouveau document : son % d'avant-match, figé, et ses joueurs. Rien n'est recalculé. → nombre gardé."""
+    deja = {m.get('id') for m in doc.get('matchs') or []}
+    n = 0
+    for m in (ancien or {}).get('matchs') or []:
+        t = F.date_utc(m.get('debut'))
+        if (m.get('statut') == 'a_venir' and t is not None and m.get('id') not in deja
+                and maintenant - dt.timedelta(hours=heures) < t <= maintenant):
+            doc['matchs'].append(m)
+            deja.add(m.get('id'))
+            n += 1
+    if n:
+        doc['matchs'].sort(key=lambda m: (str(m.get('debut') or ''), str(m.get('id'))))
+    return n
+
+
 def main(argv=None, maintenant=None):
     locale, brut, blessures = F.arguments(sys.argv[1:] if argv is None else argv, 'nba_apercu.json')
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
@@ -749,6 +771,12 @@ def main(argv=None, maintenant=None):
     base = re.sub(r'\.json$', '', locale)
     loc = {cle: base + '.json', cle_libre: base + '_libre.json', cle_suivi: base + '_suivi.json'}
     r2 = F.coffre()
+    try:                                                          # 910 : les matchs en cours restent affichés (direct)
+        g_ = garder_en_cours(doc, F.lire_json(r2, cle, loc[cle]), maintenant)
+        if g_:
+            print(f'910 : {g_} match(s) en cours gardé(s) pour le direct', flush=True)
+    except Exception as x:  # noqa: BLE001
+        print('910 : matchs en cours non gardés :', type(x).__name__, flush=True)
     quand = F.iso(maintenant)
     suivi = suivre(doc, F.lire_json(r2, cle_suivi, loc[cle_suivi]), quand, LANCEMENT_NBA if publie else None)
     try:                                                          # 873 : la projection de la veille
