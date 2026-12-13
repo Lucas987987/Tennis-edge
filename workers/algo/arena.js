@@ -442,6 +442,39 @@ async function vueLigues(env, j, c, uid) {
 }
 
 // --------------------------------------------------------------------------------------------- API
+// 927 (13/12/2026, Lucas : « On fait tout ») — « BATS LA PROJECTION » : une question NBA par jour (basket/nba/arena_proj_nba.py,
+// arena/nba_proj.json, choisie dans les matchs OFFERTS : rien de l'accès Plus). Le joueur de l'Arena dit si le joueur NBA
+// marquera PLUS ou MOINS que la projection de l'algo. Le choix se change jusqu'au début du match (heure vérifiée ici) ; la
+// valeur gardée est celle MONTRÉE au moment du choix (la projection peut bouger ensuite avec le rapport des blessures).
+// Jugé : plus si réel > v, moins si réel < v ; égalité ou question annulée : ne compte pas. Un jeu gratuit, sans mise.
+// Classement à part (il n'entre pas dans celui du défi) : ici, le bilan personnel seulement.
+export const CLE_PROJ = 'arena/nba_proj.json', PROJ_RECENTS = 7;
+export function jugerProj(choix, q) {
+  if (!choix || !q || q.annule || typeof q.reel !== 'number' || typeof choix.v !== 'number') return null;
+  if (q.reel === choix.v) return 'egal';
+  return (q.reel > choix.v) === (choix.c === 'plus') ? 'bon' : 'rate';
+}
+export function bilanProj(pj, Q) {
+  const B = { n: 0, bons: 0 };
+  const parId = Object.fromEntries((Q || []).map((q) => [q.id, q]));
+  for (const [id, x] of Object.entries(pj || {})) {
+    const r = jugerProj(x, parId[id]);
+    if (r === 'bon' || r === 'rate') { B.n++; if (r === 'bon') B.bons++; }
+  }
+  return B;
+}
+export function vueProj(doc, pj, maintenant) {
+  const Q = (doc && doc.questions) || [];
+  const ouverte = (q) => !q.annule && typeof q.reel !== 'number' && tUtc(q) > maintenant;
+  const q = Q.filter(ouverte).sort((a, b) => tUtc(a) - tUtc(b))[0] || null;
+  const enCours = Q.filter((x) => !x.annule && typeof x.reel !== 'number' && !(tUtc(x) > maintenant) && pj && pj[x.id]);
+  const vue = (x) => ({ id: x.id, jour: x.jour, nom: x.nom, equipe: x.equipe, adv: x.adv, debut: x.debut, stat: x.stat || 'points', v: x.v,
+    ...(typeof x.reel === 'number' ? { reel: x.reel } : {}), ...(x.annule ? { annule: true } : {}),
+    ...(pj && pj[x.id] ? { choix: pj[x.id].c, v_choix: pj[x.id].v, resultat: jugerProj(pj[x.id], x) } : {}) });
+  const recents = Q.filter((x) => typeof x.reel === 'number' || x.annule).sort((a, b) => String(b.jour).localeCompare(String(a.jour))).slice(0, PROJ_RECENTS);
+  return { question: q ? vue(q) : null, en_cours: enCours.map(vue), recents: recents.map(vue), bilan: bilanProj(pj, Q) };
+}
+
 export async function apiArena(req, env, url, lireTermines = null) {
   if (!env.COFFRE) return rep({ ok: false, erreur: 'ferme' }, 503);
   const p = url.pathname.slice('/arena/api/'.length), maintenant = Date.now();
@@ -487,6 +520,11 @@ export async function apiArena(req, env, url, lireTermines = null) {
         carte: carte(j || {}, d.passes, vueHistorique(H, u.id), mois, noter((j && j.choix) || {}, d.passes, mois), (c.joueurs.find((x) => x.id === u.id) || {}).rang || null),   // 871
         ligues: j && u.verifie ? await vueLigues(env, j, c, u.id) : [] } : null });   // 696
   }
+  if (p === 'proj' && req.method === 'GET') {                             // 927 : « Bats la projection »
+    const [u, doc] = await Promise.all([utilisateur(req, env), lireJsonCourt(env, CLE_PROJ)]);
+    const j = u ? (await lireJson(env, cleJoueur(u.id))) || {} : null;
+    return rep({ ok: true, ...vueProj(doc, (j && j.pj) || {}, maintenant), connecte: !!u, verifie: !!(u && u.verifie) });
+  }
   if (p === 'defi' && req.method === 'GET') {                             // 621 : qui me défie ? (pseudo seulement)
     const id = await idDuCode(env, url.searchParams.get('code'));
     if (!id) return rep({ ok: false, erreur: 'code' }, 404);
@@ -530,6 +568,20 @@ export async function apiArena(req, env, url, lireTermines = null) {
     if (nouveau) await inscrit(env, u, j.pseudo);
     try { await telegramSite(env, `⚔️ Game Set Algo · défi relevé : ${j.pseudo} contre ${(r && r.pseudo) || pseudoParDefaut(id)}`); } catch (e) { /* le jeu continue */ }
     return rep({ ok: true, rival: (r && r.pseudo) || pseudoParDefaut(id) });
+  }
+  if (p === 'proj') {                                                    // 927 : plus ou moins que la projection
+    const doc = await lireJson(env, CLE_PROJ);
+    const q = ((doc && doc.questions) || []).find((x) => x.id === String(b.id || ''));
+    if (!q || q.annule || typeof q.reel === 'number' || typeof q.v !== 'number') return rep({ ok: false, erreur: 'question' }, 404);
+    if (!(tUtc(q) > maintenant)) return rep({ ok: false, erreur: 'commence' }, 409);
+    if (b.c !== 'plus' && b.c !== 'moins') return rep({ ok: false, erreur: 'choix' }, 400);
+    const limite = jourParis(maintenant - 60 * 86400e3);
+    j.pj = Object.fromEntries(Object.entries(j.pj || {}).filter(([, x]) => String(x.jour || '') >= limite));
+    j.pj[q.id] = { c: b.c, v: q.v, jour: q.jour, t: new Date(maintenant).toISOString() };
+    if (!j.pseudo) j.pseudo = pseudoParDefaut(u.id);
+    await ecrireJson(env, cleJoueur(u.id), j);
+    if (nouveau) await inscrit(env, u, j.pseudo);
+    return rep({ ok: true, choix: b.c, v: q.v });
   }
   if (p === 'ligue_creer' || p === 'ligue_rejoindre' || p === 'ligue_quitter') {   // 696 : ligues privées
     j.ligues = (j.ligues || []).filter((x) => CODE_LIGUE.test(x));

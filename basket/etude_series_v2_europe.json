@@ -1,0 +1,570 @@
+{
+ "paquet": 921,
+ "genere_le": "2026-12-13T13:16:58+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nLa méthode de l'étude 791 (basket/etude_series.py), inchangée, appliquée au % « au moins N » que la page pose\nmaintenant pour les statistiques passées en v2 (916) : centre v2 et table v2 de la compétition. Seules les (compétition,\nstatistique) v2 qui ont une table (l'évaluation n'en a pas) sont concernées. EuroLeague et EuroCup TOUJOURS À PART.\n  Série : x_L = (k_L − n_L × p) / L sur les L derniers matchs JOUÉS du joueur dans la compétition (saison en cours et\n  précédente), tous d'avant le match ; p = % de la table v2, ramené entre 0,5 % et 99,5 %.\n  Candidat : logit(p corrigé) = logit(p) + Σ a_L × x_L, sans constante ; trois variantes (L = 5 ; L = 10 ; les deux).\n  Questions : N entier autour du centre arrondi, −6 à +6 pour points et minutes, −3 à +3 sinon, N ≥ 1.\n  Découpage (791) : variante choisie avec des coefficients appris sur 2010-11 → 2014-15 et mesurés sur 2015-16 →\n  2019-20 ; coefficients réappris sur 2010-11 → 2019-20 ; JUGÉS UNE SEULE FOIS sur 2020-21 + 2021-22 → 2025-26.\n  RETENU si : (1) ≥ 1 000 lignes ; (2) gain de log loss > 3 erreurs types (la plus grande, par match et par joueur) ;\n  (3) gain positif sur la validation ; (4) le % corrigé reste calibré (tranches de 10 % d'au moins 200 questions à\n  3 points au plus), dans la compétition. Retenu : la page corrige le % v2 avant le match (jamais en direct).\n  À savoir : la table v2 a été apprise sur 2010-11 → 2019-20, comme les coefficients ; le jugement est hors de cette\n  période.",
+ "stats": {
+  "E": {
+   "minutes": {
+    "variante": "V5",
+    "validation": {
+     "V5": 0.000505,
+     "V10": 0.000448,
+     "V5+10": 0.000358
+    },
+    "coefficients_a5_a10": [
+     0.4376,
+     0.0
+    ],
+    "juge": {
+     "lignes": 42902,
+     "questions": 554141,
+     "gain_log_loss": 0.001276,
+     "erreur_type": 0.000139,
+     "z": 9.17,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.7
+    },
+    "retenu": true
+   },
+   "points": {
+    "variante": "V5+10",
+    "validation": {
+     "V5": 5.7e-05,
+     "V10": 0.00054,
+     "V5+10": 0.000608
+    },
+    "coefficients_a5_a10": [
+     -0.17,
+     0.6678
+    ],
+    "juge": {
+     "lignes": 42902,
+     "questions": 491040,
+     "gain_log_loss": 0.000943,
+     "erreur_type": 0.000187,
+     "z": 5.03,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 0.7
+    },
+    "retenu": true
+   },
+   "t2_reussis": {
+    "variante": "V5+10",
+    "validation": {
+     "V5": -8e-05,
+     "V10": 0.00016,
+     "V5+10": 0.000281
+    },
+    "coefficients_a5_a10": [
+     -0.2697,
+     0.641
+    ],
+    "juge": {
+     "lignes": 42902,
+     "questions": 195770,
+     "gain_log_loss": 0.000553,
+     "erreur_type": 9e-05,
+     "z": 6.15,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.0
+    },
+    "retenu": true
+   },
+   "t3_tentes": {
+    "variante": "V5+10",
+    "validation": {
+     "V5": 8.8e-05,
+     "V10": 0.000752,
+     "V5+10": 0.00078
+    },
+    "coefficients_a5_a10": [
+     -0.1828,
+     0.9064
+    ],
+    "juge": {
+     "lignes": 42902,
+     "questions": 214198,
+     "gain_log_loss": 0.001058,
+     "erreur_type": 0.000319,
+     "z": 3.32,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.0
+    },
+    "retenu": true
+   },
+   "rebonds_off": {
+    "variante": "V5+10",
+    "validation": {
+     "V5": -0.00026,
+     "V10": 0.000294,
+     "V5+10": 0.000307
+    },
+    "coefficients_a5_a10": [
+     -0.4539,
+     0.9283
+    ],
+    "juge": {
+     "lignes": 42902,
+     "questions": 148709,
+     "gain_log_loss": 0.000537,
+     "erreur_type": 0.00014,
+     "z": 3.84,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.2
+    },
+    "retenu": true
+   },
+   "rebonds_def": {
+    "variante": "V10",
+    "validation": {
+     "V5": -5.6e-05,
+     "V10": 5.7e-05,
+     "V5+10": -4e-06
+    },
+    "coefficients_a5_a10": [
+     0.0,
+     0.235
+    ],
+    "juge": {
+     "lignes": 42902,
+     "questions": 202604,
+     "gain_log_loss": 8.1e-05,
+     "erreur_type": 3.9e-05,
+     "z": 2.06,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.0
+    },
+    "retenu": false
+   },
+   "rebonds": {
+    "variante": "V10",
+    "validation": {
+     "V5": -2e-06,
+     "V10": 7.3e-05,
+     "V5+10": -5.3e-05
+    },
+    "coefficients_a5_a10": [
+     0.0,
+     0.2112
+    ],
+    "juge": {
+     "lignes": 42902,
+     "questions": 231067,
+     "gain_log_loss": 0.000136,
+     "erreur_type": 4.3e-05,
+     "z": 3.17,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.1
+    },
+    "retenu": true
+   },
+   "passes": {
+    "variante": "V5+10",
+    "validation": {
+     "V5": -2e-06,
+     "V10": 0.000548,
+     "V5+10": 0.000682
+    },
+    "coefficients_a5_a10": [
+     -0.2878,
+     0.8864
+    ],
+    "juge": {
+     "lignes": 42902,
+     "questions": 184166,
+     "gain_log_loss": 0.00081,
+     "erreur_type": 0.000171,
+     "z": 4.74,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.4
+    },
+    "retenu": true
+   },
+   "interceptions": {
+    "variante": "V5+10",
+    "validation": {
+     "V5": -5e-05,
+     "V10": 0.000136,
+     "V5+10": 0.000337
+    },
+    "coefficients_a5_a10": [
+     -0.4018,
+     0.8679
+    ],
+    "juge": {
+     "lignes": 42902,
+     "questions": 136036,
+     "gain_log_loss": 0.000293,
+     "erreur_type": 0.000102,
+     "z": 2.87,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.1
+    },
+    "retenu": false
+   },
+   "pertes": {
+    "variante": "V10",
+    "validation": {
+     "V5": -2e-06,
+     "V10": 1e-05,
+     "V5+10": -3.2e-05
+    },
+    "coefficients_a5_a10": [
+     0.0,
+     0.1252
+    ],
+    "juge": {
+     "lignes": 42902,
+     "questions": 168307,
+     "gain_log_loss": 4.5e-05,
+     "erreur_type": 1.8e-05,
+     "z": 2.58,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.6
+    },
+    "retenu": false
+   },
+   "fautes_provoquees": {
+    "variante": "V5",
+    "validation": {
+     "V5": 0.000267,
+     "V10": 0.000146,
+     "V5+10": 0.000195
+    },
+    "coefficients_a5_a10": [
+     0.3154,
+     0.0
+    ],
+    "juge": {
+     "lignes": 42902,
+     "questions": 197345,
+     "gain_log_loss": 0.000423,
+     "erreur_type": 7.9e-05,
+     "z": 5.38,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.3
+    },
+    "retenu": true
+   }
+  },
+  "U": {
+   "minutes": {
+    "variante": "V5+10",
+    "validation": {
+     "V5": 0.000904,
+     "V10": 0.000548,
+     "V5+10": 0.00092
+    },
+    "coefficients_a5_a10": [
+     0.4292,
+     0.1842
+    ],
+    "juge": {
+     "lignes": 22498,
+     "questions": 290685,
+     "gain_log_loss": 0.00101,
+     "erreur_type": 0.000187,
+     "z": 5.4,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 2.2
+    },
+    "retenu": true
+   },
+   "t2_reussis": {
+    "variante": "V5+10",
+    "validation": {
+     "V5": -1.7e-05,
+     "V10": 0.000242,
+     "V5+10": 0.000315
+    },
+    "coefficients_a5_a10": [
+     -0.2388,
+     0.864
+    ],
+    "juge": {
+     "lignes": 22498,
+     "questions": 105682,
+     "gain_log_loss": 0.000854,
+     "erreur_type": 0.000129,
+     "z": 6.64,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.4
+    },
+    "retenu": true
+   },
+   "t3_reussis": {
+    "variante": "V5+10",
+    "validation": {
+     "V5": 2.5e-05,
+     "V10": 0.000342,
+     "V5+10": 0.000392
+    },
+    "coefficients_a5_a10": [
+     -0.3878,
+     1.1675
+    ],
+    "juge": {
+     "lignes": 22498,
+     "questions": 80853,
+     "gain_log_loss": 0.000623,
+     "erreur_type": 0.000155,
+     "z": 4.01,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.5
+    },
+    "retenu": true
+   },
+   "t3_tentes": {
+    "variante": "V10",
+    "validation": {
+     "V5": 0.000159,
+     "V10": 0.000364,
+     "V5+10": 0.000355
+    },
+    "coefficients_a5_a10": [
+     0.0,
+     0.7752
+    ],
+    "juge": {
+     "lignes": 22498,
+     "questions": 114167,
+     "gain_log_loss": 0.000699,
+     "erreur_type": 0.000183,
+     "z": 3.83,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.1
+    },
+    "retenu": true
+   },
+   "rebonds_off": {
+    "variante": "V5+10",
+    "validation": {
+     "V5": -2.4e-05,
+     "V10": 0.00037,
+     "V5+10": 0.000461
+    },
+    "coefficients_a5_a10": [
+     -0.5333,
+     1.2315
+    ],
+    "juge": {
+     "lignes": 22498,
+     "questions": 78856,
+     "gain_log_loss": 0.000869,
+     "erreur_type": 0.000217,
+     "z": 4.01,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 2.2
+    },
+    "retenu": true
+   },
+   "rebonds_def": {
+    "variante": "V5+10",
+    "validation": {
+     "V5": -5e-06,
+     "V10": 2.7e-05,
+     "V5+10": 2.8e-05
+    },
+    "coefficients_a5_a10": [
+     -0.0387,
+     0.2422
+    ],
+    "juge": {
+     "lignes": 22498,
+     "questions": 110357,
+     "gain_log_loss": 0.000153,
+     "erreur_type": 5.2e-05,
+     "z": 2.97,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 2.1
+    },
+    "retenu": false
+   },
+   "rebonds": {
+    "variante": "V10",
+    "validation": {
+     "V5": -1e-05,
+     "V10": 1.5e-05,
+     "V5+10": 6e-06
+    },
+    "coefficients_a5_a10": [
+     0.0,
+     0.219
+    ],
+    "juge": {
+     "lignes": 22498,
+     "questions": 125300,
+     "gain_log_loss": 0.000235,
+     "erreur_type": 7.5e-05,
+     "z": 3.12,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.4
+    },
+    "retenu": true
+   },
+   "passes": {
+    "variante": "V5+10",
+    "validation": {
+     "V5": 4.4e-05,
+     "V10": 0.000396,
+     "V5+10": 0.000456
+    },
+    "coefficients_a5_a10": [
+     -0.2444,
+     0.8988
+    ],
+    "juge": {
+     "lignes": 22498,
+     "questions": 98906,
+     "gain_log_loss": 0.000906,
+     "erreur_type": 0.000189,
+     "z": 4.8,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.8
+    },
+    "retenu": true
+   },
+   "interceptions": {
+    "variante": "V5+10",
+    "validation": {
+     "V5": 6e-06,
+     "V10": 5.2e-05,
+     "V5+10": 0.000276
+    },
+    "coefficients_a5_a10": [
+     -0.4958,
+     0.9208
+    ],
+    "juge": {
+     "lignes": 22498,
+     "questions": 74391,
+     "gain_log_loss": 0.000388,
+     "erreur_type": 0.000119,
+     "z": 3.25,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.5
+    },
+    "retenu": true
+   },
+   "pertes": {
+    "variante": "V5",
+    "validation": {
+     "V5": -0.0,
+     "V10": -1.3e-05,
+     "V5+10": -1.4e-05
+    },
+    "coefficients_a5_a10": [
+     0.053,
+     0.0
+    ],
+    "juge": {
+     "lignes": 22498,
+     "questions": 92181,
+     "gain_log_loss": 3.5e-05,
+     "erreur_type": 1.4e-05,
+     "z": 2.46,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.4
+    },
+    "retenu": false
+   },
+   "fautes_provoquees": {
+    "variante": "V5+10",
+    "validation": {
+     "V5": 9.5e-05,
+     "V10": 7.8e-05,
+     "V5+10": 0.000103
+    },
+    "coefficients_a5_a10": [
+     0.1286,
+     0.1198
+    ],
+    "juge": {
+     "lignes": 22498,
+     "questions": 107766,
+     "gain_log_loss": 0.000312,
+     "erreur_type": 8.7e-05,
+     "z": 3.59,
+     "calibre": true,
+     "pire_ecart_tranche_pts": 1.5
+    },
+    "retenu": true
+   }
+  }
+ },
+ "retenus": {
+  "E": {
+   "minutes": [
+    0.4376,
+    0.0
+   ],
+   "points": [
+    -0.17,
+    0.6678
+   ],
+   "t2_reussis": [
+    -0.2697,
+    0.641
+   ],
+   "t3_tentes": [
+    -0.1828,
+    0.9064
+   ],
+   "rebonds_off": [
+    -0.4539,
+    0.9283
+   ],
+   "rebonds": [
+    0.0,
+    0.2112
+   ],
+   "passes": [
+    -0.2878,
+    0.8864
+   ],
+   "fautes_provoquees": [
+    0.3154,
+    0.0
+   ]
+  },
+  "U": {
+   "minutes": [
+    0.4292,
+    0.1842
+   ],
+   "t2_reussis": [
+    -0.2388,
+    0.864
+   ],
+   "t3_reussis": [
+    -0.3878,
+    1.1675
+   ],
+   "t3_tentes": [
+    0.0,
+    0.7752
+   ],
+   "rebonds_off": [
+    -0.5333,
+    1.2315
+   ],
+   "rebonds": [
+    0.0,
+    0.219
+   ],
+   "passes": [
+    -0.2444,
+    0.8988
+   ],
+   "interceptions": [
+    -0.4958,
+    0.9208
+   ],
+   "fautes_provoquees": [
+    0.1286,
+    0.1198
+   ]
+  }
+ },
+ "temps_s": 49.4
+}

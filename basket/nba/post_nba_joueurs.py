@@ -32,6 +32,8 @@ FENETRE_H = 18
 SEUIL_TD = 5.0
 LIEN = PO.SITE + '/basket?source=x'
 QUESTION = 'Qui dépasse sa projection cette nuit ?'
+QUESTION_HIER = "Qui t'a le plus surpris ?"
+HIER_N = 4                       # 920 : le brouillon « projections tenues ? » de la nuit passée
 
 
 def court(nom):
@@ -88,6 +90,30 @@ def texte(doc, maintenant):
     return t if PO.longueur_x(post) <= PO.LIMITE_X else None
 
 
+def texte_hier(doc, maintenant):
+    """920 : les projections PUBLIÉES (figées avant le match) des joueurs les plus attendus de la nuit passée, contre le
+    réel : ✅ dans la fourchette « 8 fois sur 10 », ❌ dehors. Tous les matchs NBA de la nuit, pas seulement les offerts
+    (ils sont joués : plus rien n'est réservé)."""
+    lim = maintenant - dt.timedelta(hours=30)
+    L = []
+    for x in doc.get('projections_hier') or []:
+        d = PO.debut(x)
+        if x.get('comp') == 'N' and d and lim <= d <= maintenant:
+            L += [z for z in x.get('resume') or [] if len(z) == 5 and z[0] and all(PO.nombre(v) for v in z[1:])]
+    if len(L) < 3:
+        return None
+    L.sort(key=lambda z: -z[1])
+    L = L[:HIER_N]
+    dedans = sum(1 for z in L if z[2] <= z[4] <= z[3])
+    lignes = ["🏀 NBA cette nuit · les projections de l'algo, tenues ?", '']
+    for nom, c, lo, hi, r in L:
+        lignes.append(f"{'✅' if lo <= r <= hi else '❌'} {court(nom)} : {PO.fr(c)} pts prévus ({PO.fr(lo)}–{PO.fr(hi)}) → {PO.fr(r)}")
+    lignes += ['', f'{dedans} sur {len(L)} dans la fourchette « 8 fois sur 10 ».', '', f'Le bilan complet, depuis le premier jour : {LIEN}']
+    t = '\n'.join(lignes)
+    post, _ = PO.scinder_x(t, QUESTION_HIER)
+    return t if PO.longueur_x(post) <= PO.LIMITE_X else None
+
+
 def passage(cf, maintenant=None, envoyer=PO.envoyer_telegram, journal=print):
     """'tot', 'deja', 'attente', 'rien', 'interdit', 'echec' ou 'envoye'."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
@@ -100,7 +126,9 @@ def passage(cf, maintenant=None, envoyer=PO.envoyer_telegram, journal=print):
         etat = json.loads(cf.get(CLE_ETAT) or b'{}')
     except (ValueError, TypeError):
         etat = {}
-    if isinstance(etat, dict) and etat.get('jour') == jour and etat.get('x'):
+    if not isinstance(etat, dict) or etat.get('jour') != jour:
+        etat = {'jour': jour}
+    if etat.get('x') and etat.get('hier'):
         journal("post NBA joueurs : déjà envoyé aujourd'hui")
         return 'deja'
     try:
@@ -115,18 +143,33 @@ def passage(cf, maintenant=None, envoyer=PO.envoyer_telegram, journal=print):
     if not frais:
         journal("post NBA joueurs : prévisions NBA du jour pas encore au coffre, on attend")
         return 'attente'
-    t = texte(doc, maintenant)
-    if not t:
-        journal('post NBA joueurs : pas de match offert cette nuit (ou trop peu de joueurs) — pas de post')
+    textes = {'x': None if etat.get('x') else texte(doc, maintenant), 'hier': None if etat.get('hier') else texte_hier(doc, maintenant)}
+    if not any(textes.values()):
+        etat.update(x=True, hier=True, le=maintenant.isoformat())
+        cf.put(CLE_ETAT, json.dumps(etat).encode())
+        journal('post NBA joueurs : ni match offert cette nuit, ni projections de la nuit passée — pas de post')
         return 'rien'
-    if PO.mots_interdits(t):
+    if any(PO.mots_interdits(t) for t in textes.values() if t):
         journal('::warning::post NBA joueurs : brouillon retenu (mot interdit dans le texte)')
         return 'interdit'
-    if not envoyer('📝 Brouillon X (NBA, les joueurs de la nuit) — à copier-coller\n\n' + PO.brouillon_x(t, QUESTION)):
+    titres = {'x': ('📝 Brouillon X (NBA, les joueurs de la nuit) — à copier-coller', QUESTION),
+              'hier': ('📝 Brouillon X (NBA, projections de la nuit passée tenues ?) — à copier-coller', QUESTION_HIER)}
+    partis = []
+    for k, t in textes.items():
+        if etat.get(k):
+            continue
+        if not t:
+            etat[k] = True
+            continue
+        if envoyer(titres[k][0] + '\n\n' + PO.brouillon_x(t, titres[k][1])):
+            etat[k] = True
+            partis.append(k)
+    etat['le'] = maintenant.isoformat()
+    cf.put(CLE_ETAT, json.dumps(etat).encode())
+    if not partis:
         journal('::warning::post NBA joueurs : envoi Telegram impossible')
         return 'echec'
-    cf.put(CLE_ETAT, json.dumps({'jour': jour, 'x': True, 'le': maintenant.isoformat()}).encode())
-    journal('post NBA joueurs : envoyé au Telegram privé')
+    journal(f"post NBA joueurs : {', '.join(partis)} envoyé au Telegram privé")
     return 'envoye'
 
 
@@ -139,9 +182,11 @@ def main(argv):
             return 0
         with open(f[0], encoding='utf-8') as h:
             doc = json.load(h)
-        t = texte(doc, dt.datetime.now(dt.timezone.utc))
-        print(PO.brouillon_x(t, QUESTION) if t else 'post NBA joueurs (essai) : pas de post')
-        return 1 if t and PO.mots_interdits(t) else 0
+        now = dt.datetime.now(dt.timezone.utc)
+        t, h = texte(doc, now), texte_hier(doc, now)
+        print(PO.brouillon_x(t, QUESTION) if t else 'post NBA joueurs (essai) : pas de post du soir')
+        print(PO.brouillon_x(h, QUESTION_HIER) if h else 'post NBA joueurs (essai) : pas de post « tenues ? »')
+        return 1 if any(PO.mots_interdits(x) for x in (t, h) if x) else 0
     cf = PO._coffre()
     if cf is None:
         print('::warning::post NBA joueurs : coffre R2 indisponible, rien envoyé')

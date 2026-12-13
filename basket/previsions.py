@@ -51,7 +51,8 @@ sys.path.insert(0, os.path.join(ICI, '..', 'scripts'))
 import collecte as CO  # noqa: E402
 import etude_possessions as EP  # noqa: E402
 import etude_joueurs as EJ  # noqa: E402
-import etude_joueurs_v2_europe as XV  # noqa: E402 — 916 : joueurs v2 (contexte du match), retenus par compétition
+import etude_joueurs_v2_europe as XV  # noqa: E402
+import projections_suivi as PS  # noqa: E402 — 920 : bilan public des projections des joueurs — 916 : joueurs v2 (contexte du match), retenus par compétition
 
 CLE_R2 = 'site/algo/basket.json'                 # 761 : complet (accès Plus)
 CLE_LIBRE = 'site/algo/basket_libre.json'        # 761 : sans accès (2 matchs offerts par jour)
@@ -161,6 +162,7 @@ def suivre(doc, suivi, maintenant_iso):
             S[m['id']] = {'comp': m['comp'], 'debut': m['debut'], 'p_dom': m['p_dom'], 'fige_le': maintenant_iso}
             if m.get('p_fantome') is not None:           # 773 : le fantôme, figé au même moment
                 S[m['id']]['p_fantome'] = m['p_fantome']
+            PS.figer(S[m['id']], m, maintenant_iso)       # 920 : les projections des joueurs publiées, figées
     for m in doc['matchs']:
         x = S.get(m['id'])
         if x and m['statut'] == 'termine':
@@ -177,6 +179,9 @@ def suivre(doc, suivi, maintenant_iso):
     for b in B.values():
         b['annonce'] = arrondi(b['annonce'] / b['n'])
     doc['bilan_direct'] = {'depuis': LANCEMENT, **B}
+    PS.noter(S, doc)                                     # 920 : projections des joueurs contre le réel
+    doc['bilan_joueurs'] = PS.bilan(S)
+    doc['projections_hier'] = PS.hier(S, (dt.date.fromisoformat(maintenant_iso[:10]) - dt.timedelta(days=2)).isoformat())
     S['_fantome_terrain'] = bilan_fantome(S)
     for m in doc['matchs']:
         m.pop('p_fantome', None)                         # 773 : jamais dans un fichier publié
@@ -840,6 +845,27 @@ def questions_v2(Q, faits):
     return Q
 
 
+def series_v2_europe(chemin=None):
+    """921 : {comp: {stat: [a_5, a_10]}} retenus par basket/etude_series_v2_europe.py (autour des centres v2) ; {} sinon."""
+    try:
+        with open(chemin or os.path.join(ICI, 'etude_series_v2_europe.json'), encoding='utf-8') as f:
+            R = json.load(f)['retenus']
+        return {c: {s: [float(v[0]), float(v[1])] for s, v in S.items() if s in EJ.NOMS and len(v) == 2} for c, S in R.items()}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}
+
+
+def centres_direct(regle_j, d, stats):
+    """921 : {stat: valeur d'avant 916 (candidat 748 retenu, sinon moyenne de la saison)} pour les statistiques passées en
+    v2 (et les minutes) — le direct « vérifié » (807, 810) a été appris et jugé avec ces valeurs-là."""
+    out = {}
+    for s in set(stats) | ({'minutes'} if 'minutes' in stats else set()):
+        j = EJ.NOMS.index(s)
+        algo = bool(regle_j[s].get('retenu') and s in d)
+        out[s] = arrondi(d[s] if algo else d['temoin'][j])
+    return out
+
+
 def direct_807_v2(avec_783, faits):
     """916 : direct_807 sans les statistiques remplacées par v2."""
     ok, corr, fen = direct_807(avec_783)
@@ -1126,6 +1152,10 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
     p783 = centres_783(tout, regle_j, regle_eq, brut, recents, list(prev))
     pv2, faits_v2 = centres_v2_europe(tout, R, brut, prev, regle_j)      # 916 : {} = affichage d'avant
     SER = sans_v2(series_pour_page(bool(p783)), faits_v2)   # 791 : {comp: {stat: [a_5, a_10]}} ; 916 : sans les stats v2
+    for c_, L_ in faits_v2.items():                      # 921 : les séries réapprises autour des centres et tables v2
+        for s_, a_ in (series_v2_europe().get(c_) or {}).items():
+            if s_ in L_:
+                SER.setdefault(c_, {})[s_] = a_
     # historique de chaque joueur (toutes saisons) : face-à-face ; et matchs de la saison en cours
     hist = {}
     for m in M:
@@ -1176,6 +1206,10 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
                 avant = [x for x in saison_de.get((m['comp'], pid), []) if x[0] < m['date']]
                 e = {'id': f"{m['comp']}:{pid}", 'nom': nom, 's': stats_ligne(regle_j, d, [x[6] for x in avant], m['comp'], p783.get((i, pid)),
                                                                           pv2.get((i, pid)))}
+                if not fini and pv2.get((i, pid)):            # 921 : l'ancien centre, pour le direct (807/810 appris avec lui)
+                    s0 = centres_direct(regle_j, d, faits_v2.get(m['comp']) or ())
+                    if s0:
+                        e['s0'] = s0
                 if fini:
                     e['r'] = [arrondi(x) for x in v]
                 else:
@@ -1294,8 +1328,8 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
             'questions_bloquees': {c: [s for s in L if not (regle_v2_europe()[c]['stats'][s].get('table'))] for c, L in faits_v2.items()
                                    if any(not regle_v2_europe()[c]['stats'][s].get('table') for s in L)},   # 916 : jamais une table d'un autre centre
             'series': SER,                                # 791 : correction du % « au moins N » par la série récente
-            **dict(zip(('direct_ok', 'direct_corr', 'direct_fenetre'), direct_807_v2(bool(p783), faits_v2))),   # 807 (916 : sans les stats v2)
-            'direct_810': sans_v2(direct_810(bool(p783)), faits_v2),   # 810 : modèle du restant en direct (916 : sans les stats v2)
+            **dict(zip(('direct_ok', 'direct_corr', 'direct_fenetre'), direct_807(bool(p783)))),   # 807 : « au moins N » en direct vérifié
+            'direct_810': direct_810(bool(p783)),         # 810 ; 921 : pour les stats v2, le direct part de l'ancien centre (j['s0'])
             'projection': P872.get('projection') or {}, 'force': P872.get('force') or {},   # 872
             'fiabilite': fiabilite(), 'reperes': reperes_contexte(statuts_clubs(M, saison))}   # 786
 

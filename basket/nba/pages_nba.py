@@ -22,6 +22,9 @@ moyennes, plan du site, envoi au coffre, IndexNow) :
 RÈGLE : ce script ne lit QUE les données publiques de la collecte (basket/nba/brut : NBA<saison>.json.gz pour les
 matchs joués, a_venir.json pour l'affiche des matchs à venir, réduite à CHAMPS_VENIR). Il ne lit ni le modèle, ni le
 fantôme, ni les prévisions : aucun % de match n'existe ici, pas même pour un match joué (le % NBA est en rodage).
+926 : la page d'un joueur montre en plus « La projection de l'algo pour son prochain match » (points, rebonds, passes,
+minutes : valeur et fourchette), SEULEMENT quand ce match est offert dans la version libre publiée (site/algo/nba_libre.json,
+déjà publique) ; jamais un %, jamais un match verrouillé.
 Aucune cote, aucun conseil. Les matchs des étoiles (All-Star Game, Rising Stars) n'ont pas de page.
 
 Dates : la NBA joue la nuit en France ; toutes les dates et heures des pages sont celles de Paris (un match du 7 au
@@ -649,6 +652,51 @@ def page_comparer(E, L='fr'):
                 fil=[(tx(L, 'Comparer deux équipes', 'Compare two teams'), f'{B}/comparer')], script=PB.comparer_js(False))
 
 
+def projections_offertes(libre):
+    """926 (13/12/2026, Lucas : « on fait tout ») : les projections des joueurs que la version libre publie déjà (les
+    matchs offerts du jour, non verrouillés, à venir) : {pid sans « N: »: (début, match, s)}, le plus proche d'abord.
+    Rien d'autre : un match verrouillé n'a pas de joueurs dans la version libre."""
+    out = {}
+    for m in (libre or {}).get('matchs') or []:
+        if m.get('verrou') or m.get('statut') != 'a_venir' or not m.get('debut'):
+            continue
+        for c in ('dom', 'ext'):
+            for jj in (m.get('joueurs') or {}).get(c) or []:
+                pid = str(jj.get('id', '')).split(':', 1)[-1]
+                if pid and jj.get('s') and (pid not in out or m['debut'] < out[pid][0]):
+                    out[pid] = (m['debut'], m, jj['s'])
+    return out
+
+
+def bloc_projection_joueur(pid, L='fr'):
+    """926 : « La projection de l'algo » pour son prochain match, quand ce match est offert (points, rebonds, passes :
+    valeur centrale et fourchette). Sinon, rien (le renvoi vers l'appli suit)."""
+    x = PROJ_JOUEURS.get(pid)
+    if not x:
+        return ''
+    _, m, S = x
+    fr = L == 'fr'
+    lig = ''
+    for k, lf, le in (('points', 'Points', 'Points'), ('rebonds', 'Rebonds', 'Rebounds'), ('passes', 'Passes décisives', 'Assists'),
+                      ('minutes', 'Minutes', 'Minutes')):
+        v = S.get(k)
+        if v and len(v) >= 3:
+            lig += (f'<tr><td>{lf if fr else le}</td><td><b>{nb(v[0], 1, L)}</b></td>'
+                    f'<td>{nb(v[1], 0, L)} – {nb(v[2], 0, L)}</td></tr>')
+    if not lig:
+        return ''
+    vs = f"{(m.get('dom') or {}).get('nom', '')} – {(m.get('ext') or {}).get('nom', '')}"
+    if fr:
+        return (f'<div class="panel"><h2>La projection de l\'algo pour son prochain match</h2><p>{e(vs)} (match offert du jour)</p>'
+                f'<table><tr><th>Stat</th><th>Attendu</th><th>Fourchette</th></tr>{lig}</table>'
+                '<p><small>Calculée avant le rapport des blessures de la veille au soir : elle peut bouger. La version à jour, '
+                'et celle de chaque joueur pour chaque match, est dans l\'appli.</small></p></div>')
+    return (f'<div class="panel"><h2>The algo\'s projection for his next match</h2><p>{e(vs)} (free match of the day)</p>'
+            f'<table><tr><th>Stat</th><th>Expected</th><th>Range</th></tr>{lig}</table>'
+            '<p><small>Computed before the evening injury report: it can move. The live version, and every player\'s '
+            'projection for every match, is in the app.</small></p></div>')
+
+
 def page_joueur(j, E, J, L='fr'):
     B, fr = base(L), L == 'fr'
     moy = P.moyennes(j['lignes'])
@@ -690,6 +738,7 @@ def page_joueur(j, E, J, L='fr'):
                 f'<small>({e(P.quand_txt(suite[0]["date"], suite[0]["heure"], L))})</small></p>') if suite else ''
     l_eq = lien_equipe(E, code, L)
     rep, phrase = P.reperes(j['lignes'], L)                      # « Ses repères sur les 10 derniers matchs » (791, 803 : + minutes)
+    rep += bloc_projection_joueur(j['pid'], L)                   # 926
     if fr:
         corps = f"""<h1>{e(j['nom'])} : statistiques NBA {sa}</h1>
 <p class="sub">{l_eq} · NBA · saison {sa}</p>
@@ -1020,10 +1069,12 @@ def index_joueurs(E, J, saison, L='fr'):
 
 
 # ------------------------------------------------------------------------------------------------- assemblage
+PROJ_JOUEURS = {}                              # 926 : {pid: (début, match, s)} des matchs OFFERTS de la version libre
 PROJECTION = {}                                # 873 : la projection de la version libre (main, ou generer(projection=…))
 
 
-def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, cartes=None, projection=None, force=None, av=None):
+def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, cartes=None, projection=None, force=None, av=None,
+            offertes=None):
     """{chemin relatif (« nba/match/pelicans-warriors-2026-12-08.html », « en/nba/… », « sitemap-nba.xml »): texte}
     pour la saison en cours, en français et en anglais. {} s'il n'y a aucune donnée de la saison."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
@@ -1038,6 +1089,8 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, 
     nommer(joues, venir)
     PROJECTION.clear()
     PROJECTION.update(projection or {})                          # 873
+    PROJ_JOUEURS.clear()
+    PROJ_JOUEURS.update(offertes or {})                          # 926
     SAISON['force'], SAISON['av'] = force or {}, av or {}        # 874
     E = equipes_de(joues, venir)
     J = P.joueurs_de(joues)
@@ -1164,7 +1217,8 @@ def main(argv=None):
     force_ = libre.get('force') or {}                             # 874
     av_ = {k: v['av'] for k, v in (libre.get('equipes') or {}).items() if isinstance(v, dict) and v.get('av')}
     cartes = {}
-    pages = generer(o.brut, P.lire_json(os.path.join(o.brut, 'a_venir.json')), suivi=suivi, cartes=cartes, projection=projection, force=force_, av=av_)
+    pages = generer(o.brut, P.lire_json(os.path.join(o.brut, 'a_venir.json')), suivi=suivi, cartes=cartes, projection=projection, force=force_, av=av_,
+                   offertes=projections_offertes(libre))          # 926
     if not pages:
         print('Pages NBA : aucune donnée de la saison en cours, rien à faire.')
         return 0
