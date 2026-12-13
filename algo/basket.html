@@ -673,7 +673,19 @@ function bandeRg(s, reel) {
 // 802 : NBA — les statistiques que les données NBA ne donnent pas (ni valeur, ni table) ne sont pas proposées
 const CHIPS_COMP = () => [['', tx('Tous', 'All')], ['E', 'EuroLeague'], ['U', 'EuroCup'], ...((D.matchs || []).some(m => m.comp === 'N') ? [['N', 'NBA']] : [])];
 const ABSENTES = comp => comp === 'N' ? ((D.stats_nba || {}).absentes_de_s || []) : [];
-const dispo = (comp, k) => !ABSENTES(comp).includes(k);
+const dispo = (comp, k) => !ABSENTES(comp).includes(k) && (!COMBO_PARTS[k] || comp === 'N');   // 913 : combinaisons NBA seulement
+// 913 : combinaisons (points + rebonds + passes…) — choisies comme une statistique dans la liste des joueurs du match
+const COMBO_PARTS = {pts_reb_pas: ['points', 'rebonds', 'passes'], pts_reb: ['points', 'rebonds'], pts_pas: ['points', 'passes'], reb_pas: ['rebonds', 'passes'], con_int: ['contres', 'interceptions']};
+const COMBOS_COURT = {pts_reb_pas: ['Pts+Reb+Pas', 'Pts+Reb+Ast'], pts_reb: ['Pts+Reb', 'Pts+Reb'], pts_pas: ['Pts+Pas', 'Pts+Ast'], reb_pas: ['Reb+Pas', 'Reb+Ast'], con_int: ['Ctr+Int', 'Blk+Stl']};
+const estCombo = k => !!COMBO_PARTS[k];
+const sJ = (j, k) => estCombo(k) ? (j.c || {})[k] : (j.s || {})[k];
+const somParts = (arr, k, off = 0) => { let t = 0; for (const p of COMBO_PARTS[k]) { const v = arr[iStat(p) + off]; if (v == null) return null; t += v; } return t; };
+const reelJ = (j, k) => !j.r ? null : estCombo(k) ? somParts(j.r, k) : j.r[iStat(k)];
+function puceCombos(m) {
+  if (m.comp !== 'N') return '';
+  const ks = Object.keys(COMBO_PARTS).filter(k => ['dom', 'ext'].some(c => (m.joueurs[c] || []).some(j => (j.c || {})[k])));
+  return ks.length ? `<div class="puces">${ks.map(k => `<button type="button" class="puce" data-s="${k}" aria-pressed="${E.stat === k}">${esc(tx(...COMBOS_COURT[k]))}</button>`).join('')}</div>` : '';
+}
 function puceStats(comp) {
   if (comp && !dispo(comp, E.stat)) E.stat = 'points';
   return `<div class="puces">${VEDETTES.filter(([k]) => !comp || dispo(comp, k)).map(([k, l]) => `<button type="button" class="puce" data-s="${k}" aria-pressed="${E.stat === k}">${EN ? VED_EN[k] : l}</button>`).join('')}</div>`;
@@ -703,12 +715,12 @@ function vueMatch() {
   else {
     const k = E.stat, ik = iStat(k);
     const bloc = (c, cl) => {
-      const L = (m.joueurs[c] || []).slice().sort((a, b) => (a.incertain ? 1 : 0) - (b.incertain ? 1 : 0) || (b.s[k] ? b.s[k][0] : 0) - (a.s[k] ? a.s[k][0] : 0));   // 764 : incertains en bas
+      const L = (m.joueurs[c] || []).filter(j => sJ(j, k)).sort((a, b) => (a.incertain ? 1 : 0) - (b.incertain ? 1 : 0) || sJ(b, k)[0] - sJ(a, k)[0]);   // 764 : incertains en bas ; 913 : combinaisons
       const JD = dir && dir.joueurs ? dir.joueurs : null;   // 786 : feuille en direct
       return `<div class="eq-titre ${cl}"><span>${esc(nq(m[c].nom))}</span><small>${fini ? tx('prévu · réel', 'forecast · actual') : JD ? tx('en direct', 'live') : tx('prévu', 'forecast')}</small></div>` + L.map(j => {
-        const s = j.s[k], reel = j.r ? j.r[ik] : null, x = JD ? JD[pidDe(j.id)] : null;
+        const s = sJ(j, k), reel = reelJ(j, k), x = JD ? JD[pidDe(j.id)] : null;
         if (JD) {
-          const v = x ? x[ik] : 0, f = x ? x[15] : 0, mn = x ? x[0] : 0;
+          const v = x ? (estCombo(k) ? somParts(x, k) || 0 : x[ik]) : 0, f = x ? x[15] : 0, mn = x ? x[0] : 0;
           const info = `${x && x[18] ? tx('● sur le terrain · ', '● on court · ') : ''}${tx('prévu', 'forecast')} ${dec(s[0])} · ${dec(mn, 0)} min · ${f >= FAUTES_MAX(m.comp) ? tx(`⛔ ${FAUTES_MAX(m.comp)} fautes`, '⛔ fouled out') : f >= FAUTES_MAX(m.comp) - 1 ? tx(`⚠️ ${f} fautes`, `⚠️ ${f} fouls`) : f + ' ' + tx(f > 1 ? 'fautes' : 'faute', f === 1 ? 'foul' : 'fouls')}`;
           return `<div class="j${x && x[18] ? ' terrain' : ''}" data-j="${esc(j.id)}"><span class="nm">${esc(nomJ(j.nom))}<small class="l2">${info}</small></span>${bandeRg(s, v).replace(/class="r (dedans|dehors)"/, 'class="r direct"')}<span class="val">${dec(v, Number.isInteger(v) ? 0 : 1)}</span></div>`;
         }
@@ -716,7 +728,7 @@ function vueMatch() {
         return `<div class="j${j.incertain && !fini ? ' inc' : ''}" data-j="${esc(j.id)}"><span class="nm">${esc(nomJ(j.nom))}<small>${esc(info)}</small></span>${bandeRg(s, reel)}<span class="val ${s[3] ? 'algo' : ''}">${dec(s[0])}</span></div>`;
       }).join('');
     };
-    corps = puceStats(m.comp) + bloc('dom', 'a') + bloc('ext', 'b') + (dir && dir.joueurs ? tx(`<p class="leg">En direct : à droite sa valeur du moment, c'est le point rose sur la bande ; la bande reste celle d'avant le match (8 fois sur 10 sur tout le match). Relu toutes les 45 secondes.</p>`, `<p class="leg">Live: on the right his current figure, the pink dot on the band; the band is the pre-match one (8 times out of 10 over the whole match). Refreshed every 45 seconds.</p>`) : '') +
+    corps = puceStats(m.comp) + puceCombos(m) + bloc('dom', 'a') + bloc('ext', 'b') + (dir && dir.joueurs ? tx(`<p class="leg">En direct : à droite sa valeur du moment, c'est le point rose sur la bande ; la bande reste celle d'avant le match (8 fois sur 10 sur tout le match). Relu toutes les 45 secondes.</p>`, `<p class="leg">Live: on the right his current figure, the pink dot on the band; the band is the pre-match one (8 times out of 10 over the whole match). Refreshed every 45 seconds.</p>`) : '') +
       tx(`<p class="leg"><b style="color:var(--ball)">En vert</b> : prévision de l'algo · en blanc : moyenne de la saison. La bande : 8 fois sur 10 la valeur tombe dedans, sa partie foncée 1 fois sur 2${fini ? ' · le point : la valeur réelle (vert dedans, rouge dehors)' : ''}. ${fini ? '' : 'Compositions inconnues avant le match : chaque stat se lit « s\'il joue ».'} Touchez un joueur pour sa fiche.</p>`,
         `<p class="leg"><b style="color:var(--ball)">In green</b>: the algo's forecast · in white: season average. The band: 8 times out of 10 the figure lands inside, its darker part 1 time in 2${fini ? ' · the dot: the actual figure (green inside, red outside)' : ''}. ${fini ? '' : 'Line-ups are unknown before the match: every stat reads “if he plays”.'} Tap a player for his profile.</p>`) + ytEp15();   // 829
   }
@@ -793,7 +805,7 @@ function vueJoueur() {
   const P = (D.joueurs || {})[E.joueur], ctx = contexte(E.joueur);
   if (!P && !ctx) { E.vue = 'joueurs'; return vueJoueurs(); }
   const compJ = P ? P.comp : ctx.m.comp;
-  if (!dispo(compJ, E.stat)) E.stat = 'points';   // 802
+  if (!dispo(compJ, E.stat) || estCombo(E.stat)) E.stat = 'points';   // 802 ; 913 : la fiche joueur montre les stats une à une
   const k = E.stat, ik = iStat(k), jeux = P ? P.jeux : [];
   const vals = jeux.map(g => g[3 + ik]);
   const s = ctx ? ctx.j.s[k] : null, adv = ctx ? ctx.m[ctx.c === 'dom' ? 'ext' : 'dom'] : null;
