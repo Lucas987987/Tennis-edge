@@ -153,6 +153,11 @@ table.t th{color:var(--dim);font-weight:600;font-size:.72rem;text-align:right;pa
 table.t td{text-align:right;padding:7px 5px;border-top:1px solid var(--line);white-space:nowrap}
 table.t td:first-child,table.t th:first-child{text-align:left}
 .defile{overflow-x:auto}
+/* 911 (Lucas : « le classement NBA est coupé en haut et à droite ») : les sous-onglets passent à la ligne au lieu de
+   déborder ; un tableau trop large défile dans sa carte ; les noms d'équipe longs passent à la ligne */
+.puces.sous-cl{flex-wrap:wrap;overflow:visible}
+.carte:has(> table.t){overflow-x:auto}
+table.t td[style*="text-align:left"]{white-space:normal;min-width:7.5em}
 .cmp{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;margin:10px 0;gap:6px}
 .cmp b{font-family:var(--cond);font-size:1.15rem;font-variant-numeric:tabular-nums}.cmp b:last-child{text-align:right}
 .cmp .n{grid-column:1/-1;text-align:center;font-size:.8rem;color:var(--dim);margin-bottom:-4px}
@@ -1037,9 +1042,21 @@ function vueClassement() {
   const tete = `<div class="ong-cl" role="tablist">${ongl.map(([c, l]) => `<button type="button" class="puce${E.cl === c ? ' choisie' : ''}" data-cl="${c}" aria-pressed="${E.cl === c}">${l}</button>`).join('')}</div>`;
   if (E.cl === 'bilan') return `<h2>${tx('Classements et bilan', 'Standings and record')}</h2>${tete}${vueBilan()}${bilanNBA()}`;
   const aN = Object.keys(D.force || {}).some(k => k.startsWith('N:')), vN = Object.entries(D.equipes || {}).some(([k, x]) => k.startsWith('N:') && x.av);   // 874
-  const sous = E.cl === 'E' || E.cl === 'U' || E.cl === 'N' ? `<div class="puces" style="margin:8px 0">${[['class', tx('Classement', 'Standings')], ...(E.cl !== 'N' || ((D.projection || {}).N || []).length ? [['proj', tx('🔮 Projection', '🔮 Projection')]] : []), ...(E.cl !== 'N' || aN ? [['algo', tx("💪 Classement de l'algo", '💪 Power rankings')]] : []), ...(E.cl !== 'N' || vN ? [['av', tx('📐 Stats avancées', '📐 Advanced stats')]] : []), ['lead', tx('🏅 Meilleurs joueurs', '🏅 Stat leaders')]].map(([v, l]) => `<button type="button" class="puce" data-vcl="${v}" aria-pressed="${(E.vcl || 'class') === v}">${l}</button>`).join('')}</div>` : '';   // 872
+  const sous = E.cl === 'E' || E.cl === 'U' || E.cl === 'N' ? `<div class="puces sous-cl" style="margin:8px 0">${[['class', tx('Classement', 'Standings')], ...(E.cl !== 'N' || ((D.projection || {}).N || []).length ? [['proj', tx('🔮 Projection', '🔮 Projection')]] : []), ...(E.cl !== 'N' || aN ? [['algo', tx("💪 Classement de l'algo", '💪 Power rankings')]] : []), ...(E.cl !== 'N' || vN ? [['av', tx('📐 Stats avancées', '📐 Advanced stats')]] : []), ['lead', tx('🏅 Meilleurs joueurs', '🏅 Stat leaders')]].map(([v, l]) => `<button type="button" class="puce" data-vcl="${v}" aria-pressed="${(E.vcl || 'class') === v}">${l}</button>`).join('')}</div>` : '';   // 872
   if (sous && E.vcl && E.vcl !== 'class') return `<h2>${tx('Classements et bilan', 'Standings and record')}</h2>${tete}${sous}${pxBoutonsProj(E.cl)}${E.vcl === 'proj' ? vueProjection(E.cl) : E.vcl === 'algo' ? vueForce(E.cl) : E.vcl === 'lead' ? vueMeilleurs(E.cl) : vueAvancees(E.cl)}`;   // 874 : + meilleurs joueurs, post X
   return `<h2>${tx('Classements et bilan', 'Standings and record')}</h2>${tete}${sous}<p class="sub">${E.cl === 'N' ? tx('Saison régulière NBA, par conférence · pourcentage de victoires.', 'NBA regular season, by conference · winning percentage.') : tx('Saison en cours, phase de groupes · victoires, puis écart de points.', 'Current season, group stage · wins, then point difference.')}</p>${bloc(E.cl)}`;
+}
+// 911 (Lucas : « pourquoi on n'a pas de calibration sur la NBA ? ») : le tableau « l'algo dit / annoncé / réel » de la
+// NBA, comme l'Europe, marqué « pas encore calibré » tant qu'une tranche dépasse 3 points ; et la correction testée.
+function tableNBA(F) {
+  const x = (F.equipes || {}).N || {}, T = x.tranches || [];
+  if (!T.length) return '';
+  const C = F.correction || null;
+  return `<div class="carte"><b>NBA · ${x.n} ${tx('matchs', 'matches')} · ${esc(F.periode || '2021-2026')}</b>${x.calibre ? '' : `<p class="leg" style="margin:4px 0 6px">${tx(`Vu du favori, les % tombent juste. Vu de l'équipe à domicile, une tranche s'écarte de ${dec(x.pire_ecart_tranche_pts)} points (au-delà de notre limite de 3) : c'est pour ça que la NBA reste « en rodage ».`, `Seen from the favourite, the % land right. Seen from the home team, one band is off by ${dec(x.pire_ecart_tranche_pts)} points (beyond our 3-point limit): that is why the NBA stays “learning”.`)}</p>`}
+    <table class="t"><tr><th>${tx("L'algo dit", 'The algo says')}</th><th>${tx('Matchs', 'Matches')}</th><th>${tx('Annoncé', 'Announced')}</th><th>${tx('Réel', 'Actual')}</th></tr>${T.map(r =>
+      `<tr><td>${r.de}–${r.a} %</td><td>${r.n}</td><td>${dec(r.annonce, 0)} %</td><td><b>${r.n >= 30 ? dec(r.reel, 0) + ' %' : '—'}</b></td></tr>`).join('')}</table>
+    ${C ? `<p class="leg" style="margin:8px 0 0">${C.retenue ? tx(`Correction testée et retenue : les % sont ramenés vers ce qui arrive vraiment.`, 'Correction tested and kept: the % are pulled towards what really happens.')
+      : tx(`Une correction des % a été testée (apprise sur 2021-2024, jugée sur ${C.n} matchs de 2024-2026) : elle ne fait pas mieux, elle n'est donc pas appliquée.`, `A correction of the % was tested (learned on 2021-2024, judged on ${C.n} matches from 2024-2026): it does no better, so it is not applied.`)}</p>` : ''}</div>`;
 }
 function bilanNBA() {
   // 802 : NBA, % en rodage — bilan depuis son lancement (figés avant le match) et saison (recalculée), à part de l'Europe
@@ -1049,6 +1066,7 @@ function bilanNBA() {
   const carte = (titreC, x) => `<div class="carte"><b>${titreC}</b><div class="vedette"><span class="grand algo">${dec(100 * x.ok / x.n, 0)} %</span><span class="sub" style="margin:0;text-align:right">${tx('vainqueurs trouvés', 'winners found')}<br><b>${x.ok} ${tx('sur', 'out of')} ${x.n}</b></span></div></div>`;
   return `<h2>NBA <span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span></h2><p class="sub">${tx("L'algo NBA apprend au fil des matchs : son % n'a pas encore passé toutes nos vérifications. Tout est compté ici, erreurs comprises.", "The NBA algo learns match after match: its % hasn't passed all our checks yet. Everything is counted here, misses included.")}</p>
     ${BD.N && BD.N.n ? carte(`NBA · ${tx('depuis le', 'since')} ${depuis}`, BD.N) : `<p class="sub">${tx('Premiers résultats après les premiers matchs.', 'First results after the first matches.')}</p>`}${B && B.n ? carte(tx('NBA · saison en cours (recalculée)', 'NBA · current season (recomputed)'), B) : ''}
+    ${tableNBA(F)}
     ${((F.equipes || {}).N || {}).vainqueurs_pct ? `<p class="leg">${tx(`Étude ${esc(F.periode || '2021-2026')} : ${dec(F.equipes.N.vainqueurs_pct)} % de vainqueurs trouvés. Ces saisons avaient déjà été regardées une fois : la vraie preuve, c'est le bilan depuis le lancement.`, `Study ${esc(F.periode || '2021-2026')}: ${dec(F.equipes.N.vainqueurs_pct)}% of winners found. Those seasons had already been looked at once: the real proof is the record since launch.`)}</p>` : ''}`;
 }
 function vueBilan() {

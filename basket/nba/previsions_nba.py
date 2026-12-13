@@ -231,6 +231,14 @@ def fiabilite_nba():
            'note': "Second regard sur une période déjà vue (étude 797) : l'algo fait mieux que l'Elo témoin mais n'est pas "
                    "encore jugé calibré (une tranche à plus de 3 points). Il est donc affiché « en rodage », avec son "
                    "bilan depuis le lancement."}
+    try:                                                          # 911 : la correction des % testée (étude à part)
+        with open(os.path.join(ICI, 'etude_calibration_nba.json'), encoding='utf-8') as f:
+            K = json.load(f)
+        out['correction'] = {'paquet': K.get('paquet'), 'retenue': bool((K.get('verdict') or {}).get('retenue')),
+                             'n': ((K.get('juge') or {}).get('avant') or {}).get('n'),
+                             'gain_log_loss': (K.get('juge') or {}).get('gain_log_loss')}
+    except (OSError, ValueError, AttributeError):
+        pass
     try:
         R = regles_nba()['stats']
         c80 = [x['couverture_80'] for x in R.values() if x['affiche_80'] and x['couverture_80'] is not None]
