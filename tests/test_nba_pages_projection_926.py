@@ -33,3 +33,21 @@ def test_bloc():
         low = t.lower()
         assert '%' not in t and not any(w in low for w in ('cote', 'pari', 'marché', 'odds', 'bet ', 'value'))
     PN.PROJ_JOUEURS.clear()
+
+
+def test_932_bilan_seulement_apres_30_jours_et_30_cas():
+    import datetime as dt
+    B = {'depuis': '2026-12-14', 'N': {'points': {'n': 412, 'dedans_pct': 79.4, 'dessous_pct': 51.2},
+                                        'rebonds': {'n': 20, 'dedans_pct': 90.0, 'dessous_pct': 40.0}}, 'E': {}}
+    assert PN.bilan_visible(B, dt.date(2027, 1, 12)) == {}                                        # 29 jours
+    V = PN.bilan_visible(B, dt.date(2027, 1, 13))
+    assert set(V) == {'points'}
+    p = PN.page_bilan_projections(B, dt.date(2027, 1, 13))
+    assert p and '79,4 %' in p and 'Rebonds' not in p.split('<table')[1]
+    low = p.lower().split('aucun conseil de pari')[0]                        # le pied de page commun dit « aucun conseil de pari »
+    assert not any(w in low for w in ('cote', ' pari ', 'marché', 'odds', 'value'))
+    assert PN.page_bilan_projections(B, dt.date(2026, 12, 20)) is None
+    PN.BILAN_PROJ.clear(); PN.BILAN_PROJ.update(B)
+    l = PN.ligne_bilan_joueur(dt.date(2027, 1, 13))
+    assert '79,4 %' in l and '/nba/bilan-projections' in l and PN.ligne_bilan_joueur(dt.date(2026, 12, 20)) == ''
+    PN.BILAN_PROJ.clear()

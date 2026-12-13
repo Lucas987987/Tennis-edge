@@ -24,6 +24,7 @@
 //   recalculé chaque minute au plus, la page se rafraîchit seule ;
 //   FLAMME 🔥 : SERIE_MIN bons choix de suite ou plus (les plus récents, tous mois confondus), à côté du pseudo.
 import { utilisateur, lire, rep, memeOrigine, corps, alerteAdmin, abonne, envoyerMail, cadreMail, MAIL_P, MAIL_LISTE, telegramSite, masquer } from './comptes.js';
+import { pousserComptes } from './notifs.js';   // 931 : résultat de « Bats la projection »
 import { concoursVisible, phase as phaseConcours, etatConcours, classerConcours, vueConcours, dansConcours, choisirChampion, cleConcours, texteFinConcours } from './concours.js';   // 630
 
 export const SEUIL = 30, CACHE_MIN = 1, SERIE_MIN = 3, GARDE_J = 120, PSEUDO = /^[\p{L}\p{N} _.\-]{3,20}$/u;
@@ -448,7 +449,76 @@ async function vueLigues(env, j, c, uid) {
 // valeur gardée est celle MONTRÉE au moment du choix (la projection peut bouger ensuite avec le rapport des blessures).
 // Jugé : plus si réel > v, moins si réel < v ; égalité ou question annulée : ne compte pas. Un jeu gratuit, sans mise.
 // Classement à part (il n'entre pas dans celui du défi) : ici, le bilan personnel seulement.
-export const CLE_PROJ = 'arena/nba_proj.json', PROJ_RECENTS = 7;
+export const CLE_PROJ = 'arena/nba_proj.json', PROJ_RECENTS = 7, PROJ_SEUIL = 10, PROJ_TOP = 10;
+// 931 : index des choix par question (arena/proj_choix/<question>.json = {compte: {c, v, p: pseudo}}, écriture
+// conditionnelle comme la foule), bilan du mois (arena/proj_mois/<mois>.json = {joueurs: {compte: {p, n, bons}}}) tenu
+// une fois par question jugée (arena/proj_etat.json), classement du mois : au moins PROJ_SEUIL réponses jugées.
+export const cleProjChoix = (qid) => `arena/proj_choix/${String(qid).replace(/[^A-Za-z0-9_.:-]/g, '_').slice(0, 120)}.json`;
+export async function majIndexProj(env, qid, uid, x) {
+  const k = cleProjChoix(qid);
+  for (let essai = 0; essai < 6; essai++) {
+    const o = await env.COFFRE.get(k);
+    let f = null;
+    try { f = o ? JSON.parse(await o.text()) : null; } catch (e) { f = null; }
+    f = f || {};
+    f[uid] = x;
+    const r = await env.COFFRE.put(k, JSON.stringify(f), { httpMetadata: { contentType: 'application/json' }, ...(o ? { onlyIf: { etagMatches: o.etag } } : {}) });
+    if (!r) continue;
+    if (o) return f;
+    const v = await lireJson(env, k);                                   // première écriture (sans condition) : vérifiée
+    if (v && v[uid] && v[uid].c === x.c) return v;
+  }
+  return null;
+}
+export function classementProj(M, uid = null) {
+  const L = Object.entries((M && M.joueurs) || {}).filter(([, x]) => x.n >= PROJ_SEUIL)
+    .sort((a, b) => b[1].bons - a[1].bons || b[1].bons / b[1].n - a[1].bons / a[1].n || b[1].n - a[1].n || String(a[0]).localeCompare(String(b[0])));
+  const rangs = L.map(([id, x], i) => ({ id, p: x.p, n: x.n, bons: x.bons, rang: i + 1 }));
+  const moi = uid ? rangs.find((x) => x.id === uid) || null : null;
+  return { seuil: PROJ_SEUIL, top: rangs.slice(0, PROJ_TOP).map(({ id: _i, ...x }) => x), moi: moi ? { rang: moi.rang, n: moi.n, bons: moi.bons } : null,
+    joueurs: Object.keys((M && M.joueurs) || {}).length };
+}
+const fr1 = (v) => String(v).replace('.', ',');
+export async function quotidienProj(env, maintenant = Date.now(), pousser = pousserComptes) {
+  if (!env.COFFRE) return null;
+  const h = Number(new Date(maintenant).toLocaleString('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false }));
+  if (!(h >= 8 && h <= 21)) return { nuit: true };                     // jugé et notifié le jour seulement (rien ne se perd la nuit)
+  const doc = await lireJson(env, CLE_PROJ);
+  const etat = (await lireJson(env, 'arena/proj_etat.json')) || { faits: {} };
+  etat.faits = etat.faits || {};
+  const envois = [];
+  let change = false;
+  for (const q of (doc && doc.questions) || []) {
+    if (etat.faits[q.id] || (typeof q.reel !== 'number' && !q.annule)) continue;
+    etat.faits[q.id] = q.jour; change = true;
+    if (q.annule) continue;
+    const idx = (await lireJson(env, cleProjChoix(q.id))) || {};
+    const mois = String(q.jour).slice(0, 7), cleM = `arena/proj_mois/${mois}.json`;
+    const M = (await lireJson(env, cleM)) || { mois, joueurs: {} };
+    M.q = M.q || [];
+    const dejaCompte = M.q.includes(q.id);                             // une question n'est comptée qu'une fois dans le mois
+    for (const [uid, x] of Object.entries(idx)) {
+      const r = jugerProj(x, q);
+      if (!r) continue;
+      if (r !== 'egal' && !dejaCompte) {
+        const t = M.joueurs[uid] || { p: x.p || pseudoParDefaut(uid), n: 0, bons: 0 };
+        t.n++; if (r === 'bon') t.bons++; if (x.p) t.p = x.p;
+        M.joueurs[uid] = t;
+      }
+      envois.push({ id: uid, msg: { titre: r === 'bon' ? '✅ Bats la projection : bien vu' : r === 'rate' ? '❌ Bats la projection : raté' : '= Bats la projection : égalité',
+        texte: `${q.nom} : ${fr1(q.reel)} points (ta ligne : ${fr1(x.v)}, tu avais dit ${x.c === 'plus' ? 'plus' : 'moins'}). La question du jour t'attend.`,
+        url: '/arena', tag: 'gsa-arena-proj' } });
+    }
+    if (!dejaCompte) { M.q.push(q.id); await ecrireJson(env, cleM, M); }
+    await ecrireJson(env, 'arena/proj_etat.json', etat);              // après chaque question
+  }
+  const limite = jourParis(maintenant - 40 * 86400e3);
+  etat.faits = Object.fromEntries(Object.entries(etat.faits).filter(([, j]) => String(j) >= limite));
+  if (change) await ecrireJson(env, 'arena/proj_etat.json', etat);
+  let n = 0;
+  if (envois.length) { try { n = await pousser(env, envois); } catch (e) { n = 0; } }
+  return { jugees: change, envois: envois.length, envoyes: n };
+}
 export function jugerProj(choix, q) {
   if (!choix || !q || q.annule || typeof q.reel !== 'number' || typeof choix.v !== 'number') return null;
   if (q.reel === choix.v) return 'egal';
@@ -523,7 +593,9 @@ export async function apiArena(req, env, url, lireTermines = null) {
   if (p === 'proj' && req.method === 'GET') {                             // 927 : « Bats la projection »
     const [u, doc] = await Promise.all([utilisateur(req, env), lireJsonCourt(env, CLE_PROJ)]);
     const j = u ? (await lireJson(env, cleJoueur(u.id))) || {} : null;
-    return rep({ ok: true, ...vueProj(doc, (j && j.pj) || {}, maintenant), connecte: !!u, verifie: !!(u && u.verifie) });
+    const M = await lireJsonCourt(env, `arena/proj_mois/${moisParis(maintenant)}.json`);   // 931 : classement du mois
+    return rep({ ok: true, ...vueProj(doc, (j && j.pj) || {}, maintenant), connecte: !!u, verifie: !!(u && u.verifie),
+      mois: moisParis(maintenant), classement: classementProj(M, u && u.id) });
   }
   if (p === 'defi' && req.method === 'GET') {                             // 621 : qui me défie ? (pseudo seulement)
     const id = await idDuCode(env, url.searchParams.get('code'));
@@ -580,6 +652,7 @@ export async function apiArena(req, env, url, lireTermines = null) {
     j.pj[q.id] = { c: b.c, v: q.v, jour: q.jour, t: new Date(maintenant).toISOString() };
     if (!j.pseudo) j.pseudo = pseudoParDefaut(u.id);
     await ecrireJson(env, cleJoueur(u.id), j);
+    await majIndexProj(env, q.id, u.id, { c: b.c, v: q.v, p: j.pseudo });   // 931
     if (nouveau) await inscrit(env, u, j.pseudo);
     return rep({ ok: true, choix: b.c, v: q.v });
   }

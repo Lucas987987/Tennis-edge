@@ -1,0 +1,194 @@
+{
+ "paquet": 928,
+ "genere_le": "2026-12-13T14:02:50+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nLe tenant : le % du site (modèle par possessions 747, pente comprise), vu du domicile.\nRecalage : p' = logistique(a + c × logit(p)), a (avantage du terrain résiduel) et c (pente résiduelle) appris par maximum\nde vraisemblance, par compétition (EuroLeague, EuroCup À PART), de façon GLISSANTE : pour juger une saison S, (a, c) sont\nappris sur les 5 saisons terminées précédentes (2020-21 exclue partout : saison sans public). C'est exactement ce que\nferait le site : au début de chaque saison, (a, c) appris sur les 5 dernières saisons terminées.\nJUGÉ UNE SEULE FOIS sur 2021-22 → 2025-26 (chaque saison avec son propre apprentissage) ; 2026-27 en information.\nRETENU, par compétition, si sur la période jugée : ≥ 1 000 matchs ; log loss plus bas d'au moins 0,001 ; gain positif sur\nchacune des deux moitiés (2021-22 → 2022-23 et 2023-24 → 2025-26) ; pire tranche de 10 % (≥ 200 matchs) pas pire.\nRetenu : le site applique (a, c) appris sur 2021-22 → 2025-26 (les 5 dernières saisons terminées) au % des matchs à venir\nde la compétition ; le suivi « depuis le lancement » le juge ensuite.\nSortie : basket/etude_recalage_pct_europe.json.",
+ "competitions": {
+  "E": {
+   "par_saison": {
+    "2021": {
+     "a": 0.0806,
+     "c": 1.1624,
+     "n": 298,
+     "avant": 0.60486,
+     "apres": 0.59976
+    },
+    "2022": {
+     "a": 0.0854,
+     "c": 1.1664,
+     "n": 328,
+     "avant": 0.62623,
+     "apres": 0.62685
+    },
+    "2023": {
+     "a": 0.0984,
+     "c": 1.132,
+     "n": 331,
+     "avant": 0.5899,
+     "apres": 0.58433
+    },
+    "2024": {
+     "a": 0.0911,
+     "c": 1.1861,
+     "n": 329,
+     "avant": 0.61244,
+     "apres": 0.61301
+    },
+    "2025": {
+     "a": 0.0932,
+     "c": 1.128,
+     "n": 400,
+     "avant": 0.63038,
+     "apres": 0.63136
+    },
+    "2026": {
+     "a": 0.1232,
+     "c": 1.0377,
+     "n": 156,
+     "avant": 0.64542,
+     "apres": 0.65827
+    }
+   },
+   "juge": {
+    "n": 1686,
+    "avant": 0.61361,
+    "apres": 0.61209,
+    "pire_tranche_avant": 7.6,
+    "pire_tranche_apres": 4.3,
+    "vainqueurs_avant_pct": 65.7,
+    "vainqueurs_apres_pct": 65.0
+   },
+   "moities": [
+    {
+     "saisons": [
+      2021,
+      2022
+     ],
+     "n": 626,
+     "gain": 0.0021
+    },
+    {
+     "saisons": [
+      2023,
+      2025
+     ],
+     "n": 1060,
+     "gain": 0.00119
+    }
+   ],
+   "info_2026_27": {
+    "n": 156,
+    "avant": 0.64542,
+    "apres": 0.65827,
+    "pire_tranche_avant": 0.0,
+    "pire_tranche_apres": 0.0
+   },
+   "gain_log_loss": 0.00152,
+   "retenu": true,
+   "production": {
+    "a": 0.1232,
+    "c": 1.03771,
+    "saisons": [
+     2021,
+     2022,
+     2023,
+     2024,
+     2025
+    ]
+   }
+  },
+  "U": {
+   "par_saison": {
+    "2021": {
+     "a": 0.063,
+     "c": 0.991,
+     "n": 188,
+     "avant": 0.61391,
+     "apres": 0.61355
+    },
+    "2022": {
+     "a": 0.0685,
+     "c": 1.0648,
+     "n": 191,
+     "avant": 0.59802,
+     "apres": 0.59778
+    },
+    "2023": {
+     "a": 0.0492,
+     "c": 1.0837,
+     "n": 194,
+     "avant": 0.61989,
+     "apres": 0.62739
+    },
+    "2024": {
+     "a": -0.0077,
+     "c": 1.0177,
+     "n": 196,
+     "avant": 0.60736,
+     "apres": 0.60772
+    },
+    "2025": {
+     "a": 0.01,
+     "c": 0.9062,
+     "n": 193,
+     "avant": 0.60694,
+     "apres": 0.60586
+    },
+    "2026": {
+     "a": -0.0648,
+     "c": 0.9477,
+     "n": 136,
+     "avant": 0.60418,
+     "apres": 0.60629
+    }
+   },
+   "juge": {
+    "n": 962,
+    "avant": 0.60923,
+    "apres": 0.61048,
+    "pire_tranche_avant": 0.0,
+    "pire_tranche_apres": 0.0,
+    "vainqueurs_avant_pct": 65.8,
+    "vainqueurs_apres_pct": 66.2
+   },
+   "moities": [
+    {
+     "saisons": [
+      2021,
+      2022
+     ],
+     "n": 379,
+     "gain": 0.0003
+    },
+    {
+     "saisons": [
+      2023,
+      2025
+     ],
+     "n": 583,
+     "gain": -0.00226
+    }
+   ],
+   "info_2026_27": {
+    "n": 136,
+    "avant": 0.60418,
+    "apres": 0.60629,
+    "pire_tranche_avant": 0.0,
+    "pire_tranche_apres": 0.0
+   },
+   "gain_log_loss": -0.00125,
+   "retenu": false,
+   "production": {
+    "a": -0.06479,
+    "c": 0.94773,
+    "saisons": [
+     2021,
+     2022,
+     2023,
+     2024,
+     2025
+    ]
+   }
+  }
+ },
+ "temps_s": 6.0
+}

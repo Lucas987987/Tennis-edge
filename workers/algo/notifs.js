@@ -335,6 +335,19 @@ async function distribuer(env, I, etat, envois, ttl, journal) {
   return n;
 }
 
+// 931 : une notification à des comptes CONFIRMÉS précis (Arena, « Bats la projection »), même plafond quotidien que les
+// autres ; « libre » : pas besoin de l'accès Plus (la question vient d'un match offert). État à part.
+export async function pousserComptes(env, envois, cleEtat = 'notifs/etat_arena.json', ttl = 12 * 3600) {
+  if (!env.COFFRE || !envois.length) return 0;
+  const { doc: I } = await lireJson(env, INDEX_R2);
+  if (!I || !I.u) return 0;
+  const { doc: e0 } = await lireJson(env, cleEtat);
+  const etat = e0 || {};
+  const n = await distribuer(env, I, etat, envois.map((x) => ({ id: x.id, msg: { ...x.msg, libre: true } })), ttl);
+  await env.COFFRE.put(cleEtat, JSON.stringify(etat));
+  return n;
+}
+
 // ------------------------------------------------------------------ chaque minute : le direct
 export async function notifsDirect(env, lireDirect, maintenant = Date.now(), lireStats = null) {
   if (!env.COFFRE) return { envoyes: 0 };

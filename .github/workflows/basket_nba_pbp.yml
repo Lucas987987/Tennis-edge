@@ -1,0 +1,84 @@
+name: Basket - jeu par jeu NBA (paquet 930)
+
+# 13/12/2026 — paquet 930 (Lucas : « fais tout » : les projections NBA en direct). Le % en direct de l'Europe n'est montré
+# que parce qu'il a été vérifié sur le jeu par jeu des saisons passées ; pour la NBA, ce workflow collecte d'abord ce jeu
+# par jeu (ESPN, public, sans clé), de 2021-22 à la saison en cours : basket/nba/brut/pbp/NBA<saison>_<mois>.json.gz
+# (un fichier par mois : le dépôt grossit peu). Reprenable : 35 minutes par passage, 3 passages par jour EN JOURNÉE
+# (jamais pendant la soirée NBA, où la collecte des feuilles et le rapport des blessures passent avant) ; groupe de
+# concurrence à part, les envois au dépôt se reprennent d'eux-mêmes (6 essais).
+# Lancement à la main avec « sonde » : un seul match, forme de la réponse dans l'artefact (à envoyer à Claude).
+on:
+  schedule:
+    - cron: '7 8,12,16 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'collecte = reprise du jeu par jeu ; sonde = un match, forme de la réponse'
+        type: choice
+        default: collecte
+        options:
+          - collecte
+          - sonde
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: basket-nba-pbp
+  cancel-in-progress: false
+
+jobs:
+  pbp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /basket/nba/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Jeu par jeu NBA (ESPN)
+        env:
+          MODE: ${{ github.event.inputs.mode || 'collecte' }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = "sonde" ]; then
+            python basket/nba/collecte_pbp_nba.py --sonde /tmp/pbp_sonde 2>&1 | tee /tmp/pbp.log
+          else
+            python basket/nba/collecte_pbp_nba.py --minutes 35 2>&1 | tail -n 20 | tee /tmp/pbp.log
+          fi
+          echo '### Basket - jeu par jeu NBA' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/pbp.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier
+        if: github.event.inputs.mode != 'sonde'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/pbp && cp basket/nba/brut/pbp/*.json.gz /tmp/pbp/ 2>/dev/null || { echo 'Rien à publier.'; exit 0; }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            mkdir -p basket/nba/brut/pbp && cp /tmp/pbp/* basket/nba/brut/pbp/
+            git add -- basket/nba/brut/pbp
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Basket NBA - jeu par jeu (paquet 930)'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
+          echo '::error::jeu par jeu NBA : envoi au dépôt impossible après 6 essais'
+          exit 1
+      - name: Sonde (forme de la réponse ESPN, à envoyer à Claude)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nba_pbp_sonde
+          path: /tmp/pbp_sonde
+          if-no-files-found: ignore
+          retention-days: 7
