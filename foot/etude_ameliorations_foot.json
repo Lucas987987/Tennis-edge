@@ -30,82 +30,82 @@
      },
      "apprentissage": {
       "critere_production": 2.38717,
-      "critere_piste": 2.38561,
+      "critere_piste": 2.38567,
       "grille": [
        {
         "kappa": 0.5,
         "decalage": -0.1,
-        "critere": 2.38561
+        "critere": 2.38567
        },
        {
         "kappa": 0.5,
         "decalage": -0.25,
-        "critere": 2.38684
+        "critere": 2.38677
        },
        {
         "kappa": 0.5,
         "decalage": -0.4,
-        "critere": 2.39327
+        "critere": 2.39307
        },
        {
         "kappa": 0.5,
         "decalage": -0.55,
-        "critere": 2.40498
+        "critere": 2.40465
        },
        {
         "kappa": 0.5,
         "decalage": -0.7,
-        "critere": 2.42207
+        "critere": 2.42162
        },
        {
         "kappa": 0.75,
         "decalage": -0.1,
-        "critere": 2.38588
+        "critere": 2.386
        },
        {
         "kappa": 0.75,
         "decalage": -0.25,
-        "critere": 2.38621
+        "critere": 2.38615
        },
        {
         "kappa": 0.75,
         "decalage": -0.4,
-        "critere": 2.39174
+        "critere": 2.39149
        },
        {
         "kappa": 0.75,
         "decalage": -0.55,
-        "critere": 2.40253
+        "critere": 2.40209
        },
        {
         "kappa": 0.75,
         "decalage": -0.7,
-        "critere": 2.4187
+        "critere": 2.41806
        },
        {
         "kappa": 1.0,
         "decalage": -0.1,
-        "critere": 2.38636
+        "critere": 2.38659
        },
        {
         "kappa": 1.0,
         "decalage": -0.25,
-        "critere": 2.3858
+        "critere": 2.38578
        },
        {
         "kappa": 1.0,
         "decalage": -0.4,
-        "critere": 2.39042
+        "critere": 2.39015
        },
        {
         "kappa": 1.0,
         "decalage": -0.55,
-        "critere": 2.40031
+        "critere": 2.39978
        },
        {
         "kappa": 1.0,
         "decalage": -0.7,
-        "critere": 2.41555
+        "critere": 2.41476
        }
       ]
      },
@@ -130,7 +130,7 @@
       "n": 1298,
       "gain": -0.00064,
       "gain_moities": [
-       -0.00253,
+       -0.00252,
        0.00147
       ],
       "gain_par_marche": {
@@ -141,7 +141,7 @@
       "ece_1n2_production": 0.0108,
       "ece_1n2_piste": 0.0141,
       "n_matchs_concernes": 366,
-      "gain_matchs_concernes": -0.00238,
+      "gain_matchs_concernes": -0.00237,
       "retenue": false
      },
      "retenue": false
@@ -235,7 +235,7 @@
     }
    },
    "retenues": [],
-   "duree_s": 44
+   "duree_s": 48
   },
   "E0": {
    "nom": "Premier League",
@@ -469,7 +469,7 @@
     }
    },
    "retenues": [],
-   "duree_s": 50
+   "duree_s": 51
   },
   "D1": {
    "nom": "Bundesliga",
@@ -481,9 +481,9 @@
     "w": 0.5,
     "recales": [],
     "critere_apprentissage": 2.34814,
-    "critere_jugement": 2.31709,
+    "critere_jugement": 2.3171,
     "n_jugement": 1224,
-    "ecart_max_rejeu_v2_sans_option": 4.21e-09
+    "ecart_max_rejeu_v2_sans_option": 4.44e-09
    },
    "pistes": {
     "A": {
@@ -524,18 +524,18 @@
      },
      "jugement": {
       "n": 1224,
-      "gain": -0.00035,
+      "gain": -0.00036,
       "gain_moities": [
        -0.00067,
-       -4e-05
+       -6e-05
       ],
       "gain_par_marche": {
-       "1n2": -0.00035,
+       "1n2": -0.00036,
        "plus2.5": -0.00043,
        "btts": 0.00043
       },
       "ece_1n2_production": 0.0108,
-      "ece_1n2_piste": 0.0126,
+      "ece_1n2_piste": 0.0125,
       "retenue": false
      },
      "retenue": false
@@ -571,16 +571,16 @@
        "btts": 2e-05
       },
       "ece_1n2_production": 0.0108,
-      "ece_1n2_piste": 0.0102,
+      "ece_1n2_piste": 0.0108,
       "n_matchs_concernes": 66,
-      "gain_matchs_concernes": 0.00383,
+      "gain_matchs_concernes": 0.00384,
       "retenue": false
      },
      "retenue": false
     }
    },
    "retenues": [],
-   "duree_s": 15
+   "duree_s": 13
   },
   "I1": {
    "nom": "Serie A",
@@ -693,7 +693,7 @@
     }
    },
    "retenues": [],
-   "duree_s": 21
+   "duree_s": 20
   },
   "SP1": {
    "nom": "Liga",
@@ -806,7 +806,7 @@
     }
    },
    "retenues": [],
-   "duree_s": 20
+   "duree_s": 19
   },
   "F2": {
    "nom": "Ligue 2",
@@ -817,12 +817,13 @@
     "delta": 0.0,
     "w": 0.25,
     "recales": [
-     "plus1.5"
+     "plus1.5",
+     "plus3.5"
     ],
-    "critere_apprentissage": 2.50529,
-    "critere_jugement": 2.44914,
+    "critere_apprentissage": 2.43466,
+    "critere_jugement": 2.44908,
     "n_jugement": 1370,
-    "ecart_max_rejeu_v2_sans_option": 3.94e-09
+    "ecart_max_rejeu_v2_sans_option": 4.6e-09
    },
    "pistes": {
     "A": {
@@ -834,83 +835,83 @@
       "decalage": 0.1
      },
      "apprentissage": {
-      "critere_production": 2.50529,
-      "critere_piste": 2.5054,
+      "critere_production": 2.43466,
+      "critere_piste": 2.43499,
       "grille": [
        {
         "kappa": 0.5,
         "decalage": 0.1,
-        "critere": 2.5054
+        "critere": 2.43499
        },
        {
         "kappa": 0.5,
         "decalage": 0.25,
-        "critere": 2.50694
+        "critere": 2.43669
        },
        {
         "kappa": 0.5,
         "decalage": 0.4,
-        "critere": 2.51228
+        "critere": 2.44226
        },
        {
         "kappa": 0.5,
         "decalage": 0.55,
-        "critere": 2.52159
+        "critere": 2.45188
        },
        {
         "kappa": 0.5,
         "decalage": 0.7,
-        "critere": 2.53506
+        "critere": 2.46577
        },
        {
         "kappa": 0.75,
         "decalage": 0.1,
-        "critere": 2.50589
+        "critere": 2.43554
        },
        {
         "kappa": 0.75,
         "decalage": 0.25,
-        "critere": 2.50643
+        "critere": 2.43626
        },
        {
         "kappa": 0.75,
         "decalage": 0.4,
-        "critere": 2.51076
+        "critere": 2.44082
        },
        {
         "kappa": 0.75,
         "decalage": 0.55,
-        "critere": 2.51901
+        "critere": 2.44939
        },
        {
         "kappa": 0.75,
         "decalage": 0.7,
-        "critere": 2.53136
+        "critere": 2.46216
        },
        {
         "kappa": 1.0,
         "decalage": 0.1,
-        "critere": 2.50675
+        "critere": 2.43646
        },
        {
         "kappa": 1.0,
         "decalage": 0.25,
-        "critere": 2.5063
+        "critere": 2.43619
        },
        {
         "kappa": 1.0,
         "decalage": 0.4,
-        "critere": 2.50962
+        "critere": 2.43976
        },
        {
         "kappa": 1.0,
         "decalage": 0.55,
-        "critere": 2.51683
+        "critere": 2.44729
        },
        {
         "kappa": 1.0,
         "decalage": 0.7,
-        "critere": 2.52809
+        "critere": 2.45897
        }
       ]
      },
@@ -943,8 +944,8 @@
        "plus2.5": 0.0004,
        "btts": -0.00017
       },
-      "ece_1n2_production": 0.0096,
-      "ece_1n2_piste": 0.0112,
+      "ece_1n2_production": 0.0091,
+      "ece_1n2_piste": 0.0114,
       "n_matchs_concernes": 439,
       "gain_matchs_concernes": 0.00381,
       "retenue": true
@@ -957,28 +958,28 @@
       "pen_terrain": 200.0
      },
      "apprentissage": {
-      "critere_production": 2.50529,
-      "critere_piste": 2.50523,
+      "critere_production": 2.43466,
+      "critere_piste": 2.4346,
       "grille": [
        {
         "pen_terrain": 25.0,
-        "critere": 2.50588
+        "critere": 2.43536
        },
        {
         "pen_terrain": 50.0,
-        "critere": 2.50538
+        "critere": 2.43479
        },
        {
         "pen_terrain": 100.0,
-        "critere": 2.50524
+        "critere": 2.43461
        },
        {
         "pen_terrain": 200.0,
-        "critere": 2.50523
+        "critere": 2.4346
        },
        {
         "pen_terrain": 400.0,
-        "critere": 2.50525
+        "critere": 2.43462
        }
       ]
      },
@@ -994,8 +995,8 @@
        "plus2.5": 3e-05,
        "btts": -0.0
       },
-      "ece_1n2_production": 0.0096,
-      "ece_1n2_piste": 0.0113,
+      "ece_1n2_production": 0.0091,
+      "ece_1n2_piste": 0.0116,
       "retenue": false
      },
      "retenue": false
@@ -1003,8 +1004,8 @@
     "C": {
      "applicable": true,
      "appris": {
-      "beta_court": -0.0194,
-      "beta_long": 0.02393,
+      "beta_court": -0.02276,
+      "beta_long": 0.02238,
       "court_jours_max": 4,
       "long_jours": [
        9,
@@ -1012,8 +1013,8 @@
       ]
      },
      "apprentissage": {
-      "critere_production": 2.50529,
-      "critere_piste": 2.50517,
+      "critere_production": 2.43466,
+      "critere_piste": 2.43452,
       "n": 4080,
       "n_court_non_nul": 400,
       "n_long_non_nul": 147
@@ -1022,16 +1023,16 @@
       "n": 1370,
       "gain": -1e-05,
       "gain_moities": [
-       0.00012,
-       -0.00016
+       0.00015,
+       -0.0002
       ],
       "gain_par_marche": {
-       "1n2": -2e-05,
-       "plus2.5": 5e-05,
+       "1n2": -3e-05,
+       "plus2.5": 6e-05,
        "btts": -4e-05
       },
-      "ece_1n2_production": 0.0096,
-      "ece_1n2_piste": 0.0092,
+      "ece_1n2_production": 0.0091,
+      "ece_1n2_piste": 0.009,
       "n_matchs_concernes": 85,
       "gain_matchs_concernes": -0.0004,
       "retenue": false
@@ -1042,7 +1043,7 @@
    "retenues": [
     "A"
    ],
-   "duree_s": 66
+   "duree_s": 58
   },
   "E1": {
    "nom": "Championship",
@@ -1084,7 +1085,7 @@
        {
         "kappa": 0.5,
         "decalage": 0.4,
-        "critere": 2.44105
+        "critere": 2.44104
        },
        {
         "kappa": 0.5,
@@ -1238,7 +1239,7 @@
      "applicable": true,
      "appris": {
       "beta_court": 0.04745,
-      "beta_long": 0.003,
+      "beta_long": 0.00301,
       "court_jours_max": 4,
       "long_jours": [
        9,
@@ -1274,7 +1275,7 @@
     }
    },
    "retenues": [],
-   "duree_s": 97
+   "duree_s": 91
   }
  }
 }

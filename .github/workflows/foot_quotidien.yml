@@ -23,7 +23,7 @@ concurrency:
 jobs:
   foot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
@@ -48,12 +48,21 @@ jobs:
       - name: Noms ESPN (le lundi ou s'ils manquent)
         continue-on-error: true
         run: |
-          if [ ! -f foot/brut/noms_espn.json ] || [ "$(date -u +%u)" = "1" ]; then python foot/espn_foot.py --noms; else echo 'Table des noms déjà là.'; fi
+          if [ ! -f foot/brut/noms_espn.json ] || [ "$(date -u +%u)" = "1" ]; then python foot/espn_foot.py --noms; else python foot/espn_foot.py --noms --manquants; fi   # 964
       - name: Résultats rapides et calendrier long (ESPN)
         continue-on-error: true
         run: |
           python foot/espn_foot.py --rapides
           python foot/espn_foot.py --calendrier
+      # 964 : six championnats collectés comme données seulement (Portugal, Pays-Bas, Belgique, Écosse, Turquie, Grèce)
+      # — les saisons manquantes depuis 2010-11, une fois (ensuite seulement la saison en cours, avec l'étape ci-dessus) —
+      # et l'historique des Coupes d'Europe (ESPN), rempli par tranches à chaque passage. Jamais bloquant.
+      - name: Championnats « données » et Coupes d'Europe
+        continue-on-error: true
+        run: |
+          python foot/collecte_foot.py --historique 2>&1 | tail -n 8
+          python foot/espn_foot.py --coupes 2>&1 | tail -n 6
+          python foot/espn_foot.py --noms-historique 2>&1 | tail -n 2   # 967 : les noms des saisons passées
       - name: Publier les résultats
         run: |
           set -euo pipefail
