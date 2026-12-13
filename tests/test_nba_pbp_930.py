@@ -21,7 +21,7 @@ def test_reduire():
     T = {}
     r = CP.reduire(J, T)
     assert r['e'] == {'2': 'BOS', '14': 'MIA'} and T == {'92': 'Jump Shot', '584': 'Substitution'}
-    assert r['j'][0] == [1, '11:42', 'BOS', ['4065648'], 92, 2, 2, 0, 25, 14]      # 935 : position du tir
+    assert r['j'][0] == [1, '11:42', 'BOS', ['4065648'], 92, 2, 2, 0, 25, 14, 2]   # 935 : position du tir ; 936 : sa valeur
     assert len(r['j'][1]) == 8
     assert r['j'][1][2:6] == ['MIA', ['1', '2'], 584, 0]
     assert CP.reduire({'plays': []}) is None and CP.reduire(None) is None

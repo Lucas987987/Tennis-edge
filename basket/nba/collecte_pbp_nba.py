@@ -12,7 +12,8 @@ Source : ESPN (public, sans clé, la même que basket/nba/collecte_nba.py) : le 
 Stockage (reprenable), UN FICHIER PAR MOIS pour que le dépôt grossisse peu (un mois fini n'est plus jamais réécrit) :
   basket/nba/brut/pbp/NBA<saison>_<AAAA-MM>.json.gz = {saison, mois, maj, types: {id ESPN: texte}, matchs: {id: {e: {id
   équipe ESPN: code}, j: [[période, chrono « m:ss », code équipe, [ids des joueurs], type (id ESPN), points, score dom,
-  score ext(, x, y du tir : 935, seulement pour un tir)], …]}}, vides: [ids sans jeu par jeu]}. Seuls les matchs joués déjà présents dans NBA<saison>.json.gz sont
+  score ext(, x, y, valeur du tir — pointsAttempted d'ESPN, à défaut les points marqués : 935/936, seulement pour un
+  tir)], …]}}, vides: [ids sans jeu par jeu]}. Seuls les matchs joués déjà présents dans NBA<saison>.json.gz sont
   demandés, de 2021-22 à la saison en cours, du plus récent au plus ancien. Un match n'est marqué « sans jeu par jeu »
   que si ESPN a bien répondu (JSON lisible) sans actions et que le match a plus de 2 jours ; sinon il sera redemandé.
 Lecture tolérante : un champ absent donne None (la sonde montre la forme réelle).
@@ -107,7 +108,8 @@ def reduire(j, types=None):
              _n(p.get('scoreValue')) if p.get('scoringPlay') else 0, _n(p.get('homeScore')), _n(p.get('awayScore'))]
         co = p.get('coordinate') if isinstance(p.get('coordinate'), dict) else None
         if p.get('shootingPlay') and co and co.get('x') is not None and co.get('y') is not None:
-            e += [co.get('x'), co.get('y')]                       # 935 : position du tir (cartes de tirs, plus tard)
+            va = _n(p.get('pointsAttempted')) or (_n(p.get('scoreValue')) if p.get('scoringPlay') else None)
+            e += [co.get('x'), co.get('y'), va]                   # 935 : position du tir ; 936 : sa valeur (2, 3 ; 1 = lancer franc)
         out.append(e)
     return {'e': E, 'j': out} if out else None
 
