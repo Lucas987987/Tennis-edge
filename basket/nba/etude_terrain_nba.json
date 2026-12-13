@@ -1,0 +1,303 @@
+{
+ "paquet": 912,
+ "regle": "(écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nConstat (911) : vu de l'équipe à domicile, le % NBA s'écarte de 3,1 points sur une tranche ; en 2026-27 (jamais jugée)\nles équipes à domicile ne gagnent que 51,5 % de leurs matchs. Le moteur suit l'avantage du terrain de la ligue avec un\ngain de 0,002 par match (réglage 797, choisi sur 2016-2020).\n\nUne seule idée : suivre l'avantage du terrain plus vite. Grille du gain : 0,002 (actuel), 0,004, 0,008, 0,016, 0,032 —\nle même gain pour les deux rejeux (« vivant » et « avec absences ») ; rien d'autre ne change.\nLe % jugé est celui que le site affiche (avec absences quand le rapport a servi, sinon vivant).\n  CHOISIR le gain sur 2021-22 → 2023-24 (le plus petit log loss) ; JUGER UNE SEULE FOIS ce choix contre 0,002 sur\n  2024-25 → 2025-26 ; 2026-27 (en cours) jamais jugée, en information.\n  RETENU si, sur la période jugée : ≥ 1 000 matchs ; log loss plus bas d'au moins 0,001 ; le gain va dans le même sens\n  sur 2021-22 → 2023-24 ; ET la calibration vue du domicile n'est pas pire (pire tranche d'au moins 200 matchs).\n  Si le choix est 0,002 lui-même : rien à juger, rien ne change.\n  Retenu : modele_nba passe au nouveau gain (les deux rejeux) ; le suivi « depuis le lancement » le juge ensuite.",
+ "grille_log_loss_2021_2023": {
+  "0.002": 0.62039,
+  "0.004": 0.62039,
+  "0.008": 0.6204,
+  "0.016": 0.6204,
+  "0.032": 0.62038
+ },
+ "choix": 0.032,
+ "juge": {
+  "saisons": [
+   2024,
+   2025
+  ],
+  "actuel": {
+   "n": 2643,
+   "log_loss": 0.59933,
+   "vainqueurs_pct": 67.4,
+   "pire_ecart_tranche_pts": 3.9,
+   "calibre": false,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 9,
+     "annonce": 7.7,
+     "reel": 0.0
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 90,
+     "annonce": 15.6,
+     "reel": 6.7
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 215,
+     "annonce": 25.3,
+     "reel": 27.0
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 324,
+     "annonce": 35.2,
+     "reel": 33.3
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 411,
+     "annonce": 45.3,
+     "reel": 46.0
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 440,
+     "annonce": 55.0,
+     "reel": 56.1
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 433,
+     "annonce": 65.0,
+     "reel": 64.4
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 418,
+     "annonce": 74.7,
+     "reel": 75.4
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 246,
+     "annonce": 84.3,
+     "reel": 80.5
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 57,
+     "annonce": 92.3,
+     "reel": 94.7
+    }
+   ]
+  },
+  "choix": {
+   "n": 2643,
+   "log_loss": 0.59923,
+   "vainqueurs_pct": 67.5,
+   "pire_ecart_tranche_pts": 3.7,
+   "calibre": false,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 9,
+     "annonce": 7.7,
+     "reel": 0.0
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 94,
+     "annonce": 15.9,
+     "reel": 5.3
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 213,
+     "annonce": 25.5,
+     "reel": 28.2
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 322,
+     "annonce": 35.2,
+     "reel": 33.2
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 411,
+     "annonce": 45.3,
+     "reel": 45.7
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 438,
+     "annonce": 55.0,
+     "reel": 56.2
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 433,
+     "annonce": 64.9,
+     "reel": 64.4
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 418,
+     "annonce": 74.7,
+     "reel": 75.4
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 247,
+     "annonce": 84.3,
+     "reel": 80.6
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 58,
+     "annonce": 92.3,
+     "reel": 94.8
+    }
+   ]
+  },
+  "gain_log_loss": 0.0001,
+  "gain_sur_choix": 1e-05
+ },
+ "verdict": {
+  "retenu": false,
+  "rien_a_juger": false
+ },
+ "info_2026_27_jamais_jugee": {
+  "actuel": {
+   "n": 355,
+   "log_loss": 0.64982,
+   "vainqueurs_pct": 63.1,
+   "pire_ecart_tranche_pts": 0.0,
+   "calibre": true,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 4,
+     "annonce": 9.6,
+     "reel": 25.0
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 15,
+     "annonce": 15.6,
+     "reel": 20.0
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 43,
+     "annonce": 25.3,
+     "reel": 25.6
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 33,
+     "annonce": 35.1,
+     "reel": 36.4
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 46,
+     "annonce": 44.7,
+     "reel": 47.8
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 54,
+     "annonce": 55.2,
+     "reel": 63.0
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 60,
+     "annonce": 65.3,
+     "reel": 51.7
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 57,
+     "annonce": 75.1,
+     "reel": 56.1
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 36,
+     "annonce": 84.7,
+     "reel": 80.6
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 7,
+     "annonce": 92.1,
+     "reel": 85.7
+    }
+   ]
+  },
+  "choix": {
+   "n": 355,
+   "log_loss": 0.65021,
+   "vainqueurs_pct": 62.8,
+   "pire_ecart_tranche_pts": 0.0,
+   "calibre": true,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 4,
+     "annonce": 9.6,
+     "reel": 25.0
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 16,
+     "annonce": 15.9,
+     "reel": 18.8
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 42,
+     "annonce": 25.4,
+     "reel": 26.2
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 34,
+     "annonce": 35.2,
+     "reel": 35.3
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 46,
+     "annonce": 44.9,
+     "reel": 50.0
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 52,
+     "annonce": 55.2,
+     "reel": 63.5
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 60,
+     "annonce": 65.2,
+     "reel": 50.0
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 57,
+     "annonce": 75.0,
+     "reel": 56.1
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 36,
+     "annonce": 84.4,
+     "reel": 80.6
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 8,
+     "annonce": 91.8,
+     "reel": 87.5
+    }
+   ]
+  },
+  "domicile_reel_pct": 51.0
+ }
+}
