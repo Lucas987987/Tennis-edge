@@ -298,7 +298,7 @@ def test_previsions_publie(tmp_path):
     f.write_text(json.dumps(d), encoding='utf-8')
     assert PV.direct_807(True, str(f)) == ({}, {}, None)
     src = (R / 'basket/previsions.py').read_text(encoding='utf-8')
-    assert "('direct_ok', 'direct_corr', 'direct_fenetre'), direct_807(bool(p783))" in src
+    assert "('direct_ok', 'direct_corr', 'direct_fenetre'), direct_807_v2(bool(p783), faits_v2)" in src
 
 
 def test_page():

@@ -656,6 +656,7 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
                                    for s, lib in STATS_PLUS.items() if s in dans_s]},
             'matchs': matchs, 'equipes': equipes, 'classements': {COMP: groupes} if groupes else {}, 'bilan': bilan,
             'joueurs': joueurs, 'questions': {}, 'questions2': {}, 'questions_comp': {COMP: questions_nba(regles)},
+            'questions_bloquees': {},                # 916 : même clés que l'Europe
             'questions_centre': {COMP: {s: int(x['algo']) for s, x in regles['stats'].items() if x['table']}},
             'series': {}, 'direct_810': {},   # 810 : le modèle du restant en direct n'est appris et vérifié qu'en Europe
             'fiabilite': fiabilite_nba(),
