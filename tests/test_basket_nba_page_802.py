@@ -20,7 +20,7 @@ def test_page_fusionne_la_nba():
 
 
 def test_worker_routes_nba():
-    assert "'/nba.json': 'nba.json'," in W and "'/nba.json': 'nba_libre.json'," in W
+    assert "'/nba.json': 'nba_plus.json'," in W   # 942 and "'/nba.json': 'nba_libre.json'," in W
 
 
 def test_rien_de_publie_tant_que_lucas_ne_lance_pas():

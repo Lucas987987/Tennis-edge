@@ -80,7 +80,7 @@ T = {
         interrompu='Match interrompu ({x}) : il ne compte pas dans le bilan.',
         stats_titre='Statistiques du match : réel contre prévu', prevu='prévu',
         prevu_note='« Prévu » : la moyenne des 20 000 simulations faites avant le match.',
-        cta_txt="Le % de l'algo de chaque match est gratuit avec un compte, avant qu'il commence ; le scénario complet est réservé à l'accès Plus.",   # 695 ; 697 : avec un compte
+        cta_txt="Le % de l'algo de chaque match est gratuit avec un compte, avant qu'il commence ; le scénario complet est réservé à l'accès Plus. Compte gratuit : 3 jours d'accès Plus offerts dès la confirmation de ton adresse e-mail, sans carte bancaire ni abonnement à activer.",   # 944   # 695 ; 697 : avec un compte
         cta='Voir les matchs du jour', retour_matchs='← Tous les matchs analysés', retour_joueurs='← Tous les joueurs',
         retour_tournois='← Tous les tournois', retour_bilans='← Tous les bilans',
         meme_tournoi='Autres matchs du tournoi', face_a_face='Leurs autres matchs analysés', semaine_de='Bilan de la semaine',
@@ -90,7 +90,7 @@ T = {
         analyses='{n} match{s} analysé{s} par Game Set Algo', vd='{v} victoire{sv} – {d} défaite{sd}', sur='sur les matchs analysés.',
         par_surface='Par surface', forme='Forme récente (du plus récent au plus ancien)', ses_matchs='Ses matchs analysés',
         contre='contre', annonce="Annoncé à {p} par l'algorithme", V='V', D='D',
-        cta_joueur="Le % de victoire de chaque match à venir est publié avant le match, gratuit avec un compte ; le scénario complet est réservé à l'accès Plus.",   # 828 (697 : le % est gratuit avec un compte)
+        cta_joueur="Le % de victoire de chaque match à venir est publié avant le match, gratuit avec un compte ; le scénario complet est réservé à l'accès Plus. Compte gratuit : 3 jours d'accès Plus offerts dès la confirmation de ton adresse e-mail, sans carte bancaire ni abonnement à activer.",   # 944   # 828 (697 : le % est gratuit avec un compte)
         titre_joueur='Pronostic {n} : forme, statistiques et pronostics de l\'algo | Game Set Algo',
         # 694 (Search Console : les recherches sont « [joueur] prediction ») — avec un match à venir, le titre le nomme
         titre_joueur_prochain='Pronostic {n} : prochain match contre {a} le {d} | forme et statistiques',
@@ -142,7 +142,7 @@ T = {
         interrompu='Match interrupted ({x}): it does not count in the record.',
         stats_titre='Match stats: actual vs expected', prevu='expected',
         prevu_note='“Expected”: the average of the 20,000 simulations run before the match.',
-        cta_txt="The algo's % for every match is free with an account, before it starts; the full scenario is for Plus access.",
+        cta_txt="The algo's % for every match is free with an account, before it starts; the full scenario is for Plus access. Free account: 3 days of Plus access on us as soon as you confirm your email, no card and no subscription to activate.",   # 944
         cta="See today's matches", retour_matchs='← All analysed matches', retour_joueurs='← All players',
         retour_tournois='← All tournaments', retour_bilans='← All weekly records',
         meme_tournoi='Other matches in this tournament', face_a_face='Their other analysed matches', semaine_de='Weekly record',
@@ -152,7 +152,7 @@ T = {
         analyses='{n} match{s} analysed by Game Set Algo', vd='{v} win{sv} – {d} loss{sd}', sur='in analysed matches.',
         par_surface='By surface', forme='Recent form (most recent first)', ses_matchs='Analysed matches',
         contre='vs', annonce='Given {p} by the algorithm', V='W', D='L',
-        cta_joueur='The win % of every upcoming match is published before the match, free with an account; the full scenario is for Plus access.',   # 828
+        cta_joueur='The win % of every upcoming match is published before the match, free with an account; the full scenario is for Plus access. Free account: 3 days of Plus access on us as soon as you confirm your email, no card and no subscription to activate.',   # 944   # 828
         titre_joueur='{n} prediction: form, stats and algo picks | Game Set Algo',
         titre_joueur_prochain='{n} prediction: next match vs {a} on {d} | form and stats',
         desc_joueur_prochain='{n} plays {a} ({t}, {d}): the algorithm\'s prediction, simulated 20,000 times. ',
@@ -197,12 +197,12 @@ T['fr']['venir'] = dict(
               "dans le bilan public.",
     crit=['Score exact le plus probable', 'Score set par set', 'Nombre de jeux', 'Tie-breaks', 'Durée',
           'Aces', 'Doubles fautes', 'Breaks', '% de 1res balles', 'Scénarios possibles'],
-    cta='Voir le scénario complet', cta_note='Le % de l\'algo est gratuit avec un compte ; le scénario complet est réservé à l\'accès Plus, et deux matchs sont offerts en entier chaque jour.',
+    cta='Voir le scénario complet', cta_note='Le % de l\'algo est gratuit avec un compte ; le scénario complet est réservé à l\'accès Plus, et deux matchs sont offerts en entier chaque jour. Compte gratuit : 3 jours d\'accès Plus offerts, sans carte bancaire ni abonnement à activer.',
     # 695 puis 697 (Lucas : « que les personnes créent des comptes pour avoir les % ») : le % de l'algo, gratuit avec un
     # compte ; la page le montre une fois le compte reconnu (VENIR_PLUS_JS), jamais en clair dans le HTML
     prono="Le pronostic de l'algo", favori='{f} gagne {p} des 20 000 simulations',
-    prono_cache="🔒 Le % de victoire de l'algo pour ce match est gratuit avec un compte (une adresse e-mail suffit).",
-    prono_cta='Créer mon compte gratuit', prono_cx='Se connecter', prono_verif="Confirme ton adresse e-mail pour voir le % de l'algo.",
+    prono_cache="🔒 Le % de victoire de l'algo pour ce match est gratuit avec un compte (une adresse e-mail suffit). En plus : 3 jours d'accès Plus offerts dès la confirmation de ton adresse e-mail, sans carte bancaire ni abonnement à activer.",   # 944
+    prono_cta='Créer mon compte · 3 jours offerts', prono_cx='Se connecter', prono_verif="Confirme ton adresse e-mail pour voir le % de l'algo.",
     joueur_t='{n} : forme et performance', aucun='Premier match analysé par Game Set Algo pour ce joueur.',
     bilan='{v} victoire{sv} – {d} défaite{sd} sur ses matchs analysés', fiab='Fiabilité du joueur : {f}/100',
     annonce_vs="L'algo annonçait {a} en moyenne sur ses {n} derniers matchs ; victoires réelles : {r}.",
@@ -217,10 +217,10 @@ T['en']['venir'] = dict(
               'judged after, in the public record.',
     crit=['Most likely exact score', 'Score set by set', 'Number of games', 'Tie-breaks', 'Duration',
           'Aces', 'Double faults', 'Breaks', '1st-serve %', 'Possible scenarios'],
-    cta='See the full scenario', cta_note='The algo\'s % is free with an account; the full scenario is for Plus access, and two matches are free in full every day.',
+    cta='See the full scenario', cta_note='The algo\'s % is free with an account; the full scenario is for Plus access, and two matches are free in full every day. Free account: 3 days of Plus access on us as soon as you confirm your email, no card and no subscription to activate.',
     prono="The algorithm's prediction", favori='{f} wins {p} of the 20,000 simulations',
-    prono_cache="🔒 The algorithm's win % for this match is free with an account (an email address is enough).",
-    prono_cta='Create my free account', prono_cx='Log in', prono_verif="Confirm your email address to see the algo's %.",
+    prono_cache="🔒 The algorithm's win % for this match is free with an account (an email address is enough). Plus: 3 days of Plus access on us as soon as you confirm your email, no card and no subscription to activate.",   # 944
+    prono_cta='Create my account · 3 days free', prono_cx='Log in', prono_verif="Confirm your email address to see the algo's %.",
     joueur_t='{n}: form and performance', aucun='First match analysed by Game Set Algo for this player.',
     bilan='{v} win{sv} – {d} loss{sd} in analysed matches', fiab='Player reliability: {f}/100',
     annonce_vs='The algorithm gave {a} on average over the last {n} matches; actual wins: {r}.',

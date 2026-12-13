@@ -37,6 +37,9 @@ HIER_N = 4                       # 920 : le brouillon « projections tenues ? »
 CLE_ARENA = 'arena/nba_proj.json'   # 931 : la question « Bats la projection » (basket/nba/arena_proj_nba.py)
 QUESTION_ARENA = 'Plus ou moins ?'
 LIEN_ARENA = PO.SITE + '/arena?source=x'
+CLE_DOC_EUROPE = 'site/algo/basket.json'   # 937 : l'équipe type de l'EuroLeague est dans le fichier de l'Europe
+QUESTION_EQUIPE = 'Qui manque dans ce cinq ?'
+PAGES_EQUIPE = {'N': PO.SITE + '/nba/equipe-type?source=x', 'E': PO.SITE + '/basket/euroleague/equipe-type?source=x'}
 
 
 def court(nom):
@@ -134,6 +137,21 @@ def texte_arena(A, maintenant):
     return t if PO.longueur_x(post) <= PO.LIMITE_X else None
 
 
+def texte_equipe(ET, comp, nom_comp):
+    """937 : le brouillon du lundi « équipe type de la semaine » (note de performance moyenne, sur 100)."""
+    X = (ET or {}).get(comp) or {}
+    if len(X.get('cinq') or []) < 5:
+        return None
+    f = lambda d: f'{d[8:10]}/{d[5:7]}'   # noqa: E731
+    lignes = [f"⭐ {nom_comp} · équipe type ({f(ET['du'])} – {f(ET['au'])})", 'Note sur 100 · pts/reb/pas par match', '']
+    for x in X['cinq']:
+        lignes.append(f"{x['note']} · {court(x['nom'])} ({x['equipe']}) {PO.fr(x['pts'])}/{PO.fr(x['reb'])}/{PO.fr(x['pas'])}")
+    lignes += ['', f"L'équipe complète et la note de chaque joueur : {PAGES_EQUIPE[comp]}"]
+    t = '\n'.join(lignes)
+    post, _ = PO.scinder_x(t, QUESTION_EQUIPE)
+    return t if PO.longueur_x(post) <= PO.LIMITE_X else None
+
+
 def passage(cf, maintenant=None, envoyer=PO.envoyer_telegram, journal=print):
     """'tot', 'deja', 'attente', 'rien', 'interdit', 'echec' ou 'envoye'."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
@@ -148,7 +166,7 @@ def passage(cf, maintenant=None, envoyer=PO.envoyer_telegram, journal=print):
         etat = {}
     if not isinstance(etat, dict) or etat.get('jour') != jour:
         etat = {'jour': jour}
-    if etat.get('x') and etat.get('hier') and etat.get('arena'):
+    if etat.get('x') and etat.get('hier') and etat.get('arena') and (local.weekday() != 0 or (etat.get('equipe_n') and etat.get('equipe_e'))):
         journal("post NBA joueurs : déjà envoyé aujourd'hui")
         return 'deja'
     try:
@@ -169,8 +187,19 @@ def passage(cf, maintenant=None, envoyer=PO.envoyer_telegram, journal=print):
         arena = {}
     textes = {'x': None if etat.get('x') else texte(doc, maintenant), 'hier': None if etat.get('hier') else texte_hier(doc, maintenant),
               'arena': None if etat.get('arena') else texte_arena(arena, maintenant)}
+    lundi = local.weekday() == 0                                  # 937 : l'équipe type, le lundi
+    if lundi and not etat.get('equipe_n'):
+        textes['equipe_n'] = texte_equipe(doc.get('equipe_type'), 'N', 'NBA')
+    if lundi and not etat.get('equipe_e'):
+        try:
+            de = json.loads(cf.get(CLE_DOC_EUROPE) or b'{}')
+        except (ValueError, TypeError):
+            de = {}
+        ete = de.get('equipe_type') or {}
+        dimanche = (local.date() - dt.timedelta(days=1)).isoformat()
+        textes['equipe_e'] = texte_equipe(ete, 'E', 'EuroLeague') if ete.get('au') == dimanche else None   # la semaine qui vient de finir seulement
     if not any(textes.values()):
-        etat.update(x=True, hier=True, arena=True, le=maintenant.isoformat())
+        etat.update(x=True, hier=True, arena=True, equipe_n=True, equipe_e=True, le=maintenant.isoformat())
         cf.put(CLE_ETAT, json.dumps(etat).encode())
         journal('post NBA joueurs : ni match offert cette nuit, ni projections de la nuit passée — pas de post')
         return 'rien'
@@ -179,7 +208,9 @@ def passage(cf, maintenant=None, envoyer=PO.envoyer_telegram, journal=print):
         return 'interdit'
     titres = {'x': ('📝 Brouillon X (NBA, les joueurs de la nuit) — à copier-coller', QUESTION),
               'hier': ('📝 Brouillon X (NBA, projections de la nuit passée tenues ?) — à copier-coller', QUESTION_HIER),
-              'arena': ('📝 Brouillon X (Arena, « Bats la projection ») — à copier-coller', QUESTION_ARENA)}
+              'arena': ('📝 Brouillon X (Arena, « Bats la projection ») — à copier-coller', QUESTION_ARENA),
+              'equipe_n': ('📝 Brouillon X (NBA, équipe type de la semaine) — à copier-coller', QUESTION_EQUIPE),
+              'equipe_e': ('📝 Brouillon X (EuroLeague, équipe type de la semaine) — à copier-coller', QUESTION_EQUIPE)}
     partis = []
     for k, t in textes.items():
         if etat.get(k):
