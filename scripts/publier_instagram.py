@@ -79,6 +79,12 @@ def legende_joueur(affiche, comp, pid):
         '#basket #basketball #EuroLeague #NBA #GameSetAlgo'])[:LEGENDE_MAX]
 
 
+def legende_question(affiche, lien, qid):
+    """909 : la vidéo « question / réponse » du jour — la question, le lien (déjà vérifié sans mot interdit)."""
+    return (f"{affiche}\nLa réponse de l'algo en 15 secondes. 🎾 Une question par jour, chaque midi.\n\n"
+            f"{lien or SITE}\n\n#tennis #algorithme #statistiques #GameSetAlgo")
+
+
 def appel(methode, url, params, timeout=60):
     """Requête à l'API (paramètres en formulaire) ; renvoie (code HTTP, JSON). Le jeton n'apparaît jamais dans une erreur."""
     corps = urllib.parse.urlencode(params).encode()
@@ -133,7 +139,7 @@ def main(argv, environ=None, cf=None, maintenant=None, poster=None):
         return 2
     chemin, sport, mid, affiche = argv[1], argv[2], argv[3], argv[4]
     sous = argv[5] if len(argv) > 5 else ''
-    if sport not in ('tennis', 'basket', 'joueur'):                 # 857 : + la carte joueur du jour
+    if sport not in ('tennis', 'basket', 'joueur', 'question'):     # 857 : + la carte joueur du jour ; 909 : la vidéo question
         print('::warning::Instagram : sport inconnu, rien envoyé')
         return 0
     if not (e.get('IG_TOKEN') and e.get('IG_USER_ID')):
@@ -142,7 +148,7 @@ def main(argv, environ=None, cf=None, maintenant=None, poster=None):
     if not (mid and os.path.isfile(chemin) and os.path.getsize(chemin) > 0):
         print('::warning::Instagram : vidéo ou match absent, rien envoyé')
         return 0
-    legende = {'tennis': legende_tennis, 'basket': legende_basket, 'joueur': legende_joueur}[sport](affiche, sous, mid)
+    legende = {'tennis': legende_tennis, 'basket': legende_basket, 'joueur': legende_joueur, 'question': legende_question}[sport](affiche, sous, mid)
     if MOTS_INTERDITS.search(legende):
         print('::warning::Instagram : mot interdit dans la légende, rien envoyé')
         return 0
