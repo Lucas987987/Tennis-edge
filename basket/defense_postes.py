@@ -18,6 +18,7 @@ IX = {s: i for i, s in enumerate(NOMS18)}
 GROUPES = ('exterieurs', 'ailiers', 'interieurs')
 STATS = ('points', 'rebonds', 'passes', 'pts_reb_pas', 't3_reussis')
 MIN_MATCHS = 5
+MIN_CONNUS = 50                  # % des joueurs entrés en jeu dont le poste est connu, au moins
 
 
 def groupe(pos):
@@ -82,6 +83,8 @@ def calculer(matchs, poste_de):
                 e['t'][g][1] += T[g][1]
     out = {}
     for c, EQ in acc.items():
+        if not conn.get(c) or conn[c][1] == 0 or 100 * conn[c][0] / conn[c][1] < MIN_CONNUS:
+            continue                                              # postes trop peu connus (collecte pas encore passée) : rien
         classees = {k: x for k, x in EQ.items() if x['n'] >= MIN_MATCHS}
         R = {'groupes': list(GROUPES), 'stats': list(STATS), 'equipes': {}, 'ligue': {},
              'part_connue': round(100 * conn[c][0] / conn[c][1], 1) if conn.get(c, [0, 0])[1] else 0.0, 'min_matchs': MIN_MATCHS}

@@ -588,10 +588,12 @@ def panneau_compte(id_appli, src, dom, ext, L='fr'):
 def bloc_appel(offert=False, L='fr'):
     if L == 'fr':
         plus = ('<p><small>Ce match est offert aujourd\'hui : il est ouvert à tous.</small></p>' if offert
-                else '<p><small>Le % est gratuit avec un compte ; le reste du calcul et les joueurs avec l\'accès Plus (deux matchs offerts en entier chaque jour).</small></p>')
+                else '<p><small>Le % est gratuit avec un compte ; le reste du calcul et les joueurs avec l\'accès Plus (deux matchs offerts en entier chaque jour). '
+                      '<b>Compte gratuit : 3 jours d\'accès Plus offerts, sans carte bancaire ni abonnement à activer.</b></small></p>')   # 944
     else:
         plus = ('<p><small>This match is free today: it is open to everyone.</small></p>' if offert
-                else '<p><small>The % is free with an account; the rest of the calculation and the players with Plus access (two matches fully free every day).</small></p>')
+                else '<p><small>The % is free with an account; the rest of the calculation and the players with Plus access (two matches fully free every day). '
+                      '<b>Free account: 3 days of Plus access on us when you sign up, no card and no subscription to activate.</b></small></p>')   # 944
     return f'<a class="cta" href="{appli(L)}">{e(tx(L, APPEL, APPEL_EN))}</a>{plus}'
 
 
@@ -1003,7 +1005,7 @@ def page_joueur(j, E, J, L='fr'):
         corps = f"""<h1>{e(j['nom'])} : statistiques {comp} {sa}</h1>
 <p class="sub">{l_eq} · {e(comp)} · saison {sa}</p>
 <div class="panel"><h2>Moyennes réelles par match</h2>{kpi}{detail}</div>
-{rep}<div class="panel"><h2>Ses matchs</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Passes</th><th>Éval</th><th>Note</th></tr>{lignes}</table>{legende_note(j['equipe'][0], L)}</div>
+{rep}{panneau_zones(NOUV_940.get('zt', {}).get(j['equipe'][0]), NOUV_940.get('jz', {}).get((j['equipe'][0], norm_id(j['pid']))), L)}<div class="panel"><h2>Ses matchs</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Passes</th><th>Éval</th><th>Note</th></tr>{lignes}</table>{legende_note(j['equipe'][0], L)}</div>
 <div class="panel">{prochain}<p>Avant chaque match de {e(nom_eq)} :</p>{bloc_appel()}</div>
 <p>{l_eq} · <a href="{B}/joueurs">Tous les joueurs</a></p>"""
         titre = f"{j['nom']} : statistiques {comp} {sa}"
@@ -1013,7 +1015,7 @@ def page_joueur(j, E, J, L='fr'):
         corps = f"""<h1>{e(j['nom'])}: {comp} {sa} stats</h1>
 <p class="sub">{l_eq} · {e(comp)} · {sa} season</p>
 <div class="panel"><h2>Real averages per match</h2>{kpi}{detail}</div>
-{rep}<div class="panel"><h2>His matches</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>PIR</th><th>Score</th></tr>{lignes}</table>{legende_note(j['equipe'][0], L)}</div>
+{rep}{panneau_zones(NOUV_940.get('zt', {}).get(j['equipe'][0]), NOUV_940.get('jz', {}).get((j['equipe'][0], norm_id(j['pid']))), L)}<div class="panel"><h2>His matches</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>PIR</th><th>Score</th></tr>{lignes}</table>{legende_note(j['equipe'][0], L)}</div>
 <div class="panel">{prochain}<p>Before each {e(nom_eq)} match:</p>{bloc_appel(L=L)}</div>
 <p>{l_eq} · <a href="{B}/joueurs">All players</a></p>"""
         titre = f"{j['nom']}: {comp} {sa} stats"
@@ -1141,9 +1143,15 @@ SAISON_872 = {'projection': {}, 'force': {}, 'av': {}}
 def poser_saison(libre):
     """Range les données 872 de la version libre (ou les vide)."""
     libre = libre or {}
+    NOUV_940.clear()                                              # 940 : équipe type, défense par poste, zones de tir
+    NOUV_940.update(et=libre.get('equipe_type') or {}, dp=libre.get('defense_postes') or {}, zt=libre.get('zones_tir') or {},
+                    jz={(k.split(':', 1)[0], norm_id(k)): v['zt'] for k, v in (libre.get('joueurs') or {}).items() if isinstance(v, dict) and v.get('zt')})
     SAISON_872['projection'] = libre.get('projection') or {}
     SAISON_872['force'] = libre.get('force') or {}
     SAISON_872['av'] = {k: v['av'] for k, v in (libre.get('equipes') or {}).items() if isinstance(v, dict) and v.get('av')}
+
+
+NOUV_940 = {}
 
 
 def pc(v, L='fr'):
@@ -1174,8 +1182,10 @@ def liens_saison(comp, L='fr', sauf=None):
     noms = {'projection': tx(L, 'Projection de fin de saison', 'Season projection'),
             'classement-algo': tx(L, "Classement de l'algo", 'Algo power rankings'),
             'stats-avancees': tx(L, 'Statistiques avancées', 'Advanced stats')}
+    nouv = ([f'<a href="{B}/{sl}/equipe-type">{tx(L, "Équipe type de la semaine", "Team of the week")}</a>'] if ((NOUV_940.get('et') or {}).get(comp) or {}).get('cinq') else []) \
+        + ([f'<a href="{B}/{sl}/defense-par-poste">{tx(L, "Défense par poste", "Defence by position")}</a>'] if ((NOUV_940.get('dp') or {}).get(comp) or {}).get('n_equipes', 0) >= 4 else [])   # 940
     return ' · '.join([f'<a href="{B}/{sl}/{p}">{noms[p]}</a>' for p in PAGES_SAISON if p != sauf]
-                      + [f'<a href="{B}/{sl}/meilleurs-joueurs">{tx(L, "Meilleurs joueurs", "Stat leaders")}</a>'])   # 874
+                      + [f'<a href="{B}/{sl}/meilleurs-joueurs">{tx(L, "Meilleurs joueurs", "Stat leaders")}</a>'] + nouv)   # 874
 
 
 def page_projection(comp, E, saison, auj, L='fr'):
@@ -1847,6 +1857,9 @@ def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES, car
                     t_p = f_p(comp, E, saison, auj, L)
                     if t_p:
                         poser(L, f'{BASE}/{sl}/{nom_p}', t_p, jour)
+                for nom_p, t_p in (('equipe-type', page_equipe_type_eu(comp, E, J, L)), ('defense-par-poste', page_defense_eu(comp, E, L))):   # 940
+                    if t_p:
+                        poser(L, f'{BASE}/{sl}/{nom_p}', t_p, jour)
                 for st_ in [None] + [x[0] for x in MEILLEURS]:          # 874 : les meilleurs joueurs, statistique par statistique
                     t_m = page_meilleurs(comp, J, E, saison, auj, st_, L)
                     if t_m:
@@ -2041,5 +2054,126 @@ def main(argv=None):
     return 0
 
 
-if __name__ == '__main__':
+
+# ------------------------------------------------------------------------------------------------- 940 (et 937, 936)
+# Pages Google des nouveautés du site (Lucas : « défense par poste, zones de tir, équipe type »), lues dans la version
+# libre publiée (déjà publique) : équipe type de la semaine, défense par poste de la saison, zones de tir d'un joueur.
+GROUPES_940 = (('exterieurs', 'Meneurs et arrières', 'Guards'), ('ailiers', 'Ailiers', 'Forwards'), ('interieurs', 'Intérieurs', 'Centres'))
+STATS_940 = (('points', 'Points', 'Points'), ('rebonds', 'Rebonds', 'Rebounds'), ('passes', 'Passes', 'Assists'),
+             ('pts_reb_pas', 'Pts+reb+pas', 'Pts+reb+ast'), ('t3_reussis', 'Paniers à 3 pts', '3-pointers'))
+ZONES_940 = (('cercle', 'Cercle', 'Rim'), ('raquette', 'Raquette', 'Paint'), ('mi_distance', 'Mi-distance', 'Mid-range'),
+             ('corner_g', 'Corner gauche', 'Left corner'), ('corner_d', 'Corner droit', 'Right corner'), ('trois', '3 points', '3-pointers'))
+
+
+def norm_id(x):
+    """« E:P007200  » ou « P007200 » → « 7200 » (comme collecte.code_poste)."""
+    t = str(x or '').split(':', 1)[-1].strip().upper()
+    t = t[1:] if t.startswith('P') else t
+    return t.lstrip('0') or t
+
+
+def corps_equipe_type(X, du, au, comp_nom, lien_j, nom_eq, L='fr'):
+    """→ (titre, description, corps) ou None."""
+    if not X or not X.get('cinq'):
+        return None
+    fr = L == 'fr'
+    f = lambda d: f'{d[8:10]}/{d[5:7]}' if fr else f'{d[5:7]}/{d[8:10]}'   # noqa: E731
+    g = {k: (a if fr else b) for k, a, b in GROUPES_940}
+    lig = ''.join(f'<tr><td class="n">{lien_j(x)}<br><small>{e(nom_eq(x["equipe"]))}{" · " + e(g[x["poste"]]) if x.get("poste") in g else ""}</small></td>'
+                  f'<td><b>{x["note"]}</b></td><td>{nb(x["pts"], 1, L)}</td><td>{nb(x["reb"], 1, L)}</td><td>{nb(x["pas"], 1, L)}</td><td>{x["matchs"]}</td></tr>'
+                  for x in X['cinq'])
+    mm = X.get('meilleur_match')
+    if fr:
+        titre = f'Équipe type {comp_nom} de la semaine ({f(du)} – {f(au)})'
+        desc = (f"Les 5 meilleurs joueurs {comp_nom} de la semaine du {f(du)} au {f(au)}, d'après la note de performance sur 100 : "
+                + ', '.join(f"{x['nom']} ({x['note']})" for x in X['cinq']) + '.')
+        corps = (f'<h1>{e(titre)}</h1><div class="panel"><p>La note de performance (sur 100) place chaque match parmi tous les matchs de joueurs '
+                 f'de la compétition des saisons 2021-22 à 2025-26. Ici, la moyenne de la semaine.</p><table><tr><th>Joueur</th><th>Note</th>'
+                 f'<th>Pts</th><th>Reb</th><th>Passes</th><th>Matchs</th></tr>{lig}</table>'
+                 + (f'<p>Meilleur match de la semaine : <b>{e(mm["nom"])}</b>, {mm["note"]}/100 ({f(mm["jour"])}).</p>' if mm else '') + '</div>')
+    else:
+        titre = f'{comp_nom} team of the week ({f(du)} – {f(au)})'
+        desc = (f"The week's 5 best {comp_nom} players ({f(du)} – {f(au)}) by performance score out of 100: "
+                + ', '.join(f"{x['nom']} ({x['note']})" for x in X['cinq']) + '.')
+        corps = (f'<h1>{e(titre)}</h1><div class="panel"><p>The performance score (out of 100) ranks each match among all player matches of the '
+                 f'competition from 2021-22 to 2025-26. Here, the weekly average.</p><table><tr><th>Player</th><th>Score</th>'
+                 f'<th>Pts</th><th>Reb</th><th>Ast</th><th>Matches</th></tr>{lig}</table>'
+                 + (f'<p>Best match of the week: <b>{e(mm["nom"])}</b>, {mm["note"]}/100 ({f(mm["jour"])}).</p>' if mm else '') + '</div>')
+    return titre, desc, corps
+
+
+def corps_defense_postes(DPc, comp_nom, lien_eq, L='fr'):
+    """→ (titre, description, corps) ou None : pour chaque groupe de postes, les équipes de la plus généreuse à la plus solide."""
+    if not DPc or not DPc.get('equipes') or DPc.get('n_equipes', 0) < 4:
+        return None
+    fr = L == 'fr'
+    lig_ = DPc.get('ligue') or {}
+    blocs = ''
+    for g, gf, ge in GROUPES_940:
+        T = sorted(((k, x[g]) for k, x in DPc['equipes'].items() if g in x and 'points' in x[g]), key=lambda kv: -kv[1]['points'][0])
+        if not T:
+            continue
+        lig = ''.join(f'<tr><td class="n">{lien_eq(k)}</td>' + ''.join(
+            f'<td>{nb(x[s][0], 1, L)}</td>' if s in x else '<td>–</td>' for s, _, _ in STATS_940) + (f'<td>{nb(x["tir"][0], 1, L)}{" %" if fr else "%"}</td>' if 'tir' in x else '<td>–</td>') + '</tr>'
+            for k, x in T)
+        moy = ''.join(f'<td>{nb(lig_.get(g, {}).get(s), 1, L) if lig_.get(g, {}).get(s) is not None else "–"}</td>' for s, _, _ in STATS_940)
+        blocs += (f'<div class="panel"><h2>{e(gf if fr else ge)}</h2><table><tr><th>{"Équipe" if fr else "Team"}</th>'
+                  + ''.join(f'<th>{e(a if fr else b)}</th>' for _, a, b in STATS_940) + f'<th>{"Tir" if fr else "FG"}</th></tr>{lig}'
+                  + f'<tr><td class="n"><i>{"Moyenne" if fr else "Average"}</i></td>{moy}<td></td></tr></table></div>')
+    if fr:
+        titre = f'Défense par poste {comp_nom} : ce que chaque équipe concède'
+        desc = (f"{comp_nom}, saison en cours : points, rebonds, passes et paniers à 3 points concédés par match aux meneurs et arrières, "
+                f"aux ailiers et aux intérieurs adverses, équipe par équipe. Mis à jour chaque jour.")
+        intro = ('<p>Moyenne par match de ce que chaque défense concède aux joueurs adverses de chaque groupe de postes (postes des effectifs '
+                 'officiels), de la plus généreuse à la plus solide. Descriptif.</p>')
+    else:
+        titre = f'{comp_nom} defence by position: what each team allows'
+        desc = (f"{comp_nom}, current season: points, rebounds, assists and 3-pointers allowed per match to opposing guards, forwards and "
+                f"centres, team by team. Updated daily.")
+        intro = '<p>Per-match average of what each defence allows to opposing players of each position group (official rosters), from most to least generous. Descriptive.</p>'
+    return titre, desc, f'<h1>{e(titre)}</h1>{intro}{blocs}'
+
+
+def panneau_zones(Zc, zt, L='fr'):
+    """Panneau « Zones de tir » d'une page joueur (sa réussite par zone, la part de ses tirs, la ligue) ; '' sinon."""
+    if not Zc or not Zc.get('ok') or not zt or sum(x[0] for x in zt.values()) < 20:
+        return ''
+    fr = L == 'fr'
+    tot = sum(x[0] for x in zt.values())
+    lig = ''.join(f'<tr><td>{e(a if fr else b)}</td><td>{zt[z][0]} ({nb(100 * zt[z][0] / tot, 0, L)}{" %" if fr else "%"})</td>'
+                  f'<td><b>{nb(100 * zt[z][1] / zt[z][0], 0, L) if zt[z][0] else "–"}{" %" if fr else "%"}</b></td>'
+                  f'<td>{nb((Zc.get("ligue") or {}).get(z) or 0, 0, L)}{" %" if fr else "%"}</td></tr>'
+                  for z, a, b in ZONES_940 if z in zt)
+    return (f'<div class="panel"><h2>{"Zones de tir" if fr else "Shooting zones"}</h2><table><tr><th>{"Zone" if fr else "Zone"}</th>'
+            f'<th>{"Tirs (part)" if fr else "Shots (share)"}</th><th>{"Réussite" if fr else "FG%"}</th><th>{"Ligue" if fr else "League"}</th></tr>{lig}</table>'
+            f'<p><small>{"Saison en cours, lancers francs exclus." if fr else "Current season, free throws excluded."}</small></p></div>')
+
+
+def page_equipe_type_eu(comp, E, J, L='fr'):
+    """940 : /basket/<compétition>/equipe-type."""
+    ET = NOUV_940.get('et') or {}
+    par_norm = {norm_id(k): k for k in J}
+    lien_j = lambda x: lien_joueur(J, par_norm.get(norm_id(x['id'])), x['nom'], L)   # noqa: E731
+    r = corps_equipe_type(ET.get(comp), ET.get('du', ''), ET.get('au', ''), COMPS[comp][0], lien_j,
+                          lambda c: (E.get((comp, c)) or {}).get('nom') or c, L)
+    if not r:
+        return None
+    titre, desc, corps = r
+    B, sl = base(L), COMPS[comp][1]
+    return page(titre, desc, f'{BASE}/{sl}/equipe-type', corps + f'<p>{liens_saison(comp, L)}</p>', None, L=L,
+                fil=[(COMPS[comp][0], f'{B}/{sl}'), (tx(L, 'Équipe type', 'Team of the week'), f'{B}/{sl}/equipe-type')])
+
+
+def page_defense_eu(comp, E, L='fr'):
+    """940 : /basket/<compétition>/defense-par-poste."""
+    r = corps_defense_postes((NOUV_940.get('dp') or {}).get(comp), COMPS[comp][0], lambda c: lien_equipe(E, comp, c, None, L), L)
+    if not r:
+        return None
+    titre, desc, corps = r
+    B, sl = base(L), COMPS[comp][1]
+    return page(titre, desc, f'{BASE}/{sl}/defense-par-poste', corps + f'<p>{liens_saison(comp, L)}</p>', None, L=L,
+                fil=[(COMPS[comp][0], f'{B}/{sl}'), (tx(L, 'Défense par poste', 'Defence by position'), f'{B}/{sl}/defense-par-poste')])
+
+
+if __name__ == '__main__':   # 940 : à la fin (les pages des nouveautés sont définies plus haut)
     sys.exit(main())

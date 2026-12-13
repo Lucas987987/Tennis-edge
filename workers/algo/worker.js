@@ -38,6 +38,7 @@ import { notifsBasket, notifsProjections } from './notifs.js';   // 854 : alerte
 const ORIGINE = 'https://lucas987987.github.io/Tennis-edge/algo/';
 const LAB = 'https://lucas987987.github.io';
 export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donnees.json': 'donnees.json',
+  '/basket_jeux.json': 'basket_jeux.json', '/nba_jeux.json': 'nba_jeux.json',   // 942 : l'historique des joueurs du basket, à part
   // 21/11/2026 (paquet 328) : site plus léger (site.json d'abord, site_plus.json ensuite), éditeur des mentions
   // légales, image d'aperçu des liens partagés et polices servies par le site lui-même (plus aucun appel à Google)
   '/site.json': 'site.json', '/site_plus.json': 'site_plus.json', '/editeur.json': 'editeur.json', '/partage.png': 'partage.png',
@@ -99,7 +100,7 @@ export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
 // 08/12/2026 (paquet 766) : basket — une page par match, par équipe et par joueur de la saison (basket/pages_basket.py,
 // envoyées à R2 par le workflow du basket, jamais au dépôt), leurs index et leur plan /sitemap-basket.xml
 // 777 : les mêmes pages en anglais sous /en/basket/… (coffre : site/algo/en/basket/…, comme /en/match/… au tennis)
-export const PAGES_BASKET = /^\/(?:en\/)?basket\/(?:match\/[eu]20\d\d-\d{1,4}|equipe\/(?:euroleague|eurocup)-[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|euroleague|eurocup|curiosites|bilan-tranches|comparer|(?:euroleague|eurocup)\/(?:projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]{1,30}))$/;   // 894 : + comparer   // 889 : + curiosites, bilan-tranches   // 872 : + projection, classement de l'algo, stats avancées ; 775 : + une page par compétition ; 777 : + anglais
+export const PAGES_BASKET = /^\/(?:en\/)?basket\/(?:match\/[eu]20\d\d-\d{1,4}|equipe\/(?:euroleague|eurocup)-[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|euroleague|eurocup|curiosites|bilan-tranches|comparer|(?:euroleague|eurocup)\/(?:projection|classement-algo|stats-avancees|equipe-type|defense-par-poste|meilleurs-[a-z0-9-]{1,30}))$/;   // 940 : + equipe-type, defense-par-poste   // 894 : + comparer   // 889 : + curiosites, bilan-tranches   // 872 : + projection, classement de l'algo, stats avancées ; 775 : + une page par compétition ; 777 : + anglais
 // 391 : le script et la feuille de style de la page, sortis à la publication (scripts/decouper_page.py) ; leur nom
 // contient l'empreinte de leur contenu : gardés un an par le navigateur
 export const EMPREINTES = /^\/(app-[0-9a-f]{12}\.js|style-[0-9a-f]{12}\.css|js-[0-9a-f]{12}\.js)$/;   // 885 : + scripts communs des pages Google
@@ -164,8 +165,8 @@ export const RESERVES = Object.freeze({ '/site.json': 'site.json', '/donnees.jso
   '/tt.json': 'tt.json',   // 499 : tennis de table (tennis_de_table/pronostics_tt.py, envoyé directement à R2)
   '/bad.json': 'bad.json',   // 520 : badminton (badminton/pronostics_badminton.py, envoyé directement à R2)
   '/tableau_ao.json': 'tableau_ao.json',   // 573 (suite ci-dessous)
-  '/nba.json': 'nba.json',   // 802 : NBA (basket/nba/previsions_nba.py, quand PUBLIER_NBA est vrai) ; accès Plus
-  '/basket.json': 'basket.json',   // 752 : basket (basket/previsions.py, envoyé à R2) ; 761 : lancé, complet = accès Plus
+  '/nba.json': 'nba_plus.json',   // 802 : NBA (basket/nba/previsions_nba.py, quand PUBLIER_NBA est vrai) ; accès Plus ; 942 : sans l'historique des joueurs
+  '/basket.json': 'basket_plus.json',   // 752 : basket (basket/previsions.py, envoyé à R2) ; 761 : lancé, complet = accès Plus ; 942 : idem
   '/selection.json': 'selection_admin.json' });   // 599 : « Confiance du jour » (simulateur/selection_du_jour.py), administrateur seul
 // 573 : l'Open d'Australie simulé en entier (simulateur/tableau_tournoi.py)
 // 499 : version libre de chaque fichier réservé (par défaut celle du tennis) ; 573 : tableau, top 3 seulement
@@ -175,6 +176,8 @@ export const LIBRES = Object.freeze({ '/tt.json': 'tt_libre.json', '/bad.json': 
 // 846 (10/12/2026, Lucas : « comme le tennis ») : un compte gratuit CONFIRMÉ reçoit le % de chaque match de basket
 // (EuroLeague, EuroCup, NBA) ; le score attendu, les joueurs et la Demande restent à l'accès Plus
 export const COMPTES = Object.freeze({ '/basket.json': 'basket_compte.json', '/nba.json': 'nba_compte.json' });
+// 942 : tant que le fichier allégé n'existe pas encore au coffre (premier passage après la mise à jour), le complet
+export const REPLIS = Object.freeze({ 'basket_plus.json': 'basket.json', 'nba_plus.json': 'nba.json' });
 // 631 : tableaux simulés des Grands Chelems et des 1000 (simulateur/tableau_tournoi.py) — /tableau_<tournoi>.json :
 // complet pour un abonné Plus, version libre (top 3, chances de titre) pour les autres
 export const TABLEAU_JSON = /^\/tableau_[a-z0-9]+(?:-[a-z0-9]+)*\.json$/;
@@ -204,7 +207,8 @@ async function reserve(req, chemin, env) {
       : (chemin === '/donnees.json' && !admin ? 'site.json' : RESERVES[chemin] || (tableau ? chemin.slice(1) : null));
   if (!f) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
   const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie', 'X-Acces': plus ? 'plus' : compte ? 'compte' : 'libre' };
-  const o = (await depuisR2(env, 'site/algo/' + f)) || (compte ? await depuisR2(env, 'site/algo/' + (LIBRES[chemin] || 'site_libre.json')) : null);   // 697 : avant le premier passage
+  const o = (await depuisR2(env, 'site/algo/' + f)) || (compte ? await depuisR2(env, 'site/algo/' + (LIBRES[chemin] || 'site_libre.json')) : null)   // 697 : avant le premier passage
+    || (REPLIS[f] ? await depuisR2(env, 'site/algo/' + REPLIS[f]) : null);   // 942
   if (o) return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
   if (plus) {
     const r = await fetch(ORIGINE + f, { cf: { cacheTtl: 60, cacheEverything: true } });
@@ -230,7 +234,7 @@ export const viderRedirections = () => { REDIR = { t: 0, m: null }; };
 // 806 (Lucas : « les pages Google NBA, comme l'Europe ») : les pages de la NBA (basket/nba/pages_nba.py, envoyées à R2 par le
 // workflow de la collecte NBA) — /nba/match/…, /nba/equipe/…, /nba/joueur/…, leurs index, en anglais sous /en/nba/… et leur
 // plan /sitemap-nba.xml. /nba tout court n'est pas une page : il mène à l'appli du basket filtrée sur la NBA (NBA_APPLI).
-export const PAGES_NBA = /^\/(?:en\/)?nba\/(?:match\/[a-z0-9-]{1,80}|equipe\/[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]{1,30}|curiosites|comparer)$/;   // 894 : + /nba/comparer ; 889 : + /nba/curiosites ; 873 : + /nba/projection ; 874 : classement de l'algo, stats avancées, meilleurs joueurs
+export const PAGES_NBA = /^\/(?:en\/)?nba\/(?:match\/[a-z0-9-]{1,80}|equipe\/[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]{1,30}|curiosites|comparer|bilan-projections|equipe-type|defense-par-poste)$/;   // 932, 940   // 894 : + /nba/comparer ; 889 : + /nba/curiosites ; 873 : + /nba/projection ; 874 : classement de l'algo, stats avancées, meilleurs joueurs
 export const NBA_APPLI = { '/nba': '/basket?comp=N', '/en/nba': '/basket?lang=en&comp=N' };
 
 // 766 : une page du basket — au coffre R2 seulement (site/algo/basket/… ; 777 : site/algo/en/basket/… en anglais),

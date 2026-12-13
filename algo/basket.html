@@ -87,6 +87,9 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .dp{padding:8px 10px;margin-top:8px;border:1px solid var(--line);border-radius:10px}.dp.sien{border-color:var(--ok)}.dp-l{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:baseline}.dp-l span{font-weight:600;font-size:.88rem}.dp-l small{color:var(--dim);font-size:.72rem}.dp-l b{font-family:var(--cond);font-size:1.15rem}.dp-l em{font-style:normal;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid var(--line2)}.dp-l em.ok{color:var(--ok);border-color:var(--ok)}.dp-l em.ko{color:var(--ko);border-color:var(--ko)}
 svg.terrain{width:100%;height:auto;margin-top:6px}.dv2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dv2>div>b{display:block;font-size:.86rem}.dv2>div>small{display:block;color:var(--dim);font-size:.7rem;margin-bottom:4px}
 .dv{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line)}.dv small{font-size:.72rem;color:var(--dim)}.dv b{font-family:var(--cond)}.dv em{font-style:normal;font-size:.7rem;font-weight:700}.dv em.ok{color:var(--ok)}.dv em.ko{color:var(--ko)}
+.essai{position:relative;border:2px solid var(--ok)}.essai .fermer{position:absolute;top:6px;right:8px;border:0;background:none;color:var(--dim);font-size:1.3rem;cursor:pointer}
+.poste{font-size:.66rem;font-weight:700;color:var(--dim);border:1px solid var(--line2);border-radius:5px;padding:0 4px}
+.cmp td.mieux{color:var(--ok);font-weight:700}.cmp tr.sec td{color:var(--dim);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding-top:10px}.cmp th{font-size:.8rem}
 .lien{border:0;background:none;color:var(--p1);font:inherit;font-weight:700;font-size:.84rem;padding:6px 0;cursor:pointer;text-align:left}
 .dp-b{height:5px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.dp-b span{display:block;height:100%;border-radius:3px}
 .comp{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid currentColor}.comp.E{color:var(--ball)}.comp.U{color:var(--p1)}.comp.N{color:#ff8a3d}
@@ -631,8 +634,15 @@ const VERROU_TXT = tx('Le score attendu, les stats de chaque joueur et la Demand
   'The expected score, each player\'s stats and Ask the algo are reserved for Plus access. Two matches stay fully free, every day.');
 const LIEN_INSCR = EN ? '/?lang=en&compte=inscription' : '/?compte=inscription', LIEN_CX = LIEN_INSCR.replace('inscription', 'connexion');
 const blocPlus = (txt = VERROU_TXT) => `<div class="carte verrou-c"><div class="cad">🔒</div><p style="margin:6px 0 0">${txt}</p><a class="btn-plus" href="/#plus">${tx("👑 Découvrir l'accès Plus", '👑 See Plus access')}</a></div>`;
-const blocCompte = () => `<div class="carte verrou-c compte-g"><div class="cad">🔓</div><p style="margin:6px 0 0"><b>${tx("Le % de l'algo est GRATUIT avec un compte", "The algo's % is FREE with an account")}</b><br>${tx('Une adresse e-mail suffit : le % et la cote juste de chaque match, EuroLeague, EuroCup et NBA.', 'An email address is enough: the % and fair odds of every match, EuroLeague, EuroCup and NBA.')}</p>
-  <a class="btn-plus btn-compte" href="${LIEN_INSCR}">${tx('✅ Créer mon compte gratuit', '✅ Create my free account')}</a><p style="margin:8px 0 0"><a href="${LIEN_CX}">${tx("J'ai déjà un compte : me connecter", 'I already have an account: log in')}</a></p>
+// 944 (13/12/2026, Lucas : « insister sur la création du compte gratuit avec 3 jours offerts, sans avoir besoin d'activer
+// un abonnement ») : à la confirmation de l'adresse, 3 jours d'accès Plus (comptes.js, paquet 615, ESSAI_JOURS) — sans carte,
+// sans abonnement, rien ne se renouvelle. Dit partout où un visiteur sans compte rencontre un verrou.
+const ESSAI_TXT = tx("3 jours d'accès Plus offerts dès la confirmation de ton adresse e-mail : tous les matchs, le score attendu, les stats et les projections de chaque joueur. Sans carte bancaire, sans abonnement à activer, rien ne se renouvelle.",
+  '3 days of Plus access on us as soon as you confirm your email: every match, the expected score, each player\'s stats and projections. No card, no subscription to activate, nothing renews.');
+const ESSAI_BTN = tx('🎁 Créer mon compte gratuit · 3 jours offerts', '🎁 Create my free account · 3 days free');
+const blocCompte = () => `<div class="carte verrou-c compte-g"><div class="cad">🎁</div><p style="margin:6px 0 0"><b>${tx("Compte gratuit : 3 jours d'accès Plus offerts", 'Free account: 3 days of Plus access on us')}</b><br>${ESSAI_TXT}</p>
+  <p style="margin:6px 0 0"><small>${tx("Le % de l'algo est GRATUIT avec un compte, aussi après les 3 jours : le % et la cote juste de chaque match, EuroLeague, EuroCup et NBA.", "Afterwards, the algo's % is FREE with an account: the % and fair odds of every match, EuroLeague, EuroCup and NBA.")}</small></p>
+  <a class="btn-plus btn-compte" href="${LIEN_INSCR}">${ESSAI_BTN}</a><p style="margin:8px 0 0"><a href="${LIEN_CX}">${tx("J'ai déjà un compte : me connecter", 'I already have an account: log in')}</a></p>
   <p style="margin:10px 0 0"><small>${VERROU_TXT}</small></p><a href="/#plus" style="font-size:.85rem">${tx("👑 Découvrir l'accès Plus", '👑 See Plus access')}</a></div>`;
 function carteMatch(m) {
   const st = etat(m), fini = st === 'fini', p = fini && m.p_publie != null ? m.p_publie : m.p_dom;
@@ -646,7 +656,7 @@ function carteMatch(m) {
       pied = `<span>${tx(`L'algo : ${esc(nq(p >= 50 ? m.dom.nom : m.ext.nom))} à ${100 - Math.round(Math.min(p, 100 - p))} %`, `The algo: ${esc(nq(p >= 50 ? m.dom.nom : m.ext.nom))} at ${dec(Math.max(p, 100 - p), 0)}%`)}</span><span class="${juste ? 'ok' : 'ko'}">${juste ? tx('✓ vu juste', '✓ right') : tx('✗ raté', '✗ missed')}</span>`; }
     else pied = `<span>${tx('Score attendu', 'Expected score')} ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</span>${st === 'avenir' ? '' : `<span>${tx('Voir les joueurs ›', 'See the players ›')}</span>`}`;
   }
-  if (m.verrou && !fini) pied = p != null ? `<span>${tx('🔒 Score attendu et joueurs : Plus', '🔒 Expected score and players: Plus')}</span>`
+  if (m.verrou && !fini) pied = p != null ? `<span>${LIBRE() ? tx('🔒 Score attendu et joueurs : 3 jours offerts avec un compte gratuit', '🔒 Expected score and players: 3 days free with a free account') : tx('🔒 Score attendu et joueurs : Plus', '🔒 Expected score and players: Plus')}</span>`
     : `<span class="compte-p">${tx('🔓 % gratuit avec un compte', '🔓 % free with an account')}</span><span>${st === 'avenir' ? '' : tx('Résultat à venir', 'Result pending')}</span>`;   // 846
   const demande = (st === 'avenir' || st === 'live') && p != null && !m.verrou;   // 805 : aussi en direct (Demande en direct)   // 760 : 💬 sur chaque match à venir → Demande à l'algo pour ce match
   return `<div class="mw"><button type="button" class="carte m" data-match="${esc(m.id)}">
@@ -657,6 +667,13 @@ function carteMatch(m) {
     <div class="pied">${pied}</div></button>${demande ? `<button type="button" class="ask" data-dmgo="${esc(m.id)}" aria-label="${tx("Demander à l'algo pour ce match", 'Ask the algo about this match')}">${tx('💬 Demander', '💬 Ask')}</button>` : ''}</div>`;
 }
 
+function bandeauEssai() {   // 944 : visiteur sans compte, en haut des matchs et de la fiche joueur ; « × » le cache 3 jours
+  if (!LIBRE() || (FAV && FAV.connecte)) return '';
+  try { if (Date.now() - Number(localStorage.getItem('gsa_essai_ferme') || 0) < 3 * 86400e3) return ''; } catch (e) { /* stockage indisponible */ }
+  return `<div class="carte essai"><button type="button" class="fermer" data-essai-ferme aria-label="${tx('Fermer', 'Close')}">×</button><b>${tx("🎁 3 jours d'accès Plus offerts", '🎁 3 days of Plus access on us')}</b>
+    <p style="margin:4px 0 8px">${tx('Crée ton compte gratuit (une adresse e-mail suffit) : tout est ouvert pendant 3 jours. Sans carte bancaire, sans abonnement à activer.', 'Create your free account (an email address is enough): everything is open for 3 days. No card, no subscription to activate.')}</p>
+    <a class="btn-plus btn-compte" href="${LIEN_INSCR}">${ESSAI_BTN}</a> <a href="${LIEN_CX}" style="font-size:.85rem">${tx('Me connecter', 'Log in')}</a></div>`;
+}
 function vueMatchs() {
   const M = D.matchs || [], auj = jourP(new Date());
   const n = f => { const o = E.filtre; E.filtre = f; const k = filtres(M).length; E.filtre = o; return k; };
@@ -666,7 +683,7 @@ function vueMatchs() {
   let liste = '', jour = '';
   for (const m of L) { const j = jourP(new Date(m.debut)); if (j !== jour) { jour = j; liste += `<p class="jour">${j === auj ? tx("Aujourd'hui", 'Today') : esc(jourTxt(j))}</p>`; } liste += carteMatch(m); }
   if (!L.length) liste = `<p class="vide">${E.filtre === 'live' ? tx('Aucun match en cours.', 'No match in progress.') : E.filtre === 'auj' ? tx("Pas de match aujourd'hui. Regarde « À venir ».", 'No match today. Look under “Upcoming”.') : tx('Aucun match ici.', 'No match here.')}</p>`;
-  return `<h2>${tx('Les matchs', 'Matches')}</h2><p class="sub">${D._nba ? tx("EuroLeague, EuroCup et NBA · le % de l'algo, le score attendu et les stats de chaque joueur. Heure de ton appareil.", "EuroLeague, EuroCup and NBA · the algo's %, the expected score and each player's stats. Times are your device's local time.") : tx("EuroLeague et EuroCup · le % de l'algo, le score attendu et les stats de chaque joueur. Heure de ton appareil.", "EuroLeague and EuroCup · the algo's %, the expected score and each player's stats. Times are your device's local time.")}</p>${carteTuto()}${pxBoutonsListe()}
+  return `<h2>${tx('Les matchs', 'Matches')}</h2><p class="sub">${D._nba ? tx("EuroLeague, EuroCup et NBA · le % de l'algo, le score attendu et les stats de chaque joueur. Heure de ton appareil.", "EuroLeague, EuroCup and NBA · the algo's %, the expected score and each player's stats. Times are your device's local time.") : tx("EuroLeague et EuroCup · le % de l'algo, le score attendu et les stats de chaque joueur. Heure de ton appareil.", "EuroLeague and EuroCup · the algo's %, the expected score and each player's stats. Times are your device's local time.")}</p>${bandeauEssai()}${carteTuto()}${pxBoutonsListe()}
     ${LIBRE() ? `<a class="bandeau-compte" href="${LIEN_INSCR}">${tx("🔓 <b>Compte gratuit</b> : le % de l'algo sur chaque match →", "🔓 <b>Free account</b>: the algo's % on every match →")}</a>` : ''}
     <div class="seg" role="group">${seg}</div>
     <div class="ligne-f"><input type="search" id="q" placeholder="${tx('Équipe ou joueur…', 'Team or player…')}" value="${esc(E.q)}" autocomplete="off"></div>
@@ -896,19 +913,23 @@ function matchParMatch(P, ctx, k, s, compJ) {
     <span class="seuil"><small>${tx('Seuil', 'Threshold')}</small><button type="button" data-seuil="-1" aria-label="${tx('Baisser le seuil', 'Lower the threshold')}">−</button><b>${N}</b><button type="button" data-seuil="1" aria-label="${tx('Monter le seuil', 'Raise the threshold')}">+</button></span></div>
     <p class="sub" style="margin:4px 0 0"><b style="color:var(${n10 * 2 >= v.length ? '--ok' : '--ko'})">${tx(`Au moins ${N} : ${n10} fois sur ses ${v.length} derniers matchs`, `At least ${N}: ${n10} times in his last ${v.length} matches`)}</b> · ${tx('moyenne', 'average')} ${dec(moy(d10))} (${tx('saison', 'season')} ${dec(moy(tous))})</p>
     <svg class="forme" viewBox="0 0 ${W} ${H}" role="img" aria-label="${tx('Ses derniers matchs face au seuil', 'His last matches against the threshold')}">${svg}</svg>
+    ${(f => f && f[0] >= 30 ? `<p class="leg" style="margin:6px 0 0">🎯 ${tx(`Pour lui, la fourchette « 8 fois sur 10 » de l'algo (${esc(libStat(k).toLowerCase())}) a tenu <b>${f[1]} fois sur ${f[0]}</b> (${Math.round(100 * f[1] / f[0])} %) depuis le 14/12/2026.`, `For him, the algo's “8 times in 10” range (${esc(libEn(k))}) held <b>${f[1]} times out of ${f[0]}</b> (${Math.round(100 * f[1] / f[0])}%) since 14/12/2026.`)}</p>` : '')(((D.fiabilite_joueurs || {})[E.joueur] || {})[k])}
     ${algo}<div class="bande">${bande}</div>${T.length ? `<div class="grille">${T.join('')}</div>` : ''}
+    ${ctx && s && ['points', 'rebonds', 'passes', 't3_reussis', 'minutes'].includes(k) ? alerteSeuil(k, N) : ''}
     <p class="leg">${tx(`Les fréquences racontent ses matchs passés. ${ctx && s ? "Le % de l'algo tient compte de ce match (adversaire, temps de jeu, absents, forme) ; vérifié sur les saisons passées : quand il annonce 60 %, c'est arrivé environ 6 fois sur 10. " : ''}Touchez − et + pour changer le seuil.`, `Frequencies describe his past matches. ${ctx && s ? "The algo's % accounts for this match (opponent, minutes, absences, form); checked on past seasons: when it says 60%, it happened about 6 times in 10. " : ''}Tap − and + to change the threshold.`)}</p></div>`;
 }
-function noteCarte(P, compJ) {
+function noteCarte(P, compJ, ctx) {
   const jeux = P ? P.jeux : [];
   const L = jeux.map(g => [g, noteDe(compJ, g)]).filter(x => x[1] != null);
-  if (L.length < 3) return '';
+  const na = ctx && ctx.j && ctx.j.na;   // 938 : note attendue au prochain match
+  const att = na ? `<div class="algo-l"><span>${tx("Note attendue · prochain match", 'Expected score · next match')}</span><b>${na[0]}</b><small>${tx(`entre ${na[1]} et ${na[2]} 8 fois sur 10 · s'il joue · ${compJ === 'N' ? 'vérifiée sur la saison en cours' : "d'après son évaluation attendue"}`, `between ${na[1]} and ${na[2]} 8 times out of 10 · if he plays · ${compJ === 'N' ? 'checked on the current season' : 'from his expected PIR'}`)}</small></div>` : '';
+  if (L.length < 3) return att ? `<div class="carte"><b>${tx('⭐ Note de performance', '⭐ Performance score')}</b>${att}</div>` : '';
   const der = L.slice(0, 10).reverse(), W = 340, H = 104, base = 82, bw = W / Math.max(der.length, 5);
   const svg = der.map(([g, n], i) => { const h = (base - 14) * Math.max(n, 3) / 100; return `<rect x="${i * bw + 3}" y="${base - h}" width="${bw - 6}" height="${h}" rx="4" class="nt ${classeNote(n)}"/>`
     + `<text x="${i * bw + bw / 2}" y="${base - h - 4}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${n}</text>`
     + `<text x="${i * bw + bw / 2}" y="${base + 13}" text-anchor="middle" font-size="9.5" fill="var(--dim)">${g[2] === 'E' ? '@' : ''}${esc(String(g[1]).slice(0, 4))}</text>`; }).join('');
   const m10 = moy(L.slice(0, 10).map(x => x[1])), mS = moy(L.map(x => x[1])), best = L.reduce((a, b) => (b[1] > a[1] ? b : a));
-  return `<div class="carte"><b>${tx('⭐ Note de performance', '⭐ Performance score')}</b>
+  return `<div class="carte"><b>${tx('⭐ Note de performance', '⭐ Performance score')}</b>${att}
     <p class="sub" style="margin:4px 0 0">${tx(`Moyenne <b>${dec(m10, 0)}</b> sur ses ${Math.min(10, L.length)} derniers matchs · ${dec(mS, 0)} sur ${L.length} matchs · meilleure : ${best[1]} (${esc(jourCourt(best[0][0]))})`, `Average <b>${dec(m10, 0)}</b> over his last ${Math.min(10, L.length)} matches · ${dec(mS, 0)} over ${L.length} matches · best: ${best[1]} (${esc(jourCourt(best[0][0]))})`)}</p>
     <svg class="forme" viewBox="0 0 ${W} ${H}" role="img" aria-label="${tx('Notes de ses derniers matchs', 'Scores of his last matches')}">${svg}</svg>
     <p class="leg"><span class="pt h"></span> ${tx('60 et plus', '60 and up')} · <span class="pt m"></span> 45-59 · <span class="pt b"></span> ${tx('moins de 45', 'under 45')}</p>
@@ -1020,7 +1041,7 @@ function vueJoueur() {
     `Against ${esc(nq(adv.nom))}: ${dec(mH)} on average over his last ${h2h.length} matches against them.`));
   const tete = `<div class="carte"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-family:var(--cond);font-size:1.5rem">${esc(nom)}</b><span class="comp ${(P || ctx.m).comp}">${COMP[(P || ctx.m).comp]}</span></div>
     ${P && P.profil ? `<p style="margin:4px 0 2px"><span class="profil">🧩 ${esc(libProfil(P.profil))}</span></p>` : ''}<p class="sub" style="margin:0">${esc(eqn)}${ctx ? tx(` · prochain match : ${ctx.c === 'dom' ? 'contre' : 'à'} ${esc(nq(adv.nom))}, ${esc(jourCourt(jourP(new Date(ctx.m.debut))))}${ctx.j.presence ? ` · ${ctx.j.presence[0]}/${ctx.j.presence[1]} derniers matchs joués` : ''}`,
-      ` · next match: ${ctx.c === 'dom' ? 'against' : 'at'} ${esc(nq(adv.nom))}, ${esc(jourCourt(jourP(new Date(ctx.m.debut))))}${ctx.j.presence ? ` · played ${ctx.j.presence[0]} of the last ${ctx.j.presence[1]} matches` : ''}`) : ''}</p></div>`;
+      ` · next match: ${ctx.c === 'dom' ? 'against' : 'at'} ${esc(nq(adv.nom))}, ${esc(jourCourt(jourP(new Date(ctx.m.debut))))}${ctx.j.presence ? ` · played ${ctx.j.presence[0]} of the last ${ctx.j.presence[1]} matches` : ''}`) : ''}</p>${P ? `<button type="button" class="lien" data-cmp="${esc(E.joueur)}">${tx('⚖️ Comparer avec un autre joueur', '⚖️ Compare with another player')}</button>` : ''}</div>`;   // 939
   const vedette = s ? `<div class="carte"><small style="color:var(--dim)">${esc(libStat(k))} · ${tx('prochain match', 'next match')}</small><div class="vedette"><span class="grand ${s[3] ? 'algo' : ''}">${dec(s[0])}</span><span class="sub" style="margin:0;text-align:right">${tx('8 fois sur 10 :', '8 times out of 10:')}<br><b>${dec(s[1])} – ${dec(s[2])}</b>${s.length > 5 ? `<br>${tx('1 fois sur 2 :', '1 time in 2:')}<br><b>${dec(s[4])} – ${dec(s[5])}</b>` : ''}</span></div>${bandeRg(s, null)}</div>` : '';
   const clair = phrases.length ? `<div class="clair"><span class="tt">${tx('💡 EN CLAIR', '💡 IN PLAIN WORDS')}</span>${phrases.map(x => `<p>${x}</p>`).join('')}</div>` : '';
   const forme = vals.length ? `<div class="carte"><b>${tx('📈 Forme', '📈 Form')} · ${esc(libStat(k))}</b>${svgForme(vals.slice(0, 10).reverse(), s ? s[0] : null)}<p class="leg">${tx(`Ses 10 derniers matchs ${s ? "· en pointillé la valeur attendue au prochain match, en vert les matchs au-dessus" : ''}.`, `His last 10 matches${s ? " · dashed line: the figure expected in the next match; in green, the matches above it" : ''}.`)}</p></div>` : '';
@@ -1031,9 +1052,53 @@ function vueJoueur() {
   const pourquoiP = ctx && s ? pourquoiProjection(ctx.j, k, s) : '';   // 924
   const cols = ['minutes', 'points', 'rebonds', 'passes', 't3_reussis', 'evaluation', 'note'];   // 935 : la note de performance
   const tab = jeux.length ? `<div class="carte"><b>${tx('🗓️ Ses matchs de la saison', '🗓️ His matches this season')}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Contre', 'Opponent')}</th>${cols.map(c => `<th>${esc(tx({minutes:'MIN',points:'PTS',rebonds:'REB',passes:'PAS',t3_reussis:'3PTS',evaluation:labEval(compJ),note:'NOTE'}, {minutes:'MIN',points:'PTS',rebonds:'REB',passes:'AST',t3_reussis:'3PT',evaluation:labEval(compJ),note:'SCORE'})[c])}</th>`).join('')}</tr>${jeux.slice(0, 12).map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td>${g[2] === 'D' ? '' : '@ '}${esc(g[1])}</td>${cols.map(c => c === 'note' ? (n => `<td>${n == null ? '–' : `<span class="ntb ${classeNote(n)}">${n}</span>`}</td>`)(noteDe(compJ, g)) : `<td>${dec(c === 'evaluation' ? evalDe(compJ, g, 3) : g[3 + iStat(c)], 0)}</td>`).join('')}</tr>`).join('')}</table></div></div>` : '';
-  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${P && ADMIN ? `<div class="px-b">${vidBouton('joueur', E.joueur)}</div>` : ''}${favBouton(cleJ(E.joueur), nomJ(P ? P.nom : ctx.j.nom))}${tete}${ytEp15()}${puceStats(compJ)}${vedette}${pourquoiP}${matchParMatch(P, ctx, k, s, compJ)}${defensePoste(ctx, P, k)}${zonesCarte(P, ctx, compJ)}${noteCarte(P, compJ)}${reperes(P, k, s)}${clair}${h2hB}${toutes}${combos}${tab}`;
+  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${P && ADMIN ? `<div class="px-b">${vidBouton('joueur', E.joueur)}</div>` : ''}${favBouton(cleJ(E.joueur), nomJ(P ? P.nom : ctx.j.nom))}${tete}${ytEp15()}${puceStats(compJ)}${bandeauEssai()}${vedette}${pourquoiP}${matchParMatch(P, ctx, k, s, compJ)}${defensePoste(ctx, P, k)}${zonesCarte(P, ctx, compJ)}${noteCarte(P, compJ, ctx)}${reperes(P, k, s)}${clair}${h2hB}${toutes}${combos}${tab}`;
 }
 
+// 941 : l'alerte « seuil atteint » (favori bk:s:<joueur>:<stat>:<N>) — accès Plus ; une alerte déjà posée sur ce joueur et
+// cette statistique reste visible (et se retire) quel que soit le seuil affiché
+function alerteSeuil(k, N) {
+  if (D.acces === 'libre') return `<p class="leg" style="margin:6px 0 0">🔔 ${tx(`Avec l'accès Plus : une alerte quand l'algo attend au moins ${N} ${esc(libStat(k).toLowerCase())} pour lui. <a href="${LIEN_INSCR}">3 jours offerts avec un compte gratuit</a>.`, `With Plus: an alert when the algo expects at least ${N} ${esc(libEn(k))} for him. <a href="${LIEN_INSCR}">3 days free with a free account</a>.`)}</p>`;   // 944
+  if (D.acces === 'compte') return `<p class="leg" style="margin:6px 0 0">🔔 ${tx(`Avec l'accès Plus : une alerte quand l'algo attend au moins ${N} ${esc(libStat(k).toLowerCase())} pour lui.`, `With Plus: an alert when the algo expects at least ${N} ${esc(libEn(k))} for him.`)}</p>`;
+  const pref = `bk:s:${E.joueur}:${k}:`, pose = [...((FAV && FAV.cles) || [])].find(x => String(x).startsWith(pref)), c = pose || pref + N;
+  const msg = FAV && FAV.msg && String(FAV.msgCle || '').startsWith(pref) ? `<p class="leg" style="margin:4px 0 0">${FAV.msg}</p>` : '';
+  return `<button type="button" class="lien" data-fav="${esc(c)}">${pose ? tx(`🔔 Alerte posée : l'algo attend au moins ${pose.slice(pref.length)} (toucher pour l'enlever)`, `🔔 Alert set: the algo expects at least ${pose.slice(pref.length)} (tap to remove)`) : tx(`🔔 Me prévenir quand l'algo attend au moins ${N} ${esc(libStat(k).toLowerCase())}`, `🔔 Alert me when the algo expects at least ${N} ${esc(libEn(k))}`)}</button>${msg}`;
+}
+/* 939 : comparer deux joueurs (même compétition), côte à côte : moyennes, forme, note de performance, valeurs de l'algo
+   pour leur prochain match, réussite par zone de tir. Descriptif, sauf les valeurs de l'algo (déjà sur leur fiche). */
+function vueComparer() {
+  const A = (D.joueurs || {})[E.cmpA];
+  if (!A) { E.vue = 'joueurs'; return vueJoueurs(); }
+  const B = E.cmpB ? (D.joueurs || {})[E.cmpB] : null, q = (E.qc || '').trim().toLowerCase();
+  const tete = `<button type="button" class="retour" data-retour="joueur">${tx('‹ Retour', '‹ Back')}</button><div class="carte"><b style="font-family:var(--cond);font-size:1.4rem">${tx('⚖️ Comparer', '⚖️ Compare')}</b><p class="sub" style="margin:2px 0 0">${esc(nomJ(A.nom))}${B ? ` · ${esc(nomJ(B.nom))}` : ''} · ${COMP[A.comp]}</p></div>`;
+  if (!B) {
+    const L = Object.entries(D.joueurs || {}).filter(([k, j]) => k !== E.cmpA && j.comp === A.comp && (!q || nomJ(j.nom).toLowerCase().includes(q) || nq(j.equipe_nom).toLowerCase().includes(q)))
+      .map(([k, j]) => [k, j, moy(j.jeux.map(g => noteDe(j.comp, g)).filter(x => x != null)) || 0]).sort((a, b) => b[2] - a[2]).slice(0, 40);
+    return `${tete}<div class="ligne-f"><input type="search" id="qc" placeholder="${tx('Avec quel joueur ?', 'With which player?')}" value="${esc(E.qc || '')}" autocomplete="off"></div>
+      <ul class="liste">${L.map(([k, j, n]) => `<li data-cmpb="${esc(k)}"><span>${esc(nomJ(j.nom))}<br><small>${esc(nq(j.equipe_nom))}</small></span>${n ? `<span class="ntb ${classeNote(Math.round(n))}">${Math.round(n)}</span>` : ''}</li>`).join('')}</ul>`;
+  }
+  const stat = (P, k, n) => { const i = iStat(k); return i < 0 ? null : moy(P.jeux.slice(0, n || 999).map(g => g[3 + i])); };
+  const note = (P, n) => moy(P.jeux.slice(0, n || 999).map(g => noteDe(P.comp, g)));
+  const cA = contexte(E.cmpA), cB = contexte(E.cmpB);
+  const ligne = (lib, a, b, d = 1) => { const ok = a != null && b != null && Math.abs(a - b) > 1e-9; return `<tr><td>${lib}</td><td class="${ok && a > b ? 'mieux' : ''}">${a == null ? '–' : dec(a, d)}</td><td class="${ok && b > a ? 'mieux' : ''}">${b == null ? '–' : dec(b, d)}</td></tr>`; };
+  const ks = ['minutes', 'points', 'rebonds', 'passes', 't3_reussis', 'interceptions', 'contres'];
+  let corps = `<tr><th></th><th>${esc(nomJ(A.nom))}</th><th>${esc(nomJ(B.nom))}</th></tr>`;
+  corps += `<tr class="sec"><td colspan="3">${tx('Valeur de l\'algo · prochain match', "Algo figure · next match")}</td></tr>`;
+  if (cA || cB) for (const k of ['points', 'rebonds', 'passes']) corps += ligne(esc(libStat(k)), cA && cA.j.s[k] ? cA.j.s[k][0] : null, cB && cB.j.s[k] ? cB.j.s[k][0] : null);
+  else corps += `<tr><td colspan="3"><small>${tx('Pas de prochain match connu.', 'No known next match.')}</small></td></tr>`;
+  if ((cA && cA.j.na) || (cB && cB.j.na)) corps += ligne(tx('Note attendue', 'Expected score'), cA && cA.j.na ? cA.j.na[0] : null, cB && cB.j.na ? cB.j.na[0] : null, 0);
+  corps += `<tr class="sec"><td colspan="3">${tx('10 derniers matchs', 'Last 10 matches')}</td></tr>` + ks.map(k => ligne(esc(libStat(k)), stat(A, k, 10), stat(B, k, 10))).join('') + ligne(tx('Note de performance', 'Performance score'), note(A, 10), note(B, 10), 0);
+  corps += `<tr class="sec"><td colspan="3">${tx('Saison', 'Season')}</td></tr>` + ks.map(k => ligne(esc(libStat(k)), stat(A, k), stat(B, k))).join('') + ligne(tx('Note de performance', 'Performance score'), note(A), note(B), 0)
+    + `<tr><td>${tx('Matchs', 'Matches')}</td><td>${A.jeux.length}</td><td>${B.jeux.length}</td></tr>`;
+  const Z = (D.zones_tir || {})[A.comp];
+  if (Z && Z.ok && (A.zt || B.zt)) {
+    const pz = (P, z) => P.zt && P.zt[z] && P.zt[z][0] >= 5 ? 100 * P.zt[z][1] / P.zt[z][0] : null;
+    corps += `<tr class="sec"><td colspan="3">${tx('Réussite par zone de tir (%)', 'Shooting by zone (%)')}</td></tr>` + Z.zones.map(z => ligne(`${esc(tx(...ZONES_LIB[z]))}${z === 'corner_g' ? tx(' gauche', ' left') : z === 'corner_d' ? tx(' droit', ' right') : ''}`, pz(A, z), pz(B, z), 0)).join('');
+  }
+  return `${tete}<div class="carte"><table class="t cmp">${corps}</table>
+    <p class="leg">${tx('En vert : le plus haut des deux (pour les balles perdues ou les fautes, plus haut n\'est pas mieux). Les valeurs de l\'algo tiennent compte de leur prochain match ; le reste décrit leurs matchs joués.', 'Green: the higher of the two (for turnovers or fouls, higher is not better). Algo figures account for their next match; the rest describes matches played.')}</p>
+    <button type="button" class="lien" data-cmpb="">${tx('Changer le second joueur', 'Change the second player')}</button></div>`;
+}
 /* 924 : « Pourquoi cette projection ? » — la valeur de l'algo décomposée (modèle joueurs v2), terme par terme */
 const PQ_LIB = {forme: ['Forme récente et habitudes', 'Recent form and habits'], temps_de_jeu: ['Temps de jeu attendu', 'Expected minutes'],
   absents: ['Coéquipiers absents', 'Teammates out'], adversaire: ['Défense adverse', 'Opposing defence'], rythme: ['Rythme du match', 'Game pace'],
@@ -1066,6 +1131,22 @@ function combosJoueur(j) {
 }
 
 /* ------------------------------------------------------------------ joueurs, classement, bilan */
+/* 937 : équipe type de la semaine écoulée (basket/equipe_type.py) — notes de performance moyennes, par compétition */
+const POSTE_COURT = {exterieurs: ['Arr.', 'G'], ailiers: ['Ail.', 'F'], interieurs: ['Int.', 'C']};
+function equipeType() {
+  const parts = [];
+  for (const [src, comps] of [[D.equipe_type || {}, ['E', 'U']], [D.equipe_type_N || {}, ['N']]]) {
+    for (const c of comps) {
+      const X = src[c];
+      if (!X || !(X.cinq || []).length || (['E', 'U', 'N'].includes(E.comp) && E.comp !== c)) continue;
+      const fmt = d => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+      parts.push(`<div class="carte"><b>${tx('⭐ Équipe type', '⭐ Team of the week')} · ${COMP[c]}</b><p class="sub" style="margin:2px 0 6px">${tx(`Semaine du ${fmt(src.du)} au ${fmt(src.au)} · note de performance moyenne`, `Week ${fmt(src.du)} – ${fmt(src.au)} · average performance score`)}</p>
+        <ul class="liste">${X.cinq.map(x => `<li data-j="${esc(x.id)}"><span>${x.poste ? `<small class="poste">${tx(...POSTE_COURT[x.poste])}</small> ` : ''}${esc(nomJ(x.nom))}<br><small>${esc(nq(nomEq(c, x.equipe)))} · ${dec(x.pts)} pts · ${dec(x.reb)} reb · ${dec(x.pas)} ${tx('pas', 'ast')} · ${x.matchs} ${tx(x.matchs > 1 ? 'matchs' : 'match', x.matchs > 1 ? 'matches' : 'match')}</small></span><span class="ntb ${classeNote(x.note)}">${x.note}</span></li>`).join('')}</ul>
+        ${X.meilleur_match ? `<p class="leg">${tx('Meilleur match de la semaine', 'Best match of the week')} : <b>${esc(nomJ(X.meilleur_match.nom))}</b>, ${X.meilleur_match.note}/100 (${fmt(X.meilleur_match.jour)})</p>` : ''}</div>`);
+    }
+  }
+  return parts.join('');
+}
 function vueJoueurs() {
   const J = Object.entries(D.joueurs || {}), q = E.qj.trim().toLowerCase();
   const L = J.map(([k, j]) => [k, j, moy(j.jeux.map(g => evalDe(j.comp, g, 3)).filter(x => x != null)) || 0])   // 847
@@ -1074,7 +1155,7 @@ function vueJoueurs() {
   return `<h2>${tx('Les joueurs', 'Players')}</h2><p class="sub">${tx(`${J.length} joueurs cette saison · classés par évaluation moyenne (PIR en Europe, ÉVAL en NBA).`, `${J.length} players this season · ranked by average rating (PIR in Europe, EFF in the NBA).`)}</p>${AIDE_EVAL()}
     <div class="ligne-f"><input type="search" id="qj" placeholder="${tx('Joueur ou équipe…', 'Player or team…')}" value="${esc(E.qj)}" autocomplete="off"></div>
     <div class="puces">${CHIPS_COMP().map(([k, l]) => `<button type="button" class="puce" data-c="${k}" aria-pressed="${E.comp === k}">${l}</button>`).join('')}</div>
-    <ul class="liste">${L.slice(0, 80).map(([k, j, v]) => `<li data-j="${esc(k)}"><span>${esc(nomJ(j.nom))}<br><small>${esc(nq(j.equipe_nom))} · ${j.jeux.length} ${tx('matchs', 'matches')}${j.profil ? ` · ${esc(libProfil(j.profil))}` : ''}</small></span><b style="font-family:var(--cond);font-size:1.2rem;white-space:nowrap">${dec(v)} <small>${labEval(j.comp)}</small></b></li>`).join('')}</ul>`;
+    ${q ? '' : equipeType()}<ul class="liste">${L.slice(0, 80).map(([k, j, v]) => `<li data-j="${esc(k)}"><span>${esc(nomJ(j.nom))}<br><small>${esc(nq(j.equipe_nom))} · ${j.jeux.length} ${tx('matchs', 'matches')}${j.profil ? ` · ${esc(libProfil(j.profil))}` : ''}</small></span><b style="font-family:var(--cond);font-size:1.2rem;white-space:nowrap">${dec(v)} <small>${labEval(j.comp)}</small></b></li>`).join('')}</ul>`;
 }
 /* ------------------------------------------------------------------ 791 : fiche club */
 const nomEq = (comp, c) => nq(((D.equipes || {})[comp + ':' + c] || {}).nom || c);
@@ -1604,7 +1685,7 @@ function favInvite() {
 function favBasculer(cle) {
   FAV.msgCle = cle;
   if (!FAV.connecte) {
-    FAV.msg = tx(`Crée ton compte gratuit pour suivre tes équipes et tes joueurs : une alerte le jour où ils jouent, avec le % de l'algo. <a href="${LIEN_INSCR}">Créer mon compte</a> · <a href="${LIEN_CX}">Me connecter</a>`,
+    FAV.msg = tx(`Crée ton compte gratuit pour suivre tes équipes et tes joueurs : une alerte le jour où ils jouent, avec le % de l'algo. 3 jours d'accès Plus offerts, sans carte ni abonnement à activer. <a href="${LIEN_INSCR}">Créer mon compte</a> · <a href="${LIEN_CX}">Me connecter</a>`,
       `Create your free account to follow your teams and players: an alert on match day, with the algo's %. <a href="${LIEN_INSCR}">Create my account</a> · <a href="${LIEN_CX}">Log in</a>`);
     rend(); return;
   }
@@ -2195,16 +2276,20 @@ function alertePx(t) { const v = document.createElement('div'); v.className = 'c
 function rend() {
   if (!D) return;
   const v = E.vue;
-  $('#vue').innerHTML = fin(v === 'match' ? vueMatch() : v === 'joueur' ? vueJoueur() : v === 'joueurs' ? vueJoueurs() : v === 'classement' ? vueClassement() : v === 'club' ? vueClub() : v === 'demande' ? vueDemande() : v === 'defense' ? vueDefense() : vueMatchs());
+  $('#vue').innerHTML = fin(v === 'match' ? vueMatch() : v === 'joueur' ? vueJoueur() : v === 'joueurs' ? vueJoueurs() : v === 'classement' ? vueClassement() : v === 'club' ? vueClub() : v === 'demande' ? vueDemande() : v === 'defense' ? vueDefense() : v === 'comparer' ? vueComparer() : vueMatchs());
   brancherDemande();
   capBoutons();   // 843 : 📸 sur chaque carte (admin)
   document.querySelectorAll('.nav-bas [data-v]').forEach(b => b.setAttribute('aria-current', (b.dataset.v === v || (v === 'match' && b.dataset.v === 'matchs') || (v === 'joueur' && b.dataset.v === E.depuis)) ? 'page' : 'false'));
   for (const id of ['q', 'qj', 'qd']) { const c = $('#' + id); if (c) c.oninput = () => { E[id] = c.value; const p = c.selectionStart; rend(); const n = $('#' + id); n.focus(); n.setSelectionRange(p, p); }; }
+  for (const id of ['qc']) { const c = $('#' + id); if (c) c.oninput = () => { E[id] = c.value; const p = c.selectionStart; rend(); const n = $('#' + id); n.focus(); n.setSelectionRange(p, p); }; }   // 939 : recherche du second joueur
 }
 function aller(v) { E.vue = v; rend(); scrollTo(0, 0); }
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-essai-ferme]')) { try { localStorage.setItem('gsa_essai_ferme', String(Date.now())); } catch (x) { /* rien */ } rend(); return; }   // 944
   const sb = e.target.closest('[data-seuil]');   // 935 : seuil de « Match par match »
   if (sb) { E.seuil = Math.max(seuilMin(E.seuilK), (E.seuil || 1) + Number(sb.dataset.seuil)); rend(); return; }
+  const cb = e.target.closest('[data-cmp],[data-cmpb]');   // 939 : comparer deux joueurs
+  if (cb) { if (cb.dataset.cmp != null) { E.cmpA = cb.dataset.cmp; E.cmpB = null; E.qc = ''; aller('comparer'); } else { E.cmpB = cb.dataset.cmpb || null; rend(); scrollTo(0, 0); } return; }
   const zb = e.target.closest('[data-zt],[data-dstat]');   // 936 : onglets des zones de tir, statistique de la vue défense
   if (zb) { if (zb.dataset.zt) E.zt = zb.dataset.zt; else E.dstat = zb.dataset.dstat; rend(); return; }
   const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour],[data-dq],[data-dm],[data-dmgo],[data-dmliste],[data-tuto],[data-club],[data-cl],[data-vcl]');
@@ -2228,6 +2313,12 @@ document.addEventListener('click', e => {
 });
 
 // 802 : la NBA (basket/nba/previsions_nba.py → /nba.json, même forme que l'Europe, comp 'N'), fusionnée dans D si elle est publiée
+// 942 : l'historique des matchs de chaque joueur arrive à part (/basket_jeux.json, /nba_jeux.json), en même temps que le
+// reste ; tant qu'il n'est pas là, les joueurs ont un historique vide (les fiches se complètent toutes seules)
+const JEUX = {};
+function poserJeux() { if (!D) return; for (const [k, j] of Object.entries(D.joueurs || {})) { if (JEUX[k]) j.jeux = JEUX[k]; else if (!j.jeux) j.jeux = []; } }
+function chargerJeux(u, essai = 0) { return fetch(u, {credentials: 'same-origin', cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null).then(x => { if (x && typeof x === 'object') { Object.assign(JEUX, x); poserJeux(); if (D && !document.querySelector('input:focus,select:focus,.tuto-cadre') && !pxOuverte()) rend(); } else if (essai < 2) setTimeout(() => chargerJeux(u, essai + 1), 4000); }); }
+chargerJeux('/basket_jeux.json'); chargerJeux('/nba_jeux.json');
 let NBA = null;
 const chargeNBA = fetch('/nba.json', {credentials: 'same-origin', cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null).then(x => { NBA = x; if (D) { fusionNBA(); rend(); suivreDirect(); } });   // 805 : le direct NBA sans attendre 45 s
 function fusionNBA() {
@@ -2248,6 +2339,9 @@ function fusionNBA() {
   D.defense_postes = Object.assign({}, D.defense_postes || {}, NBA.defense_postes || {});   // 935
   D.notes_ref = Object.assign({}, D.notes_ref || {}, NBA.notes_ref || {});   // 935
   D.zones_tir = Object.assign({}, D.zones_tir || {}, NBA.zones_tir || {});   // 936
+  D.equipe_type_N = NBA.equipe_type || {};   // 937
+  poserJeux();   // 942
+  D.fiabilite_joueurs = Object.assign({}, D.fiabilite_joueurs || {}, NBA.fiabilite_joueurs || {});   // 943
   filtreURL();   // 806
 }
 // 806 : /basket?comp=N (les pages Google NBA et l'adresse /nba y mènent) présélectionne le filtre NBA — une seule fois, et
@@ -2259,6 +2353,7 @@ function filtreURL() {
 }
 fetch('/basket.json', {credentials: 'same-origin', cache: 'no-store'}).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
   D = d;
+  poserJeux();   // 942
   fusionNBA();   // 802
   suivreDirect(); setInterval(suivreDirect, 45000);
   const M = d.matchs || [], auj = jourP(new Date());

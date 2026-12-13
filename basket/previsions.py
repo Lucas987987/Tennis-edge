@@ -58,6 +58,8 @@ CLE_R2 = 'site/algo/basket.json'                 # 761 : complet (accès Plus)
 CLE_LIBRE = 'site/algo/basket_libre.json'        # 761 : sans accès (2 matchs offerts par jour)
 CLE_SUIVI = 'site/algo/basket_suivi.json'        # 761 : les % publiés avant chaque match, figés
 CLE_COMPTE = 'site/algo/basket_compte.json'      # 846 : compte gratuit confirmé — le % de chaque match (comme le tennis)
+CLE_PLUS = 'site/algo/basket_plus.json'          # 942 : le complet sans l'historique des joueurs (servi à l'accès Plus)
+CLE_JEUX = 'site/algo/basket_jeux.json'          # 942 : l'historique des joueurs, à part (public)
 LANCEMENT = '2026-12-08'
 # 773 — FANTÔME « avantage du terrain par compétition » (Lucas : « oui, mets le fantôme en place »). RÈGLE fixée le
 # 08/12/2026, avant tout match jugé : avantage choisi sur la validation 2015-16 → 2019-20 seule, les autres réglages
@@ -181,6 +183,7 @@ def suivre(doc, suivi, maintenant_iso):
     doc['bilan_direct'] = {'depuis': LANCEMENT, **B}
     PS.noter(S, doc)                                     # 920 : projections des joueurs contre le réel
     doc['bilan_joueurs'] = PS.bilan(S)
+    doc['fiabilite_joueurs'] = PS.par_joueur(S, set(doc.get('joueurs') or {}))   # 943
     doc['projections_hier'] = PS.hier(S, (dt.date.fromisoformat(maintenant_iso[:10]) - dt.timedelta(days=2)).isoformat())
     S['_fantome_terrain'] = bilan_fantome(S)
     for m in doc['matchs']:
@@ -1255,6 +1258,13 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
                 else:
                     k, n = m['rotations'][code][pid][1:]
                     e['presence'] = [k, n]
+                    try:                                          # 938 : note de performance attendue (évaluation attendue)
+                        import notes_perf as NP
+                        na = NP.note_attendue(m['comp'], e['s'])
+                        if na:
+                            e['na'] = na
+                    except Exception:  # noqa: BLE001
+                        pass
                     if pid in (m.get('absents') or {}).get(code, ()):
                         e['incertain'] = 1                          # 764 : absent des 2 derniers matchs de l'équipe
                     h2h = [x for x in hist.get(pid, []) if x[4] == adv and x[0] < m['date']][-H2H_N:][::-1]
@@ -1412,6 +1422,17 @@ def main(argv):
                 print(f"936 : zones de tir {c} : {len(tirs)} tirs, vérification {b['verif']}", flush=True)
     except Exception as x:  # noqa: BLE001
         print('936 : zones de tir indisponibles :', type(x).__name__, flush=True)
+    try:                                                          # 937 : équipe type de la semaine écoulée
+        import defense_postes as DP
+        import equipe_type as ET
+        PARIS_ = __import__('zoneinfo').ZoneInfo('Europe/Paris')
+        auj_p = dt.datetime.now(PARIS_).date()
+        lim = auj_p - dt.timedelta(days=16)
+        LG = [(m['comp'], m['date'], f"{m['comp']}:{pid}", nom, c, [float(x) for x in v]) for m in M
+              if not m.get('futur') and m.get('joueurs') and m['date'] >= lim for c, L in m['joueurs'].items() for pid, v, nom in L]
+        ET.enrichir(doc, LG, auj_p, DP.poste_lecteur(os.path.join(brut, 'postes_europe.json'), CO.code_poste), ('E', 'U'))
+    except Exception as x:  # noqa: BLE001
+        print('937 : équipe type indisponible :', type(x).__name__, flush=True)
     maintenant = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
     r2 = None
     if os.environ.get('R2_ACCESS_KEY_ID'):
@@ -1439,9 +1460,16 @@ def main(argv):
     data = json.dumps(doc, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     print(f"{len(doc['matchs'])} matchs (à venir et terminés), {len(doc['joueurs'])} joueurs · "
           f"{len(data) // 1024} Ko · {time.time() - t0:.0f} s", flush=True)
+    import alleger as AL                                              # 942 : l'historique des joueurs à part
+    plus, jeux = AL.sans_jeux(doc)
+    libre, _ = AL.sans_jeux(libre)
+    compte, _ = AL.sans_jeux(compte)
     if locale:
         with open(locale, 'wb') as f:
             f.write(data)
+        for suff, x in (('_plus.json', plus), ('_jeux.json', jeux)):
+            with open(re.sub(r'(\.json)?$', suff, locale, count=1), 'w', encoding='utf-8') as f:
+                json.dump(x, f, ensure_ascii=False, separators=(',', ':'))
         with open(re.sub(r'(\.json)?$', '_libre.json', locale, count=1), 'w', encoding='utf-8') as f:
             json.dump(libre, f, ensure_ascii=False, separators=(',', ':'))
         with open(re.sub(r'(\.json)?$', '_compte.json', locale, count=1), 'w', encoding='utf-8') as f:
@@ -1452,6 +1480,8 @@ def main(argv):
         r2.put(CLE_R2, data, content_type=T)
         r2.put(CLE_LIBRE, json.dumps(libre, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)
         r2.put(CLE_COMPTE, json.dumps(compte, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)   # 846
+        r2.put(CLE_PLUS, json.dumps(plus, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)       # 942
+        r2.put(CLE_JEUX, json.dumps(jeux, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)       # 942
         import arena_basket                      # 767 : le petit fichier lu par l'Arena (arena/basket.json, jamais public)
         arena_basket.envoyer(r2, doc, suivi, offerts, maintenant)
         print('Envoyé au coffre : complet (accès Plus), version libre, suivi.', flush=True)
