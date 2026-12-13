@@ -528,6 +528,48 @@ export async function notifsBasket(env, maintenant = Date.now()) {
   return { envoyes: n, prevus: envois.length };
 }
 
+// ------------------------------------------------------------------ 925 : NBA, une projection de joueur qui bouge
+// 13/12/2026 (paquet 925, Lucas : « on fait tout ») — quand le rapport officiel des blessures fait bouger les points attendus
+// d'un joueur suivi (« bk:j:<id> ») d'au moins 2,5 points et 15 % (basket/nba/previsions_nba.py, alertes_projections :
+// doc.projections_bougent du fichier complet), une notification, accès Plus seulement, une seule fois par joueur, match
+// et nouvelle valeur, avant le début du match. État à part (notifs/etat_projections.json). Aucune cote.
+export const ETAT_PROJ_R2 = 'notifs/etat_projections.json', NBA_R2 = 'site/algo/nba.json';
+export const TXT_PROJ = {
+  fr: { t: (h) => (h ? '📈 Projection en hausse' : '📉 Projection en baisse'),
+    l: (a) => `${nomJoueurBk(a.nom)} (${a.equipe || ''}) : ${String(a.avant).replace('.', ',')} → ${String(a.apres).replace('.', ',')} points attendus, après le rapport des blessures` },
+  en: { t: (h) => (h ? '📈 Projection up' : '📉 Projection down'),
+    l: (a) => `${nomJoueurBk(a.nom)} (${a.equipe || ''}): ${a.avant} → ${a.apres} points expected, after the injury report` },
+};
+export const cleAlerte = (a) => `${a.match}|${a.id}|${a.apres}`;
+export async function notifsProjections(env, maintenant = Date.now()) {
+  if (!env.COFFRE) return { envoyes: 0 };
+  const { doc } = await lireJson(env, NBA_R2);
+  const A = ((doc && doc.projections_bougent) || []).filter((a) => a && a.id && Number.isFinite(Date.parse(a.debut)) && Date.parse(a.debut) > maintenant);
+  if (!A.length) return { envoyes: 0, rien: true };
+  const { doc: I } = await lireJson(env, INDEX_R2);
+  const qui = I && I.u ? Object.entries(I.u).filter(([, e]) => (e.j || []).some((k) => String(k).startsWith('bk:j:'))) : [];
+  if (!qui.length) return { envoyes: 0, personne: true };
+  const { doc: e0 } = await lireJson(env, ETAT_PROJ_R2);
+  const etat = e0 || {};
+  const faits = Object.fromEntries(Object.entries(etat.faits || {}).filter(([, t]) => maintenant - t < 3 * 86400e3));
+  const nouvelles = A.filter((a) => !faits[cleAlerte(a)]);
+  if (!nouvelles.length) return { envoyes: 0, deja: true };
+  const envois = [];
+  for (const [id, e] of qui) {
+    const favs = new Set(e.j || []);
+    const L = nouvelles.filter((a) => favs.has(`bk:j:${a.id}`));
+    if (!L.length) continue;
+    const T = TXT_PROJ[e.lang] || TXT_PROJ.fr;
+    envois.push({ id, msg: { titre: T.t(L[0].apres > L[0].avant), texte: L.slice(0, 3).map(T.l).join(' · '),
+      url: e.lang === 'en' ? '/basket?lang=en' : '/basket', tag: 'gsa-projection' } });   // pas « libre » : Plus seulement
+  }
+  for (const a of nouvelles) faits[cleAlerte(a)] = maintenant;
+  etat.faits = faits;
+  const n = envois.length ? await distribuer(env, I, etat, envois, 6 * 3600) : 0;
+  await env.COFFRE.put(ETAT_PROJ_R2, JSON.stringify(etat));
+  return { envoyes: n, prevus: envois.length };
+}
+
 // ------------------------------------------------------------------ 510 : TENNIS DE TABLE
 // 27/11/2026 (paquet 510, Lucas : « ok pour le système de favoris sur le tennis de table ») — mêmes favoris (préfixe
 // « tt: » : joueur « tt:<nom> », match « tt:<numéro> »), mêmes appareils, même réserve Plus. La source est la page du

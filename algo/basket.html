@@ -830,9 +830,30 @@ function vueJoueur() {
   const toutes = ctx ? `<div class="carte"><b>${tx('📋 Toutes ses stats attendues', '📋 All his expected stats')}</b><div class="grille">${D.stats.filter(x => ctx.j.s[x.cle]).map(x => { const v = ctx.j.s[x.cle]; return `<div class="tuile"><small>${esc(libX(x))}</small><b class="${v[3] ? 'algo' : ''}">${dec(v[0])}</b><em>${dec(v[1])} – ${dec(v[2])}</em></div>`; }).join('')}</div></div>` :
     (P ? `<div class="carte"><b>${tx('📋 Moyennes de la saison', '📋 Season averages')}</b><div class="grille">${D.stats.map((x, i) => `<div class="tuile"><small>${esc(libX(x))}</small><b>${dec(moy(jeux.map(g => g[3 + i])))}</b></div>`).join('')}</div></div>` : '');
   const combos = ctx ? combosJoueur(ctx.j) : '';   // 913
+  const pourquoiP = ctx && s ? pourquoiProjection(ctx.j, k, s) : '';   // 924
   const cols = ['minutes', 'points', 'rebonds', 'passes', 't3_reussis', 'evaluation'];
   const tab = jeux.length ? `<div class="carte"><b>${tx('🗓️ Ses matchs de la saison', '🗓️ His matches this season')}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Contre', 'Opponent')}</th>${cols.map(c => `<th>${esc(tx({minutes:'MIN',points:'PTS',rebonds:'REB',passes:'PAS',t3_reussis:'3PTS',evaluation:labEval(compJ)}, {minutes:'MIN',points:'PTS',rebonds:'REB',passes:'AST',t3_reussis:'3PT',evaluation:labEval(compJ)})[c])}</th>`).join('')}</tr>${jeux.slice(0, 12).map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td>${g[2] === 'D' ? '' : '@ '}${esc(g[1])}</td>${cols.map(c => `<td>${dec(c === 'evaluation' ? evalDe(compJ, g, 3) : g[3 + iStat(c)], 0)}</td>`).join('')}</tr>`).join('')}</table></div></div>` : '';
-  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${P && ADMIN ? `<div class="px-b">${vidBouton('joueur', E.joueur)}</div>` : ''}${favBouton(cleJ(E.joueur), nomJ(P ? P.nom : ctx.j.nom))}${tete}${ytEp15()}${puceStats(compJ)}${vedette}${reperes(P, k, s)}${clair}${forme}${h2hB}${toutes}${combos}${tab}`;
+  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${P && ADMIN ? `<div class="px-b">${vidBouton('joueur', E.joueur)}</div>` : ''}${favBouton(cleJ(E.joueur), nomJ(P ? P.nom : ctx.j.nom))}${tete}${ytEp15()}${puceStats(compJ)}${vedette}${pourquoiP}${reperes(P, k, s)}${clair}${forme}${h2hB}${toutes}${combos}${tab}`;
+}
+
+/* 924 : « Pourquoi cette projection ? » — la valeur de l'algo décomposée (modèle joueurs v2), terme par terme */
+const PQ_LIB = {forme: ['Forme récente et habitudes', 'Recent form and habits'], temps_de_jeu: ['Temps de jeu attendu', 'Expected minutes'],
+  absents: ['Coéquipiers absents', 'Teammates out'], adversaire: ['Défense adverse', 'Opposing defence'], rythme: ['Rythme du match', 'Game pace'],
+  domicile: ['À domicile', 'Home court'], veille: ['Match la veille', 'Back-to-back'], ecart: ['Risque de match plié', 'Blowout risk'],
+  nouveau: ["Nouveau dans l'équipe", 'New to the team'], retour: ['Retour après des matchs manqués', 'Back from missed games'], repos: ['Longue coupure', 'Long rest']};
+function pourquoiProjection(j, k, s) {
+  const P = (j.pq || {})[k];
+  if (!P || P.saison == null) return '';
+  const L = Object.keys(PQ_LIB).filter(g => P[g] != null && Math.abs(P[g]) >= 0.05).sort((a, b) => Math.abs(P[b]) - Math.abs(P[a]));
+  const sg = v => (v > 0 ? '+' : '−') + dec(Math.abs(v));
+  const reste = s[0] - P.saison - L.reduce((t, g) => t + P[g], 0);
+  const lig = (lib, v, cl) => `<tr><td>${lib}</td><td style="text-align:right"><b class="${cl || ''}">${v}</b></td></tr>`;
+  return `<div class="carte"><b>${tx('🔎 Pourquoi cette projection ?', '🔎 Why this projection?')}</b><table class="t">
+    ${lig(tx('Sa moyenne de la saison', 'Season average'), dec(P.saison))}
+    ${L.map(g => lig(esc(tx(...PQ_LIB[g])), sg(P[g]), P[g] > 0 ? 'algo' : '')).join('')}
+    ${Math.abs(reste) >= 0.05 ? lig(tx('Autres petits effets (et arrondis)', 'Other small effects (and rounding)'), sg(reste)) : ''}
+    ${lig(`<b>${tx("La projection de l'algo", "The algo's projection")}</b>`, dec(s[0]))}</table>
+    <p class="leg">${tx("Ce que chaque élément du match ajoute ou retire à sa moyenne de la saison, d'après le modèle des joueurs (jugé sur 2023-24 → 2025-26). La forme compte ses derniers matchs et ses habitudes de temps de jeu.", "What each factor adds to or takes away from his season average, according to the player model (judged on 2023-24 → 2025-26). Form covers his latest matches and usual playing time.")}</p></div>`;
 }
 
 /* 913 : combinaisons attendues (points + rebonds + passes…) et triple-double — étude NBA v2 */
@@ -1090,8 +1111,21 @@ function bilanNBA() {
   const carte = (titreC, x) => `<div class="carte"><b>${titreC}</b><div class="vedette"><span class="grand algo">${dec(100 * x.ok / x.n, 0)} %</span><span class="sub" style="margin:0;text-align:right">${tx('vainqueurs trouvés', 'winners found')}<br><b>${x.ok} ${tx('sur', 'out of')} ${x.n}</b></span></div></div>`;
   return `<h2>NBA <span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span></h2><p class="sub">${tx("L'algo NBA apprend au fil des matchs : son % n'a pas encore passé toutes nos vérifications. Tout est compté ici, erreurs comprises.", "The NBA algo learns match after match: its % hasn't passed all our checks yet. Everything is counted here, misses included.")}</p>
     ${BD.N && BD.N.n ? carte(`NBA · ${tx('depuis le', 'since')} ${depuis}`, BD.N) : `<p class="sub">${tx('Premiers résultats après les premiers matchs.', 'First results after the first matches.')}</p>`}${B && B.n ? carte(tx('NBA · saison en cours (recalculée)', 'NBA · current season (recomputed)'), B) : ''}
-    ${tableNBA(F)}
+    ${blocProjections(D.bilan_joueurs_N || {}, ['N'])}${tableNBA(F)}
     ${((F.equipes || {}).N || {}).vainqueurs_pct ? `<p class="leg">${tx(`Étude ${esc(F.periode || '2021-2026')} : ${dec(F.equipes.N.vainqueurs_pct)} % de vainqueurs trouvés. Ces saisons avaient déjà été regardées une fois : la vraie preuve, c'est le bilan depuis le lancement.`, `Study ${esc(F.periode || '2021-2026')}: ${dec(F.equipes.N.vainqueurs_pct)}% of winners found. Those seasons had already been looked at once: the real proof is the record since launch.`)}</p>` : ''}`;
+}
+// 920 : les projections des joueurs PUBLIÉES avant le match (figées), contre le réel — tous les joueurs qui ont joué
+const PROJ_LIB = {minutes: ['Minutes', 'Minutes'], points: ['Points', 'Points'], rebonds: ['Rebonds', 'Rebounds'], passes: ['Passes', 'Assists'],
+  pts_reb_pas: ['Points + rebonds + passes', 'Points + rebounds + assists']};
+function blocProjections(B, comps) {
+  const L = comps.filter(c => B[c] && Object.keys(B[c]).length);
+  if (!L.length) return '';
+  const depuis = B.depuis ? new Date(B.depuis + 'T12:00:00Z').toLocaleDateString(LOC, {day: 'numeric', month: 'long'}) : '';
+  const lig = (k, x) => `<tr><td>${esc(tx(...PROJ_LIB[k]))}</td><td>${x.n}</td><td><b>${dec(x.dedans_pct)} %</b></td><td>${dec(x.dessous_pct)} %</td></tr>`;
+  return L.map(c => `<div class="carte"><b>${tx('🎯 Projections des joueurs', '🎯 Player projections')} · ${COMP[c]} · ${tx('depuis le', 'since')} ${depuis}</b>
+    <table class="t"><tr><th>${tx('Statistique', 'Stat')}</th><th>${tx('Joueurs', 'Players')}</th><th>${tx('Dans la fourchette', 'Inside the range')}</th><th>${tx('Sous la valeur', 'Below the figure')}</th></tr>
+    ${Object.keys(PROJ_LIB).filter(k => B[c][k]).map(k => lig(k, B[c][k])).join('')}</table>
+    <p class="leg">${tx('Projections publiées avant le match, jamais modifiées, tous les joueurs qui ont joué. Objectif : 80 % dans la fourchette « 8 fois sur 10 », la moitié sous la valeur.', 'Projections published before the match, never changed, every player who played. Target: 80% inside the “8 times out of 10” range, half below the figure.')}</p></div>`).join('');
 }
 function vueBilan() {
   const B = D.bilan || {};
@@ -1099,7 +1133,7 @@ function vueBilan() {
   const BD = D.bilan_direct || {}, lancement = BD.depuis ? new Date(BD.depuis + 'T12:00:00Z').toLocaleDateString(LOC, {day: 'numeric', month: 'long'}) : '';
   const ld = c => BD[c] ? `<div class="carte"><b>${COMP[c]} · ${tx('depuis le', 'since')} ${lancement}</b><div class="vedette"><span class="grand algo">${dec(100 * BD[c].ok / BD[c].n, 0)} %</span><span class="sub" style="margin:0;text-align:right">${tx('vainqueurs trouvés', 'winners found')}<br><b>${BD[c].ok} ${tx('sur', 'out of')} ${BD[c].n}</b> · ${tx('annoncé', 'announced')} ${dec(BD[c].annonce, 0)} %</span></div></div>` : '';
   const direct = BD.depuis ? `<h2>${tx('Depuis le lancement', 'Since launch')}</h2><p class="sub">${tx('Seulement des % publiés avant le match, jamais modifiés.', 'Only % published before the match, never changed.')}${BD.E || BD.U ? '' : tx(' Premiers résultats après les premiers matchs.', ' First results after the first matches.')}</p>${ld('E')}${ld('U')}` : '';
-  return `${direct}<h2>${tx('Le bilan de la saison', "This season's record")}</h2><p class="sub">${tx("Saison en cours, avant le lancement compris : le % d'avant-match est recalculé avec les seules données connues avant chaque match.", 'Current season, including before launch: the pre-match % is recomputed using only the data known before each match.')}</p>${l('E')}${l('U')}
+  return `${direct}${blocProjections(D.bilan_joueurs || {}, ['E', 'U'])}<h2>${tx('Le bilan de la saison', "This season's record")}</h2><p class="sub">${tx("Saison en cours, avant le lancement compris : le % d'avant-match est recalculé avec les seules données connues avant chaque match.", 'Current season, including before launch: the pre-match % is recomputed using only the data known before each match.')}</p>${l('E')}${l('U')}
     <div class="clair"><span class="tt">${tx('💡 EN CLAIR', '💡 IN PLAIN WORDS')}</span><p>${tx("Sur 2021-2026, jugé une seule fois : 65,7 % de vainqueurs trouvés en EuroLeague, 65,8 % en EuroCup. En basket européen, l'équipe à domicile gagne environ 62 % du temps : c'est le point de départ à battre.", 'Over 2021-2026, judged once only: 65.7% of winners found in EuroLeague, 65.8% in EuroCup. In European basketball, the home team wins about 62% of the time: that is the baseline to beat.')}</p></div>${blocFiabilite()}`;
 }
 // 764 : « quand l'algo dit 70 %, ça arrive 7 fois sur 10 » — saisons jugées une seule fois, jamais utilisées pour régler
@@ -1135,6 +1169,12 @@ function pAuMoinsStat(loi, T, att, n) {
     return v(T[T.length - 1]);
   };
   if (loi === 'empirique') return Math.min(1, Math.max(0, lire(n)));
+  if (loi === 'empirique_decalee') {   // 918 : au-delà du dernier centre, la dernière ligne décalée de l'écart
+    const L = T[T.length - 1];
+    if (att <= L[0]) return Math.min(1, Math.max(0, lire(n)));
+    const S = t => (t <= 0 ? 1 : t < L.length ? L[t] : 0), x = n - (att - L[0]), hi = Math.ceil(x), f = Math.min(1, Math.max(0, hi - x));
+    return Math.min(1, Math.max(0, S(hi) * (1 - f) + S(hi - 1) * f));
+  }
   const mu = lire(1), phi = lire(2);
   if (mu <= 0) return 0;
   const poisson = phi <= 1.001, r = poisson ? 0 : mu / (phi - 1), q = 1 - 1 / phi;
@@ -1167,6 +1207,8 @@ function phraseQ(j, k, n) { if (EN) return `${nomJ(j.nom)} ${VERBES_EN[k] || 'ma
 // une compétition, son % « au moins N » se lit dans la table apprise pour CETTE compétition autour de ce centre
 // (D.questions_comp) ; sinon les tables communes (758, 764). Même format : liste = table d'écarts, objet = {loi, table}.
 // Garde : la table de la compétition ne sert que si la valeur du joueur est bien une prévision de l'algo (s[3] = 1).
+// 921 : la table commune (758/764), celle avec laquelle le direct « vérifié » des statistiques passées en v2 a été appris
+const tableCommune = k => (D.questions || {})[k] || (D.questions2 || {})[k] || null;
 function tableQ(comp, k, s) {
   const C = ((D.questions_comp || {})[comp] || {})[k];
   if (comp === 'N') return C || null;   // 802 : la NBA n'a que ses propres tables (étude 795), jamais celles de l'Europe
@@ -1255,14 +1297,17 @@ function blocDemande(m) {
     // la correction de l'étude (attendu sur le temps restant = f·r·max(0, attendu + w·(son avance sur ce qu'on attendait de lui)),
     // puis logit × b). « Vérifié » seulement dans la fenêtre de temps jugée (D.direct_fenetre) et hors prolongation.
     const CD = ((D.direct_corr || {})[m.comp] || {})[k], FD = D.direct_fenetre || [1, 0];
-    const pr = CD ? CD[0] * rr * Math.max(0, s[0] + CD[1] * (cur - s[0] * (1 - rr))) : s[0] * rr, v0 = reste <= 0 ? 1 : !Q || pr <= 0 ? (Q ? 0 : null) : Array.isArray(Q) ? pAuMoins(Q, pr, reste) : pAuMoinsStat(Q.loi, Q.table, pr, reste);
+    // 921 : statistique passée en v2 (916) → le direct part de l'ancien centre et de la table commune, avec lesquels il a été appris
+    const A0 = j.s0 && j.s0[k] != null, c0 = A0 ? j.s0[k] : s[0], QL = A0 ? tableCommune(k) : Q;
+    const m0 = j.s0 && j.s0.minutes != null ? j.s0.minutes : (j.s.minutes ? j.s.minutes[0] : null);
+    const pr = CD ? CD[0] * rr * Math.max(0, c0 + CD[1] * (cur - c0 * (1 - rr))) : c0 * rr, v0 = reste <= 0 ? 1 : !QL || pr <= 0 ? (QL ? 0 : null) : Array.isArray(QL) ? pAuMoins(QL, pr, reste) : pAuMoinsStat(QL.loi, QL.table, pr, reste);
     const qd = Math.min(0.999, Math.max(0.001, v0 || 0)), v = CD && CD[2] !== 1 && v0 != null && reste > 0 && pr > 0 ? 1 / (1 + Math.exp(-CD[2] * Math.log(qd / (1 - qd)))) : v0;
     const okD = ((D.direct_ok || {})[m.comp] || []).includes(k) && (dirM.q || 1) <= 4 && r >= FD[0] - 1e-9 && r <= FD[1] + 1e-9;
     const G = (REP(m.comp).gros_ecart) && Math.abs(dirM.a - dirM.b) >= 18 && (dirM.q || 0) >= 3;
     // 810 : pour une (compétition, statistique) vérifiée sur la saison en cours, le % du modèle du restant (minutes déjà jouées,
     // fautes, sur le terrain, écart au score, rendement du match) ; sinon, exactement le comportement du paquet 809 ci-dessous.
     const M8 = (D.direct_810 || {})[m.comp], S8 = M8 && M8.stats ? M8.stats[k] : null;
-    const v8 = S8 && j.s.minutes && reste > 0 && !dehors ? pDirect810(M8.min, S8, k, E.dn, s[0], j.s.minutes[0], cur, jl[0] || 0, jl[15] || 0, jl[18] ? 1 : 0, Math.abs(dirM.a - dirM.b) || 0, r, dirM.q || 1) : null;
+    const v8 = S8 && m0 != null && reste > 0 && !dehors ? pDirect810(M8.min, S8, k, E.dn, c0, m0, cur, jl[0] || 0, jl[15] || 0, jl[18] ? 1 : 0, Math.abs(dirM.a - dirM.b) || 0, r, dirM.q || 1) : null;
     if (v8 != null) rep = `<div class="rep"><span class="pc" style="color:var(--ink)">${dec(100 * v8, 0)} %</span><span class="test" style="border-color:var(--dim);color:var(--dim)">${tx('estimation en direct · vérifiée sur la saison en cours', 'live estimate · checked on the current season')}</span><p><b>${esc(phraseQ(j, k, E.dn))}</b></p>
       <p><small>${tx(`En direct : déjà <b>${dec(cur, Number.isInteger(cur) ? 0 : 1)}</b> · il en faut encore ${dec(reste, Number.isInteger(reste) ? 0 : 1)} · ${dec(jl[0], 0)} min jouées · ${jl[15]} faute${jl[15] > 1 ? 's' : ''} · environ ${dec(REGLEMENTAIRE(dirM) * r, 0)} min à jouer`, `Live: already <b>${dec(cur, Number.isInteger(cur) ? 0 : 1)}</b> · ${dec(reste, Number.isInteger(reste) ? 0 : 1)} still needed · ${dec(jl[0], 0)} min played · ${jl[15]} foul${jl[15] === 1 ? '' : 's'} · about ${dec(REGLEMENTAIRE(dirM) * r, 0)} min left`)}</small></p>
       <p><small>${tx(`Avant le match : ${dec(s[0])} attendu, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10.`, `Before the match: ${dec(s[0])} expected, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10.`)}</small></p>
@@ -1997,6 +2042,7 @@ function fusionNBA() {
   D.force = Object.assign({}, D.force || {}, NBA.force || {});   // 874 : classement de l'algo NBA
   D.projection_veille = Object.assign({}, D.projection_veille || {}, NBA.projection_veille || {});   // 874
   D.stats_nba = NBA.stats_nba; D.bilan_direct_N = NBA.bilan_direct || {}; D.fiabilite_N = NBA.fiabilite || {};
+  D.bilan_joueurs_N = NBA.bilan_joueurs || {};   // 920
   filtreURL();   // 806
 }
 // 806 : /basket?comp=N (les pages Google NBA et l'adresse /nba y mènent) présélectionne le filtre NBA — une seule fois, et

@@ -8,7 +8,7 @@ P = (R / 'basket/previsions.py').read_text(encoding='utf-8')
 
 
 def test_carte_reperes():
-    assert 'function reperes(P, k, s)' in B and '${vedette}${reperes(P, k, s)}${clair}' in B
+    assert 'function reperes(P, k, s)' in B and '${vedette}${pourquoiP}${reperes(P, k, s)}${clair}' in B   # 924 : « Pourquoi cette projection ? » avant
     assert "tous.slice(0, 10)" in B and "v.filter(x => x >= t).length} / ${n}" in B
     assert "cv < 0.25" in B and "cv < 0.4" in B and "cv < 0.6" in B
     assert "tous.slice(0, 5)" in B and "tous.slice(5, 20)" in B

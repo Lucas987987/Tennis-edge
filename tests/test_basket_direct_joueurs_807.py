@@ -86,13 +86,13 @@ def test_js_egal_python(tmp_path):
         return HTML[a:HTML.index(fin, a)]
     a = HTML.index('    const CD = ((D.direct_corr')
     lignes = HTML[a:HTML.index('\n', HTML.index('    const okD = ', a)) + 1]
-    assert lignes.count('\n') == 4
+    assert lignes.count('\n') == 7                                                # 921 : + ancien centre (s0) pour les stats v2
     cas = _cas()
     Dok = {'direct_ok': RAP['verifie'], 'direct_corr': RAP['corrections'], 'direct_fenetre': RAP['fenetre_page']}
     D0 = {k: T[k] for k in ('questions', 'questions2', 'questions_comp')}
     js = ("const QS = Array.from({length: 49}, (_, k) => +(0.02 * (k + 1)).toFixed(2));\nlet D = {};\n"
-          + bloc('function tempsDirect(d)', 'function scoreFin') + bloc('function pAuMoinsStat(', 'const VERBES') + bloc('function tableQ(comp, k, s)', '// 791')
-          + "function f(comp, k, algo, q, t, s0, cur, n, fautes) {\n  const m = {comp}, s = [s0, 0, 0, algo], Q = tableQ(comp, k, s), dirM = {q, t}, E = {dn: n};\n"
+          + bloc('function tempsDirect(d)', 'function scoreFin') + bloc('function pAuMoinsStat(', 'const VERBES') + bloc('const tableCommune = k =>', '// 791')
+          + "function f(comp, k, algo, q, t, s0, cur, n, fautes) {\n  const m = {comp}, s = [s0, 0, 0, algo], Q = tableQ(comp, k, s), dirM = {q, t}, E = {dn: n}, j = {s: {}};\n"
           "  const [, r] = tempsDirect(dirM), dehors = fautes >= 5, rr = dehors ? 0 : r, reste = E.dn - cur;\n" + lignes + "  return [v, okD, r];\n}\n"
           f"const cas = {json.dumps(cas)}, D0 = {json.dumps(D0)}, D1 = {json.dumps(Dok)};\n"
           "const o = {}; D = D0; o.sans = cas.map(c => f(...c)); D = Object.assign({}, D0, D1); o.avec = cas.map(c => f(...c));\n"
@@ -298,7 +298,7 @@ def test_previsions_publie(tmp_path):
     f.write_text(json.dumps(d), encoding='utf-8')
     assert PV.direct_807(True, str(f)) == ({}, {}, None)
     src = (R / 'basket/previsions.py').read_text(encoding='utf-8')
-    assert "('direct_ok', 'direct_corr', 'direct_fenetre'), direct_807_v2(bool(p783), faits_v2)" in src
+    assert "('direct_ok', 'direct_corr', 'direct_fenetre'), direct_807(bool(p783))" in src
 
 
 def test_page():
