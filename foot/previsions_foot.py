@@ -70,9 +70,19 @@ def debut_utc(date: str, heure: str) -> str:
     return d.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
 
 
+def calibration_968() -> dict:
+    """968 : les listes de pronostics publiables jugées avec le nouveau test de calibration (etude_calibration_foot)."""
+    p = os.path.join(ICI, "etude_calibration_foot.json")
+    try:
+        return json.load(open(p, encoding="utf-8"))["championnats"] if os.path.exists(p) else {}
+    except (ValueError, KeyError):
+        return {}
+
+
 def reglages() -> dict:
     e5 = json.load(open(os.path.join(ICI, "etude_modele_foot.json"), encoding="utf-8"))["championnats"]
     e6 = json.load(open(os.path.join(ICI, "etude_recalage_foot.json"), encoding="utf-8"))["championnats"]
+    e8 = calibration_968()
     out = {}
     for div, v in e5.items():
         r, rc = v["reglages"], e6.get(div, {})
@@ -81,7 +91,7 @@ def reglages() -> dict:
                     "recalage": {"alpha": rc.get("recalage", {}).get("alpha", 1.0),
                                  "binaires": rc.get("recalage", {}).get("binaires", {})},
                     "recales": set(rc.get("recalage_retenu", [])),
-                    "publiables": list(rc.get("publiables", []))}
+                    "publiables": list(e8.get(div, {}).get("publiables_945_946", rc.get("publiables", [])))}
     return out
 
 
@@ -118,9 +128,13 @@ def priors_autre_division(div: str, ch: MO.Championnat, cur: str, promus: set) -
 def nouveaux_954() -> dict:
     """954 : paramètres gelés et pronostics publiables de l'étude des nouveaux pronostics, par championnat."""
     try:
-        return NF.parametres()
+        out = NF.parametres()
     except (OSError, ValueError, KeyError):
         return {}
+    for div, v in calibration_968().items():             # 968 : les listes jugées avec le nouveau test
+        if div in out and "publiables_954" in v:
+            out[div]["publiables"] = list(v["publiables_954"])
+    return out
 
 
 def historique() -> dict:

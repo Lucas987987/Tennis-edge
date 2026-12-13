@@ -26,6 +26,7 @@ import collecte_foot as CO  # noqa: E402
 import etude_modele_foot as E5  # noqa: E402
 import etude_recalage_foot as RC  # noqa: E402
 import modele_foot as MO  # noqa: E402
+import previsions_foot as PV  # noqa: E402
 
 
 def proba(l: dict, cle: str) -> float:
@@ -57,7 +58,8 @@ def bilan_div(div: str, e5: dict, e6: dict) -> dict:
     L = E5.rejouer(ch, E5.JUGEMENT, r["xi"], r["pen"], r["delta"], w)
     rc = {"alpha": e6["recalage"]["alpha"], "binaires": e6["recalage"]["binaires"]}
     F = [RC.recaler(l, rc, set(e6["recalage_retenu"])) for l in L]
-    pub = e6["publiables"]
+    e8 = PV.calibration_968().get(div, {})               # 968 : les listes du nouveau test de calibration
+    pub = e8.get("publiables_945_946", e6["publiables"])
     out = {"nom": CO.DIVS[div], "saisons": "2022-23 → 2025-26", "n": len(F), "publiables": pub}
     out["brier_1n2"] = round(float(np.mean([sum((l["p"][o] - (l["r"] == o)) ** 2 for o in "1N2") for l in F])), 4)
     out["brier_1n2_naif"] = round(float(np.mean([sum((l["nv"][o] - (l["r"] == o)) ** 2 for o in "1N2") for l in F])), 4)

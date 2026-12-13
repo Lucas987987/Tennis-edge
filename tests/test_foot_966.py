@@ -108,7 +108,15 @@ def test_jugement_couverture_et_json_propre():
     for mot in ("cote", "marché", "pinnacle", "value", "alpha", "zeta", "zéta"):
         assert mot not in txt, mot
     # seuil : avec 500 matchs exigés, 360 ne suffisent pas
-    assert EC.N_MIN == 500 and EC.GAIN_MIN == 0.001 and EC.ECE_MARGE == 0.01
+    assert EC.N_MIN == 500 and EC.GAIN_MIN == 0.001 and not hasattr(EC, "ECE_MARGE")
+    # 968 : la calibration est jugée par le test de calibration_foot, plus par « ECE ≤ naïf + 0,01 »
+    for k in ("seuil_q95", "ece_ok", "pente", "pente_ic95", "pente_ok", "calibration_ok"):
+        assert k in un, k
+    assert un["ece_ok"] == (un["ece_modele"] <= un["seuil_q95"]) or abs(un["ece_modele"] - un["seuil_q95"]) < 1e-4
+    for k in EC.PRONOSTICS:
+        pr = c["pronostics"][k]
+        assert pr["publiable"] == bool(pr["n"] >= 200 and pr["gain"] >= 0.001
+                                       and all(g > 0 for g in pr["gain_moities"]) and pr["calibration_ok"])
 
 
 def test_prediction_production():
@@ -163,7 +171,9 @@ def test_regle_dans_la_docstring():
                  "ξ = 0,0015, pen = 4", "δ = 0,2, w = 0", "référence Premier League = 0",
                  "elle prend les c et h de la Ligue Europa", "2011-12 → 2020-21", "Jugement UNIQUE : 2021-22 → 2025-26",
                  "2021-23 et 2023-26", "3 ans précédant chaque lundi", "≥ 0,001 sur ≥ 500 matchs jugés",
-                 "gain > 0 dans chaque moitié", "ECE du naïf + 0,01", "taux de couverture",
+                 "gain > 0 dans chaque moitié", "taux de couverture", "foot/calibration_foot.py",
+                 "quantile 95 %", "2 000 tirages", "graine fixe 968", "entre 0,8 et 1,25",
+                 "modifié le 14/12/2026", "AVANT tout calcul sur données réelles",
                  "difflib ratio ≥ 0,85 et 0,1 d'avance sur la deuxième", "annule"):
         assert bout in d, bout
     regle = d.split("RÈGLE", 1)[1].split("Sortie :", 1)[0].lower()
