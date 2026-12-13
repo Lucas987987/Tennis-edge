@@ -1,0 +1,71 @@
+name: Foot - résultats et prévisions (paquets 945-947)
+
+# 13/12/2026 — paquets 945 à 947 (Lucas : « appliquer la méthode du tennis et du basket, avec un algo qui apprend
+# et indépendant »). Chaque jour : les résultats de la saison en cours et le calendrier de la semaine
+# (football-data.co.uk, sans aucune cote) → foot/brut ; puis foot/previsions_foot.py réajuste le modèle de chaque
+# championnat sur tous les résultats connus et écrit les % des marchés jugés publiables au coffre R2 privé
+# (prive/foot/previsions.json et prive/foot/suivi.json). Rien de public tant que la page foot n'existe pas.
+on:
+  schedule:
+    - cron: '41 6,12,18 * * *'   # 7 h 41, 13 h 41, 19 h 41 à Paris en hiver
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: foot-quotidien
+  cancel-in-progress: false
+
+jobs:
+  foot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /foot/
+            /scripts/r2_io.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Dépendances
+        run: pip install --quiet numpy   # 948 : numpy seul
+      - name: Résultats de la saison en cours
+        run: python foot/collecte_foot.py 2>&1 | tail -n 12
+      - name: Calendrier de la semaine
+        continue-on-error: true
+        run: python foot/collecte_foot.py --calendrier
+      - name: Publier les résultats
+        run: |
+          set -euo pipefail
+          cp -r foot/brut /tmp/foot_brut
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            mkdir -p foot/brut
+            find /tmp/foot_brut -maxdepth 1 -type f -exec cp {} foot/brut/ \;
+            git add -- foot/brut
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Foot : résultats du jour (paquet 945)'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
+          exit 1
+      - name: Prévisions (coffre R2 privé)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          set -euo pipefail
+          python foot/previsions_foot.py 2>&1 | tee /tmp/prev.log
+          echo '### Foot - prévisions' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/prev.log >> "$GITHUB_STEP_SUMMARY"
