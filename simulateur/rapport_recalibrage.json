@@ -1,7 +1,7 @@
 {
   "populations_separees": true,
   "direct": {
-    "n": 2295,
+    "n": 2357,
     "semaines": 8,
     "population": "premiers pronostics figés et résultats ultérieurs",
     "marche_utilise": false,
@@ -82,7 +82,7 @@
     "champion_actif_modifie": false
   },
   "rejoue": {
-    "n": 7455,
+    "n": 7528,
     "semaines": 19,
     "population": "premiers pronostics figés et résultats ultérieurs",
     "marche_utilise": false,
@@ -255,42 +255,42 @@
           "2026-S47",
           "2026-S48"
         ],
-        "champion_log_loss": 0.6142847884358947,
+        "champion_log_loss": 0.6142840098630673,
         "challengers": {
           "logistique": {
-            "log_loss": 0.6148586609835633,
-            "gain": -0.000573872547668608
+            "log_loss": 0.6148573706735844,
+            "gain": -0.0005733608105170651
           },
           "contraction_hierarchique": {
-            "log_loss": 0.6149040682771355,
-            "gain": -0.0006192798412407718
+            "log_loss": 0.6149032101781309,
+            "gain": -0.0006192003150635728
           },
           "isotone": {
             "log_loss": 0.6336843422875142,
-            "gain": -0.01939955385161951
+            "gain": -0.019400332424446942
           }
         }
       },
       {
         "train_n": 6982,
-        "test_n": 473,
+        "test_n": 546,
         "semaines_test": [
           "2026-S49",
           "2026-S50"
         ],
-        "champion_log_loss": 0.5941733374810031,
+        "champion_log_loss": 0.5937017224477765,
         "challengers": {
           "logistique": {
-            "log_loss": 0.5917599187145245,
-            "gain": 0.0024134187664786033
+            "log_loss": 0.5911784592883329,
+            "gain": 0.0025232631594436228
           },
           "contraction_hierarchique": {
-            "log_loss": 0.5939584390453162,
-            "gain": 0.00021489843568689437
+            "log_loss": 0.5935086507527046,
+            "gain": 0.00019307169507187805
           },
           "isotone": {
-            "log_loss": 0.5925388515463326,
-            "gain": 0.0016344859346705265
+            "log_loss": 0.5896105443506524,
+            "gain": 0.004091178097124115
           }
         }
       }
@@ -298,7 +298,7 @@
     "decisions": {
       "logistique": {
         "adopte": false,
-        "gain_log_loss_pondere": -0.0018044242810309923,
+        "gain_log_loss_pondere": -0.0017528554256751132,
         "fenetres_positives": 3,
         "fenetres": 9,
         "statut": "confirmation",
@@ -306,7 +306,7 @@
       },
       "contraction_hierarchique": {
         "adopte": false,
-        "gain_log_loss_pondere": -0.001942558766748906,
+        "gain_log_loss_pondere": -0.0019221645155773502,
         "fenetres_positives": 5,
         "fenetres": 9,
         "statut": "confirmation",
@@ -314,7 +314,7 @@
       },
       "isotone": {
         "adopte": false,
-        "gain_log_loss_pondere": -0.047938364273681484,
+        "gain_log_loss_pondere": -0.047243839625389375,
         "fenetres_positives": 1,
         "fenetres": 9,
         "statut": "confirmation",
@@ -323,7 +323,7 @@
     },
     "champion_actif_modifie": false
   },
-  "n": 2295,
+  "n": 2357,
   "decisions": {
     "logistique": {
       "adopte": false,
@@ -351,5 +351,5 @@
     }
   },
   "regle_populations": "le direct et le rejoué ne sont jamais agrégés ; aucune promotion automatique",
-  "genere_le": "2026-12-10T06:35:48.287426+00:00"
+  "genere_le": "2026-12-13T10:45:18.738786+00:00"
 }

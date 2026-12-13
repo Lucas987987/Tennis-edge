@@ -1,196 +1,196 @@
 {
   "global": {
     "combinaison": {
-      "matchs": 2291,
+      "matchs": 2353,
       "victoire": {
         "log_loss": {
-          "n": 2291,
-          "valeur": 0.582
+          "n": 2353,
+          "valeur": 0.581683
         },
         "brier": {
-          "n": 2291,
-          "valeur": 0.199808
+          "n": 2353,
+          "valeur": 0.19965
         },
         "exact": {
-          "n": 2291,
-          "valeur": 0.68529
+          "n": 2353,
+          "valeur": 0.685083
         }
       },
       "sets": {
         "log_loss": {
-          "n": 2290,
-          "valeur": 1.198905
+          "n": 2352,
+          "valeur": 1.198762
         },
         "exact": {
-          "n": 2290,
-          "valeur": 0.493013
+          "n": 2352,
+          "valeur": 0.491922
         }
       },
       "scores": {
         "exact": {
-          "n": 2286,
-          "valeur": 0.031934
+          "n": 2348,
+          "valeur": 0.031942
         },
         "rang_reciproque": {
-          "n": 2286,
-          "valeur": 0.053223
+          "n": 2348,
+          "valeur": 0.053592
         },
         "dans_top3": {
-          "n": 2286,
-          "valeur": 0.082677
+          "n": 2348,
+          "valeur": 0.083475
         }
       },
       "jeux": {
         "mae": {
-          "n": 2286,
-          "valeur": 4.827909
+          "n": 2348,
+          "valeur": 4.832666
         }
       },
       "statistiques": {
         "aces": {
           "mae": {
-            "n": 4068,
-            "valeur": 2.296608
+            "n": 4190,
+            "valeur": 2.300979
           },
           "biais": {
-            "n": 4068,
-            "valeur": -0.135693
+            "n": 4190,
+            "valeur": -0.16031
           },
           "couverture80": {
-            "n": 4068,
-            "valeur": 0.799902
+            "n": 4190,
+            "valeur": 0.799284
           }
         },
         "breaks": {
           "mae": {
-            "n": 4068,
-            "valeur": 1.350098
+            "n": 4190,
+            "valeur": 1.347017
           },
           "biais": {
-            "n": 4068,
-            "valeur": 0.147886
+            "n": 4190,
+            "valeur": 0.149785
           },
           "couverture80": {
-            "n": 4068,
-            "valeur": 0.9088
+            "n": 4190,
+            "valeur": 0.909785
           }
         },
         "doubles_fautes": {
           "mae": {
-            "n": 4068,
-            "valeur": 1.611603
+            "n": 4190,
+            "valeur": 1.608616
           },
           "biais": {
-            "n": 4068,
-            "valeur": 0.312389
+            "n": 4190,
+            "valeur": 0.290573
           },
           "couverture80": {
-            "n": 4068,
-            "valeur": 0.86824
+            "n": 4190,
+            "valeur": 0.868258
           }
         },
         "gagnes_1re_pct": {
           "mae": {
-            "n": 4068,
-            "valeur": 7.60086
+            "n": 4190,
+            "valeur": 7.585107
           },
           "biais": {
-            "n": 4068,
-            "valeur": -0.701303
+            "n": 4190,
+            "valeur": -0.74778
           },
           "couverture80": {
-            "n": 4068,
-            "valeur": 0.771632
+            "n": 4190,
+            "valeur": 0.773508
           }
         },
         "gagnes_2e_pct": {
           "mae": {
-            "n": 4068,
-            "valeur": 9.422345
+            "n": 4190,
+            "valeur": 9.384033
           },
           "biais": {
-            "n": 4068,
-            "valeur": -0.600074
+            "n": 4190,
+            "valeur": -0.5679
           },
           "couverture80": {
-            "n": 4068,
-            "valeur": 0.789823
+            "n": 4190,
+            "valeur": 0.791647
           }
         },
         "jeux": {
           "mae": {
-            "n": 4068,
-            "valeur": 2.904179
+            "n": 4190,
+            "valeur": 2.90494
           },
           "biais": {
-            "n": 4068,
-            "valeur": -0.068928
+            "n": 4190,
+            "valeur": -0.081504
           },
           "couverture80": {
-            "n": 4068,
-            "valeur": 0.851524
+            "n": 4190,
+            "valeur": 0.852267
           }
         },
         "premiere_pct": {
           "mae": {
-            "n": 4068,
-            "valeur": 6.022296
+            "n": 4190,
+            "valeur": 6.015418
           },
           "biais": {
-            "n": 4068,
-            "valeur": -1.583653
+            "n": 4190,
+            "valeur": -1.562721
           },
           "couverture80": {
-            "n": 4068,
-            "valeur": 0.786382
+            "n": 4190,
+            "valeur": 0.786158
           }
         }
       }
     },
     "simulation": {
-      "matchs": 2291,
+      "matchs": 2353,
       "victoire": {
         "log_loss": {
-          "n": 2291,
-          "valeur": 0.607962
+          "n": 2353,
+          "valeur": 0.60895
         },
         "brier": {
-          "n": 2291,
-          "valeur": 0.210438
+          "n": 2353,
+          "valeur": 0.210944
         },
         "exact": {
-          "n": 2291,
-          "valeur": 0.666521
+          "n": 2353,
+          "valeur": 0.664683
         }
       },
       "sets": {
         "log_loss": {
-          "n": 2290,
-          "valeur": 1.262967
+          "n": 2352,
+          "valeur": 1.263147
         },
         "exact": {
-          "n": 2290,
-          "valeur": 0.469869
+          "n": 2352,
+          "valeur": 0.468963
         }
       },
       "scores": {
         "exact": {
-          "n": 2286,
-          "valeur": 0.026684
+          "n": 2348,
+          "valeur": 0.026405
         },
         "rang_reciproque": {
-          "n": 2286,
-          "valeur": 0.047244
+          "n": 2348,
+          "valeur": 0.046777
         },
         "dans_top3": {
-          "n": 2286,
-          "valeur": 0.073928
+          "n": 2348,
+          "valeur": 0.073254
         }
       },
       "jeux": {
         "mae": {
-          "n": 2286,
-          "valeur": 5.474978
+          "n": 2348,
+          "valeur": 5.469165
         }
       },
       "statistiques": {
@@ -295,49 +295,49 @@
       }
     },
     "stats": {
-      "matchs": 2291,
+      "matchs": 2353,
       "victoire": {
         "log_loss": {
-          "n": 2291,
-          "valeur": 0.588585
+          "n": 2353,
+          "valeur": 0.58707
         },
         "brier": {
-          "n": 2291,
-          "valeur": 0.202576
+          "n": 2353,
+          "valeur": 0.201846
         },
         "exact": {
-          "n": 2291,
-          "valeur": 0.688346
+          "n": 2353,
+          "valeur": 0.690608
         }
       },
       "sets": {
         "log_loss": {
-          "n": 2290,
-          "valeur": 1.209122
+          "n": 2352,
+          "valeur": 1.208346
         },
         "exact": {
-          "n": 2290,
-          "valeur": 0.48952
+          "n": 2352,
+          "valeur": 0.489796
         }
       },
       "scores": {
         "exact": {
-          "n": 2286,
-          "valeur": 0.033683
+          "n": 2348,
+          "valeur": 0.034072
         },
         "rang_reciproque": {
-          "n": 2286,
-          "valeur": 0.055045
+          "n": 2348,
+          "valeur": 0.055721
         },
         "dans_top3": {
-          "n": 2286,
-          "valeur": 0.084864
+          "n": 2348,
+          "valeur": 0.086031
         }
       },
       "jeux": {
         "mae": {
-          "n": 2286,
-          "valeur": 4.921129
+          "n": 2348,
+          "valeur": 4.925341
         }
       },
       "statistiques": {}
@@ -537,196 +537,196 @@
     },
     "Hard": {
       "combinaison": {
-        "matchs": 1798,
+        "matchs": 1841,
         "victoire": {
           "log_loss": {
-            "n": 1798,
-            "valeur": 0.586197
+            "n": 1841,
+            "valeur": 0.586289
           },
           "brier": {
-            "n": 1798,
-            "valeur": 0.20148
+            "n": 1841,
+            "valeur": 0.201487
           },
           "exact": {
-            "n": 1798,
-            "valeur": 0.681313
+            "n": 1841,
+            "valeur": 0.681152
           }
         },
         "sets": {
           "log_loss": {
-            "n": 1797,
-            "valeur": 1.200941
+            "n": 1840,
+            "valeur": 1.201781
           },
           "exact": {
-            "n": 1797,
-            "valeur": 0.491931
+            "n": 1840,
+            "valeur": 0.490761
           }
         },
         "scores": {
           "exact": {
-            "n": 1795,
-            "valeur": 0.029526
+            "n": 1838,
+            "valeur": 0.029924
           },
           "rang_reciproque": {
-            "n": 1795,
-            "valeur": 0.050696
+            "n": 1838,
+            "valeur": 0.051052
           },
           "dans_top3": {
-            "n": 1795,
-            "valeur": 0.080223
+            "n": 1838,
+            "valeur": 0.080522
           }
         },
         "jeux": {
           "mae": {
-            "n": 1795,
-            "valeur": 4.831588
+            "n": 1838,
+            "valeur": 4.830196
           }
         },
         "statistiques": {
           "aces": {
             "mae": {
-              "n": 3178,
-              "valeur": 2.448206
+              "n": 3262,
+              "valeur": 2.445095
             },
             "biais": {
-              "n": 3178,
-              "valeur": -0.089994
+              "n": 3262,
+              "valeur": -0.099724
             },
             "couverture80": {
-              "n": 3178,
-              "valeur": 0.795784
+              "n": 3262,
+              "valeur": 0.79675
             }
           },
           "breaks": {
             "mae": {
-              "n": 3178,
-              "valeur": 1.337256
+              "n": 3262,
+              "valeur": 1.333875
             },
             "biais": {
-              "n": 3178,
-              "valeur": 0.134424
+              "n": 3262,
+              "valeur": 0.136941
             },
             "couverture80": {
-              "n": 3178,
-              "valeur": 0.909377
+              "n": 3262,
+              "valeur": 0.910484
             }
           },
           "doubles_fautes": {
             "mae": {
-              "n": 3178,
-              "valeur": 1.595595
+              "n": 3262,
+              "valeur": 1.59065
             },
             "biais": {
-              "n": 3178,
-              "valeur": 0.386847
+              "n": 3262,
+              "valeur": 0.373053
             },
             "couverture80": {
-              "n": 3178,
-              "valeur": 0.871303
+              "n": 3262,
+              "valeur": 0.871551
             }
           },
           "gagnes_1re_pct": {
             "mae": {
-              "n": 3178,
-              "valeur": 7.450975
+              "n": 3262,
+              "valeur": 7.430533
             },
             "biais": {
-              "n": 3178,
-              "valeur": -0.465953
+              "n": 3262,
+              "valeur": -0.519313
             },
             "couverture80": {
-              "n": 3178,
-              "valeur": 0.776274
+              "n": 3262,
+              "valeur": 0.77805
             }
           },
           "gagnes_2e_pct": {
             "mae": {
-              "n": 3178,
-              "valeur": 9.330554
+              "n": 3262,
+              "valeur": 9.313795
             },
             "biais": {
-              "n": 3178,
-              "valeur": -0.648741
+              "n": 3262,
+              "valeur": -0.625874
             },
             "couverture80": {
-              "n": 3178,
-              "valeur": 0.792322
+              "n": 3262,
+              "valeur": 0.793072
             }
           },
           "jeux": {
             "mae": {
-              "n": 3178,
-              "valeur": 2.893392
+              "n": 3262,
+              "valeur": 2.89301
             },
             "biais": {
-              "n": 3178,
-              "valeur": -0.036816
+              "n": 3262,
+              "valeur": -0.044942
             },
             "couverture80": {
-              "n": 3178,
-              "valeur": 0.853996
+              "n": 3262,
+              "valeur": 0.854997
             }
           },
           "premiere_pct": {
             "mae": {
-              "n": 3178,
-              "valeur": 5.955601
+              "n": 3262,
+              "valeur": 5.952391
             },
             "biais": {
-              "n": 3178,
-              "valeur": -1.702738
+              "n": 3262,
+              "valeur": -1.668148
             },
             "couverture80": {
-              "n": 3178,
-              "valeur": 0.791693
+              "n": 3262,
+              "valeur": 0.790926
             }
           }
         }
       },
       "simulation": {
-        "matchs": 1798,
+        "matchs": 1841,
         "victoire": {
           "log_loss": {
-            "n": 1798,
-            "valeur": 0.610843
+            "n": 1841,
+            "valeur": 0.611916
           },
           "brier": {
-            "n": 1798,
-            "valeur": 0.211769
+            "n": 1841,
+            "valeur": 0.212283
           },
           "exact": {
-            "n": 1798,
-            "valeur": 0.662403
+            "n": 1841,
+            "valeur": 0.660511
           }
         },
         "sets": {
           "log_loss": {
-            "n": 1797,
-            "valeur": 1.266451
+            "n": 1840,
+            "valeur": 1.267013
           },
           "exact": {
-            "n": 1797,
-            "valeur": 0.466333
+            "n": 1840,
+            "valeur": 0.464674
           }
         },
         "scores": {
           "exact": {
-            "n": 1795,
-            "valeur": 0.024513
+            "n": 1838,
+            "valeur": 0.024483
           },
           "rang_reciproque": {
-            "n": 1795,
-            "valeur": 0.044847
+            "n": 1838,
+            "valeur": 0.044795
           },
           "dans_top3": {
-            "n": 1795,
-            "valeur": 0.070752
+            "n": 1838,
+            "valeur": 0.070729
           }
         },
         "jeux": {
           "mae": {
-            "n": 1795,
-            "valeur": 5.457827
+            "n": 1838,
+            "valeur": 5.448041
           }
         },
         "statistiques": {
@@ -831,49 +831,49 @@
         }
       },
       "stats": {
-        "matchs": 1798,
+        "matchs": 1841,
         "victoire": {
           "log_loss": {
-            "n": 1798,
-            "valeur": 0.590311
+            "n": 1841,
+            "valeur": 0.589346
           },
           "brier": {
-            "n": 1798,
-            "valeur": 0.203259
+            "n": 1841,
+            "valeur": 0.202753
           },
           "exact": {
-            "n": 1798,
-            "valeur": 0.689655
+            "n": 1841,
+            "valeur": 0.691472
           }
         },
         "sets": {
           "log_loss": {
-            "n": 1797,
-            "valeur": 1.20843
+            "n": 1840,
+            "valeur": 1.208502
           },
           "exact": {
-            "n": 1797,
-            "valeur": 0.490262
+            "n": 1840,
+            "valeur": 0.490217
           }
         },
         "scores": {
           "exact": {
-            "n": 1795,
-            "valeur": 0.03454
+            "n": 1838,
+            "valeur": 0.034276
           },
           "rang_reciproque": {
-            "n": 1795,
-            "valeur": 0.05441
+            "n": 1838,
+            "valeur": 0.054498
           },
           "dans_top3": {
-            "n": 1795,
-            "valeur": 0.082451
+            "n": 1838,
+            "valeur": 0.083243
           }
         },
         "jeux": {
           "mae": {
-            "n": 1795,
-            "valeur": 4.922786
+            "n": 1838,
+            "valeur": 4.920403
           }
         },
         "statistiques": {}
@@ -881,196 +881,196 @@
     },
     "Clay": {
       "combinaison": {
-        "matchs": 491,
+        "matchs": 510,
         "victoire": {
           "log_loss": {
-            "n": 491,
-            "valeur": 0.567718
+            "n": 510,
+            "valeur": 0.566105
           },
           "brier": {
-            "n": 491,
-            "valeur": 0.194094
+            "n": 510,
+            "valeur": 0.19341
           },
           "exact": {
-            "n": 491,
-            "valeur": 0.698574
+            "n": 510,
+            "valeur": 0.698039
           }
         },
         "sets": {
           "log_loss": {
-            "n": 491,
-            "valeur": 1.189732
+            "n": 510,
+            "valeur": 1.186213
           },
           "exact": {
-            "n": 491,
-            "valeur": 0.496945
+            "n": 510,
+            "valeur": 0.496078
           }
         },
         "scores": {
           "exact": {
-            "n": 491,
-            "valeur": 0.040733
+            "n": 510,
+            "valeur": 0.039216
           },
           "rang_reciproque": {
-            "n": 491,
-            "valeur": 0.062458
+            "n": 510,
+            "valeur": 0.062745
           },
           "dans_top3": {
-            "n": 491,
-            "valeur": 0.09165
+            "n": 510,
+            "valeur": 0.094118
           }
         },
         "jeux": {
           "mae": {
-            "n": 491,
-            "valeur": 4.81446
+            "n": 510,
+            "valeur": 4.841569
           }
         },
         "statistiques": {
           "aces": {
             "mae": {
-              "n": 890,
-              "valeur": 1.755281
+              "n": 928,
+              "valeur": 1.794397
             },
             "biais": {
-              "n": 890,
-              "valeur": -0.298876
+              "n": 928,
+              "valeur": -0.373276
             },
             "couverture80": {
-              "n": 890,
-              "valeur": 0.814607
+              "n": 928,
+              "valeur": 0.80819
             }
           },
           "breaks": {
             "mae": {
-              "n": 890,
-              "valeur": 1.395955
+              "n": 928,
+              "valeur": 1.393211
             },
             "biais": {
-              "n": 890,
-              "valeur": 0.195955
+              "n": 928,
+              "valeur": 0.194935
             },
             "couverture80": {
-              "n": 890,
-              "valeur": 0.906742
+              "n": 928,
+              "valeur": 0.907328
             }
           },
           "doubles_fautes": {
             "mae": {
-              "n": 890,
-              "valeur": 1.668764
+              "n": 928,
+              "valeur": 1.671767
             },
             "biais": {
-              "n": 890,
-              "valeur": 0.046517
+              "n": 928,
+              "valeur": 0.000647
             },
             "couverture80": {
-              "n": 890,
-              "valeur": 0.857303
+              "n": 928,
+              "valeur": 0.856681
             }
           },
           "gagnes_1re_pct": {
             "mae": {
-              "n": 890,
-              "valeur": 8.136067
+              "n": 928,
+              "valeur": 8.128448
             },
             "biais": {
-              "n": 890,
-              "valeur": -1.541685
+              "n": 928,
+              "valeur": -1.550862
             },
             "couverture80": {
-              "n": 890,
-              "valeur": 0.755056
+              "n": 928,
+              "valeur": 0.757543
             }
           },
           "gagnes_2e_pct": {
             "mae": {
-              "n": 890,
-              "valeur": 9.750112
+              "n": 928,
+              "valeur": 9.630927
             },
             "biais": {
-              "n": 890,
-              "valeur": -0.426292
+              "n": 928,
+              "valeur": -0.364116
             },
             "couverture80": {
-              "n": 890,
-              "valeur": 0.780899
+              "n": 928,
+              "valeur": 0.786638
             }
           },
           "jeux": {
             "mae": {
-              "n": 890,
-              "valeur": 2.942697
+              "n": 928,
+              "valeur": 2.946875
             },
             "biais": {
-              "n": 890,
-              "valeur": -0.183596
+              "n": 928,
+              "valeur": -0.210022
             },
             "couverture80": {
-              "n": 890,
-              "valeur": 0.842697
+              "n": 928,
+              "valeur": 0.842672
             }
           },
           "premiere_pct": {
             "mae": {
-              "n": 890,
-              "valeur": 6.260449
+              "n": 928,
+              "valeur": 6.236961
             },
             "biais": {
-              "n": 890,
-              "valeur": -1.158427
+              "n": 928,
+              "valeur": -1.192134
             },
             "couverture80": {
-              "n": 890,
-              "valeur": 0.767416
+              "n": 928,
+              "valeur": 0.769397
             }
           }
         }
       },
       "simulation": {
-        "matchs": 491,
+        "matchs": 510,
         "victoire": {
           "log_loss": {
-            "n": 491,
-            "valeur": 0.598346
+            "n": 510,
+            "valeur": 0.599144
           },
           "brier": {
-            "n": 491,
-            "valeur": 0.20594
+            "n": 510,
+            "valeur": 0.206474
           },
           "exact": {
-            "n": 491,
-            "valeur": 0.680244
+            "n": 510,
+            "valeur": 0.678431
           }
         },
         "sets": {
           "log_loss": {
-            "n": 491,
-            "valeur": 1.249647
+            "n": 510,
+            "valeur": 1.24865
           },
           "exact": {
-            "n": 491,
-            "valeur": 0.482688
+            "n": 510,
+            "valeur": 0.484314
           }
         },
         "scores": {
           "exact": {
-            "n": 491,
-            "valeur": 0.034623
+            "n": 510,
+            "valeur": 0.033333
           },
           "rang_reciproque": {
-            "n": 491,
-            "valeur": 0.056008
+            "n": 510,
+            "valeur": 0.053922
           },
           "dans_top3": {
-            "n": 491,
-            "valeur": 0.08554
+            "n": 510,
+            "valeur": 0.082353
           }
         },
         "jeux": {
           "mae": {
-            "n": 491,
-            "valeur": 5.537678
+            "n": 510,
+            "valeur": 5.545294
           }
         },
         "statistiques": {
@@ -1175,49 +1175,49 @@
         }
       },
       "stats": {
-        "matchs": 491,
+        "matchs": 510,
         "victoire": {
           "log_loss": {
-            "n": 491,
-            "valeur": 0.583388
+            "n": 510,
+            "valeur": 0.579931
           },
           "brier": {
-            "n": 491,
-            "valeur": 0.200496
+            "n": 510,
+            "valeur": 0.198977
           },
           "exact": {
-            "n": 491,
-            "valeur": 0.682281
+            "n": 510,
+            "valeur": 0.686275
           }
         },
         "sets": {
           "log_loss": {
-            "n": 491,
-            "valeur": 1.209975
+            "n": 510,
+            "valeur": 1.206163
           },
           "exact": {
-            "n": 491,
-            "valeur": 0.486762
+            "n": 510,
+            "valeur": 0.488235
           }
         },
         "scores": {
           "exact": {
-            "n": 491,
-            "valeur": 0.03055
+            "n": 510,
+            "valeur": 0.033333
           },
           "rang_reciproque": {
-            "n": 491,
-            "valeur": 0.057366
+            "n": 510,
+            "valeur": 0.060131
           },
           "dans_top3": {
-            "n": 491,
-            "valeur": 0.093686
+            "n": 510,
+            "valeur": 0.096078
           }
         },
         "jeux": {
           "mae": {
-            "n": 491,
-            "valeur": 4.915071
+            "n": 510,
+            "valeur": 4.943137
           }
         },
         "statistiques": {}
@@ -1227,196 +1227,196 @@
   "par_circuit": {
     "CH": {
       "combinaison": {
-        "matchs": 1880,
+        "matchs": 1942,
         "victoire": {
           "log_loss": {
-            "n": 1880,
-            "valeur": 0.577581
+            "n": 1942,
+            "valeur": 0.577339
           },
           "brier": {
-            "n": 1880,
-            "valeur": 0.197858
+            "n": 1942,
+            "valeur": 0.197728
           },
           "exact": {
-            "n": 1880,
-            "valeur": 0.687766
+            "n": 1942,
+            "valeur": 0.687436
           }
         },
         "sets": {
           "log_loss": {
-            "n": 1879,
-            "valeur": 1.188863
+            "n": 1941,
+            "valeur": 1.18901
           },
           "exact": {
-            "n": 1879,
-            "valeur": 0.49867
+            "n": 1941,
+            "valeur": 0.497166
           }
         },
         "scores": {
           "exact": {
-            "n": 1877,
-            "valeur": 0.034097
+            "n": 1939,
+            "valeur": 0.034038
           },
           "rang_reciproque": {
-            "n": 1877,
-            "valeur": 0.055496
+            "n": 1939,
+            "valeur": 0.055871
           },
           "dans_top3": {
-            "n": 1877,
-            "valeur": 0.086308
+            "n": 1939,
+            "valeur": 0.087158
           }
         },
         "jeux": {
           "mae": {
-            "n": 1877,
-            "valeur": 4.765104
+            "n": 1939,
+            "valeur": 4.772873
           }
         },
         "statistiques": {
           "aces": {
             "mae": {
-              "n": 3474,
-              "valeur": 2.282096
+              "n": 3596,
+              "valeur": 2.287681
             },
             "biais": {
-              "n": 3474,
-              "valeur": -0.106793
+              "n": 3596,
+              "valeur": -0.136457
             },
             "couverture80": {
-              "n": 3474,
-              "valeur": 0.795337
+              "n": 3596,
+              "valeur": 0.794772
             }
           },
           "breaks": {
             "mae": {
-              "n": 3474,
-              "valeur": 1.352792
+              "n": 3596,
+              "valeur": 1.34911
             },
             "biais": {
-              "n": 3474,
-              "valeur": 0.154462
+              "n": 3596,
+              "valeur": 0.156452
             },
             "couverture80": {
-              "n": 3474,
-              "valeur": 0.908463
+              "n": 3596,
+              "valeur": 0.909622
             }
           },
           "doubles_fautes": {
             "mae": {
-              "n": 3474,
-              "valeur": 1.59525
+              "n": 3596,
+              "valeur": 1.592325
             },
             "biais": {
-              "n": 3474,
-              "valeur": 0.263472
+              "n": 3596,
+              "valeur": 0.239711
             },
             "couverture80": {
-              "n": 3474,
-              "valeur": 0.867012
+              "n": 3596,
+              "valeur": 0.867075
             }
           },
           "gagnes_1re_pct": {
             "mae": {
-              "n": 3474,
-              "valeur": 7.729361
+              "n": 3596,
+              "valeur": 7.706646
             },
             "biais": {
-              "n": 3474,
-              "valeur": -0.737766
+              "n": 3596,
+              "valeur": -0.790684
             },
             "couverture80": {
-              "n": 3474,
-              "valeur": 0.771445
+              "n": 3596,
+              "valeur": 0.773637
             }
           },
           "gagnes_2e_pct": {
             "mae": {
-              "n": 3474,
-              "valeur": 9.38601
+              "n": 3596,
+              "valeur": 9.342603
             },
             "biais": {
-              "n": 3474,
-              "valeur": -0.688716
+              "n": 3596,
+              "valeur": -0.64822
             },
             "couverture80": {
-              "n": 3474,
-              "valeur": 0.79217
+              "n": 3596,
+              "valeur": 0.794216
             }
           },
           "jeux": {
             "mae": {
-              "n": 3474,
-              "valeur": 2.901583
+              "n": 3596,
+              "valeur": 2.902558
             },
             "biais": {
-              "n": 3474,
-              "valeur": -0.091739
+              "n": 3596,
+              "valeur": -0.105617
             },
             "couverture80": {
-              "n": 3474,
-              "valeur": 0.852619
+              "n": 3596,
+              "valeur": 0.853448
             }
           },
           "premiere_pct": {
             "mae": {
-              "n": 3474,
-              "valeur": 5.885348
+              "n": 3596,
+              "valeur": 5.88198
             },
             "biais": {
-              "n": 3474,
-              "valeur": -1.301353
+              "n": 3596,
+              "valeur": -1.286541
             },
             "couverture80": {
-              "n": 3474,
-              "valeur": 0.80167
+              "n": 3596,
+              "valeur": 0.80089
             }
           }
         }
       },
       "simulation": {
-        "matchs": 1880,
+        "matchs": 1942,
         "victoire": {
           "log_loss": {
-            "n": 1880,
-            "valeur": 0.609869
+            "n": 1942,
+            "valeur": 0.611005
           },
           "brier": {
-            "n": 1880,
-            "valeur": 0.211315
+            "n": 1942,
+            "valeur": 0.2119
           },
           "exact": {
-            "n": 1880,
-            "valeur": 0.661702
+            "n": 1942,
+            "valeur": 0.659629
           }
         },
         "sets": {
           "log_loss": {
-            "n": 1879,
-            "valeur": 1.264231
+            "n": 1941,
+            "valeur": 1.264409
           },
           "exact": {
-            "n": 1879,
-            "valeur": 0.473124
+            "n": 1941,
+            "valeur": 0.471922
           }
         },
         "scores": {
           "exact": {
-            "n": 1877,
-            "valeur": 0.029302
+            "n": 1939,
+            "valeur": 0.028881
           },
           "rang_reciproque": {
-            "n": 1877,
-            "valeur": 0.050613
+            "n": 1939,
+            "valeur": 0.04994
           },
           "dans_top3": {
-            "n": 1877,
-            "valeur": 0.078316
+            "n": 1939,
+            "valeur": 0.077359
           }
         },
         "jeux": {
           "mae": {
-            "n": 1877,
-            "valeur": 5.494193
+            "n": 1939,
+            "valeur": 5.486539
           }
         },
         "statistiques": {
@@ -1521,49 +1521,49 @@
         }
       },
       "stats": {
-        "matchs": 1880,
+        "matchs": 1942,
         "victoire": {
           "log_loss": {
-            "n": 1880,
-            "valeur": 0.583457
+            "n": 1942,
+            "valeur": 0.581785
           },
           "brier": {
-            "n": 1880,
-            "valeur": 0.200262
+            "n": 1942,
+            "valeur": 0.199452
           },
           "exact": {
-            "n": 1880,
-            "valeur": 0.692553
+            "n": 1942,
+            "valeur": 0.69516
           }
         },
         "sets": {
           "log_loss": {
-            "n": 1879,
-            "valeur": 1.197834
+            "n": 1941,
+            "valeur": 1.197253
           },
           "exact": {
-            "n": 1879,
-            "valeur": 0.498137
+            "n": 1941,
+            "valeur": 0.498197
           }
         },
         "scores": {
           "exact": {
-            "n": 1877,
-            "valeur": 0.036228
+            "n": 1939,
+            "valeur": 0.036617
           },
           "rang_reciproque": {
-            "n": 1877,
-            "valeur": 0.057894
+            "n": 1939,
+            "valeur": 0.058621
           },
           "dans_top3": {
-            "n": 1877,
-            "valeur": 0.088972
+            "n": 1939,
+            "valeur": 0.090253
           }
         },
         "jeux": {
           "mae": {
-            "n": 1877,
-            "valeur": 4.870218
+            "n": 1939,
+            "valeur": 4.876947
           }
         },
         "statistiques": {}
@@ -2506,244 +2506,244 @@
     },
     "correct": {
       "combinaison": {
-        "matchs": 790,
+        "matchs": 791,
         "victoire": {
           "log_loss": {
-            "n": 790,
-            "valeur": 0.586704
+            "n": 791,
+            "valeur": 0.586156
           },
           "brier": {
-            "n": 790,
-            "valeur": 0.202107
+            "n": 791,
+            "valeur": 0.201877
           },
           "exact": {
-            "n": 790,
-            "valeur": 0.668354
+            "n": 791,
+            "valeur": 0.668774
           }
         },
         "sets": {
           "log_loss": {
-            "n": 789,
-            "valeur": 1.186458
+            "n": 790,
+            "valeur": 1.185408
           },
           "exact": {
-            "n": 789,
-            "valeur": 0.498099
+            "n": 790,
+            "valeur": 0.498734
           }
         },
         "scores": {
           "exact": {
-            "n": 789,
-            "valeur": 0.030418
+            "n": 790,
+            "valeur": 0.03038
           },
           "rang_reciproque": {
-            "n": 789,
-            "valeur": 0.051331
+            "n": 790,
+            "valeur": 0.051266
           },
           "dans_top3": {
-            "n": 789,
-            "valeur": 0.079848
+            "n": 790,
+            "valeur": 0.079747
           }
         },
         "jeux": {
           "mae": {
-            "n": 789,
-            "valeur": 4.666413
+            "n": 790,
+            "valeur": 4.667089
           }
         },
         "statistiques": {
           "aces": {
             "mae": {
-              "n": 1570,
-              "valeur": 2.357707
+              "n": 1572,
+              "valeur": 2.356107
             },
             "biais": {
-              "n": 1570,
-              "valeur": -0.16586
+              "n": 1572,
+              "valeur": -0.165776
             },
             "couverture80": {
-              "n": 1570,
-              "valeur": 0.794904
+              "n": 1572,
+              "valeur": 0.795165
             }
           },
           "breaks": {
             "mae": {
-              "n": 1570,
-              "valeur": 1.329745
+              "n": 1572,
+              "valeur": 1.329707
             },
             "biais": {
-              "n": 1570,
-              "valeur": 0.191274
+              "n": 1572,
+              "valeur": 0.191539
             },
             "couverture80": {
-              "n": 1570,
-              "valeur": 0.913376
+              "n": 1572,
+              "valeur": 0.913486
             }
           },
           "doubles_fautes": {
             "mae": {
-              "n": 1570,
-              "valeur": 1.612548
+              "n": 1572,
+              "valeur": 1.611705
             },
             "biais": {
-              "n": 1570,
-              "valeur": 0.314331
+              "n": 1572,
+              "valeur": 0.313359
             },
             "couverture80": {
-              "n": 1570,
-              "valeur": 0.866242
+              "n": 1572,
+              "valeur": 0.866412
             }
           },
           "gagnes_1re_pct": {
             "mae": {
-              "n": 1570,
-              "valeur": 7.604777
+              "n": 1572,
+              "valeur": 7.601781
             },
             "biais": {
-              "n": 1570,
-              "valeur": -0.933949
+              "n": 1572,
+              "valeur": -0.933206
             },
             "couverture80": {
-              "n": 1570,
-              "valeur": 0.765605
+              "n": 1572,
+              "valeur": 0.765903
             }
           },
           "gagnes_2e_pct": {
             "mae": {
-              "n": 1570,
-              "valeur": 9.225924
+              "n": 1572,
+              "valeur": 9.218575
             },
             "biais": {
-              "n": 1570,
-              "valeur": -0.520828
+              "n": 1572,
+              "valeur": -0.517176
             },
             "couverture80": {
-              "n": 1570,
-              "valeur": 0.798726
+              "n": 1572,
+              "valeur": 0.798982
             }
           },
           "jeux": {
             "mae": {
-              "n": 1570,
-              "valeur": 2.85172
+              "n": 1572,
+              "valeur": 2.851336
             },
             "biais": {
-              "n": 1570,
-              "valeur": -0.068025
+              "n": 1572,
+              "valeur": -0.064695
             },
             "couverture80": {
-              "n": 1570,
-              "valeur": 0.86051
+              "n": 1572,
+              "valeur": 0.860687
             }
           },
           "premiere_pct": {
             "mae": {
-              "n": 1570,
-              "valeur": 6.014777
+              "n": 1572,
+              "valeur": 6.008779
             },
             "biais": {
-              "n": 1570,
-              "valeur": -1.710573
+              "n": 1572,
+              "valeur": -1.707888
             },
             "couverture80": {
-              "n": 1570,
-              "valeur": 0.771338
+              "n": 1572,
+              "valeur": 0.771628
             }
           }
         }
       },
       "simulation": {
-        "matchs": 790,
+        "matchs": 791,
         "victoire": {
           "log_loss": {
-            "n": 790,
-            "valeur": 0.629665
+            "n": 791,
+            "valeur": 0.629203
           },
           "brier": {
-            "n": 790,
-            "valeur": 0.220433
+            "n": 791,
+            "valeur": 0.220223
           },
           "exact": {
-            "n": 790,
-            "valeur": 0.640506
+            "n": 791,
+            "valeur": 0.640961
           }
         },
         "sets": {
           "log_loss": {
-            "n": 789,
-            "valeur": 1.28261
+            "n": 790,
+            "valeur": 1.281945
           },
           "exact": {
-            "n": 789,
-            "valeur": 0.457541
+            "n": 790,
+            "valeur": 0.458228
           }
         },
         "scores": {
           "exact": {
-            "n": 789,
-            "valeur": 0.022814
+            "n": 790,
+            "valeur": 0.022785
           },
           "rang_reciproque": {
-            "n": 789,
-            "valeur": 0.041614
+            "n": 790,
+            "valeur": 0.041561
           },
           "dans_top3": {
-            "n": 789,
-            "valeur": 0.067174
+            "n": 790,
+            "valeur": 0.067089
           }
         },
         "jeux": {
           "mae": {
-            "n": 789,
-            "valeur": 5.424461
+            "n": 790,
+            "valeur": 5.428734
           }
         },
         "statistiques": {}
       },
       "stats": {
-        "matchs": 790,
+        "matchs": 791,
         "victoire": {
           "log_loss": {
-            "n": 790,
-            "valeur": 0.59276
+            "n": 791,
+            "valeur": 0.592177
           },
           "brier": {
-            "n": 790,
-            "valeur": 0.205049
+            "n": 791,
+            "valeur": 0.204809
           },
           "exact": {
-            "n": 790,
-            "valeur": 0.673418
+            "n": 791,
+            "valeur": 0.673831
           }
         },
         "sets": {
           "log_loss": {
-            "n": 789,
-            "valeur": 1.198883
+            "n": 790,
+            "valeur": 1.197761
           },
           "exact": {
-            "n": 789,
-            "valeur": 0.493029
+            "n": 790,
+            "valeur": 0.493671
           }
         },
         "scores": {
           "exact": {
-            "n": 789,
-            "valeur": 0.032953
+            "n": 790,
+            "valeur": 0.032911
           },
           "rang_reciproque": {
-            "n": 789,
-            "valeur": 0.052598
+            "n": 790,
+            "valeur": 0.052532
           },
           "dans_top3": {
-            "n": 789,
-            "valeur": 0.082383
+            "n": 790,
+            "valeur": 0.082278
           }
         },
         "jeux": {
           "mae": {
-            "n": 789,
-            "valeur": 4.801774
+            "n": 790,
+            "valeur": 4.801392
           }
         },
         "statistiques": {}
@@ -2751,244 +2751,244 @@
     },
     "solide": {
       "combinaison": {
-        "matchs": 1169,
+        "matchs": 1230,
         "victoire": {
           "log_loss": {
-            "n": 1169,
-            "valeur": 0.572555
+            "n": 1230,
+            "valeur": 0.572766
           },
           "brier": {
-            "n": 1169,
-            "valeur": 0.195474
+            "n": 1230,
+            "valeur": 0.195533
           },
           "exact": {
-            "n": 1169,
-            "valeur": 0.70231
+            "n": 1230,
+            "valeur": 0.700813
           }
         },
         "sets": {
           "log_loss": {
-            "n": 1169,
-            "valeur": 1.194024
+            "n": 1230,
+            "valeur": 1.194678
           },
           "exact": {
-            "n": 1169,
-            "valeur": 0.496151
+            "n": 1230,
+            "valeur": 0.493496
           }
         },
         "scores": {
           "exact": {
-            "n": 1168,
-            "valeur": 0.030822
+            "n": 1229,
+            "valeur": 0.030919
           },
           "rang_reciproque": {
-            "n": 1168,
-            "valeur": 0.051513
+            "n": 1229,
+            "valeur": 0.052346
           },
           "dans_top3": {
-            "n": 1168,
-            "valeur": 0.081336
+            "n": 1229,
+            "valeur": 0.082994
           }
         },
         "jeux": {
           "mae": {
-            "n": 1168,
-            "valeur": 4.869349
+            "n": 1229,
+            "valeur": 4.876078
           }
         },
         "statistiques": {
           "aces": {
             "mae": {
-              "n": 2328,
-              "valeur": 2.251632
+              "n": 2448,
+              "valeur": 2.262296
             },
             "biais": {
-              "n": 2328,
-              "valeur": -0.17311
+              "n": 2448,
+              "valeur": -0.21344
             },
             "couverture80": {
-              "n": 2328,
-              "valeur": 0.804983
+              "n": 2448,
+              "valeur": 0.803513
             }
           },
           "breaks": {
             "mae": {
-              "n": 2328,
-              "valeur": 1.36293
+              "n": 2448,
+              "valeur": 1.357067
             },
             "biais": {
-              "n": 2328,
-              "valeur": 0.124442
+              "n": 2448,
+              "valeur": 0.128636
             },
             "couverture80": {
-              "n": 2328,
-              "valeur": 0.905498
+              "n": 2448,
+              "valeur": 0.907271
             }
           },
           "doubles_fautes": {
             "mae": {
-              "n": 2328,
-              "valeur": 1.61933
+              "n": 2448,
+              "valeur": 1.614379
             },
             "biais": {
-              "n": 2328,
-              "valeur": 0.308505
+              "n": 2448,
+              "valeur": 0.271977
             },
             "couverture80": {
-              "n": 2328,
-              "valeur": 0.868986
+              "n": 2448,
+              "valeur": 0.868873
             }
           },
           "gagnes_1re_pct": {
             "mae": {
-              "n": 2328,
-              "valeur": 7.548668
+              "n": 2448,
+              "valeur": 7.526185
             },
             "biais": {
-              "n": 2328,
-              "valeur": -0.685009
+              "n": 2448,
+              "valeur": -0.765645
             },
             "couverture80": {
-              "n": 2328,
-              "valeur": 0.780928
+              "n": 2448,
+              "valeur": 0.783497
             }
           },
           "gagnes_2e_pct": {
             "mae": {
-              "n": 2328,
-              "valeur": 9.515593
+              "n": 2448,
+              "valeur": 9.450327
             },
             "biais": {
-              "n": 2328,
-              "valeur": -0.634407
+              "n": 2448,
+              "valeur": -0.580065
             },
             "couverture80": {
-              "n": 2328,
-              "valeur": 0.785223
+              "n": 2448,
+              "valeur": 0.788399
             }
           },
           "jeux": {
             "mae": {
-              "n": 2328,
-              "valeur": 2.938703
+              "n": 2448,
+              "valeur": 2.938603
             },
             "biais": {
-              "n": 2328,
-              "valeur": -0.09506
+              "n": 2448,
+              "valeur": -0.117443
             },
             "couverture80": {
-              "n": 2328,
-              "valeur": 0.848368
+              "n": 2448,
+              "valeur": 0.849673
             }
           },
           "premiere_pct": {
             "mae": {
-              "n": 2328,
-              "valeur": 5.997165
+              "n": 2448,
+              "valeur": 5.990482
             },
             "biais": {
-              "n": 2328,
-              "valeur": -1.520619
+              "n": 2448,
+              "valeur": -1.489502
             },
             "couverture80": {
-              "n": 2328,
-              "valeur": 0.801546
+              "n": 2448,
+              "valeur": 0.800245
             }
           }
         }
       },
       "simulation": {
-        "matchs": 1169,
+        "matchs": 1230,
         "victoire": {
           "log_loss": {
-            "n": 1169,
-            "valeur": 0.587004
+            "n": 1230,
+            "valeur": 0.590212
           },
           "brier": {
-            "n": 1169,
-            "valeur": 0.201034
+            "n": 1230,
+            "valeur": 0.202595
           },
           "exact": {
-            "n": 1169,
-            "valeur": 0.694611
+            "n": 1230,
+            "valeur": 0.689431
           }
         },
         "sets": {
           "log_loss": {
-            "n": 1169,
-            "valeur": 1.238697
+            "n": 1230,
+            "valeur": 1.240655
           },
           "exact": {
-            "n": 1169,
-            "valeur": 0.488452
+            "n": 1230,
+            "valeur": 0.485366
           }
         },
         "scores": {
           "exact": {
-            "n": 1168,
-            "valeur": 0.028253
+            "n": 1229,
+            "valeur": 0.027665
           },
           "rang_reciproque": {
-            "n": 1168,
-            "valeur": 0.0498
+            "n": 1229,
+            "valeur": 0.04882
           },
           "dans_top3": {
-            "n": 1168,
-            "valeur": 0.077055
+            "n": 1229,
+            "valeur": 0.075671
           }
         },
         "jeux": {
           "mae": {
-            "n": 1168,
-            "valeur": 5.48536
+            "n": 1229,
+            "valeur": 5.471033
           }
         },
         "statistiques": {}
       },
       "stats": {
-        "matchs": 1169,
+        "matchs": 1230,
         "victoire": {
           "log_loss": {
-            "n": 1169,
-            "valeur": 0.579094
+            "n": 1230,
+            "valeur": 0.577037
           },
           "brier": {
-            "n": 1169,
-            "valeur": 0.197717
+            "n": 1230,
+            "valeur": 0.196714
           },
           "exact": {
-            "n": 1169,
-            "valeur": 0.704021
+            "n": 1230,
+            "valeur": 0.707317
           }
         },
         "sets": {
           "log_loss": {
-            "n": 1169,
-            "valeur": 1.201375
+            "n": 1230,
+            "valeur": 1.201003
           },
           "exact": {
-            "n": 1169,
-            "valeur": 0.49444
+            "n": 1230,
+            "valeur": 0.494309
           }
         },
         "scores": {
           "exact": {
-            "n": 1168,
-            "valeur": 0.02911
+            "n": 1229,
+            "valeur": 0.030106
           },
           "rang_reciproque": {
-            "n": 1168,
-            "valeur": 0.053368
+            "n": 1229,
+            "valeur": 0.054787
           },
           "dans_top3": {
-            "n": 1168,
-            "valeur": 0.086473
+            "n": 1229,
+            "valeur": 0.08869
           }
         },
         "jeux": {
           "mae": {
-            "n": 1168,
-            "valeur": 4.939212
+            "n": 1229,
+            "valeur": 4.946705
           }
         },
         "statistiques": {}
@@ -3832,244 +3832,244 @@
     },
     "documente": {
       "combinaison": {
-        "matchs": 1804,
+        "matchs": 1864,
         "victoire": {
           "log_loss": {
-            "n": 1804,
-            "valeur": 0.591075
+            "n": 1864,
+            "valeur": 0.590003
           },
           "brier": {
-            "n": 1804,
-            "valeur": 0.204011
+            "n": 1864,
+            "valeur": 0.203519
           },
           "exact": {
-            "n": 1804,
-            "valeur": 0.675166
+            "n": 1864,
+            "valeur": 0.675429
           }
         },
         "sets": {
           "log_loss": {
-            "n": 1803,
-            "valeur": 1.215279
+            "n": 1863,
+            "valeur": 1.214392
           },
           "exact": {
-            "n": 1803,
-            "valeur": 0.478647
+            "n": 1863,
+            "valeur": 0.477724
           }
         },
         "scores": {
           "exact": {
-            "n": 1802,
-            "valeur": 0.030522
+            "n": 1862,
+            "valeur": 0.030075
           },
           "rang_reciproque": {
-            "n": 1802,
-            "valeur": 0.050314
+            "n": 1862,
+            "valeur": 0.050394
           },
           "dans_top3": {
-            "n": 1802,
-            "valeur": 0.078246
+            "n": 1862,
+            "valeur": 0.078947
           }
         },
         "jeux": {
           "mae": {
-            "n": 1802,
-            "valeur": 4.800943
+            "n": 1862,
+            "valeur": 4.809184
           }
         },
         "statistiques": {
           "aces": {
             "mae": {
-              "n": 3590,
-              "valeur": 2.293788
+              "n": 3708,
+              "valeur": 2.298355
             },
             "biais": {
-              "n": 3590,
-              "valeur": -0.264206
+              "n": 3708,
+              "valeur": -0.287891
             },
             "couverture80": {
-              "n": 3590,
-              "valeur": 0.806685
+              "n": 3708,
+              "valeur": 0.805825
             }
           },
           "breaks": {
             "mae": {
-              "n": 3590,
-              "valeur": 1.340919
+              "n": 3708,
+              "valeur": 1.337513
             },
             "biais": {
-              "n": 3590,
-              "valeur": 0.160418
+              "n": 3708,
+              "valeur": 0.161462
             },
             "couverture80": {
-              "n": 3590,
-              "valeur": 0.911699
+              "n": 3708,
+              "valeur": 0.912621
             }
           },
           "doubles_fautes": {
             "mae": {
-              "n": 3590,
-              "valeur": 1.59844
+              "n": 3708,
+              "valeur": 1.596467
             },
             "biais": {
-              "n": 3590,
-              "valeur": 0.360557
+              "n": 3708,
+              "valeur": 0.334331
             },
             "couverture80": {
-              "n": 3590,
-              "valeur": 0.873538
+              "n": 3708,
+              "valeur": 0.873247
             }
           },
           "gagnes_1re_pct": {
             "mae": {
-              "n": 3590,
-              "valeur": 7.384485
+              "n": 3708,
+              "valeur": 7.37028
             },
             "biais": {
-              "n": 3590,
-              "valeur": -0.862201
+              "n": 3708,
+              "valeur": -0.90329
             },
             "couverture80": {
-              "n": 3590,
-              "valeur": 0.783008
+              "n": 3708,
+              "valeur": 0.78479
             }
           },
           "gagnes_2e_pct": {
             "mae": {
-              "n": 3590,
-              "valeur": 9.278858
+              "n": 3708,
+              "valeur": 9.243096
             },
             "biais": {
-              "n": 3590,
-              "valeur": -0.715738
+              "n": 3708,
+              "valeur": -0.670011
             },
             "couverture80": {
-              "n": 3590,
-              "valeur": 0.794429
+              "n": 3708,
+              "valeur": 0.796117
             }
           },
           "jeux": {
             "mae": {
-              "n": 3590,
-              "valeur": 2.914568
+              "n": 3708,
+              "valeur": 2.915561
             },
             "biais": {
-              "n": 3590,
-              "valeur": -0.12766
+              "n": 3708,
+              "valeur": -0.139401
             },
             "couverture80": {
-              "n": 3590,
-              "valeur": 0.856546
+              "n": 3708,
+              "valeur": 0.857066
             }
           },
           "premiere_pct": {
             "mae": {
-              "n": 3590,
-              "valeur": 5.929276
+              "n": 3708,
+              "valeur": 5.926861
             },
             "biais": {
-              "n": 3590,
-              "valeur": -1.640752
+              "n": 3708,
+              "valeur": -1.618447
             },
             "couverture80": {
-              "n": 3590,
-              "valeur": 0.791643
+              "n": 3708,
+              "valeur": 0.790992
             }
           }
         }
       },
       "simulation": {
-        "matchs": 1804,
+        "matchs": 1864,
         "victoire": {
           "log_loss": {
-            "n": 1804,
-            "valeur": 0.609493
+            "n": 1864,
+            "valeur": 0.610479
           },
           "brier": {
-            "n": 1804,
-            "valeur": 0.210864
+            "n": 1864,
+            "valeur": 0.211392
           },
           "exact": {
-            "n": 1804,
-            "valeur": 0.669623
+            "n": 1864,
+            "valeur": 0.667382
           }
         },
         "sets": {
           "log_loss": {
-            "n": 1803,
-            "valeur": 1.265565
+            "n": 1863,
+            "valeur": 1.265456
           },
           "exact": {
-            "n": 1803,
-            "valeur": 0.464781
+            "n": 1863,
+            "valeur": 0.463768
           }
         },
         "scores": {
           "exact": {
-            "n": 1802,
-            "valeur": 0.026082
+            "n": 1862,
+            "valeur": 0.025779
           },
           "rang_reciproque": {
-            "n": 1802,
-            "valeur": 0.046892
+            "n": 1862,
+            "valeur": 0.046097
           },
           "dans_top3": {
-            "n": 1802,
-            "valeur": 0.073807
+            "n": 1862,
+            "valeur": 0.072503
           }
         },
         "jeux": {
           "mae": {
-            "n": 1802,
-            "valeur": 5.368202
+            "n": 1862,
+            "valeur": 5.366434
           }
         },
         "statistiques": {}
       },
       "stats": {
-        "matchs": 1804,
+        "matchs": 1864,
         "victoire": {
           "log_loss": {
-            "n": 1804,
-            "valeur": 0.595449
+            "n": 1864,
+            "valeur": 0.593053
           },
           "brier": {
-            "n": 1804,
-            "valeur": 0.205302
+            "n": 1864,
+            "valeur": 0.204176
           },
           "exact": {
-            "n": 1804,
-            "valeur": 0.682927
+            "n": 1864,
+            "valeur": 0.686159
           }
         },
         "sets": {
           "log_loss": {
-            "n": 1803,
-            "valeur": 1.221827
+            "n": 1863,
+            "valeur": 1.220393
           },
           "exact": {
-            "n": 1803,
-            "valeur": 0.480311
+            "n": 1863,
+            "valeur": 0.480945
           }
         },
         "scores": {
           "exact": {
-            "n": 1802,
-            "valeur": 0.031077
+            "n": 1862,
+            "valeur": 0.031686
           },
           "rang_reciproque": {
-            "n": 1802,
-            "valeur": 0.052534
+            "n": 1862,
+            "valeur": 0.053348
           },
           "dans_top3": {
-            "n": 1802,
-            "valeur": 0.082686
+            "n": 1862,
+            "valeur": 0.083781
           }
         },
         "jeux": {
           "mae": {
-            "n": 1802,
-            "valeur": 4.851165
+            "n": 1862,
+            "valeur": 4.860795
           }
         },
         "statistiques": {}
@@ -4077,253 +4077,253 @@
     },
     "peu_documente": {
       "combinaison": {
-        "matchs": 238,
+        "matchs": 240,
         "victoire": {
           "log_loss": {
-            "n": 238,
-            "valeur": 0.473324
+            "n": 240,
+            "valeur": 0.477182
           },
           "brier": {
-            "n": 238,
-            "valeur": 0.149931
+            "n": 240,
+            "valeur": 0.151568
           },
           "exact": {
-            "n": 238,
-            "valeur": 0.802521
+            "n": 240,
+            "valeur": 0.8
           }
         },
         "sets": {
           "log_loss": {
-            "n": 238,
-            "valeur": 0.985673
+            "n": 240,
+            "valeur": 0.988842
           },
           "exact": {
-            "n": 238,
-            "valeur": 0.659664
+            "n": 240,
+            "valeur": 0.658333
           }
         },
         "scores": {
           "exact": {
-            "n": 238,
-            "valeur": 0.033613
+            "n": 240,
+            "valeur": 0.0375
           },
           "rang_reciproque": {
-            "n": 238,
-            "valeur": 0.060224
+            "n": 240,
+            "valeur": 0.063889
           },
           "dans_top3": {
-            "n": 238,
-            "valeur": 0.096639
+            "n": 240,
+            "valeur": 0.1
           }
         },
         "jeux": {
           "mae": {
-            "n": 238,
-            "valeur": 4.716807
+            "n": 240,
+            "valeur": 4.707083
           }
         },
         "statistiques": {
           "aces": {
             "mae": {
-              "n": 474,
-              "valeur": 2.307806
+              "n": 478,
+              "valeur": 2.311297
             },
             "biais": {
-              "n": 474,
-              "valeur": 0.806962
+              "n": 478,
+              "valeur": 0.798745
             },
             "couverture80": {
-              "n": 474,
-              "valeur": 0.753165
+              "n": 478,
+              "valeur": 0.753138
             }
           },
           "breaks": {
             "mae": {
-              "n": 474,
-              "valeur": 1.41962
+              "n": 478,
+              "valeur": 1.420711
             },
             "biais": {
-              "n": 474,
-              "valeur": 0.058439
+              "n": 478,
+              "valeur": 0.064644
             },
             "couverture80": {
-              "n": 474,
-              "valeur": 0.886076
+              "n": 478,
+              "valeur": 0.887029
             }
           },
           "doubles_fautes": {
             "mae": {
-              "n": 474,
-              "valeur": 1.712236
+              "n": 478,
+              "valeur": 1.703766
             },
             "biais": {
-              "n": 474,
-              "valeur": -0.037975
+              "n": 478,
+              "valeur": -0.034728
             },
             "couverture80": {
-              "n": 474,
-              "valeur": 0.827004
+              "n": 478,
+              "valeur": 0.828452
             }
           },
           "gagnes_1re_pct": {
             "mae": {
-              "n": 474,
-              "valeur": 9.182489
+              "n": 478,
+              "valeur": 9.19477
             },
             "biais": {
-              "n": 474,
-              "valeur": 0.390084
+              "n": 478,
+              "valeur": 0.332008
             },
             "couverture80": {
-              "n": 474,
-              "valeur": 0.689873
+              "n": 478,
+              "valeur": 0.690377
             }
           },
           "gagnes_2e_pct": {
             "mae": {
-              "n": 474,
-              "valeur": 10.549578
+              "n": 478,
+              "valeur": 10.517155
             },
             "biais": {
-              "n": 474,
-              "valeur": 0.303165
+              "n": 478,
+              "valeur": 0.251464
             },
             "couverture80": {
-              "n": 474,
-              "valeur": 0.753165
+              "n": 478,
+              "valeur": 0.75523
             }
           },
           "jeux": {
             "mae": {
-              "n": 474,
-              "valeur": 2.829325
+              "n": 478,
+              "valeur": 2.82636
             },
             "biais": {
-              "n": 474,
-              "valeur": 0.3673
+              "n": 478,
+              "valeur": 0.358996
             },
             "couverture80": {
-              "n": 474,
-              "valeur": 0.814346
+              "n": 478,
+              "valeur": 0.8159
             }
           },
           "premiere_pct": {
             "mae": {
-              "n": 474,
-              "valeur": 6.74557
+              "n": 478,
+              "valeur": 6.720921
             },
             "biais": {
-              "n": 474,
-              "valeur": -1.18692
+              "n": 478,
+              "valeur": -1.16569
             },
             "couverture80": {
-              "n": 474,
-              "valeur": 0.746835
+              "n": 478,
+              "valeur": 0.748954
             }
           }
         }
       },
       "simulation": {
-        "matchs": 238,
+        "matchs": 240,
         "victoire": {
           "log_loss": {
-            "n": 238,
-            "valeur": 0.566535
+            "n": 240,
+            "valeur": 0.568521
           },
           "brier": {
-            "n": 238,
-            "valeur": 0.194398
+            "n": 240,
+            "valeur": 0.195279
           },
           "exact": {
-            "n": 238,
-            "valeur": 0.680672
+            "n": 240,
+            "valeur": 0.679167
           }
         },
         "sets": {
           "log_loss": {
-            "n": 238,
-            "valeur": 1.184201
+            "n": 240,
+            "valeur": 1.186818
           },
           "exact": {
-            "n": 238,
-            "valeur": 0.558824
+            "n": 240,
+            "valeur": 0.558333
           }
         },
         "scores": {
           "exact": {
-            "n": 238,
-            "valeur": 0.021008
+            "n": 240,
+            "valeur": 0.020833
           },
           "rang_reciproque": {
-            "n": 238,
-            "valeur": 0.033613
+            "n": 240,
+            "valeur": 0.035417
           },
           "dans_top3": {
-            "n": 238,
-            "valeur": 0.05042
+            "n": 240,
+            "valeur": 0.054167
           }
         },
         "jeux": {
           "mae": {
-            "n": 238,
-            "valeur": 6.286555
+            "n": 240,
+            "valeur": 6.263333
           }
         },
         "statistiques": {}
       },
       "stats": {
-        "matchs": 238,
+        "matchs": 240,
         "victoire": {
           "log_loss": {
-            "n": 238,
-            "valeur": 0.494401
+            "n": 240,
+            "valeur": 0.497221
           },
           "brier": {
-            "n": 238,
-            "valeur": 0.161531
+            "n": 240,
+            "valeur": 0.16279
           },
           "exact": {
-            "n": 238,
-            "valeur": 0.781513
+            "n": 240,
+            "valeur": 0.779167
           }
         },
         "sets": {
           "log_loss": {
-            "n": 238,
-            "valeur": 1.017038
+            "n": 240,
+            "valeur": 1.018982
           },
           "exact": {
-            "n": 238,
-            "valeur": 0.62605
+            "n": 240,
+            "valeur": 0.625
           }
         },
         "scores": {
           "exact": {
-            "n": 238,
-            "valeur": 0.029412
+            "n": 240,
+            "valeur": 0.029167
           },
           "rang_reciproque": {
-            "n": 238,
-            "valeur": 0.056723
+            "n": 240,
+            "valeur": 0.057639
           },
           "dans_top3": {
-            "n": 238,
-            "valeur": 0.096639
+            "n": 240,
+            "valeur": 0.1
           }
         },
         "jeux": {
           "mae": {
-            "n": 238,
-            "valeur": 5.145798
+            "n": 240,
+            "valeur": 5.127917
           }
         },
         "statistiques": {}
       }
     }
   },
-  "matchs_retenus_vainqueur": 2291,
-  "entrees_ecartees": 71,
-  "genere_le": "2026-12-10T06:35:48.758122+00:00",
+  "matchs_retenus_vainqueur": 2353,
+  "entrees_ecartees": 77,
+  "genere_le": "2026-12-13T10:45:19.210974+00:00",
   "source": "pronostics pré-match figés et résultats raccordés, sans marché",
   "couverture_nominale": 0.8,
   "note": "Le rang du score est nul-indexé ; les mesures indisponibles ne sont pas remplacées par zéro."
