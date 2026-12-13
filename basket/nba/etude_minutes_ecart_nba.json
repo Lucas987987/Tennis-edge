@@ -1,0 +1,46 @@
+{
+ "paquet": 934,
+ "genere_le": "2026-12-13T14:21:17+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nLe tenant : le modèle des minutes v2 (913), qui tient déjà compte de l'écart attendu en ligne droite (|écart|, et\n|écart| × part de titularisations). Idée : l'effet d'un match plié n'est pas linéaire, il n'arrive qu'au-delà d'un\ncertain écart (les titulaires sortent au 4e quart-temps). Candidat = les 19 caractéristiques v2 des minutes, plus deux :\nh = max(0, |écart attendu| − 10) / 10 et h × part de titularisations. Même méthode (régression médiane, mêmes saisons\nd'apprentissage) ; le tenant est réappris sur les MÊMES saisons pour une comparaison juste.\nAPPRENDRE sur 2016-17 → 2025-26 (2020-21 exclue) ; JUGER UNE SEULE FOIS sur la saison en cours 2026-27 (jamais utilisée\npour apprendre v2), sur toutes les lignes exploitables jouées à ce jour.\nRETENU si sur les minutes jugées (≥ 1 000 cas) : erreur absolue moyenne plus basse d'au moins 1 % ET z > 3 (grappes par\nmatch). Information (ne décide rien) : le même gain sur les titulaires des matchs à |écart attendu| ≥ 10.\nRetenu : le modèle des minutes du site prend les deux caractéristiques (coefficients réappris sur 2016-17 → 2025-26),\ntoutes les statistiques qui en dépendent sont réapprises (paquet suivant).",
+ "cas": {
+  "apprentissage": 238986,
+  "juges": 7748,
+  "titulaires_gros_ecart_juges": 595
+ },
+ "coefficients_nouveaux": [
+  0.2366,
+  -1.6739
+ ],
+ "juge": {
+  "n": 7748,
+  "eam_tenant": 4.668,
+  "eam_v2": 4.666,
+  "gain_pct": 0.03,
+  "z": 0.9,
+  "biais_v2": 0.846,
+  "reel_au_dessus_v2_pct": 45.4,
+  "reel_au_dessous_v2_pct": 54.6
+ },
+ "info_titulaires_gros_ecart": {
+  "n": 595,
+  "eam_tenant": 4.35,
+  "eam_v2": 4.338,
+  "gain_pct": 0.28,
+  "z": 0.8,
+  "biais_v2": 0.201,
+  "reel_au_dessus_v2_pct": 53.8,
+  "reel_au_dessous_v2_pct": 46.2
+ },
+ "info_apprentissage": {
+  "n": 238986,
+  "eam_tenant": 4.717,
+  "eam_v2": 4.716,
+  "gain_pct": 0.01,
+  "z": 2.0,
+  "biais_v2": 0.103,
+  "reel_au_dessus_v2_pct": 50.0,
+  "reel_au_dessous_v2_pct": 50.0
+ },
+ "retenu": false,
+ "temps_s": 15.6
+}

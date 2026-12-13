@@ -668,6 +668,69 @@ def projections_offertes(libre):
     return out
 
 
+STATS_BILAN = (('points', 'Points', 'Points'), ('rebonds', 'Rebonds', 'Rebounds'), ('passes', 'Passes décisives', 'Assists'),
+               ('minutes', 'Minutes', 'Minutes'), ('pts_reb_pas', 'Points + rebonds + passes', 'Points + rebounds + assists'))
+
+
+def bilan_visible(B, auj):
+    """932 : {stat: {n, dedans_pct, dessous_pct}} des projections NBA notées (basket/projections_suivi.py, bilan publié dans
+    la version libre), seulement après BILAN_JOURS jours de suivi et pour les statistiques d'au moins BILAN_MIN_N cas."""
+    try:
+        depuis = dt.date.fromisoformat(str((B or {}).get('depuis')))
+    except ValueError:
+        return {}
+    if (auj - depuis).days < BILAN_JOURS:
+        return {}
+    X = (B or {}).get(COMP) or {}
+    return {k: v for k, v in X.items() if isinstance(v, dict) and (v.get('n') or 0) >= BILAN_MIN_N}
+
+
+def page_bilan_projections(B, auj, L='fr'):
+    """932 : /nba/bilan-projections — les projections publiées avant chaque match, contre le réel (version libre)."""
+    V = bilan_visible(B, auj)
+    lig = ''.join(f'<tr><td class="n">{lf if L == "fr" else le}</td><td>{V[k]["n"]}</td><td><b>{nb(V[k]["dedans_pct"], 1, L)}{tx(L, " %", "%")}</b></td>'
+                  f'<td>{nb(V[k]["dessous_pct"], 1, L)}{tx(L, " %", "%")}</td></tr>' for k, lf, le in STATS_BILAN if k in V)
+    if not lig:
+        return None
+    Bs, dep = base(L), dt.date.fromisoformat(str(B['depuis']))
+    if L == 'fr':
+        titre = 'Projections NBA des joueurs : le bilan, contre le réel'
+        desc = (f"Les projections de l'algo pour chaque joueur NBA, publiées avant le match, comparées aux statistiques réelles depuis le "
+                f"{P.jour_txt(dep, L)} : part des valeurs dans la fourchette « 8 fois sur 10 » et sous la valeur centrale.")
+        corps = (f'<h1>{titre}</h1><p class="sub">NBA · depuis le {P.jour_txt(dep, L)} · mis à jour le {P.jour_txt(auj, L)}</p>'
+                 '<div class="panel"><p>Avant chaque match, l\'algo publie pour chaque joueur une valeur attendue et une fourchette « 8 fois sur '
+                 '10 ». Ici, ces projections <b>figées avant le match</b> sont comparées à ce que le joueur a vraiment fait (joueurs entrés en jeu). '
+                 'Une fourchette juste contient environ <b>80 %</b> des valeurs réelles ; une valeur centrale juste en laisse environ <b>50 %</b> en dessous.</p>'
+                 f'<table class="cp"><tr><th>Statistique</th><th>Cas</th><th>Dans la fourchette</th><th>Sous la valeur centrale</th></tr>{lig}</table>'
+                 '<p><small>Aucune statistique n\'est montrée avant 30 cas. Tout est compté, bons et mauvais jours.</small></p></div>')
+    else:
+        titre = 'NBA player projections: the record, against reality'
+        desc = (f"The algo's projection for each NBA player, published before the match, compared with real stats since "
+                f"{P.jour_txt(dep, L)}: share inside the “8 times out of 10” range and below the central figure.")
+        corps = (f'<h1>{titre}</h1><p class="sub">NBA · since {P.jour_txt(dep, L)} · updated {P.jour_txt(auj, L)}</p>'
+                 '<div class="panel"><p>Before each match, the algo publishes an expected figure and an “8 times out of 10” range for every '
+                 'player. Here, those projections, <b>frozen before the match</b>, are compared with what the player really did (players who played). '
+                 'A sound range holds about <b>80%</b> of real values; a sound central figure leaves about <b>50%</b> below it.</p>'
+                 f'<table class="cp"><tr><th>Stat</th><th>Cases</th><th>Inside the range</th><th>Below the central figure</th></tr>{lig}</table>'
+                 '<p><small>No stat is shown before 30 cases. Everything counts, good and bad days.</small></p></div>')
+    corps += liens_nba(L, 'bilan-projections')
+    ld = [{'@context': 'https://schema.org', '@type': 'WebPage', 'name': titre, 'description': desc, 'url': f'{SITE}{Bs}/bilan-projections',
+           'inLanguage': L, 'dateModified': auj.isoformat()}]
+    return page(titre, desc, f'{BASE}/bilan-projections', corps, ld, og='website', L=L,
+                fil=[(tx(L, 'Bilan des projections', 'Projection record'), f'{Bs}/bilan-projections')])
+
+
+def ligne_bilan_joueur(auj, L='fr'):
+    """932 : une ligne sur la page d'un joueur (points), renvoi vers le bilan complet."""
+    V = bilan_visible(BILAN_PROJ, auj).get('points')
+    if not V:
+        return ''
+    Bs = base(L)
+    return (f'<p><small>{tx(L, "Les projections de points de l’algo, figées avant chaque match NBA", "The algo’s points projections, frozen before each NBA match")} : '
+            f'<b>{nb(V["dedans_pct"], 1, L)}{tx(L, " %", "%")}</b> {tx(L, "des valeurs réelles dans la fourchette", "of real values inside the range")} '
+            f'({V["n"]} {tx(L, "cas", "cases")}). <a href="{Bs}/bilan-projections">{tx(L, "Le bilan complet", "Full record")}</a></small></p>')
+
+
 def bloc_projection_joueur(pid, L='fr'):
     """926 : « La projection de l'algo » pour son prochain match, quand ce match est offert (points, rebonds, passes :
     valeur centrale et fourchette). Sinon, rien (le renvoi vers l'appli suit)."""
@@ -739,6 +802,7 @@ def page_joueur(j, E, J, L='fr'):
     l_eq = lien_equipe(E, code, L)
     rep, phrase = P.reperes(j['lignes'], L)                      # « Ses repères sur les 10 derniers matchs » (791, 803 : + minutes)
     rep += bloc_projection_joueur(j['pid'], L)                   # 926
+    rep += ligne_bilan_joueur(BILAN_JOUR.get('auj') or dt.date.today(), L)   # 932
     if fr:
         corps = f"""<h1>{e(j['nom'])} : statistiques NBA {sa}</h1>
 <p class="sub">{l_eq} · NBA · saison {sa}</p>
@@ -938,9 +1002,10 @@ def page_stats_avancees(E, saison, auj, L='fr'):
 def liens_nba(L='fr', sauf=None):
     B = base(L)
     P_ = [('projection', tx(L, 'Projection de fin de saison', 'Season projection')), ('classement-algo', tx(L, "Classement de l'algo", 'Power rankings')),
-          ('stats-avancees', tx(L, 'Statistiques avancées', 'Advanced stats')), ('meilleurs-joueurs', tx(L, 'Meilleurs joueurs', 'Stat leaders'))]
+          ('stats-avancees', tx(L, 'Statistiques avancées', 'Advanced stats')), ('meilleurs-joueurs', tx(L, 'Meilleurs joueurs', 'Stat leaders')),
+          ('bilan-projections', tx(L, 'Bilan des projections', 'Projection record'))]
     existe = {'projection': bool(PROJECTION.get(COMP)), 'classement-algo': bool(SAISON['force']), 'stats-avancees': bool(SAISON['av']),
-              'meilleurs-joueurs': True}
+              'meilleurs-joueurs': True, 'bilan-projections': bool(bilan_visible(BILAN_PROJ, BILAN_JOUR.get('auj') or dt.date.today()))}
     return '<p>' + ' · '.join(f'<a href="{B}/{c}">{t}</a>' for c, t in P_ if c != sauf and existe[c]) + f' · <a href="{B}/equipes">{tx(L, "Classements", "Standings")}</a></p>'
 
 
@@ -1069,12 +1134,15 @@ def index_joueurs(E, J, saison, L='fr'):
 
 
 # ------------------------------------------------------------------------------------------------- assemblage
-PROJ_JOUEURS = {}                              # 926 : {pid: (début, match, s)} des matchs OFFERTS de la version libre
+BILAN_PROJ = {}                                # 932 : bilan public des projections des joueurs (version libre)
+BILAN_MIN_N, BILAN_JOURS = 30, 30              # 932 : rien avant 30 jours de suivi, ni une statistique sous 30 cas
+PROJ_JOUEURS = {}                              # 926
+BILAN_JOUR = {}                                # 932 : le jour des pages (generer) : {pid: (début, match, s)} des matchs OFFERTS de la version libre
 PROJECTION = {}                                # 873 : la projection de la version libre (main, ou generer(projection=…))
 
 
 def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, cartes=None, projection=None, force=None, av=None,
-            offertes=None):
+            offertes=None, bilan=None):
     """{chemin relatif (« nba/match/pelicans-warriors-2026-12-08.html », « en/nba/… », « sitemap-nba.xml »): texte}
     pour la saison en cours, en français et en anglais. {} s'il n'y a aucune donnée de la saison."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
@@ -1091,6 +1159,9 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, 
     PROJECTION.update(projection or {})                          # 873
     PROJ_JOUEURS.clear()
     PROJ_JOUEURS.update(offertes or {})                          # 926
+    BILAN_PROJ.clear()
+    BILAN_PROJ.update(bilan or {})                               # 932
+    BILAN_JOUR['auj'] = auj
     SAISON['force'], SAISON['av'] = force or {}, av or {}        # 874
     E = equipes_de(joues, venir)
     J = P.joueurs_de(joues)
@@ -1115,6 +1186,9 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, 
         t_k = page_comparer(E, L)                                 # 894
         if t_k:
             poser(L, f'{BASE}/comparer', t_k, jour)
+        t_b = page_bilan_projections(BILAN_PROJ, auj, L)          # 932
+        if t_b:
+            poser(L, f'{BASE}/bilan-projections', t_b, jour)
         pr = page_projection(PROJECTION, E, saison, auj, L)       # 873
         if pr:
             poser(L, f'{BASE}/projection', pr, jour)
@@ -1218,7 +1292,7 @@ def main(argv=None):
     av_ = {k: v['av'] for k, v in (libre.get('equipes') or {}).items() if isinstance(v, dict) and v.get('av')}
     cartes = {}
     pages = generer(o.brut, P.lire_json(os.path.join(o.brut, 'a_venir.json')), suivi=suivi, cartes=cartes, projection=projection, force=force_, av=av_,
-                   offertes=projections_offertes(libre))          # 926
+                   offertes=projections_offertes(libre), bilan=libre.get('bilan_joueurs'))   # 926 ; 932
     if not pages:
         print('Pages NBA : aucune donnée de la saison en cours, rien à faire.')
         return 0

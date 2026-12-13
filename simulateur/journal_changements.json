@@ -4032,6 +4032,51 @@
    "statut": "site",
    "paquet": "927",
    "quoi": "Arena : nouveau jeu « Bats la projection ». Chaque jour, un joueur NBA d'un match offert : il marquera plus ou moins que la projection de l'algo ? Gratuit, à part du classement du défi."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "site",
+   "paquet": "928",
+   "quoi": "EuroLeague : le % des matchs à venir est recalé (léger avantage du terrain et pente, appris sur les 5 dernières saisons). Vérifié sur 2021-22 → 2025-26 : meilleure log loss et pire tranche de calibration 7,6 → 4,3 points. EuroCup : non retenu, inchangé."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "collecte",
+   "paquet": "929",
+   "prive": true,
+   "quoi": "NBA : règle écrite pour recaler les tables « au moins N » des joueurs sur la saison en cours. Jugée une seule fois le 17/01/2027, après l'étude 922 ; rien n'est branché d'ici là."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "collecte",
+   "paquet": "930",
+   "quoi": "NBA : collecte du jeu par jeu des matchs depuis 2021-22, pour vérifier plus tard une estimation des joueurs en direct, comme en Europe. Rien ne change sur le site pour l'instant."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "site",
+   "paquet": "931",
+   "quoi": "Arena, « Bats la projection » : notification du résultat le lendemain, classement du mois (au moins 10 réponses jugées) et brouillon de post quotidien."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "site",
+   "paquet": "932",
+   "quoi": "Pages Google NBA : page « Bilan des projections » (projections des joueurs figées avant le match, contre le réel) et une ligne sur chaque page joueur, visibles après 30 jours de suivi et 30 cas par statistique."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "collecte",
+   "paquet": "933",
+   "prive": true,
+   "quoi": "NBA : sonde privée d'une source de données pour la validation des projections des joueurs (à lancer une fois à la main)."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "collecte",
+   "paquet": "934",
+   "prive": true,
+   "quoi": "NBA : étude des minutes des joueurs quand le match risque d'être plié. Non retenue : le modèle actuel en tient déjà compte."
   }
  ]
 }
