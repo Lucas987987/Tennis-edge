@@ -1,0 +1,1099 @@
+{
+ "paquet": 949,
+ "date": "2026-12-13",
+ "championnats": {
+  "F1": {
+   "nom": "Ligue 1",
+   "saisons": "2022-23 → 2025-26",
+   "n": 1298,
+   "publiables": [
+    "1n2",
+    "plus2.5"
+   ],
+   "brier_1n2": 0.5969,
+   "brier_1n2_naif": 0.6478,
+   "favori_gagne": 52.3,
+   "calibration_1n2": [
+    {
+     "tranche": "0-10",
+     "n": 44,
+     "annonce": 7.8,
+     "realise": 6.8
+    },
+    {
+     "tranche": "10-20",
+     "n": 469,
+     "annonce": 16.4,
+     "realise": 16.4
+    },
+    {
+     "tranche": "20-30",
+     "n": 1653,
+     "annonce": 25.1,
+     "realise": 24.6
+    },
+    {
+     "tranche": "30-40",
+     "n": 630,
+     "annonce": 34.7,
+     "realise": 34.0
+    },
+    {
+     "tranche": "40-50",
+     "n": 484,
+     "annonce": 44.8,
+     "realise": 47.3
+    },
+    {
+     "tranche": "50-60",
+     "n": 361,
+     "annonce": 54.3,
+     "realise": 53.2
+    },
+    {
+     "tranche": "60-70",
+     "n": 184,
+     "annonce": 64.5,
+     "realise": 68.5
+    },
+    {
+     "tranche": "70-80",
+     "n": 59,
+     "annonce": 74.1,
+     "realise": 69.5
+    }
+   ],
+   "marches": {
+    "plus2.5": {
+     "calibration": [
+      {
+       "tranche": "30-40",
+       "n": 30,
+       "annonce": 38.1,
+       "realise": 53.3
+      },
+      {
+       "tranche": "40-50",
+       "n": 439,
+       "annonce": 46.2,
+       "realise": 47.8
+      },
+      {
+       "tranche": "50-60",
+       "n": 627,
+       "annonce": 54.6,
+       "realise": 55.0
+      },
+      {
+       "tranche": "60-70",
+       "n": 191,
+       "annonce": 63.6,
+       "realise": 67.0
+      }
+     ],
+     "brier": 0.2443,
+     "taux_reel": 54.5
+    }
+   },
+   "fiabilite": {
+    "marche": "1n2",
+    "tranches": [
+     {
+      "tranche": "30-40",
+      "n": 200,
+      "annonce": 38.1,
+      "realise": 40.5
+     },
+     {
+      "tranche": "40-50",
+      "n": 484,
+      "annonce": 44.8,
+      "realise": 47.3
+     },
+     {
+      "tranche": "50-60",
+      "n": 361,
+      "annonce": 54.3,
+      "realise": 53.2
+     },
+     {
+      "tranche": "60-70",
+      "n": 184,
+      "annonce": 64.5,
+      "realise": 68.5
+     },
+     {
+      "tranche": "70-80",
+      "n": 59,
+      "annonce": 74.1,
+      "realise": 69.5
+     }
+    ]
+   }
+  },
+  "E0": {
+   "nom": "Premier League",
+   "saisons": "2022-23 → 2025-26",
+   "n": 1520,
+   "publiables": [
+    "1n2",
+    "plus1.5",
+    "plus2.5",
+    "plus3.5",
+    "btts"
+   ],
+   "brier_1n2": 0.5863,
+   "brier_1n2_naif": 0.6472,
+   "favori_gagne": 53.0,
+   "calibration_1n2": [
+    {
+     "tranche": "0-10",
+     "n": 56,
+     "annonce": 7.6,
+     "realise": 3.6
+    },
+    {
+     "tranche": "10-20",
+     "n": 541,
+     "annonce": 16.4,
+     "realise": 12.9
+    },
+    {
+     "tranche": "20-30",
+     "n": 1933,
+     "annonce": 24.6,
+     "realise": 24.8
+    },
+    {
+     "tranche": "30-40",
+     "n": 710,
+     "annonce": 35.0,
+     "realise": 34.1
+    },
+    {
+     "tranche": "40-50",
+     "n": 611,
+     "annonce": 44.8,
+     "realise": 45.2
+    },
+    {
+     "tranche": "50-60",
+     "n": 391,
+     "annonce": 54.6,
+     "realise": 57.3
+    },
+    {
+     "tranche": "60-70",
+     "n": 218,
+     "annonce": 64.1,
+     "realise": 65.6
+    },
+    {
+     "tranche": "70-80",
+     "n": 85,
+     "annonce": 74.2,
+     "realise": 81.2
+    }
+   ],
+   "marches": {
+    "plus1.5": {
+     "calibration": [
+      {
+       "tranche": "60-70",
+       "n": 84,
+       "annonce": 67.8,
+       "realise": 82.1
+      },
+      {
+       "tranche": "70-80",
+       "n": 820,
+       "annonce": 76.2,
+       "realise": 77.2
+      },
+      {
+       "tranche": "80-90",
+       "n": 613,
+       "annonce": 82.8,
+       "realise": 84.5
+      }
+     ],
+     "brier": 0.157,
+     "taux_reel": 80.5
+    },
+    "plus2.5": {
+     "calibration": [
+      {
+       "tranche": "40-50",
+       "n": 320,
+       "annonce": 46.5,
+       "realise": 48.8
+      },
+      {
+       "tranche": "50-60",
+       "n": 792,
+       "annonce": 55.3,
+       "realise": 56.9
+      },
+      {
+       "tranche": "60-70",
+       "n": 373,
+       "annonce": 63.3,
+       "realise": 64.3
+      }
+     ],
+     "brier": 0.2418,
+     "taux_reel": 57.2
+    },
+    "plus3.5": {
+     "calibration": [
+      {
+       "tranche": "20-30",
+       "n": 388,
+       "annonce": 27.2,
+       "realise": 28.9
+      },
+      {
+       "tranche": "30-40",
+       "n": 995,
+       "annonce": 34.6,
+       "realise": 34.8
+      },
+      {
+       "tranche": "40-50",
+       "n": 133,
+       "annonce": 42.4,
+       "realise": 48.9
+      }
+     ],
+     "brier": 0.2242,
+     "taux_reel": 34.5
+    },
+    "btts": {
+     "calibration": [
+      {
+       "tranche": "40-50",
+       "n": 246,
+       "annonce": 47.3,
+       "realise": 53.3
+      },
+      {
+       "tranche": "50-60",
+       "n": 963,
+       "annonce": 55.2,
+       "realise": 55.5
+      },
+      {
+       "tranche": "60-70",
+       "n": 309,
+       "annonce": 62.4,
+       "realise": 63.1
+      }
+     ],
+     "brier": 0.2453,
+     "taux_reel": 56.6
+    }
+   },
+   "fiabilite": {
+    "marche": "1n2",
+    "tranches": [
+     {
+      "tranche": "30-40",
+      "n": 200,
+      "annonce": 38.4,
+      "realise": 39.5
+     },
+     {
+      "tranche": "40-50",
+      "n": 611,
+      "annonce": 44.8,
+      "realise": 45.2
+     },
+     {
+      "tranche": "50-60",
+      "n": 391,
+      "annonce": 54.6,
+      "realise": 57.3
+     },
+     {
+      "tranche": "60-70",
+      "n": 218,
+      "annonce": 64.1,
+      "realise": 65.6
+     },
+     {
+      "tranche": "70-80",
+      "n": 85,
+      "annonce": 74.2,
+      "realise": 81.2
+     }
+    ]
+   }
+  },
+  "D1": {
+   "nom": "Bundesliga",
+   "saisons": "2022-23 → 2025-26",
+   "n": 1224,
+   "publiables": [
+    "1n2",
+    "plus1.5",
+    "plus2.5"
+   ],
+   "brier_1n2": 0.5929,
+   "brier_1n2_naif": 0.651,
+   "favori_gagne": 51.3,
+   "calibration_1n2": [
+    {
+     "tranche": "0-10",
+     "n": 62,
+     "annonce": 7.4,
+     "realise": 6.5
+    },
+    {
+     "tranche": "10-20",
+     "n": 415,
+     "annonce": 16.1,
+     "realise": 13.3
+    },
+    {
+     "tranche": "20-30",
+     "n": 1565,
+     "annonce": 25.4,
+     "realise": 25.7
+    },
+    {
+     "tranche": "30-40",
+     "n": 603,
+     "annonce": 34.7,
+     "realise": 34.8
+    },
+    {
+     "tranche": "40-50",
+     "n": 501,
+     "annonce": 44.8,
+     "realise": 43.5
+    },
+    {
+     "tranche": "50-60",
+     "n": 279,
+     "annonce": 54.6,
+     "realise": 55.6
+    },
+    {
+     "tranche": "60-70",
+     "n": 159,
+     "annonce": 64.2,
+     "realise": 69.2
+    },
+    {
+     "tranche": "70-80",
+     "n": 63,
+     "annonce": 73.8,
+     "realise": 79.4
+    }
+   ],
+   "marches": {
+    "plus1.5": {
+     "calibration": [
+      {
+       "tranche": "70-80",
+       "n": 292,
+       "annonce": 77.0,
+       "realise": 78.8
+      },
+      {
+       "tranche": "80-90",
+       "n": 840,
+       "annonce": 84.4,
+       "realise": 84.3
+      },
+      {
+       "tranche": "90-100",
+       "n": 83,
+       "annonce": 91.8,
+       "realise": 94.0
+      }
+     ],
+     "brier": 0.1364,
+     "taux_reel": 83.6
+    },
+    "plus2.5": {
+     "calibration": [
+      {
+       "tranche": "40-50",
+       "n": 94,
+       "annonce": 46.7,
+       "realise": 47.9
+      },
+      {
+       "tranche": "50-60",
+       "n": 488,
+       "annonce": 55.9,
+       "realise": 57.2
+      },
+      {
+       "tranche": "60-70",
+       "n": 492,
+       "annonce": 64.4,
+       "realise": 65.4
+      },
+      {
+       "tranche": "70-80",
+       "n": 133,
+       "annonce": 73.7,
+       "realise": 72.9
+      }
+     ],
+     "brier": 0.231,
+     "taux_reel": 61.6
+    }
+   },
+   "fiabilite": {
+    "marche": "1n2",
+    "tranches": [
+     {
+      "tranche": "30-40",
+      "n": 197,
+      "annonce": 38.2,
+      "realise": 38.1
+     },
+     {
+      "tranche": "40-50",
+      "n": 501,
+      "annonce": 44.8,
+      "realise": 43.5
+     },
+     {
+      "tranche": "50-60",
+      "n": 279,
+      "annonce": 54.6,
+      "realise": 55.6
+     },
+     {
+      "tranche": "60-70",
+      "n": 159,
+      "annonce": 64.2,
+      "realise": 69.2
+     },
+     {
+      "tranche": "70-80",
+      "n": 63,
+      "annonce": 73.8,
+      "realise": 79.4
+     },
+     {
+      "tranche": "80-90",
+      "n": 25,
+      "annonce": 83.0,
+      "realise": 80.0
+     }
+    ]
+   }
+  },
+  "I1": {
+   "nom": "Serie A",
+   "saisons": "2022-23 → 2025-26",
+   "n": 1520,
+   "publiables": [
+    "plus1.5",
+    "plus3.5",
+    "btts"
+   ],
+   "brier_1n2": 0.5925,
+   "brier_1n2_naif": 0.6588,
+   "favori_gagne": 52.4,
+   "calibration_1n2": [
+    {
+     "tranche": "0-10",
+     "n": 88,
+     "annonce": 7.9,
+     "realise": 10.2
+    },
+    {
+     "tranche": "10-20",
+     "n": 687,
+     "annonce": 16.0,
+     "realise": 14.7
+    },
+    {
+     "tranche": "20-30",
+     "n": 1840,
+     "annonce": 25.0,
+     "realise": 26.6
+    },
+    {
+     "tranche": "30-40",
+     "n": 639,
+     "annonce": 34.7,
+     "realise": 32.1
+    },
+    {
+     "tranche": "40-50",
+     "n": 500,
+     "annonce": 45.0,
+     "realise": 43.2
+    },
+    {
+     "tranche": "50-60",
+     "n": 412,
+     "annonce": 55.0,
+     "realise": 56.8
+    },
+    {
+     "tranche": "60-70",
+     "n": 255,
+     "annonce": 64.5,
+     "realise": 64.7
+    },
+    {
+     "tranche": "70-80",
+     "n": 118,
+     "annonce": 73.9,
+     "realise": 71.2
+    }
+   ],
+   "marches": {
+    "plus1.5": {
+     "calibration": [
+      {
+       "tranche": "60-70",
+       "n": 310,
+       "annonce": 67.1,
+       "realise": 69.7
+      },
+      {
+       "tranche": "70-80",
+       "n": 972,
+       "annonce": 74.9,
+       "realise": 72.9
+      },
+      {
+       "tranche": "80-90",
+       "n": 235,
+       "annonce": 82.4,
+       "realise": 80.4
+      }
+     ],
+     "brier": 0.1943,
+     "taux_reel": 73.4
+    },
+    "plus3.5": {
+     "calibration": [
+      {
+       "tranche": "10-20",
+       "n": 152,
+       "annonce": 18.1,
+       "realise": 20.4
+      },
+      {
+       "tranche": "20-30",
+       "n": 858,
+       "annonce": 25.2,
+       "realise": 22.7
+      },
+      {
+       "tranche": "30-40",
+       "n": 455,
+       "annonce": 33.8,
+       "realise": 28.8
+      },
+      {
+       "tranche": "40-50",
+       "n": 55,
+       "annonce": 42.6,
+       "realise": 32.7
+      }
+     ],
+     "brier": 0.186,
+     "taux_reel": 24.7
+    },
+    "btts": {
+     "calibration": [
+      {
+       "tranche": "40-50",
+       "n": 575,
+       "annonce": 46.7,
+       "realise": 47.1
+      },
+      {
+       "tranche": "50-60",
+       "n": 869,
+       "annonce": 54.0,
+       "realise": 52.2
+      },
+      {
+       "tranche": "60-70",
+       "n": 73,
+       "annonce": 61.9,
+       "realise": 42.5
+      }
+     ],
+     "brier": 0.251,
+     "taux_reel": 49.9
+    }
+   },
+   "fiabilite": {
+    "marche": "plus1.5",
+    "tranches": [
+     {
+      "tranche": "60-70",
+      "n": 310,
+      "annonce": 67.1,
+      "realise": 69.7
+     },
+     {
+      "tranche": "70-80",
+      "n": 972,
+      "annonce": 74.9,
+      "realise": 72.9
+     },
+     {
+      "tranche": "80-90",
+      "n": 235,
+      "annonce": 82.4,
+      "realise": 80.4
+     }
+    ]
+   }
+  },
+  "SP1": {
+   "nom": "Liga",
+   "saisons": "2022-23 → 2025-26",
+   "n": 1520,
+   "publiables": [
+    "1n2",
+    "plus1.5",
+    "plus2.5"
+   ],
+   "brier_1n2": 0.5814,
+   "brier_1n2_naif": 0.642,
+   "favori_gagne": 53.0,
+   "calibration_1n2": [
+    {
+     "tranche": "0-10",
+     "n": 80,
+     "annonce": 7.9,
+     "realise": 5.0
+    },
+    {
+     "tranche": "10-20",
+     "n": 564,
+     "annonce": 16.1,
+     "realise": 13.3
+    },
+    {
+     "tranche": "20-30",
+     "n": 1902,
+     "annonce": 25.4,
+     "realise": 25.7
+    },
+    {
+     "tranche": "30-40",
+     "n": 745,
+     "annonce": 34.6,
+     "realise": 32.6
+    },
+    {
+     "tranche": "40-50",
+     "n": 555,
+     "annonce": 44.8,
+     "realise": 45.0
+    },
+    {
+     "tranche": "50-60",
+     "n": 396,
+     "annonce": 54.5,
+     "realise": 53.8
+    },
+    {
+     "tranche": "60-70",
+     "n": 198,
+     "annonce": 64.5,
+     "realise": 72.7
+    },
+    {
+     "tranche": "70-80",
+     "n": 98,
+     "annonce": 74.1,
+     "realise": 85.7
+    }
+   ],
+   "marches": {
+    "plus1.5": {
+     "calibration": [
+      {
+       "tranche": "60-70",
+       "n": 574,
+       "annonce": 66.1,
+       "realise": 66.6
+      },
+      {
+       "tranche": "70-80",
+       "n": 747,
+       "annonce": 74.3,
+       "realise": 75.1
+      },
+      {
+       "tranche": "80-90",
+       "n": 172,
+       "annonce": 82.9,
+       "realise": 88.4
+      }
+     ],
+     "brier": 0.1921,
+     "taux_reel": 73.2
+    },
+    "plus2.5": {
+     "calibration": [
+      {
+       "tranche": "30-40",
+       "n": 344,
+       "annonce": 36.8,
+       "realise": 37.5
+      },
+      {
+       "tranche": "40-50",
+       "n": 689,
+       "annonce": 45.0,
+       "realise": 46.3
+      },
+      {
+       "tranche": "50-60",
+       "n": 372,
+       "annonce": 54.1,
+       "realise": 55.6
+      },
+      {
+       "tranche": "60-70",
+       "n": 99,
+       "annonce": 63.2,
+       "realise": 65.7
+      }
+     ],
+     "brier": 0.2413,
+     "taux_reel": 48.1
+    }
+   },
+   "fiabilite": {
+    "marche": "1n2",
+    "tranches": [
+     {
+      "tranche": "30-40",
+      "n": 251,
+      "annonce": 37.9,
+      "realise": 37.8
+     },
+     {
+      "tranche": "40-50",
+      "n": 555,
+      "annonce": 44.8,
+      "realise": 45.0
+     },
+     {
+      "tranche": "50-60",
+      "n": 396,
+      "annonce": 54.5,
+      "realise": 53.8
+     },
+     {
+      "tranche": "60-70",
+      "n": 198,
+      "annonce": 64.5,
+      "realise": 72.7
+     },
+     {
+      "tranche": "70-80",
+      "n": 98,
+      "annonce": 74.1,
+      "realise": 85.7
+     },
+     {
+      "tranche": "80-90",
+      "n": 22,
+      "annonce": 82.5,
+      "realise": 86.4
+     }
+    ]
+   }
+  },
+  "F2": {
+   "nom": "Ligue 2",
+   "saisons": "2022-23 → 2025-26",
+   "n": 1370,
+   "publiables": [
+    "1n2",
+    "plus3.5",
+    "btts"
+   ],
+   "brier_1n2": 0.6436,
+   "brier_1n2_naif": 0.6544,
+   "favori_gagne": 44.5,
+   "calibration_1n2": [
+    {
+     "tranche": "20-30",
+     "n": 1867,
+     "annonce": 26.8,
+     "realise": 26.2
+    },
+    {
+     "tranche": "30-40",
+     "n": 1329,
+     "annonce": 34.5,
+     "realise": 33.9
+    },
+    {
+     "tranche": "40-50",
+     "n": 784,
+     "annonce": 44.1,
+     "realise": 45.0
+    },
+    {
+     "tranche": "50-60",
+     "n": 115,
+     "annonce": 52.6,
+     "realise": 62.6
+    }
+   ],
+   "marches": {
+    "plus3.5": {
+     "calibration": [
+      {
+       "tranche": "10-20",
+       "n": 389,
+       "annonce": 17.8,
+       "realise": 21.3
+      },
+      {
+       "tranche": "20-30",
+       "n": 935,
+       "annonce": 23.7,
+       "realise": 25.8
+      },
+      {
+       "tranche": "30-40",
+       "n": 46,
+       "annonce": 31.5,
+       "realise": 47.8
+      }
+     ],
+     "brier": 0.1884,
+     "taux_reel": 25.3
+    },
+    "btts": {
+     "calibration": [
+      {
+       "tranche": "40-50",
+       "n": 961,
+       "annonce": 46.4,
+       "realise": 47.5
+      },
+      {
+       "tranche": "50-60",
+       "n": 395,
+       "annonce": 52.4,
+       "realise": 52.9
+      }
+     ],
+     "brier": 0.2491,
+     "taux_reel": 49.0
+    }
+   },
+   "fiabilite": {
+    "marche": "1n2",
+    "tranches": [
+     {
+      "tranche": "30-40",
+      "n": 466,
+      "annonce": 37.8,
+      "realise": 39.1
+     },
+     {
+      "tranche": "40-50",
+      "n": 784,
+      "annonce": 44.1,
+      "realise": 45.0
+     },
+     {
+      "tranche": "50-60",
+      "n": 115,
+      "annonce": 52.6,
+      "realise": 62.6
+     }
+    ]
+   }
+  },
+  "E1": {
+   "nom": "Championship",
+   "saisons": "2022-23 → 2025-26",
+   "n": 2208,
+   "publiables": [
+    "1n2",
+    "plus1.5",
+    "plus2.5",
+    "plus3.5",
+    "btts"
+   ],
+   "brier_1n2": 0.6323,
+   "brier_1n2_naif": 0.6512,
+   "favori_gagne": 46.3,
+   "calibration_1n2": [
+    {
+     "tranche": "10-20",
+     "n": 110,
+     "annonce": 17.7,
+     "realise": 7.3
+    },
+    {
+     "tranche": "20-30",
+     "n": 3258,
+     "annonce": 26.1,
+     "realise": 25.9
+    },
+    {
+     "tranche": "30-40",
+     "n": 1595,
+     "annonce": 35.0,
+     "realise": 34.2
+    },
+    {
+     "tranche": "40-50",
+     "n": 1226,
+     "annonce": 44.4,
+     "realise": 44.9
+    },
+    {
+     "tranche": "50-60",
+     "n": 393,
+     "annonce": 53.3,
+     "realise": 58.0
+    },
+    {
+     "tranche": "60-70",
+     "n": 42,
+     "annonce": 62.7,
+     "realise": 71.4
+    }
+   ],
+   "marches": {
+    "plus1.5": {
+     "calibration": [
+      {
+       "tranche": "60-70",
+       "n": 808,
+       "annonce": 67.5,
+       "realise": 72.0
+      },
+      {
+       "tranche": "70-80",
+       "n": 1357,
+       "annonce": 73.5,
+       "realise": 73.5
+      },
+      {
+       "tranche": "80-90",
+       "n": 42,
+       "annonce": 81.2,
+       "realise": 76.2
+      }
+     ],
+     "brier": 0.1963,
+     "taux_reel": 73.1
+    },
+    "plus2.5": {
+     "calibration": [
+      {
+       "tranche": "30-40",
+       "n": 198,
+       "annonce": 38.1,
+       "realise": 37.9
+      },
+      {
+       "tranche": "40-50",
+       "n": 1543,
+       "annonce": 45.0,
+       "realise": 47.1
+      },
+      {
+       "tranche": "50-60",
+       "n": 457,
+       "annonce": 53.2,
+       "realise": 54.9
+      }
+     ],
+     "brier": 0.2476,
+     "taux_reel": 47.8
+    },
+    "plus3.5": {
+     "calibration": [
+      {
+       "tranche": "10-20",
+       "n": 229,
+       "annonce": 18.6,
+       "realise": 20.5
+      },
+      {
+       "tranche": "20-30",
+       "n": 1712,
+       "annonce": 24.5,
+       "realise": 23.9
+      },
+      {
+       "tranche": "30-40",
+       "n": 264,
+       "annonce": 32.7,
+       "realise": 31.1
+      }
+     ],
+     "brier": 0.1841,
+     "taux_reel": 24.4
+    },
+    "btts": {
+     "calibration": [
+      {
+       "tranche": "40-50",
+       "n": 1148,
+       "annonce": 47.2,
+       "realise": 48.2
+      },
+      {
+       "tranche": "50-60",
+       "n": 1031,
+       "annonce": 53.0,
+       "realise": 56.1
+      }
+     ],
+     "brier": 0.248,
+     "taux_reel": 51.9
+    }
+   },
+   "fiabilite": {
+    "marche": "1n2",
+    "tranches": [
+     {
+      "tranche": "30-40",
+      "n": 547,
+      "annonce": 38.3,
+      "realise": 38.9
+     },
+     {
+      "tranche": "40-50",
+      "n": 1226,
+      "annonce": 44.4,
+      "realise": 44.9
+     },
+     {
+      "tranche": "50-60",
+      "n": 393,
+      "annonce": 53.3,
+      "realise": 58.0
+     },
+     {
+      "tranche": "60-70",
+      "n": 42,
+      "annonce": 62.7,
+      "realise": 71.4
+     }
+    ]
+   }
+  }
+ }
+}
