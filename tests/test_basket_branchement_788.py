@@ -264,8 +264,8 @@ def test_construire_branche_et_garde_la_coherence():
     assert 'def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):' in PREV
     assert 'doc = construire(M, cal, auj, eq, J, gr, brut)' in PREV
     c = PREV[PREV.index('def construire('):]
-    assert c.index('for (i, cp, sa, v, t, p, pa, pid, nom) in EJ.rejouer(') < c.index('p783 = centres_783(tout, regle_j, regle_eq, brut, recents, list(prev))') < c.index("stats_ligne(regle_j, d, [x[6] for x in avant], m['comp'], p783.get((i, pid)))")
-    assert "'questions_comp': questions_par_competition() if p783 else {}" in c
+    assert c.index('for (i, cp, sa, v, t, p, pa, pid, nom) in EJ.rejouer(') < c.index('p783 = centres_783(tout, regle_j, regle_eq, brut, recents, list(prev))') < c.index("stats_ligne(regle_j, d, [x[6] for x in avant], m['comp'], p783.get((i, pid)),")
+    assert "'questions_comp': questions_v2(questions_par_competition() if p783 else {}, faits_v2)" in c     # 916 : + tables v2
     assert "'questions': questions_calibrees(), 'questions2': questions_calibrees_764()" in c    # les tables communes restent
     f = PREV[PREV.index('def centres_783('):PREV.index('def stats_ligne(')]
     assert 'except Exception' in f and f.count('return {}') == 3 and 'matchs=recents' in f
