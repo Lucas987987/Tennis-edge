@@ -118,7 +118,8 @@ class T(unittest.TestCase):
         # descriptifs) ou avec FE_ARCHIVE=1 (l'étude) — voir tests/test_archive_feuilles_531.py
         for p in glob.glob(os.path.join(R, 'simulateur', '*.py')):
             # 531 : l'étude seule en plus ; 585 : nos_donnees.py, la mise en production décidée après l'étude (30/11/2026)
-            if os.path.basename(p) not in ('feuilles.py', 'etude_nos_donnees_2023.py', 'nos_donnees.py'):
+            # 917 : etude_stats_match_v2.py (forme récente pour les statistiques annoncées, jamais pour le %), jugée puis branchée
+            if os.path.basename(p) not in ('feuilles.py', 'etude_nos_donnees_2023.py', 'nos_donnees.py', 'etude_stats_match_v2.py'):
                 self.assertNotIn('archive_feuilles', open(p, encoding='utf-8').read(), p)
         f = open(os.path.join(R, 'simulateur', 'feuilles.py'), encoding='utf-8').read()
         self.assertIn("os.environ.get('FE_ARCHIVE') == '1'", f)

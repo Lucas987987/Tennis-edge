@@ -1,0 +1,1353 @@
+{
+ "paquet": 917,
+ "genere_le": "2026-12-13T12:47:48+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nStatistiques : aces, doubles fautes, % de 1res balles, breaks réussis, % de jeux de service gagnés — par joueur et par\nmatch. Le tenant : la valeur ANNONCÉE sur le site au dernier pronostic (fiche figée, simulateur/journal_pronostics/fiches,\nclé dernier.feuille : simulation, décalage « en salle » et recalage compris). Réel : la feuille du match\n(Tennis_Edge_Lab/live/pronostics_resultats.json).\nUne seule idée : la simulation part de profils de service lents (archive, ajustements trimestriels). On ajoute la forme\nRÉCENTE, lue dans nos feuilles TennisApi (feuilles/ et historique/archive_feuilles/) strictement AVANT le jour du match :\n  - joueur : moyenne de la statistique sur ses 10 derniers matchs avec feuille (n = nombre de matchs trouvés) ;\n  - adversaire : moyenne de ce que ses adversaires ont fait CONTRE lui sur ses 10 derniers matchs (aces subis, breaks\n    subis…) ;\n  ramenées vers la valeur annoncée quand il y a peu de matchs : (n × moyenne + 3 × annoncée) / (n + 3) ;\n  et deux repères du match : en salle (fiche) et format en 5 sets.\nModèle, par circuit et par statistique : régression médiane (moindres écarts absolus, plancher 0,25, 30 tours) sur\n[1, annoncé, forme du joueur, forme subie par l'adversaire, annoncé × salle, annoncé × 5 sets].\nDécoupage (nos fiches commencent le 28/10/2026) : APPRENDRE sur les matchs joués avant le 21/11/2026 ; JUGER UNE SEULE\nFOIS sur les matchs du 21/11/2026 au 12/12/2026. Circuits séparés (ATP, WTA, Challenger) : un circuit avec moins de\n1 000 cas jugés n'est pas jugeable (information seulement).\nRETENU, par (circuit, statistique), si : ≥ 1 000 cas jugés ; gain d'erreur absolue moyenne sur l'annoncé ≥ 1 % ET\n> 3 erreurs types (calculées match par match) ; ET fourchette 80 % v2 (quantiles 10-90 % des écarts par décile du\ncentre, appris sur l'apprentissage) bonne sur la période jugée (75-85 %). Sinon rien ne change.\nRetenu : l'annoncé (et sa fourchette) devient la valeur v2 pour ce circuit et cette statistique, sur les fiches à venir ;\nle suivi habituel des statistiques annoncées le juge ensuite.",
+ "journal": "JOURNAL (après coup)\n  - Relecture indépendante après le premier passage : 11 matchs Challenger (12 lignes jugées sur 1 628) avaient leur\n    PROPRE feuille datée de la veille du jour de la fiche (commencés la veille, figés le jour même) : elle entrait dans\n    la forme. Bogue corrigé (feuille contre cet adversaire datée de la veille écartée), règle inchangée, étude relancée\n    une fois ; les deux passages sont donnés (« premier_passage »). L'annoncé lu est désormais celui d'AVANT v2\n    (feuille_avant_v2), pour qu'une étude future n'apprenne pas sur sa propre sortie.",
+ "coupure": "2026-11-21",
+ "fin": "2026-12-12",
+ "colonnes": [
+  "1",
+  "annonce",
+  "forme_joueur",
+  "forme_subie_adversaire",
+  "annonce_x_salle",
+  "annonce_x_5_sets"
+ ],
+ "circuits": {
+  "ATP": {
+   "aces": {
+    "cas_apprentissage": 282,
+    "cas_juges": 6,
+    "jugeable": false,
+    "coefficients": [
+     -1.738783,
+     0.526776,
+     0.378567,
+     0.371172,
+     -0.00944,
+     0.0
+    ],
+    "fourchettes": {
+     "bornes": [
+      3.862,
+      4.87,
+      5.736,
+      6.613,
+      7.36,
+      8.431,
+      9.387,
+      10.484,
+      12.1
+     ],
+     "quantiles": [
+      [
+       -2.364,
+       3.703
+      ],
+      [
+       -2.462,
+       2.979
+      ],
+      [
+       -2.204,
+       3.839
+      ],
+      [
+       -3.421,
+       5.045
+      ],
+      [
+       -3.96,
+       3.119
+      ],
+      [
+       -3.082,
+       4.268
+      ],
+      [
+       -6.014,
+       4.718
+      ],
+      [
+       -3.835,
+       9.379
+      ],
+      [
+       -4.859,
+       5.752
+      ],
+      [
+       -4.926,
+       9.098
+      ]
+     ]
+    },
+    "fourchette_jugee": {
+     "n": 6,
+     "couverture_80": 33.3,
+     "bonne_80": false
+    },
+    "juge": {
+     "eam_annonce": 5.9,
+     "eam_v2": 5.106,
+     "gain_pct": 13.45,
+     "z": 1.0,
+     "biais_annonce": -4.833,
+     "biais_v2": -3.663,
+     "forme_trouvee_pct": 100.0
+    },
+    "retenu": false
+   },
+   "doubles_fautes": {
+    "cas_apprentissage": 282,
+    "cas_juges": 6,
+    "jugeable": false,
+    "coefficients": [
+     -0.089775,
+     0.564319,
+     0.133525,
+     -0.077736,
+     0.044134,
+     0.0
+    ],
+    "fourchettes": {
+     "bornes": [
+      0.941,
+      1.048,
+      1.135,
+      1.256,
+      1.364,
+      1.493,
+      1.623,
+      1.754,
+      2.062
+     ],
+     "quantiles": [
+      [
+       -0.813,
+       2.576
+      ],
+      [
+       -1.0,
+       1.006
+      ],
+      [
+       -1.092,
+       1.884
+      ],
+      [
+       -1.18,
+       2.14
+      ],
+      [
+       -1.297,
+       2.005
+      ],
+      [
+       -1.415,
+       2.554
+      ],
+      [
+       -1.537,
+       1.487
+      ],
+      [
+       -0.723,
+       1.648
+      ],
+      [
+       -0.898,
+       3.189
+      ],
+      [
+       -1.674,
+       1.869
+      ]
+     ]
+    },
+    "fourchette_jugee": {
+     "n": 6,
+     "couverture_80": 66.7,
+     "bonne_80": false
+    },
+    "juge": {
+     "eam_annonce": 1.4,
+     "eam_v2": 1.551,
+     "gain_pct": -10.82,
+     "z": -0.4,
+     "biais_annonce": -0.267,
+     "biais_v2": -1.176,
+     "forme_trouvee_pct": 100.0
+    },
+    "retenu": false
+   },
+   "premiere_pct": {
+    "cas_apprentissage": 282,
+    "cas_juges": 6,
+    "jugeable": false,
+    "coefficients": [
+     52.964708,
+     0.213109,
+     0.637181,
+     -0.62638,
+     0.010356,
+     0.0
+    ],
+    "fourchettes": {
+     "bornes": [
+      64.027,
+      65.064,
+      66.482,
+      67.276,
+      67.829,
+      68.546,
+      69.335,
+      70.151,
+      71.396
+     ],
+     "quantiles": [
+      [
+       -8.277,
+       7.104
+      ],
+      [
+       -5.494,
+       8.33
+      ],
+      [
+       -14.339,
+       10.248
+      ],
+      [
+       -4.782,
+       7.409
+      ],
+      [
+       -9.583,
+       7.515
+      ],
+      [
+       -6.017,
+       8.276
+      ],
+      [
+       -6.515,
+       6.554
+      ],
+      [
+       -12.825,
+       7.09
+      ],
+      [
+       -7.1,
+       7.448
+      ],
+      [
+       -6.879,
+       5.793
+      ]
+     ]
+    },
+    "fourchette_jugee": {
+     "n": 6,
+     "couverture_80": 66.7,
+     "bonne_80": false
+    },
+    "juge": {
+     "eam_annonce": 4.505,
+     "eam_v2": 5.021,
+     "gain_pct": -11.46,
+     "z": -0.6,
+     "biais_annonce": -0.961,
+     "biais_v2": 0.313,
+     "forme_trouvee_pct": 100.0
+    },
+    "retenu": false
+   },
+   "breaks": {
+    "cas_apprentissage": 282,
+    "cas_juges": 6,
+    "jugeable": false,
+    "coefficients": [
+     0.279404,
+     0.936209,
+     -0.294256,
+     0.133426,
+     -0.112573,
+     0.0
+    ],
+    "fourchettes": {
+     "bornes": [
+      1.032,
+      1.265,
+      1.419,
+      1.543,
+      1.7,
+      1.911,
+      2.053,
+      2.304,
+      2.715
+     ],
+     "quantiles": [
+      [
+       -0.869,
+       2.354
+      ],
+      [
+       -1.187,
+       1.802
+      ],
+      [
+       -1.359,
+       1.654
+      ],
+      [
+       -1.508,
+       1.471
+      ],
+      [
+       -1.579,
+       1.411
+      ],
+      [
+       -1.808,
+       1.474
+      ],
+      [
+       -1.949,
+       1.059
+      ],
+      [
+       -2.062,
+       2.766
+      ],
+      [
+       -1.842,
+       2.403
+      ],
+      [
+       -1.964,
+       1.661
+      ]
+     ]
+    },
+    "fourchette_jugee": {
+     "n": 6,
+     "couverture_80": 66.7,
+     "bonne_80": false
+    },
+    "juge": {
+     "eam_annonce": 1.133,
+     "eam_v2": 1.056,
+     "gain_pct": 6.84,
+     "z": 0.3,
+     "biais_annonce": 0.367,
+     "biais_v2": 0.044,
+     "forme_trouvee_pct": 100.0
+    },
+    "retenu": false
+   },
+   "jeux_service_gagnes_pct": {
+    "cas_apprentissage": 282,
+    "cas_juges": 6,
+    "jugeable": false,
+    "coefficients": [
+     9.326873,
+     1.105675,
+     0.057255,
+     -0.253548,
+     0.046912,
+     0.0
+    ],
+    "fourchettes": {
+     "bornes": [
+      74.122,
+      78.968,
+      81.827,
+      83.573,
+      86.06,
+      87.52,
+      88.75,
+      90.652,
+      93.121
+     ],
+     "quantiles": [
+      [
+       -22.528,
+       18.823
+      ],
+      [
+       -23.211,
+       21.877
+      ],
+      [
+       -24.538,
+       12.781
+      ],
+      [
+       -15.835,
+       17.338
+      ],
+      [
+       -7.71,
+       15.6
+      ],
+      [
+       -22.558,
+       12.837
+      ],
+      [
+       -21.376,
+       11.466
+      ],
+      [
+       -11.723,
+       10.846
+      ],
+      [
+       -15.596,
+       8.386
+      ],
+      [
+       -15.095,
+       5.656
+      ]
+     ]
+    },
+    "fourchette_jugee": {
+     "n": 6,
+     "couverture_80": 50.0,
+     "bonne_80": false
+    },
+    "juge": {
+     "eam_annonce": 12.029,
+     "eam_v2": 11.23,
+     "gain_pct": 6.64,
+     "z": 0.4,
+     "biais_annonce": -3.896,
+     "biais_v2": -0.751,
+     "forme_trouvee_pct": 100.0
+    },
+    "retenu": false
+   }
+  },
+  "WTA": {
+   "aces": {
+    "cas_apprentissage": 220,
+    "cas_juges": 40,
+    "jugeable": false,
+    "coefficients": [
+     -0.63239,
+     0.497684,
+     0.248222,
+     0.335453,
+     0.0,
+     0.0
+    ],
+    "fourchettes": {
+     "bornes": [
+      0.966,
+      1.26,
+      1.595,
+      1.87,
+      2.288,
+      2.773,
+      3.318,
+      3.903,
+      4.719
+     ],
+     "quantiles": [
+      [
+       -0.736,
+       1.171
+      ],
+      [
+       -1.119,
+       1.784
+      ],
+      [
+       -1.531,
+       1.552
+      ],
+      [
+       -1.78,
+       3.14
+      ],
+      [
+       -2.086,
+       2.779
+      ],
+      [
+       -1.582,
+       2.451
+      ],
+      [
+       -2.002,
+       5.048
+      ],
+      [
+       -2.629,
+       5.142
+      ],
+      [
+       -1.975,
+       2.628
+      ],
+      [
+       -3.084,
+       3.762
+      ]
+     ]
+    },
+    "fourchette_jugee": {
+     "n": 40,
+     "couverture_80": 62.5,
+     "bonne_80": false
+    },
+    "juge": {
+     "eam_annonce": 1.66,
+     "eam_v2": 1.69,
+     "gain_pct": -1.83,
+     "z": -0.3,
+     "biais_annonce": -0.75,
+     "biais_v2": -1.267,
+     "forme_trouvee_pct": 100.0
+    },
+    "retenu": false
+   },
+   "doubles_fautes": {
+    "cas_apprentissage": 220,
+    "cas_juges": 40,
+    "jugeable": false,
+    "coefficients": [
+     -1.410099,
+     0.678174,
+     0.140328,
+     0.388398,
+     0.0,
+     0.0
+    ],
+    "fourchettes": {
+     "bornes": [
+      1.937,
+      2.313,
+      2.611,
+      2.822,
+      3.026,
+      3.275,
+      3.745,
+      4.225,
+      4.753
+     ],
+     "quantiles": [
+      [
+       -1.685,
+       4.785
+      ],
+      [
+       -1.265,
+       2.806
+      ],
+      [
+       -1.492,
+       4.369
+      ],
+      [
+       -2.562,
+       2.204
+      ],
+      [
+       -1.982,
+       2.817
+      ],
+      [
+       -2.248,
+       2.877
+      ],
+      [
+       -2.551,
+       3.704
+      ],
+      [
+       -2.196,
+       3.622
+      ],
+      [
+       -3.731,
+       2.718
+      ],
+      [
+       -3.511,
+       4.855
+      ]
+     ]
+    },
+    "fourchette_jugee": {
+     "n": 40,
+     "couverture_80": 65.0,
+     "bonne_80": false
+    },
+    "juge": {
+     "eam_annonce": 2.3,
+     "eam_v2": 2.266,
+     "gain_pct": 1.46,
+     "z": 0.3,
+     "biais_annonce": 0.225,
+     "biais_v2": -0.451,
+     "forme_trouvee_pct": 100.0
+    },
+    "retenu": false
+   },
+   "premiere_pct": {
+    "cas_apprentissage": 220,
+    "cas_juges": 40,
+    "jugeable": false,
+    "coefficients": [
+     -19.363507,
+     0.186452,
+     0.702488,
+     0.444522,
+     0.0,
+     0.0
+    ],
+    "fourchettes": {
+     "bornes": [
+      60.021,
+      62.146,
+      63.739,
+      65.007,
+      66.539,
+      67.926,
+      69.016,
+      70.229,
+      72.177
+     ],
+     "quantiles": [
+      [
+       -12.419,
+       9.286
+      ],
+      [
+       -10.155,
+       7.415
+      ],
+      [
+       -10.549,
+       11.826
+      ],
+      [
+       -14.353,
+       13.919
+      ],
+      [
+       -9.163,
+       9.912
+      ],
+      [
+       -6.802,
+       4.377
+      ],
+      [
+       -8.293,
+       8.724
+      ],
+      [
+       -10.544,
+       12.008
+      ],
+      [
+       -10.254,
+       7.157
+      ],
+      [
+       -12.115,
+       8.036
+      ]
+     ]
+    },
+    "fourchette_jugee": {
+     "n": 40,
+     "couverture_80": 55.0,
+     "bonne_80": false
+    },
+    "juge": {
+     "eam_annonce": 8.615,
+     "eam_v2": 9.422,
+     "gain_pct": -9.37,
+     "z": -1.7,
+     "biais_annonce": 1.974,
+     "biais_v2": 3.997,
+     "forme_trouvee_pct": 100.0
+    },
+    "retenu": false
+   },
+   "breaks": {
+    "cas_apprentissage": 220,
+    "cas_juges": 40,
+    "jugeable": false,
+    "coefficients": [
+     -0.491872,
+     1.167193,
+     -0.05828,
+     0.023919,
+     0.0,
+     0.0
+    ],
+    "fourchettes": {
+     "bornes": [
+      2.559,
+      2.964,
+      3.24,
+      3.541,
+      3.742,
+      3.963,
+      4.283,
+      4.586,
+      4.936
+     ],
+     "quantiles": [
+      [
+       -1.802,
+       2.29
+      ],
+      [
+       -2.473,
+       2.315
+      ],
+      [
+       -1.944,
+       3.009
+      ],
+      [
+       -2.389,
+       1.643
+      ],
+      [
+       -2.564,
+       2.412
+      ],
+      [
+       -2.856,
+       1.137
+      ],
+      [
+       -2.252,
+       3.546
+      ],
+      [
+       -3.399,
+       2.623
+      ],
+      [
+       -2.845,
+       1.393
+      ],
+      [
+       -1.872,
+       3.025
+      ]
+     ]
+    },
+    "fourchette_jugee": {
+     "n": 40,
+     "couverture_80": 70.0,
+     "bonne_80": false
+    },
+    "juge": {
+     "eam_annonce": 1.705,
+     "eam_v2": 1.746,
+     "gain_pct": -2.39,
+     "z": -1.6,
+     "biais_annonce": 0.31,
+     "biais_v2": 0.386,
+     "forme_trouvee_pct": 100.0
+    },
+    "retenu": false
+   },
+   "jeux_service_gagnes_pct": {
+    "cas_apprentissage": 220,
+    "cas_juges": 40,
+    "jugeable": false,
+    "coefficients": [
+     -25.88851,
+     0.660875,
+     0.54894,
+     0.186066,
+     0.0,
+     0.0
+    ],
+    "fourchettes": {
+     "bornes": [
+      54.028,
+      57.991,
+      61.473,
+      64.292,
+      67.06,
+      69.135,
+      71.252,
+      74.529,
+      78.445
+     ],
+     "quantiles": [
+      [
+       -22.022,
+       29.806
+      ],
+      [
+       -23.59,
+       20.164
+      ],
+      [
+       -12.668,
+       13.071
+      ],
+      [
+       -12.28,
+       25.384
+      ],
+      [
+       -8.751,
+       24.511
+      ],
+      [
+       -22.313,
+       21.243
+      ],
+      [
+       -19.615,
+       17.403
+      ],
+      [
+       -21.284,
+       15.621
+      ],
+      [
+       -37.566,
+       10.752
+      ],
+      [
+       -17.458,
+       15.88
+      ]
+     ]
+    },
+    "fourchette_jugee": {
+     "n": 40,
+     "couverture_80": 65.0,
+     "bonne_80": false
+    },
+    "juge": {
+     "eam_annonce": 15.561,
+     "eam_v2": 16.725,
+     "gain_pct": -7.48,
+     "z": -1.9,
+     "biais_annonce": -4.746,
+     "biais_v2": -6.073,
+     "forme_trouvee_pct": 100.0
+    },
+    "retenu": false
+   }
+  },
+  "CH": {
+   "aces": {
+    "cas_apprentissage": 1786,
+    "cas_juges": 1628,
+    "jugeable": true,
+    "coefficients": [
+     -0.733011,
+     0.499534,
+     0.464208,
+     0.155711,
+     0.067222,
+     0.0
+    ],
+    "fourchettes": {
+     "bornes": [
+      1.329,
+      2.051,
+      2.638,
+      3.15,
+      3.826,
+      4.574,
+      5.234,
+      6.148,
+      8.091
+     ],
+     "quantiles": [
+      [
+       -0.994,
+       1.978
+      ],
+      [
+       -1.803,
+       3.035
+      ],
+      [
+       -2.241,
+       3.476
+      ],
+      [
+       -2.657,
+       3.96
+      ],
+      [
+       -2.652,
+       3.913
+      ],
+      [
+       -2.457,
+       4.909
+      ],
+      [
+       -3.126,
+       5.013
+      ],
+      [
+       -3.761,
+       5.354
+      ],
+      [
+       -4.079,
+       4.789
+      ],
+      [
+       -5.584,
+       8.66
+      ]
+     ]
+    },
+    "fourchette_jugee": {
+     "n": 1628,
+     "couverture_80": 77.0,
+     "bonne_80": true
+    },
+    "juge": {
+     "eam_annonce": 2.2,
+     "eam_v2": 2.128,
+     "gain_pct": 3.3,
+     "z": 5.2,
+     "biais_annonce": 0.087,
+     "biais_v2": -0.168,
+     "forme_trouvee_pct": 94.0
+    },
+    "retenu": true
+   },
+   "doubles_fautes": {
+    "cas_apprentissage": 1786,
+    "cas_juges": 1628,
+    "jugeable": true,
+    "coefficients": [
+     0.318505,
+     0.383454,
+     0.34124,
+     -0.071438,
+     0.217008,
+     0.0
+    ],
+    "fourchettes": {
+     "bornes": [
+      1.443,
+      1.657,
+      1.816,
+      1.952,
+      2.071,
+      2.215,
+      2.394,
+      2.658,
+      3.01
+     ],
+     "quantiles": [
+      [
+       -1.311,
+       2.0
+      ],
+      [
+       -1.567,
+       2.505
+      ],
+      [
+       -1.701,
+       3.189
+      ],
+      [
+       -1.859,
+       3.056
+      ],
+      [
+       -1.98,
+       2.993
+      ],
+      [
+       -2.101,
+       1.866
+      ],
+      [
+       -2.216,
+       2.743
+      ],
+      [
+       -1.585,
+       2.571
+      ],
+      [
+       -1.984,
+       2.336
+      ],
+      [
+       -2.089,
+       3.37
+      ]
+     ]
+    },
+    "fourchette_jugee": {
+     "n": 1628,
+     "couverture_80": 74.6,
+     "bonne_80": false
+    },
+    "juge": {
+     "eam_annonce": 1.626,
+     "eam_v2": 1.658,
+     "gain_pct": -1.96,
+     "z": -2.4,
+     "biais_annonce": -0.215,
+     "biais_v2": -0.615,
+     "forme_trouvee_pct": 94.0
+    },
+    "retenu": false
+   },
+   "premiere_pct": {
+    "cas_apprentissage": 1786,
+    "cas_juges": 1628,
+    "jugeable": true,
+    "coefficients": [
+     -1.03224,
+     0.301277,
+     0.636919,
+     0.090368,
+     -0.042079,
+     0.0
+    ],
+    "fourchettes": {
+     "bornes": [
+      58.294,
+      59.961,
+      61.297,
+      62.374,
+      63.254,
+      64.233,
+      65.301,
+      66.568,
+      68.4
+     ],
+     "quantiles": [
+      [
+       -9.382,
+       8.149
+      ],
+      [
+       -9.213,
+       9.125
+      ],
+      [
+       -7.042,
+       9.115
+      ],
+      [
+       -8.712,
+       9.901
+      ],
+      [
+       -7.406,
+       7.993
+      ],
+      [
+       -7.887,
+       7.173
+      ],
+      [
+       -8.589,
+       8.112
+      ],
+      [
+       -8.34,
+       7.878
+      ],
+      [
+       -8.897,
+       8.266
+      ],
+      [
+       -8.614,
+       9.019
+      ]
+     ]
+    },
+    "fourchette_jugee": {
+     "n": 1628,
+     "couverture_80": 73.8,
+     "bonne_80": false
+    },
+    "juge": {
+     "eam_annonce": 5.984,
+     "eam_v2": 5.96,
+     "gain_pct": 0.41,
+     "z": 0.6,
+     "biais_annonce": -0.129,
+     "biais_v2": -0.22,
+     "forme_trouvee_pct": 94.0
+    },
+    "retenu": false
+   },
+   "breaks": {
+    "cas_apprentissage": 1786,
+    "cas_juges": 1628,
+    "jugeable": true,
+    "coefficients": [
+     -0.378155,
+     1.106045,
+     0.01241,
+     -0.039255,
+     -0.001827,
+     0.0
+    ],
+    "fourchettes": {
+     "bornes": [
+      1.334,
+      1.761,
+      2.09,
+      2.318,
+      2.558,
+      2.858,
+      3.091,
+      3.415,
+      3.8
+     ],
+     "quantiles": [
+      [
+       -1.124,
+       2.034
+      ],
+      [
+       -1.527,
+       2.532
+      ],
+      [
+       -1.861,
+       2.113
+      ],
+      [
+       -2.162,
+       2.765
+      ],
+      [
+       -2.422,
+       2.447
+      ],
+      [
+       -2.642,
+       2.178
+      ],
+      [
+       -2.865,
+       2.037
+      ],
+      [
+       -2.296,
+       1.897
+      ],
+      [
+       -2.494,
+       2.274
+      ],
+      [
+       -2.823,
+       1.811
+      ]
+     ]
+    },
+    "fourchette_jugee": {
+     "n": 1628,
+     "couverture_80": 77.3,
+     "bonne_80": true
+    },
+    "juge": {
+     "eam_annonce": 1.357,
+     "eam_v2": 1.355,
+     "gain_pct": 0.16,
+     "z": 0.5,
+     "biais_annonce": -0.045,
+     "biais_v2": -0.208,
+     "forme_trouvee_pct": 94.0
+    },
+    "retenu": false
+   },
+   "jeux_service_gagnes_pct": {
+    "cas_apprentissage": 1786,
+    "cas_juges": 1628,
+    "jugeable": true,
+    "coefficients": [
+     7.166576,
+     0.8763,
+     0.069458,
+     0.007741,
+     0.007387,
+     0.0
+    ],
+    "fourchettes": {
+     "bornes": [
+      65.52,
+      70.125,
+      73.012,
+      75.698,
+      78.044,
+      80.414,
+      82.43,
+      85.296,
+      88.472
+     ],
+     "quantiles": [
+      [
+       -25.926,
+       25.842
+      ],
+      [
+       -32.403,
+       21.033
+      ],
+      [
+       -24.748,
+       20.308
+      ],
+      [
+       -25.097,
+       17.313
+      ],
+      [
+       -20.417,
+       22.36
+      ],
+      [
+       -18.052,
+       20.462
+      ],
+      [
+       -20.344,
+       18.46
+      ],
+      [
+       -17.258,
+       15.589
+      ],
+      [
+       -22.505,
+       13.205
+      ],
+      [
+       -19.151,
+       10.208
+      ]
+     ]
+    },
+    "fourchette_jugee": {
+     "n": 1628,
+     "couverture_80": 76.5,
+     "bonne_80": true
+    },
+    "juge": {
+     "eam_annonce": 14.321,
+     "eam_v2": 14.15,
+     "gain_pct": 1.19,
+     "z": 1.9,
+     "biais_annonce": -0.686,
+     "biais_v2": 3.289,
+     "forme_trouvee_pct": 94.0
+    },
+    "retenu": false
+   }
+  }
+ },
+ "temps_s": 8.8,
+ "premier_passage": {
+  "ATP": {
+   "aces": {
+    "gain_pct": 13.45,
+    "z": 1.0,
+    "retenu": false
+   },
+   "doubles_fautes": {
+    "gain_pct": -10.82,
+    "z": -0.4,
+    "retenu": false
+   },
+   "premiere_pct": {
+    "gain_pct": -11.46,
+    "z": -0.6,
+    "retenu": false
+   },
+   "breaks": {
+    "gain_pct": 6.84,
+    "z": 0.3,
+    "retenu": false
+   },
+   "jeux_service_gagnes_pct": {
+    "gain_pct": 6.64,
+    "z": 0.4,
+    "retenu": false
+   }
+  },
+  "WTA": {
+   "aces": {
+    "gain_pct": -1.83,
+    "z": -0.3,
+    "retenu": false
+   },
+   "doubles_fautes": {
+    "gain_pct": 1.46,
+    "z": 0.3,
+    "retenu": false
+   },
+   "premiere_pct": {
+    "gain_pct": -9.37,
+    "z": -1.7,
+    "retenu": false
+   },
+   "breaks": {
+    "gain_pct": -2.39,
+    "z": -1.6,
+    "retenu": false
+   },
+   "jeux_service_gagnes_pct": {
+    "gain_pct": -7.48,
+    "z": -1.9,
+    "retenu": false
+   }
+  },
+  "CH": {
+   "aces": {
+    "gain_pct": 3.37,
+    "z": 5.2,
+    "retenu": true
+   },
+   "doubles_fautes": {
+    "gain_pct": -1.93,
+    "z": -2.4,
+    "retenu": false
+   },
+   "premiere_pct": {
+    "gain_pct": 0.47,
+    "z": 0.6,
+    "retenu": false
+   },
+   "breaks": {
+    "gain_pct": 0.16,
+    "z": 0.5,
+    "retenu": false
+   },
+   "jeux_service_gagnes_pct": {
+    "gain_pct": 1.21,
+    "z": 1.9,
+    "retenu": false
+   }
+  }
+ }
+}
