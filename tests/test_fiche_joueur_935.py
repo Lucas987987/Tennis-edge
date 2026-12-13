@@ -77,7 +77,7 @@ console.log(JSON.stringify({a, b, n: noteCarte(P, 'N'), d: defensePoste(ctx, P, 
 
 
 def test_branchements():
-    assert '${matchParMatch(P, ctx, k, s, compJ)}${defensePoste(ctx, P, k)}${noteCarte(P, compJ)}${reperes(P, k, s)}${clair}' in B
+    assert '${matchParMatch(P, ctx, k, s, compJ)}${defensePoste(ctx, P, k)}${zonesCarte(P, ctx, compJ)}${noteCarte(P, compJ)}${reperes(P, k, s)}${clair}' in B
     assert "D.notes_ref = Object.assign({}, D.notes_ref || {}, NBA.notes_ref || {});" in B and "closest('[data-seuil]')" in B
 
 
