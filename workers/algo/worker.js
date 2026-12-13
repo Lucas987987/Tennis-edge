@@ -33,7 +33,7 @@ import { webhookStripe } from './stripe.js';   // 554
 import { apiArena, quotidienArena } from './arena.js';   // 556 : Arena « Défie l'algo »
 import { compterVisite, quotidien, poulsVisites, compterEvenements, compterOuverture, relancesDemandes, annulationsDemandes } from './ventes.js';
 import { notifsDirect, notifsMatin, notifsTT, notifsBad, notifsOfferts } from './notifs.js';   // 642 : + matchs offerts du jour   // 483 ; 510 : tennis de table ; 521 : badminton
-import { notifsBasket } from './notifs.js';   // 854 : alertes des équipes et joueurs suivis au basket
+import { notifsBasket, notifsProjections } from './notifs.js';   // 854 : alertes des équipes et joueurs suivis au basket ; 925 : projections qui bougent
 
 const ORIGINE = 'https://lucas987987.github.io/Tennis-edge/algo/';
 const LAB = 'https://lucas987987.github.io';
@@ -1394,7 +1394,7 @@ export default {
         basketCotesAvant(env, (event && event.scheduledTime) || Date.now()).catch(() => null)]));   // 899 : clôtures basket
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
-      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), relancesVerif(env).catch(() => null), envoiAnnonces(env).catch(() => null), envoiHebdo(env).catch(() => null), notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null), videoQuestion(env).catch(() => null)]));   // 909 : vidéo question du jour   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
+      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), relancesVerif(env).catch(() => null), envoiAnnonces(env).catch(() => null), envoiHebdo(env).catch(() => null), notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null), notifsProjections(env).catch(() => null), videoQuestion(env).catch(() => null)]));   // 925   // 909 : vidéo question du jour   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
     ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), quotidienArena(env).catch(() => null), videoDuMatin(env).catch(() => null)]));   // 701   // 556 : gagnant Arena du mois ; 558 : archive de la foule, bilan de la veille
   },
   async fetch(req, env, ctx) {

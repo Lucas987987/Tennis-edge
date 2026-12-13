@@ -53,7 +53,8 @@ def test_regles_du_site_suivent_les_verdicts():
             assert x['fourchettes'] == b['fourchettes'] and x['affiche_80'] == b['fourchettes_jugees']['bonne_80']
             assert (x['table'] is not None) == b['table_jugee']['calibree']
     assert set(Rg['combos']) == {k for k, b in J['combinaisons'].items() if b['affichee']}
-    assert set(Rg['doubles']) == {k for k, b in J['doubles'].items() if b['affiche']}
+    d918 = set((Rg.get('doubles_918') or {}).get('a_b') or {})                   # 918 : la version par les tables remplace 913
+    assert set(Rg['doubles']) | d918 == {k for k, b in J['doubles'].items() if b['affiche']} | d918
     # sans l'étude v2 : 795 seul, rien de nouveau
     R0 = N.regles_nba(chemin_v2=False)
     assert 'v2' not in R0 and not any(x.get('v2') for x in R0['stats'].values())
@@ -122,7 +123,7 @@ def test_document_joueurs_combinaisons_et_triple_double():
                     assert len(v) in (4, 6) and v[3] == 1 and 0 <= v[1] <= v[0] + 0.05 and v[0] - 0.05 <= v[2]
                     parts = sum(j['s'][p][0] for p in Rg['combos'][k]['parts'])
                     assert abs(parts - v[0]) <= 0.06 * len(Rg['combos'][k]['parts'])
-                assert ('td' in j) == ('td' in Rg['doubles']) and 'dd' not in j
+                assert ('td' in j) == ('td' in Rg['doubles'] or 'td' in ((Rg.get('doubles_918') or {}).get('a_b') or {})) and 'dd' not in j
                 assert 0 <= j.get('td', 0) <= 100
                 vus += 1
     assert vus > 20

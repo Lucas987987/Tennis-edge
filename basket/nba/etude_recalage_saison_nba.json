@@ -1,0 +1,29 @@
+{
+ "paquet": 922,
+ "genere_le": "2026-12-13T13:37:06+00:00",
+ "regle": "RÈGLE (écrite ici le 13/12/2026, AVANT les matchs jugés : ils ne sont pas encore joués)\n=====================================================================================\nConstat (918, sur 2026-27 jusqu'au 11/12) : les tables « au moins N » v2 de points, rebonds et passes, calibrées sur\n2023-26, s'écartent de 4 à 6 points cette saison ; les minutes v2 sont trop hautes d'environ 0,9 ; les fourchettes\nrestent justes (79-81 %).\nUne seule idée : un DÉCALAGE DE SAISON par statistique. Pour un match du jour D : δ = médiane de (réel − valeur v2) sur\ntous les joueurs ayant joué un match NBA de la saison en cours AVANT le jour D, rapprochée de 0 quand il y a peu de cas\n(× n / (n + 2 000)). Valeur recalée = max(0, valeur v2 + δ) ; fourchettes v2 et tables v2 lues autour de la valeur\nrecalée. Aucun autre réglage.\nStatistiques : les 16 de 913 et les 5 combinaisons (décalage de la combinaison = somme des décalages de ses parties).\nJUGER UNE SEULE FOIS sur les matchs joués du 14/12/2026 au 15/01/2027 (mode --juger, lancé après le 16/01/2027).\nRETENU, par statistique, si sur la période jugée (au moins 1 000 cas) :\n  (a) l'erreur absolue moyenne baisse d'au moins 1 % ET de plus de 3 erreurs types (match par match) ;\n  OU (b) la table « au moins N » devient calibrée (tranches de 10 % d'au moins 200 questions à 3 points au plus) alors\n  que celle d'avant ne l'était pas, sans que l'erreur absolue moyenne monte de plus de 0,5 % ;\n  ET dans les deux cas la fourchette « 8 fois sur 10 » recalée reste bonne (75-85 %).\nSortie : basket/nba/etude_recalage_saison_nba.json (mode --juger) ; sans --juger : l'état des décalages à ce jour\n(information, rien n'est jugé).",
+ "juge": false,
+ "decalages_a_ce_jour": {
+  "jusqu_au": "2026-12-10",
+  "cas": 7748,
+  "delta": {
+   "minutes": -0.51,
+   "points": -0.553,
+   "rebonds": -0.126,
+   "passes": -0.098,
+   "t3_reussis": -0.008,
+   "interceptions": -0.019,
+   "contres": -0.017,
+   "pertes": -0.042,
+   "tirs_reussis": -0.213,
+   "tirs_tentes": -0.352,
+   "t3_tentes": -0.037,
+   "lf_reussis": -0.028,
+   "lf_tentes": -0.055,
+   "rebonds_off": -0.014,
+   "rebonds_def": -0.116,
+   "fautes": 0.048
+  }
+ },
+ "temps_s": 11.0
+}

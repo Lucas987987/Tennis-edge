@@ -290,8 +290,9 @@ def test_page_utilise_la_table_de_la_competition():
     b = HTML[HTML.index('function blocDemande(m) {'):HTML.index('function vueDemande()')]
     assert 'Q = tableQ(m.comp, k, s);' in b and "tableQ(m.comp, x.cle) ? ' · %' : ''" in b
     assert '(D.questions || {})[' not in b and '(D.questions2 || {})[' not in b                 # plus de lecture directe
-    assert 'pAuMoins(Q, pr, reste)' in b and 'pAuMoins(Q, s[0], E.dn)' in b                      # avant-match et direct : même table
-    assert HTML.count('pAuMoins(Q,') == 2 and HTML.count('pAuMoinsStat(Q.loi, Q.table,') == 2
+    assert 'pAuMoins(QL, pr, reste)' in b and 'pAuMoins(Q, s[0], E.dn)' in b                     # 921 : QL = Q (ou table commune, stat v2)
+    assert 'QL = A0 ? tableCommune(k) : Q' in b
+    assert HTML.count('pAuMoins(Q,') == 1 and HTML.count('pAuMoinsStat(Q.loi, Q.table,') == 1 and HTML.count('pAuMoinsStat(QL.loi, QL.table,') == 1
     bas = HTML.lower()
     for mot in ('marché', 'pinnacle', 'parier'):
         assert not re.search(r'(?<![a-zà-ÿ])' + mot + r'(?![a-zà-ÿ])', bas), mot

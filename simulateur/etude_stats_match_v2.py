@@ -27,6 +27,12 @@ RETENU, par (circuit, statistique), si : ≥ 1 000 cas jugés ; gain d'erreur ab
 centre, appris sur l'apprentissage) bonne sur la période jugée (75-85 %). Sinon rien ne change.
 Retenu : l'annoncé (et sa fourchette) devient la valeur v2 pour ce circuit et cette statistique, sur les fiches à venir ;
 le suivi habituel des statistiques annoncées le juge ensuite.
+REJUGEMENT ATP / WTA (écrit le 13/12/2026, AVANT toute donnée de la reprise ; mode --atp-wta-janvier) :
+  l'ATP et la WTA n'ont pas pu être jugées (fin de saison). Même modèle, mêmes critères, circuits ATP et WTA seulement :
+  APPRENDRE sur leurs matchs joués avant le 01/01/2027 ; JUGER UNE SEULE FOIS sur ceux du 01/01/2027 au 31/01/2027
+  (reprise et Open d'Australie). Un circuit avec moins de 1 000 cas jugés reste non jugeable. Sortie à part :
+  simulateur/etude_stats_match_v2_atp_wta.json ; le site ne la lit qu'une fois relue et branchée par un paquet.
+
 JOURNAL (après coup)
   - Relecture indépendante après le premier passage : 11 matchs Challenger (12 lignes jugées sur 1 628) avaient leur
     PROPRE feuille datée de la veille du jour de la fiche (commencés la veille, figés le jour même) : elle entrait dans
@@ -257,6 +263,11 @@ def etude(racine='.', journal=print):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    global COUPURE, FIN, CIRCUITS, SORTIE
+    if '--atp-wta-janvier' in argv:                      # le rejugement écrit le 13/12/2026 (voir l'en-tête)
+        argv = [a for a in argv if a != '--atp-wta-janvier']
+        COUPURE, FIN, CIRCUITS = '2027-01-01', '2027-01-31', ('ATP', 'WTA')
+        SORTIE = os.path.join(ICI, 'etude_stats_match_v2_atp_wta.json')
     res = etude(argv[0] if argv else '.')
     with open(SORTIE, 'w', encoding='utf-8') as f:
         json.dump(res, f, ensure_ascii=False, indent=1)

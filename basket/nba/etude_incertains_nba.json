@@ -1,0 +1,300 @@
+{
+ "paquet": 919,
+ "genere_le": "2026-12-13T13:06:29+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nLe tenant : le % du site (914) — l'écart que donnent les joueurs présents (rotation moins Out / Doubtful), où un joueur\nannoncé « Questionable » compte comme s'il jouait sûrement.\nUne seule idée : un « Questionable » ne compte que pour sa chance de jouer. D'après l'étude 795 (apprentissage\n2021-22 → 2022-23, joueurs de la rotation à 10 minutes et plus), un Questionable ne joue pas 44,0 % du temps, un joueur\nde la rotation non cité 4,8 % : son poids relatif est (1 − 0,440) / (1 − 0,048) = 0,588 (fixé ici, pas réappris). Points\nde l'équipe = Σ poids × points attendus × 240 / Σ poids × minutes attendues (les autres joueurs : poids 1). Puis la même\ncorrection que 914, p' = logistique(logit(p) + b' × x' / 10), b' appris sur 2021-22 → 2022-23.\nJUGER UNE SEULE FOIS sur 2023-24 → 2025-26 contre le % du site (914). RETENU si : ≥ 1 000 matchs ; log loss plus bas d'au\nmoins 0,001 ; gain dans le même sens sur l'apprentissage ; calibration vue du domicile pas pire (pire tranche d'au moins\n200 matchs). Matchs sans Questionable : rien ne change (x' = x).\nSortie : basket/nba/etude_incertains_nba.json.",
+ "poids_questionable": 0.588,
+ "b": 0.13883,
+ "b_914": 0.14712,
+ "matchs_juges_touches": 2213,
+ "apprentissage": {
+  "tenant": {
+   "n": 2643,
+   "log_loss": 0.62764,
+   "vainqueurs_pct": 65.2,
+   "pire_ecart_tranche_pts": 2.5,
+   "calibre": true,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 2,
+     "annonce": 9.6,
+     "reel": 0.0
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 41,
+     "annonce": 16.5,
+     "reel": 17.1
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 142,
+     "annonce": 26.0,
+     "reel": 25.4
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 265,
+     "annonce": 35.7,
+     "reel": 34.0
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 437,
+     "annonce": 45.2,
+     "reel": 44.6
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 584,
+     "annonce": 55.2,
+     "reel": 56.3
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 575,
+     "annonce": 64.9,
+     "reel": 67.1
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 408,
+     "annonce": 74.6,
+     "reel": 72.1
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 174,
+     "annonce": 83.7,
+     "reel": 82.2
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 15,
+     "annonce": 91.9,
+     "reel": 80.0
+    }
+   ]
+  },
+  "candidat": {
+   "n": 2643,
+   "log_loss": 0.62776,
+   "vainqueurs_pct": 65.3,
+   "pire_ecart_tranche_pts": 2.2,
+   "calibre": true,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 1,
+     "annonce": 9.7,
+     "reel": 0.0
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 44,
+     "annonce": 16.5,
+     "reel": 18.2
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 139,
+     "annonce": 26.0,
+     "reel": 24.5
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 264,
+     "annonce": 35.5,
+     "reel": 33.7
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 439,
+     "annonce": 45.1,
+     "reel": 44.4
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 588,
+     "annonce": 55.2,
+     "reel": 56.5
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 570,
+     "annonce": 65.0,
+     "reel": 67.0
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 410,
+     "annonce": 74.6,
+     "reel": 72.4
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 174,
+     "annonce": 83.8,
+     "reel": 82.8
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 14,
+     "annonce": 92.1,
+     "reel": 78.6
+    }
+   ]
+  },
+  "gain_log_loss": -0.00012
+ },
+ "juge": {
+  "saisons": [
+   2023,
+   2024,
+   2025
+  ],
+  "tenant": {
+   "n": 3962,
+   "log_loss": 0.59869,
+   "vainqueurs_pct": 66.9,
+   "pire_ecart_tranche_pts": 2.7,
+   "calibre": true,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 15,
+     "annonce": 7.9,
+     "reel": 6.7
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 134,
+     "annonce": 15.8,
+     "reel": 9.7
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 323,
+     "annonce": 25.3,
+     "reel": 22.6
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 446,
+     "annonce": 35.4,
+     "reel": 34.1
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 600,
+     "annonce": 45.3,
+     "reel": 47.2
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 701,
+     "annonce": 55.2,
+     "reel": 53.8
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 644,
+     "annonce": 65.0,
+     "reel": 63.4
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 607,
+     "annonce": 74.7,
+     "reel": 75.0
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 409,
+     "annonce": 84.2,
+     "reel": 81.9
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 83,
+     "annonce": 92.3,
+     "reel": 95.2
+    }
+   ]
+  },
+  "candidat": {
+   "n": 3962,
+   "log_loss": 0.59877,
+   "vainqueurs_pct": 67.0,
+   "pire_ecart_tranche_pts": 3.3,
+   "calibre": false,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 15,
+     "annonce": 7.9,
+     "reel": 6.7
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 137,
+     "annonce": 15.9,
+     "reel": 9.5
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 315,
+     "annonce": 25.3,
+     "reel": 23.2
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 448,
+     "annonce": 35.3,
+     "reel": 33.7
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 611,
+     "annonce": 45.3,
+     "reel": 46.8
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 690,
+     "annonce": 55.2,
+     "reel": 54.2
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 654,
+     "annonce": 65.0,
+     "reel": 63.0
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 609,
+     "annonce": 74.8,
+     "reel": 75.9
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 400,
+     "annonce": 84.3,
+     "reel": 81.0
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 83,
+     "annonce": 92.3,
+     "reel": 96.4
+    }
+   ]
+  },
+  "gain_log_loss": -8e-05
+ },
+ "verdict": {
+  "retenu": false
+ },
+ "temps_s": 25.2
+}
