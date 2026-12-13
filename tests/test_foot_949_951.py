@@ -55,7 +55,9 @@ def test_versions_sans_fuite():
         else:
             assert "p" not in m and "buts" not in m
     assert all("_nv" not in m for v in V.values() for m in v["matchs"])
-    assert all(set(m["p"]) <= set(regs[m["div"]]["publiables"]) for m in V["plus"]["matchs"] if not m.get("fini"))
+    n954 = PV.nouveaux_954()                                                   # 954 : + les nouveaux pronostics publiables
+    assert all(set(m["p"]) <= set(regs[m["div"]]["publiables"]) | set(n954.get(m["div"], {}).get("publiables", []))
+               for m in V["plus"]["matchs"] if not m.get("fini"))
 
 
 def test_suivi_fige_au_coup_d_envoi():

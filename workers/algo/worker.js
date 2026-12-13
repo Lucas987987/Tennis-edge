@@ -244,7 +244,8 @@ export const NBA_APPLI = { '/nba': '/basket?comp=N', '/en/nba': '/basket?lang=en
 
 // 951 : les pages Google du foot (foot/pages_foot.py, envoyées à R2 par le workflow du foot, jamais au dépôt) — un match,
 // un championnat, le bilan ; leur plan /sitemap-foot.xml
-export const PAGES_FOOT = /^\/foot\/(?:match\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)-20\d\d-\d\d-\d\d-[a-z0-9-]{1,110}|ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship|bilan)$/;
+// 955 : + une page par équipe (/foot/equipe/<championnat>-<équipe>) et les mêmes pages en anglais sous /en/foot/…
+export const PAGES_FOOT = /^\/(?:en\/)?foot\/(?:match\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)-20\d\d-\d\d-\d\d-[a-z0-9-]{1,110}|equipe\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)-[a-z0-9-]{1,60}|ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship|bilan)$/;
 
 // 766 : une page du basket — au coffre R2 seulement (site/algo/basket/… ; 777 : site/algo/en/basket/… en anglais),
 // jamais dans le dépôt : pas de secours GitHub Pages
@@ -288,6 +289,7 @@ export async function publique(req, chemin, env) {
   if (chemin in NBA_APPLI) return new Response(null, { status: 302, headers: { ...SECURITE, Location: NBA_APPLI[chemin], 'Cache-Control': 'public, max-age=300' } });
   // 777 : /en/basket (adresse raccourcie à la main depuis une page anglaise) → l'appli du basket en anglais
   if (chemin === '/en/basket') return new Response(null, { status: 301, headers: { ...SECURITE, Location: '/basket?lang=en', 'Cache-Control': 'public, max-age=3600' } });
+  if (chemin === '/en/foot') return new Response(null, { status: 301, headers: { ...SECURITE, Location: '/foot?lang=en', 'Cache-Control': 'public, max-age=3600' } });   // 955
   const f = PUBLICS[chemin] || (POLICES.test(chemin) || EMPREINTES.test(chemin) || MASCOTTE.test(chemin) || SCEAUX.test(chemin) ? chemin.slice(1) : null)
     || INDEX_SEO[chemin] || (PAGES_SEO.test(chemin) ? chemin.slice(1) + '.html' : null)
     || (PARTAGE_IMG.test(chemin) ? chemin.slice(1) : null) || (REELS.test(chemin) ? chemin.slice(1) : null)   // 856 : Reels
@@ -491,6 +493,48 @@ export async function basketDirect(env, maintenant = Date.now()) {
       out[m.id] = e;
     } catch (e) { /* un match sans en-tête : rien */ }
   })]);   // 805 : + la NBA (résumés ESPN)
+  return new Response(JSON.stringify({ maj: new Date(maintenant).toISOString(), matchs: out }), { headers: h });
+}
+
+// ------------------------------------------------------------------ 953 : foot, scores en direct
+// Le tableau ESPN du jour (public, lecture seule, 30 s de cache) de chaque championnat ayant un match commencé dans
+// foot_libre.json ; les noms ESPN sont traduits en noms football-data avec la table apprise par foot/espn_foot.py
+// (publiée au coffre : site/algo/foot_noms.json). Réponse : {maj, matchs: {id: {a, b, etat, detail}}}, id du site.
+export const ESPN_FOOT = 'https://site.api.espn.com/apis/site/v2/sports/soccer';
+export const LIGUES_ESPN_FOOT = { F1: 'fra.1', E0: 'eng.1', D1: 'ger.1', I1: 'ita.1', SP1: 'esp.1', F2: 'fra.2', E1: 'eng.2' };
+export function jourLondres(iso) {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso)); } catch (e) { return ''; }
+}
+export function lireTableauFoot(j, div, noms) {
+  const out = {}, t = (noms && noms[div]) || {};
+  for (const ev of (j && Array.isArray(j.events) ? j.events : [])) {
+    const c = ev && Array.isArray(ev.competitions) ? ev.competitions[0] || {} : {};
+    const st = ((c.status || ev.status || {}).type) || {};
+    const cpt = {};
+    for (const x of Array.isArray(c.competitors) ? c.competitors : []) if (x && x.homeAway) cpt[x.homeAway] = x;
+    const nom = x => x && x.team ? String(x.team.displayName || x.team.name || '').trim() : '';
+    const dom = t[nom(cpt.home)], ext = t[nom(cpt.away)], jour = jourLondres(c.date || ev.date);
+    if (!dom || !ext || !jour || !['in', 'post'].includes(st.state)) continue;
+    const a = parseInt(cpt.home.score, 10), b = parseInt(cpt.away.score, 10);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+    out[`${div}:${jour}:${dom}:${ext}`] = { a, b, etat: st.state === 'post' ? 'fini' : 'live', detail: String(st.shortDetail || st.detail || '').slice(0, 20) };
+  }
+  return out;
+}
+export async function footDirect(env, maintenant = Date.now()) {
+  const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'public, max-age=20' };
+  let doc = null, noms = null;
+  try { const o = await depuisR2(env, 'site/algo/foot_libre.json'); if (o) doc = await new Response(o.body).json(); } catch (e) { doc = null; }
+  try { const o = await depuisR2(env, 'site/algo/foot_noms.json'); if (o) noms = await new Response(o.body).json(); } catch (e) { noms = null; }
+  const divs = [...new Set(((doc && doc.matchs) || []).filter(m => m.debut && !m.fini && maintenant >= Date.parse(m.debut) && maintenant < Date.parse(m.debut) + 4 * 3600e3).map(m => m.div))]
+    .filter(d => LIGUES_ESPN_FOOT[d]);
+  const out = {};
+  if (noms) await Promise.all(divs.map(async d => {
+    try {
+      const r = await fetch(`${ESPN_FOOT}/${LIGUES_ESPN_FOOT[d]}/scoreboard`, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (GameSetAlgo direct foot ; lecture seule)' }, cf: { cacheTtl: 30, cacheEverything: true } });
+      if (r && r.ok) Object.assign(out, lireTableauFoot(JSON.parse((await r.text()) || 'null'), d, noms));
+    } catch (e) { /* un tableau illisible : rien */ }
+  }));
   return new Response(JSON.stringify({ maj: new Date(maintenant).toISOString(), matchs: out }), { headers: h });
 }
 
@@ -1438,6 +1482,7 @@ export default {
     // 444 : clé IndexNow (publique par nature : le protocole demande qu'elle soit lisible sur le site)
     if (url.pathname === '/' + INDEXNOW_CLE + '.txt') return new Response(INDEXNOW_CLE, { headers: { ...SECURITE, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
     if (url.pathname === '/basket/direct.json') return basketDirect(env);   // 764 : scores du basket en direct
+    if (url.pathname === '/foot/direct.json') return footDirect(env);   // 953 : scores du foot en direct (ESPN)
     if (url.pathname === '/basket/profils.json') {                // 889 : le profil des matchs des équipes (public : des résultats seulement)
       const o = await depuisR2(env, 'site/algo/basket/profils.json');
       return o ? new Response(o.body, { headers: { ...SECURITE, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } })

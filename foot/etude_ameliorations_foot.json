@@ -1,0 +1,1280 @@
+{
+ "paquet": 956,
+ "regle": "(écrite le 13/12/2026 AVANT tout calcul de cette étude, non modifiable ensuite)\n\nDonnées : celles de l'étude 945 (7 championnats, saisons 2010-11 → 2025-26, aucune cote). Rejeu « comme en\nproduction » : chaque lundi, le modèle est réajusté sur les matchs joués avant ce lundi puis prédit la semaine.\n\n0. Référence = le modèle de production actuel de chaque championnat : réglages gelés de l'étude 945 (ξ, pénalité,\n   δ, modèle B ou C), puis recalage gelé de l'étude 946 appliqué aux seuls marchés où il a été retenu\n   (etude_recalage_foot.recaler). Les pistes passent par la même chaîne : mêmes réglages, même recalage gelé\n   (ni les réglages ni le recalage ne sont réappris).\n1. Apprentissage : prédictions des saisons 2011-12 → 2021-22. Tout ce qu'une piste apprend (réglage ou\n   coefficient) l'est sur ce bloc seul. Critère d'apprentissage : somme des log loss moyennes 1N2 + plus/moins\n   2,5 + les deux marquent, après recalage gelé.\n2. Les trois pistes, chacune seule (jamais combinées), définies ici une fois pour toutes :\n   A. Promus / relégués : une équipe absente du championnat la saison passée mais présente la saison passée\n      dans l'autre division des données (Ligue 2 → Ligue 1, Championship → Premier League ; en sens inverse\n      les relégués de Ligue 1 en Ligue 2 et de Premier League en Championship) part d'un a priori\n      (attaque et défense) = κ · sa force dans l'autre division + décalage, au lieu de −δ. Sa force dans l'autre\n      division = attaque et défense du modèle de production de cette division (ses réglages gelés), ajusté sur les\n      matchs joués avant le premier match de la saison (dans l'une ou l'autre division), centrées sur la moyenne\n      des équipes de cette division la saison passée. Les autres nouveaux venus (montés d'une division absente\n      des données) gardent −δ. κ parmi {0,5 ; 0,75 ; 1} et |décalage| parmi {0,1 ; 0,25 ; 0,4 ; 0,55 ; 0,7}\n      (négatif pour un promu, positif pour un relégué), choisis par le critère d'apprentissage.\n      Bundesliga, Serie A, Liga : pas de division inférieure dans les données → piste A NON APPLICABLE.\n   B. Avantage du terrain par équipe : un terme η[équipe à domicile] ajouté à log λ et retiré de log μ, ramené\n      vers 0 par une pénalité L2 choisie parmi {25 ; 50 ; 100 ; 200 ; 400} par le critère d'apprentissage.\n   C. Repos : jours depuis le dernier match de championnat de chaque équipe (les coupes ne sont pas dans les\n      données). Deux variables par match : court(dom) − court(ext) et long(dom) − long(ext), où court = repos\n      ≤ 4 jours et long = repos de 9 à 30 jours (au-delà ou sans match avant : 0). Effet β · x ajouté à log λ\n      et retiré de log μ. Les deux coefficients β sont appris par maximum de vraisemblance de Poisson sur les\n      buts réels de l'apprentissage, à partir des λ, μ du rejeu de production, puis gelés et utilisés dans\n      l'ajustement comme dans la prédiction.\n   Le réglage choisi à l'apprentissage est jugé tel quel, même s'il n'y bat pas la production.\n3. Jugement UNIQUE : saisons 2022-23 → 2025-26, en deux moitiés (2022-24 et 2024-26).\n4. Une piste est RETENUE dans un championnat si, par rapport à la référence (point 0), la somme des gains de\n   log loss (1N2 + plus/moins 2,5 + les deux marquent) est ≥ 0,001 sur ≥ 1 000 matchs jugés, > 0 dans chaque\n   moitié, et si l'ECE 1N2 de la piste n'est pas pire que celle de la référence de plus de 0,005.\n5. Chaque championnat et chaque piste sont jugés indépendamment. Une piste retenue ne change rien en production\n   avant un paquet qui la branche ; les marchés publiables ne sont pas rejugés ici.",
+ "date": "2026-12-13",
+ "championnats": {
+  "F1": {
+   "nom": "Ligue 1",
+   "production": {
+    "modele": "B",
+    "xi": 0.0015,
+    "pen": 15.0,
+    "delta": 0.2,
+    "w": 0.0,
+    "recales": [
+     "1n2"
+    ],
+    "critere_apprentissage": 2.38717,
+    "critere_jugement": 2.37018,
+    "n_jugement": 1298,
+    "ecart_max_rejeu_v2_sans_option": 7.96e-09
+   },
+   "pistes": {
+    "A": {
+     "applicable": true,
+     "autre_division": "F2",
+     "sens": "promus",
+     "appris": {
+      "kappa": 0.5,
+      "decalage": -0.1
+     },
+     "apprentissage": {
+      "critere_production": 2.38717,
+      "critere_piste": 2.38561,
+      "grille": [
+       {
+        "kappa": 0.5,
+        "decalage": -0.1,
+        "critere": 2.38561
+       },
+       {
+        "kappa": 0.5,
+        "decalage": -0.25,
+        "critere": 2.38684
+       },
+       {
+        "kappa": 0.5,
+        "decalage": -0.4,
+        "critere": 2.39327
+       },
+       {
+        "kappa": 0.5,
+        "decalage": -0.55,
+        "critere": 2.40498
+       },
+       {
+        "kappa": 0.5,
+        "decalage": -0.7,
+        "critere": 2.42207
+       },
+       {
+        "kappa": 0.75,
+        "decalage": -0.1,
+        "critere": 2.38588
+       },
+       {
+        "kappa": 0.75,
+        "decalage": -0.25,
+        "critere": 2.38621
+       },
+       {
+        "kappa": 0.75,
+        "decalage": -0.4,
+        "critere": 2.39174
+       },
+       {
+        "kappa": 0.75,
+        "decalage": -0.55,
+        "critere": 2.40253
+       },
+       {
+        "kappa": 0.75,
+        "decalage": -0.7,
+        "critere": 2.4187
+       },
+       {
+        "kappa": 1.0,
+        "decalage": -0.1,
+        "critere": 2.38636
+       },
+       {
+        "kappa": 1.0,
+        "decalage": -0.25,
+        "critere": 2.3858
+       },
+       {
+        "kappa": 1.0,
+        "decalage": -0.4,
+        "critere": 2.39042
+       },
+       {
+        "kappa": 1.0,
+        "decalage": -0.55,
+        "critere": 2.40031
+       },
+       {
+        "kappa": 1.0,
+        "decalage": -0.7,
+        "critere": 2.41555
+       }
+      ]
+     },
+     "equipes_concernees_par_saison": {
+      "1112": 3,
+      "1213": 3,
+      "1314": 3,
+      "1415": 3,
+      "1516": 3,
+      "1617": 3,
+      "1718": 3,
+      "1819": 2,
+      "1920": 2,
+      "2021": 2,
+      "2122": 2,
+      "2223": 3,
+      "2324": 2,
+      "2425": 3,
+      "2526": 3
+     },
+     "jugement": {
+      "n": 1298,
+      "gain": -0.00064,
+      "gain_moities": [
+       -0.00253,
+       0.00147
+      ],
+      "gain_par_marche": {
+       "1n2": 0.00019,
+       "plus2.5": -0.00106,
+       "btts": 0.00023
+      },
+      "ece_1n2_production": 0.0108,
+      "ece_1n2_piste": 0.0141,
+      "n_matchs_concernes": 366,
+      "gain_matchs_concernes": -0.00238,
+      "retenue": false
+     },
+     "retenue": false
+    },
+    "B": {
+     "applicable": true,
+     "appris": {
+      "pen_terrain": 400.0
+     },
+     "apprentissage": {
+      "critere_production": 2.38717,
+      "critere_piste": 2.38718,
+      "grille": [
+       {
+        "pen_terrain": 25.0,
+        "critere": 2.38963
+       },
+       {
+        "pen_terrain": 50.0,
+        "critere": 2.38813
+       },
+       {
+        "pen_terrain": 100.0,
+        "critere": 2.38746
+       },
+       {
+        "pen_terrain": 200.0,
+        "critere": 2.38724
+       },
+       {
+        "pen_terrain": 400.0,
+        "critere": 2.38718
+       }
+      ]
+     },
+     "jugement": {
+      "n": 1298,
+      "gain": 0.00013,
+      "gain_moities": [
+       -7e-05,
+       0.00037
+      ],
+      "gain_par_marche": {
+       "1n2": 0.00016,
+       "plus2.5": -0.0,
+       "btts": -3e-05
+      },
+      "ece_1n2_production": 0.0108,
+      "ece_1n2_piste": 0.0096,
+      "retenue": false
+     },
+     "retenue": false
+    },
+    "C": {
+     "applicable": true,
+     "appris": {
+      "beta_court": -0.06634,
+      "beta_long": 0.02477,
+      "court_jours_max": 4,
+      "long_jours": [
+       9,
+       30
+      ]
+     },
+     "apprentissage": {
+      "critere_production": 2.38717,
+      "critere_piste": 2.38666,
+      "n": 4079,
+      "n_court_non_nul": 231,
+      "n_long_non_nul": 289
+     },
+     "jugement": {
+      "n": 1298,
+      "gain": -0.00025,
+      "gain_moities": [
+       -0.0005,
+       3e-05
+      ],
+      "gain_par_marche": {
+       "1n2": -0.00026,
+       "plus2.5": -1e-05,
+       "btts": 2e-05
+      },
+      "ece_1n2_production": 0.0108,
+      "ece_1n2_piste": 0.0115,
+      "n_matchs_concernes": 171,
+      "gain_matchs_concernes": -0.00264,
+      "retenue": false
+     },
+     "retenue": false
+    }
+   },
+   "retenues": [],
+   "duree_s": 44
+  },
+  "E0": {
+   "nom": "Premier League",
+   "production": {
+    "modele": "C",
+    "xi": 0.0015,
+    "pen": 4.0,
+    "delta": 0.2,
+    "w": 0.5,
+    "recales": [
+     "plus3.5"
+    ],
+    "critere_apprentissage": 2.34418,
+    "critere_jugement": 2.3446,
+    "n_jugement": 1520,
+    "ecart_max_rejeu_v2_sans_option": 1.75e-08
+   },
+   "pistes": {
+    "A": {
+     "applicable": true,
+     "autre_division": "E1",
+     "sens": "promus",
+     "appris": {
+      "kappa": 1.0,
+      "decalage": -0.4
+     },
+     "apprentissage": {
+      "critere_production": 2.34418,
+      "critere_piste": 2.3437,
+      "grille": [
+       {
+        "kappa": 0.5,
+        "decalage": -0.1,
+        "critere": 2.34564
+       },
+       {
+        "kappa": 0.5,
+        "decalage": -0.25,
+        "critere": 2.34401
+       },
+       {
+        "kappa": 0.5,
+        "decalage": -0.4,
+        "critere": 2.34396
+       },
+       {
+        "kappa": 0.5,
+        "decalage": -0.55,
+        "critere": 2.34556
+       },
+       {
+        "kappa": 0.5,
+        "decalage": -0.7,
+        "critere": 2.34888
+       },
+       {
+        "kappa": 0.75,
+        "decalage": -0.1,
+        "critere": 2.34609
+       },
+       {
+        "kappa": 0.75,
+        "decalage": -0.25,
+        "critere": 2.34415
+       },
+       {
+        "kappa": 0.75,
+        "decalage": -0.4,
+        "critere": 2.34378
+       },
+       {
+        "kappa": 0.75,
+        "decalage": -0.55,
+        "critere": 2.34505
+       },
+       {
+        "kappa": 0.75,
+        "decalage": -0.7,
+        "critere": 2.34802
+       },
+       {
+        "kappa": 1.0,
+        "decalage": -0.1,
+        "critere": 2.34664
+       },
+       {
+        "kappa": 1.0,
+        "decalage": -0.25,
+        "critere": 2.34438
+       },
+       {
+        "kappa": 1.0,
+        "decalage": -0.4,
+        "critere": 2.3437
+       },
+       {
+        "kappa": 1.0,
+        "decalage": -0.55,
+        "critere": 2.34463
+       },
+       {
+        "kappa": 1.0,
+        "decalage": -0.7,
+        "critere": 2.34726
+       }
+      ]
+     },
+     "equipes_concernees_par_saison": {
+      "1112": 3,
+      "1213": 3,
+      "1314": 3,
+      "1415": 3,
+      "1516": 3,
+      "1617": 3,
+      "1718": 3,
+      "1819": 3,
+      "1920": 3,
+      "2021": 3,
+      "2122": 3,
+      "2223": 3,
+      "2324": 3,
+      "2425": 3,
+      "2526": 3
+     },
+     "jugement": {
+      "n": 1520,
+      "gain": -0.00016,
+      "gain_moities": [
+       0.00051,
+       -0.00084
+      ],
+      "gain_par_marche": {
+       "1n2": -0.00029,
+       "plus2.5": 0.00014,
+       "btts": -1e-05
+      },
+      "ece_1n2_production": 0.0119,
+      "ece_1n2_piste": 0.0133,
+      "n_matchs_concernes": 432,
+      "gain_matchs_concernes": -0.00066,
+      "retenue": false
+     },
+     "retenue": false
+    },
+    "B": {
+     "applicable": true,
+     "appris": {
+      "pen_terrain": 100.0
+     },
+     "apprentissage": {
+      "critere_production": 2.34418,
+      "critere_piste": 2.3441,
+      "grille": [
+       {
+        "pen_terrain": 25.0,
+        "critere": 2.34441
+       },
+       {
+        "pen_terrain": 50.0,
+        "critere": 2.34415
+       },
+       {
+        "pen_terrain": 100.0,
+        "critere": 2.3441
+       },
+       {
+        "pen_terrain": 200.0,
+        "critere": 2.34411
+       },
+       {
+        "pen_terrain": 400.0,
+        "critere": 2.34414
+       }
+      ]
+     },
+     "jugement": {
+      "n": 1520,
+      "gain": 0.00068,
+      "gain_moities": [
+       0.00042,
+       0.00094
+      ],
+      "gain_par_marche": {
+       "1n2": 0.00051,
+       "plus2.5": 0.00017,
+       "btts": 1e-05
+      },
+      "ece_1n2_production": 0.0119,
+      "ece_1n2_piste": 0.0117,
+      "retenue": false
+     },
+     "retenue": false
+    },
+    "C": {
+     "applicable": true,
+     "appris": {
+      "beta_court": 0.01668,
+      "beta_long": -0.00059,
+      "court_jours_max": 4,
+      "long_jours": [
+       9,
+       30
+      ]
+     },
+     "apprentissage": {
+      "critere_production": 2.34418,
+      "critere_piste": 2.34416,
+      "n": 4180,
+      "n_court_non_nul": 319,
+      "n_long_non_nul": 265
+     },
+     "jugement": {
+      "n": 1520,
+      "gain": 0.0002,
+      "gain_moities": [
+       9e-05,
+       0.00031
+      ],
+      "gain_par_marche": {
+       "1n2": 0.00022,
+       "plus2.5": 0.0,
+       "btts": -2e-05
+      },
+      "ece_1n2_production": 0.0119,
+      "ece_1n2_piste": 0.0116,
+      "n_matchs_concernes": 180,
+      "gain_matchs_concernes": 0.00136,
+      "retenue": false
+     },
+     "retenue": false
+    }
+   },
+   "retenues": [],
+   "duree_s": 50
+  },
+  "D1": {
+   "nom": "Bundesliga",
+   "production": {
+    "modele": "C",
+    "xi": 0.0015,
+    "pen": 4.0,
+    "delta": 0.0,
+    "w": 0.5,
+    "recales": [],
+    "critere_apprentissage": 2.34814,
+    "critere_jugement": 2.31709,
+    "n_jugement": 1224,
+    "ecart_max_rejeu_v2_sans_option": 4.21e-09
+   },
+   "pistes": {
+    "A": {
+     "applicable": false,
+     "retenue": false,
+     "motif": "pas de division inférieure (ni supérieure) de ce championnat dans les données"
+    },
+    "B": {
+     "applicable": true,
+     "appris": {
+      "pen_terrain": 25.0
+     },
+     "apprentissage": {
+      "critere_production": 2.34814,
+      "critere_piste": 2.34735,
+      "grille": [
+       {
+        "pen_terrain": 25.0,
+        "critere": 2.34735
+       },
+       {
+        "pen_terrain": 50.0,
+        "critere": 2.34745
+       },
+       {
+        "pen_terrain": 100.0,
+        "critere": 2.34767
+       },
+       {
+        "pen_terrain": 200.0,
+        "critere": 2.34786
+       },
+       {
+        "pen_terrain": 400.0,
+        "critere": 2.34798
+       }
+      ]
+     },
+     "jugement": {
+      "n": 1224,
+      "gain": -0.00035,
+      "gain_moities": [
+       -0.00067,
+       -4e-05
+      ],
+      "gain_par_marche": {
+       "1n2": -0.00035,
+       "plus2.5": -0.00043,
+       "btts": 0.00043
+      },
+      "ece_1n2_production": 0.0108,
+      "ece_1n2_piste": 0.0126,
+      "retenue": false
+     },
+     "retenue": false
+    },
+    "C": {
+     "applicable": true,
+     "appris": {
+      "beta_court": 0.01488,
+      "beta_long": -0.0097,
+      "court_jours_max": 4,
+      "long_jours": [
+       9,
+       30
+      ]
+     },
+     "apprentissage": {
+      "critere_production": 2.34814,
+      "critere_piste": 2.34816,
+      "n": 3366,
+      "n_court_non_nul": 67,
+      "n_long_non_nul": 129
+     },
+     "jugement": {
+      "n": 1224,
+      "gain": 0.00022,
+      "gain_moities": [
+       0.00012,
+       0.00032
+      ],
+      "gain_par_marche": {
+       "1n2": 0.00018,
+       "plus2.5": 2e-05,
+       "btts": 2e-05
+      },
+      "ece_1n2_production": 0.0108,
+      "ece_1n2_piste": 0.0102,
+      "n_matchs_concernes": 66,
+      "gain_matchs_concernes": 0.00383,
+      "retenue": false
+     },
+     "retenue": false
+    }
+   },
+   "retenues": [],
+   "duree_s": 15
+  },
+  "I1": {
+   "nom": "Serie A",
+   "production": {
+    "modele": "B",
+    "xi": 0.0015,
+    "pen": 15.0,
+    "delta": 0.2,
+    "w": 0.0,
+    "recales": [
+     "1n2"
+    ],
+    "critere_apprentissage": 2.35369,
+    "critere_jugement": 2.37739,
+    "n_jugement": 1520,
+    "ecart_max_rejeu_v2_sans_option": 5.3e-09
+   },
+   "pistes": {
+    "A": {
+     "applicable": false,
+     "retenue": false,
+     "motif": "pas de division inférieure (ni supérieure) de ce championnat dans les données"
+    },
+    "B": {
+     "applicable": true,
+     "appris": {
+      "pen_terrain": 200.0
+     },
+     "apprentissage": {
+      "critere_production": 2.35369,
+      "critere_piste": 2.35359,
+      "grille": [
+       {
+        "pen_terrain": 25.0,
+        "critere": 2.35565
+       },
+       {
+        "pen_terrain": 50.0,
+        "critere": 2.35424
+       },
+       {
+        "pen_terrain": 100.0,
+        "critere": 2.3537
+       },
+       {
+        "pen_terrain": 200.0,
+        "critere": 2.35359
+       },
+       {
+        "pen_terrain": 400.0,
+        "critere": 2.35361
+       }
+      ]
+     },
+     "jugement": {
+      "n": 1520,
+      "gain": 0.00031,
+      "gain_moities": [
+       -0.00015,
+       0.00078
+      ],
+      "gain_par_marche": {
+       "1n2": 0.00011,
+       "plus2.5": 9e-05,
+       "btts": 0.00011
+      },
+      "ece_1n2_production": 0.0174,
+      "ece_1n2_piste": 0.0177,
+      "retenue": false
+     },
+     "retenue": false
+    },
+    "C": {
+     "applicable": true,
+     "appris": {
+      "beta_court": 0.00321,
+      "beta_long": 0.02986,
+      "court_jours_max": 4,
+      "long_jours": [
+       9,
+       30
+      ]
+     },
+     "apprentissage": {
+      "critere_production": 2.35369,
+      "critere_piste": 2.35383,
+      "n": 4180,
+      "n_court_non_nul": 225,
+      "n_long_non_nul": 180
+     },
+     "jugement": {
+      "n": 1520,
+      "gain": -0.0006,
+      "gain_moities": [
+       -0.00041,
+       -0.00079
+      ],
+      "gain_par_marche": {
+       "1n2": -0.00052,
+       "plus2.5": -5e-05,
+       "btts": -2e-05
+      },
+      "ece_1n2_production": 0.0174,
+      "ece_1n2_piste": 0.0192,
+      "n_matchs_concernes": 236,
+      "gain_matchs_concernes": -0.00385,
+      "retenue": false
+     },
+     "retenue": false
+    }
+   },
+   "retenues": [],
+   "duree_s": 21
+  },
+  "SP1": {
+   "nom": "Liga",
+   "production": {
+    "modele": "B",
+    "xi": 0.0015,
+    "pen": 15.0,
+    "delta": 0.2,
+    "w": 0.0,
+    "recales": [
+     "1n2"
+    ],
+    "critere_apprentissage": 2.33256,
+    "critere_jugement": 2.34152,
+    "n_jugement": 1520,
+    "ecart_max_rejeu_v2_sans_option": 5.88e-09
+   },
+   "pistes": {
+    "A": {
+     "applicable": false,
+     "retenue": false,
+     "motif": "pas de division inférieure (ni supérieure) de ce championnat dans les données"
+    },
+    "B": {
+     "applicable": true,
+     "appris": {
+      "pen_terrain": 400.0
+     },
+     "apprentissage": {
+      "critere_production": 2.33256,
+      "critere_piste": 2.3326,
+      "grille": [
+       {
+        "pen_terrain": 25.0,
+        "critere": 2.33531
+       },
+       {
+        "pen_terrain": 50.0,
+        "critere": 2.33371
+       },
+       {
+        "pen_terrain": 100.0,
+        "critere": 2.33296
+       },
+       {
+        "pen_terrain": 200.0,
+        "critere": 2.33269
+       },
+       {
+        "pen_terrain": 400.0,
+        "critere": 2.3326
+       }
+      ]
+     },
+     "jugement": {
+      "n": 1520,
+      "gain": 0.00014,
+      "gain_moities": [
+       1e-05,
+       0.00026
+      ],
+      "gain_par_marche": {
+       "1n2": 0.00014,
+       "plus2.5": 2e-05,
+       "btts": -2e-05
+      },
+      "ece_1n2_production": 0.0156,
+      "ece_1n2_piste": 0.0149,
+      "retenue": false
+     },
+     "retenue": false
+    },
+    "C": {
+     "applicable": true,
+     "appris": {
+      "beta_court": -0.0116,
+      "beta_long": 0.00942,
+      "court_jours_max": 4,
+      "long_jours": [
+       9,
+       30
+      ]
+     },
+     "apprentissage": {
+      "critere_production": 2.33256,
+      "critere_piste": 2.3325,
+      "n": 4180,
+      "n_court_non_nul": 256,
+      "n_long_non_nul": 295
+     },
+     "jugement": {
+      "n": 1520,
+      "gain": -0.00027,
+      "gain_moities": [
+       6e-05,
+       -0.0006
+      ],
+      "gain_par_marche": {
+       "1n2": -0.00025,
+       "plus2.5": -2e-05,
+       "btts": -1e-05
+      },
+      "ece_1n2_production": 0.0156,
+      "ece_1n2_piste": 0.0151,
+      "n_matchs_concernes": 256,
+      "gain_matchs_concernes": -0.00174,
+      "retenue": false
+     },
+     "retenue": false
+    }
+   },
+   "retenues": [],
+   "duree_s": 20
+  },
+  "F2": {
+   "nom": "Ligue 2",
+   "production": {
+    "modele": "C",
+    "xi": 0.0015,
+    "pen": 15.0,
+    "delta": 0.0,
+    "w": 0.25,
+    "recales": [
+     "plus1.5"
+    ],
+    "critere_apprentissage": 2.50529,
+    "critere_jugement": 2.44914,
+    "n_jugement": 1370,
+    "ecart_max_rejeu_v2_sans_option": 3.94e-09
+   },
+   "pistes": {
+    "A": {
+     "applicable": true,
+     "autre_division": "F1",
+     "sens": "relégués",
+     "appris": {
+      "kappa": 0.5,
+      "decalage": 0.1
+     },
+     "apprentissage": {
+      "critere_production": 2.50529,
+      "critere_piste": 2.5054,
+      "grille": [
+       {
+        "kappa": 0.5,
+        "decalage": 0.1,
+        "critere": 2.5054
+       },
+       {
+        "kappa": 0.5,
+        "decalage": 0.25,
+        "critere": 2.50694
+       },
+       {
+        "kappa": 0.5,
+        "decalage": 0.4,
+        "critere": 2.51228
+       },
+       {
+        "kappa": 0.5,
+        "decalage": 0.55,
+        "critere": 2.52159
+       },
+       {
+        "kappa": 0.5,
+        "decalage": 0.7,
+        "critere": 2.53506
+       },
+       {
+        "kappa": 0.75,
+        "decalage": 0.1,
+        "critere": 2.50589
+       },
+       {
+        "kappa": 0.75,
+        "decalage": 0.25,
+        "critere": 2.50643
+       },
+       {
+        "kappa": 0.75,
+        "decalage": 0.4,
+        "critere": 2.51076
+       },
+       {
+        "kappa": 0.75,
+        "decalage": 0.55,
+        "critere": 2.51901
+       },
+       {
+        "kappa": 0.75,
+        "decalage": 0.7,
+        "critere": 2.53136
+       },
+       {
+        "kappa": 1.0,
+        "decalage": 0.1,
+        "critere": 2.50675
+       },
+       {
+        "kappa": 1.0,
+        "decalage": 0.25,
+        "critere": 2.5063
+       },
+       {
+        "kappa": 1.0,
+        "decalage": 0.4,
+        "critere": 2.50962
+       },
+       {
+        "kappa": 1.0,
+        "decalage": 0.55,
+        "critere": 2.51683
+       },
+       {
+        "kappa": 1.0,
+        "decalage": 0.7,
+        "critere": 2.52809
+       }
+      ]
+     },
+     "equipes_concernees_par_saison": {
+      "1112": 3,
+      "1213": 3,
+      "1314": 3,
+      "1415": 3,
+      "1516": 3,
+      "1617": 3,
+      "1718": 2,
+      "1819": 2,
+      "1920": 2,
+      "2021": 2,
+      "2122": 2,
+      "2223": 3,
+      "2324": 4,
+      "2425": 3,
+      "2526": 3
+     },
+     "jugement": {
+      "n": 1370,
+      "gain": 0.0012,
+      "gain_moities": [
+       0.00092,
+       0.00156
+      ],
+      "gain_par_marche": {
+       "1n2": 0.00097,
+       "plus2.5": 0.0004,
+       "btts": -0.00017
+      },
+      "ece_1n2_production": 0.0096,
+      "ece_1n2_piste": 0.0112,
+      "n_matchs_concernes": 439,
+      "gain_matchs_concernes": 0.00381,
+      "retenue": true
+     },
+     "retenue": true
+    },
+    "B": {
+     "applicable": true,
+     "appris": {
+      "pen_terrain": 200.0
+     },
+     "apprentissage": {
+      "critere_production": 2.50529,
+      "critere_piste": 2.50523,
+      "grille": [
+       {
+        "pen_terrain": 25.0,
+        "critere": 2.50588
+       },
+       {
+        "pen_terrain": 50.0,
+        "critere": 2.50538
+       },
+       {
+        "pen_terrain": 100.0,
+        "critere": 2.50524
+       },
+       {
+        "pen_terrain": 200.0,
+        "critere": 2.50523
+       },
+       {
+        "pen_terrain": 400.0,
+        "critere": 2.50525
+       }
+      ]
+     },
+     "jugement": {
+      "n": 1370,
+      "gain": 0.00043,
+      "gain_moities": [
+       0.00043,
+       0.00043
+      ],
+      "gain_par_marche": {
+       "1n2": 0.0004,
+       "plus2.5": 3e-05,
+       "btts": -0.0
+      },
+      "ece_1n2_production": 0.0096,
+      "ece_1n2_piste": 0.0113,
+      "retenue": false
+     },
+     "retenue": false
+    },
+    "C": {
+     "applicable": true,
+     "appris": {
+      "beta_court": -0.0194,
+      "beta_long": 0.02393,
+      "court_jours_max": 4,
+      "long_jours": [
+       9,
+       30
+      ]
+     },
+     "apprentissage": {
+      "critere_production": 2.50529,
+      "critere_piste": 2.50517,
+      "n": 4080,
+      "n_court_non_nul": 400,
+      "n_long_non_nul": 147
+     },
+     "jugement": {
+      "n": 1370,
+      "gain": -1e-05,
+      "gain_moities": [
+       0.00012,
+       -0.00016
+      ],
+      "gain_par_marche": {
+       "1n2": -2e-05,
+       "plus2.5": 5e-05,
+       "btts": -4e-05
+      },
+      "ece_1n2_production": 0.0096,
+      "ece_1n2_piste": 0.0092,
+      "n_matchs_concernes": 85,
+      "gain_matchs_concernes": -0.0004,
+      "retenue": false
+     },
+     "retenue": false
+    }
+   },
+   "retenues": [
+    "A"
+   ],
+   "duree_s": 66
+  },
+  "E1": {
+   "nom": "Championship",
+   "production": {
+    "modele": "C",
+    "xi": 0.0015,
+    "pen": 15.0,
+    "delta": 0.0,
+    "w": 0.25,
+    "recales": [],
+    "critere_apprentissage": 2.43902,
+    "critere_jugement": 2.42739,
+    "n_jugement": 2208,
+    "ecart_max_rejeu_v2_sans_option": 6.32e-09
+   },
+   "pistes": {
+    "A": {
+     "applicable": true,
+     "autre_division": "E0",
+     "sens": "relégués",
+     "appris": {
+      "kappa": 0.75,
+      "decalage": 0.25
+     },
+     "apprentissage": {
+      "critere_production": 2.43902,
+      "critere_piste": 2.43844,
+      "grille": [
+       {
+        "kappa": 0.5,
+        "decalage": 0.1,
+        "critere": 2.43889
+       },
+       {
+        "kappa": 0.5,
+        "decalage": 0.25,
+        "critere": 2.4385
+       },
+       {
+        "kappa": 0.5,
+        "decalage": 0.4,
+        "critere": 2.44105
+       },
+       {
+        "kappa": 0.5,
+        "decalage": 0.55,
+        "critere": 2.44664
+       },
+       {
+        "kappa": 0.5,
+        "decalage": 0.7,
+        "critere": 2.45542
+       },
+       {
+        "kappa": 0.75,
+        "decalage": 0.1,
+        "critere": 2.43977
+       },
+       {
+        "kappa": 0.75,
+        "decalage": 0.25,
+        "critere": 2.43844
+       },
+       {
+        "kappa": 0.75,
+        "decalage": 0.4,
+        "critere": 2.44004
+       },
+       {
+        "kappa": 0.75,
+        "decalage": 0.55,
+        "critere": 2.44466
+       },
+       {
+        "kappa": 0.75,
+        "decalage": 0.7,
+        "critere": 2.45242
+       },
+       {
+        "kappa": 1.0,
+        "decalage": 0.1,
+        "critere": 2.44107
+       },
+       {
+        "kappa": 1.0,
+        "decalage": 0.25,
+        "critere": 2.43882
+       },
+       {
+        "kappa": 1.0,
+        "decalage": 0.4,
+        "critere": 2.43947
+       },
+       {
+        "kappa": 1.0,
+        "decalage": 0.55,
+        "critere": 2.44312
+       },
+       {
+        "kappa": 1.0,
+        "decalage": 0.7,
+        "critere": 2.44987
+       }
+      ]
+     },
+     "equipes_concernees_par_saison": {
+      "1112": 3,
+      "1213": 3,
+      "1314": 3,
+      "1415": 3,
+      "1516": 3,
+      "1617": 3,
+      "1718": 3,
+      "1819": 3,
+      "1920": 3,
+      "2021": 3,
+      "2122": 3,
+      "2223": 3,
+      "2324": 3,
+      "2425": 3,
+      "2526": 3
+     },
+     "jugement": {
+      "n": 2208,
+      "gain": 0.0031,
+      "gain_moities": [
+       0.00708,
+       -0.00089
+      ],
+      "gain_par_marche": {
+       "1n2": 0.00327,
+       "plus2.5": 0.00024,
+       "btts": -0.00042
+      },
+      "ece_1n2_production": 0.0086,
+      "ece_1n2_piste": 0.0089,
+      "n_matchs_concernes": 528,
+      "gain_matchs_concernes": 0.01279,
+      "retenue": false
+     },
+     "retenue": false
+    },
+    "B": {
+     "applicable": true,
+     "appris": {
+      "pen_terrain": 200.0
+     },
+     "apprentissage": {
+      "critere_production": 2.43902,
+      "critere_piste": 2.43893,
+      "grille": [
+       {
+        "pen_terrain": 25.0,
+        "critere": 2.43954
+       },
+       {
+        "pen_terrain": 50.0,
+        "critere": 2.43908
+       },
+       {
+        "pen_terrain": 100.0,
+        "critere": 2.43894
+       },
+       {
+        "pen_terrain": 200.0,
+        "critere": 2.43893
+       },
+       {
+        "pen_terrain": 400.0,
+        "critere": 2.43896
+       }
+      ]
+     },
+     "jugement": {
+      "n": 2208,
+      "gain": 0.00026,
+      "gain_moities": [
+       0.00019,
+       0.00032
+      ],
+      "gain_par_marche": {
+       "1n2": 0.00022,
+       "plus2.5": 4e-05,
+       "btts": -0.0
+      },
+      "ece_1n2_production": 0.0086,
+      "ece_1n2_piste": 0.0088,
+      "retenue": false
+     },
+     "retenue": false
+    },
+    "C": {
+     "applicable": true,
+     "appris": {
+      "beta_court": 0.04745,
+      "beta_long": 0.003,
+      "court_jours_max": 4,
+      "long_jours": [
+       9,
+       30
+      ]
+     },
+     "apprentissage": {
+      "critere_production": 2.43902,
+      "critere_piste": 2.4387,
+      "n": 6072,
+      "n_court_non_nul": 542,
+      "n_long_non_nul": 201
+     },
+     "jugement": {
+      "n": 2208,
+      "gain": -0.0009,
+      "gain_moities": [
+       -0.00183,
+       3e-05
+      ],
+      "gain_par_marche": {
+       "1n2": -0.00091,
+       "plus2.5": -3e-05,
+       "btts": 4e-05
+      },
+      "ece_1n2_production": 0.0086,
+      "ece_1n2_piste": 0.008,
+      "n_matchs_concernes": 226,
+      "gain_matchs_concernes": -0.00829,
+      "retenue": false
+     },
+     "retenue": false
+    }
+   },
+   "retenues": [],
+   "duree_s": 97
+  }
+ }
+}
