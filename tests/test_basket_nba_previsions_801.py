@@ -40,9 +40,19 @@ def monde(tmp_path_factory=None):
          {'id': '9002', 'date': f'{lendemain}T23:30Z', 'dom': 'MIA', 'ext': 'BOS', 'saison': 2026, 'type': 'reguliere', 'etoiles': False}]
     Rp = {jour: T.rapport(jour, [('BOS', 'Joueur BOSa', 'Out'), ('BOS', 'Joueur BOSc', 'Doubtful'), ('NY', 'Joueur NYb', 'Questionable'),
                                  ('NY', 'Joueur NYd', 'Probable'), ('NY', 'Inconnu Total', 'Out')])}
-    doc = N.construire(M, A, Rp, maintenant)
+    doc = sans_correction_914(N.construire, M, A, Rp, maintenant)
     _CACHE.update(brut=brut, M=M, A=A, R=Rp, maintenant=maintenant, jour=jour, doc=doc)
     return _CACHE
+
+
+def sans_correction_914(fn, *a, **k):
+    """914 : le % de base (sans la correction par les joueurs), pour vérifier le calcul de 801 tel quel."""
+    orig = N.force_joueurs_b
+    N.force_joueurs_b = lambda chemin=None: None
+    try:
+        return fn(*a, **k)
+    finally:
+        N.force_joueurs_b = orig
 
 
 def textes(x):
@@ -114,7 +124,7 @@ def test_match_a_venir():
     assert sans['absents'] == {'dom': [], 'ext': []} and sans['rapport'] is None
     assert len(sans['joueurs']['ext']) == 8                                                  # BOS au complet : son 2e match ne voit pas le 1er
     # sans rapport du tout : le même document, avec le % du modèle vivant
-    doc0 = N.construire(c['M'], c['A'], {}, c['maintenant'])
+    doc0 = sans_correction_914(N.construire, c['M'], c['A'], {}, c['maintenant'])
     m0 = next(x for x in doc0['matchs'] if x['id'] == 'N2026_9000')
     assert m0['avec_absences'] is False and m0['p_dom'] == V.prevoir(rj['vivant'][1], f[0])['p_dom'] and len(m0['joueurs']['dom']) == 8
 
