@@ -1,49 +1,49 @@
 {
   "version": "combinaison",
   "statut": "surveillance",
-  "n": 2291,
-  "rejetes": 71,
-  "date_de_reference": "2026-12-09",
+  "n": 2353,
+  "rejetes": 77,
+  "date_de_reference": "2026-12-13",
   "fenetres": {
     "4_semaines": {
       "courant": {
-        "n": 1223,
-        "semaines": 5,
-        "du": "2026-11-12",
-        "au": "2026-12-09",
-        "log_loss": 0.559031,
-        "brier": 0.189412,
-        "exactitude": 0.713818,
-        "confiance_moyenne": 0.691252,
-        "ecart_confiance_exactitude": -0.022566
+        "n": 1124,
+        "semaines": 4,
+        "du": "2026-11-16",
+        "au": "2026-12-13",
+        "log_loss": 0.558665,
+        "brier": 0.188518,
+        "exactitude": 0.716192,
+        "confiance_moyenne": 0.691256,
+        "ecart_confiance_exactitude": -0.024936
       },
       "precedent": {
-        "n": 1068,
+        "n": 1229,
         "semaines": 4,
         "du": "2026-10-23",
-        "au": "2026-11-11",
-        "log_loss": 0.608302,
-        "brier": 0.211714,
-        "exactitude": 0.652622,
-        "confiance_moyenne": 0.654692,
-        "ecart_confiance_exactitude": 0.00207
+        "au": "2026-11-15",
+        "log_loss": 0.602735,
+        "brier": 0.209832,
+        "exactitude": 0.656631,
+        "confiance_moyenne": 0.658206,
+        "ecart_confiance_exactitude": 0.001574
       },
       "alertes": [],
-      "delta_log_loss": -0.049271,
-      "delta_brier": -0.022302,
+      "delta_log_loss": -0.04407,
+      "delta_brier": -0.021314,
       "statut": "surveillance"
     },
     "8_semaines": {
       "courant": {
-        "n": 2291,
+        "n": 2353,
         "semaines": 8,
         "du": "2026-10-23",
-        "au": "2026-12-09",
-        "log_loss": 0.582,
-        "brier": 0.199808,
-        "exactitude": 0.68529,
-        "confiance_moyenne": 0.674209,
-        "ecart_confiance_exactitude": -0.011082
+        "au": "2026-12-13",
+        "log_loss": 0.581683,
+        "brier": 0.19965,
+        "exactitude": 0.685083,
+        "confiance_moyenne": 0.673994,
+        "ecart_confiance_exactitude": -0.011089
       },
       "precedent": {
         "n": 0,
@@ -54,15 +54,15 @@
     },
     "12_semaines": {
       "courant": {
-        "n": 2291,
+        "n": 2353,
         "semaines": 8,
         "du": "2026-10-23",
-        "au": "2026-12-09",
-        "log_loss": 0.582,
-        "brier": 0.199808,
-        "exactitude": 0.68529,
-        "confiance_moyenne": 0.674209,
-        "ecart_confiance_exactitude": -0.011082
+        "au": "2026-12-13",
+        "log_loss": 0.581683,
+        "brier": 0.19965,
+        "exactitude": 0.685083,
+        "confiance_moyenne": 0.673994,
+        "ecart_confiance_exactitude": -0.011089
       },
       "precedent": {
         "n": 0,
@@ -75,15 +75,15 @@
   "groupes_12_semaines": {
     "global": {
       "courant": {
-        "n": 2291,
+        "n": 2353,
         "semaines": 8,
         "du": "2026-10-23",
-        "au": "2026-12-09",
-        "log_loss": 0.582,
-        "brier": 0.199808,
-        "exactitude": 0.68529,
-        "confiance_moyenne": 0.674209,
-        "ecart_confiance_exactitude": -0.011082
+        "au": "2026-12-13",
+        "log_loss": 0.581683,
+        "brier": 0.19965,
+        "exactitude": 0.685083,
+        "confiance_moyenne": 0.673994,
+        "ecart_confiance_exactitude": -0.011089
       },
       "precedent": {
         "n": 0,
@@ -94,15 +94,15 @@
     },
     "surface:Clay": {
       "courant": {
-        "n": 491,
+        "n": 510,
         "semaines": 8,
         "du": "2026-10-23",
-        "au": "2026-12-09",
-        "log_loss": 0.567718,
-        "brier": 0.194094,
-        "exactitude": 0.698574,
-        "confiance_moyenne": 0.688049,
-        "ecart_confiance_exactitude": -0.010526
+        "au": "2026-12-12",
+        "log_loss": 0.566105,
+        "brier": 0.19341,
+        "exactitude": 0.698039,
+        "confiance_moyenne": 0.688232,
+        "ecart_confiance_exactitude": -0.009807
       },
       "precedent": {
         "n": 0,
@@ -113,15 +113,15 @@
     },
     "surface:Hard": {
       "courant": {
-        "n": 1798,
+        "n": 1841,
         "semaines": 8,
         "du": "2026-10-23",
-        "au": "2026-12-09",
-        "log_loss": 0.586197,
-        "brier": 0.20148,
-        "exactitude": 0.681313,
-        "confiance_moyenne": 0.670336,
-        "ecart_confiance_exactitude": -0.010976
+        "au": "2026-12-13",
+        "log_loss": 0.586289,
+        "brier": 0.201487,
+        "exactitude": 0.681152,
+        "confiance_moyenne": 0.669958,
+        "ecart_confiance_exactitude": -0.011193
       },
       "precedent": {
         "n": 0,
@@ -170,15 +170,15 @@
     },
     "circuit:CH": {
       "courant": {
-        "n": 1880,
+        "n": 1942,
         "semaines": 8,
         "du": "2026-10-23",
-        "au": "2026-12-09",
-        "log_loss": 0.577581,
-        "brier": 0.197858,
-        "exactitude": 0.687766,
-        "confiance_moyenne": 0.677372,
-        "ecart_confiance_exactitude": -0.010393
+        "au": "2026-12-13",
+        "log_loss": 0.577339,
+        "brier": 0.197728,
+        "exactitude": 0.687436,
+        "confiance_moyenne": 0.677011,
+        "ecart_confiance_exactitude": -0.010425
       },
       "precedent": {
         "n": 0,
@@ -208,15 +208,15 @@
     },
     "format:BO3": {
       "courant": {
-        "n": 2291,
+        "n": 2353,
         "semaines": 8,
         "du": "2026-10-23",
-        "au": "2026-12-09",
-        "log_loss": 0.582,
-        "brier": 0.199808,
-        "exactitude": 0.68529,
-        "confiance_moyenne": 0.674209,
-        "ecart_confiance_exactitude": -0.011082
+        "au": "2026-12-13",
+        "log_loss": 0.581683,
+        "brier": 0.19965,
+        "exactitude": 0.685083,
+        "confiance_moyenne": 0.673994,
+        "ecart_confiance_exactitude": -0.011089
       },
       "precedent": {
         "n": 0,
@@ -234,5 +234,5 @@
   },
   "regle": "Dégradation signalée si log loss et Brier franchissent tous deux leurs seuils ; sur/sous-confiance si |confiance - exactitude| >= 0,10. Sous-groupes sur 12 semaines.",
   "action": "Alerte diagnostique seulement : réévaluation contrôlée, jamais de modification automatique du champion.",
-  "genere_le": "2026-12-10T06:35:49+00:00"
+  "genere_le": "2026-12-13T10:45:19+00:00"
 }
