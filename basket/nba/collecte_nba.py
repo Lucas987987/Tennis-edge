@@ -815,6 +815,73 @@ def collecter_quarts(minutes=35, get=http, journal=print, saisons=None):
     return {'remplis': remplis, 'sans': sans, 'restent': total, 'requetes': requetes}
 
 
+# ------------------------------------------------------------------------------------------------- 935 : postes
+# 13/12/2026 (paquet 935, Lucas : « la défense de l'adversaire par poste ») : le poste de chaque joueur, lu dans l'effectif
+# des 30 franchises (ESPN, 31 requêtes, une fois par jour au plus) : basket/nba/brut/postes.json = {maj, jour, joueurs:
+# {id ESPN: poste ESPN (PG, SG, SF, PF, C, G, F…)}}. Un joueur qui a quitté la ligue garde son dernier poste connu.
+def chemin_postes():
+    return os.path.join(BRUT, 'postes.json')
+
+
+def _postes_de(x, out):
+    """Tous les {id, position.abbreviation} d'une réponse ESPN, à toute profondeur."""
+    if isinstance(x, dict):
+        p = x.get('position')
+        if x.get('id') is not None and isinstance(p, dict) and p.get('abbreviation'):
+            out[str(x['id'])] = str(p['abbreviation']).upper()
+        for v in x.values():
+            _postes_de(v, out)
+    elif isinstance(x, list):
+        for v in x:
+            _postes_de(v, out)
+    return out
+
+
+def collecter_postes(get=http, journal=print, aujourd_hui=None):
+    jour = (aujourd_hui or dt.date.today()).isoformat()
+    try:
+        with open(chemin_postes(), encoding='utf-8') as f:
+            doc = json.load(f)
+    except (OSError, ValueError):
+        doc = {'joueurs': {}}
+    if doc.get('jour') == jour:
+        journal('Postes NBA : déjà faits aujourd\'hui')
+        return 0
+    st, txt = get(f'{BASE}/teams')
+    T = []
+    for d in _iter_dicts(lire_json(st, txt)):
+        t = d.get('team') if isinstance(d.get('team'), dict) else None
+        if t and t.get('id') and t.get('abbreviation') in FRANCHISES:
+            T.append(str(t['id']))
+    T = sorted(set(T))
+    n = 0
+    for tid in T:
+        try:
+            st, txt = get(f'{BASE}/teams/{tid}/roster')
+        except TropDeRequetes:
+            break
+        P = _postes_de(lire_json(st, txt), {})
+        doc['joueurs'].update(P)
+        n += len(P)
+    if n:
+        doc.update(jour=jour, maj=dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'))
+        os.makedirs(BRUT, exist_ok=True)
+        with open(chemin_postes(), 'w', encoding='utf-8') as f:
+            json.dump(doc, f, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+    journal(f'Postes NBA : {len(T)} effectifs, {n} joueurs lus, {len(doc["joueurs"])} connus')
+    return n
+
+
+def _iter_dicts(x):
+    if isinstance(x, dict):
+        yield x
+        for v in x.values():
+            yield from _iter_dicts(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from _iter_dicts(v)
+
+
 def main(argv=None):
     a = argparse.ArgumentParser()
     a.add_argument('--minutes', type=float, default=40)
@@ -822,7 +889,11 @@ def main(argv=None):
     a.add_argument('--echantillon', default='')
     a.add_argument('--completer', action='store_true', help='sans réseau : prolongations et matchs des étoiles, puis s\'arrête')
     a.add_argument('--quarts', action='store_true', help='811 : reprise des scores par quart-temps des matchs déjà collectés, puis s\'arrête')
+    a.add_argument('--postes', action='store_true', help='935 : postes des joueurs (effectifs ESPN), puis s\'arrête')
     o = a.parse_args(argv)
+    if o.postes:
+        collecter_postes()
+        return 0
     if o.quarts:
         collecter_quarts(o.minutes)
         return 0

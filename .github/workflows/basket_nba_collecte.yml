@@ -98,6 +98,9 @@ jobs:
           python basket/nba/blessures_nba.py --minutes 12 --echantillon /tmp/nba_echantillon 2>&1 | tail -n 10 | tee /tmp/bl.log
           echo '### Basket - blessures NBA' >> "$GITHUB_STEP_SUMMARY"
           tail -n 4 /tmp/bl.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      - name: Postes des joueurs (paquet 935, une fois par jour)
+        continue-on-error: true
+        run: python basket/nba/collecte_nba.py --postes 2>&1 | tail -n 3
       - name: Publier les feuilles
         run: |
           set -euo pipefail
@@ -108,7 +111,7 @@ jobs:
           for i in 1 2 3 4 5 6; do
             git fetch -q origin main
             git reset -q --hard origin/main
-            mkdir -p basket/nba/brut basket/nba/blessures && cp /tmp/nba_brut/* basket/nba/brut/
+            mkdir -p basket/nba/brut basket/nba/blessures && find /tmp/nba_brut -maxdepth 1 -type f -exec cp {} basket/nba/brut/ \;   # 935 : fichiers seulement (le jeu par jeu, pbp/, a son propre workflow)
             cp /tmp/nba_blessures/* basket/nba/blessures/ 2>/dev/null || true
             git add -- basket/nba/brut basket/nba/blessures
             if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi

@@ -188,7 +188,7 @@ def test_workflow_796():
     # 801 : les secrets R2 ne servent qu'à l'étape « fantôme et prévisions préparées » ; la collecte n'en a aucun
     assert 'secrets.' not in w.split('- name: Fantôme NBA et prévisions préparées')[0] and "cron: '37 */3 * * *'" in w
     assert 'blessures_nba.py --relire' in w and 'collecte_nba.py --minutes' in w
-    assert 'cp /tmp/nba_brut/* basket/nba/brut/' in w and 'git add -- basket/nba/brut basket/nba/blessures' in w   # a_venir.json part avec
+    assert 'find /tmp/nba_brut -maxdepth 1 -type f -exec cp {} basket/nba/brut/' in w and 'git add -- basket/nba/brut basket/nba/blessures' in w   # a_venir.json part avec
     assert w.index('--relire') < w.index('pip install')                  # la relecture n'a pas besoin du lecteur PDF
     src = (R / 'basket/nba/blessures_nba.py').read_text(encoding='utf-8')
     assert 'etude_nba' not in src and 'import numpy' not in src                    # ne dépend pas de l'étude
