@@ -118,3 +118,42 @@ if __name__ == '__main__':
     for c in ('N', 'E', 'U'):
         S = r[c]['seuils']
         print(c, r[c]['n'], 'médiane', S[50], 'centile 90', S[90], 'centile 99', S[99])
+
+
+# ------------------------------------------------------------------------------------------------- 938 : note attendue
+# NBA : étude basket/nba/etude_note_attendue_nba.py (retenue) — game score des valeurs centrales v2, fourchette apprise
+# (écart réel − attendu, quantiles 10 % et 90 %). Europe : l'évaluation attendue (valeur et fourchette déjà publiées)
+# convertie en note : la note est une fonction croissante de l'évaluation, sa médiane est la note de la médiane.
+_ETUDE_938 = {}
+
+
+def _regle_938():
+    if 'r' not in _ETUDE_938:
+        try:
+            with open(os.path.join(ICI, 'nba', 'etude_note_attendue_nba.json'), encoding='utf-8') as f:
+                d = json.load(f)
+            _ETUDE_938['r'] = d.get('production') if d.get('retenu') else None
+        except (OSError, ValueError):
+            _ETUDE_938['r'] = None
+    return _ETUDE_938['r']
+
+
+def note_attendue(comp, s):
+    """s : {stat: [centre, bas, haut, …]} d'un joueur avant son match → [note, note basse, note haute] ou None."""
+    S = (references().get(comp) or {}).get('seuils')
+    if not S or not s:
+        return None
+    c = lambda k: (s.get(k) or [None])[0]   # noqa: E731
+    if comp != 'N':
+        e = s.get('evaluation')
+        if not e or len(e) < 3 or None in e[:3]:
+            return None
+        return [note(S, float(e[0])), note(S, float(e[1])), note(S, float(e[2]))]
+    P = _regle_938()
+    ks = ('points', 'tirs_reussis', 'tirs_tentes', 'lf_reussis', 'lf_tentes', 'rebonds_off', 'rebonds_def', 'interceptions', 'passes',
+          'contres', 'fautes', 'pertes')
+    if not P or any(c(k) is None for k in ks):
+        return None
+    g = (c('points') + 0.4 * c('tirs_reussis') - 0.7 * c('tirs_tentes') - 0.4 * (c('lf_tentes') - c('lf_reussis')) + 0.7 * c('rebonds_off')
+         + 0.3 * c('rebonds_def') + c('interceptions') + 0.7 * c('passes') + 0.7 * c('contres') - 0.4 * c('fautes') - c('pertes'))
+    return [note(S, g), note(S, g + P['q10']), note(S, g + P['q90'])]

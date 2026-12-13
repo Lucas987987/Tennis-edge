@@ -76,6 +76,8 @@ CLE_APERCU = 'prive/nba/apercu_nba.json'         # tant que rien n'est publié :
 CLE_APERCU_LIBRE = 'prive/nba/apercu_nba_libre.json'
 CLE_APERCU_SUIVI = 'prive/nba/apercu_nba_suivi.json'
 CLE_COMPTE = 'site/algo/nba_compte.json'         # 846 : compte gratuit confirmé — le % de chaque match
+CLE_PLUS = 'site/algo/nba_plus.json'             # 942 : le complet sans l'historique des joueurs (servi à l'accès Plus)
+CLE_JEUX = 'site/algo/nba_jeux.json'             # 942 : l'historique des joueurs, à part (public)
 CLE_APERCU_COMPTE = 'prive/nba/apercu_nba_compte.json'
 COMP = 'N'
 JOURS_FINIS = 10                                 # matchs joués gardés dans le document (jours de New York)
@@ -629,6 +631,13 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
                          **extras_joueur(regles, *d))
                 if len(d) > 3 and d[3]:
                     e['pq'] = d[3]                             # 924 : la projection décomposée (Plus)
+                try:                                              # 938 : note de performance attendue (étude retenue)
+                    import notes_perf as NP
+                    na = NP.note_attendue(COMP, e['s'])
+                    if na:
+                        e['na'] = na
+                except Exception:  # noqa: BLE001
+                    pass
                 if e['id'] in info['doute'] or o[3]:
                     e['incertain'] = 1                          # annoncé « Questionable », ou absent des 2 derniers matchs
                 h = [x for x in hist.get(pid, []) if x[1] == adv and x[0] < f['jour']][-H2H_N:][::-1]
@@ -777,6 +786,7 @@ def suivre(doc, suivi, maintenant_iso, lancement=None):
     doc['projections_bougent'] = alertes                 # 925 : lu par le worker (favoris, Plus) ; retiré des versions libres
     PS.noter(S, doc)                                     # 920 : projections des joueurs contre le réel
     doc['bilan_joueurs'] = PS.bilan(S)
+    doc['fiabilite_joueurs'] = PS.par_joueur(S, set(doc.get('joueurs') or {}))   # 943
     doc['projections_hier'] = PS.hier(S, (dt.date.fromisoformat(maintenant_iso[:10]) - dt.timedelta(days=2)).isoformat())
     return S
 
@@ -1000,6 +1010,29 @@ def main(argv=None, maintenant=None):
             print(f"936 : zones de tir NBA : {len(tirs)} tirs, vérification {b['verif']}", flush=True)
     except Exception as x:  # noqa: BLE001
         print('936 : zones de tir indisponibles :', type(x).__name__, flush=True)
+    try:                                                          # 937 : équipe type de la semaine écoulée
+        import defense_postes as DP
+        import equipe_type as ET
+        import gzip as _gz
+        from zoneinfo import ZoneInfo as _ZI
+        auj_p = maintenant.astimezone(_ZI('America/New_York')).date()   # la semaine NBA : jours de New York (un match du dimanche soir reste dimanche)
+        LG = []
+        for sa_ in [doc.get('saison')]:
+            try:
+                with _gz.open(os.path.join(brut, f'NBA{sa_}.json.gz'), 'rt', encoding='utf-8') as _f:
+                    _S = json.load(_f).get('matchs') or {}
+            except (OSError, ValueError):
+                continue
+            for m in _S.values():
+                if m.get('pd') is None or m.get('etoiles') or not m.get('date'):
+                    continue
+                jour = dt.datetime.fromisoformat(m['date'].replace('Z', '+00:00')).astimezone(_ZI('America/New_York')).date()
+                if (auj_p - jour).days > 16:
+                    continue
+                LG += [(COMP, jour, f'{COMP}:{j[0]}', j[1], c, valeurs18(j)) for c, L in (m.get('joueurs') or {}).items() for j in L]
+        ET.enrichir(doc, LG, auj_p, DP.poste_lecteur(os.path.join(brut, 'postes.json')), (COMP,))
+    except Exception as x:  # noqa: BLE001
+        print('937 : équipe type indisponible :', type(x).__name__, flush=True)
     try:                                                          # 873 : projection de fin de saison (calendrier complet)
         cal, s_cal = lire_calendrier(os.path.join(brut, 'calendrier.json'))
         doc['projection'] = projection_nba(M, cal, s_cal if s_cal == doc.get('saison') else None, rejeux['vivant'][1], doc,
@@ -1042,8 +1075,15 @@ def main(argv=None, maintenant=None):
     libre = version_libre(doc, offerts, quand)
     cle_compte = CLE_COMPTE if publie else CLE_APERCU_COMPTE        # 846
     loc[cle_compte] = base + '_compte.json'
-    ou = [F.ecrire_json(r2, k, loc[k], d, prive=not publie) for k, d in ((cle_suivi, suivi), (cle, doc), (cle_libre, libre),
-                                                                         (cle_compte, version_compte(doc, offerts, quand)))]
+    import alleger as AL                                          # 942 : l'historique des joueurs à part (servi sous /nba_jeux.json)
+    plus_, jeux_ = AL.sans_jeux(doc)
+    libre_, _ = AL.sans_jeux(libre)
+    compte_, _ = AL.sans_jeux(version_compte(doc, offerts, quand))
+    vers = [(cle_suivi, suivi), (cle, doc), (cle_libre, libre_), (cle_compte, compte_)]
+    if publie:
+        loc[CLE_PLUS], loc[CLE_JEUX] = base + '_plus.json', base + '_jeux.json'
+        vers += [(CLE_PLUS, plus_), (CLE_JEUX, jeux_)]
+    ou = [F.ecrire_json(r2, k, loc[k], d, prive=not publie) for k, d in vers]
     if publie and r2 is not None:                                 # 927 : la question « Bats la projection » de l'Arena
         try:
             import arena_proj_nba as AP

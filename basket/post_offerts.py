@@ -96,7 +96,12 @@ def scinder_x(texte, question=None, limite=280):
 def brouillon_x(texte, question=None):
     """Le texte envoyé sur le Telegram privé : le post, puis la réponse à mettre dessous (897)."""
     post, rep = scinder_x(texte, question)
+    if rep:
+        rep += '\n' + ESSAI_X                                    # 944 : l'offre du compte gratuit, dans la réponse avec le lien
     return post + (f'\n\n↪️ En réponse sous ton post (le lien) :\n{rep}' if rep else '')
+
+
+ESSAI_X = "🎁 Compte gratuit : 3 jours d'accès Plus offerts, sans carte bancaire ni abonnement à activer."
 
 
 def mots_interdits(texte):

@@ -317,8 +317,8 @@ def page(titre, desc, chemin, corps, ld=None, fil=(), og='article', L='fr', scri
 
 
 def bloc_appel(L='fr'):
-    plus = tx(L, "Le % est gratuit avec un compte ; le reste du calcul et les joueurs avec l'accès Plus (deux matchs offerts en entier chaque jour).",
-              'The % is free with an account; the rest of the calculation and the players with Plus access (two matches fully free every day).')   # 846
+    plus = tx(L, "Le % est gratuit avec un compte ; le reste du calcul et les joueurs avec l'accès Plus (deux matchs offerts en entier chaque jour). Compte gratuit : 3 jours d'accès Plus offerts dès la confirmation de ton adresse e-mail, sans carte bancaire ni abonnement à activer.",
+              'The % is free with an account; the rest of the calculation and the players with Plus access (two matches fully free every day). Free account: 3 days of Plus access on us as soon as you confirm your email, no card and no subscription to activate.')   # 846 ; 944
     return f'<a class="cta" href="{e(appli(L))}">{e(tx(L, APPEL, APPEL_EN))}</a><p><small>{e(plus)}</small></p>'
 
 
@@ -805,6 +805,7 @@ def page_joueur(j, E, J, L='fr'):
     rep, phrase = P.reperes(j['lignes'], L)                      # « Ses repères sur les 10 derniers matchs » (791, 803 : + minutes)
     rep += bloc_projection_joueur(j['pid'], L)                   # 926
     rep += ligne_bilan_joueur(BILAN_JOUR.get('auj') or dt.date.today(), L)   # 932
+    rep += P.panneau_zones(NOUV_NBA.get('zt'), (NOUV_NBA.get('jz') or {}).get(j['pid']), L)   # 940
     if fr:
         corps = f"""<h1>{e(j['nom'])} : statistiques NBA {sa}</h1>
 <p class="sub">{l_eq} · NBA · saison {sa}</p>
@@ -1005,9 +1006,11 @@ def liens_nba(L='fr', sauf=None):
     B = base(L)
     P_ = [('projection', tx(L, 'Projection de fin de saison', 'Season projection')), ('classement-algo', tx(L, "Classement de l'algo", 'Power rankings')),
           ('stats-avancees', tx(L, 'Statistiques avancées', 'Advanced stats')), ('meilleurs-joueurs', tx(L, 'Meilleurs joueurs', 'Stat leaders')),
-          ('bilan-projections', tx(L, 'Bilan des projections', 'Projection record'))]
+          ('bilan-projections', tx(L, 'Bilan des projections', 'Projection record')),
+          ('equipe-type', tx(L, 'Équipe type de la semaine', 'Team of the week')), ('defense-par-poste', tx(L, 'Défense par poste', 'Defence by position'))]
     existe = {'projection': bool(PROJECTION.get(COMP)), 'classement-algo': bool(SAISON['force']), 'stats-avancees': bool(SAISON['av']),
-              'meilleurs-joueurs': True, 'bilan-projections': bool(bilan_visible(BILAN_PROJ, BILAN_JOUR.get('auj') or dt.date.today()))}
+              'meilleurs-joueurs': True, 'bilan-projections': bool(bilan_visible(BILAN_PROJ, BILAN_JOUR.get('auj') or dt.date.today())),
+              'equipe-type': bool(((NOUV_NBA.get('et') or {}).get(COMP) or {}).get('cinq')), 'defense-par-poste': (NOUV_NBA.get('dp') or {}).get('n_equipes', 0) >= 4}   # 940
     return '<p>' + ' · '.join(f'<a href="{B}/{c}">{t}</a>' for c, t in P_ if c != sauf and existe[c]) + f' · <a href="{B}/equipes">{tx(L, "Classements", "Standings")}</a></p>'
 
 
@@ -1139,12 +1142,13 @@ def index_joueurs(E, J, saison, L='fr'):
 BILAN_PROJ = {}                                # 932 : bilan public des projections des joueurs (version libre)
 BILAN_MIN_N, BILAN_JOURS = 30, 30              # 932 : rien avant 30 jours de suivi, ni une statistique sous 30 cas
 PROJ_JOUEURS = {}                              # 926
-BILAN_JOUR = {}                                # 932 : le jour des pages (generer) : {pid: (début, match, s)} des matchs OFFERTS de la version libre
+BILAN_JOUR = {}                                # 932 : le jour des pages (generer)
+NOUV_NBA = {}                                  # 940 : {pid: (début, match, s)} des matchs OFFERTS de la version libre
 PROJECTION = {}                                # 873 : la projection de la version libre (main, ou generer(projection=…))
 
 
 def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, cartes=None, projection=None, force=None, av=None,
-            offertes=None, bilan=None):
+            offertes=None, bilan=None, libre_doc=None):
     """{chemin relatif (« nba/match/pelicans-warriors-2026-12-08.html », « en/nba/… », « sitemap-nba.xml »): texte}
     pour la saison en cours, en français et en anglais. {} s'il n'y a aucune donnée de la saison."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
@@ -1164,6 +1168,10 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, 
     BILAN_PROJ.clear()
     BILAN_PROJ.update(bilan or {})                               # 932
     BILAN_JOUR['auj'] = auj
+    L_ = libre_doc or {}                                          # 940 : équipe type, défense par poste, zones de tir
+    NOUV_NBA.clear()
+    NOUV_NBA.update(et=L_.get('equipe_type') or {}, dp=(L_.get('defense_postes') or {}).get(COMP), zt=(L_.get('zones_tir') or {}).get(COMP),
+                    jz={k.split(':', 1)[1]: v['zt'] for k, v in (L_.get('joueurs') or {}).items() if isinstance(v, dict) and v.get('zt')})
     SAISON['force'], SAISON['av'] = force or {}, av or {}        # 874
     E = equipes_de(joues, venir)
     J = P.joueurs_de(joues)
@@ -1188,6 +1196,9 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, 
         t_k = page_comparer(E, L)                                 # 894
         if t_k:
             poser(L, f'{BASE}/comparer', t_k, jour)
+        for ch_, t_ in (('equipe-type', page_equipe_type_nba(E, J, L)), ('defense-par-poste', page_defense_nba(E, L))):   # 940
+            if t_:
+                poser(L, f'{BASE}/{ch_}', t_, jour)
         t_b = page_bilan_projections(BILAN_PROJ, auj, L)          # 932
         if t_b:
             poser(L, f'{BASE}/bilan-projections', t_b, jour)
@@ -1294,7 +1305,7 @@ def main(argv=None):
     av_ = {k: v['av'] for k, v in (libre.get('equipes') or {}).items() if isinstance(v, dict) and v.get('av')}
     cartes = {}
     pages = generer(o.brut, P.lire_json(os.path.join(o.brut, 'a_venir.json')), suivi=suivi, cartes=cartes, projection=projection, force=force_, av=av_,
-                   offertes=projections_offertes(libre), bilan=libre.get('bilan_joueurs'))   # 926 ; 932
+                   offertes=projections_offertes(libre), bilan=libre.get('bilan_joueurs'), libre_doc=libre)   # 926 ; 932 ; 940
     if not pages:
         print('Pages NBA : aucune donnée de la saison en cours, rien à faire.')
         return 0
@@ -1317,5 +1328,28 @@ def main(argv=None):
     return 0
 
 
-if __name__ == '__main__':
+
+def page_equipe_type_nba(E, J, L='fr'):
+    """940 : /nba/equipe-type."""
+    ET = NOUV_NBA.get('et') or {}
+    r = P.corps_equipe_type(ET.get(COMP), ET.get('du', ''), ET.get('au', ''), NOM, lambda x: lien_joueur(J, x['id'].split(':', 1)[-1], x['nom'], L),
+                            lambda c: FRANCHISES.get(c, (c,))[0], L)
+    if not r:
+        return None
+    titre, desc, corps = r
+    return page(titre, desc, f'{BASE}/equipe-type', corps + liens_nba(L, 'equipe-type'), None, L=L,
+                fil=[(tx(L, 'Équipe type', 'Team of the week'), f'{base(L)}/equipe-type')])
+
+
+def page_defense_nba(E, L='fr'):
+    """940 : /nba/defense-par-poste."""
+    r = P.corps_defense_postes(NOUV_NBA.get('dp'), NOM, lambda c: lien_equipe(E, c, L, court=True), L)
+    if not r:
+        return None
+    titre, desc, corps = r
+    return page(titre, desc, f'{BASE}/defense-par-poste', corps + liens_nba(L, 'defense-par-poste'), None, L=L,
+                fil=[(tx(L, 'Défense par poste', 'Defence by position'), f'{base(L)}/defense-par-poste')])
+
+
+if __name__ == '__main__':   # 940 : à la fin (les pages des nouveautés sont définies plus haut)
     sys.exit(main())

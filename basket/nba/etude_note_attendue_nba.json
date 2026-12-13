@@ -1,0 +1,54 @@
+{
+ "paquet": 938,
+ "genere_le": "2026-12-13T16:00:04+00:00",
+ "regle": "RÈGLE (écrite ici AVANT tout calcul ; elle ne bouge plus)\nIdée : la « note attendue » d'un joueur NBA avant un match = la note (basket/notes_perf.py) du game score calculé avec les valeurs centrales v2 de ses statistiques (points, tirs réussis et tentés, lancers francs réussis et tentés, rebonds offensifs et défensifs, passes, interceptions, contres, fautes, balles perdues). Le game score est une somme pondérée : sa valeur centrale n'est pas forcément la somme des valeurs centrales, d'où ce contrôle.\nTenant : la moyenne de son game score sur ses matchs de la saison avant ce match (au moins 3 matchs ; sinon la ligne n'est pas jugée).\nJUGÉ UNE SEULE FOIS sur la saison 2026-27 à ce jour (jamais utilisée pour apprendre v2), lignes exploitables (Z['ok']) des joueurs entrés en jeu.\nRETENU si (au moins 1 000 cas) : (a) l'erreur absolue moyenne sur le game score baisse d'au moins 1 % ET z > 3 (grappes par match) contre le tenant ; ET (b) le game score réel est au-dessus de la valeur attendue entre 45 % et 55 % des cas (valeur centrale juste) ; ET (c) une fourchette « 8 fois sur 10 » apprise sur 2023-24 → 2025-26 (quantiles 10 % et 90 % de l'écart réel − attendu, ajoutés à la valeur attendue) contient entre 75 % et 85 % des cas jugés.\nRetenu : la fiche joueur NBA montre la note attendue (et sa fourchette, converties en notes) avant chaque match.",
+ "precisions": "Précisions de mise en œuvre (écrites avant le calcul, elles ne changent pas la règle) :\n  - coefficients v2 figés lus dans etude_joueurs_v2_nba.json (rien n'est réappris ici) ;\n  - le game score est linéaire : la moyenne du game score du joueur sur ses matchs de la saison avant ce match est\n    exactement le game score de ses moyennes de saison (C['temoin'], avec C['deja'] = nombre de matchs de la saison) ;\n  - la fourchette est apprise sur la même population que celle jugée (lignes exploitables, joueur entré en jeu, au\n    moins 3 matchs dans la saison), saisons 2023-24 → 2025-26.",
+ "cas": {
+  "fourchette_apprise": 79674,
+  "juges": 6383,
+  "ecartes_moins_de_3_matchs_juges": 1365,
+  "ecartes_pas_entres_en_jeu_juges": 0
+ },
+ "juge": {
+  "n": 6383,
+  "eam_tenant": 4.657,
+  "eam_v2": 4.524,
+  "gain_pct": 2.85,
+  "z": 7.1,
+  "biais_v2": -0.527,
+  "reel_au_dessus_v2_pct": 50.2,
+  "reel_au_dessous_v2_pct": 49.8
+ },
+ "au_dessus_pct": 50.2,
+ "fourchette": {
+  "q10": -5.83,
+  "q90": 8.68,
+  "couverture_pct": 79.0
+ },
+ "criteres": {
+  "a_gain_et_z": true,
+  "b_centre_juste": true,
+  "c_fourchette_bonne": true
+ },
+ "info_note_attendue": {
+  "mediane_jugee": 50,
+  "note_reelle_moyenne": 50.2,
+  "note_attendue_moyenne": 51.1
+ },
+ "info_fourchette_sur_apprentissage": {
+  "n": 79674,
+  "eam_tenant": 4.717,
+  "eam_v2": 4.548,
+  "gain_pct": 3.58,
+  "z": 28.8,
+  "biais_v2": -1.018,
+  "reel_au_dessus_v2_pct": 53.5,
+  "reel_au_dessous_v2_pct": 46.5
+ },
+ "retenu": true,
+ "production": {
+  "q10": -5.83,
+  "q90": 8.68
+ },
+ "temps_s": 15.1
+}

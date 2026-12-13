@@ -9,7 +9,7 @@ P = (R / 'basket/previsions.py').read_text(encoding='utf-8')
 
 def test_carte_reperes():
     # 935 : les 10 derniers matchs et les seuils sont passés dans « 📈 Match par match » ; ici, régularité et tendance
-    assert 'function reperes(P, k, s)' in B and '${noteCarte(P, compJ)}${reperes(P, k, s)}${clair}' in B
+    assert 'function reperes(P, k, s)' in B and '${noteCarte(P, compJ, ctx)}${reperes(P, k, s)}${clair}' in B
     assert "tous.slice(0, 10)" in B and "🎯 Régularité et tendance" in B
     assert "cv < 0.25" in B and "cv < 0.4" in B and "cv < 0.6" in B
     assert "tous.slice(0, 5)" in B and "tous.slice(5, 20)" in B
