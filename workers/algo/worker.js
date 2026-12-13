@@ -836,6 +836,30 @@ export async function videoBasketMatin(env, maintenant = Date.now()) {
   return 'lancee';
 }
 
+// 12/12/2026 (paquet 909, Lucas : « des vidéos tous les jours avec une question et une réponse », à midi) — le worker lance
+// video_question.yml une fois par jour, au passage de :07 à partir de 12 h (heure de Paris) et jusqu'à 15 h si GitHub a
+// refusé ; état : prive/video/question_auto.json. Le script lui-même ne publie qu'une fois par jour (son propre état).
+export const VIDEO_QUESTION_AUTO = 'prive/video/question_auto.json', VIDEO_QUESTION_HEURE_MIN = 12, VIDEO_QUESTION_HEURE_MAX = 15;
+export async function videoQuestion(env, maintenant = Date.now()) {
+  if (!env.GH_TOKEN || !env.COFFRE) return 'sans_jeton';
+  const d = new Date(maintenant);
+  const h = Number(d.toLocaleString('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false }));
+  if (h < VIDEO_QUESTION_HEURE_MIN || h >= VIDEO_QUESTION_HEURE_MAX) return 'hors_heure';
+  const jour = d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  let e = null;
+  try { const o = await env.COFFRE.get(VIDEO_QUESTION_AUTO); e = o ? JSON.parse(await o.text()) : null; } catch (x) { e = null; }
+  if (e && e.jour === jour) return 'deja';
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/video_question.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { essai: 'false' } }),
+  });
+  if (r.status !== 204) return 'refus_' + r.status;
+  await env.COFFRE.put(VIDEO_QUESTION_AUTO, JSON.stringify({ jour, t: maintenant }));
+  return 'lancee';
+}
+
 // 10/12/2026 (paquet 842, Lucas : « on peut demander à Cloudflare de déclencher, car GitHub n'est pas fiable ») — LES
 // PASSAGES NBA DU SOIR lancés par le worker : à :05 et :35, de 22 h à 3 h UTC (23 h → 4 h 35 à Paris), le worker
 // lance basket_nba_collecte.yml (collecte, rapport des blessures, % recalculés) avec le jeton GH_TOKEN. Le % publié,
@@ -1370,7 +1394,7 @@ export default {
         basketCotesAvant(env, (event && event.scheduledTime) || Date.now()).catch(() => null)]));   // 899 : clôtures basket
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
-      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), relancesVerif(env).catch(() => null), envoiAnnonces(env).catch(() => null), envoiHebdo(env).catch(() => null), notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null)]));   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
+      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), relancesVerif(env).catch(() => null), envoiAnnonces(env).catch(() => null), envoiHebdo(env).catch(() => null), notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null), videoQuestion(env).catch(() => null)]));   // 909 : vidéo question du jour   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
     ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), quotidienArena(env).catch(() => null), videoDuMatin(env).catch(() => null)]));   // 701   // 556 : gagnant Arena du mois ; 558 : archive de la foule, bilan de la veille
   },
   async fetch(req, env, ctx) {
