@@ -264,7 +264,7 @@ def test_construire_publie_series_et_derniers_matchs():
 
 # ------------------------------------------------------------------------------------------------- la page
 def test_page_applique_la_serie_avant_match_seulement():
-    assert 'function corrigeSerie(comp, k, j, p, n) {' in HTML and HTML.count('corrigeSerie(') == 2      # définie, appelée une fois
+    assert 'function corrigeSerie(comp, k, j, p, n) {' in HTML and HTML.count('corrigeSerie(') == 3      # définie, Demande + fiche joueur (935, avant-match)
     b = HTML[HTML.index('function blocDemande(m) {'):HTML.index('function vueDemande()')]
     direct, avant = b[b.index('if (jl) {'):b.index('} else if (Q) {')], b[b.index('} else if (Q) {'):b.index("  const top = k2")]
     assert 'corrigeSerie' not in direct and 'Pas de % en direct ici' in direct    # en direct : pas de série (809 : % seulement si vérifié)

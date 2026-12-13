@@ -981,6 +981,17 @@ def main(argv=None, maintenant=None):
     affiches = F.charger_rapports(blessures, M, jour_ny, heure_min=0)
     rejeux = F.rejouer_tout(M, rapports)
     doc = construire(M, F.lire_a_venir(os.path.join(brut, 'a_venir.json')), rapports, maintenant, rejeux=rejeux, rapports_affiches=affiches)
+    try:                                                          # 935 : défense par poste, postes, notes de performance
+        import defense_postes as DP
+        import gzip as _gz
+        with _gz.open(os.path.join(brut, f"NBA{doc.get('saison')}.json.gz"), 'rt', encoding='utf-8') as _f:
+            _S = json.load(_f)
+        MS = [{'comp': COMP, 'dom': m['dom'], 'ext': m['ext'],
+               'J': {c: [(f'{COMP}:{j[0]}', valeurs18(j)) for j in L] for c, L in (m.get('joueurs') or {}).items()}}
+              for m in (_S.get('matchs') or {}).values() if m.get('pd') is not None and not m.get('etoiles') and m.get('joueurs')]
+        DP.enrichir(doc, DP.poste_lecteur(os.path.join(brut, 'postes.json')), (COMP,), MS)
+    except Exception as x:  # noqa: BLE001
+        print('935 : défense par poste indisponible :', type(x).__name__, flush=True)
     try:                                                          # 873 : projection de fin de saison (calendrier complet)
         cal, s_cal = lire_calendrier(os.path.join(brut, 'calendrier.json'))
         doc['projection'] = projection_nba(M, cal, s_cal if s_cal == doc.get('saison') else None, rejeux['vivant'][1], doc,

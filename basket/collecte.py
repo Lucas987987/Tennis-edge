@@ -228,14 +228,106 @@ def sonde(dossier, get=http, journal=print):
     return rapport
 
 
+# ------------------------------------------------------------------------------------------------- 935 : postes
+# 13/12/2026 (paquet 935, Lucas : « la défense de l'adversaire par poste, pour l'Europe aussi ») : le poste de chaque
+# joueur (Guard, Forward, Center) lu dans les effectifs de la saison en cours, EuroLeague et EuroCup (une requête par
+# compétition, une fois par jour au plus) : https://api-live.euroleague.net/v1/teams?seasonCode=E2026 (XML) ; à défaut,
+# https://api-live.euroleague.net/v2/competitions/E/seasons/E2026/people (JSON). Lecture tolérante (attributs ou
+# éléments « code » et « position »). basket/brut/postes_europe.json = {jour, maj, sources, joueurs: {code normalisé:
+# poste}} ; code normalisé : sans « P » ni zéros de tête (« P007200 » → « 7200 »), comme previsions.code_poste.
+URL_EQUIPES = 'https://api-live.euroleague.net/v1/teams?seasonCode={s}'
+URL_PERSONNES = 'https://api-live.euroleague.net/v2/competitions/{c}/seasons/{s}/people'
+
+
+def code_poste(x):
+    t = str(x or '').strip().upper()
+    t = t[1:] if t.startswith('P') else t
+    return t.lstrip('0') or t
+
+
+def postes_xml(txt):
+    out = {}
+    try:
+        racine = ET.fromstring(txt)
+    except ET.ParseError:
+        return out
+    for el in racine.iter():
+        A = {k.lower(): v for k, v in el.attrib.items()}
+        F = {c.tag.lower(): (c.text or '').strip() for c in el}
+        code, pos = A.get('code') or F.get('code'), A.get('position') or F.get('position')
+        if code and pos:
+            out[code_poste(code)] = pos.strip()
+    return out
+
+
+def postes_json(x, out=None):
+    out = {} if out is None else out
+    if isinstance(x, dict):
+        per = x.get('person') if isinstance(x.get('person'), dict) else x
+        code = per.get('code') or x.get('code')
+        pos = x.get('positionName') or x.get('position') or per.get('positionName') or per.get('position')
+        if code and isinstance(pos, str) and pos.strip():
+            out[code_poste(code)] = pos.strip()
+        for v in x.values():
+            postes_json(v, out)
+    elif isinstance(x, list):
+        for v in x:
+            postes_json(v, out)
+    return out
+
+
+def chemin_postes():
+    return os.path.join(BRUT, 'postes_europe.json')
+
+
+def collecter_postes(get=http, journal=print, aujourd_hui=None):
+    jour = (aujourd_hui or dt.date.today()).isoformat()
+    try:
+        with open(chemin_postes(), encoding='utf-8') as f:
+            doc = json.load(f)
+    except (OSError, ValueError):
+        doc = {'joueurs': {}}
+    if doc.get('jour') == jour:
+        journal('Postes Europe : déjà faits aujourd\'hui')
+        return 0
+    an, sources, n = saison_en_cours(aujourd_hui), {}, 0
+    for c in COMPETITIONS:
+        s = f'{c}{an}'
+        st, txt = get(URL_EQUIPES.format(s=s))
+        P = postes_xml(txt) if st == 200 else {}
+        src = 'v1/teams'
+        if not P:
+            st, txt = get(URL_PERSONNES.format(c=c, s=s))
+            try:
+                P = postes_json(json.loads(txt)) if st == 200 and txt else {}
+            except ValueError:
+                P = {}
+            src = 'v2/people'
+        sources[c] = {'source': src if P else None, 'joueurs': len(P)}
+        doc['joueurs'].update(P)
+        n += len(P)
+    doc['sources'] = sources
+    if n:
+        doc.update(jour=jour, maj=dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'))
+        os.makedirs(BRUT, exist_ok=True)
+        with open(chemin_postes(), 'w', encoding='utf-8') as f:
+            json.dump(doc, f, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+    journal(f'Postes Europe : {sources} · {len(doc["joueurs"])} joueurs connus')
+    return n
+
+
 def main(argv=None):
     a = argparse.ArgumentParser()
+    a.add_argument('--postes', action='store_true')   # 935
     a.add_argument('--sonde', action='store_true')
     a.add_argument('--echantillon', default='')
     a.add_argument('--minutes', type=float, default=300)
     a.add_argument('--de', type=int, default=2007)
     a.add_argument('--a', type=int, default=None)
     o = a.parse_args(argv)
+    if o.postes:
+        collecter_postes()
+        return 0
     if o.sonde:
         r = sonde(o.echantillon)
         print(f'Sonde : {sum(1 for x in r if x["joues"])} saisons avec des résultats, '

@@ -12,7 +12,7 @@ Source : ESPN (public, sans clé, la même que basket/nba/collecte_nba.py) : le 
 Stockage (reprenable), UN FICHIER PAR MOIS pour que le dépôt grossisse peu (un mois fini n'est plus jamais réécrit) :
   basket/nba/brut/pbp/NBA<saison>_<AAAA-MM>.json.gz = {saison, mois, maj, types: {id ESPN: texte}, matchs: {id: {e: {id
   équipe ESPN: code}, j: [[période, chrono « m:ss », code équipe, [ids des joueurs], type (id ESPN), points, score dom,
-  score ext], …]}}, vides: [ids sans jeu par jeu]}. Seuls les matchs joués déjà présents dans NBA<saison>.json.gz sont
+  score ext(, x, y du tir : 935, seulement pour un tir)], …]}}, vides: [ids sans jeu par jeu]}. Seuls les matchs joués déjà présents dans NBA<saison>.json.gz sont
   demandés, de 2021-22 à la saison en cours, du plus récent au plus ancien. Un match n'est marqué « sans jeu par jeu »
   que si ESPN a bien répondu (JSON lisible) sans actions et que le match a plus de 2 jours ; sinon il sera redemandé.
 Lecture tolérante : un champ absent donne None (la sonde montre la forme réelle).
@@ -103,8 +103,12 @@ def reduire(j, types=None):
         ty = p.get('type') or {}
         if types is not None and ty.get('id') is not None and ty.get('text'):
             types.setdefault(str(ty['id']), str(ty['text'])[:40])
-        out.append([_n(per), str(clk or ''), E.get(tid, tid or None), ids, _n(ty.get('id')),
-                    _n(p.get('scoreValue')) if p.get('scoringPlay') else 0, _n(p.get('homeScore')), _n(p.get('awayScore'))])
+        e = [_n(per), str(clk or ''), E.get(tid, tid or None), ids, _n(ty.get('id')),
+             _n(p.get('scoreValue')) if p.get('scoringPlay') else 0, _n(p.get('homeScore')), _n(p.get('awayScore'))]
+        co = p.get('coordinate') if isinstance(p.get('coordinate'), dict) else None
+        if p.get('shootingPlay') and co and co.get('x') is not None and co.get('y') is not None:
+            e += [co.get('x'), co.get('y')]                       # 935 : position du tir (cartes de tirs, plus tard)
+        out.append(e)
     return {'e': E, 'j': out} if out else None
 
 
