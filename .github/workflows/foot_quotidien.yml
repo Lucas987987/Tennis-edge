@@ -1,4 +1,4 @@
-name: Foot - résultats et prévisions (paquets 945-947)
+name: Foot - résultats, prévisions et pages (paquets 945-951)
 
 # 13/12/2026 — paquets 945 à 947 (Lucas : « appliquer la méthode du tennis et du basket, avec un algo qui apprend
 # et indépendant »). Chaque jour : les résultats de la saison en cours et le calendrier de la semaine
@@ -30,6 +30,8 @@ jobs:
           sparse-checkout: |
             /foot/
             /scripts/r2_io.py
+            /scripts/indexnow.py
+            /basket/pages_basket.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -59,13 +61,28 @@ jobs:
             sleep $((i * 10))
           done
           exit 1
-      - name: Prévisions (coffre R2 privé)
+      # 949 : site/algo/foot.json (Plus), foot_compte.json, foot_libre.json, le suivi et les retraits au coffre ;
+      # une copie locale (/tmp/foot) pour les pages Google
+      - name: Prévisions (coffre R2)
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: |
           set -euo pipefail
-          python foot/previsions_foot.py 2>&1 | tee /tmp/prev.log
+          python foot/previsions_foot.py --local /tmp/foot --r2 2>&1 | tee /tmp/prev.log
           echo '### Foot - prévisions' >> "$GITHUB_STEP_SUMMARY"
           sed 's/^/    /' /tmp/prev.log >> "$GITHUB_STEP_SUMMARY"
+      # 951 : les pages Google du foot (site/algo/foot/…, sitemap-foot.xml), seulement celles qui ont changé
+      - name: Pages Google du foot (coffre R2)
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          INDEXNOW_ACTIF: '1'
+        run: |
+          set -euo pipefail
+          python foot/pages_foot.py /tmp/foot 2>&1 | tee /tmp/pages.log
+          echo '### Foot - pages Google' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 3 /tmp/pages.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"

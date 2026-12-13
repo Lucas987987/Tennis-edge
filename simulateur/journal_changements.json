@@ -4185,6 +4185,30 @@
    "statut": "collecte",
    "paquet": "948",
    "quoi": "Foot : l'algo n'utilise plus que numpy (le contrôle des paquets n'avait pas la bibliothèque de calcul utilisée), mêmes résultats aux études 945 et 946, à l'identique."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "site",
+   "paquet": "949",
+   "quoi": "Foot : les % des matchs à venir en trois versions (accès Plus : tout ; compte gratuit : le % principal de chaque match ; sans compte : deux matchs offerts par jour). Chaque % est figé au coup d'envoi puis comparé au résultat (bilan public), avec une note de fiabilité par match et une règle de retrait : un pronostic qui fait pire que la référence naïve sur 300 matchs suivis est retiré."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "site",
+   "paquet": "950",
+   "quoi": "Foot : nouvelle page gamesetalgo.com/foot (Ligue 1, Premier League, Bundesliga, Serie A, Liga, Ligue 2, Championship) : matchs du jour, à venir et joués, détail de chaque match (buts attendus, scores probables, plus/moins, les deux équipes marquent) et bilan de l'algo. Lien depuis l'accueil et le menu."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "site",
+   "paquet": "951",
+   "quoi": "Foot : pages Google (une par match, une par championnat avec classement et profil des équipes, le bilan de l'algo) et leur plan sitemap-foot.xml. Aucun % d'un match à venir dans ces pages : il reste gratuit avec un compte."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "collecte",
+   "paquet": "952",
+   "quoi": "Foot : le suivi écrit par le premier passage (format court) est complété au lieu de faire échouer les prévisions ; les résultats déjà collectés ne sont plus écrasés par les fichiers de départ du paquet."
   }
  ]
 }

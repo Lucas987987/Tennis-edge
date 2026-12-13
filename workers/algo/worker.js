@@ -64,6 +64,9 @@ export const PUBLICS = { '/': 'index.html', '/index.html': 'index.html', '/donne
   // 07/12/2026 (paquet 752) : le basket (EuroLeague, EuroCup) ; LANCÉ le 08/12/2026 (paquet 761) : /basket.json complet
   // pour l'accès Plus, sinon la version libre (deux matchs offerts par jour, les autres matchs à venir verrouillés)
   '/basket': 'basket.html', '/basket.html': 'basket.html',
+  // 13/12/2026 (paquet 950, Lucas : « le foot, la même méthode que le tennis et le basket ») : la page du foot ; ses
+  // données : /foot.json (RESERVES, LIBRES, COMPTES), écrites au coffre par foot/previsions_foot.py
+  '/foot': 'foot.html', '/foot.html': 'foot.html',
   // 28/11/2026 (paquet 549) : la recherche de joueur (trois sports) et les listes des fiches du ping et du badminton
   '/recherche': 'recherche.html', '/en/recherche': 'recherche.html', '/recherche.html': 'recherche.html',
   '/arena': 'arena.html', '/en/arena': 'arena.html', '/arena.html': 'arena.html',   // 556 : Arena « Défie l'algo »
@@ -166,16 +169,18 @@ export const RESERVES = Object.freeze({ '/site.json': 'site.json', '/donnees.jso
   '/bad.json': 'bad.json',   // 520 : badminton (badminton/pronostics_badminton.py, envoyé directement à R2)
   '/tableau_ao.json': 'tableau_ao.json',   // 573 (suite ci-dessous)
   '/nba.json': 'nba_plus.json',   // 802 : NBA (basket/nba/previsions_nba.py, quand PUBLIER_NBA est vrai) ; accès Plus ; 942 : sans l'historique des joueurs
+  '/foot.json': 'foot.json',   // 949 : foot (foot/previsions_foot.py) ; complet = accès Plus
   '/basket.json': 'basket_plus.json',   // 752 : basket (basket/previsions.py, envoyé à R2) ; 761 : lancé, complet = accès Plus ; 942 : idem
   '/selection.json': 'selection_admin.json' });   // 599 : « Confiance du jour » (simulateur/selection_du_jour.py), administrateur seul
 // 573 : l'Open d'Australie simulé en entier (simulateur/tableau_tournoi.py)
 // 499 : version libre de chaque fichier réservé (par défaut celle du tennis) ; 573 : tableau, top 3 seulement
 export const LIBRES = Object.freeze({ '/tt.json': 'tt_libre.json', '/bad.json': 'bad_libre.json', '/tableau_ao.json': 'tableau_ao_libre.json',
   '/nba.json': 'nba_libre.json',   // 802 : NBA, deux matchs offerts par jour
+  '/foot.json': 'foot_libre.json',   // 949 : foot, deux matchs offerts par jour
   '/basket.json': 'basket_libre.json' });   // 761 : basket, deux matchs offerts par jour
 // 846 (10/12/2026, Lucas : « comme le tennis ») : un compte gratuit CONFIRMÉ reçoit le % de chaque match de basket
 // (EuroLeague, EuroCup, NBA) ; le score attendu, les joueurs et la Demande restent à l'accès Plus
-export const COMPTES = Object.freeze({ '/basket.json': 'basket_compte.json', '/nba.json': 'nba_compte.json' });
+export const COMPTES = Object.freeze({ '/basket.json': 'basket_compte.json', '/nba.json': 'nba_compte.json', '/foot.json': 'foot_compte.json' });   // 949 : foot, le % principal de chaque match
 // 942 : tant que le fichier allégé n'existe pas encore au coffre (premier passage après la mise à jour), le complet
 export const REPLIS = Object.freeze({ 'basket_plus.json': 'basket.json', 'nba_plus.json': 'nba.json' });
 // 631 : tableaux simulés des Grands Chelems et des 1000 (simulateur/tableau_tournoi.py) — /tableau_<tournoi>.json :
@@ -237,10 +242,14 @@ export const viderRedirections = () => { REDIR = { t: 0, m: null }; };
 export const PAGES_NBA = /^\/(?:en\/)?nba\/(?:match\/[a-z0-9-]{1,80}|equipe\/[a-z0-9-]{1,80}|joueur\/[a-z0-9-]{1,90}|equipes|matchs|joueurs|projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]{1,30}|curiosites|comparer|bilan-projections|equipe-type|defense-par-poste)$/;   // 932, 940   // 894 : + /nba/comparer ; 889 : + /nba/curiosites ; 873 : + /nba/projection ; 874 : classement de l'algo, stats avancées, meilleurs joueurs
 export const NBA_APPLI = { '/nba': '/basket?comp=N', '/en/nba': '/basket?lang=en&comp=N' };
 
+// 951 : les pages Google du foot (foot/pages_foot.py, envoyées à R2 par le workflow du foot, jamais au dépôt) — un match,
+// un championnat, le bilan ; leur plan /sitemap-foot.xml
+export const PAGES_FOOT = /^\/foot\/(?:match\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)-20\d\d-\d\d-\d\d-[a-z0-9-]{1,110}|ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship|bilan)$/;
+
 // 766 : une page du basket — au coffre R2 seulement (site/algo/basket/… ; 777 : site/algo/en/basket/… en anglais),
 // jamais dans le dépôt : pas de secours GitHub Pages
 export async function pageBasket(req, chemin, env) {
-  const o = PAGES_BASKET.test(chemin) || PAGES_NBA.test(chemin) ? await depuisR2(env, 'site/algo' + chemin + '.html') : null;   // 806 : + NBA (site/algo/nba/…, site/algo/en/nba/…)
+  const o = PAGES_BASKET.test(chemin) || PAGES_NBA.test(chemin) || PAGES_FOOT.test(chemin) ? await depuisR2(env, 'site/algo' + chemin + '.html') : null;   // 806 : + NBA (site/algo/nba/…, site/algo/en/nba/…)
   if (!o) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
   return new Response(req.method === 'HEAD' ? null : o.body, { headers: { ...SECURITE, 'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'public, max-age=300', 'Content-Security-Policy': CSP } });
@@ -274,7 +283,7 @@ export async function publique(req, chemin, env) {
   if (chemin === DECALAGES) return decalagesJour(req, env);   // 898 : les décalages du jour
   if (WIDGET.includes(chemin) || INTEGRER.includes(chemin)) return widget(req, chemin, env);   // 903 : widget à intégrer
   if (chemin in RESERVES || TABLEAU_JSON.test(chemin)) return reserve(req, chemin, env);   // 631 : tous les tableaux simulés
-  if (PAGES_BASKET.test(chemin) || PAGES_NBA.test(chemin)) return pageBasket(req, chemin, env);   // 766 : pages Google du basket ; 806 : et de la NBA
+  if (PAGES_BASKET.test(chemin) || PAGES_NBA.test(chemin) || PAGES_FOOT.test(chemin)) return pageBasket(req, chemin, env);   // 951 : + foot   // 766 : pages Google du basket ; 806 : et de la NBA
   // 806 : /nba et /en/nba → l'appli du basket, filtre NBA présélectionné (302 : l'adresse reste libre pour une vraie page plus tard)
   if (chemin in NBA_APPLI) return new Response(null, { status: 302, headers: { ...SECURITE, Location: NBA_APPLI[chemin], 'Cache-Control': 'public, max-age=300' } });
   // 777 : /en/basket (adresse raccourcie à la main depuis une page anglaise) → l'appli du basket en anglais
@@ -515,7 +524,7 @@ function publiqueOuManifeste(req, url, env) {
 export const PAGES_SITEMAP = ['/', '/methode.html', '/apropos.html', '/tennis-de-table', '/badminton'];   // 499 : tennis de table ; 520 : badminton
 export function robotsTxt(officiel) {
   return officiel
-    ? `User-agent: *\nAllow: /\nDisallow: /compte/\nDisallow: /live\nDisallow: /admin\n\nSitemap: ${SITE_OFFICIEL}/sitemap.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-tt.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-bad.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-basket.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-nba.xml\n`   // 766 : basket ; 806 : NBA
+    ? `User-agent: *\nAllow: /\nDisallow: /compte/\nDisallow: /live\nDisallow: /admin\n\nSitemap: ${SITE_OFFICIEL}/sitemap.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-tt.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-bad.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-basket.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-nba.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-foot.xml\n`   // 766 : basket ; 806 : NBA
     : 'User-agent: *\nDisallow: /\n';
 }
 export function sitemapXml(jour) {
@@ -1468,7 +1477,7 @@ export default {
       const o = await depuisR2(env, 'site/algo/sitemap.xml');
       return new Response(o ? o.body : sitemapXml(new Date().toISOString().slice(0, 10)), { headers: { ...SECURITE, 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
     }
-    if ((url.pathname === '/sitemap-basket.xml' || url.pathname === '/sitemap-nba.xml') && officiel) {   // 766 : le plan des pages du basket (basket/pages_basket.py) ; 806 : celui de la NBA (basket/nba/pages_nba.py)
+    if ((url.pathname === '/sitemap-basket.xml' || url.pathname === '/sitemap-nba.xml' || url.pathname === '/sitemap-foot.xml') && officiel) {   // 951 : + foot   // 766 : le plan des pages du basket (basket/pages_basket.py) ; 806 : celui de la NBA (basket/nba/pages_nba.py)
       const o = await depuisR2(env, 'site/algo' + url.pathname);
       if (!o) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
       return new Response(o.body, { headers: { ...SECURITE, 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });

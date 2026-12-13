@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Pronostics foot par algorithme : victoire, nul, plus de 2,5 buts, les deux équipes marquent. Ligue 1, Premier League, Bundesliga, Serie A, Liga, Ligue 2, Championship. Un algo indépendant des cotes, bilan public.">
+<title>Pronostics foot par algorithme · Ligue 1, Premier League · Game Set Algo</title>
+<link rel="icon" href="/icone-192.png">
+<!-- 13/12/2026 (paquet 950, Lucas : « le foot, la même méthode que le tennis et le basket, un algo qui apprend et
+     indépendant ») : la page du foot. Données : /foot.json (foot/previsions_foot.py) — complet pour l'accès Plus, le %
+     principal de chaque match pour un compte gratuit, deux matchs offerts par jour sans compte. -->
+<link rel="canonical" href="https://gamesetalgo.com/foot">
+<meta property="og:url" content="https://gamesetalgo.com/foot"><meta property="og:site_name" content="Game Set Algo"><meta property="og:locale" content="fr_FR">
+<meta property="og:type" content="website"><meta property="og:title" content="Pronostics foot par algorithme">
+<meta property="og:description" content="Victoire, nul, plus de 2,5 buts, les deux équipes marquent : le % de l'algo pour chaque match, et son bilan public.">
+<meta property="og:image" content="https://gamesetalgo.com/partage.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@GameSetAlgo">
+<script>(function(){try{var v=localStorage.getItem("te_theme")||"light";var d=v==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v;document.documentElement.setAttribute("data-theme",d==="light"?"light":"dark");}catch(e){}})();</script>
+<script>(function(){document.documentElement.className+=' js';var l='fr';try{var q=new URLSearchParams(location.search);l=q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').slice(0,2)==='fr'?'fr':'en'));}catch(e){}
+if(l!=='en')return;document.documentElement.lang='en';document.title='Football predictions by algorithm · Game Set Algo';})();</script>
+<style>
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(polices/barlow-400.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(polices/barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(polices/barlow-condensed-700.woff2) format("woff2")}
+:root{--bg:#0E0A24;--bg2:#160F38;--panel:#1B1342;--ink:#F4F1FF;--dim:#ABA3D6;--p1:#2EE6FF;--p2:#FF4FAE;--ball:#D4FF3A;--ok:#45F0A0;--ko:#FF6B86;--nul:#E8B931;--wv:255,255,255;
+  --line:rgba(var(--wv),.12);--line2:rgba(var(--wv),.22);--cond:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;color-scheme:dark}
+html[data-theme="light"]{--bg:#F4F2FB;--bg2:#ECE8F8;--panel:#FFFFFF;--ink:#1B1640;--dim:#5C5788;--p1:#08718F;--p2:#C21F78;--ball:#6F9500;--ok:#0B7A4C;--ko:#C92A4D;--nul:#A97C00;--wv:30,20,80;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit}
+.w{max-width:760px;margin:0 auto;padding:10px 14px 24px}
+.haut{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0 8px}
+.marque{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-family:var(--cond);font-weight:700;font-size:1.3rem}
+.nouv{font-family:"Barlow";font-size:.66rem;font-weight:700;padding:1px 7px;border-radius:999px;border:1px solid var(--p2);color:var(--p2)}
+.haut-d{display:flex;align-items:center;gap:8px}
+.lg{display:flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden;background:var(--panel)}
+.lg button{border:0;background:none;padding:6px 10px;min-height:38px;cursor:pointer;font-weight:600;font-size:.8rem;color:var(--dim)}
+.lg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.ico{width:40px;height:40px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);display:grid;place-items:center;font-size:1.1rem;cursor:pointer}
+h2{font-family:var(--cond);font-size:1.5rem;margin:8px 0 2px}
+.sub{color:var(--dim);font-size:.85rem;margin:0 0 10px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:3px;gap:3px;margin:8px 0}
+.seg button{border:0;background:transparent;border-radius:11px;padding:7px 2px;font-weight:600;font-size:.86rem;cursor:pointer}
+.seg button small{display:block;color:var(--dim);font-size:.74rem}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}.seg button[aria-pressed="true"] small{color:var(--bg);opacity:.75}
+.puces{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px}.puces::-webkit-scrollbar{display:none}
+.puce{flex:none;border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:6px 12px;font-weight:600;font-size:.85rem;cursor:pointer;white-space:nowrap}
+.puce[aria-pressed="true"]{background:var(--ball);border-color:var(--ball);color:#141225}
+.jour{color:var(--dim);font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:16px 2px 6px}
+.carte{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px}
+html[data-theme="light"] .carte{box-shadow:0 6px 22px rgba(40,20,120,.07)}
+.m{cursor:pointer;display:block;width:100%;text-align:left}
+.m .t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.78rem;color:var(--dim)}
+.comp{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid currentColor;color:var(--p1)}
+.offert{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--ball);color:#141225;margin-left:6px}
+.eqs{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:8px 0 6px;align-items:center}
+.eqs .n{font-weight:600;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eqs .v{font-family:var(--cond);font-weight:700;font-size:1.25rem;text-align:right;font-variant-numeric:tabular-nums}
+.tri{display:flex;height:7px;border-radius:4px;overflow:hidden;margin:4px 0 6px}.tri i{display:block}.tri .a{background:var(--p1)}.tri .x{background:var(--nul)}.tri .b{background:var(--p2)}
+.tri-l{display:flex;justify-content:space-between;font-size:.8rem;color:var(--dim);font-variant-numeric:tabular-nums}.tri-l b{color:var(--ink)}
+.m .pied{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--dim);margin-top:4px}
+.ok{color:var(--ok)}.ko{color:var(--ko)}.compte-p{color:var(--ok);font-weight:700}
+.vide{color:var(--dim);text-align:center;padding:34px 10px}
+.verrou-c{text-align:center}.verrou-c .cad{font-size:2rem}.compte-g{border:2px solid var(--ok)}
+.btn-plus{display:inline-block;margin-top:10px;padding:10px 18px;border-radius:999px;background:var(--ball);color:#141225;font-weight:700;text-decoration:none}.btn-compte{background:var(--ok)}
+.bandeau-compte{display:block;margin:8px 0;padding:10px 14px;border-radius:14px;border:2px solid var(--ok);color:var(--ink);text-decoration:none;font-size:.92rem;background:var(--panel)}
+.retour{border:0;background:none;color:var(--p1);font-weight:700;padding:6px 0;cursor:pointer}
+.gros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.gros div{text-align:center;padding:10px 4px;border:1px solid var(--line);border-radius:12px}
+.gros small{display:block;color:var(--dim);font-size:.75rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gros b{font-family:var(--cond);font-size:1.7rem}.gros em{display:block;font-style:normal;color:var(--dim);font-size:.7rem}
+.ligne{display:grid;grid-template-columns:1fr 56px;gap:4px 10px;align-items:center;margin:8px 0}.ligne span{font-weight:600;font-size:.9rem}.ligne b{text-align:right;font-family:var(--cond);font-size:1.2rem}
+.jauge{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.jauge i{display:block;height:100%;background:var(--ball)}
+.fiab{display:inline-block;min-width:34px;padding:2px 8px;border-radius:8px;font-weight:700;color:#141225}.fiab.h{background:var(--ok)}.fiab.m{background:#E8B931}.fiab.b{background:#FF9A3C}
+table{border-collapse:collapse;width:100%;font-size:.88rem;margin:6px 0;font-variant-numeric:tabular-nums}th,td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line)}th{color:var(--dim);font-weight:600}th:first-child,td:first-child{text-align:left}
+.kpi{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.kpi div{flex:1 1 90px;border:1px solid var(--line);border-radius:12px;padding:8px 10px}.kpi b{display:block;font-family:var(--cond);font-size:1.3rem}.kpi span{font-size:.75rem;color:var(--dim)}
+.rodage{display:inline-block;font-size:.7rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px dashed #ff8a3d;color:#ff8a3d}
+.nav-bas{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);border-top:1px solid var(--line2);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+.nav-bas a,.nav-bas button{display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:var(--dim);font-size:.72rem;font-weight:600;padding:4px 0;min-height:48px;justify-content:center;border:0;background:none;cursor:pointer}
+.nav-bas .i{font-size:1.25rem;line-height:1}.nav-bas [aria-current="page"]{color:var(--ink);font-weight:800}
+@media (min-width:761px){.nav-bas{max-width:760px;margin:0 auto;border-radius:16px 16px 0 0;border-left:1px solid var(--line2);border-right:1px solid var(--line2)}}
+#seo h1{font-family:var(--cond);font-size:1.6rem;line-height:1.15;margin:4px 0 8px}#seo p{margin:0 0 8px;font-size:.92rem}#seo a{color:var(--p1)}#seo .seo-l{line-height:1.9}
+html[lang="en"] #seo{display:none}
+.pied-jeu{color:var(--dim);font-size:.72rem;text-align:center;margin:26px 6px 0;line-height:1.45}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="haut">
+    <a class="marque" href="/foot"><span>⚽</span> Foot <span class="nouv">NOUVEAU</span></a>
+    <div class="haut-d">
+      <div class="lg" role="group" aria-label="Langue / Language"><button type="button" data-lang="fr" aria-pressed="true">FR</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+      <button type="button" class="ico" id="theme" aria-label="Thème clair ou sombre">🌙</button>
+    </div>
+  </div>
+  <div id="vue"><p class="vide">Chargement…</p></div>
+  <div id="seo"><h1>Pronostics foot par algorithme</h1>
+  <p>Game Set Algo calcule chaque match de Ligue 1, Premier League, Bundesliga, Serie A, Liga, Ligue 2 et Championship à partir des résultats seuls : les buts et les tirs cadrés de chaque équipe, les matchs récents pesant plus lourd. L'algo n'utilise aucune cote. Il donne le % de victoire, de nul, de plus de 1,5, 2,5 ou 3,5 buts et des deux équipes qui marquent, mais seulement là où il a fait ses preuves sur quatre saisons rejouées.</p>
+  <p class="seo-l"><a href="/foot/ligue-1">Pronostics Ligue 1</a> · <a href="/foot/premier-league">Pronostics Premier League</a> · <a href="/foot/bundesliga">Bundesliga</a> · <a href="/foot/serie-a">Serie A</a> · <a href="/foot/liga">Liga</a> · <a href="/foot/ligue-2">Ligue 2</a> · <a href="/foot/championship">Championship</a> · <a href="/foot/bilan">Le bilan public de l'algo</a></p>
+  <p class="pied-jeu">Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).</p>
+  </div>
+</div>
+<nav class="nav-bas" aria-label="Navigation">
+  <button type="button" data-v="matchs"><span class="i" aria-hidden="true">⚽</span><span class="l">Matchs</span></button>
+  <button type="button" data-v="bilan"><span class="i" aria-hidden="true">📊</span><span class="l">Bilan</span></button>
+  <a href="/basket"><span class="i" aria-hidden="true">🏀</span>Basket</a>
+  <a href="/"><span class="i" aria-hidden="true">🎾</span>Tennis</a>
+</nav>
+<script>
+'use strict';
+let D = null;
+const E = { vue: 'matchs', filtre: 'auj', comp: '', match: null };
+const $ = s => document.querySelector(s);
+const EN = document.documentElement.lang === 'en';
+const tx = (fr, en) => EN ? en : fr;
+const LOC = EN ? 'en-GB' : 'fr-FR';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pc = v => Math.round(100 * v) + (EN ? '%' : ' %');
+const CJ = v => (1 / Math.max(v, 0.001)).toFixed(2).replace('.', EN ? '.' : ',');   // cote juste de l'algo : 1 / probabilité
+const LIB = { 'plus1.5': tx('Plus de 1,5 but', 'Over 1.5 goals'), 'plus2.5': tx('Plus de 2,5 buts', 'Over 2.5 goals'),
+  'plus3.5': tx('Plus de 3,5 buts', 'Over 3.5 goals'), btts: tx('Les deux équipes marquent', 'Both teams to score') };
+const LIEN_INSCR = EN ? '/?lang=en&compte=inscription' : '/?compte=inscription', LIEN_CX = LIEN_INSCR.replace('inscription', 'connexion');
+const LIBRE = () => D && D.acces === 'libre';
+const PLUS = () => D && D.acces === 'plus';
+const ESSAI_TXT = tx("3 jours d'accès Plus offerts dès la confirmation de ton adresse e-mail : buts attendus, scores probables, plus/moins de buts, les deux équipes marquent et la note de fiabilité de chaque match. Sans carte bancaire, sans abonnement à activer, rien ne se renouvelle.",
+  "3 days of Plus access on us as soon as you confirm your email: expected goals, likely scores, over/under, both teams to score and each match's reliability score. No card, no subscription to activate, nothing renews.");
+const ESSAI_BTN = tx('🎁 Créer mon compte gratuit · 3 jours offerts', '🎁 Create my free account · 3 days free');
+const blocCompte = () => `<div class="carte verrou-c compte-g"><div class="cad">🎁</div><p style="margin:6px 0 0"><b>${tx("Compte gratuit : 3 jours d'accès Plus offerts", 'Free account: 3 days of Plus access on us')}</b><br>${ESSAI_TXT}</p>
+  <p style="margin:6px 0 0"><small>${tx("Ensuite, le % de l'algo reste GRATUIT avec un compte, sur chaque match.", "Afterwards, the algo's % stays FREE with an account, on every match.")}</small></p>
+  <a class="btn-plus btn-compte" href="${LIEN_INSCR}">${ESSAI_BTN}</a><p style="margin:8px 0 0"><a href="${LIEN_CX}">${tx("J'ai déjà un compte : me connecter", 'I already have an account: log in')}</a></p></div>`;
+const blocPlus = () => `<div class="carte verrou-c"><div class="cad">🔒</div><p style="margin:6px 0 0">${tx('Les buts attendus, les scores probables, les plus/moins, les deux équipes marquent et la note de fiabilité sont réservés à l\'accès Plus. Deux matchs restent offerts en entier, chaque jour.', 'Expected goals, likely scores, over/under, both teams to score and the reliability score are for Plus access. Two matches stay fully free every day.')}</p><a class="btn-plus" href="/#plus">${tx("👑 Découvrir l'accès Plus", '👑 See Plus access')}</a></div>`;
+
+const debut = m => new Date(m.debut);
+const jourP = d => d.toLocaleDateString('sv-SE');
+const heure = m => debut(m).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
+const jourTxt = j => new Date(j + 'T12:00:00').toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' });
+const etat = m => m.fini ? 'fini' : (m.attente || debut(m) <= new Date()) ? 'attente' : 'avenir';
+const principal = m => m.p ? (m.p['1n2'] ? '1n2' : Object.keys(m.p)[0]) : null;
+const noteCls = n => n >= 80 ? 'h' : n >= 60 ? 'm' : 'b';
+const noteMot = n => n >= 85 ? tx('solide', 'solid') : n >= 70 ? tx('correct', 'fair') : n >= 55 ? tx('prudent', 'cautious') : tx('fragile', 'fragile');
+
+function resume(m) {   // la ligne du % sur la carte d'un match
+  const k = principal(m);
+  if (!k) return '';
+  if (k === '1n2') {
+    const q = m.p['1n2'];
+    return `<div class="tri"><i class="a" style="width:${100 * q['1']}%"></i><i class="x" style="width:${100 * q.N}%"></i><i class="b" style="width:${100 * q['2']}%"></i></div>
+      <div class="tri-l"><span>1 <b>${pc(q['1'])}</b></span><span>${tx('Nul', 'Draw')} <b>${pc(q.N)}</b></span><span>2 <b>${pc(q['2'])}</b></span></div>`;
+  }
+  return `<div class="tri-l"><span>${esc(LIB[k])}</span><b>${pc(m.p[k])}</b></div>`;
+}
+function vuJuste(m) {
+  const k = principal(m);
+  if (!k || !m.score) return '';
+  const [x, y] = m.score;
+  let ok;
+  if (k === '1n2') { const q = m.p['1n2'], f = ['1', 'N', '2'].reduce((a, b) => q[b] > q[a] ? b : a, '1'); ok = f === (x > y ? '1' : x === y ? 'N' : '2'); }
+  else { const v = m.p[k], o = k === 'btts' ? x > 0 && y > 0 : x + y > parseFloat(k.slice(4)); ok = (v >= 0.5) === o; }
+  return `<span class="${ok ? 'ok' : 'ko'}">${ok ? tx('✓ vu juste', '✓ right') : tx('✗ raté', '✗ missed')}</span>`;
+}
+function carte(m) {
+  const st = etat(m);
+  const haut = st === 'fini' ? tx('Terminé', 'Finished') : st === 'attente' ? tx('Résultat à venir', 'Result pending') : heure(m);
+  const sc = c => st === 'fini' ? m.score[c] : '';
+  let pied = '';
+  if (st === 'fini') pied = `<span>${tx("L'algo avant le match", 'The algo before kick-off')}</span>${vuJuste(m)}`;
+  else if (!m.p) pied = `<span class="compte-p">${tx('🔓 % gratuit avec un compte', '🔓 % free with an account')}</span>`;
+  else if (m.verrou) pied = `<span>${LIBRE() ? tx('🔒 Le détail : 3 jours offerts avec un compte gratuit', '🔒 The details: 3 days free with a free account') : tx('🔒 Le détail : Plus', '🔒 The details: Plus')}</span>`;
+  else if (m.buts) pied = `<span>${tx('Buts attendus', 'Expected goals')} ${m.buts[0].toFixed(1)} – ${m.buts[1].toFixed(1)}</span><span>${tx('Le détail ›', 'Details ›')}</span>`;
+  return `<button type="button" class="carte m" data-match="${esc(m.id)}">
+    <div class="t"><span><span class="comp">${esc(m.comp)}</span>${m.offert && st === 'avenir' ? `<span class="offert">${tx('🎁 Offert', '🎁 Free')}</span>` : ''}</span><span>${haut}</span></div>
+    <div class="eqs"><span class="n">${esc(m.dom)}</span><span class="v">${sc(0)}</span><span class="n">${esc(m.ext)}</span><span class="v">${sc(1)}</span></div>
+    ${resume(m)}<div class="pied">${pied}</div></button>`;
+}
+function filtres() {
+  const auj = jourP(new Date());
+  return (D.matchs || []).filter(m => (!E.comp || m.div === E.comp) && (
+    E.filtre === 'auj' ? jourP(debut(m)) === auj : E.filtre === 'avenir' ? etat(m) === 'avenir' : etat(m) !== 'avenir'));
+}
+function vueMatchs() {
+  const n = f => { const o = E.filtre; E.filtre = f; const k = filtres().length; E.filtre = o; return k; };
+  const seg = [['auj', tx("Aujourd'hui", 'Today')], ['avenir', tx('À venir', 'Upcoming')], ['fini', tx('Joués', 'Played')]]
+    .map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${E.filtre === k}">${l}<small>${n(k)}</small></button>`).join('');
+  const C = D.championnats || {};
+  const puces = [['', tx('Tous', 'All')]].concat(Object.keys(C).map(k => [k, C[k].nom]))
+    .map(([k, l]) => `<button type="button" class="puce" data-c="${k}" aria-pressed="${E.comp === k}">${esc(l)}</button>`).join('');
+  const L = filtres().sort((a, b) => E.filtre === 'fini' ? debut(b) - debut(a) : debut(a) - debut(b));
+  let liste = '', jour = '';
+  for (const m of L) { const j = jourP(debut(m)); if (j !== jour) { jour = j; liste += `<p class="jour">${esc(jourTxt(j))}</p>`; } liste += carte(m); }
+  if (!L.length) liste = `<p class="vide">${E.filtre === 'auj' ? tx("Pas de match aujourd'hui. Regarde « À venir ».", 'No match today. Look under “Upcoming”.') : tx('Aucun match ici.', 'No match here.')}</p>`;
+  return `<h2>${tx('Les matchs', 'Matches')}</h2><p class="sub">${tx("Le % de l'algo, calculé sans aucune cote, seulement là où il a fait ses preuves. Heure de ton appareil.", "The algo's %, computed without any odds, only where it has proven itself. Your device's time.")}</p>
+    ${LIBRE() ? `<a class="bandeau-compte" href="${LIEN_INSCR}">${tx("🔓 <b>Compte gratuit</b> : le % de l'algo sur chaque match →", "🔓 <b>Free account</b>: the algo's % on every match →")}</a>` : ''}
+    <div class="seg" role="group">${seg}</div><div class="puces">${puces}</div>${liste}`;
+}
+function ligneP(lib, v) {
+  return `<div class="ligne"><span>${esc(lib)}</span><b>${pc(v)}</b><div class="jauge"><i style="width:${Math.round(100 * v)}%"></i></div></div>`;
+}
+function vueMatch() {
+  const m = (D.matchs || []).find(x => x.id === E.match);
+  if (!m) { E.vue = 'matchs'; return vueMatchs(); }
+  const st = etat(m), C = (D.championnats || {})[m.div] || {};
+  let h = `<button type="button" class="retour" data-retour>‹ ${tx('Les matchs', 'Matches')}</button>
+    <div class="carte"><div class="t" style="display:flex;justify-content:space-between;color:var(--dim);font-size:.8rem"><span class="comp">${esc(m.comp)}</span><span>${esc(jourTxt(jourP(debut(m))))} · ${heure(m)}</span></div>
+    <h2 style="margin:8px 0">${esc(m.dom)} – ${esc(m.ext)}${st === 'fini' ? ` <span style="color:var(--dim)">${m.score[0]}-${m.score[1]}</span>` : ''}</h2>`;
+  if (m.p && m.p['1n2']) {
+    const q = m.p['1n2'];
+    h += `<div class="gros"><div><small>${esc(m.dom)}</small><b>${pc(q['1'])}</b>${PLUS() || m.offert ? `<em>${tx('cote juste', 'fair odds')} ${CJ(q['1'])}</em>` : ''}</div>
+      <div><small>${tx('Nul', 'Draw')}</small><b>${pc(q.N)}</b>${PLUS() || m.offert ? `<em>${tx('cote juste', 'fair odds')} ${CJ(q.N)}</em>` : ''}</div>
+      <div><small>${esc(m.ext)}</small><b>${pc(q['2'])}</b>${PLUS() || m.offert ? `<em>${tx('cote juste', 'fair odds')} ${CJ(q['2'])}</em>` : ''}</div></div>`;
+  }
+  if (st === 'fini') h += `<p>${tx("% figé au coup d'envoi", '% frozen at kick-off')} · ${vuJuste(m)}</p>`;
+  h += '</div>';
+  const ouvert = m.p && !m.verrou && (m.buts || Object.keys(m.p).some(k => k !== '1n2'));
+  if (ouvert) {
+    let d = '';
+    if (m.buts) d += `<div class="kpi"><div><b>${m.buts[0].toFixed(2)}</b><span>${tx('buts attendus', 'expected goals')} · ${esc(m.dom)}</span></div><div><b>${m.buts[1].toFixed(2)}</b><span>${tx('buts attendus', 'expected goals')} · ${esc(m.ext)}</span></div>
+      ${m.fiab != null ? `<div><b><span class="fiab ${noteCls(m.fiab)}">${m.fiab}</span></b><span>${tx('fiabilité', 'reliability')} · ${noteMot(m.fiab)}</span></div>` : ''}</div>`;
+    for (const k of ['plus1.5', 'plus2.5', 'plus3.5', 'btts']) if (typeof m.p[k] === 'number') d += ligneP(LIB[k], m.p[k]);
+    if (m.scores && m.scores.length) d += `<p style="margin:10px 0 4px"><b>${tx('Scores les plus probables', 'Most likely scores')}</b></p><div class="kpi">${m.scores.map(s => `<div><b>${s[0]}-${s[1]}</b><span>${pc(s[2])}</span></div>`).join('')}</div>`;
+    h += `<div class="carte">${d}<p style="margin:8px 0 0"><small>${tx("Seuls les pronostics qui ont battu la référence naïve sur 4 saisons rejouées sont affichés pour ce championnat. La note de fiabilité dit à quel point, dans la même tranche de %, l'annoncé a collé au réel sur ces saisons ; elle baisse quand une équipe a peu joué cette saison ou vient de monter.", "Only predictions that beat the naive baseline over 4 replayed seasons are shown for this league. The reliability score says how closely, in the same % band, announced matched reality over those seasons; it drops when a team has played little this season or was just promoted.")}</small></p></div>`;
+  } else if (st !== 'fini') h += LIBRE() ? blocCompte() : blocPlus();
+  const pubs = (C.publiables || []).map(k => k === '1n2' ? tx('victoire / nul', 'win / draw') : LIB[k]).join(', ');
+  h += `<p class="sub">${tx('Publié pour ce championnat', 'Published for this league')} : ${esc(pubs)}. <button type="button" class="retour" data-v2="bilan">${tx('Le bilan ›', 'Track record ›')}</button></p>`;
+  return h;
+}
+function tableCal(cal) {
+  if (!cal || !cal.length) return '';
+  return `<table><tr><th>${tx('Tranche', 'Band')}</th><th>${tx('Cas', 'Cases')}</th><th>${tx('Annoncé', 'Announced')}</th><th>${tx('Réalisé', 'Actual')}</th></tr>
+    ${cal.map(t => `<tr><td>${t.tranche} %</td><td>${t.n}</td><td>${t.annonce} %</td><td>${t.realise} %</td></tr>`).join('')}</table>`;
+}
+function vueBilan() {
+  const C = D.championnats || {};
+  let h = `<h2>${tx("Le bilan de l'algo", "The algo's track record")}</h2><p class="sub">${tx("Quand l'algo annonce 60 %, est-ce que ça arrive 6 fois sur 10 ? Saisons 2022-23 à 2025-26 rejouées comme en direct, puis chaque match depuis le lancement, % figé au coup d'envoi. Tous les matchs comptent.", 'When the algo says 60%, does it happen 6 times out of 10? 2022-23 to 2025-26 replayed as if live, then every match since launch, % frozen at kick-off. Every match counts.')}</p>`;
+  for (const k of Object.keys(C)) {
+    const c = C[k], hi = c.historique || {}, di = c.direct || {};
+    if (!hi.n) continue;
+    h += `<div class="carte"><b>${esc(c.nom)}</b>
+      <div class="kpi"><div><b>${hi.favori_gagne} %</b><span>${tx("favori de l'algo gagnant", "algo's favourite won")}</span></div><div><b>${hi.brier_1n2}</b><span>Brier 1N2 (${tx('naïf', 'naive')} ${hi.brier_1n2_naif})</span></div><div><b>${hi.n}</b><span>${tx('matchs rejoués', 'replayed matches')}</span></div></div>
+      ${tableCal(hi.calibration_1n2)}${(c.publiables || []).includes('1n2') ? '' : `<p style="margin:4px 0 0"><small>${tx("Victoire / nul non publié dans ce championnat : sa calibration n'a pas passé le contrôle. Seuls les pronostics de buts y sont publiés.", 'Win / draw not published in this league: its calibration did not pass the check. Only goal predictions are published here.')}</small></p>`}
+      <p style="margin:6px 0 0"><small>${tx('Depuis le lancement', 'Since launch')} : ${di.n || 0} ${tx('matchs jugés', 'matches judged')}${di.rodage !== false ? ` <span class="rodage">${tx("rien n'est conclu avant 30", 'nothing concluded before 30')}</span>` : di.n_1n2 ? ` · ${tx('favori gagnant', 'favourite won')} ${di.favori_gagne} % · Brier ${di.brier_1n2}` : ''}${di.rodage === false && di.marches ? Object.keys(di.marches).map(k => ` · ${esc(LIB[k] || k)} : ${tx('vu juste', 'right')} ${di.marches[k].vu_juste} %`).join('') : ''}</small></p>
+      ${(c.retires || []).length ? `<p style="margin:4px 0 0"><small class="ko">${tx('Retiré par la règle de retrait', 'Withdrawn by the withdrawal rule')} : ${esc(c.retires.map(x => x === '1n2' ? '1N2' : LIB[x]).join(', '))}</small></p>` : ''}</div>`;
+  }
+  return h + `<p class="sub">${tx('Plus bas est le Brier, meilleur est l\'algo. La référence naïve annonce toujours les fréquences du championnat.', 'The lower the Brier, the better. The naive baseline always announces the league frequencies.')} <a href="/foot/bilan" style="color:var(--p1)">${tx('La page du bilan', 'Track record page')}</a></p>`;
+}
+function rend() {
+  const v = E.vue === 'match' ? vueMatch() : E.vue === 'bilan' ? vueBilan() : vueMatchs();
+  $('#vue').innerHTML = v + `<p class="pied-jeu">${tx("Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).", 'This site gives no betting advice. Sports betting is for adults only and carries risks.')}</p>`;
+  const s = $('#seo'); if (s) s.remove();
+  document.querySelectorAll('.nav-bas [data-v]').forEach(b => b.setAttribute('aria-current', b.dataset.v === (E.vue === 'match' ? 'matchs' : E.vue) ? 'page' : 'false'));
+}
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-f],[data-c],[data-match],[data-retour],[data-v],[data-v2],[data-lang],#theme');
+  if (!t || !D && !t.matches('[data-lang],#theme')) return;
+  if (t.dataset.f) { E.filtre = t.dataset.f; rend(); }
+  else if (t.dataset.c !== undefined && t.classList.contains('puce')) { E.comp = t.dataset.c; rend(); }
+  else if (t.dataset.match) { E.match = t.dataset.match; E.vue = 'match'; rend(); scrollTo(0, 0); }
+  else if (t.dataset.retour !== undefined && !t.dataset.v2) { E.vue = 'matchs'; rend(); }
+  else if (t.dataset.v || t.dataset.v2) { E.vue = t.dataset.v || t.dataset.v2; rend(); scrollTo(0, 0); }
+  else if (t.dataset.lang) { try { localStorage.setItem('te_lang', t.dataset.lang); } catch (e) { /* */ } location.search = '?lang=' + t.dataset.lang; }
+  else if (t.id === 'theme') { const d = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', d); try { localStorage.setItem('te_theme', d); } catch (e) { /* */ } }
+});
+document.querySelectorAll('.lg [data-lang]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.lang === 'en') === EN)));
+if (EN) document.querySelectorAll('.nav-bas [data-v] .l').forEach(b => { b.textContent = b.parentNode.dataset.v === 'bilan' ? 'Record' : 'Matches'; });
+fetch('/foot.json', { credentials: 'same-origin', cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
+  D = d;
+  const auj = jourP(new Date()), M = d.matchs || [];
+  if (!M.some(m => jourP(debut(m)) === auj)) E.filtre = M.some(m => etat(m) === 'avenir') ? 'avenir' : 'fini';
+  rend();
+}).catch(code => {
+  $('#vue').innerHTML = `<p class="vide">${code === 503 ? tx('Les données arrivent : réessayez dans quelques minutes.', 'The data is on its way: try again in a few minutes.') : tx('Les données du foot sont momentanément indisponibles.', 'Football data is temporarily unavailable.')}<br><a href="/" style="color:var(--p1)">${tx('Retour à Game Set Algo', 'Back to Game Set Algo')}</a></p>`;
+});
+</script>
+</body>
+</html>
