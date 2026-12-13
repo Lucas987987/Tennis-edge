@@ -79,6 +79,8 @@ table{border-collapse:collapse;width:100%;font-size:.88rem;margin:6px 0;font-var
 #seo h1{font-family:var(--cond);font-size:1.6rem;line-height:1.15;margin:4px 0 8px}#seo p{margin:0 0 8px;font-size:.92rem}#seo a{color:var(--p1)}#seo .seo-l{line-height:1.9}
 html[lang="en"] #seo{display:none}
 .dq select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:inherit;font-size:.9rem;margin:4px 4px 4px 0}.rep-q{margin:8px 0 4px;font-size:1rem}.rep-q b{font-family:var(--cond);font-size:1.5rem;color:var(--ball)}
+/* 961 : suivre une équipe */
+.favs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.puce.fav[aria-pressed="true"]{background:var(--ball);border-color:var(--ball);color:#141225}.fav-msg{margin:8px 0 0;font-size:.88rem;color:var(--dim)}.fav-msg a{color:var(--p1)}
 .pied-jeu{color:var(--dim);font-size:.72rem;text-align:center;margin:26px 6px 0;line-height:1.45}
 </style>
 </head>
@@ -117,6 +119,12 @@ const pc = v => Math.round(100 * v) + (EN ? '%' : ' %');
 const CJ = v => (1 / Math.max(v, 0.001)).toFixed(2).replace('.', EN ? '.' : ',');   // cote juste de l'algo : 1 / probabilité
 const LIB = { 'plus1.5': tx('Plus de 1,5 but', 'Over 1.5 goals'), 'plus2.5': tx('Plus de 2,5 buts', 'Over 2.5 goals'),
   'plus3.5': tx('Plus de 3,5 buts', 'Over 3.5 goals'), btts: tx('Les deux équipes marquent', 'Both teams to score') };
+const LIBB = { '1N': tx('Double chance domicile ou nul', 'Home or draw'), N2: tx('Double chance nul ou extérieur', 'Draw or away'), '12': tx('Pas de nul', 'No draw'),   // 963 : le bilan des nouveaux pronostics
+  dom_marque: tx('Le domicile marque', 'Home scores'), ext_marque: tx("L'extérieur marque", 'Away scores'), dom_sans_encaisser: tx("Le domicile n'encaisse pas", 'Home clean sheet'),
+  ext_sans_encaisser: tx("L'extérieur n'encaisse pas", 'Away clean sheet'), 'plus0.5': tx('Au moins un but', 'At least one goal'), mt_1n2: tx('Mi-temps', 'Half-time'),
+  'mt_plus0.5': tx('But en 1re mi-temps', 'First-half goal'), 'mt_plus1.5': tx('+1,5 en 1re mi-temps', 'Over 1.5 first half'), corners_le_plus: tx('Plus de corners', 'Most corners'),
+  'corners_plus8.5': tx('+8,5 corners', 'Over 8.5 corners'), 'corners_plus9.5': tx('+9,5 corners', 'Over 9.5 corners'), 'corners_plus10.5': tx('+10,5 corners', 'Over 10.5 corners'),
+  'jaunes_plus3.5': tx('+3,5 jaunes', 'Over 3.5 yellows'), 'jaunes_plus4.5': tx('+4,5 jaunes', 'Over 4.5 yellows'), 'jaunes_plus5.5': tx('+5,5 jaunes', 'Over 5.5 yellows') };
 const LIEN_INSCR = EN ? '/?lang=en&compte=inscription' : '/?compte=inscription', LIEN_CX = LIEN_INSCR.replace('inscription', 'connexion');
 const LIBRE = () => D && D.acces === 'libre';
 const PLUS = () => D && D.acces === 'plus';
@@ -169,7 +177,7 @@ function carte(m) {
   else if (m.buts) pied = `<span>${tx('Buts attendus', 'Expected goals')} ${m.buts[0].toFixed(1)} – ${m.buts[1].toFixed(1)}</span><span>${tx('Le détail ›', 'Details ›')}</span>`;
   return `<button type="button" class="carte m" data-match="${esc(m.id)}">
     <div class="t"><span><span class="comp">${esc(m.comp)}</span>${m.offert && st === 'avenir' ? `<span class="offert">${tx('🎁 Offert', '🎁 Free')}</span>` : ''}</span><span>${haut}</span></div>
-    <div class="eqs"><span class="n">${esc(m.dom)}</span><span class="v">${sc(0)}</span><span class="n">${esc(m.ext)}</span><span class="v">${sc(1)}</span></div>
+    <div class="eqs"><span class="n">${etoile(m, 'dom')}${esc(m.dom)}</span><span class="v">${sc(0)}</span><span class="n">${etoile(m, 'ext')}${esc(m.ext)}</span><span class="v">${sc(1)}</span></div>
     ${resume(m)}<div class="pied">${pied}</div></button>`;
 }
 function filtres() {
@@ -235,7 +243,7 @@ function vueMatch() {
       <div><small>${esc(m.ext)}</small><b>${pc(q['2'])}</b>${PLUS() || m.offert ? `<em>${tx('cote juste', 'fair odds')} ${CJ(q['2'])}</em>` : ''}</div></div>`;
   }
   if (st === 'fini') h += `<p>${tx("% figé au coup d'envoi", '% frozen at kick-off')} · ${vuJuste(m)}</p>`;
-  h += '</div>';
+  h += favBoutons(m) + '</div>';   // 961 : ⭐ suivre chacune des deux équipes
   const ouvert = m.p && !m.verrou && (m.buts || Object.keys(m.p).some(k => k !== '1n2'));
   if (ouvert) {
     let d = '';
@@ -308,11 +316,79 @@ function vueBilan() {
     h += `<div class="carte"><b>${esc(c.nom)}</b>
       <div class="kpi"><div><b>${hi.favori_gagne} %</b><span>${tx("favori de l'algo gagnant", "algo's favourite won")}</span></div><div><b>${hi.brier_1n2}</b><span>Brier 1N2 (${tx('naïf', 'naive')} ${hi.brier_1n2_naif})</span></div><div><b>${hi.n}</b><span>${tx('matchs rejoués', 'replayed matches')}</span></div></div>
       ${tableCal(hi.calibration_1n2)}${(c.publiables || []).includes('1n2') ? '' : `<p style="margin:4px 0 0"><small>${tx("Victoire / nul non publié dans ce championnat : sa calibration n'a pas passé le contrôle. Seuls les pronostics de buts y sont publiés.", 'Win / draw not published in this league: its calibration did not pass the check. Only goal predictions are published here.')}</small></p>`}
-      <p style="margin:6px 0 0"><small>${tx('Depuis le lancement', 'Since launch')} : ${di.n || 0} ${tx('matchs jugés', 'matches judged')}${di.rodage !== false ? ` <span class="rodage">${tx("rien n'est conclu avant 30", 'nothing concluded before 30')}</span>` : di.n_1n2 ? ` · ${tx('favori gagnant', 'favourite won')} ${di.favori_gagne} % · Brier ${di.brier_1n2}` : ''}${di.rodage === false && di.marches ? Object.keys(di.marches).map(k => ` · ${esc(LIB[k] || k)} : ${tx('vu juste', 'right')} ${di.marches[k].vu_juste} %`).join('') : ''}</small></p>
+      <p style="margin:6px 0 0"><small>${tx('Depuis le lancement', 'Since launch')} : ${di.n || 0} ${tx('matchs jugés', 'matches judged')}${di.rodage !== false ? ` <span class="rodage">${tx("rien n'est conclu avant 30", 'nothing concluded before 30')}</span>` : di.n_1n2 ? ` · ${tx('favori gagnant', 'favourite won')} ${di.favori_gagne} % · Brier ${di.brier_1n2}` : ''}${di.rodage === false && di.marches ? Object.keys(di.marches).map(k => ` · ${esc(LIB[k] || LIBB[k] || k)} : ${tx('vu juste', 'right')} ${di.marches[k].vu_juste} %`).join('') : ''}</small></p>
       ${(c.retires || []).length ? `<p style="margin:4px 0 0"><small class="ko">${tx('Retiré par la règle de retrait', 'Withdrawn by the withdrawal rule')} : ${esc(c.retires.map(x => x === '1n2' ? '1N2' : LIB[x]).join(', '))}</small></p>` : ''}</div>`;
   }
   return h + `<p class="sub">${tx('Plus bas est le Brier, meilleur est l\'algo. La référence naïve annonce toujours les fréquences du championnat.', 'The lower the Brier, the better. The naive baseline always announces the league frequencies.')} <a href="/foot/bilan" style="color:var(--p1)">${tx('La page du bilan', 'Track record page')}</a></p>`;
 }
+/* ------------------------------------------------------------------ 961 : suivre ses équipes */
+// 13/12/2026 (paquet 961, Lucas : « étendre au foot ce qui existe pour le basket ») — ⭐ Suivre sur le détail d'un match,
+// pour chacune des deux équipes (mêmes favoris que le tennis et le basket, sur le compte ; préfixe « ft: » : équipe
+// « ft:eq:F1:Lens ») ; ⭐ devant une équipe suivie sur les cartes. Le worker (notifs.js : notifsFoot) envoie alors, à tout
+// compte confirmé qui a activé les alertes sur son téléphone : le matin « ton équipe joue aujourd'hui » (heure, et le %
+// de l'algo quand il est publié : gratuit avec un compte, comme sur cette page), le coup d'envoi, le résultat final.
+// Sans compte : l'invitation à en créer un. Le téléphone s'active ici même (🔔).
+const FAV = { connecte: false, verifie: false, appareils: 0, cles: new Set(), msg: '', msgCle: '' };
+const favCles = f => new Set(((f && f.joueurs) || []).filter(k => String(k).startsWith('ft:')));
+function favLire(o) {
+  const c = o && o.compte;
+  FAV.connecte = !!c; FAV.verifie = !!(c && (c.verifie || c.abonne)); FAV.appareils = (c && c.appareils) || 0; FAV.cles = favCles(c && c.favoris);
+}
+const cleEq = (m, c) => `ft:eq:${m.div}:${m[c]}`;
+const etoile = (m, c) => FAV.cles.has(cleEq(m, c)) ? '⭐ ' : '';
+function favBoutons(m) {
+  const b = c => { const k = cleEq(m, c), on = FAV.cles.has(k), n = esc(m[c]);
+    return `<button type="button" class="puce fav" data-fav="${esc(k)}" aria-pressed="${on}">${on ? tx(`⭐ ${n} : suivi`, `⭐ Following ${n}`) : tx(`☆ Suivre ${n}`, `☆ Follow ${n}`)}</button>`; };
+  const ici = FAV.msg && [cleEq(m, 'dom'), cleEq(m, 'ext')].includes(FAV.msgCle);
+  return `<div class="favs">${b('dom')}${b('ext')}</div>${ici ? `<p class="fav-msg" role="status">${FAV.msg}</p>` : ''}`;
+}
+const NT_POSSIBLE = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+function favInvite() {
+  if (!FAV.verifie) return tx("✅ Suivi. Confirme ton adresse e-mail (lien reçu à l'inscription) pour recevoir les alertes.", '✅ Following. Confirm your e-mail address (link sent when you signed up) to get the alerts.');
+  if (FAV.appareils) return tx("✅ Suivi : une alerte sur ton téléphone le jour du match, au coup d'envoi et au résultat final.", '✅ Following: an alert on your phone on match day, at kick-off and at full time.');
+  if (!NT_POSSIBLE()) return tx("✅ Suivi. Ce navigateur ne reçoit pas les notifications (sur iPhone : ajoute d'abord le site à l'écran d'accueil).", '✅ Following. This browser cannot get notifications (on iPhone: add the site to your home screen first).');
+  return tx('✅ Suivi.', '✅ Following.') + ` <button type="button" class="puce" data-ft-notif="1">${tx('🔔 Activer les alertes sur ce téléphone', '🔔 Turn on alerts on this phone')}</button>`;
+}
+function favBasculer(cle) {
+  FAV.msgCle = cle;
+  if (!FAV.connecte) {
+    FAV.msg = tx(`Crée ton compte gratuit pour suivre tes équipes : une alerte le jour du match, au coup d'envoi et au résultat final. 3 jours d'accès Plus offerts, sans carte ni abonnement à activer. <a href="${LIEN_INSCR}">Créer mon compte</a> · <a href="${LIEN_CX}">Me connecter</a>`,
+      `Create your free account to follow your teams: an alert on match day, at kick-off and at full time. <a href="${LIEN_INSCR}">Create my account</a> · <a href="${LIEN_CX}">Log in</a>`);
+    rend(); return;
+  }
+  const actif = !FAV.cles.has(cle), rate = tx('Impossible pour l’instant, réessaie.', 'Not possible right now, try again.');
+  fetch('/compte/api/favoris', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: 'joueur', cle, actif, lang: EN ? 'en' : 'fr' }) }).then(r => r.json()).then(o => {
+    if (o && o.ok) { FAV.cles = favCles(o.favoris); FAV.msg = actif ? favInvite() : ''; } else FAV.msg = rate;
+    rend();
+  }).catch(() => { FAV.msg = rate; rend(); });
+}
+function cleOctetsFt(b) { b = b.replace(/-/g, '+').replace(/_/g, '/'); const x = atob(b + '='.repeat((4 - b.length % 4) % 4)); return Uint8Array.from(x, c => c.charCodeAt(0)); }
+async function notifActiver(b) {
+  b.disabled = true;
+  try {
+    if (await Notification.requestPermission() !== 'granted') { FAV.msg = tx('Notifications refusées : à autoriser dans les réglages du navigateur.', 'Notifications blocked: allow them in the browser settings.'); return rend(); }
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    const reg = await navigator.serviceWorker.ready, o = await (await fetch('/compte/api/push/cle', { cache: 'no-store' })).json();
+    if (!o || !o.ok || !o.cle) throw new Error('cle');
+    const cle = cleOctetsFt(o.cle);
+    let sub = await reg.pushManager.getSubscription();
+    const meme = sub && sub.options && sub.options.applicationServerKey && new Uint8Array(sub.options.applicationServerKey).join() === cle.join();
+    if (sub && !meme) { await sub.unsubscribe(); sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cle });
+    const j = sub.toJSON(), r = await (await fetch('/compte/api/push', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lang: EN ? 'en' : 'fr', appareil: { endpoint: j.endpoint, keys: j.keys } }) })).json();
+    if (!r || !r.ok) throw new Error('push');
+    FAV.appareils = r.appareils || 1; FAV.msg = tx('🔔 Alertes activées sur ce téléphone.', '🔔 Alerts on for this phone.');
+  } catch (e) { FAV.msg = tx('Activation impossible pour l’instant, réessaie.', 'Could not turn alerts on right now, try again.'); }
+  rend();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fav]'); if (b) { e.preventDefault(); favBasculer(b.dataset.fav); return; }
+  const n = e.target.closest('[data-ft-notif]'); if (n) { e.preventDefault(); notifActiver(n); }
+});
+fetch('/compte/api/moi', { cache: 'no-store', credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(o => { favLire(o); if (D) rend(); }).catch(() => {});
+
 function rend() {
   const v = E.vue === 'match' ? vueMatch() : E.vue === 'bilan' ? vueBilan() : vueMatchs();
   $('#vue').innerHTML = v + `<p class="pied-jeu">${tx("Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).", 'This site gives no betting advice. Sports betting is for adults only and carries risks.')}</p>`;

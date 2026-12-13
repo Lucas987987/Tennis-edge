@@ -1,0 +1,2121 @@
+{
+ "paquet": 960,
+ "regle": "(écrite le 13/12/2026 AVANT tout calcul de cette étude, non modifiable ensuite)\n\n1. Rejeu du modèle de production, championnat par championnat : réglages gelés de l'étude 945, modèle B ou C\n   retenu, recalages retenus par l'étude 946, réajusté chaque lundi sur les seuls matchs déjà joués. Le % jugé\n   est le % PRINCIPAL du championnat (celui que porte la note v1) : le 1N2 quand il est publiable, sinon le\n   premier pronostic publiable. « Favori » = l'issue au % le plus haut ; « réussite » = le favori s'est réalisé.\n   Sur l'apprentissage, l'ajustement emploie la cible corrigée du diagnostic 959 (un match sans tirs cadrés\n   garde ses buts pour cible) : sans elle, les % de Ligue 2 d'avant 2019 sont faussés par un défaut de code qui\n   n'existe plus sur les saisons récentes. Sur le jugement, le code de production tel qu'il est.\n2. Table construite UNIQUEMENT sur l'apprentissage 2011-12 → 2021-22. Matchs semblables : même championnat, même\n   tranche du % le plus haut (< 40, 40-50, 50-60, 60-70, ≥ 70), même sens du favori, même contexte (début de\n   saison = moins de 6 matchs joués cette saison par l'équipe la moins connue ; promu ou non). Erreur d'une\n   case = moyenne de (réussite − % annoncé), lissée vers la case plus large avec K = 250 matchs :\n   championnat → tranche → tranche × sens → tranche × sens × contexte. Aucun de ces choix (tranches, K, pente)\n   n'est réglé sur des données : ils sont posés ici.\n   Note v2 = 100 − 4 × |erreur lissée en points|, bornée entre 0 et 100 (même pente que la v1).\n3. Jugement UNIQUE sur 2022-23 → 2025-26 (moitiés 2022-24 et 2024-26), chaque championnat indépendamment.\n   Les matchs jugés sont classés par note ; tiers le plus haut et tiers le plus bas (égalités départagées par\n   un tirage au sort de graine fixe 960, le même pour les deux notes). Dans un tiers, l'écart E est l'écart moyen\n   |% annoncé − % réalisé| du favori par tranche de 10 points, pondéré par le nombre de matchs (une ECE, en\n   points). Séparation S = E(tiers bas) − E(tiers haut) : positive quand la note classe bien la fiabilité.\n4. Note de comparaison : la note v1 À ARMES ÉGALES, c'est-à-dire la formule v1 inchangée\n   (previsions_foot.note_fiabilite) avec ses tranches mesurées sur l'apprentissage, comme la v2. La v1 publiée\n   lit ses tranches sur 2022-2026, les saisons mêmes du jugement : elle connaît déjà les réponses, sa\n   séparation y est flatteuse par construction ; elle est donnée pour information seulement.\n5. La note v2 est RETENUE dans un championnat si, tout à la fois :\n   - au moins 1 000 matchs jugés (donc au moins 300 par tiers) ;\n   - S(v2) ≥ 1,0 point ;\n   - S(v2) ≥ S(v1 à armes égales) + 1,0 point ;\n   - S(v2) > 0 dans chaque moitié (tiers refaits dans chaque moitié).\n   Sinon la note v1 reste en place dans ce championnat.\n6. Pour information seulement (hors règle) : la log loss du % principal par tiers. Elle n'est pas le critère\n   car elle récompense la force du favori (un match à 75 % a une meilleure log loss qu'un match à 40 %, même\n   si les deux % sont exacts), pas le fait que le % annoncé colle au réel.\n7. En production : table et paramètres gelés (foot/fiabilite_foot.py les lit dans ce JSON) ; nouvelle étude\n   pour tout changement.",
+ "date": "2026-12-13",
+ "gel": {
+  "k_lissage": 250.0,
+  "pente": 4.0,
+  "bornes_tranches": [
+   40,
+   50,
+   60,
+   70
+  ],
+  "joues_debut": 6
+ },
+ "criteres": {
+  "n_min": 1000,
+  "n_tiers_min": 300,
+  "separation_min": 1.0,
+  "avance_min": 1.0,
+  "graine": 960
+ },
+ "championnats": {
+  "F1": {
+   "nom": "Ligue 1",
+   "principal": "1n2",
+   "modele": "B",
+   "recalage_du_principal": true,
+   "n_apprentissage": 4079,
+   "n_jugement": 1298,
+   "table": {
+    "n": 4079,
+    "championnat": 0.00431,
+    "cases": {
+     "0-40": [
+      830,
+      0.00645
+     ],
+     "0-40|1": [
+      473,
+      -0.00833
+     ],
+     "0-40|1|debut": [
+      54,
+      -0.03158
+     ],
+     "0-40|1|debut+promu": [
+      14,
+      -0.00877
+     ],
+     "0-40|1|lance": [
+      310,
+      -0.01456
+     ],
+     "0-40|1|lance+promu": [
+      95,
+      0.01191
+     ],
+     "0-40|2": [
+      336,
+      0.02674
+     ],
+     "0-40|2|debut": [
+      33,
+      0.04351
+     ],
+     "0-40|2|debut+promu": [
+      20,
+      0.02313
+     ],
+     "0-40|2|lance": [
+      192,
+      0.04635
+     ],
+     "0-40|2|lance+promu": [
+      91,
+      0.00515
+     ],
+     "0-40|N": [
+      21,
+      0.00395
+     ],
+     "0-40|N|debut": [
+      5,
+      0.00838
+     ],
+     "0-40|N|debut+promu": [
+      2,
+      0.00097
+     ],
+     "0-40|N|lance": [
+      12,
+      0.00278
+     ],
+     "0-40|N|lance+promu": [
+      2,
+      0.00116
+     ],
+     "40-50": [
+      1595,
+      0.01518
+     ],
+     "40-50|1": [
+      1231,
+      0.01198
+     ],
+     "40-50|1|debut": [
+      193,
+      0.03881
+     ],
+     "40-50|1|debut+promu": [
+      13,
+      0.01208
+     ],
+     "40-50|1|lance": [
+      892,
+      0.00274
+     ],
+     "40-50|1|lance+promu": [
+      133,
+      0.00632
+     ],
+     "40-50|2": [
+      364,
+      0.02734
+     ],
+     "40-50|2|debut": [
+      30,
+      0.00922
+     ],
+     "40-50|2|debut+promu": [
+      23,
+      0.02485
+     ],
+     "40-50|2|lance": [
+      198,
+      0.06861
+     ],
+     "40-50|2|lance+promu": [
+      113,
+      0.00066
+     ],
+     "50-60": [
+      960,
+      -0.00257
+     ],
+     "50-60|1": [
+      818,
+      -0.01094
+     ],
+     "50-60|1|debut": [
+      113,
+      -0.02622
+     ],
+     "50-60|1|debut+promu": [
+      38,
+      -0.03063
+     ],
+     "50-60|1|lance": [
+      494,
+      0.01228
+     ],
+     "50-60|1|lance+promu": [
+      173,
+      -0.0302
+     ],
+     "50-60|2": [
+      142,
+      0.01582
+     ],
+     "50-60|2|debut": [
+      16,
+      0.00493
+     ],
+     "50-60|2|debut+promu": [
+      12,
+      0.00913
+     ],
+     "50-60|2|lance": [
+      77,
+      0.04305
+     ],
+     "50-60|2|lance+promu": [
+      37,
+      0.01702
+     ],
+     "60-70": [
+      460,
+      -0.02247
+     ],
+     "60-70|1": [
+      400,
+      -0.03728
+     ],
+     "60-70|1|debut": [
+      37,
+      -0.05232
+     ],
+     "60-70|1|debut+promu": [
+      27,
+      -0.03838
+     ],
+     "60-70|1|lance": [
+      197,
+      -0.02358
+     ],
+     "60-70|1|lance+promu": [
+      139,
+      -0.05066
+     ],
+     "60-70|2": [
+      60,
+      -0.01303
+     ],
+     "60-70|2|debut": [
+      7,
+      -0.00671
+     ],
+     "60-70|2|lance": [
+      37,
+      -0.01037
+     ],
+     "60-70|2|lance+promu": [
+      16,
+      -0.01312
+     ],
+     "70-100": [
+      234,
+      0.01462
+     ],
+     "70-100|1": [
+      218,
+      0.02057
+     ],
+     "70-100|1|debut": [
+      17,
+      0.02232
+     ],
+     "70-100|1|debut+promu": [
+      14,
+      0.02296
+     ],
+     "70-100|1|lance": [
+      128,
+      0.0229
+     ],
+     "70-100|1|lance+promu": [
+      59,
+      0.01897
+     ],
+     "70-100|2": [
+      16,
+      0.01383
+     ],
+     "70-100|2|debut": [
+      1,
+      0.01491
+     ],
+     "70-100|2|debut+promu": [
+      4,
+      0.01372
+     ],
+     "70-100|2|lance": [
+      3,
+      0.01287
+     ],
+     "70-100|2|lance+promu": [
+      8,
+      0.01307
+     ]
+    }
+   },
+   "tranches_v1_apprentissage": [
+    {
+     "tranche": "30-40",
+     "n": 830,
+     "annonce": 37.6,
+     "realise": 38.3
+    },
+    {
+     "tranche": "40-50",
+     "n": 1595,
+     "annonce": 44.8,
+     "realise": 46.5
+    },
+    {
+     "tranche": "50-60",
+     "n": 960,
+     "annonce": 54.6,
+     "realise": 54.2
+    },
+    {
+     "tranche": "60-70",
+     "n": 460,
+     "annonce": 64.1,
+     "realise": 60.4
+    },
+    {
+     "tranche": "70-80",
+     "n": 180,
+     "annonce": 74.7,
+     "realise": 76.1
+    },
+    {
+     "tranche": "80-90",
+     "n": 51,
+     "annonce": 83.8,
+     "realise": 90.2
+    }
+   ],
+   "jugement": {
+    "v2": {
+     "n_tiers": 432,
+     "ecart_tiers_haut": 1.54,
+     "ecart_tiers_bas": 2.23,
+     "separation": 0.69,
+     "logloss_tiers_haut": 1.0392,
+     "logloss_tiers_bas": 1.0321,
+     "separation_moities": [
+      -1.94,
+      -3.52
+     ],
+     "notes": {
+      "min": 73,
+      "quart": 84,
+      "mediane": 93,
+      "trois_quarts": 96,
+      "max": 100,
+      "distinctes": 20
+     }
+    },
+    "v1_armes_egales": {
+     "n_tiers": 432,
+     "ecart_tiers_haut": 2.23,
+     "ecart_tiers_bas": 3.66,
+     "separation": 1.43,
+     "logloss_tiers_haut": 1.0286,
+     "logloss_tiers_bas": 0.9217,
+     "separation_moities": [
+      3.69,
+      4.29
+     ],
+     "notes": {
+      "min": 56,
+      "quart": 85,
+      "mediane": 93,
+      "trois_quarts": 97,
+      "max": 98,
+      "distinctes": 28
+     }
+    },
+    "v1_publiee_pour_information": {
+     "n_tiers": 432,
+     "ecart_tiers_haut": 2.33,
+     "ecart_tiers_bas": 4.01,
+     "separation": 1.68,
+     "logloss_tiers_haut": 1.0325,
+     "logloss_tiers_bas": 0.902,
+     "separation_moities": [
+      4.45,
+      5.04
+     ],
+     "notes": {
+      "min": 53,
+      "quart": 84,
+      "mediane": 90,
+      "trois_quarts": 90,
+      "max": 96,
+      "distinctes": 37
+     }
+    }
+   },
+   "conditions": {
+    "au_moins_1000_matchs": true,
+    "separation_v2_au_moins_1_point": false,
+    "avance_sur_v1_au_moins_1_point": false,
+    "positive_dans_chaque_moitie": false
+   },
+   "retenue": false
+  },
+  "E0": {
+   "nom": "Premier League",
+   "principal": "1n2",
+   "modele": "C",
+   "recalage_du_principal": false,
+   "n_apprentissage": 4180,
+   "n_jugement": 1520,
+   "table": {
+    "n": 4180,
+    "championnat": 0.03545,
+    "cases": {
+     "0-40": [
+      720,
+      0.02239
+     ],
+     "0-40|1": [
+      405,
+      0.0127
+     ],
+     "0-40|1|debut": [
+      48,
+      0.00652
+     ],
+     "0-40|1|debut+promu": [
+      28,
+      0.00614
+     ],
+     "0-40|1|lance": [
+      232,
+      -0.00205
+     ],
+     "0-40|1|lance+promu": [
+      97,
+      0.0368
+     ],
+     "0-40|2": [
+      313,
+      0.02923
+     ],
+     "0-40|2|debut": [
+      37,
+      0.0431
+     ],
+     "0-40|2|debut+promu": [
+      17,
+      0.0371
+     ],
+     "0-40|2|lance": [
+      185,
+      0.01228
+     ],
+     "0-40|2|lance+promu": [
+      74,
+      0.03851
+     ],
+     "0-40|N": [
+      2,
+      0.01931
+     ],
+     "0-40|N|lance+promu": [
+      2,
+      0.01625
+     ],
+     "40-50": [
+      1625,
+      0.0081
+     ],
+     "40-50|1": [
+      1028,
+      -0.01443
+     ],
+     "40-50|1|debut": [
+      119,
+      -0.04383
+     ],
+     "40-50|1|debut+promu": [
+      35,
+      -0.01878
+     ],
+     "40-50|1|lance": [
+      659,
+      -0.01099
+     ],
+     "40-50|1|lance+promu": [
+      215,
+      -0.00729
+     ],
+     "40-50|2": [
+      597,
+      0.03404
+     ],
+     "40-50|2|debut": [
+      77,
+      0.06391
+     ],
+     "40-50|2|debut+promu": [
+      20,
+      0.02204
+     ],
+     "40-50|2|lance": [
+      369,
+      0.04887
+     ],
+     "40-50|2|lance+promu": [
+      131,
+      0.00983
+     ],
+     "50-60": [
+      975,
+      0.04308
+     ],
+     "50-60|1": [
+      647,
+      0.03489
+     ],
+     "50-60|1|debut": [
+      84,
+      0.02454
+     ],
+     "50-60|1|debut+promu": [
+      27,
+      0.02882
+     ],
+     "50-60|1|lance": [
+      386,
+      0.03151
+     ],
+     "50-60|1|lance+promu": [
+      150,
+      0.04801
+     ],
+     "50-60|2": [
+      328,
+      0.05907
+     ],
+     "50-60|2|debut": [
+      34,
+      0.07195
+     ],
+     "50-60|2|debut+promu": [
+      17,
+      0.05854
+     ],
+     "50-60|2|lance": [
+      182,
+      0.05893
+     ],
+     "50-60|2|lance+promu": [
+      95,
+      0.06066
+     ],
+     "60-70": [
+      605,
+      0.08856
+     ],
+     "60-70|1": [
+      499,
+      0.09686
+     ],
+     "60-70|1|debut": [
+      61,
+      0.09366
+     ],
+     "60-70|1|debut+promu": [
+      21,
+      0.09777
+     ],
+     "60-70|1|lance": [
+      320,
+      0.0993
+     ],
+     "60-70|1|lance+promu": [
+      97,
+      0.10098
+     ],
+     "60-70|2": [
+      106,
+      0.10841
+     ],
+     "60-70|2|debut": [
+      6,
+      0.10626
+     ],
+     "60-70|2|debut+promu": [
+      7,
+      0.10812
+     ],
+     "60-70|2|lance": [
+      62,
+      0.11404
+     ],
+     "60-70|2|lance+promu": [
+      31,
+      0.12204
+     ],
+     "70-100": [
+      255,
+      0.05365
+     ],
+     "70-100|1": [
+      234,
+      0.0642
+     ],
+     "70-100|1|debut": [
+      17,
+      0.05019
+     ],
+     "70-100|1|debut+promu": [
+      19,
+      0.07662
+     ],
+     "70-100|1|lance": [
+      111,
+      0.07408
+     ],
+     "70-100|1|lance+promu": [
+      87,
+      0.06261
+     ],
+     "70-100|2": [
+      21,
+      0.05159
+     ],
+     "70-100|2|debut+promu": [
+      5,
+      0.04415
+     ],
+     "70-100|2|lance": [
+      3,
+      0.05438
+     ],
+     "70-100|2|lance+promu": [
+      13,
+      0.05415
+     ]
+    }
+   },
+   "tranches_v1_apprentissage": [
+    {
+     "tranche": "30-40",
+     "n": 720,
+     "annonce": 37.8,
+     "realise": 39.6
+    },
+    {
+     "tranche": "40-50",
+     "n": 1625,
+     "annonce": 44.9,
+     "realise": 45.3
+    },
+    {
+     "tranche": "50-60",
+     "n": 975,
+     "annonce": 54.4,
+     "realise": 58.9
+    },
+    {
+     "tranche": "60-70",
+     "n": 605,
+     "annonce": 64.7,
+     "realise": 75.7
+    },
+    {
+     "tranche": "70-80",
+     "n": 227,
+     "annonce": 73.8,
+     "realise": 81.5
+    },
+    {
+     "tranche": "80-90",
+     "n": 28,
+     "annonce": 83.3,
+     "realise": 85.7
+    }
+   ],
+   "jugement": {
+    "v2": {
+     "n_tiers": 506,
+     "ecart_tiers_haut": 3.69,
+     "ecart_tiers_bas": 2.25,
+     "separation": -1.44,
+     "logloss_tiers_haut": 1.0551,
+     "logloss_tiers_bas": 0.8786,
+     "separation_moities": [
+      -2.23,
+      -0.43
+     ],
+     "notes": {
+      "min": 51,
+      "quart": 76,
+      "mediane": 85,
+      "trois_quarts": 96,
+      "max": 99,
+      "distinctes": 28
+     }
+    },
+    "v1_armes_egales": {
+     "n_tiers": 506,
+     "ecart_tiers_haut": 1.28,
+     "ecart_tiers_bas": 4.34,
+     "separation": 3.06,
+     "logloss_tiers_haut": 1.0671,
+     "logloss_tiers_bas": 0.8646,
+     "separation_moities": [
+      1.76,
+      1.99
+     ],
+     "notes": {
+      "min": 27,
+      "quart": 74,
+      "mediane": 82,
+      "trois_quarts": 98,
+      "max": 98,
+      "distinctes": 41
+     }
+    },
+    "v1_publiee_pour_information": {
+     "n_tiers": 506,
+     "ecart_tiers_haut": 1.08,
+     "ecart_tiers_bas": 6.14,
+     "separation": 5.06,
+     "logloss_tiers_haut": 1.0751,
+     "logloss_tiers_bas": 0.8847,
+     "separation_moities": [
+      2.93,
+      3.53
+     ],
+     "notes": {
+      "min": 43,
+      "quart": 86,
+      "mediane": 91,
+      "trois_quarts": 98,
+      "max": 98,
+      "distinctes": 37
+     }
+    }
+   },
+   "conditions": {
+    "au_moins_1000_matchs": true,
+    "separation_v2_au_moins_1_point": false,
+    "avance_sur_v1_au_moins_1_point": false,
+    "positive_dans_chaque_moitie": false
+   },
+   "retenue": false
+  },
+  "D1": {
+   "nom": "Bundesliga",
+   "principal": "1n2",
+   "modele": "C",
+   "recalage_du_principal": false,
+   "n_apprentissage": 3366,
+   "n_jugement": 1224,
+   "table": {
+    "n": 3366,
+    "championnat": 0.01774,
+    "cases": {
+     "0-40": [
+      608,
+      0.01712
+     ],
+     "0-40|1": [
+      342,
+      0.00884
+     ],
+     "0-40|1|debut": [
+      49,
+      -0.00187
+     ],
+     "0-40|1|debut+promu": [
+      16,
+      0.00811
+     ],
+     "0-40|1|lance": [
+      212,
+      -0.00089
+     ],
+     "0-40|1|lance+promu": [
+      65,
+      0.02735
+     ],
+     "0-40|2": [
+      265,
+      0.02703
+     ],
+     "0-40|2|debut": [
+      33,
+      0.00802
+     ],
+     "0-40|2|debut+promu": [
+      8,
+      0.0299
+     ],
+     "0-40|2|lance": [
+      167,
+      0.0394
+     ],
+     "0-40|2|lance+promu": [
+      57,
+      0.0334
+     ],
+     "0-40|N": [
+      1,
+      0.01569
+     ],
+     "0-40|N|debut+promu": [
+      1,
+      0.01427
+     ],
+     "40-50": [
+      1444,
+      -0.00352
+     ],
+     "40-50|1": [
+      1063,
+      0.00113
+     ],
+     "40-50|1|debut": [
+      145,
+      0.01571
+     ],
+     "40-50|1|debut+promu": [
+      60,
+      -0.01516
+     ],
+     "40-50|1|lance": [
+      660,
+      0.00643
+     ],
+     "40-50|1|lance+promu": [
+      198,
+      -0.00863
+     ],
+     "40-50|2": [
+      381,
+      -0.02162
+     ],
+     "40-50|2|debut": [
+      52,
+      -0.00707
+     ],
+     "40-50|2|debut+promu": [
+      12,
+      -0.02534
+     ],
+     "40-50|2|lance": [
+      240,
+      -0.03513
+     ],
+     "40-50|2|lance+promu": [
+      77,
+      -0.02567
+     ],
+     "50-60": [
+      746,
+      0.02412
+     ],
+     "50-60|1": [
+      557,
+      0.02068
+     ],
+     "50-60|1|debut": [
+      74,
+      0.01212
+     ],
+     "50-60|1|debut+promu": [
+      28,
+      0.01417
+     ],
+     "50-60|1|lance": [
+      357,
+      0.01792
+     ],
+     "50-60|1|lance+promu": [
+      98,
+      0.0362
+     ],
+     "50-60|2": [
+      189,
+      0.03408
+     ],
+     "50-60|2|debut": [
+      31,
+      0.03468
+     ],
+     "50-60|2|debut+promu": [
+      8,
+      0.03894
+     ],
+     "50-60|2|lance": [
+      117,
+      0.03124
+     ],
+     "50-60|2|lance+promu": [
+      33,
+      0.04155
+     ],
+     "60-70": [
+      370,
+      0.05217
+     ],
+     "60-70|1": [
+      265,
+      0.0559
+     ],
+     "60-70|1|debut": [
+      35,
+      0.07903
+     ],
+     "60-70|1|debut+promu": [
+      4,
+      0.05235
+     ],
+     "60-70|1|lance": [
+      169,
+      0.05338
+     ],
+     "60-70|1|lance+promu": [
+      57,
+      0.04384
+     ],
+     "60-70|2": [
+      105,
+      0.07101
+     ],
+     "60-70|2|debut": [
+      11,
+      0.06402
+     ],
+     "60-70|2|debut+promu": [
+      1,
+      0.0721
+     ],
+     "60-70|2|lance": [
+      71,
+      0.08111
+     ],
+     "60-70|2|lance+promu": [
+      22,
+      0.0821
+     ],
+     "70-100": [
+      198,
+      0.03746
+     ],
+     "70-100|1": [
+      181,
+      0.04399
+     ],
+     "70-100|1|debut": [
+      31,
+      0.04891
+     ],
+     "70-100|1|debut+promu": [
+      3,
+      0.04624
+     ],
+     "70-100|1|lance": [
+      114,
+      0.0432
+     ],
+     "70-100|1|lance+promu": [
+      33,
+      0.04388
+     ],
+     "70-100|2": [
+      17,
+      0.04538
+     ],
+     "70-100|2|debut": [
+      1,
+      0.0463
+     ],
+     "70-100|2|debut+promu": [
+      2,
+      0.04682
+     ],
+     "70-100|2|lance": [
+      11,
+      0.05187
+     ],
+     "70-100|2|lance+promu": [
+      3,
+      0.04415
+     ]
+    }
+   },
+   "tranches_v1_apprentissage": [
+    {
+     "tranche": "30-40",
+     "n": 608,
+     "annonce": 38.0,
+     "realise": 39.6
+    },
+    {
+     "tranche": "40-50",
+     "n": 1444,
+     "annonce": 44.6,
+     "realise": 43.9
+    },
+    {
+     "tranche": "50-60",
+     "n": 746,
+     "annonce": 54.5,
+     "realise": 57.1
+    },
+    {
+     "tranche": "60-70",
+     "n": 370,
+     "annonce": 64.3,
+     "realise": 71.9
+    },
+    {
+     "tranche": "70-80",
+     "n": 166,
+     "annonce": 74.3,
+     "realise": 80.1
+    },
+    {
+     "tranche": "80-90",
+     "n": 32,
+     "annonce": 82.4,
+     "realise": 90.6
+    }
+   ],
+   "jugement": {
+    "v2": {
+     "n_tiers": 408,
+     "ecart_tiers_haut": 1.14,
+     "ecart_tiers_bas": 4.88,
+     "separation": 3.74,
+     "logloss_tiers_haut": 1.0683,
+     "logloss_tiers_bas": 0.8887,
+     "separation_moities": [
+      4.37,
+      8.54
+     ],
+     "notes": {
+      "min": 67,
+      "quart": 84,
+      "mediane": 93,
+      "trois_quarts": 97,
+      "max": 100,
+      "distinctes": 20
+     }
+    },
+    "v1_armes_egales": {
+     "n_tiers": 408,
+     "ecart_tiers_haut": 1.52,
+     "ecart_tiers_bas": 4.73,
+     "separation": 3.21,
+     "logloss_tiers_haut": 1.083,
+     "logloss_tiers_bas": 0.8718,
+     "separation_moities": [
+      0.98,
+      7.29
+     ],
+     "notes": {
+      "min": 46,
+      "quart": 77,
+      "mediane": 90,
+      "trois_quarts": 97,
+      "max": 97,
+      "distinctes": 37
+     }
+    },
+    "v1_publiee_pour_information": {
+     "n_tiers": 408,
+     "ecart_tiers_haut": 2.86,
+     "ecart_tiers_bas": 5.74,
+     "separation": 2.88,
+     "logloss_tiers_haut": 1.0373,
+     "logloss_tiers_bas": 0.865,
+     "separation_moities": [
+      -1.35,
+      8.27
+     ],
+     "notes": {
+      "min": 54,
+      "quart": 80,
+      "mediane": 95,
+      "trois_quarts": 95,
+      "max": 99,
+      "distinctes": 31
+     }
+    }
+   },
+   "conditions": {
+    "au_moins_1000_matchs": true,
+    "separation_v2_au_moins_1_point": true,
+    "avance_sur_v1_au_moins_1_point": false,
+    "positive_dans_chaque_moitie": true
+   },
+   "retenue": false
+  },
+  "I1": {
+   "nom": "Serie A",
+   "principal": "plus1.5",
+   "modele": "B",
+   "recalage_du_principal": false,
+   "n_apprentissage": 4180,
+   "n_jugement": 1520,
+   "table": {
+    "n": 4180,
+    "championnat": 0.00468,
+    "cases": {
+     "50-60": [
+      2,
+      0.0079
+     ],
+     "50-60|oui": [
+      2,
+      0.0111
+     ],
+     "50-60|oui|lance": [
+      1,
+      0.01268
+     ],
+     "50-60|oui|lance+promu": [
+      1,
+      0.0127
+     ],
+     "60-70": [
+      515,
+      0.02603
+     ],
+     "60-70|oui": [
+      515,
+      0.03301
+     ],
+     "60-70|oui|debut": [
+      78,
+      0.05274
+     ],
+     "60-70|oui|debut+promu": [
+      18,
+      0.03731
+     ],
+     "60-70|oui|lance": [
+      294,
+      0.02557
+     ],
+     "60-70|oui|lance+promu": [
+      125,
+      0.02811
+     ],
+     "70-100": [
+      3663,
+      0.0003
+     ],
+     "70-100|oui": [
+      3663,
+      2e-05
+     ],
+     "70-100|oui|debut": [
+      416,
+      -0.0155
+     ],
+     "70-100|oui|debut+promu": [
+      176,
+      3e-05
+     ],
+     "70-100|oui|lance": [
+      2203,
+      -0.00098
+     ],
+     "70-100|oui|lance+promu": [
+      868,
+      0.0114
+     ]
+    }
+   },
+   "tranches_v1_apprentissage": [
+    {
+     "tranche": "60-70",
+     "n": 515,
+     "annonce": 67.4,
+     "realise": 71.1
+    },
+    {
+     "tranche": "70-80",
+     "n": 2685,
+     "annonce": 75.2,
+     "realise": 76.0
+    },
+    {
+     "tranche": "80-90",
+     "n": 971,
+     "annonce": 82.7,
+     "realise": 80.7
+    }
+   ],
+   "jugement": {
+    "v2": {
+     "n_tiers": 506,
+     "ecart_tiers_haut": 3.35,
+     "ecart_tiers_bas": 1.99,
+     "separation": -1.36,
+     "logloss_tiers_haut": 0.5802,
+     "logloss_tiers_bas": 0.5924,
+     "separation_moities": [
+      -3.2,
+      1.37
+     ],
+     "notes": {
+      "min": 79,
+      "quart": 94,
+      "mediane": 100,
+      "trois_quarts": 100,
+      "max": 100,
+      "distinctes": 7
+     }
+    },
+    "v1_armes_egales": {
+     "n_tiers": 506,
+     "ecart_tiers_haut": 3.55,
+     "ecart_tiers_bas": 2.14,
+     "separation": -1.41,
+     "logloss_tiers_haut": 0.5988,
+     "logloss_tiers_bas": 0.5764,
+     "separation_moities": [
+      -1.72,
+      -2.58
+     ],
+     "notes": {
+      "min": 61,
+      "quart": 85,
+      "mediane": 92,
+      "trois_quarts": 97,
+      "max": 97,
+      "distinctes": 25
+     }
+    },
+    "v1_publiee_pour_information": {
+     "n_tiers": 506,
+     "ecart_tiers_haut": 2.99,
+     "ecart_tiers_bas": 1.24,
+     "separation": -1.74,
+     "logloss_tiers_haut": 0.5824,
+     "logloss_tiers_bas": 0.5634,
+     "separation_moities": [
+      -2.0,
+      -2.76
+     ],
+     "notes": {
+      "min": 63,
+      "quart": 87,
+      "mediane": 90,
+      "trois_quarts": 92,
+      "max": 92,
+      "distinctes": 25
+     }
+    }
+   },
+   "conditions": {
+    "au_moins_1000_matchs": true,
+    "separation_v2_au_moins_1_point": false,
+    "avance_sur_v1_au_moins_1_point": false,
+    "positive_dans_chaque_moitie": false
+   },
+   "retenue": false
+  },
+  "SP1": {
+   "nom": "Liga",
+   "principal": "1n2",
+   "modele": "B",
+   "recalage_du_principal": true,
+   "n_apprentissage": 4180,
+   "n_jugement": 1520,
+   "table": {
+    "n": 4180,
+    "championnat": -0.00719,
+    "cases": {
+     "0-40": [
+      528,
+      -0.00999
+     ],
+     "0-40|1": [
+      298,
+      -0.0289
+     ],
+     "0-40|1|debut": [
+      37,
+      -0.03612
+     ],
+     "0-40|1|debut+promu": [
+      11,
+      -0.03619
+     ],
+     "0-40|1|lance": [
+      179,
+      -0.04016
+     ],
+     "0-40|1|lance+promu": [
+      71,
+      -0.01622
+     ],
+     "0-40|2": [
+      229,
+      0.00882
+     ],
+     "0-40|2|debut": [
+      22,
+      0.01771
+     ],
+     "0-40|2|debut+promu": [
+      9,
+      0.01479
+     ],
+     "0-40|2|lance": [
+      128,
+      0.02361
+     ],
+     "0-40|2|lance+promu": [
+      70,
+      -0.00636
+     ],
+     "0-40|N": [
+      1,
+      -0.00736
+     ],
+     "0-40|N|lance": [
+      1,
+      -0.00475
+     ],
+     "40-50": [
+      1378,
+      -0.01848
+     ],
+     "40-50|1": [
+      1033,
+      -0.01905
+     ],
+     "40-50|1|debut": [
+      140,
+      -0.04203
+     ],
+     "40-50|1|debut+promu": [
+      34,
+      -0.02082
+     ],
+     "40-50|1|lance": [
+      665,
+      -0.00911
+     ],
+     "40-50|1|lance+promu": [
+      194,
+      -0.01856
+     ],
+     "40-50|2": [
+      345,
+      -0.02199
+     ],
+     "40-50|2|debut": [
+      34,
+      -0.00632
+     ],
+     "40-50|2|debut+promu": [
+      32,
+      -0.03804
+     ],
+     "40-50|2|lance": [
+      168,
+      -0.0076
+     ],
+     "40-50|2|lance+promu": [
+      111,
+      -0.04088
+     ],
+     "50-60": [
+      1178,
+      -0.01436
+     ],
+     "50-60|1": [
+      978,
+      -0.02309
+     ],
+     "50-60|1|debut": [
+      130,
+      -0.02001
+     ],
+     "50-60|1|debut+promu": [
+      37,
+      -0.05613
+     ],
+     "50-60|1|lance": [
+      598,
+      -0.01313
+     ],
+     "50-60|1|lance+promu": [
+      213,
+      -0.0281
+     ],
+     "50-60|2": [
+      200,
+      0.00547
+     ],
+     "50-60|2|debut": [
+      30,
+      0.0062
+     ],
+     "50-60|2|debut+promu": [
+      6,
+      0.00805
+     ],
+     "50-60|2|lance": [
+      134,
+      0.01509
+     ],
+     "50-60|2|lance+promu": [
+      30,
+      0.00691
+     ],
+     "60-70": [
+      614,
+      0.01537
+     ],
+     "60-70|1": [
+      485,
+      0.01997
+     ],
+     "60-70|1|debut": [
+      42,
+      0.02645
+     ],
+     "60-70|1|debut+promu": [
+      38,
+      -0.00875
+     ],
+     "60-70|1|lance": [
+      262,
+      0.03817
+     ],
+     "60-70|1|lance+promu": [
+      143,
+      0.01541
+     ],
+     "60-70|2": [
+      129,
+      0.02133
+     ],
+     "60-70|2|debut": [
+      15,
+      0.02276
+     ],
+     "60-70|2|debut+promu": [
+      3,
+      0.01747
+     ],
+     "60-70|2|lance": [
+      81,
+      0.02196
+     ],
+     "60-70|2|lance+promu": [
+      30,
+      0.02803
+     ],
+     "70-100": [
+      482,
+      0.00827
+     ],
+     "70-100|1": [
+      425,
+      0.0104
+     ],
+     "70-100|1|debut": [
+      49,
+      0.0107
+     ],
+     "70-100|1|debut+promu": [
+      24,
+      2e-05
+     ],
+     "70-100|1|lance": [
+      252,
+      0.0164
+     ],
+     "70-100|1|lance+promu": [
+      100,
+      0.01121
+     ],
+     "70-100|2": [
+      57,
+      0.01615
+     ],
+     "70-100|2|debut": [
+      3,
+      0.0194
+     ],
+     "70-100|2|debut+promu": [
+      9,
+      0.01244
+     ],
+     "70-100|2|lance": [
+      22,
+      0.02557
+     ],
+     "70-100|2|lance+promu": [
+      23,
+      0.0145
+     ]
+    }
+   },
+   "tranches_v1_apprentissage": [
+    {
+     "tranche": "30-40",
+     "n": 528,
+     "annonce": 37.9,
+     "realise": 36.7
+    },
+    {
+     "tranche": "40-50",
+     "n": 1378,
+     "annonce": 44.9,
+     "realise": 42.9
+    },
+    {
+     "tranche": "50-60",
+     "n": 1178,
+     "annonce": 54.7,
+     "realise": 53.1
+    },
+    {
+     "tranche": "60-70",
+     "n": 614,
+     "annonce": 64.3,
+     "realise": 66.8
+    },
+    {
+     "tranche": "70-80",
+     "n": 247,
+     "annonce": 74.5,
+     "realise": 74.5
+    },
+    {
+     "tranche": "80-90",
+     "n": 198,
+     "annonce": 85.0,
+     "realise": 88.9
+    },
+    {
+     "tranche": "90-100",
+     "n": 37,
+     "annonce": 91.5,
+     "realise": 91.9
+    }
+   ],
+   "jugement": {
+    "v2": {
+     "n_tiers": 506,
+     "ecart_tiers_haut": 4.39,
+     "ecart_tiers_bas": 4.36,
+     "separation": -0.03,
+     "logloss_tiers_haut": 1.0135,
+     "logloss_tiers_bas": 0.9736,
+     "separation_moities": [
+      -1.58,
+      0.25
+     ],
+     "notes": {
+      "min": 78,
+      "quart": 89,
+      "mediane": 94,
+      "trois_quarts": 96,
+      "max": 100,
+      "distinctes": 15
+     }
+    },
+    "v1_armes_egales": {
+     "n_tiers": 506,
+     "ecart_tiers_haut": 3.78,
+     "ecart_tiers_bas": 5.74,
+     "separation": 1.95,
+     "logloss_tiers_haut": 0.9647,
+     "logloss_tiers_bas": 0.9515,
+     "separation_moities": [
+      5.13,
+      -2.02
+     ],
+     "notes": {
+      "min": 55,
+      "quart": 87,
+      "mediane": 92,
+      "trois_quarts": 94,
+      "max": 100,
+      "distinctes": 35
+     }
+    },
+    "v1_publiee_pour_information": {
+     "n_tiers": 506,
+     "ecart_tiers_haut": 2.33,
+     "ecart_tiers_bas": 6.92,
+     "separation": 4.59,
+     "logloss_tiers_haut": 1.0846,
+     "logloss_tiers_bas": 0.8147,
+     "separation_moities": [
+      2.75,
+      7.36
+     ],
+     "notes": {
+      "min": 25,
+      "quart": 79,
+      "mediane": 95,
+      "trois_quarts": 99,
+      "max": 100,
+      "distinctes": 50
+     }
+    }
+   },
+   "conditions": {
+    "au_moins_1000_matchs": true,
+    "separation_v2_au_moins_1_point": false,
+    "avance_sur_v1_au_moins_1_point": false,
+    "positive_dans_chaque_moitie": false
+   },
+   "retenue": false
+  },
+  "F2": {
+   "nom": "Ligue 2",
+   "principal": "1n2",
+   "modele": "C",
+   "recalage_du_principal": false,
+   "n_apprentissage": 4080,
+   "n_jugement": 1370,
+   "table": {
+    "n": 4080,
+    "championnat": 0.00895,
+    "cases": {
+     "0-40": [
+      1302,
+      2e-05
+     ],
+     "0-40|1": [
+      937,
+      -0.01713
+     ],
+     "0-40|1|debut": [
+      97,
+      -0.00241
+     ],
+     "0-40|1|debut+promu": [
+      84,
+      -0.02456
+     ],
+     "0-40|1|lance": [
+      387,
+      -0.03593
+     ],
+     "0-40|1|lance+promu": [
+      369,
+      -0.00893
+     ],
+     "0-40|2": [
+      336,
+      0.03284
+     ],
+     "0-40|2|debut": [
+      24,
+      0.02699
+     ],
+     "0-40|2|debut+promu": [
+      14,
+      0.04184
+     ],
+     "0-40|2|lance": [
+      182,
+      0.0442
+     ],
+     "0-40|2|lance+promu": [
+      116,
+      0.03972
+     ],
+     "0-40|N": [
+      29,
+      -0.00394
+     ],
+     "0-40|N|debut": [
+      1,
+      -0.0053
+     ],
+     "0-40|N|lance": [
+      13,
+      -0.00965
+     ],
+     "0-40|N|lance+promu": [
+      15,
+      -0.00071
+     ],
+     "40-50": [
+      2281,
+      0.00725
+     ],
+     "40-50|1": [
+      2191,
+      0.00384
+     ],
+     "40-50|1|debut": [
+      195,
+      -0.02643
+     ],
+     "40-50|1|debut+promu": [
+      197,
+      -0.01735
+     ],
+     "40-50|1|lance": [
+      974,
+      0.00956
+     ],
+     "40-50|1|lance+promu": [
+      825,
+      0.01787
+     ],
+     "40-50|2": [
+      90,
+      0.03052
+     ],
+     "40-50|2|debut": [
+      3,
+      0.0371
+     ],
+     "40-50|2|debut+promu": [
+      1,
+      0.03262
+     ],
+     "40-50|2|lance": [
+      46,
+      0.04739
+     ],
+     "40-50|2|lance+promu": [
+      40,
+      0.02581
+     ],
+     "50-60": [
+      479,
+      0.02884
+     ],
+     "50-60|1": [
+      477,
+      0.03716
+     ],
+     "50-60|1|debut": [
+      35,
+      0.03486
+     ],
+     "50-60|1|debut+promu": [
+      24,
+      0.03564
+     ],
+     "50-60|1|lance": [
+      210,
+      0.03866
+     ],
+     "50-60|1|lance+promu": [
+      208,
+      0.04253
+     ],
+     "50-60|2": [
+      2,
+      0.02459
+     ],
+     "50-60|2|lance": [
+      2,
+      0.02038
+     ],
+     "60-70": [
+      18,
+      0.02252
+     ],
+     "60-70|1": [
+      18,
+      0.03517
+     ],
+     "60-70|1|lance": [
+      6,
+      0.03925
+     ],
+     "60-70|1|lance+promu": [
+      12,
+      0.04327
+     ]
+    }
+   },
+   "tranches_v1_apprentissage": [
+    {
+     "tranche": "30-40",
+     "n": 1302,
+     "annonce": 37.3,
+     "realise": 37.2
+    },
+    {
+     "tranche": "40-50",
+     "n": 2281,
+     "annonce": 44.4,
+     "realise": 45.1
+    },
+    {
+     "tranche": "50-60",
+     "n": 479,
+     "annonce": 53.1,
+     "realise": 57.0
+    }
+   ],
+   "jugement": {
+    "v2": {
+     "n_tiers": 456,
+     "ecart_tiers_haut": 0.43,
+     "ecart_tiers_bas": 4.76,
+     "separation": 4.33,
+     "logloss_tiers_haut": 1.0819,
+     "logloss_tiers_bas": 1.0539,
+     "separation_moities": [
+      0.26,
+      1.62
+     ],
+     "notes": {
+      "min": 81,
+      "quart": 86,
+      "mediane": 93,
+      "trois_quarts": 96,
+      "max": 99,
+      "distinctes": 12
+     }
+    },
+    "v1_armes_egales": {
+     "n_tiers": 456,
+     "ecart_tiers_haut": 1.13,
+     "ecart_tiers_bas": 3.99,
+     "separation": 2.86,
+     "logloss_tiers_haut": 1.0781,
+     "logloss_tiers_bas": 1.0416,
+     "separation_moities": [
+      2.56,
+      -1.12
+     ],
+     "notes": {
+      "min": 59,
+      "quart": 92,
+      "mediane": 95,
+      "trois_quarts": 97,
+      "max": 100,
+      "distinctes": 28
+     }
+    },
+    "v1_publiee_pour_information": {
+     "n_tiers": 456,
+     "ecart_tiers_haut": 0.65,
+     "ecart_tiers_bas": 3.58,
+     "separation": 2.93,
+     "logloss_tiers_haut": 1.0792,
+     "logloss_tiers_bas": 1.0546,
+     "separation_moities": [
+      2.98,
+      0.17
+     ],
+     "notes": {
+      "min": 35,
+      "quart": 88,
+      "mediane": 92,
+      "trois_quarts": 93,
+      "max": 97,
+      "distinctes": 29
+     }
+    }
+   },
+   "conditions": {
+    "au_moins_1000_matchs": true,
+    "separation_v2_au_moins_1_point": true,
+    "avance_sur_v1_au_moins_1_point": true,
+    "positive_dans_chaque_moitie": true
+   },
+   "retenue": true
+  },
+  "E1": {
+   "nom": "Championship",
+   "principal": "1n2",
+   "modele": "C",
+   "recalage_du_principal": false,
+   "n_apprentissage": 6072,
+   "n_jugement": 2208,
+   "table": {
+    "n": 6072,
+    "championnat": 0.00752,
+    "cases": {
+     "0-40": [
+      1602,
+      -0.00599
+     ],
+     "0-40|1": [
+      1034,
+      -0.02642
+     ],
+     "0-40|1|debut": [
+      78,
+      -0.02883
+     ],
+     "0-40|1|debut+promu": [
+      64,
+      -0.02246
+     ],
+     "0-40|1|lance": [
+      518,
+      -0.02755
+     ],
+     "0-40|1|lance+promu": [
+      374,
+      -0.03395
+     ],
+     "0-40|2": [
+      568,
+      0.02196
+     ],
+     "0-40|2|debut": [
+      38,
+      0.01477
+     ],
+     "0-40|2|debut+promu": [
+      28,
+      0.01784
+     ],
+     "0-40|2|lance": [
+      254,
+      0.04497
+     ],
+     "0-40|2|lance+promu": [
+      248,
+      0.01917
+     ],
+     "40-50": [
+      3525,
+      0.00416
+     ],
+     "40-50|1": [
+      3157,
+      -0.00153
+     ],
+     "40-50|1|debut": [
+      281,
+      -0.02575
+     ],
+     "40-50|1|debut+promu": [
+      210,
+      0.01659
+     ],
+     "40-50|1|lance": [
+      1594,
+      -0.00714
+     ],
+     "40-50|1|lance+promu": [
+      1072,
+      0.00865
+     ],
+     "40-50|2": [
+      368,
+      0.03418
+     ],
+     "40-50|2|debut": [
+      10,
+      0.03188
+     ],
+     "40-50|2|debut+promu": [
+      20,
+      0.03398
+     ],
+     "40-50|2|lance": [
+      131,
+      0.05406
+     ],
+     "40-50|2|lance+promu": [
+      207,
+      0.03545
+     ],
+     "50-60": [
+      905,
+      0.03956
+     ],
+     "50-60|1": [
+      897,
+      0.04691
+     ],
+     "50-60|1|debut": [
+      51,
+      0.02939
+     ],
+     "50-60|1|debut+promu": [
+      41,
+      0.0611
+     ],
+     "50-60|1|lance": [
+      401,
+      0.0538
+     ],
+     "50-60|1|lance+promu": [
+      404,
+      0.0446
+     ],
+     "50-60|2": [
+      8,
+      0.03794
+     ],
+     "50-60|2|lance": [
+      1,
+      0.03976
+     ],
+     "50-60|2|lance+promu": [
+      7,
+      0.03459
+     ],
+     "60-70": [
+      39,
+      0.0089
+     ],
+     "60-70|1": [
+      39,
+      0.01009
+     ],
+     "60-70|1|debut+promu": [
+      1,
+      0.01164
+     ],
+     "60-70|1|lance": [
+      9,
+      0.01918
+     ],
+     "60-70|1|lance+promu": [
+      29,
+      0.00133
+     ],
+     "70-100": [
+      1,
+      0.00852
+     ],
+     "70-100|1": [
+      1,
+      0.00952
+     ],
+     "70-100|1|lance+promu": [
+      1,
+      0.01052
+     ]
+    }
+   },
+   "tranches_v1_apprentissage": [
+    {
+     "tranche": "30-40",
+     "n": 1602,
+     "annonce": 38.0,
+     "realise": 37.2
+    },
+    {
+     "tranche": "40-50",
+     "n": 3525,
+     "annonce": 44.5,
+     "realise": 44.9
+    },
+    {
+     "tranche": "50-60",
+     "n": 905,
+     "annonce": 53.5,
+     "realise": 58.3
+    },
+    {
+     "tranche": "60-70",
+     "n": 39,
+     "annonce": 62.3,
+     "realise": 64.1
+    }
+   ],
+   "jugement": {
+    "v2": {
+     "n_tiers": 736,
+     "ecart_tiers_haut": 1.86,
+     "ecart_tiers_bas": 2.92,
+     "separation": 1.06,
+     "logloss_tiers_haut": 1.0538,
+     "logloss_tiers_bas": 1.0216,
+     "separation_moities": [
+      2.77,
+      2.41
+     ],
+     "notes": {
+      "min": 76,
+      "quart": 86,
+      "mediane": 92,
+      "trois_quarts": 97,
+      "max": 99,
+      "distinctes": 16
+     }
+    },
+    "v1_armes_egales": {
+     "n_tiers": 736,
+     "ecart_tiers_haut": 3.02,
+     "ecart_tiers_bas": 4.34,
+     "separation": 1.32,
+     "logloss_tiers_haut": 1.0814,
+     "logloss_tiers_bas": 1.0105,
+     "separation_moities": [
+      4.68,
+      -0.72
+     ],
+     "notes": {
+      "min": 52,
+      "quart": 85,
+      "mediane": 93,
+      "trois_quarts": 98,
+      "max": 98,
+      "distinctes": 28
+     }
+    },
+    "v1_publiee_pour_information": {
+     "n_tiers": 736,
+     "ecart_tiers_haut": 1.91,
+     "ecart_tiers_bas": 4.43,
+     "separation": 2.51,
+     "logloss_tiers_haut": 1.0789,
+     "logloss_tiers_bas": 1.0068,
+     "separation_moities": [
+      4.18,
+      1.74
+     ],
+     "notes": {
+      "min": 52,
+      "quart": 81,
+      "mediane": 93,
+      "trois_quarts": 98,
+      "max": 98,
+      "distinctes": 23
+     }
+    }
+   },
+   "conditions": {
+    "au_moins_1000_matchs": true,
+    "separation_v2_au_moins_1_point": true,
+    "avance_sur_v1_au_moins_1_point": false,
+    "positive_dans_chaque_moitie": true
+   },
+   "retenue": false
+  }
+ },
+ "retenues": [
+  "F2"
+ ]
+}

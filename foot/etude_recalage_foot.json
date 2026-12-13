@@ -426,13 +426,13 @@
    "jugement_recalage": {
     "1n2": {
      "n": 1224,
-     "gain": -4e-05,
+     "gain": -3e-05,
      "gain_moities": [
       -0.00042,
-      0.00034
+      0.00035
      ],
      "ece_brut": 0.0108,
-     "ece_recale": 0.0188,
+     "ece_recale": 0.0187,
      "retenu": false
     },
     "plus1.5": {
@@ -440,7 +440,7 @@
      "gain": 0.0006,
      "gain_moities": [
       0.00139,
-      -0.00018
+      -0.00019
      ],
      "ece_brut": 0.0074,
      "ece_recale": 0.0065,
@@ -448,24 +448,24 @@
     },
     "plus2.5": {
      "n": 1224,
-     "gain": 0.00016,
+     "gain": 0.00015,
      "gain_moities": [
       0.00018,
-      0.00013
+      0.00012
      ],
-     "ece_brut": 0.012,
-     "ece_recale": 0.0104,
+     "ece_brut": 0.0115,
+     "ece_recale": 0.0105,
      "retenu": false
     },
     "plus3.5": {
      "n": 1224,
-     "gain": 0.0009,
+     "gain": 0.00089,
      "gain_moities": [
       -0.00017,
-      0.00196
+      0.00195
      ],
-     "ece_brut": 0.0319,
-     "ece_recale": 0.0206,
+     "ece_brut": 0.0318,
+     "ece_recale": 0.0198,
      "retenu": false
     },
     "btts": {
@@ -473,7 +473,7 @@
      "gain": 0.00018,
      "gain_moities": [
       -0.00021,
-      0.00056
+      0.00057
      ],
      "ece_brut": 0.0226,
      "ece_recale": 0.0079,
@@ -483,10 +483,10 @@
    "publication": {
     "1n2": {
      "n": 1224,
-     "gain": 0.08135,
+     "gain": 0.08136,
      "gain_moities": [
       0.07662,
-      0.08608
+      0.0861
      ],
      "ece_modele": 0.0108,
      "ece_naif": 0.0096,
@@ -494,10 +494,10 @@
     },
     "plus1.5": {
      "n": 1224,
-     "gain": 0.00518,
+     "gain": 0.00517,
      "gain_moities": [
       0.00104,
-      0.00931
+      0.00929
      ],
      "ece_modele": 0.0074,
      "ece_naif": 0.0002,
@@ -510,7 +510,7 @@
       0.01001,
       0.01566
      ],
-     "ece_modele": 0.012,
+     "ece_modele": 0.0115,
      "ece_naif": 0.016,
      "publiable": true
     },
@@ -521,16 +521,16 @@
       0.01215,
       0.02242
      ],
-     "ece_modele": 0.0319,
+     "ece_modele": 0.0318,
      "ece_naif": 0.015,
      "publiable": false
     },
     "btts": {
      "n": 1224,
-     "gain": 0.00496,
+     "gain": 0.00494,
      "gain_moities": [
       0.00592,
-      0.00401
+      0.00397
      ],
      "ece_modele": 0.0226,
      "ece_naif": 0.0115,
@@ -551,21 +551,21 @@
     },
     {
      "tranche": "10-20 %",
-     "n": 415,
+     "n": 414,
      "annonce": 16.1,
      "realise": 13.3
     },
     {
      "tranche": "20-30 %",
-     "n": 1565,
+     "n": 1566,
      "annonce": 25.4,
-     "realise": 25.7
+     "realise": 25.6
     },
     {
      "tranche": "30-40 %",
-     "n": 603,
+     "n": 604,
      "annonce": 34.7,
-     "realise": 34.8
+     "realise": 34.9
     },
     {
      "tranche": "40-50 %",
@@ -581,9 +581,9 @@
     },
     {
      "tranche": "60-70 %",
-     "n": 159,
+     "n": 158,
      "annonce": 64.2,
-     "realise": 69.2
+     "realise": 69.6
     },
     {
      "tranche": "70-80 %",
@@ -991,83 +991,84 @@
    "nom": "Ligue 2",
    "modele_945": "C",
    "recalage": {
-    "alpha": 1.1369,
+    "alpha": 1.1289,
     "binaires": {
      "plus1.5": [
-      0.7669,
-      0.0396
+      0.444,
+      0.4314
      ],
      "plus2.5": [
-      -0.1916,
-      0.1531
+      -0.0922,
+      0.6229
      ],
      "plus3.5": [
-      -0.8961,
-      0.201
+      -0.1867,
+      0.8118
      ],
      "btts": [
-      -0.0878,
-      -0.0896
+      -0.007,
+      0.3882
      ]
     }
    },
    "recalage_retenu": [
-    "plus1.5"
+    "plus1.5",
+    "plus3.5"
    ],
    "jugement_recalage": {
     "1n2": {
      "n": 1370,
-     "gain": 0.00034,
+     "gain": 0.00036,
      "gain_moities": [
       0.00061,
-      0.0
+      3e-05
      ],
-     "ece_brut": 0.0096,
-     "ece_recale": 0.0087,
+     "ece_brut": 0.0091,
+     "ece_recale": 0.0093,
      "retenu": false
     },
     "plus1.5": {
      "n": 1370,
-     "gain": 0.00204,
+     "gain": 0.00203,
      "gain_moities": [
-      0.002,
-      0.0021
+      0.00209,
+      0.00196
      ],
-     "ece_brut": 0.0389,
-     "ece_recale": 0.0036,
+     "ece_brut": 0.0383,
+     "ece_recale": 0.0123,
      "retenu": true
     },
     "plus2.5": {
      "n": 1370,
-     "gain": 0.00073,
+     "gain": 0.001,
      "gain_moities": [
-      0.00223,
-      -0.00114
+      0.00185,
+      -5e-05
      ],
-     "ece_brut": 0.0334,
-     "ece_recale": 0.0226,
+     "ece_brut": 0.0333,
+     "ece_recale": 0.0303,
      "retenu": false
     },
     "plus3.5": {
      "n": 1370,
-     "gain": 0.00019,
+     "gain": 0.00126,
      "gain_moities": [
-      0.00169,
-      -0.00167
+      0.00167,
+      0.00074
      ],
-     "ece_brut": 0.0294,
-     "ece_recale": 0.0119,
-     "retenu": false
+     "ece_brut": 0.0293,
+     "ece_recale": 0.0213,
+     "retenu": true
     },
     "btts": {
      "n": 1370,
-     "gain": -0.00229,
+     "gain": -0.00033,
      "gain_moities": [
-      -0.00326,
-      -0.00108
+      -0.00104,
+      0.00054
      ],
-     "ece_brut": 0.0093,
-     "ece_recale": 0.01,
+     "ece_brut": 0.0092,
+     "ece_recale": 0.0161,
      "retenu": false
     }
    },
@@ -1076,10 +1077,10 @@
      "n": 1370,
      "gain": 0.01461,
      "gain_moities": [
-      0.01386,
-      0.01556
+      0.01385,
+      0.01554
      ],
-     "ece_modele": 0.0096,
+     "ece_modele": 0.0091,
      "ece_naif": 0.0107,
      "publiable": true
     },
@@ -1087,43 +1088,43 @@
      "n": 1370,
      "gain": 0.00014,
      "gain_moities": [
-      -0.00017,
-      0.00054
+      -8e-05,
+      0.00041
      ],
-     "ece_modele": 0.0036,
+     "ece_modele": 0.0123,
      "ece_naif": 0.0046,
      "publiable": false
     },
     "plus2.5": {
      "n": 1370,
-     "gain": 0.00045,
+     "gain": 0.00049,
      "gain_moities": [
-      5e-05,
+      0.00012,
       0.00095
      ],
-     "ece_modele": 0.0334,
+     "ece_modele": 0.0333,
      "ece_naif": 0.0272,
      "publiable": false
     },
     "plus3.5": {
      "n": 1370,
-     "gain": 0.00198,
+     "gain": 0.0033,
      "gain_moities": [
-      0.00075,
-      0.00351
+      0.00255,
+      0.00425
      ],
-     "ece_modele": 0.0294,
+     "ece_modele": 0.0213,
      "ece_naif": 0.0236,
      "publiable": true
     },
     "btts": {
      "n": 1370,
-     "gain": 0.0017,
+     "gain": 0.00172,
      "gain_moities": [
-      0.00295,
-      0.00015
+      0.00298,
+      0.00016
      ],
-     "ece_modele": 0.0093,
+     "ece_modele": 0.0092,
      "ece_naif": 0.0139,
      "publiable": true
     }
@@ -1142,15 +1143,15 @@
     },
     {
      "tranche": "30-40 %",
-     "n": 1329,
+     "n": 1331,
      "annonce": 34.5,
-     "realise": 33.9
+     "realise": 34.0
     },
     {
      "tranche": "40-50 %",
-     "n": 784,
+     "n": 782,
      "annonce": 44.1,
-     "realise": 45.0
+     "realise": 44.9
     },
     {
      "tranche": "50-60 %",
@@ -1167,20 +1168,20 @@
     "alpha": 1.1211,
     "binaires": {
      "plus1.5": [
-      0.4252,
-      0.5672
+      0.4253,
+      0.5671
      ],
      "plus2.5": [
       -0.0301,
       0.5593
      ],
      "plus3.5": [
-      -0.2808,
+      -0.2809,
       0.7696
      ],
      "btts": [
       0.0202,
-      0.6931
+      0.6929
      ]
     }
    },
@@ -1194,7 +1195,7 @@
       0.00078
      ],
      "ece_brut": 0.0086,
-     "ece_recale": 0.0123,
+     "ece_recale": 0.0124,
      "retenu": false
     },
     "plus1.5": {

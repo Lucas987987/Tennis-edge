@@ -1,0 +1,1055 @@
+{
+ "paquet": 959,
+ "date": "2026-12-13",
+ "question": "En Ligue 2, pourquoi le critère d'apprentissage de C (2,505) est-il bien pire que celui de B (2,435) ?",
+ "conclusion": {
+  "type": "bug de code",
+  "donnees": "Pas un bug de données : en Ligue 2 les tirs cadrés n'existent pas dans la source pour 7 saisons (1011 → 1617) ; à partir de 1718 ils sont présents dans plus de 99 % des matchs et cohérents (8 matchs incohérents en tout, aucune valeur absurde). Championship et Ligue 1 sont renseignés à presque 100 % sur toute la période.",
+  "code": "modele_foot.ajuster (et modele_foot_v2.ajuster_v2) : un match sans tirs cadrés reçoit cd = buts (Championnat), puis la cible (1 − w) · buts + w · conv · buts, soit des buts rabotés de 18 à 25 %. Sur l'apprentissage de Ligue 2, le modèle C annonçait donc trop peu de buts tant que la fenêtre de 1 100 jours contenait des matchs sans tirs cadrés.",
+  "preuve": "Apprentissage Ligue 2 : B = 2.43506, C code actuel = 2.50529, C cible corrigée = 2.43466.",
+  "effet_sur_le_jugement_945": "Sur 2022-23 → 2025-26 (1370 matchs), le plus grand changement de % entre code actuel et cible corrigée est de 0.292 point : la fenêtre ne contient presque plus de match sans tirs cadrés.",
+  "w_C_choisi_945": 0.25,
+  "w_C_avec_cible_corrigee": 0.25,
+  "criteres_cible_corrigee_par_w": {
+   "0.25": 2.43466,
+   "0.5": 2.43476
+  },
+  "correction_proposee": "--- foot/modele_foot.py (fonction ajuster) — même changement dans foot/modele_foot_v2.py (ajuster_v2)\n         conv = tot_b.sum() / max(tot_c.sum(), 1e-9)\n-        yd = (1 - w) * bd + w * conv * ch.cd[m]\n-        ye = (1 - w) * be + w * conv * ch.ce[m]\n+        yd = np.where(okc, (1 - w) * bd + w * conv * ch.cd[m], bd)    # sans tirs cadrés : la cible reste les buts\n+        ye = np.where(okc, (1 - w) * be + w * conv * ch.ce[m], be)",
+  "correction_appliquee": false,
+  "rejouer_945_F2": false,
+  "rejouer_946_F2": true,
+  "etudes_en_aval_F2": "Les études qui apprennent un paramètre sur le rejeu d'apprentissage de Ligue 2 avec w = 0,25 ont appris sur des % faussés : 946 (recalage), 954 (mi-temps), 956 (relégués de Ligue 1). À rejouer pour la Ligue 2 une fois la correction appliquée ; les autres championnats ne sont pas touchés (tirs cadrés présents à presque 100 %).",
+  "a_rejouer": "Étude 945 en Ligue 2 : le choix de w à l'apprentissage ne change pas avec la cible corrigée et les % du jugement ne bougent que de 0.292 point au plus : le verdict « C retenu » tient ; seul le critère C affiché (2,505) est faux. Étude 946 en Ligue 2 : À REJOUER après correction — le recalage a été appris sur le rejeu d'apprentissage faussé (pentes proches de 0 pour les totaux de buts)."
+ },
+ "championnats": {
+  "F2": {
+   "nom": "Ligue 2",
+   "reglages_945": {
+    "xi": 0.0015,
+    "pen": 15.0,
+    "delta": 0.0,
+    "w_C": 0.25
+   },
+   "couverture": [
+    {
+     "saison": "1011",
+     "matchs": 380,
+     "part_avec_cadres": 0.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 0,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": null,
+     "buts_par_tir_cadre": null,
+     "buts_par_match": 2.34
+    },
+    {
+     "saison": "1112",
+     "matchs": 380,
+     "part_avec_cadres": 0.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 0,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": null,
+     "buts_par_tir_cadre": null,
+     "buts_par_match": 2.29
+    },
+    {
+     "saison": "1213",
+     "matchs": 380,
+     "part_avec_cadres": 0.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 0,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": null,
+     "buts_par_tir_cadre": null,
+     "buts_par_match": 2.41
+    },
+    {
+     "saison": "1314",
+     "matchs": 380,
+     "part_avec_cadres": 0.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 0,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": null,
+     "buts_par_tir_cadre": null,
+     "buts_par_match": 2.47
+    },
+    {
+     "saison": "1415",
+     "matchs": 380,
+     "part_avec_cadres": 0.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 0,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": null,
+     "buts_par_tir_cadre": null,
+     "buts_par_match": 2.25
+    },
+    {
+     "saison": "1516",
+     "matchs": 380,
+     "part_avec_cadres": 0.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 0,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": null,
+     "buts_par_tir_cadre": null,
+     "buts_par_match": 2.3
+    },
+    {
+     "saison": "1617",
+     "matchs": 380,
+     "part_avec_cadres": 0.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 0,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": null,
+     "buts_par_tir_cadre": null,
+     "buts_par_match": 2.48
+    },
+    {
+     "saison": "1718",
+     "matchs": 380,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 1,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 9.7,
+     "buts_par_tir_cadre": 0.281,
+     "buts_par_match": 2.72
+    },
+    {
+     "saison": "1819",
+     "matchs": 380,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 1,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 7.51,
+     "buts_par_tir_cadre": 0.292,
+     "buts_par_match": 2.19
+    },
+    {
+     "saison": "1920",
+     "matchs": 280,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 1,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 7.46,
+     "buts_par_tir_cadre": 0.297,
+     "buts_par_match": 2.22
+    },
+    {
+     "saison": "2021",
+     "matchs": 380,
+     "part_avec_cadres": 0.9974,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 0,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 7.52,
+     "buts_par_tir_cadre": 0.318,
+     "buts_par_match": 2.39
+    },
+    {
+     "saison": "2122",
+     "matchs": 380,
+     "part_avec_cadres": 0.9974,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 2,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 7.56,
+     "buts_par_tir_cadre": 0.302,
+     "buts_par_match": 2.28
+    },
+    {
+     "saison": "2223",
+     "matchs": 380,
+     "part_avec_cadres": 0.9974,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 1,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 7.88,
+     "buts_par_tir_cadre": 0.306,
+     "buts_par_match": 2.41
+    },
+    {
+     "saison": "2324",
+     "matchs": 379,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 1,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.04,
+     "buts_par_tir_cadre": 0.306,
+     "buts_par_match": 2.46
+    },
+    {
+     "saison": "2425",
+     "matchs": 306,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 1,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.63,
+     "buts_par_tir_cadre": 0.299,
+     "buts_par_match": 2.58
+    },
+    {
+     "saison": "2526",
+     "matchs": 305,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 0,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 7.86,
+     "buts_par_tir_cadre": 0.323,
+     "buts_par_match": 2.54
+    }
+   ],
+   "apprentissage": {
+    "critere_B": 2.43506,
+    "critere_C_code_actuel": 2.50529,
+    "critere_C_cible_corrigee": 2.43466,
+    "critere_cible_corrigee_autres_w": {
+     "0.5": 2.43476
+    },
+    "par_saison": [
+     {
+      "saison": "1112",
+      "n": 380,
+      "B": 2.44412,
+      "C_code_actuel": 2.56694,
+      "C_cible_corrigee": 2.44412,
+      "plus2.5_reel": 41.8,
+      "plus2.5_annonce_B": 40.3,
+      "plus2.5_annonce_C_code_actuel": 25.1,
+      "plus2.5_annonce_C_cible_corrigee": 40.3
+     },
+     {
+      "saison": "1213",
+      "n": 380,
+      "B": 2.46492,
+      "C_code_actuel": 2.59763,
+      "C_cible_corrigee": 2.46492,
+      "plus2.5_reel": 44.2,
+      "plus2.5_annonce_B": 41.6,
+      "plus2.5_annonce_C_code_actuel": 25.9,
+      "plus2.5_annonce_C_cible_corrigee": 41.6
+     },
+     {
+      "saison": "1314",
+      "n": 380,
+      "B": 2.41507,
+      "C_code_actuel": 2.53536,
+      "C_cible_corrigee": 2.41507,
+      "plus2.5_reel": 44.2,
+      "plus2.5_annonce_B": 42.8,
+      "plus2.5_annonce_C_code_actuel": 26.9,
+      "plus2.5_annonce_C_cible_corrigee": 42.8
+     },
+     {
+      "saison": "1415",
+      "n": 380,
+      "B": 2.41987,
+      "C_code_actuel": 2.48608,
+      "C_cible_corrigee": 2.41987,
+      "plus2.5_reel": 37.1,
+      "plus2.5_annonce_B": 41.1,
+      "plus2.5_annonce_C_code_actuel": 25.7,
+      "plus2.5_annonce_C_cible_corrigee": 41.1
+     },
+     {
+      "saison": "1516",
+      "n": 380,
+      "B": 2.44512,
+      "C_code_actuel": 2.57637,
+      "C_cible_corrigee": 2.44512,
+      "plus2.5_reel": 42.6,
+      "plus2.5_annonce_B": 39.1,
+      "plus2.5_annonce_C_code_actuel": 24.2,
+      "plus2.5_annonce_C_cible_corrigee": 39.1
+     },
+     {
+      "saison": "1617",
+      "n": 380,
+      "B": 2.45956,
+      "C_code_actuel": 2.61364,
+      "C_cible_corrigee": 2.45956,
+      "plus2.5_reel": 43.9,
+      "plus2.5_annonce_B": 39.6,
+      "plus2.5_annonce_C_code_actuel": 24.6,
+      "plus2.5_annonce_C_cible_corrigee": 39.6
+     },
+     {
+      "saison": "1718",
+      "n": 380,
+      "B": 2.43344,
+      "C_code_actuel": 2.47722,
+      "C_cible_corrigee": 2.4323,
+      "plus2.5_reel": 50.5,
+      "plus2.5_annonce_B": 45.1,
+      "plus2.5_annonce_C_code_actuel": 37.7,
+      "plus2.5_annonce_C_cible_corrigee": 45.2
+     },
+     {
+      "saison": "1819",
+      "n": 380,
+      "B": 2.41682,
+      "C_code_actuel": 2.40576,
+      "C_cible_corrigee": 2.41855,
+      "plus2.5_reel": 38.2,
+      "plus2.5_annonce_B": 43.4,
+      "plus2.5_annonce_C_code_actuel": 40.5,
+      "plus2.5_annonce_C_cible_corrigee": 43.5
+     },
+     {
+      "saison": "1920",
+      "n": 280,
+      "B": 2.45379,
+      "C_code_actuel": 2.44907,
+      "C_cible_corrigee": 2.45068,
+      "plus2.5_reel": 38.9,
+      "plus2.5_annonce_B": 40.9,
+      "plus2.5_annonce_C_code_actuel": 39.9,
+      "plus2.5_annonce_C_cible_corrigee": 40.8
+     },
+     {
+      "saison": "2021",
+      "n": 380,
+      "B": 2.43811,
+      "C_code_actuel": 2.43588,
+      "C_cible_corrigee": 2.43595,
+      "plus2.5_reel": 41.3,
+      "plus2.5_annonce_B": 39.4,
+      "plus2.5_annonce_C_code_actuel": 39.5,
+      "plus2.5_annonce_C_cible_corrigee": 39.6
+     },
+     {
+      "saison": "2122",
+      "n": 380,
+      "B": 2.39981,
+      "C_code_actuel": 2.39938,
+      "C_cible_corrigee": 2.39936,
+      "plus2.5_reel": 40.8,
+      "plus2.5_annonce_B": 40.2,
+      "plus2.5_annonce_C_code_actuel": 40.1,
+      "plus2.5_annonce_C_cible_corrigee": 40.1
+     }
+    ]
+   },
+   "jugement_sans_resultats": {
+    "n": 1370,
+    "ecart_max_de_pourcentage": 0.292,
+    "ecart_moyen_de_pourcentage": 0.0165
+   }
+  },
+  "E1": {
+   "nom": "Championship",
+   "reglages_945": {
+    "xi": 0.0015,
+    "pen": 15.0,
+    "delta": 0.0,
+    "w_C": 0.25
+   },
+   "couverture": [
+    {
+     "saison": "1011",
+     "matchs": 552,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 9,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 11.91,
+     "buts_par_tir_cadre": 0.23,
+     "buts_par_match": 2.74
+    },
+    {
+     "saison": "1112",
+     "matchs": 552,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 5,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 11.46,
+     "buts_par_tir_cadre": 0.224,
+     "buts_par_match": 2.57
+    },
+    {
+     "saison": "1213",
+     "matchs": 552,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 8,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 11.2,
+     "buts_par_tir_cadre": 0.242,
+     "buts_par_match": 2.71
+    },
+    {
+     "saison": "1314",
+     "matchs": 552,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 7,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.58,
+     "buts_par_tir_cadre": 0.303,
+     "buts_par_match": 2.6
+    },
+    {
+     "saison": "1415",
+     "matchs": 552,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 1,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.78,
+     "buts_par_tir_cadre": 0.304,
+     "buts_par_match": 2.67
+    },
+    {
+     "saison": "1516",
+     "matchs": 552,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 5,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.28,
+     "buts_par_tir_cadre": 0.293,
+     "buts_par_match": 2.42
+    },
+    {
+     "saison": "1617",
+     "matchs": 552,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 2,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.37,
+     "buts_par_tir_cadre": 0.312,
+     "buts_par_match": 2.61
+    },
+    {
+     "saison": "1718",
+     "matchs": 552,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 1,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.09,
+     "buts_par_tir_cadre": 0.316,
+     "buts_par_match": 2.55
+    },
+    {
+     "saison": "1819",
+     "matchs": 552,
+     "part_avec_cadres": 0.9982,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 3,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.38,
+     "buts_par_tir_cadre": 0.319,
+     "buts_par_match": 2.67
+    },
+    {
+     "saison": "1920",
+     "matchs": 552,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 4,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 7.85,
+     "buts_par_tir_cadre": 0.336,
+     "buts_par_match": 2.64
+    },
+    {
+     "saison": "2021",
+     "matchs": 552,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 5,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 7.2,
+     "buts_par_tir_cadre": 0.32,
+     "buts_par_match": 2.31
+    },
+    {
+     "saison": "2122",
+     "matchs": 552,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 5,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 7.89,
+     "buts_par_tir_cadre": 0.318,
+     "buts_par_match": 2.51
+    },
+    {
+     "saison": "2223",
+     "matchs": 552,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 4,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 7.56,
+     "buts_par_tir_cadre": 0.322,
+     "buts_par_match": 2.43
+    },
+    {
+     "saison": "2324",
+     "matchs": 552,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 0,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.45,
+     "buts_par_tir_cadre": 0.317,
+     "buts_par_match": 2.68
+    },
+    {
+     "saison": "2425",
+     "matchs": 552,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 5,
+     "cadres_superieurs_aux_tirs": 1,
+     "absurdes": 0,
+     "cadres_par_match": 7.72,
+     "buts_par_tir_cadre": 0.318,
+     "buts_par_match": 2.45
+    },
+    {
+     "saison": "2526",
+     "matchs": 552,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 3,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.14,
+     "buts_par_tir_cadre": 0.32,
+     "buts_par_match": 2.61
+    }
+   ],
+   "apprentissage": {
+    "critere_B": 2.44049,
+    "critere_C_code_actuel": 2.43902,
+    "critere_C_cible_corrigee": 2.43902,
+    "critere_cible_corrigee_autres_w": {
+     "0.5": 2.43912
+    },
+    "par_saison": [
+     {
+      "saison": "1112",
+      "n": 552,
+      "B": 2.43691,
+      "C_code_actuel": 2.43479,
+      "C_cible_corrigee": 2.43479,
+      "plus2.5_reel": 47.5,
+      "plus2.5_annonce_B": 49.9,
+      "plus2.5_annonce_C_code_actuel": 49.8,
+      "plus2.5_annonce_C_cible_corrigee": 49.8
+     },
+     {
+      "saison": "1213",
+      "n": 552,
+      "B": 2.45961,
+      "C_code_actuel": 2.45549,
+      "C_cible_corrigee": 2.45549,
+      "plus2.5_reel": 52.0,
+      "plus2.5_annonce_B": 50.9,
+      "plus2.5_annonce_C_code_actuel": 50.8,
+      "plus2.5_annonce_C_cible_corrigee": 50.8
+     },
+     {
+      "saison": "1314",
+      "n": 552,
+      "B": 2.44375,
+      "C_code_actuel": 2.44205,
+      "C_cible_corrigee": 2.44205,
+      "plus2.5_reel": 47.3,
+      "plus2.5_annonce_B": 48.0,
+      "plus2.5_annonce_C_code_actuel": 47.5,
+      "plus2.5_annonce_C_cible_corrigee": 47.5
+     },
+     {
+      "saison": "1415",
+      "n": 552,
+      "B": 2.43787,
+      "C_code_actuel": 2.43755,
+      "C_cible_corrigee": 2.43755,
+      "plus2.5_reel": 50.2,
+      "plus2.5_annonce_B": 49.1,
+      "plus2.5_annonce_C_code_actuel": 48.7,
+      "plus2.5_annonce_C_cible_corrigee": 48.7
+     },
+     {
+      "saison": "1516",
+      "n": 552,
+      "B": 2.43805,
+      "C_code_actuel": 2.43868,
+      "C_cible_corrigee": 2.43868,
+      "plus2.5_reel": 46.2,
+      "plus2.5_annonce_B": 46.1,
+      "plus2.5_annonce_C_code_actuel": 46.4,
+      "plus2.5_annonce_C_cible_corrigee": 46.4
+     },
+     {
+      "saison": "1617",
+      "n": 552,
+      "B": 2.41618,
+      "C_code_actuel": 2.4159,
+      "C_cible_corrigee": 2.4159,
+      "plus2.5_reel": 49.3,
+      "plus2.5_annonce_B": 47.0,
+      "plus2.5_annonce_C_code_actuel": 46.8,
+      "plus2.5_annonce_C_cible_corrigee": 46.8
+     },
+     {
+      "saison": "1718",
+      "n": 552,
+      "B": 2.45821,
+      "C_code_actuel": 2.45664,
+      "C_cible_corrigee": 2.45664,
+      "plus2.5_reel": 47.6,
+      "plus2.5_annonce_B": 46.8,
+      "plus2.5_annonce_C_code_actuel": 46.9,
+      "plus2.5_annonce_C_cible_corrigee": 46.9
+     },
+     {
+      "saison": "1819",
+      "n": 552,
+      "B": 2.42348,
+      "C_code_actuel": 2.42232,
+      "C_cible_corrigee": 2.42232,
+      "plus2.5_reel": 49.8,
+      "plus2.5_annonce_B": 47.5,
+      "plus2.5_annonce_C_code_actuel": 47.6,
+      "plus2.5_annonce_C_cible_corrigee": 47.6
+     },
+     {
+      "saison": "1920",
+      "n": 552,
+      "B": 2.44933,
+      "C_code_actuel": 2.44733,
+      "C_cible_corrigee": 2.44734,
+      "plus2.5_reel": 49.5,
+      "plus2.5_annonce_B": 48.9,
+      "plus2.5_annonce_C_code_actuel": 48.8,
+      "plus2.5_annonce_C_cible_corrigee": 48.8
+     },
+     {
+      "saison": "2021",
+      "n": 552,
+      "B": 2.43904,
+      "C_code_actuel": 2.43591,
+      "C_cible_corrigee": 2.4359,
+      "plus2.5_reel": 40.9,
+      "plus2.5_annonce_B": 45.2,
+      "plus2.5_annonce_C_code_actuel": 45.3,
+      "plus2.5_annonce_C_cible_corrigee": 45.3
+     },
+     {
+      "saison": "2122",
+      "n": 552,
+      "B": 2.44301,
+      "C_code_actuel": 2.44259,
+      "C_cible_corrigee": 2.44259,
+      "plus2.5_reel": 46.7,
+      "plus2.5_annonce_B": 45.3,
+      "plus2.5_annonce_C_code_actuel": 45.2,
+      "plus2.5_annonce_C_cible_corrigee": 45.2
+     }
+    ]
+   },
+   "jugement_sans_resultats": {
+    "n": 2208,
+    "ecart_max_de_pourcentage": 0.0,
+    "ecart_moyen_de_pourcentage": 0.0
+   }
+  },
+  "F1": {
+   "nom": "Ligue 1",
+   "reglages_945": {
+    "xi": 0.0015,
+    "pen": 15.0,
+    "delta": 0.2,
+    "w_C": 0.25
+   },
+   "couverture": [
+    {
+     "saison": "1011",
+     "matchs": 380,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 0,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.34,
+     "buts_par_tir_cadre": 0.281,
+     "buts_par_match": 2.34
+    },
+    {
+     "saison": "1112",
+     "matchs": 380,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 1,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.52,
+     "buts_par_tir_cadre": 0.295,
+     "buts_par_match": 2.52
+    },
+    {
+     "saison": "1213",
+     "matchs": 380,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 0,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.49,
+     "buts_par_tir_cadre": 0.3,
+     "buts_par_match": 2.54
+    },
+    {
+     "saison": "1314",
+     "matchs": 380,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 0,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.26,
+     "buts_par_tir_cadre": 0.297,
+     "buts_par_match": 2.46
+    },
+    {
+     "saison": "1415",
+     "matchs": 380,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 5,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 7.98,
+     "buts_par_tir_cadre": 0.312,
+     "buts_par_match": 2.49
+    },
+    {
+     "saison": "1516",
+     "matchs": 380,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 3,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.23,
+     "buts_par_tir_cadre": 0.307,
+     "buts_par_match": 2.53
+    },
+    {
+     "saison": "1617",
+     "matchs": 380,
+     "part_avec_cadres": 0.9974,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 5,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.28,
+     "buts_par_tir_cadre": 0.316,
+     "buts_par_match": 2.62
+    },
+    {
+     "saison": "1718",
+     "matchs": 380,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 2,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.6,
+     "buts_par_tir_cadre": 0.316,
+     "buts_par_match": 2.72
+    },
+    {
+     "saison": "1819",
+     "matchs": 380,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 0,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.33,
+     "buts_par_tir_cadre": 0.307,
+     "buts_par_match": 2.56
+    },
+    {
+     "saison": "1920",
+     "matchs": 279,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 3,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.34,
+     "buts_par_tir_cadre": 0.303,
+     "buts_par_match": 2.52
+    },
+    {
+     "saison": "2021",
+     "matchs": 380,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 1,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.14,
+     "buts_par_tir_cadre": 0.339,
+     "buts_par_match": 2.76
+    },
+    {
+     "saison": "2122",
+     "matchs": 380,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 3,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.43,
+     "buts_par_tir_cadre": 0.333,
+     "buts_par_match": 2.81
+    },
+    {
+     "saison": "2223",
+     "matchs": 380,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 2,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 9.07,
+     "buts_par_tir_cadre": 0.31,
+     "buts_par_match": 2.81
+    },
+    {
+     "saison": "2324",
+     "matchs": 306,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 1,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 9.14,
+     "buts_par_tir_cadre": 0.295,
+     "buts_par_match": 2.7
+    },
+    {
+     "saison": "2425",
+     "matchs": 306,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 1,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 9.31,
+     "buts_par_tir_cadre": 0.32,
+     "buts_par_match": 2.98
+    },
+    {
+     "saison": "2526",
+     "matchs": 306,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 0,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 8.64,
+     "buts_par_tir_cadre": 0.327,
+     "buts_par_match": 2.82
+    },
+    {
+     "saison": "2627",
+     "matchs": 117,
+     "part_avec_cadres": 1.0,
+     "un_seul_camp_renseigne": 0,
+     "cadres_inferieurs_aux_buts": 0,
+     "cadres_superieurs_aux_tirs": 0,
+     "absurdes": 0,
+     "cadres_par_match": 9.46,
+     "buts_par_tir_cadre": 0.313,
+     "buts_par_match": 2.96
+    }
+   ],
+   "apprentissage": {
+    "critere_B": 2.3881,
+    "critere_C_code_actuel": 2.38767,
+    "critere_C_cible_corrigee": 2.38767,
+    "critere_cible_corrigee_autres_w": {
+     "0.5": 2.3893
+    },
+    "par_saison": [
+     {
+      "saison": "1112",
+      "n": 380,
+      "B": 2.39312,
+      "C_code_actuel": 2.39267,
+      "C_cible_corrigee": 2.39267,
+      "plus2.5_reel": 44.2,
+      "plus2.5_annonce_B": 44.2,
+      "plus2.5_annonce_C_code_actuel": 44.2,
+      "plus2.5_annonce_C_cible_corrigee": 44.2
+     },
+     {
+      "saison": "1213",
+      "n": 380,
+      "B": 2.42529,
+      "C_code_actuel": 2.42221,
+      "C_cible_corrigee": 2.42221,
+      "plus2.5_reel": 46.1,
+      "plus2.5_annonce_B": 45.8,
+      "plus2.5_annonce_C_code_actuel": 45.9,
+      "plus2.5_annonce_C_cible_corrigee": 45.9
+     },
+     {
+      "saison": "1314",
+      "n": 380,
+      "B": 2.40582,
+      "C_code_actuel": 2.40301,
+      "C_cible_corrigee": 2.40301,
+      "plus2.5_reel": 43.7,
+      "plus2.5_annonce_B": 44.7,
+      "plus2.5_annonce_C_code_actuel": 44.8,
+      "plus2.5_annonce_C_cible_corrigee": 44.8
+     },
+     {
+      "saison": "1415",
+      "n": 380,
+      "B": 2.3722,
+      "C_code_actuel": 2.37268,
+      "C_cible_corrigee": 2.37268,
+      "plus2.5_reel": 44.7,
+      "plus2.5_annonce_B": 43.7,
+      "plus2.5_annonce_C_code_actuel": 43.8,
+      "plus2.5_annonce_C_cible_corrigee": 43.8
+     },
+     {
+      "saison": "1516",
+      "n": 380,
+      "B": 2.38262,
+      "C_code_actuel": 2.3841,
+      "C_cible_corrigee": 2.3841,
+      "plus2.5_reel": 44.2,
+      "plus2.5_annonce_B": 44.3,
+      "plus2.5_annonce_C_code_actuel": 44.6,
+      "plus2.5_annonce_C_cible_corrigee": 44.6
+     },
+     {
+      "saison": "1617",
+      "n": 380,
+      "B": 2.34153,
+      "C_code_actuel": 2.34524,
+      "C_cible_corrigee": 2.34521,
+      "plus2.5_reel": 48.7,
+      "plus2.5_annonce_B": 45.6,
+      "plus2.5_annonce_C_code_actuel": 45.8,
+      "plus2.5_annonce_C_cible_corrigee": 45.8
+     },
+     {
+      "saison": "1718",
+      "n": 380,
+      "B": 2.32446,
+      "C_code_actuel": 2.32753,
+      "C_cible_corrigee": 2.32747,
+      "plus2.5_reel": 51.8,
+      "plus2.5_annonce_B": 48.4,
+      "plus2.5_annonce_C_code_actuel": 48.5,
+      "plus2.5_annonce_C_cible_corrigee": 48.5
+     },
+     {
+      "saison": "1819",
+      "n": 380,
+      "B": 2.41371,
+      "C_code_actuel": 2.41028,
+      "C_cible_corrigee": 2.41028,
+      "plus2.5_reel": 48.2,
+      "plus2.5_annonce_B": 48.7,
+      "plus2.5_annonce_C_code_actuel": 48.8,
+      "plus2.5_annonce_C_cible_corrigee": 48.8
+     },
+     {
+      "saison": "1920",
+      "n": 279,
+      "B": 2.38546,
+      "C_code_actuel": 2.38511,
+      "C_cible_corrigee": 2.38517,
+      "plus2.5_reel": 47.3,
+      "plus2.5_annonce_B": 47.7,
+      "plus2.5_annonce_C_code_actuel": 47.9,
+      "plus2.5_annonce_C_cible_corrigee": 47.9
+     },
+     {
+      "saison": "2021",
+      "n": 380,
+      "B": 2.42769,
+      "C_code_actuel": 2.42432,
+      "C_cible_corrigee": 2.42432,
+      "plus2.5_reel": 54.2,
+      "plus2.5_annonce_B": 49.3,
+      "plus2.5_annonce_C_code_actuel": 49.3,
+      "plus2.5_annonce_C_cible_corrigee": 49.3
+     },
+     {
+      "saison": "2122",
+      "n": 380,
+      "B": 2.39646,
+      "C_code_actuel": 2.39661,
+      "C_cible_corrigee": 2.39661,
+      "plus2.5_reel": 50.3,
+      "plus2.5_annonce_B": 50.7,
+      "plus2.5_annonce_C_code_actuel": 50.7,
+      "plus2.5_annonce_C_cible_corrigee": 50.7
+     }
+    ]
+   },
+   "jugement_sans_resultats": {
+    "n": 1298,
+    "ecart_max_de_pourcentage": 0.0,
+    "ecart_moyen_de_pourcentage": 0.0
+   }
+  }
+ }
+}

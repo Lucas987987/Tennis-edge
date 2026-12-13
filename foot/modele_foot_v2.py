@@ -54,8 +54,10 @@ def ajuster_v2(ch: MO.Championnat, coupure: int, xi: float, pen: float, delta: f
         tot_c = (ch.cd[m][okc] + ch.ce[m][okc]) * wt[okc]
         tot_b = (bd[okc] + be[okc]) * wt[okc]
         conv = tot_b.sum() / max(tot_c.sum(), 1e-9)
-        yd = (1 - w) * bd + w * conv * ch.cd[m]
-        ye = (1 - w) * be + w * conv * ch.ce[m]
+        # 959 : un match sans tirs cadrés garde ses buts tels quels (avant : ses buts étaient rabotés de 18 à 25 %,
+        # Ligue 2 2010-2017 sans tirs cadrés dans la source)
+        yd = np.where(okc, (1 - w) * bd + w * conv * ch.cd[m], bd)
+        ye = np.where(okc, (1 - w) * be + w * conv * ch.ce[m], be)
     else:
         conv, yd, ye = None, bd, be
     presents = sorted(set(dom.tolist()) | set(ext.tolist()) | {ch.idx[e] for e in a_predire if e in ch.idx})
