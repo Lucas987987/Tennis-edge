@@ -78,6 +78,7 @@ table{border-collapse:collapse;width:100%;font-size:.88rem;margin:6px 0;font-var
 @media (min-width:761px){.nav-bas{max-width:760px;margin:0 auto;border-radius:16px 16px 0 0;border-left:1px solid var(--line2);border-right:1px solid var(--line2)}}
 #seo h1{font-family:var(--cond);font-size:1.6rem;line-height:1.15;margin:4px 0 8px}#seo p{margin:0 0 8px;font-size:.92rem}#seo a{color:var(--p1)}#seo .seo-l{line-height:1.9}
 html[lang="en"] #seo{display:none}
+.dq select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:inherit;font-size:.9rem;margin:4px 4px 4px 0}.rep-q{margin:8px 0 4px;font-size:1rem}.rep-q b{font-family:var(--cond);font-size:1.5rem;color:var(--ball)}
 .pied-jeu{color:var(--dim);font-size:.72rem;text-align:center;margin:26px 6px 0;line-height:1.45}
 </style>
 </head>
@@ -131,7 +132,8 @@ const debut = m => new Date(m.debut);
 const jourP = d => d.toLocaleDateString('sv-SE');
 const heure = m => debut(m).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
 const jourTxt = j => new Date(j + 'T12:00:00').toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' });
-const etat = m => m.fini ? 'fini' : (m.attente || debut(m) <= new Date()) ? 'attente' : 'avenir';
+let DIRECT = {};   // 953 : scores en direct (/foot/direct.json, ESPN)
+const etat = m => m.fini ? 'fini' : (DIRECT[m.id] && DIRECT[m.id].etat === 'live') ? 'live' : (m.attente || debut(m) <= new Date()) ? 'attente' : 'avenir';
 const principal = m => m.p ? (m.p['1n2'] ? '1n2' : Object.keys(m.p)[0]) : null;
 const noteCls = n => n >= 80 ? 'h' : n >= 60 ? 'm' : 'b';
 const noteMot = n => n >= 85 ? tx('solide', 'solid') : n >= 70 ? tx('correct', 'fair') : n >= 55 ? tx('prudent', 'cautious') : tx('fragile', 'fragile');
@@ -157,8 +159,9 @@ function vuJuste(m) {
 }
 function carte(m) {
   const st = etat(m);
-  const haut = st === 'fini' ? tx('Terminé', 'Finished') : st === 'attente' ? tx('Résultat à venir', 'Result pending') : heure(m);
-  const sc = c => st === 'fini' ? m.score[c] : '';
+  const dir = DIRECT[m.id];
+  const haut = st === 'fini' ? tx('Terminé', 'Finished') : st === 'live' ? `<span class="ko">● ${esc(dir.detail || tx('En cours', 'Live'))}</span>` : st === 'attente' ? (dir ? tx('Terminé', 'Finished') : tx('Résultat à venir', 'Result pending')) : heure(m);
+  const sc = c => st === 'fini' ? m.score[c] : dir ? [dir.a, dir.b][c] : '';
   let pied = '';
   if (st === 'fini') pied = `<span>${tx("L'algo avant le match", 'The algo before kick-off')}</span>${vuJuste(m)}`;
   else if (!m.p) pied = `<span class="compte-p">${tx('🔓 % gratuit avec un compte', '🔓 % free with an account')}</span>`;
@@ -189,6 +192,32 @@ function vueMatchs() {
     ${LIBRE() ? `<a class="bandeau-compte" href="${LIEN_INSCR}">${tx("🔓 <b>Compte gratuit</b> : le % de l'algo sur chaque match →", "🔓 <b>Free account</b>: the algo's % on every match →")}</a>` : ''}
     <div class="seg" role="group">${seg}</div><div class="puces">${puces}</div>${liste}`;
 }
+/* 954 : les nouveaux pronostics (seulement ceux jugés publiables dans ce championnat) */
+function nouveaux(m) {
+  const D1 = esc(m.dom), X1 = esc(m.ext), P = m.p, num = k => typeof P[k] === 'number';
+  const L1 = { 'plus0.5': tx('Au moins un but dans le match', 'At least one goal'), dom_marque: tx(`${D1} marque`, `${D1} score`), ext_marque: tx(`${X1} marque`, `${X1} score`),
+    dom_sans_encaisser: tx(`${D1} n'encaisse pas`, `${D1} clean sheet`), ext_sans_encaisser: tx(`${X1} n'encaisse pas`, `${X1} clean sheet`),
+    '1N': tx(`${D1} ou nul`, `${D1} or draw`), N2: tx(`Nul ou ${X1}`, `Draw or ${X1}`), '12': tx(`${D1} ou ${X1} (pas de nul)`, `${D1} or ${X1} (no draw)`),
+    'mt_plus0.5': tx('Au moins un but en 1re mi-temps', 'At least one first-half goal'), 'mt_plus1.5': tx('Plus de 1,5 but en 1re mi-temps', 'Over 1.5 first-half goals') };
+  const blocs = [[tx('Double chance', 'Double chance'), ['1N', 'N2', '12']], [tx('Buts de chaque équipe', 'Each team\'s goals'), ['plus0.5', 'dom_marque', 'ext_marque', 'dom_sans_encaisser', 'ext_sans_encaisser']],
+    [tx('Première mi-temps', 'First half'), ['mt_plus0.5', 'mt_plus1.5']]];
+  let h = '';
+  for (const [titre, ks] of blocs) {
+    const l = ks.filter(num).map(k => ligneP(L1[k], P[k])).join('');
+    const mt = titre === blocs[2][0] && P.mt_1n2 ? `<div class="gros"><div><small>${D1}</small><b>${pc(P.mt_1n2['1'])}</b></div><div><small>${tx('Nul', 'Draw')}</small><b>${pc(P.mt_1n2.N)}</b></div><div><small>${X1}</small><b>${pc(P.mt_1n2['2'])}</b></div></div>` : '';
+    if (l || mt) h += `<p style="margin:12px 0 2px"><b>${titre}</b></p>${mt}${l}`;
+  }
+  const cpt = (cle, titre, mot) => {
+    const ks = Object.keys(P).filter(k => k.startsWith(cle + '_plus')).sort();
+    const lp = P[cle + '_le_plus'];
+    if (!ks.length && !lp) return '';
+    let x = `<p style="margin:12px 0 2px"><b>${titre}</b>${m['attendu_' + cle] != null ? ` <small style="color:var(--dim)">· ${tx('attendus', 'expected')} ${String(m['attendu_' + cle]).replace('.', EN ? '.' : ',')}</small>` : ''}</p>`;
+    for (const k of ks) x += ligneP(tx(`Plus de ${k.slice(cle.length + 5).replace('.', ',')} ${mot}`, `Over ${k.slice(cle.length + 5)} ${mot}`), P[k]);
+    if (lp) x += `<div class="gros"><div><small>${D1}</small><b>${pc(lp['1'])}</b></div><div><small>${tx('Égalité', 'Level')}</small><b>${pc(lp.N)}</b></div><div><small>${X1}</small><b>${pc(lp['2'])}</b></div></div><p class="sub" style="margin:0">${tx(`Qui obtient le plus de ${mot}`, `Who gets more ${mot}`)}</p>`;
+    return x;
+  };
+  return h + cpt('corners', tx('Corners', 'Corners'), 'corners') + cpt('jaunes', tx('Cartons jaunes', 'Yellow cards'), tx('cartons jaunes', 'yellow cards'));
+}
 function ligneP(lib, v) {
   return `<div class="ligne"><span>${esc(lib)}</span><b>${pc(v)}</b><div class="jauge"><i style="width:${Math.round(100 * v)}%"></i></div></div>`;
 }
@@ -213,12 +242,57 @@ function vueMatch() {
     if (m.buts) d += `<div class="kpi"><div><b>${m.buts[0].toFixed(2)}</b><span>${tx('buts attendus', 'expected goals')} · ${esc(m.dom)}</span></div><div><b>${m.buts[1].toFixed(2)}</b><span>${tx('buts attendus', 'expected goals')} · ${esc(m.ext)}</span></div>
       ${m.fiab != null ? `<div><b><span class="fiab ${noteCls(m.fiab)}">${m.fiab}</span></b><span>${tx('fiabilité', 'reliability')} · ${noteMot(m.fiab)}</span></div>` : ''}</div>`;
     for (const k of ['plus1.5', 'plus2.5', 'plus3.5', 'btts']) if (typeof m.p[k] === 'number') d += ligneP(LIB[k], m.p[k]);
+    d += nouveaux(m);   // 954
     if (m.scores && m.scores.length) d += `<p style="margin:10px 0 4px"><b>${tx('Scores les plus probables', 'Most likely scores')}</b></p><div class="kpi">${m.scores.map(s => `<div><b>${s[0]}-${s[1]}</b><span>${pc(s[2])}</span></div>`).join('')}</div>`;
+    if (m.buts && m.rho != null && st === 'avenir') d += demande(m);
     h += `<div class="carte">${d}<p style="margin:8px 0 0"><small>${tx("Seuls les pronostics qui ont battu la référence naïve sur 4 saisons rejouées sont affichés pour ce championnat. La note de fiabilité dit à quel point, dans la même tranche de %, l'annoncé a collé au réel sur ces saisons ; elle baisse quand une équipe a peu joué cette saison ou vient de monter.", "Only predictions that beat the naive baseline over 4 replayed seasons are shown for this league. The reliability score says how closely, in the same % band, announced matched reality over those seasons; it drops when a team has played little this season or was just promoted.")}</small></p></div>`;
   } else if (st !== 'fini') h += LIBRE() ? blocCompte() : blocPlus();
   const pubs = (C.publiables || []).map(k => k === '1n2' ? tx('victoire / nul', 'win / draw') : LIB[k]).join(', ');
   h += `<p class="sub">${tx('Publié pour ce championnat', 'Published for this league')} : ${esc(pubs)}. <button type="button" class="retour" data-v2="bilan">${tx('Le bilan ›', 'Track record ›')}</button></p>`;
   return h;
+}
+/* 957 : « Demande à l'algo » — la grille des scores recalculée dans la page (buts attendus + correction des petits scores) */
+function grille(l, u, r) {
+  const f = k => { let x = 1; for (let i = 2; i <= k; i++) x *= i; return x; };
+  const P = (k, m) => Math.exp(-m) * Math.pow(m, k) / f(k);
+  const g = []; let t = 0;
+  for (let x = 0; x <= 10; x++) { g.push([]); for (let y = 0; y <= 10; y++) {
+    let v = P(x, l) * P(y, u);
+    if (x === 0 && y === 0) v *= 1 - l * u * r; else if (x === 0 && y === 1) v *= 1 + l * r; else if (x === 1 && y === 0) v *= 1 + u * r; else if (x === 1 && y === 1) v *= 1 - r;
+    v = Math.max(v, 0); g[x].push(v); t += v; } }
+  return g.map(l2 => l2.map(v => v / t));
+}
+const DQ = { marque: tx('{e} marque au moins {n} but(s)', '{e} scores at least {n} goal(s)'), total: tx('Au moins {n} buts dans le match', 'At least {n} goals in the match'),
+  ecart: tx('{e} gagne avec au moins {n} buts d\'écart', '{e} wins by at least {n} goals'), exact: tx('Score exact {a}-{b}', 'Exact score {a}-{b}') };
+function reponse(m, q) {
+  const g = grille(m.buts[0], m.buts[1], m.rho); let p = 0;
+  for (let x = 0; x <= 10; x++) for (let y = 0; y <= 10; y++) {
+    const ok = q.t === 'marque' ? (q.e === 'd' ? x : y) >= q.n : q.t === 'total' ? x + y >= q.n
+      : q.t === 'ecart' ? (q.e === 'd' ? x - y : y - x) >= q.n : x === q.a && y === q.b;
+    if (ok) p += g[x][y]; }
+  return p;
+}
+function demande(m) {
+  const Q = E.dq || { t: 'marque', e: 'd', n: 2, a: 1, b: 0 };
+  const eq = `<select data-dq="e"><option value="d"${Q.e === 'd' ? ' selected' : ''}>${esc(m.dom)}</option><option value="x"${Q.e === 'x' ? ' selected' : ''}>${esc(m.ext)}</option></select>`;
+  const num = (k, v, max) => `<select data-dq="${k}">${Array.from({ length: max + 1 }, (_, i) => `<option${i === v ? ' selected' : ''}>${i}</option>`).join('')}</select>`;
+  const txt = DQ[Q.t].replace('{e}', esc(Q.e === 'd' ? m.dom : m.ext)).replace('{n}', Q.n).replace('{a}', Q.a).replace('{b}', Q.b);
+  return `<div class="dq"><p style="margin:12px 0 4px"><b>💬 ${tx("Demande à l'algo", 'Ask the algo')}</b></p>
+    <select data-dq="t">${Object.keys(DQ).map(k => `<option value="${k}"${Q.t === k ? ' selected' : ''}>${{ marque: tx('Une équipe marque…', 'A team scores…'), total: tx('Buts dans le match', 'Goals in the match'), ecart: tx('Victoire avec écart', 'Winning margin'), exact: tx('Score exact', 'Exact score') }[k]}</option>`).join('')}</select>
+    ${Q.t === 'exact' ? num('a', Q.a, 6) + ' – ' + num('b', Q.b, 6) : (Q.t === 'total' ? '' : eq) + num('n', Q.n, 6)}
+    <p class="rep-q">${txt} : <b>${pc(reponse(m, Q))}</b></p><p style="margin:0"><small>${tx('Calcul direct sur la grille des scores de l\'algo (non jugé à part, contrairement aux pronostics publiés).', "Computed directly from the algo's score grid (not judged separately, unlike the published predictions).")}</small></p></div>`;
+}
+document.addEventListener('change', ev => {
+  const t = ev.target.closest('[data-dq]');
+  if (!t) return;
+  E.dq = Object.assign({ t: 'marque', e: 'd', n: 2, a: 1, b: 0 }, E.dq || {});
+  const k = t.dataset.dq; E.dq[k] = ['n', 'a', 'b'].includes(k) ? Number(t.value) : t.value;
+  rend();
+});
+function suivreDirect() {
+  if (!D || !(D.matchs || []).some(m => !m.fini && debut(m) <= new Date() && new Date() - debut(m) < 4 * 3600e3)) return;
+  fetch('/foot/direct.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+    if (j && j.matchs) { DIRECT = j.matchs; if (!document.querySelector('select:focus')) rend(); } }).catch(() => {});
 }
 function tableCal(cal) {
   if (!cal || !cal.length) return '';
@@ -263,6 +337,7 @@ fetch('/foot.json', { credentials: 'same-origin', cache: 'no-store' }).then(r =>
   const auj = jourP(new Date()), M = d.matchs || [];
   if (!M.some(m => jourP(debut(m)) === auj)) E.filtre = M.some(m => etat(m) === 'avenir') ? 'avenir' : 'fini';
   rend();
+  suivreDirect(); setInterval(suivreDirect, 45000);   // 953
 }).catch(code => {
   $('#vue').innerHTML = `<p class="vide">${code === 503 ? tx('Les données arrivent : réessayez dans quelques minutes.', 'The data is on its way: try again in a few minutes.') : tx('Les données du foot sont momentanément indisponibles.', 'Football data is temporarily unavailable.')}<br><a href="/" style="color:var(--p1)">${tx('Retour à Game Set Algo', 'Back to Game Set Algo')}</a></p>`;
 });
