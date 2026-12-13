@@ -348,7 +348,7 @@ def test_publier_nba_faux_rien_sous_site(monkeypatch, capsys, tmp_path):
 def test_sans_r2_fichiers_locaux(monkeypatch, capsys, tmp_path):
     sortie, journal = lancer(monkeypatch, capsys, tmp_path)
     d = sortie.parent
-    assert sorted(p.name for p in d.iterdir()) == ['apercu.json', 'apercu_compte.json', 'apercu_debuts.json', 'apercu_libre.json', 'apercu_suivi.json']   # 846 ; 894
+    assert sorted(p.name for p in d.iterdir()) == ['apercu.json', 'apercu_compte.json', 'apercu_debuts.json', 'apercu_jeux.json', 'apercu_libre.json', 'apercu_plus.json', 'apercu_suivi.json']   # 846 ; 894 ; 942
     doc = json.loads(sortie.read_text(encoding='utf-8'))
     assert len([m for m in doc['matchs'] if m['statut'] == 'a_venir']) == 3 and 'fichier local' in journal
     # a_venir.json absent : le document se fait quand même (matchs joués seulement)

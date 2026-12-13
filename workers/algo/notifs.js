@@ -473,11 +473,26 @@ export const ETAT_BASKET_R2 = 'notifs/etat_basket.json', BASKET_R2 = ['site/algo
 export const TXT_BK = {
   fr: { t: (n) => (n > 1 ? '🏀 Tes favoris jouent' : '🏀 Ton favori joue'),
     eq: (n, adv, h, pc) => `${n} – ${adv} à ${h}` + (pc != null ? ` (l'algo : ${n} ${pc} %)` : ''),
-    j: (n, eq, adv, h, pts) => `${n} (${eq}) contre ${adv} à ${h}` + (pts != null ? ` : ${String(pts).replace('.', ',')} points attendus` : '') },
+    j: (n, eq, adv, h, pts) => `${n} (${eq}) contre ${adv} à ${h}` + (pts != null ? ` : ${String(pts).replace('.', ',')} points attendus` : ''),
+    s: (n, v, st, N) => `🎯 ${n} : l'algo attend ${String(v).replace('.', ',')} ${LIB_SEUIL.fr[st] || st} (ton seuil : ${N})` },
   en: { t: (n) => (n > 1 ? '🏀 Your favourites play' : '🏀 Your favourite plays'),
     eq: (n, adv, h, pc) => `${n} vs ${adv} at ${h}` + (pc != null ? ` (the algo: ${n} ${pc}%)` : ''),
-    j: (n, eq, adv, h, pts) => `${n} (${eq}) vs ${adv} at ${h}` + (pts != null ? `: ${pts} points expected` : '') },
+    j: (n, eq, adv, h, pts) => `${n} (${eq}) vs ${adv} at ${h}` + (pts != null ? `: ${pts} points expected` : ''),
+    s: (n, v, st, N) => `🎯 ${n}: the algo expects ${v} ${LIB_SEUIL.en[st] || st} (your threshold: ${N})` },
 };
+// 941 (13/12/2026, Lucas : « alerte seuil atteint ») : favori « bk:s:<id joueur>:<stat>:<N> », posé depuis la carte « Match
+// par match » de la fiche joueur. Dans l'alerte du jour des favoris (accès Plus : la valeur de l'algo en fait partie) : une
+// ligne quand la valeur de l'algo pour ce match atteint au moins N. Aucune cote, aucun conseil.
+export const LIB_SEUIL = { fr: { points: 'points', rebonds: 'rebonds', passes: 'passes', t3_reussis: 'paniers à 3 points', pts_reb_pas: 'pts+reb+pas', minutes: 'minutes' },
+  en: { points: 'points', rebonds: 'rebounds', passes: 'assists', t3_reussis: '3-pointers', pts_reb_pas: 'pts+reb+ast', minutes: 'minutes' } };
+export function seuilsDe(favs) {
+  const S = {};
+  for (const k of favs) {
+    const m = /^bk:s:(.+):([a-z0-9_]+):(-?\d+)$/.exec(String(k));
+    if (m) (S[m[1]] = S[m[1]] || []).push([m[2], Number(m[3])]);
+  }
+  return S;
+}
 const nomBk = (x) => String((x && (x.usuel || x.nom)) || '');
 export function nomJoueurBk(n) {                                    // « VEZENKOV, SASHA » → « Sasha Vezenkov »
   const s = String(n || '').trim();
@@ -489,6 +504,7 @@ export function lignesBasket(matchs, favs, plus, lang, maintenant) {
   const T = TXT_BK[lang] || TXT_BK.fr, L = [], fin = maintenant + 20 * 3600e3;
   const M = matchs.filter((m) => m && m.statut === 'a_venir' && Number.isFinite(Date.parse(m.debut)) && Date.parse(m.debut) > maintenant && Date.parse(m.debut) <= fin)
     .sort((a, b) => Date.parse(a.debut) - Date.parse(b.debut));
+  const SE = plus ? seuilsDe(favs) : {};
   for (const m of M) {
     const h = heureParis(m.debut, lang);
     for (const c of ['dom', 'ext']) {
@@ -503,6 +519,12 @@ export function lignesBasket(matchs, favs, plus, lang, maintenant) {
         if (!j || !favs.has(`bk:j:${j.id}`)) continue;
         const s = j.s && j.s.points, pts = plus && Array.isArray(s) && typeof s[0] === 'number' ? Math.round(s[0] * 10) / 10 : null;
         L.push(T.j(nomJoueurBk(j.nom), nomBk(m[c]), nomBk(m[c === 'dom' ? 'ext' : 'dom']), h, pts));
+      }
+      for (const j of ((m.joueurs || {})[c] || [])) {                           // 941 : seuils atteints
+        for (const [st, N] of ((j && SE[j.id]) || [])) {
+          const v = st === 'pts_reb_pas' ? ((j.c || {}).pts_reb_pas || [])[0] : ((j.s || {})[st] || [])[0];
+          if (typeof v === 'number' && v >= N) L.push(T.s(nomJoueurBk(j.nom), Math.round(v * 10) / 10, st, N));
+        }
       }
     }
   }

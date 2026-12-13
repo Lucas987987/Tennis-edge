@@ -78,6 +78,9 @@ def noter(S, doc):
                 b['n'] += 1
                 b['dedans'] += int(lo <= v <= hi)
                 b['dessous'] += int(v < c)
+                pj = S.setdefault('_par_joueur', {}).setdefault(pid, {}).setdefault(s, [0, 0])   # 943 : par joueur
+                pj[0] += 1
+                pj[1] += int(lo <= v <= hi)
             if 'points' in P and _reel(r, 'points') is not None:
                 resume.append([P.get('nom'), P['points'][0], P['points'][1], P['points'][2], _reel(r, 'points')])
         resume.sort(key=lambda z: -z[1])
@@ -104,3 +107,19 @@ def hier(S, jour_min):
     """Les résumés des matchs notés qui ont commencé depuis jour_min (pour le post du lendemain)."""
     return [{'id': k, 'debut': x.get('debut'), 'comp': x.get('comp'), 'resume': x['resume']}
             for k, x in S.items() if not k.startswith('_') and x.get('resume') and str(x.get('debut', ''))[:10] >= jour_min]
+
+
+MIN_JOUEUR = 10
+
+
+def par_joueur(S, ids=None):
+    """943 (13/12/2026, Lucas : « fiabilité par joueur ») : {id: {stat: [cas, dans la fourchette]}} des joueurs qui ont au
+    moins MIN_JOUEUR cas (la page n'affiche qu'à partir de 30) ; `ids` : seulement ces joueurs (ceux du document)."""
+    out = {}
+    for pid, X in (S.get('_par_joueur') or {}).items():
+        if ids is not None and pid not in ids:
+            continue
+        Y = {s: v for s, v in X.items() if v[0] >= MIN_JOUEUR}
+        if Y:
+            out[pid] = Y
+    return out

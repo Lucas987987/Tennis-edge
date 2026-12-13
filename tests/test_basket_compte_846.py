@@ -41,7 +41,7 @@ def test_worker_compte_confirme():
 
 def test_appli_dit_compte_gratuit():
     H = open(os.path.join(R, 'algo', 'basket.html'), encoding='utf-8').read()
-    for x in ("Le % de l'algo est GRATUIT avec un compte", '✅ Créer mon compte gratuit', "🔓 <b>Compte gratuit</b>",
+    for x in ("Le % de l'algo est GRATUIT avec un compte", '🎁 Créer mon compte gratuit · 3 jours offerts', "🔓 <b>Compte gratuit</b>",
               "const COMPTE = () => D && D.acces === 'compte';", '&& p != null && !m.verrou;', '🔒 Score attendu et joueurs : Plus'):
         assert x in H, x
 
