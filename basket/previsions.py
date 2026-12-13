@@ -51,6 +51,7 @@ sys.path.insert(0, os.path.join(ICI, '..', 'scripts'))
 import collecte as CO  # noqa: E402
 import etude_possessions as EP  # noqa: E402
 import etude_joueurs as EJ  # noqa: E402
+import etude_joueurs_v2_europe as XV  # noqa: E402 — 916 : joueurs v2 (contexte du match), retenus par compétition
 
 CLE_R2 = 'site/algo/basket.json'                 # 761 : complet (accès Plus)
 CLE_LIBRE = 'site/algo/basket_libre.json'        # 761 : sans accès (2 matchs offerts par jour)
@@ -710,6 +711,141 @@ def direct_810(avec_783, chemin=None, B=None):
         return {}
 
 
+_V2E = []
+
+
+def regle_v2_europe(chemin=None):
+    """916 : ce que l'étude v2 Europe a RETENU : {comp: {'coefs', 'stats': {stat: {'fourchettes', 'affiche_50', 'table'
+    (ou None), 'couverture_80'}}}} ; {} si le fichier manque."""
+    if chemin is None and _V2E:
+        return _V2E[0]
+    out = {}
+    try:
+        with open(chemin or os.path.join(ICI, 'etude_joueurs_v2_europe.json'), encoding='utf-8') as f:
+            X = json.load(f)
+        for comp, C in (X.get('competitions') or {}).items():
+            S = {s: {'fourchettes': b['fourchettes'], 'affiche_50': bool(b['fourchettes_jugees'].get('bonne_50')),
+                     'couverture_80': b['fourchettes_jugees'].get('couverture_80'),
+                     'table': b['table'] if (b.get('table') and (b.get('table_jugee') or {}).get('calibree')) else None}
+                 for s, b in (C.get('stats') or {}).items() if b.get('retenu') and s in EJ.NOMS}
+            if S:
+                out[comp] = {'coefs': C['coefficients'], 'stats': S}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        out = {}
+    if chemin is None:
+        _V2E.append(out)
+    return out
+
+
+def ligne_v2(x, c, s):
+    """916 : [valeur, bas 80, haut 80, 1 (, bas 50, haut 50)] — fourchettes v2 (quantiles des écarts par décile du centre),
+    bas arrondi vers le haut, haut vers le bas (789) ; l'évaluation peut être négative."""
+    Fq = x['fourchettes']
+    q = Fq['quantiles'][int(np.searchsorted(np.array(Fq['bornes']), c, side='right'))]
+    b = [c + v for v in q]
+    if s != 'evaluation':
+        b = [max(0.0, v) for v in b]
+        c = max(0.0, c)
+    out = [arrondi(c), arrondi_haut(b[0]), arrondi_bas(b[3]), 1]
+    out[1] = min(out[1], out[2])
+    if x['affiche_50']:
+        b50 = min(max(arrondi_haut(b[1]), out[1]), out[2])
+        out += [b50, min(max(arrondi_bas(b[2]), b50), out[2])]
+    return out
+
+
+def centres_v2_europe(tout, R, brut, prev, regle_j, V=None):
+    """916 : {(indice, id): {stat: ligne v2}} et {comp: [stats remplacées]} pour les lignes affichées (prev). TOUT OU
+    RIEN : la moindre erreur → ({}, {}) et l'affichage d'avant partout (jamais une table v2 avec un ancien centre)."""
+    V = regle_v2_europe() if V is None else V
+    if not V or not brut or not prev:
+        return {}, {}
+    try:
+        T = XV.titulaires(brut)
+        garder = {i for i, _ in prev}
+        F = XV.passe(tout, R, T, garder=garder)
+        avant, der = {}, {}                                   # un match à venir APRÈS un autre match à venir de l'équipe
+        for i in sorted((i for i in garder if tout[i].get('futur')), key=lambda i: (tout[i]['date'], i)):
+            m = tout[i]
+            for code in (m['dom'], m['ext']):
+                k = (m['comp'], code)
+                if k in der:
+                    avant[(i, code)] = der[k]
+                der[k] = m['date']
+        for (i, pid), x in F.items():
+            m = tout[i]
+            if m.get('futur'):
+                d0 = avant.get((i, m['dom'] if x['domicile'] else m['ext']))
+                if d0 is not None:
+                    x['repos'], x['retour'] = min(30, (m['date'] - d0).days), 0
+        TEN = {}
+        for (i, pid), d in prev.items():
+            tem = np.array(d['temoin'], dtype=float)
+            ten, al = tem.copy(), np.zeros(EJ.NS)
+            for j, s in enumerate(EJ.NOMS):
+                if regle_j[s].get('retenu') and s in d:
+                    ten[j], al[j] = d[s], 1
+            TEN[(i, pid)] = (np.zeros(EJ.NS), tem, ten, al)
+        out, faits = {}, {}
+        B = branchement_788()
+        for comp, C in V.items():
+            C = dict(C, stats={s_: x for s_, x in C['stats'].items() if s_ not in (B.get(comp) or {})})   # 783 d'abord, toujours
+            if not C['stats']:
+                continue
+            cles = sorted(k for k in TEN if tout[k[0]]['comp'] == comp)
+            if not cles:
+                continue
+            Z = XV.matrice(cles, TEN, F)
+            v2 = XV.predire(Z, C['coefs'])
+            if not np.all(np.isfinite(v2)):
+                raise ValueError('valeur v2 non finie')
+            for r, k in enumerate(cles):
+                out[k] = {s: ligne_v2(x, float(v2[r, EJ.NOMS.index(s)]), s) for s, x in C['stats'].items()}
+            faits[comp] = sorted(C['stats'])
+        print(f"Joueurs v2 Europe branchés (paquet 916) : {', '.join(c + ':' + str(len(L)) for c, L in faits.items())}", flush=True)
+        return out, faits
+    except Exception as x:  # noqa: BLE001 — l'affichage d'avant plutôt que rien
+        print(f'Joueurs v2 Europe indisponibles ({type(x).__name__}: {str(x)[:120]}) : affichage d\'avant conservé.', flush=True)
+        return {}, {}
+
+
+def sans_v2(D, faits):
+    """916 : retire d'un {comp: {stat: …}} (ou {comp: [stats]}) les statistiques remplacées par v2 (séries 791, direct
+    807 / 810 : appris autour de l'ancien centre)."""
+    out = {}
+    for c, X in (D or {}).items():
+        F_ = set(faits.get(c) or ())
+        if isinstance(X, list):
+            Y = [s for s in X if s not in F_]
+        elif isinstance(X, dict) and 'stats' in X and 'min' in X:
+            Y = dict(X, stats={s: v for s, v in X['stats'].items() if s not in F_})
+            if not Y['stats']:
+                continue
+        else:
+            Y = {s: v for s, v in X.items() if s not in F_}
+        if Y:
+            out[c] = Y
+    return out
+
+
+def questions_v2(Q, faits):
+    """916 : ajoute aux tables par compétition les tables v2 (loi empirique) des statistiques remplacées."""
+    Q = {c: dict(X) for c, X in (Q or {}).items()}
+    V = regle_v2_europe()
+    for c, L in faits.items():
+        for s in L:
+            T = V[c]['stats'][s].get('table')
+            if T:
+                Q.setdefault(c, {})[s] = {'loi': 'empirique', 'table': [[a] + list(p) for a, p in zip(T['centres'], T['au_moins'])]}
+    return Q
+
+
+def direct_807_v2(avec_783, faits):
+    """916 : direct_807 sans les statistiques remplacées par v2."""
+    ok, corr, fen = direct_807(avec_783)
+    return sans_v2(ok, faits), sans_v2(corr, faits), fen
+
+
 def valeur_serie(x):
     """Une valeur compacte qui garde « au moins N » exact pour tout N entier : un entier, sinon le dixième inférieur."""
     x = float(x)
@@ -753,7 +889,7 @@ def centres_783(tout, regle_j, regle_eq, brut, recents, lignes, B=None):
         return {}
 
 
-def stats_ligne(regle_j, d, lignes_saison, comp=None, p783=None):
+def stats_ligne(regle_j, d, lignes_saison, comp=None, p783=None, v2=None):
     """Les 18 statistiques d'un joueur : [valeur, bas, haut, 1 si prévision de l'algo / 0 si moyenne de la saison]
     (+ [bas, haut] « 1 fois sur 2 » quand elle est calibrée). 788 : pour les statistiques branchées dans la compétition
     (branchement_788) et quand p783 (la ligne du joueur rendue par prevoir_783) est donné, la valeur est le nouveau
@@ -769,6 +905,9 @@ def stats_ligne(regle_j, d, lignes_saison, comp=None, p783=None):
         n = p783.get(s) if s in B else None
         if n and n[6] == 1:                           # 788 : [valeur, bas 80, haut 80, bas 50, haut 50, régularité, 1]
             st[s] = [arrondi(n[0]), arrondi(n[1]), arrondi(n[2]), 1] + ([arrondi(n[3]), arrondi(n[4])] if B[s]['affiche_50'] else [])
+            continue
+        if v2 and s in v2:                            # 916 : joueurs v2 (contexte du match), retenus dans la compétition
+            st[s] = v2[s]
             continue
         algo = bool(x.get('retenu') and s in d)
         c = d[s] if algo else d['temoin'][j]
@@ -985,7 +1124,8 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
                 d[s] = float((pa if regle_j[s]['reglage']['adversaire'] else p)[j])
     # 788 : nouveaux centres de l'étude 783 pour les (compétition, statistique) branchées ; {} = affichage actuel
     p783 = centres_783(tout, regle_j, regle_eq, brut, recents, list(prev))
-    SER = series_pour_page(bool(p783))                   # 791 : {comp: {stat: [a_5, a_10]}}
+    pv2, faits_v2 = centres_v2_europe(tout, R, brut, prev, regle_j)      # 916 : {} = affichage d'avant
+    SER = sans_v2(series_pour_page(bool(p783)), faits_v2)   # 791 : {comp: {stat: [a_5, a_10]}} ; 916 : sans les stats v2
     # historique de chaque joueur (toutes saisons) : face-à-face ; et matchs de la saison en cours
     hist = {}
     for m in M:
@@ -1034,7 +1174,8 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
                 if not d:
                     continue
                 avant = [x for x in saison_de.get((m['comp'], pid), []) if x[0] < m['date']]
-                e = {'id': f"{m['comp']}:{pid}", 'nom': nom, 's': stats_ligne(regle_j, d, [x[6] for x in avant], m['comp'], p783.get((i, pid)))}
+                e = {'id': f"{m['comp']}:{pid}", 'nom': nom, 's': stats_ligne(regle_j, d, [x[6] for x in avant], m['comp'], p783.get((i, pid)),
+                                                                          pv2.get((i, pid)))}
                 if fini:
                     e['r'] = [arrondi(x) for x in v]
                 else:
@@ -1149,10 +1290,12 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
             'stats': [{'cle': s, 'libelle': LIBELLES[s], 'retenue': bool(regle_j[s].get('retenu'))} for s in EJ.NOMS],
             'matchs': matchs, 'equipes': equipes, 'classements': classements, 'bilan': bilan, 'joueurs': joueurs,
             'questions': questions_calibrees(), 'questions2': questions_calibrees_764(),
-            'questions_comp': questions_par_competition() if p783 else {},   # 788 : seulement si les centres sont branchés
+            'questions_comp': questions_v2(questions_par_competition() if p783 else {}, faits_v2),   # 788 ; 916 : tables v2
+            'questions_bloquees': {c: [s for s in L if not (regle_v2_europe()[c]['stats'][s].get('table'))] for c, L in faits_v2.items()
+                                   if any(not regle_v2_europe()[c]['stats'][s].get('table') for s in L)},   # 916 : jamais une table d'un autre centre
             'series': SER,                                # 791 : correction du % « au moins N » par la série récente
-            **dict(zip(('direct_ok', 'direct_corr', 'direct_fenetre'), direct_807(bool(p783)))),   # 807 : « au moins N » en direct vérifié
-            'direct_810': direct_810(bool(p783)),         # 810 : modèle du restant en direct, statistiques vérifiées sur 2026-27
+            **dict(zip(('direct_ok', 'direct_corr', 'direct_fenetre'), direct_807_v2(bool(p783), faits_v2))),   # 807 (916 : sans les stats v2)
+            'direct_810': sans_v2(direct_810(bool(p783)), faits_v2),   # 810 : modèle du restant en direct (916 : sans les stats v2)
             'projection': P872.get('projection') or {}, 'force': P872.get('force') or {},   # 872
             'fiabilite': fiabilite(), 'reperes': reperes_contexte(statuts_clubs(M, saison))}   # 786
 
