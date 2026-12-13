@@ -365,6 +365,7 @@ jobs:
           cp algo/tennis-de-table.html _site/algo/ || echo "❌ MANQUANT : algo/tennis-de-table.html"
           cp algo/badminton.html _site/algo/ || echo "❌ MANQUANT : algo/badminton.html"   # 520
           cp algo/basket.html _site/algo/ || echo "❌ MANQUANT : algo/basket.html"   # 752 : basket (privé)
+          cp algo/foot.html _site/algo/ || echo "❌ MANQUANT : algo/foot.html"   # 968 : foot (oublié au 950 : la page restait « indisponible »)
           cp algo/recherche.html _site/algo/ || echo "❌ MANQUANT : algo/recherche.html"   # 549 : recherche de joueur
           cp algo/arena.html _site/algo/ || echo "❌ MANQUANT : algo/arena.html"   # 556 : Arena « Défie l'algo »
           # 29/11/2026 (paquet 568) : les jeux d'Algo — retirés le 08/12/2026 (paquet 789, Lucas)
