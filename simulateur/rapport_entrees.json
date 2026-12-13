@@ -1,11 +1,11 @@
 {
- "genere_le": "2026-12-13T06:42:15Z",
- "pronostics_du": "2026-12-13T06:29:32Z",
+ "genere_le": "2026-12-13T07:11:25Z",
+ "pronostics_du": "2026-12-13T06:56:33Z",
  "statut": "alerte",
- "matchs_pronostiques": 48,
+ "matchs_pronostiques": 35,
  "rejets_par_raison": {
-  "doublon_meme_match": 3,
-  "surface_inconnue": 53
+  "doublon_meme_match": 4,
+  "surface_inconnue": 63
  },
  "rejets": [
   {
@@ -38,6 +38,17 @@
    "garde": [
     "Karan (IND) Singh",
     "Robert Strombachs"
+   ],
+   "meme_classement": true
+  },
+  {
+   "home": "Stefano Travaglia",
+   "away": "Kenta Miyoshi",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Stefano Travaglia",
+    "Kenta (2004) Miyoshi"
    ],
    "meme_classement": true
   },
@@ -228,38 +239,8 @@
    "raison": "surface_inconnue"
   },
   {
-   "home": "Federico Arnaboldi",
-   "away": "Benjamin Willwerth",
-   "tournoi": "ATP Challenger Guanzate",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Francesco Forti",
-   "away": "Gabriel Debru",
-   "tournoi": "ATP Challenger Guanzate",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Ivan Marrero Curbelo",
-   "away": "Buvaysar Gadamauri",
-   "tournoi": "ATP Challenger Guanzate",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Izan Almazan Valiente",
-   "away": "Alejo Sanchez Quilez",
-   "tournoi": "ATP Challenger Guanzate",
-   "raison": "surface_inconnue"
-  },
-  {
    "home": "Juan Cruz Martin Manzano",
    "away": "Arthur Cazaux",
-   "tournoi": "ATP Challenger Guanzate",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Leonid Sheyngezikht",
-   "away": "Giorgio Tabacco",
    "tournoi": "ATP Challenger Guanzate",
    "raison": "surface_inconnue"
   },
@@ -270,20 +251,14 @@
    "raison": "surface_inconnue"
   },
   {
+   "home": "Francesco Forti",
+   "away": "Gabriel Debru",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
    "home": "Oleksii Krutykh",
    "away": "Daniel Rincon",
-   "tournoi": "ATP Challenger Guanzate",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Stefano Travaglia",
-   "away": "Kenta Miyoshi",
-   "tournoi": "ATP Challenger Guanzate",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Svyatoslav Gulin",
-   "away": "Fausto Tabacco",
    "tournoi": "ATP Challenger Guanzate",
    "raison": "surface_inconnue"
   },
@@ -294,8 +269,104 @@
    "raison": "surface_inconnue"
   },
   {
-   "home": "Andrey Chepelev",
-   "away": "Agustin Eduardo Cuellar Lorberg",
+   "home": "Leonid Sheyngezikht",
+   "away": "Giorgio Tabacco",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Ivan Marrero Curbelo",
+   "away": "Buvaysar Gadamauri",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Federico Arnaboldi",
+   "away": "Benjamin Willwerth",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Svyatoslav Gulin",
+   "away": "Fausto Tabacco",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Izan Almazan Valiente",
+   "away": "Alejo Sanchez Quilez",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Stefano Travaglia",
+   "away": "Kenta (2004) Miyoshi",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Thiago Cigarran",
+   "away": "Igor Marcondes",
+   "tournoi": "ATP Challenger Blumenau",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Gonzalo Villanueva",
+   "away": "Nicolas Zanellato",
+   "tournoi": "ATP Challenger Blumenau",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Victor Hugo Remondy Pagotto",
+   "away": "Nicolas Kicker",
+   "tournoi": "ATP Challenger Blumenau",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Vladyslav Orlov",
+   "away": "Fermin Tenti",
+   "tournoi": "ATP Challenger Blumenau",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Pedro Boscardin Dias",
+   "away": "Rafael Tosetto",
+   "tournoi": "ATP Challenger Blumenau",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Federico Aguilar Cardozo",
+   "away": "Juan Estevez",
+   "tournoi": "ATP Challenger Blumenau",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Daniel Dutra Da Silva",
+   "away": "Santiago Rodriguez Taverna",
+   "tournoi": "ATP Challenger Blumenau",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Carlos Eduardo Lino",
+   "away": "Alvaro Guillen Meza",
+   "tournoi": "ATP Challenger Blumenau",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Joaquin Aguilar Cardozo",
+   "away": "Lorenzo Joaquin Rodriguez",
+   "tournoi": "ATP Challenger Blumenau",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Oriol Roca Batalla",
+   "away": "Nicolas Oliveira",
+   "tournoi": "ATP Challenger Blumenau",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Murkel Dellien",
+   "away": "Luciano Emanuel Ambrogi",
    "tournoi": "ATP Challenger La Paz 2",
    "raison": "surface_inconnue"
   },
@@ -306,14 +377,20 @@
    "raison": "surface_inconnue"
   },
   {
-   "home": "Diego Eduardo Munoz Navia",
-   "away": "Mateus Alves",
+   "home": "Andrey Chepelev",
+   "away": "Agustin Eduardo Cuellar Lorberg",
    "tournoi": "ATP Challenger La Paz 2",
    "raison": "surface_inconnue"
   },
   {
-   "home": "Franco Agamenone",
-   "away": "Alex Hernandez",
+   "home": "Keshav Chopra",
+   "away": "Luis Carlos Alvarez Valdes",
+   "tournoi": "ATP Challenger La Paz 2",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Samuel Heredia",
+   "away": "Preston Brown",
    "tournoi": "ATP Challenger La Paz 2",
    "raison": "surface_inconnue"
   },
@@ -324,32 +401,26 @@
    "raison": "surface_inconnue"
   },
   {
-   "home": "Juan Sebastian Osorio",
-   "away": "Boris Arias",
-   "tournoi": "ATP Challenger La Paz 2",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Keshav Chopra",
-   "away": "Luis Carlos Álvarez Valdés",
-   "tournoi": "ATP Challenger La Paz 2",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Murkel Dellien",
-   "away": "Luciano Emanuel Ambrogi",
-   "tournoi": "ATP Challenger La Paz 2",
-   "raison": "surface_inconnue"
-  },
-  {
    "home": "Radu David Turcanu",
    "away": "Alan Magadan",
    "tournoi": "ATP Challenger La Paz 2",
    "raison": "surface_inconnue"
   },
   {
-   "home": "Samuel Heredia",
-   "away": "Preston Brown",
+   "home": "Juan Sebastian Osorio",
+   "away": "Boris Arias",
+   "tournoi": "ATP Challenger La Paz 2",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Franco Agamenone",
+   "away": "Alex Hernandez",
+   "tournoi": "ATP Challenger La Paz 2",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Diego Eduardo Munoz Navia",
+   "away": "Mateus Alves",
    "tournoi": "ATP Challenger La Paz 2",
    "raison": "surface_inconnue"
   },
@@ -382,7 +453,7 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 33,
+  "n": 23,
   "exemples": [
    {
     "debut": "2026-12-14T03:00",
@@ -707,14 +778,14 @@
   },
   {
    "jour": "2026-12-13",
-   "matchs": 48,
+   "matchs": 35,
    "rejets": {
-    "doublon_meme_match": 3,
-    "surface_inconnue": 53
+    "doublon_meme_match": 4,
+    "surface_inconnue": 63
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 33
+   "sans_programme": 23
   }
  ]
 }
