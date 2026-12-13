@@ -78,6 +78,14 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .lm .f{text-align:right;font-family:var(--cond);font-weight:700;color:var(--ball);font-size:1.1rem}.lm .f small{display:block;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim);font-family:inherit;font-weight:500;font-size:.68rem}
 .choix{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}.choix b{font-size:.95rem}
 .m .t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.78rem;color:var(--dim)}
+.mpm .seuil{display:inline-flex;align-items:center;gap:6px}.mpm .seuil small{color:var(--dim);font-size:.75rem}.mpm .seuil b{font-family:var(--cond);font-size:1.2rem;min-width:26px;text-align:center;color:var(--ball)}
+.mpm .seuil button{width:34px;height:34px;border-radius:999px;border:1px solid var(--line2);background:none;color:var(--ink);font-size:1.1rem;font-weight:700;cursor:pointer}
+.algo-l{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 6px;padding:8px 10px;border:1px solid var(--p1);border-radius:10px}.algo-l span{font-weight:600;font-size:.88rem}.algo-l b{font-family:var(--cond);font-size:1.5rem;color:var(--p1);margin-left:auto}.algo-l small{flex-basis:100%;color:var(--dim);font-size:.72rem}
+.bande{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;margin:6px 0}.bande div{text-align:center;padding:6px 4px;border:1px solid var(--line);border-radius:10px}.bande small{display:block;color:var(--dim);font-size:.68rem}.bande b{display:block;font-family:var(--cond);font-size:1.15rem}.bande em{font-style:normal;color:var(--dim);font-size:.68rem}
+.nt.h{fill:var(--ok)}.nt.m{fill:#E8B931}.nt.b{fill:var(--orange)}.pt{display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:middle}.pt.h{background:var(--ok)}.pt.m{background:#E8B931}.pt.b{background:var(--orange)}
+.ntb{display:inline-block;min-width:26px;padding:1px 5px;border-radius:6px;font-weight:700;color:#141225}.ntb.h{background:var(--ok)}.ntb.m{background:#E8B931}.ntb.b{background:var(--orange)}
+.dp{padding:8px 10px;margin-top:8px;border:1px solid var(--line);border-radius:10px}.dp.sien{border-color:var(--ok)}.dp-l{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:baseline}.dp-l span{font-weight:600;font-size:.88rem}.dp-l small{color:var(--dim);font-size:.72rem}.dp-l b{font-family:var(--cond);font-size:1.15rem}.dp-l em{font-style:normal;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid var(--line2)}.dp-l em.ok{color:var(--ok);border-color:var(--ok)}.dp-l em.ko{color:var(--ko);border-color:var(--ko)}
+.dp-b{height:5px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.dp-b span{display:block;height:100%;border-radius:3px}
 .comp{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid currentColor}.comp.E{color:var(--ball)}.comp.U{color:var(--p1)}.comp.N{color:#ff8a3d}
 .rodage{display:inline-block;font-size:.66rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px dashed #ff8a3d;color:#ff8a3d;margin-left:6px}   /* 802 */
 .eqs{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:8px 0 6px;align-items:center}
@@ -795,11 +803,136 @@ function reperes(P, k, s) {
         `Playing time: <b>${dec(M5, 0)} min</b> over his last 5 (${dec(MA, 0)} before) · per 10 minutes played: <b>${dec(10 * r5)}</b> (${dec(10 * rA)} before).`)}${cause ? ` ${tx(tot > 0 ? 'La hausse vient' : 'La baisse vient', tot > 0 ? 'The rise comes' : 'The drop comes')} ${cause}.` : ''}</p>`;
     }
   }
-  return `<div class="carte"><b>${tx('🎯 Ses repères', '🎯 Key markers')} · ${esc(libStat(k))}</b>
-    <p class="leg" style="margin:6px 0 4px">${tx(`Ses ${n} derniers matchs, du plus récent au plus ancien · en couleur : au moins ${t1}${parMin ? ' · en petit : ses minutes' : ''}`, `His last ${n} matches, most recent first · coloured: at least ${t1}${parMin ? ' · small: his minutes' : ''}`)}</p><div class="rps">${puces}</div>
-    <div class="grille" style="margin-top:10px">${seuils.map(t => `<div class="tuile"><small>${tx('Au moins', 'At least')} ${t}</small><b>${v.filter(x => x >= t).length} / ${n}</b><em>${tx('derniers matchs', 'last matches')}</em></div>`).join('')}</div>
-    <p style="margin:10px 0 0">${reg ? `${tx('Régularité : ', 'Consistency: ')}<b class="${reg[1]}">${reg[0]}</b> · ` : ''}${sens ? `${tx('Tendance : ', 'Trend: ')}<b>${sens}</b> (${dec(m5)} ${tx('sur ses 5 derniers', 'over his last 5')}${mA != null ? `, ${dec(mA)} ${tx('avant', 'before')}` : ''})` : ''}</p>${tps}
+  void puces; void seuils;   // 935 : les 10 derniers matchs et les seuils sont dans « 📈 Match par match »
+  return `<div class="carte"><b>${tx('🎯 Régularité et tendance', '🎯 Consistency and trend')} · ${esc(libStat(k))}</b>
+    <p style="margin:6px 0 0">${reg ? `${tx('Régularité : ', 'Consistency: ')}<b class="${reg[1]}">${reg[0]}</b> · ` : ''}${sens ? `${tx('Tendance : ', 'Trend: ')}<b>${sens}</b> (${dec(m5)} ${tx('sur ses 5 derniers', 'over his last 5')}${mA != null ? `, ${dec(mA)} ${tx('avant', 'before')}` : ''})` : ''}</p>${tps}
     <p class="leg">${tx("Repères tirés de ses matchs passés : ils décrivent, ils ne prédisent pas à eux seuls. La prévision de l'algo et sa fourchette restent la référence.", "Markers taken from his past matches: they describe, they don't predict on their own. The algo's forecast and its range remain the reference.")}</p></div>`;
+}
+/* 935 (13/12/2026, Lucas : « s'inspirer de matchup-nba.fr pour la présentation », « note de performance des joueurs »,
+   « la défense de l'adversaire par poste ») : la fiche joueur, NBA et Europe. Trois cartes :
+   - « Match par match » : ses derniers matchs face à un SEUIL réglable (au départ la valeur de l'algo), la part de
+     matchs où il l'atteint (5, 10, 20 derniers, saison, face à l'adversaire, domicile ou extérieur) et, à côté, le % de
+     l'algo pour ce même seuil (table « au moins N » calibrée, la même que la Demande). Les fréquences décrivent le passé ;
+   - « Note de performance » (0 à 100, basket/notes_perf.py) : rang de son match parmi tous les matchs de joueurs des
+     saisons 2021-22 → 2025-26 de sa compétition (game score en NBA, évaluation en Europe) ;
+   - « Défense adverse par poste » (basket/defense_postes.py) : ce que l'adversaire concède à chaque groupe de postes. */
+function noteValeur(comp, g) {
+  const v = k => { const i = iStat(k); return i < 0 ? null : g[3 + i]; };
+  if (!(v('minutes') > 0)) return null;
+  if (comp !== 'N') { const e = v('evaluation'); return e == null ? null : e; }
+  const ks = ['points', 't2_reussis', 't2_tentes', 't3_reussis', 't3_tentes', 'lf_reussis', 'lf_tentes', 'rebonds_off', 'rebonds_def', 'interceptions', 'passes', 'contres', 'fautes', 'pertes'];
+  if (ks.some(k => v(k) == null)) return null;
+  const fgm = v('t2_reussis') + v('t3_reussis'), fga = v('t2_tentes') + v('t3_tentes');
+  return v('points') + 0.4 * fgm - 0.7 * fga - 0.4 * (v('lf_tentes') - v('lf_reussis')) + 0.7 * v('rebonds_off') + 0.3 * v('rebonds_def')
+    + v('interceptions') + 0.7 * v('passes') + 0.7 * v('contres') - 0.4 * v('fautes') - v('pertes');
+}
+function noteDe(comp, g) {
+  const S = (D.notes_ref || {})[comp], x = noteValeur(comp, g);
+  if (!S || S.length < 2 || x == null) return null;
+  if (x <= S[0]) return 0;
+  if (x >= S[S.length - 1]) return 100;
+  let i = 0; while (i < S.length - 2 && S[i + 1] <= x) i++;
+  const a = S[i], b = S[i + 1];
+  return Math.round(b > a ? i + (x - a) / (b - a) : i);
+}
+const classeNote = n => n >= 60 ? 'h' : n >= 45 ? 'm' : 'b';
+const seuilMin = k => (k === 'evaluation' ? -10 : 1);
+function seuilDe(k, s, vals) {
+  const cle = `${E.joueur}|${k}`;
+  if (E.seuilCle !== cle || !(E.seuil >= seuilMin(k))) { E.seuilCle = cle; E.seuil = Math.max(seuilMin(k), Math.round(s ? s[0] : (moy(vals) || 1))); }
+  E.seuilK = k;
+  return E.seuil;
+}
+function matchParMatch(P, ctx, k, s, compJ) {
+  const jeux = P ? P.jeux : [], ik = iStat(k);
+  const tous = jeux.map(g => g[3 + ik]).filter(x => x != null);
+  if (tous.length < 3) return '';
+  const N = seuilDe(k, s, tous), part = a => a.filter(x => x >= N).length;
+  const der = jeux.filter(g => g[3 + ik] != null).slice(0, 10).reverse(), v = der.map(g => g[3 + ik]);
+  const im = iStat('minutes'), avecMin = k !== 'minutes' && im >= 0;
+  const prochain = ctx && s ? s[0] : null, top = Math.max(...v, N, prochain || 0, 1) * 1.18;
+  const n = v.length + (prochain != null ? 1 : 0), W = 340, H = avecMin ? 164 : 150, base = 122, bw = W / Math.max(n, 5);
+  const y = x => base - (base - 18) * Math.max(0, x) / top;
+  let svg = v.map((x, i) => { const ok = x >= N, g = der[i]; return `<rect x="${i * bw + 3}" y="${y(x)}" width="${bw - 6}" height="${Math.max(2, base - y(x))}" rx="4" fill="var(${ok ? '--ok' : '--ko'})" opacity=".85"/>`
+    + (avecMin && g[3 + im] != null ? `<text x="${i * bw + bw / 2}" y="${base + 35}" text-anchor="middle" font-size="8.5" fill="var(--dim)">${dec(g[3 + im], 0)}'</text>` : '')
+    + `<text x="${i * bw + bw / 2}" y="${y(x) - 4}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${dec(x, Number.isInteger(x) ? 0 : 1)}</text>`
+    + `<text x="${i * bw + bw / 2}" y="${base + 13}" text-anchor="middle" font-size="9.5" fill="var(--dim)">${g[2] === 'E' ? '@' : ''}${esc(String(g[1]).slice(0, 4))}</text>`
+    + `<text x="${i * bw + bw / 2}" y="${base + 24}" text-anchor="middle" font-size="8.5" fill="var(--dim)">${esc(g[0].slice(8, 10))}/${esc(g[0].slice(5, 7))}</text>`; }).join('');
+  if (prochain != null) {
+    const i = v.length;
+    svg += `<rect x="${i * bw + 3}" y="${y(prochain)}" width="${bw - 6}" height="${base - y(prochain)}" rx="4" fill="none" stroke="var(--p1)" stroke-width="1.5" stroke-dasharray="4 3"/>`
+      + `<text x="${i * bw + bw / 2}" y="${y(prochain) - 4}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--p1)">${dec(prochain)}</text>`
+      + `<text x="${i * bw + bw / 2}" y="${base + 13}" text-anchor="middle" font-size="9.5" fill="var(--p1)">${tx('algo', 'algo')}</text>`
+      + `<text x="${i * bw + bw / 2}" y="${base + 24}" text-anchor="middle" font-size="8.5" fill="var(--p1)">${tx('prochain', 'next')}</text>`;
+  }
+  if (avecMin) svg += `<text x="0" y="${base + 46}" font-size="8.5" fill="var(--dim)">${tx("sous chaque match : ses minutes", 'under each match: his minutes')}</text>`;
+  svg += `<line x1="0" x2="${W}" y1="${y(N)}" y2="${y(N)}" stroke="var(--ball)" stroke-width="2"/><text x="${W - 2}" y="${y(N) - 4}" text-anchor="end" font-size="11" font-weight="700" fill="var(--ball)">${N}</text>`;
+  const tuile = (titre, val, sous, cl) => `<div class="tuile${cl ? ' ' + cl : ''}"><small>${titre}</small><b>${val}</b><em>${sous}</em></div>`;
+  const pc = (a, b) => b ? `${Math.round(100 * a / b)} %` : '–';
+  const T = [];
+  let algo = '';
+  if (ctx && s) {
+    const TQ = tableQ(ctx.m.comp, k, s);
+    if (TQ) {
+      const p0 = Array.isArray(TQ) ? pAuMoins(TQ, s[0], N) : pAuMoinsStat(TQ.loi, TQ.table, s[0], N), p = corrigeSerie(ctx.m.comp, k, ctx.j, p0, N);
+      algo = `<div class="algo-l"><span>${tx(`L'algo : au moins ${N}`, `The algo: at least ${N}`)}</span><b>${dec(100 * p, 0)} %</b><small>${tx("s'il joue · % vérifié", 'if he plays · checked %')}</small></div>`;
+    }
+  }
+  const d5 = tous.slice(0, 5), d10 = tous.slice(0, 10), d20 = tous.slice(0, 20);
+  const bande = [[tx('5 derniers', 'Last 5'), d5], [tx('10 derniers', 'Last 10'), d10]].concat(tous.length >= 20 ? [[tx('20 derniers', 'Last 20'), d20]] : [])
+    .concat(tous.length > 20 ? [[tous.length >= 40 ? tx('40 derniers', 'Last 40') : tx('Saison', 'Season'), tous]] : [])
+    .map(([t, a]) => `<div><small>${t}</small><b>${pc(part(a), a.length)}</b><em>${part(a)}/${a.length}</em></div>`).join('');
+  if (ctx) {
+    const adv = ctx.m[ctx.c === 'dom' ? 'ext' : 'dom'], h = (ctx.j.h2h || []).map(g => g[2 + ik]).filter(x => x != null);
+    if (h.length) T.push(tuile(tx(`Face à ${esc(nq(adv.nom))}`, `Vs ${esc(nq(adv.nom))}`), pc(part(h), h.length), tx(`${part(h)}/${h.length} (${h.length > 1 ? 'derniers' : 'dernier'} face à eux)`, `${part(h)}/${h.length} (last vs them)`)));
+    const lieu = ctx.c === 'dom' ? 'D' : 'E', L = jeux.filter(g => g[2] === lieu).map(g => g[3 + ik]).filter(x => x != null);
+    if (L.length >= 3) T.push(tuile(lieu === 'D' ? tx('À domicile', 'At home') : tx("À l'extérieur", 'Away'), pc(part(L), L.length), `${part(L)}/${L.length}`));
+  }
+  const n10 = part(v);
+  return `<div class="carte mpm"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>${tx('📈 Match par match', '📈 Match by match')} · ${esc(libStat(k))}</b>
+    <span class="seuil"><small>${tx('Seuil', 'Threshold')}</small><button type="button" data-seuil="-1" aria-label="${tx('Baisser le seuil', 'Lower the threshold')}">−</button><b>${N}</b><button type="button" data-seuil="1" aria-label="${tx('Monter le seuil', 'Raise the threshold')}">+</button></span></div>
+    <p class="sub" style="margin:4px 0 0"><b style="color:var(${n10 * 2 >= v.length ? '--ok' : '--ko'})">${tx(`Au moins ${N} : ${n10} fois sur ses ${v.length} derniers matchs`, `At least ${N}: ${n10} times in his last ${v.length} matches`)}</b> · ${tx('moyenne', 'average')} ${dec(moy(d10))} (${tx('saison', 'season')} ${dec(moy(tous))})</p>
+    <svg class="forme" viewBox="0 0 ${W} ${H}" role="img" aria-label="${tx('Ses derniers matchs face au seuil', 'His last matches against the threshold')}">${svg}</svg>
+    ${algo}<div class="bande">${bande}</div>${T.length ? `<div class="grille">${T.join('')}</div>` : ''}
+    <p class="leg">${tx(`Les fréquences racontent ses matchs passés. ${ctx && s ? "Le % de l'algo tient compte de ce match (adversaire, temps de jeu, absents, forme) ; vérifié sur les saisons passées : quand il annonce 60 %, c'est arrivé environ 6 fois sur 10. " : ''}Touchez − et + pour changer le seuil.`, `Frequencies describe his past matches. ${ctx && s ? "The algo's % accounts for this match (opponent, minutes, absences, form); checked on past seasons: when it says 60%, it happened about 6 times in 10. " : ''}Tap − and + to change the threshold.`)}</p></div>`;
+}
+function noteCarte(P, compJ) {
+  const jeux = P ? P.jeux : [];
+  const L = jeux.map(g => [g, noteDe(compJ, g)]).filter(x => x[1] != null);
+  if (L.length < 3) return '';
+  const der = L.slice(0, 10).reverse(), W = 340, H = 104, base = 82, bw = W / Math.max(der.length, 5);
+  const svg = der.map(([g, n], i) => { const h = (base - 14) * Math.max(n, 3) / 100; return `<rect x="${i * bw + 3}" y="${base - h}" width="${bw - 6}" height="${h}" rx="4" class="nt ${classeNote(n)}"/>`
+    + `<text x="${i * bw + bw / 2}" y="${base - h - 4}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${n}</text>`
+    + `<text x="${i * bw + bw / 2}" y="${base + 13}" text-anchor="middle" font-size="9.5" fill="var(--dim)">${g[2] === 'E' ? '@' : ''}${esc(String(g[1]).slice(0, 4))}</text>`; }).join('');
+  const m10 = moy(L.slice(0, 10).map(x => x[1])), mS = moy(L.map(x => x[1])), best = L.reduce((a, b) => (b[1] > a[1] ? b : a));
+  return `<div class="carte"><b>${tx('⭐ Note de performance', '⭐ Performance score')}</b>
+    <p class="sub" style="margin:4px 0 0">${tx(`Moyenne <b>${dec(m10, 0)}</b> sur ses ${Math.min(10, L.length)} derniers matchs · ${dec(mS, 0)} sur ${L.length} matchs · meilleure : ${best[1]} (${esc(jourCourt(best[0][0]))})`, `Average <b>${dec(m10, 0)}</b> over his last ${Math.min(10, L.length)} matches · ${dec(mS, 0)} over ${L.length} matches · best: ${best[1]} (${esc(jourCourt(best[0][0]))})`)}</p>
+    <svg class="forme" viewBox="0 0 ${W} ${H}" role="img" aria-label="${tx('Notes de ses derniers matchs', 'Scores of his last matches')}">${svg}</svg>
+    <p class="leg"><span class="pt h"></span> ${tx('60 et plus', '60 and up')} · <span class="pt m"></span> 45-59 · <span class="pt b"></span> ${tx('moins de 45', 'under 45')}</p>
+    <p class="leg">${tx(`Sur 100 : où se place son match parmi tous les matchs de joueurs ${COMP[compJ]} des saisons 2021-22 à 2025-26. 70 = mieux que 70 % d'entre eux. Calculée à partir ${compJ === 'N' ? 'du « game score » (points, tirs, rebonds, passes, interceptions, contres, moins les balles perdues et les fautes)' : "de l'évaluation officielle"}. Elle juge un match joué, elle ne prédit rien.`, `Out of 100: where his match ranks among all ${COMP[compJ]} player matches from 2021-22 to 2025-26. 70 = better than 70% of them. Based on ${compJ === 'N' ? 'the game score (points, shooting, rebounds, assists, steals, blocks, minus turnovers and fouls)' : 'the official PIR'}. It rates a match played; it predicts nothing.`)}</p></div>`;
+}
+const GROUPES_LIB = {exterieurs: ['Meneurs et arrières', 'Guards'], ailiers: ['Ailiers', 'Forwards'], interieurs: ['Intérieurs', 'Centres']};
+const STATS_DEF = {points: ['points', 'points'], rebonds: ['rebonds', 'rebounds'], passes: ['passes', 'assists'], pts_reb_pas: ['pts+reb+pas', 'pts+reb+ast'], t3_reussis: ['paniers à 3 pts', '3-pointers']};
+function defensePoste(ctx, P, k) {
+  if (!ctx) return '';
+  const comp = ctx.m.comp, adv = ctx.m[ctx.c === 'dom' ? 'ext' : 'dom'], DP = (D.defense_postes || {})[comp];
+  const T = DP && DP.equipes ? DP.equipes[adv.code] : null;
+  if (!T) return '';
+  if (!STATS_DEF[k]) return '';
+  const st = k, nE = DP.n_equipes, mon = P && P.poste, lig = DP.ligue || {};
+  const genereux = x => nE - x[1] + 1;                        // 1 = la défense qui concède le PLUS à ce poste
+  const lignes = DP.groupes.map(g => {
+    const x = (T[g] || {})[st], t = (T[g] || {}).tir, m = (lig[g] || {})[st];
+    if (!x) return '';
+    const e = m ? Math.round(100 * (x[0] / m - 1)) : null, fav = e != null && e >= 5, dur = e != null && e <= -5;
+    return `<div class="dp${g === mon ? ' sien' : ''}"><div class="dp-l"><span>${esc(tx(...GROUPES_LIB[g]))}${g === mon ? tx(' · son poste', ' · his position') : ''}</span>${t ? `<small>${dec(t[0])} % ${tx('au tir', 'shooting')}</small>` : ''}<b>${dec(x[0])}</b><em class="${fav ? 'ok' : dur ? 'ko' : ''}">${e == null ? '' : `${e > 0 ? '+' : ''}${e} %`}</em></div>
+      <div class="dp-b"><span style="width:${Math.round(100 * genereux(x) / nE)}%;background:var(${fav ? '--ok' : dur ? '--ko' : '--dim'})"></span></div></div>`;
+  }).join('');
+  const r = mon && (T[mon] || {})[st];
+  return `<div class="carte"><b>${tx(`🛡️ Défense de ${esc(nq(adv.nom))} par poste`, `🛡️ ${esc(nq(adv.nom))} defence by position`)} · ${esc(tx(...STATS_DEF[st]))}</b>
+    ${r ? `<p class="sub" style="margin:4px 0 0">${tx(`Face aux ${esc(tx(...GROUPES_LIB[mon]).toLowerCase())} : <b>${genereux(r) === 1 ? 'la défense la plus généreuse' : `${genereux(r)}e défense la plus généreuse`}</b> sur ${nE}.`, `Against ${esc(GROUPES_LIB[mon][1].toLowerCase())}: <b>No. ${genereux(r)} most generous defence</b> of ${nE}.`)}</p>` : ''}
+    ${lignes}
+    <p class="leg">${tx(`Moyenne concédée par match à chaque groupe de postes, saison en cours, et écart à la moyenne de la ligue. Vert : concède plus que la moyenne à ce poste ; rouge : moins. Postes des effectifs officiels${DP.part_connue < 95 ? ` (connus pour ${dec(DP.part_connue, 0)} % des joueurs)` : ''}. Descriptif : ce détail par poste n'entre pas dans la valeur de l'algo.`, `Average conceded per match to each position group, current season, and gap to the league average. Green: concedes more than average to this position; red: less. Positions from official rosters${DP.part_connue < 95 ? ` (known for ${dec(DP.part_connue, 0)}% of players)` : ''}. Descriptive: this breakdown by position does not enter the algo's figure.`)}</p></div>`;
 }
 function vueJoueur() {
   const P = (D.joueurs || {})[E.joueur], ctx = contexte(E.joueur);
@@ -815,10 +948,11 @@ function vueJoueur() {
   const phrases = [];
   if (s) phrases.push(tx(`${s[3] ? "Prévision de l'algo" : 'Moyenne de la saison'} : <b>${dec(s[0])}</b> ${esc(libStat(k).toLowerCase())} contre ${esc(nq(adv.nom))}, entre ${dec(s[1])} et ${dec(s[2])} 8 fois sur 10${s.length > 5 ? `, entre ${dec(s[4])} et ${dec(s[5])} 1 fois sur 2` : ''}.`,
     `${s[3] ? "The algo's forecast" : 'Season average'}: <b>${dec(s[0])}</b> ${esc(libEn(k))} against ${esc(nq(adv.nom))}, between ${dec(s[1])} and ${dec(s[2])} 8 times out of 10${s.length > 5 ? `, between ${dec(s[4])} and ${dec(s[5])} 1 time in 2` : ''}.`));
-  if (m5 != null && mS != null) phrases.push(tx(`Forme : ${dec(m5)} sur ses 5 derniers matchs, ${dec(mS)} sur la saison (${vals.length} matchs).`,
+  const mpm = !!(P && vals.filter(x => x != null).length >= 3);   // 935 : forme, lieu et face-à-face sont dans « Match par match »
+  if (!mpm && m5 != null && mS != null) phrases.push(tx(`Forme : ${dec(m5)} sur ses 5 derniers matchs, ${dec(mS)} sur la saison (${vals.length} matchs).`,
     `Form: ${dec(m5)} over his last 5 matches, ${dec(mS)} over the season (${vals.length} matches).`));
-  if (dom != null && ext != null) phrases.push(tx(`À domicile ${dec(dom)} · à l'extérieur ${dec(ext)}.`, `At home ${dec(dom)} · away ${dec(ext)}.`));
-  if (h2h.length) phrases.push(tx(`Contre ${esc(nq(adv.nom))} : ${dec(mH)} en moyenne sur ses ${h2h.length} derniers matchs face à eux.`,
+  if (!mpm && dom != null && ext != null) phrases.push(tx(`À domicile ${dec(dom)} · à l'extérieur ${dec(ext)}.`, `At home ${dec(dom)} · away ${dec(ext)}.`));
+  if (!mpm && h2h.length) phrases.push(tx(`Contre ${esc(nq(adv.nom))} : ${dec(mH)} en moyenne sur ses ${h2h.length} derniers matchs face à eux.`,
     `Against ${esc(nq(adv.nom))}: ${dec(mH)} on average over his last ${h2h.length} matches against them.`));
   const tete = `<div class="carte"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-family:var(--cond);font-size:1.5rem">${esc(nom)}</b><span class="comp ${(P || ctx.m).comp}">${COMP[(P || ctx.m).comp]}</span></div>
     ${P && P.profil ? `<p style="margin:4px 0 2px"><span class="profil">🧩 ${esc(libProfil(P.profil))}</span></p>` : ''}<p class="sub" style="margin:0">${esc(eqn)}${ctx ? tx(` · prochain match : ${ctx.c === 'dom' ? 'contre' : 'à'} ${esc(nq(adv.nom))}, ${esc(jourCourt(jourP(new Date(ctx.m.debut))))}${ctx.j.presence ? ` · ${ctx.j.presence[0]}/${ctx.j.presence[1]} derniers matchs joués` : ''}`,
@@ -831,9 +965,9 @@ function vueJoueur() {
     (P ? `<div class="carte"><b>${tx('📋 Moyennes de la saison', '📋 Season averages')}</b><div class="grille">${D.stats.map((x, i) => `<div class="tuile"><small>${esc(libX(x))}</small><b>${dec(moy(jeux.map(g => g[3 + i])))}</b></div>`).join('')}</div></div>` : '');
   const combos = ctx ? combosJoueur(ctx.j) : '';   // 913
   const pourquoiP = ctx && s ? pourquoiProjection(ctx.j, k, s) : '';   // 924
-  const cols = ['minutes', 'points', 'rebonds', 'passes', 't3_reussis', 'evaluation'];
-  const tab = jeux.length ? `<div class="carte"><b>${tx('🗓️ Ses matchs de la saison', '🗓️ His matches this season')}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Contre', 'Opponent')}</th>${cols.map(c => `<th>${esc(tx({minutes:'MIN',points:'PTS',rebonds:'REB',passes:'PAS',t3_reussis:'3PTS',evaluation:labEval(compJ)}, {minutes:'MIN',points:'PTS',rebonds:'REB',passes:'AST',t3_reussis:'3PT',evaluation:labEval(compJ)})[c])}</th>`).join('')}</tr>${jeux.slice(0, 12).map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td>${g[2] === 'D' ? '' : '@ '}${esc(g[1])}</td>${cols.map(c => `<td>${dec(c === 'evaluation' ? evalDe(compJ, g, 3) : g[3 + iStat(c)], 0)}</td>`).join('')}</tr>`).join('')}</table></div></div>` : '';
-  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${P && ADMIN ? `<div class="px-b">${vidBouton('joueur', E.joueur)}</div>` : ''}${favBouton(cleJ(E.joueur), nomJ(P ? P.nom : ctx.j.nom))}${tete}${ytEp15()}${puceStats(compJ)}${vedette}${pourquoiP}${reperes(P, k, s)}${clair}${forme}${h2hB}${toutes}${combos}${tab}`;
+  const cols = ['minutes', 'points', 'rebonds', 'passes', 't3_reussis', 'evaluation', 'note'];   // 935 : la note de performance
+  const tab = jeux.length ? `<div class="carte"><b>${tx('🗓️ Ses matchs de la saison', '🗓️ His matches this season')}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Contre', 'Opponent')}</th>${cols.map(c => `<th>${esc(tx({minutes:'MIN',points:'PTS',rebonds:'REB',passes:'PAS',t3_reussis:'3PTS',evaluation:labEval(compJ),note:'NOTE'}, {minutes:'MIN',points:'PTS',rebonds:'REB',passes:'AST',t3_reussis:'3PT',evaluation:labEval(compJ),note:'SCORE'})[c])}</th>`).join('')}</tr>${jeux.slice(0, 12).map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td>${g[2] === 'D' ? '' : '@ '}${esc(g[1])}</td>${cols.map(c => c === 'note' ? (n => `<td>${n == null ? '–' : `<span class="ntb ${classeNote(n)}">${n}</span>`}</td>`)(noteDe(compJ, g)) : `<td>${dec(c === 'evaluation' ? evalDe(compJ, g, 3) : g[3 + iStat(c)], 0)}</td>`).join('')}</tr>`).join('')}</table></div></div>` : '';
+  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${P && ADMIN ? `<div class="px-b">${vidBouton('joueur', E.joueur)}</div>` : ''}${favBouton(cleJ(E.joueur), nomJ(P ? P.nom : ctx.j.nom))}${tete}${ytEp15()}${puceStats(compJ)}${vedette}${pourquoiP}${matchParMatch(P, ctx, k, s, compJ)}${defensePoste(ctx, P, k)}${noteCarte(P, compJ)}${reperes(P, k, s)}${clair}${h2hB}${toutes}${combos}${tab}`;
 }
 
 /* 924 : « Pourquoi cette projection ? » — la valeur de l'algo décomposée (modèle joueurs v2), terme par terme */
@@ -2005,6 +2139,8 @@ function rend() {
 }
 function aller(v) { E.vue = v; rend(); scrollTo(0, 0); }
 document.addEventListener('click', e => {
+  const sb = e.target.closest('[data-seuil]');   // 935 : seuil de « Match par match »
+  if (sb) { E.seuil = Math.max(seuilMin(E.seuilK), (E.seuil || 1) + Number(sb.dataset.seuil)); rend(); return; }
   const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour],[data-dq],[data-dm],[data-dmgo],[data-dmliste],[data-tuto],[data-club],[data-cl],[data-vcl]');
   if (!b) return;
   if (b.dataset.v) { if (b.dataset.v === 'demande') E.dm = null; aller(b.dataset.v); return; }
@@ -2043,6 +2179,8 @@ function fusionNBA() {
   D.projection_veille = Object.assign({}, D.projection_veille || {}, NBA.projection_veille || {});   // 874
   D.stats_nba = NBA.stats_nba; D.bilan_direct_N = NBA.bilan_direct || {}; D.fiabilite_N = NBA.fiabilite || {};
   D.bilan_joueurs_N = NBA.bilan_joueurs || {};   // 920
+  D.defense_postes = Object.assign({}, D.defense_postes || {}, NBA.defense_postes || {});   // 935
+  D.notes_ref = Object.assign({}, D.notes_ref || {}, NBA.notes_ref || {});   // 935
   filtreURL();   // 806
 }
 // 806 : /basket?comp=N (les pages Google NBA et l'adresse /nba y mènent) présélectionne le filtre NBA — une seule fois, et

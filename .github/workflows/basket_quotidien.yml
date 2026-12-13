@@ -44,6 +44,9 @@ jobs:
           set -euo pipefail
           S=$(python -c "import sys; sys.path.insert(0,'basket'); import collecte as C; print(C.saison_en_cours())")
           python basket/collecte.py --de "$S" --a "$S" --minutes 25 2>&1 | tail -n 20
+      - name: Postes des joueurs (paquet 935, une fois par jour)
+        continue-on-error: true
+        run: python basket/collecte.py --postes 2>&1 | tail -n 3
       - name: Publier les feuilles
         run: |
           set -euo pipefail
@@ -54,6 +57,7 @@ jobs:
             git fetch -q origin main
             git reset -q --hard origin/main
             mkdir -p basket/brut && cp /tmp/brut/*.json.gz basket/brut/
+            if [ -f /tmp/brut/postes_europe.json ]; then cp /tmp/brut/postes_europe.json basket/brut/; fi   # 935
             git add -- basket/brut
             if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
             git commit -q -m 'Basket : feuilles du jour (paquet 752)'

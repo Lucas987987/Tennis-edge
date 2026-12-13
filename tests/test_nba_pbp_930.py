@@ -10,7 +10,8 @@ import collecte_pbp_nba as CP  # noqa: E402
 
 J = {'header': {'competitions': [{'competitors': [{'team': {'id': '2', 'abbreviation': 'BOS'}}, {'team': {'id': '14', 'abbreviation': 'MIA'}}]}]},
      'plays': [{'period': {'number': 1}, 'clock': {'displayValue': '11:42'}, 'team': {'id': '2'}, 'type': {'id': '92', 'text': 'Jump Shot'},
-                'scoringPlay': True, 'scoreValue': 2, 'homeScore': 2, 'awayScore': 0, 'participants': [{'athlete': {'id': '4065648'}}]},
+                'scoringPlay': True, 'scoreValue': 2, 'homeScore': 2, 'awayScore': 0, 'participants': [{'athlete': {'id': '4065648'}}],
+                'shootingPlay': True, 'coordinate': {'x': 25, 'y': 14}},
                {'period': {'number': 1}, 'clock': {'displayValue': '11:20'}, 'team': {'id': '14'}, 'type': {'id': '584', 'text': 'Substitution'},
                 'scoringPlay': False, 'scoreValue': 0, 'homeScore': 2, 'awayScore': 0,
                 'participants': [{'athlete': {'id': '1'}}, {'athlete': {'id': '2'}}]}, 'pas un dict']}
@@ -20,7 +21,8 @@ def test_reduire():
     T = {}
     r = CP.reduire(J, T)
     assert r['e'] == {'2': 'BOS', '14': 'MIA'} and T == {'92': 'Jump Shot', '584': 'Substitution'}
-    assert r['j'][0] == [1, '11:42', 'BOS', ['4065648'], 92, 2, 2, 0]
+    assert r['j'][0] == [1, '11:42', 'BOS', ['4065648'], 92, 2, 2, 0, 25, 14]      # 935 : position du tir
+    assert len(r['j'][1]) == 8
     assert r['j'][1][2:6] == ['MIA', ['1', '2'], 584, 0]
     assert CP.reduire({'plays': []}) is None and CP.reduire(None) is None
 
