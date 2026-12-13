@@ -513,6 +513,10 @@ function rendProj(){var z=$('proj'),fr=lang==='fr';if(!PJ||(!PJ.question&&!PJ.re
   if(PJ.en_cours.length)h+='<p class="note" style="margin:10px 0 2px">'+(fr?'En cours':'In progress')+'</p><ul style="margin:0;padding-left:18px">'+PJ.en_cours.map(function(x){return '<li>'+esc(x.nom)+' · '+(x.choix==='plus'?(fr?'plus':'more'):(fr?'moins':'fewer'))+' '+n1(x.v_choix)+'</li>';}).join('')+'</ul>';
   if(PJ.recents.length)h+='<p class="note" style="margin:10px 0 2px">'+(fr?'Derniers jours':'Last days')+'</p><ul style="margin:0;padding-left:18px">'+PJ.recents.map(res).join('')+'</ul>';
   if(PJ.bilan&&PJ.bilan.n)h+='<p style="margin:8px 0 0"><b>'+(fr?'Ton bilan : ':'Your record: ')+PJ.bilan.bons+'/'+PJ.bilan.n+'</b></p>';
+  var CL=PJ.classement;   /* 931 : classement du mois */
+  if(CL&&CL.top&&CL.top.length)h+='<p class="note" style="margin:10px 0 2px">'+(fr?'Classement du mois (au moins '+CL.seuil+' réponses jugées)':'Monthly ranking (at least '+CL.seuil+' judged picks)')+'</p><ol style="margin:0;padding-left:22px">'+CL.top.map(function(x){return '<li>'+esc(x.p)+' · '+x.bons+'/'+x.n+'</li>';}).join('')+'</ol>';
+  else if(CL&&CL.joueurs)h+='<p class="note" style="margin:10px 0 0">'+(fr?'Classement du mois : il apparaît dès qu’un joueur a '+CL.seuil+' réponses jugées.':'Monthly ranking: it appears once a player has '+CL.seuil+' judged picks.')+'</p>';
+  if(CL&&CL.moi)h+='<p style="margin:4px 0 0">'+(fr?'Ton rang : ':'Your rank: ')+'<b>'+CL.moi.rang+'</b></p>';
   h+='<p class="note" style="margin:8px 0 0">'+(fr?'Un jeu gratuit, à part du classement du défi. Le joueur est choisi chaque jour par une règle fixe dans un match offert. Ta valeur est celle affichée quand tu choisis ; égalité : ne compte pas.':'A free game, separate from the challenge ranking. The player is picked each day by a fixed rule in a free match. Your line is the one shown when you pick; a tie does not count.')+'</p>';
   z.innerHTML=h;z.hidden=false;}
 function chargerProj(){return api('proj').then(function(o){if(o&&o.ok){if(PJ&&PJ.question&&(!o.question||o.question.id!==PJ.question.id))PJMSG='';PJ=o;rendProj();}});}

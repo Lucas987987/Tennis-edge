@@ -54,3 +54,17 @@ def test_remplacante_jamais_dans_un_match_commence():
     assert [q['id'] for q in d['questions']] == ['pj:M1:N:3', 'pj:M2:N:6']
     D['matchs'][1]['debut'] = '2026-12-15T00:45Z'                               # M2 déjà commencé : aucune remplaçante
     assert [q['id'] for q in AP.construire(D, '2026-12-15T01:00Z', ancien)['questions']] == ['pj:M1:N:3']
+
+
+def test_931_brouillon_x():
+    import datetime as dt
+    sys.path.insert(0, str(R / 'basket'))
+    import post_nba_joueurs as PJ
+    A = {'questions': [{'id': 'pj:M1:N:3', 'jour': '2026-12-15', 'debut': '2026-12-15T00:30Z', 'nom': 'Jayson Tatum', 'equipe': 'Boston',
+                        'adv': 'Miami', 'v': 27.5},
+                       {'id': 'pj:M0:N:1', 'jour': '2026-12-14', 'debut': '2026-12-13T00:30Z', 'nom': 'X', 'v': 10, 'reel': 12}]}
+    t = PJ.texte_arena(A, dt.datetime(2026, 12, 14, 16, tzinfo=dt.timezone.utc))
+    assert 'Tatum (Boston) contre Miami' in t and '27,5 points' in t and '/arena?source=x' in t
+    assert not PJ.PO.mots_interdits(t)
+    assert PJ.texte_arena(A, dt.datetime(2026, 12, 15, 1, tzinfo=dt.timezone.utc)) is None    # commencé
+    assert PJ.texte_arena({}, dt.datetime(2026, 12, 14, 16, tzinfo=dt.timezone.utc)) is None

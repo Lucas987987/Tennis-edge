@@ -311,11 +311,11 @@ def saison_872(M, saison, groupes_, regle_eq, auj, matchs):
 
     def proba(comp, a, b):
         r = R[ou[('RS', comp, a, b)]]
-        return EP.pente(r[0], regle_eq['pente']) if r else 0.5
+        return pct_a_venir(EP.pente(r[0], regle_eq['pente']), comp) if r else 0.5   # 928
 
     def notes(comp, a, b):
         r = R[ou[('FF', comp, a, b)]]
-        return (EP.pente(r[0], regle_eq['pente']), r[3][0], r[3][2]) if r else None
+        return (pct_a_venir(EP.pente(r[0], regle_eq['pente']), comp), r[3][0], r[3][2]) if r else None   # 928
     suivis = [(b['comp'], b['dom']['code'], b['ext']['code']) for b in matchs if b.get('statut') == 'a_venir' and b.get('tour') == 'RS']
     proj, enj = PJ.projeter(M, saison, groupes_, proba, lignes_qualif, auj, suivis)
     for b in matchs:
@@ -1110,6 +1110,40 @@ def quarts_matchs(brut, cles):
     return out
 
 
+_RECALAGE_928 = {}
+
+
+def recalage_928():
+    """928 (13/12/2026) : le recalage du % par compétition (basket/etude_recalage_pct_europe.json) ; {} sans fichier."""
+    if 'r' not in _RECALAGE_928:
+        try:
+            with open(os.path.join(ICI, 'etude_recalage_pct_europe.json'), encoding='utf-8') as f:
+                _RECALAGE_928['r'] = json.load(f)
+        except (OSError, ValueError):
+            _RECALAGE_928['r'] = {}
+    return _RECALAGE_928['r']
+
+
+def pct_a_venir(p, comp):
+    """928 : le % d'un match À VENIR, recalé si l'étude l'a retenu pour cette compétition (EuroLeague : oui ; EuroCup :
+    non). Les matchs joués gardent le % d'avant-match d'origine (bilan, suivi figé)."""
+    import etude_recalage_pct_europe as RC
+    return RC.recaler(p, comp, recalage_928())
+
+
+DEPUIS_928 = '2026-12-14'          # 928 : premier jour de matchs publiés avec le % recalé (bilan de la saison)
+
+
+def marge_coherente(marge, p_avant, p_apres):
+    """928 : l'écart attendu (domicile − extérieur) ramené au même sens que le % recalé : même rapport écart / logit que
+    le modèle pour ce match ; près de 50 %, 7 points par unité de logit. Le total attendu ne change pas."""
+    lo = lambda p: math.log(min(max(p, 1e-6), 1 - 1e-6) / (1 - min(max(p, 1e-6), 1 - 1e-6)))   # noqa: E731
+    a, b = lo(p_avant), lo(p_apres)
+    if abs(a) > 0.1 and marge * a > 0:
+        return marge * b / a
+    return marge + 7.0 * (b - a)
+
+
 def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
     saison = CO.saison_en_cours(auj)
     noms_eq, heure_de = {}, {}
@@ -1185,9 +1219,15 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
         bloc['debut'] = debut_utc(m['date'], bloc['heure'])
         if r:
             p = EP.pente(r[0], regle_eq['pente'])
-            bloc.update({'p_dom': arrondi(100 * p), 'score_dom': arrondi((r[2] + r[1]) / 2, 0), 'score_ext': arrondi((r[2] - r[1]) / 2, 0)})
+            marge = r[1]
+            if not fini:
+                p0, p = p, pct_a_venir(p, m['comp'])           # 928 : EuroLeague recalée
+                if p != p0:
+                    marge = marge_coherente(r[1], p0, p)       # le score attendu dans le même sens que le %
+            bloc.update({'p_dom': arrondi(100 * p), 'score_dom': arrondi((r[2] + marge) / 2, 0), 'score_ext': arrondi((r[2] - marge) / 2, 0)})
             if RF[i]:                                    # 773 : % du fantôme, retiré des fichiers publiés (suivi seulement)
-                bloc['p_fantome'] = arrondi(100 * EP.pente(RF[i][0], regle_eq['pente']), 2)
+                pf = EP.pente(RF[i][0], regle_eq['pente'])
+                bloc['p_fantome'] = arrondi(100 * (pct_a_venir(pf, m['comp']) if not fini else pf), 2)   # 928 : comparable au publié
         if fini:
             bloc.update({'pd': m['pd'], 'pe': m['pe']})
             if QT.get((m['comp'], m['saison'], m['num'])):
@@ -1232,6 +1272,8 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
         if m['saison'] != saison or r is None:
             continue
         p = EP.pente(r[0], regle_eq['pente'])
+        if m['date'].isoformat() >= DEPUIS_928:
+            p = pct_a_venir(p, m['comp'])                # 928 : le % publié depuis le recalage
         b = bilan.setdefault(m['comp'], {'n': 0, 'ok': 0})
         b['n'] += 1
         b['ok'] += (p >= 0.5) == (m['pd'] > m['pe'])

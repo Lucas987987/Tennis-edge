@@ -34,6 +34,9 @@ LIEN = PO.SITE + '/basket?source=x'
 QUESTION = 'Qui dépasse sa projection cette nuit ?'
 QUESTION_HIER = "Qui t'a le plus surpris ?"
 HIER_N = 4                       # 920 : le brouillon « projections tenues ? » de la nuit passée
+CLE_ARENA = 'arena/nba_proj.json'   # 931 : la question « Bats la projection » (basket/nba/arena_proj_nba.py)
+QUESTION_ARENA = 'Plus ou moins ?'
+LIEN_ARENA = PO.SITE + '/arena?source=x'
 
 
 def court(nom):
@@ -114,6 +117,23 @@ def texte_hier(doc, maintenant):
     return t if PO.longueur_x(post) <= PO.LIMITE_X else None
 
 
+def texte_arena(A, maintenant):
+    """931 : le brouillon de la question « Bats la projection » de la nuit (match qui commence dans les 18 heures, pas
+    encore commencé, pas annulée). Le joueur vient d'un match OFFERT : sa projection est déjà publique."""
+    lim = maintenant + dt.timedelta(hours=FENETRE_H)
+    Q = [q for q in (A or {}).get('questions') or [] if not q.get('annule') and q.get('reel') is None
+         and PO.debut(q) and maintenant < PO.debut(q) <= lim and PO.nombre(q.get('v'))]
+    if not Q:
+        return None
+    q = min(Q, key=lambda x: PO.debut(x))
+    lignes = ["🏟️ Arena · Bats la projection", '',
+              f"Cette nuit : {court(q.get('nom') or '')} ({q.get('equipe') or ''}) contre {q.get('adv') or ''}.",
+              f"L'algo projette {PO.fr(q['v'])} points.", '', f"Réponds dans l'Arena, c'est gratuit : {LIEN_ARENA}"]
+    t = '\n'.join(lignes)
+    post, _ = PO.scinder_x(t, QUESTION_ARENA)
+    return t if PO.longueur_x(post) <= PO.LIMITE_X else None
+
+
 def passage(cf, maintenant=None, envoyer=PO.envoyer_telegram, journal=print):
     """'tot', 'deja', 'attente', 'rien', 'interdit', 'echec' ou 'envoye'."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
@@ -128,7 +148,7 @@ def passage(cf, maintenant=None, envoyer=PO.envoyer_telegram, journal=print):
         etat = {}
     if not isinstance(etat, dict) or etat.get('jour') != jour:
         etat = {'jour': jour}
-    if etat.get('x') and etat.get('hier'):
+    if etat.get('x') and etat.get('hier') and etat.get('arena'):
         journal("post NBA joueurs : déjà envoyé aujourd'hui")
         return 'deja'
     try:
@@ -143,9 +163,14 @@ def passage(cf, maintenant=None, envoyer=PO.envoyer_telegram, journal=print):
     if not frais:
         journal("post NBA joueurs : prévisions NBA du jour pas encore au coffre, on attend")
         return 'attente'
-    textes = {'x': None if etat.get('x') else texte(doc, maintenant), 'hier': None if etat.get('hier') else texte_hier(doc, maintenant)}
+    try:                                                          # 931
+        arena = json.loads(cf.get(CLE_ARENA) or b'{}') if not etat.get('arena') else {}
+    except (ValueError, TypeError):
+        arena = {}
+    textes = {'x': None if etat.get('x') else texte(doc, maintenant), 'hier': None if etat.get('hier') else texte_hier(doc, maintenant),
+              'arena': None if etat.get('arena') else texte_arena(arena, maintenant)}
     if not any(textes.values()):
-        etat.update(x=True, hier=True, le=maintenant.isoformat())
+        etat.update(x=True, hier=True, arena=True, le=maintenant.isoformat())
         cf.put(CLE_ETAT, json.dumps(etat).encode())
         journal('post NBA joueurs : ni match offert cette nuit, ni projections de la nuit passée — pas de post')
         return 'rien'
@@ -153,7 +178,8 @@ def passage(cf, maintenant=None, envoyer=PO.envoyer_telegram, journal=print):
         journal('::warning::post NBA joueurs : brouillon retenu (mot interdit dans le texte)')
         return 'interdit'
     titres = {'x': ('📝 Brouillon X (NBA, les joueurs de la nuit) — à copier-coller', QUESTION),
-              'hier': ('📝 Brouillon X (NBA, projections de la nuit passée tenues ?) — à copier-coller', QUESTION_HIER)}
+              'hier': ('📝 Brouillon X (NBA, projections de la nuit passée tenues ?) — à copier-coller', QUESTION_HIER),
+              'arena': ('📝 Brouillon X (Arena, « Bats la projection ») — à copier-coller', QUESTION_ARENA)}
     partis = []
     for k, t in textes.items():
         if etat.get(k):

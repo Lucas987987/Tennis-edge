@@ -1,0 +1,94 @@
+{
+ "paquet": 929,
+ "genere_le": "2026-12-13T14:05:38+00:00",
+ "regle": "RÈGLE (écrite ici le 13/12/2026, AVANT les matchs jugés : ils ne sont pas encore joués)\n=====================================================================================\nConstat (918) : sur 2026-27, les tables « au moins N » v2 (apprises sur 2023-26) s'écartent de 4 à 6 points.\nUne seule idée : un DÉCALAGE DE SAISON de la table, par statistique, sur l'échelle logit. Pour un match du jour D :\n  p' = logistique(logit(p) + β), p = la table v2 lue au centre affiché (centre v2, ou centre recalé par 922 si 922 retient\n  cette statistique), β appris par maximum de vraisemblance sur TOUTES les questions « au moins N » des matchs NBA de la\n  saison en cours joués AVANT le jour D (questions de juger_table : N = centre arrondi −3…+3, −6…+6 pour minutes et points\n  et les combinaisons), rapproché de 0 quand il y a peu de cas (× q / (q + 20 000), q = nombre de questions).\n  Probabilités bornées à [0,5 %, 99,5 %] avant le logit. Aucun autre réglage.\nStatistiques : celles de 913 qui ont une table (16) et les 5 combinaisons.\nJUGER UNE SEULE FOIS sur les matchs joués du 14/12/2026 au 15/01/2027 (mode --juger, lancé après le 16/01/2027, APRÈS\nle jugement de 922 : il lit etude_recalage_saison_nba.json).\nRETENU, par statistique, si sur la période jugée (au moins 1 000 joueurs-matchs) :\n  (a) la table devient calibrée (tranches de 10 % d'au moins 200 questions à 3 points au plus) alors que celle d'avant ne\n  l'était pas ; OU (b) la log loss des questions baisse d'au moins 0,001 ET la pire tranche n'est pas pire.\nRetenu : le site applique β (appris sur toute la saison jouée jusqu'à la veille, même formule) aux tables de cette\nstatistique.\nSortie : basket/nba/etude_tables_saison_nba.json (mode --juger) ; sans --juger : β à ce jour (information).",
+ "juge": false,
+ "stats": {
+  "minutes": {
+   "beta_a_ce_jour": -0.1681,
+   "questions_saison": 99834
+  },
+  "points": {
+   "beta_a_ce_jour": -0.1854,
+   "questions_saison": 92396
+  },
+  "rebonds": {
+   "beta_a_ce_jour": -0.0863,
+   "questions_saison": 46727
+  },
+  "passes": {
+   "beta_a_ce_jour": -0.0958,
+   "questions_saison": 38806
+  },
+  "t3_reussis": {
+   "beta_a_ce_jour": -0.0493,
+   "questions_saison": 31373
+  },
+  "interceptions": {
+   "beta_a_ce_jour": -0.0188,
+   "questions_saison": 27412
+  },
+  "contres": {
+   "beta_a_ce_jour": -0.0019,
+   "questions_saison": 24569
+  },
+  "pertes": {
+   "beta_a_ce_jour": -0.0283,
+   "questions_saison": 32129
+  },
+  "tirs_reussis": {
+   "beta_a_ce_jour": -0.1609,
+   "questions_saison": 45799
+  },
+  "tirs_tentes": {
+   "beta_a_ce_jour": -0.1634,
+   "questions_saison": 51764
+  },
+  "t3_tentes": {
+   "beta_a_ce_jour": -0.0774,
+   "questions_saison": 44205
+  },
+  "lf_reussis": {
+   "beta_a_ce_jour": -0.0462,
+   "questions_saison": 33009
+  },
+  "lf_tentes": {
+   "beta_a_ce_jour": -0.0519,
+   "questions_saison": 35673
+  },
+  "rebonds_off": {
+   "beta_a_ce_jour": 0.0142,
+   "questions_saison": 29478
+  },
+  "rebonds_def": {
+   "beta_a_ce_jour": -0.1041,
+   "questions_saison": 42643
+  },
+  "fautes": {
+   "beta_a_ce_jour": 0.0489,
+   "questions_saison": 36779
+  },
+  "pts_reb_pas": {
+   "beta_a_ce_jour": -0.1993,
+   "questions_saison": 97328
+  },
+  "pts_reb": {
+   "beta_a_ce_jour": -0.183,
+   "questions_saison": 96400
+  },
+  "pts_pas": {
+   "beta_a_ce_jour": -0.201,
+   "questions_saison": 94477
+  },
+  "reb_pas": {
+   "beta_a_ce_jour": -0.1503,
+   "questions_saison": 86239
+  },
+  "con_int": {
+   "beta_a_ce_jour": -0.0367,
+   "questions_saison": 52497
+  }
+ },
+ "centres_922": [],
+ "temps_s": 14.2
+}
