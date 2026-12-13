@@ -49,4 +49,4 @@ def test_page():
     for x in ("add('n_' + c, 'stats', libJ", "add('nm_' + c, 'stats', libM", "add('duree_plus', 'jeux'",
               "approximation, pas un comptage des simulations"):
         assert x in S, x
-    assert "'stats_plus': stats_plus(v, recaler_feuille(" in open(os.path.join(R, 'simulateur', 'vitrine.py'), encoding='utf-8').read()
+    assert "'stats_plus': stats_plus(v, fpv)," in open(os.path.join(R, 'simulateur', 'vitrine.py'), encoding='utf-8').read()
