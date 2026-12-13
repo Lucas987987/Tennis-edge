@@ -1,0 +1,69 @@
+name: Vidéo - question du jour (paquet 909)
+
+# 12/12/2026 — paquet 909 (Lucas : « des vidéos tous les jours avec une question et une réponse », publiées seules, à midi).
+# Lancé par le worker (workers/algo/worker.js, videoQuestion) à partir de 12 h, heure de Paris, une fois par jour ; le cron
+# ci-dessous n'est qu'un secours (l'état au coffre empêche un doublon). Règle et thèmes : scripts/video_question.py.
+# Telegram privé (vidéo + brouillon X), Short YouTube, Reel Instagram. « essai » : rien publié, la vidéo reste dans les artefacts.
+on:
+  schedule:
+    - cron: '43 12 * * *'
+  workflow_dispatch:
+    inputs:
+      essai:
+        description: 'Rendre la vidéo sans rien publier (elle reste dans les artefacts du lancement)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: video-question
+  cancel-in-progress: false
+
+jobs:
+  question:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /algo/polices/
+            /algo/donnees.json
+            /basket/post_offerts.py
+            /scripts/video_question.py
+            /scripts/post_x_tennis.py
+            /scripts/fils_x.py
+            /scripts/r2_io.py
+            /scripts/publier_youtube.py
+            /scripts/publier_instagram.py
+            /scripts/installer_video.sh
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Navigateur et ffmpeg
+        run: bash scripts/installer_video.sh
+      - name: Question du jour
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: |
+          if [ "${{ inputs.essai }}" = "true" ]; then python scripts/video_question.py . --essai; else python scripts/video_question.py .; fi
+      - name: Garder la vidéo (essai)
+        if: inputs.essai == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-question
+          path: videos/question.mp4
+          retention-days: 3
