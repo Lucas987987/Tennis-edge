@@ -4161,6 +4161,30 @@
    "statut": "site",
    "paquet": "944",
    "quoi": "Compte gratuit mis en avant partout (basket, Arena, ping, badminton, jeux, pages Google, brouillons X) : 3 jours d'accès Plus offerts dès la confirmation de l'adresse e-mail, sans carte bancaire ni abonnement à activer, rien ne se renouvelle. Sur le basket, un bandeau en haut des matchs et des fiches joueurs pour les visiteurs sans compte."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "collecte",
+   "paquet": "945",
+   "quoi": "Foot : nouvel algo indépendant, construit comme le tennis et le basket. Résultats de 7 championnats depuis 2010-11 (Ligue 1, Premier League, Bundesliga, Serie A, Liga, Ligue 2, Championship), modèle de buts réajusté chaque jour sur tous les résultats (les vieux matchs pèsent moins), variante tirs cadrés. Étude à règle écrite d'avance : apprentissage 2011-2022, jugement unique 2022-2026, championnat par championnat."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "collecte",
+   "paquet": "946",
+   "quoi": "Foot : recalage des % appris sur 2011-2022 seulement (le modèle était trop prudent sur les favoris), retenu là où il améliore le jugement 2022-2026. Seules les prévisions qui battent la référence naïve, bien calibrées, seront publiées, championnat par championnat."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "collecte",
+   "paquet": "947",
+   "quoi": "Foot : collecte quotidienne des résultats et du calendrier, prévisions des matchs à venir et suivi des % figés avant chaque match, en privé jusqu'à l'ouverture de la page foot."
+  },
+  {
+   "date": "2026-12-13",
+   "statut": "collecte",
+   "paquet": "948",
+   "quoi": "Foot : l'algo n'utilise plus que numpy (le contrôle des paquets n'avait pas la bibliothèque de calcul utilisée), mêmes résultats aux études 945 et 946, à l'identique."
   }
  ]
 }

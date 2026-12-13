@@ -1,0 +1,1349 @@
+{
+ "paquet": 946,
+ "regle": "(écrite le 13/12/2026 AVANT tout calcul de cette étude, non modifiable ensuite)\n\n1. Modèle de départ : celui retenu par l'étude 945 dans chaque championnat (B ou C), avec ses réglages gelés.\n2. Recalage appris UNIQUEMENT sur le rejeu des saisons d'apprentissage 2011-12 → 2021-22 :\n   - 1N2 : un exposant α unique (p_k ∝ p_k^α, puis renormalisation), α > 1 étire les %, α < 1 les resserre ;\n   - plus de 1,5 / 2,5 / 3,5 buts et les deux marquent : logit(p') = a + b · logit(p), (a, b) par marché.\n   Ajustés par maximum de vraisemblance (log loss) sur l'apprentissage, puis gelés.\n3. Jugement UNIQUE sur 2022-23 → 2025-26 (moitiés 2022-24 et 2024-26), marché par marché :\n   le recalage est RETENU pour un marché si sa log loss gagne ≥ 0,001 sur le modèle brut, sur ≥ 1 000 matchs,\n   avec un gain > 0 dans chaque moitié, et une ECE pas pire que celle du brut de plus de 0,005.\n4. Publication (inchangée, règle 4 de l'étude 945) appliquée à la version finale de chaque marché (recalée si\n   retenue, brute sinon) : gain ≥ 0,001 sur le naïf sur ≥ 1 000 matchs, > 0 dans chaque moitié, ECE ≤ ECE du\n   naïf + 0,01.\n5. Chaque championnat est jugé indépendamment. En production : α et (a, b) gelés, règle de retrait habituelle.",
+ "date": "2026-12-13",
+ "championnats": {
+  "F1": {
+   "nom": "Ligue 1",
+   "modele_945": "B",
+   "recalage": {
+    "alpha": 1.1226,
+    "binaires": {
+     "plus1.5": [
+      0.0768,
+      0.9736
+     ],
+     "plus2.5": [
+      0.0286,
+      0.9245
+     ],
+     "plus3.5": [
+      0.0324,
+      0.9682
+     ],
+     "btts": [
+      0.0178,
+      0.578
+     ]
+    }
+   },
+   "recalage_retenu": [
+    "1n2"
+   ],
+   "jugement_recalage": {
+    "1n2": {
+     "n": 1298,
+     "gain": 0.00192,
+     "gain_moities": [
+      0.00148,
+      0.00241
+     ],
+     "ece_brut": 0.0207,
+     "ece_recale": 0.0108,
+     "retenu": true
+    },
+    "plus1.5": {
+     "n": 1298,
+     "gain": -8e-05,
+     "gain_moities": [
+      -0.00012,
+      -4e-05
+     ],
+     "ece_brut": 0.0016,
+     "ece_recale": 0.0073,
+     "retenu": false
+    },
+    "plus2.5": {
+     "n": 1298,
+     "gain": 0.00035,
+     "gain_moities": [
+      0.00062,
+      6e-05
+     ],
+     "ece_brut": 0.0163,
+     "ece_recale": 0.0157,
+     "retenu": false
+    },
+    "plus3.5": {
+     "n": 1298,
+     "gain": -9e-05,
+     "gain_moities": [
+      -0.00092,
+      0.00085
+     ],
+     "ece_brut": 0.0191,
+     "ece_recale": 0.0162,
+     "retenu": false
+    },
+    "btts": {
+     "n": 1298,
+     "gain": 0.00074,
+     "gain_moities": [
+      0.00035,
+      0.00116
+     ],
+     "ece_brut": 0.0175,
+     "ece_recale": 0.022,
+     "retenu": false
+    }
+   },
+   "publication": {
+    "1n2": {
+     "n": 1298,
+     "gain": 0.07055,
+     "gain_moities": [
+      0.07188,
+      0.06906
+     ],
+     "ece_modele": 0.0108,
+     "ece_naif": 0.0103,
+     "publiable": true
+    },
+    "plus1.5": {
+     "n": 1298,
+     "gain": 0.00528,
+     "gain_moities": [
+      0.01075,
+      -0.00084
+     ],
+     "ece_modele": 0.0016,
+     "ece_naif": 0.0005,
+     "publiable": false
+    },
+    "plus2.5": {
+     "n": 1298,
+     "gain": 0.0088,
+     "gain_moities": [
+      0.00855,
+      0.00909
+     ],
+     "ece_modele": 0.0163,
+     "ece_naif": 0.0097,
+     "publiable": true
+    },
+    "plus3.5": {
+     "n": 1298,
+     "gain": 0.00947,
+     "gain_moities": [
+      0.00869,
+      0.01035
+     ],
+     "ece_modele": 0.0191,
+     "ece_naif": 0.0084,
+     "publiable": false
+    },
+    "btts": {
+     "n": 1298,
+     "gain": -0.00015,
+     "gain_moities": [
+      -0.00092,
+      0.00072
+     ],
+     "ece_modele": 0.0175,
+     "ece_naif": 0.0024,
+     "publiable": false
+    }
+   },
+   "publiables": [
+    "1n2",
+    "plus2.5"
+   ],
+   "calibration_1n2": [
+    {
+     "tranche": "0-10 %",
+     "n": 44,
+     "annonce": 7.8,
+     "realise": 6.8
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 469,
+     "annonce": 16.4,
+     "realise": 16.4
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 1653,
+     "annonce": 25.1,
+     "realise": 24.6
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 630,
+     "annonce": 34.7,
+     "realise": 34.0
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 484,
+     "annonce": 44.8,
+     "realise": 47.3
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 361,
+     "annonce": 54.3,
+     "realise": 53.2
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 184,
+     "annonce": 64.5,
+     "realise": 68.5
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 59,
+     "annonce": 74.1,
+     "realise": 69.5
+    }
+   ]
+  },
+  "E0": {
+   "nom": "Premier League",
+   "modele_945": "C",
+   "recalage": {
+    "alpha": 1.2374,
+    "binaires": {
+     "plus1.5": [
+      0.1056,
+      0.9175
+     ],
+     "plus2.5": [
+      0.0737,
+      0.89
+     ],
+     "plus3.5": [
+      -0.1688,
+      0.7476
+     ],
+     "btts": [
+      -0.0349,
+      0.7767
+     ]
+    }
+   },
+   "recalage_retenu": [
+    "plus3.5"
+   ],
+   "jugement_recalage": {
+    "1n2": {
+     "n": 1520,
+     "gain": -0.00013,
+     "gain_moities": [
+      0.00258,
+      -0.00284
+     ],
+     "ece_brut": 0.0119,
+     "ece_recale": 0.0189,
+     "retenu": false
+    },
+    "plus1.5": {
+     "n": 1520,
+     "gain": 0.00024,
+     "gain_moities": [
+      0.00042,
+      7e-05
+     ],
+     "ece_brut": 0.0205,
+     "ece_recale": 0.0204,
+     "retenu": false
+    },
+    "plus2.5": {
+     "n": 1520,
+     "gain": 0.00079,
+     "gain_moities": [
+      0.00203,
+      -0.00045
+     ],
+     "ece_brut": 0.0185,
+     "ece_recale": 0.0159,
+     "retenu": false
+    },
+    "plus3.5": {
+     "n": 1520,
+     "gain": 0.0011,
+     "gain_moities": [
+      0.00082,
+      0.00138
+     ],
+     "ece_brut": 0.0193,
+     "ece_recale": 0.0112,
+     "retenu": true
+    },
+    "btts": {
+     "n": 1520,
+     "gain": -0.00118,
+     "gain_moities": [
+      -0.00184,
+      -0.00051
+     ],
+     "ece_brut": 0.0131,
+     "ece_recale": 0.0372,
+     "retenu": false
+    }
+   },
+   "publication": {
+    "1n2": {
+     "n": 1520,
+     "gain": 0.08513,
+     "gain_moities": [
+      0.09308,
+      0.07719
+     ],
+     "ece_modele": 0.0119,
+     "ece_naif": 0.0099,
+     "publiable": true
+    },
+    "plus1.5": {
+     "n": 1520,
+     "gain": 0.00407,
+     "gain_moities": [
+      0.00281,
+      0.00533
+     ],
+     "ece_modele": 0.0205,
+     "ece_naif": 0.0315,
+     "publiable": true
+    },
+    "plus2.5": {
+     "n": 1520,
+     "gain": 0.00833,
+     "gain_moities": [
+      0.00989,
+      0.00676
+     ],
+     "ece_modele": 0.0185,
+     "ece_naif": 0.016,
+     "publiable": true
+    },
+    "plus3.5": {
+     "n": 1520,
+     "gain": 0.00749,
+     "gain_moities": [
+      0.00843,
+      0.00655
+     ],
+     "ece_modele": 0.0112,
+     "ece_naif": 0.0088,
+     "publiable": true
+    },
+    "btts": {
+     "n": 1520,
+     "gain": 0.00351,
+     "gain_moities": [
+      0.00392,
+      0.0031
+     ],
+     "ece_modele": 0.0131,
+     "ece_naif": 0.0292,
+     "publiable": true
+    }
+   },
+   "publiables": [
+    "1n2",
+    "plus1.5",
+    "plus2.5",
+    "plus3.5",
+    "btts"
+   ],
+   "calibration_1n2": [
+    {
+     "tranche": "0-10 %",
+     "n": 56,
+     "annonce": 7.6,
+     "realise": 3.6
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 541,
+     "annonce": 16.4,
+     "realise": 12.9
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 1933,
+     "annonce": 24.6,
+     "realise": 24.8
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 710,
+     "annonce": 35.0,
+     "realise": 34.1
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 611,
+     "annonce": 44.8,
+     "realise": 45.2
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 391,
+     "annonce": 54.6,
+     "realise": 57.3
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 218,
+     "annonce": 64.1,
+     "realise": 65.6
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 85,
+     "annonce": 74.2,
+     "realise": 81.2
+    }
+   ]
+  },
+  "D1": {
+   "nom": "Bundesliga",
+   "modele_945": "C",
+   "recalage": {
+    "alpha": 1.1513,
+    "binaires": {
+     "plus1.5": [
+      0.4465,
+      0.7258
+     ],
+     "plus2.5": [
+      0.0838,
+      0.8977
+     ],
+     "plus3.5": [
+      0.0493,
+      0.975
+     ],
+     "btts": [
+      0.016,
+      0.8745
+     ]
+    }
+   },
+   "recalage_retenu": [],
+   "jugement_recalage": {
+    "1n2": {
+     "n": 1224,
+     "gain": -4e-05,
+     "gain_moities": [
+      -0.00042,
+      0.00034
+     ],
+     "ece_brut": 0.0108,
+     "ece_recale": 0.0188,
+     "retenu": false
+    },
+    "plus1.5": {
+     "n": 1224,
+     "gain": 0.0006,
+     "gain_moities": [
+      0.00139,
+      -0.00018
+     ],
+     "ece_brut": 0.0074,
+     "ece_recale": 0.0065,
+     "retenu": false
+    },
+    "plus2.5": {
+     "n": 1224,
+     "gain": 0.00016,
+     "gain_moities": [
+      0.00018,
+      0.00013
+     ],
+     "ece_brut": 0.012,
+     "ece_recale": 0.0104,
+     "retenu": false
+    },
+    "plus3.5": {
+     "n": 1224,
+     "gain": 0.0009,
+     "gain_moities": [
+      -0.00017,
+      0.00196
+     ],
+     "ece_brut": 0.0319,
+     "ece_recale": 0.0206,
+     "retenu": false
+    },
+    "btts": {
+     "n": 1224,
+     "gain": 0.00018,
+     "gain_moities": [
+      -0.00021,
+      0.00056
+     ],
+     "ece_brut": 0.0226,
+     "ece_recale": 0.0079,
+     "retenu": false
+    }
+   },
+   "publication": {
+    "1n2": {
+     "n": 1224,
+     "gain": 0.08135,
+     "gain_moities": [
+      0.07662,
+      0.08608
+     ],
+     "ece_modele": 0.0108,
+     "ece_naif": 0.0096,
+     "publiable": true
+    },
+    "plus1.5": {
+     "n": 1224,
+     "gain": 0.00518,
+     "gain_moities": [
+      0.00104,
+      0.00931
+     ],
+     "ece_modele": 0.0074,
+     "ece_naif": 0.0002,
+     "publiable": true
+    },
+    "plus2.5": {
+     "n": 1224,
+     "gain": 0.01283,
+     "gain_moities": [
+      0.01001,
+      0.01566
+     ],
+     "ece_modele": 0.012,
+     "ece_naif": 0.016,
+     "publiable": true
+    },
+    "plus3.5": {
+     "n": 1224,
+     "gain": 0.01728,
+     "gain_moities": [
+      0.01215,
+      0.02242
+     ],
+     "ece_modele": 0.0319,
+     "ece_naif": 0.015,
+     "publiable": false
+    },
+    "btts": {
+     "n": 1224,
+     "gain": 0.00496,
+     "gain_moities": [
+      0.00592,
+      0.00401
+     ],
+     "ece_modele": 0.0226,
+     "ece_naif": 0.0115,
+     "publiable": false
+    }
+   },
+   "publiables": [
+    "1n2",
+    "plus1.5",
+    "plus2.5"
+   ],
+   "calibration_1n2": [
+    {
+     "tranche": "0-10 %",
+     "n": 62,
+     "annonce": 7.4,
+     "realise": 6.5
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 415,
+     "annonce": 16.1,
+     "realise": 13.3
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 1565,
+     "annonce": 25.4,
+     "realise": 25.7
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 603,
+     "annonce": 34.7,
+     "realise": 34.8
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 501,
+     "annonce": 44.8,
+     "realise": 43.5
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 279,
+     "annonce": 54.6,
+     "realise": 55.6
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 159,
+     "annonce": 64.2,
+     "realise": 69.2
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 63,
+     "annonce": 73.8,
+     "realise": 79.4
+    }
+   ]
+  },
+  "I1": {
+   "nom": "Serie A",
+   "modele_945": "B",
+   "recalage": {
+    "alpha": 1.2519,
+    "binaires": {
+     "plus1.5": [
+      0.3652,
+      0.7023
+     ],
+     "plus2.5": [
+      0.0724,
+      0.6526
+     ],
+     "plus3.5": [
+      -0.253,
+      0.6731
+     ],
+     "btts": [
+      0.0713,
+      0.7564
+     ]
+    }
+   },
+   "recalage_retenu": [
+    "1n2"
+   ],
+   "jugement_recalage": {
+    "1n2": {
+     "n": 1520,
+     "gain": 0.00343,
+     "gain_moities": [
+      0.00148,
+      0.00539
+     ],
+     "ece_brut": 0.0226,
+     "ece_recale": 0.017,
+     "retenu": true
+    },
+    "plus1.5": {
+     "n": 1520,
+     "gain": 0.00022,
+     "gain_moities": [
+      0.00019,
+      0.00025
+     ],
+     "ece_brut": 0.0212,
+     "ece_recale": 0.0222,
+     "retenu": false
+    },
+    "plus2.5": {
+     "n": 1520,
+     "gain": -0.0011,
+     "gain_moities": [
+      -0.0028,
+      0.00061
+     ],
+     "ece_brut": 0.0255,
+     "ece_recale": 0.0414,
+     "retenu": false
+    },
+    "plus3.5": {
+     "n": 1520,
+     "gain": -0.00083,
+     "gain_moities": [
+      -0.0011,
+      -0.00055
+     ],
+     "ece_brut": 0.0349,
+     "ece_recale": 0.0415,
+     "retenu": false
+    },
+    "btts": {
+     "n": 1520,
+     "gain": -0.0001,
+     "gain_moities": [
+      0.00052,
+      -0.00073
+     ],
+     "ece_brut": 0.0214,
+     "ece_recale": 0.0311,
+     "retenu": false
+    }
+   },
+   "publication": {
+    "1n2": {
+     "n": 1520,
+     "gain": 0.09532,
+     "gain_moities": [
+      0.08825,
+      0.10239
+     ],
+     "ece_modele": 0.017,
+     "ece_naif": 0.0044,
+     "publiable": false
+    },
+    "plus1.5": {
+     "n": 1520,
+     "gain": 0.00527,
+     "gain_moities": [
+      0.00885,
+      0.0017
+     ],
+     "ece_modele": 0.0212,
+     "ece_naif": 0.033,
+     "publiable": true
+    },
+    "plus2.5": {
+     "n": 1520,
+     "gain": 0.00752,
+     "gain_moities": [
+      0.01514,
+      -9e-05
+     ],
+     "ece_modele": 0.0255,
+     "ece_naif": 0.0378,
+     "publiable": false
+    },
+    "plus3.5": {
+     "n": 1520,
+     "gain": 0.0057,
+     "gain_moities": [
+      0.01076,
+      0.00064
+     ],
+     "ece_modele": 0.0349,
+     "ece_naif": 0.0385,
+     "publiable": true
+    },
+    "btts": {
+     "n": 1520,
+     "gain": 0.00229,
+     "gain_moities": [
+      0.00427,
+      0.0003
+     ],
+     "ece_modele": 0.0214,
+     "ece_naif": 0.0405,
+     "publiable": true
+    }
+   },
+   "publiables": [
+    "plus1.5",
+    "plus3.5",
+    "btts"
+   ],
+   "calibration_1n2": [
+    {
+     "tranche": "0-10 %",
+     "n": 88,
+     "annonce": 7.9,
+     "realise": 10.2
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 688,
+     "annonce": 16.0,
+     "realise": 14.8
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 1839,
+     "annonce": 25.0,
+     "realise": 26.6
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 639,
+     "annonce": 34.7,
+     "realise": 32.1
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 500,
+     "annonce": 45.0,
+     "realise": 43.2
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 412,
+     "annonce": 55.0,
+     "realise": 56.8
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 255,
+     "annonce": 64.5,
+     "realise": 64.7
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 118,
+     "annonce": 73.9,
+     "realise": 71.2
+    }
+   ]
+  },
+  "SP1": {
+   "nom": "Liga",
+   "modele_945": "B",
+   "recalage": {
+    "alpha": 1.1289,
+    "binaires": {
+     "plus1.5": [
+      0.0852,
+      0.8758
+     ],
+     "plus2.5": [
+      -0.0039,
+      1.0783
+     ],
+     "plus3.5": [
+      0.0592,
+      1.0926
+     ],
+     "btts": [
+      -0.0063,
+      0.7394
+     ]
+    }
+   },
+   "recalage_retenu": [
+    "1n2"
+   ],
+   "jugement_recalage": {
+    "1n2": {
+     "n": 1520,
+     "gain": 0.00389,
+     "gain_moities": [
+      0.00416,
+      0.00362
+     ],
+     "ece_brut": 0.0228,
+     "ece_recale": 0.0156,
+     "retenu": true
+    },
+    "plus1.5": {
+     "n": 1520,
+     "gain": -0.00078,
+     "gain_moities": [
+      0.00022,
+      -0.00178
+     ],
+     "ece_brut": 0.0133,
+     "ece_recale": 0.0191,
+     "retenu": false
+    },
+    "plus2.5": {
+     "n": 1520,
+     "gain": -2e-05,
+     "gain_moities": [
+      0.00022,
+      -0.00027
+     ],
+     "ece_brut": 0.014,
+     "ece_recale": 0.0175,
+     "retenu": false
+    },
+    "plus3.5": {
+     "n": 1520,
+     "gain": 0.00027,
+     "gain_moities": [
+      2e-05,
+      0.00053
+     ],
+     "ece_brut": 0.0172,
+     "ece_recale": 0.0185,
+     "retenu": false
+    },
+    "btts": {
+     "n": 1520,
+     "gain": -0.00044,
+     "gain_moities": [
+      -0.00066,
+      -0.00021
+     ],
+     "ece_brut": 0.0384,
+     "ece_recale": 0.0377,
+     "retenu": false
+    }
+   },
+   "publication": {
+    "1n2": {
+     "n": 1520,
+     "gain": 0.08513,
+     "gain_moities": [
+      0.0865,
+      0.08376
+     ],
+     "ece_modele": 0.0156,
+     "ece_naif": 0.0095,
+     "publiable": true
+    },
+    "plus1.5": {
+     "n": 1520,
+     "gain": 0.01096,
+     "gain_moities": [
+      0.00518,
+      0.01674
+     ],
+     "ece_modele": 0.0133,
+     "ece_naif": 0.017,
+     "publiable": true
+    },
+    "plus2.5": {
+     "n": 1520,
+     "gain": 0.01774,
+     "gain_moities": [
+      0.01842,
+      0.01707
+     ],
+     "ece_modele": 0.014,
+     "ece_naif": 0.017,
+     "publiable": true
+    },
+    "plus3.5": {
+     "n": 1520,
+     "gain": 0.01549,
+     "gain_moities": [
+      0.01424,
+      0.01674
+     ],
+     "ece_modele": 0.0172,
+     "ece_naif": 0.0008,
+     "publiable": false
+    },
+    "btts": {
+     "n": 1520,
+     "gain": 0.00425,
+     "gain_moities": [
+      0.00625,
+      0.00225
+     ],
+     "ece_modele": 0.0384,
+     "ece_naif": 0.0192,
+     "publiable": false
+    }
+   },
+   "publiables": [
+    "1n2",
+    "plus1.5",
+    "plus2.5"
+   ],
+   "calibration_1n2": [
+    {
+     "tranche": "0-10 %",
+     "n": 80,
+     "annonce": 7.9,
+     "realise": 5.0
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 564,
+     "annonce": 16.1,
+     "realise": 13.3
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 1902,
+     "annonce": 25.4,
+     "realise": 25.7
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 745,
+     "annonce": 34.6,
+     "realise": 32.6
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 555,
+     "annonce": 44.8,
+     "realise": 45.0
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 396,
+     "annonce": 54.5,
+     "realise": 53.8
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 198,
+     "annonce": 64.5,
+     "realise": 72.7
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 98,
+     "annonce": 74.1,
+     "realise": 85.7
+    }
+   ]
+  },
+  "F2": {
+   "nom": "Ligue 2",
+   "modele_945": "C",
+   "recalage": {
+    "alpha": 1.1369,
+    "binaires": {
+     "plus1.5": [
+      0.7669,
+      0.0396
+     ],
+     "plus2.5": [
+      -0.1916,
+      0.1531
+     ],
+     "plus3.5": [
+      -0.8961,
+      0.201
+     ],
+     "btts": [
+      -0.0878,
+      -0.0896
+     ]
+    }
+   },
+   "recalage_retenu": [
+    "plus1.5"
+   ],
+   "jugement_recalage": {
+    "1n2": {
+     "n": 1370,
+     "gain": 0.00034,
+     "gain_moities": [
+      0.00061,
+      0.0
+     ],
+     "ece_brut": 0.0096,
+     "ece_recale": 0.0087,
+     "retenu": false
+    },
+    "plus1.5": {
+     "n": 1370,
+     "gain": 0.00204,
+     "gain_moities": [
+      0.002,
+      0.0021
+     ],
+     "ece_brut": 0.0389,
+     "ece_recale": 0.0036,
+     "retenu": true
+    },
+    "plus2.5": {
+     "n": 1370,
+     "gain": 0.00073,
+     "gain_moities": [
+      0.00223,
+      -0.00114
+     ],
+     "ece_brut": 0.0334,
+     "ece_recale": 0.0226,
+     "retenu": false
+    },
+    "plus3.5": {
+     "n": 1370,
+     "gain": 0.00019,
+     "gain_moities": [
+      0.00169,
+      -0.00167
+     ],
+     "ece_brut": 0.0294,
+     "ece_recale": 0.0119,
+     "retenu": false
+    },
+    "btts": {
+     "n": 1370,
+     "gain": -0.00229,
+     "gain_moities": [
+      -0.00326,
+      -0.00108
+     ],
+     "ece_brut": 0.0093,
+     "ece_recale": 0.01,
+     "retenu": false
+    }
+   },
+   "publication": {
+    "1n2": {
+     "n": 1370,
+     "gain": 0.01461,
+     "gain_moities": [
+      0.01386,
+      0.01556
+     ],
+     "ece_modele": 0.0096,
+     "ece_naif": 0.0107,
+     "publiable": true
+    },
+    "plus1.5": {
+     "n": 1370,
+     "gain": 0.00014,
+     "gain_moities": [
+      -0.00017,
+      0.00054
+     ],
+     "ece_modele": 0.0036,
+     "ece_naif": 0.0046,
+     "publiable": false
+    },
+    "plus2.5": {
+     "n": 1370,
+     "gain": 0.00045,
+     "gain_moities": [
+      5e-05,
+      0.00095
+     ],
+     "ece_modele": 0.0334,
+     "ece_naif": 0.0272,
+     "publiable": false
+    },
+    "plus3.5": {
+     "n": 1370,
+     "gain": 0.00198,
+     "gain_moities": [
+      0.00075,
+      0.00351
+     ],
+     "ece_modele": 0.0294,
+     "ece_naif": 0.0236,
+     "publiable": true
+    },
+    "btts": {
+     "n": 1370,
+     "gain": 0.0017,
+     "gain_moities": [
+      0.00295,
+      0.00015
+     ],
+     "ece_modele": 0.0093,
+     "ece_naif": 0.0139,
+     "publiable": true
+    }
+   },
+   "publiables": [
+    "1n2",
+    "plus3.5",
+    "btts"
+   ],
+   "calibration_1n2": [
+    {
+     "tranche": "20-30 %",
+     "n": 1867,
+     "annonce": 26.8,
+     "realise": 26.2
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 1329,
+     "annonce": 34.5,
+     "realise": 33.9
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 784,
+     "annonce": 44.1,
+     "realise": 45.0
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 115,
+     "annonce": 52.6,
+     "realise": 62.6
+    }
+   ]
+  },
+  "E1": {
+   "nom": "Championship",
+   "modele_945": "C",
+   "recalage": {
+    "alpha": 1.1211,
+    "binaires": {
+     "plus1.5": [
+      0.4252,
+      0.5672
+     ],
+     "plus2.5": [
+      -0.0301,
+      0.5593
+     ],
+     "plus3.5": [
+      -0.2808,
+      0.7696
+     ],
+     "btts": [
+      0.0202,
+      0.6931
+     ]
+    }
+   },
+   "recalage_retenu": [],
+   "jugement_recalage": {
+    "1n2": {
+     "n": 2208,
+     "gain": 0.00076,
+     "gain_moities": [
+      0.00074,
+      0.00078
+     ],
+     "ece_brut": 0.0086,
+     "ece_recale": 0.0123,
+     "retenu": false
+    },
+    "plus1.5": {
+     "n": 2208,
+     "gain": 0.00032,
+     "gain_moities": [
+      0.00122,
+      -0.00058
+     ],
+     "ece_brut": 0.0176,
+     "ece_recale": 0.0097,
+     "retenu": false
+    },
+    "plus2.5": {
+     "n": 2208,
+     "gain": -0.00025,
+     "gain_moities": [
+      -0.0003,
+      -0.00019
+     ],
+     "ece_brut": 0.0198,
+     "ece_recale": 0.0101,
+     "retenu": false
+    },
+    "plus3.5": {
+     "n": 2208,
+     "gain": 0.00063,
+     "gain_moities": [
+      0.00016,
+      0.0011
+     ],
+     "ece_brut": 0.0087,
+     "ece_recale": 0.0038,
+     "retenu": false
+    },
+    "btts": {
+     "n": 2208,
+     "gain": -0.00026,
+     "gain_moities": [
+      -0.00033,
+      -0.00019
+     ],
+     "ece_brut": 0.02,
+     "ece_recale": 0.0148,
+     "retenu": false
+    }
+   },
+   "publication": {
+    "1n2": {
+     "n": 2208,
+     "gain": 0.02638,
+     "gain_moities": [
+      0.02298,
+      0.02978
+     ],
+     "ece_modele": 0.0086,
+     "ece_naif": 0.0068,
+     "publiable": true
+    },
+    "plus1.5": {
+     "n": 2208,
+     "gain": 0.002,
+     "gain_moities": [
+      0.00059,
+      0.00341
+     ],
+     "ece_modele": 0.0176,
+     "ece_naif": 0.0136,
+     "publiable": true
+    },
+    "plus2.5": {
+     "n": 2208,
+     "gain": 0.00431,
+     "gain_moities": [
+      0.00533,
+      0.00329
+     ],
+     "ece_modele": 0.0198,
+     "ece_naif": 0.0136,
+     "publiable": true
+    },
+    "plus3.5": {
+     "n": 2208,
+     "gain": 0.00223,
+     "gain_moities": [
+      0.00361,
+      0.00084
+     ],
+     "ece_modele": 0.0087,
+     "ece_naif": 0.0055,
+     "publiable": true
+    },
+    "btts": {
+     "n": 2208,
+     "gain": 0.00379,
+     "gain_moities": [
+      0.00471,
+      0.00288
+     ],
+     "ece_modele": 0.02,
+     "ece_naif": 0.024,
+     "publiable": true
+    }
+   },
+   "publiables": [
+    "1n2",
+    "plus1.5",
+    "plus2.5",
+    "plus3.5",
+    "btts"
+   ],
+   "calibration_1n2": [
+    {
+     "tranche": "10-20 %",
+     "n": 110,
+     "annonce": 17.7,
+     "realise": 7.3
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 3258,
+     "annonce": 26.1,
+     "realise": 25.9
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 1595,
+     "annonce": 35.0,
+     "realise": 34.2
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 1226,
+     "annonce": 44.4,
+     "realise": 44.9
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 393,
+     "annonce": 53.3,
+     "realise": 58.0
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 42,
+     "annonce": 62.7,
+     "realise": 71.4
+    }
+   ]
+  }
+ }
+}
