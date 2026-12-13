@@ -492,6 +492,7 @@ h2{font-size:1.1rem;margin:0 0 8px}.sub{color:var(--dim);margin:0 0 12px}
 table{border-collapse:collapse;font-size:.92rem;margin:6px 0}
 th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--dim);font-weight:600}
 th:first-child,td:first-child{text-align:left}td.n{white-space:normal}.cp th,.cp td{padding:4px 5px;font-size:.84rem}.cp td.n{min-width:96px;text-align:left}.hm td:first-child,.hm th:first-child{position:sticky;left:0;background:var(--panel);z-index:1}
+.nt{display:inline-block;min-width:24px;padding:0 5px;border-radius:6px;font-weight:700;color:#141225}.nt.h{background:#45F0A0}.nt.m{background:#E8B931}.nt.b{background:#FF9A3C}
 .kpi{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.kpi div{flex:1 1 90px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .kpi b{display:block;font-size:1.15rem}.kpi span{font-size:.78rem;color:var(--dim)}
 .cta{display:inline-block;margin-top:8px;background:var(--ball);color:#141225;font-weight:600;padding:9px 15px;border-radius:18px;text-decoration:none}
@@ -919,6 +920,39 @@ def reperes(lignes, L='fr'):
     return html, phrase
 
 
+COURTES_18 = {'min': 'minutes', 'pts': 'points', 't2r': 't2_reussis', 't2t': 't2_tentes', 't3r': 't3_reussis', 't3t': 't3_tentes',
+              'lfr': 'lf_reussis', 'lft': 'lf_tentes', 'ro': 'rebonds_off', 'rd': 'rebonds_def', 'reb': 'rebonds', 'pd': 'passes',
+              'int': 'interceptions', 'bp': 'pertes', 'ctr': 'contres', 'pf': 'fautes', 'eval': 'evaluation'}
+
+
+def note_perf(comp, v):
+    """935 : la note de performance (0 à 100, basket/notes_perf.py) d'une ligne de page ({min, pts, …}) ; None sinon."""
+    import notes_perf as NP
+    x = [None] * len(NP.NOMS18)
+    for k, nom in COURTES_18.items():
+        if k in v:
+            x[NP.IX[nom]] = v[k]
+    if comp == 'N' and x[NP.IX['fautes']] is None:
+        return None
+    return NP.note_de(comp, x)
+
+
+def case_note(n):
+    return '<td>–</td>' if n is None else f'<td><span class="nt {"h" if n >= 60 else "m" if n >= 45 else "b"}">{n}</span></td>'
+
+
+def note_moyenne(comp, lignes):
+    N_ = [note_perf(comp, v) for _, _, v in lignes]
+    N_ = [x for x in N_ if x is not None]
+    return round(sum(N_) / len(N_)) if N_ else None
+
+
+def legende_note(comp, L='fr'):
+    base_ = tx(L, 'du « game score »', 'the game score') if comp == 'N' else tx(L, "de l'évaluation", 'the PIR')
+    return (f'<p><small>{tx(L, "Note de performance (sur 100) : où se place le match parmi tous les matchs de joueurs de la compétition, saisons 2021-22 à 2025-26 ; 70 = mieux que 70 % d’entre eux. Calculée à partir ", "Performance score (out of 100): where the match ranks among all player matches of the competition, 2021-22 to 2025-26; 70 = better than 70% of them. Based on ")}'
+            f'{base_}.</small></p>')
+
+
 def page_joueur(j, E, J, L='fr'):
     B = base(L)
     moy = moyennes(j['lignes'])
@@ -937,7 +971,8 @@ def page_joueur(j, E, J, L='fr'):
     kpi = ('<div class="kpi">' + ''.join(f'<div><b>{v}</b><span>{l}</span></div>' for v, l in (
         (moy['n'], 'matchs joués' if fr else 'matches played'), (N(moy['min']), 'minutes'), (N(moy['pts']), 'points'),
         (N(moy['reb']), 'rebonds' if fr else 'rebounds'), (N(moy['pd']), 'passes décisives' if fr else 'assists'),
-        (N(moy['eval']), 'évaluation' if fr else 'PIR'))) + '</div>')
+        (N(moy['eval']), 'évaluation' if fr else 'PIR'))) + (lambda n: f'<div><b>{n}</b><span>{tx(L, "note de performance", "performance score")}</span></div>'
+                                                             if n is not None else '')(note_moyenne(j['equipe'][0], j['lignes'])) + '</div>')   # 935
     detail = (f'<table><tr><th>{tx(L, "Par match", "Per match")}</th><th>{tx(L, "Moyenne", "Average")}</th></tr>'
               + ''.join(f'<tr><td>{l}</td><td>{v}</td></tr>' for l, v in (
                   ('Interceptions' if fr else 'Steals', N(moy['int'])), ('Contres' if fr else 'Blocks', N(moy['ctr'])),
@@ -956,7 +991,8 @@ def page_joueur(j, E, J, L='fr'):
         gagne = pf > pc
         lignes += (f'<tr><td class="n">{jour} · {lieu(dom, L)} {adv} · '
                    f'<a href="{B}/match/{m["id"]}"><span class="{"ok" if gagne else "ko"}">{tx(L, "V", "W") if gagne else tx(L, "D", "L")}</span> {pf}-{pc}</a></td>'
-                   f'<td>{round(v["min"])}</td><td><b>{v["pts"]:.0f}</b></td><td>{v["reb"]:.0f}</td><td>{v["pd"]:.0f}</td><td>{v["eval"]:.0f}</td></tr>')
+                   f'<td>{round(v["min"])}</td><td><b>{v["pts"]:.0f}</b></td><td>{v["reb"]:.0f}</td><td>{v["pd"]:.0f}</td><td>{v["eval"]:.0f}</td>'
+                   f'{case_note(note_perf(m["comp"], v))}</tr>')   # 935
     # 775 : le prochain match de son équipe (l'affiche seulement), vers sa page
     suite = (eq or {}).get('venir') or []
     prochain = (f'<p>{tx(L, "Prochain match :", "Next match:")} <a href="{B}/match/{suite[0]["id"]}">{e(versus(suite[0], L))}</a> '
@@ -967,7 +1003,7 @@ def page_joueur(j, E, J, L='fr'):
         corps = f"""<h1>{e(j['nom'])} : statistiques {comp} {sa}</h1>
 <p class="sub">{l_eq} · {e(comp)} · saison {sa}</p>
 <div class="panel"><h2>Moyennes réelles par match</h2>{kpi}{detail}</div>
-{rep}<div class="panel"><h2>Ses matchs</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Passes</th><th>Éval</th></tr>{lignes}</table></div>
+{rep}<div class="panel"><h2>Ses matchs</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Passes</th><th>Éval</th><th>Note</th></tr>{lignes}</table>{legende_note(j['equipe'][0], L)}</div>
 <div class="panel">{prochain}<p>Avant chaque match de {e(nom_eq)} :</p>{bloc_appel()}</div>
 <p>{l_eq} · <a href="{B}/joueurs">Tous les joueurs</a></p>"""
         titre = f"{j['nom']} : statistiques {comp} {sa}"
@@ -977,7 +1013,7 @@ def page_joueur(j, E, J, L='fr'):
         corps = f"""<h1>{e(j['nom'])}: {comp} {sa} stats</h1>
 <p class="sub">{l_eq} · {e(comp)} · {sa} season</p>
 <div class="panel"><h2>Real averages per match</h2>{kpi}{detail}</div>
-{rep}<div class="panel"><h2>His matches</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>PIR</th></tr>{lignes}</table></div>
+{rep}<div class="panel"><h2>His matches</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>PIR</th><th>Score</th></tr>{lignes}</table>{legende_note(j['equipe'][0], L)}</div>
 <div class="panel">{prochain}<p>Before each {e(nom_eq)} match:</p>{bloc_appel(L=L)}</div>
 <p>{l_eq} · <a href="{B}/joueurs">All players</a></p>"""
         titre = f"{j['nom']}: {comp} {sa} stats"

@@ -85,7 +85,7 @@ TYPES = {'reguliere': ('saison régulière', 'regular season'), 'play_in': ('pla
 # une ligne de feuille de la collecte : [id, nom, titulaire, min, pts, fgm, fga, tpm, tpa, ftm, fta, oreb, dreb, reb,
 # ast, stl, blk, to, pf, pm] → les clés des pages de l'Europe (pages_basket.STATS) ; pas d'évaluation en NBA (0, jamais montrée)
 COLONNES = {'min': 3, 'pts': 4, 't3r': 7, 't3t': 8, 'lfr': 9, 'lft': 10, 'ro': 11, 'rd': 12, 'reb': 13, 'pd': 14, 'int': 15,
-            'ctr': 16, 'bp': 17}
+            'ctr': 16, 'bp': 17, 'pf': 18}   # 935 : fautes (note de performance)
 
 APPEL = "Les stats attendues de chaque joueur et le % de l'algo (en rodage) sur gamesetalgo.com/basket"
 APPEL_EN = "Each player's expected stats and the algo's % (still in its learning phase) on gamesetalgo.com/basket"
@@ -774,9 +774,11 @@ def page_joueur(j, E, J, L='fr'):
 
     def tirs(r, t, p):                                           # « 3,0 sur 6,0 (50,0 %) » · « 3.0 of 6.0 (50.0%) »
         return f"{N(moy[r])} {tx(L, 'sur', 'of')} {N(moy[t])} ({pct(moy[p])})"
+    nm = P.note_moyenne('N', j['lignes'])                         # 935
     kpi = ('<div class="kpi">' + ''.join(f'<div><b>{v}</b><span>{l}</span></div>' for v, l in (
         (moy['n'], 'matchs joués' if fr else 'matches played'), (N(moy['min']), 'minutes'), (N(moy['pts']), 'points'),
-        (N(moy['reb']), 'rebonds' if fr else 'rebounds'), (N(moy['pd']), 'passes décisives' if fr else 'assists'))) + '</div>')
+        (N(moy['reb']), 'rebonds' if fr else 'rebounds'), (N(moy['pd']), 'passes décisives' if fr else 'assists'))
+        + (((nm, tx(L, 'note de performance', 'performance score')),) if nm is not None else ())) + '</div>')
     detail = (f'<table><tr><th>{tx(L, "Par match", "Per match")}</th><th>{tx(L, "Moyenne", "Average")}</th></tr>'
               + ''.join(f'<tr><td>{l}</td><td>{v}</td></tr>' for l, v in (
                   ('Interceptions' if fr else 'Steals', N(moy['int'])), ('Contres' if fr else 'Blocks', N(moy['ctr'])),
@@ -795,7 +797,7 @@ def page_joueur(j, E, J, L='fr'):
         lignes += (f'<tr><td class="n">{jour} · {P.lieu(dom, L)} {lien_equipe(E, m["ext"] if dom else m["dom"], L, court=True)} · '
                    f'<a href="{B}/match/{m["id"]}"><span class="{"ok" if gagne else "ko"}">{tx(L, "V", "W") if gagne else tx(L, "D", "L")}</span> {pf}-{pc}</a></td>'
                    f'<td>{round(v["min"])}</td><td><b>{v["pts"]:.0f}</b></td><td>{v["reb"]:.0f}</td><td>{v["pd"]:.0f}</td>'
-                   f'<td>{v["int"]:.0f}</td><td>{v["ctr"]:.0f}</td></tr>')
+                   f'<td>{v["int"]:.0f}</td><td>{v["ctr"]:.0f}</td>{P.case_note(P.note_perf("N", v))}</tr>')   # 935
     suite = (eq or {}).get('venir') or []                        # le prochain match de son équipe (l'affiche seulement)
     prochain = (f'<p>{tx(L, "Prochain match :", "Next match:")} <a href="{B}/match/{suite[0]["id"]}">{e(P.versus(suite[0], L))}</a> '
                 f'<small>({e(P.quand_txt(suite[0]["date"], suite[0]["heure"], L))})</small></p>') if suite else ''
@@ -807,7 +809,7 @@ def page_joueur(j, E, J, L='fr'):
         corps = f"""<h1>{e(j['nom'])} : statistiques NBA {sa}</h1>
 <p class="sub">{l_eq} · NBA · saison {sa}</p>
 <div class="panel"><h2>Moyennes réelles par match</h2>{kpi}{detail}</div>
-{rep}<div class="panel"><h2>Ses matchs</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Passes</th><th>Int</th><th>Ctr</th></tr>{lignes}</table></div>
+{rep}<div class="panel"><h2>Ses matchs</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Passes</th><th>Int</th><th>Ctr</th><th>Note</th></tr>{lignes}</table>{P.legende_note('N', L)}</div>
 <div class="panel">{prochain}<p>Avant chaque match de {e(nom_eq)} :</p>{bloc_appel(L)}</div>
 <p>{l_eq} · <a href="{B}/joueurs">Tous les joueurs</a></p>"""
         titre = f"{j['nom']} : statistiques NBA {sa}"
@@ -817,7 +819,7 @@ def page_joueur(j, E, J, L='fr'):
         corps = f"""<h1>{e(j['nom'])}: NBA {sa} stats</h1>
 <p class="sub">{l_eq} · NBA · {sa} season</p>
 <div class="panel"><h2>Real averages per match</h2>{kpi}{detail}</div>
-{rep}<div class="panel"><h2>His matches</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>Stl</th><th>Blk</th></tr>{lignes}</table></div>
+{rep}<div class="panel"><h2>His matches</h2><table><tr><th>Match</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>Stl</th><th>Blk</th><th>Score</th></tr>{lignes}</table>{P.legende_note('N', L)}</div>
 <div class="panel">{prochain}<p>Before each {e(nom_eq)} match:</p>{bloc_appel(L)}</div>
 <p>{l_eq} · <a href="{B}/joueurs">All players</a></p>"""
         titre = f"{j['nom']}: NBA {sa} stats"
