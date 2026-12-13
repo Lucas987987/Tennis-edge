@@ -43,6 +43,17 @@ jobs:
       - name: Calendrier de la semaine
         continue-on-error: true
         run: python foot/collecte_foot.py --calendrier
+      # 953 : ESPN (public) — la table des noms (le lundi, ou si elle manque), les résultats des 10 derniers jours (le
+      # suivi jugé le soir même) et le calendrier des 3 prochaines semaines. Jamais bloquant : football-data suffit.
+      - name: Noms ESPN (le lundi ou s'ils manquent)
+        continue-on-error: true
+        run: |
+          if [ ! -f foot/brut/noms_espn.json ] || [ "$(date -u +%u)" = "1" ]; then python foot/espn_foot.py --noms; else echo 'Table des noms déjà là.'; fi
+      - name: Résultats rapides et calendrier long (ESPN)
+        continue-on-error: true
+        run: |
+          python foot/espn_foot.py --rapides
+          python foot/espn_foot.py --calendrier
       - name: Publier les résultats
         run: |
           set -euo pipefail
