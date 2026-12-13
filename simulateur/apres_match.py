@@ -117,6 +117,8 @@ def fiche(ligne, maintenant, version):
                        if d['probabilite'] >= SCORE_P_MIN],
             'jeux_moyen': ligne.get('jeux_moyen'), 'tiebreak': ligne.get('tiebreak'), 'set1_home': ligne.get('set1_home'),
             'feuille': ligne.get('feuille_prevue'), 'fourchette': ligne.get('feuille_fourchette'),
+            # 13/12/2026 (paquet 917) : l'annoncé d'avant la correction v2 (forme récente), quand elle a changé la feuille
+            **({'feuille_avant_v2': ligne['feuille_prevue_avant_v2']} if ligne.get('feuille_prevue_avant_v2') else {}),
             # 03/12/2026 (paquet 648) : « plus de n aces dans le match », compté dans les simulations (vitrine.stats_plus)
             'aces_plus': ((ligne.get('stats_plus') or {}).get('aces') or {}).get('match'),
             'feuille_brute': ligne.get('feuille_prevue_brute'), 'fourchette_brute': ligne.get('feuille_fourchette_brute'),

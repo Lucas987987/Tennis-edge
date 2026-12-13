@@ -251,6 +251,8 @@ def _feuille_prevue(v):
 
 SALLE_STATS = None      # 12/11/2026 (paquet 238) : décalages « en salle / plein air » des statistiques annoncées (salle_stats.json)
 RECALAGE_STATS = None   # 04/11/2026 : recalage des statistiques annoncées (recalage_stats.py), seulement s'il est adopté
+STATS_V2 = None         # 917 : statistiques annoncées v2 (forme récente), retenues par etude_stats_match_v2.py
+HIST_V2 = None          # 917 : forme récente des joueurs (nos feuilles), lue une fois par passage
 
 
 def decaler_salle(c, salle, fp, fq, dec=None):
@@ -285,6 +287,50 @@ def recaler_feuille(c, fp, fq, coefs=None):
             m2, lo, hi = RS.recaler(co, k, float(m), float(q[0]), float(q[1]))
             fp2[i][k] = m2
             fq2[i][k] = [lo, hi]
+    return fp2, fq2
+
+
+def lire_stats_v2(racine):
+    """917 : {circuit: {stat: {'coefficients', 'fourchettes'}}} pour les (circuit, statistique) RETENUS ; {} sinon."""
+    try:
+        with open(os.path.join(racine, 'simulateur', 'etude_stats_match_v2.json'), encoding='utf-8') as f:
+            X = json.load(f)
+        return {c: {k: {'coefficients': b['coefficients'], 'fourchettes': b['fourchettes']} for k, b in S.items() if b.get('retenu')}
+                for c, S in (X.get('circuits') or {}).items() if any(b.get('retenu') for b in S.values())}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}
+
+
+def v2_feuille(c, m, fp, fq, regles=None, hist=None):
+    """917 : moyenne et fourchette 80 % v2 (annoncé recalé + forme récente du joueur et de l'adversaire, nos feuilles avant
+    le jour du match) pour les (circuit, statistique) retenus. Inchangées si rien n'est retenu ou si l'historique manque."""
+    regles = STATS_V2 if regles is None else regles
+    hist = HIST_V2 if hist is None else hist
+    if not regles or not regles.get(c) or hist is None or not fp or not fq or len(fp) < 2 or len(fq) < 2:
+        return fp, fq
+    import etude_stats_match_v2 as T2
+    fp2, fq2 = [dict(j) for j in fp], [dict(j) for j in fq]
+    jour = str(m.get('debut') or '')[:10]
+    noms = (m.get('home'), m.get('away'))
+    salle, cinq = int(bool(m.get('en_salle'))), int(m.get('meilleur_des') == 5)
+    for i in (0, 1):
+        for k, R in regles[c].items():
+            a = fp2[i].get(k)
+            if not isinstance(a, (int, float)) or not fq2[i].get(k):
+                continue
+            mj, nj = T2.forme(hist, noms[i], jour, k, adversaire=noms[1 - i])
+            ma, na = T2.forme(hist, noms[1 - i], jour, k, subie=True, adversaire=noms[i])
+            x = [1.0, float(a), T2.ramene(mj, nj, float(a)), T2.ramene(ma, na, float(a)), float(a) * salle, float(a) * cinq]
+            ctr = float(T2.borner(k, sum(w * v for w, v in zip(R['coefficients'], x))))
+            F = R['fourchettes']
+            q = F['quantiles'][sum(1 for b in F['bornes'] if ctr >= b)]
+            lo, hi = float(T2.borner(k, ctr + q[0])), float(T2.borner(k, ctr + q[1]))
+            if k.endswith('_pct'):
+                fp2[i][k], fq2[i][k] = round(ctr, 1), [round(lo, 1), round(hi, 1)]
+            else:                                       # un compte : fourchette en entiers, comme le recalage
+                lo_, hi_ = float(math.floor(lo + 0.5)), float(math.floor(hi + 0.5))
+                fp2[i][k] = round(ctr, 1)
+                fq2[i][k] = [min(lo_, fp2[i][k]), max(hi_, fp2[i][k])]     # relecture 917 : bas ≤ centre ≤ haut
     return fp2, fq2
 
 
@@ -399,6 +445,8 @@ def ligne_match(m, complet):
     sim = v.get('match_simule') or {}
     exact = v.get('scores_exact') or {}
     fp0, fq0, salle_ok, salle_avant = decaler_salle(m.get('circuit'), m.get('en_salle'), _feuille_prevue(v), _feuille_fourchette(v))
+    fpr, fqr = recaler_feuille(m.get('circuit'), fp0, fq0)
+    fpv, fqv = v2_feuille(m.get('circuit'), m, fpr, fqr)            # 917 : après le recalage
     out.update({
         'simulation_disponible': bool(d.get('a') and d.get('b') and sim.get('match_type')),
         'sets': v.get('sets'),
@@ -409,9 +457,10 @@ def ligne_match(m, complet):
         'jeux_moyen': v.get('jeux_moyen'),
         'tiebreak': v.get('tiebreak'),
         'set1_home': v.get('set1_home'),
-        'feuille_prevue': recaler_feuille(m.get('circuit'), fp0, fq0)[0],
-        'stats_plus': stats_plus(v, recaler_feuille(m.get('circuit'), fp0, fq0)[0]),   # 646 : « plus de n aces… »
-        'feuille_fourchette': recaler_feuille(m.get('circuit'), fp0, fq0)[1],
+        'feuille_prevue': fpv,
+        'stats_plus': stats_plus(v, fpv),   # 646 : « plus de n aces… » ; 917 : décalé sur la moyenne v2
+        'feuille_fourchette': fqv,
+        **({'feuille_prevue_avant_v2': fpr} if fpv is not fpr else {}),   # 917 : l'annoncé d'avant v2, figé dans la fiche
         # 12/11/2026 (paquet 238) : en salle ou en plein air (feuille du tournoi), et si le décalage a été appliqué
         'en_salle': m.get('en_salle'), 'salle_appliquee': salle_ok, **({'salle_brut': salle_avant} if salle_ok else {}),
         # 06/11/2026 (paquet 214) : les autres statistiques simulées, pour le duel des statistiques en direct
@@ -1529,6 +1578,15 @@ def main(argv):
     except Exception as e:  # noqa: BLE001
         print(f'::warning::recalage des statistiques non lu : {type(e).__name__}: {e}')
         RECALAGE_STATS = None
+    global STATS_V2, HIST_V2
+    try:                                # 917 : statistiques annoncées v2 (forme récente), seulement ce qui est retenu
+        STATS_V2 = lire_stats_v2(racine) or None
+        if STATS_V2:
+            import etude_stats_match_v2 as T2
+            HIST_V2 = T2.historique(racine)
+    except Exception as e:  # noqa: BLE001 — l'annoncé d'avant plutôt que rien
+        print(f'::warning::statistiques v2 non lues : {type(e).__name__}: {e}')
+        STATS_V2, HIST_V2 = None, None
     doc = noms_affiches(construire(racine))
     from validation_vitrine import valider
     valider(doc, int(os.environ.get('SIMULATIONS', '20000')))

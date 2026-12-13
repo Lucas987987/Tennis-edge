@@ -124,7 +124,7 @@ class Production(unittest.TestCase):
             self.assertEqual(VI.decaler_salle(c, salle, fp, fq, dec=DEC), (fp, fq, False, None))
         with open(os.path.join(RACINE, 'simulateur', 'vitrine.py'), encoding='utf-8') as f:
             src = f.read()
-        self.assertIn("recaler_feuille(m.get('circuit'), fp0, fq0)[0]", src)
+        self.assertIn("fpr, fqr = recaler_feuille(m.get('circuit'), fp0, fq0)", src)   # 917 : puis v2_feuille
         self.assertIn("'feuille_prevue_brute': fp0", src)                          # le recalage en direct apprend sur les valeurs décalées
 
     def fiche(self, **dernier):
