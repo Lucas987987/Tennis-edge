@@ -1,0 +1,48 @@
+name: NBA - post du soir des joueurs (paquet 915)
+
+# 13/12/2026 - paquet 915 (Lucas : « contenu X joueurs NBA »). Chaque jour après 17 h (Paris), un brouillon X (les
+# joueurs des matchs NBA offerts de la nuit vus par l'algo) arrive sur le Telegram PRIVÉ, une seule fois par jour
+# (état au coffre R2 : prive/nba/post_joueurs.json). Rien n'est publié tout seul. Le journal ne montre ni le texte ni
+# aucun secret. Lit site/algo/nba.json au coffre (basket_nba_collecte.yml) : s'il ne date pas du jour, le passage
+# suivant réessaie.
+on:
+  schedule:
+    - cron: '23 16-20 * * *'   # 17 h 23 à Paris en hiver, puis quatre rattrapages ; une seule fois par jour
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: nba-post-joueurs
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /basket/post_offerts.py
+            /basket/nba/post_nba_joueurs.py
+            /scripts/r2_io.py
+            /simulateur/telegram_envoi.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Brouillon du soir (Telegram privé)
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python basket/nba/post_nba_joueurs.py

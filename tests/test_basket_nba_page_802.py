@@ -15,7 +15,7 @@ def test_page_fusionne_la_nba():
     assert 'function blocNBA(m, d)' in B and "if (m.comp === 'N') return blocNBA(m, d);" in B
     assert 'function bilanNBA()' in B and "${vueBilan()}${bilanNBA()}" in B and "${bloc(E.cl)}" in B   # 813 : onglets
     assert "tx('🧪 en rodage', '🧪 learning')" in B and B.count('class="rodage"') >= 3
-    assert 'const dispo = (comp, k) => !ABSENTES(comp).includes(k);' in B
+    assert "const dispo = (comp, k) => !ABSENTES(comp).includes(k) && (!COMBO_PARTS[k] || comp === 'N');" in B   # 913
     assert "a = a.filter(x => x != null);" in B                              # stats absentes : pas de fausse moyenne
 
 
