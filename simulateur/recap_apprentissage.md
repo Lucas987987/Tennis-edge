@@ -1,6 +1,6 @@
 # Récapitulatif de l’apprentissage — 2026-W50
 
-Généré le 2026-12-13T13:14:38+00:00 · état **a_verifier**.
+Généré le 2026-12-13T14:11:25+00:00 · état **a_verifier**.
 
 > Lecture seule des rapports hebdomadaires. Les populations restent séparées ; aucune adoption nouvelle n’est déclenchée par ce document et aucun gain de ROI n’est déduit.
 
@@ -8,7 +8,7 @@ Généré le 2026-12-13T13:14:38+00:00 · état **a_verifier**.
 
 - **Facteurs adoptés** : Adversaires communs, Conditions, Contexte du tournoi, dotation, Durée, Face-à-face, Forme et fatigue, Matchup, Morphologie, Points importants, Pression, Profil de réaction, Styles, Vitesse du court, voyage.
 - **Candidats encore en attente** : densite_air.
-- **Apprentissage sur nos propres pronostics** : non_adopte — 2366/400 matchs documentés ; en attente : 0 nouveaux matchs depuis le dernier jugement (il en faut 30)
+- **Apprentissage sur nos propres pronostics** : non_adopte — 2367/400 matchs documentés ; en attente : 1 nouveaux matchs depuis le dernier jugement (il en faut 30)
 - **Pronostics récents évalués** : 2353 matchs ; exactitude de la combinaison 68.51 %.
 - **Dérive** : surveillance ; 0 alerte(s).
 - **Champion modifié cette semaine** : oui.
@@ -57,7 +57,7 @@ Direct : **2357** pronostics sur **8** semaine(s). Rejoué : **7528** pronostics
 - **Promotions retenues** : aucune.
 - **Promotions différées** : aucune.
 - **Dérive** : surveillance, sur 2353 matchs ; alertes : aucune.
-- **Empreinte du champion** : `d526b81d94808e3f053b1c1a05d686b476500b99c92f8b521b182dc3a2d098e1`.
+- **Empreinte du champion** : `a069741122a2fc3d6d8a6ff8e044dc34eaa97e28e5292b6ddaca8f969a22d3f3`.
 - **Sources manquantes** : aucune.
 
 Ce récapitulatif décrit l’apprentissage et ses contrôles. Il ne constitue ni une preuve prospective supplémentaire ni une promesse d’amélioration future des vainqueurs, des scores ou du ROI.

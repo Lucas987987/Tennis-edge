@@ -85,7 +85,7 @@ def test_page_jamais_une_table_d_un_autre_centre():
     src = (R / 'basket' / 'previsions.py').read_text(encoding='utf-8')
     assert "'questions_bloquees': {c: [s for s in L if not (regle_v2_europe()[c]['stats'][s].get('table'))]" in src
     assert 'SER = sans_v2(series_pour_page(bool(p783)), faits_v2)' in src
-    assert "'direct_810': sans_v2(direct_810(bool(p783)), faits_v2)" in src
+    assert "'direct_810': direct_810(bool(p783))" in src                 # 921 : le direct part de l'ancien centre (s0)
 
 
 def test_etat_sans_regard_en_avant():
