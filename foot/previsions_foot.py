@@ -1,26 +1,44 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""foot/previsions_foot.py — paquet 947 : les % de l'algo foot pour les matchs à venir (coffre R2 privé).
+"""foot/previsions_foot.py — paquets 947 et 949 : les % de l'algo foot, le suivi, le bilan, la fiabilité, le retrait.
 
-    python foot/previsions_foot.py              # réajuste chaque championnat sur tous les résultats connus, prédit
-    python foot/previsions_foot.py --local x.json
+    python foot/previsions_foot.py                    # calcule et envoie au coffre R2
+    python foot/previsions_foot.py --local DOSSIER    # écrit foot.json, foot_compte.json, foot_libre.json dans DOSSIER
+    python foot/previsions_foot.py --local DOSSIER --r2   # les deux (le workflow : les pages Google relisent DOSSIER)
 
-L'algo apprend à chaque passage : le modèle est réajusté sur tous les résultats connus (pondérés dans le temps),
-avec les réglages gelés par l'étude 945 et les recalages retenus par l'étude 946. Seuls les marchés jugés
-PUBLIABLES dans chaque championnat sont écrits ; les autres n'apparaissent pas.
+L'algo apprend à chaque passage : chaque championnat est réajusté sur tous les résultats connus (pondérés dans le
+temps), avec les réglages gelés par l'étude 945 et les recalages retenus par l'étude 946. Seuls les marchés jugés
+PUBLIABLES (et non retirés) sont écrits. Indépendant des cotes : rien ici ne lit de cote.
 
-Indépendant des cotes : rien ici ne lit de cote.
+Trois versions (comme le basket, paquets 761 et 846) :
+  foot.json         accès Plus : tous les marchés publiables, buts attendus, scores probables, note de fiabilité ;
+  foot_compte.json  compte gratuit confirmé : le % principal de chaque match (1N2, sinon le premier marché publiable) ;
+  foot_libre.json   sans compte : deux matchs offerts par jour en entier, les autres sans % avant le match.
+Le bilan (historique 2022-2026 et en direct depuis le lancement) est public dans les trois.
 
-R2 (privé tant que la page foot n'existe pas) :
-    prive/foot/previsions.json   les matchs à venir
-    prive/foot/suivi.json        les % figés avant chaque match puis le résultat (futur bilan et règle de retrait)
+Coffre R2 :
+  site/algo/foot.json, site/algo/foot_compte.json, site/algo/foot_libre.json
+  prive/foot/suivi.json      les % figés au coup d'envoi, la référence naïve du moment, puis le score
+  prive/foot/retraits.json   les marchés retirés par la règle de retrait
+
+RÈGLE DE RETRAIT (949, écrite avant tout match suivi) : dans un championnat, un marché publié est retiré quand sa log
+loss est pire que celle de la référence naïve du moment de plus de 2 erreurs types, jugé une seule fois par palier de
+100 matchs suivis (300, 400, 500…, les plus anciens d'abord). Il ne revient qu'après une nouvelle étude.
+
+NOTE DE FIABILITÉ (949, v1) : 100 − 4 × l'écart (en points) entre % annoncé et % réalisé dans la même tranche, sur
+les saisons rejouées 2022-2026 (foot/bilan_historique_foot.json), − 4 points par match manquant sous 6 matchs joués
+cette saison par l'équipe la moins connue, − 5 pour un promu ; bornée entre 0 et 100.
 """
 from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import os
 import sys
+import zoneinfo
+
+import numpy as np
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
@@ -29,21 +47,32 @@ import collecte_foot as CO  # noqa: E402
 import etude_recalage_foot as RC  # noqa: E402
 import modele_foot as MO  # noqa: E402
 
-CLE_PREV = "prive/foot/previsions.json"
 CLE_SUIVI = "prive/foot/suivi.json"
+CLE_RETRAITS = "prive/foot/retraits.json"
+CLES = {"plus": "site/algo/foot.json", "compte": "site/algo/foot_compte.json", "libre": "site/algo/foot_libre.json"}
 LIB = {"1n2": "Victoire / nul", "plus1.5": "Plus de 1,5 but", "plus2.5": "Plus de 2,5 buts",
        "plus3.5": "Plus de 3,5 buts", "btts": "Les deux équipes marquent"}
+ORDRE_OFFERTS = ("F1", "E0", "SP1", "I1", "D1", "F2", "E1")
+LONDRES, PARIS = zoneinfo.ZoneInfo("Europe/London"), zoneinfo.ZoneInfo("Europe/Paris")
+RETRAIT_MIN, RETRAIT_Z = 300, 2.0
+JOURS_TERMINES = 14
+SLUGS = {"F1": "ligue-1", "E0": "premier-league", "D1": "bundesliga", "I1": "serie-a", "SP1": "liga",
+         "F2": "ligue-2", "E1": "championship"}
+
+
+def debut_utc(date: str, heure: str) -> str:
+    """football-data donne l'heure de Londres ; sans heure, midi."""
+    h, m = (heure.split(":") + ["0"])[:2] if heure else ("12", "0")
+    d = dt.datetime.fromisoformat(date).replace(hour=int(h), minute=int(m), tzinfo=LONDRES)
+    return d.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
 
 
 def reglages() -> dict:
-    with open(os.path.join(ICI, "etude_modele_foot.json"), encoding="utf-8") as f:
-        e5 = json.load(f)["championnats"]
-    with open(os.path.join(ICI, "etude_recalage_foot.json"), encoding="utf-8") as f:
-        e6 = json.load(f)["championnats"]
+    e5 = json.load(open(os.path.join(ICI, "etude_modele_foot.json"), encoding="utf-8"))["championnats"]
+    e6 = json.load(open(os.path.join(ICI, "etude_recalage_foot.json"), encoding="utf-8"))["championnats"]
     out = {}
     for div, v in e5.items():
-        r = v["reglages"]
-        rc = e6.get(div, {})
+        r, rc = v["reglages"], e6.get(div, {})
         out[div] = {"xi": r["xi"], "pen": r["pen"], "delta": r["delta"],
                     "w": r["w_C"] if v["modele_retenu"] == "C" else 0.0,
                     "recalage": {"alpha": rc.get("recalage", {}).get("alpha", 1.0),
@@ -53,9 +82,53 @@ def reglages() -> dict:
     return out
 
 
-def predire_div(div: str, reg: dict, calendrier: list, aujourd_hui: dt.date) -> list[dict]:
+def historique() -> dict:
+    p = os.path.join(ICI, "bilan_historique_foot.json")
+    return json.load(open(p, encoding="utf-8"))["championnats"] if os.path.exists(p) else {}
+
+
+def principal(pub: list) -> str | None:
+    return "1n2" if "1n2" in pub else (pub[0] if pub else None)
+
+
+def valeur_principale(p: dict, marche: str) -> float:
+    if marche == "1n2":
+        return max(p["1n2"].values())
+    v = p[marche]
+    return max(v, 1 - v)
+
+
+def note_fiabilite(hist_div: dict, p: dict, marche: str, joues_min: int, promu: bool) -> int | None:
+    fi = (hist_div or {}).get("fiabilite", {})
+    if not marche or fi.get("marche") != marche or marche not in p:
+        return None
+    v = 100 * valeur_principale(p, marche)
+    ecart = None
+    for t in fi.get("tranches", []):
+        lo, hi = (int(x) for x in t["tranche"].split("-"))
+        if lo <= v < hi or (hi == 100 and v >= 100):
+            ecart = abs(t["annonce"] - t["realise"])
+    if ecart is None:                                   # tranche trop rare dans l'historique : prudence
+        ecart = 8.0
+    note = 100 - 4 * ecart - 4 * max(0, 6 - joues_min) - (5 if promu else 0)
+    return int(max(0, min(100, round(note))))
+
+
+def naif(ch: MO.Championnat, coupure: int) -> dict:
+    m = (ch.j < coupure) & (ch.j >= coupure - 3 * 365)
+    bd, be = ch.bd[m], ch.be[m]
+    if not len(bd):
+        return {}
+    return {"1": float(np.mean(bd > be)), "N": float(np.mean(bd == be)), "2": float(np.mean(bd < be)),
+            "plus1.5": float(np.mean(bd + be > 1.5)), "plus2.5": float(np.mean(bd + be > 2.5)),
+            "plus3.5": float(np.mean(bd + be > 3.5)), "btts": float(np.mean((bd > 0) & (be > 0)))}
+
+
+def predire_div(div: str, reg: dict, calendrier: list, aujourd_hui: dt.date, publiables=None,
+                hist_div=None) -> list[dict]:
+    pub = list(reg["publiables"] if publiables is None else publiables)
     a_venir = [c for c in calendrier if c[0] == div and c[1] >= aujourd_hui.isoformat()]
-    if not a_venir or not reg["publiables"]:
+    if not a_venir or not pub:
         return []
     ch = MO.Championnat(CO.charger(div))
     cur = CO.saison_en_cours(aujourd_hui)
@@ -70,81 +143,323 @@ def predire_div(div: str, reg: dict, calendrier: list, aujourd_hui: dt.date) -> 
     if par is None:
         return []
     par["delta_inconnu"] = reg["delta"]
+    nv = naif(ch, coupure)
+    joues = {}
+    for k in range(len(ch.j)):
+        if ch.saison[k] == cur:
+            for g in (ch.dom[k], ch.ext[k]):
+                joues[ch.equipes[g]] = joues.get(ch.equipes[g], 0) + 1
+    marche = principal(pub)
     sortie = []
     for c in a_venir:
         _, date, heure, dom, ext = c
         lam, mu = MO.buts_attendus(par, ch, dom, ext)
-        p = MO.marches(MO.grille(lam, mu, par["rho"]))
-        ligne = {"p": p}
-        ligne = RC.recaler(ligne, reg["recalage"], reg["recales"])
-        p = ligne["p"]
-        pub = {}
-        for m in reg["publiables"]:
+        p = RC.recaler({"p": MO.marches(MO.grille(lam, mu, par["rho"]))}, reg["recalage"], reg["recales"])["p"]
+        pp = {}
+        for m in pub:
             if m == "1n2":
-                pub[m] = {"1": round(p["1"], 4), "N": round(p["N"], 4), "2": round(p["2"], 4)}
+                pp[m] = {"1": round(p["1"], 4), "N": round(p["N"], 4), "2": round(p["2"], 4)}
             elif m == "btts":
-                pub[m] = round(p["btts"], 4)
+                pp[m] = round(p["btts"], 4)
             else:
-                pub[m] = round(p["plus"][float(m[4:])], 4)
+                pp[m] = round(p["plus"][float(m[4:])], 4)
         m = {"id": f"{div}:{date}:{dom}:{ext}", "div": div, "comp": CO.DIVS[div], "date": date, "heure": heure,
-             "dom": dom, "ext": ext, "buts": [round(lam, 2), round(mu, 2)], "p": pub}
-        if "1n2" in reg["publiables"]:
+             "debut": debut_utc(date, heure), "dom": dom, "ext": ext, "buts": [round(lam, 2), round(mu, 2)], "p": pp,
+             "_nv": nv}
+        if "1n2" in pub:
             m["scores"] = p["scores"][:3]
+        m["fiab"] = note_fiabilite(hist_div, pp, marche, min(joues.get(dom, 0), joues.get(ext, 0)),
+                                   dom in promus or ext in promus)
         sortie.append(m)
     return sortie
 
 
-def suivre(suivi: dict, matchs: list[dict], aujourd_hui: dt.date) -> dict:
-    """Fige le dernier % publié avant le jour du match ; ajoute le résultat quand il est connu."""
-    for m in matchs:
-        if m["date"] > aujourd_hui.isoformat() or m["id"] not in suivi:
-            suivi[m["id"]] = {"date": m["date"], "p": m["p"], "buts": m["buts"]}
-    resultats = {}
+# ------------------------------------------------------------------ suivi, bilan, retrait
+def resultats() -> dict:
+    out = {}
     for div in CO.DIVS:
-        doc = CO.charger(div)
-        for s in doc["saisons"].values():
+        for s in CO.charger(div)["saisons"].values():
             for r in s:
-                resultats[f"{div}:{r[0]}:{r[2]}:{r[3]}"] = [r[4], r[5]]
+                out[f"{div}:{r[0]}:{r[2]}:{r[3]}"] = [r[4], r[5]]
+    return out
+
+
+def _jours(a: str, b: str) -> int:
+    return abs((dt.date.fromisoformat(a) - dt.date.fromisoformat(b)).days)
+
+
+def suivre(suivi: dict, matchs: list[dict], maintenant: str, res: dict) -> dict:
+    """Le dernier % publié avant le coup d'envoi est figé ; le score est ajouté quand il est connu.
+    Revue 949 : un match reporté (même affiche, autre date à 10 jours au plus) remplace l'ancienne entrée tant que
+    celle-ci n'a pas de score ; un résultat publié à une autre date que celle prévue (± 7 jours) est quand même relié."""
+    for m in matchs:
+        if m["debut"] > maintenant:
+            for k2 in [k for k, v in suivi.items() if not k.startswith("_") and k != m["id"] and "score" not in v
+                       and v.get("div") == m["div"] and v.get("dom") == m["dom"] and v.get("ext") == m["ext"]
+                       and _jours(v["date"], m["date"]) <= 10]:
+                del suivi[k2]
+            suivi[m["id"]] = {k: m[k] for k in ("div", "date", "heure", "debut", "dom", "ext", "p", "buts")}
+            suivi[m["id"]]["nv"] = {k: round(v, 4) for k, v in m.get("_nv", {}).items()}
+            if m.get("fiab") is not None:
+                suivi[m["id"]]["fiab"] = m["fiab"]
+    par_affiche: dict = {}
+    for k, sc in res.items():
+        div, date, dom, ext = k.split(":", 3)
+        par_affiche.setdefault((div, dom, ext), []).append((date, sc))
     for k, v in suivi.items():
-        if "score" not in v and k in resultats:
-            v["score"] = resultats[k]
+        if k.startswith("_") or "score" in v:
+            continue
+        if k in res:
+            v["score"] = res[k]
+        elif v["debut"] <= maintenant:
+            proches = [(_jours(d, v["date"]), d, sc) for d, sc in par_affiche.get((v["div"], v["dom"], v["ext"]), [])
+                       if _jours(d, v["date"]) <= 7]
+            if proches:
+                _, d, sc = min(proches)
+                v["score"], v["joue_le"] = sc, d
     return suivi
 
 
+def migrer(suivi: dict) -> dict:
+    """952 : le premier passage (paquet 947/948) a écrit un suivi court {date, p, buts}. On complète ces entrées à partir
+    de leur identifiant « div:date:domicile:extérieur » (heure inconnue : midi à Londres), sans toucher au % figé."""
+    for k, v in suivi.items():
+        if k.startswith("_") or not isinstance(v, dict) or "debut" in v:
+            continue
+        morceaux = k.split(":", 3)
+        if len(morceaux) != 4:
+            continue
+        div, date, dom, ext = morceaux
+        v.setdefault("div", div)
+        v.setdefault("date", date)
+        v.setdefault("dom", dom)
+        v.setdefault("ext", ext)
+        v.setdefault("heure", "")
+        v.setdefault("nv", {})
+        v["debut"] = debut_utc(v["date"], v["heure"])
+    return suivi
+
+
+def _issue(marche: str, score) -> bool | str:
+    x, y = score
+    if marche == "1n2":
+        return "1" if x > y else ("N" if x == y else "2")
+    if marche == "btts":
+        return x > 0 and y > 0
+    return x + y > float(marche[4:])
+
+
+def _ll(marche: str, p, o) -> float:
+    if marche == "1n2":
+        return -math.log(max(p[o], 1e-9))
+    q = min(max(p, 1e-9), 1 - 1e-9)
+    return -math.log(q if o else 1 - q)
+
+
+def bilan_direct(suivi: dict) -> dict:
+    """Par championnat : les matchs suivis depuis le lancement (le % figé avant le match contre le résultat)."""
+    out = {}
+    for k, v in suivi.items():
+        if k.startswith("_") or "score" not in v:
+            continue
+        b = out.setdefault(v["div"], {"n": 0, "n1n2": 0, "favori_ok": 0, "brier": 0.0, "cal": {}, "marches": {}})
+        b["n"] += 1
+        for marche, p in v["p"].items():
+            o = _issue(marche, v["score"])
+            if marche == "1n2":
+                b["n1n2"] += 1
+                b["favori_ok"] += max("1N2", key=lambda r: p[r]) == o
+                b["brier"] += sum((p[r] - (r == o)) ** 2 for r in "1N2")
+                for r in "1N2":
+                    t = min(int(p[r] * 10), 9)
+                    c = b["cal"].setdefault(t, [0, 0.0, 0])
+                    c[0] += 1
+                    c[1] += p[r]
+                    c[2] += r == o
+            else:
+                mm = b["marches"].setdefault(marche, {"n": 0, "ok": 0, "brier": 0.0})
+                mm["n"] += 1
+                mm["ok"] += (p >= 0.5) == o
+                mm["brier"] += (p - o) ** 2
+    final = {}
+    for div, b in out.items():
+        f = {"n": b["n"], "rodage": b["n"] < 30, "n_1n2": b["n1n2"]}
+        if b["n1n2"]:
+            f["favori_gagne"] = round(100 * b["favori_ok"] / b["n1n2"], 1)
+            f["brier_1n2"] = round(b["brier"] / b["n1n2"], 4)
+            f["calibration_1n2"] = [{"tranche": f"{10 * t}-{10 * t + 10}", "n": c[0],
+                                     "annonce": round(100 * c[1] / c[0], 1), "realise": round(100 * c[2] / c[0], 1)}
+                                    for t, c in sorted(b["cal"].items())]
+        f["marches"] = {m: {"n": x["n"], "vu_juste": round(100 * x["ok"] / x["n"], 1),
+                            "brier": round(x["brier"] / x["n"], 4)} for m, x in b["marches"].items() if x["n"]}
+        final[div] = f
+    return final
+
+
+def retraits(suivi: dict, anciens: dict | None = None) -> dict:
+    """Règle de retrait (949, revue) : jugée UNE fois par palier de 100 matchs suivis (300, 400, 500…), pas à chaque
+    passage ; retrait si la log loss est pire que le naïf de plus de 2 erreurs types. Un retrait reste acquis.
+    anciens : {div: [marchés retirés], "_paliers": {"div:marché": dernier palier jugé}}."""
+    ecarts: dict = {}
+    for k, v in suivi.items():
+        if k.startswith("_") or "score" not in v or not v.get("nv"):
+            continue
+        for marche, p in v["p"].items():
+            o = _issue(marche, v["score"])
+            if marche == "1n2":
+                if not all(r in v["nv"] for r in "1N2"):
+                    continue
+                nv = {r: v["nv"][r] for r in "1N2"}
+            else:
+                nv = v["nv"].get(marche)
+                if nv is None:
+                    continue
+            ecarts.setdefault((v["div"], marche), []).append((v["debut"], _ll(marche, p, o) - _ll(marche, nv, o)))
+    anciens = anciens or {}
+    out = {d: list(m) for d, m in anciens.items() if not d.startswith("_")}
+    paliers = dict(anciens.get("_paliers", {}))
+    for (div, marche), e in ecarts.items():
+        palier = (len(e) // 100) * 100
+        cle = f"{div}:{marche}"
+        if palier < RETRAIT_MIN or palier <= paliers.get(cle, 0):
+            continue
+        x = np.array([d for _, d in sorted(e)[:palier]])
+        paliers[cle] = palier
+        if x.mean() > RETRAIT_Z * x.std(ddof=1) / math.sqrt(len(x)) and marche not in out.setdefault(div, []):
+            out[div].append(marche)
+    out = {d: m for d, m in out.items() if m}
+    if paliers:
+        out["_paliers"] = paliers
+    return out
+
+
+def offerts_du_jour(matchs: list[dict], suivi: dict, jour: str) -> list[str]:
+    """Deux matchs offerts par jour (heure de Paris). Un match déjà offert le reste ; tant qu'il en manque (calendrier
+    incomplet au premier passage), les passages suivants complètent (revue 949)."""
+    off = suivi.setdefault("_offerts", {})
+    deja = list(off.get(jour, []))
+    if len(deja) < 2:
+        du_jour = [m for m in matchs if m["id"] not in deja and dt.datetime.fromisoformat(m["debut"].replace("Z", "+00:00"))
+                   .astimezone(PARIS).date().isoformat() == jour]
+        du_jour.sort(key=lambda m: (ORDRE_OFFERTS.index(m["div"]), m["debut"]))
+        deja += [m["id"] for m in du_jour[:2 - len(deja)]]
+        if deja:
+            off[jour] = deja
+    for j in [j for j in off if j < (dt.date.fromisoformat(jour) - dt.timedelta(days=30)).isoformat()]:
+        del off[j]
+    return deja
+
+
+def termines(suivi: dict, aujourd_hui: dt.date, maintenant: str = "") -> list[dict]:
+    """Les matchs commencés des 14 derniers jours : avec le score (« fini ») ou en attente du résultat."""
+    lim = (aujourd_hui - dt.timedelta(days=JOURS_TERMINES)).isoformat()
+    out = []
+    for k, v in suivi.items():
+        if k.startswith("_") or v["date"] < lim or ("score" not in v and v["debut"] > maintenant):
+            continue
+        m = {"id": k, "comp": CO.DIVS.get(v["div"], v["div"]), "fini": "score" in v,
+             **{c: v[c] for c in ("div", "date", "heure", "debut", "dom", "ext", "p", "buts") if c in v}}
+        if "score" in v:
+            m["score"] = v["score"]
+        else:
+            m["attente"] = True
+        if "fiab" in v:
+            m["fiab"] = v["fiab"]
+        out.append(m)
+    return out
+
+
+def versions(matchs: list[dict], fini: list[dict], regs: dict, retires: dict, hist: dict, direct: dict,
+             offerts: list[str], maj: str) -> dict:
+    champs = {}
+    for d, r in regs.items():
+        pub = [m for m in r["publiables"] if m not in retires.get(d, [])]
+        h = hist.get(d, {})
+        champs[d] = {"nom": CO.DIVS[d], "slug": SLUGS[d], "publiables": pub, "retires": retires.get(d, []),
+                     "historique": {k: h[k] for k in ("saisons", "n", "brier_1n2", "brier_1n2_naif", "favori_gagne",
+                                                       "calibration_1n2", "marches") if k in h},
+                     "direct": direct.get(d, {"n": 0, "rodage": True})}
+    base = {"maj": maj, "paquet": 949, "championnats": champs, "offerts": offerts,
+            "fiabilite": "note v1 : 100 − 4 × l'écart annoncé / réalisé de la tranche sur 2022-2026, moins les "
+                         "matchs manquants (sous 6) et les promus"}
+    propres = [{k: v for k, v in m.items() if not k.startswith("_")} for m in matchs]
+    plus = {**base, "acces": "plus", "matchs": propres + fini}
+    comp, libre = [], []
+    for m in propres:
+        marche = principal(champs[m["div"]]["publiables"])
+        mc = {k: v for k, v in m.items() if k not in ("p", "buts", "scores", "fiab")}
+        if marche:
+            mc["p"] = {marche: m["p"][marche]}
+        mc["verrou"] = True
+        if m["id"] in offerts:                           # revue 949 : un offert est entier pour tous, compte compris
+            comp.append({**m, "offert": True})
+            libre.append({**m, "offert": True})
+        else:
+            comp.append(mc)
+            libre.append({k: v for k, v in mc.items() if k != "p"})
+    # un match commencé, sans accès Plus : au plus le % principal publié avant le match (règle du tennis, 23/11/2026)
+    fini_l = []
+    for m in fini:
+        marche = principal(list(m.get("p", {})))
+        fini_l.append({**{k: v for k, v in m.items() if k not in ("p", "buts", "scores", "fiab")},
+                       **({"p": {marche: m["p"][marche]}} if marche else {})})
+    return {"plus": plus, "compte": {**base, "acces": "compte", "matchs": comp + fini_l},
+            "libre": {**base, "acces": "libre", "matchs": libre + fini_l}}
+
+
 def main(argv: list[str]) -> int:
-    auj = dt.date.today()
-    regs = reglages()
+    maintenant_dt = dt.datetime.now(dt.timezone.utc)
+    maintenant = maintenant_dt.strftime("%Y-%m-%dT%H:%MZ")
+    auj = maintenant_dt.astimezone(PARIS).date()
+    regs, hist = reglages(), historique()
     p_cal = os.path.join(CO.BRUT, "calendrier.json")
     cal = json.load(open(p_cal, encoding="utf-8"))["matchs"] if os.path.exists(p_cal) else []
+    r2 = None
+    if os.environ.get("R2_ACCESS_KEY_ID") and ("--local" not in argv or "--r2" in argv):
+        import r2_io
+        r2 = r2_io.client(quiet=True)
+
+    def lire(cle):
+        brut = r2.get(cle) if r2 else None
+        if not brut:
+            return {}
+        try:
+            return json.loads(brut)
+        except ValueError:                               # revue 949 : jamais réécrire un suivi illisible par du vide
+            raise SystemExit(f"{cle} illisible au coffre : arrêt sans rien écrire (à vérifier à la main).")
+
+    suivi, anciens = migrer(lire(CLE_SUIVI)), lire(CLE_RETRAITS)
+    retraits_doc = retraits(suivi, anciens)
+    retires = {d: m for d, m in retraits_doc.items() if not d.startswith("_")}
     matchs = []
     for div, reg in regs.items():
-        ms = predire_div(div, reg, cal, auj)
-        print(f"{div} {CO.DIVS[div]} : {len(ms)} matchs · publiés : {', '.join(LIB[x] for x in reg['publiables'])}",
-              flush=True)
+        pub = [m for m in reg["publiables"] if m not in retires.get(div, [])]
+        ms = predire_div(div, reg, cal, auj, pub, hist.get(div))
+        print(f"{div} {CO.DIVS[div]} : {len(ms)} matchs · publiés : {', '.join(LIB[x] for x in pub) or 'aucun'}"
+              + (f" · retirés : {', '.join(retires[div])}" if retires.get(div) else ""), flush=True)
         matchs += ms
-    matchs.sort(key=lambda m: (m["date"], m["heure"], m["div"]))
-    doc = {"maj": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "paquet": 947,
-           "championnats": {d: {"nom": CO.DIVS[d], "publiables": r["publiables"]} for d, r in regs.items()},
-           "matchs": matchs}
-    data = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    matchs = [m for m in matchs if m["debut"] > maintenant]
+    matchs.sort(key=lambda m: (m["debut"], m["div"]))
+    suivi = suivre(suivi, matchs, maintenant, resultats())
+    offerts = offerts_du_jour(matchs, suivi, auj.isoformat())
+    V = versions(matchs, termines(suivi, auj, maintenant), regs, retires, hist, bilan_direct(suivi), offerts, maintenant)
     if "--local" in argv:
-        with open(argv[argv.index("--local") + 1], "wb") as f:
-            f.write(data)
-        return 0
-    if not os.environ.get("R2_ACCESS_KEY_ID"):
+        dossier = argv[argv.index("--local") + 1]
+        os.makedirs(dossier, exist_ok=True)
+        for nom, d in V.items():
+            with open(os.path.join(dossier, {"plus": "foot.json"}.get(nom, f"foot_{nom}.json")), "w",
+                      encoding="utf-8") as f:
+                json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+    if r2 is None:
         print("R2 absent : rien d'envoyé.")
         return 0
-    import r2_io
-    r2 = r2_io.client(quiet=True)
-    try:
-        suivi = json.loads(r2.get(CLE_SUIVI) or b"{}")
-    except ValueError:
-        suivi = {}
-    suivi = suivre(suivi, matchs, auj)
     T = "application/json; charset=utf-8"
-    r2.put(CLE_PREV, data, content_type=T)
+    for nom, cle in CLES.items():
+        r2.put(cle, json.dumps(V[nom], ensure_ascii=False, separators=(",", ":")).encode("utf-8"), content_type=T)
     r2.put(CLE_SUIVI, json.dumps(suivi, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), content_type=T)
-    print(f"✅ {len(matchs)} matchs envoyés · suivi : {len(suivi)} matchs ({sum('score' in v for v in suivi.values())} joués)")
+    r2.put(CLE_RETRAITS, json.dumps(retraits_doc, ensure_ascii=False).encode("utf-8"), content_type=T)
+    n_j = sum(1 for k, v in suivi.items() if not k.startswith("_") and "score" in v)
+    print(f"✅ {len(matchs)} matchs à venir · offerts : {', '.join(offerts) or 'aucun'} · suivi : {n_j} matchs jugés")
     return 0
 
 

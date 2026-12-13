@@ -116,7 +116,7 @@ def test_previsions_seulement_les_marches_publiables():
             assert set(m["p"]) == set(regs[div]["publiables"])
             assert ("scores" in m) == ("1n2" in regs[div]["publiables"])
     src = open(os.path.join(R, "foot", "previsions_foot.py"), encoding="utf-8").read()
-    assert "prive/foot/" in src and "site/algo/foot" not in src
+    assert "prive/foot/suivi.json" in src and "site/algo/foot.json" in src   # 949 : publié (Plus, compte, libre)
 
 
 def test_aucune_cote_lue_par_le_modele():

@@ -35,7 +35,7 @@ def test_version_compte_le_pourcentage_seulement():
 
 def test_worker_compte_confirme():
     W = open(os.path.join(R, 'workers', 'algo', 'worker.js'), encoding='utf-8').read()
-    assert "export const COMPTES = Object.freeze({ '/basket.json': 'basket_compte.json', '/nba.json': 'nba_compte.json' });" in W
+    assert "export const COMPTES = Object.freeze({ '/basket.json': 'basket_compte.json', '/nba.json': 'nba_compte.json', '/foot.json': 'foot_compte.json' });" in W   # 949 : + foot
     assert "chemin in COMPTES)) { const u = await utilisateur(req, env); compte = !!(u && u.verifie); }" in W
 
 
