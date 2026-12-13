@@ -85,6 +85,9 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .nt.h{fill:var(--ok)}.nt.m{fill:#E8B931}.nt.b{fill:var(--orange)}.pt{display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:middle}.pt.h{background:var(--ok)}.pt.m{background:#E8B931}.pt.b{background:var(--orange)}
 .ntb{display:inline-block;min-width:26px;padding:1px 5px;border-radius:6px;font-weight:700;color:#141225}.ntb.h{background:var(--ok)}.ntb.m{background:#E8B931}.ntb.b{background:var(--orange)}
 .dp{padding:8px 10px;margin-top:8px;border:1px solid var(--line);border-radius:10px}.dp.sien{border-color:var(--ok)}.dp-l{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:baseline}.dp-l span{font-weight:600;font-size:.88rem}.dp-l small{color:var(--dim);font-size:.72rem}.dp-l b{font-family:var(--cond);font-size:1.15rem}.dp-l em{font-style:normal;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid var(--line2)}.dp-l em.ok{color:var(--ok);border-color:var(--ok)}.dp-l em.ko{color:var(--ko);border-color:var(--ko)}
+svg.terrain{width:100%;height:auto;margin-top:6px}.dv2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dv2>div>b{display:block;font-size:.86rem}.dv2>div>small{display:block;color:var(--dim);font-size:.7rem;margin-bottom:4px}
+.dv{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line)}.dv small{font-size:.72rem;color:var(--dim)}.dv b{font-family:var(--cond)}.dv em{font-style:normal;font-size:.7rem;font-weight:700}.dv em.ok{color:var(--ok)}.dv em.ko{color:var(--ko)}
+.lien{border:0;background:none;color:var(--p1);font:inherit;font-weight:700;font-size:.84rem;padding:6px 0;cursor:pointer;text-align:left}
 .dp-b{height:5px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.dp-b span{display:block;height:100%;border-radius:3px}
 .comp{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid currentColor}.comp.E{color:var(--ball)}.comp.U{color:var(--p1)}.comp.N{color:#ff8a3d}
 .rodage{display:inline-block;font-size:.66rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px dashed #ff8a3d;color:#ff8a3d;margin-left:6px}   /* 802 */
@@ -932,7 +935,68 @@ function defensePoste(ctx, P, k) {
   return `<div class="carte"><b>${tx(`🛡️ Défense de ${esc(nq(adv.nom))} par poste`, `🛡️ ${esc(nq(adv.nom))} defence by position`)} · ${esc(tx(...STATS_DEF[st]))}</b>
     ${r ? `<p class="sub" style="margin:4px 0 0">${tx(`Face aux ${esc(tx(...GROUPES_LIB[mon]).toLowerCase())} : <b>${genereux(r) === 1 ? 'la défense la plus généreuse' : `${genereux(r)}e défense la plus généreuse`}</b> sur ${nE}.`, `Against ${esc(GROUPES_LIB[mon][1].toLowerCase())}: <b>No. ${genereux(r)} most generous defence</b> of ${nE}.`)}</p>` : ''}
     ${lignes}
+    <button type="button" class="lien" data-v="defense" style="margin-top:8px">${tx('🛡️ Défense par poste : tous les matchs à venir →', '🛡️ Defence by position: all upcoming matches →')}</button>
     <p class="leg">${tx(`Moyenne concédée par match à chaque groupe de postes, saison en cours, et écart à la moyenne de la ligue. Vert : concède plus que la moyenne à ce poste ; rouge : moins. Postes des effectifs officiels${DP.part_connue < 95 ? ` (connus pour ${dec(DP.part_connue, 0)} % des joueurs)` : ''}. Descriptif : ce détail par poste n'entre pas dans la valeur de l'algo.`, `Average conceded per match to each position group, current season, and gap to the league average. Green: concedes more than average to this position; red: less. Positions from official rosters${DP.part_connue < 95 ? ` (known for ${dec(DP.part_connue, 0)}% of players)` : ''}. Descriptive: this breakdown by position does not enter the algo's figure.`)}</p></div>`;
+}
+/* 936 (13/12/2026, Lucas : « zones de tir » et « défense par poste : tous les matchs du jour », comme matchup-nba.fr) :
+   - « 🎯 Zones de tir » : six zones (basket/zones_tir.py, positions des tirs : jeu par jeu ESPN en NBA, tirs de
+     l'EuroLeague en Europe), trois onglets : le joueur (réussite et part de ses tirs), la défense adverse (rang, 1 = la
+     plus solide), l'avantage (les deux, comparés à la ligue). Montrée seulement si la géométrie est vérifiée ('ok').
+   - vue « defense » : la défense par poste des équipes des matchs à venir, pour une statistique. Descriptif. */
+const ZONES_LIB = {cercle: ['Cercle', 'Rim'], raquette: ['Raquette', 'Paint'], mi_distance: ['Mi-distance', 'Mid-range'],
+  corner_g: ['Corner', 'Corner'], corner_d: ['Corner', 'Corner'], trois: ['3 points', '3-pointers']};
+const ZONES_POS = {trois: [170, 30], mi_distance: [170, 80], raquette: [170, 128], cercle: [170, 182], corner_g: [32, 172], corner_d: [308, 172]};
+const fleche = s => s > 0 ? '<tspan fill="var(--ok)">▲</tspan>' : s < 0 ? '<tspan fill="var(--ko)">▼</tspan>' : '<tspan fill="var(--dim)">●</tspan>';
+function terrainSVG(cases) {
+  const z = Object.entries(cases).map(([k, c]) => { const [x, y] = ZONES_POS[k]; return `<text x="${x}" y="${y - 12}" text-anchor="middle" font-size="9" font-weight="700" fill="var(--dim)" letter-spacing=".06em">${esc(tx(...ZONES_LIB[k]).toUpperCase())}</text>`
+    + `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">${c.s != null ? fleche(c.s) + ' ' : ''}${c.v}</text>`
+    + (c.sous ? `<text x="${x}" y="${y + 18}" text-anchor="middle" font-size="8.5" fill="var(--dim)">${c.sous}</text>` : ''); }).join('');
+  return `<svg class="terrain" viewBox="0 0 340 226" role="img" aria-label="${tx('Zones de tir', 'Shooting zones')}"><g fill="none" stroke="var(--line2)" stroke-width="1.5">
+    <line x1="4" y1="218" x2="336" y2="218"/><path d="M28 218 V150 A148 148 0 0 1 312 150 V218"/><rect x="120" y="108" width="100" height="110"/>
+    <path d="M146 218 V206 A24 24 0 0 1 194 206 V218"/></g>${z}</svg>`;
+}
+function zonesCarte(P, ctx, compJ) {
+  const Z = (D.zones_tir || {})[compJ], zt = P && P.zt;
+  if (!Z || !Z.ok || !zt) return '';
+  const tot = Object.values(zt).reduce((a, x) => a + x[0], 0);
+  if (tot < 20) return '';
+  const adv = ctx ? ctx.m[ctx.c === 'dom' ? 'ext' : 'dom'] : null, Dv = adv ? (Z.defense || {})[adv.code] : null;
+  const ong = E.zt === 'def' && Dv ? 'def' : E.zt === 'av' && Dv ? 'av' : 'joueur';
+  const pctJ = k => zt[k] && zt[k][0] >= 5 ? 100 * zt[k][1] / zt[k][0] : null, lig = k => (Z.ligue || {})[k];
+  const ecart = (v, l) => v == null || l == null ? null : v - l >= 3 ? 1 : v - l <= -3 ? -1 : 0;
+  const cases = {};
+  for (const k of Z.zones) {
+    if (ong === 'joueur') { const p = pctJ(k); cases[k] = p == null ? {v: '–', sous: tx('trop peu de tirs', 'too few shots')} : {v: `${dec(p, 0)} %`, s: ecart(p, lig(k)), sous: tx(`${dec(100 * zt[k][0] / tot, 0)} % de ses tirs`, `${dec(100 * zt[k][0] / tot, 0)}% of his shots`)}; }
+    else if (ong === 'def') { const d = Dv[k], n = (Z.n_par_zone || {})[k] || Z.n_equipes; cases[k] = !d ? {v: '–'} : {v: tx(d[1] === 1 ? '1re' : `${d[1]}e`, `#${d[1]}`), s: d[1] > n * 2 / 3 ? 1 : d[1] <= n / 3 ? -1 : 0, sous: tx(`${dec(d[0], 0)} % concédés`, `${dec(d[0], 0)}% allowed`)}; }
+    else { const p = pctJ(k), d = Dv[k], l = lig(k); if (p == null || !d || l == null) { cases[k] = {v: '–'}; continue; }
+      const a = (p - l) + (d[0] - l); cases[k] = {v: `${a > 0 ? '+' : a < 0 ? '−' : ''}${dec(Math.abs(a), 0)}`, s: a >= 4 ? 1 : a <= -4 ? -1 : 0, sous: tx(`lui ${dec(p, 0)} % · déf. ${dec(d[0], 0)} %`, `him ${dec(p, 0)}% · def. ${dec(d[0], 0)}%`)}; }
+  }
+  const onglets = [['joueur', esc(nomJ(P.nom).split(' ').slice(-1)[0])]].concat(Dv ? [['av', tx('Avantage', 'Edge')], ['def', tx(`Défense ${esc(nq(adv.nom))}`, `${esc(nq(adv.nom))} defence`)]] : []);
+  const leg = ong === 'joueur' ? tx(`Sa réussite au tir dans chaque zone (saison en cours, ${tot} tirs hors lancers francs) et la part de ses tirs pris dans la zone. ▲ / ▼ : au moins 3 points au-dessus / au-dessous de la réussite moyenne de la ligue dans cette zone.`, `His shooting in each zone (current season, ${tot} shots excluding free throws) and the share of his shots taken there. ▲ / ▼: at least 3 points above / below the league average in that zone.`)
+    : ong === 'def' ? tx(`Rang de la défense de ${esc(nq(adv.nom))} par zone (1re = la plus solide : la plus faible réussite adverse) et la réussite qu'elle concède. ▲ : défense parmi le tiers le plus faible (avantage joueur) ; ▼ : parmi le tiers le plus solide.`, `${esc(nq(adv.nom))} defence rank by zone (1st = the toughest: lowest shooting allowed) and the shooting it allows. ▲: bottom third (edge to the player); ▼: top third.`)
+    : tx(`Points de réussite au-dessus (+) ou au-dessous (−) de la ligue : sa réussite dans la zone, plus celle que concède la défense adverse. ▲ : avantage joueur ; ▼ : avantage défense.`, `Shooting points above (+) or below (−) the league: his shooting in the zone plus what the opposing defence allows. ▲: edge to the player; ▼: edge to the defence.`);
+  return `<div class="carte"><b>${tx('🎯 Zones de tir', '🎯 Shooting zones')}</b>
+    <div class="puces" style="margin:8px 0 0">${onglets.map(([k, l]) => `<button type="button" class="puce${ong === k ? ' choisie' : ''}" data-zt="${k}" aria-pressed="${ong === k}">${l}</button>`).join('')}</div>
+    <p class="leg" style="margin:6px 0 0"><span style="color:var(--ok)">▲</span> ${tx('avantage joueur', 'edge to player')} · <span style="color:var(--dim)">●</span> ${tx('neutre', 'neutral')} · <span style="color:var(--ko)">▼</span> ${tx('avantage défense', 'edge to defence')}</p>
+    ${terrainSVG(cases)}<p class="leg">${leg} ${tx('Descriptif : les zones n\'entrent pas dans la valeur de l\'algo.', 'Descriptive: zones do not enter the algo\'s figure.')}</p></div>`;
+}
+function vueDefense() {
+  const st = STATS_DEF[E.dstat] ? E.dstat : 'points';
+  const L = (D.matchs || []).filter(m => m.statut === 'a_venir' && (D.defense_postes || {})[m.comp] && (!['E', 'U', 'N'].includes(E.comp) || E.comp === m.comp))
+    .sort((a, b) => String(a.debut).localeCompare(String(b.debut))).slice(0, 20);
+  const col = (m, c) => { const DP = D.defense_postes[m.comp], T = (DP.equipes || {})[m[c].code], lig = DP.ligue || {};
+    if (!T) return '<div class="dv"><small>–</small></div>';
+    return DP.groupes.map(g => { const x = (T[g] || {})[st], l = (lig[g] || {})[st]; if (!x || !l) return '<div>–</div>';
+      const e = Math.round(100 * (x[0] / l - 1)); return `<div class="dv"><small>${esc(tx(...GROUPES_LIB[g]))}</small><b>${dec(x[0])}</b><em class="${e >= 5 ? 'ok' : e <= -5 ? 'ko' : ''}">${e > 0 ? '+' : ''}${e} %</em></div>`; }).join(''); };
+  const cartes = L.map(m => `<div class="carte"><div class="sub" style="margin:0 0 6px">${COMP[m.comp]} · ${esc(jourCourt(jourP(new Date(m.debut))))}</div>
+    <div class="dv2"><div><b>${tx('Défense', 'Defence')} ${esc(nq(m.dom.nom))}</b><small>${tx(`face aux joueurs de ${esc(nq(m.ext.nom))}`, `vs ${esc(nq(m.ext.nom))} players`)}</small>${col(m, 'dom')}</div>
+    <div><b>${tx('Défense', 'Defence')} ${esc(nq(m.ext.nom))}</b><small>${tx(`face aux joueurs de ${esc(nq(m.dom.nom))}`, `vs ${esc(nq(m.dom.nom))} players`)}</small>${col(m, 'ext')}</div></div>
+    <button type="button" class="lien" data-match="${esc(m.id)}">${tx('Voir le match →', 'See the match →')}</button></div>`).join('');
+  return `<button type="button" class="retour" data-retour="${E.depuisDef || 'matchs'}">${tx('‹ Retour', '‹ Back')}</button>
+    <div class="carte"><b style="font-family:var(--cond);font-size:1.4rem">${tx('🛡️ Défense par poste · matchs à venir', '🛡️ Defence by position · upcoming matches')}</b>
+    <div class="puces" style="margin-top:8px">${Object.keys(STATS_DEF).map(k => `<button type="button" class="puce${k === st ? ' choisie' : ''}" data-dstat="${k}" aria-pressed="${k === st}">${esc(tx(...STATS_DEF[k]))}</button>`).join('')}</div>
+    <p class="leg">${tx('Ce que chaque défense concède par match aux meneurs et arrières, aux ailiers et aux intérieurs adverses (saison en cours), et l\'écart à la moyenne de la ligue : vert, elle concède plus que la moyenne ; rouge, moins. Descriptif.', 'What each defence allows per match to opposing guards, forwards and centres (current season), and the gap to the league average: green, it allows more than average; red, less. Descriptive.')}</p></div>
+    ${cartes || `<p class="vide">${tx('Pas encore de données de défense par poste pour les matchs à venir.', 'No defence-by-position data yet for upcoming matches.')}</p>`}`;
 }
 function vueJoueur() {
   const P = (D.joueurs || {})[E.joueur], ctx = contexte(E.joueur);
@@ -967,7 +1031,7 @@ function vueJoueur() {
   const pourquoiP = ctx && s ? pourquoiProjection(ctx.j, k, s) : '';   // 924
   const cols = ['minutes', 'points', 'rebonds', 'passes', 't3_reussis', 'evaluation', 'note'];   // 935 : la note de performance
   const tab = jeux.length ? `<div class="carte"><b>${tx('🗓️ Ses matchs de la saison', '🗓️ His matches this season')}</b><div class="defile"><table class="t"><tr><th>Date</th><th>${tx('Contre', 'Opponent')}</th>${cols.map(c => `<th>${esc(tx({minutes:'MIN',points:'PTS',rebonds:'REB',passes:'PAS',t3_reussis:'3PTS',evaluation:labEval(compJ),note:'NOTE'}, {minutes:'MIN',points:'PTS',rebonds:'REB',passes:'AST',t3_reussis:'3PT',evaluation:labEval(compJ),note:'SCORE'})[c])}</th>`).join('')}</tr>${jeux.slice(0, 12).map(g => `<tr><td>${esc(jourCourt(g[0]))}</td><td>${g[2] === 'D' ? '' : '@ '}${esc(g[1])}</td>${cols.map(c => c === 'note' ? (n => `<td>${n == null ? '–' : `<span class="ntb ${classeNote(n)}">${n}</span>`}</td>`)(noteDe(compJ, g)) : `<td>${dec(c === 'evaluation' ? evalDe(compJ, g, 3) : g[3 + iStat(c)], 0)}</td>`).join('')}</tr>`).join('')}</table></div></div>` : '';
-  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${P && ADMIN ? `<div class="px-b">${vidBouton('joueur', E.joueur)}</div>` : ''}${favBouton(cleJ(E.joueur), nomJ(P ? P.nom : ctx.j.nom))}${tete}${ytEp15()}${puceStats(compJ)}${vedette}${pourquoiP}${matchParMatch(P, ctx, k, s, compJ)}${defensePoste(ctx, P, k)}${noteCarte(P, compJ)}${reperes(P, k, s)}${clair}${h2hB}${toutes}${combos}${tab}`;
+  return `<button type="button" class="retour" data-retour="${E.depuis || 'joueurs'}">${tx('‹ Retour', '‹ Back')}</button>${P && ADMIN ? `<div class="px-b">${vidBouton('joueur', E.joueur)}</div>` : ''}${favBouton(cleJ(E.joueur), nomJ(P ? P.nom : ctx.j.nom))}${tete}${ytEp15()}${puceStats(compJ)}${vedette}${pourquoiP}${matchParMatch(P, ctx, k, s, compJ)}${defensePoste(ctx, P, k)}${zonesCarte(P, ctx, compJ)}${noteCarte(P, compJ)}${reperes(P, k, s)}${clair}${h2hB}${toutes}${combos}${tab}`;
 }
 
 /* 924 : « Pourquoi cette projection ? » — la valeur de l'algo décomposée (modèle joueurs v2), terme par terme */
@@ -2131,7 +2195,7 @@ function alertePx(t) { const v = document.createElement('div'); v.className = 'c
 function rend() {
   if (!D) return;
   const v = E.vue;
-  $('#vue').innerHTML = fin(v === 'match' ? vueMatch() : v === 'joueur' ? vueJoueur() : v === 'joueurs' ? vueJoueurs() : v === 'classement' ? vueClassement() : v === 'club' ? vueClub() : v === 'demande' ? vueDemande() : vueMatchs());
+  $('#vue').innerHTML = fin(v === 'match' ? vueMatch() : v === 'joueur' ? vueJoueur() : v === 'joueurs' ? vueJoueurs() : v === 'classement' ? vueClassement() : v === 'club' ? vueClub() : v === 'demande' ? vueDemande() : v === 'defense' ? vueDefense() : vueMatchs());
   brancherDemande();
   capBoutons();   // 843 : 📸 sur chaque carte (admin)
   document.querySelectorAll('.nav-bas [data-v]').forEach(b => b.setAttribute('aria-current', (b.dataset.v === v || (v === 'match' && b.dataset.v === 'matchs') || (v === 'joueur' && b.dataset.v === E.depuis)) ? 'page' : 'false'));
@@ -2141,9 +2205,11 @@ function aller(v) { E.vue = v; rend(); scrollTo(0, 0); }
 document.addEventListener('click', e => {
   const sb = e.target.closest('[data-seuil]');   // 935 : seuil de « Match par match »
   if (sb) { E.seuil = Math.max(seuilMin(E.seuilK), (E.seuil || 1) + Number(sb.dataset.seuil)); rend(); return; }
+  const zb = e.target.closest('[data-zt],[data-dstat]');   // 936 : onglets des zones de tir, statistique de la vue défense
+  if (zb) { if (zb.dataset.zt) E.zt = zb.dataset.zt; else E.dstat = zb.dataset.dstat; rend(); return; }
   const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour],[data-dq],[data-dm],[data-dmgo],[data-dmliste],[data-tuto],[data-club],[data-cl],[data-vcl]');
   if (!b) return;
-  if (b.dataset.v) { if (b.dataset.v === 'demande') E.dm = null; aller(b.dataset.v); return; }
+  if (b.dataset.v) { if (b.dataset.v === 'demande') E.dm = null; if (b.dataset.v === 'defense') E.depuisDef = E.vue; aller(b.dataset.v); return; }
   if (b.dataset.tuto) { TUTO_OUVERT = b.dataset.tuto === 'court' ? 'court' : 'complet'; rend(); return; }   // 781 ; 820 : deux vidéos
   if (b.dataset.dmgo) { E.dm = b.dataset.dmgo; E.dj = null; E.dn = null; aller('demande'); return; }
   if (b.dataset.dm) { E.dm = b.dataset.dm; E.dj = null; E.dn = null; aller('demande'); return; }
@@ -2181,6 +2247,7 @@ function fusionNBA() {
   D.bilan_joueurs_N = NBA.bilan_joueurs || {};   // 920
   D.defense_postes = Object.assign({}, D.defense_postes || {}, NBA.defense_postes || {});   // 935
   D.notes_ref = Object.assign({}, D.notes_ref || {}, NBA.notes_ref || {});   // 935
+  D.zones_tir = Object.assign({}, D.zones_tir || {}, NBA.zones_tir || {});   // 936
   filtreURL();   // 806
 }
 // 806 : /basket?comp=N (les pages Google NBA et l'adresse /nba y mènent) présélectionne le filtre NBA — une seule fois, et
