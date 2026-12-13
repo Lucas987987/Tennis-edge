@@ -250,7 +250,7 @@ def test_derniers_matchs_du_joueur():
 
 def test_construire_publie_series_et_derniers_matchs():
     c = PREV[PREV.index('def construire('):]
-    assert c.index('p783 = centres_783(') < c.index('SER = series_pour_page(bool(p783))') < c.index("e['ser'] = ser")
+    assert c.index('p783 = centres_783(') < c.index('SER = sans_v2(series_pour_page(bool(p783)), faits_v2)') < c.index("e['ser'] = ser")
     assert "ser = derniers_matchs(hist.get(pid, []), m['comp'], m['saison'], m['date'], SER.get(m['comp']) or ())" in c
     bloc = c[c.index('if fini:\n                    e[\'r\']'):c.index('L.append(e)')]
     assert bloc.index('else:') < bloc.index("e['ser'] = ser")                 # seulement pour un match à venir

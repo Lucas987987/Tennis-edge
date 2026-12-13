@@ -525,7 +525,7 @@ def test_previsions_inchange_et_ce_que_stats_ligne_rend():
     reste vrai et vérifié ici : sans p783, stats_ligne rend exactement l'affichage d'avant (787 : [valeur, bas, haut,
     0/1] + « 1 fois sur 2 » quand calibrée), et l'ancien calcul existe toujours."""
     src = (R / 'basket/previsions.py').read_text(encoding='utf-8')
-    assert 'def stats_ligne(regle_j, d, lignes_saison, comp=None, p783=None):' in src and 'def fourchette(Q, c, negatif=False):' in src
+    assert 'def stats_ligne(regle_j, d, lignes_saison, comp=None, p783=None, v2=None):' in src and 'def fourchette(Q, c, negatif=False):' in src
     assert "st[s] = [arrondi(d[s]), arrondi(lo), arrondi(hi), 1]" in src
     import previsions as PV
     _, J = PV.regles()

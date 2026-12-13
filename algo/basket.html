@@ -1170,6 +1170,7 @@ function phraseQ(j, k, n) { if (EN) return `${nomJ(j.nom)} ${VERBES_EN[k] || 'ma
 function tableQ(comp, k, s) {
   const C = ((D.questions_comp || {})[comp] || {})[k];
   if (comp === 'N') return C || null;   // 802 : la NBA n'a que ses propres tables (étude 795), jamais celles de l'Europe
+  if (((D.questions_bloquees || {})[comp] || []).includes(k)) return null;   // 916 : centre v2 sans table calibrée → pas de « au moins N »
   return (C && (!s || s[3]) ? C : null) || (D.questions || {})[k] || (D.questions2 || {})[k];
 }
 // 791 (basket/etude_series.py, jugé une fois sur 2020-21 → 2025-26, compétition par compétition) : la série récente
