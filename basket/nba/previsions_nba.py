@@ -992,6 +992,14 @@ def main(argv=None, maintenant=None):
         DP.enrichir(doc, DP.poste_lecteur(os.path.join(brut, 'postes.json')), (COMP,), MS)
     except Exception as x:  # noqa: BLE001
         print('935 : défense par poste indisponible :', type(x).__name__, flush=True)
+    try:                                                          # 936 : zones de tir (jeu par jeu ESPN)
+        import zones_tir as ZT
+        tirs, nm = ZT.depuis_nba(brut, doc.get('saison'))
+        if tirs:
+            b = ZT.enrichir(doc, COMP, tirs, nm)
+            print(f"936 : zones de tir NBA : {len(tirs)} tirs, vérification {b['verif']}", flush=True)
+    except Exception as x:  # noqa: BLE001
+        print('936 : zones de tir indisponibles :', type(x).__name__, flush=True)
     try:                                                          # 873 : projection de fin de saison (calendrier complet)
         cal, s_cal = lire_calendrier(os.path.join(brut, 'calendrier.json'))
         doc['projection'] = projection_nba(M, cal, s_cal if s_cal == doc.get('saison') else None, rejeux['vivant'][1], doc,

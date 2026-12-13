@@ -1400,6 +1400,18 @@ def main(argv):
         DP.enrichir(doc, DP.poste_lecteur(os.path.join(brut, 'postes_europe.json'), CO.code_poste), ('E', 'U'), MS)
     except Exception as x:  # noqa: BLE001
         print('935 : défense par poste indisponible :', type(x).__name__, flush=True)
+    try:                                                          # 936 : zones de tir (positions des tirs de l'EuroLeague)
+        import zones_tir as ZT
+        saison_ = doc.get('saison')
+        par_num = {(m['comp'], str(m['num'])): (m['dom'], m['ext']) for m in M if m.get('saison') == saison_ and not m.get('futur')}
+        for c in ('E', 'U'):
+            norm = {CO.code_poste(k.split(':', 1)[1]): k for k in (doc.get('joueurs') or {}) if k.startswith(c + ':')}
+            tirs, nm = ZT.depuis_europe(brut, c, saison_, lambda g, c=c: par_num.get((c, str(g))))
+            if tirs:
+                b = ZT.enrichir(doc, c, tirs, nm, lambda p, norm=norm: norm.get(CO.code_poste(p)))
+                print(f"936 : zones de tir {c} : {len(tirs)} tirs, vérification {b['verif']}", flush=True)
+    except Exception as x:  # noqa: BLE001
+        print('936 : zones de tir indisponibles :', type(x).__name__, flush=True)
     maintenant = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
     r2 = None
     if os.environ.get('R2_ACCESS_KEY_ID'):
