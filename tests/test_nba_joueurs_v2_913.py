@@ -160,3 +160,15 @@ def test_match_a_venir_apres_un_autre_match_a_venir():
                 assert g['veille_ext'] == 1 and x['veille'] == 1 and x['repos'] == 1 and x['retour'] == 0
                 trouve = True
     assert trouve
+
+
+def test_combinaisons_choisies_dans_la_liste_du_match():
+    """913 : les combinaisons se choisissent comme une statistique dans la liste des joueurs d'un match NBA."""
+    assert 'function puceCombos(m)' in PAGE and 'puceStats(m.comp) + puceCombos(m)' in PAGE
+    assert "const sJ = (j, k) => estCombo(k) ? (j.c || {})[k] : (j.s || {})[k];" in PAGE
+    assert ".filter(j => sJ(j, k))" in PAGE and 'reelJ(j, k)' in PAGE
+    assert "if (!dispo(compJ, E.stat) || estCombo(E.stat)) E.stat = 'points';" in PAGE      # fiche joueur : une stat à la fois
+    for k, parts in {'pts_reb_pas': ['points', 'rebonds', 'passes'], 'con_int': ['contres', 'interceptions']}.items():
+        assert f"{k}: {parts}".replace("'", "'") in PAGE.replace('"', "'") or f"{k}: ['" in PAGE
+    assert set(json.loads((R / 'basket' / 'nba' / 'etude_joueurs_v2_nba.json').read_text(encoding='utf-8'))['combinaisons']) <= set(
+        re.findall(r"(\w+): \['", PAGE[PAGE.index('const COMBO_PARTS'):PAGE.index('const COMBOS_COURT')]))
