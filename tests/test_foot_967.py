@@ -1,0 +1,46 @@
+# -*- coding: utf-8 -*-
+"""Paquet 967 : la table des noms ESPN → football-data apprise aussi sur l'historique (Coupes d'Europe)."""
+import collections
+import datetime as dt
+import json
+import os
+import sys
+
+R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, os.path.join(R, "foot"))
+import collecte_foot as CO  # noqa: E402
+import espn_foot as ES  # noqa: E402
+
+
+def test_table_historique():
+    v = {"Manchester United": collections.Counter({"Man United": 9, "Man City": 1}),
+         "Rare FC": collections.Counter({"Rare": 2}), "A": collections.Counter({"X": 5}), "B": collections.Counter({"X": 4})}
+    assert ES.table_historique(v) == {"Manchester United": "Man United"}       # ≥ 3 votes, 90 %, nom unique
+
+
+def test_noms_historique_par_tranches(tmp_path, monkeypatch):
+    monkeypatch.setattr(CO, "BRUT", str(tmp_path))
+    monkeypatch.setattr(ES, "F_NOMS", str(tmp_path / "noms.json"))
+    monkeypatch.setattr(ES, "F_NOMS_HIST", str(tmp_path / "hist.json"))
+    monkeypatch.setattr(ES, "LIGUES", {"E0": "eng.1"})
+    monkeypatch.setattr(ES, "LIGUES_DONNEES", {})
+    monkeypatch.setattr(ES, "NOMS_PAQUETS", 2)
+    lignes = [[f"2011-07-{j:02d}", "", "Man United", "Chelsea", 1, 0] + [None] * 12 for j in (5, 12, 19)]
+    CO.ecrire({"div": "E0", "maj": None, "saisons": {"1112": lignes}})
+
+    def get(url):
+        evs = [{"id": str(j), "competitions": [{"date": f"2011-07-{j:02d}T15:00Z", "status": {"type": {"state": "post", "completed": True}},
+                "competitors": [{"homeAway": "home", "score": "1", "team": {"displayName": "Manchester United"}},
+                                {"homeAway": "away", "score": "0", "team": {"displayName": "Chelsea"}}]}]} for j in (5, 12, 19)]
+        return {"events": evs} if "20110701" in url else {"events": []}
+    json.dump({"E0": {"Chelsea": "Chelsea"}}, open(tmp_path / "noms.json", "w"))
+    ES.noms_historique(get, dt.date(2011, 12, 1))
+    etat = json.load(open(tmp_path / "hist.json"))
+    assert etat["jusqua"]["E0"] == "2011-08-30"                                    # 2 tranches de 30 jours par passage
+    noms = json.load(open(tmp_path / "noms.json"))
+    assert noms["E0"] == {"Manchester United": "Man United", "Chelsea": "Chelsea"}  # complétée, l'actuelle gardée
+
+
+def test_workflow_967():
+    y = open(os.path.join(R, ".github", "workflows", "foot_quotidien.yml"), encoding="utf-8").read()
+    assert "espn_foot.py --noms-historique" in y
