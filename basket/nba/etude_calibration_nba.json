@@ -1,0 +1,380 @@
+{
+ "paquet": 911,
+ "regle": "(écrite ici AVANT tout calcul ; elle ne bouge plus)\n=========================================================\nConstat de départ (études 795 et 797, déjà publiées au coffre) : le % NBA trouve les vainqueurs (≈ 66 %) mais n'est pas\ncalibré (pire tranche 4 à 5 points) : il surestime l'équipe à domicile et s'emballe sur les gros favoris ; en 2026-27\n(jamais jugée), les équipes à domicile gagnent 51,5 % de leurs matchs.\n\nLe % étudié est celui que le site affiche : le rejeu « avec absences » quand le rapport des blessures a servi, sinon\nle rejeu « vivant » (fantome_nba.rejouer_tout, chaque % n'utilise que des matchs antérieurs).\n\nCorrection unique, pas d'autre essai : p' = logistique(a × logit(p) + b) — a ramène les % vers 50 % (a < 1) ou les\nécarte, b corrige le côté domicile. a et b sont appris par maximum de vraisemblance.\n  APPRENDRE sur 2021-22 → 2023-24 ; JUGER UNE SEULE FOIS sur 2024-25 → 2025-26 ; 2026-27 (en cours) jamais jugée,\n  donnée en information.\n  RETENUE si, sur la période jugée : ≥ 1 000 matchs ; log loss corrigé plus bas d'au moins 0,001 que le log loss\n  d'origine ; le gain va dans le même sens sur l'apprentissage ; ET calibré : dans chaque tranche de 10 % d'au moins\n  200 matchs, |% annoncé moyen − fréquence réelle| ≤ 3 points.\n  Si elle est retenue : a et b sont réappris sur 2021-22 → 2025-26 puis FIGÉS ; le site applique la correction au %\n  affiché (previsions_nba.calibrer) ; le suivi « depuis le lancement » la juge ensuite comme tout le reste.\n  Si elle ne l'est pas : rien ne change sur le site, le tableau de l'étude est publié tel quel (« pas encore calibré »).",
+ "apprentissage": {
+  "saisons": [
+   2021,
+   2022,
+   2023
+  ],
+  "n": 3962,
+  "a": 0.99507,
+  "b": -0.02166,
+  "gain_log_loss": 6e-05
+ },
+ "juge": {
+  "saisons": [
+   2024,
+   2025
+  ],
+  "avant": {
+   "n": 2643,
+   "log_loss": 0.59933,
+   "vainqueurs_pct": 67.4,
+   "pire_ecart_tranche_pts": 3.9,
+   "calibre": false,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 9,
+     "annonce": 7.7,
+     "reel": 0.0
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 90,
+     "annonce": 15.6,
+     "reel": 6.7
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 215,
+     "annonce": 25.3,
+     "reel": 27.0
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 324,
+     "annonce": 35.2,
+     "reel": 33.3
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 411,
+     "annonce": 45.3,
+     "reel": 46.0
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 440,
+     "annonce": 55.0,
+     "reel": 56.1
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 433,
+     "annonce": 65.0,
+     "reel": 64.4
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 418,
+     "annonce": 74.7,
+     "reel": 75.4
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 246,
+     "annonce": 84.3,
+     "reel": 80.5
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 57,
+     "annonce": 92.3,
+     "reel": 94.7
+    }
+   ]
+  },
+  "apres": {
+   "n": 2643,
+   "log_loss": 0.5993,
+   "vainqueurs_pct": 67.1,
+   "pire_ecart_tranche_pts": 4.1,
+   "calibre": false,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 10,
+     "annonce": 7.8,
+     "reel": 0.0
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 96,
+     "annonce": 15.8,
+     "reel": 7.3
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 219,
+     "annonce": 25.4,
+     "reel": 27.4
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 325,
+     "annonce": 35.1,
+     "reel": 33.8
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 423,
+     "annonce": 45.3,
+     "reel": 47.3
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 431,
+     "annonce": 54.9,
+     "reel": 55.2
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 444,
+     "annonce": 64.9,
+     "reel": 66.0
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 400,
+     "annonce": 74.6,
+     "reel": 75.0
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 241,
+     "annonce": 84.2,
+     "reel": 80.1
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 54,
+     "annonce": 92.2,
+     "reel": 98.1
+    }
+   ]
+  },
+  "gain_log_loss": 3e-05
+ },
+ "verdict": {
+  "retenue": false,
+  "matchs_ok": true,
+  "gain_ok": false,
+  "meme_sens": true,
+  "calibre_apres": false
+ },
+ "info_2026_27_jamais_jugee": {
+  "avant": {
+   "n": 355,
+   "log_loss": 0.64982,
+   "vainqueurs_pct": 63.1,
+   "pire_ecart_tranche_pts": 0.0,
+   "calibre": true,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 4,
+     "annonce": 9.6,
+     "reel": 25.0
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 15,
+     "annonce": 15.6,
+     "reel": 20.0
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 43,
+     "annonce": 25.3,
+     "reel": 25.6
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 33,
+     "annonce": 35.1,
+     "reel": 36.4
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 46,
+     "annonce": 44.7,
+     "reel": 47.8
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 54,
+     "annonce": 55.2,
+     "reel": 63.0
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 60,
+     "annonce": 65.3,
+     "reel": 51.7
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 57,
+     "annonce": 75.1,
+     "reel": 56.1
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 36,
+     "annonce": 84.7,
+     "reel": 80.6
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 7,
+     "annonce": 92.1,
+     "reel": 85.7
+    }
+   ]
+  },
+  "apres": {
+   "n": 355,
+   "log_loss": 0.64876,
+   "vainqueurs_pct": 62.8,
+   "pire_ecart_tranche_pts": 0.0,
+   "calibre": true,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 5,
+     "annonce": 9.6,
+     "reel": 20.0
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 16,
+     "annonce": 16.3,
+     "reel": 18.8
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 41,
+     "annonce": 25.3,
+     "reel": 26.8
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 37,
+     "annonce": 35.2,
+     "reel": 32.4
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 47,
+     "annonce": 45.1,
+     "reel": 53.2
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 54,
+     "annonce": 55.6,
+     "reel": 63.0
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 61,
+     "annonce": 65.6,
+     "reel": 49.2
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 53,
+     "annonce": 75.4,
+     "reel": 60.4
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 34,
+     "annonce": 84.6,
+     "reel": 79.4
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 7,
+     "annonce": 91.8,
+     "reel": 85.7
+    }
+   ]
+  }
+ },
+ "site": {
+  "saisons": "2021-22 → 2025-26",
+  "avant": {
+   "n": 6605,
+   "log_loss": 0.61196,
+   "vainqueurs_pct": 66.8,
+   "pire_ecart_tranche_pts": 2.7,
+   "calibre": true,
+   "calibration": [
+    {
+     "tranche": "0-10 %",
+     "n": 13,
+     "annonce": 7.3,
+     "reel": 7.7
+    },
+    {
+     "tranche": "10-20 %",
+     "n": 178,
+     "annonce": 15.9,
+     "reel": 10.1
+    },
+    {
+     "tranche": "20-30 %",
+     "n": 460,
+     "annonce": 25.4,
+     "reel": 24.8
+    },
+    {
+     "tranche": "30-40 %",
+     "n": 725,
+     "annonce": 35.3,
+     "reel": 34.8
+    },
+    {
+     "tranche": "40-50 %",
+     "n": 1041,
+     "annonce": 45.2,
+     "reel": 43.4
+    },
+    {
+     "tranche": "50-60 %",
+     "n": 1272,
+     "annonce": 55.0,
+     "reel": 57.5
+    },
+    {
+     "tranche": "60-70 %",
+     "n": 1239,
+     "annonce": 64.9,
+     "reel": 64.6
+    },
+    {
+     "tranche": "70-80 %",
+     "n": 1025,
+     "annonce": 74.6,
+     "reel": 73.7
+    },
+    {
+     "tranche": "80-90 %",
+     "n": 549,
+     "annonce": 84.1,
+     "reel": 81.4
+    },
+    {
+     "tranche": "90-100 %",
+     "n": 103,
+     "annonce": 92.1,
+     "reel": 94.2
+    }
+   ]
+  },
+  "apres": null
+ }
+}
