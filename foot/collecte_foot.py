@@ -40,6 +40,18 @@ DIVS = {
     "F2": "Ligue 2",
     "E1": "Championship",
 }
+# 964 (Lucas : « les Coupes d'Europe ») : six championnats collectés comme DONNÉES seulement (aucune page, aucun
+# pronostic publié), pour que l'algo connaisse les équipes portugaises, néerlandaises, belges, écossaises, turques et
+# grecques qu'on croise en Ligue des champions et en Ligue Europa.
+DIVS_DONNEES = {
+    "P1": "Liga Portugal",
+    "N1": "Eredivisie",
+    "B1": "Pro League",
+    "SC0": "Premiership écossaise",
+    "T1": "Süper Lig",
+    "G1": "Super League grecque",
+}
+PREMIERE_SAISON = "1011"
 URL_SAISON = "https://www.football-data.co.uk/mmz4281/{s}/{d}.csv"
 URL_CALENDRIER = "https://www.football-data.co.uk/fixtures.csv"
 COLS = ["FTHG", "FTAG", "HTHG", "HTAG", "HS", "AS", "HST", "AST", "HC", "AC", "HY", "AY", "HR", "AR"]
@@ -170,16 +182,39 @@ def main(argv: list[str]) -> int:
                       ensure_ascii=False, indent=0)
         print(f"calendrier : {len(cal)} matchs à venir")
         return 0
+    if "--historique" in argv:                          # 964 : les saisons manquantes des championnats « données »
+        cur, n = saison_en_cours(), 0
+        a = int(PREMIERE_SAISON[:2])
+        saisons = []
+        while True:
+            sn = f"{a % 100:02d}{(a + 1) % 100:02d}"
+            saisons.append(sn)
+            if sn == cur:
+                break
+            a += 1
+        for div in DIVS_DONNEES:
+            deja = charger(div)["saisons"]
+            for sn in saisons:
+                if sn in deja and sn != cur:
+                    continue
+                try:
+                    lignes = [l for d, l in lire_csv(telecharger(URL_SAISON.format(s=sn, d=div)))]
+                    if lignes and poser(div, sn, lignes):
+                        n += 1
+                except Exception as e:  # noqa: BLE001
+                    print(f"::warning::{div} {sn} : {e}")
+        print(f"historique des championnats « données » : {n} saisons ajoutées")
+        return 0
     saison = argv[argv.index("--saison") + 1] if "--saison" in argv else saison_en_cours()
     ko = 0
-    for div in DIVS:
+    for div in list(DIVS) + list(DIVS_DONNEES):
         try:
             lignes = [l for d, l in lire_csv(telecharger(URL_SAISON.format(s=saison, d=div)))]
             print(f"{div} {saison} : {len(lignes)} matchs", "(nouveau)" if poser(div, saison, lignes) else "")
         except Exception as e:  # noqa: BLE001
             ko += 1
             print(f"::warning::{div} {saison} : {e}")
-    return 1 if ko == len(DIVS) else 0
+    return 1 if ko == len(DIVS) + len(DIVS_DONNEES) else 0
 
 
 if __name__ == "__main__":

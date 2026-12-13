@@ -49,6 +49,21 @@ LIB = {"1n2": "Victoire / nul", "plus1.5": "Plus de 1,5 but", "plus2.5": "Plus d
        "plus3.5": "Plus de 3,5 buts", "btts": "Les deux équipes marquent"}
 LIB_EN = {"1n2": "Win / draw", "plus1.5": "Over 1.5 goals", "plus2.5": "Over 2.5 goals",
           "plus3.5": "Over 3.5 goals", "btts": "Both teams to score"}
+# 963 : les nouveaux pronostics (954) dans le bilan
+LIB.update({"1N": "Double chance domicile ou nul", "N2": "Double chance nul ou extérieur", "12": "Pas de match nul",
+            "dom_marque": "Le domicile marque", "ext_marque": "L'extérieur marque", "dom_sans_encaisser": "Le domicile n'encaisse pas",
+            "ext_sans_encaisser": "L'extérieur n'encaisse pas", "plus0.5": "Au moins un but", "mt_1n2": "Résultat à la mi-temps",
+            "mt_plus0.5": "Au moins un but en 1re mi-temps", "mt_plus1.5": "Plus de 1,5 but en 1re mi-temps",
+            "corners_plus8.5": "Plus de 8,5 corners", "corners_plus9.5": "Plus de 9,5 corners", "corners_plus10.5": "Plus de 10,5 corners",
+            "corners_le_plus": "Qui obtient le plus de corners", "jaunes_plus3.5": "Plus de 3,5 cartons jaunes",
+            "jaunes_plus4.5": "Plus de 4,5 cartons jaunes", "jaunes_plus5.5": "Plus de 5,5 cartons jaunes"})
+LIB_EN.update({"1N": "Double chance home or draw", "N2": "Double chance draw or away", "12": "No draw",
+               "dom_marque": "Home team scores", "ext_marque": "Away team scores", "dom_sans_encaisser": "Home clean sheet",
+               "ext_sans_encaisser": "Away clean sheet", "plus0.5": "At least one goal", "mt_1n2": "Half-time result",
+               "mt_plus0.5": "First-half goal", "mt_plus1.5": "Over 1.5 first-half goals",
+               "corners_plus8.5": "Over 8.5 corners", "corners_plus9.5": "Over 9.5 corners", "corners_plus10.5": "Over 10.5 corners",
+               "corners_le_plus": "Most corners", "jaunes_plus3.5": "Over 3.5 yellow cards",
+               "jaunes_plus4.5": "Over 4.5 yellow cards", "jaunes_plus5.5": "Over 5.5 yellow cards"})
 PIED_EN = ("Results: football-data.co.uk. Game Set Algo publishes its calculations before each match, freezes them at "
            "kick-off and then compares them with the result; the algo uses no odds. " + PB.MENTION_JEU_EN)
 PIED = ("Résultats : football-data.co.uk. Game Set Algo publie ses calculs avant chaque match, les fige au coup "
