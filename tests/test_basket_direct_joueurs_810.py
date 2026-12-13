@@ -292,8 +292,8 @@ def test_previsions_publie(tmp_path):
     f.write_text(json.dumps(d), encoding='utf-8')
     assert PV.direct_810(True, str(f)) == {}
     src = (R / 'basket/previsions.py').read_text(encoding='utf-8')
-    assert "'direct_810': direct_810(bool(p783))" in src
-    assert "('direct_ok', 'direct_corr', 'direct_fenetre'), direct_807(bool(p783))" in src      # 807/809 inchangés
+    assert "'direct_810': sans_v2(direct_810(bool(p783)), faits_v2)" in src
+    assert "('direct_ok', 'direct_corr', 'direct_fenetre'), direct_807_v2(bool(p783), faits_v2)" in src      # 807/809 (916 : sans les stats v2)
     assert len(json.dumps(D8, separators=(',', ':'))) < 120_000
 
 
