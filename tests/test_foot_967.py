@@ -44,3 +44,31 @@ def test_noms_historique_par_tranches(tmp_path, monkeypatch):
 def test_workflow_967():
     y = open(os.path.join(R, ".github", "workflows", "foot_quotidien.yml"), encoding="utf-8").read()
     assert "espn_foot.py --noms-historique" in y
+
+
+def test_972_plage_refusee_puis_mois_puis_jour():
+    """972 : la sonde a montré qu'une plage de dates est refusée (400) ; on essaie le mois, puis jour par jour."""
+    ev = lambda j: {"events": [{"id": str(j), "competitions": [{"date": f"2026-12-{j:02d}T20:00Z", "status": {"type": {"state": "post", "completed": True}},
+                    "competitors": [{"homeAway": "home", "score": "1", "team": {"displayName": "A"}}, {"homeAway": "away", "score": "0", "team": {"displayName": "B"}}]}]}]}
+    # 1. le mois passe : une requête par mois, filtrée sur les dates demandées
+    vus = []
+    def get_mois(u):
+        vus.append(u)
+        if "-" in u.split("dates=")[-1]:
+            return None
+        return {"events": ev(3)["events"] + ev(20)["events"]} if u.endswith("202612") else None
+    ES.reinitialiser()
+    r = ES.evenements("fra.1", dt.date(2026, 12, 1), dt.date(2026, 12, 10), get_mois)
+    assert [e["id"] for e in r] == ["3"] and ES.FORMAT == {"plage": False, "mois": True} and len(vus) == 2
+    r = ES.evenements("fra.1", dt.date(2026, 12, 11), dt.date(2026, 12, 25), get_mois)
+    assert [e["id"] for e in r] == ["20"] and len(vus) == 3                # la plage n'est plus essayée
+    # 2. le mois est refusé aussi : jour par jour
+    vus.clear()
+    def get_jour(u):
+        vus.append(u)
+        q = u.split("dates=")[-1]
+        return ev(int(q[-2:])) if len(q) == 8 else None
+    ES.reinitialiser()
+    r = ES.evenements("fra.1", dt.date(2026, 12, 1), dt.date(2026, 12, 3), get_jour)
+    assert [e["id"] for e in r] == ["1", "2", "3"] and ES.FORMAT == {"plage": False, "mois": False}
+    assert len(vus) == 2 + 3
