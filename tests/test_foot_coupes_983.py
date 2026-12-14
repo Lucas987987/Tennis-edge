@@ -591,3 +591,13 @@ def test_contraintes_des_fichiers():
         bas = open(os.path.join(R, f), encoding="utf-8").read().lower()
         for mot in ("pinnacle", "bet365", "b365", "marché"):
             assert mot not in bas, (f, mot)
+
+
+def test_986_exception_ligue_des_champions():
+    """986 : la Ligue des champions 1N2 publiée en rodage par décision de Lucas (ECE juste au-dessus du seuil), une fois
+    l'étude jugée seulement ; le retrait reste possible."""
+    assert PV.EXCEPTIONS_COUPES == {"CL": ["1n2"]}
+    etu = {"etat": "juge", "coupes": {"CL": {"publiables": ["plus2.5"]}, "EL": {"publiables": ["1n2"]}}}
+    assert PV.publiables_coupes(etu) == {"CL": ["1n2", "plus2.5"], "EL": ["1n2"]}
+    assert PV.publiables_coupes(etu, {"CL": ["1n2"]}) == {"CL": ["plus2.5"], "EL": ["1n2"]}
+    assert PV.publiables_coupes({"coupes": {"CL": {"publiables": []}}}) == {}          # pas jugée : pas d'exception
