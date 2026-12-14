@@ -1,0 +1,100 @@
+name: Foot - étude des Coupes d'Europe v4 (paquet 993)
+
+# 14/12/2026 — paquet 993 (Lucas : le modèle des buts en coupe, les équipes « inconnues »). À lancer À LA MAIN, après
+# l'étude v3 (paquet 987). Elle complète d'abord l'historique (coupes, mi-temps et score à 90 minutes, tours
+# préliminaires depuis 2011 : « --tout »), le publie dans foot/brut, puis lance foot/etude_coupes_v4_foot.py (règle
+# dans sa docstring) :
+#   - les QUALIFICATIONS dans la forme de coupe des équipes « inconnues » et la CORRECTION des deux pronostics de buts
+#     (plus de 2,5 buts, les deux marquent) : décidées sur 2011-21 seulement, AUCUNE mesure sur 2021-26 ;
+#   - elles deviennent le CANDIDAT 993 du fantôme, jugé EN DIRECT par foot/previsions_foot.py (150 matchs, 2 erreurs
+#     types, règles du 987 inchangées). ATTENTION : un nouveau candidat REMET LE FANTÔME À ZÉRO. Un candidat 993 déjà
+#     livré est donc gardé ; cocher « nouveau_candidat » pour le remplacer en connaissance de cause.
+#     Si rien n'est retenu (ni qualifications, ni correction des buts), aucun candidat n'est livré : le 987 reste suivi.
+# Rien de ce qui a été jugé n'est rejugé ; le modèle publié ne change pas.
+# Même file d'attente que « Foot - résultats, prévisions et pages » (pas de collision sur foot/brut).
+on:
+  workflow_dispatch:
+    inputs:
+      malgre_absences:
+        description: Passer même si l'historique des qualifications est incomplet
+        type: boolean
+        default: false
+      ajustement_apprentissage:
+        description: Ajuster les coefficients du candidat sur 2011-21 seulement
+        type: boolean
+        default: false
+      nouveau_candidat:
+        description: Remplacer un candidat 993 déjà livré (remet le fantôme à zéro)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: foot-quotidien
+  cancel-in-progress: false
+
+jobs:
+  etude:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /foot/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Dépendances
+        run: pip install --quiet numpy
+      - name: Compléter l'historique (coupes, score à 90 minutes, qualifications)
+        continue-on-error: true
+        timeout-minutes: 120
+        run: |
+          python foot/espn_foot.py --coupes 2>&1 | tail -n 6 | tee /tmp/hist.log || true
+          python foot/espn_foot.py --championnats-espn 2>&1 | tail -n 18 | tee -a /tmp/hist.log || true
+          python foot/espn_foot.py --details-coupes --tout 2>&1 | tail -n 5 | tee -a /tmp/hist.log || true
+          python foot/espn_foot.py --qualifs --tout 2>&1 | tail -n 8 | tee -a /tmp/hist.log || true
+          echo "### Foot - historique complété (993)" >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/hist.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Étude des coupes v4
+        env:
+          MALGRE: ${{ inputs.malgre_absences }}
+          AJUSTEMENT: ${{ inputs.ajustement_apprentissage }}
+          NOUVEAU: ${{ inputs.nouveau_candidat }}
+        run: |
+          set -euo pipefail
+          OPTIONS=''
+          if [ "$MALGRE" = "true" ]; then OPTIONS="$OPTIONS --malgre-absences"; fi
+          if [ "$AJUSTEMENT" = "true" ]; then OPTIONS="$OPTIONS --ajustement-apprentissage"; fi
+          if [ "$NOUVEAU" = "true" ]; then OPTIONS="$OPTIONS --nouveau-candidat"; fi
+          python foot/etude_coupes_v4_foot.py $OPTIONS 2>&1 | tee /tmp/etude_coupes_v4.log
+          echo "### Foot - étude des Coupes d'Europe v4" >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/etude_coupes_v4.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier l'étude et l'historique
+        if: always()
+        run: |
+          set -euo pipefail
+          cp foot/etude_coupes_v4_foot.json /tmp/etude_coupes_v4_foot.json 2>/dev/null || true
+          cp -r foot/brut /tmp/foot_brut
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            if [ -f /tmp/etude_coupes_v4_foot.json ]; then cp /tmp/etude_coupes_v4_foot.json foot/etude_coupes_v4_foot.json; fi
+            cp -r /tmp/foot_brut/. foot/brut/
+            git add -- foot/brut
+            if [ -f foot/etude_coupes_v4_foot.json ]; then git add -- foot/etude_coupes_v4_foot.json; fi
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Foot - étude des Coupes d Europe v4 (paquet 993)'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
+          exit 1

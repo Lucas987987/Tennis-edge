@@ -43,6 +43,12 @@ foot/etude_coupes_v3_foot.py, écrites avant le code :
   - STATISTIQUES DESCRIPTIVES d'un match (foot/stats_coupes_foot.py), classements, résultats, buteurs, passeurs,
     cartons et chronologie (foot/classements_foot.py) : des faits, jamais un % ; visibles selon la version.
 
+COUPES D'EUROPE, QUATRIÈME ÉTAPE (993) — règle dans foot/coupes_v4_foot.py et foot/etude_coupes_v4_foot.py, écrite
+avant le code : si l'étude v4 a livré un candidat (identifiant « 993-… » : tours préliminaires dans la forme de coupe,
+correction des deux pronostics de buts, décidés sur l'apprentissage 2011-21 seulement), c'est LUI que le fantôme
+suit à la place du candidat du 987. Les règles du fantôme ne changent pas ; comme prévu au 987, le changement de
+candidat remet le fantôme à zéro (150 nouveaux matchs à suivre). Le modèle publié ne change pas.
+
 SCORE À 90 MINUTES EN COUPE (988, règle complète dans foot/reglementaire_foot.py) : le score ESPN d'un match de coupe
 inclut la prolongation, alors que les pronostics victoire / nul et de buts portent sur le temps réglementaire. Le
 suivi juge donc un match de coupe allé en prolongation sur son score à 90 minutes quand il est connu ; sinon le match
@@ -390,6 +396,30 @@ def etude_v3() -> dict:
     return doc if isinstance(doc, dict) and doc.get("etat") == "juge" and isinstance(doc.get("coupes"), dict) else {}
 
 
+def etude_v4() -> dict:
+    """993 : l'étude v4 (le candidat 993 du fantôme : qualifications dans la forme, correction des buts), seulement
+    si elle a livré un candidat complet."""
+    p = os.path.join(ICI, "etude_coupes_v4_foot.json")
+    try:
+        doc = json.load(open(p, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    c = doc.get("candidat") if isinstance(doc, dict) and doc.get("etat") == "juge" else None
+    if not isinstance(c, dict) or not c.get("id") or not c.get("parametres") or not c.get("parametres_forme"):
+        return {}
+    return doc
+
+
+def avec_candidat_993(v3: dict, v4: dict | None = None) -> dict:
+    """993 : l'étude v3 dont le candidat du fantôme est remplacé par celui de l'étude v4 quand elle en a livré un (le
+    reste — nouveaux pronostics jugés, paramètres de production — ne change pas). Le candidat change d'identifiant :
+    la règle du 987 remet alors le fantôme à zéro (coupes_v3_foot.juger_fantome)."""
+    c = (v4 or {}).get("candidat") if isinstance(v4, dict) else None
+    if not v3 or not isinstance(c, dict) or not c.get("id"):
+        return v3
+    return {**v3, "candidat": c}
+
+
 def publiables_coupes(etude: dict, retires: dict | None = None, v3: dict | None = None, promus: dict | None = None) -> dict:
     """{coupe: pronostics publiés} = ceux de l'étude (+ les exceptions de Lucas une fois l'étude jugée), moins les
     retirés ; seules les coupes qui en ont eu au moins un. 987 : + les pronostics promus en direct par la règle du
@@ -412,11 +442,36 @@ def _rond(v):
     return {k: round(float(x), 4) for k, x in v.items()} if isinstance(v, dict) else round(float(v), 4)
 
 
-def predire_candidat(cand: dict, passes: list, a_venir: list, noms: dict, charger) -> list:
+def passes_candidat(cand: dict, passes: list, sources: dict | None) -> list:
+    """993 : les matchs passés que lit le candidat pour la forme de coupe, par le chemin de l'étude v4 — le score à 90
+    minutes (« score_90 ») et les tours préliminaires (« qualifs ») ; pour un candidat du 987 : `passes`, inchangé.
+    sources = {"coupes", "details", "qualifs" (les documents de foot/brut), "depuis" (année de la première saison lue)}."""
+    if not sources or not (cand.get("score_90") or cand.get("qualifs")):
+        return passes
+    import coupes_v2_foot as C2
+    import coupes_v4_foot as C4
+    depuis = sources.get("depuis")
+    garde = lambda m: depuis is None or C2.annee(m["s"]) >= depuis                      # noqa: E731
+    forme = cand["parametres_forme"]["coupes"]
+    out = list(passes)
+    if cand.get("score_90") and sources.get("coupes") is not None:
+        out, _ = RG.matchs_joues_90(sources["coupes"], sources.get("details"), [c for c in COUPES if c in forme])
+        out = [m for m in out if garde(m)]
+    if cand.get("qualifs"):
+        codes = {q: c for q, c in (cand.get("codes_qualifs") or {}).items() if q in forme}
+        out += [m for m in C4.matchs_qualifs(sources.get("qualifs"), codes) if garde(m)]
+    out.sort(key=lambda m: (m["o"], m["coupe"]))
+    return out
+
+
+def predire_candidat(cand: dict, passes: list, a_venir: list, noms: dict, charger, sources: dict | None = None) -> list:
     """987 : les % du CANDIDAT (1N2, plus de 2,5 buts, les deux marquent) pour les matchs à venir, par le chemin de
-    l'étude v3 (tous les championnats du candidat, covariables, recalage) ; None là où il ne peut pas prévoir."""
+    l'étude v3 (tous les championnats du candidat, covariables, recalage) ; None là où il ne peut pas prévoir.
+    993 : pour un candidat de l'étude v4, les matchs passés sont ceux de passes_candidat (score à 90 minutes, tours
+    préliminaires dans la forme) et les deux pronostics de buts passent par sa correction des buts."""
     import coupes_v2_foot as C2
     import coupes_v3_foot as C3
+    passes = passes_candidat(cand, passes, sources)
     regl = cand["reglages_championnats"]
     championnats = {}
     for d in regl:
@@ -431,15 +486,24 @@ def predire_candidat(cand: dict, passes: list, a_venir: list, noms: dict, charge
         if l["coupe"] not in cand["parametres"]["coupes"]:
             out.append(None)
             continue
-        q = C3.recaler(C3.predire(cand["parametres"], l), (cand.get("recalage") or {}).get(l["coupe"]))
-        out.append({"1n2": {k: q[k] for k in "1N2"}, "plus2.5": q["plus"][2.5], "btts": q["btts"]})
+        lam, mu = C3.attendus(cand["parametres"], l)
+        brut = MO.marches(MO.grille(lam, mu, cand["parametres"]["rho"]))
+        q = C3.recaler(brut, (cand.get("recalage") or {}).get(l["coupe"]))
+        r = {"1n2": {k: q[k] for k in "1N2"}, "plus2.5": q["plus"][2.5], "btts": q["btts"]}
+        buts = cand.get("buts")
+        if isinstance(buts, dict) and any((buts.get("options") or {}).values()):      # 993 : la correction des buts
+            import coupes_v4_foot as C4
+            r.update(C4.probas_buts(buts, l["coupe"], lam, mu, {"plus2.5": brut["plus"][2.5], "btts": brut["btts"]}))
+        out.append(r)
     return out
 
 
 def predire_coupes(etude: dict, doc_coupes: dict, noms: dict, maintenant: str, aujourd_hui: dt.date,
                    publiables: dict, charger=None, v3: dict | None = None, fantome: dict | None = None,
-                   details: dict | None = None) -> list[dict]:
+                   details: dict | None = None, sources_candidat: dict | None = None) -> list[dict]:
     """Les matchs de coupe à venir (21 jours) avec les % du modèle de coupe recalé, pour les pronostics publiés.
+    993 : sources_candidat = {"details", "qualifs"} — les documents de foot/brut que lit un candidat de l'étude v4
+    (à défaut, ils sont chargés seulement si le candidat en a besoin ; le modèle publié ne les lit jamais).
 
     Même chemin que l'étude : chaque équipe prend sa force de championnat du lundi (ou le niveau « inconnu »), sa
     forme de coupe sur les matchs joués depuis l'avant-dernière saison, les paramètres et le recalage gelés."""
@@ -497,7 +561,14 @@ def predire_coupes(etude: dict, doc_coupes: dict, noms: dict, maintenant: str, a
     q_cand = [None] * len(a_venir)
     if cand and cand.get("id") and cand.get("parametres"):
         try:
-            q_cand = predire_candidat(cand, passes, a_venir, noms, charger)
+            src = None
+            if cand.get("score_90") or cand.get("qualifs"):                     # 993 : le candidat de l'étude v4
+                src = {"coupes": doc_coupes, "depuis": depuis, **(sources_candidat or {})}
+                if "details" not in src:
+                    src["details"] = ES.charger_details()
+                if cand.get("qualifs") and "qualifs" not in src:
+                    src["qualifs"] = ES.charger_qualifs()
+            q_cand = predire_candidat(cand, passes, a_venir, noms, charger, src)
         except Exception as e:  # noqa: BLE001 — le fantôme ne bloque jamais ce qui est publié
             print(f"::warning::Coupes d'Europe : candidat du fantôme indisponible ({type(e).__name__} : {e})", flush=True)
     bascule = C3.bascules(fantome, cand.get("id")) if cand and C3 is not None else set()
@@ -1155,7 +1226,7 @@ def main(argv: list[str]) -> int:
     if etu:
         try:
             import espn_foot as ES
-            v3 = etude_v3()
+            v3 = avec_candidat_993(etude_v3(), etude_v4())      # 993 : le candidat de l'étude v4, s'il est livré
             cand = v3.get("candidat") or {}
             promus = {}
             if cand.get("id"):                              # 987 : la règle du fantôme (bascule, promotion), puis l'état au coffre

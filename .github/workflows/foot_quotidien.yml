@@ -93,6 +93,15 @@ jobs:
         timeout-minutes: 8
         run: |
           python foot/espn_foot.py --joueurs-historique 2>&1 | tail -n 2 || true
+      # 993 (14/12/2026) : les tours préliminaires des Coupes d'Europe (Ligue des champions, Ligue Europa, Conference
+      # League) depuis 2011, RÉSULTATS SEULS (foot/brut/coupes_qualifs.json.gz). Ils donnent plus de matchs à la forme de
+      # coupe des petits clubs, pour le CANDIDAT du fantôme seulement (foot/coupes_v4_foot.py) ; le modèle publié ne les
+      # lit pas. 300 lectures ESPN au plus par passage ; hors été, une fois l'historique lu, aucune lecture. Jamais bloquant.
+      - name: Qualifications des Coupes d'Europe (993)
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          python foot/espn_foot.py --qualifs 2>&1 | tail -n 5 || true
       - name: Publier les résultats
         run: |
           set -euo pipefail
