@@ -83,6 +83,16 @@ jobs:
           python foot/espn_foot.py --championnats-espn 2>&1 | tail -n 16 || true
           python foot/espn_foot.py --details-coupes 2>&1 | tail -n 5 || true
           python foot/espn_foot.py --joueurs 2>&1 | tail -n 2 || true
+      # 988 (14/12/2026, la suite du foot « le plus complet possible ») : buteurs, passeurs et cartons des SAISONS PASSÉES
+      # (7 championnats publiés, 3 coupes), remplis par tranches — la saison la plus récente d'abord, 40 tranches de 30
+      # jours et 30 résumés de match par passage (foot/brut/joueurs_historique.json.gz, des totaux par joueur seulement).
+      # Les matchs de coupe allés en prolongation reçoivent leur score à 90 minutes à l'étape « Coupes d'Europe » et à
+      # l'étape 987 ci-dessus (règle : foot/reglementaire_foot.py). Jamais bloquant.
+      - name: Joueurs des saisons passées (988)
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          python foot/espn_foot.py --joueurs-historique 2>&1 | tail -n 2 || true
       - name: Publier les résultats
         run: |
           set -euo pipefail
