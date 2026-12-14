@@ -1,0 +1,265 @@
+{
+ "paquet": 977,
+ "maj": "2026-12-14T10:51Z",
+ "regle": {
+  "min_n": 30,
+  "min_z": 2.0,
+  "par_equipe": 2,
+  "saisons_avant": 3,
+  "tranches": [
+   "0–20",
+   "20–30",
+   "30–40",
+   "40–50",
+   "50–60",
+   "60–70",
+   "70+"
+  ]
+ },
+ "saisons": [
+  "2324",
+  "2425",
+  "2526",
+  "2627"
+ ],
+ "championnats": [
+  "D1",
+  "E0",
+  "E1",
+  "F1",
+  "F2",
+  "I1",
+  "SP1"
+ ],
+ "matchs": 8925,
+ "reference": {
+  "cloture": 8925,
+  "avant_match": 0
+ },
+ "decalages": 2074,
+ "plus": {
+  "n": 1047,
+  "v": 437,
+  "reel": 41.7,
+  "ann": 41.1,
+  "peu": false,
+  "pts": 0.7,
+  "z": 0.49,
+  "verdict": "pas_net"
+ },
+ "moins": {
+  "n": 1027,
+  "v": 340,
+  "reel": 33.1,
+  "ann": 33.8,
+  "peu": false,
+  "pts": -0.7,
+  "z": -0.52,
+  "verdict": "pas_net"
+ },
+ "groupes": [
+  {
+   "g": "tr+",
+   "fr": "Selon son % de chances de gagner · plus souvent",
+   "en": "By its % chance of winning · more often",
+   "n": 171,
+   "v": 70,
+   "reel": 40.9,
+   "ann": 40.5,
+   "peu": false,
+   "pts": 0.5,
+   "z": 0.13,
+   "verdict": "pas_net"
+  },
+  {
+   "g": "tr-",
+   "fr": "Selon son % de chances de gagner · moins souvent",
+   "en": "By its % chance of winning · less often",
+   "n": 48,
+   "v": 18,
+   "reel": 37.5,
+   "ann": 29.0,
+   "peu": false,
+   "pts": 8.5,
+   "z": 1.41,
+   "verdict": "pas_net"
+  },
+  {
+   "g": "lieu+",
+   "fr": "Favori ou outsider, à domicile ou à l'extérieur · plus souvent",
+   "en": "Favourite or underdog, home or away · more often",
+   "n": 393,
+   "v": 189,
+   "reel": 48.1,
+   "ann": 44.4,
+   "peu": false,
+   "pts": 3.7,
+   "z": 1.61,
+   "verdict": "pas_net"
+  },
+  {
+   "g": "lieu-",
+   "fr": "Favori ou outsider, à domicile ou à l'extérieur · moins souvent",
+   "en": "Favourite or underdog, home or away · less often",
+   "n": 161,
+   "v": 56,
+   "reel": 34.8,
+   "ann": 38.6,
+   "peu": false,
+   "pts": -3.8,
+   "z": -1.06,
+   "verdict": "pas_net"
+  },
+  {
+   "g": "nul+",
+   "fr": "Matchs nuls · plus souvent",
+   "en": "Draws · more often",
+   "n": 294,
+   "v": 73,
+   "reel": 24.8,
+   "ann": 25.5,
+   "peu": false,
+   "pts": -0.6,
+   "z": -0.25,
+   "verdict": "pas_net"
+  },
+  {
+   "g": "nul-",
+   "fr": "Matchs nuls · moins souvent",
+   "en": "Draws · less often",
+   "n": 496,
+   "v": 110,
+   "reel": 22.2,
+   "ann": 24.3,
+   "peu": false,
+   "pts": -2.1,
+   "z": -1.09,
+   "verdict": "pas_net"
+  },
+  {
+   "g": "plus25+",
+   "fr": "Plus de 2,5 buts · plus souvent",
+   "en": "Over 2.5 goals · more often",
+   "n": 189,
+   "v": 105,
+   "reel": 55.6,
+   "ann": 58.9,
+   "peu": false,
+   "pts": -3.3,
+   "z": -0.94,
+   "verdict": "pas_net"
+  },
+  {
+   "g": "plus25-",
+   "fr": "Plus de 2,5 buts · moins souvent",
+   "en": "Over 2.5 goals · less often",
+   "n": 322,
+   "v": 156,
+   "reel": 48.4,
+   "ann": 46.9,
+   "peu": false,
+   "pts": 1.5,
+   "z": 0.55,
+   "verdict": "pas_net"
+  }
+ ],
+ "par_saison": {
+  "2324": {
+   "n": 725,
+   "plus": {
+    "n": 353,
+    "v": 136,
+    "reel": 38.5,
+    "ann": 37.8,
+    "peu": false,
+    "pts": 0.7,
+    "z": 0.3,
+    "verdict": "pas_net"
+   },
+   "moins": {
+    "n": 372,
+    "v": 117,
+    "reel": 31.5,
+    "ann": 33.0,
+    "peu": false,
+    "pts": -1.5,
+    "z": -0.65,
+    "verdict": "pas_net"
+   }
+  },
+  "2425": {
+   "n": 536,
+   "plus": {
+    "n": 232,
+    "v": 73,
+    "reel": 31.5,
+    "ann": 40.1,
+    "peu": false,
+    "pts": -8.6,
+    "z": -2.87,
+    "verdict": "inverse"
+   },
+   "moins": {
+    "n": 304,
+    "v": 97,
+    "reel": 31.9,
+    "ann": 33.4,
+    "peu": false,
+    "pts": -1.5,
+    "z": -0.59,
+    "verdict": "pas_net"
+   }
+  },
+  "2526": {
+   "n": 558,
+   "plus": {
+    "n": 288,
+    "v": 140,
+    "reel": 48.6,
+    "ann": 42.0,
+    "peu": false,
+    "pts": 6.7,
+    "z": 2.45,
+    "verdict": "tient"
+   },
+   "moins": {
+    "n": 270,
+    "v": 102,
+    "reel": 37.8,
+    "ann": 35.0,
+    "peu": false,
+    "pts": 2.8,
+    "z": 1.0,
+    "verdict": "pas_net"
+   }
+  },
+  "2627": {
+   "n": 255,
+   "plus": {
+    "n": 174,
+    "v": 88,
+    "reel": 50.6,
+    "ann": 47.4,
+    "peu": false,
+    "pts": 3.2,
+    "z": 0.93,
+    "verdict": "pas_net"
+   },
+   "moins": {
+    "n": 81,
+    "v": 24,
+    "reel": 29.6,
+    "ann": 35.4,
+    "peu": false,
+    "pts": -5.8,
+    "z": -1.16,
+    "verdict": "pas_net"
+   }
+  }
+ },
+ "note": "Un match peut compter plusieurs fois (deux équipes, plusieurs situations) : les cas ne sont pas tous indépendants, z est un peu optimiste. Agrégats seulement : ni prix, ni équipe.",
+ "fichiers": {
+  "lus": 49,
+  "attendus": 49
+ }
+}
