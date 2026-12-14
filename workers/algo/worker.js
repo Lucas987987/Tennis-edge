@@ -278,6 +278,10 @@ export async function decalagesJour(req, env, dossier = 'prive/site/decalages/')
 // connecté (libre.json : le décalage offert en entier), sans compte 401 {"compte":false}. Jamais en cache.
 export const FOOT_DECALAGES = '/foot/decalages.json';
 export const footDecalages = (req, env) => decalagesJour(req, env, 'prive/foot/decalages/');
+// 981 (Lucas, 14/12/2026) : rubrique retirée du site — rejeu historique 2023-2026 : 2 074 décalages signalés, l'écart ne
+// se retrouve pas ensuite (annoncé 41,1 % / réel 41,7 % dans le sens « plus souvent »). Le calcul et le journal figé
+// continuent en privé (prive/foot/decalages/). true pour la rouvrir.
+export const FOOT_DECALAGES_PUBLIC = false;
 
 export async function bilanCotes(req, chemin, env) {
   const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
@@ -289,7 +293,8 @@ export async function bilanCotes(req, chemin, env) {
 export async function publique(req, chemin, env) {
   if (BILAN_COTES.test(chemin)) return bilanCotes(req, chemin, env);   // 875
   if (chemin === DECALAGES) return decalagesJour(req, env);   // 898 : les décalages du jour
-  if (chemin === FOOT_DECALAGES) return footDecalages(req, env);   // 977 : les décalages du jour du foot
+  if (chemin === FOOT_DECALAGES) return FOOT_DECALAGES_PUBLIC ? footDecalages(req, env)   // 977 : les décalages du jour du foot
+    : new Response('{"vide":true}', { status: 404, headers: { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'no-store' } });   // 981 : retirés du site
   if (WIDGET.includes(chemin) || INTEGRER.includes(chemin)) return widget(req, chemin, env);   // 903 : widget à intégrer
   if (chemin in RESERVES || TABLEAU_JSON.test(chemin)) return reserve(req, chemin, env);   // 631 : tous les tableaux simulés
   if (PAGES_BASKET.test(chemin) || PAGES_NBA.test(chemin) || PAGES_FOOT.test(chemin)) return pageBasket(req, chemin, env);   // 951 : + foot   // 766 : pages Google du basket ; 806 : et de la NBA
