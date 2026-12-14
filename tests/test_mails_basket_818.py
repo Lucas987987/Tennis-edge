@@ -12,14 +12,14 @@ V = (R / 'workers' / 'algo' / 'ventes.js').read_text(encoding='utf-8')
 
 
 def test_textes():
-    assert 'export const PLUS_BASKET' in C and '&nbsp;tennis · basket</span>' in C          # en-tête de tous les e-mails
+    assert 'export const PLUS_BASKET' in C and '&nbsp;tennis · basket · foot</span>' in C          # en-tête de tous les e-mails
     for f in ('mailFinOffert', 'mailBienvenue'):
         corps = C.split(f'export function {f}(')[1].split('\nexport ')[0]
         assert 'PLUS_BASKET.fr' in corps and 'PLUS_BASKET.en' in corps, f
-    assert 'tennis et de basket (EuroLeague, EuroCup, NBA)' in C.split('export function mailEssai(')[1].split('\nexport ')[0]
-    assert "5 matchs de tennis ou de basket" in C and 'seul le match du jour reste ouvert' not in C
+    assert 'de basket (EuroLeague, EuroCup, NBA) et de foot (7 championnats)' in C.split('export function mailEssai(')[1].split('\nexport ')[0]
+    assert "5 matchs de tennis, de basket ou de foot" in C and 'seul le match du jour reste ouvert' not in C
     a = V.split('export function mailAccesOuvert(')[1].split('\nexport ')[0]
-    assert '🏀 Le basket : EuroLeague, EuroCup et NBA (en rodage)' in a and a.count('et au basket (EuroLeague, EuroCup, NBA)') == 2
+    assert '🏀 Le basket : EuroLeague, EuroCup et NBA (en rodage)' in a and a.count('au basket (EuroLeague, EuroCup, NBA) et au foot') == 2
     for t in (C, V):
         bas = t.lower()
         assert 'cote juste' not in bas and 'pari gagnant' not in bas

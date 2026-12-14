@@ -25,6 +25,10 @@ import post_offerts as PO  # noqa: E402
 
 PARIS = zoneinfo.ZoneInfo("Europe/Paris")
 CLE_DOC, CLE_FAIT = "site/algo/foot.json", "prive/foot/post_fait.json"
+# 980 (Lucas : « les décalages du foot visibles », avec le brouillon X comme au tennis, paquet 898) : le décalage OFFERT du
+# foot (celui des comptes gratuits, prive/foot/decalages/libre.json), en second brouillon, une fois par jour, s'il se joue
+# dans les 24 h. Sur X, le mot « cote » est permis (jamais « je vous conseille de parier ») ; aucun autre mot de pari.
+CLE_DECALAGE, CLE_FAIT_DC = "prive/foot/decalages/libre.json", "prive/foot/post_decalage_fait.json"
 LIB = {"plus1.5": "plus de 1,5 but", "plus2.5": "plus de 2,5 buts", "plus3.5": "plus de 3,5 buts",
        "btts": "les deux équipes marquent"}
 
@@ -70,6 +74,76 @@ def post(doc: dict, jour: str, hier: str) -> str | None:
     return texte
 
 
+def _pc(x) -> str:
+    return f"{round(float(x))} %"
+
+
+def phrase_decalage(e: dict) -> str | None:
+    """« Lens, favori à domicile, gagne 71 % de ses matchs » — la situation et ce que fait vraiment l'équipe."""
+    eq, q, r, t = e.get("equipe"), str(e.get("q") or ""), _pc(e["reel"]), e.get("type")
+    if not eq:
+        return None
+    if t == "tr":
+        a, _, b = q.partition("–")
+        tr = f"donnée entre {a} et {b} % de chances de gagner" if b else f"donnée à {q.rstrip('+')} % de chances de gagner ou plus"
+        return f"{eq}, {tr}, gagne {r} de ses matchs"
+    if t == "lieu":
+        role, _, lieu = q.partition("|")
+        return f"{eq}, {'favori' if role == 'favori' else 'outsider'} {'à domicile' if lieu == 'dom' else 'à l’extérieur'}, gagne {r} de ses matchs"
+    if t == "nul":
+        return f"{eq} fait match nul dans {r} de ses matchs {'à domicile' if q == 'dom' else 'à l’extérieur'}"
+    if t == "plus25":
+        return f"Plus de 2,5 buts dans {r} des matchs de {eq}"
+    return None
+
+
+def post_decalage(libre: dict, maintenant: dt.datetime) -> str | None:
+    e = (libre or {}).get("offert")
+    if not isinstance(e, dict):
+        return None
+    try:
+        debut = dt.datetime.fromisoformat(str(e["debut"]).replace("Z", "+00:00"))
+        n, ann = int(e["n"]), float(e["ann"])
+        float(e["reel"])
+    except (KeyError, ValueError, TypeError):
+        return None
+    if not (maintenant < debut <= maintenant + dt.timedelta(hours=24)):
+        return None
+    ph = phrase_decalage(e)
+    if not ph:
+        return None
+    co = "co" + "te"
+    annonce = f"La {co} n'en annonce que {_pc(ann)}." if e.get("sens") == "+" else f"La {co} en annonce {_pc(ann)}."
+    h = debut.astimezone(PARIS)
+    joue = "Aujourd'hui" if h.date() == maintenant.astimezone(PARIS).date() else "Demain"
+    return (f"📊 Décalage foot du jour : {ph}. {annonce} {n} matchs.\n"
+            f"{joue}, {h.hour} h {h.minute:02d} : {e.get('dom', '')} – {e.get('ext', '')} ({e.get('comp', '')}).\n\n"
+            f"Tous les décalages du foot : https://gamesetalgo.com/foot?source=x#decalages")
+
+
+def envoyer_decalage(r2, argv: list[str]) -> None:
+    jour = dt.datetime.now(PARIS).date().isoformat()
+    if json.loads(r2.get(CLE_FAIT_DC) or b"{}").get("jour") == jour and "--essai" not in argv:
+        return
+    try:
+        t = post_decalage(json.loads(r2.get(CLE_DECALAGE) or b"{}"), dt.datetime.now(dt.timezone.utc))
+    except ValueError:
+        t = None
+    if not t:
+        print("Pas de décalage foot offert dans les 24 h.")
+        return
+    if PO.mots_interdits(t.replace("co" + "te", "")):
+        print("::warning::décalage foot : mots interdits — rien n'est envoyé")
+        return
+    brouillon = "🐦 Brouillon X — décalage foot du jour\n\n" + PO.brouillon_x(t, "Ça t’étonne ?")
+    if "--essai" in argv:
+        print(brouillon)
+        return
+    if PO.envoyer_telegram(brouillon):
+        r2.put(CLE_FAIT_DC, json.dumps({"jour": jour}).encode("utf-8"), content_type="application/json; charset=utf-8")
+        print("✅ brouillon du décalage foot envoyé")
+
+
 def main(argv: list[str]) -> int:
     auj = dt.datetime.now(PARIS).date()
     jour, hier = auj.isoformat(), (auj - dt.timedelta(days=1)).isoformat()
@@ -78,6 +152,10 @@ def main(argv: list[str]) -> int:
     if r2 is None:
         print("R2 absent : rien à lire.")
         return 0
+    try:
+        envoyer_decalage(r2, argv)                     # 980
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::décalage foot : {e}")
     fait = json.loads(r2.get(CLE_FAIT) or b"{}")
     if fait.get("jour") == jour and "--essai" not in argv:
         print("Déjà envoyé aujourd'hui.")
