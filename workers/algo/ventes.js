@@ -518,7 +518,7 @@ export async function fondateursOrdonnes(env) {
       const u = await lire(env, o.key.slice('comptes/u/'.length, -5));
       // 474 (Lucas : « les 100 premiers sont automatiquement fondateurs ») : tous les comptes confirmés, sauf admin,
       // dans l'ordre de création ; plus de réservation à faire
-      if (u && u.verifie && !estAdmin(u)) L.push(u);
+      if (u && u.verifie && !estAdmin(u) && !u.desactive) L.push(u);   // 971 : un compte désactivé n'est pas fondateur
     }
     curseur = l.truncated ? l.cursor : undefined;
   } while (curseur);
