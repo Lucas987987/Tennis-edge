@@ -45,7 +45,13 @@ def test_un_theme_par_jour_et_replis():
 def test_decalage_et_basket():
     off = {'debut': '2026-12-30T12:00Z', 'tournoi': 'Brisbane', 'circuit': 'ATP', 'joueur': 'Jannik Sinner', 'adv': 'Holger Rune',
            'type': 'tr', 'q': '1,25–1,50', 'n': 114, 'v': 98, 'reel': 86.0, 'ann': 74.0, 'pts': 12.0, 'sens': '+'}
-    q = V.choisir(dt.datetime(2026, 12, 30, 10, tzinfo=UTC), {}, CF(off), None)
+    assert V.choisir(dt.datetime(2026, 12, 30, 10, tzinfo=UTC), {}, CF(off), None)['theme'] != 'decalage'   # 982 : coupé
+    import post_x_tennis as PX
+    PX.DECALAGE_X = True
+    try:
+        q = V.choisir(dt.datetime(2026, 12, 30, 10, tzinfo=UTC), {}, CF(off), None)
+    finally:
+        PX.DECALAGE_X = False
     assert q['theme'] == 'decalage' and q['question'] == 'Jannik Sinner, coté entre 1,25 et 1,50 : il gagne combien de fois ?'
     assert q['reponse'] == '86 %' and 'cot' not in V.legende(q) and 'cot' not in V.titre_youtube(q) and 'coté entre' in V.texte_x(q)
     b = {'matchs': [{'id': 1, 'offert': True, 'statut': 'a_venir', 'p_dom': 61.0, 'debut': '2026-12-31T19:00:00Z', 'comp': 'E',

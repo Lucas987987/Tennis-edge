@@ -9,9 +9,9 @@ V = (R / 'workers/algo/ventes.js').read_text(encoding='utf-8')
 
 
 def test_acces_grand_ecran():
-    assert 'class="arena-nav tt-nav dc-haut" href="#decalages" data-dc-aller="haut" data-t="nb_dc"' in I
+    assert 'data-dc-aller="haut"' not in I                       # 982 : décalages retirés du site (lien du haut et menu)
     assert '@media (max-width:760px){.dc-haut{display:none!important}}' in I
-    assert '<a href="#decalages" data-dc-aller="menu" data-t="mn_dc">' in I and '"mn_dc":"🎯 Today’s gaps"' in I
+    assert 'data-dc-aller="menu"' not in I and '"mn_dc":"🎯 Today’s gaps"' in I
     assert 'id="dc-cta" data-dc-aller="hero" hidden' in I and 'el.innerHTML = h; sec.hidden = false; majDcCta();' in I
     assert "const a_ = ev.target.closest('[data-dc-aller]');" in I
     for k in ('dc_haut', 'dc_menu', 'dc_hero'):

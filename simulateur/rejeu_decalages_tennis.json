@@ -1,0 +1,376 @@
+{
+ "paquet": 982,
+ "source": "tennis-data (ATP, WTA, circuit principal)",
+ "juge_depuis": "2015-01-01",
+ "jusqua": "2026-01-14",
+ "matchs": 43907,
+ "decalages": 3898,
+ "sens": {
+  "+": {
+   "lib": "plus souvent",
+   "n": 3323,
+   "ann": 68.1,
+   "reel": 68.8,
+   "pts": 0.7,
+   "z": 0.98,
+   "verdict": "pas_net"
+  },
+  "-": {
+   "lib": "moins souvent",
+   "n": 575,
+   "ann": 50.7,
+   "reel": 50.3,
+   "pts": -0.5,
+   "z": -0.25,
+   "verdict": "pas_net"
+  }
+ },
+ "situations": [
+  {
+   "type": "tr",
+   "sens": "+",
+   "lib": "Selon sa tranche de cote · plus souvent",
+   "n": 1242,
+   "ann": 67.6,
+   "reel": 68.1,
+   "pts": 0.5,
+   "z": 0.44,
+   "verdict": "pas_net"
+  },
+  {
+   "type": "tr",
+   "sens": "-",
+   "lib": "Selon sa tranche de cote · moins souvent",
+   "n": 345,
+   "ann": 57.9,
+   "reel": 57.7,
+   "pts": -0.2,
+   "z": -0.1,
+   "verdict": "pas_net"
+  },
+  {
+   "type": "sf",
+   "sens": "+",
+   "lib": "Favori ou outsider, sur la surface · plus souvent",
+   "n": 1711,
+   "ann": 65.9,
+   "reel": 66.6,
+   "pts": 0.6,
+   "z": 0.61,
+   "verdict": "pas_net"
+  },
+  {
+   "type": "sf",
+   "sens": "-",
+   "lib": "Favori ou outsider, sur la surface · moins souvent",
+   "n": 220,
+   "ann": 39.0,
+   "reel": 38.2,
+   "pts": -0.9,
+   "z": -0.28,
+   "verdict": "pas_net"
+  },
+  {
+   "type": "gc",
+   "sens": "+",
+   "lib": "Favori ou outsider, en Grand Chelem · plus souvent",
+   "n": 370,
+   "ann": 79.4,
+   "reel": 81.1,
+   "pts": 1.7,
+   "z": 0.87,
+   "verdict": "pas_net"
+  },
+  {
+   "type": "gc",
+   "sens": "-",
+   "lib": "Favori ou outsider, en Grand Chelem · moins souvent",
+   "n": 10,
+   "ann": 60.2,
+   "reel": 60.0,
+   "pts": -0.2,
+   "z": -0.01,
+   "verdict": "peu"
+  }
+ ],
+ "circuits": [
+  {
+   "circuit": "ATP",
+   "sens": "+",
+   "n": 2780,
+   "ann": 68.1,
+   "reel": 69.1,
+   "pts": 1.0,
+   "z": 1.3,
+   "verdict": "pas_net"
+  },
+  {
+   "circuit": "ATP",
+   "sens": "-",
+   "n": 454,
+   "ann": 51.2,
+   "reel": 50.4,
+   "pts": -0.8,
+   "z": -0.36,
+   "verdict": "pas_net"
+  },
+  {
+   "circuit": "WTA",
+   "sens": "+",
+   "n": 543,
+   "ann": 67.9,
+   "reel": 67.0,
+   "pts": -0.9,
+   "z": -0.48,
+   "verdict": "pas_net"
+  },
+  {
+   "circuit": "WTA",
+   "sens": "-",
+   "n": 121,
+   "ann": 48.9,
+   "reel": 49.6,
+   "pts": 0.7,
+   "z": 0.16,
+   "verdict": "pas_net"
+  }
+ ],
+ "annees": [
+  {
+   "annee": "2015",
+   "sens": "+",
+   "n": 212,
+   "ann": 66.0,
+   "reel": 67.9,
+   "pts": 2.0,
+   "z": 0.71,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2015",
+   "sens": "-",
+   "n": 10,
+   "ann": 50.7,
+   "reel": 60.0,
+   "pts": 9.3,
+   "z": 0.61,
+   "verdict": "peu"
+  },
+  {
+   "annee": "2016",
+   "sens": "+",
+   "n": 297,
+   "ann": 71.4,
+   "reel": 68.7,
+   "pts": -2.7,
+   "z": -1.23,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2016",
+   "sens": "-",
+   "n": 17,
+   "ann": 38.8,
+   "reel": 52.9,
+   "pts": 14.2,
+   "z": 1.26,
+   "verdict": "peu"
+  },
+  {
+   "annee": "2017",
+   "sens": "+",
+   "n": 206,
+   "ann": 67.2,
+   "reel": 67.0,
+   "pts": -0.2,
+   "z": -0.08,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2017",
+   "sens": "-",
+   "n": 18,
+   "ann": 53.0,
+   "reel": 38.9,
+   "pts": -14.1,
+   "z": -1.22,
+   "verdict": "peu"
+  },
+  {
+   "annee": "2018",
+   "sens": "+",
+   "n": 247,
+   "ann": 69.1,
+   "reel": 68.8,
+   "pts": -0.3,
+   "z": -0.11,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2018",
+   "sens": "-",
+   "n": 85,
+   "ann": 54.5,
+   "reel": 48.2,
+   "pts": -6.3,
+   "z": -1.23,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2019",
+   "sens": "+",
+   "n": 302,
+   "ann": 67.2,
+   "reel": 67.2,
+   "pts": 0.0,
+   "z": 0.02,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2019",
+   "sens": "-",
+   "n": 97,
+   "ann": 55.0,
+   "reel": 49.5,
+   "pts": -5.5,
+   "z": -1.18,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2020",
+   "sens": "+",
+   "n": 179,
+   "ann": 64.5,
+   "reel": 65.9,
+   "pts": 1.4,
+   "z": 0.45,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2020",
+   "sens": "-",
+   "n": 41,
+   "ann": 58.7,
+   "reel": 61.0,
+   "pts": 2.3,
+   "z": 0.34,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2021",
+   "sens": "+",
+   "n": 326,
+   "ann": 67.1,
+   "reel": 70.2,
+   "pts": 3.1,
+   "z": 1.36,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2021",
+   "sens": "-",
+   "n": 67,
+   "ann": 46.1,
+   "reel": 50.7,
+   "pts": 4.7,
+   "z": 0.81,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2022",
+   "sens": "+",
+   "n": 337,
+   "ann": 68.5,
+   "reel": 68.2,
+   "pts": -0.3,
+   "z": -0.13,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2022",
+   "sens": "-",
+   "n": 56,
+   "ann": 44.4,
+   "reel": 50.0,
+   "pts": 5.6,
+   "z": 0.91,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2023",
+   "sens": "+",
+   "n": 383,
+   "ann": 67.0,
+   "reel": 68.7,
+   "pts": 1.7,
+   "z": 0.77,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2023",
+   "sens": "-",
+   "n": 48,
+   "ann": 54.1,
+   "reel": 52.1,
+   "pts": -2.0,
+   "z": -0.3,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2024",
+   "sens": "+",
+   "n": 483,
+   "ann": 70.1,
+   "reel": 73.5,
+   "pts": 3.4,
+   "z": 1.77,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2024",
+   "sens": "-",
+   "n": 67,
+   "ann": 46.0,
+   "reel": 43.3,
+   "pts": -2.8,
+   "z": -0.48,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2025",
+   "sens": "+",
+   "n": 345,
+   "ann": 67.9,
+   "reel": 66.1,
+   "pts": -1.8,
+   "z": -0.81,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2025",
+   "sens": "-",
+   "n": 69,
+   "ann": 49.6,
+   "reel": 53.6,
+   "pts": 4.0,
+   "z": 0.72,
+   "verdict": "pas_net"
+  },
+  {
+   "annee": "2026",
+   "sens": "+",
+   "n": 6,
+   "ann": 51.0,
+   "reel": 50.0,
+   "pts": -1.0,
+   "z": -0.05,
+   "verdict": "peu"
+  },
+  {
+   "annee": "2026",
+   "sens": "-",
+   "n": 0
+  }
+ ],
+ "note": "Un match peut compter pour ses deux joueurs et plusieurs situations se recouvrent : z un peu optimiste."
+}
