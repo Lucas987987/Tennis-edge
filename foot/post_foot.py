@@ -8,6 +8,22 @@
 Le post : les deux matchs offerts du jour avec le % de l'algo (le favori, ou le pronostic principal du championnat),
 puis la ligne du bilan d'hier (matchs jugés, vu juste). Le lien et l'offre du compte gratuit vont dans la réponse sous
 le post (comme le basket, paquets 897 et 944). Même garde-fou que le basket : aucun mot de pari ni de prix.
+
+PAQUET 995 (Lucas : « la Ligue des champions sur X, en vidéo ») — LES SOIRS DE COUPE. Règle écrite avant le code :
+  - un « soir de coupe » = au moins un match de CL, EL ou ECL, pas encore joué, dont le coup d'envoi tombe ce jour-là
+    (jour de Paris) et qui porte au moins un pronostic PUBLIÉ pour sa coupe (la clé « p » du document : rien d'autre) ;
+  - L'AFFICHE d'une coupe = le match du jour le mieux classé par cette règle fixe, dans l'ordre :
+      1. le plus de clubs des cinq grands championnats (Premier League, Liga, Bundesliga, Serie A, Ligue 1), lus dans
+         la clé « clubs » du bloc de la coupe (nom ESPN → championnat) ;
+      2. puis la plus grande somme des matchs européens joués par les deux clubs depuis 2011 (clé « europe », « n ») ;
+      3. puis le match le plus serré (plus petit écart entre les deux victoires du 1N2, s'il est publié) ;
+      4. puis le coup d'envoi le plus tardif, puis l'ordre alphabétique de l'identifiant.
+    Rien dans cette règle ne regarde le % du favori pour choisir un match « facile », ni aucun prix ;
+  - le brouillon du matin met EN TÊTE l'affiche de Ligue des champions (le % du 1N2 s'il est publié, sinon le pronostic
+    principal publié ; le score le plus probable s'il est dans le document), puis UNE ligne par autre coupe (son
+    affiche, et le nombre des autres matchs) ; viennent ensuite les matchs offerts (sans redite) et le bilan d'hier ;
+  - les coupes sont « en rodage » : c'est dit dans le post. Le lien (page de la Ligue des champions un soir de CL) part
+    dans la réponse sous le post, comme l'existant. Mêmes mots interdits ; seule mention permise : « sans aucune cote ».
 """
 from __future__ import annotations
 
@@ -52,6 +68,129 @@ def ligne_match(m: dict) -> str | None:
     return None
 
 
+# ------------------------------------------------------------------ 995 : les soirs de coupe
+COUPES = {"CL": "Ligue des champions", "EL": "Ligue Europa", "ECL": "Conference League"}
+GRANDS = ("E0", "SP1", "D1", "I1", "F1")
+PAGES_COUPES = {"CL": "ligue-des-champions", "EL": "ligue-europa", "ECL": "conference-league"}
+
+
+def _debut(m: dict) -> dt.datetime | None:
+    try:
+        d = dt.datetime.fromisoformat(str(m["debut"]).replace("Z", "+00:00"))
+    except (KeyError, ValueError):
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)
+
+
+def _bloc(doc: dict, cle: str) -> dict:
+    """Les clés « clubs » ou « europe » des trois coupes réunies (un club garde la même identité d'une coupe à l'autre)."""
+    out: dict = {}
+    for c in COUPES:
+        v = ((doc.get("competitions") or {}).get(c) or {}).get(cle)
+        if isinstance(v, dict):
+            for k, x in v.items():
+                out.setdefault(k, x)
+    return out
+
+
+def matchs_coupe(doc: dict, jour: str, coupe: str) -> list[dict]:
+    """Les matchs de la coupe à jouer ce jour-là (jour de Paris) qui portent au moins un pronostic publié."""
+    out, vus = [], set()
+    for m in doc.get("matchs", []):
+        d = _debut(m) if isinstance(m, dict) else None
+        if (d is None or m.get("div") != coupe or m.get("fini") or m.get("attente") or not m.get("p")
+                or not m.get("dom") or not m.get("ext") or m.get("id") in vus or d.astimezone(PARIS).date().isoformat() != jour):
+            continue
+        vus.add(m.get("id"))
+        out.append(m)
+    return out
+
+
+def rang_affiche(m: dict, clubs: dict, europe: dict) -> tuple:
+    """La clé de tri de la règle (995) : le plus petit tuple est la plus belle affiche."""
+    grands = sum(1 for n in (m["dom"], m["ext"]) if isinstance(clubs.get(n), (list, tuple)) and clubs[n] and clubs[n][0] in GRANDS)
+    vecu = 0
+    for n in (m["dom"], m["ext"]):
+        try:
+            vecu += int((europe.get(n) or {}).get("n") or 0)
+        except (TypeError, ValueError, AttributeError):
+            pass
+    q = (m.get("p") or {}).get("1n2")
+    try:
+        ecart = round(abs(float(q["1"]) - float(q["2"])), 4)
+    except (TypeError, KeyError, ValueError):
+        ecart = 2.0                                       # 1N2 non publié : après les matchs qui l'ont
+    return (-grands, -vecu, ecart, -_debut(m).timestamp(), str(m.get("id")))
+
+
+def affiche(doc: dict, jour: str, coupe: str = "CL") -> dict | None:
+    """L'affiche du jour de la coupe (règle fixe du 995), ou None s'il n'y a pas de match publié ce jour-là."""
+    ms = matchs_coupe(doc, jour, coupe)
+    if not ms:
+        return None
+    clubs, europe = _bloc(doc, "clubs"), _bloc(doc, "europe")
+    return min(ms, key=lambda m: rang_affiche(m, clubs, europe))
+
+
+def pronostic(m: dict) -> str | None:
+    """« Arsenal à 48 % » (1N2 publié) ou « plus de 2,5 buts à 61 % » (pronostic principal publié) ; sinon None."""
+    p = m.get("p") or {}
+    if isinstance(p.get("1n2"), dict):
+        q = p["1n2"]
+        k = max("1N2", key=lambda r: q[r])
+        qui = {"1": m["dom"], "N": "le nul", "2": m["ext"]}[k]
+        return f"{qui} à {round(100 * q[k])} %"
+    for k in ("btts", "plus2.5", "plus1.5", "plus3.5"):
+        if isinstance(p.get(k), (int, float)):
+            return f"{LIB[k]} à {round(100 * p[k])} %"
+    return None
+
+
+def score_probable(m: dict) -> str | None:
+    """« Real Madrid 2-1 Arsenal » : le premier des scores du document (présent seulement si le 1N2 est publié)."""
+    s = (m.get("scores") or [None])[0]
+    if isinstance(s, (list, tuple)) and len(s) >= 2 and all(isinstance(x, int) for x in s[:2]):
+        return f"{m['dom']} {s[0]}-{s[1]} {m['ext']}"
+    return None
+
+
+def lignes_coupes(doc: dict, jour: str) -> tuple[list[str], set]:
+    """(les lignes de tête du post un soir de coupe, les identifiants des matchs déjà cités)."""
+    lignes, cites = [], set()
+    a = affiche(doc, jour, "CL")
+    pr = pronostic(a) if a else None
+    if a and pr:
+        cites.add(a["id"])
+        lignes.append(f"⭐ Ligue des champions, l'affiche du soir : {a['dom']} – {a['ext']} ({heure(a)})")
+        if isinstance((a.get("p") or {}).get("1n2"), dict):
+            q = a["p"]["1n2"]
+            pr = f"{a['dom']} {round(100 * q['1'])} %, nul {round(100 * q['N'])} %, {a['ext']} {round(100 * q['2'])} %"
+        lignes.append(f"L'algo, calculé sans aucune cote : {pr}.")
+        sc = score_probable(a)
+        if sc:
+            lignes.append(f"Score le plus probable : {sc}.")
+        n = len(matchs_coupe(doc, jour, "CL")) - 1
+        if n > 0:
+            lignes.append(f"Et {n} autre{'s' if n > 1 else ''} match{'s' if n > 1 else ''} de Ligue des champions ce soir.")
+    for c in ("EL", "ECL"):
+        b = affiche(doc, jour, c)
+        pr = pronostic(b) if b else None
+        if not (b and pr):
+            continue
+        cites.add(b["id"])
+        n = len(matchs_coupe(doc, jour, c)) - 1
+        plus = f" (+ {n} autre{'s' if n > 1 else ''} match{'s' if n > 1 else ''})" if n > 0 else ""
+        lignes.append(f"🏆 {COUPES[c]} : {b['dom']} – {b['ext']} ({heure(b)}), {pr}{plus}")
+    if lignes:
+        lignes.append("Coupes d'Europe : pronostics en rodage, publiés avant les matchs.")
+    return lignes, cites
+
+
+def lien_du_jour(doc: dict, jour: str) -> str:
+    a = affiche(doc, jour, "CL")
+    return f"https://gamesetalgo.com/foot/{PAGES_COUPES['CL']}" if a and pronostic(a) else "https://gamesetalgo.com/foot"
+
+
 def bilan_hier(doc: dict, hier: str) -> str | None:
     n = ok = 0
     for m in doc.get("matchs", []):
@@ -64,15 +203,19 @@ def bilan_hier(doc: dict, hier: str) -> str | None:
 
 
 def post(doc: dict, jour: str, hier: str) -> str | None:
-    off = [m for m in doc.get("matchs", []) if m.get("id") in set(doc.get("offerts", []))]
+    tete, cites = lignes_coupes(doc, jour) if jour else ([], set())          # 995 : les soirs de coupe
+    off = [m for m in doc.get("matchs", []) if m.get("id") in set(doc.get("offerts", [])) and m.get("id") not in cites]
     lignes = [l for l in (ligne_match(m) for m in off) if l]
-    if not lignes:
+    if not lignes and not tete:
         return None
     b = bilan_hier(doc, hier)
-    texte = ("⚽ L'algo foot du jour, calculé sans aucune cote, seulement là où il a fait ses preuves :\n\n"
-             + "\n".join(lignes) + ("\n\n" + b if b else "")
-             + "\n\nTout le détail (buts attendus, scores probables) : https://gamesetalgo.com/foot")
-    return texte
+    if not tete:
+        return ("⚽ L'algo foot du jour, calculé sans aucune cote, seulement là où il a fait ses preuves :\n\n"
+                + "\n".join(lignes) + ("\n\n" + b if b else "")
+                + "\n\nTout le détail (buts attendus, scores probables) : https://gamesetalgo.com/foot")
+    suite = ("\n\n⚽ Aussi aujourd'hui, là où l'algo a fait ses preuves :\n" + "\n".join(lignes)) if lignes else ""
+    return ("\n".join(tete) + suite + ("\n\n" + b if b else "")
+            + f"\n\nTout le détail (buts attendus, scores probables) : {lien_du_jour(doc, jour)}")
 
 
 def _pc(x) -> str:
@@ -165,13 +308,14 @@ def main(argv: list[str]) -> int:
     doc = json.loads(r2.get(CLE_DOC) or b"{}")
     t = post(doc, jour, hier)
     if not t:
-        print("Pas de match offert aujourd'hui : rien à envoyer.")
+        print("Pas de match offert ni de soir de coupe aujourd'hui : rien à envoyer.")
         return 0
     interdits = PO.mots_interdits(t.replace("sans aucune cote", ""))   # l'indépendance de l'algo, seule mention permise
     if interdits:
         print(f"::warning::mots interdits : {interdits} — rien n'est envoyé")
         return 0
-    brouillon = "🐦 Brouillon X — foot du jour\n\n" + PO.brouillon_x(t, "Et vous, vous voyez quoi ce soir ?")
+    titre = "🐦 Brouillon X — Ligue des champions ce soir" if t.startswith("⭐") else "🐦 Brouillon X — foot du jour"
+    brouillon = titre + "\n\n" + PO.brouillon_x(t, "Et vous, vous voyez quoi ce soir ?")
     if "--essai" in argv:
         print(brouillon)
         return 0

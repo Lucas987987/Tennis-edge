@@ -7,8 +7,12 @@ on:
   workflow_dispatch:
     inputs:
       jours:
-        description: Nombre de jours (30 = comme le tableau des scores)
+        description: Nombre de jours (30 = comme le tableau des scores ; 180 pour la grille)
         default: '30'
+      grille:
+        description: Grille de réussite selon la cote, sur TOUS les matchs (paquet 1003)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -52,4 +56,7 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           JOURS: ${{ inputs.jours }}
-        run: python simulateur/top30_cotes.py . --jours "${JOURS:-30}" --telegram
+          GRILLE: ${{ inputs.grille }}
+        run: |
+          if [ "$GRILLE" = "true" ]; then python simulateur/top30_cotes.py . --jours "${JOURS:-180}" --tous --telegram
+          else python simulateur/top30_cotes.py . --jours "${JOURS:-30}" --telegram; fi

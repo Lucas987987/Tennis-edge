@@ -79,6 +79,7 @@ jobs:
             simulateur/telegram_envoi.py
             simulateur/radar_valeur.py
             simulateur/carte_valeur.py
+            simulateur/plus_surs.py
 
       - uses: actions/setup-python@v6
         with:
@@ -306,6 +307,12 @@ jobs:
           # (prive/radar/journal.json), jugé sur la CLV seule. Telegram PRIVÉ, rien dans le dépôt, 0 requête API
           # (les courbes en direct que la capture vient d'écrire). Jamais bloquant.
           CURVES=book_curves_live.jsonl python scripts/discret.py -- python simulateur/radar_valeur.py --direct tennis --telegram || true
+
+          # 999 (14/12/2026) — LES PLUS SÛRS DU JOUR, partie PRIVÉE (simulateur/plus_surs.py --prix) : pour les pronostics
+          # « vainqueur » de tennis déjà figés, le meilleur prix d'un book français face au prix juste au même relevé,
+          # noté une fois au coffre (prive/surs/journal.json), puis sa CLV. Telegram PRIVÉ, rien sur le site, rien dans
+          # le dépôt, 0 requête API. Jamais bloquant.
+          CURVES=book_curves_live.jsonl python scripts/discret.py -- python simulateur/plus_surs.py --prix tennis --telegram || true
 
           # Onglet « Matchs en direct » du Lab (16/10/2026) : petit instantané
           # (Pinnacle ouverture/courant, dernier prix par book, alertes du

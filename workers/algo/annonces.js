@@ -34,9 +34,11 @@ export function mailConcoursAO(lang, s_, stop) {
     : "From 17 to 31 January, the Arena's daily challenge is played on the Australian Open. You pick the winners, so does the algo, on the same matches: the contest ranking only counts Australian Open matches.";
   const regles = fr
     ? ['Désigne ton champion messieurs et ta championne dames dès la sortie du tableau, avant le 17 janvier',
+      'Les matchs se jouent la nuit en France : chaque journée ouvre la veille à midi, tu choisis l’après-midi ou le soir',   // 996
       'Au moins 30 choix jugés pour être classé',
       "Le premier du classement qui bat l'algo gagne 1 mois d'accès Plus"]
     : ["Name your men's and women's champions as soon as the draw is out, before 17 January",
+      "Each day's matches open at noon (Paris time) the day before: pick in the afternoon or the evening",   // 996
       'At least 30 judged picks to be ranked',
       'The top-ranked player who beats the algo wins 1 month of Plus access'];
   const gratuit = fr ? "Gratuit et sans mise : ce n'est pas un pari." : "Free, no stake: it's not a bet.";

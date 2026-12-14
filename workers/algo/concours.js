@@ -27,6 +27,7 @@ import { SEUIL, pseudoParDefaut, serie, badges } from './arena.js';
 export const CONCOURS = Object.freeze([{
   cle: 'ao-2027', nom: { fr: "Open d'Australie 2027", en: 'Australian Open 2027' }, motif: /australian open|open d.australie/i,
   du: '2027-01-17', au: '2027-01-31', limite_champion: '2027-01-17T00:00:00Z', annonce: '2026-12-02', garde_j: 21,
+  ouvre_veille_h: 12,   // 996 : la journée du défi ouvre la veille à midi, heure de Paris (voir jourDefi)
   tableau: 'site/algo/tableau_ao.json', lot: { fr: "1 mois d'accès Plus", en: '1 month of Plus access' },
   circuits: { ATP: { fr: 'Messieurs', en: 'Men' }, WTA: { fr: 'Dames', en: 'Women' } },
 }]);
@@ -41,6 +42,25 @@ export function concoursVisible(maintenant = Date.now(), liste = CONCOURS) {
   const j = jourParis(maintenant);
   return liste.find((C) => j >= C.annonce && j <= plusJours(C.au, C.garde_j)) || null;
 }
+// 996 (14/12/2026, préparer l'Open d'Australie) — LA JOURNÉE DU DÉFI SUIT LE TOURNOI. Melbourne a 10 heures d'avance
+// sur Paris : les matchs d'un jour J se jouent de 1 h à midi environ, heure de Paris ; choisis vers minuit, ils
+// commençaient pendant la nuit et les 30 choix jugés du concours étaient hors d'atteinte. Règle (même texte que
+// simulateur/vitrine.jour_defi) : pendant un concours qui a « ouvre_veille_h », la journée J du défi ouvre la veille à
+// (24 − ouvre_veille_h) heures, heure de Paris, et dure jusqu'au lendemain à la même heure ; le jour noté reste celui
+// des matchs. Le premier jour ouvre le 16 à midi ; le dernier va jusqu'à minuit, puis la journée redevient celle de Paris.
+// DÉCISION DE LUCAS du 14/12/2026 (« Exception pour l'Open. Je veux tout pour l'Open. ») : cette journée ouverte la veille
+// et les matchs du tournoi avant le foot et le basket (arena.js), du 16 au 31 janvier, sont validés comme exception.
+export function jourDefi(maintenant = Date.now(), liste = CONCOURS) {
+  const j = jourParis(maintenant);
+  for (const C of liste) {
+    if (!C.ouvre_veille_h) continue;
+    const j2 = jourParis(maintenant + C.ouvre_veille_h * 3600e3);
+    if (j2 !== j && j2 >= C.du && j2 <= C.au) return j2;
+  }
+  return j;
+}
+// 996 : le concours dont les matchs passent d'abord ce jour-là (jour du défi), ou null
+export const concoursDuJour = (jour, liste = CONCOURS) => liste.find((C) => jour >= C.du && jour <= C.au) || null;
 export function phase(C, maintenant = Date.now()) {
   const j = jourParis(maintenant);
   return j < C.du ? 'avant' : j <= C.au ? 'en_cours' : 'fini';

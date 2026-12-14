@@ -125,6 +125,61 @@ def resume(L):
     return out
 
 
+# 1003 (Lucas, 14/12/2026 : « voir notre taux de réussite en fonction des cotes pour essayer de trouver les meilleurs
+# coups ») — GRILLE sur TOUS les matchs jugés (pas seulement le Top 30 %) : tranche de la cote de clôture du favori de
+# l'algo × accord avec la cote (algo plus sûr de 5 pts ou +, de 2 à 5, à moins de 2, moins sûr). Par case : n, réel,
+# % juste de clôture, rendement d'1 unité à la cote de clôture, et LE MÊME RENDEMENT SUR CHAQUE MOITIÉ DE LA PÉRIODE
+# (dates) : une case qui ne gagne que sur une moitié est du hasard. Rien n'est affiché sous 30 matchs ; rien n'est
+# conclu : c'est une loupe pour choisir quoi suivre ensuite (en figé, par la CLV), pas une sélection.
+GRILLE_COTES = ((1.0, 1.15), (1.15, 1.30), (1.30, 1.50), (1.50, 1.80), (1.80, 2.20), (2.20, 3.00), (3.00, 100.0))
+GRILLE_ECARTS = (("algo +5 pts ou +", 0.05, 1), ("algo +2 à +5", 0.02, 0.05), ("±2 pts", -0.02, 0.02), ("algo −2 ou −", -1, -0.02))
+GRILLE_MIN = 30
+
+
+def grille(L):
+    avec = sorted([x for x in L if x.get('cote_clo')], key=lambda x: x['jour'])
+    if not avec:
+        return {}
+    milieu = avec[len(avec) // 2]['jour']
+
+    def rend(X):
+        return sum((x['cote_clo'] - 1) if x['gagne'] else -1 for x in X) / len(X) if X else None
+    out = {}
+    for lo, hi in GRILLE_COTES:
+        k = f"{lo:.2f}-{hi:.2f}" if hi < 100 else f"{lo:.2f}+"
+        for nom, a, b in (("toutes", -2, 2),) + GRILLE_ECARTS:
+            X = [x for x in avec if lo <= x['cote_clo'] < hi and a <= x['p_algo'] - x['p_clo'] < b]
+            if len(X) < GRILLE_MIN:
+                out[(k, nom)] = {'n': len(X)}
+                continue
+            A, B = [x for x in X if x['jour'] < milieu], [x for x in X if x['jour'] >= milieu]
+            out[(k, nom)] = {'n': len(X), 'reel': sum(x['gagne'] for x in X) / len(X),
+                             'juste': sum(x['p_clo'] for x in X) / len(X), 'rend': rend(X),
+                             'rend_1': rend(A), 'rend_2': rend(B), 'n_1': len(A), 'n_2': len(B)}
+    return out
+
+
+def texte_grille(G, jours, n):
+    l = [f"📊 Réussite selon la cote — {jours} derniers jours, {n} matchs reliés à une ligne (PRIVÉ)",
+         "Favori de l'algo · cote de clôture · réel contre % juste · rendement 1 u à la clôture [1re moitié / 2e moitié]",
+         "Une case n'est intéressante que si les DEUX moitiés sont positives. Rien sous 30 matchs."]
+    for lo, hi in GRILLE_COTES:
+        k = f"{lo:.2f}-{hi:.2f}" if hi < 100 else f"{lo:.2f}+"
+        lignes = []
+        for nom in ("toutes",) + tuple(e[0] for e in GRILLE_ECARTS):
+            c = G.get((k, nom)) or {}
+            if 'reel' not in c:
+                continue
+            deux = (c['rend_1'] or 0) > 0 and (c['rend_2'] or 0) > 0
+            r1 = f"{c['rend_1'] * 100:+.1f}" if c['rend_1'] is not None else "—"
+            r2 = f"{c['rend_2'] * 100:+.1f}" if c['rend_2'] is not None else "—"
+            lignes.append(f"  {'⭐ ' if deux else ''}{nom} : {c['n']} · réel {_pc(c['reel'])} / juste {_pc(c['juste'])} · "
+                          f"{c['rend'] * 100:+.1f} % [{r1} / {r2}]")
+        if lignes:
+            l += ["", f"Cote {k} :"] + lignes
+    return l
+
+
 def _pc(x):
     return f"{100 * x:.1f} %".replace('.', ',')
 
@@ -197,13 +252,17 @@ def main(argv):
     with open(os.path.join(racine, 'Tennis_Edge_Lab', 'live', 'pronostics_resultats.json'), encoding='utf-8') as f:
         doc = json.load(f)
     depuis = (dt.date.today() - dt.timedelta(days=jours - 1)).isoformat()
-    T = top(matchs_juges(doc, depuis))
+    tous = '--tous' in argv                             # 1003 : la grille sur tous les matchs jugés
+    J = matchs_juges(doc, depuis)
+    T = J if tous else top(J)
     closing = CS.load_all_or(os.path.join(racine, 'closing_lines.json'), {}, max_age_days=None) or {}
     L = relier(T, closing, E.cle)
     R = resume(L)
     lignes = texte(L, R, jours)
+    if tous:
+        lignes = texte_grille(grille(L), jours, sum(1 for x in L if x.get('cote_clo')))
     t = R['tous'] or {}
-    print(f"Top 30 % : {t.get('n', 0)} matchs, dont {t.get('avec_cote', 0)} reliés à une ligne (détail sur le Telegram privé).")
+    print(f"{'Tous les matchs' if tous else 'Top 30 %'} : {t.get('n', 0)} matchs, dont {t.get('avec_cote', 0)} reliés à une ligne (détail sur le Telegram privé).")
     if '--telegram' in argv:
         print('envoyé' if envoyer(lignes) else 'Telegram non configuré : rien envoyé')
     elif '--afficher' in argv:
