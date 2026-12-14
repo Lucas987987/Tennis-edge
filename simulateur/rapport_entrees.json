@@ -1,11 +1,11 @@
 {
- "genere_le": "2026-12-14T17:00:35Z",
- "pronostics_du": "2026-12-14T16:51:40Z",
+ "genere_le": "2026-12-14T17:20:19Z",
+ "pronostics_du": "2026-12-14T17:12:00Z",
  "statut": "alerte",
- "matchs_pronostiques": 24,
+ "matchs_pronostiques": 23,
  "rejets_par_raison": {
   "doublon_meme_match": 3,
-  "surface_inconnue": 35
+  "surface_inconnue": 36
  },
  "rejets": [
   {
@@ -42,6 +42,12 @@
    "meme_classement": true
   },
   {
+   "home": "Federico Arnaboldi",
+   "away": "Benjamin Willwerth",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
    "home": "Tomas Martinez",
    "away": "Enrique Bogo",
    "tournoi": "ATP Challenger Blumenau",
@@ -60,18 +66,6 @@
    "raison": "surface_inconnue"
   },
   {
-   "home": "Stefan Cooper",
-   "away": "Santiago Lora",
-   "tournoi": "ATP Challenger La Paz 2",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Leonid Sheyngezikht",
-   "away": "Giorgio Tabacco",
-   "tournoi": "ATP Challenger Guanzate",
-   "raison": "surface_inconnue"
-  },
-  {
    "home": "Samuel Heredia",
    "away": "Preston Brown",
    "tournoi": "ATP Challenger La Paz 2",
@@ -84,14 +78,26 @@
    "raison": "surface_inconnue"
   },
   {
-   "home": "Gabriel Schenekenberg",
-   "away": "Ignacio Carou",
-   "tournoi": "ATP Challenger Blumenau",
+   "home": "Stefan Cooper",
+   "away": "Santiago Lora",
+   "tournoi": "ATP Challenger La Paz 2",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Leonid Sheyngezikht",
+   "away": "Giorgio Tabacco",
+   "tournoi": "ATP Challenger Guanzate",
    "raison": "surface_inconnue"
   },
   {
    "home": "Francisco Fontes D Amorim",
    "away": "Vitor Costa Goncalves",
+   "tournoi": "ATP Challenger Blumenau",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Gabriel Schenekenberg",
+   "away": "Ignacio Carou",
    "tournoi": "ATP Challenger Blumenau",
    "raison": "surface_inconnue"
   },
@@ -608,10 +614,10 @@
   },
   {
    "jour": "2026-12-14",
-   "matchs": 24,
+   "matchs": 23,
    "rejets": {
     "doublon_meme_match": 3,
-    "surface_inconnue": 35
+    "surface_inconnue": 36
    },
    "sans_historique": 0,
    "deux_classements": 0,
