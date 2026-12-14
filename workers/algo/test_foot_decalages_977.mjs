@@ -4,7 +4,7 @@
 // Jamais en cache public. Le tennis n'est pas touché. À lancer avec : node workers/algo/test_foot_decalages_977.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { publique, DECALAGES, FOOT_DECALAGES, PAGES_FOOT, footDecalages, FOOT_DECALAGES_PUBLIC } from './worker.js';
+import worker, { publique, DECALAGES, FOOT_DECALAGES, PAGES_FOOT, footDecalages, FOOT_DECALAGES_PUBLIC, decalagesJour } from './worker.js';
 import { cookieSession } from './comptes.js';
 
 const CLE = 'k'.repeat(40), SITE = 'https://gamesetalgo.com';
@@ -61,7 +61,7 @@ test('977 : pas encore de fichier → 404 « vide »', async () => {
 });
 
 test('977 : le tennis lit toujours son propre dossier', async () => {
-  const r = await publique(new Request(SITE + DECALAGES, { headers: { 'X-Cle': CLE } }), DECALAGES, env(O));
+  const r = await decalagesJour(new Request(SITE + DECALAGES, { headers: { 'X-Cle': CLE } }), env(O));   // 982 : la route est coupée
   assert.deepEqual(JSON.parse(await r.text()), { liste: ['tennis'] });
 });
 

@@ -1039,7 +1039,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
     <div class="logo"><img class="b-mas" src="/mascotte/logo-duo.svg" alt="" width="44" height="44">Game Set Algo <small data-t="marque">tennis · basket · foot</small></div>
     <div class="reglages">
       <button type="button" class="compte-b" id="b-compte" hidden>Se connecter</button>
-      <a class="arena-nav tt-nav dc-haut" href="#decalages" data-dc-aller="haut" data-t="nb_dc">Décalages</a>   <!-- 900 : sur grand écran (la barre du bas n'y est pas) -->
+      <!-- 982 (Lucas, 14/12/2026) : décalages du jour retirés du site (rejeu 2015-2025 : ils ne tiennent pas). Lien du haut retiré. -->
       <a class="arena-nav tt-nav" href="/recherche" aria-label="Chercher un joueur / Find a player" title="Chercher un joueur / Find a player">🔍</a>   <!-- 549 : recherche de joueur (trois sports) -->
       <span class="menu-sports"><button type="button" class="arena-nav tt-nav" id="b-menu" aria-expanded="false" aria-controls="menu-sp" data-t="mn_btn">☰ Menu</button>   <!-- 617 -->
       <div class="menu-sp" id="menu-sp" hidden>
@@ -1048,7 +1048,6 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
         <a href="/badminton" data-t="bad_btn">🏸 Badminton</a>   <!-- 528 -->
         <a href="/basket" id="mn-basket" data-t="mn_basket">🏀 Basket · EuroLeague, EuroCup, NBA</a>   <!-- 754 ; 761 : lancé, visible par tous -->
         <a href="/foot" id="mn-foot" data-t="mn_foot">⚽ Foot · 7 championnats</a>   <!-- 950 ; 973 : tous les championnats, pas seulement L1 et PL -->
-        <a href="#decalages" data-dc-aller="menu" data-t="mn_dc">🎯 Les décalages du jour</a>   <!-- 900 -->
         <a href="/top" data-t="mn_tops">🏆 Les tops de la saison</a>   <!-- 657 : les tops de la saison -->
         <a href="/joueurs-algo" data-t="mn_algo_joueurs">🔮 Les joueurs et l’algo</a>   <!-- 679 -->
         <button type="button" class="mn-regl" id="mn-regl" data-t="mn_regl">⚙️ Réglages</button>   <!-- 657 : les réglages passent dans le menu sur téléphone -->
@@ -1243,7 +1242,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   <!-- 685 : barre du bas, téléphone seulement (brancherNavBas) -->
   <nav class="nav-bas" id="nav-bas" aria-label="Navigation">
     <a href="#list-h" data-nav="matchs"><span class="i" aria-hidden="true">🎾</span><span data-t="nb_matchs">Matchs</span></a>
-    <a href="#decalages" data-nav="dc"><span class="i" aria-hidden="true">🎯</span><span data-t="nb_dc">Décalages</span></a>   <!-- 898 : à la place de « Demande » (dans chaque fiche de match) -->
+    <a href="#mdj" data-nav="qa"><span class="i" aria-hidden="true">💬</span><span data-t="nb_qa">Demande</span></a>   <!-- 982 : « Demande » revient à la place des décalages (retirés du site) -->
     <a href="#plus" data-nav="plus" class="centre"><span class="i" aria-hidden="true">👑</span><span data-t="nb_plus">Plus</span></a>
     <a href="#bilan-h" data-nav="bilan"><span class="i" aria-hidden="true">📊</span><span data-t="nb_bilan">Bilan</span></a>
     <a href="/arena" data-nav="arena"><span class="i" aria-hidden="true">🏟️</span><span data-t="nb_arena">Arena</span></a>
@@ -11669,7 +11668,9 @@ function lienAdmin(){
 // scripts/decalages.py (au moins 30 matchs, écart d'au moins 2 fois l'incertitude). Une information, jamais un conseil.
 let DC = null, DC_ETAT = null, DC_SENS = 'tous', DC_CIRC = '';
 const DCF_PUBLIC = false;   // 981
+const DC_PUBLIC_T = false;   // 982 (Lucas) : décalages du tennis retirés du site — rejeu 2015-2025 : l'écart ne se retrouve pas ensuite ; true pour les rouvrir
 function chargerDecalages(force){
+  if (!DC_PUBLIC_T) { DC = null; DCF = null; rendDecalages(); return; }
   const etat = COMPTE ? String(COMPTE.email || '') + (COMPTE.abonne ? '+' : '') : '-';
   if (!force && etat === DC_ETAT) return; DC_ETAT = etat;
   fetch('/dc/jour.json', { credentials: 'same-origin', cache: 'no-store' })
