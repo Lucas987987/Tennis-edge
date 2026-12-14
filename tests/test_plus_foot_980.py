@@ -14,10 +14,10 @@ HEB = (R / "workers/algo/hebdo.js").read_text(encoding="utf-8")
 
 
 def test_plus_parle_du_foot():
-    assert '"Cinq sports"' in IDX and "foot (Ligue 1, Premier League, Liga" in IDX
+    assert '"Cinq sports"' in IDX and "foot (Ligue des champions, Ligue Europa, Conference League" in IDX
     assert "export const PLUS_FOOT" in CPT and CPT.count("PLUS_FOOT.fr") == 2 and CPT.count("PLUS_FOOT.en") == 2
     assert "PLUS_FOOT.fr" in HEB and "PLUS_FOOT.en" in HEB
-    assert "et au foot (7 championnats)." in VTE and "'⚽ Le foot : Ligue 1" in VTE
+    assert "et au foot (Coupes d’Europe et 7 championnats)." in VTE and "'⚽ Le foot : Ligue des champions" in VTE
     assert "au tennis, au basket et au foot" in CPT and "comme au basket" not in CPT
 
 

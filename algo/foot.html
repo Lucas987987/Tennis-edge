@@ -77,7 +77,8 @@ table{border-collapse:collapse;width:100%;font-size:.88rem;margin:6px 0;font-var
 .sel{width:100%;min-height:48px;padding:10px 12px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:inherit;font-weight:700;font-size:1rem}
 .rech{font-weight:500;margin:0 0 6px}
 .coupes-e{display:grid;gap:8px;margin:8px 0 10px}.coupe-c{display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--line2);background:var(--panel);color:var(--ink);border-radius:16px;padding:10px 14px;cursor:pointer;font:inherit}
-.coupe-c.cl{border:2px solid var(--ball);padding:14px;background:linear-gradient(135deg,rgba(255,214,10,.14),transparent 60%),var(--panel)}.coupe-n{font-weight:800;font-size:1rem}.coupe-c.cl .coupe-n{font-size:1.15rem}.coupe-l{font-size:.84rem;color:var(--dim)}
+.coupe-c.cl .coupe-n{font-size:1.15rem}.coupe-n{font-weight:800;font-size:1rem}
+.coupe-c.actif{border:2px solid var(--ball);padding:14px;background:linear-gradient(135deg,rgba(255,214,10,.14),transparent 60%),var(--panel)}   /* 994 : la coupe choisie en surbrillance (la Ligue des champions quand aucune coupe n'est choisie) */.coupe-l{font-size:.84rem;color:var(--dim)}
 .b-cl{display:inline-block;font-size:.7rem;font-weight:800;padding:1px 7px;border-radius:6px;background:var(--ball);color:#141225;margin-left:6px}
 .seg4{grid-template-columns:repeat(4,1fr)}.tab-x{overflow-x:auto;-webkit-overflow-scrolling:touch}.cl-t{min-width:520px}.cl-t td:nth-child(2),.cl-t th:nth-child(2){text-align:left;position:sticky;left:0;background:var(--panel)}
 .lien-eq{border:0;background:none;color:var(--ink);font:inherit;font-weight:600;padding:0;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--line2)}
@@ -632,7 +633,8 @@ function carteCoupes() {   // la case des Coupes d'Europe, Ligue des champions e
     else if (av.length) l = `${tx('Prochain match', 'Next match')} : ${esc(av[0].dom)} – ${esc(av[0].ext)} · ${esc(jourCourt(jourP(debut(av[0]))))} ${heure(av[0])}`;
     else if (P[k] && P[k].prochain && !isNaN(new Date(P[k].prochain))) l = `${tx('Prochaine journée', 'Next matchday')} : ${esc(jourTxt(jourP(new Date(P[k].prochain))))}`;
     else l = tx('Prochaine journée : date à venir', 'Next matchday: date to come');
-    return `<button type="button" class="coupe-c${k === 'CL' ? ' cl' : ''}" data-coupe="${k}"><span class="coupe-n">${k === 'CL' ? '⭐' : '🏆'} ${esc(nomCP(k))} ${RODAGE}</span><span class="coupe-l">${l}</span></button>`;
+    const actif = ORDRE_COUPES.includes(E.comp) ? E.comp === k : k === 'CL';   // 994
+    return `<button type="button" class="coupe-c${k === 'CL' ? ' cl' : ''}${actif ? ' actif' : ''}" data-coupe="${k}" aria-pressed="${ORDRE_COUPES.includes(E.comp) && E.comp === k}"><span class="coupe-n">${k === 'CL' ? '⭐' : '🏆'} ${esc(nomCP(k))} ${RODAGE}</span><span class="coupe-l">${l}</span></button>`;
   }).join('') + '</div>';
 }
 const badgeCL = m => m.div === 'CL' ? `<span class="b-cl">⭐ ${tx('Ligue des champions', 'Champions League')}</span>` : '';

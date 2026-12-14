@@ -800,3 +800,22 @@ def test_contraintes_du_paquet_993():
         assert "coupes_v4_foot" not in src and "qualifs" not in src.lower().replace("qualif_", "").replace("qualification", ""), nom
     assert PV.CLE_FANTOME == "prive/foot/fantome.json" and PV.EXCEPTIONS_COUPES == {"CL": ["1n2"]}
     assert ES.COUPES == {"CL": "uefa.champions", "EL": "uefa.europa", "ECL": "uefa.europa.conf", "CDF": "fra.coupe_de_france"}
+
+
+def test_998_qualifs_imposees_par_lucas():
+    """998 : --qualifs-imposees met les qualifications dans le candidat même si la règle A les écarte (décision de
+    Lucas, règle 5 écrite comme telle) ; le choix de A reste imprimé tel quel ; le candidat est alors livré."""
+    src = open(os.path.join(R, "foot", "etude_coupes_v4_foot.py"), encoding="utf-8").read()
+    assert "5. AJOUT DU 14/12/2026 (paquet 998)" in E4.__doc__ and "--qualifs-imposees" in src
+    out3, etu, chs, reg, table, _c, _d, _det, _j = T7._v3()
+    coupes = T7._v3()[5]
+    journal = []
+    r = E4.etudier(chs, reg, table, coupes, None, _qualifs_bruit(), etu, {"candidat": out3["candidat"]},
+                   journal=journal.append, qualifs_imposees=True, **KW)
+    c = r["candidat"]
+    assert c["qualifs"] is True and c["codes_qualifs"]
+    assert c["qualifs_imposees"] is (not r["qualifications"]["choix"]["retenue"])
+    r2, phrase = E4.livrer(r, None)
+    assert r2["candidat"]["id"] == c["id"] and "NOUVEAU CANDIDAT" in phrase
+    w = open(os.path.join(R, ".github", "workflows", "foot_etude_coupes_v4.yml"), encoding="utf-8").read()
+    assert "qualifs_imposees:" in w and '--qualifs-imposees' in w
