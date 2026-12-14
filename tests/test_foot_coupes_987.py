@@ -844,7 +844,7 @@ for (const [nom, d] of Object.entries(docs)) {
   for (const k of Object.keys(d.competitions || {})) for (const l of (d.competitions[k].classement || []).slice(0, 3)) { P.E.equipe = { div: k, nom: l.e }; P.E.vue = 'equipe'; r.equipes.push(P.vueEquipe()); }
   P.E.equipe = { div: 'ZZ', nom: 'inconnue' }; P.E.vue = 'equipe'; r.equipe_inconnue = P.vueEquipe();
   r.bilan = P.vueBilan();
-  P.E.comp = ''; r.selecteur = P.selecteur(true, false); r.carte = P.carteCoupes();
+  P.E.comp = ''; r.selecteur = P.selecteur(true, false); r.selecteur2 = P.selecteur(false, true); r.carte = P.carteCoupes();
   P.memComp('CL'); r.memoire = P.lireComp();
   out[nom] = r;
 }
@@ -884,20 +884,23 @@ def test_page_rendue_sans_undefined_ni_nan(tmp_path, monkeypatch):
         p = out["plus"]
         # la carte des Coupes d'Europe, Ligue des champions en tête, en haut de la vue Matchs
         m = p["matchs"]
-        assert m.index('class="coupes-e"') < m.index('data-sel') < m.index('class="seg"') and 'class="coupe-c cl actif" data-coupe="CL"' in m
+        assert m.index('class="coupes-e"') < m.index('class="comps"') < m.index('class="seg"') and 'class="coupe-c cl actif" data-coupe="CL"' in m
         assert m.index('data-coupe="CL"') < m.index('data-coupe="EL"') and "⭐" in p["carte"]
         assert ("Prochain match" if langue == "fr" else "Next match") in p["carte"]
         assert ("Prochaine journée" if langue == "fr" else "Next matchday") in p["carte"]            # Ligue Europa : la date annoncée
         assert ("en rodage" if langue == "fr" else "learning") in p["carte"]
         s = out["sans_coupe"]["carte"]                                                               # jamais vide : la carte reste
         assert 'data-coupe="CL"' in s and ("date à venir" if langue == "fr" else "date to come") in s
-        assert out["vide"]["carte"] == "" and "<select" in out["vide"]["selecteur"]
-        # le sélecteur : un menu natif, coupes d'abord, puis les championnats ; plus de puces de compétition
-        sel = p["selecteur"]
-        assert sel.count("<select") == 1 and 'class="puce" data-c=' not in m
-        assert sel.index("<optgroup") < sel.index('value="CL"') < sel.index('value="F1"') and sel.index('value=""') < sel.index("<optgroup")
+        assert out["vide"]["carte"] == "" and 'class="comps"' in out["vide"]["selecteur"] and "<select" not in out["vide"]["selecteur"]
+        # 1009 : le sélecteur n'est plus un menu déroulant mais des pastilles (une par compétition) ; vue Matchs : « Tous »
+        # puis les championnats (les coupes ont leurs cartes au-dessus) ; vue Classements : les coupes d'abord
+        sel, sel2 = p["selecteur"], p["selecteur2"]
+        assert "<select" not in sel + sel2 and "<optgroup" not in sel + sel2 and 'class="puce" data-c=' not in m
+        assert sel.index('data-pc=""') < sel.index('data-pc="F1"') and 'data-pc="CL"' not in sel
+        assert 'data-pc="CL"' in sel2 and 'data-pc="F1"' in sel2 and 'data-pc=""' not in sel2
         assert ("Tous les championnats" if langue == "fr" else "All competitions") in sel
-        assert ("Coupes d&#39;Europe" if langue == "fr" else "European cups") in sel and ("· en rodage" if langue == "fr" else "· learning") in sel
+        assert 'class="comp-p actif" data-pc="" aria-pressed="true"' in sel and sel.count('aria-pressed="true"') == 1
+        assert ("en rodage" if langue == "fr" else "learning") in sel2
         assert p["memoire"] == "CL"                                                                  # le choix est gardé
         # « Tous » : la Ligue des champions remonte en tête du jour, avec son badge
         assert m.index("Paris Saint-Germain") < m.index('data-match="F1:') and 'class="b-cl"' in m
@@ -938,16 +941,17 @@ def test_page_source_987():
     bloc = h[h.index("/* ------------------------------------------------------------------ 987 :"):h.index("/* 987-fin */")]
     for bout in ("function selecteur(", "function carteCoupes(", "function vueComp(", "function vueEquipe(", "function statsMatch(",
                  "function chronoHtml(", "function nouveauxCoupe(", "try { localStorage.setItem('ft_comp'", "new URLSearchParams(location.search).get('c')",
-                 "<optgroup", "data-sel", "data-coupe", "tx('Tous les championnats', 'All competitions')", "tx(\"Coupes d'Europe\", 'European cups')"):
+                 "pastillesComp(", "data-coupe", "tx(\"Coupes d'Europe\", 'European cups')"):
         assert bout in bloc, bout
     assert h.index("${carteCoupes()}${selecteur(true, false)}") > 0 and '<div class="puces">' not in h
+    assert "<optgroup" not in h and "data-sel " not in h and "tx('Tous les championnats', 'All competitions')" in h   # 1009 : des pastilles
     assert 'data-v="comp"' in h and ".coupe-c.actif{" in h and ".sel{" in h and "min-height:48px" in h
     assert "E.vue === 'comp' ? vueComp() : E.vue === 'equipe' ? vueEquipe()" in h
     bas = re.sub(r"\bvalue=|\.value\b", "", bloc.lower())                      # l'attribut HTML « value » n'est pas un texte du site
     for mot in ("marché", "pinnacle", "value", "cote", "à parier", "bet on", "uefa", "conseil"):
         assert mot not in bas, mot
     assert "itf" not in re.sub(r"[a-z]itf|itf[a-z]", "", bas)
-    assert "tx('en rodage', 'learning')" in bloc and "Ils n'entrent pas dans le % de l'algo." in bloc
+    assert "tx('en rodage', 'learning')" in h and "RODAGE" in bloc and "Ils n'entrent pas dans le % de l'algo." in bloc   # 1009 : le badge (RODAGE) remplace le texte du menu
 
 
 def test_pages_google_enrichies(tmp_path, monkeypatch):

@@ -102,6 +102,29 @@ jobs:
         timeout-minutes: 8
         run: |
           python foot/espn_foot.py --qualifs 2>&1 | tail -n 5 || true
+      # 1009 (14/12/2026, Lucas : classements officiels, compositions, blessés et suspendus, pages équipes) : des FAITS
+      # relevés sur les tableaux publics d'ESPN (foot/equipes_foot.py, règles dans sa docstring) — le classement
+      # officiel de chaque compétition (une lecture par ligue), l'effectif des équipes des 7 championnats publiés (50
+      # lectures au plus par passage, une équipe au plus une fois par jour) et les compositions des matchs commencés
+      # depuis moins de 6 h ou prévus sous 24 h (16 tableaux et 40 résumés au plus). Rien n'entre dans un % de l'algo.
+      # Jamais bloquant : sans ces fichiers, le classement calculé et le reste de la page ne changent pas.
+      - name: Classements officiels, effectifs et compositions (1009)
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          python foot/equipes_foot.py --classements 2>&1 | tail -n 45 || true
+          python foot/equipes_foot.py --effectifs 2>&1 | tail -n 9 || true
+          python foot/equipes_foot.py --compositions 2>&1 | tail -n 2 || true
+      # 1009 : la sonde — lecture seule, 30 lectures au plus. Elle n'imprime que des FORMES (noms de champs, codes HTTP,
+      # compteurs d'équipes et de joueurs par ligue), jamais une donnée en masse ni un nom de joueur : ce journal sert
+      # à vérifier ce que la source renvoie vraiment. À retirer une fois les formes confirmées.
+      - name: Sonde des classements, effectifs et compositions (1009, formes seulement)
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          python foot/equipes_foot.py --sonde 2>&1 | tee /tmp/sonde_1009.log || true
+          echo '### Foot - sonde 1009 (formes seulement)' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/sonde_1009.log >> "$GITHUB_STEP_SUMMARY" || true
       - name: Publier les résultats
         run: |
           set -euo pipefail
