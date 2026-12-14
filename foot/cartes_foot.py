@@ -42,10 +42,13 @@ def bas_resultat(m: dict, L: str) -> str:
     else:
         g = m["dom"] if x > y else m["ext"]
         txt = f"{g} a gagné {max(x, y)}-{min(x, y)}" if L == "fr" else f"{g} won {max(x, y)}-{min(x, y)}"
+    if m.get("prol") in ("ap", "tab"):                    # 988 : match de coupe allé en prolongation
+        txt += (" (a.p.)" if m["prol"] == "ap" else " (t.a.b.)") if L == "fr" else (" (a.e.t.)" if m["prol"] == "ap" else " (pens)")
     q = (m.get("p") or {}).get("1n2")
-    if q:
+    sj = m.get("s90") if m.get("prol") else m["score"]    # 988 : le 1N2 se juge sur le score à 90 minutes
+    if q and isinstance(sj, (list, tuple)) and len(sj) == 2:
         fav = max("1N2", key=lambda r: q[r])
-        res = "1" if x > y else ("N" if x == y else "2")
+        res = "1" if sj[0] > sj[1] else ("N" if sj[0] == sj[1] else "2")
         if L == "fr":
             txt += " · l'algo avait vu juste" if fav == res else " · surprise"
         else:

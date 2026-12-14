@@ -43,6 +43,17 @@ foot/etude_coupes_v3_foot.py, écrites avant le code :
   - STATISTIQUES DESCRIPTIVES d'un match (foot/stats_coupes_foot.py), classements, résultats, buteurs, passeurs,
     cartons et chronologie (foot/classements_foot.py) : des faits, jamais un % ; visibles selon la version.
 
+SCORE À 90 MINUTES EN COUPE (988, règle complète dans foot/reglementaire_foot.py) : le score ESPN d'un match de coupe
+inclut la prolongation, alors que les pronostics victoire / nul et de buts portent sur le temps réglementaire. Le
+suivi juge donc un match de coupe allé en prolongation sur son score à 90 minutes quand il est connu ; sinon le match
+est écarté du jugement de ces pronostics, et compté (« prolongation_ecartes » du bilan). La qualification reste jugée
+sur le score final. Les études déjà jugées (966, 983, 987) ne sont pas relancées.
+
+LE FOOT « COMPLET », SUITE (988) : classements des championnats ajoutés (« new leagues » et championnats lus sur ESPN,
+saisons d'été sur l'année civile), clubs des coupes reliés à leur championnat (clé « clubs » du bloc d'une coupe),
+bilan européen des clubs d'une coupe, buteurs / passeurs / cartons des saisons passées, records de la saison. Des
+faits seulement, jamais un % de l'algo.
+
 NOTE DE FIABILITÉ (949, v1) : 100 − 4 × l'écart (en points) entre % annoncé et % réalisé dans la même tranche, sur
 les saisons rejouées 2022-2026 (foot/bilan_historique_foot.json), − 4 points par match manquant sous 6 matchs joués
 cette saison par l'équipe la moins connue, − 5 pour un promu ; bornée entre 0 et 100.
@@ -67,6 +78,7 @@ import modele_foot as MO  # noqa: E402
 import fiabilite_foot as FI  # noqa: E402
 import modele_foot_v2 as V2  # noqa: E402
 import nouveaux_foot as NF  # noqa: E402
+import reglementaire_foot as RG  # noqa: E402
 
 CLE_SUIVI = "prive/foot/suivi.json"
 CLE_RETRAITS = "prive/foot/retraits.json"
@@ -558,7 +570,8 @@ def details() -> dict:
 
 def details_coupes(doc_coupes: dict | None = None, doc_details: dict | None = None) -> dict:
     """987 : mi-temps, tirs au but et qualifié des matchs de coupe (ESPN, foot/brut/coupes_details.json.gz), sous
-    l'identifiant du site « coupe:date:domicile:extérieur »."""
+    l'identifiant du site « coupe:date:domicile:extérieur ». 988 : + « fin » ("ap" / "tab") et « s90 » (le score à 90
+    minutes) d'un match allé en prolongation, d'après les deux fichiers de la collecte (reglementaire_foot)."""
     import espn_foot as ES
     try:
         doc_coupes = ES.charger_coupes() if doc_coupes is None else doc_coupes
@@ -566,13 +579,16 @@ def details_coupes(doc_coupes: dict | None = None, doc_details: dict | None = No
     except Exception:  # noqa: BLE001
         return {}
     out = {}
+    prol = RG.prolongations(doc_coupes, doc_details, COUPES)
     for c in COUPES:
         dd = (doc_details or {}).get("matchs", {}).get(c) or {}
         for ident, m in ((doc_coupes or {}).get("matchs", {}).get(c) or {}).items():
             v = dd.get(ident)
-            if not isinstance(v, dict) or len(m) < 6 or m[5] != "post":
+            v = v if isinstance(v, dict) else {}
+            if len(m) < 6 or m[5] != "post":
                 continue
             d = {k: v[k] for k in ("mt", "tab", "qual") if k in v}
+            d.update(prol.get((c, str(ident)), {}))             # 988 : prolongation, score à 90 minutes
             if d:
                 out[f"{c}:{ES.jour_londres(m[0])}:{m[1]}:{m[2]}"] = d
     return out
@@ -581,7 +597,12 @@ def details_coupes(doc_coupes: dict | None = None, doc_details: dict | None = No
 def suivre(suivi: dict, matchs: list[dict], maintenant: str, res: dict, det: dict | None = None) -> dict:
     """Le dernier % publié avant le coup d'envoi est figé ; le score est ajouté quand il est connu.
     Revue 949 : un match reporté (même affiche, autre date à 10 jours au plus) remplace l'ancienne entrée tant que
-    celle-ci n'a pas de score ; un résultat publié à une autre date que celle prévue (± 7 jours) est quand même relié."""
+    celle-ci n'a pas de score ; un résultat publié à une autre date que celle prévue (± 7 jours) est quand même relié.
+    988 — COUPES : « score » reste le score final d'ESPN, PROLONGATION COMPRISE (c'est lui qu'on affiche). Les détails
+    du match portent « fin » ("ap" / "tab") et, quand il est connu, « s90 », le score à 90 minutes : c'est ce score-là
+    qui juge victoire / nul et les pronostics de buts (issue_suivi, bilan_direct, retraits, fantôme) ; un match allé
+    en prolongation sans score à 90 minutes connu est écarté de ce jugement et compté. Règle complète :
+    foot/reglementaire_foot.py."""
     for m in matchs:
         if m["debut"] > maintenant:
             for k2 in [k for k, v in suivi.items() if not k.startswith("_") and k != m["id"] and "score" not in v
@@ -620,6 +641,14 @@ def suivre(suivi: dict, matchs: list[dict], maintenant: str, res: dict, det: dic
             cle = k if k in det else f"{v['div']}:{v.get('joue_le', '')}:{v['dom']}:{v['ext']}"
             if cle in det:
                 v["details"] = det[cle]
+    if det:                                            # 988 : un match de coupe complète ses détails tant que la collecte en
+        for k, v in suivi.items():                     # apporte (prolongation, score à 90 minutes, tirs au but, qualifié)
+            if k.startswith("_") or v.get("div") not in COUPES or "score" not in v:
+                continue
+            cle = k if k in det else f"{v['div']}:{v.get('joue_le', '')}:{v['dom']}:{v['ext']}"
+            plus = {a: b for a, b in (det.get(cle) or {}).items() if (v.get("details") or {}).get(a) is None and b is not None}
+            if plus:
+                v["details"] = {**(v.get("details") or {}), **plus}
     return suivi
 
 
@@ -651,12 +680,19 @@ SCORES_EXACTS = ("0-0", "1-0", "0-1", "1-1", "2-0", "0-2", "2-1", "1-2", "2-2", 
 
 
 def issue_suivi(marche: str, v: dict):
-    """963 : l'issue d'un pronostic suivi, ou None s'il ne peut pas encore être jugé (détail manquant)."""
-    if jugeable(marche):
-        return _issue(marche, v["score"])
+    """963 : l'issue d'un pronostic suivi, ou None s'il ne peut pas encore être jugé (détail manquant).
+    988 : un match de coupe est jugé sur son score à 90 MINUTES (reglementaire_foot.score_juge) pour tout ce qui
+    porte sur le temps réglementaire ; allé en prolongation sans score à 90 minutes connu → None (écarté, compté).
+    La qualification garde le score final (prolongation et tirs au but compris), la mi-temps ne change pas."""
+    if jugeable(marche):                                # 988 : en coupe, le score à 90 minutes (None : écarté du jugement)
+        s = RG.score_juge(v, COUPES)
+        return None if s is None else _issue(marche, s)
     d = v.get("details") or {}
     if marche == "score_exact":                         # 987 : la classe du score (15 scores, sinon « autre »)
-        k = f"{v['score'][0]}-{v['score'][1]}"
+        s = RG.score_juge(v, COUPES)                    # 988 : à 90 minutes
+        if s is None:
+            return None
+        k = f"{s[0]}-{s[1]}"
         return k if k in SCORES_EXACTS else "autre"
     if marche == "qualif":                              # 987 : l'équipe qui reçoit au retour s'est-elle qualifiée ?
         if d.get("qual") in ("dom", "ext"):
@@ -708,8 +744,9 @@ def bilan_direct(suivi: dict) -> dict:
     for k, v in suivi.items():
         if k.startswith("_") or "score" not in v:
             continue
-        b = out.setdefault(v["div"], {"n": 0, "n1n2": 0, "favori_ok": 0, "brier": 0.0, "cal": {}, "marches": {}})
+        b = out.setdefault(v["div"], {"n": 0, "n1n2": 0, "favori_ok": 0, "brier": 0.0, "cal": {}, "marches": {}, "prol": 0})
         b["n"] += 1
+        b["prol"] += RG.ecarte(v, COUPES)               # 988 : prolongation sans score à 90 minutes — compté, pas jugé
         for marche, p in v["p"].items():
             o = issue_suivi(marche, v)
             if o is None:
@@ -748,6 +785,8 @@ def bilan_direct(suivi: dict) -> dict:
     final = {}
     for div, b in out.items():
         f = {"n": b["n"], "rodage": b["n"] < 30, "n_1n2": b["n1n2"]}
+        if b["prol"]:
+            f["prolongation_ecartes"] = int(b["prol"])
         if b["n1n2"]:
             f["favori_gagne"] = round(100 * b["favori_ok"] / b["n1n2"], 1)
             f["brier_1n2"] = round(b["brier"] / b["n1n2"], 4)
@@ -772,7 +811,10 @@ def retraits(suivi: dict, anciens: dict | None = None) -> dict:
         for marche, p in v["p"].items():
             if not jugeable(marche):
                 continue
-            o = _issue(marche, v["score"])
+            s90 = RG.score_juge(v, COUPES)              # 988 : en coupe, le score à 90 minutes
+            if s90 is None:
+                continue
+            o = _issue(marche, s90)
             if marche == "1n2":
                 if not all(r in v["nv"] for r in "1N2"):
                     continue
@@ -836,6 +878,14 @@ def termines(suivi: dict, aujourd_hui: dt.date, maintenant: str = "") -> list[di
             m["fiab"] = v["fiab"]
         if v["div"] in COUPES:
             m["rodage"] = True
+            d = v.get("details") if isinstance(v.get("details"), dict) else {}
+            if "score" in v and d.get("fin") in RG.PROLONGATION:    # 988 : « a.p. » / « t.a.b. », et le score à 90 minutes qui juge
+                m["prol"] = d["fin"]
+                s90 = RG.score_juge(v, COUPES)
+                if s90 is not None:
+                    m["s90"] = s90
+                if isinstance(d.get("tab"), list) and len(d["tab"]) == 2:
+                    m["tab"] = d["tab"]
         out.append(m)
     return out
 
@@ -923,19 +973,59 @@ def contexte_stats(doc_coupes: dict, noms: dict, etude: dict | None = None, char
                        COUPES, ES.ETE)
 
 
-def competitions(auj: dt.date, noms: dict, doc_coupes: dict, doc_joueurs: dict, ctx=None, charger=None) -> dict:
+def clubs_des_coupes(ctx, doc_coupes: dict, auj: dt.date) -> dict:
+    """988 : {coupe: {"clubs": {nom ESPN: [championnat, nom du championnat]}, "europe": {nom ESPN: bilan européen}}}
+    pour les clubs de la saison en cours de chaque coupe (matchs joués ou annoncés). « clubs » relie le nom ESPN d'un
+    club de coupe à son nom dans SON championnat (table des noms, toutes divisions : la reconnaissance du modèle de
+    coupe, coupes_foot.reconnaitre) : la vue Équipe d'un club de championnat montre ainsi ses matchs de coupe. Un club
+    connu seulement par les coupes n'y est pas : sa vue Équipe se limite à ses matchs de coupe et à son bilan
+    européen (depuis 2011, les trois coupes, matchs joués avant aujourd'hui)."""
+    import classements_foot as CL
+    import coupes_foot as CF
+    import stats_coupes_foot as SC
+    debut, jour = CL.debut_saison(auj), auj.isoformat()
+    out = {}
+    for c in COUPES:
+        noms_c = set()
+        for m in ((doc_coupes or {}).get("matchs", {}).get(c) or {}).values():
+            if len(m) >= 6 and m[5] in ("post", "pre", "in") and str(m[0])[:10] >= debut:
+                noms_c.update(n for n in (m[1], m[2]) if n and not _fictif(n))
+        clubs, europe = {}, {}
+        for n in sorted(noms_c):
+            try:
+                ident = ctx.identite(n, jour)
+            except Exception:  # noqa: BLE001 — un nom non reconnu ne bloque rien
+                ident = None
+            if ident:
+                clubs[n] = [ident[0], ident[1]]
+            cup = [m for m in ctx.par_equipe.get(n, ()) if m[0] < jour]
+            if cup:
+                europe[n] = {**SC._bilan([(m[4], m[5]) if m[2] == n else (m[5], m[4]) for m in cup]),
+                             "saisons": len({CF.saison_du(m[0]) for m in cup})}
+        out[c] = {"clubs": clubs, "europe": europe}
+    return out
+
+
+def competitions(auj: dt.date, noms: dict, doc_coupes: dict, doc_joueurs: dict, ctx=None, charger=None,
+                 doc_hist: dict | None = None) -> dict:
     """{code: bloc de classements_foot.competition} : les 7 championnats publiés (classement, résultats de la saison,
-    statistiques, joueurs, historique, bilan européen), les 6 championnats « données » (classement et statistiques) et
-    les 3 coupes (phase de ligue, résultats, joueurs, date de la prochaine journée)."""
+    statistiques, joueurs, historique, bilan européen, records), les championnats « données » (classement et
+    statistiques) et les 3 coupes (phase de ligue, résultats, joueurs, date de la prochaine journée).
+    988 : + les dix championnats « new leagues » et les championnats lus sur ESPN (classement et statistiques ; un
+    championnat d'été est classé sur l'année civile, classements_foot.saison_affichee) ; pour une coupe, les clubs
+    reliés à leur championnat et leur bilan européen (clubs_des_coupes) ; les joueurs des saisons passées
+    (doc_hist = foot/brut/joueurs_historique.json.gz) pour les championnats publiés et les coupes."""
     import classements_foot as CL
     import espn_foot as ES
     charger = charger or CO.charger
     cur = CO.saison_en_cours(auj)
     out = {}
     mj = (doc_joueurs or {}).get("matchs") or {}
-    for div, nom in {**CO.DIVS, **CO.DIVS_DONNEES}.items():
+    hist_t, hist_j = (doc_hist or {}).get("saisons") or {}, (doc_hist or {}).get("jusqua") or {}
+    for div, nom in {**CO.DIVS, **CO.DIVS_DONNEES, **CO.DIVS_NOUVEAUX, **ES.NOMS_LIGUES_ESPN}.items():
         doc = charger(div)
-        lignes = CL.lignes_saison(doc, auj, div in ES.ETE)
+        ete = div in ES.ETE
+        lignes, etiquette = CL.saison_affichee(doc, auj, ete)
         if not lignes:
             continue
         publie = div in CO.DIVS
@@ -949,16 +1039,36 @@ def competitions(auj: dt.date, noms: dict, doc_coupes: dict, doc_joueurs: dict, 
                     europe[fd] = SC._bilan([(m[4], m[5]) if m[2] == espn else (m[5], m[4]) for m in cup])
         out[div] = CL.competition(div, nom, lignes, auj, doc=doc if publie else None, saison=cur,
                                   matchs_joueurs=list(mj.get(div, {}).values()) if publie else None,
-                                  equipe=lambda n, t=table: t.get(n, n), resultats=publie, europe=europe or None)
+                                  equipe=lambda n, t=table: t.get(n, n), resultats=publie, europe=europe or None,
+                                  etiquette=etiquette, ete=ete)
+        if publie and hist_t.get(div):
+            sp = CL.saisons_passees(hist_t[div], hist_j.get(div), lambda n, t=table: t.get(n, n),
+                                    {r[2] for r in lignes} | {r[3] for r in lignes})
+            if sp:
+                out[div]["saisons_joueurs"] = sp
     debut = CL.debut_saison(auj)
+    liens = {}
+    if ctx is not None:
+        try:
+            liens = clubs_des_coupes(ctx, doc_coupes, auj)
+        except Exception as e:  # noqa: BLE001 — jamais bloquant
+            print(f"::warning::clubs des coupes indisponibles ({type(e).__name__} : {e})", flush=True)
     for c, nom in COUPES.items():
         tous = ((doc_coupes or {}).get("matchs", {}).get(c) or {}).values()
         ms = [(ES.jour_londres(m[0]), m[1], m[2], int(m[3]), int(m[4])) for m in tous
               if len(m) >= 6 and m[5] == "post" and m[3] is not None and m[4] is not None and str(m[0])[:10] >= debut]
-        bloc = CL.competition(c, nom, ms, auj, matchs_joueurs=list(mj.get(c, {}).values()), coupe=True)
+        bloc = CL.competition(c, nom, ms, auj, matchs_joueurs=list(mj.get(c, {}).values()), coupe=True,
+                              etiquette=CL.etiquette_saison(int(debut[:4])))
         avenir = sorted(str(m[0]) for m in tous if len(m) >= 6 and m[5] == "pre" and str(m[0])[:10] >= auj.isoformat())
         if avenir:
             bloc["prochain"] = avenir[0]
+        for k in ("clubs", "europe"):                       # 988
+            if (liens.get(c) or {}).get(k):
+                bloc[k] = liens[c][k]
+        if hist_t.get(c):
+            sp = CL.saisons_passees(hist_t[c], hist_j.get(c))
+            if sp:
+                bloc["saisons_joueurs"] = sp
         if ms or avenir:
             out[c] = bloc
     return out
@@ -1051,8 +1161,8 @@ def main(argv: list[str]) -> int:
             if cand.get("id"):                              # 987 : la règle du fantôme (bascule, promotion), puis l'état au coffre
                 import coupes_v3_foot as C3
                 avant = json.dumps(fantome, sort_keys=True)
-                fantome = C3.juger_fantome(suivi, fantome, cand["id"], auj.isoformat(), list(COUPES),
-                                           publiables_coupes(etu, None))
+                fantome = C3.juger_fantome(RG.suivi_90(suivi, COUPES), fantome, cand["id"], auj.isoformat(), list(COUPES),
+                                           publiables_coupes(etu, None))        # 988 : jugé sur le score à 90 minutes
                 fantome_change = json.dumps(fantome, sort_keys=True) != avant
                 promus = C3.promotions(fantome, cand["id"])
                 print(f"Fantôme des coupes : candidat {cand['id']} · {fantome.get('suivis', 0)} matchs suivis sur "
@@ -1081,7 +1191,7 @@ def main(argv: list[str]) -> int:
         import espn_foot as ES
         doc_c, noms_e, doc_j = ES.charger_coupes(), ES.charger_noms(), ES.charger_joueurs()
         ctx = contexte_stats(doc_c, noms_e, etu)
-        extras["competitions"] = competitions(auj, noms_e, doc_c, doc_j, ctx)
+        extras["competitions"] = competitions(auj, noms_e, doc_c, doc_j, ctx, doc_hist=ES.charger_joueurs_historique())
         chronologies(fini, noms_e, doc_j)
         stats = stats_des_matchs(matchs, fini, ctx)
     except Exception as e:  # noqa: BLE001
