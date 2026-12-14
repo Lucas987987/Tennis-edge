@@ -5,6 +5,7 @@
     python foot/collecte_foot.py --saison 2627            # saison en cours, tous les championnats suivis
     python foot/collecte_foot.py --calendrier             # matchs à venir (fixtures.csv) -> foot/brut/calendrier.json
     python foot/collecte_foot.py --graines F1_1011.csv ...  # import de fichiers déjà téléchargés (amorçage)
+    python foot/collecte_foot.py --nouveaux               # 983 : les championnats « new leagues » (un CSV par pays)
 
 L'algo foot est indépendant des cotes : seules les colonnes de match sont gardées (score, mi-temps, tirs,
 tirs cadrés, corners, cartons). Les colonnes de cotes de football-data ne sont jamais écrites.
@@ -51,6 +52,24 @@ DIVS_DONNEES = {
     "T1": "Süper Lig",
     "G1": "Super League grecque",
 }
+# 983 (Lucas, 14/12/2026 : « On doit avoir absolument les Coupes d'Europe ») : dix championnats de plus, toujours comme
+# DONNÉES seulement (aucune page, aucun pronostic), tirés de la page « new leagues » de football-data : UN fichier par
+# pays, toutes saisons confondues (https://www.football-data.co.uk/new/<CODE>.csv ; colonnes Country, League, Season,
+# Date, Time, Home, Away, HG, AG, Res, puis des cotes qui ne sont JAMAIS lues ni écrites). Les championnats déjà suivis
+# ne changent pas.
+DIVS_NOUVEAUX = {
+    "AUT": "Bundesliga autrichienne",
+    "SWZ": "Super League suisse",
+    "DNK": "Superliga danoise",
+    "NOR": "Eliteserien",
+    "SWE": "Allsvenskan",
+    "POL": "Ekstraklasa",
+    "ROU": "Liga 1 roumaine",
+    "RUS": "Premier League russe",
+    "IRL": "Premier Division irlandaise",
+    "FIN": "Veikkausliiga",
+}
+URL_NOUVEAU = "https://www.football-data.co.uk/new/{code}.csv"
 PREMIERE_SAISON = "1011"
 URL_SAISON = "https://www.football-data.co.uk/mmz4281/{s}/{d}.csv"
 URL_CALENDRIER = "https://www.football-data.co.uk/fixtures.csv"
@@ -96,6 +115,78 @@ def lire_csv(texte: str) -> list[tuple[str, list]]:
             continue
         sortie.append(((r.get("Div") or "").strip(), [d, (r.get("Time") or "").strip(), dom, ext] + vals))
     return sortie
+
+
+def _saison_juillet(iso: str) -> str:
+    j = dt.date.fromisoformat(iso)
+    a = j.year if j.month >= 7 else j.year - 1
+    return f"{a % 100:02d}{(a + 1) % 100:02d}"
+
+
+def _col(r: dict, *noms):
+    """La première colonne présente parmi plusieurs écritures possibles (lecture tolérante)."""
+    for n in noms:
+        v = r.get(n)
+        if v is not None and str(v).strip() != "":
+            return str(v).strip()
+    return ""
+
+
+def lire_csv_nouveau(texte: str) -> dict:
+    """983 : un fichier « new leagues » (toutes les saisons d'un pays) → {saison: [lignes au format de lire_csv]}.
+
+    Lecture tolérante : colonnes reconnues sans tenir compte de la casse ni des espaces (Home / HomeTeam, Away /
+    AwayTeam, HG / FTHG, AG / FTAG) ; toute autre colonne — les cotes en particulier — est ignorée ; une ligne sans
+    date lisible, sans équipe ou sans score est écartée. Saison : la colonne Season quand elle s'écrit « 2012/2013 »
+    (→ « 1213 ») ; pour un championnat joué sur l'année civile (« 2012 » : Norvège, Suède, Finlande, Irlande) ou sans
+    colonne Season, la saison de la DATE du match, bascule au 1er juillet comme partout ailleurs dans l'algo foot.
+    Les statistiques de match (tirs, corners, cartons) n'existent pas dans ces fichiers : elles valent None."""
+    texte = (texte or "").lstrip("\ufeff")
+    saisons: dict = {}
+    vus = set()
+    for brut in csv.DictReader(io.StringIO(texte)):
+        r = {str(k).strip().lower(): v for k, v in brut.items() if k is not None}
+        d = date_iso(_col(r, "date"))
+        dom, ext = _col(r, "home", "hometeam"), _col(r, "away", "awayteam")
+        x, y = _ent(_col(r, "hg", "fthg")), _ent(_col(r, "ag", "ftag"))
+        if not d or not dom or not ext or x is None or y is None or x < 0 or y < 0:
+            continue
+        s = _col(r, "season").replace("-", "/")
+        if "/" in s and len(s.split("/")[0]) == 4 and s.split("/")[0].isdigit():
+            a = int(s.split("/")[0])
+            saison = f"{a % 100:02d}{(a + 1) % 100:02d}"
+        else:
+            saison = _saison_juillet(d)
+        if (d, dom, ext) in vus:
+            continue
+        vus.add((d, dom, ext))
+        heure = _col(r, "time")
+        saisons.setdefault(saison, []).append([d, heure if ":" in heure else "", dom, ext, x, y] + [None] * 12)
+    return saisons
+
+
+def collecter_nouveaux(codes=None, journal=print) -> int:
+    """983 : télécharge chaque fichier « new leagues » et range ses saisons dans foot/brut/<CODE>.json.gz (résultats
+    seuls). Renvoie le nombre de championnats lus ; un fichier absent ou illisible n'arrête rien."""
+    lus = 0
+    for code in (codes or DIVS_NOUVEAUX):
+        try:
+            saisons = lire_csv_nouveau(telecharger_nouveau(code))
+        except Exception as e:  # noqa: BLE001
+            journal(f"::warning::{code} (new leagues) : {e}")
+            continue
+        if not saisons:
+            journal(f"::warning::{code} (new leagues) : aucun match lisible (colonnes changées ?)")
+            continue
+        n = sum(1 for s, lignes in sorted(saisons.items()) if poser(code, s, lignes))
+        lus += 1
+        journal(f"{code} {DIVS_NOUVEAUX.get(code, '')} : {sum(len(v) for v in saisons.values())} matchs, "
+                f"{len(saisons)} saisons ({n} écrites)")
+    return lus
+
+
+def telecharger_nouveau(code: str) -> str:
+    return telecharger(URL_NOUVEAU.format(code=code))
 
 
 def lire_calendrier(texte: str, divs=DIVS) -> list[list]:
@@ -182,6 +273,11 @@ def main(argv: list[str]) -> int:
                       ensure_ascii=False, indent=0)
         print(f"calendrier : {len(cal)} matchs à venir")
         return 0
+    if "--nouveaux" in argv:                            # 983 : un fichier par pays, toutes saisons (historique et en cours)
+        lus = collecter_nouveaux()
+        print(f"championnats « new leagues » : {lus}/{len(DIVS_NOUVEAUX)} lus")
+        if "--historique" not in argv:
+            return 0
     if "--historique" in argv:                          # 964 : les saisons manquantes des championnats « données »
         cur, n = saison_en_cours(), 0
         a = int(PREMIERE_SAISON[:2])

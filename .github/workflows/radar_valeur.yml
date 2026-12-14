@@ -1,0 +1,70 @@
+name: Radar de valeur - rejeu (paquet 984)
+
+# 14/12/2026 — paquet 984 (Lucas : « Il faut que l'on arrive à trouver quelque chose qui trouve les meilleurs matchs à
+# jouer », puis « Construis le radar »). simulateur/radar_valeur.py --rejeu (règle écrite dans sa docstring, appliquée
+# telle quelle) : sur les données déjà gardées, un book français a-t-il payé plus que le prix juste de Pinnacle au même
+# relevé, et ce prix battait-il la clôture Pinnacle juste (CLV, seule validation ; rien avant 30) ?
+#   tennis : les courbes de prix par book du coffre (parts/hist_book_*) ; basket : prive/basket/cotes/ ;
+#   foot : football-data, à titre indicatif (aucun book français dans cette source ; fichiers lus en mémoire).
+# PRIVÉ : le détail (books compris) part sur le Telegram privé et au coffre (prive/radar/rejeu.json). Le résumé du run
+# (public) ne reçoit que des agrégats : ni prix, ni nom de joueur ou d'équipe, ni nom de book. Rien n'est commité.
+# 0 requête au fournisseur de cotes. Le radar EN DIRECT ne tourne pas ici : il est lancé par « Courbes live + alertes
+# forward » (tennis) et par « Basket - cotes de clôture » (basket), qui ont déjà les prix frais.
+on:
+  workflow_dispatch:
+    inputs:
+      sports:
+        description: 'Sports à rejouer'
+        type: choice
+        default: 'tennis,basket,foot'
+        options:
+          - 'tennis,basket,foot'
+          - tennis
+          - basket
+          - foot
+  schedule:
+    - cron: '37 9 * * 1'          # chaque lundi : le rejeu grandit avec les données
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radar-valeur-rejeu
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  R2_HIST_MATERIALIZE: '1'
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+
+jobs:
+  rejeu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+      - name: Cotes privées — rapatrier
+        env:
+          ETAT_CHAUD: ${{ vars.ETAT_CHAUD || 'double' }}
+        run: python3 scripts/cotes_privees.py pull || true
+      - name: Restaurer les partitions de courbes archivées
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/restore_curves.py || true
+      - name: Rejeu du radar (agrégats au résumé, détail sur le Telegram privé et au coffre)
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SPORTS: ${{ inputs.sports || 'tennis,basket,foot' }}
+        run: |
+          set -euo pipefail
+          python simulateur/radar_valeur.py --rejeu "$SPORTS" --telegram . 2>&1 | tee /tmp/radar_rejeu.log
+          echo '### Radar de valeur - rejeu (agrégats)' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/radar_rejeu.log >> "$GITHUB_STEP_SUMMARY"
