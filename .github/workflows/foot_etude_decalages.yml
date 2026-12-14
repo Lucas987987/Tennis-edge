@@ -1,0 +1,57 @@
+name: Foot - rejeu historique des décalages (paquet 977)
+
+# 14/12/2026 — paquet 977 (Lucas : « voir si quand telle équipe a tel % de chances de gagner, ça se produit réellement
+# ou si c'est en plus, en moins »). À lancer À LA MAIN. foot/decalages_foot.py --rejeu (règle dans sa docstring) lit les
+# fichiers de football-data des 7 championnats publiés depuis 2020-21, rejoue les saisons 2023-24 à aujourd'hui match
+# après match (les décalages qui auraient été signalés avec les seules données antérieures, puis l'issue), et écrit
+# foot/etude_decalages_foot.json : des agrégats seulement (n, annoncé, réel, z), ni prix ni équipe. Les fichiers
+# téléchargés restent en mémoire : aucune cote n'est écrite sur le disque ni publiée. Les chiffres sont dans le résumé.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: foot-etude-decalages
+  cancel-in-progress: false
+
+jobs:
+  rejeu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /foot/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Rejeu historique
+        run: |
+          set -euo pipefail
+          python foot/decalages_foot.py --rejeu 2>&1 | tee /tmp/rejeu_decalages.log
+          echo '### Foot - rejeu historique des décalages' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/rejeu_decalages.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier l'étude (agrégats seulement)
+        run: |
+          set -euo pipefail
+          cp foot/etude_decalages_foot.json /tmp/etude_decalages_foot.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            cp /tmp/etude_decalages_foot.json foot/etude_decalages_foot.json
+            git add -- foot/etude_decalages_foot.json
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Foot - rejeu historique des décalages (paquet 977)'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
+          exit 1
