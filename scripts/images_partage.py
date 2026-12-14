@@ -58,8 +58,9 @@ def disponible():
         return False
 
 
-def carte(chemin, racine, home, away, sous_titre, L='fr', p_home=None, gagnant=None, etiquette='TENNIS'):
-    """Écrit la carte PNG. p_home : % public seulement (None = à venir, aucun chiffre). gagnant : 'home' | 'away'."""
+def carte(chemin, racine, home, away, sous_titre, L='fr', p_home=None, gagnant=None, etiquette='TENNIS', texte_bas=None):
+    """Écrit la carte PNG. p_home : % public seulement (None = à venir, aucun chiffre). gagnant : 'home' | 'away'.
+    970 : texte_bas remplace la phrase du bas d'une carte sans % (foot : le résultat d'un match joué)."""
     from PIL import Image, ImageDraw
     t = TEXTES.get(L, TEXTES['fr'])
     if 'fond' not in _POLICES:
@@ -98,7 +99,8 @@ def carte(chemin, racine, home, away, sous_titre, L='fr', p_home=None, gagnant=N
             bas = t['gagne'].format(n=n) + ' · ' + (t['juste'] if juste else t['surprise'])
         d.text((60, 500), bas, font=_ajuste(d, racine, 'barlow-600', bas, 34, L_W - 120), fill=ENCRE)
     else:
-        d.text((60, 470), t['verrou'], font=_ajuste(d, racine, 'barlow-600', t['verrou'], 40, L_W - 120), fill=BALLE)
+        bas = texte_bas or t['verrou']
+        d.text((60, 470), bas, font=_ajuste(d, racine, 'barlow-600', bas, 40, L_W - 120), fill=BALLE)
     f_pied = _police(racine, 'barlow-600', 30)
     d.text((L_W - 60 - d.textlength('gamesetalgo.com', font=f_pied), 566), 'gamesetalgo.com', font=f_pied, fill=BALLE)
     os.makedirs(os.path.dirname(chemin), exist_ok=True)
