@@ -82,8 +82,8 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .mpm .seuil button{width:34px;height:34px;border-radius:999px;border:1px solid var(--line2);background:none;color:var(--ink);font-size:1.1rem;font-weight:700;cursor:pointer}
 .algo-l{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 6px;padding:8px 10px;border:1px solid var(--p1);border-radius:10px}.algo-l span{font-weight:600;font-size:.88rem}.algo-l b{font-family:var(--cond);font-size:1.5rem;color:var(--p1);margin-left:auto}.algo-l small{flex-basis:100%;color:var(--dim);font-size:.72rem}
 .bande{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;margin:6px 0}.bande div{text-align:center;padding:6px 4px;border:1px solid var(--line);border-radius:10px}.bande small{display:block;color:var(--dim);font-size:.68rem}.bande b{display:block;font-family:var(--cond);font-size:1.15rem}.bande em{font-style:normal;color:var(--dim);font-size:.68rem}
-.nt.h{fill:var(--ok)}.nt.m{fill:#E8B931}.nt.b{fill:var(--orange)}.pt{display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:middle}.pt.h{background:var(--ok)}.pt.m{background:#E8B931}.pt.b{background:var(--orange)}
-.ntb{display:inline-block;min-width:26px;padding:1px 5px;border-radius:6px;font-weight:700;color:#141225}.ntb.h{background:var(--ok)}.ntb.m{background:#E8B931}.ntb.b{background:var(--orange)}
+.nt.h{fill:var(--ok)}.nt.mo{fill:#E8B931}.nt.b{fill:var(--orange)}.pt{display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:middle}.pt.h{background:var(--ok)}.pt.mo{background:#E8B931}.pt.b{background:var(--orange)}
+.ntb{display:inline-block;min-width:26px;padding:1px 5px;border-radius:6px;font-weight:700;color:#141225}.ntb.h{background:var(--ok)}.ntb.mo{background:#E8B931}.ntb.b{background:var(--orange)}
 .dp{padding:8px 10px;margin-top:8px;border:1px solid var(--line);border-radius:10px}.dp.sien{border-color:var(--ok)}.dp-l{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:baseline}.dp-l span{font-weight:600;font-size:.88rem}.dp-l small{color:var(--dim);font-size:.72rem}.dp-l b{font-family:var(--cond);font-size:1.15rem}.dp-l em{font-style:normal;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid var(--line2)}.dp-l em.ok{color:var(--ok);border-color:var(--ok)}.dp-l em.ko{color:var(--ko);border-color:var(--ko)}
 svg.terrain{width:100%;height:auto;margin-top:6px}.dv2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dv2>div>b{display:block;font-size:.86rem}.dv2>div>small{display:block;color:var(--dim);font-size:.7rem;margin-bottom:4px}
 .dv{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line)}.dv small{font-size:.72rem;color:var(--dim)}.dv b{font-family:var(--cond)}.dv em{font-style:normal;font-size:.7rem;font-weight:700}.dv em.ok{color:var(--ok)}.dv em.ko{color:var(--ko)}
@@ -855,7 +855,7 @@ function noteDe(comp, g) {
   const a = S[i], b = S[i + 1];
   return Math.round(b > a ? i + (x - a) / (b - a) : i);
 }
-const classeNote = n => n >= 60 ? 'h' : n >= 45 ? 'm' : 'b';
+const classeNote = n => n >= 60 ? 'h' : n >= 45 ? 'mo' : 'b';   // 1008 : « m » prenait la règle .m (largeur 100 %) des cartes de match
 const seuilMin = k => (k === 'evaluation' ? -10 : 1);
 function seuilDe(k, s, vals) {
   const cle = `${E.joueur}|${k}`;
@@ -863,6 +863,7 @@ function seuilDe(k, s, vals) {
   E.seuilK = k;
   return E.seuil;
 }
+const MARGE_SEUIL = 30;   // 1008
 function matchParMatch(P, ctx, k, s, compJ) {
   const jeux = P ? P.jeux : [], ik = iStat(k);
   const tous = jeux.map(g => g[3 + ik]).filter(x => x != null);
@@ -886,7 +887,8 @@ function matchParMatch(P, ctx, k, s, compJ) {
       + `<text x="${i * bw + bw / 2}" y="${base + 24}" text-anchor="middle" font-size="8.5" fill="var(--p1)">${tx('prochain', 'next')}</text>`;
   }
   if (avecMin) svg += `<text x="0" y="${base + 46}" font-size="8.5" fill="var(--dim)">${tx("sous chaque match : ses minutes", 'under each match: his minutes')}</text>`;
-  svg += `<line x1="0" x2="${W}" y1="${y(N)}" y2="${y(N)}" stroke="var(--ball)" stroke-width="2"/><text x="${W - 2}" y="${y(N) - 4}" text-anchor="end" font-size="11" font-weight="700" fill="var(--ball)">${N}</text>`;
+  // 1008 : la valeur du seuil va dans une marge à droite (elle chevauchait la valeur de l'algo sur la dernière colonne)
+  svg += `<line x1="0" x2="${W}" y1="${y(N)}" y2="${y(N)}" stroke="var(--ball)" stroke-width="2"/><rect x="${W + 3}" y="${y(N) - 8}" width="${MARGE_SEUIL - 4}" height="16" rx="4" fill="var(--ball)"/><text x="${W + 1 + MARGE_SEUIL / 2}" y="${y(N) + 4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#141225">${N}</text>`;
   const tuile = (titre, val, sous, cl) => `<div class="tuile${cl ? ' ' + cl : ''}"><small>${titre}</small><b>${val}</b><em>${sous}</em></div>`;
   const pc = (a, b) => b ? `${Math.round(100 * a / b)} %` : '–';
   const T = [];
@@ -912,7 +914,7 @@ function matchParMatch(P, ctx, k, s, compJ) {
   return `<div class="carte mpm"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>${tx('📈 Match par match', '📈 Match by match')} · ${esc(libStat(k))}</b>
     <span class="seuil"><small>${tx('Seuil', 'Threshold')}</small><button type="button" data-seuil="-1" aria-label="${tx('Baisser le seuil', 'Lower the threshold')}">−</button><b>${N}</b><button type="button" data-seuil="1" aria-label="${tx('Monter le seuil', 'Raise the threshold')}">+</button></span></div>
     <p class="sub" style="margin:4px 0 0"><b style="color:var(${n10 * 2 >= v.length ? '--ok' : '--ko'})">${tx(`Au moins ${N} : ${n10} fois sur ses ${v.length} derniers matchs`, `At least ${N}: ${n10} times in his last ${v.length} matches`)}</b> · ${tx('moyenne', 'average')} ${dec(moy(d10))} (${tx('saison', 'season')} ${dec(moy(tous))})</p>
-    <svg class="forme" viewBox="0 0 ${W} ${H}" role="img" aria-label="${tx('Ses derniers matchs face au seuil', 'His last matches against the threshold')}">${svg}</svg>
+    <svg class="forme" viewBox="0 0 ${W + MARGE_SEUIL} ${H}" role="img" aria-label="${tx('Ses derniers matchs face au seuil', 'His last matches against the threshold')}">${svg}</svg>
     ${(f => f && f[0] >= 30 ? `<p class="leg" style="margin:6px 0 0">🎯 ${tx(`Pour lui, la fourchette « 8 fois sur 10 » de l'algo (${esc(libStat(k).toLowerCase())}) a tenu <b>${f[1]} fois sur ${f[0]}</b> (${Math.round(100 * f[1] / f[0])} %) depuis le 14/12/2026.`, `For him, the algo's “8 times in 10” range (${esc(libEn(k))}) held <b>${f[1]} times out of ${f[0]}</b> (${Math.round(100 * f[1] / f[0])}%) since 14/12/2026.`)}</p>` : '')(((D.fiabilite_joueurs || {})[E.joueur] || {})[k])}
     ${algo}<div class="bande">${bande}</div>${T.length ? `<div class="grille">${T.join('')}</div>` : ''}
     ${ctx && s && ['points', 'rebonds', 'passes', 't3_reussis', 'minutes'].includes(k) ? alerteSeuil(k, N) : ''}
@@ -932,7 +934,7 @@ function noteCarte(P, compJ, ctx) {
   return `<div class="carte"><b>${tx('⭐ Note de performance', '⭐ Performance score')}</b>${att}
     <p class="sub" style="margin:4px 0 0">${tx(`Moyenne <b>${dec(m10, 0)}</b> sur ses ${Math.min(10, L.length)} derniers matchs · ${dec(mS, 0)} sur ${L.length} matchs · meilleure : ${best[1]} (${esc(jourCourt(best[0][0]))})`, `Average <b>${dec(m10, 0)}</b> over his last ${Math.min(10, L.length)} matches · ${dec(mS, 0)} over ${L.length} matches · best: ${best[1]} (${esc(jourCourt(best[0][0]))})`)}</p>
     <svg class="forme" viewBox="0 0 ${W} ${H}" role="img" aria-label="${tx('Notes de ses derniers matchs', 'Scores of his last matches')}">${svg}</svg>
-    <p class="leg"><span class="pt h"></span> ${tx('60 et plus', '60 and up')} · <span class="pt m"></span> 45-59 · <span class="pt b"></span> ${tx('moins de 45', 'under 45')}</p>
+    <p class="leg"><span class="pt h"></span> ${tx('60 et plus', '60 and up')} · <span class="pt mo"></span> 45-59 · <span class="pt b"></span> ${tx('moins de 45', 'under 45')}</p>
     <p class="leg">${tx(`Sur 100 : où se place son match parmi tous les matchs de joueurs ${COMP[compJ]} des saisons 2021-22 à 2025-26. 70 = mieux que 70 % d'entre eux. Calculée à partir ${compJ === 'N' ? 'du « game score » (points, tirs, rebonds, passes, interceptions, contres, moins les balles perdues et les fautes)' : "de l'évaluation officielle"}. Elle juge un match joué, elle ne prédit rien.`, `Out of 100: where his match ranks among all ${COMP[compJ]} player matches from 2021-22 to 2025-26. 70 = better than 70% of them. Based on ${compJ === 'N' ? 'the game score (points, shooting, rebounds, assists, steals, blocks, minus turnovers and fouls)' : 'the official PIR'}. It rates a match played; it predicts nothing.`)}</p></div>`;
 }
 const GROUPES_LIB = {exterieurs: ['Meneurs et arrières', 'Guards'], ailiers: ['Ailiers', 'Forwards'], interieurs: ['Intérieurs', 'Centres']};
