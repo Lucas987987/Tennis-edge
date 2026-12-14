@@ -132,3 +132,24 @@ def test_workflows_prives():
     assert "algo_branche.py --direct tennis --telegram || true" in c
     src = open(os.path.join(R, "simulateur", "algo_branche.py"), encoding="utf-8").read()
     assert "math" in src and not math.isnan(B.logit(0.5))
+
+
+def test_marches_derives_branche(monkeypatch):
+    import etude_marches_derives as EM
+    g = random.Random(3)
+    D, R_, ev = {}, {}, []
+    for i in range(320):
+        uid = f"m{i}"
+        jour = (dt.date(2026, 10, 22) + dt.timedelta(days=i // 6)).isoformat()
+        D[uid] = {"commence_time": jour + "T12:00:00Z", "marches": {}}
+        R_[uid] = [(6, 4), (6, 3)] if g.random() < 0.5 else [(6, 4), (3, 6), (6, 2)]
+        po = g.uniform(0.3, 0.7)
+        mk = {"Over": {"ouverture": round(1 / po * 0.97, 3), "cloture": round(1 / po * 0.97, 3)},
+              "Under": {"ouverture": round(1 / (1 - po) * 0.97, 3), "cloture": round(1 / (1 - po) * 0.97, 3)}}
+        ev.append((uid, "nombre de sets : 3 sets", g.uniform(0.3, 0.7), mk, "Over", "Under", lambda S: int(len(S) >= 3), None))
+    monkeypatch.setattr(EM, "evenements", lambda D_, J, L: ev)
+    out = EM.etudier(D, {}, {}, R_)
+    b = out["nombre de sets : 3 sets"]["branche"]
+    assert b["matchs"] == 320 and b["hors_echantillon"] > 0 and set(b["logloss"]) == {"algo", "ouverture", "branche", "cloture"}
+    txt = EM.message({"sources": {"resultats": 320}, "marches": out})
+    assert "Algo branché sur l'ouverture" in txt and "poids algo" in txt
