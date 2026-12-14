@@ -70,6 +70,19 @@ jobs:
           python foot/collecte_foot.py --nouveaux 2>&1 | tail -n 12   # 983 : dix championnats « new leagues » (résultats seuls)
           python foot/espn_foot.py --coupes 2>&1 | tail -n 6
           python foot/espn_foot.py --noms-historique 2>&1 | tail -n 2   # 967 : les noms des saisons passées
+      # 987 (14/12/2026, Lucas : « Reconnaissance des équipes, Le modèle de coupe, Plus de pronostics, Toutes les
+      # statistiques possibles » ; « le plus complet possible, à l'image de TennisExplorer mais pour le foot ») : les
+      # championnats lus sur ESPN seulement (Croatie, Serbie, Tchéquie, Ukraine… : résultats seuls, par tranches), la
+      # mi-temps et les statistiques des matchs de coupe, les buteurs / passeurs / cartons de la saison (7 championnats
+      # publiés et 3 coupes). Chaque lecture a son budget de requêtes par passage ; l'historique se remplit en plusieurs
+      # passages. Jamais bloquant.
+      - name: Championnats ESPN, détails des coupes et joueurs (987)
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          python foot/espn_foot.py --championnats-espn 2>&1 | tail -n 16 || true
+          python foot/espn_foot.py --details-coupes 2>&1 | tail -n 5 || true
+          python foot/espn_foot.py --joueurs 2>&1 | tail -n 2 || true
       - name: Publier les résultats
         run: |
           set -euo pipefail
