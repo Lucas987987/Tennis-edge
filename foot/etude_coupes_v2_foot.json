@@ -1,0 +1,1601 @@
+{
+ "paquet": 983,
+ "regle": "(écrite le 14/12/2026 AVANT tout calcul de cette étude, non modifiable ensuite — décisions de Lucas du\n14/12/2026 : « On n'aura jamais le nombre de matchs nécessaire sachant que les équipes changent régulièrement. On\ndoit avoir absolument les Coupes d'Europe. » et « Il faut absolument continuer d'améliorer la Ligue des champions »)\n\n0. CE QUI EST DÉJÀ CONNU, NOIR SUR BLANC. La période 2021-22 → 2025-26 A DÉJÀ SERVI UNE FOIS : l'étude 966 y a été\n   jugée le 14/12/2026 et ses résultats sont connus (Ligue des champions : 541 matchs jugés sur 753, gain de log\n   loss du 1N2 +0,0598 mais pente de calibration 1,405, donc refusé : modèle trop prudent ; Ligue Europa : 363 sur\n   799, gain +0,0079 ; Conference League : 115 sur 729, gain +0,0089, moitiés de signes contraires). La version 2\n   est jugée DE NOUVEAU sur cette même période : ce n'est plus un jugement vierge. L'idée même du recalage vient de\n   ce premier jugement. Pour limiter ce biais, TOUT ce qui se règle (options du modèle, niveaux, recalage) est\n   appris sur les saisons d'apprentissage 2011-12 → 2020-21 seulement, par une procédure fixée ici, sans aucun\n   choix fait à la main d'après 2021-26 ; et le suivi en direct, avec sa règle de retrait (point 9), reste le seul\n   juge sans mémoire. Cette étude est lancée UNE fois ; on ne retouche pas la règle après avoir vu le résultat.\n\n1. Les coupes sont jugées SÉPARÉMENT : Ligue des champions (CL), Ligue Europa (EL), Conference League (ECL).\n2. Données : résultats des coupes (ESPN, depuis 2011-12) ; championnats football-data : les 7 publiés, les 6\n   « données » du paquet 964 et 10 de plus tirés de la page « new leagues » (Autriche, Suisse, Danemark, Norvège,\n   Suède, Pologne, Roumanie, Russie, Irlande, Finlande). Seuls les scores sont lus. Réglages des modèles de\n   championnat : gelés (etude_modele_foot.json) pour les 7 publiés ; fixés d'avance pour tous les autres\n   (ξ = 0,0015, pen = 4, δ = 0,2, w = 0).\n3. TOUS les matchs joués sont jugés. Reconnaissance d'un nom : celle du 966 (table des noms, sinon nom normalisé,\n   difflib ratio ≥ 0,85 et 0,1 d'avance). Une équipe non reconnue (championnat absent : Kazakhstan, Israël, Chypre,\n   Croatie, Serbie…) prend le niveau « championnat inconnu » (INC), appris comme les autres décalages de niveau,\n   plus sa forme de coupe : ses matchs de coupe joués avant le lundi du match depuis le 1er juillet de\n   l'avant-dernière saison, comparés à l'attendu d'une équipe inconnue moyenne, rétrécis par K = 6 buts fictifs\n   (formules dans foot/coupes_v2_foot.py). Une équipe reconnue dont le championnat n'a pas assez d'historique ce\n   lundi-là prend la moyenne de son championnat. La couverture est comptée avant (critère du 966, 13 championnats)\n   et après.\n4. Modèle : celui du 966 (force centrée dans le championnat le lundi + niveau du championnat, pénalité L2 de force\n   4, référence Premier League = 0, c et h par coupe, ρ sur l'apprentissage ; la Conference League, née en 2021-22,\n   prend c, h, h_ko et le recalage de la Ligue Europa), avec en plus cinq options. Chaque option est retenue ou\n   écartée AUTOMATIQUEMENT, dans cet ordre fixe, sur le rejeu glissant de l'apprentissage (point 5) : elle est\n   retenue si elle fait baisser la somme des trois log loss (1N2 + plus de 2,5 buts + les deux marquent, moyenne\n   par match, coupes confondues) d'au moins 0,001 ET de plus de 2 erreurs types (écart mesuré match par match), les\n   options déjà retenues restant en place :\n     a. etirement : un coefficient β sur l'écart de force des équipes ;\n     b. phase : un avantage du terrain propre à la phase finale (1er février → 30 juin), par coupe ;\n     c. retour : match retour (même affiche inversée dans la même coupe, 40 jours au plus avant) : deux coefficients\n        communs aux coupes (niveau de buts, avantage du terrain) ;\n     d. recence : poids 0,85 par saison d'ancienneté dans l'apprentissage des niveaux ;\n     e. forme_connus : la forme de coupe (point 3) ajoutée aussi aux équipes des championnats connus.\n   Le modèle s'apprend en deux passes fixées d'avance : niveaux sans forme, formes d'après ces niveaux, puis niveaux\n   définitifs avec les formes.\n5. Rejeu glissant de l'apprentissage : chaque saison de 2015-16 à 2020-21 est prédite par un modèle appris sur les\n   seules saisons d'apprentissage qui la précèdent (au moins quatre). Aucun match de 2021-26 n'y entre.\n6. Recalage par coupe, appris sur les prédictions de ce rejeu glissant (options retenues), puis GELÉ : 1N2 : un\n   exposant α (p_k ∝ p_k^α, α > 1 étire les %) ; plus de 2,5 buts et les deux marquent : logit(p') = a + b·logit(p).\n   Maximum de vraisemblance. Une coupe avec moins de 200 matchs dans le rejeu hérite (ECL ← EL), sinon reste\n   neutre (α = 1, a = 0, b = 1). Le recalage est toujours appliqué.\n7. Apprentissage final : 2011-12 → 2020-21. Jugement : 2021-22 → 2025-26, en deux moitiés (2021-23 et 2023-26).\n   Référence naïve : celle du 966 (fréquences de la coupe sur les 3 ans précédant chaque lundi ; moins de 100\n   matchs : celles de la Ligue Europa). Matchs annulés ou sans score : exclus. Le score est celui d'ESPN (une\n   prolongation éventuelle y est comprise : limite connue, quelques matchs par saison).\n8. PUBLICATION « EN RODAGE » (décision de Lucas, comme la NBA du basket) : un pronostic (1N2, plus de 2,5 buts, les\n   deux marquent) d'une coupe est publié en rodage si, sur le jugement, le modèle recalé bat le naïf : gain de log\n   loss > 0 sur l'ensemble ET dans chaque moitié, ET calibration acceptée par le test de foot/calibration_foot.py\n   (ECE observée ≤ quantile 95 % de 2 000 tirages, graine fixe 968 ; pente de calibration dont l'intervalle à 95 %\n   contient 1 ou qui vaut entre 0,8 et 1,25). Le nombre de matchs n'est PLUS bloquant (on publie et on mesure en\n   direct) ; il est affiché partout, avec la mention « en rodage ».\n9. EN DIRECT : chaque % est figé au coup d'envoi puis comparé au résultat. La règle de retrait des championnats\n   (previsions_foot.retraits : log loss pire que le naïf du moment de plus de 2 erreurs types) s'applique par coupe\n   et par pronostic dès 150 matchs suivis, puis par paliers de 50 (200, 250…), une fois par palier. Un pronostic\n   retiré ne revient qu'après une nouvelle étude.\n10. Jugement refusé (rien n'est jugé) tant que l'historique des coupes n'est pas lu jusqu'à la fin du jugement, que\n   la table des noms manque ou qu'un des 13 championnats du 966 est vide ; s'il manque des saisons ou un des 10\n   nouveaux championnats, l'étude refuse aussi, sauf demande explicite (--malgre-absences : ses équipes passent\n   alors par le repli du point 3, et l'absence est écrite dans le résultat).",
+ "date": "2026-12-14",
+ "reglages_championnats": {
+  "F1": {
+   "xi": 0.0015,
+   "pen": 15.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "E0": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.5
+  },
+  "D1": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.0,
+   "w": 0.5
+  },
+  "I1": {
+   "xi": 0.0015,
+   "pen": 15.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "SP1": {
+   "xi": 0.0015,
+   "pen": 15.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "F2": {
+   "xi": 0.0015,
+   "pen": 15.0,
+   "delta": 0.0,
+   "w": 0.25
+  },
+  "E1": {
+   "xi": 0.0015,
+   "pen": 15.0,
+   "delta": 0.0,
+   "w": 0.25
+  },
+  "P1": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "N1": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "B1": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "SC0": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "T1": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "G1": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "AUT": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "SWZ": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "DNK": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "NOR": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "SWE": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "POL": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "ROU": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "RUS": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "IRL": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.0
+  },
+  "FIN": {
+   "xi": 0.0015,
+   "pen": 4.0,
+   "delta": 0.2,
+   "w": 0.0
+  }
+ },
+ "retrait": {
+  "des": 150,
+  "pas": 50
+ },
+ "absences": [],
+ "notes": [
+  "POL : aucun nom ESPN relié (reconnaissance par le nom normalisé seulement)",
+  "FIN : aucun nom ESPN relié (reconnaissance par le nom normalisé seulement)"
+ ],
+ "etat": "juge",
+ "options": {
+  "etirement": true,
+  "phase": false,
+  "retour": false,
+  "recence": false,
+  "forme_connus": false
+ },
+ "choix_options": {
+  "n": 3849,
+  "depart": 2.37342,
+  "seuil": 0.001,
+  "erreurs_types": 2.0,
+  "options": {
+   "etirement": {
+    "gain": 0.00591,
+    "erreur_type": 0.00213,
+    "retenue": true
+   },
+   "phase": {
+    "gain": -0.00024,
+    "erreur_type": 0.00037,
+    "retenue": false
+   },
+   "retour": {
+    "gain": 0.00258,
+    "erreur_type": 0.00161,
+    "retenue": false
+   },
+   "recence": {
+    "gain": -5e-05,
+    "erreur_type": 0.0006,
+    "retenue": false
+   },
+   "forme_connus": {
+    "gain": -0.00013,
+    "erreur_type": 0.00342,
+    "retenue": false
+   }
+  },
+  "arrivee": 2.36751
+ },
+ "recalage": {
+  "CL": {
+   "alpha": 1.0461,
+   "binaires": {
+    "plus2.5": [
+     0.197,
+     0.8899
+    ],
+    "btts": [
+     0.0035,
+     0.5402
+    ]
+   },
+   "n": 1201
+  },
+  "EL": {
+   "alpha": 1.0369,
+   "binaires": {
+    "plus2.5": [
+     0.0466,
+     0.5904
+    ],
+    "btts": [
+     -0.0866,
+     0.4556
+    ]
+   },
+   "n": 2648
+  },
+  "ECL": {
+   "alpha": 1.0369,
+   "binaires": {
+    "plus2.5": [
+     0.0466,
+     0.5904
+    ],
+    "btts": [
+     -0.0866,
+     0.4556
+    ]
+   },
+   "n": 0,
+   "herite_de": "EL"
+  }
+ },
+ "parametres": {
+  "reference": "E0",
+  "pen_niveau": 4.0,
+  "n": 6567,
+  "rho": -0.07117,
+  "options": {
+   "etirement": true,
+   "phase": false,
+   "retour": false,
+   "recence": false,
+   "forme_connus": false
+  },
+  "beta": -0.25474,
+  "retour": {
+   "c": 0.0,
+   "h": 0.0
+  },
+  "decalages": {
+   "AUT": {
+    "att": -0.24895,
+    "def": -0.44431,
+    "n": 274
+   },
+   "B1": {
+    "att": -0.32242,
+    "def": -0.45552,
+    "n": 394
+   },
+   "D1": {
+    "att": 0.12222,
+    "def": -0.11909,
+    "n": 630
+   },
+   "DNK": {
+    "att": -0.46765,
+    "def": -0.46992,
+    "n": 235
+   },
+   "E0": {
+    "att": 0.0,
+    "def": 0.0,
+    "n": 708
+   },
+   "E1": {
+    "att": -0.25806,
+    "def": -0.11489,
+    "n": 14
+   },
+   "F1": {
+    "att": -0.18659,
+    "def": -0.12997,
+    "n": 498
+   },
+   "F2": {
+    "att": 0.0,
+    "def": 0.0,
+    "n": 0
+   },
+   "FIN": {
+    "att": -0.82734,
+    "def": -0.60985,
+    "n": 32
+   },
+   "G1": {
+    "att": -0.52256,
+    "def": -0.40786,
+    "n": 328
+   },
+   "I1": {
+    "att": -0.06761,
+    "def": -0.09049,
+    "n": 616
+   },
+   "INC": {
+    "att": -0.55176,
+    "def": -0.55465,
+    "n": 3883
+   },
+   "IRL": {
+    "att": -0.91023,
+    "def": -0.82913,
+    "n": 136
+   },
+   "N1": {
+    "att": -0.35224,
+    "def": -0.33455,
+    "n": 397
+   },
+   "NOR": {
+    "att": -0.46239,
+    "def": -0.51026,
+    "n": 285
+   },
+   "P1": {
+    "att": -0.35487,
+    "def": -0.29972,
+    "n": 462
+   },
+   "POL": {
+    "att": -0.4664,
+    "def": -0.55594,
+    "n": 76
+   },
+   "ROU": {
+    "att": -0.54729,
+    "def": -0.46792,
+    "n": 221
+   },
+   "RUS": {
+    "att": -0.31613,
+    "def": -0.24242,
+    "n": 410
+   },
+   "SC0": {
+    "att": -0.47426,
+    "def": -0.55199,
+    "n": 256
+   },
+   "SP1": {
+    "att": 0.05956,
+    "def": 0.10986,
+    "n": 761
+   },
+   "SWE": {
+    "att": -0.45789,
+    "def": -0.38782,
+    "n": 252
+   },
+   "SWZ": {
+    "att": -0.3407,
+    "def": -0.34253,
+    "n": 288
+   },
+   "T1": {
+    "att": -0.40454,
+    "def": -0.35877,
+    "n": 335
+   }
+  },
+  "coupes": {
+   "CL": {
+    "c": 0.08414,
+    "h": 0.30667,
+    "h_ko": 0.0,
+    "n": 2056
+   },
+   "EL": {
+    "c": 0.06681,
+    "h": 0.31774,
+    "h_ko": 0.0,
+    "n": 4511
+   },
+   "ECL": {
+    "c": 0.06681,
+    "h": 0.31774,
+    "h_ko": 0.0,
+    "n": 0,
+    "herite_de": "EL"
+   }
+  }
+ },
+ "parametres_forme": {
+  "reference": "E0",
+  "pen_niveau": 4.0,
+  "n": 6567,
+  "rho": -0.0631,
+  "options": {
+   "etirement": true,
+   "phase": false,
+   "retour": false,
+   "recence": false,
+   "forme_connus": false
+  },
+  "beta": -0.24202,
+  "retour": {
+   "c": 0.0,
+   "h": 0.0
+  },
+  "decalages": {
+   "AUT": {
+    "att": -0.25121,
+    "def": -0.44048,
+    "n": 274
+   },
+   "B1": {
+    "att": -0.32415,
+    "def": -0.44313,
+    "n": 394
+   },
+   "D1": {
+    "att": 0.12291,
+    "def": -0.12286,
+    "n": 630
+   },
+   "DNK": {
+    "att": -0.44133,
+    "def": -0.44425,
+    "n": 235
+   },
+   "E0": {
+    "att": 0.0,
+    "def": 0.0,
+    "n": 708
+   },
+   "E1": {
+    "att": -0.22926,
+    "def": -0.11351,
+    "n": 14
+   },
+   "F1": {
+    "att": -0.19027,
+    "def": -0.12792,
+    "n": 498
+   },
+   "F2": {
+    "att": 0.0,
+    "def": 0.0,
+    "n": 0
+   },
+   "FIN": {
+    "att": -0.75753,
+    "def": -0.54505,
+    "n": 32
+   },
+   "G1": {
+    "att": -0.52544,
+    "def": -0.40227,
+    "n": 328
+   },
+   "I1": {
+    "att": -0.07108,
+    "def": -0.09348,
+    "n": 616
+   },
+   "INC": {
+    "att": -0.45098,
+    "def": -0.43596,
+    "n": 3883
+   },
+   "IRL": {
+    "att": -0.84877,
+    "def": -0.75027,
+    "n": 136
+   },
+   "N1": {
+    "att": -0.34513,
+    "def": -0.34033,
+    "n": 397
+   },
+   "NOR": {
+    "att": -0.40249,
+    "def": -0.4779,
+    "n": 285
+   },
+   "P1": {
+    "att": -0.35908,
+    "def": -0.30386,
+    "n": 462
+   },
+   "POL": {
+    "att": -0.41033,
+    "def": -0.49541,
+    "n": 76
+   },
+   "ROU": {
+    "att": -0.52327,
+    "def": -0.45719,
+    "n": 221
+   },
+   "RUS": {
+    "att": -0.30956,
+    "def": -0.23511,
+    "n": 410
+   },
+   "SC0": {
+    "att": -0.44062,
+    "def": -0.51754,
+    "n": 256
+   },
+   "SP1": {
+    "att": 0.05937,
+    "def": 0.10576,
+    "n": 761
+   },
+   "SWE": {
+    "att": -0.40979,
+    "def": -0.34663,
+    "n": 252
+   },
+   "SWZ": {
+    "att": -0.33105,
+    "def": -0.32848,
+    "n": 288
+   },
+   "T1": {
+    "att": -0.40948,
+    "def": -0.35465,
+    "n": 335
+   }
+  },
+  "coupes": {
+   "CL": {
+    "c": 0.07938,
+    "h": 0.30391,
+    "h_ko": 0.0,
+    "n": 2056
+   },
+   "EL": {
+    "c": 0.07141,
+    "h": 0.31778,
+    "h_ko": 0.0,
+    "n": 4511
+   },
+   "ECL": {
+    "c": 0.07141,
+    "h": 0.31778,
+    "h_ko": 0.0,
+    "n": 0,
+    "herite_de": "EL"
+   }
+  }
+ },
+ "k_forme": 6.0,
+ "coupes": {
+  "CL": {
+   "nom": "Ligue des champions",
+   "en_rodage": true,
+   "pronostics": {
+    "1n2": {
+     "n": 753,
+     "gain": 0.09138,
+     "gain_moities": [
+      0.11716,
+      0.07857
+     ],
+     "n_moities": [
+      250,
+      503
+     ],
+     "ll_modele": 0.93938,
+     "ll_naif": 1.03077,
+     "ece_modele": 0.0319,
+     "seuil_q95": 0.0293,
+     "p_valeur": 0.0235,
+     "ece_ok": false,
+     "pente": 1.098,
+     "pente_ic95": [
+      0.925,
+      1.271
+     ],
+     "pente_ok": true,
+     "calibration_ok": false,
+     "publiable": false,
+     "brut": {
+      "gain": 0.09034,
+      "gain_moities": [
+       0.11604,
+       0.07756
+      ],
+      "ece_modele": 0.0334,
+      "seuil_q95": 0.0296,
+      "pente": 1.152,
+      "pente_ic95": [
+       0.971,
+       1.333
+      ],
+      "calibration_ok": false
+     },
+     "perimetre_966": {
+      "n": 541,
+      "gain": 0.05042
+     },
+     "avec_equipe_inconnue": {
+      "n": 123,
+      "gain": 0.26885
+     }
+    },
+    "plus2.5": {
+     "n": 753,
+     "gain": 0.01649,
+     "gain_moities": [
+      0.00519,
+      0.0221
+     ],
+     "n_moities": [
+      250,
+      503
+     ],
+     "ll_modele": 0.65827,
+     "ll_naif": 0.67476,
+     "ece_modele": 0.03,
+     "seuil_q95": 0.0468,
+     "p_valeur": 0.3515,
+     "ece_ok": true,
+     "pente": 1.132,
+     "pente_ic95": [
+      0.635,
+      1.63
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable": true,
+     "brut": {
+      "gain": 0.01446,
+      "gain_moities": [
+       0.01028,
+       0.01654
+      ],
+      "ece_modele": 0.0352,
+      "seuil_q95": 0.0492,
+      "pente": 1.007,
+      "pente_ic95": [
+       0.565,
+       1.45
+      ],
+      "calibration_ok": true
+     },
+     "perimetre_966": {
+      "n": 541,
+      "gain": 0.00618
+     },
+     "avec_equipe_inconnue": {
+      "n": 123,
+      "gain": 0.06036
+     }
+    },
+    "btts": {
+     "n": 753,
+     "gain": -0.00123,
+     "gain_moities": [
+      -0.00688,
+      0.00158
+     ],
+     "n_moities": [
+      250,
+      503
+     ],
+     "ll_modele": 0.69296,
+     "ll_naif": 0.69173,
+     "ece_modele": 0.008,
+     "seuil_q95": 0.0424,
+     "p_valeur": 0.9,
+     "ece_ok": true,
+     "pente": -0.005,
+     "pente_ic95": [
+      -1.084,
+      1.075
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable": false,
+     "brut": {
+      "gain": -0.00697,
+      "gain_moities": [
+       -0.0187,
+       -0.00114
+      ],
+      "ece_modele": 0.055,
+      "seuil_q95": 0.0454,
+      "pente": -0.003,
+      "pente_ic95": [
+       -0.586,
+       0.581
+      ],
+      "calibration_ok": false
+     },
+     "perimetre_966": {
+      "n": 541,
+      "gain": -0.00207
+     },
+     "avec_equipe_inconnue": {
+      "n": 123,
+      "gain": -0.0025
+     }
+    }
+   },
+   "publiables": [
+    "plus2.5"
+   ],
+   "couverture": {
+    "1112": {
+     "joues": 211,
+     "juges_avant": 77,
+     "deux_connues": 79,
+     "juges": 211,
+     "taux": 1.0
+    },
+    "1213": {
+     "joues": 213,
+     "juges_avant": 85,
+     "deux_connues": 123,
+     "juges": 213,
+     "taux": 1.0
+    },
+    "1314": {
+     "joues": 213,
+     "juges_avant": 91,
+     "deux_connues": 135,
+     "juges": 213,
+     "taux": 1.0
+    },
+    "1415": {
+     "joues": 218,
+     "juges_avant": 81,
+     "deux_connues": 115,
+     "juges": 218,
+     "taux": 1.0
+    },
+    "1516": {
+     "joues": 218,
+     "juges_avant": 79,
+     "deux_connues": 109,
+     "juges": 218,
+     "taux": 1.0
+    },
+    "1617": {
+     "joues": 218,
+     "juges_avant": 87,
+     "deux_connues": 121,
+     "juges": 218,
+     "taux": 1.0
+    },
+    "1718": {
+     "joues": 217,
+     "juges_avant": 93,
+     "deux_connues": 121,
+     "juges": 217,
+     "taux": 1.0
+    },
+    "1819": {
+     "joues": 216,
+     "juges_avant": 99,
+     "deux_connues": 125,
+     "juges": 216,
+     "taux": 1.0
+    },
+    "1920": {
+     "joues": 196,
+     "juges_avant": 72,
+     "deux_connues": 102,
+     "juges": 196,
+     "taux": 1.0
+    },
+    "2021": {
+     "joues": 136,
+     "juges_avant": 92,
+     "deux_connues": 120,
+     "juges": 136,
+     "taux": 1.0
+    },
+    "2122": {
+     "joues": 125,
+     "juges_avant": 85,
+     "deux_connues": 109,
+     "juges": 125,
+     "taux": 1.0
+    },
+    "2223": {
+     "joues": 125,
+     "juges_avant": 91,
+     "deux_connues": 101,
+     "juges": 125,
+     "taux": 1.0
+    },
+    "2324": {
+     "joues": 125,
+     "juges_avant": 95,
+     "deux_connues": 113,
+     "juges": 125,
+     "taux": 1.0
+    },
+    "2425": {
+     "joues": 189,
+     "juges_avant": 130,
+     "deux_connues": 150,
+     "juges": 189,
+     "taux": 1.0
+    },
+    "2526": {
+     "joues": 189,
+     "juges_avant": 140,
+     "deux_connues": 157,
+     "juges": 189,
+     "taux": 1.0
+    }
+   },
+   "couverture_jugement": {
+    "joues": 753,
+    "juges": 753,
+    "taux": 1.0,
+    "juges_avant": 541,
+    "taux_avant": 0.7185
+   },
+   "sans_reference_naive": 0,
+   "historique": {
+    "saisons": "2021-22 → 2025-26",
+    "n": 753,
+    "brier_1n2": 0.5539,
+    "brier_1n2_naif": 0.6226,
+    "favori_gagne": 56.2,
+    "calibration_1n2": [
+     {
+      "tranche": "0-10",
+      "n": 123,
+      "annonce": 6.2,
+      "realise": 7.3
+     },
+     {
+      "tranche": "10-20",
+      "n": 311,
+      "annonce": 15.7,
+      "realise": 12.9
+     },
+     {
+      "tranche": "20-30",
+      "n": 862,
+      "annonce": 25.1,
+      "realise": 22.6
+     },
+     {
+      "tranche": "30-40",
+      "n": 315,
+      "annonce": 34.9,
+      "realise": 38.7
+     },
+     {
+      "tranche": "40-50",
+      "n": 236,
+      "annonce": 44.5,
+      "realise": 49.6
+     },
+     {
+      "tranche": "50-60",
+      "n": 183,
+      "annonce": 54.4,
+      "realise": 51.4
+     },
+     {
+      "tranche": "60-70",
+      "n": 114,
+      "annonce": 64.4,
+      "realise": 71.1
+     },
+     {
+      "tranche": "70-80",
+      "n": 66,
+      "annonce": 74.9,
+      "realise": 77.3
+     },
+     {
+      "tranche": "80-90",
+      "n": 35,
+      "annonce": 84.8,
+      "realise": 88.6
+     }
+    ]
+   }
+  },
+  "EL": {
+   "nom": "Ligue Europa",
+   "en_rodage": true,
+   "pronostics": {
+    "1n2": {
+     "n": 799,
+     "gain": 0.06738,
+     "gain_moities": [
+      0.07805,
+      0.06163
+     ],
+     "n_moities": [
+      280,
+      519
+     ],
+     "ll_modele": 0.97831,
+     "ll_naif": 1.0457,
+     "ece_modele": 0.0122,
+     "seuil_q95": 0.028,
+     "p_valeur": 0.842,
+     "ece_ok": true,
+     "pente": 0.976,
+     "pente_ic95": [
+      0.817,
+      1.135
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable": true,
+     "brut": {
+      "gain": 0.06746,
+      "gain_moities": [
+       0.07892,
+       0.06128
+      ],
+      "ece_modele": 0.008,
+      "seuil_q95": 0.0281,
+      "pente": 1.014,
+      "pente_ic95": [
+       0.849,
+       1.179
+      ],
+      "calibration_ok": true
+     },
+     "perimetre_966": {
+      "n": 363,
+      "gain": 0.0117
+     },
+     "avec_equipe_inconnue": {
+      "n": 265,
+      "gain": 0.12969
+     }
+    },
+    "plus2.5": {
+     "n": 799,
+     "gain": 0.00291,
+     "gain_moities": [
+      -0.00015,
+      0.00456
+     ],
+     "n_moities": [
+      280,
+      519
+     ],
+     "ll_modele": 0.69016,
+     "ll_naif": 0.69307,
+     "ece_modele": 0.0325,
+     "seuil_q95": 0.0437,
+     "p_valeur": 0.2085,
+     "ece_ok": true,
+     "pente": 0.488,
+     "pente_ic95": [
+      -0.184,
+      1.159
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable": false,
+     "brut": {
+      "gain": -0.00317,
+      "gain_moities": [
+       -0.00923,
+       0.0001
+      ],
+      "ece_modele": 0.0409,
+      "seuil_q95": 0.047,
+      "pente": 0.288,
+      "pente_ic95": [
+       -0.108,
+       0.684
+      ],
+      "calibration_ok": false
+     },
+     "perimetre_966": {
+      "n": 363,
+      "gain": 0.00231
+     },
+     "avec_equipe_inconnue": {
+      "n": 265,
+      "gain": 0.00265
+     }
+    },
+    "btts": {
+     "n": 799,
+     "gain": -0.00316,
+     "gain_moities": [
+      0.00303,
+      -0.0065
+     ],
+     "n_moities": [
+      280,
+      519
+     ],
+     "ll_modele": 0.69628,
+     "ll_naif": 0.69311,
+     "ece_modele": 0.0443,
+     "seuil_q95": 0.0398,
+     "p_valeur": 0.0265,
+     "ece_ok": false,
+     "pente": -0.023,
+     "pente_ic95": [
+      -1.235,
+      1.189
+     ],
+     "pente_ok": true,
+     "calibration_ok": false,
+     "publiable": false,
+     "brut": {
+      "gain": -0.0059,
+      "gain_moities": [
+       0.00106,
+       -0.00966
+      ],
+      "ece_modele": 0.0498,
+      "seuil_q95": 0.044,
+      "pente": -0.01,
+      "pente_ic95": [
+       -0.563,
+       0.542
+      ],
+      "calibration_ok": false
+     },
+     "perimetre_966": {
+      "n": 363,
+      "gain": -0.00409
+     },
+     "avec_equipe_inconnue": {
+      "n": 265,
+      "gain": -0.0053
+     }
+    }
+   },
+   "publiables": [
+    "1n2"
+   ],
+   "couverture": {
+    "1112": {
+     "joues": 459,
+     "juges_avant": 86,
+     "deux_connues": 108,
+     "juges": 459,
+     "taux": 1.0
+    },
+    "1213": {
+     "joues": 479,
+     "juges_avant": 81,
+     "deux_connues": 187,
+     "juges": 479,
+     "taux": 1.0
+    },
+    "1314": {
+     "joues": 441,
+     "juges_avant": 55,
+     "deux_connues": 159,
+     "juges": 441,
+     "taux": 1.0
+    },
+    "1415": {
+     "joues": 484,
+     "juges_avant": 76,
+     "deux_connues": 148,
+     "juges": 484,
+     "taux": 1.0
+    },
+    "1516": {
+     "joues": 520,
+     "juges_avant": 77,
+     "deux_connues": 179,
+     "juges": 520,
+     "taux": 1.0
+    },
+    "1617": {
+     "joues": 470,
+     "juges_avant": 85,
+     "deux_connues": 160,
+     "juges": 470,
+     "taux": 1.0
+    },
+    "1718": {
+     "joues": 430,
+     "juges_avant": 61,
+     "deux_connues": 140,
+     "juges": 430,
+     "taux": 1.0
+    },
+    "1819": {
+     "joues": 519,
+     "juges_avant": 65,
+     "deux_connues": 163,
+     "juges": 519,
+     "taux": 1.0
+    },
+    "1920": {
+     "joues": 489,
+     "juges_avant": 74,
+     "deux_connues": 167,
+     "juges": 489,
+     "taux": 1.0
+    },
+    "2021": {
+     "joues": 220,
+     "juges_avant": 73,
+     "deux_connues": 123,
+     "juges": 220,
+     "taux": 1.0
+    },
+    "2122": {
+     "joues": 139,
+     "juges_avant": 71,
+     "deux_connues": 99,
+     "juges": 139,
+     "taux": 1.0
+    },
+    "2223": {
+     "joues": 141,
+     "juges_avant": 59,
+     "deux_connues": 89,
+     "juges": 141,
+     "taux": 1.0
+    },
+    "2324": {
+     "joues": 141,
+     "juges_avant": 65,
+     "deux_connues": 85,
+     "juges": 141,
+     "taux": 1.0
+    },
+    "2425": {
+     "joues": 189,
+     "juges_avant": 84,
+     "deux_connues": 127,
+     "juges": 189,
+     "taux": 1.0
+    },
+    "2526": {
+     "joues": 189,
+     "juges_avant": 84,
+     "deux_connues": 134,
+     "juges": 189,
+     "taux": 1.0
+    }
+   },
+   "couverture_jugement": {
+    "joues": 799,
+    "juges": 799,
+    "taux": 1.0,
+    "juges_avant": 363,
+    "taux_avant": 0.4543
+   },
+   "sans_reference_naive": 0,
+   "historique": {
+    "saisons": "2021-22 → 2025-26",
+    "n": 799,
+    "brier_1n2": 0.5813,
+    "brier_1n2_naif": 0.6302,
+    "favori_gagne": 53.9,
+    "calibration_1n2": [
+     {
+      "tranche": "0-10",
+      "n": 93,
+      "annonce": 6.6,
+      "realise": 6.5
+     },
+     {
+      "tranche": "10-20",
+      "n": 344,
+      "annonce": 15.7,
+      "realise": 16.9
+     },
+     {
+      "tranche": "20-30",
+      "n": 940,
+      "annonce": 25.3,
+      "realise": 25.1
+     },
+     {
+      "tranche": "30-40",
+      "n": 337,
+      "annonce": 34.6,
+      "realise": 36.5
+     },
+     {
+      "tranche": "40-50",
+      "n": 253,
+      "annonce": 44.7,
+      "realise": 41.9
+     },
+     {
+      "tranche": "50-60",
+      "n": 196,
+      "annonce": 54.5,
+      "realise": 52.6
+     },
+     {
+      "tranche": "60-70",
+      "n": 138,
+      "annonce": 64.6,
+      "realise": 67.4
+     },
+     {
+      "tranche": "70-80",
+      "n": 61,
+      "annonce": 73.8,
+      "realise": 72.1
+     },
+     {
+      "tranche": "80-90",
+      "n": 30,
+      "annonce": 84.8,
+      "realise": 86.7
+     }
+    ]
+   }
+  },
+  "ECL": {
+   "nom": "Conference League",
+   "en_rodage": true,
+   "pronostics": {
+    "1n2": {
+     "n": 729,
+     "gain": 0.07465,
+     "gain_moities": [
+      0.10084,
+      0.05814
+     ],
+     "n_moities": [
+      282,
+      447
+     ],
+     "ll_modele": 0.97751,
+     "ll_naif": 1.05217,
+     "ece_modele": 0.0141,
+     "seuil_q95": 0.0294,
+     "p_valeur": 0.7545,
+     "ece_ok": true,
+     "pente": 0.962,
+     "pente_ic95": [
+      0.8,
+      1.124
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable": true,
+     "brut": {
+      "gain": 0.07482,
+      "gain_moities": [
+       0.1005,
+       0.05862
+      ],
+      "ece_modele": 0.0112,
+      "seuil_q95": 0.0293,
+      "pente": 1.0,
+      "pente_ic95": [
+       0.831,
+       1.168
+      ],
+      "calibration_ok": true
+     },
+     "perimetre_966": {
+      "n": 115,
+      "gain": 0.01209
+     },
+     "avec_equipe_inconnue": {
+      "n": 486,
+      "gain": 0.09344
+     }
+    },
+    "plus2.5": {
+     "n": 729,
+     "gain": 0.00252,
+     "gain_moities": [
+      0.00128,
+      0.00331
+     ],
+     "n_moities": [
+      282,
+      447
+     ],
+     "ll_modele": 0.68982,
+     "ll_naif": 0.69234,
+     "ece_modele": 0.0222,
+     "seuil_q95": 0.0453,
+     "p_valeur": 0.548,
+     "ece_ok": true,
+     "pente": 0.636,
+     "pente_ic95": [
+      -0.08,
+      1.353
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable": true,
+     "brut": {
+      "gain": -0.00328,
+      "gain_moities": [
+       -0.00529,
+       -0.00201
+      ],
+      "ece_modele": 0.0504,
+      "seuil_q95": 0.0501,
+      "pente": 0.376,
+      "pente_ic95": [
+       -0.047,
+       0.799
+      ],
+      "calibration_ok": false
+     },
+     "perimetre_966": {
+      "n": 115,
+      "gain": -0.01921
+     },
+     "avec_equipe_inconnue": {
+      "n": 486,
+      "gain": 0.00837
+     }
+    },
+    "btts": {
+     "n": 729,
+     "gain": -0.00086,
+     "gain_moities": [
+      -0.00604,
+      0.00241
+     ],
+     "n_moities": [
+      282,
+      447
+     ],
+     "ll_modele": 0.69548,
+     "ll_naif": 0.69463,
+     "ece_modele": 0.0351,
+     "seuil_q95": 0.0415,
+     "p_valeur": 0.1065,
+     "ece_ok": true,
+     "pente": 0.281,
+     "pente_ic95": [
+      -0.969,
+      1.531
+     ],
+     "pente_ok": true,
+     "calibration_ok": true,
+     "publiable": false,
+     "brut": {
+      "gain": -0.00431,
+      "gain_moities": [
+       -0.01455,
+       0.00215
+      ],
+      "ece_modele": 0.0534,
+      "seuil_q95": 0.0465,
+      "pente": 0.128,
+      "pente_ic95": [
+       -0.442,
+       0.697
+      ],
+      "calibration_ok": false
+     },
+     "perimetre_966": {
+      "n": 115,
+      "gain": -0.00797
+     },
+     "avec_equipe_inconnue": {
+      "n": 486,
+      "gain": -0.00022
+     }
+    }
+   },
+   "publiables": [
+    "1n2",
+    "plus2.5"
+   ],
+   "couverture": {
+    "2122": {
+     "joues": 141,
+     "juges_avant": 23,
+     "deux_connues": 49,
+     "juges": 141,
+     "taux": 1.0
+    },
+    "2223": {
+     "joues": 141,
+     "juges_avant": 27,
+     "deux_connues": 71,
+     "juges": 141,
+     "taux": 1.0
+    },
+    "2324": {
+     "joues": 141,
+     "juges_avant": 29,
+     "deux_connues": 47,
+     "juges": 141,
+     "taux": 1.0
+    },
+    "2425": {
+     "joues": 153,
+     "juges_avant": 17,
+     "deux_connues": 45,
+     "juges": 153,
+     "taux": 1.0
+    },
+    "2526": {
+     "joues": 153,
+     "juges_avant": 19,
+     "deux_connues": 31,
+     "juges": 153,
+     "taux": 1.0
+    }
+   },
+   "couverture_jugement": {
+    "joues": 729,
+    "juges": 729,
+    "taux": 1.0,
+    "juges_avant": 115,
+    "taux_avant": 0.1578
+   },
+   "sans_reference_naive": 0,
+   "historique": {
+    "saisons": "2021-22 → 2025-26",
+    "n": 729,
+    "brier_1n2": 0.5815,
+    "brier_1n2_naif": 0.6351,
+    "favori_gagne": 54.2,
+    "calibration_1n2": [
+     {
+      "tranche": "0-10",
+      "n": 98,
+      "annonce": 7.2,
+      "realise": 10.2
+     },
+     {
+      "tranche": "10-20",
+      "n": 328,
+      "annonce": 15.7,
+      "realise": 15.9
+     },
+     {
+      "tranche": "20-30",
+      "n": 830,
+      "annonce": 25.5,
+      "realise": 24.3
+     },
+     {
+      "tranche": "30-40",
+      "n": 322,
+      "annonce": 34.7,
+      "realise": 37.0
+     },
+     {
+      "tranche": "40-50",
+      "n": 225,
+      "annonce": 45.4,
+      "realise": 47.1
+     },
+     {
+      "tranche": "50-60",
+      "n": 160,
+      "annonce": 55.1,
+      "realise": 53.8
+     },
+     {
+      "tranche": "60-70",
+      "n": 127,
+      "annonce": 64.7,
+      "realise": 63.0
+     },
+     {
+      "tranche": "70-80",
+      "n": 74,
+      "annonce": 74.8,
+      "realise": 73.0
+     }
+    ]
+   }
+  }
+ },
+ "rappel_966": {
+  "CL": {
+   "1n2": {
+    "n": 541,
+    "gain": 0.05976,
+    "gain_moities": [
+     0.08027,
+     0.04988
+    ],
+    "pente": 1.405,
+    "calibration_ok": false,
+    "publiable": false
+   },
+   "plus2.5": {
+    "n": 541,
+    "gain": 0.00514,
+    "gain_moities": [
+     -0.00292,
+     0.00903
+    ],
+    "pente": 0.73,
+    "calibration_ok": true,
+    "publiable": false
+   },
+   "btts": {
+    "n": 541,
+    "gain": -0.00995,
+    "gain_moities": [
+     -0.03444,
+     0.00185
+    ],
+    "pente": 0.058,
+    "calibration_ok": false,
+    "publiable": false
+   }
+  },
+  "EL": {
+   "1n2": {
+    "n": 363,
+    "gain": 0.00787,
+    "gain_moities": [
+     0.01576,
+     0.00346
+    ],
+    "pente": 0.731,
+    "calibration_ok": true,
+    "publiable": false
+   },
+   "plus2.5": {
+    "n": 363,
+    "gain": -0.00217,
+    "gain_moities": [
+     -0.00239,
+     -0.00205
+    ],
+    "pente": 0.382,
+    "calibration_ok": true,
+    "publiable": false
+   },
+   "btts": {
+    "n": 363,
+    "gain": -0.00344,
+    "gain_moities": [
+     0.01752,
+     -0.01514
+    ],
+    "pente": -0.026,
+    "calibration_ok": false,
+    "publiable": false
+   }
+  },
+  "ECL": {
+   "1n2": {
+    "n": 115,
+    "gain": 0.00887,
+    "gain_moities": [
+     0.0519,
+     -0.02422
+    ],
+    "pente": 0.929,
+    "calibration_ok": false,
+    "publiable": false
+   },
+   "plus2.5": {
+    "n": 115,
+    "gain": -0.04389,
+    "gain_moities": [
+     -0.02981,
+     -0.05472
+    ],
+    "pente": -0.416,
+    "calibration_ok": false,
+    "publiable": false
+   },
+   "btts": {
+    "n": 115,
+    "gain": -0.01043,
+    "gain_moities": [
+     -0.00609,
+     -0.01377
+    ],
+    "pente": -0.417,
+    "calibration_ok": true,
+    "publiable": false
+   }
+  }
+ },
+ "duree_s": 31
+}
