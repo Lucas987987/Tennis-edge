@@ -344,11 +344,23 @@ def etude_coupes() -> dict:
     return doc
 
 
+# 986 (Lucas, 14/12/2026 : « publier en rodage, exception ») — étude v2 : Ligue des champions 1N2, gain +0,091 (moitiés
+# +0,117 / +0,079), pente 1,10 [0,93 ; 1,27] acceptée, mais ECE 0,0319 pour un seuil de 0,0293 → refusé par la règle.
+# Publié quand même, en rodage, comme exception assumée (comme la pente Grand Chelem du tennis) ; la règle de retrait
+# par coupe (dès 150 matchs suivis, paliers de 50) reste le juge. Seulement quand l'étude a jugé.
+EXCEPTIONS_COUPES = {"CL": ["1n2"]}
+
+
 def publiables_coupes(etude: dict, retires: dict | None = None) -> dict:
-    """{coupe: pronostics publiés} = ceux de l'étude, moins les retirés ; seules les coupes qui en ont eu au moins un."""
+    """{coupe: pronostics publiés} = ceux de l'étude (+ les exceptions de Lucas une fois l'étude jugée), moins les
+    retirés ; seules les coupes qui en ont eu au moins un."""
     out = {}
+    juge = (etude or {}).get("etat") == "juge"
     for c in COUPES:
         pub = list(((etude or {}).get("coupes", {}).get(c) or {}).get("publiables", []))
+        if juge and c in (etude or {}).get("coupes", {}):
+            pub = [m for m in ("1n2", "plus2.5", "btts") if m in pub or m in EXCEPTIONS_COUPES.get(c, [])] + \
+                  [m for m in pub if m not in ("1n2", "plus2.5", "btts")]
         if pub:
             out[c] = [m for m in pub if m not in (retires or {}).get(c, [])]
     return out
