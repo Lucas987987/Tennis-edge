@@ -29,6 +29,13 @@ sys.path.insert(0, ICI)
 sys.path.insert(0, os.path.join(ICI, '..', 'scripts'))
 PART = 0.30
 TRANCHES = ((1.0, 1.20), (1.20, 1.40), (1.40, 1.70), (1.70, 100.0))
+# 1006 : lettres que la décomposition Unicode ne ramène pas à l'ASCII (« Branko Đurić » ne trouvait pas sa ligne)
+_TRANSLIT = str.maketrans({'Đ': 'Dj', 'đ': 'dj', 'ß': 'ss', 'Ø': 'O', 'ø': 'o', 'Ł': 'L', 'ł': 'l', 'Æ': 'Ae', 'æ': 'ae',
+                           'Þ': 'Th', 'þ': 'th', 'ı': 'i'})
+
+
+def translit(nom):
+    return str(nom or '').translate(_TRANSLIT)
 
 
 def _p(pt):
@@ -51,12 +58,42 @@ def matchs_juges(doc, depuis):
     out = []
     for m in (doc or {}).get('matchs') or []:
         r, p = m.get('reel') or {}, m.get('p_affiche')
-        if p is None or r.get('gagnant') not in ('home', 'away') or r.get('abandon') or r.get('forfait'):
+        if (p is None or r.get('gagnant') not in ('home', 'away') or r.get('abandon') or r.get('forfait')
+                or r.get('interrompu')):                  # 1006 : le fichier écrit « interrompu » (abandon, forfait)
             continue
         if str(m.get('debut') or '')[:10] < depuis or m.get('circuit') == 'ITF':
             continue
         out.append((m, float(p), r['gagnant']))
-    return out
+    return dedoublonner(out)
+
+
+def _mots_longs(nom):
+    import elo as E
+    return {w for w in E.mots(translit(nom)) if len(w) >= 4}
+
+
+def dedoublonner(L):
+    """1006 — un même match présent deux fois sous deux graphies (« Adnrei Gorban » / « GORBAN A. ») : même jour, et
+    pour chaque joueur, les mots de 4 lettres ou plus de l'une des graphies sont tous dans l'autre (dans le même ordre
+    ou inversé ; un prénom commun seul ne suffit pas). On garde le pronostic le plus récent (pronostique_le)."""
+    def meme(u, v):
+        return bool(u and v) and (u <= v or v <= u)
+    garde = []
+    for x in sorted(L, key=lambda x: str(x[0].get('pronostique_le') or ''), reverse=True):
+        m = x[0]
+        j, h, a = str(m.get('debut') or '')[:10], _mots_longs(m.get('home')), _mots_longs(m.get('away'))
+        double = False
+        for y in garde:
+            n = y[0]
+            if str(n.get('debut') or '')[:10] != j:
+                continue
+            h2, a2 = _mots_longs(n.get('home')), _mots_longs(n.get('away'))
+            if (meme(h, h2) and meme(a, a2)) or (meme(h, a2) and meme(a, h2)):
+                double = True
+                break
+        if not double:
+            garde.append(x)
+    return sorted(garde, key=lambda x: str(x[0].get('debut') or ''))
 
 
 def top(L, part=PART):
@@ -65,7 +102,8 @@ def top(L, part=PART):
     return tri[:max(1, math.ceil(len(tri) * part))] if tri else []
 
 
-def relier(T, closing, cle):
+def relier(T, closing, cle0):
+    cle = lambda n: cle0(translit(n))  # noqa: E731  (1006)
     idx = {}
     for v in (closing or {}).values():
         if v.get('home') and v.get('away') and v.get('history'):
@@ -95,7 +133,10 @@ def relier(T, closing, cle):
                 po, pc = _p(avant[0]), _p(avant[-1])
                 if po is not None and pc is not None:
                     ligne.update({'cote_ouv': _cote(avant[0], fav_est_home_pin), 'cote_clo': _cote(avant[-1], fav_est_home_pin),
-                                  'p_clo': pc if fav_est_home_pin else 1 - pc, 'p_ouv': po if fav_est_home_pin else 1 - po})
+                                  'p_clo': pc if fav_est_home_pin else 1 - pc, 'p_ouv': po if fav_est_home_pin else 1 - po,
+                                  # 1006 : les cotes de l'adversaire (le modèle branché peut choisir l'autre joueur)
+                                  'cote_ouv_adv': _cote(avant[0], not fav_est_home_pin),
+                                  'cote_clo_adv': _cote(avant[-1], not fav_est_home_pin)})
         out.append(ligne)
     return out
 
@@ -153,7 +194,9 @@ def grille(L):
                 out[(k, nom)] = {'n': len(X)}
                 continue
             A, B = [x for x in X if x['jour'] < milieu], [x for x in X if x['jour'] >= milieu]
+            M = [x['cote_ouv'] * x['p_clo'] - 1 for x in X if x.get('cote_ouv')]
             out[(k, nom)] = {'n': len(X), 'reel': sum(x['gagne'] for x in X) / len(X),
+                             'clv_ouv': sum(M) / len(M) if M else None,   # 1006 : prise à l'ouverture contre clôture juste
                              'juste': sum(x['p_clo'] for x in X) / len(X), 'rend': rend(X),
                              'rend_1': rend(A), 'rend_2': rend(B), 'n_1': len(A), 'n_2': len(B)}
     return out
@@ -162,7 +205,8 @@ def grille(L):
 def texte_grille(G, jours, n):
     l = [f"📊 Réussite selon la cote — {jours} derniers jours, {n} matchs reliés à une ligne (PRIVÉ)",
          "Favori de l'algo · cote de clôture · réel contre % juste · rendement 1 u à la clôture [1re moitié / 2e moitié]",
-         "Une case n'est intéressante que si les DEUX moitiés sont positives. Rien sous 30 matchs."]
+         "Une case n'est intéressante que si les DEUX moitiés sont positives. Rien sous 30 matchs.",
+         "CLV ouv. = pris à la cote d'ouverture, contre le % juste de clôture (positif = la cote a bougé vers l'algo)."]
     for lo, hi in GRILLE_COTES:
         k = f"{lo:.2f}-{hi:.2f}" if hi < 100 else f"{lo:.2f}+"
         lignes = []
@@ -173,8 +217,9 @@ def texte_grille(G, jours, n):
             deux = (c['rend_1'] or 0) > 0 and (c['rend_2'] or 0) > 0
             r1 = f"{c['rend_1'] * 100:+.1f}" if c['rend_1'] is not None else "—"
             r2 = f"{c['rend_2'] * 100:+.1f}" if c['rend_2'] is not None else "—"
+            clv = f" · CLV ouv. {c['clv_ouv'] * 100:+.1f} %" if c.get('clv_ouv') is not None else ""
             lignes.append(f"  {'⭐ ' if deux else ''}{nom} : {c['n']} · réel {_pc(c['reel'])} / juste {_pc(c['juste'])} · "
-                          f"{c['rend'] * 100:+.1f} % [{r1} / {r2}]")
+                          f"{c['rend'] * 100:+.1f} % [{r1} / {r2}]{clv}")
         if lignes:
             l += ["", f"Cote {k} :"] + lignes
     return l
