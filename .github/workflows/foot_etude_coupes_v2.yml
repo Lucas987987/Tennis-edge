@@ -1,0 +1,82 @@
+name: Foot - étude des Coupes d'Europe v2 (paquet 983)
+
+# 14/12/2026 — paquet 983 (Lucas : « On doit avoir absolument les Coupes d'Europe » ; « Il faut absolument continuer
+# d'améliorer la Ligue des champions »). À lancer À LA MAIN, UNE fois. Comme l'étude 966, elle complète d'abord
+# elle-même l'historique (championnats « données », dix championnats « new leagues », Coupes d'Europe et noms des
+# saisons passées sur ESPN, « --tout »), le publie dans foot/brut, puis juge : foot/etude_coupes_v2_foot.py (règle dans
+# sa docstring : toutes les équipes prévues, options et recalage appris sur 2011-21 seulement, publication « en
+# rodage ») écrit foot/etude_coupes_v2_foot.json, que foot/previsions_foot.py relit ensuite à chaque passage.
+# Même file d'attente que « Foot - résultats, prévisions et pages » (pas de collision sur foot/brut).
+on:
+  workflow_dispatch:
+    inputs:
+      malgre_absences:
+        description: Juger même s'il manque des saisons ou un nouveau championnat
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: foot-quotidien
+  cancel-in-progress: false
+
+jobs:
+  etude:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /foot/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Dépendances
+        run: pip install --quiet numpy
+      - name: Compléter l'historique (championnats, coupes, noms)
+        run: |
+          set -euo pipefail
+          python foot/collecte_foot.py --historique 2>&1 | tail -n 8
+          python foot/collecte_foot.py --nouveaux 2>&1 | tail -n 12 | tee /tmp/hist.log
+          python foot/espn_foot.py --noms --manquants 2>&1 | tail -n 24 | tee -a /tmp/hist.log
+          python foot/espn_foot.py --coupes --tout 2>&1 | tail -n 6 | tee -a /tmp/hist.log
+          python foot/espn_foot.py --noms-historique --tout 2>&1 | tail -n 2 | tee -a /tmp/hist.log
+          echo "### Foot - historique complété" >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/hist.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Étude des coupes v2
+        env:
+          MALGRE: ${{ inputs.malgre_absences }}
+        run: |
+          set -euo pipefail
+          OPTION=''
+          if [ "$MALGRE" = "true" ]; then OPTION='--malgre-absences'; fi
+          python foot/etude_coupes_v2_foot.py $OPTION 2>&1 | tee /tmp/etude_coupes.log
+          echo "### Foot - étude des Coupes d'Europe v2" >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/etude_coupes.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier l'étude et l'historique
+        if: always()
+        run: |
+          set -euo pipefail
+          cp foot/etude_coupes_v2_foot.json /tmp/etude_coupes_v2_foot.json 2>/dev/null || true
+          cp -r foot/brut /tmp/foot_brut
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            if [ -f /tmp/etude_coupes_v2_foot.json ]; then cp /tmp/etude_coupes_v2_foot.json foot/etude_coupes_v2_foot.json; fi
+            cp -r /tmp/foot_brut/. foot/brut/
+            git add -- foot/etude_coupes_v2_foot.json foot/brut
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Foot - étude des Coupes d Europe v2 (paquet 983)'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
+          exit 1

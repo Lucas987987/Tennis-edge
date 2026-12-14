@@ -403,7 +403,10 @@ def page_bilan(champs: dict, L: str = "fr") -> tuple[str, str]:
         n = d.get("n", 0)
         dtxt = f"<p>{tx(L, 'Depuis le lancement', 'Since launch')} : {tx(L, pl(n, 'match jugé', 'matchs jugés'), f'{n} matches judged')}{suite}</p>"
         pubs = ", ".join(lib(L, x) for x in ch.get("publiables", [])) or tx(L, "rien pour l’instant", "nothing yet")
-        blocs += (f'<div class="panel"><h2>{e(CO.DIVS[div])}</h2><p>'
+        nom_c = CO.DIVS.get(div) or ch.get("nom", div)                # 983 : les Coupes d'Europe, publiées « en rodage »
+        rod = (" <small>(" + tx(L, f"en rodage : {h['n']} matchs rejoués seulement, la mesure continue en direct",
+                                f"learning: only {h['n']} replayed matches, live measurement continues") + ")</small>") if ch.get("coupe") else ""
+        blocs += (f'<div class="panel"><h2>{e(nom_c)}{rod}</h2><p>'
                   + tx(L, f'Saisons rejouées {e(h.get("saisons", ""))} : {h["n"]} matchs, favori de l&#x27;algo gagnant {h["favori_gagne"]} %, Brier 1N2 {h["brier_1n2"]} (référence naïve {h["brier_1n2_naif"]}).',
                        f'Replayed seasons {e(h.get("saisons", ""))}: {h["n"]} matches, algo&#x27;s favourite won {h["favori_gagne"]}%, 1X2 Brier {h["brier_1n2"]} (naive baseline {h["brier_1n2_naif"]}).')
                   + f'</p>{tableau_calibration(h.get("calibration_1n2", []), L)}'
@@ -516,7 +519,7 @@ def main(argv: list[str]) -> int:
         doc = json.load(f)
     pages = construire(doc)
     import cartes_foot as CF                              # 970 : une image de partage par match
-    S = CF.specs(doc.get("matchs", []), chemin_match, quand, dt.date.today())
+    S = CF.specs([m for m in doc.get("matchs", []) if m.get("div") in SLUGS], chemin_match, quand, dt.date.today())   # 983 : pas de page par match de coupe
     pages = CF.appliquer(pages, S)
     if "--local" in argv:
         sortie = argv[argv.index("--local") + 1]

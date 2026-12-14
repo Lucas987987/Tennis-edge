@@ -77,6 +77,8 @@ jobs:
             scripts/discret.py
             scripts/r2_io.py
             simulateur/telegram_envoi.py
+            simulateur/radar_valeur.py
+            simulateur/carte_valeur.py
 
       - uses: actions/setup-python@v6
         with:
@@ -298,6 +300,12 @@ jobs:
           # DERNIER : il recoupe toutes les autres et ne renvoie pas un match
           # déjà envoyé (doublon journalisé, compté pour H14).
           python scripts/h14_signal.py || true
+
+          # 984 (14/12/2026) — RADAR DE VALEUR PRIVÉ (simulateur/radar_valeur.py, règle dans sa docstring) : un book
+          # français (ANJ) qui paie plus que le prix juste de Pinnacle au même relevé. Signal figé au coffre
+          # (prive/radar/journal.json), jugé sur la CLV seule. Telegram PRIVÉ, rien dans le dépôt, 0 requête API
+          # (les courbes en direct que la capture vient d'écrire). Jamais bloquant.
+          CURVES=book_curves_live.jsonl python scripts/discret.py -- python simulateur/radar_valeur.py --direct tennis --telegram || true
 
           # Onglet « Matchs en direct » du Lab (16/10/2026) : petit instantané
           # (Pinnacle ouverture/courant, dernier prix par book, alertes du

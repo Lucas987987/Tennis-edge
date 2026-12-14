@@ -60,10 +60,14 @@ jobs:
       # 964 : six championnats collectés comme données seulement (Portugal, Pays-Bas, Belgique, Écosse, Turquie, Grèce)
       # — les saisons manquantes depuis 2010-11, une fois (ensuite seulement la saison en cours, avec l'étape ci-dessus) —
       # et l'historique des Coupes d'Europe (ESPN), rempli par tranches à chaque passage. Jamais bloquant.
+      # 983 : + dix championnats de la page « new leagues » de football-data (un fichier par pays, toutes saisons), comme
+      # données seulement ; les Coupes d'Europe sont ensuite prévues par foot/previsions_foot.py (en rodage), seulement
+      # pour les pronostics jugés publiables par foot/etude_coupes_v2_foot.json.
       - name: Championnats « données » et Coupes d'Europe
         continue-on-error: true
         run: |
           python foot/collecte_foot.py --historique 2>&1 | tail -n 8
+          python foot/collecte_foot.py --nouveaux 2>&1 | tail -n 12   # 983 : dix championnats « new leagues » (résultats seuls)
           python foot/espn_foot.py --coupes 2>&1 | tail -n 6
           python foot/espn_foot.py --noms-historique 2>&1 | tail -n 2   # 967 : les noms des saisons passées
       - name: Publier les résultats
