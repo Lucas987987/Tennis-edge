@@ -1,42 +1,31 @@
 {
- "genere_le": "2026-12-14T05:29:02Z",
- "pronostics_du": "2026-12-14T05:20:33Z",
- "statut": "alerte",
+ "genere_le": "2026-12-14T05:50:58Z",
+ "pronostics_du": "2026-12-14T05:41:59Z",
+ "statut": "ok",
  "matchs_pronostiques": 27,
  "rejets_par_raison": {
-  "doublon_meme_match": 4,
+  "doublon_meme_match": 3,
   "surface_inconnue": 50
  },
  "rejets": [
   {
-   "home": "M Rifqi Fitriadi",
-   "away": "Daniil Sarksian",
-   "tournoi": "ATP Challenger Nonthaburi 4",
-   "raison": "doublon_meme_match",
-   "garde": [
-    "Muhamad Rifqi Fitriadi",
-    "Daniil Sarksian"
-   ],
-   "meme_classement": false
-  },
-  {
-   "home": "James Trotter",
+   "home": "James Kent Trotter",
    "away": "Amit Vales",
    "tournoi": "ATP Challenger Nonthaburi 4",
    "raison": "doublon_meme_match",
    "garde": [
-    "James Kent Trotter",
+    "James Trotter",
     "Amit Vales"
    ],
    "meme_classement": true
   },
   {
-   "home": "Karan Singh",
+   "home": "Karan (IND) Singh",
    "away": "Robert Strombachs",
    "tournoi": "ATP Challenger Nonthaburi 4",
    "raison": "doublon_meme_match",
    "garde": [
-    "Karan (IND) Singh",
+    "Karan Singh",
     "Robert Strombachs"
    ],
    "meme_classement": true
@@ -373,8 +362,14 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 16,
+  "n": 17,
   "exemples": [
+   {
+    "debut": "2026-12-14T05:50",
+    "tournoi": "ATP Challenger Nonthaburi 4",
+    "home": "M Rifqi Fitriadi",
+    "away": "Daniil Sarksian"
+   },
    {
     "debut": "2026-12-15T03:00",
     "tournoi": "ATP Challenger Nonthaburi 4",
@@ -687,12 +682,12 @@
    "jour": "2026-12-14",
    "matchs": 27,
    "rejets": {
-    "doublon_meme_match": 4,
+    "doublon_meme_match": 3,
     "surface_inconnue": 50
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 16
+   "sans_programme": 17
   }
  ]
 }
