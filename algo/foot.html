@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Pronostics foot par algorithme : victoire, nul, plus de 2,5 buts, les deux équipes marquent. Ligue 1, Premier League, Bundesliga, Serie A, Liga, Ligue 2, Championship. Un algo indépendant des cotes, bilan public.">
-<title>Pronostics foot par algorithme · Ligue 1, Premier League · Game Set Algo</title>
+<title>Pronostics foot par algorithme · Ligue 1, Premier League, Liga, Serie A, Bundesliga · Game Set Algo</title>
 <link rel="icon" href="/icone-192.png">
 <!-- 13/12/2026 (paquet 950, Lucas : « le foot, la même méthode que le tennis et le basket, un algo qui apprend et
      indépendant ») : la page du foot. Données : /foot.json (foot/previsions_foot.py) — complet pour l'accès Plus, le %
@@ -68,7 +68,8 @@ html[data-theme="light"] .carte{box-shadow:0 6px 22px rgba(40,20,120,.07)}
 .gros small{display:block;color:var(--dim);font-size:.75rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gros b{font-family:var(--cond);font-size:1.7rem}.gros em{display:block;font-style:normal;color:var(--dim);font-size:.7rem}
 .ligne{display:grid;grid-template-columns:1fr 56px;gap:4px 10px;align-items:center;margin:8px 0}.ligne span{font-weight:600;font-size:.9rem}.ligne b{text-align:right;font-family:var(--cond);font-size:1.2rem}
 .jauge{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.jauge i{display:block;height:100%;background:var(--ball)}
-.fiab{display:inline-block;min-width:34px;padding:2px 8px;border-radius:8px;font-weight:700;color:#141225}.fiab.h{background:var(--ok)}.fiab.m{background:#E8B931}.fiab.b{background:#FF9A3C}
+.fiab{display:inline-block;min-width:34px;padding:2px 8px;border-radius:8px;font-weight:700;color:#141225}.fiab.h{background:var(--ok)}.fiab.m{background:#E8B931}.fiab.b{background:#FF9A3C}html[data-theme="light"] .fiab.h{color:#fff}
+.mol{margin:12px 0 4px}.mol input{width:100%;accent-color:var(--ball)}.mol .mol-r{display:flex;justify-content:space-between;gap:8px;font-size:.95rem;margin:6px 0 2px}.mol .mol-r b{font-family:var(--cond);font-size:1.25rem}.mol-j{font-size:.8rem;color:var(--dim)}
 table{border-collapse:collapse;width:100%;font-size:.88rem;margin:6px 0;font-variant-numeric:tabular-nums}th,td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line)}th{color:var(--dim);font-weight:600}th:first-child,td:first-child{text-align:left}
 .kpi{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.kpi div{flex:1 1 90px;border:1px solid var(--line);border-radius:12px;padding:8px 10px}.kpi b{display:block;font-family:var(--cond);font-size:1.3rem}.kpi span{font-size:.75rem;color:var(--dim)}
 .rodage{display:inline-block;font-size:.7rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px dashed #ff8a3d;color:#ff8a3d}
@@ -229,6 +230,32 @@ function nouveaux(m) {
 function ligneP(lib, v) {
   return `<div class="ligne"><span>${esc(lib)}</span><b>${pc(v)}</b><div class="jauge"><i style="width:${Math.round(100 * v)}%"></i></div></div>`;
 }
+/* 973 : la molette des buts (Lucas, 14/12/2026 : « une molette pour jouer sur les plus de 3,5 buts »). On fait glisser le
+   seuil de 0,5 à 5,5 buts : plus de / moins de. Quand ce seuil est publié pour le match (il a passé le contrôle de
+   calibration dans ce championnat), on affiche le % publié, marqué « jugé » ; sinon le calcul direct sur la grille des
+   scores, marqué « non jugé », comme « Demande à l'algo ». Moins de = 100 % − plus de. */
+function moletteVal(m, x) {
+  const k = 'plus' + x + '.5';
+  if (m.p && typeof m.p[k] === 'number') return { p: m.p[k], juge: true };
+  return { p: reponse(m, { t: 'total', n: x + 1 }), juge: false };
+}
+function moletteHtml(m, x) {
+  const v = moletteVal(m, x), s = x + tx(',5', '.5');
+  return `<div class="mol-r"><span>${tx('Plus de', 'Over')} ${s} ${tx('buts', 'goals')} <b>${pc(v.p)}</b></span><span>${tx('Moins de', 'Under')} ${s} <b>${pc(1 - v.p)}</b></span></div>
+    <div class="mol-j">${v.juge ? tx('✓ Jugé : ce seuil a passé le contrôle de calibration dans ce championnat.', '✓ Judged: this line passed the calibration check in this league.') : tx("Calcul direct sur la grille des scores de l'algo (ce seuil n'est pas jugé dans ce championnat).", "Computed directly from the algo's score grid (this line is not judged in this league).")}</div>`;
+}
+function molette(m) {
+  const x = E.mol == null ? 2 : E.mol;
+  return `<div class="mol"><p style="margin:0 0 4px"><b>🎚️ ${tx('Plus / moins de buts', 'Over / under goals')}</b></p>
+    <input type="range" min="0" max="5" step="1" value="${x}" data-mol aria-label="${tx('Seuil de buts', 'Goal line')}"><div data-mol-r>${moletteHtml(m, x)}</div></div>`;
+}
+document.addEventListener('input', ev => {
+  const t = ev.target.closest('[data-mol]');
+  if (!t) return;
+  E.mol = Number(t.value);
+  const m = (D && D.matchs || []).find(x => x.id === E.match), r = t.parentNode.querySelector('[data-mol-r]');
+  if (m && r) r.innerHTML = moletteHtml(m, E.mol);
+});
 function vueMatch() {
   const m = (D.matchs || []).find(x => x.id === E.match);
   if (!m) { E.vue = 'matchs'; return vueMatchs(); }
@@ -250,6 +277,7 @@ function vueMatch() {
     if (m.buts) d += `<div class="kpi"><div><b>${m.buts[0].toFixed(2)}</b><span>${tx('buts attendus', 'expected goals')} · ${esc(m.dom)}</span></div><div><b>${m.buts[1].toFixed(2)}</b><span>${tx('buts attendus', 'expected goals')} · ${esc(m.ext)}</span></div>
       ${m.fiab != null ? `<div><b><span class="fiab ${noteCls(m.fiab)}">${m.fiab}</span></b><span>${tx('fiabilité', 'reliability')} · ${noteMot(m.fiab)}</span></div>` : ''}</div>`;
     for (const k of ['plus1.5', 'plus2.5', 'plus3.5', 'btts']) if (typeof m.p[k] === 'number') d += ligneP(LIB[k], m.p[k]);
+    if (m.buts && m.rho != null) d += molette(m);   // 973
     d += nouveaux(m);   // 954
     if (m.scores && m.scores.length) d += `<p style="margin:10px 0 4px"><b>${tx('Scores les plus probables', 'Most likely scores')}</b></p><div class="kpi">${m.scores.map(s => `<div><b>${s[0]}-${s[1]}</b><span>${pc(s[2])}</span></div>`).join('')}</div>`;
     if (m.buts && m.rho != null && st === 'avenir') d += demande(m);
