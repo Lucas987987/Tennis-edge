@@ -603,6 +603,62 @@ export async function footDirect(env, maintenant = Date.now()) {
   return new Response(JSON.stringify({ maj: new Date(maintenant).toISOString(), matchs: await footDirectMatchs(env, maintenant) }), { headers: h });
 }
 
+// ------------------------------------------------------------------ 1009 : foot, compositions en direct et équipes
+// 14/12/2026 (paquet 1009, Lucas : « compositions, blessés et suspendus, pages équipes ») — des FAITS, publics.
+// /foot/equipes.json : effectifs et absents des équipes (site/algo/foot/equipes.json, écrit par foot/previsions_foot.py).
+// /foot/compo.json?m=<id du site> : le onze de départ, le système et les remplaçants d'UN match, relus sur le résumé
+// public du match (60 s de cache) — seulement pour un match du document du foot qui porte son identifiant de source
+// (clé « espn », posée par foot/equipes_foot.py) et qui commence dans moins de 3 h ou a commencé depuis moins de 4 h :
+// la route ne relaie jamais une adresse choisie par le visiteur. Un côté sans onze complet : absent de la réponse.
+export const FOOT_EQUIPES = '/foot/equipes.json', FOOT_COMPO = '/foot/compo.json';
+export const COMPO_AVANT_MS = 3 * 3600e3, COMPO_APRES_MS = 4 * 3600e3;
+export function lireCompoFoot(j) {
+  const out = {}, txt = (x, n) => (typeof x === 'string' || typeof x === 'number') ? String(x).trim().slice(0, n) : '';
+  const ids = {};
+  try {
+    for (const c of ((((j || {}).header || {}).competitions || [])[0] || {}).competitors || []) {
+      const cote = { home: 'dom', away: 'ext' }[c && c.homeAway], id = c && String(c.id || (c.team && c.team.id) || '');
+      if (cote && id) ids[id] = cote;
+    }
+  } catch (e) { /* en-tête illisible : le côté vient de homeAway */ }
+  for (const r of (j && Array.isArray(j.rosters) ? j.rosters : [])) {
+    if (!r || typeof r !== 'object') continue;
+    const cote = { home: 'dom', away: 'ext' }[r.homeAway] || ids[String((r.team && r.team.id) || '')];
+    if (!cote || out[cote]) continue;
+    const onze = [], banc = [];
+    for (const x of Array.isArray(r.roster) ? r.roster : []) {
+      const a = (x && x.athlete) || {}, nom = txt(a.displayName || a.fullName || a.shortName, 60);
+      if (!nom) continue;
+      const ligne = [txt(x.jersey, 3), nom, txt(x.position && x.position.abbreviation, 4)];
+      if (x.starter === true) onze.push([parseInt(x.formationPlace, 10), ligne]);
+      else if (x.starter === false && banc.length < 15) banc.push(ligne);
+    }
+    if (onze.length !== 11) continue;
+    if (onze.every(t => Number.isFinite(t[0]))) onze.sort((p, q) => p[0] - q[0]);
+    const sys = txt(r.formation, 12);
+    out[cote] = { sys: /^\d(-\d){1,4}$/.test(sys) ? sys : '', onze: onze.map(t => t[1]), banc };
+  }
+  return out;
+}
+export async function footCompo(env, url, maintenant = Date.now(), lire = fetch) {
+  const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'public, max-age=60' };
+  const rien = (code) => new Response('{}', { status: code, headers: h });
+  const id = String(url.searchParams.get('m') || '').slice(0, 200);
+  if (!id) return rien(400);
+  let doc = null;
+  try { const o = await depuisR2(env, 'site/algo/foot_libre.json'); if (o) doc = await new Response(o.body).json(); } catch (e) { doc = null; }
+  const m = ((doc && doc.matchs) || []).find(x => x && x.id === id);
+  const ref = m && Array.isArray(m.espn) ? m.espn : null, t = m ? Date.parse(m.debut) : NaN;
+  if (!ref || !/^[a-z0-9._]{3,30}$/.test(String(ref[0])) || !/^\d{1,12}$/.test(String(ref[1])) || !Number.isFinite(t)
+    || maintenant < t - COMPO_AVANT_MS || maintenant > t + COMPO_APRES_MS) return rien(404);
+  let compo = {};
+  try {
+    const r = await lire(`${ESPN_FOOT}/${ref[0]}/summary?event=${ref[1]}`, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (GameSetAlgo compositions foot ; lecture seule)' }, cf: { cacheTtl: 60, cacheEverything: true } });
+    if (r && r.ok) compo = lireCompoFoot(JSON.parse((await r.text()) || 'null'));
+  } catch (e) { compo = {}; }
+  return new Response(JSON.stringify({ maj: new Date(maintenant).toISOString(), compo }), { headers: h });
+}
+
 // ------------------------------------------------------------------ 334 : site privé (Lab, tableau)
 export const MARQUES = new Set(['gamesetalgo.com', 'www.gamesetalgo.com']);
 // 24/11/2026 (paquet 417, Lucas : « si on tape game set algo on ne trouve pas le site ») — RÉFÉRENCEMENT.
@@ -1614,6 +1670,12 @@ export default {
     if (url.pathname === '/' + INDEXNOW_CLE + '.txt') return new Response(INDEXNOW_CLE, { headers: { ...SECURITE, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
     if (url.pathname === '/basket/direct.json') return basketDirect(env);   // 764 : scores du basket en direct
     if (url.pathname === '/foot/direct.json') return footDirect(env);   // 953 : scores du foot en direct (ESPN)
+    if (url.pathname === FOOT_COMPO) return footCompo(env, url);   // 1009 : la composition d'un match, en direct
+    if (url.pathname === FOOT_EQUIPES) {                           // 1009 : effectifs et absents (public : des faits)
+      const o = await depuisR2(env, 'site/algo/foot/equipes.json');
+      return o ? new Response(o.body, { headers: { ...SECURITE, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } })
+        : new Response('{}', { status: 404, headers: { ...SECURITE, 'Content-Type': 'application/json; charset=utf-8' } });
+    }
     if (url.pathname === '/basket/profils.json') {                // 889 : le profil des matchs des équipes (public : des résultats seulement)
       const o = await depuisR2(env, 'site/algo/basket/profils.json');
       return o ? new Response(o.body, { headers: { ...SECURITE, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } })

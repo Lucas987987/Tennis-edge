@@ -651,7 +651,7 @@ def test_appli_rendue_988(tmp_path, monkeypatch):
         assert ("Records de la saison" if langue == "fr" else "Season records") in c["F1:stats:"] and ("Plus large victoire" if langue == "fr" else "Biggest win") in c["F1:stats:"]
         assert ("Plus longue série" if langue == "fr" else "Longest run") in c["F1:stats:"] and ("Records" not in c["NOR:stats:"])
         assert "2026-27</small>" in c["F1:classement:"] and ">2026</small>" in c["NOR:classement:"] and "Bodo" in c["NOR:classement:"]
-        assert 'value="NOR"' in c["F1:classement:"] and "Eliteserien" in c["F1:classement:"]
+        assert 'data-pc="NOR"' in c["F1:classement:"] and "Eliteserien" in c["F1:classement:"]   # 1009 : une pastille
         # la vue Équipe d'un club de championnat : ses matchs de coupe (nom relié), ses buteurs par saison
         e = p["equipes"]
         psg = e["F1|Paris SG"]
