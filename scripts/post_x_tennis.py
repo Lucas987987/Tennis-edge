@@ -114,23 +114,36 @@ def lien_match(m):
     return f"{SITE}/#match={m.get('uid')}"
 
 
-def post_pronostic(site, jour):
-    """Brouillon du match offert du jour, ou None (pas de match offert aujourd'hui, ou pas de %)."""
+def post_pronostic(site, jour, maintenant=None):
+    """Brouillon du match offert du jour, ou None (pas de match offert aujourd'hui, ou pas de %).
+    1001 (Open d'Australie) : pendant le tournoi le match offert bascule à midi sur la nuit à venir (son jour est alors
+    demain) : il est accepté, annoncé « de cette nuit » ; et avec l'heure (maintenant), un match déjà commencé ne donne
+    plus de brouillon (à Melbourne, le match du jour était souvent joué avant 8 h)."""
     md = site.get('match_du_jour') or {}
-    if md.get('jour') != jour:
+    demain = (dt.date.fromisoformat(jour) + dt.timedelta(days=1)).isoformat()
+    if md.get('jour') not in (jour, demain):
         return None
     m = next((x for x in site.get('matchs') or [] if x.get('uid') == md.get('uid')), None)
     if not m or not isinstance(m.get('p_home'), (int, float)):
         return None
+    if maintenant is not None:
+        try:
+            d = dt.datetime.fromisoformat(str(m.get('debut_utc') or m.get('debut')).replace('Z', '+00:00'))
+            d = d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)
+            if d <= maintenant:
+                return None
+        except (TypeError, ValueError):
+            pass
+    nuit = md.get('jour') == demain
     p = float(m['p_home'])
     tour = m.get('tournoi') or m.get('circuit') or ''
-    lignes = [f"🎾 Le match offert du jour · {tour}", '',
+    lignes = [f"🎾 Le match offert de cette nuit · {tour}" if nuit else f"🎾 Le match offert du jour · {tour}", '',
               f"{m['home']} {pc(p)} – {pc(1 - p)} {m['away']}", '',
               (f"L'algo a simulé ce match {int(site['simulations']):,} fois.".replace(',', ' ') if isinstance(site.get('simulations'), int)
                else "L'algo a simulé ce match des milliers de fois.") + " L'analyse complète est gratuite :", lien_match(m)]
     t = '\n'.join(lignes)
     if longueur_x(t) > 280:                                   # tournoi trop long : on le retire
-        t = '\n'.join(['🎾 Le match offert du jour', ''] + lignes[2:])
+        t = '\n'.join(['🎾 Le match offert de cette nuit' if nuit else '🎾 Le match offert du jour', ''] + lignes[2:])
     return t if longueur_x(t) <= 280 else None
 
 
@@ -441,7 +454,7 @@ def passage(racine, cf, maintenant=None, envoyer=envoyer_telegram, journal=print
             etat['fil'] = True
             journal('post X tennis : fil de la semaine envoyé au Telegram privé')
     # chacun des brouillons part dès qu'il est prêt, une seule fois par jour
-    neufs = [(k, p) for k, p in (('prono', None if etat.get('prono') else post_pronostic(site, jour)),
+    neufs = [(k, p) for k, p in (('prono', None if etat.get('prono') else post_pronostic(site, jour, maintenant)),
                                  ('bilan', None if etat.get('bilan') else post_bilan(plus, site, hier)),
                                  ('challenger', None if etat.get('challenger') or 'challenger' not in attendus else post_challenger(plus, site, jour)),
                                  ('nerfs', None if etat.get('nerfs') or 'nerfs' not in attendus else post_nerfs(racine, jour)),

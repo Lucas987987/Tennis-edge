@@ -96,13 +96,19 @@ def elo_de(etat, cle):
     return float(j.get('elo') or 1200.0)
 
 
-def choisir_match_du_jour(matchs, etat, maintenant, precedent=None):
-    """Règle fixe (voir l'en-tête). precedent : le choix déjà publié (gardé toute la journée)."""
-    jour = maintenant.astimezone(_paris()).date().isoformat()
+def choisir_match_du_jour(matchs, etat, maintenant, precedent=None, exclus=(), jour=None):
+    """Règle fixe (voir l'en-tête). precedent : le choix déjà publié (gardé toute la journée).
+    1001 (Lucas, 14/12/2026 : « Je veux tout pour l'Open ») : jour = la journée visée ; pendant l'Open d'Australie
+    c'est la journée du défi (jour_defi), qui ouvre la veille à midi : le match offert bascule à midi sur la NUIT À
+    VENIR au lieu de rester sur un match joué pendant la nuit. La règle du choix (somme des Elo) ne change pas.
+    996 : exclus = les matchs DÉJÀ au défi de ce même jour (cela n'arrive que pendant un concours, quand le défi ouvre
+    la veille : son % ne doit pas devenir public). Hors concours la liste est vide : rien ne change."""
+    jour = jour or maintenant.astimezone(_paris()).date().isoformat()
     if precedent and precedent.get('jour') == jour and any(m['uid'] == precedent.get('uid') for m in matchs):
         return precedent
+    exclus = set(exclus or ())
     du_jour = [m for m in matchs if jour_paris(m['debut']) == jour and _utc(m['debut']) > maintenant
-               and m.get('circuit') in CIRCUITS and version(m)[1]]
+               and m.get('circuit') in CIRCUITS and version(m)[1] and m['uid'] not in exclus]
     if not du_jour:
         return None
     principal = [m for m in du_jour if m['circuit'] in ('ATP', 'WTA')]
@@ -159,21 +165,64 @@ DEFI_JOURS = 40
 # tournoi (heure de Paris), les matchs du défi sont pris D'ABORD à ce tournoi, avec la même règle neutre (somme des Elo),
 # puis complétés par les autres s'il en manque. Le classement du concours (workers/algo/concours.js) ne compte que
 # les matchs du tournoi. Mêmes dates et même motif que CONCOURS dans concours.js.
+#
+# 14/12/2026 (paquet 996, préparer l'Open d'Australie) — LA JOURNÉE DU DÉFI SUIT LE TOURNOI. Melbourne a 10 heures
+# d'avance sur Paris : les matchs d'un jour J se jouent de 1 h à midi environ, heure de Paris. Avec une journée de défi
+# de minuit à minuit, les 5 matchs étaient choisis vers minuit et commençaient pendant la nuit : un joueur français ne
+# pouvait presque rien choisir, et les 30 choix jugés du concours étaient hors d'atteinte. Règle (écrite avant) :
+# pendant un concours qui le demande (« ouvre_veille_h »), la journée J du défi OUVRE LA VEILLE À MIDI (heure de Paris)
+# et dure jusqu'au lendemain midi : on choisit l'après-midi ou le soir, les matchs se jouent la nuit. Le jour noté
+# reste le jour des matchs (heure de Paris), donc les dates du concours ne changent pas. Le premier jour ouvre le 16 à
+# midi ; le dernier (le 31) va jusqu'à minuit, puis la journée redevient celle de Paris. Le choix des matchs reste la
+# règle neutre (somme des Elo) ; les deux matchs qui seront offerts ce jour-là (même règle, calculée d'avance) restent
+# hors du défi, comme d'habitude. Même règle dans workers/algo/concours.js (jourDefi).
+# DÉCISION DE LUCAS du 14/12/2026 (« Exception pour l'Open. Je veux tout pour l'Open. ») : du 16 au 31 janvier, la journée
+# ouverte la veille à midi et les matchs du tournoi avant le foot et le basket dans l'Arena sont validés comme exception.
+# 1001 : les deux matchs offerts suivent la même journée (ils basculent à midi sur la nuit à venir).
 CONCOURS_DEFI = ({'cle': 'ao-2027', 'motif': re.compile(r'australian open|open d.australie', re.I),
-                  'du': '2027-01-17', 'au': '2027-01-31'},)
+                  'du': '2027-01-17', 'au': '2027-01-31', 'ouvre_veille_h': 12},)
 
 
 def concours_du_jour(jour):
     return next((c for c in CONCOURS_DEFI if c['du'] <= jour <= c['au']), None)
 
 
+def jour_defi(maintenant):
+    """996 : le jour du défi à cet instant (aaaa-mm-jj, heure de Paris) ; pendant un concours qui ouvre la veille, le
+    jour suivant dès « 24 − ouvre_veille_h » heures (midi pour 12)."""
+    j = maintenant.astimezone(_paris()).date().isoformat()
+    for c in CONCOURS_DEFI:
+        h = c.get('ouvre_veille_h')
+        if not h:
+            continue
+        j2 = (maintenant + dt.timedelta(hours=h)).astimezone(_paris()).date().isoformat()
+        if j2 != j and c['du'] <= j2 <= c['au']:
+            return j2
+    return j
+
+
+def offerts_prevus(matchs, etat, jour):
+    """996 : les deux matchs qui seront offerts le jour « jour » (match du jour et second match offert), calculés
+    d'avance par leurs propres règles à 0 h, heure de Paris : ils ne vont pas au défi ouvert la veille."""
+    d = dt.date.fromisoformat(jour)
+    minuit = dt.datetime(d.year, d.month, d.day, tzinfo=_paris())
+    m1 = choisir_match_du_jour(matchs, etat, minuit, None)
+    m2 = choisir_match_offert(matchs, etat, minuit, m1, None, ())
+    return {x.get('uid') for x in (m1, m2) if x}
+
+
 def choisir_defi(matchs, etat, maintenant, mdj, ancien, resultats, racine=None, offert2=None):
-    jour = maintenant.astimezone(_paris()).date().isoformat()
+    jour = jour_defi(maintenant)                                   # 996 : pendant un concours, ouvre la veille à midi
     ancien = ancien if isinstance(ancien, dict) else {}
     passes = {u: dict(x) for u, x in (ancien.get('passes') or {}).items() if isinstance(x, dict)}
     du_jour = [dict(x) for x in (ancien.get('matchs') or [])] if ancien.get('jour') == jour else []
     pris = {x['uid'] for x in du_jour}
     offert = {(mdj or {}).get('uid'), (offert2 or {}).get('uid')}             # 642 : les deux matchs offerts
+    if jour != maintenant.astimezone(_paris()).date().isoformat():            # 996 : ceux qui seront offerts ce jour-là
+        try:
+            offert |= offerts_prevus(matchs, etat, jour)
+        except Exception:  # noqa: BLE001 — jamais bloquant : le match du jour écarte de toute façon les matchs du défi
+            pass
     cles = lambda m: (m.get('cles') or [None, None])  # noqa: E731
     pool = [m for m in matchs if m.get('circuit') in CIRCUITS and jour_paris(m['debut']) == jour and _utc(m['debut']) > maintenant
             and m['uid'] not in offert and m['uid'] not in pris and connu(m)]
@@ -1291,8 +1340,14 @@ def construire(racine, maintenant=None):
     # sort de la liste du jour — Berrettini – Alcaraz (forfait) restait affiché et dans les classements. Le choix du
     # match du jour n'est pas modifié : il se fait, comme avant, parmi les matchs qui auront vraiment lieu.
     matchs = retirer_annules(matchs, racine, maintenant)
-    mdj = choisir_match_du_jour(matchs, etat, maintenant, precedent)
     d0 = ancien_doc.get('defi') if isinstance(ancien_doc.get('defi'), dict) else {}
+    # 996 : un match déjà au défi de CE jour (défi ouvert la veille, pendant un concours) ne devient pas le match du jour.
+    # Hors concours, rien n'est écarté : le choix du match du jour ne change pas.
+    aujourdhui = maintenant.astimezone(_paris()).date().isoformat()
+    veille_ouverte = bool((concours_du_jour(aujourdhui) or {}).get('ouvre_veille_h')) and d0.get('jour') == aujourdhui
+    mdj = choisir_match_du_jour(matchs, etat, maintenant, precedent,
+                                [x.get('uid') for x in d0.get('matchs') or []] if veille_ouverte else (),
+                                jour=jour_defi(maintenant))      # 1001 : pendant l'Open, la nuit à venir dès midi
     deja_defi = [x.get('uid') for x in d0.get('matchs') or []] if mdj and d0.get('jour') == mdj.get('jour') else []
     offert2 = choisir_match_offert(matchs, etat, maintenant, mdj, ancien_doc.get('match_offert'), deja_defi)   # 642
     # 05/11/2026 : le match du jour de la VEILLE, pour la carte bilan du matin (scripts/video_simulation.py --bilan)
