@@ -45,6 +45,7 @@ DERNIER = {"code": None}
 # et chaque lecture compte dans un budget de requêtes (REQUETES) pour ne jamais faire tourner un workflow des heures.
 FORMAT = {"plage": None, "mois": None}
 REQUETES = {"n": 0}
+PLAFOND_MOIS = 100                                   # 974 : la sonde du 14/12 — « dates=2026 » rend exactement 100 matchs (plafond)
 LIGUES = {"F1": "fra.1", "E0": "eng.1", "D1": "ger.1", "I1": "ita.1", "SP1": "esp.1", "F2": "fra.2", "E1": "eng.2"}
 COUPES = {"CL": "uefa.champions", "EL": "uefa.europa", "ECL": "uefa.europa.conf", "CDF": "fra.coupe_de_france"}
 # 964 : les championnats « données » (collecte_foot.DIVS_DONNEES), pour relier les noms des équipes des coupes
@@ -155,7 +156,14 @@ def evenements(slug: str, d1: dt.date, d2: dt.date, get=http, pas: int = 30) -> 
                     if jm is None or not isinstance(jm, dict) or "events" not in jm:
                         mois_ok = False
                         break
-                    lus += lire(jm)
+                    if len(jm.get("events") or []) >= PLAFOND_MOIS:  # 974 : réponse plafonnée (l'année en rend 100) → ce mois jour par jour
+                        fin = min(f, dt.date(m.year + (m.month == 12), m.month % 12 + 1, 1) - dt.timedelta(days=1))
+                        x = max(d, m)
+                        while x <= fin:
+                            lus += lire(get(JOUR.format(slug=slug, d=f"{x:%Y%m%d}")))
+                            x += dt.timedelta(days=1)
+                    else:
+                        lus += lire(jm)
                     m = dt.date(m.year + (m.month == 12), m.month % 12 + 1, 1)
                 FORMAT["mois"] = mois_ok
                 if mois_ok:
