@@ -2,6 +2,14 @@ name: Foot - sonde ESPN (paquet 953)
 
 # 13/12/2026 — paquet 953 : lecture seule. Ce qu'ESPN renvoie pour chaque championnat suivi et pour les coupes
 # (Ligue des champions, Ligue Europa, Coupe de France) : nombre de matchs, états, un exemple. Rien n'est écrit.
+# 987 : la sonde liste aussi tous les codes ESPN possibles avec leur code HTTP (Pologne, Suisse, Roumanie, Irlande,
+# Finlande, championnats lus sur ESPN seulement), la liste des compétitions d'ESPN, ce qui relie ou non les noms des
+# championnats « new leagues », et ce que le tableau et le résumé d'un match donnent (mi-temps, statistiques, buteurs,
+# passeurs, cartons).
+# 988 : + ce qu'il faut vérifier pour le score à 90 minutes des matchs de coupe allés en prolongation (nom de l'état
+# ESPN, score par période brut, buts listés, score à 90 minutes qu'on en tire), les joueurs des saisons passées (le
+# tableau d'un mois de 2012, 2016, 2020, 2024 porte-t-il buteurs, passes et cartons ?), le plafond d'un mois chargé,
+# et le dernier match connu de chaque championnat ajouté à l'onglet Classements.
 on:
   workflow_dispatch:
 
@@ -11,7 +19,7 @@ permissions:
 jobs:
   sonde:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25   # 987 : codes de rechange, noms, détails des coupes, joueurs ; 988 : prolongations, saisons passées
     steps:
       - uses: actions/checkout@v5
         with:

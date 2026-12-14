@@ -70,6 +70,29 @@ jobs:
           python foot/collecte_foot.py --nouveaux 2>&1 | tail -n 12   # 983 : dix championnats « new leagues » (résultats seuls)
           python foot/espn_foot.py --coupes 2>&1 | tail -n 6
           python foot/espn_foot.py --noms-historique 2>&1 | tail -n 2   # 967 : les noms des saisons passées
+      # 987 (14/12/2026, Lucas : « Reconnaissance des équipes, Le modèle de coupe, Plus de pronostics, Toutes les
+      # statistiques possibles » ; « le plus complet possible, à l'image de TennisExplorer mais pour le foot ») : les
+      # championnats lus sur ESPN seulement (Croatie, Serbie, Tchéquie, Ukraine… : résultats seuls, par tranches), la
+      # mi-temps et les statistiques des matchs de coupe, les buteurs / passeurs / cartons de la saison (7 championnats
+      # publiés et 3 coupes). Chaque lecture a son budget de requêtes par passage ; l'historique se remplit en plusieurs
+      # passages. Jamais bloquant.
+      - name: Championnats ESPN, détails des coupes et joueurs (987)
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          python foot/espn_foot.py --championnats-espn 2>&1 | tail -n 16 || true
+          python foot/espn_foot.py --details-coupes 2>&1 | tail -n 5 || true
+          python foot/espn_foot.py --joueurs 2>&1 | tail -n 2 || true
+      # 988 (14/12/2026, la suite du foot « le plus complet possible ») : buteurs, passeurs et cartons des SAISONS PASSÉES
+      # (7 championnats publiés, 3 coupes), remplis par tranches — la saison la plus récente d'abord, 40 tranches de 30
+      # jours et 30 résumés de match par passage (foot/brut/joueurs_historique.json.gz, des totaux par joueur seulement).
+      # Les matchs de coupe allés en prolongation reçoivent leur score à 90 minutes à l'étape « Coupes d'Europe » et à
+      # l'étape 987 ci-dessus (règle : foot/reglementaire_foot.py). Jamais bloquant.
+      - name: Joueurs des saisons passées (988)
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          python foot/espn_foot.py --joueurs-historique 2>&1 | tail -n 2 || true
       - name: Publier les résultats
         run: |
           set -euo pipefail

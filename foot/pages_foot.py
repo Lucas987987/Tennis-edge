@@ -11,6 +11,16 @@ Pages (français ; 955 : les mêmes en anglais sous /en/foot/…) :
   /foot/equipe/<championnat>-<équipe>                       955 : une page par équipe (forme, domicile/extérieur, prochains matchs)
   /foot/bilan                                               le bilan public de l'algo (saisons rejouées et depuis le lancement)
   /sitemap-foot.xml
+  988 — Coupes d'Europe (ligue-des-champions, ligue-europa, conference-league) :
+  /foot/<coupe>                                             la coupe : matchs à venir, résultats, phase de ligue, joueurs
+  /foot/match/<coupe>-<date>-<domicile>-<extérieur>         un match de coupe, comme un match de championnat : À VENIR
+                                                            sans aucun % de l'algo ; TERMINÉ avec le résultat (« a.p. »,
+                                                            « t.a.b. »), le % publié avant le match et la chronologie
+  /foot/equipe/europe-<club>                                un club connu seulement par les coupes : ses matchs de
+                                                            coupe de la saison et son bilan européen
+  Un club de coupe relié à un championnat publié (clé « clubs » du bloc de la coupe) garde SA page de championnat,
+  qui montre aussi ses matchs de coupe. Le « vu juste » d'un match de coupe est jugé sur le score à 90 minutes
+  (foot/reglementaire_foot.py) ; un match allé en prolongation sans score à 90 minutes connu n'est pas jugé.
 
 Comme le basket (paquets 766 et 846) : la page d'un match À VENIR ne contient aucun % (Google n'en voit jamais) ;
 seulement l'affiche, la forme et les statistiques des deux équipes cette saison (résultats publics). Un petit script
@@ -41,6 +51,12 @@ CLE_ETAT = "prive/foot/pages.json"
 SITEMAP = "sitemap-foot.xml"
 SLUGS = {"F1": "ligue-1", "E0": "premier-league", "D1": "bundesliga", "I1": "serie-a", "SP1": "liga",
          "F2": "ligue-2", "E1": "championship"}
+# 988 : les Coupes d'Europe ont leurs pages (les noms des clubs sont ceux d'ESPN, comme dans l'appli)
+SLUGS_COUPES = {"CL": "ligue-des-champions", "EL": "ligue-europa", "ECL": "conference-league"}
+NOMS_COUPES = {"CL": ("Ligue des champions", "Champions League"), "EL": ("Ligue Europa", "Europa League"),
+               "ECL": ("Conference League", "Conference League")}
+PREFIXE_EUROPE = "europe"
+FICTIFS = ("winner", "loser", "tbd", "tba", "to be ")
 PARIS = zoneinfo.ZoneInfo("Europe/Paris")
 MOIS = PB.MOIS
 JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
@@ -64,6 +80,11 @@ LIB_EN.update({"1N": "Double chance home or draw", "N2": "Double chance draw or 
                "corners_plus8.5": "Over 8.5 corners", "corners_plus9.5": "Over 9.5 corners", "corners_plus10.5": "Over 10.5 corners",
                "corners_le_plus": "Most corners", "jaunes_plus3.5": "Over 3.5 yellow cards",
                "jaunes_plus4.5": "Over 4.5 yellow cards", "jaunes_plus5.5": "Over 5.5 yellow cards"})
+# 988 : les pronostics de coupe (987) dans le bilan et sur la page d'un match de coupe terminé
+LIB.update({"ecart_dom2": "Domicile par 2 buts ou plus", "ecart_ext2": "Extérieur par 2 buts ou plus",
+            "score_exact": "Score exact", "qualif": "Qualification"})
+LIB_EN.update({"ecart_dom2": "Home by 2+ goals", "ecart_ext2": "Away by 2+ goals", "score_exact": "Exact score",
+               "qualif": "To qualify"})
 PIED_EN = ("Results: football-data.co.uk. Game Set Algo publishes its calculations before each match, freezes them at "
            "kick-off and then compares them with the result; the algo uses no odds. " + PB.MENTION_JEU_EN)
 PIED = ("Résultats : football-data.co.uk. Game Set Algo publie ses calculs avant chaque match, les fige au coup "
@@ -95,7 +116,7 @@ def slug(txt: str, n: int = 50) -> str:
 
 
 def chemin_match(m: dict) -> str:
-    return f"/foot/match/{SLUGS[m['div']]}-{m['date']}-{slug(m['dom'])}-{slug(m['ext'])}"
+    return f"/foot/match/{SLUGS.get(m['div']) or SLUGS_COUPES[m['div']]}-{m['date']}-{slug(m['dom'])}-{slug(m['ext'])}"
 
 
 def chemin_equipe(div: str, eq: str) -> str:
@@ -176,7 +197,8 @@ def page(titre: str, desc: str, chemin: str, corps: str, fil=None, ld=None, scri
     ldt = "".join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace("</", "<\\/")
                   + "</script>" for x in lds)
     P = pre(L)
-    nav = " · ".join(f'<a href="{P}/foot/{s}">{e(CO.DIVS[d])}</a>' for d, s in SLUGS.items())
+    nav = " · ".join([f'<a href="{P}/foot/{s}">{e(CO.DIVS[d])}</a>' for d, s in SLUGS.items()]
+                     + [f'<a href="{P}/foot/{SLUGS_COUPES[c]}">{e(nom_coupe(c, L))}</a>' for c in COUPES_PAGES])   # 988
     url = SITE + P + chemin
     autre = "en" if L == "fr" else "fr"
     alt = (f'<link rel="alternate" hreflang="fr" href="{SITE}{e(chemin)}"><link rel="alternate" hreflang="en" '
@@ -233,8 +255,8 @@ def forme_html(forme: list, L: str = "fr") -> str:
                    for r, adv, dom, a, b, _ in forme)
 
 
-def bloc_equipe(nom: str, s: dict | None, div: str | None = None, L: str = "fr") -> str:
-    lien = f'<a href="{pre(L)}{chemin_equipe(div, nom)}">{e(nom)}</a>' if div else e(nom)
+def bloc_equipe(nom: str, s: dict | None, div: str | None = None, L: str = "fr", lien: str | None = None) -> str:
+    lien = lien or (f'<a href="{pre(L)}{chemin_equipe(div, nom)}">{e(nom)}</a>' if div else e(nom))
     if not s:
         return f"<p><b>{lien}</b> : {tx(L, 'pas encore de match cette saison dans nos données.', 'no match this season in our data yet.')}</p>"
     if L == "en":
@@ -293,6 +315,7 @@ def page_match(m: dict, saison: str, L: str = "fr") -> tuple[str, str]:
         corps = (f"<h1>{e(m['dom'])} {x}-{y} {e(m['ext'])}</h1><p class=\"sub\">{e(comp)} · {e(quand(m, L))}</p>"
                  f"<p class=\"sc\">{x} – {y}</p>{pub}{stats}"
                  f'<a class="cta" href="{appli(L)}">{tx(L, "Les pronostics foot du jour →", "Today&#x27;s football predictions →")}</a>')
+        corps += panneau_chrono(m, L)                       # 987 : buts, passes, cartons du match terminé
         return chemin, page(titre, desc, chemin, corps, fil, [ev_ld(m)], L=L)
     titre = tx(L, f"Pronostic {m['dom']} – {m['ext']} ({comp}, {jour_txt(m['date'])}) · Game Set Algo",
                f"{m['dom']} vs {m['ext']} prediction ({comp}, {jour_txt(m['date'], L)}) · Game Set Algo")
@@ -303,6 +326,461 @@ def page_match(m: dict, saison: str, L: str = "fr") -> tuple[str, str]:
              f"<p><small>{tx(L, 'L&#x27;algo calcule chaque match à partir des résultats seuls (buts et tirs cadrés, les matchs récents pesant plus lourd), sans aucune cote.', 'The algo computes each match from results only (goals and shots on target, recent matches weighing more), without any odds.')} "
              f"<a href=\"{pre(L)}/foot/bilan\">{tx(L, 'Son bilan public', 'Its public record')}</a>.</small></p>")
     return chemin, page(titre, desc, chemin, corps, fil, [ev_ld(m)], VENIR_JS, L)
+
+
+# ------------------------------------------------------------------ 987 : des faits en plus sur les pages Google
+# (Lucas, 14/12/2026 : « le plus complet possible, à l'image de TennisExplorer mais pour le foot »). Les blocs
+# « competitions » de foot.json (foot/classements_foot.py) : buteurs, passeurs, cartons, chiffres du championnat,
+# séries, historique saison par saison, bilan européen, chronologie d'un match terminé. Des données descriptives
+# seulement : aucun % de l'algo, la règle des pages à venir ne change pas.
+COMPETITIONS: dict = {}
+
+
+def _n(v, d: int = 0, L: str = "fr") -> str:
+    if not isinstance(v, (int, float)) or isinstance(v, bool) or v != v:
+        return "–"
+    t = f"{v:.{d}f}"
+    return t.replace(".", ",") if L == "fr" else t
+
+
+def _table_joueurs(titre: str, lignes, eq: str | None, L: str, n: int = 10, pen: bool = False) -> str:
+    L2 = [r for r in (lignes or []) if isinstance(r, (list, tuple)) and len(r) >= 3 and (eq is None or r[1] == eq)][:n]
+    if not L2:
+        return ""
+    corps = "".join(f"<tr><td>{i}. {e(r[0])}" + ("" if eq else f" <small>{e(r[1])}</small>") + f"</td><td>{_n(r[2], 0, L)}"
+                    + (f" <small>({_n(r[3], 0, L)} pen.)</small>" if pen and len(r) > 3 and isinstance(r[3], int) and r[3] > 0 else "")
+                    + "</td></tr>" for i, r in enumerate(L2, 1))
+    return f"<h3>{titre}</h3><table class=\"cp\">{corps}</table>"
+
+
+def panneau_joueurs(div: str, eq: str | None = None, L: str = "fr") -> str:
+    """Buteurs, passeurs et cartons d'une compétition (ou d'une équipe), d'après les tableaux publics des matchs."""
+    j = (COMPETITIONS.get(div) or {}).get("joueurs") or {}
+    corps = (_table_joueurs(tx(L, "Buteurs", "Top scorers"), j.get("buteurs"), eq, L, pen=True)
+             + _table_joueurs(tx(L, "Passeurs", "Assists"), j.get("passeurs"), eq, L)
+             + _table_joueurs(tx(L, "Cartons jaunes", "Yellow cards"), j.get("jaunes"), eq, L)
+             + _table_joueurs(tx(L, "Cartons rouges", "Red cards"), j.get("rouges"), eq, L))
+    if not corps:
+        return ""
+    note = tx(L, f"D&#x27;après {_n(j.get('n'), 0, L)} matchs dont la chronologie est connue ; les passes décisives ne sont pas données pour tous les matchs.",
+              f"From {_n(j.get('n'), 0, L)} matches with a known timeline; assists are not given for every match.")
+    return (f'<div class="panel"><h2>{tx(L, "Joueurs de l&#x27;équipe" if eq else "Buteurs, passeurs et cartons", "Team players" if eq else "Scorers, assists and cards")}</h2>'
+            f"{corps}<p><small>{note}</small></p></div>")
+
+
+def panneau_chiffres(div: str, L: str = "fr") -> str:
+    s = (COMPETITIONS.get(div) or {}).get("stats") or {}
+    if not s.get("n"):
+        return ""
+    return (f'<div class="panel"><h2>{tx(L, "Les chiffres de la saison", "The season in numbers")}</h2><p>'
+            + tx(L, f"{_n(s.get('n'), 0, L)} matchs joués · {_n(s.get('buts'), 2, L)} buts par match · victoires à domicile {_n(s.get('dom'), 1, L)} % · nuls {_n(s.get('nul'), 1, L)} % · "
+                    f"victoires à l&#x27;extérieur {_n(s.get('ext'), 1, L)} % · plus de 2,5 buts {_n(s.get('plus25'), 1, L)} % · les deux équipes marquent {_n(s.get('btts'), 1, L)} %.",
+                 f"{_n(s.get('n'), 0, L)} matches played · {_n(s.get('buts'), 2, L)} goals per match · home wins {_n(s.get('dom'), 1, L)}% · draws {_n(s.get('nul'), 1, L)}% · "
+                 f"away wins {_n(s.get('ext'), 1, L)}% · over 2.5 goals {_n(s.get('plus25'), 1, L)}% · both teams scored {_n(s.get('btts'), 1, L)}%.")
+            + "</p></div>")
+
+
+def _series(vu: list) -> list:
+    """vu = [(buts pour, buts contre)] du plus ancien au plus récent → les séries en cours d'au moins 2 matchs."""
+    def serie(test):
+        n = 0
+        for x in reversed(vu):
+            if not test(x):
+                break
+            n += 1
+        return n
+    return [(k, v) for k, v in (("invaincu", serie(lambda x: x[0] >= x[1])), ("victoires", serie(lambda x: x[0] > x[1])),
+                                ("sans_victoire", serie(lambda x: x[0] <= x[1])), ("sans_encaisser", serie(lambda x: x[1] == 0)),
+                                ("sans_marquer", serie(lambda x: x[0] == 0))) if v >= 2]
+
+
+SERIES_LIB = {"invaincu": ("matchs sans défaite", "unbeaten"), "victoires": ("victoires de suite", "wins in a row"),
+              "sans_victoire": ("matchs sans victoire", "winless"), "sans_encaisser": ("matchs sans encaisser", "clean sheets in a row"),
+              "sans_marquer": ("matchs sans marquer", "without scoring")}
+
+
+def panneaux_equipe(div: str, eq: str, L: str = "fr") -> str:
+    """987 : séries en cours, bilan européen depuis 2011, joueurs de l'équipe, historique saison par saison."""
+    c = COMPETITIONS.get(div) or {}
+    out = ""
+    vu = [((r[3], r[4]) if r[1] == eq else (r[4], r[3])) for r in (c.get("resultats") or [])
+          if isinstance(r, (list, tuple)) and len(r) >= 5 and eq in (r[1], r[2])]
+    faits = [f"<li><b>{v}</b> {tx(L, *SERIES_LIB[k])}</li>" for k, v in _series(vu)]
+    eu = (c.get("europe") or {}).get(eq)
+    if isinstance(eu, dict) and eu.get("n"):
+        faits.append("<li>" + tx(L, f"Coupes d&#x27;Europe depuis 2011 : {_n(eu.get('n'), 0, L)} matchs, {_n(eu.get('v'), 0, L)} victoires, {_n(eu.get('nuls'), 0, L)} nuls, "
+                                    f"{_n(eu.get('d'), 0, L)} défaites, buts {_n(eu.get('bp'), 0, L)}-{_n(eu.get('bc'), 0, L)}",
+                                 f"European cups since 2011: {_n(eu.get('n'), 0, L)} matches, {_n(eu.get('v'), 0, L)} wins, {_n(eu.get('nuls'), 0, L)} draws, "
+                                 f"{_n(eu.get('d'), 0, L)} losses, goals {_n(eu.get('bp'), 0, L)}-{_n(eu.get('bc'), 0, L)}") + "</li>")
+    if faits:
+        out += f'<div class="panel"><h2>{tx(L, "Séries et bilan européen", "Runs and European record")}</h2><ul class="l">{"".join(faits)}</ul></div>'
+    out += panneau_joueurs(div, eq, L)
+    h = (c.get("historique") or {}).get(eq)
+    if isinstance(h, list) and h:
+        lignes = "".join(f"<tr><td>20{e(str(r[0])[:2])}-{e(str(r[0])[2:])}</td><td>{_n(r[1], 0, L)}</td><td>{_n(r[2], 0, L)}</td><td>{_n(r[3], 0, L)}</td></tr>"
+                         for r in h if isinstance(r, (list, tuple)) and len(r) >= 4)
+        out += (f'<div class="panel"><h2>{tx(L, "Saison par saison", "Season by season")}</h2><table class="cp"><tr><th>{tx(L, "Saison", "Season")}</th>'
+                f'<th>{tx(L, "Rang", "Rank")}</th><th>Pts</th><th>{tx(L, "J", "P")}</th></tr>{lignes}</table><p><small>'
+                + tx(L, "Dans ce championnat seulement. Départage : points, différence de buts, buts marqués ; pénalités de points non connues.",
+                     "In this league only. Tie-break: points, goal difference, goals scored; points deductions are not known.") + "</small></p></div>")
+    return out
+
+
+def panneau_chrono(m: dict, L: str = "fr") -> str:
+    """987 : la chronologie d'un match TERMINÉ (buts, passes, cartons) et ses statistiques d'équipe."""
+    c = m.get("chrono") if m.get("fini") else None
+    if not isinstance(c, dict):
+        return ""
+    icones = {"but": "⚽", "pen": "⚽", "csc": "⚽", "jaune": "🟨", "rouge": "🟥"}
+    lignes = ""
+    for x in c.get("ev") or []:
+        if not isinstance(x, (list, tuple)) or len(x) < 5 or x[1] not in icones:
+            continue
+        plus = tx(L, " (penalty)", " (pen.)") if x[1] == "pen" else tx(L, " (contre son camp)", " (own goal)") if x[1] == "csc" \
+            else (tx(L, f" (passe {e(x[4])})", f" (assist {e(x[4])})") if x[4] else "")
+        qui = e(m["dom"] if x[2] == "dom" else m["ext"]) if x[2] in ("dom", "ext") else ""
+        lignes += f"<li>{icones[x[1]]} {e(x[0])} {e(x[3] or tx(L, 'joueur non précisé', 'player not given'))}{plus}" + (f" <small>{qui}</small>" if qui else "") + "</li>"
+    noms = {"possession": ("Possession (%)", "Possession (%)"), "tirs": ("Tirs", "Shots"), "cadres": ("Tirs cadrés", "Shots on target"),
+            "corners": ("Corners", "Corners"), "fautes": ("Fautes", "Fouls"), "jaunes": ("Cartons jaunes", "Yellow cards"), "rouges": ("Cartons rouges", "Red cards")}
+    st = "".join(f"<tr><td>{_n(v[0], 1 if k == 'possession' else 0, L)}</td><td>{tx(L, *noms[k])}</td><td>{_n(v[1], 1 if k == 'possession' else 0, L)}</td></tr>"
+                 for k, v in (c.get("st") or {}).items() if k in noms and isinstance(v, (list, tuple)) and len(v) == 2)
+    if not lignes and not st:
+        return ""
+    return (f'<div class="panel"><h2>{tx(L, "Le film du match", "Match timeline")}</h2>' + (f'<ul class="l">{lignes}</ul>' if lignes else "")
+            + (f'<table class="cp"><tr><th>{e(m["dom"])}</th><th></th><th>{e(m["ext"])}</th></tr>{st}</table>' if st else "") + "</div>")
+
+
+# ------------------------------------------------------------------ 988 : les pages des Coupes d'Europe
+# Mêmes règles que les championnats : la page d'un match À VENIR ne contient aucun % de l'algo (le script VENIR_JS le
+# demande au site avec les droits du visiteur) ; un match TERMINÉ montre le résultat, le % principal publié avant le
+# match (déjà public) et la chronologie. Les faits viennent des blocs « competitions » (résultats de la coupe cette
+# saison, phase de ligue, bilan européen, clubs reliés à leur championnat).
+COUPES_PAGES: list = []                                   # les coupes qui ont une page à ce passage (pied de page)
+
+
+def nom_coupe(div: str, L: str = "fr") -> str:
+    return NOMS_COUPES[div][1 if L == "en" else 0]
+
+
+def _fictif(nom) -> bool:
+    return any(f in str(nom).lower() for f in FICTIFS)
+
+
+def rows_coupe(div: str) -> list:
+    """Les résultats de la coupe cette saison, au format des lignes de championnat (date, "", dom, ext, x, y)."""
+    return [[r[0], "", r[1], r[2], r[3], r[4]] for r in (COMPETITIONS.get(div) or {}).get("resultats") or []
+            if isinstance(r, (list, tuple)) and len(r) >= 5 and isinstance(r[3], int) and isinstance(r[4], int)
+            and isinstance(r[0], str) and r[1] and r[2]]
+
+
+def club_relie(nom: str):
+    """(championnat publié, nom du site) d'un club de coupe relié par la table des noms, ou None."""
+    for c in SLUGS_COUPES:
+        v = ((COMPETITIONS.get(c) or {}).get("clubs") or {}).get(nom)
+        if isinstance(v, (list, tuple)) and len(v) == 2 and v[0] in SLUGS and v[1]:
+            return v[0], str(v[1])
+    return None
+
+
+def chemin_club(nom: str) -> str:
+    """La page d'un club de coupe : sa page de championnat s'il y est relié, sinon /foot/equipe/europe-<club>."""
+    r = club_relie(nom)
+    return chemin_equipe(*r) if r else f"/foot/equipe/{PREFIXE_EUROPE}-{slug(nom)}"
+
+
+def noms_espn_de(div: str, eq: str) -> set:
+    """Les noms ESPN d'une équipe de championnat dans les coupes de la saison."""
+    return {n for c in SLUGS_COUPES for n, v in ((COMPETITIONS.get(c) or {}).get("clubs") or {}).items()
+            if isinstance(v, (list, tuple)) and len(v) == 2 and v[0] == div and v[1] == eq}
+
+
+def bilan_europe_txt(nom: str, L: str = "fr") -> str:
+    for c in SLUGS_COUPES:
+        eu = ((COMPETITIONS.get(c) or {}).get("europe") or {}).get(nom)
+        if isinstance(eu, dict) and isinstance(eu.get("n"), int) and eu["n"] > 0:
+            n, v, nu, d = (eu.get(k) if isinstance(eu.get(k), int) else 0 for k in ("n", "v", "nuls", "d"))
+            en = lambda k, un, plusieurs: f"{k} {un if k == 1 else plusieurs}"                         # noqa: E731
+            return tx(L, f"Coupes d&#x27;Europe depuis 2011 : {pl(n, 'match', 'matchs')}, {pl(v, 'victoire')}, {pl(nu, 'nul')}, "
+                         f"{pl(d, 'défaite')}, buts {_n(eu.get('bp'), 0, L)}-{_n(eu.get('bc'), 0, L)}",
+                      f"European cups since 2011: {en(n, 'match', 'matches')}, {en(v, 'win', 'wins')}, {en(nu, 'draw', 'draws')}, "
+                         f"{en(d, 'loss', 'losses')}, goals {_n(eu.get('bp'), 0, L)}-{_n(eu.get('bc'), 0, L)}")
+    return ""
+
+
+def rang_phase(div: str, nom: str, L: str = "fr") -> str:
+    cl = (COMPETITIONS.get(div) or {}).get("classement") or []
+    i = next((k for k, r in enumerate(cl, 1) if isinstance(r, dict) and r.get("e") == nom), None)
+    if not i:
+        return ""
+    r = cl[i - 1]
+    pts, j = (r.get(k) if isinstance(r.get(k), int) else 0 for k in ("pts", "j"))
+    return tx(L, f"Phase de ligue : {i}{'er' if i == 1 else 'e'} sur {len(cl)}, {pl(pts, 'point')} en {pl(j, 'match', 'matchs')}",
+              f"League phase: position {i} of {len(cl)}, {pts} point{'' if pts == 1 else 's'} from {j} match{'' if j == 1 else 'es'}")
+
+
+def bloc_club(nom: str, div: str, L: str = "fr") -> str:
+    """Un club sur la page d'un match de coupe : son parcours dans la coupe cette saison, sa place, son bilan européen."""
+    s = stats_equipe(rows_coupe(div), nom)
+    lien = f'<a href="{pre(L)}{chemin_club(nom)}">{e(nom)}</a>'
+    if s:
+        h = bloc_equipe(nom, s, None, L, lien=lien)
+    else:
+        h = f"<p><b>{lien}</b> : {tx(L, 'pas encore de match dans cette coupe cette saison.', 'no match in this cup this season yet.')}</p>"
+    plus = [x for x in (rang_phase(div, nom, L), bilan_europe_txt(nom, L)) if x]
+    return h + (f"<p><small>{' · '.join(plus)}</small></p>" if plus else "")
+
+
+def mention_fin(m: dict, L: str = "fr") -> str:
+    """« a.p. » / « t.a.b. 4-3 » d'un match de coupe terminé, ou ""."""
+    if m.get("prol") == "tab":
+        t = m.get("tab")
+        ok = isinstance(t, (list, tuple)) and len(t) == 2 and all(isinstance(x, int) for x in t)
+        return tx(L, "t.a.b.", "pens") + (f" {t[0]}-{t[1]}" if ok else "")
+    return tx(L, "a.p.", "a.e.t.") if m.get("prol") == "ap" else ""
+
+
+def score_juge(m: dict):
+    """Le score qui juge les pronostics du temps réglementaire : à 90 minutes en coupe (None : non jugé)."""
+    sc = m.get("score")
+    if m.get("prol"):
+        sc = m.get("s90")
+    return sc if isinstance(sc, (list, tuple)) and len(sc) == 2 and all(isinstance(x, int) for x in sc) else None
+
+
+ISSUES = {"btts": lambda x, y: x > 0 and y > 0, "1N": lambda x, y: x >= y, "N2": lambda x, y: x <= y, "12": lambda x, y: x != y,
+          "ecart_dom2": lambda x, y: x - y >= 2, "ecart_ext2": lambda x, y: y - x >= 2}
+
+
+def panneau_avant_match(m: dict, L: str = "fr") -> str:
+    """Le % principal publié avant un match de coupe TERMINÉ, et s'il a vu juste — jugé sur le score à 90 minutes."""
+    p = m.get("p") or {}
+    k = "1n2" if "1n2" in p else next(iter(p), None)
+    if not k:
+        return ""
+    sj = score_juge(m)
+    v = p[k]
+    if k == "1n2" and isinstance(v, dict) and all(isinstance(v.get(r), (int, float)) for r in "1N2"):
+        fav = max("1N2", key=lambda r: v[r])
+        nomf = {"1": m["dom"], "N": tx(L, "le nul", "the draw"), "2": m["ext"]}[fav]
+        ligne = (f'<p class="vs"><b>{e(m["dom"])}</b> {pc(v["1"], L)} · {tx(L, "nul", "draw")} {pc(v["N"], L)} · <b>{e(m["ext"])}</b> {pc(v["2"], L)}</p>'
+                 f'<p>{tx(L, "Favori de l&#x27;algo", "Algo&#x27;s favourite")} : {e(nomf)}')
+        ok = None if sj is None else fav == ("1" if sj[0] > sj[1] else ("N" if sj[0] == sj[1] else "2"))
+    elif isinstance(v, (int, float)) and not isinstance(v, bool) and (k in ISSUES or (k.startswith("plus") and k[4:].replace(".", "").isdigit())):
+        ligne = f"<p>{e(lib(L, k))} : <b>{pc(v, L)}</b>"
+        ok = None if sj is None else (ISSUES[k](*sj) if k in ISSUES else sj[0] + sj[1] > float(k[4:])) == (v >= .5)
+    else:
+        return ""
+    verdict = "" if ok is None else (f' — <span class="{"ok" if ok else "ko"}">{tx(L, "✓ vu juste", "✓ right") if ok else tx(L, "✗ raté", "✗ missed")}</span>')
+    note = ""
+    if m.get("prol"):
+        note = ("<p><small>" + (tx(L, f"Ce pronostic porte sur le temps réglementaire : il est jugé sur le score à 90 minutes ({sj[0]}-{sj[1]}), pas sur le score après prolongation.",
+                                   f"This prediction covers regular time: it is judged on the score after 90 minutes ({sj[0]}-{sj[1]}), not on the score after extra time.") if sj is not None
+                                else tx(L, "Match allé en prolongation : le score à 90 minutes n&#x27;est pas connu de nos relevés, ce pronostic (qui porte sur le temps réglementaire) n&#x27;est donc pas jugé.",
+                                        "The match went to extra time: the 90-minute score is not in our records, so this prediction (which covers regular time) is not judged.")) + "</small></p>")
+    return (f'<div class="panel"><h2>{tx(L, "Le % de l&#x27;algo avant le match", "The algo&#x27;s % before kick-off")}</h2>{ligne}{verdict}</p>{note}'
+            f'<p><small>{tx(L, "Figé au coup d&#x27;envoi, compté dans le bilan public, erreurs comprises. Coupe d&#x27;Europe en rodage.", "Frozen at kick-off, counted in the public record, misses included. European cup, still learning.")}</small></p></div>')
+
+
+def page_match_coupe(m: dict, L: str = "fr") -> tuple[str, str]:
+    div = m["div"]
+    comp, chemin = nom_coupe(div, L), chemin_match(m)
+    rows = rows_coupe(div)
+    face = sorted((r for r in rows if {r[2], r[3]} == {m["dom"], m["ext"]} and r[0] < m["date"]), key=lambda r: r[0])[-5:]
+    lh = "".join(f"<li>{jour_txt(r[0], L)} : {e(r[2])} {r[4]}-{r[5]} {e(r[3])}</li>" for r in reversed(face))
+    aller = m.get("aller")
+    if isinstance(aller, (list, tuple)) and len(aller) == 2 and all(isinstance(x, int) for x in aller) and not lh:
+        lh = f"<li>{tx(L, 'Match aller', 'First leg')} : {e(m['ext'])} {aller[1]}-{aller[0]} {e(m['dom'])}</li>"
+    stats = (f'<div class="panel"><h2>{tx(L, "Les deux clubs dans cette coupe cette saison", "Both clubs in this cup this season")}</h2>'
+             f'{bloc_club(m["dom"], div, L)}{bloc_club(m["ext"], div, L)}</div>'
+             + (f'<div class="panel"><h2>{tx(L, "Déjà joué cette saison", "Already played this season")}</h2><ul class="l">{lh}</ul></div>' if lh else ""))
+    fil = [(comp, f"/foot/{SLUGS_COUPES[div]}"), (f"{m['dom']} – {m['ext']}", chemin)]
+    sc = m.get("score")
+    if m.get("fini") and isinstance(sc, (list, tuple)) and len(sc) == 2 and all(isinstance(x, int) for x in sc):
+        x, y = sc
+        fin = mention_fin(m, L)
+        fin_t = f" ({fin})" if fin else ""
+        titre = tx(L, f"{m['dom']} {x}-{y} {m['ext']}{fin_t} · {comp} · résultat et % de l'algo avant le match",
+                   f"{m['dom']} {x}-{y} {m['ext']}{fin_t} · {comp} · result and the algo's % before kick-off")
+        desc = tx(L, f"{comp}, {jour_txt(m['date'])} : {m['dom']} {x}-{y} {m['ext']}{fin_t}. Le résultat, les buteurs et le % publié par l'algo avant le match, figé.",
+                  f"{comp}, {jour_txt(m['date'], L)}: {m['dom']} {x}-{y} {m['ext']}{fin_t}. The result, the scorers and the algo's % published before the match, frozen.")
+        corps = (f"<h1>{e(m['dom'])} {x}-{y} {e(m['ext'])}</h1><p class=\"sub\">{e(comp)} · {e(quand(m, L))}</p>"
+                 f"<p class=\"sc\">{x} – {y}{f' <small>{e(fin)}</small>' if fin else ''}</p>{panneau_avant_match(m, L)}{panneau_chrono(m, L)}{stats}"
+                 f'<a class="cta" href="{appli(L)}">{tx(L, "Les pronostics foot du jour →", "Today&#x27;s football predictions →")}</a>')
+        return chemin, page(titre, desc, chemin, corps, fil, [ev_ld(m)], L=L)
+    titre = tx(L, f"Pronostic {m['dom']} – {m['ext']} ({comp}, {jour_txt(m['date'])}) · Game Set Algo",
+               f"{m['dom']} vs {m['ext']} prediction ({comp}, {jour_txt(m['date'], L)}) · Game Set Algo")
+    desc = tx(L, f"{m['dom']} – {m['ext']}, {comp}, {quand(m)}. Le parcours des deux clubs dans la coupe, leur forme et leur bilan européen ; le % de l'algo gratuit avec un compte.",
+              f"{m['dom']} vs {m['ext']}, {comp}, {quand(m, L)}. Both clubs' run in the cup, their form and European record; the algo's % free with an account.")
+    corps = (f"<h1>{tx(L, 'Pronostic', 'Prediction:')} {e(m['dom'])} – {e(m['ext'])}</h1><p class=\"sub\">{e(comp)} · {e(quand(m, L))}{tx(L, ' (heure de Paris)', '')}</p>"
+             f"{panneau_compte(m, L)}{stats}"
+             f"<p><small>{tx(L, 'Coupe d&#x27;Europe en rodage : l&#x27;algo calcule chaque match à partir des résultats seuls, sans aucune cote ; ses pronostics portent sur le temps réglementaire (90 minutes).', 'European cup, still learning: the algo computes each match from results only, without any odds; its predictions cover regular time (90 minutes).')} "
+             f"<a href=\"{pre(L)}/foot/bilan\">{tx(L, 'Son bilan public', 'Its public record')}</a>.</small></p>")
+    return chemin, page(titre, desc, chemin, corps, fil, [ev_ld(m)], VENIR_JS, L)
+
+
+def _liste_matchs(ms: list, L: str, lien: bool = True) -> str:
+    out = ""
+    for m in ms:
+        txt = (f"{e(m['dom'])} {m['score'][0]}-{m['score'][1]} {e(m['ext'])}" + (f" ({e(mention_fin(m, L))})" if mention_fin(m, L) else "")) \
+            if m.get("fini") and m.get("score") else f"{e(m['dom'])} – {e(m['ext'])}"
+        quand_t = jour_txt(m["date"], L) if m.get("fini") else quand(m, L)
+        out += (f'<li><a href="{pre(L)}{chemin_match(m)}">{txt}</a>' if lien else f"<li>{txt}") + f" <small>{e(nom_coupe(m['div'], L))} · {e(quand_t)}</small></li>"
+    return out
+
+
+def panneau_records(div: str, L: str = "fr") -> str:
+    """988 : records et curiosités de la saison (plus large victoire, match le plus prolifique, plus longues séries)."""
+    r = (COMPETITIONS.get(div) or {}).get("records") or {}
+    lignes = ""
+    for cle, lib_ in (("ecart", ("Plus large victoire", "Biggest win")), ("buts", ("Match avec le plus de buts", "Highest-scoring match"))):
+        v = r.get(cle)
+        if isinstance(v, (list, tuple)) and len(v) >= 5 and isinstance(v[3], int) and isinstance(v[4], int) and (cle == "buts" or v[3] != v[4]):
+            lignes += f"<li>{tx(L, *lib_)} : {e(v[1])} {v[3]}-{v[4]} {e(v[2])} <small>{jour_txt(v[0], L) if isinstance(v[0], str) and len(v[0]) == 10 else ''}</small></li>"
+    for cle, lib_ in (("victoires", ("victoires de suite", "wins in a row")), ("invaincu", ("matchs sans défaite", "matches unbeaten")),
+                      ("sans_victoire", ("matchs sans victoire", "matches without a win"))):
+        v = (r.get("series") or {}).get(cle)
+        if isinstance(v, (list, tuple)) and len(v) >= 2 and isinstance(v[1], int):
+            lignes += f"<li>{tx(L, 'Plus longue série', 'Longest run')} : <b>{v[1]}</b> {tx(L, *lib_)} — {e(v[0])}</li>"
+    if not lignes:
+        return ""
+    return f'<div class="panel"><h2>{tx(L, "Records de la saison", "Season records")}</h2><ul class="l">{lignes}</ul></div>'
+
+
+def panneau_saisons_joueurs(div: str, eq: str | None = None, L: str = "fr") -> str:
+    """988 : les meilleurs buteurs des saisons passées — d'une compétition, ou d'une équipe (saison par saison)."""
+    S = (COMPETITIONS.get(div) or {}).get("saisons_joueurs") or {}
+    lignes = ""
+    for sn, b in S.items():
+        if not isinstance(b, dict) or not isinstance(sn, str) or len(sn) != 4:
+            continue
+        L2 = ((b.get("equipes") or {}).get(eq) or []) if eq else [[r[0] + f" ({r[1]})", r[2]] for r in (b.get("buteurs") or [])[:3] if isinstance(r, (list, tuple)) and len(r) >= 3]
+        noms = ", ".join(f"{e(str(r[0]))} {_n(r[1], 0, L)}" for r in L2 if isinstance(r, (list, tuple)) and len(r) >= 2)
+        if noms:
+            lignes += f"<tr><td>20{e(sn[:2])}-{e(sn[2:])}</td><td>{noms}</td></tr>"
+    if not lignes:
+        return ""
+    return (f'<div class="panel"><h2>{tx(L, "Meilleurs buteurs, saison par saison", "Top scorers, season by season")}</h2><table class="cp">{lignes}</table>'
+            f"<p><small>{tx(L, 'D&#x27;après les tableaux publics des matchs ; un match sans chronologie ne compte pas.', 'From public match boards; a match without a timeline is not counted.')}</small></p></div>")
+
+
+def page_coupe(div: str, ch: dict, matchs: list, L: str = "fr") -> tuple[str, str]:
+    """La page d'une coupe : matchs à venir (sans %), résultats, phase de ligue, chiffres, joueurs, records."""
+    comp, chemin, P = nom_coupe(div, L), f"/foot/{SLUGS_COUPES[div]}", pre(L)
+    venir = [m for m in matchs if m.get("div") == div and not m.get("fini") and not m.get("attente") and not _fictif(m.get("dom")) and not _fictif(m.get("ext"))]
+    joues = sorted([m for m in matchs if m.get("div") == div and m.get("fini") and m.get("score")], key=lambda m: m["debut"], reverse=True)
+    lv, lj = _liste_matchs(venir, L), _liste_matchs(joues[:20], L)
+    rows = sorted(rows_coupe(div), key=lambda r: r[0], reverse=True)[:20]
+    if rows:                                              # les 20 derniers résultats de la saison ; un lien quand le match a sa page
+        par = {(m["date"], m["dom"], m["ext"]): m for m in joues}
+        lj = "".join(_liste_matchs([par.get((r[0], r[2], r[3]), {"div": div, "date": r[0], "dom": r[2], "ext": r[3], "score": [r[4], r[5]], "fini": True})], L,
+                                   lien=(r[0], r[2], r[3]) in par) for r in rows)
+    cl = [r for r in (COMPETITIONS.get(div) or {}).get("classement") or [] if isinstance(r, dict) and r.get("e")]
+    tcl = "".join(f"<tr><td>{i}</td><td class=\"n\"><a href=\"{P}{chemin_club(r['e'])}\">{e(r['e'])}</a></td><td>{_n(r.get('pts'), 0, L)}</td><td>{_n(r.get('j'), 0, L)}</td>"
+                  f"<td>{_n(r.get('bp'), 0, L)}-{_n(r.get('bc'), 0, L)}</td></tr>" for i, r in enumerate(cl, 1))
+    publie = bool((ch or {}).get("publiables"))          # une coupe sans pronostic publié : une page de faits, sans promesse de %
+    pubs = ", ".join(lib(L, x) for x in (ch or {}).get("publiables", []))
+    tete = (f"<h1>{tx(L, f'Pronostics {comp} par algorithme', f'{comp} predictions by algorithm')}</h1><p class=\"sub\">"
+            f"{tx(L, 'Coupe d&#x27;Europe en rodage. Le % de l&#x27;algo pour chaque match, gratuit avec un compte. Publié pour cette coupe', 'European cup, still learning. The algo&#x27;s % for every match, free with an account. Published for this cup')} : {e(pubs)}.</p>"
+            if publie else
+            f"<h1>{tx(L, f'{comp} : matchs, résultats et classement', f'{comp}: fixtures, results and table')}</h1><p class=\"sub\">"
+            f"{tx(L, 'Les résultats, le classement et les buteurs de la saison. L&#x27;algo ne publie pas encore de pronostic pour cette coupe.', 'This season&#x27;s results, table and scorers. The algo does not publish predictions for this cup yet.')}</p>")
+    corps = (tete +
+             f'<div class="panel"><h2>{tx(L, "Matchs à venir", "Upcoming matches")}</h2>{f"<ul class=l>{lv}</ul>" if lv else "<p>" + tx(L, "Pas de match annoncé pour le moment.", "No match announced yet.") + "</p>"}'
+             + (f'<a class="cta" href="{appli(L)}">{tx(L, "Voir les % dans l&#x27;appli →", "See the % in the app →")}</a></div>' if publie
+                else f'<a class="cta" href="{appli(L)}">{tx(L, "Voir la coupe dans l&#x27;appli →", "See the cup in the app →")}</a></div>')
+             + (f'<div class="panel"><h2>{tx(L, "Derniers résultats", "Latest results")}</h2><ul class="l">{lj}</ul></div>' if lj else "")
+             + (f'<div class="panel"><h2>{tx(L, "Phase de ligue", "League phase")}</h2><table class="cp"><tr><th>#</th><th>{tx(L, "Club", "Club")}</th>'
+                f'<th>Pts</th><th>{tx(L, "J", "P")}</th><th>{tx(L, "Buts", "Goals")}</th></tr>{tcl}</table>'
+                f"<p><small>{tx(L, 'Départage : points, différence de buts, buts marqués ; le classement officiel peut différer.', 'Tie-break: points, goal difference, goals scored; the official table may differ.')}</small></p></div>" if tcl else "")
+             + panneau_chiffres(div, L) + panneau_records(div, L) + panneau_joueurs(div, None, L) + panneau_saisons_joueurs(div, None, L)
+             + f'<p><small>{tx(L, "Les pronostics portent sur le temps réglementaire : un match allé en prolongation est jugé sur son score à 90 minutes.", "Predictions cover regular time: a match that went to extra time is judged on its 90-minute score.")} '
+               f'<a href="{P}/foot/bilan">{tx(L, "Le bilan public de l&#x27;algo", "The algo&#x27;s public record")}</a>.</small></p>')
+    titre = tx(L, f"Pronostics {comp} : matchs, résultats, classement et % de l'algo · Game Set Algo",
+               f"{comp} predictions: fixtures, results, table and the algo's % · Game Set Algo")
+    desc = tx(L, f"{comp} : les matchs à venir, les résultats, le classement de la phase de ligue, les buteurs et le % de l'algo pour chaque match (en rodage).",
+              f"{comp}: upcoming fixtures, results, the league-phase table, top scorers and the algo's % for every match (still learning).")
+    if not publie:
+        titre = tx(L, f"{comp} : matchs, résultats, classement et buteurs · Game Set Algo", f"{comp}: fixtures, results, table and scorers · Game Set Algo")
+        desc = tx(L, f"{comp} : les matchs à venir, les résultats, le classement de la phase de ligue et les buteurs de la saison.",
+                  f"{comp}: upcoming fixtures, results, the league-phase table and this season's top scorers.")
+    return chemin, page(titre, desc, chemin, corps, [(comp, chemin)], L=L)
+
+
+def matchs_coupe_de(noms: set, matchs: list) -> tuple[list, list]:
+    """(résultats de coupe de la saison, matchs de coupe à venir) d'un club connu sous ces noms ESPN."""
+    joues = []
+    for c in SLUGS_COUPES:
+        for r in rows_coupe(c):
+            if r[2] in noms or r[3] in noms:
+                joues.append({"div": c, "date": r[0], "dom": r[2], "ext": r[3], "score": [r[4], r[5]], "fini": True})
+    connus = {(m.get("div"), m.get("date"), m.get("dom"), m.get("ext")): m for m in matchs if m.get("div") in SLUGS_COUPES and m.get("fini")}
+    joues = [connus.get((m["div"], m["date"], m["dom"], m["ext"]), m) for m in joues]
+    joues.sort(key=lambda m: m["date"], reverse=True)
+    venir = [m for m in matchs if m.get("div") in SLUGS_COUPES and not m.get("fini") and not m.get("attente")
+             and (m.get("dom") in noms or m.get("ext") in noms)]
+    return joues, venir
+
+
+def panneau_coupes_club(noms: set, matchs: list, L: str = "fr", bilan: bool = True) -> str:
+    """Les matchs de Coupe d'Europe d'un club cette saison : à venir (liens, sans %) et joués."""
+    joues, venir = matchs_coupe_de(noms, matchs)
+    if not joues and not venir:
+        return ""
+    pages = {(m.get("div"), m.get("date"), m.get("dom"), m.get("ext")) for m in matchs if m.get("div") in SLUGS_COUPES and not m.get("attente")}
+    h = f'<div class="panel"><h2>{tx(L, "Coupes d&#x27;Europe cette saison", "European cups this season")}</h2>'
+    if venir:
+        h += f'<h3>{tx(L, "À venir", "Upcoming")}</h3><ul class="l">{_liste_matchs(venir, L)}</ul>'
+    if joues:
+        avec = "".join(_liste_matchs([m], L, lien=(m["div"], m["date"], m["dom"], m["ext"]) in pages) for m in joues[:14])
+        h += f'<h3>{tx(L, "Résultats", "Results")}</h3><ul class="l">{avec}</ul>'
+    eu = next((t for t in (bilan_europe_txt(n, L) for n in sorted(noms)) if t), "") if bilan else ""
+    return h + (f"<p><small>{eu}</small></p>" if eu else "") + "</div>"
+
+
+def clubs_europe(matchs: list) -> list:
+    """Les clubs des coupes de la saison qui ne sont reliés à AUCUN championnat publié : ils ont une page « europe »."""
+    noms = set()
+    for c in SLUGS_COUPES:
+        noms.update(n for r in rows_coupe(c) for n in (r[2], r[3]))
+        noms.update(n for n in ((COMPETITIONS.get(c) or {}).get("europe") or {}) if isinstance(n, str))
+    noms.update(n for m in matchs if m.get("div") in SLUGS_COUPES and not m.get("attente") for n in (m.get("dom"), m.get("ext")) if n)
+    vus, out = set(), []
+    for n in sorted(noms):
+        if _fictif(n) or club_relie(n) or not slug(n) or slug(n) in vus:
+            continue
+        vus.add(slug(n))
+        out.append(n)
+    return out
+
+
+def page_club_europe(nom: str, matchs: list, L: str = "fr") -> tuple[str, str]:
+    """Un club connu seulement par les coupes : vue minimale — ses matchs de coupe de la saison, son bilan européen,
+    et son championnat quand la table des noms le relie à un championnat collecté comme données."""
+    chemin = f"/foot/equipe/{PREFIXE_EUROPE}-{slug(nom)}"
+    coupes = [c for c in SLUGS_COUPES if any(nom in (r[2], r[3]) for r in rows_coupe(c))
+              or any(m.get("div") == c and nom in (m.get("dom"), m.get("ext")) for m in matchs)]
+    sous = " · ".join(nom_coupe(c, L) for c in coupes) or tx(L, "Coupes d'Europe", "European cups")
+    faits = [x for x in [rang_phase(c, nom, L) for c in coupes] + [bilan_europe_txt(nom, L)] if x]
+    lien = next((v for c in SLUGS_COUPES for n, v in ((COMPETITIONS.get(c) or {}).get("clubs") or {}).items()
+                 if n == nom and isinstance(v, (list, tuple)) and len(v) == 2), None)
+    if lien:
+        champ = (COMPETITIONS.get(lien[0]) or {})
+        cl = [r for r in champ.get("classement") or [] if isinstance(r, dict)]
+        i = next((k for k, r in enumerate(cl, 1) if r.get("e") == lien[1]), None)
+        if champ.get("nom"):
+            faits.append(tx(L, f"Championnat : {e(str(champ['nom']))}" + (f", {i}{'er' if i == 1 else 'e'} sur {len(cl)}" if i else ""),
+                            f"League: {e(str(champ['nom']))}" + (f", position {i} of {len(cl)}" if i else "")))
+    corps = (f"<h1>{e(nom)} : {tx(L, 'matchs de Coupe d&#x27;Europe et bilan', 'European cup matches and record')}</h1><p class=\"sub\">{e(sous)}</p>"
+             + (f'<div class="panel"><h2>{tx(L, "En bref", "At a glance")}</h2><ul class="l">{"".join(f"<li>{x}</li>" for x in faits)}</ul></div>' if faits else "")
+             + (panneau_coupes_club({nom}, matchs, L, bilan=False) or f'<div class="panel"><p>{tx(L, "Pas de match de coupe connu cette saison.", "No cup match known this season.")}</p></div>')
+             + f'<a class="cta" href="{appli(L)}">{tx(L, "Le % de l&#x27;algo : gratuit avec un compte →", "The algo&#x27;s %: free with an account →")}</a>'
+             + f"<p><small>{tx(L, 'Ce club n&#x27;appartient à aucun des championnats publiés sur le site : seuls ses matchs de coupe sont suivis ici.', 'This club is in none of the leagues published on the site: only its cup matches are tracked here.')}</small></p>")
+    titre = tx(L, f"{nom} : matchs de Coupe d'Europe, résultats et bilan · Game Set Algo", f"{nom}: European cup matches, results and record · Game Set Algo")
+    desc = tx(L, f"{nom} ({sous}) : prochains matchs de coupe, résultats de la saison et bilan européen depuis 2011.",
+              f"{nom} ({sous}): next cup matches, this season's results and European record since 2011.")
+    ld = {"@context": "https://schema.org", "@type": "SportsTeam", "name": nom, "sport": "Football"}
+    fil = ([(nom_coupe(coupes[0], L), f"/foot/{SLUGS_COUPES[coupes[0]]}")] if coupes else []) + [(nom, chemin)]
+    return chemin, page(titre, desc, chemin, corps, fil, [ld], L=L)
 
 
 def tableau_calibration(cal: list, L: str = "fr") -> str:
@@ -349,6 +827,9 @@ def page_equipe(div: str, eq: str, matchs: list, saison: str, L: str = "fr") -> 
               f"{eq} ({comp}): next match, results, form, home and away goals, over 2.5 and both teams to score this season.")
     ld = {"@context": "https://schema.org", "@type": "SportsTeam", "name": eq, "sport": "Football",
           "memberOf": {"@type": "SportsOrganization", "name": comp}}
+    corps += panneau_coupes_club(noms_espn_de(div, eq), matchs, L, bilan=False)   # 988 : ses matchs de Coupe d'Europe (club relié par la table des noms)
+    corps += panneaux_equipe(div, eq, L)                  # 987 : séries, bilan européen, joueurs, saison par saison
+    corps += panneau_saisons_joueurs(div, eq, L)          # 988 : meilleurs buteurs de l'équipe, saison par saison
     return chemin, page(titre, desc, chemin, corps, [(comp, f"/foot/{SLUGS[div]}"), (eq, chemin)], [ld], L=L)
 
 
@@ -385,6 +866,8 @@ def page_championnat(div: str, ch: dict, matchs: list, saison: str, L: str = "fr
                f"{comp} predictions: the algo's % for every match · Game Set Algo")
     desc = tx(L, f"Pronostics {comp} par algorithme : victoire, nul, plus de 2,5 buts, les deux équipes marquent. Classement, forme et bilan public de l'algo.",
               f"{comp} predictions by algorithm: win, draw, over 2.5 goals, both teams to score. Table, form and the algo's public record.")
+    corps += panneau_chiffres(div, L) + panneau_records(div, L) + panneau_joueurs(div, None, L)      # 987 : chiffres, joueurs ; 988 : records
+    corps += panneau_saisons_joueurs(div, None, L)        # 988 : les meilleurs buteurs des saisons passées
     return chemin, page(titre, desc, chemin, corps, [(comp, chemin)], L=L)
 
 
@@ -406,6 +889,13 @@ def page_bilan(champs: dict, L: str = "fr") -> tuple[str, str]:
         nom_c = CO.DIVS.get(div) or ch.get("nom", div)                # 983 : les Coupes d'Europe, publiées « en rodage »
         rod = (" <small>(" + tx(L, f"en rodage : {h['n']} matchs rejoués seulement, la mesure continue en direct",
                                 f"learning: only {h['n']} replayed matches, live measurement continues") + ")</small>") if ch.get("coupe") else ""
+        if ch.get("coupe"):                                # 988 : jugé sur le score à 90 minutes ; les matchs écartés sont comptés
+            ne = d.get("prolongation_ecartes") if isinstance(d.get("prolongation_ecartes"), int) else 0
+            dtxt += ("<p><small>" + tx(L, "Victoire / nul et buts : jugés sur le score à 90 minutes, pas sur le score après prolongation.",
+                                       "Win / draw and goals: judged on the 90-minute score, not on the score after extra time.")
+                     + (" " + tx(L, f"{pl(ne, 'match allé', 'matchs allés')} en prolongation sans score à 90 minutes connu : compté{'s' if ne > 1 else ''}, non jugé{'s' if ne > 1 else ''} sur ces pronostics.",
+                                 f"{ne} match{'es' if ne > 1 else ''} that went to extra time without a known 90-minute score: counted, not judged on these predictions.") if ne else "")
+                     + "</small></p>")
         blocs += (f'<div class="panel"><h2>{e(nom_c)}{rod}</h2><p>'
                   + tx(L, f'Saisons rejouées {e(h.get("saisons", ""))} : {h["n"]} matchs, favori de l&#x27;algo gagnant {h["favori_gagne"]} %, Brier 1N2 {h["brier_1n2"]} (référence naïve {h["brier_1n2_naif"]}).',
                        f'Replayed seasons {e(h.get("saisons", ""))}: {h["n"]} matches, algo&#x27;s favourite won {h["favori_gagne"]}%, 1X2 Brier {h["brier_1n2"]} (naive baseline {h["brier_1n2_naif"]}).')
@@ -487,12 +977,31 @@ def construire(doc: dict, aujourd_hui: dt.date | None = None) -> dict:
     saison = CO.saison_en_cours(auj)
     pages = {}
     matchs = doc.get("matchs", [])
+    COMPETITIONS.clear()                                  # 987 : les faits des compétitions, pour les pages équipe et championnat
+    COMPETITIONS.update({k: v for k, v in (doc.get("competitions") or {}).items() if isinstance(v, dict)})
+    champs = doc.get("championnats", {}) or {}
+    COUPES_PAGES[:] = [c for c in SLUGS_COUPES if c in champs or c in COMPETITIONS]      # 988 : les coupes ont leurs pages
+    europe = clubs_europe(matchs) if COUPES_PAGES else []
     for L in ("fr", "en"):
         P = "en/" if L == "en" else ""
         for m in matchs:
-            if m.get("attente") or m.get("div") not in SLUGS:
+            if m.get("attente"):
+                continue
+            if m.get("div") in SLUGS_COUPES:               # 988 : un match de coupe (à venir : aucun %)
+                if _fictif(m.get("dom")) or _fictif(m.get("ext")) or not slug(m.get("dom") or "") or not slug(m.get("ext") or ""):
+                    continue
+                c, t = page_match_coupe(m, L)
+                pages[P + c[1:] + ".html"] = t
+                continue
+            if m.get("div") not in SLUGS:
                 continue
             c, t = page_match(m, saison, L)
+            pages[P + c[1:] + ".html"] = t
+        for div in COUPES_PAGES:
+            c, t = page_coupe(div, champs.get(div) or {}, matchs, L)
+            pages[P + c[1:] + ".html"] = t
+        for nom in europe:
+            c, t = page_club_europe(nom, matchs, L)
             pages[P + c[1:] + ".html"] = t
         for div, ch in doc.get("championnats", {}).items():
             if div not in SLUGS:
@@ -519,7 +1028,8 @@ def main(argv: list[str]) -> int:
         doc = json.load(f)
     pages = construire(doc)
     import cartes_foot as CF                              # 970 : une image de partage par match
-    S = CF.specs([m for m in doc.get("matchs", []) if m.get("div") in SLUGS], chemin_match, quand, dt.date.today())   # 983 : pas de page par match de coupe
+    S = CF.specs([m for m in doc.get("matchs", []) if m.get("div") in SLUGS or (m.get("div") in SLUGS_COUPES and not _fictif(m.get("dom"))
+                  and not _fictif(m.get("ext")))], chemin_match, quand, dt.date.today())   # 988 : + les matchs de coupe
     pages = CF.appliquer(pages, S)
     if "--local" in argv:
         sortie = argv[argv.index("--local") + 1]
