@@ -96,6 +96,23 @@ jobs:
           python foot/previsions_foot.py --local /tmp/foot --r2 2>&1 | tee /tmp/prev.log
           echo '### Foot - prévisions' >> "$GITHUB_STEP_SUMMARY"
           sed 's/^/    /' /tmp/prev.log >> "$GITHUB_STEP_SUMMARY"
+      # 977 (14/12/2026, Lucas : « quand telle équipe a tel % de chances de gagner, ça se produit réellement ? ») : les
+      # décalages du jour du foot (foot/decalages_foot.py, règle dans sa docstring). Les fichiers de football-data sont
+      # lus en mémoire : seules les probabilités rendues justes vont au coffre privé (prive/foot/cotes/ : les saisons
+      # terminées une seule fois, la saison en cours à chaque passage), puis prive/foot/decalages/ (journal figé,
+      # jour.json pour l'accès Plus, libre.json pour un compte gratuit). Rien dans le dépôt. Jamais bloquant.
+      - name: Décalages du jour (coffre R2)
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          set -euo pipefail
+          python foot/decalages_foot.py --r2 2>&1 | tee /tmp/decalages_foot.log
+          echo '### Foot - décalages du jour' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 4 /tmp/decalages_foot.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
       # 951 : les pages Google du foot (site/algo/foot/…, sitemap-foot.xml), seulement celles qui ont changé
       - name: Pages Google du foot (coffre R2)
         continue-on-error: true

@@ -73,7 +73,7 @@ html[data-theme="light"] .carte{box-shadow:0 6px 22px rgba(40,20,120,.07)}
 table{border-collapse:collapse;width:100%;font-size:.88rem;margin:6px 0;font-variant-numeric:tabular-nums}th,td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line)}th{color:var(--dim);font-weight:600}th:first-child,td:first-child{text-align:left}
 .kpi{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.kpi div{flex:1 1 90px;border:1px solid var(--line);border-radius:12px;padding:8px 10px}.kpi b{display:block;font-family:var(--cond);font-size:1.3rem}.kpi span{font-size:.75rem;color:var(--dim)}
 .rodage{display:inline-block;font-size:.7rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px dashed #ff8a3d;color:#ff8a3d}
-.nav-bas{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);border-top:1px solid var(--line2);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+.nav-bas{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);border-top:1px solid var(--line2);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
 .nav-bas a,.nav-bas button{display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:var(--dim);font-size:.72rem;font-weight:600;padding:4px 0;min-height:48px;justify-content:center;border:0;background:none;cursor:pointer}
 .nav-bas .i{font-size:1.25rem;line-height:1}.nav-bas [aria-current="page"]{color:var(--ink);font-weight:800}
 @media (min-width:761px){.nav-bas{max-width:760px;margin:0 auto;border-radius:16px 16px 0 0;border-left:1px solid var(--line2);border-right:1px solid var(--line2)}}
@@ -83,6 +83,14 @@ html[lang="en"] #seo{display:none}
 /* 961 : suivre une équipe */
 .favs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.puce.fav[aria-pressed="true"]{background:var(--ball);border-color:var(--ball);color:#141225}.fav-msg{margin:8px 0 0;font-size:.88rem;color:var(--dim)}.fav-msg a{color:var(--p1)}
 .pied-jeu{color:var(--dim);font-size:.72rem;text-align:center;margin:26px 6px 0;line-height:1.45}
+/* 977 : les décalages du jour */
+.bandeau-dc{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 14px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);font-size:.92rem;cursor:pointer}
+.dc .dc-e{font-weight:700;font-size:1.1rem;margin:8px 0 0}.dc .dc-m{color:var(--dim);font-size:.82rem}.dc .dc-q{margin:6px 0 2px;font-weight:600;font-size:.92rem}
+.dc .dc-p{margin:2px 0 6px;font-size:.98rem}.dc .dc-p b{font-family:var(--cond);font-size:1.3rem}.dc small{color:var(--dim)}
+.dc-s{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid currentColor}.dc-s.h{color:var(--ok)}.dc-s.b{color:var(--ko)}.dc-s.g{color:var(--dim)}
+.dc-j{position:relative;height:8px;border-radius:4px;background:var(--line);margin:2px 0 6px}.dc-j i{display:block;height:100%;border-radius:4px;background:var(--p1)}.dc-j u{position:absolute;top:-3px;width:2px;height:14px;background:var(--ink)}
+.dc-a{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.88rem}.dc-a span:first-child{color:var(--dim)}
+details.dc-d summary{cursor:pointer;font-weight:700;padding:4px 0}
 </style>
 </head>
 <body>
@@ -103,6 +111,7 @@ html[lang="en"] #seo{display:none}
 </div>
 <nav class="nav-bas" aria-label="Navigation">
   <button type="button" data-v="matchs"><span class="i" aria-hidden="true">⚽</span><span class="l">Matchs</span></button>
+  <button type="button" data-v="decal"><span class="i" aria-hidden="true">🎯</span><span class="l">Décalages</span></button>   <!-- 977 -->
   <button type="button" data-v="bilan"><span class="i" aria-hidden="true">📊</span><span class="l">Bilan</span></button>
   <a href="/basket"><span class="i" aria-hidden="true">🏀</span>Basket</a>
   <a href="/"><span class="i" aria-hidden="true">🎾</span>Tennis</a>
@@ -199,6 +208,7 @@ function vueMatchs() {
   if (!L.length) liste = `<p class="vide">${E.filtre === 'auj' ? tx("Pas de match aujourd'hui. Regarde « À venir ».", 'No match today. Look under “Upcoming”.') : tx('Aucun match ici.', 'No match here.')}</p>`;
   return `<h2>${tx('Les matchs', 'Matches')}</h2><p class="sub">${tx("Le % de l'algo, calculé sans aucune cote, seulement là où il a fait ses preuves. Heure de ton appareil.", "The algo's %, computed without any odds, only where it has proven itself. Your device's time.")}</p>
     ${LIBRE() ? `<a class="bandeau-compte" href="${LIEN_INSCR}">${tx("🔓 <b>Compte gratuit</b> : le % de l'algo sur chaque match →", "🔓 <b>Free account</b>: the algo's % on every match →")}</a>` : ''}
+    <button type="button" class="bandeau-dc" data-v2="decal">${tx('🎯 <b>Les décalages du jour</b> : les équipes qui gagnent plus ou moins souvent qu\'annoncé ›', '🎯 <b>Today\'s gaps</b>: teams that win more or less often than announced ›')}</button>
     <div class="seg" role="group">${seg}</div><div class="puces">${puces}</div>${liste}`;
 }
 /* 954 : les nouveaux pronostics (seulement ceux jugés publiables dans ce championnat) */
@@ -417,8 +427,103 @@ document.addEventListener('click', e => {
 });
 fetch('/compte/api/moi', { cache: 'no-store', credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(o => { favLire(o); if (D) rend(); }).catch(() => {});
 
+/* ------------------------------------------------------------------ 977 : les décalages du jour */
+// 14/12/2026 (paquet 977, Lucas : « voir si quand telle équipe a tel % de chances de gagner, ça se produit réellement ou
+// si c'est en plus, en moins ») — /foot/decalages.json (worker) : la liste complète (Plus), la version libre (compte
+// gratuit : le décalage offert en entier, des autres l'heure, le sens et l'écart), 401 sans compte. Règle :
+// foot/decalages_foot.py (au moins 30 matchs, écart d'au moins 2 fois l'incertitude). Une rubrique à part : l'algo reste
+// calculé sans aucune cote. Une information, jamais un conseil.
+let DC, DC_CHARGE = false;
+function chargerDecalages() {
+  if (DC_CHARGE) return;
+  DC_CHARGE = true;
+  fetch('/foot/decalages.json', { credentials: 'same-origin', cache: 'no-store' })
+    .then(r => r.status === 401 ? { compte: false } : r.status === 404 ? { vide: true } : r.ok ? r.json().then(d => Object.assign(d, { acces: r.headers.get('X-Acces') || 'compte' })) : Promise.reject(r.status))
+    .then(d => { DC = d; if (E.vue === 'decal') rend(); }).catch(() => { DC = { erreur: true }; if (E.vue === 'decal') rend(); });
+}
+const dcNb = (v, d) => Number(v).toFixed(d || 0).replace('.', EN ? '.' : ',');
+const dcPc = v => dcNb(v) + (EN ? '%' : ' %');
+const dcPts = p => `${p > 0 ? '+' : '−'}${dcNb(Math.abs(p))} pts`;
+const dcQuand = e => `${new Date(e.debut).toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' })} · ${new Date(e.debut).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}`;
+const dcSaison = s => `20${s.slice(0, 2)}-${s.slice(2)}`;
+function dcSituation(e) {   // la situation, en mots
+  const q = String(e.q || '');
+  if (e.type === 'tr') {
+    const [a, b] = q.split('–');
+    if (q === '0–20') return tx('Donnée à moins de 20 % de chances de gagner', 'Given less than a 20% chance of winning');
+    return b ? tx(`Donnée entre ${a} et ${b} % de chances de gagner`, `Given a ${a}–${b}% chance of winning`) : tx(`Donnée à ${q.replace('+', '')} % de chances de gagner ou plus`, `Given a ${q.replace('+', '')}% chance of winning or more`);
+  }
+  if (e.type === 'lieu') { const [r, l] = q.split('|'), f = r === 'favori', d = l === 'dom';
+    return tx(`${f ? 'Favori' : 'Outsider'} ${d ? 'à domicile' : "à l'extérieur"}`, `${f ? 'Favourite' : 'Underdog'} ${d ? 'at home' : 'away'}`); }
+  if (e.type === 'nul') return q === 'dom' ? tx('Ses matchs à domicile', 'Its home matches') : tx("Ses matchs à l'extérieur", 'Its away matches');
+  return tx('Tous ses matchs', 'All its matches');
+}
+function dcPhrase(e) {   // « gagne X % des fois au lieu de Y % annoncés, sur n matchs »
+  const x = `<b>${dcPc(e.reel)}</b>`, y = `<b>${dcPc(e.ann)}</b>`;
+  const quoi = e.type === 'nul' ? tx('Fait match nul', 'Draws') : e.type === 'plus25' ? tx('Plus de 2,5 buts', 'Over 2.5 goals') : tx('Gagne', 'Wins');
+  return tx(`${quoi} ${x} des fois au lieu de ${y} annoncés, sur ${e.n} matchs.`, `${quoi} ${x} of the time instead of the ${y} announced, over ${e.n} matches.`);
+}
+function dcSens(e) {
+  const h = e.sens === '+';
+  return `<span class="dc-s ${h ? 'h' : 'b'}">${h ? tx('Plus souvent', 'More often') : tx('Moins souvent', 'Less often')}</span>`;
+}
+function dcCarte(e, off) {
+  const lien = D && (D.matchs || []).some(m => m.id === e.mid);
+  return `<article class="carte dc"><div class="t" style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.78rem;color:var(--dim)"><span><span class="comp">${esc(e.comp)}</span>${off ? `<span class="offert">${tx('🎁 Offert', '🎁 Free')}</span>` : ''}</span><span>${esc(dcQuand(e))}</span></div>
+    <p class="dc-e">${esc(e.equipe)} ${dcSens(e)}</p><div class="dc-m">${esc(e.dom)} – ${esc(e.ext)}</div>
+    <p class="dc-q">${esc(dcSituation(e))}</p><p class="dc-p">${dcPhrase(e)}</p>
+    <div class="dc-j"><i style="width:${Math.max(0, Math.min(100, e.reel))}%"></i><u style="left:calc(${Math.max(0, Math.min(100, e.ann))}% - 1px)"></u></div>
+    <small>${e.v} ${tx('fois sur', 'times out of')} ${e.n} · ${dcPts(e.pts)} · ${tx('écart solide', 'solid gap')} (${dcNb(Math.abs(e.z), 1)} ${tx("fois l'incertitude", 'times the uncertainty')})</small>
+    ${lien ? `<div><button type="button" class="retour" data-match="${esc(e.mid)}">${tx("Voir le match et le % de l'algo ›", "See the match and the algo's % ›")}</button></div>` : ''}</article>`;
+}
+function dcLigne(x, titre) {   // une ligne de bilan : réel contre annoncé, « peu de cas » sous 30
+  if (!x || !x.n) return '';
+  const d = x.reel - x.ann;
+  return `<tr><td>${esc(titre)}</td><td>${x.n}</td><td>${dcPc(x.ann)}</td><td>${dcPc(x.reel)}</td><td><span class="dc-s ${x.peu ? 'g' : d >= 2 ? 'h' : d <= -2 ? 'b' : 'g'}">${x.peu ? tx('peu de cas', 'few cases') : dcPts(d)}</span></td></tr>`;
+}
+const DC_VERDICT = { tient: tx('tient', 'holds'), pas_net: tx("pas d'écart net", 'no clear gap'), inverse: tx("s'inverse", 'reverses'), peu: tx('peu de cas', 'few cases') };
+function dcLigneRejeu(x, titre) {
+  if (!x || !x.n) return '';
+  return `<tr><td>${esc(titre)}</td><td>${x.n}</td><td>${dcPc(x.ann)}</td><td>${dcPc(x.reel)}</td><td><span class="dc-s ${x.verdict === 'tient' ? 'h' : x.verdict === 'inverse' ? 'b' : 'g'}">${esc(DC_VERDICT[x.verdict] || '')}</span></td></tr>`;
+}
+function dcBilan(B, R) {
+  const tete = c5 => `<tr><th>${tx('Signalés', 'Flagged')}</th><th>${tx('Cas', 'Cases')}</th><th>${tx('Annoncé', 'Announced')}</th><th>${tx('Réel', 'Actual')}</th><th>${c5}</th></tr>`;
+  const P = tx('« plus souvent »', '“more often”'), M = tx('« moins souvent »', '“less often”');
+  let h = `<details class="carte dc-d" open><summary>${tx('Les décalages tiennent-ils ?', 'Do the gaps hold?')}</summary>
+    <p class="sub" style="margin:6px 0">${tx('Chaque décalage est figé avant le coup d\'envoi, puis comparé au résultat, ratés compris', 'Each gap is frozen before kick-off, then compared with the result, misses included')}${B && B.depuis ? tx(' — depuis le ', ' — since ') + esc(jourTxt(B.depuis)) : ''}. ${tx("Rien n'est conclu avant 30 cas.", 'Nothing is concluded before 30 cases.')}</p>`;
+  if (B && B.n) h += `<table>${tete(tx('Écart', 'Gap'))}${dcLigne(B.plus, P)}${dcLigne(B.moins, M)}${(B.groupes || []).map(g => dcLigne(g, EN ? g.en : g.fr)).join('')}</table>`;
+  else h += `<p class="sub" style="margin:6px 0">${tx('Le suivi en direct commence : les premiers résultats arrivent après les premiers matchs.', 'Live tracking has just started: first results come after the first matches.')}</p>`;
+  if (R && R.plus) {
+    const S = (R.saisons || []).map(dcSaison);
+    h += `<p style="margin:14px 0 2px"><b>${tx('Le rejeu historique', 'The historical replay')}</b></p>
+      <p class="sub" style="margin:0 0 6px">${tx(`Saisons ${S[0]} à ${S[S.length - 1]}, ${R.matchs} matchs rejoués dans l'ordre : les décalages qui auraient été signalés avec les seuls matchs d'avant, puis ce qui s'est passé. « Tient » : l'écart signalé s'est retrouvé ensuite.`, `Seasons ${S[0]} to ${S[S.length - 1]}, ${R.matchs} matches replayed in order: the gaps that would have been flagged using earlier matches only, then what happened. “Holds”: the flagged gap showed up again afterwards.`)}</p>
+      <table>${tete(tx('Verdict', 'Verdict'))}${dcLigneRejeu(R.plus, P)}${dcLigneRejeu(R.moins, M)}${(R.groupes || []).map(g => dcLigneRejeu(g, EN ? g.en : g.fr)).join('')}</table>`;
+  }
+  return h + '</details>';
+}
+function vueDecalages() {
+  let h = `<h2>🎯 ${tx('Les décalages du jour', "Today's gaps")}</h2><p class="sub">${tx("Les équipes qui, dans la situation de leur prochain match, gagnent nettement plus ou moins souvent que leur cote ne l'annonce. Le % annoncé est la probabilité tirée du prix des bookmakers, marge retirée. Seulement les écarts solides : au moins 30 matchs. Une information, pas un conseil. L'algo, lui, reste calculé sans aucune cote.", "Teams that, in the situation of their next match, win clearly more or less often than their odds imply. The announced % is the probability drawn from the bookmakers' price, margin removed. Solid gaps only: at least 30 matches. Information, not advice. The algo itself is still computed without any odds.")}</p>`;
+  if (DC === undefined) { chargerDecalages(); return h + `<p class="vide">${tx('Chargement…', 'Loading…')}</p>`; }
+  if (DC.erreur) return h + `<p class="vide">${tx('Les décalages sont momentanément indisponibles.', 'The gaps are temporarily unavailable.')}</p>`;
+  if (DC.compte === false) return h + `<div class="carte verrou-c compte-g"><div class="cad">🎯</div><p style="margin:6px 0 0"><b>${tx('Un décalage offert chaque jour', 'One free gap every day')}</b><br>${tx('Crée un compte gratuit pour le voir. Tous les décalages du jour avec Plus.', "Create a free account to see it. All of today's gaps with Plus.")}</p>
+    <a class="btn-plus btn-compte" href="${LIEN_INSCR}">${tx('Créer mon compte gratuit', 'Create my free account')}</a><p style="margin:8px 0 0"><a href="${LIEN_CX}">${tx("J'ai déjà un compte : me connecter", 'I already have an account: log in')}</a></p></div>`;
+  const rien = `<p class="vide">${tx(`Pas de décalage solide pour les matchs des prochaines ${DC.fenetre_h || 48} heures. La liste se met à jour à chaque passage.`, `No solid gap for the next ${DC.fenetre_h || 48} hours of matches. The list updates with every run.`)}</p>`;
+  if (DC.vide) return h + rien;
+  if (DC.acces === 'plus') {
+    const L = DC.liste || [];
+    h += L.length ? `<p class="jour">${L.length} ${tx(L.length > 1 ? 'décalages' : 'décalage', L.length > 1 ? 'gaps' : 'gap')} · ${tx('du plus net au moins net', 'clearest first')}</p>` + L.map(e => dcCarte(e, false)).join('') : rien;
+  } else {
+    const A = DC.autres || [];
+    h += DC.offert ? dcCarte(DC.offert, true) : rien;
+    if (A.length) h += `<div class="carte"><b>${A.length} ${tx(A.length > 1 ? 'autres décalages' : 'autre décalage', A.length > 1 ? 'more gaps' : 'more gap')}</b>
+      ${A.map(a => `<div class="dc-a"><span>${esc(dcQuand(a))} · ${esc(a.comp)}</span><span>${dcSens(a)} ${dcPts(a.pts)}</span></div>`).join('')}
+      <p style="margin:10px 0 0">${tx("Avec Plus : tous les décalages du jour, dans les deux sens, avec l'équipe et la situation.", "With Plus: all of today's gaps, both ways, with the team and the situation.")}</p><a class="btn-plus" href="/#plus">${tx('👑 Voir tous les décalages avec Plus', '👑 See all gaps with Plus')}</a></div>`;
+  }
+  return h + dcBilan(DC.bilan, DC.rejeu);
+}
+
 function rend() {
-  const v = E.vue === 'match' ? vueMatch() : E.vue === 'bilan' ? vueBilan() : vueMatchs();
+  const v = E.vue === 'match' ? vueMatch() : E.vue === 'bilan' ? vueBilan() : E.vue === 'decal' ? vueDecalages() : vueMatchs();
   $('#vue').innerHTML = v + `<p class="pied-jeu">${tx("Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).", 'This site gives no betting advice. Sports betting is for adults only and carries risks.')}</p>`;
   const s = $('#seo'); if (s) s.remove();
   document.querySelectorAll('.nav-bas [data-v]').forEach(b => b.setAttribute('aria-current', b.dataset.v === (E.vue === 'match' ? 'matchs' : E.vue) ? 'page' : 'false'));
@@ -435,11 +540,12 @@ document.addEventListener('click', ev => {
   else if (t.id === 'theme') { const d = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', d); try { localStorage.setItem('te_theme', d); } catch (e) { /* */ } }
 });
 document.querySelectorAll('.lg [data-lang]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.lang === 'en') === EN)));
-if (EN) document.querySelectorAll('.nav-bas [data-v] .l').forEach(b => { b.textContent = b.parentNode.dataset.v === 'bilan' ? 'Record' : 'Matches'; });
+if (EN) document.querySelectorAll('.nav-bas [data-v] .l').forEach(b => { b.textContent = { bilan: 'Record', decal: 'Gaps' }[b.parentNode.dataset.v] || 'Matches'; });
 fetch('/foot.json', { credentials: 'same-origin', cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
   D = d;
   const auj = jourP(new Date()), M = d.matchs || [];
   if (!M.some(m => jourP(debut(m)) === auj)) E.filtre = M.some(m => etat(m) === 'avenir') ? 'avenir' : 'fini';
+  if (location.hash === '#decalages') E.vue = 'decal';   // 977
   rend();
   suivreDirect(); setInterval(suivreDirect, 45000);   // 953
 }).catch(code => {
