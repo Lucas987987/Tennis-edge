@@ -18,12 +18,27 @@ JOUEURS : buteurs (buts marqués, penalties compris et comptés à part ; un but
 buteur), passeurs (quand le résumé ESPN du match donne la passe décisive), cartons jaunes et rouges ; classés par
 total puis par nom. D'après les tableaux ESPN : un match sans chronologie ne compte pas, la page affiche le nombre de
 matchs comptés.
+
+988 — SUITE
+  SAISON AFFICHÉE (saison_affichee) : un championnat d'hiver, du 1er juillet au 30 juin (« 2026-27 ») ; un championnat
+  d'été (Norvège, Suède, Irlande, Finlande, Kazakhstan, Biélorussie), l'ANNÉE CIVILE (« 2026 ») — et tant que la
+  nouvelle année n'a aucun match joué, le classement final de l'année précédente reste affiché, avec son étiquette.
+  RECORDS DE LA SAISON (records) : la plus large victoire (à écart égal, le plus de buts, puis la plus ancienne), le
+  match avec le plus de buts (à égalité, le plus ancien), et les plus longues séries de la saison — victoires de
+  suite, matchs sans défaite, matchs sans victoire — d'au moins 2 matchs (à égalité, la série finie le plus tôt, puis
+  l'ordre alphabétique). Descriptif seulement.
+  JOUEURS DES SAISONS PASSÉES (saisons_passees) : d'après les totaux de foot/brut/joueurs_historique.json.gz ; seules
+  les saisons LUES EN ENTIER sont publiées, les 10 dernières ; par saison les 10 meilleurs buteurs et passeurs, les
+  5 joueurs les plus avertis et les plus exclus, et pour chaque équipe de la saison en cours ses 3 meilleurs buteurs
+  des 5 dernières saisons. La page dit pour combien de matchs la chronologie et les passes décisives sont connues.
 """
 from __future__ import annotations
 
 import datetime as dt
 
 TOP_JOUEURS = 25
+SAISONS_PUBLIEES, TOP_SAISON, TOP_CARTONS, SAISONS_EQUIPE, TOP_EQUIPE = 10, 10, 5, 5, 3      # 988 : saisons passées
+SERIE_MIN = 2
 PHASE_DE_LIGUE_DEPUIS = 2024
 NOTE_CLASSEMENT = {"fr": "Départage : points, différence de buts, buts marqués. Confrontations directes et pénalités de "
                          "points non prises en compte : le classement officiel peut différer.",
@@ -176,7 +191,7 @@ def face_a_face(doc: dict, dom: str, ext: str, avant: str, n: int = 8) -> dict |
 
 def competition(code: str, nom: str, lignes: list, jour: dt.date, doc: dict | None = None, saison: str | None = None,
                 matchs_joueurs: list | None = None, equipe=lambda n: n, resultats: bool = True, coupe: bool = False,
-                europe: dict | None = None) -> dict:
+                europe: dict | None = None, etiquette: str | None = None, ete: bool = False) -> dict:
     """Le bloc d'une compétition pour les documents du site. lignes = matchs joués de la saison [(date, dom, ext, x,
     y)] ou lignes de collecte_foot."""
     ms = sorted(((r[0], r[2], r[3], int(r[4]), int(r[5])) if len(r) > 5 else (r[0], r[1], r[2], int(r[3]), int(r[4]))
@@ -185,10 +200,17 @@ def competition(code: str, nom: str, lignes: list, jour: dt.date, doc: dict | No
     out = {"nom": nom, "stats": stats_competition([(m[0], "", m[1], m[2], m[3], m[4]) for m in ms])}
     if coupe:
         out["coupe"] = True
+    if etiquette:                                         # 988 : « 2026-27 », ou « 2026 » pour un championnat d'été
+        out["saison"] = etiquette
+    if ete:
+        out["ete"] = True
     if cl:
         out["classement"] = cl
     if resultats:
         out["resultats"] = [list(m) for m in ms]
+        rec = records(ms)                                 # 988 : records et curiosités de la saison
+        if rec:
+            out["records"] = rec
     if matchs_joueurs is not None:
         j = joueurs(matchs_joueurs, equipe)
         if j["n"]:
@@ -199,4 +221,103 @@ def competition(code: str, nom: str, lignes: list, jour: dt.date, doc: dict | No
             out["historique"] = h
     if europe:
         out["europe"] = europe
+    return out
+
+
+# ------------------------------------------------------------------ 988 : saison affichée, records, saisons passées
+def etiquette_saison(annee: int, ete: bool = False) -> str:
+    return str(annee) if ete else f"{annee}-{(annee + 1) % 100:02d}"
+
+
+def saison_affichee(doc: dict, jour: dt.date, ete: bool = False) -> tuple[list, str]:
+    """(matchs joués de la saison affichée, étiquette) — règle dans la docstring du module. Un championnat d'été sans
+    match cette année civile montre l'année précédente (son classement final), jamais plus ancien."""
+    if not ete:
+        a = jour.year if jour.month >= 7 else jour.year - 1
+        return lignes_saison(doc, jour), etiquette_saison(a)
+    lignes = lignes_saison(doc, jour, True)
+    if lignes:
+        return lignes, etiquette_saison(jour.year, True)
+    prec = [r for L in (doc or {}).get("saisons", {}).values() for r in L
+            if f"{jour.year - 1}-01-01" <= r[0] <= f"{jour.year - 1}-12-31" and r[4] is not None and r[5] is not None]
+    prec.sort(key=lambda r: (r[0], r[1] or "", r[2]))
+    return prec, etiquette_saison(jour.year - 1 if prec else jour.year, True)
+
+
+def records(matchs: list) -> dict:
+    """matchs = [(date, domicile, extérieur, buts dom, buts ext)] d'une saison → {"ecart": [date, dom, ext, x, y],
+    "buts": [date, dom, ext, x, y], "series": {"victoires" | "invaincu" | "sans_victoire": [équipe, longueur, du,
+    au]}} ; {} sans match. Règle dans la docstring du module."""
+    ms = sorted(((m[0], m[1], m[2], int(m[3]), int(m[4])) for m in matchs if m[3] is not None and m[4] is not None),
+                key=lambda m: (m[0], m[1], m[2]))
+    if not ms:
+        return {}
+    out = {"ecart": list(min(ms, key=lambda m: (-abs(m[3] - m[4]), -(m[3] + m[4]), m[0], m[1]))),
+           "buts": list(min(ms, key=lambda m: (-(m[3] + m[4]), m[0], m[1])))}
+    par: dict = {}
+    for d, dom, ext, x, y in ms:
+        par.setdefault(dom, []).append((d, x, y))
+        par.setdefault(ext, []).append((d, y, x))
+    series = {}
+    for cle, test in (("victoires", lambda a, b: a > b), ("invaincu", lambda a, b: a >= b), ("sans_victoire", lambda a, b: a <= b)):
+        best = None
+        for e in sorted(par):
+            n, debut = 0, None
+            for d, a, b in par[e]:
+                if test(a, b):
+                    n, debut = n + 1, (debut or d)
+                    if n >= SERIE_MIN and (best is None or (-n, d, e) < (-best[1], best[3], best[0])):
+                        best = [e, n, debut, d]
+                else:
+                    n, debut = 0, None
+        if best:
+            series[cle] = best
+    if series:
+        out["series"] = series
+    return out
+
+
+def _cle(cle: str) -> tuple[str, str]:
+    j, _, e = str(cle).partition("\t")
+    return j, e
+
+
+def saisons_passees(totaux: dict, jusqua: dict, equipe=lambda nom: nom, equipes=()) -> dict:
+    """totaux = {saison: {"m", "n", "pm", "buts": {« joueur<TAB>équipe ESPN »: [buts, penalties]}, "passes", "jaunes",
+    "rouges"}} et jusqua = {saison: date} (espn_foot.joueurs_historique, pour UNE compétition) → {saison: {"m", "n",
+    "pm", "buteurs": [[joueur, équipe, buts, penalties]], "passeurs": [[joueur, équipe, n]], "jaunes": […], "rouges":
+    […], "equipes": {équipe: [[joueur, buts, penalties]]}}}, les saisons lues en entier seulement, la plus récente
+    d'abord. equipe : traduit le nom ESPN en nom du site ; equipes : les équipes qui reçoivent leur palmarès."""
+    equipes = set(equipes)
+    out: dict = {}
+    ordre = sorted((sn for sn in (totaux or {}) if isinstance(sn, str) and len(sn) == 4 and sn.isdigit()),
+                   key=lambda sn: int(sn[:2]) + (0 if int(sn[:2]) < 90 else -100), reverse=True)
+    for sn in ordre:
+        t = totaux[sn]
+        if len(out) >= SAISONS_PUBLIEES:
+            break
+        if not isinstance(t, dict) or not t.get("n") or str((jusqua or {}).get(sn) or "") <= f"20{sn[2:]}-06-30":
+            continue
+
+        def liste(nom, top, pen=False):
+            L = []
+            for cle, v in (t.get(nom) or {}).items():
+                j, e = _cle(cle)
+                k = v[0] if isinstance(v, (list, tuple)) else v
+                if j and isinstance(k, int) and k > 0:
+                    L.append([j, str(equipe(e)), int(k)] + ([int(v[1])] if pen and isinstance(v, (list, tuple)) and len(v) > 1 else ([0] if pen else [])))
+            L.sort(key=lambda r: (-r[2], r[0], r[1]))
+            return L, L[:top]
+        tous, buteurs = liste("buts", TOP_SAISON, True)
+        bloc = {"m": int(t.get("m", 0)), "n": int(t.get("n", 0)), "pm": int(t.get("pm", 0)), "buteurs": buteurs,
+                "passeurs": liste("passes", TOP_SAISON)[1], "jaunes": liste("jaunes", TOP_CARTONS)[1],
+                "rouges": liste("rouges", TOP_CARTONS)[1]}
+        if equipes and len(out) < SAISONS_EQUIPE:
+            par: dict = {}
+            for j, e, k, pen in tous:
+                if e in equipes and len(par.setdefault(e, [])) < TOP_EQUIPE:
+                    par[e].append([j, k, pen])
+            if par:
+                bloc["equipes"] = par
+        out[sn] = bloc
     return out

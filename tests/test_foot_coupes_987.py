@@ -972,12 +972,14 @@ def test_pages_google_enrichies(tmp_path, monkeypatch):
     for k, v in pages.items():
         if k.endswith(".html"):
             assert "undefined" not in v and "NaN" not in v and ">None" not in v and " None" not in v, k
-    # aucun % de l'algo dans le HTML d'un match à venir (règle existante), et les coupes n'ont pas de page par match
-    venir = next(v for k, v in pages.items() if k.startswith("foot/match/") and "2026-12-05" not in k)
-    assert "50 %" not in venir.split("<script")[0] and not any("ligue-des-champions" in k or "/match/cl-" in k for k in pages)
-    # sans les blocs « competitions » : les pages d'avant, sans erreur
+    # aucun % de l'algo dans le HTML d'un match à venir (règle existante) ; 988 : les coupes ont maintenant leurs pages
+    venir = next(v for k, v in pages.items() if k.startswith("foot/match/ligue-1-") and "2026-12-05" not in k)
+    assert "50 %" not in venir.split("<script")[0] and any(k.startswith("foot/match/ligue-des-champions-") for k in pages)
+    # sans les blocs « competitions » : les pages d'avant, sans erreur (988 : sauf les pages des clubs connus par les coupes,
+    # qui dépendent du lien club → championnat porté par ces blocs, et la page d'une coupe connue seulement par eux)
     sans = PG.construire({**doc, "competitions": None}, dt.date(2026, 12, 14))
-    assert "Les chiffres de la saison" not in sans["foot/ligue-1.html"] and set(sans) == set(pages)
+    hors_clubs = lambda P: {k for k in P if "/equipe/europe-" not in k and "ligue-europa" not in k}  # noqa: E731 — la Ligue Europa n'est connue que par ces blocs
+    assert "Les chiffres de la saison" not in sans["foot/ligue-1.html"] and hors_clubs(sans) == hors_clubs(pages)
     assert PG.panneau_chrono({"fini": True, "dom": "A", "ext": "B", "chrono": {"ev": [["x"], None], "st": {"tirs": [None, 2]}}}) .count("–") == 1
     assert PG.panneau_chrono({"fini": False, "chrono": {"ev": [["9'", "but", "dom", "X", ""]]}}) == "" and PG._series([(1, 0), (0, 0), (2, 0)])[0] == ("invaincu", 3)
 

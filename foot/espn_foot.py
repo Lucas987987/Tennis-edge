@@ -9,6 +9,7 @@
     python foot/espn_foot.py --championnats-espn   # 987 : résultats des championnats lus sur ESPN seulement (Croatie…)
     python foot/espn_foot.py --details-coupes      # 987 : mi-temps et statistiques des matchs de coupe (par passages)
     python foot/espn_foot.py --joueurs             # 987 : buteurs, passeurs, cartons de la saison (championnats publiés, coupes)
+    python foot/espn_foot.py --joueurs-historique  # 988 : les mêmes pour les saisons passées, par tranches (budget par passage)
 
 football-data reste LA référence du modèle (mêmes noms depuis 2010, tirs cadrés). ESPN sert à :
   - juger le suivi le soir même (football-data publie parfois les scores un à deux jours après) ;
@@ -35,6 +36,7 @@ import zoneinfo
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 import collecte_foot as CO  # noqa: E402
+import reglementaire_foot as RG  # noqa: E402
 
 # 965 : la première sonde (13/12) a reçu 0 match partout en ~0,1 s — refus immédiat de l'adresse avec « &limit=500 ».
 # Plus de « limit » ; une plage refusée est relue jour par jour ; la sonde affiche le code HTTP de chaque variante.
@@ -48,7 +50,35 @@ DERNIER = {"code": None}
 # et chaque lecture compte dans un budget de requêtes (REQUETES) pour ne jamais faire tourner un workflow des heures.
 FORMAT = {"plage": None, "mois": None}
 REQUETES = {"n": 0}
-MEMO_MOIS: dict = {}                                 # 976 : un mois lu une seule fois par passage (tranches de 30 jours à cheval)
+MEMO_MOIS: dict = {}
+# 991 (sonde du 14/12 : Suisse, Roumanie, Irlande, Finlande — le code répond, mais le tableau AU MOIS rend 0 match alors
+# que football-data en compte des dizaines sur la même période) : ces codes se lisent JOUR PAR JOUR. Si l'appelant
+# connaît les jours de match (football-data), seuls ces jours sont lus ; sinon tous les jours de la tranche. Un code
+# découvert ainsi (mois vide alors que football-data a des matchs) est retenu dans foot/brut/espn_formats.json.
+F_FORMATS = os.path.join(CO.BRUT, "espn_formats.json")
+MODE_JOUR_DEFAUT = {"sui.1", "rou.1", "irl.1", "fin.1"}
+
+
+def _formats() -> set:
+    try:
+        return set(json.load(open(F_FORMATS, encoding="utf-8")).get("jour", [])) | MODE_JOUR_DEFAUT
+    except (OSError, ValueError):
+        return set(MODE_JOUR_DEFAUT)
+
+
+MODE_JOUR = _formats()
+
+
+def retenir_mode_jour(slug: str) -> None:
+    if slug in MODE_JOUR:
+        return
+    MODE_JOUR.add(slug)
+    try:
+        os.makedirs(os.path.dirname(F_FORMATS), exist_ok=True)
+        with open(F_FORMATS, "w", encoding="utf-8") as f:
+            json.dump({"jour": sorted(MODE_JOUR - MODE_JOUR_DEFAUT)}, f)
+    except OSError:
+        pass                                 # 976 : un mois lu une seule fois par passage (tranches de 30 jours à cheval)
 PLAFOND_MOIS = 100                                   # 974 : la sonde du 14/12 — « dates=2026 » rend exactement 100 matchs (plafond)
 LIGUES = {"F1": "fra.1", "E0": "eng.1", "D1": "ger.1", "I1": "ita.1", "SP1": "esp.1", "F2": "fra.2", "E1": "eng.2"}
 COUPES = {"CL": "uefa.champions", "EL": "uefa.europa", "ECL": "uefa.europa.conf", "CDF": "fra.coupe_de_france"}
@@ -270,7 +300,8 @@ def evenements_match(details, id_dom: str, id_ext: str) -> list:
 
 def detail_evenement(comp: dict, h: dict, a: dict, st: dict) -> dict:
     """987 : ce que le tableau ESPN dit de plus sur un match — {"mt": [dom, ext], "st": {stat: [dom, ext]},
-    "fin": "ap" | "tab", "tab": [dom, ext], "qual": "dom" | "ext"} ; chaque clé seulement si elle est sûre."""
+    "fin": "ap" | "tab", "tab": [dom, ext], "qual": "dom" | "ext"} ; chaque clé seulement si elle est sûre.
+    988 : + "s90": [dom, ext], le score à 90 minutes d'un match allé en prolongation (foot/reglementaire_foot.py)."""
     out: dict = {}
     sd, se = _int(h.get("score")), _int(a.get("score"))
     id_d, id_e = str(_d(h.get("team")).get("id") or h.get("id") or "d"), str(_d(a.get("team")).get("id") or a.get("id") or "e")
@@ -298,6 +329,17 @@ def detail_evenement(comp: dict, h: dict, a: dict, st: dict) -> dict:
     td, te = _int(h.get("shootoutScore")), _int(a.get("shootoutScore"))
     if td is not None and te is not None and td != te:
         out["tab"], out["fin"] = [td, te], "tab"
+    if out.get("fin") in RG.PROLONGATION and sd is not None and se is not None and bool(st.get("completed")):
+        # 988 : le score à 90 minutes d'un match allé en prolongation (règle : foot/reglementaire_foot.py) — le score
+        # par période, sinon la liste complète des buts, sinon rien (jamais deviné ; 0-0 reste 0-0)
+        s90 = RG.depuis_periodes(lin, [sd, se])
+        if s90 is None:
+            buts90 = [("dom" if t == id_d else ("ext" if t == id_e else ""), _minute(_d(x)))
+                      for x in _l(comp.get("details")) if _d(x).get("scoringPlay") and not _d(x).get("shootout")
+                      for t in [str(_d(_d(x).get("team")).get("id") or "")]]
+            s90 = RG.depuis_buts(buts90, [sd, se])
+        if s90 is not None:
+            out["s90"] = s90
     for c, cote in ((h, "dom"), (a, "ext")):
         if c.get("advance") is True:
             out["qual"] = cote
@@ -351,11 +393,28 @@ def _compter(get):
     return g
 
 
-def evenements(slug: str, d1: dt.date, d2: dt.date, get=http, pas: int = 30) -> list[dict]:
+def _jours(slug, d, f, get, jours):
+    """991 : lecture jour par jour de [d, f] — seulement les jours connus (football-data) s'ils sont donnés."""
+    out, x = [], d
+    while x <= f:
+        if jours is None or x.isoformat() in jours:
+            out += lire(get(JOUR.format(slug=slug, d=f"{x:%Y%m%d}")))
+        x += dt.timedelta(days=1)
+    return out
+
+
+def evenements(slug: str, d1: dt.date, d2: dt.date, get=http, pas: int = 30, jours=None) -> list[dict]:
+    """jours (991) : les dates de match connues ailleurs (football-data, « AAAA-MM-JJ ») — servent à lire jour par jour
+    un code dont le tableau au mois est vide, et à le repérer."""
     out, d = [], d1
     get = _compter(get)
+    jours = set(jours) if jours is not None else None
     while d <= d2:
         f = min(d2, d + dt.timedelta(days=pas - 1))
+        if slug in MODE_JOUR:                                # 991 : ce code ne se lit qu'au jour
+            out += _jours(slug, d, f, get, jours)
+            d = f + dt.timedelta(days=1)
+            continue
         j = None
         if FORMAT["plage"] is not False:
             j = get(BASE.format(slug=slug, d1=f"{d:%Y%m%d}", d2=f"{f:%Y%m%d}"))
@@ -388,7 +447,13 @@ def evenements(slug: str, d1: dt.date, d2: dt.date, get=http, pas: int = 30) -> 
                     FORMAT["mois"] = mois_ok
                 if mois_ok:
                     a, b = d.isoformat(), f.isoformat()
-                    out += [e for e in lus if a <= e["debut"][:10] <= b or a <= jour_londres(e["debut"]) <= b]
+                    dans = [e for e in lus if a <= e["debut"][:10] <= b or a <= jour_londres(e["debut"]) <= b]
+                    connus = [x for x in (jours or ()) if a <= x <= b]
+                    if not dans and len(connus) >= 3:            # 991 : mois vide alors que football-data a des matchs
+                        retenir_mode_jour(slug)
+                        print(f"::notice::ESPN : {slug} se lit jour par jour (tableau au mois vide)", flush=True)
+                        dans = _jours(slug, d, f, get, jours)
+                    out += dans
             if not mois_ok:                                  # 965 : jour par jour
                 x = d
                 while x <= f:
@@ -477,7 +542,7 @@ def noms_historique(get, auj: dt.date) -> int:
             f = min(d + dt.timedelta(days=29), auj - dt.timedelta(days=1))
             proches = [r for r in lignes if (d - dt.timedelta(days=1)).isoformat() <= r[0] <= (f + dt.timedelta(days=1)).isoformat()]
             if proches:
-                ev = evenements(slug, d, f, get)
+                ev = evenements(slug, d, f, get, jours={r[0] for r in proches})   # 991 : jours connus
                 vus_d.update(n for e in ev for n in (e["dom"], e["ext"]) if n)
                 for n, c in votes_noms(ev, proches).items():
                     vd.setdefault(n, collections.Counter()).update(c)
@@ -634,6 +699,8 @@ def details_coupes(get, auj: dt.date) -> int:
          au plus BUDGET_RESUMES par passage, une seule tentative par match."""
     import gzip
     doc = charger_details()
+    if doc.get("v", 0) < 988:                         # 988 : relire l'historique une fois, pour le score à 90 minutes (« s90 »)
+        doc["jusqua"], doc["v"] = {}, 988
     budget = 10 ** 6 if TOUT["oui"] else PAQUETS_DETAILS
     plafond = BUDGET_TOUT if TOUT["oui"] else BUDGET_REQUETES
     reinitialiser()
@@ -768,6 +835,195 @@ def joueurs(get, auj: dt.date) -> int:
     return 0
 
 
+# ------------------------------------------------------------------ 988 : joueurs des saisons passées
+F_JOUEURS_HIST = os.path.join(CO.BRUT, "joueurs_historique.json.gz")
+PAQUETS_JOUEURS_HIST = 40                            # tranches de 30 jours par passage, toutes compétitions confondues
+BUDGET_RESUMES_HIST = 30                             # résumés de match lus par passage (passes décisives des saisons passées)
+SAISONS_RESUMES = 3                                  # les résumés ne sont lus que pour les 3 dernières saisons terminées
+PREMIERE_SAISON_JOUEURS = 2011                       # 2011-12, comme les coupes
+PREMIERES = {"ECL": 2021}                            # la Conference League commence en 2021-22
+SEP = "\t"                                           # clé d'un joueur : « nom<TAB>équipe ESPN »
+
+
+def charger_joueurs_historique() -> dict:
+    import gzip
+    vide = {"v": 988, "jusqua": {}, "saisons": {}, "attente": {}}
+    if not os.path.exists(F_JOUEURS_HIST):
+        return vide
+    try:
+        with gzip.open(F_JOUEURS_HIST, "rt", encoding="utf-8") as f:
+            doc = json.load(f)
+    except (OSError, ValueError, EOFError):
+        return vide
+    return {**vide, **doc} if isinstance(doc, dict) else vide
+
+
+def compter_match(t: dict, e: dict) -> bool:
+    """988 : ajoute un match terminé (événement de `lire`) aux totaux d'une saison t = {"m", "n", "pm", "buts":
+    {clé: [buts, dont penalties]}, "passes": {clé: n}, "jaunes": {…}, "rouges": {…}} ; même règle que
+    classements_foot.joueurs (un but contre son camp n'est crédité à personne). Renvoie True si le match a des buts
+    « ordinaires » sans aucune passe décisive connue (le résumé du match peut alors les donner)."""
+    t["m"] = t.get("m", 0) + 1
+    ev = [x for x in (_d(e.get("det")).get("ev") or []) if isinstance(x, (list, tuple)) and len(x) >= 6]
+    if not ev:
+        return False
+    t["n"] = t.get("n", 0) + 1
+    passes = buts = 0
+    for x in ev:
+        if not x[4] or x[3] not in ("dom", "ext"):
+            continue
+        eq = e["dom"] if x[3] == "dom" else e["ext"]
+        cle = f"{x[4]}{SEP}{eq}"
+        if x[2] in ("but", "pen"):
+            v = t.setdefault("buts", {}).setdefault(cle, [0, 0])
+            v[0] += 1
+            if x[2] == "pen":
+                v[1] += 1
+            else:
+                buts += 1
+            if x[5]:
+                passes += 1
+                c2 = f"{x[5]}{SEP}{eq}"
+                t.setdefault("passes", {})[c2] = t.setdefault("passes", {}).get(c2, 0) + 1
+        elif x[2] in ("jaune", "rouge"):
+            d = t.setdefault("jaunes" if x[2] == "jaune" else "rouges", {})
+            d[cle] = d.get(cle, 0) + 1
+    if passes:
+        t["pm"] = t.get("pm", 0) + 1
+    return bool(buts) and not passes
+
+
+def saisons_passees(auj: dt.date) -> list[str]:
+    """Les saisons terminées, de la plus récente à 2011-12 : « 2526 », « 2425 »…"""
+    a = (auj.year if auj.month >= 7 else auj.year - 1) - 1
+    return [f"{x % 100:02d}{(x + 1) % 100:02d}" for x in range(a, PREMIERE_SAISON_JOUEURS - 1, -1)]
+
+
+def joueurs_historique(get, auj: dt.date) -> int:
+    """988 (Lucas : « le plus complet possible ») : buteurs, passeurs et cartons des SAISONS PASSÉES, pour les 7
+    championnats publiés et les 3 coupes, saison par saison (foot/brut/joueurs_historique.json.gz : {jusqua:
+    {compétition: {saison: date}}, saisons: {compétition: {saison: totaux de compter_match}}, attente: {compétition:
+    {saison: [[id, domicile, extérieur]]}}}). Seuls des TOTAUX par joueur sont gardés (pas la chronologie de chaque
+    match : le fichier reste petit).
+      1. le tableau ESPN au mois, par tranches de 30 jours (PAQUETS_JOUEURS_HIST par passage, budget de requêtes
+         commun), la saison la plus récente d'abord pour toutes les compétitions, puis la précédente… jusqu'à
+         2011-12. Un match est compté une seule fois : dans la tranche de son jour de Londres. Une saison n'est
+         publiée que lue en entier (jusqu'au 30 juin) ;
+      2. les passes décisives : quand le tableau ne les donne pas, le résumé du match (« summary?event= »), au plus
+         BUDGET_RESUMES_HIST par passage, pour les SAISONS_RESUMES dernières saisons seulement, une tentative par
+         match. La page dit pour combien de matchs les passes sont connues.
+    Des faits descriptifs : rien ici n'entre dans une étude ni dans un % de l'algo."""
+    import gzip
+    doc = charger_joueurs_historique()
+    budget = 10 ** 6 if TOUT["oui"] else PAQUETS_JOUEURS_HIST
+    plafond = BUDGET_TOUT if TOUT["oui"] else BUDGET_REQUETES
+    reinitialiser()
+    depart = REQUETES["n"]
+    comps = {**LIGUES, **{c: s for c, s in COUPES.items() if c != "CDF"}}
+    saisons = saisons_passees(auj)
+    for rang, sn in enumerate(saisons):
+        a = 2000 + int(sn[:2])
+        debut, fin = dt.date(a, 7, 1), dt.date(a + 1, 6, 30)
+        for code, slug in comps.items():
+            d = dt.date.fromisoformat((doc["jusqua"].setdefault(code, {}).get(sn)) or debut.isoformat())
+            if code in PREMIERES and a < PREMIERES[code]:   # une coupe qui n'existait pas encore : rien à lire
+                doc["jusqua"][code][sn] = (fin + dt.timedelta(days=1)).isoformat()
+                continue
+            if d > fin:
+                continue
+            t = doc["saisons"].setdefault(code, {}).setdefault(sn, {"m": 0, "n": 0, "pm": 0})
+            while d <= fin and budget > 0 and REQUETES["n"] - depart < plafond:
+                f = min(d + dt.timedelta(days=29), fin)
+                for e in evenements(slug, d, f, get):
+                    if not e["fini"] or e["annule"] or e["sd"] is None or e["se"] is None or not e["dom"] or not e["ext"]:
+                        continue
+                    if not (d.isoformat() <= jour_londres(e["debut"]) <= f.isoformat()):
+                        continue                              # compté dans la tranche de son jour de Londres, une seule fois
+                    if compter_match(t, e) and rang < SAISONS_RESUMES:
+                        doc["attente"].setdefault(code, {}).setdefault(sn, []).append([e["id"], e["dom"], e["ext"]])
+                d = f + dt.timedelta(days=1)
+                budget -= 1
+            doc["jusqua"][code][sn] = d.isoformat()
+        if budget <= 0 or REQUETES["n"] - depart >= plafond:
+            break
+    g, lus = _compter(get), 0
+    for sn in saisons[:SAISONS_RESUMES]:                    # 2. les passes décisives, les saisons récentes d'abord
+        for code, slug in comps.items():
+            file = (doc["attente"].get(code) or {}).get(sn) or []
+            t = (doc["saisons"].get(code) or {}).get(sn)
+            while file and t is not None and lus < (10 ** 6 if TOUT["oui"] else BUDGET_RESUMES_HIST):
+                ident, dom, ext = file.pop()
+                lus += 1
+                r = lire_resume(g(RESUME.format(slug=slug, id=ident)))
+                trouve = 0
+                for x in r.get("ev") or []:
+                    if x[2] == "but" and x[5] and x[3] in ("dom", "ext"):
+                        cle = f"{x[5]}{SEP}{dom if x[3] == 'dom' else ext}"
+                        t.setdefault("passes", {})[cle] = t.setdefault("passes", {}).get(cle, 0) + 1
+                        trouve += 1
+                if trouve:
+                    t["pm"] = t.get("pm", 0) + 1
+            if not file and sn in (doc["attente"].get(code) or {}):
+                del doc["attente"][code][sn]
+    for code in list(doc["attente"]):                       # une saison sortie de la fenêtre des résumés n'attend plus
+        doc["attente"][code] = {sn: v for sn, v in doc["attente"][code].items() if sn in saisons[:SAISONS_RESUMES] and v}
+    tmp = F_JOUEURS_HIST + ".tmp"
+    with gzip.open(tmp, "wt", encoding="utf-8") as f:
+        json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, F_JOUEURS_HIST)
+    finies = sum(1 for code in comps for sn in saisons if (doc["jusqua"].get(code, {}).get(sn) or "") > f"{2001 + int(sn[:2])}-06-30")
+    print(f"joueurs des saisons passées : {finies}/{len(comps) * len(saisons)} saisons lues en entier · "
+          f"{sum(t.get('n', 0) for c in doc['saisons'].values() for t in c.values())} matchs avec chronologie · {lus} résumés lus · "
+          f"{sum(len(v) for c in doc['attente'].values() for v in c.values())} résumés en attente")
+    return 0
+
+
+def sonde_988(get, auj: dt.date) -> None:
+    """988 : ce qu'il faut vérifier sur le serveur (lecture seule).
+      a. le score à 90 minutes : pour chaque coupe, les matchs des 16 derniers mois qu'ESPN marque « prolongation » ou
+         « tirs au but », avec le nom de l'état, le score par période brut (`linescores`), le nombre de buts listés et
+         le score à 90 minutes qu'on en tire (ou « inconnu ») ;
+      b. les joueurs des saisons passées : pour la Ligue 1, un mois de 2012, 2016, 2020 et 2024 — matchs, matchs avec
+         chronologie, buts avec buteur, passes décisives, cartons (le tableau ancien porte-t-il les `details` ?) ;
+      c. le nombre de matchs d'un mois chargé de Championship (le plafond de 100 par réponse oblige-t-il au jour par
+         jour ?) ;
+      d. les championnats d'été et « new leagues » : dernier match connu de football-data pour chacun (le classement
+         de l'onglet Classements en dépend)."""
+    print("--- 988 a. score à 90 minutes des matchs allés en prolongation", flush=True)
+    for code in ("CL", "EL", "ECL"):
+        slug = COUPES[code]
+        ev = [e for e in evenements(slug, auj - dt.timedelta(days=480), auj, get) if e["fini"] and _d(e.get("det")).get("fin")]
+        connus = sum(1 for e in ev if "s90" in e["det"])
+        print(f"prolongation {code:3} : {len(ev)} matchs marqués prolongation ou tirs au but sur 16 mois · score à 90 minutes connu : {connus}", flush=True)
+        for e in ev[-4:]:
+            brut = get(JOUR.format(slug=slug, d=e["debut"][:10].replace("-", "")))
+            for x in _l(_d(brut).get("events")):
+                if str(_d(x).get("id")) != e["id"]:
+                    continue
+                comp = _d((_l(_d(x).get("competitions")) or [{}])[0])
+                st = _d(_d(comp.get("status") or _d(x).get("status")).get("type"))
+                lin = [[_d(y).get("value") if _d(y).get("value") is not None else _d(y).get("displayValue") for y in _l(_d(c).get("linescores"))]
+                       for c in _l(comp.get("competitors"))]
+                buts = [str(_d(_d(y).get("clock")).get("displayValue") or "") for y in _l(comp.get("details")) if _d(y).get("scoringPlay")]
+                print(f"     {e['debut'][:10]} {e['dom']} {e['sd']}-{e['se']} {e['ext']} · état {st.get('name')} · linescores {lin} · "
+                      f"buts listés {buts} · fin {e['det'].get('fin')} · à 90 min : {e['det'].get('s90', 'inconnu')} · tab {e['det'].get('tab')}", flush=True)
+    print("--- 988 b. joueurs des saisons passées (Ligue 1, octobre)", flush=True)
+    for annee in (2012, 2016, 2020, 2024):
+        t: dict = {}
+        ev = [e for e in evenements(LIGUES["F1"], dt.date(annee, 10, 1), dt.date(annee, 10, 31), get) if e["fini"] and e["sd"] is not None]
+        sans_passe = sum(1 for e in ev if compter_match(t, e))
+        print(f"joueurs F1 {annee}-10 : {len(ev)} matchs · avec chronologie {t.get('n', 0)} · buteurs {sum(v[0] for v in t.get('buts', {}).values())} buts "
+              f"pour {sum((e['sd'] or 0) + (e['se'] or 0) for e in ev)} marqués · passes {sum(t.get('passes', {}).values())} · jaunes "
+              f"{sum(t.get('jaunes', {}).values())} · rouges {sum(t.get('rouges', {}).values())} · matchs à buts sans passe connue {sans_passe}", flush=True)
+    print("--- 988 c. plafond d'un mois chargé", flush=True)
+    j = get(MOIS.format(slug=LIGUES["E1"], m=f"{auj.year - 1}12"))
+    print(f"plafond E1 {auj.year - 1}-12 : HTTP {DERNIER['code']} · {len(_l(_d(j).get('events')))} matchs dans la réponse (100 = plafond → jour par jour)", flush=True)
+    print("--- 988 d. championnats ajoutés : dernier match connu", flush=True)
+    for div in list(CO.DIVS_NOUVEAUX) + list(LIGUES_ESPN):
+        dates = [r[0] for sn in CO.charger(div)["saisons"].values() for r in sn]
+        print(f"classement {div:4} {'été' if div in ETE else 'hiver':5} : {len(dates)} matchs connus · dernier {max(dates) if dates else '-'}", flush=True)
+
+
 def _brut_details(j: dict | None, ident: str) -> str:
     """Pour la sonde : les champs bruts des deux premiers événements `details` d'un match du tableau."""
     for ev in _l(_d(j).get("events")):
@@ -828,6 +1084,19 @@ def sonde_987(get, auj: dt.date) -> None:
               f"reliés par date et score : {sum(sum(c.values()) for c in votes.values()) // 2} · même score sans la date : {meme} · "
               f"reliables par le nom : {len(par_nom)} · déjà dans la table : {len(noms.get(div, {}))}", flush=True)
         print(f"     ESPN : {sorted(vus)[:4]} {[e['debut'] for e in ev[:2]]} · football-data : {sorted(eq)[:4]} {[r[0] for r in proches[:2]]}", flush=True)
+    print("--- 991. lecture jour par jour (codes dont le tableau au mois est vide)", flush=True)
+    for div in ("SWZ", "ROU", "IRL", "FIN"):
+        slug = {**LIGUES_DONNEES}.get(div)
+        lignes = sorted(r[0] for s_ in CO.charger(div)["saisons"].values() for r in s_)
+        if not slug or not lignes:
+            print(f"jour {div} : pas de résultats football-data", flush=True)
+            continue
+        dj = dt.date.fromisoformat(lignes[-1])
+        jm = get(MOIS.format(slug=slug, m=f"{dj:%Y%m}"))
+        jj = get(JOUR.format(slug=slug, d=f"{dj:%Y%m%d}"))
+        n_fd = sum(1 for x in lignes if x == lignes[-1])
+        print(f"jour {div} {slug} {dj} : football-data {n_fd} matchs · ESPN au mois {len(lire(jm))} · ESPN ce jour {len(lire(jj))}"
+              f" · {'mode jour retenu' if slug in MODE_JOUR else 'au mois'}", flush=True)
     print("--- 987 d. détails d'un match de coupe (mi-temps, statistiques)", flush=True)
     for code in ("CL", "EL", "ECL"):
         ev = [e for e in evenements(COUPES[code], auj - dt.timedelta(days=45), auj, get) if e["fini"]]
@@ -891,7 +1160,10 @@ def coupes(get, auj: dt.date, maj: str) -> int:
     """964 : l'historique des Coupes d'Europe (Ligue des champions, Ligue Europa, Conference League) depuis 2011-12,
     rempli par tranches de 30 jours (PAQUETS_COUPES par passage), puis les 30 derniers jours et les 21 prochains à
     chaque passage. Fichier : foot/brut/coupes.json.gz {jusqua: {coupe: date}, matchs: {coupe: {id: [début UTC,
-    domicile ESPN, extérieur ESPN, buts dom, buts ext, état]}}}. Les noms restent ceux d'ESPN (table des noms à part)."""
+    domicile ESPN, extérieur ESPN, buts dom, buts ext, état]}}}. Les noms restent ceux d'ESPN (table des noms à part).
+    988 : le score ESPN inclut la prolongation ; un match allé en prolongation porte deux valeurs de plus, [..., "ap" ou
+    "tab", score à 90 minutes ou None] (règle : foot/reglementaire_foot.py). Les 30 derniers jours étant relus à chaque
+    passage, les matchs suivis en direct les reçoivent en même temps que leur score."""
     import gzip
     doc = charger_coupes()
     if doc.get("v", 0) < 976:                         # 976 : l'historique lu avant ce paquet était vide (plage refusée) → tout relire
@@ -914,6 +1186,9 @@ def coupes(get, auj: dt.date, maj: str) -> int:
         for d1, d2 in fins:
             for e in evenements(slug, d1, d2, get):           # 976 : la plage seule était refusée (HTTP 400) → rien n'était lu
                 mm[e["id"]] = [e["debut"], e["dom"], e["ext"], e["sd"], e["se"], "annule" if e["annule"] else e["etat"]]
+                det = e.get("det") or {}
+                if e["fini"] and det.get("fin") in RG.PROLONGATION:    # 988 : prolongation → [.., fin, score à 90 min ou None]
+                    mm[e["id"]] += [det["fin"], det.get("s90")]
         doc["jusqua"][code] = min(d, auj - dt.timedelta(days=30)).isoformat()
         print(f"{code} : {len(mm)} matchs connus (historique lu jusqu'au {doc['jusqua'][code]})", flush=True)
     doc["maj"] = maj
@@ -950,6 +1225,10 @@ def main(argv: list[str], get=http) -> int:
             sonde_987(get, auj)                                # 987 : codes de rechange, noms, détails des coupes
         except Exception as e:  # noqa: BLE001 — la sonde ne doit jamais s'arrêter en erreur
             print(f"::warning::sonde 987 interrompue ({type(e).__name__} : {e})", flush=True)
+        try:
+            sonde_988(get, auj)                                # 988 : score à 90 minutes, joueurs des saisons passées, plafond
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::sonde 988 interrompue ({type(e).__name__} : {e})", flush=True)
         return 0
     if "--noms" in argv:
         noms = charger_noms()
@@ -964,7 +1243,7 @@ def main(argv: list[str], get=http) -> int:
             if not slug:
                 continue
             d0, lignes = fenetre_noms(div, auj, debut)         # 987 : un championnat d'été se relie sur 12 mois
-            ev = evenements(slug, d0, auj, get)
+            ev = evenements(slug, d0, auj, get, jours={r[0] for r in lignes})   # 991 : jours connus (football-data)
             t = apprendre_noms(ev, lignes)
             if len(t) >= len(noms.get(div, {})) or not noms.get(div):
                 noms[div] = {**noms.get(div, {}), **t}
@@ -982,6 +1261,8 @@ def main(argv: list[str], get=http) -> int:
         return championnats_espn(get, auj)
     if "--details-coupes" in argv:
         return details_coupes(get, auj)
+    if "--joueurs-historique" in argv:                     # 988 : les saisons passées, par tranches
+        return joueurs_historique(get, auj)
     if "--joueurs" in argv:
         return joueurs(get, auj)
     if "--noms-historique" in argv:

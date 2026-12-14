@@ -528,10 +528,11 @@ def test_pages_google_sans_coupe_et_bilan_avec():
         assert ("en rodage" in html) if L == "fr" else ("learning" in html)
     doc = {"matchs": [{"id": "CL:2026-12-09:A:B", "div": "CL", "comp": "Ligue des champions", "date": "2026-12-09", "heure": "20:00",
                        "debut": "2026-12-09T20:00Z", "dom": "A", "ext": "B"}], "championnats": champs}
-    pages = PG.construire(doc, dt.date(2026, 12, 8))                    # une coupe ne casse rien : pas de page par match
-    assert not any("/match/" in k for k in pages) and "foot/bilan.html" in pages
+    pages = PG.construire(doc, dt.date(2026, 12, 8))                    # 988 : un match de coupe a maintenant sa page (à venir : sans %)
+    assert "foot/match/ligue-des-champions-2026-12-09-a-b.html" in pages and "foot/bilan.html" in pages
+    assert not re.search(r"\d\s?%", pages["foot/match/ligue-des-champions-2026-12-09-a-b.html"].split("<script>")[0].split("</style>")[1])
     src = open(os.path.join(R, "foot", "pages_foot.py"), encoding="utf-8").read()
-    assert 'if m.get("div") in SLUGS], chemin_match' in src
+    assert 'if m.get("div") in SLUGS or (m.get("div") in SLUGS_COUPES' in src
 
 
 # ------------------------------------------------------------------ 6. la page, les workflows, les contraintes
