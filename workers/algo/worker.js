@@ -246,7 +246,9 @@ export const NBA_APPLI = { '/nba': '/basket?comp=N', '/en/nba': '/basket?lang=en
 // 951 : les pages Google du foot (foot/pages_foot.py, envoyées à R2 par le workflow du foot, jamais au dépôt) — un match,
 // un championnat, le bilan ; leur plan /sitemap-foot.xml
 // 955 : + une page par équipe (/foot/equipe/<championnat>-<équipe>) et les mêmes pages en anglais sous /en/foot/…
-export const PAGES_FOOT = /^\/(?:en\/)?foot\/(?:match\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)-20\d\d-\d\d-\d\d-[a-z0-9-]{1,110}|equipe\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)-[a-z0-9-]{1,60}|(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)(?:\/statistiques)?|bilan)$/;   // 970 : + statistiques
+// 988 : + les pages des Coupes d'Europe — la coupe (/foot/ligue-des-champions, /foot/ligue-europa, /foot/conference-league),
+// un match de coupe (/foot/match/<coupe>-<date>-…) et un club connu seulement par les coupes (/foot/equipe/europe-<club>)
+export const PAGES_FOOT = /^\/(?:en\/)?foot\/(?:match\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship|ligue-des-champions|ligue-europa|conference-league)-20\d\d-\d\d-\d\d-[a-z0-9-]{1,110}|equipe\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship|europe)-[a-z0-9-]{1,60}|(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)(?:\/statistiques)?|ligue-des-champions|ligue-europa|conference-league|bilan)$/;   // 970 : + statistiques ; 988 : + coupes
 
 // 766 : une page du basket — au coffre R2 seulement (site/algo/basket/… ; 777 : site/algo/en/basket/… en anglais),
 // jamais dans le dépôt : pas de secours GitHub Pages
@@ -518,19 +520,22 @@ export async function basketDirect(env, maintenant = Date.now()) {
 // foot_libre.json ; les noms ESPN sont traduits en noms football-data avec la table apprise par foot/espn_foot.py
 // (publiée au coffre : site/algo/foot_noms.json). Réponse : {maj, matchs: {id: {a, b, etat, detail}}}, id du site.
 export const ESPN_FOOT = 'https://site.api.espn.com/apis/site/v2/sports/soccer';
-export const LIGUES_ESPN_FOOT = { F1: 'fra.1', E0: 'eng.1', D1: 'ger.1', I1: 'ita.1', SP1: 'esp.1', F2: 'fra.2', E1: 'eng.2' };
+export const LIGUES_ESPN_FOOT = { F1: 'fra.1', E0: 'eng.1', D1: 'ger.1', I1: 'ita.1', SP1: 'esp.1', F2: 'fra.2', E1: 'eng.2',
+  CL: 'uefa.champions', EL: 'uefa.europa', ECL: 'uefa.europa.conf' };   // 988 : + Coupes d'Europe (scores en direct)
+// 988 : les matchs de coupe gardent les noms ESPN (foot/previsions_foot.py : id « CL:date:dom:ext ») — pas de table
+export const COUPES_FOOT = new Set(['CL', 'EL', 'ECL']);
 export function jourLondres(iso) {
   try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso)); } catch (e) { return ''; }
 }
 export function lireTableauFoot(j, div, noms) {
-  const out = {}, t = (noms && noms[div]) || {};
+  const out = {}, t = (noms && noms[div]) || {}, coupe = COUPES_FOOT.has(div);
   for (const ev of (j && Array.isArray(j.events) ? j.events : [])) {
     const c = ev && Array.isArray(ev.competitions) ? ev.competitions[0] || {} : {};
     const st = ((c.status || ev.status || {}).type) || {};
     const cpt = {};
     for (const x of Array.isArray(c.competitors) ? c.competitors : []) if (x && x.homeAway) cpt[x.homeAway] = x;
     const nom = x => x && x.team ? String(x.team.displayName || x.team.name || '').trim() : '';
-    const dom = t[nom(cpt.home)], ext = t[nom(cpt.away)], jour = jourLondres(c.date || ev.date);
+    const dom = coupe ? nom(cpt.home) : t[nom(cpt.home)], ext = coupe ? nom(cpt.away) : t[nom(cpt.away)], jour = jourLondres(c.date || ev.date);
     if (!dom || !ext || !jour || !['in', 'post'].includes(st.state)) continue;
     const a = parseInt(cpt.home.score, 10), b = parseInt(cpt.away.score, 10);
     if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
@@ -546,7 +551,7 @@ export async function footDirectMatchs(env, maintenant = Date.now()) {
   const divs = [...new Set(((doc && doc.matchs) || []).filter(m => m.debut && !m.fini && maintenant >= Date.parse(m.debut) && maintenant < Date.parse(m.debut) + 4 * 3600e3).map(m => m.div))]
     .filter(d => LIGUES_ESPN_FOOT[d]);
   const out = {};
-  if (noms) await Promise.all(divs.map(async d => {
+  if (noms || divs.some(d => COUPES_FOOT.has(d))) await Promise.all(divs.filter(d => noms || COUPES_FOOT.has(d)).map(async d => {
     try {
       const r = await fetch(`${ESPN_FOOT}/${LIGUES_ESPN_FOOT[d]}/scoreboard`, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (GameSetAlgo direct foot ; lecture seule)' }, cf: { cacheTtl: 30, cacheEverything: true } });
       if (r && r.ok) Object.assign(out, lireTableauFoot(JSON.parse((await r.text()) || 'null'), d, noms));

@@ -134,7 +134,7 @@ details.dc-d summary{cursor:pointer;font-weight:700;padding:4px 0}
 <script>
 'use strict';
 let D = null;
-const E = { vue: 'matchs', filtre: 'auj', comp: '', match: null, onglet: 'classement', sem: null, equipe: null, rech: '' };   // 987 : onglet, semaine, équipe, recherche
+const E = { vue: 'matchs', filtre: 'auj', comp: '', match: null, onglet: 'classement', sem: null, equipe: null, rech: '', sj: '' };   // 987 : onglet, semaine, équipe, recherche ; 988 : saison des joueurs
 const DC_PUBLIC = false;   // 981 : décalages retirés du site (rejeu : ils ne tiennent pas) ; true pour les rouvrir
 const $ = s => document.querySelector(s);
 const EN = document.documentElement.lang === 'en';
@@ -191,10 +191,15 @@ function resume(m) {   // la ligne du % sur la carte d'un match
   if (typeof m.p[k] !== 'number') return '';
   return `<div class="tri-l"><span>${esc(LIB[k] || LIBB[k] || k)}</span><b>${pc(m.p[k])}</b></div>`;
 }
+const finTxt = m => m.prol === 'tab' ? tx('t.a.b.', 'pens') + (Array.isArray(m.tab) && m.tab.length === 2 && isFinite(m.tab[0]) && isFinite(m.tab[1]) ? ` ${m.tab[0]}-${m.tab[1]}` : '') : m.prol === 'ap' ? tx('a.p.', 'a.e.t.') : '';   // 988
 function vuJuste(m) {
   const k = principal(m);
   if (!k || !m.score) return '';
-  const [x, y] = m.score;
+  // 988 : en coupe, les pronostics portent sur le temps réglementaire — un match allé en prolongation est jugé sur son
+  // score à 90 minutes (m.s90) ; s'il n'est pas connu, le pronostic n'est pas jugé (règle : foot/reglementaire_foot.py)
+  const sj = m.prol ? m.s90 : m.score;
+  if (!Array.isArray(sj) || sj.length !== 2) return `<span style="color:var(--dim)">${tx('non jugé : score à 90 min inconnu', 'not judged: 90-min score unknown')}</span>`;
+  const [x, y] = sj;
   let ok;
   if (k === '1n2') { const q = m.p['1n2'], f = ['1', 'N', '2'].reduce((a, b) => q[b] > q[a] ? b : a, '1'); ok = f === (x > y ? '1' : x === y ? 'N' : '2'); }
   else if (k === 'btts' || /^plus\d/.test(k)) { const v = m.p[k], o = k === 'btts' ? x > 0 && y > 0 : x + y > parseFloat(k.slice(4)); ok = (v >= 0.5) === o; }
@@ -204,7 +209,7 @@ function vuJuste(m) {
 function carte(m) {
   const st = etat(m);
   const dir = DIRECT[m.id];
-  const haut = st === 'fini' ? tx('Terminé', 'Finished') : st === 'live' ? `<span class="ko">● ${esc(dir.detail || tx('En cours', 'Live'))}</span>` : st === 'attente' ? (dir ? tx('Terminé', 'Finished') : tx('Résultat à venir', 'Result pending')) : heure(m);
+  const haut = st === 'fini' ? tx('Terminé', 'Finished') + (finTxt(m) ? ' · ' + esc(finTxt(m)) : '') : st === 'live' ? `<span class="ko">● ${esc(dir.detail || tx('En cours', 'Live'))}</span>` : st === 'attente' ? (dir ? tx('Terminé', 'Finished') : tx('Résultat à venir', 'Result pending')) : heure(m);
   const sc = c => st === 'fini' ? m.score[c] : dir ? [dir.a, dir.b][c] : '';
   let pied = '';
   if (st === 'fini') pied = `<span>${tx("L'algo avant le match", 'The algo before kick-off')}</span>${vuJuste(m)}`;
@@ -298,14 +303,15 @@ function vueMatch() {
   const st = etat(m), C = (D.championnats || {})[m.div] || {};
   let h = `<button type="button" class="retour" data-retour>‹ ${tx('Les matchs', 'Matches')}</button>
     <div class="carte"><div class="t" style="display:flex;justify-content:space-between;color:var(--dim);font-size:.8rem"><span><span class="comp">${esc(nomComp(m.div, m.comp))}</span>${C.coupe ? ' ' + RODAGE : ''}</span><span>${esc(jourTxt(jourP(debut(m))))} · ${heure(m)}</span></div>
-    <h2 style="margin:8px 0">${esc(m.dom)} – ${esc(m.ext)}${st === 'fini' ? ` <span style="color:var(--dim)">${m.score[0]}-${m.score[1]}</span>` : ''}</h2>`;
+    <h2 style="margin:8px 0">${esc(m.dom)} – ${esc(m.ext)}${st === 'fini' ? ` <span style="color:var(--dim)">${m.score[0]}-${m.score[1]}${finTxt(m) ? ' ' + esc(finTxt(m)) : ''}</span>` : ''}</h2>`;
   if (m.p && m.p['1n2']) {
     const q = m.p['1n2'];
     h += `<div class="gros"><div><small>${esc(m.dom)}</small><b>${pc(q['1'])}</b>${PLUS() || m.offert ? `<em>${tx('cote juste', 'fair odds')} ${CJ(q['1'])}</em>` : ''}</div>
       <div><small>${tx('Nul', 'Draw')}</small><b>${pc(q.N)}</b>${PLUS() || m.offert ? `<em>${tx('cote juste', 'fair odds')} ${CJ(q.N)}</em>` : ''}</div>
       <div><small>${esc(m.ext)}</small><b>${pc(q['2'])}</b>${PLUS() || m.offert ? `<em>${tx('cote juste', 'fair odds')} ${CJ(q['2'])}</em>` : ''}</div></div>`;
   }
-  if (st === 'fini') h += `<p>${tx("% figé au coup d'envoi", '% frozen at kick-off')} · ${vuJuste(m)}</p>`;
+  if (st === 'fini') h += `<p>${tx("% figé au coup d'envoi", '% frozen at kick-off')} · ${vuJuste(m)}</p>`
+    + (m.prol ? `<p class="sub" style="margin:0">${Array.isArray(m.s90) && m.s90.length === 2 ? tx(`Les pronostics portent sur le temps réglementaire : jugé sur le score à 90 minutes (${m.s90[0]}-${m.s90[1]}), pas sur le score après prolongation.`, `Predictions cover regular time: judged on the 90-minute score (${m.s90[0]}-${m.s90[1]}), not on the score after extra time.`) : tx('Match allé en prolongation : le score à 90 minutes manque à nos relevés, les pronostics du temps réglementaire ne sont pas jugés sur ce match.', 'This match went to extra time: the 90-minute score is missing from our records, so regular-time predictions are not judged on it.')}</p>` : '');   // 988
   h += favBoutons(m) + '</div>';   // 961 : ⭐ suivre chacune des deux équipes
   const ouvert = m.p && !m.verrou && (m.buts || Object.keys(m.p).some(k => k !== '1n2'));
   if (ouvert) {
@@ -383,6 +389,7 @@ function vueBilan() {
       <div class="kpi"><div><b>${hi.favori_gagne} %</b><span>${tx("favori de l'algo gagnant", "algo's favourite won")}</span></div><div><b>${hi.brier_1n2}</b><span>Brier 1N2 (${tx('naïf', 'naive')} ${hi.brier_1n2_naif})</span></div><div><b>${hi.n}</b><span>${tx('matchs rejoués', 'replayed matches')}</span></div></div>
       ${tableCal(hi.calibration_1n2)}${(c.publiables || []).includes('1n2') ? '' : `<p style="margin:4px 0 0"><small>${c.coupe ? tx("Victoire / nul non publié dans cette coupe : il n'a pas passé le contrôle. Seuls les pronostics de buts y sont publiés.", 'Win / draw not published in this cup: it did not pass the check. Only goal predictions are published here.') : tx("Victoire / nul non publié dans ce championnat : sa calibration n'a pas passé le contrôle. Seuls les pronostics de buts y sont publiés.", 'Win / draw not published in this league: its calibration did not pass the check. Only goal predictions are published here.')}</small></p>`}
       <p style="margin:6px 0 0"><small>${tx('Depuis le lancement', 'Since launch')} : ${di.n || 0} ${tx('matchs jugés', 'matches judged')}${di.rodage !== false ? ` <span class="rodage">${tx("rien n'est conclu avant 30", 'nothing concluded before 30')}</span>` : di.n_1n2 ? ` · ${tx('favori gagnant', 'favourite won')} ${di.favori_gagne} % · Brier ${di.brier_1n2}` : ''}${di.rodage === false && di.marches ? Object.keys(di.marches).map(k => ` · ${esc(LIB[k] || LIBB[k] || k)} : ${tx('vu juste', 'right')} ${di.marches[k].vu_juste} %`).join('') : ''}</small></p>
+      ${c.coupe ? `<p style="margin:4px 0 0"><small>${tx('Victoire / nul et buts : jugés sur le score à 90 minutes, pas sur le score après prolongation.', 'Win / draw and goals: judged on the 90-minute score, not on the score after extra time.')}${typeof di.prolongation_ecartes === 'number' && di.prolongation_ecartes > 0 ? ' ' + tx(`${di.prolongation_ecartes} match(s) allé(s) en prolongation sans score à 90 minutes connu : compté(s), non jugé(s) sur ces pronostics.`, `${di.prolongation_ecartes} match(es) that went to extra time without a known 90-minute score: counted, not judged on these predictions.`) : ''}</small></p>` : ''}
       ${(c.retires || []).length ? `<p style="margin:4px 0 0"><small class="ko">${tx('Retiré par la règle de retrait', 'Withdrawn by the withdrawal rule')} : ${esc(c.retires.map(x => x === '1n2' ? '1N2' : LIB[x]).join(', '))}</small></p>` : ''}</div>`;
   }
   const JC = Array.isArray(D.journal_coupes) ? D.journal_coupes.filter(j => j && j.fr) : [];   // 987 : le journal du modèle des coupes
@@ -695,7 +702,7 @@ function statsMatch(m) {   // les statistiques descriptives d'un match : jamais 
 }
 /* --- la vue Compétition : classement, résultats par semaine, joueurs, statistiques */
 const classementDe = k => (CP()[k] && Array.isArray(CP()[k].classement)) ? CP()[k].classement : [];
-const aFiche = (k, n) => !!(CP()[k] && Array.isArray(CP()[k].resultats) && CP()[k].resultats.some(r => r[1] === n || r[2] === n));
+const aFiche = (k, n) => !!(CP()[k] && ((Array.isArray(CP()[k].resultats) && CP()[k].resultats.some(r => r[1] === n || r[2] === n)) || (ORDRE_COUPES.includes(k) && ((CP()[k].europe && CP()[k].europe[n]) || ((D && D.matchs) || []).some(m => m.div === k && (m.dom === n || m.ext === n))))));   // 988 : + un club de coupe sans résultat cette saison
 const lienEquipe = (k, n) => aFiche(k, n) ? `<button type="button" class="retour" data-eq="${esc(k)}|${esc(n)}">${esc(n)} ›</button> ` : '';
 function tableClassement(k) {
   const L = classementDe(k);
@@ -717,12 +724,15 @@ function resultatsComp(k) {   // les résultats, semaine par semaine (nos source
     ${av.length ? `<p style="margin:12px 0 2px"><b>${tx('À venir', 'Upcoming')}</b></p><ul class="st-l res">${av.map(m => `<li><small>${esc(jourCourt(jourP(debut(m))))} ${heure(m)}</small> <button type="button" class="lien-eq" data-match="${esc(m.id)}">${esc(m.dom)} – ${esc(m.ext)}</button></li>`).join('')}</ul>` : ''}`;
 }
 function joueursComp(k, equipe) {
-  const J = CP()[k] && CP()[k].joueurs;
-  if (!J) return equipe ? '' : `<p class="vide">${tx('Buteurs et cartons : la collecte de la saison est en cours.', 'Scorers and cards: this season is still being collected.')}</p>`;
+  const sj = !equipe && E.sj && saisonsJ(k)[E.sj] && typeof saisonsJ(k)[E.sj] === 'object' ? E.sj : '';   // 988 : une saison passée choisie
+  const J = sj ? saisonsJ(k)[sj] : CP()[k] && CP()[k].joueurs, tete = equipe ? '' : selSaison(k);
+  if (!J) return equipe ? '' : tete + `<p class="vide">${tx('Buteurs et cartons : la collecte de la saison est en cours.', 'Scorers and cards: this season is still being collected.')}</p>`;
   const bloc = (titre, L, pen) => { L = (Array.isArray(L) ? L : []).filter(r => !equipe || r[1] === equipe).slice(0, equipe ? 8 : 20);
     return L.length ? `<p style="margin:12px 0 2px"><b>${titre}</b></p><table class="jr-t">${L.map((r, i) => `<tr><td>${i + 1}. ${esc(r[0])}${equipe ? '' : ` <small>${esc(r[1])}</small>`}</td><td><b>${txtNb(r[2])}</b>${pen && nb(r[3]) !== null && r[3] > 0 ? ` <small>(${r[3]} pen.)</small>` : ''}</td></tr>`).join('')}</table>` : ''; };
   const h = bloc(tx('⚽ Buteurs', '⚽ Top scorers'), J.buteurs, true) + bloc(tx('🎯 Passeurs', '🎯 Assists'), J.passeurs) + bloc(tx('🟨 Cartons jaunes', '🟨 Yellow cards'), J.jaunes) + bloc(tx('🟥 Cartons rouges', '🟥 Red cards'), J.rouges);
-  return h ? h + (equipe ? '' : `<p class="sub">${tx(`D'après ${txtNb(J.n)} matchs dont la chronologie est connue ; les passes décisives ne sont pas données pour tous les matchs.`, `From ${txtNb(J.n)} matches with a known timeline; assists are not given for every match.`)}</p>`) : (equipe ? '' : `<p class="vide">${tx('Rien à afficher pour le moment.', 'Nothing to show yet.')}</p>`);
+  const note = sj ? tx(`Saison ${esc(libSaison(sj))} : d'après ${txtNb(J.n)} matchs sur ${txtNb(J.m)} dont la chronologie est connue ; passes décisives connues pour ${txtNb(J.pm)} matchs.`, `${esc(libSaison(sj))} season: from ${txtNb(J.n)} of ${txtNb(J.m)} matches with a known timeline; assists known for ${txtNb(J.pm)} matches.`)
+    : tx(`D'après ${txtNb(J.n)} matchs dont la chronologie est connue ; les passes décisives ne sont pas données pour tous les matchs.`, `From ${txtNb(J.n)} matches with a known timeline; assists are not given for every match.`);
+  return h ? tete + h + (equipe ? '' : `<p class="sub">${note}</p>`) : (equipe ? '' : tete + `<p class="vide">${tx('Rien à afficher pour le moment.', 'Nothing to show yet.')}</p>`);
 }
 function statsComp(k) {
   const s = CP()[k] && CP()[k].stats, c = (D.championnats || {})[k];
@@ -730,14 +740,15 @@ function statsComp(k) {
   return `<div class="kpi"><div><b>${txtNb(s.buts, 2)}</b><span>${tx('buts par match', 'goals per match')}</span></div><div><b>${txtNb(s.n)}</b><span>${tx('matchs joués', 'matches played')}</span></div>
     <div><b>${txtNb(s.dom, 1)} %</b><span>${tx('victoires à domicile', 'home wins')}</span></div><div><b>${txtNb(s.nul, 1)} %</b><span>${tx('nuls', 'draws')}</span></div><div><b>${txtNb(s.ext, 1)} %</b><span>${tx("victoires à l'extérieur", 'away wins')}</span></div>
     <div><b>${txtNb(s.plus25, 1)} %</b><span>${tx('plus de 2,5 buts', 'over 2.5 goals')}</span></div><div><b>${txtNb(s.btts, 1)} %</b><span>${tx('les deux équipes marquent', 'both teams scored')}</span></div></div>
-    ${c ? `<p><button type="button" class="retour" data-v2="bilan">${tx("Le bilan de l'algo dans cette compétition ›", "The algo's track record here ›")}</button></p>` : ''}`;
+    ${recordsHtml(k)}${c ? `<p><button type="button" class="retour" data-v2="bilan">${tx("Le bilan de l'algo dans cette compétition ›", "The algo's track record here ›")}</button></p>` : ''}`;
 }
 function rechercheEquipes() {   // un champ de recherche d'équipe, toutes compétitions
   const q = String(E.rech || '').trim().toLowerCase();
   let h = `<input type="search" class="sel rech" data-rech placeholder="${tx('Chercher une équipe…', 'Find a team…')}" value="${esc(E.rech || '')}" aria-label="${tx('Chercher une équipe', 'Find a team')}">`;
   if (q.length >= 2) {
     const T = [];
-    for (const k of Object.keys(CP())) for (const r of classementDe(k)) if (String(r.e).toLowerCase().includes(q) && aFiche(k, r.e)) T.push([k, r.e]);
+    for (const k of Object.keys(CP())) for (const r of classementDe(k)) if (String(r.e).toLowerCase().includes(q) && aFiche(k, r.e) && !(ORDRE_COUPES.includes(k) && lienClub(r.e) && aFiche(...lienClub(r.e)))) T.push([k, r.e]);
+    for (const k of ORDRE_COUPES) for (const n of Object.keys((CP()[k] && CP()[k].europe) || {})) if (n.toLowerCase().includes(q) && !T.some(a => a[1] === n) && !(lienClub(n) && aFiche(...lienClub(n)))) T.push([k, n]);   // 988 : les clubs connus par les coupes
     h += T.length ? `<div class="favs">${T.slice(0, 12).map(([k, n]) => `<button type="button" class="puce" data-eq="${esc(k)}|${esc(n)}">${esc(n)} <small>${esc(nomCP(k))}</small></button>`).join('')}</div>` : `<p class="sub">${tx('Aucune équipe trouvée.', 'No team found.')}</p>`;
   }
   return `<div data-rech-r>${h}</div>`;
@@ -749,19 +760,23 @@ function vueComp() {
   const k = E.comp, O = [['classement', tx('Classement', 'Table')], ['resultats', tx('Résultats', 'Results')], ['joueurs', tx('Joueurs', 'Players')], ['stats', tx('Chiffres', 'Numbers')]];
   const o = O.some(x => x[0] === E.onglet) ? E.onglet : 'classement';
   const corps = o === 'resultats' ? resultatsComp(k) : o === 'joueurs' ? joueursComp(k) : o === 'stats' ? statsComp(k) : tableClassement(k);
-  return `<h2>🏆 ${esc(nomCP(k))}${ORDRE_COUPES.includes(k) ? ' ' + RODAGE : ''}</h2>${selecteur(false, true)}${rechercheEquipes()}
+  return `<h2>🏆 ${esc(nomCP(k))}${ORDRE_COUPES.includes(k) ? ' ' + RODAGE : ''}${typeof CP()[k].saison === 'string' ? ` <small style="color:var(--dim);font-weight:400">${esc(CP()[k].saison)}</small>` : ''}</h2>${selecteur(false, true)}${rechercheEquipes()}
     <div class="seg seg4" role="group">${O.map(([c, l]) => `<button type="button" data-o="${c}" aria-pressed="${o === c}">${l}</button>`).join('')}</div><div class="carte">${corps}</div>
     <p class="sub">${tx('Résultats, classements et joueurs : des faits tirés de nos relevés de résultats. Aucun % ici.', 'Results, tables and players: facts from our result records. No % here.')}</p>`;
 }
 function serie(L, test) { let n = 0; for (let i = L.length - 1; i >= 0 && test(L[i]); i--) n++; return n; }
 function vueEquipe() {
-  const q = E.equipe || {}, k = q.div, n = q.nom, P = CP()[k];
+  let q = E.equipe || {};
+  if (ORDRE_COUPES.includes(q.div)) { const v = lienClub(q.nom); if (v && aFiche(v[0], v[1])) q = E.equipe = { div: v[0], nom: v[1] }; }   // 988 : un club de coupe relié à son championnat
+  const k = q.div, n = q.nom, P = CP()[k];
   if (!P || !aFiche(k, n)) { E.vue = 'comp'; return vueComp(); }
+  if (ORDRE_COUPES.includes(k)) return vueClubCoupe(k, n);   // 988 : connu seulement par les coupes — vue minimale
+  const A = aliasCoupe(k, n);
   const R = P.resultats.filter(r => r[1] === n || r[2] === n), vu = R.map(r => r[1] === n ? { d: r[0], l: 'D', adv: r[2], s: [r[3], r[4]] } : { d: r[0], l: 'E', adv: r[1], s: [r[4], r[3]] });
   const res = x => x.s[0] > x.s[1] ? 'V' : x.s[0] === x.s[1] ? 'N' : 'D';
   const bil = L => ({ n: L.length, v: L.filter(x => res(x) === 'V').length, nuls: L.filter(x => res(x) === 'N').length, d: L.filter(x => res(x) === 'D').length, bp: L.reduce((a, x) => a + x.s[0], 0), bc: L.reduce((a, x) => a + x.s[1], 0) });
   const cl = classementDe(k), i = cl.findIndex(r => r.e === n);
-  const av = (D.matchs || []).filter(m => (m.dom === n || m.ext === n) && etat(m) === 'avenir').sort((a, b) => debut(a) - debut(b)).slice(0, 6);
+  const av = (D.matchs || []).filter(m => ((m.div === k && (m.dom === n || m.ext === n)) || (ORDRE_COUPES.includes(m.div) && (A.has(m.dom) || A.has(m.ext)))) && etat(m) === 'avenir').sort((a, b) => debut(a) - debut(b)).slice(0, 6);
   const S = [[tx('matchs sans défaite', 'unbeaten'), serie(vu, x => res(x) !== 'D')], [tx('victoires de suite', 'wins in a row'), serie(vu, x => res(x) === 'V')], [tx('matchs sans victoire', 'winless'), serie(vu, x => res(x) !== 'V')], [tx('matchs sans encaisser', 'clean sheets in a row'), serie(vu, x => x.s[1] === 0)], [tx('matchs sans marquer', 'without scoring'), serie(vu, x => x.s[0] === 0)]].filter(a => a[1] >= 2);
   const H = (P.historique || {})[n], Eu = (P.europe || {})[n];
   let h = `<button type="button" class="retour" data-comp="${esc(k)}">‹ ${esc(nomCP(k))}</button><div class="carte"><h2 style="margin:4px 0">${esc(n)}</h2>
@@ -770,9 +785,11 @@ function vueEquipe() {
     ${S.length ? `<p>${tx('Séries en cours', 'Current runs')} : ${S.map(a => `<b>${a[1]}</b> ${a[0]}`).join(' · ')}</p>` : ''}
     ${Eu ? `<p>${tx('Bilan européen depuis 2011', 'European record since 2011')} : ${bilanTxt(Eu)}</p>` : ''}</div>`;
   if (av.length) h += `<div class="carte"><b>${tx('Prochains matchs', 'Next matches')}</b><ul class="st-l res">${av.map(m => `<li><small>${esc(jourCourt(jourP(debut(m))))} ${heure(m)} · ${esc(nomCP(m.div))}</small> <button type="button" class="lien-eq" data-match="${esc(m.id)}">${esc(m.dom)} – ${esc(m.ext)}</button></li>`).join('')}</ul></div>`;
+  h += coupesClub(A);   // 988 : ses matchs de coupe de la saison
   h += `<div class="carte"><b>${tx('Derniers résultats', 'Latest results')}</b><ul class="st-l res">${vu.slice(-12).reverse().map(x => `<li><small>${esc(jourCourt(x.d))}</small> ${x.l === 'D' ? tx('dom.', 'home') : tx('ext.', 'away')} ${aFiche(k, x.adv) ? `<button type="button" class="lien-eq" data-eq="${esc(k)}|${esc(x.adv)}">${esc(x.adv)}</button>` : esc(x.adv)} <b>${sc2(x.s)}</b> ${pastilles(res(x))}</li>`).join('')}</ul></div>`;
   const J = joueursComp(k, n);
   if (J) h += `<div class="carte"><b>${tx("Joueurs de l'équipe", 'Team players')}</b>${J}</div>`;
+  h += buteursSaisons(k, n);   // 988 : ses meilleurs buteurs, saison par saison
   if (Array.isArray(H) && H.length) h += `<div class="carte"><b>${tx('Saison par saison', 'Season by season')}</b><table><tr><th>${tx('Saison', 'Season')}</th><th>${tx('Rang', 'Rank')}</th><th>Pts</th><th>${tx('J', 'P')}</th></tr>${H.map(r => `<tr><td>20${esc(String(r[0]).slice(0, 2))}-${esc(String(r[0]).slice(2))}</td><td>${txtNb(r[1])}</td><td>${txtNb(r[2])}</td><td>${txtNb(r[3])}</td></tr>`).join('')}</table><p class="sub">${tx('Dans ce championnat seulement ; même règle de départage que le classement.', 'In this league only; same tie-break as the table.')}</p></div>`;
   return h;
 }
@@ -798,6 +815,71 @@ document.addEventListener('click', ev => {
   else if (t.dataset.sem !== undefined && !t.disabled) { E.sem = Number(t.dataset.sem); rend(); }
 });
 /* 987-fin */
+/* ------------------------------------------------------------------ 988 : le foot « complet », suite */
+// 14/12/2026 (paquet 988) — des FAITS seulement, aucun % de l'algo : la saison choisie dans l'onglet Joueurs (saisons
+// passées), les meilleurs buteurs d'une équipe saison par saison, les records de la saison, les matchs de coupe d'un
+// club de championnat (clé « clubs » du bloc d'une coupe : nom du club en coupe → [championnat, nom]) et la vue
+// minimale d'un club connu seulement par les coupes (matchs de coupe, bilan européen).
+const saisonsJ = k => (CP()[k] && CP()[k].saisons_joueurs && typeof CP()[k].saisons_joueurs === 'object') ? CP()[k].saisons_joueurs : {};
+const libSaison = s => /^\d{4}$/.test(String(s)) ? `20${String(s).slice(0, 2)}-${String(s).slice(2)}` : String(s);
+function selSaison(k) {
+  const S = Object.keys(saisonsJ(k)).filter(s => saisonsJ(k)[s] && typeof saisonsJ(k)[s] === 'object').sort().reverse();
+  if (!S.length) return '';
+  const cur = CP()[k] && typeof CP()[k].saison === 'string' ? ' · ' + esc(CP()[k].saison) : '';
+  return `<label class="sel-l"><span>${tx('Saison', 'Season')}</span><select class="sel" data-sj aria-label="${tx('Choisir une saison', 'Choose a season')}"><option value=""${E.sj && S.includes(E.sj) ? '' : ' selected'}>${tx('Saison en cours', 'Current season')}${cur}</option>${S.map(s => `<option value="${esc(s)}"${E.sj === s ? ' selected' : ''}>${esc(libSaison(s))}</option>`).join('')}</select></label>`;
+}
+function buteursSaisons(k, n) {
+  const S = saisonsJ(k), L = Object.keys(S).sort().reverse().map(s => [s, ((S[s] || {}).equipes || {})[n]]).filter(a => Array.isArray(a[1]) && a[1].length);
+  if (!L.length) return '';
+  return `<div class="carte"><b>${tx('Meilleurs buteurs par saison', 'Top scorers by season')}</b><table class="jr-t">${L.map(([s, R]) => `<tr><td>${esc(libSaison(s))}</td><td>${R.filter(r => Array.isArray(r)).map(r => `${esc(r[0])} <b>${txtNb(r[1])}</b>`).join(' · ')}</td></tr>`).join('')}</table>
+    <p class="sub">${tx("D'après les tableaux publics des matchs ; un match sans chronologie ne compte pas.", 'From public match boards; a match without a timeline is not counted.')}</p></div>`;
+}
+function recordsHtml(k) {
+  const R = (CP()[k] && CP()[k].records) || {}, L = [];
+  const mt = (t, v, nul) => { if (Array.isArray(v) && v.length >= 5 && nb(v[3]) !== null && nb(v[4]) !== null && (nul || v[3] !== v[4])) L.push(`<li><small>${t} · ${esc(jourCourt(v[0]))}</small> ${esc(v[1])} <b>${sc2([v[3], v[4]])}</b> ${esc(v[2])}</li>`); };
+  mt(tx('Plus large victoire', 'Biggest win'), R.ecart, false); mt(tx('Le plus de buts', 'Most goals'), R.buts, true);
+  const Sr = R.series || {};
+  for (const [c, t] of [['victoires', tx('victoires de suite', 'wins in a row')], ['invaincu', tx('matchs sans défaite', 'matches unbeaten')], ['sans_victoire', tx('matchs sans victoire', 'matches without a win')]]) {
+    const v = Sr[c];
+    if (Array.isArray(v) && v.length >= 2 && nb(v[1]) !== null) L.push(`<li><small>${tx('Plus longue série', 'Longest run')}</small> <b>${v[1]}</b> ${t} — ${esc(v[0])}</li>`);
+  }
+  return L.length ? `<p style="margin:12px 0 2px"><b>${tx('Records de la saison', 'Season records')}</b></p><ul class="st-l res">${L.join('')}</ul>` : '';
+}
+const clubsDe = c => (CP()[c] && CP()[c].clubs && typeof CP()[c].clubs === 'object') ? CP()[c].clubs : {};
+const lienClub = n => { for (const c of ORDRE_COUPES) { const v = clubsDe(c)[n]; if (Array.isArray(v) && v.length === 2 && v[0] && v[1]) return v; } return null; };
+const aliasCoupe = (k, n) => { const S = new Set(); for (const c of ORDRE_COUPES) for (const [e, v] of Object.entries(clubsDe(c))) if (Array.isArray(v) && v[0] === k && v[1] === n) S.add(e); return S; };
+function coupesClub(A) {   // les matchs de coupe de la saison d'un club connu en coupe sous les noms A
+  if (!A || !A.size) return '';
+  let h = '';
+  for (const c of ORDRE_COUPES) {
+    const P = CP()[c];
+    if (!P) continue;
+    const R = (Array.isArray(P.resultats) ? P.resultats : []).filter(r => Array.isArray(r) && (A.has(r[1]) || A.has(r[2])));
+    const cl = classementDe(c), i = cl.findIndex(r => A.has(r.e));
+    const eu = [...A].map(n => (P.europe || {})[n]).find(x => x && nb(x.n) !== null);
+    if (!R.length && i < 0 && !eu) continue;
+    h += `<p style="margin:10px 0 2px"><b>${esc(nomCP(c))}</b>${i >= 0 ? ` <small>· ${tx('phase de ligue', 'league phase')} : ${i + 1}${tx('e', '')} / ${cl.length}, ${txtNb(cl[i].pts)} pts</small>` : ''}</p>`;
+    if (R.length) h += `<ul class="st-l res">${R.slice(-10).reverse().map(r => `<li><small>${esc(jourCourt(r[0]))}</small> ${esc(r[1])} <b>${sc2([r[3], r[4]])}</b> ${esc(r[2])}</li>`).join('')}</ul>`;
+    if (eu && bilanTxt(eu)) h += `<p><small>${tx('Bilan européen depuis 2011', 'European record since 2011')} : ${bilanTxt(eu)}</small></p>`;
+  }
+  return h ? `<div class="carte"><b>${tx("Coupes d'Europe cette saison", 'European cups this season')}</b>${h}</div>` : '';
+}
+function vueClubCoupe(k, n) {   // un club connu seulement par les coupes : ses matchs de coupe, son bilan européen
+  const v = lienClub(n), cl = v ? classementDe(v[0]) : [], i = v ? cl.findIndex(r => r.e === v[1]) : -1;
+  const av = (D.matchs || []).filter(m => ORDRE_COUPES.includes(m.div) && (m.dom === n || m.ext === n) && etat(m) === 'avenir').sort((a, b) => debut(a) - debut(b)).slice(0, 6);
+  let h = `<button type="button" class="retour" data-comp="${esc(k)}">‹ ${esc(nomCP(k))}</button><div class="carte"><h2 style="margin:4px 0">${esc(n)}</h2>
+    ${v && CP()[v[0]] ? `<p>${tx('Championnat', 'League')} : ${esc(nomCP(v[0]))}${i >= 0 ? ` · <b>${i + 1}${tx('e', '')}</b> / ${cl.length} · ${txtNb(cl[i].pts)} pts` : ''}</p>` : ''}
+    <p class="sub" style="margin:0">${tx("Ce club n'est dans aucun des championnats publiés ici : seuls ses matchs de coupe sont suivis.", 'This club is in none of the leagues published here: only its cup matches are tracked.')}</p></div>`;
+  if (av.length) h += `<div class="carte"><b>${tx('Prochains matchs', 'Next matches')}</b><ul class="st-l res">${av.map(m => `<li><small>${esc(jourCourt(jourP(debut(m))))} ${heure(m)} · ${esc(nomCP(m.div))}</small> <button type="button" class="lien-eq" data-match="${esc(m.id)}">${esc(m.dom)} – ${esc(m.ext)}</button></li>`).join('')}</ul></div>`;
+  h += coupesClub(new Set([n])) || `<div class="carte"><p class="vide">${tx('Pas de match de coupe connu cette saison.', 'No cup match known this season.')}</p></div>`;
+  return h;
+}
+document.addEventListener('change', ev => {
+  const t = ev.target.closest('[data-sj]');
+  if (!t) return;
+  E.sj = t.value; rend();
+});
+/* 988-fin */
 </script>
 </body>
 </html>
