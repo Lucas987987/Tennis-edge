@@ -411,11 +411,27 @@ function favLire(o) {
   FAV.connecte = !!c; FAV.verifie = !!(c && (c.verifie || c.abonne)); FAV.appareils = (c && c.appareils) || 0; FAV.cles = favCles(c && c.favoris);
 }
 const cleEq = (m, c) => `ft:eq:${m.div}:${m[c]}`;
-const etoile = (m, c) => FAV.cles.has(cleEq(m, c)) ? '⭐ ' : '';
+// 995 : sur un match de Coupe d'Europe, le club est suivi sous son identité de CHAMPIONNAT quand elle est connue (clé
+// « clubs » du bloc de la coupe : nom en coupe → [championnat, nom]) : « ft:eq:E0:Arsenal », la même étoile que sur ses
+// matchs de championnat, et les alertes valent pour les deux. Club connu seulement par les coupes : « ft:eq:CL:<nom> ».
+// Un ancien suivi posé sous le nom de coupe reste reconnu (et peut être retiré).
+const COUPES_FAV = ['CL', 'EL', 'ECL'];
+function cleSuivi(m, c) {
+  const brut = cleEq(m, c);
+  if (!COUPES_FAV.includes(m.div)) return brut;
+  const cp = (D && D.competitions) || {};
+  let v = null;
+  for (const k of COUPES_FAV) { const t = cp[k] && cp[k].clubs, x = t && typeof t === 'object' && Object.prototype.hasOwnProperty.call(t, m[c]) ? t[m[c]] : null;
+    if (Array.isArray(x) && x.length === 2 && x[0] && x[1]) { v = x; break; } }
+  if (!v) return brut;
+  const champ = `ft:eq:${v[0]}:${v[1]}`;
+  return FAV.cles.has(brut) && !FAV.cles.has(champ) ? brut : champ;
+}
+const etoile = (m, c) => FAV.cles.has(cleSuivi(m, c)) ? '⭐ ' : '';
 function favBoutons(m) {
-  const b = c => { const k = cleEq(m, c), on = FAV.cles.has(k), n = esc(m[c]);
+  const b = c => { const k = cleSuivi(m, c), on = FAV.cles.has(k), n = esc(m[c]);
     return `<button type="button" class="puce fav" data-fav="${esc(k)}" aria-pressed="${on}">${on ? tx(`⭐ ${n} : suivi`, `⭐ Following ${n}`) : tx(`☆ Suivre ${n}`, `☆ Follow ${n}`)}</button>`; };
-  const ici = FAV.msg && [cleEq(m, 'dom'), cleEq(m, 'ext')].includes(FAV.msgCle);
+  const ici = FAV.msg && [cleSuivi(m, 'dom'), cleSuivi(m, 'ext')].includes(FAV.msgCle);
   return `<div class="favs">${b('dom')}${b('ext')}</div>${ici ? `<p class="fav-msg" role="status">${FAV.msg}</p>` : ''}`;
 }
 const NT_POSSIBLE = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;

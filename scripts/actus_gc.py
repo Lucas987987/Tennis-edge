@@ -80,6 +80,19 @@ def _jour(m):
     return str(m.get('debut') or '')[:10]
 
 
+def _jour_gc(g, m):
+    """996 : le jour du match à l'heure du tournoi (g['utc_h'], Melbourne : UTC+11) — une journée de Melbourne commence
+    à 23 h ou 0 h UTC ; par jour UTC, le début des qualifications tombait la veille. Sans décalage : le jour UTC."""
+    d = str(m.get('debut') or '')
+    h = g.get('utc_h')
+    if h:
+        try:
+            return (dt.datetime.fromisoformat(d[:16]) + dt.timedelta(hours=h)).date().isoformat()
+        except ValueError:
+            pass
+    return d[:10]
+
+
 def _bilan(ms, p_de):
     """(vainqueurs trouvés, matchs jugés, plus grosse surprise (match, p du favori) ou None)."""
     k = n = 0
@@ -503,10 +516,10 @@ def actus_tirage(g, cfg, J, jour, pc_pct):
 def actus_jours(g, cfg, matchs, a_venir, J, p_de, pc, pc_pct, slugs, jour):
     """Qualifications puis tableau final : une actu par jour joué (au moins MIN_MATCHS_JOUR matchs)."""
     out = []
-    du_gc = [m for m in matchs if g['motif'].search(str(m.get('tournoi') or '')) and g['qualifs'] <= _jour(m) <= g['fin']]
+    du_gc = [m for m in matchs if g['motif'].search(str(m.get('tournoi') or '')) and g['qualifs'] <= _jour_gc(g, m) <= g['fin']]
     par_jour = collections.defaultdict(list)
     for m in du_gc:
-        par_jour[_jour(m)].append(m)
+        par_jour[_jour_gc(g, m)].append(m)                    # 996 : la journée du tournoi (heure de Melbourne)
     for d in sorted(par_jour):
         if d > jour or len(par_jour[d]) < MIN_MATCHS_JOUR:
             continue
@@ -515,7 +528,7 @@ def actus_jours(g, cfg, matchs, a_venir, J, p_de, pc, pc_pct, slugs, jour):
         k, n, pire = _bilan(ms, p_de)
         num = (dt.date.fromisoformat(d) - dt.date.fromisoformat(g['qualifs' if qualifs else 'debut'])).days + 1
         lendemain = (dt.date.fromisoformat(d) + dt.timedelta(days=1)).isoformat()
-        demain = [m for m in a_venir if _jour(m) == lendemain and g['motif'].search(str(m.get('tournoi') or ''))]
+        demain = [m for m in a_venir if _jour_gc(g, m) == lendemain and g['motif'].search(str(m.get('tournoi') or ''))]
         lignes, avant = ({}, {}) if qualifs else (_top3(J, cfg.get('tableau'), d), _veille(J, cfg.get('tableau'), d))
         finale = [m for m in ms if not qualifs and d >= g.get('finale_f', '9999')]
 
@@ -555,6 +568,24 @@ def actus_jours(g, cfg, matchs, a_venir, J, p_de, pc, pc_pct, slugs, jour):
     return out
 
 
+JOURNAL_AVANT_J = 7     # 996 : le tableau sort quelques jours avant les qualifications ; rien n'est lu plus tôt
+
+
+def journal_du_tournoi(J, cle, g):
+    """996 — le journal du tableau simulé, réduit aux jours du tournoi (de JOURNAL_AVANT_J jours avant les qualifications
+    à la finale). Un jour daté d'avant (essai forcé, test) faisait sortir l'actu « le tableau est connu » des semaines
+    trop tôt, avec un faux top 3, et restait ensuite « le jour du tirage » pour toujours."""
+    try:
+        lo = (dt.date.fromisoformat(g['qualifs']) - dt.timedelta(days=JOURNAL_AVANT_J)).isoformat()
+        hi = g['fin']
+    except (KeyError, TypeError, ValueError):
+        return J
+    jours = (J or {}).get(cle)
+    if not isinstance(jours, dict):
+        return J or {}
+    return {**J, cle: {d: x for d, x in jours.items() if lo <= str(d) <= hi}}
+
+
 def actus(grands_chelems, matchs, a_venir, D, p_de, pc, slugs, jour):
     """Toutes les actus publiées à ce jour, la plus récente d'abord."""
     pc_pct = lambda x, L: H_pc(x, L)  # noqa: E731 — chances de titre déjà en %
@@ -564,7 +595,7 @@ def actus(grands_chelems, matchs, a_venir, D, p_de, pc, slugs, jour):
         if not cfg:
             continue
         g = {**g, 'ville': cfg.get('ville')}
-        J = D.get('journal') or {}
+        J = journal_du_tournoi(D.get('journal') or {}, cfg.get('tableau'), g)   # 996 : les jours du tournoi seulement
         out += actus_histoire(g, cfg, (D.get('histoire') or {}).get(cfg['histoire']), jour)
         out += actus_preparation(g, cfg, matchs, p_de, pc, slugs, jour)
         out += actus_tirage(g, cfg, J, jour, pc_pct)

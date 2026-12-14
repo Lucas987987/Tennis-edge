@@ -232,6 +232,7 @@ function mesBadges(b){var B=T[lang].badges,ok=b||[];return '<div class="bdg"><p 
   return '<span class="bdg-i'+(on?' on':'')+'" title="'+esc(on?B[k][1]:B[k][2])+'">'+B[k][0]+' <small>'+esc(B[k][1])+'</small></span>';}).join('')+'</div>';}
 function flamme(n){var m=(E&&E.classement&&E.classement.serie_min)||3;return n>=m?' <span title="'+esc(T[lang].flamme(n))+'" aria-label="'+esc(T[lang].flamme(n))+'">🔥'+n+'</span>':'';}
 function heure(d){var x=new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(d)?d:d+'Z');return isNaN(x)?'':x.toLocaleTimeString(lang==='fr'?'fr-FR':'en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'});}
+function jourIci(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});}   // 996 : la date du jour, heure de Paris
 function jourTxt(j){if(!j)return '';var x=new Date(j+'T12:00:00Z');return x.toLocaleDateString(lang==='fr'?'fr-FR':'en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Paris'});}
 function moisTxt(m){var x=new Date(m+'-15T12:00:00Z');return x.toLocaleDateString(lang==='fr'?'fr-FR':'en-GB',{month:'long',year:'numeric',timeZone:'Europe/Paris'});}
 function stat(k){try{if(/(^|\.)gamesetalgo\.com$/.test(location.hostname)&&navigator.sendBeacon){var o={e:{},h:1,l:lang};o.e[k]=1;if(SRC_L&&!SRC_ENV){o.s=SRC_L;SRC_ENV=1;}navigator.sendBeacon('/stats/evt',new Blob([JSON.stringify(o)],{type:'application/json'}));}}catch(e){}}
@@ -284,7 +285,7 @@ function ligne(m){var L=T[lang],h=m.home,a=m.away,joue=!!E.moi&&E.moi.verifie,bl
   else if(MSG[m.uid])res='<p class="res ok">'+esc(MSG[m.uid])+'</p>';
   var ico=(m.concours?'🏆 ':'')+(m.sport==='tt'?'🏓 ':m.sport==='bad'?'🏸 ':m.sport==='basket'?'🏀 ':m.sport==='foot'?'⚽ ':'🎾 '),circ=m.sport==='tt'?(lang==='fr'&&m.circuit==='Poland'?'Pologne':m.circuit):m.circuit==='CH'?'Challenger':m.circuit;   // 559 ; 767 : basket 🏀
   return '<div class="m"><div class="t">'+ico+esc(m.tournoi||'')+(circ?' · '+esc(circ):'')+' · '+esc(heure(m.debut))+'</div><div class="duo">'+b('home',h)+b('away',a)+'</div>'+res+fouleTxt(m,!!m.gagnant)+iaTxt(m)+lienMatch(m)+'</div>';}
-function rendJour(){var L=T[lang];$('h-jour').textContent=L.jour(jourTxt(E.jour));
+function rendJour(){var L=T[lang];$('h-jour').textContent=L.jour(jourTxt(E.jour))+(E.jour>jourIci()?(lang==='fr'?' (cette nuit et demain matin, heure de Paris)':' (tonight and tomorrow morning, Paris time)'):'');   // 996 : journée ouverte la veille
   $('jour').innerHTML=E.matchs.length?(E.moi&&E.moi.verifie&&E.matchs.some(function(m){return !m.commence;})?'<p class="note" style="margin:0 0 4px">'+esc(L.choisis)+'</p>':'')+E.matchs.map(ligne).join(''):'<p class="note" style="margin:0">'+esc(L.vide)+'</p>';}
 // 04/12/2026 (paquet 689, Lucas : « Humains contre l'algo, même si personne ne défie l'algo pour le moment »)
 function rendHumains(){var L=T[lang],C=E.classement||{},H=C.humains,z=$('humains');if(!z||!C.mois)return;z.hidden=false;
@@ -389,8 +390,8 @@ function defiRecu(){var c=String(Q.get('defi')||'').toUpperCase(),x=null;
 // 630 (Lucas : « concours Open d'Australie : défi 100 % AO + champion, 1 mois de Plus au 1er ») — le concours du grand
 // tournoi : annonce, choix des champions (dès que le tableau est connu, jusqu'au premier match), classement du concours.
 var CT={fr:{k:'Concours',sub:function(C){return 'Du '+jc(C.du)+' au '+jc(C.au)+' · '+C.lot.fr+' à gagner';},
-  avant:"Pendant tout le tableau final, les matchs du défi du jour sont pris à ce tournoi. Un classement spécial ne compte que ces matchs : le premier qui bat l'algo gagne le lot.",
-  cours:"Le concours est en cours : les matchs du tournoi portent le signe 🏆 dans les matchs du jour.",fini:'Le concours est terminé.',
+  avant:"Pendant tout le tableau final, les matchs du défi du jour sont pris à ce tournoi. Un classement spécial ne compte que ces matchs : le premier qui bat l'algo gagne le lot. Les matchs se jouent la nuit en France : chaque journée ouvre la veille à midi (heure de Paris), tu choisis tranquillement l'après-midi ou le soir.",
+  cours:"Le concours est en cours : les matchs du tournoi portent le signe 🏆 dans les matchs du jour. Ils se jouent la nuit en France : les matchs du lendemain ouvrent chaque jour à midi (heure de Paris).",fini:'Le concours est terminé.',
   champ_t:'Bonus : tes champions',champ_s:function(l){return 'Choisis le vainqueur de chaque tableau avant le premier match ('+l+'). Chaque champion trouvé départage les ex æquo.';},
   champ_att:"Le choix des champions ouvre dès le tirage du tableau, quelques jours avant le premier match.",algo_att:"L’algo choisira dès que les 128 noms sont connus (qualifiés compris).",prov:"Les qualifiés s’ajoutent à la liste dès qu’ils sont connus.",champ_ferme:'Choix des champions verrouillés.',
   choisir:'— choisir —',enreg:'Enregistrer',ok:'Champion enregistré.',algo:function(n){return "L'algo : "+n;},toi:function(n){return 'Toi : '+n;},
@@ -398,14 +399,14 @@ var CT={fr:{k:'Concours',sub:function(C){return 'Du '+jc(C.du)+' au '+jc(C.au)+'
   class_t:'Classement du concours',moi:function(s){return s.n?'Toi : '+s.bons+'/'+s.n+' · l’algo : '+s.algo+'/'+s.n:'Toi : pas encore de choix jugé dans le concours.';},
   tete:['#','Joueur','Bons','%','vs algo','🏆'],personne:function(s){return 'Pas encore de joueur classé (il faut '+s+' choix jugés sur les matchs du tournoi).';},
   connecte:'Crée ton compte gratuit pour participer.',
-  regl:['Pendant le tableau final (heure de Paris), les matchs du défi du jour sont d’abord pris à ce tournoi, par la règle habituelle (les plus belles affiches selon l’Elo), puis complétés par d’autres matchs s’il en manque.',
+  regl:['Pendant le tableau final (heure de Paris), les matchs du défi du jour sont d’abord pris à ce tournoi, par la règle habituelle (les plus belles affiches selon l’Elo), puis complétés par d’autres matchs s’il en manque. Melbourne a 10 heures d’avance sur Paris : chaque journée du défi ouvre la veille à midi (heure de Paris) et se termine le lendemain à midi ; pendant le concours, les matchs du tournoi passent avant les autres sports (exception décidée le 14/12/2026 pour l’Open d’Australie).',
    'Le classement du concours ne compte que les matchs du tournoi, avec les règles du classement du mois : au moins 30 choix jugés, puis le % de bons choix, le nombre de bons choix, les champions trouvés et le nombre de choix.',
    "Lot : le premier du classement du concours qui a plus de bons choix que l'algo sur les mêmes matchs gagne 1 mois d'accès Plus (un abonné reçoit un mois en plus). Si personne ne bat l'algo, il n'y a pas de lot. Le lot n'est ni échangeable ni remboursable ; il est donné dans les 7 jours suivant la finale et le gagnant est prévenu par e-mail.",
    "Champions : chaque joueur peut désigner le vainqueur des deux tableaux dès le tirage (les qualifiés s’ajoutent à la liste quand ils sont connus), jusqu'au premier match du tableau final (heure du serveur). L'algo désigne le joueur à qui il donne le plus de chances de titre dès que les 128 noms sont connus ; son choix est figé au premier match.",
    "Gratuit, sans mise, sans obligation d'achat : ce n'est pas un pari. Le classement du mois et son lot continuent comme d'habitude."],regl_t:'Règlement du concours'},
  en:{k:'Contest',sub:function(C){return jc(C.du)+' to '+jc(C.au)+' · '+C.lot.en+' to win';},
-  avant:"Throughout the main draw, the daily challenge matches come from this tournament. A special ranking counts only those matches: the first to beat the algo wins the prize.",
-  cours:'The contest is on: tournament matches carry the 🏆 sign in today’s matches.',fini:'The contest is over.',
+  avant:"Throughout the main draw, the daily challenge matches come from this tournament. A special ranking counts only those matches: the first to beat the algo wins the prize. Each day's matches open at noon (Paris time) the day before.",
+  cours:'The contest is on: tournament matches carry the 🏆 sign in today’s matches. Each day’s matches open at noon (Paris time) the day before.',fini:'The contest is over.',
   champ_t:'Bonus: your champions',champ_s:function(l){return 'Pick the winner of each draw before the first match ('+l+'). Each champion you get right breaks ties.';},
   champ_att:'Champion picks open as soon as the draw is made, a few days before the first match.',algo_att:'The algo will pick once all 128 names are known (qualifiers included).',prov:'Qualifiers are added to the list as soon as they are known.',champ_ferme:'Champion picks are locked.',
   choisir:'— pick —',enreg:'Save',ok:'Champion saved.',algo:function(n){return 'The algo: '+n;},toi:function(n){return 'You: '+n;},
@@ -413,7 +414,7 @@ var CT={fr:{k:'Concours',sub:function(C){return 'Du '+jc(C.du)+' au '+jc(C.au)+'
   class_t:'Contest ranking',moi:function(s){return s.n?'You: '+s.bons+'/'+s.n+' · the algo: '+s.algo+'/'+s.n:'You: no judged pick in the contest yet.';},
   tete:['#','Player','Right','%','vs algo','🏆'],personne:function(s){return 'No ranked player yet ('+s+' judged picks on tournament matches needed).';},
   connecte:'Create your free account to take part.',
-  regl:['During the main draw (Paris time), the daily challenge matches are taken first from this tournament, by the usual rule (the best match-ups by Elo), then completed with other matches if needed.',
+  regl:['During the main draw (Paris time), the daily challenge matches are taken first from this tournament, by the usual rule (the best match-ups by Elo), then completed with other matches if needed. Melbourne is 10 hours ahead of Paris: each challenge day opens at noon (Paris time) the day before and ends at noon the next day; during the contest, tournament matches come before other sports (an exception decided on 14 December 2026 for the Australian Open).',
    'The contest ranking counts only tournament matches, with the monthly ranking rules: at least 30 judged picks, then % of right picks, number of right picks, champions found and number of picks.',
    'Prize: the first in the contest ranking with more right picks than the algo on the same matches wins 1 month of Plus access (a subscriber gets one more month). If nobody beats the algo, there is no prize. The prize cannot be exchanged or refunded; it is given within 7 days of the final and the winner is told by email.',
    'Champions: each player can pick the winner of both draws as soon as the draw is made (qualifiers are added to the list once known), until the first main-draw match (server time). The algo picks the player it gives the best title chances once all 128 names are known; its pick is frozen at the first match.',
@@ -440,6 +441,7 @@ function rendConcours(){var C=E&&E.concours,z=$('concours');if(!C){z.hidden=true
   z.innerHTML='<p class="kicker" style="color:var(--dim)">🏆 '+esc(L.k)+'</p><h2 style="margin:2px 0 4px">'+esc(C.nom[lang])+'</h2><p class="note" style="margin:0">'+esc(L.sub(C))+'</p>'
     +'<p style="margin:10px 0 0">'+esc(C.phase==='avant'?L.avant:C.phase==='en_cours'?L.cours:L.fini)+'</p>'
     +'<h3 style="margin:16px 0 0">'+esc(L.champ_t)+'</h3><p class="note" style="margin:4px 0 0">'+esc(L.champ_s(lim))+'</p>'+champs+(etatCh?'<p class="note" style="margin:8px 0 0">'+etatCh+'</p>':'')
+    +(C.cle==='ao-2027'?'<p style="margin:10px 0 0"><a href="'+(lang==='fr'?'':'/en')+'/grand-chelem/open-australie-2027/mon-tableau">'+(lang==='fr'?'Remplis ton tableau complet (quarts, demies, finale) et partage-le →':'Fill in your full bracket (quarters, semis, final) and share it →')+'</a></p>':'')   // 1001
     +cl+'<details style="margin-top:12px"><summary>'+esc(L.regl_t)+'</summary><ol>'+L.regl.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol></details>';
   if(H.ouvert&&joue&&!NOMS){NOMS={};api('concours_noms').then(function(o){if(o&&o.ok){NOMS=o.noms;rendConcours();}});}}
 document.addEventListener('click',function(ev){var x=ev.target.closest('[data-champ]');if(!x)return;var c=x.getAttribute('data-champ'),s=$('ch-'+c);if(!s)return;

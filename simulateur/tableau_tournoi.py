@@ -45,6 +45,19 @@ calendriers officiels ATP du 14/01/2026 et WTA du 01/10/2026). Ce qui change :
      des joueurs déjà placés (« inscrits »), en ORDRE ALPHABÉTIQUE, sans tête de série ni aucun % : c'est le tableau
      officiel, public. Elle sert seulement au choix des champions du concours ; les places manquantes s'ajoutent aux
      passages suivants. Le calcul complet (et le choix de l'algo) attend toujours les 128 noms.
+14/12/2026 (paquet 996, préparer l'Open d'Australie) — règle écrite avant :
+ 10. Rencontre que la chaîne de l'algo ne rend pas (un nom du tableau qu'elle ne rapproche d'aucun joueur, un joueur sans
+     historique) : elle était redemandée à chaque passage et le tableau restait « partiel » pour toujours (« calcul en
+     cours » sur la page, pendant tout le tournoi). Désormais l'essai est noté dans le cache (sans %), la rencontre n'est
+     redemandée qu'après FRAIS_H heures, et elle ne compte plus comme « manquante » : son % vient du repli de la règle 4
+     (force moyenne du joueur, sinon Elo seul). Le nombre de ces rencontres est publié (« sans_algo ») et écrit dans le
+     journal du run. Rien ne change pour les rencontres que la chaîne calcule.
+14/12/2026 (paquet 1001, Lucas : « Je veux tout pour l'Open ») — règle écrite avant :
+ 11. LE TABLEAU OFFICIEL, PUBLIC : chaque bloc publie aussi « places » (pour chaque place du tableau, dans l'ordre : nom,
+     tête de série, pays lu sur la page — ou rien tant que le qualifié n'est pas connu) et « avance » (nombre de tours
+     déjà gagnés par chaque place). C'est le tirage et les résultats, publics partout : aucun % de l'algo. Gardé dans la
+     version libre et copié dans algo/tableau_journal.json (clé « _tableaux »), pour les pages du tournoi (parcours de
+     chaque joueur, les Français, mon tableau à remplir). Les chances tour par tour restent réservées, comme avant.
 Usage : python simulateur/tableau_tournoi.py <racine>   (TABLEAU_FORCER=1 : hors période ; TABLEAU_COFFRE_LOCAL=<dossier>)
         python simulateur/tableau_tournoi.py <racine> --sonde 2026   (vérification de la lecture, comptes seulement)
 """
@@ -175,6 +188,26 @@ def nom_equipe(v):
     if _sans_accents(nom).lower().strip(' .') in VIDE or not re.search(r'[A-Za-zÀ-ÿ]', nom):
         return None, False
     return nom, gras
+
+
+def pays_du_tableau(texte):
+    """1001 : {nom du joueur: code pays à 3 lettres} lu sur la page (« {{flagicon|FRA}} [[Nom]] »). Public."""
+    out = {}
+    for code, cible in re.findall(r"\{\{\s*flag(?:icon|deco)?\s*\|\s*([A-Za-z]{3})[^{}]*\}\}[\s']*\[\[([^\]|]+)", str(texte or '')):
+        nom = re.sub(r'\s*\(.*?\)\s*$', '', cible).replace('_', ' ').strip()
+        if nom:
+            out.setdefault(nom, code.upper())
+    return out
+
+
+def places_publiques(tab, byes, gag, pays, n):
+    """1001, règle 11 : (places, avance) — le tirage officiel et les tours gagnés, sans aucun %."""
+    places = [None if i in byes or not nm else [nm, t, pays.get(nm)] for i, (nm, t) in enumerate(tab['joueurs'][:n])]
+    avance = [0] * len(places)
+    for (r, _m), i in (gag or {}).items():
+        if 0 <= i < len(avance):
+            avance[i] = max(avance[i], r + 1)
+    return places, avance
 
 
 def _parametres(texte, d):
@@ -510,10 +543,15 @@ def _sans_accents(x):
     return ''.join(c for c in unicodedata.normalize('NFD', str(x)) if unicodedata.category(c) != 'Mn')
 
 
+def _cle_nom(n):
+    """996 : un nom sans accents ni ponctuation, mots triés (« Félix Auger-Aliassime » = « Auger Aliassime Felix »)."""
+    return ' '.join(sorted(re.findall(r'[a-z]+', _sans_accents(n).lower())))
+
+
 def p_lu(cache, a, b):
     """% que a batte b lu dans le cache (stocké pour le nom le plus petit des deux)."""
     x = cache.get(cle_paire(a, b))
-    if not x:
+    if not x or x.get('p') is None:                 # 996 : essai sans réponse de la chaîne (règle 10) : pas de %
         return None
     return x['p'] if a <= b else 1 - x['p']
 
@@ -550,6 +588,11 @@ def un_circuit(racine, circuit, conf, texte, cache, maintenant, budget, p_elo=No
         bloc = {'statut': 'incomplet', 'connus': len(places_)}
         if len(places_) >= taille - INSCRITS_ATTENTE_MAX:                 # 734 : règle 9, le tableau tiré, sans aucun %
             bloc['inscrits'] = sorted(set(places_), key=lambda n: (_sans_accents(n).lower(), n))
+            if len(noms) == N:                                            # 1001, règle 11 : le tirage officiel, public
+                try:
+                    bloc['places'], bloc['avance'] = places_publiques(tab, byes, gagnants_par_place(tab), pays_du_tableau(texte), N)
+                except Exception:  # noqa: BLE001 — jamais bloquant
+                    pass
         return bloc, 0
     tetes = [t for _, t in tab['joueurs']]
     gag = gagnants_par_place(tab)
@@ -566,10 +609,27 @@ def un_circuit(racine, circuit, conf, texte, cache, maintenant, budget, p_elo=No
         demandes = [(noms[i], noms[j], r, [tetes[i], tetes[j]]) for _, i, j, r in a_faire]
         res = (algo or pourcentages_algo)(racine, demandes, conf['tournoi'], maintenant, tours) if not algo else \
             algo(racine, demandes, conf['tournoi'], maintenant)
+        # 996 : la chaîne peut rendre un nom écrit autrement que celui du tableau (accents, ordre des mots) : le % est
+        # alors rangé sous les noms DEMANDÉS (ceux du tableau), sinon il n'était jamais retrouvé.
+        attendues = {}
+        for a, b, _r, _t in demandes:
+            attendues.setdefault((_cle_nom(a), _cle_nom(b)), (a, b))
+        rendues = set()
         for (a, b), q in res.items():
+            if (_cle_nom(a), _cle_nom(b)) in attendues:
+                a, b = attendues[(_cle_nom(a), _cle_nom(b))]
+            elif (_cle_nom(b), _cle_nom(a)) in attendues:
+                a, b = attendues[(_cle_nom(b), _cle_nom(a))]
+                q = 1 - q
             pa = q if a <= b else 1 - q
             cache[cle_paire(a, b)] = {'p': round(pa, 5), 'le': maintenant.isoformat(timespec='seconds')}
+            rendues.add(cle_paire(a, b))
             calc += 1
+        for a, b, _r, _t in demandes:                # 996, règle 10 : demandée, pas rendue par la chaîne
+            k = cle_paire(a, b)
+            x = cache.get(k) or {}
+            if k not in rendues and x.get('p') is None:
+                cache[k] = {'p': None, 'essais': int(x.get('essais') or 0) + 1, 'le': maintenant.isoformat(timespec='seconds')}
     connues = {}
     for (i, j) in besoin:
         q = p_lu(cache, noms[i], noms[j])
@@ -589,7 +649,9 @@ def un_circuit(racine, circuit, conf, texte, cache, maintenant, budget, p_elo=No
         return p_elo(noms[i], noms[j])
     P = calculer(N, p, gag, byes)
     R = N.bit_length() - 1
-    manquantes = sum(1 for k in besoin if k not in connues)
+    sans_algo = sum(1 for (i, j) in besoin if (i, j) not in connues            # 996, règle 10
+                    and (cache.get(cle_paire(noms[i], noms[j])) or {}).get('essais'))
+    manquantes = sum(1 for k in besoin if k not in connues) - sans_algo
     tour = next((r for r in range(R) if any((r, m) not in gag for m in range((N // 2) >> r))), R)
     joueurs = []
     for i in range(N):
@@ -598,11 +660,12 @@ def un_circuit(racine, circuit, conf, texte, cache, maintenant, budget, p_elo=No
         joueurs.append({'n': noms[i], 't': tetes[i], 'p': [round(100 * P[i][r], 1) for r in range(1, R + 1)],
                         'e': _elimine(i, gag), 'i': i})   # 855 : la place dans le tableau (vidéo du tableau simulé)
     joueurs.sort(key=lambda x: tuple(-v for v in x['p'][::-1][:4]) + (x['n'],))
+    pl, av = places_publiques(tab, byes, gag, pays_du_tableau(texte), N)       # 1001, règle 11
     return {'statut': 'pret' if manquantes == 0 else 'partiel', 'tour': tours[tour] if tour < R else 'termine',
-            'tours': atteint, 'taille': taille,
+            'tours': atteint, 'taille': taille, 'places': pl, 'avance': av,
             'joueurs': joueurs, 'empreinte': sorted('%d-%d-%d' % (r, m, i) for (r, m), i in gag.items()),
             'calcul': {'rencontres': len(besoin), 'algo': len(connues), 'manquantes': manquantes,
-                       'repli': repli['n'], 'ce_passage': calc}}, calc
+                       'repli': repli['n'], 'ce_passage': calc, 'sans_algo': sans_algo}}, calc
 
 
 def _elimine(i, gag):
@@ -617,7 +680,7 @@ def libre(complet):
     out = {k: v for k, v in complet.items() if k != 'circuits'}
     out['circuits'] = {}
     for c, b in (complet.get('circuits') or {}).items():
-        bb = {k: v for k, v in b.items() if k in ('statut', 'tour', 'connus', 'tours', 'taille', 'inscrits')}   # 734 : + inscrits
+        bb = {k: v for k, v in b.items() if k in ('statut', 'tour', 'connus', 'tours', 'taille', 'inscrits', 'places', 'avance')}   # 734 : + inscrits ; 1001 : + tirage public
         if b.get('joueurs'):
             bb['joueurs'] = [{'n': j['n'], 't': j['t'], 'titre': j['p'][-1]} for j in b['joueurs'][:3]]
             bb['total'] = len(b['joueurs'])
@@ -629,26 +692,36 @@ def libre(complet):
 JOURNAL = os.path.join('algo', 'tableau_journal.json')
 
 
-def noter_journal(racine, cle, lib, maintenant):
+def noter_journal(racine, cle, lib, maintenant, periode=None):
     """742 (actus du tournoi) : chaque jour (UTC), le top 3 PUBLIC de chaque circuit (le même que la version libre :
     nom, tête de série, chances de titre) et le tour en cours. Le dernier passage du jour l'emporte. Rien d'autre :
     le tableau complet reste réservé (coffre R2, jamais dans le dépôt). algo/tableau_journal.json, commité par le
     workflow quotidien ; lu par scripts/actus_gc.py (qui monte, qui descend)."""
     chemin = os.path.join(racine, JOURNAL)
+    jour = maintenant.date().isoformat()
+    # 996 : jamais hors des dates du tournoi (periode = (du, au)). Un passage forcé (TABLEAU_FORCER : essai, test)
+    # écrivait un faux top 3 dans le fichier public, et l'actu « le tableau est connu » sortait avec lui.
+    if periode and not (periode[0] <= jour <= periode[1]):
+        return False
     try:
         with open(chemin, encoding='utf-8') as f:
             J = json.load(f)
     except (OSError, ValueError):
         J = {}
-    jour = maintenant.date().isoformat()
-    lignes = {}
+    lignes, tirage = {}, {}
     for c, b in (lib.get('circuits') or {}).items():
         top = [[j['n'], j.get('t'), j['titre']] for j in (b.get('joueurs') or [])[:3]]
         if top:
             lignes[c] = {'tour': b.get('tour'), 'statut': b.get('statut'), 'top': top}
-    if not lignes:
+        if b.get('places'):                              # 1001, règle 11 : le tirage officiel et les tours gagnés
+            tirage[c] = {'places': b['places'], 'avance': b.get('avance') or [], 'taille': b.get('taille') or len(b['places']),
+                         'tour': b.get('tour'), 'statut': b.get('statut')}
+    if not lignes and not tirage:
         return False
-    J.setdefault(cle, {})[jour] = lignes
+    if lignes:
+        J.setdefault(cle, {})[jour] = lignes
+    if tirage:
+        J.setdefault('_tableaux', {})[cle] = tirage
     os.makedirs(os.path.dirname(chemin), exist_ok=True)
     with open(chemin, 'w', encoding='utf-8') as f:
         json.dump(J, f, ensure_ascii=False, indent=1, sort_keys=True)
@@ -734,6 +807,7 @@ def main(argv):
         cle_cache = f"prive/tableau/{t['cle']}_rencontres.json"
         cle_site, cle_libre = f"site/algo/{t['fichier']}.json", f"site/algo/{t['fichier']}_libre.json"
         cache = _lire_json(cf, cle_cache) or {}
+        cache_avant = _json(cache)
         avant = _lire_json(cf, cle_site) or {}
         textes = {c: texte_du_tableau(conf) for c, conf in t['circuits'].items()}
         budget = PAIRES_MAX
@@ -746,7 +820,10 @@ def main(argv):
             doc['circuits'][c] = bloc
             k = bloc.get('calcul') or {}
             print(f"  {c} : {bloc['statut']} · rencontres {k.get('rencontres', 0)} · calculées par l'algo {k.get('algo', 0)}"
-                  f" (dont {k.get('ce_passage', 0)} ce passage) · repli {k.get('repli', 0)}")
+                  f" (dont {k.get('ce_passage', 0)} ce passage) · repli {k.get('repli', 0)}"
+                  f" · sans réponse de l'algo {k.get('sans_algo', 0)}")
+            if k.get('sans_algo'):                    # 996 : à vérifier (nom du tableau non rapproché ?), jamais un nom ici
+                print(f"::warning::tableau {t['cle']} {c} : {k['sans_algo']} rencontre(s) sans % de l'algo (repli utilisé)")
         cle_m = lambda b: (b.get('empreinte'), b.get('statut'), b.get('connus'))   # 734 : + places connues (inscrits)
         meme = all(cle_m(doc['circuits'][c]) == cle_m((avant.get('circuits') or {}).get(c, {})) for c in doc['circuits'])
         age_h = 1e9
@@ -755,14 +832,14 @@ def main(argv):
         except (KeyError, ValueError, AttributeError):
             pass
         calc = sum((b.get('calcul') or {}).get('ce_passage', 0) for b in doc['circuits'].values())
-        if calc:
+        if calc or _json(cache) != cache_avant:      # 996 : les essais sans réponse sont gardés aussi (règle 10)
             cf.put(cle_cache, _json(cache), content_type='application/json')
         if meme and not calc and age_h < INTERVALLE_H:
             print(f"Tableau {t['cle']} : rien de nouveau depuis {age_h:.1f} h, publication inchangée.")
             continue
         cf.put(cle_site, _json(doc), content_type='application/json')
         cf.put(cle_libre, _json(libre(doc)), content_type='application/json')
-        noter_journal(racine, t['cle'], libre(doc), maintenant)       # 742 : le top 3 du jour, pour le journal du tournoi
+        noter_journal(racine, t['cle'], libre(doc), maintenant, (t['du'], t['au']))   # 742 : le top 3 du jour ; 996 : dans les dates du tournoi seulement
         print(f"Tableau {t['cle']} publié ({time.time() - t0:.0f} s).")
     return 0
 

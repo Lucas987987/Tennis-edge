@@ -4,6 +4,9 @@ name: Vidéo - question du jour (paquet 909)
 # Lancé par le worker (workers/algo/worker.js, videoQuestion) à partir de 12 h, heure de Paris, une fois par jour ; le cron
 # ci-dessous n'est qu'un secours (l'état au coffre empêche un doublon). Règle et thèmes : scripts/video_question.py.
 # Telegram privé (vidéo + brouillon X), Short YouTube, Reel Instagram. « essai » : rien publié, la vidéo reste dans les artefacts.
+# 14/12/2026 — paquet 995 (Lucas : « la Ligue des champions en vidéo ») : le même workflow rend aussi « l'affiche de Ligue des
+# champions du soir » (sujet « cl », foot/video_cl.py : même page, même rendu, mêmes envois, mêmes secrets). Le worker le
+# lance seul les jours de match de Ligue des champions (workers/algo/worker.js, videoFootCL, à partir de 15 h à Paris).
 on:
   schedule:
     - cron: '43 12 * * *'
@@ -13,6 +16,11 @@ on:
         description: 'Rendre la vidéo sans rien publier (elle reste dans les artefacts du lancement)'
         type: boolean
         default: false
+      sujet:
+        description: 'question = la question du jour ; cl = l’affiche de Ligue des champions du soir (paquet 995)'
+        type: choice
+        options: ['question', 'cl']
+        default: 'question'
 
 permissions:
   contents: read
@@ -35,6 +43,9 @@ jobs:
             /algo/donnees.json
             /basket/post_offerts.py
             /scripts/video_question.py
+            /foot/video_cl.py
+            /foot/post_foot.py
+            /simulateur/telegram_envoi.py
             /scripts/post_x_tennis.py
             /scripts/fils_x.py
             /scripts/r2_io.py
@@ -58,12 +69,17 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          SUJET: ${{ inputs.sujet }}
         run: |
-          if [ "${{ inputs.essai }}" = "true" ]; then python scripts/video_question.py . --essai; else python scripts/video_question.py .; fi
+          script=scripts/video_question.py; [ "$SUJET" = "cl" ] && script=foot/video_cl.py
+          if [ "${{ inputs.essai }}" = "true" ]; then python "$script" . --essai; else python "$script" .; fi
       - name: Garder la vidéo (essai)
         if: inputs.essai == true
         uses: actions/upload-artifact@v4
         with:
           name: video-question
-          path: videos/question.mp4
+          path: |
+            videos/question.mp4
+            videos/foot_cl.mp4
+          if-no-files-found: ignore
           retention-days: 3
