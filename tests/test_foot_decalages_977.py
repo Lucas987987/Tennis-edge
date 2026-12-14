@@ -300,12 +300,13 @@ def test_workflows():
 def test_worker_et_page():
     k = (R / "workers" / "algo" / "worker.js").read_text(encoding="utf-8")
     assert "export const FOOT_DECALAGES = '/foot/decalages.json';" in k
-    assert "if (chemin === FOOT_DECALAGES) return footDecalages(req, env);" in k
+    assert "if (chemin === FOOT_DECALAGES) return FOOT_DECALAGES_PUBLIC ? footDecalages(req, env)" in k   # 981 : retirée du site
+    assert "export const FOOT_DECALAGES_PUBLIC = false;" in k
     assert "decalagesJour(req, env, 'prive/foot/decalages/')" in k
     assert "export const DECALAGES = '/dc/jour.json'" in k and "if (chemin === DECALAGES) return decalagesJour(req, env);" in k
     f = (R / "algo" / "foot.html").read_text(encoding="utf-8")
-    assert 'data-v="decal"' in f and "fetch('/foot/decalages.json'" in f and "E.vue === 'decal' ? vueDecalages()" in f
-    assert "grid-template-columns:repeat(5,1fr)" in f
+    assert "fetch('/foot/decalages.json'" in f and "E.vue === 'decal' && DC_PUBLIC ? vueDecalages()" in f   # 981
+    assert "const DC_PUBLIC = false;" in f and "grid-template-columns:repeat(4,1fr)" in f and '<button type="button" data-v="decal">' not in f.split('<nav class="nav-bas"')[1].split('</nav>')[0].replace('<!--', '\x00').split('\x00')[0]
     bloc = f[f.index("977 : les décalages du jour */\n//"):f.index("\nfunction rend() {")]
     for t in ("Les décalages du jour", "Today's gaps", "Les décalages tiennent-ils ?", "Do the gaps hold?", "Une information, pas un conseil",
               "Information, not advice", "Rien n'est conclu avant 30 cas.", "Un décalage offert chaque jour", "des fois au lieu de", "que leur cote ne l'annonce"):

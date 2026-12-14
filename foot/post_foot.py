@@ -29,6 +29,7 @@ CLE_DOC, CLE_FAIT = "site/algo/foot.json", "prive/foot/post_fait.json"
 # foot (celui des comptes gratuits, prive/foot/decalages/libre.json), en second brouillon, une fois par jour, s'il se joue
 # dans les 24 h. Sur X, le mot « cote » est permis (jamais « je vous conseille de parier ») ; aucun autre mot de pari.
 CLE_DECALAGE, CLE_FAIT_DC = "prive/foot/decalages/libre.json", "prive/foot/post_decalage_fait.json"
+DECALAGE_X = False   # 981 (Lucas) : décalages retirés du site — le rejeu historique montre qu'ils ne tiennent pas
 LIB = {"plus1.5": "plus de 1,5 but", "plus2.5": "plus de 2,5 buts", "plus3.5": "plus de 3,5 buts",
        "btts": "les deux équipes marquent"}
 
@@ -153,7 +154,8 @@ def main(argv: list[str]) -> int:
         print("R2 absent : rien à lire.")
         return 0
     try:
-        envoyer_decalage(r2, argv)                     # 980
+        if DECALAGE_X:
+            envoyer_decalage(r2, argv)                 # 980 ; 981 : coupé
     except Exception as e:  # noqa: BLE001
         print(f"::warning::décalage foot : {e}")
     fait = json.loads(r2.get(CLE_FAIT) or b"{}")

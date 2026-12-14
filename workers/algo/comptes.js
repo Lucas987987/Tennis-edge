@@ -188,8 +188,8 @@ export const PLUS_BASKET = {
   en: '🏀 basketball: EuroLeague, EuroCup and NBA (early stage) — the algo’s %, the expected score, each player’s forecast stats, “Ask the algorithm” and live' };
 // 14/12/2026 (paquet 980, Lucas : Plus doit parler du foot) — même usage que PLUS_BASKET, dans tous les e-mails.
 export const PLUS_FOOT = {
-  fr: '⚽ le foot : Ligue 1, Premier League, Liga, Serie A, Bundesliga, Ligue 2 et Championship — le % de l’algo, les buts attendus, les scores probables, plus ou moins de buts, les deux équipes marquent et les décalages du jour',
-  en: '⚽ football: Ligue 1, Premier League, LaLiga, Serie A, Bundesliga, Ligue 2 and Championship — the algo’s %, expected goals, likely scores, over/under goals, both teams to score and today’s gaps' };
+  fr: '⚽ le foot : Ligue 1, Premier League, Liga, Serie A, Bundesliga, Ligue 2 et Championship — le % de l’algo, les buts attendus, les scores probables, plus ou moins de buts, les deux équipes marquent et « Demande à l’algo »',
+  en: '⚽ football: Ligue 1, Premier League, LaLiga, Serie A, Bundesliga, Ligue 2 and Championship — the algo’s %, expected goals, likely scores, over/under goals, both teams to score and “Ask the algorithm”' };
 export function mailEssai(u, jours, site, lang = 'fr') {
   const fr = lang !== 'en', fin = new Date((u.acces || {}).jusqu_au || Date.now());
   const jour = fin.toLocaleDateString(fr ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
