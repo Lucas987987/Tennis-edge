@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+top30_cotes.py — paquet 1002 (14/12/2026, Lucas : « donne-moi le détail des cotes du top 30 % sur les derniers jours »).
+
+PRIVÉ, DESCRIPTIF. Les matchs du « Top 30 % » du tableau des scores (les 30 % de matchs où le favori de l'algo avait le %
+le plus haut, sur la période : même tri que simulateur/vitrine._top_confiance, sur le dernier % affiché avant le match),
+chacun relié à la ligne Pinnacle du même match (closing_lines : premier relevé avant le début = ouverture, dernier
+relevé avant le début = clôture). Pour chaque match : le favori de l'algo, son %, la cote d'ouverture et de clôture de
+ce joueur chez Pinnacle (brutes) et la probabilité juste de clôture (marge retirée), le résultat.
+Résumé : vainqueurs trouvés, % moyen de l'algo, % juste moyen de la clôture, cote moyenne, et ce qu'aurait rendu
+1 unité sur chaque favori de l'algo À LA COTE DE CLÔTURE Pinnacle (indicatif : ce n'est pas un conseil, et la cote
+française est en général plus basse), par tranche de cote.
+Rien n'est conclu ici (pas de règle) ; tout part sur le Telegram PRIVÉ. Le journal public du workflow ne reçoit que
+des nombres de matchs, jamais une cote.
+
+    python simulateur/top30_cotes.py [racine] [--jours 30] [--telegram]
+"""
+import datetime as dt
+import json
+import math
+import os
+import sys
+import urllib.parse
+import urllib.request
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ICI)
+sys.path.insert(0, os.path.join(ICI, '..', 'scripts'))
+PART = 0.30
+TRANCHES = ((1.0, 1.20), (1.20, 1.40), (1.40, 1.70), (1.70, 100.0))
+
+
+def _p(pt):
+    try:
+        a, b = 1 / float(pt['home']), 1 / float(pt['away'])
+        return a / (a + b)
+    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+        return None
+
+
+def _cote(pt, cote_home):
+    try:
+        return float(pt['home'] if cote_home else pt['away'])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def matchs_juges(doc, depuis):
+    """[(match, p_home affiché, gagnant 'home'/'away')] jugés depuis `depuis` (AAAA-MM-JJ), sans abandon."""
+    out = []
+    for m in (doc or {}).get('matchs') or []:
+        r, p = m.get('reel') or {}, m.get('p_affiche')
+        if p is None or r.get('gagnant') not in ('home', 'away') or r.get('abandon') or r.get('forfait'):
+            continue
+        if str(m.get('debut') or '')[:10] < depuis or m.get('circuit') == 'ITF':
+            continue
+        out.append((m, float(p), r['gagnant']))
+    return out
+
+
+def top(L, part=PART):
+    conf = lambda x: max(x[1], 1 - x[1])  # noqa: E731
+    tri = sorted(L, key=conf, reverse=True)
+    return tri[:max(1, math.ceil(len(tri) * part))] if tri else []
+
+
+def relier(T, closing, cle):
+    idx = {}
+    for v in (closing or {}).values():
+        if v.get('home') and v.get('away') and v.get('history'):
+            idx[(v.get('date'), frozenset((cle(v['home']), cle(v['away']))))] = v
+    out = []
+    for m, p, g in T:
+        fav_home = p >= 0.5
+        ligne = {'jour': str(m.get('debut'))[:10], 'heure': str(m.get('debut'))[11:16], 'circuit': m.get('circuit'),
+                 'tournoi': m.get('tournoi'), 'fav': m['home'] if fav_home else m['away'],
+                 'adv': m['away'] if fav_home else m['home'], 'p_algo': p if fav_home else 1 - p,
+                 'gagne': (g == 'home') == fav_home}
+        ps = m.get('p_simulation')                     # 1002 : le % de la simulation seule (point par point)
+        if isinstance(ps, (int, float)):
+            ligne['p_simu'] = float(ps) if fav_home else 1 - float(ps)
+        h, a = cle(m.get('home') or ''), cle(m.get('away') or '')
+        v = None
+        for d in (ligne['jour'], (dt.date.fromisoformat(ligne['jour']) - dt.timedelta(days=1)).isoformat(),
+                  (dt.date.fromisoformat(ligne['jour']) + dt.timedelta(days=1)).isoformat()):
+            v = idx.get((d, frozenset((h, a))))
+            if v:
+                break
+        if v:
+            avant = [x for x in v['history'] if x.get('mins_before') is None or x['mins_before'] >= 0]
+            if avant:
+                meme = cle(v['home']) == h
+                fav_est_home_pin = fav_home == meme
+                po, pc = _p(avant[0]), _p(avant[-1])
+                if po is not None and pc is not None:
+                    ligne.update({'cote_ouv': _cote(avant[0], fav_est_home_pin), 'cote_clo': _cote(avant[-1], fav_est_home_pin),
+                                  'p_clo': pc if fav_est_home_pin else 1 - pc, 'p_ouv': po if fav_est_home_pin else 1 - po})
+        out.append(ligne)
+    return out
+
+
+def resume(L):
+    def bloc(X):
+        if not X:
+            return None
+        avec = [x for x in X if x.get('cote_clo')]
+        r = {'n': len(X), 'gagnes': sum(x['gagne'] for x in X), 'p_algo': sum(x['p_algo'] for x in X) / len(X),
+             'avec_cote': len(avec)}
+        if avec:
+            r.update({'p_clo': sum(x['p_clo'] for x in avec) / len(avec), 'cote_moy': sum(x['cote_clo'] for x in avec) / len(avec),
+                      'gagnes_cote': sum(x['gagne'] for x in avec),
+                      'rendement': sum((x['cote_clo'] - 1) if x['gagne'] else -1 for x in avec) / len(avec)})
+        return r
+    out = {'tous': bloc(L), 'tranches': {}, 'ecarts': {}}
+    # 1002 (Lucas : « une comparaison entre les cotes et nos % de simulation ») : l'algo plus haut, proche ou plus bas
+    # que le % juste de clôture, de combien, et qui avait raison
+    for nom, lo, hi in (("algo plus haut de 5 pts ou +", 0.05, 1), ("algo plus haut de 2 à 5 pts", 0.02, 0.05),
+                        ("à moins de 2 pts", -0.02, 0.02), ("algo plus bas de 2 pts ou +", -1, -0.02)):
+        X = [x for x in L if x.get('cote_clo') and lo <= x['p_algo'] - x['p_clo'] < hi]
+        out['ecarts'][nom] = bloc(X)
+    for lo, hi in TRANCHES:
+        X = [x for x in L if x.get('cote_clo') and lo <= x['cote_clo'] < hi]
+        out['tranches'][f"{lo:.2f}-{hi:.2f}" if hi < 100 else f"{lo:.2f}+"] = bloc(X)
+    return out
+
+
+def _pc(x):
+    return f"{100 * x:.1f} %".replace('.', ',')
+
+
+def texte(L, R, jours):
+    t = R['tous']
+    if not t:
+        return ["Top 30 % — aucun match jugé sur la période."]
+    l = [f"🎯 Top 30 % — {jours} derniers jours (PRIVÉ)",
+         f"{t['n']} matchs · vainqueurs trouvés {t['gagnes']}/{t['n']} ({_pc(t['gagnes'] / t['n'])}) · % moyen de l'algo {_pc(t['p_algo'])}"]
+    if t.get('avec_cote'):
+        l += [f"Avec la ligne Pinnacle : {t['avec_cote']} matchs · gagnés {t['gagnes_cote']} ({_pc(t['gagnes_cote'] / t['avec_cote'])})",
+              f"% juste moyen à la clôture {_pc(t['p_clo'])} · cote moyenne de clôture {t['cote_moy']:.2f}",
+              f"1 unité sur chaque favori à la cote de clôture : rendement {t['rendement'] * 100:+.1f} % (indicatif)", "",
+              "Par tranche de cote de clôture :"]
+        for k, b in R['tranches'].items():
+            if b:
+                l.append(f"  {k} : {b['n']} matchs, gagnés {_pc(b['gagnes'] / b['n'])}, juste {_pc(b['p_clo'])}, rendement {b['rendement'] * 100:+.1f} %")
+        avec = [x for x in L if x.get('cote_clo')]
+        if avec:
+            l += ["", f"Algo contre clôture : écart moyen {100 * sum(x['p_algo'] - x['p_clo'] for x in avec) / len(avec):+.1f} pts "
+                  "(positif = l'algo plus sûr que la cote)"]
+            for k, b in R['ecarts'].items():
+                if b:
+                    l.append(f"  {k} : {b['n']} matchs · algo {_pc(b['p_algo'])} · cote {_pc(b['p_clo'])} · réel {_pc(b['gagnes'] / b['n'])}")
+            S = [x for x in avec if 'p_simu' in x]
+            if S:
+                l.append(f"  simulation seule : {_pc(sum(x['p_simu'] for x in S) / len(S))} en moyenne sur {len(S)} matchs "
+                         f"(cote {_pc(sum(x['p_clo'] for x in S) / len(S))}, réel {_pc(sum(x['gagne'] for x in S) / len(S))})")
+    l += ["", "Détail (favori de l'algo · % algo [simulation] · cote ouverture → clôture · % juste clôture · écart · résultat) :"]
+    for x in sorted(L, key=lambda x: (x['jour'], x['heure'])):
+        c = (f"{x['cote_ouv']:.2f} → {x['cote_clo']:.2f} · juste {_pc(x['p_clo'])} · écart {100 * (x['p_algo'] - x['p_clo']):+.1f}"
+             if x.get('cote_clo') else "pas de ligne Pinnacle")
+        simu = f" [{_pc(x['p_simu'])}]" if 'p_simu' in x else ""
+        l.append(f"{x['jour'][8:10]}/{x['jour'][5:7]} {x['circuit']} · {x['fav']} (c. {x['adv']}) · {_pc(x['p_algo'])}{simu} · {c} · "
+                 f"{'✅' if x['gagne'] else '❌'}")
+    return l
+
+
+def envoyer(lignes):
+    tok, chat = os.environ.get('TELEGRAM_TOKEN'), os.environ.get('TELEGRAM_CHAT_ID')
+    if not tok or not chat:
+        return False
+    paquets, cur = [], ''
+    for x in lignes:
+        if len(cur) + len(x) + 1 > 3800:
+            paquets.append(cur)
+            cur = ''
+        cur += x + '\n'
+    if cur:
+        paquets.append(cur)
+    for p in paquets:
+        data = urllib.parse.urlencode({'chat_id': chat, 'text': p, 'disable_web_page_preview': 'true'}).encode()
+        urllib.request.urlopen(f"https://api.telegram.org/bot{tok}/sendMessage", data=data, timeout=30).read()
+    return True
+
+
+def main(argv):
+    jours, args, i = 30, [], 1
+    while i < len(argv):
+        if argv[i] == '--jours':
+            jours, i = int(argv[i + 1]), i + 2
+            continue
+        if not argv[i].startswith('--'):
+            args.append(argv[i])
+        i += 1
+    racine = args[0] if args else os.path.join(ICI, '..')
+    import elo as E
+    import closing_store as CS
+    with open(os.path.join(racine, 'Tennis_Edge_Lab', 'live', 'pronostics_resultats.json'), encoding='utf-8') as f:
+        doc = json.load(f)
+    depuis = (dt.date.today() - dt.timedelta(days=jours - 1)).isoformat()
+    T = top(matchs_juges(doc, depuis))
+    closing = CS.load_all_or(os.path.join(racine, 'closing_lines.json'), {}, max_age_days=None) or {}
+    L = relier(T, closing, E.cle)
+    R = resume(L)
+    lignes = texte(L, R, jours)
+    t = R['tous'] or {}
+    print(f"Top 30 % : {t.get('n', 0)} matchs, dont {t.get('avec_cote', 0)} reliés à une ligne (détail sur le Telegram privé).")
+    if '--telegram' in argv:
+        print('envoyé' if envoyer(lignes) else 'Telegram non configuré : rien envoyé')
+    elif '--afficher' in argv:
+        print('\n'.join(lignes))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))
