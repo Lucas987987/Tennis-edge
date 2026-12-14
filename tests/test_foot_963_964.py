@@ -77,7 +77,11 @@ def test_noms_manquants(tmp_path, monkeypatch):
     json.dump({div: {"x": "x"} for div in ES.LIGUES}, open(tmp_path / "noms.json", "w"))
     vus = []
     ES.main(["--noms", "--manquants"], get=lambda u: vus.append(u) or None)
-    assert vus and all(any(s in u for s in ES.LIGUES_DONNEES.values()) for u in vus)
+    # 989 : sur le serveur, foot/brut contient aussi les championnats ajoutés (983, 987) : ils sont « manquants » eux aussi
+    ok = set(ES.LIGUES_DONNEES.values()) | set(getattr(ES, "LIGUES_NOUVELLES", {}).values()) | set(getattr(ES, "LIGUES_ESPN", {}).values())
+    ok |= {x for v in getattr(ES, "ALTERNATIVES", {}).values() for x in v}
+    assert vus and all(any(f"/soccer/{s}/" in u for s in ok) for u in vus)
+    assert not any(f"/soccer/{s}/" in u for s in ES.LIGUES.values() for u in vus)          # les 7 publiés ont déjà leurs noms
 
 
 def test_workflow_964():
