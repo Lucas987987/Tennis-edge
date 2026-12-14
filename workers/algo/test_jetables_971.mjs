@@ -7,7 +7,7 @@ import { estJetable, domaines, desactiver, balayerJetables, balayageQuotidien, C
 
 const CLE = 'k'.repeat(40);
 function r2() {
-  const m = new Map(), v = new Map();
+  const m = new Map(), v = new Map(), up = new Map();
   return {
     m,
     get: async (k) => (m.has(k) ? { body: m.get(k), size: m.get(k).length, etag: 'e' + (v.get(k) || 0), text: async () => m.get(k) } : null),
@@ -15,6 +15,8 @@ function r2() {
       if (o.onlyIf && o.onlyIf.etagMatches && o.onlyIf.etagMatches !== 'e' + (v.get(k) || 0)) return null;
       m.set(k, String(x)); v.set(k, (v.get(k) || 0) + 1); return { key: k };
     },
+    head: async (k) => (m.has(k) ? { uploaded: up.get(k) || new Date('2026-01-01T00:00Z') } : null),
+    up: (k, d) => up.set(k, new Date(d)),
     delete: async (k) => { m.delete(k); v.delete(k); },
     list: async ({ prefix }) => ({ objects: [...m.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })), truncated: false }),
   };
@@ -91,6 +93,9 @@ test('971 : balayage — désactive les comptes jetables, laisse les payants act
   assert.equal(await balayageQuotidien(env, Date.parse('2026-12-14T06:00Z')), 0);             // premier passage : tout de suite
   assert.ok(C.m.has(CLE_BALAYAGE));
   assert.equal(await balayageQuotidien(env, Date.parse('2026-12-14T12:00Z')), null);          // pas deux fois dans la journée
+  C.m.set(CLE_JETABLES, JSON.stringify(['securemail.edu.pl'])); C.up(CLE_JETABLES, '2026-12-14T13:00Z');   // 975 : liste renvoyée
+  assert.equal(await balayageQuotidien(env, Date.parse('2026-12-14T13:07Z')), 0);             // → balayage tout de suite
+  assert.equal(await balayageQuotidien(env, Date.parse('2026-12-14T14:07Z')), null);          // puis plus avant 20 h
   const r = await worker.fetch(post('/compte/api/connexion', { email: 'h4@securemail.edu.pl', mdp: 'x' }), env);
   assert.notEqual(r.status, 200);
 });

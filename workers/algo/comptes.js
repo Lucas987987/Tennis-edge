@@ -661,7 +661,13 @@ export const CLE_BALAYAGE = 'prive/comptes/balayage_jetables.json';
 export async function balayageQuotidien(env, maintenant = Date.now(), f = fetch) {
   let dernier = 0;
   try { const o = await env.COFFRE.get(CLE_BALAYAGE); dernier = o ? Date.parse(JSON.parse(await o.text()).le) || 0 : 0; } catch (e) { dernier = 0; }
-  if (maintenant - dernier < 20 * 3600e3) return null;
+  // 975 : aussi dès que la liste des adresses jetables a été renvoyée au coffre après le dernier balayage (le lundi,
+  // ou un lancement à la main de « Comptes - liste des adresses jetables ») — sans attendre le lendemain.
+  let liste = 0;
+  try { const h = typeof env.COFFRE.head === 'function' ? await env.COFFRE.head(CLE_JETABLES) : null; liste = h && h.uploaded ? new Date(h.uploaded).getTime() || 0 : 0; } catch (e) { liste = 0; }
+  const nouvelle = liste > dernier;
+  if (maintenant - dernier < 20 * 3600e3 && !nouvelle) return null;
+  if (nouvelle) MEMO_JETABLES.t = 0;                         // relire la nouvelle liste tout de suite
   await env.COFFRE.put(CLE_BALAYAGE, JSON.stringify({ le: new Date(maintenant).toISOString() }), { httpMetadata: { contentType: 'application/json' } });
   return balayerJetables(env, maintenant, f);
 }
