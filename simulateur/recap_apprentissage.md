@@ -1,6 +1,6 @@
 # Récapitulatif de l’apprentissage — 2026-W51
 
-Généré le 2026-12-14T20:40:07+00:00 · état **a_verifier**.
+Généré le 2026-12-14T20:56:05+00:00 · état **a_verifier**.
 
 > Lecture seule des rapports hebdomadaires. Les populations restent séparées ; aucune adoption nouvelle n’est déclenchée par ce document et aucun gain de ROI n’est déduit.
 
@@ -8,19 +8,19 @@ Généré le 2026-12-14T20:40:07+00:00 · état **a_verifier**.
 
 - **Facteurs adoptés** : Adversaires communs, Conditions, Contexte du tournoi, dotation, Durée, Face-à-face, Forme et fatigue, Matchup, Morphologie, Points importants, Pression, Profil de réaction, Styles, Vitesse du court, voyage.
 - **Candidats encore en attente** : densite_air.
-- **Apprentissage sur nos propres pronostics** : non_adopte — 2402/400 matchs documentés ; en attente : 3 nouveaux matchs depuis le dernier jugement (il en faut 30)
-- **Pronostics récents évalués** : 2353 matchs ; exactitude de la combinaison 68.51 %.
+- **Apprentissage sur nos propres pronostics** : non_adopte — 2399/400 matchs documentés ; en attente : 0 nouveaux matchs depuis le dernier jugement (il en faut 30)
+- **Pronostics récents évalués** : 2395 matchs ; exactitude de la combinaison 68.52 %.
 - **Dérive** : surveillance ; 0 alerte(s).
 - **Champion modifié cette semaine** : oui.
 
 ## Facteurs : apprentissage et jugement
 
-Effectifs : **9044** matchs d’apprentissage et **2244** matchs de jugement.
+Effectifs : **9136** matchs d’apprentissage et **2214** matchs de jugement.
 
 | Mesure sur le jugement | Avant | Après | Variation favorable |
 |---|---:|---:|---:|
-| Log loss | 0.62997 | 0.61031 | 0.01966 |
-| Exactitude | 64.5 % | 66.4 % | 1.9 point(s) |
+| Log loss | 0.63296 | 0.61326 | 0.0197 |
+| Exactitude | 64.4 % | 65.9 % | 1.5 point(s) |
 
 La log loss est plus faible quand elle est meilleure. Ce avant/après appartient au jugement des facteurs ; il n’est pas mélangé avec les pronostics récents ci-dessous.
 
@@ -28,36 +28,36 @@ La log loss est plus faible quand elle est meilleure. Ce avant/après appartient
 
 | Groupe | Candidat brut | Statut |
 |---|---|---|
-| Blessure | non | pas adopté (cumul : gain -0.0000 ± 0.0000, garde -0.0004 ± 0.0002, sur 3555 matchs ; il en faut 300 et 2 erreurs types) |
-| Match Charting | non | pas adopté (cumul : gain -0.0000 ± 0.0000, garde -0.0002 ± 0.0004, sur 3555 matchs ; il en faut 300 et 2 erreurs types) |
-| densite_air | oui | pas adopté (cumul : gain +0.0001 ± 0.0000, garde -0.0001 ± 0.0000, sur 3555 matchs ; il en faut 300 et 2 erreurs types) |
+| Blessure | non | pas adopté (cumul : gain -0.0000 ± 0.0000, garde -0.0004 ± 0.0002, sur 3573 matchs ; il en faut 300 et 2 erreurs types) |
+| Match Charting | non | pas adopté (cumul : gain +0.0000 ± 0.0000, garde -0.0002 ± 0.0004, sur 3573 matchs ; il en faut 300 et 2 erreurs types) |
+| densite_air | oui | pas adopté (cumul : gain +0.0001 ± 0.0000, garde -0.0001 ± 0.0000, sur 3573 matchs ; il en faut 300 et 2 erreurs types) |
 
 ## Performance des pronostics récents
 
 | Matchs | Log loss | Brier | Exactitude | Score exact | Erreur moyenne de jeux |
 |---:|---:|---:|---:|---:|---:|
-| 2353 | 0.581683 | 0.19965 | 68.51 % | 3.19 % | 4.832666 |
+| 2395 | 0.582407 | 0.199958 | 68.52 % | 3.18 % | 4.834435 |
 
 ## Recalibrage : décisions séparées
 
-Direct : **2357** pronostics sur **8** semaine(s). Rejoué : **7528** pronostics sur **19** semaine(s). Les deux populations ne sont jamais agrégées.
+Direct : **2399** pronostics sur **9** semaine(s). Rejoué : **7590** pronostics sur **20** semaine(s). Les deux populations ne sont jamais agrégées.
 
 | Population | Méthode | Statut | Gain pondéré de log loss | Fenêtres positives | Adopté |
 |---|---|---|---:|---:|---|
-| direct | Contraction hiérarchique | confirmation | -0.009929 | 0/2 | non |
-| direct | Isotone | confirmation | -0.041088 | 0/2 | non |
-| direct | Régression logistique | confirmation | -0.001498 | 0/2 | non |
-| rejoue | Contraction hiérarchique | confirmation | -0.001922 | 5/9 | non |
-| rejoue | Isotone | confirmation | -0.047244 | 1/9 | non |
-| rejoue | Régression logistique | confirmation | -0.001753 | 3/9 | non |
+| direct | Contraction hiérarchique | confirmation | -0.008378 | 0/3 | non |
+| direct | Isotone | confirmation | -0.043166 | 0/3 | non |
+| direct | Régression logistique | confirmation | -0.001008 | 1/3 | non |
+| rejoue | Contraction hiérarchique | confirmation | -0.001943 | 4/9 | non |
+| rejoue | Isotone | confirmation | -0.046971 | 1/9 | non |
+| rejoue | Régression logistique | confirmation | -0.001779 | 3/9 | non |
 
 ## Gouvernance, dérive et champion
 
 - **Gouvernance** : a_verifier.
 - **Promotions retenues** : aucune.
 - **Promotions différées** : aucune.
-- **Dérive** : surveillance, sur 2353 matchs ; alertes : aucune.
-- **Empreinte du champion** : `50212b50de548d9ffed7e0279922c73c56f687e1eb0de79170bbe90163d09bb7`.
+- **Dérive** : surveillance, sur 2395 matchs ; alertes : aucune.
+- **Empreinte du champion** : `4f2b476ece9ea0e5eef76110715c333ee03fa74b3c676acc9a03564b156639f9`.
 - **Sources manquantes** : aucune.
 
 Ce récapitulatif décrit l’apprentissage et ses contrôles. Il ne constitue ni une preuve prospective supplémentaire ni une promesse d’amélioration future des vainqueurs, des scores ou du ROI.
