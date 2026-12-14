@@ -13,7 +13,7 @@ def test_liens_et_textes():
     h = lire('algo', 'index.html')
     assert 'href="/badminton" data-t="bad_btn">🏸 Badminton</a>' in h and 'data-t="lg_bad"' in h
     assert h.count("bad_btn:'🏸 Badminton', lg_bad:'Badminton'") == 2
-    assert '"Quatre sports"' in h and '"Four sports"' in h and 'tennis de table, badminton.' in h   # 761 ; 905 : dans les 18 avantages de Plus
+    assert '"Cinq sports"' in h and '"Five sports"' in h and 'tennis de table, badminton.' in h   # 761 ; 905 : dans les 18 avantages de Plus
     t = lire('algo', 'tennis-de-table.html')
     assert '<a class="btn" href="/badminton" id="l-bad">Badminton</a>' in t
     assert 'le tennis, le tennis de table, le badminton et le basket' in t   # 761
