@@ -72,3 +72,23 @@ def test_972_plage_refusee_puis_mois_puis_jour():
     r = ES.evenements("fra.1", dt.date(2026, 12, 1), dt.date(2026, 12, 3), get_jour)
     assert [e["id"] for e in r] == ["1", "2", "3"] and ES.FORMAT == {"plage": False, "mois": False}
     assert len(vus) == 2 + 3
+
+
+def test_974_mois_plafonne_jour_par_jour():
+    """974 : une réponse au mois de 100 matchs ou plus est sans doute coupée → ce mois est relu jour par jour."""
+    def ev(i, j):
+        return {"id": str(i), "competitions": [{"date": f"2026-12-{j:02d}T20:00Z", "status": {"type": {"state": "post", "completed": True}},
+                "competitors": [{"homeAway": "home", "score": "1", "team": {"displayName": "A"}}, {"homeAway": "away", "score": "0", "team": {"displayName": "B"}}]}]}
+    vus = []
+    def get(u):
+        vus.append(u)
+        q = u.split("dates=")[-1]
+        if "-" in q:
+            return None
+        if len(q) == 6:
+            return {"events": [ev(i, 1 + i % 28) for i in range(100)]}
+        return {"events": [ev(1000 + int(q[-2:]), int(q[-2:]))]}
+    ES.reinitialiser()
+    r = ES.evenements("eng.2", dt.date(2026, 12, 1), dt.date(2026, 12, 3), get)
+    assert sorted(e["id"] for e in r) == ["1001", "1002", "1003"] and ES.FORMAT["mois"] is True
+    assert sum(len(u.split("dates=")[-1]) == 8 for u in vus) == 3
