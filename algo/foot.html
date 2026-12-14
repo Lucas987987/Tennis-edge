@@ -76,6 +76,15 @@ table{border-collapse:collapse;width:100%;font-size:.88rem;margin:6px 0;font-var
 .sel-l{display:block;margin:8px 0}.sel-l span{display:block;font-size:.74rem;color:var(--dim);font-weight:600;margin:0 0 3px 2px}
 .sel{width:100%;min-height:48px;padding:10px 12px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:inherit;font-weight:700;font-size:1rem}
 .rech{font-weight:500;margin:0 0 6px}
+/* 1009 : les compétitions en pastilles sur 2 lignes qui défilent (plus de menu déroulant) ; la choisie en surbrillance */
+.comps{position:relative;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:8px 0;padding:2px 0 4px}.comps::-webkit-scrollbar{display:none}
+.comp-p{scroll-snap-align:start;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:inherit;font-weight:700;font-size:.9rem;white-space:nowrap;cursor:pointer}
+.comp-p.actif{border:2px solid var(--ball);padding:0 13px;background:linear-gradient(135deg,rgba(255,214,10,.14),transparent 60%),var(--panel)}
+/* 1009 : compositions, absents, effectif */
+.compo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:6px 0 0}.compo>div{min-width:0}.compo ol,.eff{list-style:none;margin:4px 0;padding:0;font-size:.86rem}
+.compo li,.eff li{padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.compo li i,.eff li i{display:inline-block;min-width:1.6em;font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums}
+.sys{font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid var(--line2);white-space:nowrap}.banc{font-size:.8rem;color:var(--dim);margin:4px 0 0;overflow-wrap:anywhere}.eff-t{margin:10px 0 0;font-size:.74rem;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.abs{list-style:none;margin:4px 0;padding:0;font-size:.88rem}.abs li{padding:3px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.abs small{color:var(--dim)}.grp-t{margin:10px 0 2px}
 .coupes-e{display:grid;gap:8px;margin:8px 0 10px}.coupe-c{display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--line2);background:var(--panel);color:var(--ink);border-radius:16px;padding:10px 14px;cursor:pointer;font:inherit}
 .coupe-c.cl .coupe-n{font-size:1.15rem}.coupe-n{font-weight:800;font-size:1rem}
 .coupe-c.actif{border:2px solid var(--ball);padding:14px;background:linear-gradient(135deg,rgba(255,214,10,.14),transparent 60%),var(--panel)}   /* 994 : la coupe choisie en surbrillance (la Ligue des champions quand aucune coupe n'est choisie) */.coupe-l{font-size:.84rem;color:var(--dim)}
@@ -327,7 +336,9 @@ function vueMatch() {
     if (m.buts && m.rho != null && st === 'avenir') d += demande(m);
     h += `<div class="carte">${d}<p style="margin:8px 0 0"><small>${C.coupe ? tx("Coupe d'Europe en rodage : seuls les pronostics qui ont battu la référence naïve sur les saisons 2021-22 à 2025-26 rejouées, dans chaque moitié de la période, avec une calibration acceptée, sont affichés. Le nombre de matchs rejoués reste faible (les équipes changent chaque saison) : chaque % est figé au coup d'envoi et mesuré en direct, et un pronostic qui ne tient pas est retiré automatiquement.", 'European cup, still learning: only predictions that beat the naive baseline over the replayed 2021-22 to 2025-26 seasons, in each half of the period, with accepted calibration, are shown. The number of replayed matches is still small (teams change every season): each % is frozen at kick-off and measured live, and a prediction that does not hold is withdrawn automatically.') : tx("Seuls les pronostics qui ont battu la référence naïve sur 4 saisons rejouées sont affichés pour ce championnat. La note de fiabilité dit à quel point, dans la même tranche de %, l'annoncé a collé au réel sur ces saisons ; elle baisse quand une équipe a peu joué cette saison ou vient de monter.", "Only predictions that beat the naive baseline over 4 replayed seasons are shown for this league. The reliability score says how closely, in the same % band, announced matched reality over those seasons; it drops when a team has played little this season or was just promoted.")}</small></p></div>`;
   } else if (st !== 'fini') h += LIBRE() ? blocCompte() : blocPlus();
+  h += faitsMatch(m);   // 1009 : compositions, blessés et suspendus (des faits)
   h += chronoHtml(m, m.chrono) + statsMatch(m);   // 987 : des faits (chronologie du match terminé, statistiques descriptives)
+  if (!statsMatch(m)) h += liensEquipes(m);   // 1009 : chaque match mène aux pages de ses deux équipes
   const pubs = (C.publiables || []).map(k => k === '1n2' ? tx('victoire / nul', 'win / draw') : (LIB[k] || LIBB[k] || k)).join(', ');
   h += `<p class="sub">${C.coupe ? tx('Publié pour cette coupe (en rodage)', 'Published for this cup (learning)') : tx('Publié pour ce championnat', 'Published for this league')} : ${esc(pubs)}. <button type="button" class="retour" data-v2="bilan">${tx('Le bilan ›', 'Track record ›')}</button></p>`;
   return h;
@@ -577,10 +588,12 @@ function vueDecalages() {
 }
 
 function rend() {
+  const defile = avantRendu();   // 1009
   const v = E.vue === 'match' ? vueMatch() : E.vue === 'comp' ? vueComp() : E.vue === 'equipe' ? vueEquipe() : E.vue === 'bilan' ? vueBilan() : E.vue === 'decal' && DC_PUBLIC ? vueDecalages() : vueMatchs();
   $('#vue').innerHTML = v + `<p class="pied-jeu">${tx("Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).", 'This site gives no betting advice. Sports betting is for adults only and carries risks.')}</p>`;
   const s = $('#seo'); if (s) s.remove();
   document.querySelectorAll('.nav-bas [data-v]').forEach(b => b.setAttribute('aria-current', b.dataset.v === (E.vue === 'match' ? 'matchs' : E.vue === 'equipe' ? 'comp' : E.vue) ? 'page' : 'false'));
+  apresRendu(defile);   // 1009 : la pastille choisie à l'écran ; une entrée d'historique par changement de navigation
 }
 document.addEventListener('click', ev => {
   const t = ev.target.closest('[data-f],[data-c],[data-match],[data-retour],[data-v],[data-v2],[data-lang],#theme');
@@ -601,6 +614,7 @@ fetch('/foot.json', { credentials: 'same-origin', cache: 'no-store' }).then(r =>
   if (!M.some(m => jourP(debut(m)) === auj)) E.filtre = M.some(m => etat(m) === 'avenir') ? 'avenir' : 'fini';
   { const k = lireComp(); if (k && (d.championnats || {})[k]) E.comp = k; }   // 987 : le choix mémorisé ou le lien profond (?c=CL)
   if (location.hash === '#classements') E.vue = 'comp';
+  lireUrlNav(d);   // 1009 : un lien partagé (?m=…, ?eq=…, ?v=…, ?o=…) rouvre la même étape
   if (!filtres().length && E.comp) E.filtre = M.some(m => m.div === E.comp && etat(m) === 'avenir') ? 'avenir' : 'fini';
   if (location.hash === '#decalages' && DC_PUBLIC) E.vue = 'decal';   // 977 ; 981 : seulement si la rubrique est publiée
   rend();
@@ -626,16 +640,12 @@ function lireComp() {
   try { k = new URLSearchParams(location.search).get('c') || localStorage.getItem('ft_comp') || ''; } catch (e) { /* */ }
   return k;
 }
-function selecteur(tout, autres) {   // le menu des compétitions : Coupes d'Europe d'abord, puis les championnats
+function selecteur(tout, autres) {   // le choix de la compétition — 1009 : des pastilles sur 2 lignes (pastillesComp), plus de menu déroulant
   const C = (D && D.championnats) || {}, P = CP();
   const cles = Object.keys(C).concat(autres ? Object.keys(P).filter(k => !C[k]) : []);
-  const coupes = ORDRE_COUPES.filter(k => cles.includes(k));
-  const pub = cles.filter(k => !coupes.includes(k) && C[k]), don = cles.filter(k => !coupes.includes(k) && !C[k]);
-  const opt = k => `<option value="${esc(k)}"${E.comp === k ? ' selected' : ''}>${esc(nomCP(k))}${ORDRE_COUPES.includes(k) ? ' · ' + tx('en rodage', 'learning') : ''}</option>`;
-  const grp = (t, L) => L.length ? `<optgroup label="${esc(t)}">${L.map(opt).join('')}</optgroup>` : '';
-  return `<label class="sel-l"><span>${tx('Compétition', 'Competition')}</span><select class="sel" data-sel aria-label="${tx('Choisir une compétition', 'Choose a competition')}">
-    ${tout ? `<option value=""${E.comp ? '' : ' selected'}>${tx('Tous les championnats', 'All competitions')}</option>` : ''}
-    ${grp(tx("Coupes d'Europe", 'European cups'), coupes)}${grp(tx('Championnats', 'Leagues'), pub)}${grp(tx('Autres championnats', 'Other leagues'), don)}</select></label>`;
+  const coupes = tout ? [] : ORDRE_COUPES.filter(k => cles.includes(k));   // vue Matchs : les Coupes d'Europe ont leurs cartes juste au-dessus
+  const pub = cles.filter(k => !ORDRE_COUPES.includes(k) && C[k]), don = cles.filter(k => !ORDRE_COUPES.includes(k) && !C[k]);
+  return pastillesComp((tout ? [''] : []).concat(coupes, pub, don));
 }
 function carteCoupes() {   // la case des Coupes d'Europe, Ligue des champions en tête : jamais vide
   const C = (D && D.championnats) || {}, P = CP(), auj = jourP(new Date());
@@ -719,15 +729,20 @@ function statsMatch(m) {   // les statistiques descriptives d'un match : jamais 
     <p style="margin:8px 0 0">${lienEquipe(m.div, m.dom)}${lienEquipe(m.div, m.ext)}<button type="button" class="retour" data-comp="${esc(m.div)}">${esc(nomCP(m.div))} ›</button></p></div>`;
 }
 /* --- la vue Compétition : classement, résultats par semaine, joueurs, statistiques */
-const classementDe = k => (CP()[k] && Array.isArray(CP()[k].classement)) ? CP()[k].classement : [];
+// 1009 : le classement officiel (relevé sur les tableaux publics) quand il existe, sinon le classement calculé par nos soins
+const officielDe = k => { const o = CP()[k] && CP()[k].officiel, G = o && Array.isArray(o.groupes) ? o.groupes.filter(g => g && Array.isArray(g.lignes) && g.lignes.length && g.lignes.every(r => r && typeof r === 'object' && r.e)) : [];
+  return G.length ? { maj: o.maj, groupes: G } : null; };
+const classementDe = k => { const o = officielDe(k); return o && o.groupes.length === 1 ? o.groupes[0].lignes : (CP()[k] && Array.isArray(CP()[k].classement)) ? CP()[k].classement : []; };
 const aFiche = (k, n) => !!(CP()[k] && ((Array.isArray(CP()[k].resultats) && CP()[k].resultats.some(r => r[1] === n || r[2] === n)) || (ORDRE_COUPES.includes(k) && ((CP()[k].europe && CP()[k].europe[n]) || ((D && D.matchs) || []).some(m => m.div === k && (m.dom === n || m.ext === n))))));   // 988 : + un club de coupe sans résultat cette saison
 const lienEquipe = (k, n) => aFiche(k, n) ? `<button type="button" class="retour" data-eq="${esc(k)}|${esc(n)}">${esc(n)} ›</button> ` : '';
 function tableClassement(k) {
-  const L = classementDe(k);
-  if (!L.length) return `<p class="vide">${CP()[k] && CP()[k].coupe ? tx("Pas de classement unique pour cette coupe à ce stade (phase à élimination directe ou ancien format).", 'No single table for this cup at this stage.') : tx('Classement indisponible pour le moment.', 'Table not available yet.')}</p>`;
-  return `<div class="tab-x"><table class="cl-t"><tr><th>#</th><th>${tx('Équipe', 'Team')}</th><th>Pts</th><th>${tx('J', 'P')}</th><th>${tx('Diff', 'GD')}</th><th>${tx('G', 'W')}</th><th>${tx('N', 'D')}</th><th>${tx('P', 'L')}</th><th>${tx('BP', 'GF')}</th><th>${tx('BC', 'GA')}</th><th>${tx('Forme', 'Form')}</th></tr>
-    ${L.map((r, i) => `<tr><td>${i + 1}</td><td>${aFiche(k, r.e) ? `<button type="button" class="lien-eq" data-eq="${esc(k)}|${esc(r.e)}">${esc(r.e)}</button>` : esc(r.e)}</td><td><b>${txtNb(r.pts)}</b></td><td>${txtNb(r.j)}</td><td>${nb(r.diff) !== null && r.diff > 0 ? '+' : ''}${txtNb(r.diff)}</td><td>${txtNb(r.g)}</td><td>${txtNb(r.n)}</td><td>${txtNb(r.p)}</td><td>${txtNb(r.bp)}</td><td>${txtNb(r.bc)}</td><td class="pf-c">${pastilles(r.forme)}</td></tr>`).join('')}</table></div>
-    <p class="sub">${tx('Départage : points, différence de buts, buts marqués. Confrontations directes et pénalités de points non prises en compte : le classement officiel peut différer.', 'Tie-break: points, goal difference, goals scored. Head-to-head and points deductions are not applied: the official table may differ.')}${CP()[k].coupe ? ' ' + tx('Phase de ligue.', 'League phase.') : ''}</p>`;
+  const O = officielDe(k), L = O ? [] : classementDe(k);
+  if (!O && !L.length) return `<p class="vide">${CP()[k] && CP()[k].coupe ? tx("Pas de classement unique pour cette coupe à ce stade (phase à élimination directe ou ancien format).", 'No single table for this cup at this stage.') : tx('Classement indisponible pour le moment.', 'Table not available yet.')}</p>`;
+  const table = R => `<div class="tab-x"><table class="cl-t"><tr><th>#</th><th>${tx('Équipe', 'Team')}</th><th>Pts</th><th>${tx('J', 'P')}</th><th>${tx('Diff', 'GD')}</th><th>${tx('G', 'W')}</th><th>${tx('N', 'D')}</th><th>${tx('P', 'L')}</th><th>${tx('BP', 'GF')}</th><th>${tx('BC', 'GA')}</th><th>${tx('Forme', 'Form')}</th></tr>
+    ${R.map((r, i) => `<tr><td>${nb(r.rang) !== null ? r.rang : i + 1}</td><td>${aFiche(k, r.e) ? `<button type="button" class="lien-eq" data-eq="${esc(k)}|${esc(r.e)}">${esc(r.e)}</button>` : esc(r.e)}</td><td><b>${txtNb(r.pts)}</b>${nb(r.ded) !== null && r.ded > 0 ? ` <small>(−${r.ded})</small>` : ''}</td><td>${txtNb(r.j)}</td><td>${nb(r.diff) !== null && r.diff > 0 ? '+' : ''}${txtNb(r.diff)}</td><td>${txtNb(r.g)}</td><td>${txtNb(r.n)}</td><td>${txtNb(r.p)}</td><td>${txtNb(r.bp)}</td><td>${txtNb(r.bc)}</td><td class="pf-c">${pastilles(r.forme)}</td></tr>`).join('')}</table></div>`;
+  if (O) return O.groupes.map(g => `${O.groupes.length > 1 && g.nom ? `<p class="grp-t"><b>${esc(g.nom)}</b></p>` : ''}${table(g.lignes)}`).join('')
+    + `<p class="sub"><b>${tx('Classement officiel', 'Official table')}</b>${jourCourt(O.maj) ? ' · ' + tx('relevé du', 'as of') + ' ' + esc(jourCourt(O.maj)) : ''} ${tx('sur les tableaux publics des compétitions.', 'from the public competition boards.')}${O.groupes.some(g => g.lignes.some(r => nb(r.ded) !== null && r.ded > 0)) ? ' ' + tx('Entre parenthèses : points retirés par la ligue.', 'In brackets: points deducted by the league.') : ''}${CP()[k].coupe ? ' ' + tx('Phase de ligue.', 'League phase.') : ''}</p>`;
+  return table(L) + `<p class="sub"><b>${tx('Classement calculé par nos soins.', 'Table computed by us.')}</b> ${tx('Départage : points, différence de buts, buts marqués. Confrontations directes et pénalités de points non prises en compte : le classement officiel peut différer.', 'Tie-break: points, goal difference, goals scored. Head-to-head and points deductions are not applied: the official table may differ.')}${CP()[k].coupe ? ' ' + tx('Phase de ligue.', 'League phase.') : ''}</p>`;
 }
 const lundiDe = j => { const d = new Date(String(j).slice(0, 10) + 'T12:00:00'); if (isNaN(d)) return ''; d.setDate(d.getDate() - (d.getDay() + 6) % 7); return jourP(d); };
 function resultatsComp(k) {   // les résultats, semaine par semaine (nos sources ne numérotent pas les journées)
@@ -803,6 +818,7 @@ function vueEquipe() {
     ${S.length ? `<p>${tx('Séries en cours', 'Current runs')} : ${S.map(a => `<b>${a[1]}</b> ${a[0]}`).join(' · ')}</p>` : ''}
     ${Eu ? `<p>${tx('Bilan européen depuis 2011', 'European record since 2011')} : ${bilanTxt(Eu)}</p>` : ''}</div>`;
   if (av.length) h += `<div class="carte"><b>${tx('Prochains matchs', 'Next matches')}</b><ul class="st-l res">${av.map(m => `<li><small>${esc(jourCourt(jourP(debut(m))))} ${heure(m)} · ${esc(nomCP(m.div))}</small> <button type="button" class="lien-eq" data-match="${esc(m.id)}">${esc(m.dom)} – ${esc(m.ext)}</button></li>`).join('')}</ul></div>`;
+  h += faitsEquipe(k, n);   // 1009 : absents, chiffres détaillés (Plus), effectif
   h += coupesClub(A);   // 988 : ses matchs de coupe de la saison
   h += `<div class="carte"><b>${tx('Derniers résultats', 'Latest results')}</b><ul class="st-l res">${vu.slice(-12).reverse().map(x => `<li><small>${esc(jourCourt(x.d))}</small> ${x.l === 'D' ? tx('dom.', 'home') : tx('ext.', 'away')} ${aFiche(k, x.adv) ? `<button type="button" class="lien-eq" data-eq="${esc(k)}|${esc(x.adv)}">${esc(x.adv)}</button>` : esc(x.adv)} <b>${sc2(x.s)}</b> ${pastilles(res(x))}</li>`).join('')}</ul></div>`;
   const J = joueursComp(k, n);
@@ -811,10 +827,10 @@ function vueEquipe() {
   if (Array.isArray(H) && H.length) h += `<div class="carte"><b>${tx('Saison par saison', 'Season by season')}</b><table><tr><th>${tx('Saison', 'Season')}</th><th>${tx('Rang', 'Rank')}</th><th>Pts</th><th>${tx('J', 'P')}</th></tr>${H.map(r => `<tr><td>20${esc(String(r[0]).slice(0, 2))}-${esc(String(r[0]).slice(2))}</td><td>${txtNb(r[1])}</td><td>${txtNb(r[2])}</td><td>${txtNb(r[3])}</td></tr>`).join('')}</table><p class="sub">${tx('Dans ce championnat seulement ; même règle de départage que le classement.', 'In this league only; same tie-break as the table.')}</p></div>`;
   return h;
 }
-document.addEventListener('change', ev => {
-  const t = ev.target.closest('[data-sel]');
-  if (!t) return;
-  E.comp = t.value; E.sem = null; memComp(E.comp); rend();
+document.addEventListener('click', ev => {   // 1009 : une pastille de compétition — même effet que l'ancien menu déroulant
+  const t = ev.target.closest('[data-pc]');
+  if (!t || !D) return;
+  E.comp = t.dataset.pc || ''; E.sem = null; memComp(E.comp); rend();
 });
 document.addEventListener('input', ev => {
   const t = ev.target.closest('[data-rech]');
@@ -898,6 +914,161 @@ document.addEventListener('change', ev => {
   E.sj = t.value; rend();
 });
 /* 988-fin */
+/* ------------------------------------------------------------------ 1009 : pastilles, faits des équipes, retour */
+// 14/12/2026 (paquet 1009, Lucas : « enlever la molette et faire apparaître chaque championnat sur 2 lignes » ;
+// « classements officiels, compositions, blessés et suspendus, pages équipes » ; « quand on fait retour ça devrait
+// juste revenir à l'étape d'avant »). Tout ici est un FAIT relevé sur les tableaux publics des compétitions
+// (foot/equipes_foot.py) : rien n'entre dans le % de l'algo. Ce qui manque n'est pas affiché, jamais deviné.
+function pastillesComp(L) {   // une pastille par compétition, sur 2 lignes qui défilent : la 1re moitié en haut, la 2de en bas
+  const n = L.length, haut = Math.ceil(n / 2), ordre = [];
+  for (let i = 0; i < haut; i++) { ordre.push(L[i]); if (haut + i < n) ordre.push(L[haut + i]); }
+  const b = k => `<button type="button" class="comp-p${E.comp === k ? ' actif' : ''}" data-pc="${esc(k)}" aria-pressed="${E.comp === k}"${k === '' ? ` aria-label="${tx('Tous les championnats', 'All competitions')}"` : ''}>${k === '' ? tx('Tous', 'All') : esc(nomCP(k))}${ORDRE_COUPES.includes(k) ? ' ' + RODAGE : ''}</button>`;
+  return `<div class="comps" role="group" aria-label="${tx('Choisir une compétition', 'Choose a competition')}">${ordre.map(b).join('')}</div>`;
+}
+let PC_VU = null;
+function avantRendu() { const g = $('.comps'); return g && typeof g.scrollLeft === 'number' ? g.scrollLeft : null; }
+function apresRendu(defile) {
+  const g = $('.comps'), a = g && g.querySelector ? g.querySelector('.comp-p.actif') : null;
+  if (g && defile != null && PC_VU === E.comp) g.scrollLeft = defile;   // même choix (rafraîchissement) : la bande ne bouge pas
+  else if (a && a.scrollIntoView) {
+    const r = g.getBoundingClientRect ? g.getBoundingClientRect() : null;
+    // la pastille choisie ramenée à l'écran ; si la bande est hors de l'écran, on la fait défiler sans bouger la page
+    if (r && r.top >= 0 && r.bottom <= (window.innerHeight || 0)) a.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    else if (typeof a.offsetLeft === 'number') g.scrollLeft = Math.max(0, a.offsetLeft - 14);
+  }
+  PC_VU = E.comp;
+  noterNav();
+}
+/* --- compositions (onze de départ, système, remplaçants) : relevées au dernier passage (m.compo), puis relues en direct */
+const onzeOk = c => !!(c && typeof c === 'object' && Array.isArray(c.onze) && c.onze.length === 11 && c.onze.every(r => Array.isArray(r) && r[1]));
+const COMPO = {};
+function compoDe(m) { const v = COMPO[m.id], c = v && v.c && (onzeOk(v.c.dom) || onzeOk(v.c.ext)) ? v.c : m.compo; return c && typeof c === 'object' ? c : null; }
+function chargerCompo(m) {
+  if (!m || !Array.isArray(m.espn) || m.fini) return;
+  const t = debut(m).getTime(), n = Date.now(), v = COMPO[m.id], c = compoDe(m);
+  if (!(n >= t - 3 * 3600e3 && n <= t + 4 * 3600e3) || (v && n - v.t < 180e3) || (c && onzeOk(c.dom) && onzeOk(c.ext))) return;
+  COMPO[m.id] = { t: n, c: v ? v.c : null };
+  fetch('/foot/compo.json?m=' + encodeURIComponent(m.id)).then(r => r.ok ? r.json() : null).then(j => {
+    if (j && j.compo && (onzeOk(j.compo.dom) || onzeOk(j.compo.ext))) { COMPO[m.id].c = j.compo; if (E.vue === 'match' && E.match === m.id) rend(); } }).catch(() => {});
+}
+setInterval(() => { if (D && E.vue === 'match') chargerCompo((D.matchs || []).find(x => x.id === E.match)); }, 60000);
+function compoCamp(nom, c) {
+  if (!onzeOk(c)) return `<div><b>${esc(nom)}</b><p class="banc">${tx('Composition pas encore publiée.', 'Line-up not published yet.')}</p></div>`;
+  const li = r => Array.isArray(r) && r[1] ? `<li><i>${esc(r[0] || '')}</i> ${esc(r[1])}</li>` : '';
+  const banc = (Array.isArray(c.banc) ? c.banc : []).filter(r => Array.isArray(r) && r[1]).map(r => esc(r[1]));
+  return `<div><b>${esc(nom)}</b>${typeof c.sys === 'string' && c.sys ? ` <span class="sys">${esc(c.sys)}</span>` : ''}<ol>${c.onze.map(li).join('')}</ol>
+    ${banc.length ? `<p class="banc"><b>${tx('Remplaçants', 'Substitutes')}</b> : ${banc.join(', ')}</p>` : ''}</div>`;
+}
+function compoHtml(m) {
+  chargerCompo(m);
+  const c = compoDe(m);
+  if (!c || (!onzeOk(c.dom) && !onzeOk(c.ext))) return '';
+  return `<div class="carte"><b>🧩 ${tx('Compositions', 'Line-ups')}</b><div class="compo">${compoCamp(m.dom, c.dom)}${compoCamp(m.ext, c.ext)}</div>
+    <p class="sub" style="margin:8px 0 0">${tx("Onze de départ, système de jeu et remplaçants, tels que publiés (source : tableaux publics des matchs). Un fait : il n'entre pas dans le % de l'algo.", "Starting eleven, formation and substitutes as published (source: public match boards). A fact: it does not feed the algo's %.")}</p></div>`;
+}
+/* --- blessés et suspendus : seulement ce que la source signale */
+const ABS_ETAT = { out: tx('absent', 'out'), injured: tx('blessé', 'injured'), doubtful: tx('incertain', 'doubtful'), questionable: tx('incertain', 'questionable'), 'day-to-day': tx('au jour le jour', 'day-to-day'), suspended: tx('suspendu', 'suspended'), suspension: tx('suspendu', 'suspended') };
+function absentsListe(L) {
+  const R = (Array.isArray(L) ? L : []).filter(r => Array.isArray(r) && r[0]);
+  if (!R.length) return '';
+  return `<ul class="abs">${R.map(r => { const sus = r[1] === 'suspension', e = String(r[2] || '').toLowerCase(), etat = ABS_ETAT[e] || (sus ? '' : String(r[2] || ''));
+    const d = [sus ? tx('suspendu', 'suspended') : tx('blessé', 'injured'), etat && etat !== tx('suspendu', 'suspended') && etat !== tx('blessé', 'injured') ? etat : '', sus ? '' : String(r[3] || ''), r[4] && jourCourt(r[4]) ? tx('retour prévu le', 'expected back') + ' ' + jourCourt(r[4]) : ''].filter(Boolean);
+    return `<li>${sus ? '🟥' : '🩹'} <b>${esc(r[0])}</b> <small>${esc(d.join(' · '))}</small></li>`; }).join('')}</ul>`;
+}
+const point = t => /\.$/.test(String(t || '')) ? '' : '.';   // « 14 déc. » porte déjà son point
+const absNote = lu => `<p class="sub" style="margin:6px 0 0">${tx('Signalés par la source publique des compétitions', 'As reported by the public competition source')}${jourCourt(lu) ? tx(', relevé du ', ', as of ') + esc(jourCourt(lu)) : ''}${point(jourCourt(lu))} ${tx('La liste peut être incomplète.', 'The list may be incomplete.')}</p>`;
+function absentsHtml(m) {
+  const A = m.absents && typeof m.absents === 'object' ? m.absents : null;
+  if (!A) return '';
+  const d = absentsListe(A.dom), x = absentsListe(A.ext);
+  if (!d && !x) return '';
+  return `<div class="carte"><b>🩹 ${tx('Blessés et suspendus', 'Injured and suspended')}</b>${d ? `<p style="margin:8px 0 0"><b>${esc(m.dom)}</b></p>${d}` : ''}${x ? `<p style="margin:8px 0 0"><b>${esc(m.ext)}</b></p>${x}` : ''}${absNote(A.lu)}</div>`;
+}
+const faitsMatch = m => compoHtml(m) + absentsHtml(m);
+const liensEquipes = m => { const l = lienEquipe(m.div, m.dom) + lienEquipe(m.div, m.ext); return l ? `<p style="margin:0 0 10px">${l}</p>` : ''; };
+/* --- la page d'une équipe : absents, chiffres détaillés (accès Plus), effectif (document public /foot/equipes.json) */
+let EQ, EQ_CHARGE = false;
+function chargerEquipes() {
+  if (EQ_CHARGE) return;
+  EQ_CHARGE = true;
+  fetch('/foot/equipes.json').then(r => r.ok ? r.json() : {}).then(j => { EQ = j && j.equipes && typeof j.equipes === 'object' ? j.equipes : {}; if (E.vue === 'equipe') rend(); }).catch(() => { EQ = {}; });
+}
+const POSTES_EQ = [['G', tx('Gardiens', 'Goalkeepers')], ['D', tx('Défenseurs', 'Defenders')], ['M', tx('Milieux', 'Midfielders')], ['A', tx('Attaquants', 'Forwards')], ['', tx('Autres', 'Others')]];
+function effectifHtml(f) {
+  const R = (f && Array.isArray(f.effectif) ? f.effectif : []).filter(r => Array.isArray(r) && r[0]);
+  if (!R.length) return '';
+  const li = r => `<li><i>${esc(r[2] || '')}</i> ${esc(r[0])}${nb(r[3]) !== null || r[4] ? ` <small style="color:var(--dim)">${esc([nb(r[3]) !== null ? r[3] + tx(' ans', ' y/o') : '', r[4] || ''].filter(Boolean).join(' · '))}</small>` : ''}</li>`;
+  const h = POSTES_EQ.map(([c, t]) => { const L = R.filter(r => (['G', 'D', 'M', 'A'].includes(r[1]) ? r[1] : '') === c); return L.length ? `<p class="eff-t">${t} · ${L.length}</p><ul class="eff">${L.map(li).join('')}</ul>` : ''; }).join('');
+  return `<div class="carte"><b>👥 ${tx('Effectif', 'Squad')}</b>${h}<p class="sub" style="margin:8px 0 0">${tx('Source : tableaux publics des compétitions', 'Source: public competition boards')}${jourCourt(f.lu) ? tx(', relevé du ', ', as of ') + esc(jourCourt(f.lu)) : ''}${point(jourCourt(f.lu))}</p></div>`;
+}
+function chiffresHtml(k, n) {
+  const c = CP()[k] && CP()[k].chiffres && typeof CP()[k].chiffres === 'object' ? CP()[k].chiffres[n] : null;
+  if (!c || nb(c.n) === null) return PLUS() ? '' : `<div class="carte"><b>📈 ${tx("Chiffres détaillés de l'équipe", 'Detailed team numbers')}</b><p class="sub" style="margin:4px 0 0">🔒 ${tx('Buts par match, matchs sans encaisser, plus de 2,5 buts, domicile et extérieur : avec Plus.', 'Goals per match, clean sheets, over 2.5 goals, home and away: with Plus.')} <a href="${LIBRE() ? LIEN_INSCR : '/#plus'}" style="color:var(--p1)">${LIBRE() ? tx("3 jours offerts avec un compte gratuit ›", '3 days free with a free account ›') : tx("Découvrir l'accès Plus ›", 'See Plus access ›')}</a></p></div>`;
+  const lieu = (t, x) => x && nb(x.n) !== null ? `<div><b>${txtNb(x.pts, 2)}</b><span>${tx('points par match', 'points per match')} · ${t} · ${tx('buts', 'goals')} ${txtNb(x.bp, 2)} – ${txtNb(x.bc, 2)}</span></div>` : '';
+  return `<div class="carte"><b>📈 ${tx("Chiffres détaillés de l'équipe", 'Detailed team numbers')}</b><div class="kpi"><div><b>${txtNb(c.bp, 2)}</b><span>${tx('buts marqués par match', 'goals scored per match')}</span></div><div><b>${txtNb(c.bc, 2)}</b><span>${tx('buts encaissés par match', 'goals conceded per match')}</span></div>
+    <div><b>${txtNb(c.sans_encaisser, 1)} %</b><span>${tx('matchs sans encaisser', 'clean sheets')}</span></div><div><b>${txtNb(c.sans_marquer, 1)} %</b><span>${tx('matchs sans marquer', 'failed to score')}</span></div>
+    <div><b>${txtNb(c.plus25, 1)} %</b><span>${tx('matchs à plus de 2,5 buts', 'matches over 2.5 goals')}</span></div><div><b>${txtNb(c.btts, 1)} %</b><span>${tx('les deux équipes ont marqué', 'both teams scored')}</span></div>${lieu(tx('domicile', 'home'), c.dom)}${lieu(tx('extérieur', 'away'), c.ext)}</div>
+    <p class="sub" style="margin:6px 0 0">${tx(`Comptés sur ses ${txtNb(c.n)} matchs de championnat de la saison. Des faits : ils n'entrent pas dans le % de l'algo.`, `Counted over its ${txtNb(c.n)} league matches this season. Facts: they do not feed the algo's %.`)}</p></div>`;
+}
+function faitsEquipe(k, n) {
+  chargerEquipes();
+  const f = EQ && Object.prototype.hasOwnProperty.call(EQ, k + '|' + n) && EQ[k + '|' + n] && typeof EQ[k + '|' + n] === 'object' ? EQ[k + '|' + n] : null;
+  const a = f ? absentsListe(f.absents) : '';
+  return (a ? `<div class="carte"><b>🩹 ${tx('Blessés et suspendus', 'Injured and suspended')}</b>${a}${absNote(f.lu)}</div>` : '') + chiffresHtml(k, n) + effectifHtml(f);
+}
+/* --- le bouton retour du navigateur revient à l'étape d'avant (et non au site d'où l'on vient) */
+// Chaque changement de navigation (vue, compétition, match, onglet, équipe, semaine, saison, filtre) pousse UNE entrée
+// d'historique, avec une adresse lisible et partageable (?c=F1, ?m=…, ?eq=…, ?v=comp&o=joueurs ; « lang » est gardé).
+// La recherche d'équipe et la molette des buts n'en poussent pas. « Retour » restaure l'étape sans rien repousser.
+const NAV = ['vue', 'filtre', 'comp', 'match', 'onglet', 'sem', 'equipe', 'sj'];
+const NAV_DEFAUT = { vue: 'matchs', filtre: 'auj', comp: '', match: null, onglet: 'classement', sem: null, equipe: null, sj: '' };
+const etatNav = () => { const o = {}; for (const k of NAV) { const v = E[k]; o[k] = v == null ? null : typeof v === 'object' ? { div: v.div, nom: v.nom } : v; } return o; };
+function urlNav() {
+  const q = new URLSearchParams();
+  try { const l = new URLSearchParams(location.search).get('lang'); if (l) q.set('lang', l); } catch (e) { /* */ }
+  if (E.vue === 'match' && E.match) q.set('m', E.match);
+  else if (E.vue === 'equipe' && E.equipe) q.set('eq', E.equipe.div + '|' + E.equipe.nom);
+  else {
+    if (E.vue !== 'matchs') q.set('v', E.vue);
+    if (E.comp) q.set('c', E.comp);
+    if (E.vue === 'matchs' && E.filtre !== 'auj') q.set('f', E.filtre);
+    if (E.vue === 'comp') { if (E.onglet !== 'classement') q.set('o', E.onglet); if (E.sem != null) q.set('s', E.sem); if (E.sj) q.set('sj', E.sj); }
+  }
+  const s = q.toString();
+  return (location.pathname || '/foot') + (s ? '?' + s : '');
+}
+let NAV_DER = null, NAV_RETOUR = false;
+function noterNav() {
+  if (!D || typeof history === 'undefined' || !history || typeof history.pushState !== 'function') return;
+  const e = etatNav(), s = JSON.stringify(e);
+  if (s === NAV_DER) return;   // rien n'a changé (rafraîchissement du direct, étoile, molette…) : aucune entrée
+  const arrivee = NAV_DER === null;
+  NAV_DER = s;
+  if (NAV_RETOUR) return;   // on vient de restaurer une étape : on ne repousse rien
+  try { if (arrivee) history.replaceState({ foot: e }, '', urlNav()); else history.pushState({ foot: e }, '', urlNav()); } catch (x) { /* adresse refusée : la page marche sans historique */ }
+}
+function lireUrlNav(d) {
+  let q;
+  try { q = new URLSearchParams(location.search); } catch (e) { return; }
+  const m = q.get('m'), eq = q.get('eq'), v = q.get('v'), f = q.get('f'), o = q.get('o'), sem = q.get('s'), sj = q.get('sj');
+  if (['auj', 'avenir', 'fini'].includes(f)) E.filtre = f;
+  if (['classement', 'resultats', 'joueurs', 'stats'].includes(o)) E.onglet = o;
+  if (sem !== null && /^\d{1,3}$/.test(sem)) E.sem = Number(sem);
+  if (sj && /^\d{4}$/.test(sj)) E.sj = sj;
+  if (v === 'comp' || v === 'bilan') E.vue = v;
+  if (m && ((d && d.matchs) || []).some(x => x.id === m)) { E.match = m; E.vue = 'match'; }
+  else if (eq && eq.indexOf('|') > 0) { const i = eq.indexOf('|'); E.equipe = { div: eq.slice(0, i), nom: eq.slice(i + 1) }; E.vue = 'equipe'; }
+}
+function restaurerNav(e) {
+  for (const k of NAV) E[k] = e[k] == null ? NAV_DEFAUT[k] : e[k];
+  NAV_RETOUR = true;
+  try { rend(); } finally { NAV_RETOUR = false; }
+}
+if (typeof addEventListener === 'function') addEventListener('popstate', ev => {
+  const e = ev && ev.state && ev.state.foot;
+  if (e && typeof e === 'object' && D) restaurerNav(e);
+});
+/* 1009-fin */
 </script>
 </body>
 </html>

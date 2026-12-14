@@ -2284,7 +2284,35 @@ function rend() {
   document.querySelectorAll('.nav-bas [data-v]').forEach(b => b.setAttribute('aria-current', (b.dataset.v === v || (v === 'match' && b.dataset.v === 'matchs') || (v === 'joueur' && b.dataset.v === E.depuis)) ? 'page' : 'false'));
   for (const id of ['q', 'qj', 'qd']) { const c = $('#' + id); if (c) c.oninput = () => { E[id] = c.value; const p = c.selectionStart; rend(); const n = $('#' + id); n.focus(); n.setSelectionRange(p, p); }; }
   for (const id of ['qc']) { const c = $('#' + id); if (c) c.oninput = () => { E[id] = c.value; const p = c.selectionStart; rend(); const n = $('#' + id); n.focus(); n.setSelectionRange(p, p); }; }   // 939 : recherche du second joueur
+  histoire();   // 1009
 }
+/* 1009 (Lucas, 14/12/2026 : « quand on fait retour, ça revient au tennis, ça devrait juste revenir à l'étape d'avant »).
+   Chaque changement de navigation (vue, match, joueur, club, onglet, filtre…) devient une étape de l'historique du
+   navigateur : le bouton retour revient à l'écran d'avant, à la même hauteur, et ne quitte la page qu'au premier écran.
+   Les saisies (recherches), les seuils et les onglets de statistique ne créent pas d'étape. */
+const HIST_VOLATILS = new Set(['q', 'qj', 'qd', 'qc', 'seuil', 'seuilK', 'seuilCle', 'stat', 'ds', 'dn', 'dj', 'zt', 'dstat']);
+let HIST_CLE = null, HIST_RESTAURE = false;
+const histEtat = () => { const o = {}; for (const k of Object.keys(E)) if (!HIST_VOLATILS.has(k)) o[k] = E[k]; return o; };
+function histoire() {
+  let etat, cle;
+  try { etat = histEtat(); cle = JSON.stringify(etat); } catch (x) { return; }
+  if (HIST_RESTAURE) { HIST_RESTAURE = false; HIST_CLE = cle; return; }
+  if (cle === HIST_CLE) return;
+  try {
+    if (HIST_CLE == null) history.replaceState({ bk: etat, y: 0 }, '');
+    else { const st = history.state && history.state.bk ? history.state : null; if (st) history.replaceState(Object.assign({}, st, { y: scrollY }), ''); history.pushState({ bk: etat, y: 0 }, ''); }
+  } catch (x) { /* navigateur sans historique : rien */ }
+  HIST_CLE = cle;
+}
+addEventListener('popstate', ev => {
+  const st = ev.state && ev.state.bk;
+  if (!st || !D) return;
+  for (const k of Object.keys(E)) if (!HIST_VOLATILS.has(k) && !(k in st)) E[k] = null;
+  Object.assign(E, st);
+  HIST_RESTAURE = true;
+  rend();
+  scrollTo(0, ev.state.y || 0);
+});
 function aller(v) { E.vue = v; rend(); scrollTo(0, 0); }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-essai-ferme]')) { try { localStorage.setItem('gsa_essai_ferme', String(Date.now())); } catch (x) { /* rien */ } rend(); return; }   // 944
