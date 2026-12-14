@@ -539,7 +539,7 @@ def test_page_foot_coupes_en_rodage():
     h = open(os.path.join(R, "algo", "foot.html"), encoding="utf-8").read()
     assert "const COUPES = { CL: tx('Ligue des champions', 'Champions League'), EL: tx('Ligue Europa', 'Europa League'), ECL: 'Conference League' };" in h
     assert "const RODAGE = `<span class=\"rodage\">${tx('en rodage', 'learning')}</span>`;" in h and ".rodage{" in h
-    assert "nomComp(k, C[k].nom)" in h and "C[k] && C[k].coupe ? ' ' + RODAGE : ''" in h          # les puces
+    assert "function selecteur(" in h and "ORDRE_COUPES.includes(k) ? ' · ' + tx('en rodage', 'learning') : ''" in h   # 987 : les puces sont devenues un sélecteur
     assert "esc(nomComp(m.div, m.comp))" in h and "estCoupe(m.div) ? ' ' + RODAGE : ''" in h      # les cartes
     assert "tx('Publié pour cette coupe (en rodage)', 'Published for this cup (learning)')" in h
     assert "Coupe d'Europe en rodage :" in h and "European cup, still learning:" in h and "retiré automatiquement" in h

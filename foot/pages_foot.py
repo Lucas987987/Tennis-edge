@@ -293,6 +293,7 @@ def page_match(m: dict, saison: str, L: str = "fr") -> tuple[str, str]:
         corps = (f"<h1>{e(m['dom'])} {x}-{y} {e(m['ext'])}</h1><p class=\"sub\">{e(comp)} · {e(quand(m, L))}</p>"
                  f"<p class=\"sc\">{x} – {y}</p>{pub}{stats}"
                  f'<a class="cta" href="{appli(L)}">{tx(L, "Les pronostics foot du jour →", "Today&#x27;s football predictions →")}</a>')
+        corps += panneau_chrono(m, L)                       # 987 : buts, passes, cartons du match terminé
         return chemin, page(titre, desc, chemin, corps, fil, [ev_ld(m)], L=L)
     titre = tx(L, f"Pronostic {m['dom']} – {m['ext']} ({comp}, {jour_txt(m['date'])}) · Game Set Algo",
                f"{m['dom']} vs {m['ext']} prediction ({comp}, {jour_txt(m['date'], L)}) · Game Set Algo")
@@ -303,6 +304,128 @@ def page_match(m: dict, saison: str, L: str = "fr") -> tuple[str, str]:
              f"<p><small>{tx(L, 'L&#x27;algo calcule chaque match à partir des résultats seuls (buts et tirs cadrés, les matchs récents pesant plus lourd), sans aucune cote.', 'The algo computes each match from results only (goals and shots on target, recent matches weighing more), without any odds.')} "
              f"<a href=\"{pre(L)}/foot/bilan\">{tx(L, 'Son bilan public', 'Its public record')}</a>.</small></p>")
     return chemin, page(titre, desc, chemin, corps, fil, [ev_ld(m)], VENIR_JS, L)
+
+
+# ------------------------------------------------------------------ 987 : des faits en plus sur les pages Google
+# (Lucas, 14/12/2026 : « le plus complet possible, à l'image de TennisExplorer mais pour le foot »). Les blocs
+# « competitions » de foot.json (foot/classements_foot.py) : buteurs, passeurs, cartons, chiffres du championnat,
+# séries, historique saison par saison, bilan européen, chronologie d'un match terminé. Des données descriptives
+# seulement : aucun % de l'algo, la règle des pages à venir ne change pas.
+COMPETITIONS: dict = {}
+
+
+def _n(v, d: int = 0, L: str = "fr") -> str:
+    if not isinstance(v, (int, float)) or isinstance(v, bool) or v != v:
+        return "–"
+    t = f"{v:.{d}f}"
+    return t.replace(".", ",") if L == "fr" else t
+
+
+def _table_joueurs(titre: str, lignes, eq: str | None, L: str, n: int = 10, pen: bool = False) -> str:
+    L2 = [r for r in (lignes or []) if isinstance(r, (list, tuple)) and len(r) >= 3 and (eq is None or r[1] == eq)][:n]
+    if not L2:
+        return ""
+    corps = "".join(f"<tr><td>{i}. {e(r[0])}" + ("" if eq else f" <small>{e(r[1])}</small>") + f"</td><td>{_n(r[2], 0, L)}"
+                    + (f" <small>({_n(r[3], 0, L)} pen.)</small>" if pen and len(r) > 3 and isinstance(r[3], int) and r[3] > 0 else "")
+                    + "</td></tr>" for i, r in enumerate(L2, 1))
+    return f"<h3>{titre}</h3><table class=\"cp\">{corps}</table>"
+
+
+def panneau_joueurs(div: str, eq: str | None = None, L: str = "fr") -> str:
+    """Buteurs, passeurs et cartons d'une compétition (ou d'une équipe), d'après les tableaux publics des matchs."""
+    j = (COMPETITIONS.get(div) or {}).get("joueurs") or {}
+    corps = (_table_joueurs(tx(L, "Buteurs", "Top scorers"), j.get("buteurs"), eq, L, pen=True)
+             + _table_joueurs(tx(L, "Passeurs", "Assists"), j.get("passeurs"), eq, L)
+             + _table_joueurs(tx(L, "Cartons jaunes", "Yellow cards"), j.get("jaunes"), eq, L)
+             + _table_joueurs(tx(L, "Cartons rouges", "Red cards"), j.get("rouges"), eq, L))
+    if not corps:
+        return ""
+    note = tx(L, f"D&#x27;après {_n(j.get('n'), 0, L)} matchs dont la chronologie est connue ; les passes décisives ne sont pas données pour tous les matchs.",
+              f"From {_n(j.get('n'), 0, L)} matches with a known timeline; assists are not given for every match.")
+    return (f'<div class="panel"><h2>{tx(L, "Joueurs de l&#x27;équipe" if eq else "Buteurs, passeurs et cartons", "Team players" if eq else "Scorers, assists and cards")}</h2>'
+            f"{corps}<p><small>{note}</small></p></div>")
+
+
+def panneau_chiffres(div: str, L: str = "fr") -> str:
+    s = (COMPETITIONS.get(div) or {}).get("stats") or {}
+    if not s.get("n"):
+        return ""
+    return (f'<div class="panel"><h2>{tx(L, "Les chiffres de la saison", "The season in numbers")}</h2><p>'
+            + tx(L, f"{_n(s.get('n'), 0, L)} matchs joués · {_n(s.get('buts'), 2, L)} buts par match · victoires à domicile {_n(s.get('dom'), 1, L)} % · nuls {_n(s.get('nul'), 1, L)} % · "
+                    f"victoires à l&#x27;extérieur {_n(s.get('ext'), 1, L)} % · plus de 2,5 buts {_n(s.get('plus25'), 1, L)} % · les deux équipes marquent {_n(s.get('btts'), 1, L)} %.",
+                 f"{_n(s.get('n'), 0, L)} matches played · {_n(s.get('buts'), 2, L)} goals per match · home wins {_n(s.get('dom'), 1, L)}% · draws {_n(s.get('nul'), 1, L)}% · "
+                 f"away wins {_n(s.get('ext'), 1, L)}% · over 2.5 goals {_n(s.get('plus25'), 1, L)}% · both teams scored {_n(s.get('btts'), 1, L)}%.")
+            + "</p></div>")
+
+
+def _series(vu: list) -> list:
+    """vu = [(buts pour, buts contre)] du plus ancien au plus récent → les séries en cours d'au moins 2 matchs."""
+    def serie(test):
+        n = 0
+        for x in reversed(vu):
+            if not test(x):
+                break
+            n += 1
+        return n
+    return [(k, v) for k, v in (("invaincu", serie(lambda x: x[0] >= x[1])), ("victoires", serie(lambda x: x[0] > x[1])),
+                                ("sans_victoire", serie(lambda x: x[0] <= x[1])), ("sans_encaisser", serie(lambda x: x[1] == 0)),
+                                ("sans_marquer", serie(lambda x: x[0] == 0))) if v >= 2]
+
+
+SERIES_LIB = {"invaincu": ("matchs sans défaite", "unbeaten"), "victoires": ("victoires de suite", "wins in a row"),
+              "sans_victoire": ("matchs sans victoire", "winless"), "sans_encaisser": ("matchs sans encaisser", "clean sheets in a row"),
+              "sans_marquer": ("matchs sans marquer", "without scoring")}
+
+
+def panneaux_equipe(div: str, eq: str, L: str = "fr") -> str:
+    """987 : séries en cours, bilan européen depuis 2011, joueurs de l'équipe, historique saison par saison."""
+    c = COMPETITIONS.get(div) or {}
+    out = ""
+    vu = [((r[3], r[4]) if r[1] == eq else (r[4], r[3])) for r in (c.get("resultats") or [])
+          if isinstance(r, (list, tuple)) and len(r) >= 5 and eq in (r[1], r[2])]
+    faits = [f"<li><b>{v}</b> {tx(L, *SERIES_LIB[k])}</li>" for k, v in _series(vu)]
+    eu = (c.get("europe") or {}).get(eq)
+    if isinstance(eu, dict) and eu.get("n"):
+        faits.append("<li>" + tx(L, f"Coupes d&#x27;Europe depuis 2011 : {_n(eu.get('n'), 0, L)} matchs, {_n(eu.get('v'), 0, L)} victoires, {_n(eu.get('nuls'), 0, L)} nuls, "
+                                    f"{_n(eu.get('d'), 0, L)} défaites, buts {_n(eu.get('bp'), 0, L)}-{_n(eu.get('bc'), 0, L)}",
+                                 f"European cups since 2011: {_n(eu.get('n'), 0, L)} matches, {_n(eu.get('v'), 0, L)} wins, {_n(eu.get('nuls'), 0, L)} draws, "
+                                 f"{_n(eu.get('d'), 0, L)} losses, goals {_n(eu.get('bp'), 0, L)}-{_n(eu.get('bc'), 0, L)}") + "</li>")
+    if faits:
+        out += f'<div class="panel"><h2>{tx(L, "Séries et bilan européen", "Runs and European record")}</h2><ul class="l">{"".join(faits)}</ul></div>'
+    out += panneau_joueurs(div, eq, L)
+    h = (c.get("historique") or {}).get(eq)
+    if isinstance(h, list) and h:
+        lignes = "".join(f"<tr><td>20{e(str(r[0])[:2])}-{e(str(r[0])[2:])}</td><td>{_n(r[1], 0, L)}</td><td>{_n(r[2], 0, L)}</td><td>{_n(r[3], 0, L)}</td></tr>"
+                         for r in h if isinstance(r, (list, tuple)) and len(r) >= 4)
+        out += (f'<div class="panel"><h2>{tx(L, "Saison par saison", "Season by season")}</h2><table class="cp"><tr><th>{tx(L, "Saison", "Season")}</th>'
+                f'<th>{tx(L, "Rang", "Rank")}</th><th>Pts</th><th>{tx(L, "J", "P")}</th></tr>{lignes}</table><p><small>'
+                + tx(L, "Dans ce championnat seulement. Départage : points, différence de buts, buts marqués ; pénalités de points non connues.",
+                     "In this league only. Tie-break: points, goal difference, goals scored; points deductions are not known.") + "</small></p></div>")
+    return out
+
+
+def panneau_chrono(m: dict, L: str = "fr") -> str:
+    """987 : la chronologie d'un match TERMINÉ (buts, passes, cartons) et ses statistiques d'équipe."""
+    c = m.get("chrono") if m.get("fini") else None
+    if not isinstance(c, dict):
+        return ""
+    icones = {"but": "⚽", "pen": "⚽", "csc": "⚽", "jaune": "🟨", "rouge": "🟥"}
+    lignes = ""
+    for x in c.get("ev") or []:
+        if not isinstance(x, (list, tuple)) or len(x) < 5 or x[1] not in icones:
+            continue
+        plus = tx(L, " (penalty)", " (pen.)") if x[1] == "pen" else tx(L, " (contre son camp)", " (own goal)") if x[1] == "csc" \
+            else (tx(L, f" (passe {e(x[4])})", f" (assist {e(x[4])})") if x[4] else "")
+        qui = e(m["dom"] if x[2] == "dom" else m["ext"]) if x[2] in ("dom", "ext") else ""
+        lignes += f"<li>{icones[x[1]]} {e(x[0])} {e(x[3] or tx(L, 'joueur non précisé', 'player not given'))}{plus}" + (f" <small>{qui}</small>" if qui else "") + "</li>"
+    noms = {"possession": ("Possession (%)", "Possession (%)"), "tirs": ("Tirs", "Shots"), "cadres": ("Tirs cadrés", "Shots on target"),
+            "corners": ("Corners", "Corners"), "fautes": ("Fautes", "Fouls"), "jaunes": ("Cartons jaunes", "Yellow cards"), "rouges": ("Cartons rouges", "Red cards")}
+    st = "".join(f"<tr><td>{_n(v[0], 1 if k == 'possession' else 0, L)}</td><td>{tx(L, *noms[k])}</td><td>{_n(v[1], 1 if k == 'possession' else 0, L)}</td></tr>"
+                 for k, v in (c.get("st") or {}).items() if k in noms and isinstance(v, (list, tuple)) and len(v) == 2)
+    if not lignes and not st:
+        return ""
+    return (f'<div class="panel"><h2>{tx(L, "Le film du match", "Match timeline")}</h2>' + (f'<ul class="l">{lignes}</ul>' if lignes else "")
+            + (f'<table class="cp"><tr><th>{e(m["dom"])}</th><th></th><th>{e(m["ext"])}</th></tr>{st}</table>' if st else "") + "</div>")
 
 
 def tableau_calibration(cal: list, L: str = "fr") -> str:
@@ -349,6 +472,7 @@ def page_equipe(div: str, eq: str, matchs: list, saison: str, L: str = "fr") -> 
               f"{eq} ({comp}): next match, results, form, home and away goals, over 2.5 and both teams to score this season.")
     ld = {"@context": "https://schema.org", "@type": "SportsTeam", "name": eq, "sport": "Football",
           "memberOf": {"@type": "SportsOrganization", "name": comp}}
+    corps += panneaux_equipe(div, eq, L)                  # 987 : séries, bilan européen, joueurs, saison par saison
     return chemin, page(titre, desc, chemin, corps, [(comp, f"/foot/{SLUGS[div]}"), (eq, chemin)], [ld], L=L)
 
 
@@ -385,6 +509,7 @@ def page_championnat(div: str, ch: dict, matchs: list, saison: str, L: str = "fr
                f"{comp} predictions: the algo's % for every match · Game Set Algo")
     desc = tx(L, f"Pronostics {comp} par algorithme : victoire, nul, plus de 2,5 buts, les deux équipes marquent. Classement, forme et bilan public de l'algo.",
               f"{comp} predictions by algorithm: win, draw, over 2.5 goals, both teams to score. Table, form and the algo's public record.")
+    corps += panneau_chiffres(div, L) + panneau_joueurs(div, None, L)      # 987 : chiffres de la saison, buteurs, passeurs, cartons
     return chemin, page(titre, desc, chemin, corps, [(comp, chemin)], L=L)
 
 
@@ -487,6 +612,8 @@ def construire(doc: dict, aujourd_hui: dt.date | None = None) -> dict:
     saison = CO.saison_en_cours(auj)
     pages = {}
     matchs = doc.get("matchs", [])
+    COMPETITIONS.clear()                                  # 987 : les faits des compétitions, pour les pages équipe et championnat
+    COMPETITIONS.update({k: v for k, v in (doc.get("competitions") or {}).items() if isinstance(v, dict)})
     for L in ("fr", "en"):
         P = "en/" if L == "en" else ""
         for m in matchs:
