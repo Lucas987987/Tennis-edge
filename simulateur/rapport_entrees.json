@@ -1,11 +1,11 @@
 {
- "genere_le": "2026-12-14T19:12:31Z",
- "pronostics_du": "2026-12-14T18:58:07Z",
+ "genere_le": "2026-12-14T19:42:14Z",
+ "pronostics_du": "2026-12-14T19:27:37Z",
  "statut": "alerte",
- "matchs_pronostiques": 37,
+ "matchs_pronostiques": 28,
  "rejets_par_raison": {
-  "doublon_meme_match": 2,
-  "surface_inconnue": 33
+  "doublon_meme_match": 3,
+  "surface_inconnue": 39
  },
  "rejets": [
   {
@@ -31,10 +31,15 @@
    "meme_classement": false
   },
   {
-   "home": "Leonid Sheyngezikht",
-   "away": "Giorgio Tabacco",
+   "home": "Stefano Travaglia",
+   "away": "Kenta Miyoshi",
    "tournoi": "ATP Challenger Guanzate",
-   "raison": "surface_inconnue"
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Stefano Travaglia",
+    "Kenta (2004) Miyoshi"
+   ],
+   "meme_classement": true
   },
   {
    "home": "Juan Pablo Ficovich",
@@ -103,20 +108,32 @@
    "raison": "surface_inconnue"
   },
   {
-   "home": "Oleksii Krutykh",
-   "away": "Daniel Rincon",
-   "tournoi": "ATP Challenger Guanzate",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Vadym Ursu",
-   "away": "Antoine Ghibaudo",
-   "tournoi": "ATP Challenger Guanzate",
-   "raison": "surface_inconnue"
-  },
-  {
    "home": "Ivan Marrero Curbelo",
    "away": "Buvaysar Gadamauri",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Georgii Kravchenko",
+   "away": "Loann Massard",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Peter Makk",
+   "away": "Giulio Perego",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Yanaki Milev",
+   "away": "Gabriel Debru",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Oleksii Krutykh",
+   "away": "Daniel Rincon",
    "tournoi": "ATP Challenger Guanzate",
    "raison": "surface_inconnue"
   },
@@ -127,8 +144,20 @@
    "raison": "surface_inconnue"
   },
   {
-   "home": "Stefano Travaglia",
-   "away": "Kenta (2004) Miyoshi",
+   "home": "Oliver Bonding",
+   "away": "Kai Wehnelt",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Hugo Grenier",
+   "away": "Federico Iannaccone",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Alec Deckers",
+   "away": "Remy Bertola",
    "tournoi": "ATP Challenger Guanzate",
    "raison": "surface_inconnue"
   },
@@ -227,6 +256,24 @@
    "away": "Rafael Tosetto",
    "tournoi": "ATP Challenger Blumenau",
    "raison": "surface_inconnue"
+  },
+  {
+   "home": "Vadym Ursu",
+   "away": "Antoine Ghibaudo",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Stefano Travaglia",
+   "away": "Kenta (2004) Miyoshi",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Juan Cruz Martin Manzano",
+   "away": "Andrea Colombo",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
   }
  ],
  "surfaces_inconnues": [
@@ -249,7 +296,7 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 33,
+  "n": 24,
   "exemples": [
    {
     "debut": "2026-12-15T03:00",
@@ -336,28 +383,10 @@
     "away": "Polina Iatcenko"
    },
    {
-    "debut": "2026-12-15T09:00",
-    "tournoi": "ATP Challenger Guanzate",
-    "home": "Georgii Kravchenko",
-    "away": "Loann Massard"
-   },
-   {
     "debut": "2026-12-15T10:10",
     "tournoi": "WTA Limoges",
     "home": "Samira De Stefano",
     "away": "Ekaterine Gorgodze"
-   },
-   {
-    "debut": "2026-12-15T10:10",
-    "tournoi": "ATP Challenger Guanzate",
-    "home": "Peter Makk",
-    "away": "Giulio Perego"
-   },
-   {
-    "debut": "2026-12-15T10:10",
-    "tournoi": "ATP Challenger Guanzate",
-    "home": "Yanaki Milev",
-    "away": "Gabriel Debru"
    },
    {
     "debut": "2026-12-15T11:30",
@@ -366,10 +395,28 @@
     "away": "Jil Teichmann"
    },
    {
-    "debut": "2026-12-15T12:30",
-    "tournoi": "ATP Challenger Guanzate",
-    "home": "Hugo Grenier",
-    "away": "Federico Iannaccone"
+    "debut": "2026-12-15T13:50",
+    "tournoi": "WTA Limoges",
+    "home": "Ekaterina Alexandrova",
+    "away": "Weronika Falkowska"
+   },
+   {
+    "debut": "2026-12-15T15:00",
+    "tournoi": "WTA Limoges",
+    "home": "Anna-Lena Friedsam",
+    "away": "Tamara Korpatsch"
+   },
+   {
+    "debut": "2026-12-15T16:10",
+    "tournoi": "WTA Limoges",
+    "home": "Greet Minnen",
+    "away": "Gina Feistel"
+   },
+   {
+    "debut": "2026-12-16T09:00",
+    "tournoi": "WTA Limoges",
+    "home": "Amandine Monnot",
+    "away": "Jessika Ponchet"
    }
   ]
  },
@@ -585,14 +632,14 @@
   },
   {
    "jour": "2026-12-14",
-   "matchs": 37,
+   "matchs": 28,
    "rejets": {
-    "doublon_meme_match": 2,
-    "surface_inconnue": 33
+    "doublon_meme_match": 3,
+    "surface_inconnue": 39
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 33
+   "sans_programme": 24
   }
  ]
 }
