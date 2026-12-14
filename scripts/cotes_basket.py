@@ -29,6 +29,13 @@ Données : prive/basket/cotes/AAAA-MM.json (mois du début), une entrée par mat
 {comp, commence_time, home, away, history: [{t, home, away}]} — même forme que les clôtures du tennis. Une clôture
 n'est fiable que si son dernier point est pris au plus CLOTURE_MAX_MIN minutes avant le début (fiable()).
 Sans config (sonde pas encore faite ou pas concluante), programme et avant ne font rien et ne dépensent rien.
+
+14/12/2026 (paquet 984, le radar de valeur privé : simulateur/radar_valeur.py) — LES BOOKS FRANÇAIS DANS LA MÊME REQUÊTE.
+programme et avant demandent, dans la MÊME requête (0 requête de plus : la liste des books est un paramètre), les prix
+des books français que ce fournisseur sert déjà au tennis (BOOKS_FR). Ils sont rangés À PART dans l'entrée du match :
+fr: {book: [{t, home, away}]} — « history » (la référence) ne change pas de forme. Garde-fou : si la réponse élargie ne
+contient AUCUN prix de la référence alors que des matchs sont attendus, la demande est refaite avec la référence seule
+(1 requête, une seule fois) et les books français sont coupés COUPE_JOURS jours (prive/basket/cotes/books_fr.json).
 """
 import datetime as dt
 import json
@@ -52,6 +59,9 @@ COMPETITIONS = ('nba', 'euroleague', 'eurocup')
 HORIZON_H = 48              # heures de début gardées pour le worker
 AVANT_MIN = 30              # mode avant : matchs qui commencent dans les 30 minutes
 CLOTURE_MAX_MIN = 35        # une clôture fiable : dernier point au plus 35 minutes avant le début
+BOOKS_FR = ('winamax.fr', 'unibet.fr', 'pmu')   # 984 : opérateurs ANJ que le fournisseur sert déjà au tennis
+CLE_BOOKS_FR = PREFIXE + 'books_fr.json'        # 984 : {coupe_jusqua} si la demande élargie ne répond pas
+COUPE_JOURS = 7
 NOMS_MARCHE = re.compile(r'money\s*line|\bml\b|incl(?:uding|\.)?\s*(?:ot|overtime)\b|vainqueur.*prolong|winner.*\b(?:ot|overtime)\b', re.I)
 NON_MARCHE = re.compile(r'half|quarter|1st|2nd|3rd|4th|handicap|spread|total|over|under|odd|even|race|period|mi-temps|quart', re.I)
 EXCLUS_COMP = re.compile(r'women|femmes|wnba|g[\s-]*league|summer|all[\s-]*star|srl|simulated|esports?|2k|ebasket|nbl\b|cup\s*final\s*four', re.I)
@@ -220,6 +230,42 @@ def comp_de(fx, config):
     return None
 
 
+def books_demandes(config, etat, maintenant):
+    """984 : la liste des books d'une requête — la référence, plus les books français tant qu'ils ne sont pas coupés."""
+    ref = config.get('book', BOOK)
+    q = _quand((etat or {}).get('coupe_jusqua'))
+    return ref if q and maintenant < q else ','.join((ref,) + tuple(b for b in BOOKS_FR if b != ref))
+
+
+def demander(cf, api, config, params, maintenant, attendu, journal=print):
+    """984 : UNE requête /fixtures/odds/main (référence + books français). Si des matchs sont attendus et que la réponse
+    élargie n'a aucun prix de la référence : une seconde requête, référence seule, et les books français sont coupés
+    COUPE_JOURS jours. Rend (matchs, statut)."""
+    ref = config.get('book', BOOK)
+    demandes = books_demandes(config, _lire(cf, CLE_BOOKS_FR, {}), maintenant)
+    data, st = api('/fixtures/odds/main', {**params, 'bookmakers': demandes})
+    F = _fixtures(data)
+    if demandes != ref and attendu and not any(_cotes_book(f, ref) for f in F):
+        _ecrire(cf, CLE_BOOKS_FR, {'coupe_jusqua': (maintenant + dt.timedelta(days=COUPE_JOURS)).strftime('%Y-%m-%dT%H:%M:%SZ'),
+                                   'le': maintenant.strftime('%Y-%m-%dT%H:%M:%SZ'), 'statut': st})
+        journal(f'::warning::cotes basket : la demande élargie aux books français ne répond pas (statut {st}) — '
+                f'référence seule pendant {COUPE_JOURS} jours')
+        data, st = api('/fixtures/odds/main', {**params, 'bookmakers': ref})
+        F = _fixtures(data)
+    return F, st
+
+
+def enregistrer_fr(e, fx, config, t):
+    """984 : le prix du moment de chaque book français qui cote le match, rangé à part (fr: {book: [{t, home, away}]})."""
+    for b in BOOKS_FR:
+        c = cotes_match(fx, {**config, 'book': b})
+        if not c:
+            continue
+        H = e.setdefault('fr', {}).setdefault(b, [])
+        if not H or H[-1]['t'][:16] != t[:16]:
+            H.append({'t': t, 'home': c[0], 'away': c[1]})
+
+
 def enregistrer(mois, fixtures, config, maintenant):
     """Ajoute un point {t, home, away} à chaque match à venir (un seul point par minute). mois : {AAAA-MM: {fid: entrée}}.
     Un match déjà commencé n'est plus touché (sa clôture ne bouge plus). Rend le nombre de points ajoutés."""
@@ -235,6 +281,7 @@ def enregistrer(mois, fixtures, config, maintenant):
         e = M.setdefault(str(fid), {'comp': c, 'history': []})
         e.update({'comp': c, 'commence_time': debut, 'home': pr.get('participant1Name') or e.get('home', ''),
                   'away': pr.get('participant2Name') or e.get('away', '')})
+        enregistrer_fr(e, fx, config, t)                       # 984 : même relevé, même heure que la référence
         if e['history'] and e['history'][-1]['t'][:16] == t[:16]:
             continue
         e['history'].append({'t': t, 'home': cotes[0], 'away': cotes[1]})
@@ -428,9 +475,10 @@ def programme(cf, api, maintenant, journal=print):
         journal('cotes basket : pas de config (lance la sonde), rien à faire')
         return 'sans_config'
     fixtures = []
+    connus = {x.get('comp') for x in ((_lire(cf, CLE_DEBUTS, {}) or {}).get('fixtures') or {}).values()
+              if (_quand(x.get('t')) or maintenant) > maintenant}
     for c, tid in (config.get('tournois') or {}).items():
-        data, st = api('/fixtures/odds/main', {'tournamentId': tid, 'bookmakers': config.get('book', BOOK)})
-        F = _fixtures(data)
+        F, st = demander(cf, api, config, {'tournamentId': tid}, maintenant, c in connus, journal)   # 984
         journal(f'cotes basket : {c} → {len(F)} matchs (statut {st})')
         fixtures += F
     return _ranger(cf, config, fixtures, maintenant, journal, avec_debuts=True)
@@ -446,9 +494,9 @@ def avant(cf, api, maintenant, journal=print):
     if not ids:
         journal('cotes basket : aucun match dans les 30 minutes')
         return 'rien'
-    data, st = api('/fixtures/odds/main', {'fixtureIds': ','.join(ids), 'bookmakers': config.get('book', BOOK)})
+    F, st = demander(cf, api, config, {'fixtureIds': ','.join(ids)}, maintenant, True, journal)   # 984
     journal(f'cotes basket : {len(ids)} matchs à clôturer (statut {st})')
-    return _ranger(cf, config, _fixtures(data), maintenant, journal, avec_debuts=False)
+    return _ranger(cf, config, F, maintenant, journal, avec_debuts=False)
 
 
 def _ranger(cf, config, fixtures, maintenant, journal, avec_debuts):

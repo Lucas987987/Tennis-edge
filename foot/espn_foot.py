@@ -51,6 +51,27 @@ LIGUES = {"F1": "fra.1", "E0": "eng.1", "D1": "ger.1", "I1": "ita.1", "SP1": "es
 COUPES = {"CL": "uefa.champions", "EL": "uefa.europa", "ECL": "uefa.europa.conf", "CDF": "fra.coupe_de_france"}
 # 964 : les championnats « données » (collecte_foot.DIVS_DONNEES), pour relier les noms des équipes des coupes
 LIGUES_DONNEES = {"P1": "por.1", "N1": "ned.1", "B1": "bel.1", "SC0": "sco.1", "T1": "tur.1", "G1": "gre.1"}
+# 983 : les dix championnats « new leagues » (collecte_foot.DIVS_NOUVEAUX). Leurs codes ESPN sont PROBABLES, pas encore
+# vérifiés : chaque code est d'abord essayé sans date (slug_ok) ; un code refusé est écarté pour le passage (aucune
+# lecture de plus, et il ne fausse pas le choix plage / mois / jour des autres championnats). « --sonde » les liste.
+LIGUES_NOUVELLES = {"AUT": "aut.1", "SWZ": "sui.1", "DNK": "den.1", "NOR": "nor.1", "SWE": "swe.1", "POL": "pol.1",
+                    "ROU": "rou.1", "RUS": "rus.1", "IRL": "irl.1", "FIN": "fin.1"}
+LIGUES_DONNEES.update(LIGUES_NOUVELLES)
+A_CONFIRMER = set(LIGUES_NOUVELLES.values())
+SLUGS_VUS: dict = {}
+
+
+def slug_ok(slug: str, get) -> bool:
+    """983 : un code ESPN à confirmer répond-il ? (une lecture sans date, retenue pour le passage). Les codes déjà
+    éprouvés ne sont pas testés."""
+    if slug not in A_CONFIRMER:
+        return True
+    if slug not in SLUGS_VUS:
+        j = get(NU.format(slug=slug))
+        SLUGS_VUS[slug] = isinstance(j, dict) and ("events" in j or "leagues" in j)
+        if not SLUGS_VUS[slug]:
+            print(f"::warning::ESPN : code {slug} refusé (HTTP {DERNIER['code']}) — championnat écarté pour ce passage", flush=True)
+    return SLUGS_VUS[slug]
 F_COUPES = os.path.join(CO.BRUT, "coupes.json.gz")
 DEBUT_COUPES = dt.date(2011, 7, 1)
 PAQUETS_COUPES = 40                                  # tranches de 30 jours lues par passage (l'historique se remplit en quelques jours)
@@ -130,6 +151,7 @@ def jour_londres(debut: str) -> str:
 def reinitialiser() -> None:
     FORMAT["plage"], FORMAT["mois"] = None, None
     MEMO_MOIS.clear()
+    SLUGS_VUS.clear()
 
 
 def _compter(get):
@@ -251,7 +273,7 @@ def noms_historique(get, auj: dt.date) -> int:
     depart = REQUETES["n"]
     for div, slug in {**LIGUES, **LIGUES_DONNEES}.items():
         lignes = [r for s in CO.charger(div)["saisons"].values() for r in s]
-        if not lignes:
+        if not lignes or not slug_ok(slug, get):          # 983 : code ESPN à confirmer refusé → rien n'est lu
             continue
         d = dt.date.fromisoformat(etat["jusqua"].get(div) or "2011-07-01")
         vd = {n: collections.Counter(c) for n, c in etat["votes"].get(div, {}).items()}
@@ -357,6 +379,9 @@ def main(argv: list[str], get=http) -> int:
             j = get(url)
             print(f"variante {nom:9} : HTTP {DERNIER['code']} · {len(lire(j))} matchs · {url}", flush=True)
         for code, slug in {**LIGUES, **LIGUES_DONNEES, **COUPES}.items():
+            if not slug_ok(slug, get):                         # 983 : les codes « new leagues » à confirmer
+                print(f"{code:4} {slug:22} CODE REFUSÉ (HTTP {DERNIER['code']}) : à corriger dans LIGUES_NOUVELLES", flush=True)
+                continue
             ev = evenements(slug, auj - dt.timedelta(days=7), auj + dt.timedelta(days=14), get)
             etats = collections.Counter(e["etat"] for e in ev)
             ex = ev[0] if ev else {}
@@ -369,6 +394,10 @@ def main(argv: list[str], get=http) -> int:
         debut = dt.date(2000 + int(cur[:2]), 7, 1)
         for div, slug in {**LIGUES, **LIGUES_DONNEES}.items():
             if "--manquants" in argv and noms.get(div):        # 964 : seulement les championnats pas encore reliés
+                continue
+            if div in LIGUES_NOUVELLES and not CO.charger(div)["saisons"]:   # 983 : pas encore de résultats → rien à relier
+                continue
+            if not slug_ok(slug, get):
                 continue
             lignes = CO.charger(div)["saisons"].get(cur, [])
             ev = evenements(slug, debut, auj, get)

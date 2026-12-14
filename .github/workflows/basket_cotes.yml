@@ -42,6 +42,11 @@ jobs:
             /scripts/r2_io.py
             /scripts/oddspapi_v5.py
             /scripts/cotes_basket.py
+            /simulateur/radar_valeur.py
+            /simulateur/carte_valeur.py
+            /simulateur/telegram_envoi.py
+            /Tennis_Edge_Lab/books.py
+            /Tennis_Edge_Lab/tennis_meta.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -55,3 +60,16 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python scripts/cotes_basket.py "${{ github.event_name == 'schedule' && 'programme' || inputs.mode }}"
+      # 14/12/2026 — paquet 984 : le radar de valeur PRIVÉ (simulateur/radar_valeur.py) lit les relevés que la collecte
+      # vient de ranger au coffre (référence + books français, même requête : 0 requête de plus). Signaux figés au coffre
+      # (prive/radar/journal.json), Telegram privé ; le journal du run ne reçoit que des nombres. Jamais bloquant.
+      - name: Radar de valeur (privé)
+        if: github.event_name == 'schedule' || inputs.mode == 'programme' || inputs.mode == 'avant'
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python simulateur/radar_valeur.py --direct basket --telegram

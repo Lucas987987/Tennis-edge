@@ -138,6 +138,13 @@ const LIBB = { '1N': tx('Double chance domicile ou nul', 'Home or draw'), N2: tx
   'corners_plus8.5': tx('+8,5 corners', 'Over 8.5 corners'), 'corners_plus9.5': tx('+9,5 corners', 'Over 9.5 corners'), 'corners_plus10.5': tx('+10,5 corners', 'Over 10.5 corners'),
   'jaunes_plus3.5': tx('+3,5 jaunes', 'Over 3.5 yellows'), 'jaunes_plus4.5': tx('+4,5 jaunes', 'Over 4.5 yellows'), 'jaunes_plus5.5': tx('+5,5 jaunes', 'Over 5.5 yellows') };
 const LIEN_INSCR = EN ? '/?lang=en&compte=inscription' : '/?compte=inscription', LIEN_CX = LIEN_INSCR.replace('inscription', 'connexion');
+/* 983 (Lucas, 14/12/2026 : « On doit avoir absolument les Coupes d'Europe ») : Ligue des champions, Ligue Europa et
+   Conference League s'affichent comme des championnats, avec un badge « en rodage » (comme la NBA du basket) : peu de
+   matchs rejoués, la mesure continue en direct, retrait automatique si un pronostic ne tient pas. */
+const COUPES = { CL: tx('Ligue des champions', 'Champions League'), EL: tx('Ligue Europa', 'Europa League'), ECL: 'Conference League' };
+const estCoupe = k => !!(D && D.championnats && D.championnats[k] && D.championnats[k].coupe);
+const nomComp = (k, defaut) => COUPES[k] && estCoupe(k) ? COUPES[k] : defaut;
+const RODAGE = `<span class="rodage">${tx('en rodage', 'learning')}</span>`;
 const LIBRE = () => D && D.acces === 'libre';
 const PLUS = () => D && D.acces === 'plus';
 const ESSAI_TXT = tx("3 jours d'accès Plus offerts dès la confirmation de ton adresse e-mail : buts attendus, scores probables, plus/moins de buts, les deux équipes marquent et la note de fiabilité de chaque match. Sans carte bancaire, sans abonnement à activer, rien ne se renouvelle.",
@@ -188,7 +195,7 @@ function carte(m) {
   else if (m.verrou) pied = `<span>${LIBRE() ? tx('🔒 Le détail : 3 jours offerts avec un compte gratuit', '🔒 The details: 3 days free with a free account') : tx('🔒 Le détail : Plus', '🔒 The details: Plus')}</span>`;
   else if (m.buts) pied = `<span>${tx('Buts attendus', 'Expected goals')} ${m.buts[0].toFixed(1)} – ${m.buts[1].toFixed(1)}</span><span>${tx('Le détail ›', 'Details ›')}</span>`;
   return `<button type="button" class="carte m" data-match="${esc(m.id)}">
-    <div class="t"><span><span class="comp">${esc(m.comp)}</span>${m.offert && st === 'avenir' ? `<span class="offert">${tx('🎁 Offert', '🎁 Free')}</span>` : ''}</span><span>${haut}</span></div>
+    <div class="t"><span><span class="comp">${esc(nomComp(m.div, m.comp))}</span>${estCoupe(m.div) ? ' ' + RODAGE : ''}${m.offert && st === 'avenir' ? `<span class="offert">${tx('🎁 Offert', '🎁 Free')}</span>` : ''}</span><span>${haut}</span></div>
     <div class="eqs"><span class="n">${etoile(m, 'dom')}${esc(m.dom)}</span><span class="v">${sc(0)}</span><span class="n">${etoile(m, 'ext')}${esc(m.ext)}</span><span class="v">${sc(1)}</span></div>
     ${resume(m)}<div class="pied">${pied}</div></button>`;
 }
@@ -202,8 +209,8 @@ function vueMatchs() {
   const seg = [['auj', tx("Aujourd'hui", 'Today')], ['avenir', tx('À venir', 'Upcoming')], ['fini', tx('Joués', 'Played')]]
     .map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${E.filtre === k}">${l}<small>${n(k)}</small></button>`).join('');
   const C = D.championnats || {};
-  const puces = [['', tx('Tous', 'All')]].concat(Object.keys(C).map(k => [k, C[k].nom]))
-    .map(([k, l]) => `<button type="button" class="puce" data-c="${k}" aria-pressed="${E.comp === k}">${esc(l)}</button>`).join('');
+  const puces = [['', tx('Tous', 'All')]].concat(Object.keys(C).map(k => [k, nomComp(k, C[k].nom)]))
+    .map(([k, l]) => `<button type="button" class="puce" data-c="${k}" aria-pressed="${E.comp === k}">${esc(l)}${C[k] && C[k].coupe ? ' ' + RODAGE : ''}</button>`).join('');
   const L = filtres().sort((a, b) => E.filtre === 'fini' ? debut(b) - debut(a) : debut(a) - debut(b));
   let liste = '', jour = '';
   for (const m of L) { const j = jourP(debut(m)); if (j !== jour) { jour = j; liste += `<p class="jour">${esc(jourTxt(j))}</p>`; } liste += carte(m); }
@@ -273,7 +280,7 @@ function vueMatch() {
   if (!m) { E.vue = 'matchs'; return vueMatchs(); }
   const st = etat(m), C = (D.championnats || {})[m.div] || {};
   let h = `<button type="button" class="retour" data-retour>‹ ${tx('Les matchs', 'Matches')}</button>
-    <div class="carte"><div class="t" style="display:flex;justify-content:space-between;color:var(--dim);font-size:.8rem"><span class="comp">${esc(m.comp)}</span><span>${esc(jourTxt(jourP(debut(m))))} · ${heure(m)}</span></div>
+    <div class="carte"><div class="t" style="display:flex;justify-content:space-between;color:var(--dim);font-size:.8rem"><span><span class="comp">${esc(nomComp(m.div, m.comp))}</span>${C.coupe ? ' ' + RODAGE : ''}</span><span>${esc(jourTxt(jourP(debut(m))))} · ${heure(m)}</span></div>
     <h2 style="margin:8px 0">${esc(m.dom)} – ${esc(m.ext)}${st === 'fini' ? ` <span style="color:var(--dim)">${m.score[0]}-${m.score[1]}</span>` : ''}</h2>`;
   if (m.p && m.p['1n2']) {
     const q = m.p['1n2'];
@@ -293,10 +300,10 @@ function vueMatch() {
     d += nouveaux(m);   // 954
     if (m.scores && m.scores.length) d += `<p style="margin:10px 0 4px"><b>${tx('Scores les plus probables', 'Most likely scores')}</b></p><div class="kpi">${m.scores.map(s => `<div><b>${s[0]}-${s[1]}</b><span>${pc(s[2])}</span></div>`).join('')}</div>`;
     if (m.buts && m.rho != null && st === 'avenir') d += demande(m);
-    h += `<div class="carte">${d}<p style="margin:8px 0 0"><small>${tx("Seuls les pronostics qui ont battu la référence naïve sur 4 saisons rejouées sont affichés pour ce championnat. La note de fiabilité dit à quel point, dans la même tranche de %, l'annoncé a collé au réel sur ces saisons ; elle baisse quand une équipe a peu joué cette saison ou vient de monter.", "Only predictions that beat the naive baseline over 4 replayed seasons are shown for this league. The reliability score says how closely, in the same % band, announced matched reality over those seasons; it drops when a team has played little this season or was just promoted.")}</small></p></div>`;
+    h += `<div class="carte">${d}<p style="margin:8px 0 0"><small>${C.coupe ? tx("Coupe d'Europe en rodage : seuls les pronostics qui ont battu la référence naïve sur les saisons 2021-22 à 2025-26 rejouées, dans chaque moitié de la période, avec une calibration acceptée, sont affichés. Le nombre de matchs rejoués reste faible (les équipes changent chaque saison) : chaque % est figé au coup d'envoi et mesuré en direct, et un pronostic qui ne tient pas est retiré automatiquement.", 'European cup, still learning: only predictions that beat the naive baseline over the replayed 2021-22 to 2025-26 seasons, in each half of the period, with accepted calibration, are shown. The number of replayed matches is still small (teams change every season): each % is frozen at kick-off and measured live, and a prediction that does not hold is withdrawn automatically.') : tx("Seuls les pronostics qui ont battu la référence naïve sur 4 saisons rejouées sont affichés pour ce championnat. La note de fiabilité dit à quel point, dans la même tranche de %, l'annoncé a collé au réel sur ces saisons ; elle baisse quand une équipe a peu joué cette saison ou vient de monter.", "Only predictions that beat the naive baseline over 4 replayed seasons are shown for this league. The reliability score says how closely, in the same % band, announced matched reality over those seasons; it drops when a team has played little this season or was just promoted.")}</small></p></div>`;
   } else if (st !== 'fini') h += LIBRE() ? blocCompte() : blocPlus();
   const pubs = (C.publiables || []).map(k => k === '1n2' ? tx('victoire / nul', 'win / draw') : LIB[k]).join(', ');
-  h += `<p class="sub">${tx('Publié pour ce championnat', 'Published for this league')} : ${esc(pubs)}. <button type="button" class="retour" data-v2="bilan">${tx('Le bilan ›', 'Track record ›')}</button></p>`;
+  h += `<p class="sub">${C.coupe ? tx('Publié pour cette coupe (en rodage)', 'Published for this cup (learning)') : tx('Publié pour ce championnat', 'Published for this league')} : ${esc(pubs)}. <button type="button" class="retour" data-v2="bilan">${tx('Le bilan ›', 'Track record ›')}</button></p>`;
   return h;
 }
 /* 957 : « Demande à l'algo » — la grille des scores recalculée dans la page (buts attendus + correction des petits scores) */
@@ -353,9 +360,9 @@ function vueBilan() {
   for (const k of Object.keys(C)) {
     const c = C[k], hi = c.historique || {}, di = c.direct || {};
     if (!hi.n) continue;
-    h += `<div class="carte"><b>${esc(c.nom)}</b>
+    h += `<div class="carte"><b>${esc(nomComp(k, c.nom))}</b>${c.coupe ? ` ${RODAGE} <small style="color:var(--dim)">${tx(`${hi.n} matchs rejoués (${esc(hi.saisons || '')}) : peu, la mesure continue en direct`, `${hi.n} replayed matches (${esc(hi.saisons || '')}): few, live measurement continues`)}</small>` : ''}
       <div class="kpi"><div><b>${hi.favori_gagne} %</b><span>${tx("favori de l'algo gagnant", "algo's favourite won")}</span></div><div><b>${hi.brier_1n2}</b><span>Brier 1N2 (${tx('naïf', 'naive')} ${hi.brier_1n2_naif})</span></div><div><b>${hi.n}</b><span>${tx('matchs rejoués', 'replayed matches')}</span></div></div>
-      ${tableCal(hi.calibration_1n2)}${(c.publiables || []).includes('1n2') ? '' : `<p style="margin:4px 0 0"><small>${tx("Victoire / nul non publié dans ce championnat : sa calibration n'a pas passé le contrôle. Seuls les pronostics de buts y sont publiés.", 'Win / draw not published in this league: its calibration did not pass the check. Only goal predictions are published here.')}</small></p>`}
+      ${tableCal(hi.calibration_1n2)}${(c.publiables || []).includes('1n2') ? '' : `<p style="margin:4px 0 0"><small>${c.coupe ? tx("Victoire / nul non publié dans cette coupe : il n'a pas passé le contrôle. Seuls les pronostics de buts y sont publiés.", 'Win / draw not published in this cup: it did not pass the check. Only goal predictions are published here.') : tx("Victoire / nul non publié dans ce championnat : sa calibration n'a pas passé le contrôle. Seuls les pronostics de buts y sont publiés.", 'Win / draw not published in this league: its calibration did not pass the check. Only goal predictions are published here.')}</small></p>`}
       <p style="margin:6px 0 0"><small>${tx('Depuis le lancement', 'Since launch')} : ${di.n || 0} ${tx('matchs jugés', 'matches judged')}${di.rodage !== false ? ` <span class="rodage">${tx("rien n'est conclu avant 30", 'nothing concluded before 30')}</span>` : di.n_1n2 ? ` · ${tx('favori gagnant', 'favourite won')} ${di.favori_gagne} % · Brier ${di.brier_1n2}` : ''}${di.rodage === false && di.marches ? Object.keys(di.marches).map(k => ` · ${esc(LIB[k] || LIBB[k] || k)} : ${tx('vu juste', 'right')} ${di.marches[k].vu_juste} %`).join('') : ''}</small></p>
       ${(c.retires || []).length ? `<p style="margin:4px 0 0"><small class="ko">${tx('Retiré par la règle de retrait', 'Withdrawn by the withdrawal rule')} : ${esc(c.retires.map(x => x === '1n2' ? '1N2' : LIB[x]).join(', '))}</small></p>` : ''}</div>`;
   }
