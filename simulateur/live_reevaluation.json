@@ -20,7 +20,7 @@
   },
   "CH": {
    "pire": 0,
-   "mieux": 5
+   "mieux": 6
   }
  },
  "semaines": [
@@ -138,9 +138,29 @@
      "en_place": true
     }
    }
+  },
+  {
+   "semaine": "2026-12-07",
+   "circuits": {
+    "ATP": {
+     "matchs": 0,
+     "verdict": "rien à conclure"
+    },
+    "WTA": {
+     "matchs": 4,
+     "verdict": "rien à conclure"
+    },
+    "CH": {
+     "matchs": 248,
+     "log_loss_actuel": 0.42766,
+     "log_loss_reevalue": 0.40097,
+     "gain": 0.02668,
+     "en_place": true
+    }
+   }
   }
  ],
  "adopte_le": "2026-11-06",
  "source": "étude du 06/11/2026 (rapport_live_reevaluation.json) : log loss −0,018 Challenger, −0,011 ATP, −0,011 WTA ; adoption directe sur les trois circuits (décision de Lucas), retrait après 2 semaines de suite moins bonnes",
- "maj": "2026-12-13T10:44:28+00:00"
+ "maj": "2026-12-14T20:54:28+00:00"
 }

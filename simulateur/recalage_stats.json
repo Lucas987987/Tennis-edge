@@ -1,103 +1,63 @@
 {
- "genere_le": "2026-12-13T10:44:32+00:00",
+ "genere_le": "2026-12-14T20:54:33+00:00",
  "regle": "appris avant la dernière semaine complète, jugé sur elle ; gagnant si l'erreur de couverture baisse d'au moins 2 points, l'écart moyen ne monte pas et aucune case ne s'éloigne de 80 % de plus de 5 points ; adopté après deux semaines gagnantes de suite",
  "cas": {
-  "apprentissage": 12192,
-  "jugement": 2184,
-  "total": 15992
+  "apprentissage": 14376,
+  "jugement": 1816,
+  "total": 16328
  },
  "jugement": {
   "sans_recalage": {
    "cases": {
-    "WTA|aces": {
-     "n": 40,
-     "couverture": 85.0,
-     "ecart": 1.66
-    },
-    "WTA|doubles_fautes": {
-     "n": 40,
-     "couverture": 75.0,
-     "ecart": 2.3
-    },
-    "WTA|premiere_pct": {
-     "n": 40,
-     "couverture": 62.5,
-     "ecart": 8.366
-    },
-    "WTA|breaks": {
-     "n": 40,
-     "couverture": 85.0,
-     "ecart": 1.705
-    },
     "CH|aces": {
-     "n": 506,
-     "couverture": 84.2,
-     "ecart": 1.969
+     "n": 446,
+     "couverture": 79.1,
+     "ecart": 2.392
     },
     "CH|doubles_fautes": {
-     "n": 506,
-     "couverture": 84.6,
-     "ecart": 1.744
+     "n": 446,
+     "couverture": 87.2,
+     "ecart": 1.558
     },
     "CH|premiere_pct": {
-     "n": 506,
-     "couverture": 84.2,
-     "ecart": 5.912
+     "n": 446,
+     "couverture": 79.4,
+     "ecart": 5.821
     },
     "CH|breaks": {
-     "n": 506,
-     "couverture": 90.1,
-     "ecart": 1.383
+     "n": 446,
+     "couverture": 91.9,
+     "ecart": 1.371
     }
    },
-   "erreur_couverture": 6.95,
-   "ecart_moyen": 3.1299
+   "erreur_couverture": 5.15,
+   "ecart_moyen": 2.7855
   },
   "avec_recalage": {
    "cases": {
-    "WTA|aces": {
-     "n": 40,
-     "couverture": 75.0,
-     "ecart": 1.665
-    },
-    "WTA|doubles_fautes": {
-     "n": 40,
-     "couverture": 75.0,
-     "ecart": 2.27
-    },
-    "WTA|premiere_pct": {
-     "n": 40,
-     "couverture": 75.0,
-     "ecart": 8.585
-    },
-    "WTA|breaks": {
-     "n": 40,
-     "couverture": 77.5,
-     "ecart": 1.705
-    },
     "CH|aces": {
-     "n": 506,
-     "couverture": 86.0,
-     "ecart": 2.022
+     "n": 446,
+     "couverture": 79.1,
+     "ecart": 2.399
     },
     "CH|doubles_fautes": {
-     "n": 506,
-     "couverture": 78.1,
-     "ecart": 1.691
+     "n": 446,
+     "couverture": 80.7,
+     "ecart": 1.532
     },
     "CH|premiere_pct": {
-     "n": 506,
-     "couverture": 82.4,
-     "ecart": 5.925
+     "n": 446,
+     "couverture": 77.8,
+     "ecart": 5.755
     },
     "CH|breaks": {
-     "n": 506,
-     "couverture": 78.9,
-     "ecart": 1.383
+     "n": 446,
+     "couverture": 81.2,
+     "ecart": 1.36
     }
    },
-   "erreur_couverture": 3.61,
-   "ecart_moyen": 3.1557
+   "erreur_couverture": 1.25,
+   "ecart_moyen": 2.7615
   },
   "coefs_juges": {
    "ATP": {
@@ -124,46 +84,46 @@
    },
    "WTA": {
     "aces": {
-     "delta": -0.128,
-     "largeur": 0.75,
-     "n": 206
+     "delta": -0.037,
+     "largeur": 0.8,
+     "n": 246
     },
     "doubles_fautes": {
      "delta": -0.225,
      "largeur": 1.0,
-     "n": 206
+     "n": 246
     },
     "premiere_pct": {
-     "delta": 1.788,
-     "largeur": 1.3,
-     "n": 206
+     "delta": 1.548,
+     "largeur": 1.35,
+     "n": 246
     },
     "breaks": {
-     "delta": 0.0,
+     "delta": -0.036,
      "largeur": 0.8,
-     "n": 206
+     "n": 246
     }
    },
    "CH": {
     "aces": {
-     "delta": 0.215,
-     "largeur": 1.1,
-     "n": 2554
+     "delta": 0.133,
+     "largeur": 1.0,
+     "n": 3060
     },
     "doubles_fautes": {
-     "delta": -0.306,
-     "largeur": 0.7,
-     "n": 2554
+     "delta": -0.269,
+     "largeur": 0.75,
+     "n": 3060
     },
     "premiere_pct": {
-     "delta": 1.295,
+     "delta": 1.172,
      "largeur": 0.95,
-     "n": 2554
+     "n": 3060
     },
     "breaks": {
-     "delta": -0.153,
+     "delta": -0.144,
      "largeur": 0.75,
-     "n": 2554
+     "n": 3060
     }
    }
   }
@@ -225,39 +185,39 @@
     "erreur_type": 0.247
    },
    "WTA|premiere_pct": {
-    "cas": 52,
-    "pente": 0.719,
-    "erreur_type": 0.317
+    "cas": 60,
+    "pente": 0.632,
+    "erreur_type": 0.301
    },
    "WTA|doubles_fautes": {
-    "cas": 52,
-    "pente": 1.43,
-    "erreur_type": 0.361
+    "cas": 60,
+    "pente": 1.454,
+    "erreur_type": 0.351
    },
    "WTA|breaks": {
-    "cas": 52,
-    "pente": 0.561,
-    "erreur_type": 0.357
+    "cas": 60,
+    "pente": 0.585,
+    "erreur_type": 0.328
    },
    "CH|premiere_pct": {
-    "cas": 2030,
-    "pente": 1.102,
-    "erreur_type": 0.052
+    "cas": 2476,
+    "pente": 1.055,
+    "erreur_type": 0.046
    },
    "CH|aces": {
-    "cas": 2030,
-    "pente": 1.036,
-    "erreur_type": 0.028
+    "cas": 2476,
+    "pente": 0.992,
+    "erreur_type": 0.025
    },
    "CH|doubles_fautes": {
-    "cas": 2030,
-    "pente": 1.067,
-    "erreur_type": 0.065
+    "cas": 2476,
+    "pente": 1.046,
+    "erreur_type": 0.057
    },
    "CH|breaks": {
-    "cas": 2030,
-    "pente": 1.013,
-    "erreur_type": 0.039
+    "cas": 2476,
+    "pente": 1.038,
+    "erreur_type": 0.036
    }
   },
   "retirees": [
@@ -380,13 +340,14 @@
      "couverture": 75.0,
      "ecart": 1.665
     }
-   }
+   },
+   "note": "semaine : 8 cas, inchangé"
   },
   "WTA|doubles_fautes": {
    "variante": "sans",
    "depuis": "2026-11-11",
    "semaines_pires": 0,
-   "note": "semaine : 0 cas, inchangé",
+   "note": "semaine : 8 cas, inchangé",
    "semaine": {
     "sans": {
      "couverture": 75.0,
@@ -420,7 +381,8 @@
      "couverture": 75.0,
      "ecart": 8.585
     }
-   }
+   },
+   "note": "semaine : 8 cas, inchangé"
   },
   "WTA|breaks": {
    "variante": "complet",
@@ -439,7 +401,8 @@
      "couverture": 77.5,
      "ecart": 1.705
     }
-   }
+   },
+   "note": "semaine : 8 cas, inchangé"
   },
   "CH|aces": {
    "variante": "sans",
@@ -447,16 +410,16 @@
    "semaines_pires": 0,
    "semaine": {
     "sans": {
-     "couverture": 84.2,
-     "ecart": 1.969
+     "couverture": 79.1,
+     "ecart": 2.392
     },
     "delta": {
-     "couverture": 84.2,
-     "ecart": 2.022
+     "couverture": 79.1,
+     "ecart": 2.399
     },
     "complet": {
-     "couverture": 86.0,
-     "ecart": 2.022
+     "couverture": 79.1,
+     "ecart": 2.399
     }
    }
   },
@@ -466,16 +429,16 @@
    "semaines_pires": 0,
    "semaine": {
     "sans": {
-     "couverture": 84.6,
-     "ecart": 1.744
+     "couverture": 87.2,
+     "ecart": 1.558
     },
     "delta": {
-     "couverture": 84.6,
-     "ecart": 1.691
+     "couverture": 87.2,
+     "ecart": 1.532
     },
     "complet": {
-     "couverture": 78.1,
-     "ecart": 1.691
+     "couverture": 80.7,
+     "ecart": 1.532
     }
    }
   },
@@ -486,16 +449,16 @@
    "retiree": "delta",
    "semaine": {
     "sans": {
-     "couverture": 84.2,
-     "ecart": 5.912
+     "couverture": 79.4,
+     "ecart": 5.821
     },
     "delta": {
-     "couverture": 84.0,
-     "ecart": 5.925
+     "couverture": 80.0,
+     "ecart": 5.755
     },
     "complet": {
-     "couverture": 82.4,
-     "ecart": 5.925
+     "couverture": 77.8,
+     "ecart": 5.755
     }
    }
   },
@@ -505,23 +468,23 @@
    "semaines_pires": 0,
    "semaine": {
     "sans": {
-     "couverture": 90.1,
-     "ecart": 1.383
+     "couverture": 91.9,
+     "ecart": 1.371
     },
     "delta": {
-     "couverture": 90.1,
-     "ecart": 1.383
+     "couverture": 91.9,
+     "ecart": 1.36
     },
     "complet": {
-     "couverture": 78.9,
-     "ecart": 1.383
+     "couverture": 81.2,
+     "ecart": 1.36
     }
    }
   }
  },
  "decision": {
   "adopte": true,
-  "raison": "semaine du 2026-11-30 (2184 cas) : erreur de couverture 6.95 → 3.61 (gain +3.34) ; écart moyen 3.1299 → 3.1557 ; pire case +1.8 pts — en place ; à confirmer pour sortir (1/2)",
+  "raison": "semaine du 2026-12-07 (1816 cas) : erreur de couverture 5.15 → 1.25 (gain +3.90) ; écart moyen 2.7855 → 2.7615 ; pire case +1.6 pts — en place",
   "coefs": {
    "ATP": {
     "aces": {
@@ -547,50 +510,50 @@
    },
    "WTA": {
     "aces": {
-     "delta": -0.128,
-     "largeur": 0.75,
-     "n": 206
+     "delta": -0.034,
+     "largeur": 0.8,
+     "n": 254
     },
     "doubles_fautes": {
-     "delta": -0.225,
+     "delta": -0.205,
      "largeur": 1.0,
-     "n": 206
+     "n": 254
     },
     "premiere_pct": {
-     "delta": 1.788,
-     "largeur": 1.3,
-     "n": 206
+     "delta": 1.37,
+     "largeur": 1.4,
+     "n": 254
     },
     "breaks": {
-     "delta": 0.0,
+     "delta": -0.066,
      "largeur": 0.8,
-     "n": 206
+     "n": 254
     }
    },
    "CH": {
     "aces": {
-     "delta": 0.215,
-     "largeur": 1.1,
-     "n": 2554
+     "delta": 0.141,
+     "largeur": 1.0,
+     "n": 3506
     },
     "doubles_fautes": {
-     "delta": -0.306,
-     "largeur": 0.7,
-     "n": 2554
+     "delta": -0.239,
+     "largeur": 0.75,
+     "n": 3506
     },
     "premiere_pct": {
-     "delta": 1.295,
+     "delta": 1.211,
      "largeur": 0.95,
-     "n": 2554
+     "n": 3506
     },
     "breaks": {
-     "delta": -0.153,
+     "delta": -0.149,
      "largeur": 0.75,
-     "n": 2554
+     "n": 3506
     }
    }
   },
-  "adopte_brut": false,
-  "stabilite": "en place ; à confirmer pour sortir (1/2)"
+  "adopte_brut": true,
+  "stabilite": "en place"
  }
 }

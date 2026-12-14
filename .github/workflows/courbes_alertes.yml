@@ -80,6 +80,8 @@ jobs:
             simulateur/radar_valeur.py
             simulateur/carte_valeur.py
             simulateur/plus_surs.py
+            simulateur/top30_cotes.py
+            simulateur/algo_branche.py
 
       - uses: actions/setup-python@v6
         with:
@@ -313,6 +315,11 @@ jobs:
           # noté une fois au coffre (prive/surs/journal.json), puis sa CLV. Telegram PRIVÉ, rien sur le site, rien dans
           # le dépôt, 0 requête API. Jamais bloquant.
           CURVES=book_curves_live.jsonl python scripts/discret.py -- python simulateur/plus_surs.py --prix tennis --telegram || true
+
+          # 1006 (14/12/2026) — ALGO BRANCHÉ, EN DIRECT, PRIVÉ (simulateur/algo_branche.py --direct) : pour les
+          # pronostics à venir, alerte Telegram privée une fois par match quand l'algo est à 15 pts ou plus de Pinnacle
+          # (désaccord fort), et la sélection du modèle branché (EN TEST, non validée). Rien dans le dépôt, 0 requête API.
+          CURVES=book_curves_live.jsonl python scripts/discret.py -- python simulateur/algo_branche.py --direct tennis --telegram || true
 
           # Onglet « Matchs en direct » du Lab (16/10/2026) : petit instantané
           # (Pinnacle ouverture/courant, dernier prix par book, alertes du
