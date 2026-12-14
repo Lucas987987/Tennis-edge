@@ -10,6 +10,7 @@
     python foot/espn_foot.py --details-coupes      # 987 : mi-temps et statistiques des matchs de coupe (par passages)
     python foot/espn_foot.py --joueurs             # 987 : buteurs, passeurs, cartons de la saison (championnats publiés, coupes)
     python foot/espn_foot.py --joueurs-historique  # 988 : les mêmes pour les saisons passées, par tranches (budget par passage)
+    python foot/espn_foot.py --qualifs             # 993 : tours préliminaires des Coupes d'Europe depuis 2011 (résultats seuls)
 
 football-data reste LA référence du modèle (mêmes noms depuis 2010, tirs cadrés). ESPN sert à :
   - juger le suivi le soir même (football-data publie parfois les scores un à deux jours après) ;
@@ -151,6 +152,17 @@ def slug_de(div: str, get):
     return SLUG_RETENU[div]
 
 
+# ------------------------------------------------------------------ 993 : les tours préliminaires des Coupes d'Europe
+# La liste des compétitions d'ESPN (sonde du 14/12/2026) contient uefa.champions_qual, uefa.europa_qual et
+# uefa.europa.conf_qual. Leurs RÉSULTATS SEULS sont lus depuis 2011 (foot/brut/coupes_qualifs.json.gz, même format que
+# coupes.json.gz) : ils donnent plus de matchs à la FORME DE COUPE des petits clubs (foot/coupes_v4_foot.py — pour le
+# CANDIDAT du fantôme seulement, le modèle publié ne les lit pas). Aucune page, aucun pronostic sur ces matchs.
+QUALIFS = {"CLQ": "uefa.champions_qual", "ELQ": "uefa.europa_qual", "ECLQ": "uefa.europa.conf_qual"}
+PREMIERES_QUALIFS = {"ECLQ": 2021}                   # la Conference League commence en 2021-22
+F_QUALIFS = os.path.join(CO.BRUT, "coupes_qualifs.json.gz")
+BUDGET_QUALIFS = 300                                 # lectures ESPN par passage (au mois : tout l'historique en un passage)
+JOURS_SONDE_QUALIFS = 10                             # une fenêtre vide au mois : ± 10 jours relus au jour autour de son milieu
+A_CONFIRMER |= set(QUALIFS.values())
 F_COUPES = os.path.join(CO.BRUT, "coupes.json.gz")
 DEBUT_COUPES = dt.date(2011, 7, 1)
 JOURS_COUPES_AVENIR = 60                             # 987 : la page annonce la prochaine journée de coupe
@@ -1199,6 +1211,135 @@ def coupes(get, auj: dt.date, maj: str) -> int:
     return 0
 
 
+def charger_qualifs() -> dict:
+    import gzip
+    vide = {"maj": None, "jusqua": {}, "vides": {}, "matchs": {}}
+    if not os.path.exists(F_QUALIFS):
+        return vide
+    try:
+        with gzip.open(F_QUALIFS, "rt", encoding="utf-8") as f:
+            doc = json.load(f)
+    except (OSError, ValueError, EOFError):
+        return vide
+    if not isinstance(doc, dict):
+        return vide
+    for k in ("jusqua", "vides", "matchs"):
+        if not isinstance(doc.get(k), dict):
+            doc[k] = {}
+    return doc
+
+
+def fenetre_qualifs(annee: int) -> tuple[dt.date, dt.date]:
+    """Les jours où se jouent les tours préliminaires de l'été `annee` : du 20 juin au 31 août (2020, année décalée :
+    du 1er août au 5 octobre)."""
+    if annee == 2020:
+        return dt.date(2020, 8, 1), dt.date(2020, 10, 5)
+    return dt.date(annee, 6, 20), dt.date(annee, 8, 31)
+
+
+def _poser_coupe(mm: dict, e: dict) -> None:
+    """Un match au format de coupes.json.gz (988 : la fin et le score à 90 minutes d'un match allé en prolongation)."""
+    mm[e["id"]] = [e["debut"], e["dom"], e["ext"], e["sd"], e["se"], "annule" if e["annule"] else e["etat"]]
+    det = e.get("det") or {}
+    if e["fini"] and det.get("fin") in RG.PROLONGATION:
+        mm[e["id"]] += [det["fin"], det.get("s90")]
+
+
+def qualifs(get, auj: dt.date, maj: str) -> int:
+    """993 : les tours préliminaires des Coupes d'Europe depuis l'été 2011 — RÉSULTATS SEULS (équipes, date, score ;
+    aucune cote). Fichier : foot/brut/coupes_qualifs.json.gz {jusqua: {code: prochaine année à lire}, vides: {code:
+    [années sans match chez ESPN]}, matchs: {code: {id: [début UTC, domicile, extérieur, buts dom, buts ext, état(,
+    fin, score à 90 minutes)]}}}.
+      - un été par (code, année) : fenetre_qualifs, lu AU MOIS (une requête par mois) ;
+      - MOIS VIDE : si la fenêtre d'une année passée ne rend aucun match, ± JOURS_SONDE_QUALIFS jours autour de son
+        milieu sont relus JOUR PAR JOUR ; s'il y a des matchs, le code passe en MODE_JOUR (retenu dans
+        foot/brut/espn_formats.json) et l'été est relu au jour ; sinon l'année est notée « vide » et n'est plus relue ;
+      - budget : BUDGET_QUALIFS lectures par passage (« --tout » : BUDGET_TOUT) ; l'historique reprend au passage
+        suivant là où il s'est arrêté ;
+      - l'été en cours : seulement les 30 derniers et les 30 prochains jours (au jour : 10 derniers, 3 prochains),
+        jusqu'à 30 jours après la fin de la fenêtre, où l'été est relu en entier une dernière fois ;
+      - un code refusé par ESPN est écarté pour le passage (une lecture)."""
+    import gzip
+    doc = charger_qualifs()
+    plafond = BUDGET_TOUT if TOUT["oui"] else BUDGET_QUALIFS
+    reinitialiser()
+    depart = REQUETES["n"]
+    compte = _compter(get)
+    for code, slug in QUALIFS.items():
+        mm = doc["matchs"].setdefault(code, {})
+        vides = doc["vides"].setdefault(code, [])
+        debut = max(DEBUT_COUPES.year, PREMIERES_QUALIFS.get(code, 0))
+        annee = max(int(doc["jusqua"].get(code) or debut), debut)
+        if annee > auj.year or (annee == auj.year and auj < fenetre_qualifs(annee)[0] - dt.timedelta(days=30)):
+            print(f"{code} : {len(mm)} matchs de qualification connus (à jour)", flush=True)
+            continue
+        if not slug_ok(slug, compte):
+            print(f"{code} : code {slug} refusé — {len(mm)} matchs de qualification connus", flush=True)
+            continue
+        while annee <= auj.year and REQUETES["n"] - depart < plafond:
+            d1, d2 = fenetre_qualifs(annee)
+            if auj < d1 - dt.timedelta(days=30):
+                break
+            fini = auj > d2 + dt.timedelta(days=30)
+            if not fini:                                        # l'été en cours : une fenêtre courte, à chaque passage
+                au_jour = slug in MODE_JOUR
+                d1 = max(d1, auj - dt.timedelta(days=10 if au_jour else 30))
+                d2 = min(d2, auj + dt.timedelta(days=3 if au_jour else 30))
+            ev = evenements(slug, d1, d2, get) if d1 <= d2 else []
+            if fini and not ev and slug not in MODE_JOUR:       # mois vide : quelques jours relus au jour
+                milieu = d1 + (d2 - d1) / 2
+                essai = _jours(slug, milieu - dt.timedelta(days=JOURS_SONDE_QUALIFS),
+                               milieu + dt.timedelta(days=JOURS_SONDE_QUALIFS), compte, None)
+                if essai:
+                    retenir_mode_jour(slug)
+                    print(f"::notice::ESPN : {slug} se lit jour par jour (tableau au mois vide)", flush=True)
+                    ev = evenements(slug, d1, d2, get)
+            for e in ev:
+                _poser_coupe(mm, e)
+            if not fini:
+                break
+            if not ev and annee not in vides:
+                vides.append(annee)
+            annee += 1
+        doc["jusqua"][code] = annee
+        print(f"{code} : {len(mm)} matchs de qualification connus (étés lus jusqu'à {annee - 1}"
+              + (f" ; sans match : {', '.join(str(a) for a in sorted(vides))}" if vides else "") + ")", flush=True)
+    doc["maj"], doc["v"] = maj, 993
+    os.makedirs(os.path.dirname(F_QUALIFS), exist_ok=True)
+    tmp = F_QUALIFS + ".tmp"
+    with gzip.open(tmp, "wt", encoding="utf-8") as f:
+        json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, F_QUALIFS)
+    return 0
+
+
+def sonde_993(get, auj: dt.date) -> None:
+    """993 : la sonde des tours préliminaires (lecture seule). Pour chaque code : répond-il ? combien de matchs le
+    tableau AU MOIS rend-il en juillet du dernier été terminé, en juillet 2012 et en juillet 2016, et combien un JOUR
+    de fin juillet ? (mois vide et jour plein → le code se lira jour par jour) ; ce que le fichier connaît déjà."""
+    print("--- 993. tours préliminaires des Coupes d'Europe", flush=True)
+    doc = charger_qualifs()
+    dernier = auj.year if auj > fenetre_qualifs(auj.year)[1] else auj.year - 1
+    for code, slug in QUALIFS.items():
+        j = get(NU.format(slug=slug))
+        ok = isinstance(j, dict) and ("events" in j or "leagues" in j)
+        nom = str(_d((_l(_d(j).get("leagues")) or [{}])[0]).get("name") or "")
+        ligne = f"qualifs {code:4} {slug:22} HTTP {DERNIER['code']} · {'répond' if ok else 'REFUSÉ'} · {nom}"
+        if ok:
+            for annee in sorted({dernier, 2016, 2012}, reverse=True):
+                if annee < PREMIERES_QUALIFS.get(code, 0):
+                    continue
+                jm = get(MOIS.format(slug=slug, m=f"{annee}07"))
+                ev = lire(jm)
+                finis = [e for e in ev if e["fini"] and e["sd"] is not None]
+                ligne += f" · juillet {annee} au mois : {len(ev)} matchs ({len(finis)} avec score, HTTP {DERNIER['code']})"
+            jours = [len(lire(get(JOUR.format(slug=slug, d=f"{dernier}07{q:02d}")))) for q in (22, 23, 24)]
+            ligne += f" · au jour, 22-24 juillet {dernier} : {jours} · {'mode jour retenu' if slug in MODE_JOUR else 'au mois'}"
+        mm = (doc.get("matchs") or {}).get(code) or {}
+        ligne += f" · fichier : {len(mm)} matchs, prochain été à lire {(doc.get('jusqua') or {}).get(code, '-')}"
+        print(ligne, flush=True)
+
+
 def main(argv: list[str], get=http) -> int:
     reinitialiser()
     TOUT["oui"] = "--tout" in argv
@@ -1229,6 +1370,10 @@ def main(argv: list[str], get=http) -> int:
             sonde_988(get, auj)                                # 988 : score à 90 minutes, joueurs des saisons passées, plafond
         except Exception as e:  # noqa: BLE001
             print(f"::warning::sonde 988 interrompue ({type(e).__name__} : {e})", flush=True)
+        try:
+            sonde_993(get, auj)                                # 993 : les tours préliminaires des Coupes d'Europe
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::sonde 993 interrompue ({type(e).__name__} : {e})", flush=True)
         return 0
     if "--noms" in argv:
         noms = charger_noms()
@@ -1257,6 +1402,8 @@ def main(argv: list[str], get=http) -> int:
         return 0
     if "--coupes" in argv:
         return coupes(get, auj, maj)
+    if "--qualifs" in argv:                                # 993 : tours préliminaires (résultats seuls)
+        return qualifs(get, auj, maj)
     if "--championnats-espn" in argv:
         return championnats_espn(get, auj)
     if "--details-coupes" in argv:

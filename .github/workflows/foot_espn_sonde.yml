@@ -10,6 +10,9 @@ name: Foot - sonde ESPN (paquet 953)
 # ESPN, score par période brut, buts listés, score à 90 minutes qu'on en tire), les joueurs des saisons passées (le
 # tableau d'un mois de 2012, 2016, 2020, 2024 porte-t-il buteurs, passes et cartons ?), le plafond d'un mois chargé,
 # et le dernier match connu de chaque championnat ajouté à l'onglet Classements.
+# 993 : + les tours préliminaires des Coupes d'Europe (uefa.champions_qual, uefa.europa_qual, uefa.europa.conf_qual) :
+# le code répond-il, combien de matchs le tableau au mois rend-il en juillet (dernier été, 2016, 2012), combien un jour
+# de fin juillet (mois vide et jour plein → lecture jour par jour), et ce que foot/brut connaît déjà.
 on:
   workflow_dispatch:
 
