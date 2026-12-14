@@ -89,6 +89,7 @@ import reglementaire_foot as RG  # noqa: E402
 CLE_SUIVI = "prive/foot/suivi.json"
 CLE_RETRAITS = "prive/foot/retraits.json"
 CLE_FANTOME = "prive/foot/fantome.json"              # 987 : l'état du fantôme des coupes (candidat, jugements, bascules)
+CLE_EQUIPES = "site/algo/foot/equipes.json"          # 1009 : effectifs et absents des équipes (public, lu par la page à la demande)
 CLES = {"plus": "site/algo/foot.json", "compte": "site/algo/foot_compte.json", "libre": "site/algo/foot_libre.json"}
 LIB = {"1n2": "Victoire / nul", "plus1.5": "Plus de 1,5 but", "plus2.5": "Plus de 2,5 buts",
        "plus3.5": "Plus de 3,5 buts", "btts": "Les deux équipes marquent",
@@ -1017,8 +1018,40 @@ def versions(matchs: list[dict], fini: list[dict], regs: dict, retires: dict, hi
         fini_l.append({**{k: v for k, v in m.items() if k not in ("p", "buts", "scores", "fiab", "attendu_corners", "attendu_jaunes")},
                        **({"p": {marche: m["p"][marche]}} if marche else {})})
     plus["matchs"] = _avec_stats(plus["matchs"], stats, "plus")
-    return {"plus": plus, "compte": {**base, "acces": "compte", "matchs": _avec_stats(comp + fini_l, stats, "compte")},
-            "libre": {**base, "acces": "libre", "matchs": _avec_stats(libre + fini_l, stats, "libre")}}
+    sans = _sans_chiffres(base)                           # 1009 : les chiffres détaillés d'une équipe restent à l'accès Plus
+    return {"plus": plus, "compte": {**sans, "acces": "compte", "matchs": _avec_stats(comp + fini_l, stats, "compte")},
+            "libre": {**sans, "acces": "libre", "matchs": _avec_stats(libre + fini_l, stats, "libre")}}
+
+
+def _sans_chiffres(base: dict) -> dict:
+    """1009 : le document sans la clé « chiffres » des compétitions (chiffres détaillés par équipe : accès Plus). Le
+    reste — classements officiels ou calculés, résultats, joueurs — est le même pour tous."""
+    comps = base.get("competitions")
+    if not isinstance(comps, dict):
+        return base
+    return {**base, "competitions": {k: ({x: y for x, y in v.items() if x != "chiffres"} if isinstance(v, dict) else v)
+                                     for k, v in comps.items()}}
+
+
+def faits_1009(extras: dict, matchs: list, fini: list, noms: dict, auj: dt.date, maj: str) -> dict:
+    """1009 (Lucas, 14/12/2026) : classements officiels, compositions, absents, effectifs — des FAITS relevés par
+    foot/equipes_foot.py (règles dans sa docstring), jamais un % de l'algo. Ajoute « officiel » et « chiffres » aux
+    compétitions, « espn » / « compo » / « absents » aux matchs, et renvoie le document public des équipes
+    (site/algo/foot/equipes.json). Chaque partie est facultative : une source absente ne change rien au reste."""
+    import equipes_foot as EQ
+    comps = extras.get("competitions") if isinstance(extras.get("competitions"), dict) else {}
+    doc_off, doc_eff = EQ.charger_officiel(), EQ.charger_effectifs()
+    n_off = EQ.enrichir_competitions(comps, doc_off, noms, auj)
+    for div in CO.DIVS:                                   # chiffres détaillés par équipe (Plus) : championnats publiés
+        bloc = comps.get(div)
+        if isinstance(bloc, dict) and bloc.get("resultats"):
+            bloc["chiffres"] = EQ.chiffres_equipes(bloc["resultats"])
+    equipes = EQ.document_equipes(doc_eff, doc_off, noms, comps, auj, maj)
+    n_compo = EQ.attacher_matchs(matchs, fini, EQ.charger_compositions(), equipes, comps, tuple(COUPES))
+    print(f"Faits 1009 : {n_off} classements officiels · {len(equipes['equipes'])} effectifs · "
+          f"{sum(1 for v in equipes['equipes'].values() if v.get('absents'))} équipes avec absents · {n_compo} compositions · "
+          f"{sum(1 for m in matchs if m.get('absents'))} matchs avec absents", flush=True)
+    return equipes
 
 
 # ------------------------------------------------------------------ 987 : compétitions, statistiques, chronologie
@@ -1267,6 +1300,12 @@ def main(argv: list[str]) -> int:
         stats = stats_des_matchs(matchs, fini, ctx)
     except Exception as e:  # noqa: BLE001
         print(f"::warning::classements et statistiques indisponibles ({type(e).__name__} : {e})", flush=True)
+    doc_equipes = None
+    try:                                                 # 1009 : classements officiels, compositions, absents, effectifs
+        import espn_foot as ES
+        doc_equipes = faits_1009(extras, matchs, fini, ES.charger_noms(), auj, maintenant)
+    except Exception as e:  # noqa: BLE001 — jamais bloquant
+        print(f"::warning::faits 1009 indisponibles ({type(e).__name__} : {e})", flush=True)
     if isinstance(fantome, dict) and fantome.get("journal"):
         extras["journal_coupes"] = fantome["journal"][-10:]
     V = versions(matchs, fini, regs, retires, hist, bilan_direct(suivi), offerts, maintenant, coupes=coupes_pub,
@@ -1278,6 +1317,9 @@ def main(argv: list[str]) -> int:
             with open(os.path.join(dossier, {"plus": "foot.json"}.get(nom, f"foot_{nom}.json")), "w",
                       encoding="utf-8") as f:
                 json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+        if doc_equipes and doc_equipes.get("equipes"):
+            with open(os.path.join(dossier, "foot_equipes.json"), "w", encoding="utf-8") as f:
+                json.dump(doc_equipes, f, ensure_ascii=False, separators=(",", ":"))
     if r2 is None:
         print("R2 absent : rien d'envoyé.")
         return 0
@@ -1287,6 +1329,8 @@ def main(argv: list[str]) -> int:
         r2.put("site/algo/foot_noms.json", open(p_noms, "rb").read(), content_type=T)
     for nom, cle in CLES.items():
         r2.put(cle, json.dumps(V[nom], ensure_ascii=False, separators=(",", ":")).encode("utf-8"), content_type=T)
+    if doc_equipes and doc_equipes.get("equipes"):       # 1009 : effectifs et absents (public : des faits)
+        r2.put(CLE_EQUIPES, json.dumps(doc_equipes, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), content_type=T)
     r2.put(CLE_SUIVI, json.dumps(suivi, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), content_type=T)
     r2.put(CLE_RETRAITS, json.dumps(retraits_doc, ensure_ascii=False).encode("utf-8"), content_type=T)
     if fantome_change:                                   # 987 : l'état du fantôme (privé)
