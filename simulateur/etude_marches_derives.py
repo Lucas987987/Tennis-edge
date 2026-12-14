@@ -32,6 +32,11 @@ CONTRÔLE AJOUTÉ APRÈS LE PREMIER RÉSULTAT (29/10/2026, 15 h 30 — donc à j
   prix DISPONIBLE AU MOMENT de notre pronostic : la dernière cote relevée avant notre passage (6 h, 2 h ou 30 min avant
   le début ; 6 h et 2 h relevées depuis le 29/10 ; un pronostic plus ancien est écarté). Même seuil (5 points), mêmes
   30 signaux.
+BRANCHEMENT PRIVÉ (paquet 1006, 14/12/2026 — Lucas : « regarde » si l'algo apporte quelque chose sur les sets et les
+  jeux, après le test du vainqueur où il n'apporte rien) : pour chaque marché, la règle de simulateur/algo_branche.py
+  telle quelle (p = σ(a·logit(algo) + b·logit(ouverture juste)), appris jour par jour sur les seuls jours d'avant, au
+  moins 200 matchs ; sélection à 3 pts ou plus de l'ouverture, cote ≤ 3.00 ; juge : log loss branché < ouverture ET
+  CLV positive sur les deux moitiés, 30 sélections au moins). Ce modèle reste privé : rien n'entre dans l'algo publié.
 Les cotes ne servent qu'à comparer : elles n'entrent jamais dans l'algo (indépendant du marché).
 Usage : python simulateur/etude_marches_derives.py [racine]  →  simulateur/etude_marches_derives.json
 """
@@ -193,8 +198,17 @@ def etudier(D, J, L, R):
         p = min(max(float(p), 1e-4), 1 - 1e-4)
         if S:
             y = res(S)
-            ll = lambda q: -math.log(max(q if y else 1 - q, 1e-6))
+            ll = lambda q: -math.log(max(q if y else 1 - q, 1e-6))  # noqa: E731
             e['precision'].append((ll(p), ll(pc), (p - y) ** 2, (pc - y) ** 2))
+            try:                                                # 1006 : les points du branchement privé
+                co_a, co_b, cc_a = float(qa.get('ouverture')), float(qb.get('ouverture')), float(qa.get('cloture'))
+            except (TypeError, ValueError):
+                co_a = None
+            if po is not None and co_a:
+                e.setdefault('branche', []).append({
+                    'jour': str(D[uid].get('commence_time') or '')[:10], 'heure': str(D[uid].get('commence_time') or '')[11:16],
+                    'p_algo': p, 'p_ouv': po, 'p_clo': pc, 'gagne': bool(y), 'cote_ouv': co_a, 'cote_clo': cc_a,
+                    'cote_ouv_adv': co_b})
         if po is not None and abs(p - po) > ECART_SIGNAL:
             cote = qa if p > po else qb                         # le côté que nous préférons
             try:
@@ -237,6 +251,15 @@ def etudier(D, J, L, R):
                                  'immobile_pct': round(100 * sum(1 for x in Sp if x[1] == 0) / len(Sp), 1),
                                  'conclusion': len(Sp) >= N_MIN,
                                  'net': bool(ic and len(Sp) >= N_MIN and (ic[0] > 0 or ic[1] < 0))}
+        Bp = [x for x in (e.get('branche') or []) if x['jour']]
+        if Bp:
+            import algo_branche as AB
+            Rb = AB.etude(Bp)
+            sel = Rb.get('selection') or {}
+            r['branche'] = {'matchs': Rb['matchs_relies'], 'hors_echantillon': Rb['hors_echantillon'],
+                            'coefs': Rb.get('coefs'), 'logloss': {k: round(v, 4) for k, v in (Rb.get('logloss') or {}).items()},
+                            'selection': {k: (round(v, 4) if isinstance(v, float) else v) for k, v in sel.items()},
+                            'verdict': Rb['verdict']}
         out[nom] = r
     return out
 
@@ -286,6 +309,20 @@ def message(doc):
             t += (f" · au prix disponible au pronostic {a['clv_moy_pct']:+.2f} % sur {a['signaux']}"
                   + (' (net)' if a.get('net') else '' if a.get('conclusion') else ' (moins de 30)'))
         L.append(t)
+    B = [(nom, r['branche']) for nom, r in doc['marches'].items() if r.get('branche')]
+    if B:
+        L.append("\n<b>🔌 Algo branché sur l'ouverture (privé, paquet 1006)</b>")
+        for nom, b in B:
+            c, ll, s_ = b.get('coefs') or {}, b.get('logloss') or {}, b.get('selection') or {}
+            t = f"• {nom} : {b['matchs']} matchs, {b['hors_echantillon']} hors échantillon"
+            if c:
+                t += f" · poids algo {c['a']:.2f} / ouverture {c['b']:.2f}"
+            if ll:
+                t += f" · log loss algo {ll['algo']} / ouv. {ll['ouverture']} / branché {ll['branche']} / clôture {ll['cloture']}"
+            if s_.get('n'):
+                t += (f" · sélection {s_['n']}, CLV {100 * s_['clv']:+.1f} %"
+                      + (f" [{100 * s_['clv_1']:+.1f} / {100 * s_['clv_2']:+.1f}]" if s_.get('clv_1') is not None else ''))
+            L.append(t + f" → {b['verdict']}")
     L.append("\n<i>Descriptif : les cotes ne servent qu'à comparer, elles n'entrent jamais dans l'algo. Tant que l'heure "
              "d'ouverture Pinnacle n'est pas connue (relevée depuis le 29/10), la CLV depuis l'ouverture est une estimation.</i>")
     return '\n'.join(L)
