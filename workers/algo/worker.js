@@ -282,6 +282,9 @@ export const footDecalages = (req, env) => decalagesJour(req, env, 'prive/foot/d
 // se retrouve pas ensuite (annoncé 41,1 % / réel 41,7 % dans le sens « plus souvent »). Le calcul et le journal figé
 // continuent en privé (prive/foot/decalages/). true pour la rouvrir.
 export const FOOT_DECALAGES_PUBLIC = false;
+// 982 : de même au tennis — rejeu 2015-2025 (scripts/rejeu_decalages_tennis.py) : 3 898 décalages signalés, « plus
+// souvent » annoncé 68,1 % / réel 68,8 %, « moins souvent » 50,7 % / 50,3 %. Journal figé continué en privé.
+export const DECALAGES_PUBLIC = false;
 
 export async function bilanCotes(req, chemin, env) {
   const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
@@ -292,7 +295,8 @@ export async function bilanCotes(req, chemin, env) {
 
 export async function publique(req, chemin, env) {
   if (BILAN_COTES.test(chemin)) return bilanCotes(req, chemin, env);   // 875
-  if (chemin === DECALAGES) return decalagesJour(req, env);   // 898 : les décalages du jour
+  if (chemin === DECALAGES) return DECALAGES_PUBLIC ? decalagesJour(req, env)   // 898 : les décalages du jour
+    : new Response('{"vide":true}', { status: 404, headers: { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'no-store' } });   // 982 : retirés du site
   if (chemin === FOOT_DECALAGES) return FOOT_DECALAGES_PUBLIC ? footDecalages(req, env)   // 977 : les décalages du jour du foot
     : new Response('{"vide":true}', { status: 404, headers: { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'no-store' } });   // 981 : retirés du site
   if (WIDGET.includes(chemin) || INTEGRER.includes(chemin)) return widget(req, chemin, env);   // 903 : widget à intégrer
