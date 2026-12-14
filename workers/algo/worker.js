@@ -94,7 +94,7 @@ export const PAGES_SEO = /^\/(?:(?:en\/)?(?:match\/[a-z0-9_-]{5,140}|joueur\/[a-
 // Instagram vient chercher à cette adresse publique pour en faire un Reel. Jamais en cache.
 export const PROFILS_MATCHS = /^\/pm\/[a-z0-9]\.json$/;   // 884 : le profil des matchs de chaque joueur (public, résultats seulement)
 export const REELS = /^\/reels\/(?:tennis|basket|joueur)\.mp4$/;   // 857 : + la carte joueur du jour
-export const PARTAGE_IMG = /^\/(?:en\/)?partage\/(?:match|tt|bad|basket|nba)\/[a-z0-9_-]{1,140}\.png$/;   // 853 : + basket, nba
+export const PARTAGE_IMG = /^\/(?:en\/)?partage\/(?:match|tt|bad|basket|nba|foot)\/[a-z0-9_-]{1,140}\.png$/;   // 853 : + basket, nba ; 970 : + foot
 // 27/11/2026 (paquet 514) : tennis de table — une page par match terminé et par joueur (tennis_de_table/pages_tt.py,
 // envoyées à R2 par le workflow horaire), leurs index et leur plan /sitemap-tt.xml
 export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
@@ -246,7 +246,7 @@ export const NBA_APPLI = { '/nba': '/basket?comp=N', '/en/nba': '/basket?lang=en
 // 951 : les pages Google du foot (foot/pages_foot.py, envoyées à R2 par le workflow du foot, jamais au dépôt) — un match,
 // un championnat, le bilan ; leur plan /sitemap-foot.xml
 // 955 : + une page par équipe (/foot/equipe/<championnat>-<équipe>) et les mêmes pages en anglais sous /en/foot/…
-export const PAGES_FOOT = /^\/(?:en\/)?foot\/(?:match\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)-20\d\d-\d\d-\d\d-[a-z0-9-]{1,110}|equipe\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)-[a-z0-9-]{1,60}|ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship|bilan)$/;
+export const PAGES_FOOT = /^\/(?:en\/)?foot\/(?:match\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)-20\d\d-\d\d-\d\d-[a-z0-9-]{1,110}|equipe\/(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)-[a-z0-9-]{1,60}|(?:ligue-1|premier-league|bundesliga|serie-a|liga|ligue-2|championship)(?:\/statistiques)?|bilan)$/;   // 970 : + statistiques
 
 // 766 : une page du basket — au coffre R2 seulement (site/algo/basket/… ; 777 : site/algo/en/basket/… en anglais),
 // jamais dans le dépôt : pas de secours GitHub Pages
