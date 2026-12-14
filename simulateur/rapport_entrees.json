@@ -1,11 +1,11 @@
 {
- "genere_le": "2026-12-14T18:19:24Z",
- "pronostics_du": "2026-12-14T18:06:01Z",
+ "genere_le": "2026-12-14T18:45:43Z",
+ "pronostics_du": "2026-12-14T18:33:24Z",
  "statut": "alerte",
- "matchs_pronostiques": 26,
+ "matchs_pronostiques": 37,
  "rejets_par_raison": {
-  "doublon_meme_match": 3,
-  "surface_inconnue": 34
+  "doublon_meme_match": 2,
+  "surface_inconnue": 32
  },
  "rejets": [
   {
@@ -31,37 +31,8 @@
    "meme_classement": false
   },
   {
-   "home": "Stefano Travaglia",
-   "away": "Kenta Miyoshi",
-   "tournoi": "ATP Challenger Guanzate",
-   "raison": "doublon_meme_match",
-   "garde": [
-    "Stefano Travaglia",
-    "Kenta (2004) Miyoshi"
-   ],
-   "meme_classement": true
-  },
-  {
-   "home": "Juan Pablo Ficovich",
-   "away": "Juan Sebastian Gomez",
-   "tournoi": "ATP Challenger La Paz 2",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Leonid Sheyngezikht",
-   "away": "Giorgio Tabacco",
-   "tournoi": "ATP Challenger Guanzate",
-   "raison": "surface_inconnue"
-  },
-  {
    "home": "Stefan Cooper",
    "away": "Santiago Lora",
-   "tournoi": "ATP Challenger La Paz 2",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Bruno Fernandez",
-   "away": "Tomas Farjat",
    "tournoi": "ATP Challenger La Paz 2",
    "raison": "surface_inconnue"
   },
@@ -81,6 +52,12 @@
    "home": "Enzo Camargo Lima",
    "away": "Bruno Malacarne",
    "tournoi": "ATP Challenger Blumenau",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Bruno Fernandez",
+   "away": "Tomas Farjat",
+   "tournoi": "ATP Challenger La Paz 2",
    "raison": "surface_inconnue"
   },
   {
@@ -104,12 +81,6 @@
   {
    "home": "Lawrence Bataljin",
    "away": "Mateus Goncalves Dos Santos",
-   "tournoi": "ATP Challenger Blumenau",
-   "raison": "surface_inconnue"
-  },
-  {
-   "home": "Pedro Boscardin Dias",
-   "away": "Rafael Tosetto",
    "tournoi": "ATP Challenger Blumenau",
    "raison": "surface_inconnue"
   },
@@ -244,6 +215,12 @@
    "away": "Nicolas Oliveira",
    "tournoi": "ATP Challenger Blumenau",
    "raison": "surface_inconnue"
+  },
+  {
+   "home": "Pedro Boscardin Dias",
+   "away": "Rafael Tosetto",
+   "tournoi": "ATP Challenger Blumenau",
+   "raison": "surface_inconnue"
   }
  ],
  "surfaces_inconnues": [
@@ -266,7 +243,7 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 23,
+  "n": 33,
   "exemples": [
    {
     "debut": "2026-12-15T03:00",
@@ -353,10 +330,28 @@
     "away": "Polina Iatcenko"
    },
    {
+    "debut": "2026-12-15T09:00",
+    "tournoi": "ATP Challenger Guanzate",
+    "home": "Georgii Kravchenko",
+    "away": "Loann Massard"
+   },
+   {
     "debut": "2026-12-15T10:10",
     "tournoi": "WTA Limoges",
     "home": "Samira De Stefano",
     "away": "Ekaterine Gorgodze"
+   },
+   {
+    "debut": "2026-12-15T10:10",
+    "tournoi": "ATP Challenger Guanzate",
+    "home": "Peter Makk",
+    "away": "Giulio Perego"
+   },
+   {
+    "debut": "2026-12-15T10:10",
+    "tournoi": "ATP Challenger Guanzate",
+    "home": "Yanaki Milev",
+    "away": "Gabriel Debru"
    },
    {
     "debut": "2026-12-15T11:30",
@@ -365,28 +360,10 @@
     "away": "Jil Teichmann"
    },
    {
-    "debut": "2026-12-15T13:50",
-    "tournoi": "WTA Limoges",
-    "home": "Ekaterina Alexandrova",
-    "away": "Weronika Falkowska"
-   },
-   {
-    "debut": "2026-12-15T15:00",
-    "tournoi": "WTA Limoges",
-    "home": "Anna-Lena Friedsam",
-    "away": "Tamara Korpatsch"
-   },
-   {
-    "debut": "2026-12-15T16:10",
-    "tournoi": "WTA Limoges",
-    "home": "Greet Minnen",
-    "away": "Gina Feistel"
-   },
-   {
-    "debut": "2026-12-16T09:00",
-    "tournoi": "WTA Limoges",
-    "home": "Amandine Monnot",
-    "away": "Jessika Ponchet"
+    "debut": "2026-12-15T12:30",
+    "tournoi": "ATP Challenger Guanzate",
+    "home": "Hugo Grenier",
+    "away": "Federico Iannaccone"
    }
   ]
  },
@@ -602,14 +579,14 @@
   },
   {
    "jour": "2026-12-14",
-   "matchs": 26,
+   "matchs": 37,
    "rejets": {
-    "doublon_meme_match": 3,
-    "surface_inconnue": 34
+    "doublon_meme_match": 2,
+    "surface_inconnue": 32
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 23
+   "sans_programme": 33
   }
  ]
 }
