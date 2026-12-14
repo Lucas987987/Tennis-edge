@@ -7,6 +7,7 @@ de coupe, la correction du modèle des buts : un nouveau candidat pour le fantô
     python foot/etude_coupes_v4_foot.py --malgre-absences   # passe même si l'historique des qualifications est incomplet
     python foot/etude_coupes_v4_foot.py --ajustement-apprentissage   # coefficients ajustés sur 2011-21 seulement
     python foot/etude_coupes_v4_foot.py --nouveau-candidat  # remplace un candidat 993 déjà livré (REMET LE FANTÔME À ZÉRO)
+    python foot/etude_coupes_v4_foot.py --qualifs-imposees  # 998 : les qualifications DANS le candidat, sans le critère A
 
 RÈGLE (écrite le 14/12/2026 AVANT tout calcul de cette étude, non modifiable ensuite — demande de Lucas du
 14/12/2026 : améliorer le modèle des buts en coupe et les équipes « inconnues » ; résultats du 987 connus : aucune
@@ -46,6 +47,15 @@ de Conference League)
 4. Refus (rien n'est calculé) si l'étude 983 ou l'étude 987 n'a pas jugé, si l'historique des coupes n'est pas lu
    jusqu'à la fin du jugement ou si la table des noms manque ; si l'historique des qualifications n'est pas lu en
    entier : refus aussi, sauf --malgre-absences.
+
+5. AJOUT DU 14/12/2026 (paquet 998), APRÈS le premier passage — DÉCISION DE LUCAS, écrite comme telle : le premier
+   passage a écarté les qualifications par la règle A (gain 0,0 : ESPN n'a les tours préliminaires de Ligue des
+   champions et de Ligue Europa qu'à partir de 2020, presque rien dans l'apprentissage 2011-21, donc rien à mesurer).
+   Comme elles donnent beaucoup plus de matchs aux équipes « inconnues » (Conference League : 9 → 22 matchs connus en
+   moyenne) et que le fantôme n'est JAMAIS publié, Lucas a choisi de les mettre dans le candidat quand même :
+   --qualifs-imposees. Le choix de A reste imprimé tel quel (« écartées par la règle ») et le candidat porte
+   « qualifs_imposees » : vrai. Le juge est le fantôme, en direct, avec ses règles inchangées (150 matchs, plus de 2
+   erreurs types). Le compteur repart de zéro à la première lecture du nouveau candidat.
 
 Sortie : foot/etude_coupes_v4_foot.json (aucun nom d'équipe) : le candidat (identifiant, options, coefficients,
 recalage, correction des buts), les choix (qualifications, corrections des buts), le comptage des matchs connus des
@@ -96,6 +106,7 @@ def etudier(championnats: dict, reglages: dict, noms: dict, doc_coupes: dict, do
             doc_qualifs: dict | None, etude_v2: dict, etude_v3: dict, coupes=COUPES, herite=HERITE, qualifs=C4.QUALIFS,
             herite_qualifs=C4.HERITE_QUALIFS, apprentissage=APPRENTISSAGE, jugement=JUGEMENT, plis=PLIS,
             reference=REFERENCE, pen_niveau=PEN_NIVEAU, codes_espn=(), ajustement_apprentissage: bool = False,
+            qualifs_imposees: bool = False,
             n_min: int = C2.RECALAGE_MIN, jour: str | None = None, journal=lambda t: None) -> dict:
     """Le cœur de l'étude (aucun fichier lu ni écrit). Aucune mesure n'est calculée sur les saisons de `jugement`."""
     jour = jour or dt.date.today().isoformat()
@@ -140,7 +151,9 @@ def etudier(championnats: dict, reglages: dict, noms: dict, doc_coupes: dict, do
     else:
         rejeu_avec, choix_q = rejeu_sans, {"n": len(rejeu_sans), "gain": None, "retenue": False,
                                           "raison": "aucun match de qualification dans l'apprentissage"}
-    avec_qualifs = bool(choix_q["retenue"])
+    avec_qualifs = bool(choix_q["retenue"]) or bool(qualifs_imposees)   # 998 : décision de Lucas (règle 5)
+    if qualifs_imposees and not choix_q["retenue"]:
+        journal("  qualifications IMPOSÉES dans le candidat (décision de Lucas, règle 5) : jugées en direct par le fantôme")
     journal(f"  qualifications dans la forme : gain {choix_q.get('gain')} (erreur type {choix_q.get('erreur_type')}) sur "
             f"{choix_q['n']} matchs → {'retenues' if avec_qualifs else 'écartées'}")
     lignes = avec_q if avec_qualifs else sans_q
@@ -170,6 +183,7 @@ def etudier(championnats: dict, reglages: dict, noms: dict, doc_coupes: dict, do
     buts = C4.apprendre_buts(rejeu_fit, list(coupes), herite, opt_buts, n_min)
     corps = {"options": options, "parametres": p1c, "parametres_forme": p0c, "recalage": recal_c, "buts": buts,
              "qualifs": avec_qualifs}
+    corps["qualifs_imposees"] = bool(qualifs_imposees and not choix_q["retenue"])
     candidat = {"id": "993-" + hashlib.sha1(json.dumps(corps, sort_keys=True).encode("utf-8")).hexdigest()[:10],
                 "date": jour, **corps, "codes_qualifs": dict(qualifs) if avec_qualifs else {}, "score_90": True,
                 "succede_a": cand3.get("id"), "nul": cand3.get("nul") or {"retenue": False},
@@ -261,7 +275,8 @@ def main(argv: list[str]) -> int:
     else:
         pleins = {d: ch for d, ch in championnats.items() if len(ch.j)}
         r = etudier(pleins, reglages, noms, doc_coupes, ES.charger_details(), doc_qualifs, etude_v2, etude_v3,
-                    codes_espn=espn, ajustement_apprentissage="--ajustement-apprentissage" in argv, journal=journal)
+                    codes_espn=espn, ajustement_apprentissage="--ajustement-apprentissage" in argv,
+                    qualifs_imposees="--qualifs-imposees" in argv, journal=journal)
         ancien = deja.get("candidat") if deja.get("etat") == "juge" else None
         r, phrase = livrer(r, ancien, "--nouveau-candidat" in argv)
         journal(phrase)

@@ -16,7 +16,7 @@ def test_textes():
     for f in ('mailFinOffert', 'mailBienvenue'):
         corps = C.split(f'export function {f}(')[1].split('\nexport ')[0]
         assert 'PLUS_BASKET.fr' in corps and 'PLUS_BASKET.en' in corps, f
-    assert 'de basket (EuroLeague, EuroCup, NBA) et de foot (7 championnats)' in C.split('export function mailEssai(')[1].split('\nexport ')[0]
+    assert 'de basket (EuroLeague, EuroCup, NBA) et de foot (Coupes d’Europe et 7 championnats)' in C.split('export function mailEssai(')[1].split('\nexport ')[0]
     assert "5 matchs de tennis, de basket ou de foot" in C and 'seul le match du jour reste ouvert' not in C
     a = V.split('export function mailAccesOuvert(')[1].split('\nexport ')[0]
     assert '🏀 Le basket : EuroLeague, EuroCup et NBA (en rodage)' in a and a.count('au basket (EuroLeague, EuroCup, NBA) et au foot') == 2

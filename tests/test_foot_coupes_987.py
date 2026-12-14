@@ -884,7 +884,7 @@ def test_page_rendue_sans_undefined_ni_nan(tmp_path, monkeypatch):
         p = out["plus"]
         # la carte des Coupes d'Europe, Ligue des champions en tête, en haut de la vue Matchs
         m = p["matchs"]
-        assert m.index('class="coupes-e"') < m.index('data-sel') < m.index('class="seg"') and 'class="coupe-c cl" data-coupe="CL"' in m
+        assert m.index('class="coupes-e"') < m.index('data-sel') < m.index('class="seg"') and 'class="coupe-c cl actif" data-coupe="CL"' in m
         assert m.index('data-coupe="CL"') < m.index('data-coupe="EL"') and "⭐" in p["carte"]
         assert ("Prochain match" if langue == "fr" else "Next match") in p["carte"]
         assert ("Prochaine journée" if langue == "fr" else "Next matchday") in p["carte"]            # Ligue Europa : la date annoncée
@@ -941,7 +941,7 @@ def test_page_source_987():
                  "<optgroup", "data-sel", "data-coupe", "tx('Tous les championnats', 'All competitions')", "tx(\"Coupes d'Europe\", 'European cups')"):
         assert bout in bloc, bout
     assert h.index("${carteCoupes()}${selecteur(true, false)}") > 0 and '<div class="puces">' not in h
-    assert 'data-v="comp"' in h and ".coupe-c.cl{" in h and ".sel{" in h and "min-height:48px" in h
+    assert 'data-v="comp"' in h and ".coupe-c.actif{" in h and ".sel{" in h and "min-height:48px" in h
     assert "E.vue === 'comp' ? vueComp() : E.vue === 'equipe' ? vueEquipe()" in h
     bas = re.sub(r"\bvalue=|\.value\b", "", bloc.lower())                      # l'attribut HTML « value » n'est pas un texte du site
     for mot in ("marché", "pinnacle", "value", "cote", "à parier", "bet on", "uefa", "conseil"):
