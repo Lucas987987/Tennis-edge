@@ -46,6 +46,7 @@ SURPRISE_MIN = 0.65                       # 698 : la plus grosse surprise d'hier
 MIN_CHALLENGER = 30                       # 698 : semaine Challenger publiée à partir de 30 matchs jugés
 CLE_ETAT = 'prive/tennis/post_x.json'
 CLE_DECALAGE = 'prive/site/decalages/libre.json'   # 898
+DECALAGE_X = False   # 982 (Lucas) : plus de brouillon X ni de vidéo « décalage du jour » (rejeu 2015-2025)
 QUESTIONS_X = {'prono': 'Et toi, qui l’emporte ?', 'bilan': 'Une surprise que tu avais vue venir ?',   # 897
                'challenger': 'Tu suis le circuit Challenger ?', 'nerfs': 'Ça t’étonne ?', 'circuit': 'Ça t’étonne ?', 'decalage': 'Ça t’étonne ?'}
 CIRCUITS_PAGES = ('ATP', 'WTA', 'CH')
@@ -270,6 +271,8 @@ def _phrase_decalage(e):
 
 def post_decalage(cf, maintenant):
     """898 : le brouillon du décalage offert, s'il se joue dans les 24 h et n'a pas commencé ; sinon None."""
+    if not DECALAGE_X:                                   # 982 : décalages retirés du site (rejeu : ils ne tiennent pas)
+        return None
     if cf is None:
         return None
     try:
