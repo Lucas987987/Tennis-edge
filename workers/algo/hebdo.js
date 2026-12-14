@@ -10,7 +10,7 @@
 //  4. Contenu : le bilan de l'algo la semaine passée (site_plus.json, comme l'e-mail de fin d'essai, défaites comprises),
 //     la curiosité de la semaine et trois matchs à suivre (prive/site/hebdo.json, écrit par scripts/pages_seo.py), ce que
 //     Plus ajoute. Aucune cote, aucun conseil de pari. Rien ne part une semaine sans bilan ni curiosité.
-import { lire, ecrire, envoyerMail, cadreMail, MAIL_P, MAIL_LISTE, ESC, alerte, abonne, bilanEssai, PLUS_BASKET } from './comptes.js';
+import { lire, ecrire, envoyerMail, cadreMail, MAIL_P, MAIL_LISTE, ESC, alerte, abonne, bilanEssai, PLUS_BASKET, PLUS_FOOT } from './comptes.js';
 import { lienStop } from './annonces.js';
 
 export const PAR_PASSAGE = 25, PAR_JOUR = 120, HEURE = 8;
@@ -63,8 +63,8 @@ export function mailHebdo(lang, s_, stop, B, H) {
     corps += H2(fr ? 'À suivre cette semaine' : 'To watch this week') + MAIL_LISTE(L.map(ESC));
     P.push(...L);
   }
-  const plus = fr ? ['le détail de tous les matchs : score exact, sets, jeux, tie-breaks', 'le vrai bilan de chaque joueur en favori et en outsider, tranche par tranche', PLUS_BASKET.fr, 'les notifications sur tes joueurs et le direct']
-    : ['the details of every match: exact score, sets, games, tie-breaks', "each player's real record as favourite and as underdog, range by range", PLUS_BASKET.en, 'notifications for your players and live'];
+  const plus = fr ? ['le détail de tous les matchs : score exact, sets, jeux, tie-breaks', 'le vrai bilan de chaque joueur en favori et en outsider, tranche par tranche', PLUS_BASKET.fr, PLUS_FOOT.fr, 'les notifications sur tes joueurs et le direct']
+    : ['the details of every match: exact score, sets, games, tie-breaks', "each player's real record as favourite and as underdog, range by range", PLUS_BASKET.en, PLUS_FOOT.en, 'notifications for your players and live'];
   corps += H2(fr ? 'Avec Plus' : 'With Plus') + MAIL_LISTE(plus.map(ESC));
   const pourquoi = fr ? 'Tu reçois cette lettre parce que tu as un compte Game Set Algo.' : 'You are receiving this letter because you have a Game Set Algo account.';
   const lib = fr ? 'Ne plus recevoir la lettre ni les annonces' : 'Stop the letter and announcements';

@@ -186,11 +186,15 @@ export function offrirEssai(u, jours, maintenant = Date.now()) {
 export const PLUS_BASKET = {
   fr: '🏀 le basket : EuroLeague, EuroCup et NBA (en rodage) — le % de l’algo, le score attendu, les stats prévues de chaque joueur, « Demande à l’algo » et le direct',
   en: '🏀 basketball: EuroLeague, EuroCup and NBA (early stage) — the algo’s %, the expected score, each player’s forecast stats, “Ask the algorithm” and live' };
+// 14/12/2026 (paquet 980, Lucas : Plus doit parler du foot) — même usage que PLUS_BASKET, dans tous les e-mails.
+export const PLUS_FOOT = {
+  fr: '⚽ le foot : Ligue 1, Premier League, Liga, Serie A, Bundesliga, Ligue 2 et Championship — le % de l’algo, les buts attendus, les scores probables, plus ou moins de buts, les deux équipes marquent et les décalages du jour',
+  en: '⚽ football: Ligue 1, Premier League, LaLiga, Serie A, Bundesliga, Ligue 2 and Championship — the algo’s %, expected goals, likely scores, over/under goals, both teams to score and today’s gaps' };
 export function mailEssai(u, jours, site, lang = 'fr') {
   const fr = lang !== 'en', fin = new Date((u.acces || {}).jusqu_au || Date.now());
   const jour = fin.toLocaleDateString(fr ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
-  const T = fr ? [`${jours} jours d'accès Plus offerts`, `Merci d'être parmi les premiers comptes de Game Set Algo. Pour te remercier, ton accès Plus est ouvert pendant ${jours} jours, jusqu'au ${jour} : tous les matchs de tennis et de basket (EuroLeague, EuroCup, NBA), les % de victoire, les sets et scores probables, le score attendu et les stats des joueurs au basket, le direct et la simulation rejouable.`, 'Voir les matchs du jour', "Rien à payer et rien ne se renouvelle tout seul. Ton tarif fondateur reste garanti."]
-    : [`${jours} days of Plus access on us`, `Thank you for being one of the first Game Set Algo accounts. To say thanks, your Plus access is open for ${jours} days, until ${jour}: every tennis and basketball match (EuroLeague, EuroCup, NBA), win %, likely sets and scores, expected score and player stats in basketball, live and replayable simulation.`, "See today's matches", 'Nothing to pay and nothing renews by itself. Your founder price stays guaranteed.'];
+  const T = fr ? [`${jours} jours d'accès Plus offerts`, `Merci d'être parmi les premiers comptes de Game Set Algo. Pour te remercier, ton accès Plus est ouvert pendant ${jours} jours, jusqu'au ${jour} : tous les matchs de tennis, de basket (EuroLeague, EuroCup, NBA) et de foot (7 championnats), les % de victoire, les sets et scores probables, le score attendu et les stats des joueurs au basket, le direct et la simulation rejouable.`, 'Voir les matchs du jour', "Rien à payer et rien ne se renouvelle tout seul. Ton tarif fondateur reste garanti."]
+    : [`${jours} days of Plus access on us`, `Thank you for being one of the first Game Set Algo accounts. To say thanks, your Plus access is open for ${jours} days, until ${jour}: every tennis, basketball (EuroLeague, EuroCup, NBA) and football (7 leagues) match, win %, likely sets and scores, expected score and player stats in basketball, live and replayable simulation.`, "See today's matches", 'Nothing to pay and nothing renews by itself. Your founder price stays guaranteed.'];
   const url = String(site || 'https://gamesetalgo.com').replace(/\/+$/, '') + '/';
   return { sujet: T[0], html: cadreMail({ lang: fr ? 'fr' : 'en', surtitre: fr ? 'Cadeau' : 'Gift', titre: T[0], corps: MAIL_P(ESC(T[1])), bouton: { lib: T[2], url }, pied: [ESC(T[3])], site: url }),
     texte: `${T[1]}\n${url}\n\n${T[3]}` };
@@ -238,11 +242,11 @@ export function mailFinOffert(u, site, carte, lang = 'fr', bilan = null) {
   const fond = !!(u.fondateur_place && !u.fondateur_perdu);
   const prix = fond ? PRIX_FONDATEUR_SITE : TARIFS.mois;
   const titre = fr ? 'Ton accès Plus se termine demain' : 'Your Plus access ends tomorrow';
-  const intro = fr ? `Ton accès Plus offert se termine le ${quand}. Ensuite, le % de chaque match de tennis reste gratuit et deux matchs restent offerts en entier chaque jour, au tennis comme au basket.`
-    : `Your free Plus access ends on ${quand}. After that, the % of every tennis match stays free and two matches stay free in full every day, in tennis and basketball alike.`;
+  const intro = fr ? `Ton accès Plus offert se termine le ${quand}. Ensuite, le % de chaque match de tennis reste gratuit et deux matchs restent offerts en entier chaque jour, au tennis, au basket et au foot.`
+    : `Your free Plus access ends on ${quand}. After that, the % of every tennis match stays free and two matches stay free in full every day, in tennis, basketball and football.`;
   // 695 : le % de chaque match est gratuit ; Plus = le détail
-  const perd = fr ? ['le détail de tous les matchs de tennis : score exact, sets, aces, durée, tie-breaks', PLUS_BASKET.fr, '« Demande à l’algo » et « Trouve-moi des matchs » sur tous les matchs', 'la note de fiabilité et le badge top 30 % de confiance', 'les notifications sur tes joueurs, le direct et la simulation rejouable']
-    : ['the details of every tennis match: exact score, sets, aces, length, tie-breaks', PLUS_BASKET.en, '“Ask the algorithm” and “Find me matches” on every match', 'the reliability score and the top 30% confidence badge', 'notifications for your players, live and the replayable simulation'];
+  const perd = fr ? ['le détail de tous les matchs de tennis : score exact, sets, aces, durée, tie-breaks', PLUS_BASKET.fr, PLUS_FOOT.fr, '« Demande à l’algo » et « Trouve-moi des matchs » sur tous les matchs', 'la note de fiabilité et le badge top 30 % de confiance', 'les notifications sur tes joueurs, le direct et la simulation rejouable']
+    : ['the details of every tennis match: exact score, sets, aces, length, tie-breaks', PLUS_BASKET.en, PLUS_FOOT.en, '“Ask the algorithm” and “Find me matches” on every match', 'the reliability score and the top 30% confidence badge', 'notifications for your players, live and the replayable simulation'];
   const vedette = MAIL_VEDETTE(fond ? (fr ? `Tarif fondateur · place n° ${u.fondateur_place}` : `Founder price · spot #${u.fondateur_place}`) : (fr ? 'Accès Plus' : 'Plus access'),
     fr ? `${euros(prix, true)} / mois` : `${euros(prix, false)} / month`,
     fond ? (fr ? `Au lieu de ${euros(TARIFS.mois, true)}, garanti tant que tu renouvelles. Sans engagement, rien ne se renouvelle tout seul.` : `Instead of ${euros(TARIFS.mois, false)}, guaranteed as long as you renew. No commitment, nothing renews by itself.`)
@@ -266,10 +270,10 @@ export function mailBienvenue(u, site, lang = 'fr') {
   const quand = offert ? new Date(a.jusqu_au).toLocaleString(fr ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : '';
   const titre = fr ? 'Bienvenue sur Game Set Algo' : 'Welcome to Game Set Algo';
   const intro = offert ? (fr ? `Ton compte est confirmé. Ton accès Plus est ouvert jusqu'au ${quand} :` : `Your account is confirmed. Your Plus access is open until ${quand}:`)
-    : (fr ? 'Ton compte est confirmé. Le % de l’algo est gratuit sur chaque match de tennis et deux matchs sont offerts en entier chaque jour, au tennis comme au basket ; avec Plus, tu as aussi :' : 'Your account is confirmed. The algo’s % is free on every tennis match and two matches are free in full every day, in tennis and basketball alike; with Plus you also get:');
-  const plus = fr ? ['le détail de tous les matchs ATP, WTA et Challenger : score exact, sets, aces, durée, tie-breaks', PLUS_BASKET.fr, '« Demande à l’algo » et « Trouve-moi des matchs » sur tous les matchs', 'la note de fiabilité et le badge top 30 % de confiance', 'les notifications sur tes joueurs, le direct et la simulation rejouable']
-    : ['the details of every ATP, WTA and Challenger match: exact score, sets, aces, length, tie-breaks', PLUS_BASKET.en, '“Ask the algorithm” and “Find me matches” on every match', 'the reliability score and the top 30% confidence badge', 'notifications for your players, live and the replayable simulation'];
-  const arena = fr ? "Chaque jour, l'Arena te propose 5 matchs de tennis ou de basket : choisis les vainqueurs, défie l'algo et tes amis." : 'Every day, the Arena gives you 5 tennis or basketball matches: pick the winners, challenge the algo and your friends.';
+    : (fr ? 'Ton compte est confirmé. Le % de l’algo est gratuit sur chaque match de tennis et deux matchs sont offerts en entier chaque jour, au tennis, au basket et au foot ; avec Plus, tu as aussi :' : 'Your account is confirmed. The algo’s % is free on every tennis match and two matches are free in full every day, in tennis, basketball and football; with Plus you also get:');
+  const plus = fr ? ['le détail de tous les matchs ATP, WTA et Challenger : score exact, sets, aces, durée, tie-breaks', PLUS_BASKET.fr, PLUS_FOOT.fr, '« Demande à l’algo » et « Trouve-moi des matchs » sur tous les matchs', 'la note de fiabilité et le badge top 30 % de confiance', 'les notifications sur tes joueurs, le direct et la simulation rejouable']
+    : ['the details of every ATP, WTA and Challenger match: exact score, sets, aces, length, tie-breaks', PLUS_BASKET.en, PLUS_FOOT.en, '“Ask the algorithm” and “Find me matches” on every match', 'the reliability score and the top 30% confidence badge', 'notifications for your players, live and the replayable simulation'];
+  const arena = fr ? "Chaque jour, l'Arena te propose 5 matchs de tennis, de basket ou de foot : choisis les vainqueurs, défie l'algo et tes amis." : 'Every day, the Arena gives you 5 tennis, basketball or football matches: pick the winners, challenge the algo and your friends.';
   const lien = u.parrain_code ? `${s_}/?parrain=${u.parrain_code}` : '';
   const parr = lien ? (fr ? `Une semaine de Plus pour toi, une pour ton ami : chaque ami qui s'inscrit avec ton lien vous offre 7 jours d'accès Plus à tous les deux.` : 'A week of Plus for you, one for your friend: each friend who signs up with your link gets you both 7 days of Plus access.') : '';
   const corps = MAIL_P(ESC(intro)) + MAIL_LISTE(plus.map(ESC)) + MAIL_P(ESC(arena)) + (lien ? MAIL_P(`<b>${ESC(parr)}</b>`) + MAIL_BOITE([ESC(lien)]) : '');
@@ -423,7 +427,7 @@ export function cadreMail({ lang = 'fr', surtitre = '', titre, corps = '', bouto
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:Arial,Helvetica,sans-serif">
 <tr><td style="padding:4px 4px 18px"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#45F0A0;vertical-align:middle"></span>
 <span style="color:#F4F1FF;font-size:18px;font-weight:900;letter-spacing:2px;vertical-align:middle">&nbsp;GAME SET ALGO</span>
-<span style="color:#ABA3D6;font-size:13px;vertical-align:middle">&nbsp;tennis · basket</span></td></tr>
+<span style="color:#ABA3D6;font-size:13px;vertical-align:middle">&nbsp;tennis · basket · foot</span></td></tr>
 <tr><td bgcolor="#1B1342" style="background:#1B1342;border-radius:18px;border:1px solid #3A2F6E;padding:28px 24px">
 ${surtitre ? `<p style="margin:0 0 6px;color:#2EE6FF;font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">${ESC(surtitre)}</p>` : ''}
 <h1 style="margin:0 0 16px;color:#F4F1FF;font-size:24px;line-height:1.25">${ESC(titre)}</h1>
