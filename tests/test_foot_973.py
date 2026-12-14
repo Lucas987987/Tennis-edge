@@ -10,8 +10,8 @@ FOOT = (R / "algo/foot.html").read_text(encoding="utf-8")
 
 def test_menu_tous_les_championnats():
     assert "⚽ Foot · Ligue 1, Premier League</a>" not in IDX
-    assert 'data-t="mn_foot">⚽ Foot · 7 championnats</a>' in IDX
-    assert "mn_foot:'⚽ Football · 7 leagues'" in IDX
+    assert 'data-t="mn_foot">⚽ Foot · championnats et Coupes d’Europe</a>' in IDX
+    assert "mn_foot:'⚽ Football · leagues and European cups'" in IDX
     assert 'data-t="mn_basket">🏀 Basket · EuroLeague, EuroCup, NBA</a>' in IDX
     assert "et 5 autres championnats" not in IDX and "and 5 more leagues" not in IDX
     for c in ("Liga", "Serie A", "Bundesliga", "Ligue 2", "Championship"):

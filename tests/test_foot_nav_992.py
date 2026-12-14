@@ -11,3 +11,8 @@ def test_une_seule_ligne():
     nav = F.split('<nav class="nav-bas"')[1].split("</nav>")[0]
     nav = re.sub(r"<!--.*?-->", "", nav, flags=re.S)
     assert len(re.findall(r"<(?:button|a)\b", nav)) == 5
+
+
+def test_994_coupe_choisie_en_surbrillance():
+    assert ".coupe-c.actif{" in F and ".coupe-c.cl{" not in F
+    assert "const actif = ORDRE_COUPES.includes(E.comp) ? E.comp === k : k === 'CL';" in F
