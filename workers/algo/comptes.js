@@ -121,6 +121,8 @@ function vueCompte(u) {
   return { email: u.email, verifie: !!u.verifie, abonne: abonne(u), admin: estAdmin(u), formule: (u.acces || {}).formule || null,
     jusqu_au: (u.acces || {}).jusqu_au || null, cree: u.cree, fondateur: (u.fondateur || {}).le || null,
     reference: referenceVirement(u), paye: !!(u.acces || {}).paye, factures: u.factures || [],
+    paye_reel: (u.factures || []).length > 0,   // 978 : un vrai paiement = au moins une facture (les tests « sans facture » ne comptent pas)
+    desactive: u.desactive ? { le: u.desactive.le || null, raison: u.desactive.raison || null } : null,   // 978
     acces_immediat: (u.acces_immediat || {}).le || null, fondateur_place: u.fondateur_place || null,   // 474 : toujours visible
     sans_mdp: !u.hash, google: !!u.google, relance_verif: u.relance_verif || null,   // 624
     origine: u.origine || null, verifie_le: u.verifie_le || null,   // 848
@@ -1278,8 +1280,12 @@ async function canauxTelegram(env) {
     return { ok: true, chats: [...vus.values()], actuel: env.TELEGRAM_SITE_CHAT_ID ? String(env.TELEGRAM_SITE_CHAT_ID) : null };
   } catch (e) { return { ok: false, erreur: 'telegram injoignable' }; }
 }
-export async function listeComptes(env) {
+// 978 (Lucas, 14/12/2026 : « quand le worker supprime les comptes, il faudrait que ça soit supprimé d'ici ») : les comptes
+// désactivés (adresse jetable) ne sont plus listés ni comptés nulle part (liste, inscriptions, entonnoir, résumé du jour).
+// Ils restent au coffre, désactivés, pour qu'une réinscription avec la même adresse reste refusée. info.desactives : leur nombre.
+export async function listeComptes(env, info = {}) {
   const out = [];
+  info.desactives = 0;
   let curseur;
   do {
     const l = await env.COFFRE.list({ prefix: 'comptes/u/', cursor: curseur, limit: 1000 });
@@ -1287,6 +1293,7 @@ export async function listeComptes(env) {
       const u = await lire(env, o.key.slice('comptes/u/'.length, -5));
       // 382 : un compte jamais confirmé est effacé après 30 jours (politique de confidentialité)
       if (u && !u.verifie && Date.now() - Date.parse(u.cree || 0) > PURGE_J * 86400e3) { await env.COFFRE.delete(o.key); continue; }
+      if (u && u.desactive) { info.desactives++; continue; }
       if (u) out.push(vueCompte(u));
     }
     curseur = l.truncated ? l.cursor : undefined;
@@ -1338,7 +1345,7 @@ button{background:#2ee6ff;color:#0e0a24;font-weight:700;border:0}.ok{color:#7dff
 <input id="q" type="search" placeholder="chercher : e-mail ou référence de virement (GSA-…)"><div id="lc"></div><div id="l"></div>
 <script>
 const $=id=>document.getElementById(id);
-let TOUS=[],FOND=[];
+let TOUS=[],FOND=[],DESACT=0;
 function rendre(){const q=$('q').value.trim().toLowerCase(),L=TOUS.filter(c=>!q||c.email.toLowerCase().includes(q)||String(c.reference).toLowerCase().includes(q));
 $('l').innerHTML='<p><small>'+L.length+' compte(s)</small></p>'+L.map(c=>{const n=FOND.indexOf(c.email);return '<div class="c"><b>'+c.email.replace(/</g,'&lt;')+'</b><br><small>créé le '+String(c.cree).slice(0,10)+(c.verifie?'':' · e-mail non confirmé')+' · virement : '+c.reference+(c.acces_immediat?' · accès immédiat demandé le '+String(c.acces_immediat).slice(0,10):' · accès immédiat non demandé')+(c.vu_jour?' · vu le '+c.vu_jour+' · actif '+c.actifs_30j+' j sur 30 · '+c.jours_total+' j en tout':'')+'</small>'+(c.avis_plus?'<br><small>avis : <span class="ok">'+(AV[c.avis_plus.choix]||c.avis_plus.choix)+'</span>'+(c.avis_plus.texte?' · « '+c.avis_plus.texte.replace(/</g,'&lt;')+' »':'')+'</small>':'')+'<br>'+(c.demande?'<span class="ok">Demande : '+c.demande.formule+' · '+String(c.demande.montant.toFixed(2)).replace('.',',')+' €'+(c.demande.fondateur?' (fondateur)':'')+' · le '+String(c.demande.le).slice(0,10)+'</span> <button data-pre="'+c.reference+'|'+c.demande.formule+'|'+c.demande.montant+'|'+(c.demande.fondateur?1:0)+'">Préremplir le virement</button><br>':'')+(c.abonne?'<span class="ok">Plus · '+(c.formule||'')+(c.jusqu_au?' jusqu’au '+c.jusqu_au.slice(0,10):'')+'</span>':'<span class="non">gratuit</span>')+(n>=0?' · <span class="ok">fondateur n° '+(n+1)+(n>=100?' (au-delà des 100 places)':'')+'</span>':'')+(c.verifie?'':'<br><button data-rv="'+c.email.replace(/"/g,'&quot;')+'">Renvoyer l’e-mail de confirmation</button>'+(c.relance_verif?' <small>dernière relance le '+String(c.relance_verif).slice(0,10)+'</small>':''))+(!c.verifie&&!c.abonne&&Date.now()-Date.parse(c.cree)>=7*864e5?'<br><button data-sup="'+c.email.replace(/"/g,'&quot;')+'" style="background:#f06292">Supprimer (non confirmé depuis '+Math.floor((Date.now()-Date.parse(c.cree))/864e5)+' j)</button>':'')+'</div>'}).join('');}
 // 702 : supprimer un compte jamais confirmé depuis 7 jours ou plus (deux appuis : le second confirme)
@@ -1356,9 +1363,9 @@ h+='<p style="margin:10px 0 2px"><b>Comptes gratuits les plus actifs (30 jours)<
 el.innerHTML=h;}
 function inscriptions(T){var el=document.getElementById('ins');if(!el)return;var J=function(x){return String(x||'').slice(0,10);},auj=new Date(),jours=[];
 for(var i=0;i<14;i++){var d=new Date(auj.getTime()-i*864e5);jours.push(d.toISOString().slice(0,10));}
-var paye=function(c){return !!c.paye&&!c.admin;},n=T.filter(function(c){return !c.admin;}),conf=n.filter(function(c){return c.verifie;}),pay=n.filter(paye);
+var paye=function(c){return !!c.paye_reel&&!c.admin;},n=T.filter(function(c){return !c.admin;}),conf=n.filter(function(c){return c.verifie;}),pay=n.filter(paye);
 var pc=function(a,b){return b?Math.round(100*a/b)+' %':'—';};
-var h='<p>'+n.length+' comptes · '+conf.length+' confirmés ('+pc(conf.length,n.length)+') · '+pay.length+' payants ('+pc(pay.length,conf.length)+' des confirmés)</p>';
+var h='<p>'+n.length+' comptes · '+conf.length+' confirmés ('+pc(conf.length,n.length)+') · '+pay.length+' payants ('+pc(pay.length,conf.length)+' des confirmés)'+(DESACT?' · '+DESACT+' désactivés (adresse jetable), retirés de la liste':'')+'</p>';
 h+='<table style="width:100%;border-collapse:collapse"><tr><th style="text-align:left">Jour</th><th>Créés</th><th>Confirmés</th><th>Payants</th></tr>';
 jours.forEach(function(j){var c=n.filter(function(x){return J(x.cree)===j;});h+='<tr><td>'+j.slice(8,10)+'/'+j.slice(5,7)+'</td><td style="text-align:center">'+c.length+'</td><td style="text-align:center">'+c.filter(function(x){return x.verifie;}).length+'</td><td style="text-align:center">'+c.filter(paye).length+'</td></tr>';});
 h+='</table>';var par=function(f){var m={};n.forEach(function(c){var k=f(c);m[k]=m[k]||[0,0,0];m[k][0]++;if(c.verifie)m[k][1]++;if(paye(c))m[k][2]++;});return Object.keys(m).sort(function(a,b){return m[b][0]-m[a][0];}).map(function(k){return [k,m[k]];});};
@@ -1366,7 +1373,7 @@ var tab=function(titre,L){return '<p style="margin:10px 0 2px"><b>'+titre+'</b><
 h+=tab('Par source',par(function(c){return c.origine?c.origine.split(':')[0]:'inconnue';}));
 h+=tab('Par première page',par(function(c){return c.origine?c.origine.split(':')[1]:'inconnue';}));
 el.innerHTML=h;}
-function charger(){fetch('/compte/admin/api/liste',{cache:'no-store'}).then(r=>r.json()).then(o=>{TOUS=o.comptes;try{inscriptions(TOUS);}catch(e){}try{avis(TOUS);}catch(e){}FOND=TOUS.filter(c=>c.fondateur&&c.verifie).sort((a,b)=>String(a.fondateur).localeCompare(String(b.fondateur))).map(c=>c.email);
+function charger(){fetch('/compte/admin/api/liste',{cache:'no-store'}).then(r=>r.json()).then(o=>{TOUS=o.comptes;DESACT=o.desactives||0;try{inscriptions(TOUS);}catch(e){}try{avis(TOUS);}catch(e){}FOND=TOUS.filter(c=>c.fondateur&&c.verifie).sort((a,b)=>String(a.fondateur).localeCompare(String(b.fondateur))).map(c=>c.email);
 const DEM=TOUS.filter(c=>c.demande).length;attente();$('lf').innerHTML='<small>'+DEM+' demande(s) d’abonnement en attente · '+FOND.length+' réservation(s)'+(FOND.length>100?' — '+(FOND.length-100)+' au-delà des 100 places':'')+'</small>';rendre();});}
 // 532 : demandes d'abonnement en attente de virement, la plus ancienne d'abord
 function attente(){const e=s=>String(s||'').replace(/</g,'&lt;'),D=TOUS.filter(c=>c.demande).sort((a,b)=>String(a.demande.le).localeCompare(String(b.demande.le)));
@@ -1430,7 +1437,7 @@ export async function adminComptes(req, env, url) {
   if (p === '/compte/admin') return new Response(pageAdmin(), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store',
     'X-Robots-Tag': 'noindex', 'X-Frame-Options': 'DENY',
     'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'" } });
-  if (p === '/compte/admin/api/liste' && req.method === 'GET') return rep({ ok: true, comptes: await listeComptes(env) });
+  if (p === '/compte/admin/api/liste' && req.method === 'GET') { const info = {}; const comptes = await listeComptes(env, info); return rep({ ok: true, comptes, desactives: info.desactives }); }
   if (p === '/compte/admin/api/arena_foule' && req.method === 'GET') return rep({ ok: true, matchs: await exportFoule(env) });   // 558 : pour l'étude
   if (p === '/compte/admin/api/stripe' && req.method === 'GET') return rep({ ok: true, etat: etatStripe(env), ...(await paiementsCarte(env)) });   // 555
   if (p === '/compte/admin/api/messages' && req.method === 'GET') return rep({ ok: true, messages: await messagesClients(env) });   // 542
