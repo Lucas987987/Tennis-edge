@@ -264,14 +264,20 @@ export const BILAN_COTES = /^\/bc\/(?:[a-z0-9]|actuel|circuit)\.json$/;   // 879
 // l'accès Plus (prive/site/decalages/jour.json) ; à un compte gratuit connecté, la version libre (le décalage offert en
 // entier, des autres l'heure, le sens et l'écart : libre.json) ; sans compte : 401 {"compte":false}. Jamais en cache.
 export const DECALAGES = '/dc/jour.json';
-export async function decalagesJour(req, env) {
+export async function decalagesJour(req, env, dossier = 'prive/site/decalages/') {   // 977 : le dossier du coffre (tennis par défaut)
   const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
   const plus = await accesPlus(req, env);
   if (!plus && !(await utilisateur(req, env))) return new Response('{"compte":false}', { status: 401, headers: h });
-  const o = await depuisR2(env, 'prive/site/decalages/' + (plus ? 'jour.json' : 'libre.json'));
+  const o = await depuisR2(env, dossier + (plus ? 'jour.json' : 'libre.json'));
   if (!o) return new Response('{"vide":true}', { status: 404, headers: h });
   return new Response(req.method === 'HEAD' ? null : o.body, { headers: { ...h, 'X-Acces': plus ? 'plus' : 'compte' } });
 }
+// 14/12/2026 (paquet 977, Lucas : « quand telle équipe a tel % de chances de gagner, ça se produit réellement ? ») —
+// /foot/decalages.json : les décalages du jour du foot (foot/decalages_foot.py, coffre prive/foot/decalages/), servis
+// exactement comme ceux du tennis : la liste complète à l'accès Plus (jour.json), la version libre à un compte gratuit
+// connecté (libre.json : le décalage offert en entier), sans compte 401 {"compte":false}. Jamais en cache.
+export const FOOT_DECALAGES = '/foot/decalages.json';
+export const footDecalages = (req, env) => decalagesJour(req, env, 'prive/foot/decalages/');
 
 export async function bilanCotes(req, chemin, env) {
   const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
@@ -283,6 +289,7 @@ export async function bilanCotes(req, chemin, env) {
 export async function publique(req, chemin, env) {
   if (BILAN_COTES.test(chemin)) return bilanCotes(req, chemin, env);   // 875
   if (chemin === DECALAGES) return decalagesJour(req, env);   // 898 : les décalages du jour
+  if (chemin === FOOT_DECALAGES) return footDecalages(req, env);   // 977 : les décalages du jour du foot
   if (WIDGET.includes(chemin) || INTEGRER.includes(chemin)) return widget(req, chemin, env);   // 903 : widget à intégrer
   if (chemin in RESERVES || TABLEAU_JSON.test(chemin)) return reserve(req, chemin, env);   // 631 : tous les tableaux simulés
   if (PAGES_BASKET.test(chemin) || PAGES_NBA.test(chemin) || PAGES_FOOT.test(chemin)) return pageBasket(req, chemin, env);   // 951 : + foot   // 766 : pages Google du basket ; 806 : et de la NBA
