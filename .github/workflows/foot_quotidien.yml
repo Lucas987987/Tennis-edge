@@ -32,12 +32,15 @@ jobs:
             /scripts/r2_io.py
             /scripts/indexnow.py
             /basket/pages_basket.py
+            /basket/cartes_basket.py
+            /scripts/images_partage.py
+            /algo/polices/
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - name: Dépendances
-        run: pip install --quiet numpy   # 948 : numpy seul
+        run: pip install --quiet numpy pillow   # 948 : numpy ; 970 : pillow pour les images de partage
       - name: Résultats de la saison en cours
         run: python foot/collecte_foot.py 2>&1 | tail -n 12
       - name: Calendrier de la semaine
