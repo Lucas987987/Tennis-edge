@@ -27,6 +27,10 @@ on:
         description: Remplacer un candidat 993 déjà livré (remet le fantôme à zéro)
         type: boolean
         default: false
+      qualifs_imposees:
+        description: Mettre les qualifications dans le candidat sans le critère du passé (décision de Lucas, 998)
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -68,12 +72,14 @@ jobs:
           MALGRE: ${{ inputs.malgre_absences }}
           AJUSTEMENT: ${{ inputs.ajustement_apprentissage }}
           NOUVEAU: ${{ inputs.nouveau_candidat }}
+          IMPOSEES: ${{ inputs.qualifs_imposees }}
         run: |
           set -euo pipefail
           OPTIONS=''
           if [ "$MALGRE" = "true" ]; then OPTIONS="$OPTIONS --malgre-absences"; fi
           if [ "$AJUSTEMENT" = "true" ]; then OPTIONS="$OPTIONS --ajustement-apprentissage"; fi
           if [ "$NOUVEAU" = "true" ]; then OPTIONS="$OPTIONS --nouveau-candidat"; fi
+          if [ "$IMPOSEES" = "true" ]; then OPTIONS="$OPTIONS --qualifs-imposees"; fi
           python foot/etude_coupes_v4_foot.py $OPTIONS 2>&1 | tee /tmp/etude_coupes_v4.log
           echo "### Foot - étude des Coupes d'Europe v4" >> "$GITHUB_STEP_SUMMARY"
           sed 's/^/    /' /tmp/etude_coupes_v4.log >> "$GITHUB_STEP_SUMMARY"
