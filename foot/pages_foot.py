@@ -372,6 +372,7 @@ def page_championnat(div: str, ch: dict, matchs: list, saison: str, L: str = "fr
              f'<div class="panel"><h2>{tx(L, "Matchs à venir", "Upcoming matches")}</h2>{f"<ul class=l>{lv}</ul>" if lv else "<p>" + tx(L, "Pas de match annoncé pour le moment.", "No match announced yet.") + "</p>"}'
              f'<a class="cta" href="{appli(L)}">{tx(L, "Voir les % dans l&#x27;appli →", "See the % in the app →")}</a></div>'
              + (f'<div class="panel"><h2>{tx(L, "Derniers résultats", "Latest results")}</h2><ul class="l">{lj}</ul></div>' if lj else "")
+             + (f'<p><a href="{P}/foot/{SLUGS[div]}/statistiques">{tx(L, "📊 Statistiques des équipes : buts, corners, cartons →", "📊 Team stats: goals, corners, cards →")}</a></p>' if tcl else "")
              + (f'<div class="panel"><h2>{tx(L, "Classement et profil des équipes", "Table and team profiles")}</h2><table class="cp"><tr><th>#</th><th>{tx(L, "Équipe", "Team")}</th>'
                 f'<th>{tx(L, "Pts", "Pts")}</th><th>{tx(L, "J", "P")}</th><th>{tx(L, "Buts", "Goals")}</th><th>+2,5</th><th>{tx(L, "Les deux marquent", "BTTS")}</th></tr>{tcl}</table>'
                 f"<p><small>{tx(L, 'Calculé à partir des résultats connus ; « +2,5 » : part des matchs de l&#x27;équipe avec au moins 3 buts.', 'Computed from known results; “+2.5”: share of the team&#x27;s matches with at least 3 goals.')}</small></p></div>" if tcl else "")
@@ -426,6 +427,58 @@ def page_bilan(champs: dict, L: str = "fr") -> tuple[str, str]:
     return chemin, page(titre, desc, chemin, intro + blocs, [(tx(L, "Bilan", "Record"), chemin)], L=L)
 
 
+def moy(v: list) -> float | None:
+    v = [x for x in v if x is not None]
+    return sum(v) / len(v) if v else None
+
+
+def stats_detail(rows: list, eq: str) -> dict | None:
+    """970 : buts en 1re mi-temps, corners et cartons jaunes de l'équipe cette saison (résultats publics)."""
+    ms = [r for r in rows if eq in (r[2], r[3])]
+    if not ms:
+        return None
+    pour = lambda r, i: r[i] if r[2] == eq else r[i + 1]
+    contre = lambda r, i: r[i + 1] if r[2] == eq else r[i]
+    mt = [r for r in ms if r[6] is not None and r[7] is not None]
+    return {"j": len(ms), "bm": moy([pour(r, 4) for r in ms]), "be": moy([contre(r, 4) for r in ms]),
+            "mt_but": (sum(1 for r in mt if r[6] + r[7] > 0) / len(mt)) if mt else None,
+            "co_pour": moy([pour(r, 12) for r in ms]), "co_contre": moy([contre(r, 12) for r in ms]),
+            "jaunes": moy([pour(r, 14) for r in ms])}
+
+
+def page_statistiques(div: str, saison: str, L: str = "fr") -> tuple[str, str] | None:
+    """970 : les statistiques des équipes d'un championnat (de quoi répondre à « quelle équipe… » sur Google)."""
+    rows = lignes_saison(div, saison)
+    if not rows:
+        return None
+    comp, chemin, P = CO.DIVS[div], f"/foot/{SLUGS[div]}/statistiques", pre(L)
+    f1 = lambda v: "–" if v is None else (f"{v:.1f}" if L == "en" else f"{v:.1f}".replace(".", ","))
+    lignes = []
+    for eq in sorted({r[2] for r in rows} | {r[3] for r in rows}):
+        s, d = stats_equipe(rows, eq), stats_detail(rows, eq)
+        lignes.append((eq, s, d))
+    lignes.sort(key=lambda x: -x[1]["o25"])
+    tab = "".join(f'<tr><td class="n"><a href="{P}{chemin_equipe(div, eq)}">{e(eq)}</a></td><td>{s["j"]}</td>'
+                  f'<td>{f1(d["bm"])}</td><td>{f1(d["be"])}</td><td>{pc(s["o25"], L)}</td><td>{pc(s["btts"], L)}</td>'
+                  f'<td>{pc(s["cs"], L)}</td><td>{"–" if d["mt_but"] is None else pc(d["mt_but"], L)}</td>'
+                  f'<td>{f1(d["co_pour"])}</td><td>{f1(d["co_contre"])}</td><td>{f1(d["jaunes"])}</td></tr>'
+                  for eq, s, d in lignes)
+    tete = tx(L, "<th>Équipe</th><th>J</th><th>Buts pour</th><th>Buts contre</th><th>+2,5</th><th>Les deux marquent</th>"
+                 "<th>Sans encaisser</th><th>But en 1re MT</th><th>Corners pour</th><th>Corners contre</th><th>Jaunes</th>",
+              "<th>Team</th><th>P</th><th>Goals for</th><th>Goals against</th><th>+2.5</th><th>BTTS</th>"
+              "<th>Clean sheets</th><th>1st-half goal</th><th>Corners for</th><th>Corners against</th><th>Yellows</th>")
+    corps = (f"<h1>{tx(L, f'Statistiques {comp} : buts, corners, cartons', f'{comp} stats: goals, corners, cards')}</h1>"
+             f"<p class=\"sub\">{tx(L, 'Saison en cours, par équipe. Moyennes par match ; % de matchs. Triées par « plus de 2,5 buts ».', 'Current season, by team. Averages per match; % of matches. Sorted by over 2.5 goals.')}</p>"
+             f'<div class="panel"><table class="cp hm"><tr>{tete}</tr>{tab}</table></div>'
+             f'<p><a href="{P}/foot/{SLUGS[div]}">{tx(L, f"Pronostics {comp} →", f"{comp} predictions →")}</a> · '
+             f'<a href="{appli(L)}">{tx(L, "Le % de l&#x27;algo pour chaque match →", "The algo&#x27;s % for every match →")}</a></p>')
+    titre = tx(L, f"Statistiques {comp} : plus de 2,5 buts, les deux équipes marquent, corners, cartons · Game Set Algo",
+               f"{comp} stats: over 2.5 goals, both teams to score, corners, cards · Game Set Algo")
+    desc = tx(L, f"{comp} : pour chaque équipe cette saison, les buts, le % de matchs à plus de 2,5 buts, les deux équipes marquent, sans encaisser, les corners et les cartons jaunes.",
+              f"{comp}: for every team this season, goals, % of matches over 2.5 goals, both teams to score, clean sheets, corners and yellow cards.")
+    return chemin, page(titre, desc, chemin, corps, [(comp, f"/foot/{SLUGS[div]}"), (tx(L, "Statistiques", "Stats"), chemin)], L=L)
+
+
 def construire(doc: dict, aujourd_hui: dt.date | None = None) -> dict:
     auj = aujourd_hui or dt.date.today()
     saison = CO.saison_en_cours(auj)
@@ -443,6 +496,9 @@ def construire(doc: dict, aujourd_hui: dt.date | None = None) -> dict:
                 continue
             c, t = page_championnat(div, ch, matchs, saison, L)
             pages[P + c[1:] + ".html"] = t
+            st = page_statistiques(div, saison, L)          # 970
+            if st:
+                pages[P + st[0][1:] + ".html"] = st[1]
             rows = lignes_saison(div, saison)
             for eq in sorted({r[2] for r in rows} | {r[3] for r in rows}):
                 c, t = page_equipe(div, eq, matchs, saison, L)
@@ -459,6 +515,9 @@ def main(argv: list[str]) -> int:
     with open(os.path.join(dossier, "foot_libre.json"), encoding="utf-8") as f:
         doc = json.load(f)
     pages = construire(doc)
+    import cartes_foot as CF                              # 970 : une image de partage par match
+    S = CF.specs(doc.get("matchs", []), chemin_match, quand, dt.date.today())
+    pages = CF.appliquer(pages, S)
     if "--local" in argv:
         sortie = argv[argv.index("--local") + 1]
         for k, v in pages.items():
@@ -474,6 +533,10 @@ def main(argv: list[str]) -> int:
     import r2_io
     r2 = r2_io.client(quiet=True)
     modifiees = []
+    try:
+        CF.publier(r2, CF.dessiner(S))
+    except Exception as x:  # noqa: BLE001 — jamais bloquant
+        print(f"Images de partage du foot : non envoyées ({type(x).__name__}).")
     PB.publier(r2, pages, modifiees=modifiees, cle_etat=CLE_ETAT, plan_site=SITEMAP, nom="Pages du foot")
     PB.signaler_indexnow(modifiees, racine="foot")
     return 0
