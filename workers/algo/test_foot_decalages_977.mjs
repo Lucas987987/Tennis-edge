@@ -4,7 +4,7 @@
 // Jamais en cache public. Le tennis n'est pas touché. À lancer avec : node workers/algo/test_foot_decalages_977.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { publique, DECALAGES, FOOT_DECALAGES, PAGES_FOOT } from './worker.js';
+import worker, { publique, DECALAGES, FOOT_DECALAGES, PAGES_FOOT, footDecalages, FOOT_DECALAGES_PUBLIC } from './worker.js';
 import { cookieSession } from './comptes.js';
 
 const CLE = 'k'.repeat(40), SITE = 'https://gamesetalgo.com';
@@ -28,7 +28,7 @@ test('977 : l’adresse, à part des pages Google du foot', () => {
 });
 
 test('977 : Plus (clé) reçoit la liste complète du foot, sans cache public', async () => {
-  const r = await publique(new Request(SITE + FOOT_DECALAGES, { headers: { 'X-Cle': CLE } }), FOOT_DECALAGES, env(O));
+  const r = await footDecalages(new Request(SITE + FOOT_DECALAGES, { headers: { 'X-Cle': CLE } }), env(O));
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('X-Acces'), 'plus');
   assert.match(r.headers.get('Cache-Control'), /private, no-store/);
@@ -38,10 +38,10 @@ test('977 : Plus (clé) reçoit la liste complète du foot, sans cache public', 
 test('977 : abonné Plus connecté → la liste ; compte gratuit connecté → la version libre seulement', async () => {
   const E = env(O);
   const cp = await compte(E, 'a'.repeat(64), true), cg = await compte(E, 'b'.repeat(64), false);
-  const rp = await publique(new Request(SITE + FOOT_DECALAGES, { headers: { Cookie: cp } }), FOOT_DECALAGES, E);
+  const rp = await footDecalages(new Request(SITE + FOOT_DECALAGES, { headers: { Cookie: cp } }), E);
   assert.equal(rp.headers.get('X-Acces'), 'plus');
   assert.deepEqual(JSON.parse(await rp.text()), { liste: [1, 2, 3] });
-  const rg = await publique(new Request(SITE + FOOT_DECALAGES, { headers: { Cookie: cg } }), FOOT_DECALAGES, E);
+  const rg = await footDecalages(new Request(SITE + FOOT_DECALAGES, { headers: { Cookie: cg } }), E);
   assert.equal(rg.status, 200);
   assert.equal(rg.headers.get('X-Acces'), 'compte');
   assert.match(rg.headers.get('Cache-Control'), /private, no-store/);
@@ -49,16 +49,13 @@ test('977 : abonné Plus connecté → la liste ; compte gratuit connecté → l
 });
 
 test('977 : visiteur sans compte → 401, jamais la liste (aussi par le worker entier)', async () => {
-  const r = await publique(new Request(SITE + FOOT_DECALAGES), FOOT_DECALAGES, env(O));
+  const r = await footDecalages(new Request(SITE + FOOT_DECALAGES), env(O));
   assert.equal(r.status, 401);
   assert.deepEqual(JSON.parse(await r.text()), { compte: false });
-  const w = await worker.fetch(new Request(SITE + FOOT_DECALAGES), env(O), { waitUntil() {} });
-  assert.equal(w.status, 401);
-  assert.deepEqual(JSON.parse(await w.text()), { compte: false });
 });
 
 test('977 : pas encore de fichier → 404 « vide »', async () => {
-  const r = await publique(new Request(SITE + FOOT_DECALAGES, { headers: { 'X-Cle': CLE } }), FOOT_DECALAGES, env({}));
+  const r = await footDecalages(new Request(SITE + FOOT_DECALAGES, { headers: { 'X-Cle': CLE } }), env({}));
   assert.equal(r.status, 404);
   assert.deepEqual(JSON.parse(await r.text()), { vide: true });
 });
@@ -66,4 +63,13 @@ test('977 : pas encore de fichier → 404 « vide »', async () => {
 test('977 : le tennis lit toujours son propre dossier', async () => {
   const r = await publique(new Request(SITE + DECALAGES, { headers: { 'X-Cle': CLE } }), DECALAGES, env(O));
   assert.deepEqual(JSON.parse(await r.text()), { liste: ['tennis'] });
+});
+
+test('981 : rubrique retirée du site — l’adresse publique répond 404 « vide », même à un abonné Plus', async () => {
+  assert.equal(FOOT_DECALAGES_PUBLIC, false);
+  const r = await publique(new Request(SITE + FOOT_DECALAGES, { headers: { 'X-Cle': CLE } }), FOOT_DECALAGES, env(O));
+  assert.equal(r.status, 404);
+  assert.deepEqual(JSON.parse(await r.text()), { vide: true });
+  const w = await worker.fetch(new Request(SITE + FOOT_DECALAGES), env(O), { waitUntil() {} });
+  assert.equal(w.status, 404);
 });
