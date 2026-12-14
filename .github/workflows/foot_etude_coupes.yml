@@ -5,6 +5,10 @@ name: Foot - étude des Coupes d'Europe (paquet 966)
 # « Foot - résultats, prévisions et pages ». foot/etude_coupes_foot.py juge la Ligue des champions, la Ligue Europa et
 # la Conference League séparément (règle dans sa docstring) et écrit foot/etude_coupes_foot.json. Tant que les données
 # sont incomplètes, l'étude refuse de juger (jugement unique) et le dit dans le résumé.
+# 14/12/2026 — paquet 976 : plus besoin d'attendre. L'étude complète d'abord elle-même tout l'historique (championnats
+# « données », Coupes d'Europe et noms des saisons passées, lus au mois sur ESPN, « --tout » : sans limite de passage),
+# le publie dans foot/brut, puis juge. Même file d'attente que « Foot - résultats, prévisions et pages » (pas de
+# collision sur foot/brut).
 on:
   workflow_dispatch:
     inputs:
@@ -20,13 +24,13 @@ env:
   PYTHONDONTWRITEBYTECODE: '1'
 
 concurrency:
-  group: foot-etude-coupes
+  group: foot-quotidien
   cancel-in-progress: false
 
 jobs:
   etude:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v5
         with:
@@ -38,6 +42,14 @@ jobs:
           python-version: '3.11'
       - name: Dépendances
         run: pip install --quiet numpy
+      - name: Compléter l'historique (championnats « données », coupes, noms)
+        run: |
+          set -euo pipefail
+          python foot/collecte_foot.py --historique 2>&1 | tail -n 8
+          python foot/espn_foot.py --coupes --tout 2>&1 | tail -n 6 | tee /tmp/hist.log
+          python foot/espn_foot.py --noms-historique --tout 2>&1 | tail -n 2 | tee -a /tmp/hist.log
+          echo "### Foot - historique complété" >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/hist.log >> "$GITHUB_STEP_SUMMARY"
       - name: Étude des coupes
         env:
           MALGRE: ${{ inputs.malgre_absences }}
@@ -48,17 +60,20 @@ jobs:
           python foot/etude_coupes_foot.py $OPTION 2>&1 | tee /tmp/etude_coupes.log
           echo "### Foot - étude des Coupes d'Europe" >> "$GITHUB_STEP_SUMMARY"
           sed 's/^/    /' /tmp/etude_coupes.log >> "$GITHUB_STEP_SUMMARY"
-      - name: Publier l'étude
+      - name: Publier l'étude et l'historique
+        if: always()
         run: |
           set -euo pipefail
-          cp foot/etude_coupes_foot.json /tmp/etude_coupes_foot.json
+          cp foot/etude_coupes_foot.json /tmp/etude_coupes_foot.json 2>/dev/null || true
+          cp -r foot/brut /tmp/foot_brut
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           for i in 1 2 3 4 5 6; do
             git fetch -q origin main
             git reset -q --hard origin/main
-            cp /tmp/etude_coupes_foot.json foot/etude_coupes_foot.json
-            git add -- foot/etude_coupes_foot.json
+            if [ -f /tmp/etude_coupes_foot.json ]; then cp /tmp/etude_coupes_foot.json foot/etude_coupes_foot.json; fi
+            cp -r /tmp/foot_brut/. foot/brut/
+            git add -- foot/etude_coupes_foot.json foot/brut
             if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
             git commit -q -m 'Foot - étude des Coupes d Europe (paquet 966)'
             if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
