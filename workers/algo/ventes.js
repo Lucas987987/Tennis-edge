@@ -259,7 +259,7 @@ export async function entonnoir(env, maintenant = Date.now()) {
       hebergeurs: Object.entries(hebergeurs).filter(([d]) => d >= f.depuis).reduce((a, [, n]) => a + (n || 0), 0) };
   }
   return { fenetres: out, tennisapi: await consoTennisApi(env), total: { comptes: comptes.length, confirmes: comptes.filter((c) => c.verifie).length,
-    fondateurs: comptes.filter((c) => c.fondateur).length, plus_payes: comptes.filter((c) => c.abonne && c.paye).length,
+    fondateurs: comptes.filter((c) => c.fondateur).length, plus_payes: comptes.filter((c) => c.abonne && c.paye_reel).length,
     plus_tous: comptes.filter((c) => c.abonne && !c.admin).length },
   jours: Object.entries(visites).sort().slice(-30).map(([jour, x]) => ({ jour, ...x })) };
 }
@@ -957,7 +957,7 @@ export async function bilanVeille(env, maintenant = Date.now()) {
     `Visiteurs humains : ${hum} · 7 jours : ${septH}`,
     `Robots compris : ${uniques} visiteurs (${vues} ouvertures de page) · 7 jours : ${sept}`,
     `Comptes : +${C.filter((c) => de(c.cree)).length} créés, +${C.filter((c) => de(c.cree) && c.verifie).length} confirmés · total ${C.length} (${C.filter((c) => c.verifie).length} confirmés)`,
-    `Fondateurs : ${fond} / ${PLACES_FONDATEUR} · Plus payés : ${C.filter((c) => c.abonne && c.paye).length} · demandes en attente : ${C.filter((c) => c.demande).length}`,
+    `Fondateurs : ${fond} / ${PLACES_FONDATEUR} · Plus payés : ${C.filter((c) => c.abonne && c.paye_reel).length} · demandes en attente : ${C.filter((c) => c.demande).length}`,
     ...lignesEvenements(evH)].join('\n');
   return telegramSite(env, txt);
 }
