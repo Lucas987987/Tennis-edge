@@ -47,3 +47,17 @@ def test_top_relier_resume():
 def test_workflow_prive():
     w = open(os.path.join(R, ".github", "workflows", "top30_cotes.yml"), encoding="utf-8").read()
     assert "--telegram" in w and "--afficher" not in w and "contents: read" in w
+
+
+def test_1003_grille_deux_moities():
+    L = []
+    for i in range(80):
+        j = f"2026-11-{1 + i % 28:02d}"
+        L.append({"jour": j, "cote_clo": 1.40, "p_clo": 0.70, "p_algo": 0.78, "gagne": i % 4 != 0})
+    G = T.grille(L)
+    c = G[("1.30-1.50", "algo +5 pts ou +")]
+    assert c["n"] == 80 and abs(c["reel"] - 0.75) < 1e-9 and abs(c["rend"] - (0.75 * 0.4 - 0.25)) < 1e-9
+    assert c["n_1"] + c["n_2"] == 80
+    assert G[("1.00-1.15", "toutes")] == {"n": 0}
+    txt = "\\n".join(T.texte_grille(G, 180, 80))
+    assert "Cote 1.30-1.50" in txt and "deux moitiés".upper() not in txt

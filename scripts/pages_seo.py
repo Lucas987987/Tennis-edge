@@ -2337,6 +2337,9 @@ GRANDS_CHELEMS = [
      'finale_f': '2027-01-30', 'finale_h': '2027-01-31', 'heures': ('1 h', '9 h', '00:00', '08:00'), 'court': 'Rod Laver Arena',
      'tenants_an': 2026, 'tenants': [('H', 'Carlos Alcaraz', 'Novak Djokovic', ''), ('F', 'Elena Rybakina', 'Aryna Sabalenka', '6-4 4-6 6-4')],
      'tn_cle': 'australianopen', 'ville': {'fr': 'À Melbourne', 'en': 'In Melbourne'},   # 886 : leur Grand Chelem en chiffres
+     # 996 : heure du tournoi (Melbourne, UTC+11 en janvier) pour ranger chaque match dans SA journée — les qualifications
+     # commencent à 10 h sur place, soit 23 h UTC la veille ; et le concours de l'Arena, annoncé sur la page
+     'utc_h': 11, 'concours': True,
      # 573 : le tournoi simulé en entier (simulateur/tableau_tournoi.py) ; complet pour Plus, top 3 pour les autres
      'tableau': '/tableau_ao.json'},
 ]
@@ -2354,6 +2357,11 @@ GC_T = {
            'suivre_cta': 'Créer mon compte gratuit', 'jour_cta': 'Les matchs du jour',
            'a_venir': 'Matchs à venir', 'joues': 'Matchs joués', 'bilan': 'L\'algo a trouvé le vainqueur de {k} matchs sur {n} ({p}).',
            'tournoi': 'Tous les matchs du tournoi', 'kicker': 'Grand Chelem',
+           # 996 : le concours de l'Arena, annoncé sur la page du tournoi (gratuit, sans mise)
+           'conc_t': "Le concours : bats l'algo pendant le tournoi",
+           'conc': "Dans l'Arena, choisis ton champion et ta championne avant le premier match, puis le vainqueur des matchs du tournoi "
+                   "chaque jour. Les matchs se jouent la nuit en France : chaque journée ouvre la veille à midi. Le premier qui "
+                   "bat l'algo gagne 1 mois d'accès Plus. Gratuit, sans mise.", 'conc_cta': "Jouer dans l'Arena",
            'jours': ('jour avant les qualifications', 'jours avant les qualifications'),
            'cd': ('Début des qualifications dans', 'Début du tableau final dans', 'Le tournoi est en cours', 'Le tournoi est terminé'),
            'unites': ('jours', 'heures', 'min', 's'),
@@ -2396,6 +2404,10 @@ GC_T = {
            'suivre_cta': 'Create my free account', 'jour_cta': 'Today\'s matches',
            'a_venir': 'Upcoming matches', 'joues': 'Played matches', 'bilan': 'The algorithm found the winner of {k} matches out of {n} ({p}).',
            'tournoi': 'All the tournament\'s matches', 'kicker': 'Grand Slam',
+           'conc_t': 'The contest: beat the algo during the tournament',
+           'conc': "In the Arena, pick your men's and women's champions before the first match, then the winner of the tournament's "
+                   "matches every day. Each day's matches open at noon (Paris time) the day before. The first to beat the algo wins "
+                   "1 month of Plus access. Free, no stake.", 'conc_cta': 'Play in the Arena',
            'jours': ('day to qualifying', 'days to qualifying'),
            'cd': ('Qualifying starts in', 'Main draw starts in', 'The tournament is on', 'The tournament is over'),
            'unites': ('days', 'hours', 'min', 's'),
@@ -2462,9 +2474,35 @@ def grands_chelems_ouverts(jour):
             if jour >= (dt.date.fromisoformat(g['qualifs']) - dt.timedelta(days=GC_AVANT)).isoformat()]
 
 
+def jour_tournoi(g, m):
+    """996 : le jour du match À L'HEURE DU TOURNOI (aaaa-mm-jj). À Melbourne (UTC+11) la journée commence à 10 h ou
+    11 h sur place, soit 23 h ou 0 h UTC : rangé par jour UTC, le premier match des qualifications tombait la veille
+    de leur début et sortait de la page. Sans décalage connu (« utc_h »), le jour UTC, comme avant."""
+    d = str(m.get('debut') or '')
+    h = g.get('utc_h')
+    if h:
+        try:
+            return (dt.datetime.fromisoformat(d[:16]) + dt.timedelta(hours=h)).date().isoformat()
+        except ValueError:
+            pass
+    return d[:10]
+
+
+def quand_txt(m, L):
+    """996 : « 17 janvier 2027 · 01:00, heure de Paris » en français (les matchs de Melbourne se jouent la nuit : une
+    heure UTC obligeait à compter) ; en anglais, la date et l'heure UTC, comme avant."""
+    d = str(m.get('debut') or '')
+    if L == 'fr':
+        try:
+            x = dt.datetime.fromisoformat(d[:16]).replace(tzinfo=dt.timezone.utc).astimezone(_PARIS)
+            return f"{date_txt(x.date().isoformat(), L)} · {x:%H:%M}, heure de Paris"
+        except ValueError:
+            pass
+    return f"{date_txt(d, L)} · {d[11:16]} UTC"
+
+
 def _du_gc(g, m):
-    d = str(m.get('debut') or '')[:10]
-    return bool(g['motif'].search(str(m.get('tournoi') or ''))) and g['qualifs'] <= d <= g['fin']
+    return bool(g['motif'].search(str(m.get('tournoi') or ''))) and g['qualifs'] <= jour_tournoi(g, m) <= g['fin']
 
 
 # 742 (Lucas : « des actus sur l'Open d'Australie, et avant le début du tournoi pour créer du trafic ») — les actus,
@@ -2599,7 +2637,7 @@ def page_grand_chelem(g, S, L, jour):
     surf = t['surfaces'].get(g['surface'], g['surface'])
     accueil = '/' if L == 'fr' else '/?lang=en'
     li_v = ''.join(f'<li><a href="{pre(L)}/match/{m["uid"]}">{e(m["home"])} – {e(m["away"])}</a> '
-                   f'<small>{e(date_txt(m.get("debut"), L))} · {e(str(m.get("debut") or "")[11:16])} UTC</small></li>' for m in venir[:60])
+                   f'<small>{e(quand_txt(m, L))}</small></li>' for m in venir[:60])   # 996 : heure de Paris en français
     bloc_v = f'<h2>{e(G["a_venir"])}</h2><ul class="l">{li_v}</ul>' if venir else ''   # Python 3.11 : pas de barre oblique inverse dans un {…}
     bloc_j = ''
     if nb:
@@ -2652,10 +2690,22 @@ def page_grand_chelem(g, S, L, jour):
         x_sim = e(json.dumps(G['sim_x'], ensure_ascii=False))
         sim = (f'<h2 id="tableau">{e(G["sim_t"])}</h2><div class="panel gc-sim" id="gc-sim" data-src="{e(g["tableau"])}" '
                f'data-x="{x_sim}"><p>{e(G["sim_s"])}</p></div>')
+    try:                                                     # 1001 : les pages du tournoi (cette nuit, réveil, Français, mon tableau…)
+        import open_pages as OP
+        liens_open = OP.liens_pages(sys.modules[__name__], g, L)
+    except Exception:  # noqa: BLE001
+        liens_open = ''
+    liens_open = f'<div class="panel"><p>{liens_open}</p></div>' if liens_open else ''
+    conc = ''                                                # 996 : le concours de l'Arena, jusqu'à la finale
+    if g.get('concours') and jour <= g['fin']:
+        conc = (f'<h2>{e(G["conc_t"])}</h2><div class="panel"><p>{e(G["conc"])}</p>'
+                f'<a class="cta" href="{pre(L)}/arena">{e(G["conc_cta"])}</a></div>')
     corps = f"""<div class="gc-hero {fond}"><img class="mascotte" src="/mascotte/victoire.svg" alt="" width="156" height="156">
 <div><p class="gc-k">{e(G['kicker'])}</p><h1>{e(G['h1'].format(n=n))}</h1>
 <p class="sub">{e(g['lieu'])} · {e(surf)} · {e(dates)}</p>{cd}</div></div>
 <div class="panel"><p>{e(etat)}</p><a class="cta" href="{accueil}">{e(G['jour_cta'])}</a>{bouton_partage(L)}</div>
+{liens_open}
+{conc}
 {bloc_actus}
 {sim}
 {infos}
@@ -4672,6 +4722,20 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
         for g in grands_chelems_ouverts(jour):                 # 540 : pages des Grands Chelems
             _ecrire(d, f"grand-chelem/{g['slug']}.html", page_grand_chelem(g, S, L, jour))
             entrees.append((f"{p}/grand-chelem/{g['slug']}", jour))
+            try:                                               # 1001 : les pages de l'Open (cette nuit, réveil, parcours, Français…)
+                import open_pages as OP
+                moi = sys.modules[__name__]
+                journal_ = ACTUS_DONNEES.get('journal') or {}
+                if g['slug'] in OP.CLE_TABLEAU:
+                    resume = OP.resume_reveil(moi, AG, g, S, maintenant, journal_)
+                    if L == 'fr':                              # le même résumé pour la notification et l'e-mail du matin
+                        _ecrire(dossier, f"grand-chelem/{g['slug']}/reveil.json", json.dumps(resume, ensure_ascii=False, separators=(',', ':')))
+                    for rel, html, plan in OP.pages(moi, AG, g, S, L, maintenant, journal_, donnees, resume):
+                        _ecrire(d, rel + '.html', html)
+                        if plan:
+                            entrees.append((f"{p}/{rel}", jour))
+            except Exception as x:  # noqa: BLE001 — jamais bloquant : la page principale du tournoi est déjà écrite
+                print(f'::warning::pages de l\'Open non construites : {type(x).__name__}: {x}')
         for t in tableaux_ouverts(jour):                       # 639 : tableaux simulés (Grands Chelems, 1000)
             _ecrire(d, t['chemin'].lstrip('/') + '.html', page_tableau(t, S, L, jour))
             entrees.append((f"{p}{t['chemin']}", jour))

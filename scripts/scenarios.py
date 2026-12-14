@@ -51,8 +51,31 @@ def circuit(t):
     return 'ATP'
 
 
-def cinq_sets(t):
+# 14/12/2026 (paquets 996 et 1001) — QUALIFICATIONS D'UN GRAND CHELEM : 2 sets gagnants chez les hommes aussi. Le nom du
+# tournoi est le même que celui du tableau final ; sans le tour, seule la date les distingue. (motif du tournoi, premier
+# jour possible des qualifications, limite = veille du tableau final à midi UTC) — dates du site officiel, les mêmes que
+# scripts/pages_seo.GRANDS_CHELEMS et simulateur/nos_resultats.py (copie : ce script ne charge pas le simulateur).
+QUALIFS_GC_DATES = ((re.compile(r'australian open', re.I), '2027-01-09T00:00', '2027-01-16T12:00'),)
+
+
+def qualifs_gc_par_date(tournoi, debut):
+    """Vrai si ce match de Grand Chelem tombe, par son nom (« Qualif… ») ou sa date, dans les qualifications."""
+    t = str(tournoi or '')
+    if re.search(r'qualif', t, re.I):
+        return True
+    try:
+        d = (debut if isinstance(debut, _dt.datetime) else _dt.datetime.fromisoformat(str(debut))).replace(tzinfo=None).isoformat()[:16]
+    except (TypeError, ValueError):
+        return False
+    return any(motif.search(t) and du <= d < au for motif, du, au in QUALIFS_GC_DATES)
+
+
+def cinq_sets(t, quand=None):
+    """1001 : les alertes sont émises en direct — un match de Grand Chelem masculin vu pendant la semaine des
+    qualifications (quand : date du match, par défaut maintenant) se joue en 2 sets gagnants, pas en 3."""
     t = str(t or '')
+    if qualifs_gc_par_date(t, quand if quand is not None else _dt.datetime.now(_dt.timezone.utc)):
+        return False
     return bool(re.search(r'(wimbledon|us open|french open|roland|australian open)', t, re.I)) and \
         bool(re.search(r'\bmen', t, re.I)) and not re.search(r'women', t, re.I)
 

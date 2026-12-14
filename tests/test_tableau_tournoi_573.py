@@ -169,15 +169,16 @@ class Passage(unittest.TestCase):
             os.environ['TABLEAU_COFFRE_LOCAL'] = d
             os.environ['TABLEAU_FORCER'] = '1'
             force = {nom(i): 1.06 ** (128 - i) for i in range(128)}
-            vieux = (TT.lire_tableau, TT.pourcentages_algo, TT.elo_rapide, TT.PAIRES_MAX)
+            vieux = (TT.lire_tableau, TT.pourcentages_algo, TT.elo_rapide, TT.PAIRES_MAX, TT.JOURNAL)
             TT.PAIRES_MAX = 100_000
+            TT.JOURNAL = os.path.join(d, 'tableau_journal.json')   # 996 : jamais le vrai algo/tableau_journal.json du dépôt
             try:
                 TT.lire_tableau = lambda titre: wikitext()
                 TT.pourcentages_algo = lambda r, dem, t, m, tours=None: {(a, b): force[a] / (force[a] + force[b]) for a, b, _, _ in dem}
                 TT.elo_rapide = lambda r, c, *a_: (lambda a, b: force[a] / (force[a] + force[b]))
                 self.assertEqual(TT.main(['x', RACINE]), 0)
             finally:
-                TT.lire_tableau, TT.pourcentages_algo, TT.elo_rapide, TT.PAIRES_MAX = vieux
+                TT.lire_tableau, TT.pourcentages_algo, TT.elo_rapide, TT.PAIRES_MAX, TT.JOURNAL = vieux
                 os.environ.pop('TABLEAU_COFFRE_LOCAL')
                 os.environ.pop('TABLEAU_FORCER')
             complet = json.load(open(os.path.join(d, 'site/algo/tableau_ao.json'), encoding='utf-8'))

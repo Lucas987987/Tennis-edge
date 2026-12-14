@@ -73,4 +73,4 @@ def test_le_bilan_puis_le_prono_quand_il_arrive():
 
 def test_workflow():
     w = open(os.path.join(R, '.github', 'workflows', 'post_x_tennis.yml'), encoding='utf-8').read()
-    assert "cron: '23 7-11 * * *'" in w and 'contents: read' in w and 'TELEGRAM_CHAT_ID' in w
+    assert "cron: '23 7-13 * * *'" in w and 'contents: read' in w and 'TELEGRAM_CHAT_ID' in w

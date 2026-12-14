@@ -29,7 +29,8 @@ def test_inscrits_publies_sans_pourcentage():
     b = _bloc(_remplacer(wikitext(), range(0, 128, 8)))          # 16 qualifiés en attente
     assert b['statut'] == 'incomplet' and b['connus'] == 112
     assert len(b['inscrits']) == 112 and b['inscrits'] == sorted(b['inscrits'], key=lambda n: (TT._sans_accents(n).lower(), n))
-    assert set(b) == {'statut', 'connus', 'inscrits'}             # ni tête de série, ni %, ni ordre du tableau
+    assert set(b) == {'statut', 'connus', 'inscrits', 'places', 'avance'}   # aucun % ; 1001 : + le tirage officiel (public)
+    assert len(b['places']) == 128 and sum(1 for x in b['places'] if x) == 112 and not any(b['avance'])
     L = TT.libre({'circuits': {'ATP': b}})
     assert L['circuits']['ATP']['inscrits'] == b['inscrits']
 

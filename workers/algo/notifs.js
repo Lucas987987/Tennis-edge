@@ -111,7 +111,19 @@ export async function envoyerPush(env, appareil, message, ttl = 600) {
 export function entreeIndex(u) {
   const f = (u && u.favoris) || {}, A = (u && u.push) || [];
   if (!A.length) return null;
-  return { j: Array.isArray(f.joueurs) ? f.joueurs : [], m: Array.isArray(f.matchs) ? f.matchs : [], a: A, lang: u.lang === 'en' ? 'en' : 'fr' };
+  return { j: Array.isArray(f.joueurs) ? f.joueurs : [], m: Array.isArray(f.matchs) ? f.matchs : [], a: A, lang: u.lang === 'en' ? 'en' : 'fr',
+    ...(u.notifs_nuit ? { nuit: 1 } : {}), ...(u.reveil_non ? { reveil_non: 1 } : {}) };   // 1001 : alertes aussi la nuit (choix du compte) ; réveil de l'Open refusé
+}
+// 14/12/2026 (paquet 1001, Lucas : « Je veux tout pour l'Open ») — HEURES DE SILENCE PENDANT L'OPEN D'AUSTRALIE. Les matchs
+// de Melbourne se jouent de 1 h à midi, heure de Paris : les alertes du direct (début, break, set, résultat) des favoris
+// réveillaient les abonnés. Du 10 au 31 janvier, de 23 h à 7 h (Paris), elles ne partent plus, sauf pour un compte qui
+// l'a demandé (u.notifs_nuit, case sur la page « Le réveil de l'Open »). Rien n'est rattrapé à 7 h en rafale : le
+// « réveil de l'Open » (workers/algo/open.js) résume la nuit, favoris compris. Hors de ces dates : rien ne change.
+export const SILENCES = Object.freeze([{ du: '2027-01-10', au: '2027-01-31', de: 23, a: 7 }]);
+export function silence(maintenant = Date.now(), liste = SILENCES) {
+  const j = new Date(maintenant).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Paris' }).format(new Date(maintenant)));
+  return liste.some((s) => j >= s.du && j <= s.au && (s.de > s.a ? (h >= s.de || h < s.a) : (h >= s.de && h < s.a)));
 }
 export async function majIndex(env, id, entree) {
   for (let i = 0; i < 4; i++) {
@@ -360,7 +372,8 @@ export async function notifsDirect(env, lireDirect, maintenant = Date.now(), lir
   const avant = JSON.stringify(e0 || {}), etat = e0 || {};
   etat.matchs = etat.matchs || {}; etat.fini = etat.fini || {};
   const envois = [];
-  const pour = (m, ev, pct) => { for (const id of interesses(I, m)) envois.push({ id, msg: message(ev, m, (I.u[id] || {}).lang, pct) }); };
+  const muet = silence(maintenant);                                    // 1001 : la nuit pendant l'Open, sauf choix du compte
+  const pour = (m, ev, pct) => { for (const id of interesses(I, m)) if (!muet || (I.u[id] || {}).nuit) envois.push({ id, msg: message(ev, m, (I.u[id] || {}).lang, pct) }); };
   for (const x of [...(direct.matchs || []), ...(direct.interrompus || [])]) {
     if (!x || !x.id || etat.fini[x.id]) continue;
     const r = relier(site, x);
@@ -435,15 +448,19 @@ const jourDeParis = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: '
 export async function notifsOfferts(env, maintenant = Date.now()) {
   if (!env.COFFRE) return { envoyes: 0 };
   const h = heureDeParis(maintenant);
-  if (h < 8 || h > 13) return { envoyes: 0, heure: true };
-  const jour = jourDeParis(maintenant);
+  if (h < 8 || h > 20) return { envoyes: 0, heure: true };
+  const auj = jourDeParis(maintenant), demain = jourDeParis(maintenant + 24 * 3600e3);
   const { doc: I } = await lireJson(env, INDEX_R2);
   if (!I || !I.u || !Object.keys(I.u).length) return { envoyes: 0, rien: true };
   const { doc: e0 } = await lireJson(env, ETAT_R2);
   const etat = e0 || {};
-  if (etat.offerts === jour) return { envoyes: 0, deja: true };
   const { doc: site } = await lireJson(env, 'site/algo/site.json');
   const mdj = site && site.match_du_jour;
+  // 1001 (Open d'Australie) : le match offert bascule à midi sur la nuit à venir — son jour est alors DEMAIN ; il est
+  // annoncé l'après-midi (jusqu'à 20 h), une fois. Hors tournoi : le jour même, de 8 h à 13 h, comme avant.
+  const jour = mdj && mdj.jour === demain ? demain : auj;
+  if (jour === auj && h > 13) return { envoyes: 0, heure: true };
+  if (etat.offerts === jour || (etat.offerts && etat.offerts > jour)) return { envoyes: 0, deja: true };
   if (!mdj || mdj.jour !== jour) return { envoyes: 0, attente: true };            // pas encore choisi : l'heure suivante
   const ms = [mdj, site.match_offert].filter((x) => x && x.uid && x.jour === jour)
     .map((x) => (site.matchs || []).find((m) => m.uid === x.uid)).filter((m) => m && Number.isFinite(t0(m)) && t0(m) > maintenant)
@@ -613,12 +630,38 @@ export function evenementsFoot(matchs, direct, etat, maintenant) {
   }
   return ev;
 }
+// 995 (14/12/2026, Lucas : « les alertes des équipes suivies, aussi en Coupe d'Europe ») — un match de coupe porte les
+// noms ESPN (« CL:date:dom:ext ») alors que l'équipe est suivie sous son identité de championnat (« ft:eq:E0:Arsenal »).
+// La clé « clubs » du bloc de chaque coupe (documents du foot, paquet 988 : nom ESPN → [championnat, nom]) fait le lien.
+// Un club connu seulement par les coupes reste suivi sous « ft:eq:CL:<nom ESPN> » (les deux clés sont acceptées).
+export const COUPES_FT = ['CL', 'EL', 'ECL'];
+export function liensCoupes(doc) {
+  const out = {};
+  for (const c of COUPES_FT) {
+    const t = doc && doc.competitions && doc.competitions[c] && doc.competitions[c].clubs;
+    if (!t || typeof t !== 'object') continue;
+    for (const [n, v] of Object.entries(t)) if (Array.isArray(v) && v.length === 2 && v[0] && v[1] && !out[n]) out[n] = [String(v[0]), String(v[1])];
+  }
+  return out;
+}
+// Les clés de favori qui désignent l'équipe « dom » ou « ext » d'un match (une seule en championnat, jusqu'à quatre en coupe :
+// le nom ESPN sous chaque coupe — un favori posé un soir de Ligue des champions vaut aussi en Ligue Europa — et le championnat).
+export function clesEquipe(m, c, liens) {
+  const K = [cleFoot(m.div, m[c])];
+  if (COUPES_FT.includes(m.div)) {
+    for (const d of COUPES_FT) if (d !== m.div) K.push(cleFoot(d, m[c]));
+    const v = liens && Object.prototype.hasOwnProperty.call(liens, m[c]) ? liens[m[c]] : null;
+    if (v) K.push(cleFoot(v[0], v[1]));
+  }
+  return K;
+}
 // Les lignes d'un compte pour une alerte (une ligne par match, même s'il suit les deux équipes).
-export function lignesFoot(type, L, favs, lang, maintenant) {
+export function lignesFoot(type, L, favs, lang, maintenant, liens = null) {
   const T = TXT_FT[lang] || TXT_FT.fr, out = [];
   for (const x of L || []) {
     const m = type === 'fin' ? x[0] : x;
-    const c = favs.has(cleFoot(m.div, m.dom)) ? 'dom' : favs.has(cleFoot(m.div, m.ext)) ? 'ext' : null;
+    const suit = (k) => clesEquipe(m, k, liens).some((cle) => favs.has(cle));
+    const c = suit('dom') ? 'dom' : suit('ext') ? 'ext' : null;
     if (!c) continue;
     const h = heureParis(m.debut, lang);
     if (type === 'fin') out.push(T.fin(m, x[1]));
@@ -640,6 +683,11 @@ export async function notifsFoot(env, lireDirect = null, maintenant = Date.now()
   const proches = doc.matchs.some((m) => m && !(m.fini && Array.isArray(m.score)) && Math.abs(Date.parse(m.debut) - maintenant) < 5 * 3600e3 && Date.parse(m.debut) < maintenant);
   let direct = null;
   if (lireDirect && proches) { try { direct = (await lireDirect()) || null; } catch (e) { direct = null; } }
+  const liens = liensCoupes(doc);                                                  // 995 : coupe → identité de championnat
+  try {                                                                            // 995 : la veille des buts (matchs de coupe proches)
+    const V = veilleCoupes(doc.matchs, liens, maintenant), { doc: v0 } = await lireJson(env, FOOT_VEILLE_R2);
+    if (JSON.stringify(V) !== JSON.stringify((v0 && v0.matchs) || [])) await env.COFFRE.put(FOOT_VEILLE_R2, JSON.stringify({ t: maintenant, matchs: V }));
+  } catch (e) { /* jamais bloquant pour les trois alertes */ }
   const ev = evenementsFoot(doc.matchs, direct, etat, maintenant);
   if (!ev.jour && !ev.debut.length && !ev.fin.length) return { envoyes: 0, calme: true };
   // l'état d'abord (jamais deux fois, même si l'envoi s'interrompt), pour tous les matchs, suivis ou non
@@ -654,7 +702,7 @@ export async function notifsFoot(env, lireDirect = null, maintenant = Date.now()
   for (const [id, e] of qui) {
     const favs = new Set((e.j || []).filter((k) => String(k).startsWith('ft:eq:'))), T = TXT_FT[e.lang] || TXT_FT.fr;
     for (const type of ['fin', 'debut', 'jour']) {
-      const L = lignesFoot(type, ev[type], favs, e.lang, maintenant);
+      const L = lignesFoot(type, ev[type], favs, e.lang, maintenant, liens);
       if (!L.length) continue;
       lots[type].push({ id, msg: { titre: T[type + '_t'](L.length), texte: L.slice(0, 5).join(' · ') + (L.length > 5 ? ` (+${L.length - 5})` : ''),
         url: e.lang === 'en' ? '/foot?lang=en' : '/foot', tag: 'gsa-foot-' + type, libre: true } });   // libre : compte confirmé, sans Plus
@@ -668,6 +716,82 @@ export async function notifsFoot(env, lireDirect = null, maintenant = Date.now()
   }
   if (prevus) await env.COFFRE.put(ETAT_FOOT_R2, JSON.stringify(etat));             // le compteur du jour par compte
   return { envoyes: n, prevus };
+}
+
+// ------------------------------------------------------------------ 995 : FOOT, les buts des matchs de coupe suivis
+// 14/12/2026 (paquet 995, Lucas : « coup d'envoi, buts si le direct le permet, résultat ») — les trois alertes du 961
+// passent dans le cron HORAIRE : un but y arriverait une heure trop tard. Les buts des matchs de COUPE passent donc par le
+// cron de la minute, en deux temps pour ne presque rien lire hors des soirs de match :
+//   1. à chaque passage horaire, notifsFoot écrit la VEILLE (notifs/foot_veille.json) : les matchs de coupe pas encore
+//      finis qui commencent dans les 75 minutes ou ont commencé depuis moins de 3 h 30, avec les clés de favori de
+//      chaque équipe (nom ESPN et identité de championnat) ;
+//   2. chaque minute, notifsButsFoot lit la veille (une lecture) ; s'il y a un match en cours, il lit le direct des coupes
+//      concernées (ESPN, comme /foot/direct.json) et compare le score au dernier score vu (notifs/etat_foot_buts.json) :
+//      un score qui monte = une alerte « But ! » aux comptes qui suivent l'une des deux équipes. La première lecture d'un
+//      match ne fait que poser le score (pas d'alerte) ; un but annulé corrige le score sans alerte ; un match fini au
+//      direct n'est plus relu. L'état est écrit AVANT l'envoi (jamais deux fois). Compte confirmé, sans accès Plus.
+// Le résultat final reste l'alerte « fin » du passage horaire. Aucune cote, aucun conseil.
+export const FOOT_VEILLE_R2 = 'notifs/foot_veille.json', ETAT_BUTS_R2 = 'notifs/etat_foot_buts.json';
+export const VEILLE_AVANT_MIN = 75, VEILLE_APRES_MIN = 210, BUTS_GARDE_H = 8;
+export const TXT_BUT = {
+  fr: { t: () => '⚽ But !', l: (m, a, b, qui, d) => (qui ? `But de ${qui} ! ` : '') + `${m.dom} ${a}-${b} ${m.ext}` + (d ? ` (${d})` : '') },
+  en: { t: () => '⚽ Goal!', l: (m, a, b, qui, d) => (qui ? `${qui} score! ` : '') + `${m.dom} ${a}-${b} ${m.ext}` + (d ? ` (${d})` : '') },
+};
+export function veilleCoupes(matchs, liens, maintenant) {
+  const out = [], vus = new Set();
+  for (const m of matchs || []) {
+    if (!m || !m.id || !m.dom || !m.ext || !COUPES_FT.includes(m.div) || vus.has(m.id)) continue;
+    const t = Date.parse(m.debut);
+    if (!Number.isFinite(t) || (m.fini && Array.isArray(m.score)) || t > maintenant + VEILLE_AVANT_MIN * 60e3 || t <= maintenant - VEILLE_APRES_MIN * 60e3) continue;
+    vus.add(m.id);
+    out.push({ id: m.id, div: m.div, debut: m.debut, dom: m.dom, ext: m.ext, k: { dom: clesEquipe(m, 'dom', liens), ext: clesEquipe(m, 'ext', liens) } });
+  }
+  return out.sort((a, b) => Date.parse(a.debut) - Date.parse(b.debut) || String(a.id).localeCompare(String(b.id)));
+}
+// Les buts à annoncer (sans rien envoyer) : { buts: [{ m, a, b, cote, detail }], vus: { id: [a, b, t, fini] } }.
+export function butsFoot(enCours, direct, vus, maintenant) {
+  const buts = [], S = { ...(vus || {}) };
+  for (const m of enCours || []) {
+    const d = direct && direct[m.id];
+    if (!d || !Number.isInteger(d.a) || !Number.isInteger(d.b) || d.a < 0 || d.b < 0) continue;
+    const p = S[m.id];
+    if (Array.isArray(p) && (d.a > p[0] || d.b > p[1]) && d.a + d.b > p[0] + p[1])
+      buts.push({ m, a: d.a, b: d.b, cote: d.a > p[0] && d.b > p[1] ? null : d.a > p[0] ? 'dom' : 'ext', detail: d.etat === 'live' ? String(d.detail || '').slice(0, 12) : '' });
+    S[m.id] = [d.a, d.b, maintenant, d.etat === 'fini' ? 1 : 0];
+  }
+  return { buts, vus: S };
+}
+export async function notifsButsFoot(env, lireDirect = null, maintenant = Date.now()) {
+  if (!env.COFFRE || !lireDirect) return { envoyes: 0 };
+  const { doc: V } = await lireJson(env, FOOT_VEILLE_R2);
+  const live = ((V && V.matchs) || []).filter((m) => m && m.id && m.k && Date.parse(m.debut) <= maintenant && maintenant < Date.parse(m.debut) + VEILLE_APRES_MIN * 60e3);
+  if (!live.length) return { envoyes: 0, calme: true };
+  const { doc: e0 } = await lireJson(env, ETAT_BUTS_R2);
+  const etat = e0 || {};
+  etat.s = Object.fromEntries(Object.entries(etat.s || {}).filter(([, v]) => Array.isArray(v) && maintenant - v[2] < BUTS_GARDE_H * 3600e3));
+  const enCours = live.filter((m) => !(etat.s[m.id] && etat.s[m.id][3]));
+  if (!enCours.length) return { envoyes: 0, calme: true };
+  let direct = null;
+  try { direct = (await lireDirect([...new Set(enCours.map((m) => m.div))])) || null; } catch (e) { direct = null; }
+  if (!direct) return { envoyes: 0, sans_direct: true };
+  const avant = JSON.stringify(etat.s), { buts, vus } = butsFoot(enCours, direct, etat.s, maintenant);
+  for (const [k, v] of Object.entries(vus)) if (etat.s[k] && etat.s[k][0] === v[0] && etat.s[k][1] === v[1] && etat.s[k][3] === v[3]) vus[k] = etat.s[k];   // rien de neuf : pas d'écriture
+  etat.s = vus;
+  if (JSON.stringify(etat.s) !== avant) await env.COFFRE.put(ETAT_BUTS_R2, JSON.stringify(etat));   // l'état d'abord
+  if (!buts.length) return { envoyes: 0 };
+  const { doc: I } = await lireJson(env, INDEX_R2);
+  const lots = [];
+  for (const [id, e] of I && I.u ? Object.entries(I.u) : []) {
+    const favs = new Set((e.j || []).filter((k) => String(k).startsWith('ft:eq:')));
+    if (!favs.size) continue;
+    const T = TXT_BUT[e.lang] || TXT_BUT.fr;
+    const L = buts.filter((x) => [...x.m.k.dom, ...x.m.k.ext].some((k) => favs.has(k))).map((x) => T.l(x.m, x.a, x.b, x.cote ? x.m[x.cote] : null, x.detail));
+    if (L.length) lots.push({ id, msg: { titre: T.t(), texte: L.slice(0, 5).join(' · '), url: e.lang === 'en' ? '/foot?lang=en' : '/foot', tag: 'gsa-foot-but', libre: true } });
+  }
+  if (!lots.length) return { envoyes: 0, personne: true };
+  const n = await distribuer(env, I, etat, lots, 600);
+  await env.COFFRE.put(ETAT_BUTS_R2, JSON.stringify(etat));                         // le compteur du jour par compte
+  return { envoyes: n, prevus: lots.length };
 }
 
 // ------------------------------------------------------------------ 925 : NBA, une projection de joueur qui bouge

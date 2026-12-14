@@ -1162,6 +1162,33 @@ def qualification_gc(tournoi, tour):
     return bool(NR.grand_chelem(tournoi) and 'qualif' in str(tour or '').lower())
 
 
+# 14/12/2026 (paquet 996, préparer l'Open d'Australie) — QUALIFICATIONS SANS TOUR CONNU. Le tour vient du programme du
+# jour ; quand il manque (match pas encore au programme, joueur mal rapproché), un match de qualifications de Grand
+# Chelem masculin était simulé en 5 sets, affiché en 5 sets, et son score en deux sets refusé ensuite. Garde-fou de
+# CALENDRIER, sans rien changer aux réglages : un match d'un Grand Chelem dont le tour est inconnu et qui commence
+# avant la veille du tableau final est un match de qualifications (2 sets gagnants, règles des qualifications) ; un
+# nom de tournoi qui dit « Qualif… » aussi. Dates du site officiel, les mêmes que scripts/pages_seo.GRANDS_CHELEMS :
+# (motif du tournoi, premier jour possible des qualifications, limite = veille du tableau final à midi UTC).
+QUALIFS_GC_DATES = NR.QUALIFS_GC_DATES        # 1001 : une seule liste, dans nos_resultats.py (alertes du Lab comprises)
+
+
+def tour_par_calendrier(tournoi, tour, debut):
+    """996 : le tour tel quel s'il est connu ; sinon « Qualification » pour un match de Grand Chelem que son nom ou sa
+    date place dans les qualifications ; sinon None (comme avant)."""
+    if tour or not NR.grand_chelem(tournoi):
+        return tour
+    if re.search(r'qualif', str(tournoi or ''), re.I):
+        return 'Qualification'
+    try:
+        d = (debut if isinstance(debut, dt.datetime) else dt.datetime.fromisoformat(str(debut))).replace(tzinfo=None).isoformat()[:16]
+    except (TypeError, ValueError):
+        return tour
+    for motif, du, au in QUALIFS_GC_DATES:
+        if motif.search(str(tournoi or '')) and du <= d < au:
+            return 'Qualification'
+    return tour
+
+
 def sets_gagnants(tournoi, tour):
     """11/11/2026 (paquet 232) — 3 sets gagnants dans le tableau principal d'un Grand Chelem masculin, 2 partout
     ailleurs. CORRECTION : les qualifications d'un Grand Chelem masculin se jouent en 2 sets gagnants (toutes, depuis
@@ -2026,7 +2053,7 @@ def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
         if s not in E.SURFACES:
             rejets.append({'home': x['home'], 'away': x['away'], 'tournoi': x['tournoi'], 'raison': 'surface_inconnue'})
             continue
-        tour_ = tour_du_match(h, a, x['debut'])
+        tour_ = tour_par_calendrier(x['tournoi'], tour_du_match(h, a, x['debut']), x['debut'])   # 996 : qualifications sans tour connu
         sg = sets_gagnants(x['tournoi'], tour_)              # 11/11/2026 (paquet 232) : qualifications de Grand Chelem en 2 sets gagnants
         sg_fmt = None if qualification_gc(x['tournoi'], tour_) else sg     # la pente du format n'a pas été étudiée en qualifications
         pa0, pb0 = S.service(h, a, c, s)

@@ -261,6 +261,8 @@ def page(q, racine):
     esc = lambda s: str(s).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
     pol = os.path.abspath(os.path.join(racine, 'algo', 'polices'))
     lignes = ''.join(f'<p class="l" id="l{i}">{esc(x)}</p>' for i, x in enumerate(q['lignes'][:3]))
+    # 995 : la scène de fin peut être remplacée (clé « fin » : deux lignes du titre et la phrase) — foot/video_cl.py
+    f1, f2, f3 = q.get('fin') or ('UNE QUESTION', 'PAR JOUR', 'La réponse de l’algo, chaque midi.')
     return f"""<html><head><meta charset="utf-8"><style>
 @font-face{{font-family:"Bungee";src:url(file://{pol}/bungee-400.woff2)}}
 @font-face{{font-family:"Barlow";font-weight:600;src:url(file://{pol}/barlow-600.woff2)}}
@@ -280,8 +282,8 @@ html,body{{margin:0;width:1080px;height:1920px;overflow:hidden;background:linear
 </style></head><body><div class="mq"><i></i>GAME SET <b>ALGO</b></div>
 <div class="sc" id="question"><span class="et">{esc(q['etiquette'])}</span><div class="q">{esc(q['question'])}</div>
 <div class="cd"><b id="n">3</b><span>Ta réponse ?</span></div><div class="bar"><i id="br"></i></div></div>
-<div class="sc" id="reponse"><p class="rq">{esc(q['question'])}</p><div class="r" id="r">{esc(q['reponse'])}</div>{lignes}</div>
-<div class="sc" id="fin"><div class="big">UNE QUESTION<b>PAR JOUR</b></div><p class="f2">La réponse de l’algo, chaque midi.</p><div class="url">gamesetalgo.com</div></div>
+<div class="sc" id="reponse"><p class="rq">{esc(q['question'])}</p><div class="r" id="r">{esc(q['reponse']).replace(' %', '&nbsp;%')}</div>{lignes}</div>
+<div class="sc" id="fin"><div class="big">{esc(f1)}<b>{esc(f2)}</b></div><p class="f2">{esc(f3)}</p><div class="url">gamesetalgo.com</div></div>
 <script>
 const ease=x=>1-Math.pow(1-Math.min(Math.max(x,0),1),3);
 function op(e,a,dy){{e.style.opacity=a;e.style.transform=`translateY(${{(1-a)*dy}}px)`;}}

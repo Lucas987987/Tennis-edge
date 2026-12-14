@@ -25,7 +25,8 @@
 //   FLAMME 🔥 : SERIE_MIN bons choix de suite ou plus (les plus récents, tous mois confondus), à côté du pseudo.
 import { utilisateur, lire, rep, memeOrigine, corps, alerteAdmin, abonne, envoyerMail, cadreMail, MAIL_P, MAIL_LISTE, telegramSite, masquer } from './comptes.js';
 import { pousserComptes } from './notifs.js';   // 931 : résultat de « Bats la projection »
-import { concoursVisible, phase as phaseConcours, etatConcours, classerConcours, vueConcours, dansConcours, choisirChampion, cleConcours, texteFinConcours } from './concours.js';   // 630
+import { concoursVisible, phase as phaseConcours, etatConcours, classerConcours, vueConcours, dansConcours, choisirChampion, cleConcours, texteFinConcours, jourDefi, concoursDuJour } from './concours.js';   // 630 ; 996
+import { apiOpenEtat, enregistrerTableau, enregistrerPrefs } from './open.js';   // 1001 : l'Open d'Australie (mon tableau, réveil)
 
 export const SEUIL = 30, CACHE_MIN = 1, SERIE_MIN = 3, GARDE_J = 120, PSEUDO = /^[\p{L}\p{N} _.\-]{3,20}$/u;
 const jourParis = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
@@ -221,14 +222,26 @@ export async function lireDefi(env, lireTermines = null, maintenant = Date.now()
     if (typeof m.p_h === 'number') pct[`${sp}:${m.id}`] = m.p_h;
     if (m.statut && m.statut !== 'a_venir' || Number(m.t) * 1000 <= maintenant) demarres.push(`${sp}:${m.id}`);
   }
-  const aujourdhui = jourParis(maintenant), cleJ = `arena/jours/${aujourdhui}.json`;
+  const aujourdhui = jourDefi(maintenant);   // 996 : pendant un concours, la journée ouvre la veille à midi
+  let cleJ = `arena/jours/${aujourdhui}.json`, jourL = aujourdhui;
   let sel = await lireJson(env, 'arena/selection.json');
   const autres = (await lireJson(env, 'arena/autres.json')) || {};
   let selChange = false, autresChange = false;
   if (!sel) { sel = {}; for (const [u, x] of Object.entries(d.passes || {})) sel[u] = x.jour; selChange = true; }   // 556-558 : tout le défi tennis
-  const J = (await lireJson(env, cleJ)) || { jour: aujourdhui, matchs: [] };
+  let J = (await lireJson(env, cleJ)) || { jour: aujourdhui, matchs: [] };
+  // 996 : à midi, quand la journée du lendemain ouvre, le défi du site n'est pas encore choisi (passage suivant) : en
+  // attendant, la liste de la journée précédente reste affichée (rien n'y est ajouté) au lieu d'une page vide.
+  if (!J.matchs.length && d.jour && d.jour !== aujourdhui && aujourdhui !== jourParis(maintenant)) {
+    const Jp = await lireJson(env, `arena/jours/${d.jour}.json`);
+    if (Jp && Array.isArray(Jp.matchs) && Jp.matchs.length) { J = Jp; jourL = d.jour; cleJ = `arena/jours/${d.jour}.json`; }
+  }
   const avantN = J.matchs.length, pris = new Set(J.matchs.map((x) => x.uid));
   if (d.jour === aujourdhui) {
+    // 996 : pendant un concours (Open d'Australie), les matchs du tournoi passent AVANT le basket et le foot — c'est la
+    // règle 1 du concours (« défi 100 % tournoi ») ; les places réservées (767, 965) ne laissaient qu'une place au tennis
+    // les soirs de basket et de foot. Les autres sports complètent s'il reste des places, comme d'habitude.
+    const CJ = concoursDuJour(aujourdhui);
+    if (CJ) for (const m of d.matchs || []) if (J.matchs.length < ARENA_N && !pris.has(m.uid) && CJ.motif.test(String(m.tournoi || ''))) { J.matchs.push({ ...m, sport: 'tennis' }); pris.add(m.uid); }
     // 767 : les soirs de basket, au plus BASKET_N places lui sont réservées (le tennis prend les autres) ; un match déjà
     // dans la liste n'est jamais retiré, et la liste ne dépasse jamais ARENA_N
     const dejaBasket = J.matchs.filter((m) => m.sport === 'basket').length;
@@ -282,9 +295,9 @@ export async function lireDefi(env, lireTermines = null, maintenant = Date.now()
   const passes = {};
   for (const [u, x] of Object.entries(d.passes || {})) if (sel[u]) passes[u] = JSON.parse(JSON.stringify(x));
   for (const [u, x] of Object.entries(autres)) if (sel[u]) passes[u] = { ...x };
-  for (const m of J.matchs) if (!passes[m.uid]) passes[m.uid] = { jour: aujourdhui, home: m.home, away: m.away, tournoi: m.tournoi, debut: m.debut, sport: m.sport };
+  for (const m of J.matchs) if (!passes[m.uid]) passes[m.uid] = { jour: jourL, home: m.home, away: m.away, tournoi: m.tournoi, debut: m.debut, sport: m.sport };
   if (lireTermines) { try { noterEnDirect(passes, await lireTermines(), pct); } catch (e) { /* la notation officielle suivra */ } }
-  return { jour: J.matchs.length || d.jour === aujourdhui ? aujourdhui : (d.jour || null), matchs: J.matchs, passes, pct, demarres };
+  return { jour: J.matchs.length || d.jour === aujourdhui ? jourL : (d.jour || null), matchs: J.matchs, passes, pct, demarres };
 }
 // 557 : bons choix de suite, en partant du plus récent match noté (tous mois confondus)
 export function serie(choix, passes) {
@@ -590,6 +603,7 @@ export function vueProj(doc, pj, maintenant) {
 export async function apiArena(req, env, url, lireTermines = null) {
   if (!env.COFFRE) return rep({ ok: false, erreur: 'ferme' }, 503);
   const p = url.pathname.slice('/arena/api/'.length), maintenant = Date.now();
+  if (p === 'open' && req.method === 'GET') return apiOpenEtat(req, env, maintenant);   // 1001 : mon tableau de l'Open d'Australie
   if (p === 'etat' && req.method === 'GET') {
     const [u, d] = await Promise.all([utilisateur(req, env), lireDefi(env, lireTermines)]);
     const j = u ? (await lireJson(env, cleJoueur(u.id))) || {} : null;
@@ -732,6 +746,20 @@ export async function apiArena(req, env, url, lireTermines = null) {
     if (nouveau) await inscrit(env, u, j.pseudo);
     if (p === 'ligue_creer') { try { await telegramSite(env, `🏟️ Game Set Algo · nouvelle ligue privée dans l'Arena (créée par ${j.pseudo})`); } catch (e) { /* le jeu continue */ } }
     return rep({ ok: true, code, nom: L.nom, membres: Object.keys(L.membres).length });
+  }
+  if (p === 'open_tableau') {                                            // 1001 : mon tableau (quarts, demies, finale, titre)
+    const err = await enregistrerTableau(env, j, b, maintenant);
+    if (err) return rep({ ok: false, erreur: err }, err === 'ferme' ? 409 : err === 'concours' ? 404 : 400);
+    if (!j.pseudo) j.pseudo = pseudoParDefaut(u.id);
+    j.plus = abonne(u);
+    await ecrireJson(env, cleJoueur(u.id), j);
+    if (nouveau) await inscrit(env, u, j.pseudo);
+    return rep({ ok: true, circuit: b.circuit, pseudo: j.pseudo, nouveau });
+  }
+  if (p === 'open_prefs') {                                              // 1001 : réveil de l'Open (e-mail, notification), alertes la nuit
+    const err = await enregistrerPrefs(env, u, b);
+    if (err) return rep({ ok: false, erreur: err }, 409);
+    return rep({ ok: true, prefs: { reveil_mail: !!u.reveil_mail, reveil_notif: !u.reveil_non, nuit: !!u.notifs_nuit } });
   }
   if (p === 'champion') {                                                // 630 : le champion désigné avant le tableau final
     const C = concoursVisible(maintenant);

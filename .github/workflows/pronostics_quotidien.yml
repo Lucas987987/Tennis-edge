@@ -64,6 +64,7 @@ jobs:
             /scripts/etat_chaud.py
             /scripts/merge_json_state.py
             /Tennis_Edge_Lab/books.py
+            /Tennis_Edge_Lab/tennis_meta.py
             /Tennis_Edge_Lab/bookmakers_sets_v5.py
             /Tennis_Edge_Lab/clv_source.py
             /Tennis_Edge_Lab/courbes_cotes.py
@@ -211,6 +212,19 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python simulateur/selection_du_jour.py . --telegram || echo '::warning::sélection du jour non envoyée'
+      # 14/12/2026 (paquet 999, Lucas « on peut repérer les meilleures choses […] c'est ce cas-là que je veux mettre en
+      # avant sur le site ») — LES PLUS SÛRS DU JOUR (simulateur/plus_surs.py, règle dans sa docstring) : les pronostics du
+      # jour des trois sports (tennis : le site complet d'ici ; foot et basket : leurs documents et leurs suivis figés, lus
+      # au coffre R2) dont le même type s'est le plus souvent réalisé (au moins 100 cas figés avant le match, calibration
+      # saine, borne basse de Wilson). Figés au coffre (prive/surs/journal.json), jugés après ; la liste et le bilan public
+      # vont à prive/site/surs/ (servis par le worker : /surs/jour.json). Telegram PRIVÉ pour les prix ; le journal du run
+      # ne reçoit que des nombres. Jamais bloquant.
+      - name: Les plus sûrs du jour (paquet 999)
+        continue-on-error: true
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python simulateur/plus_surs.py . --telegram
       - name: Publier
         run: |
           set -euo pipefail
