@@ -38,7 +38,13 @@ import collecte_foot as CO  # noqa: E402
 BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={d1}-{d2}"
 JOUR = "https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={d}"
 NU = "https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard"
+MOIS = "https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={m}"
 DERNIER = {"code": None}
+# 972 : la sonde du 14/12 l'a montré — une PLAGE de dates est refusée (HTTP 400) pour le foot, un JOUR passe. On essaie
+# donc le MOIS (« dates=AAAAMM ») une fois ; s'il est refusé aussi, jour par jour. Le choix est retenu pour le passage,
+# et chaque lecture compte dans un budget de requêtes (REQUETES) pour ne jamais faire tourner un workflow des heures.
+FORMAT = {"plage": None, "mois": None}
+REQUETES = {"n": 0}
 LIGUES = {"F1": "fra.1", "E0": "eng.1", "D1": "ger.1", "I1": "ita.1", "SP1": "esp.1", "F2": "fra.2", "E1": "eng.2"}
 COUPES = {"CL": "uefa.champions", "EL": "uefa.europa", "ECL": "uefa.europa.conf", "CDF": "fra.coupe_de_france"}
 # 964 : les championnats « données » (collecte_foot.DIVS_DONNEES), pour relier les noms des équipes des coupes
@@ -46,6 +52,7 @@ LIGUES_DONNEES = {"P1": "por.1", "N1": "ned.1", "B1": "bel.1", "SC0": "sco.1", "
 F_COUPES = os.path.join(CO.BRUT, "coupes.json.gz")
 DEBUT_COUPES = dt.date(2011, 7, 1)
 PAQUETS_COUPES = 40                                  # tranches de 30 jours lues par passage (l'historique se remplit en quelques jours)
+BUDGET_REQUETES = 450                                # 972 : au plus ~450 lectures ESPN par passage et par historique
 UA = {"User-Agent": "Mozilla/5.0 (GameSetAlgo foot ; lecture seule)", "Accept": "application/json"}
 F_NOMS = os.path.join(CO.BRUT, "noms_espn.json")
 F_RAPIDES = os.path.join(CO.BRUT, "rapides.json")
@@ -116,18 +123,49 @@ def jour_londres(debut: str) -> str:
     return t.astimezone(LONDRES).date().isoformat()
 
 
+def reinitialiser() -> None:
+    FORMAT["plage"], FORMAT["mois"] = None, None
+
+
+def _compter(get):
+    def g(url):
+        REQUETES["n"] += 1
+        return get(url)
+    return g
+
+
 def evenements(slug: str, d1: dt.date, d2: dt.date, get=http, pas: int = 30) -> list[dict]:
     out, d = [], d1
+    get = _compter(get)
     while d <= d2:
         f = min(d2, d + dt.timedelta(days=pas - 1))
-        j = get(BASE.format(slug=slug, d1=f"{d:%Y%m%d}", d2=f"{f:%Y%m%d}"))
-        if j is None:                                    # 965 : plage refusée → jour par jour
-            x = d
-            while x <= f:
-                out += lire(get(JOUR.format(slug=slug, d=f"{x:%Y%m%d}")))
-                x += dt.timedelta(days=1)
-        else:
+        j = None
+        if FORMAT["plage"] is not False:
+            j = get(BASE.format(slug=slug, d1=f"{d:%Y%m%d}", d2=f"{f:%Y%m%d}"))
+            FORMAT["plage"] = j is not None
+        if j is not None:
             out += lire(j)
+        else:
+            mois_ok = False
+            if FORMAT["mois"] is not False:                 # 972 : le mois entier en une requête
+                m, lus = dt.date(d.year, d.month, 1), []
+                mois_ok = True
+                while m <= f:
+                    jm = get(MOIS.format(slug=slug, m=f"{m:%Y%m}"))
+                    if jm is None or not isinstance(jm, dict) or "events" not in jm:
+                        mois_ok = False
+                        break
+                    lus += lire(jm)
+                    m = dt.date(m.year + (m.month == 12), m.month % 12 + 1, 1)
+                FORMAT["mois"] = mois_ok
+                if mois_ok:
+                    a, b = d.isoformat(), f.isoformat()
+                    out += [e for e in lus if a <= e["debut"][:10] <= b or a <= jour_londres(e["debut"]) <= b]
+            if not mois_ok:                                  # 965 : jour par jour
+                x = d
+                while x <= f:
+                    out += lire(get(JOUR.format(slug=slug, d=f"{x:%Y%m%d}")))
+                    x += dt.timedelta(days=1)
         d = f + dt.timedelta(days=1)
     vus, uniq = set(), []
     for e in out:
@@ -194,13 +232,15 @@ def noms_historique(get, auj: dt.date) -> int:
     saison en cours garde la priorité)."""
     etat = json.load(open(F_NOMS_HIST, encoding="utf-8")) if os.path.exists(F_NOMS_HIST) else {"jusqua": {}, "votes": {}}
     budget = NOMS_PAQUETS
+    reinitialiser()
+    depart = REQUETES["n"]
     for div, slug in {**LIGUES, **LIGUES_DONNEES}.items():
         lignes = [r for s in CO.charger(div)["saisons"].values() for r in s]
         if not lignes:
             continue
         d = dt.date.fromisoformat(etat["jusqua"].get(div) or "2011-07-01")
         vd = {n: collections.Counter(c) for n, c in etat["votes"].get(div, {}).items()}
-        while d < auj - dt.timedelta(days=1) and budget > 0:
+        while d < auj - dt.timedelta(days=1) and budget > 0 and REQUETES["n"] - depart < BUDGET_REQUETES:
             f = min(d + dt.timedelta(days=29), auj - dt.timedelta(days=1))
             proches = [r for r in lignes if (d - dt.timedelta(days=1)).isoformat() <= r[0] <= (f + dt.timedelta(days=1)).isoformat()]
             if proches:
@@ -259,13 +299,15 @@ def coupes(get, auj: dt.date, maj: str) -> int:
     import gzip
     doc = charger_coupes()
     budget = PAQUETS_COUPES
+    reinitialiser()
+    depart = REQUETES["n"]
     for code, slug in COUPES.items():
         if code == "CDF":
             continue
         mm = doc["matchs"].setdefault(code, {})
         d = dt.date.fromisoformat(doc["jusqua"].get(code) or DEBUT_COUPES.isoformat())
         fins = []
-        while d < auj - dt.timedelta(days=30) and budget > 0:
+        while d < auj - dt.timedelta(days=30) and budget > 0 and REQUETES["n"] - depart < BUDGET_REQUETES:
             f = d + dt.timedelta(days=29)
             fins.append((d, f))
             d = f + dt.timedelta(days=1)
@@ -285,11 +327,14 @@ def coupes(get, auj: dt.date, maj: str) -> int:
 
 
 def main(argv: list[str], get=http) -> int:
+    reinitialiser()
     auj = dt.date.today()
     maj = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
     if "--sonde" in argv:
         for nom, url in (("plage", BASE.format(slug="fra.1", d1=f"{auj - dt.timedelta(days=7):%Y%m%d}", d2=f"{auj:%Y%m%d}")),
                          ("jour", JOUR.format(slug="fra.1", d=f"{auj - dt.timedelta(days=1):%Y%m%d}")),
+                         ("mois", MOIS.format(slug="fra.1", m=f"{auj:%Y%m}")),
+                         ("année", MOIS.format(slug="fra.1", m=f"{auj:%Y}")),
                          ("sans date", NU.format(slug="fra.1"))):
             j = get(url)
             print(f"variante {nom:9} : HTTP {DERNIER['code']} · {len(lire(j))} matchs · {url}", flush=True)

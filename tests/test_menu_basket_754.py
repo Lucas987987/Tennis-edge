@@ -5,7 +5,7 @@ P = (pathlib.Path(__file__).resolve().parents[1] / 'algo/index.html').read_text(
 
 
 def test_lien_basket_pour_tous_761():
-    assert '<a href="/basket" id="mn-basket">🏀 Basket · EuroLeague</a>' in P
+    assert '<a href="/basket" id="mn-basket" data-t="mn_basket">🏀 Basket · EuroLeague, EuroCup, NBA</a>' in P
     assert 'id="mn-basket" hidden' not in P and "bk.hidden = false" not in P
     assert "if (o.admin) { chargerInterne(); lienAdmin(); }" in P
     assert 'basket (EuroLeague, EuroCup, NBA' in P and 'basketball (EuroLeague, EuroCup, NBA' in P   # 905 : « Quatre sports » de Plus

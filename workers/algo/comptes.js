@@ -378,7 +378,7 @@ export async function utilisateur(req, env) {
   if (!m || Number(m[2]) < Date.now()) return null;
   if (!egal(m[4], await signer(env, `s|${m[1]}.${m[2]}.${m[3]}`))) return null;
   const u = await lire(env, m[1]);
-  return u && String(u.v || 0) === m[3] ? u : null;
+  return u && !u.desactive && String(u.v || 0) === m[3] ? u : null;   // 971 : un compte désactivé n'a plus de session
 }
 
 // --------------------------------------------------------------------------------------------- liens par e-mail
@@ -565,22 +565,119 @@ const COOKIE_ORIGINE = 'gsa_origine';
 // e-mail avec une ADRESSE JETABLE (créer de faux filleuls pour se parrainer soi-même). Le domaine de l'adresse, ou
 // un de ses domaines parents, est dans JETABLES → « email_jetable ». Et un filleul à adresse jetable (compte créé avant
 // ce paquet) ne déclenche aucune récompense. La connexion Google n'est pas concernée (pas d'adresse jetable).
-export const JETABLES = new Set(`yopmail.com yopmail.fr yopmail.net cool.fr.nf jetable.fr.nf courriel.fr.nf moncourrier.fr.nf monemail.fr.nf monmail.fr.nf nospam.ze.tc nomail.xl.cx mega.zik.dj speed.1s.fr jetable.org jetable.com jetable.net mailinator.com mailinator.net mailinator.org guerrillamail.com guerrillamail.net guerrillamail.org guerrillamail.biz guerrillamail.de guerrillamailblock.com sharklasers.com grr.la pokemail.net spam4.me 10minutemail.com 10minutemail.net 10minutemail.co.uk 10minemail.com 20minutemail.com temp-mail.org temp-mail.io tempmail.com tempmail.net tempmail.dev tempmailo.com tempail.com tempr.email throwawaymail.com trashmail.com trashmail.net trashmail.de trash-mail.com trashmail.fr getnada.com nada.email dispostable.com maildrop.cc mailnesia.com mailcatch.com mintemail.com mohmal.com mytemp.email emailondeck.com fakeinbox.com fakemail.net fakemailgenerator.com spamgourmet.com spambox.us mailpoof.com moakt.com tmpmail.org tmpmail.net emailfake.com email-fake.com crazymailing.com discard.email discardmail.com discardmail.de mail-temp.com tempinbox.com burnermail.io inboxkitten.com mailsac.com harakirimail.com 33mail.com anonbox.net spamdecoy.net mvrht.com byom.de wegwerfmail.de wegwerfmail.net einrot.com emltmp.com 1secmail.com 1secmail.net 1secmail.org minuteinbox.com tempmailaddress.com luxusmail.org kzccv.com dropmail.me gamelug.com epaiy.com lazago.com linuzer.com`.split(' '));
+export const JETABLES = new Set(`yopmail.com yopmail.fr yopmail.net cool.fr.nf jetable.fr.nf courriel.fr.nf moncourrier.fr.nf monemail.fr.nf monmail.fr.nf nospam.ze.tc nomail.xl.cx mega.zik.dj speed.1s.fr jetable.org jetable.com jetable.net mailinator.com mailinator.net mailinator.org guerrillamail.com guerrillamail.net guerrillamail.org guerrillamail.biz guerrillamail.de guerrillamailblock.com sharklasers.com grr.la pokemail.net spam4.me 10minutemail.com 10minutemail.net 10minutemail.co.uk 10minemail.com 20minutemail.com temp-mail.org temp-mail.io tempmail.com tempmail.net tempmail.dev tempmailo.com tempail.com tempr.email throwawaymail.com trashmail.com trashmail.net trashmail.de trash-mail.com trashmail.fr getnada.com nada.email dispostable.com maildrop.cc mailnesia.com mailcatch.com mintemail.com mohmal.com mytemp.email emailondeck.com fakeinbox.com fakemail.net fakemailgenerator.com spamgourmet.com spambox.us mailpoof.com moakt.com tmpmail.org tmpmail.net emailfake.com email-fake.com crazymailing.com discard.email discardmail.com discardmail.de mail-temp.com tempinbox.com burnermail.io inboxkitten.com mailsac.com harakirimail.com 33mail.com anonbox.net spamdecoy.net mvrht.com byom.de wegwerfmail.de wegwerfmail.net einrot.com emltmp.com 1secmail.com 1secmail.net 1secmail.org minuteinbox.com tempmailaddress.com luxusmail.org kzccv.com dropmail.me gamelug.com epaiy.com lazago.com linuzer.com securemail.edu.pl edu-mail.edu.pl tempemail.edu.pl tempmailu.edu.pl temp.edu.pl admin.edu.pl br.edu.pl unbox.edu.pl mona.edu.pl mats.edu.pl officials.edu.pl emailto.edu.pl diplo.edu.pl`.split(' '));   // 971 : + les faux « .edu.pl » repérés
 export function jetable(email) {
   const d = String(email || '').toLowerCase().split('@')[1] || '';
   const p = d.split('.');
   for (let i = 0; i < p.length - 1; i++) if (JETABLES.has(p.slice(i).join('.'))) return true;
   return false;
 }
+// 14/12/2026 (paquet 971, Lucas : « si l'adresse mail est jetable on accepte pas la création du compte ; si le compte
+// est créé, le compte est désactivé ») — trois filets, du plus sûr au plus large :
+//   1. la liste fixe JETABLES ci-dessus ;
+//   2. la grande liste publique (disposable-email-domains, plusieurs milliers de domaines), relue chaque semaine par le
+//      workflow « Comptes - liste des adresses jetables » et rangée au coffre (CLE_JETABLES) ;
+//   3. le service gratuit de DeBounce (disposable.debounce.io), interrogé avec une adresse factice du même domaine
+//      (jamais l'adresse de la personne), 2,5 s au plus ; sans réponse, on laisse passer (le balayage quotidien repasse).
+// Inscription refusée (« email_jetable ») ; confirmation refusée si le domaine est devenu jetable entre-temps ; et chaque
+// jour, balayerJetables désactive les comptes déjà créés : plus de connexion, plus de session (v + 1), plus d'accès
+// offert, place fondateur rendue. Un compte qui a PAYÉ n'est jamais désactivé : simple alerte.
+export const CLE_JETABLES = 'prive/comptes/jetables.json';
+const MEMO_JETABLES = { t: 0, s: null }, MEMO_DEBOUNCE = new Map();
+export function domaines(email) {
+  const d = String(email || '').toLowerCase().split('@')[1] || '';
+  const p = d.split('.');
+  const out = [];
+  for (let i = 0; i < p.length - 1; i++) out.push(p.slice(i).join('.'));
+  return out;
+}
+export async function listeJetables(env, maintenant = Date.now()) {
+  if (MEMO_JETABLES.s && maintenant - MEMO_JETABLES.t < 3600e3) return MEMO_JETABLES.s;
+  let s = new Set();
+  try {
+    const o = await env.COFFRE.get(CLE_JETABLES);
+    const L = o ? JSON.parse(await o.text()) : [];
+    s = new Set((Array.isArray(L) ? L : L.domaines || []).map((x) => String(x).toLowerCase()));
+  } catch (e) { s = MEMO_JETABLES.s || new Set(); }
+  MEMO_JETABLES.t = maintenant; MEMO_JETABLES.s = s;
+  return s;
+}
+export async function debounceJetable(domaine, f = fetch) {
+  if (!domaine || !domaine.includes('.')) return false;
+  if (MEMO_DEBOUNCE.has(domaine)) return MEMO_DEBOUNCE.get(domaine);
+  try {
+    const r = await Promise.race([f(`https://disposable.debounce.io/?email=${encodeURIComponent('verification@' + domaine)}`, { headers: { Accept: 'application/json' } }),
+      new Promise((_, ko) => setTimeout(() => ko(new Error('délai')), 2500))]);
+    if (!r || !r.ok) return false;
+    const j = await r.json();
+    const oui = String((j || {}).disposable).toLowerCase() === 'true';
+    MEMO_DEBOUNCE.set(domaine, oui);
+    return oui;
+  } catch (e) { return false; }
+}
+export async function estJetable(env, email, { externe = true, f = fetch } = {}) {
+  if (jetable(email)) return true;
+  const D = domaines(email);
+  const L = await listeJetables(env);
+  if (D.some((d) => L.has(d))) return true;
+  return externe ? debounceJetable(D[0], f) : false;
+}
+export function desactiver(u, raison, maintenant = Date.now()) {
+  const le = new Date(maintenant).toISOString();
+  u.desactive = { le, raison };
+  u.v = (u.v || 0) + 1;                                          // toutes les sessions tombent
+  const a = u.acces || {};
+  if (!a.paye && a.formule !== 'admin') u.acces = { formule: null, jusqu_au: null };
+  if (u.fondateur_place) { u.historique = [...(u.historique || []).slice(-19), { le, fondateur: `place ${u.fondateur_place} rendue (compte désactivé)` }]; }
+  delete u.fondateur_place; delete u.fondateur; delete u.fondateur_calcule;
+  u.historique = [...(u.historique || []).slice(-19), { le, desactive: raison }];
+  return u;
+}
+export async function balayerJetables(env, maintenant = Date.now(), f = fetch) {
+  let curseur, n = 0, payes = 0, appels = 0;
+  const vus = [];
+  do {
+    const l = await env.COFFRE.list({ prefix: 'comptes/u/', cursor: curseur, limit: 1000 });
+    for (const o of l.objects || []) {
+      const u = await lire(env, o.key.slice('comptes/u/'.length, -5));
+      if (!u || u.desactive || estAdmin(u) || !u.email) continue;
+      const externe = appels < 40;                               // au plus 40 questions à DeBounce par passage
+      const D = domaines(u.email);
+      if (externe && !MEMO_DEBOUNCE.has(D[0])) appels++;
+      if (!(await estJetable(env, u.email, { externe, f }))) continue;
+      if ((u.acces || {}).paye) { payes++; vus.push(masquer(u.email) + ' (a payé : laissé actif)'); continue; }
+      desactiver(u, 'adresse jetable', maintenant);
+      await ecrire(env, u);
+      n++;
+      vus.push(masquer(u.email));
+    }
+    curseur = l.truncated ? l.cursor : undefined;
+  } while (curseur);
+  if (n || payes) await alerte(env, `🚫 adresses jetables : ${n} compte${n > 1 ? 's' : ''} désactivé${n > 1 ? 's' : ''}${payes ? `, ${payes} payant${payes > 1 ? 's' : ''} laissé${payes > 1 ? 's' : ''} actif${payes > 1 ? 's' : ''}` : ''} — ${vus.slice(0, 10).join(', ')}`);
+  return n;
+}
+// Une fois par jour (et tout de suite au premier passage après ce paquet) : état au coffre.
+export const CLE_BALAYAGE = 'prive/comptes/balayage_jetables.json';
+export async function balayageQuotidien(env, maintenant = Date.now(), f = fetch) {
+  let dernier = 0;
+  try { const o = await env.COFFRE.get(CLE_BALAYAGE); dernier = o ? Date.parse(JSON.parse(await o.text()).le) || 0 : 0; } catch (e) { dernier = 0; }
+  if (maintenant - dernier < 20 * 3600e3) return null;
+  await env.COFFRE.put(CLE_BALAYAGE, JSON.stringify({ le: new Date(maintenant).toISOString() }), { httpMetadata: { contentType: 'application/json' } });
+  return balayerJetables(env, maintenant, f);
+}
 async function inscription(req, env, b) {
   if (!(await humain(req, env, b.turnstile))) return rep({ ok: false, erreur: 'robot' }, 403);
   const email = normaliser(b.email);
   if (!email) return rep({ ok: false, erreur: 'email_invalide' }, 400);
-  if (jetable(email)) return rep({ ok: false, erreur: 'email_jetable' }, 400);   // 893
+  if (await estJetable(env, email)) {                          // 893 ; 971 : liste fixe, grande liste, DeBounce
+    await alerte(env, `🚫 inscription refusée (adresse jetable) : ${masquer(email)}`);
+    return rep({ ok: false, erreur: 'email_jetable' }, 400);
+  }
   if (!mdpValide(b.mdp)) return rep({ ok: false, erreur: 'mdp_court' }, 400);
   const id = await idCompte(email);
   const deja = await lire(env, id);
   const maintenant = Date.now();
+  if (deja && deja.desactive) return rep({ ok: false, erreur: 'desactive' }, 403);   // 971
   if (deja) {                                                   // réponse identique : on ne révèle pas qui est inscrit
     if (!deja.dernier_mail || maintenant - deja.dernier_mail > ENVOI_MIN_S * 1000) {
       deja.dernier_mail = maintenant;
@@ -614,6 +711,7 @@ async function connexionCompte(req, env, b) {
     return rep({ ok: false, erreur: 'identifiants' }, 401);
   }
   if (!u.verifie) return rep({ ok: false, erreur: 'non_verifie' }, 403);
+  if (u.desactive) return rep({ ok: false, erreur: 'desactive' }, 403);   // 971
   u.echecs = 0; u.bloque_jusqu = null; u.vu = new Date().toISOString();
   await ecrire(env, u);
   return rep({ ok: true, compte: vueCompte(u) }, 200, { 'Set-Cookie': await cookieSession(env, u) });
@@ -636,6 +734,13 @@ async function verifier(req, env, b) {
   const u = await lireLien(env, b.jeton, 'verif');
   if (!u) return rep({ ok: false, erreur: 'lien_invalide' }, 400);
   const nouveau = !u.verifie;
+  if (u.desactive) return rep({ ok: false, erreur: 'desactive' }, 403);   // 971
+  if (nouveau && await estJetable(env, u.email)) {              // 971 : domaine devenu jetable entre l'inscription et le lien
+    desactiver(u, 'adresse jetable');
+    await ecrire(env, u);
+    await alerte(env, `🚫 confirmation refusée (adresse jetable), compte désactivé : ${masquer(u.email)}`);
+    return rep({ ok: false, erreur: 'email_jetable' }, 403);
+  }
   u.v = (u.v || 0) + 1;                                         // le lien ne sert qu'une fois
   let essai = false;
   if (nouveau) essai = await premiereConfirmation(req, env, u, LANG(b));
@@ -708,6 +813,11 @@ export async function routeGoogle(req, env, url) {
   const lg = langC === 'en' ? 'en' : 'fr', qq = lg === 'en' ? '&lang=en' : '';
   const id = await idCompte(email);
   let u = await lire(env, id), essai = false;
+  if (u && u.desactive) return erreur('desactive');              // 971
+  if (!u && await estJetable(env, email)) {                      // 971 : un compte Google peut porter n'importe quelle adresse
+    await alerte(env, `🚫 inscription Google refusée (adresse jetable) : ${masquer(email)}`);
+    return erreur('email_jetable');
+  }
   if (!u) {
     u = { id, email, v: 0, verifie: false, cree: new Date().toISOString(), acces: { formule: null, jusqu_au: null }, echecs: 0, lang: lg,
       google: jeton.sub, ...(CODE_PARRAIN.test(parrain) ? { parrain_de: parrain } : {}),
