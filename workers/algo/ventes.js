@@ -354,7 +354,7 @@ export function mailAccesOuvert({ jusquau, formule, montant, fondateur, url, fac
     'Les sets et les scores probables', 'Les statistiques prévues (aces, 1re balle, breaks…)',
     'Le direct, la simulation rejouable et « Demande à l’algo » en direct',
     '🏀 Le basket : EuroLeague, EuroCup et NBA (en rodage) — le % de l’algo, le score attendu et les stats prévues de chaque joueur',   // 818
-    '⚽ Le foot : Ligue 1, Premier League, Liga, Serie A, Bundesliga, Ligue 2 et Championship — le % de l’algo, les buts attendus, les scores probables, plus ou moins de buts et les décalages du jour'];   // 980
+    '⚽ Le foot : Ligue 1, Premier League, Liga, Serie A, Bundesliga, Ligue 2 et Championship — le % de l’algo, les buts attendus, les scores probables, plus ou moins de buts et les deux équipes marquent'];   // 980 ; 981
   const detail = [formule ? PAYANTES[formule] : null, montant ? eur(montant) : null, fondateur ? 'tarif fondateur' : null].filter(Boolean).join(' · ');
   const html = cadreMail({ surtitre: carte ? 'Paiement bien reçu' : 'Virement bien reçu', titre: 'Ton accès Plus est ouvert 🎾🏀⚽', site,
     corps: `<p style="margin:0 0 18px;color:#ABA3D6;font-size:15px;line-height:1.5">Merci&nbsp;! Tout l’algo est à toi, sur tous les matchs ATP, WTA et Challenger, au basket (EuroLeague, EuroCup, NBA) et au foot (7 championnats).</p>`

@@ -23,6 +23,9 @@ def test_plus_parle_du_foot():
 
 def test_accueil_decalages_foot():
     assert "fetch('/foot/decalages.json'" in IDX and "h += dcFoot(fr);" in IDX and 'href="/foot#decalages"' in IDX
+    assert "const DCF_PUBLIC = false;" in IDX and "if (DCF_PUBLIC) fetch('/foot/decalages.json'" in IDX   # 981 : retiré
+    import post_foot as PF
+    assert PF.DECALAGE_X is False and "décalages du jour" not in IDX.split('"Cinq sports"')[1][:400]
     assert "'dc_foot'" in VTE
 
 

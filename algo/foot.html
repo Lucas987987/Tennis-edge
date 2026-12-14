@@ -73,7 +73,7 @@ html[data-theme="light"] .carte{box-shadow:0 6px 22px rgba(40,20,120,.07)}
 table{border-collapse:collapse;width:100%;font-size:.88rem;margin:6px 0;font-variant-numeric:tabular-nums}th,td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line)}th{color:var(--dim);font-weight:600}th:first-child,td:first-child{text-align:left}
 .kpi{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.kpi div{flex:1 1 90px;border:1px solid var(--line);border-radius:12px;padding:8px 10px}.kpi b{display:block;font-family:var(--cond);font-size:1.3rem}.kpi span{font-size:.75rem;color:var(--dim)}
 .rodage{display:inline-block;font-size:.7rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px dashed #ff8a3d;color:#ff8a3d}
-.nav-bas{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);border-top:1px solid var(--line2);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+.nav-bas{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);border-top:1px solid var(--line2);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
 .nav-bas a,.nav-bas button{display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:var(--dim);font-size:.72rem;font-weight:600;padding:4px 0;min-height:48px;justify-content:center;border:0;background:none;cursor:pointer}
 .nav-bas .i{font-size:1.25rem;line-height:1}.nav-bas [aria-current="page"]{color:var(--ink);font-weight:800}
 @media (min-width:761px){.nav-bas{max-width:760px;margin:0 auto;border-radius:16px 16px 0 0;border-left:1px solid var(--line2);border-right:1px solid var(--line2)}}
@@ -111,7 +111,8 @@ details.dc-d summary{cursor:pointer;font-weight:700;padding:4px 0}
 </div>
 <nav class="nav-bas" aria-label="Navigation">
   <button type="button" data-v="matchs"><span class="i" aria-hidden="true">⚽</span><span class="l">Matchs</span></button>
-  <button type="button" data-v="decal"><span class="i" aria-hidden="true">🎯</span><span class="l">Décalages</span></button>   <!-- 977 -->
+  <!-- 981 (Lucas, 14/12/2026) : décalages retirés du site — le rejeu historique montre qu'ils ne se retrouvent pas ensuite ;
+       le calcul et le journal figé continuent en privé. Bouton : <button type="button" data-v="decal">🎯 Décalages</button> -->
   <button type="button" data-v="bilan"><span class="i" aria-hidden="true">📊</span><span class="l">Bilan</span></button>
   <a href="/basket"><span class="i" aria-hidden="true">🏀</span>Basket</a>
   <a href="/"><span class="i" aria-hidden="true">🎾</span>Tennis</a>
@@ -120,6 +121,7 @@ details.dc-d summary{cursor:pointer;font-weight:700;padding:4px 0}
 'use strict';
 let D = null;
 const E = { vue: 'matchs', filtre: 'auj', comp: '', match: null };
+const DC_PUBLIC = false;   // 981 : décalages retirés du site (rejeu : ils ne tiennent pas) ; true pour les rouvrir
 const $ = s => document.querySelector(s);
 const EN = document.documentElement.lang === 'en';
 const tx = (fr, en) => EN ? en : fr;
@@ -208,7 +210,7 @@ function vueMatchs() {
   if (!L.length) liste = `<p class="vide">${E.filtre === 'auj' ? tx("Pas de match aujourd'hui. Regarde « À venir ».", 'No match today. Look under “Upcoming”.') : tx('Aucun match ici.', 'No match here.')}</p>`;
   return `<h2>${tx('Les matchs', 'Matches')}</h2><p class="sub">${tx("Le % de l'algo, calculé sans aucune cote, seulement là où il a fait ses preuves. Heure de ton appareil.", "The algo's %, computed without any odds, only where it has proven itself. Your device's time.")}</p>
     ${LIBRE() ? `<a class="bandeau-compte" href="${LIEN_INSCR}">${tx("🔓 <b>Compte gratuit</b> : le % de l'algo sur chaque match →", "🔓 <b>Free account</b>: the algo's % on every match →")}</a>` : ''}
-    <button type="button" class="bandeau-dc" data-v2="decal">${tx('🎯 <b>Les décalages du jour</b> : les équipes qui gagnent plus ou moins souvent qu\'annoncé ›', '🎯 <b>Today\'s gaps</b>: teams that win more or less often than announced ›')}</button>
+    ${DC_PUBLIC ? `<button type="button" class="bandeau-dc" data-v2="decal">${tx('🎯 <b>Les décalages du jour</b> : les équipes qui gagnent plus ou moins souvent qu\'annoncé ›', '🎯 <b>Today\'s gaps</b>: teams that win more or less often than announced ›')}</button>` : ''}
     <div class="seg" role="group">${seg}</div><div class="puces">${puces}</div>${liste}`;
 }
 /* 954 : les nouveaux pronostics (seulement ceux jugés publiables dans ce championnat) */
@@ -523,7 +525,7 @@ function vueDecalages() {
 }
 
 function rend() {
-  const v = E.vue === 'match' ? vueMatch() : E.vue === 'bilan' ? vueBilan() : E.vue === 'decal' ? vueDecalages() : vueMatchs();
+  const v = E.vue === 'match' ? vueMatch() : E.vue === 'bilan' ? vueBilan() : E.vue === 'decal' && DC_PUBLIC ? vueDecalages() : vueMatchs();
   $('#vue').innerHTML = v + `<p class="pied-jeu">${tx("Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).", 'This site gives no betting advice. Sports betting is for adults only and carries risks.')}</p>`;
   const s = $('#seo'); if (s) s.remove();
   document.querySelectorAll('.nav-bas [data-v]').forEach(b => b.setAttribute('aria-current', b.dataset.v === (E.vue === 'match' ? 'matchs' : E.vue) ? 'page' : 'false'));
@@ -545,7 +547,7 @@ fetch('/foot.json', { credentials: 'same-origin', cache: 'no-store' }).then(r =>
   D = d;
   const auj = jourP(new Date()), M = d.matchs || [];
   if (!M.some(m => jourP(debut(m)) === auj)) E.filtre = M.some(m => etat(m) === 'avenir') ? 'avenir' : 'fini';
-  if (location.hash === '#decalages') E.vue = 'decal';   // 977
+  if (location.hash === '#decalages' && DC_PUBLIC) E.vue = 'decal';   // 977 ; 981 : seulement si la rubrique est publiée
   rend();
   suivreDirect(); setInterval(suivreDirect, 45000);   // 953
 }).catch(code => {
