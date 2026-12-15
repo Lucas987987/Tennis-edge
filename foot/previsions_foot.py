@@ -1047,6 +1047,18 @@ def faits_1009(extras: dict, matchs: list, fini: list, noms: dict, auj: dt.date,
         if isinstance(bloc, dict) and bloc.get("resultats"):
             bloc["chiffres"] = EQ.chiffres_equipes(bloc["resultats"])
     equipes = EQ.document_equipes(doc_eff, doc_off, noms, comps, auj, maj)
+    for div in CO.DIVS:                                   # 1016 : buteurs et passeurs de la saison selon ESPN
+        bloc = comps.get(div)
+        if not isinstance(bloc, dict):
+            continue
+        try:
+            cal = bloc.get("classement")
+            tr = EQ.traducteur(div, noms, ((doc_off or {}).get("ligues") or {}).get(div) or {}, cal if isinstance(cal, list) else [])
+            off = EQ.meilleurs_saison(doc_eff, div, tr)
+            if off["buteurs"] or off["passeurs"]:
+                bloc["joueurs_off"] = off
+        except Exception:  # noqa: BLE001 — jamais bloquant
+            pass
     n_compo = EQ.attacher_matchs(matchs, fini, EQ.charger_compositions(), equipes, comps, tuple(COUPES))
     try:                                                 # 1012 : les absents et les statistiques du second fournisseur
         import absents_foot as AB

@@ -167,6 +167,61 @@ def _absent(nom: str, source: dict, statut_joueur: str = "") -> list | None:
             retour if re.fullmatch(r"\d{4}-\d\d-\d\d", retour) else ""]
 
 
+# 1016 (Lucas, 15/12/2026 : « manque le classement des passeurs en foot ») — les passes décisives venaient seulement des
+# résumés de match (60 par passage : 26 matchs sur 1 398 au 15/12). Les effectifs ESPN portent, joueur par joueur, ses
+# statistiques de la saison (« statistics » chez 24 à 27 joueurs par équipe, sonde 1009) : on en tire buts, passes
+# décisives et matchs joués, par une lecture tolérante (toute entrée {name, value} à n'importe quelle profondeur).
+NOMS_STATS = {"b": ("totalGoals", "goals"), "pd": ("goalAssists", "assists"), "m": ("appearances", "gamesPlayed")}
+
+
+def stats_saison(st) -> dict:
+    """La statistique de saison d'un joueur d'effectif ESPN → {"b", "pd", "m"} (seulement ce qui est lu, entiers ≥ 0)."""
+    trouve: dict = {}
+
+    def voir(x, prof=0):
+        if prof > 8:
+            return
+        if isinstance(x, dict):
+            n = x.get("name")
+            if isinstance(n, str):
+                for k, noms in NOMS_STATS.items():
+                    if n in noms and k not in trouve:
+                        v = _int(x.get("value")) if x.get("value") is not None else _int(x.get("displayValue"))
+                        if v is not None and 0 <= v <= 200:
+                            trouve[k] = v
+            for v in x.values():
+                if isinstance(v, (dict, list)):
+                    voir(v, prof + 1)
+        elif isinstance(x, list):
+            for v in x:
+                voir(v, prof + 1)
+    voir(st)
+    return trouve
+
+
+def meilleurs_saison(doc_eff: dict | None, div: str, traduire=lambda n: n, top: int = 20) -> dict:
+    """1016 : {"buteurs": [[joueur, équipe du site, buts]], "passeurs": [[joueur, équipe, passes]], "equipes": n}
+    d'après les statistiques de saison des effectifs ESPN d'UN championnat (relevés de 10 jours au plus)."""
+    buts, passes, n_eq = [], [], 0
+    for v in _d(_d(doc_eff).get("equipes")).values():
+        v = _d(v)
+        if v.get("div") != div or not v.get("nom"):
+            continue
+        avec = False
+        for r in _l(v.get("joueurs")):
+            if not isinstance(r, list) or len(r) < 6 or not isinstance(r[5], dict) or not r[0]:
+                continue
+            avec = True
+            eq = traduire(v["nom"])
+            if r[5].get("b"):
+                buts.append([r[0], eq, r[5]["b"]])
+            if r[5].get("pd"):
+                passes.append([r[0], eq, r[5]["pd"]])
+        n_eq += avec
+    tri = lambda L: sorted(L, key=lambda x: (-x[2], x[0]))[:top]  # noqa: E731
+    return {"buteurs": tri(buts), "passeurs": tri(passes), "equipes": n_eq}
+
+
 def lire_effectif(j) -> dict:
     """La réponse « teams/ID/roster » → {"joueurs": [[nom, poste, numéro, âge, pays]], "absents": [[…]]} ; poste =
     G, D, M, A ou "". La liste des joueurs est plate au foot, groupée (« items ») dans d'autres sports : les deux."""
@@ -182,6 +237,9 @@ def lire_effectif(j) -> dict:
         age = _int(a.get("age"))
         joueurs.append([nom, _poste(a), _txt(a.get("jersey"), 3), age if age is not None and 14 <= age <= 50 else None,
                         _txt(a.get("citizenship") or _d(a.get("birthPlace")).get("country"), 30)])
+        st = stats_saison(a.get("statistics"))           # 1016 : buts, passes décisives, matchs de la saison
+        if st:
+            joueurs[-1].append(st)
         st = _d(a.get("status"))
         statut = _txt(st.get("name") or st.get("type") or st.get("abbreviation"), 30)
         fiches = [x for x in _l(a.get("injuries")) if isinstance(x, dict)]
@@ -575,7 +633,9 @@ def effectifs(get, maintenant: dt.datetime) -> int:
     for div in ES.LIGUES:
         L = [v for v in eq.values() if _d(v).get("div") == div]
         print(f"effectifs {div:4} : {sum(1 for v in L if v.get('joueurs'))}/{sum(1 for k in voulues if k.startswith(div + ':'))} équipes"
-              f" · {sum(len(v.get('joueurs') or []) for v in L)} joueurs · {sum(len(v.get('absents') or []) for v in L)} absents signalés",
+              f" · {sum(len(v.get('joueurs') or []) for v in L)} joueurs · {sum(len(v.get('absents') or []) for v in L)} absents signalés"
+              f" · stats de saison {sum(1 for v in L for r in (v.get('joueurs') or []) if isinstance(r, list) and len(r) > 5)}"   # 1016
+              f" (dont passes {sum(1 for v in L for r in (v.get('joueurs') or []) if isinstance(r, list) and len(r) > 5 and isinstance(r[5], dict) and 'pd' in r[5])})",
               flush=True)
     print(f"effectifs : {lus} relevés ce passage · {ES.REQUETES['n'] - depart} lectures · {len(file)} équipes à relire aujourd'hui",
           flush=True)
