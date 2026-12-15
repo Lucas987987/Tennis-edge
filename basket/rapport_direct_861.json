@@ -1,0 +1,42 @@
+{
+ "regle": "861 : LE % DE VICTOIRE EN DIRECT, DEUXIÈME ÉTUDE (Lucas, 10/12/2026 : « si c'est pour une meilleure étude, on lance »).\n\nPOURQUOI UNE DEUXIÈME ÉTUDE\nL'étude 786 (basket/etude_direct.py) a été jugée le 8 décembre 2026 : le % en direct battait largement le % d'avant-match\nmais sa calibration cassait (EuroLeague : 15 % annoncé pour 20 % observé, 35 % pour 42 %), avec un défaut noté sans\nrelancer : σ butait sur le haut de sa grille. Les saisons jugées en 786 (2020-21 à 2025-26) sont BRÛLÉES pour un\njugement : elles ne servent plus qu'à apprendre. Cette étude est donc jugée sur des matchs qui n'existent pas encore.\n\nRÈGLE ÉCRITE AVANT DE CALCULER (10 décembre 2026, 23 h, heure de Paris) — elle ne change plus\nModèle (même famille que 786, deux corrections décidées d'avance) : à la fraction t du temps réglementaire écoulée, avec\nl'écart courant c (domicile − extérieur) et le % p d'avant-match,\n    P(domicile gagne) = Φ( c / (σ·(1 − t)^β) + Φ⁻¹(p)·(1 − t)^γ )\nce qui redonne exactement p à t = 0. En 786, le poids de l'avant-match était lié à β (γ = 1 − β) ; ici il devient libre.\nCorrections : 1) grille de σ élargie (6 à 30 par 0,25 ; β de 0,30 à 0,80 par 0,05) ; 2) γ libre (0 à 1,50 par 0,05),\nle seul ajout. Trois réglages par compétition, appris une fois par vraisemblance sur les instantanés de fin de 1er, 2e\net 3e quart-temps :\n  - EuroLeague (E) et EuroCup (U) : saisons 2008-09 à 2025-26 ; p = le % de l'algo en production rejoué (comme 786) ;\n  - NBA (N) : saisons 2015-16 à 2025-26 ; p = le modèle NBA rejoué au fil de l'eau (modele_nba.rejouer, sans les\n    rapports d'absences).\nJugement : UNE SEULE FOIS par compétition, sur les matchs JOUÉS À PARTIR DU 11 DÉCEMBRE 2026 qui ont un % PUBLIÉ avant\nle match (basket_suivi.json, nba_suivi.json : le vrai % de production, figé avant le coup d'envoi), avec les scores de\nfin de quart-temps des feuilles officielles, dès qu'il y a au moins 1000 instantanés dans la compétition (environ 334\nmatchs). Avant ce seuil, le rapport ne donne QUE le nombre d'instantanés : aucun chiffre de performance n'est calculé,\npour ne pas être tenté de juger au bon moment. RETENU dans une compétition si, à la fois :\n  1. le log loss est meilleur que le % d'avant-match seul ET que l'écart seul (p = 50 %), à plus de 3 erreurs types ;\n  2. la calibration tient : dans chacune des 10 tranches de % (0-10, …, 90-100) qui ont au moins 30 instantanés, l'écart\n     entre le taux observé et le % annoncé reste sous 3 erreurs types ET sous 5 points de %.\nRetenu : la page de cette compétition montre « le % de l'algo en direct », jamais figé ni compté dans le bilan public\n(seul le % d'avant-match l'est). Non retenu : rien ne change, et pas de troisième étude sur les mêmes matchs.\nCompétitions toujours apprises et jugées à part. Calendrier attendu : NBA vers fin janvier 2027 ; EuroLeague et EuroCup\npas avant la saison 2027-28 (moins de 334 matchs d'ici la fin de la saison).\n\nNote du 10/12/2026, avant tout jugement (aucun match jugé n'existait) : une première écriture ajoutait un facteur a\ndevant tout le z, avec μ = σ·Φ⁻¹(p)/a ; au premier apprentissage, a butait au bord de sa grille, parce que a et σ s'y\ncompensent exactement (seul leur rapport compte). Remplacé par γ ci-dessus, qui ajoute vraiment quelque chose.",
+ "competitions": {
+  "E": {
+   "appris": {
+    "sigma": 18.0,
+    "beta": 0.55,
+    "gamma": 0.25,
+    "ll": 0.46891,
+    "n": 14307,
+    "au_bord": false
+   },
+   "instantanes": 12,
+   "compte_le": "2026-12-15T01:42Z"
+  },
+  "U": {
+   "appris": {
+    "sigma": 15.5,
+    "beta": 0.5,
+    "gamma": 0.5,
+    "ll": 0.45765,
+    "n": 10461,
+    "au_bord": false
+   },
+   "instantanes": 0,
+   "compte_le": "2026-12-15T01:42Z"
+  },
+  "N": {
+   "appris": {
+    "sigma": 21.5,
+    "beta": 0.6,
+    "gamma": 0.4,
+    "ll": 0.48193,
+    "n": 42504,
+    "au_bord": false
+   },
+   "instantanes": 84,
+   "compte_le": "2026-12-15T01:42Z"
+  }
+ },
+ "mis_a_jour": "2026-12-15T01:42Z"
+}
