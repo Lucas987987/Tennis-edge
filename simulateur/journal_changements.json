@@ -4647,6 +4647,12 @@
    "statut": "collecte",
    "paquet": "1029",
    "quoi": "Taille du dépôt : la construction du site relit au coffre les relevés archivés (l'archivage de ces relevés peut donc avoir lieu) ; « Appliquer un paquet » retire les anciens zips de livraison restés à la racine ; le fichier des résultats des pronostics n'est plus réécrit quand rien n'a changé, et il est écrit avec un match par ligne pour que chaque version pèse peu."
+  },
+  {
+   "date": "2026-12-15",
+   "statut": "site",
+   "paquet": "1030",
+   "quoi": "La page de méthode (« Comment l’algo calcule ses % ») suit maintenant le thème choisi sur le site (clair ou sombre), au lieu de passer toujours en sombre. L'Elo y est dit progressif (chaque point d'écart compte, pas de paliers), avec plus de repères : 50, 100, 150, 200, 300, 400 et 800 points."
   }
  ]
 }
