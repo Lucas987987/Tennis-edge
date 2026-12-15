@@ -123,6 +123,10 @@ registres_marches/.volatil_*
 simulateur/elo_etat_reference.json
 simulateur/elo_etat_sans_itf_femmes.json
 simulateur/suivi_desaccords_pinnacle.json
+# 21/11/2026 (paquet 321) : liste de secours des matchs à venir, refaite à chaque passage des pronostics
+matchs_tennisapi.json
+# 24/11/2026 (paquet 416) : probabilité tirée des cotes, matchs à venir — site privé du Lab (R2) seulement
+Tennis_Edge_Lab/live/pronostics_marche.json
 
 # >>> hist_r2 : partitions historiques FIGÉES, servies par R2 (scripts/hist_r2.py) — ne pas éditer à la main
 /parts/hist_book_2026-06.jsonl.gz
@@ -164,6 +168,18 @@ simulateur/suivi_desaccords_pinnacle.json
 /parts/hist_book_2026-W44_3.jsonl.gz
 /parts/hist_book_2026-W45.jsonl.gz
 /parts/hist_book_2026-W46.jsonl
+/parts/hist_book_2026-W47.jsonl
+/parts/hist_book_2026-W48.jsonl.gz
+/parts/hist_book_2026-W48_2.jsonl.gz
+/parts/hist_book_2026-W48_3.jsonl.gz
+/parts/hist_book_2026-W48_4.jsonl.gz
+/parts/hist_book_2026-W48_5.jsonl.gz
+/parts/hist_book_2026-W49.jsonl.gz
+/parts/hist_book_2026-W49_2.jsonl.gz
+/parts/hist_book_2026-W49_3.jsonl.gz
+/parts/hist_book_2026-W49_4.jsonl.gz
+/parts/hist_book_2026-W49_5.jsonl.gz
+/parts/hist_book_2026-W50.jsonl
 /parts/hist_set1_2026-06.jsonl.gz
 /parts/hist_set1_2026-07.jsonl.gz
 /parts/hist_set1_2026-08.jsonl.gz
@@ -183,6 +199,12 @@ simulateur/suivi_desaccords_pinnacle.json
 /parts/hist_set1_2026-W44_2.jsonl
 /parts/hist_set1_2026-W45.jsonl.gz
 /parts/hist_set1_2026-W46.jsonl
+/parts/hist_set1_2026-W47.jsonl
+/parts/hist_set1_2026-W48.jsonl.gz
+/parts/hist_set1_2026-W48_2.jsonl.gz
+/parts/hist_set1_2026-W49.jsonl.gz
+/parts/hist_set1_2026-W49_2.jsonl.gz
+/parts/hist_set1_2026-W50.jsonl
 /parts/hist_set2_2026-06.jsonl.gz
 /parts/hist_set2_2026-07.jsonl.gz
 /parts/hist_set2_2026-08.jsonl.gz
@@ -203,9 +225,11 @@ simulateur/suivi_desaccords_pinnacle.json
 /parts/hist_set2_2026-W44_2.jsonl
 /parts/hist_set2_2026-W45.jsonl.gz
 /parts/hist_set2_2026-W46.jsonl
+/parts/hist_set2_2026-W47.jsonl
+/parts/hist_set2_2026-W48.jsonl.gz
+/parts/hist_set2_2026-W48_2.jsonl.gz
+/parts/hist_set2_2026-W48_3.jsonl.gz
+/parts/hist_set2_2026-W49.jsonl.gz
+/parts/hist_set2_2026-W49_2.jsonl.gz
+/parts/hist_set2_2026-W50.jsonl
 # <<< hist_r2
-
-# 21/11/2026 (paquet 321) : liste de secours des matchs à venir, refaite à chaque passage des pronostics
-matchs_tennisapi.json
-# 24/11/2026 (paquet 416) : probabilité tirée des cotes, matchs à venir — site privé du Lab (R2) seulement
-Tennis_Edge_Lab/live/pronostics_marche.json
