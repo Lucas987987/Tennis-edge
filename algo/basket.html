@@ -2415,6 +2415,7 @@ function fusionNBA() {
   poserJeux();   // 942
   D.fiabilite_joueurs = Object.assign({}, D.fiabilite_joueurs || {}, NBA.fiabilite_joueurs || {});   // 943
   filtreURL();   // 806
+  matchURL();   // 1020 : lien direct vers un match NBA
 }
 // 806 : /basket?comp=N (les pages Google NBA et l'adresse /nba y mènent) présélectionne le filtre NBA — une seule fois, et
 // seulement si la NBA est dans D ; sinon le paramètre est ignoré (la page reste celle de l'Europe)
@@ -2423,6 +2424,12 @@ function filtreURL() {
   if (COMP_URL !== 'N' || !D || !(D.matchs || []).some(m => m.comp === 'N')) return;
   COMP_URL = null; E.comp = 'N';
 }
+// 1020 : /basket?m=<id> (accueil, « Offerts aujourd'hui ») ouvre ce match ; un match NBA attend que la NBA soit chargée
+let M_URL = (() => { try { return new URLSearchParams(location.search).get('m'); } catch (x) { return null; } })();
+function matchURL() {
+  if (!M_URL || !D || !(D.matchs || []).some(m => m.id === M_URL)) return false;
+  E.match = M_URL; E.onglet = 'joueurs'; E.vue = 'match'; M_URL = null; return true;
+}
 fetch('/basket.json', {credentials: 'same-origin', cache: 'no-store'}).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
   D = d;
   poserJeux();   // 942
@@ -2430,7 +2437,7 @@ fetch('/basket.json', {credentials: 'same-origin', cache: 'no-store'}).then(r =>
   suivreDirect(); setInterval(suivreDirect, 45000);
   const M = d.matchs || [], auj = jourP(new Date());
   if (!M.some(m => jourP(new Date(m.debut)) === auj)) E.filtre = M.some(m => etat(m) === 'avenir') ? 'avenir' : 'fini';
-  try { const mq = new URLSearchParams(location.search).get('m'); if (mq && M.some(m => m.id === mq)) { E.match = mq; E.onglet = 'joueurs'; E.vue = 'match'; } } catch (x) { /* 1020 : ?m=… (accueil, « Offerts aujourd'hui ») */ }
+  matchURL();   // 1020
   rend();
 }).catch(code => {   // 755 : dire pourquoi (404 : pas reconnu administrateur ; 503 : données pas encore calculées)
   const msg = code === 503 ? tx('Les données arrivent : réessayez dans quelques minutes.', 'The data is on its way: try again in a few minutes.') : tx('Les données du basket sont momentanément indisponibles.', 'Basketball data is temporarily unavailable.');
