@@ -304,10 +304,12 @@ export function mailBienvenue(u, site, lang = 'fr') {
   const arena = fr ? "Chaque jour, l'Arena te propose 5 matchs de tennis, de basket ou de foot : choisis les vainqueurs, défie l'algo et tes amis." : 'Every day, the Arena gives you 5 tennis, basketball or football matches: pick the winners, challenge the algo and your friends.';
   const lien = u.parrain_code ? `${s_}/?parrain=${u.parrain_code}` : '';
   const parr = lien ? (fr ? `Une semaine de Plus pour toi, une pour ton ami : chaque ami qui s'inscrit avec ton lien vous offre 7 jours d'accès Plus à tous les deux.` : 'A week of Plus for you, one for your friend: each friend who signs up with your link gets you both 7 days of Plus access.') : '';
-  const corps = MAIL_P(ESC(intro)) + MAIL_LISTE(plus.map(ESC)) + MAIL_P(ESC(arena)) + (lien ? MAIL_P(`<b>${ESC(parr)}</b>`) + MAIL_BOITE([ESC(lien)]) : '');
+  // 1023 (Lucas : « une petite notification pour choisir ses favoris ») : la première chose à faire, en tête de l'e-mail
+  const favs = fr ? 'Première chose à faire : choisis tes joueurs et tes équipes préférés. Tu recevras une alerte avant chacun de leurs matchs.' : 'First thing to do: pick your favourite players and teams. You will get an alert before each of their matches.';
+  const corps = MAIL_P(`<b>${ESC(favs)}</b>`) + MAIL_P(ESC(intro)) + MAIL_LISTE(plus.map(ESC)) + MAIL_P(ESC(arena)) + (lien ? MAIL_P(`<b>${ESC(parr)}</b>`) + MAIL_BOITE([ESC(lien)]) : '');
   return { sujet: titre, html: cadreMail({ lang: fr ? 'fr' : 'en', surtitre: fr ? 'Compte confirmé' : 'Account confirmed', titre, corps,
-    bouton: { lib: fr ? 'Voir les matchs du jour' : "See today's matches", url: `${s_}/` }, pied: [ESC(fr ? 'Ce site ne donne aucun conseil de pari.' : 'This site gives no betting advice.')], site: s_ }),
-    texte: [intro, ...plus, arena, parr, lien, `${s_}/`].filter(Boolean).join('\n') };
+    bouton: { lib: fr ? 'Choisir mes favoris' : 'Pick my favourites', url: `${s_}/?favoris=1` }, pied: [ESC(fr ? 'Ce site ne donne aucun conseil de pari.' : 'This site gives no betting advice.')], site: s_ }),
+    texte: [favs, `${s_}/?favoris=1`, intro, ...plus, arena, parr, lien, `${s_}/`].filter(Boolean).join('\n') };
 }
 export async function finsOffert(env, maintenant = Date.now()) {
   let n = 0, curseur, siteP;
