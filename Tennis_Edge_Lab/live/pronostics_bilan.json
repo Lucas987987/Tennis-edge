@@ -1,114 +1,114 @@
 {
- "genere_le": "2026-12-15T20:59:42Z",
+ "genere_le": "2026-12-15T21:24:07Z",
  "pronostiques": 3736,
- "joues_avec_resultat": 512,
+ "joues_avec_resultat": 550,
  "tous": {
   "combinaison": {
-   "n": 507,
-   "reussite_pct": 72.1,
-   "log_loss": 0.5807,
-   "score_sets_juste_pct": 51.0,
-   "n_sets": 459
+   "n": 545,
+   "reussite_pct": 71.5,
+   "log_loss": 0.5817,
+   "score_sets_juste_pct": 50.7,
+   "n_sets": 497
   },
   "simulation": {
-   "n": 507,
-   "reussite_pct": 68.0,
-   "log_loss": 0.5999,
-   "score_sets_juste_pct": 49.7,
-   "n_sets": 459
+   "n": 545,
+   "reussite_pct": 67.7,
+   "log_loss": 0.601,
+   "score_sets_juste_pct": 49.9,
+   "n_sets": 497
   },
   "stats_seules": {
-   "n": 512,
-   "reussite_pct": 70.7,
-   "log_loss": 0.5804,
+   "n": 550,
+   "reussite_pct": 70.6,
+   "log_loss": 0.5791,
    "score_sets_juste_pct": 49.6,
-   "n_sets": 464
+   "n_sets": 502
   }
  },
  "7_derniers_jours": {
   "combinaison": {
-   "n": 173,
-   "reussite_pct": 70.8,
-   "log_loss": 0.5818,
+   "n": 211,
+   "reussite_pct": 69.4,
+   "log_loss": 0.5841,
    "score_sets_juste_pct": 47.3,
-   "n_sets": 165
+   "n_sets": 203
   },
   "simulation": {
-   "n": 173,
-   "reussite_pct": 67.6,
-   "log_loss": 0.5963,
-   "score_sets_juste_pct": 49.1,
-   "n_sets": 165
+   "n": 211,
+   "reussite_pct": 66.8,
+   "log_loss": 0.5998,
+   "score_sets_juste_pct": 49.8,
+   "n_sets": 203
   },
   "stats_seules": {
-   "n": 173,
-   "reussite_pct": 71.7,
-   "log_loss": 0.5648,
-   "score_sets_juste_pct": 48.5,
-   "n_sets": 165
+   "n": 211,
+   "reussite_pct": 71.3,
+   "log_loss": 0.564,
+   "score_sets_juste_pct": 48.8,
+   "n_sets": 203
   }
  },
  "calibration": {
   "combinaison": [
    {
     "tranche": "50–60 %",
-    "n": 163,
+    "n": 175,
     "prevu": 54.9,
-    "reel": 63.8
+    "reel": 62.3
    },
    {
     "tranche": "60–70 %",
-    "n": 160,
-    "prevu": 64.7,
-    "reel": 70.0
+    "n": 168,
+    "prevu": 64.6,
+    "reel": 69.6
    },
    {
     "tranche": "70–80 %",
-    "n": 99,
-    "prevu": 74.3,
-    "reel": 76.8
+    "n": 111,
+    "prevu": 74.2,
+    "reel": 75.7
    },
    {
     "tranche": "80–90 %",
-    "n": 67,
+    "n": 70,
     "prevu": 84.6,
-    "reel": 82.1
+    "reel": 82.9
    },
    {
     "tranche": "90–100 %",
-    "n": 18,
-    "prevu": 94.8,
+    "n": 21,
+    "prevu": 94.6,
     "reel": 100.0
    }
   ],
   "simulation": [
    {
     "tranche": "50–60 %",
-    "n": 173,
+    "n": 188,
     "prevu": 54.8,
-    "reel": 57.8
+    "reel": 57.4
    },
    {
     "tranche": "60–70 %",
-    "n": 153,
-    "prevu": 65.2,
-    "reel": 68.0
+    "n": 161,
+    "prevu": 65.1,
+    "reel": 67.7
    },
    {
     "tranche": "70–80 %",
-    "n": 101,
-    "prevu": 74.5,
-    "reel": 70.3
+    "n": 109,
+    "prevu": 74.6,
+    "reel": 68.8
    },
    {
     "tranche": "80–90 %",
-    "n": 61,
+    "n": 66,
     "prevu": 84.3,
-    "reel": 83.6
+    "reel": 84.8
    },
    {
     "tranche": "90–100 %",
-    "n": 19,
+    "n": 21,
     "prevu": 94.1,
     "reel": 100.0
    }
@@ -116,32 +116,32 @@
   "stats_seules": [
    {
     "tranche": "50–60 %",
-    "n": 168,
+    "n": 177,
     "prevu": 54.6,
-    "reel": 58.9
+    "reel": 58.8
    },
    {
     "tranche": "60–70 %",
-    "n": 157,
+    "n": 171,
     "prevu": 64.5,
-    "reel": 72.6
+    "reel": 71.9
    },
    {
     "tranche": "70–80 %",
-    "n": 119,
+    "n": 128,
     "prevu": 74.5,
-    "reel": 75.6
+    "reel": 75.8
    },
    {
     "tranche": "80–90 %",
-    "n": 54,
-    "prevu": 83.9,
-    "reel": 83.3
+    "n": 58,
+    "prevu": 83.8,
+    "reel": 84.5
    },
    {
     "tranche": "90–100 %",
-    "n": 14,
-    "prevu": 94.2,
+    "n": 16,
+    "prevu": 93.9,
     "reel": 100.0
    }
   ]
@@ -195,298 +195,298 @@
   },
   "CH": {
    "combinaison": {
-    "n": 480,
-    "reussite_pct": 72.2,
-    "log_loss": 0.5813,
-    "score_sets_juste_pct": 50.9,
-    "n_sets": 432
+    "n": 518,
+    "reussite_pct": 71.5,
+    "log_loss": 0.5822,
+    "score_sets_juste_pct": 50.6,
+    "n_sets": 470
    },
    "simulation": {
-    "n": 480,
-    "reussite_pct": 67.9,
-    "log_loss": 0.602,
-    "score_sets_juste_pct": 49.8,
-    "n_sets": 432
+    "n": 518,
+    "reussite_pct": 67.6,
+    "log_loss": 0.603,
+    "score_sets_juste_pct": 50.0,
+    "n_sets": 470
    },
    "stats_seules": {
-    "n": 482,
+    "n": 520,
     "reussite_pct": 70.5,
-    "log_loss": 0.5793,
+    "log_loss": 0.5779,
     "score_sets_juste_pct": 49.8,
-    "n_sets": 434
+    "n_sets": 472
    }
   }
  },
  "derniers": [
   {
-   "debut": "2026-12-13T03:00",
-   "home": "Julien de Cuyper",
-   "away": "Ryo Tabata",
-   "gagnant": "home",
-   "combinaison": 0.2987,
-   "simulation": 0.3789,
-   "stats": 0.2301
-  },
-  {
-   "debut": "2026-12-13T03:00",
-   "home": "Volodymyr Iakubenko",
-   "away": "Daniil Sarksian",
-   "gagnant": "away",
-   "combinaison": 0.6021,
-   "simulation": 0.5343,
-   "stats": 0.6425
-  },
-  {
-   "debut": "2026-12-13T03:00",
-   "home": "M Rifqi Fitriadi",
-   "away": "Veerawit Kamput",
-   "gagnant": "home",
-   "combinaison": 0.359,
-   "simulation": 0.5042,
-   "stats": 0.687
-  },
-  {
-   "debut": "2026-12-13T03:00",
-   "home": "Christopher Papa",
-   "away": "Josip Simundza",
-   "gagnant": "away",
-   "combinaison": 0.2153,
-   "simulation": 0.227,
-   "stats": 0.2513
-  },
-  {
-   "debut": "2026-12-13T06:40",
-   "home": "Parth Aggarwal",
-   "away": "Tri Srisen",
-   "gagnant": "home",
-   "combinaison": 0.7438,
-   "simulation": 0.6482,
-   "stats": 0.5916
-  },
-  {
-   "debut": "2026-12-13T10:00",
-   "home": "Miloš Karol",
-   "away": "Lui Maxted",
-   "gagnant": "away",
-   "combinaison": 0.322,
-   "simulation": 0.3084,
-   "stats": 0.3721
-  },
-  {
-   "debut": "2026-12-13T11:00",
-   "home": "Felix Balshaw",
-   "away": "Roberto Carballés Baena",
-   "gagnant": "home",
-   "combinaison": 0.6432,
-   "simulation": 0.497,
-   "stats": 0.602
-  },
-  {
-   "debut": "2026-12-13T13:00",
-   "home": "Oriol Roca Batalla",
-   "away": "Gonzalo Villanueva",
-   "gagnant": "home",
-   "combinaison": 0.6077,
-   "simulation": 0.6741,
-   "stats": 0.5898
-  },
-  {
-   "debut": "2026-12-13T13:30",
-   "home": "Bruno Malacarne",
-   "away": "Glauco Pinheiro Da Cruz Junior",
-   "gagnant": "home",
-   "combinaison": 0.3516,
-   "simulation": 0.6223,
-   "stats": 0.5937
-  },
-  {
-   "debut": "2026-12-13T13:30",
-   "home": "Davi Oliveira Da Silva",
+   "debut": "2026-12-14T13:30",
+   "home": "Tomas Martinez",
    "away": "Enrique Bogo",
-   "gagnant": "away",
-   "combinaison": 0.2981,
-   "simulation": 0.4919,
-   "stats": 0.6679
+   "gagnant": "home",
+   "combinaison": 0.8145,
+   "simulation": 0.8324,
+   "stats": 0.7127
   },
   {
-   "debut": "2026-12-13T13:30",
-   "home": "Eric Martins",
-   "away": "Tsz Fu Wong",
-   "gagnant": "away",
-   "combinaison": 0.484,
-   "simulation": 0.6727,
-   "stats": 0.5606
-  },
-  {
-   "debut": "2026-12-13T14:40",
-   "home": "Joao Hinsching",
+   "debut": "2026-12-14T13:30",
+   "home": "Gabriel Schenekenberg",
    "away": "Ignacio Carou",
-   "gagnant": "away",
-   "combinaison": 0.44,
-   "simulation": 0.6479,
-   "stats": 0.7061
-  },
-  {
-   "debut": "2026-12-13T14:40",
-   "home": "Victor Braga",
-   "away": "Francisco Fontes D Amorim",
-   "gagnant": "away",
-   "combinaison": 0.4777,
-   "simulation": 0.3472,
-   "stats": 0.1487
-  },
-  {
-   "debut": "2026-12-13T14:40",
-   "home": "Vitor Costa Goncalves",
-   "away": "Kaue Noatto",
    "gagnant": "home",
-   "combinaison": 0.2719,
-   "simulation": 0.5015,
-   "stats": 0.2929
+   "combinaison": 0.7578,
+   "simulation": 0.8144,
+   "stats": 0.6038
   },
   {
-   "debut": "2026-12-13T15:30",
-   "home": "Luis Carlos Álvarez Valdés",
-   "away": "Lucas Andrade Da Silva",
+   "debut": "2026-12-14T15:10",
+   "home": "Francisco Fontes D Amorim",
+   "away": "Vitor Costa Goncalves",
    "gagnant": "home",
-   "combinaison": 0.5621,
-   "simulation": 0.4901,
-   "stats": 0.6473
+   "combinaison": 0.5426,
+   "simulation": 0.5391,
+   "stats": 0.7601
   },
   {
-   "debut": "2026-12-13T15:50",
-   "home": "Breno Braga",
-   "away": "Lawrence Bataljin",
+   "debut": "2026-12-14T15:10",
+   "home": "Lawrence Bataljin",
+   "away": "Mateus Goncalves Dos Santos",
    "gagnant": "away",
-   "combinaison": 0.4581,
-   "simulation": 0.3838,
-   "stats": 0.3861
+   "combinaison": 0.5556,
+   "simulation": 0.5631,
+   "stats": 0.2789
   },
   {
-   "debut": "2026-12-13T15:50",
-   "home": "Mateus Goncalves Dos Santos",
-   "away": "Luiz Felipe Oliveira Silva",
+   "debut": "2026-12-14T16:10",
+   "home": "Victor Bini",
+   "away": "Manuel Mouilleron Salvo",
+   "gagnant": "away",
+   "combinaison": 0.5696,
+   "simulation": 0.5335,
+   "stats": 0.5783
+  },
+  {
+   "debut": "2026-12-14T16:10",
+   "home": "Svyatoslav Gulin",
+   "away": "Fausto Tabacco",
    "gagnant": "home",
-   "combinaison": 0.3913,
-   "simulation": 0.4322,
-   "stats": 0.7118
+   "combinaison": 0.7039,
+   "simulation": 0.8304,
+   "stats": 0.595
   },
   {
-   "debut": "2026-12-14T03:00",
-   "home": "James Kent Trotter",
-   "away": "Amit Vales",
+   "debut": "2026-12-14T17:20",
+   "home": "Stefan Cooper",
+   "away": "Santiago Lora",
+   "gagnant": "away",
+   "combinaison": 0.552,
+   "simulation": 0.7687,
+   "stats": 0.3479
+  },
+  {
+   "debut": "2026-12-15T03:00",
+   "home": "Max Purcell",
+   "away": "Oleg Prihodko",
    "gagnant": "home",
-   "combinaison": 0.6774,
-   "simulation": 0.7429,
-   "stats": 0.6279
+   "combinaison": 0.7731,
+   "simulation": 0.744,
+   "stats": 0.8086
   },
   {
-   "debut": "2026-12-14T03:00",
-   "home": "Karan (IND) Singh",
-   "away": "Robert Strombachs",
+   "debut": "2026-12-15T03:00",
+   "home": "Hiroki Moriya",
+   "away": "Maximus Jones",
+   "gagnant": "home",
+   "combinaison": 0.4316,
+   "simulation": 0.5454,
+   "stats": 0.4751
+  },
+  {
+   "debut": "2026-12-15T03:00",
+   "home": "Mitsuki Wei Kang Leong",
+   "away": "Pawit Sornlaksup",
    "gagnant": "away",
-   "combinaison": 0.3823,
-   "simulation": 0.2731,
-   "stats": 0.4572
+   "combinaison": 0.7677,
+   "simulation": 0.7935,
+   "stats": 0.6897
   },
   {
-   "debut": "2026-12-14T03:00",
-   "home": "Markus Malaszszak",
-   "away": "Marat Sharipov",
-   "gagnant": "away",
-   "combinaison": 0.1098,
-   "simulation": 0.1774,
-   "stats": 0.1168
+   "debut": "2026-12-15T03:00",
+   "home": "Ognjen Milić",
+   "away": "Moerani Bouzige",
+   "gagnant": "home",
+   "combinaison": 0.7434,
+   "simulation": 0.7604,
+   "stats": 0.6651
   },
   {
-   "debut": "2026-12-14T03:00",
-   "home": "Florent Bax",
-   "away": "Thijs Boogaard",
-   "gagnant": "away",
-   "combinaison": 0.5701,
-   "simulation": 0.5618,
-   "stats": 0.5824
+   "debut": "2026-12-15T03:00",
+   "home": "Seongchan Hong",
+   "away": "Spencer Johnson",
+   "gagnant": "home",
+   "combinaison": 0.5063,
+   "simulation": 0.5474,
+   "stats": 0.5
   },
   {
-   "debut": "2026-12-14T03:00",
+   "debut": "2026-12-15T03:00",
+   "home": "Yaroslav Demin",
+   "away": "Naoya Honda",
+   "gagnant": "home",
+   "combinaison": 0.5708,
+   "simulation": 0.4634,
+   "stats": 0.6554
+  },
+  {
+   "debut": "2026-12-15T04:10",
    "home": "Pierre Delage",
-   "away": "Julien de Cuyper",
-   "gagnant": "home",
-   "combinaison": 0.693,
-   "simulation": 0.6211,
-   "stats": 0.7322
-  },
-  {
-   "debut": "2026-12-14T03:00",
-   "home": "Tai Leonard Sach",
-   "away": "Seongchan Hong",
+   "away": "Luca Castelnuovo",
    "gagnant": "away",
-   "combinaison": 0.193,
-   "simulation": 0.1479,
-   "stats": 0.2078
+   "combinaison": 0.395,
+   "simulation": 0.4826,
+   "stats": 0.3973
   },
   {
-   "debut": "2026-12-14T04:00",
-   "home": "Naoya Honda",
+   "debut": "2026-12-15T04:10",
+   "home": "S D Prajwal Dev",
+   "away": "Jake Delaney",
+   "gagnant": "home",
+   "combinaison": 0.2837,
+   "simulation": 0.4389,
+   "stats": 0.2452
+  },
+  {
+   "debut": "2026-12-15T05:20",
+   "home": "Hayato Matsuoka",
+   "away": "Jesse Delaney",
+   "gagnant": "home",
+   "combinaison": 0.9264,
+   "simulation": 0.864,
+   "stats": 0.9064
+  },
+  {
+   "debut": "2026-12-15T07:40",
+   "home": "Billy Harris",
    "away": "Josip Šimundža",
-   "gagnant": "away",
-   "combinaison": 0.5384,
-   "simulation": 0.4546,
-   "stats": 0.5436
-  },
-  {
-   "debut": "2026-12-14T04:30",
-   "home": "Parth Aggarwal",
-   "away": "S D Prajwal Dev",
-   "gagnant": "away",
-   "combinaison": 0.2759,
-   "simulation": 0.353,
-   "stats": 0.2378
-  },
-  {
-   "debut": "2026-12-14T04:30",
-   "home": "Jesse Delaney",
-   "away": "Kunanan Pantaratorn",
    "gagnant": "home",
-   "combinaison": 0.5681,
-   "simulation": 0.5089,
-   "stats": 0.561
+   "combinaison": 0.6473,
+   "simulation": 0.5711,
+   "stats": 0.7606
   },
   {
-   "debut": "2026-12-14T05:50",
-   "home": "M Rifqi Fitriadi",
-   "away": "Daniil Sarksian",
-   "gagnant": "home",
-   "combinaison": 0.1524,
-   "simulation": 0.2308,
-   "stats": 0.4977
-  },
-  {
-   "debut": "2026-12-14T09:00",
-   "home": "Federico Iannaccone",
-   "away": "Martin Borisiouk",
-   "gagnant": "home",
-   "combinaison": 0.5629,
-   "simulation": 0.6658,
-   "stats": 0.466
-  },
-  {
-   "debut": "2026-12-14T09:00",
-   "home": "Robin Catry",
-   "away": "Alec Deckers",
+   "debut": "2026-12-15T09:00",
+   "home": "Ivan Marrero Curbelo",
+   "away": "Buvaysar Gadamauri",
    "gagnant": "away",
-   "combinaison": 0.4328,
-   "simulation": 0.4696,
-   "stats": 0.3993
+   "combinaison": 0.2833,
+   "simulation": 0.3255,
+   "stats": 0.2567
   },
   {
-   "debut": "2026-12-14T10:10",
-   "home": "Theo Papamalamis",
+   "debut": "2026-12-15T09:00",
+   "home": "Izan Almazan Valiente",
+   "away": "Alejo Sanchez Quilez",
+   "gagnant": "away",
+   "combinaison": 0.3847,
+   "simulation": 0.4789,
+   "stats": 0.3357
+  },
+  {
+   "debut": "2026-12-15T09:00",
+   "home": "Oleksii Krutykh",
+   "away": "Daniel Rincon",
+   "gagnant": "away",
+   "combinaison": 0.3495,
+   "simulation": 0.3457,
+   "stats": 0.3519
+  },
+  {
+   "debut": "2026-12-15T09:00",
+   "home": "Georgii Kravchenko",
+   "away": "Loann Massard",
+   "gagnant": "away",
+   "combinaison": 0.7098,
+   "simulation": 0.74,
+   "stats": 0.6794
+  },
+  {
+   "debut": "2026-12-15T10:10",
+   "home": "Peter Makk",
+   "away": "Giulio Perego",
+   "gagnant": "home",
+   "combinaison": 0.6306,
+   "simulation": 0.6409,
+   "stats": 0.5736
+  },
+  {
+   "debut": "2026-12-15T10:10",
+   "home": "Yanaki Milev",
+   "away": "Gabriel Debru",
+   "gagnant": "away",
+   "combinaison": 0.2163,
+   "simulation": 0.2472,
+   "stats": 0.2757
+  },
+  {
+   "debut": "2026-12-15T12:30",
+   "home": "Hugo Grenier",
+   "away": "Federico Iannaccone",
+   "gagnant": "away",
+   "combinaison": 0.5619,
+   "simulation": 0.4254,
+   "stats": 0.6252
+  },
+  {
+   "debut": "2026-12-15T12:30",
+   "home": "Oliver Bonding",
    "away": "Kai Wehnelt",
+   "gagnant": "home",
+   "combinaison": 0.5395,
+   "simulation": 0.41,
+   "stats": 0.5668
+  },
+  {
+   "debut": "2026-12-15T14:00",
+   "home": "Carlos Eduardo Lino",
+   "away": "Alvaro Guillen Meza",
    "gagnant": "away",
-   "combinaison": 0.56,
-   "simulation": 0.412,
-   "stats": 0.5997
+   "combinaison": 0.083,
+   "simulation": 0.0369,
+   "stats": 0.1523
+  },
+  {
+   "debut": "2026-12-15T15:00",
+   "home": "Diego Eduardo Munoz Navia",
+   "away": "Mateus Alves",
+   "gagnant": "away",
+   "combinaison": 0.0405,
+   "simulation": 0.097,
+   "stats": 0.1947
+  },
+  {
+   "debut": "2026-12-15T15:00",
+   "home": "Franco Agamenone",
+   "away": "Alex Hernandez",
+   "gagnant": "away",
+   "combinaison": 0.6645,
+   "simulation": 0.7089,
+   "stats": 0.6158
+  },
+  {
+   "debut": "2026-12-15T15:00",
+   "home": "Keshav Chopra",
+   "away": "Luis Carlos Álvarez Valdés",
+   "gagnant": "away",
+   "combinaison": 0.1196,
+   "simulation": 0.2059,
+   "stats": 0.0762
+  },
+  {
+   "debut": "2026-12-15T15:00",
+   "home": "Murkel Dellien",
+   "away": "Luciano Emanuel Ambrogi",
+   "gagnant": "away",
+   "combinaison": 0.4324,
+   "simulation": 0.5029,
+   "stats": 0.4407
   }
  ],
  "match_simule_contre_feuille": {
