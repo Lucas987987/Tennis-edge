@@ -1048,6 +1048,12 @@ def faits_1009(extras: dict, matchs: list, fini: list, noms: dict, auj: dt.date,
             bloc["chiffres"] = EQ.chiffres_equipes(bloc["resultats"])
     equipes = EQ.document_equipes(doc_eff, doc_off, noms, comps, auj, maj)
     n_compo = EQ.attacher_matchs(matchs, fini, EQ.charger_compositions(), equipes, comps, tuple(COUPES))
+    try:                                                 # 1012 : les absents et les statistiques du second fournisseur
+        import absents_foot as AB
+        n_abs, n_st = AB.attacher(matchs, fini, AB.charger_absents(), auj)
+        print(f"Faits 1012 : {n_abs} matchs avec absents relevés · {n_st} matchs avec statistiques complétées", flush=True)
+    except Exception as e:  # noqa: BLE001 — jamais bloquant : la page garde ESPN seul
+        print(f"::warning::faits 1012 indisponibles ({type(e).__name__})", flush=True)
     print(f"Faits 1009 : {n_off} classements officiels · {len(equipes['equipes'])} effectifs · "
           f"{sum(1 for v in equipes['equipes'].values() if v.get('absents'))} équipes avec absents · {n_compo} compositions · "
           f"{sum(1 for m in matchs if m.get('absents'))} matchs avec absents", flush=True)

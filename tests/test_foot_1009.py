@@ -516,7 +516,7 @@ def test_page_rendue_1009(tmp_path):
         # --- le classement : officiel quand il existe, sinon le calculé, et la page dit lequel
         f1 = p["comp"]["F1"]
         assert ("Classement officiel" if fr else "Official table") in f1 and ("calculé par nos soins" if fr else "computed by us") not in f1
-        assert f1.index("Paris SG") < f1.index("Nice") < f1.index(">Lens<") and "<b>21</b> <small>(−3)</small>" in f1
+        assert f1.index("Paris SG") < f1.index("Nice") < f1.index(">Lens<") and '<b>21</b><sup class="ded"' in f1 and "−3</sup>" in f1   # 1012 : les points retirés, en petit après les points
         assert ("points retirés par la ligue" if fr else "points deducted by the league") in f1 and 'data-eq="F1|Lens"' in f1
         assert ("14 déc." if fr else "14 Dec") in f1 and 'class="pf v"' in f1                                    # la date du relevé ; la forme vient du calculé
         nor = p["comp"]["NOR"]
@@ -609,7 +609,7 @@ def test_page_source_1009():
         assert "pushState" not in corps and "replaceState" not in corps
     assert "restaurerNav(e)" in retour and "NAV_RETOUR = true" in restaure and "if (NAV_RETOUR) return;" in bloc
     assert bloc.index("if (NAV_RETOUR) return;") < bloc.index("history.pushState(")
-    assert "const NAV = ['vue', 'filtre', 'comp', 'match', 'onglet', 'sem', 'equipe', 'sj'];" in bloc     # ni « rech », ni « mol », ni « dq »
+    assert "const NAV = ['vue', 'filtre', 'comp', 'match', 'onglet', 'sem', 'equipe', 'sj', 'lieu', 'graph', 'surl', 'mo'];" in bloc   # 1012 : + type de classement, graphique, surlignage, onglet du match ;     # ni « rech », ni « mol », ni « dq »
     assert "apresRendu(defile);" in PAGE and "lireUrlNav(d);" in PAGE and "if (l) q.set('lang', l);" in bloc
     # les deux langues, et les mots interdits du site
     assert bloc.count("tx(") >= 40
@@ -617,7 +617,7 @@ def test_page_source_1009():
     for mot in ("marché", "pinnacle", "value", "cote", "à parier", "bet on", "bookmaker", "conseil"):
         assert mot not in bas, mot
     assert "il n'entre pas dans le % de l'algo" in bloc and "ils n'entrent pas dans le % de l'algo" in bloc
-    assert "h += faitsMatch(m);" in PAGE and "h += faitsEquipe(k, n);" in PAGE and "function tableClassement(k)" in PAGE
+    assert "h += faitsMatch(m);" in PAGE and "h += faitsEquipe(k, n);" in PAGE and "function tableClassement(k, surl)" in PAGE
     assert "tx('Classement officiel', 'Official table')" in PAGE and "tx('Classement calculé par nos soins.', 'Table computed by us.')" in PAGE
     for script in re.findall(r"<script>(.*?)</script>", PAGE, flags=re.S):                               # aucune balise oubliée dans le script
         assert "</script" not in script
@@ -631,8 +631,8 @@ def test_workflow_1009():
             assert ": " not in ligne.split("name:", 1)[1].strip(), ligne
     a = w.index("- name: Classements officiels, effectifs et compositions (1009)")
     b = w.index("- name: Sonde des classements, effectifs et compositions (1009, formes seulement)")
-    assert w.index("- name: Qualifications des Coupes d'Europe (993)") < a < b < w.index("- name: Publier les résultats") < w.index("- name: Prévisions (coffre R2)")
-    etape, sonde = w[a:b], w[b:w.index("- name: Publier les résultats")]
+    assert w.index("- name: Qualifications des Coupes d'Europe (993)") < a < b < w.index("- name: Absents des matchs proches (1012)") < w.index("- name: Publier les résultats") < w.index("- name: Prévisions (coffre R2)")
+    etape, sonde = w[a:b], w[b:w.index("- name: Absents des matchs proches (1012)")]   # 1012 : deux étapes suivent la sonde 1009 (elles ont leurs tests)
     for e in (etape, sonde):
         assert "continue-on-error: true" in e and "timeout-minutes:" in e and "secrets." not in e and "|| true" in e
     for drapeau in ("--classements", "--effectifs", "--compositions"):
