@@ -374,6 +374,29 @@ svg.curve{width:100%;height:auto;display:block}
 .tr-h{display:block;font-size:.8rem;color:var(--dim)}.tr-j{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-top:2px}.tr-p{font-family:var(--cond);font-weight:700;white-space:nowrap}
 .tr-r{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tr-r span{font-size:.78rem;padding:2px 8px;border-radius:999px;background:rgba(var(--wv),.07)}
 .tr-plus{margin:12px 0 8px;font-size:.9rem}.tr-raz{border:0;background:none;color:var(--p1);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;margin-left:6px;padding:4px}
+/* 1027 : Plus en un tableau, le bilan en un chiffre */
+.plus-3w{overflow-x:auto;margin:12px 0 10px;border:1px solid var(--line2);border-radius:16px;background:var(--panel)}
+.plus-3t{width:100%;border-collapse:collapse;font-size:.9rem}.plus-3t th,.plus-3t td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
+.plus-3t th{font-size:.8rem;color:var(--dim);background:rgba(var(--wv),.05)}.plus-3t th:first-child,.plus-3t td:first-child{text-align:left;padding-left:12px}
+.plus-3t{table-layout:fixed;font-size:.86rem}.plus-3t th,.plus-3t td{padding:9px 5px}.plus-3t th:first-child{width:34%}.plus-3t td{color:var(--dim)}.plus-3t td:first-child{color:var(--ink)}.plus-3t .p{font-weight:700;color:var(--ink);background:rgba(var(--wv),.06)}.plus-3t th.p{background:var(--p1);color:#fff}
+.plus-3t tr:last-child td{border-bottom:0}
+.plus-av-det{margin:10px 0}.plus-av-det>summary{cursor:pointer;font-weight:700;padding:10px 0}
+.bilan-un{display:flex;flex-direction:column;gap:12px;margin:0 0 18px}.bilan-un[hidden]{display:none}
+.bu-g{display:flex;flex-direction:column;padding:18px;border-radius:20px;background:var(--panel);border:1px solid var(--line2)}
+.bu-g b{font-family:var(--cond);font-size:3.6rem;line-height:.95;color:var(--p1)}.bu-g span{font-size:1.05rem;margin-top:4px}.bu-g small{color:var(--dim)}
+.bu-s{border:1px solid var(--line2);border-radius:16px;background:var(--panel);overflow:hidden}
+.bu-s>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line)}.bu-s>div:last-child{border-bottom:0}
+.bu-s span{display:flex;flex-direction:column}.bu-s small{color:var(--dim);font-size:.82rem}.bu-s>div>b{font-family:var(--cond);font-size:1.3rem}
+.bu-e{display:flex;flex-direction:column;gap:3px;padding:14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--p2) 35%,transparent);background:color-mix(in srgb,var(--p2) 8%,transparent)}
+.bu-e .t{font-size:.75rem;font-weight:700;letter-spacing:.06em;color:var(--p2)}.bu-e small{color:var(--dim)}
+/* 1026 : « En bref » en haut de la fiche (toujours sombre, comme la borne) */
+.en-bref{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:18px;background:#1B1640;color:#F4F1FF;margin:0 0 14px;max-width:560px}
+.en-bref .eb-t{font-size:.75rem;font-weight:700;letter-spacing:.08em;color:#D4FF3A}
+.en-bref .eb-l{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:1rem}
+.en-bref .eb-g{font-size:1.08rem}.en-bref .eb-p{font-family:var(--cond);font-size:1.9rem;line-height:1}
+.en-bref .eb-bar{height:8px;border-radius:99px;overflow:hidden;background:#FF6B86}.en-bref .eb-bar i{display:block;height:100%;background:#D4FF3A}
+.en-bref .eb-c{margin:2px 0 0;padding:9px 11px;border-radius:12px;background:rgba(255,255,255,.08);font-size:.9rem;line-height:1.4;color:#DCD7F5}
+.en-bref .eb-c span{color:#45F0A0;font-weight:700}
 /* 1025 : refonte de l'accueil (maquette validée) — exemple d'alerte, onglets de sport, grandes cartes avec barre */
 .notif-demo{display:flex;gap:11px;align-items:center;margin:12px 0 10px;padding:11px 13px;border-radius:18px;background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 24px rgba(40,20,120,.12);max-width:460px}
 .notif-demo[hidden]{display:none}
@@ -1266,7 +1289,8 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
     <h2 id="plus-h" data-t="plus_titre">Game Set Algo Plus</h2>
     <div class="panel plus">
       <p style="margin:0" class="sub" data-t="plus_texte">Le scénario complet de chaque match, simulé 20 000 fois. 18 avantages, un seul accès.</p>
-      <div class="plus-av" id="plus-av"></div>   <!-- 905 : les 18 avantages (rendPlus) -->
+      <div class="plus-3" id="plus-3"></div>   <!-- 1027 (refonte validée) : Sans compte / Compte gratuit / Plus, en tête -->
+      <details class="plus-av-det" id="plus-av-det"><summary id="plus-av-s">Le détail des 18 avantages</summary><div class="plus-av" id="plus-av"></div></details>   <!-- 905 : les 18 avantages (rendPlus) ; 1027 : repliés -->
       <p class="plus-prix" id="plus-prix" hidden></p>
       <p class="plus-preuve" id="plus-preuve" hidden></p>
       <p class="lien-fiab" style="margin:8px 0 0"><a href="methode.html#fiables" data-t="fiab_lien" class="lien-fiables">Pourquoi nos % sont fiables : calibration et score de Brier →</a></p>
@@ -1287,6 +1311,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   <section aria-labelledby="bilan-h">
     <h2 id="bilan-h" data-t="bilan_titre">Tableau des scores</h2>
     <p class="sub" id="bilan-sous"></p>
+    <div class="bilan-un" id="bilan-un" hidden></div>   <!-- 1027 (refonte validée) : le bilan en un chiffre (rendBilanUn) -->
     <p class="yt-p"><a class="yt-ep" data-yt="12" href="https://youtube.com/shorts/rzUrRkmW_fY" target="_blank" rel="noopener"><svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span data-t="yt12">Vidéo : comment lire le bilan</span></a></p>   <!-- 825 : #12 -->
     <div class="seg bilan-per" role="group" aria-label="Période" style="width:max-content;margin:0 0 8px" hidden>
       <button type="button" data-bp="tout" aria-pressed="true"></button>
@@ -5850,7 +5875,7 @@ let OJ_FOOT = null, OJ_BASKET = null, OJ_NBA = null, OJ_LU = false;   // 1020 bi
 function chargerOJ(){
   if (OJ_LU) return; OJ_LU = true;
   const lire = u => fetch(u, { credentials: 'same-origin', cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
-  const suite = () => { rendOffertsJour(); if (onbVisible() && ONB.etape === 1) rendOnb(); };   // 1023
+  const suite = () => { rendOffertsJour(); if (onbVisible() && ONB.etape === 1) rendOnb(); try { rendBilanUn(); } catch (e) { /* 1027 */ } };   // 1023
   const go = () => { lire('/foot.json').then(d => { OJ_FOOT = d || {}; suite(); }); lire('/basket.json').then(d => { OJ_BASKET = d || {}; suite(); }); lire('/nba.json').then(d => { OJ_NBA = d || {}; suite(); }); };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 600);
 }
@@ -6224,7 +6249,7 @@ function rendMdj(){
   const f = m.feuille_prevue;
   const lignes = f ? [['aces','aces'],['doubles_fautes','df'],['breaks','breaks'],['premiere_pct','prem'],['jeux_service_gagnes_pct','jsg']]
      .filter(([k])=>f[0]&&f[0][k]!=null).map(([k,lib])=>`<tr><th>${esc(t(lib))}</th><td>${dec(f[0][k],1)}</td><td>${dec(f[1][k],1)}</td></tr>`).join('') : '';
-  zone.innerHTML = `<div class="mdj">
+  zone.innerHTML = enBref(m) + `<div class="mdj">   <!-- 1026 : « En bref » avant tout le reste -->
     <div>${m.simulation ? `<div class="borne"><div class="ecran-jeu" id="borne"></div></div>
       <div class="commandes"><button type="button" class="btn" id="b-accel" disabled>⏩ ${esc(t('accel'))}</button><button type="button" class="btn" id="b-fin" disabled>⏭ ${esc(t('fin'))}</button></div>
       <details class="plus-info"><summary>${esc(t('jouer_plus'))}</summary><p class="aide">${esc(t('jouer_aide', nSim))}</p></details><p class="final" id="final" aria-live="polite"></p>` : ''}</div>
@@ -10348,6 +10373,21 @@ function reussiteA(proj, circ, p){
   if (n >= min) return fait([n, (A[0]*A[1] + B[0]*B[1]) / n, A[2] + B[2]], 50 + 5*j, 60 + 5*j, 'TOUS');
   return null;
 }
+// 1026 (refonte validée par Lucas, maquette du 15/12/2026) — EN BREF en haut de la fiche : le favori de l'algo et son %, le
+// score le plus probable, et ce que l'algo a fait à ce % sur les matchs passés (même règle que « Ce % a-t-il tenu »). Une
+// information, jamais un conseil. Le détail de la fiche reste en dessous, inchangé.
+function enBref(m){
+  if (!m || m.verrou || typeof m.p_home !== 'number') return '';
+  const fr = L === 'fr', p = m.p_home, fav = p >= .5 ? m.home : m.away, pf = Math.max(p, 1 - p);
+  const sc = (m.scores_probables || [])[0], r = reussiteA('vainqueur', m.circuit, p);
+  const lig = (a, b) => `<div class="eb-l"><span>${a}</span><b>${b}</b></div>`;
+  return `<section class="en-bref" aria-label="${fr ? 'En bref' : 'In short'}"><span class="eb-t">${fr ? 'EN BREF' : 'IN SHORT'}</span>
+    <div class="eb-l eb-g"><span>${fr ? 'L’algo' : 'The algo'} : <b>${esc(fav)}</b></span><b class="eb-p">${pc0(pf)}</b></div>
+    <div class="eb-bar" aria-hidden="true"><i style="width:${(p * 100).toFixed(1)}%"></i></div>
+    ${sc ? lig(fr ? 'Score le plus probable' : 'Most likely score', esc(sc[0])) : ''}
+    ${r ? `<p class="eb-c"><span aria-hidden="true">✓</span> ${esc(fr ? `Quand l’algo annonce ${r.tranche}, c’est arrivé ${Math.round(r.pct)} fois sur 100 (${fmt(r.bon)} sur ${fmt(r.n)} matchs).` : `When the algo says ${r.tranche}, it came true ${Math.round(r.pct)} times out of 100 (${fmt(r.bon)} of ${fmt(r.n)} matches).`)}</p>` : ''}
+  </section>`;
+}
 function porteeTxt(r){ return r.portee === 'TOUS' ? t('rt_tous') : t('rt_en', CIRC[r.portee] || r.portee); }
 function rendReussite(m){
   if (m.verrou || m.p_home == null) return '';
@@ -11205,7 +11245,47 @@ function rendJournal(){
 }
 // 23/11/2026 (paquet 389, Lucas) — période du bilan : depuis le début, ou les 30 derniers jours (le modèle d'aujourd'hui)
 let perBilan = 'tout';
+// 1027 — LE BILAN EN UN CHIFFRE : le % de vainqueurs trouvés depuis le lancement (tennis, % publiés avant le match), une
+// ligne par sport quand son fichier est là (foot : l'issue la plus probable du 1N2 ; basket et NBA : le vainqueur, sur les
+// % publiés avant le match), et LA DERNIÈRE ERREUR de l'algo au tennis, dite franchement. Rien n'est trié.
+function derniereErreur(){
+  const A = (D && D.apres_match) || {}, P = {};
+  (D.matchs || []).forEach(m => { if (typeof m.p_home === 'number') P[m.uid] = m; });
+  let best = null;
+  for (const x of Object.values(A)) {
+    const g = x && x.reel && x.reel.gagnant, p = x && x.prevu && typeof x.prevu.p_home === 'number' ? x.prevu.p_home : (P[x && x.uid] || {}).p_home;
+    if (!x || !x.debut || (g !== 'home' && g !== 'away') || typeof p !== 'number' || p === .5 || (p > .5) === (g === 'home')) continue;
+    if (!best || String(x.debut) > String(best.x.debut)) best = { x, p };
+  }
+  if (!best) return null;
+  const x = best.x, m = P[x.uid] || {}, h = x.home || m.home, a = x.away || m.away;
+  if (!h || !a) return null;
+  return { fav: best.p > .5 ? h : a, autre: best.p > .5 ? a : h, pf: Math.max(best.p, 1 - best.p), debut: x.debut };
+}
+function rendBilanUn(){
+  const z = document.getElementById('bilan-un'); if (!z || !D) return;
+  const B = D.bilan || D.bilan_resume || {}, g = B.global, fr = L === 'fr';
+  if (!g || !g.n) { z.hidden = true; return; }
+  const dep = B.depuis ? new Date(B.depuis + 'T12:00:00Z').toLocaleDateString(fr ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) : '';
+  const lignes = [[fr ? 'Tennis' : 'Tennis', `${fmt(g.n)} ${fr ? 'matchs' : 'matches'}`, pc(g.pct)]];
+  const som = (o, k1, k2) => Object.values(o || {}).reduce((a, v) => [a[0] + ((v && v[k1]) || 0), a[1] + ((v && v[k2]) || 0)], [0, 0]);
+  if (OJ_FOOT && OJ_FOOT.championnats) {
+    const [ok, n] = Object.values(OJ_FOOT.championnats).reduce((a, c) => [a[0] + ((c.direct || {}).favori_ok || 0), a[1] + ((c.direct || {}).n1n2 || 0)], [0, 0]);
+    if (n) lignes.push([fr ? 'Foot (issue la plus probable)' : 'Football (most likely outcome)', `${fmt(n)} ${fr ? 'matchs' : 'matches'}`, pc(100 * ok / n)]);
+  }
+  for (const [d, nom] of [[OJ_BASKET, fr ? 'EuroLeague · EuroCup' : 'EuroLeague · EuroCup'], [OJ_NBA, fr ? 'NBA (en rodage)' : 'NBA (learning)']]) {
+    const bd = d && d.bilan_direct; if (!bd) continue;
+    const [n, ok] = som(Object.fromEntries(Object.entries(bd).filter(([k]) => k !== 'depuis')), 'n', 'ok');
+    if (n) lignes.push([nom, `${fmt(n)} ${fr ? 'matchs' : 'matches'}`, n >= 30 ? pc(100 * ok / n) : (fr ? `${ok} sur ${n}` : `${ok} of ${n}`)]);
+  }
+  const e = derniereErreur();
+  z.innerHTML = `<div class="bu-g"><b>${pc(g.pct)}</b><span>${esc(fr ? 'de vainqueurs trouvés au tennis' : 'of tennis winners found')}</span><small>${esc(fr ? `sur ${fmt(g.n)} matchs${dep ? ' depuis le ' + dep : ''}, chaque % publié avant le match` : `over ${fmt(g.n)} matches${dep ? ' since ' + dep : ''}, every % published before the match`)}</small></div>`
+    + `<div class="bu-s">${lignes.map(l => `<div><span><b>${esc(l[0])}</b><small>${esc(l[1])}</small></span><b>${esc(l[2])}</b></div>`).join('')}</div>`
+    + (e ? `<div class="bu-e"><span class="t">${esc(fr ? 'LA DERNIÈRE ERREUR' : 'THE LATEST MISS')}</span><b>${esc(fr ? `${jourCourt(e.debut)} : l’algo donnait ${e.fav} à ${pc0(e.pf)} contre ${e.autre}` : `${jourCourt(e.debut)}: the algo gave ${e.fav} ${pc0(e.pf)} against ${e.autre}`)}</b><small>${esc(fr ? `${e.autre} a gagné. On la montre ici, comme toutes les autres.` : `${e.autre} won. We show it here, like every other one.`)}</small></div>` : '');
+  z.hidden = false;
+}
 function rendBilan(){
+  try { rendBilanUn(); } catch (e) { /* 1027 : jamais bloquant */ }
   const bp = document.querySelector('.bilan-per');
   if (bp) { bp.hidden = !D.bilan_30j; bp.querySelector('[data-bp="tout"]').textContent = t('bp_tout', (D.bilan || {}).depuis || '2026-10-21');
     bp.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bp === perBilan))); }
@@ -12315,7 +12395,30 @@ function rendAvantages(){
   const s_ = document.getElementById('plus-comp-s'); if (s_) s_.textContent = fr ? 'Comparer avec le gratuit' : 'Compare with free';
 }
 document.addEventListener('toggle', ev => { if (ev.target.classList && ev.target.classList.contains('pav-i') && ev.target.open) stat('plus_avantages'); }, true);
+// 1027 (refonte validée par Lucas, maquette du 15/12/2026) — Plus lisible en un coup d'œil : ce que donne chaque niveau,
+// selon les règles en vigueur (le % de tous les matchs avec un compte confirmé ; deux matchs offerts en entier par sport ;
+// alertes foot et basket pour un compte confirmé, celles des joueurs de tennis avec Plus).
+function rendPlus3(){
+  const z = document.getElementById('plus-3'); if (!z) return;
+  const fr = L === 'fr', oui = fr ? 'Oui' : 'Yes', non = '—';
+  const R = fr ? [
+    ['Le % de l’algo', '2 par sport', 'Tous', 'Tous'],
+    ['Score, scénario, stats et joueurs', '2 par sport', '2 par sport', 'Tous'],
+    ['« Demande à l’algo »', 'Offerts', 'Offerts', 'Tous'],
+    ['Alertes sur tes favoris', non, 'Foot, basket', 'Tous sports'],
+    ['Le bilan, erreurs comprises', oui, oui, oui]] : [
+    ['The algo’s %', '2 per sport', 'All', 'All'],
+    ['Score, scenario, stats and players', '2 per sport', '2 per sport', 'All'],
+    ['“Ask the algo”', 'Free ones', 'Free ones', 'All'],
+    ['Alerts on your favourites', non, 'Football, basketball', 'All sports'],
+    ['The record, misses included', oui, oui, oui]];
+  const tete = fr ? ['Ce que tu as', 'Sans compte', 'Compte gratuit', 'Plus'] : ['What you get', 'No account', 'Free account', 'Plus'];
+  z.innerHTML = `<div class="plus-3w"><table class="plus-3t"><thead><tr>${tete.map((x, i) => `<th${i === 3 ? ' class="p"' : ''}>${esc(x)}</th>`).join('')}</tr></thead><tbody>`
+    + R.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="p">${esc(r[3])}</td></tr>`).join('') + '</tbody></table></div>';
+  const s_ = document.getElementById('plus-av-s'); if (s_) s_.textContent = fr ? 'Le détail des 18 avantages' : 'All 18 benefits in detail';
+}
 function rendPlus(){
+  try { rendPlus3(); } catch (e) { /* 1027 : jamais bloquant */ }
   rendAvantages();                                                      // 905
   const tb = document.getElementById('plus-comp'); if (!tb) return;
   const cel = (v, cl) => v === true ? `<td class="${cl} oui" aria-label="✓">✓</td>` : v === false ? `<td class="${cl} non" aria-label="—">—</td>`

@@ -122,6 +122,13 @@ table{border-collapse:collapse;width:100%;font-size:.88rem;margin:6px 0;font-var
 .nav-bas a,.nav-bas button{display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:var(--dim);font-size:.72rem;font-weight:600;padding:4px 0;min-height:48px;justify-content:center;border:0;background:none;cursor:pointer}
 .nav-bas .i{font-size:1.25rem;line-height:1}.nav-bas [aria-current="page"]{color:var(--ink);font-weight:800}
 @media (min-width:761px){.nav-bas{max-width:760px;margin:0 auto;border-radius:16px 16px 0 0;border-left:1px solid var(--line2);border-right:1px solid var(--line2)}}
+/* 1026 : les rubriques de la page en haut (la barre du bas est commune au site) */
+.vues-haut{display:flex;gap:6px;overflow-x:auto;margin:4px 0 14px;padding:4px;border-radius:14px;background:rgba(var(--wv),.07);scrollbar-width:none}
+.vues-haut::-webkit-scrollbar{display:none}
+.vues-haut button{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--dim);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.vues-haut button .i{font-size:1.05rem}.vues-haut button[aria-current="page"]{background:var(--panel,#fff);color:var(--ink);font-weight:800;box-shadow:0 2px 6px rgba(40,20,120,.12)}
+.nav-bas .centre .i{display:grid;place-items:center;width:46px;height:46px;margin-top:-18px;border-radius:50%;background:var(--ball);box-shadow:0 4px 12px rgba(0,0,0,.18);font-size:1.4rem}
+.nav-bas a[aria-current="page"]:not(.centre) .i{background:color-mix(in srgb,var(--ball) 45%,transparent);border-radius:999px;padding:4px 14px}
 #seo h1{font-family:var(--cond);font-size:1.6rem;line-height:1.15;margin:4px 0 8px}#seo p{margin:0 0 8px;font-size:.92rem}#seo a{color:var(--p1)}#seo .seo-l{line-height:1.9}
 html[lang="en"] #seo{display:none}
 .dq select{padding:8px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:inherit;font-size:.9rem;margin:4px 4px 4px 0}.rep-q{margin:8px 0 4px;font-size:1rem}.rep-q b{font-family:var(--cond);font-size:1.5rem;color:var(--ball)}
@@ -147,6 +154,13 @@ details.dc-d summary{cursor:pointer;font-weight:700;padding:4px 0}
       <button type="button" class="ico" id="theme" aria-label="Thème clair ou sombre">🌙</button>
     </div>
   </div>
+<nav class="vues-haut" aria-label="Rubriques du foot">
+  <button type="button" data-v="matchs"><span class="i" aria-hidden="true">⚽</span><span class="l">Matchs</span></button>
+  <!-- 981 (Lucas, 14/12/2026) : décalages retirés du site — le rejeu historique montre qu'ils ne se retrouvent pas ensuite ;
+       le calcul et le journal figé continuent en privé. Bouton : <button type="button" data-v="decal">🎯 Décalages</button> -->
+  <button type="button" data-v="comp"><span class="i" aria-hidden="true">🏆</span><span class="l">Classements</span></button>
+  <button type="button" data-v="bilan"><span class="i" aria-hidden="true">📊</span><span class="l">Bilan</span></button>
+</nav>
   <div id="vue"><p class="vide">Chargement…</p></div>
   <div id="seo"><h1>Pronostics foot par algorithme</h1>
   <p>Game Set Algo calcule chaque match de Ligue 1, Premier League, Bundesliga, Serie A, Liga, Ligue 2 et Championship à partir des résultats seuls : les buts et les tirs cadrés de chaque équipe, les matchs récents pesant plus lourd. L'algo n'utilise aucune cote. Il donne le % de victoire, de nul, de plus de 1,5, 2,5 ou 3,5 buts et des deux équipes qui marquent, mais seulement là où il a fait ses preuves sur quatre saisons rejouées.</p>
@@ -154,14 +168,13 @@ details.dc-d summary{cursor:pointer;font-weight:700;padding:4px 0}
   <p class="pied-jeu">Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).</p>
   </div>
 </div>
+<!-- 1026 (refonte validée par Lucas) : la même barre du bas que l'accueil ; les rubriques de la page passent en haut -->
 <nav class="nav-bas" aria-label="Navigation">
-  <button type="button" data-v="matchs"><span class="i" aria-hidden="true">⚽</span><span class="l">Matchs</span></button>
-  <!-- 981 (Lucas, 14/12/2026) : décalages retirés du site — le rejeu historique montre qu'ils ne se retrouvent pas ensuite ;
-       le calcul et le journal figé continuent en privé. Bouton : <button type="button" data-v="decal">🎯 Décalages</button> -->
-  <button type="button" data-v="comp"><span class="i" aria-hidden="true">🏆</span><span class="l">Classements</span></button>
-  <button type="button" data-v="bilan"><span class="i" aria-hidden="true">📊</span><span class="l">Bilan</span></button>
-  <a href="/basket"><span class="i" aria-hidden="true">🏀</span>Basket</a>
-  <a href="/"><span class="i" aria-hidden="true">🎾</span>Tennis</a>
+  <a href="/" data-nb="accueil"><span class="i" aria-hidden="true">🏠</span><span class="l">Accueil</span></a>
+  <a href="/#list-h" data-nb="tennis"><span class="i" aria-hidden="true">🎾</span><span class="l">Tennis</span></a>
+  <a href="/#plus" data-nb="plus" class="centre"><span class="i" aria-hidden="true">👑</span><span class="l">Plus</span></a>
+  <a href="/foot" data-nb="foot" aria-current="page"><span class="i" aria-hidden="true">⚽</span><span class="l">Foot</span></a>
+  <a href="/basket" data-nb="basket"><span class="i" aria-hidden="true">🏀</span><span class="l">Basket</span></a>
 </nav>
 <script>
 'use strict';
@@ -620,7 +633,7 @@ function rend() {
   const v = E.vue === 'match' ? vueMatch() : E.vue === 'comp' ? vueComp() : E.vue === 'equipe' ? vueEquipe() : E.vue === 'bilan' ? vueBilan() : E.vue === 'decal' && DC_PUBLIC ? vueDecalages() : vueMatchs();
   $('#vue').innerHTML = v + `<p class="pied-jeu">${tx("Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).", 'This site gives no betting advice. Sports betting is for adults only and carries risks.')}</p>`;
   const s = $('#seo'); if (s) s.remove();
-  document.querySelectorAll('.nav-bas [data-v]').forEach(b => b.setAttribute('aria-current', b.dataset.v === (E.vue === 'match' ? 'matchs' : E.vue === 'equipe' ? 'comp' : E.vue) ? 'page' : 'false'));
+  document.querySelectorAll('.vues-haut [data-v]').forEach(b => b.setAttribute('aria-current', b.dataset.v === (E.vue === 'match' ? 'matchs' : E.vue === 'equipe' ? 'comp' : E.vue) ? 'page' : 'false'));
   apresRendu(defile);   // 1009 : la pastille choisie à l'écran ; une entrée d'historique par changement de navigation
 }
 document.addEventListener('click', ev => {
@@ -635,7 +648,8 @@ document.addEventListener('click', ev => {
   else if (t.id === 'theme') { const d = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', d); try { localStorage.setItem('te_theme', d); } catch (e) { /* */ } }
 });
 document.querySelectorAll('.lg [data-lang]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.lang === 'en') === EN)));
-if (EN) document.querySelectorAll('.nav-bas [data-v] .l').forEach(b => { b.textContent = { bilan: 'Record', decal: 'Gaps', comp: 'Tables' }[b.parentNode.dataset.v] || 'Matches'; });
+if (EN) document.querySelectorAll('.vues-haut [data-v] .l').forEach(b => { b.textContent = { bilan: 'Record', decal: 'Gaps', comp: 'Tables' }[b.parentNode.dataset.v] || 'Matches'; });
+if (EN) document.querySelectorAll('.nav-bas [data-nb] .l').forEach(b => { b.textContent = { accueil: 'Home', tennis: 'Tennis', plus: 'Plus', foot: 'Football', basket: 'Basketball' }[b.parentNode.dataset.nb]; });   // 1026
 fetch('/foot.json', { credentials: 'same-origin', cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
   D = d;
   const auj = jourP(new Date()), M = d.matchs || [];
