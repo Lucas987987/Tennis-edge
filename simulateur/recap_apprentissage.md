@@ -1,6 +1,6 @@
 # Récapitulatif de l’apprentissage — 2026-W51
 
-Généré le 2026-12-14T23:44:40+00:00 · état **a_verifier**.
+Généré le 2026-12-15T00:36:38+00:00 · état **a_verifier**.
 
 > Lecture seule des rapports hebdomadaires. Les populations restent séparées ; aucune adoption nouvelle n’est déclenchée par ce document et aucun gain de ROI n’est déduit.
 
@@ -8,19 +8,19 @@ Généré le 2026-12-14T23:44:40+00:00 · état **a_verifier**.
 
 - **Facteurs adoptés** : Adversaires communs, Conditions, Contexte du tournoi, dotation, Durée, Face-à-face, Forme et fatigue, Matchup, Morphologie, Points importants, Pression, Profil de réaction, Styles, Vitesse du court, voyage.
 - **Candidats encore en attente** : densite_air.
-- **Apprentissage sur nos propres pronostics** : non_adopte — 2410/400 matchs documentés ; en attente : 11 nouveaux matchs depuis le dernier jugement (il en faut 30)
-- **Pronostics récents évalués** : 2395 matchs ; exactitude de la combinaison 68.52 %.
+- **Apprentissage sur nos propres pronostics** : non_adopte — 2405/400 matchs documentés ; en attente : 6 nouveaux matchs depuis le dernier jugement (il en faut 30)
+- **Pronostics récents évalués** : 2401 matchs ; exactitude de la combinaison 68.51 %.
 - **Dérive** : surveillance ; 0 alerte(s).
 - **Champion modifié cette semaine** : oui.
 
 ## Facteurs : apprentissage et jugement
 
-Effectifs : **9136** matchs d’apprentissage et **2214** matchs de jugement.
+Effectifs : **9136** matchs d’apprentissage et **2227** matchs de jugement.
 
 | Mesure sur le jugement | Avant | Après | Variation favorable |
 |---|---:|---:|---:|
-| Log loss | 0.63296 | 0.61326 | 0.0197 |
-| Exactitude | 64.4 % | 65.9 % | 1.5 point(s) |
+| Log loss | 0.63377 | 0.61381 | 0.01996 |
+| Exactitude | 64.2 % | 65.7 % | 1.5 point(s) |
 
 La log loss est plus faible quand elle est meilleure. Ce avant/après appartient au jugement des facteurs ; il n’est pas mélangé avec les pronostics récents ci-dessous.
 
@@ -36,17 +36,17 @@ La log loss est plus faible quand elle est meilleure. Ce avant/après appartient
 
 | Matchs | Log loss | Brier | Exactitude | Score exact | Erreur moyenne de jeux |
 |---:|---:|---:|---:|---:|---:|
-| 2395 | 0.582407 | 0.199958 | 68.52 % | 3.18 % | 4.834435 |
+| 2401 | 0.582353 | 0.199932 | 68.51 % | 3.17 % | 4.838063 |
 
 ## Recalibrage : décisions séparées
 
-Direct : **2399** pronostics sur **9** semaine(s). Rejoué : **7590** pronostics sur **20** semaine(s). Les deux populations ne sont jamais agrégées.
+Direct : **2405** pronostics sur **9** semaine(s). Rejoué : **7603** pronostics sur **20** semaine(s). Les deux populations ne sont jamais agrégées.
 
 | Population | Méthode | Statut | Gain pondéré de log loss | Fenêtres positives | Adopté |
 |---|---|---|---:|---:|---|
-| direct | Contraction hiérarchique | confirmation | -0.008378 | 0/3 | non |
-| direct | Isotone | confirmation | -0.043166 | 0/3 | non |
-| direct | Régression logistique | confirmation | -0.001008 | 1/3 | non |
+| direct | Contraction hiérarchique | confirmation | -0.008323 | 0/3 | non |
+| direct | Isotone | confirmation | -0.042942 | 0/3 | non |
+| direct | Régression logistique | confirmation | -0.000992 | 1/3 | non |
 | rejoue | Contraction hiérarchique | confirmation | -0.001943 | 4/9 | non |
 | rejoue | Isotone | confirmation | -0.046971 | 1/9 | non |
 | rejoue | Régression logistique | confirmation | -0.001779 | 3/9 | non |
@@ -56,8 +56,8 @@ Direct : **2399** pronostics sur **9** semaine(s). Rejoué : **7590** pronostics
 - **Gouvernance** : a_verifier.
 - **Promotions retenues** : aucune.
 - **Promotions différées** : aucune.
-- **Dérive** : surveillance, sur 2395 matchs ; alertes : aucune.
-- **Empreinte du champion** : `18391e9fdfa156546392c9c94edf35a9b72def703ad168ff8e79ffa11a0e9b11`.
+- **Dérive** : surveillance, sur 2401 matchs ; alertes : aucune.
+- **Empreinte du champion** : `ae2f3d3b21db0d526733ccc39dfbad046bd4d544cb1e06263ba04b380dc42759`.
 - **Sources manquantes** : aucune.
 
 Ce récapitulatif décrit l’apprentissage et ses contrôles. Il ne constitue ni une preuve prospective supplémentaire ni une promesse d’amélioration future des vainqueurs, des scores ou du ROI.
