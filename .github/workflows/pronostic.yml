@@ -76,6 +76,8 @@ jobs:
             /feuilles/
             /feuilles_points/
             /parts/hist_derives_*
+            /scripts/archive_io.py
+            /archives_coffre.json
             /scripts/marches_derives.py
             /scripts/cotes_privees.py
             /scripts/etat_chaud.py
@@ -246,6 +248,16 @@ jobs:
           python scripts/coffre.py retirer --groupe roi || true
       # 29/10/2026 : nos lignes figées contre Pinnacle (nombre de sets, 2-0, total et handicap de jeux) — Telegram privé ;
       # le rapport reste hors du dépôt (ETUDE_MARCHES_SORTIE). Les cotes ne servent qu'à comparer.
+      # 1014 : les semaines de relevés parties au coffre (archives_coffre.json) reviennent dans un cache temporaire, hors
+      # du dépôt ; l'étude les relit de là, sans secret R2. Sans coffre : un avertissement, l'étude lit ce qui est au dépôt.
+      - name: Semaines archivées au coffre — cache de lecture (paquet 1014)
+        if: always()
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python scripts/archive_io.py rapatrier 'parts/hist_derives_*'
       - name: Étude des marchés dérivés (Telegram, canal privé)
         if: always()
         continue-on-error: true

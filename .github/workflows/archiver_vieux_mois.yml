@@ -1,0 +1,72 @@
+name: Archiver les vieux mois au coffre
+
+# Paquet 1014 (15/12/2026). À lancer à la main : Actions → « Archiver les vieux mois au coffre » → Run workflow.
+#   essai coché (défaut) : affiche ce qui partirait et la taille gagnée. Rien n'est envoyé, rien n'est retiré.
+#   essai décoché        : chaque fichier est écrit au coffre privé (R2, prive/archive/<chemin>), RELU depuis le coffre
+#                          (taille et SHA-256), et seulement alors retiré du dépôt (git rm) et inscrit dans
+#                          archives_coffre.json. Push normal, jamais forcé ; rien n'est jamais supprimé au coffre.
+# La règle complète (quelles familles, pourquoi les autres restent) est en tête de scripts/archiver_vieux_mois.py.
+# Le journal ne montre que des chemins et des tailles.
+# Retirer un fichier n'allège pas l'historique git : le gain est sur ce que chaque run télécharge et sur la suite.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mois:
+        description: 'Archiver ce qui est fini depuis plus de N mois'
+        default: '2'
+      essai:
+        description: 'Essai (ne touche à rien, affiche seulement)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archiver-vieux-mois
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  MOIS: ${{ inputs.mois }}
+
+jobs:
+  archiver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # contenu complet (pour mesurer aussi ce qui reste), sans l'historique
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Ce qui partirait (essai, rien n'est touché)
+        run: python scripts/archiver_vieux_mois.py --mois "$MOIS"
+      - name: Envoi au coffre, vérifié par relecture
+        if: ${{ inputs.essai == false }}
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python scripts/archiver_vieux_mois.py --mois "$MOIS" --reel --lot "$RUNNER_TEMP/lot_archive.json"
+      - name: Retirer du dépôt les fichiers vérifiés et publier
+        if: ${{ inputs.essai == false }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            python scripts/archiver_vieux_mois.py --retirer "$RUNNER_TEMP/lot_archive.json"
+            git add -- archives_coffre.json 2>/dev/null || true
+            if git diff --cached --quiet; then echo 'Rien à retirer.'; exit 0; fi
+            git commit -q -m 'Archive : vieux fichiers au coffre (paquet 1014)'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
+          echo "::error::Push impossible après 6 essais (le coffre garde les copies, le dépôt est intact) : relancer."
+          exit 1

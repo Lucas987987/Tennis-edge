@@ -59,9 +59,20 @@ def _ouvrir(p):
     return gzip.open(p, 'rt', encoding='utf-8') if p.endswith('.gz') else open(p, encoding='utf-8')
 
 
+def fichiers_derives(racine):
+    """1014 : les semaines encore au dépôt + celles parties au coffre (scripts/archive_io.py, cache temporaire) ; sans ce
+    module (extrait partiel du dépôt), les fichiers locaux comme avant."""
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(ICI), 'scripts'))
+        import archive_io
+    except ImportError:
+        return sorted(glob.glob(os.path.join(racine, 'parts', 'hist_derives_*')))
+    return archive_io.chemins('parts/hist_derives_*', racine)
+
+
 def charger_derives(racine, book='pinnacle'):
     D = {}
-    for p in sorted(glob.glob(os.path.join(racine, 'parts', 'hist_derives_*'))):
+    for p in fichiers_derives(racine):
         try:
             with _ouvrir(p) as f:
                 for l in f:
