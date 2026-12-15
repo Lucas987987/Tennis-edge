@@ -18,7 +18,7 @@ def test_page_basket():
 
 
 def test_textes_partout():
-    for p in ('algo/arena.html', 'algo/badminton.html', 'algo/tennis-de-table.html', 'algo/plus-ou-moins.html', 'algo/algo-smash.html',
+    for p in ('algo/arena.html', 'algo/badminton.html', 'algo/tennis-de-table.html',   # 1032 : jeux supprimés
               'scripts/pages_seo.py', 'basket/pages_basket.py', 'basket/nba/pages_nba.py', 'algo/index.html'):
         t = lire(p)
         assert re.search(r"3 jours d\\?.accès Plus offerts", t) and re.search(r'3 days (of Plus access|free)', t), p

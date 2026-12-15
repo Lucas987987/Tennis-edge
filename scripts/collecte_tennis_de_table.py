@@ -37,6 +37,7 @@ DOSSIER = os.environ.get('TT_DOSSIER', os.path.join('historique', 'tennis_de_tab
 DEBUT = dt.date.fromisoformat(os.environ.get('TT_DEBUT', '2021-01-01'))
 SPORT = 'table-tennis'
 EN_COURS = ('notstarted', 'inprogress', 'interrupted', 'willcontinue')
+LIGUES_GRATUIT = ('International', 'Poland')   # 1033 : celles du site (tennis_de_table/pronostics_tt.py, LIGUES)
 HEURE_QUOTIDIENNE = int(os.environ.get('TT_HEURE_QUOTIDIENNE', '6'))   # UTC
 
 
@@ -112,9 +113,10 @@ def collecter_jour(c, d):
     if code not in (200, 204):
         return None
     recs = {}
+    garder = LIGUES_GRATUIT if AS.formule_gratuite() else None    # 1033 : formule gratuite → les deux ligues suivies
     for x in (idx or {}).get('categories') or []:
         cat = x.get('category') or {}
-        if not cat.get('id') or not x.get('totalEvents'):
+        if not cat.get('id') or not x.get('totalEvents') or (garder and cat.get('name') not in garder):
             continue
         code, doc = c.get(f"/api/{SPORT}/category/{cat['id']}/events/{d.day}/{d.month}/{d.year}")
         if code not in (200, 204):

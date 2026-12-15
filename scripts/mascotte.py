@@ -208,6 +208,28 @@ STYLE_DUO = ('<style>.t,.b{transform-origin:200px 200px}.t{animation:ft 10s infi
              '@media (prefers-reduced-motion:reduce){.t,.b{animation:none}.b{transform:scaleX(0)}}</style>')
 
 
+# 1032 (15/12/2026, Lucas : « il faudrait la mascotte foot ») : la même tête en ballon de foot (blanc, pentagones bleu
+# nuit, coutures ; bandeau, yeux et sourire inchangés). Le logo des en-têtes passe à TROIS faces : tennis → basket →
+# foot, un demi-tour toutes les 5 secondes (cycle de 15 s), toujours sans script ; mouvement réduit : la face tennis.
+BALLON_FOOT = '<circle cx="200" cy="200" r="112" fill="#C9CBD6"/><g clip-path="url(#boule)"><circle cx="184" cy="182" r="110" fill="#FFFFFF"/><path d="M86 240 A118 118 0 0 0 300 292 A112 112 0 0 1 86 240 Z" fill="#9EA1B5" opacity=".35"/><path d="M200 256 L132 232" fill="none" stroke="#3A3550" stroke-width="3.5" stroke-linecap="round"/><path d="M200 256 L268 232" fill="none" stroke="#3A3550" stroke-width="3.5" stroke-linecap="round"/><path d="M90 226 L92 202" fill="none" stroke="#3A3550" stroke-width="3.5" stroke-linecap="round"/><path d="M310 226 L308 202" fill="none" stroke="#3A3550" stroke-width="3.5" stroke-linecap="round"/><path d="M130 272 L170 300" fill="none" stroke="#3A3550" stroke-width="3.5" stroke-linecap="round"/><path d="M270 272 L230 300" fill="none" stroke="#3A3550" stroke-width="3.5" stroke-linecap="round"/><path d="M112 160 L150 118" fill="none" stroke="#3A3550" stroke-width="3.5" stroke-linecap="round"/><path d="M288 160 L250 118" fill="none" stroke="#3A3550" stroke-width="3.5" stroke-linecap="round"/><path d="M200.0 256.0 L230.4 278.1 L218.8 313.9 L181.2 313.9 L169.6 278.1 Z" fill="#1B1640" stroke="#0E0A24" stroke-width="3" stroke-linejoin="round"/><path d="M126.5 229.3 L136.6 260.7 L110.0 280.0 L83.4 260.7 L93.5 229.3 Z" fill="#1B1640" stroke="#0E0A24" stroke-width="3" stroke-linejoin="round"/><path d="M273.5 229.3 L306.5 229.3 L316.6 260.7 L290.0 280.0 L263.4 260.7 Z" fill="#1B1640" stroke="#0E0A24" stroke-width="3" stroke-linejoin="round"/><path d="M114.8 170.6 L106.1 197.4 L77.9 197.4 L69.2 170.6 L92.0 154.0 Z" fill="#1B1640" stroke="#0E0A24" stroke-width="3" stroke-linejoin="round"/><path d="M285.2 170.6 L308.0 154.0 L330.8 170.6 L322.1 197.4 L293.9 197.4 Z" fill="#1B1640" stroke="#0E0A24" stroke-width="3" stroke-linejoin="round"/><path d="M200.0 108.0 L175.3 90.0 L184.7 61.0 L215.3 61.0 L224.7 90.0 Z" fill="#1B1640" stroke="#0E0A24" stroke-width="3" stroke-linejoin="round"/><path d="M84 160 Q200 128 316 160 L316 214 Q200 192 84 214 Z" fill="#5A5878" opacity=".3"/><path d="M300 150 A112 112 0 0 1 296 252" fill="none" stroke="#2EE6FF" stroke-width="5" stroke-linecap="round" opacity=".85"/><path d="M124 120 Q146 100 176 96 Q150 112 136 132 Z" fill="#FFFFFF" opacity=".9"/></g>'
+STYLE_TRIO = ('<style>.t,.b,.f{transform-origin:200px 200px}.t{animation:ft 15s infinite}'
+              '.b{animation:fb 15s infinite;transform:scaleX(0)}.f{animation:ff 15s infinite;transform:scaleX(0)}'
+              '@keyframes ft{0%,27%{transform:scaleX(1);animation-timing-function:ease-in}'
+              '31%,96%{transform:scaleX(0);animation-timing-function:ease-out}100%{transform:scaleX(1)}}'
+              '@keyframes fb{0%,31%{transform:scaleX(0);animation-timing-function:ease-out}'
+              '35%,60%{transform:scaleX(1);animation-timing-function:ease-in}64%,100%{transform:scaleX(0)}}'
+              '@keyframes ff{0%,64%{transform:scaleX(0);animation-timing-function:ease-out}'
+              '68%,92%{transform:scaleX(1);animation-timing-function:ease-in}96%,100%{transform:scaleX(0)}}'
+              '@media (prefers-reduced-motion:reduce){.t,.b,.f{animation:none}.b,.f{transform:scaleX(0)}}</style>')
+
+
+def tete_foot(s=1.0):
+    """La tête seule, en ballon de foot."""
+    c = tete_seule(s)
+    i, j = c.index(BALLE_TENNIS[0]), c.index(BALLE_TENNIS[1])
+    return c[:i] + BALLON_FOOT + c[j:]
+
+
 def tete_basket(s=1.0):
     """La tête seule, en ballon de basket."""
     c = tete_seule(s)
@@ -216,7 +238,8 @@ def tete_basket(s=1.0):
 
 
 def logo_duo():
-    return STYLE_DUO + f'<g class="t">{tete_seule(.92)}</g><g class="b">{tete_basket(.92)}</g>'
+    """1032 : trois faces (tennis, basket, foot) — le fichier garde son nom (logo-duo.svg), servi par toutes les pages."""
+    return STYLE_TRIO + f'<g class="t">{tete_seule(.92)}</g><g class="b">{tete_basket(.92)}</g><g class="f">{tete_foot(.92)}</g>'
 
 
 # Noms servis par le site (/mascotte/<nom>.svg) : hero = l'emblème sans texte, logo = la tête seule (petites tailles),
@@ -224,7 +247,7 @@ def logo_duo():
 POSES = {'hero': embleme, 'logo': lambda: tete_seule(.92), 'marque': logo, 'smash': smash, 'victoire': victoire,
          'analyse': analyse, 'revanche': revanche, 'pingpong': pingpong, 'badminton': badminton,
          'icone': icone, 'masquable': masquable, 'carre': carre, 'badge': badge,
-         'logo-basket': lambda: tete_basket(.92), 'logo-duo': logo_duo}
+         'logo-basket': lambda: tete_basket(.92), 'logo-duo': logo_duo, 'logo-foot': lambda: tete_foot(.92)}   # 1032
 
 
 def svg(nom):

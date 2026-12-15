@@ -376,7 +376,12 @@ def lire_tableau(titre, timeout=30, sauts=2):
             texte = _brut(cible, timeout)
         return None if redirection(texte) else texte
     except Exception as e:  # noqa: BLE001 — page absente (pas encore créée) : on attend
-        print(f"  page du tableau non lue ({type(e).__name__})")
+        # 1033 (sonde 2026 : deux « non lue (HTTPError) » sans nom entre Pékin et Shanghai) : c'était un titre de rechange
+        # absent (404) avant le bon — normal, on se tait. Toute autre erreur dit quel titre (nom du tournoi, jamais un
+        # joueur) et quel code, pour savoir à qui elle appartient.
+        code = getattr(e, 'code', None)
+        if code != 404:
+            print(f"  page du tableau non lue : « {titre} » ({type(e).__name__}{' ' + str(code) if code else ''})")
         return None
 
 

@@ -18,11 +18,21 @@
      scripts/algo_joueurs.py (workflow « Tops de la saison ») depuis nos pronostics PUBLIÉS (le % affiché avant le match)
      et les résultats. Chaque circuit séparément. Descriptif : rien n'entre dans le % de l'algo.
      Image à partager (1080×1350). -->
+<script>/* 1030 (Lucas : « que ça suive le thème réglé par l'abonné ») — le thème choisi sur le site (⚙️ de l'accueil), appliqué avant l'affichage */(function(){try{var v=localStorage.getItem("te_theme")||"light";var d=v==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v;document.documentElement.setAttribute("data-theme",d==="light"?"light":"dark");}catch(e){}})();</script>
 <style>
 @font-face{font-family:Bungee;font-display:swap;src:url(/polices/bungee-400.woff2) format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(/polices/barlow-condensed-700.woff2) format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url(/polices/barlow-condensed-500.woff2) format("woff2")}
-:root{--ink:#F4F1FF;--dim:#ABA3D6;--ball:#D4FF3A;--cy:#2EE6FF;--pk:#FF4FAE;--line:rgba(255,255,255,.14);--panel:rgba(255,255,255,.06)}
+:root{--wv:255,255,255;--ink:#F4F1FF;--dim:#ABA3D6;--ball:#D4FF3A;--cy:#2EE6FF;--pk:#FF4FAE;--line:rgba(var(--wv),.14);--panel:rgba(var(--wv),.06)}
+/* 1030 : thème clair (le réglage du site) — les images à partager restent sombres (dessinées à part) */
+html[data-theme="light"]{--wv:30,20,80;--ink:#1B1640;--dim:#5C5788;--ball:#6F9500;--cy:#08718F;--pk:#C21F78;--ok:#0B7A4C;--ko:#C92A4D;color-scheme:light}
+html[data-theme="light"] body{background:radial-gradient(900px 520px at 50% -120px,#DAD1FB 0%,transparent 70%),#F4F2FB!important}
+html[data-theme="light"] .sub,html[data-theme="light"] .lede{color:var(--dim)!important}
+html[data-theme="light"] .btn.go,html[data-theme="light"] .go,html[data-theme="light"] .jeu .go,html[data-theme="light"] .cats button[aria-pressed="true"]{color:#fff!important}
+html[data-theme="light"] .seg button[aria-selected="true"]{color:#F4F2FB!important}
+html[data-theme="light"] .fin p,html[data-theme="light"] #a-regle{color:var(--dim)!important}
+html[data-theme="light"] .carte{background:#fff!important;box-shadow:0 6px 22px rgba(40,20,120,.08)}
+
 *{box-sizing:border-box}html,body{margin:0;min-height:100%}
 body{background:radial-gradient(120% 70% at 50% 0%,#2B1F78 0%,#140F3A 55%,#0B0820 100%) fixed;color:var(--ink);font:1rem/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .w{max-width:820px;margin:0 auto;padding:12px 14px 28px}
