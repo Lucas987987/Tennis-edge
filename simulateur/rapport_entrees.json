@@ -1,10 +1,10 @@
 {
- "genere_le": "2026-12-15T05:21:16Z",
- "pronostics_du": "2026-12-15T05:12:41Z",
- "statut": "ok",
- "matchs_pronostiques": 19,
+ "genere_le": "2026-12-15T05:42:58Z",
+ "pronostics_du": "2026-12-15T05:34:04Z",
+ "statut": "alerte",
+ "matchs_pronostiques": 20,
  "rejets_par_raison": {
-  "doublon_meme_match": 2,
+  "doublon_meme_match": 3,
   "surface_inconnue": 43
  },
  "rejets": [
@@ -18,6 +18,17 @@
     "Santiago De la Fuente"
    ],
    "meme_classement": true
+  },
+  {
+   "home": "Robert Strombachs",
+   "away": "M Rifqi Fitriadi",
+   "tournoi": "ATP Challenger Nonthaburi 4",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Robert Strombachs",
+    "Muhamad Rifqi Fitriadi"
+   ],
+   "meme_classement": false
   },
   {
    "home": "Stefano Travaglia",
@@ -309,13 +320,19 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 7,
+  "n": 8,
   "exemples": [
    {
     "debut": "2026-12-16T03:00",
     "tournoi": "ATP Challenger Nonthaburi 4",
     "home": "Robert Strombachs",
     "away": "Muhamad Rifqi Fitriadi"
+   },
+   {
+    "debut": "2026-12-16T03:00",
+    "tournoi": "ATP Challenger Nonthaburi 4",
+    "home": "Seongchan Hong",
+    "away": "Marat Sharipov"
    },
    {
     "debut": "2026-12-16T09:00",
@@ -578,14 +595,14 @@
   },
   {
    "jour": "2026-12-15",
-   "matchs": 19,
+   "matchs": 20,
    "rejets": {
-    "doublon_meme_match": 2,
+    "doublon_meme_match": 3,
     "surface_inconnue": 43
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 7
+   "sans_programme": 8
   }
  ]
 }
