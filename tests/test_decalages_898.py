@@ -109,7 +109,7 @@ def test_branchements():
     k = (R_ / 'workers' / 'algo' / 'worker.js').read_text(encoding='utf-8')
     assert "export const DECALAGES = '/dc/jour.json'" in k and "if (chemin === DECALAGES) return DECALAGES_PUBLIC ? decalagesJour(req, env)" in k and "export const DECALAGES_PUBLIC = false;" in k   # 982
     i = (R_ / 'algo' / 'index.html').read_text(encoding='utf-8')
-    assert 'id="decalages"' in i and 'data-nav="dc"' not in i and 'data-nav="qa"' in i and 'chargerDecalages()' in i   # 982 : retirés du site
+    assert 'id="decalages"' in i and 'data-nav="dc"' not in i and 'chargerDecalages()' in i   # 982 : retirés du site ; 1025 : « Demande » quitte la barre (reste dans la fiche)
     assert "const DC_PUBLIC_T = false;" in i and 'data-dc-aller="menu"' not in i and 'data-dc-aller="haut"' not in i
     for mot in ('marché', 'Pinnacle', 'value', 'à jouer'):
         assert mot not in i[i.index('// 12/12/2026 (paquet 898'):i.index('function majBoutonCompte(){')]
