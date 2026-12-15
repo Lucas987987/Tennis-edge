@@ -5824,6 +5824,13 @@ function chargerOJ(){
 }
 const ojPc = v => (L === 'fr' ? Math.round(v) + ' %' : Math.round(v) + '%');
 const ojNom = n => { const x = String(n || ''); return /[a-zà-ÿ]/.test(x) ? x : x.toLowerCase().replace(/(^|[\s\-'’.])([a-zà-ÿ])/g, (a, b, c) => b + c.toUpperCase()).replace(/\b(Fc|Bc|Kk|Cb|Bk|Jl|Psg|Cska|Aek|Sc)\b/g, y => y.toUpperCase()).replace(/-(En|De|La|Le|Sur|Sous|Les)-/g, y => y.toLowerCase()); };
+// 1024 (Lucas, 15/12/2026, sur son téléphone : des matchs NBA du 12 et du 13 sur l'accueil du 15) — « offert » reste posé quelques
+// jours sur les matchs passés : seuls comptent les matchs pas terminés, commencés il y a moins de 4 h au plus.
+function ojActuel(m){
+  if (!m || m.statut === 'termine' || m.statut === 'fini') return false;
+  const d = m.debut ? utc(m.debut).getTime() : NaN;
+  return !isNaN(d) && d >= Date.now() - 4 * 3600e3;
+}
 function ojQuand(debut){
   if (!debut) return '';
   const d = utc(debut), auj = jourParis(new Date()), j = jourParis(d);
@@ -5840,12 +5847,12 @@ function ojTennis(){
     out.push(m);
   }
   return out.map(m => ojCarte(`data-oj-t="${esc(m.uid)}"`, ojQuand(m.debut) + ' · ' + (m.tournoi || ''),
-    [[m.home, ojPc(m.p_home * 100), m.p_home >= .5], [m.away, ojPc(100 - m.p_home * 100), m.p_home < .5]]));
+    [[m.home, ojPc(m.p_home * 100), m.p_home >= .5], [m.away, ojPc(100 - Math.round(m.p_home * 100)), m.p_home < .5]]));   // 1024 : les deux % font 100
 }
 function ojFoot(){
   const d = OJ_FOOT; if (!d || !d.matchs) return null;
   const ids = new Set(d.offerts || []);
-  return d.matchs.filter(m => (m.offert || ids.has(m.id)) && m.p && m.p['1n2']).sort((a, b) => String(a.debut).localeCompare(String(b.debut))).slice(0, 2).map(m => {
+  return d.matchs.filter(m => (m.offert || ids.has(m.id)) && m.p && m.p['1n2'] && ojActuel(m)).sort((a, b) => String(a.debut).localeCompare(String(b.debut))).slice(0, 2).map(m => {
     const q = m.p['1n2'], mx = Math.max(q['1'], q.N, q['2']);
     return ojCarte(`data-oj-f="${esc(m.id)}"`, ojQuand(m.debut) + ' · ' + (m.comp || ''),
       [[m.dom, ojPc(q['1'] * 100), q['1'] === mx], [L === 'fr' ? 'Match nul' : 'Draw', ojPc(q.N * 100), q.N === mx], [m.ext, ojPc(q['2'] * 100), q['2'] === mx]]);
@@ -5854,9 +5861,9 @@ function ojFoot(){
 function ojBasket(d){
   if (!d || !d.matchs) return null;
   const C = { E: 'EuroLeague', U: 'EuroCup', N: 'NBA' }, eq = (c, x) => { const n = ojNom(x && typeof x === 'object' ? (x.nom || x.code) : ((d.equipes || {})[c + ':' + x] || {}).nom || x); return c === 'N' ? n.split(' ').pop() : n; };   // m.dom = {code, nom} ; NBA : « Lakers », « Celtics »
-  return d.matchs.filter(m => m.offert && typeof m.p_dom === 'number').sort((a, b) => String(a.debut).localeCompare(String(b.debut))).slice(0, 2).map(m =>
+  return d.matchs.filter(m => m.offert && typeof m.p_dom === 'number' && ojActuel(m)).sort((a, b) => String(a.debut).localeCompare(String(b.debut))).slice(0, 2).map(m =>
     ojCarte(`data-oj-b="${esc(m.id)}"`, ojQuand(m.debut) + ' · ' + (C[m.comp] || m.comp || ''),
-      [[eq(m.comp, m.dom), ojPc(m.p_dom), m.p_dom >= 50], [eq(m.comp, m.ext), ojPc(100 - m.p_dom), m.p_dom < 50]]));
+      [[eq(m.comp, m.dom), ojPc(m.p_dom), m.p_dom >= 50], [eq(m.comp, m.ext), ojPc(100 - Math.round(m.p_dom)), m.p_dom < 50]]));   // 1024 : les deux % font 100
 }
 function rendOffertsJour(){
   const sec = document.getElementById('offerts-jour'), g = document.getElementById('oj-g'); if (!sec || !g) return;
