@@ -2430,6 +2430,7 @@ fetch('/basket.json', {credentials: 'same-origin', cache: 'no-store'}).then(r =>
   suivreDirect(); setInterval(suivreDirect, 45000);
   const M = d.matchs || [], auj = jourP(new Date());
   if (!M.some(m => jourP(new Date(m.debut)) === auj)) E.filtre = M.some(m => etat(m) === 'avenir') ? 'avenir' : 'fini';
+  try { const mq = new URLSearchParams(location.search).get('m'); if (mq && M.some(m => m.id === mq)) { E.match = mq; E.onglet = 'joueurs'; E.vue = 'match'; } } catch (x) { /* 1020 : ?m=… (accueil, « Offerts aujourd'hui ») */ }
   rend();
 }).catch(code => {   // 755 : dire pourquoi (404 : pas reconnu administrateur ; 503 : données pas encore calculées)
   const msg = code === 503 ? tx('Les données arrivent : réessayez dans quelques minutes.', 'The data is on its way: try again in a few minutes.') : tx('Les données du basket sont momentanément indisponibles.', 'Basketball data is temporarily unavailable.');
