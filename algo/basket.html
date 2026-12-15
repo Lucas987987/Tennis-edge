@@ -193,6 +193,13 @@ table.t td[style*="text-align:left"]{white-space:normal;min-width:7.5em}
 .nav-bas .centre[aria-current="page"] .i{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ball),0 4px 12px rgba(0,0,0,.18)}
 .nav-bas .centre .i{display:grid;place-items:center;width:46px;height:46px;margin-top:-18px;border-radius:50%;background:var(--ball);box-shadow:0 4px 12px rgba(0,0,0,.18);font-size:1.4rem}
 @media (min-width:761px){.nav-bas{max-width:760px;margin:0 auto;border-left:1px solid var(--line2);border-right:1px solid var(--line2);border-radius:16px 16px 0 0}}
+/* 1026 : les rubriques de la page en haut (la barre du bas est commune au site) */
+.vues-haut{display:flex;gap:6px;overflow-x:auto;margin:4px 0 14px;padding:4px;border-radius:14px;background:rgba(var(--wv),.07);scrollbar-width:none}
+.vues-haut::-webkit-scrollbar{display:none}
+.vues-haut button{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--dim);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.vues-haut button .i{font-size:1.05rem}.vues-haut button[aria-current="page"]{background:var(--panel,#fff);color:var(--ink);font-weight:800;box-shadow:0 2px 6px rgba(40,20,120,.12)}
+.nav-bas .centre .i{display:grid;place-items:center;width:46px;height:46px;margin-top:-18px;border-radius:50%;background:var(--ball);box-shadow:0 4px 12px rgba(0,0,0,.18);font-size:1.4rem}
+.nav-bas a[aria-current="page"]:not(.centre) .i{background:color-mix(in srgb,var(--ball) 45%,transparent);border-radius:999px;padding:4px 14px}
 .px-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}   /* 827 : post X (administrateur) */
 .cap-ok{position:relative}.px-cap{position:absolute;right:8px;bottom:8px;border:1px solid var(--line2);border-radius:999px;background:var(--panel);color:var(--ink);font:inherit;font-size:.8rem;font-weight:700;padding:3px 9px;cursor:pointer;opacity:.85;z-index:2}   /* 843 : image de la carte (admin) */
 .cap-voile{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:14px;overflow:auto;gap:10px}.cap-voile img{max-width:100%;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.5)}.cap-voile textarea{width:100%;max-width:540px;min-height:84px;font:inherit;border-radius:10px;padding:8px}
@@ -223,6 +230,12 @@ html.js #vue>.vide+#seo{margin-top:-14px}
     <button type="button" class="ico" id="theme" aria-label="Thème clair ou sombre" title="Thème clair ou sombre">🌙</button>
     </div>
   </div>
+<nav class="vues-haut" aria-label="Rubriques du basket">
+  <button type="button" data-v="matchs"><span class="i" aria-hidden="true">🏀</span>Matchs</button>
+  <button type="button" data-v="joueurs"><span class="i" aria-hidden="true">👤</span>Joueurs</button>
+  <button type="button" data-v="demande"><span class="i" aria-hidden="true">💬</span>Demande</button>
+  <button type="button" data-v="classement"><span class="i" aria-hidden="true">🏆</span>Classement</button>
+</nav>
   <div id="vue"><p class="vide">Chargement…</p>
   <!-- 775 : contenu lisible sans script (référencement) ; remplacé par l'appli dès que les données arrivent -->
   <div id="seo"><h1>Pronostics basket EuroLeague et EuroCup par algorithme</h1>
@@ -231,12 +244,13 @@ html.js #vue>.vide+#seo{margin-top:-14px}
   <h2>Questions fréquentes</h2><h3>Comment l&#x27;algorithme calcule-t-il un pronostic basket ?</h3><p>À partir des feuilles de match officielles de l&#x27;EuroLeague et de l&#x27;EuroCup. Pour chaque équipe, l&#x27;algo mesure son rythme (le nombre de possessions) et ses points marqués et encaissés par possession, les matchs récents pesant plus lourd. Il ajoute l&#x27;avantage du terrain, puis joue le match possession par possession : il en sort le % de victoire de chaque équipe et le score attendu. Les statistiques attendues de chaque joueur viennent de ses matchs de la saison.</p><h3>Les pronostics de l&#x27;algo sont-ils fiables ?</h3><p>La méthode a été réglée sur les saisons passées, puis jugée une seule fois sur 2021-2026 : 65,7 % de vainqueurs trouvés en EuroLeague et 65,8 % en EuroCup. Repère : en basket européen, l&#x27;équipe à domicile gagne environ 62 % du temps. Quand l&#x27;algo annonce 70 %, cela arrive environ 7 fois sur 10. Depuis le lancement du 8 décembre 2026, chaque % publié est compté dans un bilan public.</p><h3>Quels matchs sont couverts ?</h3><p>Tous les matchs d&#x27;EuroLeague et d&#x27;EuroCup de la saison 2026-27 : saison régulière, puis phases finales. Chaque match, chaque équipe et chaque joueur a sa page, avec les résultats, les classements et les moyennes réelles.</p><h3>Faut-il payer pour voir les pronostics ?</h3><p>Deux matchs sont offerts chaque jour de match, ouverts à tous. Les autres matchs à venir se lisent avec l&#x27;accès Plus, le même que pour le tennis. Les résultats, les classements, les statistiques des joueurs et le bilan de l&#x27;algo restent libres.</p></div></div>
   <p class="pied-jeu">Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).</p>
 </div>
+<!-- 1026 (refonte validée par Lucas) : la même barre du bas que l'accueil ; les rubriques de la page passent en haut -->
 <nav class="nav-bas" aria-label="Navigation">
-  <button type="button" data-v="matchs"><span class="i" aria-hidden="true">🏀</span>Matchs</button>
-  <button type="button" data-v="joueurs"><span class="i" aria-hidden="true">👤</span>Joueurs</button>
-  <button type="button" data-v="demande" class="centre"><span class="i" aria-hidden="true">💬</span>Demande</button>
-  <button type="button" data-v="classement"><span class="i" aria-hidden="true">🏆</span>Classement</button>
-  <a href="/"><span class="i" aria-hidden="true">🎾</span>Tennis</a>
+  <a href="/" data-nb="accueil"><span class="i" aria-hidden="true">🏠</span><span class="l">Accueil</span></a>
+  <a href="/#list-h" data-nb="tennis"><span class="i" aria-hidden="true">🎾</span><span class="l">Tennis</span></a>
+  <a href="/#plus" data-nb="plus" class="centre"><span class="i" aria-hidden="true">👑</span><span class="l">Plus</span></a>
+  <a href="/foot" data-nb="foot"><span class="i" aria-hidden="true">⚽</span><span class="l">Foot</span></a>
+  <a href="/basket" data-nb="basket" aria-current="page"><span class="i" aria-hidden="true">🏀</span><span class="l">Basket</span></a>
 </nav>
 <script>
 'use strict';
@@ -330,8 +344,9 @@ if (EN) {
   $('#vue .vide').textContent = 'Loading…';
   $('.pied-jeu').textContent = 'This site gives no betting advice. Sports betting is for adults only. Gambling carries risks: debt, isolation, addiction. In France, call 09 74 75 13 13 for help.';
   const NAV = { matchs: 'Matches', joueurs: 'Players', demande: 'Ask', classement: 'Standings' };
-  document.querySelectorAll('.nav-bas [data-v]').forEach(b => { b.lastChild.textContent = NAV[b.dataset.v]; });
-  if (LANG_URL) $('.nav-bas a').setAttribute('href', '/?lang=en');
+  document.querySelectorAll('.vues-haut [data-v]').forEach(b => { b.lastChild.textContent = NAV[b.dataset.v]; });
+  document.querySelectorAll('.nav-bas [data-nb] .l').forEach(b => { b.textContent = { accueil: 'Home', tennis: 'Tennis', plus: 'Plus', foot: 'Football', basket: 'Basketball' }[b.parentNode.dataset.nb]; });   // 1026
+  if (LANG_URL) document.querySelectorAll('.nav-bas a').forEach(a => { const h = a.getAttribute('href'); a.setAttribute('href', h.replace(/^\/(#|$)/, '/?lang=en$1').replace(/^\/(foot|basket)$/, '/$1?lang=en')); });
 }
 
 /* ------------------------------------------------------------------ thème */
@@ -2323,7 +2338,7 @@ function rend() {
   $('#vue').innerHTML = fin(v === 'match' ? vueMatch() : v === 'joueur' ? vueJoueur() : v === 'joueurs' ? vueJoueurs() : v === 'classement' ? vueClassement() : v === 'club' ? vueClub() : v === 'demande' ? vueDemande() : v === 'defense' ? vueDefense() : v === 'comparer' ? vueComparer() : vueMatchs());
   brancherDemande();
   capBoutons();   // 843 : 📸 sur chaque carte (admin)
-  document.querySelectorAll('.nav-bas [data-v]').forEach(b => b.setAttribute('aria-current', (b.dataset.v === v || (v === 'match' && b.dataset.v === 'matchs') || (v === 'joueur' && b.dataset.v === E.depuis)) ? 'page' : 'false'));
+  document.querySelectorAll('.vues-haut [data-v]').forEach(b => b.setAttribute('aria-current', (b.dataset.v === v || (v === 'match' && b.dataset.v === 'matchs') || (v === 'joueur' && b.dataset.v === E.depuis)) ? 'page' : 'false'));
   for (const id of ['q', 'qj', 'qd']) { const c = $('#' + id); if (c) c.oninput = () => { E[id] = c.value; const p = c.selectionStart; rend(); const n = $('#' + id); n.focus(); n.setSelectionRange(p, p); }; }
   for (const id of ['qc']) { const c = $('#' + id); if (c) c.oninput = () => { E[id] = c.value; const p = c.selectionStart; rend(); const n = $('#' + id); n.focus(); n.setSelectionRange(p, p); }; }   // 939 : recherche du second joueur
   histoire();   // 1009
