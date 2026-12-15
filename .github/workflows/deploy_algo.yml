@@ -16,6 +16,7 @@ on:
     paths:
       - 'workers/algo/**'
       - 'scripts/coffre.py'
+      - '.github/workflows/deploy_algo.yml'   # 1035 : un changement du déploiement lui-même relance le déploiement
 
 permissions:
   contents: read
@@ -69,6 +70,10 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: workers/algo
+          # 1035 (15/12/2026, run rouge : « 3 secrets failed to upload ») : l'action installait d'office wrangler 3.90,
+          # trop ancien — les secrets n'arrivaient plus au worker et le déploiement s'arrêtait avant d'avoir commencé.
+          # Même version 4 que les étapes suivantes (wrangler@4) ; wrangler.toml n'a rien qu'elle refuse.
+          wranglerVersion: '4.173.1'
           command: deploy
           secrets: |
             CLE_PRIVEE
