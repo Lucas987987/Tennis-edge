@@ -1,10 +1,10 @@
 {
- "genere_le": "2026-12-15T06:06:18Z",
- "pronostics_du": "2026-12-15T05:57:25Z",
+ "genere_le": "2026-12-15T06:31:06Z",
+ "pronostics_du": "2026-12-15T06:20:36Z",
  "statut": "alerte",
- "matchs_pronostiques": 21,
+ "matchs_pronostiques": 19,
  "rejets_par_raison": {
-  "doublon_meme_match": 3,
+  "doublon_meme_match": 4,
   "surface_inconnue": 43
  },
  "rejets": [
@@ -16,6 +16,17 @@
    "garde": [
     "Joao Goncalves",
     "Santiago De la Fuente"
+   ],
+   "meme_classement": true
+  },
+  {
+   "home": "James Trotter",
+   "away": "Yaroslav Demin",
+   "tournoi": "ATP Challenger Nonthaburi 4",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "James Kent Trotter",
+    "Yaroslav Demin"
    ],
    "meme_classement": true
   },
@@ -320,8 +331,14 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 8,
+  "n": 9,
   "exemples": [
+   {
+    "debut": "2026-12-16T03:00",
+    "tournoi": "ATP Challenger Nonthaburi 4",
+    "home": "Seongchan Hong",
+    "away": "Marat Sharipov"
+   },
    {
     "debut": "2026-12-16T03:00",
     "tournoi": "ATP Challenger Nonthaburi 4",
@@ -331,8 +348,8 @@
    {
     "debut": "2026-12-16T03:00",
     "tournoi": "ATP Challenger Nonthaburi 4",
-    "home": "Seongchan Hong",
-    "away": "Marat Sharipov"
+    "home": "James Kent Trotter",
+    "away": "Yaroslav Demin"
    },
    {
     "debut": "2026-12-16T09:00",
@@ -595,14 +612,14 @@
   },
   {
    "jour": "2026-12-15",
-   "matchs": 21,
+   "matchs": 19,
    "rejets": {
-    "doublon_meme_match": 3,
+    "doublon_meme_match": 4,
     "surface_inconnue": 43
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 8
+   "sans_programme": 9
   }
  ]
 }
