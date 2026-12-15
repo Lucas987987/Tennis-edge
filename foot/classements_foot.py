@@ -124,6 +124,68 @@ def phase_de_ligue(matchs: list, jour: dt.date) -> list[dict] | None:
     return classement(ms) if ms else None
 
 
+def phase_de_ligue_matchs(matchs: list, jour: dt.date) -> list:
+    """1012 : les matchs que phase_de_ligue classe (même fenêtre), pour les classements par lieu et l'évolution."""
+    a = jour.year if jour.month >= 7 else jour.year - 1
+    if a < PHASE_DE_LIGUE_DEPUIS:
+        return []
+    return [m for m in matchs if f"{a}-09-01" <= m[0] <= f"{a + 1}-01-31" and m[0] <= jour.isoformat()]
+
+
+def _cinq(m) -> tuple:
+    return (m[0], m[2], m[3], m[4], m[5]) if len(m) > 5 else tuple(m)
+
+
+def lieux(matchs: list) -> dict:
+    """1012 — CLASSEMENTS PAR LIEU : {"dom": [[équipe, j, g, n, p, bp, bc, pts, forme]], "ext": […]} — le classement
+    des seuls matchs joués à domicile, puis des seuls matchs joués à l'extérieur, calculés depuis nos résultats avec
+    la règle du classement (points, différence de buts, buts marqués, ordre alphabétique). Une équipe sans match dans
+    un lieu n'y figure pas."""
+    ms = [m for m in (_cinq(r) for r in matchs) if m[3] is not None and m[4] is not None]
+    out = {}
+    for lieu, cote in (("dom", 1), ("ext", 2)):
+        vus = [(m[0], m[cote], "", int(m[3]), int(m[4])) if cote == 1 else (m[0], "", m[cote], int(m[3]), int(m[4])) for m in ms]
+        out[lieu] = [[v["e"], v["j"], v["g"], v["n"], v["p"], v["bp"], v["bc"], v["pts"], v["forme"]]
+                     for v in classement(vus) if v["e"] != ""]
+    return out
+
+
+EVOLUTION_MAX = 60                                       # journées au plus (au-delà : rien, la page n'affiche pas de courbe)
+
+
+def evolution(matchs: list) -> dict | None:
+    """1012 — ÉVOLUTION DU RANG : {"n": journées, "rangs": {équipe: [rang après sa 1re journée, …]}}.
+    Nos sources ne numérotent pas les journées : la « journée k » est l'état du classement quand chaque équipe a joué
+    ses k premiers matchs (une équipe qui en a joué moins compte tous les siens) — un match reporté ne déforme donc
+    pas la courbe. Rang selon la règle du classement (points, différence de buts, buts marqués, ordre alphabétique) ;
+    la dernière journée redonne le classement calculé. La courbe d'une équipe s'arrête à son dernier match joué.
+    None s'il n'y a pas au moins deux journées et deux équipes."""
+    ms = sorted((m for m in (_cinq(r) for r in matchs) if m[3] is not None and m[4] is not None), key=lambda m: m[0])
+    par: dict = {}
+    for _, dom, ext, x, y in ms:
+        x, y = int(x), int(y)
+        par.setdefault(dom, []).append((x, y))
+        par.setdefault(ext, []).append((y, x))
+    n = max((len(v) for v in par.values()), default=0)
+    if n < 2 or len(par) < 2 or n > EVOLUTION_MAX:
+        return None
+    cumul = {e: [0, 0, 0] for e in par}                   # points, différence, buts marqués
+    rangs: dict = {e: [] for e in par}
+    for k in range(n):
+        for e, L in par.items():
+            if k < len(L):
+                a, b = L[k]
+                c = cumul[e]
+                c[0] += 3 if a > b else (1 if a == b else 0)
+                c[1] += a - b
+                c[2] += a
+        ordre = sorted(par, key=lambda e: (-cumul[e][0], -cumul[e][1], -cumul[e][2], e))
+        for r, e in enumerate(ordre):
+            if k < len(par[e]):
+                rangs[e].append(r + 1)
+    return {"n": n, "rangs": rangs}
+
+
 def _top(compte: dict, extra: dict | None = None, n: int = TOP_JOUEURS) -> list:
     L = sorted(compte.items(), key=lambda kv: (-kv[1], kv[0][0], kv[0][1]))[:n]
     return [[nom, eq, k] + ([extra.get((nom, eq), 0)] if extra is not None else []) for (nom, eq), k in L]
@@ -206,6 +268,16 @@ def competition(code: str, nom: str, lignes: list, jour: dt.date, doc: dict | No
         out["ete"] = True
     if cl:
         out["classement"] = cl
+        try:                                              # 1012 : classements à domicile / à l'extérieur, évolution du rang
+            base = phase_de_ligue_matchs(ms, jour) if coupe else ms
+            lx = lieux(base)
+            if lx["dom"] or lx["ext"]:
+                out["lieux"] = lx
+            ev = evolution(base)
+            if ev:
+                out["evolution"] = ev
+        except Exception:  # noqa: BLE001 — des faits en plus : jamais bloquant pour le classement
+            pass
     if resultats:
         out["resultats"] = [list(m) for m in ms]
         rec = records(ms)                                 # 988 : records et curiosités de la saison

@@ -19,7 +19,7 @@ def scripts(html):
             if "src=" not in m.group(1) and "ld+json" not in m.group(1) and m.group(2).strip()]
 
 
-@pytest.mark.parametrize("nom,html", [("foot", FOOT), ("arena", ARENA)])
+@pytest.mark.parametrize("nom,html", [("foot", FOOT), ("arena", ARENA)], ids=["foot", "arena"])   # 1012 : un identifiant court (la page entière dans l'identifiant dépassait la taille permise à l'environnement de node)
 def test_js_des_pages_valide(nom, html):
     if not shutil.which("node"):
         pytest.skip("node absent")
