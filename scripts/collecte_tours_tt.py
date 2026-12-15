@@ -111,6 +111,8 @@ def main(argv):
     if not cle:
         print('collecte_tours_tt : RAPIDAPI_KEY absente')
         return 0
+    if AS.historique_arrete('collecte_tours_tt'):   # 1033
+        return 0
     minutes = float(argv[1]) if len(argv) > 1 else 60.0
     passage(AS.Client(cle, minutes=minutes), dt.datetime.now(dt.timezone.utc).date())
     return 0

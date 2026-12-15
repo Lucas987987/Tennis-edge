@@ -13,6 +13,7 @@ illimitées, 6 par seconde) activée par Lucas le 26/11/2026 pour un mois, puis 
   • budget de temps : arrêt propre quand il est dépassé, pour laisser le temps de publier.
 Le journal ne montre jamais la clé.
 """
+import datetime as dt
 import gzip
 import json
 import os
@@ -23,6 +24,47 @@ import urllib.request
 HOTE = 'allsportsapi2.p.rapidapi.com'
 PAUSE = float(os.environ.get('ALLSPORTS_PAUSE', '0.2'))
 RESERVE = int(os.environ.get('ALLSPORTS_RESERVE', '20'))
+
+
+# 1033 (Lucas, 15/12/2026 : « on ne gardera pas la formule Pro » après le ~26/12) — la formule gratuite donne 100
+# requêtes PAR JOUR, partagées entre le tennis de table, le badminton et les absents du foot (budget de 30, 1012).
+# À partir de FIN_PRO (date UTC), tout bascule de lui-même, sans rien toucher :
+#   • les collectes d'historique (feuilles anciennes, stats de l'année, tours du tennis de table) s'arrêtent ;
+#   • la collecte quotidienne du tennis de table ne demande plus que les deux ligues suivies (International, Pologne) ;
+#   • les pronostics du tennis de table et du badminton ne passent plus qu'une heure sur 3 (creneau_gratuit) ;
+#   • un lancement à la main (workflow_dispatch) passe toujours.
+# Budget estimé par jour : pronostics TT ≤ 32, badminton ≤ 16, foot ≤ 30, collectes ≤ 12 — sous les 100.
+# Pro reprise ? Repousser FIN_PRO (ici, ou la variable ALLSPORTS_FIN_PRO).
+FIN_PRO = os.environ.get('ALLSPORTS_FIN_PRO') or '2026-12-26'
+
+
+def _maintenant(m=None):
+    return m or dt.datetime.now(dt.timezone.utc)
+
+
+def formule_gratuite(maintenant=None):
+    return _maintenant(maintenant).date().isoformat() >= (os.environ.get('ALLSPORTS_FIN_PRO') or FIN_PRO)
+
+
+def creneau_gratuit(toutes_les, minute_cron, maintenant=None, evenement=None):
+    """Vrai si ce passage a droit à l'API. En formule gratuite : une heure sur « toutes_les » (UTC 0 h, 3 h, 6 h…).
+    Un run planifié à h:minute_cron que GitHub retarde dans l'heure suivante garde son créneau ; le run suivant, qui
+    ne part jamais avant (h+1):minute_cron, ne l'a pas — sans état à garder."""
+    m = _maintenant(maintenant)
+    if (evenement if evenement is not None else os.environ.get('GITHUB_EVENT_NAME')) == 'workflow_dispatch':
+        return True
+    if not formule_gratuite(m) or toutes_les <= 1:
+        return True
+    h = m.hour % toutes_les
+    return h == 0 or (h == 1 and m.minute < minute_cron)
+
+
+def historique_arrete(nom, maintenant=None, journal=print):
+    """Collectes d'historique : arrêtées en formule gratuite (elles mangeraient le quota du jour)."""
+    if formule_gratuite(maintenant):
+        journal(f'{nom} : formule gratuite depuis le {FIN_PRO} — collecte de l\'historique arrêtée, aucune requête')
+        return True
+    return False
 
 
 class Arret(Exception):

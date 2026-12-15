@@ -726,6 +726,9 @@ def main(argv):
         print('::warning::pronostics tennis de table : coffre R2 indisponible, rien de publié')
         return 0
     import allsports as AS
+    if not AS.creneau_gratuit(int(os.environ.get('TT_TOUTES_LES_GRATUIT', '3')), 41):   # 1033 : formule gratuite
+        print('pronostics tennis de table : formule gratuite, hors créneau (une heure sur 3) — rien de demandé')
+        return 0
     try:
         passage(racine, AS.Client(cle, minutes=float(os.environ.get('TT_MINUTES', '10'))), cf)
     except AS.Arret as e:
