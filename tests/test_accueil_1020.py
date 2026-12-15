@@ -11,7 +11,7 @@ B = (RACINE / 'algo' / 'basket.html').read_text(encoding='utf-8')
 def test_bloc_offerts_et_tuiles_dans_main_avant_les_matchs():
     i_oj, i_tu, i_band = H.index('id="offerts-jour"'), H.index('id="tuiles-acc"'), H.index('id="atouts-band"')
     assert i_oj < i_tu < i_band
-    for k in ('matchs', 'surs', 'plus', 'bilan'):
+    for k in ('matchs', 'surs', 'arena', 'bilan'):   # 1025 : Arena à la place de Plus (Plus est au centre de la barre)
         assert f'data-tuile="{k}"' in H
 
 
@@ -52,7 +52,7 @@ def test_lien_direct_basket():
 
 
 def test_vocabulaire_public():
-    bloc = H[H.index('// 1020 (Lucas, 15/12/2026 : « mets'):H.index("document.addEventListener('click', e => {\n  const c = e.target.closest && e.target.closest('[data-oj-t]")]
+    bloc = H[H.index('// 1020 (Lucas, 15/12/2026 : « mets'):H.index("  const c = e.target.closest && e.target.closest('[data-oj-t]")]
     for mot in ('marché', 'pinnacle', 'value', 'clôture', 'parier'):
         assert mot not in bloc.lower()
 
@@ -60,3 +60,10 @@ def test_vocabulaire_public():
 def test_noms_basket_objets():
     # 1022 : dans basket.json et nba.json, m.dom vaut {code, nom}
     assert "x && typeof x === 'object' ? (x.nom || x.code)" in H
+
+
+def test_seulement_les_matchs_actuels_1024():
+    # 1024 : un match offert déjà joué (offert reste posé quelques jours) ne s'affiche plus ; les deux % font 100
+    assert 'function ojActuel(m)' in H
+    assert H.count('ojActuel(m))') == 2
+    assert "ojPc(100 - Math.round(m.p_dom))" in H and "ojPc(100 - Math.round(m.p_home * 100))" in H

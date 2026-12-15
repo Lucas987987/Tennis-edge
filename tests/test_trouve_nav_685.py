@@ -46,7 +46,7 @@ def test_trouve_criteres_sans_pari():
 
 def test_barre_du_bas():
     assert 'id="nav-bas"' in P and P.count('data-nav="') == 5
-    for k in ('matchs', 'qa', 'plus', 'bilan', 'arena'):   # 898 : « Décalages » à la place de « Demande » ; 982 : « Demande » revient
+    for k in ('accueil', 'matchs', 'plus', 'foot', 'basket'):   # 1025 : la même barre que le foot et le basket (Demande dans la fiche, bilan et Arena en tuiles)
         assert f'data-nav="{k}"' in P and f"'nav_{k}'" in V
     assert "stat('nav_' + k)" in P and '.nav-bas{display:none}' in P and '@media (max-width:760px){\n  .nav-bas{display:grid' in P
     assert "if (MODE_IMAGE) { const nb_ = document.getElementById('nav-bas'); if (nb_) nb_.remove(); }" in P
