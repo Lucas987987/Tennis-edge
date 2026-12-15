@@ -829,13 +829,18 @@ function resultatsComp(k) {   // les résultats, semaine par semaine (nos source
 }
 function joueursComp(k, equipe, quoi) {   // 1012 : quoi = 'buteurs', 'passeurs' ou 'cartons' (une rubrique) ; sans : tout
   const sj = !equipe && E.sj && saisonsJ(k)[E.sj] && typeof saisonsJ(k)[E.sj] === 'object' ? E.sj : '';   // 988 : une saison passée choisie
-  const J = sj ? saisonsJ(k)[sj] : CP()[k] && CP()[k].joueurs, tete = equipe ? '' : selSaison(k);
-  if (!J) return equipe ? '' : tete + `<p class="vide">${tx('Buteurs et cartons : la collecte de la saison est en cours.', 'Scorers and cards: this season is still being collected.')}</p>`;
+  const J0 = sj ? saisonsJ(k)[sj] : CP()[k] && CP()[k].joueurs, tete = equipe ? '' : selSaison(k);
+  if (!J0 && !(!sj && CP()[k] && CP()[k].joueurs_off)) return equipe ? '' : tete + `<p class="vide">${tx('Buteurs et cartons : la collecte de la saison est en cours.', 'Scorers and cards: this season is still being collected.')}</p>`;
   const bloc = (titre, L, pen) => { L = (Array.isArray(L) ? L : []).filter(r => !equipe || r[1] === equipe).slice(0, equipe ? 8 : 20);
     return L.length ? `<p style="margin:12px 0 2px"><b>${titre}</b></p><table class="jr-t">${L.map((r, i) => `<tr><td>${i + 1}. ${esc(r[0])}${equipe ? '' : ` <small>${esc(r[1])}</small>`}</td><td><b>${txtNb(r[2])}</b>${pen && nb(r[3]) !== null && r[3] > 0 ? ` <small>(${r[3]} pen.)</small>` : ''}</td></tr>`).join('')}</table>` : ''; };
+  const J = J0 || {};
   const de = c => !quoi || quoi === c;
-  const h = (de('buteurs') ? bloc(tx('⚽ Buteurs', '⚽ Top scorers'), J.buteurs, true) : '') + (de('passeurs') ? bloc(tx('🎯 Passeurs', '🎯 Assists'), J.passeurs) : '') + (de('cartons') ? bloc(tx('🟨 Cartons jaunes', '🟨 Yellow cards'), J.jaunes) + bloc(tx('🟥 Cartons rouges', '🟥 Red cards'), J.rouges) : '');
+  // 1016 : passeurs de la saison en cours d'après les totaux ESPN des effectifs (plus complets que les résumés de match)
+  const O = !sj && CP()[k] && CP()[k].joueurs_off, offP = O && Array.isArray(O.passeurs) && O.passeurs.length ? O.passeurs : null;
+  const pas = offP ? bloc(tx('🎯 Passeurs', '🎯 Assists'), offP) + (equipe ? '' : `<p class="sub">${tx('Passes décisives de la saison, totaux ESPN.', 'Season assists, ESPN totals.')}</p>`) : bloc(tx('🎯 Passeurs', '🎯 Assists'), J.passeurs);
+  const h = (de('buteurs') ? bloc(tx('⚽ Buteurs', '⚽ Top scorers'), J.buteurs, true) : '') + (de('passeurs') ? pas : '') + (de('cartons') ? bloc(tx('🟨 Cartons jaunes', '🟨 Yellow cards'), J.jaunes) + bloc(tx('🟥 Cartons rouges', '🟥 Red cards'), J.rouges) : '');
   const note = sj ? tx(`Saison ${esc(libSaison(sj))} : d'après ${txtNb(J.n)} matchs sur ${txtNb(J.m)} dont la chronologie est connue ; passes décisives connues pour ${txtNb(J.pm)} matchs.`, `${esc(libSaison(sj))} season: from ${txtNb(J.n)} of ${txtNb(J.m)} matches with a known timeline; assists known for ${txtNb(J.pm)} matches.`)
+    : offP ? tx(`Buteurs et cartons d'après ${txtNb(J.n)} matchs dont la chronologie est connue.`, `Scorers and cards from ${txtNb(J.n)} matches with a known timeline.`)
     : tx(`D'après ${txtNb(J.n)} matchs dont la chronologie est connue ; les passes décisives ne sont pas données pour tous les matchs.`, `From ${txtNb(J.n)} matches with a known timeline; assists are not given for every match.`);
   return h ? tete + h + (equipe ? '' : `<p class="sub">${note}</p>`) : (equipe ? '' : tete + `<p class="vide">${tx('Rien à afficher pour le moment.', 'Nothing to show yet.')}</p>`);
 }
