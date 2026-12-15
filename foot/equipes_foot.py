@@ -116,7 +116,10 @@ def _ligne(entree, position: int) -> dict | None:
         out["ded"] = abs(ded)
     note = _txt(_d(e.get("note")).get("description"), 40)
     if note:
-        out["note"] = note
+        out["note"] = note                                # 1012 : la zone (qualification, relégation…), telle qu'écrite
+        coul = _txt(_d(e.get("note")).get("color"), 9)
+        if re.fullmatch(r"#?[0-9A-Fa-f]{6}", coul):
+            out["nc"] = "#" + coul.lstrip("#").lower()    # sa couleur chez la source (repli quand la zone est inconnue de la page)
     return out
 
 
@@ -297,7 +300,7 @@ def classement_officiel(off, auj: dt.date, calcule=None, equipe=lambda n: n) -> 
         lignes = []
         for x in _l(_d(g).get("lignes")):
             nom = str(equipe(x["e"]) or x["e"])
-            r = {"e": nom, **{k: x[k] for k in ("rang", "j", "g", "n", "p", "bp", "bc", "diff", "pts", "ded", "note")
+            r = {"e": nom, **{k: x[k] for k in ("rang", "j", "g", "n", "p", "bp", "bc", "diff", "pts", "ded", "note", "nc")
                               if x.get(k) is not None}}
             if formes.get(nom):
                 r["forme"] = formes[nom]

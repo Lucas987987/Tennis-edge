@@ -30,6 +30,7 @@ jobs:
           sparse-checkout: |
             /foot/
             /scripts/r2_io.py
+            /scripts/allsports.py
             /scripts/indexnow.py
             /basket/pages_basket.py
             /basket/cartes_basket.py
@@ -125,6 +126,45 @@ jobs:
           python foot/equipes_foot.py --sonde 2>&1 | tee /tmp/sonde_1009.log || true
           echo '### Foot - sonde 1009 (formes seulement)' >> "$GITHUB_STEP_SUMMARY"
           sed 's/^/    /' /tmp/sonde_1009.log >> "$GITHUB_STEP_SUMMARY" || true
+      # 1012 (15/12/2026, Lucas : « j'ai cette API » — les ABSENTS d'un match, qu'ESPN ne donne pas au foot) : un second
+      # fournisseur de données de match (RapidAPI), en complément d'ESPN (foot/absents_foot.py, règles dans sa docstring).
+      # Le quota redevient gratuit et PARTAGÉ avec le tennis de table et le badminton après le 26/12 : le foot a un budget
+      # journalier strict (30 requêtes par jour UTC, un seul compteur : foot/brut/sofa_etat.json), réservé aux absents des
+      # matchs des 7 championnats publiés et des Coupes d'Europe qui commencent dans les 36 h — une requête par match, une
+      # seule fois, au dernier passage avant le coup d'envoi. 401, 403, 429 ou quota bas : arrêt propre, la page garde ESPN
+      # seul. Aucun prix n'est lu. Le journal n'écrit que des compteurs. Hôte et chemins réglables ici, sans toucher au code
+      # (une autre API du même fournisseur, avec son propre quota). FOOT_SOFA_RAISONS reste vide tant que la sonde n'a pas
+      # confirmé les codes de motif (exemple une fois confirmés : '1:blessure,3:suspension').
+      - name: Absents des matchs proches (1012)
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          FOOT_SOFA_HOTE: 'allsportsapi2.p.rapidapi.com'
+          FOOT_SOFA_PREFIXE: '/api'
+          FOOT_SOFA_BUDGET_JOUR: '30'
+          FOOT_SOFA_PASSAGES: '6:41,12:41,18:41'
+          FOOT_SOFA_RAISONS: ''
+          ALLSPORTS_RESERVE: '20'
+        run: |
+          python foot/absents_foot.py --collecte 2>&1 | tail -n 3 || true
+      # 1012 : la sonde — lecture seule, 25 requêtes au plus, UNE fois par jour au plus (les autres passages ne lisent
+      # rien), arrêtée d'elle-même après le 25/12 (retour à la formule gratuite). Elle n'imprime QUE des codes HTTP, des
+      # noms de champs et des compteurs — jamais un nom de joueur ou d'équipe, jamais un prix, jamais la clé. À retirer une
+      # fois les formes confirmées.
+      - name: Sonde du second fournisseur (1012, formes seulement)
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          FOOT_SOFA_HOTE: 'allsportsapi2.p.rapidapi.com'
+          FOOT_SOFA_PREFIXE: '/api'
+          FOOT_SOFA_SONDE_FIN: '2026-12-25'
+          ALLSPORTS_RESERVE: '60'
+        run: |
+          python foot/absents_foot.py --sonde 2>&1 | tee /tmp/sonde_1012.log || true
+          echo '### Foot - sonde 1012 (formes seulement)' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/sonde_1012.log >> "$GITHUB_STEP_SUMMARY" || true
       - name: Publier les résultats
         run: |
           set -euo pipefail

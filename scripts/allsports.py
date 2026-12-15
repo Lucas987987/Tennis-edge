@@ -31,8 +31,9 @@ class Arret(Exception):
 
 class Client:
     def __init__(self, cle, minutes=None, reserve=RESERVE, ouvrir=None, pause=PAUSE, horloge=time.monotonic,
-                 dormir=time.sleep):
+                 dormir=time.sleep, hote=None):
         self.cle, self.reserve, self.pause = cle, reserve, pause
+        self.hote = hote or HOTE          # 1012 : une autre API du même fournisseur (son propre quota), sans toucher au code
         self.ouvrir = ouvrir or urllib.request.urlopen
         self.horloge, self.dormir = horloge, dormir
         self.fin = horloge() + minutes * 60 if minutes else None
@@ -45,8 +46,8 @@ class Client:
                 self.dormir(attente)
         self.dernier = self.horloge()
         self.n += 1
-        req = urllib.request.Request(f"https://{HOTE}{chemin}", headers={
-            'X-RapidAPI-Key': self.cle, 'X-RapidAPI-Host': HOTE, 'Accept': 'application/json'})
+        req = urllib.request.Request(f"https://{self.hote}{chemin}", headers={
+            'X-RapidAPI-Key': self.cle, 'X-RapidAPI-Host': self.hote, 'Accept': 'application/json'})
         brut, ent = b'', {}
         try:
             with self.ouvrir(req, timeout=40) as r:
