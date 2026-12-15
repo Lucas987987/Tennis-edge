@@ -58,6 +58,22 @@ calendriers officiels ATP du 14/01/2026 et WTA du 01/10/2026). Ce qui change :
      déjà gagnés par chaque place). C'est le tirage et les résultats, publics partout : aucun % de l'algo. Gardé dans la
      version libre et copié dans algo/tableau_journal.json (clé « _tableaux »), pour les pages du tournoi (parcours de
      chaque joueur, les Français, mon tableau à remplir). Les chances tour par tour restent réservées, comme avant.
+15/12/2026 (paquet 1015, Lucas : « je veux tout pour l'Open » — le tableau des qualifications) — règle écrite avant :
+ 12. LES QUALIFICATIONS (QUALIFS : l'Open d'Australie). Même source que le tableau final : la page Wikipédia du tableau
+     des qualifications (« … – Men's singles qualifying », « … – Women's singles qualifying »), 16 sections de 8 joueurs,
+     trois tours, un qualifié par section. Deux pages lues par passage pendant la période des qualifications, AUCUN
+     appel à TennisApi (le quota n'est pas touché). Public (tirage et résultats, aucun %) : « places » (nom, tête de
+     série, pays), « avance » (tours gagnés : 3 = qualifié) et « scores » — publiés dans la version libre et copiés
+     dans algo/tableau_journal.json (clé « _qualifs ») pour les pages du tournoi. Réservé (comme les chances tour par
+     tour du tableau final) : dans chaque section, les chances de chaque joueur d'atteindre le 2e tour, le 3e tour et
+     de se qualifier, calculées exactement (règle 2) avec le % de la MÊME chaîne que les pages de match (règle 1), au
+     format des qualifications (tour « Qualification… » : 2 sets gagnants pour tous). La version libre n'en garde que
+     les trois joueurs les plus proches de se qualifier. Une rencontre n'est calculée qu'une fois (pas de recalcul
+     toutes les 24 h : le % d'un match programmé est celui de sa page de match) ; une section dont un nom manque ou
+     dont une rencontre attend encore son % ne publie aucune chance. Tant que le tirage n'est pas sur la page (moins
+     de QUALIFS_CONNUS_MIN noms lus), rien n'est écrit nulle part. Jamais bloquant : une erreur ici ne touche pas au
+     tableau final. Fichiers : site/algo/tableau_<fichier>-qualifs.json (Plus) et …-qualifs_libre.json (les autres),
+     servis par la route des tableaux simulés du worker (/tableau_ao-qualifs.json), sans changement du worker.
 Usage : python simulateur/tableau_tournoi.py <racine>   (TABLEAU_FORCER=1 : hors période ; TABLEAU_COFFRE_LOCAL=<dossier>)
         python simulateur/tableau_tournoi.py <racine> --sonde 2026   (vérification de la lecture, comptes seulement)
 """
@@ -493,6 +509,312 @@ def pourcentages_algo(racine, demandes, tournoi, maintenant, tours=None):
     return out
 
 
+# ---------------------------------------------------------------- 1015 : les qualifications (règle 12)
+
+# période de lecture : du tirage des qualifications (deux jours avant) au lendemain du début du tableau final
+QUALIFS = {
+    'ao-2027': {'du': '2027-01-09', 'au': '2027-01-18', 'fichier': 'tableau_ao-qualifs',
+                'circuits': {
+                    'ATP': {'pages': ["2027 Australian Open – Men's singles qualifying"], 'tournoi': 'Australian Open Men Singles'},
+                    'WTA': {'pages': ["2027 Australian Open – Women's singles qualifying"], 'tournoi': 'Australian Open Women Singles'}}},
+}
+QUALIFS_SECTIONS, QUALIFS_PAR_SECTION, QUALIFS_TOURS_N = 16, 8, 3
+QUALIFS_PLACES = QUALIFS_SECTIONS * QUALIFS_PAR_SECTION
+QUALIFS_CONNUS_MIN = 96            # en dessous : la page existe mais le tirage n'y est pas encore → « attente », rien d'écrit
+# noms des tours donnés à la chaîne de l'algo : « qualif » dans le tour = règles des qualifications (2 sets gagnants)
+QUALIFS_TOURS = ['Qualification Round 1', 'Qualification Round 2', 'Qualification Final']
+QUALIFS_PAIRES_MAX = int(os.environ.get('TABLEAU_QUALIFS_PAIRES_MAX', '300'))   # rencontres calculées par passage, au plus
+
+
+def _jeux(v):
+    """Une case de score (« 7<sup>7</sup> » en gras ou non, « 6{{sup|4}} », « 3r », « w/o ») → (jeux | None, jeu décisif | None, reste)."""
+    v = re.sub(r'<!--.*?-->', '', str(v or ''), flags=re.S)
+    v = re.sub(r"'{2,}", '', v)
+    tb = re.search(r'<sup>\s*(\d+)\s*</sup>|\{\{\s*sup\s*\|\s*(\d+)\s*\}\}', v, re.I)
+    base = re.sub(r'<sup>.*?</sup>|\{\{[^{}]*\}\}|<[^>]+>|&nbsp;', '', v, flags=re.I | re.S).strip()
+    m = re.match(r'(\d+)', base)
+    return (int(m.group(1)) if m else None, int(tb.group(1) or tb.group(2)) if tb else None,
+            (base[m.end():] if m else base).strip().lower())
+
+
+def score_du_match(sa, sb, a_gagne=True):
+    """Le score vu du vainqueur (« 6-4 6-7(5) 7-5 », « 6-2 3-0 ab. », « w/o ») ; '' s'il n'est pas lisible."""
+    try:
+        sets, fin = [], ''
+        for k in sorted(set(sa) | set(sb)):
+            (ja, ta, ra), (jb, tb, rb) = _jeux(sa.get(k)), _jeux(sb.get(k))
+            for r_ in (ra, rb):
+                if 'w/o' in r_ or 'wo' == r_:
+                    return 'w/o'
+                if r_.startswith('r'):                  # « r », « ret. » : abandon
+                    fin = ' ab.'
+            if ja is None or jb is None:
+                continue
+            g, p_, tg, tp = (ja, jb, ta, tb) if a_gagne else (jb, ja, tb, ta)
+            court = tp if g > p_ else tg                # les points du perdant du jeu décisif
+            sets.append(f"{g}-{p_}" + (f"({court})" if court is not None else ''))
+        return (' '.join(sets) + fin).strip() if sets else ('ab.' if fin else '')
+    except Exception:  # noqa: BLE001 — un score illisible ne bloque jamais le tableau
+        return ''
+
+
+def _modeles_q(texte):
+    """Comme _modeles, avec les scores : [(nb équipes, {(tour, rang): {'nom', 'gras', 'tete', 'scores': {set: brut}}})]."""
+    out = []
+    for m in re.finditer(r'\{\{\s*(\d+)TeamBracket', texte):
+        params, _ = _parametres(texte, m.start())
+        champs = {}
+        for k, v in params:
+            x = re.fullmatch(r'RD(\d)-(team|seed)0*(\d+)', k)
+            if x:
+                champs.setdefault((int(x.group(1)), int(x.group(3))), {})[x.group(2)] = v
+                continue
+            x = re.fullmatch(r'RD(\d)-score0*(\d+)-(\d)', k)
+            if x and v.strip():
+                champs.setdefault((int(x.group(1)), int(x.group(2))), {}).setdefault('scores', {})[int(x.group(3))] = v
+        equipes = {}
+        for cle, c in champs.items():
+            nom, gras = nom_equipe(c.get('team'))
+            tete = re.sub(r"[^A-Za-z0-9]", '', re.sub(r'<!--.*?-->', '', c.get('seed') or '', flags=re.S)) or None
+            equipes[cle] = {'nom': nom, 'gras': gras, 'tete': tete, 'scores': c.get('scores') or {}}
+        out.append((int(m.group(1)), equipes))
+    return out
+
+
+def lire_qualifs(texte):
+    """Le tableau des qualifications : {'joueurs': [(nom | None, tête | None)] × 128 dans l'ordre du tableau,
+    'gagnants': {(tour 0-2, n° du match): nom}, 'scores': {(tour, n° du match): score vu du vainqueur}} ; None si la
+    page n'a pas exactement 16 tableaux de 8 (un par qualifié). Vainqueur d'un match : son nom au tour suivant, sinon
+    le seul des deux écrit en gras ; au dernier tour (le qualifié) : le nom en gras."""
+    if not texte:
+        return None
+    sections = [e for t, e in _modeles_q(texte) if t == QUALIFS_PAR_SECTION]
+    if len(sections) != QUALIFS_SECTIONS:
+        return None
+    vide = {'nom': None, 'gras': False, 'tete': None, 'scores': {}}
+    joueurs, gagnants, scores = [], {}, {}
+    for s, e in enumerate(sections):
+        for k in range(1, QUALIFS_PAR_SECTION + 1):
+            x = e.get((1, k), vide)
+            joueurs.append((x['nom'], x['tete']))
+        for q in (1, 2, 3):                                 # RD1 : 4 matchs, RD2 : 2, RD3 : 1
+            r, par_section = q - 1, QUALIFS_PAR_SECTION >> q
+            for k in range(1, par_section + 1):
+                a, b = e.get((q, 2 * k - 1), vide), e.get((q, 2 * k), vide)
+                if not a['nom'] or not b['nom']:
+                    continue
+                suivant = e.get((q + 1, k), vide)['nom'] if q < 3 else None
+                g = None
+                if suivant and _cmp(suivant) in (_cmp(a['nom']), _cmp(b['nom'])):
+                    g = a if _cmp(suivant) == _cmp(a['nom']) else b
+                elif a['gras'] != b['gras']:
+                    g = a if a['gras'] else b
+                if g is None:
+                    continue
+                m = s * par_section + k - 1
+                gagnants[(r, m)] = g['nom']
+                sc = score_du_match(a['scores'], b['scores'], g is a)
+                if sc:
+                    scores[(r, m)] = sc
+    return {'joueurs': joueurs, 'gagnants': gagnants, 'scores': scores}
+
+
+def qualifs_publiques(tab, texte):
+    """(places, avance, scores) — le tirage des qualifications et ses résultats, publics : aucun %."""
+    gag = gagnants_par_place(tab)
+    places, avance = places_publiques(tab, set(), gag, pays_du_tableau(texte), QUALIFS_PLACES)
+    scores = {f'{r}-{m}': tab['scores'][(r, m)] for (r, m) in sorted(gag) if tab['scores'].get((r, m))}
+    return places, avance, scores, gag
+
+
+def _section_de(r, m):
+    """(section, n° du match dans la section) du match m du tour r des qualifications."""
+    par_section = QUALIFS_PAR_SECTION >> (r + 1)
+    return m // par_section, m % par_section
+
+
+def circuit_qualifs(racine, circuit, conf, texte, cache, maintenant, budget, p_elo=None, algo=None):
+    """Renvoie (bloc publié complet, nombre de rencontres calculées ce passage). cache : modifié sur place.
+    « attente » tant que le tirage n'est pas sur la page ; sinon le tirage public et, pour chaque section dont les 8
+    noms sont connus et les rencontres calculées, les chances de chaque joueur (2e tour, 3e tour, qualifié)."""
+    tab = lire_qualifs(texte) if texte else None
+    if not tab or sum(1 for n, _ in tab['joueurs'] if n) < QUALIFS_CONNUS_MIN:
+        return {'statut': 'attente'}, 0
+    noms = [n for n, _ in tab['joueurs']]
+    tetes = [t for _, t in tab['joueurs']]
+    places_, avance, scores, gag = qualifs_publiques(tab, texte)
+    N = QUALIFS_PAR_SECTION
+    p_elo = p_elo or elo_rapide(racine, circuit, conf.get('surface') or 'Hard', False)
+    locaux, besoins = {}, {}
+    for s in range(QUALIFS_SECTIONS):
+        base = N * s
+        if any(not noms[base + k] for k in range(N)):
+            continue
+        g_loc = {}
+        for (r, m), i in gag.items():
+            sec, m_loc = _section_de(r, m)
+            if sec == s:
+                g_loc[(r, m_loc)] = i - base
+        locaux[s] = g_loc
+        besoins[s] = pre_selection(N, lambda i, j, b=base: p_elo(noms[b + i], noms[b + j]), g_loc)
+    a_faire = [(w, r, s, i, j) for s, B in besoins.items() for (i, j), (r, w) in B.items()
+               if not cache.get(cle_paire(noms[N * s + i], noms[N * s + j]))
+               or (cache[cle_paire(noms[N * s + i], noms[N * s + j])].get('p') is None
+                   and cache[cle_paire(noms[N * s + i], noms[N * s + j])].get('le', '') < (maintenant - dt.timedelta(hours=FRAIS_H)).isoformat())]
+    a_faire.sort(key=lambda x: (x[1], -x[0], x[2]))         # d'abord les matchs du 1er tour, puis les plus probables
+    a_faire = a_faire[:max(0, min(budget, QUALIFS_PAIRES_MAX))]
+    calc = 0
+    if a_faire:
+        demandes = [(noms[N * s + i], noms[N * s + j], r, [tetes[N * s + i], tetes[N * s + j]]) for _, r, s, i, j in a_faire]
+        res = (algo or pourcentages_algo)(racine, demandes, conf['tournoi'], maintenant, QUALIFS_TOURS)
+        attendues = {}
+        for a, b, _r, _t in demandes:                       # 996 : le % est rangé sous les noms du tableau
+            attendues.setdefault((_cle_nom(a), _cle_nom(b)), (a, b))
+        rendues = set()
+        for (a, b), q in (res or {}).items():
+            if (_cle_nom(a), _cle_nom(b)) in attendues:
+                a, b = attendues[(_cle_nom(a), _cle_nom(b))]
+            elif (_cle_nom(b), _cle_nom(a)) in attendues:
+                a, b = attendues[(_cle_nom(b), _cle_nom(a))]
+                q = 1 - q
+            else:
+                continue
+            cache[cle_paire(a, b)] = {'p': round(q if a <= b else 1 - q, 5), 'le': maintenant.isoformat(timespec='seconds')}
+            rendues.add(cle_paire(a, b))
+            calc += 1
+        for a, b, _r, _t in demandes:                       # règle 10 : demandée, pas rendue par la chaîne
+            k = cle_paire(a, b)
+            x = cache.get(k) or {}
+            if k not in rendues and x.get('p') is None:
+                cache[k] = {'p': None, 'essais': int(x.get('essais') or 0) + 1, 'le': maintenant.isoformat(timespec='seconds')}
+    sections, manquantes, n_algo, n_besoin = [], 0, 0, 0
+    for s in range(QUALIFS_SECTIONS):
+        base = N * s
+        if s not in besoins:
+            sections.append({'s': s, 'attente': True})
+            continue
+        connues, en_attente = {}, 0
+        for (i, j) in besoins[s]:
+            a, b = noms[base + i], noms[base + j]
+            q = p_lu(cache, a, b)
+            if q is not None:
+                connues[(i, j)] = q
+            elif not (cache.get(cle_paire(a, b)) or {}).get('essais'):
+                en_attente += 1
+        n_besoin += len(besoins[s])
+        n_algo += len(connues)
+        manquantes += en_attente
+        if en_attente:                                      # pas encore calculée : aucune chance publiée pour la section
+            sections.append({'s': s, 'attente': True})
+            continue
+        f = forces(connues)
+
+        def p(i, j, connues=connues, f=f, base=base):
+            if (i, j) in connues:
+                return connues[(i, j)]
+            if (j, i) in connues:
+                return 1 - connues[(j, i)]
+            if i in f and j in f:
+                return 1 / (1 + math.exp(-(f[i] - f[j])))
+            return p_elo(noms[base + i], noms[base + j])
+        P = calculer(N, p, locaux[s])
+        J = [{'n': noms[base + i], 't': tetes[base + i], 'i': base + i, 'p': [round(100 * P[i][r], 1) for r in (1, 2, 3)],
+              'e': _elimine(i, locaux[s])} for i in range(N)]
+        J.sort(key=lambda x: (-x['p'][2], -x['p'][1], -x['p'][0], x['i']))
+        sections.append({'s': s, 'joueurs': J})
+    return {'statut': 'pret' if manquantes == 0 else 'partiel', 'places': places_, 'avance': avance, 'scores': scores,
+            'sections': sections, 'qualifies': sum(1 for v in avance if v >= QUALIFS_TOURS_N),
+            'empreinte': sorted('%d-%d-%d' % (r, m, i) for (r, m), i in gag.items()),
+            'calcul': {'rencontres': n_besoin, 'algo': n_algo, 'manquantes': manquantes, 'ce_passage': calc}}, calc
+
+
+def libre_qualifs(complet):
+    """Version publique des qualifications : le tirage, les résultats, et les trois joueurs les plus proches de se
+    qualifier (parmi ceux qui ne le sont pas encore) ; jamais les chances de chaque section."""
+    out = {k: v for k, v in complet.items() if k != 'circuits'}
+    out['circuits'] = {}
+    for c, b in (complet.get('circuits') or {}).items():
+        bb = {k: v for k, v in b.items() if k in ('statut', 'places', 'avance', 'scores', 'qualifies')}
+        cands = [j for s in (b.get('sections') or []) for j in (s.get('joueurs') or []) if not j.get('e') and j['p'][2] < 100]
+        cands.sort(key=lambda j: (-j['p'][2], j['i']))
+        if cands:
+            bb['top'] = [{'n': j['n'], 't': j['t'], 'q': j['p'][2]} for j in cands[:3]]
+        out['circuits'][c] = bb
+    out['complet'] = False
+    return out
+
+
+def noter_journal_qualifs(racine, cle, lib, maintenant, periode=None):
+    """Le tirage des qualifications et ses résultats (publics : places, tours gagnés, scores — aucun %) dans
+    algo/tableau_journal.json, clé « _qualifs », pour les pages du tournoi. Dans les dates des qualifications seulement
+    (996 : un essai forcé n'écrit jamais dans le fichier public)."""
+    jour = maintenant.date().isoformat()
+    if periode and not (periode[0] <= jour <= periode[1]):
+        return False
+    tirage = {c: {'places': b['places'], 'avance': b.get('avance') or [], 'scores': b.get('scores') or {}, 'statut': b.get('statut')}
+              for c, b in (lib.get('circuits') or {}).items() if b.get('places')}
+    if not tirage:
+        return False
+    chemin = os.path.join(racine, JOURNAL)
+    try:
+        with open(chemin, encoding='utf-8') as f:
+            J = json.load(f)
+    except (OSError, ValueError):
+        J = {}
+    J.setdefault('_qualifs', {})[cle] = tirage
+    os.makedirs(os.path.dirname(chemin), exist_ok=True)
+    with open(chemin, 'w', encoding='utf-8') as f:
+        json.dump(J, f, ensure_ascii=False, indent=1, sort_keys=True)
+    return True
+
+
+def qualifs_actives(q, maintenant):
+    return os.environ.get('TABLEAU_QUALIFS_FORCER') == '1' or q['du'] <= maintenant.date().isoformat() <= q['au']
+
+
+def passer_qualifs(racine, t, cf, maintenant, budget):
+    """Un passage des qualifications d'un tournoi (règle 12) : lit les deux pages, calcule au plus « budget »
+    rencontres, publie au coffre et note le tirage public dans le journal. Renvoie le nombre de rencontres calculées.
+    Rien n'est écrit tant qu'aucun tirage n'est lu, ni si rien n'a changé depuis le dernier passage."""
+    q = QUALIFS.get(t['cle'])
+    if not q or not qualifs_actives(q, maintenant):
+        return 0
+    cle_cache = f"prive/tableau/{t['cle']}_qualifs_rencontres.json"
+    cle_site, cle_libre = f"site/algo/{q['fichier']}.json", f"site/algo/{q['fichier']}_libre.json"
+    cache = _lire_json(cf, cle_cache) or {}
+    cache_avant = _json(cache)
+    doc = {'tournoi': t['cle'], 'nom': t['nom'], 'genere_le': maintenant.isoformat(timespec='seconds') + 'Z',
+           'tours': ['q2', 'q3', 'qualifie'], 'source_tableau': 'Wikipédia (tableau officiel recopié)', 'circuits': {}, 'complet': True}
+    total = 0
+    for c, conf in q['circuits'].items():
+        bloc, n = circuit_qualifs(racine, c, conf, texte_du_tableau(conf), cache.setdefault(c, {}), maintenant, budget - total)
+        total += n
+        doc['circuits'][c] = bloc
+        k = bloc.get('calcul') or {}
+        print(f"  qualifications {c} : {bloc['statut']} · qualifiés {bloc.get('qualifies', 0)}/{QUALIFS_SECTIONS} · rencontres "
+              f"{k.get('rencontres', 0)} · calculées par l'algo {k.get('algo', 0)} (dont {k.get('ce_passage', 0)} ce passage)")
+    if total or _json(cache) != cache_avant:
+        cf.put(cle_cache, _json(cache), content_type='application/json')
+    if not any(b.get('places') for b in doc['circuits'].values()):
+        print(f"Qualifications {t['cle']} : tirage pas encore lu, rien de publié.")
+        return total
+    avant = _lire_json(cf, cle_site) or {}
+    def fond(d):                                     # ce qui compte : tout sauf l'heure et le compte du passage
+        d = json.loads(_json(d).decode('utf-8'))
+        d.pop('genere_le', None)
+        for bloc in (d.get('circuits') or {}).values():
+            (bloc.get('calcul') or {}).pop('ce_passage', None)
+        return d
+    if avant and fond(avant) == fond(doc):
+        print(f"Qualifications {t['cle']} : rien de nouveau, publication inchangée.")
+        return total
+    cf.put(cle_site, _json(doc), content_type='application/json')
+    cf.put(cle_libre, _json(libre_qualifs(doc)), content_type='application/json')
+    noter_journal_qualifs(racine, t['cle'], libre_qualifs(doc), maintenant, (q['du'], q['au']))
+    print(f"Qualifications {t['cle']} publiées.")
+    return total
+
+
 # ---------------------------------------------------------------- coffre
 
 class CoffreLocal:
@@ -783,6 +1105,33 @@ def sonde(racine, annee='2026', tournois=None):
             print(f"SONDE {t['cle']} {c} : {verdict} · {N} places · joueurs lus {nommes}/{conf['taille']} · exemptés {len(byes)}"
                   f"/{N - conf['taille']} · vainqueurs lus {len(lu['gagnants'])} (cohérents {len(gag)}) · champion "
                   f"{'trouvé' if (R - 1, 0) in gag else 'non trouvé'}")
+    for t in tournois or TOURNOIS:                   # 1015 : les qualifications (règle 12), comptes seulement
+        for c, conf in ((QUALIFS.get(t['cle']) or {}).get('circuits') or {}).items():
+            lu = None
+            for titre in [x.replace('2027', str(annee)) for x in conf['pages']]:
+                x = lire_tableau(titre)
+                if x:
+                    try:
+                        lu = lire_qualifs(x)
+                        _pl, av, sc, gag = qualifs_publiques(lu, x) if lu else (None, [], {}, {})
+                    except Exception as e:  # noqa: BLE001
+                        lu = None
+                        print(f"SONDE {t['cle']} {c} qualifications : erreur de lecture ({type(e).__name__})")
+                    break
+            else:
+                print(f"SONDE {t['cle']} {c} qualifications : page introuvable")
+                continue
+            if not lu:
+                mods = {}
+                for n_, _ in _modeles(x):
+                    mods[n_] = mods.get(n_, 0) + 1
+                vu = ', '.join(f"{v}×{k}" for k, v in sorted(mods.items(), reverse=True)) or 'aucun'
+                print(f"SONDE {t['cle']} {c} qualifications : page trouvée, tableau NON LU (attendu {QUALIFS_SECTIONS}×{QUALIFS_PAR_SECTION} ; modèles vus : {vu})")
+                continue
+            nommes, qualifies = sum(1 for n, _ in lu['joueurs'] if n), sum(1 for v in av if v >= QUALIFS_TOURS_N)
+            verdict = 'OK' if nommes == QUALIFS_PLACES and qualifies == QUALIFS_SECTIONS and len(gag) == QUALIFS_PLACES - QUALIFS_SECTIONS else 'À VÉRIFIER'
+            print(f"SONDE {t['cle']} {c} qualifications : {verdict} · joueurs lus {nommes}/{QUALIFS_PLACES} · vainqueurs lus "
+                  f"{len(lu['gagnants'])} (cohérents {len(gag)}/{QUALIFS_PLACES - QUALIFS_SECTIONS}) · qualifiés {qualifies}/{QUALIFS_SECTIONS} · scores lus {len(sc)}")
     return 0
 
 
@@ -824,6 +1173,10 @@ def main(argv):
                   f" · sans réponse de l'algo {k.get('sans_algo', 0)}")
             if k.get('sans_algo'):                    # 996 : à vérifier (nom du tableau non rapproché ?), jamais un nom ici
                 print(f"::warning::tableau {t['cle']} {c} : {k['sans_algo']} rencontre(s) sans % de l'algo (repli utilisé)")
+        try:                                         # 1015, règle 12 : les qualifications, jamais bloquant
+            passer_qualifs(racine, t, cf, maintenant, budget)
+        except Exception as x:  # noqa: BLE001
+            print(f"::warning::qualifications {t['cle']} non calculées ({type(x).__name__})")
         cle_m = lambda b: (b.get('empreinte'), b.get('statut'), b.get('connus'))   # 734 : + places connues (inscrits)
         meme = all(cle_m(doc['circuits'][c]) == cle_m((avant.get('circuits') or {}).get(c, {})) for c in doc['circuits'])
         age_h = 1e9
