@@ -11,7 +11,7 @@ B = (RACINE / 'algo' / 'basket.html').read_text(encoding='utf-8')
 def test_bloc_offerts_et_tuiles_dans_main_avant_les_matchs():
     i_oj, i_tu, i_band = H.index('id="offerts-jour"'), H.index('id="tuiles-acc"'), H.index('id="atouts-band"')
     assert i_oj < i_tu < i_band
-    for k in ('matchs', 'surs', 'plus', 'bilan'):
+    for k in ('matchs', 'surs', 'arena', 'bilan'):   # 1025 : Arena à la place de Plus (Plus est au centre de la barre)
         assert f'data-tuile="{k}"' in H
 
 
@@ -52,7 +52,7 @@ def test_lien_direct_basket():
 
 
 def test_vocabulaire_public():
-    bloc = H[H.index('// 1020 (Lucas, 15/12/2026 : « mets'):H.index("document.addEventListener('click', e => {\n  const c = e.target.closest && e.target.closest('[data-oj-t]")]
+    bloc = H[H.index('// 1020 (Lucas, 15/12/2026 : « mets'):H.index("  const c = e.target.closest && e.target.closest('[data-oj-t]")]
     for mot in ('marché', 'pinnacle', 'value', 'clôture', 'parier'):
         assert mot not in bloc.lower()
 
