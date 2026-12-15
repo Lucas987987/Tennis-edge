@@ -1,6 +1,6 @@
 # Récapitulatif de l’apprentissage — 2026-W51
 
-Généré le 2026-12-15T00:36:38+00:00 · état **a_verifier**.
+Généré le 2026-12-15T00:36:59+00:00 · état **a_verifier**.
 
 > Lecture seule des rapports hebdomadaires. Les populations restent séparées ; aucune adoption nouvelle n’est déclenchée par ce document et aucun gain de ROI n’est déduit.
 
@@ -8,8 +8,8 @@ Généré le 2026-12-15T00:36:38+00:00 · état **a_verifier**.
 
 - **Facteurs adoptés** : Adversaires communs, Conditions, Contexte du tournoi, dotation, Durée, Face-à-face, Forme et fatigue, Matchup, Morphologie, Points importants, Pression, Profil de réaction, Styles, Vitesse du court, voyage.
 - **Candidats encore en attente** : densite_air.
-- **Apprentissage sur nos propres pronostics** : non_adopte — 2405/400 matchs documentés ; en attente : 6 nouveaux matchs depuis le dernier jugement (il en faut 30)
-- **Pronostics récents évalués** : 2401 matchs ; exactitude de la combinaison 68.51 %.
+- **Apprentissage sur nos propres pronostics** : non_adopte — 2411/400 matchs documentés ; en attente : 12 nouveaux matchs depuis le dernier jugement (il en faut 30)
+- **Pronostics récents évalués** : 2395 matchs ; exactitude de la combinaison 68.52 %.
 - **Dérive** : surveillance ; 0 alerte(s).
 - **Champion modifié cette semaine** : oui.
 
@@ -56,8 +56,8 @@ Direct : **2405** pronostics sur **9** semaine(s). Rejoué : **7603** pronostics
 - **Gouvernance** : a_verifier.
 - **Promotions retenues** : aucune.
 - **Promotions différées** : aucune.
-- **Dérive** : surveillance, sur 2401 matchs ; alertes : aucune.
-- **Empreinte du champion** : `ae2f3d3b21db0d526733ccc39dfbad046bd4d544cb1e06263ba04b380dc42759`.
+- **Dérive** : surveillance, sur 2395 matchs ; alertes : aucune.
+- **Empreinte du champion** : `89cb37532fef0807c7f4a969a148db70f453d379d8991e82dd6225c42348b342`.
 - **Sources manquantes** : aucune.
 
 Ce récapitulatif décrit l’apprentissage et ses contrôles. Il ne constitue ni une preuve prospective supplémentaire ni une promesse d’amélioration future des vainqueurs, des scores ou du ROI.
