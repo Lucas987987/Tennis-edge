@@ -1,5 +1,5 @@
 {
-  "empreinte": "7745c9bd579a6afaea50c40e0ddefd7de5ed346331fd6ac76bfb2fb938679326",
+  "empreinte": "15bcf12f5365785d5e5f29e9f6c79483d04cb96d479a5755d729d05e1d6284fd",
   "choix": {
     "combinaison": {
       "adopte": true,
@@ -31,12 +31,12 @@
       "stabilite": "en place"
     },
     "combinaison_continue": {
-      "n": 2442,
+      "n": 2447,
       "min": 400,
       "adopte": false,
       "juge_jusqua": "2026-12-15T10:10",
-      "raison": "en attente : 5 nouveaux matchs depuis le dernier jugement (il en faut 30)",
-      "genere_le": "2026-12-15T19:21:27+00:00"
+      "raison": "en attente : 8 nouveaux matchs depuis le dernier jugement (il en faut 30)",
+      "genere_le": "2026-12-15T20:26:43+00:00"
     },
     "combinaison_feuilles": {
       "adopte": false,
@@ -7940,6 +7940,13 @@
         "CH"
       ],
       "adopte_brut": true
+    },
+    "dynamique": {
+      "demi_vie_fond": 365,
+      "adopte": false,
+      "variante": "fond_365",
+      "raison": "la variante actuelle (demi-vie 1 an, sans dérive récente) reste la meilleure sur 2023",
+      "genere_le": "2026-12-15T19:39:04+00:00"
     }
   },
   "semaine": "2026-W51"

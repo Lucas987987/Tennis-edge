@@ -1,0 +1,15 @@
+{
+ "genere_le": "2026-12-15T19:39:04+00:00",
+ "regle": "Variante choisie sur 2023 seulement ; adoptée si, sur les matchs ATP/WTA 2024 → 01/02/2026, la simulation pure trouve mieux le vainqueur (log loss plus basse) ET les points sont mieux prédits.",
+ "choix_2023": {
+  "fond_240": 0.537816,
+  "fond_365": 0.537765,
+  "fond_730": 0.53778,
+  "fond_365+recent_45": 0.538043,
+  "fond_365+recent_90": 0.538002
+ },
+ "variante_choisie": "fond_365",
+ "adopte": false,
+ "raison": "la variante actuelle (demi-vie 1 an, sans dérive récente) reste la meilleure sur 2023",
+ "duree_s": 265
+}
