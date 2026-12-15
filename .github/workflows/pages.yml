@@ -140,6 +140,8 @@ jobs:
             scripts/bilan_cotes.py
             scripts/decalages.py
             scripts/bilan_derives.py
+            scripts/archive_io.py
+            archives_coffre.json
             scripts/profil_matchs.py
             parts/hist_derives_*
             historique/tennis_data.csv.gz
@@ -328,6 +330,15 @@ jobs:
               || { echo "::warning::archive Sackmann indisponible : historique des pages joueurs depuis nos feuilles seulement"; rm -rf /tmp/sackmann; }
           fi
           du -sh /tmp/sackmann 2>/dev/null || true
+      # 1029 (paquet 1014, en attente jusqu'ici) — les semaines de relevés « dérivés » archivées au coffre reviennent dans
+      # un cache hors dépôt avant la construction (scripts/bilan_derives.py les relit de là). Sans coffre : un avertissement.
+      - name: Semaines archivées au coffre — cache de lecture (paquet 1029)
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/archive_io.py rapatrier 'parts/hist_derives_*'
       - name: Construire _site
         env:
           LAB_PRECEDENT: ${{ steps.precedent.outputs.base }}
