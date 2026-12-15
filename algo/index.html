@@ -187,6 +187,7 @@ h2{font-family:var(--disp);font-weight:400;font-size:1.45rem;line-height:1.15;ma
 .ecran-jeu{aspect-ratio:9/15;border-radius:12px;overflow:hidden}
 .commandes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .btn{border:1px solid var(--line2);background:rgba(var(--wv),.04);border-radius:999px;padding:9px 16px;cursor:pointer;font-weight:600;font-size:.95rem}
+.btn-partage-haut{display:block;width:100%;margin:12px 0 2px;background:rgba(var(--wv),.08);border-color:var(--line2)}.btn-partage-haut.bon{background:rgba(46,160,67,.16);border-color:rgba(46,160,67,.55)}
 .btn:hover{border-color:var(--ink)}
 .btn[aria-pressed="true"]{border-color:var(--ink);background:rgba(var(--wv),.12)}
 .btn.go{background:var(--ball);border-color:var(--ball);color:#160E33;font-family:var(--disp);font-weight:400;font-size:.9rem;letter-spacing:.02em}
@@ -895,6 +896,20 @@ body.carte #video{display:block;width:1080px;height:1350px}
 .dcx-n{display:flex;align-items:baseline;gap:10px}.dcx-n b{font-size:2.1rem;line-height:1}.dcx-n span{flex:1;font-size:.88rem;color:var(--dim)}
 .dcx-c small{font-size:.78rem;color:var(--dim)}
 .dcx-c .lien{align-self:flex-start;min-height:40px}
+/* 1017 (Lucas : « il faut la présentation, Voir le match est moche ») : cartes des plus sûrs, compactes et cliquables */
+.su-c{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--panel);margin-top:10px;color:inherit;text-decoration:none;font:inherit;text-align:left;width:100%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.su-c:active{transform:scale(.99)}.su-c.off{border-color:var(--p1)}
+.su-c .su-t{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;font-size:.76rem;color:var(--dim);min-width:0}
+.su-c .su-t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.su-c .su-t em{font-style:normal;font-weight:700;color:var(--bh);white-space:nowrap}
+.su-c .su-m{grid-column:1/-1;font-size:.86rem;font-weight:600;color:var(--dim)}
+.su-c .su-j{font-size:1.02rem;font-weight:700;line-height:1.25}
+.su-c .su-p{font-size:1.75rem;font-weight:800;line-height:1;text-align:right;white-space:nowrap}
+.su-c .su-b{grid-column:1/-1;position:relative;height:6px;border-radius:4px;background:var(--piste,rgba(127,127,160,.2));margin-top:4px}
+.su-c .su-b .f{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--p1)}
+.su-c .su-b .m{position:absolute;top:-3px;width:2px;height:12px;background:var(--ink,currentColor)}
+.su-c .su-d{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem;color:var(--dim)}
+.su-c .su-d i{font-style:normal;font-weight:700;color:var(--p1);white-space:nowrap}
+.su-plus{display:block;width:100%;margin-top:10px}
 .dcx-v{display:flex;align-items:center;gap:10px}.dcx-v i{flex:1;height:12px;border-radius:6px;background:var(--piste,rgba(127,127,160,.2))}
 .dcx-cta{margin-top:12px;padding:16px;border-radius:16px;background:var(--ink);color:var(--bg);display:flex;flex-direction:column;gap:8px}
 .dcx-foot{text-decoration:none;background:linear-gradient(135deg,#1F9D55,#0E6B3A);color:#fff}.dcx-foot span{font-size:.88rem;color:#D7F5E3}   /* 980 : les décalages du foot */
@@ -1737,6 +1752,9 @@ const T = {
   suivre_compte:n=>`Crée ton compte gratuit pour suivre ${n} : une étoile sur ses matchs et le filtre « Mes favoris ». Avec Plus, une notification à chacun de ses matchs.`,
   suivre_ok:n=>`★ ${n} est dans tes favoris.`,
   partager:'Partager', partage_copie:'Lien copié', partage_texte:(h,a)=>`${h} – ${a} : le pronostic de l’algo`,
+  partage_haut:'📤 Partager ce pronostic', partage_reussi:'✅ L’algo avait raison · partager',   // 1017
+  partage_pct:(h,a,f,p)=>`${h} – ${a} : l’algo donne ${f} gagnant à ${p}. Et toi, tu vois qui ?`,
+  partage_bon:(h,a,f,p)=>`✅ ${h} – ${a} : l’algo avait annoncé ${f} à ${p}. C’était juste.`,
   qa_titre:'Demande à l’algo', qa_sous:n=>`Choisis une question : la réponse vient des ${fmt(n)} simulations du match, sans aucune cote.`,
   qa_q:{deux:'gagne sans perdre de set', un_set:'gagne au moins un set', s1m:'gagne le 1er set et le match', jeux_j:'gagne plus de … jeux', ecart:'gagne avec plus de … jeux d’écart', total:'Plus de … jeux dans le match', tb:'Au moins un tie-break'},
   qa_rep:(q,c)=>`<b>${q}</b> des simulations · cote juste ${c}`, qa_joueur:'Joueur', qa_n:'Nombre',
@@ -2214,6 +2232,9 @@ const T = {
   suivre_compte:n=>`Create your free account to follow ${n}: a star on their matches and the “My favourites” filter. With Plus, a notification for each of their matches.`,
   suivre_ok:n=>`★ ${n} is in your favourites.`,
   partager:'Share', partage_copie:'Link copied', partage_texte:(h,a)=>`${h} – ${a}: the algorithm’s prediction`,
+  partage_haut:'📤 Share this prediction', partage_reussi:'✅ The algo got it right · share',   // 1017
+  partage_pct:(h,a,f,p)=>`${h} – ${a}: the algo picks ${f} to win at ${p}. Who’s your pick?`,
+  partage_bon:(h,a,f,p)=>`✅ ${h} – ${a}: the algo called ${f} at ${p}. Spot on.`,
   qa_titre:'Ask the algorithm', qa_sous:n=>`Pick a question: the answer comes from the match’s ${fmt(n)} simulations, no odds involved.`,
   qa_q:{deux:'wins without dropping a set', un_set:'wins at least one set', s1m:'wins the 1st set and the match', jeux_j:'wins more than … games', ecart:'wins by more than … games', total:'Over … games in the match', tb:'At least one tie-break'},
   qa_rep:(q,c)=>`<b>${q}</b> of simulations · fair odds ${c}`, qa_joueur:'Player', qa_n:'Number',
@@ -5452,8 +5473,20 @@ function lienMatch(m){
   // 684 : ?source=partage — les applis de messagerie ne disent pas d'où vient la visite ; le lien, lui, le dit
   return 'https://gamesetalgo.com' + (page ? (L === 'en' ? '/en' : '') + '/match/' + m.uid + '?source=partage' : (L === 'en' ? '/?lang=en&source=partage' : '/?source=partage') + '#match=' + encodeURIComponent(m.uid));
 }
+// 1017 (Lucas, 15/12/2026 : « 0 partage » dans l'entonnoir) : le message partagé dit le favori de l'algo et son %, et,
+// après le match, que l'algo avait raison quand c'est le cas — un message qui donne envie d'ouvrir le lien.
+function issueAlgo(m){
+  const am = D && D.apres_match && D.apres_match[m.uid], g = am && am.reel && am.reel.gagnant;
+  if (typeof m.p_home !== 'number' || m.p_home === .5 || (g !== 'home' && g !== 'away')) return null;
+  return (m.p_home > .5 ? 'home' : 'away') === g;
+}
+function textePartage(m){
+  if (typeof m.p_home !== 'number' || m.p_home === .5) return t('partage_texte', m.home, m.away);
+  const f = m.p_home > .5 ? m.home : m.away, p = pc0(Math.max(m.p_home, 1 - m.p_home));
+  return issueAlgo(m) === true ? t('partage_bon', m.home, m.away, f, p) : t('partage_pct', m.home, m.away, f, p);
+}
 async function partagerMatch(m, b){
-  const url = lienMatch(m), titre = t('partage_texte', m.home, m.away);
+  const url = lienMatch(m), titre = textePartage(m);
   // 541 : un partage compte seulement s'il a abouti (partage validé ou lien copié), pas un simple appui annulé
   if (navigator.share) { try { await navigator.share({ title: titre, text: titre, url }); stat('partage'); statEnvoyer(false); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); stat('partage'); statEnvoyer(false); } catch(e){ prompt(titre, url); return; }
@@ -5832,6 +5865,7 @@ function rendMdj(){
         <div class="tir" aria-hidden="true"><i style="width:${(p*100).toFixed(1)}%"></i></div>
         <div class="ligne l2"><span class="nm-w"><span class="nm" data-joueur="${esc(m.away)}">${esc(m.away)}</span>${badgesTop(m.away)}${etoile('joueur', m.away, m.away)}</span><span class="pc">${pc0(1-p)}</span></div>
         ${ligneTopsFiche(m)}
+        <button type="button" class="btn btn-partage-haut${issueAlgo(m) === true ? ' bon' : ''}" id="b-partager-haut">${esc(issueAlgo(m) === true ? t('partage_reussi') : t('partage_haut'))}</button>
         <div class="ligne" style="margin-top:8px"><span class="cj">${esc(t('cote_juste'))} ${odds(m.cotes_justes[0])}</span><span class="cj">${esc(t('cote_juste'))} ${odds(m.cotes_justes[1])}</span></div>
         <div class="bc-cj" data-bcj="${esc(m.uid)}" hidden></div>
         <p class="cj-note">${esc(L === 'fr' ? `Cote juste = 1 ÷ le % de l’algo (${pc0(Math.max(p, 1 - p))} → ${odds(m.cotes_justes[p >= .5 ? 0 : 1])}). Une autre façon d’écrire le %, pas la cote d’un opérateur.` : `Fair odds = 1 ÷ the algo’s % (${pc0(Math.max(p, 1 - p))} → ${odds(m.cotes_justes[p >= .5 ? 0 : 1])}). Another way to write the %, not an operator’s price.`)}</p>   <!-- 905 : audit -->
@@ -5896,6 +5930,8 @@ function rendMdj(){
   // sinon la fiche sur le site. Le partage du téléphone (WhatsApp, X, SMS…) ; ailleurs, le lien est copié.
   const bP = document.getElementById('b-partager');
   if (bP) bP.onclick = () => partagerMatch(m, bP);
+  const bPh = document.getElementById('b-partager-haut');            // 1017 : le même partage, en haut de la fiche
+  if (bPh) bPh.onclick = () => partagerMatch(m, bPh);
   const bQa = document.getElementById('b-qa');
   if (bQa && zone.querySelector('.fiche .qa')) {
     bQa.hidden = false;
@@ -11795,22 +11831,24 @@ function chargerSurs(force){
       : r.ok ? r.json().then(d => ({ ...d, plus: r.headers.get('X-Acces') === 'plus' })) : r.status === 404 ? { vide: true } : null)
     .then(d => { SU = d; rendSurs(); }).catch(() => { SU = null; rendSurs(); });
 }
+let SU_TOUT = false;   // 1017 : la liste entière dépliée
 function suPc(v, d){ return dec(v, d || 0) + (L === 'fr' ? ' %' : '%'); }
 function suSports(o){
   const fr = L === 'fr';
   return Object.keys(SU_SPORT).filter(k => o && o[k]).map(k => SU_SPORT[k][0] + ' ' + o[k] + ' ' + (fr ? 'en ' + SU_SPORT[k][1].toLowerCase() : SU_SPORT[k][2].toLowerCase())).join(' · ');
 }
 function suCarte(e, off){
+  // 1017 : toute la carte est le lien ; le détail des cas passés tient sur une ligne
   const fr = L === 'fr', S = SU_SPORT[e.sport] || ['', '', ''], lieu = e.sport === 'tennis' ? (e.tournoi || e.comp_nom) : e.comp_nom;
-  const lien = e.sport === 'tennis' && e.uid ? `<button type="button" class="lien" data-surs-m="${esc(e.uid)}">${fr ? 'Voir le match →' : 'See the match →'}</button>`
-    : e.sport === 'foot' ? `<a class="lien" href="/foot" data-surs-page="foot">${fr ? 'Voir les matchs de foot →' : 'See the football matches →'}</a>`
-    : e.sport === 'basket' ? `<a class="lien" href="/basket" data-surs-page="basket">${fr ? 'Voir les matchs de basket →' : 'See the basketball games →'}</a>` : '';
-  return `<article class="dcx-c${off ? ' off' : ''}"><div class="dcx-t"><span>${S[0]} ${esc(heure(e.debut))} · ${esc(lieu || '')} · ${esc(e.home)} – ${esc(e.away)}</span>${off ? `<em class="h">${fr ? 'OFFERT' : 'FREE'}</em>` : `<em class="h">${esc(S[fr ? 1 : 2])}</em>`}</div>
-    <span class="dcx-j">${esc(tx(e.texte))}</span>
-    <div class="dcx-n"><b>${suPc(e.p)}</b><span>${fr ? 'annoncés par l’algo' : 'given by the algo'} · ${esc(t('cote_juste'))} ${dec(e.cote_juste, 2)}</span></div>
-    <div class="bcx-b"><span class="f" style="width:${Math.max(0, Math.min(100, e.realise))}%"></span><span class="m" style="left:calc(${Math.max(0, Math.min(100, e.annonce))}% - 1px)"></span></div>
-    <small>${fr ? `Sur ${e.n} cas comparables, ${suPc(e.realise)} réalisés (${e.ok} fois) · au moins ${suPc(e.borne)} en comptant l’incertitude` : `Out of ${e.n} comparable cases, ${suPc(e.realise)} came true (${e.ok} times) · at least ${suPc(e.borne)} once uncertainty is counted`}${e.large ? (fr ? ' · cas pris dans tout le sport' : ' · cases taken across the whole sport') : ''}</small>
-    ${lien}</article>`;
+  const cible = e.sport === 'tennis' && e.uid ? `data-surs-m="${esc(e.uid)}"` : e.sport === 'foot' ? 'data-surs-page="foot" data-href="/foot"' : e.sport === 'basket' ? 'data-surs-page="basket" data-href="/basket"' : '';
+  const voir = e.sport === 'tennis' ? (fr ? 'Voir le match ›' : 'See the match ›') : e.sport === 'foot' ? (fr ? 'Voir le foot ›' : 'See football ›') : e.sport === 'basket' ? (fr ? 'Voir le basket ›' : 'See basketball ›') : '';
+  return `<button type="button" class="su-c${off ? ' off' : ''}" ${cible}>
+    <span class="su-t"><span>${S[0]} ${esc(heure(e.debut))} · ${esc(lieu || '')}</span><em>${off ? (fr ? 'OFFERT' : 'FREE') : esc(S[fr ? 1 : 2])}</em></span>
+    <span class="su-m">${esc(e.home)} – ${esc(e.away)}</span>
+    <span class="su-j">${esc(tx(e.texte))}</span><span class="su-p">${suPc(e.p)}</span>
+    <span class="su-b" aria-hidden="true"><span class="f" style="width:${Math.max(0, Math.min(100, e.realise))}%"></span><span class="m" style="left:calc(${Math.max(0, Math.min(100, e.annonce))}% - 1px)"></span></span>
+    <span class="su-d"><span>${fr ? `${suPc(e.realise)} réalisés sur ${e.n} cas comparables` : `${suPc(e.realise)} came true out of ${e.n} comparable cases`} · ${esc(t('cote_juste'))} ${dec(e.cote_juste, 2)}</span><i>${voir}</i></span>
+  </button>`;
 }
 function suBilan(B){
   const fr = L === 'fr', nc = (B && B.n_conclure) || 30;
@@ -11833,7 +11871,9 @@ function rendSurs(){
   } else if (SU.vide || (SU.plus ? !(SU.liste || []).length : !SU.offert)) {
     h += vide + (SU.bilan ? suBilan(SU.bilan) : '');
   } else if (SU.plus) {
-    h += (SU.liste || []).map(e => suCarte(e, false)).join('') + suBilan(SU.bilan);
+    const Ls = SU.liste || [], k5 = SU_TOUT ? Ls.length : 5;          // 1017 : 5 d'abord, puis « voir les autres »
+    h += Ls.slice(0, k5).map(e => suCarte(e, false)).join('')
+      + (Ls.length > k5 ? `<button type="button" class="btn su-plus" data-surs-tout="1">${fr ? `Voir les ${Ls.length - k5} autres` : `See the other ${Ls.length - k5}`}</button>` : '') + suBilan(SU.bilan);
   } else {
     const A = SU.autres || {}, n = Object.keys(A).reduce((a, k) => a + A[k], 0);
     h += suCarte(SU.offert, true)
@@ -11842,6 +11882,8 @@ function rendSurs(){
   el.innerHTML = h; sec.hidden = false;
 }
 document.addEventListener('click', ev => {
+  if (ev.target.closest('[data-surs-tout]')) { SU_TOUT = true; rendSurs(); return; }   // 1017
+  const pg = ev.target.closest('.su-c[data-href]'); if (pg) { stat('surs_page'); location.href = pg.dataset.href; return; }
   const m = ev.target.closest('[data-surs-m]'); if (m) { stat('surs_match'); if (!ouvrirMatch(m.dataset.sursM, true)) location.href = '/match/' + encodeURIComponent(m.dataset.sursM); return; }
   if (ev.target.closest('[data-surs-compte]')) { stat('surs_compte'); ouvrirCompte('inscription'); return; }
   if (ev.target.closest('[data-surs-plus]')) stat('surs_plus');
