@@ -13,7 +13,9 @@ scripts/pages_seo.py (ce module ne fait que le contenu ; PS = le module pages_se
   • <joueur>        — le parcours de chaque joueur du tableau : sa place, ses adversaires tour par tour (le tirage
                       officiel), ses matchs joués avec le % annoncé, son prochain match ;
   • francais        — « Les Français à l'Open d'Australie 2027 » : programme à l'heure de Paris, résultats, parcours ;
-  • qualifications  — les qualifications jour par jour : programme (heure de Paris) et résultats ;
+  • qualifications  — les qualifications jour par jour : programme (heure de Paris) et résultats ; 1015 : et le TABLEAU
+                      des qualifications dessiné (messieurs et dames, 16 sections de 8, trois tours, un qualifié par
+                      section), lu dans le journal public (« _qualifs », écrit par simulateur/tableau_tournoi.py) ;
   • mon-tableau     — le tableau à remplir et à partager (compte gratuit), servi par /arena/api/open.
 
 RÈGLES (les mêmes que les pages du site) : jamais le % d'un match à venir (gratuit avec un compte, sur le site) ; les
@@ -22,6 +24,17 @@ le worker ne sert en entier qu'aux abonnés (les autres voient le top 3, déjà 
 de série, pays, tours gagnés) est public ; aucune cote de bookmaker, aucun conseil ; jamais d'ITF ; aucun logo officiel.
 Tout vient du journal public du tableau (algo/tableau_journal.json : « _tableaux » et le top 3 du jour) et des matchs
 déjà publiés par le site.
+
+15/12/2026 (paquet 1015, Lucas : « je veux tout pour l'Open ») — LE TABLEAU DES QUALIFICATIONS et LES FRANÇAIS EN
+QUALIFICATIONS. Mêmes règles d'accès que le reste du site, sans rien de nouveau dans le worker :
+  • public, dans la page : le tirage (noms, têtes de série, pays), les résultats, les scores, les qualifiés, et pour un
+    match JOUÉ ce que l'algo avait annoncé (déjà public partout) ;
+  • le % d'un match À VENIR n'est jamais écrit dans la page : elle le demande à /site.json, que le worker ne remplit
+    que pour un compte (gratuit confirmé, ou Plus) — sans compte, le lien vers le match et l'invitation à créer un compte ;
+  • le chemin probable de chaque section (qui l'algo voit se qualifier, avec ses chances) vient de
+    /tableau_ao-qualifs.json, servi comme le tableau simulé : entier pour un abonné Plus, les trois joueurs les plus
+    proches de se qualifier pour les autres.
+Un résultat connu du site avant d'être recopié sur la page du tableau fait avancer le joueur tout de suite.
 """
 import datetime as dt
 import json
@@ -82,17 +95,33 @@ TX = {
         'p_top': 'Chances de titre : {p}', 'p_lien_plus': '/#plus',
         # français
         'f_titre': 'Les Français à l\'Open d\'Australie 2027 : programme, résultats, parcours',
-        'f_desc': "Tous les Français et Françaises de l'Open d'Australie 2027 : leur tableau, leur prochain match à l'heure de Paris, leurs résultats.",
+        'f_desc': "Tous les Français et Françaises de l'Open d'Australie 2027, qualifications comprises : leur tableau, leur prochain match à l'heure de Paris, leurs résultats.",
         'f_h1': 'Les Français à l\'Open d\'Australie 2027', 'f_sub': '{n} en lice au départ · {r} encore en course',
         'f_attente': "Le tableau sort vers le 14 janvier : la liste des Français et de leurs premiers adversaires arrive ce jour-là.",
         'f_th': ('Joueur', '1er tour', 'Où en est-il ?'), 'f_prog': 'Leurs prochains matchs', 'f_res': 'Leurs résultats',
         'f_out': 'éliminé ({t})', 'f_in': 'en course ({t})', 'f_gagne': 'vainqueur',
         # qualifications
-        'q_titre': 'Qualifications de l\'Open d\'Australie 2027 : programme et résultats',
-        'q_desc': "Les qualifications de l'Open d'Australie 2027 jour par jour : le programme à l'heure de Paris, les résultats et ce que l'algo avait annoncé.",
+        'q_titre': 'Qualifications de l\'Open d\'Australie 2027 : tableau, programme et résultats',
+        'q_desc': "Les qualifications de l'Open d'Australie 2027 : le tableau messieurs et dames section par section, le programme à l'heure de Paris, les résultats, les qualifiés et ce que l'algo avait annoncé.",
         'q_h1': 'Les qualifications', 'q_sub': 'Du {a} au {b} · 2 sets gagnants, messieurs et dames · 16 places à prendre dans chaque tableau',
         'q_jour': 'Jour {n} · {d}', 'q_venir': 'À venir', 'q_vide': "Les matchs des qualifications arrivent ici dès qu'ils sont programmés (à partir du 11 janvier).",
         'q_bilan': 'Qualifications : l\'algo a trouvé le vainqueur de {k} matchs sur {n} ({p}).',
+        # 1015 : le tableau des qualifications
+        'qb_h2': 'Le tableau des qualifications', 'qb_circ': 'Tableau {c}',
+        'qb_att': "Le tirage des qualifications sort juste avant le premier match (11 janvier) : le tableau, section par section, s'affiche ici dès qu'il est connu.",
+        'qb_expl': '16 sections de 8 dans chaque tableau : trois tours à gagner, une place dans le tableau final par section. Heures de Paris.',
+        'qb_sec': 'Section {n}', 'qb_tours': ('1er tour', '2e tour', '3e tour'), 'qb_q': {'ATP': 'Qualifié', 'WTA': 'Qualifiée'},
+        'qb_qs': {'ATP': 'Les qualifiés ({n} sur 16)', 'WTA': 'Les qualifiées ({n} sur 16)'}, 'qb_cours': 'en cours · {t}', 'qb_attente': 'à connaître',
+        'qb_fr': 'avec {n}', 'qb_ouvrir': 'Tout ouvrir', 'qb_fermer': 'Tout fermer', 'qb_final': 'Son parcours dans le tableau final',
+        'qb_x': {'voit': "L'algo voit {n} se qualifier ({p})", 'puis': 'puis', 'top': 'Les plus proches de se qualifier, selon l\'algo',
+                 'plus': "Dans chaque section, qui l'algo voit se qualifier et les chances de chaque joueur : réservé à l'accès Plus.",
+                 'cta': 'Découvrir Plus', 'lien': '/#plus', 'pour': '{p} pour {n}'},
+        # 1015 : les Français en qualifications
+        'fq_h2': 'En qualifications', 'fq_sub': '{n} au départ · {r} encore en course · {q} dans le tableau final',
+        'fq_th': ('Joueur', 'Où en est-il ?'), 'fq_contre': 'contre {x}', 'qb_ann': 'algo : {p} pour {n}', 'fq_out': 'éliminé ({t})', 'fq_out_f': 'éliminée ({t})', 'fq_in': 'en course ({t})',
+        'fq_ok': 'qualifié pour le tableau final', 'fq_ok_f': 'qualifiée pour le tableau final', 'fq_qual': 'Qualifiés pour le tableau final',
+        'fq_prog': 'Leurs prochains matchs en qualifications', 'fq_res': 'Leurs résultats en qualifications', 'fq_lien': 'Le tableau des qualifications →',
+        'fq_tableau': 'Dans le tableau final',
         # mon tableau
         't_titre': 'Mon tableau de l\'Open d\'Australie 2027 : remplis-le, partage-le, bats l\'algo',
         't_desc': "Remplis ton tableau de l'Open d'Australie 2027 avant le premier match : quarts, demies, finale, vainqueur. Gratuit, à partager, comparé à celui de l'algo.",
@@ -132,16 +161,30 @@ TX = {
         'p_plus_cta': 'Discover Plus', 'p_fiche': 'Full player page →', 'p_th2': ('Round', 'Chances of being there', 'Most likely opponent'),
         'p_top': 'Title chances: {p}', 'p_lien_plus': '/?lang=en#plus',
         'f_titre': 'The French players at the Australian Open 2027: schedule, results, paths',
-        'f_desc': 'Every French player at the Australian Open 2027: their draw, their next match in Paris time, their results.',
+        'f_desc': 'Every French player at the Australian Open 2027, qualifying included: their draw, their next match in Paris time, their results.',
         'f_h1': 'The French players at the Australian Open 2027', 'f_sub': '{n} at the start · {r} still in',
         'f_attente': 'The draw comes out around 14 January: the list of French players and their first opponents arrives that day.',
         'f_th': ('Player', 'First round', 'Status'), 'f_prog': 'Their next matches', 'f_res': 'Their results',
         'f_out': 'out ({t})', 'f_in': 'still in ({t})', 'f_gagne': 'winner',
-        'q_titre': 'Australian Open 2027 qualifying: schedule and results',
-        'q_desc': 'Australian Open 2027 qualifying day by day: the schedule in Paris time, the results and what the algo had predicted.',
+        'q_titre': 'Australian Open 2027 qualifying: draw, schedule and results',
+        'q_desc': "Australian Open 2027 qualifying: the men's and women's draws section by section, the schedule in Paris time, the results, the qualifiers and what the algo had predicted.",
         'q_h1': 'Qualifying', 'q_sub': '{a} to {b} · best of three sets, men and women · 16 main-draw places in each draw',
         'q_jour': 'Day {n} · {d}', 'q_venir': 'Upcoming', 'q_vide': 'Qualifying matches appear here as soon as they are scheduled (from 11 January).',
         'q_bilan': 'Qualifying: the algo picked the winner of {k} matches out of {n} ({p}).',
+        'qb_h2': 'The qualifying draw', 'qb_circ': '{c} draw',
+        'qb_att': 'The qualifying draw comes out just before the first match (11 January): the draw, section by section, appears here as soon as it is known.',
+        'qb_expl': '16 sections of 8 in each draw: three rounds to win, one main-draw place per section. Paris time.',
+        'qb_sec': 'Section {n}', 'qb_tours': ('Round 1', 'Round 2', 'Final round'), 'qb_q': {'ATP': 'Qualified', 'WTA': 'Qualified'},
+        'qb_qs': {'ATP': 'Qualifiers ({n} of 16)', 'WTA': 'Qualifiers ({n} of 16)'}, 'qb_cours': 'in progress · {t}', 'qb_attente': 'to be decided',
+        'qb_fr': 'with {n}', 'qb_ouvrir': 'Open all', 'qb_fermer': 'Close all', 'qb_final': 'Main-draw path',
+        'qb_x': {'voit': 'The algo sees {n} qualifying ({p})', 'puis': 'then', 'top': 'Closest to qualifying, according to the algo',
+                 'plus': 'In each section, who the algo sees qualifying and every player\'s chances: for Plus subscribers.',
+                 'cta': 'Discover Plus', 'lien': '/?lang=en#plus', 'pour': '{p} for {n}'},
+        'fq_h2': 'In qualifying', 'fq_sub': '{n} at the start · {r} still in · {q} into the main draw',
+        'fq_th': ('Player', 'Status'), 'fq_contre': 'against {x}', 'qb_ann': 'algo: {p} for {n}', 'fq_out': 'out ({t})', 'fq_out_f': 'out ({t})', 'fq_in': 'still in ({t})',
+        'fq_ok': 'qualified for the main draw', 'fq_ok_f': 'qualified for the main draw', 'fq_qual': 'Qualified for the main draw',
+        'fq_prog': 'Their next qualifying matches', 'fq_res': 'Their qualifying results', 'fq_lien': 'The qualifying draw →',
+        'fq_tableau': 'In the main draw',
         't_titre': 'My Australian Open 2027 bracket: fill it in, share it, beat the algo',
         't_desc': 'Fill in your Australian Open 2027 bracket before the first match: quarters, semis, final, winner. Free, shareable, compared with the algo\'s.',
         't_h1': 'My Open bracket', 't_sub': 'Pick your 8 quarter-finalists, then fill in up to the title. Free, no stake: this is not a bet.',
@@ -464,15 +507,282 @@ def page_parcours(PS, g, S, L, T, slugs, c, i, tableau_json='/tableau_ao.json'):
                    og='website', script=CHANCES_JS)
 
 
-# ------------------------------------------------------------------------------------------------- 5. les Français, les qualifications
-def page_francais(PS, g, S, L, T, slugs, pays=PAYS_MAISON):
+# ------------------------------------------------------------------------------------------------- 1015 : le tableau des qualifications
+Q_PLACES, Q_SECTIONS, Q_TOURS, Q_CONNUS_MIN = 128, 16, 3, 96
+CSS_QUALIFS = (
+    ".oq-s{border:1px solid var(--line);border-radius:14px;background:var(--panel);margin:8px 0;padding:0 12px}"
+    ".oq-s>summary{cursor:pointer;padding:11px 0}.oq-s>summary small{display:block;margin-top:2px}"
+    ".oq-b{display:flex;gap:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0 0 12px}"
+    ".oq-r{flex:0 0 150px;display:flex;flex-direction:column;gap:6px}.oq-c{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:8px}"
+    ".oq-r h4{margin:0;font-size:.72rem;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.05em}"
+    ".oq-m{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--chip);font-size:.82rem}"
+    ".oq-j{display:flex;justify-content:space-between;gap:6px;padding:2px 0}.oq-j span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+    ".oq-j i{font-style:normal;color:var(--dim);font-size:.85em;font-weight:400}.oq-g{font-weight:700}.oq-x{opacity:.55}"
+    ".oq-i{margin:3px 0 0;font-size:.74rem;color:var(--dim);overflow-wrap:anywhere}.oq-i a{color:inherit}.oq-q{color:var(--ok);font-weight:700}"
+    ".oq-ch{margin:0 0 10px;font-size:.85rem}.oq-ch:empty,.oq-top:empty{display:none}.oq-top{margin:8px 0}"
+    ".oq-tout{margin:0 0 4px;background:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:inherit;font:inherit;cursor:pointer}")
+# le % d'un match à venir (/site.json : le worker ne le donne qu'à un compte) et le chemin probable de chaque section
+# (/tableau_ao-qualifs.json : entier pour un abonné Plus, les trois plus proches de se qualifier pour les autres)
+QUALIFS_JS = ("(function(){var z=document.getElementById('oq');if(!z||!window.fetch)return;var X=JSON.parse(z.getAttribute('data-x')),fr=document.documentElement.lang!=='en';"
+              "function e(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(k){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[k];});}"
+              "function n(v){v=+v||0;return (v>=10||v===0?String(Math.round(v)):v<0.1?'<0.1':v.toFixed(1)).replace('.',fr?',':'.')+(fr?' %':'%');}"
+              "var b=document.querySelector('.oq-tout');if(b)b.addEventListener('click',function(){var D=z.querySelectorAll('details'),o=b.getAttribute('data-o')!=='1';"
+              "for(var i=0;i<D.length;i++)D[i].open=o;b.setAttribute('data-o',o?'1':'0');b.textContent=o?X.fermer:X.ouvrir;});"
+              "var P=z.querySelectorAll('.oq-p[data-u]');if(P.length)fetch('/site.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;"
+              "var a=r.headers.get('X-Acces');return r.json().then(function(d){return [d,a];});}).then(function(a){var M={},k=0;(a[0].matchs||[]).forEach(function(m){if(m&&m.uid)M[m.uid]=m;});"
+              "for(var i=0;i<P.length;i++){var m=M[P[i].getAttribute('data-u')];if(!m||typeof m.p_home!=='number')continue;var h=m.p_home>=0.5;"
+              "P[i].textContent=' · '+X.pour.replace('{p}',n(100*(h?m.p_home:1-m.p_home))).replace('{n}',h?m.home:m.away);k++;}"
+              "var c=document.getElementById('oq-compte');if(c&&k&&a[1]&&a[1]!=='libre')c.hidden=true;}).catch(function(){});"
+              "fetch(z.getAttribute('data-src'),{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;var p=r.headers.get('X-Acces')==='plus';"
+              "return r.json().then(function(d){return [d,p];});}).then(function(a){var d=a[0],plus=a[1]&&d.complet!==false,libre=false;"
+              "['ATP','WTA'].forEach(function(c){var B=(d.circuits||{})[c];if(!B)return;"
+              "if(plus){(B.sections||[]).forEach(function(S){var J=(S.joueurs||[]).filter(function(j){return !j.e&&j.p&&j.p[2]>0;});if(!J.length||J[0].p[2]>=100)return;"
+              "var el=z.querySelector('.oq-ch[data-c=\"'+c+'\"][data-s=\"'+S.s+'\"]');if(!el)return;"
+              "el.innerHTML='🔮 <b>'+e(X.voit.replace('{n}',J[0].n).replace('{p}',n(J[0].p[2])))+'</b>'+(J.length>1?' · '+e(X.puis)+' '+J.slice(1,4).map(function(j){return e(j.n)+' <small>'+n(j.p[2])+'</small>';}).join(', '):'');});}"
+              "else if(B.top&&B.top.length){var t=document.getElementById('oq-top-'+c);if(!t)return;libre=true;"
+              "t.innerHTML='<div class=\"panel gc-sim\"><p><b>'+e(X.top)+'</b></p><ol class=\"gc-top\">'+B.top.slice(0,3).map(function(j,i){return '<li><span class=\"gc-r\">'+(i+1)+'</span><span>'+e(j.n)"
+              "+(j.t?' <i class=\"gc-tete\">('+e(j.t)+')</i>':'')+'</span><b class=\"gc-ti\">'+n(j.q)+'</b></li>';}).join('')+'</ol></div>';}});"
+              "var pl=document.getElementById('oq-plus');if(pl&&libre)pl.hidden=false;}).catch(function(){});})();")
+
+
+def qualifs(journal, g):
+    """{circuit: {'places': [[nom, tête, pays] | None] × 128, 'avance': [tours gagnés, 3 = qualifié], 'scores': {'tour-match': score}}}
+    — le tirage des qualifications et ses résultats, publics (journal « _qualifs »). Rien tant que le tirage n'est pas connu."""
+    B = ((journal or {}).get('_qualifs') or {}).get(CLE_TABLEAU.get(g['slug'])) or {}
+    out = {}
+    for c in ('ATP', 'WTA'):
+        b = B.get(c) or {}
+        P = b.get('places') or []
+        if len(P) == Q_PLACES and sum(1 for x in P if x and x[0]) >= Q_CONNUS_MIN:
+            A = [int(v or 0) for v in list(b.get('avance') or [])[:Q_PLACES]] + [0] * Q_PLACES
+            out[c] = {'places': P, 'avance': A[:Q_PLACES], 'scores': dict(b.get('scores') or {})}
+    return out
+
+
+def _paires_qualifs(PS, g, S):
+    """({paire de noms: match joué}, {paire: match à venir}) pour les matchs des qualifications publiés par le site."""
+    joues, venir = _du_tournoi(PS, g, S)
+    cle = lambda m: frozenset((cle_nom(m['home']), cle_nom(m['away'])))  # noqa: E731
+    J = {cle(m): m for m in sorted(joues, key=lambda m: str(m['debut'])) if PS.jour_tournoi(g, m) < g['debut']}
+    V = {cle(m): m for m in sorted(venir, key=lambda m: str(m['debut']), reverse=True) if PS.jour_tournoi(g, m) < g['debut']}
+    return J, V
+
+
+def matchs_qualifs(PS, Qc, J=None, V=None):
+    """Les matchs du tableau des qualifications, tour par tour : ([[{'r', 'm', 'a', 'b', 'g', 'score', 'joue', 'venir'}] × 3],
+    avance). a, b : les places des deux joueurs (None tant qu'ils ne sont pas connus), g : la place du vainqueur. Un
+    résultat que le site connaît déjà (J) et que la page du tableau n'a pas encore fait avancer le joueur tout de suite."""
+    P, A = Qc['places'], list(Qc['avance'])
+    J, V = J or {}, V or {}
+    tours = []
+    for r in range(Q_TOURS):
+        ligne = []
+        for m in range(Q_PLACES >> (r + 1)):
+            lo, mi, hi = m << (r + 1), (m << (r + 1)) + (1 << r), (m + 1) << (r + 1)
+            a = next((i for i in range(lo, mi) if P[i] and P[i][0] and A[i] >= r), None)
+            b = next((i for i in range(mi, hi) if P[i] and P[i][0] and A[i] >= r), None)
+            gagnant = next((i for i in (a, b) if i is not None and A[i] > r), None)
+            x = {'r': r, 'm': m, 'a': a, 'b': b, 'g': gagnant, 'score': str(Qc['scores'].get(f'{r}-{m}') or ''), 'joue': None, 'venir': None}
+            if a is not None and b is not None:
+                k = frozenset((cle_nom(P[a][0]), cle_nom(P[b][0])))
+                x['joue'], x['venir'] = J.get(k), V.get(k)
+                mj = x['joue']
+                if mj is not None and (mj.get('reel') or {}).get('gagnant') in ('home', 'away'):
+                    if gagnant is None:
+                        x['g'] = a if cle_nom(PS.vainqueur(mj)) == cle_nom(P[a][0]) else b
+                        A[x['g']] = max(A[x['g']], r + 1)
+                    if not x['score']:
+                        x['score'] = str((mj.get('reel') or {}).get('score') or '')
+                    x['venir'] = None
+                elif gagnant is not None:
+                    x['venir'] = None
+            ligne.append(x)
+        tours.append(ligne)
+    return tours, A
+
+
+def _heure_courte(PS, m, L):
+    d = _utc(m)
+    if d is None:
+        return ''
+    x = d.replace(tzinfo=dt.timezone.utc).astimezone(PS._PARIS)
+    return f"{x.day} {MOIS[L][x.month - 1][:3 if L == 'en' else 4].rstrip('.')}{'.' if L == 'fr' and len(MOIS[L][x.month - 1]) > 4 else ''} · {x:%H:%M}"
+
+
+def _nom_q(PS, x):
+    return PS.e(x[0]) + (f' <i>({PS.e(str(x[1]))})</i>' if x[1] else '') + (f' <i>{PS.e(str(x[2]))}</i>' if len(x) > 2 and x[2] else '')
+
+
+def _case_qualifs(PS, S, L, c, P, x):
+    """Un match du tableau : les deux joueurs, le vainqueur en gras, le score ; match joué : ce que l'algo avait annoncé
+    (public) ; match à venir : l'heure de Paris, le lien, et la place du % (rempli pour un compte, jamais écrit ici)."""
     t = TX[L]
+    lignes = ''
+    for i in (x['a'], x['b']):
+        if i is None:
+            lignes += f'<div class="oq-j oq-x"><span>{PS.e(t["qb_attente"])}</span></div>'
+            continue
+        cls = ' oq-g' if x['g'] == i else (' oq-x' if x['g'] is not None else '')
+        coche = ('<b class="oq-q">✓</b>' if x['r'] == Q_TOURS - 1 else '<b>✓</b>') if x['g'] == i else ''
+        lignes += f'<div class="oq-j{cls}"><span>{_nom_q(PS, P[i])}</span>{coche}</div>'
+    info = []
+    mj, mv = x['joue'], x['venir']
+    if x['score']:
+        sc = x['score'].replace('ab.', 'ret.') if L == 'en' else x['score']
+        info.append(f'<a href="{PS.pre(L)}/match/{mj["uid"]}">{PS.e(sc)}</a>' if mj else PS.e(sc))
+    if mj is not None and x['g'] is not None:
+        try:
+            fav, pf = PS.favori(mj)
+            marque = '·' if not PS.juge(mj) else ('<span class="ok">✓</span>' if PS.vainqueur(mj) == fav else '<span class="ko">✗</span>')
+            info.append(f'{marque} {PS.e(t["qb_ann"].format(p=PS.pc(pf, L), n=fav))}')
+        except (KeyError, TypeError, ValueError):       # match publié sans % : le résultat seul
+            pass
+    elif mv is not None:
+        info.append(f'<a href="{PS.pre(L)}/match/{mv["uid"]}">{PS.e(_heure_courte(PS, mv, L))}</a><span class="oq-p" data-u="{PS.e(mv["uid"])}"></span>')
+    if x['r'] == Q_TOURS - 1 and x['g'] is not None:
+        info.insert(0, f'<span class="oq-q">{PS.e(t["qb_q"][c])}</span>')
+    return f'<div class="oq-m">{lignes}' + (f'<p class="oq-i">{" · ".join(info)}</p>' if info else '') + '</div>'
+
+
+def bloc_tableau_qualifs(PS, g, S, L, Q, T=None, slugs=None, pays=PAYS_MAISON):
+    """Le tableau des qualifications dessiné : par tableau (messieurs, dames), les qualifiés, puis 16 sections dépliables,
+    chacune en trois colonnes (défilement horizontal sur téléphone). Sans tirage : le texte d'attente, pas de tableau vide."""
+    t = TX[L]
+    if not Q:
+        return f'<h2 id="tableau">{PS.e(t["qb_h2"])}</h2><div class="panel"><p>{PS.e(t["qb_att"])}</p></div>', False
+    base = f"{PS.pre(L)}/grand-chelem/{g['slug']}"
+    J, V = _paires_qualifs(PS, g, S)
+    final = {(c, cle_nom(x[0])): slugs.get((c, i)) for c in ('ATP', 'WTA') for i, x in enumerate(((T or {}).get(c) or {}).get('places') or [])
+             if x and x[0] and (slugs or {}).get((c, i))}
+    src = (g.get('tableau') or '/tableau_ao.json')[:-5] + '-qualifs.json'
+    xj = PS.e(json.dumps({**t['qb_x'], 'ouvrir': t['qb_ouvrir'], 'fermer': t['qb_fermer']}, ensure_ascii=False))
+    h = (f'<h2 id="tableau">{PS.e(t["qb_h2"])}</h2><p class="sub">{PS.e(t["qb_expl"])}</p>'
+         f'<div id="oq" data-src="{PS.e(src)}" data-x="{xj}">'
+         f'<div class="panel" id="oq-compte"><p>{PS.e(t["sans_pct"])}</p><a class="cta" href="{"/?compte=inscription" if L == "fr" else "/?lang=en&compte=inscription"}">{PS.e(t["compte"])}</a></div>'
+         f'<div class="panel" id="oq-plus" hidden><p>{PS.e(t["qb_x"]["plus"])}</p><a class="cta" href="{PS.e(t["qb_x"]["lien"])}">{PS.e(t["qb_x"]["cta"])}</a></div>'
+         f'<p><button type="button" class="oq-tout" data-o="0">{PS.e(t["qb_ouvrir"])}</button></p>')
+    for c in ('ATP', 'WTA'):
+        if c not in Q:
+            continue
+        P = Q[c]['places']
+        tours, A = matchs_qualifs(PS, Q[c], J, V)
+        circ = t['f'] if c == 'WTA' else t['h']
+        h += f'<h3 id="tableau-{c.lower()}">{PS.e(t["qb_circ"].format(c=circ))}</h3>'
+        qualifies = [i for i in range(Q_PLACES) if P[i] and A[i] >= Q_TOURS]
+        if qualifies:
+            noms = []
+            for i in qualifies:
+                s_ = final.get((c, cle_nom(P[i][0])))
+                noms.append((f'<a href="{base}/{s_}" title="{PS.e(t["qb_final"])}">{PS.e(P[i][0])}</a>' if s_ else PS.e(P[i][0]))
+                            + (f' <small>{PS.e(str(P[i][2]))}</small>' if P[i][2] else ''))
+            h += f'<div class="panel"><p><b class="oq-q">✓ {PS.e(t["qb_qs"][c].format(n=len(qualifies)))}</b></p><p>{" · ".join(noms)}</p></div>'
+        h += f'<div class="oq-top" id="oq-top-{c}"></div>'
+        for s in range(Q_SECTIONS):
+            lo = 8 * s
+            dedans = [i for i in range(lo, lo + 8) if P[i] and P[i][0]]
+            tete = next((i for i in dedans if P[i][1] and str(P[i][1]).isdigit()), dedans[0] if dedans else None)
+            maison = [P[i][0] for i in dedans if len(P[i]) > 2 and P[i][2] == pays]
+            dernier = tours[2][s]
+            if dernier['g'] is not None:
+                etat = f'<span class="oq-q">✓ {PS.e(t["qb_q"][c])} : {PS.e(P[dernier["g"]][0])}</span>'
+            else:
+                r_ = next((r for r in range(Q_TOURS) if any(x['g'] is None for x in tours[r][s << (2 - r):(s + 1) << (2 - r)])), 0)
+                etat = PS.e(t['qb_cours'].format(t=t['qb_tours'][r_]))
+            sous = ' · '.join(([_nom_q(PS, P[tete][:2])] if tete is not None else []) + ([PS.e(t['qb_fr'].format(n=', '.join(maison)))] if maison else []))
+            h += (f'<details class="oq-s" id="q-{c.lower()}-{s + 1}"{" open" if maison else ""}><summary><b>{PS.e(t["qb_sec"].format(n=s + 1))}</b> · {etat}'
+                  f'<small>{sous}</small></summary><p class="oq-ch" data-c="{c}" data-s="{s}"></p><div class="oq-b">')
+            for r in range(Q_TOURS):
+                cases = ''.join(_case_qualifs(PS, S, L, c, P, x) for x in tours[r][s << (2 - r):(s + 1) << (2 - r)])
+                h += f'<div class="oq-r"><h4>{PS.e(t["qb_tours"][r])}</h4><div class="oq-c">{cases}</div></div>'
+            h += '</div></details>'
+    return h + '</div>', True
+
+
+def _avec_css(html, css=CSS_QUALIFS):
+    """Le style du tableau des qualifications, dans l'en-tête de la page (premier affichage sans attente)."""
+    return html.replace('</style></head>', css + '</style></head>', 1)
+
+
+def bloc_francais_qualifs(PS, g, S, L, Q, T=None, slugs=None, pays=PAYS_MAISON):
+    """Les Français et Françaises des qualifications : où en est chacun, son prochain adversaire, puis leurs prochains
+    matchs (heure de Paris, jamais de %), leurs résultats (ce que l'algo avait annoncé) et ceux qui rejoignent le tableau
+    final. '' s'il n'y en a pas (ou si le tirage des qualifications n'est pas connu)."""
+    t = TX[L]
+    base = f"{PS.pre(L)}/grand-chelem/{g['slug']}"
+    J, V = _paires_qualifs(PS, g, S)
+    final = {(c, cle_nom(x[0])): slugs.get((c, i)) for c in ('ATP', 'WTA') for i, x in enumerate(((T or {}).get(c) or {}).get('places') or [])
+             if x and x[0] and (slugs or {}).get((c, i))}
+    tables, n, en_course, cles, venir, joues, qualifies = '', 0, 0, set(), {}, {}, []
+    for c in ('ATP', 'WTA'):
+        if c not in (Q or {}):
+            continue
+        P = Q[c]['places']
+        eux = [i for i in range(Q_PLACES) if P[i] and len(P[i]) > 2 and P[i][2] == pays]
+        if not eux:
+            continue
+        tours, A = matchs_qualifs(PS, Q[c], J, V)
+        lignes = ''
+        for i in eux:
+            n += 1
+            cles.add(cle_nom(P[i][0]))
+            nom = PS.e(P[i][0]) + (f' <small>({PS.e(str(P[i][1]))})</small>' if P[i][1] else '')
+            if A[i] >= Q_TOURS:
+                s_ = final.get((c, cle_nom(P[i][0])))
+                qualifies.append(f'<a href="{base}/{s_}">{PS.e(P[i][0])}</a>' if s_ else PS.e(P[i][0]))
+                lignes += f'<tr><td>{nom}</td><td style="white-space:normal"><b class="oq-q">✓ {PS.e(t["fq_ok_f" if c == "WTA" else "fq_ok"])}</b></td></tr>'
+                continue
+            x = tours[A[i]][i >> (A[i] + 1)]
+            tour = t['qb_tours'][A[i]]
+            autre = x['b'] if x['a'] == i else x['a']
+            if x['g'] is not None and x['g'] != i:
+                lignes += (f'<tr style="opacity:.55"><td>{nom}</td><td>{PS.e(t["fq_out_f" if c == "WTA" else "fq_out"].format(t=tour))}</td></tr>')
+                continue
+            en_course += 1
+            adv = ''
+            if autre is not None:
+                adv = '<br><small>' + PS.e(t['fq_contre'].format(x=P[autre][0] + (f' ({P[autre][1]})' if P[autre][1] else '')))
+                if x['venir'] is not None:
+                    adv += f' · <a href="{PS.pre(L)}/match/{x["venir"]["uid"]}">{PS.e(_heure_courte(PS, x["venir"], L))}</a>'
+                adv += '</small>'
+            lignes += f'<tr><td>{nom}</td><td style="white-space:normal">{PS.e(t["fq_in"].format(t=tour))}{adv}</td></tr>'
+        th = ''.join(f'<th>{PS.e(x_)}</th>' for x_ in t['fq_th'])
+        tables += (f'<h3>{PS.e(t["f"] if c == "WTA" else t["h"])} ({len(eux)})</h3><div class="panel gc-sim"><div class="gc-sim-t"><table><thead><tr>{th}</tr></thead>'
+                   f'<tbody>{lignes}</tbody></table></div></div>')
+    if not n:
+        return ''
+    for k, m in V.items():
+        if k & cles and k not in J:
+            venir[m['uid']] = m
+    for k, m in J.items():
+        if k & cles:
+            joues[m['uid']] = m
+    h = (f'<h2 id="qualifications">{PS.e(t["fq_h2"])}</h2><p class="sub">{PS.e(t["fq_sub"].format(n=n, r=en_course, q=len(qualifies)))}</p>')
+    if qualifies:
+        h += f'<div class="panel"><p><b class="oq-q">✓ {PS.e(t["fq_qual"])}</b></p><p>{" · ".join(qualifies)}</p></div>'
+    h += tables + f'<p><a href="{base}/qualifications#tableau">{PS.e(t["fq_lien"])}</a></p>'
+    v = sorted(venir.values(), key=lambda m: str(m['debut']))
+    if v:
+        h += f'<h3>{PS.e(t["fq_prog"])}</h3><ul class="l">{"".join(_li_venir(PS, m, L) for m in v[:40])}</ul><p class="sub">{PS.e(t["sans_pct"])}</p>'
+    j = sorted(joues.values(), key=lambda m: str(m['debut']), reverse=True)
+    if j:
+        h += f'<h3>{PS.e(t["fq_res"])}</h3><ul class="l">{"".join(PS._li_annonce(m, S, L) for m in j[:80])}</ul>'
+    return h
+
+
+# ------------------------------------------------------------------------------------------------- 5. les Français, les qualifications
+def page_francais(PS, g, S, L, T, slugs, pays=PAYS_MAISON, Q=None):
+    """1015 : Q = le tirage des qualifications (qualifs()) — les Français des qualifications, avant le tableau final
+    tant qu'il n'est pas sorti, après lui ensuite."""
+    t = TX[L]
+    bloc_q = bloc_francais_qualifs(PS, g, S, L, Q, T, slugs, pays) if Q else ''
     base = f"{PS.pre(L)}/grand-chelem/{g['slug']}"
     corps = f'<p class="sub">{PS.e(t["k"])}</p><h1>{PS.e(t["f_h1"])}</h1>'
     eux = [(c, i) for c in ('ATP', 'WTA') for i, x in enumerate((T.get(c) or {}).get('places') or []) if x and len(x) > 2 and x[2] == pays]
     if not eux:
-        corps += f'<div class="panel"><p>{PS.e(t["f_attente"])}</p></div>'
-        return _page(PS, g, L, 'francais', t['f_titre'], t['f_desc'], corps)
+        corps += bloc_q + (f'<h2>{PS.e(t["fq_tableau"])}</h2>' if bloc_q else '') + f'<div class="panel"><p>{PS.e(t["f_attente"])}</p></div>'
+        if bloc_q:
+            corps += f'<div class="panel">{PS.bouton_partage(L)}</div>'
+        return _avec_css(_page(PS, g, L, 'francais', t['f_titre'], t['f_desc'], corps)) if bloc_q else _page(PS, g, L, 'francais', t['f_titre'], t['f_desc'], corps)
     etats = {k: etat_joueur(T, *k) for k in eux}
     en_course = sum(1 for av, el, _ in etats.values() if not el)
     corps += f'<p class="sub">{PS.e(t["f_sub"].format(n=len(eux), r=en_course))}</p>'
@@ -504,11 +814,12 @@ def page_francais(PS, g, S, L, T, slugs, pays=PAYS_MAISON):
     j = sorted((m for m in joues if des_leurs(m)), key=lambda m: str(m['debut']), reverse=True)
     if j:
         corps += f'<h2>{PS.e(t["f_res"])}</h2><ul class="l">{"".join(PS._li_annonce(m, S, L) for m in j[:80])}</ul>'
-    corps += f'<div class="panel">{PS.bouton_partage(L)}</div>'
-    return _page(PS, g, L, 'francais', t['f_titre'], t['f_desc'], corps)
+    corps += bloc_q + f'<div class="panel">{PS.bouton_partage(L)}</div>'
+    return _avec_css(_page(PS, g, L, 'francais', t['f_titre'], t['f_desc'], corps)) if bloc_q else _page(PS, g, L, 'francais', t['f_titre'], t['f_desc'], corps)
 
 
-def page_qualifications(PS, g, S, L):
+def page_qualifications(PS, g, S, L, Q=None, T=None, slugs=None):
+    """1015 : Q = le tirage des qualifications (qualifs()) : le tableau dessiné, avant le programme et les résultats."""
     t = TX[L]
     joues, venir = _du_tournoi(PS, g, S)
     q_j = [m for m in joues if PS.jour_tournoi(g, m) < g['debut']]
@@ -522,6 +833,8 @@ def page_qualifications(PS, g, S, L):
         k, n = PS._trouves(q_j)
         if n:
             corps += f'<div class="panel"><p><b>{PS.e(t["q_bilan"].format(k=k, n=n, p=PS.pc(k / n, L)))}</b></p>{PS.bouton_partage(L)}</div>'
+    tableau, dessine = bloc_tableau_qualifs(PS, g, S, L, Q, T, slugs)
+    corps += tableau
     if q_v:
         corps += f'<h2>{PS.e(t["q_venir"])}</h2><ul class="l">{"".join(_li_venir(PS, m, L) for m in q_v[:120])}</ul><p class="sub">{PS.e(t["sans_pct"])}</p>'
     par_jour = {}
@@ -531,7 +844,8 @@ def page_qualifications(PS, g, S, L):
         num = (dt.date.fromisoformat(d) - dt.date.fromisoformat(g['qualifs'])).days + 1
         ms = sorted(par_jour[d], key=lambda m: (str(m.get('circuit')), str(m['debut'])))
         corps += f'<h2>{PS.e(t["q_jour"].format(n=num, d=_d(d, L)))} ({len(ms)})</h2><ul class="l">{"".join(PS._li_annonce(m, S, L) for m in ms)}</ul>'
-    return _page(PS, g, L, 'qualifications', t['q_titre'], t['q_desc'], corps)
+    html = _page(PS, g, L, 'qualifications', t['q_titre'], t['q_desc'], corps, script=QUALIFS_JS if dessine else '')
+    return _avec_css(html) if dessine else html
 
 
 # ------------------------------------------------------------------------------------------------- 4. mon tableau
@@ -629,10 +943,14 @@ def pages(PS, AG, g, S, L, maintenant, journal, donnees=None, resume=None):
     base = f"grand-chelem/{g['slug']}"
     T = tirage(journal, g)
     slugs = slugs_du_tableau(PS, T)
+    try:                                               # 1015 : le tirage des qualifications, jamais bloquant
+        Q = qualifs(journal, g)
+    except Exception:  # noqa: BLE001
+        Q = {}
     out = [(f'{base}/cette-nuit', page_cette_nuit(PS, g, S, L, maintenant, offerts_de(donnees)), True),
            (f'{base}/reveil', page_reveil(PS, AG, g, S, L, maintenant, journal, resume), True),
-           (f'{base}/francais', page_francais(PS, g, S, L, T, slugs), True),
-           (f'{base}/qualifications', page_qualifications(PS, g, S, L), True),
+           (f'{base}/francais', page_francais(PS, g, S, L, T, slugs, Q=Q), True),
+           (f'{base}/qualifications', page_qualifications(PS, g, S, L, Q, T, slugs), True),
            (f'{base}/mon-tableau', page_mon_tableau(PS, g, L), True)]
     for (c, i), s in sorted(slugs.items()):
         out.append((f'{base}/{s}', page_parcours(PS, g, S, L, T, slugs, c, i, g.get('tableau') or '/tableau_ao.json'), True))
