@@ -48,9 +48,3 @@ def test_calcul_pour_les_abonnes_sur_la_page_a_venir():
         f.write(js)
     r = subprocess.run(['node', '--check', '/tmp/_vp.js'], capture_output=True)
     assert r.returncode == 0, r.stderr
-
-
-def test_retour_au_site_dans_les_jeux():
-    for f in ('jeux.html', 'plus-ou-moins.html', 'algo-smash.html'):
-        h = lire('algo', f)
-        assert '<a class="btn" href="/" id="b-site">← Pronostics</a>' in h and "'← Predictions'" in h, f

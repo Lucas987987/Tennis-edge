@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(R, 'scripts'))
 import mascotte  # noqa: E402
 import pages_seo  # noqa: E402
 
-POSES = ['analyse', 'badge', 'badminton', 'carre', 'hero', 'icone', 'logo', 'logo-basket', 'logo-duo', 'marque', 'masquable', 'pingpong', 'revanche', 'smash', 'victoire']   # 571 : + badge   # 563 : version e-sport, + marque
+POSES = ['analyse', 'badge', 'badminton', 'carre', 'hero', 'icone', 'logo', 'logo-basket', 'logo-duo', 'logo-foot', 'marque', 'masquable', 'pingpong', 'revanche', 'smash', 'victoire']   # 1032 : + logo-foot   # 571 : + badge   # 563 : version e-sport, + marque
 
 
 def lire(*c):
@@ -120,7 +120,7 @@ def test_logo_et_notifications_571():
     assert "icon: 'icone-192.png?v=860', badge: 'badge-96.png?v=571'" in sw   # 860 : nouvelle icône
     m = lire('algo', 'manifest.webmanifest')
     assert m.count('?v=860') == 3   # 860
-    for f in ('index.html', 'arena.html', 'jeux.html', 'plus-ou-moins.html', 'algo-smash.html', 'recherche.html', 'tennis-de-table.html', 'badminton.html'):
+    for f in ('index.html', 'arena.html', 'recherche.html', 'tennis-de-table.html', 'badminton.html'):   # 1032 : jeux supprimés
         assert 'src="/mascotte/logo-duo.svg"' in lire('algo', f), f             # 841 : logo double face tennis / basket
     for f in (('scripts', 'pages_seo.py'), ('tennis_de_table', 'pages_tt.py'), ('badminton', 'pages_badminton.py')):
         assert '<header><img class="bm" src="/mascotte/logo-duo.svg"' in lire(*f), f

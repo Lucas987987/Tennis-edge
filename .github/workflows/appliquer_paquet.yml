@@ -103,6 +103,17 @@ jobs:
             git rm -q "$z"
             faits="$faits ${z%.zip}"
           done
+          # 1032 (Lucas : « les jeux de l'algo sont désactivés, tu peux supprimer ») — un paquet peut RETIRER des fichiers :
+          # SUPPRIMER.txt à la racine du zip, un chemin par ligne (# = commentaire). Chemins relatifs seulement, jamais
+          # « .. », jamais .git ; un fichier absent est ignoré. La liste elle-même n'entre pas dans le dépôt.
+          if [ -f SUPPRIMER.txt ]; then
+            while IFS= read -r p || [ -n "$p" ]; do
+              p="${p%%#*}"; p="$(echo "$p" | xargs)"; [ -n "$p" ] || continue
+              case "$p" in /*|*..*|.git|.git/*) echo "::warning::chemin refusé : $p"; continue ;; esac
+              if git ls-files --error-unmatch -- "$p" >/dev/null 2>&1; then git rm -q -r -- "$p" && echo "🗑  retiré : $p"; fi
+            done < SUPPRIMER.txt
+            rm -f SUPPRIMER.txt
+          fi
           # 1029 (Lucas, 15/12/2026 : « le dépôt est trop gros ») — chaque zip de livraison contient tous les précédents :
           # quand un paquet s'applique, les anciens lab_livraison*.zip restés à la racine (paquet refusé puis remplacé,
           # envoi en double…) partent aussi. Seuls ceux de numéro INFÉRIEUR au plus récent appliqué ici sont retirés.

@@ -62,20 +62,17 @@ def test_publication_et_routes():
     assert "'jeux', 'jeu_pom', 'jeu_smash', 'jeu_partage'" in lire('workers', 'algo', 'ventes.js')
 
 
-def test_pages_des_jeux():
-    pom, sm, hub = lire('algo', 'plus-ou-moins.html'), lire('algo', 'algo-smash.html'), lire('algo', 'jeux.html')
-    for h in (pom, sm, hub):
-        assert '/mascotte/' in h
-        assert "/jeux/api/classement?jeu=" in h
-        for mot in ('marché', 'pinnacle', 'bookmaker', 'workers.dev', 'github'):
-            assert mot not in h.lower(), mot
-        assert 'value' not in h and 'Value ' not in h                  # (setValueAtTime du son : une fonction du navigateur)
-    assert "le % de l'algo" in pom and "le % de l'algo" in hub        # descriptif : le jeu ne change pas le %
-    assert "fetch('/jeu_stats.json'" in pom and "body:JSON.stringify({jeu:'pom',score:n})" in pom
-    assert "body:JSON.stringify({jeu:'smash',score:n})" in sm and "navigator.vibrate" in sm and "visibilitychange" in sm
-    assert 'function top(' not in hub                              # window.top ne se remplace pas
+def test_jeux_supprimes():
+    # 1032 (Lucas : « les jeux de l'algo sont désactivés, tu peux supprimer ») : pages et API retirées du dépôt ; les
+    # anciennes adresses restent redirigées vers l'accueil par le worker (JEUX_RETIRES)
+    # 1034 : tant que le workflow de main ne connaît pas encore SUPPRIMER.txt (paquet appliqué avec l'ancien), la liste
+    # reste à la racine du dépôt et les fichiers attendent le paquet suivant — « à retirer » suffit alors
+    liste = os.path.join(R, 'SUPPRIMER.txt')
+    attente = open(liste, encoding='utf-8').read().split('\n') if os.path.exists(liste) else []
+    for f in (('algo', 'jeux.html'), ('algo', 'plus-ou-moins.html'), ('algo', 'algo-smash.html'), ('workers', 'algo', 'jeux.js')):
+        assert not os.path.exists(os.path.join(R, *f)) or '/'.join(f) in attente, f
     i = lire('algo', 'index.html')
-    assert 'class="hero-carte hc-jeux"' not in i and 'href="/jeux"' not in i          # 789 : retirés de l'accueil
+    assert 'class="hero-carte hc-jeux"' not in i and 'href="/jeux"' not in i
     assert 'id="l-jeux"' not in lire('algo', 'arena.html')
 
 

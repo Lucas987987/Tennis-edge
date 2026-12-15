@@ -24,13 +24,13 @@ def test_duo_anime_sans_script_et_mouvement_reduit():
     d = lire('algo', 'mascotte', 'logo-duo.svg')
     ET.fromstring(d)
     assert '<script' not in d and 'href=' not in d and len(d) < 20000
-    assert d.count('<g class="t">') == 1 and d.count('<g class="b">') == 1
-    assert '@keyframes ft' in d and '@keyframes fb' in d and 'animation:ft 10s infinite' in d
-    assert '@media (prefers-reduced-motion:reduce){.t,.b{animation:none}.b{transform:scaleX(0)}}' in d
+    assert d.count('<g class="t">') == 1 and d.count('<g class="b">') == 1 and d.count('<g class="f">') == 1   # 1032 : + foot
+    assert '@keyframes ft' in d and '@keyframes fb' in d and '@keyframes ff' in d and 'animation:ft 15s infinite' in d
+    assert '@media (prefers-reduced-motion:reduce){.t,.b,.f{animation:none}.b,.f{transform:scaleX(0)}}' in d
 
 
 def test_en_tetes():
-    for f in ('index.html', 'arena.html', 'jeux.html', 'plus-ou-moins.html', 'algo-smash.html', 'recherche.html',
+    for f in ('index.html', 'arena.html', 'recherche.html',   # 1032 : jeux supprimés
               'tennis-de-table.html', 'badminton.html', 'top.html', 'algo_joueurs.html'):
         s = lire('algo', f)
         assert '/mascotte/logo-duo.svg' in s, f
