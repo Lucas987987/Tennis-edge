@@ -1,7 +1,7 @@
 {
   "populations_separees": true,
   "direct": {
-    "n": 2399,
+    "n": 2405,
     "semaines": 9,
     "population": "premiers pronostics figés et résultats ultérieurs",
     "marche_utilise": false,
@@ -54,24 +54,24 @@
       },
       {
         "train_n": 2151,
-        "test_n": 248,
+        "test_n": 254,
         "semaines_test": [
           "2026-S50",
           "2026-S51"
         ],
-        "champion_log_loss": 0.5584776941719874,
+        "champion_log_loss": 0.558535054933171,
         "challengers": {
           "logistique": {
-            "log_loss": 0.5569571726495826,
-            "gain": 0.001520521522404894
+            "log_loss": 0.5569765276579776,
+            "gain": 0.0015585272751934554
           },
           "contraction_hierarchique": {
-            "log_loss": 0.5588414573882604,
-            "gain": -0.00036376321627296093
+            "log_loss": 0.558755301110158,
+            "gain": -0.00022024617698701565
           },
           "isotone": {
-            "log_loss": 0.6123790779467836,
-            "gain": -0.05390138377479614
+            "log_loss": 0.6108289246345194,
+            "gain": -0.05229386970134842
           }
         }
       }
@@ -79,7 +79,7 @@
     "decisions": {
       "logistique": {
         "adopte": false,
-        "gain_log_loss_pondere": -0.001008171983344899,
+        "gain_log_loss_pondere": -0.000991998939538519,
         "fenetres_positives": 1,
         "fenetres": 3,
         "statut": "confirmation",
@@ -87,7 +87,7 @@
       },
       "contraction_hierarchique": {
         "adopte": false,
-        "gain_log_loss_pondere": -0.008377934005774768,
+        "gain_log_loss_pondere": -0.008322860160357413,
         "fenetres_positives": 0,
         "fenetres": 3,
         "statut": "confirmation",
@@ -95,7 +95,7 @@
       },
       "isotone": {
         "adopte": false,
-        "gain_log_loss_pondere": -0.043166043130812695,
+        "gain_log_loss_pondere": -0.042942006302935286,
         "fenetres_positives": 0,
         "fenetres": 3,
         "statut": "confirmation",
@@ -105,7 +105,7 @@
     "champion_actif_modifie": false
   },
   "rejoue": {
-    "n": 7590,
+    "n": 7603,
     "semaines": 20,
     "population": "premiers pronostics figés et résultats ultérieurs",
     "marche_utilise": false,
@@ -346,11 +346,11 @@
     },
     "champion_actif_modifie": false
   },
-  "n": 2399,
+  "n": 2405,
   "decisions": {
     "logistique": {
       "adopte": false,
-      "gain_log_loss_pondere": -0.001008171983344899,
+      "gain_log_loss_pondere": -0.000991998939538519,
       "fenetres_positives": 1,
       "fenetres": 3,
       "statut": "confirmation",
@@ -358,7 +358,7 @@
     },
     "contraction_hierarchique": {
       "adopte": false,
-      "gain_log_loss_pondere": -0.008377934005774768,
+      "gain_log_loss_pondere": -0.008322860160357413,
       "fenetres_positives": 0,
       "fenetres": 3,
       "statut": "confirmation",
@@ -366,7 +366,7 @@
     },
     "isotone": {
       "adopte": false,
-      "gain_log_loss_pondere": -0.043166043130812695,
+      "gain_log_loss_pondere": -0.042942006302935286,
       "fenetres_positives": 0,
       "fenetres": 3,
       "statut": "confirmation",
@@ -374,5 +374,5 @@
     }
   },
   "regle_populations": "le direct et le rejoué ne sont jamais agrégés ; aucune promotion automatique",
-  "genere_le": "2026-12-14T20:55:51.748051+00:00"
+  "genere_le": "2026-12-15T00:36:27.146046+00:00"
 }
