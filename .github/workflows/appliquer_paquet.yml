@@ -103,6 +103,19 @@ jobs:
             git rm -q "$z"
             faits="$faits ${z%.zip}"
           done
+          # 1029 (Lucas, 15/12/2026 : « le dépôt est trop gros ») — chaque zip de livraison contient tous les précédents :
+          # quand un paquet s'applique, les anciens lab_livraison*.zip restés à la racine (paquet refusé puis remplacé,
+          # envoi en double…) partent aussi. Seuls ceux de numéro INFÉRIEUR au plus récent appliqué ici sont retirés.
+          if [ -n "$faits" ]; then
+            plus_haut=$(for n in $faits; do echo "$n"; done | sed -n 's/^lab_livraison\([0-9]*\).*/\1/p' | sort -n | tail -1)
+            if [ -n "$plus_haut" ]; then
+              for v in lab_livraison*.zip; do
+                [ -f "$v" ] || continue
+                n=$(echo "$v" | sed -n 's/^lab_livraison\([0-9]*\).*/\1/p')
+                if [ -n "$n" ] && [ "$n" -lt "$plus_haut" ]; then git rm -q "$v" && echo "🧹 ancien zip retiré : $v"; fi
+              done
+            fi
+          fi
           echo "faits=$faits" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v6
