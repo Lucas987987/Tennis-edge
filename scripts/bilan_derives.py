@@ -51,7 +51,12 @@ GROUPES = ('ATP', 'WTA', 'Challenger')
 def lire(racine):
     """{uid: ligne} de parts/hist_derives_* (la référence seulement ; pour un même match, la ligne la plus riche)."""
     E = {}
-    for p in sorted(glob.glob(os.path.join(racine, 'parts', 'hist_derives_*'))):
+    try:                                    # 1014 : + les semaines parties au coffre (cache temporaire, archive_io)
+        import archive_io
+        fichiers = archive_io.chemins('parts/hist_derives_*', racine)
+    except ImportError:                     # extrait partiel du dépôt sans le module : les fichiers locaux, comme avant
+        fichiers = sorted(glob.glob(os.path.join(racine, 'parts', 'hist_derives_*')))
+    for p in fichiers:
         try:
             f = gzip.open(p, 'rt', encoding='utf-8') if p.endswith('.gz') else open(p, encoding='utf-8')
             with f:
