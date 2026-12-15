@@ -14,7 +14,7 @@ def corps(nom):
 def test_admin_seulement_et_vues():
     b = corps('capBoutons')
     assert b.startswith('function capBoutons() {\n  if (!ADMIN || !CAP_VUES.has(E.vue)) return;')
-    assert "const CAP_VUES = new Set(['match', 'joueur', 'club'])" in H
+    assert "const CAP_VUES = new Set(['match', 'joueur', 'club', 'classement'])" in H   # 1018 : + classements (nuage attaque-défense)
     assert '  capBoutons();   // 843' in corps('rend')
     assert "const b = e.target.closest('[data-cap],[data-capa]'); if (!b || !ADMIN) return;" in H
 

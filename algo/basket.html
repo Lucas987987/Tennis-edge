@@ -41,6 +41,9 @@ var m=document.querySelector('meta[name="description"]');if(m)m.setAttribute('co
 :root{--bg:#0E0A24;--bg2:#160F38;--panel:#1B1342;--ink:#F4F1FF;--dim:#ABA3D6;--p1:#2EE6FF;--p2:#FF4FAE;--ball:#D4FF3A;--ok:#45F0A0;--ko:#FF6B86;--orange:#FF9A3C;--wv:255,255,255;
   --line:rgba(var(--wv),.12);--line2:rgba(var(--wv),.22);--cond:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;color-scheme:dark}
 html[data-theme="light"]{--bg:#F4F2FB;--bg2:#ECE8F8;--panel:#FFFFFF;--ink:#1B1640;--dim:#5C5788;--p1:#08718F;--p2:#C21F78;--ball:#6F9500;--ok:#0B7A4C;--ko:#C92A4D;--orange:#C25E00;--wv:30,20,80;color-scheme:light}
+.nuage{width:100%;height:auto;display:block;margin:8px 0 4px}.nuage .ng-g{stroke:rgba(var(--wv),.08);stroke-width:1}.nuage .ng-m{stroke:var(--dim);stroke-width:1;stroke-dasharray:4 4;opacity:.7}
+.nuage .ng-a{font-size:9px;fill:var(--dim)}.nuage .ng-q{font-size:9px;fill:var(--dim);font-weight:600}.nuage .ng-p{fill:var(--p1);opacity:.85}.nuage .ng-l{font-size:10px;font-weight:700;fill:var(--ink)}
+.nuage .ng-p.ng-top{fill:var(--ok)}.nuage .ng-l.ng-top{fill:var(--ok)}.nuage .ng-p.ng-bas{fill:var(--ko)}.nuage .ng-l.ng-bas{fill:var(--ko)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 html[data-theme="light"] body{background:radial-gradient(900px 520px at 50% -120px,#DAD1FB 0%,transparent 70%),var(--bg)}
@@ -1184,11 +1187,50 @@ function vueForce(comp) {
     <div class="carte"><table class="t"><tr><th>#</th><th style="text-align:left">${tx('Équipe', 'Team')}</th><th>${tx('Force', 'Strength')}</th><th>${tx('Att.', 'Off.')}</th><th>${tx('Déf.', 'Def.')}</th><th>${tx('Clas.', 'Stand.')}</th></tr>
     ${F.map(([k, f]) => { const c = k.split(':')[1], r = rangClub(comp, c); return `<tr><td>${f.rang}</td><td style="text-align:left">${btnClub(comp, c, esc(nomEq(comp, c)))}</td><td><b>${pc872(f.force)}</b></td><td>${dec(f.att)}</td><td>${dec(f.def)}</td><td>${r ? r[0] : '—'}</td></tr>`; }).join('')}</table></div>`;
 }
+// 1018 (Lucas, 15/12/2026 : « à voir si c'est intéressant », un graphique « attaque contre défense » vu sur X) : chaque
+// équipe placée selon son attaque (points marqués pour 100 possessions, vers la droite = meilleure) et sa défense
+// (points encaissés pour 100 possessions, vers le haut = meilleure), la moyenne de la compétition en pointillés.
+// Mêmes chiffres que le tableau « Efficacité » (feuilles officielles). Des faits : rien n'entre dans le % de l'algo.
+function nuageAttDef(comp, A) {
+  const P = A.map(([k, x]) => ({ c: k.split(':')[1], o: +x.av.off, d: +x.av.def, n: +x.av.net, t: x.tendance })).filter(p => isFinite(p.o) && isFinite(p.d));
+  if (P.length < 4) return '';
+  const W = 360, H = 330, g = 34, dr = 26, hb = 30, hh = 22;
+  const os = P.map(p => p.o), ds = P.map(p => p.d), moy = (os.reduce((a, b) => a + b, 0) + ds.reduce((a, b) => a + b, 0)) / (2 * P.length);
+  const pad = 2, x0 = Math.min(...os) - pad, x1 = Math.max(...os) + pad, y0 = Math.min(...ds) - pad, y1 = Math.max(...ds) + pad;
+  const X = o => g + (o - x0) / (x1 - x0) * (W - g - dr), Y = d => hh + (d - y0) / (y1 - y0) * (H - hh - hb);   // défense basse en haut
+  const best = P.reduce((a, b) => b.n > a.n ? b : a), pire = P.reduce((a, b) => b.n < a.n ? b : a);
+  const pas = (a, b) => { const st = Math.max(1, Math.round((b - a) / 5)); const L = []; for (let v = Math.ceil(a / st) * st; v <= b; v += st) L.push(v); return L; };
+  let sv = `<svg viewBox="0 0 ${W} ${H}" class="nuage" role="img" aria-label="${tx('Attaque contre défense', 'Offence vs defence')}">`;
+  for (const v of pas(x0, x1)) sv += `<line x1="${X(v)}" x2="${X(v)}" y1="${hh}" y2="${H - hb}" class="ng-g"/><text x="${X(v)}" y="${H - hb + 13}" class="ng-a" text-anchor="middle">${v}</text>`;
+  for (const v of pas(y0, y1)) sv += `<line x1="${g}" x2="${W - dr}" y1="${Y(v)}" y2="${Y(v)}" class="ng-g"/><text x="${g - 4}" y="${Y(v) + 3}" class="ng-a" text-anchor="end">${v}</text>`;
+  if (moy > x0 && moy < x1) sv += `<line x1="${X(moy)}" x2="${X(moy)}" y1="${hh}" y2="${H - hb}" class="ng-m"/>`;
+  if (moy > y0 && moy < y1) sv += `<line x1="${g}" x2="${W - dr}" y1="${Y(moy)}" y2="${Y(moy)}" class="ng-m"/>`;
+  sv += `<text x="${W - dr}" y="${hh - 7}" class="ng-q" text-anchor="end">${tx('↗ bonne attaque et bonne défense', '↗ good offence and good defence')}</text>`;
+  sv += `<text x="${g}" y="${H - 4}" class="ng-q">${tx('↙ en dessous des deux côtés', '↙ below average at both ends')}</text>`;
+  sv += `<text x="${W - dr}" y="${H - 4}" class="ng-q" text-anchor="end">${tx('attaque →', 'offence →')}</text>`;
+  sv += `<text x="${g}" y="${hh - 7}" class="ng-q">${tx('↑ défense', '↑ defence')}</text>`;
+  const boites = [];   // étiquettes déjà posées : à droite du point, sinon à gauche, au-dessus, au-dessous
+  for (const p of P) {
+    const cl = p === best ? ' ng-top' : p === pire ? ' ng-bas' : '', lib = esc(p.c) + (p.t != null && Math.abs(p.t) >= 5 ? (p.t > 0 ? ' ▲' : ' ▼') : '');
+    const px = X(p.o), py = Y(p.d), lw = 6.2 * (String(p.c).length + (lib.length > String(p.c).length ? 2 : 0)), lh = 10;
+    const essais = [[px + 7, py + 3.5, 'start'], [px - 7, py + 3.5, 'end'], [px, py - 8, 'middle'], [px, py + 14, 'middle']];
+    const boite = ([x, y, an]) => { const x0_ = an === 'start' ? x : an === 'end' ? x - lw : x - lw / 2; return [x0_, y - lh + 2, x0_ + lw, y + 2]; };
+    const libre = b_ => !boites.some(o => b_[0] < o[2] && b_[2] > o[0] && b_[1] < o[3] && b_[3] > o[1]) && b_[0] >= 0 && b_[2] <= W;
+    const choix = essais.find(e => libre(boite(e))) || essais[0];
+    boites.push(boite(choix));
+    sv += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" class="ng-p${cl}"/><text x="${choix[0].toFixed(1)}" y="${choix[1].toFixed(1)}" text-anchor="${choix[2]}" class="ng-l${cl}">${lib}</text>`;
+  }
+  sv += '</svg>';
+  const n1 = esc(nq(((D.equipes || {})[comp + ':' + best.c] || {}).nom || best.c));
+  return `<div class="carte"><b>${tx('Attaque contre défense', 'Offence vs defence')} · ${esc(COMP[comp] || comp)}</b>${sv}
+    <p class="leg">${tx(`Points marqués (→) et encaissés (↑, moins c'est mieux) pour 100 possessions, saison en cours ; pointillés : moyenne de la compétition (${dec(moy)}). Meilleur écart : ${n1} (${best.n > 0 ? '+' : ''}${dec(best.n)}). ▲ ▼ : nettement mieux ou moins bien sur les 5 derniers matchs.`, `Points scored (→) and allowed (↑, lower is better) per 100 possessions, current season; dashed: competition average (${dec(moy)}). Best net: ${n1} (${best.n > 0 ? '+' : ''}${dec(best.n)}). ▲ ▼: clearly better or worse over the last 5 games.`)}</p></div>`;
+}
 function vueAvancees(comp) {
   const A = Object.entries(D.equipes || {}).filter(([k, x]) => k.startsWith(comp + ':') && x.av).sort((a, b) => b[1].av.net - a[1].av.net);
   if (!A.length) return '';
   const v = (a, k) => `<td>${dec(a[k])} <small>${(a.rangs || {})[k] || ''}</small></td>`;
   return `<p class="sub">${tx('Tout ramené à 100 possessions · le petit nombre est le rang · feuilles officielles.', 'Everything per 100 possessions · the small number is the rank · official box scores.')}</p>
+    ${nuageAttDef(comp, A)}
     <div class="carte"><b>${tx('Efficacité', 'Efficiency')}</b><table class="t"><tr><th style="text-align:left">${tx('Équipe', 'Team')}</th><th>${tx('Rythme', 'Pace')}</th><th>${tx('Att.', 'Off.')}</th><th>${tx('Déf.', 'Def.')}</th><th>${tx('Écart', 'Net')}</th></tr>
     ${A.map(([k, x]) => `<tr><td style="text-align:left">${btnClub(comp, k.split(':')[1], esc(nq(x.nom)))}</td>${v(x.av, 'rythme')}${v(x.av, 'off')}${v(x.av, 'def')}${v(x.av, 'net')}</tr>`).join('')}</table></div>
     <div class="carte"><b>${tx('Les quatre facteurs en attaque', 'Four factors on offence')}</b><table class="t"><tr><th style="text-align:left">${tx('Équipe', 'Team')}</th><th>eFG%</th><th>${tx('Pertes', 'TOV%')}</th><th>${tx('Reb. off.', 'ORB%')}</th><th>${tx('LF/tir', 'FT rate')}</th></tr>
@@ -2186,7 +2228,7 @@ const pxOuverte = () => !!(PX.mode && document.querySelector('.px-z'));   // la 
 // (thème compris), est redessinée en image 1080 px de large dans un cadre aux couleurs du site (en-tête, adresse en
 // bas), sans script ni service extérieur (SVG foreignObject → canvas). Ce qui ne doit jamais aller sur X est retiré de
 // l’image : la lecture CJ, et toute ligne qui contiendrait un mot de PX_INTERDIT. Le bouton n’est pas dessiné.
-const CAP_VUES = new Set(['match', 'joueur', 'club']), CAP_POLICES = [['Barlow', 400, 'barlow-400'], ['Barlow', 600, 'barlow-600'],
+const CAP_VUES = new Set(['match', 'joueur', 'club', 'classement']), CAP_POLICES = [['Barlow', 400, 'barlow-400'], ['Barlow', 600, 'barlow-600'],
   ['Barlow Condensed', 600, 'barlow-condensed-600'], ['Barlow Condensed', 700, 'barlow-condensed-700']];
 let CAP_FF = null, CAP = null;
 function capBoutons() {
