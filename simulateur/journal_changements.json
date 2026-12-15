@@ -4653,6 +4653,30 @@
    "statut": "site",
    "paquet": "1030",
    "quoi": "La page de méthode (« Comment l’algo calcule ses % ») suit maintenant le thème choisi sur le site (clair ou sombre), au lieu de passer toujours en sombre. L'Elo y est dit progressif (chaque point d'écart compte, pas de paliers), avec plus de repères : 50, 100, 150, 200, 300, 400 et 800 points."
+  },
+  {
+   "date": "2026-12-15",
+   "statut": "site",
+   "paquet": "1031",
+   "quoi": "Le thème choisi sur le site (clair ou sombre) vaut aussi pour les tops de la saison, les joueurs et l’algo, et les jeux. Le terrain d’Algo Smash reste sombre, comme une borne d’arcade, et les images à partager ne changent pas."
+  },
+  {
+   "date": "2026-12-15",
+   "statut": "site",
+   "paquet": "1032",
+   "quoi": "La mascotte a maintenant sa tête de ballon de foot ; le logo des en-têtes tourne sur trois faces (tennis, basket, foot). Les anciens jeux, déjà retirés du site, sont supprimés du dépôt (leurs adresses mènent toujours à l'accueil)."
+  },
+  {
+   "date": "2026-12-15",
+   "statut": "collecte",
+   "paquet": "1033",
+   "quoi": "Fin de la formule Pro de la source du tennis de table et du badminton (~26/12) : bascule automatique sur la formule gratuite (100 requêtes par jour, partagées avec le foot). Collectes d'historique arrêtées, deux ligues de tennis de table seulement, pronostics tennis de table et badminton mis à jour une heure sur 3. La sonde des tableaux nomme désormais la page en cas d'erreur."
+  },
+  {
+   "date": "2026-12-15",
+   "statut": "site",
+   "paquet": "1034",
+   "quoi": "Correctif du test des jeux supprimés : il accepte qu'un fichier soit encore en attente de retrait (liste SUPPRIMER.txt) le temps d'un paquet."
   }
  ]
 }
