@@ -60,3 +60,10 @@ def test_vocabulaire_public():
 def test_noms_basket_objets():
     # 1022 : dans basket.json et nba.json, m.dom vaut {code, nom}
     assert "x && typeof x === 'object' ? (x.nom || x.code)" in H
+
+
+def test_seulement_les_matchs_actuels_1024():
+    # 1024 : un match offert déjà joué (offert reste posé quelques jours) ne s'affiche plus ; les deux % font 100
+    assert 'function ojActuel(m)' in H
+    assert H.count('ojActuel(m))') == 2
+    assert "ojPc(100 - Math.round(m.p_dom))" in H and "ojPc(100 - Math.round(m.p_home * 100))" in H
