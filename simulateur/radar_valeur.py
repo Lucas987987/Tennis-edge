@@ -549,7 +549,7 @@ def ligne_bilan(B, sport=None):
     return 'Bilan CLV : ' + ' · '.join(bouts) + '.'
 
 
-def message(nouveaux, B, maintenant):
+def message(nouveaux, B, maintenant, M=None):
     """Le message du Telegram privé : les signaux du moment, par valeur attendue. None s'il n'y a aucun signal."""
     if not nouveaux:
         return None
@@ -561,6 +561,10 @@ def message(nouveaux, B, maintenant):
         L.append(f"<b>{i}. {_pct(s['valeur'])}</b> · {_nom_book(s['book'])} <b>{CV._fr(s['prix'])}</b> · {qui}")
         L.append(f"   {NOMS_SPORT.get(s['sport'], s['sport'])} · {s['tournoi']} · {'' if s['issue'] == 'draw' else 'contre '}{s['contre']}")
         L.append(f"   {_heure(s['debut'])} (dans {_dans(reste)}) · prix juste {CV._fr(1 / s['p'])}")
+        dg = (((M or {}).get(s['match']) or {}).get('diag') or {}).get(s['book'])   # 1010 : âge du prix du book
+        if dg and _dt(dg.get('chg')) and _dt(dg.get('t')):
+            age = (_dt(dg['t']) - _dt(dg['chg'])).total_seconds() / 60
+            L.append(f"   prix du book inchangé depuis {_dans(age)} au relevé" + (' ⚠️ vieux prix : à vérifier dans l’appli' if age > 180 else ''))
     L += ['', ligne_bilan(B),
           '<i>Hypothèse suivie, jugée sur la CLV seule. Pas un pari tant que le bilan ne « tient » pas '
           f'(n ≥ {N_MIN}, intervalle au-dessus de 0). Le prix peut avoir déjà bougé. Ne pas diffuser.</i>']
@@ -704,6 +708,8 @@ def matchs_basket(mois):
             for book, H in [(REF, e.get('history') or [])] + sorted((e.get('fr') or {}).items()):
                 for issue in ISSUES_2:
                     ajouter(m, book, issue, [(h.get('t'), h.get(issue)) for h in H if isinstance(h, dict)])
+                if book != REF and H and isinstance(H[-1], dict) and H[-1].get('chg'):
+                    m.setdefault('diag', {})[book] = {'chg': H[-1]['chg'], 't': H[-1].get('t')}   # 1010
             M[m['id']] = m
     return M
 
@@ -1021,7 +1027,7 @@ def passage(cf, M, maintenant, sport, resultats=None, envoyer=None, journal_txt=
     if cf is not None and (nouveaux or n_j or n_e or etag is None):
         journal = ecrire_journal(cf, journal, etag)
         cf.put(CLE_BILAN, json.dumps({'maj': _iso(maintenant), 'bilan': B}, ensure_ascii=False).encode())
-    texte = message(nouveaux, B, maintenant)
+    texte = message(nouveaux, B, maintenant, M)
     if texte and envoyer:
         envoyer(texte)
     journal_txt(f"radar : {len(M)} matchs lus, {len(nouveaux)} nouveau(x) signal(aux), {n_j} jugé(s), {n_e} écarté(s) ; "
