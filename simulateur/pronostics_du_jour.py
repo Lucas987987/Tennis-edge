@@ -2985,6 +2985,25 @@ def appliquer_corrections_niveaux(racine, doc, maintenant, anciens_resultats, co
     return len(viser)
 
 
+def ecrire_resultats(chemin, genere_le, R, doublons, anciens=None):
+    """1029 (Lucas : « le dépôt est trop gros ») — le fichier des résultats (13 Mo) était réécrit à chaque passage, même
+    sans nouveau match jugé : une version de plus dans l'historique git à chaque fois. Règle : s'il ne change pas (mêmes
+    matchs, mêmes doublons), on ne le réécrit pas (son « genere_le » reste celui du dernier vrai changement) ; sinon il est
+    écrit avec UN MATCH PAR LIGNE (même JSON, lu pareil par tous les scripts), pour que git n'enregistre que les lignes
+    qui bougent. Rend True s'il a été écrit."""
+    anciens = anciens if isinstance(anciens, dict) else {}
+    c = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+    if os.path.exists(chemin) and c(anciens.get('matchs')) == c(R) and c(list(anciens.get('doublons') or [])) == c(list(doublons)):
+        return False
+    tmp = chemin + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        f.write('{"genere_le":' + c(genere_le) + ',"n":' + c(len(R)) + ',"biais":' + c(biais(R)) + ',"matchs":[\n')
+        f.write(',\n'.join(c(m) for m in R))
+        f.write('\n],"doublons":' + c(doublons) + '}\n')   # 04/12/2026 (paquet 682) : écartés du bilan, gardés visibles
+    os.replace(tmp, chemin)
+    return True
+
+
 def main(argv):
     racine = argv[1] if len(argv) > 1 else os.path.join(ICI, '..')
     maintenant = dt.datetime.utcnow()
@@ -3022,11 +3041,9 @@ def main(argv):
     with open(os.path.join(racine, BILAN), 'w', encoding='utf-8') as f:
         json.dump(b, f, ensure_ascii=False, indent=1)
     R = resoudre(racine)
-    with open(os.path.join(racine, RESULTATS), 'w', encoding='utf-8') as f:
-        json.dump({'genere_le': doc['genere_le'], 'n': len(R), 'biais': biais(R), 'matchs': R,
-                   'doublons': list(DOUBLONS_ECARTES)},   # 04/12/2026 (paquet 682) : écartés du bilan, gardés visibles
-                  f, ensure_ascii=False, separators=(',', ':'))
-    print(f"Enregistré : {ni} instantanés ({INSTANTANES}) · {len(R)} matchs joués prédit/réel ({RESULTATS})")
+    ecrit = ecrire_resultats(os.path.join(racine, RESULTATS), doc['genere_le'], R, list(DOUBLONS_ECARTES), anciens_resultats)
+    print(f"Enregistré : {ni} instantanés ({INSTANTANES}) · {len(R)} matchs joués prédit/réel ({RESULTATS})"
+          + ('' if ecrit else ' — inchangé, fichier non réécrit'))
     t = b['tous']
     print(f"Pronostics : {len(doc['matchs'])} matchs dans les {HORIZON_H} h ({n} nouveaux au journal) · "
           f"bilan sur {b['joues_avec_resultat']} matchs joués : stats {t['stats_seules'].get('reussite_pct')} % · "
