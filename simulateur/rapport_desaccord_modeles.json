@@ -1,25 +1,25 @@
 {
- "genere_le": "2026-12-14T17:53:17+00:00",
+ "genere_le": "2026-12-15T00:39:18+00:00",
  "paquet": 383,
  "regle": "Challenger, version « stats » et simulation en désaccord sur le vainqueur, matchs depuis le 2026-11-24 ; % affiché contre la version « stats » seule (log loss) ; décision à 1000 désaccords : gain ≥ 0.001, ≥ 2 erreurs types, même signe sur les deux moitiés ; le % ne change pas",
  "statut": "en cours",
  "raisons": [
-  "188 désaccords jugés sur 1000"
+  "190 désaccords jugés sur 1000"
  ],
  "challenger": {
-  "matchs": 188,
-  "gain_log_loss": -0.00844,
+  "matchs": 190,
+  "gain_log_loss": -0.01172,
   "erreur_type": 0.01767,
-  "erreurs_types": -0.48,
+  "erreurs_types": -0.66,
   "brier": {
-   "affiche": 0.2351,
-   "stats": 0.2388,
-   "simulation": 0.2771
+   "affiche": 0.2343,
+   "stats": 0.2395,
+   "simulation": 0.2759
   },
   "vainqueurs_pct": {
-   "affiche": 61.2,
-   "stats": 57.4,
-   "simulation": 42.6
+   "affiche": 61.1,
+   "stats": 56.8,
+   "simulation": 43.2
   }
  },
  "information": {
@@ -27,19 +27,19 @@
    "matchs": 0
   },
   "WTA": {
-   "matchs": 5,
-   "gain_log_loss": 0.03623,
-   "erreur_type": 0.04029,
-   "erreurs_types": 0.9,
+   "matchs": 6,
+   "gain_log_loss": -0.01525,
+   "erreur_type": 0.0611,
+   "erreurs_types": -0.25,
    "brier": {
-    "affiche": 0.1786,
-    "stats": 0.1619,
-    "simulation": 0.2809
+    "affiche": 0.1883,
+    "stats": 0.1968,
+    "simulation": 0.2751
    },
    "vainqueurs_pct": {
-    "affiche": 80.0,
-    "stats": 80.0,
-    "simulation": 20.0
+    "affiche": 83.3,
+    "stats": 66.7,
+    "simulation": 33.3
    }
   }
  },
