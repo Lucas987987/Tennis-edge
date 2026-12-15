@@ -376,7 +376,8 @@ svg.curve{width:100%;height:auto;display:block}
 .tr-plus{margin:12px 0 8px;font-size:.9rem}.tr-raz{border:0;background:none;color:var(--p1);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;margin-left:6px;padding:4px}
 /* 1020 : les matchs offerts du jour par sport, puis les rubriques (tuiles : téléphone seulement) */
 .oj{margin:6px 0 18px}.oj h2{margin:0 0 2px}.oj .sub{margin:0 0 10px}
-.oj-g{display:grid;gap:12px}@media (min-width:761px){.oj-g{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.oj-g{display:grid;gap:12px}@media (min-width:761px){.oj-g{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}}
+.oj-rod{font-size:.74rem;font-weight:500;color:var(--dim)}
 .oj-sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 6px}.oj-sh b{font-size:1.02rem}.oj-sh a{font-size:.88rem;color:var(--dim);text-decoration:none}
 .oj-cs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .oj-c{display:flex;flex-direction:column;justify-content:flex-start;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:10px 11px;border:1px solid var(--line2);border-radius:14px;background:rgba(var(--wv),.03);min-width:0}
@@ -5647,11 +5648,11 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 // l'accueil, les deux matchs OFFERTS du jour de chaque sport, avec le % de l'algo : tennis (match du jour et second
 // offert, D), foot (/foot.json : « offerts »), basket (/basket.json : « offert »). Ce sont les matchs déjà offerts en
 // entier à tous : rien de nouveau n'est ouvert. Foot et basket sont lus une fois, après l'affichage de la page.
-let OJ_FOOT = null, OJ_BASKET = null, OJ_LU = false;
+let OJ_FOOT = null, OJ_BASKET = null, OJ_NBA = null, OJ_LU = false;   // 1020 bis (Lucas : « la NBA, un moteur de flux ») : /nba.json
 function chargerOJ(){
   if (OJ_LU) return; OJ_LU = true;
   const lire = u => fetch(u, { credentials: 'same-origin', cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
-  const go = () => { lire('/foot.json').then(d => { OJ_FOOT = d || {}; rendOffertsJour(); }); lire('/basket.json').then(d => { OJ_BASKET = d || {}; rendOffertsJour(); }); };
+  const go = () => { lire('/foot.json').then(d => { OJ_FOOT = d || {}; rendOffertsJour(); }); lire('/basket.json').then(d => { OJ_BASKET = d || {}; rendOffertsJour(); }); lire('/nba.json').then(d => { OJ_NBA = d || {}; rendOffertsJour(); }); };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 600);
 }
 const ojPc = v => (L === 'fr' ? Math.round(v) + ' %' : Math.round(v) + '%');
@@ -5683,9 +5684,9 @@ function ojFoot(){
       [[m.dom, ojPc(q['1'] * 100), q['1'] === mx], [L === 'fr' ? 'Match nul' : 'Draw', ojPc(q.N * 100), q.N === mx], [m.ext, ojPc(q['2'] * 100), q['2'] === mx]]);
   });
 }
-function ojBasket(){
-  const d = OJ_BASKET; if (!d || !d.matchs) return null;
-  const C = { E: 'EuroLeague', U: 'EuroCup', N: 'NBA' }, eq = (c, x) => ojNom(((d.equipes || {})[c + ':' + x] || {}).nom || x);
+function ojBasket(d){
+  if (!d || !d.matchs) return null;
+  const C = { E: 'EuroLeague', U: 'EuroCup', N: 'NBA' }, eq = (c, x) => { const n = ojNom(x && typeof x === 'object' ? (x.nom || x.code) : ((d.equipes || {})[c + ':' + x] || {}).nom || x); return c === 'N' ? n.split(' ').pop() : n; };   // m.dom = {code, nom} ; NBA : « Lakers », « Celtics »
   return d.matchs.filter(m => m.offert && typeof m.p_dom === 'number').sort((a, b) => String(a.debut).localeCompare(String(b.debut))).slice(0, 2).map(m =>
     ojCarte(`data-oj-b="${esc(m.id)}"`, ojQuand(m.debut) + ' · ' + (C[m.comp] || m.comp || ''),
       [[eq(m.comp, m.dom), ojPc(m.p_dom), m.p_dom >= 50], [eq(m.comp, m.ext), ojPc(100 - m.p_dom), m.p_dom < 50]]));
@@ -5694,9 +5695,10 @@ function rendOffertsJour(){
   const sec = document.getElementById('offerts-jour'), g = document.getElementById('oj-g'); if (!sec || !g || !D) return;
   chargerOJ();
   const fr = L === 'fr', blocs = [['🎾', 'Tennis', 'Tennis', ojTennis(), '#list-h', fr ? 'Tout le tennis ›' : 'All tennis ›'],
+    ['🏀', 'NBA', 'NBA', ojBasket(OJ_NBA), '/basket?comp=N', fr ? 'Toute la NBA ›' : 'All NBA ›', true],
     ['⚽', 'Foot', 'Football', ojFoot(), '/foot', fr ? 'Tout le foot ›' : 'All football ›'],
-    ['🏀', 'Basket', 'Basketball', ojBasket(), '/basket', fr ? 'Tout le basket ›' : 'All basketball ›']];
-  const h = blocs.filter(b => b[3] === null || b[3].length).map(([i, f, e, cs, lien, txt]) => `<div class="oj-s"><div class="oj-sh"><b>${i} ${fr ? f : e}</b><a href="${lien}" data-oj-tout="${esc(f)}">${txt}</a></div>
+    ['🏀', 'EuroLeague · EuroCup', 'EuroLeague · EuroCup', ojBasket(OJ_BASKET), '/basket', fr ? 'Tout le basket ›' : 'All basketball ›']];
+  const h = blocs.filter(b => b[3] === null || b[3].length).map(([i, f, e, cs, lien, txt, rod]) => `<div class="oj-s"><div class="oj-sh"><b>${i} ${fr ? f : e}${rod ? ` <small class="oj-rod">${fr ? '🧪 en rodage' : '🧪 learning'}</small>` : ''}</b><a href="${lien}" data-oj-tout="${esc(f)}">${txt}</a></div>
     <div class="oj-cs">${cs === null ? `<span class="oj-c oj-attente" aria-hidden="true"></span>` : cs.join('')}</div></div>`).join('');
   g.innerHTML = h; sec.hidden = !h;
 }
