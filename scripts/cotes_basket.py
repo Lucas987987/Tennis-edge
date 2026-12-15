@@ -203,22 +203,40 @@ def _quand(iso):
         return None
 
 
-def cotes_match(fx, config):
-    """(cote home, cote away) du marché vainqueur choisi, ou None."""
+def cotes_match(fx, config, diag=None):
+    """(cote home, cote away) du marché vainqueur choisi, ou None.
+    1010 (15/12/2026 : le radar a vu « Unibet 2,10 » sur Maccabi - Zalgiris quand l'appli affichait 1,83 en « Face à face
+    - Match » et 1,92 en « 1 N 2 - Temps réglementaire ») : si le book donne PLUSIEURS prix différents pour la même issue
+    sous ce marché (deux marchés du book rangés sous le même identifiant, ou des lignes secondaires), on ne devine plus
+    lequel est le bon : None. `diag` (dict) reçoit l'heure du dernier changement de prix donnée par le fournisseur
+    (« chg », changedAt) et le nombre de prix vus par issue (« n »), pour le message privé du radar."""
     mid, oh, oa = config['marche']['id'], config['marche']['home'], config['marche']['away']
-    h = a = None
+    H, A, chg = [], [], []
     for v in _cotes_book(fx, config.get('book', BOOK)):
         if v.get('marketId') != mid or not v.get('active', True) or not v.get('marketActive', True):
             continue
+        if v.get('mainLine') is False:
+            continue                                             # 1010 : une ligne secondaire n'est pas le prix du match
         lab = str(v.get('bookmakerOutcomeId') or '').lower()
         if v.get('outcomeId') == oh or (lab == 'home' and v.get('outcomeId') != oa):
-            h = v.get('price')
+            H.append(v.get('price'))
         elif v.get('outcomeId') == oa or lab == 'away':
-            a = v.get('price')
+            A.append(v.get('price'))
+        else:
+            continue
+        if isinstance(v.get('changedAt'), (int, float)):
+            chg.append(v['changedAt'])
     try:
-        h, a = float(h), float(a)
+        hs, as_ = {round(float(x), 3) for x in H}, {round(float(x), 3) for x in A}
     except (TypeError, ValueError):
         return None
+    if diag is not None:
+        diag['n'] = [len(H), len(A)]
+        if chg:
+            diag['chg'] = _iso(max(chg) / 1000)
+    if len(hs) != 1 or len(as_) != 1:
+        return None                                              # absent, ou ambigu (1010)
+    h, a = hs.pop(), as_.pop()
     return (h, a) if h > 1 and a > 1 else None
 
 
@@ -258,12 +276,13 @@ def demander(cf, api, config, params, maintenant, attendu, journal=print):
 def enregistrer_fr(e, fx, config, t):
     """984 : le prix du moment de chaque book français qui cote le match, rangé à part (fr: {book: [{t, home, away}]})."""
     for b in BOOKS_FR:
-        c = cotes_match(fx, {**config, 'book': b})
+        dg = {}
+        c = cotes_match(fx, {**config, 'book': b}, dg)
         if not c:
             continue
         H = e.setdefault('fr', {}).setdefault(b, [])
         if not H or H[-1]['t'][:16] != t[:16]:
-            H.append({'t': t, 'home': c[0], 'away': c[1]})
+            H.append({'t': t, 'home': c[0], 'away': c[1], **({'chg': dg['chg']} if dg.get('chg') else {})})   # 1010
 
 
 def enregistrer(mois, fixtures, config, maintenant):
