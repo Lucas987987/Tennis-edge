@@ -97,6 +97,24 @@ HOTE = os.environ.get("FOOT_SOFA_HOTE") or "allsportsapi2.p.rapidapi.com"
 PREFIXE = (os.environ.get("FOOT_SOFA_PREFIXE") if os.environ.get("FOOT_SOFA_PREFIXE") is not None else "/api").rstrip("/")
 CHEMIN_JOUR = os.environ.get("FOOT_SOFA_CHEMIN_JOUR") or "/matches/{j}/{m}/{a}"      # le foot n'a pas de nom de sport
 CHEMIN_COMPOS = os.environ.get("FOOT_SOFA_CHEMIN_COMPOS") or "/match/{id}/lineups"
+# 1013 (sonde du 15/12 : /matches/{j}/{m}/{a}, /events/… et /football/matches/… répondent 404 ; la notice du fournisseur
+# dit la liste à plat « en cours de retrait » et donne pour le foot le calendrier d'UN tournoi par date ISO) : on lit le
+# calendrier du tournoi de chaque compétition. Identifiants des tournois : ceux du fournisseur (même numérotation que
+# les grands sites de scores), modifiables par FOOT_SOFA_TOURNOIS (« E0:17,SP1:8,… ») ; la sonde vérifie le premier.
+CHEMIN_TOURNOI = os.environ.get("FOOT_SOFA_CHEMIN_TOURNOI") or "/tournament/{t}/scheduled-events/{iso}"
+TOURNOIS_DEFAUT = {"E0": 17, "SP1": 8, "D1": 35, "I1": 23, "F1": 34, "F2": 182, "E1": 18, "CL": 7, "EL": 679, "ECL": 17015}
+
+
+def _tournois(texte: str) -> dict:
+    out = dict(TOURNOIS_DEFAUT)
+    for bout in (texte or "").split(","):
+        k, _, v = bout.partition(":")
+        if k.strip() and v.strip().isdigit():
+            out[k.strip()] = int(v.strip())
+    return out
+
+
+TOURNOIS = _tournois(os.environ.get("FOOT_SOFA_TOURNOIS", ""))
 CHEMIN_STATS = os.environ.get("FOOT_SOFA_CHEMIN_STATS") or "/match/{id}/statistics"
 BUDGET_JOUR = _env_int("FOOT_SOFA_BUDGET_JOUR", 30)
 BUDGET_PASSAGE = _env_int("FOOT_SOFA_BUDGET_PASSAGE", BUDGET_JOUR)
@@ -156,7 +174,11 @@ def chemin(modele: str, **k) -> str:
     return PREFIXE + modele.format(**k)
 
 
-def chemin_jour(jour: dt.date) -> str:
+def chemin_jour(jour: dt.date, div: str | None = None) -> str:
+    """1013 : le calendrier du tournoi de la compétition `div` ce jour-là ; sans tournoi connu, la liste à plat."""
+    t = TOURNOIS.get(div) if div else None
+    if t:
+        return chemin(CHEMIN_TOURNOI, t=t, iso=jour.isoformat())
     return chemin(CHEMIN_JOUR, j=jour.day, m=jour.month, a=jour.year)
 
 
@@ -479,17 +501,18 @@ def collecter(client, maintenant: dt.datetime, nos: list | None = None, noms: di
 
     try:
         # 1. relier : la liste d'un jour du fournisseur, seulement pour les jours où un match choisi n'est pas relié
-        jours = sorted({m["debut"].date() for m in file if m["id"] not in ids})
-        for jour in jours:
-            cle = jour.isoformat()
+        # 1013 : une liste par (jour, compétition) — le calendrier du tournoi
+        jours = sorted({(m["debut"].date(), m["div"]) for m in file if m["id"] not in ids})
+        for jour, div in jours:
+            cle = f"{div}:{jour.isoformat()}"
             if reste() <= 1 or etat["listes"].get(cle, 0) >= ESSAIS_LISTE:
                 continue
             etat["listes"][cle] = etat["listes"].get(cle, 0) + 1
-            code, j = client.get(chemin_jour(jour))
+            code, j = client.get(chemin_jour(jour, div))
             bilan["listes"] += 1
             if code != 200:
                 continue
-            du_jour = [m for m in nos if m["id"] not in ids and abs((m["debut"].date() - jour).days) <= 1]
+            du_jour = [m for m in nos if m["id"] not in ids and m["div"] == div and abs((m["debut"].date() - jour).days) <= 1]
             trouves = relier(du_jour, lire_evenements(j), noms)
             ids.update(trouves)
             bilan["relies"] += len(trouves)
@@ -573,7 +596,16 @@ def sonde(client, maintenant: dt.datetime, nos: list | None = None, noms: dict |
         return None, None
 
     jour = maintenant.astimezone(UTC).date()
-    modele, j = essai("/matches/{j}/{m}/{a}", "/events/{j}/{m}/{a}", "/football/matches/{j}/{m}/{a}", j=jour.day, m=jour.month, a=jour.year)
+    # 1013 : les trois listes à plat répondent 404 ; on essaie le calendrier d'un tournoi (la compétition de nos matchs
+    # la plus proche, sinon la Premier League), puis le calendrier d'une catégorie (pays) par date
+    nos0 = _nos(maintenant) if nos is None else nos
+    proches = sorted((m for m in nos0 if m["div"] in TOURNOIS and m["debut"] >= maintenant - dt.timedelta(hours=3)), key=lambda m: m["debut"])
+    div0 = proches[0]["div"] if proches else "E0"
+    jour_t = proches[0]["debut"].date() if proches else jour
+    modele, j = essai(CHEMIN_TOURNOI, t=TOURNOIS.get(div0) or TOURNOIS_DEFAUT["E0"], iso=jour_t.isoformat())
+    if not modele:
+        modele, j = essai("/category/1/events/{j}/{m}/{a}", "/category/1/matches/{j}/{m}/{a}", j=jour_t.day, m=jour_t.month, a=jour_t.year)
+    jour = jour_t
     bruts = [_d(e) for e in _l(_d(j).get("events"))]
     ev = lire_evenements(j)
     etats = collections.Counter(_txt(_d(e.get("status")).get("type"), 20) for e in bruts)
