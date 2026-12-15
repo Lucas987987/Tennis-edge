@@ -13,6 +13,7 @@
 <meta property="og:image" content="https://gamesetalgo.com/partage.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230E0A24'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23D4FF3A'/%3E%3Cpath d='M17 20c12 4 12 20 0 24M47 20c-12 4-12 20 0 24' fill='none' stroke='%230E0A24' stroke-width='3'/%3E%3C/svg%3E">
+<script>/* 1030 (Lucas : « en thème clair, Comment ça marche passe en sombre ») — le thème choisi sur le site, appliqué avant l'affichage, comme l'accueil */(function(){try{var v=localStorage.getItem("te_theme")||"light";var d=v==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):v;document.documentElement.setAttribute("data-theme",d==="light"?"light":"dark");}catch(e){}})();</script>
 <style>
 @font-face{font-family:"Bungee";font-weight:400;font-display:swap;src:url(polices/bungee-400.woff2) format("woff2")}
 @font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(polices/barlow-400.woff2) format("woff2")}
@@ -21,8 +22,9 @@
 @font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url(polices/barlow-condensed-500.woff2) format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(polices/barlow-condensed-600.woff2) format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(polices/barlow-condensed-700.woff2) format("woff2")}
-:root{--bg:#0E0A24;--bg2:#160F38;--panel:#1B1342;--line:rgba(255,255,255,.12);--ink:#F4F1FF;--dim:#ABA3D6;--p1:#2EE6FF;--p2:#FF4FAE;--ball:#D4FF3A;--ok:#45F0A0;
+:root{--wv:255,255,255;--bg:#0E0A24;--bg2:#160F38;--panel:#1B1342;--line:rgba(var(--wv),.12);--ink:#F4F1FF;--dim:#ABA3D6;--p1:#2EE6FF;--p2:#FF4FAE;--ball:#D4FF3A;--ok:#45F0A0;
   --disp:"Bungee","Russo One","Arial Black",Impact,sans-serif;--cond:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;color-scheme:dark}
+html[data-theme="light"]{--wv:30,20,80;--bg:#F4F2FB;--bg2:#ECE8F8;--panel:#FFFFFF;--line:rgba(30,20,80,.14);--ink:#1B1640;--dim:#5C5788;--p1:#08718F;--p2:#C21F78;--ball:#6F9500;--ok:#0B7A4C;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(180deg,var(--bg2),var(--bg) 420px) var(--bg);color:var(--ink);font:400 17px/1.6 "Barlow",system-ui,sans-serif}
 .page{max-width:760px;margin:0 auto;padding:22px 18px 60px}
@@ -44,7 +46,7 @@ h1 em{font-style:normal;color:var(--p1)}
 .diff h3{margin:0 0 6px}
 .diff-g{display:grid;grid-template-columns:1fr;gap:12px;margin:14px 0 10px}
 @media(min-width:620px){.diff-g{grid-template-columns:1fr 1fr}}
-.diff-c{border:1px solid var(--line);border-radius:18px;padding:14px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:6px}
+.diff-c{border:1px solid var(--line);border-radius:18px;padding:14px;background:rgba(var(--wv),.03);display:flex;flex-direction:column;gap:6px}
 .diff-c.algo{border:2px solid var(--p1);background:var(--panel)}
 .diff-c h4{margin:0 0 4px;font-family:var(--cond);font-weight:700;font-size:1rem;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);text-align:center}
 .diff-c.algo h4{color:var(--p1)}
@@ -52,7 +54,7 @@ h1 em{font-style:normal;color:var(--p1)}
 .diff-b small{display:block;font-weight:400;color:var(--dim);font-size:.85rem}
 .diff-f{text-align:center;color:var(--dim);line-height:1;font-size:1.1rem}
 .diff-c.algo .diff-f{color:var(--p1)}
-.diff-b.fin{background:rgba(255,255,255,.1);border-color:transparent}
+.diff-b.fin{background:rgba(var(--wv),.1);border-color:transparent}
 .diff-c.algo .diff-b.fin{background:var(--ball);color:var(--bg)}
 .diff-n{font-size:.92rem;text-align:center;color:var(--dim);margin:4px 0 0}
 .diff-c.algo .diff-n{color:var(--ink)}
@@ -70,7 +72,7 @@ p{margin:0 0 10px}
 .chiffre span{font-family:var(--cond);font-weight:500;color:var(--dim);font-size:.95rem;line-height:1.25;display:block}
 .calib{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:10px 0}
 .ligne{display:grid;grid-template-columns:84px 1fr 58px;gap:10px;align-items:center;font-family:var(--cond);font-weight:500;font-size:.98rem;margin:7px 0}
-.barres{position:relative;height:18px;background:rgba(255,255,255,.06);border-radius:9px;overflow:hidden}
+.barres{position:relative;height:18px;background:rgba(var(--wv),.06);border-radius:9px;overflow:hidden}
 .barres i{position:absolute;left:0;top:0;bottom:0;background:var(--p1);opacity:.85;border-radius:9px}
 .barres u{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ball);text-decoration:none}
 .legende{font-family:var(--cond);color:var(--dim);font-size:.95rem;margin-top:8px}
@@ -106,9 +108,9 @@ footer{margin-top:40px;color:var(--dim);font-size:.9rem;border-top:1px solid var
 footer a{color:var(--dim)}
 a{color:var(--p1)}
 
-.mots{display:grid;gap:12px}.mot{border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px 16px;scroll-margin-top:16px}.mot h4{font-family:var(--cond);font-size:1.2rem;margin:0 0 6px}.mot p{margin:6px 0}
-.mot-t{border-collapse:collapse;margin:8px 0;font-size:.95rem}.mot-t td{padding:4px 14px 4px 0;border-bottom:1px solid rgba(255,255,255,.1)}.mot-n{opacity:.85;font-size:.92rem}.mot:target{outline:2px solid #D4FF3A}   /* 833 */
-.yt-p{margin:4px 0 12px}.yt-ep{display:inline-flex;align-items:center;gap:9px;padding:5px 13px 5px 7px;border:1px solid rgba(255,255,255,.2);border-radius:999px;color:inherit;text-decoration:none;font-size:.92rem;font-weight:600}.yt-ep:hover,.yt-ep:focus-visible{outline:2px solid #D4FF3A;outline-offset:1px}.yt-logo{flex:none}   /* 743 */
+.mots{display:grid;gap:12px}.mot{border:1px solid rgba(var(--wv),.14);border-radius:16px;padding:14px 16px;scroll-margin-top:16px}.mot h4{font-family:var(--cond);font-size:1.2rem;margin:0 0 6px}.mot p{margin:6px 0}
+.mot-t{border-collapse:collapse;margin:8px 0;font-size:.95rem}.mot-t td{padding:4px 14px 4px 0;border-bottom:1px solid rgba(var(--wv),.1)}.mot-n{opacity:.85;font-size:.92rem}.mot:target{outline:2px solid #D4FF3A}   /* 833 */
+.yt-p{margin:4px 0 12px}.yt-ep{display:inline-flex;align-items:center;gap:9px;padding:5px 13px 5px 7px;border:1px solid rgba(var(--wv),.2);border-radius:999px;color:inherit;text-decoration:none;font-size:.92rem;font-weight:600}.yt-ep:hover,.yt-ep:focus-visible{outline:2px solid #D4FF3A;outline-offset:1px}.yt-logo{flex:none}   /* 743 */
 </style>
 </head>
 <body>
@@ -141,8 +143,8 @@ const T = {
    fin: 'C’est pour ça que son % peut s’écarter de ce que tout le monde dit — et que chaque % est publié avant le match, puis comparé au résultat, sans rien effacer.' },
   mots_t: 'Les mots de l’algo, en clair',
   mots: [
-   ['elo', 'L’Elo, la note de chaque joueur', 'Chaque joueur a une note de niveau, sur chaque surface. Elle monte quand il gagne et baisse quand il perd, d’autant plus que l’adversaire était fort (ou faible). L’écart entre les deux notes donne les chances de chacun :',
-    [['100 points d’écart', '64 %'], ['200 points', '76 %'], ['400 points', '91 %'], ['800 points', '99 %']],
+   ['elo', 'L’Elo, la note de chaque joueur', 'Chaque joueur a une note de niveau, sur chaque surface. Elle monte quand il gagne et baisse quand il perd, d’autant plus que l’adversaire était fort (ou faible). L’écart entre les deux notes donne les chances de chacun. C’est progressif : chaque point d’écart compte, il n’y a pas de paliers. Quelques repères :',
+    [['50 points d’écart', '57 %'], ['100 points', '64 %'], ['150 points', '70 %'], ['200 points', '76 %'], ['300 points', '85 %'], ['400 points', '91 %'], ['800 points', '99 %']],
     'Un joueur peu vu part d’une note de départ qui se précise match après match : avec peu de matchs, sa note est moins sûre, et la fiche le signale (fiabilité « fragile »).'],
    ['brier', 'Le score de Brier, la note de nos %', 'Il juge chaque % après le match : on prend l’écart entre le % annoncé et ce qui s’est passé, on le met au carré, puis on fait la moyenne sur tous les matchs.',
     [['70 % annoncé, il gagne', '(1 − 0,70)² = 0,09'], ['70 % annoncé, il perd', '0,70² = 0,49'], ['50 % à chaque match', '0,25'], ['parfait', '0']],
@@ -204,8 +206,8 @@ const T = {
    fin: 'That is why its % can differ from what everyone says — and why every % is published before the match, then compared with the result, with nothing deleted.' },
   mots_t: 'The algorithm’s words, in plain English',
   mots: [
-   ['elo', 'Elo, every player’s rating', 'Every player has a rating, on each surface. It goes up when he wins and down when he loses, all the more so when the opponent was strong (or weak). The gap between two ratings gives each player’s chances:',
-    [['100-point gap', '64%'], ['200 points', '76%'], ['400 points', '91%'], ['800 points', '99%']],
+   ['elo', 'Elo, every player’s rating', 'Every player has a rating, on each surface. It goes up when he wins and down when he loses, all the more so when the opponent was strong (or weak). The gap between two ratings gives each player’s chances. It is gradual: every point of gap counts, there are no steps. A few markers:',
+    [['50-point gap', '57%'], ['100 points', '64%'], ['150 points', '70%'], ['200 points', '76%'], ['300 points', '85%'], ['400 points', '91%'], ['800 points', '99%']],
     'A rarely seen player starts from a default rating that gets sharper match after match: with few matches, his rating is less certain, and the match card says so (reliability “fragile”).'],
    ['brier', 'The Brier score, our %’s grade', 'It grades every % after the match: take the gap between the published % and what happened, square it, then average over all matches.',
     [['70% published, he wins', '(1 − 0.70)² = 0.09'], ['70% published, he loses', '0.70² = 0.49'], ['50% on every match', '0.25'], ['perfect', '0']],
@@ -284,8 +286,8 @@ function grapheCalib(cal){
   const P = (cal || []).filter(c => c.n >= 30), W = 320, m = 40, k = (W - m - 12) / 100;
   if (P.length < 2) return '';
   const X = v => m + v * k, Y = v => W - m - v * k, nmax = Math.max(...P.map(c => c.n));
-  const grille = [0, 25, 50, 75, 100].map(v => `<line x1="${X(v)}" y1="${Y(0)}" x2="${X(v)}" y2="${Y(100)}" stroke="rgba(255,255,255,.08)"/>
-    <line x1="${X(0)}" y1="${Y(v)}" x2="${X(100)}" y2="${Y(v)}" stroke="rgba(255,255,255,.08)"/>
+  const grille = [0, 25, 50, 75, 100].map(v => `<line x1="${X(v)}" y1="${Y(0)}" x2="${X(v)}" y2="${Y(100)}" stroke="rgba(var(--wv),.08)"/>
+    <line x1="${X(0)}" y1="${Y(v)}" x2="${X(100)}" y2="${Y(v)}" stroke="rgba(var(--wv),.08)"/>
     <text x="${X(v)}" y="${Y(0) + 15}" text-anchor="middle">${v}</text><text x="${X(0) - 7}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('');
   const pts = P.map(c => `<circle cx="${X(+c.prevu).toFixed(1)}" cy="${Y(+c.reel).toFixed(1)}" r="${(3.5 + 7 * Math.sqrt(c.n / nmax)).toFixed(1)}" fill="var(--p1)" fill-opacity=".85" stroke="var(--bg)" stroke-width="1.5"><title>${pc(c.prevu)} → ${pc(c.reel)} · ${fmt(c.n)}</title></circle>`).join('');
   return `<svg class="graphe" viewBox="0 0 ${W} ${W}" role="img" aria-label="${T.g_t}">${grille}
