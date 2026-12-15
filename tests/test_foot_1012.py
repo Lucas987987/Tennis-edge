@@ -36,6 +36,8 @@ INTERDITS = ("marché", "marche", "pinnacle", "value", "bookmaker", "clôture", 
 @pytest.fixture()
 def brut(tmp_path, monkeypatch):
     monkeypatch.setattr(CO, "BRUT", str(tmp_path))
+    import absents_foot as _AB
+    monkeypatch.setattr(_AB, "TOURNOIS", {})        # 1013 : ces tests gardent la liste à plat (le calendrier par tournoi a son test)
     return tmp_path
 
 
@@ -282,7 +284,7 @@ def test_collecte_budget_et_une_seule_fois(brut, monkeypatch):
     assert c.chemins[0] == "/api/matches/16/12/2026" and sorted(c.chemins[1:]) == ["/api/match/101/lineups", "/api/match/102/lineups"]
     assert b["requetes"] == 3 and b["listes"] == 1 and b["relies"] == 2 and b["lus"] == 2 and b["avec_absents"] == 1 and b["sans_liste"] == 1 and b["a_lire"] == 4
     doc, etat = AB.charger_absents(), AB.charger_etat()
-    assert etat["jour"] == "2026-12-16" and etat["n"] == 3 and etat["listes"] == {"2026-12-16": 1}
+    assert etat["jour"] == "2026-12-16" and etat["n"] == 3 and etat["listes"] == {"F1:2026-12-16": 1}   # 1013 : une liste par compétition et par jour
     v = doc["matchs"]["F1:2026-12-16:Paris SG:Lens"]
     assert v["connu"] is True and v["dom"] == [["Milieu Un", "absent", "", "", ""], ["Ailier Deux", "absent", "doubtful", "", ""]]
     assert v["ext"] == [["Avant Trois", "suspension", "", "Suspended", ""]] and v["lu"] == "2026-12-16T18:41Z"
@@ -821,3 +823,13 @@ def test_journal_et_tableau():
     e = entrees[0]
     assert e["date"] == "2026-12-15" and e["statut"] == "site" and len(e["quoi"]) > 40
     assert not any(mot in e["quoi"].lower() for mot in INTERDITS + ("cote",))
+
+
+def test_calendrier_par_tournoi_1013(monkeypatch):
+    """1013 : la liste à plat répond 404 ; le calendrier du tournoi de la compétition, par date ISO."""
+    import absents_foot as AB
+    assert AB.chemin_jour(dt.date(2026, 12, 16), "F1") == AB.PREFIXE + "/tournament/34/scheduled-events/2026-12-16"
+    assert AB.chemin_jour(dt.date(2026, 12, 16), "CL").endswith("/tournament/7/scheduled-events/2026-12-16")
+    assert AB.chemin_jour(dt.date(2026, 12, 16), "XX") == AB.PREFIXE + AB.CHEMIN_JOUR.format(j=16, m=12, a=2026)
+    t = AB._tournois("F1:99, E0:abc ,ZZ:5")
+    assert t["F1"] == 99 and t["E0"] == 17 and t["ZZ"] == 5
