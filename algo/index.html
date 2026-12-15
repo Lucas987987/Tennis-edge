@@ -374,6 +374,21 @@ svg.curve{width:100%;height:auto;display:block}
 .tr-h{display:block;font-size:.8rem;color:var(--dim)}.tr-j{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-top:2px}.tr-p{font-family:var(--cond);font-weight:700;white-space:nowrap}
 .tr-r{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tr-r span{font-size:.78rem;padding:2px 8px;border-radius:999px;background:rgba(var(--wv),.07)}
 .tr-plus{margin:12px 0 8px;font-size:.9rem}.tr-raz{border:0;background:none;color:var(--p1);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;margin-left:6px;padding:4px}
+/* 1023 : « Qui veux-tu suivre ? » et la petite notification */
+.onb-b{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 12px}.onb-b i{height:5px;border-radius:99px;background:var(--line2)}.onb-b i.on{background:var(--p1)}
+.onb-n{margin:4px 0 8px;color:var(--dim);font-size:.92rem;line-height:1.4}.onb-g{margin:14px 0 6px;font-weight:700}
+.onb-ps{display:flex;flex-wrap:wrap;gap:7px}
+.onb-p{min-height:40px;padding:0 13px;border-radius:99px;border:1px solid var(--line2);background:rgba(var(--wv),.04);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.onb-p.on{border:2px solid var(--p1);background:rgba(var(--wv),.08);font-weight:700}
+#onb-res .onb-ps{margin-top:8px}
+#onb-suite{position:sticky;bottom:0;box-shadow:0 -10px 18px 4px var(--bg2)}
+#onb-suite:disabled{opacity:1;background:var(--bg2);color:var(--dim);border:1px solid var(--line2);cursor:default}
+.onb-notif{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line2);margin:6px 0 8px}
+.onb-notif .i{font-size:1.3rem}.onb-notif span{display:flex;flex-direction:column}.onb-notif small{color:var(--dim)}
+.onb-toast{position:fixed;left:12px;right:12px;bottom:16px;z-index:8500;display:flex;gap:10px;align-items:center;max-width:460px;margin:0 auto;padding:10px 10px 10px 14px;border-radius:16px;background:var(--panel);border:1px solid var(--line2);box-shadow:0 12px 32px rgba(20,10,60,.25)}
+.onb-toast .i{font-size:1.3rem}.onb-toast .tx{flex:1;min-width:0;display:flex;flex-direction:column}.onb-toast small{color:var(--dim)}
+.onb-toast .btn{flex:none;margin:0}.onb-toast .x{flex:none;width:40px;height:40px;border:0;background:none;color:var(--dim);font-size:1.3rem;cursor:pointer}
+@media (max-width:760px){.onb-toast{bottom:84px}}
 /* 1020 : les matchs offerts du jour par sport, puis les rubriques (tuiles : téléphone seulement) */
 .oj{margin:6px 0 18px}.oj h2{margin:0 0 2px}.oj .sub{margin:0 0 10px}
 .oj-g{display:grid;gap:12px}@media (min-width:761px){.oj-g{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}}
@@ -5644,6 +5659,157 @@ function rendOffert(){
     <small style="color:var(--dim)">${esc(t('mdj_offert'))}</small><br><b>${esc(m.home)} – ${esc(m.away)}</b> <small style="color:var(--dim)">· ${esc(m.tournoi || '')} · ${esc(heure(m.debut))}</small> <span aria-hidden="true">→</span></button>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-offert]'); if (!b) return; e.preventDefault(); stat('offert2'); ouvrirMatch(b.dataset.offert); });
+// 1023 (Lucas, 15/12/2026 : « quand quelqu'un s'inscrit sur le site, il reçoit une petite notification pour choisir ses
+// favoris ») — « QUI VEUX-TU SUIVRE ? » en deux étapes, dans la boîte du compte : 1) des choix tout faits par sport et une
+// recherche (tennis : les joueurs du site ; foot : « ft:eq:<div>:<équipe> » ; basket et NBA : « bk:eq:<comp>:<code> », les
+// clés déjà lues par les pages foot et basket et par les alertes du worker), 2) les alertes du téléphone. Elle s'ouvre
+// à la confirmation du compte (?bienvenue=…), depuis l'e-mail de bienvenue (?favoris=1) et par une petite notification en
+// bas de l'accueil tant qu'un compte n'a aucun favori (refermée : plus rien pendant 3 jours).
+const ONB = { ouvert: false, etape: 1, q: '', voulu: {}, libs: {}, msg: '', envoi: false };
+const ONB_TENNIS = ['Jannik Sinner', 'Carlos Alcaraz', 'Novak Djokovic', 'Alexander Zverev', 'Arthur Fils', 'Ugo Humbert', 'Gael Monfils', 'Gaël Monfils',
+  'Iga Swiatek', 'Aryna Sabalenka', 'Coco Gauff', 'Elena Rybakina', 'Lois Boisson', 'Loïs Boisson'];
+const ONB_FOOT = [['F1', 'Paris SG', 'Paris SG'], ['F1', 'Marseille', 'Marseille'], ['F1', 'Lyon', 'Lyon'], ['F1', 'Lens', 'Lens'], ['F1', 'Monaco', 'Monaco'],
+  ['E0', 'Arsenal', 'Arsenal'], ['E0', 'Liverpool', 'Liverpool'], ['E0', 'Man City', 'Manchester City'], ['SP1', 'Real Madrid', 'Real Madrid'],
+  ['SP1', 'Barcelona', 'Barcelone'], ['D1', 'Bayern Munich', 'Bayern Munich'], ['I1', 'Inter', 'Inter']];
+const ONB_NBA = ['Lakers', 'Celtics', 'Warriors', 'Spurs', 'Knicks', 'Nuggets', 'Thunder', 'Cavaliers'];
+const ONB_EURO = ['Monaco', 'Paris', 'Real Madrid', 'Fenerbahce', 'Olympiacos', 'Panathinaikos', 'Barcelona', 'Bourg'];
+const onbVisible = () => { const f = document.getElementById('compte-fond'); return ONB.ouvert && !!f && !f.hidden && !!document.querySelector('#compte-boite .onb-b'); };
+const onbFavs = () => new Set((FAVS().joueurs || []).map(String));
+const onbNb = () => Object.values(ONB.voulu).filter(Boolean).length;
+const onbNorm = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function onbEquipes(d, comps){
+  const E = (d && d.equipes) || {}, out = [];
+  for (const [k, v] of Object.entries(E)) { const c = k.split(':')[0]; if (comps.includes(c) && v && v.nom) out.push({ cle: `bk:eq:${k}`, lib: ojNom(v.nom), comp: c }); }
+  return out;
+}
+function onbGroupes(){
+  const P = ONB.pages || {}, G = [];
+  const tennis = ONB_TENNIS.filter(n => P[n] || (D && D.matchs.some(m => m.home === n || m.away === n))).map(n => ({ cle: n, lib: n }));
+  if (tennis.length) G.push(['🎾 Tennis', tennis]);
+  G.push(['⚽ Foot', ONB_FOOT.map(([d, n, l]) => ({ cle: `ft:eq:${d}:${n}`, lib: L === 'fr' ? l : n }))]);
+  const pick = (L_, noms) => noms.map(n => L_.find(e => onbNorm(e.lib).includes(onbNorm(n)))).filter(Boolean).filter((e, i, A) => A.indexOf(e) === i);
+  const nba = pick(onbEquipes(OJ_NBA, ['N']), ONB_NBA).map(e => ({ ...e, lib: e.lib.split(' ').pop() }));
+  if (nba.length) G.push(['🏀 NBA', nba]);
+  const eu = pick(onbEquipes(OJ_BASKET, ['E', 'U']), ONB_EURO);
+  if (eu.length) G.push(['🏀 EuroLeague · EuroCup', eu]);
+  return G;
+}
+function onbRecherche(q){
+  const n = onbNorm(q).trim(); if (n.length < 2) return [];
+  const R = [], vu = new Set(), add = (cle, lib, quoi) => { if (!vu.has(cle) && R.length < 10) { vu.add(cle); R.push({ cle, lib: lib + (quoi ? ' · ' + quoi : '') }); } };
+  for (const nom of Object.keys(ONB.pages || {})) if (onbNorm(nom).includes(n)) add(nom, nom, L === 'fr' ? 'tennis' : 'tennis');
+  if (D) for (const m of D.matchs) for (const nom of [m.home, m.away]) if (onbNorm(nom).includes(n)) add(nom, nom, 'tennis');
+  for (const m of ((OJ_FOOT && OJ_FOOT.matchs) || [])) for (const c of ['dom', 'ext']) if (onbNorm(m[c]).includes(n)) add(`ft:eq:${m.div}:${m[c]}`, m[c], m.comp || 'foot');
+  for (const [d, nm, l] of ONB_FOOT) if (onbNorm(l + ' ' + nm).includes(n)) add(`ft:eq:${d}:${nm}`, L === 'fr' ? l : nm, 'foot');
+  for (const e of onbEquipes(OJ_NBA, ['N'])) if (onbNorm(e.lib).includes(n)) add(e.cle, e.lib, 'NBA');
+  for (const e of onbEquipes(OJ_BASKET, ['E', 'U'])) if (onbNorm(e.lib).includes(n)) add(e.cle, e.lib, e.comp === 'E' ? 'EuroLeague' : 'EuroCup');
+  return R;
+}
+function onbPuce(e){
+  const on = !!ONB.voulu[e.cle]; ONB.libs[e.cle] = e.lib;
+  return `<button type="button" class="onb-p${on ? ' on' : ''}" data-onb-p="${esc(e.cle)}" aria-pressed="${on}">${on ? '✓ ' : '+ '}${esc(e.lib)}</button>`;
+}
+function rendOnbRes(){
+  const z = document.getElementById('onb-res'); if (!z) return;
+  const R = onbRecherche(ONB.q);
+  z.innerHTML = R.length ? `<div class="onb-ps">${R.map(onbPuce).join('')}</div>` : (onbNorm(ONB.q).trim().length >= 2 ? `<p class="onb-n">${L === 'fr' ? 'Rien trouvé : essaie un autre nom.' : 'Nothing found: try another name.'}</p>` : '');
+}
+function rendOnbBouton(){
+  const b = document.getElementById('onb-suite'); if (!b) return;
+  const n = onbNb(), fr = L === 'fr';
+  b.disabled = !n || ONB.envoi;
+  b.textContent = ONB.envoi ? (fr ? 'Enregistrement…' : 'Saving…') : n ? (fr ? `Continuer avec ${n} favori${n > 1 ? 's' : ''}` : `Continue with ${n} favourite${n > 1 ? 's' : ''}`) : (fr ? 'Choisis au moins un favori' : 'Pick at least one favourite');
+}
+function rendOnb(){
+  if (!ONB.ouvert) return;
+  const boite = document.getElementById('compte-boite'), fond = document.getElementById('compte-fond'); if (!boite || !fond) return;
+  const fr = L === 'fr', ferme = `<button type="button" class="ferme" data-onb="fermer" aria-label="${esc(t('cp_fermer'))}">×</button>`;
+  const barre = `<div class="onb-b" aria-hidden="true"><i class="on"></i><i${ONB.etape === 2 ? ' class="on"' : ''}></i></div>`;
+  const msg = ONB.msg ? `<p class="msg ok" role="status" style="margin:0 0 8px">${esc(ONB.msg)}</p>` : '';
+  if (ONB.etape === 1) {
+    boite.innerHTML = ferme + `<h3 id="compte-h">${fr ? 'Qui veux-tu suivre ?' : 'Who do you want to follow?'}</h3>` + barre + msg + `
+      <p class="onb-n">${fr ? 'Tes joueurs et tes équipes : une alerte avant chacun de leurs matchs, et une étoile sur le site. Tu pourras en changer à tout moment.' : 'Your players and teams: an alert before each of their matches, and a star on the site. You can change them at any time.'}</p>
+      <label for="onb-q">${fr ? 'Chercher' : 'Search'}</label><input id="onb-q" type="search" autocomplete="off" placeholder="${fr ? 'Un joueur, une équipe…' : 'A player, a team…'}" value="${esc(ONB.q)}">
+      <div id="onb-res"></div>
+      ${onbGroupes().map(([titre, L_]) => `<p class="onb-g">${esc(titre)}</p><div class="onb-ps">${L_.map(onbPuce).join('')}</div>`).join('')}
+      <button type="button" class="btn go" id="onb-suite" data-onb="suite"></button>
+      <button type="button" class="lien" data-onb="fermer">${fr ? 'Plus tard' : 'Later'}</button>`;
+    rendOnbRes(); rendOnbBouton();
+    const q = document.getElementById('onb-q'); if (q) q.oninput = () => { ONB.q = q.value; rendOnbRes(); };
+  } else {
+    const n = onbNb(), conf = COMPTE && (COMPTE.verifie || COMPTE.abonne);
+    let corps;
+    if (!conf) corps = `<p class="onb-n">${fr ? 'Dernière étape : confirme ton adresse avec le lien reçu par e-mail. Les alertes partiront ensuite.' : 'Last step: confirm your address with the link we emailed you. Alerts will start after that.'}</p>`;
+    else if (!NT_OK()) corps = `<p class="onb-n">${esc(t(NT_IOS() ? 'nt_ios' : 'nt_non'))}</p>`;
+    else if ((COMPTE.appareils || 0) > 0 && Notification.permission === 'granted') corps = `<p class="msg ok">${esc(t('nt_ok'))}</p>`;
+    else if (Notification.permission === 'denied') corps = `<p class="onb-n">${esc(t('nt_bloque'))}</p>`;
+    else corps = `<button type="button" class="btn go" data-onb="alertes">${fr ? 'Activer les alertes' : 'Turn on alerts'}</button>`;
+    boite.innerHTML = ferme + `<h3 id="compte-h">${fr ? 'Active les alertes' : 'Turn on alerts'}</h3>` + barre + `
+      <p class="msg ok" style="margin:0 0 8px">${fr ? `${n} favori${n > 1 ? 's' : ''} enregistré${n > 1 ? 's' : ''}.` : `${n} favourite${n > 1 ? 's' : ''} saved.`}</p>
+      <div class="onb-notif" aria-hidden="true"><span class="i">🔔</span><span><b>${fr ? 'Ton favori joue dans 1 h' : 'Your favourite plays in 1 h'}</b><small>${fr ? 'Le % de l’algo · le scénario est prêt' : 'The algo’s % · the scenario is ready'}</small></span></div>
+      <p class="onb-n">${fr ? 'Une alerte avant les matchs de tes favoris, rien d’autre. Au tennis, les alertes sur tes joueurs font partie de Plus.' : 'An alert before your favourites’ matches, nothing else. In tennis, alerts on your players are part of Plus.'}</p>
+      ${corps}<div id="onb-nt"></div>
+      <button type="button" class="btn" data-onb="fin">${fr ? 'Voir les matchs' : 'See the matches'}</button>
+      <button type="button" class="lien" data-onb="retour">${fr ? '‹ Revenir à mes choix' : '‹ Back to my picks'}</button>`;
+  }
+  fond.hidden = false;
+}
+function ouvrirOnb(msg){
+  if (!COMPTE) return ouvrirCompte('inscription', t('fav_compte'), true);
+  const F = onbFavs();
+  ONB.voulu = {}; F.forEach(k => { ONB.voulu[k] = true; });
+  Object.assign(ONB, { ouvert: true, etape: 1, q: '', msg: msg || '', envoi: false });
+  stat('onb_ouvert'); fermerToastOnb(false);
+  try { chargerOJ(); } catch (e) { /* rien */ }
+  pagesJoueurs().then(P => { ONB.pages = P || {}; if (onbVisible() && ONB.etape === 1) rendOnb(); });
+  rendOnb();
+}
+function fermerOnb(){ ONB.ouvert = false; fermerCompte(); try { localStorage.setItem('gsa_onb_vu', String(Date.now())); } catch (e) { /* rien */ } }
+async function enregistrerOnb(){
+  const F = onbFavs(), ops = [];
+  for (const [k, v] of Object.entries(ONB.voulu)) if (!!v !== F.has(k)) ops.push([k, !!v]);
+  ONB.envoi = true; rendOnbBouton();
+  let ok = true;
+  for (const [cle, actif] of ops) {                                   // une à une : chaque écriture relit le compte
+    const o = await apiCompte('favoris', { type: 'joueur', cle, actif });
+    if (o && o.ok && o.favoris) COMPTE.favoris = o.favoris; else ok = false;
+  }
+  ONB.envoi = false;
+  if (!ok) { ONB.msg = L === 'fr' ? 'Une partie n’a pas pu être enregistrée : réessaie.' : 'Some could not be saved: try again.'; rendOnb(); return; }
+  stat('onb_fini'); majEtoiles(); if (D) rendListe();
+  ONB.etape = 2; ONB.msg = ''; rendOnb();
+}
+document.addEventListener('click', ev => {
+  const p = ev.target.closest('[data-onb-p]');
+  if (p) { ev.preventDefault(); const k = p.dataset.onbP; ONB.voulu[k] = !ONB.voulu[k];
+    document.querySelectorAll('[data-onb-p]').forEach(b => { if (b.dataset.onbP === k) { const on = !!ONB.voulu[k]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.textContent = (on ? '✓ ' : '+ ') + (ONB.libs[k] || k); } });
+    rendOnbBouton(); return; }
+  const a = ev.target.closest('[data-onb]'); if (!a) return;
+  ev.preventDefault();
+  const k = a.dataset.onb;
+  if (k === 'fermer') return fermerOnb();
+  if (k === 'suite') return enregistrerOnb();
+  if (k === 'retour') { ONB.etape = 1; return rendOnb(); }
+  if (k === 'fin') { fermerOnb(); const x = document.getElementById('list-h'); if (x) x.scrollIntoView({ block: 'start' }); return; }
+  if (k === 'alertes') { stat('onb_alertes'); a.disabled = true; actionNotifs('on').then(() => rendOnb()); return; }
+  if (k === 'toast') { stat('onb_toast'); return ouvrirOnb(); }
+  if (k === 'toast-x') return fermerToastOnb(true);
+});
+// la petite notification : un compte sans aucun favori, en bas de l'écran, au plus une fois tous les 3 jours si refermée
+function fermerToastOnb(retenir){
+  const z = document.getElementById('onb-toast'); if (z) z.remove();
+  if (retenir) { try { localStorage.setItem('gsa_onb_vu', String(Date.now())); } catch (e) { /* rien */ } }
+}
+function toastOnb(){
+  if (!COMPTE || ONB.ouvert || document.getElementById('onb-toast') || onbFavs().size) return;
+  let vu = 0; try { vu = Number(localStorage.getItem('gsa_onb_vu')) || 0; } catch (e) { /* rien */ }
+  if (Date.now() - vu < 3 * 864e5) return;
+  const fr = L === 'fr', z = document.createElement('div');
+  z.id = 'onb-toast'; z.className = 'onb-toast'; z.setAttribute('role', 'status');
+  z.innerHTML = `<span class="i" aria-hidden="true">⭐</span><span class="tx"><b>${fr ? 'Choisis tes favoris' : 'Pick your favourites'}</b><small>${fr ? 'Une alerte avant chacun de leurs matchs.' : 'An alert before each of their matches.'}</small></span>
+    <button type="button" class="btn go" data-onb="toast">${fr ? 'Choisir' : 'Pick'}</button><button type="button" class="x" data-onb="toast-x" aria-label="${esc(t('cp_fermer'))}">×</button>`;
+  document.body.appendChild(z);
+}
 // 1020 (Lucas, 15/12/2026 : « mets les matchs du jour de chaque rubrique […] une carte ou même les 2 ») — en haut de
 // l'accueil, les deux matchs OFFERTS du jour de chaque sport, avec le % de l'algo : tennis (match du jour et second
 // offert, D), foot (/foot.json : « offerts »), basket (/basket.json : « offert »). Ce sont les matchs déjà offerts en
@@ -5652,7 +5818,8 @@ let OJ_FOOT = null, OJ_BASKET = null, OJ_NBA = null, OJ_LU = false;   // 1020 bi
 function chargerOJ(){
   if (OJ_LU) return; OJ_LU = true;
   const lire = u => fetch(u, { credentials: 'same-origin', cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
-  const go = () => { lire('/foot.json').then(d => { OJ_FOOT = d || {}; rendOffertsJour(); }); lire('/basket.json').then(d => { OJ_BASKET = d || {}; rendOffertsJour(); }); lire('/nba.json').then(d => { OJ_NBA = d || {}; rendOffertsJour(); }); };
+  const suite = () => { rendOffertsJour(); if (onbVisible() && ONB.etape === 1) rendOnb(); };   // 1023
+  const go = () => { lire('/foot.json').then(d => { OJ_FOOT = d || {}; suite(); }); lire('/basket.json').then(d => { OJ_BASKET = d || {}; suite(); }); lire('/nba.json').then(d => { OJ_NBA = d || {}; suite(); }); };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 600);
 }
 const ojPc = v => (L === 'fr' ? Math.round(v) + ' %' : Math.round(v) + '%');
@@ -5692,7 +5859,8 @@ function ojBasket(d){
       [[eq(m.comp, m.dom), ojPc(m.p_dom), m.p_dom >= 50], [eq(m.comp, m.ext), ojPc(100 - m.p_dom), m.p_dom < 50]]));
 }
 function rendOffertsJour(){
-  const sec = document.getElementById('offerts-jour'), g = document.getElementById('oj-g'); if (!sec || !g || !D) return;
+  const sec = document.getElementById('offerts-jour'), g = document.getElementById('oj-g'); if (!sec || !g) return;
+  if (!D) { try { chargerOJ(); } catch (e) { /* rien */ } return; }
   chargerOJ();
   const fr = L === 'fr', blocs = [['🎾', 'Tennis', 'Tennis', ojTennis(), '#list-h', fr ? 'Tout le tennis ›' : 'All tennis ›'],
     ['🏀', 'NBA', 'NBA', ojBasket(OJ_NBA), '/basket?comp=N', fr ? 'Toute la NBA ›' : 'All NBA ›', true],
@@ -12629,6 +12797,7 @@ function brancherCompte(){
     if (!o || o.erreur === 'defaut' || o.erreur === 'ferme') return;             // pas de worker (GitHub Pages) : rien
     COMPTE = o.compte || null; ADMIN = !!o.admin; PAIEMENT = o.paiement || null; TARIFS_SITE = o.tarifs || null; PROMO_SITE = o.promo_fondateur || null; TS_CLE = o.turnstile || null; CARTE = o.carte || null; GOOGLE = !!o.google; b.hidden = false; majBoutonCompte(); rendFondateurs();
     COMPTES_DISPO = true; majEtoiles();                                     // 476 : favoris
+    setTimeout(() => { try { toastOnb(); } catch (e) { /* 1023 : jamais bloquant */ } }, 2500);
     if (D) { rendMdj(); rendListe(); }
     if (o.admin) { chargerInterne(); lienAdmin(); }
     // 509 : la page du tennis de table renvoie ici pour créer un compte ou se connecter (?compte=inscription|connexion)
@@ -12638,6 +12807,8 @@ function brancherCompte(){
     else if (Q.get('reinit')) ouvrirCompte('reinit', '', false, Q.get('reinit'));
     else if (traiterSuivre()) { /* 546 : « Suivre ce joueur » venu d'une page joueur */ }
     else if (retenirParrain() && !COMPTE) { stat('parrain_lien'); ouvrirCompte('inscription', t('pr_invite'), true); }   // 573
+    else if (Q.get('bienvenue') && COMPTE && !onbFavs().size && Q.get('bienvenue') !== 'reinit') { const bv = Q.get('bienvenue'); ouvrirOnb(t(bv === 'code' ? 'cp_code_ok' : bv === 'essai' ? 'cp_essai_ok' : bv === 'google' ? 'gg_ok' : 'cp_bienvenue')); history.replaceState(null, '', location.pathname); }   // 1023 : le compte confirmé, tout de suite ses favoris
+    else if (Q.get('favoris') && COMPTE) { ouvrirOnb(); history.replaceState(null, '', location.pathname); }   // 1023 : lien de l'e-mail de bienvenue
     else if (Q.get('bienvenue')) { const bv = Q.get('bienvenue'); ouvrirCompte('message', t(bv === 'reinit' ? 'cp_reinit_ok' : bv === 'code' ? 'cp_code_ok' : bv === 'essai' ? 'cp_essai_ok' : bv === 'google' ? 'gg_ok' : 'cp_bienvenue'), true); history.replaceState(null, '', location.pathname); }
     else if (avisAOuvrir()) ouvrirCompte('avis');                    // 896 : question de fin d'accès Plus
     else if (Q.get('google')) { ouvrirCompte('connexion', t('gg_err_' + (['annule', 'expire', 'bloque', 'indisponible', 'email_jetable', 'desactive'].includes(Q.get('google')) ? Q.get('google') : 'refuse'))); history.replaceState(null, '', location.pathname); }   // 624
