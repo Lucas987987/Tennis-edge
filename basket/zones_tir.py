@@ -29,8 +29,69 @@ GEO = {   # panier, rayon du cercle, demi-largeur et longueur (depuis le panier)
 }
 
 
+_CALAGE = {}   # 1010 : panier recalé d'après les tirs eux-mêmes (voir calibrer), par compétition, le temps d'un agreger
+
+
 def geo(comp):
-    return GEO['N' if comp == 'N' else 'F']
+    G = GEO['N' if comp == 'N' else 'F']
+    c = _CALAGE.get(comp)
+    return dict(G, **c) if c else G
+
+
+def calibrer(comp, tirs, seuil=95.0):
+    """1010 (15/12/2026, Lucas : « il faut vraiment qu'on soit bien partout ») — le contrôle NBA tombait à 83,6 % de tirs
+    à 3 points du bon côté de la ligne (2 points : 100 %) : le signe d'un panier mal placé dans les coordonnées ESPN (un
+    panier trop près de la ligne de fond raccourcit les tirs du haut de l'arc, pas ceux des corners). On cherche la
+    position du panier (x à ±1 pied, y de −3 à +9 pieds par quart de pied) qui met le plus de tirs des DEUX valeurs du bon
+    côté (on maximise le moins bon des deux taux). Retenue seulement si les deux taux atteignent `seuil` : sinon rien
+    (la vérification habituelle décide, la page ne montre rien). → {'hx', 'hy', 'trois_ok_pct', 'deux_ok_pct'} ou None."""
+    base = GEO['N' if comp == 'N' else 'F']
+    pas = 0.25 if comp == 'N' else 10.0
+    T = []
+    for x, y, v in tirs:
+        try:
+            T.append((float(x), float(y), v))
+        except (TypeError, ValueError):
+            continue
+    if len(T) < MIN_TIRS:
+        return None
+    if len(T) > 15000:
+        T = T[::max(1, len(T) // 15000)]
+    lim3, lim2 = base['c3'] - base['marge'], base['a3'] + base['marge']
+    meilleur = None
+    for ix in range(-4, 5):
+        hx = base['hx'] + ix * pas
+        for iy in range(-12, 37):
+            hy = (-3.0 + iy * 0.25) if comp == 'N' else (base['hy'] - 120 + iy * pas)
+            t3 = t3ok = t2 = t2ok = 0
+            for x, y, v in T:
+                d = math.hypot(x - hx, y - hy)
+                if d > (60 if comp == 'N' else 1800):
+                    continue
+                if v == 3:
+                    t3 += 1
+                    t3ok += d >= lim3
+                elif v == 2:
+                    t2 += 1
+                    t2ok += d <= lim2
+            if not t3 or not t2:
+                continue
+            p3, p2 = 100 * t3ok / t3, 100 * t2ok / t2
+            # le moins bon des deux taux (au demi-point), puis, à égalité, le panier le plus proche de sa place prévue
+            cle = (round(2 * min(p3, p2)) / 2, -abs(hy - base['hy']) - abs(hx - base['hx']))
+            if meilleur is None or cle > meilleur[0]:
+                meilleur = (cle, {'hx': hx, 'hy': hy, 'trois_ok_pct': round(p3, 1), 'deux_ok_pct': round(p2, 1)})
+    if not meilleur or meilleur[1]['trois_ok_pct'] < seuil or meilleur[1]['deux_ok_pct'] < seuil:
+        return None
+    # garde-fou : avec ce panier, la moitié des tirs à 3 points doit être à une distance plausible (sinon l'échelle même
+    # des coordonnées est fausse, et aucun déplacement du panier ne la corrige)
+    c = meilleur[1]
+    D = sorted(math.hypot(x - c['hx'], y - c['hy']) for x, y, v in T if v == 3)
+    med = D[len(D) // 2] if D else 0
+    D2 = sorted(math.hypot(x - c['hx'], y - c['hy']) for x, y, v in T if v == 2)
+    med2 = D2[len(D2) // 2] if D2 else 1e9                        # et la moitié des tirs à 2 points près du panier
+    lo, hi, max2 = (22.0, 30.0, 14.0) if comp == 'N' else (640.0, 900.0, 430.0)
+    return c if lo <= med <= hi and med2 <= max2 else None
 
 
 def zone(comp, x, y, valeur=None):
@@ -75,10 +136,36 @@ def verifier(comp, tirs):
     return r
 
 
+def _quantiles(comp, tirs):
+    """Distances au panier des tirs à 3 points (5e, 25e, 50e percentiles) avec le panier retenu : pour le journal."""
+    G = geo(comp)
+    D = []
+    for x, y, v in tirs:
+        if v != 3:
+            continue
+        try:
+            D.append(math.hypot(float(x) - G['hx'], float(y) - G['hy']))
+        except (TypeError, ValueError):
+            continue
+    D = sorted(d for d in D if d <= (60 if comp == 'N' else 1800))
+    if not D:
+        return None
+    q = lambda f: round(D[min(len(D) - 1, int(f * len(D)))], 1)  # noqa: E731
+    return {'p5': q(0.05), 'p25': q(0.25), 'p50': q(0.5)}
+
+
 def agreger(comp, tirs, n_matchs):
     """tirs : [{equipe, adv, joueur, x, y, valeur (2|3|None), reussi}] de la saison ; n_matchs : {équipe: matchs joués}.
     → (bloc de compétition, {joueur: {zone: [tentés, réussis]}})."""
-    V = verifier(comp, [(t['x'], t['y'], t['valeur']) for t in tirs if t.get('valeur') in (2, 3)])
+    _CALAGE.pop(comp, None)
+    connus = [(t['x'], t['y'], t['valeur']) for t in tirs if t.get('valeur') in (2, 3)]
+    V = verifier(comp, connus)
+    if not V['ok']:                                               # 1010 : on recale le panier d'après les tirs
+        c = calibrer(comp, connus)
+        if c:
+            _CALAGE[comp] = {'hx': c['hx'], 'hy': c['hy']}
+            V = dict(verifier(comp, connus), calage={'hx': c['hx'], 'hy': c['hy'], 'avant': {k: V[k] for k in ('trois_ok_pct', 'deux_ok_pct')}})
+    V['distances_trois'] = _quantiles(comp, connus)
     J, DEF, LIG = {}, {}, {z: [0, 0] for z in ZONES}
     for t in tirs:
         z = zone(comp, t['x'], t['y'], t.get('valeur'))
@@ -104,6 +191,7 @@ def agreger(comp, tirs, n_matchs):
         for i, e in enumerate(sorted(P, key=lambda e: (P[e][0], e))):
             bloc['defense'].setdefault(e, {})[z] = [round(P[e][0], 1), i + 1, round(P[e][1] / max(1, n_matchs.get(e, 1)), 1)]
     bloc['n_equipes'] = len(bloc['defense'])
+    _CALAGE.pop(comp, None)
     bloc['n_par_zone'] = {z: sum(1 for x in bloc['defense'].values() if z in x) for z in ZONES}
     return bloc, J
 

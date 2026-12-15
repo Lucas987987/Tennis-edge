@@ -174,6 +174,34 @@ export function offrirJours(u, jours, origine, maintenant = Date.now()) {
 // Durée : variable ESSAI_JOURS du worker (wrangler.toml, « 3 ») ; absente ou « 0 » = pas d'essai (interrupteur).
 export const ESSAI_FONDATEURS = 'comptes/essai_fondateurs_615.json';
 export const joursEssai = (env) => Math.max(0, Math.min(30, parseInt(env && env.ESSAI_JOURS, 10) || 0));
+// 15/12/2026 (paquet 1010, Lucas : « je suspecte que ce soit la même personne qui recrée des comptes ») — les 3 jours
+// offerts une seule fois par APPAREIL ET CONNEXION, pas seulement par adresse. Empreinte = signature HMAC (clé du worker)
+// de l'adresse IP et du navigateur exact, tronquée : ni l'IP ni le navigateur ne sont stockés, l'empreinte ne se
+// retourne pas. Index au coffre comptes/reseau/<empreinte>.json : [{id, email masqué, essai_le}]. Si un AUTRE compte de
+// la même empreinte a eu son essai depuis moins de ESSAI_RESEAU_J jours, le nouveau compte est créé normalement mais
+// sans jours offerts, et Lucas est prévenu. Interrupteur : variable ESSAI_PAR_APPAREIL = « 0 » pour couper.
+export const ESSAI_RESEAU_J = 90;
+const cheminReseau = (r) => `comptes/reseau/${r}.json`;
+export async function empreinteReseau(req, env) {
+  const ip = req && req.headers ? req.headers.get('CF-Connecting-IP') : null;
+  if (!ip || !env || !env.CLE_PRIVEE) return null;
+  const ua = (req.headers.get('User-Agent') || '').slice(0, 300);
+  return String(await signer(env, `net|${ip}|${ua}`)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 16) || null;
+}
+export async function lireReseau(env, r) {
+  try { const o = await env.COFFRE.get(cheminReseau(r)); return o ? JSON.parse(await o.text()) : []; } catch (e) { return []; }
+}
+export async function essaiDejaPris(env, u, maintenant = Date.now()) {
+  if (!u || !u.reseau || String(env.ESSAI_PAR_APPAREIL || '') === '0') return null;
+  const L = await lireReseau(env, u.reseau);
+  return (Array.isArray(L) ? L : []).find(x => x && x.id !== u.id && x.essai_le && maintenant - Date.parse(x.essai_le) < ESSAI_RESEAU_J * 864e5) || null;
+}
+export async function noterReseau(env, u) {
+  if (!u || !u.reseau) return;
+  const L = (await lireReseau(env, u.reseau)).filter(x => x && x.id !== u.id).slice(-19);
+  L.push({ id: u.id, email: masquer(u.email), essai_le: u.essai_le || null, le: new Date().toISOString() });
+  await env.COFFRE.put(cheminReseau(u.reseau), JSON.stringify(L), { httpMetadata: { contentType: 'application/json' } });
+}
 export function offrirEssai(u, jours, maintenant = Date.now()) {
   if (!u || !u.verifie || u.essai_le || !(jours > 0)) return false;
   if (!offrirJours(u, jours, `essai ${jours} jours`, maintenant)) return false;
@@ -704,6 +732,7 @@ async function inscription(req, env, b) {
     acces: { formule: null, jusqu_au: null }, echecs: 0, dernier_mail: maintenant, lang: LANG(b),
     ...(typeof b.parrain === 'string' && CODE_PARRAIN.test(b.parrain) ? { parrain_de: b.parrain } : {}),   // 573
     ...(origineDe(b.origine) ? { origine: b.origine } : {}) };   // 848
+  try { const r = await empreinteReseau(req, env); if (r) u.reseau = r; } catch (e) { /* 1010 : jamais bloquant */ }
   await ecrire(env, u);
   await alerte(env, `nouveau compte : ${masquer(email)} (adresse pas encore confirmée)`);
   const m = await envoyerMail(env, email, messageMail('verif', `${base(req, env)}/?verifier=${await lien(env, u, 'verif', VERIF_H)}`, LANG(b)));
@@ -732,8 +761,12 @@ async function connexionCompte(req, env, b) {
 // alerte, parrainage, code de parrainage, e-mail de bienvenue. Rend true si l'essai a été offert.
 async function premiereConfirmation(req, env, u, lang, via = '') {
   if (!u.verifie) { u.verifie = true; u.verifie_le = new Date().toISOString(); }
-  const essai = offrirEssai(u, joursEssai(env));                // 615 : 3 jours offerts à la confirmation
+  let deja = null;                                              // 1010 : un seul essai par appareil et connexion
+  try { if (!u.reseau) u.reseau = await empreinteReseau(req, env); deja = await essaiDejaPris(env, u); } catch (e) { deja = null; }
+  const essai = deja ? false : offrirEssai(u, joursEssai(env));  // 615 : 3 jours offerts à la confirmation
   await ecrire(env, u);
+  try { await noterReseau(env, u); } catch (e) { /* jamais bloquant */ }
+  if (deja) await alerte(env, `⚠️ ${masquer(u.email)} : même appareil et même connexion que ${masquer(deja.email || '?')} (essai déjà pris le ${String(deja.essai_le || '').slice(0, 10)}) — pas de jours offerts`);
   // 474 : les 100 premiers comptes confirmés sont fondateurs, automatiquement (place figée à la confirmation)
   try { if (await attribuerFondateur(env, u)) await ecrire(env, u); } catch (e) { /* recalculé à la prochaine visite */ }
   await alerte(env, `adresse confirmée${via} : ${masquer(u.email)}${u.fondateur_place ? ' · fondateur n° ' + u.fondateur_place : ''}${essai ? ` · ${joursEssai(env)} jours offerts` : ''}`);
