@@ -1,35 +1,13 @@
 {
- "genere_le": "2026-12-15T03:01:55Z",
- "pronostics_du": "2026-12-15T02:51:53Z",
- "statut": "alerte",
- "matchs_pronostiques": 25,
+ "genere_le": "2026-12-15T03:29:25Z",
+ "pronostics_du": "2026-12-15T03:17:34Z",
+ "statut": "ok",
+ "matchs_pronostiques": 21,
  "rejets_par_raison": {
-  "doublon_meme_match": 4,
+  "doublon_meme_match": 2,
   "surface_inconnue": 43
  },
  "rejets": [
-  {
-   "home": "Seongchan Hong",
-   "away": "Spencer Johnson",
-   "tournoi": "ATP Challenger Nonthaburi 4",
-   "raison": "doublon_meme_match",
-   "garde": [
-    "Seongchan Hong",
-    "Steve Johnson"
-   ],
-   "meme_classement": false
-  },
-  {
-   "home": "M Rifqi Fitriadi",
-   "away": "James van Herzeele",
-   "tournoi": "ATP Challenger Nonthaburi 4",
-   "raison": "doublon_meme_match",
-   "garde": [
-    "Muhamad Rifqi Fitriadi",
-    "James van Herzeele"
-   ],
-   "meme_classement": false
-  },
   {
    "home": "Joao Vitor Goncalves Ceolin",
    "away": "Santiago De la Fuente",
@@ -331,20 +309,8 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 8,
+  "n": 6,
   "exemples": [
-   {
-    "debut": "2026-12-15T03:00",
-    "tournoi": "ATP Challenger Nonthaburi 4",
-    "home": "Yaroslav Demin",
-    "away": "Matthew Dellavedova"
-   },
-   {
-    "debut": "2026-12-15T03:00",
-    "tournoi": "ATP Challenger Nonthaburi 4",
-    "home": "Seongchan Hong",
-    "away": "Steve Johnson"
-   },
    {
     "debut": "2026-12-16T09:00",
     "tournoi": "WTA Limoges",
@@ -606,14 +572,14 @@
   },
   {
    "jour": "2026-12-15",
-   "matchs": 25,
+   "matchs": 21,
    "rejets": {
-    "doublon_meme_match": 4,
+    "doublon_meme_match": 2,
     "surface_inconnue": 43
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 8
+   "sans_programme": 6
   }
  ]
 }
