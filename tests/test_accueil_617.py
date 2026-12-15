@@ -14,7 +14,7 @@ def test_preuve_en_haut():
     assert 'rendAtouts(); rendPreuve(); rendMdj();' in I and 'rendAtouts(); rendPreuve();\n' in I
     for cle in ('pv_pct_l:', 'pv_top_l:', 'pv_note:', 'pv_lien:', 'pv_cta_ins:', 'pv_cta_plus:', 'mn_btn:', 'hcb_gc:', 'fiab_plus:', 'jouer_plus:'):
         assert I.count(cle) == 2, cle
-    assert "pv_cta_ins:'Créer un compte · 3 jours offerts'" in I
+    assert "pv_cta_ins:'Suivre mes favoris · 3 jours offerts'" in I   # 1019 : l'accueil parle des favoris
     assert "'cta_preuve'" in (Path(__file__).resolve().parents[1] / 'workers/algo/ventes.js').read_text(encoding='utf-8')
     seg = I[I.index("pv_pct_l:(n,d)=>`vainqueurs"):I.index("pv_cta_plus:")]
     assert 'cote' not in seg and 'marché' not in seg
