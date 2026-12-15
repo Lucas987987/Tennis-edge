@@ -35,4 +35,4 @@ def test_brouillons_x():
 def test_le_mecanisme_existe():
     C = lire('workers/algo/comptes.js')
     T = lire('workers/algo/wrangler.toml')
-    assert 'const essai = offrirEssai(u, joursEssai(env));' in C and 'ESSAI_JOURS = "3"' in T
+    assert 'const essai = deja ? false : offrirEssai(u, joursEssai(env));' in C and 'ESSAI_JOURS = "3"' in T   # 1010
