@@ -16,10 +16,10 @@ def test_bloc_offerts_et_tuiles_dans_main_avant_les_matchs():
 
 
 def test_trois_sports_et_deux_matchs_par_sport():
-    assert "ojTennis()" in H and "ojFoot()" in H and "ojBasket()" in H
+    assert "ojTennis()" in H and "ojFoot()" in H and "ojBasket(OJ_BASKET)" in H and "ojBasket(OJ_NBA)" in H
     assert H.count('.slice(0, 2)') >= 2                      # foot et basket : deux au plus
     assert "match_offert" in H and "match_du_jour" in H     # tennis : match du jour + second offert
-    assert "'/foot.json'" in H and "'/basket.json'" in H
+    assert "'/foot.json'" in H and "'/basket.json'" in H and "'/nba.json'" in H
 
 
 def test_seuls_les_matchs_deja_offerts():
@@ -42,11 +42,21 @@ def test_textes_fr_en():
         assert f'"{k}":' in H, k                             # pré-affichage anglais
 
 
+def test_nba_en_rodage_dite():
+    assert "'/basket?comp=N'" in H and "en rodage" in H
+
+
 def test_lien_direct_basket():
     assert "get('m')" in B and "E.vue = 'match'" in B
+    assert B.count("matchURL();") == 2                      # Europe au chargement, NBA après sa fusion
 
 
 def test_vocabulaire_public():
     bloc = H[H.index('// 1020 (Lucas, 15/12/2026 : « mets'):H.index("document.addEventListener('click', e => {\n  const c = e.target.closest && e.target.closest('[data-oj-t]")]
     for mot in ('marché', 'pinnacle', 'value', 'clôture', 'parier'):
         assert mot not in bloc.lower()
+
+
+def test_noms_basket_objets():
+    # 1022 : dans basket.json et nba.json, m.dom vaut {code, nom}
+    assert "x && typeof x === 'object' ? (x.nom || x.code)" in H
