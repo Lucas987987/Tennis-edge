@@ -1,67 +1,67 @@
 {
- "genere_le": "2026-12-07T21:49:54+00:00",
+ "genere_le": "2026-12-15T05:00:04+00:00",
  "paquet": 269,
  "definition": "A = joueur donné gagnant par l'algo au premier pronostic ; pente 1 = % justes ; < 1 = trop sûrs ; > 1 = trop prudents",
  "regles": "— anatomie : un critère est « à étudier sur l'archive » si, avec au moins 30 matchs sur chacune des deux moitiés     chronologiques, A y réussit moins que prévu de plus de 1,96 erreur type sur les DEUX moitiés ; « trop tôt » sous     60 matchs ;   — correction du niveau : la pente a est ajustée sur la 1re moitié chronologique et appliquée à la 2de. « Correction     à proposer » si, avec au moins 100 matchs par moitié, la log loss de la 2de moitié baisse d'au moins 0,001 ET la     pente ajustée sur la 2de moitié est du même côté de 1 que celle de la 1re ; « trop tôt » sous 100 matchs par     moitié ; sinon « pas de correction ». Jugé en tout et circuit par circuit ; un circuit ne reprend pas le verdict     d'un autre. Rien n'est appliqué automatiquement : une correction passe ensuite par un paquet, avec sa règle de     retrait.   — RETRAIT d'une correction en place (paquet 270, simulateur/correction_niveaux.json) : sur les matchs corrigés jugés     (circuit et niveau de la correction), log loss AVEC et SANS la correction (les deux % sont gardés dans la fiche) ;     avec au moins 100 matchs, si la log loss AVEC dépasse celle SANS d'au moins 0,001, la correction est retirée     (retiree = true dans le fichier, lu à chaque passage des pronostics).",
  "descriptif": "le % de victoire ne change pas",
- "matchs": 1675,
+ "matchs": 1707,
  "niveaux": {
   "fragile": {
    "ensemble": {
-    "n": 535,
-    "reussite_reelle_pct": 67.7,
-    "reussite_annoncee_pct": 67.4,
-    "ecart_pts": 0.3,
-    "brier": 0.1993,
-    "log_loss": 0.5789,
-    "pente": 0.94
+    "n": 567,
+    "reussite_reelle_pct": 67.5,
+    "reussite_annoncee_pct": 67.5,
+    "ecart_pts": 0.0,
+    "brier": 0.2022,
+    "log_loss": 0.5854,
+    "pente": 0.9
    },
    "correction": {
     "n_moities": [
-     267,
-     268
+     283,
+     284
     ],
-    "pente_1re_moitie": 0.757,
-    "pente_2de_moitie": 1.225,
-    "gain_log_loss_2de_moitie": -0.0106,
+    "pente_1re_moitie": 0.727,
+    "pente_2de_moitie": 1.178,
+    "gain_log_loss_2de_moitie": -0.0112,
     "verdict": "pas de correction"
    },
    "tranches": {
     "moins de 58 %": {
-     "n": 216,
-     "reussite_reelle_pct": 56.5,
-     "reussite_annoncee_pct": 53.8,
-     "ecart_pts": 2.7,
-     "brier": 0.2463,
-     "log_loss": 0.6858,
-     "pente": 1.435
+     "n": 226,
+     "reussite_reelle_pct": 58.0,
+     "reussite_annoncee_pct": 53.9,
+     "ecart_pts": 4.1,
+     "brier": 0.245,
+     "log_loss": 0.6831,
+     "pente": 1.743
     },
     "58–70 %": {
-     "n": 124,
-     "reussite_reelle_pct": 61.3,
-     "reussite_annoncee_pct": 63.5,
-     "ecart_pts": -2.2,
-     "brier": 0.2332,
-     "log_loss": 0.6587,
-     "pente": 0.933
+     "n": 132,
+     "reussite_reelle_pct": 59.8,
+     "reussite_annoncee_pct": 63.6,
+     "ecart_pts": -3.7,
+     "brier": 0.237,
+     "log_loss": 0.6665,
+     "pente": 0.827
     },
     "70–80 %": {
-     "n": 69,
-     "reussite_reelle_pct": 73.9,
-     "reussite_annoncee_pct": 74.8,
-     "ecart_pts": -0.9,
-     "brier": 0.1936,
-     "log_loss": 0.5756,
-     "pente": 0.941
+     "n": 74,
+     "reussite_reelle_pct": 73.0,
+     "reussite_annoncee_pct": 74.7,
+     "ecart_pts": -1.7,
+     "brier": 0.1978,
+     "log_loss": 0.5846,
+     "pente": 0.908
     },
     "80 % et plus": {
-     "n": 126,
-     "reussite_reelle_pct": 89.7,
-     "reussite_annoncee_pct": 90.5,
-     "ecart_pts": -0.8,
-     "brier": 0.0886,
-     "log_loss": 0.3192,
-     "pente": 0.926
+     "n": 135,
+     "reussite_reelle_pct": 88.1,
+     "reussite_annoncee_pct": 90.2,
+     "ecart_pts": -2.1,
+     "brier": 0.0988,
+     "log_loss": 0.3429,
+     "pente": 0.886
     }
    },
    "par_circuit": {
@@ -85,174 +85,174 @@
     },
     "WTA": {
      "mesures": {
-      "n": 12,
-      "reussite_reelle_pct": 66.7,
-      "reussite_annoncee_pct": 60.6,
-      "ecart_pts": 6.1,
-      "brier": 0.2213,
-      "log_loss": 0.6362,
+      "n": 13,
+      "reussite_reelle_pct": 69.2,
+      "reussite_annoncee_pct": 61.2,
+      "ecart_pts": 8.0,
+      "brier": 0.2119,
+      "log_loss": 0.6165,
       "pente": null
      },
      "correction": {
       "verdict": "trop tôt",
       "n_moities": [
        6,
-       6
+       7
       ]
      }
     },
     "CH": {
      "mesures": {
-      "n": 519,
-      "reussite_reelle_pct": 67.8,
+      "n": 550,
+      "reussite_reelle_pct": 67.6,
       "reussite_annoncee_pct": 67.7,
-      "ecart_pts": 0.2,
-      "brier": 0.1984,
-      "log_loss": 0.5766,
-      "pente": 0.939
+      "ecart_pts": -0.1,
+      "brier": 0.2015,
+      "log_loss": 0.5837,
+      "pente": 0.895
      },
      "correction": {
       "n_moities": [
-       259,
-       260
+       275,
+       275
       ],
-      "pente_1re_moitie": 0.754,
-      "pente_2de_moitie": 1.227,
-      "gain_log_loss_2de_moitie": -0.011,
+      "pente_1re_moitie": 0.723,
+      "pente_2de_moitie": 1.177,
+      "gain_log_loss_2de_moitie": -0.0115,
       "verdict": "pas de correction"
      }
     }
    },
    "anatomie": {
     "Elo et simulation en désaccord sur le vainqueur": {
-     "n": 300,
-     "reussite_reelle_pct": 58.3,
-     "reussite_annoncee_pct": 59.1,
+     "n": 311,
+     "reussite_reelle_pct": 58.5,
+     "reussite_annoncee_pct": 59.2,
      "ecart_pts": -0.7,
      "moities_ecart_pts": [
-      -3.1,
-      1.6
+      -2.7,
+      1.4
      ],
      "verdict": "rien à signaler"
     },
     "matchs similaires plus pessimistes pour A (≥ 3 points)": {
-     "n": 123,
-     "reussite_reelle_pct": 57.7,
-     "reussite_annoncee_pct": 58.6,
-     "ecart_pts": -0.8,
+     "n": 129,
+     "reussite_reelle_pct": 58.1,
+     "reussite_annoncee_pct": 58.9,
+     "ecart_pts": -0.7,
      "moities_ecart_pts": [
-      -4.4,
-      2.6
-     ],
-     "verdict": "rien à signaler"
-    },
-    "score instable": {
-     "n": 161,
-     "reussite_reelle_pct": 70.8,
-     "reussite_annoncee_pct": 68.4,
-     "ecart_pts": 2.4,
-     "moities_ecart_pts": [
-      0.9,
-      3.8
-     ],
-     "verdict": "rien à signaler"
-    },
-    "surface : Clay": {
-     "n": 106,
-     "reussite_reelle_pct": 77.4,
-     "reussite_annoncee_pct": 71.9,
-     "ecart_pts": 5.5,
-     "moities_ecart_pts": [
-      5.5,
-      5.4
-     ],
-     "verdict": "rien à signaler"
-    },
-    "surface : Hard": {
-     "n": 429,
-     "reussite_reelle_pct": 65.3,
-     "reussite_annoncee_pct": 66.3,
-     "ecart_pts": -1.0,
-     "moities_ecart_pts": [
-      -6.0,
+      -5.6,
       4.0
      ],
      "verdict": "rien à signaler"
     },
-    "tranche : 58–70 %": {
-     "n": 124,
-     "reussite_reelle_pct": 61.3,
-     "reussite_annoncee_pct": 63.5,
-     "ecart_pts": -2.2,
+    "score instable": {
+     "n": 172,
+     "reussite_reelle_pct": 69.2,
+     "reussite_annoncee_pct": 68.5,
+     "ecart_pts": 0.7,
      "moities_ecart_pts": [
-      -3.7,
-      -0.6
+      0.2,
+      1.2
+     ],
+     "verdict": "rien à signaler"
+    },
+    "surface : Clay": {
+     "n": 127,
+     "reussite_reelle_pct": 74.0,
+     "reussite_annoncee_pct": 71.3,
+     "ecart_pts": 2.8,
+     "moities_ecart_pts": [
+      3.1,
+      2.4
+     ],
+     "verdict": "rien à signaler"
+    },
+    "surface : Hard": {
+     "n": 440,
+     "reussite_reelle_pct": 65.7,
+     "reussite_annoncee_pct": 66.4,
+     "ecart_pts": -0.7,
+     "moities_ecart_pts": [
+      -5.8,
+      4.3
+     ],
+     "verdict": "rien à signaler"
+    },
+    "tranche : 58–70 %": {
+     "n": 132,
+     "reussite_reelle_pct": 59.8,
+     "reussite_annoncee_pct": 63.6,
+     "ecart_pts": -3.7,
+     "moities_ecart_pts": [
+      -4.1,
+      -3.4
      ],
      "verdict": "rien à signaler"
     },
     "tranche : 70–80 %": {
-     "n": 69,
-     "reussite_reelle_pct": 73.9,
-     "reussite_annoncee_pct": 74.8,
-     "ecart_pts": -0.9,
+     "n": 74,
+     "reussite_reelle_pct": 73.0,
+     "reussite_annoncee_pct": 74.7,
+     "ecart_pts": -1.7,
      "moities_ecart_pts": [
-      -13.0,
-      10.9
+      -9.9,
+      6.5
      ],
      "verdict": "rien à signaler"
     },
     "tranche : 80 % et plus": {
-     "n": 126,
-     "reussite_reelle_pct": 89.7,
-     "reussite_annoncee_pct": 90.5,
-     "ecart_pts": -0.8,
+     "n": 135,
+     "reussite_reelle_pct": 88.1,
+     "reussite_annoncee_pct": 90.2,
+     "ecart_pts": -2.1,
      "moities_ecart_pts": [
-      -4.0,
-      2.3
+      -3.4,
+      -0.8
      ],
      "verdict": "rien à signaler"
     },
     "tranche : moins de 58 %": {
-     "n": 216,
-     "reussite_reelle_pct": 56.5,
-     "reussite_annoncee_pct": 53.8,
-     "ecart_pts": 2.7,
+     "n": 226,
+     "reussite_reelle_pct": 58.0,
+     "reussite_annoncee_pct": 53.9,
+     "ecart_pts": 4.1,
      "moities_ecart_pts": [
-      -1.7,
-      7.0
+      0.4,
+      7.8
      ],
      "verdict": "rien à signaler"
     },
     "un joueur à moins de 30 matchs": {
-     "n": 160,
-     "reussite_reelle_pct": 80.6,
-     "reussite_annoncee_pct": 80.8,
-     "ecart_pts": -0.2,
+     "n": 188,
+     "reussite_reelle_pct": 77.1,
+     "reussite_annoncee_pct": 79.3,
+     "ecart_pts": -2.2,
      "moities_ecart_pts": [
-      -6.2,
-      5.7
+      -6.3,
+      1.9
      ],
      "verdict": "rien à signaler"
     },
     "un joueur à moins de 60 matchs": {
-     "n": 258,
-     "reussite_reelle_pct": 78.7,
-     "reussite_annoncee_pct": 77.1,
-     "ecart_pts": 1.6,
+     "n": 289,
+     "reussite_reelle_pct": 76.8,
+     "reussite_annoncee_pct": 76.2,
+     "ecart_pts": 0.6,
      "moities_ecart_pts": [
-      -4.0,
-      7.2
+      -2.7,
+      3.8
      ],
      "verdict": "rien à signaler"
     },
     "écart Elo / simulation ≥ 10 points": {
-     "n": 328,
-     "reussite_reelle_pct": 65.2,
+     "n": 347,
+     "reussite_reelle_pct": 65.1,
      "reussite_annoncee_pct": 66.3,
-     "ecart_pts": -1.0,
+     "ecart_pts": -1.1,
      "moities_ecart_pts": [
-      -4.3,
-      2.2
+      -3.8,
+      1.5
      ],
      "verdict": "rien à signaler"
     }
