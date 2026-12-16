@@ -5833,7 +5833,7 @@ function rendOnb(){
       <p class="msg ok" style="margin:0 0 8px">${fr ? `${n} favori${n > 1 ? 's' : ''} enregistré${n > 1 ? 's' : ''}.` : `${n} favourite${n > 1 ? 's' : ''} saved.`}</p>
       <div class="onb-notif" aria-hidden="true"><span class="i">🔔</span><span><b>${fr ? 'Ton favori joue dans 1 h' : 'Your favourite plays in 1 h'}</b><small>${fr ? 'Le % de l’algo · le scénario est prêt' : 'The algo’s % · the scenario is ready'}</small></span></div>
       <p class="onb-n">${fr ? 'Une alerte avant les matchs de tes favoris, rien d’autre. Au tennis, les alertes sur tes joueurs font partie de Plus.' : 'An alert before your favourites’ matches, nothing else. In tennis, alerts on your players are part of Plus.'}</p>
-      ${corps}<div id="onb-nt"></div>
+      ${corps}<div id="onb-nt"></div>${conf ? blocMatin(true) : ''}
       <button type="button" class="btn" data-onb="fin">${fr ? 'Voir les matchs' : 'See the matches'}</button>
       <button type="button" class="lien" data-onb="retour">${fr ? '‹ Revenir à mes choix' : '‹ Back to my picks'}</button>`;
   }
@@ -11508,7 +11508,7 @@ function texteLegal(page, e){
     <h3>Intellectual property</h3><p>© Game Set Algo unless stated otherwise. 3D characters: Quaternius (CC0); motion data: Mixamo (Adobe), embedded; fonts: SIL Open Font License.</p>${maj}`;
   if (page === 'confidentialite') return fr ? `<h2>Confidentialité</h2>
     <p>En résumé : un compte facultatif, un seul cookie (celui qui vous garde connecté), pas de cookie publicitaire, une mesure d'audience anonyme (des totaux par jour, sans cookie), aucun traceur publicitaire.</p>
-    <h3>Votre compte (facultatif)</h3><p>Pour créer un compte, nous enregistrons votre adresse e-mail et votre mot de passe, qui n'est jamais gardé en clair : seule une empreinte chiffrée (PBKDF2) est conservée. S'y ajoutent les dates d'inscription, de confirmation et de dernière connexion, les jours où vous ouvrez le site en étant connecté (les 90 derniers au plus, pour savoir si le site vous sert), votre réponse si vous répondez à la question posée à la fin d'un accès Plus, et l'état de votre accès Plus (formule, dates, code utilisé), ainsi que les joueurs et matchs que vous mettez en favoris (pour trier et filtrer la liste) et, si vous activez les notifications, l'adresse d'envoi technique de chaque appareil fournie par votre navigateur (pour vous prévenir des matchs offerts du jour et, avec Plus, des matchs de vos favoris ; vous pouvez les couper à tout moment depuis « Mon compte »). Ces données servent uniquement à gérer votre compte et votre accès (exécution du service demandé). Elles sont stockées dans un espace privé chez Cloudflare. Vous pouvez à tout moment, depuis « Mon compte », télécharger vos données, changer de mot de passe ou supprimer votre compte : il est alors effacé immédiatement. Un compte jamais confirmé est effacé après 30 jours.</p>
+    <h3>Votre compte (facultatif)</h3><p>Pour créer un compte, nous enregistrons votre adresse e-mail et votre mot de passe, qui n'est jamais gardé en clair : seule une empreinte chiffrée (PBKDF2) est conservée. S'y ajoutent les dates d'inscription, de confirmation et de dernière connexion, les jours où vous ouvrez le site en étant connecté (les 90 derniers au plus, pour savoir si le site vous sert), votre réponse si vous répondez à la question posée à la fin d'un accès Plus, et l'état de votre accès Plus (formule, dates, code utilisé), ainsi que les joueurs et matchs que vous mettez en favoris (pour trier et filtrer la liste), si vous le demandez, l'envoi de l'e-mail du matin (arrêt en un clic dans chaque e-mail ou depuis « Mon compte ») et, si vous activez les notifications, l'adresse d'envoi technique de chaque appareil fournie par votre navigateur (pour vous prévenir des matchs offerts du jour et, avec Plus, des matchs de vos favoris ; vous pouvez les couper à tout moment depuis « Mon compte »). Ces données servent uniquement à gérer votre compte et votre accès (exécution du service demandé). Elles sont stockées dans un espace privé chez Cloudflare. Vous pouvez à tout moment, depuis « Mon compte », télécharger vos données, changer de mot de passe ou supprimer votre compte : il est alors effacé immédiatement. Un compte jamais confirmé est effacé après 30 jours.</p>
     <h3>E-mails</h3><p>Les e-mails du compte (confirmation de l'adresse, nouveau mot de passe) sont envoyés par Brevo (Sendinblue SAS, France), qui traite votre adresse pour ce seul envoi, sur des serveurs situés dans l'Union européenne. Aucune lettre d'information ne vous est envoyée sans votre accord. Si votre compte reçoit une place fondateur (les 100 premiers comptes confirmés), nous gardons son numéro et sa date d'attribution, et pouvons vous écrire à l'ouverture du paiement.</p>
     <h3>Paiement par carte</h3><p>Le paiement par carte se fait sur la page sécurisée de Stripe (Stripe Payments Europe, Irlande). Stripe reçoit l'adresse e-mail du compte, le montant et les données de la carte, qu'il traite pour le paiement et la lutte contre la fraude ; le site ne voit ni ne garde aucun numéro de carte. Il garde seulement le résultat du paiement (montant, date, référence), comme pour un virement.</p>
     <h3>Mesure d'audience</h3><p>Pour savoir combien de personnes ouvrent le site, notre serveur compte les ouvertures de la page, sans cookie ni traceur : une empreinte du jour, calculée à partir de l'adresse IP et du navigateur avec une clé qui change chaque jour, évite de compter deux fois la même visite. Pour savoir ce qui intéresse, la page envoie aussi, au plus une fois par minute, de simples compteurs : fiches de matchs ouvertes, simulations lancées, direct 3D, questions à l'algo, favoris ajoutés, minutes passées sur la page quand elle est affichée. Le serveur y ajoute, une fois par visiteur et par jour, le type d'appareil (mobile ou ordinateur), le pays déduit par notre hébergeur, la langue du site et le nom du site d'où vous arrivez (jamais l'adresse complète). Rien n'est rattaché à votre compte ni à votre personne. Les empreintes sont effacées le lendemain ; seuls les totaux par jour sont gardés.</p>
@@ -12716,6 +12716,26 @@ async function actionNotifs(k, b){
   finally { if (b) b.disabled = false; }
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-nt]'); if (b) { e.preventDefault(); actionNotifs(b.dataset.nt, b); } });
+// 16/12/2026 (paquet 1036, Lucas) — L'E-MAIL DU MATIN : sur demande seulement (case décochée par défaut), pour tout compte
+// confirmé. Chaque matin vers 8 h : les matchs offerts du jour avec le % de l'algo, les matchs de ses joueurs, le bilan
+// d'hier. Le worker envoie (matin.js) ; lien « ne plus recevoir » en un clic dans chaque e-mail.
+function blocMatin(onb){
+  if (!COMPTE || !COMPTE.verifie) return '';
+  const fr = L === 'fr';
+  return `<div class="matin" style="margin:12px 0 0"><p style="margin:0 0 4px"><b>📬 ${fr ? 'L’e-mail du matin' : 'The morning e-mail'}</b></p>
+    <p style="margin:0 0 6px"><small>${fr ? 'Chaque matin vers 8 h : les matchs offerts du jour avec le % de l’algo, les matchs de tes joueurs et le bilan d’hier. Désinscription en un clic.' : 'Every morning around 8am: today’s free matches with the algo’s %, your players’ matches and yesterday’s record. One-click unsubscribe.'}</small></p>
+    <label style="display:flex;gap:10px;align-items:center;justify-content:flex-start;cursor:pointer;margin:0 0 4px"><input type="checkbox" style="width:22px;height:22px;margin:0;flex:none" data-matin${COMPTE.mail_matin ? ' checked' : ''}${onb ? ' data-matin-onb' : ''}><span>${fr ? 'Je veux le recevoir' : 'Send it to me'}</span></label><small class="matin-m" role="status"></small></div>`;
+}
+document.addEventListener('change', e => {
+  const c = e.target && e.target.closest ? e.target.closest('[data-matin]') : null; if (!c || !COMPTE) return;
+  const voulu = !!c.checked, z = c.closest('.matin'), m = z && z.querySelector('.matin-m'), fr = L === 'fr';
+  c.disabled = true;
+  apiCompte('mail_matin', { actif: voulu }).then(r => {
+    c.disabled = false;
+    if (r && r.ok) { COMPTE.mail_matin = voulu; stat(voulu ? 'matin_on' : 'matin_off'); if (m) m.textContent = voulu ? (fr ? 'C’est noté : demain matin dans ta boîte.' : 'Done: tomorrow morning in your inbox.') : (fr ? 'Arrêté.' : 'Stopped.'); }
+    else { c.checked = !voulu; if (m) m.textContent = fr ? 'Réessaie dans un instant.' : 'Try again in a moment.'; }
+  });
+});
 // 484 : renvoyer par e-mail les coordonnées du virement (jamais affichées sur le site)
 document.addEventListener('click', e => { const b = e.target.closest('[data-rib]'); if (!b) return; e.preventDefault(); b.disabled = true;
   apiCompte('rib', {}).then(o => { b.disabled = false; const z = document.getElementById('rib-msg');
@@ -12757,6 +12777,7 @@ function ouvrirCompte(vue, msg, ok, jeton){
       ${blocMonAbonnement()}
       ${blocParrainage()}
       ${blocMessage()}
+      ${blocMatin()}
       <div id="cp-notifs" style="margin:12px 0 0"></div>
       ${(COMPTE.factures||[]).length ? `<p style="margin:12px 0 4px"><b>${esc(t('cp_factures'))}</b></p>` + COMPTE.factures.map(n => `<a class="lien" target="_blank" rel="noopener" href="/compte/api/facture?n=${encodeURIComponent(n)}">${esc(n)}</a>`).join('') : ''}
       <button type="button" class="btn" data-cp="deco">${esc(t('cp_deco'))}</button>
