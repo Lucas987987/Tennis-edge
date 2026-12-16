@@ -564,14 +564,14 @@ def _forme(x, prof=0, max_prof=5):
     if prof > max_prof:
         return '…'
     if isinstance(x, dict):
-        return {str(k)[:40]: _forme(v, prof + 1, max_prof) for k, v in list(x.items())[:25]}
+        return {(f'<clé {i}>' if prof else str(k)[:40]): _forme(v, prof + 1, max_prof) for i, (k, v) in enumerate(list(x.items())[:25])}
     if isinstance(x, list):
         return [_forme(x[0], prof + 1, max_prof), f'… {len(x)} élément(s)'] if x else []
     if isinstance(x, bool) or x is None:
         return x
     if isinstance(x, (int, float)):
         return '<nombre>'
-    return str(x)[:40]
+    return '<texte>'            # 1043 : la sonde 3 avait laissé passer des textes (prix fractionnaires, noms de books)
 
 
 def entrees_joueurs(data, mj):
@@ -609,15 +609,111 @@ def sonde_joueurs3(cf, api, maintenant, envoyer=envoyer_telegram, journal=print)
          'exemples': [_forme(e) for _, e in E[:3]]}
     _ecrire(cf, PREFIXE + 'sonde_joueurs3.json', r)
     L = [f'## Sonde 3 : forme des lignes joueurs NBA ({maintenant:%d/%m/%Y %H:%M} UTC)', '',
-         f"statut {st} ; entrées de marchés joueurs : {len(E)}",
-         'chemins : ' + json.dumps(r['chemins'], ensure_ascii=False),
-         'champs texte : ' + json.dumps(r['champs_texte'], ensure_ascii=False),
-         'forme du haut : ' + json.dumps(r['forme_haut'], ensure_ascii=False)[:3000]]
-    for i, x in enumerate(r['exemples'], 1):
-        L.append(f'exemple {i} : ' + json.dumps(x, ensure_ascii=False)[:3000])
+         f"statut {st} ; entrées de marchés joueurs : {len(E)} ; chemins distincts : {len(chemins)} ; "
+         f"champs texte : {len(textes)} (détail au coffre privé seulement)"]   # 1043 : plus rien d'autre dans le journal public
     _resume(L)
     journal('\n'.join(L))
     envoyer(f"🏀 Sonde 3 des lignes joueurs NBA : {len(E)} entrées lues. Envoie le résumé du lancement à Claude.")
+    return r
+
+
+# 1043 (16/12/2026 : la sonde 3 trouve 77 162 entrées de marchés joueurs pour un match NBA, rangées par book, avec un
+# playerId (un nombre) et un marketId, mais aucun nom de joueur) — SONDE 4 : 1) quels books et quels marchés (le nom du
+# marché porte-t-il la ligne, « 24.5 » ?) ; 2) où lire le nom d'un playerId (au plus 4 chemins essayés, arrêt au premier
+# qui répond). 5 requêtes au plus. Détail au coffre (prive/basket/cotes/sonde_joueurs4.json) ; le journal public ne
+# montre que des nombres et des oui/non ; Telegram privé : le verdict et des noms de marchés, jamais un prix.
+ESSAIS_NOMS = (('/players', 'playerId'), ('/participants', 'participantId'), ('/players', 'fixtureId'),
+               ('/fixtures/players', 'fixtureId'))
+_LIGNE = re.compile(r'\d+(?:[.,]5)\b')
+
+
+def nom_du_joueur(data, pid):
+    """Nom d'un playerId dans une réponse quelconque : un dict qui porte cet id sous une clé « …id » et un texte sous une
+    clé « …name »."""
+    pid = str(pid)
+    trouve = []
+
+    def voir(x):
+        if trouve:
+            return
+        if isinstance(x, dict):
+            ids = [k for k, v in x.items() if 'id' in str(k).lower() and str(v) == pid]
+            noms = [v for k, v in x.items() if 'name' in str(k).lower() and isinstance(v, str) and v.strip()]
+            if ids and noms:
+                trouve.append(noms[0])
+                return
+            for v in x.values():
+                voir(v)
+        elif isinstance(x, list):
+            for y in x[:2000]:
+                voir(y)
+    voir(data)
+    return trouve[0] if trouve else None
+
+
+def lire_entrees4(data, mj):
+    """Entrées des marchés joueurs, par book : {book: [entrée]} (book lu dans l'entrée, sinon dans le chemin)."""
+    par_book = {}
+    for chemin, e in entrees_joueurs(data, mj):
+        b = e.get('bookmaker') or (chemin.split('/')[1] if chemin.startswith('odds/') and chemin.count('/') >= 1 else '?')
+        par_book.setdefault(str(b), []).append(e)
+    return par_book
+
+
+def sonde_joueurs4(cf, api, maintenant, envoyer=envoyer_telegram, journal=print):
+    S = _lire(cf, CLE_SONDE, {}) or {}
+    noms = S.get('noms') or {}
+    mj = marches_joueurs(noms)
+    D = _lire(cf, CLE_DEBUTS, {}) or {}
+    nba = sorted(((x.get('t'), fid) for fid, x in (D.get('fixtures') or {}).items() if x.get('comp') == 'nba'
+                  and (_quand(x.get('t')) or maintenant) > maintenant), key=lambda z: str(z[0]))
+    if not nba:
+        journal('lignes joueurs (sonde 4) : aucun match NBA à venir connu')
+        return None
+    fid = nba[0][1]
+    data, st = api('/fixtures/odds', {'fixtureId': fid})
+    PB = lire_entrees4(data, mj)
+    ref = PB.get(BOOK) or []
+    toutes = [e for L in PB.values() for e in L]
+    joueurs = sorted({str(e.get('playerId')) for e in toutes if e.get('playerId') is not None})
+    par_marche = Counter(str(e.get('marketId')) for e in (ref or toutes))
+    marches = [{'marketId': k, 'nom': noms.get(k) or noms.get(int(k)) if k.isdigit() else noms.get(k), 'n': n}
+               for k, n in par_marche.most_common(40)]
+    ligne_dans_nom = any(_LIGNE.search(str(m['nom'] or '')) for m in marches)
+    champs_ligne = sorted({k for e in toutes[:5000] for k in e if re.search(r'line|handicap|point|total', str(k), re.I)})
+    essais, nom_trouve = [], None
+    pid0 = str((ref or toutes or [{}])[0].get('playerId')) if toutes else None
+    for chemin, cle in ESSAIS_NOMS if pid0 else ():
+        d2, s2 = api(chemin, {cle: fid if cle == 'fixtureId' else pid0})
+        n2 = nom_du_joueur(d2, pid0) if d2 is not None else None
+        essais.append({'chemin': chemin, 'param': cle, 'statut': s2, 'nom_trouve': bool(n2)})
+        if n2:
+            nom_trouve = n2
+            break
+    exemples = [{'playerId': e.get('playerId'), 'marketId': e.get('marketId'),
+                 'marche': noms.get(str(e.get('marketId'))) or noms.get(e.get('marketId')), 'mainLine': e.get('mainLine')}
+                for e in (ref or toutes)[:8]]
+    r = {'le': maintenant.strftime('%Y-%m-%dT%H:%M:%SZ'), 'fixture': fid, 'statut': st,
+         'par_book': {b: len(L) for b, L in sorted(PB.items(), key=lambda z: -len(z[1]))}, 'reference': len(ref),
+         'joueurs': len(joueurs), 'marches': marches, 'ligne_dans_nom': ligne_dans_nom, 'champs_ligne': champs_ligne,
+         'essais_noms': essais, 'nom_exemple': nom_trouve, 'exemples': exemples}
+    _ecrire(cf, PREFIXE + 'sonde_joueurs4.json', r)
+    ok = bool(ref) and bool(nom_trouve)
+    L = [f'## Sonde 4 des lignes joueurs NBA ({maintenant:%d/%m/%Y %H:%M} UTC)', '',
+         f'statut {st} ; books avec des lignes joueurs : {len(PB)} ; entrées : {len(toutes)} ; '
+         f'référence présente : {"oui" if ref else "non"} ({len(ref)} entrées) ; joueurs distincts : {len(joueurs)}',
+         f'marchés joueurs distincts : {len(par_marche)} ; ligne dans le nom du marché : {"oui" if ligne_dans_nom else "non"} ; '
+         f'champs de ligne dans les entrées : {len(champs_ligne)}']
+    for e in essais:
+        L.append(f"nom du joueur par {e['chemin']} ({e['param']}) : statut {e['statut']} ; trouvé : {'oui' if e['nom_trouve'] else 'non'}")
+    L += ['', '✅ Lignes joueurs de référence lisibles, noms retrouvés.' if ok else
+          '⚠️ Il manque encore la référence ou les noms : détail au coffre.']
+    _resume(L)
+    journal('\n'.join(L))
+    top = ', '.join(str(m['nom'] or m['marketId']) for m in marches[:6])
+    envoyer(f"🏀 Sonde 4 lignes joueurs NBA : référence {'présente' if ref else 'absente'} ({len(ref)} entrées), "
+            f"{len(joueurs)} joueurs, noms {'trouvés' if nom_trouve else 'introuvables'}. Marchés : {top}. "
+            "Envoie le résumé du lancement à Claude.")
     return r
 
 
@@ -678,7 +774,7 @@ def main(argv):
         return 0
     api = lambda chemin, params: ov.api_get(chemin, params)
     maintenant = dt.datetime.now(dt.timezone.utc)
-    {'sonde': sonde, 'avant': avant, 'sonde_joueurs': sonde_joueurs, 'sonde_joueurs2': sonde_joueurs2, 'sonde_joueurs3': sonde_joueurs3}.get(mode, programme)(cf, api, maintenant)   # 933 ; 1038 ; 1042
+    {'sonde': sonde, 'avant': avant, 'sonde_joueurs': sonde_joueurs, 'sonde_joueurs2': sonde_joueurs2, 'sonde_joueurs3': sonde_joueurs3, 'sonde_joueurs4': sonde_joueurs4}.get(mode, programme)(cf, api, maintenant)   # 933 ; 1038 ; 1042 ; 1043
     q = ov.QUOTA or {}
     print(f"cotes basket : {ov.REQUETES_RESEAU} requête(s) ; quota restant {q.get('remaining', '?')}")
     return 0
