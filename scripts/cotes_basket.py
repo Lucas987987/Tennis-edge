@@ -557,6 +557,70 @@ def sonde_joueurs2(cf, api, maintenant, envoyer=envoyer_telegram, journal=print)
     return r
 
 
+# 1042 (16/12/2026 : la sonde 2 voit 282 marchés joueurs connus dans la réponse « un match, tous les marchés », mais aucun
+# champ playerName rempli) — SONDE 3 : la FORME de ces entrées, pour savoir où est le joueur. 1 requête. Le journal (public)
+# ne montre que des noms de champs, des types et des textes courts ; jamais un nombre (« <nombre> » à la place).
+def _forme(x, prof=0, max_prof=5):
+    if prof > max_prof:
+        return '…'
+    if isinstance(x, dict):
+        return {str(k)[:40]: _forme(v, prof + 1, max_prof) for k, v in list(x.items())[:25]}
+    if isinstance(x, list):
+        return [_forme(x[0], prof + 1, max_prof), f'… {len(x)} élément(s)'] if x else []
+    if isinstance(x, bool) or x is None:
+        return x
+    if isinstance(x, (int, float)):
+        return '<nombre>'
+    return str(x)[:40]
+
+
+def entrees_joueurs(data, mj):
+    """[(chemin, entrée)] des dict dont marketId est un marché joueur connu."""
+    mj, out = set(map(str, mj or {})), []
+
+    def voir(x, chemin):
+        if isinstance(x, dict):
+            if str(x.get('marketId')) in mj:
+                out.append(('/'.join(chemin), x))
+            for k, v in x.items():
+                voir(v, chemin + [str(k)[:30]])
+        elif isinstance(x, list):
+            for i, y in enumerate(x[:400]):
+                voir(y, chemin + ['[]'])
+    voir(data, [])
+    return out
+
+
+def sonde_joueurs3(cf, api, maintenant, envoyer=envoyer_telegram, journal=print):
+    S = _lire(cf, CLE_SONDE, {}) or {}
+    mj = marches_joueurs(S.get('noms') or {})
+    D = _lire(cf, CLE_DEBUTS, {}) or {}
+    nba = sorted(((x.get('t'), fid) for fid, x in (D.get('fixtures') or {}).items() if x.get('comp') == 'nba'
+                  and (_quand(x.get('t')) or maintenant) > maintenant), key=lambda z: str(z[0]))
+    if not nba:
+        journal('lignes joueurs (sonde 3) : aucun match NBA à venir connu')
+        return None
+    data, st = api('/fixtures/odds', {'fixtureId': nba[0][1]})
+    E = entrees_joueurs(data, mj)
+    chemins = Counter(c for c, _ in E)
+    textes = Counter(k for _, e in E for k, v in e.items() if isinstance(v, str))
+    r = {'le': maintenant.strftime('%Y-%m-%dT%H:%M:%SZ'), 'statut': st, 'entrees': len(E), 'chemins': dict(chemins.most_common(10)),
+         'champs_texte': dict(textes.most_common(20)), 'forme_haut': _forme(data, max_prof=3),
+         'exemples': [_forme(e) for _, e in E[:3]]}
+    _ecrire(cf, PREFIXE + 'sonde_joueurs3.json', r)
+    L = [f'## Sonde 3 : forme des lignes joueurs NBA ({maintenant:%d/%m/%Y %H:%M} UTC)', '',
+         f"statut {st} ; entrées de marchés joueurs : {len(E)}",
+         'chemins : ' + json.dumps(r['chemins'], ensure_ascii=False),
+         'champs texte : ' + json.dumps(r['champs_texte'], ensure_ascii=False),
+         'forme du haut : ' + json.dumps(r['forme_haut'], ensure_ascii=False)[:3000]]
+    for i, x in enumerate(r['exemples'], 1):
+        L.append(f'exemple {i} : ' + json.dumps(x, ensure_ascii=False)[:3000])
+    _resume(L)
+    journal('\n'.join(L))
+    envoyer(f"🏀 Sonde 3 des lignes joueurs NBA : {len(E)} entrées lues. Envoie le résumé du lancement à Claude.")
+    return r
+
+
 def programme(cf, api, maintenant, journal=print):
     config = _lire(cf, CLE_CONFIG)
     if not config:
@@ -614,7 +678,7 @@ def main(argv):
         return 0
     api = lambda chemin, params: ov.api_get(chemin, params)
     maintenant = dt.datetime.now(dt.timezone.utc)
-    {'sonde': sonde, 'avant': avant, 'sonde_joueurs': sonde_joueurs, 'sonde_joueurs2': sonde_joueurs2}.get(mode, programme)(cf, api, maintenant)   # 933 ; 1038
+    {'sonde': sonde, 'avant': avant, 'sonde_joueurs': sonde_joueurs, 'sonde_joueurs2': sonde_joueurs2, 'sonde_joueurs3': sonde_joueurs3}.get(mode, programme)(cf, api, maintenant)   # 933 ; 1038 ; 1042
     q = ov.QUOTA or {}
     print(f"cotes basket : {ov.REQUETES_RESEAU} requête(s) ; quota restant {q.get('remaining', '?')}")
     return 0

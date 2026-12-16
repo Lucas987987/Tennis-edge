@@ -23,11 +23,17 @@ const PAYANTES = { semaine: '1 semaine', mois: '1 mois', trimestre: '3 mois', an
 // les reçoit de /compte/api/moi, la demande d'abonnement et l'e-mail les reprennent. Semaine, trimestre et année : choisis
 // par Claude (≈ −11 % au trimestre, ≈ −28 % à l'année), à confirmer par Lucas.
 // 26/11/2026 (paquet 475, Lucas) : grille avant l'ouverture — mois 19,99 € ; fondateurs (100 premiers comptes) 9,99 € à vie
-export const TARIFS = Object.freeze({ semaine: 5.99, mois: 19.99, trimestre: 49.99, annee: 169.99 });
+// 16/12/2026 (paquet 1043, Lucas : « on fait ta grille et on supprime le prix à la semaine ») — mois 9,99 € pour tous,
+// 3 mois 24,99 €, 1 an 69,99 € ; plus de formule à la semaine (elle reste pour les codes et le parrainage) ; offre de
+// lancement : 1 an à 49,99 € pour tous jusqu'au 31/01/2027 inclus (heure de Paris) ; fondateurs (place active) : prix
+// garanti à vie (la grille peut monter, pas leur prix) et 1 an à 49,99 € à CHAQUE achat.
+export const TARIFS = Object.freeze({ mois: 9.99, trimestre: 24.99, annee: 69.99 });
+export const LANCEMENT = Object.freeze({ annee: 49.99, jusqu_au: '2027-01-31T22:59:59Z' });
+export const lancementActif = (t = Date.now()) => t <= Date.parse(LANCEMENT.jusqu_au);
 // 01/12/2026 (paquet 608, Lucas : « des promos fondateurs sur les abonnements 3 mois et 1 an » ; prix et règle choisis :
 // 24,99 € et 89,99 €, PREMIER ACHAT SEULEMENT) — pour une place fondateur (100 premières, tarif pas perdu), une seule fois
 // par compte (u.promo_longue, posé au paiement) ; ensuite le prix normal. Le mois fondateur à 9,99 € ne change pas.
-export const PROMO_FONDATEUR = Object.freeze({ trimestre: 24.99, annee: 89.99 });
+export const PROMO_FONDATEUR = Object.freeze({ annee: 49.99 });   // 1043 : l'année à 49,99 €, à chaque achat (plus seulement le premier)
 const RAPPEL_J = 3;
 const jourUtc = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
 const eur = (x) => Number(x).toFixed(2).replace('.', ',') + ' €';
@@ -80,6 +86,7 @@ export const EVENEMENTS = Object.freeze(['fiche', 'simulation', 'direct_3d', 'de
   'accueil', 'accueil_tt', 'accueil_bad', 'partage', 'page_grand-chelem', 'page_actu', 'suivre', 'suivre_ok', 'recherche', 'page_face-a-face', 'page_tableau', 'offert2', 'arena', 'arena_choix', 'jeux', 'jeu_pom', 'jeu_smash', 'jeu_partage', 'parrain_lien', 'parrain_partage', 'vitesse_rapide', 'vitesse_moyenne', 'vitesse_lente', 'vitesse_tres_lente', 'cta_preuve', 'arena_defi', 'arena_defi_ouvert', 'arena_journee', 'google', 'tops', 'tops_cat', 'tops_image', 'algo_joueurs', 'algo_joueurs_cat', 'algo_joueurs_image', 'qa_accueil', 'trouve', 'trouve_ouvert', 'trouve_plus', 'nav_matchs', 'nav_qa', 'nav_dc', 'dc_match', 'dc_compte', 'dc_plus', 'dc_foot', 'dc_haut', 'dc_menu', 'dc_hero', 'surs_match', 'surs_compte', 'surs_plus', 'surs_page', 'surs_menu', 'arena_image', 'plus_avantages', 'nav_plus', 'nav_bilan', 'nav_arena', 'hier', 'verrou_inscription', 'arena_ligue_creee', 'arena_ligue_rejointe', 'arena_ligue_quittee', 'arena_ligue_partage', 'arena_ligue_ouverte',
   'oj_tennis', 'oj_foot', 'oj_basket', 'oj_tout', 'tuile_matchs', 'tuile_surs', 'tuile_plus', 'tuile_bilan',   // 1020 : accueil (matchs offerts par sport, tuiles)
   'onb_ouvert', 'onb_toast', 'onb_fini', 'onb_alertes', 'matin_on', 'matin_off',   // 1036 : e-mail du matin
+  'pdx_vu', 'pdx_cta', 'pdx_joueur',   // 1042 : carte « Son passé à ce prix », appel Plus de la carte, courbe de la page joueur
   'nav_accueil', 'nav_foot', 'nav_basket', 'tuile_arena', 'oj_onglet',
   'nh_accueil', 'nh_tennis', 'nh_foot', 'nh_basket', 'nh_arena', 'nh_bilan', 'nh_plus']);   // 1027 : menu du haut (ordinateur)   // 1025 : barre du bas commune, tuile Arena, onglets de sport   // 1023 : « Qui veux-tu suivre ? »   // 696 : ligues privées   // 685 : Trouve-moi des matchs ; barre du bas   // 683 : bouton « Demande à l'algo » de l'accueil   // 624 : « Continuer avec Google » touché   // 621 : défis et journées partagés   // 617 : bouton du haut de page   // 573 : parrainage ; vitesse de l'accueil (4 tranches)   // 568 : jeux d'Algo   // 556 : Arena   // 550 : pages face-à-face   // 549 : fiche ouverte depuis la recherche   // 546 : « Suivre ce joueur »   // 537 : + « Partager » ; 540 : pages Grand Chelem   // 536 : page d'accueil (tennis, tennis de table, badminton) ouverte par un humain
 const UID_OK = /^[a-z0-9_-]{5,140}$/, DOM_OK = /^[a-z0-9.-]{3,80}$/;
@@ -631,11 +638,12 @@ export async function ouverture(env, b, req) {
 // La demande est gardée sur le compte, l'e-mail part au client (formule, montant, référence, coordonnées si le secret
 // VIREMENT existe, sinon « coordonnées envoyées par e-mail »), une alerte Telegram part à Lucas ; l'administration la
 // montre et préremplit « Virement reçu ». Le client peut l'annuler ou en changer tant qu'elle n'est pas payée.
-export function montantDemande(formule, place, promoUtilisee = false) {
+export function montantDemande(formule, place, promoUtilisee = false, t = Date.now()) {   // promoUtilisee : gardé, sans effet depuis 1043
   if (!(formule in TARIFS)) return null;
   const fond = !!place && place <= PLACES_FONDATEUR;
   if (fond && formule === 'mois') return PRIX_FONDATEUR;
-  if (fond && formule in PROMO_FONDATEUR && !promoUtilisee) return PROMO_FONDATEUR[formule];   // 608
+  if (fond && formule in PROMO_FONDATEUR) return PROMO_FONDATEUR[formule];                  // 1043 : à chaque achat
+  if (formule in LANCEMENT && lancementActif(t)) return LANCEMENT[formule];                 // 1043 : offre de lancement
   return TARIFS[formule];
 }
 export const estPrixFondateur = (formule, montant) =>                                         // 608
@@ -711,8 +719,8 @@ export async function fixerDemande(env, u, formule, maintenant = new Date().toIS
     u.historique = [...(u.historique || []).slice(-19), { le: maintenant, fondateur: 'tarif perdu (renouvellement en retard)' }];
   }
   const place = perdu ? null : await rangFondateur(env, u);
-  const montant = montantDemande(formule, place, !!u.promo_longue);
-  const fondateur = estPrixFondateur(formule, montant);
+  const montant = montantDemande(formule, place, !!u.promo_longue, Date.parse(maintenant) || Date.now());
+  const fondateur = !!place && place <= PLACES_FONDATEUR && estPrixFondateur(formule, montant);   // 1043 : l'offre de lancement n'est pas un tarif fondateur
   if (u.demande && u.demande.formule === formule && u.demande.montant === montant) return { montant, fondateur, place, deja: true };
   if (fondateur && !u.fondateur_place) u.fondateur_place = place;
   u.demande = { le: maintenant, formule, montant, fondateur };
@@ -928,7 +936,7 @@ const LIB_EV = { simulation: 'simulations lancées', direct_3d: 'directs en 3D',
   suivre: '« Suivre ce joueur » touché sans compte', suivre_ok: 'joueurs suivis depuis leur page', recherche: 'fiches ouvertes depuis la recherche', 'page_face-a-face': 'pages face-à-face', arena: 'Arena ouverte', arena_choix: 'choix dans l’Arena',
   oj_tennis: 'accueil : match offert tennis touché', oj_foot: 'accueil : match offert foot touché', oj_basket: 'accueil : match offert basket touché', oj_tout: 'accueil : « tout le sport » touché',
   tuile_matchs: 'tuile Tous les matchs', tuile_surs: 'tuile Les plus sûrs', tuile_plus: 'tuile Plus', tuile_bilan: 'tuile Le bilan',   // 1020
-  onb_ouvert: '« Qui veux-tu suivre ? » ouvert', onb_toast: 'petite notification « Choisis tes favoris » touchée', onb_fini: 'favoris choisis (écran d’accueil du compte)', onb_alertes: 'alertes demandées depuis cet écran', matin_on: 'e-mail du matin demandé', matin_off: 'e-mail du matin arrêté',
+  onb_ouvert: '« Qui veux-tu suivre ? » ouvert', onb_toast: 'petite notification « Choisis tes favoris » touchée', onb_fini: 'favoris choisis (écran d’accueil du compte)', onb_alertes: 'alertes demandées depuis cet écran', matin_on: 'e-mail du matin demandé', matin_off: 'e-mail du matin arrêté', pdx_vu: 'carte « Son passé à ce prix » vue (Plus)', pdx_cta: 'appel Plus de la carte touché (sans Plus)', pdx_joueur: 'courbe du prix vue sur une page joueur (Plus)',
   nav_accueil: 'barre du bas : Accueil', nav_foot: 'barre du bas : Foot', nav_basket: 'barre du bas : Basket', tuile_arena: 'tuile Arena', oj_onglet: 'accueil : onglet de sport touché' };   // 1025   // 1023
 const titreUid = (u) => String(u).replace(/^\d{4}-\d{2}-\d{2}_/, '').split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 const top = (o, n) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).slice(0, n);

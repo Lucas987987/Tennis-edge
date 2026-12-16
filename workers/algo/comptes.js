@@ -11,7 +11,7 @@
 // CLE_PRIVEE), HttpOnly, Secure, SameSite=Lax, 90 jours ; un changement de mot de passe ferme toutes les sessions.
 // Liens envoyés par e-mail (vérification, nouveau mot de passe) : signés, valables 48 h / 1 h, à usage unique.
 
-import { adminVentes, factureClient, demandeAbonnement, TARIFS, PROMO_FONDATEUR, attribuerFondateur, renvoyerRib } from './ventes.js';
+import { adminVentes, factureClient, demandeAbonnement, TARIFS, PROMO_FONDATEUR, LANCEMENT, lancementActif, attribuerFondateur, renvoyerRib } from './ventes.js';   // 1043 : + offre de lancement
 import { routePush, suivreCompte, clePublique } from './notifs.js';   // 483 : notifications des favoris
 import { creerPaiement, carteActive, modeTest, etatStripe, paiementsCarte } from './stripe.js';
 import { exportFoule } from './arena.js';   // 558   // 554 : paiement par carte (Stripe Checkout)
@@ -278,7 +278,7 @@ export function mailFinOffert(u, site, carte, lang = 'fr', bilan = null) {
     : ['the details of every tennis match: exact score, sets, aces, length, tie-breaks', PLUS_BASKET.en, PLUS_FOOT.en, '“Ask the algorithm” and “Find me matches” on every match', 'the reliability score and the top 30% confidence badge', 'notifications for your players, live and the replayable simulation'];
   const vedette = MAIL_VEDETTE(fond ? (fr ? `Tarif fondateur · place n° ${u.fondateur_place}` : `Founder price · spot #${u.fondateur_place}`) : (fr ? 'Accès Plus' : 'Plus access'),
     fr ? `${euros(prix, true)} / mois` : `${euros(prix, false)} / month`,
-    fond ? (fr ? `Au lieu de ${euros(TARIFS.mois, true)}, garanti tant que tu renouvelles. Sans engagement, rien ne se renouvelle tout seul.` : `Instead of ${euros(TARIFS.mois, false)}, guaranteed as long as you renew. No commitment, nothing renews by itself.`)
+    fond ? (fr ? `Prix garanti à vie tant que tu renouvelles, et l'accès 1 an à ${euros(PROMO_FONDATEUR.annee, true)}. Sans engagement, rien ne se renouvelle tout seul.` : `Price guaranteed for life as long as you renew, and 1-year access at ${euros(PROMO_FONDATEUR.annee, false)}. No commitment, nothing renews by itself.`)   // 1043
       : (fr ? 'Sans engagement : rien ne se renouvelle tout seul.' : 'No commitment: nothing renews by itself.'));
   const pay = carte ? (fr ? 'Paiement par carte en deux clics, accès ouvert tout de suite.' : 'Card payment in two clicks, access opens right away.')
     : (fr ? 'Paiement par virement, accès ouvert dès réception.' : 'Bank transfer, access opens on receipt.');
@@ -1088,7 +1088,7 @@ export async function apiCompte(req, env, url, cle = false) {
     if (u && u.verifie && !u.fondateur_calcule && !u.fondateur_place) { try { if (await attribuerFondateur(env, u)) await ecrire(env, u); } catch (e) { /* plus tard */ } }
     if (u && u.verifie && !u.parrain_code) { try { if (await codeParrain(env, u)) await ecrire(env, u); } catch (e) { /* 573 : plus tard */ } }
     if (u && noterVisite(u)) { try { await ecrire(env, u); } catch (e) { /* 896 : la prochaine fois */ } }
-    return rep({ ok: true, compte: u ? vueCompte(u) : null, admin: !!cle || estAdmin(u), paiement: paiementDe(u, env), tarifs: TARIFS, promo_fondateur: PROMO_FONDATEUR,   // 608
+    return rep({ ok: true, compte: u ? vueCompte(u) : null, admin: !!cle || estAdmin(u), paiement: paiementDe(u, env), tarifs: TARIFS, promo_fondateur: PROMO_FONDATEUR, lancement: lancementActif() ? LANCEMENT : null,   // 608 ; 1043
       carte: carteActive(env) ? { test: modeTest(env) } : null,   // 554 : bouton « Payer par carte »
       turnstile: env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY ? String(env.TURNSTILE_SITEKEY) : null, google: googleActif(env) });   // 624
   }
