@@ -264,7 +264,7 @@ export async function pageBasket(req, chemin, env) {
 
 // 875 (11/12/2026, Lucas : « quand tel joueur a une cote de tant, il gagne tant de fois ») : le bilan de chaque joueur
 // face à ses cotes de clôture (scripts/bilan_cotes.py, au coffre privé prive/site/bilan_cotes/) — à l'accès Plus seulement
-export const BILAN_COTES = /^\/bc\/(?:[a-z0-9]|actuel|circuit)\.json$/;   // 879 B : + actuel.json (tranche de la cote du moment) ; 881 : + circuit.json (tout le circuit)   // adresse courte : les pages Google ne contiennent pas le mot
+export const BILAN_COTES = /^\/bc\/(?:[a-z0-9]|actuel|circuit|direct)\.json$/;   // 1037 : + direct.json (le prix de chaque joueur en direct, courbe comprise)   // 879 B : + actuel.json (tranche de la cote du moment) ; 881 : + circuit.json (tout le circuit)   // adresse courte : les pages Google ne contiennent pas le mot
 // 12/12/2026 (paquet 898, Lucas : « les décalages du jour », maquette validée) — /dc/jour.json : la liste complète à
 // l'accès Plus (prive/site/decalages/jour.json) ; à un compte gratuit connecté, la version libre (le décalage offert en
 // entier, des autres l'heure, le sens et l'écart : libre.json) ; sans compte : 401 {"compte":false}. Jamais en cache.
