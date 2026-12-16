@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'sonde = vérifier le fournisseur (une fois) ; programme = matchs à venir ; avant = clôture ; sonde_joueurs = lignes joueurs NBA (une fois) ; sonde_joueurs2 = lignes joueurs match par match (une fois, 3 requêtes au plus) ; sonde_joueurs3 = forme des lignes joueurs (une fois, 1 requête)'
+        description: 'sonde = vérifier le fournisseur (une fois) ; programme = matchs à venir ; avant = clôture ; sonde_joueurs = lignes joueurs NBA (une fois) ; sonde_joueurs2 = lignes joueurs match par match (une fois, 3 requêtes au plus) ; sonde_joueurs3 = forme des lignes joueurs (une fois, 1 requête) ; sonde_joueurs4 = books, marchés et noms des joueurs (une fois, 5 requêtes au plus)'
         type: choice
         default: sonde
         options:
@@ -23,6 +23,7 @@ on:
           - sonde_joueurs
           - sonde_joueurs2
           - sonde_joueurs3
+          - sonde_joueurs4
 
 permissions:
   contents: read
