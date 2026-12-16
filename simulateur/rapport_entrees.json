@@ -1,12 +1,24 @@
 {
- "genere_le": "2026-12-16T12:04:04Z",
- "pronostics_du": "2026-12-16T11:55:15Z",
+ "genere_le": "2026-12-16T12:25:26Z",
+ "pronostics_du": "2026-12-16T12:18:29Z",
  "statut": "ok",
- "matchs_pronostiques": 15,
+ "matchs_pronostiques": 14,
  "rejets_par_raison": {
+  "doublon_meme_match": 1,
   "surface_inconnue": 25
  },
  "rejets": [
+  {
+   "home": "Robert Strombachs",
+   "away": "James Trotter",
+   "tournoi": "ATP Challenger Nonthaburi 4",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Robert Strombachs",
+    "James Kent Trotter"
+   ],
+   "meme_classement": true
+  },
   {
    "home": "Benjamin Willwerth",
    "away": "Buvaysar Gadamauri",
@@ -178,20 +190,8 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 11,
+  "n": 10,
   "exemples": [
-   {
-    "debut": "2026-12-17T03:30",
-    "tournoi": "ATP Challenger Nonthaburi 4",
-    "home": "Luca Castelnuovo",
-    "away": "Marat Sharipov"
-   },
-   {
-    "debut": "2026-12-17T03:30",
-    "tournoi": "ATP Challenger Nonthaburi 4",
-    "home": "Robert Strombachs",
-    "away": "James Trotter"
-   },
    {
     "debut": "2026-12-17T04:00",
     "tournoi": "ATP Challenger Nonthaburi 4",
@@ -233,6 +233,12 @@
     "tournoi": "WTA Limoges",
     "home": "Joanna Garland",
     "away": "Ekaterine Gorgodze"
+   },
+   {
+    "debut": "2026-12-17T09:00",
+    "tournoi": "ATP Challenger Guanzate",
+    "home": "Stefano Travaglia",
+    "away": "Oliver Bonding"
    },
    {
     "debut": "2026-12-18T04:00",
@@ -482,13 +488,14 @@
   },
   {
    "jour": "2026-12-16",
-   "matchs": 15,
+   "matchs": 14,
    "rejets": {
+    "doublon_meme_match": 1,
     "surface_inconnue": 25
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 11
+   "sans_programme": 10
   }
  ]
 }
