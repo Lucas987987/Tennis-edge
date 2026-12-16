@@ -280,6 +280,9 @@ html.pe-ouvert,html.pe-ouvert body{overflow:hidden}
 .list .pl{display:flex;justify-content:space-between;gap:10px;font-weight:500}
 .list .pl b{font-family:var(--disp);font-weight:400;font-size:1.05rem;font-variant-numeric:tabular-nums}
 .list .pl.a b{color:var(--p1)} .list .pl.b b{color:var(--p2)}
+/* 1048 : la mini courbe du prix, entre le nom et le % (Plus) */
+.list .pl .spk{margin-left:auto;display:inline-flex;align-items:center;flex:none;opacity:.8}.list .pl .spk:empty{display:none}
+.list .pl.a .spk{color:var(--p1)} .list .pl.b .spk{color:var(--p2)}
 .list .mini{height:6px;border-radius:999px;background:var(--p2);overflow:hidden;margin:7px 0 3px;display:flex;opacity:.9}
 .list .mini i{display:block;height:100%;background:var(--p1)}
 .list .meta{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--dim);flex-wrap:nowrap}.list .meta .ouvrir{margin-left:auto;font-size:1.1rem}.fiab-c{font-family:var(--cond);font-weight:700;font-size:.8rem;padding:1px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--ball);white-space:nowrap}.fiab-c.normal{color:var(--ok)}   /* 659 : une seule ligne */
@@ -11184,8 +11187,8 @@ function rendListe(){
     return `<li class="${star?'star ':''}${selection?'selectionne':''}${estFavMatch(m)?' fav-l':''}${qaL?' avec-qa':''}">${etoile('match', m.uid, `${m.home} – ${m.away}`, 'fav-m')}<a class="match-open" href="${m.uid===mdj?'#':'#match='+encodeURIComponent(m.uid)}" data-uid="${esc(m.uid)}" data-circuit="${esc(m.circuit)}" aria-current="${selection?'true':'false'}" aria-label="${esc(t('voir_simulation'))} ${esc(m.home)} – ${esc(m.away)}">
       <span class="time">${quand(m.debut)}</span><span>
       <span class="tour">${esc(m.tournoi)} · ${esc(SURF[L][m.surface]||m.surface||'')}${star ? `<span class="badge">${esc(L==='fr'?'du jour':'of the day')}</span>` : estOffert(m) ? `<span class="badge offert">${esc(t('offert'))}</span>` : ''}${p == null ? '' : badgeTop(p)}</span>
-      <span class="pl a"><span>${favJ(m.home)}${esc(m.home)}${badgesTop(m.home)}</span><b>${pc0(p)}</b></span>
-      <span class="pl b"><span>${favJ(m.away)}${esc(m.away)}${badgesTop(m.away)}</span><b>${pc0(1-p)}</b></span>
+      <span class="pl a"><span>${favJ(m.home)}${esc(m.home)}${badgesTop(m.home)}</span><i class="spk" data-spk="${esc(cleBC(m.home))}|${esc(cleBC(m.away))}|0"></i><b>${pc0(p)}</b></span>
+      <span class="pl b"><span>${favJ(m.away)}${esc(m.away)}${badgesTop(m.away)}</span><i class="spk" data-spk="${esc(cleBC(m.home))}|${esc(cleBC(m.away))}|1"></i><b>${pc0(1-p)}</b></span>
       <span class="mini" aria-hidden="true"><i style="width:${(p*100).toFixed(1)}%"></i></span>
       <span class="live-l" data-live="${esc(m.uid)}"></span>
       <span class="meta"><span>${esc(t('cote_juste'))} ${odds(m.cotes_justes[0])} / ${odds(m.cotes_justes[1])}</span>${pastilleFiab(m.fiabilite)}<span class="ouvrir" aria-hidden="true">${selection ? '●' : '→'}</span></span>
@@ -11200,6 +11203,31 @@ function rendListe(){
   more.hidden = visibles.length >= enCours.length;
   more.textContent = t('voir_matchs',Math.min(30,enCours.length-visibles.length));
   majLive();
+  majSpk();                                                          // 1048 : la mini courbe du prix (Plus)
+}
+// 1048 (Lucas : « la courbe qui apparaît entre le nom et le % sur la petite carte du match ») — accès Plus seulement :
+// la même courbe que la carte « Son passé à ce prix » (/bc/direct.json, lu une fois pour toute la liste), en miniature,
+// de l'ouverture au dernier relevé avant le début. Sans accès Plus : rien (aucune requête).
+function pdxMini(c) {
+  const v = (c || []).map(p => pdxNum(p[1])).filter(Number.isFinite);
+  if (v.length < 2) return '';
+  const w = 46, h = 16, lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
+  const P = v.map((y, i) => [(i * (w - 5) / (v.length - 1) + 2).toFixed(1), (h - 3 - (y - lo) / r * (h - 6)).toFixed(1)]);
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" points="${P.map(q => q.join(',')).join(' ')}"/><circle cx="${P[P.length - 1][0]}" cy="${P[P.length - 1][1]}" r="2.2" fill="currentColor"/></svg>`;
+}
+function majSpk() {
+  const els = document.querySelectorAll('#list [data-spk]');
+  if (!els.length || !D || (D.matchs || []).some(m => m.verrou)) return;   // un match verrouillé = pas d'accès Plus
+  lireDirect().then(j => {
+    const M = j && j.matchs;
+    if (!M) return;
+    els.forEach(el => {
+      const [h, a, k] = String(el.getAttribute('data-spk') || '').split('|'), dx = M[h + '|' + a], e = dx && dx.j && dx.j[+k];
+      if (!e || !e.c) return;
+      el.innerHTML = pdxMini(e.c);
+      el.classList.add(e.mv > 0 ? 'up' : e.mv < 0 ? 'dn' : 'eq');
+    });
+  });
 }
 function courbeSvg(c){
   if (c.length < 2) return '';
