@@ -49,6 +49,13 @@ jobs:
             /simulateur/telegram_envoi.py
             /Tennis_Edge_Lab/books.py
             /Tennis_Edge_Lab/tennis_meta.py
+            /scripts/discret.py
+            /scripts/bilan_cotes.py
+            /basket/bilan_prix_basket.py
+            /basket/brut/[EU]202[6-9].json.gz
+            /basket/brut/[EU]20[3-9][0-9].json.gz
+            /basket/nba/brut/NBA202[6-9].json.gz
+            /basket/nba/brut/NBA20[3-9][0-9].json.gz
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -75,3 +82,18 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python simulateur/radar_valeur.py --direct basket --telegram
+      # 16/12/2026 — paquet 1042 (Lucas : « la même carte pour le basket », qui « s'allume toute seule ») : le bilan de chaque
+      # équipe face à ses prix de fin (basket/bilan_prix_basket.py), recalculé après chaque relevé depuis le coffre et les
+      # feuilles du dépôt (saisons 2026-27 et suivantes : les relevés commencent le 12/12/2026) → coffre privé
+      # prive/site/bilan_cotes/basket.json, servi par le worker à l'accès Plus seulement (/bc/basket.json). 0 requête au
+      # fournisseur. Lancé sous scripts/discret.py : le journal du run ne reçoit qu'une ligne de bilan. Jamais bloquant.
+      - name: Bilan des équipes face à leurs prix (privé, accès Plus)
+        if: github.event_name == 'schedule' || inputs.mode == 'programme' || inputs.mode == 'avant'
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/discret.py -- python basket/bilan_prix_basket.py basket/brut

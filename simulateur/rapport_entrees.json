@@ -1,21 +1,27 @@
 {
- "genere_le": "2026-12-16T11:40:00Z",
- "pronostics_du": "2026-12-16T11:31:09Z",
+ "genere_le": "2026-12-16T12:25:26Z",
+ "pronostics_du": "2026-12-16T12:18:29Z",
  "statut": "ok",
- "matchs_pronostiques": 17,
+ "matchs_pronostiques": 14,
  "rejets_par_raison": {
-  "surface_inconnue": 24
+  "doublon_meme_match": 1,
+  "surface_inconnue": 25
  },
  "rejets": [
   {
-   "home": "Benjamin Willwerth",
-   "away": "Buvaysar Gadamauri",
-   "tournoi": "ATP Challenger Guanzate",
-   "raison": "surface_inconnue"
+   "home": "Robert Strombachs",
+   "away": "James Trotter",
+   "tournoi": "ATP Challenger Nonthaburi 4",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Robert Strombachs",
+    "James Kent Trotter"
+   ],
+   "meme_classement": true
   },
   {
-   "home": "Svyatoslav Gulin",
-   "away": "Peter Makk",
+   "home": "Benjamin Willwerth",
+   "away": "Buvaysar Gadamauri",
    "tournoi": "ATP Challenger Guanzate",
    "raison": "surface_inconnue"
   },
@@ -98,6 +104,18 @@
    "raison": "surface_inconnue"
   },
   {
+   "home": "Juan Cruz Martin Manzano",
+   "away": "Alec Deckers",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Leonardo Rossi",
+   "away": "Daniel Rincon",
+   "tournoi": "ATP Challenger Guanzate",
+   "raison": "surface_inconnue"
+  },
+  {
    "home": "Federico Iannaccone",
    "away": "Alejo Sanchez Quilez",
    "tournoi": "ATP Challenger Guanzate",
@@ -172,26 +190,8 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 13,
+  "n": 10,
   "exemples": [
-   {
-    "debut": "2026-12-17T03:30",
-    "tournoi": "ATP Challenger Nonthaburi 4",
-    "home": "Luca Castelnuovo",
-    "away": "Marat Sharipov"
-   },
-   {
-    "debut": "2026-12-17T03:30",
-    "tournoi": "ATP Challenger Nonthaburi 4",
-    "home": "Robert Strombachs",
-    "away": "James Trotter"
-   },
-   {
-    "debut": "2026-12-17T04:00",
-    "tournoi": "ATP Challenger Nonthaburi 4",
-    "home": "Billy Harris",
-    "away": "Ognjen Milic"
-   },
    {
     "debut": "2026-12-17T04:00",
     "tournoi": "ATP Challenger Nonthaburi 4",
@@ -205,7 +205,13 @@
     "away": "S D Prajwal Dev"
    },
    {
-    "debut": "2026-12-17T04:05",
+    "debut": "2026-12-17T05:10",
+    "tournoi": "ATP Challenger Nonthaburi 4",
+    "home": "Billy Harris",
+    "away": "Ognjen Milic"
+   },
+   {
+    "debut": "2026-12-17T05:10",
     "tournoi": "ATP Challenger Nonthaburi 4",
     "home": "Pawit Sornlaksup",
     "away": "Jie Cui"
@@ -231,14 +237,8 @@
    {
     "debut": "2026-12-17T09:00",
     "tournoi": "ATP Challenger Guanzate",
-    "home": "Juan Cruz Martin Manzano",
-    "away": "Alec Deckers"
-   },
-   {
-    "debut": "2026-12-17T09:00",
-    "tournoi": "ATP Challenger Guanzate",
-    "home": "Leonardo Rossi",
-    "away": "Daniel Rincon"
+    "home": "Stefano Travaglia",
+    "away": "Oliver Bonding"
    },
    {
     "debut": "2026-12-18T04:00",
@@ -488,13 +488,14 @@
   },
   {
    "jour": "2026-12-16",
-   "matchs": 17,
+   "matchs": 14,
    "rejets": {
-    "surface_inconnue": 24
+    "doublon_meme_match": 1,
+    "surface_inconnue": 25
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 13
+   "sans_programme": 10
   }
  ]
 }

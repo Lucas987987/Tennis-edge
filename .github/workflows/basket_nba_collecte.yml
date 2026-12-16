@@ -25,6 +25,8 @@ name: Basket - collecte NBA (paquet 769)
 # minute » de Cloudflare) par workflow_dispatch, en plus des passages habituels ci-dessous (qui restent en secours).
 # Le % publié, le dernier avant le début du match, voit ainsi le dernier rapport des blessures paru. Deux passages qui
 # tombent ensemble attendent leur tour (concurrence).
+# Paquet 1043 (16/12/2026, Lucas : « un radar privé des repères joueurs ») : après les prévisions, le radar privé des
+# repères joueurs NBA (basket/nba/radar_reperes_nba.py) — coffre privé et Telegram privé seulement, rien de public.
 on:
   schedule:
     - cron: '37 */3 * * *'
@@ -63,6 +65,7 @@ jobs:
             /scripts/indexnow.py
             /scripts/images_partage.py
             /algo/polices/
+            /simulateur/telegram_envoi.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -135,6 +138,21 @@ jobs:
           python basket/nba/previsions_nba.py 2>&1 | tee /tmp/previsions_nba.log || echo 'Prévisions NBA - échec (voir le journal)' | tee -a /tmp/previsions_nba.log
           echo '### Basket - NBA, fantôme et prévisions préparées (privé)' >> "$GITHUB_STEP_SUMMARY"
           { grep -E '^Fantôme NBA' /tmp/fantome_nba.log || true; grep -E '^Prévisions NBA' /tmp/previsions_nba.log || true; } | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      # 1043 : le RADAR PRIVÉ des repères joueurs NBA (basket/nba/radar_reperes_nba.py), juste après les prévisions : il
+      # lit le document que l'étape précédente vient de ranger au coffre (aucune requête de plus). Un match n'est examiné
+      # qu'une fois, au premier passage où sa projection tient compte du rapport des blessures de fin d'après-midi
+      # (ou, à défaut, à moins de 90 minutes du début) : en pratique le passage de 22 h 35 – 22 h 50 UTC. Repères figés
+      # au coffre privé (prive/basket/radar/), message sur le Telegram privé, page privée du Lab. Le journal (public)
+      # ne reçoit que des NOMBRES de repères. Un échec ici ne bloque jamais la collecte.
+      - name: Radar privé des repères joueurs NBA (paquet 1043, coffre privé et Telegram privé)
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python basket/nba/radar_reperes_nba.py --brut basket/nba/brut
       # 806 : après la publication des feuilles ; un échec ici ne bloque jamais la collecte. Aucune dépendance (ni numpy ni modèle).
       - name: Pages Google NBA (paquet 806, coffre R2, une fois par jour)
         continue-on-error: true
