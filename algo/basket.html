@@ -229,6 +229,12 @@ html.js #vue>.vide+#seo{margin-top:-14px}
 .bp-v{display:inline-block;margin:8px 0 2px;font-weight:600;font-size:.85rem;border-radius:10px;padding:5px 9px;background:rgba(var(--wv),.08);color:var(--dim)}
 .bp-v.p{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}.bp-v.m{background:color-mix(in srgb,var(--ko) 14%,transparent);color:var(--ko)}
 .bp-k{margin:4px 0 0;font-size:.76rem;color:var(--dim);line-height:1.4}
+/* 1051 : la courbe du prix de chaque équipe (fiche : .bdx-c ; liste : .eqs.s3 .spk) — couleurs du thème seulement */
+.bdx-c{border:1px solid var(--line);border-radius:12px;padding:8px 8px 6px;margin:0 0 8px;background:rgba(var(--wv),.03)}.bdx-c svg{display:block;width:100%;height:auto}
+.bdx-c p{margin:4px 0 0;font-size:.8rem;color:var(--dim)}
+.bdx-a{margin:8px 0 4px;font-size:.84rem;font-weight:600}.bdx-a a{color:var(--ball);text-decoration:none}.bdx-a a:hover{text-decoration:underline}
+@media(min-width:700px){.bdx-js{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}}
+.eqs.s3{grid-template-columns:1fr auto auto}.eqs .spk{display:inline-flex;align-items:center;opacity:.85}.eqs .spk.a{color:var(--p1)}.eqs .spk.b{color:var(--p2)}
 .bp-appel{margin:0 0 10px;padding:8px 12px;border:1px dashed var(--line2);border-radius:12px;font-size:.85rem;color:var(--dim)}.bp-appel a{color:var(--p1);font-weight:700;white-space:nowrap}
 </style>
 </head>
@@ -687,11 +693,13 @@ function carteMatch(m) {
   }
   if (m.verrou && !fini) pied = p != null ? `<span>${LIBRE() ? tx('🔒 Score attendu et joueurs : 3 jours offerts avec un compte gratuit', '🔒 Expected score and players: 3 days free with a free account') : tx('🔒 Score attendu et joueurs : Plus', '🔒 Expected score and players: Plus')}</span>`
     : `<span class="compte-p">${tx('🔓 % gratuit avec un compte', '🔓 % free with an account')}</span><span>${st === 'avenir' ? '' : tx('Résultat à venir', 'Result pending')}</span>`;   // 846
+  const sp = fini ? null : bdxSpk(m);   // 1051 (16/12/2026, Lucas : « pousse la même chose pour le basket ») : la mini courbe du prix entre le nom et le % (accès Plus)
+  const spk = i => sp ? `<i class="spk ${i ? 'b' : 'a'}" aria-hidden="true">${sp[i]}</i>` : '';
   const demande = (st === 'avenir' || st === 'live') && p != null && !m.verrou;   // 805 : aussi en direct (Demande en direct)   // 760 : 💬 sur chaque match à venir → Demande à l'algo pour ce match
   return `<div class="mw"><button type="button" class="carte m" data-match="${esc(m.id)}">
     <div class="t"><span><span class="comp ${m.comp}">${COMP[m.comp]}</span>${m.en_rodage && p != null ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}${m.offert && !fini ? `<span class="offert">${tx('🎁 Offert', '🎁 Free')}</span>` : ''}</span><span>${haut}</span></div>
-    <div class="eqs"><span class="n a">${etoileEq(m, 'dom')}${esc(nq(m.dom.nom))}</span><span class="v ${vd[0]}">${droite('dom')}</span>
-      <span class="n b">${etoileEq(m, 'ext')}${esc(nq(m.ext.nom))}</span><span class="v ${vd[1]}">${droite('ext')}</span></div>
+    <div class="eqs${sp ? ' s3' : ''}"><span class="n a">${etoileEq(m, 'dom')}${esc(nq(m.dom.nom))}</span>${spk(0)}<span class="v ${vd[0]}">${droite('dom')}</span>
+      <span class="n b">${etoileEq(m, 'ext')}${esc(nq(m.ext.nom))}</span>${spk(1)}<span class="v ${vd[1]}">${droite('ext')}</span></div>
     ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div>` : ''}
     <div class="pied">${pied}</div></button>${demande ? `<button type="button" class="ask" data-dmgo="${esc(m.id)}" aria-label="${tx("Demander à l'algo pour ce match", 'Ask the algo about this match')}">${tx('💬 Demander', '💬 Ask')}</button>` : ''}</div>`;
 }
@@ -1327,6 +1335,108 @@ function carteCles874(m) {
     <table class="t"><tr><th></th><th>${na}</th><th>${nb}</th></tr>${L.map(([k, f, e]) => `<tr><td style="text-align:left">${tx(f, e)}</td><td>${dec(a[k])} <small>${a.rangs[k]}</small></td><td>${dec(b[k])} <small>${b.rangs[k]}</small></td></tr>`).join('')}</table>
     <p class="leg">${tx(`Cette saison, pour 100 possessions (rythme : par ${duree} minutes) · le petit nombre est le rang sur ${n}. Des faits, pas le % de l'algo.`, `This season, per 100 possessions (pace: per ${duree} minutes) · the small number is the rank out of ${n}. Facts, not the algo's %.`)}</p></div>`;
 }
+// 1051 (16/12/2026, Lucas : « pousse la même chose pour le basket ») — LA COURBE DU PRIX DE CHAQUE ÉQUIPE EN DIRECT, comme
+// au tennis (1037, 1041, 1048, 1049, 1050). Les relevés privés du prix de référence de chaque équipe, de l'ouverture au
+// dernier relevé d'avant le début (basket/prix_direct_basket.py ; un point toutes les 3 h environ et un juste avant le
+// match), FIGÉS au début du match, par identifiant de match du site :
+//   • accès Plus (/bc/basket_direct.json) : la courbe de chaque équipe dans la carte « Leur passé à ce prix » de la fiche
+//     (cartePrix1042), et une mini courbe entre le nom de l'équipe et son % dans la liste des matchs (carteMatch) ;
+//   • pour tous (/bc/basket_mdj.json : les seuls matchs offerts du jour, ni tranche ni bilan) : la courbe sur la fiche
+//     d'un match offert, avec l'appel vers l'accès Plus.
+// Sans accès Plus, le fichier Plus n'est JAMAIS demandé (aucune requête) ; le fichier public ne l'est que sur la fiche
+// d'un match offert. La source n'est jamais nommée. Information, pas un conseil ; le % de l'algo n'en dépend pas.
+const BDX = { d: null, att: null, t: 0 }, BDXO = { d: null, att: null, t: 0 }, BDX_RELIRE = 600000;   // relu au plus toutes les 10 minutes
+const bdxPlus = () => typeof D !== 'undefined' && !!D && D.acces !== 'libre' && D.acces !== 'compte';
+function bdxRendre() {   // redessine la page quand un fichier arrive (pas pendant une saisie, comme le direct)
+  if (typeof document === 'undefined' || typeof rend !== 'function') return;
+  if (!document.querySelector('input:focus,select:focus,.tuto-cadre') && !(typeof pxOuverte === 'function' && pxOuverte())) rend();
+}
+function bdxCharger(S, adresse, prive) {
+  if (S.att) return S.att;
+  S.att = fetch(adresse, prive ? {credentials: 'same-origin', cache: 'no-store'} : {cache: 'no-cache'})
+    .then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(j => {
+      const neuf = j && typeof j === 'object' && j.matchs && typeof j.matchs === 'object' ? j : {matchs: {}};
+      const change = !S.d || S.d.genere_le !== neuf.genere_le;
+      S.d = neuf; S.t = Date.now(); S.att = null;
+      if (change) bdxRendre();
+      return S.d; });
+  return S.att;
+}
+function bdxLire(S, adresse, prive) {   // le fichier déjà lu (null tant qu'il n'est pas arrivé) ; demandé ou relu en arrière-plan
+  if (!S.d || Date.now() - S.t > BDX_RELIRE) bdxCharger(S, adresse, prive);
+  return S.d;
+}
+const bdxValide = dx => dx && Array.isArray(dx.j) && dx.j.length === 2 && dx.j.every(e => e && Array.isArray(e.c) && e.c.length >= 2) ? dx : null;
+function bdxDe(m) {   // accès Plus : la courbe du match (null sans accès Plus, sans aucune requête)
+  if (!m || !m.id || !bdxPlus()) return null;
+  const J = bdxLire(BDX, '/bc/basket_direct.json', true);
+  return J ? bdxValide(J.matchs[m.id]) : null;
+}
+function bdxOffertDe(m) {   // pour tous : la courbe d'un match offert du jour
+  if (!m || !m.id || !m.offert) return null;
+  const J = bdxLire(BDXO, '/bc/basket_mdj.json', false);
+  return J ? bdxValide(J.matchs[m.id]) : null;
+}
+const bdxNum = s => Number(String(s).replace(',', '.'));
+function bdxMv(c) {   // mouvement depuis l'ouverture, en %
+  const a = bdxNum((c[0] || [])[1]), b = bdxNum((c[c.length - 1] || [])[1]);
+  return a > 1 && b > 1 ? Math.round(1000 * (b / a - 1)) / 10 : 0;
+}
+function bdxFrais(dx) {
+  const age = Math.round((Date.now() - Date.parse(dx.maj)) / 60000);
+  if (Date.parse(dx.d) <= Date.now()) return tx('figée au début du match', 'frozen at the start');
+  if (!Number.isFinite(age)) return '';
+  if (age <= 45) return tx(`● en direct · il y a ${Math.max(0, age)} min`, `● live · ${Math.max(0, age)} min ago`);
+  const d = age < 120 ? `${age} min` : `${Math.floor(age / 60)} h`;
+  return tx(`dernier relevé il y a ${d}`, `last reading ${d} ago`);
+}
+function bdxMini(c) {   // la mini courbe (liste des matchs)
+  const v = (c || []).map(p => bdxNum(p[1])).filter(Number.isFinite);
+  if (v.length < 2) return '';
+  const w = 46, h = 16, lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
+  const P = v.map((y, i) => [(i * (w - 5) / (v.length - 1) + 2).toFixed(1), (h - 3 - (y - lo) / r * (h - 6)).toFixed(1)]);
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" points="${P.map(q => q.join(',')).join(' ')}"/><circle cx="${P[P.length - 1][0]}" cy="${P[P.length - 1][1]}" r="2.2" fill="currentColor"/></svg>`;
+}
+function bdxSpk(m) {   // liste des matchs, accès Plus : [mini courbe domicile, mini courbe extérieur], ou null
+  const dx = bdxDe(m);
+  if (!dx) return null;
+  const S = dx.j.map(e => bdxMini(e.c));
+  return S[0] && S[1] ? S : null;
+}
+function bdxCourbe(c, i) {   // la courbe d'une équipe (i : 0 domicile, 1 extérieur)
+  const P = (c || []).map(x => [Date.parse(x[0]), bdxNum(x[1])]).filter(x => Number.isFinite(x[0]) && x[1] > 1);
+  if (P.length < 2) return '';
+  const vs = P.map(x => x[1]), coul = i ? 'var(--p2)' : 'var(--p1)';
+  let lo = Math.min(...vs), hi = Math.max(...vs);
+  const pad = Math.max(.02, (hi - lo) * .12); lo -= pad; hi += pad;
+  const W = 320, H = 110, x0 = 6, x1 = 314, y0 = 12, y1 = 92, t0 = P[0][0], t1 = Math.max(P[P.length - 1][0], t0 + 1);
+  const X = t => x0 + (x1 - x0) * (t - t0) / (t1 - t0), Y = v => y1 - (y1 - y0) * (v - lo) / (hi - lo), f = v => dec(v, 2);
+  const d = 'M' + P.map(q => X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(' L');
+  const hd = t => new Date(t).toLocaleString(EN ? 'en-GB' : 'fr-FR', {weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels'});
+  const l = P[P.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H + 14}" role="img" aria-label="${tx('de', 'from')} ${f(P[0][1])} ${tx('à', 'to')} ${f(l[1])}">`
+    + `<path d="${d}" fill="none" stroke="${coul}" stroke-width="2.4" stroke-linejoin="round"/>`
+    + `<circle cx="${X(P[0][0]).toFixed(1)}" cy="${Y(P[0][1]).toFixed(1)}" r="3.2" fill="var(--dim)"/><circle cx="${X(l[0]).toFixed(1)}" cy="${Y(l[1]).toFixed(1)}" r="4.6" fill="${coul}" stroke="var(--panel)" stroke-width="2"/>`
+    + `<text x="${(X(P[0][0]) + 6).toFixed(1)}" y="${(l[1] >= P[0][1] ? Math.min(H - 2, Y(P[0][1]) + 15) : Math.max(10, Y(P[0][1]) - 7)).toFixed(1)}" font-size="10" fill="var(--dim)">${f(P[0][1])} ${tx('ouverture', 'opening')}</text>`
+    + `<text x="${x1}" y="${Math.max(10, Y(l[1]) - 8).toFixed(1)}" font-size="11.5" font-weight="700" fill="var(--ink)" text-anchor="end">${f(l[1])}</text>`
+    + `<text x="${x0}" y="${H + 11}" font-size="9" fill="var(--dim)">${esc(hd(P[0][0]))}</text><text x="${x1}" y="${H + 11}" font-size="9" fill="var(--dim)" text-anchor="end">${esc(hd(l[0]))}</text></svg>`;
+}
+function bdxBloc(dx, i) {   // la courbe d'une équipe et son mouvement depuis l'ouverture, en une phrase
+  const c = dx.j[i].c, mv = bdxMv(c), svg = bdxCourbe(c, i);
+  if (!svg) return '';
+  const note = Math.abs(mv) < 0.5 ? tx('Stable depuis l’ouverture.', 'Steady since opening.')
+    : `${mv > 0 ? '▲' : '▼'} ${tx(mv > 0 ? 'En hausse de' : 'En baisse de', mv > 0 ? 'Up' : 'Down')} ${dec(Math.abs(mv), 0)}${tx(' %', '%')} ${tx('depuis l’ouverture.', 'since opening.')}`;
+  return `<div class="bdx-c">${svg}<p>${note}</p></div>`;
+}
+function bdxOffert(o, dx) {   // fiche d'un match offert, sans accès Plus : les deux courbes et l'appel
+  const C = 'co' + 'te', eqs = [o.dom, o.ext];
+  const J = eqs.map((e, i) => `<div class="bp-e"><p class="bp-n">${esc(nq(e.nom))}</p>${bdxBloc(dx, i)}</div>`).join('');
+  return `<section class="carte bp bdx-of"><div class="bp-t"><b>${tx('📈 Leur prix en direct', '📈 Their price, live')}</b><small>${esc(bdxFrais(dx))}</small></div>`
+    + `<p class="bp-k">${tx(`Le prix (la ${C}) de chaque équipe depuis l’ouverture, jusqu’au début du match.`, 'Each team’s price since opening, until the match starts.')}</p><div class="bdx-js">${J}</div>`
+    + `<p class="bdx-a"><a href="/#plus">🎁 ${tx('Courbe offerte sur ce match offert · avec Plus : sur tous les matchs, et leur passé à ce prix', 'Free chart on this free match · with Plus: on every match, and their record at this price')}</a></p>`
+    + `<p class="bp-k">${tx('Information, pas un conseil. Le % de l’algo n’en dépend pas.', 'Information, not advice. The algo’s % does not use it.')}</p></section>`;
+}
 // 1042 (16/12/2026, Lucas : « la même carte pour le basket », qui « s'allume toute seule » quand il y a assez de matchs) —
 // LA CARTE « Leur passé à ce prix » de la fiche d'un match (accès Plus), le pendant de celle du tennis (1037). Pour chaque
 // équipe : la tranche de son prix du moment (relevé privé, basket/bilan_prix_basket.py ; à défaut la tranche du prix juste
@@ -1364,7 +1474,7 @@ function bpVerdict(x) {   // x : [tranche, matchs, victoires, % réel, % annonc�
 }
 function cartePrix1042(m, pAlgo) {
   if (!m || !m.dom || !m.ext || !m.debut) return '';
-  const o = { comp: m.comp, debut: m.debut, p: pAlgo === undefined ? m.p : pAlgo, dom: { code: m.dom.code, nom: m.dom.nom }, ext: { code: m.ext.code, nom: m.ext.nom } };
+  const o = { id: m.id, offert: !!m.offert, comp: m.comp, debut: m.debut, p: pAlgo === undefined ? m.p : pAlgo, dom: { code: m.dom.code, nom: m.dom.nom }, ext: { code: m.ext.code, nom: m.ext.nom } };
   const J = BP1042.d;
   if (!J) { chargerBP1042(); return `<div data-bp1042="${esc(JSON.stringify(o))}"></div>`; }
   if (Date.now() - BP1042.t > 1800000) { BP1042.att = null; chargerBP1042(); }   // relu au plus toutes les 30 minutes
@@ -1372,29 +1482,35 @@ function cartePrix1042(m, pAlgo) {
   const juste = o.p != null && p > 0.5 && p < 99.5 ? [bpTranche(100 / p), bpTranche(100 / (100 - p))] : null;   // tranche du prix juste de l'algo
   const C = 'co' + 'te';
   if (J.plus === false) {   // sans accès Plus : la ligne d'appel, seulement là où la carte existe
+    const om = typeof bdxOffertDe === 'function' ? bdxOffertDe(o) : null;   // 1051 (16/12/2026, Lucas : « pousse la même chose pour le basket ») : match offert → sa courbe, pour tous
+    if (om) return bdxOffert(o, om);
     const a = bpProche((J.pret || {})[cle], o.debut), K = J.cases || {};
     const existe = a ? !!a[1] : !!juste && eqs.some((e, i) => (K[o.comp + ':' + e.code] || []).includes(juste[i]));
     return existe ? `<p class="bp-appel">🔒 ${tx(`Plus : quand ces équipes ont eu un prix (une ${C}) comme celui-ci, combien de fois ont-elles gagné ?`, 'Plus: when these teams had a price like this one, how often did they win?')} <a href="/#plus">${tx('Découvrir l’accès Plus ›', 'See Plus access ›')}</a></p>` : '';
   }
-  const a = bpProche((J.actuel || {})[cle], o.debut), tr = a ? [a[1], a[2]] : juste;
+  const dx = typeof bdxDe === 'function' ? bdxDe(o) : null;   // 1051 (16/12/2026, Lucas : « pousse la même chose pour le basket ») : la courbe du prix de chaque équipe en direct
+  const dtr = dx && dx.j.every(e => typeof e.tr === 'string') ? [dx.j[0].tr, dx.j[1].tr] : null;
+  const a = bpProche((J.actuel || {})[cle], o.debut), tr = a ? [a[1], a[2]] : dtr || juste;
   if (!tr) return '';
   const B = (J.equipes || {})[o.comp] || {}, X = eqs.map((e, i) => ((B[e.code] || {}).tranches || []).find(t => t[0] === tr[i]) || null);
-  if (!X[0] && !X[1]) return '';   // aucune des deux équipes n'a 10 matchs dans sa tranche : pas de carte
+  if (!X[0] && !X[1] && !dx) return '';   // aucune des deux équipes n'a 10 matchs dans sa tranche : pas de carte (1051 : sauf s'il y a la courbe)
+  const cb = i => dx ? bdxBloc(dx, i) : '';   // 1051
   const pc = v => dec(v, 0) + tx(' %', '%'), borne = v => Math.max(0, Math.min(100, Number(v) || 0));
   const bloc = (e, x, i) => {
     const tete = `<p class="bp-n">${esc(nq(e.nom))}<span>${tx('co' + 'té', 'priced')} ${esc(tr[i])}</span></p>`;
-    if (!x) return `<div class="bp-e">${tete}<p class="bp-k">${tx('Pas encore 10 matchs terminés dans cette tranche.', 'Not yet 10 finished matches in this range.')}</p></div>`;
+    if (!x) return `<div class="bp-e">${tete}${cb(i)}<p class="bp-k">${tx('Pas encore 10 matchs terminés dans cette tranche.', 'Not yet 10 finished matches in this range.')}</p></div>`;
     const v = bpVerdict(x), b = B[e.code] || {};
     const fo = [['favori', 'en favori', 'as favourite'], ['outsider', 'en outsider', 'as underdog']].filter(([k]) => Array.isArray(b[k]))
       .map(([k, f, g]) => `${tx(f, g)} ${b[k][1]} ${tx('sur', 'of')} ${b[k][0]} (${tx('annoncé', 'implied')} ${pc(b[k][3])})`).join(' · ');
-    return `<div class="bp-e">${tete}<div class="bp-b ${i ? 'b' : 'a'}" role="img" aria-label="${tx('gagnés', 'won')} ${pc(x[3])}, ${tx('annoncé', 'implied')} ${pc(x[4])}"><i style="width:${borne(x[3])}%"></i><s style="left:calc(${borne(x[4])}% - 1px)"></s></div>`
+    return `<div class="bp-e">${tete}${cb(i)}<div class="bp-b ${i ? 'b' : 'a'}" role="img" aria-label="${tx('gagnés', 'won')} ${pc(x[3])}, ${tx('annoncé', 'implied')} ${pc(x[4])}"><i style="width:${borne(x[3])}%"></i><s style="left:calc(${borne(x[4])}% - 1px)"></s></div>`
       + `<div class="bp-ch"><span>${tx('Gagnés', 'Won')} <b>${pc(x[3])}</b> · ${x[2]} ${tx('sur', 'of')} ${x[1]}</span><span>${tx('Annoncé', 'Implied')} <b>${pc(x[4])}</b></span></div>`
       + `<span class="bp-v ${v[0]}">${esc(v[1])}</span>${fo ? `<p class="bp-k">${tx('Toutes tranches', 'All ranges')} : ${fo}.</p>` : ''}</div>`;
   };
-  const source = !a ? tx('tranche du prix juste de l’algo', 'range of the algo’s fair price') : Date.parse(o.debut) <= Date.now() ? tx('prix au début du match', 'price at the start') : tx('prix du moment', 'current price');
+  const reel = !!a || !!dtr;   // 1051 : la tranche vient d'un relevé (carte ou courbe), pas du prix juste de l'algo
+  const source = dx ? bdxFrais(dx) : !a ? tx('tranche du prix juste de l’algo', 'range of the algo’s fair price') : Date.parse(o.debut) <= Date.now() ? tx('prix au début du match', 'price at the start') : tx('prix du moment', 'current price');
   return `<section class="carte bp"><div class="bp-t"><b>${tx('🏷️ Leur passé à ce prix', '🏷️ Their record at this price')}</b><small>${source}</small></div>`
-    + `<p class="bp-k">${tx(`Les matchs passés de chaque équipe dont le prix de fin (sa ${C} juste avant le match) était dans la même tranche ${a ? 'qu’ici' : 'que le prix juste de l’algo ici'} : ce qui est arrivé, à côté de ce que ce prix annonçait.`,
-      `Each team’s past matches whose closing price was in the same range as ${a ? 'here' : 'the algo’s fair price here'}: what happened, next to what that price implied.`)}</p>`
+    + `<p class="bp-k">${dx ? tx('La courbe : le prix de chaque équipe depuis l’ouverture, jusqu’au début du match. ', 'The chart: each team’s price since opening, until the match starts. ') : ''}${tx(`Les matchs passés de chaque équipe dont le prix de fin (sa ${C} juste avant le match) était dans la même tranche ${reel ? 'qu’ici' : 'que le prix juste de l’algo ici'} : ce qui est arrivé, à côté de ce que ce prix annonçait.`,
+      `Each team’s past matches whose closing price was in the same range as ${reel ? 'here' : 'the algo’s fair price here'}: what happened, next to what that price implied.`)}</p>`
     + bloc(o.dom, X[0], 0) + bloc(o.ext, X[1], 1)
     + `<p class="bp-k">${tx('Information, pas un conseil ; le % de l’algo n’en dépend pas. La barre : les matchs gagnés ; le trait : ce que le prix annonçait, marge retirée. Un écart n’est signalé qu’à partir de 30 matchs et s’il dépasse le hasard.',
       'Information, not advice; the algo’s % does not use it. The bar: matches won; the mark: what the price implied, margin removed. A gap is flagged only from 30 matches and beyond chance.')}</p></section>`;

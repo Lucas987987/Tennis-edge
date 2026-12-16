@@ -91,7 +91,7 @@ export const SCEAUX = /^\/sceaux\/20\d\d-\d\d-\d\d\.json\.gz$/;
 // 29/11/2026 (paquet 561) : la mascotte « Algo » (scripts/mascotte.py → algo/mascotte/, publiée par pages.yml)
 export const MASCOTTE = /^\/mascotte\/[a-z]{3,20}(?:-[a-z]{3,20})?\.svg$/;   // 847 : + logo-duo, logo-basket (un tiret)
 // 24/11/2026 (paquet 418) : une page par match terminé et par joueur (scripts/pages_seo.py, publiées par pages.yml)
-export const PAGES_SEO = /^\/(?:(?:en\/)?(?:match\/[a-z0-9_-]{5,140}|joueur\/[a-z0-9-]{1,90}|tournoi\/[a-z0-9-]{1,140}|bilan\/\d{4}-s\d{2}|grand-chelem\/[a-z0-9-]{3,80}(?:\/[a-z0-9-]{2,90})?|actu\/[a-z0-9-]{3,120}|tableau\/[a-z0-9-]{3,80}|face-a-face\/[a-z0-9-]{3,200})|(?:en\/)?(?:tennis-de-table|badminton)\/(?:match\/\d{1,14}|joueur\/[a-z0-9-]{1,100}|tournoi\/[a-z0-9-]{1,100}))$/;   // 639 : + tableau (tableaux simulés des 1000) ; 521 : + badminton ; 540 : + grand-chelem ; 547 : + anglais et compétitions (tennis de table, badminton) ; 550 : + face-à-face
+export const PAGES_SEO = /^\/(?:(?:en\/)?(?:match\/[a-z0-9_-]{5,140}|joueur\/[a-z0-9-]{1,90}|tournoi\/[a-z0-9-]{1,140}|bilan\/\d{4}-s\d{2}|grand-chelem\/[a-z0-9-]{3,80}(?:\/[a-z0-9-]{2,90})?|actu\/[a-z0-9-]{3,120}|tableau\/[a-z0-9-]{3,80}|face-a-face\/[a-z0-9-]{3,200}|itf\/tournoi\/[a-z0-9-]{3,140}|itf\/jour\/20\d\d-\d\d-\d\d)|(?:en\/)?(?:tennis-de-table|badminton)\/(?:match\/\d{1,14}|joueur\/[a-z0-9-]{1,100}|tournoi\/[a-z0-9-]{1,100}))$/;   // 1049 : + itf/tournoi, itf/jour (résultats et calendrier ITF, sans aucun %) ; 639 : + tableau (tableaux simulés des 1000) ; 521 : + badminton ; 540 : + grand-chelem ; 547 : + anglais et compétitions (tennis de table, badminton) ; 550 : + face-à-face
 // 28/11/2026 (paquet 537) : image de partage d'un match (pages_seo.py ; tennis de table, badminton : leurs scripts).
 // Absente (match trop ancien) : l'image générique. Cache court : l'image d'un match à venir change quand il est joué.
 // 10/12/2026 (paquet 856) : la vidéo du jour posée par scripts/publier_instagram.py (site/algo/reels/), que l'API
@@ -105,6 +105,9 @@ export const INDEX_SEO = Object.fromEntries(['', '/en'].flatMap(p =>
   ['matchs', 'joueurs', 'tournois', 'bilans', 'face-a-face', 'tennis-predictions-today', 'accuracy', 'bilan-saison', 'actus', 'alternative-tennisexplorer', 'resultats-tennis', 'comparer', 'classement-algo', 'records', 'tranches-favoris'].map(n => [`${p}/${n}`, `${p.slice(1)}${p ? '/' : ''}${n}.html`]))   // 550 : + face-à-face ; 862 : + alternative-tennisexplorer ; 863 : + resultats-tennis ; 866 : + comparer ; 868 : + classement-algo ; 869 : + records ; 881 : + tranches-favoris
   .concat(['', '/en'].flatMap(p => ['tennis-de-table', 'badminton'].flatMap(sp => ['matchs', 'joueurs', 'tournois', 'methode']   // 551 : + méthode
     .map(n => [`${p}/${sp}/${n}`, `${p.slice(1)}${p ? '/' : ''}${sp}/${n}.html`])))));   // 514 ; 521 ; 547 : + anglais, compétitions
+// 1049 (16/12/2026, Lucas : « ITF : résultats et calendrier, sans aucun % ») — /itf (les tournois ITF de la semaine) et
+// /resultats-itf (les résultats ITF du jour), écrits par scripts/pages_itf.py ; ajoutés à part : la liste ci-dessus reste telle quelle
+for (const p of ['', '/en']) for (const n of ['itf', 'resultats-itf']) INDEX_SEO[`${p}/${n}`] = `${p.slice(1)}${p ? '/' : ''}${n}.html`;
 // 08/12/2026 (paquet 766) : basket — une page par match, par équipe et par joueur de la saison (basket/pages_basket.py,
 // envoyées à R2 par le workflow du basket, jamais au dépôt), leurs index et leur plan /sitemap-basket.xml
 // 777 : les mêmes pages en anglais sous /en/basket/… (coffre : site/algo/en/basket/…, comme /en/match/… au tennis)
@@ -322,6 +325,17 @@ export async function bilanCotes(req, chemin, env) {
   const o = await depuisR2(env, 'prive/site/bilan_cotes/' + chemin.slice(4));
   return o ? new Response(req.method === 'HEAD' ? null : o.body, { headers: h }) : new Response('{}', { status: 404, headers: h });
 }
+// 1049 (16/12/2026, Lucas : « montrer la courbe sans nom de book sur le match du jour à tout le monde », vitrine de
+// l'accès Plus) — /bc/mdj.json : la seule courbe du match du jour (scripts/prix_direct.py → public_mdj : ni tranche, ni
+// bilan, ni nom de book, aucun autre match), au coffre prive/site/bilan_cotes/mdj.json, servie à TOUT LE MONDE, sans
+// compte, avec un cache court (2 min). Les autres /bc/*.json gardent leur contrôle Plus (bilanCotes, inchangé).
+export const BC_MDJ = '/bc/mdj.json';
+export async function courbeMdj(req, env) {
+  const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'public, max-age=120' };
+  const o = await depuisR2(env, 'prive/site/bilan_cotes/mdj.json');
+  if (!o) return new Response(req.method === 'HEAD' ? null : '{"matchs":{}}', { headers: h });   // pas encore écrit : rien à montrer
+  return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
+}
 // 1042 (16/12/2026, Lucas : « la même carte pour le basket », qui « s'allume toute seule ») — /bc/basket.json : le bilan
 // de chaque équipe de basket face à ses prix de fin et la tranche du prix du moment (basket/bilan_prix_basket.py, coffre
 // privé prive/site/bilan_cotes/basket.json, à côté des fichiers du tennis), à l'accès Plus seulement. Sans accès Plus :
@@ -343,10 +357,33 @@ export async function bilanBasket(req, env) {
   const o = await depuisR2(env, 'prive/site/bilan_cotes/basket.json');
   return o ? new Response(req.method === 'HEAD' ? null : o.body, { headers: h }) : new Response('{}', { status: 404, headers: h });
 }
+// 1051 (16/12/2026, Lucas : « pousse la même chose pour le basket ») — la courbe du prix de chaque équipe de basket en
+// direct (basket/prix_direct_basket.py, coffre privé, à côté des fichiers du tennis) :
+//   /bc/basket_direct.json : toutes les courbes des matchs du site, avec la tranche et le mouvement — à l'accès Plus
+//     seulement (403 {"plus":false} sinon, jamais en cache), comme /bc/direct.json au tennis ;
+//   /bc/basket_mdj.json : les seules courbes des matchs de basket offerts du jour (ni tranche, ni mouvement, ni bilan,
+//     ni nom de book, aucun autre match) — servi à TOUT LE MONDE, sans compte, avec un cache court (2 min).
+// Le tennis (bilanCotes, courbeMdj) et le bilan du basket (bilanBasket) ne sont pas touchés.
+export const BASKET_DIRECT = '/bc/basket_direct.json', BASKET_MDJ = '/bc/basket_mdj.json';
+export async function basketPrixDirect(req, env) {
+  const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
+  if (!(await accesPlus(req, env))) return new Response(req.method === 'HEAD' ? null : '{"plus":false}', { status: 403, headers: h });
+  const o = await depuisR2(env, 'prive/site/bilan_cotes/basket_direct.json');
+  return o ? new Response(req.method === 'HEAD' ? null : o.body, { headers: h }) : new Response(req.method === 'HEAD' ? null : '{}', { status: 404, headers: h });
+}
+export async function basketCourbeMdj(req, env) {
+  const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'public, max-age=120' };
+  const o = await depuisR2(env, 'prive/site/bilan_cotes/basket_mdj.json');
+  if (!o) return new Response(req.method === 'HEAD' ? null : '{"matchs":{}}', { headers: h });   // pas encore écrit : rien à montrer
+  return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
+}
 
 export async function publique(req, chemin, env) {
   if (BILAN_COTES.test(chemin)) return bilanCotes(req, chemin, env);   // 875
+  if (chemin === BC_MDJ) return courbeMdj(req, env);   // 1049 : la courbe offerte du match du jour, à tous (BILAN_COTES ne la prend pas)
   if (chemin === BILAN_BASKET) return bilanBasket(req, env);   // 1042 : le même bilan, au basket
+  if (chemin === BASKET_DIRECT) return basketPrixDirect(req, env);   // 1051 : la courbe du prix de chaque équipe, accès Plus
+  if (chemin === BASKET_MDJ) return basketCourbeMdj(req, env);   // 1051 : celle des matchs de basket offerts du jour, à tous
   if (chemin === DECALAGES) return DECALAGES_PUBLIC ? decalagesJour(req, env)   // 898 : les décalages du jour
     : new Response('{"vide":true}', { status: 404, headers: { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'no-store' } });   // 982 : retirés du site
   if (chemin === SURS) return SURS_PUBLIC ? sursJour(req, env)   // 999 : les plus sûrs du jour

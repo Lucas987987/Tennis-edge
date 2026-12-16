@@ -283,6 +283,12 @@ html.pe-ouvert,html.pe-ouvert body{overflow:hidden}
 /* 1048 : la mini courbe du prix, entre le nom et le % (Plus) */
 .list .pl .spk{margin-left:auto;display:inline-flex;align-items:center;flex:none;opacity:.8}.list .pl .spk:empty{display:none}
 .list .pl.a .spk{color:var(--p1)} .list .pl.b .spk{color:var(--p2)}
+/* 1049 : les mini courbes du match du jour, pour tous (carte de l'accueil) ; la courbe offerte sur sa fiche */
+.mdj-compact .ligne .spk,.duelx .ligne .spk{margin-left:auto;display:inline-flex;align-self:center;flex:none;opacity:.85}.mdj-compact .ligne .spk:empty,.duelx .ligne .spk:empty{display:none}
+.mdj-compact .ligne.l1 .spk,.duelx .ligne.l1 .spk{color:var(--p1)}.mdj-compact .ligne.l2 .spk,.duelx .ligne.l2 .spk{color:var(--p2)}
+.duelx .ligne.a-spk{grid-template-columns:1fr auto auto}
+@media(min-width:700px){.pdx-js{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.pdx-js .pdx-j{border-top:0}}   /* 1049 : grand écran, les deux joueurs sur une ligne */
+.pdx-o{margin:6px 0 4px;font-size:.84rem;font-weight:600}.pdx-o a{color:var(--ball);text-decoration:none}.pdx-o a:hover{text-decoration:underline}
 .list .mini{height:6px;border-radius:999px;background:var(--p2);overflow:hidden;margin:7px 0 3px;display:flex;opacity:.9}
 .list .mini i{display:block;height:100%;background:var(--p1)}
 .list .meta{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--dim);flex-wrap:nowrap}.list .meta .ouvrir{margin-left:auto;font-size:1.1rem}.fiab-c{font-family:var(--cond);font-weight:700;font-size:.8rem;padding:1px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--ball);white-space:nowrap}.fiab-c.normal{color:var(--ok)}   /* 659 : une seule ligne */
@@ -467,6 +473,7 @@ svg.curve{width:100%;height:auto;display:block}
 .oj-c:hover{border-color:var(--ball,#D4FF3A)}
 .oj-t{display:block;font-size:.76rem;color:var(--dim);margin:0 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .oj-l{display:flex;justify-content:space-between;gap:6px;font-size:.88rem;line-height:1.35}.oj-l span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
+.oj-l .spk{margin-left:auto;display:inline-flex;align-self:center;flex:none;opacity:.85}.oj-l .spk svg{width:26px;height:12px}.oj-c .oj-l:nth-of-type(2) .spk{color:var(--p1)}.oj-c .oj-l:nth-of-type(3) .spk{color:var(--p2)}   /* 1050 */
 .oj-l b{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600;color:var(--dim)}.oj-l.f span{color:var(--ink);font-weight:600}.oj-l.f b{color:var(--ink);font-weight:800}
 .oj-attente{min-height:68px;grid-column:1/-1;cursor:default;opacity:.5}
 .tuiles{display:none}
@@ -5969,6 +5976,32 @@ function ojBasket(d){
     ojCarte(`data-oj-b="${esc(m.id)}"`, ojQuand(m.debut) + ' · ' + (C[m.comp] || m.comp || ''),
       [[eq(m.comp, m.dom), ojPc(m.p_dom), m.p_dom >= 50], [eq(m.comp, m.ext), ojPc(100 - Math.round(m.p_dom)), m.p_dom < 50]]));   // 1024 : les deux % font 100
 }
+// 1051 (16/12/2026, Lucas : « pousse la même chose pour le basket ») — les mini courbes du prix des matchs de basket offerts
+// (EuroLeague, EuroCup, NBA) dans la tuile « Offerts aujourd'hui », pour tous : /bc/basket_mdj.json (basket/prix_direct_basket.py),
+// servi à tout le monde par le worker, ne contient que les courbes des matchs de basket offerts du jour, par identifiant
+// de match (ni tranche, ni bilan, ni nom de book). Lu une fois toutes les 2 minutes au plus, et seulement s'il y a une
+// carte de basket dans la tuile.
+const OJ_BDX = { t: 0, d: null, att: null };
+function lireOjBasket(){
+  if (OJ_BDX.d && Date.now() - OJ_BDX.t < 120000) return Promise.resolve(OJ_BDX.d);
+  if (OJ_BDX.att) return OJ_BDX.att;
+  OJ_BDX.att = fetch('/bc/basket_mdj.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(j => { OJ_BDX.d = j && typeof j === 'object' ? j : {}; OJ_BDX.t = Date.now(); OJ_BDX.att = null; return OJ_BDX.d; });
+  return OJ_BDX.att;
+}
+function majSpkOjB(){
+  const bs = document.querySelectorAll('#oj-g [data-oj-b]'); if (!bs.length) return;
+  lireOjBasket().then(j => bs.forEach(b => {
+    const dx = j && j.matchs ? j.matchs[b.getAttribute('data-oj-b')] : null;
+    if (!dx || !Array.isArray(dx.j) || dx.j.length !== 2 || !dx.j.every(e => e && Array.isArray(e.c) && e.c.length >= 2)) return;
+    b.querySelectorAll('.oj-l').forEach((l, i) => {
+      if (i > 1 || l.querySelector('.spk')) return;
+      const c = dx.j[i].c, mv = pdxMv(c), sp = document.createElement('i');
+      sp.className = 'spk ' + (mv > 0 ? 'up' : mv < 0 ? 'dn' : 'eq'); sp.setAttribute('aria-hidden', 'true'); sp.innerHTML = pdxMini(c);
+      l.insertBefore(sp, l.querySelector('b'));
+    });
+  }));
+}
 function rendOffertsJour(){
   const sec = document.getElementById('offerts-jour'), g = document.getElementById('oj-g'); if (!sec || !g) return;
   if (!D) { try { chargerOJ(); } catch (e) { /* rien */ } return; }
@@ -5983,6 +6016,8 @@ function rendOffertsJour(){
   const h = onglets + B.map(([i, f, e, cs, lien, txt, rod]) => `<div class="oj-s${f === OJ_SEL ? ' sel' : ''}"><div class="oj-sh"><b>${i} ${fr ? f : e}${rod ? ` <small class="oj-rod">${fr ? '🧪 en rodage' : '🧪 learning'}</small>` : ''}</b><a href="${lien}" data-oj-tout="${esc(f)}">${txt}</a></div>
     <div class="oj-cs">${cs === null ? `<span class="oj-c oj-attente" aria-hidden="true"></span>` : cs.join('')}</div></div>`).join('');
   g.innerHTML = h; sec.hidden = !h;
+  if (h) majSpkOj();                                               // 1050 : mini courbes des matchs offerts
+  if (h) majSpkOjB();                                              // 1051 : et celles des matchs de basket offerts
 }
 document.addEventListener('click', e => {
   const so = e.target.closest && e.target.closest('[data-oj-sel]');
@@ -6294,13 +6329,14 @@ function rendMdj(){
   // joueurs, leurs %, « Lancer la simulation » et « Fiche complète ». La liste des matchs arrive ainsi au premier écran.
   if (estJour && !mdjDeplie && !demande && ECRAN_ETROIT() && m.p_home != null){
     zone.innerHTML = `<div class="panel mdj-compact"><p class="ctx">${esc(m.tournoi)} · ${esc(SURF[L][m.surface]||m.surface||'')} · ${esc(jourCourt(m.debut))} ${esc(heure(m.debut))}</p>
-      <div class="ligne l1"><span>${esc(m.home)}${badgesTop(m.home)}</span><b>${pc0(m.p_home)}</b></div><div class="tir" aria-hidden="true"><i style="width:${(m.p_home*100).toFixed(1)}%"></i></div>
-      <div class="ligne l2"><span>${esc(m.away)}${badgesTop(m.away)}</span><b>${pc0(1-m.p_home)}</b></div>
+      <div class="ligne l1"><span>${esc(m.home)}${badgesTop(m.home)}</span><i class="spk" data-spk-mdj="0"></i><b>${pc0(m.p_home)}</b></div><div class="tir" aria-hidden="true"><i style="width:${(m.p_home*100).toFixed(1)}%"></i></div>
+      <div class="ligne l2"><span>${esc(m.away)}${badgesTop(m.away)}</span><i class="spk" data-spk-mdj="1"></i><b>${pc0(1-m.p_home)}</b></div>
       <div class="actions"><button type="button" class="btn go" data-mdjc="sim">${esc(t('mdjc_sim'))}</button><button type="button" class="btn" data-mdjc="fiche">${esc(t('mdjc_fiche'))}</button><button type="button" class="btn qa-c" data-mdjc="qa">💬 ${esc(t('qa_titre'))}</button></div></div>
       <div class="panel live-match" data-live-match="${esc(m.uid)}" hidden></div>`;
+    majSpkMdj(m);                                                   // 1049 : les mini courbes, pour tous
     return;
   }
-  const p = m.p_home;
+  const p = m.p_home, spk = estCourbeOfferte(m.uid);              // 1049 : le match du jour → ses mini courbes ; 1050 : et le second match offert
   const nSim = Math.max(1, Math.round(Number(m.simulation && m.simulation.n) || Number(D.simulations) || 0));
   const sets = m.sets ? Object.entries(m.sets) : [];
   const bo = sets.map(([k,v])=>{ const [h,a]=k.split('-').map(Number);
@@ -6316,9 +6352,9 @@ function rendMdj(){
     <div class="fiche">
       <div class="panel duelx">
         <p class="ctx">${esc(m.tournoi)} · ${esc(SURF[L][m.surface]||m.surface||'')} · ${esc(jourCourt(m.debut))} ${esc(heure(m.debut))}${etoile('match', m.uid, `${m.home} – ${m.away}`)}</p>
-        <div class="ligne l1"><span class="nm-w"><span class="nm" data-joueur="${esc(m.home)}">${esc(m.home)}</span>${badgesTop(m.home)}${etoile('joueur', m.home, m.home)}</span><span class="pc">${pc0(p)}</span></div>
+        <div class="ligne l1${spk ? ' a-spk' : ''}"><span class="nm-w"><span class="nm" data-joueur="${esc(m.home)}">${esc(m.home)}</span>${badgesTop(m.home)}${etoile('joueur', m.home, m.home)}</span>${spk ? '<i class="spk" data-spk-mdj="0"></i>' : ''}<span class="pc">${pc0(p)}</span></div>
         <div class="tir" aria-hidden="true"><i style="width:${(p*100).toFixed(1)}%"></i></div>
-        <div class="ligne l2"><span class="nm-w"><span class="nm" data-joueur="${esc(m.away)}">${esc(m.away)}</span>${badgesTop(m.away)}${etoile('joueur', m.away, m.away)}</span><span class="pc">${pc0(1-p)}</span></div>
+        <div class="ligne l2${spk ? ' a-spk' : ''}"><span class="nm-w"><span class="nm" data-joueur="${esc(m.away)}">${esc(m.away)}</span>${badgesTop(m.away)}${etoile('joueur', m.away, m.away)}</span>${spk ? '<i class="spk" data-spk-mdj="1"></i>' : ''}<span class="pc">${pc0(1-p)}</span></div>
         ${ligneTopsFiche(m)}
         <button type="button" class="btn btn-partage-haut${issueAlgo(m) === true ? ' bon' : ''}" id="b-partager-haut">${esc(issueAlgo(m) === true ? t('partage_reussi') : t('partage_haut'))}</button>
         <div class="ligne" style="margin-top:8px"><span class="cj">${esc(t('cote_juste'))} ${odds(m.cotes_justes[0])}</span><span class="cj">${esc(t('cote_juste'))} ${odds(m.cotes_justes[1])}</span></div>
@@ -6368,6 +6404,7 @@ function rendMdj(){
     </div></div>`;
   lierJoueurs(zone);                                              // 437 : noms → page du joueur
   remplirProfilsSaison(zone);                                     // 487 : profil de la saison
+  if (spk) majSpkMdj(m);                                          // 1049 : les mini courbes du match du jour, pour tous
   const cartesPleineLargeur = zone.querySelector('.duelx .cartes');
   const fichePleineLargeur = zone.querySelector('.mdj > .fiche');
   if (cartesPleineLargeur && fichePleineLargeur) fichePleineLargeur.querySelector('.duelx').after(cartesPleineLargeur);
@@ -10811,7 +10848,75 @@ function lireDirect() {
     .then(j => { PDX.d = j; PDX.t = Date.now(); return j; });
 }
 const pdxNum = s => Number(String(s).replace(',', '.'));
+// 1049 (16/12/2026, Lucas : « montrer la courbe sans nom de book sur le match du jour à tout le monde ») — vitrine de
+// l'accès Plus : /bc/mdj.json (scripts/prix_direct.py → public_mdj), servi à TOUS par le worker, ne contient que la
+// courbe du match du jour (ni tranche, ni bilan, ni nom de book). Sur la carte du match du jour de l'accueil, les deux
+// mini courbes (pdxMini) ; sur sa fiche, sans accès Plus, la courbe complète de chaque joueur (pdxCourbe) et l'appel
+// Plus — « son passé à ce prix » reste à l'accès Plus. Pour un abonné Plus, rien ne change (pdxCarte, /bc/direct.json).
+const PDXM = { t: 0, d: null };
+function lireMdj() {
+  if (PDXM.d && Date.now() - PDXM.t < 120000) return Promise.resolve(PDXM.d);
+  return fetch('/bc/mdj.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(j => { PDXM.d = j; PDXM.t = Date.now(); return j; });
+}
+function mdjDe(j, m) {                                            // l'entrée du match, si c'est bien le match du jour
+  const dx = m && j && j.matchs ? j.matchs[cleBC(m.home) + '|' + cleBC(m.away)] : null;
+  return dx && Array.isArray(dx.j) && dx.j.length === 2 && dx.j.every(e => e && Array.isArray(e.c) && e.c.length >= 2) ? dx : null;
+}
+function pdxMv(c) {                                               // mouvement depuis l'ouverture, en %, recalculé ici
+  const a = pdxNum((c[0] || [])[1]), b = pdxNum((c[c.length - 1] || [])[1]);
+  return a > 1 && b > 1 ? Math.round(1000 * (b / a - 1)) / 10 : 0;
+}
+function pdxFrais(dx) {
+  const fr = L === 'fr', age = Math.round((Date.now() - Date.parse(dx.maj)) / 60000);
+  return Date.parse(dx.d) <= Date.now() ? (fr ? 'figée au début du match' : 'frozen at the start') : Number.isFinite(age) ? (age <= 45 ? `● ${fr ? 'en direct' : 'live'} · ${fr ? 'il y a' : ''} ${Math.max(0, age)} min${fr ? '' : ' ago'}` : `${fr ? 'mis à jour il y a' : 'updated'} ${age} min${fr ? '' : ' ago'}`) : '';
+}
+// 1050 (16/12/2026, Lucas : « pour le match offert, il faut qu'il y ait la courbe ») — les deux matchs offerts du jour
+// (match du jour et second match offert) ont la courbe, pour tous : mêmes données publiques (/bc/mdj.json)
+function estCourbeOfferte(uid) {
+  return !!(uid && D && [D.match_du_jour, D.match_offert].some(o => o && o.uid === uid));
+}
+function majSpkOj() {                                            // 1050 : les mini courbes dans la tuile « Offerts aujourd'hui »
+  const bs = document.querySelectorAll('#oj-g [data-oj-t]'); if (!bs.length) return;
+  lireMdj().then(j => bs.forEach(b => {
+    const m = D && D.matchs.find(x => x.uid === b.getAttribute('data-oj-t')), dx = mdjDe(j, m); if (!dx) return;
+    b.querySelectorAll('.oj-l').forEach((l, i) => {
+      if (i > 1 || l.querySelector('.spk')) return;
+      const c = dx.j[i].c, mv = pdxMv(c), sp = document.createElement('i');
+      sp.className = 'spk ' + (mv > 0 ? 'up' : mv < 0 ? 'dn' : 'eq'); sp.setAttribute('aria-hidden', 'true'); sp.innerHTML = pdxMini(c);
+      l.insertBefore(sp, l.querySelector('b'));
+    });
+  }));
+}
+function majSpkMdj(m) {
+  if (!m || !estCourbeOfferte(m.uid)) return;
+  lireMdj().then(j => {
+    const dx = mdjDe(j, m); if (!dx) return;
+    const fr = L === 'fr', C = fr ? 'co' + 'te' : 'od' + 'ds';
+    document.querySelectorAll('#mdj-zone [data-spk-mdj]').forEach(el => {
+      const c = dx.j[+el.getAttribute('data-spk-mdj')].c, mv = pdxMv(c);
+      el.innerHTML = pdxMini(c);
+      el.classList.add(mv > 0 ? 'up' : mv < 0 ? 'dn' : 'eq');
+      el.title = `${fr ? 'Sa ' + C + ' depuis l’ouverture' : 'His ' + C + ' since opening'} : ${dec(pdxNum(c[0][1]), 2)} → ${dec(pdxNum(c[c.length - 1][1]), 2)}`;
+    });
+  });
+}
+function pdxOffert(m, dx) {
+  const fr = L === 'fr', C = fr ? 'co' + 'te' : 'od' + 'ds', niv = m.circuit === 'CH' ? 'Challenger' : (m.circuit || '');
+  const J = [0, 1].map(j => {
+    const c = dx.j[j].c, mv = pdxMv(c);
+    const sens = mv >= 2 ? (fr ? 'en hausse' : 'drifting') : mv <= -2 ? (fr ? 'en baisse' : 'shortening') : (fr ? 'stable' : 'steady');
+    const note = `${mv >= 0 ? '▲' : '▼'} ${fr ? (mv >= 0 ? 'En hausse de' : 'En baisse de') : (mv >= 0 ? 'Up' : 'Down')} ${dec(Math.abs(mv), 0)}${fr ? ' %' : '%'} ${fr ? 'depuis l’ouverture.' : 'since opening.'}`;
+    const ps = [niv, `${C} ${sens}`].filter(Boolean).map(z_ => `<span>${esc(z_)}</span>`).join('');
+    return `<div class="pdx-j"><p class="pdx-n">${esc([m.home, m.away][j])}</p><div class="pdx-ps">${ps}</div><div class="pdx-c">${pdxCourbe({c}, null)}<p>${note}</p></div></div>`;
+  }).join('');
+  return `<div class="pdx pdx-offert"><h4><span>${fr ? 'Leur ' + C + ' en direct' : 'Their ' + C + ' live'}</span><small>${esc(pdxFrais(dx))}</small></h4>`
+    + `<p class="pdx-s">${fr ? `La ${C} de chaque joueur depuis l’ouverture, jusqu’au début du match.` : `Each player’s ${C} since opening, until the match starts.`}</p><div class="pdx-js">${J}</div>`
+    + `<p class="pdx-o"><a href="#plus" data-pdx-cta>🎁 ${D && D.match_du_jour && D.match_du_jour.uid === m.uid ? (fr ? 'Courbe offerte sur le match du jour · avec Plus : sur tous les matchs, et son passé à ce prix' : 'Free chart on the match of the day · with Plus: on every match, and his record at this price') : (fr ? 'Courbe offerte sur ce match offert · avec Plus : sur tous les matchs, et son passé à ce prix' : 'Free chart on this free match · with Plus: on every match, and his record at this price')}</a></p>`
+    + `<p class="pdx-k">${fr ? 'Information, pas un conseil. Le % de l’algo n’en dépend pas.' : 'Information, not advice. The algo’s % does not use it.'}</p></div>`;
+}
 function pdxBornes(tr) {
+  if (!tr) return [null, null];                                   // 1049 : la courbe offerte n'a pas de tranche
   const p = String(tr).replace('+', '').split('–').map(pdxNum);
   return [p[0], p.length > 1 ? p[1] : null];
 }
@@ -10865,8 +10970,7 @@ function pdxJoueur(nom, b, e, m) {
   return `<div class="pdx-j"><p class="pdx-n">${esc(nom)}</p><div class="pdx-ps">${ps}</div><div class="pdx-c">${pdxCourbe(e, e.tr)}<p>${note}</p></div>${bas}</div>`;
 }
 function pdxCarte(m, R, cles, dx) {
-  const fr = L === 'fr', C = fr ? 'co' + 'te' : 'od' + 'ds', age = Math.round((Date.now() - Date.parse(dx.maj)) / 60000);
-  const frais = Date.parse(dx.d) <= Date.now() ? (fr ? 'figée au début du match' : 'frozen at the start') : Number.isFinite(age) ? (age <= 45 ? `● ${fr ? 'en direct' : 'live'} · ${fr ? 'il y a' : ''} ${Math.max(0, age)} min${fr ? '' : ' ago'}` : `${fr ? 'mis à jour il y a' : 'updated'} ${age} min${fr ? '' : ' ago'}`) : '';
+  const fr = L === 'fr', C = fr ? 'co' + 'te' : 'od' + 'ds', frais = pdxFrais(dx);   // 1049 : même mention, partagée
   const J = [0, 1].map(j => pdxJoueur([m.home, m.away][j], (R[j] || {})[cles[j]], dx.j[j], m)).join('');
   return `<div class="pdx"><h4><span>${fr ? 'Son passé à ce prix' : 'His record at this price'}</span><small>${esc(frais)}</small></h4>`
     + `<p class="pdx-s">${fr ? `Sa ${C} depuis l’ouverture, jusqu’au début du match, et ce qu’ont donné ses matchs passés au même niveau de ${C}.` : `His ${C} since opening, until the match starts, and how his past matches went at the same ${C} level.`}</p>${J}`
@@ -10882,7 +10986,19 @@ function remplirBCJ() {
     const DIR = R.pop(), dx = DIR && DIR.matchs ? DIR.matchs[cles[0] + '|' + cles[1]] : null;   // 1037 : le prix en direct
     const ACT = R.pop(), act = ACT && ACT !== 403 ? ACT[cles[0] + '|' + cles[1]] : null;   // 879 B : tranche du prix du moment
     if (R.some(x => x === 403)) {
-      el.innerHTML = `<p class="evol"><a href="#plus" data-pdx-cta>🔒 ${fr ? 'Plus : quand ils ont eu une ' + C + ' comme celle-ci, combien de fois ont-ils gagné ? Et leur ' + C + ' en direct.' : 'Plus: when they had ' + C + ' like these, how often did they win? And their ' + C + ' live.'}</a></p>`;   // 1042 : touché = compté
+      const appel = `<p class="evol"><a href="#plus" data-pdx-cta>🔒 ${fr ? 'Plus : quand ils ont eu une ' + C + ' comme celle-ci, combien de fois ont-ils gagné ? Et leur ' + C + ' en direct.' : 'Plus: when they had ' + C + ' like these, how often did they win? And their ' + C + ' live.'}</a></p>`;   // 1042 : touché = compté
+      // 1049 : le match du jour → sa courbe offerte (pdxOffert), sans le bilan ; relue toutes les 4 min avant le début
+      if (estCourbeOfferte(m.uid)) {                               // 1050 : aussi le second match offert
+        lireMdj().then(j => {
+          if (!el.isConnected || el.getAttribute('data-bcj') !== m.uid) return;
+          const dm = mdjDe(j, m);
+          el.innerHTML = dm ? pdxOffert(m, dm) : appel; el.hidden = false;
+          clearTimeout(PDX.tm); if (!dm || Date.parse(dm.d) <= Date.now()) return;
+          PDX.tm = setTimeout(() => { const e2 = document.querySelector('[data-bcj]'); if (e2 && e2.getAttribute('data-bcj') === m.uid) remplirBCJ(); }, 240000);
+        });
+        return;
+      }
+      el.innerHTML = appel;
       el.hidden = false; return;
     }
     if (dx && Array.isArray(dx.j) && dx.j.length === 2) {          // 1041 : la carte reste après le début du match, figée

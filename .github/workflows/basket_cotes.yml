@@ -7,16 +7,25 @@ name: Basket - cotes de clôture (paquet 899)
 #   - programme : deux fois par jour (cron ci-dessous) : les matchs à venir et leurs heures de début ;
 #   - avant : lancé par le worker (workers/algo/worker.js, basketCotesAvant) 10 à 16 minutes avant chaque début.
 # Sans config (sonde pas faite ou pas concluante), programme et avant ne dépensent aucune requête.
+# 1051 (16/12/2026, Lucas : « pousse la même chose pour le basket ») : la courbe du prix de chaque équipe en direct.
+#   - suivi : 4 fois par jour (0 h 11, 8 h 11, 14 h 11, 21 h 11 UTC), entre les deux passages du programme : seulement les
+#     compétitions qui ont un match dans les 24 h (une requête par compétition), et rien du tout si le quota restant est
+#     sous la réserve (1 500 par défaut ; variable de dépôt COTES_BASKET_RESERVE pour la régler). Coût estimé : 6 à 7
+#     requêtes par jour en moyenne, 12 au plus, environ 200 par mois.
+#   - après chaque passage : basket/prix_direct_basket.py (0 requête) écrit au coffre privé les courbes des matchs du
+#     site (accès Plus) et, à part, celles des seuls matchs offerts du jour (pour tous).
 on:
   schedule:
     - cron: '41 10,17 * * *'
     # 1046 : les vraies lignes joueurs NBA pour le radar des repères (mode lignes_nba), avant ses passages
     - cron: '7 16 * * *'
     - cron: '7 22 * * *'
+    # 1051 : le suivi (plus de points sur la courbe du prix, sous garde-fou de quota)
+    - cron: '11 0,8,14,21 * * *'
   workflow_dispatch:
     inputs:
       mode:
-        description: 'sonde = vérifier le fournisseur (une fois) ; programme = matchs à venir ; avant = clôture ; sonde_joueurs = lignes joueurs NBA (une fois) ; sonde_joueurs2 = lignes joueurs match par match (une fois, 3 requêtes au plus) ; sonde_joueurs3 = forme des lignes joueurs (une fois, 1 requête) ; sonde_joueurs4 = books, marchés et noms des joueurs (une fois, 5 requêtes au plus) ; lignes_nba = vraies lignes joueurs NBA pour le radar (aussi 16 h 07 et 22 h 07 UTC)'
+        description: 'sonde = vérifier le fournisseur (une fois) ; programme = matchs à venir ; avant = clôture ; sonde_joueurs = lignes joueurs NBA (une fois) ; sonde_joueurs2 = lignes joueurs match par match (une fois, 3 requêtes au plus) ; sonde_joueurs3 = forme des lignes joueurs (une fois, 1 requête) ; sonde_joueurs4 = books, marchés et noms des joueurs (une fois, 5 requêtes au plus) ; lignes_nba = vraies lignes joueurs NBA pour le radar (aussi 16 h 07 et 22 h 07 UTC) ; suivi = un point de plus sur la courbe du prix (compétitions avec un match dans les 24 h, sous garde-fou de quota)'
         type: choice
         default: sonde
         options:
@@ -28,6 +37,7 @@ on:
           - sonde_joueurs3
           - sonde_joueurs4
           - lignes_nba
+          - suivi
 
 permissions:
   contents: read
@@ -59,6 +69,8 @@ jobs:
             /scripts/discret.py
             /scripts/bilan_cotes.py
             /basket/bilan_prix_basket.py
+            /basket/prix_direct_basket.py
+            /scripts/prix_direct.py
             /basket/brut/[EU]202[6-9].json.gz
             /basket/brut/[EU]20[3-9][0-9].json.gz
             /basket/nba/brut/NBA202[6-9].json.gz
@@ -75,12 +87,14 @@ jobs:
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python scripts/cotes_basket.py "${{ startsWith(github.event.schedule, '7 ') && 'lignes_nba' || github.event_name == 'schedule' && 'programme' || inputs.mode }}"
+          COTES_BASKET_RESERVE: ${{ vars.COTES_BASKET_RESERVE }}   # 1051 : réserve de quota du suivi (vide : 1 500)
+        run: python scripts/cotes_basket.py "${{ startsWith(github.event.schedule, '7 ') && 'lignes_nba' || startsWith(github.event.schedule, '11 ') && 'suivi' || github.event_name == 'schedule' && 'programme' || inputs.mode }}"
       # 14/12/2026 — paquet 984 : le radar de valeur PRIVÉ (simulateur/radar_valeur.py) lit les relevés que la collecte
       # vient de ranger au coffre (référence + books français, même requête : 0 requête de plus). Signaux figés au coffre
       # (prive/radar/journal.json), Telegram privé ; le journal du run ne reçoit que des nombres. Jamais bloquant.
       - name: Radar de valeur (privé)
-        if: (github.event_name == 'schedule' && !startsWith(github.event.schedule, '7 ')) || inputs.mode == 'programme' || inputs.mode == 'avant'
+        # 1051 : pas après le suivi (cron « 11 … ») — le radar garde ses passages d'avant
+        if: (github.event_name == 'schedule' && !startsWith(github.event.schedule, '7 ') && !startsWith(github.event.schedule, '11 ')) || inputs.mode == 'programme' || inputs.mode == 'avant'
         continue-on-error: true
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -95,7 +109,7 @@ jobs:
       # prive/site/bilan_cotes/basket.json, servi par le worker à l'accès Plus seulement (/bc/basket.json). 0 requête au
       # fournisseur. Lancé sous scripts/discret.py : le journal du run ne reçoit qu'une ligne de bilan. Jamais bloquant.
       - name: Bilan des équipes face à leurs prix (privé, accès Plus)
-        if: (github.event_name == 'schedule' && !startsWith(github.event.schedule, '7 ')) || inputs.mode == 'programme' || inputs.mode == 'avant'
+        if: (github.event_name == 'schedule' && !startsWith(github.event.schedule, '7 ')) || inputs.mode == 'programme' || inputs.mode == 'avant' || inputs.mode == 'suivi'
         continue-on-error: true
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -104,3 +118,18 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python scripts/discret.py -- python basket/bilan_prix_basket.py basket/brut
+      # 16/12/2026 — paquet 1051 (Lucas : « pousse la même chose pour le basket ») : la courbe du prix de chaque équipe en
+      # direct (basket/prix_direct_basket.py), reconstruite après chaque passage depuis les relevés du coffre et les matchs
+      # du site (0 requête au fournisseur) → coffre privé prive/site/bilan_cotes/basket_direct.json (accès Plus seulement,
+      # /bc/basket_direct.json) et basket_mdj.json (les seuls matchs offerts du jour, pour tous, /bc/basket_mdj.json).
+      # Sous scripts/discret.py : le journal du run ne reçoit qu'une ligne de bilan. Jamais bloquant.
+      - name: Prix en direct des équipes (privé ; matchs offerts pour tous)
+        if: github.event_name == 'schedule' || inputs.mode == 'programme' || inputs.mode == 'avant' || inputs.mode == 'suivi'
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/discret.py -- python basket/prix_direct_basket.py basket/brut

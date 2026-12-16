@@ -17,7 +17,13 @@ Le fichier n'entre JAMAIS dans le dépôt public : il est écrit hors du dépôt
 workflow) puis envoyé par scripts/cotes_privees.py (action site) à prive/site/bilan_cotes/direct.json, que le worker ne
 sert qu'à l'accès Plus (/bc/direct.json). Les journaux d'Actions sont publics : ce script ne montre que des nombres de
 matchs (et le workflow le lance sous scripts/discret.py).
-Usage : python scripts/prix_direct.py <racine> <sortie.json>
+1049 (16/12/2026, Lucas : « montrer la courbe sans nom de book sur le match du jour à tout le monde », vitrine de l'accès
+Plus) : dans le MÊME passage, un second fichier, PUBLIC, avec la seule courbe du match du jour du site (algo/donnees.json,
+choisi par la règle fixe de la somme des Elo) — ni tranche, ni mouvement, ni bilan, ni nom de book, aucun autre match.
+Écrit lui aussi hors du dépôt (/tmp/gsa_bc_mdj.json par défaut, à côté de la sortie), envoyé par cotes_privees.py
+(action site) à prive/site/bilan_cotes/mdj.json, que le worker sert à tout le monde (/bc/mdj.json). Le match du jour
+sans courbe : un fichier dont « matchs » est vide (la courbe de la veille ne reste jamais en ligne).
+Usage : python scripts/prix_direct.py <racine> <sortie.json> [<mdj.json>]
 """
 import datetime as dt
 import importlib.util
@@ -117,6 +123,61 @@ def construire(C, maintenant):
     return {'genere_le': _iso(maintenant), 'matchs': dict(sorted(M.items()))}
 
 
+# 1049 (16/12/2026, Lucas : « la courbe sans nom de book sur le match du jour, à tout le monde ») — le fichier PUBLIC
+MDJ = 'gsa_bc_mdj.json'
+
+
+def match_du_jour(racine, champ='match_du_jour'):
+    """(clé home, clé away) du match du jour du site (algo/donnees.json, ordre du site), ou None. Le choix du match ne
+    change pas : il est lu, jamais refait ici. 1050 : champ='match_offert' pour le second match offert."""
+    import profils_saison as PSA
+    try:
+        with open(os.path.join(racine, 'algo', 'donnees.json'), encoding='utf-8') as f:
+            d = json.load(f)
+        uid = (d.get(champ) or {}).get('uid')
+        m = next((x for x in d.get('matchs') or [] if isinstance(x, dict) and uid and x.get('uid') == uid), None)
+    except (OSError, ValueError, AttributeError, TypeError):
+        return None
+    if not m:
+        return None
+    kh, ka = PSA.cle(m.get('home')), PSA.cle(m.get('away'))
+    return (kh, ka) if kh and ka and kh != ka else None
+
+
+def matchs_offerts(racine):
+    """1050 (16/12/2026, Lucas : « pour le match offert, il faut qu'il y ait la courbe ») — les matchs offerts du jour
+    (match du jour, puis second match offert), sans doublon : la liste des paires dont la courbe devient publique."""
+    out = []
+    for champ in ('match_du_jour', 'match_offert'):
+        c = match_du_jour(racine, champ)
+        if c and c not in out:
+            out.append(c)
+    return out
+
+
+def public_mdj(doc, cles):
+    """1049 : la seule courbe du match du jour, dans l'ordre du site — {genere_le, matchs: {"kh|ka": {d, maj, fige,
+    j: [{c}, {c}]}}} ; ni « tr », ni « mv », ni « o », aucun autre match. Pas de courbe : matchs vide."""
+    out = {}
+    liste = [cles] if isinstance(cles, tuple) else list(cles or [])     # 1050 : une paire, ou la liste des matchs offerts
+    for c in liste:
+        e = (doc.get('matchs') or {}).get(f'{c[0]}|{c[1]}') if c else None
+        if e and isinstance(e.get('j'), list) and len(e['j']) == 2 and all(isinstance(x, dict) and x.get('c') for x in e['j']):
+            out[f'{c[0]}|{c[1]}'] = {'d': e.get('d'), 'maj': e.get('maj'), 'fige': bool(e.get('fige')),
+                                     'j': [{'c': [list(p) for p in x['c']]} for x in e['j']]}
+    return {'genere_le': doc.get('genere_le'), 'matchs': out}
+
+
+def ecrire(chemin, doc):
+    """True si le fichier a changé (écrit), False s'il était déjà identique."""
+    texte = json.dumps(doc, ensure_ascii=False, separators=(',', ':'))
+    if os.path.exists(chemin) and open(chemin, encoding='utf-8').read() == texte:
+        return False
+    with open(chemin, 'w', encoding='utf-8') as f:
+        f.write(texte)
+    return True
+
+
 BRUT = '/tmp/gsa_courbes_prix.jsonl'
 
 
@@ -151,12 +212,17 @@ def main(argv):
     finally:
         os.chdir(cur)
     doc = construire(C, maintenant)
-    texte = json.dumps(doc, ensure_ascii=False, separators=(',', ':'))
-    if os.path.exists(sortie) and open(sortie, encoding='utf-8').read() == texte:
+    # 1049 : la courbe offerte du match du jour (fichier public), dans le même passage — jamais bloquant
+    mdj = argv[3] if len(argv) > 3 else os.path.join(os.path.dirname(os.path.abspath(sortie)), MDJ)
+    try:
+        pub = public_mdj(doc, matchs_offerts(racine))                 # 1050 : match du jour ET second match offert
+        print(f'match du jour : courbe {"offerte" if pub["matchs"] else "absente"}{"" if ecrire(mdj, pub) else " (inchangé)"}'
+              + (f' · matchs offerts avec courbe : {len(pub["matchs"])}' if len(pub['matchs']) > 1 else ''))
+    except Exception as e:  # noqa: BLE001
+        print(f'::warning::courbe du match du jour non écrite ({type(e).__name__})')
+    if not ecrire(sortie, doc):
         print('prix en direct : inchangé')
         return 0
-    with open(sortie, 'w', encoding='utf-8') as f:
-        f.write(texte)
     print(f'prix en direct : {len(doc["matchs"]) // 2} match(s)')
     return 0
 

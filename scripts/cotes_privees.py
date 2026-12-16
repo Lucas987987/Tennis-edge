@@ -67,7 +67,10 @@ PREFIXE_SITE_DIRECT = 'prive/site/Tennis_Edge_Lab/direct/'
 SITE_LAB = (('Tennis_Edge_Lab/live/pronostics_marche.json', 'prive/site/Tennis_Edge_Lab/live/pronostics_marche.json'),
             # 1037 : le prix de chaque joueur en direct (scripts/prix_direct.py), écrit HORS du dépôt, servi à l'accès Plus
             # seulement par le worker (/bc/direct.json) pour la carte « Son passé à ce prix »
-            ('/tmp/gsa_bc_direct.json', 'prive/site/bilan_cotes/direct.json'))
+            ('/tmp/gsa_bc_direct.json', 'prive/site/bilan_cotes/direct.json'),
+            # 1049 (16/12/2026, Lucas : « la courbe sans nom de book sur le match du jour, à tout le monde ») : la seule
+            # courbe du match du jour (prix_direct.public_mdj, sans tranche ni bilan), servie à TOUS par le worker (/bc/mdj.json)
+            ('/tmp/gsa_bc_mdj.json', 'prive/site/bilan_cotes/mdj.json'))
 EXCLUSIONS = ['/closing_lines.json', '/matches_oddspapi.json', '/live_odds.json', '/closing_lines/',
               '/moves_detail.csv', '/moves_detail_hist.csv', '/moves_detail_live.csv', '/suivi_direct/resultats.json',
               '/resultats_oddspapi.json']
