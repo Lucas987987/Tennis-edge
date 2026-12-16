@@ -56,3 +56,25 @@ test('page admin : bloc et script valides', () => {
   assert.ok(h.includes("/compte/admin/api/entrees"));
   for (const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(m[1]);
 });
+
+// 1045 : les décalages du jour à l'admin
+import { adminDecalages, CLE_DECALAGES } from './entrees.js';
+test('décalages : lecture admin', async () => {
+  const C = coffre({ [CLE_DECALAGES]: JSON.stringify({ maj: '2026-12-16T12:00Z', liste: [{ joueur: 'A' }], bilan: { n: 3 } }) });
+  const u = new URL('https://x.workers.dev/compte/admin/api/decalages');
+  const o = await (await adminDecalages(new Request(u), { COFFRE: C }, u)).json();
+  assert.equal(o.ok, true);
+  assert.equal(o.jour.bilan.n, 3);
+  assert.equal(await adminDecalages(new Request(u), { COFFRE: C }, new URL('https://x/compte/admin/api/entrees')), null);
+  assert.equal((await adminDecalages(new Request(u, { method: 'POST' }), { COFFRE: C }, u)).status, 405);
+  const h = pageAdmin();
+  assert.ok(h.includes('Décalages du jour (privé)') && h.includes('/compte/admin/api/decalages'));
+});
+
+test('page admin : aucun id en double (1043 avait repris celui de l’entonnoir)', () => {
+  const h = pageAdmin();
+  const ids = [...h.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+  const doubles = ids.filter((x, i) => ids.indexOf(x) !== i);
+  assert.deepEqual(doubles, []);
+  assert.ok(h.includes('id="ena"'));
+});
