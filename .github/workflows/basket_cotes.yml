@@ -10,10 +10,13 @@ name: Basket - cotes de clôture (paquet 899)
 on:
   schedule:
     - cron: '41 10,17 * * *'
+    # 1046 : les vraies lignes joueurs NBA pour le radar des repères (mode lignes_nba), avant ses passages
+    - cron: '7 16 * * *'
+    - cron: '7 22 * * *'
   workflow_dispatch:
     inputs:
       mode:
-        description: 'sonde = vérifier le fournisseur (une fois) ; programme = matchs à venir ; avant = clôture ; sonde_joueurs = lignes joueurs NBA (une fois) ; sonde_joueurs2 = lignes joueurs match par match (une fois, 3 requêtes au plus) ; sonde_joueurs3 = forme des lignes joueurs (une fois, 1 requête) ; sonde_joueurs4 = books, marchés et noms des joueurs (une fois, 5 requêtes au plus)'
+        description: 'sonde = vérifier le fournisseur (une fois) ; programme = matchs à venir ; avant = clôture ; sonde_joueurs = lignes joueurs NBA (une fois) ; sonde_joueurs2 = lignes joueurs match par match (une fois, 3 requêtes au plus) ; sonde_joueurs3 = forme des lignes joueurs (une fois, 1 requête) ; sonde_joueurs4 = books, marchés et noms des joueurs (une fois, 5 requêtes au plus) ; lignes_nba = vraies lignes joueurs NBA pour le radar (aussi 16 h 07 et 22 h 07 UTC)'
         type: choice
         default: sonde
         options:
@@ -24,6 +27,7 @@ on:
           - sonde_joueurs2
           - sonde_joueurs3
           - sonde_joueurs4
+          - lignes_nba
 
 permissions:
   contents: read
@@ -45,6 +49,8 @@ jobs:
             /scripts/r2_io.py
             /scripts/oddspapi_v5.py
             /scripts/cotes_basket.py
+            /basket/nba/radar_reperes_nba.py
+            /basket/post_offerts.py
             /simulateur/radar_valeur.py
             /simulateur/carte_valeur.py
             /simulateur/telegram_envoi.py
@@ -69,12 +75,12 @@ jobs:
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python scripts/cotes_basket.py "${{ github.event_name == 'schedule' && 'programme' || inputs.mode }}"
+        run: python scripts/cotes_basket.py "${{ startsWith(github.event.schedule, '7 ') && 'lignes_nba' || github.event_name == 'schedule' && 'programme' || inputs.mode }}"
       # 14/12/2026 — paquet 984 : le radar de valeur PRIVÉ (simulateur/radar_valeur.py) lit les relevés que la collecte
       # vient de ranger au coffre (référence + books français, même requête : 0 requête de plus). Signaux figés au coffre
       # (prive/radar/journal.json), Telegram privé ; le journal du run ne reçoit que des nombres. Jamais bloquant.
       - name: Radar de valeur (privé)
-        if: github.event_name == 'schedule' || inputs.mode == 'programme' || inputs.mode == 'avant'
+        if: (github.event_name == 'schedule' && !startsWith(github.event.schedule, '7 ')) || inputs.mode == 'programme' || inputs.mode == 'avant'
         continue-on-error: true
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -89,7 +95,7 @@ jobs:
       # prive/site/bilan_cotes/basket.json, servi par le worker à l'accès Plus seulement (/bc/basket.json). 0 requête au
       # fournisseur. Lancé sous scripts/discret.py : le journal du run ne reçoit qu'une ligne de bilan. Jamais bloquant.
       - name: Bilan des équipes face à leurs prix (privé, accès Plus)
-        if: github.event_name == 'schedule' || inputs.mode == 'programme' || inputs.mode == 'avant'
+        if: (github.event_name == 'schedule' && !startsWith(github.event.schedule, '7 ')) || inputs.mode == 'programme' || inputs.mode == 'avant'
         continue-on-error: true
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
