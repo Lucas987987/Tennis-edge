@@ -33,8 +33,8 @@ suffisant.
      LA SAISON du joueur, ramenée au demi-point (« x,5 ») le plus proche — ce que serait une ligne simple ; un seuil en
      « ,5 » n'est jamais égalé. CROCHET : si une vraie ligne est fournie un jour (champ `ligne`, lu dans
      prive/basket/radar/lignes.json : {"N:<id>": {"points": 24.5}}), elle REMPLACE le seuil ; rien d'autre ne change.
-     AUCUN APPEL API ICI : le fournisseur de prix sert bien des lignes de joueurs NBA match par match, mais on ne sait
-     pas encore où s'y trouve le nom du joueur ; tant que ce n'est pas réglé, ce radar ne l'interroge jamais.
+     AUCUN APPEL API ICI : depuis le paquet 1046, les vraies lignes de la référence sont relevées à part
+     (scripts/cotes_basket.py, mode lignes_nba, 16 h 07 et 22 h 07 UTC) et seulement LUES ici, match par match.
   5. ÉCHANTILLON : au moins 20 matchs joués cette saison ET minutes stables : présent sur les 5 dernières feuilles de
      son équipe, pas annoncé incertain, et sur ses 10 derniers matchs une moyenne d'au moins 20 minutes avec un
      écart-type d'au plus 6 minutes.
@@ -299,6 +299,20 @@ def defense(doc, pid, adv, stat):
                 'memes': sorted(c for c, x in E.items() if g in x and stat in x[g] and tiers(x[g][stat][1]) == t)}
     except (KeyError, TypeError, ValueError, IndexError, ZeroDivisionError):
         return None
+
+
+def lignes_du_match(vraies, m, ecart_h=3):
+    """1046 — les vraies lignes (scripts/cotes_basket.py lignes_nba) relevées pour CE match : l'heure de début notée avec
+    la ligne doit tomber à moins de ecart_h heures de celle du match (jamais la ligne d'un autre soir)."""
+    d = _dt(m.get('debut'))
+    out = {}
+    for pid, v in (vraies or {}).items():
+        if pid == '_meta' or not isinstance(v, dict):
+            continue
+        dv = _dt(v.get('debut'))
+        if d is not None and dv is not None and abs((dv - d).total_seconds()) <= ecart_h * 3600:
+            out[pid] = v
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ détection
@@ -713,7 +727,7 @@ def passage(cf, maintenant=None, envoyer=None, journal=print, brut=None):
         E = empreinte()
         tous = []
         for m in prets:
-            ex, ret = examiner(doc, m, H, vraies)
+            ex, ret = examiner(doc, m, H, lignes_du_match(vraies, m))   # 1046 : vraies lignes de CE match seulement
             n_examines += len(ex)
             tous += ret
             ajouts.setdefault(cle_journal(m.get('date')), []).append(

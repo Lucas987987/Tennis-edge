@@ -43,6 +43,7 @@ import math
 import os
 import re
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -717,6 +718,214 @@ def sonde_joueurs4(cf, api, maintenant, envoyer=envoyer_telegram, journal=print)
     return r
 
 
+# 1046 (16/12/2026, sonde 4 : 139 books, 82 882 entrées pour un match NBA, la référence en a 38 ; ni ligne ni nom dans
+# l'entrée ; /players attend « playerIds ») — LES VRAIES LIGNES JOUEURS NBA POUR LE RADAR DES REPÈRES.
+# RÈGLE ÉCRITE AVANT LE CODE
+#   - Quand : deux fois par jour (basket_cotes.yml, 16 h 07 et 22 h 07 UTC, avant le passage du radar de 22 h 35), pour
+#     chaque match NBA qui commence dans les LIGNES_H heures et n'a pas encore été relevé : UNE requête /fixtures/odds,
+#     plus UNE requête /players pour les joueurs dont le nom n'est pas déjà connu (cache au coffre). Le catalogue des
+#     marchés (ligne = « handicap » du marché, statistique, issues) est demandé UNE fois puis gardé au coffre.
+#   - Quoi : la référence seulement (BOOK) ; statistiques du radar : points, rebonds, passes, points + rebonds +
+#     passes, tirs à 3 points réussis, match entier (jamais une mi-temps ou un quart-temps). Si la référence propose
+#     plusieurs lignes pour un même joueur et une même statistique : celle marquée principale, sinon la plus équilibrée.
+#   - Qui : le joueur est relié à l'identifiant du document des prévisions NBA (celui que lit le radar) par son nom
+#     (« Tatum, Jayson » → « Jayson Tatum », accents, ponctuation et suffixes retirés), et seulement si UN joueur du
+#     document répond à ce nom : jamais de rapprochement douteux.
+#   - Où : prive/basket/radar/lignes.json {"N:<id>": {"debut", "points": 24.5, …, "prix": {stat: [plus, moins]}}}, lu
+#     par basket/nba/radar_reperes_nba.py (la ligne REMPLACE le seuil « moyenne de la saison ») seulement pour le match
+#     qui commence à cette heure-là ; une ligne est retirée GARDE_LIGNES_H heures après le début.
+#   - Journal public : des nombres seulement, jamais un nom, une ligne ou un prix.
+CLE_LIGNES_NBA = 'prive/basket/radar/lignes.json'
+CLE_MARCHES_NBA = 'prive/basket/radar/marches.json'
+CLE_NOMS_NBA = 'prive/basket/radar/noms_fournisseur.json'
+LIGNES_H = 7
+GARDE_LIGNES_H = 8
+_PERIODE = re.compile(r'half|quarter|1st|2nd|3rd|4th|first|period|\bq[1-4]\b|\bh[12]\b', re.I)
+
+
+def stat_du_marche(nom):
+    """Nom d'un marché joueur → statistique du radar, ou None."""
+    n = str(nom or '').lower()
+    if not n or _PERIODE.search(n):
+        return None
+    trois = bool(re.search(r'3[- ]?p(?:oin)?t|three', n))
+    pt, rb, pa = bool(re.search(r'\bpoints?\b|\bpts\b', n)), 'rebound' in n, 'assist' in n
+    if trois:
+        return 't3_reussis' if not (rb or pa) else None
+    if pt and rb and pa:
+        return 'pts_reb_pas'
+    if pt + rb + pa != 1 or re.search(r'steal|block|turnover|double|triple', n):
+        return None
+    return 'points' if pt else 'rebonds' if rb else 'passes'
+
+
+def catalogue_nba(marches):
+    """/markets → {marketId: {stat, h (la ligne), issues: {outcomeId: nom}}} des marchés joueurs du radar."""
+    out = {}
+    for d in _dicts(marches):
+        i, n = d.get('marketId'), _nom(d, 'marketName', 'marketNameEn', 'name')
+        if i is None or not n or str(i) in out:
+            continue
+        if d.get('playerProp') is False or (d.get('playerProp') is None and not MARCHE_JOUEUR.search(n)):
+            continue
+        per = str(d.get('period') or '')
+        if per and per.lower() not in ('result', 'fulltime', 'full time', 'match', 'ot', 'overtime') and _PERIODE.search(per + ' ' + re.sub(r'^p(\d)$', r'q\1', per)):
+            continue
+        st = stat_du_marche(n)
+        try:
+            h = float(d.get('handicap'))
+        except (TypeError, ValueError):
+            continue
+        if st is None or h <= 0:
+            continue
+        iss = {str(o.get('outcomeId')): _nom(o, 'outcomeName', 'name') for o in _dicts(d.get('outcomes') or [])
+               if o.get('outcomeId') is not None}
+        out[str(i)] = {'stat': st, 'h': h, 'issues': iss}
+    return out
+
+
+def _instant(s):
+    try:
+        d = dt.datetime.fromisoformat(str(s).replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)
+
+
+def nom_simple(n):
+    """« Tatum, Jayson » / « Jayson Tatum Jr. » → « jayson tatum »."""
+    n = str(n or '').strip()
+    if ',' in n:
+        a, b = n.split(',', 1)
+        n = f'{b} {a}'
+    n = unicodedata.normalize('NFD', n).encode('ascii', 'ignore').decode().lower()
+    m = [x for x in re.findall(r'[a-z]+', n) if x not in ('jr', 'sr', 'ii', 'iii', 'iv')]
+    return ' '.join(m)
+
+
+def noms_du_document(doc, maintenant, h=36):
+    """{nom simple: identifiant} des joueurs des matchs NBA à venir du document ; un nom porté par deux joueurs : écarté."""
+    vus = defaultdict(set)
+    for m in (doc or {}).get('matchs') or []:
+        d = _instant(m.get('debut'))
+        if m.get('comp') not in (None, 'N', 'nba', 'NBA') or d is None or not (maintenant - dt.timedelta(hours=3) < d <= maintenant + dt.timedelta(hours=h)):
+            continue
+        for camp in ((m.get('joueurs') or {}).values() if isinstance(m.get('joueurs'), dict) else []):
+            for j in camp or []:
+                if j.get('id') and j.get('nom'):
+                    vus[nom_simple(j['nom'])].add(j['id'])
+    return {k: next(iter(v)) for k, v in vus.items() if k and len(v) == 1}
+
+
+def entrees_reference(data, book=BOOK):
+    """Les entrées de la référence dans la réponse /fixtures/odds d'un match."""
+    o = ((data or {}).get('odds') or {}).get(book) if isinstance(data, dict) else None
+    if isinstance(o, dict):
+        return [v for v in o.values() if isinstance(v, dict)]
+    return [d for d in _dicts(data) if d.get('bookmaker') == book and d.get('marketId') is not None]
+
+
+def choisir_lignes(E, cat):
+    """{(playerId, stat): (ligne, [prix plus, prix moins])} — la ligne principale, sinon la plus équilibrée."""
+    par = defaultdict(lambda: defaultdict(dict))
+    principale = set()
+    for e in E:
+        c = cat.get(str(e.get('marketId')))
+        pid = e.get('playerId')
+        try:
+            prix = float(e.get('price'))
+        except (TypeError, ValueError):
+            continue
+        if not c or not pid or str(pid) == '0' or e.get('active') is False or prix <= 1:
+            continue
+        nom_issue = str(c['issues'].get(str(e.get('outcomeId'))) or '').lower()
+        sens = 'plus' if nom_issue.startswith('over') else 'moins' if nom_issue.startswith('under') else str(e.get('outcomeId'))
+        par[(str(pid), c['stat'])][c['h']][sens] = prix
+        if e.get('mainLine') is True:
+            principale.add((str(pid), c['stat'], c['h']))
+    out = {}
+    for (pid, st), H in par.items():
+        def ecart(h):
+            v = list(H[h].values())
+            return abs(1 / v[0] - 1 / v[1]) if len(v) == 2 else 9
+        cand = [h for h in H if (pid, st, h) in principale] or sorted(H, key=lambda h: (ecart(h), h))
+        h = cand[0]
+        out[(pid, st)] = (h, [H[h].get('plus'), H[h].get('moins')])
+    return out
+
+
+def cle_doc_nba():
+    """La clé du document des prévisions NBA, prise chez le radar qui le lit déjà (lecture seule, jamais écrit ici)."""
+    sys.path.insert(0, os.path.join(ICI, '..', 'basket', 'nba'))
+    import radar_reperes_nba as RR
+    return RR.CLE_DOC
+
+
+def lignes_nba(cf, api, maintenant, envoyer=envoyer_telegram, journal=print):
+    config = _lire(cf, CLE_CONFIG)
+    if not config or not config.get('sport_id'):
+        journal('lignes joueurs NBA : pas de configuration, rien fait')
+        return None
+    D = _lire(cf, CLE_DEBUTS, {}) or {}
+    L = _lire(cf, CLE_LIGNES_NBA, {}) or {}
+    meta = L.pop('_meta', {}) or {}
+    faits = {f: t for f, t in (meta.get('fixtures') or {}).items() if (_instant(t) or maintenant) > maintenant - dt.timedelta(days=2)}
+    L = {k: v for k, v in L.items() if isinstance(v, dict) and (_instant(v.get('debut')) or maintenant) > maintenant - dt.timedelta(hours=GARDE_LIGNES_H)}
+    a_faire = sorted(fid for fid, x in (D.get('fixtures') or {}).items() if x.get('comp') == 'nba' and fid not in faits
+                     and (_quand(x.get('t')) or maintenant) > maintenant and _quand(x.get('t')) <= maintenant + dt.timedelta(hours=LIGNES_H))
+    st_ = {'matchs': len(a_faire), 'requetes': 0, 'lignes': 0, 'non_relies': 0, 'sans_nom': 0, 'echecs': 0}
+    if a_faire:
+        cat = _lire(cf, CLE_MARCHES_NBA) or {}
+        if not cat:
+            marches, _s = api('/markets', {'sportId': config['sport_id']})
+            st_['requetes'] += 1
+            cat = catalogue_nba(marches)
+            if cat:
+                _ecrire(cf, CLE_MARCHES_NBA, cat)
+        noms = _lire(cf, CLE_NOMS_NBA, {}) or {}
+        site = noms_du_document(_lire(cf, cle_doc_nba(), {}), maintenant)
+        for fid in a_faire:
+            data, s = api('/fixtures/odds', {'fixtureId': fid})
+            st_['requetes'] += 1
+            if s != 200 or data is None:
+                st_['echecs'] += 1
+                continue
+            E = entrees_reference(data)
+            choix = choisir_lignes(E, cat)
+            manque = sorted({p for p, _ in choix} - set(noms))
+            if manque:
+                d2, s2 = api('/players', {'playerIds': ','.join(manque)})
+                st_['requetes'] += 1
+                for x in _dicts(d2):
+                    if x.get('playerId') is not None and _nom(x, 'playerName'):
+                        noms[str(x['playerId'])] = _nom(x, 'playerName')
+            debut = (D['fixtures'][fid] or {}).get('t')
+            for (p, stat), (h, prix) in sorted(choix.items()):
+                if p not in noms:
+                    st_['sans_nom'] += 1
+                    continue
+                k = site.get(nom_simple(noms[p]))
+                if not k:
+                    st_['non_relies'] += 1
+                    continue
+                e = L.setdefault(k, {})
+                if e.get('debut') != debut:
+                    e.clear()
+                    e['debut'] = debut
+                e[stat] = h
+                e.setdefault('prix', {})[stat] = prix
+                st_['lignes'] += 1
+            faits[fid] = maintenant.strftime('%Y-%m-%dT%H:%M:%SZ')
+        _ecrire(cf, CLE_NOMS_NBA, noms)
+    L['_meta'] = {'maj': maintenant.strftime('%Y-%m-%dT%H:%M:%SZ'), 'fixtures': faits, 'paquet': 1046}
+    _ecrire(cf, CLE_LIGNES_NBA, L)
+    t = (f"lignes joueurs NBA : {st_['matchs']} match(s) relevé(s), {st_['lignes']} ligne(s) reliée(s), "
+         f"{st_['non_relies']} non reliée(s), {st_['sans_nom']} sans nom, {st_['echecs']} échec(s), {st_['requetes']} requête(s)")
+    _resume([t])
+    journal(t)
+    return st_
+
+
 def programme(cf, api, maintenant, journal=print):
     config = _lire(cf, CLE_CONFIG)
     if not config:
@@ -774,7 +983,7 @@ def main(argv):
         return 0
     api = lambda chemin, params: ov.api_get(chemin, params)
     maintenant = dt.datetime.now(dt.timezone.utc)
-    {'sonde': sonde, 'avant': avant, 'sonde_joueurs': sonde_joueurs, 'sonde_joueurs2': sonde_joueurs2, 'sonde_joueurs3': sonde_joueurs3, 'sonde_joueurs4': sonde_joueurs4}.get(mode, programme)(cf, api, maintenant)   # 933 ; 1038 ; 1042 ; 1043
+    {'sonde': sonde, 'avant': avant, 'sonde_joueurs': sonde_joueurs, 'sonde_joueurs2': sonde_joueurs2, 'sonde_joueurs3': sonde_joueurs3, 'sonde_joueurs4': sonde_joueurs4, 'lignes_nba': lignes_nba}.get(mode, programme)(cf, api, maintenant)   # 933 ; 1038 ; 1042 ; 1043 ; 1046
     q = ov.QUOTA or {}
     print(f"cotes basket : {ov.REQUETES_RESEAU} requête(s) ; quota restant {q.get('remaining', '?')}")
     return 0
