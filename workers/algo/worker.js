@@ -27,7 +27,7 @@
 import { adminAnnonces, envoiAnnonces, stopAnnonces } from './annonces.js';   // 640 : annonce du concours par e-mail
 import { adminHebdo, envoiHebdo } from './hebdo.js';   // 888 : la lettre du lundi
 import { adminMatin, envoiMatin, stopMatin } from './matin.js';   // 1036 : l'e-mail du matin (sur demande)
-import { adminEntrees } from './entrees.js';   // 1043 : matchs absents du site, sols donnés à la main
+import { adminEntrees, adminDecalages } from './entrees.js';   // 1043 : matchs absents du site, sols donnés à la main
 import { widget, WIDGET, INTEGRER } from './widget.js';   // 903 : le widget à intégrer
 import { retour } from './retours.js';   // 863 : « Que te manque-t-il de TennisExplorer ? »
 import { apiCompte, adminComptes, utilisateur, abonne, estAdmin, memeOrigine, essaiFondateurs, finsOffert, routeGoogle, relancesVerif, balayageQuotidien, telegramSite } from './comptes.js';   // 971 : balayageQuotidien   // 615 : essaiFondateurs ; 620 : fins d'accès offert
@@ -1723,7 +1723,7 @@ export default {
       // 377 : jamais sur gamesetalgo.com ; clé privée exigée (cookie du Lab ou en-tête X-Cle)
       if (MARQUES.has(url.hostname)) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
       if (!(await autorise(req, env))) return new Response(null, { status: 303, headers: { ...ENTETES_PRIVES, Location: '/connexion?suite=' + encodeURIComponent('/compte/admin') } });
-      return (await adminAnnonces(req, env, url)) || (await adminHebdo(req, env, url)) || (await adminMatin(req, env, url)) || (await adminEntrees(req, env, url)) || adminComptes(req, env, url);   // 1036   // 640 ; 888 : lettre du lundi
+      return (await adminAnnonces(req, env, url)) || (await adminHebdo(req, env, url)) || (await adminMatin(req, env, url)) || (await adminEntrees(req, env, url)) || (await adminDecalages(req, env, url)) || adminComptes(req, env, url);   // 1036   // 640 ; 888 : lettre du lundi
     }
     // 334 : site privé, seulement hors de gamesetalgo.com (adresse workers.dev)
     if (!MARQUES.has(url.hostname)) {
