@@ -97,6 +97,10 @@ svg.terrain{width:100%;height:auto;margin-top:6px}.dv2{display:grid;grid-templat
 .dp-b{height:5px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.dp-b span{display:block;height:100%;border-radius:3px}
 .comp{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid currentColor}.comp.E{color:var(--ball)}.comp.U{color:var(--p1)}.comp.N{color:#ff8a3d}
 .rodage{display:inline-block;font-size:.66rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px dashed #ff8a3d;color:#ff8a3d;margin-left:6px}   /* 802 */
+/* 1053 (16/12/2026, Lucas : « badges de fatigue NBA ») : faits de calendrier de chaque équipe (carte et fiche du match) */
+.fat1053{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}.fz{font-size:.66rem;font-weight:600;padding:1px 6px;border-radius:6px;border:1px solid currentColor;line-height:1.35;white-space:nowrap;cursor:help}
+.fz.a{color:var(--p1)}.fz.b{color:var(--p2)}.fat-e{margin:8px 0 0}.fat-e>b{display:block;font-size:.86rem}.fat-e.a>b{color:var(--p1)}.fat-e.b>b{color:var(--p2)}
+.fat-e ul{margin:4px 0 0;padding-left:18px;font-size:.84rem}.fat-e li small{display:block;color:var(--dim);font-size:.74rem}
 .eqs{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:8px 0 6px;align-items:center}
 .eqs .n{font-weight:600;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .eqs .n.a{color:var(--p1)}.eqs .n.b{color:var(--p2)}
@@ -679,6 +683,36 @@ const blocCompte = () => `<div class="carte verrou-c compte-g"><div class="cad">
   <p style="margin:6px 0 0"><small>${tx("Le % de l'algo est GRATUIT avec un compte, aussi après les 3 jours : le % et la cote juste de chaque match, EuroLeague, EuroCup et NBA.", "Afterwards, the algo's % is FREE with an account: the % and fair odds of every match, EuroLeague, EuroCup and NBA.")}</small></p>
   <a class="btn-plus btn-compte" href="${LIEN_INSCR}">${ESSAI_BTN}</a><p style="margin:8px 0 0"><a href="${LIEN_CX}">${tx("J'ai déjà un compte : me connecter", 'I already have an account: log in')}</a></p>
   <p style="margin:10px 0 0"><small>${VERROU_TXT}</small></p><a href="/#plus" style="font-size:.85rem">${tx("👑 Découvrir l'accès Plus", '👑 See Plus access')}</a></div>`;
+// 1053 (16/12/2026, Lucas : « badges de fatigue NBA ») : les faits de calendrier de chaque équipe, calculés par
+// basket/nba/fatigue_nba.py (m.fatigue = {dom: {b2b, b2b_algo, trois_en_quatre, repos, tournee}, ext: {…}}, jour de New
+// York) : la veille, 3e match en 4 soirs, 3 jours de repos ou plus, 3e match d'affilée à l'extérieur ou plus. Pour tous
+// (calendrier public), y compris sur un match verrouillé (aucun % n'en sort). Jamais un conseil. Seul « la veille » entre
+// dans le % de l'algo NBA (modele_nba : colonnes veille_dom / veille_ext), et seulement une fois ce match de la veille joué.
+const FAT1053 = {repos: 3, tournee: 3};
+const ordEn1053 = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+function badgesFatigue1053(m, c) {   // [[libellé court, explication], …] pour l'équipe c ('dom' | 'ext')
+  const f = m && m.fatigue && m.fatigue[c];
+  if (!f) return [];
+  const apart = tx("Contexte seulement : le % de l'algo est calculé à part.", "Context only: the algo's % is computed separately.");
+  const out = [];
+  if (f.b2b) out.push([tx('2e soir de suite', '2nd night in a row'), f.b2b_algo ? tx("A joué la veille. Déjà pris en compte dans le % de l'algo.", "Played the night before. Already taken into account in the algo's %.")
+    : tx("A joué la veille. Contexte seulement : le % de l'algo est calculé à part (il en tiendra compte une fois le match de la veille joué).", "Played the night before. Context only: the algo's % is computed separately (it will take it into account once that game is played).")]);
+  if (f.trois_en_quatre) out.push([tx('3e match en 4 soirs', '3rd game in 4 nights'), tx('Deux autres matchs dans les trois jours d’avant. ', 'Two other games in the three previous days. ') + apart]);
+  if (f.repos != null && f.repos >= FAT1053.repos) out.push([tx(`${f.repos} jours de repos`, `${f.repos} days of rest`), tx(`${f.repos} jours sans match depuis le précédent. `, `${f.repos} days without a game since the previous one. `) + apart]);
+  if (f.tournee != null && f.tournee >= FAT1053.tournee) out.push([tx(`${f.tournee}e match de suite à l'extérieur`, `${ordEn1053(f.tournee)} straight road game`), tx(`${f.tournee} matchs d'affilée loin de sa salle, celui-ci compris. `, `${f.tournee} games in a row away from home, this one included. `) + apart]);
+  return out;
+}
+function puceFatigue1053(m) {   // la ligne de petits badges sous les deux équipes (liste des matchs)
+  const court = c => esc(String(nq(m[c].nom)).split(' ').pop());
+  const h = ['dom', 'ext'].flatMap((c, i) => badgesFatigue1053(m, c).map(([t, d]) => `<span class="fz ${i ? 'b' : 'a'}" title="${esc(d)}">${court(c)} · ${esc(t)}</span>`)).join('');
+  return h ? `<div class="fat1053">${h}</div>` : '';
+}
+function carteFatigue1053(m) {   // la fiche : chaque badge avec son explication (lisible au toucher)
+  const eq = ['dom', 'ext'].map((c, i) => [c, i, badgesFatigue1053(m, c)]).filter(x => x[2].length);
+  if (!eq.length) return '';
+  return `<div class="carte"><b>${tx('📅 Leur calendrier', '📅 Their schedule')}</b>${eq.map(([c, i, L]) => `<div class="fat-e ${i ? 'b' : 'a'}"><b>${esc(nq(m[c].nom))}</b><ul>${L.map(([t, d]) => `<li>${esc(t)}<small>${esc(d)}</small></li>`).join('')}</ul></div>`).join('')}
+    <p class="leg">${tx('Des faits de calendrier (jours de New York), pas un conseil.', 'Schedule facts (New York days), not advice.')}</p></div>`;
+}
 function carteMatch(m) {
   const st = etat(m), fini = st === 'fini', p = fini && m.p_publie != null ? m.p_publie : m.p_dom;
   const dir = st === 'live' ? DIRECT[m.id] : null;   // 764 : score en direct
@@ -700,7 +734,7 @@ function carteMatch(m) {
     <div class="t"><span><span class="comp ${m.comp}">${COMP[m.comp]}</span>${m.en_rodage && p != null ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}${m.offert && !fini ? `<span class="offert">${tx('🎁 Offert', '🎁 Free')}</span>` : ''}</span><span>${haut}</span></div>
     <div class="eqs${sp ? ' s3' : ''}"><span class="n a">${etoileEq(m, 'dom')}${esc(nq(m.dom.nom))}</span>${spk(0)}<span class="v ${vd[0]}">${droite('dom')}</span>
       <span class="n b">${etoileEq(m, 'ext')}${esc(nq(m.ext.nom))}</span>${spk(1)}<span class="v ${vd[1]}">${droite('ext')}</span></div>
-    ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div>` : ''}
+    ${puceFatigue1053(m)}${p != null ? `<div class="barre"><i style="width:${p}%"></i></div>` : ''}
     <div class="pied">${pied}</div></button>${demande ? `<button type="button" class="ask" data-dmgo="${esc(m.id)}" aria-label="${tx("Demander à l'algo pour ce match", 'Ask the algo about this match')}">${tx('💬 Demander', '💬 Ask')}</button>` : ''}</div>`;
 }
 
@@ -764,7 +798,7 @@ function vueMatch() {
   if (m.verrou && !fini) return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>
     <div class="carte tete-m"><div class="t" style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--dim)"><span><span class="comp ${m.comp}">${COMP[m.comp]}</span>${m.en_rodage && p != null ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</span><span>${esc(jourTxt(jourP(new Date(m.debut))))} · ${heureLoc(m)}</span></div>
     <div class="eqs2"><span class="nm a">${esc(nq(m.dom.nom))}</span><span class="gros">${p == null ? '🔒' : dec(p, 0) + '%'}</span><span class="nm b">${esc(nq(m.ext.nom))}</span></div>
-    ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${100 - Math.round(p)} %</span></div><div class="cjl"><span>${CJ} ${cj(p)}</span><span>${CJ} ${cj(100 - p)}</span></div>` : ''}</div>${p != null ? blocPlus() : blocCompte()}`;   // 846 : compte gratuit → le %
+    ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${100 - Math.round(p)} %</span></div><div class="cjl"><span>${CJ} ${cj(p)}</span><span>${CJ} ${cj(100 - p)}</span></div>` : ''}</div>${carteFatigue1053(m)}${p != null ? blocPlus() : blocCompte()}`;   // 846 : compte gratuit → le %
   const dir = st === 'live' ? DIRECT[m.id] : null, sf = dir ? scoreFin(m, dir) : null;   // 786
   const dirF = m.fin_direct ? DIRECT[m.id] : null;   // 798 : match fini d'après la feuille officielle
   const centre = fini ? `<span class="gros">${m.pd}–${m.pe}</span>` : dir ? `<span class="gros">${dir.a}–${dir.b}<small style="display:block;font-size:.8rem;color:var(--p2)">● ${txtDirect(dir)}</small></span>` : `<span class="gros">${p == null ? '' : dec(p, 0) + '%'}</span>`;
@@ -797,7 +831,7 @@ function vueMatch() {
       tx(`<p class="leg"><b style="color:var(--ball)">En vert</b> : prévision de l'algo · en blanc : moyenne de la saison. La bande : 8 fois sur 10 la valeur tombe dedans, sa partie foncée 1 fois sur 2${fini ? ' · le point : la valeur réelle (vert dedans, rouge dehors)' : ''}. ${fini ? '' : 'Compositions inconnues avant le match : chaque stat se lit « s\'il joue ».'} Touchez un joueur pour sa fiche.</p>`,
         `<p class="leg"><b style="color:var(--ball)">In green</b>: the algo's forecast · in white: season average. The band: 8 times out of 10 the figure lands inside, its darker part 1 time in 2${fini ? ' · the dot: the actual figure (green inside, red outside)' : ''}. ${fini ? '' : 'Line-ups are unknown before the match: every stat reads “if he plays”.'} Tap a player for his profile.</p>`) + ytEp15();   // 829
   }
-  return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${pxBoutonsMatch(m)}${fini ? '' : bonASavoir(m, dir)}${cartePrix1042(m, p)}${carteProfil889(m)}${carteCles874(m)}${m.comp !== 'N' ? carteFaceAFace(m) : ''}${ong}${corps}`;
+  return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${pxBoutonsMatch(m)}${carteFatigue1053(m)}${fini ? '' : bonASavoir(m, dir)}${cartePrix1042(m, p)}${carteProfil889(m)}${carteCles874(m)}${m.comp !== 'N' ? carteFaceAFace(m) : ''}${ong}${corps}`;
 }
 function vueEquipes(m) {
   const e = c => (D.equipes || {})[m.comp + ':' + m[c].code] || null, a = e('dom'), b = e('ext');
