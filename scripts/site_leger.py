@@ -25,7 +25,7 @@ import sys
 INUTILES_MATCH = ('distribution_scores', 'distribution_reste', 'feuille_prevue_brute', 'feuille_fourchette_brute',
                   'horodatage', 'scores_simules', 'scores_source', 'salle_appliquee', 'commence_garde', 'salle_brut')
 INUTILES_HAUT = ('qualite_horodatages', 'styles_descriptifs_source', 'bilan_lignes')
-PLUS = ('bilan', 'bilan_30j', 'journal_changements', 'validation_fiabilite')
+PLUS = ('bilan', 'bilan_30j', 'bilan_7j', 'journal_changements', 'validation_fiabilite')   # 1053 (16/12/2026, Lucas : « 7 derniers jours ») : bilan_7j
 APRES_DETAIL = ('ecarts', 'prevu')      # 573 : détail du bilan après match, chargé après le premier affichage
 # 23/11/2026 (paquet 380, Lucas) : sections internes (journal des changements, suivi de la fiabilité, données de service,
 # rejeu) — jamais dans les fichiers des visiteurs ni des abonnés ; site_admin.json, servi au seul administrateur
@@ -116,7 +116,7 @@ def decouper(doc):
                                 'top_confiance': {'haut': {k: h[k] for k in ('n', 'pct') if k in h}}}
         if bl.get('depuis'):                                  # 905 : la période, écrite à côté du chiffre
             site['bilan_resume']['depuis'] = bl['depuis']
-    for kb in ('bilan', 'bilan_30j'):
+    for kb in ('bilan', 'bilan_30j', 'bilan_7j'):          # 1053 (16/12/2026, Lucas : « 7 derniers jours »)
         if isinstance(plus.get(kb), dict) and 'calibration' in plus[kb]:
             plus[kb] = {k: v for k, v in plus[kb].items() if k != 'calibration'}
     return site, plus
