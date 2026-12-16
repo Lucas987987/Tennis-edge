@@ -779,6 +779,7 @@ def suivre(doc, suivi, maintenant_iso, lancement=None):
     for b in B.values():
         b['annonce'] = arrondi(b['annonce'] / b['n'])
     doc['bilan_direct'] = {'depuis': lancement or None, **B}
+    doc['bilan_periodes'] = PE.bilan_periodes(S, maintenant_iso)   # 1053 (16/12/2026, Lucas : « 7 derniers jours ») : comme l'Europe
     if alertes:
         S['_alertes'] = alertes[-200:]
     else:
@@ -1059,6 +1060,23 @@ def main(argv=None, maintenant=None):
             print(f'910 : {g_} match(s) en cours gardé(s) pour le direct', flush=True)
     except Exception as x:  # noqa: BLE001
         print('910 : matchs en cours non gardés :', type(x).__name__, flush=True)
+    try:   # 1053 (16/12/2026, Lucas : « badges de fatigue NBA ») : faits de calendrier par équipe (veille, 3 en 4, repos, tournée)
+        import fatigue_nba as FN
+        cal_, s_cal_ = lire_calendrier(os.path.join(brut, 'calendrier.json'))
+        try:
+            with open(os.path.join(brut, 'calendrier.json'), encoding='utf-8') as f_:
+                jours_cal_ = list((json.load(f_).get('jours') or {}).keys())
+        except (OSError, ValueError, AttributeError):
+            jours_cal_ = []
+        try:
+            with open(os.path.join(brut, 'a_venir.json'), encoding='utf-8') as f_:
+                av_ = json.load(f_)
+        except (OSError, ValueError):
+            av_ = {}
+        n_ = FN.enrichir(doc, M, cal_, s_cal_, jours_cal_, av_ if isinstance(av_, dict) else {}, maintenant, COMP)
+        print(f'1053 : badges de calendrier posés sur {n_} match(s)', flush=True)
+    except Exception as x:  # noqa: BLE001 — sans badges plutôt que rien
+        print('1053 : badges de calendrier indisponibles :', type(x).__name__, flush=True)
     quand = F.iso(maintenant)
     suivi = suivre(doc, F.lire_json(r2, cle_suivi, loc[cle_suivi]), quand, LANCEMENT_NBA if publie else None)
     try:                                                          # 873 : la projection de la veille
