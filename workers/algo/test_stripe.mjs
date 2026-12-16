@@ -76,31 +76,31 @@ test('554 : carte → session au prix du serveur → webhook signé → accès, 
   const moi = await (await worker.fetch(get('/compte/api/moi', { Cookie: c }), env)).json();
   assert.deepEqual(moi.carte, { test: true });
   // les deux cases d'abord
-  let r = await worker.fetch(post('/compte/api/carte', { formule: 'trimestre', montant: '0.01' }, { Cookie: c }), env);
+  let r = await worker.fetch(post('/compte/api/carte', { formule: 'annee', montant: '0.01' }, { Cookie: c }), env);
   assert.equal((await r.json()).erreur, 'sans_renonciation');
   await worker.fetch(post('/compte/api/acces_immediat', { demande: true, renonce: true }, { Cookie: c }), env);
   assert.equal((await worker.fetch(post('/compte/api/carte', { formule: 'jour' }, { Cookie: c }), env)).status, 400);
-  r = await (await worker.fetch(post('/compte/api/carte', { formule: 'trimestre', montant: '0.01' }, { Cookie: c }), env)).json();
+  r = await (await worker.fetch(post('/compte/api/carte', { formule: 'annee', montant: '0.01' }, { Cookie: c }), env)).json();
   assert.equal(r.ok, true);
   assert.match(r.url, /^https:\/\/checkout\.stripe\.com\//);
   const p = sessions.at(-1).p;
   assert.equal(sessions.at(-1).auth, 'Bearer sk_test_abc');
   assert.equal(p.get('mode'), 'payment');
-  assert.equal(p.get('line_items[0][price_data][unit_amount]'), '2499');      // prix du serveur (608 : promo fondateurs), pas celui du navigateur
+  assert.equal(p.get('line_items[0][price_data][unit_amount]'), '4999');      // prix du serveur (1043 : l'année fondateur à 49,99 €), pas celui du navigateur
   assert.equal(p.get('line_items[0][price_data][currency]'), 'eur');
   assert.equal(p.get('customer_email'), 'c@exemple.fr');
   assert.equal(p.get('success_url'), SITE + '/?paiement=ok#plus');
-  const meta = { compte: p.get('metadata[compte]'), formule: 'trimestre', montant: '24.99', fondateur: '1' };
-  assert.equal(p.get('metadata[montant]'), '24.99');
+  const meta = { compte: p.get('metadata[compte]'), formule: 'annee', montant: '49.99', fondateur: '1' };
+  assert.equal(p.get('metadata[montant]'), '49.99');
   assert.equal(p.get('metadata[fondateur]'), '1');
   // webhook : signature fausse → refus ; montant différent → rien ouvert, alerte
   const wh = async (corps, sig) => worker.fetch(new Request(SITE + '/stripe/webhook', { method: 'POST', headers: { 'Stripe-Signature': sig ?? await signe(corps) }, body: corps }), env);
-  assert.equal((await wh(evenement('cs_test_1', meta, 2499), 't=1,v1=00')).status, 400);
+  assert.equal((await wh(evenement('cs_test_1', meta, 4999), 't=1,v1=00')).status, 400);
   assert.equal((await (await wh(evenement('cs_test_9', meta, 100))).json()).erreur, 'incoherent');
   let m2 = await (await worker.fetch(get('/compte/api/moi', { Cookie: c }), env)).json();
   assert.equal(m2.compte.abonne, false);
   // le bon paiement : accès, facture « carte bancaire », e-mail « Paiement bien reçu »
-  const corps = evenement('cs_test_1', meta, 2499);
+  const corps = evenement('cs_test_1', meta, 4999);
   assert.equal((await (await wh(corps)).json()).ouvert, true);
   m2 = (await (await worker.fetch(get('/compte/api/moi', { Cookie: c }), env)).json()).compte;
   assert.equal(m2.abonne, true);
@@ -108,17 +108,17 @@ test('554 : carte → session au prix du serveur → webhook signé → accès, 
   assert.equal(m2.demande, null);
   assert.equal(m2.factures.length, 1);
   assert.equal(m2.promo_longue, true);                                         // 608 : promo fondateurs utilisée
-  assert.ok(Date.parse(m2.jusqu_au) > Date.now() + 85 * 86400e3);
+  assert.ok(Date.parse(m2.jusqu_au) > Date.now() + 360 * 86400e3);
   const f = JSON.parse(C.m.get(`factures/${m2.factures[0]}.json`));
   assert.equal(f.paiement.moyen, 'carte bancaire (Stripe)');
   assert.equal(f.paiement.reference, 'pi_cs_test_1');
-  assert.equal(f.total, 24.99);
+  assert.equal(f.total, 49.99);
   assert.match(mails.at(-1).htmlContent, /Paiement bien reçu/);
   // Stripe renvoie le même événement : rien de plus
   assert.equal((await (await wh(corps)).json()).deja, true);
   assert.equal((await (await worker.fetch(get('/compte/api/moi', { Cookie: c }), env)).json()).compte.factures.length, 1);
   // un second achat juste après (autre session) : prolongé, pas refusé comme doublon
-  assert.equal((await (await wh(evenement('cs_test_2', meta, 2499))).json()).ouvert, true);
+  assert.equal((await (await wh(evenement('cs_test_2', meta, 4999))).json()).ouvert, true);
   assert.equal((await (await worker.fetch(get('/compte/api/moi', { Cookie: c }), env)).json()).compte.factures.length, 2);
 });
 
@@ -126,9 +126,9 @@ test('554 : sans vendeur (avant le SIRET, mode test) — accès ouvert sans fact
   const { env, mails, sessions } = monde();
   const c = await client(env, mails, 'd@exemple.fr');
   await worker.fetch(post('/compte/api/acces_immediat', { demande: true, renonce: true }, { Cookie: c }), env);
-  await worker.fetch(post('/compte/api/carte', { formule: 'semaine' }, { Cookie: c }), env);
-  const p = sessions.at(-1).p, meta = { compte: p.get('metadata[compte]'), formule: 'semaine', montant: '5.99', fondateur: '0' };
-  const corps = evenement('cs_test_x', meta, 599);
+  await worker.fetch(post('/compte/api/carte', { formule: 'mois' }, { Cookie: c }), env);
+  const p = sessions.at(-1).p, meta = { compte: p.get('metadata[compte]'), formule: 'mois', montant: '9.99', fondateur: '0' };
+  const corps = evenement('cs_test_x', meta, 999);
   const r = await worker.fetch(new Request(SITE + '/stripe/webhook', { method: 'POST', headers: { 'Stripe-Signature': await signe(corps) }, body: corps }), env);
   assert.equal((await r.json()).ouvert, true);
   const m = (await (await worker.fetch(get('/compte/api/moi', { Cookie: c }), env)).json()).compte;

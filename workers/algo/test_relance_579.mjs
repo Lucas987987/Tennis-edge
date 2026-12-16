@@ -47,7 +47,7 @@ test('579 : demande payée ou annulée entre-temps : pas de relance ; nouvelle d
   const { env, C, mails } = monde();
   C.m.set('comptes/relances_demandes.json', '{}');
   const u = { id: 'eee555', email: 'e@ex.fr', verifie: true, lang: 'en' };
-  await fixerDemande(env, u, 'semaine', new Date(T0).toISOString());
+  await fixerDemande(env, u, 'mois', new Date(T0).toISOString());   // 1043 : plus de semaine
   assert.equal(JSON.parse(C.m.get('comptes/relances_demandes.json')).eee555, new Date(T0).toISOString());
   C.m.set('comptes/u/eee555.json', JSON.stringify({ ...u, demande: null }));            // payée ou annulée
   assert.equal(await relancesDemandes(env, T0 + 50 * 3600e3), 0);

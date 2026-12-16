@@ -37,7 +37,7 @@ test('614 : session refusée — message et paramètre de Stripe dans l\'alerte,
   await worker.fetch(post('/compte/api/inscription', { email: 'c@exemple.fr', mdp: 'motdepasse1' }), env);
   const c = cookie(await worker.fetch(post('/compte/api/verifier', { jeton: lienDe(mails.at(-1), 'verifier') }), env));
   await worker.fetch(post('/compte/api/acces_immediat', { demande: true, renonce: true }, { Cookie: c }), env);
-  const r = await worker.fetch(post('/compte/api/carte', { formule: 'semaine' }, { Cookie: c }), env);
+  const r = await worker.fetch(post('/compte/api/carte', { formule: 'mois' }, { Cookie: c }), env);
   assert.equal(r.status, 502);
   assert.equal((await r.json()).erreur, 'carte_indisponible');
   const a = alertes.find((t) => t.includes('session refusée'));
@@ -63,11 +63,11 @@ test('614 : carte seule via allowed_payment_method_types, version d\'API fixée'
   await worker.fetch(post('/compte/api/inscription', { email: 'd@exemple.fr', mdp: 'motdepasse1' }), env);
   const c = cookie(await worker.fetch(post('/compte/api/verifier', { jeton: lienDe(mails.at(-1), 'verifier') }), env));
   await worker.fetch(post('/compte/api/acces_immediat', { demande: true, renonce: true }, { Cookie: c }), env);
-  const r = await (await worker.fetch(post('/compte/api/carte', { formule: 'semaine' }, { Cookie: c }), env)).json();
+  const r = await (await worker.fetch(post('/compte/api/carte', { formule: 'mois' }, { Cookie: c }), env)).json();
   assert.equal(r.ok, true);
   const { p, h } = sessions.at(-1);
   assert.equal(p.get('allowed_payment_method_types[0]'), 'card');
   assert.equal(p.get('payment_method_types[0]'), null);                    // refusé par Stripe depuis 2026-11-18.endive
   assert.equal(h['Stripe-Version'], '2026-11-18.endive');
-  assert.equal(p.get('line_items[0][price_data][unit_amount]'), '599');
+  assert.equal(p.get('line_items[0][price_data][unit_amount]'), '999');   // 1043 : le mois à 9,99 €
 });

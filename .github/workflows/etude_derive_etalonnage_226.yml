@@ -1,0 +1,76 @@
+name: Étude - dérive de l'étalonnage sur l'archive complète (paquet 1042)
+
+# 16/12/2026 — paquet 1042 (Lucas : « fais 1-2-3-4 », point 2). L'étude 226 (paquet 1039) n'a pu tourner que sur les
+# résultats ATP et WTA du dépôt (archive absente de la machine de l'étude) : le Challenger n'était pas jugé. Ici, le même
+# script sur l'archive complète, comme etude_courbure.yml (rejeu Elo de production, ITF hommes compris pour le
+# Challenger). Règle inchangée, dans l'en-tête de simulateur/etude_derive_etalonnage_226.py. Se lance tout seul quand ce
+# fichier arrive sur main (ou à la main). Réécrit simulateur/rapport_derive_etalonnage_226.json (aucun nom, aucun prix).
+# 0 requête d'API. Rien n'entre dans l'algo.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/etude_derive_etalonnage_226.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: simulateur
+  cancel-in-progress: false
+
+jobs:
+  etude:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            /simulateur/
+            /resultats_itf/
+            /resultats_itf_femmes/
+            /scripts/resultats_itf.py
+            /scripts/feuilles_match.py
+            /feuilles/
+            /historique/
+            /Tennis_Edge_Lab/live/pronostics_resultats.json
+            /Tennis_Edge_Lab/books.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Archive Sackmann (fichiers de matchs seulement)
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/Aneeshers/tennis-sackmann-archive.git /tmp/sackmann
+          cd /tmp/sackmann
+          git sparse-checkout set --no-cone 'atp_matches_20*.csv' 'atp_matches_qual_chall_20*.csv' 'wta_matches_20*.csv' 'wta_matches_qual_itf_20*.csv'
+      - name: Apprendre 2018–2022, juger une fois 2023 → mai 2026 (trois circuits)
+        run: |
+          set -euo pipefail
+          python simulateur/etude_derive_etalonnage_226.py /tmp/sackmann . | tee /tmp/derive.log
+          cp simulateur/rapport_derive_etalonnage_226.json /tmp/rapport_derive.json
+          echo '### Dérive de l étalonnage, archive complète (paquet 1042, étude seule)' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' /tmp/derive.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier le rapport (sans écraser le travail des autres)
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            cp /tmp/rapport_derive.json simulateur/rapport_derive_etalonnage_226.json
+            git add -- simulateur/rapport_derive_etalonnage_226.json
+            if git diff --cached --quiet; then echo 'Rien de nouveau.'; exit 0; fi
+            git commit -q -m 'Étude 226 sur l archive complète : rapport de la dérive de l étalonnage'
+            if git push origin HEAD:main; then echo '✅ publié'; exit 0; fi
+            sleep $((i * 10))
+          done
+          echo '::error::Push impossible après 6 essais'; exit 1
