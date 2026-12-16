@@ -423,7 +423,8 @@ def test_sans_previsions_ou_sans_match_pret_rien(tmp_path):
 
 def test_lignes_du_coffre_lues_par_le_crochet(tmp_path):
     cf = coffre(tmp_path, cas_simple())
-    cf.put(R.CLE_LIGNES, json.dumps({'N:1': {'points': 19.5}}).encode())
+    debut = cas_simple()['matchs'][0]['debut']                  # 1046 : la ligne porte l'heure de début de SON match
+    cf.put(R.CLE_LIGNES, json.dumps({'N:1': {'debut': debut, 'points': 19.5}, 'N:9': {'points': 1.5}}).encode())
     R.passage(cf, T0, envoyer=lambda t: True, journal=lambda x: None)
     r = [l for l in lignes_journal(cf) if l['type'] == 'repere' and l['stat'] == 'points'][0]
     assert r['seuil'] == 19.5 and r['source_seuil'] == 'ligne' and r['ligne'] == 19.5
