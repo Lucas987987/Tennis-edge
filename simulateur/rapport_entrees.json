@@ -1,11 +1,11 @@
 {
- "genere_le": "2026-12-15T23:35:23Z",
- "pronostics_du": "2026-12-15T23:26:48Z",
+ "genere_le": "2026-12-15T23:54:45Z",
+ "pronostics_du": "2026-12-15T23:47:36Z",
  "statut": "alerte",
- "matchs_pronostiques": 21,
+ "matchs_pronostiques": 18,
  "rejets_par_raison": {
   "doublon_meme_match": 3,
-  "surface_inconnue": 25
+  "surface_inconnue": 28
  },
  "rejets": [
   {
@@ -190,6 +190,24 @@
    "away": "Alvaro Guillen Meza",
    "tournoi": "ATP Challenger Blumenau",
    "raison": "surface_inconnue"
+  },
+  {
+   "home": "Brandon Perez",
+   "away": "Mateus Alves",
+   "tournoi": "ATP Challenger La Paz 2",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Alex Hernandez",
+   "away": "Juan Sebastian Osorio",
+   "tournoi": "ATP Challenger La Paz 2",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Valerio Aboian",
+   "away": "Sergio Luis Hernandez Ramirez",
+   "tournoi": "ATP Challenger La Paz 2",
+   "raison": "surface_inconnue"
   }
  ],
  "surfaces_inconnues": [
@@ -212,7 +230,7 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 21,
+  "n": 18,
   "exemples": [
    {
     "debut": "2026-12-16T03:30",
@@ -321,18 +339,6 @@
     "tournoi": "ATP Challenger La Paz 2",
     "home": "Adhithya Ganesan",
     "away": "Alan Magadan"
-   },
-   {
-    "debut": "2026-12-17T16:00",
-    "tournoi": "ATP Challenger La Paz 2",
-    "home": "Alex Hernandez",
-    "away": "Juan Sebastian Osorio"
-   },
-   {
-    "debut": "2026-12-17T16:00",
-    "tournoi": "ATP Challenger La Paz 2",
-    "home": "Brandon Perez",
-    "away": "Mateus Alves"
    }
   ]
  },
@@ -559,14 +565,14 @@
   },
   {
    "jour": "2026-12-15",
-   "matchs": 21,
+   "matchs": 18,
    "rejets": {
     "doublon_meme_match": 3,
-    "surface_inconnue": 25
+    "surface_inconnue": 28
    },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 21
+   "sans_programme": 18
   }
  ]
 }
