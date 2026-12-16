@@ -64,7 +64,10 @@ SITE_DIRECT = ('direct_matchs.json', 'live_odds.json', 'matches_oddspapi_meta.js
 PREFIXE_SITE_DIRECT = 'prive/site/Tennis_Edge_Lab/direct/'
 # 24/11/2026 (paquet 416, contrôle des fuites) : la probabilité tirée des cotes pour les matchs à venir (ligne « Cote
 # Pinnacle » du Lab) n'est plus commitée dans le dépôt public : elle part seulement au site privé du Lab.
-SITE_LAB = (('Tennis_Edge_Lab/live/pronostics_marche.json', 'prive/site/Tennis_Edge_Lab/live/pronostics_marche.json'),)
+SITE_LAB = (('Tennis_Edge_Lab/live/pronostics_marche.json', 'prive/site/Tennis_Edge_Lab/live/pronostics_marche.json'),
+            # 1037 : le prix de chaque joueur en direct (scripts/prix_direct.py), écrit HORS du dépôt, servi à l'accès Plus
+            # seulement par le worker (/bc/direct.json) pour la carte « Son passé à ce prix »
+            ('/tmp/gsa_bc_direct.json', 'prive/site/bilan_cotes/direct.json'))
 EXCLUSIONS = ['/closing_lines.json', '/matches_oddspapi.json', '/live_odds.json', '/closing_lines/',
               '/moves_detail.csv', '/moves_detail_hist.csv', '/moves_detail_live.csv', '/suivi_direct/resultats.json',
               '/resultats_oddspapi.json']

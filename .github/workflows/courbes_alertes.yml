@@ -326,6 +326,9 @@ jobs:
           # match) lu par le navigateur sur raw.githubusercontent.com. Mêmes
           # courbes que les signaux ; réécrit seulement si le contenu change.
           python scripts/direct_matchs.py . || true
+          # 1037 : le prix de chaque joueur en direct pour la carte « Son passé à ce prix » (accès Plus) — écrit HORS du
+          # dépôt (/tmp), envoyé au site privé par « Cotes privées — envoyer » (cotes_privees.py site). Rien dans le journal.
+          python scripts/discret.py -- python scripts/prix_direct.py . /tmp/gsa_bc_direct.json || true
           # Signal EXPÉRIMENTAL (non validé) : book déjà ouvert avant Pinnacle,
           # écart au moment où Pinnacle publie son 1er prix. Canal PRIVÉ
           # uniquement (jamais le canal public) -- voir validation_report pour
