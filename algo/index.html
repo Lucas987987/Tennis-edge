@@ -1040,6 +1040,18 @@ html:not([data-theme="light"]) .bcx{--bhb:rgba(46,230,255,.14);--bo:#FFB27A;--bo
 .bcx-r{display:flex;flex-direction:column;gap:6px;padding:11px 0;border-bottom:1px solid var(--line)}
 .bcx-h{display:flex;align-items:baseline;gap:8px}.bcx-l{flex:1;min-width:0}.bcx-h .bcx-l{font-size:.95rem}.bcx-h b{font-size:1.2rem}
 .bcx-r small{font-size:.78rem;color:var(--dim)}
+.pdx{margin:10px 0 2px;padding:12px;border-radius:14px;border:1px solid var(--line);background:rgba(var(--wv),.03)}
+.pdx h4{margin:0 0 2px;font-size:1rem;display:flex;justify-content:space-between;gap:8px;align-items:baseline}.pdx h4 small{font-weight:600;font-size:.72rem;color:var(--ok)}
+.pdx .pdx-s{margin:0 0 8px;font-size:.8rem;color:var(--dim)}
+.pdx-j{border-top:1px solid var(--line);padding:10px 0 4px}.pdx-j:first-of-type{border-top:0}
+.pdx-n{font-weight:700;margin:0 0 6px}.pdx-ps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.pdx-ps span{font-size:.74rem;border:1px solid var(--line2);border-radius:99px;padding:1px 8px;color:var(--dim)}
+.pdx-c{border:1px solid var(--line);border-radius:12px;padding:8px 8px 6px;margin:0 0 8px;background:rgba(var(--wv),.03)}.pdx-c svg{display:block;width:100%;height:auto}
+.pdx-c p{margin:4px 0 0;font-size:.8rem;color:var(--dim)}.pdx-c p b{color:var(--ink)}
+.pdx-b{position:relative;height:10px;border-radius:99px;background:rgba(var(--wv),.1);margin:2px 0 4px}.pdx-b i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--p1)}.pdx-b s{position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:var(--ink)}
+.pdx-ch{display:flex;justify-content:space-between;font-size:.8rem;color:var(--dim)}.pdx-ch b{color:var(--ink)}
+.pdx-v{display:inline-block;margin:8px 0 2px;font-weight:600;font-size:.85rem;border-radius:10px;padding:5px 9px}
+.pdx-v.m{background:rgba(255,107,134,.14);color:var(--ko)}.pdx-v.p{background:rgba(69,240,160,.14);color:var(--ok)}.pdx-v.g{background:rgba(var(--wv),.08);color:var(--dim)}
+.pdx-k{margin:2px 0 0;font-size:.76rem;color:var(--dim)}
 .bcx-c{font-style:normal;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .bcx-c.h{background:var(--bhb);color:var(--bh)}.bcx-c.b{background:var(--bob);color:var(--bo)}.bcx-c.g{background:rgba(127,127,160,.16);color:var(--dim)}
 .bcx-b{position:relative;height:7px;border-radius:4px;background:var(--piste,rgba(127,127,160,.2))}
@@ -10782,17 +10794,98 @@ function remplirPM() {
 // (scripts/bilan_cotes.py, accès Plus). Une information, pas un conseil ; le % de l'algo n'en dépend pas.
 const BC_BORNES = [1.25, 1.50, 1.80, 2.20, 3.00, 5.00], BC_NOMS = ['1,01–1,25', '1,25–1,50', '1,50–1,80', '1,80–2,20', '2,20–3,00', '3,00–5,00', '5,00+'];
 const bcTranche = c => { for (let i = 0; i < BC_BORNES.length; i++) if (c < BC_BORNES[i]) return BC_NOMS[i]; return BC_NOMS[BC_NOMS.length - 1]; };
+// 1037 (Lucas : « construis la carte, la courbe », « en direct ») — LA CARTE « Son passé à ce prix » : pour chaque
+// joueur, son prix de référence en direct depuis l'ouverture (courbe, relevé toutes les 15 min environ, figé au début du
+// match ; /bc/direct.json écrit par scripts/prix_direct.py, accès Plus), sa tranche du moment et ce qu'ont donné ses
+// matchs passés dans cette tranche (bilan_cotes.py) : gagnés contre annoncé, et un verdict seulement à partir de 30
+// matchs et hors du hasard (z au moins 2). Si son prix a bougé d'au moins 5 %, son bilan quand c'est déjà arrivé. La
+// source n'est jamais nommée. Une information, pas un conseil ; le % de l'algo n'en dépend pas.
+const PDX = { t: 0, d: null, tm: null };
+function lireDirect() {
+  if (PDX.d && Date.now() - PDX.t < 180000) return Promise.resolve(PDX.d);
+  return fetch('/bc/direct.json', {credentials: 'same-origin', cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(j => { PDX.d = j; PDX.t = Date.now(); return j; });
+}
+const pdxNum = s => Number(String(s).replace(',', '.'));
+function pdxBornes(tr) {
+  const p = String(tr).replace('+', '').split('–').map(pdxNum);
+  return [p[0], p.length > 1 ? p[1] : null];
+}
+function pdxVerdict(x) {
+  const fr = L === 'fr', n = x[1], v = x[2], a = x[4] / 100;
+  if (n < 30) return ['g', fr ? 'Peu de matchs : rien de conclu' : 'Few matches: nothing concluded'];
+  const z = (v - n * a) / Math.sqrt(Math.max(1e-9, n * a * (1 - a)));
+  if (Math.abs(z) < 2) return ['g', fr ? '= Pas d’écart net' : '= No clear gap'];
+  const C = fr ? 'co' + 'te' : 'od' + 'ds';
+  return z > 0 ? ['p', fr ? `▲ Gagne plus souvent que sa ${C} ne l’annonce` : `▲ Wins more often than his ${C} implies`]
+    : ['m', fr ? `▼ Gagne moins souvent que sa ${C} ne l’annonce` : `▼ Wins less often than his ${C} implies`];
+}
+function pdxCourbe(e, tr) {
+  const fr = L === 'fr', P = (e.c || []).map(x => [Date.parse(x[0]), Number(x[1])]).filter(x => Number.isFinite(x[0]) && x[1] > 1);
+  if (P.length < 2) return '';
+  const [b0, b1] = pdxBornes(tr), vs = P.map(x => x[1]);
+  let lo = Math.min(...vs), hi = Math.max(...vs);
+  if (b0 && b0 > lo - (hi - lo + .05) && b0 < hi) lo = Math.min(lo, b0); if (b1 && b1 < hi + (hi - lo + .05) && b1 > lo) hi = Math.max(hi, b1);
+  const pad = Math.max(.02, (hi - lo) * .12); lo -= pad; hi += pad;
+  const W = 320, H = 110, x0 = 6, x1 = 314, y0 = 12, y1 = 92, t0 = P[0][0], t1 = Math.max(P[P.length - 1][0], t0 + 1);
+  const X = t => x0 + (x1 - x0) * (t - t0) / (t1 - t0), Y = c => y1 - (y1 - y0) * (c - lo) / (hi - lo), f = c => dec(c, 2);
+  const d = 'M' + P.map(q => X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(' L');
+  const zone = (b0 && b0 > lo) || (b1 && b1 < hi) ? (() => { const ya = Y(Math.min(hi, b1 || hi)), yb = Y(Math.max(lo, b0 || lo));
+    return `<rect x="${x0}" y="${ya.toFixed(1)}" width="${x1 - x0}" height="${Math.max(0, yb - ya).toFixed(1)}" fill="var(--p1)" opacity=".08"/>`
+      + [b0 > lo ? b0 : null, b1 && b1 < hi ? b1 : null].filter(Boolean).map(b => `<line x1="${x0}" x2="${x1}" y1="${Y(b).toFixed(1)}" y2="${Y(b).toFixed(1)}" stroke="var(--line2)" stroke-dasharray="3 4"/>`).join(''); })() : '';   // bornes de la tranche : la puce les donne déjà
+  const hd = t => new Date(t).toLocaleString(fr ? 'fr-FR' : 'en-GB', {weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'});
+  const l = P[P.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H + 14}" role="img" aria-label="${fr ? 'de' : 'from'} ${f(P[0][1])} ${fr ? 'à' : 'to'} ${f(l[1])}">${zone}`
+    + `<path d="${d}" fill="none" stroke="var(--p1)" stroke-width="2.4" stroke-linejoin="round"/>`
+    + `<circle cx="${X(P[0][0]).toFixed(1)}" cy="${Y(P[0][1]).toFixed(1)}" r="3.2" fill="var(--dim)"/><circle cx="${X(l[0]).toFixed(1)}" cy="${Y(l[1]).toFixed(1)}" r="4.6" fill="var(--p1)" stroke="var(--panel)" stroke-width="2"/>`
+    + `<text x="${(X(P[0][0]) + 6).toFixed(1)}" y="${(l[1] >= P[0][1] ? Math.min(H - 2, Y(P[0][1]) + 15) : Math.max(10, Y(P[0][1]) - 7)).toFixed(1)}" font-size="10" fill="var(--dim)">${f(P[0][1])} ${fr ? 'ouverture' : 'opening'}</text>`   // du côté opposé à la courbe
+    + `<text x="${x1}" y="${Math.max(10, Y(l[1]) - 8).toFixed(1)}" font-size="11.5" font-weight="700" fill="var(--ink)" text-anchor="end">${f(l[1])}</text>`
+    + `<text x="${x0}" y="${H + 11}" font-size="9" fill="var(--dim)">${esc(hd(P[0][0]))}</text><text x="${x1}" y="${H + 11}" font-size="9" fill="var(--dim)" text-anchor="end">${esc(hd(l[0]))}</text></svg>`;
+}
+function pdxJoueur(nom, b, e, m) {
+  const fr = L === 'fr', C = fr ? 'co' + 'te' : 'od' + 'ds', pc_ = v => dec(v, 0) + (fr ? ' %' : '%');
+  const niv = m.circuit === 'CH' ? 'Challenger' : (m.circuit || ''), mv = Number(e.mv) || 0;
+  const sens = mv >= 2 ? (fr ? 'en hausse' : 'drifting') : mv <= -2 ? (fr ? 'en baisse' : 'shortening') : (fr ? 'stable' : 'steady');
+  const x = b && (b.tranches || []).find(t_ => t_[0] === e.tr);
+  let note = `${mv >= 0 ? '▲' : '▼'} ${fr ? (mv >= 0 ? 'En hausse' : 'En baisse') : (mv >= 0 ? 'Up' : 'Down')} ${fr ? 'de' : ''} ${dec(Math.abs(mv), 0)}${fr ? ' %' : '%'} ${fr ? 'depuis l’ouverture.' : 'since opening.'}`;
+  const F = b && b.mouvement && (mv >= 5 ? b.mouvement.hausse_forte : mv <= -5 ? b.mouvement.baisse_forte : null);
+  if (F) note += ` ${fr ? `Quand sa ${C} a ${mv > 0 ? 'monté' : 'baissé'} d’au moins 5 % avant un match :` : `When his ${C} ${mv > 0 ? 'drifted' : 'shortened'} by 5% or more before a match:`} <b>${F[1]} ${fr ? 'sur' : 'of'} ${F[0]} (${pc_(F[2])})</b>, ${fr ? 'annoncé' : 'implied'} ${pc_(F[3])}${F[0] < 30 ? (fr ? ' · peu de matchs' : ' · few matches') : ''}.`;
+  const ps = [niv, `${fr ? 'co' + 'té' : 'priced'} ${e.tr}`, `${C} ${sens}`].filter(Boolean).map(z_ => `<span>${esc(z_)}</span>`).join('');
+  let bas = `<p class="pdx-k">${fr ? 'Pas assez de matchs passés dans cette tranche.' : 'Not enough past matches in this range.'}</p>`;
+  if (x) {
+    const v_ = pdxVerdict(x);
+    bas = `<div class="pdx-b"><i style="width:${Math.max(0, Math.min(100, x[3]))}%"></i><s style="left:calc(${Math.max(0, Math.min(100, x[4]))}% - 1px)"></s></div>`
+      + `<div class="pdx-ch"><span>${fr ? 'Gagnés' : 'Won'} <b>${pc_(x[3])}</b></span><span>${fr ? 'Annoncé' : 'Implied'} <b>${pc_(x[4])}</b></span></div>`
+      + `<span class="pdx-v ${v_[0]}">${esc(v_[1])}</span><p class="pdx-k">${fr ? `Sur ${x[1]} matchs terminés dans cette tranche.` : `From ${x[1]} finished matches in this range.`}</p>`;
+  }
+  return `<div class="pdx-j"><p class="pdx-n">${esc(nom)}</p><div class="pdx-ps">${ps}</div><div class="pdx-c">${pdxCourbe(e, e.tr)}<p>${note}</p></div>${bas}</div>`;
+}
+function pdxCarte(m, R, cles, dx) {
+  const fr = L === 'fr', C = fr ? 'co' + 'te' : 'od' + 'ds', age = Math.round((Date.now() - Date.parse(dx.maj)) / 60000);
+  const frais = Number.isFinite(age) ? (age <= 45 ? `● ${fr ? 'en direct' : 'live'} · ${fr ? 'il y a' : ''} ${Math.max(0, age)} min${fr ? '' : ' ago'}` : `${fr ? 'mis à jour il y a' : 'updated'} ${age} min${fr ? '' : ' ago'}`) : '';
+  const J = [0, 1].map(j => pdxJoueur([m.home, m.away][j], (R[j] || {})[cles[j]], dx.j[j], m)).join('');
+  return `<div class="pdx"><h4><span>${fr ? 'Son passé à ce prix' : 'His record at this price'}</span><small>${esc(frais)}</small></h4>`
+    + `<p class="pdx-s">${fr ? `Sa ${C} depuis l’ouverture, jusqu’au début du match, et ce qu’ont donné ses matchs passés au même niveau de ${C}.` : `His ${C} since opening, until the match starts, and how his past matches went at the same ${C} level.`}</p>${J}`
+    + `<p class="pdx-k">${fr ? 'Information sur le passé, pas un conseil. Un écart n’est signalé qu’à partir de 30 matchs et s’il dépasse le hasard. Le % de l’algo n’en dépend pas.' : 'Information about the past, not advice. A gap is flagged only from 30 matches and beyond chance. The algo’s % does not use it.'}</p></div>`;
+}
 function remplirBCJ() {
   const el = document.querySelector('[data-bcj]'); if (!el) return;
   const m = ((D && D.matchs) || []).find(x => x.uid === el.getAttribute('data-bcj')); if (!m || !Array.isArray(m.cotes_justes)) return;
   const fr = L === 'fr', C = fr ? 'co' + 'te' : 'od' + 'ds', noms = [m.home, m.away], cles = noms.map(cleBC);
   const get = l => BCK[l] !== undefined ? Promise.resolve(BCK[l]) : fetch('/bc/' + l + '.json', {credentials: 'same-origin', cache: 'no-store'})
     .then(r => r.status === 403 ? 403 : r.ok ? r.json() : {}).catch(() => ({})).then(j => (BCK[l] = j));
-  Promise.all(cles.map(k => get((k.match(/[a-z0-9]/) || ['0'])[0])).concat([get('actuel')])).then(R => {
+  Promise.all(cles.map(k => get((k.match(/[a-z0-9]/) || ['0'])[0])).concat([get('actuel'), lireDirect()])).then(R => {
+    const DIR = R.pop(), dx = DIR && DIR.matchs ? DIR.matchs[cles[0] + '|' + cles[1]] : null;   // 1037 : le prix en direct
     const ACT = R.pop(), act = ACT && ACT !== 403 ? ACT[cles[0] + '|' + cles[1]] : null;   // 879 B : tranche du prix du moment
     if (R.some(x => x === 403)) {
-      el.innerHTML = `<p class="evol">🔒 ${fr ? 'Plus : quand ils ont eu une ' + C + ' comme celle-ci, combien de fois ont-ils gagné ?' : 'Plus: when they had ' + C + ' like these, how often did they win?'}</p>`;
+      el.innerHTML = `<p class="evol">🔒 ${fr ? 'Plus : quand ils ont eu une ' + C + ' comme celle-ci, combien de fois ont-ils gagné ? Et leur ' + C + ' en direct.' : 'Plus: when they had ' + C + ' like these, how often did they win? And their ' + C + ' live.'}</p>`;
       el.hidden = false; return;
+    }
+    if (dx && Array.isArray(dx.j) && dx.j.length === 2 && Date.parse(dx.d) > Date.now()) {
+      el.innerHTML = pdxCarte(m, R, cles, dx); el.hidden = false;
+      clearTimeout(PDX.tm);                                        // relu toutes les 4 min tant que la fiche est ouverte
+      PDX.tm = setTimeout(() => { const e2 = document.querySelector('[data-bcj]'); if (e2 && e2.getAttribute('data-bcj') === m.uid) { PDX.t = 0; remplirBCJ(); } }, 240000);
+      return;
     }
     const L_ = [0, 1].map(j => {
       const b = (R[j] || {})[cles[j]], c = m.cotes_justes[j]; if (!b || (!c && !act)) return '';
