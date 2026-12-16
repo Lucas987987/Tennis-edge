@@ -44,7 +44,7 @@ test('620 : la veille, une fois ; ni payé, ni demande, ni trop tôt, ni trop ta
 test('620 : sans place fondateur, le prix normal ; sans carte, le virement ; en anglais', () => {
   const u = cpt('x', 20);
   const fr = mailFinOffert(u, 'https://gamesetalgo.com', false, 'fr');
-  assert.match(fr.html, /19,99 € \/ mois/); assert.match(fr.html, /virement/); assert.ok(!/parrain=/.test(fr.html));
+  assert.match(fr.html, /9,99 € \/ mois/); assert.match(fr.html, /virement/); assert.ok(!/parrain=/.test(fr.html));
   const en = mailFinOffert(u, 'https://gamesetalgo.com', true, 'en');
-  assert.match(en.sujet, /Your Plus access ends tomorrow/); assert.match(en.html, /€19\.99 \/ month/);
+  assert.match(en.sujet, /Your Plus access ends tomorrow/); assert.match(en.html, /€9\.99 \/ month/);
 });

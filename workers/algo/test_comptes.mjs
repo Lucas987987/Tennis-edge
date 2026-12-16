@@ -683,10 +683,10 @@ test('407 : demande d’abonnement — montant fixé par le serveur, tarif fonda
   r = await (await worker.fetch(post('/compte/api/abonnement', { formule: 'trimestre', montant: 0.01 }, { Cookie: cB }), env)).json();
   assert.equal(r.ok, true);
   assert.equal(mails.length, n0 + 1);
-  assert.match(mails.at(-1).subject, /3 mois, 24,99 €/);                       // 608 : promo fondateurs (premier achat)
+  assert.match(mails.at(-1).subject, /3 mois, 24,99 €/);                       // 1043 : 3 mois à 24,99 € pour tous
   assert.match(mails.at(-1).textContent, /Ta référence : GSA-[0-9A-F]{6}/);
   let moi = await (await worker.fetch(get('/compte/api/moi', { Cookie: cB }), env)).json();
-  assert.equal(moi.compte.demande.montant, V.PROMO_FONDATEUR.trimestre);        // jamais le montant du navigateur (608 : fondateur)
+  assert.equal(moi.compte.demande.montant, V.TARIFS.trimestre);                 // jamais le montant du navigateur (1043 : grille)
   assert.deepEqual(moi.tarifs, { ...V.TARIFS });
   assert.equal(moi.paiement.iban, null);
   assert.equal(moi.paiement.montant, 24.99);
@@ -711,12 +711,12 @@ test('407 : demande d’abonnement — montant fixé par le serveur, tarif fonda
   assert.equal(r.status, 429);
   assert.equal(mails.length, n0 + 1);
   assert.match(mails.at(-1).htmlContent, /tarif fondateur/);
-  // le même fondateur à l'année : promo fondateurs 89,99 € (608, premier achat de cette durée)
+  // le même fondateur à l'année : 49,99 € (1043 : à chaque achat)
   await worker.fetch(post('/compte/api/abonnement', { formule: 'annee' }, { Cookie: cA }), env);
   moi = await (await worker.fetch(get('/compte/api/moi', { Cookie: cA }), env)).json();
-  assert.equal(moi.compte.demande.montant, 89.99);
+  assert.equal(moi.compte.demande.montant, 49.99);
   assert.equal(moi.compte.demande.fondateur, true);
-  assert.deepEqual(moi.promo_fondateur, { trimestre: 24.99, annee: 89.99 });
+  assert.deepEqual(moi.promo_fondateur, { annee: 49.99 });
   // l'administration voit les demandes
   const l = await (await worker.fetch(get('/compte/admin/api/liste', { 'X-Cle': CLE }, DEV), env)).json();
   assert.equal(l.comptes.filter((c) => c.demande).length, 2);
@@ -738,9 +738,9 @@ test('407 : demande d’abonnement — montant fixé par le serveur, tarif fonda
 test('407 : prix du mois pour un fondateur au-delà des 100 places : prix normal', async () => {
   const V = await import('./ventes.js');
   assert.equal(V.montantDemande('mois', 100), 9.99);
-  assert.equal(V.montantDemande('mois', 101), 19.99);
-  assert.equal(V.montantDemande('mois', null), 19.99);
-  assert.equal(V.montantDemande('semaine', 1), 5.99);
+  assert.equal(V.montantDemande('mois', 101), 9.99);                             // 1043 : 9,99 € pour tous
+  assert.equal(V.montantDemande('mois', null), 9.99);
+  assert.equal(V.montantDemande('semaine', 1), null);                             // 1043 : plus de semaine
   assert.equal(V.montantDemande('decennie', 1), null);
 });
 
@@ -765,7 +765,7 @@ test('412 : tarif fondateur perdu après 7 jours de retard ; rappel avec la date
   }
   await worker.fetch(post('/compte/api/abonnement', { formule: 'mois' }, { Cookie: c }), env);
   const moi = await (await worker.fetch(get('/compte/api/moi', { Cookie: c }), env)).json();
-  assert.equal(moi.compte.demande.montant, 19.99);
+  assert.equal(moi.compte.demande.montant, V.TARIFS.mois);
   assert.equal(moi.compte.fondateur_perdu, true);
   env.FACTURE_VENDEUR = JSON.stringify({ nom: 'X', adresse: 'Y', siret: '1' });
   const o = await worker.fetch(post('/compte/admin/api/virement', { compte: 'r@exemple.fr', formule: 'mois', montant: '9,99', fondateur: true, sans_renonciation: true },

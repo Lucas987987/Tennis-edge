@@ -3883,6 +3883,7 @@ fetch('/bc/direct.json',{credentials:'same-origin',cache:'no-store'}).then(funct
   +'<p>'+(mv>=0?'▲ ':'▼ ')+(fr?'Sa '+C+' ':'His '+C+' ')+(mv>=0?(fr?'a monté de ':'drifted by '):(fr?'a baissé de ':'shortened by '))+n(Math.abs(mv),0)+(fr?' % depuis l’ouverture · tranche du moment : ':'% since opening · current range: ')+e.tr+'.</p>'
   +'<p style="font-size:.8rem;opacity:.75">'+(fr?'Information, pas un conseil. Le % de l’algo n’en dépend pas.':'Information, not advice. The algo’s % does not use it.')+'</p>';
  z.parentNode.insertBefore(s,z.nextSibling);
+ try{var cc=JSON.stringify({e:{pdx_joueur:1},h:1});if(/(^|\.)gamesetalgo\.com$/.test(location.hostname)&&navigator.sendBeacon)navigator.sendBeacon('/stats/evt',new Blob([cc],{type:'application/json'}));}catch(q){}
 }).catch(function(){});})();"""
 
 

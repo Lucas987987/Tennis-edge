@@ -62,3 +62,13 @@ def test_sans_match_aucune_requete():
     assert r is None
     y = (R / '.github' / 'workflows' / 'basket_cotes.yml').read_text(encoding='utf-8')
     assert '          - sonde_joueurs2\n' in y
+
+
+def test_sonde3_forme_sans_nombre():
+    """1042 : la forme des entrées des marchés joueurs, jamais un nombre dans le journal."""
+    rep = {'fixtureId': 'f1', 'bookmakerOdds': {'pinnacle': {'markets': {'111628': {'marketId': 111628, 'outcomes': {
+        '1': {'outcomeId': 1, 'players': {'0': {'playerId': 77, 'playerName': None, 'price': 1.87, 'line': 23.5}}}}}}}}}
+    journal = []
+    r = CB.sonde_joueurs3(coffre(), lambda c, p: (rep, 200), N, envoyer=lambda t: None, journal=journal.append)
+    assert r['entrees'] == 1 and 'bookmakerOdds/pinnacle/markets/111628' in r['chemins']
+    assert '1.87' not in journal[0] and '23.5' not in journal[0] and '<nombre>' in journal[0] and 'playerId' in journal[0]
