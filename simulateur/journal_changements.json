@@ -4695,6 +4695,24 @@
    "statut": "site",
    "paquet": "1037",
    "quoi": "Fiche du match (accès Plus) : nouvelle carte « Son passé à ce prix ». Pour chaque joueur, la courbe de son prix depuis l'ouverture, mise à jour en direct jusqu'au début du match, sa tranche du moment et ce qu'ont donné ses matchs passés dans cette tranche (gagnés contre annoncé). Un écart n'est signalé qu'à partir de 30 matchs et s'il dépasse le hasard. Information, pas un conseil ; le % de l'algo n'en dépend pas."
+  },
+  {
+   "date": "2026-12-16",
+   "statut": "collecte",
+   "paquet": "1038",
+   "quoi": "Basket NBA : seconde vérification de la source de données, match par match, pour savoir si les lignes des joueurs (points, rebonds, passes) sont disponibles avant de construire un radar des repères joueurs. À lancer une fois à la main ; rien ne change sur le site."
+  },
+  {
+   "date": "2026-12-16",
+   "statut": "etude",
+   "paquet": "1039",
+   "quoi": "Étude de fiabilité (tâche 226) : le réglage qui fait qu'un 70 % annoncé se réalise 7 fois sur 10 se périme-t-il, faut-il le réapprendre chaque mois ? Règle écrite avant tout résultat, circuit par circuit (appris sur 2018-2022, jugé une seule fois sur 2023 à mai 2026, retenu si le gain atteint 0,001 sur au moins 1 000 matchs). Résultat : ATP (8 846 matchs) et WTA (8 233 matchs) non retenus : réapprendre chaque mois fait un peu moins bien qu'un réglage appris une fois, il suit le hasard des derniers mois. Challenger non jugé. À confirmer sur l'archive complète. Le % de victoire ne change pas."
+  },
+  {
+   "date": "2026-12-16",
+   "statut": "site",
+   "paquet": "1040",
+   "quoi": "Mise en ligne du site réparée : le site est d'abord déployé, puis ses clés sont posées sur la version en ligne (dans l'autre ordre, l'hébergeur refusait la mise à jour)."
   }
  ]
 }
