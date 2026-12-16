@@ -488,6 +488,75 @@ def sonde_joueurs(cf, api, maintenant, envoyer=envoyer_telegram, journal=print):
     return r
 
 
+# 1038 (16/12/2026 : la sonde 933 n'a trouvé aucune ligne joueur dans les cotes PRINCIPALES ; Lucas veut un radar des
+# repères joueurs NBA) — SONDE 2 : les lignes joueurs ne sont souvent servies que match par match, tous marchés confondus.
+# Un match NBA à venir (debuts.json, déjà au coffre) ; on essaie, dans l'ordre, au plus ESSAIS_J chemins « un match, tous
+# les marchés » et on s'arrête au premier qui répond. On compte les sélections qui portent un nom de joueur, par book,
+# et les marchés joueurs connus. Le journal (public) et le Telegram ne montrent que des NOMBRES et des noms de chemins.
+ESSAIS_J = (('/fixtures/odds', 'fixtureId'), ('/odds', 'fixtureId'), ('/fixtures/odds', 'fixtureIds'))
+
+
+def compter_joueurs(data, mj):
+    """(sélections avec un nom de joueur, {book: n}, marchés joueurs connus vus) — parcourt toute la réponse."""
+    mj = set(map(str, mj or {}))
+    n, par_book, vus = 0, Counter(), set()
+
+    def voir(x, book=None):
+        nonlocal n
+        if isinstance(x, dict):
+            for k, v in x.items():
+                b = book
+                if k == 'odds' and isinstance(v, dict):
+                    for bk, w in v.items():
+                        voir(w, str(bk))
+                    continue
+                if k in ('playerName', 'player') and isinstance(v, str) and v.strip():          # pas participantName (les équipes)
+                    n += 1
+                    par_book[b or '?'] += 1
+                if k == 'marketId' and str(v) in mj:
+                    vus.add(str(v))
+                voir(v, b)
+        elif isinstance(x, list):
+            for y in x:
+                voir(y, book)
+    voir(data)
+    return n, dict(par_book.most_common(20)), sorted(vus)
+
+
+def sonde_joueurs2(cf, api, maintenant, envoyer=envoyer_telegram, journal=print):
+    S = _lire(cf, CLE_SONDE, {}) or {}
+    mj = marches_joueurs(S.get('noms') or {})
+    D = _lire(cf, CLE_DEBUTS, {}) or {}
+    nba = sorted(((x.get('t'), fid) for fid, x in (D.get('fixtures') or {}).items() if x.get('comp') == 'nba'
+                  and (_quand(x.get('t')) or maintenant) > maintenant), key=lambda z: str(z[0]))
+    if not nba:
+        journal('lignes joueurs (sonde 2) : aucun match NBA à venir connu (lance d\'abord le mode programme)')
+        return None
+    fid = nba[0][1]
+    essais, trouve = [], None
+    for chemin, cle in ESSAIS_J:
+        data, st = api(chemin, {cle: fid})
+        n, pb, vus = compter_joueurs(data, mj)
+        essais.append({'chemin': chemin, 'param': cle, 'statut': st, 'reponse': data is not None, 'selections_joueurs': n,
+                       'par_book': pb, 'marches_joueurs_vus': vus})
+        if data is not None and st == 200:
+            trouve = essais[-1]
+            break
+    ok = bool(trouve and trouve['selections_joueurs'] > 0)
+    r = {'le': maintenant.strftime('%Y-%m-%dT%H:%M:%SZ'), 'essais': essais, 'verdict': 'disponible' if ok else 'absent'}
+    _ecrire(cf, PREFIXE + 'sonde_joueurs2.json', r)
+    L = [f'## Sonde 2 des lignes joueurs NBA, match par match ({maintenant:%d/%m/%Y %H:%M} UTC)', '']
+    for e in essais:
+        L.append(f"{e['chemin']} ({e['param']}) : statut {e['statut']} ; sélections avec un joueur : {e['selections_joueurs']} ; "
+                 f"marchés joueurs connus vus : {len(e['marches_joueurs_vus'])} ; books : {', '.join(f'{k} {v}' for k, v in e['par_book'].items()) or 'aucun'}")
+    L += ['', '✅ Lignes joueurs disponibles match par match : le radar peut les suivre.' if ok else
+          '⚠️ Pas de lignes joueurs non plus match par match : le radar partira des projections de l\'algo.']
+    _resume(L)
+    journal('\n'.join(L))
+    envoyer('🏀 Sonde 2 des lignes joueurs NBA : ' + ('✅ disponibles match par match.' if ok else '⚠️ absentes.') + ' Envoie le résumé du lancement à Claude.')
+    return r
+
+
 def programme(cf, api, maintenant, journal=print):
     config = _lire(cf, CLE_CONFIG)
     if not config:
@@ -545,7 +614,7 @@ def main(argv):
         return 0
     api = lambda chemin, params: ov.api_get(chemin, params)
     maintenant = dt.datetime.now(dt.timezone.utc)
-    {'sonde': sonde, 'avant': avant, 'sonde_joueurs': sonde_joueurs}.get(mode, programme)(cf, api, maintenant)   # 933
+    {'sonde': sonde, 'avant': avant, 'sonde_joueurs': sonde_joueurs, 'sonde_joueurs2': sonde_joueurs2}.get(mode, programme)(cf, api, maintenant)   # 933 ; 1038
     q = ov.QUOTA or {}
     print(f"cotes basket : {ov.REQUETES_RESEAU} requête(s) ; quota restant {q.get('remaining', '?')}")
     return 0
