@@ -83,6 +83,7 @@ jobs:
             /scripts/controle_fuites.py
             /scripts/site_leger.py
             /scripts/sceau.py
+            /scripts/entrees_admin.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -160,7 +161,13 @@ jobs:
         run: python simulateur/gouvernance.py --racine .
       - name: Récapitulatif de l’apprentissage
         run: python simulateur/recap_apprentissage.py --racine .
+      # 16/12/2026 (paquet 1043) : sols de tournois donnés à la main dans l'admin (coffre), copiés hors du dépôt
+      - name: Sols donnés dans l'admin (paquet 1043)
+        continue-on-error: true
+        run: python scripts/entrees_admin.py tirer /tmp/gsa_surfaces.json || true
       - name: Pronostics des 36 prochaines heures
+        env:
+          SURFACES_DONNEES: /tmp/gsa_surfaces.json
         run: python simulateur/pronostics_du_jour.py .
       # 29/11/2026 (paquet 573, Lucas : « l'Open d'Australie, le tournoi simulé en entier ») — du 9 janvier au 1er février
       # seulement (en dehors, rien). Chaque rencontre possible du tableau avec le % de l'algo (même chaîne que les pages de
@@ -174,6 +181,15 @@ jobs:
       - name: Contrôle des entrées (matchs écartés, identités)
         continue-on-error: true
         run: python simulateur/controle_entrees.py .
+      # 16/12/2026 (paquet 1043, Lucas : « pourquoi on n'a pas tous les matchs sur le site ? ») — matchs absents du site
+      # avec leur raison, pour l'admin (coffre privé) ; alerte Telegram privée si un tournoi est écarté faute de sol.
+      # Journal : des nombres seulement. Jamais bloquant.
+      - name: Matchs absents du site (admin, paquet 1043)
+        continue-on-error: true
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/entrees_admin.py pousser . --telegram || true
       # 06/11/2026 (paquet 210) : séries, face-à-face, réussite par rapport aux chances d'avant match (descriptif, fiche)
       # 11/11/2026 (paquet 223) : lieu des tournois de l'archive (une fois par tournoi, Open-Meteo, gratuit) pour les
       # bilans « dans ces conditions » des joueurs (pays, continent, altitude) — descriptif, jamais bloquant

@@ -219,6 +219,17 @@ html.js #vue>.vide+#seo{margin-top:-14px}
 .qm{display:grid;grid-template-columns:28px 1fr 56px;align-items:center;gap:8px;margin:5px 0;font-variant-numeric:tabular-nums}.qm b{text-align:right}   /* 836 */
 .qm-b{position:relative;height:12px;border-radius:6px;background:var(--line2)}.qm-b::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--dim)}
 .qm-b i{position:absolute;top:0;bottom:0;border-radius:6px}.qm-b i.p{left:50%;background:var(--p1)}.qm-b i.n{right:50%;background:var(--p2)}
+/* 1042 : la carte « Leur passé à ce prix » (accès Plus) — seulement les couleurs du thème, clair comme sombre */
+.bp-t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.bp-t small{font-weight:600;font-size:.72rem;color:var(--dim);white-space:nowrap}
+.bp-e{border-top:1px solid var(--line);padding:10px 0 4px;margin-top:8px}
+.bp-n{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px;font-weight:700}.bp-n span{font-weight:600;font-size:.74rem;border:1px solid var(--line2);border-radius:99px;padding:1px 8px;color:var(--dim)}
+.bp-b{position:relative;height:10px;border-radius:99px;background:rgba(var(--wv),.1);margin:2px 0 4px}.bp-b i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--p1)}.bp-b.b i{background:var(--p2)}
+.bp-b s{position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:var(--ink)}
+.bp-ch{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--dim)}.bp-ch b{color:var(--ink)}
+.bp-v{display:inline-block;margin:8px 0 2px;font-weight:600;font-size:.85rem;border-radius:10px;padding:5px 9px;background:rgba(var(--wv),.08);color:var(--dim)}
+.bp-v.p{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}.bp-v.m{background:color-mix(in srgb,var(--ko) 14%,transparent);color:var(--ko)}
+.bp-k{margin:4px 0 0;font-size:.76rem;color:var(--dim);line-height:1.4}
+.bp-appel{margin:0 0 10px;padding:8px 12px;border:1px dashed var(--line2);border-radius:12px;font-size:.85rem;color:var(--dim)}.bp-appel a{color:var(--p1);font-weight:700;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -778,7 +789,7 @@ function vueMatch() {
       tx(`<p class="leg"><b style="color:var(--ball)">En vert</b> : prévision de l'algo · en blanc : moyenne de la saison. La bande : 8 fois sur 10 la valeur tombe dedans, sa partie foncée 1 fois sur 2${fini ? ' · le point : la valeur réelle (vert dedans, rouge dehors)' : ''}. ${fini ? '' : 'Compositions inconnues avant le match : chaque stat se lit « s\'il joue ».'} Touchez un joueur pour sa fiche.</p>`,
         `<p class="leg"><b style="color:var(--ball)">In green</b>: the algo's forecast · in white: season average. The band: 8 times out of 10 the figure lands inside, its darker part 1 time in 2${fini ? ' · the dot: the actual figure (green inside, red outside)' : ''}. ${fini ? '' : 'Line-ups are unknown before the match: every stat reads “if he plays”.'} Tap a player for his profile.</p>`) + ytEp15();   // 829
   }
-  return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${pxBoutonsMatch(m)}${fini ? '' : bonASavoir(m, dir)}${carteProfil889(m)}${carteCles874(m)}${m.comp !== 'N' ? carteFaceAFace(m) : ''}${ong}${corps}`;
+  return `<button type="button" class="retour" data-retour="matchs">${tx('‹ Les matchs', '‹ Matches')}</button>${tete}${pxBoutonsMatch(m)}${fini ? '' : bonASavoir(m, dir)}${cartePrix1042(m, p)}${carteProfil889(m)}${carteCles874(m)}${m.comp !== 'N' ? carteFaceAFace(m) : ''}${ong}${corps}`;
 }
 function vueEquipes(m) {
   const e = c => (D.equipes || {})[m.comp + ':' + m[c].code] || null, a = e('dom'), b = e('ext');
@@ -1315,6 +1326,78 @@ function carteCles874(m) {
   return `<div class="carte"><b>${tx('🔑 Les clés du match', '🔑 Keys to the match')}</b>${P.map(x => `<p>${x}</p>`).join('')}
     <table class="t"><tr><th></th><th>${na}</th><th>${nb}</th></tr>${L.map(([k, f, e]) => `<tr><td style="text-align:left">${tx(f, e)}</td><td>${dec(a[k])} <small>${a.rangs[k]}</small></td><td>${dec(b[k])} <small>${b.rangs[k]}</small></td></tr>`).join('')}</table>
     <p class="leg">${tx(`Cette saison, pour 100 possessions (rythme : par ${duree} minutes) · le petit nombre est le rang sur ${n}. Des faits, pas le % de l'algo.`, `This season, per 100 possessions (pace: per ${duree} minutes) · the small number is the rank out of ${n}. Facts, not the algo's %.`)}</p></div>`;
+}
+// 1042 (16/12/2026, Lucas : « la même carte pour le basket », qui « s'allume toute seule » quand il y a assez de matchs) —
+// LA CARTE « Leur passé à ce prix » de la fiche d'un match (accès Plus), le pendant de celle du tennis (1037). Pour chaque
+// équipe : la tranche de son prix du moment (relevé privé, basket/bilan_prix_basket.py ; à défaut la tranche du prix juste
+// de l'algo), et ce qu'ont donné ses matchs passés dont le prix de fin était dans cette tranche : gagnés contre annoncé
+// (barre + trait), et un verdict seulement à partir de 30 matchs et hors du hasard (z au moins 2). Le fichier n'écrit pas
+// une case de moins de 10 matchs : tant qu'aucune des deux équipes n'en a une dans sa tranche, la carte n'existe pas — elle
+// s'allume toute seule. Sans accès Plus (/bc/basket.json répond 403 avec le seul « oui ou non »), une ligne d'appel 🔒, et
+// seulement là où la carte existe. La source n'est jamais nommée. Information, pas un conseil ; le % de l'algo n'en dépend
+// pas. <section> et non <div> : pas de bouton 📸 sur cette carte (capBoutons ne prend que div.carte).
+const BP_BORNES = [1.25, 1.50, 1.80, 2.20, 3.00, 5.00], BP_NOMS = ['1,01–1,25', '1,25–1,50', '1,50–1,80', '1,80–2,20', '2,20–3,00', '3,00–5,00', '5,00+'];
+const bpTranche = c => { for (let i = 0; i < BP_BORNES.length; i++) if (c < BP_BORNES[i]) return BP_NOMS[i]; return BP_NOMS[BP_NOMS.length - 1]; };
+const BP1042 = { d: null, att: null, t: 0 };
+function chargerBP1042() {
+  if (BP1042.att) return BP1042.att;
+  BP1042.att = fetch('/bc/basket.json', {credentials: 'same-origin', cache: 'no-store'})
+    .then(r => r.status === 403 ? r.json().catch(() => ({})).then(j => Object.assign({}, j, {plus: false})) : r.ok ? r.json() : {}).catch(() => ({}))
+    .then(j => { BP1042.d = j && typeof j === 'object' ? j : {}; BP1042.t = Date.now();
+      if (typeof document !== 'undefined') document.querySelectorAll('[data-bp1042]').forEach(el => { try { el.outerHTML = fin(cartePrix1042(JSON.parse(el.getAttribute('data-bp1042')))); } catch (e) { el.remove(); } });
+      return BP1042.d; });
+  return BP1042.att;
+}
+// le relevé du match : celui dont le début est le plus proche de celui de la fiche, à 18 h près (deux soirs de suite ne se confondent pas)
+function bpProche(L, debut) {
+  const t = Date.parse(debut); let x = null, e = 18 * 3600e3;
+  for (const y of Array.isArray(L) ? L : []) { const k = Math.abs(Date.parse(y && y[0]) - t); if (k <= e) { e = k; x = y; } }
+  return x;
+}
+function bpVerdict(x) {   // x : [tranche, matchs, victoires, % réel, % annoncé]
+  const n = x[1], v = x[2], a = x[4] / 100;
+  if (n < 30) return ['g', tx('Peu de matchs : rien de conclu', 'Few matches: nothing concluded')];
+  const z = (v - n * a) / Math.sqrt(Math.max(1e-9, n * a * (1 - a)));
+  if (Math.abs(z) < 2) return ['g', tx('= Pas d’écart net', '= No clear gap')];
+  return z > 0 ? ['p', tx('▲ Gagne plus souvent que son prix ne l’annonçait', '▲ Wins more often than its price implied')]
+    : ['m', tx('▼ Gagne moins souvent que son prix ne l’annonçait', '▼ Wins less often than its price implied')];
+}
+function cartePrix1042(m, pAlgo) {
+  if (!m || !m.dom || !m.ext || !m.debut) return '';
+  const o = { comp: m.comp, debut: m.debut, p: pAlgo === undefined ? m.p : pAlgo, dom: { code: m.dom.code, nom: m.dom.nom }, ext: { code: m.ext.code, nom: m.ext.nom } };
+  const J = BP1042.d;
+  if (!J) { chargerBP1042(); return `<div data-bp1042="${esc(JSON.stringify(o))}"></div>`; }
+  if (Date.now() - BP1042.t > 1800000) { BP1042.att = null; chargerBP1042(); }   // relu au plus toutes les 30 minutes
+  const cle = o.comp + '|' + o.dom.code + '|' + o.ext.code, p = Number(o.p), eqs = [o.dom, o.ext];
+  const juste = o.p != null && p > 0.5 && p < 99.5 ? [bpTranche(100 / p), bpTranche(100 / (100 - p))] : null;   // tranche du prix juste de l'algo
+  const C = 'co' + 'te';
+  if (J.plus === false) {   // sans accès Plus : la ligne d'appel, seulement là où la carte existe
+    const a = bpProche((J.pret || {})[cle], o.debut), K = J.cases || {};
+    const existe = a ? !!a[1] : !!juste && eqs.some((e, i) => (K[o.comp + ':' + e.code] || []).includes(juste[i]));
+    return existe ? `<p class="bp-appel">🔒 ${tx(`Plus : quand ces équipes ont eu un prix (une ${C}) comme celui-ci, combien de fois ont-elles gagné ?`, 'Plus: when these teams had a price like this one, how often did they win?')} <a href="/#plus">${tx('Découvrir l’accès Plus ›', 'See Plus access ›')}</a></p>` : '';
+  }
+  const a = bpProche((J.actuel || {})[cle], o.debut), tr = a ? [a[1], a[2]] : juste;
+  if (!tr) return '';
+  const B = (J.equipes || {})[o.comp] || {}, X = eqs.map((e, i) => ((B[e.code] || {}).tranches || []).find(t => t[0] === tr[i]) || null);
+  if (!X[0] && !X[1]) return '';   // aucune des deux équipes n'a 10 matchs dans sa tranche : pas de carte
+  const pc = v => dec(v, 0) + tx(' %', '%'), borne = v => Math.max(0, Math.min(100, Number(v) || 0));
+  const bloc = (e, x, i) => {
+    const tete = `<p class="bp-n">${esc(nq(e.nom))}<span>${tx('co' + 'té', 'priced')} ${esc(tr[i])}</span></p>`;
+    if (!x) return `<div class="bp-e">${tete}<p class="bp-k">${tx('Pas encore 10 matchs terminés dans cette tranche.', 'Not yet 10 finished matches in this range.')}</p></div>`;
+    const v = bpVerdict(x), b = B[e.code] || {};
+    const fo = [['favori', 'en favori', 'as favourite'], ['outsider', 'en outsider', 'as underdog']].filter(([k]) => Array.isArray(b[k]))
+      .map(([k, f, g]) => `${tx(f, g)} ${b[k][1]} ${tx('sur', 'of')} ${b[k][0]} (${tx('annoncé', 'implied')} ${pc(b[k][3])})`).join(' · ');
+    return `<div class="bp-e">${tete}<div class="bp-b ${i ? 'b' : 'a'}" role="img" aria-label="${tx('gagnés', 'won')} ${pc(x[3])}, ${tx('annoncé', 'implied')} ${pc(x[4])}"><i style="width:${borne(x[3])}%"></i><s style="left:calc(${borne(x[4])}% - 1px)"></s></div>`
+      + `<div class="bp-ch"><span>${tx('Gagnés', 'Won')} <b>${pc(x[3])}</b> · ${x[2]} ${tx('sur', 'of')} ${x[1]}</span><span>${tx('Annoncé', 'Implied')} <b>${pc(x[4])}</b></span></div>`
+      + `<span class="bp-v ${v[0]}">${esc(v[1])}</span>${fo ? `<p class="bp-k">${tx('Toutes tranches', 'All ranges')} : ${fo}.</p>` : ''}</div>`;
+  };
+  const source = !a ? tx('tranche du prix juste de l’algo', 'range of the algo’s fair price') : Date.parse(o.debut) <= Date.now() ? tx('prix au début du match', 'price at the start') : tx('prix du moment', 'current price');
+  return `<section class="carte bp"><div class="bp-t"><b>${tx('🏷️ Leur passé à ce prix', '🏷️ Their record at this price')}</b><small>${source}</small></div>`
+    + `<p class="bp-k">${tx(`Les matchs passés de chaque équipe dont le prix de fin (sa ${C} juste avant le match) était dans la même tranche ${a ? 'qu’ici' : 'que le prix juste de l’algo ici'} : ce qui est arrivé, à côté de ce que ce prix annonçait.`,
+      `Each team’s past matches whose closing price was in the same range as ${a ? 'here' : 'the algo’s fair price here'}: what happened, next to what that price implied.`)}</p>`
+    + bloc(o.dom, X[0], 0) + bloc(o.ext, X[1], 1)
+    + `<p class="bp-k">${tx('Information, pas un conseil ; le % de l’algo n’en dépend pas. La barre : les matchs gagnés ; le trait : ce que le prix annonçait, marge retirée. Un écart n’est signalé qu’à partir de 30 matchs et s’il dépasse le hasard.',
+      'Information, not advice; the algo’s % does not use it. The bar: matches won; the mark: what the price implied, margin removed. A gap is flagged only from 30 matches and beyond chance.')}</p></section>`;
 }
 const LEADERS874 = [['points', 'Meilleurs marqueurs', 'Top scorers', 'marqueurs'], ['rebonds', 'Meilleurs rebondeurs', 'Top rebounders', 'rebondeurs'], ['passes', 'Meilleurs passeurs', 'Assist leaders', 'passeurs'],
   ['interceptions', 'Meilleurs intercepteurs', 'Steals leaders', 'intercepteurs'], ['contres', 'Meilleurs contreurs', 'Blocks leaders', 'contreurs'], ['t3_reussis', 'Meilleurs tireurs à 3 points', 'Three-point leaders', 'tireurs-a-3-points'], ['evaluation', 'Meilleures évaluations', 'PIR leaders', 'evaluation']];

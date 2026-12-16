@@ -27,6 +27,7 @@
 import { adminAnnonces, envoiAnnonces, stopAnnonces } from './annonces.js';   // 640 : annonce du concours par e-mail
 import { adminHebdo, envoiHebdo } from './hebdo.js';   // 888 : la lettre du lundi
 import { adminMatin, envoiMatin, stopMatin } from './matin.js';   // 1036 : l'e-mail du matin (sur demande)
+import { adminEntrees } from './entrees.js';   // 1043 : matchs absents du site, sols donnés à la main
 import { widget, WIDGET, INTEGRER } from './widget.js';   // 903 : le widget à intégrer
 import { retour } from './retours.js';   // 863 : « Que te manque-t-il de TennisExplorer ? »
 import { apiCompte, adminComptes, utilisateur, abonne, estAdmin, memeOrigine, essaiFondateurs, finsOffert, routeGoogle, relancesVerif, balayageQuotidien, telegramSite } from './comptes.js';   // 971 : balayageQuotidien   // 615 : essaiFondateurs ; 620 : fins d'accès offert
@@ -321,9 +322,31 @@ export async function bilanCotes(req, chemin, env) {
   const o = await depuisR2(env, 'prive/site/bilan_cotes/' + chemin.slice(4));
   return o ? new Response(req.method === 'HEAD' ? null : o.body, { headers: h }) : new Response('{}', { status: 404, headers: h });
 }
+// 1042 (16/12/2026, Lucas : « la même carte pour le basket », qui « s'allume toute seule ») — /bc/basket.json : le bilan
+// de chaque équipe de basket face à ses prix de fin et la tranche du prix du moment (basket/bilan_prix_basket.py, coffre
+// privé prive/site/bilan_cotes/basket.json, à côté des fichiers du tennis), à l'accès Plus seulement. Sans accès Plus :
+// toujours 403, avec la seule partie « libre » du fichier (pour chaque match du moment, si la carte a quelque chose à
+// montrer ; les noms des tranches écrites de chaque équipe) : la page sait ainsi où poser sa ligne d'appel 🔒, sans
+// aucun bilan ni aucune tranche du moment. Le tennis (bilanCotes) n'est pas touché.
+export const BILAN_BASKET = '/bc/basket.json';
+export async function appelBasket(env) {
+  try {
+    const o = await depuisR2(env, 'prive/site/bilan_cotes/basket.json'), l = o ? (await o.json()).libre : null;
+    const objet = x => !!x && typeof x === 'object' && !Array.isArray(x);
+    if (objet(l) && objet(l.pret) && objet(l.cases)) return JSON.stringify({ plus: false, pret: l.pret, cases: l.cases });
+  } catch (e) { /* fichier absent ou illisible : rien à annoncer */ }
+  return '{"plus":false}';
+}
+export async function bilanBasket(req, env) {
+  const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
+  if (!(await accesPlus(req, env))) return new Response(req.method === 'HEAD' ? null : await appelBasket(env), { status: 403, headers: h });
+  const o = await depuisR2(env, 'prive/site/bilan_cotes/basket.json');
+  return o ? new Response(req.method === 'HEAD' ? null : o.body, { headers: h }) : new Response('{}', { status: 404, headers: h });
+}
 
 export async function publique(req, chemin, env) {
   if (BILAN_COTES.test(chemin)) return bilanCotes(req, chemin, env);   // 875
+  if (chemin === BILAN_BASKET) return bilanBasket(req, env);   // 1042 : le même bilan, au basket
   if (chemin === DECALAGES) return DECALAGES_PUBLIC ? decalagesJour(req, env)   // 898 : les décalages du jour
     : new Response('{"vide":true}', { status: 404, headers: { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'no-store' } });   // 982 : retirés du site
   if (chemin === SURS) return SURS_PUBLIC ? sursJour(req, env)   // 999 : les plus sûrs du jour
@@ -1700,7 +1723,7 @@ export default {
       // 377 : jamais sur gamesetalgo.com ; clé privée exigée (cookie du Lab ou en-tête X-Cle)
       if (MARQUES.has(url.hostname)) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
       if (!(await autorise(req, env))) return new Response(null, { status: 303, headers: { ...ENTETES_PRIVES, Location: '/connexion?suite=' + encodeURIComponent('/compte/admin') } });
-      return (await adminAnnonces(req, env, url)) || (await adminHebdo(req, env, url)) || (await adminMatin(req, env, url)) || adminComptes(req, env, url);   // 1036   // 640 ; 888 : lettre du lundi
+      return (await adminAnnonces(req, env, url)) || (await adminHebdo(req, env, url)) || (await adminMatin(req, env, url)) || (await adminEntrees(req, env, url)) || adminComptes(req, env, url);   // 1036   // 640 ; 888 : lettre du lundi
     }
     // 334 : site privé, seulement hors de gamesetalgo.com (adresse workers.dev)
     if (!MARQUES.has(url.hostname)) {
