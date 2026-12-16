@@ -30,6 +30,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 HORIZON_H = 72
+GARDE_H = 72     # 1041 (Lucas : « elle peut rester sans être modifiée ? ») : un match commencé reste 3 jours, figé
 POINTS = 40
 
 
@@ -86,7 +87,7 @@ def courbes(lignes, maintenant):
         if DM.books.normalize(r.get('book') or '') != 'pinnacle':
             continue
         debut = _dt(r.get('commence_time'))
-        if debut is None or not (maintenant < debut <= maintenant + dt.timedelta(hours=HORIZON_H)):
+        if debut is None or not (maintenant - dt.timedelta(hours=GARDE_H) < debut <= maintenant + dt.timedelta(hours=HORIZON_H)):
             continue
         lim = min(maintenant, debut)
         h = sorted((t, float(c)) for t, c in ((_dt(p[0]), p[1]) for p in r.get('home_curve') or []) if t and cote_ok(c) and t <= lim)
@@ -109,7 +110,8 @@ def construire(C, maintenant):
         if not kh or not ka or kh == ka:
             continue
         eh, ea = entree(x['h']), entree(x['a'])
-        base = {'d': _iso(x['debut']), 'o': _iso(min(x['h'][0][0], x['a'][0][0])), 'maj': _iso(max(x['h'][-1][0], x['a'][-1][0]))}
+        base = {'d': _iso(x['debut']), 'o': _iso(min(x['h'][0][0], x['a'][0][0])), 'maj': _iso(max(x['h'][-1][0], x['a'][-1][0])),
+                'fige': x['debut'] <= maintenant}                     # 1041 : commencé → la courbe s'arrête au début
         M[f'{kh}|{ka}'] = {**base, 'j': [eh, ea]}
         M[f'{ka}|{kh}'] = {**base, 'j': [ea, eh]}
     return {'genere_le': _iso(maintenant), 'matchs': dict(sorted(M.items()))}
