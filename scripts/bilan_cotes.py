@@ -143,9 +143,43 @@ def _case(L):
 SURF_CODE = {'d': 'Hard', 'i': 'Hard', 't': 'Clay', 'g': 'Grass'}
 
 
-def lignes_source(lignes, noms, femmes):
-    """tennis-data → [(date, clé vainqueur, clé perdant, cote vainqueur, cote perdant, surface, niveau 'A')]."""
+def candidats(noms, femmes):
+    """1044 : {(circuit, famille, initiale): {clés}} — TOUS les joueurs du site qui répondent à ce nom."""
+    vus = collections.defaultdict(set)
+    for k, nom in noms.items():
+        circ = 'WTA' if k in femmes else 'ATP'
+        for c in cles_site(nom):
+            vus[(circ,) + c].add(k)
+    return vus
+
+
+def departager(cands, d, cs_adv, gagne, R):
+    """1044 (Lucas : « pourquoi tous les joueurs n'ont pas ça ? » — Maria Timofeeva, « Timofeeva M. » comme Marina
+    Timofeeva) : parmi les joueurs du site qui répondent au même « Nom I. », celui qui a joué CE match dans nos résultats
+    (joueurs_tous) : même jour à 2 jours près, adversaire au même nom + initiale, même issue. Un seul, sinon personne
+    (jamais de rapprochement douteux)."""
+    ok = []
+    for k in sorted(cands):
+        for x in R.hist.get(k, ()):
+            try:
+                j = dt.date.fromisoformat(str(x[0])[:10])
+            except ValueError:
+                continue
+            if abs((j - d).days) > 2 or int(x[7]) != gagne:
+                continue
+            adv = (getattr(R, 'noms', {}) or {}).get(x[6]) or x[5] or x[6]
+            if cs_adv is None or cs_adv in cles_site(adv):
+                ok.append(k)
+                break
+    return ok[0] if len(ok) == 1 else None
+
+
+def lignes_source(lignes, noms, femmes, R=None):
+    """tennis-data → [(date, clé vainqueur, clé perdant, cote vainqueur, cote perdant, surface, niveau 'A')].
+    1044 : si R (nos résultats) est donné, un nom porté par plusieurs joueurs du site est départagé match par match."""
     lien = associer(noms, femmes)
+    tous = candidats(noms, femmes) if R is not None else {}
+    lignes_source.departages = 0
     out = []
     for x in lignes:
         d, circ, w, l, cw, cl, surf = x[:7]
@@ -153,6 +187,13 @@ def lignes_source(lignes, noms, femmes):
         cs_w, cs_l = cle_source(w), cle_source(l)
         kw = lien.get((circ,) + cs_w) if cs_w else None
         kl = lien.get((circ,) + cs_l) if cs_l else None
+        if R is not None:
+            if kw is None and cs_w and len(tous.get((circ,) + cs_w, ())) > 1:
+                kw = departager(tous[(circ,) + cs_w], d, cs_l, 1, R)
+                lignes_source.departages += kw is not None
+            if kl is None and cs_l and len(tous.get((circ,) + cs_l, ())) > 1:
+                kl = departager(tous[(circ,) + cs_l], d, cs_w, 0, R)
+                lignes_source.departages += kl is not None
         if kw or kl:
             ex = {'m': m} if m is not None else {}
             if len(x) > 8 and est_gc(x[8]):                          # 882
@@ -435,12 +476,12 @@ def depuis_racine(racine, noms, femmes, aujourdhui=None, R=None):
     """tennis-data + (si R, les résultats de joueurs_tous) nos propres clôtures, sans double compte. 881 : aussi le
     tableau de tout le circuit (depuis_racine.circuit)."""
     brut = lire_source(os.path.join(racine, 'historique', 'tennis_data.csv.gz'))
-    A = lignes_source(brut, noms, femmes)
+    A = lignes_source(brut, noms, femmes, R)                  # 1044 : noms partagés départagés par nos résultats
     B = []
     if R is not None:
         deja = {(x[0], frozenset((x[1], x[2]))) for x in A if x[1] and x[2]}
         B = lignes_lab(lire_clotures_uid(racine), R, deja, lire_marche(racine))
-    depuis_racine.sources = {'tennis_data': len(A), 'lab': len(B)}
+    depuis_racine.sources = {'tennis_data': len(A), 'lab': len(B), 'departages': getattr(lignes_source, 'departages', 0)}
     depuis_racine.circuit = circuit_ml([(x[1], x[4], x[5], est_gc(x[8])) for x in brut] +
                                        [('Challenger' if x[6] == 'C' else ('WTA' if x[1] in femmes or x[2] in femmes else 'ATP'), x[3], x[4],
                                          bool(x[7].get('gc'))) for x in B])
