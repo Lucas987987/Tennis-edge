@@ -416,6 +416,28 @@ svg.curve{width:100%;height:auto;display:block}
 .bu-s span{display:flex;flex-direction:column}.bu-s small{color:var(--dim);font-size:.82rem}.bu-s>div>b{font-family:var(--cond);font-size:1.3rem}
 .bu-e{display:flex;flex-direction:column;gap:3px;padding:14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--p2) 35%,transparent);background:color-mix(in srgb,var(--p2) 8%,transparent)}
 .bu-e .t{font-size:.75rem;font-weight:700;letter-spacing:.06em;color:var(--p2)}.bu-e small{color:var(--dim)}
+/* 1053 (16/12/2026, Lucas : « 7 derniers jours ») : la période (le [hidden] cédait devant .seg{display:flex}) ; sous 30 matchs, « X sur N » */
+.bilan-per[hidden],.bilan-per button[hidden]{display:none}
+@media (max-width:520px){.bilan-per{width:100%!important;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-radius:14px}.bilan-per button{line-height:1.2;padding:8px 6px}}
+.bu-g b.peu{font-size:2.6rem}
+/* 1053 (16/12/2026, Lucas : « parcours "Nouveau ici ?" ») : en surimpression en bas de l'écran (rien ne bouge dessous), téléphone d'abord */
+.nv{position:fixed;left:12px;right:12px;bottom:16px;z-index:8600;max-width:440px;margin:0 auto;padding:12px 16px 14px;border-radius:20px;background:var(--panel);color:var(--ink);border:1px solid var(--line2);box-shadow:0 16px 40px rgba(20,10,60,.3)}
+.nv[hidden]{display:none}
+@media (max-width:760px){.nv{bottom:84px}}
+@media (prefers-reduced-motion:no-preference){.nv{animation:nv-in .22s ease-out}}
+@keyframes nv-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.nv-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nv-k{font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.nv-x{flex:none;width:40px;height:40px;margin:0 -10px 0 0;border:0;background:none;color:var(--dim);font-size:1.4rem;line-height:1;cursor:pointer}
+.nv-pts{display:flex;gap:6px;margin:2px 0 10px}.nv-pts i{width:24px;height:4px;border-radius:2px;background:var(--line2)}.nv-pts i.on{background:var(--p1)}
+.nv h3{margin:0 0 6px;font-size:1.15rem;line-height:1.25}
+.nv p{margin:0 0 10px;color:var(--dim);font-size:.93rem;line-height:1.45}
+.nv ul{margin:0 0 10px;padding:0 0 0 18px;font-size:.93rem;line-height:1.45}.nv li{margin:2px 0}
+.nv .nv-prix{color:var(--ink);margin:0 0 4px}.nv .nv-ess{font-size:.82rem}
+.nv-a{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+.nv-a .btn{margin:0;min-height:44px}
+.nv-passer{margin-right:auto;min-height:44px;padding:0 4px;border:0;background:none;color:var(--dim);font:inherit;font-size:.9rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.legal-liens .nv-lien{padding:0;border:0;background:none;color:var(--dim);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 /* 1026 : « En bref » en haut de la fiche (toujours sombre, comme la borne) */
 .en-bref{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:18px;background:#1B1640;color:#F4F1FF;margin:0 0 14px;max-width:560px}
 .en-bref .eb-t{font-size:.75rem;font-weight:700;letter-spacing:.08em;color:#D4FF3A}
@@ -1361,12 +1383,15 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
   <section aria-labelledby="bilan-h">
     <h2 id="bilan-h" data-t="bilan_titre">Tableau des scores</h2>
     <p class="sub" id="bilan-sous"></p>
-    <div class="bilan-un" id="bilan-un" hidden></div>   <!-- 1027 (refonte validée) : le bilan en un chiffre (rendBilanUn) -->
-    <p class="yt-p"><a class="yt-ep" data-yt="12" href="https://youtube.com/shorts/rzUrRkmW_fY" target="_blank" rel="noopener"><svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span data-t="yt12">Vidéo : comment lire le bilan</span></a></p>   <!-- 825 : #12 -->
-    <div class="seg bilan-per" role="group" aria-label="Période" style="width:max-content;margin:0 0 8px" hidden>
+    <!-- 1053 (16/12/2026, Lucas : « 7 derniers jours, même choix de période pour tous les sports ») : la période passe au-dessus
+         du bilan en un chiffre, qu'elle règle aussi (tennis, foot, basket, NBA) -->
+    <div class="seg bilan-per" role="group" aria-label="Période" style="width:max-content;max-width:100%;margin:0 0 12px" hidden>
       <button type="button" data-bp="tout" aria-pressed="true"></button>
       <button type="button" data-bp="30" aria-pressed="false" data-t="bp_30">30 derniers jours</button>
+      <button type="button" data-bp="7" aria-pressed="false" data-t="bp_7" hidden>7 derniers jours</button>   <!-- 1053 -->
     </div>
+    <div class="bilan-un" id="bilan-un" hidden></div>   <!-- 1027 (refonte validée) : le bilan en un chiffre (rendBilanUn) -->
+    <p class="yt-p"><a class="yt-ep" data-yt="12" href="https://youtube.com/shorts/rzUrRkmW_fY" target="_blank" rel="noopener"><svg class="yt-logo" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.6v8.8l7.6-4.4z" fill="#fff"/></svg><span data-t="yt12">Vidéo : comment lire le bilan</span></a></p>   <!-- 825 : #12 -->
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px">
     <div class="seg bilan-circ" role="group" aria-label="Circuit" style="width:max-content">
       <button type="button" data-bc="TOUS" aria-pressed="true" data-t="tous_circuits">Tous</button>
@@ -1433,7 +1458,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
     <p data-t="pied_methode">Méthode : simulation point par point à partir des statistiques de service et de retour de chaque joueur, combinée à un classement Elo par surface, apprise uniquement sur les matchs passés. L'algorithme n'utilise aucune cote de bookmaker.</p>
     <p data-t="pied_jeu">Ce site ne donne pas de conseil de pari. Les paris sportifs sont interdits aux mineurs. Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le 09 74 75 13 13 (appel non surtaxé).</p>
     <p id="maj"></p>
-    <p class="legal-liens"><a href="methode.html" data-t="cm_court" class="lien-methode">Comment ça marche</a> · <a href="apropos.html" data-t="qs_court" class="lien-apropos">Notre projet</a> · <a href="#mentions" data-t="lg_mentions">Mentions légales</a> · <a href="#confidentialite" data-t="lg_confid">Confidentialité</a> · <a href="#cgu" data-t="lg_cgu">Conditions d'utilisation</a> · <a href="#cgv" data-t="lg_cgv">Conditions de vente</a> · <a href="/matchs" data-t="lg_matchs">Matchs analysés</a> · <a href="/joueurs" data-t="lg_joueurs">Joueurs</a> · <a href="/tournois" data-t="lg_tournois">Tournois</a> · <a href="/bilans" data-t="lg_bilans">Bilans de la semaine</a> · <a href="/bilan-saison" data-t="lg_saison">Bilan de la saison</a> · <a href="/tennis-de-table" data-t="lg_tt">Tennis de table</a> · <a href="/badminton" data-t="lg_bad">Badminton</a> · <a href="/basket" data-t="lg_basket">Basket</a> · <a href="/foot" data-t="lg_foot">Foot</a> · <a href="/integrer" data-t="lg_integrer" id="lien-integrer">Intégrer l’algo sur ton site</a></p>   <!-- 903 -->
+    <p class="legal-liens"><a href="methode.html" data-t="cm_court" class="lien-methode">Comment ça marche</a> · <a href="apropos.html" data-t="qs_court" class="lien-apropos">Notre projet</a> · <button type="button" class="nv-lien" data-nv="ouvrir" data-t="nv_lien">Comment ça fonctionne ?</button> · <a href="#mentions" data-t="lg_mentions">Mentions légales</a> · <a href="#confidentialite" data-t="lg_confid">Confidentialité</a> · <a href="#cgu" data-t="lg_cgu">Conditions d'utilisation</a> · <a href="#cgv" data-t="lg_cgv">Conditions de vente</a> · <a href="/matchs" data-t="lg_matchs">Matchs analysés</a> · <a href="/joueurs" data-t="lg_joueurs">Joueurs</a> · <a href="/tournois" data-t="lg_tournois">Tournois</a> · <a href="/bilans" data-t="lg_bilans">Bilans de la semaine</a> · <a href="/bilan-saison" data-t="lg_saison">Bilan de la saison</a> · <a href="/tennis-de-table" data-t="lg_tt">Tennis de table</a> · <a href="/badminton" data-t="lg_bad">Badminton</a> · <a href="/basket" data-t="lg_basket">Basket</a> · <a href="/foot" data-t="lg_foot">Foot</a> · <a href="/integrer" data-t="lg_integrer" id="lien-integrer">Intégrer l’algo sur ton site</a></p>   <!-- 903 ; 1053 (16/12/2026, Lucas : « un lien discret pour rouvrir "Nouveau ici ?" ») : nv-lien -->
   </footer>
   <div id="legal" class="legal" hidden role="dialog" aria-modal="true"><div class="legal-boite"><button type="button" class="legal-x" aria-label="Fermer">×</button><div id="legal-txt"></div></div></div>
 </div>
@@ -1442,7 +1467,7 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
 <div id="video" aria-hidden="true"></div>
 
 <script>/* 03/12/2026 (paquet 656, audit PageSpeed) — visiteur anglophone : les textes fixes passent en anglais AVANT le premier affichage (la page arrive en français), sinon tout se décale quand le script principal les remplace. Même choix de langue que le script principal ; textes identiques à T.en (test). */
-(function(){try{var q=new URLSearchParams(location.search);var l=q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').toLowerCase().indexOf('fr')===0?'fr':'en'));if(l!=='en')return;var E={"arena_btn":"🏟️ Arena · Beat the algo","arena_court":"🏟️ Arena","bad_btn":"🏸 Badminton","bilan_titre":"Scoreboard","bp_30":"Last 30 days","calib_lien":"Details by tour and by favourite band →","calib_sous":"When the algorithm says 70%, that player should win about 7 times out of 10. Each match counts from both sides.","calib_titre":"Calibration: forecast vs reality","yt1":"1-min video: what does 70% mean?","yt12":"Video: how to read the record","cf_sous":"Private: admin only. Updated at every algorithm run.","cf_titre":"Confidence of the day","cm_court":"How it works","lg_integrer":"Embed the algo on your site","cm_lien":"How the algorithm gets its % →","df_sous":"Internal. Last 30 days: every defeat of an algo favourite, with what the match numbers say. None of this changes the %.","df_titre":"Why the favourite lost","fav_filtre":"⭐ My favourites","fd_texte":"The first 100 confirmed accounts are founders, automatically: €9.99 a month guaranteed for life, even if prices go up, and 1-year access at €49.99 on every purchase, as long as access is renewed no later than 7 days after it ends. Nothing to reserve: create your account and confirm your address.","fd_titre":"Founders offer","fiab":"Reliability","fiab_lien":"Why our % can be trusted: calibration and Brier score →","fiab_toutes":"All","fs_sous":"For each stat, the share of cases where the real value fell inside the announced range (80% targeted); for each event, the share where the announced outcome happened. Reliable: 70–90% inside the range, or under 5 points between announced and actual. Under 30 cases: no conclusion.","fs_titre":"Announced stats: what happened","gc_btn":"🏆 Australian Open","h1_titre":"Tennis predictions by algorithm: the win % and full scenario of every match","hc_arena_s":"5 matches a day: beat the algo and win a week of Plus access. Free.","hc_gc_s":"17–31 January in Melbourne: the algo’s % for every match","hc_jeux_s":"“Higher or lower?” and “Algo Smash”: two free games, one daily leaderboard.","hcb_arena":"Arena · Beat the algo","hcb_gc":"Australian Open","hcb_jeux":"Algo’s games","hcb_basket":"Basketball","hcb_foot":"Football","hc_foot_s":"Champions League, Europa League, Conference League, Ligue 1, Premier League, LaLiga, Serie A, Bundesliga…: the algo’s % without any odds, standings and top scorers.","mn_surs":"✅ Today’s most reliable forecasts","mn_foot":"⚽ Football · leagues and European cups","basket_btn":"🏀 Basketball","foot_btn":"⚽ Football","lg_foot":"Football","hc_basket_s":"EuroLeague and EuroCup: the algo’s % and every player’s stats.","lg_basket":"Basketball","jc_sous":"What changed in the model, when, and what each change gained in testing. Rejected changes stay listed.","jc_titre":"Change log","accroche":"Your favourite players and teams, before every match: the algo’s %, the scenario, the stats and an alert on your phone. Tennis, football, basketball.","lede":"Every match is simulated 20,000 times, point by point, by an independent algorithm. We publish its win probability and every result — including when it gets it wrong.","lg_bad":"Badminton","lg_bilans":"Weekly records","lg_saison":"Season review","vd_titre":"How to use the site","vd_sous":"The 1-minute guided tour","lg_cgu":"Terms of use","lg_cgv":"Terms of sale","lg_confid":"Privacy","lg_joueurs":"Players","lg_matchs":"Analysed matches","lg_mentions":"Legal notice","lg_tournois":"Tournaments","lg_tt":"Table tennis","tr_titre":"🔎 Find me matches","nb_matchs":"Matches","nb_qa":"Ask","nb_dc":"Gaps","nb_bilan":"Record","nb_plus":"Plus","nb_arena":"Arena","liste_sous":"Pick a matchup to open its sets, scores, stats and 20,000-run simulation. Times in your device's time zone.","liste_titre":"All matches","marque":"tennis · basketball · football","mdj_sous":"Picked by a fixed rule: the day's biggest ATP/WTA matchup (sum of Elo ratings), never by how confident the algorithm is.","mdj_titre":"Match of the day","mn_btn":"☰ Menu","mn_jeux":"🎮 Algo’s games","mn_regl":"⚙️ Settings","mn_tops":"🏆 Season leaders","mn_algo_joueurs":"🔮 Players and the algo","mn_dc":"🎯 Today’s gaps","mr_langue":"Language","mr_son":"Sound","mr_theme":"Theme","niv_fragile":"Fragile","niv_normal":"Normal","pied_jeu":"This site gives no betting advice. Sports betting is for adults only. Gambling carries risks: debt, isolation, addiction. In France, call 09 74 75 13 13 for help.","pied_methode":"Method: point-by-point simulation from each player's serve and return statistics, combined with a surface-specific Elo rating, trained only on past matches. The algorithm uses no bookmaker odds.","pli_bilan":"Show the detail: match-by-match results, curve and bands","pli_fs":"Show each statistic: announced vs actual","plus_bientot":"💳 Card or bank transfer · create your account, then pick your plan.","plus_essai":"New account: 3 days of Plus access on us, no card and no subscription to activate. Nothing renews.","plus_exemple":"See an example: the match of the day, free in full","plus_texte":"The full scenario of every match, simulated 20,000 times. 18 benefits, one access.","plus_titre":"Game Set Algo Plus","pv_lien":"Why our % can be trusted →","pv_note":"Everything is published before the match, sealed, misses included.","pwa_installer":"📲 Install the app on this phone","rs_suivre":"Follow the algo","qs_court":"Our project","qualite_sous":"Audit of the player-profile file used by the simulation. Effective points include time weighting.","qualite_titre":"Serve and return data","recherche_label":"Search matches","suivi_titre":"New reliability: prospective tracking","th_auto":"Auto","th_clair":"Light","th_sombre":"Dark","tous_circuits":"All","tt_btn":"🏓 Table tennis","verrou_cta_compte":"Create an account · 3 days free","cp_btn":"Log in","pv_cta_ins":"Follow my favourites · 3 days free","pv_top_l":"when the algo is most confident (top 30%)","nh_bilan":"Record","nb_accueil":"Home","nb_tennis":"Tennis","nb_foot":"Football","nb_basket":"Basketball","tu_arena":"Arena","tu_arena_s":"Beat the algo on 5 matches, free","cm_tout":"How does it work? 3 steps ›","oj_titre":"🎁 Free today","oj_sous":"Two matches per sport, in full, no account needed.","tu_matchs":"All matches","tu_matchs_s":"The % of every match today","tu_surs":"Most reliable","tu_surs_s":"The ones that come true most often","tu_plus":"Plus","tu_plus_s":"Everything on your favourites","tu_bilan":"Track record","tu_bilan_s":"Hits and misses, all published","mn_basket":"🏀 Basketball · EuroLeague, EuroCup, NBA"};document.documentElement.lang='en';var n=document.querySelectorAll('[data-t]');for(var i=0;i<n.length;i++){var k=n[i].getAttribute('data-t');if(Object.prototype.hasOwnProperty.call(E,k))n[i].textContent=E[k];}var x=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};x('b-compte',E.cp_btn);x('pv-cta',E.pv_cta_ins);x('pv-top-l',E.pv_top_l);x('pv-pct-l','winners found over … matches');var b=document.getElementById('atouts-band');if(b)b.innerHTML='<span>🎬 <b>The full scenario</b> of every match</span><span>🎾 <b>20,000</b> simulations per match</span><span>🔒 Published before the match, never edited</span>';}catch(e){}})();</script>
+(function(){try{var q=new URLSearchParams(location.search);var l=q.get('lang')||localStorage.getItem('te_lang')||(/bot|crawler|spider|Google-InspectionTool/i.test(navigator.userAgent||'')?'fr':((navigator.language||'fr').toLowerCase().indexOf('fr')===0?'fr':'en'));if(l!=='en')return;var E={"arena_btn":"🏟️ Arena · Beat the algo","arena_court":"🏟️ Arena","bad_btn":"🏸 Badminton","bilan_titre":"Scoreboard","bp_30":"Last 30 days","bp_7":"Last 7 days","nv_lien":"How does it work?","calib_lien":"Details by tour and by favourite band →","calib_sous":"When the algorithm says 70%, that player should win about 7 times out of 10. Each match counts from both sides.","calib_titre":"Calibration: forecast vs reality","yt1":"1-min video: what does 70% mean?","yt12":"Video: how to read the record","cf_sous":"Private: admin only. Updated at every algorithm run.","cf_titre":"Confidence of the day","cm_court":"How it works","lg_integrer":"Embed the algo on your site","cm_lien":"How the algorithm gets its % →","df_sous":"Internal. Last 30 days: every defeat of an algo favourite, with what the match numbers say. None of this changes the %.","df_titre":"Why the favourite lost","fav_filtre":"⭐ My favourites","fd_texte":"The first 100 confirmed accounts are founders, automatically: €9.99 a month guaranteed for life, even if prices go up, and 1-year access at €49.99 on every purchase, as long as access is renewed no later than 7 days after it ends. Nothing to reserve: create your account and confirm your address.","fd_titre":"Founders offer","fiab":"Reliability","fiab_lien":"Why our % can be trusted: calibration and Brier score →","fiab_toutes":"All","fs_sous":"For each stat, the share of cases where the real value fell inside the announced range (80% targeted); for each event, the share where the announced outcome happened. Reliable: 70–90% inside the range, or under 5 points between announced and actual. Under 30 cases: no conclusion.","fs_titre":"Announced stats: what happened","gc_btn":"🏆 Australian Open","h1_titre":"Tennis predictions by algorithm: the win % and full scenario of every match","hc_arena_s":"5 matches a day: beat the algo and win a week of Plus access. Free.","hc_gc_s":"17–31 January in Melbourne: the algo’s % for every match","hc_jeux_s":"“Higher or lower?” and “Algo Smash”: two free games, one daily leaderboard.","hcb_arena":"Arena · Beat the algo","hcb_gc":"Australian Open","hcb_jeux":"Algo’s games","hcb_basket":"Basketball","hcb_foot":"Football","hc_foot_s":"Champions League, Europa League, Conference League, Ligue 1, Premier League, LaLiga, Serie A, Bundesliga…: the algo’s % without any odds, standings and top scorers.","mn_surs":"✅ Today’s most reliable forecasts","mn_foot":"⚽ Football · leagues and European cups","basket_btn":"🏀 Basketball","foot_btn":"⚽ Football","lg_foot":"Football","hc_basket_s":"EuroLeague and EuroCup: the algo’s % and every player’s stats.","lg_basket":"Basketball","jc_sous":"What changed in the model, when, and what each change gained in testing. Rejected changes stay listed.","jc_titre":"Change log","accroche":"Your favourite players and teams, before every match: the algo’s %, the scenario, the stats and an alert on your phone. Tennis, football, basketball.","lede":"Every match is simulated 20,000 times, point by point, by an independent algorithm. We publish its win probability and every result — including when it gets it wrong.","lg_bad":"Badminton","lg_bilans":"Weekly records","lg_saison":"Season review","vd_titre":"How to use the site","vd_sous":"The 1-minute guided tour","lg_cgu":"Terms of use","lg_cgv":"Terms of sale","lg_confid":"Privacy","lg_joueurs":"Players","lg_matchs":"Analysed matches","lg_mentions":"Legal notice","lg_tournois":"Tournaments","lg_tt":"Table tennis","tr_titre":"🔎 Find me matches","nb_matchs":"Matches","nb_qa":"Ask","nb_dc":"Gaps","nb_bilan":"Record","nb_plus":"Plus","nb_arena":"Arena","liste_sous":"Pick a matchup to open its sets, scores, stats and 20,000-run simulation. Times in your device's time zone.","liste_titre":"All matches","marque":"tennis · basketball · football","mdj_sous":"Picked by a fixed rule: the day's biggest ATP/WTA matchup (sum of Elo ratings), never by how confident the algorithm is.","mdj_titre":"Match of the day","mn_btn":"☰ Menu","mn_jeux":"🎮 Algo’s games","mn_regl":"⚙️ Settings","mn_tops":"🏆 Season leaders","mn_algo_joueurs":"🔮 Players and the algo","mn_dc":"🎯 Today’s gaps","mr_langue":"Language","mr_son":"Sound","mr_theme":"Theme","niv_fragile":"Fragile","niv_normal":"Normal","pied_jeu":"This site gives no betting advice. Sports betting is for adults only. Gambling carries risks: debt, isolation, addiction. In France, call 09 74 75 13 13 for help.","pied_methode":"Method: point-by-point simulation from each player's serve and return statistics, combined with a surface-specific Elo rating, trained only on past matches. The algorithm uses no bookmaker odds.","pli_bilan":"Show the detail: match-by-match results, curve and bands","pli_fs":"Show each statistic: announced vs actual","plus_bientot":"💳 Card or bank transfer · create your account, then pick your plan.","plus_essai":"New account: 3 days of Plus access on us, no card and no subscription to activate. Nothing renews.","plus_exemple":"See an example: the match of the day, free in full","plus_texte":"The full scenario of every match, simulated 20,000 times. 18 benefits, one access.","plus_titre":"Game Set Algo Plus","pv_lien":"Why our % can be trusted →","pv_note":"Everything is published before the match, sealed, misses included.","pwa_installer":"📲 Install the app on this phone","rs_suivre":"Follow the algo","qs_court":"Our project","qualite_sous":"Audit of the player-profile file used by the simulation. Effective points include time weighting.","qualite_titre":"Serve and return data","recherche_label":"Search matches","suivi_titre":"New reliability: prospective tracking","th_auto":"Auto","th_clair":"Light","th_sombre":"Dark","tous_circuits":"All","tt_btn":"🏓 Table tennis","verrou_cta_compte":"Create an account · 3 days free","cp_btn":"Log in","pv_cta_ins":"Follow my favourites · 3 days free","pv_top_l":"when the algo is most confident (top 30%)","nh_bilan":"Record","nb_accueil":"Home","nb_tennis":"Tennis","nb_foot":"Football","nb_basket":"Basketball","tu_arena":"Arena","tu_arena_s":"Beat the algo on 5 matches, free","cm_tout":"How does it work? 3 steps ›","oj_titre":"🎁 Free today","oj_sous":"Two matches per sport, in full, no account needed.","tu_matchs":"All matches","tu_matchs_s":"The % of every match today","tu_surs":"Most reliable","tu_surs_s":"The ones that come true most often","tu_plus":"Plus","tu_plus_s":"Everything on your favourites","tu_bilan":"Track record","tu_bilan_s":"Hits and misses, all published","mn_basket":"🏀 Basketball · EuroLeague, EuroCup, NBA"};document.documentElement.lang='en';var n=document.querySelectorAll('[data-t]');for(var i=0;i<n.length;i++){var k=n[i].getAttribute('data-t');if(Object.prototype.hasOwnProperty.call(E,k))n[i].textContent=E[k];}var x=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};x('b-compte',E.cp_btn);x('pv-cta',E.pv_cta_ins);x('pv-top-l',E.pv_top_l);x('pv-pct-l','winners found over … matches');var b=document.getElementById('atouts-band');if(b)b.innerHTML='<span>🎬 <b>The full scenario</b> of every match</span><span>🎾 <b>20,000</b> simulations per match</span><span>🔒 Published before the match, never edited</span>';}catch(e){}})();</script>
 <script>
 (function(){
 'use strict';
@@ -1689,6 +1714,16 @@ const T = {
   detail_plus:'Détail complet : offre Plus', detail_ici:'Détail complet ci-dessus',
   bilan_titre:'Tableau des scores',
   bp_tout:d=>`Depuis le ${dateLong(d)}`, bp_30:'30 derniers jours',
+  // 1053 (16/12/2026, Lucas : « 7 derniers jours, même choix de période pour tous les sports ») : le bilan en un chiffre
+  bp_7:'7 derniers jours', bu_tennis:'de vainqueurs trouvés au tennis', bu_tennis_n:'vainqueurs trouvés au tennis', bu_tennis_l:'Tennis', bu_foot:'Foot (issue la plus probable)', bu_euro:'EuroLeague · EuroCup', bu_nba:'NBA (en rodage)',
+  bu_sous_tout:(n,d)=>`sur ${fmt(n)} matchs${d ? ' depuis le ' + d : ''}, chaque % publié avant le match`, bu_sous_per:(n,k)=>`sur ${fmt(n)} matchs ces ${k} derniers jours, chaque % publié avant le match`,
+  bu_sur:(ok,n)=>`${fmt(ok)} sur ${fmt(n)}`, bu_matchs:n=>`${fmt(n)} match${n > 1 ? 's' : ''}`, bu_peu:'Peu de matchs : rien n’est conclu.', bu_nd:'Pas encore calculé sur cette période', bu_aucun:'Aucun match sur cette période',
+  // 1053 (16/12/2026, Lucas : « parcours "Nouveau ici ?" ») : trois écrans courts au premier passage
+  nv_lien:'Comment ça fonctionne ?', nv_k:e=>`Nouveau ici ? · ${e}/3`, nv_passer:'Passer', nv_suivant:'Suivant ›', nv_bilan:'Voir le tableau', nv_fin:'J’ai compris', nv_plus:'Découvrir Plus',
+  nv_t1:'Le % de l’algo', nv_1:n=>`Chaque match de tennis est simulé ${fmt(n)} fois, point par point. Aucune cote n’entre dans le calcul : le % de victoire vient de l’algo seul.`,
+  nv_t2:'On montre tout', nv_2:'Chaque % est publié avant le match, puis comparé au résultat. Le tableau des scores garde tout, erreurs comprises : rien n’est trié.',
+  nv_t3:'Plus', nv_3:['Tous les matchs en entier, pas seulement les offerts', 'La courbe des prix de chaque match', '« Son passé à ce prix », pour chaque joueur', 'Les alertes avant les matchs de tes favoris'],
+  nv_prix:(m,a)=>`${m} par mois${a ? ` · ${a} l’année` : ''}`,
   bilan_sous:d=>`Tous les matchs ATP, WTA et Challenger pronostiqués depuis le ${dateLong(d)}, sans aucun tri. Jugés sur le dernier pronostic affiché avant le match. Abandons et forfaits exclus.`,
   matchs_juges:'Matchs jugés', vainqueurs:'Vainqueurs trouvés', brier:'Score de Brier', brier_aide:'0,25 = pile ou face ; plus bas = mieux',
   par_circuit:'Par circuit', courbe_aria:'Taux de vainqueurs trouvés, cumulé jour après jour',
@@ -2176,6 +2211,16 @@ const T = {
   detail_plus:'Full breakdown: Plus', detail_ici:'Full breakdown above',
   bilan_titre:'Scoreboard',
   bp_tout:d=>`Since ${dateLong(d)}`, bp_30:'Last 30 days',
+  // 1053 (16/12/2026, Lucas : « 7 derniers jours, même choix de période pour tous les sports ») : the record in one number
+  bp_7:'Last 7 days', bu_tennis:'of tennis winners found', bu_tennis_n:'tennis winners found', bu_tennis_l:'Tennis', bu_foot:'Football (most likely outcome)', bu_euro:'EuroLeague · EuroCup', bu_nba:'NBA (learning)',
+  bu_sous_tout:(n,d)=>`over ${fmt(n)} matches${d ? ' since ' + d : ''}, every % published before the match`, bu_sous_per:(n,k)=>`over ${fmt(n)} matches in the last ${k} days, every % published before the match`,
+  bu_sur:(ok,n)=>`${fmt(ok)} of ${fmt(n)}`, bu_matchs:n=>`${fmt(n)} match${n > 1 ? 'es' : ''}`, bu_peu:'Few matches: nothing is concluded.', bu_nd:'Not computed for this period yet', bu_aucun:'No match in this period',
+  // 1053 (16/12/2026, Lucas : « parcours "Nouveau ici ?" ») : three short screens on the first visit
+  nv_lien:'How does it work?', nv_k:e=>`New here? · ${e}/3`, nv_passer:'Skip', nv_suivant:'Next ›', nv_bilan:'See the scoreboard', nv_fin:'Got it', nv_plus:'Discover Plus',
+  nv_t1:'The algo’s %', nv_1:n=>`Every tennis match is simulated ${fmt(n)} times, point by point. No odds go into it: the win % comes from the algo alone.`,
+  nv_t2:'We show everything', nv_2:'Every % is published before the match, then checked against the result. The scoreboard keeps it all, misses included: nothing is filtered out.',
+  nv_t3:'Plus', nv_3:['Every match in full, not only the free ones', 'The price chart of every match', 'Each player’s record at this price', 'Alerts before your favourites’ matches'],
+  nv_prix:(m,a)=>`${m} a month${a ? ` · ${a} a year` : ''}`,
   bilan_sous:d=>`Every ATP, WTA and Challenger match predicted since ${dateLong(d)}, with nothing filtered out. Judged on the last prediction shown before the match. Retirements and walkovers excluded.`,
   matchs_juges:'Matches judged', vainqueurs:'Winners called', brier:'Brier score', brier_aide:'0.25 = coin flip; lower is better',
   par_circuit:'By tour', courbe_aria:'Share of winners called, cumulative day by day',
@@ -11546,34 +11591,85 @@ function derniereErreur(){
   if (!h || !a) return null;
   return { fav: best.p > .5 ? h : a, autre: best.p > .5 ? a : h, pf: Math.max(best.p, 1 - best.p), debut: x.debut };
 }
+// 1053 (16/12/2026, Lucas : « 7 derniers jours » et « même choix de période pour tous les sports ») — la période choisie
+// (perBilan : « tout », « 30 », « 7 ») règle le chiffre principal ET chaque ligne de sport. Tennis : D.bilan_30j /
+// D.bilan_7j (simulateur/vitrine.py). Foot, basket, NBA : bilan_periodes du fichier publié (previsions_foot.py,
+// previsions.py, previsions_nba.py) ; à défaut, la période est recomptée ici sur les résultats match par match déjà
+// publiés (foot : 14 jours, basket et NBA : 10 jours), seulement si la liste couvre toute la période. Même jugement que
+// bilan_direct. Sous 30 matchs : « X sur N », jamais de %, et « peu de matchs : rien n'est conclu ».
+const BP_N_MIN = 30;
+function bpDepuis(per){ const k = per === '7' ? 7 : per === '30' ? 30 : 0; return k ? jourParis(Date.now() - (k - 1) * 864e5) : null; }
+function bpSport(d, per, foot){
+  if (!d) return null;
+  if (per === 'tout') {
+    if (foot) {
+      if (!d.championnats) return null;
+      let n = 0, ok = 0;
+      for (const c of Object.values(d.championnats)) { const x = (c && c.direct) || {}, nn = x.n1n2 != null ? x.n1n2 : (x.n_1n2 || 0);   // 1053 : le fichier écrit n_1n2 et favori_gagne
+        n += nn; ok += x.favori_ok != null ? x.favori_ok : Math.round((x.favori_gagne || 0) * nn / 100); }
+      return n ? { n, ok } : null;
+    }
+    const bd = d.bilan_direct; if (!bd) return null;
+    let n = 0, ok = 0;
+    for (const [k, v] of Object.entries(bd)) if (k !== 'depuis' && v) { n += v.n || 0; ok += v.ok || 0; }
+    return n ? { n, ok } : null;
+  }
+  const P = d.bilan_periodes && d.bilan_periodes[per];
+  if (P && typeof P.n === 'number') return { n: P.n, ok: P.ok || 0 };
+  const deb = bpDepuis(per), R = ['1', 'N', '2'];
+  let n = 0, ok = 0, couvre = false;
+  for (const m of d.matchs || []) {
+    const j = m && m.debut ? jourParis(utc(m.debut)) : String((m && m.date) || '');
+    if (!j) continue;
+    if (j < deb) { couvre = true; continue; }
+    if (foot) {
+      const p = m.p && m.p['1n2'], sc = m.s90 || (m.prol ? null : m.score);
+      if (!m.fini || !p || !Array.isArray(sc) || !R.every(r => typeof p[r] === 'number')) continue;
+      const o = sc[0] > sc[1] ? '1' : sc[0] === sc[1] ? 'N' : '2';
+      n++; if (R.reduce((a, r) => p[r] > p[a] ? r : a, '1') === o) ok++;
+    } else {
+      if (m.statut !== 'termine' || typeof m.p_publie !== 'number' || m.pd == null || m.pd === m.pe) continue;
+      n++; if ((m.p_publie >= 50) === (m.pd > m.pe)) ok++;
+    }
+  }
+  return couvre ? { n, ok } : null;
+}
+function bpTennis(per){
+  if (per === '30' && D.bilan_30j) return D.bilan_30j;
+  if (per === '7' && D.bilan_7j) return D.bilan_7j;
+  return null;
+}
 function rendBilanUn(){
   const z = document.getElementById('bilan-un'); if (!z || !D) return;
-  const B = D.bilan || D.bilan_resume || {}, g = B.global, fr = L === 'fr';
+  const per = perBilan !== 'tout' && bpTennis(perBilan) ? perBilan : 'tout';   // 1053
+  const B = per === 'tout' ? (D.bilan || D.bilan_resume || {}) : bpTennis(per), g = B.global, fr = L === 'fr';
   if (!g || !g.n) { z.hidden = true; return; }
   const dep = B.depuis ? new Date(B.depuis + 'T12:00:00Z').toLocaleDateString(fr ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) : '';
-  const lignes = [[fr ? 'Tennis' : 'Tennis', `${fmt(g.n)} ${fr ? 'matchs' : 'matches'}`, pc(g.pct)]];
-  const som = (o, k1, k2) => Object.values(o || {}).reduce((a, v) => [a[0] + ((v && v[k1]) || 0), a[1] + ((v && v[k2]) || 0)], [0, 0]);
-  if (OJ_FOOT && OJ_FOOT.championnats) {
-    const [ok, n] = Object.values(OJ_FOOT.championnats).reduce((a, c) => [a[0] + ((c.direct || {}).favori_ok || 0), a[1] + ((c.direct || {}).n1n2 || 0)], [0, 0]);
-    if (n) lignes.push([fr ? 'Foot (issue la plus probable)' : 'Football (most likely outcome)', `${fmt(n)} ${fr ? 'matchs' : 'matches'}`, pc(100 * ok / n)]);
-  }
-  for (const [d, nom] of [[OJ_BASKET, fr ? 'EuroLeague · EuroCup' : 'EuroLeague · EuroCup'], [OJ_NBA, fr ? 'NBA (en rodage)' : 'NBA (learning)']]) {
-    const bd = d && d.bilan_direct; if (!bd) continue;
-    const [n, ok] = som(Object.fromEntries(Object.entries(bd).filter(([k]) => k !== 'depuis')), 'n', 'ok');
-    if (n) lignes.push([nom, `${fmt(n)} ${fr ? 'matchs' : 'matches'}`, n >= 30 ? pc(100 * ok / n) : (fr ? `${ok} sur ${n}` : `${ok} of ${n}`)]);
+  const peu = n => n < BP_N_MIN;                                                    // 1053 : sous 30 matchs, rien n'est conclu
+  const val = (ok, n) => peu(n) ? t('bu_sur', ok, n) : pc(100 * ok / n);
+  const gOk = g.vainqueurs != null ? g.vainqueurs : Math.round((g.pct || 0) * g.n / 100);
+  const lignes = [[t('bu_tennis_l'), g.n, peu(g.n) ? t('bu_sur', gOk, g.n) : pc(g.pct)]];
+  for (const [d, nom, foot] of [[OJ_FOOT, t('bu_foot'), true], [OJ_BASKET, t('bu_euro'), false], [OJ_NBA, t('bu_nba'), false]]) {
+    if (!d) continue;
+    const x = bpSport(d, 'tout', foot); if (!x) continue;                           // pas de ligne pour un sport sans bilan
+    const y = per === 'tout' ? x : bpSport(d, per, foot);
+    lignes.push(!y ? [nom, null, '—'] : [nom, y.n, y.n ? val(y.ok, y.n) : '—']);
   }
   const e = derniereErreur();
-  z.innerHTML = `<div class="bu-g"><b>${pc(g.pct)}</b><span>${esc(fr ? 'de vainqueurs trouvés au tennis' : 'of tennis winners found')}</span><small>${esc(fr ? `sur ${fmt(g.n)} matchs${dep ? ' depuis le ' + dep : ''}, chaque % publié avant le match` : `over ${fmt(g.n)} matches${dep ? ' since ' + dep : ''}, every % published before the match`)}</small></div>`
-    + `<div class="bu-s">${lignes.map(l => `<div><span><b>${esc(l[0])}</b><small>${esc(l[1])}</small></span><b>${esc(l[2])}</b></div>`).join('')}</div>`
+  const sous = per === 'tout' ? t('bu_sous_tout', g.n, dep) : t('bu_sous_per', g.n, per);
+  const pet = n => n == null ? t('bu_nd') : !n ? t('bu_aucun') : t('bu_matchs', n) + (peu(n) ? ' · ' + t('bu_peu') : '');
+  z.innerHTML = `<div class="bu-g"><b${peu(g.n) ? ' class="peu"' : ''}>${esc(lignes[0][2])}</b><span>${esc(t(peu(g.n) ? 'bu_tennis_n' : 'bu_tennis'))}</span><small>${esc(sous)}${peu(g.n) ? ' · ' + esc(t('bu_peu')) : ''}</small></div>`
+    + `<div class="bu-s">${lignes.map(l => `<div><span><b>${esc(l[0])}</b><small>${esc(pet(l[1]))}</small></span><b>${esc(l[2])}</b></div>`).join('')}</div>`
     + (e ? `<div class="bu-e"><span class="t">${esc(fr ? 'LA DERNIÈRE ERREUR' : 'THE LATEST MISS')}</span><b>${esc(fr ? `${jourCourt(e.debut)} : l’algo donnait ${e.fav} à ${pc0(e.pf)} contre ${e.autre}` : `${jourCourt(e.debut)}: the algo gave ${e.fav} ${pc0(e.pf)} against ${e.autre}`)}</b><small>${esc(fr ? `${e.autre} a gagné. On la montre ici, comme toutes les autres.` : `${e.autre} won. We show it here, like every other one.`)}</small></div>` : '');
   z.hidden = false;
 }
 function rendBilan(){
   try { rendBilanUn(); } catch (e) { /* 1027 : jamais bloquant */ }
   const bp = document.querySelector('.bilan-per');
-  if (bp) { bp.hidden = !D.bilan_30j; bp.querySelector('[data-bp="tout"]').textContent = t('bp_tout', (D.bilan || {}).depuis || '2026-10-21');
-    bp.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bp === perBilan))); }
-  const B = (perBilan === '30' && D.bilan_30j) || D.bilan || {}, C = circBilan==='TOUS' ? null : (B.par_circuit||{})[circBilan];
+  if (perBilan !== 'tout' && !bpTennis(perBilan)) perBilan = 'tout';            // 1053 : une période sans données revient à « tout »
+  if (bp) { bp.hidden = !(D.bilan_30j || D.bilan_7j); bp.querySelector('[data-bp="tout"]').textContent = t('bp_tout', (D.bilan || {}).depuis || '2026-10-21');
+    bp.querySelectorAll('button').forEach(b => { b.hidden = b.dataset.bp !== 'tout' && !bpTennis(b.dataset.bp); b.setAttribute('aria-pressed', String(b.dataset.bp === perBilan)); }); }   // 1053 : « 7 derniers jours »
+  const B = bpTennis(perBilan) || D.bilan || {}, C = circBilan==='TOUS' ? null : (B.par_circuit||{})[circBilan];
   // 01/12/2026 (paquet 605, Lucas : « le bouton top 30 % » sur le tableau des scores) : les mêmes chiffres, calculés sur le
   // top 30 % de confiance de la période et du circuit choisis (vitrine._top_confiance, trié sur le % annoncé avant le match)
   const TB = (C ? C.top_confiance : B.top_confiance) || null, tbB = document.getElementById('bilan-top-filtre');
@@ -13007,6 +13103,7 @@ document.addEventListener('click', ev => {
   if (navigator.clipboard) navigator.clipboard.writeText(tx + ' ' + u).then(() => { const z = b.closest('.parrain') && b.closest('.parrain').querySelector('[role=status]'); if (z) z.textContent = t('pr_copie'); });
 });
 function ouvrirCompte(vue, msg, ok, jeton){
+  try { nvCacher(); } catch (e) { /* 1053 : jamais deux fenêtres à la fois */ }
   if (vue === 'inscription') stat('inscription_ouverte');           // 479
   const boite = document.getElementById('compte-boite'), fond = document.getElementById('compte-fond');
   const champ = (id, lib, type, ac) => `<label for="${id}">${esc(lib)}</label><input id="${id}" type="${type}" autocomplete="${ac}" ${type==='email'?'inputmode="email"':''} required>`;
@@ -13250,6 +13347,70 @@ function chargerInterne(){
   });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fermer(); });
 })();
+// 1053 (16/12/2026, Lucas : « parcours "Nouveau ici ?" au premier passage d'un visiteur ») — trois écrans courts, en
+// surimpression en bas de l'écran (rien ne bouge dessous) : 1) le % de l'algo, 2) on montre tout (bouton vers le tableau
+// des scores), 3) ce que donne Plus, au prix envoyé par le serveur (TARIFS_SITE / LANC_SITE : jamais écrit en dur ; sans
+// prix connu, pas de prix). Seulement pour un visiteur SANS COMPTE, jamais pour un robot (même règle que la langue :
+// bot, crawler, spider, Google-InspectionTool ; plus Lighthouse, navigateur piloté), ni sur les images et vidéos, ni en
+// même temps que la boîte du compte, « Qui veux-tu suivre ? » (ONB, 1023) ou sa notification (onb-toast). Passé, fermé
+// ou terminé : plus jamais (localStorage, gsa_nv_vu) ; rouvert par « Comment ça fonctionne ? » en bas de page.
+// Compteurs anonymes (workers/algo/ventes.js) : nv_ouvert, nv_suivant, nv_passer, nv_plus.
+const NV_CLE = 'gsa_nv_vu', NV = { etape: 0 };
+const nvRobot = () => { try { return /bot|crawler|spider|slurp|Google-InspectionTool|Lighthouse|HeadlessChrome/i.test(navigator.userAgent || '') || !!navigator.webdriver; } catch (e) { return true; } };
+function nvDejaVu(){ try { return !!localStorage.getItem(NV_CLE); } catch (e) { return true; } }   // sans localStorage : jamais tout seul
+function nvRetenir(){ try { localStorage.setItem(NV_CLE, String(Date.now())); } catch (e) { /* rien */ } }
+function nvGene(){                                                  // une autre fenêtre est déjà là : rien
+  const f = document.getElementById('compte-fond');
+  return !!(f && !f.hidden) || !!ONB.ouvert || !!document.getElementById('onb-toast')
+    || /^#(mentions|confidentialite|cgu|cgv)$/.test(location.hash || '') || !!document.querySelector('.live-match.plein');
+}
+function nvPlanifier(o){
+  // sur gamesetalgo.com, il faut la réponse du serveur (« sans compte » sûr) ; ailleurs (copie de secours) pas de comptes
+  const sur = /(^|\.)gamesetalgo\.com$/.test(location.hostname || '');
+  if (MODE_IMAGE || !o || o.compte || o.admin || (sur && !o.ok) || nvRobot() || nvDejaVu()) return;
+  setTimeout(() => { try { if (!COMPTE && !nvDejaVu() && !nvGene()) nvOuvrir(); } catch (e) { /* jamais bloquant */ } }, 2500);
+}
+function nvPrix(){
+  const T = TARIFS_SITE; if (!T || T.mois == null) return '';
+  const an = LANC_SITE && LANC_SITE.annee != null ? LANC_SITE.annee : T.annee;
+  return t('nv_prix', euros(T.mois), an != null ? euros(an) : '');
+}
+function nvRendre(){
+  let z = document.getElementById('nv');
+  if (!z) { z = document.createElement('div'); z.id = 'nv'; z.className = 'nv'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'false'); z.setAttribute('aria-labelledby', 'nv-t'); document.body.appendChild(z); }
+  const e = NV.etape, prix = e === 2 ? nvPrix() : '';
+  const corps = e === 0 ? `<p>${esc(t('nv_1', (D && D.simulations) || 20000))}</p>`
+    : e === 1 ? `<p>${esc(t('nv_2'))}</p>`
+    : `<ul>${t('nv_3').map(x => `<li>${esc(x)}</li>`).join('')}</ul>${prix ? `<p class="nv-prix"><b>${esc(prix)}</b></p>` : ''}<p class="nv-ess">${esc(t('plus_essai'))}</p>`;
+  const passer = `<button type="button" class="nv-passer" data-nv="passer">${esc(t('nv_passer'))}</button>`;
+  const actions = e === 0 ? passer + `<button type="button" class="btn go" data-nv="suivant">${esc(t('nv_suivant'))}</button>`
+    : e === 1 ? passer + `<button type="button" class="btn" data-nv="bilan">${esc(t('nv_bilan'))}</button><button type="button" class="btn go" data-nv="suivant">${esc(t('nv_suivant'))}</button>`
+    : `<button type="button" class="nv-passer" data-nv="fin">${esc(t('nv_fin'))}</button><button type="button" class="btn go" data-nv="plus">${esc(t('nv_plus'))}</button>`;
+  z.innerHTML = `<div class="nv-h"><span class="nv-k">${esc(t('nv_k', e + 1))}</span><button type="button" class="nv-x" data-nv="passer" aria-label="${esc(t('cp_fermer'))}">×</button></div>`
+    + `<div class="nv-pts" aria-hidden="true">${[0, 1, 2].map(i => `<i${i <= e ? ' class="on"' : ''}></i>`).join('')}</div><h3 id="nv-t">${esc(t('nv_t' + (e + 1)))}</h3>${corps}<div class="nv-a">${actions}</div>`;
+  z.hidden = false;
+}
+function nvOuvrir(main){
+  NV.etape = 0; stat('nv_ouvert'); nvRendre();
+  if (main) { const b = document.querySelector('#nv .btn.go'); if (b && b.focus) b.focus(); }
+}
+function nvFermer(retenir){ const z = document.getElementById('nv'); if (z) z.hidden = true; if (retenir) nvRetenir(); }
+const nvVisible = () => { const z = document.getElementById('nv'); return !!z && !z.hidden; };
+function nvCacher(){ if (nvVisible()) nvFermer(false); }           // la boîte du compte s'ouvre : rien n'est retenu
+function nvAller(id){ const x = document.getElementById(id); if (x) x.scrollIntoView({ block: 'start', behavior: MOINS_ANIM ? 'auto' : 'smooth' }); }
+document.addEventListener('click', ev => {
+  const a = ev.target && ev.target.closest && ev.target.closest('[data-nv]'); if (!a) return;
+  ev.preventDefault();
+  const k = a.dataset.nv, dans = !!(a.closest && a.closest('#nv'));
+  const suite = () => { nvRendre(); if (dans) { const b = document.querySelector('#nv .btn.go'); if (b && b.focus) b.focus(); } };
+  if (k === 'ouvrir') return nvOuvrir(true);
+  if (k === 'suivant') { stat('nv_suivant'); NV.etape = Math.min(2, NV.etape + 1); return suite(); }
+  if (k === 'bilan') { stat('nv_suivant'); NV.etape = 2; suite(); return nvAller('bilan-h'); }
+  if (k === 'passer') { stat('nv_passer'); return nvFermer(true); }
+  if (k === 'fin') { stat('nv_suivant'); return nvFermer(true); }
+  if (k === 'plus') { stat('nv_plus'); nvFermer(true); return nvAller('plus'); }
+});
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && nvVisible()) { stat('nv_passer'); nvFermer(true); } });
 function brancherCompte(){
   const b = document.getElementById('b-compte');
   document.addEventListener('click', ev => {
@@ -13270,6 +13431,7 @@ function brancherCompte(){
   document.addEventListener('submit', ev => { const f = ev.target.closest('form[data-form]'); if (!f) return; ev.preventDefault(); envoyerCompte(f); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fermerCompte(); });
   apiCompte('moi').then(o => {
+    try { nvPlanifier(o); } catch (e) { /* 1053 : « Nouveau ici ? », visiteur sans compte seulement ; jamais bloquant */ }
     if (!o || o.erreur === 'defaut' || o.erreur === 'ferme') return;             // pas de worker (GitHub Pages) : rien
     COMPTE = o.compte || null; ADMIN = !!o.admin; PAIEMENT = o.paiement || null; TARIFS_SITE = o.tarifs || null; PROMO_SITE = o.promo_fondateur || null; LANC_SITE = o.lancement || null; TS_CLE = o.turnstile || null; CARTE = o.carte || null; GOOGLE = !!o.google; b.hidden = false; majBoutonCompte(); rendFondateurs();
     COMPTES_DISPO = true; majEtoiles();                                     // 476 : favoris

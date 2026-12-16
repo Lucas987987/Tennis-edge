@@ -861,6 +861,7 @@ def bilan_direct(suivi: dict) -> dict:
             f["prolongation_ecartes"] = int(b["prol"])
         if b["n1n2"]:
             f["favori_gagne"] = round(100 * b["favori_ok"] / b["n1n2"], 1)
+            f["favori_ok"] = int(b["favori_ok"])          # 1053 (16/12/2026, Lucas) : le compte exact (« X sur N » sous 30 matchs)
             f["brier_1n2"] = round(b["brier"] / b["n1n2"], 4)
             f["calibration_1n2"] = [{"tranche": f"{10 * t}-{10 * t + 10}", "n": c[0],
                                      "annonce": round(100 * c[1] / c[0], 1), "realise": round(100 * c[2] / c[0], 1)}
@@ -869,6 +870,41 @@ def bilan_direct(suivi: dict) -> dict:
                             "brier": round(x["brier"] / x["n"], 4)} for m, x in b["marches"].items() if x["n"]}
         final[div] = f
     return final
+
+
+def _jour_paris_foot(debut: str, defaut: str = "") -> str:
+    """1053 : le jour de Paris d'un coup d'envoi ISO (UTC) ; à défaut, la date du suivi."""
+    try:
+        return dt.datetime.fromisoformat(str(debut).replace("Z", "+00:00")).astimezone(PARIS).date().isoformat()
+    except (ValueError, TypeError):
+        return str(defaut or debut or "")[:10]
+
+
+def bilan_periodes(suivi: dict, maintenant: str, periodes=(7, 30)) -> dict:
+    """1053 (16/12/2026, Lucas : « 7 derniers jours » et « même choix de période pour tous les sports ») — l'issue la
+    plus probable du 1N2 (même jugement que bilan_direct : % figé avant le match, score à 90 minutes en coupe), toutes
+    compétitions, sur les k derniers jours aujourd'hui compris (jours de Paris) : {'7': {'depuis', 'n', 'ok'}, '30': …}.
+    Des comptes seulement ; la page n'affiche un % qu'à partir de 30 matchs."""
+    auj = dt.date.fromisoformat(_jour_paris_foot(maintenant, maintenant))
+    out = {}
+    for k in periodes:
+        depuis = (auj - dt.timedelta(days=k - 1)).isoformat()
+        n = ok = 0
+        for cle, v in (suivi or {}).items():
+            if cle.startswith("_") or not isinstance(v, dict) or "score" not in v:
+                continue
+            p = (v.get("p") or {}).get("1n2")
+            if not isinstance(p, dict) or not all(r in p for r in "1N2"):
+                continue
+            if _jour_paris_foot(v.get("debut"), v.get("date")) < depuis:
+                continue
+            o = issue_suivi("1n2", v)
+            if o is None:
+                continue
+            n += 1
+            ok += max("1N2", key=lambda r: p[r]) == o
+        out[str(k)] = {"depuis": depuis, "n": n, "ok": int(ok)}
+    return out
 
 
 def retraits(suivi: dict, anciens: dict | None = None) -> dict:
@@ -1328,6 +1364,12 @@ def main(argv: list[str]) -> int:
         extras["journal_coupes"] = fantome["journal"][-10:]
     V = versions(matchs, fini, regs, retires, hist, bilan_direct(suivi), offerts, maintenant, coupes=coupes_pub,
                  extras=extras, stats=stats)
+    try:                                                 # 1053 (16/12/2026, Lucas : « 7 derniers jours ») : tableau des scores
+        bp = bilan_periodes(suivi, maintenant)
+        for x in V.values():
+            x["bilan_periodes"] = bp
+    except Exception as e:  # noqa: BLE001 — jamais bloquant
+        print(f"::warning::bilan par période indisponible ({type(e).__name__})", flush=True)
     if "--local" in argv:
         dossier = argv[argv.index("--local") + 1]
         os.makedirs(dossier, exist_ok=True)

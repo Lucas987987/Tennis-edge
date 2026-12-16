@@ -117,6 +117,37 @@ def jour_paris(iso):
     return dt.datetime.fromisoformat(iso.replace('Z', '+00:00')).astimezone(ZoneInfo('Europe/Paris')).date().isoformat()
 
 
+PERIODES_BILAN = (7, 30)   # 1053 (16/12/2026, Lucas : « même choix de période pour tous les sports »)
+
+
+def bilan_periodes(S, maintenant_iso, periodes=PERIODES_BILAN):
+    """1053 (16/12/2026, Lucas : « 7 derniers jours » et « même choix de période pour tous les sports ») — le bilan
+    du direct (bilan_direct : % publié avant le match contre le vainqueur, toutes compétitions) sur les k derniers jours,
+    aujourd'hui compris (jours de Paris, comme le tennis) : {'7': {'depuis', 'n', 'ok'}, '30': {…}}. Des comptes
+    seulement ; la page n'affiche un % qu'à partir de 30 matchs (« peu de matchs : rien n'est conclu »)."""
+    try:
+        auj = dt.date.fromisoformat(jour_paris(maintenant_iso))
+    except (ValueError, TypeError, AttributeError):
+        auj = dt.date.fromisoformat(str(maintenant_iso)[:10])
+    out = {}
+    for k in periodes:
+        depuis = (auj - dt.timedelta(days=k - 1)).isoformat()
+        n = ok = 0
+        for cle, x in (S or {}).items():
+            if cle.startswith('_') or not isinstance(x, dict) or 'pd' not in x or x['pd'] == x['pe'] or x.get('p_dom') is None:
+                continue
+            try:
+                j = jour_paris(x['debut'])
+            except (ValueError, TypeError, AttributeError, KeyError):
+                j = str(x.get('debut') or '')[:10]
+            if j < depuis:
+                continue
+            n += 1
+            ok += int((x['p_dom'] >= 50) == (x['pd'] > x['pe']))
+        out[str(k)] = {'depuis': depuis, 'n': n, 'ok': ok}
+    return out
+
+
 def choisir_offerts(doc, maintenant_iso, n=N_OFFERTS):
     """Les matchs offerts : ceux du prochain jour de match (heure de Paris), par une règle fixe — l'EuroLeague d'abord,
     puis la plus belle affiche (somme des % de victoires des deux équipes cette saison), puis le plus tôt. Jamais selon
@@ -181,6 +212,7 @@ def suivre(doc, suivi, maintenant_iso):
     for b in B.values():
         b['annonce'] = arrondi(b['annonce'] / b['n'])
     doc['bilan_direct'] = {'depuis': LANCEMENT, **B}
+    doc['bilan_periodes'] = bilan_periodes(S, maintenant_iso)      # 1053 : 7 et 30 derniers jours (tableau des scores)
     PS.noter(S, doc)                                     # 920 : projections des joueurs contre le réel
     doc['bilan_joueurs'] = PS.bilan(S)
     doc['fiabilite_joueurs'] = PS.par_joueur(S, set(doc.get('joueurs') or {}))   # 943

@@ -1503,6 +1503,8 @@ def construire(racine, maintenant=None):
             'reussite_tranches': reussite_tranches(racine, bilan_tout),
             # 23/11/2026 (paquet 389, Lucas) : le même bilan sur les 30 derniers jours (le modèle d'aujourd'hui)
             'bilan_30j': bilan(resultats, max(DEBUT_BILAN, (maintenant - dt.timedelta(days=29)).astimezone(_paris()).date().isoformat())),
+            # 1053 (16/12/2026, Lucas : « 7 derniers jours » sur le tableau des scores) : le même bilan sur 7 jours
+            'bilan_7j': bilan(resultats, max(DEBUT_BILAN, (maintenant - dt.timedelta(days=6)).astimezone(_paris()).date().isoformat())),
             'controle_scenarios': controle_scenarios(racine),
             'journal_changements': journal_changements(racine, analyse_am),
             'bilan_lignes': bilan_lignes(racine, resultats),
