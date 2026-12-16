@@ -34,7 +34,15 @@ def test_pages_passe_seulement(tmp_path):
     for mot in ('cote', 'marché', 'Pinnacle', 'odds', '7.77', 'futur', 'pas_fini'):
         assert mot not in tout, mot
     # 862 : la page « alternative à TennisExplorer » parle de l'ITF (résultats, jamais de pronostic) ; aucune autre
-    assert 'ITF' not in ''.join(p.read_text(encoding='utf-8') for p in tmp_path.rglob('*.html') if p.name not in ('alternative-tennisexplorer.html', 'resultats-tennis.html', 'comparer.html'))
+    # 1049 (16/12/2026, Lucas : « ITF : résultats et calendrier, sans aucun % ») : l'ITF a désormais ses pages (/itf,
+    # /resultats-itf, /itf/…), un lien en pied de page et un lien sous la liste des tournois ; toujours aucun MATCH ITF ailleurs
+    sans_lien = lambda t: re.sub(r'<a href="(?:/en)?/itf">[^<]*</a>', '', t)  # noqa: E731
+    assert 'ITF' not in ''.join(sans_lien(p.read_text(encoding='utf-8')) for p in tmp_path.rglob('*.html')
+                                if p.name not in ('alternative-tennisexplorer.html', 'resultats-tennis.html', 'comparer.html', 'itf.html',
+                                                  'resultats-itf.html', 'tournois.html') and 'itf' not in p.parts)
+    for p in list(tmp_path.rglob('itf*.html')) + list(tmp_path.rglob('itf/**/*.html')) + list(tmp_path.rglob('resultats-itf.html')):
+        corps = p.read_text(encoding='utf-8').split('</header>', 1)[1].split('<footer>', 1)[0]
+        assert '%' not in corps and 'aucun pronostic ITF' in corps.replace('no ITF predictions', 'aucun pronostic ITF'), p   # 1049 : jamais de % sur une page ITF
     m = (tmp_path / 'match' / '2026-11-20_aa_bb.html').read_text(encoding='utf-8')
     assert '<link rel="canonical" href="https://gamesetalgo.com/match/2026-11-20_aa_bb">' in m
     assert '70 %' in m and 'Le favori de l\'algorithme a gagné' in m and 'href="/joueur/aaa-bbb"' in m
@@ -44,7 +52,8 @@ def test_pages_passe_seulement(tmp_path):
     # 639 : + 2 × chaque tableau simulé déjà en ligne au 24/11/2026 (Doha, Dubaï : TABLEAU_AVANT jours avant)
     # 642 : + 2 × (pronostics du jour, justesse des %)
     # 1001 : + 2 × les 5 pages de l'Open d'Australie (cette nuit, réveil, Français, qualifications, mon tableau)
-    assert len(re.findall('<url>', sm)) == 6 + 2 * (4 + 2 + 1 + 1 + 1 + 1 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 5 + len(PS.tableaux_ouverts('2026-11-24'))) and '/match/2026-11-21_aa_cc' in sm and '/joueur/aaa-bbb' in sm   # 520 : + /badminton ; 679 : + /joueurs-algo ; 729 : + /bilan-saison ; 761 : + /basket ; 881 : + /tranches-favoris
+    # 1049 : + 2 × (ITF : les tournois de la semaine, les résultats du jour) — les jours ITF sans match restent hors plan
+    assert len(re.findall('<url>', sm)) == 6 + 2 * (4 + 2 + 1 + 1 + 1 + 1 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 5 + 2 + len(PS.tableaux_ouverts('2026-11-24'))) and '/match/2026-11-21_aa_cc' in sm and '/joueur/aaa-bbb' in sm   # 520 : + /badminton ; 679 : + /joueurs-algo ; 729 : + /bilan-saison ; 761 : + /basket ; 881 : + /tranches-favoris
 
 
 def test_branche_dans_pages_et_le_worker():

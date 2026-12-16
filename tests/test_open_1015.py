@@ -38,6 +38,9 @@ def _lire(*chemin):
 
 def _texte(html):
     corps = re.sub(r'<script.*?</script>', '', html[html.index('<body'):], flags=re.S)
+    # 1049 (16/12/2026, Lucas : « ITF : résultats et calendrier, sans aucun % ») : toutes les pages ont en pied de page le
+    # lien vers les pages ITF (résultats seulement) ; « itf » reste interdit partout ailleurs sur les pages de l'Open
+    corps = re.sub(r'<a href="(?:/en)?/itf">[^<]*</a>', '', corps)
     return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', corps))
 
 
