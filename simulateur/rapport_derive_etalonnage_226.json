@@ -1,0 +1,492 @@
+{
+ "genere_le": "2026-12-16T09:20:38+00:00",
+ "tache": 226,
+ "nature": "étude seule : rien n'entre dans l'algo",
+ "question": "l'étalonnage dérive-t-il dans le temps ? une pente réapprise chaque mois sur une fenêtre glissante fait-elle mieux qu'une pente fixe apprise une fois ?",
+ "correction": "base z ; témoin z' = a0·z (a0 apprise sur 2018–2022) ; candidat z' = a(mois)·z, a réapprise chaque mois sur les F derniers mois du circuit (arrêt 15 jours avant), ramenée vers 1 par n/(n+300) ; z = logit du % de l'Elo",
+ "regle": "circuit par circuit : appris sur 2018–2022 (pente fixe, choix de F parmi 6, 12, 24, 36 mois), jugé une seule fois sur 2023 → 31/05/2026 ; retenu si au moins 1 000 matchs jugés, gain de log loss du candidat sur le témoin d'au moins 0,001 et gain aussi en apprentissage ; Challenger avec l'archive : doit aussi passer le contrôle comme en production",
+ "source_des_matchs": {
+  "lignes_ecartees": 0,
+  "matchs_sans_surface_apres_le_premier_fichier": 4105,
+  "derniere_date_avec_surface": {
+   "ATP": "2026-01-13",
+   "WTA": "2026-01-14"
+  },
+  "source": "depot",
+  "noms_illisibles_ecartes": 9,
+  "matchs_rejoues": 48567
+ },
+ "limites": [
+  "source « dépôt » : tableaux principaux ATP et WTA seulement, Elo sans qualifications, sans Challengers et sans part des jeux, abandons non repérables, WTA en rodage en 2018, surface inconnue après la dernière date du premier fichier ; Challenger non jugé ; à confirmer avec l'archive avant toute décision",
+  "l'Elo seul, sans la simulation ni les signaux de circuit"
+ ],
+ "jugement": {
+  "ATP": {
+   "statut": "jugé",
+   "retenu": false,
+   "raisons": [
+    "aucun gain sur la période jugée"
+   ],
+   "temoin_pente_fixe": 0.8211,
+   "temoin_erreur_type": 0.0229,
+   "pente_fixe_reapprise_sur_jugement": 0.7876,
+   "pente_fixe_reapprise_erreur_type": 0.025,
+   "fenetre_choisie_mois": 12,
+   "pente_glissante_sur_jugement": {
+    "min": 0.777,
+    "max": 0.895,
+    "moyenne": 0.831
+   },
+   "apprentissage": {
+    "matchs": 11215,
+    "log_loss_base": 0.62354,
+    "log_loss_temoin": 0.62095,
+    "log_loss_candidat": 0.62092,
+    "brier_base": 0.21747,
+    "brier_temoin": 0.2165,
+    "brier_candidat": 0.2165,
+    "gain_candidat_sur_temoin": 3e-05,
+    "erreur_type": 0.0002,
+    "gain_temoin_sur_base": 0.00259,
+    "erreur_type_temoin_sur_base": 0.00069
+   },
+   "jugement": {
+    "matchs": 8846,
+    "log_loss_base": 0.62752,
+    "log_loss_temoin": 0.62379,
+    "log_loss_candidat": 0.62416,
+    "brier_base": 0.21899,
+    "brier_temoin": 0.21765,
+    "brier_candidat": 0.21779,
+    "gain_candidat_sur_temoin": -0.00038,
+    "erreur_type": 0.00013,
+    "gain_temoin_sur_base": 0.00374,
+    "erreur_type_temoin_sur_base": 0.0008
+   },
+   "erreurs_types_du_gain_juge": -2.92,
+   "autres_fenetres_pour_information": {
+    "6 mois": {
+     "gain_apprentissage": -0.00035,
+     "gain_jugement": -0.00083,
+     "erreur_type_jugement": 0.00023
+    },
+    "12 mois": {
+     "gain_apprentissage": 3e-05,
+     "gain_jugement": -0.00038,
+     "erreur_type_jugement": 0.00013
+    },
+    "24 mois": {
+     "gain_apprentissage": -8e-05,
+     "gain_jugement": -0.00026,
+     "erreur_type_jugement": 0.00013
+    },
+    "36 mois": {
+     "gain_apprentissage": -0.00022,
+     "gain_jugement": -0.00018,
+     "erreur_type_jugement": 0.00011
+    }
+   },
+   "derive_par_annee": {
+    "2018": {
+     "matchs": 2551,
+     "pente": 0.74,
+     "erreur_type": 0.045
+    },
+    "2019": {
+     "matchs": 2502,
+     "pente": 0.811,
+     "erreur_type": 0.048
+    },
+    "2020": {
+     "matchs": 1228,
+     "pente": 0.794,
+     "erreur_type": 0.067
+    },
+    "2021": {
+     "matchs": 2402,
+     "pente": 0.883,
+     "erreur_type": 0.053
+    },
+    "2022": {
+     "matchs": 2532,
+     "pente": 0.883,
+     "erreur_type": 0.049
+    },
+    "2023": {
+     "matchs": 2606,
+     "pente": 0.767,
+     "erreur_type": 0.046
+    },
+    "2024": {
+     "matchs": 2623,
+     "pente": 0.836,
+     "erreur_type": 0.047
+    },
+    "2025": {
+     "matchs": 2386,
+     "pente": 0.762,
+     "erreur_type": 0.048
+    },
+    "2026": {
+     "matchs": 1231,
+     "pente": 0.782,
+     "erreur_type": 0.066
+    }
+   },
+   "tranches_apprentissage": {
+    "50–60 %": {
+     "matchs": 3587,
+     "reel_pct": 52.6,
+     "erreur_type_reel_pts": 0.8,
+     "annonce_base_pct": 54.9,
+     "annonce_temoin_pct": 54.0,
+     "annonce_candidat_pct": 54.1,
+     "ecart_base_pts": 2.3,
+     "ecart_temoin_pts": 1.4,
+     "ecart_candidat_pts": 1.4
+    },
+    "60–70 %": {
+     "matchs": 3199,
+     "reel_pct": 60.6,
+     "erreur_type_reel_pts": 0.9,
+     "annonce_base_pct": 64.7,
+     "annonce_temoin_pct": 62.2,
+     "annonce_candidat_pct": 62.4,
+     "ecart_base_pts": 4.2,
+     "ecart_temoin_pts": 1.7,
+     "ecart_candidat_pts": 1.8
+    },
+    "70–80 %": {
+     "matchs": 2472,
+     "reel_pct": 71.5,
+     "erreur_type_reel_pts": 0.9,
+     "annonce_base_pct": 74.7,
+     "annonce_temoin_pct": 70.9,
+     "annonce_candidat_pct": 71.1,
+     "ecart_base_pts": 3.2,
+     "ecart_temoin_pts": -0.6,
+     "ecart_candidat_pts": -0.4
+    },
+    "80–90 %": {
+     "matchs": 1466,
+     "reel_pct": 80.3,
+     "erreur_type_reel_pts": 1.0,
+     "annonce_base_pct": 84.3,
+     "annonce_temoin_pct": 80.0,
+     "annonce_candidat_pct": 80.2,
+     "ecart_base_pts": 4.0,
+     "ecart_temoin_pts": -0.3,
+     "ecart_candidat_pts": -0.1
+    },
+    "90–100 %": {
+     "matchs": 491,
+     "reel_pct": 91.2,
+     "erreur_type_reel_pts": 1.3,
+     "annonce_base_pct": 93.3,
+     "annonce_temoin_pct": 89.8,
+     "annonce_candidat_pct": 89.8,
+     "ecart_base_pts": 2.0,
+     "ecart_temoin_pts": -1.5,
+     "ecart_candidat_pts": -1.4
+    }
+   },
+   "tranches_jugement": {
+    "50–60 %": {
+     "matchs": 2738,
+     "reel_pct": 53.0,
+     "erreur_type_reel_pts": 1.0,
+     "annonce_base_pct": 55.0,
+     "annonce_temoin_pct": 54.1,
+     "annonce_candidat_pct": 54.2,
+     "ecart_base_pts": 2.0,
+     "ecart_temoin_pts": 1.1,
+     "ecart_candidat_pts": 1.1
+    },
+    "60–70 %": {
+     "matchs": 2416,
+     "reel_pct": 60.6,
+     "erreur_type_reel_pts": 1.0,
+     "annonce_base_pct": 64.9,
+     "annonce_temoin_pct": 62.3,
+     "annonce_candidat_pct": 62.5,
+     "ecart_base_pts": 4.3,
+     "ecart_temoin_pts": 1.8,
+     "ecart_candidat_pts": 1.9
+    },
+    "70–80 %": {
+     "matchs": 2093,
+     "reel_pct": 70.1,
+     "erreur_type_reel_pts": 1.0,
+     "annonce_base_pct": 74.6,
+     "annonce_temoin_pct": 70.8,
+     "annonce_candidat_pct": 71.0,
+     "ecart_base_pts": 4.5,
+     "ecart_temoin_pts": 0.7,
+     "ecart_candidat_pts": 0.9
+    },
+    "80–90 %": {
+     "matchs": 1243,
+     "reel_pct": 79.6,
+     "erreur_type_reel_pts": 1.1,
+     "annonce_base_pct": 84.4,
+     "annonce_temoin_pct": 80.1,
+     "annonce_candidat_pct": 80.3,
+     "ecart_base_pts": 4.8,
+     "ecart_temoin_pts": 0.5,
+     "ecart_candidat_pts": 0.8
+    },
+    "90–100 %": {
+     "matchs": 356,
+     "reel_pct": 90.4,
+     "erreur_type_reel_pts": 1.6,
+     "annonce_base_pct": 93.5,
+     "annonce_temoin_pct": 90.1,
+     "annonce_candidat_pct": 90.3,
+     "ecart_base_pts": 3.1,
+     "ecart_temoin_pts": -0.4,
+     "ecart_candidat_pts": -0.2
+    }
+   }
+  },
+  "WTA": {
+   "statut": "jugé",
+   "retenu": false,
+   "raisons": [
+    "aucun gain sur la période jugée",
+    "pas de gain en apprentissage (pas le même sens sur les deux périodes)"
+   ],
+   "temoin_pente_fixe": 0.8727,
+   "temoin_erreur_type": 0.0271,
+   "pente_fixe_reapprise_sur_jugement": 0.8829,
+   "pente_fixe_reapprise_erreur_type": 0.0282,
+   "fenetre_choisie_mois": 12,
+   "pente_glissante_sur_jugement": {
+    "min": 0.826,
+    "max": 0.936,
+    "moyenne": 0.881
+   },
+   "apprentissage": {
+    "matchs": 10268,
+    "log_loss_base": 0.63342,
+    "log_loss_temoin": 0.63238,
+    "log_loss_candidat": 0.6328,
+    "brier_base": 0.22179,
+    "brier_temoin": 0.2214,
+    "brier_candidat": 0.22158,
+    "gain_candidat_sur_temoin": -0.00042,
+    "erreur_type": 0.00024,
+    "gain_temoin_sur_base": 0.00104,
+    "erreur_type_temoin_sur_base": 0.00045
+   },
+   "jugement": {
+    "matchs": 8233,
+    "log_loss_base": 0.62019,
+    "log_loss_temoin": 0.61918,
+    "log_loss_candidat": 0.61954,
+    "brier_base": 0.21603,
+    "brier_temoin": 0.2156,
+    "brier_candidat": 0.21573,
+    "gain_candidat_sur_temoin": -0.00036,
+    "erreur_type": 0.00012,
+    "gain_temoin_sur_base": 0.00101,
+    "erreur_type_temoin_sur_base": 0.00054
+   },
+   "erreurs_types_du_gain_juge": -3.0,
+   "autres_fenetres_pour_information": {
+    "6 mois": {
+     "gain_apprentissage": -0.00068,
+     "gain_jugement": -0.00059,
+     "erreur_type_jugement": 0.00027
+    },
+    "12 mois": {
+     "gain_apprentissage": -0.00042,
+     "gain_jugement": -0.00036,
+     "erreur_type_jugement": 0.00012
+    },
+    "24 mois": {
+     "gain_apprentissage": -0.00057,
+     "gain_jugement": -0.00011,
+     "erreur_type_jugement": 0.0001
+    },
+    "36 mois": {
+     "gain_apprentissage": -0.00046,
+     "gain_jugement": -3e-05,
+     "erreur_type_jugement": 0.0001
+    }
+   },
+   "derive_par_annee": {
+    "2018": {
+     "matchs": 2384,
+     "pente": 0.829,
+     "erreur_type": 0.068
+    },
+    "2019": {
+     "matchs": 2324,
+     "pente": 0.85,
+     "erreur_type": 0.056
+    },
+    "2020": {
+     "matchs": 1026,
+     "pente": 0.831,
+     "erreur_type": 0.078
+    },
+    "2021": {
+     "matchs": 2297,
+     "pente": 0.997,
+     "erreur_type": 0.058
+    },
+    "2022": {
+     "matchs": 2237,
+     "pente": 0.827,
+     "erreur_type": 0.053
+    },
+    "2023": {
+     "matchs": 2386,
+     "pente": 0.924,
+     "erreur_type": 0.055
+    },
+    "2024": {
+     "matchs": 2401,
+     "pente": 0.869,
+     "erreur_type": 0.052
+    },
+    "2025": {
+     "matchs": 2273,
+     "pente": 0.859,
+     "erreur_type": 0.053
+    },
+    "2026": {
+     "matchs": 1173,
+     "pente": 0.882,
+     "erreur_type": 0.071
+    }
+   },
+   "tranches_apprentissage": {
+    "50–60 %": {
+     "matchs": 3946,
+     "reel_pct": 53.3,
+     "erreur_type_reel_pts": 0.8,
+     "annonce_base_pct": 54.8,
+     "annonce_temoin_pct": 54.2,
+     "annonce_candidat_pct": 54.3,
+     "ecart_base_pts": 1.5,
+     "ecart_temoin_pts": 0.9,
+     "ecart_candidat_pts": 1.0
+    },
+    "60–70 %": {
+     "matchs": 3012,
+     "reel_pct": 63.0,
+     "erreur_type_reel_pts": 0.9,
+     "annonce_base_pct": 64.7,
+     "annonce_temoin_pct": 62.9,
+     "annonce_candidat_pct": 63.3,
+     "ecart_base_pts": 1.7,
+     "ecart_temoin_pts": -0.1,
+     "ecart_candidat_pts": 0.3
+    },
+    "70–80 %": {
+     "matchs": 2057,
+     "reel_pct": 70.8,
+     "erreur_type_reel_pts": 1.0,
+     "annonce_base_pct": 74.5,
+     "annonce_temoin_pct": 71.9,
+     "annonce_candidat_pct": 72.6,
+     "ecart_base_pts": 3.8,
+     "ecart_temoin_pts": 1.1,
+     "ecart_candidat_pts": 1.8
+    },
+    "80–90 %": {
+     "matchs": 1073,
+     "reel_pct": 81.8,
+     "erreur_type_reel_pts": 1.2,
+     "annonce_base_pct": 84.0,
+     "annonce_temoin_pct": 81.0,
+     "annonce_candidat_pct": 81.9,
+     "ecart_base_pts": 2.2,
+     "ecart_temoin_pts": -0.8,
+     "ecart_candidat_pts": 0.1
+    },
+    "90–100 %": {
+     "matchs": 180,
+     "reel_pct": 92.2,
+     "erreur_type_reel_pts": 2.0,
+     "annonce_base_pct": 92.4,
+     "annonce_temoin_pct": 89.8,
+     "annonce_candidat_pct": 90.8,
+     "ecart_base_pts": 0.1,
+     "ecart_temoin_pts": -2.4,
+     "ecart_candidat_pts": -1.5
+    }
+   },
+   "tranches_jugement": {
+    "50–60 %": {
+     "matchs": 2726,
+     "reel_pct": 54.0,
+     "erreur_type_reel_pts": 1.0,
+     "annonce_base_pct": 55.0,
+     "annonce_temoin_pct": 54.4,
+     "annonce_candidat_pct": 54.4,
+     "ecart_base_pts": 1.0,
+     "ecart_temoin_pts": 0.4,
+     "ecart_candidat_pts": 0.5
+    },
+    "60–70 %": {
+     "matchs": 2416,
+     "reel_pct": 62.2,
+     "erreur_type_reel_pts": 1.0,
+     "annonce_base_pct": 64.8,
+     "annonce_temoin_pct": 63.0,
+     "annonce_candidat_pct": 63.2,
+     "ecart_base_pts": 2.6,
+     "ecart_temoin_pts": 0.9,
+     "ecart_candidat_pts": 1.0
+    },
+    "70–80 %": {
+     "matchs": 1820,
+     "reel_pct": 72.8,
+     "erreur_type_reel_pts": 1.0,
+     "annonce_base_pct": 74.8,
+     "annonce_temoin_pct": 72.1,
+     "annonce_candidat_pct": 72.3,
+     "ecart_base_pts": 2.0,
+     "ecart_temoin_pts": -0.7,
+     "ecart_candidat_pts": -0.5
+    },
+    "80–90 %": {
+     "matchs": 1046,
+     "reel_pct": 81.2,
+     "erreur_type_reel_pts": 1.2,
+     "annonce_base_pct": 84.5,
+     "annonce_temoin_pct": 81.5,
+     "annonce_candidat_pct": 81.7,
+     "ecart_base_pts": 3.3,
+     "ecart_temoin_pts": 0.3,
+     "ecart_candidat_pts": 0.6
+    },
+    "90–100 %": {
+     "matchs": 225,
+     "reel_pct": 92.9,
+     "erreur_type_reel_pts": 1.7,
+     "annonce_base_pct": 92.5,
+     "annonce_temoin_pct": 90.0,
+     "annonce_candidat_pct": 90.2,
+     "ecart_base_pts": -0.4,
+     "ecart_temoin_pts": -2.9,
+     "ecart_candidat_pts": -2.7
+    }
+   }
+  },
+  "CH": {
+   "statut": "non jugé",
+   "retenu": false,
+   "matchs_apprentissage": 0,
+   "matchs_jugement": 0,
+   "raisons": [
+    "aucun match Challenger 2018–2022 dans le dépôt : à juger avec l'archive"
+   ]
+  }
+ },
+ "en_production": false,
+ "circuits_retenus": [],
+ "entree_journal_proposee": "L'ÉTALONNAGE DÉRIVE-T-IL DANS LE TEMPS ? (tâche 226, étude de fiabilité). Quand l'algo annonce 70 %, le joueur doit gagner 7 fois sur 10 ; un seul réglage par circuit, appris une fois, y veille. Question neuve : ce réglage se périme-t-il, et faut-il le réapprendre chaque mois sur les derniers mois de matchs ? Nouvelle étude simulateur/etude_derive_etalonnage_226.py, règle écrite dans l'en-tête avant tout résultat, circuit par circuit : appris sur 2018–2022, jugé une seule fois sur 2023 → mai 2026, retenu si le gain atteint 0,001 sur au moins 1 000 matchs avec le même sens sur les deux périodes. RÉSULTAT : ATP : réglage fixe 0,8211, réglage réappris sur 12 mois glissants, 8846 matchs jugés, gain -0,00038 ± 0,00013 (il fallait 0,001), Brier 0,21765 → 0,21779 — non retenu ; WTA : réglage fixe 0,8727, réglage réappris sur 12 mois glissants, 8233 matchs jugés, gain -0,00036 ± 0,00012 (il fallait 0,001), Brier 0,2156 → 0,21573 — non retenu ; Challenger : non jugé (aucun match Challenger 2018–2022 dans le dépôt : à juger avec l'archive). Aucun circuit retenu : réapprendre le réglage tous les mois ne fait pas mieux qu'un réglage appris une fois pour toutes, il fait même un peu moins bien (il court après le hasard des derniers mois). Mesuré sur les seuls résultats ATP et WTA gardés dans le dépôt (tableaux principaux) ; à confirmer sur l'archive complète, Challenger compris. Le % de victoire ne change pas."
+}
