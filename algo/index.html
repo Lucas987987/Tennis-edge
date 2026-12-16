@@ -10862,7 +10862,7 @@ function pdxJoueur(nom, b, e, m) {
 }
 function pdxCarte(m, R, cles, dx) {
   const fr = L === 'fr', C = fr ? 'co' + 'te' : 'od' + 'ds', age = Math.round((Date.now() - Date.parse(dx.maj)) / 60000);
-  const frais = Number.isFinite(age) ? (age <= 45 ? `● ${fr ? 'en direct' : 'live'} · ${fr ? 'il y a' : ''} ${Math.max(0, age)} min${fr ? '' : ' ago'}` : `${fr ? 'mis à jour il y a' : 'updated'} ${age} min${fr ? '' : ' ago'}`) : '';
+  const frais = Date.parse(dx.d) <= Date.now() ? (fr ? 'figée au début du match' : 'frozen at the start') : Number.isFinite(age) ? (age <= 45 ? `● ${fr ? 'en direct' : 'live'} · ${fr ? 'il y a' : ''} ${Math.max(0, age)} min${fr ? '' : ' ago'}` : `${fr ? 'mis à jour il y a' : 'updated'} ${age} min${fr ? '' : ' ago'}`) : '';
   const J = [0, 1].map(j => pdxJoueur([m.home, m.away][j], (R[j] || {})[cles[j]], dx.j[j], m)).join('');
   return `<div class="pdx"><h4><span>${fr ? 'Son passé à ce prix' : 'His record at this price'}</span><small>${esc(frais)}</small></h4>`
     + `<p class="pdx-s">${fr ? `Sa ${C} depuis l’ouverture, jusqu’au début du match, et ce qu’ont donné ses matchs passés au même niveau de ${C}.` : `His ${C} since opening, until the match starts, and how his past matches went at the same ${C} level.`}</p>${J}`
@@ -10881,9 +10881,9 @@ function remplirBCJ() {
       el.innerHTML = `<p class="evol">🔒 ${fr ? 'Plus : quand ils ont eu une ' + C + ' comme celle-ci, combien de fois ont-ils gagné ? Et leur ' + C + ' en direct.' : 'Plus: when they had ' + C + ' like these, how often did they win? And their ' + C + ' live.'}</p>`;
       el.hidden = false; return;
     }
-    if (dx && Array.isArray(dx.j) && dx.j.length === 2 && Date.parse(dx.d) > Date.now()) {
+    if (dx && Array.isArray(dx.j) && dx.j.length === 2) {          // 1041 : la carte reste après le début du match, figée
       el.innerHTML = pdxCarte(m, R, cles, dx); el.hidden = false;
-      clearTimeout(PDX.tm);                                        // relu toutes les 4 min tant que la fiche est ouverte
+      clearTimeout(PDX.tm); if (Date.parse(dx.d) <= Date.now()) return;                                        // relu toutes les 4 min tant que la fiche est ouverte
       PDX.tm = setTimeout(() => { const e2 = document.querySelector('[data-bcj]'); if (e2 && e2.getAttribute('data-bcj') === m.uid) { PDX.t = 0; remplirBCJ(); } }, 240000);
       return;
     }

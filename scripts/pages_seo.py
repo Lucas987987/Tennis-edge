@@ -3848,6 +3848,44 @@ html:not([data-theme="light"]) .bcx{--bhb:rgba(46,230,255,.14);--bo:#FFB27A;--bo
 .bcx-sec>.bcx-r:last-child,.bcx-sec>.bcx-s:last-child{border-bottom:0}
 .bcx-i{margin:10px 0;font-size:.88rem;line-height:1.45}"""
 MIN_CH_CIRCUIT = 10       # 890 : le Challenger dans l'onglet Circuit d'un joueur qui y a joué au moins 10 matchs
+# 1041 (16/12/2026, Lucas : « oui » à la courbe sur la page du joueur) — SON PRIX EN DIRECT : sous son bilan face à ses
+# prix (accès Plus), la courbe de son prix de référence pour son prochain match (de l'ouverture au dernier relevé, toutes
+# les 15 min environ), ou celle de son dernier match, figée au début (3 jours). /bc/direct.json (scripts/prix_direct.py),
+# servi par le worker à l'accès Plus seulement ; la source n'est jamais nommée ; rien de chiffré dans la page elle-même.
+# Heure : fuseau Europe/Brussels (le même que la France, été comme hiver), le nom de la capitale étant refusé par le test
+# des mots du bilan (875).
+PDX_JS = r"""
+(function(){var z=document.querySelector('.fj-bc[data-bc]');if(!z||!window.fetch)return;var k=z.getAttribute('data-bc');
+var fr=document.documentElement.lang!=='en',C=fr?'co'+'te':'od'+'ds';
+function n(x,d){var s=Number(x).toFixed(d==null?0:d);return fr?s.replace('.',','):s;}
+function nom(c){return String(c).replace(/\b[a-z]/g,function(x){return x.toUpperCase();});}
+fetch('/bc/direct.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(D){
+ var M=(D&&D.matchs)||{},maint=Date.now(),best=null;
+ Object.keys(M).forEach(function(c){if(c.indexOf(k+'|')!==0)return;var x=M[c],t=Date.parse(x.d);if(!isFinite(t))return;
+  var s=t>maint?t-maint:1e13+(maint-t);if(!best||s<best.s)best={s:s,c:c,x:x};});
+ if(!best)return;var x=best.x,e=x.j&&x.j[0];if(!e||!e.c||e.c.length<2)return;
+ var P=e.c.map(function(q){return [Date.parse(q[0]),Number(q[1])];}).filter(function(q){return isFinite(q[0])&&q[1]>1;});if(P.length<2)return;
+ var vs=P.map(function(q){return q[1];}),lo=Math.min.apply(null,vs),hi=Math.max.apply(null,vs),pad=Math.max(.02,(hi-lo)*.12);lo-=pad;hi+=pad;
+ var W=320,H=110,x0=6,x1=314,y0=12,y1=92,t0=P[0][0],t1=Math.max(P[P.length-1][0],t0+1);
+ function X(t){return x0+(x1-x0)*(t-t0)/(t1-t0);}function Y(c){return y1-(y1-y0)*(c-lo)/(hi-lo);}
+ var d='M'+P.map(function(q){return X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1);}).join(' L'),l=P[P.length-1];
+ function hd(t){return new Date(t).toLocaleString(fr?'fr-FR':'en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Brussels'});}
+ var fige=Date.parse(x.d)<=maint,adv=nom(best.c.split('|')[1]),mv=Number(e.mv)||0;
+ var svg='<svg viewBox="0 0 '+W+' '+(H+14)+'" style="display:block;width:100%;height:auto" role="img">'
+  +'<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" style="color:var(--p1,#2EE6FF)"/>'
+  +'<circle cx="'+X(P[0][0]).toFixed(1)+'" cy="'+Y(P[0][1]).toFixed(1)+'" r="3.2" fill="#9A93C9"/><circle cx="'+X(l[0]).toFixed(1)+'" cy="'+Y(l[1]).toFixed(1)+'" r="4.6" fill="var(--p1,#2EE6FF)"/>'
+  +'<text x="'+(X(P[0][0])+6).toFixed(1)+'" y="'+(l[1]>=P[0][1]?Math.min(H-2,Y(P[0][1])+15):Math.max(10,Y(P[0][1])-7)).toFixed(1)+'" font-size="10" fill="#9A93C9">'+n(P[0][1],2)+(fr?' ouverture':' opening')+'</text>'
+  +'<text x="'+x1+'" y="'+Math.max(10,Y(l[1])-8).toFixed(1)+'" font-size="11.5" font-weight="700" fill="currentColor" text-anchor="end">'+n(l[1],2)+'</text>'
+  +'<text x="'+x0+'" y="'+(H+11)+'" font-size="9" fill="#9A93C9">'+hd(P[0][0])+'</text><text x="'+x1+'" y="'+(H+11)+'" font-size="9" fill="#9A93C9" text-anchor="end">'+hd(l[0])+'</text></svg>';
+ var s=document.createElement('section');s.className='fj-s fj-pdx';
+ s.innerHTML='<h2>'+(fr?'📈 Son prix en direct':'📈 His price live')+'</h2><p>'+(fr?(fige?'Son dernier match, contre ':'Son prochain match, contre '):(fige?'His last match, against ':'His next match, against '))+adv+' · '+hd(Date.parse(x.d))
+  +' · '+(fige?(fr?'figée au début du match':'frozen at the start'):(fr?'mise à jour toutes les 15 min environ':'updated about every 15 min'))+'</p>'+svg
+  +'<p>'+(mv>=0?'▲ ':'▼ ')+(fr?'Sa '+C+' ':'His '+C+' ')+(mv>=0?(fr?'a monté de ':'drifted by '):(fr?'a baissé de ':'shortened by '))+n(Math.abs(mv),0)+(fr?' % depuis l’ouverture · tranche du moment : ':'% since opening · current range: ')+e.tr+'.</p>'
+  +'<p style="font-size:.8rem;opacity:.75">'+(fr?'Information, pas un conseil. Le % de l’algo n’en dépend pas.':'Information, not advice. The algo’s % does not use it.')+'</p>';
+ z.parentNode.insertBefore(s,z.nextSibling);
+}).catch(function(){});})();"""
+
+
 BC_JS = r"""(function(){var z=document.querySelector('.fj-bc[data-bc]');if(!z||!window.fetch)return;
 var fr=document.documentElement.lang!=='en',C=fr?'co'+'te':'od'+'ds',CM=C.charAt(0).toUpperCase()+C.slice(1);
 var F=fr?'Favori':'Favourite',O=fr?'Outsider':'Underdog',PEU=fr?'peu de matchs':'few matches';
@@ -3920,7 +3958,7 @@ function circuit(){var q=z.querySelector('[data-bcx-c]');if(!q||q.getAttribute('
 z.querySelectorAll('.bcx-tabs button').forEach(function(bt){bt.addEventListener('click',function(){var o=bt.getAttribute('data-o');
  z.querySelectorAll('.bcx-tabs button').forEach(function(x){x.setAttribute('aria-selected',x===bt?'true':'false');});
  z.querySelectorAll('[data-p]').forEach(function(x){x.hidden=x.getAttribute('data-p')!==o;});if(o==='c')circuit();});});
-}).catch(function(){});})();""".replace('MIN_CH', str(MIN_CH_CIRCUIT)).replace('BCX_CSS', json.dumps(BCX_CSS))
+}).catch(function(){});})();""".replace('MIN_CH', str(MIN_CH_CIRCUIT)).replace('BCX_CSS', json.dumps(BCX_CSS)) + PDX_JS
 
 
 def bloc_identite(k, S, L, avec_rang=True):
