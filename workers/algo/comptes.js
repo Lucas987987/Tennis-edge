@@ -134,7 +134,8 @@ function vueCompte(u) {
     parrainage: u.verifie && u.parrain_code ? { code: u.parrain_code, filleuls: (u.filleuls || []).length,
       semaines: (u.filleuls || []).filter((f) => f.ok).length, max_mois: PARRAIN_MAX_MOIS } : null,   // 573
     vu_jour: u.vu_jour || null, actifs_30j: actifs30(u), jours_total: u.jours_total || 0,   // 896 : usage
-    avis_plus: u.avis_plus || null, avis_demande: avisDemande(u) };   // 896 : question de fin d'accès
+    avis_plus: u.avis_plus || null, avis_demande: avisDemande(u),   // 896 : question de fin d'accès
+    mail_matin: !!u.mail_matin };   // 1036 : l'e-mail du matin, coché par le compte
 }
 // 29/11/2026 (paquet 573, Lucas : « parrainage : un ami s'inscrit avec ton lien et vous gagnez chacun une semaine Plus ») —
 // chaque compte confirmé reçoit un code tiré au hasard (8 caractères, index parrainage/codes/<code>.json → compte) ;
@@ -1072,7 +1073,7 @@ async function exporter(req, env) {
   const u = await utilisateur(req, env);
   if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
   const garde = ['email', 'cree', 'verifie', 'verifie_le', 'vu', 'acces', 'historique', 'lang', 'fondateur', 'factures', 'acces_immediat',
-    'fondateur_place', 'ouverture_envoyee', 'demande', 'favoris', 'push', 'messages', 'origine', 'jours_vus', 'jours_total', 'avis_plus'];   // 542 : + ses messages ; 848 : + d'où il vient ; 896 : + jours de visite, réponse de fin d'accès
+    'fondateur_place', 'ouverture_envoyee', 'demande', 'favoris', 'push', 'messages', 'origine', 'jours_vus', 'jours_total', 'avis_plus', 'mail_matin'];   // 1036   // 542 : + ses messages ; 848 : + d'où il vient ; 896 : + jours de visite, réponse de fin d'accès
   const d = Object.fromEntries(garde.filter((k) => k in u).map((k) => [k, u[k]]));
   d.mot_de_passe = 'jamais stocké en clair : seulement une empreinte (PBKDF2-SHA256)';
   return new Response(JSON.stringify(d, null, 1), { headers: { ...H, 'Content-Disposition': 'attachment; filename="mes-donnees-gamesetalgo.json"' } });
@@ -1115,6 +1116,14 @@ export async function apiCompte(req, env, url, cle = false) {
   if (p === 'carte') return creerPaiement(req, env, b);           // 554 : départ vers la page de paiement Stripe
   if (p === 'rib') return renvoyerRib(req, env);                  // 484 : coordonnées du virement renvoyées par e-mail
   if (p === 'favoris') return favoris(req, env, b);
+  if (p === 'mail_matin') {                                     // 1036 : l'e-mail du matin, sur demande seulement
+    const u = await utilisateur(req, env);
+    if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
+    if (!u.verifie) return rep({ ok: false, erreur: 'non_verifie' }, 403);
+    if (b.actif) u.mail_matin = u.mail_matin || new Date().toISOString(); else delete u.mail_matin;
+    await ecrire(env, u);
+    return rep({ ok: true, compte: vueCompte(u) });
+  }
   if (p === 'message') return messageClient(req, env, b);       // 542 : « Un problème ? Écris-nous »
   if (p === 'avis') return avisPlus(req, env, b);                // 896 : question de fin d'accès
   if (p === 'push') {                                           // 483 : notifications du téléphone (abonnés Plus)
@@ -1362,7 +1371,7 @@ export function pageAdmin() {
 button{background:#2ee6ff;color:#0e0a24;font-weight:700;border:0}.ok{color:#7dff9a}.non{color:#ff4fae}small{color:#a99fd6}</style></head><body>
 <h2>Comptes abonnés</h2>
 <div class="c"><b>📈 Inscriptions</b><br><small>848 : comptes créés, confirmés et payants, jour par jour, et d'où ils viennent (source du premier passage : google, x, youtube, pages = une page Google du site, direct… ; puis la première page vue). Les comptes d'avant le 10/12/2026 : « inconnue ».</small><div id="ins"><small>…</small></div></div>
-<div class="c"><b>Annonce par e-mail</b><br><small>Concours de l’Open d’Australie, aux comptes confirmés non désinscrits. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL). 2) « Envoyer à tous » : 150 au plus par jour, une fois par compte.</small><div id="an"><small>…</small></div><button type="button" id="ant">Envoyer le test</button><button type="button" id="anl">Envoyer à tous</button><button type="button" id="anp" style="background:#443a7a;color:#f4f1ff">Pause</button><div id="anr"></div></div><div class="c"><b>Lettre du lundi</b><br><small>Aux comptes gratuits confirmés non désinscrits, le lundi dès 8 h : le bilan de la semaine, la curiosité, 3 matchs à suivre, Plus. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL). 2) « Activer » : chaque lundi, 120 au plus par jour.</small><div id="hb"><small>…</small></div><button type="button" id="hbt">Envoyer le test</button><button type="button" id="hba">Activer</button><button type="button" id="hbd" style="background:#443a7a;color:#f4f1ff">Désactiver</button><div id="hbr"></div></div>
+<div class="c"><b>Annonce par e-mail</b><br><small>Concours de l’Open d’Australie, aux comptes confirmés non désinscrits. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL). 2) « Envoyer à tous » : 150 au plus par jour, une fois par compte.</small><div id="an"><small>…</small></div><button type="button" id="ant">Envoyer le test</button><button type="button" id="anl">Envoyer à tous</button><button type="button" id="anp" style="background:#443a7a;color:#f4f1ff">Pause</button><div id="anr"></div></div><div class="c"><b>Lettre du lundi</b><br><small>Aux comptes gratuits confirmés non désinscrits, le lundi dès 8 h : le bilan de la semaine, la curiosité, 3 matchs à suivre, Plus. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL). 2) « Activer » : chaque lundi, 120 au plus par jour.</small><div id="hb"><small>…</small></div><button type="button" id="hbt">Envoyer le test</button><button type="button" id="hba">Activer</button><button type="button" id="hbd" style="background:#443a7a;color:#f4f1ff">Désactiver</button><div id="hbr"></div></div><div class="c"><b>E-mail du matin</b><br><small>Aux comptes qui l’ont demandé (case cochée sur le site), chaque jour dès 8 h : les matchs offerts du jour avec le % de l’algo, les matchs de leurs joueurs, le bilan d’hier. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL, un matin où il y a des matchs offerts). 2) « Activer » : 120 au plus par jour.</small><div id="mt"><small>…</small></div><button type="button" id="mtt">Envoyer le test</button><button type="button" id="mta">Activer</button><button type="button" id="mtd" style="background:#443a7a;color:#f4f1ff">Désactiver</button><div id="mtr"></div></div>
 <div class="c"><b>Demandes en attente</b><div id="dm"><small>…</small></div></div>
 <div class="c"><b>Paiements par carte (Stripe)</b><div id="st"><small>…</small></div></div>
 <div class="c"><b>Messages des clients</b><div id="msg"><small>…</small></div></div>
@@ -1448,6 +1457,9 @@ function anAct(a){$('anr').textContent='…';fetch('/compte/admin/api/annonce',{
 $('ant').onclick=()=>anAct('test');$('anl').onclick=()=>{if(confirm('Envoyer l’annonce à tous les comptes ?'))anAct('lancer');};$('anp').onclick=()=>anAct('pause');annonce();
 function hebdo(){fetch('/compte/admin/api/hebdo',{cache:'no-store'}).then(r=>r.json()).then(o=>{if(!o.ok){$('hb').innerHTML='<small>'+String(o.erreur||'').replace(/</g,'&lt;')+'</small>';return;}const d=s=>s?String(s).slice(0,16).replace('T',' '):'—',w=o.cette_semaine||{};$('hb').innerHTML='<small>'+(o.actif?'✅ Activée':'⏸ Désactivée')+' · '+o.gratuits+' comptes gratuits · test : '+d(o.test_le)+'<br>'+o.semaine+' : '+(w.fini_le?'envoyée ('+w.envoyes+')':w.rien?'rien à envoyer':(w.envoyes||0)+' envoyée'+((w.envoyes||0)>1?'s':''))+'</small>';});}
 function hbAct(a){$('hbr').textContent='…';fetch('/compte/admin/api/hebdo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:a})}).then(r=>r.json()).then(o=>{$('hbr').textContent=o.ok?(a==='test'?'✅ Test envoyé : regarde ta boîte.':a==='activer'?'✅ Activée : chaque lundi dès 8 h.':'⏸ Désactivée.'):'Refusé : '+o.erreur;hebdo();});}
+function matin(){fetch('/compte/admin/api/matin',{cache:'no-store'}).then(r=>r.json()).then(o=>{if(!o.ok){$('mt').innerHTML='<small>'+String(o.erreur||'').replace(/</g,'&lt;')+'</small>';return;}const d=s=>s?String(s).slice(0,16).replace('T',' '):'—',j=o.aujourdhui||{};$('mt').innerHTML='<small>'+(o.actif?'✅ Activé':'⏸ Désactivé')+' · '+o.inscrits+' compte'+(o.inscrits>1?'s':'')+' inscrit'+(o.inscrits>1?'s':'')+' · test : '+d(o.test_le)+'<br>'+o.jour+' : '+(j.fini_le?'envoyé ('+j.envoyes+')':j.rien?'aucun match offert':(j.envoyes||0)+' envoyé'+((j.envoyes||0)>1?'s':''))+'</small>';});}
+function mtAct(a){$('mtr').textContent='…';fetch('/compte/admin/api/matin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:a})}).then(r=>r.json()).then(o=>{$('mtr').textContent=o.ok?(a==='test'?'✅ Test envoyé : regarde ta boîte.':a==='activer'?'✅ Activé : chaque matin dès 8 h.':'⏸ Désactivé.'):'Refusé : '+o.erreur;matin();});}
+$('mtt').onclick=()=>mtAct('test');$('mta').onclick=()=>{if(confirm("Activer l'e-mail du matin pour les comptes inscrits ?"))mtAct('activer');};$('mtd').onclick=()=>mtAct('desactiver');matin();
 $('hbt').onclick=()=>hbAct('test');$('hba').onclick=()=>{if(confirm('Activer la lettre du lundi pour tous les comptes gratuits ?'))hbAct('activer');};$('hbd').onclick=()=>hbAct('desactiver');hebdo();
 function factures(){fetch('/compte/admin/api/factures',{cache:'no-store'}).then(r=>r.json()).then(o=>{const e=s=>String(s||'').replace(/</g,'&lt;');$('lfa').innerHTML=(o.vendeur?'':'<p class="non"><small>Secret FACTURE_VENDEUR absent : aucune facture possible.</small></p>')+(o.factures.length?o.factures.map(f=>'<div><a style="color:#2ee6ff" target="_blank" href="/compte/admin/facture?n='+e(f.numero)+'">'+e(f.numero)+'</a> · '+e(f.email)+' · '+String(f.total.toFixed(2)).replace('.',',')+' € · '+String(f.emise_le).slice(0,10)+'</div>').join(''):'<small>Aucune facture.</small>');});}
 $('vd').value=new Date().toISOString().slice(0,10);
