@@ -117,6 +117,29 @@ def construire(C, maintenant):
     return {'genere_le': _iso(maintenant), 'matchs': dict(sorted(M.items()))}
 
 
+BRUT = '/tmp/gsa_courbes_prix.jsonl'
+
+
+def source_courbes(rebuild=None):
+    """1045 (Lucas : « je n'ai toujours pas les cotes en live ») — book_curves_live.jsonl est filtré par
+    scripts/prematch_guard.py pour les ALERTES : il ne garde que les courbes relevées dans les 25 dernières minutes et
+    retire tout match commencé. Les matchs relevés toutes les 2 h (la plupart des matchs du site, à J+1 et plus)
+    n'y étaient donc presque jamais : la carte restait vide. Ici, les courbes COMPLÈTES, reconstruites depuis les
+    partitions append-only (parts/, scripts/curves_parts.py), hors du dépôt ; les points d'après le début restent
+    écartés par courbes(). CURVES force un fichier (tests)."""
+    if os.environ.get('CURVES'):
+        return os.environ['CURVES']
+    try:
+        if rebuild is None:
+            import curves_parts as CP
+            rebuild = CP.rebuild
+        rebuild('match', out_file=BRUT)
+        return BRUT
+    except Exception as e:  # noqa: BLE001 — repli : le fichier filtré (comme avant)
+        print(f'courbes complètes indisponibles ({type(e).__name__}) : fichier des alertes')
+        return 'book_curves_live.jsonl'
+
+
 def main(argv):
     racine, sortie = (argv[1] if len(argv) > 1 else '.'), (argv[2] if len(argv) > 2 else '/tmp/gsa_bc_direct.json')
     import direct_matchs as DM
@@ -124,7 +147,7 @@ def main(argv):
     cur = os.getcwd()
     os.chdir(racine)
     try:
-        C = courbes(DM.lignes(os.environ.get('CURVES', 'book_curves_live.jsonl')), maintenant)
+        C = courbes(DM.lignes(source_courbes()), maintenant)
     finally:
         os.chdir(cur)
     doc = construire(C, maintenant)

@@ -34,3 +34,14 @@ export async function adminEntrees(req, env, url) {
   await env.COFFRE.put(CLE_SURFACES, JSON.stringify(S), { httpMetadata: { contentType: 'application/json' } });
   return json({ ok: true, surfaces: S });
 }
+
+// 1045 (Lucas : « Ok pour décalage du jour en admin ») — les décalages du jour, retirés du site le 14/12 (paquet 982 :
+// rejeu 2015-2026 sans écart qui tienne), calculés et figés toujours en privé (scripts/decalages.py) : la liste du
+// jour et le suivi réel (bilan des décalages jugés), à l'admin seulement. Lecture seule.
+export const CLE_DECALAGES = 'prive/site/decalages/jour.json';
+export async function adminDecalages(req, env, url) {
+  if (url.pathname !== '/compte/admin/api/decalages') return null;
+  if (!env.COFFRE) return json({ ok: false, erreur: 'coffre absent' });
+  if (req.method !== 'GET') return json({ ok: false, erreur: 'méthode' }, 405);
+  return json({ ok: true, jour: await lireJson(env, CLE_DECALAGES) });
+}
