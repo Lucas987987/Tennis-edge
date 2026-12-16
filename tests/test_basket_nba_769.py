@@ -76,9 +76,13 @@ def test_workflow():
     w = (R / '.github/workflows/basket_nba_collecte.yml').read_text(encoding='utf-8')
     # 801 : les secrets R2 ne servent qu'à l'étape « fantôme et prévisions préparées » ; la collecte n'en a aucun
     # 806 : … et à l'étape « Pages Google NBA » (envoi des pages au coffre), elle aussi après la collecte et la publication
+    # 1043 : … et à l'étape « Radar privé des repères joueurs NBA » (coffre privé et Telegram privé), juste après les prévisions
     etapes = re.split(r'(?m)^      - name: ', w)
     avec = [x.split('\n')[0] for x in etapes if 'secrets.' in x]
-    assert len(avec) == 2 and avec[0].startswith('Fantôme NBA et prévisions préparées') and avec[1].startswith('Pages Google NBA')
+    assert len(avec) == 3 and avec[0].startswith('Fantôme NBA et prévisions préparées') and avec[2].startswith('Pages Google NBA')
+    assert avec[1].startswith('Radar privé des repères joueurs NBA')
+    # 1043 : les secrets du Telegram privé ne sont donnés qu'à l'étape du radar
+    assert all('TELEGRAM' not in x for x in etapes if not x.startswith('Radar privé des repères joueurs NBA'))
     hors_801 = ''.join(x for x in etapes if 'secrets.' not in x)
     assert 'secrets.' not in hors_801 and "cron: '37 */3 * * *'" in w and 'basket/nba/brut' in w
 
