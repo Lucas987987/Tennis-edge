@@ -1796,6 +1796,24 @@ def _paire(h, a):
     return frozenset((NR.slug(h), NR.slug(a)))
 
 
+def surfaces_donnees(chemin=None):
+    """1043 (Lucas : « pourquoi on n'a pas tous les matchs sur le site ? ») — sols donnés à la main dans l'admin
+    (/compte/admin, bloc « Matchs absents du site »), copiés du coffre par scripts/entrees_admin.py tirer avant ce
+    script. {titre du tournoi en slug: Hard|Clay|Grass}. Chemin par la variable SURFACES_DONNEES ; sans elle, rien."""
+    chemin = chemin or os.environ.get('SURFACES_DONNEES')
+    if not chemin:
+        return {}
+    try:
+        with open(chemin, encoding='utf-8') as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return {NR.slug(k): v for k, v in (d or {}).items() if v in ('Hard', 'Clay', 'Grass')} if isinstance(d, dict) else {}
+
+
+SURFACES_DONNEES = {}
+
+
 def matchs_secours(racine, maintenant, deja, ecart_h=18):
     """21/11/2026 (paquet 321) — matchs à venir de matchs_tennisapi.json (scripts/matchs_tennisapi.py) absents de la
     liste principale : même paire de joueurs (dans un sens ou l'autre) à moins de ecart_h heures = même match.
@@ -1811,12 +1829,17 @@ def matchs_secours(racine, maintenant, deja, ecart_h=18):
     for x in deja:
         connus.setdefault(_paire(x['home'], x['away']), []).append(x['debut'])
     out, doublons = [], 0
+    par_paire, sol_titre = {}, {}                               # 1043 : le sol annoncé par TennisApi sert aussi à la liste principale
+    for x in deja:
+        par_paire.setdefault(_paire(x['home'], x['away']), []).append(x)
     for m in L:
         try:
             debut_utc = CO.instant(str(m['commence_time']))
         except (KeyError, TypeError, ValueError):
             continue
         debut = debut_utc.replace(tzinfo=None)
+        if m.get('surface_tennisapi') and m.get('sport_title'):
+            sol_titre.setdefault(NR.slug(m['sport_title']), m['surface_tennisapi'])
         if not (maintenant < debut <= maintenant + dt.timedelta(hours=HORIZON_H)):
             continue
         h, a = m.get('home_team'), m.get('away_team')
@@ -1827,6 +1850,9 @@ def matchs_secours(racine, maintenant, deja, ecart_h=18):
         p = _paire(h, a)
         if any(abs((debut - d).total_seconds()) < ecart_h * 3600 for d in connus.get(p, [])):
             doublons += 1
+            for x in par_paire.get(p, []):                      # 1043 : même match → la liste principale reçoit son sol
+                if m.get('surface_tennisapi') and not x.get('surface_secours') and abs((debut - x['debut']).total_seconds()) < ecart_h * 3600:
+                    x['surface_secours'] = m['surface_tennisapi']
             continue
         connus.setdefault(p, []).append(debut)
         out.append({'debut': debut, 'debut_utc': debut_utc.isoformat(),
@@ -1834,7 +1860,13 @@ def matchs_secours(racine, maintenant, deja, ecart_h=18):
                                    'fuseau': 'UTC', 'interpole': False, 'fin_utc': None},
                     'home': h, 'away': a, 'tournoi': m.get('sport_title') or '',
                     'surface_secours': m.get('surface_tennisapi')})
-    return {'matchs': out, 'present': True, 'n_source': len(L), 'ajoutes': len(out), 'doublons': doublons}
+    sols = 0
+    for x in deja:                                              # 1043 : même tournoi (même titre) → même sol
+        if not x.get('surface_secours') and sol_titre.get(NR.slug(x.get('tournoi'))):
+            x['surface_secours'] = sol_titre[NR.slug(x['tournoi'])]
+            sols += 1
+    return {'matchs': out, 'present': True, 'n_source': len(L), 'ajoutes': len(out), 'doublons': doublons,
+            'sols_par_titre': sols}
 
 
 def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
@@ -1975,6 +2007,8 @@ def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
     S = Styles(os.path.join(racine, 'simulateur', 'notes_joueurs.json'))
     PR = charger_profils(racine)
     global REGLAGES, CHOIX, FACTEURS, CONTEXTE, COMBINAISON, REGLAGE_SIM
+    global SURFACES_DONNEES
+    SURFACES_DONNEES = surfaces_donnees()                    # 1043 : sols donnés dans l'admin
     REGLAGES = charger_reglages(racine)
     CHOIX = charger_choix(racine)
     COMBINAISON = charger_combinaison(racine)
@@ -2047,7 +2081,7 @@ def construire(racine, maintenant=None, uids=None, pentes_forcees=None):
         if etat.get('depart_bas') and c in ('CH', 'ITF'):
             elo.presenter(h, etat['depart_bas'])
             elo.presenter(a, etat['depart_bas'])
-        s = NR.surface_de(x['tournoi'], surf)
+        s = SURFACES_DONNEES.get(NR.slug(x['tournoi'])) or NR.surface_de(x['tournoi'], surf)   # 1043 : sol donné dans l'admin d'abord
         if s is None and x.get('surface_secours'):          # 21/11/2026 (paquet 321) : sol annoncé par TennisApi
             s = FE.surface_de(x['surface_secours'])
         if s not in E.SURFACES:
