@@ -28,12 +28,12 @@ def test_courbe_tranche_mouvement():
     h = pts([1.58, 1.58, 1.60, 1.62, 1.65, 1.71])
     a = pts([2.40, 2.40, 2.35, 2.30, 2.25, 2.18])
     L = [ligne('pinnacle', h, a), ligne('bet365', pts([1.6] * 6), pts([2.3] * 6)),
-         ligne('pinnacle', h, a, uid='u2', debut='2026-12-16T08:00:00Z'),                 # déjà commencé : absent
+         ligne('pinnacle', h, a, uid='u2', debut='2026-12-16T08:00:00Z'),                 # 1041 : commencé, gardé (figé)
          ligne('pinnacle', h, a, uid='u3', debut='2026-12-30T08:00:00Z'),                 # trop loin
          ligne('pinnacle', h, a, uid='u4', tour='ATP Challenger Guanzate Doubles')]
     C = PD.courbes(L, N)
-    assert list(C) == ['u1']
-    doc = PD.construire(C, N)
+    assert sorted(C) == ['u1', 'u2']
+    doc = PD.construire({'u1': C['u1']}, N)
     k = 'juan cruz martin manzano|andrea colombo'
     assert set(doc['matchs']) == {k, 'andrea colombo|juan cruz martin manzano'}
     e = doc['matchs'][k]
@@ -67,7 +67,7 @@ def test_carte_de_la_fiche():
     I = (R / 'algo' / 'index.html').read_text(encoding='utf-8')
     for x in ("fetch('/bc/direct.json', {credentials: 'same-origin', cache: 'no-store'})", 'function pdxCarte(m, R, cles, dx)',
               'function pdxCourbe(e, tr)', 'function pdxVerdict(x)', "if (n < 30) return ['g'", 'if (Math.abs(z) < 2)',
-              "concat([get('actuel'), lireDirect()])", 'Date.parse(dx.d) > Date.now()', '}, 240000);', 'pas un conseil'):
+              "concat([get('actuel'), lireDirect()])", 'if (dx && Array.isArray(dx.j) && dx.j.length === 2) {', '}, 240000);', 'pas un conseil'):
         assert x in I, x
     i = I.index('// 1037 (Lucas'); j = I.index('function remplirBCJ() {')
     bloc = I[i:j]
