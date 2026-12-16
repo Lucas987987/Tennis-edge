@@ -71,4 +71,7 @@ def test_sonde3_forme_sans_nombre():
     journal = []
     r = CB.sonde_joueurs3(coffre(), lambda c, p: (rep, 200), N, envoyer=lambda t: None, journal=journal.append)
     assert r['entrees'] == 1 and 'bookmakerOdds/pinnacle/markets/111628' in r['chemins']
-    assert '1.87' not in journal[0] and '23.5' not in journal[0] and '<nombre>' in journal[0] and 'playerId' in journal[0]
+    # 1043 : le journal public ne montre plus que des nombres de lignes (la forme reste au coffre, sans aucun texte)
+    assert '1.87' not in journal[0] and '23.5' not in journal[0] and 'pinnacle' not in journal[0]
+    assert 'entrées de marchés joueurs : 1' in journal[0]
+    assert '1.87' not in json.dumps(r['exemples']) and 'pinnacle' not in json.dumps(r['exemples'])
