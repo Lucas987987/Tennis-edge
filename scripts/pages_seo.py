@@ -15,7 +15,11 @@ Ce qui y figure — uniquement du PASSÉ, déjà public dans le bilan :
   • tournoi : matchs terminés du tournoi, vainqueurs trouvés par l'algorithme ;
   • semaine : matchs jugés, vainqueurs trouvés (total et par circuit), plus grosses surprises.
 Jamais : un match à venir ou pas terminé, une cote, une source de cotes, un classement interne de l'algorithme (il
-permettrait de recalculer les % réservés à l'accès Plus), un match ITF, un conseil de pari.
+permettrait de recalculer les % réservés à l'accès Plus), un pronostic ITF, un conseil de pari.
+1049 (16/12/2026, Lucas : « faire comme Tennis Explorer pour l'audience et le référencement, sans cotes ») : l'ITF a
+ses pages de RÉSULTATS et de CALENDRIER (scripts/pages_itf.py : /itf, /resultats-itf, /itf/tournoi/…, /itf/jour/…),
+toujours sans aucun % ni pronostic ; et les face-à-face comptent aussi les rencontres ITF et celles du grand circuit
+depuis 2010 (scripts/rencontres_plus.py : vainqueur, tournoi, surface et date, jamais un prix).
 La calibration (annoncé contre réel) est publique (642/643, Lucas : « doit être public ») : page /accuracy, calculée
 sur ces mêmes matchs publiés (chaque ligne se recompte à la main depuis les pages des matchs).
 
@@ -41,6 +45,7 @@ import performance_joueurs as PJ  # noqa: E402
 import profils_saison as PSA  # noqa: E402  (487 : profil de la saison, descriptif)
 import images_partage as IP  # noqa: E402  (537 : image de partage par match)
 import actus_gc as AG  # noqa: E402  (742 : actus des Grands Chelems, écrites à partir de nos données)
+import pages_itf as PI  # noqa: E402  (1049 : pages ITF — résultats et calendrier, sans aucun %)
 
 PROFILS = {}   # 487 : {clé du nom: profil de la saison}, rempli par main()
 
@@ -767,7 +772,7 @@ def page(L, titre, description, chemin, corps, ld=None, og='article', indexer=Tr
 <style>{CSS}</style></head><body><div class="w">
 <header><img class="bm" src="/mascotte/logo-duo.svg" alt="" width="30" height="30" style="width:30px;height:30px;margin:-6px -2px -6px -4px;flex:none"><a href="{accueil}">Game Set Algo</a><a class="lg" href="{e(pre(autre) + chemin)}" hreflang="{autre}">{e(t['autre_langue'])}</a>{bascule_theme(L)}{bloc_cherche(L)}</header>
 {corps}
-<footer><p class="rs"><a href="https://x.com/GameSetAlgo" target="_blank" rel="noopener me">X @GameSetAlgo</a> · <a href="https://www.youtube.com/@GameSetAlgo" target="_blank" rel="noopener me">YouTube</a> · <a href="https://www.instagram.com/gamesetalgo/" target="_blank" rel="noopener me">Instagram</a></p><p><a href="{accueil}">{e(t['accueil'])}</a> · <a href="{p}/matchs">{e(t['matchs'])}</a> · <a href="{p}/joueurs">{e(t['joueurs'])}</a> · <a href="{p}/tournois">{e(t['tournois'])}</a> · <a href="{p}/bilans">{e(t['bilans'])}</a> · <a href="{p}/tennis-predictions-today">{e(t['du_jour'])}</a> · <a href="{p}/accuracy">{e(t['calib'])}</a> · <a href="/methode.html{'' if L == 'fr' else '?lang=en'}">{e(t['methode'])}</a> · <a href="/basket{'' if L == 'fr' else '?lang=en'}">{'Basket EuroLeague' if L == 'fr' else 'EuroLeague basketball'}</a> · <a href="/#mentions">{e(t['mentions'])}</a> · <a href="/#cgv">{e(t['cgv'])}</a></p>
+<footer><p class="rs"><a href="https://x.com/GameSetAlgo" target="_blank" rel="noopener me">X @GameSetAlgo</a> · <a href="https://www.youtube.com/@GameSetAlgo" target="_blank" rel="noopener me">YouTube</a> · <a href="https://www.instagram.com/gamesetalgo/" target="_blank" rel="noopener me">Instagram</a></p><p><a href="{accueil}">{e(t['accueil'])}</a> · <a href="{p}/matchs">{e(t['matchs'])}</a> · <a href="{p}/joueurs">{e(t['joueurs'])}</a> · <a href="{p}/tournois">{e(t['tournois'])}</a> · <a href="{p}/itf">{e(PI.TI[L]['menu'])}</a> · <a href="{p}/bilans">{e(t['bilans'])}</a> · <a href="{p}/tennis-predictions-today">{e(t['du_jour'])}</a> · <a href="{p}/accuracy">{e(t['calib'])}</a> · <a href="/methode.html{'' if L == 'fr' else '?lang=en'}">{e(t['methode'])}</a> · <a href="/basket{'' if L == 'fr' else '?lang=en'}">{'Basket EuroLeague' if L == 'fr' else 'EuroLeague basketball'}</a> · <a href="/#mentions">{e(t['mentions'])}</a> · <a href="/#cgv">{e(t['cgv'])}</a></p>
 <p>{e(t['pied'])}</p></footer>
 </div><script>{THEME_BASCULE}{'' if ext else script}{HUMAIN_JS}{PARTAGE_JS}</script>{f'<script src="/{ext}" defer></script>' if ext else ''}</body></html>
 """
@@ -847,6 +852,10 @@ class Site:
         deja = {frozenset(PSA.cle(x) for x in (f['a'], f['b'])) for f in self.faces.values()}
         for k, R in sorted(rencontres.items(), key=lambda kv: sorted(kv[0])):
             if len(k) != 2 or len(R) < mini or k in deja:
+                continue
+            # 1049 (16/12/2026, Lucas : « une page seulement si au moins une rencontre hors ITF ou au moins 3 rencontres ») :
+            # deux joueurs qui ne se sont croisés qu'en ITF ont une page à partir de MIN_RENCONTRES_ITF rencontres.
+            if all(r.get('itf') for r in R) and len(R) < max(mini, MIN_RENCONTRES_ITF):
                 continue
             noms = {}
             for r in R:                                         # plus récente d'abord
@@ -1902,6 +1911,7 @@ def page_joueur(nom, S, L):
 
 
 ITF_J = {}   # 745 : {clé du nom: [(date, tournoi, tour, adversaire, gagné, score vu par lui)]}, 12 derniers mois
+ITF_PAGES = [None]   # 1049 : pages_itf.Itf (résultats récents et programme ITF), rempli par main()
 ITF_TOUR = {'fr': {'Final': 'finale', 'Semifinals': 'demie', 'Quarterfinals': 'quart', 'Round of 16': '8e', 'Round of 32': '16e',
                    'Round of 64': '32e', 'Qualifications': 'qualif.'},
             'en': {'Final': 'F', 'Semifinals': 'SF', 'Quarterfinals': 'QF', 'Round of 16': 'R16', 'Round of 32': 'R32',
@@ -1914,7 +1924,7 @@ ITF_T = {'fr': {'titre': 'En ITF · 12 derniers mois', 'bilan': '{v} V – {d} D
 
 def lire_itf(racine, aujourdhui=None):
     """745 (Lucas) — résultats ITF hommes et femmes des 12 derniers mois (resultats_itf/), par joueur (clé du nom).
-    Descriptif : aucune page ITF, aucun pronostic ITF."""
+    Descriptif : aucun pronostic ITF. 1049 : les pages ITF (résultats et calendrier) sont dans scripts/pages_itf.py."""
     import glob
     import gzip
     auj = aujourdhui or dt.datetime.now(dt.timezone.utc).date()
@@ -1971,11 +1981,16 @@ def bloc_itf_joueur(nom, L):
         bil += ' · ' + T_['titres'].format(n=ti, s=pl(ti))
     if len(fin) > ti:
         bil += ' · ' + T_['finales'].format(n=len(fin), s=pl(len(fin)))
+    # 1049 (16/12/2026, Lucas) : le nom du tournoi ouvre sa page ITF quand elle existe (éditions récentes seulement)
+    liens = ITF_PAGES[0].lien if ITF_PAGES[0] is not None else {}
+    tn_ = lambda tn, j: (f'<a href="{pre(L)}/itf/tournoi/{liens[(tn, j.isoformat())]}"{LEGER}>{e(tn)}</a>'  # noqa: E731
+                         if (tn, j.isoformat()) in liens else e(tn))
     li = ''.join(f'<li><i class="fj-p{"" if g else " d"}">{T[L]["V"] if g else T[L]["D"]}</i><div>{e(T_["contre"])} {e(adv)}'
-                 f'<small>{e(tn)}{" · " + e(ITF_TOUR[L].get(tr, tr)) if tr else ""} · {e(date_courte(j.isoformat(), L))} · {e(sc)}</small></div><div></div></li>'
+                 f'<small>{tn_(tn, j)}{" · " + e(ITF_TOUR[L].get(tr, tr)) if tr else ""} · {e(date_courte(j.isoformat(), L))} · {e(sc)}</small></div><div></div></li>'
                  for j, tn, tr, adv, g, sc in R[:5])
+    tous = f' <a href="{pre(L)}/itf"{LEGER}>{e(PI.TI[L]["jt_tout"])}</a>'
     return (f'<div class="panel"><p class="fj-t">{e(T_["titre"])}</p><p style="margin:0 0 6px"><b>{e(bil)}</b></p>'
-            f'<ul class="fj-l">{li}</ul><p class="sub" style="margin:8px 0 0">{e(T_["note"])}</p></div>')
+            f'<ul class="fj-l">{li}</ul><p class="sub" style="margin:8px 0 0">{e(T_["note"])}{tous}</p></div>')
 
 
 NIVEAUX_J = {}   # 746 : {clé du classement: [V, D] × 6} (simulateur/niveaux_joueurs.json), rempli par main()
@@ -2020,6 +2035,44 @@ def bloc_niveaux_joueur(nom, S, L):
 RENCONTRES = {}   # 618 : {frozenset(clé A, clé B): [rencontres]}, rempli par main() (lire_rencontres)
 RENCONTRES_DEPUIS = [None]   # première date couverte (pour le texte)
 CIRCUITS_RENC = {'ATP': 'ATP', 'WTA': 'WTA', 'Challenger': 'CH'}
+# 1049 (16/12/2026, Lucas : « des face-à-face plus complets ») — scripts/rencontres_plus.py ajoute aux rencontres des
+# feuilles (lire_rencontres, inchangé) les rencontres ITF (marquées « ITF ») et celles du grand circuit ATP / WTA depuis
+# 2010 (vainqueur, tournoi, surface, date : pas de score, jamais un prix). RENCONTRES_PLUS : son bilan (premières dates
+# couvertes), vide tant que rien n'a été ajouté — les textes d'avant (« ATP, WTA et Challenger depuis … ») restent alors.
+RENCONTRES_PLUS = {}
+FACE_PLUS = {
+    'fr': {'k_bilan': '{t} · toutes leurs rencontres connues',
+           'toutes_s': "Leurs matchs connus, analysés par l'algo ou non : circuits ATP et WTA depuis {a} (avant {d} : le vainqueur, "
+                       "sans le score), Challenger depuis {d}, ITF depuis {i}. Le lien ouvre la fiche quand l'algo l'a analysé.",
+           'toutes_s_itf': "Leurs matchs connus, analysés par l'algo ou non : circuits ATP, WTA et Challenger depuis {d}, ITF depuis {i}. "
+                           "Le lien ouvre la fiche quand l'algo l'a analysé.",
+           'sub_liste': "Tous les duels d'au moins {n} rencontres connues : circuits ATP et WTA depuis {a}, Challenger depuis {d}, "
+                        "ITF depuis {i} (entre deux joueurs qui ne se sont croisés qu'en ITF : au moins {m} rencontres).",
+           'sub_liste_itf': "Tous les duels d'au moins {n} rencontres connues : circuits ATP, WTA et Challenger depuis {d}, "
+                            "ITF depuis {i} (entre deux joueurs qui ne se sont croisés qu'en ITF : au moins {m} rencontres).",
+           'sans_score': 'score non relevé', 'titre_itf': '{a} – {b} : face-à-face, tous leurs matchs et scores',
+           'note_itf': 'ITF : résultats seulement, l’algo ne publie aucun pronostic ITF.'},
+    'en': {'k_bilan': '{t} · all their known meetings',
+           'toutes_s': 'Their known matches, analysed by the algo or not: ATP and WTA tours since {a} (before {d}: the winner, '
+                       'without the score), Challenger since {d}, ITF since {i}. The link opens the match page when the algo analysed it.',
+           'toutes_s_itf': 'Their known matches, analysed by the algo or not: ATP, WTA and Challenger tours since {d}, ITF since {i}. '
+                           'The link opens the match page when the algo analysed it.',
+           'sub_liste': 'Every duel with at least {n} known meetings: ATP and WTA tours since {a}, Challenger since {d}, '
+                        'ITF since {i} (between two players who only met at ITF level: at least {m} meetings).',
+           'sub_liste_itf': 'Every duel with at least {n} known meetings: ATP, WTA and Challenger tours since {d}, '
+                            'ITF since {i} (between two players who only met at ITF level: at least {m} meetings).',
+           'sans_score': 'score not recorded', 'titre_itf': '{a} vs {b}: head-to-head, all their matches and scores',
+           'note_itf': 'ITF: results only, the algo publishes no ITF predictions.'}}
+
+
+def couverture_txt(cle, L, **plus):
+    """1049 : le texte de couverture des face-à-face (FACE_PLUS) selon ce qui a été ajouté ; None si rien (textes d'avant)."""
+    if not RENCONTRES_PLUS.get('debut_itf') and not RENCONTRES_PLUS.get('debut_source'):
+        return None
+    d = _mois_an(RENCONTRES_DEPUIS[0], L) or '—'
+    i = _mois_an(RENCONTRES_PLUS.get('debut_itf'), L) or '—'
+    src = RENCONTRES_PLUS.get('debut_source')
+    return FACE_PLUS[L][cle if src else cle + '_itf'].format(a=str(src or '')[:4], d=d, i=i, **plus)
 
 
 def _st(v, i):
@@ -2194,7 +2247,7 @@ def page_face(s, S, L):
     kpis = []
     if R:
         tete = lambda x, y: (a if x > y else b) if x != y else F['egal']  # noqa: E731
-        kpis.append((f'{max(ra, rb)} – {min(ra, rb)}', F['k_bilan'].format(t=tete(ra, rb), d=depuis)))
+        kpis.append((f'{max(ra, rb)} – {min(ra, rb)}', (FACE_PLUS[L]['k_bilan'] if couverture_txt('toutes_s', L) else F['k_bilan']).format(t=tete(ra, rb), d=depuis)))   # 1049
         surf = collections.Counter(r['surface'] for r in R if r['surface'])
         if surf:
             sx = surf.most_common(1)[0][0]
@@ -2216,10 +2269,18 @@ def page_face(s, S, L):
         for r in R[:60]:
             m = next((par_jour.get(j) for j in (r['jour'], (dt.date.fromisoformat(r['jour']) - dt.timedelta(days=1)).isoformat()) if r['jour'] and par_jour.get(j)), None)
             nom = f'<a href="{pre(L)}/match/{m["uid"]}">✓ {e(r["gn"])}</a>' if m else f'<b>✓ {e(r["gn"])}</b>'
-            lieu = ' · '.join(x for x in (r['tournoi'], r['tour'], t['surfaces'].get(r['surface'], '') if r['surface'] else '', date_txt(r['jour'], L)) if x)
-            li.append(f'<li><span>{nom}</span><span class="sc">{e(r["score"])}</span><small>{e(lieu)}</small></li>')
-        bloc_r = (f'<h2>{e(F["toutes"])}</h2><p class="sub">{e(F["toutes_s"].format(d=depuis))}</p>'
-                  f'<div class="panel"><ul class="ff-l">{"".join(li)}</ul></div>')
+            if r.get('itf'):                                      # 1049 : rencontre ITF, marquée « ITF » ; son tournoi ouvre sa page si elle existe
+                sl_ = ITF_PAGES[0].lien.get((r['tournoi'], r['jour'])) if ITF_PAGES[0] is not None else None
+                tn_ = f'<a href="{pre(L)}/itf/tournoi/{sl_}"{LEGER}>{e("ITF " + r["tournoi"])}</a>' if sl_ else e('ITF ' + r['tournoi'])
+                bouts = [tn_] + [e(x) for x in (ITF_TOUR[L].get(r['tour'], r['tour']), t['surfaces'].get(r['surface'], '') if r['surface'] else '', date_txt(r['jour'], L)) if x]
+            else:
+                bouts = [e(x) for x in (r['tournoi'], r['tour'], t['surfaces'].get(r['surface'], '') if r['surface'] else '', date_txt(r['jour'], L)) if x]
+            if r.get('sans_score'):                               # 1049 : grand circuit avant nos feuilles : le vainqueur, pas le score
+                bouts.append(e(FACE_PLUS[L]['sans_score']))
+            li.append(f'<li><span>{nom}</span><span class="sc">{e(r["score"])}</span><small>{" · ".join(bouts)}</small></li>')
+        note_itf = f'<p class="sub" style="margin:8px 0 0">{e(FACE_PLUS[L]["note_itf"])}</p>' if any(r.get('itf') for r in R[:60]) else ''   # 1049
+        bloc_r = (f'<h2>{e(F["toutes"])}</h2><p class="sub">{e(couverture_txt("toutes_s", L) or F["toutes_s"].format(d=depuis))}</p>'
+                  f'<div class="panel"><ul class="ff-l">{"".join(li)}</ul>{note_itf}</div>')
     # --- moyennes dans leurs duels
     bloc_d = ''
     nd, M = _moyennes_duels(R, ka, kb)
@@ -2257,6 +2318,7 @@ def page_face(s, S, L):
             lignes.append(_ligne_cmp(libs[c], x, y, _val_ps(c, ta, L), _val_ps(c, tb_, L), c != 'df', ech))
         bloc_s = (f'<h2>{e(F["saison"].format(an=an))}</h2><p class="sub">{e(F["saison_s"].format(an=an))}</p><div class="panel">'
                   f'<div class="ff-noms"><span class="a">{e(a)}</span><span class="b">{e(b)}</span></div><div class="ff-cmp">{"".join(lignes)}</div></div>')
+    que_itf = bool(R) and not ms and not venir and all(r.get('itf') for r in R)   # 1049 : aucun match hors ITF entre eux
     bloc_algo = (f'<h2>{e(F["algo"])}</h2><p class="sub">{e(F["sub"].format(n=len(ms), a=a, b=b, va=va, vb=vb))}</p>'
                  f'<div class="panel">{trouve}<p><small>{e(F["note"])}</small></p><ul class="l">{"".join(_li_annonce(m, S, L) for m in ms)}</ul></div>') if ms else ''
     corps = f"""{bandeau}
@@ -2264,9 +2326,9 @@ def page_face(s, S, L):
 {bloc_algo}
 {bloc_s}
 <h2>{e(F['fiches'])}</h2><p>{S.lien_j(a, L)} · {S.lien_j(b, L)}</p>
-<div class="panel"><p>{e(t['cta_txt'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a>{bouton_partage(L)}</div>
+<div class="panel"><p>{e(PI.TI[L]['cta_txt'] if que_itf else t['cta_txt'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a>{bouton_partage(L)}</div>
 <p><a href="{pre(L)}/face-a-face">{e(F['liste'])}</a> · <a href="{pre(L)}/matchs">{e(t['retour_matchs'])}</a></p>"""
-    titre = F['titre'].format(a=a, b=b)
+    titre = (FACE_PLUS[L]['titre_itf'] if que_itf else F['titre']).format(a=a, b=b)   # 1049 : paire croisée seulement en ITF : jamais « pronostics »
     desc = (F['desc'] if ms else F['desc_r']).format(a=a, b=b, n=len(ms) if ms else len(R), va=va if ms else ra, vb=vb if ms else rb)
     ld = {'@context': 'https://schema.org', '@type': 'WebPage', 'name': titre, 'url': f"{SITE}{pre(L)}/face-a-face/{s}",
           'about': [{'@type': 'Person', 'name': a}, {'@type': 'Person', 'name': b}]}
@@ -2285,7 +2347,8 @@ def page_faces(L, S):
     L_ = sorted(S.faces.items(), key=lambda kv: (-n_face(kv[1]), kv[0]))
     li = ''.join(f'<li><a href="{pre(L)}/face-a-face/{s}">{e(T[L]["venir"]["vs"].format(h=f["a"], a=f["b"]))}</a> '
                  f'<small>{e(T[L]["face"]["nb_renc"].format(n=n_face(f)))}</small></li>' for s, f in L_)
-    corps = f"<h1>{e(F['liste'])}</h1><p class=\"sub\">{e(F['sub_liste2'].format(n=MIN_RENCONTRES))}</p><ul class=\"l\">{li}</ul>"
+    sous = couverture_txt('sub_liste', L, n=MIN_RENCONTRES, m=MIN_RENCONTRES_ITF) or F['sub_liste2'].format(n=MIN_RENCONTRES)   # 1049
+    corps = f"<h1>{e(F['liste'])}</h1><p class=\"sub\">{e(sous)}</p><ul class=\"l\">{li}</ul>"
     return page(L, F['titre_liste'], F['desc_liste'], '/face-a-face', corps, og='website')
 
 
@@ -3365,7 +3428,8 @@ def page_index(L, quoi, S):
         gc += ''.join(f'<li><a href="{pre(L)}{x["chemin"]}">{"🏆" if x["gc"] else "🎾"} {e(x["nom"][L])}</a> <small>{e(_mois_txt(x, L))}</small></li>'
                       for x in tableaux_ouverts(getattr(S, 'jour', '') or '0000'))   # 639
         corps = f"<h1>{e(t['tournois'])}</h1><p class=\"sub\">{e(t['sub_tournois'])}</p>" + (
-            f'<ul class="l">{gc}</ul>' if gc else '') + f"<ul class=\"l\">{li}</ul>"
+            f'<ul class="l">{gc}</ul>' if gc else '') + f"<ul class=\"l\">{li}</ul>" + \
+            f'<p><a href="{pre(L)}/itf">{e(PI.TI[L]["l_tous"])}</a> <small>{e(PI.TI[L]["note"])}</small></p>'   # 1049
         return page(L, t['titre_tournois'], t['desc_tournois'], '/tournois', corps, og='website')
     sems = sorted(S.semaines, reverse=True)
     li = ''.join(f'<li><a href="{pre(L)}/bilan/{s}">{e(t["semaine"].format(w=int(s.split("-s")[1]), y=s.split("-s")[0]))}</a> '
@@ -3383,6 +3447,7 @@ def page_index(L, quoi, S):
 JOURS_IMAGES = 3
 MIN_FACE = 2                                                   # 550 : matchs analysés pour une page face-à-face
 MIN_RENCONTRES = 2                                             # 618 : ou rencontres au total (feuilles)
+MIN_RENCONTRES_ITF = 3                                         # 1049 : paire croisée seulement en ITF : 3 rencontres au moins
 
 
 def images_matchs(S, dossier, jour, racine=None):
@@ -3561,7 +3626,7 @@ def page_joueur_tous(k, S, L):
     kp.append((str(ti), X['titres'] if ti != 1 else X['titre1']) if ti else (str(len(H)), X['connus']))
     kick = '🎾 ' + ' · '.join(_niv_noms(fem)[n] for n in nivs)
     corps = (f'<div class="fj-id"><p class="fj-k">{e(kick)}</p><h1>{e(nom)}</h1>{bloc_identite(k, S, L)}{_kpis(kp)}</div>{bloc_cotes(k, L)}{bloc_profil_matchs(k, L, nom)}'
-             f'<p class="sub">{e(X["algo_aucun"])}</p>{bloc_historique(k, S, L)}{_faces_joueur(nom, S, L)}'
+             f'<p class="sub">{e(X["algo_aucun"])}</p>{bloc_historique(k, S, L)}{PI.bloc_tournois_joueur(sys.modules[__name__], ITF_PAGES[0], k, L)}{_faces_joueur(nom, S, L)}'
              f'<div class="panel"><p>{e(X["cta_txt"])}</p><a class="cta" href="{"/" if L == "fr" else "/?lang=en"}">{e(X["cta"])} →</a>'
              f'<p style="margin:10px 0 0"><a href="{pre(L)}/resultats-tennis">{e(X["res"])}</a></p></div>')
     ld = {'@context': 'https://schema.org', '@type': 'Person', 'name': nom, 'url': f"{SITE}{pre(L)}/joueur/{sl}"}
@@ -3620,7 +3685,8 @@ def page_resultats(S, L):
                 blocs += (f'<details{"" if itf else " open"}><summary>{e(tn)}{" · " + e(TT_SURF[L][su]) if su else ""} ({len(rs)})</summary>'
                           f'<ul style="margin:6px 0 10px;padding-left:18px">{li}</ul></details>')
             corps += f'<div class="panel"><p class="fj-t">{e(X["cats"][c])}</p>{blocs}</div>'
-    corps += (f'<p class="sub">{e(X["r_note"])}</p><div class="panel"><p>{e(X["cta_txt"])}</p>'
+    corps += (f'<p><a href="{pre(L)}/resultats-itf">{e(PI.TI[L]["l_du_jour"])}</a> · <a href="{pre(L)}/itf">{e(PI.TI[L]["l_tous"])}</a></p>'   # 1049
+              f'<p class="sub">{e(X["r_note"])}</p><div class="panel"><p>{e(X["cta_txt"])}</p>'
               f'<a class="cta" href="{"/" if L == "fr" else "/?lang=en"}">{e(X["cta"])} →</a>{bouton_partage(L)}</div>')
     return page(L, X['r_titre'], X['r_desc'], '/resultats-tennis', corps, None, og='website')
 
@@ -4514,7 +4580,7 @@ def bloc_face_tous(a, b, S, L):
     f1, f2 = sum(x[7] for x in Ha[:10]), sum(x[7] for x in Hb[:10])
     lignes.append(_ligne_cmp(C['l_forme10'], f1, f2, f'{f1}/10', f'{f2}/10', True, 10))
     tete = ''
-    if D:
+    if D and len(RENCONTRES.get(frozenset((ka, kb))) or ()) <= len(D):   # 1049 : pas de second bilan, plus court que celui du haut de la page
         v = sum(x[7] for x in D)
         tete = f'<p><b>{e(C["duel"].format(x=f"{a} {v}", y=f"{len(D) - v} {b}", an=D[0][0][:4], tn=D[0][2]).strip())}</b></p>'
     return (f'<h2>{e(F["carriere"])}</h2><div class="panel">{tete}<div class="ff-noms"><span class="a">{e(a)}</span><span class="b">{e(b)}</span></div>'
@@ -4554,6 +4620,7 @@ ALT = {
                    "Dans ce tournoi : ses résultats aux éditions précédentes du tournoi qu'il joue, avec le tour atteint.",
                    "Une page pour chaque joueur actif, Challenger et ITF compris, avec tous ses matchs connus, filtrables par année, surface et niveau.",
                    "Les résultats des derniers jours, ATP, Challenger et ITF, tournoi par tournoi.",
+                   "ITF : une page par tournoi (résultats tour par tour, scores) et le programme des prochains jours.",   # 1049
                    "Niveaux : son bilan sur 12 mois en ATP, Challenger et ITF, tableau principal et qualifs à part.",
                    "Le direct : score et statistiques pendant le match.",
                    "Des pages joueurs, tournois et face-à-face, en français et en anglais, sur téléphone d'abord."],
@@ -4591,6 +4658,7 @@ ALT = {
                    "At this event: the player's results at previous editions of the event they are playing, with the round reached.",
                    "A page for every active player, Challenger and ITF included, with every known match, filterable by year, surface and level.",
                    "Results of the last days, ATP, Challenger and ITF, event by event.",
+                   "ITF: a page for every event (round-by-round results, scores) and the schedule of the next days.",   # 1049
                    "Levels: 12-month record at ATP, Challenger and ITF level, main draw and qualifying apart.",
                    "Live: score and stats during the match.",
                    "Player, event and head-to-head pages, in English and French, built for phones first."],
@@ -4803,6 +4871,24 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
     if len(nouveaux_) > place:
         print(f'::warning::plan du site plein : {len(nouveaux_) - place} pages joueurs « résultats seulement » hors plan')
     entrees += nouveaux_[:place]
+    # 1049 (16/12/2026, Lucas : « ITF : résultats et calendrier, sans aucun % ») — les pages ITF (scripts/pages_itf.py) :
+    # tournois de la semaine, résultats du jour, un jour par page, une page par tournoi et par semaine. Écrites après
+    # tout le reste (les liens vers les pages joueurs existent), et dans le plan du site s'il reste de la place.
+    itf_ = []
+    try:
+        D_itf = ITF_PAGES[0] if ITF_PAGES[0] is not None else PI.Itf((), dt.date.fromisoformat(jour), None, slug)
+        for L in LANGUES:
+            d = dossier if L == 'fr' else os.path.join(dossier, 'en')
+            for rel, html_, maj_ in PI.pages(sys.modules[__name__], D_itf, S, L):
+                _ecrire(d, rel + '.html', html_)
+                if maj_:
+                    itf_.append((f"{pre(L)}/{rel}", maj_))
+    except Exception as x:  # noqa: BLE001 — jamais bloquant
+        print(f'::warning::pages ITF non construites : {type(x).__name__}: {x}')
+    place = max(0, SITEMAP_MAX - len(entrees))
+    if len(itf_) > place:
+        print(f'::warning::plan du site plein : {len(itf_) - place} pages ITF hors plan')
+    entrees += itf_[:place]
     _ecrire(dossier, 'sitemap.xml', sitemap(entrees))
     # 25/11/2026 (paquet 437, Lucas : « accéder à la fiche du joueur en cliquant dessus ») : nom → adresse de sa page,
     # pour que la fiche d'un match relie chaque joueur qui a une page (au moins MIN_MATCHS_JOUEUR matchs publiés).
@@ -4853,7 +4939,8 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
         except Exception as x:  # noqa: BLE001 — jamais bloquant
             print(f'::warning::décalages du jour non construits : {type(x).__name__} {x}')
     construire.dernier = {'redirections': len(R), 'a_venir': len(S.a_venir), 'matchs': len(S.matchs), 'joueurs': sum(1 for n in S.slugs_j if S.indexable(n)), 'tournois': len(S.editions),
-                          'semaines': len(S.semaines), 'faces': len(S.faces), 'adresses': len(entrees), 'joueurs_resultats': len(S.nouveaux)}
+                          'semaines': len(S.semaines), 'faces': len(S.faces), 'adresses': len(entrees), 'joueurs_resultats': len(S.nouveaux),
+                          'pages_itf': len(itf_) // len(LANGUES)}   # 1049
     return len(S.matchs), construire.dernier['joueurs']
 
 
@@ -5023,6 +5110,20 @@ def main(argv):
         MOMENTS.update(lire_moments(RENCONTRES, PROFILS))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
         print(f'::warning::moments clés non calculés : {type(x).__name__}')
+    try:                                                     # 1049 : face-à-face plus complets (ITF, grand circuit depuis 2010)
+        import rencontres_plus as RP                             # APRÈS les moments clés : ils restent calculés sur les feuilles
+        RENCONTRES_PLUS.update(RP.completer(RENCONTRES, racine, PSA.cle, PSA.surface_site))
+        print(f"Face-à-face complétés : {RENCONTRES_PLUS.get('itf', 0)} rencontres ITF, {RENCONTRES_PLUS.get('source', 0)} du grand circuit "
+              f"depuis {str(RENCONTRES_PLUS.get('debut_source') or '—')[:4]} ({RENCONTRES_PLUS.get('ancres', 0)} joueurs reliés sans doute, "
+              f"{RENCONTRES_PLUS.get('deja', 0)} rencontres déjà connues écartées)")
+    except Exception as x:  # noqa: BLE001 — jamais bloquant : les face-à-face gardent les rencontres des feuilles
+        print(f'::warning::face-à-face non complétés : {type(x).__name__}: {x}')
+    try:                                                     # 1049 : pages ITF (résultats récents et programme)
+        ITF_PAGES[0] = PI.lire(racine, PSA.cle, slug)
+        print(f"Pages ITF : {len(ITF_PAGES[0].editions)} tournois, {len(ITF_PAGES[0].matchs)} matchs "
+              f"dont {sum(1 for m in ITF_PAGES[0].matchs if m['etat'] != 'fini')} au programme")
+    except Exception as x:  # noqa: BLE001 — jamais bloquant
+        print(f'::warning::résultats et programme ITF non lus : {type(x).__name__}: {x}')
     try:                                                     # 742 : histoire des tournois et journal du tableau simulé
         ACTUS_DONNEES.update(AG.lire(racine))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
@@ -5042,7 +5143,8 @@ def main(argv):
     x = construire.dernier
     print(f"Pages de référencement : {x['a_venir']} matchs à venir, {x['matchs']} matchs, {x['joueurs']} joueurs, {x['tournois']} tournois, "
           f"{x['semaines']} semaines, en français et en anglais ; {x['adresses']} adresses dans le plan du site ; "
-          f"{x['redirections']} anciennes adresses redirigées ; {x.get('joueurs_resultats', 0)} pages joueurs « résultats seulement »")
+          f"{x['redirections']} anciennes adresses redirigées ; {x.get('joueurs_resultats', 0)} pages joueurs « résultats seulement » ; "
+          f"{x.get('pages_itf', 0)} pages ITF par langue, {x['faces']} face-à-face")   # 1049
     for l_ in controle_sante(dossier):                       # 886 : le contrôle des nouveautés (881 à 886)
         print(l_)
     return 0
