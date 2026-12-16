@@ -36,6 +36,26 @@ des books français que ce fournisseur sert déjà au tennis (BOOKS_FR). Ils son
 fr: {book: [{t, home, away}]} — « history » (la référence) ne change pas de forme. Garde-fou : si la réponse élargie ne
 contient AUCUN prix de la référence alors que des matchs sont attendus, la demande est refaite avec la référence seule
 (1 requête, une seule fois) et les books français sont coupés COUPE_JOURS jours (prive/basket/cotes/books_fr.json).
+
+1051 (16/12/2026, Lucas : « pousse la même chose pour le basket ») — MODE « suivi » : PLUS DE POINTS SUR LA COURBE DU PRIX,
+AU MOINDRE COÛT (la courbe en direct de chaque équipe : basket/prix_direct_basket.py). La même clé sert au tennis et le
+quota du mois est serré (il restait environ 2 800 requêtes le 16/12/2026).
+RÈGLE ÉCRITE AVANT LE CODE
+  - Quand : 4 fois par jour, à 0 h 11, 8 h 11, 14 h 11 et 21 h 11 UTC (basket_cotes.yml), ENTRE les deux passages du
+    programme (10 h 41 et 17 h 41, qui demandent déjà les trois compétitions) : avec eux, un point toutes les 3 h environ
+    de 8 h à minuit UTC, sans payer deux fois la même heure.
+  - Quoi : SEULEMENT les compétitions qui ont un match dans les SUIVI_H heures (lu dans debuts.json, déjà au coffre :
+    0 requête pour le savoir) ; une requête par compétition, qui rend tous ses matchs. Aucun match dans les 24 h : 0 requête.
+  - Garde-fou : le quota restant est lu dans les en-têtes de chaque réponse (oddspapi_v5.QUOTA['remaining']) et gardé au
+    coffre (prive/basket/cotes/quota.json, écrit après chaque mode). Sous la réserve (RESERVE_DEFAUT = 1 500, réglable
+    par la variable d'environnement COTES_BASKET_RESERVE), le suivi S'ARRÊTE : aucune requête si le dernier relevé connu
+    est déjà sous la réserve, et arrêt entre deux compétitions si une réponse l'y fait passer. Le programme et le mode
+    avant (les prix de fin) ne sont pas touchés. Le suivi reprend seul au renouvellement du quota.
+  - Les points s'ajoutent à « history » exactement comme ceux du programme (même requête, même rangement).
+  - COÛT ESTIMÉ : NBA 4 requêtes par jour (un match presque chaque nuit), EuroLeague et EuroCup 4 par jour de match
+    (environ 2 à 3 jours par semaine chacune) → 6 à 7 requêtes par jour en moyenne, 12 au plus (les trois compétitions
+    le même jour), environ 200 par mois. Hors saison : 0.
+  - Journal public : des nombres et des noms de compétitions seulement.
 """
 import datetime as dt
 import json
@@ -62,6 +82,10 @@ AVANT_MIN = 30              # mode avant : matchs qui commencent dans les 30 min
 CLOTURE_MAX_MIN = 35        # une clôture fiable : dernier point au plus 35 minutes avant le début
 BOOKS_FR = ('winamax.fr', 'unibet.fr', 'pmu')   # 984 : opérateurs ANJ que le fournisseur sert déjà au tennis
 CLE_BOOKS_FR = PREFIXE + 'books_fr.json'        # 984 : {coupe_jusqua} si la demande élargie ne répond pas
+CLE_QUOTA = PREFIXE + 'quota.json'              # 1051 : {remaining, limit, reset_s, le} — le dernier quota lu dans les en-têtes
+SUIVI_H = 24                # 1051 : mode suivi — seulement les compétitions qui ont un match dans les 24 heures
+RESERVE_DEFAUT = 1500       # 1051 : sous ce quota restant, le suivi ne demande plus rien (COTES_BASKET_RESERVE pour le régler)
+QUOTA_PERIME_H = 12         # 1051 : un quota gardé sans heure de renouvellement n'est cru que 12 heures
 COUPE_JOURS = 7
 NOMS_MARCHE = re.compile(r'money\s*line|\bml\b|incl(?:uding|\.)?\s*(?:ot|overtime)\b|vainqueur.*prolong|winner.*\b(?:ot|overtime)\b', re.I)
 NON_MARCHE = re.compile(r'half|quarter|1st|2nd|3rd|4th|handicap|spread|total|over|under|odd|even|race|period|mi-temps|quart', re.I)
@@ -941,6 +965,80 @@ def programme(cf, api, maintenant, journal=print):
     return _ranger(cf, config, fixtures, maintenant, journal, avec_debuts=True)
 
 
+# 1051 (16/12/2026, Lucas : « pousse la même chose pour le basket ») — le mode suivi (règle dans l'en-tête du fichier)
+def reserve(environ=None):
+    """La réserve de quota du suivi : COTES_BASKET_RESERVE (un entier positif), sinon RESERVE_DEFAUT."""
+    try:
+        v = int(str((os.environ if environ is None else environ).get('COTES_BASKET_RESERVE', '')).strip())
+        return v if v >= 0 else RESERVE_DEFAUT
+    except ValueError:
+        return RESERVE_DEFAUT
+
+
+def quota_garde(cf, maintenant):
+    """Le quota restant gardé au coffre s'il vaut encore (même période, relevé récent), sinon None."""
+    q = _lire(cf, CLE_QUOTA, {}) or {}
+    le, r = _quand(q.get('le')), q.get('remaining')
+    if not isinstance(r, int) or isinstance(r, bool) or le is None or le > maintenant:
+        return None
+    s = q.get('reset_s')
+    if isinstance(s, int) and not isinstance(s, bool) and s >= 0:
+        return r if maintenant < le + dt.timedelta(seconds=s) else None      # le quota s'est renouvelé depuis
+    return r if maintenant - le <= dt.timedelta(hours=QUOTA_PERIME_H) else None
+
+
+def garder_quota(cf, q, maintenant):
+    """Range au coffre le dernier quota lu dans les en-têtes (rien si aucun n'a été lu). Jamais bloquant."""
+    r = (q or {}).get('remaining')
+    if not isinstance(r, int) or isinstance(r, bool):
+        return False
+    try:
+        _ecrire(cf, CLE_QUOTA, {'remaining': r, 'limit': q.get('limit'), 'reset_s': q.get('reset_s'),
+                                'le': maintenant.strftime('%Y-%m-%dT%H:%M:%SZ')})
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def competitions_proches(D, maintenant, heures=SUIVI_H):
+    """Les compétitions qui ont un match dans les `heures` prochaines heures, d'après debuts.json (dans l'ordre fixe)."""
+    vus = set()
+    for x in ((D or {}).get('fixtures') or {}).values():
+        q = _quand((x or {}).get('t'))
+        if q and maintenant < q <= maintenant + dt.timedelta(hours=heures):
+            vus.add(x.get('comp'))
+    return [c for c in COMPETITIONS if c in vus]
+
+
+def suivi(cf, api, maintenant, journal=print, quota=None, environ=None):
+    """Le mode suivi. quota() → le quota restant lu dans les en-têtes de la dernière réponse (None s'il n'est pas connu).
+    Rend 'sans_config', 'rien' (aucun match dans les 24 h), 'reserve' (rien demandé), sinon 'ok'."""
+    config = _lire(cf, CLE_CONFIG)
+    if not config:
+        journal('cotes basket (suivi) : pas de config, rien à faire')
+        return 'sans_config'
+    comps = [c for c in competitions_proches(_lire(cf, CLE_DEBUTS, {}), maintenant) if (config.get('tournois') or {}).get(c) is not None]
+    if not comps:
+        journal(f'cotes basket (suivi) : aucune compétition avec un match dans les {SUIVI_H} h, 0 requête')
+        return 'rien'
+    mini, reste = reserve(environ), quota_garde(cf, maintenant)
+    fixtures, faites = [], 0
+    for c in comps:
+        if reste is not None and reste < mini:
+            journal(f'::warning::cotes basket (suivi) : quota restant {reste} sous la réserve de {mini}, arrêt après {faites} compétition(s)')
+            break
+        F, st = demander(cf, api, config, {'tournamentId': config['tournois'][c]}, maintenant, True, journal)
+        faites += 1
+        journal(f'cotes basket (suivi) : {c} → {len(F)} matchs (statut {st})')
+        fixtures += F
+        r = quota() if quota else None
+        if isinstance(r, int) and not isinstance(r, bool):
+            reste = r
+    if not faites:
+        return 'reserve'
+    return _ranger(cf, config, fixtures, maintenant, journal, avec_debuts=True)
+
+
 def avant(cf, api, maintenant, journal=print):
     config = _lire(cf, CLE_CONFIG)
     if not config:
@@ -983,8 +1081,12 @@ def main(argv):
         return 0
     api = lambda chemin, params: ov.api_get(chemin, params)
     maintenant = dt.datetime.now(dt.timezone.utc)
-    {'sonde': sonde, 'avant': avant, 'sonde_joueurs': sonde_joueurs, 'sonde_joueurs2': sonde_joueurs2, 'sonde_joueurs3': sonde_joueurs3, 'sonde_joueurs4': sonde_joueurs4, 'lignes_nba': lignes_nba}.get(mode, programme)(cf, api, maintenant)   # 933 ; 1038 ; 1042 ; 1043 ; 1046
+    if mode == 'suivi':                                         # 1051 : plus de points sur la courbe, sous garde-fou de quota
+        suivi(cf, api, maintenant, quota=lambda: (ov.QUOTA or {}).get('remaining'))
+    else:
+        {'sonde': sonde, 'avant': avant, 'sonde_joueurs': sonde_joueurs, 'sonde_joueurs2': sonde_joueurs2, 'sonde_joueurs3': sonde_joueurs3, 'sonde_joueurs4': sonde_joueurs4, 'lignes_nba': lignes_nba}.get(mode, programme)(cf, api, maintenant)   # 933 ; 1038 ; 1042 ; 1043 ; 1046
     q = ov.QUOTA or {}
+    garder_quota(cf, q, maintenant)                             # 1051 : le garde-fou du suivi lit ce relevé au passage suivant
     print(f"cotes basket : {ov.REQUETES_RESEAU} requête(s) ; quota restant {q.get('remaining', '?')}")
     return 0
 

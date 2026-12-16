@@ -135,6 +135,11 @@ jobs:
             scripts/pre_rendu_preuve.py
             scripts/decouper_page.py
             scripts/pages_seo.py
+            scripts/pages_itf.py
+            scripts/rencontres_plus.py
+            scripts/calendrier_itf.py
+            scripts/feuilles_match.py
+            scripts/resultats_itf.py
             scripts/joueurs_tous.py
             simulateur/infos_avant_match.py
             scripts/bilan_cotes.py
@@ -339,6 +344,17 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: python3 scripts/archive_io.py rapatrier 'parts/hist_derives_*'
+      # 1049 (16/12/2026, Lucas : « ITF : résultats et calendrier, sans aucun % ») — le PROGRAMME ITF d'aujourd'hui à + 3
+      # jours. 1051 : relevé par son propre workflow (programme_itf.yml, toutes les 2 heures) et déposé au coffre ; ici,
+      # seulement RELU (aucune clé d'API dans ce workflow). Jamais bloquant : sans programme, les pages ITF montrent les
+      # résultats seulement. Le journal (public) ne montre que des nombres.
+      - name: Programme ITF relu au coffre
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/calendrier_itf.py tirer . || true
       - name: Construire _site
         env:
           LAB_PRECEDENT: ${{ steps.precedent.outputs.base }}
