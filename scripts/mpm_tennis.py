@@ -53,6 +53,40 @@ RÈGLES ÉCRITES AVANT LE CODE
     Sans cette source pour un match : la valeur prévue seule, aucun %. Le suivi déjà publié des lignes de jeux et du set
     décisif (bilan_lignes : annoncé contre arrivé, 30 matchs au moins) est repris tel quel, rien d'autre.
   - Aucun prix ni rien d'un bookmaker : des statistiques de jeu seulement. Journal (public) : des nombres seulement.
+
+1068 (17/12/2026, Lucas : « le potentiel derrière la barre, le profil de style de l'adversaire, la saison précédente en
+pâle ») — RÈGLES ÉCRITES AVANT LE CODE
+  - POTENTIEL (partie pâle en pointillés au-dessus de la barre, la barre pleine restant le réalisé). Vérifié dans nos
+    feuilles TennisApi (stats « ALL », 19 402 matchs terminés avec feuille du 01/01/2025 au 11/12/2026) : « breakPointsSaved »
+    donne, par joueur, les balles de break SUBIES et SAUVÉES (présent dans 96 % des feuilles), « serviceGamesTotal » les
+    jeux de service joués, « firstServeAccuracy » (total) les points de service. Lecture : celle de l'algo,
+    simulateur/feuilles.py (detail → corriger par le point par point quand il concorde → sinon miroir_jeux_service).
+      · « Breaks réussis » : potentiel = balles de break OBTENUES (= subies par l'adversaire) ; ligne « X balles de break
+        par match · Y % converties » (Y = breaks / balles obtenues, sur les matchs affichés) ;
+      · « Aces » et « Doubles fautes » : potentiel = jeux de service JOUÉS (la barre pâle a la même échelle que les aces :
+        des points de service, 50 à 100 par match, écraseraient les barres) ; ligne « X aces (doubles fautes) par jeu de
+        service · Y pour 100 points de service ».
+      · Jeux de service : ceux de la feuille, gardés seulement s'ils concordent avec le score (jeux de service des deux
+        = jeux du match − tie-breaks, vrai dans 99,3 % des feuilles mesurées) ; sinon rien (aucune approximation par la
+        moitié des jeux). Point par point : exact ; sans lui, ±1 possible entre les deux joueurs (audit du paquet 628).
+      · Jeux du match, jeux gagnés, sets : pas de potentiel (rien de « tenté » à montrer). Donnée absente : pas de partie
+        pâle pour ce match, jamais inventée. Résultats ITF (sans feuille) : jamais de potentiel.
+  - PROFIL DE STYLE de chaque adversaire, calculé sur SES matchs avec feuille complète (feuille cohérente et jeux de
+    service concordants) des 365 jours AVANT le jour du match (strictement antérieurs : jamais le futur), au moins
+    PROFIL_MIN = 8 matchs, sinon « profil inconnu ». Circuit de référence : celui de la majorité de ces matchs (ATP, WTA
+    ou Challenger ; ITF femmes → WTA, ITF hommes → Challenger ; égalité : ATP puis Challenger puis WTA). Seuils FIGÉS
+    ici = le quart du haut (75e centile) des joueurs de chaque circuit, mesuré le 17/12/2026 sur nos feuilles des 12
+    derniers mois (joueurs d'au moins 8 matchs : ATP 156, Challenger 547, WTA 255) :
+      · « gros serveur » : aces par jeu de service ≥ ATP 0,63 · Challenger 0,48 · WTA 0,32 ;
+      · « bon relanceur » : breaks réussis par jeu de relance (jeux de service de l'adversaire) ≥ ATP 0,23 ·
+        Challenger 0,29 · WTA 0,39 ;
+      · « matchs serrés » : jeux par set (super tie-break exclu) ≥ ATP 10,1 · Challenger 9,9 · WTA 9,6 ;
+      · « gaucher » : la main de feuilles/joueurs.json (fiches TennisApi, scripts/joueurs_infos.py) ; main inconnue :
+        ni gaucher ni droitier (hors du filtre). La main ne change pas : pas de question de futur.
+    Codes dans le JSON : 'S' gros serveur, 'R' bon relanceur, 'Z' matchs serrés, '?' profil inconnu (moins de 8 matchs),
+    'g' gaucher, 'd' droitier. La carte n'en tire aucune conclusion sous 3 matchs.
+  - SAISON : au tennis, l'année civile. Les matchs d'une année antérieure à celle du match du jour sont en pâle, avec un
+    séparateur discret au changement d'année (fait dans la carte, rien à ajouter ici).
 Sortie : le JSON (accès Plus), écrit par pages.yml dans _site/bilan_cotes/ → coffre privé prive/site/bilan_cotes/, servi
 par le worker en /bc/mpm_tennis.json avec le contrôle de /bc/direct.json ; jamais sur GitHub Pages.
 Usage : python scripts/mpm_tennis.py [racine] [sortie]
@@ -82,6 +116,14 @@ CIRCUITS_SITE = ('ATP', 'WTA', 'CH')
 ORDRE_STATS = ('jm', 'jg', 'ac', 'df', 'br', 'st')   # index 6 à 11 d'une ligne de match
 PARTICULES = {'de', 'del', 'della', 'der', 'di', 'da', 'dos', 'das', 'du', 'van', 'von', 'le', 'la', 'al', 'el', 'mc'}
 SURF = {'Hard': 'd', 'Clay': 't', 'Grass': 'g'}
+# 1068 (17/12/2026, Lucas : « le potentiel derrière la barre, le profil de style de l'adversaire ») — règles en tête.
+# Une ligne de match gagne 4 cases : 12 balles de break obtenues, 13 jeux de service joués, 14 points de service, 15 le
+# profil de style de l'adversaire AVANT ce match (codes S, R, Z, ?, g, d).
+PROFIL_MIN = 8
+PROFIL_J = 365
+SEUILS = {'ATP': {'S': 0.63, 'R': 0.23, 'Z': 10.1}, 'CH': {'S': 0.48, 'R': 0.29, 'Z': 9.9}, 'WTA': {'S': 0.32, 'R': 0.39, 'Z': 9.6}}
+REF_CIRCUIT = {'ATP': 'ATP', 'CH': 'CH', 'WTA': 'WTA', 'ITF': 'WTA', 'ITFH': 'CH'}
+ORDRE_CIRCUIT = ('ATP', 'CH', 'WTA')
 
 
 # ------------------------------------------------------------------ lecture
@@ -173,6 +215,7 @@ def normaliser(r, P, FE):
     if not h.get('nom') or not a.get('nom'):
         return None
     stats = None
+    svc = None
     if (r.get('stats') or {}).get('ALL'):
         try:
             fr = FE.feuille_reelle(r, False, P.get(r.get('id')))
@@ -180,11 +223,36 @@ def normaliser(r, P, FE):
             fr = None
         if fr:
             stats = [[fr[0][i][k] for k in ('aces', 'doubles_fautes', 'breaks')] for i in (0, 1)]
+            svc = service(r, P.get(r.get('id')))       # 1068 : balles obtenues, jeux et points de service
+            if svc:
+                svc = [[fr[0][i]['balles_break_obtenues'], svc[i][0], svc[i][1]] for i in (0, 1)]
     texte = str(r.get('surface') or '')
     return {'id': r.get('id'), 'date': str(r['jour'])[:10], 'ordre': FE.ordre_tour(r.get('tour')),
             'h': h['nom'], 'a': a['nom'], 'h4': nom_court4(h.get('court'), h['nom']), 'a4': nom_court4(a.get('court'), a['nom']),
             'surf': SURF.get(FE.surface_de(texte), 'd'), 'salle': 1 if 'indoor' in texte.lower() else 0,
-            'sets': sets, 'v': r['vainqueur'], 'stats': stats, 'circuit': FE.circuit_de(r.get('categorie'))}
+            'sets': sets, 'v': r['vainqueur'], 'stats': stats, 'circuit': FE.circuit_de(r.get('categorie')),
+            'svc': svc, 'ids': [h.get('id'), a.get('id')]}
+
+
+def service(r, jeux):
+    """1068 : [(jeux de service joués, points de service)] de home puis away, lus comme l'algo (feuilles.feuille_reelle :
+    detail → corriger par le point par point → sinon miroir) ; None si les jeux de service ne concordent pas avec le
+    score (jeux de service des deux = jeux du match − tie-breaks) : jamais d'approximation."""
+    import feuilles as FE
+    st = (r.get('stats') or {}).get('ALL') or {}
+    d0 = (FE.detail(st, 0), FE.detail(st, 2))
+    dh, da = FE.corriger(d0[0], d0[1], jeux, FE._sets(r))
+    if (dh, da) == d0:
+        dh, da = FE.miroir_jeux_service(st, dh, da)
+    if not dh or not da or dh[8] <= 0 or da[8] <= 0:
+        return None
+    s = FE._sets(r)
+    if len(s) >= 3 and max(s[-1]) >= 10 and abs(s[-1][0] - s[-1][1]) >= 2:
+        s = s[:-1]                                     # super tie-break : aucun jeu de service
+    tb = sum(1 for a, b in s if max(a, b) >= 7 and abs(a - b) == 1 and min(a, b) >= 6)
+    if dh[8] + da[8] != sum(a + b for a, b in s) - tb:
+        return None
+    return [(dh[8], dh[0]), (da[8], da[0])]
 
 
 # ------------------------------------------------------------------ Elo au moment du match
@@ -351,15 +419,99 @@ def matchs_a_venir(D, maintenant):
     return out
 
 
-def ligne(x, cote, rang, elo_adv):
+def ligne(x, cote, rang, elo_adv, pf=None):
     """[date, adversaire (4 lettres), rang adv., Elo adv., surface, salle, jeux du match, jeux gagnés, aces, doubles
-    fautes, breaks, sets] vu du joueur (cote 0 = home de la feuille, 1 = away)."""
+    fautes, breaks, sets, balles de break obtenues, jeux de service, points de service, profil de l'adversaire] vu du
+    joueur (cote 0 = home de la feuille, 1 = away). 1068 : les quatre dernières cases (vides si inconnues)."""
     s = x['sets']
     jm = sum(a + b for a, b in s)
     jg = sum((a if cote == 0 else b) for a, b in s)
     st = x['stats'][cote] if x['stats'] else [None, None, None]
+    sv = (x.get('svc') or [None, None])[cote] or [None, None, None]
     return [x['date'], x['a4'] if cote == 0 else x['h4'], rang, None if elo_adv is None else int(round(elo_adv)),
-            x['surf'], x['salle'], jm, jg, st[0], st[1], st[2], len(s)]
+            x['surf'], x['salle'], jm, jg, st[0], st[1], st[2], len(s), sv[0], sv[1], sv[2], pf]
+
+
+# ------------------------------------------------------------------ 1068 : profil de style (règles en tête)
+def mains_connues(racine, M, k):
+    """{clé: 'g' | 'd'} depuis feuilles/joueurs.json (identifiants TennisApi des feuilles, puis le nom de la fiche)."""
+    try:
+        with open(os.path.join(racine, 'feuilles', 'joueurs.json'), encoding='utf-8') as f:
+            J = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    code = {'gauche': 'g', 'droite': 'd'}
+    out = {}
+    for v in J.values() if isinstance(J, dict) else []:
+        if isinstance(v, dict) and v.get('nom') and v.get('main') in code:
+            out.setdefault(k(v['nom']), code[v['main']])
+    for x in M:
+        for nom, i in zip((x['h'], x['a']), x.get('ids') or ()):
+            v = J.get(str(i)) if i is not None else None
+            if isinstance(v, dict) and v.get('main') in code:
+                out[k(nom)] = code[v['main']]
+    return out
+
+
+class Profils:
+    """Profil de style d'un joueur un jour donné : ses matchs avec feuille complète des PROFIL_J jours AVANT ce jour."""
+
+    def __init__(self, M, k, mains=None):
+        par = {}
+        for x in M:
+            if not x.get('stats') or not x.get('svc'):
+                continue
+            n = [(a, b) for a, b in x['sets'] if a + b > 1]    # super tie-break (compté 1-0) exclu des jeux par set
+            d = dt.date.fromisoformat(x['date']).toordinal()
+            ref = REF_CIRCUIT.get(x['circuit'])
+            if not ref:
+                continue
+            for i, nom in ((0, x['h']), (1, x['a'])):
+                st, sv, so = x['stats'][i], x['svc'][i], x['svc'][1 - i]
+                if st[0] is None or st[2] is None:
+                    continue
+                par.setdefault(k(nom), []).append((d, ref, st[0], sv[1], st[2], so[1], sum(a + b for a, b in n), len(n)))
+        self.P = {}
+        for c, L in par.items():
+            L.sort(key=lambda t: t[0])
+            cum, acc = [(0, 0, 0, 0, 0, 0, 0, 0, 0)], [0] * 9
+            for t in L:
+                for j, v in enumerate(t[2:]):
+                    acc[j] += v
+                acc[6] += t[1] == 'ATP'
+                acc[7] += t[1] == 'CH'
+                acc[8] += t[1] == 'WTA'
+                cum.append(tuple(acc))
+            self.P[c] = ([t[0] for t in L], cum)
+        self.mains = mains or {}
+
+    def mesures(self, c, jour):
+        """[n, circuit, aces / jeu de service, breaks / jeu de relance, jeux par set] ou None (moins de PROFIL_MIN)."""
+        x = self.P.get(c)
+        if not x:
+            return None
+        d = dt.date.fromisoformat(jour).toordinal()
+        lo, hi = bisect.bisect_left(x[0], d - PROFIL_J), bisect.bisect_left(x[0], d)
+        if hi - lo < PROFIL_MIN:
+            return None
+        a, b = x[1][hi], x[1][lo]
+        s = [a[j] - b[j] for j in range(9)]
+        nb = dict(zip(ORDRE_CIRCUIT, s[6:9]))
+        ref = max(ORDRE_CIRCUIT, key=lambda z: (nb[z], -ORDRE_CIRCUIT.index(z)))
+        return [hi - lo, ref, round(s[0] / s[1], 3) if s[1] else None, round(s[2] / s[3], 3) if s[3] else None,
+                round(s[4] / s[5], 2) if s[5] else None]
+
+    def code(self, c, jour, m=None):
+        m = self.mesures(c, jour) if m is None else m
+        out = ''
+        if m is None:
+            out = '?'
+        else:
+            S_ = SEUILS[m[1]]
+            for lettre, v in (('S', m[2]), ('R', m[3]), ('Z', m[4])):
+                if v is not None and v >= S_[lettre]:
+                    out += lettre
+        return out + self.mains.get(c, '')
 
 
 def construire(racine, maintenant=None, D=None, etat=None):
@@ -395,10 +547,12 @@ def construire(racine, maintenant=None, D=None, etat=None):
     import elo as E
     rangs = lambda nom: [c for c in (E.cle(nom), k(nom)) if c]  # noqa: E731
 
+    PF = Profils(M, k, mains_connues(racine, M, k))      # 1068 : profil de style, sur les matchs ANTÉRIEURS seulement
+
     def rows_de(x, cote):
         adv = x['a'] if cote == 0 else x['h']
         e = PRE.get(x['id'], (None, None))[1 - cote] if x['date'] >= elo0 else None
-        return ligne(x, cote, rang_frais(C, rangs(adv), x['date']), e)
+        return ligne(x, cote, rang_frais(C, rangs(adv), x['date']), e, PF.code(k(adv), x['date']))
 
     joueurs = {}
     for x in sorted(utiles, key=lambda y: (y['date'], y['ordre'], y['id'] or 0), reverse=True):
@@ -418,6 +572,7 @@ def construire(racine, maintenant=None, D=None, etat=None):
                 cours[k(nom)] = c4
     J = (etat or {}).get('joueurs') or {}
     jour = maintenant.date().isoformat()
+    demain = (maintenant.date() + dt.timedelta(days=1)).isoformat()   # 1068 : aujourd'hui compris dans son profil
     matchs = {}
     for m in A:
         ch, ca = k(m['home']), k(m['away'])
@@ -435,8 +590,12 @@ def construire(racine, maintenant=None, D=None, etat=None):
             'r': [rang_frais(C, rangs(n), (maintenant.date() + dt.timedelta(days=1)).isoformat(), 30) for n in (m['home'], m['away'])],
             'e': [int(round(J[c]['elo'])) if c in J and J[c].get('elo') is not None else None for c in (ch, ca)],
             'p': previsions(m), 'h': hx}
-    return {'paquet': 1066, 'genere_le': maintenant.isoformat(timespec='minutes'), 'jour': jour, 'n_niveau': N_NIVEAU,
+        mes = [PF.mesures(c, demain) for c in (ch, ca)]           # 1068 : profil du jour (tous ses matchs connus)
+        matchs[m['uid']]['pf'] = [PF.code(c, demain, x) for c, x in zip((ch, ca), mes)]
+        matchs[m['uid']]['pm'] = mes
+    return {'paquet': 1068, 'genere_le': maintenant.isoformat(timespec='minutes'), 'jour': jour, 'n_niveau': N_NIVEAU,
             'elo_au': (etat or {}).get('dernier_match'), 'stats': list(ORDRE_STATS), 'suivi': suivi_lignes(D),
+            'profil': {'min': PROFIL_MIN, 'jours': PROFIL_J, 'seuils': SEUILS},
             'matchs': matchs, 'joueurs': {c: joueurs.get(c, []) for c in sorted(voulus)}}
 
 
@@ -455,8 +614,9 @@ def main(argv):
     brut, gz = ecrire(doc, sortie)
     lignes = sum(len(v) for v in doc['joueurs'].values())
     pct = sum(1 for m in doc['matchs'].values() if any((v[1] if k in ('jm', 'st') else (v[0][1] or v[1][1])) for k, v in m['p'].items()))
-    print(f"Match par match (1066) : {len(doc['matchs'])} matchs, {len(doc['joueurs'])} joueurs, {lignes} lignes, "
-          f"{pct} matchs avec un % de l'algo · {brut} octets ({gz} compressé)")
+    pf = sum(1 for m in doc['matchs'].values() for x in m.get('pf') or [] if x is not None and not x.startswith('?'))
+    print(f"Match par match (1068) : {len(doc['matchs'])} matchs, {len(doc['joueurs'])} joueurs, {lignes} lignes, "
+          f"{pct} matchs avec un % de l'algo, {pf} profils du jour connus · {brut} octets ({gz} compressé)")
     return 0
 
 

@@ -1244,6 +1244,17 @@ button.arena-nav{border:0;cursor:pointer}.arena-w{position:relative;display:inli
 .mpm-m{display:flex;gap:3px;height:34px;align-items:flex-end}
 .mpm-m i{flex:1;border-radius:3px;opacity:.85}.mpm-m i.ok{background:var(--ok)}.mpm-m i.ko{background:var(--ko)}
 </style>
+<style id="mpm-1068">/* 1068 (17/12/2026, Lucas : « le potentiel derrière la barre, le profil de style de l'adversaire, la saison précédente en pâle ») */
+.mpm-m i.pv{opacity:.32}
+.mpm .mpm-q{margin:-4px 0 0;font-size:.8rem;line-height:1.45;color:var(--ink)}.mpm .mpm-q b{font-family:var(--cond);font-size:1rem;font-weight:600}
+.mpm-y{display:flex;flex-direction:column;gap:6px}
+.mpm-y>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.8rem}
+.mpm-y>div>span{color:var(--dim)}
+.mpm-y i{font-style:normal;font-size:.74rem;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--bg2);border:1px solid var(--p1);color:var(--ink)}
+.mpm-y i.x{border-color:var(--line2);color:var(--dim);font-weight:600}
+.mpm-t em.u{font-size:.64rem}
+.mpm-ch .lb{align-self:center;font-size:.72rem;font-weight:600;color:var(--dim);min-width:42px}
+</style>
 </head>
 <body>
 <div class="page">
@@ -11185,8 +11196,24 @@ function rendAvantMatch(m){
 // seulement quand l'algo le publie déjà pour ce match (« Demande à l'algo » : comptages des simulations, score en sets) ;
 // sinon la valeur prévue seule. Données : /bc/mpm_tennis.json (accès Plus, même contrôle que /bc/direct.json), chargées
 // à l'ouverture de la carte et seulement pour un compte Plus — jamais au chargement de la page. Des statistiques de jeu.
-const MPM = { d: null, t: 0, att: null, vu: 0, o: {}, j: {}, s: {}, l: {}, n: {}, cle: {} };
+const MPM = { d: null, t: 0, att: null, vu: 0, o: {}, j: {}, s: {}, l: {}, n: {}, y: {}, cle: {} };
 const MPM_I = { jm: 6, jg: 7, ac: 8, df: 9, br: 10, st: 11 }, MPM_ST = ['jm', 'jg', 'ac', 'df', 'br', 'st'], MPM_MATCH = { jm: 1, st: 1 };
+// 1068 (17/12/2026, Lucas : « le potentiel derrière la barre, le profil de style de l'adversaire, la saison précédente en
+// pâle ») — règles écrites dans scripts/mpm_tennis.py avant le code. Une ligne de match gagne 4 cases : 12 balles de break
+// obtenues, 13 jeux de service joués, 14 points de service, 15 le profil de style de l'adversaire AVANT ce match (ses
+// matchs des 12 mois précédents, 8 au moins, sinon « ? » ; S gros serveur, R bon relanceur, Z matchs serrés, g gaucher,
+// d droitier ; seuils par circuit). POTENTIEL : partie pâle en pointillés au-dessus de la barre (breaks : balles de break
+// obtenues ; aces et doubles fautes : jeux de service joués), jamais inventé quand la feuille manque. Filtre de STYLE
+// comme celui du niveau (hors filtre : estompé), jamais de conclusion sous 3 matchs. SAISON (année civile) : les matchs
+// d'une année antérieure à celle du match du jour en pâle, un séparateur discret au changement d'année. Un fichier de
+// l'ancien format (12 cases) s'affiche comme avant, sans potentiel ni style.
+const MPM_POT = { br: 12, ac: 13, df: 13 }, MPM_STY = ['', 'S', 'R', 'g', 'Z'];
+function mpmSty(i, fem, pl) { const fr = L === 'fr';                    // libellé d'un style (pl : au pluriel)
+  const T_ = fr ? [['', ''], [fem ? 'Grosse serveuse' : 'Gros serveur', fem ? 'Grosses serveuses' : 'Gros serveurs'], [fem ? 'Bonne relanceuse' : 'Bon relanceur', fem ? 'Bonnes relanceuses' : 'Bons relanceurs'],
+    [fem ? 'Gauchère' : 'Gaucher', fem ? 'Gauchères' : 'Gauchers'], ['Matchs serrés', 'Matchs serrés']]
+    : [['', ''], ['Big server', 'Big servers'], ['Strong returner', 'Strong returners'], ['Left-hander', 'Left-handers'], ['Tight matches', 'Tight matches']];
+  return T_[i][pl ? 1 : 0]; }
+const mpmAn = r => String((r && r[0]) || '').slice(0, 4);
 function mpmLib(k) { const fr = L === 'fr';
   return ({ jm: fr ? 'Jeux du match' : 'Total games', jg: fr ? 'Jeux gagnés' : 'Games won', ac: 'Aces', df: fr ? 'Doubles fautes' : 'Double faults',
     br: fr ? 'Breaks réussis' : 'Breaks won', st: 'Sets' })[k]; }
@@ -11232,18 +11259,43 @@ function mpmCarte(m, doc) {
   const Lg = Math.min(hi, Math.max(lo, MPM.l[cleL])); MPM.l[cleL] = Lg;
   const part = a => a.filter(x => x > Lg).length;
   // niveau : l'Elo de l'algo de l'adversaire de chaque match passé, comparé à celui de l'adversaire du jour
-  const eo = Array.isArray(E_.e) ? E_.e[o] : null, niv = eo != null ? (MPM.n[uid] || 0) : 0, grp = r => mpmNiv(r[3], eo, N), dans = r => !niv || grp(r) === niv;
+  const eo = Array.isArray(E_.e) ? E_.e[o] : null, niv = eo != null ? (MPM.n[uid] || 0) : 0, grp = r => mpmNiv(r[3], eo, N), dansN = r => !niv || grp(r) === niv;
+  // 1068 : style des adversaires passés (case 15, calculée sur leurs matchs ANTÉRIEURS), filtre comme celui du niveau
+  const aStyle = R.some(r => r[15] != null), sty = aStyle ? (MPM.y[uid] || 0) : 0, styOk = r => String(r[15] == null ? '' : r[15]).includes(MPM_STY[sty]);
+  const dansY = r => !sty || styOk(r), dans = r => dansN(r) && dansY(r);
   const NIV = fr ? ['Tous', 'Niveau proche', fem ? 'Mieux classées' : 'Mieux classés', fem ? 'Moins bien classées' : 'Moins bien classés'] : ['All', 'Similar level', 'Higher rated', 'Lower rated'];
   const CONTRE = fr ? ['', 'Contre les adversaires de niveau proche', fem ? 'Contre les mieux classées' : 'Contre les mieux classés', fem ? 'Contre les moins bien classées' : 'Contre les moins bien classés']
     : ['', 'Against similar-level opponents', 'Against higher-rated opponents', 'Against lower-rated opponents'];
-  const chN = eo != null ? `<div class="mpm-ch n" role="group" aria-label="${fr ? 'Niveau des adversaires' : 'Opponent level'}">${NIV.map((t_, i) => `<button type="button" data-mpm-u="${esc(uid)}" data-mpm-a="n" data-mpm-v="${i}" aria-pressed="${i === niv}">${esc(t_)}</button>`).join('')}</div>` : '';
+  const chN = eo != null ? `<div class="mpm-ch n" role="group" aria-label="${fr ? 'Niveau des adversaires' : 'Opponent level'}">${aStyle ? `<span class="lb">${fr ? 'Niveau' : 'Level'}</span>` : ''}${NIV.map((t_, i) => `<button type="button" data-mpm-u="${esc(uid)}" data-mpm-a="n" data-mpm-v="${i}" aria-pressed="${i === niv}">${esc(t_)}</button>`).join('')}</div>` : '';
+  // 1068 : le profil de style de l'adversaire du jour (badge) et le filtre de style
+  const pfo = Array.isArray(E_.pf) ? E_.pf[o] : null, pmo = Array.isArray(E_.pm) ? E_.pm[o] : null, femO = fem;
+  const PFm = (doc && doc.profil) || {}, nMin = Number(PFm.min) || 8;
+  const traits = pfo == null ? [] : [1, 2, 3, 4].filter(i => String(pfo).includes(MPM_STY[i]));
+  const badges = pfo == null ? '' : (traits.length ? traits.map(i => `<i>${esc(mpmSty(i, femO, 0))}</i>`).join('')
+    : `<i class="x">${String(pfo).includes('?') ? (fr ? 'profil inconnu' : 'unknown profile') : (fr ? 'aucun trait marqué' : 'no marked trait')}</i>`);
+  const pluriel = (x, u1, u2) => (x >= 2 ? u2 : u1);
+  const mesO = Array.isArray(pmo) ? [pmo[2] != null ? `${dec(pmo[2], 2)} ${fr ? pluriel(pmo[2], 'ace', 'aces') + ' par jeu de service' : 'aces per service game'}` : '',
+      pmo[3] != null ? `${dec(pmo[3], 2)} ${fr ? pluriel(pmo[3], 'break', 'breaks') + ' par jeu de relance' : 'breaks per return game'}` : '',
+      pmo[4] != null ? `${dec(pmo[4], 1)} ${fr ? 'jeux par set' : 'games per set'}` : ''].filter(Boolean).join(' · ')
+      + ` · ${fr ? `${pmo[0]} matchs en 12 mois` : `${pmo[0]} matches in 12 months`}`
+    : pfo != null && String(pfo).includes('?') ? (fr ? `moins de ${nMin} matchs connus avec feuille en 12 mois` : `fewer than ${nMin} known matches with stats in 12 months`) : '';
+  const styBox = aStyle ? `<div class="mpm-y">${pfo != null ? `<div><span>${fr ? 'Style de' : 'Style of'} ${esc(court(noms[o]))}${fr ? ' :' : ':'}</span>${badges}</div>${mesO ? `<small class="mpm-k">${esc(mesO)}</small>` : ''}` : ''}`
+    + `<div class="mpm-ch n" role="group" aria-label="${fr ? 'Style des adversaires' : 'Opponent style'}"><span class="lb">Style</span>${[0, 1, 2, 3, 4].map(i => `<button type="button" data-mpm-u="${esc(uid)}" data-mpm-a="y" data-mpm-v="${i}" aria-pressed="${i === sty}">${esc(i ? mpmSty(i, fem, 1) : (fr ? 'Tous' : 'All'))}</button>`).join('')}</div></div>` : '';
   // les barres : ses 10 derniers matchs, puis la valeur prévue par l'algo pour ce match (pointillés)
-  const n = v.length + (prevu != null ? 1 : 0), W = 340, MG = 30, base = 120, H = 158, bw = W / Math.max(n, 6);
-  const top = Math.max(...v, Lg, prevu || 0, 1) * 1.18, y = x => base - (base - 18) * Math.max(0, x) / top;
+  const ip = MPM_POT[k], pot = r => (ip != null && typeof r[ip] === 'number' ? r[ip] : null);           // 1068 : le potentiel
+  const hP = der.some(r => pot(r) != null) ? 30 : 0;                                                         // 1068 : plus haut avec le potentiel
+  const n = v.length + (prevu != null ? 1 : 0), W = 340, MG = 30, base = 120 + hP, H = 158 + hP, bw = W / Math.max(n, 6);
+  const an0 = String(m.debut || '').slice(0, 4), avant = r => !!an0 && mpmAn(r) < an0;                       // 1068 : saison précédente
+  const top = Math.max(...v, ...der.map(r => pot(r) || 0), Lg, prevu || 0, 1) * 1.18, y = x => base - (base - 18) * Math.max(0, x) / top;
   const jc = d => `${esc(String(d).slice(8, 10))}/${esc(String(d).slice(5, 7))}`;
-  let svg = der.map((r, i) => { const x = r[ix], ok = x > Lg, cx = i * bw + bw / 2, c = ok ? '--ok' : '--ko';
-    return `<g opacity="${dans(r) ? 1 : 0.22}"><rect x="${(i * bw + 3).toFixed(1)}" y="${y(x).toFixed(1)}" width="${(bw - 6).toFixed(1)}" height="${Math.max(2, base - y(x)).toFixed(1)}" rx="4" fill="var(${c})" opacity=".88"/>`
-      + `<text x="${cx.toFixed(1)}" y="${(y(x) - 4).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" fill="var(${c})" stroke="var(--panel)" stroke-width="3" paint-order="stroke">${x}</text>`
+  let svg = der.map((r, i) => { const x = r[ix], ok = x > Lg, cx = i * bw + bw / 2, c = ok ? '--ok' : '--ko', pp = pot(r), pv_ = avant(r);
+    const sep = i && mpmAn(der[i - 1]) !== mpmAn(r) ? `<line x1="${(i * bw).toFixed(1)}" x2="${(i * bw).toFixed(1)}" y1="4" y2="${base + 36}" stroke="var(--dim)" stroke-opacity=".55" stroke-width="1" stroke-dasharray="2 3"/><text x="${(i * bw + 3).toFixed(1)}" y="10" font-size="8.5" fill="var(--dim)">${esc(mpmAn(r))}</text>` : '';
+    const potR = pp != null && pp > x ? `<rect x="${(i * bw + 3.6).toFixed(1)}" y="${y(pp).toFixed(1)}" width="${(bw - 7.2).toFixed(1)}" height="${(base - y(pp)).toFixed(1)}" rx="4" fill="var(${c})" fill-opacity="${pv_ ? 0.06 : 0.13}" stroke="var(${c})" stroke-opacity="${pv_ ? 0.4 : 0.75}" stroke-width="1.2" stroke-dasharray="3 3"/>`
+      + (y(x) - y(pp) >= 17 ? `<text x="${cx.toFixed(1)}" y="${(y(pp) - 3).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="var(--dim)">${pp}</text>` : '') : '';
+    // potentiel dépassé (plus d'aces que de jeux de service) : un trait en pointillés dans la barre, à sa hauteur
+    const potT = pp != null && pp > 0 && pp <= x ? `<line x1="${(i * bw + 5).toFixed(1)}" x2="${(i * bw + bw - 5).toFixed(1)}" y1="${y(pp).toFixed(1)}" y2="${y(pp).toFixed(1)}" stroke="var(--panel)" stroke-opacity=".8" stroke-width="1.4" stroke-dasharray="3 3"/>` : '';
+    return sep + `<g opacity="${dans(r) ? 1 : 0.22}">${potR}<rect x="${(i * bw + 3).toFixed(1)}" y="${y(x).toFixed(1)}" width="${(bw - 6).toFixed(1)}" height="${Math.max(2, base - y(x)).toFixed(1)}" rx="4" fill="var(${c})" opacity="${pv_ ? 0.36 : 0.88}"/>${potT}`
+      + `<text x="${cx.toFixed(1)}" y="${(y(x) - 4).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" fill="var(${c})" fill-opacity="${pv_ ? 0.6 : 1}" stroke="var(--panel)" stroke-width="3" paint-order="stroke">${x}</text>`
       + `<text x="${cx.toFixed(1)}" y="${base + 12}" text-anchor="middle" font-size="9.5" fill="var(--dim)">${esc(r[1] || '')}</text>`
       + (r[2] ? `<text x="${cx.toFixed(1)}" y="${base + 23}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">#${r[2]}</text>` : '')
       + `<text x="${cx.toFixed(1)}" y="${base + 34}" text-anchor="middle" font-size="8.5" fill="var(--dim)">${jc(r[0])}</text></g>`; }).join('');
@@ -11257,10 +11309,29 @@ function mpmCarte(m, doc) {
   }
   svg += `<line x1="0" x2="${W}" y1="${y(Lg).toFixed(1)}" y2="${y(Lg).toFixed(1)}" stroke="var(--ball)" stroke-width="2" stroke-dasharray="6 4"/>`
     + `<rect x="${W + 3}" y="${(y(Lg) - 8).toFixed(1)}" width="${MG - 4}" height="16" rx="4" fill="var(--ball)"/><text x="${W + 1 + MG / 2}" y="${(y(Lg) + 4).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0E0A24">${mpmDec(Lg)}</text>`;
-  const n10 = part(v), sel = der.filter(dans).map(r => r[ix]), nSel = part(sel);
+  const n10 = part(v), sel = der.filter(dansN).map(r => r[ix]), nSel = part(sel);
+  const fois = a => `${fr ? `${part(a)} fois sur ${a.length}` : `${part(a)} times out of ${a.length}`}${a.length < 3 ? (fr ? ' · peu de matchs' : ' · few matches') : ''}`;
+  const CONTRE_Y = i => (fr ? (i === 4 ? 'Contre les adversaires aux matchs serrés' : `Contre les ${mpmSty(i, fem, 1).toLowerCase()}`) : `Against ${mpmSty(i, fem, 1).toLowerCase()}`);
   const resume = v.length ? `<p class="mpm-r"><b class="${n10 * 2 >= v.length ? 'ok' : 'ko'}">${fr ? `Plus de ${mpmDec(Lg)} : ${n10} fois sur ${v.length}` : `Over ${mpmDec(Lg)}: ${n10} times out of ${v.length}`}</b> <span class="lv-dim">· ${fr ? 'moyenne' : 'average'} ${dec(mpmMoy(v), 1)} · ${fr ? 'médiane' : 'median'} ${mpmDec(mpmMed(v))}</span>`
-    + (niv ? `<br><b class="mpm-c">${CONTRE[niv]}${fr ? ' : ' : ': '}${fr ? `${nSel} fois sur ${sel.length}` : `${nSel} times out of ${sel.length}`}${sel.length < 3 ? (fr ? ' · peu de matchs' : ' · few matches') : ''}</b>` : '') + '</p>'
+    + (niv ? `<br><b class="mpm-c">${CONTRE[niv]}${fr ? ' : ' : ': '}${fr ? `${nSel} fois sur ${sel.length}` : `${nSel} times out of ${sel.length}`}${sel.length < 3 ? (fr ? ' · peu de matchs' : ' · few matches') : ''}</b>` : '')
+    + (sty ? `<br><b class="mpm-c">${esc(CONTRE_Y(sty))}${fr ? ' : ' : ': '}${fois(der.filter(dansY).map(r => r[ix]))}</b>` : '')
+    + (niv && sty ? `<br><b class="mpm-c">${fr ? 'Les deux filtres' : 'Both filters'}${fr ? ' : ' : ': '}${fois(der.filter(dans).map(r => r[ix]))}</b>` : '') + '</p>'
     : `<p class="mpm-r lv-dim">${fr ? 'Aucun match connu avec cette statistique.' : 'No known match with this statistic.'}</p>`;
+  // 1068 : la ligne du potentiel, sur les matchs affichés qui ont la donnée (jamais d'approximation)
+  const avecP = der.filter(r => pot(r) != null && r[ix] != null), sP = f => avecP.reduce((t_, r) => t_ + f(r), 0);
+  let potL = '', potK = '';
+  if (avecP.length && k === 'br') {
+    const bb = sP(r => r[12]), mb = bb / avecP.length;
+    potL = `<p class="mpm-r mpm-q"><b>${dec(mb, 1)}</b> ${fr ? (mb >= 2 ? 'balles de break par match' : 'balle de break par match') : 'break points per match'} · <b>${bb ? mpmPc(Math.round(100 * sP(r => r[ix]) / bb)) : '–'}</b> ${fr ? 'converties' : 'converted'} <span class="lv-dim">· ${fr ? `${avecP.length} matchs` : `${avecP.length} matches`}</span></p>`;
+    potK = fr ? ' Partie pâle en pointillés : les balles de break obtenues.' : ' Pale dashed part: break points earned.';
+  } else if (avecP.length && (k === 'ac' || k === 'df')) {
+    const sg = sP(r => r[13]), pts = avecP.filter(r => typeof r[14] === 'number'), sp = pts.reduce((t_, r) => t_ + r[14], 0), a = sP(r => r[ix]);
+    const parJ = sg ? a / sg : 0, u = k === 'ac' ? (fr ? ['ace', 'aces'] : ['ace', 'aces']) : (fr ? ['double faute', 'doubles fautes'] : ['double fault', 'double faults']);
+    potL = `<p class="mpm-r mpm-q"><b>${dec(parJ, 2)}</b> ${fr ? `${parJ >= 2 ? u[1] : u[0]} par jeu de service` : `${u[1]} per service game`}`
+      + (sp ? ` · <b>${dec(100 * pts.reduce((t_, r) => t_ + r[ix], 0) / sp, 1)}</b> ${fr ? 'pour 100 points de service' : 'per 100 service points'}` : '')
+      + ` <span class="lv-dim">· ${fr ? `${avecP.length} matchs` : `${avecP.length} matches`}</span></p>`;
+    potK = fr ? ' Partie pâle en pointillés : les jeux de service joués.' : ' Pale dashed part: service games played.';
+  }
   // le % de l'algo pour ce match, seulement s'il est publié pour cette statistique
   const p = pv ? mpmPct(pv[1], Lg) : null, S_ = (doc && doc.suivi) || {};
   const sj = k === 'jm' && S_.jm && E_.bo !== 5 ? S_.jm[String(Lg)] : k === 'st' && Lg === 2.5 && E_.bo !== 5 ? S_.st : null;
@@ -11269,6 +11340,10 @@ function mpmCarte(m, doc) {
     : prevu != null ? `<div class="mpm-a"><div><span>${fr ? "L'algo prévoit" : 'The algo expects'}</span><small>${fr ? `${esc(mpmLib(k).toLowerCase())} pour ce match · prévu : ${dec(prevu, 1)}` : `${esc(mpmLib(k).toLowerCase())} for this match · expected: ${dec(prevu, 1)}`}</small></div><b>${dec(prevu, 1)}</b></div>` : '';
   // la bande : 5, 10 (20, saison) derniers, sur la surface du match (ou en salle), face à l'adversaire du jour
   const vals = tous.map(r => r[ix]);
+  // 1068 : la tuile de style — le filtre choisi, sinon le premier trait de l'adversaire du jour ; rien sous 3 matchs
+  const tY = sty || traits[0] || 0, aY = tY ? tous.filter(r => String(r[15] == null ? '' : r[15]).includes(MPM_STY[tY])).map(r => r[ix]) : [];
+  const styTuile = aStyle && tY ? (aY.length >= 3 ? `<div><small>${esc(mpmSty(tY, fem, 1))}</small><b class="${part(aY) * 2 >= aY.length ? 'ok' : 'ko'}">${mpmPc(Math.round(100 * part(aY) / aY.length))}</b><em>${part(aY)}/${aY.length}</em></div>`
+    : `<div><small>${esc(mpmSty(tY, fem, 1))}</small><b>–</b><em class="u">${aY.length ? (fr ? `peu de matchs (${aY.length})` : `few matches (${aY.length})`) : (fr ? 'aucun match' : 'no match')}</em></div>`) : '';
   const tuile = (titre, a, rien) => { const b = a.length, c = part(a);
     return `<div><small>${esc(titre)}</small><b class="${b ? (c * 2 >= b ? 'ok' : 'ko') : ''}">${b ? mpmPc(Math.round(100 * c / b)) : '–'}</b><em>${b ? `${c}/${b}` : esc(rien)}</em></div>`; };
   const an = String(m.debut || '').slice(0, 4), saison = tous.filter(r => String(r[0]).startsWith(an)).map(r => r[ix]);
@@ -11280,7 +11355,8 @@ function mpmCarte(m, doc) {
     .concat(vals.length >= 20 ? [tuile(fr ? '20 derniers' : 'Last 20', vals.slice(0, 20), '–')] : [])
     .concat(an && complet && saison.length > 10 && saison.length !== Math.min(10, vals.length) ? [tuile((fr ? 'Saison ' : 'Season ') + an, saison, '–')] : [])
     .concat([tuile(E_.salle ? (fr ? 'En salle' : 'Indoors') : (SF[E_.surf] || SF.d), lieu, fr ? 'aucun match' : 'no match'),
-      tuile((fr ? 'Face à ' : 'Vs ') + court(noms[o]), h2, fr ? 'jamais joué' : 'never played')]).join('');
+      tuile((fr ? 'Face à ' : 'Vs ') + court(noms[o]), h2, fr ? 'jamais joué' : 'never played')]).join('')
+    + styTuile;
   // selon le niveau de l'adversaire (tous ses matchs connus du fichier), jamais de conclusion sous 3 matchs
   const ro = Array.isArray(E_.r) ? E_.r[o] : null;
   const groupes = eo == null ? `<small class="mpm-k">${fr ? `Elo de l'algo inconnu pour ${esc(court(noms[o]))} : pas de groupes de niveau.` : `No algo Elo for ${esc(court(noms[o]))}: no level groups.`}</small>`
@@ -11289,15 +11365,16 @@ function mpmCarte(m, doc) {
       + `<small class="mpm-k">${fr ? `Moyenne de la statistique et fois au-dessus de la ligne, sur ses ${tous.length} derniers matchs connus, selon l'Elo de l'algo de l'adversaire au moment du match. « Niveau proche » : à ${N} points ou moins de ${esc(court(noms[o]))} aujourd'hui ; au-delà, mieux ou moins bien classé${fem ? 'es' : 's'}. L'Elo de l'algo est plus juste que le classement, surtout en Challenger.` : `Average and times over the line, over ${fem ? 'her' : 'his'} last ${tous.length} known matches, by the opponent's algo Elo at the time of the match. "Similar level": within ${N} points of ${esc(court(noms[o]))} today; beyond that, higher or lower rated. The algo's Elo is fairer than the ranking, especially at Challenger level.`}</small>`;
   const nivBox = `<div class="mpm-n"><span>${fr ? "Selon le niveau de l'adversaire" : "By opponent's level"} <span class="lv-dim" style="font-weight:400">· ${esc(court(noms[o]))}${fr ? ' : ' : ': '}${ro ? (fr ? 'n°' : '#') + ro + ' · ' : ''}${eo != null ? 'Elo ' + fmt(eo) : (fr ? 'Elo inconnu' : 'Elo unknown')}</span></span>${groupes}</div>`;
   // les deux joueurs, leurs 10 derniers matchs face à la même ligne
-  const D2 = [0, 1].map(i => (J_[E_.k[i]] || []).filter(r => r[ix] != null).slice(0, 10).reverse().map(r => r[ix]));
+  const D2r = [0, 1].map(i => (J_[E_.k[i]] || []).filter(r => r[ix] != null).slice(0, 10).reverse()), D2 = D2r.map(a => a.map(r => r[ix]));
   const topD = Math.max(1, Lg, ...D2[0], ...D2[1]) * 1.1;
   const duo = D2.map((a, i) => `<div class="mpm-d"><div class="t"><b class="nm ${i ? 'b' : 'a'}">${esc(court(noms[i]))}</b><span>${a.length ? `<b>${part(a)}/${a.length}</b> <span class="lv-dim">· ${fr ? 'moy.' : 'avg'} ${dec(mpmMoy(a), 1)}</span>` : '<span class="lv-dim">—</span>'}</span></div>`
-    + `<div class="mpm-m" aria-hidden="true">${a.map(x => `<i class="${x > Lg ? 'ok' : 'ko'}" style="height:${Math.max(3, Math.round(34 * x / topD))}px"></i>`).join('')}</div></div>`).join('');
+    + `<div class="mpm-m" aria-hidden="true">${a.map((x, q) => `<i class="${x > Lg ? 'ok' : 'ko'}${avant(D2r[i][q]) ? ' pv' : ''}" style="height:${Math.max(3, Math.round(34 * x / topD))}px"></i>`).join('')}</div></div>`).join('');
   return chJ + chS
     + `<div class="mpm-h"><b>${esc(court(noms[j]))} · ${esc(mpmLib(k))}</b><span class="mpm-l"><small>${fr ? 'Ligne' : 'Line'}</small><button type="button" data-mpm-u="${esc(uid)}" data-mpm-a="l" data-mpm-v="-1" aria-label="${fr ? 'Baisser la ligne' : 'Lower the line'}"${Lg <= lo ? ' disabled' : ''}>−</button><b>${mpmDec(Lg)}</b><button type="button" data-mpm-u="${esc(uid)}" data-mpm-a="l" data-mpm-v="1" aria-label="${fr ? 'Monter la ligne' : 'Raise the line'}"${Lg >= hi ? ' disabled' : ''}>+</button></span></div>`
-    + chN + resume
+    + chN + styBox + resume
     + (v.length ? `<svg class="mpm-g" viewBox="0 0 ${W + MG} ${H}" role="img" aria-label="${fr ? 'Ses derniers matchs face à la ligne' : 'Last matches against the line'}">${svg}</svg>`
-      + `<p class="mpm-k">${fr ? "Vert : au-dessus de la ligne · rouge : en dessous · pointillés : ce que l'algo prévoit pour ce match. Sous chaque barre : l'adversaire, son classement juste avant le match (s'il est connu), la date." : 'Green: over the line · red: under · dashed: what the algo expects for this match. Under each bar: the opponent, their ranking just before the match (when known), the date.'}</p>` : '')
+      + potL
+      + `<p class="mpm-k">${fr ? "Vert : au-dessus de la ligne · rouge : en dessous · pointillés : ce que l'algo prévoit pour ce match. Sous chaque barre : l'adversaire, son classement juste avant le match (s'il est connu), la date." : 'Green: over the line · red: under · dashed: what the algo expects for this match. Under each bar: the opponent, their ranking just before the match (when known), the date.'}${potK}${der.some(avant) ? (fr ? ' Barres pâles : saison précédente.' : ' Pale bars: previous season.') : ''}</p>` : '')
     + algo + `<div class="mpm-t">${bande}</div>` + nivBox
     + `<div class="mpm-n mpm-duo"><span>⚖️ ${fr ? (fem ? 'Les deux joueuses' : 'Les deux joueurs') : 'Both players'} · ${fr ? 'plus de' : 'over'} ${mpmDec(Lg)} · ${esc(mpmLib(k).toLowerCase())}</span>${duo}<small class="mpm-k">${fr ? 'Leurs 10 derniers matchs face à la même ligne.' : 'Their last 10 matches against the same line.'}</small></div>`
     + `<p class="mpm-k">${fr ? `Les fréquences racontent ses matchs passés. Le % de l'algo tient compte de ce match (adversaire, surface, forme). Touchez − et + pour changer la ligne.` : `Frequencies describe past matches. The algo's % accounts for this match (opponent, surface, form). Tap − and + to change the line.`}</p>`;
@@ -11336,6 +11413,7 @@ document.addEventListener('click', e => {
   if (a === 'j') MPM.j[uid] = Number(v) === 1 ? 1 : 0;
   else if (a === 's' && MPM_I[v]) MPM.s[uid] = v;
   else if (a === 'n') MPM.n[uid] = Math.max(0, Math.min(3, Number(v) || 0));
+  else if (a === 'y') MPM.y[uid] = Math.max(0, Math.min(4, Number(v) || 0));        // 1068 : filtre de style
   else if (a === 'l') { const c = MPM.cle[uid]; if (c && MPM.l[c] != null) MPM.l[c] += Number(v) > 0 ? 1 : -1; }
   majMpm(uid);
 });
