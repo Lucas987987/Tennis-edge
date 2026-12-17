@@ -469,6 +469,9 @@ def reset_cache():
     """Pour les tests."""
     _CLIENT_CACHE.clear()
     _MANIFEST_CACHE.clear()
+    _HIST_LISTE.clear()
+    _HIST_VU.clear()
+    _SHA_LOCAL.clear()
     _WARNED.clear()
     for k in OPS:
         OPS[k] = 0
@@ -807,41 +810,257 @@ def materialize_glob(pattern: str, environ=None) -> dict:
         return {}
 
 
-def materialize_hist(market=None, environ=None, force=False, parts_dir=PARTS_DIR) -> dict:
-    """Rapatrie depuis R2 les partitions d'historique (parts/hist_*) absentes
-    du checkout — INDÉPENDANT de R2_PRIMARY : une fois l'historique figé
-    sorti de git (scripts/hist_r2.py migrer), c'est la seule source.
+# 1058 (17/12/2026, Lucas : « passe entièrement en privé les courbes de prix des books ») : TOUTES les partitions
+# parts/hist_book_*, hist_set1_*, hist_set2_* (semaine en cours comprise) ont le coffre R2 privé pour source
+# (scripts/courbes_privees.py, mêmes clés parts/hist/<fichier> et même manifeste que scripts/hist_r2.py). Le bloc
+# .gitignore posé par le rédacteur commence par COURBES_BLOC ; les lecteurs excluent ces fichiers de git sur leur
+# runner (.git/info/exclude) dès qu'ils en rapatrient un.
+COURBES_BLOC = "# >>> courbes_privees"
+COURBES_EXCLUSIONS = ("/parts/hist_book_*", "/parts/hist_set1_*", "/parts/hist_set2_*")
+_HIST_LISTE = {}          # {préfixe: {nom: taille}} — une LIST par processus (comme le manifeste)
+_HIST_VU = {}             # {racine: {nom: taille}} quand .git n'existe pas
 
-    Actif seulement si R2_HIST_MATERIALIZE=1 (posé par les workflows qui
-    lisent l'historique) ou force=True, pour qu'un workflow qui excluait
-    volontairement parts/hist_* ne télécharge pas ~450 Mo par surprise.
-    Un fichier présent mais de taille différente du manifeste (cache
-    corrompu, non suivi par git) est retéléchargé. Ne lève jamais."""
+
+def _hist_vu_chemin(racine):
+    d = os.path.join(racine, ".git")
+    return os.path.join(d, "courbes_privees_vu.json") if os.path.isdir(d) else None
+
+
+def hist_vu_lire(racine=".") -> dict:
+    """{nom: taille} des versions du coffre déjà FUSIONNÉES dans la copie locale de ce runner (jamais publié :
+    rangé sous .git/). Évite de retélécharger une partition courante qu'un rédacteur a prolongée localement."""
+    p = _hist_vu_chemin(racine)
+    if p is None:
+        return dict(_HIST_VU.get(os.path.abspath(racine), {}))
+    try:
+        with open(p, encoding="utf-8") as f:
+            d = json.load(f)
+        return {str(k): int(v) for k, v in d.items()} if isinstance(d, dict) else {}
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def hist_vu_ecrire(racine, vu: dict):
+    p = _hist_vu_chemin(racine)
+    if p is None:
+        _HIST_VU[os.path.abspath(racine)] = dict(vu)
+        return
+    try:
+        _write_atomic(p, json.dumps(vu, sort_keys=True).encode("utf-8"))
+    except OSError:
+        pass
+
+
+def hist_vu_noter(racine, nom, taille):
+    vu = hist_vu_lire(racine)
+    vu[os.path.basename(nom)] = int(taille)
+    hist_vu_ecrire(racine, vu)
+
+
+def courbes_privees(racine=".") -> bool:
+    """True une fois la migration des courbes faite (bloc .gitignore de scripts/courbes_privees.py présent)."""
+    try:
+        with open(os.path.join(racine, ".gitignore"), encoding="utf-8") as f:
+            return COURBES_BLOC in f.read()
+    except OSError:
+        return False
+
+
+def exclure_courbes(racine="."):
+    """Les courbes rapatriées ne sont jamais republiées par ce runner (.git/info/exclude, jamais commité)."""
+    p = os.path.join(racine, ".git", "info", "exclude")
+    if not os.path.isdir(os.path.dirname(p)):
+        return False
+    try:
+        with open(p, encoding="utf-8") as f:
+            deja = f.read().splitlines()
+    except OSError:
+        deja = []
+    manque = [e for e in COURBES_EXCLUSIONS if e not in deja]
+    if manque:
+        with open(p, "a", encoding="utf-8") as f:
+            f.write("\n# courbes de prix au coffre privé (scripts/courbes_privees.py)\n" + "\n".join(manque) + "\n")
+    return True
+
+
+def hist_liste(r2, use_cache=True) -> dict:
+    """{nom: taille} des partitions d'historique réellement présentes au coffre (LIST, une par processus)."""
+    pref = FAMILIES["hist"]["prefix"]
+    if use_cache and pref in _HIST_LISTE:
+        return _HIST_LISTE[pref]
+    out = {}
+    for k, taille in r2.list(pref):
+        n = k[len(pref):]
+        if "/" not in n and FAMILIES["hist"]["regex"].match(n):
+            out[n] = int(taille or 0)
+    _HIST_LISTE[pref] = out
+    return out
+
+
+def hist_oublier():
+    """Après une écriture au coffre (rédacteur) : relire manifeste et liste au prochain appel."""
+    _MANIFEST_CACHE.pop("hist", None)
+    _HIST_LISTE.clear()
+
+
+def _fusion_hist(name, distant, local):
+    """Version qui contient distant ET les lignes de local (ajout seul, jamais plus courte que distant)."""
+    if local is None or local == distant or distant.startswith(local):
+        return distant
+    if local.startswith(distant):
+        return local
+    if name.endswith(".gz"):
+        return merge_gz(distant, local)
+    if not local.endswith(b"\n"):
+        raise DivergentData("copie locale tronquée")
+    vues = set(distant.splitlines())
+    ajout = [l for l in local.splitlines() if l.strip() and l not in vues]
+    tete = distant if distant.endswith(b"\n") or not distant else distant + b"\n"
+    return tete + b"".join(l + b"\n" for l in ajout)
+
+
+_SHA_LOCAL = {}           # {chemin: (taille, mtime, sha256)} — une empreinte locale calculée une fois par processus
+
+
+def _meme_version(path, taille, ent) -> bool:
+    """La copie locale EST la version du coffre : même taille que l'objet listé ET même empreinte que le manifeste
+    (quand le manifeste décrit bien cet objet). Deux versions de même taille mais de lignes différentes (un rédacteur
+    et un autre run) ne passent donc jamais pour identiques."""
+    st = os.stat(path)
+    if st.st_size != taille or not ent or ent.get("size") != taille or not ent.get("sha256"):
+        return False
+    cle_ = (st.st_size, st.st_mtime_ns)
+    deja = _SHA_LOCAL.get(path)
+    if not deja or deja[0] != cle_:
+        deja = (cle_, file_sha256(path))
+        _SHA_LOCAL[path] = deja
+    return deja[1] == ent["sha256"]
+
+
+def _hist_lisible(name, data):
+    """Contenu complet ? (gzip lisible jusqu'au bout ; .jsonl terminé par un saut de ligne)."""
+    if name.endswith(".gz"):
+        gz_lines(data)
+    elif data and not data.endswith(b"\n"):
+        raise IOError("partition tronquée")
+
+
+def materialize_hist(market=None, environ=None, force=False, parts_dir=PARTS_DIR) -> dict:
+    """Rapatrie depuis R2 les partitions d'historique (parts/hist_*) — INDÉPENDANT de R2_PRIMARY.
+
+    Actif seulement si R2_HIST_MATERIALIZE=1 (posé par les workflows qui lisent l'historique) ou force=True, pour
+    qu'un workflow qui excluait volontairement parts/hist_* ne télécharge pas tout l'historique par surprise.
+
+    1058 (17/12/2026, Lucas : « passe entièrement en privé les courbes de prix des books ») : la semaine en cours
+    n'est plus dans git non plus. Pour chaque partition du coffre (LIST : tailles réelles ; manifeste : empreintes) :
+      - absente du runner                         -> téléchargée ;
+      - copie SUIVIE par git (checkout, transition) -> jamais touchée ;
+      - copie non suivie identique au coffre (taille de l'objet listé ET empreinte SHA-256 du manifeste), ou dont
+        cette version du coffre est déjà fusionnée ici (.git/courbes_privees_vu.json : un rédacteur qui l'a
+        prolongée) -> rien à télécharger ;
+      - sinon (partition courante prolongée au coffre depuis, copie de cache périmée) -> téléchargée et FUSIONNÉE
+        par lignes : la version à jour du coffre, sans jamais perdre une ligne locale (une copie locale illisible
+        est remplacée par celle du coffre).
+    Un téléchargement dont l'empreinte diffère du manifeste (rédacteur entre son envoi et son manifeste) n'est
+    accepté que lisible en entier. Doublon .jsonl / .jsonl.gz que le rédacteur a vérifié (« couvre » au manifeste) :
+    seul le .gz est rapatrié — et une copie locale identique du .jsonl est retirée — pour ne lire ses lignes qu'une
+    fois. Journal : des NOMBRES seulement (jamais un nom de fichier). Ne lève jamais."""
     environ = os.environ if environ is None else environ
     if not force and environ.get("R2_HIST_MATERIALIZE") != "1":
         return {}
+    racine = os.path.dirname(os.path.abspath(parts_dir))
     try:
         r2 = client(environ)
         if r2 is None:
+            if courbes_privees(racine):
+                warn_once("hist_sans_coffre", "historique récent des courbes NON rapatrié : coffre R2 indisponible")
+                print("::warning::courbes de prix : coffre R2 indisponible — les semaines récentes manquent sur ce "
+                      "runner (lecture partielle)", flush=True)
             return {}
-        man, _ = load_manifest(r2, "hist")
-        prefix = f"hist_{market}_" if market else "hist_"
-        tracked = set()
-        for name, ent in man["files"].items():
-            path = os.path.join(parts_dir, name)
-            if (name.startswith(prefix) and os.path.exists(path)
-                    and os.path.getsize(path) != ent.get("size")):
-                if not tracked:
-                    out = subprocess.run(["git", "ls-files", "--", parts_dir],
-                                         capture_output=True, text=True)
-                    tracked = {os.path.basename(p) for p in out.stdout.split()} or {""}
-                if name not in tracked:
-                    os.remove(path)            # copie locale douteuse : on la reprend
-        return sync_from_r2(["hist"], parts_dir=parts_dir, days=0, only_missing=True,
-                            match=lambda n: n.startswith(prefix), r2=r2)
+        return _materialize_hist(r2, market, parts_dir, racine)
     except Exception as exc:  # noqa: BLE001
-        log(f"historique R2 non rapatrié ({type(exc).__name__}: {exc}) — copies git seules")
+        log(f"historique R2 non rapatrié ({type(exc).__name__}) — copies locales seules")
+        print("::warning::courbes de prix : historique du coffre non rapatrié (lecture partielle)", flush=True)
         return {}
+
+
+def _materialize_hist(r2, market, parts_dir, racine) -> dict:
+    spec = FAMILIES["hist"]
+    man, _ = load_manifest(r2, "hist")
+    files = man.get("files") or {}
+    listed = hist_liste(r2)
+    prefix = f"hist_{market}_" if market else "hist_"
+    noms = {n for n in set(files) | set(listed) if n.startswith(prefix) and spec["regex"].match(n)}
+    couverts = {}
+    for n in noms:
+        c = (files.get(n) or {}).get("couvre") if n.endswith(".gz") else None
+        b = n[:-3]
+        if isinstance(c, dict) and c.get("nom") == b and b in noms and listed.get(b) == c.get("size"):
+            couverts[b] = c
+    present = [n for n in noms if os.path.exists(os.path.join(parts_dir, n))]
+    tracked = set()
+    if present:
+        out = subprocess.run(["git", "ls-files", "--", parts_dir], capture_output=True, text=True)
+        tracked = {os.path.basename(p) for p in out.stdout.split()} if out.returncode == 0 else set(present)
+    vu = hist_vu_lire(racine)
+    vu_avant = dict(vu)
+    report, erreurs, ecrits = {}, 0, 0
+    for name in sorted(noms):
+        path = os.path.join(parts_dir, name)
+        try:
+            if name in couverts:
+                if (os.path.exists(path) and name not in tracked
+                        and os.path.getsize(path) == couverts[name].get("size")):
+                    os.remove(path)                    # la copie du coffre de ce .jsonl : toute dans son .gz
+                report[name] = "couvert"
+                continue
+            existe = os.path.exists(path)
+            taille = listed.get(name)
+            if taille is None:                         # au manifeste, absent du coffre
+                report[name] = "present" if existe else "erreur"
+                erreurs += 0 if existe else 1
+                continue
+            if existe and (name in tracked or vu.get(name) == taille or _meme_version(path, taille, files.get(name))):
+                report[name] = "present"
+                continue
+            got = r2.get_with_etag(spec["prefix"] + name)
+            if got is None:
+                report[name] = "present" if existe else "erreur"
+                erreurs += 0 if existe else 1
+                continue
+            data = got[0]
+            if _sha256_hex(data) != (files.get(name) or {}).get("sha256"):
+                _hist_lisible(name, data)
+            if not existe:
+                _write_atomic(path, data)
+                report[name] = "telecharge"
+                ecrits += 1
+            else:
+                with open(path, "rb") as f:
+                    local = f.read()
+                try:
+                    neuf = _fusion_hist(name, data, local)
+                except Exception:  # noqa: BLE001 — copie locale illisible : celle du coffre
+                    neuf = data
+                if neuf != local:
+                    _write_atomic(path, neuf)
+                    report[name] = "rafraichi"
+                    ecrits += 1
+                else:
+                    report[name] = "present"
+            vu[name] = len(data)
+        except Exception:  # noqa: BLE001
+            report[name] = "erreur"
+            erreurs += 1
+    if vu != vu_avant:
+        hist_vu_ecrire(racine, vu)
+    if ecrits:
+        exclure_courbes(racine)
+    if erreurs:
+        warn_once("hist_erreurs", f"historique R2 : {erreurs} partition(s) non rapatriée(s)")
+        print(f"::warning::courbes de prix : {erreurs} partition(s) du coffre non rapatriée(s) (lecture partielle)",
+              flush=True)
+    return report
 
 
 def materialize(path: str, environ=None) -> bool:
