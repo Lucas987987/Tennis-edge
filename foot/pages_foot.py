@@ -982,6 +982,19 @@ def construire(doc: dict, aujourd_hui: dt.date | None = None) -> dict:
     champs = doc.get("championnats", {}) or {}
     COUPES_PAGES[:] = [c for c in SLUGS_COUPES if c in champs or c in COMPETITIONS]      # 988 : les coupes ont leurs pages
     europe = clubs_europe(matchs) if COUPES_PAGES else []
+    plaf = PB.SQ.Plafonds()                               # 1065 : « plus de vague » (plafond par famille)
+
+    decision: dict = {}                                   # 1065 : {chemin: indexable ?}, décidé en français
+
+    def famille(L: str, c: str, texte: str, fam: str) -> str:
+        # 1065 (17/12/2026, Lucas : « retirer de Google les pages trop minces ») : seo_qualite.indexable() ; retirée, la
+        # page garde tout son contenu, reçoit « noindex, follow » et sort du plan (plus bas : jamais une page noindex).
+        # Le corps utile (R6) se mesure sur la page française ; l'anglaise suit la même décision.
+        if L == "fr" or c not in decision:
+            decision[c] = PB.SQ.indexable(fam, {"texte": PB.SQ.longueur_utile(texte)})
+        if decision[c] and plaf.accepter(fam, L):
+            return texte
+        return PB.SQ.marquer_noindex(texte)
     for L in ("fr", "en"):
         P = "en/" if L == "en" else ""
         for m in matchs:
@@ -991,18 +1004,18 @@ def construire(doc: dict, aujourd_hui: dt.date | None = None) -> dict:
                 if _fictif(m.get("dom")) or _fictif(m.get("ext")) or not slug(m.get("dom") or "") or not slug(m.get("ext") or ""):
                     continue
                 c, t = page_match_coupe(m, L)
-                pages[P + c[1:] + ".html"] = t
+                pages[P + c[1:] + ".html"] = famille(L, c, t, "foot_match")
                 continue
             if m.get("div") not in SLUGS:
                 continue
             c, t = page_match(m, saison, L)
-            pages[P + c[1:] + ".html"] = t
+            pages[P + c[1:] + ".html"] = famille(L, c, t, "foot_match")
         for div in COUPES_PAGES:
             c, t = page_coupe(div, champs.get(div) or {}, matchs, L)
             pages[P + c[1:] + ".html"] = t
         for nom in europe:
             c, t = page_club_europe(nom, matchs, L)
-            pages[P + c[1:] + ".html"] = t
+            pages[P + c[1:] + ".html"] = famille(L, c, t, "foot_club")
         for div, ch in doc.get("championnats", {}).items():
             if div not in SLUGS:
                 continue
@@ -1014,11 +1027,12 @@ def construire(doc: dict, aujourd_hui: dt.date | None = None) -> dict:
             rows = lignes_saison(div, saison)
             for eq in sorted({r[2] for r in rows} | {r[3] for r in rows}):
                 c, t = page_equipe(div, eq, matchs, saison, L)
-                pages[P + c[1:] + ".html"] = t
+                pages[P + c[1:] + ".html"] = famille(L, c, t, "foot_equipe")
         c, t = page_bilan(doc.get("championnats", {}), L)
         pages[P + c[1:] + ".html"] = t
     jour = auj.isoformat()
-    pages[SITEMAP] = PB.sitemap([("/" + k[:-5], jour) for k in sorted(pages) if k.endswith(".html")])
+    pages[SITEMAP] = PB.sitemap([("/" + k[:-5], jour) for k in sorted(pages) if k.endswith(".html")
+                                 and not PB.SQ.est_noindex(pages[k])])   # 1065 : seulement les pages indexables
     return pages
 
 

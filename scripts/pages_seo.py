@@ -27,6 +27,10 @@ Source : Tennis_Edge_Lab/live/pronostics_resultats.json (matchs jugés, rapatri�
 Sortie (dossier du site public, envoyé ensuite à R2 sous site/algo/), en français à la racine et en anglais sous en/ :
   match/<uid>.html, joueur/<slug>.html, tournoi/<slug>.html, bilan/<AAAA-sNN>.html,
   matchs.html, joueurs.html, tournois.html, bilans.html, et sitemap.xml (toutes les pages, les deux langues).
+1065 (17/12/2026, Lucas : « retirer de Google les pages trop minces, en les laissant accessibles sur le site ») :
+sitemap.xml ne garde que les pages INDEXABLES (scripts/seo_qualite.py, indexable() : règles R1 à R7) ; les autres
+restent en ligne, identiques, avec « noindex, follow » (face-à-face de moins de 3 matchs, pages ITF d'un tournoi ou
+d'un jour, joueurs « résultats seulement » sans profil, matchs de plus de 30 jours sans statistiques, corps trop court).
 Le worker les sert sans « .html » (/match/<uid>, /en/match/<uid>, /matchs…).
 
 Usage : python scripts/pages_seo.py [racine] [dossier_site]     (défaut : . _site/algo)
@@ -46,6 +50,7 @@ import profils_saison as PSA  # noqa: E402  (487 : profil de la saison, descript
 import images_partage as IP  # noqa: E402  (537 : image de partage par match)
 import actus_gc as AG  # noqa: E402  (742 : actus des Grands Chelems, écrites à partir de nos données)
 import pages_itf as PI  # noqa: E402  (1049 : pages ITF — résultats et calendrier, sans aucun %)
+import seo_qualite as SQ  # noqa: E402  (1065 : les pages minces hors de Google — la règle unique indexable())
 
 PROFILS = {}   # 487 : {clé du nom: profil de la saison}, rempli par main()
 
@@ -766,9 +771,32 @@ def script_externe(script):
     return nom
 
 
-def page(L, titre, description, chemin, corps, ld=None, og='article', indexer=True, script='', image=None):
-    """chemin : sans préfixe de langue (« /match/x ») ; la page existe dans les deux langues."""
+# 1065 (17/12/2026, Lucas : « retirer de Google les pages trop minces, en les laissant accessibles sur le site ») —
+# chaque page d'une famille générée en masse passe par seo_qualite.indexable(famille, infos) (scripts/seo_qualite.py :
+# les règles R1 à R7 et les plafonds « plus de vague »). Une page retirée garde tout son contenu et son canonical ; elle
+# reçoit seulement « noindex, follow », et son adresse est notée dans RETIREES pour sortir du plan du site.
+RETIREES = set()          # 1065 : adresses (avec /en) écrites en noindex à ce passage — jamais dans sitemap.xml
+PLAFONDS_PASSAGE = [None]  # 1065 : seo_qualite.Plafonds du passage en cours (construire), None hors construction
+COMPTES_SEO = {}          # 1065 : {famille: [indexables, retirées]} du dernier passage (journal, test « plus de vague »)
+DECISION_FR = {}          # 1065 : {(famille, chemin): indexable ?} décidé sur la page française, suivi par l'anglaise
+
+
+def page(L, titre, description, chemin, corps, ld=None, og='article', indexer=True, script='', image=None, famille=None, infos=None):
+    """chemin : sans préfixe de langue (« /match/x ») ; la page existe dans les deux langues.
+    1065 : famille (seo_qualite.TYPES) et infos — la page est indexée seulement si seo_qualite.indexable() le permet
+    (le corps utile est mesuré ici, règle R6) et si le plafond de sa famille n'est pas atteint."""
     t = T[L]
+    if famille:
+        # le corps utile (R6) se mesure sur la page française ; la page anglaise suit la même décision (paire hreflang)
+        if L == LANGUES[0] or (famille, chemin) not in DECISION_FR:
+            DECISION_FR[(famille, chemin)] = SQ.indexable(famille, dict(infos or {}, texte=SQ.longueur_utile(corps)))
+        indexer = indexer and DECISION_FR[(famille, chemin)]
+        if indexer and PLAFONDS_PASSAGE[0] is not None:
+            indexer = PLAFONDS_PASSAGE[0].accepter(famille, L)
+        c_ = COMPTES_SEO.setdefault(famille, [0, 0])
+        c_[0 if indexer else 1] += 1
+    if not indexer:
+        RETIREES.add(pre(L) + chemin)
     url = SITE + pre(L) + chemin
     alt = ''.join(f'<link rel="alternate" hreflang="{x}" href="{e(SITE + pre(x) + chemin)}">' for x in LANGUES) \
         + f'<link rel="alternate" hreflang="x-default" href="{e(SITE + chemin)}">'
@@ -968,7 +996,16 @@ def page_match(m, S, L):
           'startDate': str(m.get('debut')), 'location': {'@type': 'Place', 'name': m.get('tournoi') or circ},
           'competitor': [{'@type': 'Person', 'name': h}, {'@type': 'Person', 'name': a}], 'url': f"{SITE}{pre(L)}/match/{m['uid']}"}
     return page(L, titre, desc, f"/match/{m['uid']}", corps, [ld, _fil(L, [(t['matchs'], '/matchs'), (f"{h} – {a}", f"/match/{m['uid']}")])],
-                image=S.images.get((L, m['uid'])))
+                image=S.images.get((L, m['uid'])), famille='tennis_match_fini',
+                infos={'jours': _age_jours(m, S), 'stats': bool(lignes)})   # 1065 : R5 (plus de 30 jours sans statistiques)
+
+
+def _age_jours(m, S):
+    """1065 : l'âge d'un match en jours (jour de construction − jour du match), None si inconnu."""
+    try:
+        return (dt.date.fromisoformat(str(getattr(S, 'jour', '') or '')[:10]) - dt.date.fromisoformat(str(m.get('debut'))[:10])).days
+    except ValueError:
+        return None
 
 
 def _dec(x, L, k=1, signe=False):
@@ -1477,6 +1514,7 @@ def page_a_venir(m, S, L):
           'eventStatus': 'https://schema.org/EventScheduled', 'location': {'@type': 'Place', 'name': tour},
           'competitor': [{'@type': 'Person', 'name': h}, {'@type': 'Person', 'name': a}], 'url': f"{SITE}{pre(L)}/match/{m['uid']}"}
     return page(L, titre, desc, f"/match/{m['uid']}", corps, [ld, _fil(L, [(t['matchs'], '/matchs'), (V['vs'].format(h=h, a=a), f"/match/{m['uid']}")])],
+                famille='tennis_match_a_venir',   # 1065 : gardée (match à venir)
                 image=S.images.get((L, m['uid'])), script=VENIR_PLUS_JS)
 
 
@@ -1943,6 +1981,7 @@ def page_joueur(nom, S, L):
     ld = {'@context': 'https://schema.org', '@type': 'Person', 'name': nom, 'url': f"{SITE}{pre(L)}/joueur/{S.slugs_j[nom]}"}
     faq = faq_ld(PSA.cle(nom), L, nom)                           # 884 : les questions-réponses du profil de ses matchs
     return page(L, titre, desc, f"/joueur/{S.slugs_j[nom]}", corps, [ld, _fil(L, [(t['joueurs'], '/joueurs'), (nom, f"/joueur/{S.slugs_j[nom]}")])] + ([faq] if faq else []),
+                famille='tennis_joueur', infos={'n': len(S.par_joueur.get(nom, ()))},   # 1065 : R6, R7
                 og='profile', indexer=S.indexable(nom), script=FAV_JOUEUR + HIST_JS + BC_JS)   # 875 : + bilan face aux cotes ; 863 : + l'historique complet
 
 
@@ -2368,7 +2407,8 @@ def page_face(s, S, L):
     desc = (F['desc'] if ms else F['desc_r']).format(a=a, b=b, n=len(ms) if ms else len(R), va=va if ms else ra, vb=vb if ms else rb)
     ld = {'@context': 'https://schema.org', '@type': 'WebPage', 'name': titre, 'url': f"{SITE}{pre(L)}/face-a-face/{s}",
           'about': [{'@type': 'Person', 'name': a}, {'@type': 'Person', 'name': b}]}
-    return page(L, titre, desc, f"/face-a-face/{s}", corps, [ld, _fil(L, [(F['liste'], '/face-a-face'), (F['h1'].format(a=a, b=b), f"/face-a-face/{s}")])])
+    return page(L, titre, desc, f"/face-a-face/{s}", corps, [ld, _fil(L, [(F['liste'], '/face-a-face'), (F['h1'].format(a=a, b=b), f"/face-a-face/{s}")])],
+                famille='tennis_face', infos={'n': n_face(f)})   # 1065 : R2 (moins de 3 matchs entre eux : hors de Google)
 
 
 def n_face(f):
@@ -2415,7 +2455,7 @@ def page_tournoi(s, S, L):
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': f"{ed['nom']} {ed['annee']}", 'sport': 'Tennis',
           'startDate': str(ms[-1]['debut'])[:10], 'endDate': str(ms[0]['debut'])[:10], 'url': f"{SITE}{pre(L)}/tournoi/{s}",
           'location': {'@type': 'Place', 'name': ed['nom']}}   # 552
-    return page(L, titre, desc, f"/tournoi/{s}", corps, ld)
+    return page(L, titre, desc, f"/tournoi/{s}", corps, ld, famille='tennis_tournoi')   # 1065 : R6
 
 
 # 28/11/2026 (paquet 540, Lucas : « préparer l'Open d'Australie ») — UNE PAGE PAR GRAND CHELEM, en ligne dès
@@ -3667,8 +3707,12 @@ def page_joueur_tous(k, S, L):
              f'<p style="margin:10px 0 0"><a href="{pre(L)}/resultats-tennis">{e(X["res"])}</a></p></div>')
     ld = {'@context': 'https://schema.org', '@type': 'Person', 'name': nom, 'url': f"{SITE}{pre(L)}/joueur/{sl}"}
     faq = faq_ld(k, L, nom)                                      # 884
+    _, pm_ = profil_qr(k, L, nom)                                # 1065 : R1 — profil substantiel ou pronostic à venir
+    infos = {'a_venir': any(k in (PSA.cle(m.get('home')), PSA.cle(m.get('away'))) for m in (getattr(S, 'a_venir', None) or [])),
+             'principal': 'A' in nivs or 'C' in nivs, 'profil': (pm_ or {}).get('n') or 0}
     return page(L, X['titre'].format(n=nom), X['desc'].format(n=nom, an=an, v=v, d=d), f'/joueur/{sl}', corps,
-                [ld, _fil(L, [(T[L]['joueurs'], '/joueurs'), (nom, f'/joueur/{sl}')])] + ([faq] if faq else []), og='profile', script=HIST_JS + BC_JS)
+                [ld, _fil(L, [(T[L]['joueurs'], '/joueurs'), (nom, f'/joueur/{sl}')])] + ([faq] if faq else []),
+                famille='tennis_joueur_resultats', infos=infos, og='profile', script=HIST_JS + BC_JS)
 
 
 def slugs_tous(S, aujourdhui):
@@ -4791,6 +4835,10 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
     """885 : construit les pages (_construire) avec les scripts longs dans des fichiers communs /js-<empreinte>.js."""
     EXTERNES.clear()
     EXTERNALISER[0] = True
+    RETIREES.clear()                                           # 1065 : les pages retirées de Google à ce passage
+    DECISION_FR.clear()
+    COMPTES_SEO.clear()
+    PLAFONDS_PASSAGE[0] = SQ.Plafonds()                        # 1065 : « plus de vague » (plafond par famille)
     try:
         r = _construire(doc, dossier, maintenant, bilans, donnees, anciens)
         for nom, js in EXTERNES.items():
@@ -4798,6 +4846,7 @@ def construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens
         return r
     finally:
         EXTERNALISER[0] = False
+        PLAFONDS_PASSAGE[0] = None
 
 
 def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, anciens=None):
@@ -4905,6 +4954,8 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
         entrees.append((f"{p}/alternative-tennisexplorer", jour))
         entrees.append((f"{p}/top", jour))                   # 657 : les tops de la saison (algo/top.html)
         entrees.append((f"{p}/joueurs-algo", jour))          # 679 : les joueurs et l'algo (algo/algo_joueurs.html)
+    # 1065 : le plan du site ne garde que les pages indexables (aucune adresse écrite en noindex à ce passage)
+    entrees, nouveaux_ = SQ.plan_propre(entrees, RETIREES), SQ.plan_propre(nouveaux_, RETIREES)
     place = max(0, SITEMAP_MAX - len(entrees))                 # 863 : un plan du site garde moins de 50 000 adresses
     if len(nouveaux_) > place:
         print(f'::warning::plan du site plein : {len(nouveaux_) - place} pages joueurs « résultats seulement » hors plan')
@@ -4923,6 +4974,8 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
                     itf_.append((f"{pre(L)}/{rel}", maj_))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
         print(f'::warning::pages ITF non construites : {type(x).__name__}: {x}')
+    n_itf = len(itf_) // len(LANGUES)                          # 1049 : pages ITF écrites (avec des matchs), par langue
+    itf_ = SQ.plan_propre(itf_, RETIREES)                      # 1065 : seuls /itf et /resultats-itf restent dans le plan (R3)
     place = max(0, SITEMAP_MAX - len(entrees))
     if len(itf_) > place:
         print(f'::warning::plan du site plein : {len(itf_) - place} pages ITF hors plan')
@@ -4978,7 +5031,8 @@ def _construire(doc, dossier, maintenant=None, bilans=None, donnees=None, ancien
             print(f'::warning::décalages du jour non construits : {type(x).__name__} {x}')
     construire.dernier = {'redirections': len(R), 'a_venir': len(S.a_venir), 'matchs': len(S.matchs), 'joueurs': sum(1 for n in S.slugs_j if S.indexable(n)), 'tournois': len(S.editions),
                           'semaines': len(S.semaines), 'faces': len(S.faces), 'adresses': len(entrees), 'joueurs_resultats': len(S.nouveaux),
-                          'pages_itf': len(itf_) // len(LANGUES)}   # 1049
+                          'pages_itf': n_itf, 'pages_itf_plan': len(itf_) // len(LANGUES),   # 1049 ; 1065 : celles du plan
+                          'retirees': len(RETIREES), 'familles': {k: list(v) for k, v in COMPTES_SEO.items()}}   # 1065
     return len(S.matchs), construire.dernier['joueurs']
 
 
@@ -5183,6 +5237,9 @@ def main(argv):
           f"{x['semaines']} semaines, en français et en anglais ; {x['adresses']} adresses dans le plan du site ; "
           f"{x['redirections']} anciennes adresses redirigées ; {x.get('joueurs_resultats', 0)} pages joueurs « résultats seulement » ; "
           f"{x.get('pages_itf', 0)} pages ITF par langue, {x['faces']} face-à-face")   # 1049
+    # 1065 : ce qui reste dans Google, famille par famille (indexées / retirées, deux langues) — des nombres seulement
+    print('Pages retirées de Google (noindex, hors plan) : ' + str(x.get('retirees', 0)) + ' ; par famille, indexées / retirées : '
+          + ', '.join(f'{k} {v[0]}/{v[1]}' for k, v in sorted((x.get('familles') or {}).items())))
     for l_ in controle_sante(dossier):                       # 886 : le contrôle des nouveautés (881 à 886)
         print(l_)
     return 0

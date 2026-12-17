@@ -1230,10 +1230,18 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, 
     P.charger_profils(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(brut))), 'brut'))   # 889 : profil des matchs
     pages, plan = {}, []
     jour = maintenant.date().isoformat()
+    plaf = P.SQ.Plafonds()                                       # 1065 : « plus de vague » (plafond par famille)
+    decision = {}                                                # 1065 : {chemin: indexable ?}, décidé en français
 
-    def poser(L, chemin, texte, maj):
+    def poser(L, chemin, texte, maj, famille=None, infos=None):
+        # 1065 (17/12/2026, Lucas : « retirer de Google les pages trop minces ») : comme l'Europe (basket/pages_basket.py)
+        if famille and (L == langues[0] or chemin not in decision):   # R6 mesuré en français, l'anglais suit
+            decision[chemin] = P.SQ.indexable(famille, dict(infos or {}, texte=P.SQ.longueur_utile(texte)))
+        if famille and not (decision[chemin] and plaf.accepter(famille, L)):
+            texte = P.SQ.marquer_noindex(texte)
         pages[(pre(L) + chemin)[1:] + '.html'] = texte
-        plan.append((pre(L) + chemin, maj))
+        if not P.SQ.est_noindex(texte):
+            plan.append((pre(L) + chemin, maj))
 
     def depuis(d):                                               # la date d'une page : celle de son dernier match, bornée
         return min(jour, max(d.isoformat(), LANCEMENT))
@@ -1264,13 +1272,13 @@ def generer(brut, venir_doc=None, maintenant=None, langues=LANGUES, suivi=None, 
             if t_:
                 poser(L, f'{BASE}/meilleurs-' + (st_ or 'joueurs'), t_, jour)
         for m in venir:
-            poser(L, f"{BASE}/match/{m['id']}", page_a_venir(m, E, J, L), jour)
-        for m in joues:
-            poser(L, f"{BASE}/match/{m['id']}", page_match(m, E, J, L, Pp.get(m['id'])), depuis(m['date']))
+            poser(L, f"{BASE}/match/{m['id']}", page_a_venir(m, E, J, L), jour, 'nba_match_a_venir')   # 1065 : gardées
+        for m in joues:                                          # 1065 : feuille de match complète — gardées (R6 seulement)
+            poser(L, f"{BASE}/match/{m['id']}", page_match(m, E, J, L, Pp.get(m['id'])), depuis(m['date']), 'nba_match_joue')
         for x in E.values():
-            poser(L, f"{BASE}/equipe/{x['slug']}", page_equipe(x, E, J, L), depuis(x['matchs'][-1]['date']))
-        for j in J.values():
-            poser(L, f"{BASE}/joueur/{j['slug']}", page_joueur(j, E, J, L), depuis(j['lignes'][-1][0]['date']))
+            poser(L, f"{BASE}/equipe/{x['slug']}", page_equipe(x, E, J, L), depuis(x['matchs'][-1]['date']), 'nba_equipe')
+        for j in sorted(J.values(), key=lambda j: -len(j['lignes'])):   # 1065 : R7 — « bien remplie » : BASKET_JOUEUR_MIN matchs joués
+            poser(L, f"{BASE}/joueur/{j['slug']}", page_joueur(j, E, J, L), depuis(j['lignes'][-1][0]['date']), 'nba_joueur', {'n': len(j['lignes'])})
     pages[SITEMAP] = P.sitemap(plan)
     # 853 : une image de partage par match récent ou à venir (basket/cartes_basket.py) ; sans Pillow, l'image générique
     import cartes_basket as CB

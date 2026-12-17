@@ -27,7 +27,12 @@ import datetime as dt
 import html
 import json
 import re
+import os
+import sys
 import unicodedata
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts'))
+import seo_qualite as SQ  # noqa: E402  (1065 : les pages minces hors de Google — la règle unique indexable())
 
 SITE = 'https://gamesetalgo.com'
 BASE = '/tennis-de-table'
@@ -54,6 +59,11 @@ TOURNOI_MATCHS = 400              # 547 : matchs listés sur une page compétiti
 RATTRAPAGE_547 = 250              # 547 : matchs archivés relus par passage pour les compétitions et l'anglais
 LOT_JOUEURS_EN = 300              # 547 : pages joueur déjà là, refaites (avec l'anglais) par passage
 PLAFOND_PLAN = 45000              # adresses dans le plan du site (la limite est 50 000)
+# 1065 (17/12/2026, Lucas : « retirer de Google les pages trop minces, en les laissant accessibles sur le site ») —
+# scripts/seo_qualite.py, règle R4 : un match de tennis de table TERMINÉ (score et une ligne « l'algo donnait X à N % ») reçoit
+# « noindex, follow » et sort du plan ; les matchs À VENIR restent indexés. Les pages déjà publiées sont marquées par
+# lots de LOT_NOINDEX matchs par passage (la page reste identique, seule la balise robots est ajoutée).
+LOT_NOINDEX = 300
 A_VENIR_JOURS = 3                 # 548 : un match à venir resté sans résultat : page « pas de résultat » (non indexée)
 CARTES_VENIR = 60                 # 548 : images de partage « Qui va gagner ? » faites au plus par passage
 CHAMPS_VENIR = ('id', 'ligue', 't', 'tournoi', 'tour', 'h', 'a')   # 548 : tout ce qu'une page à venir peut lire (jamais un %)
@@ -372,7 +382,8 @@ def page_match(x, J, image=None, L='fr', T=None):
            'startDate': dt.datetime.fromtimestamp(int(x['t']), dt.timezone.utc).isoformat(),
            'competitor': [{'@type': 'Person', 'name': x['h']}, {'@type': 'Person', 'name': x['a']}],
            'url': f"{SITE}{b}/match/{x['id']}", 'location': {'@type': 'Place', 'name': nom_tournoi(x) or ligue_l(x.get('ligue'), L)}}]   # 552
-    return page(titre, desc, f"{b}/match/{x['id']}", corps, ld, image=image, L=L)
+    return page(titre, desc, f"{b}/match/{x['id']}", corps, ld, image=image, L=L,
+                indexer=SQ.indexable('tt_match_fini'))   # 1065 : R4, hors de Google (la page ne change pas pour le visiteur)
 
 
 def page_joueur(k, j, L='fr'):
@@ -458,7 +469,7 @@ def page_joueur(k, j, L='fr'):
         titre = f"{nom_j}: algo predictions and results (table tennis)"
         desc = f"{nom_j} ({lg}): {v} wins and {n - v} losses in {n} matches followed; the algo found {bons} winners out of {n}."
     ld = [{'@context': 'https://schema.org', '@type': 'Person', 'name': nom_j, 'url': f"{SITE}{b}/joueur/{k}"}]
-    return page(titre, desc, f"{b}/joueur/{k}", corps, ld, L=L)
+    return page(titre, desc, f"{b}/joueur/{k}", corps, ld, L=L, indexer=SQ.indexable('tt_joueur', {'n': n}))   # 1065 : R7
 
 
 def page_a_venir(m, J, L='fr', T=None, image=None, sans_resultat=False):
@@ -771,6 +782,31 @@ def _tournoi(T, x):
     return k
 
 
+def _retirer_anciennes(cf, E, R, maintenant, lot=None):
+    """1065 : les pages de match terminé publiées AVANT ce paquet reçoivent « noindex, follow » (R4), au plus lot matchs
+    par passage, du plus ancien au plus récent (curseur dans l'état). La page est relue au coffre et réécrite avec la
+    seule balise robots en plus : rien d'autre ne change pour le visiteur. Les pages faites depuis l'ont déjà."""
+    lot = lot or LOT_NOINDEX
+    debut = E.setdefault('noindex_1065_debut', int(maintenant.timestamp()))
+    cur = tuple(E.get('noindex_1065_cur') or (0, ''))
+    suite = sorted((m for m in R if int(m['t']) <= debut and (int(m['t']), str(m['id'])) > cur), key=lambda m: (int(m['t']), str(m['id'])))
+    n = 0
+    for m in suite[:lot]:
+        for L in LANGUES:
+            cle = f"{prefixe(L)}match/{m['id']}.html"
+            brut = cf.get(cle)
+            if brut:
+                texte = brut.decode('utf-8')
+                if not SQ.est_noindex(texte):
+                    _html(cf, cle, SQ.marquer_noindex(texte))
+                    n += 1
+        cur = (int(m['t']), str(m['id']))
+    E['noindex_1065_cur'] = list(cur)
+    if len(suite) <= lot:
+        E['noindex_1065_ok'] = True
+    return n
+
+
 def _valides(L):
     return [x for x in L if 'p_h' in x and x.get('g') in (1, 2)]
 
@@ -901,7 +937,7 @@ def publier(cf, juges, maintenant, cle_archive=None, journal=print, signaler=Non
             T[k]['maj'] = jour_
             nouvelles += [f"{SITE}{base(L)}/tournoi/{k}" for L in LANGUES]
             n_t += 1
-    if juges or t_changes or n_v or E.get('index_le') != jour_ or not E.get('index_547'):
+    if juges or t_changes or n_v or E.get('index_le') != jour_ or not E.get('index_547') or not E.get('plan_1065'):   # 1065 : plan refait une fois
         for L in LANGUES:
             nouvelles += [f"{SITE}{base(L)}/matchs", f"{SITE}{base(L)}/joueurs", f"{SITE}{base(L)}/tournois"]
         _deux(cf, 'matchs', lambda L: index_matchs(R[:INDEX_MATCHS], L, venir[:300]))
@@ -916,21 +952,30 @@ def publier(cf, juges, maintenant, cle_archive=None, journal=print, signaler=Non
         ch = [(BASE, jour_)]
         for n in ('matchs', 'joueurs', 'tournois', 'methode'):   # 551 : + méthode
             ch += paire(f'{BASE}/{n}', jour_)
+        # 1065 : seulement les pages indexables (seo_qualite.indexable) et au plus le plafond de chaque famille
+        # (seo_qualite.PLAFONDS, par langue) : jamais un match terminé (R4) ; les matchs à venir, les joueurs, les compétitions
+        plaf = SQ.Plafonds(journal=journal)
         for m in venir:                                       # 548 : les matchs à venir (page sans %)
-            ch += paire(f"{BASE}/match/{m['id']}", jour_)
+            if SQ.indexable('tt_match_a_venir') and plaf.accepter('tt_match_a_venir'):
+                ch += paire(f"{BASE}/match/{m['id']}", jour_)
         for k, t in sorted(T.items(), key=lambda kv: -kv[1]['fin']):
-            if t['n'] >= MIN_TOURNOI:
+            if t['n'] >= MIN_TOURNOI and SQ.indexable('tt_tournoi') and plaf.accepter('tt_tournoi'):
                 ch += paire(f"{BASE}/tournoi/{k}", t.get('maj') or jour_)
-        for k, j in J.items():
-            if j['n'] >= MIN_JOUEUR:
+        for k, j in sorted(J.items(), key=lambda kv: -kv[1]['n']):
+            if j['n'] >= MIN_JOUEUR and SQ.indexable('tt_joueur', {'n': j['n']}) and plaf.accepter('tt_joueur'):
                 ch += paire(f"{BASE}/joueur/{k}", j.get('maj') or jour_)
         for m in R:                                            # du plus récent au plus ancien : le plafond coupe les plus vieux
-            if m['t'] >= limite:
+            if m['t'] >= limite and SQ.indexable('tt_match_fini'):   # 1065 : R4 — jamais (gardé pour la règle unique)
                 ch += paire(f"{BASE}/match/{m['id']}", dt.datetime.fromtimestamp(m['t'], dt.timezone.utc).date().isoformat())
         cf.put(CLE_SITEMAP, sitemap(ch[:PLAFOND_PLAN]).encode('utf-8'), content_type='application/xml; charset=utf-8')
         E['index_le'] = jour_
         E['index_547'] = True
+        E['plan_1065'] = True
+    n_ni = 0 if E.get('noindex_1065_ok') else _retirer_anciennes(cf, E, R, maintenant)   # 1065 : les pages déjà publiées
     cf.put(CLE_ETAT, json.dumps(E, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type='application/json')
+    if n_ni:
+        journal(f"  pages : {n_ni} pages de match terminé déjà publiées passées en « noindex » (1065)"
+                + ('' if E.get('noindex_1065_ok') else ', suite au prochain passage'))
     journal(f"  pages : {len(a_faire)} matchs, {n_v} à venir, {n_j} joueurs, {n_t} compétitions mises à jour (français et anglais), "
             f"{sum(1 for j in J.values() if j['n'] >= MIN_JOUEUR)} pages joueur, "
             f"{sum(1 for t in T.values() if t['n'] >= MIN_TOURNOI)} pages compétition en tout"
