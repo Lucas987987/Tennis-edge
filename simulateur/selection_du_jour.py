@@ -49,6 +49,7 @@ import gzip
 import json
 import math
 import os
+import re          # 1055 (17/12/2026, Lucas : « une image […] sans le % de réussite ») : contrôle des textes
 import sys
 from zoneinfo import ZoneInfo
 
@@ -537,6 +538,144 @@ def resultat_du_pari(x, reels):
     return (t.strip(' ·'), False)
 
 
+# ------------------------------------------------------------------ 1055 : les cotes réelles et l'image à partager
+# 1055 (17/12/2026, Lucas : « je voudrais également que les cotes s'affichent ici et que je puisse avoir une image si je
+# veux partager la proposition de paris mais sans le % de réussite »). Rien ne change dans la règle de sélection ni dans
+# les sélections figées (prive/selection/AAAA-MM-JJ.json, jamais réécrites) : tout est lu au moment d'écrire la vue.
+#   VICTOIRE : la cote Pinnacle du joueur que la sélection a utilisée (cote_pinnacle), avec l'heure de son relevé
+#     retrouvée dans closing_lines.json (dernier point à cette cote, au plus tard à l'heure où la sélection a été faite).
+#   NOMBRE DE JEUX et ACES : aucun relevé des prix ne contient ces lignes — capture_closing.py ne relève que le vainqueur
+#     du match et les sets 1 et 2 (closing_lines.json, live_odds.json, matches_oddspapi.json) ; la collecte des totaux de
+#     jeux (games_markets.py, ancien fournisseur) est désactivée ; les aces ne sont relevés nulle part. D'où « cote non
+#     relevée », jamais une cote inventée (ni la cote juste déguisée).
+#   COMBINÉ : le produit des cotes réelles des jambes, seulement quand toutes sont connues.
+JOURS_FR = ('lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche')
+MOIS_FR = ('janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre',
+           'décembre')
+CIRCUIT_IMAGE = {'ATP': 'ATP', 'WTA': 'WTA', 'CH': 'Challenger'}
+MENTION_JEU = ('18+ · Jouer comporte des risques : endettement, isolement, dépendance. Pour être aidé, appelez le '
+               '09 74 75 13 13 (appel non surtaxé).')
+# ce qu'une image à partager ne doit jamais contenir (vérifié avant de l'écrire : sinon pas d'image du tout)
+INTERDITS_IMAGE = ('%', 'réussite', 'reussite', 'cote juste', 'pinnacle', 'value', 'pariez', 'misez', 'http', 'www.')
+SUR_N_CAS = re.compile(r'\bsur \d+ cas\b')
+
+
+def index_releves(closing):
+    """1055 : {(jour, clé A, clé B) triées: (clé home, historique des relevés)} — comme index_pinnacle, historique gardé."""
+    import elo as E
+    out = {}
+    for v in (closing or {}).values():
+        h = (v or {}).get('history') or []
+        if not h or not v.get('home') or not v.get('away'):
+            continue
+        a, b = E.cle(v['home']), E.cle(v['away'])
+        out[(str(v.get('commence_time') or v.get('date') or '')[:10], *sorted((a, b)))] = (a, h)
+    return out
+
+
+def heure_releve(x, cote, idxh, avant=None):
+    """1055 : heure (UTC) du dernier relevé où le joueur du pari était à `cote`, au plus tard `avant`, ou None."""
+    import elo as E
+    try:
+        h, a = E.cle(x['home']), E.cle(x['away'])
+        j = _utc(x['debut']).date()
+    except (KeyError, TypeError, ValueError):
+        return None
+    joueur_home = str(x.get('pari') or '').startswith(x['home'])
+    for jour in (j, j - dt.timedelta(days=1), j + dt.timedelta(days=1)):
+        e = idxh.get((jour.isoformat(), *sorted((h, a))))
+        if not e:
+            continue
+        cle_home, hist = e
+        cote_de = 'home' if (cle_home == h) == joueur_home else 'away'
+        for p in reversed(hist):
+            try:
+                t = _utc(p['t'])
+                c = float(p[cote_de])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if avant is not None and t > avant:
+                continue
+            if abs(c - float(cote)) < 1e-9:
+                return t
+        return None
+    return None
+
+
+def texte_releve(t, jour):
+    """1055 : « relevée à 8 h 10 » (heure de Paris), « relevée le 16/12 à 21 h 40 » si ce n'est pas le jour de la sélection."""
+    p = t.astimezone(PARIS)
+    hm = f"{p.hour} h {p.minute:02d}"
+    return f"relevée à {hm}" if p.date().isoformat() == jour else f"relevée le {p.strftime('%d/%m')} à {hm}"
+
+
+def cote_reelle(x, idxh, jour, avant=None):
+    """1055 : la cote réelle de la référence pour ce pari, ou None (« cote non relevée »).
+    {'valeur', 'reference', 'releve_utc', 'texte'} ; le texte n'affiche jamais le nom de la référence."""
+    if x.get('rubrique') in ('victoire', 'variante') and isinstance(x.get('cote_pinnacle'), (int, float)) \
+            and x['cote_pinnacle'] > 1:
+        c = float(x['cote_pinnacle'])
+        t = heure_releve(x, c, idxh, avant)
+        texte = f"cote {c:.2f}".replace('.', ',')
+        return {'valeur': c, 'reference': 'pinnacle', 'releve_utc': t.isoformat(timespec='minutes') if t else None,
+                'texte': texte + (f" · {texte_releve(t, jour)}" if t else '')}
+    return None                    # jeux et aces : aucun relevé des prix ne contient ces lignes (voir plus haut)
+
+
+def cote_combinee(cotes):
+    """1055 : produit des cotes réelles des jambes, seulement si toutes sont connues ; sinon None."""
+    if not cotes or any(c is None for c in cotes):
+        return None
+    return round(math.prod(c['valeur'] for c in cotes), 2)
+
+
+def date_longue(jour):
+    d = dt.date.fromisoformat(jour)
+    return f"{JOURS_FR[d.weekday()]} {d.day}{'er' if d.day == 1 else ''} {MOIS_FR[d.month - 1]}"
+
+
+def image_sure(img):
+    """1055 : True si aucun texte de l'image ne contient un mot interdit (%, réussite, cote juste, nom d'un book…)."""
+    def textes(o):
+        if isinstance(o, dict):
+            for v in o.values():
+                yield from textes(v)
+        elif isinstance(o, list):
+            for v in o:
+                yield from textes(v)
+        elif isinstance(o, str):
+            yield o.lower()
+    return not any(any(m in s for m in INTERDITS_IMAGE) or SUR_N_CAS.search(s) for s in textes(img))
+
+
+def image_partage(S, cotes, h):
+    """1055 : les textes de l'image à partager (dessinée par la page, côté navigateur) — l'heure de Paris, le circuit, les
+    joueurs, le pari et la cote réelle si on l'a ; JAMAIS la réussite, « sur N cas », la cote juste ni le nom d'un book.
+    `cotes` : {(uid, pari): cote_reelle | None}. None si rien à montrer ou si un texte interdit s'y glissait."""
+    def ligne(x):
+        c = cotes.get((x['uid'], x['pari']))
+        return {'heure': h(x), 'circuit': CIRCUIT_IMAGE.get(x['circuit'], x['circuit']), 'match': f"{x['home']} – {x['away']}",
+                'choix': x['pari'], 'prix': (f"cote {c['valeur']:.2f}".replace('.', ',') if c else '')}
+    rubriques = []
+    for rub, titre in (('victoire', 'VICTOIRE'), ('jeux', 'NOMBRE DE JEUX'), ('aces', 'ACES')):
+        L = S.get(rub) or []
+        if L:
+            rubriques.append({'titre': titre, 'lignes': [ligne(x) for x in L]})
+    comb = None
+    c = S.get('combine')
+    if c:
+        pc_ = cote_combinee([cotes.get((x['uid'], x['pari'])) for x in c['jambes']])
+        comb = {'titre': 'COMBINÉ', 'lignes': [ligne(x) for x in c['jambes']],
+                'prix': (f"cote {pc_:.2f}".replace('.', ',') if pc_ else '')}
+    if not rubriques and not comb:
+        return None
+    img = {'titre': f"La sélection de l'algo · {date_longue(S['jour'])}", 'titre_combine': f"Le combiné de l'algo · "
+           f"{date_longue(S['jour'])}", 'rubriques': rubriques, 'combine': comb, 'site': 'gamesetalgo.com',
+           'mention': MENTION_JEU, 'bouton': '📤 Image à partager', 'bouton_combine': '📤 Image du combiné',
+           'fichier': f"selection-{S['jour']}"}
+    return img if image_sure(img) else None
+
+
 FILTRES = (('sans_reussite', 'sans historique de réussite'), ('sans_cote', 'sans cote Pinnacle'),
            ('desaccord', 'autre favori ou écart de plus de 8 points'), ('algo_dessus', "l'algo au-dessus de Pinnacle"),
            ('hors_bande', 'cote hors 1,50–2,00'))
@@ -560,6 +699,20 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
     v1 = lambda x: f"{x:.1f}".replace('.', ',')  # noqa: E731
     E = _etats(S, resultats, closing)
     reels = {m['uid']: m for m in (resultats or {}).get('matchs') or [] if m.get('uid')}
+    # 1055 (17/12/2026, Lucas : « je voudrais également que les cotes s'affichent ici ») : la cote réelle de chaque pari,
+    # lue à l'écriture de la vue (la sélection figée n'est jamais réécrite)
+    idxh = index_releves(closing)
+    try:
+        avant = _utc(S['genere_le']) if S.get('genere_le') else None
+    except ValueError:
+        avant = None
+    cotes = {}
+
+    def cote_de(x):
+        k = (x['uid'], x['pari'])
+        if k not in cotes:
+            cotes[k] = cote_reelle(x, idxh, S['jour'], avant)
+        return cotes[k]
 
     def etat(x):
         e = E.get((x['uid'], x['pari']))
@@ -573,16 +726,19 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
     def ligne(x, rub):
         p = x.get('score', x['reussite']) if rub == 'combine' else x['reussite']
         chips = []
+        co = cote_de(x)                                                     # 1055
         if rub != 'combine':
             chips += [f"sur {x['n_reussite']} cas", f"cote juste {c2(x['cote_juste'])}"]
-        if rub in ('victoire', 'variante') and x.get('cote_pinnacle'):
-            chips.append(f"Pinnacle {c2(x['cote_pinnacle'])} · {pc(x['p_pinnacle'])} sans marge")
+        chips.append(co['texte'] if co else 'cote non relevée')             # 1055 : « cote 1,72 · relevée à 8 h 10 »
+        if rub in ('victoire', 'variante') and x.get('cote_pinnacle') and x.get('p_pinnacle') is not None:
+            chips.append(f"{pc(x['p_pinnacle'])} sans marge")               # 1055 : le nom de la référence n'est plus affiché
         if x.get('aces_prevus') is not None:
             chips.append(f"{str(x['aces_prevus']).replace('.', ',')} aces prévus")
         R = resultat_du_pari(x, reels)
         return {'heure': h(x), 'circuit': x['circuit'], 'match': f"{x['home']} – {x['away']}", 'choix': x['pari'],
                 'jauge': {'pct': round(100 * p), 'texte': pc(p), 'legende': 'réussite'}, 'chips': chips,
-                'etat': etat(x), 'uid': x['uid'], 'resultat': R[0] if R else None}   # 604 : lien et résultat
+                'etat': etat(x), 'uid': x['uid'], 'resultat': R[0] if R else None,   # 604 : lien et résultat
+                'cote_reelle': ({k: co[k] for k in ('valeur', 'reference', 'releve_utc')} if co else None)}   # 1055
 
     blocs = []
     for rub, titre in (('victoire', '🏆 Victoire'), ('jeux', '🎾 Nombre de jeux'), ('aces', '💥 Aces')):
@@ -602,6 +758,9 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
         bc['etat'] = 'ko' if 'ko' in es else ('ok' if all(e == 'ok' for e in es) else 'attente')
         bc['total'] = {'pct': round(100 * c['reussite']), 'texte': pc(c['reussite']), 'legende': 'réussite du combiné',
                        'valeur': f"cote juste {c2(c['cote_juste'])}", 'note': 'les erreurs se multiplient'}
+        cc = cote_combinee([cote_de(x) for x in c['jambes']])                # 1055 : produit des cotes réelles des jambes
+        bc['total']['prix'] = f"cote {c2(cc)}" if cc else 'cote non relevée'
+        bc['cote_reelle'] = cc
     blocs.append(bc)
     if S.get('variante') is not None:                       # 606 : variante suivie à part (hors résumé du jour)
         Lv = S.get('variante') or []
@@ -649,6 +808,7 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
             'suivi_legende': 'barre = réussite réelle · trait = réussite annoncée',
             'historique_titre': f'🗓️ Les {JOURS_HISTO} derniers jours', 'historique': histo,
             'lien': 'Voir le match →',
+            'image': image_partage(S, cotes, h),      # 1055 : textes de l'image à partager (cotes déjà lues par ligne())
             'avertissement': 'Privé. Pas un conseil : seule la CLV, sur au moins 30 paris, dira si la sélection a un avantage.'}
 
 

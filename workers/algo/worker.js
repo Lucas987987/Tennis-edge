@@ -1262,6 +1262,63 @@ export async function basketCotesAvant(env, maintenant = Date.now()) {
   return 'lance';
 }
 
+// 17/12/2026 (paquet 1054, la course des vraies lignes joueurs NBA prévue à 22 h 07 UTC est partie à 02 h 16 : les
+// tâches planifiées de GitHub prennent parfois des heures de retard, et à 02 h tous les matchs avaient commencé, donc
+// 0 ligne relevée). Le worker lance lui-même basket_cotes.yml (mode lignes_nba) à 15 h 45 et 21 h 45 UTC, une fois par
+// créneau et par jour (état : prive/basket/cotes/lignes_lance.json, 3 jours), avant le radar des repères (22 h 35).
+// Les tâches planifiées du workflow restent en secours : un match déjà relevé ne coûte plus aucune requête.
+export const LIGNES_NBA_UTC = [15, 21], LIGNES_NBA_MIN = 45, COTES_LIGNES = 'prive/basket/cotes/lignes_lance.json';
+export async function basketLignesNBA(env, maintenant = Date.now()) {
+  const d = new Date(maintenant), h = d.getUTCHours();
+  if (!LIGNES_NBA_UTC.includes(h) || d.getUTCMinutes() < LIGNES_NBA_MIN) return 'rien';
+  if (!env.GH_TOKEN || !env.COFFRE) return 'sans_jeton';
+  const cle = d.toISOString().slice(0, 13);
+  let e = {};
+  try { const o = await env.COFFRE.get(COTES_LIGNES); e = o ? JSON.parse(await o.text()) : {}; } catch (x) { e = {}; }
+  if (e[cle]) return 'deja';
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/basket_cotes.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { mode: 'lignes_nba' } }),
+  });
+  if (r.status !== 204) return 'refus_' + r.status;
+  e[cle] = d.toISOString();
+  for (const k of Object.keys(e)) if (Date.parse(k + ':00:00Z') < maintenant - 3 * 86400e3) delete e[k];
+  await env.COFFRE.put(COTES_LIGNES, JSON.stringify(e));
+  return 'lance';
+}
+
+// 17/12/2026 (paquet 1055, Lucas : « oui, fais pareil » pour les courbes du basket) : chaque heure, à la 35e minute, si
+// un match de basket commence dans plus de 20 minutes et moins de 4 heures (prive/basket/cotes/debuts.json), le worker
+// lance basket_cotes.yml (mode proche : UNE requête, les matchs proches), une fois par heure (état :
+// prive/basket/cotes/proche_lance.json, 2 jours). Le mode avant (10 à 16 minutes avant) prend la suite.
+export const PROCHE_MIN = 35, PROCHE_H = 4, COTES_PROCHE = 'prive/basket/cotes/proche_lance.json';
+export async function basketCotesProche(env, maintenant = Date.now()) {
+  const d = new Date(maintenant);
+  if (d.getUTCMinutes() !== PROCHE_MIN) return 'rien';
+  if (!env.GH_TOKEN || !env.COFFRE) return 'sans_jeton';
+  let L = [];
+  try { const o = await env.COFFRE.get(COTES_DEBUTS); L = o ? (JSON.parse(await o.text()).debuts || []) : []; } catch (x) { L = []; }
+  const proche = L.some((x) => { const m = (Date.parse(x) - maintenant) / 60e3; return m > 20 && m <= PROCHE_H * 60; });
+  if (!proche) return 'aucun_match';
+  const cle = d.toISOString().slice(0, 13);
+  let e = {};
+  try { const o = await env.COFFRE.get(COTES_PROCHE); e = o ? JSON.parse(await o.text()) : {}; } catch (x) { e = {}; }
+  if (e[cle]) return 'deja';
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/basket_cotes.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { mode: 'proche' } }),
+  });
+  if (r.status !== 204) return 'refus_' + r.status;
+  e[cle] = d.toISOString();
+  for (const k of Object.keys(e)) if (Date.parse(k + ':00:00Z') < maintenant - 2 * 86400e3) delete e[k];
+  await env.COFFRE.put(COTES_PROCHE, JSON.stringify(e));
+  return 'lance';
+}
+
 // 4. SCORES EN DIRECT (06/11/2026, demande de Lucas) : GET /live → les matchs de simple en cours (TennisApi,
 //    /api/tennis/events/live), compactés : score par set, points du jeu, serveur. Une seule requête TennisApi par
 //    période de fraîcheur, quel que soit le nombre de visiteurs : réponse gardée en mémoire et au coffre R2 (le cache
@@ -1696,6 +1753,8 @@ export default {
         nbaSoir(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 842 : passages NBA du soir
         nbaAvantMatch(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 894 : passage d'avant-match
         basketCotesAvant(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 899 : clôtures basket
+        basketLignesNBA(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1054 : vraies lignes joueurs NBA
+        basketCotesProche(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1055 : un point par heure avant les matchs de basket
         notifsButsFoot(env, (divs) => footDirectCoupes(divs)).catch(() => null)]));   // 995 : buts des matchs de coupe des équipes suivies
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
