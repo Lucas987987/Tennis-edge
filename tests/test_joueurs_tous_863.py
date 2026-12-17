@@ -87,7 +87,10 @@ def test_pages_resultats_seulement(tmp_path):
     assert 'ITF hommes' in r and 'M15 Monastir' in r and '/joueur/zed-alpha' in r and 'Nonthaburi 3' in r
     assert r.index('9 décembre 2026') < r.index('4 décembre 2026')
     sm = (S / 'sitemap.xml').read_text(encoding='utf-8')
-    assert '/joueur/zed-alpha</loc><lastmod>2026-12-09' in sm and '/en/resultats-tennis' in sm
+    # 1065 (17/12/2026, Lucas : « retirer de Google les pages trop minces ») : 7 matchs connus, pas de profil substantiel
+    # ni de pronostic à venir — la page reste en ligne, en « noindex, follow », hors du plan (scripts/seo_qualite.py, R1)
+    assert '/joueur/zed-alpha<' not in sm and '/en/resultats-tennis' in sm
+    assert '<meta name="robots" content="noindex, follow">' in j and 'noindex' not in r
     for f in (j, r, (S / 'en' / 'resultats-tennis.html').read_text(encoding='utf-8')):
         txt = re.sub(r'(?is)<footer>.*?</footer>', '', f).lower()
         for mot in ('cote', 'odds', 'marché', 'pinnacle', 'value', '%</b>'):

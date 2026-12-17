@@ -290,6 +290,7 @@ def test_branchements():
     y = (R / '.github' / 'workflows' / 'basket_quotidien.yml').read_text(encoding='utf-8')
     copie = y[y.index('sparse-checkout: |'):y.index('sparse-checkout-cone-mode')]
     assert [l.strip() for l in copie.splitlines()[1:] if l.strip()] == ['/basket/', '/scripts/r2_io.py', '/scripts/indexnow.py',
+                                                                       '/scripts/seo_qualite.py',   # 1065 : pages_basket lit la règle unique
                                                                        '/scripts/images_partage.py', '/algo/polices/']   # 853 : images de partage
     etape = y[y.index('- name: Pages Google du basket'):]
     assert "INDEXNOW_ACTIF: '1'" in etape and 'python basket/pages_basket.py basket/brut' in etape and "INDEXNOW_ACTIF" not in y[:y.index('- name: Pages Google du basket')]

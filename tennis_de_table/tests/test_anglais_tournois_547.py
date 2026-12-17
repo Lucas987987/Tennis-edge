@@ -59,8 +59,9 @@ class T(unittest.TestCase):
         self.assertIn('href="/tennis-de-table/tournoi/liga-pro"', cf.d[SM + 'match/100.html'].decode())
         self.assertIn('href="/en/tennis-de-table/tournoi/liga-pro"', cf.d[EN + 'tournois.html'].decode())
         plan = cf.d[P.CLE_SITEMAP].decode()
-        for u in ('/tennis-de-table/tournoi/liga-pro', '/en/tennis-de-table/tournoi/liga-pro', '/en/tennis-de-table/match/105'):
+        for u in ('/tennis-de-table/tournoi/liga-pro', '/en/tennis-de-table/tournoi/liga-pro'):
             self.assertIn(f'<loc>https://gamesetalgo.com{u}</loc>', plan)
+        self.assertNotIn('/en/tennis-de-table/match/105<', plan)          # 1065 : match terminé, hors du plan (R4)
         publier(cf, lot(6))                                                     # rien deux fois
         self.assertEqual(json.loads(cf.d[P.CLE_ETAT])['tournois']['liga-pro']['n'], 6)
 
