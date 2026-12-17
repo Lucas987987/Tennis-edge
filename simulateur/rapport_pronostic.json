@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-12-17T11:47:28+00:00",
+ "genere_le": "2026-12-17T12:12:10+00:00",
  "objectif": "deviner le vainqueur et le score (pas battre Pinnacle)",
  "elo": "FiveThirtyEight (Kovalchik 2016) : K = 250/(n+5)^0,4, ×1,1 en Grand Chelem ; général + surface à parts égales ; aucun réglage",
  "variantes": {
@@ -673,14 +673,14 @@
     "brier": 0.2132
    },
    "stats_plus_marche": {
-    "n": 3397,
+    "n": 3398,
     "reussite_pct": 67.2,
     "ic95_pct": [
      65.6,
      68.8
     ],
-    "log_loss": 0.5923,
-    "brier": 0.2046
+    "log_loss": 0.5922,
+    "brier": 0.2045
    }
   },
   "joueurs connus (≥ 10 matchs)": {
@@ -695,14 +695,14 @@
     "brier": 0.2134
    },
    "stats_plus_marche": {
-    "n": 3352,
+    "n": 3353,
     "reussite_pct": 66.9,
     "ic95_pct": [
      65.3,
-     68.4
+     68.5
     ],
-    "log_loss": 0.5961,
-    "brier": 0.2061
+    "log_loss": 0.596,
+    "brier": 0.206
    }
   },
   "ATP": {
@@ -739,14 +739,14 @@
     "brier": 0.2084
    },
    "stats_plus_marche": {
-    "n": 1404,
+    "n": 1405,
     "reussite_pct": 69.0,
     "ic95_pct": [
      66.6,
-     71.4
+     71.5
     ],
-    "log_loss": 0.575,
-    "brier": 0.1971
+    "log_loss": 0.5747,
+    "brier": 0.1969
    }
   },
   "WTA": {
@@ -826,7 +826,7 @@
    },
    {
     "tranche": "70–80 %",
-    "n": 723,
+    "n": 724,
     "prevu": 74.6,
     "reel": 74.4
    },
@@ -1064,15 +1064,15 @@
   },
   "scores_en_sets": {
    "stats_seules": {
-    "n": 3071,
-    "log_score": 1.2575,
+    "n": 3072,
+    "log_score": 1.2573,
     "score_le_plus_probable_juste_pct": 44.8,
     "trois_sets_prevu_pct": 37.8,
     "trois_sets_reel_pct": 35.6
    },
    "stats_plus_marche": {
-    "n": 3071,
-    "log_score": 1.2314,
+    "n": 3072,
+    "log_score": 1.2312,
     "score_le_plus_probable_juste_pct": 45.8,
     "trois_sets_prevu_pct": 36.6,
     "trois_sets_reel_pct": 35.6
@@ -1080,5 +1080,5 @@
   },
   "periode": "2026-06-07 → 2026-12-17"
  },
- "duree_s": 140
+ "duree_s": 173
 }
