@@ -47,7 +47,8 @@ def test_vue_etats_textes_et_historique():
                                         'conclusion_possible': False}}, True, [hier, _S()], RES, {}, T)
     assert V['figee'] and V['titre'].startswith("🎯 Sélection privée de l'algo — 01/12")
     vic, jeux, aces, comb = V['blocs']
-    assert vic['lignes'][0]['etat'] == 'ok' and 'Pinnacle 1,76 · 54 % sans marge' in vic['lignes'][0]['chips']
+    # 1055 (17/12/2026, Lucas : « les cotes s'affichent ici ») : « cote 1,76 », le nom de la référence n'est plus affiché
+    assert vic['lignes'][0]['etat'] == 'ok' and vic['lignes'][0]['chips'][2:] == ['cote 1,76', '54 % sans marge']
     assert vic['lignes'][0]['jauge'] == {'pct': 61, 'texte': '61 %', 'legende': 'réussite'} and vic['compte'] == '1 choix'
     assert jeux['lignes'][0]['etat'] == 'attente' and aces['vide'] and not aces['lignes']
     assert [l['etat'] for l in comb['lignes']] == ['ok', 'attente'] and comb['etat'] == 'attente'
