@@ -308,7 +308,9 @@ def check_hist_partition_sizes(problems):
         if mb >= HIST_PARTITION_WARN_MB:
             big.append((p, mb))
     if big:
-        detail = ", ".join(f"{p} ({mb:.0f} Mo)" for p, mb in sorted(big, key=lambda x: -x[1]))
+        # 1058 (17/12/2026, Lucas : « passe entièrement en privé les courbes de prix des books ») : journal public —
+        # des tailles, jamais un nom de partition
+        detail = ", ".join(f"{mb:.0f} Mo" for _p, mb in sorted(big, key=lambda x: -x[1]))
         problems.append(('ALERTE', f"Partition(s) proche(s) de la limite GitHub (100 Mo) : {detail} "
                                    f"-- envisager un découpage plus fin (ex. par semaine) avant "
                                    f"que ça bloque le push comme le 14/08/2026."))

@@ -453,6 +453,10 @@ def main():
             # (scripts/derives_prives.py) — ni leurs noms ni leurs tailles dans ce fichier public
             if os.path.basename(p).startswith('hist_derives_'):
                 continue
+            # 1058 (17/12/2026, Lucas : « passe entièrement en privé les courbes de prix des books ») : les courbes
+            # aussi (scripts/courbes_privees.py) — plus aucun nom ni aucune taille de partition dans ce fichier public
+            if os.path.basename(p).startswith(('hist_book_', 'hist_set1_', 'hist_set2_')):
+                continue
             sizes[p] = round(os.path.getsize(p) / 1e6, 1)
         with open('hist_curves_meta.json', 'w', encoding='utf-8') as f:
             json.dump({'last_write': datetime.datetime.utcnow().isoformat(),

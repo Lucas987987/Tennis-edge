@@ -150,6 +150,7 @@ jobs:
             scripts/profil_matchs.py
             parts/hist_derives_*
             scripts/derives_prives.py
+            scripts/partitions_privees.py
             historique/tennis_data.csv.gz
             scripts/actus_gc.py
             scripts/open_pages.py
@@ -348,6 +349,8 @@ jobs:
       # 1057 (17/12/2026, Lucas : « passe les en privé ») — les relevés dérivés ne sont plus dans git : tous rapatriés du
       # coffre R2 privé dans parts/ (exclus de git sur ce runner) pour bilan_derives et les décalages. Sans secrets R2 :
       # les copies locales seulement. Des nombres seulement dans le journal.
+      # 1058 (17/12/2026, Lucas : « passe entièrement en privé les courbes de prix des books ») : derives_prives.py
+      # s'appuie désormais sur scripts/partitions_privees.py (mécanisme commun), ajouté à l'extrait ci-dessus
       - name: Relevés dérivés — rapatrier du coffre (paquet 1057)
         continue-on-error: true
         env:
