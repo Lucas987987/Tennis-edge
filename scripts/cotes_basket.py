@@ -1054,6 +1054,41 @@ def avant(cf, api, maintenant, journal=print):
     return _ranger(cf, config, F, maintenant, journal, avec_debuts=False)
 
 
+# 1055 (17/12/2026, Lucas : « oui, fais pareil » — plus de points sur la courbe du prix, et lancés à l'heure) : le mode
+# PROCHE, lancé par le worker chaque heure quand un match commence dans les PROCHE_H heures : UNE requête par passage
+# (les identifiants des matchs proches, quelle que soit la compétition, comme le mode avant), sous le même garde-fou
+# de quota que le suivi. Environ 4 à 8 requêtes les soirs de match, ≈ 150 à 200 par mois.
+PROCHE_H = 4
+
+
+def a_suivre_proche(D, maintenant, h=PROCHE_H):
+    """Identifiants des matchs qui commencent dans plus de 20 minutes (le mode avant prend la suite) et moins de h heures."""
+    out = []
+    for fid, x in ((D or {}).get('fixtures') or {}).items():
+        q = _quand(x.get('t'))
+        if q and maintenant + dt.timedelta(minutes=20) < q <= maintenant + dt.timedelta(hours=h):
+            out.append(fid)
+    return sorted(out)
+
+
+def proche(cf, api, maintenant, journal=print, environ=None):
+    config = _lire(cf, CLE_CONFIG)
+    if not config:
+        journal('cotes basket (proche) : pas de config, rien à faire')
+        return 'sans_config'
+    ids = a_suivre_proche(_lire(cf, CLE_DEBUTS, {}), maintenant)
+    if not ids:
+        journal(f'cotes basket (proche) : aucun match dans les {PROCHE_H} h, 0 requête')
+        return 'rien'
+    mini, reste = reserve(environ), quota_garde(cf, maintenant)
+    if reste is not None and reste < mini:
+        journal(f'::warning::cotes basket (proche) : quota restant {reste} sous la réserve de {mini}, rien demandé')
+        return 'reserve'
+    F, st = demander(cf, api, config, {'fixtureIds': ','.join(ids)}, maintenant, True, journal)
+    journal(f'cotes basket (proche) : {len(ids)} matchs à moins de {PROCHE_H} h (statut {st})')
+    return _ranger(cf, config, F, maintenant, journal, avec_debuts=False)
+
+
 def _ranger(cf, config, fixtures, maintenant, journal, avec_debuts):
     mois_vus = sorted({_iso(f.get('startTime'))[:7] for f in fixtures if f.get('startTime')} - {''})
     mois = {m: _lire(cf, f'{PREFIXE}{m}.json', {}) or {} for m in mois_vus}
@@ -1084,7 +1119,7 @@ def main(argv):
     if mode == 'suivi':                                         # 1051 : plus de points sur la courbe, sous garde-fou de quota
         suivi(cf, api, maintenant, quota=lambda: (ov.QUOTA or {}).get('remaining'))
     else:
-        {'sonde': sonde, 'avant': avant, 'sonde_joueurs': sonde_joueurs, 'sonde_joueurs2': sonde_joueurs2, 'sonde_joueurs3': sonde_joueurs3, 'sonde_joueurs4': sonde_joueurs4, 'lignes_nba': lignes_nba}.get(mode, programme)(cf, api, maintenant)   # 933 ; 1038 ; 1042 ; 1043 ; 1046
+        {'sonde': sonde, 'avant': avant, 'sonde_joueurs': sonde_joueurs, 'sonde_joueurs2': sonde_joueurs2, 'sonde_joueurs3': sonde_joueurs3, 'sonde_joueurs4': sonde_joueurs4, 'lignes_nba': lignes_nba, 'proche': proche}.get(mode, programme)(cf, api, maintenant)   # 933 ; 1038 ; 1042 ; 1043 ; 1046 ; 1055
     q = ov.QUOTA or {}
     garder_quota(cf, q, maintenant)                             # 1051 : le garde-fou du suivi lit ce relevé au passage suivant
     print(f"cotes basket : {ov.REQUETES_RESEAU} requête(s) ; quota restant {q.get('remaining', '?')}")

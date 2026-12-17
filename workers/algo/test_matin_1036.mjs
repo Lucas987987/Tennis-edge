@@ -45,7 +45,9 @@ test('rien sans activation, ni sans demande du compte', async () => {
   assert.equal(eligible(compte('x', { mail_matin: 'oui', matin: '2026-12-16' }), '2026-12-16'), false);   // déjà reçu aujourd'hui
 });
 
-test('test, activation, envoi une fois par jour aux seuls inscrits', async () => {
+test('test, activation, envoi une fois par jour aux seuls inscrits', async (ctx) => {
+  // 1054 : adminMatin lit l'heure réelle (Date.now) — on la fige au 16/12 9 h, sinon le test casse dès le lendemain
+  const dn = Date.now; Date.now = () => H9; ctx.after(() => { Date.now = dn; });
   const { env, C, mails, alertes } = monde();
   donnees(C);
   C.m.set('comptes/u/a1.json', JSON.stringify(compte('a1', { mail_matin: '2026-12-15T10:00:00Z', favoris: { joueurs: ['Arthur Fils', 'ft:eq:L1:Paris SG'], matchs: [] } })));
