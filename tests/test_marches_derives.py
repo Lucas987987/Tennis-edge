@@ -33,14 +33,17 @@ DATA = {'odds': {'pinnacle': {
     'c': serie(12232, 12231, [(600, 1.70, True), (45, 1.66, True), (5, 1.65, True)]),
     'd': serie(12239, 12239, [(300, 2.86, True)]),
     'e': serie(1241, 1241, [(200, 1.917, False), (40, 1.95, True)]),
-    'f': serie(99999, 99999, [(100, 1.5, True)]),                       # marché inconnu : ignoré
+    'f': serie(99999, 99999, [(100, 1.5, True)]),                       # marché inconnu : gardé sous marche_99999 (1056)
 }}}
 
 
 class MarchesDerives(unittest.TestCase):
     def test_resume_compact_sans_cote_d_apres_le_debut(self):
         r = md.resumer(DATA, 'pinnacle', TABLE, DEBUT)
-        self.assertEqual(set(r), {'total_sets 2.5', 'handicap_sets -1.5', 'total_jeux 23.5'})
+        # 1056 (17/12/2026, Lucas : « On doit garder toutes les informations […] ») : tous les marchés sont gardés, les
+        # clés historiques sont inchangées
+        self.assertEqual({k for k in r if md.a_derives({k: 1})}, {'total_sets 2.5', 'handicap_sets -1.5', 'total_jeux 23.5'})
+        self.assertEqual(set(r), {'total_sets 2.5', 'handicap_sets -1.5', 'total_jeux 23.5', 'winner', 'marche_99999'})
         o = r['total_sets 2.5']['Over']
         self.assertEqual((o['ouverture'], o['a_30min'], o['cloture'], o['points']), (2.10, 2.18, 2.20, 4))
         self.assertEqual(r['total_sets 2.5']['Under']['cloture'], 1.65)
