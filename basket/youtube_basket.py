@@ -7,7 +7,10 @@ Game Set Algo, comme la simulation du tennis (scripts/publier_youtube.py : même
 fois par jour et par match (état à part : prive/video/youtube_basket.json dans R2), seulement au passage automatique.
 Le match offert a son % public. Jamais de conseil de pari, ni de cote. Sans les secrets ou sans le coffre : rien
 n'est envoyé, le passage continue. Le journal ne montre que l'identifiant de la vidéo.
-Usage : python basket/youtube_basket.py <video.mp4> <id du match> "<A – B>" "<EuroLeague>"
+Usage : python basket/youtube_basket.py <video.mp4> <id du match> "<A – B>" "<EuroLeague>" ["<accroche>"]
+1063 (17/12/2026, Lucas : « l'accroche réutilisable comme titre du Short ») : avec l'accroche de la vidéo (question courte
+tirée du % publié, règle dans basket/video_basket.py), le titre commence par elle s'il tient en 100 caractères ; sinon
+le titre d'avant.
 """
 import datetime as dt
 import json
@@ -31,8 +34,9 @@ def lien(mid):
     return f"{SITE}/basket?comp=N&source=youtube"
 
 
-def titre(affiche):
-    for t in (f"{affiche} : l'algo rejoue le match 🏀 #Shorts", f"{affiche} : le match rejoué 🏀 #Shorts", f"{affiche} 🏀 #Shorts"):
+def titre(affiche, accroche=''):
+    for t in ([f"{accroche} · {affiche} 🏀 #Shorts"] if accroche else []) + [
+            f"{affiche} : l'algo rejoue le match 🏀 #Shorts", f"{affiche} : le match rejoué 🏀 #Shorts", f"{affiche} 🏀 #Shorts"]:
         if len(t) <= TITRE_MAX:
             return t
     return affiche[:TITRE_MAX - 10].rstrip() + ' #Shorts'
@@ -53,8 +57,8 @@ def description(mid, affiche, comp):
         '#basket #basketball #EuroLeague #EuroCup #NBA #GameSetAlgo'])
 
 
-def metadonnees(mid, affiche, comp):
-    return {'snippet': {'title': titre(affiche), 'description': description(mid, affiche, comp),
+def metadonnees(mid, affiche, comp, accroche=''):
+    return {'snippet': {'title': titre(affiche, accroche), 'description': description(mid, affiche, comp),
                         'tags': ['basket', 'basketball', comp or 'EuroLeague', 'simulation', 'Game Set Algo'] + [x for x in affiche.split(' – ') if x],
                         'categoryId': '17', 'defaultLanguage': 'fr', 'defaultAudioLanguage': 'fr'},
             'status': {'privacyStatus': 'public', 'selfDeclaredMadeForKids': False, 'embeddable': True}}
@@ -67,6 +71,7 @@ def main(argv, environ=None, cf=None, maintenant=None, poster=None):
         return 2
     chemin, mid = argv[1], argv[2]
     affiche, comp = (argv[3] if len(argv) > 3 else ''), (argv[4] if len(argv) > 4 else '')
+    accroche = (argv[5] if len(argv) > 5 else '').strip()               # 1063
     if not all(e.get(k) for k in ('YT_CLIENT_ID', 'YT_CLIENT_SECRET', 'YT_REFRESH_TOKEN')):
         print('YouTube : secrets absents, rien envoyé')
         return 0
@@ -95,7 +100,7 @@ def main(argv, environ=None, cf=None, maintenant=None, poster=None):
         if poster is None:
             import publier_youtube as PY
             poster = lambda c, m: PY.envoyer(c, m, PY.jeton(e))  # noqa: E731
-        vid = poster(chemin, metadonnees(mid, affiche, comp))
+        vid = poster(chemin, metadonnees(mid, affiche, comp, accroche))
     except Exception as x:  # noqa: BLE001 — jamais bloquant
         print(f'::warning::YouTube : envoi impossible ({type(x).__name__})')
         return 0

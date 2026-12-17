@@ -11,6 +11,12 @@ name: Basket - vidéo du match rejoué (paquet 850)
 # (EuroLeague d'abord, puis EuroCup, puis NBA). Lit site/algo/basket.json et site/algo/nba.json au coffre R2 (passage
 # du matin). La vidéo arrive sur le Telegram PRIVÉ et nulle part ailleurs : pas d'artefact (le dépôt est public),
 # rien de commité, rien de publié tout seul.
+# 17/12/2026 — paquet 1063 (Lucas : « le même niveau de rendu que la nouvelle vidéo foot ») : nouveau rendu (salle en 3/4,
+# 10 joueurs, temps forts, ralentis, tableau « télé », sons synthétisés ; film calculé par basket/film_basket.py) et
+# DEUX formats pour le match : la verticale 1080×1920 (Shorts, Reels, TikTok ; c'est elle qui part sur YouTube et
+# Instagram) et la version 4:5 1080×1350 pour X (basket_<id>_<langue>_x.mp4), envoyée sur le Telegram privé avec le
+# brouillon X juste dessous. L'accroche de la vidéo (question courte tirée du % publié) ouvre le brouillon X et le
+# titre du Short.
 on:
   workflow_dispatch:
     inputs:
@@ -54,6 +60,7 @@ jobs:
           filter: blob:none
           sparse-checkout: |
             /basket/video_basket.py
+            /basket/film_basket.py
             /basket/video_scene.html
             /basket/pages_basket.py
             /basket/youtube_basket.py
@@ -118,7 +125,8 @@ jobs:
           ID: ${{ steps.vid.outputs.id }}
           TITRE: ${{ steps.vid.outputs.titre }}
           COMP: ${{ steps.vid.outputs.comp }}
-        run: python basket/youtube_basket.py "videos/basket_${ID}_fr.mp4" "$ID" "$TITRE" "$COMP"
+          ACCROCHE: ${{ steps.vid.outputs.accroche }}
+        run: python basket/youtube_basket.py "videos/basket_${ID}_fr.mp4" "$ID" "$TITRE" "$COMP" "$ACCROCHE"
 
       # 856 : la même vidéo FR en Reel Instagram, une fois par jour (état dans R2) ; sans les secrets IG_*, rien.
       - name: Publier sur Instagram (Reel)
@@ -158,6 +166,7 @@ jobs:
           ID: ${{ steps.vid.outputs.id }}
           TITRE: ${{ steps.vid.outputs.titre }}
           COMP: ${{ steps.vid.outputs.comp }}
+          ACCROCHE: ${{ steps.vid.outputs.accroche }}
         run: |
           if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::error::Telegram non configuré : vidéo non envoyée.'; exit 1; fi
           shopt -s nullglob
@@ -166,13 +175,16 @@ jobs:
           for v in "${f[@]}"; do
             n=$(basename "$v" .mp4)
             quoi="🏀 L'algo rejoue le match"; case "$n" in basket_joueur_*) quoi="🃏 Carte joueur";; esac
+            # 1063 : la verticale pour Shorts, Reels, TikTok ; la version 4:5 pour X
+            forme="vidéo verticale pour Shorts, Reels, TikTok"; case "$n" in *_x) forme="format X (4:5) : à publier sur X avec le texte ci-dessous";; esac
             curl --fail-with-body -sS -o /dev/null -w "Telegram ${n} : HTTP %{http_code}\n" \
               -F chat_id="${TELEGRAM_CHAT_ID}" -F supports_streaming=true \
-              -F caption="${quoi} (${n#basket_}) — vidéo verticale pour X, Shorts, Reels, TikTok" \
+              -F caption="${quoi} (${n#basket_}) — ${forme}" \
               -F video=@"$v" \
               "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendVideo"
             # 897 : sous la vidéo du match en français, le texte du post X (sans lien, avec une question) et la réponse avec le lien
-            if [ -n "${ID}" ] && [ "$n" = "basket_${ID}_fr" ]; then
-              python scripts/textes_x_video.py basket "${ID}" "${TITRE}" "${COMP}" || echo "::warning::texte X de la vidéo non envoyé"
+            # 1063 : sous la version X (4:5) quand elle existe, l'accroche en première ligne
+            if [ -n "${ID}" ] && { [ "$n" = "basket_${ID}_fr_x" ] || { [ "$n" = "basket_${ID}_fr" ] && [ ! -f "videos/basket_${ID}_fr_x.mp4" ]; }; }; then
+              python scripts/textes_x_video.py basket "${ID}" "${TITRE}" "${COMP}" "${ACCROCHE}" || echo "::warning::texte X de la vidéo non envoyé"
             fi
           done

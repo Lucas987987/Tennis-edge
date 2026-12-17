@@ -32,6 +32,29 @@ RÈGLE DU MATCH TYPE (écrite avant le code ; rien ici ne touche aux % publiés)
     publié : pas de barre (aucun % non publié n'est montré).
   - Aucun prix, aucun conseil : tous les textes passent un garde-fou (mots interdits) ; s'il y en a un, rien ne part.
 
+1062 (17/12/2026, Lucas : « une accroche dans la première seconde » et « une version au format X ») :
+RÈGLE DE L'ACCROCHE (écrite avant le code) : une grosse question à l'écran dès la première image, tirée du seul
+pronostic publié du match (déterministe : le même match donne toujours la même question). Notations : q1, qN, q2 le 1N2
+publié ; « plus de 2,5 buts » = le % publié, sinon calculé sur les buts prévus (comme le match type) ; D et E les deux
+équipes (domicile, extérieur), écrites comme sur le site. La PREMIÈRE règle qui s'applique donne la question :
+  1. beaucoup de buts très probables (plus de 2,5 buts ≥ 62 %)      → « Un festival de buts entre D et E ? »
+  2. 1N2 publié et le nul en tête                                    → « D – E : et si personne ne gagnait ? »
+  3. 1N2 publié, outsider à domicile (q2 − q1 ≥ 8 points)            → « D peut-il faire tomber E ? »
+  4. 1N2 publié, gros favori à domicile (q1 ≥ 60 %)                  → « E peut-il créer la surprise ? »
+  5. 1N2 publié, favori à domicile (q1 − q2 ≥ 8 points)              → « D va-t-il tenir son rang ? »
+  6. 1N2 publié, match serré (écart q1/q2 < 8 points)                → « D – E : qui va craquer ? »
+  7. sans 1N2 : « les deux équipes marquent » publié ≥ 50 %          → « D et E vont-ils tous deux marquer ? »
+     sans 1N2 : plus de 2,5 buts ≥ 50 %                              → « Un festival de buts entre D et E ? »
+     sinon                                                           → « D – E : un match fermé ? »
+  Chaque règle a des variantes de plus en plus courtes (sans les noms en dernier) : on prend la première qui tient en
+  45 caractères (lisible en une seconde sur un téléphone). Jamais un %, un prix ni un mot de pari : la question passe le
+  garde-fou des textes (sinon rien ne part). Le classement n'est pas dans la fiche du match : pas de « choc des sommets ».
+  La question est aussi la première ligne du brouillon X et le début du titre du Short YouTube (mêmes limites qu'avant :
+  post X ≤ 280, titre ≤ 100 ; sinon on retombe sur l'ancien texte). L'intro dure ACCROCHE_EN_PLUS (0,6 s) de plus.
+FORMAT X (1062) : la même scène est rendue dans le même passage en 1080×1350 (4:5) : le terrain est le même dessin
+décalé (aucun second calcul du stade ni des joueurs), le tableau, la barre du %, les bandeaux, l'intro et l'écran de fin
+sont redisposés pour 1350 px de haut (rien n'est coupé). La verticale part pour Shorts/Reels, la 4:5 avec le brouillon X.
+
 QUAND (le worker Cloudflare lance foot_video.yml) :
   - à la demande (bouton 🎬 de algo/foot.html, administrateur) : --match ID → Telegram privé (et Short YouTube si
     --youtube) ;
@@ -43,8 +66,9 @@ QUAND (le worker Cloudflare lance foot_video.yml) :
 
 Usage :
   python foot/video_foot.py [--match ID] [--coffre | --source foot.json] [--youtube] [--essai] [--sortie videos]
-                            [--apercu 1.0,8.5,…] [--nom fichier] [--sans-son] [--maintenant ISO]
+                            [--apercu 1.0,8.5,…] [--nom fichier] [--sans-son] [--maintenant ISO] [--sans-x]
   --essai : rend la vidéo, n'envoie rien. --apercu : quelques images PNG aux instants donnés, sans vidéo.
+  1062 : deux fichiers, NOM.mp4 (verticale 1080×1920) et NOM_x.mp4 (4:5, 1080×1350) ; --sans-x : la verticale seule.
 Journal (public) : l'identifiant du match, des comptes et des oui/non ; jamais un jeton.
 """
 from __future__ import annotations
@@ -78,6 +102,14 @@ MARGE_MIN = 30                       # la vidéo automatique : un match qui comm
 # le chrono avance au ralenti, la dernière partie au ralenti 0,5×), puis la célébration (PAUSE_BUT, chrono arrêté) ; le
 # jeu courant est un peu plus court (JEU_MT) pour rester autour de 33 s avec 3 buts.
 INTRO, JEU_MT, PAUSE_BUT, PAUSE_MT, FIN_MATCH, CARTE = 3.2, 5.3, 1.5, 1.5, 1.3, 5.6
+# 1062 (17/12/2026, Lucas : « une accroche dans la première seconde ») : la question occupe le début de l'intro, qui
+# s'allonge de 0,6 s seulement (le reste de l'intro est resserré dans la scène) ; DECALE_INTRO : de combien les noms, le
+# VS et « l'algo rejoue le match » arrivent plus tard qu'avant (la scène et le son s'en servent)
+ACCROCHE_EN_PLUS, DECALE_INTRO = 0.6, 0.85
+INTRO += ACCROCHE_EN_PLUS
+ACCROCHE_MAX = 45                    # 1062 : caractères au plus (lisible en une seconde sur un téléphone)
+SEUIL_FESTIVAL, ECART_NET, GROS_FAVORI = 0.62, 0.08, 0.60
+X_L, X_H = 1080, 1350                # 1062 : la version X (4:5)
 ACTION = 2.0                         # 1060 : l'action qui mène au but (le chrono couvre DELTA_ACTION minute pendant ce temps)
 DELTA_ACTION = 0.6
 ECART_REPRISE = 3.6                  # 1060 : au moins 3,6 s entre un engagement et le but suivant (l'action a le temps de se construire)
@@ -199,6 +231,60 @@ def score_type(m: dict) -> tuple[int, int, list]:
             s = ordre_grille[0]
             return s[0], s[1], []
         C = C[1:]
+
+
+# ------------------------------------------------------------------------------------------------- 1062 : l'accroche
+def proba_plus25(m: dict) -> float:
+    """Plus de 2,5 buts : le % publié, sinon calculé sur les buts prévus (même règle que le match type)."""
+    v = (m.get("p") or {}).get("plus2.5")
+    if isinstance(v, (int, float)):
+        return float(v)
+    lam, mu = (float(x) for x in m["buts"])
+    return sum(x for (a, b), x in grille(lam, mu).items() if a + b >= 3)
+
+
+def accroche(m: dict) -> dict:
+    """1062 (17/12/2026, Lucas : « une accroche dans la première seconde ») : la question du début de la vidéo (règle
+    écrite en tête du module). → {"texte", "regle", "seg"} ; seg = [[morceau, 0 | 1 | None]] pour colorer les noms."""
+    D, E = str(m["dom"]), str(m["ext"])
+    q = un_n_deux(m)
+    btts = (m.get("p") or {}).get("btts")
+    p25 = proba_plus25(m)
+    festival = [f"Un festival de buts entre {D} et {E} ?", f"{D} – {E} : festival de buts ?", "Un festival de buts ?"]
+    if p25 >= SEUIL_FESTIVAL:
+        regle, V = "festival", festival
+    elif q and favori(m) == "N":
+        regle, V = "nul", [f"{D} – {E} : et si personne ne gagnait ?", "Et si personne ne gagnait ?"]
+    elif q and q["2"] - q["1"] >= ECART_NET:
+        regle, V = "outsider_domicile", [f"{D} peut-il faire tomber {E} ?", f"{D} peut-il créer l'exploit ?", "L'exploit à domicile ?"]
+    elif q and q["1"] >= GROS_FAVORI:
+        regle, V = "gros_favori", [f"{E} peut-il créer la surprise ?", f"Qui pour arrêter {D} ?", "La surprise est-elle possible ?"]
+    elif q and q["1"] - q["2"] >= ECART_NET:
+        regle, V = "favori_domicile", [f"{D} va-t-il tenir son rang ?", f"{D} va-t-il confirmer ?", "Le favori va-t-il confirmer ?"]
+    elif q:
+        regle, V = "serre", [f"{D} – {E} : qui va craquer ?", "Match serré : qui va craquer ?"]
+    elif isinstance(btts, (int, float)) and float(btts) >= 0.5:
+        regle, V = "btts", [f"{D} et {E} vont-ils tous deux marquer ?", "Les deux équipes vont-elles marquer ?"]
+    elif p25 >= 0.5:
+        regle, V = "festival", festival
+    else:
+        regle, V = "ferme", [f"{D} – {E} : un match fermé ?", "Un match fermé ?"]
+    texte = next((v for v in V if len(v) <= ACCROCHE_MAX), V[-1])
+    # les morceaux : chaque nom (le plus long d'abord, au cas où l'un contient l'autre) garde la couleur de son équipe
+    seg, i = [], 0
+    noms = sorted([(D, 0), (E, 1)], key=lambda x: -len(x[0]))
+    while i < len(texte):
+        trouve = next(((n, e) for n, e in noms if n and texte.startswith(n, i)), None)
+        if trouve:
+            seg.append([trouve[0], trouve[1]])
+            i += len(trouve[0])
+        else:
+            if seg and seg[-1][1] is None:
+                seg[-1][0] += texte[i]
+            else:
+                seg.append([texte[i], None])
+            i += 1
+    return {"texte": texte, "regle": regle, "seg": seg}
 
 
 def poids_minute(g: int) -> float:
@@ -1139,7 +1225,10 @@ def scenario(m: dict) -> dict:
          "fin_match": FIN_MATCH, "duree": round(ch.duree, 3), "t_mt": round(ch.video(45.0), 3), "d_mt": PAUSE_MT,
          "ips": IPS, "txt": TXT,
          # 1060 (17/12/2026, Lucas : « Améliore le rendu de la vidéo ») : le film (joueurs, ballon, caméra image par image)
-         "film": film(m["id"], ch, ev, float(m["buts"][0]), float(m["buts"][1]), n_img), "action": round(ch.action, 3)}
+         "film": film(m["id"], ch, ev, float(m["buts"][0]), float(m["buts"][1]), n_img), "action": round(ch.action, 3),
+         # 1062 (17/12/2026, Lucas : « une accroche dans la première seconde ») : la question du début (règle en tête du
+         # module) et le décalage de la suite de l'intro
+         "accroche": accroche(m), "decale_intro": DECALE_INTRO}
     for t in textes(S):
         if MOTS_INTERDITS.search(t):
             raise ValueError(f"mot interdit dans un texte de la vidéo : {t!r}")
@@ -1149,6 +1238,8 @@ def scenario(m: dict) -> dict:
 def textes(S: dict) -> list[str]:
     """Tous les textes que la vidéo peut afficher (pour le garde-fou)."""
     L = list(S["txt"].values()) + S["noms"] + [S["quand"], S["comp_nom"]] + [v for _, v in S["tuiles"]]
+    if S.get("accroche"):                                          # 1062 : la question passe le même garde-fou
+        L.append(S["accroche"]["texte"])
     return [str(x) for x in L]
 
 
@@ -1171,11 +1262,18 @@ def ligne_pronostic(m: dict) -> str:
 def textes_publics(m: dict, S: dict) -> dict:
     """Titre et description YouTube, texte X (post sans lien, le lien part en réponse), légende Telegram."""
     a, comp, lien = affiche(m), S["comp_nom"], SITE + chemin_match(m)
-    titre = next((t for t in (f"{a} : l'algo rejoue le match ⚽ #Shorts", f"{a} : le match rejoué ⚽ #Shorts", f"{a} ⚽ #Shorts")
+    # 1062 (17/12/2026, Lucas : « la même question peut servir de titre du Short YouTube et de première ligne du
+    # brouillon X ») : la question de l'accroche d'abord, si elle tient dans les limites d'avant (titre ≤ 100, post ≤ 280)
+    acc = (S.get("accroche") or {}).get("texte") or ""
+    t_acc = []
+    if acc:
+        t_acc = [f"{acc} L'algo rejoue le match ⚽ #Shorts" if m["dom"] in acc and m["ext"] in acc else f"{a} · {acc} ⚽ #Shorts"]
+    titre = next((t for t in (*t_acc, f"{a} : l'algo rejoue le match ⚽ #Shorts", f"{a} : le match rejoué ⚽ #Shorts", f"{a} ⚽ #Shorts")
                   if len(t) <= 100), a[:88].rstrip() + "… #Shorts")
     sp = S.get("probable")
     lignes = [ligne_pronostic(m)] + ([f"Score le plus probable : {m['dom']} {sp[0]}-{sp[1]} {m['ext']}."] if sp else [])
     desc = "\n".join([
+        *([acc, ""] if acc else []),
         f"{a} · {comp}",
         "",
         "L'algorithme de Game Set Algo rejoue le match type : celui qui suit ses pronostics publiés (le favori gagne, "
@@ -1189,16 +1287,26 @@ def textes_publics(m: dict, S: dict) -> dict:
         "Des probabilités, pas des certitudes.",
         "",
         "#football #foot #GameSetAlgo"])
-    x = (f"⚽ {a} · {comp}\n\nL'algo a rejoué le match : voici le match type, fidèle à ses pronostics 🎬\n"
-         + " ".join(x for x in lignes if x) + (" Coupes d'Europe : pronostic en rodage." if S["rodage"] else "")
-         + f"\n\nLe % de l'algo, le score le plus probable et les buts prévus : {lien}?source=x")
+    corps = (" ".join(x for x in lignes if x) + (" Coupes d'Europe : pronostic en rodage." if S["rodage"] else "")
+             + f"\n\nLe % de l'algo, le score le plus probable et les buts prévus : {lien}?source=x")
+    x = f"⚽ {a} · {comp}\n\nL'algo a rejoué le match : voici le match type, fidèle à ses pronostics 🎬\n" + corps
+    if acc:
+        PO = PF.PO
+        for phrase in ("L'algo a rejoué le match : voici le match type, fidèle à ses pronostics 🎬", "L'algo a rejoué le match 🎬"):
+            essai = f"{acc}\n⚽ {a} · {comp}\n\n{phrase}\n" + corps
+            if PO.longueur_x(PO.scinder_x(essai)[0]) <= 280:
+                x = essai
+                break
     return {"titre": titre, "description": desc, "x": x, "lien": lien,
-            "telegram": f"⚽ L'algo rejoue le match — {a} ({comp}) — vidéo verticale pour X, Shorts, Reels, TikTok"}
+            "telegram": f"⚽ L'algo rejoue le match — {a} ({comp}) — vidéo verticale pour Shorts, Reels, TikTok",
+            # 1062 : la version 4:5, envoyée juste avant le brouillon X
+            "telegram_x": f"⚽ {acc or TXT['rejoue'].capitalize()} — {a} ({comp}) — version X (4:5), à poster avec le brouillon qui suit"}
 
 
 def interdits(T: dict) -> list:
     """Les mots interdits des textes publics (liste vide : tout peut partir)."""
-    return sorted({x.group(1).lower() for k in ("titre", "description", "x", "telegram") for x in MOTS_INTERDITS.finditer(T[k])})
+    return sorted({x.group(1).lower() for k in ("titre", "description", "x", "telegram", "telegram_x") if k in T
+                   for x in MOTS_INTERDITS.finditer(T[k])})
 
 
 # ------------------------------------------------------------------------------------------------- le son
@@ -1221,9 +1329,15 @@ def bande_son(S: dict):
         x = np.arange(k) / SR
         s = np.sin(2 * np.pi * 2950 * x + 0.8 * np.sin(2 * np.pi * 27 * x)) * (0.65 + 0.35 * np.sin(2 * np.pi * 27 * x))
         return s * np.minimum(1, np.arange(k) / 300) * np.minimum(1, (k - np.arange(k)) / 900) * 0.6
-    B.poser(0.3, B.souffle(), 0.6, -0.6)
-    B.poser(0.55, B.souffle(), 0.6, 0.6)
-    B.poser(0.85, B.coup(), 0.9)
+    # 1062 (17/12/2026, Lucas : « une accroche dans la première seconde ») : un coup sourd sur la première image (la
+    # question), un souffle quand elle monte se ranger ; les noms et le VS arrivent DECALE_INTRO s plus tard qu'avant
+    o = S.get("decale_intro", 0.0)
+    if S.get("accroche"):
+        B.poser(0.0, B.coup(), 0.8)
+        B.poser(o + 0.25, B.souffle(0.5), 0.35)
+    B.poser(0.3 + o, B.souffle(), 0.6, -0.6)
+    B.poser(0.55 + o, B.souffle(), 0.6, 0.6)
+    B.poser(0.85 + o, B.coup(), 0.9)
     B.poser(S["intro"] + 0.05, sifflet(0.55), 0.5)
     # 1060 (17/12/2026, Lucas : « Améliore le rendu de la vidéo ») : des effets calés sur le film, tous synthétisés ici
     # (aucun fichier son, rien sous droits) : chaque frappe de balle, la foule qui monte pendant l'action d'un but, le
@@ -1271,9 +1385,89 @@ def bande_son(S: dict):
 
 
 # ------------------------------------------------------------------------------------------------- rendu et envois
-def rendre(S: dict, sortie: str, apercu=None, son=True, journal=print) -> str | None:
+def rendre(S: dict, sortie: str, apercu=None, son=True, journal=print, formats=("vertical", "x")) -> dict | None:
+    """1062 (17/12/2026, Lucas : « une version au format X (4:5, 1080×1350) en plus de la verticale ») : les deux formats
+    dans le même passage. À chaque image, la scène dessine le terrain une fois (verticale), le recopie décalé dans la
+    toile 4:5, puis pose l'habillage propre à chaque format (window.images) ; deux ffmpeg (H.264 veryfast) reçoivent
+    chacun leurs images, avec la même bande-son. Les outils du rendu basket (servir, ffmpeg_bin, ecrire_wav) sont repris
+    sans les modifier. → {"vertical": chemin, "x": chemin} ; None pour --apercu (des images, base_x_… pour la 4:5)."""
+    import base64
+    import subprocess
+    import time
     import video_basket as VB
-    return VB.rendre(S, sortie, apercu, son=son, journal=journal, page="foot/video_foot_scene.html", son_fn=bande_son, nom=S["nom"])
+    from playwright.sync_api import sync_playwright
+    avec_x = "x" in formats
+    os.makedirs(sortie, exist_ok=True)
+    srv = VB.servir(RACINE)
+    url = f"http://127.0.0.1:{srv.server_address[1]}/foot/video_foot_scene.html"
+    base = os.path.join(sortie, S["nom"])
+    t0 = time.monotonic()
+    erreurs, procs = [], []
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch(args=["--disable-gpu"])
+            pg = b.new_page(viewport={"width": 1080, "height": 1920}, device_scale_factor=1)
+            pg.on("pageerror", lambda e: erreurs.append(str(e)))
+            pg.goto(url)
+            pg.wait_for_function("window.charger !== undefined")
+            duree = pg.evaluate("s => window.charger(s)", S)
+            if erreurs:
+                raise SystemExit("scène : " + erreurs[0])
+            if apercu:
+                for t in apercu:
+                    v, x = pg.evaluate("t => window.images(t, 'image/png')", float(t))
+                    for suffixe, data in (("", v), ("_x", x)):
+                        if suffixe and not avec_x:
+                            continue
+                        with open(f"{base}{suffixe}_{float(t):05.1f}.png", "wb") as f:
+                            f.write(base64.b64decode(data.split(",", 1)[1]))
+                b.close()
+                return None
+            wav = base + ".wav"
+            if son:
+                VB.ecrire_wav(wav, bande_son(S))
+            sorties = {"vertical": base + ".mp4"}
+            if avec_x:
+                sorties["x"] = base + "_x.mp4"
+            for cle, mp4 in sorties.items():
+                cmd = [VB.ffmpeg_bin(), "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(IPS), "-c:v", "mjpeg", "-i", "-"]
+                if son:
+                    cmd += ["-i", wav, "-c:a", "aac", "-b:a", "160k", "-shortest"]
+                cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4 + ".tmp.mp4"]
+                procs.append((cle, mp4, subprocess.Popen(cmd, stdin=subprocess.PIPE)))
+            n = int(math.ceil(duree * IPS))
+            appel = "t => window.images(t)" if avec_x else "t => [window.image(t)]"
+            for k in range(n):
+                datas = pg.evaluate(appel, k / IPS)
+                for (_, _, ff), data in zip(procs, datas):
+                    ff.stdin.write(base64.b64decode(data.split(",", 1)[1]))
+                if k % 150 == 0:
+                    journal(f"  image {k}/{n}")
+            for _, _, ff in procs:
+                ff.stdin.close()
+            if any(ff.wait() != 0 for _, _, ff in procs):
+                raise SystemExit("ffmpeg a échoué")
+            b.close()
+    finally:
+        srv.shutdown()
+        for _, _, ff in procs:
+            if ff.poll() is None:
+                ff.kill()
+    if erreurs:
+        raise SystemExit("scène : " + erreurs[0])
+    for _, mp4, _ in procs:
+        os.replace(mp4 + ".tmp.mp4", mp4)
+    if son and os.path.exists(base + ".wav"):
+        os.remove(base + ".wav")
+    journal(f"rendu : {len(procs)} format(s) en {time.monotonic() - t0:.0f} s")
+    return {cle: mp4 for cle, mp4, _ in procs}
+
+
+def chemins_rendus(r) -> tuple[str | None, str | None]:
+    """1062 : (verticale, 4:5) depuis ce que rend le rendu (un chemin seul, comme avant, ou {"vertical", "x"})."""
+    if isinstance(r, dict):
+        return r.get("vertical"), r.get("x")
+    return r, None
 
 
 def lire_json(cf, cle: str) -> dict:
@@ -1342,17 +1536,23 @@ def passage(racine: str, cf, doc: dict, match_id: str = "", yt: bool = False, ma
         return "interdit"
     journal(f"vidéo foot : {m['id']} · {sum(S['final'])} buts · {S['duree']:.1f} s · {'affiche du jour' if auto else 'à la demande'}")
     dossier = sortie or os.path.join(racine, "videos")
-    chemin = (rendre_fn or (lambda S_, d: rendre(S_, d, son=son, journal=journal)))(S, dossier)
+    chemin, chemin_x = chemins_rendus((rendre_fn or (lambda S_, d: rendre(S_, d, son=son, journal=journal)))(S, dossier))
+    if chemin_x and not os.path.isfile(chemin_x):
+        chemin_x = None
     if not chemin or not os.path.isfile(chemin):
         journal("::warning::vidéo foot : rendu absent")
         return "rien"
     if essai:
-        journal(f"vidéo foot (essai) : {chemin}")
+        journal(f"vidéo foot (essai) : {chemin}" + (f" et {chemin_x}" if chemin_x else ""))
         return "essai"
     E = envois or {}
     PO = PF.PO
     import video_question as VQ
-    ok_t = (E.get("telegram_video") or VQ.telegram_video)(chemin, T["telegram"])
+    envoi_video = E.get("telegram_video") or VQ.telegram_video
+    ok_t = envoi_video(chemin, T["telegram"])
+    ok_x = None
+    if chemin_x:                                                 # 1062 : la 4:5 pour X, juste avant son brouillon
+        ok_x = envoi_video(chemin_x, T["telegram_x"])
     (E.get("telegram_texte") or PO.envoyer_telegram)("📝 Brouillon pour X (vidéo foot) — à poster avec la vidéo\n\n"
                                                      + PO.brouillon_x(T["x"], "Et toi, tu vois quoi ?"))
     yid = None
@@ -1370,7 +1570,8 @@ def passage(racine: str, cf, doc: dict, match_id: str = "", yt: bool = False, ma
                 PI.main(["", chemin, "foot", m["id"], affiche(m), T["lien"].replace("https://", "") + "?source=instagram"], cf=cf, maintenant=maintenant)
         except Exception as x:  # noqa: BLE001
             journal(f"::warning::vidéo foot : Instagram impossible ({type(x).__name__})")
-    journal(f"vidéo foot : Telegram {'oui' if ok_t else 'non'}, YouTube {'oui' if yid else 'non'}")
+    journal(f"vidéo foot : Telegram {'oui' if ok_t else 'non'}" + ("" if ok_x is None else f", version X {'oui' if ok_x else 'non'}")
+            + f", YouTube {'oui' if yid else 'non'}")
     return "envoye"
 
 
@@ -1392,7 +1593,9 @@ def main(argv=None) -> int:
     ap.add_argument("--nom", default="")
     ap.add_argument("--sans-son", action="store_true")
     ap.add_argument("--maintenant", default="")
+    ap.add_argument("--sans-x", action="store_true", help="1062 : la verticale seule (sans la version X 4:5)")
     a = ap.parse_args(argv)
+    formats = ("vertical",) if a.sans_x else ("vertical", "x")
     maintenant = dt.datetime.fromisoformat(a.maintenant) if a.maintenant else dt.datetime.now(dt.timezone.utc)
     if maintenant.tzinfo is None:
         maintenant = maintenant.replace(tzinfo=dt.timezone.utc)
@@ -1423,13 +1626,13 @@ def main(argv=None) -> int:
         S = scenario(m)
         if a.nom:
             S["nom"] = a.nom
-        rendre(S, sortie, apercu, son=False)
+        rendre(S, sortie, apercu, son=False, formats=formats)
         return 0
 
     def rendu(S, d):
         if a.nom:
             S["nom"] = a.nom
-        return rendre(S, d, son=not a.sans_son)
+        return rendre(S, d, son=not a.sans_son, formats=formats)
     passage(RACINE, cf, doc, a.match.strip(), a.youtube, maintenant, essai=a.essai, rendre_fn=rendu, sortie=sortie)
     return 0
 

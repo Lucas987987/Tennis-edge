@@ -499,7 +499,7 @@ def test_page_basket_sous_node(tmp_path):
     assert 'Information, pas un conseil ; le % de l’algo n’en dépend pas.' in p
     s = o['sansBilan']
     assert s.startswith('<section class="carte bp">') and s.count('<div class="bdx-c">') == 2 and s.count('Pas encore 10 matchs') == 2
-    assert 'Stable depuis l’ouverture.' in s and 'dernier relevé il y a 5 h' in s and 'coté 1,80–2,20' in s
+    assert '= Prix stable depuis l’ouverture.' in s and 'Stable depuis' not in s and 'dernier relevé il y a 5 h' in s and 'coté 1,80–2,20' in s
     assert '<small>figée au début du match</small>' in o['fige'] and o['fige'].count('<div class="bdx-c">') == 2
     assert o['unPoint'] == '' and o['inconnu'] == ''
     assert len(o['spk']) == 2 and all(x.startswith('<svg viewBox="0 0 46 16"') for x in o['spk']) and o['spkRien'] is None
