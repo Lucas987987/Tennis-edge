@@ -36,6 +36,11 @@ dépôt (pull, même hors « prive ») et le republie — rien n'est perdu.
   pull --entiers G1,G2 | aucun : les workflows fréquents ne rapatrient que ce qu'ils lisent (défaut : tout).
   site : courbes_alertes envoie direct_matchs.json, live_odds.json et matches_oddspapi_meta.json au site privé du Lab
          (prive/site/Tennis_Edge_Lab/direct/), que l'onglet Direct lit avant GitHub.
+17/12/2026 (paquet 1057, Lucas : « passe les en privé ») — les relevés de nuit des marchés dérivés (parts/hist_derives_*,
+  partitions hebdomadaires en ajout seul, liste de fichiers non fixe) suivent les mêmes règles dans leur propre module,
+  scripts/derives_prives.py (clés prive/derives/…, fusion par lignes, migration vérifiée puis git rm --cached et bloc
+  .gitignore), avec leur propre interrupteur DERIVES_PRIVES (prive par défaut, depot = retour arrière), indépendant
+  d'ETAT_CHAUD.
 
 Sans secrets R2 : tout est ignoré, rien ne casse. Jamais de nom de fichier ni de cote dans les journaux d'Actions :
 des nombres seulement.
