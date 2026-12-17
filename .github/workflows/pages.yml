@@ -518,6 +518,9 @@ jobs:
       # règle dans sa docstring). _site/bilan_cotes/ part au coffre privé (prive/site/bilan_cotes/mpm_tennis.json) avec
       # l'envoi ci-dessous, servi par le worker en /bc/mpm_tennis.json à l'accès Plus seulement, et n'est jamais publié
       # sur GitHub Pages (retiré avec le bilan face aux cotes). Journal public : des nombres seulement. Jamais bloquant.
+      # 1068 (17/12/2026, Lucas : « le potentiel derrière la barre, le profil de style de l'adversaire, la saison
+      # précédente en pâle ») — même étape : le script lit aussi la main des joueurs dans feuilles/joueurs.json (déjà
+      # rapatrié avec « feuilles »). Journal : des nombres seulement, jamais un nom.
       - name: Match par match du tennis, accès Plus (paquet 1066)
         continue-on-error: true
         run: python3 scripts/discret.py -- python3 scripts/mpm_tennis.py . _site/bilan_cotes/mpm_tennis.json || echo "::warning::match par match du tennis non construit ce passage"
