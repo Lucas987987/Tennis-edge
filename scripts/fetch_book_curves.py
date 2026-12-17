@@ -399,8 +399,11 @@ def main():
                 try:
                     md = marches_derives.resumer(brut, book, table, start)
                     if md:
+                        # 1056 (17/12/2026, Lucas : « On doit garder toutes les informations […] ») : TOUS les marchés de
+                        # la réponse sont gardés ; le compte reste celui des marchés dérivés historiques
                         fd.write(json.dumps(marches_derives.ligne(uid, fid, book, m, start, md), ensure_ascii=False) + '\n')
-                        pb['derives'] = pb.get('derives', 0) + 1; total['derives'] += 1
+                        if marches_derives.a_derives(md):
+                            pb['derives'] = pb.get('derives', 0) + 1; total['derives'] += 1
                 except Exception as e:
                     print(f"  ⚠️ marchés dérivés {book} {uid}: {e}")
     try:

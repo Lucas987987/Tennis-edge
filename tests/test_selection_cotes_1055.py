@@ -134,7 +134,8 @@ def test_textes_de_l_image_sans_pourcentage():
     tout = json.dumps(I, ensure_ascii=False).lower()
     for mot in ('%', 'réussite', 'cote juste', 'pinnacle', 'sur 412 cas', 'value', 'pariez', 'misez', '1,56', '1,88'):
         assert mot not in tout, mot
-    assert I['bouton'] == '📤 Image à partager' and I['bouton_combine'] == '📤 Image du combiné'
+    # 1056 : le bouton du combiné devient celui de sa catégorie (« 📤 Image », comme Victoire, Nombre de jeux et Aces)
+    assert I['bouton'] == '📤 Image à partager' and I['bouton_combine'] == '📤 Image' == I['bouton_categorie']
 
 
 def test_image_absente_si_vide_ou_texte_interdit():

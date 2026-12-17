@@ -32,7 +32,9 @@ def test_morceaux_de_page():
     for interdit in ('fetch(', 'http', 'XMLHttpRequest', 'import(', '<script', 'src='):
         assert interdit not in b, interdit                                          # aucune requête, aucune bibliothèque
     rs = I[I.index('function rendSelection(){'):I.index(DEBUT)]
-    assert 'data-cfimg="tout">${esc(S.image.bouton' in rs and 'data-cfimg="combine">${esc(S.image.bouton_combine' in rs
+    # 1056 : le bouton du combiné (sous le ticket) devient celui de l'en-tête de chaque catégorie, combiné compris
+    assert 'data-cfimg="tout">${esc(S.image.bouton' in rs and 'data-cfimg="${esc(b.cle)}">${esc(S.image.bouton_categorie' in rs
+    assert 'data-cfimg="combine"' not in rs
     assert "${b.total.prix ? ' · ' + esc(b.total.prix) : ''}" in rs
     # 599 : le code de la section ne contient pas le vocabulaire des paris (tous les textes viennent du fichier privé)
     i = I.index('// 01/12/2026 (paquet 599, Lucas)')
@@ -116,7 +118,9 @@ imageSelection(V.image, 'tout', () => {{
         assert attendu in j, attendu
     assert '09 74 75 13 13' in j and '(appel non surtaxé).' in j
     jc = ' | '.join(comb)
-    assert "Le combiné de l'algo" in jc and 'cote 3,27' in jc and 'VICTOIRE' not in jc and 'plus de 18,5 jeux' not in jc
+    # 1056 : l'image du combiné suit la charte des catégories (« La sélection de l'algo », « Combiné · Jeudi 17 décembre »)
+    assert "La sélection de l'algo" in jc and 'Combiné · jeudi 17 décembre' in jc and 'cote 3,27' in jc
+    assert 'VICTOIRE' not in jc and 'plus de 18,5 jeux' not in jc
     assert tout.count('Valerio Aboian gagne') == 2 and pol.count('Valerio Aboian gagne') == 1   # pollué : jamais dessiné
     assert o['PARTAGES'] == ['selection-2026-12-17.png']                             # Android : partage du fichier
     assert o['TELECH'] == ['selection-2026-12-17-combine.png', 'selection-2026-12-17.png']   # sinon téléchargement
@@ -126,7 +130,7 @@ imageSelection(V.image, 'tout', () => {{
 def test_page_sans_image_sans_bouton(tmp_path):
     """Sans S.image (fichier privé absent ou image refusée côté Python), aucun bouton et le clic ne fabrique rien."""
     rs = I[I.index('function rendSelection(){'):I.index(DEBUT)]
-    assert "${S.image ? `<p style=\"margin:10px 0\"><button" in rs and '${S.image && S.image.combine ?' in rs
+    assert "${S.image ? `<p style=\"margin:10px 0\"><button" in rs and 'S.image && S.image.categories && b.cle' in rs   # 1056
     js = BOUCHONS + _bloc() + """
 let n = 0; const vieux = imageSelection;
 const clic = { target: { closest: () => ({ disabled: false, dataset: { cfimg: 'tout' } }) } };

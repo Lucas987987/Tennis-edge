@@ -136,8 +136,13 @@ def main():
                 continue
             res = md.resumer(data, BOOK, table, start)
             if res:
+                # 1056 (17/12/2026, Lucas : « On doit garder toutes les informations […] ») : la ligne est écrite dès
+                # qu'un marché est revenu (tous gardés) ; les comptes restent ceux d'avant (marchés dérivés historiques)
                 fd.write(json.dumps(md.ligne(uid, fid, BOOK, m, start, res), ensure_ascii=False) + '\n')
-                gardes += 1
+                if md.a_derives(res):
+                    gardes += 1
+                else:
+                    vides += 1
             else:
                 absences[uid] = now.isoformat(timespec='seconds')
                 vides += 1

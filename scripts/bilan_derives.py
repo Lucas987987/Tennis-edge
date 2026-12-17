@@ -68,11 +68,22 @@ def lire(racine):
                     if not isinstance(d, dict) or d.get('book') != REF or not isinstance(d.get('marches'), dict):
                         continue
                     u = d.get('uid')
-                    if u and len(d['marches']) >= len((E.get(u) or {}).get('marches') or {}):
+                    # 1056 (17/12/2026, Lucas : « On doit garder toutes les informations […] ») : les lignes portent
+                    # désormais TOUS les marchés ; on départage deux lignes d'un même match sur les seuls marchés lus ici,
+                    # comme avant (résultats inchangés)
+                    if u and _n_hist(d['marches']) >= _n_hist((E.get(u) or {}).get('marches') or {}):
                         E[u] = d
         except (OSError, EOFError):
             continue
     return E
+
+
+# 1056 : les clés des marchés que ce bilan lit (celles d'avant le 17/12/2026 ; les autres sont ignorées)
+_HIST = ('total_sets', 'handicap_sets', 'total_jeux', 'handicap_jeux', 'total_jeux_set1')
+
+
+def _n_hist(M):
+    return sum(1 for k in (M or {}) if str(k).split(' ')[0] in _HIST)
 
 
 def prix(o):

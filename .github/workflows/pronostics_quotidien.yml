@@ -84,6 +84,11 @@ jobs:
             /scripts/site_leger.py
             /scripts/sceau.py
             /scripts/entrees_admin.py
+            /scripts/cotes_selection.py
+            /scripts/oddspapi_v5.py
+            /scripts/marches_derives.py
+            /scripts/discret.py
+            /marches_oddspapi.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -221,6 +226,13 @@ jobs:
         run: |
           python scripts/sceau.py sceller . || echo '::warning::sceau non posé'
           python scripts/sceau.py reveler . || echo '::warning::sceaux non révélés'
+      # 17/12/2026 (paquet 1056, Lucas : « On doit garder toutes les informations que l'on relève […] ») : les relevés de
+      # la nuit (parts/hist_derives_*, écrits par fetch_book_curves) des DEUX dernières semaines seulement — la vue privée
+      # y lit la ligne exacte des jeux et des aces de ses 7 derniers jours. Ces semaines ne partent jamais au coffre
+      # (archiver_vieux_mois : 70 jours au moins) : pas de rapatriement archive_io ici. Jamais bloquant.
+      - name: Relevés de la nuit, semaines récentes (paquet 1056)
+        continue-on-error: true
+        run: git sparse-checkout add "/parts/hist_derives_$(date -u +%G-W%V)*" "/parts/hist_derives_$(date -u -d '8 days ago' +%G-W%V)*" || true
       # 30/11/2026 (paquet 589) : sélection PRIVÉE de l'algo (victoire, jeux, aces, combiné) sur le site complet, avant
       # sa copie publique ; une fois par jour à partir de 8 h à Paris, figée au coffre R2 ; jamais bloquant
       - name: Sélection privée du jour (Telegram privé)
@@ -228,6 +240,21 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python simulateur/selection_du_jour.py . --telegram || echo '::warning::sélection du jour non envoyée'
+      # 17/12/2026 (paquet 1056, Lucas : « On doit garder toutes les informations que l'on relève […] ») — le relevé des
+      # prix des matchs de la sélection FIGÉE du jour (scripts/cotes_selection.py, règle dans sa docstring) : 1 requête par
+      # jour (2 au pire), rien sous la réserve de quota (COTES_SELECTION_RESERVE, 1 500 par défaut) ; TOUT ce qui revient
+      # va au coffre privé (prive/selection/cotes/AAAA-MM-JJ.json). Journal : des comptes seulement (discret.py). Si de
+      # nouveaux prix sont rangés, la vue privée est réécrite aussitôt (sans envoi Telegram). Jamais bloquant.
+      - name: Relevé des prix de la sélection (paquet 1056)
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          COTES_SELECTION_RESERVE: ${{ vars.COTES_SELECTION_RESERVE }}
+        run: |
+          rm -f /tmp/gsa_cotes_selection
+          python scripts/discret.py -- python scripts/cotes_selection.py . --drapeau /tmp/gsa_cotes_selection || true
+          if [ -e /tmp/gsa_cotes_selection ]; then python simulateur/selection_du_jour.py . || echo '::warning::vue privée non réécrite'; fi
       # 14/12/2026 (paquet 999, Lucas « on peut repérer les meilleures choses […] c'est ce cas-là que je veux mettre en
       # avant sur le site ») — LES PLUS SÛRS DU JOUR (simulateur/plus_surs.py, règle dans sa docstring) : les pronostics du
       # jour des trois sports (tennis : le site complet d'ici ; foot et basket : leurs documents et leurs suivis figés, lus
