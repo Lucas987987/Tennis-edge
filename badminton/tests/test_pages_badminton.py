@@ -53,7 +53,10 @@ class T(unittest.TestCase):
         d = cf.d['site/algo/badminton/match/20.html'].decode()
         self.assertIn('href="/badminton/joueur/chen-q"', d)
         plan = cf.d['site/algo/sitemap-bad.xml'].decode()
-        self.assertIn('<loc>https://gamesetalgo.com/badminton/match/22</loc>', plan)
+        # 1065 (17/12/2026, Lucas : « retirer de Google les pages trop minces ») : match terminé en ligne, « noindex,
+        # follow », hors du plan (scripts/seo_qualite.py, R4)
+        self.assertNotIn('/badminton/match/22<', plan)
+        self.assertIn('<meta name="robots" content="noindex, follow">', d)
         self.assertIn('<loc>https://gamesetalgo.com/badminton/joueur/jia-y-f</loc>', plan)
         for k, v in cf.d.items():
             if k.endswith('.html'):

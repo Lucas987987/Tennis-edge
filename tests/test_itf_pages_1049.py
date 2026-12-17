@@ -182,13 +182,19 @@ def test_plan_du_site_et_liens_internes(tmp_path):
     D = lire(tmp_path)
     s = construire(tmp_path, D)
     sm = (s / 'sitemap.xml').read_text(encoding='utf-8')
-    for c in ('/itf', '/en/itf', '/resultats-itf', '/en/resultats-itf', '/itf/tournoi/m15-testville-3-2026', '/en/itf/tournoi/w35-villefemme-2026',
-              '/itf/jour/2026-12-16', '/itf/jour/2026-12-17'):
+    for c in ('/itf', '/en/itf', '/resultats-itf', '/en/resultats-itf'):
         assert f'<loc>https://gamesetalgo.com{c}</loc>' in sm, c
-    assert '/itf/jour/2026-12-10<' not in sm                                                              # jour sans match : hors plan
-    assert '<loc>https://gamesetalgo.com/itf/tournoi/m15-testville-3-2026</loc><lastmod>2026-12-13</lastmod>' in sm
-    assert '<loc>https://gamesetalgo.com/itf/jour/2026-12-17</loc><lastmod>2026-12-16</lastmod>' in sm       # jamais une date future
+    # 1065 (17/12/2026, Lucas : « retirer de Google les pages trop minces ») : seules /itf et /resultats-itf restent dans
+    # Google ; les pages d'un tournoi et d'un jour restent en ligne, en « noindex, follow », hors du plan (seo_qualite, R3)
+    for c in ('/itf/tournoi/m15-testville-3-2026', '/en/itf/tournoi/w35-villefemme-2026', '/itf/jour/2026-12-16', '/itf/jour/2026-12-17',
+              '/itf/jour/2026-12-10'):
+        assert f'{c}<' not in sm, c
+    for p in list((s / 'itf').rglob('*.html')) + list((s / 'en' / 'itf').rglob('*.html')):
+        assert p.read_text(encoding='utf-8').count('<meta name="robots" content="noindex, follow">') == 1, p
+    for p in (s / 'itf.html', s / 'resultats-itf.html', s / 'en' / 'itf.html'):
+        assert 'noindex' not in p.read_text(encoding='utf-8'), p
     assert PS.construire.dernier['pages_itf'] == 2 + 8 + 3                                                   # 2 accueils, 8 jours avec matchs, 3 tournois
+    assert PS.construire.dernier['pages_itf_plan'] == 2                                                      # 1065 : les deux accueils
     # pied de page de toutes les pages, liste des tournois, page des résultats
     m = (s / 'match' / '2026-11-20_js_xx.html').read_text(encoding='utf-8')
     assert '<a href="/itf">Résultats ITF</a>' in m.split('<footer>', 1)[1]

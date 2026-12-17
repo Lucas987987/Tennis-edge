@@ -15,6 +15,10 @@ pour scripts/open_pages.py) :
 Sources : resultats_itf/ et resultats_itf_femmes/ (scripts/resultats_itf.py, vainqueur et score) et itf_a_venir.json
 (scripts/calendrier_itf.py, hors dépôt : le programme d'aujourd'hui à + 3 jours et les matchs terminés du jour).
 
+1065 (17/12/2026, Lucas : « retirer de Google les pages trop minces ») : SEULES /itf et /resultats-itf restent dans
+Google ; les pages d'un tournoi et d'un jour restent en ligne pour les visiteurs, avec « noindex, follow » et hors du
+plan du site (scripts/seo_qualite.py, règle R3). Le worker ajoute aussi l'en-tête X-Robots-Tag à ces adresses.
+
 RÉSULTATS SEULEMENT : l'algo ne publie aucun pronostic ITF — aucune de ces pages ne porte un %, une cote ni un conseil.
 Taille : seules les éditions dont le dernier match date de moins de JOURS_PAGES jours ont une page (≈ 50 tournois par
 semaine en saison × 8 semaines ≈ 300 à 400 pages par langue), pas tout l'historique depuis 2024.
@@ -378,7 +382,7 @@ def page_tournoi(P, D, s, S, L):
           'startDate': ed['debut'], 'endDate': ed['fin'], 'url': f"{P.SITE}{P.pre(L)}/itf/tournoi/{s}",
           'location': {'@type': 'Place', 'name': nom}}
     fil = P._fil(L, [(X['l_h1'], '/itf'), (f'ITF {nom} {an}', f'/itf/tournoi/{s}')])
-    return P.page(L, titre, desc, f'/itf/tournoi/{s}', corps, [ld, fil])
+    return P.page(L, titre, desc, f'/itf/tournoi/{s}', corps, [ld, fil], famille='itf_tournoi')   # 1065 : R3, hors de Google
 
 
 def _bloc_jour(P, D, j, S, L):
@@ -432,7 +436,7 @@ def page_jour(P, D, j, S, L):
              f'{_maj(P, D, L) if v else ""}{_nav_jours(P, D, L, j)}{_pied(P, L)}')
     fil = P._fil(L, [(X['l_h1'], '/itf'), ((X['j_h1_v'] if futur else X['j_h1']).format(d=d), f'/itf/jour/{j}')])
     return P.page(L, (X['j_titre_v'] if futur else X['j_titre']).format(d=d), X['j_desc'].format(d=d, r=r, v=v),
-                  f'/itf/jour/{j}', corps, fil, og='website', indexer=bool(r or v))
+                  f'/itf/jour/{j}', corps, fil, og='website', indexer=bool(r or v), famille='itf_jour')   # 1065 : R3, hors de Google
 
 
 def page_du_jour(P, D, S, L):
@@ -445,7 +449,7 @@ def page_du_jour(P, D, S, L):
         corps += (f'<h2><a href="{P.pre(L)}/itf/jour/{j}">{P.e(P.date_txt(j, L))}</a></h2>'
                   f'<p class="sub">{P.e(X["j_sub"].format(r=r, v=v, t=t))}</p>{_bloc_jour(P, D, j, S, L)}')
     corps += f'{_maj(P, D, L)}<p class="sub">{P.e(X["d_retard"])}</p>{_nav_jours(P, D, L)}{_pied(P, L)}'
-    return P.page(L, X['d_titre'], X['d_desc'], '/resultats-itf', corps, None, og='website')
+    return P.page(L, X['d_titre'], X['d_desc'], '/resultats-itf', corps, None, og='website', famille='itf_resultats')   # 1065 : gardée
 
 
 def _li_edition(P, D, s, L):
@@ -497,7 +501,7 @@ def page_liste(P, D, S, L):
                 corps += (f'<div class="panel"><p class="fj-t">{P.e(X["femmes"] if fem else X["hommes"])} <span>({len(eds)})</span></p>'
                           f'<ul class="l">{"".join(_li_edition(P, D, s, L) for s in eds)}</ul></div>')
     corps += f'{_nav_jours(P, D, L)}{_pied(P, L, liste=False)}'
-    return P.page(L, X['l_titre'], X['l_desc'], '/itf', corps, None, og='website')
+    return P.page(L, X['l_titre'], X['l_desc'], '/itf', corps, None, og='website', famille='itf_index')   # 1065 : gardée
 
 
 def pages(P, D, S, L):

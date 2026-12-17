@@ -92,6 +92,13 @@ export const SCEAUX = /^\/sceaux\/20\d\d-\d\d-\d\d\.json\.gz$/;
 export const MASCOTTE = /^\/mascotte\/[a-z]{3,20}(?:-[a-z]{3,20})?\.svg$/;   // 847 : + logo-duo, logo-basket (un tiret)
 // 24/11/2026 (paquet 418) : une page par match terminé et par joueur (scripts/pages_seo.py, publiées par pages.yml)
 export const PAGES_SEO = /^\/(?:(?:en\/)?(?:match\/[a-z0-9_-]{5,140}|joueur\/[a-z0-9-]{1,90}|tournoi\/[a-z0-9-]{1,140}|bilan\/\d{4}-s\d{2}|grand-chelem\/[a-z0-9-]{3,80}(?:\/[a-z0-9-]{2,90})?|actu\/[a-z0-9-]{3,120}|tableau\/[a-z0-9-]{3,80}|face-a-face\/[a-z0-9-]{3,200}|itf\/tournoi\/[a-z0-9-]{3,140}|itf\/jour\/20\d\d-\d\d-\d\d)|(?:en\/)?(?:tennis-de-table|badminton)\/(?:match\/\d{1,14}|joueur\/[a-z0-9-]{1,100}|tournoi\/[a-z0-9-]{1,100}))$/;   // 1049 : + itf/tournoi, itf/jour (résultats et calendrier ITF, sans aucun %) ; 639 : + tableau (tableaux simulés des 1000) ; 521 : + badminton ; 540 : + grand-chelem ; 547 : + anglais et compétitions (tennis de table, badminton) ; 550 : + face-à-face
+// 1065 (17/12/2026, Lucas : « retirer de Google les pages trop minces, en les laissant accessibles sur le site ») — les
+// familles retirées que l'adresse suffit à reconnaître : les pages ITF d'un tournoi et d'un jour (scripts/seo_qualite.py,
+// règle R3 ; seules /itf et /resultats-itf restent dans Google). Servies comme avant, avec l'en-tête
+// « X-Robots-Tag: noindex, follow » en plus de la balise de la page (effet immédiat, même avant la régénération).
+// Les autres familles retirées (face-à-face de moins de 3 matchs, joueurs « résultats seulement », matchs terminés de
+// ping et de badminton) ne se reconnaissent pas à l'adresse : leur page porte la balise, et elles sont hors des plans.
+export const RETIREES_GOOGLE = /^\/(?:en\/)?itf\/(?:tournoi|jour)\//;
 // 28/11/2026 (paquet 537) : image de partage d'un match (pages_seo.py ; tennis de table, badminton : leurs scripts).
 // Absente (match trop ancien) : l'image générique. Cache court : l'image d'un match à venir change quand il est joué.
 // 10/12/2026 (paquet 856) : la vidéo du jour posée par scripts/publier_instagram.py (site/algo/reels/), que l'API
@@ -430,6 +437,7 @@ export async function publique(req, chemin, env) {
   const h = { ...SECURITE, 'Content-Type': type,
     'Cache-Control': immuable ? 'public, max-age=31536000, immutable' : f === 'sw.js' ? 'no-cache' : ext === 'mp4' ? 'no-store' : carte ? 'public, max-age=3600' : fixe ? 'public, max-age=604800' : ext === 'svg' ? 'public, max-age=86400' : 'public, max-age=60' };
   if (type.startsWith('text/html')) h['Content-Security-Policy'] = CSP;
+  if (RETIREES_GOOGLE.test(chemin)) h['X-Robots-Tag'] = 'noindex, follow';   // 1065 : hors de Google, liens suivis
   if (ext === 'svg') h['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'";   // 561 : un dessin, jamais de script
   // 334 : R2 d'abord (site/algo/, publié par pages.yml), GitHub Pages en secours
   const o = await depuisR2(env, 'site/algo/' + f);
