@@ -222,7 +222,8 @@ def test_page_de_match_joue(tmp_path):
     G = pages(tmp_path)
     fr, en = G['nba/match/pelicans-warriors-2026-12-08.html'], G['en/nba/match/pelicans-warriors-2026-12-08.html']
     t = html.unescape(fr)
-    assert '<title>New Orleans Pelicans – Golden State Warriors (119-120) : résultat et statistiques · NBA</title>' in t
+    assert '<title>Pelicans vs Warriors 119-120 : résultat et stats (08/12/2026)</title>' in t   # 1061 : noms courts « X vs Y », comme on les tape dans Google
+    assert '<h1>New Orleans Pelicans – Golden State Warriors : résultat et statistiques</h1>' in t   # le titre de la page, lui, ne change pas
     assert 'Golden State Warriors bat New Orleans Pelicans 120-119.' in t and '8 décembre 2026 à 2 h 00 (heure française)' in t
     assert 'Les meilleurs joueurs du match' in t and 'Stephen Curry</a> 47 points' in t and 'Draymond Green</a> 10 rebonds' in t
     assert 'Stephen Curry : 47 points.' in re.search(r'name="description" content="([^"]*)"', t).group(1)

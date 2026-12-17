@@ -33,6 +33,30 @@ Usage :
   --coffre : lit site/algo/basket.json et site/algo/nba.json au coffre R2 (le workflow) ; sinon --source / --nba.
   --apercu : quelques images PNG aux instants donnés (secondes), sans vidéo — pour vérifier.
 Sortie : <sortie>/basket_<id>_<lang>.mp4 (et rien d'autre). Navigateur : Playwright (Chromium) ; ffmpeg ; numpy.
+
+1063 (17/12/2026, Lucas : « le même niveau de rendu que la nouvelle vidéo foot ») — NOUVEAU RENDU DU MATCH :
+  - une salle de basket vue en 3/4 (parquet à lames avec reflets, raquettes, ligne à 3 points, tribunes sombres,
+    projecteurs, panneaux sans texte), 10 petits joueurs stylisés (5 contre 5, couleurs de la charte : cyan pour
+    l'équipe à domicile, rose pour l'équipe à l'extérieur ; aucun logo, aucun écusson, aucune marque, aucun vrai
+    maillot), des paniers dont le filet bouge, une caméra qui suit le ballon ; le film (joueurs, ballon, caméra) est
+    calculé par basket/film_basket.py, qui dit aussi QUELLES possessions on voit jouer (sa règle de montage) ;
+  - un tableau d'affichage « télé » (quart-temps, chrono), des bandeaux inclinés (FIN DU 1er QT, MI-TEMPS, TERMINÉ),
+    des ralentis, des sons synthétisés ici (aucun fichier téléchargé) ;
+  - l'écran de fin garde exactement les mêmes informations et les mêmes chiffres, affichés directement (aucun compteur) ;
+  - une ACCROCHE dès la première image (règle plus bas, fonction accroche) ;
+  - deux formats : la verticale 1080×1920 (Shorts, Reels) et 1080×1350 (4:5) pour X (--format).
+Le match type, sa règle, ses scores, ses marqueurs et la barre du % ne changent pas.
+
+RÈGLE DE L'ACCROCHE (1063, écrite avant le code) : une grosse question courte, la même à chaque lancement, tirée
+du pronostic PUBLIÉ (le % de victoire du site et ses deux équipes, rien d'autre). Le favori est l'équipe à 50 % ou plus
+(comme le match type) ; son % est arrondi comme sur l'écran de fin.
+  - favori à 70 % ou plus : « Qui peut arrêter {favori} ? » (sinon « Qui peut arrêter le favori ? ») ;
+  - favori entre 58 et 70 % : « {%} % pour {favori} : ça tient ? » (sinon « {%} % pour le favori : ça tient ? ») ;
+  - sous 58 % : « {domicile} ou {extérieur} : qui craque ? » (sinon « Qui craque dans le dernier quart ? »).
+  En anglais : « Can anyone stop {fav}? », « {%}% for {fav}: will it hold? », « {A} or {B}: who blinks first? »
+  (mêmes replis). On prend la première forme qui tient en 45 caractères et passe le garde-fou des mots interdits ;
+  jamais de prix, jamais de mot de pari, aucun conseil. Elle sert aussi de première ligne au brouillon X et ouvre le
+  titre du Short (si le titre tient en 100 caractères).
 """
 import argparse
 import base64
@@ -62,8 +86,10 @@ PARTS = {'E': (0.30, 0.50, 0.20), 'U': (0.30, 0.50, 0.20), 'N': (0.36, 0.46, 0.1
 PERIODE = {'E': 600, 'U': 600, 'N': 720}                # secondes par quart-temps
 COMPS = {'E': 'EuroLeague', 'U': 'EuroCup', 'N': 'NBA'}
 PERTE = 0.13                                            # part des possessions sans tir (perte de balle) parmi les 0 point
-# chronologie de la vidéo (secondes)
-INTRO, RAPIDE, LENT, LENT_JEU, PAUSE, PAUSE_MT, FIN_MATCH, CARTE = 3.4, 12.5, 6.5, 90, 0.9, 1.1, 1.0, 5.5
+# 1063 (17/12/2026, Lucas : « le même niveau de rendu que la vidéo foot ») : la chronologie du match vient du montage de
+# basket/film_basket.py (temps forts, volets, ralentis) ; les deux formats de la vidéo
+FORMATS = {'vertical': (1080, 1920), 'x': (1080, 1350)}
+ACCROCHE_MAX = 45
 PARIS = dt.timezone(dt.timedelta(hours=1))
 try:
     from zoneinfo import ZoneInfo
@@ -76,14 +102,19 @@ MOTS_INTERDITS = re.compile(r'(?<![\wÀ-ÿ])(' + '|'.join(['co' + 'tes?', 'pa' +
 
 TXT = {
     'fr': {'rejoue': "L'ALGO REJOUE LE MATCH", 'sous': 'le match type parmi {n} simulations', 'qt': 'QT ', 'prol': 'PROL.',
-           'fin_qt': ['FIN DU 1er QUART-TEMPS', 'MI-TEMPS', 'FIN DU 3e QUART-TEMPS'], 'termine': 'TERMINÉ', 'serie': 'SÉRIE',
-           'barre': "Le % de l'algo pendant le match type", 'ralenti': 'LA DERNIÈRE MINUTE ET DEMIE',
+           'fin_qt': ['FIN DU 1er QT', 'MI-TEMPS', 'FIN DU 3e QT'], 'termine': 'TERMINÉ', 'serie': 'SÉRIE',
+           'barre': "Le % de l'algo pendant le match type", 'ralenti': 'RALENTI',
+           # 1063 (17/12/2026, Lucas : « même niveau de rendu que la vidéo foot ») : les étiquettes du nouveau rendu
+           'temps_forts': 'MATCH TYPE · TEMPS FORTS', 'contre': 'CONTRE !', 'score_final': 'SCORE FINAL', 'a3': 'À 3 POINTS',
+           'interception': 'INTERCEPTION', 'fin_match': 'LA FIN DU MATCH',
            'decisif': 'LE PANIER QUI FAIT BASCULER LE MATCH', 'match_type': 'Le match type', 'avant': "AVANT LE MATCH, L'ALGO DONNE",
            'attendu': 'Score attendu', 'suivre': 'À SUIVRE · POINTS ATTENDUS', 'rodage': "NBA en rodage : l'algo apprend encore",
            'publie': 'Le % est publié avant le match, puis comparé au résultat.', 'paris': '(heure de Paris)', 'pts': 'pts', 'lf': 'lancer franc'},
     'en': {'rejoue': 'THE ALGO REPLAYS THE GAME', 'sous': 'the typical game out of {n} simulations', 'qt': 'Q', 'prol': 'OT',
            'fin_qt': ['END OF Q1', 'HALFTIME', 'END OF Q3'], 'termine': 'FINAL', 'serie': 'RUN',
-           'barre': "The algo's % during the typical game", 'ralenti': 'THE LAST MINUTE AND A HALF',
+           'barre': "The algo's % during the typical game", 'ralenti': 'REPLAY',
+           'temps_forts': 'TYPICAL GAME · HIGHLIGHTS', 'contre': 'BLOCKED!', 'score_final': 'FINAL SCORE', 'a3': 'FROM DOWNTOWN',
+           'interception': 'STEAL', 'fin_match': 'CRUNCH TIME',
            'decisif': 'THE BASKET THAT TURNS THE GAME', 'match_type': 'Typical game', 'avant': 'BEFORE THE GAME, THE ALGO GIVES',
            'attendu': 'Expected score', 'suivre': 'PLAYERS TO WATCH · EXPECTED POINTS', 'rodage': 'NBA in its learning phase',
            'publie': 'The % is published before the game, then checked against the result.', 'paris': '(Paris time)', 'pts': 'pts', 'lf': 'free throw'},
@@ -199,36 +230,36 @@ def phi_inv(p):
     return (lo + hi) / 2
 
 
-# ------------------------------------------------------------------------------------------------- chronologie
-class Chrono:
-    """Temps de jeu (secondes) → temps de la vidéo : intro, quart-temps en accéléré (pause entre deux), la dernière
-    minute et demie au ralenti, la sirène, la carte de fin."""
+# ------------------------------------------------------------------------------------------------- l'accroche
+def pct_affiche(p):
+    """Le % entier affiché (écran de fin, accroche) : arrondi au plus proche, ,5 vers le haut (comme Math.round)."""
+    return int(math.floor(float(p) + 0.5))
 
-    def __init__(self, periode):
-        self.P, self.G = periode, 4 * periode
-        rapide_jeu = self.G - LENT_JEU
-        self.v_rapide = rapide_jeu / RAPIDE
-        self.v_lent = LENT_JEU / LENT
-        self.pauses = [(q * periode, PAUSE_MT if q == 2 else PAUSE) for q in (1, 2, 3)]
-        self.fin_jeu = self.video(self.G)
-        self.duree = self.fin_jeu + FIN_MATCH + CARTE
 
-    def segments(self):
-        """[[t0, t1, g0, g1]] : la scène retrouve le chrono du match à chaque image (g constant pendant une pause)."""
-        pts = sorted({0.0, self.P, 2.0 * self.P, 3.0 * self.P, self.G - LENT_JEU, float(self.G)})
-        out = []
-        for a, b in zip(pts, pts[1:]):
-            out.append([round(self.video(a), 4), round(self.video(b) - (dict(self.pauses).get(b, 0) if b < self.G else 0), 4), a, b])
-            if b in dict(self.pauses):
-                out.append([round(self.video(b) - dict(self.pauses)[b], 4), round(self.video(b), 4), b, b])
-        return out
-
-    def video(self, g):
-        g = min(max(g, 0.0), self.G)
-        bascule = self.G - LENT_JEU
-        t = INTRO + (min(g, bascule) / self.v_rapide) + (max(0.0, g - bascule) / self.v_lent)
-        t += sum(d for (q, d) in self.pauses if g >= q - 1e-9 and q < self.G)
-        return t
+def accroche(m, lang='fr', noms=None):
+    """1063 : la grosse question de la première seconde (règle en tête du module). Chaîne vide si rien ne passe."""
+    comp = m.get('comp') if m.get('comp') in COMPS else 'E'
+    noms = noms or [nom_equipe(m.get('dom'), comp, lang), nom_equipe(m.get('ext'), comp, lang)]
+    p = float(m['p_dom'])
+    fav = 0 if p >= 50 else 1
+    pf = p if fav == 0 else 100 - p
+    v, F = pct_affiche(pf), noms[fav]
+    nb = '\u00a0'
+    if lang == 'fr':
+        if pf >= 70:
+            L = [f'Qui peut arrêter {F}{nb}?', f'Qui peut arrêter le favori{nb}?']
+        elif pf >= 58:
+            L = [f'{v}{nb}% pour {F}{nb}: ça tient{nb}?', f'{v}{nb}% pour le favori{nb}: ça tient{nb}?']
+        else:
+            L = [f'{noms[0]} ou {noms[1]}{nb}: qui craque{nb}?', f'Qui craque dans le dernier quart{nb}?']
+    else:
+        if pf >= 70:
+            L = [f'Can anyone stop {F}?', 'Can anyone stop the favorite?']
+        elif pf >= 58:
+            L = [f'{v}% for {F}: will it hold?', f'{v}% for the favorite: will it hold?']
+        else:
+            L = [f'{noms[0]} or {noms[1]}: who blinks first?', 'Who blinks in the fourth quarter?']
+    return next((x for x in L if len(x) <= ACCROCHE_MAX and not MOTS_INTERDITS.search(x)), '')
 
 
 # ------------------------------------------------------------------------------------------------- le scénario
@@ -251,12 +282,19 @@ def endroit(rng, pts, attaque_haut, comp):
     return (x, y) if attaque_haut else (15 - x, 28 - y)
 
 
-def scenario(m, lang='fr', n_sim=N_SIM):
-    """Tout ce que la scène dessine : rien n'est tiré au sort dans le navigateur (même vidéo à chaque lancement)."""
+NUMEROS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 20, 21, 22, 23, 24, 25, 30, 31, 32, 33, 34, 41, 44, 55]
+
+
+def scenario(m, lang='fr', n_sim=N_SIM, film_on=True):
+    """Tout ce que la scène dessine : rien n'est tiré au sort dans le navigateur (même vidéo à chaque lancement).
+    1063 : le match type et le tableau sont calculés comme avant ; le montage, le film et les sons viennent de
+    film_basket (film_on=False : sans le film, pour des essais rapides)."""
+    import film_basket as FB
+    import random
     T = TXT[lang]
     mt = match_type(m, n_sim)
     comp, N = mt['comp'], mt['N']
-    ch = Chrono(PERIODE[comp])
+    P_, G_ = PERIODE[comp], 4 * PERIODE[comp]
     rng = np.random.default_rng(graine(m['id']) + 1)
     vd, ve = mt['lois']
     mu = [float((v * np.arange(4)).sum()) for v in (vd, ve)]
@@ -266,11 +304,15 @@ def scenario(m, lang='fr', n_sim=N_SIM):
     k_pts = phi_inv(p0) * sd0 - N * (mu[0] - mu[1])          # le % de départ = le % publié
     noms = [nom_equipe(m.get('dom'), comp, lang), nom_equipe(m.get('ext'), comp, lang)]
     J = mt['joueurs']
+    # 1063 : les cinq joueurs dessinés de chaque équipe = ses cinq meilleurs marqueurs attendus (place 0 = le meneur) ;
+    # un panier va au joueur dessiné qui porte le nom du marqueur, un tir manqué à un joueur tiré au sort (graine du match)
+    places = [[nom_court_joueur(x[0]) for x in sorted(Jc, key=lambda y: -y[4])[:5]] for Jc in J]
+    rs = random.Random(graine(m['id']) + 5)
     ev, sc = [], [0, 0]
     for i in range(2 * N):
         e, kk = i % 2, i // 2
         pts = (mt['dom'] if e == 0 else mt['ext'])[kk]
-        g = (i + 0.5 + rng.uniform(-0.3, 0.3)) * ch.G / (2 * N)
+        g = (i + 0.5 + rng.uniform(-0.3, 0.3)) * G_ / (2 * N)
         rate = pts == 0
         if rate and rng.random() < PERTE:
             typ, xy = 'perte', None
@@ -286,9 +328,10 @@ def scenario(m, lang='fr', n_sim=N_SIM):
         reste = max(0.0, 1 - (i + 1) / (2 * N))
         z = (sc[0] - sc[1] + reste * N * (mu[0] - mu[1]) + k_pts * reste) / max(1e-6, math.sqrt(max(reste, 1e-4) * N * (var[0] + var[1])))
         p = phi(z) if reste > 1e-9 else (1.0 if sc[0] > sc[1] else 0.0)
-        ev.append({'g': round(g, 2), 't': round(ch.video(g), 3), 'e': e, 'pts': int(pts), 'type': typ,
+        slot = places[e].index(qui) if qui in places[e] else ([0, 1, 2, 1, 2][rs.randrange(5)] if typ == '3' else rs.randrange(5))
+        ev.append({'g': round(g, 2), 'e': e, 'pts': int(pts), 'type': typ,
                    'x': None if xy is None else round(xy[0], 2), 'y': None if xy is None else round(xy[1], 2),
-                   'qui': qui, 's': [sc[0], sc[1]], 'p': round(100 * p, 1), 'lent': g >= ch.G - LENT_JEU})
+                   'qui': qui, 's': [sc[0], sc[1]], 'p': round(100 * p, 1), 'slot': slot})
     # les séries (au moins 8 points de suite)
     series, cur = [], None
     for i, x in enumerate(ev):
@@ -303,9 +346,10 @@ def scenario(m, lang='fr', n_sim=N_SIM):
             cur = {'e': x['e'], 'pts': x['pts'], 'debut': i, 'fin': i}
     if cur and cur['pts'] >= 8:
         series.append(cur)
-    for s in series:
-        s['t0'] = ev[s['debut']]['t']
-        s['t1'] = ev[s['fin']]['t'] + 1.2
+    M = FB.montage(ev, P_, G_, series)                        # remplit ev[i]['t'] et ev[i]['lent']
+    for s_ in series:
+        s_['t0'] = ev[s_['debut']]['t']
+        s_['t1'] = ev[s_['fin']]['t'] + 1.2
     # le panier qui fait basculer : celui après lequel le vainqueur mène jusqu'au bout
     gagnant = 0 if sc[0] > sc[1] else 1
     decisif = None
@@ -319,7 +363,7 @@ def scenario(m, lang='fr', n_sim=N_SIM):
         decisif = None
     quarts = []
     for q in (1, 2, 3, 4):
-        avant = [x for x in ev if x['g'] < q * ch.P]
+        avant = [x for x in ev if x['g'] < q * P_]
         quarts.append(avant[-1]['s'] if avant else [0, 0])
     top = []
     for c, Jc in enumerate(J):
@@ -334,12 +378,27 @@ def scenario(m, lang='fr', n_sim=N_SIM):
     if d:
         quand = (f"{JOURS[lang][d.weekday()]} {d.day} {MOIS[lang][d.month - 1]} · {d.hour:02d}h{d.minute:02d} {T['paris']}" if lang == 'fr'
                  else f"{JOURS[lang][d.weekday()]}, {MOIS[lang][d.month - 1]} {d.day} · {d.strftime('%I:%M %p').lstrip('0')} {T['paris']}")
+    P = float(m['p_dom'])
+    fav = 0 if P >= 50 else 1
+    rh = random.Random(graine(m['id']) + 7)
     S = {'id': m['id'], 'lang': lang, 'comp': comp, 'comp_nom': COMPS[comp], 'quand': quand, 'rodage': comp == 'N',
-         'noms': noms, 'p_dom': float(m['p_dom']), 'score_attendu': [round(float(m['score_dom'])), round(float(m['score_ext']))],
+         'noms': noms, 'p_dom': P, 'score_attendu': [round(float(m['score_dom'])), round(float(m['score_ext']))],
          'final': sc, 'quarts': quarts, 'ev': ev, 'series': series, 'decisif': decisif, 'top': top, 'n_sim': mt['n_sim'],
-         'periode': ch.P, 'G': ch.G, 'intro': INTRO, 'fin_jeu': ch.fin_jeu, 'duree': round(ch.duree, 3),
-         'pauses': [[round(ch.video(q) - d_, 3), d_, i] for i, (q, d_) in enumerate(ch.pauses)],
-         'lent_debut': round(ch.video(ch.G - LENT_JEU), 3), 'fin_match': FIN_MATCH, 'segs': ch.segments(), 'txt': T}
+         'periode': P_, 'G': G_, 'intro': FB.INTRO, 'fin_jeu': M['fin_jeu'], 'duree': M['duree'],
+         'pauses': M['pauses'], 'lent_debut': M['lent_debut'], 'fin_match': FB.FIN_MATCH, 'segs': M['segs'], 'txt': T,
+         # 1063 : l'accroche, le % entier de l'écran de fin (le même partout), le montage, les numéros (inventés) des maillots
+         'accroche': accroche(m, lang, noms), 'fav': fav, 'pct_fav': pct_affiche(P if fav == 0 else 100 - P),
+         'volets': [[p_['t0'], p_['t1']] for p_ in M['plans'] if p_['k'] == 'volet'], 'ralentis': M['ralentis'],
+         'extraits': [{'t0': p_['t0'], 't1': p_['t1'], 'role': p_['role'], 'ev': p_['ev'],
+                       'serie': None if not p_['serie'] else {'e': p_['serie']['e'], 'pts': p_['serie']['pts'], 'fin': p_['serie']['fin']}}
+                      for p_ in M['plans'] if p_['k'] == 'extrait'],
+         'numeros': [rh.sample(NUMEROS, 5), rh.sample(NUMEROS, 5)], 'ips': IPS, 'gagnant': gagnant,
+         'format': 'vertical', 'taille': list(FORMATS['vertical'])}
+    if film_on:
+        n_img = int(math.ceil(S['duree'] * IPS))
+        F = FB.film(graine(m['id']), ev, M, n_img, gagnant)
+        S['sons'] = FB.sons_video(F, n_img)
+        S['film'] = {k: F[k] for k in ('j', 'b', 'cam', 'sig', 'rate', 'poses', 'filets', 'cercles')}
     for t in textes(S):
         if MOTS_INTERDITS.search(t):
             raise ValueError(f'mot interdit dans un texte de la vidéo : {t!r}')
@@ -348,9 +407,9 @@ def scenario(m, lang='fr', n_sim=N_SIM):
 
 def textes(S):
     """Tous les textes que la vidéo peut afficher (pour le garde-fou)."""
-    L = list(S['txt'].values()) + S['noms'] + [S['quand'], S['comp_nom']] + [x['qui'] or '' for x in S['ev']]
-    L += [n for c in S['top'] for n, _ in c]
-    return [t if isinstance(t, str) else ' '.join(t) for t in L]
+    L = [x for v in S['txt'].values() for x in (v if isinstance(v, list) else [v])] + S['noms'] + [S['quand'], S['comp_nom']]
+    L += [x['qui'] or '' for x in S['ev']] + [n for c in S['top'] for n, _ in c] + [S.get('accroche') or '']
+    return [str(t) for t in L]
 
 
 # ------------------------------------------------------------------------------------------------- la carte joueur
@@ -636,38 +695,109 @@ class Sons:
 
 
 def bande_son(S, rng=None):
-    """Bande-son stéréo de salle, calée sur le scénario : public, sirènes, ballon et filets au ralenti."""
+    """Bande-son stéréo de salle, calée sur le film. 1063 (17/12/2026, Lucas : « le même niveau de rendu que la vidéo
+    foot ») : tout est synthétisé ici (aucun fichier son) : le public (qui monte pendant la fin du match), les rebonds du
+    ballon (chaque dribble), les passes, le filet, le cercle, les contres, le sifflet des lancers, les crissements de
+    chaussures, la sirène de chaque fin de quart-temps, la clameur des gros paniers, un souffle à chaque volet ; au
+    ralenti, les sons du geste reviennent plus graves."""
     if S.get('mode') == 'joueur':
         return bande_son_joueur(S)
     B = Sons(S['duree'], graine(S['id']) + 2)
     tt = np.arange(B.n) / SR
-    env = 0.35 + 0.12 * np.sin(2 * np.pi * 0.23 * tt) + 0.08 * np.sin(2 * np.pi * 0.61 * tt + 1)
-    env[tt < S['intro']] *= np.clip(tt[tt < S['intro']] / S['intro'], 0.2, 1)
-    env[(tt >= S['lent_debut']) & (tt < S['fin_jeu'])] *= 1.35
-    fin = S['fin_jeu'] + FIN_MATCH
+    env = 0.32 + 0.1 * np.sin(2 * np.pi * 0.23 * tt) + 0.06 * np.sin(2 * np.pi * 0.61 * tt + 1)
+    env[tt < S['intro']] *= np.clip(tt[tt < S['intro']] / S['intro'], 0.25, 1)
+    m = (tt >= S['lent_debut']) & (tt < S['fin_jeu'])                  # la fin du match : le public monte
+    env[m] *= 1.0 + 0.6 * ((tt[m] - S['lent_debut']) / max(0.1, S['fin_jeu'] - S['lent_debut']))
+    for a_, b_, _ in S.get('ralentis', []):                              # au ralenti : la salle s'éloigne
+        env[(tt >= a_) & (tt < b_)] *= 0.55
+    fin = S['fin_jeu'] + S['fin_match']
     env[tt >= fin] *= np.exp(-(tt[tt >= fin] - fin) / 2.5)
     B.fond(env)
-    B.poser(0.25, B.souffle(), 0.6, -0.6)                           # l'intro : les deux noms, puis le ballon
-    B.poser(0.6, B.souffle(), 0.6, 0.6)
-    B.poser(0.95, B.coup(), 0.9)
-    for x in S['ev']:
-        pan = -0.35 if x['e'] == 0 else 0.35
-        if x['lent']:
-            if x['type'] == 'perte':
-                continue
-            for r in range(3):                                       # le dribble avant le tir
-                B.poser(x['t'] - 0.95 + 0.3 * r, B.rebond(), 0.5, pan)
-            if x['pts']:
-                B.poser(x['t'], B.filet(), 0.9, pan)
-                B.poser(x['t'] + 0.05, B.clameur(1.6, 1.4 if x['pts'] == 3 else 1.0), 0.7, pan)
-            else:
-                B.poser(x['t'], B.cercle(), 0.35, pan)
-        elif x['pts'] == 3:
-            B.poser(x['t'], B.clameur(0.9, 0.8), 0.45, pan)
+    rs = np.random.default_rng(graine(S['id']) + 11)
+
+    def lent(x, k=0.62):
+        """Le même son, plus lent et plus grave (rejoué au ralenti)."""
+        n = int(len(x) / k)
+        return np.interp(np.arange(n) * k, np.arange(len(x)), x)
+
+    def boum():                                    # le ballon sur le parquet : un coup sourd et un claquement
+        x = np.arange(int(0.12 * SR)) / SR
+        return (np.sin(2 * np.pi * (118 - 260 * x) * x) * np.exp(-x / 0.028) * 0.9
+                + rs.standard_normal(len(x)) * np.exp(-x / 0.004) * 0.35)
+
+    def claque():                                  # une passe reçue
+        k = int(0.05 * SR)
+        b = rs.standard_normal(k)
+        return np.convolve(b, np.ones(3) / 3, 'same') * np.exp(-np.arange(k) / (0.008 * SR)) * 0.6
+
+    def swish():                                   # le filet : un souffle aigu
+        k = int(0.32 * SR)
+        b = rs.standard_normal(k)
+        b = b - np.convolve(b, np.ones(5) / 5, 'same')
+        e = np.minimum(1, np.arange(k) / (0.02 * SR)) * np.exp(-np.arange(k) / (0.09 * SR))
+        return b * e * 0.75
+
+    def crisse():                                  # une chaussure qui crisse
+        x = np.arange(int(0.08 * SR)) / SR
+        f = 2600 + 1500 * x / 0.08
+        return (np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.3 * np.sin(4 * np.pi * np.cumsum(f) / SR)) * np.sin(np.pi * x / 0.08) * 0.35
+
+    def sifflet(d=0.4):
+        k = int(d * SR)
+        x = np.arange(k) / SR
+        s_ = np.sin(2 * np.pi * 2950 * x + 0.8 * np.sin(2 * np.pi * 27 * x)) * (0.65 + 0.35 * np.sin(2 * np.pi * 27 * x))
+        return s_ * np.minimum(1, np.arange(k) / 300) * np.minimum(1, (k - np.arange(k)) / 900) * 0.6
+
+    def buzzer(d=0.9):                             # la sirène de la salle (dents de scie, deux notes)
+        k = int(d * SR)
+        x = np.arange(k) / SR
+        s_ = ((x * 220) % 1 - 0.5) * 0.6 + ((x * 330) % 1 - 0.5) * 0.45
+        s_ = np.convolve(s_, np.ones(8) / 8, 'same')
+        return s_ * np.minimum(1, np.arange(k) / 300) * np.minimum(1, (k - np.arange(k)) / 1500) * 1.4
+    gains = {'rebond': 0.75, 'passe': 0.5, 'tir': 0.3, 'filet': 1.0, 'cercle': 0.6, 'contre': 0.9, 'sifflet': 0.45}
+    for t_, quoi, x, gain, est_lent in S.get('sons', []):
+        pan = max(-0.7, min(0.7, (x - 7.5) / 9))
+        f = {'rebond': boum, 'passe': claque, 'tir': lambda: B.souffle(0.22), 'filet': swish, 'cercle': B.cercle,
+             'contre': lambda: claque() * 1.6, 'sifflet': sifflet}.get(quoi)
+        if f is None:
+            continue
+        son = f()
+        B.poser(t_, lent(son) if est_lent else son, gains[quoi] * gain * (0.8 if est_lent else 1.0), pan)
+        if quoi == 'contre' and not est_lent:
+            B.poser(t_ + 0.05, B.clameur(1.2, 1.0), 0.5, pan)
+    # les paniers joués : la clameur (plus forte pour un 3 points, la fin du match, une série)
+    joues = {i for x in S.get('extraits', []) for i in x['ev']}
+    serie = {x['serie']['fin'] for x in S.get('extraits', []) if x.get('serie')}
+    for i in sorted(joues):
+        if i >= len(S['ev']):                      # un scénario raccourci (essai) : rien à poser
+            continue
+        x = S['ev'][i]
+        if x['pts']:
+            pan = -0.3 if x['e'] == 0 else 0.3
+            f = 1.0 + 0.5 * (x['pts'] == 3) + 0.4 * x.get('lent', False) + 0.5 * (i in serie)
+            B.poser(x['t'] + 0.04, B.clameur(2.0 + 0.6 * f, 1.0 + 0.5 * f), 0.6, pan)
+    # les crissements de chaussures pendant les extraits (hors ralenti), la même place à chaque lancement
+    for x in S.get('extraits', []):
+        t = x['t0'] + 0.3
+        while t < x['t1'] - 0.2:
+            if not any(a_ - 0.1 <= t < b_ + 0.1 for a_, b_, _ in S.get('ralentis', [])):
+                B.poser(t, crisse(), 0.22 + 0.15 * rs.random(), float(rs.uniform(-0.6, 0.6)))
+            t += float(rs.uniform(0.45, 1.1))
+    # les volets et les ralentis : un souffle ; les fins de quart-temps et du match : la sirène
+    for a_, b_ in S.get('volets', []):
+        B.poser(a_, B.souffle(0.45), 0.45, 0.4)
+    for a_, b_, _ in S.get('ralentis', []):
+        B.poser(max(0.0, a_ - 0.15), lent(B.souffle(0.4), 0.5), 0.55)
+        B.poser(max(0.0, b_ - 0.15), B.souffle(0.35), 0.4)
     for (t0, d_, _) in S['pauses']:
-        B.poser(t0, B.sirene(), 0.35)
-    B.poser(S['fin_jeu'], B.sirene(1.1), 0.45)
-    B.poser(S['fin_jeu'] + 0.1, B.clameur(3.0, 1.8), 0.8)
+        B.poser(t0, buzzer(0.85), 0.36)
+    B.poser(S['fin_jeu'], buzzer(1.2), 0.45)
+    B.poser(S['fin_jeu'] + 0.1, B.clameur(3.2, 1.9), 0.85)
+    # l'intro : les deux noms, le ballon ; l'écran de fin : une note claire quand le % paraît
+    B.poser(0.15, B.souffle(), 0.5, -0.6)
+    B.poser(0.38, B.souffle(), 0.5, 0.6)
+    B.poser(0.62, B.coup(), 0.9)
+    B.poser(fin + 0.3 + 0.45, B.ding(), 0.5)
     return B.fini()
 
 
@@ -735,7 +865,8 @@ def rendre(S, sortie, apercu=None, son=True, journal=print, page='basket/video_s
     base = os.path.join(sortie, nom or f"basket_{S['id']}_{S['lang']}")
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--disable-gpu'])
-        pg = b.new_page(viewport={'width': 1080, 'height': 1920}, device_scale_factor=1)
+        lw, lh = (S.get('taille') or (1080, 1920)) if S.get('mode') != 'joueur' else (1080, 1920)   # 1063 : 1080×1350 pour X
+        pg = b.new_page(viewport={'width': int(lw), 'height': int(lh)}, device_scale_factor=1)
         erreurs = []
         pg.on('pageerror', lambda e: erreurs.append(str(e)))
         pg.goto(url)
@@ -806,6 +937,8 @@ def main(argv=None):
     ap.add_argument('--sans-son', action='store_true')
     ap.add_argument('--coffre', action='store_true')
     ap.add_argument('--sortie-github', default=os.environ.get('GITHUB_OUTPUT', ''))
+    ap.add_argument('--format', default='les deux', choices=['les deux', 'vertical', 'x'],
+                    help="1063 : la verticale 1080×1920 (Shorts, Reels), 1080×1350 pour X, ou les deux")
     a = ap.parse_args(argv)
     docs = lire_coffre() if a.coffre else [charger(a.source), charger(a.nba)]
     if a.joueur.strip():
@@ -835,12 +968,23 @@ def main(argv=None):
         raise SystemExit(f"{m.get('id')} : pas de % ou de score attendu de l'algo")
     S = scenario(m, a.lang)
     print(f"Match : {m['id']} · {S['noms'][0]} – {S['noms'][1]} · match type {S['final'][0]}-{S['final'][1]} · {S['duree']:.1f} s")
-    f = rendre(S, a.sortie, [float(x) for x in a.apercu.split(',') if x.strip()] or None, son=not a.sans_son)
-    if f:
-        print('Vidéo :', f, f'{os.path.getsize(f) / 1e6:.1f} Mo')
-        if a.sortie_github and a.lang == 'fr':                         # 852 : le Short YouTube est la version française
-            with open(a.sortie_github, 'a', encoding='utf-8') as g:
-                g.write(f"fichier={f}\ntitre={S['noms'][0]} – {S['noms'][1]}\ncomp={S['comp_nom']}\nid={S['id']}\n")
+    # 1063 : la verticale (Shorts, Reels, TikTok) et la version 4:5 pour X (même film, mise en page à part)
+    formats = {'les deux': ['vertical', 'x'], 'vertical': ['vertical'], 'x': ['x']}[a.format]
+    apercu = [float(x) for x in a.apercu.split(',') if x.strip()] or None
+    fichiers = {}
+    for fm in formats:
+        import time
+        t0 = time.time()
+        S2 = dict(S, format=fm, taille=list(FORMATS[fm]))
+        nom = f"basket_{S['id']}_{S['lang']}" + ('_x' if fm == 'x' else '')
+        f = rendre(S2, a.sortie, apercu, son=not a.sans_son, nom=nom)
+        if f:
+            fichiers[fm] = f
+            print(f'Vidéo ({fm}) :', f, f'{os.path.getsize(f) / 1e6:.1f} Mo', f'· rendue en {time.time() - t0:.0f} s')
+    if fichiers and a.sortie_github and a.lang == 'fr':                # 852 : le Short YouTube est la version française
+        with open(a.sortie_github, 'a', encoding='utf-8') as g:
+            g.write(f"fichier={fichiers.get('vertical', '')}\nfichier_x={fichiers.get('x', '')}\ntitre={S['noms'][0]} – {S['noms'][1]}\n"
+                    f"comp={S['comp_nom']}\nid={S['id']}\naccroche={S['accroche']}\n")
     return 0
 
 

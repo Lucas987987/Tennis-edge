@@ -106,6 +106,25 @@ def jour(t, L='fr'):
     return f"{MONTHS[d.month - 1]} {d.day}, {d.year}" if L == 'en' else f"{d.day} {MOIS[d.month - 1]} {d.year}"
 
 
+TITRE_MAX, DESC_MAX = 62, 155                    # 1061 : ce que Google affiche sans couper (environ)
+
+
+def ajuster(candidats, n=TITRE_MAX):
+    """1061 (17/12/2026, Lucas : « améliorer titres et descriptions des pages Google ») : le premier texte qui tient en n
+    caractères, sinon le plus court — les candidats vont du plus complet au plus court."""
+    for c in candidats:
+        if len(c) <= n:
+            return c
+    return min(candidats, key=len)
+
+
+def jour_titre(t, L='fr'):
+    """1061 : la date courte d'un titre (heure de Paris) — « 17/12/2026 » · « Dec 17, 2026 » (un même duel se rejoue
+    souvent : la date rend chaque titre unique)."""
+    d = dt.datetime.fromtimestamp(int(t), dt.timezone.utc).astimezone(PARIS)
+    return f"{MONTHS[d.month - 1][:3]} {d.day}, {d.year}" if L == 'en' else f"{d.day:02d}/{d.month:02d}/{d.year}"
+
+
 def epreuve_l(ep, L):
     ep = str(ep or '')
     return EPREUVES_EN.get(ep, ep) if L == 'en' else ep
@@ -322,7 +341,9 @@ def page_match(x, J, image=None, L='fr', T=None):
 <p><small>Le pronostic est figé à l'heure prévue du match, puis comparé au résultat : tous les matchs, erreurs comprises.</small></p></div>
 <p>Les joueurs : {jh} · {ja}</p>{_lien_tournoi(x, T, L)}
 <div class="panel"><p>Le % de victoire de chaque match du jour des circuits BWF, simples et doubles.</p><a class="cta" href="{accueil(L)}">Voir les pronostics du jour</a>{BOUTON_PARTAGE}</div>"""
-        titre = f"{x['h']} – {x['a']} : pronostic de l'algo et résultat (badminton, {ep})"
+        jt = jour_titre(x['t'], L)                               # 1061 : « X – Y : pronostic et résultat (17/12/2026, badminton) »
+        titre = ajuster([f"{x['h']} – {x['a']} : pronostic et résultat ({jt}, badminton)", f"{x['h']} – {x['a']} : pronostic et résultat ({jt})",
+                         f"{x['h']} – {x['a']} : pronostic et score ({jt})", f"{x['h']} – {x['a']} : résultat ({jt})", f"{x['h']} – {x['a']} : pronostic et résultat"])
         desc = f"{x['h']} contre {x['a']}, {trn}, {quand} : l'algo donnait {fav} à {pct} %. Résultat : {gagnant} {sc}."
     else:
         verdict = '<span class="ok">✅ winner found</span>' if x.get('bon') else '<span class="ko">❌ winner missed</span>'
@@ -333,7 +354,9 @@ def page_match(x, J, image=None, L='fr', T=None):
 <p><small>The prediction is locked at the scheduled time of the match, then compared with the result: every match, mistakes included.</small></p></div>
 <p>The players: {jh} · {ja}</p>{_lien_tournoi(x, T, L)}
 <div class="panel"><p>The win % for every match of the day on the BWF circuits, singles and doubles.</p><a class="cta" href="{accueil(L)}">See today’s predictions</a>{BOUTON_SHARE}</div>"""
-        titre = f"{x['h']} vs {x['a']}: algo prediction and result (badminton, {ep_l})"
+        jt = jour_titre(x['t'], L)                               # 1061
+        titre = ajuster([f"{x['h']} vs {x['a']} prediction and result ({jt}, badminton)", f"{x['h']} vs {x['a']} prediction and result ({jt})",
+                         f"{x['h']} vs {x['a']} prediction & result ({jt})", f"{x['h']} vs {x['a']} result ({jt})", f"{x['h']} vs {x['a']} prediction and result"])
         desc = f"{x['h']} vs {x['a']}, {trn}, {quand}: the algo gave {fav} {pct}%. Result: {gagnant} {sc}."
     ld = [{'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': f"{x['h']} – {x['a']}", 'sport': 'Badminton',
            'startDate': dt.datetime.fromtimestamp(int(x['t']), dt.timezone.utc).isoformat(),
@@ -464,7 +487,9 @@ def page_a_venir(m, J, L='fr', T=None, image=None, sans_resultat=False):
 <a class="cta" href="{cible}">Voir le % de l'algo</a>{BOUTON_PARTAGE}<p><small>Réservé aux abonnés Plus ; le match du jour est offert à tous.</small></p></div>
 <p>Les joueurs : {jh} · {ja}</p>{_lien_tournoi(m, T, L)}
 <p><a href="{b}/matchs">Tous les matchs</a></p>"""
-        titre = f"{h} – {a} : pronostic de l'algo (badminton, {trn}, {j})"
+        jt = jour_titre(m['t'], L)                               # 1061 : « X – Y : pronostic de l'algo (17/12/2026, badminton) »
+        titre = ajuster([f"{h} – {a} : pronostic de l'algo ({jt}, badminton)", f"{h} – {a} : pronostic ({jt}, badminton)",
+                         f"{h} – {a} : pronostic ({jt})", f"{h} – {a} : pronostic"])
         desc = f"{h} contre {a}, {trn}, {quand} : qui va gagner ? Le % de victoire de l'algo est publié avant le match, puis jugé après le résultat."
     else:
         corps = f"""<h1>{e(h)} vs {e(a)}: prediction</h1>
@@ -473,7 +498,8 @@ def page_a_venir(m, J, L='fr', T=None, image=None, sans_resultat=False):
 <a class="cta" href="{cible}">See the algo’s %</a>{BOUTON_SHARE}<p><small>For Plus subscribers; the match of the day is free for everyone.</small></p></div>
 <p>The players: {jh} · {ja}</p>{_lien_tournoi(m, T, L)}
 <p><a href="{b}/matchs">All matches</a></p>"""
-        titre = f"{h} vs {a}: algo prediction (badminton, {trn}, {j})"
+        jt = jour_titre(m['t'], L)                               # 1061
+        titre = ajuster([f"{h} vs {a} prediction ({jt}, badminton)", f"{h} vs {a} prediction ({jt})", f"{h} vs {a} prediction"])
         desc = f"{h} vs {a}, {trn}, {quand}: who will win? The algo’s win % is published before the match, then judged after the result."
     ld = [{'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': f"{h} – {a}", 'sport': 'Badminton',
            'startDate': dt.datetime.fromtimestamp(int(m['t']), dt.timezone.utc).isoformat(),

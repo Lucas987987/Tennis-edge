@@ -1459,7 +1459,8 @@ function bdxCourbe(c, i) {   // la courbe d'une équipe (i : 0 domicile, 1 exté
 function bdxBloc(dx, i) {   // la courbe d'une équipe et son mouvement depuis l'ouverture, en une phrase
   const c = dx.j[i].c, mv = bdxMv(c), svg = bdxCourbe(c, i);
   if (!svg) return '';
-  const note = Math.abs(mv) < 0.5 ? tx('Stable depuis l’ouverture.', 'Steady since opening.')
+  // 1064 (17/12/2026, Lucas : « Prix stable » quand la variation arrondit à 0 %) : même seuil que l'arrondi affiché (< 0,5 %)
+  const note = Math.round(Math.abs(mv)) === 0 ? `= ${tx('Prix stable depuis l’ouverture.', 'Stable price since opening.')}`
     : `${mv > 0 ? '▲' : '▼'} ${tx(mv > 0 ? 'En hausse de' : 'En baisse de', mv > 0 ? 'Up' : 'Down')} ${dec(Math.abs(mv), 0)}${tx(' %', '%')} ${tx('depuis l’ouverture.', 'since opening.')}`;
   return `<div class="bdx-c">${svg}<p>${note}</p></div>`;
 }

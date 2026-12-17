@@ -6042,7 +6042,7 @@ function majSpkOjB(){
     b.querySelectorAll('.oj-l').forEach((l, i) => {
       if (i > 1 || l.querySelector('.spk')) return;
       const c = dx.j[i].c, mv = pdxMv(c), sp = document.createElement('i');
-      sp.className = 'spk ' + (mv > 0 ? 'up' : mv < 0 ? 'dn' : 'eq'); sp.setAttribute('aria-hidden', 'true'); sp.innerHTML = pdxMini(c);
+      sp.className = 'spk ' + pdxSens(mv); sp.setAttribute('aria-hidden', 'true'); sp.innerHTML = pdxMini(c);   // 1064 : arrondi à 0 % = neutre
       l.insertBefore(sp, l.querySelector('b'));
     });
   }));
@@ -10911,6 +10911,16 @@ function mdjDe(j, m) {                                            // l'entrée d
 function pdxMv(c) {                                               // mouvement depuis l'ouverture, en %, recalculé ici
   const a = pdxNum((c[0] || [])[1]), b = pdxNum((c[c.length - 1] || [])[1]);
   return a > 1 && b > 1 ? Math.round(1000 * (b / a - 1)) / 10 : 0;
+}   // 1064 : pdxStable et pdxSens suivent, dans le même morceau (les tests qui extraient pdxMv les emportent)
+// 1064 (17/12/2026, Lucas : « quand la variation arrondit à 0 %, afficher Prix stable ») — l'affichage arrondit à
+// l'unité : moins de 0,5 % en valeur absolue s'écrit « Prix stable » (et plus « En hausse de 0 % ») ; la mini courbe
+// prend alors la couleur neutre. Le même seuil partout (fiche, mini courbes, carte offerte, carte Plus).
+function pdxStable(mv) { return Math.round(Math.abs(Number(mv) || 0)) === 0; }
+function pdxSens(mv) { return pdxStable(mv) ? 'eq' : mv > 0 ? 'up' : 'dn'; }
+function pdxNote(mv) {
+  const fr = L === 'fr';
+  if (pdxStable(mv)) return `= ${fr ? 'Prix stable depuis l’ouverture.' : 'Stable price since opening.'}`;
+  return `${mv > 0 ? '▲' : '▼'} ${fr ? (mv > 0 ? 'En hausse de' : 'En baisse de') : (mv > 0 ? 'Up' : 'Down')} ${dec(Math.abs(mv), 0)}${fr ? ' %' : '%'} ${fr ? 'depuis l’ouverture.' : 'since opening.'}`;
 }
 function pdxFrais(dx) {
   const fr = L === 'fr', age = Math.round((Date.now() - Date.parse(dx.maj)) / 60000);
@@ -10928,7 +10938,7 @@ function majSpkOj() {                                            // 1050 : les m
     b.querySelectorAll('.oj-l').forEach((l, i) => {
       if (i > 1 || l.querySelector('.spk')) return;
       const c = dx.j[i].c, mv = pdxMv(c), sp = document.createElement('i');
-      sp.className = 'spk ' + (mv > 0 ? 'up' : mv < 0 ? 'dn' : 'eq'); sp.setAttribute('aria-hidden', 'true'); sp.innerHTML = pdxMini(c);
+      sp.className = 'spk ' + pdxSens(mv); sp.setAttribute('aria-hidden', 'true'); sp.innerHTML = pdxMini(c);   // 1064 : arrondi à 0 % = neutre
       l.insertBefore(sp, l.querySelector('b'));
     });
   }));
@@ -10941,8 +10951,8 @@ function majSpkMdj(m) {
     document.querySelectorAll('#mdj-zone [data-spk-mdj]').forEach(el => {
       const c = dx.j[+el.getAttribute('data-spk-mdj')].c, mv = pdxMv(c);
       el.innerHTML = pdxMini(c);
-      el.classList.add(mv > 0 ? 'up' : mv < 0 ? 'dn' : 'eq');
-      el.title = `${fr ? 'Sa ' + C + ' depuis l’ouverture' : 'His ' + C + ' since opening'} : ${dec(pdxNum(c[0][1]), 2)} → ${dec(pdxNum(c[c.length - 1][1]), 2)}`;
+      el.classList.add(pdxSens(mv));                               // 1064 : arrondi à 0 % = neutre
+      el.title = `${fr ? 'Sa ' + C + ' depuis l’ouverture' : 'His ' + C + ' since opening'} : ${dec(pdxNum(c[0][1]), 2)} → ${dec(pdxNum(c[c.length - 1][1]), 2)}${pdxStable(mv) ? (fr ? ' · Prix stable' : ' · Stable price') : ''}`;
     });
   });
 }
@@ -10951,7 +10961,7 @@ function pdxOffert(m, dx) {
   const J = [0, 1].map(j => {
     const c = dx.j[j].c, mv = pdxMv(c);
     const sens = mv >= 2 ? (fr ? 'en hausse' : 'drifting') : mv <= -2 ? (fr ? 'en baisse' : 'shortening') : (fr ? 'stable' : 'steady');
-    const note = `${mv >= 0 ? '▲' : '▼'} ${fr ? (mv >= 0 ? 'En hausse de' : 'En baisse de') : (mv >= 0 ? 'Up' : 'Down')} ${dec(Math.abs(mv), 0)}${fr ? ' %' : '%'} ${fr ? 'depuis l’ouverture.' : 'since opening.'}`;
+    const note = pdxNote(mv);                                     // 1064 : « Prix stable » quand la variation arrondit à 0 %
     const ps = [niv, `${C} ${sens}`].filter(Boolean).map(z_ => `<span>${esc(z_)}</span>`).join('');
     return `<div class="pdx-j"><p class="pdx-n">${esc([m.home, m.away][j])}</p><div class="pdx-ps">${ps}</div><div class="pdx-c">${pdxCourbe({c}, null)}<p>${note}</p></div></div>`;
   }).join('');
@@ -11001,7 +11011,7 @@ function pdxJoueur(nom, b, e, m) {
   const niv = m.circuit === 'CH' ? 'Challenger' : (m.circuit || ''), mv = Number(e.mv) || 0;
   const sens = mv >= 2 ? (fr ? 'en hausse' : 'drifting') : mv <= -2 ? (fr ? 'en baisse' : 'shortening') : (fr ? 'stable' : 'steady');
   const x = b && (b.tranches || []).find(t_ => t_[0] === e.tr);
-  let note = `${mv >= 0 ? '▲' : '▼'} ${fr ? (mv >= 0 ? 'En hausse' : 'En baisse') : (mv >= 0 ? 'Up' : 'Down')} ${fr ? 'de' : ''} ${dec(Math.abs(mv), 0)}${fr ? ' %' : '%'} ${fr ? 'depuis l’ouverture.' : 'since opening.'}`;
+  let note = pdxNote(mv);                                         // 1064 : « Prix stable » quand la variation arrondit à 0 %
   const F = b && b.mouvement && (mv >= 5 ? b.mouvement.hausse_forte : mv <= -5 ? b.mouvement.baisse_forte : null);
   if (F) note += ` ${fr ? `Quand sa ${C} a ${mv > 0 ? 'monté' : 'baissé'} d’au moins 5 % avant un match :` : `When his ${C} ${mv > 0 ? 'drifted' : 'shortened'} by 5% or more before a match:`} <b>${F[1]} ${fr ? 'sur' : 'of'} ${F[0]} (${pc_(F[2])})</b>, ${fr ? 'annoncé' : 'implied'} ${pc_(F[3])}${F[0] < 30 ? (fr ? ' · peu de matchs' : ' · few matches') : ''}.`;
   const ps = [niv, `${fr ? 'co' + 'té' : 'priced'} ${e.tr}`, `${C} ${sens}`].filter(Boolean).map(z_ => `<span>${esc(z_)}</span>`).join('');
@@ -11386,7 +11396,7 @@ function majSpk() {
       const [h, a, k] = String(el.getAttribute('data-spk') || '').split('|'), dx = M[h + '|' + a], e = dx && dx.j && dx.j[+k];
       if (!e || !e.c) return;
       el.innerHTML = pdxMini(e.c);
-      el.classList.add(e.mv > 0 ? 'up' : e.mv < 0 ? 'dn' : 'eq');
+      el.classList.add(pdxSens(e.mv));                                // 1064 : arrondi à 0 % = neutre
     });
   });
 }
