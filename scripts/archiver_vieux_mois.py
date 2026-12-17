@@ -46,6 +46,9 @@ import archive_io  # noqa: E402
 MOIS_DEFAUT = 2
 
 # lecteurs : qui lit ces fichiers, et pourquoi le retrait est sûr.
+# 1057 (17/12/2026, Lucas : « passe les en privé ») : les relevés dérivés quittent git dès le premier passage de leur
+# rédacteur (scripts/derives_prives.py, coffre prive/derives/) ; plus aucun n'étant suivi, la famille « derives »
+# ci-dessous ne trouve plus rien à archiver (gardée pour un éventuel retour arrière, DERIVES_PRIVES=depot).
 FAMILLES = [
     {'nom': 'derives',
      'regex': re.compile(r'^parts/hist_derives_(\d{4}-W\d{2})(?:_\d+)?\.jsonl(?:\.gz)?$'),

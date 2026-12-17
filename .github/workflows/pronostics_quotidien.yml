@@ -89,6 +89,7 @@ jobs:
             /scripts/marches_derives.py
             /scripts/discret.py
             /marches_oddspapi.json
+            /scripts/derives_prives.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -228,11 +229,15 @@ jobs:
           python scripts/sceau.py reveler . || echo '::warning::sceaux non révélés'
       # 17/12/2026 (paquet 1056, Lucas : « On doit garder toutes les informations que l'on relève […] ») : les relevés de
       # la nuit (parts/hist_derives_*, écrits par fetch_book_curves) des DEUX dernières semaines seulement — la vue privée
-      # y lit la ligne exacte des jeux et des aces de ses 7 derniers jours. Ces semaines ne partent jamais au coffre
-      # (archiver_vieux_mois : 70 jours au moins) : pas de rapatriement archive_io ici. Jamais bloquant.
-      - name: Relevés de la nuit, semaines récentes (paquet 1056)
+      # y lit la ligne exacte des jeux et des aces de ses 7 derniers jours. Jamais bloquant.
+      # 1057 (17/12/2026, Lucas : « passe les en privé ») : ils ne sont plus dans git — rapatriés du coffre R2 privé
+      # (scripts/derives_prives.py ; tant qu'une semaine n'y est pas encore, sa copie git est reprise). Sans secrets R2 :
+      # les copies locales seulement. Des nombres seulement dans le journal.
+      - name: Relevés de la nuit, semaines récentes (paquet 1056, coffre 1057)
         continue-on-error: true
-        run: git sparse-checkout add "/parts/hist_derives_$(date -u +%G-W%V)*" "/parts/hist_derives_$(date -u -d '8 days ago' +%G-W%V)*" || true
+        env:
+          DERIVES_PRIVES: ${{ vars.DERIVES_PRIVES || 'prive' }}
+        run: python3 scripts/derives_prives.py tirer --semaines 2 || true
       # 30/11/2026 (paquet 589) : sélection PRIVÉE de l'algo (victoire, jeux, aces, combiné) sur le site complet, avant
       # sa copie publique ; une fois par jour à partir de 8 h à Paris, figée au coffre R2 ; jamais bloquant
       - name: Sélection privée du jour (Telegram privé)

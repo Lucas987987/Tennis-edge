@@ -149,6 +149,7 @@ jobs:
             archives_coffre.json
             scripts/profil_matchs.py
             parts/hist_derives_*
+            scripts/derives_prives.py
             historique/tennis_data.csv.gz
             scripts/actus_gc.py
             scripts/open_pages.py
@@ -344,6 +345,17 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: python3 scripts/archive_io.py rapatrier 'parts/hist_derives_*'
+      # 1057 (17/12/2026, Lucas : « passe les en privé ») — les relevés dérivés ne sont plus dans git : tous rapatriés du
+      # coffre R2 privé dans parts/ (exclus de git sur ce runner) pour bilan_derives et les décalages. Sans secrets R2 :
+      # les copies locales seulement. Des nombres seulement dans le journal.
+      - name: Relevés dérivés — rapatrier du coffre (paquet 1057)
+        continue-on-error: true
+        env:
+          DERIVES_PRIVES: ${{ vars.DERIVES_PRIVES || 'prive' }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python3 scripts/derives_prives.py tirer || true
       # 1049 (16/12/2026, Lucas : « ITF : résultats et calendrier, sans aucun % ») — le PROGRAMME ITF d'aujourd'hui à + 3
       # jours. 1051 : relevé par son propre workflow (programme_itf.yml, toutes les 2 heures) et déposé au coffre ; ici,
       # seulement RELU (aucune clé d'API dans ce workflow). Jamais bloquant : sans programme, les pages ITF montrent les

@@ -45,6 +45,13 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: python3 scripts/cotes_privees.py pull || true
+      # 1057 (17/12/2026, Lucas : « passe les en privé ») — les relevés des marchés dérivés ont le coffre R2 privé pour
+      # source : TOUS rapatriés (le rattrapage relit 60 jours pour ne jamais redemander un match), fusionnés dans les
+      # copies locales (ajout seul). Retour arrière : DERIVES_PRIVES=depot (scripts/derives_prives.py).
+      - name: Relevés dérivés — rapatrier du coffre (paquet 1057)
+        env:
+          DERIVES_PRIVES: ${{ vars.DERIVES_PRIVES || 'prive' }}
+        run: python3 scripts/derives_prives.py tirer --ecrivain || true
 
       - name: Restaurer les partitions de courbes archivées
         run: python scripts/restore_curves.py || true
@@ -58,13 +65,21 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python scripts/discret.py -- python scripts/rattrapage_derives.py
+      # 1057 : les relevés de ce passage partent au coffre privé (vérifiés) ; au premier passage, ceux encore dans git y
+      # partent aussi puis sortent du suivi. Ce pas échoue (visible) seulement si des relevés n'ont pu être sauvegardés.
+      - name: Relevés dérivés — envoyer au coffre (paquet 1057)
+        if: always()
+        env:
+          DERIVES_PRIVES: ${{ vars.DERIVES_PRIVES || 'prive' }}
+        run: python3 scripts/derives_prives.py envoyer
       - name: Commit
+        if: always()
         run: |
           find . -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null || true
           find . -name '*.pyc' -delete 2>/dev/null || true
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add -- parts/hist_derives_* 2>/dev/null || true
+          # 1057 : plus jamais les relevés dérivés ici (coffre privé ; retraits et .gitignore indexés par derives_prives.py)
           for f in derives_absences.json derives_rattrapage.json marches_oddspapi.json; do [ -f "$f" ] && git add -- "$f"; done
           git diff --cached --quiet && { echo "Rien de nouveau."; exit 0; }
           git commit -m "Marchés dérivés : rattrapage Pinnacle $(date -u +%FT%TZ)"

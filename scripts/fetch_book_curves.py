@@ -449,6 +449,10 @@ def main():
         sizes = {}
         # .jsonl ET .jsonl.gz (compression du 16/08/2026)
         for p in glob.glob('parts/hist_*.jsonl') + glob.glob('parts/hist_*.jsonl.gz'):
+            # 1057 (17/12/2026, Lucas : « passe les en privé ») : les relevés dérivés sont au coffre privé
+            # (scripts/derives_prives.py) — ni leurs noms ni leurs tailles dans ce fichier public
+            if os.path.basename(p).startswith('hist_derives_'):
+                continue
             sizes[p] = round(os.path.getsize(p) / 1e6, 1)
         with open('hist_curves_meta.json', 'w', encoding='utf-8') as f:
             json.dump({'last_write': datetime.datetime.utcnow().isoformat(),
