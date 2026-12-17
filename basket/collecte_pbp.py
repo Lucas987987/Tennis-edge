@@ -97,6 +97,10 @@ def collecter(saison, en_cours, fin, get=CO.http, journal=print):
         n += 1
         if n % 50 == 0:
             ecrire(doc)
+    if en_cours and n == 0 and os.path.exists(chemin(saison)):
+        # 1067 (17/12/2026) : la saison en cours passe désormais chaque jour (basket_quotidien.yml) ; sans match nouveau, le
+        # fichier n'est pas réécrit (le dépôt ne grossit pas pour rien)
+        return 0, f'{len(doc["matchs"])}/{len(nums)} matchs, rien de nouveau' + (f', {vides} illisibles' if vides else '')
     doc['complet'] = not en_cours and all(str(g) in doc['matchs'] for g in nums)
     doc['maj'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
     ecrire(doc)
