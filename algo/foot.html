@@ -358,6 +358,7 @@ function vueMatch() {
   if (st === 'fini') h += `<p>${tx("% figé au coup d'envoi", '% frozen at kick-off')} · ${vuJuste(m)}</p>`
     + (m.prol ? `<p class="sub" style="margin:0">${Array.isArray(m.s90) && m.s90.length === 2 ? tx(`Les pronostics portent sur le temps réglementaire : jugé sur le score à 90 minutes (${m.s90[0]}-${m.s90[1]}), pas sur le score après prolongation.`, `Predictions cover regular time: judged on the 90-minute score (${m.s90[0]}-${m.s90[1]}), not on the score after extra time.`) : tx('Match allé en prolongation : le score à 90 minutes manque à nos relevés, les pronostics du temps réglementaire ne sont pas jugés sur ce match.', 'This match went to extra time: the 90-minute score is missing from our records, so regular-time predictions are not judged on it.')}</p>` : '');   // 988
   h += favBoutons(m) + '</div>';   // 961 : ⭐ suivre chacune des deux équipes
+  h += vidFoot(m);   // 1059 : 🎬 la vidéo du match (administrateur)
   // 1012 : les onglets du match — « Résumé » montre tout (comme avant), les autres une seule partie ; « Classement » : le
   // tableau de la compétition, les deux équipes surlignées
   const OM = ongletsMatch(m), mo = OM.some(x => x[0] === E.mo) ? E.mo : 'tout', vu = c => mo === 'tout' || mo === c;
@@ -531,7 +532,30 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-fav]'); if (b) { e.preventDefault(); favBasculer(b.dataset.fav); return; }
   const n = e.target.closest('[data-ft-notif]'); if (n) { e.preventDefault(); notifActiver(n); }
 });
-fetch('/compte/api/moi', { cache: 'no-store', credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(o => { favLire(o); if (D) rend(); }).catch(() => {});
+fetch('/compte/api/moi', { cache: 'no-store', credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(o => { favLire(o); ADMIN_V = !!(o && o.admin); if (D) rend(); }).catch(() => {});   // 1059 : + administrateur (bouton 🎬)
+
+/* ------------------------------------------------------------------ 1059 : vidéo d'un match (administrateur) */
+// 17/12/2026 (paquet 1059, Lucas : « On doit travailler sur les vidéos foot pour les partages ») — ADMIN : 🎬 sur le détail
+// d'un match, « L'algo rejoue le match ». Le worker (POST /video/foot, compte administrateur exigé, comme /video/basket)
+// lance le workflow foot_video.yml ; la vidéo arrive sur le Telegram privé, et en Short YouTube avec le second bouton.
+// Rien ne change pour un visiteur (/compte/api/moi → admin).
+let ADMIN_V = false;
+const VIDF = { id: null, msg: '' };
+function vidFoot(m) {
+  if (!ADMIN_V || !m || !m.id || !m.p || !Array.isArray(m.buts)) return '';
+  const id = esc(m.id);
+  return `<div class="puces" style="flex-wrap:wrap;margin:8px 0"><button type="button" class="puce" data-vidf="${id}" data-vidf-yt="0">🎬 Vidéo · l'algo rejoue le match</button><button type="button" class="puce" data-vidf="${id}" data-vidf-yt="1">🎬 + Short YouTube</button>${VIDF.id === m.id && VIDF.msg ? `<span class="sub" role="status" style="align-self:center">${esc(VIDF.msg)}</span>` : ''}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-vidf]'); if (!b || !ADMIN_V) return;
+  const id = b.dataset.vidf, yt = b.dataset.vidfYt === '1';
+  if (yt && typeof confirm === 'function' && !confirm('Publier aussi cette vidéo en Short YouTube ?')) return;
+  VIDF.id = id; VIDF.msg = '⏳ Lancement…'; rend();
+  fetch('/video/foot', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, youtube: yt }) })
+    .then(r => r.json().catch(() => ({}))).then(o => { VIDF.msg = (o.ok ? '✅ ' : '⚠️ ') + (o.message || 'Réponse illisible.'); rend(); })
+    .catch(() => { VIDF.msg = '⚠️ Pas de réponse du serveur.'; rend(); });
+});
+/* 1059-fin */
 
 /* ------------------------------------------------------------------ 977 : les décalages du jour */
 // 14/12/2026 (paquet 977, Lucas : « voir si quand telle équipe a tel % de chances de gagner, ça se produit réellement ou

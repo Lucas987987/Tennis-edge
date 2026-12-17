@@ -1,0 +1,87 @@
+name: Foot - vidéo du match rejoué (paquet 1059)
+
+# 17/12/2026 — paquet 1059 (Lucas : « On doit travailler sur les vidéos foot pour les partages »). L'équivalent foot de la
+# vidéo basket : « L'ALGO REJOUE LE MATCH », vidéo verticale 1080×1920 (~25–35 s, son de stade), en français. Règle du
+# match type et de l'affiche du jour : foot/video_foot.py et foot/post_foot.py (affiche_jour).
+#  - À la demande : bouton 🎬 de la page foot (administrateur), par le worker (POST /video/foot) → match = l'identifiant,
+#    youtube = non par défaut. La vidéo arrive sur le Telegram privé (avec le brouillon X) ; Short YouTube si demandé.
+#  - Chaque jour où il y a des matchs foot publiés : le worker Cloudflare lance seul ce workflow (videoFootJour, une fois
+#    par jour de Paris, à partir de 14 h 37) avec match vide et youtube = oui : l'affiche du jour tous championnats
+#    → Telegram privé, Short YouTube et Reel Instagram. Elle remplace l'ancienne vidéo « l'affiche de Ligue des champions
+#    du soir » (video_question.yml, sujet cl), qui n'est plus lancée seule.
+# Lit site/algo/foot.json au coffre R2. Pas d'artefact (le dépôt est public), rien de commité ; le journal ne montre que
+# l'identifiant du match, des comptes et des oui/non, jamais un jeton.
+on:
+  workflow_dispatch:
+    inputs:
+      match:
+        description: "Match (F1:2026-12-20:Lens:Paris SG…) ; vide = l'affiche du jour, tous championnats"
+        required: false
+        default: ''
+      youtube:
+        description: "Publier aussi en Short YouTube (le passage automatique le fait, avec le Reel Instagram)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+# une file par vidéo demandée (plusieurs boutons 🎬 à la suite ne s'annulent pas entre eux)
+concurrency:
+  group: foot-video-${{ inputs.match }}
+  cancel-in-progress: false
+
+jobs:
+  video:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /foot/video_foot.py
+            /foot/video_foot_scene.html
+            /foot/post_foot.py
+            /basket/video_basket.py
+            /basket/post_offerts.py
+            /simulateur/telegram_envoi.py
+            /scripts/video_question.py
+            /scripts/publier_youtube.py
+            /scripts/publier_instagram.py
+            /algo/polices/
+            /scripts/r2_io.py
+            /scripts/installer_video.sh
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Navigateur et ffmpeg
+        run: |
+          bash scripts/installer_video.sh
+          pip install --quiet numpy
+
+      - name: Vidéo et envois
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          MATCH: ${{ inputs.match }}
+          YOUTUBE: ${{ inputs.youtube }}
+        run: |
+          if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::error::Telegram non configuré : vidéo non envoyée.'; exit 1; fi
+          opt=""; [ "$YOUTUBE" = "true" ] && opt="--youtube"
+          python foot/video_foot.py --coffre --match "$MATCH" --sortie videos $opt

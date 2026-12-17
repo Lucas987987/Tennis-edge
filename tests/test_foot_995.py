@@ -234,7 +234,9 @@ def test_branchements_995():
             if l.strip().startswith(("name:", "- name:")):
                 assert ": " not in l.split("name:", 1)[1].strip(), l    # aucun « : » suivi d'un espace dans un nom
     k = (R / "workers/algo/worker.js").read_text(encoding="utf-8")
-    assert "videoFootCL(env).catch(() => null)" in k and "videoQuestion(env).catch(() => null)]));" in k
+    # 1059 : la vidéo du soir de Ligue des champions n'est plus lancée par le cron, remplacée par la vidéo foot du jour
+    assert "videoFootCL(env).catch(() => null)" not in k and "videoFootJour(env, (event && event.scheduledTime) || Date.now()).catch(() => null)" in k
+    assert "export async function videoFootCL(" in k and "videoQuestion(env).catch(() => null)]));" in k
     assert "inputs: { essai: 'false', sujet: 'cl' }" in k and "notifsButsFoot(env, (divs) => footDirectCoupes(divs))" in k
     rx = re.search(r"export const REELS = /(.+?)/;", k).group(1).replace("\\/", "/")
     assert re.match(rx, "/reels/foot.mp4") and re.match(rx, "/reels/tennis.mp4") and not re.match(rx, "/reels/../x.mp4")
