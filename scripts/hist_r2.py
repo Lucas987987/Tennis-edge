@@ -412,12 +412,15 @@ def pull(environ=None, cache_dir=None):
     git, n'est donc jamais touchée)."""
     from_cache = _cache_in(cache_dir, environ)
     rep = r2_io.materialize_hist(force=True, environ=environ)
-    _cache_out(cache_dir, [n for n, v in rep.items() if v == "telecharge"])
+    # 1058 (17/12/2026, Lucas : « passe entièrement en privé les courbes de prix des books ») : une partition
+    # courante reprise plus longue au coffre (« rafraichi ») va aussi au cache ; le cache n'est repris que si son
+    # empreinte égale celle du manifeste, donc jamais une version périmée.
+    _cache_out(cache_dir, [n for n, v in rep.items() if v in ("telecharge", "rafraichi")])
     if from_cache:
         print(f"Historique : {from_cache} partition(s) reprise(s) du cache.")
-    got = sum(1 for v in rep.values() if v == "telecharge")
+    got = sum(1 for v in rep.values() if v in ("telecharge", "rafraichi"))
     print(f"Historique R2 : {got} partition(s) rapatriée(s), "
-          f"{sum(1 for v in rep.values() if v == 'present')} déjà présente(s). "
+          f"{sum(1 for v in rep.values() if v in ('present', 'couvert'))} déjà présente(s). "
           f"{r2_io.ops_summary()}")
     return 0
 
