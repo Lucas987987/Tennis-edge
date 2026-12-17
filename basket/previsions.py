@@ -60,6 +60,8 @@ CLE_SUIVI = 'site/algo/basket_suivi.json'        # 761 : les % publiés avant ch
 CLE_COMPTE = 'site/algo/basket_compte.json'      # 846 : compte gratuit confirmé — le % de chaque match (comme le tennis)
 CLE_PLUS = 'site/algo/basket_plus.json'          # 942 : le complet sans l'historique des joueurs (servi à l'accès Plus)
 CLE_JEUX = 'site/algo/basket_jeux.json'          # 942 : l'historique des joueurs, à part (public)
+CLE_FICHE = 'site/algo/basket_fiche.json'        # 1067 : la fiche joueur (basket/fiche_plus.py), accès Plus, chargée à la demande
+CLE_FICHE_LIBRE = 'site/algo/basket_fiche_libre.json'   # 1067 : la même, joueurs des seuls matchs ouverts
 LANCEMENT = '2026-12-08'
 # 773 — FANTÔME « avantage du terrain par compétition » (Lucas : « oui, mets le fantôme en place »). RÈGLE fixée le
 # 08/12/2026, avant tout match jugé : avantage choisi sur la validation 2015-16 → 2019-20 seule, les autres réglages
@@ -1486,6 +1488,16 @@ def main(argv):
             m['offert'] = True
     libre = version_libre(doc, offerts, maintenant)
     compte = version_compte(doc, offerts, maintenant)          # 846
+    fiche = fiche_libre = None
+    try:   # 1067 (17/12/2026, Lucas : « que la fiche joueur basket dépasse celle d'un concurrent ») : occasions de rebond,
+        # face-à-face depuis 2007-08, profil de l'adversaire, saison précédente — fichier à part, chargé à la demande
+        import fiche_plus as FPL
+        import projection as PJ_
+        fiche = FPL.fiche_europe(M, doc, brut, EJ.NOMS, arrondi, PJ_.poss, PJ_.minutes_match, journal=lambda t: print(t, flush=True))
+        fiche_libre = FPL.version_libre(fiche, FPL.joueurs_ouverts(libre))
+    except Exception as x:  # noqa: BLE001 — sans fiche enrichie plutôt que rien
+        print('1067 : fiche joueur indisponible :', type(x).__name__, flush=True)
+        fiche = fiche_libre = None
     print('Fantôme « terrain par compétition » :', suivi.get('_fantome_terrain') or 'aucun match jugé encore', flush=True)
     print('Offerts :', ', '.join(offerts) or 'aucun', '· bilan depuis le lancement :',
           {k: v for k, v in doc['bilan_direct'].items() if k != 'depuis'}, flush=True)
@@ -1506,6 +1518,10 @@ def main(argv):
             json.dump(libre, f, ensure_ascii=False, separators=(',', ':'))
         with open(re.sub(r'(\.json)?$', '_compte.json', locale, count=1), 'w', encoding='utf-8') as f:
             json.dump(compte, f, ensure_ascii=False, separators=(',', ':'))
+        for suff, x in (('_fiche.json', fiche), ('_fiche_libre.json', fiche_libre)):   # 1067
+            if x is not None:
+                with open(re.sub(r'(\.json)?$', suff, locale, count=1), 'w', encoding='utf-8') as f:
+                    json.dump(x, f, ensure_ascii=False, separators=(',', ':'))
     if r2:
         T = 'application/json; charset=utf-8'
         r2.put(CLE_SUIVI, json.dumps(suivi, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)
@@ -1514,6 +1530,9 @@ def main(argv):
         r2.put(CLE_COMPTE, json.dumps(compte, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)   # 846
         r2.put(CLE_PLUS, json.dumps(plus, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)       # 942
         r2.put(CLE_JEUX, json.dumps(jeux, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)       # 942
+        if fiche is not None:                                                                                            # 1067
+            r2.put(CLE_FICHE, json.dumps(fiche, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)
+            r2.put(CLE_FICHE_LIBRE, json.dumps(fiche_libre, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), content_type=T)
         import arena_basket                      # 767 : le petit fichier lu par l'Arena (arena/basket.json, jamais public)
         arena_basket.envoyer(r2, doc, suivi, offerts, maintenant)
         print('Envoyé au coffre : complet (accès Plus), version libre, suivi.', flush=True)
