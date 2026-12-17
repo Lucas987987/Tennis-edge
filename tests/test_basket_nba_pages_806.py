@@ -141,7 +141,12 @@ def test_adresses_propres_et_uniques(tmp_path):
     for c in G:
         assert re.fullmatch(r'(?:en/)?nba/(?:(?:match|equipe|joueur)/[a-z0-9]+(?:-[a-z0-9]+)*|matchs|equipes|joueurs|projection|classement-algo|stats-avancees|meilleurs-[a-z0-9-]+|curiosites)\.html|sitemap-nba\.xml', c), c   # 873-874 ; 889 : curiosites
     locs = re.findall(r'<loc>([^<]+)</loc>', G['sitemap-nba.xml'])
-    assert len(locs) == len(set(locs)) == len(G) - 1
+    # 1065 (17/12/2026, Lucas : « retirer de Google les pages trop minces ») : le plan = toutes les pages SAUF celles en
+    # noindex (scripts/seo_qualite.py) — ici les joueurs de moins de BASKET_JOUEUR_MIN matchs (R7)
+    retirees = {c for c, p in G.items() if c.endswith('.html') and 'content="noindex, follow"' in p}
+    assert retirees and all('/joueur/' in c for c in retirees)
+    assert len(locs) == len(set(locs)) == len(G) - 1 - len(retirees)
+    assert not {'https://gamesetalgo.com/' + c[:-5] for c in retirees} & set(locs)
     # deux matchs entre les mêmes équipes le même jour de Paris, et deux joueurs du même nom : le numéro départage
     M = dict(MATCHS)
     M['401000050'] = match('2026-12-08T03:30Z', 'NO', 'GS', 100, 90)
@@ -299,7 +304,7 @@ def test_donnees_structurees_fil_d_ariane_et_adresses_officielles(tmp_path):
         assert f'<link rel="canonical" href="https://gamesetalgo.com{chemin}">' in p, c
         for L, pre in (('fr', ''), ('en', '/en'), ('x-default', '')):
             assert f'<link rel="alternate" hreflang="{L}" href="https://gamesetalgo.com{pre}{sans}">' in p, (c, L)
-        assert 'noindex' not in p and 'aria-label="' in p
+        assert ('noindex' not in p or ('/joueur/' in c and p.count('content="noindex, follow"') == 1)) and 'aria-label="' in p   # 1065 : R7
         for lien in re.findall(r'href="(/[^"]*)"', re.sub(r'<a class="lg"[^>]*>', '', p)):   # hors bouton de langue : les liens restent dans la langue
             if lien.startswith(('/nba/', '/en/nba/', '/basket/', '/en/basket/')):
                 assert lien.startswith('/en/') == c.startswith('en/'), (c, lien)

@@ -52,6 +52,9 @@ import re
 import sys
 import unicodedata
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts'))
+import seo_qualite as SQ  # noqa: E402  (1065 : les pages minces hors de Google — la règle unique indexable())
+
 ICI = os.path.dirname(os.path.abspath(__file__))
 SITE = 'https://gamesetalgo.com'
 BASE = '/basket'
@@ -1842,10 +1845,21 @@ def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES, car
     PROFIL['curio'] = bool(page_curiosites(E, auj, 'fr'))        # 889 : un lien seulement si la page existe
     pages, plan = {}, []
     jour = auj.isoformat()
+    plaf = SQ.Plafonds()                                         # 1065 : « plus de vague » (plafond par famille)
+    decision = {}                                                # 1065 : {chemin: indexable ?}, décidé en français
 
-    def poser(L, chemin, texte, maj):
+    def poser(L, chemin, texte, maj, famille=None, infos=None):
+        # 1065 (17/12/2026, Lucas : « retirer de Google les pages trop minces ») : une page d'une famille générée en
+        # masse passe par seo_qualite.indexable() ; retirée, elle garde tout son contenu, reçoit « noindex, follow » et
+        # sort du plan du site (jamais une page noindex dans le plan)
+        # (le corps utile, R6, se mesure sur la page française ; l'anglaise suit la même décision)
+        if famille and (L == langues[0] or chemin not in decision):
+            decision[chemin] = SQ.indexable(famille, dict(infos or {}, texte=SQ.longueur_utile(texte)))
+        if famille and not (decision[chemin] and plaf.accepter(famille, L)):
+            texte = SQ.marquer_noindex(texte)
         pages[(pre(L) + chemin)[1:] + '.html'] = texte
-        plan.append((pre(L) + chemin, maj))
+        if not SQ.est_noindex(texte):
+            plan.append((pre(L) + chemin, maj))
     for L in langues:
         poser(L, f'{BASE}/equipes', index_equipes(E, saison, L), jour)
         poser(L, f'{BASE}/matchs', index_matchs(joues, venir, saison, auj, L), jour)
@@ -1873,13 +1887,14 @@ def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES, car
         if t_k:
             poser(L, f'{BASE}/comparer', t_k, jour)
         for m in venir:
-            poser(L, f"{BASE}/match/{m['id']}", page_a_venir(m, E, J, L), jour)
-        for m in joues:
-            poser(L, f"{BASE}/match/{m['id']}", page_match(m, E, J, P.get(m['id']), L), min(jour, max(m['date'].isoformat(), LANCEMENT)))
+            poser(L, f"{BASE}/match/{m['id']}", page_a_venir(m, E, J, L), jour, 'basket_match_a_venir')   # 1065 : gardées
+        for m in joues:                                          # 1065 : feuille de match complète — gardées (R6 seulement)
+            poser(L, f"{BASE}/match/{m['id']}", page_match(m, E, J, P.get(m['id']), L), min(jour, max(m['date'].isoformat(), LANCEMENT)), 'basket_match_joue')
         for x in E.values():
-            poser(L, f"{BASE}/equipe/{x['slug']}", page_equipe(x, E, J, L), min(jour, max(x['matchs'][-1]['date'].isoformat(), LANCEMENT)))
-        for j in J.values():
-            poser(L, f"{BASE}/joueur/{j['slug']}", page_joueur(j, E, J, L), min(jour, max(j['lignes'][-1][0]['date'].isoformat(), LANCEMENT)))
+            poser(L, f"{BASE}/equipe/{x['slug']}", page_equipe(x, E, J, L), min(jour, max(x['matchs'][-1]['date'].isoformat(), LANCEMENT)), 'basket_equipe')
+        for j in sorted(J.values(), key=lambda j: -len(j['lignes'])):   # 1065 : R7 — « bien remplie » : BASKET_JOUEUR_MIN matchs joués
+            poser(L, f"{BASE}/joueur/{j['slug']}", page_joueur(j, E, J, L), min(jour, max(j['lignes'][-1][0]['date'].isoformat(), LANCEMENT)),
+                  'basket_joueur', {'n': len(j['lignes'])})
     pages[SITEMAP] = sitemap(plan)
     # 853 : une image de partage par match récent ou à venir (cartes_basket.py) ; sans Pillow, l'image générique
     import cartes_basket as CB

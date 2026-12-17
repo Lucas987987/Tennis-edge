@@ -27,6 +27,7 @@ jobs:
             /badminton/
             /tennis_de_table/elo_tt.py
             /historique/badminton/
+            /scripts/seo_qualite.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
