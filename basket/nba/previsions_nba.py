@@ -79,6 +79,8 @@ CLE_COMPTE = 'site/algo/nba_compte.json'         # 846 : compte gratuit confirm�
 CLE_PLUS = 'site/algo/nba_plus.json'             # 942 : le complet sans l'historique des joueurs (servi à l'accès Plus)
 CLE_JEUX = 'site/algo/nba_jeux.json'             # 942 : l'historique des joueurs, à part (public)
 CLE_APERCU_COMPTE = 'prive/nba/apercu_nba_compte.json'
+CLE_FICHE = 'site/algo/nba_fiche.json'           # 1067 : la fiche joueur (basket/fiche_plus.py), accès Plus, chargée à la demande
+CLE_FICHE_LIBRE = 'site/algo/nba_fiche_libre.json'   # 1067 : la même, joueurs des seuls matchs ouverts (offerts ou commencés)
 COMP = 'N'
 JOURS_FINIS = 10                                 # matchs joués gardés dans le document (jours de New York)
 ROTATION_N, H2H_N, JEUX_N = 5, 6, 40   # 803 : comme l'Europe (Lucas)
@@ -1091,6 +1093,17 @@ def main(argv=None, maintenant=None):
     if not publie:
         doc['apercu'] = True
     libre = version_libre(doc, offerts, quand)
+    fiche_ = None
+    try:   # 1067 (17/12/2026, Lucas : « que la fiche joueur basket dépasse celle d'un concurrent ») : occasions de rebond,
+        # face-à-face depuis 2015-16, profil de l'adversaire, saison précédente — fichier à part, chargé à la demande
+        import fiche_plus as FPL
+        fiche_ = FPL.fiche_nba(M, doc, brut, valeurs18, journal=lambda t: print(t, flush=True))
+        fiche_libre_ = FPL.version_libre(fiche_, FPL.joueurs_ouverts(libre))
+        print(f"1067 : fiche joueur NBA : {len(json.dumps(fiche_, separators=(',', ':'))) // 1024} Ko (libre : "
+              f"{len(json.dumps(fiche_libre_, separators=(',', ':'))) // 1024} Ko)", flush=True)
+    except Exception as x:  # noqa: BLE001 — sans fiche enrichie plutôt que rien
+        print('1067 : fiche joueur indisponible :', type(x).__name__, flush=True)
+        fiche_ = None
     cle_compte = CLE_COMPTE if publie else CLE_APERCU_COMPTE        # 846
     loc[cle_compte] = base + '_compte.json'
     import alleger as AL                                          # 942 : l'historique des joueurs à part (servi sous /nba_jeux.json)
@@ -1101,6 +1114,9 @@ def main(argv=None, maintenant=None):
     if publie:
         loc[CLE_PLUS], loc[CLE_JEUX] = base + '_plus.json', base + '_jeux.json'
         vers += [(CLE_PLUS, plus_), (CLE_JEUX, jeux_)]
+        if fiche_ is not None:                                    # 1067
+            loc[CLE_FICHE], loc[CLE_FICHE_LIBRE] = base + '_fiche.json', base + '_fiche_libre.json'
+            vers += [(CLE_FICHE, fiche_), (CLE_FICHE_LIBRE, fiche_libre_)]
     ou = [F.ecrire_json(r2, k, loc[k], d, prive=not publie) for k, d in vers]
     if publie and r2 is not None:                                 # 927 : la question « Bats la projection » de l'Arena
         try:

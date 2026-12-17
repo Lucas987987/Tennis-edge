@@ -186,13 +186,18 @@ export const RESERVES = Object.freeze({ '/site.json': 'site.json', '/donnees.jso
   '/nba.json': 'nba_plus.json',   // 802 : NBA (basket/nba/previsions_nba.py, quand PUBLIER_NBA est vrai) ; accès Plus ; 942 : sans l'historique des joueurs
   '/foot.json': 'foot.json',   // 949 : foot (foot/previsions_foot.py) ; complet = accès Plus
   '/basket.json': 'basket_plus.json',   // 752 : basket (basket/previsions.py, envoyé à R2) ; 761 : lancé, complet = accès Plus ; 942 : idem
+  // 1067 (17/12/2026, Lucas : « que la fiche joueur basket dépasse celle d'un concurrent ») : la fiche joueur (occasions de
+  // rebond, face-à-face sur longue période, profil de l'adversaire, saison précédente), chargée à la demande par
+  // algo/basket.html (basket/fiche_plus.py) ; même contrôle d'accès que /nba.json et /basket.json
+  '/nba_fiche.json': 'nba_fiche.json', '/basket_fiche.json': 'basket_fiche.json',
   '/selection.json': 'selection_admin.json' });   // 599 : « Confiance du jour » (simulateur/selection_du_jour.py), administrateur seul
 // 573 : l'Open d'Australie simulé en entier (simulateur/tableau_tournoi.py)
 // 499 : version libre de chaque fichier réservé (par défaut celle du tennis) ; 573 : tableau, top 3 seulement
 export const LIBRES = Object.freeze({ '/tt.json': 'tt_libre.json', '/bad.json': 'bad_libre.json', '/tableau_ao.json': 'tableau_ao_libre.json',
   '/nba.json': 'nba_libre.json',   // 802 : NBA, deux matchs offerts par jour
   '/foot.json': 'foot_libre.json',   // 949 : foot, deux matchs offerts par jour
-  '/basket.json': 'basket_libre.json' });   // 761 : basket, deux matchs offerts par jour
+  '/basket.json': 'basket_libre.json',   // 761 : basket, deux matchs offerts par jour
+  '/nba_fiche.json': 'nba_fiche_libre.json', '/basket_fiche.json': 'basket_fiche_libre.json' });   // 1067 : les joueurs des seuls matchs ouverts (offerts ou commencés)
 // 846 (10/12/2026, Lucas : « comme le tennis ») : un compte gratuit CONFIRMÉ reçoit le % de chaque match de basket
 // (EuroLeague, EuroCup, NBA) ; le score attendu, les joueurs et la Demande restent à l'accès Plus
 export const COMPTES = Object.freeze({ '/basket.json': 'basket_compte.json', '/nba.json': 'nba_compte.json', '/foot.json': 'foot_compte.json' });   // 949 : foot, le % principal de chaque match
