@@ -99,8 +99,9 @@ def test_matchs_lignes_et_jamais_itf(tmp_path):
     L = doc['joueurs'][a]
     assert [x[0] for x in L] == ['2026-12-09', '2026-12-08', '2026-12-05', '2026-12-03', '2026-12-01']   # abandon écarté ; 2025 : hors fenêtre
     m9, m8, m5, m3 = L[0], L[1], L[2], L[3]
-    assert m9[1] == 'Duva' and m9[6:] == [23, 10, 6, 0, 2, 2]         # vue de Laurent (away) ; breaks = balles subies − sauvées par Duval
-    assert m8[6:] == [21, 11, None, None, None, 3]                    # ITF : super tie-break = 1 jeu, aucune stat inventée
+    # 1068 : une ligne gagne 4 cases (potentiel et profil, tests/test_mpm_tennis_1068.py) — on lit ici les 12 premières
+    assert m9[1] == 'Duva' and m9[6:12] == [23, 10, 6, 0, 2, 2]       # vue de Laurent (away) ; breaks = balles subies − sauvées par Duval
+    assert m8[6:12] == [21, 11, None, None, None, 3]                  # ITF : super tie-break = 1 jeu, aucune stat inventée
     assert m5[1] == 'Faur' and m5[6:8] == [15, 3] and m5[4:6] == ['d', 1]
     assert m3[4:6] == ['t', 0] and m3[11] == 3
     assert m9[2] == 61 and L[3][2] == 140                              # classement juste avant le match (photo du 30/11)
@@ -161,10 +162,10 @@ def test_main_journal_sans_nom(tmp_path, capsys):
     finally:
         T.construire = real
     out = capsys.readouterr().out
-    assert 'Match par match (1066) : 1 matchs, 2 joueurs' in out
+    assert 'Match par match (1068) : 1 matchs, 2 joueurs' in out      # 1068 : même journal, numéro du paquet qui l'écrit
     for nom in ('Laurent', 'Duval', 'Margaux', 'Ines'):
         assert nom not in out
-    assert json.loads(sortie.read_text(encoding='utf-8'))['paquet'] == 1066
+    assert json.loads(sortie.read_text(encoding='utf-8'))['paquet'] == 1068
 
 
 # ------------------------------------------------------------------ branchements
