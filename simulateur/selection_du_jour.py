@@ -51,6 +51,7 @@ import math
 import os
 import re          # 1055 (17/12/2026, Lucas : « une image […] sans le % de réussite ») : contrôle des textes
 import sys
+import unicodedata  # 1056 (17/12/2026, Lucas : « On doit garder toutes les informations […] ») : noms des matchs
 from zoneinfo import ZoneInfo
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -544,10 +545,12 @@ def resultat_du_pari(x, reels):
 # les sélections figées (prive/selection/AAAA-MM-JJ.json, jamais réécrites) : tout est lu au moment d'écrire la vue.
 #   VICTOIRE : la cote Pinnacle du joueur que la sélection a utilisée (cote_pinnacle), avec l'heure de son relevé
 #     retrouvée dans closing_lines.json (dernier point à cette cote, au plus tard à l'heure où la sélection a été faite).
-#   NOMBRE DE JEUX et ACES : aucun relevé des prix ne contient ces lignes — capture_closing.py ne relève que le vainqueur
-#     du match et les sets 1 et 2 (closing_lines.json, live_odds.json, matches_oddspapi.json) ; la collecte des totaux de
-#     jeux (games_markets.py, ancien fournisseur) est désactivée ; les aces ne sont relevés nulle part. D'où « cote non
-#     relevée », jamais une cote inventée (ni la cote juste déguisée).
+#   NOMBRE DE JEUX et ACES : 1056 (17/12/2026) — CORRECTION du commentaire du 1055, qui disait ces lignes relevées nulle
+#     part : capture_closing.py ne relève en effet que le vainqueur et les sets 1 et 2, MAIS fetch_book_curves.py garde
+#     depuis le 21/10/2026 les totaux et handicaps de jeux de Pinnacle (parts/hist_derives_*, scripts/marches_derives.py),
+#     et depuis le 17/12/2026 TOUS les marchés (aces compris) ; seulement LA NUIT, après le début des matchs. Depuis le
+#     1056, scripts/cotes_selection.py relève aussi, juste après que la sélection est figée, tout ce que la source rend
+#     pour ses matchs (prive/selection/cotes/AAAA-MM-JJ.json). Voir « 1056 : la ligne exacte » plus bas.
 #   COMBINÉ : le produit des cotes réelles des jambes, seulement quand toutes sont connues.
 JOURS_FR = ('lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche')
 MOIS_FR = ('janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre',
@@ -609,9 +612,13 @@ def texte_releve(t, jour):
     return f"relevée à {hm}" if p.date().isoformat() == jour else f"relevée le {p.strftime('%d/%m')} à {hm}"
 
 
-def cote_reelle(x, idxh, jour, avant=None):
-    """1055 : la cote réelle de la référence pour ce pari, ou None (« cote non relevée »).
-    {'valeur', 'reference', 'releve_utc', 'texte'} ; le texte n'affiche jamais le nom de la référence."""
+def cote_reelle(x, idxh, jour, avant=None, releve=None, derives=None):
+    """1055 : la cote réelle de la référence pour ce pari, ou None (« cote non relevée » / « ligne non proposée »).
+    {'valeur', 'reference', 'releve_utc', 'texte'} ; le texte n'affiche jamais le nom de la référence.
+    1056 : Victoire — la cote utilisée par la sélection (1055), sinon la ligne exacte comme ci-dessous ; Nombre de jeux
+    et Aces — le prix Pinnacle de la LIGNE EXACTE choisie : d'abord le relevé du jour de la sélection (`releve`,
+    prive/selection/cotes/<jour>.json), sinon les relevés de la nuit (`derives`, parts/hist_derives_*) : 6 h avant le
+    début, sinon 2 h avant, sinon la clôture, en le disant. Jamais une cote inventée ni la cote juste déguisée."""
     if x.get('rubrique') in ('victoire', 'variante') and isinstance(x.get('cote_pinnacle'), (int, float)) \
             and x['cote_pinnacle'] > 1:
         c = float(x['cote_pinnacle'])
@@ -619,7 +626,155 @@ def cote_reelle(x, idxh, jour, avant=None):
         texte = f"cote {c:.2f}".replace('.', ',')
         return {'valeur': c, 'reference': 'pinnacle', 'releve_utc': t.isoformat(timespec='minutes') if t else None,
                 'texte': texte + (f" · {texte_releve(t, jour)}" if t else '')}
-    return None                    # jeux et aces : aucun relevé des prix ne contient ces lignes (voir plus haut)
+    return cote_de_la_ligne(x, jour, releve, derives)[0]
+
+
+# ------------------------------------------------------------------ 1056 : la ligne exacte (relevé du jour, puis la nuit)
+# 1056 (17/12/2026, Lucas : « On doit garder toutes les informations que l'on relève sur les côtes..ça peut toujours
+# servir. Fais les 3 points et je voudrais la possibilité de faire une image de chaque catégorie également »).
+#   « plus de 22,5 jeux » → marché 'total_jeux 22.5', issue Over ; « moins de 6,5 aces dans le match » → 'total_aces 6.5',
+#   issue Under ; « X gagne » → 'winner', issue 1 (joueur « home » de la source) ou 2. Clés de scripts/marches_derives.
+#   La référence est Pinnacle (son nom n'est jamais affiché). Si elle a été relevée pour ce match mais sans cette ligne :
+#   « ligne non proposée » ; si rien n'a été relevé : « cote non relevée ».
+REF = 'pinnacle'
+PREFIXE_COTES = PREFIXE + 'cotes/'
+_PARI_LIGNE = re.compile(r'^(plus|moins) de (\d+(?:,\d+)?) (jeux|aces)\b')
+LIBELLE_NUIT = (('a_6h', '6 h avant'), ('a_2h', '2 h avant'), ('cloture', 'clôture'))
+
+
+def _cle_noms(nom):
+    s = unicodedata.normalize('NFKD', str(nom or '')).encode('ascii', 'ignore').decode().lower()
+    return ''.join(sorted(m for m in re.split(r'[^a-z]+', s) if m))
+
+
+def ligne_du_pari(x, inverse=False):
+    """1056 : (clé du marché, issue) du pari, ou None. inverse : le « home » de la source est l'« away » du pari."""
+    p = str(x.get('pari') or '')
+    m = _PARI_LIGNE.match(p)
+    if m and x.get('rubrique') in ('jeux', 'aces'):
+        L = float(m.group(2).replace(',', '.'))
+        return f"{'total_jeux' if m.group(3) == 'jeux' else 'total_aces'} {L:g}", ('Over' if m.group(1) == 'plus' else 'Under')
+    if x.get('rubrique') in ('victoire', 'variante') and x.get('home') and p.endswith(' gagne'):
+        joueur_home = p.startswith(x['home'])
+        return 'winner', ('1' if joueur_home != bool(inverse) else '2')
+    return None
+
+
+def _ligne_derives(x, derives):
+    """La ligne de parts/hist_derives_* (Pinnacle) du match du pari, ou None : par uid, sinon par noms à ±1 jour."""
+    if not derives:
+        return None
+    d = (derives.get('uid') or {}).get(x.get('uid'))
+    if d:
+        return d
+    try:
+        j = _utc(x['debut']).date()
+    except (KeyError, TypeError, ValueError):
+        return None
+    p = frozenset((_cle_noms(x.get('home')), _cle_noms(x.get('away'))))
+    for jour in (j, j - dt.timedelta(days=1), j + dt.timedelta(days=1)):
+        d = (derives.get('noms') or {}).get((jour.isoformat(), p))
+        if d:
+            return d
+    return None
+
+
+def cote_de_la_ligne(x, jour, releve=None, derives=None):
+    """1056 : (cote | None, texte si absente). cote = {'valeur', 'reference', 'releve_utc', 'texte', 'source'}."""
+    c2 = lambda v: f"{v:.2f}".replace('.', ',')  # noqa: E731
+    vu = False
+    m = ((releve or {}).get('matchs') or {}).get(x.get('uid'))
+    if m:
+        ref = (m.get('cotes') or {}).get(REF)
+        if ref:
+            vu = True
+            ld = ligne_du_pari(x, m.get('inverse'))
+            o = (ref.get(ld[0]) or {}).get(ld[1]) if ld else None
+            v = (o or {}).get('prix')
+            if isinstance(v, (int, float)) and v > 1:
+                t = _utc(m['releve_le']) if m.get('releve_le') else None
+                return ({'valeur': float(v), 'reference': REF, 'source': 'releve',
+                         'releve_utc': t.isoformat(timespec='minutes') if t else None,
+                         'texte': f"cote {c2(v)}" + (f" · {texte_releve(t, jour)}" if t else '')}, None)
+    d = _ligne_derives(x, derives)
+    if d and d.get('marches'):
+        vu = True
+        inverse = _cle_noms(d.get('home')) == _cle_noms(x.get('away')) and _cle_noms(d.get('home')) != _cle_noms(x.get('home'))
+        ld = ligne_du_pari(x, inverse)
+        o = ((d['marches'].get(ld[0]) or {}).get(ld[1]) or {}) if ld else {}
+        for champ, lib in LIBELLE_NUIT:
+            v = o.get(champ)
+            if isinstance(v, (int, float)) and v > 1:
+                return ({'valeur': float(v), 'reference': REF, 'source': champ, 'releve_utc': None,
+                         'texte': f"cote {c2(v)} · {lib}"}, None)
+    return None, ('ligne non proposée' if vu else 'cote non relevée')
+
+
+def semaines(jours):
+    """1056 : les semaines ISO (« 2026-W51 ») des partitions parts/hist_derives_* qui peuvent porter ces jours."""
+    out = set()
+    for j in jours:
+        try:
+            d = dt.date.fromisoformat(str(j)[:10])
+        except ValueError:
+            continue
+        for e in (d, d + dt.timedelta(days=1)):          # écrit la nuit suivante (23 h 45 UTC, parfois après minuit)
+            a, s_, _ = e.isocalendar()
+            out.add(f"{a}-W{s_:02d}")
+    return out
+
+
+def charger_derives(racine, jours):
+    """1056 : {'uid': {uid: ligne}, 'noms': {(jour, {clés des noms}): ligne}} — les lignes Pinnacle de
+    parts/hist_derives_* des semaines de ces jours seulement (fichiers du dépôt ; .jsonl ou .jsonl.gz)."""
+    out = {'uid': {}, 'noms': {}}
+    S = semaines(jours)
+    J = set()
+    for j in jours:
+        try:
+            d0 = dt.date.fromisoformat(str(j)[:10])
+        except ValueError:
+            continue
+        J |= {(d0 + dt.timedelta(days=k)).isoformat() for k in (-1, 0, 1)}
+    for chemin in sorted(glob.glob(os.path.join(racine, 'parts', 'hist_derives_*'))):
+        nom = os.path.basename(chemin)
+        if not any(nom.startswith(f'hist_derives_{s_}') for s_ in S):
+            continue
+        try:
+            f = gzip.open(chemin, 'rt', encoding='utf-8') if nom.endswith('.gz') else open(chemin, encoding='utf-8')
+            with f:
+                for l in f:
+                    try:
+                        d = json.loads(l)
+                    except ValueError:
+                        continue
+                    if not isinstance(d, dict) or d.get('book') != REF or not isinstance(d.get('marches'), dict):
+                        continue
+                    jour = str(d.get('commence_time') or '')[:10]
+                    if jour not in J:
+                        continue
+                    u = d.get('uid')
+                    if u and len(d['marches']) >= len((out['uid'].get(u) or {}).get('marches') or {}):
+                        out['uid'][u] = d
+                    k = (jour, frozenset((_cle_noms(d.get('home')), _cle_noms(d.get('away')))))
+                    if len(d['marches']) >= len((out['noms'].get(k) or {}).get('marches') or {}):
+                        out['noms'][k] = d
+        except (OSError, EOFError, ValueError):
+            continue
+    return out
+
+
+def releves_du_coffre(r2, jours):
+    """1056 : {jour: relevé du jour de la sélection} (prive/selection/cotes/AAAA-MM-JJ.json), jamais bloquant."""
+    out = {}
+    for j in sorted(set(jours)):
+        try:
+            b = r2.get(PREFIXE_COTES + j + '.json')
+            if b:
+                out[j] = json.loads(b)
+        except Exception:  # noqa: BLE001
+            continue
+    return out
 
 
 def cote_combinee(cotes):
@@ -648,31 +803,43 @@ def image_sure(img):
     return not any(any(m in s for m in INTERDITS_IMAGE) or SUR_N_CAS.search(s) for s in textes(img))
 
 
+CATEGORIES_IMAGE = (('victoire', 'VICTOIRE', 'Victoire'), ('jeux', 'NOMBRE DE JEUX', 'Nombre de jeux'),
+                    ('aces', 'ACES', 'Aces'))
+
+
 def image_partage(S, cotes, h):
     """1055 : les textes de l'image à partager (dessinée par la page, côté navigateur) — l'heure de Paris, le circuit, les
     joueurs, le pari et la cote réelle si on l'a ; JAMAIS la réussite, « sur N cas », la cote juste ni le nom d'un book.
-    `cotes` : {(uid, pari): cote_reelle | None}. None si rien à montrer ou si un texte interdit s'y glissait."""
+    `cotes` : {(uid, pari): cote_reelle | None}. None si rien à montrer ou si un texte interdit s'y glissait.
+    1056 (17/12/2026, Lucas : « je voudrais la possibilité de faire une image de chaque catégorie également ») : chaque
+    rubrique porte sa clé (« cle ») et `categories` donne, pour chaque catégorie présente (victoire, jeux, aces, combine),
+    le titre de SON image (« La sélection de l'algo · Victoire · jeudi 17 décembre ») et le nom du fichier ; même charte,
+    mêmes interdits. Le combiné garde son nom de fichier (…-combine.png) ; son image suit désormais la même charte."""
     def ligne(x):
         c = cotes.get((x['uid'], x['pari']))
         return {'heure': h(x), 'circuit': CIRCUIT_IMAGE.get(x['circuit'], x['circuit']), 'match': f"{x['home']} – {x['away']}",
                 'choix': x['pari'], 'prix': (f"cote {c['valeur']:.2f}".replace('.', ',') if c else '')}
-    rubriques = []
-    for rub, titre in (('victoire', 'VICTOIRE'), ('jeux', 'NOMBRE DE JEUX'), ('aces', 'ACES')):
+    date = date_longue(S['jour'])
+    titre = "La sélection de l'algo"
+    rubriques, categories = [], {}
+    for rub, majuscules, nom in CATEGORIES_IMAGE:
         L = S.get(rub) or []
         if L:
-            rubriques.append({'titre': titre, 'lignes': [ligne(x) for x in L]})
+            rubriques.append({'cle': rub, 'titre': majuscules, 'lignes': [ligne(x) for x in L]})
+            categories[rub] = {'titre': f"{titre} · {nom} · {date}", 'fichier': f"selection-{S['jour']}-{rub}"}
     comb = None
     c = S.get('combine')
     if c:
         pc_ = cote_combinee([cotes.get((x['uid'], x['pari'])) for x in c['jambes']])
-        comb = {'titre': 'COMBINÉ', 'lignes': [ligne(x) for x in c['jambes']],
+        comb = {'cle': 'combine', 'titre': 'COMBINÉ', 'lignes': [ligne(x) for x in c['jambes']],
                 'prix': (f"cote {pc_:.2f}".replace('.', ',') if pc_ else '')}
+        categories['combine'] = {'titre': f"{titre} · Combiné · {date}", 'fichier': f"selection-{S['jour']}-combine"}
     if not rubriques and not comb:
         return None
-    img = {'titre': f"La sélection de l'algo · {date_longue(S['jour'])}", 'titre_combine': f"Le combiné de l'algo · "
-           f"{date_longue(S['jour'])}", 'rubriques': rubriques, 'combine': comb, 'site': 'gamesetalgo.com',
-           'mention': MENTION_JEU, 'bouton': '📤 Image à partager', 'bouton_combine': '📤 Image du combiné',
-           'fichier': f"selection-{S['jour']}"}
+    img = {'titre': f"{titre} · {date}", 'titre_combine': (categories.get('combine') or {}).get('titre'),
+           'rubriques': rubriques, 'combine': comb, 'categories': categories, 'site': 'gamesetalgo.com',
+           'mention': MENTION_JEU, 'bouton': '📤 Image à partager', 'bouton_combine': '📤 Image',
+           'bouton_categorie': '📤 Image', 'fichier': f"selection-{S['jour']}"}
     return img if image_sure(img) else None
 
 
@@ -690,9 +857,11 @@ def filtres_txt(k):
     return f"{n} match{'s' if n > 1 else ''} éligible{'s' if n > 1 else ''} : " + (', '.join(parts) if parts else 'aucun écarté') + '.'
 
 
-def vue_site(S, B, figee, historique, resultats, closing, maintenant):
+def vue_site(S, B, figee, historique, resultats, closing, maintenant, releves=None, derives=None):
     """Ce que montre la section : textes prêts à afficher (la page n'ajoute que la mise en forme).
-    600 : champs structurés pour l'affichage en cartes (jauge de réussite, pastilles, résumé du jour, barres du suivi)."""
+    600 : champs structurés pour l'affichage en cartes (jauge de réussite, pastilles, résumé du jour, barres du suivi).
+    1056 : `releves` {jour: prive/selection/cotes/<jour>.json} et `derives` (charger_derives) donnent la cote de la ligne
+    exacte des jeux et des aces ; l'historique des 7 jours montre aussi la cote de chaque choix quand elle est connue."""
     h = lambda x: _utc(x['debut']).astimezone(PARIS).strftime('%H:%M')  # noqa: E731
     pc = lambda p: f"{round(100 * p)} %"  # noqa: E731
     c2 = lambda x: f"{x:.2f}".replace('.', ',')  # noqa: E731
@@ -706,12 +875,15 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
         avant = _utc(S['genere_le']) if S.get('genere_le') else None
     except ValueError:
         avant = None
-    cotes = {}
+    cotes, absences = {}, {}
+    releves = releves or {}
 
     def cote_de(x):
         k = (x['uid'], x['pari'])
         if k not in cotes:
-            cotes[k] = cote_reelle(x, idxh, S['jour'], avant)
+            cotes[k] = cote_reelle(x, idxh, S['jour'], avant, releves.get(S['jour']), derives)
+            if cotes[k] is None:                                             # 1056 : ligne non proposée / non relevée
+                absences[k] = cote_de_la_ligne(x, S['jour'], releves.get(S['jour']), derives)[1]
         return cotes[k]
 
     def etat(x):
@@ -729,7 +901,7 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
         co = cote_de(x)                                                     # 1055
         if rub != 'combine':
             chips += [f"sur {x['n_reussite']} cas", f"cote juste {c2(x['cote_juste'])}"]
-        chips.append(co['texte'] if co else 'cote non relevée')             # 1055 : « cote 1,72 · relevée à 8 h 10 »
+        chips.append(co['texte'] if co else absences.get((x['uid'], x['pari']), 'cote non relevée'))   # 1055, 1056
         if rub in ('victoire', 'variante') and x.get('cote_pinnacle') and x.get('p_pinnacle') is not None:
             chips.append(f"{pc(x['p_pinnacle'])} sans marge")               # 1055 : le nom de la référence n'est plus affiché
         if x.get('aces_prevus') is not None:
@@ -746,11 +918,11 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
         vide = "Rien qui passe les filtres aujourd'hui."
         if rub == 'victoire' and isinstance(S.get('filtres_victoire'), dict):
             vide += ' ' + filtres_txt(S['filtres_victoire'])                  # 644
-        blocs.append({'titre': titre, 'compte': f"{len(L)} choix" if L else '',
+        blocs.append({'titre': titre, 'cle': rub, 'compte': f"{len(L)} choix" if L else '',   # 1056 : cle → image
                       'vide': None if L else vide,
                       'lignes': [ligne(x, rub) for x in L]})
     c = S.get('combine')
-    bc = {'titre': '🔗 Combiné', 'combine': True, 'compte': f"{len(c['jambes'])} sélections" if c else '',
+    bc = {'titre': '🔗 Combiné', 'cle': 'combine', 'combine': True, 'compte': f"{len(c['jambes'])} sélections" if c else '',
           'vide': None if c else "Aucun duo à 70 % mesurés aujourd'hui.", 'lignes': []}
     if c:
         bc['lignes'] = [ligne(x, 'combine') for x in c['jambes']]
@@ -790,11 +962,18 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
         L = [(x, Eh.get((x['uid'], x['pari']))) for rub in ('victoire', 'jeux', 'aces') for x in sel.get(rub) or []]
         jug = [e for _, e in L if e]
         ok = sum(e == 'ok' for e in jug)
+        # 1056 : la cote de chaque choix des jours passés (relevé du jour, sinon la nuit : 6 h avant, 2 h avant, clôture)
+        try:
+            av_h = _utc(sel['genere_le']) if sel.get('genere_le') else None
+        except ValueError:
+            av_h = None
+        prix_h = lambda x: (cote_reelle(x, idxh, sel['jour'], av_h, releves.get(sel['jour']), derives) or {}).get('texte', '')  # noqa: E731,E501
         histo.append({'jour': dt.date.fromisoformat(sel['jour']).strftime('%d/%m'), 'ok': ok, 'ko': len(jug) - ok,
                       'nul': len(L) - len(jug), 'score': f"{ok}/{len(jug)}" if jug else '–',
                       'resume': f"{ok}/{len(jug)} réussis" + (f" · {len(L) - len(jug)} non jugés" if len(L) > len(jug) else ''),
                       'lignes': [{'texte': f"{x['home']} – {x['away']}", 'choix': x['pari'], 'etat': e or 'nul', 'uid': x['uid'],
-                                  'resultat': (resultat_du_pari(x, reels) or (None,))[0]} for x, e in L]})
+                                  'resultat': (resultat_du_pari(x, reels) or (None,))[0], 'prix': prix_h(x)}
+                                 for x, e in L]})
         if len(histo) >= JOURS_HISTO:
             break
     jour = dt.date.fromisoformat(S['jour']).strftime('%d/%m')
@@ -812,11 +991,11 @@ def vue_site(S, B, figee, historique, resultats, closing, maintenant):
             'avertissement': 'Privé. Pas un conseil : seule la CLV, sur au moins 30 paris, dira si la sélection a un avantage.'}
 
 
-def publier_vue(r2, S, B, figes, resultats, closing, maintenant):
+def publier_vue(r2, S, B, figes, resultats, closing, maintenant, releves=None, derives=None):
     """Range la section dans site/algo/selection_admin.json (servi au seul administrateur). Jamais bloquant."""
     try:
         f = next((x for x in figes if x.get('jour') == S['jour']), None)
-        V = vue_site(f or S, B, f is not None, figes, resultats, closing, maintenant)
+        V = vue_site(f or S, B, f is not None, figes, resultats, closing, maintenant, releves, derives)   # 1056
         r2.put(CLE_VUE, json.dumps(V, ensure_ascii=False, separators=(',', ':')).encode(), content_type='application/json')
         return True
     except Exception as e:  # noqa: BLE001
@@ -844,11 +1023,15 @@ def figer(r2, S):
         return False
 
 
+_FIGEE = re.compile(r'^' + re.escape(PREFIXE) + r'\d{4}-\d{2}-\d{2}\.json$')
+
+
 def figees(r2, jours=90):
     out = []
     try:
         for k, _ in r2.list(PREFIXE):
-            if k.endswith('.json'):
+            # 1056 : seulement prive/selection/AAAA-MM-JJ.json (le relevé du jour, prive/selection/cotes/, n'en est pas une)
+            if _FIGEE.match(k):
                 b = r2.get(k)
                 if b:
                     out.append(json.loads(b))
@@ -890,7 +1073,14 @@ def main(argv):
     if r2 is not None:                     # 599 : la section « Confiance du jour » (administrateur), à chaque passage
         if not any(x.get('jour') == S['jour'] for x in figes):
             figes = figees(r2)             # figée à l'instant : c'est elle que la section montre
-        publier_vue(r2, S, B, figes, resultats, closing, maintenant)
+        # 1056 : relevés du jour de la sélection (coffre) et de la nuit (parts/hist_derives_*) pour la vue et ses 7 jours
+        jours = [S['jour']] + sorted({x.get('jour') for x in figes if x.get('jour')}, reverse=True)[:JOURS_HISTO + 1]
+        try:
+            releves, derives = releves_du_coffre(r2, jours), charger_derives(racine, jours)
+        except Exception:  # noqa: BLE001 — jamais bloquant
+            releves, derives = {}, None
+        print(f"Relevés lus : {len(releves)} jour(s) au coffre, {len((derives or {}).get('uid') or {})} match(s) de la nuit")
+        publier_vue(r2, S, B, figes, resultats, closing, maintenant, releves, derives)
     return code
 
 

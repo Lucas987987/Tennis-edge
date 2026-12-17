@@ -16,6 +16,18 @@ Format COMPACT (stockage) : pas de courbe complète, mais pour chaque ligne et
 chaque issue : ouverture, cote 30 min avant le début, dernière cote d'avant-
 match, nombre de points, et si la ligne était la « principale » à la fin.
 Une ligne par (match, book) dans parts/hist_derives_<semaine>.jsonl.
+
+1056 (17/12/2026, Lucas : « On doit garder toutes les informations que l'on relève sur les côtes..ça peut toujours
+servir ») — resumer() garde désormais TOUS les marchés de la réponse, plus seulement TYPES :
+  - TYPES : clés INCHANGÉES ('total_jeux 22.5', 'handicap_sets -1.5'…), lues telles quelles par bilan_derives.py et
+    simulateur/etude_marches_derives.py ;
+  - les autres : slug stable du marketName ('total_aces', 'participant_1_total_games', 'total_tie_breaks',
+    'tie_break_first_set'…), suivi de ' <ligne>' si la ligne est numérique non nulle ou si le marché a plusieurs lignes
+    dans la table ; la période est ajoutée ('_p1'…) seulement si un même nom existe sur plusieurs périodes ;
+  - un marketId absent de la table est gardé sous 'marche_<id>', l'issue sous son outcomeId : rien ne se perd ;
+  - une issue inconnue de la table est gardée sous son outcomeId ;
+  - deux marketId différents qui tomberaient sur la même clé ET la même issue : le second prend 'clé~<id>'.
+Même format compact par issue. cle_marche() sert aussi au relevé du jour de la sélection (scripts/cotes_selection.py).
 """
 import datetime
 import json
@@ -30,6 +42,12 @@ TYPES = {
     'Total Games First Set': 'total_jeux_set1',
 }
 AVANT_MIN = 30
+# 1056 (17/12/2026, Lucas : « On doit garder toutes les informations […] ») : noms explicites des marchés hors TYPES
+# (les autres prennent le slug de leur marketName ; celui-ci est le même, écrit pour qu'il ne bouge jamais)
+EXPLICITES = {
+    'Total Aces': 'total_aces',
+    'Winner': 'winner',
+}
 
 
 def charger_table(chemin=TABLE, demander=None):
@@ -62,12 +80,64 @@ def _dt(ms):
     return datetime.datetime.utcfromtimestamp(int(ms) / 1000.0)
 
 
+def slug_marche(nom):
+    """1056 : slug stable d'un marketName (« Participant 1 Total Games » → 'participant_1_total_games')."""
+    import re
+    import unicodedata
+    s = unicodedata.normalize('NFD', str(nom or '').lower().strip())
+    s = ''.join(c for c in s if not unicodedata.combining(c))
+    return re.sub(r'[^a-z0-9]+', '_', s).strip('_') or 'marche'
+
+
+_INFOS = {'table': None, 'infos': None}
+
+
+def _infos(table):
+    """1056 : {nom: (nombre de lignes, nombre de périodes)} de la table (calculé une fois par table)."""
+    if _INFOS['table'] is table and _INFOS['infos'] is not None:
+        return _INFOS['infos']
+    lignes, periodes = {}, {}
+    for m in (table or {}).values():
+        if not isinstance(m, dict):
+            continue
+        n = m.get('marketName')
+        lignes.setdefault(n, set()).add(m.get('handicap'))
+        periodes.setdefault(n, set()).add(m.get('period'))
+    infos = {n: (len(lignes[n]), len(periodes[n])) for n in lignes}
+    _INFOS.update(table=table, infos=infos)
+    return infos
+
+
+def _num(h):
+    return isinstance(h, (int, float)) and not isinstance(h, bool)
+
+
+def cle_marche(table, market_id, outcome_id):
+    """1056 : (clé du marché, issue) d'un point de cote, pour TOUS les marchés.
+    TYPES : clé historique inchangée ; autres : slug + ligne ; inconnu de la table : ('marche_<id>', outcomeId)."""
+    m = (table or {}).get(str(market_id))
+    if not isinstance(m, dict) or not m.get('marketName'):
+        return f"marche_{market_id}", str(outcome_id)
+    nom, h = m['marketName'], m.get('handicap')
+    issue = (m.get('outcomes') or {}).get(str(outcome_id)) or str(outcome_id)
+    if nom in TYPES:                                    # clés historiques : surtout ne pas changer (lecteurs existants)
+        return (f"{TYPES[nom]} {h:g}" if _num(h) else TYPES[nom]), issue
+    nl, np_ = _infos(table).get(nom, (1, 1))
+    base = EXPLICITES.get(nom) or slug_marche(nom)
+    if np_ > 1 and m.get('period') not in (None, '', 'result'):
+        base += '_' + slug_marche(m['period'])
+    if _num(h) and (h != 0 or nl > 1):
+        base += f" {h:g}"
+    return base, issue
+
+
 def resumer(data, book, table, debut):
-    """Marchés dérivés d'une réponse historique : {'total_jeux 22.5': {'Over': {...}, 'Under': {...}}, …}.
-    `debut` : datetime naïf UTC du début annoncé."""
+    """Marchés d'une réponse historique : {'total_jeux 22.5': {'Over': {...}, 'Under': {...}}, 'total_aces 6.5': …}.
+    `debut` : datetime naïf UTC du début annoncé. 1056 : TOUS les marchés (voir l'en-tête), plus seulement TYPES."""
     series = ((data or {}).get('odds') or {}).get(book) or {}
     T = debut - datetime.timedelta(minutes=AVANT_MIN) if debut else None
     out = {}
+    source = {}                                          # 1056 : (clé, issue) → marketId, pour ne jamais écraser
     for serie in series.values():
         if not isinstance(serie, dict) or not serie:
             continue
@@ -82,14 +152,13 @@ def resumer(data, book, table, debut):
                 meta = meta or q
             except (TypeError, ValueError):
                 continue
-        if not pts or not meta:
+        if not pts or not meta or meta.get('marketId') is None:
             continue
-        m = table.get(str(meta.get('marketId')))
-        if not m or m.get('marketName') not in TYPES:
-            continue
-        issue = (m.get('outcomes') or {}).get(str(meta.get('outcomeId')))
-        if not issue:
-            continue
+        cle, issue = cle_marche(table, meta.get('marketId'), meta.get('outcomeId'))
+        mid = str(meta.get('marketId'))
+        if source.get((cle, issue), mid) != mid:        # 1056 : même clé, même issue, autre marché : gardé à part
+            cle = f"{cle}~{mid}"
+        source[(cle, issue)] = mid
         pts.sort()
         avant = [p for p in pts if debut is None or p[0] <= debut]
         a30 = [p for p in pts if T is not None and p[0] <= T]
@@ -97,8 +166,6 @@ def resumer(data, book, table, debut):
         # fait quelques heures avant le match ; la juger depuis l'ouverture mesure surtout l'information arrivée entre-temps)
         a6h = [p for p in pts if debut is not None and p[0] <= debut - datetime.timedelta(hours=6)]
         a2h = [p for p in pts if debut is not None and p[0] <= debut - datetime.timedelta(hours=2)]
-        h = m.get('handicap')
-        cle = f"{TYPES[m['marketName']]} {h:g}" if isinstance(h, (int, float)) else TYPES[m['marketName']]
         out.setdefault(cle, {})[issue] = {
             'ouverture': pts[0][1],
             'ouverture_t': pts[0][0].strftime('%Y-%m-%dT%H:%M:%SZ'),     # 29/10/2026 : l'heure, pour la CLV au 1er pronostic
@@ -110,6 +177,18 @@ def resumer(data, book, table, debut):
             'principale': avant[-1][2] if avant else pts[-1][2],
         }
     return out
+
+
+def a_derives(marches):
+    """1056 : True si au moins un marché des TYPES historiques est présent (ce que comptaient les bilans avant)."""
+    t = set(TYPES.values())
+    return any(str(k).split(' ')[0] in t for k in (marches or {}))
+
+
+def n_derives(marches):
+    """1056 : nombre de clés des TYPES historiques (l'ancien len(marches), pour départager deux lignes d'un même match)."""
+    t = set(TYPES.values())
+    return sum(1 for k in (marches or {}) if str(k).split(' ')[0] in t)
 
 
 def ligne(uid, fid, book, m, debut, marches):
