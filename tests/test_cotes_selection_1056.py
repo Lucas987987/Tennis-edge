@@ -296,8 +296,10 @@ def test_workflow_et_journal_public():
     for f in ('/scripts/cotes_selection.py', '/scripts/oddspapi_v5.py', '/scripts/marches_derives.py',
               '/scripts/discret.py', '/marches_oddspapi.json'):
         assert '            ' + f + '\n' in w, f
-    j = w.index('git sparse-checkout add "/parts/hist_derives_$(date -u +%G-W%V)*"')
-    assert j < i_sel
+    # 1057 (17/12/2026, Lucas : « passe les en privé ») : les relevés ne sont plus dans git — les deux dernières semaines
+    # viennent du coffre privé (scripts/derives_prives.py) au lieu d'un « git sparse-checkout add »
+    j = w.index('python3 scripts/derives_prives.py tirer --semaines 2')
+    assert j < i_sel and '            /scripts/derives_prives.py\n' in w
     for nom in re.findall(r'- name: (.*)', w):
         assert ': ' not in nom, nom
     # aucune trace de la clé dans les workflows du Lab ni dans pages.yml
