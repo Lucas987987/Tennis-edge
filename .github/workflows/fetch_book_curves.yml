@@ -59,6 +59,14 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: python3 scripts/cotes_privees.py pull || true
+      # 1057 (17/12/2026, Lucas : « passe les en privé ») — les relevés des marchés dérivés (parts/hist_derives_*) ont
+      # le coffre R2 privé pour source : la copie du coffre de la semaine en cours et de la précédente est FUSIONNÉE ici
+      # dans la copie locale avant d'y ajouter des lignes (ajout seul, rien de local n'est perdu). Retour arrière :
+      # variable DERIVES_PRIVES=depot (scripts/derives_prives.py). Des nombres seulement dans le journal.
+      - name: Relevés dérivés — rapatrier du coffre (paquet 1057)
+        env:
+          DERIVES_PRIVES: ${{ vars.DERIVES_PRIVES || 'prive' }}
+        run: python3 scripts/derives_prives.py tirer --ecrivain --semaines 2 || true
 
       - name: Installer le client R2 facultatif
         if: inputs.r2_v64_shadow == true && vars.R2_V64_SHADOW_ENABLED == 'true'
@@ -154,7 +162,20 @@ jobs:
           # pour un dépôt qui restait à 579 Mo. La compression des ticks est
           # désormais faite par chaque collecteur, sur ses propres partitions.
           EXTRA_GLOBS: ''
+          # 1057 : les relevés dérivés sont compressés par scripts/derives_prives.py (au coffre privé, sans nom dans le
+          # journal) — plus ici
+          MARKETS: 'book,set1,set2'
         run: python scripts/compress_hist_partitions.py || true
+
+      # 1057 (17/12/2026, Lucas : « passe les en privé ») — les relevés dérivés de ce passage partent au coffre privé
+      # (fusion par lignes, écriture conditionnelle, relecture) ; au premier passage, ceux encore dans git y partent
+      # aussi, vérifiés, puis sortent du suivi (git rm --cached + bloc .gitignore). Sans coffre avant cette migration :
+      # ils restent dans git comme avant. Après : rien dans git, et ce pas échoue (visible) si le coffre ne les a pas.
+      - name: Relevés dérivés — envoyer au coffre (paquet 1057)
+        if: always()
+        env:
+          DERIVES_PRIVES: ${{ vars.DERIVES_PRIVES || 'prive' }}
+        run: python3 scripts/derives_prives.py envoyer
 
       # 22/11/2026 (paquet 352) — COTES EN PRIVÉ, ÉTAPE 4 : courbes_absences.json envoyé(s) au coffre à chaque passage ; en mode
       # ETAT_CHAUD=prive, sorti(s) du dépôt public (scripts/cotes_privees.py). Des nombres seulement dans le journal.
@@ -196,7 +217,9 @@ jobs:
           # régénération de hist_curves_meta.json signalées par l'audit.
           # -A reste indispensable ICI pour enregistrer la SUPPRESSION des
           # .jsonl remplacés par leur .gz — mais restreint à parts/hist_*.
-          git add -A -- 'parts/hist_*' 2>/dev/null || true
+          # 1057 : jamais les relevés dérivés (coffre privé, scripts/derives_prives.py, qui indexe lui-même ses retraits
+          # et le .gitignore)
+          git add -A -- 'parts/hist_*' ':(exclude)parts/hist_derives_*' 2>/dev/null || true
           [ -f hist_curves_meta.json ] && git add -- hist_curves_meta.json
           # 27/10 : mémoire des « book ne cote pas ce match » et bilan de couverture.
           for f in courbes_absences.json courbes_couverture.json courbes_stats.json marches_oddspapi.json; do
