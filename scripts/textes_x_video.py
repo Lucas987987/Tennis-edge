@@ -11,6 +11,10 @@ basket : le match du jour FR), un message arrive sur le Telegram PRIVÉ avec, à
 Rien n'est publié tout seul. Jamais de conseil de pari, ni de cote. ≤ 280 caractères chacun.
 Usage : textes_x_video.py tennis "<A – B>" "<tournoi>" "<uid>"  |  textes_x_video.py basket "<id>" "<A – B>" "<compétition>"
 Sans TELEGRAM_TOKEN / TELEGRAM_CHAT_ID : affiche seulement (essai).
+1063 (17/12/2026, Lucas : « l'accroche réutilisable comme première ligne du brouillon X ») : basket, 4e argument
+facultatif, l'accroche de la vidéo (question courte tirée du % publié) : elle ouvre le post. Si le post dépasse 280
+caractères, on retire d'abord la compétition, puis l'accroche. Une accroche qui contiendrait un mot de pari est ignorée.
+Usage : textes_x_video.py basket "<id>" "<A – B>" "<compétition>" ["<accroche>"]
 """
 import html
 import json
@@ -39,9 +43,15 @@ def textes_tennis(titre, tournoi, uid):
     return post, f"Le % de l'algo et l'analyse complète, gratuits : {lien_tennis(uid)}"
 
 
-def textes_basket(mid, affiche, comp):
-    post = '\n'.join([f"🏀 {affiche}" + (f" · {comp}" if comp else ''), '',
-                      "L'algo a joué ce match 20 000 fois. Voici le match type 🎬", '', 'Et toi, qui gagne ?'])
+def textes_basket(mid, affiche, comp, accroche=''):
+    accroche = (accroche or '').strip()
+    if re.search(r'(?i)(?<!\w)(co' + r'tes?|pa' + r'ri|parier|mises?|va' + r'lue|bookmakers?|b' + r'ets?)(?!\w)', accroche):
+        accroche = ''
+
+    def post_(avec_comp, avec_acc):
+        return '\n'.join(([accroche, ''] if (accroche and avec_acc) else []) + [f"🏀 {affiche}" + (f" · {comp}" if comp and avec_comp else ''), '',
+                          "L'algo a joué ce match 20 000 fois. Voici le match type 🎬", '', 'Et toi, qui gagne ?'])
+    post = next((p for p in (post_(True, True), post_(False, True), post_(False, False)) if len(p) <= LIMITE), post_(False, False))
     return post, f"Le % de l'algo, le score attendu et les stats des joueurs : {lien_basket(mid)}"
 
 
@@ -68,8 +78,8 @@ def main(argv):
     if len(argv) < 3 or argv[1] not in ('tennis', 'basket'):
         print(__doc__)
         return 0
-    a = (argv[2:] + ['', '', ''])[:3]
-    post, rep = textes_tennis(*a) if argv[1] == 'tennis' else textes_basket(*a)
+    a = (argv[2:] + ['', '', '', ''])[:4]
+    post, rep = textes_tennis(*a[:3]) if argv[1] == 'tennis' else textes_basket(*a)
     if len(post) > LIMITE:
         post = post.replace(' · ' + a[1 if argv[1] == 'tennis' else 2], '', 1)
     print('Texte X de la vidéo :', 'envoyé' if envoyer(message(post, rep)) else 'non envoyé')

@@ -377,6 +377,26 @@ export async function basketCourbeMdj(req, env) {
   if (!o) return new Response(req.method === 'HEAD' ? null : '{"matchs":{}}', { headers: h });   // pas encore écrit : rien à montrer
   return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
 }
+// 1064 (17/12/2026, Lucas : « les courbes de prix pour le foot, comme au tennis et au basket ») — le prix de référence
+// 1 N 2 de chaque match de foot (foot/prix_direct_foot.py, coffre privé, à côté des fichiers du tennis et du basket) :
+//   /bc/foot_direct.json : toutes les courbes des matchs du site, avec la tranche et le mouvement — à l'accès Plus
+//     seulement (403 {"plus":false} sinon, jamais en cache), le même contrôle que /bc/direct.json au tennis ;
+//   /bc/foot_mdj.json : les seules courbes des matchs de foot offerts du jour (ni tranche, ni mouvement, ni nom de
+//     source, aucun autre match) — servi à TOUT LE MONDE, sans compte, avec un cache court (2 min).
+// Le tennis (bilanCotes, courbeMdj) et le basket (basketPrixDirect, basketCourbeMdj) ne sont pas touchés.
+export const FOOT_PRIX_DIRECT = '/bc/foot_direct.json', FOOT_PRIX_MDJ = '/bc/foot_mdj.json';
+export async function footPrixDirect(req, env) {
+  const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
+  if (!(await accesPlus(req, env))) return new Response(req.method === 'HEAD' ? null : '{"plus":false}', { status: 403, headers: h });
+  const o = await depuisR2(env, 'prive/site/bilan_cotes/foot_direct.json');
+  return o ? new Response(req.method === 'HEAD' ? null : o.body, { headers: h }) : new Response(req.method === 'HEAD' ? null : '{}', { status: 404, headers: h });
+}
+export async function footCourbeMdj(req, env) {
+  const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'public, max-age=120' };
+  const o = await depuisR2(env, 'prive/site/bilan_cotes/foot_mdj.json');
+  if (!o) return new Response(req.method === 'HEAD' ? null : '{"matchs":{}}', { headers: h });   // pas encore écrit : rien à montrer
+  return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
+}
 
 export async function publique(req, chemin, env) {
   if (BILAN_COTES.test(chemin)) return bilanCotes(req, chemin, env);   // 875
@@ -384,6 +404,8 @@ export async function publique(req, chemin, env) {
   if (chemin === BILAN_BASKET) return bilanBasket(req, env);   // 1042 : le même bilan, au basket
   if (chemin === BASKET_DIRECT) return basketPrixDirect(req, env);   // 1051 : la courbe du prix de chaque équipe, accès Plus
   if (chemin === BASKET_MDJ) return basketCourbeMdj(req, env);   // 1051 : celle des matchs de basket offerts du jour, à tous
+  if (chemin === FOOT_PRIX_DIRECT) return footPrixDirect(req, env);   // 1064 : le prix 1 N 2 de chaque match de foot, accès Plus
+  if (chemin === FOOT_PRIX_MDJ) return footCourbeMdj(req, env);   // 1064 : celui des matchs de foot offerts du jour, à tous
   if (chemin === DECALAGES) return DECALAGES_PUBLIC ? decalagesJour(req, env)   // 898 : les décalages du jour
     : new Response('{"vide":true}', { status: 404, headers: { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'no-store' } });   // 982 : retirés du site
   if (chemin === SURS) return SURS_PUBLIC ? sursJour(req, env)   // 999 : les plus sûrs du jour
@@ -747,7 +769,17 @@ function publiqueOuManifeste(req, url, env) {
   if (url.pathname === '/manifest.webmanifest' && !MARQUES.has(url.hostname)) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
   return publique(req, url.pathname, env);
 }
-export const PAGES_SITEMAP = ['/', '/methode.html', '/apropos.html', '/tennis-de-table', '/badminton'];   // 499 : tennis de table ; 520 : badminton
+// 1061 (17/12/2026, Lucas : « doublons http / www dans Search Console ») : l'adresse officielle d'une requête GET/HEAD
+// arrivée en http:// ou sur www.gamesetalgo.com (https://gamesetalgo.com + chemin + paramètres), ou null (déjà
+// officielle, autre hôte comme l'adresse technique workers.dev, autre méthode, connexion WebSocket).
+export function adresseOfficielle(req, url) {
+  if (!MARQUES.has(url.hostname)) return null;
+  if (req.method !== 'GET' && req.method !== 'HEAD') return null;
+  if ((req.headers.get('Upgrade') || '').toLowerCase() === 'websocket') return null;
+  if (url.protocol === 'https:' && url.hostname === 'gamesetalgo.com') return null;
+  return SITE_OFFICIEL + url.pathname + url.search;
+}
+export const PAGES_SITEMAP = ['/','/methode.html', '/apropos.html', '/tennis-de-table', '/badminton'];   // 499 : tennis de table ; 520 : badminton
 export function robotsTxt(officiel) {
   return officiel
     ? `User-agent: *\nAllow: /\nDisallow: /compte/\nDisallow: /live\nDisallow: /admin\n\nSitemap: ${SITE_OFFICIEL}/sitemap.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-tt.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-bad.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-basket.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-nba.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-foot.xml\n`   // 766 : basket ; 806 : NBA
@@ -1841,6 +1873,11 @@ export default {
   },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    // 1061 (17/12/2026, Lucas : « Search Console montre des adresses http:// et https://www. ») : une seule adresse
+    // officielle, AVANT toute autre route — http://… et www.… partent en 301 vers https://gamesetalgo.com (chemin et
+    // paramètres gardés). Seulement GET et HEAD (un POST redirigé perdrait son corps) et jamais une connexion WebSocket.
+    const canon = adresseOfficielle(req, url);
+    if (canon) return new Response(null, { status: 301, headers: { ...SECURITE, Location: canon, 'Cache-Control': 'public, max-age=86400' } });
     // 386 : entonnoir privé — une ouverture de la page publique (site.json) sur gamesetalgo.com, sans cookie
     if (url.pathname === '/site.json' && req.method === 'GET' && MARQUES.has(url.hostname) && ctx && ctx.waitUntil)
       ctx.waitUntil(compterVisite(req, env).catch(() => {}));

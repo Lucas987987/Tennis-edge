@@ -30,6 +30,9 @@ jobs:
           sparse-checkout: |
             /foot/
             /scripts/r2_io.py
+            /scripts/discret.py
+            /scripts/prix_direct.py
+            /scripts/bilan_cotes.py
             /scripts/allsports.py
             /scripts/indexnow.py
             /basket/pages_basket.py
@@ -195,6 +198,21 @@ jobs:
           python foot/previsions_foot.py --local /tmp/foot --r2 2>&1 | tee /tmp/prev.log
           echo '### Foot - prévisions' >> "$GITHUB_STEP_SUMMARY"
           sed 's/^/    /' /tmp/prev.log >> "$GITHUB_STEP_SUMMARY"
+      # 1064 (17/12/2026, Lucas : « les courbes de prix pour le foot, comme au tennis et au basket ») : le prix de
+      # référence 1 N 2 de chaque match à venir (foot/prix_direct_foot.py, règle dans sa docstring). Source : le fichier
+      # gratuit des matchs à venir de football-data, lu en mémoire (1 téléchargement, 0 requête au fournisseur payant) ;
+      # un point seulement quand un prix a changé → coffre privé prive/foot/cotes/prix.json, puis les courbes des matchs
+      # du site (/tmp/foot/foot.json, écrit à l'étape « Prévisions ») → prive/site/bilan_cotes/foot_direct.json (accès
+      # Plus) et foot_mdj.json (les matchs offerts du jour, pour tous). Rien dans le dépôt, rien dans foot/brut. Lancé sous
+      # scripts/discret.py : le journal public ne reçoit qu'un bilan technique. Jamais bloquant.
+      - name: Prix en direct du foot (1064)
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python scripts/discret.py -- python foot/prix_direct_foot.py --site /tmp/foot
       # 977 (14/12/2026, Lucas : « quand telle équipe a tel % de chances de gagner, ça se produit réellement ? ») : les
       # décalages du jour du foot (foot/decalages_foot.py, règle dans sa docstring). Les fichiers de football-data sont
       # lus en mémoire : seules les probabilités rendues justes vont au coffre privé (prive/foot/cotes/ : les saisons

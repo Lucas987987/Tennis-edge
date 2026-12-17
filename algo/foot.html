@@ -143,6 +143,11 @@ html[lang="en"] #seo{display:none}
 .dc-j{position:relative;height:8px;border-radius:4px;background:var(--line);margin:2px 0 6px}.dc-j i{display:block;height:100%;border-radius:4px;background:var(--p1)}.dc-j u{position:absolute;top:-3px;width:2px;height:14px;background:var(--ink)}
 .dc-a{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.88rem}.dc-a span:first-child{color:var(--dim)}
 details.dc-d summary{cursor:pointer;font-weight:700;padding:4px 0}
+/* 1064 : le prix de référence 1 N 2 en direct (fiche d'un match) */
+.pxf-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.pxf-t small{color:var(--dim);font-size:.75rem}
+.pxf-js{display:grid;gap:10px;margin:6px 0 0}@media (min-width:620px){.pxf-js{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pxf-e{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.pxf-n{margin:0 0 4px;font-weight:700;font-size:.9rem}
+.pxf-e svg{display:block;width:100%;height:auto}.pxf-e p{margin:4px 0 0;font-size:.84rem}.pxf-a{margin:8px 0 0;font-size:.88rem}.pxf-a a{color:var(--p1)}
 </style>
 </head>
 <body>
@@ -364,6 +369,7 @@ function vueMatch() {
   const OM = ongletsMatch(m), mo = OM.some(x => x[0] === E.mo) ? E.mo : 'tout', vu = c => mo === 'tout' || mo === c;
   h += `<div class="puces m-o" role="group" aria-label="${tx('Rubriques du match', 'Match sections')}">${OM.map(([c, l]) => `<button type="button" class="puce" data-mo="${c}" aria-pressed="${mo === c}">${l}</button>`).join('')}</div>`;
   if (mo === 'classement') return h + `<div class="carte">${tableClassement(m.div, new Set([m.dom, m.ext]))}</div>`;
+  if (vu('prono')) h += prixFoot(m);   // 1064 : le prix de référence 1 N 2 en direct (Plus ; pour tous sur un match offert)
   const ouvert = m.p && !m.verrou && (m.buts || Object.keys(m.p).some(k => k !== '1n2'));
   if (!vu('prono')) { /* un autre onglet : pas de pronostic ici */ }
   else if (ouvert) {
@@ -1304,6 +1310,80 @@ document.addEventListener('click', ev => {
   else if (d.clt !== undefined && d.clt.indexOf('|') > 0) { E.comp = d.clt.slice(0, d.clt.indexOf('|')); memComp(E.comp); E.surl = d.clt; E.onglet = 'classement'; E.lieu = ''; E.graph = false; E.sem = null; E.vue = 'comp'; scrollTo(0, 0); rend(); }
 });
 /* 1012-fin */
+/* ------------------------------------------------------------------ 1064 : le prix 1 N 2 en direct */
+// 17/12/2026 (paquet 1064, Lucas : « les courbes de prix pour le foot, comme au tennis et au basket »). Sur la fiche
+// d'un match : la courbe du prix de référence de chaque issue (1, nul, 2) depuis notre premier relevé, jusqu'au coup
+// d'envoi (foot/prix_direct_foot.py). Accès Plus : /bc/foot_direct.json (403 sans Plus, jamais demandé alors) ; sans
+// Plus, seulement sur un match offert du jour : /bc/foot_mdj.json (public). Aucun autre match ne déclenche de requête.
+// Variation arrondie à 0 % (moins de 0,5 % en valeur absolue) : « Prix stable ». La source n'est jamais nommée.
+// Une information : le % de l'algo n'en dépend pas.
+var PXF = { d: null, t: 0, att: null }, PXFO = { d: null, t: 0, att: null }, PXF_RELIRE = 180e3;   // var et function : utilisables même si la page se dessine avant la fin du script
+function pxfCharger(S, adresse, prive) {
+  if (S.att || typeof fetch !== 'function') return;
+  S.t = Date.now();
+  S.att = fetch(adresse, prive ? { credentials: 'same-origin', cache: 'no-store' } : { cache: 'no-cache' })
+    .then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(j => { const avant = JSON.stringify(S.d); S.d = j && typeof j === 'object' && j.matchs && typeof j.matchs === 'object' ? j : { matchs: {} };
+      S.t = Date.now(); S.att = null; if (D && E.vue === 'match' && JSON.stringify(S.d) !== avant) rend(); return S.d; });
+}
+function pxfLire(S, adresse, prive) {   // le fichier déjà lu (null tant qu'il n'est pas arrivé) ; demandé ou relu en arrière-plan
+  if (!S.d || Date.now() - S.t > PXF_RELIRE) pxfCharger(S, adresse, prive);
+  return S.d;
+}
+function pxfValide(dx) { return dx && Array.isArray(dx.j) && dx.j.length === 3 && dx.j.every(e => e && Array.isArray(e.c) && e.c.length >= 2) ? dx : null; }
+function pxfDe(m) {   // la courbe du match, ou null (aucune requête pour un match ancien, ni sans Plus hors match offert)
+  if (!m || !m.id || !(debut(m).getTime() > Date.now() - 72 * 3600e3)) return null;
+  if (PLUS()) { const J = pxfLire(PXF, '/bc/foot_direct.json', true); return J && J.matchs ? pxfValide(J.matchs[m.id]) : null; }
+  if (!m.offert || m.fini) return null;
+  const J = pxfLire(PXFO, '/bc/foot_mdj.json', false);
+  return J && J.matchs ? pxfValide(J.matchs[m.id]) : null;
+}
+function pxfNum(s) { return Number(String(s).replace(',', '.')); }
+function pxfMv(c) {   // mouvement depuis le premier relevé, en %
+  const a = pxfNum((c[0] || [])[1]), b = pxfNum((c[c.length - 1] || [])[1]);
+  return a > 1 && b > 1 ? Math.round(1000 * (b / a - 1)) / 10 : 0;
+}
+function pxfStable(mv) { return Math.round(Math.abs(Number(mv) || 0)) === 0; }   // arrondi à l'unité : moins de 0,5 % = stable
+function pxfNote(mv) {
+  if (pxfStable(mv)) return `= ${tx('Prix stable depuis notre premier relevé.', 'Stable price since our first reading.')}`;
+  return `${mv > 0 ? '▲' : '▼'} ${tx(mv > 0 ? 'En hausse de' : 'En baisse de', mv > 0 ? 'Up' : 'Down')} ${Math.round(Math.abs(mv))}${EN ? '%' : ' %'} ${tx('depuis notre premier relevé.', 'since our first reading.')}`;
+}
+function pxfFrais(dx) {
+  const age = Math.round((Date.now() - Date.parse(dx.maj)) / 60000);
+  if (Date.parse(dx.d) <= Date.now()) return tx("figée au coup d'envoi", 'frozen at kick-off');
+  if (!Number.isFinite(age)) return '';
+  const d = age < 120 ? `${Math.max(0, age)} min` : `${Math.floor(age / 60)} h`;
+  return tx(`dernier relevé il y a ${d}`, `last reading ${d} ago`);
+}
+function pxfCourbe(c, coul) {
+  const P = (c || []).map(x => [Date.parse(x[0]), pxfNum(x[1])]).filter(x => Number.isFinite(x[0]) && x[1] > 1);
+  if (P.length < 2) return '';
+  const vs = P.map(x => x[1]), f = v => v.toFixed(2).replace('.', EN ? '.' : ',');
+  let lo = Math.min(...vs), hi = Math.max(...vs);
+  const pad = Math.max(.02, (hi - lo) * .12); lo -= pad; hi += pad;
+  const W = 300, H = 84, x0 = 6, x1 = 294, y0 = 12, y1 = 68, t0 = P[0][0], t1 = Math.max(P[P.length - 1][0], t0 + 1);
+  const X = t => x0 + (x1 - x0) * (t - t0) / (t1 - t0), Y = v => y1 - (y1 - y0) * (v - lo) / (hi - lo), l = P[P.length - 1];
+  const hd = t => new Date(t).toLocaleString(LOC, { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
+  return `<svg viewBox="0 0 ${W} ${H + 14}" role="img" aria-label="${tx('de', 'from')} ${f(P[0][1])} ${tx('à', 'to')} ${f(l[1])}">`
+    + `<path d="M${P.map(q => X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(' L')}" fill="none" stroke="${coul}" stroke-width="2.4" stroke-linejoin="round"/>`
+    + `<circle cx="${X(P[0][0]).toFixed(1)}" cy="${Y(P[0][1]).toFixed(1)}" r="3.2" fill="var(--dim)"/><circle cx="${X(l[0]).toFixed(1)}" cy="${Y(l[1]).toFixed(1)}" r="4.6" fill="${coul}" stroke="var(--panel)" stroke-width="2"/>`
+    + `<text x="${(X(P[0][0]) + 6).toFixed(1)}" y="${(l[1] >= P[0][1] ? Math.min(H - 2, Y(P[0][1]) + 15) : Math.max(10, Y(P[0][1]) - 7)).toFixed(1)}" font-size="10" fill="var(--dim)">${f(P[0][1])}</text>`
+    + `<text x="${x1}" y="${Math.max(10, Y(l[1]) - 8).toFixed(1)}" font-size="11.5" font-weight="700" fill="var(--ink)" text-anchor="end">${f(l[1])}</text>`
+    + `<text x="${x0}" y="${H + 11}" font-size="9" fill="var(--dim)">${esc(hd(P[0][0]))}</text><text x="${x1}" y="${H + 11}" font-size="9" fill="var(--dim)" text-anchor="end">${esc(hd(l[0]))}</text></svg>`;
+}
+function prixFoot(m) {   // la carte de la fiche : '' tant qu'il n'y a pas de courbe
+  const dx = pxfDe(m);
+  if (!dx) return '';
+  const noms = [m.dom, tx('Nul', 'Draw'), m.ext], coul = ['var(--p1)', 'var(--dim)', 'var(--p2)'];
+  const J = dx.j.map((e, i) => { const svg = pxfCourbe(e.c, coul[i]); return svg ? `<div class="pxf-e"><p class="pxf-n">${i === 1 ? '' : (i ? '2 · ' : '1 · ')}${esc(noms[i])}</p>${svg}<p>${pxfNote(pxfMv(e.c))}</p></div>` : ''; }).join('');
+  if (!J) return '';
+  return `<div class="carte pxf"><div class="pxf-t"><b>${tx('📈 Leur prix en direct', '📈 Their price, live')}</b><small>${esc(pxfFrais(dx))}</small></div>`
+    + `<p class="sub" style="margin:4px 0 0">${tx("Le prix de référence de chaque issue (1, nul, 2) depuis notre premier relevé, jusqu'au coup d'envoi. Nos relevés sont espacés : la courbe n'a souvent que quelques points.", 'The reference price of each outcome (1, draw, 2) since our first reading, until kick-off. Our readings are spaced out: the chart often has only a few points.')}</p>`
+    + `<div class="pxf-js">${J}</div>`
+    + (PLUS() ? '' : `<p class="pxf-a"><a href="/#plus">🎁 ${tx('Courbe offerte sur ce match offert · avec Plus : sur tous les matchs', 'Free chart on this free match · with Plus: on every match')}</a></p>`)
+    + `<p class="sub" style="margin:6px 0 0">${tx("Information, pas un conseil. Le % de l'algo n'en dépend pas.", "Information, not advice. The algo's % does not use it.")}</p></div>`;
+}
+/* 1064-fin */
 </script>
 </body>
 </html>

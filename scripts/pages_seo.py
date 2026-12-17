@@ -89,7 +89,12 @@ T = {
         cta='Voir les matchs du jour', retour_matchs='← Tous les matchs analysés', retour_joueurs='← Tous les joueurs',
         retour_tournois='← Tous les tournois', retour_bilans='← Tous les bilans',
         meme_tournoi='Autres matchs du tournoi', face_a_face='Leurs autres matchs analysés', semaine_de='Bilan de la semaine',
-        titre_match='Pronostic {h} – {a} : résultat, % annoncé, cote juste et statistiques | {t} {y}',   # 845 : « cote juste »   # 632 : « pronostic » gardé après le match (Search Console)
+        titre_match='Pronostic {h} – {a} : résultat, cote juste et stats | {t} {y}',   # 1061 : plus court (Google coupe vers 60 caractères)   # 845 : « cote juste »   # 632 : « pronostic » gardé après le match (Search Console)
+        # 1061 (17/12/2026, Lucas : « améliorer titres et descriptions, Search Console ») : si le titre complet dépasse
+        # TITRE_MAX, le premier de ces titres plus courts qui tient (toujours « Pronostic A – B » en tête)
+        titres_match_courts=('Pronostic {h} – {a} : résultat et cote juste ({d})', 'Pronostic {h} – {a} : résultat ({d})',
+                             'Pronostic {h} – {a} : résultat', 'Pronostic {h} – {a}'),
+        desc_match_courte="{h} – {a}, {d} : l'algo donnait {f} gagnant à {p} (cote juste {c}). Résultat : {w} gagne{s}.",   # 1061
         desc_match='{h} – {a} ({t}, {d}) : Game Set Algo donnait {f} gagnant à {p} avant le match (cote juste {c}). Résultat : {w} gagne{s}. '
                    'Statistiques réelles contre prévues.',
         analyses='{n} match{s} analysé{s} par Game Set Algo', vd='{v} victoire{sv} – {d} défaite{sd}', sur='sur les matchs analysés.',
@@ -151,7 +156,10 @@ T = {
         cta="See today's matches", retour_matchs='← All analysed matches', retour_joueurs='← All players',
         retour_tournois='← All tournaments', retour_bilans='← All weekly records',
         meme_tournoi='Other matches in this tournament', face_a_face='Their other analysed matches', semaine_de='Weekly record',
-        titre_match='{h} vs {a} prediction and result: win probability, fair odds and stats | {t} {y}',   # 845 : « fair odds »   # 632 : « prediction » gardé (Search Console)
+        titre_match='{h} vs {a} prediction and result: fair odds & stats | {t} {y}',   # 1061 : plus court   # 845 : « fair odds »   # 632 : « prediction » gardé (Search Console)
+        titres_match_courts=('{h} vs {a} prediction and result ({d}): fair odds', '{h} vs {a} prediction and result ({d})',   # 1061
+                             '{h} vs {a} prediction and result', '{h} vs {a} prediction'),
+        desc_match_courte='{h} vs {a}, {d}: the algo gave {f} {p} to win (fair odds {c}). Result: {w} wins{s}.',   # 1061
         desc_match='{h} vs {a} ({t}, {d}): Game Set Algo gave {f} a {p} chance to win before the match (fair odds {c}). Result: {w} wins{s}. '
                    'Actual vs expected stats.',
         analyses='{n} match{s} analysed by Game Set Algo', vd='{v} win{sv} – {d} loss{sd}', sur='in analysed matches.',
@@ -194,9 +202,15 @@ T = {
 # ni le scénario, ni la fiabilité du match (le % est gratuit avec un compte : paquets 695 et 697) — l'affiche, la forme et la performance publiques des
 # joueurs, et le face-à-face déjà publié. Après le match, la même adresse devient la page du match terminé.
 T['fr']['venir'] = dict(
-    titre='Pronostic {h} – {a} : % de victoire, cote juste et scénario | {t} {y}',   # 845
+    # 1061 (17/12/2026, Lucas : « les recherches sont "X prediction today" ») : {j} = « aujourd'hui » le jour du match, sinon
+    # « du 18 déc. » ; titre complet, puis plus court s'il dépasse TITRE_MAX ; jamais un %, ni une cote juste chiffrée
+    titre='Pronostic {h} – {a} {j} : % et cote juste | {t}',   # 845 ; 1061
+    titres_courts=('Pronostic {h} – {a} {j} : % et cote juste', 'Pronostic {h} – {a} {j} : cote juste', 'Pronostic {h} – {a} {j}', 'Pronostic {h} – {a}'),
+    auj="aujourd'hui", du='du {d}',
     desc="{h} – {a} ({t}, {d}) : l'algorithme Game Set Algo simule le match 20 000 fois — % de victoire, cote juste, score set par set, "
          "jeux, aces, breaks et durée. Forme et statistiques des deux joueurs.",
+    desc_courte="{h} – {a} ({t}, {d}) : qui va gagner ? L'algo simule le match 20 000 fois : % de victoire, cote juste, score set par set.",   # 1061
+    desc_mini="{h} – {a}, {dc} : qui va gagner ? Le % de victoire et la cote juste de l'algo, sur 20 000 simulations.",   # 1061
     h1='Pronostic {h} – {a}', calcule="Ce que l'algorithme a calculé pour ce match",
     calcule_p="Le match a été simulé 20 000 fois, point par point. Le résultat est publié avant le début, puis jugé après, "
               "dans le bilan public.",
@@ -214,9 +228,13 @@ T['fr']['venir'] = dict(
     voir_joueur='Toute sa performance →', a_venir='Matchs à venir', prochain='Prochain match',
     face='Leurs matchs déjà analysés', vs='{h} – {a}', le_='le {d} à {hh}')
 T['en']['venir'] = dict(
-    titre='{h} vs {a} prediction & fair odds: win % and match scenario | {t} {y}',   # 845
+    titre='{h} vs {a} prediction {j}: fair odds & win % | {t}',   # 845 ; 1061 : « prediction today » le jour du match
+    titres_courts=('{h} vs {a} prediction {j}: fair odds & win %', '{h} vs {a} prediction {j}: fair odds', '{h} vs {a} prediction {j}', '{h} vs {a} prediction'),
+    auj='today', du='for {d}',
     desc="{h} vs {a} ({t}, {d}): the Game Set Algo algorithm simulates the match 20,000 times — win %, fair odds, set-by-set score, "
          "games, aces, breaks and duration. Form and stats for both players.",
+    desc_courte="{h} vs {a} ({t}, {d}): who will win? The algo simulates the match 20,000 times: win %, fair odds, set-by-set score.",   # 1061
+    desc_mini="{h} vs {a}, {dc}: who will win? The algo's win % and fair odds, from 20,000 simulations.",   # 1061
     h1='{h} vs {a} prediction', calcule='What the algorithm computed for this match',
     calcule_p='The match was simulated 20,000 times, point by point. The result is published before the start, then '
               'judged after, in the public record.',
@@ -939,9 +957,13 @@ def page_match(m, S, L):
 {stats}{liens}
 <div class="panel"><p>{e(t['cta_txt'])}</p><a class="cta" href="{'/' if L == 'fr' else '/?lang=en'}">{e(t['cta'])}</a>{bouton_partage(L)}</div>
 <p><a href="{pre(L)}/bilan/{sem}">{e(t['semaine_de'])} {e(sem.replace('-s', ' · '))}</a> · <a href="{pre(L)}/matchs">{e(t['retour_matchs'])}</a></p>"""
-    titre = t['titre_match'].format(h=h, a=a, t=m.get('tournoi') or circ, y=str(m.get('debut'))[:4])
+    titre = ajuster([t['titre_match'].format(h=h, a=a, t=m.get('tournoi') or circ, y=str(m.get('debut'))[:4])]   # 1061 : plus court si besoin
+                    + [x.format(h=h, a=a, d=date_courte(m.get('debut'), L)) for x in t['titres_match_courts']], TITRE_MAX)
     desc = t['desc_match'].format(h=h, a=a, t=m.get('tournoi') or circ, d=date, f=fav, p=pc(pf, L), c=cote_juste(pf, L), w=w,
                                   s=(' ' + r['score']) if r.get('score') else '')
+    desc = ajuster([desc, desc.rsplit('. ', 1)[0] + '.' if desc.count('. ') >= 1 else desc,   # 1061 : sans la dernière phrase si trop long
+                    t['desc_match_courte'].format(h=h, a=a, d=date_courte(m.get('debut'), L), f=fav, p=pc(pf, L), c=cote_juste(pf, L), w=w,
+                                                  s=(' ' + r['score']) if r.get('score') else '')], DESC_MAX)
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': f"{h} – {a}", 'sport': 'Tennis',
           'startDate': str(m.get('debut')), 'location': {'@type': 'Place', 'name': m.get('tournoi') or circ},
           'competitor': [{'@type': 'Person', 'name': h}, {'@type': 'Person', 'name': a}], 'url': f"{SITE}{pre(L)}/match/{m['uid']}"}
@@ -1446,8 +1468,10 @@ def page_a_venir(m, S, L):
 {bloc_cles(m, S, L)}{bloc_tendances_plus(h, a, L)}<div class="duo">{_bloc_joueur_venir(h, S, L)}{_bloc_joueur_venir(a, S, L)}</div>
 {face}
 <p><a href="{pre(L)}/matchs">{e(t['retour_matchs'])}</a></p>"""
-    titre = V['titre'].format(h=h, a=a, t=tour, y=str(m.get('debut'))[:4])
-    desc = V['desc'].format(h=h, a=a, t=tour, d=date)
+    j_ = V['auj'] if str(m.get('debut') or '')[:10] == str(getattr(S, 'jour', '') or '')[:10] else V['du'].format(d=date_courte(m.get('debut'), L))   # 1061
+    titre = ajuster([x.format(h=h, a=a, t=tour, y=str(m.get('debut'))[:4], j=j_) for x in (V['titre'],) + tuple(V['titres_courts'])], TITRE_MAX)   # 1061
+    desc = ajuster([V['desc'].format(h=h, a=a, t=tour, d=date), V['desc_courte'].format(h=h, a=a, t=tour, d=date),
+                    V['desc_mini'].format(h=h, a=a, dc=date_courte(m.get('debut'), L))], DESC_MAX)   # 1061
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': f"{h} – {a}", 'sport': 'Tennis',
           'startDate': str(m.get('debut')) + ':00Z' if len(str(m.get('debut'))) == 16 else str(m.get('debut')),
           'eventStatus': 'https://schema.org/EventScheduled', 'location': {'@type': 'Place', 'name': tour},
@@ -1801,6 +1825,18 @@ def prochain_joueur(nom, S):
 
 MOIS_COURTS = {'fr': ('janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'),
                'en': ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')}
+
+
+TITRE_MAX, DESC_MAX = 62, 155                    # 1061 : ce que Google affiche sans couper (environ)
+
+
+def ajuster(candidats, n):
+    """1061 (17/12/2026, Lucas : « améliorer titres et descriptions des pages Google ») : le premier texte qui tient en n
+    caractères, sinon le plus court — les candidats vont du plus complet au plus court."""
+    for c in candidats:
+        if len(c) <= n:
+            return c
+    return min(candidats, key=len)
 
 
 def date_courte(iso, L='fr'):
@@ -2950,8 +2986,8 @@ TRANCHES = [(0.50, 0.55), (0.55, 0.60), (0.60, 0.65), (0.65, 0.70), (0.70, 0.75)
 CALIB_MIN = 30
 JT = {
     'fr': {'titre': 'Pronostics tennis du jour ({d}) : ATP, WTA et Challenger', 'h1': 'Pronostics tennis du jour',
-           'desc': "Les pronostics tennis du {d} : chaque match ATP, WTA et Challenger simulé 20 000 fois par un algorithme "
-                   "indépendant. Deux matchs offerts avec le % de victoire, le bilan de la veille, erreurs comprises.",
+           'desc': "Pronostics tennis du {d} : chaque match ATP, WTA et Challenger simulé 20 000 fois. "
+                   "2 matchs offerts avec le % de victoire et le bilan d'hier.",   # 1061 : ≤ 155 caractères
            'sub': '{d} · {n} matchs simulés 20 000 fois chacun', 'offerts': 'Les 2 matchs offerts du jour',
            'offerts_s': "Le % de victoire de l'algo, ouvert à tous. Le scénario complet est sur la fiche.",
            'tous': 'Tous les matchs du jour', 'tous_s': "Le % de chaque match est publié avant le début pour les abonnés Plus, "
@@ -2961,8 +2997,8 @@ JT = {
            'rien': "Pas encore de match publié pour aujourd'hui : les pronostics sortent au fil de la journée.",
            'calib_lien': "L'algo tient-il ses % ? →"},
     'en': {'titre': 'Tennis predictions today ({d}): ATP, WTA & Challenger', 'h1': 'Tennis predictions today',
-           'desc': "Tennis predictions for {d}: every ATP, WTA and Challenger match simulated 20,000 times by an independent "
-                   "algorithm. Two free matches with the win %, and yesterday's record, misses included.",
+           'desc': "Tennis predictions today, {d}: every ATP, WTA and Challenger match simulated 20,000 times. "
+                   "2 free matches with the win % and yesterday's record.",   # 1061 : ≤ 155 caractères
            'sub': '{d} · {n} matches simulated 20,000 times each', 'offerts': "Today's 2 free matches",
            'offerts_s': "The algo's win %, open to everyone. The full scenario is on the match sheet.",
            'tous': "All of today's matches", 'tous_s': "Each match's % is published before it starts for Plus subscribers, "
@@ -3920,6 +3956,8 @@ MIN_CH_CIRCUIT = 10       # 890 : le Challenger dans l'onglet Circuit d'un joueu
 # servi par le worker à l'accès Plus seulement ; la source n'est jamais nommée ; rien de chiffré dans la page elle-même.
 # Heure : fuseau Europe/Brussels (le même que la France, été comme hiver), le nom de la capitale étant refusé par le test
 # des mots du bilan (875).
+# 1064 (17/12/2026, Lucas : « Prix stable ») : une variation qui arrondit à 0 % (moins de 0,5 % en valeur absolue)
+# s'écrit « Prix stable » / « Stable price », et plus « a monté de 0 % ».
 PDX_JS = r"""
 (function(){var z=document.querySelector('.fj-bc[data-bc]');if(!z||!window.fetch)return;var k=z.getAttribute('data-bc');
 var fr=document.documentElement.lang!=='en',C=fr?'co'+'te':'od'+'ds';
@@ -3946,7 +3984,7 @@ fetch('/bc/direct.json',{credentials:'same-origin',cache:'no-store'}).then(funct
  var s=document.createElement('section');s.className='fj-s fj-pdx';
  s.innerHTML='<h2>'+(fr?'📈 Son prix en direct':'📈 His price live')+'</h2><p>'+(fr?(fige?'Son dernier match, contre ':'Son prochain match, contre '):(fige?'His last match, against ':'His next match, against '))+adv+' · '+hd(Date.parse(x.d))
   +' · '+(fige?(fr?'figée au début du match':'frozen at the start'):(fr?'mise à jour toutes les 15 min environ':'updated about every 15 min'))+'</p>'+svg
-  +'<p>'+(mv>=0?'▲ ':'▼ ')+(fr?'Sa '+C+' ':'His '+C+' ')+(mv>=0?(fr?'a monté de ':'drifted by '):(fr?'a baissé de ':'shortened by '))+n(Math.abs(mv),0)+(fr?' % depuis l’ouverture · tranche du moment : ':'% since opening · current range: ')+e.tr+'.</p>'
+  +'<p>'+(Math.round(Math.abs(mv))===0?(fr?'= Prix stable depuis l’ouverture · tranche du moment : ':'= Stable price since opening · current range: '):(mv>0?'▲ ':'▼ ')+(fr?'Sa '+C+' ':'His '+C+' ')+(mv>0?(fr?'a monté de ':'drifted by '):(fr?'a baissé de ':'shortened by '))+n(Math.abs(mv),0)+(fr?' % depuis l’ouverture · tranche du moment : ':'% since opening · current range: '))+e.tr+'.</p>'
   +'<p style="font-size:.8rem;opacity:.75">'+(fr?'Information, pas un conseil. Le % de l’algo n’en dépend pas.':'Information, not advice. The algo’s % does not use it.')+'</p>';
  z.parentNode.insertBefore(s,z.nextSibling);
  try{var cc=JSON.stringify({e:{pdx_joueur:1},h:1});if(/(^|\.)gamesetalgo\.com$/.test(location.hostname)&&navigator.sendBeacon)navigator.sendBeacon('/stats/evt',new Blob([cc],{type:'application/json'}));}catch(q){}
