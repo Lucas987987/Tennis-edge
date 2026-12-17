@@ -9,6 +9,10 @@ name: Foot - vidéo du match rejoué (paquet 1059)
 #    par jour de Paris, à partir de 14 h 37) avec match vide et youtube = oui : l'affiche du jour tous championnats
 #    → Telegram privé, Short YouTube et Reel Instagram. Elle remplace l'ancienne vidéo « l'affiche de Ligue des champions
 #    du soir » (video_question.yml, sujet cl), qui n'est plus lancée seule.
+# 1062 (17/12/2026, Lucas : « une accroche dans la première seconde » et « une version au format X ») : la vidéo
+# s'ouvre sur une grosse question tirée du pronostic publié (règle dans foot/video_foot.py) ; le même passage rend aussi
+# une version 4:5 (1080×1350) envoyée sur le Telegram privé juste avant le brouillon X (la verticale reste pour
+# Shorts/Reels). Rendu des deux formats ≈ 2 min sur ce runner (timeout-minutes inchangé).
 # Lit site/algo/foot.json au coffre R2. Pas d'artefact (le dépôt est public), rien de commité ; le journal ne montre que
 # l'identifiant du match, des comptes et des oui/non, jamais un jeton.
 on:

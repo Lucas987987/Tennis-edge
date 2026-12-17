@@ -338,6 +338,51 @@ def quand(m, L='fr'):
     return P.quand_txt(m['date'], m['heure'], L) + tx(L, ' (heure française)', ' (Paris time)')
 
 
+TITRE_MAX, DESC_MAX = 62, 155                    # 1061 : ce que Google affiche sans couper (environ)
+
+
+def ajuster(candidats, n):
+    """1061 (17/12/2026, Lucas : « Search Console : "pacers vs grizzlies" 1 736 impressions, 0 clic ») : le premier texte
+    qui tient en n caractères, sinon le plus court — les candidats vont du plus complet au plus court."""
+    for c in candidats:
+        if len(c) <= n:
+            return c
+    return min(candidats, key=len)
+
+
+def date_titre(d, L='fr'):
+    """1061 : la date courte d'un titre — « 13/12/2026 » · « 13 Dec 2026 »."""
+    return f"{d.day:02d}/{d.month:02d}/{d.year}" if L == 'fr' else f"{d.day} {P.MOIS_ANGLAIS[d.month - 1][:3]} {d.year}"
+
+
+def affiche_courte(m):
+    """1061 : « Pacers vs Grizzlies » — les noms courts, dans l'ordre de l'adresse (domicile, extérieur), comme on les
+    tape dans Google, dans les deux langues."""
+    return f"{FRANCHISES[m['dom']][1]} vs {FRANCHISES[m['ext']][1]}"
+
+
+def titre_a_venir(m, L='fr'):
+    """1061 : « Pacers vs Grizzlies (13/12/2026) : pronostic de l'algo · NBA » — jamais un %, ni une cote juste (le % d'un
+    match à venir n'est jamais dans la page lue par Google)."""
+    a, d = affiche_courte(m), date_titre(m['date'], L)
+    if L == 'fr':
+        return ajuster([f"{a} ({d}) : pronostic de l'algo · NBA", f"{a} ({d}) : pronostic de l'algo", f"{a} ({d}) : pronostic NBA",
+                        f"{a} : pronostic NBA"], TITRE_MAX)
+    return ajuster([f"{a} prediction ({d}) · NBA algo", f"{a} prediction ({d})", f"{a}: NBA prediction"], TITRE_MAX)
+
+
+def titre_joue(m, publie, L='fr'):
+    """1061 : « Pacers vs Grizzlies 112-104 : résultat et stats (13/12/2026) » ; « pronostic » quand le % avait été publié
+    avant le match (le mot que l'on cherche, gardé après le match, comme au tennis : 632)."""
+    a, d = f"{affiche_courte(m)} {m['pd']}-{m['pe']}", date_titre(m['date'], L)
+    if L == 'fr':
+        q, qc = (("résultat et pronostic de l'algo", 'résultat et pronostic') if publie else ('résultat et stats', 'résultat et stats'))
+    else:
+        q, qc = (("result and the algo's prediction", 'result and prediction') if publie else ('result and stats', 'result and stats'))
+    return ajuster([f"{a} : {q} ({d})" if L == 'fr' else f"{a}: {q} ({d})", f"{a} : {qc} ({d})" if L == 'fr' else f"{a}: {qc} ({d})",
+                    f"{a} : {q}" if L == 'fr' else f"{a}: {q}", f"{a} : {qc}" if L == 'fr' else f"{a}: {qc}"], TITRE_MAX)
+
+
 def ligne_resultat(m, code, E, L='fr'):
     """« V 120-119 chez New Orleans Pelicans (8 décembre 2026) » vu de l'équipe code, avec le lien du match."""
     dom = code == m['dom']
@@ -474,8 +519,9 @@ def page_match(m, E, J, L='fr', p_publie=None):
 <p><b>Résultat :</b> {e(gagnant)} bat {e(perdant)} {sc}{prol}.</p>{table_quarts(m, L)}{algo}</div>
 {bloc_tops}<p>Les équipes : {eqs} · <a href="{B}/matchs">NBA : matchs et résultats</a> · <a href="{B}/equipes">classements</a></p>
 {feuilles}<div class="panel"><p>Avant chaque match NBA :</p>{bloc_appel(L)}</div>"""
-        titre = f"{aff} ({m['pd']}-{m['pe']}) : {quoi} · NBA"
-        desc = f"NBA, {P.jour_fr(m['date'])} : {gagnant} bat {perdant} {sc}{prol}.{d_algo or d_top} La feuille de match, joueur par joueur."
+        titre = titre_joue(m, p_publie is not None, L)           # 1061 : « Pacers vs Grizzlies 112-104 : … » (avant : nom complet, sans date)
+        desc = f"NBA, {P.jour_fr(m['date'])} : {gagnant} bat {perdant} {sc}{prol}.{d_algo or d_top}"
+        desc = ajuster([desc + " La feuille de match, joueur par joueur.", desc + " La feuille de match.", desc], DESC_MAX)   # 1061 : ≤ 155 caractères si possible
     else:
         corps = f"""<h1>{e(aff)}: {e(quoi)}</h1>
 <p class="sub">{e(sous)}</p>
@@ -483,8 +529,9 @@ def page_match(m, E, J, L='fr', p_publie=None):
 <p><b>Result:</b> {e(gagnant)} beat {e(perdant)} {sc}{prol}.</p>{table_quarts(m, L)}{algo}</div>
 {bloc_tops}<p>The teams: {eqs} · <a href="{B}/matchs">NBA: matches and results</a> · <a href="{B}/equipes">standings</a></p>
 {feuilles}<div class="panel"><p>Before each NBA match:</p>{bloc_appel(L)}</div>"""
-        titre = f"{aff} ({m['pd']}-{m['pe']}): {quoi} · NBA"
-        desc = f"NBA, {P.jour_txt(m['date'], L)}: {gagnant} beat {perdant} {sc}{prol}.{d_algo or d_top} The box score, player by player."
+        titre = titre_joue(m, p_publie is not None, L)           # 1061
+        desc = f"NBA, {P.jour_txt(m['date'], L)}: {gagnant} beat {perdant} {sc}{prol}.{d_algo or d_top}"
+        desc = ajuster([desc + " The box score, player by player.", desc + " The box score.", desc], DESC_MAX)   # 1061
     ld = evenement(m, E, L)
     ld['description'] = desc
     return page(titre, desc, f"{BASE}/match/{m['id']}", corps, [ld], L=L, fil=[(aff, f"{B}/match/{m['id']}")])
@@ -525,9 +572,10 @@ def page_a_venir(m, E, J=None, L='fr'):
 <div class="panel"><h2>Avant le match</h2><p>Avant le début, l'algo publie les statistiques attendues de chaque joueur, calculées à partir des feuilles de match. Son % de victoire, lui, est encore en rodage en NBA. Après le match, cette page garde le résultat et la feuille de match.</p>
 {bloc_appel(L)}</div>
 {cles_nba(m, L)}{blocs}{face}<p><a href="{B}/matchs">Tous les matchs NBA</a> · <a href="{B}/equipes">Classements</a></p>"""
-        titre = f"{aff} : pronostic NBA du {P.jour_fr(m['date'])}"
-        desc = (f"NBA, {quand(m)} : {m['nom_dom']} reçoit {m['nom_ext']}. Classement et derniers résultats des deux équipes ; "
-                f"les statistiques attendues des joueurs sont publiées avant le match sur gamesetalgo.com/basket.")
+        titre = titre_a_venir(m, L)                               # 1061 : « Pacers vs Grizzlies (13/12/2026) : pronostic de l'algo · NBA »
+        desc = ajuster([f"{affiche_courte(m)}, NBA, {quand(m)} : classement, forme et joueurs clés des deux équipes. Le % de l'algo est gratuit avec un compte.",
+                        f"{affiche_courte(m)}, NBA, {quand(m)} : classement et forme des deux équipes. Le % de l'algo est gratuit avec un compte.",
+                        f"NBA, {quand(m)} : {m['nom_dom']} reçoit {m['nom_ext']}. Classement et forme des deux équipes."], DESC_MAX)   # 1061
     else:
         corps = f"""<h1>{e(aff)}: NBA prediction, {e(P.jour_txt(m['date'], L))}</h1>
 <p class="sub">{e(sous)}</p>
@@ -535,9 +583,10 @@ def page_a_venir(m, E, J=None, L='fr'):
 <div class="panel"><h2>Before the match</h2><p>Before the start, the algo publishes each player's expected stats, computed from the box scores. Its win %, however, is still in its learning phase in the NBA. After the match, this page keeps the result and the box score.</p>
 {bloc_appel(L)}</div>
 {cles_nba(m, L)}{blocs}{face}<p><a href="{B}/matchs">All NBA matches</a> · <a href="{B}/equipes">Standings</a></p>"""
-        titre = f"{aff}: NBA prediction, {P.jour_txt(m['date'], L)}"
-        desc = (f"NBA, {quand(m, L)}: {m['nom_dom']} host {m['nom_ext']}. Standings and latest results of both teams; "
-                f"the players' expected stats are published before the match on gamesetalgo.com/basket.")
+        titre = titre_a_venir(m, L)                               # 1061
+        desc = ajuster([f"{affiche_courte(m)} prediction, NBA, {quand(m, L)}: standings, form and key players of both teams. The algo's % is free with an account.",
+                        f"{affiche_courte(m)} prediction, NBA, {quand(m, L)}: standings and form of both teams. The algo's % is free with an account.",
+                        f"NBA, {quand(m, L)}: {m['nom_dom']} host {m['nom_ext']}. Standings and form of both teams."], DESC_MAX)   # 1061
     ld = evenement(m, E, L)
     ld['description'] = desc
     return page(titre, desc, f"{BASE}/match/{m['id']}", corps, [ld], L=L, fil=[(aff, f"{B}/match/{m['id']}")],
@@ -587,6 +636,7 @@ def page_equipe(x, E, J, L='fr'):
         desc = (f"{x['nom']} en NBA {sa} : {P.pluriel(x['v'], 'victoire')}, {P.pluriel(x['d'], 'défaite')}"
                 + (f", {P.rang_fr(x['rang'])} de la {conf_txt(x['conf'])}" if x.get('rang') else '')
                 + f", {nb(x['pour'] / n)} points marqués par match. Domicile et extérieur, prochains matchs, résultats et joueurs.")
+        desc = ajuster([desc, desc.replace(' Domicile et extérieur, prochains matchs, résultats et joueurs.', ' Calendrier, résultats et joueurs.')], DESC_MAX)   # 1061
     else:
         corps = f"""<h1>{e(x['nom'])}: NBA {sa} predictions and results</h1>
 <p class="sub">NBA · {e(conf_txt(x['conf'], L))} · {sa} season</p>
@@ -597,6 +647,7 @@ def page_equipe(x, E, J, L='fr'):
         desc = (f"{x['nom']} in the NBA {sa}: {P.compte(x['v'], 'win')}, {P.compte(x['d'], 'loss', 'losses')}"
                 + (f", {P.rang_txt(x['rang'], L)} in the {conf_txt(x['conf'], L)}" if x.get('rang') else '')
                 + f", {N(x['pour'] / n)} points scored per match. Home and away, upcoming matches, results and players.")
+        desc = ajuster([desc, desc.replace(' Home and away, upcoming matches, results and players.', ' Schedule, results and players.')], DESC_MAX)   # 1061
     import profil_basket as PB                                   # 889 : le profil de ses matchs (sans « % » : le % NBA est en rodage)
     pf, faq = PB.bloc_equipe('N', x['code'], x['nom'], P.PROFIL['P'], P.PROFIL['G'], L, pct=False)
     if pf and P.PROFIL.get('M'):                                  # 894 : vers la page Comparer
