@@ -405,8 +405,16 @@ export async function footCourbeMdj(req, env) {
   return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
 }
 
+// 1066 (17/12/2026, Lucas : « construire pour de bon, réservé à l'accès Plus, la carte tennis 📈 Match par match ») —
+// /bc/mpm_tennis.json : les derniers matchs des joueurs des matchs à venir, leurs statistiques et les % de l'algo
+// (scripts/mpm_tennis.py, coffre privé prive/site/bilan_cotes/mpm_tennis.json). EXACTEMENT le contrôle de
+// /bc/direct.json : servi par la même fonction (bilanCotes) — 403 {"plus":false} sans accès Plus, jamais en cache.
+// Une adresse à part : la règle BILAN_COTES (une lettre, actuel, circuit, direct) ne change pas.
+export const MPM_TENNIS = '/bc/mpm_tennis.json';
+
 export async function publique(req, chemin, env) {
   if (BILAN_COTES.test(chemin)) return bilanCotes(req, chemin, env);   // 875
+  if (chemin === MPM_TENNIS) return bilanCotes(req, chemin, env);   // 1066 : « Match par match » du tennis, accès Plus
   if (chemin === BC_MDJ) return courbeMdj(req, env);   // 1049 : la courbe offerte du match du jour, à tous (BILAN_COTES ne la prend pas)
   if (chemin === BILAN_BASKET) return bilanBasket(req, env);   // 1042 : le même bilan, au basket
   if (chemin === BASKET_DIRECT) return basketPrixDirect(req, env);   // 1051 : la courbe du prix de chaque équipe, accès Plus
