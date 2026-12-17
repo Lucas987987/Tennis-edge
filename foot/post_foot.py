@@ -132,6 +132,66 @@ def affiche(doc: dict, jour: str, coupe: str = "CL") -> dict | None:
     return min(ms, key=lambda m: rang_affiche(m, clubs, europe))
 
 
+# ------------------------------------------------------------------ 1059 : l'affiche du jour, tous championnats
+# 1059 (17/12/2026, Lucas : « On doit travailler sur les vidéos foot pour les partages ») — la vidéo automatique du jour
+# (foot/video_foot.py) porte sur L'AFFICHE DU JOUR TOUS CHAMPIONNATS CONFONDUS. affiche() ci-dessus ne regarde qu'une
+# coupe : elle est étendue ici, sans rien changer à la règle du 995. Règle écrite avant le code :
+#   - candidats : les matchs du jour de Paris, PAS ENCORE COMMENCÉS (coup d'envoi au moins `marge_min` minutes après
+#     maintenant), ni joués ni en attente du résultat, qui portent au moins un pronostic PUBLIÉ (clé « p ») et leurs buts
+#     prévus (clé « buts ») ; tous les championnats publiés et les trois Coupes d'Europe ;
+#   - classement, dans l'ordre :
+#       1. le plus de clubs des cinq grands championnats (un match de Ligue 1, Premier League, Liga, Bundesliga ou Serie A
+#          en compte 2 ; Ligue 2 et Championship : 0 ; une coupe : la clé « clubs » de son bloc, comme le 995) ;
+#       2. puis la compétition : Ligue des champions, puis les cinq grands championnats (à égalité), puis Ligue Europa,
+#          puis Conference League, puis le reste ;
+#       3. puis le match le plus serré (plus petit écart entre les deux victoires du 1N2 publié ; sans 1N2 publié : après) ;
+#       4. puis le coup d'envoi le plus tardif, puis l'ordre alphabétique de l'identifiant.
+#     Rien ne regarde le % du favori pour choisir un match « facile », ni aucun prix.
+RANG_COMP_JOUR = {"CL": 0, "F1": 1, "E0": 1, "SP1": 1, "I1": 1, "D1": 1, "EL": 2, "ECL": 3}
+
+
+def matchs_jour(doc: dict, jour: str, maintenant: dt.datetime | None = None, marge_min: int = 0) -> list[dict]:
+    """1059 : les matchs du jour (jour de Paris) de toutes les compétitions, pas encore commencés, avec un pronostic publié."""
+    out, vus = [], set()
+    limite = (maintenant + dt.timedelta(minutes=marge_min)) if maintenant else None
+    for m in doc.get("matchs", []):
+        d = _debut(m) if isinstance(m, dict) else None
+        b = m.get("buts") if isinstance(m, dict) else None
+        if (d is None or m.get("fini") or m.get("attente") or not isinstance(m.get("p"), dict) or not m.get("p")
+                or not (isinstance(b, (list, tuple)) and len(b) == 2 and all(isinstance(x, (int, float)) for x in b))
+                or not m.get("dom") or not m.get("ext") or m.get("id") in vus or d.astimezone(PARIS).date().isoformat() != jour
+                or (limite is not None and d <= limite)):
+            continue
+        vus.add(m.get("id"))
+        out.append(m)
+    return out
+
+
+def rang_jour(m: dict, clubs: dict) -> tuple:
+    """1059 : la clé de tri de l'affiche du jour (le plus petit tuple est la plus belle affiche)."""
+    if m.get("div") in GRANDS:
+        grands = 2
+    elif m.get("div") in COUPES:
+        grands = sum(1 for n in (m["dom"], m["ext"]) if isinstance(clubs.get(n), (list, tuple)) and clubs[n] and clubs[n][0] in GRANDS)
+    else:
+        grands = 0
+    q = (m.get("p") or {}).get("1n2")
+    try:
+        ecart = round(abs(float(q["1"]) - float(q["2"])), 4)
+    except (TypeError, KeyError, ValueError):
+        ecart = 2.0
+    return (-grands, RANG_COMP_JOUR.get(m.get("div"), 4), ecart, -_debut(m).timestamp(), str(m.get("id")))
+
+
+def affiche_jour(doc: dict, jour: str, maintenant: dt.datetime | None = None, marge_min: int = 0) -> dict | None:
+    """1059 : l'affiche du jour, tous championnats confondus (règle fixe ci-dessus), ou None."""
+    ms = matchs_jour(doc, jour, maintenant, marge_min)
+    if not ms:
+        return None
+    clubs = _bloc(doc, "clubs")
+    return min(ms, key=lambda m: rang_jour(m, clubs))
+
+
 def pronostic(m: dict) -> str | None:
     """« Arsenal à 48 % » (1N2 publié) ou « plus de 2,5 buts à 61 % » (pronostic principal publié) ; sinon None."""
     p = m.get("p") or {}
