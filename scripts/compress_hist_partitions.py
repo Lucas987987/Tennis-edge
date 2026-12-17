@@ -29,6 +29,9 @@ SÉCURITÉ
   • DRY_RUN=1 pour voir ce qui serait fait sans rien modifier.
 
 Env : MIN_MB (5 = ne compresse pas les miettes), DRY_RUN, MARKETS (book,set1,set2,derives).
+
+1058 (17/12/2026, Lucas : « passe entièrement en privé les courbes de prix des books ») : le journal public ne montre
+plus AUCUN nom de fichier (les courbes sont au coffre privé, scripts/courbes_privees.py) — des nombres seulement.
 """
 import os, sys, glob, gzip, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -57,7 +60,7 @@ def verifie(src, dst):
                 if not la:
                     return True
     except Exception as e:
-        print(f"    ⚠️ vérification impossible : {e}")
+        print(f"    ⚠️ vérification impossible ({type(e).__name__})")
         return False
 
 
@@ -87,17 +90,17 @@ def main():
             ap = os.path.abspath(p)
             mo = os.path.getsize(p) / 1e6
             if ap in actives:
-                print(f"  ⏭️  {p} — partition COURANTE, laissée en clair")
+                print("  ⏭️  partition COURANTE, laissée en clair")
                 n_skip += 1; continue
             if os.path.exists(p + '.gz'):
-                print(f"  ⏭️  {p} — .gz déjà présent")
+                print("  ⏭️  .gz déjà présent")
                 n_skip += 1; continue
             if mo < MIN_MB:
-                print(f"  ⏭️  {p} — {mo:.1f} Mo < {MIN_MB} Mo")
+                print(f"  ⏭️  {mo:.1f} Mo < {MIN_MB} Mo")
                 n_skip += 1; continue
 
             if DRY:
-                print(f"  [DRY] {p} ({mo:.1f} Mo) serait compressé")
+                print(f"  [DRY] une partition ({mo:.1f} Mo) serait compressée")
                 n_comp += 1; continue
 
             tmp = p + '.gz.tmp'
@@ -105,21 +108,21 @@ def main():
                 with open(p, 'rb') as fi, gzip.open(tmp, 'wb', compresslevel=6) as fo:
                     shutil.copyfileobj(fi, fo, length=1024 * 1024)
             except Exception as e:
-                print(f"  ❌ {p} — compression échouée : {e}")
+                print(f"  ❌ compression échouée ({type(e).__name__})")
                 if os.path.exists(tmp):
                     os.remove(tmp)
                 n_fail += 1; continue
 
             os.replace(tmp, p + '.gz')
             if not verifie(p, p + '.gz'):
-                print(f"  ❌ {p} — INTÉGRITÉ KO, original CONSERVÉ, .gz supprimé")
+                print("  ❌ INTÉGRITÉ KO, original CONSERVÉ, .gz supprimé")
                 os.remove(p + '.gz')
                 n_fail += 1; continue
 
             apres = os.path.getsize(p + '.gz') / 1e6
             os.remove(p)                       # supprimé SEULEMENT après vérification
             total_avant += mo; total_apres += apres; n_comp += 1
-            print(f"  ✅ {p} : {mo:.1f} -> {apres:.1f} Mo ({apres/mo*100:.0f}%)")
+            print(f"  ✅ une partition : {mo:.1f} -> {apres:.1f} Mo ({apres/mo*100:.0f}%)")
 
     print()
     print(f"{n_comp} compressée(s) · {n_skip} ignorée(s) · {n_fail} échec(s)")

@@ -121,9 +121,14 @@ def iter_hist_lines(market='book'):
         # déplacé. Tous les appelants (steam_alert, results_bridge via
         # open_curves, validation_report...) hériteraient d'un historique
         # vide SANS ERREUR. Une ligne suffit à rendre la panne visible.
+        # 1058 (17/12/2026, Lucas : « passe entièrement en privé les courbes de prix des books ») : plus aucune
+        # courbe dans git — sans R2_HIST_MATERIALIZE=1 ni secrets R2, c'est l'autre cause.
         print(f"⚠️ iter_hist_lines('{market}') : AUCUNE partition "
               f"parts/hist_{market}_* trouvée — historique vide. "
-              f"Checkout sparse incomplet ?")
+              f"Checkout sparse incomplet, ou coffre privé non rapatrié "
+              f"(R2_HIST_MATERIALIZE=1 et secrets R2) ?")
+    else:
+        _garde_semaines_recentes(market, plain + gz)
     plain_set = set(plain)
     gz = [g for g in gz if g[:-3] not in plain_set]     # doublon -> on garde le .jsonl
     paths = sorted(plain + gz, key=lambda p: p.replace('.gz', ''))
@@ -159,6 +164,32 @@ def iter_hist_lines(market='book'):
 # code d'erreur. Symptôme concret constaté : moves_detail.csv et
 # moves_detail_hist.csv réduits à leur seule ligne d'en-tête (154 octets).
 # open_curves() encapsule les deux cas : à utiliser PARTOUT à la place de open().
+_GARDE_RECENTES = set()
+
+
+def _garde_semaines_recentes(market, chemins):
+    """1058 (17/12/2026, Lucas : « passe entièrement en privé les courbes de prix des books ») : depuis que la
+    semaine en cours n'est plus dans git, un lecteur sans le coffre lirait un historique PÉRIMÉ sans erreur. Une fois
+    la migration faite (bloc « courbes_privees » du .gitignore), aucune partition des deux dernières semaines pour un
+    marché suivi n'est jamais normal : une ligne le rend visible (une fois par marché et par processus, sans nom de
+    fichier)."""
+    if market not in ('book', 'set1', 'set2') or market in _GARDE_RECENTES:
+        return
+    try:
+        import r2_io
+        if not r2_io.courbes_privees('.'):
+            return
+    except Exception:                           # noqa: BLE001
+        return
+    _GARDE_RECENTES.add(market)
+    now = datetime.datetime.utcnow()
+    recentes = {(now - datetime.timedelta(days=7 * k)).strftime('%G-W%V') for k in range(2)}
+    noms = [os.path.basename(p) for p in chemins]
+    if not any(f'_{s}.' in n or f'_{s}_' in n for n in noms for s in recentes):
+        print(f"⚠️ historique '{market}' : aucune partition des deux dernières semaines — coffre privé non "
+              f"rapatrié (R2_HIST_MATERIALIZE=1 et secrets R2) ou collecte arrêtée : historique PÉRIMÉ.")
+
+
 def _r2_hist(market=None):
     """ÉTAPE 4 (16/10/2026) : les partitions d'historique FIGÉES ne sont plus
     dans git (scripts/hist_r2.py) ; celles qui manquent au checkout viennent
@@ -234,7 +265,8 @@ def load_partitions(motif):
             taille_gz = os.path.getsize(g)
             ratio = taille_jsonl / taille_gz if taille_gz else 0
             if not (2 <= ratio <= 15):
-                print(f"⚠️ load_partitions : {base} ET {g} coexistent avec un "
+                # 1058 (17/12/2026) : sans nom de fichier (journaux publics)
+                print(f"⚠️ load_partitions : une partition .jsonl ET son .gz coexistent avec un "
                       f"ratio de taille suspect ({ratio:.1f}x, attendu 2-15x) "
                       f"-> probable scission (v. audit du 27/08), LES DEUX "
                       f"sont lus.")
@@ -301,6 +333,8 @@ def hist_partitions(market='book'):
     _r2_hist(market)
     plain = glob.glob(f'parts/hist_{market}_*.jsonl')
     gz = [p[:-3] for p in glob.glob(f'parts/hist_{market}_*.jsonl.gz')]
+    if plain or gz:
+        _garde_semaines_recentes(market, plain + gz)
     return sorted(set(plain) | set(gz))
 
 

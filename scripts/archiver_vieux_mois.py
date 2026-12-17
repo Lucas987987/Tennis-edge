@@ -67,7 +67,9 @@ FAMILLES = [
 
 # (préfixe de chemin, pourquoi ça reste). L'essai affiche leur poids, et la part datée d'avant la limite.
 LAISSES = [
-    ('parts/hist_book_', 'autre outil : workflow « Historique courbes → R2 (migration) », étape migrer (semaines closes)'),
+    # 1058 (17/12/2026, Lucas : « passe entièrement en privé les courbes de prix des books ») : plus aucune courbe
+    # suivie par git après le premier passage de fetch_book_curves (scripts/courbes_privees.py)
+    ('parts/hist_book_', 'autre outil : coffre privé R2 (scripts/courbes_privees.py, et hist_r2.py pour les semaines closes)'),
     ('parts/hist_set1_', 'idem'),
     ('parts/hist_set2_', 'idem'),
     ('parts/pm_ticks_', 'autre outil : « Archive Ticks » chaque jour (7 jours gardés)'),
