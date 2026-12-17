@@ -199,6 +199,13 @@ jobs:
             /scripts/merge_json_state.py
             scripts/discret.py
             simulateur/telegram_envoi.py
+            scripts/mpm_tennis.py
+            simulateur/feuilles.py
+            simulateur/donnees.py
+            simulateur/classements.py
+            simulateur/classements_sackmann.json
+            feuilles_points
+            historique/feuilles_points
       # 22/11/2026 (paquet 346) — COTES EN PRIVÉ : en mode ETAT_CHAUD=prive, closing_lines, matches_oddspapi,
       # live_odds et les archives de clôtures ne sont plus dans le dépôt public ; rapatriés ici depuis R2 (lecture).
       # Dans les autres modes, rien ne change (seul ce qui manquerait au dépôt est rapatrié).
@@ -505,6 +512,15 @@ jobs:
           echo "--- contenu publié ---"
           du -sh _site
           ls -la _site
+      # 1066 (17/12/2026, Lucas : « construire pour de bon, réservé à l'accès Plus, la carte tennis 📈 Match par match ») —
+      # après les pronostics (algo/donnees.json complet, rapatrié plus haut) : les derniers matchs des joueurs des matchs à
+      # venir ATP, WTA et Challenger (jamais ITF), leurs statistiques et les % de l'algo déjà publiés (scripts/mpm_tennis.py,
+      # règle dans sa docstring). _site/bilan_cotes/ part au coffre privé (prive/site/bilan_cotes/mpm_tennis.json) avec
+      # l'envoi ci-dessous, servi par le worker en /bc/mpm_tennis.json à l'accès Plus seulement, et n'est jamais publié
+      # sur GitHub Pages (retiré avec le bilan face aux cotes). Journal public : des nombres seulement. Jamais bloquant.
+      - name: Match par match du tennis, accès Plus (paquet 1066)
+        continue-on-error: true
+        run: python3 scripts/discret.py -- python3 scripts/mpm_tennis.py . _site/bilan_cotes/mpm_tennis.json || echo "::warning::match par match du tennis non construit ce passage"
       - name: Envoyer le site à Cloudflare R2 (public et privé)
         id: r2
         continue-on-error: true
