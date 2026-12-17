@@ -1135,6 +1135,7 @@ export async function videoQuestion(env, maintenant = Date.now()) {
 // de Paris), le worker lance video_question.yml avec le sujet « cl » (foot/video_cl.py), une fois par jour, au passage de
 // :07 à partir de 15 h (heure de Paris, après le passage foot de 13 h 41) et jusqu'à 19 h si GitHub a refusé ; état :
 // prive/video/foot_cl_auto.json. Un jour sans Ligue des champions : rien n'est lancé ni noté.
+// 1059 : n'est plus lancée par le cron (remplacée par videoFootJour, plus bas) ; gardée pour mémoire et pour ses tests.
 export const VIDEO_CL_AUTO = 'prive/video/foot_cl_auto.json', VIDEO_CL_HEURE_MIN = 15, VIDEO_CL_HEURE_MAX = 19;
 export function matchCLDuJour(doc, maintenant) {
   const jour = new Date(maintenant).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
@@ -1161,6 +1162,82 @@ export async function videoFootCL(env, maintenant = Date.now()) {
   });
   if (r.status !== 204) return 'refus_' + r.status;
   await env.COFFRE.put(VIDEO_CL_AUTO, JSON.stringify({ jour, t: maintenant }));
+  return 'lancee';
+}
+
+// 17/12/2026 (paquet 1059, Lucas : « On doit travailler sur les vidéos foot pour les partages ») — LES VIDÉOS FOOT
+// « L'ALGO REJOUE LE MATCH » (foot/video_foot.py, workflow foot_video.yml).
+// 1. À LA DEMANDE : POST /video/foot {id, youtube} depuis algo/foot.html (bouton 🎬, administrateur seulement, comme
+//    /video/basket : même origine, compte administrateur ou clé privée, jeton GitHub GH_TOKEN jamais exposé, 20 s au
+//    moins entre deux demandes). La vidéo arrive sur le Telegram PRIVÉ ; en Short YouTube seulement si youtube = true.
+// 2. L'AFFICHE DU JOUR, TOUS CHAMPIONNATS : chaque jour où le document du foot (site/algo/foot_libre.json) porte un match
+//    pas encore commencé ce jour-là (jour de Paris, coup d'envoi au moins 30 min plus tard), le worker lance
+//    foot_video.yml (match vide, youtube = oui : Telegram privé, Short YouTube, Reel Instagram), une fois par jour de
+//    Paris, au passage de :37 de la minute (cron « * * * * * ») de 14 h à 18 h (heure de Paris) : après le passage foot de
+//    13 h 41, loin de la vidéo basket du matin (10 h 07) et de la question du jour (12 h 07) ; un refus de GitHub n'est
+//    pas noté, l'heure suivante réessaie. État : prive/video/foot_auto.json. Un jour sans match : rien lancé ni noté.
+//    Elle REMPLACE l'ancienne vidéo du soir de Ligue des champions (videoFootCL, plus appelée par le cron) : un soir de
+//    Ligue des champions, l'affiche du jour est la plus belle affiche de Ligue des champions (règle de foot/post_foot.py),
+//    au nouveau format, et il n'y a qu'une vidéo foot par jour sur YouTube et Instagram.
+export const VIDEO_FOOT_MATCH = /^(?:F1|F2|E0|E1|SP1|I1|D1|CL|EL|ECL):20\d\d-\d\d-\d\d:[\p{L}\p{N} .'’&\/()-]{1,60}:[\p{L}\p{N} .'’&\/()-]{1,60}$/u;
+const ECART_VIDEO_FOOT_MS = 20 * 1000;
+export async function videoFoot(req, env) {
+  const h = { ...SECURITE, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' };
+  const rep = (status, o) => new Response(JSON.stringify(o), { status, headers: h });
+  if (req.method !== 'POST') return rep(405, { ok: false, message: 'POST attendu.' });
+  if (!memeOrigine(req)) return rep(403, { ok: false, message: 'Origine refusée.' });
+  if (!(await accesAdmin(req, env))) return rep(403, { ok: false, message: "Réservé à l'administrateur." });
+  if (!env.GH_TOKEN) return rep(503, { ok: false, message: 'Jeton GitHub du worker absent (secret GH_TOKEN).' });
+  let corps = {};
+  try { corps = await req.json(); } catch (e) { corps = {}; }
+  const id = String(corps.id || '');
+  if (!VIDEO_FOOT_MATCH.test(id) || /\.\./.test(id)) return rep(400, { ok: false, message: 'Match inconnu.' });
+  const youtube = corps.youtube === true;
+  const cle = 'prive/video_foot_derniere.json';
+  const dernier = env.COFFRE ? await env.COFFRE.get(cle) : null;
+  if (dernier) {
+    let o = {};
+    try { o = JSON.parse(await dernier.text()) || {}; } catch (e) { o = {}; }
+    if (Date.now() - (Number(o.t) || 0) < ECART_VIDEO_FOOT_MS) return rep(429, { ok: false, message: 'Une vidéo vient de partir : réessayer dans quelques secondes.' });
+  }
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/foot_video.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { match: id, youtube: youtube ? 'true' : 'false' } }),
+  });
+  if (r.status !== 204) return rep(502, { ok: false, message: `GitHub a refusé (HTTP ${r.status}).` });
+  if (env.COFFRE) await env.COFFRE.put(cle, JSON.stringify({ t: Date.now(), id, youtube }));
+  return rep(202, { ok: true, message: youtube ? 'Vidéo lancée : Telegram privé et Short YouTube dans 3 à 6 minutes.' : 'Vidéo lancée : elle arrive sur ton Telegram privé dans 3 à 6 minutes.' });
+}
+export const VIDEO_FOOT_AUTO = 'prive/video/foot_auto.json', VIDEO_FOOT_HEURE_MIN = 14, VIDEO_FOOT_HEURE_MAX = 19, VIDEO_FOOT_MINUTE = 37, VIDEO_FOOT_MARGE_MIN = 30;
+export function matchFootDuJour(doc, maintenant) {
+  const jour = new Date(maintenant).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  return ((doc && Array.isArray(doc.matchs)) ? doc.matchs : []).some(m => m && !m.fini && !m.attente && Number.isFinite(Date.parse(m.debut))
+    && Date.parse(m.debut) > maintenant + VIDEO_FOOT_MARGE_MIN * 60e3
+    && new Date(Date.parse(m.debut)).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }) === jour);
+}
+export async function videoFootJour(env, maintenant = Date.now()) {
+  if (!env.GH_TOKEN || !env.COFFRE) return 'sans_jeton';
+  const d = new Date(maintenant);
+  if (d.getUTCMinutes() !== VIDEO_FOOT_MINUTE) return 'hors_minute';
+  const h = Number(d.toLocaleString('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false }));
+  if (h < VIDEO_FOOT_HEURE_MIN || h >= VIDEO_FOOT_HEURE_MAX) return 'hors_heure';
+  const jour = d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  let e = null;
+  try { const o = await env.COFFRE.get(VIDEO_FOOT_AUTO); e = o ? JSON.parse(await o.text()) : null; } catch (x) { e = null; }
+  if (e && e.jour === jour) return 'deja';
+  let doc = null;
+  try { const o = await env.COFFRE.get('site/algo/foot_libre.json'); doc = o ? JSON.parse(await o.text()) : null; } catch (x) { doc = null; }
+  if (!matchFootDuJour(doc, maintenant)) return 'pas_de_match';
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/foot_video.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { match: '', youtube: 'true' } }),
+  });
+  if (r.status !== 204) return 'refus_' + r.status;
+  await env.COFFRE.put(VIDEO_FOOT_AUTO, JSON.stringify({ jour, t: maintenant }));
   return 'lancee';
 }
 
@@ -1755,10 +1832,11 @@ export default {
         basketCotesAvant(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 899 : clôtures basket
         basketLignesNBA(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1054 : vraies lignes joueurs NBA
         basketCotesProche(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1055 : un point par heure avant les matchs de basket
+        videoFootJour(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1059 : la vidéo foot du jour (affiche tous championnats), à :37 de 14 h à 18 h (Paris)
         notifsButsFoot(env, (divs) => footDirectCoupes(divs)).catch(() => null)]));   // 995 : buts des matchs de coupe des équipes suivies
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
-      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), reveilOpen(env).catch(() => null) /* 1001 : le réveil de l'Open d'Australie */, relancesVerif(env).catch(() => null), balayageQuotidien(env).catch(() => null) /* 971 : comptes à adresse jetable, une fois par jour (le premier tout de suite) */, envoiAnnonces(env).catch(() => null), envoiHebdo(env).catch(() => null), envoiMatin(env).catch(() => null) /* 1036 */, notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null), notifsFoot(env, () => footDirectMatchs(env)).catch(() => null) /* 961 : favoris du foot */, notifsProjections(env).catch(() => null), quotidienProj(env).catch(() => null), videoFootCL(env).catch(() => null) /* 995 : l'affiche de Ligue des champions du soir */, videoQuestion(env).catch(() => null)]));   // 925   // 909 : vidéo question du jour   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
+      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), reveilOpen(env).catch(() => null) /* 1001 : le réveil de l'Open d'Australie */, relancesVerif(env).catch(() => null), balayageQuotidien(env).catch(() => null) /* 971 : comptes à adresse jetable, une fois par jour (le premier tout de suite) */, envoiAnnonces(env).catch(() => null), envoiHebdo(env).catch(() => null), envoiMatin(env).catch(() => null) /* 1036 */, notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null), notifsFoot(env, () => footDirectMatchs(env)).catch(() => null) /* 961 : favoris du foot */, notifsProjections(env).catch(() => null), quotidienProj(env).catch(() => null), /* 1059 : videoFootCL (995) n'est plus appelée, remplacée par videoFootJour (cron de la minute) */ videoQuestion(env).catch(() => null)]));   // 925   // 909 : vidéo question du jour   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
     ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), quotidienArena(env).catch(() => null), videoDuMatin(env).catch(() => null)]));   // 701   // 556 : gagnant Arena du mois ; 558 : archive de la foule, bilan de la veille
   },
   async fetch(req, env, ctx) {
@@ -1805,6 +1883,7 @@ export default {
     if (url.pathname === '/live') return live(req, env);
     if (url.pathname === '/live/termines') return live(req, env, 'termines');
     if (url.pathname === '/video/basket') return videoBasket(req, env);   // 851
+    if (url.pathname === '/video/foot') return videoFoot(req, env);   // 1059 : bouton 🎬 de la page foot
     if (url.pathname === '/video') return video(req, env);
     if (url.pathname.startsWith('/prive/')) return prive(req, env, decodeURIComponent(url.pathname.slice(7)));
     if (url.pathname === '/stripe/webhook' && req.method === 'POST') return webhookStripe(req, env);

@@ -86,7 +86,10 @@ def legende_question(affiche, lien, qid):
 
 
 def legende_foot(affiche, lien, mid):
-    """995 : « l'affiche de Ligue des champions du soir » (foot/video_cl.py) — l'affiche et le lien, sans prix ni conseil."""
+    """995 : « l'affiche de Ligue des champions du soir » (foot/video_cl.py) — l'affiche et le lien, sans prix ni conseil.
+    1059 : un identifiant de match (pas « cl-<jour> ») = la vidéo « l'algo rejoue le match » du foot (foot/video_foot.py)."""
+    if not str(mid).startswith('cl-'):
+        return legende_foot_rejoue(affiche, lien, mid)
     return '\n'.join([
         f"⭐ {affiche} · Ligue des champions",
         '',
@@ -96,6 +99,26 @@ def legende_foot(affiche, lien, mid):
         f"{lien or SITE + '/foot'} (lien en bio)",
         '',
         '#football #LigueDesChampions #foot #algorithme #GameSetAlgo'])[:LEGENDE_MAX]
+
+
+def legende_foot_rejoue(affiche, lien, mid):
+    """1059 (17/12/2026, Lucas : « On doit travailler sur les vidéos foot pour les partages ») : l'affiche du jour du foot,
+    « l'algo rejoue le match » — l'affiche, la compétition (tirée de l'identifiant), le lien ; ni prix ni conseil."""
+    comp = {'F1': 'Ligue 1', 'E0': 'Premier League', 'D1': 'Bundesliga', 'I1': 'Serie A', 'SP1': 'Liga', 'F2': 'Ligue 2',
+            'E1': 'Championship', 'CL': 'Ligue des champions', 'EL': 'Ligue Europa', 'ECL': 'Conference League'}.get(str(mid).split(':')[0], '')
+    tags = {'Ligue 1': '#Ligue1', 'Premier League': '#PremierLeague', 'Ligue des champions': '#LigueDesChampions'}.get(comp, '')
+    rodage = ["Pronostic en rodage sur les Coupes d'Europe."] if str(mid).split(':')[0] in ('CL', 'EL', 'ECL') else []
+    return '\n'.join([
+        f"⚽ {affiche}{' · ' + comp if comp else ''}",
+        '',
+        "L'algo de Game Set Algo rejoue le match type : celui qui suit ses pronostics publiés (le favori gagne, le score le "
+        "plus probable, les buts prévus).",
+        *rodage,
+        "Chaque % est publié avant le match, puis comparé au résultat. Des probabilités, pas des certitudes.",
+        '',
+        f"{lien or SITE + '/foot'} (lien en bio)",
+        '',
+        ' '.join(x for x in ('#football #foot', tags, '#GameSetAlgo') if x)])[:LEGENDE_MAX]
 
 
 def appel(methode, url, params, timeout=60):

@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Vidéo foot · scène (outil interne)</title>
+<!-- 1059 (17/12/2026, Lucas : « On doit travailler sur les vidéos foot pour les partages ») : la scène de
+     foot/video_foot.py, « L'algo rejoue le match » au foot. Comme basket/video_scene.html : le script donne le scénario
+     (window.charger) puis demande chaque image (window.image(t)) ; rien n'est tiré au sort ici. Aucun logo, aucun
+     écusson, aucune marque : du texte. Jamais servi par le site.
+     1060 (17/12/2026, Lucas : « Améliore le rendu de la vidéo ») : nouveau rendu. Le film (22 joueurs, ballon, caméra,
+     image par image) vient du script ; ici on dessine : stade de nuit (tribunes sans texte, projecteurs, panneaux
+     lumineux vides), gazon tondu avec grain et vignettage, petits joueurs vus en 3/4 (tête, maillot aux deux couleurs de
+     la charte, short, chaussettes, ombre, course animée, gardiens d'une autre couleur), ballon qui roule avec sa traînée,
+     filet qui tremble, caméra qui suit l'action (zoom, ralenti), célébration après l'entrée du ballon (éclair, confettis,
+     chiffre qui saute, bandeau par le bas), volets de transition, intro et écran de fin animés. -->
+<style>html,body{margin:0;background:#0E0A24}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+'use strict';
+const W = 1080, H = 1920;
+const C = {bg: '#0E0A24', bg2: '#1B1342', ink: '#F4F1FF', dim: '#ABA3D6', p: ['#2EE6FF', '#FF4FAE'], lime: '#D4FF3A', nul: '#8F86CF'};
+const RGB = ['46,230,255', '255,79,174'];
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+let S = null, FILM = null, MONDE = null, CIEL = null, VIGN = null, HAUT = null, BAS = null, BALLE = null, FOULE = [];
+const F = (w, s, cond = true) => `${w} ${s}px ${cond ? '"Barlow Condensed"' : '"Barlow"'}, "DejaVu Sans", sans-serif`;
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const eo = x => 1 - Math.pow(1 - cl(x), 3);
+const ei = x => Math.pow(cl(x), 3);
+const eio = x => { x = cl(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const eb = x => { x = cl(x); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const lerp = (a, b, u) => a + (b - a) * u;
+const num = x => String(x).replace('.', ',');
+// un hachage fixe (aucun tirage au sort : la même image à chaque lancement)
+const hache = (a, b = 0) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul((b | 0) + 1013, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+// ---------------------------------------------------------------- la projection du terrain (vue en 3/4)
+// coordonnées du terrain en mètres : X de 0 à 68 (largeur), Y de 0 (but du haut, attaqué par l'équipe à domicile) à 105
+const PW = 68, PL = 105, YN = 1520, YF = 420, WN = 960, RAT = 0.6, CX = 540;
+const C0 = 1 / RAT - 1, HZ = (YF - YN * RAT) / (1 - RAT), M = WN / PW;
+const sOf = Y => 1 / (1 + C0 * (1 - Y / PL));
+function P(X, Y, Z = 0) { const s = sOf(Y); return [CX + (X - PW / 2) * M * s, HZ + (YN - HZ) * s - Z * M * s, s]; }
+// 1060 : la caméra (point visé X, Y du terrain et zoom, calculés par le script) ; le point visé va en (AX, AY)
+const AX = 540, AY = 1000;
+// le décor pré-dessiné couvre ce rectangle (coordonnées de la projection), à RES fois la taille
+// 1060 (17/12/2026, Lucas : « Reprend pour finir ») : RES 1,75 (la caméra serre jusqu'à ≈ 2× sur la cage du fond, le décor reste net)
+const MX0 = -360, MY0 = -330, MX1 = 1440, MY1 = 2400, RES = 1.75;
+
+function txt(t, x, y, f, c, al = 'center', a = 1) { if (a <= 0) return; g.save(); g.globalAlpha *= a; g.font = f; g.fillStyle = c; g.textAlign = al; g.textBaseline = 'alphabetic'; g.fillText(t, x, y); g.restore(); }
+function ajuste(t, w, taille, poids = 700, cond = true) { let s = taille; g.font = F(poids, s, cond); while (s > 18 && g.measureText(t).width > w) { s -= 2; g.font = F(poids, s, cond); } return F(poids, s, cond); }
+function rr(k, x, y, w, h, r) { k.beginPath(); k.moveTo(x + r, y); k.arcTo(x + w, y, x + w, y + h, r); k.arcTo(x + w, y + h, x, y + h, r); k.arcTo(x, y + h, x, y, r); k.arcTo(x, y, x + w, y, r); k.closePath(); }
+function chemin(k, pts) { k.beginPath(); pts.forEach(([X, Y, Z], i) => { const [x, y] = P(X, Y, Z || 0); if (i) k.lineTo(x, y); else k.moveTo(x, y); }); }
+function arcPts(cx, cy, r, a0, a1, n = 48) { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return o; }
+
+// ---------------------------------------------------------------- le stade, dessiné une fois
+function faireCiel() {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const k = c.getContext('2d');
+  const l = k.createLinearGradient(0, 0, 0, H); l.addColorStop(0, '#05030F'); l.addColorStop(0.5, '#0D0927'); l.addColorStop(1, '#0B0820'); k.fillStyle = l; k.fillRect(0, 0, W, H);
+  return c;
+}
+function faireVignette() {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const k = c.getContext('2d');
+  const r = k.createRadialGradient(540, 980, 380, 540, 980, 1250); r.addColorStop(0, 'rgba(4,2,16,0)'); r.addColorStop(0.7, 'rgba(4,2,16,0.28)'); r.addColorStop(1, 'rgba(4,2,16,0.7)');
+  k.fillStyle = r; k.fillRect(0, 0, W, H);
+  return c;
+}
+function gradin(k, pts, couleur) { chemin(k, pts); k.closePath(); k.fillStyle = couleur; k.fill(); }
+function faireMonde() {
+  const c = document.createElement('canvas'); c.width = Math.round((MX1 - MX0) * RES); c.height = Math.round((MY1 - MY0) * RES);
+  const k = c.getContext('2d'); k.setTransform(RES, 0, 0, RES, -MX0 * RES, -MY0 * RES);
+  // --- les tribunes : rangées qui montent, masses sombres, spectateurs en petits points (aucun texte, aucune marque)
+  const RANGS = 34, PAS = 1.05, PENTE = 0.56;
+  const tribune = (face) => {          // face : 0 = derrière le but du haut, 1 = gauche, 2 = droite
+    for (let r = RANGS - 1; r >= 0; r--) {
+      const z0 = r * PENTE, z1 = (r + 1) * PENTE, d0 = 6 + r * PAS, d1 = 6 + (r + 1) * PAS;
+      const v = 18 + Math.round(10 * (1 - r / RANGS)), col = `rgb(${v},${v - 4},${v + 26})`;
+      if (face === 0) gradin(k, [[-d0 + 1, -d0, z0], [PW + d0 - 1, -d0, z0], [PW + d1 - 1, -d1, z1], [-d1 + 1, -d1, z1]], col);
+      else if (face === 1) gradin(k, [[-d0, -d0 + 1, z0], [-d0, PL + 30, z0], [-d1, PL + 30, z1], [-d1, -d1 + 1, z1]], col);
+      else gradin(k, [[PW + d0, -d0 + 1, z0], [PW + d0, PL + 30, z0], [PW + d1, PL + 30, z1], [PW + d1, -d1 + 1, z1]], col);
+    }
+    // le mur du fond et le bord du toit
+    const dz = 6 + RANGS * PAS, zt = RANGS * PENTE;
+    if (face === 0) { gradin(k, [[-dz, -dz, zt], [PW + dz, -dz, zt], [PW + dz, -dz, zt + 7], [-dz, -dz, zt + 7]], '#0A0718'); }
+    // les spectateurs : une tête (point) par place, couleurs sourdes, quelques écharpes aux deux couleurs
+    for (let r = 0; r < RANGS; r++) {
+      const d = 6.5 + r * PAS, z = r * PENTE + 0.35, L = face === 0 ? PW + 2 * d : PL + 30 + d, n = Math.floor(L / 0.95);
+      for (let i = 0; i < n; i++) {
+        const h = hache(r * 977 + face * 31337, i), u = (i + 0.3 + 0.4 * h) / n;
+        let X, Y; if (face === 0) { X = -d + u * L; Y = -d; } else { Y = -d + u * L; X = face === 1 ? -d : PW + d; }
+        if (h < 0.07) continue;                                   // quelques places vides
+        const [x, y, s] = P(X, Y, z + 0.25 * hache(i, r));
+        const q = hache(i * 7 + 3, r * 13 + face), lum = 0.35 + 0.5 * (1 - r / RANGS);
+        let col = q < 0.08 ? `rgba(46,230,255,${0.4 * lum})` : q < 0.16 ? `rgba(255,79,174,${0.4 * lum})` : q < 0.19 ? `rgba(212,255,58,${0.25 * lum})` : `rgba(${130 + 60 * q | 0},${120 + 50 * q | 0},${170 + 40 * q | 0},${0.13 * lum + 0.05})`;
+        k.fillStyle = col; k.beginPath(); k.ellipse(x, y, 4.2 * s, 3.4 * s, 0, 0, 2 * Math.PI); k.fill();
+        if (r % 3 === 0 && i % 7 === 0 && FOULE.length < 900) FOULE.push([X, Y, z]);
+      }
+    }
+  };
+  tribune(1); tribune(2); tribune(0);
+  // les projecteurs : une rampe sur le toit du fond et deux pylônes ; halos doux
+  const lampe = (X, Y, Z, r, a) => { const [x, y, s] = P(X, Y, Z); const h = k.createRadialGradient(x, y, 0, x, y, r * s);
+    h.addColorStop(0, `rgba(255,255,250,${a})`); h.addColorStop(0.08, `rgba(240,245,255,${a * 0.65})`); h.addColorStop(0.35, `rgba(170,190,255,${a * 0.16})`); h.addColorStop(1, 'rgba(120,110,255,0)');
+    k.fillStyle = h; k.fillRect(x - r * s, y - r * s, 2 * r * s, 2 * r * s); };
+  const dz = 6 + RANGS * PAS, zt = RANGS * PENTE + 7;
+  for (let i = 0; i < 9; i++) { const X = 4 + i * 7.5; const [x, y, s] = P(X, -dz, zt + 1.2); k.fillStyle = '#FFFFF4'; rr(k, x - 14 * s, y - 5 * s, 28 * s, 10 * s, 3 * s); k.fill(); }
+  for (const X of [-dz - 4, PW + dz + 4]) {
+    chemin(k, [[X, -dz - 4, 0], [X, -dz - 4, zt + 16]]); k.strokeStyle = '#1A1534'; k.lineWidth = 6; k.stroke();
+    const [x, y, s] = P(X, -dz - 4, zt + 17); k.fillStyle = '#FFFFF4'; rr(k, x - 30 * s, y - 14 * s, 60 * s, 26 * s, 4 * s); k.fill();
+    lampe(X, -dz - 4, zt + 17, 900, 0.55);
+  }
+  for (let i = 0; i < 9; i++) lampe(4 + i * 7.5, -dz, zt + 1.2, 340, 0.22);
+  // le tour du terrain (pelouse plus sombre) et les panneaux lumineux, vides de tout texte
+  chemin(k, [[-6, -6], [PW + 6, -6], [PW + 6, PL + 9], [-6, PL + 9]]); k.closePath(); k.fillStyle = '#163F2A'; k.fill();
+  const panneau = (pts) => { chemin(k, pts); k.closePath(); const [x0] = P(pts[0][0], pts[0][1]), [x1] = P(pts[1][0], pts[1][1]);
+    const l = k.createLinearGradient(x0, 0, x1 + 1, 0); l.addColorStop(0, 'rgba(46,230,255,0.85)'); l.addColorStop(0.5, 'rgba(124,92,255,0.85)'); l.addColorStop(1, 'rgba(255,79,174,0.85)');
+    k.fillStyle = '#0B0820'; k.fill(); k.globalAlpha = 0.55; k.fillStyle = l; k.fill(); k.globalAlpha = 1; };
+  panneau([[-4.5, -5, 0], [PW + 4.5, -5, 0], [PW + 4.5, -5, 0.9], [-4.5, -5, 0.9]]);
+  panneau([[-5, -4.5, 0], [-5, PL + 6, 0], [-5, PL + 6, 0.9], [-5, -4.5, 0.9]]);
+  panneau([[PW + 5, -4.5, 0], [PW + 5, PL + 6, 0], [PW + 5, PL + 6, 0.9], [PW + 5, -4.5, 0.9]]);
+  // 1060 : la tribune du bas (derrière la cage proche) : panneaux, puis des rangs de spectateurs vus de haut
+  panneau([[-4.5, PL + 7, 0], [PW + 4.5, PL + 7, 0], [PW + 4.5, PL + 7, 0.9], [-4.5, PL + 7, 0.9]]);
+  for (let r = 0; r < 26; r++) {
+    const y0 = PL + 9.5 + r * 1.15, y1 = y0 + 1.15, v = 16 + Math.round(9 * (r % 2)), col = `rgb(${v},${v - 4},${v + 24})`;
+    gradin(k, [[-40, y0, 0], [PW + 40, y0, 0], [PW + 40, y1, 0], [-40, y1, 0]], col);
+    const n = Math.floor((PW + 80) / 0.95);
+    for (let i = 0; i < n; i++) { const h = hache(r * 523 + 9001, i); if (h < 0.08) continue;
+      const [x, y, s_] = P(-40 + (i + 0.3 + 0.4 * h) * 0.95, y0 + 0.55); const q = hache(i * 11 + 5, r * 17 + 4);
+      // 1060 (17/12/2026, Lucas : « Reprend pour finir ») : des spectateurs lisibles (épaules sombres, tête, écharpes aux
+      // deux couleurs), plus clairs près du terrain : la tribune du bas ne paraît plus une bande vide
+      const lum = 1 - r / 30;
+      k.fillStyle = `rgba(6,4,18,${0.55 * lum})`; k.beginPath(); k.ellipse(x, y + 2.6 * s_, 6.4 * s_, 3.6 * s_, 0, 0, 2 * Math.PI); k.fill();
+      k.fillStyle = q < 0.09 ? `rgba(46,230,255,${0.62 * lum})` : q < 0.18 ? `rgba(255,79,174,${0.62 * lum})` : q < 0.21 ? `rgba(212,255,58,${0.4 * lum})` : `rgba(${150 + 70 * q | 0},${135 + 55 * q | 0},${180 + 40 * q | 0},${0.34 * lum + 0.06})`;
+      k.beginPath(); k.ellipse(x, y, 4.4 * s_, 3.6 * s_, 0, 0, 2 * Math.PI); k.fill(); }
+  }
+  { const [, ya] = P(0, PL + 9.5), [, yb] = P(0, PL + 40);                       // la lumière des projecteurs qui retombe
+    const l = k.createLinearGradient(0, ya, 0, yb); l.addColorStop(0, 'rgba(150,170,255,0.10)'); l.addColorStop(1, 'rgba(150,170,255,0)');
+    k.fillStyle = l; k.fillRect(MX0, ya, MX1 - MX0, yb - ya); }
+  // la pelouse : bandes de tonte nettes
+  const N = 18;
+  for (let i = 0; i < N; i++) {
+    const y0 = -3 + (PL + 6) * i / N, y1 = -3 + (PL + 6) * (i + 1) / N;
+    chemin(k, [[-3, y0], [PW + 3, y0], [PW + 3, y1], [-3, y1]]); k.closePath();
+    k.fillStyle = i % 2 ? '#2A8A4E' : '#257A45'; k.fill();
+  }
+  // le grain du gazon (bruit fixe) et les nappes de lumière des projecteurs
+  { const T = document.createElement('canvas'); T.width = T.height = 256; const tk = T.getContext('2d'), im = tk.createImageData(256, 256);
+    for (let i = 0; i < 256 * 256; i++) { const v = hache(i, 77) * 255 | 0, o = i * 4; im.data[o] = v; im.data[o + 1] = v; im.data[o + 2] = v; im.data[o + 3] = 255; }
+    tk.putImageData(im, 0, 0);
+    k.save(); chemin(k, [[-6, -6], [PW + 6, -6], [PW + 6, PL + 9], [-6, PL + 9]]); k.closePath(); k.clip();
+    k.globalAlpha = 0.07; k.globalCompositeOperation = 'overlay'; k.fillStyle = k.createPattern(T, 'repeat'); k.fillRect(MX0, MY0, MX1 - MX0, MY1 - MY0);
+    k.globalCompositeOperation = 'source-over'; k.globalAlpha = 1;
+    for (const [X, Y, r, a] of [[-10, -12, 900, 0.16], [PW + 10, -12, 900, 0.16], [-14, PL + 8, 1000, 0.12], [PW + 14, PL + 8, 1000, 0.12], [PW / 2, PL / 2, 700, 0.1]]) {
+      const [x, y] = P(X, Y); const h = k.createRadialGradient(x, y, 0, x, y, r); h.addColorStop(0, `rgba(235,255,225,${a})`); h.addColorStop(1, 'rgba(235,255,225,0)'); k.fillStyle = h; k.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+    // le fond du terrain s'enfonce dans la nuit (perspective atmosphérique)
+    const [, yF] = P(0, -6), [, yM] = P(0, PL * 0.55);
+    const v = k.createLinearGradient(0, yF, 0, yM); v.addColorStop(0, 'rgba(14,10,40,0.42)'); v.addColorStop(1, 'rgba(14,10,40,0)'); k.fillStyle = v; k.fillRect(MX0, yF, MX1 - MX0, yM - yF);
+    k.restore(); }
+  // les lignes, nettes (épaisseur selon la profondeur)
+  const seg = (pts) => { for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]]; const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4));
+    for (let q = 0; q < n; q++) { const u0 = q / n, u1 = (q + 1) / n, A = [lerp(a[0], b[0], u0), lerp(a[1], b[1], u0)], B_ = [lerp(a[0], b[0], u1), lerp(a[1], b[1], u1)];
+      const [x0, y0, s0] = P(A[0], A[1]), [x1, y1] = P(B_[0], B_[1]); k.lineWidth = 2.1 * s0; k.beginPath(); k.moveTo(x0, y0); k.lineTo(x1, y1); k.stroke(); } } };
+  k.lineCap = 'round'; k.strokeStyle = 'rgba(246,250,255,0.9)';
+  seg([[0, 0], [PW, 0], [PW, PL], [0, PL], [0, 0]]); seg([[0, PL / 2], [PW, PL / 2]]);
+  seg(arcPts(PW / 2, PL / 2, 9.15, 0, 2 * Math.PI, 72));
+  for (const b of [0, 1]) {
+    const y = b ? PL : 0, s = b ? -1 : 1;
+    seg([[PW / 2 - 20.16, y], [PW / 2 - 20.16, y + s * 16.5], [PW / 2 + 20.16, y + s * 16.5], [PW / 2 + 20.16, y]]);
+    seg([[PW / 2 - 9.16, y], [PW / 2 - 9.16, y + s * 5.5], [PW / 2 + 9.16, y + s * 5.5], [PW / 2 + 9.16, y]]);
+    const sy = y + s * 11, a = Math.acos(5.5 / 9.15);
+    seg(b ? arcPts(PW / 2, sy, 9.15, -Math.PI / 2 - a, -Math.PI / 2 + a) : arcPts(PW / 2, sy, 9.15, Math.PI / 2 - a, Math.PI / 2 + a));
+    for (const x of [0, PW]) { const a0 = x ? Math.PI / 2 : 0; seg(arcPts(x, y, 1, b ? -a0 : a0, b ? -a0 - Math.PI / 2 : a0 + Math.PI / 2, 8)); }
+  }
+  for (const [X, Y] of [[PW / 2, PL / 2], [PW / 2, 11], [PW / 2, PL - 11]]) { const [x, y, s] = P(X, Y); k.fillStyle = 'rgba(246,250,255,0.95)'; k.beginPath(); k.ellipse(x, y, 4.6 * s, 3 * s, 0, 0, 2 * Math.PI); k.fill(); }
+  // les poteaux de coin (petit drapeau lime)
+  for (const [X, Y] of [[0, 0], [PW, 0], [0, PL], [PW, PL]]) { const [x0, y0, s] = P(X, Y), [x1, y1] = P(X, Y, 1.6);
+    k.strokeStyle = '#EDEAFF'; k.lineWidth = 2.2 * s; k.beginPath(); k.moveTo(x0, y0); k.lineTo(x1, y1); k.stroke();
+    k.fillStyle = C.lime; k.beginPath(); k.moveTo(x1, y1); k.lineTo(x1 + (X ? -11 : 11) * s, y1 + 4 * s); k.lineTo(x1, y1 + 8 * s); k.fill(); }
+  return c;
+}
+
+// ---------------------------------------------------------------- le film (positions données par le script)
+let NF = 0, CUM = [], CUMB = [], POSES = [], TOUCHES = [], IMPACT = [];
+function idx(t) { const x = cl(t * S.ips, 0, NF - 1); const i = Math.floor(x); return [i, Math.min(NF - 1, i + 1), x - i]; }
+function joueurA(j, t) { const [i, i2, u] = idx(t), a = FILM.j[i], b = FILM.j[i2]; return [lerp(a[2 * j], b[2 * j], u), lerp(a[2 * j + 1], b[2 * j + 1], u)]; }
+function vitesse(j, t) { const [i] = idx(t), a = FILM.j[Math.max(0, i - 1)], b = FILM.j[Math.min(NF - 1, i + 1)], n = Math.min(NF - 1, i + 1) - Math.max(0, i - 1) || 1;
+  return [(b[2 * j] - a[2 * j]) * S.ips / n, (b[2 * j + 1] - a[2 * j + 1]) * S.ips / n]; }
+function ballonA(t) { const [i, i2, u] = idx(t), a = FILM.b[i], b = FILM.b[i2]; return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u), lerp(a[3], b[3], u)]; }
+function camA(t) { const [i, i2, u] = idx(t), a = FILM.cam[i], b = FILM.cam[i2]; return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)]; }
+function preparer() {
+  FILM = S.film; NF = FILM.j.length;
+  CUM = []; for (let j = 0; j < 22; j++) { const c = new Float32Array(NF); for (let k = 1; k < NF; k++) c[k] = c[k - 1] + Math.hypot(FILM.j[k][2 * j] - FILM.j[k - 1][2 * j], FILM.j[k][2 * j + 1] - FILM.j[k - 1][2 * j + 1]); CUM.push(c); }
+  CUMB = new Float32Array(NF); for (let k = 1; k < NF; k++) CUMB[k] = CUMB[k - 1] + Math.hypot(FILM.b[k][0] - FILM.b[k - 1][0], FILM.b[k][1] - FILM.b[k - 1][1]);
+  POSES = Array.from({length: 22}, () => []); for (const [j, t0, t1, code, d] of FILM.poses) POSES[j].push([t0, t1, code, d]);
+  TOUCHES = Array.from({length: 22}, () => []); for (const [t, j, k] of FILM.touches) TOUCHES[j].push([t, k]);
+  IMPACT = S.ev.map(v => { const k = cl(Math.round(v.t * S.ips), 0, NF - 1); return FILM.b[k]; });
+}
+
+// ---------------------------------------------------------------- les joueurs : petites silhouettes vues en 3/4
+const TEINTES = ['#F2CBA8', '#DDA77F', '#B98057', '#8D5B3A', '#61402A', '#E8B793'];
+const CHEVEUX = ['#17100C', '#3A2415', '#5E3F24', '#C9A060', '#0F0B09', '#2B1B10'];
+const TENUE = [
+  {m: '#2EE6FF', o: '#13A9C6', s: '#10284A', c: '#2EE6FF', n: '#0E1E3A'},
+  {m: '#FF4FAE', o: '#C8287F', s: '#F4F1FF', c: '#FF4FAE', n: '#FFFFFF'},
+  {m: '#D4FF3A', o: '#97B91C', s: '#1B1342', c: '#D4FF3A', n: '#1B1342'},     // gardien de l'équipe à domicile
+  {m: '#FFB24A', o: '#CE7E17', s: '#1B1342', c: '#FFB24A', n: '#1B1342'}];    // gardien de l'équipe à l'extérieur
+function poseDe(j, t) { for (const [t0, t1, code, d] of POSES[j]) if (t >= t0 && t < t1) return [code, d, t - t0]; return null; }
+function frappeDe(j, t) { for (const [tt, k] of TOUCHES[j]) { const u = (t - tt + 0.1) / 0.3; if (u >= 0 && u <= 1) return [Math.sin(u * Math.PI), k]; } return null; }
+function membre(x0, y0, x1, y1, w, col) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+function dessinerJoueur(j, X, Y, t, bx, by) {
+  const e = j < 11 ? 0 : 1, gk = j % 11 === 0, T = TENUE[gk ? 2 + e : e];
+  const [x, y, s] = P(X, Y), h = 72 * s;
+  const [vx, vy] = vitesse(j, t), sp = Math.hypot(vx, vy);
+  let fx = vx, fy = vy; if (sp < 1.2) { fx = bx - X; fy = by - Y; }
+  const nf = Math.hypot(fx, fy) || 1; fx /= nf; fy /= nf;
+  const dos = fy < -0.25;                          // il s'éloigne (vers le haut de l'image) : on le voit de dos
+  const [i] = idx(t), amp = cl(sp / 7, 0, 1), ph = CUM[j][i] * 2.6 + j;
+  const pose = poseDe(j, t), fr = frappeDe(j, t);
+  // les ombres douces des projecteurs (deux, croisées)
+  g.fillStyle = 'rgba(0,10,0,0.32)'; g.beginPath(); g.ellipse(x + 0.16 * h, y + 0.02 * h, 0.34 * h, 0.085 * h, 0.12, 0, 2 * Math.PI); g.fill();
+  g.fillStyle = 'rgba(0,10,0,0.16)'; g.beginPath(); g.ellipse(x - 0.14 * h, y + 0.02 * h, 0.3 * h, 0.07 * h, -0.12, 0, 2 * Math.PI); g.fill();
+  g.save(); g.translate(x, y);
+  let lift = 0, rot = 0;
+  if (pose && pose[0] === 'plongeon') { const u = pose[2]; rot = pose[1] * (Math.PI / 2.2) * eo(u / 0.28); lift = 0.42 * h * Math.sin(cl(u / 0.5) * Math.PI); }
+  if (pose && pose[0] === 'joie') lift = 0.07 * h * Math.abs(Math.sin(pose[2] * 8));
+  if (!pose && amp > 0.1) lift = 0.025 * h * amp * Math.abs(Math.sin(ph));
+  g.translate(0, -lift); if (rot) { g.translate(0, -0.45 * h); g.rotate(rot); g.translate(0, 0.45 * h); }
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const skin = TEINTES[(j * 7 + 3) % TEINTES.length], hair = CHEVEUX[(j * 5 + 1) % CHEVEUX.length];
+  // les jambes (course : ciseaux dans le sens du déplacement ; frappe : une jambe lancée)
+  const sx = fx * 0.17 * h, sy = fy * 0.05 * h;
+  for (const L of [-1, 1]) {
+    let k = Math.sin(ph + (L > 0 ? 0 : Math.PI)) * amp;
+    if (fr && L > 0) k = 1.25 * fr[0];
+    if (pose && pose[0] === 'plongeon') k = 0.5 * L;
+    const hx = L * 0.075 * h, fxp = hx + k * sx + (sp < 1.2 && !fr ? L * 0.02 * h : 0), fyp = -Math.max(0, -Math.cos(ph + (L > 0 ? 0 : Math.PI))) * 0.07 * h * amp + k * sy - (fr && L > 0 ? 0.1 * h * fr[0] : 0);
+    const kx = lerp(hx, fxp, 0.5) + fx * 0.03 * h, ky = lerp(-0.46 * h, fyp, 0.5);
+    membre(hx, -0.46 * h, kx, ky, 0.105 * h, skin);
+    membre(kx, ky, fxp, fyp - 0.02 * h, 0.1 * h, T.c);
+    g.fillStyle = '#111018'; g.beginPath(); g.ellipse(fxp + fx * 0.03 * h, fyp, 0.065 * h, 0.035 * h, 0, 0, 2 * Math.PI); g.fill();
+  }
+  // le short
+  g.fillStyle = T.s; rr(g, -0.165 * h, -0.56 * h, 0.33 * h, 0.15 * h, 0.04 * h); g.fill();
+  // les bras (balancier opposé aux jambes ; levés pour la joie ; tendus pour le plongeon)
+  for (const L of [-1, 1]) {
+    let ax = L * 0.2 * h, ay = -0.8 * h, bxp, byp;
+    if (pose && pose[0] === 'joie') { bxp = ax + L * 0.16 * h; byp = ay - 0.3 * h; }
+    else if (pose && pose[0] === 'plongeon') { bxp = ax + L * 0.05 * h; byp = ay - 0.34 * h; }
+    else { const k = Math.sin(ph + (L > 0 ? Math.PI : 0)) * amp; bxp = ax + L * 0.07 * h + k * fx * 0.14 * h; byp = ay + 0.3 * h - Math.abs(k) * 0.05 * h; }
+    const mx = lerp(ax, bxp, 0.45), my = lerp(ay, byp, 0.45);
+    membre(ax, ay, mx, my, 0.1 * h, T.m);
+    membre(mx, my, bxp, byp, 0.075 * h, gk ? T.o : skin);
+  }
+  // le maillot : trapèze arrondi, ombré d'un côté, contour sombre pour la lisibilité
+  g.beginPath(); g.moveTo(-0.21 * h, -0.84 * h); g.lineTo(0.21 * h, -0.84 * h); g.quadraticCurveTo(0.23 * h, -0.84 * h, 0.2 * h, -0.7 * h);
+  g.lineTo(0.17 * h, -0.53 * h); g.lineTo(-0.17 * h, -0.53 * h); g.lineTo(-0.2 * h, -0.7 * h); g.quadraticCurveTo(-0.23 * h, -0.84 * h, -0.21 * h, -0.84 * h); g.closePath();
+  g.fillStyle = T.m; g.fill(); g.lineWidth = 0.028 * h; g.strokeStyle = 'rgba(8,6,24,0.55)'; g.stroke();
+  g.beginPath(); g.moveTo(0.04 * h, -0.84 * h); g.lineTo(0.21 * h, -0.84 * h); g.quadraticCurveTo(0.23 * h, -0.84 * h, 0.2 * h, -0.7 * h); g.lineTo(0.17 * h, -0.53 * h); g.lineTo(0.06 * h, -0.53 * h); g.closePath();
+  g.fillStyle = 'rgba(10,6,40,0.22)'; g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(-0.19 * h, -0.83 * h, 0.2 * h, 0.025 * h);
+  if (dos) { g.fillStyle = T.n; g.font = F(700, Math.max(8, Math.round(0.2 * h))); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(j % 11 + 1), 0, -0.68 * h); }
+  else { g.fillStyle = T.o; g.beginPath(); g.moveTo(-0.06 * h, -0.84 * h); g.lineTo(0, -0.77 * h); g.lineTo(0.06 * h, -0.84 * h); g.closePath(); g.fill(); }
+  // la tête
+  const hy = -0.955 * h, hr = 0.105 * h;
+  g.fillStyle = skin; g.beginPath(); g.arc(fx * 0.01 * h, hy, hr, 0, 2 * Math.PI); g.fill(); g.lineWidth = 0.022 * h; g.strokeStyle = 'rgba(8,6,24,0.45)'; g.stroke();
+  g.fillStyle = hair; g.beginPath();
+  if (dos) g.arc(fx * 0.01 * h, hy, hr * 1.02, Math.PI * 0.95, Math.PI * 2.05);
+  else g.arc(fx * 0.01 * h, hy - hr * 0.15, hr * 1.0, Math.PI * 1.08, Math.PI * 1.92);
+  g.fill();
+  if (dos) { g.beginPath(); g.ellipse(fx * 0.01 * h, hy + 0.02 * h, hr * 0.98, hr * 0.7, 0, 0, Math.PI); g.fill(); }
+  g.restore();
+}
+
+// ---------------------------------------------------------------- le ballon
+function faireBalle() {
+  const c = document.createElement('canvas'); c.width = c.height = 96; const k = c.getContext('2d'), r = 44;
+  k.translate(48, 48);
+  const gr = k.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.7, '#ECEAF6'); gr.addColorStop(1, '#A9A4C8');
+  k.fillStyle = gr; k.beginPath(); k.arc(0, 0, r, 0, 2 * Math.PI); k.fill();
+  k.save(); k.beginPath(); k.arc(0, 0, r, 0, 2 * Math.PI); k.clip();
+  const penta = (cx, cy, rr_, a0) => { k.beginPath(); for (let i = 0; i < 5; i++) { const a = a0 + i * 2 * Math.PI / 5; k[i ? 'lineTo' : 'moveTo'](cx + rr_ * Math.cos(a), cy + rr_ * Math.sin(a)); } k.closePath(); k.fill(); };
+  k.fillStyle = '#22193F'; penta(0, 0, r * 0.3, -Math.PI / 2);
+  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; penta(Math.cos(a) * r * 0.88, Math.sin(a) * r * 0.88, r * 0.27, a + Math.PI / 2); }
+  k.restore();
+  return c;
+}
+function dessinerBallon(t, b) {
+  const [X, Y, Z, a] = b; if (a <= 0.01) return;
+  const [x, y, s] = P(X, Y, Z), [xs, ys] = P(X, Y, 0), r = 8.4 * s * (1 + 0.04 * Z);
+  g.save(); g.globalAlpha *= a;
+  // la traînée (les dernières images), quand le ballon file
+  const pts = []; for (let q = 6; q >= 0; q--) { const p = ballonA(t - q / S.ips); pts.push(P(p[0], p[1], p[2])); }
+  const vit = Math.hypot(pts[6][0] - pts[3][0], pts[6][1] - pts[3][1]);
+  if (vit > 10) { g.lineCap = 'round'; for (let q = 1; q < pts.length; q++) { const u = q / pts.length;
+    g.strokeStyle = `rgba(236,255,200,${0.42 * u * cl((vit - 10) / 20)})`; g.lineWidth = 1.7 * r * u; g.beginPath(); g.moveTo(pts[q - 1][0], pts[q - 1][1]); g.lineTo(pts[q][0], pts[q][1]); g.stroke(); } }
+  const k = 1 / (1 + 0.25 * Z); g.fillStyle = `rgba(0,10,0,${0.4 * k})`; g.beginPath(); g.ellipse(xs + 2 * s, ys + 1.5 * s, r * 1.15 * k, r * 0.45 * k, 0, 0, 2 * Math.PI); g.fill();
+  const [i] = idx(t); g.translate(x, y); g.rotate(CUMB[i] * 1.6); g.drawImage(BALLE, -r, -r, 2 * r, 2 * r);
+  g.restore();
+}
+
+// ---------------------------------------------------------------- les buts (le filet tremble quand le ballon entre)
+function filet(b, t) {
+  const y = b ? PL : 0, dir = b ? 1 : -1, x0 = PW / 2 - 3.66, x1 = PW / 2 + 3.66, h = 2.44, prof = 2.3;
+  let A = 0, gx = PW / 2, gz = 1, col = '226,236,255';
+  S.ev.forEach((v, i) => { if ((v.e === 0 ? 0 : 1) !== b) return; const tau = t - v.t; if (tau >= 0 && tau < 1.6) { A = 1.1 * Math.exp(-tau / 0.4) * Math.cos(tau * 19); gx = IMPACT[i][0]; gz = Math.max(0.3, IMPACT[i][2]); col = RGB[v.e]; } });
+  const D = (X, Z) => { const d2 = ((X - gx) ** 2 + (Z - gz) ** 2) / 2.6; return A * Math.exp(-d2); };
+  const N = (X, Z, u) => P(X, y + dir * (prof * u + (u > 0.5 ? D(X, Z) * u : 0)), Z);   // u : 0 ligne de but, 1 fond du filet
+  g.save(); g.lineWidth = 1.1; g.strokeStyle = A ? `rgba(${col},${0.45 + 0.4 * Math.min(1, Math.abs(A))})` : 'rgba(230,236,255,0.34)';
+  g.beginPath();
+  for (let i = 0; i <= 14; i++) { const X = lerp(x0, x1, i / 14); let p = N(X, 0, 1); g.moveTo(p[0], p[1]); for (let q = 1; q <= 6; q++) { p = N(X, h * 0.9 * q / 6, 1); g.lineTo(p[0], p[1]); } p = P(X, y, h); g.lineTo(p[0], p[1]); }
+  for (let q = 0; q <= 6; q++) { const Z = h * 0.9 * q / 6; let p = N(x0, Z, 1); g.moveTo(p[0], p[1]); for (let i = 1; i <= 14; i++) { p = N(lerp(x0, x1, i / 14), Z, 1); g.lineTo(p[0], p[1]); } }
+  for (const X of [x0, x1]) for (let q = 0; q <= 5; q++) { const u = q / 5; let p = P(X, y + dir * prof * u, 0); g.moveTo(p[0], p[1]); p = P(X, y + dir * prof * u, lerp(h, h * 0.9, u)); g.lineTo(p[0], p[1]); }
+  g.stroke(); g.restore();
+}
+function poteaux(b, t) {
+  const y = b ? PL : 0, x0 = PW / 2 - 3.66, x1 = PW / 2 + 3.66, h = 2.44, s = sOf(y);
+  let ec = 0, col = '255,255,255'; S.ev.forEach(v => { if ((v.e === 0 ? 0 : 1) !== b) return; const u = t - v.t; if (u >= 0 && u < 0.9) { ec = Math.max(ec, 1 - u / 0.9); col = RGB[v.e]; } });
+  g.save(); g.lineCap = 'round';
+  const [a0, a1] = P(x0, y, 0), [b0, b1] = P(x0, y, h), [c0, c1] = P(x1, y, h), [d0, d1] = P(x1, y, 0);
+  g.strokeStyle = 'rgba(0,10,0,0.3)'; g.lineWidth = 4 * s; g.beginPath(); g.moveTo(a0 + 3, a1 + 2); g.lineTo(d0 + 3, d1 + 2); g.stroke();
+  if (ec) { g.strokeStyle = `rgba(${col},${0.6 * ec})`; g.lineWidth = 16 * s; g.beginPath(); g.moveTo(a0, a1); g.lineTo(b0, b1); g.lineTo(c0, c1); g.lineTo(d0, d1); g.stroke(); }
+  g.strokeStyle = '#FAFAFF'; g.lineWidth = 5.2 * s; g.beginPath(); g.moveTo(a0, a1); g.lineTo(b0, b1); g.lineTo(c0, c1); g.lineTo(d0, d1); g.stroke();
+  g.restore();
+}
+
+// ---------------------------------------------------------------- le temps du match
+function jeuDe(t) {
+  for (const [t0, t1, g0, g1] of S.segs) if (t >= t0 && t <= t1) return t1 > t0 ? lerp(g0, g1, (t - t0) / (t1 - t0)) : g0;
+  return t < S.segs[0][0] ? 0 : 90;
+}
+function dernier(t) { let k = -1; for (let i = 0; i < S.ev.length; i++) if (S.ev[i].t <= t) k = i; return k; }
+const score = t => { const i = dernier(t - 0.12); return i < 0 ? [0, 0] : S.ev[i].s; };   // le chiffre change juste après l'entrée du ballon
+function pct(t) { if (!S.courbe) return null; const i = cl(Math.round(t * S.ips), 0, S.courbe.length - 1); return S.courbe[i]; }
+const lent = t => FILM.lents.some(([a, b]) => t > a && t < b);
+
+// ---------------------------------------------------------------- le monde (stade + joueurs) sous la caméra
+// quand la caméra vise le fond du terrain, le point visé remonte un peu à l'écran (moins de tribune, plus de jeu)
+// (et quand elle vise la cage du bas, il remonte aussi : la cage reste au-dessus de la barre du %)
+// 1060 (17/12/2026, Lucas : « Reprend pour finir ») : vers la cage du bas, le point visé descend un peu (la cage s'approche de
+// la barre du % sans la toucher, et il ne reste plus une large bande de tribune vide sous le terrain)
+function camera(t) { const [fx, fy, z] = camA(t), [px, py] = P(fx, fy), ay = AY - 3.4 * Math.max(0, 52.5 - fy) + 1.6 * Math.max(0, fy - 52.5); g.setTransform(z, 0, 0, z, AX - px * z, ay - py * z); }
+function monde(t, joueurs = true) {
+  g.drawImage(CIEL, 0, 0);
+  g.save(); camera(t);
+  g.drawImage(MONDE, MX0, MY0, MX1 - MX0, MY1 - MY0);
+  // les flashs dans les tribunes (plus nombreux après un but)
+  const kf = Math.floor(t * 12); let fete = 0; for (const v of S.ev) if (t >= v.t && t < v.t + 2.5) fete = 1;
+  for (let i = 0; i < (fete ? 16 : 5); i++) { const q = FOULE[Math.floor(hache(kf, i) * FOULE.length)]; if (!q) continue; const [x, y, s] = P(...q);
+    const a = 0.5 + 0.5 * hache(i, kf + 9); g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.arc(x, y, 3.2 * s, 0, 2 * Math.PI); g.fill();
+    g.fillStyle = `rgba(255,255,255,${a * 0.18})`; g.beginPath(); g.arc(x, y, 10 * s, 0, 2 * Math.PI); g.fill(); }
+  if (joueurs) {
+    const b = ballonA(t);
+    const L = [{y: -2.3, f: () => filet(0, t)}, {y: 0.01, f: () => poteaux(0, t)}, {y: PL - 0.01, f: () => poteaux(1, t)}, {y: PL + 2.4, f: () => filet(1, t)}];
+    for (let j = 0; j < 22; j++) { const [X, Y] = joueurA(j, t); L.push({y: Y, f: () => dessinerJoueur(j, X, Y, t, b[0], b[1])}); }
+    L.push({y: b[1] + 0.2, f: () => dessinerBallon(t, b)});
+    L.sort((p, q) => p.y - q.y).forEach(o => o.f());
+  }
+  g.restore();
+}
+
+// ---------------------------------------------------------------- l'habillage (tableau, barre, bandeaux)
+function faireHaut() {   // le fond du tableau d'affichage (fixe) : noms, plaques, filet sombre
+  const c = document.createElement('canvas'); c.width = W; c.height = 420; const k = c.getContext('2d');
+  const l = k.createLinearGradient(0, 0, 0, 420); l.addColorStop(0, 'rgba(8,5,24,0.96)'); l.addColorStop(0.62, 'rgba(8,5,24,0.72)'); l.addColorStop(1, 'rgba(8,5,24,0)'); k.fillStyle = l; k.fillRect(0, 0, W, 420);
+  k.fillStyle = 'rgba(22,16,54,0.86)'; rr(k, 30, 40, 1020, 210, 30); k.fill(); k.strokeStyle = 'rgba(255,255,255,0.09)'; k.lineWidth = 2; k.stroke();
+  [0, 1].forEach(e => {
+    const x = e ? 650 : 30, w = 400;
+    const gr = k.createLinearGradient(e ? x + w : x, 0, e ? x : x + w, 0); gr.addColorStop(0, `rgba(${RGB[e]},0.30)`); gr.addColorStop(1, `rgba(${RGB[e]},0)`);
+    k.save(); rr(k, 30, 40, 1020, 210, 30); k.clip(); k.fillStyle = gr; k.fillRect(x, 40, w, 210); k.fillStyle = C.p[e]; k.fillRect(e ? 1042 : 30, 40, 8, 210); k.restore();
+    const n = S.noms[e].toUpperCase(); k.font = ajusteK(k, n, w - 60, 50); k.fillStyle = C.p[e]; k.textAlign = 'center'; k.fillText(n, x + w / 2, 104);
+  });
+  return c;
+}
+function ajusteK(k, t, w, taille, poids = 700, cond = true) { let s = taille; k.font = F(poids, s, cond); while (s > 18 && k.measureText(t).width > w) { s -= 2; k.font = F(poids, s, cond); } return F(poids, s, cond); }
+function faireBas() {
+  const c = document.createElement('canvas'); c.width = W; c.height = 400; const k = c.getContext('2d');
+  const l = k.createLinearGradient(0, 0, 0, 400); l.addColorStop(0, 'rgba(8,5,24,0)'); l.addColorStop(0.4, 'rgba(8,5,24,0.78)'); l.addColorStop(1, 'rgba(8,5,24,0.97)'); k.fillStyle = l; k.fillRect(0, 0, W, 400);
+  return c;
+}
+function bondDe(t, e) { for (let k = S.ev.length - 1; k >= 0; k--) { const v = S.ev[k], u = t - v.t - 0.12; if (v.e === e && u >= 0 && u < 0.9) return u; } return -1; }
+function tableau(t, dy = 0) {
+  const sc = score(t), gj = jeuDe(t);
+  g.save(); g.translate(0, dy);
+  g.drawImage(HAUT, 0, 0);
+  [0, 1].forEach(e => {
+    const x = e ? 850 : 230, u = bondDe(t, e);
+    g.save(); g.translate(x, 222);
+    // 1060 (17/12/2026, Lucas : « Reprend pour finir ») : le chiffre saute autour de son centre (plus jamais sur le nom), un
+    // anneau s'élargit derrière lui, dans le cadre du tableau
+    if (u >= 0) { const k = 1 + 0.3 * Math.sin(cl(u / 0.35) * Math.PI) * (1 - u);
+      g.save(); g.globalAlpha = 0.75 * (1 - u); g.strokeStyle = C.lime; g.lineWidth = 4; g.beginPath(); g.arc(0, -46, 40 + 26 * eo(u / 0.6), 0, 2 * Math.PI); g.stroke(); g.restore();
+      g.translate(0, -46); g.scale(k, k); g.translate(0, 46); }
+    txt(String(sc[e]), 0, 0, F(700, 132), u >= 0 && u < 0.7 ? C.lime : C.ink);
+    g.restore();
+  });
+  // le chrono : la minute dans un anneau qui se remplit de 0' à 90'
+  const mn = Math.min(90, Math.floor(gj + 1e-6)), pause = S.segs.some(([t0, t1, g0, g1]) => g0 === g1 && t >= t0 && t <= t1);
+  g.lineCap = 'round'; g.lineWidth = 8; g.strokeStyle = 'rgba(255,255,255,0.10)'; g.beginPath(); g.arc(540, 140, 62, 0, 2 * Math.PI); g.stroke();
+  g.strokeStyle = C.lime; g.beginPath(); g.arc(540, 140, 62, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * cl(gj / 90)); g.stroke();
+  txt(`${mn}'`, 540, 163, F(700, 64), pause ? C.lime : C.ink);
+  txt(gj < 45 || (gj === 45 && t < S.t_mt + S.d_mt * 0.5) ? S.txt.p1 : S.txt.p2, 540, 236, F(600, 26), C.dim);
+  const bd = (S.comp_nom + (S.rodage ? ' · ' + S.txt.en_rodage : '')).toUpperCase() + '  ·  ' + S.txt.bandeau;
+  txt(bd, 540, 296, ajuste(bd, 980, 28, 600), 'rgba(212,255,58,0.9)');
+  g.restore();
+}
+function barre(t, dy = 0) {
+  const p = pct(t);
+  g.save(); g.translate(0, dy);
+  g.drawImage(BAS, 0, 1520);
+  if (!p) {   // sans 1N2 publié : pas de % inventé, les buts prévus
+    txt(S.txt.prevus, 540, 1736, F(600, 34), C.dim);
+    // 1060 (17/12/2026, Lucas : « Reprend pour finir ») : le texte même de la tuile « buts prévus » (arrondi fait par le script)
+    const pv = (S.tuiles.find(x => x[0] === 'prevus') || [0, `${num(S.prevus[0].toFixed(1))} – ${num(S.prevus[1].toFixed(1))}`])[1];
+    txt(`${S.noms[0]}  ${pv}  ${S.noms[1]}`, 540, 1816, ajuste(`${S.noms[0]}  0,0 – 0,0  ${S.noms[1]}`, 900, 60), C.ink);
+    g.restore(); return;
+  }
+  txt(S.txt.barre, 540, 1676, F(600, 32), C.dim);
+  const x0 = 90, w = 900, y = 1700, h = 30, w1 = w * p[0] / 100, wn = w * p[1] / 100;
+  g.save(); rr(g, x0, y, w, h, 15); g.clip();
+  g.fillStyle = C.p[0]; g.fillRect(x0, y, w1, h); g.fillStyle = C.nul; g.fillRect(x0 + w1, y, wn, h); g.fillStyle = C.p[1]; g.fillRect(x0 + w1 + wn, y, w - w1 - wn, h);
+  g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(x0, y, w, 8);
+  g.restore();
+  g.fillStyle = C.ink; g.fillRect(x0 + w1 - 2, y - 6, 4, h + 12); g.fillRect(x0 + w1 + wn - 2, y - 6, 4, h + 12);
+  txt(`${Math.round(p[0])} %`, x0, 1804, F(700, 72), C.p[0], 'left');
+  txt(`${Math.round(p[1])} %`, 540, 1804, F(700, 56), C.nul, 'center');
+  txt(`${Math.round(p[2])} %`, x0 + w, 1804, F(700, 72), C.p[1], 'right');
+  txt(S.noms[0], x0, 1850, ajuste(S.noms[0], 360, 30, 600), C.dim, 'left'); txt(S.txt.nul, 540, 1850, F(600, 30), C.dim); txt(S.noms[1], x0 + w, 1850, ajuste(S.noms[1], 360, 30, 600), C.dim, 'right');
+  g.restore();
+}
+// le bandeau qui monte du bas (au-dessus de la barre) : il ne cache jamais la cage, qui est au centre de l'image
+// 1060 : un but dans la cage du bas (équipe à l'extérieur) : le bandeau descend de sous le tableau, en haut
+function bandeau(t0, t1, t, titre, l2, fond, encre, accent, l0 = null, haut = false) {
+  if (t < t0 || t > t1) return;
+  const ui = eb((t - t0) / 0.32), uo = ei((t - (t1 - 0.25)) / 0.25), dy = ((1 - ui) + uo) * (haut ? -560 : 360);
+  g.save();
+  if (haut) { g.beginPath(); g.rect(0, 312, W, H); g.clip(); }
+  g.translate(0, dy);
+  const y = haut ? 420 : 1330, sk = 0.2;
+  g.save(); g.transform(1, 0, -sk, 1, sk * 1460, 0);
+  g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(70, y + 10, 950, 236);
+  g.fillStyle = fond; g.fillRect(60, y, 950, 150);
+  g.fillStyle = 'rgba(12,8,32,0.94)'; g.fillRect(60, y + 150, 950, 84);
+  g.fillStyle = accent; g.fillRect(60, y + 150, 950, 6);
+  g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(60, y, 950, 6);
+  g.restore();
+  const sc = 1 + 0.12 * (1 - eo((t - t0) / 0.5));
+  g.save(); g.translate(540, y + 124); g.scale(sc, sc); txt(titre, 0, 0, ajuste(titre, 820, 142), encre); g.restore();
+  if (l0) { g.font = F(700, 40); const wl = g.measureText(l0).width + 56, al = eo((t - t0 - 0.08) / 0.25);
+    g.save(); g.globalAlpha = al; g.fillStyle = 'rgba(12,8,32,0.92)'; rr(g, 540 - wl / 2, y - 78, wl, 60, 30); g.fill(); g.strokeStyle = accent; g.lineWidth = 3; g.stroke(); g.restore();
+    txt(l0, 540, y - 34, F(700, 40), accent === '#0E0A24' ? C.ink : accent, 'center', al); }
+  txt(l2, 540, y + 214, ajuste(l2, 860, 54, 700), C.ink, 'center', eo((t - t0 - 0.12) / 0.25));
+  g.restore();
+}
+function etiquette(t0, t, texte, col, haut = false) {   // les tirs sans but : une petite étiquette, brève (loin de la cage visée)
+  // 1060 (17/12/2026, Lucas : « Reprend pour finir ») : elle s'efface avant le coup de sifflet final
+  const du = Math.max(0.35, Math.min(1.0, S.fin_jeu - t0)), u = t - t0; if (u < 0 || u > du) return;
+  const a = Math.min(1, u / 0.12, (du - u) / 0.2), dy = (1 - eo(u / 0.2)) * 30 + (haut ? 340 - 1500 : 0);
+  g.save(); g.globalAlpha = a; g.font = F(700, 40); const w = g.measureText(texte).width + 60;
+  g.fillStyle = 'rgba(12,8,32,0.88)'; rr(g, 540 - w / 2, 1500 + dy, w, 64, 32); g.fill(); g.strokeStyle = col; g.lineWidth = 3; g.stroke();
+  g.restore(); txt(texte, 540, 1546 + dy, F(700, 40), C.ink, 'center', a);
+}
+function confettis(v, t) {
+  const u = t - v.t - 0.1; if (u < 0 || u > v.d + 0.3) return;
+  const cols = [C.p[v.e], C.p[v.e], '#FFFFFF', C.lime];
+  g.save();
+  for (let i = 0; i < 70; i++) {
+    const h1 = hache(i, v.g), h2 = hache(i + 99, v.g), h3 = hache(i + 199, v.g);
+    const x = h1 * W + 60 * Math.sin(u * (2 + 3 * h2) + 6 * h3), y = -40 - 300 * h2 + u * (420 + 380 * h3) + 160 * u * u;
+    if (y > H * 0.82) continue;
+    const r = u * (5 + 6 * h1) + h2 * 6, w = 9 + 9 * h3, hh = (5 + 6 * h1) * Math.abs(Math.cos(r));
+    g.globalAlpha = cl(1.4 - u / (v.d + 0.3)) * 0.9; g.fillStyle = cols[i % 4];
+    g.save(); g.translate(x, y); g.rotate(r * 0.6); g.fillRect(-w / 2, -hh / 2, w, hh); g.restore();
+  }
+  g.restore();
+}
+function volet(t) {   // la transition (sous laquelle les joueurs reprennent leurs places), le tableau reste visible
+  for (const c of FILM.coupes) {
+    const u = (t - (c - 0.26)) / 0.52; if (u <= 0 || u >= 1) continue;
+    const e = S.ev.find(v => Math.abs(v.t + v.d - 0.22 - c) < 0.05), col = e ? C.p[e.e] : C.lime;
+    const sk = 560, x = lerp(W + 40, -(2400 + sk), eio(u));
+    const band = (x0, w, f) => { g.beginPath(); g.moveTo(x0 + sk, 0); g.lineTo(x0 + sk + w, 0); g.lineTo(x0 + w, H); g.lineTo(x0, H); g.closePath(); g.fillStyle = f; g.fill(); };
+    band(x, 170, col); band(x + 170, 1900, '#0E0A24'); band(x + 2070, 150, col);
+    if (u > 0.3 && u < 0.7) { const a = 1 - Math.abs(u - 0.5) / 0.2; txt(S.txt.match_type.toUpperCase(), 540, 1010, F(700, 64), C.lime, 'center', a * 0.9); }
+  }
+}
+
+// ---------------------------------------------------------------- les quatre temps
+function intro(t) {
+  const sortie = cl((t - (S.intro - 1.15)) / 0.55);            // les textes s'en vont, la caméra descend sur le terrain
+  // la nuit sur le stade : les projecteurs s'allument (deux clignements), puis le voile se lève pendant la descente
+  const allume = t < 0.12 ? 0 : t < 0.2 ? 1 : t < 0.28 ? 0.3 : 1;
+  const voile = lerp(0.97 - 0.2 * allume, 0, eio((t - (S.intro - 1.1)) / 1.05));
+  g.fillStyle = `rgba(8,5,24,${voile})`; g.fillRect(0, 0, W, H);
+  const a = 1 - sortie;
+  if (a > 0) {
+    const dy = -60 * ei(sortie);
+    txt(S.txt.tete, 540, 170 + dy, F(700, 54), C.lime, 'center', eo(t / 0.35) * a);
+    const comp = S.comp_nom + (S.rodage ? ' · ' + S.txt.en_rodage : '');
+    txt(comp, 540, 240 + dy, ajuste(comp, 960, 44, 600), C.ink, 'center', eo((t - 0.1) / 0.4) * a);
+    txt(S.quand, 540, 296 + dy, ajuste(S.quand, 960, 38, 600), C.dim, 'center', eo((t - 0.15) / 0.4) * a);
+    const n0 = S.noms[0].toUpperCase(), n1 = S.noms[1].toUpperCase();
+    const u0 = eb((t - 0.3) / 0.5), u1 = eb((t - 0.55) / 0.5);
+    const so = ei(sortie) * 1300;
+    if (t > 0.3) { const x = lerp(-600, 540, u0) - so; txt(n0, x, 720, ajuste(n0, 980, 150), C.p[0]); g.fillStyle = C.p[0]; const w = 420 * eo((t - 0.55) / 0.4) * a; g.fillRect(x - w / 2, 748, w, 7); }
+    if (t > 0.55) { const x = lerp(1680, 540, u1) + so; txt(n1, x, 1160, ajuste(n1, 980, 150), C.p[1]); g.fillStyle = C.p[1]; const w = 420 * eo((t - 0.8) / 0.4) * a; g.fillRect(x - w / 2, 1188, w, 7); }
+    if (t > 0.85) {
+      const u = eb((t - 0.85) / 0.4), r = 78 * u * a;
+      if (t < 1.6) { g.save(); g.globalAlpha = (1 - (t - 0.85) / 0.75) * a; g.strokeStyle = C.lime; g.lineWidth = 6; g.beginPath(); g.arc(540, 945, 78 + 280 * eo((t - 0.85) / 0.75), 0, 2 * Math.PI); g.stroke(); g.restore(); }
+      if (r > 1) { g.save(); g.translate(540, 945); g.rotate((t - 0.85) * 2.2); g.shadowColor = C.lime; g.shadowBlur = 40; g.drawImage(BALLE, -r * 1.09, -r * 1.09, r * 2.18, r * 2.18); g.restore(); }
+      g.save(); g.globalAlpha = cl((t - 1.0) / 0.2) * a; g.fillStyle = 'rgba(14,10,36,0.82)'; rr(g, 484, 914, 112, 62, 31); g.fill(); g.restore();
+      txt('VS', 540, 964, F(700, 54), C.lime, 'center', cl((t - 1.0) / 0.2) * a);
+    }
+    if (t > 1.2) {
+      txt(S.txt.rejoue, 540, 1440 + 40 * ei(sortie), ajuste(S.txt.rejoue, 960, 84), C.ink, 'center', eo((t - 1.2) / 0.3) * a);
+      const w = 660 * eo((t - 1.35) / 0.5) * a; g.fillStyle = C.lime; g.fillRect(540 - w / 2, 1468 + 40 * ei(sortie), w, 8);
+      txt(S.txt.sous, 540, 1540 + 40 * ei(sortie), ajuste(S.txt.sous, 960, 44, 600), C.dim, 'center', eo((t - 1.55) / 0.4) * a);
+    }
+  }
+}
+function jeu(t) {
+  // l'habillage entre pendant la descente de la caméra et sort avant l'écran de fin
+  const finJeu = S.fin_jeu + S.fin_match;
+  const ent = eo((t - (S.intro - 0.55)) / 0.5), sor = ei((t - finJeu) / 0.45);
+  if (lent(t)) { g.fillStyle = 'rgba(10,6,30,0.10)'; g.fillRect(0, 0, W, H); }
+  g.drawImage(VIGN, 0, 0);
+  // l'éclair à la couleur de l'équipe, juste après l'entrée du ballon
+  for (const v of S.ev) { const u = t - v.t; if (u >= 0 && u < 0.5) { g.save(); g.globalCompositeOperation = 'screen'; g.fillStyle = `rgba(${RGB[v.e]},${0.24 * Math.pow(1 - u / 0.5, 2)})`; g.fillRect(0, 0, W, H); g.restore(); } }
+  for (const v of S.ev) confettis(v, t);
+  volet(t);
+  if (ent > 0 && sor < 1) {
+    tableau(t, (1 - ent) * -330 + sor * -330);
+    barre(t, (1 - ent) * 420 + sor * 420);
+  }
+  // le coup d'envoi
+  if (t > S.intro - 0.2 && t < S.intro + 1.0) etiquette(S.intro - 0.2, t, S.txt.envoi, C.lime);
+  // les tirs sans but
+  for (const [t0, e, issue] of FILM.tirs) etiquette(t0, t, issue === 'arret' ? S.txt.arret : S.txt.hors_cadre, C.p[e], e === 1);
+  // les bandeaux : BUT (après l'entrée du ballon), MI-TEMPS, TERMINÉ
+  for (const v of S.ev) {
+    const n = `${v.g}'  ·  ${S.noms[v.e].toUpperCase()}`;
+    // 1060 (17/12/2026, Lucas : « Reprend pour finir ») : il glisse hors de l'image pendant que le volet passe (plus de bandeau
+    // seul sur l'écran sombre du volet)
+    const fin = Math.min(v.t + v.d - 0.12, v.t < S.t_mt ? S.t_mt + 0.4 : 1e9, S.fin_jeu + 0.05);
+    bandeau(v.t + 0.3, fin, t, S.txt.but, `${S.noms[0]}  ${v.s[0]} – ${v.s[1]}  ${S.noms[1]}`, C.p[v.e], '#0E0A24', C.p[v.e], n, v.e === 1);
+  }
+  bandeau(S.t_mt + 0.45, S.t_mt + S.d_mt + 0.05, t, S.txt.mt, `${S.noms[0]}  ${S.mt[0]} – ${S.mt[1]}  ${S.noms[1]}`, C.lime, '#0E0A24', C.lime);
+  if (t >= S.fin_jeu) {
+    const u = t - S.fin_jeu;
+    if (u < 0.3) { g.fillStyle = `rgba(255,255,255,${0.3 * (1 - u / 0.3)})`; g.fillRect(0, 0, W, H); }   // 1060 : éclair plus doux
+    bandeau(S.fin_jeu + 0.1, finJeu + 0.35, t, S.txt.termine, `${S.noms[0]}  ${S.final[0]} – ${S.final[1]}  ${S.noms[1]}`, '#F4F1FF', '#0E0A24', C.lime, S.txt.score_final);
+  }
+}
+function tuile(x, y, w, h, lab, val, a, u) {
+  if (a <= 0) return;
+  g.save(); g.globalAlpha = a; g.translate(0, (1 - a) * 40);
+  g.fillStyle = 'rgba(22,16,54,0.82)'; rr(g, x, y, w, h, 24); g.fill(); g.strokeStyle = 'rgba(171,163,214,0.22)'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = 'rgba(212,255,58,0.85)'; rr(g, x + w / 2 - 30, y + 14, 60, 5, 2.5); g.fill();
+  g.restore();
+  const dy = (1 - a) * 40;
+  txt(lab, x + w / 2, y + 62 + dy, ajuste(lab, w - 40, 32, 600), C.dim, 'center', a);
+  // 1060 (17/12/2026, Lucas : « Reprend pour finir ») : la valeur exacte du document dès la première image où elle paraît.
+  // Avant, les chiffres « comptaient » depuis 0 : une image prise pendant le compte montrait « 1,1 – 1,5 » ou « 31 % » au
+  // lieu de 1,2 – 1,6 et 53 %. Désormais la tuile entre (glisse, puis le chiffre fait un petit bond et un trait lime se
+  // trace dessous) mais n'affiche jamais un autre nombre que celui publié.
+  const sc = 1 + 0.16 * Math.sin(cl((u - 0.08) / 0.32) * Math.PI), yv = y + 150 + dy;
+  g.save(); g.translate(x + w / 2, yv - 30); g.scale(sc, sc); g.translate(-(x + w / 2), -(yv - 30));
+  const m = /^(\d+(?:,\d+)?)\s*([-–])\s*(\d+(?:,\d+)?)$/.exec(val);
+  if (!m) txt(val, x + w / 2, yv, ajuste(val, w - 40, 86), C.ink, 'center', a);
+  else {
+    const sep = m[2] === '-' ? '-' : ' – ', f = F(700, 86); g.font = f;
+    const L = [[m[1], C.p[0]], [sep, C.ink], [m[3], C.p[1]]], tot = L.reduce((s_, [t_]) => { g.font = f; return s_ + g.measureText(t_).width; }, 0);
+    let xx = x + w / 2 - tot / 2; for (const [t_, c_] of L) { txt(t_, xx, yv, f, c_, 'left', a); g.font = f; xx += g.measureText(t_).width; }
+  }
+  g.restore();
+  const lw = 120 * eo((u - 0.15) / 0.35); if (lw > 0) { g.fillStyle = `rgba(212,255,58,${0.55 * a})`; rr(g, x + w / 2 - lw / 2, y + h - 13, lw, 4, 2); g.fill(); }
+}
+function carte(u, t) {
+  // le fond : le stade, assombri, la caméra recule doucement
+  g.save(); g.fillStyle = `rgba(8,5,24,${lerp(0.0, 0.8, eo(u / 0.45))})`; g.fillRect(0, 0, W, H); g.restore();
+  const l = g.createLinearGradient(0, 0, 0, H); l.addColorStop(0, 'rgba(14,10,36,0.4)'); l.addColorStop(1, 'rgba(27,19,66,0.55)'); g.save(); g.globalAlpha = eo(u / 0.6); g.fillStyle = l; g.fillRect(0, 0, W, H); g.restore();
+  const v0 = u - 0.32;
+  txt(S.txt.tete, 540, 150, F(700, 54), C.lime, 'center', eo(v0 / 0.3));
+  const comp = S.comp_nom + (S.rodage ? ' · ' + S.txt.en_rodage : '');
+  txt(comp, 540, 212, ajuste(comp, 960, 38, 600), C.dim, 'center', eo(v0 / 0.35));
+  const mt = `${S.txt.match_type} : ${S.noms[0]} ${S.final[0]}-${S.final[1]} ${S.noms[1]}`;
+  txt(mt, 540, 286, ajuste(mt, 960, 40, 600), C.dim, 'center', eo((v0 - 0.05) / 0.4));
+  g.fillStyle = 'rgba(171,163,214,0.25)'; g.fillRect(540 - 200 * eo((v0 - 0.1) / 0.5), 326, 400 * eo((v0 - 0.1) / 0.5), 2);
+  txt(S.txt.avant, 540, 420, ajuste(S.txt.avant, 960, 50, 600), C.ink, 'center', eo((v0 - 0.2) / 0.4));
+  let titre, col, v;
+  if (S.pub) { const f = S.fav; titre = f === 'N' ? S.txt.match_nul : S.noms[f === '1' ? 0 : 1].toUpperCase(); col = f === 'N' ? C.ink : C.p[f === '1' ? 0 : 1]; v = S.pub[f]; }
+  else if (S.principal) { titre = S.txt[S.principal.cle]; col = C.ink; v = S.principal.v; }
+  if (titre) {
+    const a = eo((v0 - 0.35) / 0.4);
+    txt(titre, 540, 560 + 30 * (1 - a), ajuste(titre, 980, 124), col, 'center', a);
+    if (v0 > 0.5) { const k = eo((v0 - 0.5) / 0.9), n = v0 >= 1.4 ? v : Math.round(v * k), sc = 1 + 0.08 * Math.sin(cl((v0 - 1.4) / 0.3) * Math.PI);
+      g.save(); g.translate(540, 790); g.scale(sc, sc); g.shadowColor = 'rgba(212,255,58,0.7)'; g.shadowBlur = 36; txt(`${n} %`, 0, 0, F(700, 236), C.lime); g.restore(); }
+  }
+  if (S.pub && v0 > 0.5) {
+    const x0 = 90, w = 900, y = 846, k = eo((v0 - 0.5) / 0.9), p1 = lerp(33.3, S.pub['1'], k), pn = lerp(33.3, S.pub.N, k);
+    g.save(); rr(g, x0, y, w, 26, 13); g.clip(); g.fillStyle = C.p[0]; g.fillRect(x0, y, w * p1 / 100, 26); g.fillStyle = C.nul; g.fillRect(x0 + w * p1 / 100, y, w * pn / 100, 26);
+    g.fillStyle = C.p[1]; g.fillRect(x0 + w * (p1 + pn) / 100, y, w, 26); g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(x0, y, w, 7); g.restore();
+    const a = eo((v0 - 0.9) / 0.4);
+    txt(`${S.noms[0]} ${S.pub['1']} %`, x0, 918, ajuste(`${S.noms[0]} ${S.pub['1']} %`, 330, 36, 600), C.p[0], 'left', a);
+    txt(`${S.txt.nul} ${S.pub.N} %`, 540, 918, F(600, 36), C.nul, 'center', a);
+    txt(`${S.noms[1]} ${S.pub['2']} %`, x0 + w, 918, ajuste(`${S.noms[1]} ${S.pub['2']} %`, 330, 36, 600), C.p[1], 'right', a);
+  }
+  const T = S.tuiles, w = 440, h = 186, gx = 28, y0 = 994;
+  T.forEach(([cle, val], i) => {
+    const ligne = Math.floor(i / 2), seul = i === T.length - 1 && T.length % 2 === 1;
+    const x = seul ? 540 - w / 2 : (i % 2 ? 540 + gx / 2 : 540 - gx / 2 - w), y = y0 + ligne * (h + 24), d = 1.15 + 0.15 * i;
+    tuile(x, y, w, h, S.txt[cle], val, eo((v0 - d) / 0.35), v0 - d);
+  });
+  const yb = y0 + Math.ceil(T.length / 2) * (h + 24) + 36;
+  if (S.rodage) txt(S.txt.rodage, 540, yb + 20, ajuste(S.txt.rodage, 960, 36, 600), C.dim, 'center', eo((v0 - 1.8) / 0.4));
+  txt(S.txt.publie, 540, yb + (S.rodage ? 82 : 40), ajuste(S.txt.publie, 960, 34, 400, false), C.dim, 'center', eo((v0 - 2.0) / 0.4));
+  // l'adresse, dans une pastille qui respire
+  const a = eo((v0 - 2.3) / 0.4), pul = 1 + 0.03 * Math.sin(u * 4.5), ya = Math.min(1690, yb + 190);
+  if (a > 0) { g.save(); g.translate(540, ya); g.scale(pul, pul); g.globalAlpha = a; g.font = F(700, 74); const wd = g.measureText(S.txt.adresse).width + 90;
+    g.fillStyle = 'rgba(212,255,58,0.10)'; rr(g, -wd / 2, -70, wd, 108, 54); g.fill(); g.strokeStyle = C.lime; g.lineWidth = 3; g.stroke(); g.restore();
+    g.save(); g.translate(540, ya); g.scale(pul, pul); txt(S.txt.adresse, 0, 8, F(700, 74), C.lime, 'center', a); g.restore(); }
+}
+function dessine(t) {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const finJeu = S.fin_jeu + S.fin_match;
+  monde(Math.min(t, finJeu + 1.2), t < finJeu + 0.6);
+  if (t < S.intro + 0.6) intro(t);
+  if (t >= S.intro - 0.6 && t < finJeu + 0.6) jeu(t);
+  if (t >= finJeu) carte(t - finJeu, t);
+}
+
+// ---------------------------------------------------------------- l'interface pour le script
+window.charger = async sc => {
+  S = sc;
+  const P_ = [['Barlow Condensed', 600, 'barlow-condensed-600'], ['Barlow Condensed', 700, 'barlow-condensed-700'], ['Barlow', 400, 'barlow-400'], ['Barlow', 600, 'barlow-600']];
+  await Promise.all(P_.map(([f, w, n]) => new FontFace(f, `url(../algo/polices/${n}.woff2)`, {weight: String(w)}).load().then(x => document.fonts.add(x)).catch(() => null)));
+  preparer(); FOULE = [];
+  CIEL = faireCiel(); VIGN = faireVignette(); MONDE = faireMonde(); BALLE = faireBalle(); HAUT = faireHaut(); BAS = faireBas();
+  return S.duree;
+};
+window.image = (t, type = 'image/jpeg') => { dessine(t); return cv.toDataURL(type, 0.92); };
+</script>
+</body>
+</html>
