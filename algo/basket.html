@@ -85,6 +85,9 @@ html:not([data-theme="light"]) .ask,html:not([data-theme="light"]) .offert,html:
 .mpm .seuil button{width:34px;height:34px;border-radius:999px;border:1px solid var(--line2);background:none;color:var(--ink);font-size:1.1rem;font-weight:700;cursor:pointer}
 .algo-l{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 6px;padding:8px 10px;border:1px solid var(--p1);border-radius:10px}.algo-l span{font-weight:600;font-size:.88rem}.algo-l b{font-family:var(--cond);font-size:1.5rem;color:var(--p1);margin-left:auto}.algo-l small{flex-basis:100%;color:var(--dim);font-size:.72rem}
 .bande{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;margin:6px 0}.bande div{text-align:center;padding:6px 4px;border:1px solid var(--line);border-radius:10px}.bande small{display:block;color:var(--dim);font-size:.68rem}.bande b{display:block;font-family:var(--cond);font-size:1.15rem}.bande em{font-style:normal;color:var(--dim);font-size:.68rem}
+.pt.pale{background:var(--ok);opacity:.32}.pt.potp{border:1.2px dashed var(--dim);background:rgba(var(--wv),.08)}   /* 1067 */
+.potl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 2px;font-size:.8rem}.potl small{color:var(--dim);font-size:.7rem}
+.potb{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:.78rem;font-weight:600;padding:5px 11px;cursor:pointer}.potb[aria-pressed="true"]{border-color:var(--ink);background:rgba(var(--wv),.08)}
 .nt.h{fill:var(--ok)}.nt.mo{fill:#E8B931}.nt.b{fill:var(--orange)}.pt{display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:middle}.pt.h{background:var(--ok)}.pt.mo{background:#E8B931}.pt.b{background:var(--orange)}
 .ntb{display:inline-block;min-width:26px;padding:1px 5px;border-radius:6px;font-weight:700;color:#141225}.ntb.h{background:var(--ok)}.ntb.mo{background:#E8B931}.ntb.b{background:var(--orange)}
 .dp{padding:8px 10px;margin-top:8px;border:1px solid var(--line);border-radius:10px}.dp.sien{border-color:var(--ok)}.dp-l{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:baseline}.dp-l span{font-weight:600;font-size:.88rem}.dp-l small{color:var(--dim);font-size:.72rem}.dp-l b{font-family:var(--cond);font-size:1.15rem}.dp-l em{font-style:normal;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid var(--line2)}.dp-l em.ok{color:var(--ok);border-color:var(--ok)}.dp-l em.ko{color:var(--ko);border-color:var(--ko)}
@@ -935,21 +938,85 @@ function seuilDe(k, s, vals) {
   return E.seuil;
 }
 const MARGE_SEUIL = 30;   // 1008
+/* 1067 (17/12/2026, Lucas : « que la fiche joueur basket dépasse celle d'un concurrent ») : la fiche joueur enrichie
+   (basket/fiche_plus.py → /nba_fiche.json et /basket_fiche.json, même contrôle d'accès que /nba.json et /basket.json),
+   chargée à la demande à l'ouverture d'une fiche de joueur d'un match à venir :
+   - le POTENTIEL derrière chaque barre (pointillés) : rebonds → occasions de rebond (tirs manqués des deux équipes pendant
+     qu'il est sur le terrain, jeu par jeu vérifié match par match) ; points → points possibles (2 × tirs à 2 tentés +
+     3 × tirs à 3 tentés + lancers francs tentés, feuille de match) ; paniers à 3 points → tirs à 3 points tentés.
+     Pas de « passes potentielles » : aucune de nos données ne les donne ;
+   - le FACE-À-FACE sur tout notre historique (NBA depuis 2015-16, Europe depuis 2007-08), avec la période ;
+   - le PROFIL DE L'ADVERSAIRE (règles chiffrées écrites avant le code, basket/fiche_plus.py) et sa fréquence au-dessus du
+     seuil contre les équipes du même profil (rien sous 5 matchs) ;
+   - les derniers matchs de la SAISON PRÉCÉDENTE en pâle quand il a moins de 10 matchs cette saison (reprise).
+   Tout est descriptif : les fréquences racontent le passé, le % de l'algo reste la référence. */
+const FICHE = {};   // 1067 : {'N' | 'EU': document chargé | 'att' | 'non'}
+const srcFiche = comp => (comp === 'N' ? 'N' : 'EU');
+function chargerFiche(comp) {
+  const c = srcFiche(comp);
+  if (FICHE[c] || typeof fetch !== 'function') return;
+  FICHE[c] = 'att';
+  fetch(c === 'N' ? '/nba_fiche.json' : '/basket_fiche.json', {credentials: 'same-origin', cache: 'no-store'})
+    .then(r => (r.ok ? r.json() : null)).catch(() => null)
+    .then(x => { FICHE[c] = x && typeof x === 'object' && x.j ? x : 'non'; if (FICHE[c] !== 'non' && E.vue === 'joueur' && typeof rend === 'function' && !document.querySelector('input:focus,select:focus,.tuto-cadre')) rend(); });
+}
+function ficheDe(id, comp) { const F = FICHE[srcFiche(comp)]; return F && typeof F === 'object' ? [F, (F.j || {})[id] || null] : [null, null]; }
+const saisonTxt = s => `${s}\u2011${String((Number(s) + 1) % 100).padStart(2, '0')}`;   // 1067 : trait d'union insécable (« 2015‑16 » sur une ligne)
+const PROFILS_ORDRE = ['rapide', 'lent', 'trois', 'deux', 'rebonds'];
+const PROFIL_STAT = {points: ['deux', 'trois', 'rapide', 'lent', 'rebonds'], rebonds: ['rebonds', 'rapide', 'lent', 'deux', 'trois'],
+  passes: ['rapide', 'lent', 'trois', 'deux', 'rebonds'], t3_reussis: ['trois', 'rapide', 'lent', 'deux', 'rebonds']};
+const libProfilEq = (F, p) => { const l = ((F && F.profils && F.profils.libelles) || {})[p]; return l ? tx(l[0], l[1]) : p; };
+function potentielDe(k, g, occ) {   // 1067 : le potentiel d'un match (null si inconnu)
+  const v = c => { const i = iStat(c); return i < 0 ? null : g[3 + i]; };
+  if (k === 'rebonds') { const o = occ[g[0]]; return o == null ? null : o; }
+  if (k === 't3_reussis') return v('t3_tentes');
+  if (k === 'points') { const a = v('t2_tentes'), b = v('t3_tentes'), c = v('lf_tentes'); return a == null || b == null || c == null ? null : 2 * a + 3 * b + c; }
+  return null;
+}
+function lignePotentiel(k, der, occ) {   // 1067 : « X occasions par match · Y % captées » (sur les matchs du graphique)
+  const v = (g, c) => { const i = iStat(c); return i < 0 ? null : g[3 + i]; };
+  if (k === 'rebonds') {
+    const L = der.filter(g => occ[g[0]] != null && v(g, 'rebonds') != null);
+    if (L.length < 3) return '';
+    const o = L.reduce((t, g) => t + occ[g[0]], 0), r = L.reduce((t, g) => t + v(g, 'rebonds'), 0);
+    return o ? tx(`<b>${dec(o / L.length)}</b> occasions de rebond par match · <b>${Math.round(100 * r / o)} %</b> captées <small>(${L.length} matchs : tirs manqués des deux équipes pendant qu'il est sur le terrain)</small>`,
+      `<b>${dec(o / L.length)}</b> rebound chances per match · <b>${Math.round(100 * r / o)}%</b> grabbed <small>(${L.length} matches: missed shots by both teams while he is on court)</small>`) : '';
+  }
+  const L = der.filter(g => ['t2_reussis', 't2_tentes', 't3_reussis', 't3_tentes', 'lf_reussis', 'lf_tentes'].every(c => v(g, c) != null));
+  if (L.length < 3) return '';
+  const S = c => L.reduce((t, g) => t + v(g, c), 0), n = L.length;
+  if (k === 't3_reussis') return S('t3_tentes') ? tx(`<b>${dec(S('t3_tentes') / n)}</b> tirs à 3 points tentés par match · <b>${Math.round(100 * S('t3_reussis') / S('t3_tentes'))} %</b> réussis`,
+    `<b>${dec(S('t3_tentes') / n)}</b> 3-point attempts per match · <b>${Math.round(100 * S('t3_reussis') / S('t3_tentes'))}%</b> made`) : '';
+  if (k === 'points') {
+    const fga = S('t2_tentes') + S('t3_tentes'), fgm = S('t2_reussis') + S('t3_reussis');
+    return fga ? tx(`<b>${dec(fga / n)}</b> tirs tentés par match (dont ${dec(S('t3_tentes') / n)} à 3 points) · ${dec(S('lf_tentes') / n)} lancers francs · <b>${Math.round(100 * fgm / fga)} %</b> de réussite au tir`,
+      `<b>${dec(fga / n)}</b> shots per match (${dec(S('t3_tentes') / n)} from three) · ${dec(S('lf_tentes') / n)} free throws · <b>${Math.round(100 * fgm / fga)}%</b> shooting`) : '';
+  }
+  return '';
+}
 function matchParMatch(P, ctx, k, s, compJ) {
   const jeux = P ? P.jeux : [], ik = iStat(k);
-  const tous = jeux.map(g => g[3 + ik]).filter(x => x != null);
-  if (tous.length < 3) return '';
-  const N = seuilDe(k, s, tous), part = a => a.filter(x => x >= N).length;
-  const der = jeux.filter(g => g[3 + ik] != null).slice(0, 10).reverse(), v = der.map(g => g[3 + ik]);
+  const [F, X] = ficheDe(E.joueur, compJ);   // 1067 : fiche enrichie (null tant qu'elle n'est pas là, ou sans accès)
+  const okv = g => g[3 + ik] != null;
+  const courants = jeux.filter(okv), anciens = (X && X.prec && courants.length < 10 ? X.prec : []).filter(okv);   // 1067 : reprise
+  const serieG = courants.concat(anciens), tous = courants.map(g => g[3 + ik]), serie = serieG.map(g => g[3 + ik]);
+  if (serie.length < 3) return '';
+  const N = seuilDe(k, s, tous.length ? tous : serie), part = a => a.filter(x => x >= N).length;
+  const der = serieG.slice(0, 10).reverse(), v = der.map(g => g[3 + ik]), pale = new Set(anciens), nPale = der.filter(g => pale.has(g)).length;
   const im = iStat('minutes'), avecMin = k !== 'minutes' && im >= 0;
-  const prochain = ctx && s ? s[0] : null, top = Math.max(...v, N, prochain || 0, 1) * 1.18;
-  const n = v.length + (prochain != null ? 1 : 0), W = 340, H = avecMin ? 164 : 150, base = 122, bw = W / Math.max(n, 5);
+  const occ = (X && X.occ) || {}, pots = der.map(g => potentielDe(k, g, occ)), avecPot = pots.filter(x => x != null).length >= 3;   // 1067
+  const potOn = avecPot && ((E.pot || {})[k] != null ? !!E.pot[k] : k !== 'rebonds');   // 1067 : rebonds repliés au départ (échelle bien plus grande)
+  const prochain = ctx && s ? s[0] : null, top = Math.max(...v, N, prochain || 0, 1, ...(potOn ? pots.filter(x => x != null) : [])) * 1.18;
+  const n = v.length + (prochain != null ? 1 : 0), W = 340, H = avecMin ? 172 : 150, base = 122, bw = W / Math.max(n, 5);   // 1067 : 172 (la ligne « ses minutes » était rognée)
   const y = x => base - (base - 18) * Math.max(0, x) / top;
-  let svg = v.map((x, i) => { const ok = x >= N, g = der[i]; return `<rect x="${i * bw + 3}" y="${y(x)}" width="${bw - 6}" height="${Math.max(2, base - y(x))}" rx="4" fill="var(${ok ? '--ok' : '--ko'})" opacity=".85"/>`
+  let svg = v.map((x, i) => { const ok = x >= N, g = der[i], pa = pale.has(g), p = potOn ? pots[i] : null;
+    return (p != null && p > x ? `<rect x="${i * bw + 3}" y="${y(p)}" width="${bw - 6}" height="${y(x) - y(p)}" rx="4" fill="var(--dim)" fill-opacity=".1" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 3"/>`
+      + (y(x) - y(p) >= 18 ? `<text x="${i * bw + bw / 2}" y="${y(p) - 4}" text-anchor="middle" font-size="10.5" fill="var(--dim)">${dec(p, Number.isInteger(p) ? 0 : 1)}</text>` : '') : '')
+    + `<rect x="${i * bw + 3}" y="${y(x)}" width="${bw - 6}" height="${Math.max(2, base - y(x))}" rx="4" fill="var(${ok ? '--ok' : '--ko'})" opacity="${pa ? '.32' : '.85'}"/>`
     + (avecMin && g[3 + im] != null ? `<text x="${i * bw + bw / 2}" y="${base + 35}" text-anchor="middle" font-size="8.5" fill="var(--dim)">${dec(g[3 + im], 0)}'</text>` : '')
-    + `<text x="${i * bw + bw / 2}" y="${y(x) - 4}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${dec(x, Number.isInteger(x) ? 0 : 1)}</text>`
-    + `<text x="${i * bw + bw / 2}" y="${base + 13}" text-anchor="middle" font-size="9.5" fill="var(--dim)">${g[2] === 'E' ? '@' : ''}${esc(String(g[1]).slice(0, 4))}</text>`
-    + `<text x="${i * bw + bw / 2}" y="${base + 24}" text-anchor="middle" font-size="8.5" fill="var(--dim)">${esc(g[0].slice(8, 10))}/${esc(g[0].slice(5, 7))}</text>`; }).join('');
+    + `<text x="${i * bw + bw / 2}" y="${y(x) - 4}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)"${pa ? ' opacity=".7"' : ''}>${dec(x, Number.isInteger(x) ? 0 : 1)}</text>`
+    + `<text x="${i * bw + bw / 2}" y="${base + 13}" text-anchor="middle" font-size="9.5" fill="var(--dim)"${pa ? ' opacity=".6"' : ''}>${g[2] === 'E' ? '@' : ''}${esc(String(g[1]).slice(0, 4))}</text>`
+    + `<text x="${i * bw + bw / 2}" y="${base + 24}" text-anchor="middle" font-size="8.5" fill="var(--dim)"${pa ? ' opacity=".6"' : ''}>${esc(g[0].slice(8, 10))}/${esc(g[0].slice(5, 7))}</text>`; }).join('');
   if (prochain != null) {
     const i = v.length;
     svg += `<rect x="${i * bw + 3}" y="${y(prochain)}" width="${bw - 6}" height="${base - y(prochain)}" rx="4" fill="none" stroke="var(--p1)" stroke-width="1.5" stroke-dasharray="4 3"/>`
@@ -963,7 +1030,7 @@ function matchParMatch(P, ctx, k, s, compJ) {
   const tuile = (titre, val, sous, cl) => `<div class="tuile${cl ? ' ' + cl : ''}"><small>${titre}</small><b>${val}</b><em>${sous}</em></div>`;
   const pc = (a, b) => b ? `${Math.round(100 * a / b)} %` : '–';
   const T = [];
-  let algo = '';
+  let algo = '', profil = '';
   if (ctx && s) {
     const TQ = tableQ(ctx.m.comp, k, s);
     if (TQ) {
@@ -971,23 +1038,43 @@ function matchParMatch(P, ctx, k, s, compJ) {
       algo = `<div class="algo-l"><span>${tx(`L'algo : au moins ${N}`, `The algo: at least ${N}`)}</span><b>${dec(100 * p, 0)} %</b><small>${tx("s'il joue · % vérifié", 'if he plays · checked %')}</small></div>`;
     }
   }
-  const d5 = tous.slice(0, 5), d10 = tous.slice(0, 10), d20 = tous.slice(0, 20);
-  const bande = [[tx('5 derniers', 'Last 5'), d5], [tx('10 derniers', 'Last 10'), d10]].concat(tous.length >= 20 ? [[tx('20 derniers', 'Last 20'), d20]] : [])
+  const d5 = serie.slice(0, 5), d10 = serie.slice(0, 10), d20 = serie.slice(0, 20);
+  const bande = [[tx('5 derniers', 'Last 5'), d5], [tx('10 derniers', 'Last 10'), d10]].concat(serie.length >= 20 ? [[tx('20 derniers', 'Last 20'), d20]] : [])
     .concat(tous.length > 20 ? [[tous.length >= 40 ? tx('40 derniers', 'Last 40') : tx('Saison', 'Season'), tous]] : [])
+    .concat(nPale && tous.length ? [[tx('Cette saison', 'This season'), tous]] : [])   // 1067 : la saison en cours à part quand la précédente complète
     .map(([t, a]) => `<div><small>${t}</small><b>${pc(part(a), a.length)}</b><em>${part(a)}/${a.length}</em></div>`).join('');
   if (ctx) {
     const adv = ctx.m[ctx.c === 'dom' ? 'ext' : 'dom'], h = (ctx.j.h2h || []).map(g => g[2 + ik]).filter(x => x != null);
-    if (h.length) T.push(tuile(tx(`Face à ${esc(nq(adv.nom))}`, `Vs ${esc(nq(adv.nom))}`), pc(part(h), h.length), tx(`${part(h)}/${h.length} (${h.length > 1 ? 'derniers' : 'dernier'} face à eux)`, `${part(h)}/${h.length} (last vs them)`)));
+    const A = X && X.a && X.a[adv.code], ist = F ? (F.st || []).indexOf(k) : -1;   // 1067 : face-à-face sur tout l'historique
+    const fl = A && A.fl && ist >= 0 ? A.fl.map(r => r[ist]).filter(x => x != null) : [];
+    if (fl.length) T.push(tuile(tx(`Face à ${esc(nq(adv.nom))}`, `Vs ${esc(nq(adv.nom))}`), pc(part(fl), fl.length), tx(`${part(fl)}/${fl.length} depuis ${saisonTxt(A.fd)}`, `${part(fl)}/${fl.length} since ${saisonTxt(A.fd)}`)));
+    else if (h.length) T.push(tuile(tx(`Face à ${esc(nq(adv.nom))}`, `Vs ${esc(nq(adv.nom))}`), pc(part(h), h.length), tx(`${part(h)}/${h.length} (${h.length > 1 ? 'derniers' : 'dernier'} face à eux)`, `${part(h)}/${h.length} (last vs them)`)));
     const lieu = ctx.c === 'dom' ? 'D' : 'E', L = jeux.filter(g => g[2] === lieu).map(g => g[3 + ik]).filter(x => x != null);
     if (L.length >= 3) T.push(tuile(lieu === 'D' ? tx('À domicile', 'At home') : tx("À l'extérieur", 'Away'), pc(part(L), L.length), `${part(L)}/${L.length}`));
+    const EQ = F && (F.eq || {})[`${ctx.m.comp}:${adv.code}`];   // 1067 : profil de l'adversaire du jour
+    if (EQ) {
+      const pa = EQ.p || [], ordre = (F.profils && F.profils.ordre) || PROFILS_ORDRE, choix = (PROFIL_STAT[k] || PROFILS_ORDRE).find(p => pa.includes(p)) || pa[0];
+      if (choix && ist >= 0) {
+        const bit = 1 << ordre.indexOf(choix), Lp = A && A.pr ? A.pr.filter(r => r[0] & bit).map(r => r[1 + ist]).filter(x => x != null) : [], lib = libProfilEq(F, choix);
+        T.push(Lp.length >= 5 ? tuile(tx(`Profil · ${lib}`, `Profile · ${lib}`), pc(part(Lp), Lp.length), tx(`${part(Lp)}/${Lp.length} contre ces équipes depuis ${saisonTxt(A.pd)}`, `${part(Lp)}/${Lp.length} vs such teams since ${saisonTxt(A.pd)}`))
+          : tuile(tx(`Profil · ${lib}`, `Profile · ${lib}`), '–', tx(`${Lp.length} match${Lp.length > 1 ? 's' : ''} : pas de conclusion sous 5`, `${Lp.length} match${Lp.length > 1 ? 'es' : ''}: no conclusion under 5`)));
+      }
+      const M_ = EQ.m || {}, rg = (c, lf, le) => M_[c] ? tx(`${lf} ${dec(M_[c][0])} (${M_[c][1]}e sur ${M_[c][2]})`, `${le} ${dec(M_[c][0])} (No. ${M_[c][1]} of ${M_[c][2]})`) : '';
+      profil = `<p class="leg">🧭 ${tx(`Profil de ${esc(nq(adv.nom))} cette saison : `, `${esc(nq(adv.nom))} profile this season: `)}<b>${pa.length ? pa.map(p => esc(libProfilEq(F, p))).join(' · ') : tx('rien de marqué', 'nothing stands out')}</b>
+        <small style="display:block">${[rg('rythme', 'possessions par match', 'possessions per match'), rg('trois_c', 'paniers à 3 pts encaissés', '3-pointers allowed'), rg('deux_c', '% adverse à 2 pts', 'opp. 2-pt %'), rg('reb_c', 'rebonds adverses', 'opp. rebounds')].filter(Boolean).join(' · ')}.
+        ${tx("Profils : chaque saison (au moins 10 matchs), le tiers des équipes le plus haut ou le plus bas de la compétition pour la mesure. Les matchs comptés sont ceux contre une équipe qui avait ce profil cette saison-là.", 'Profiles: each season (10 matches or more), the top or bottom third of the competition for the measure. Matches counted are those against a team that had this profile that season.')}</small></p>`;
+    }
   }
-  const n10 = part(v);
+  const n10 = part(v), lp = lignePotentiel(k, der, occ);
   return `<div class="carte mpm"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>${tx('📈 Match par match', '📈 Match by match')} · ${esc(libStat(k))}</b>
     <span class="seuil"><small>${tx('Seuil', 'Threshold')}</small><button type="button" data-seuil="-1" aria-label="${tx('Baisser le seuil', 'Lower the threshold')}">−</button><b>${N}</b><button type="button" data-seuil="1" aria-label="${tx('Monter le seuil', 'Raise the threshold')}">+</button></span></div>
     <p class="sub" style="margin:4px 0 0"><b style="color:var(${n10 * 2 >= v.length ? '--ok' : '--ko'})">${tx(`Au moins ${N} : ${n10} fois sur ses ${v.length} derniers matchs`, `At least ${N}: ${n10} times in his last ${v.length} matches`)}</b> · ${tx('moyenne', 'average')} ${dec(moy(d10))} (${tx('saison', 'season')} ${dec(moy(tous))})</p>
     <svg class="forme" viewBox="0 0 ${W + MARGE_SEUIL} ${H}" role="img" aria-label="${tx('Ses derniers matchs face au seuil', 'His last matches against the threshold')}">${svg}</svg>
+    ${nPale ? `<p class="leg" style="margin:2px 0 0"><span class="pt pale"></span> ${tx(`Barres pâles : saison précédente (${nPale} match${nPale > 1 ? 's' : ''}, il a joué ${tous.length} match${tous.length > 1 ? 's' : ''} cette saison).`, `Faded bars: previous season (${nPale} match${nPale > 1 ? 'es' : ''}; ${tous.length} this season).`)}</p>` : ''}
+    ${avecPot || lp ? `<div class="potl">${avecPot ? `<button type="button" class="potb" data-pot="${esc(k)}" aria-pressed="${potOn}"><span class="pt potp"></span> ${k === 'rebonds' ? tx('Occasions de rebond', 'Rebound chances') : k === 'points' ? tx('Points possibles', 'Possible points') : tx('Tirs tentés', 'Attempts')}</button>` : ''}<span>${lp}</span></div>` : ''}
+    ${potOn ? `<p class="leg" style="margin:2px 0 0">${tx(`En pointillés : ${k === 'rebonds' ? "ses occasions de rebond (tirs manqués des deux équipes pendant qu'il est sur le terrain, d'après le jeu par jeu)" : k === 'points' ? 'ses points possibles (2 par tir à 2 points tenté, 3 par tir à 3 points, 1 par lancer franc)' : 'ses tirs à 3 points tentés'} ; barre pleine : ce qu'il a fait.`, `Dotted: ${k === 'rebonds' ? 'his rebound chances (missed shots by both teams while he is on court, from the play-by-play)' : k === 'points' ? 'his possible points (2 per 2-point attempt, 3 per 3-point attempt, 1 per free throw)' : 'his 3-point attempts'}; solid bar: what he did.`)}</p>` : ''}
     ${(f => f && f[0] >= 30 ? `<p class="leg" style="margin:6px 0 0">🎯 ${tx(`Pour lui, la fourchette « 8 fois sur 10 » de l'algo (${esc(libStat(k).toLowerCase())}) a tenu <b>${f[1]} fois sur ${f[0]}</b> (${Math.round(100 * f[1] / f[0])} %) depuis le 14/12/2026.`, `For him, the algo's “8 times in 10” range (${esc(libEn(k))}) held <b>${f[1]} times out of ${f[0]}</b> (${Math.round(100 * f[1] / f[0])}%) since 14/12/2026.`)}</p>` : '')(((D.fiabilite_joueurs || {})[E.joueur] || {})[k])}
-    ${algo}<div class="bande">${bande}</div>${T.length ? `<div class="grille">${T.join('')}</div>` : ''}
+    ${algo}<div class="bande">${bande}</div>${T.length ? `<div class="grille">${T.join('')}</div>` : ''}${profil}
     ${ctx && s && ['points', 'rebonds', 'passes', 't3_reussis', 'minutes'].includes(k) ? alerteSeuil(k, N) : ''}
     <p class="leg">${tx(`Les fréquences racontent ses matchs passés. ${ctx && s ? "Le % de l'algo tient compte de ce match (adversaire, temps de jeu, absents, forme) ; vérifié sur les saisons passées : quand il annonce 60 %, c'est arrivé environ 6 fois sur 10. " : ''}Touchez − et + pour changer le seuil.`, `Frequencies describe his past matches. ${ctx && s ? "The algo's % accounts for this match (opponent, minutes, absences, form); checked on past seasons: when it says 60%, it happened about 6 times in 10. " : ''}Tap − and + to change the threshold.`)}</p></div>`;
 }
@@ -1096,6 +1183,7 @@ function vueJoueur() {
   const P = (D.joueurs || {})[E.joueur], ctx = contexte(E.joueur);
   if (!P && !ctx) { E.vue = 'joueurs'; return vueJoueurs(); }
   const compJ = P ? P.comp : ctx.m.comp;
+  if (ctx) chargerFiche(compJ);   // 1067 : la fiche enrichie, une seule fois par compétition (accès Plus)
   if (!dispo(compJ, E.stat) || estCombo(E.stat)) E.stat = 'points';   // 802 ; 913 : la fiche joueur montre les stats une à une
   const k = E.stat, ik = iStat(k), jeux = P ? P.jeux : [];
   const vals = jeux.map(g => g[3 + ik]);
@@ -2581,7 +2669,7 @@ function rend() {
    Chaque changement de navigation (vue, match, joueur, club, onglet, filtre…) devient une étape de l'historique du
    navigateur : le bouton retour revient à l'écran d'avant, à la même hauteur, et ne quitte la page qu'au premier écran.
    Les saisies (recherches), les seuils et les onglets de statistique ne créent pas d'étape. */
-const HIST_VOLATILS = new Set(['q', 'qj', 'qd', 'qc', 'seuil', 'seuilK', 'seuilCle', 'stat', 'ds', 'dn', 'dj', 'zt', 'dstat']);
+const HIST_VOLATILS = new Set(['q', 'qj', 'qd', 'qc', 'seuil', 'seuilK', 'seuilCle', 'stat', 'ds', 'dn', 'dj', 'zt', 'dstat', 'pot']);   // 1067 : + potentiel affiché ou non
 let HIST_CLE = null, HIST_RESTAURE = false;
 const histEtat = () => { const o = {}; for (const k of Object.keys(E)) if (!HIST_VOLATILS.has(k)) o[k] = E[k]; return o; };
 function histoire() {
@@ -2611,6 +2699,8 @@ document.addEventListener('click', e => {
   if (sb) { E.seuil = Math.max(seuilMin(E.seuilK), (E.seuil || 1) + Number(sb.dataset.seuil)); rend(); return; }
   const cb = e.target.closest('[data-cmp],[data-cmpb]');   // 939 : comparer deux joueurs
   if (cb) { if (cb.dataset.cmp != null) { E.cmpA = cb.dataset.cmp; E.cmpB = null; E.qc = ''; aller('comparer'); } else { E.cmpB = cb.dataset.cmpb || null; rend(); scrollTo(0, 0); } return; }
+  const pb = e.target.closest('[data-pot]');   // 1067 : potentiel (pointillés) affiché ou replié, statistique par statistique
+  if (pb) { E.pot = Object.assign({}, E.pot || {}, {[pb.dataset.pot]: pb.getAttribute('aria-pressed') !== 'true'}); rend(); return; }
   const zb = e.target.closest('[data-zt],[data-dstat]');   // 936 : onglets des zones de tir, statistique de la vue défense
   if (zb) { if (zb.dataset.zt) E.zt = zb.dataset.zt; else E.dstat = zb.dataset.dstat; rend(); return; }
   const b = e.target.closest('[data-v],[data-f],[data-c],[data-match],[data-o],[data-s],[data-j],[data-retour],[data-dq],[data-dm],[data-dmgo],[data-dmliste],[data-tuto],[data-club],[data-cl],[data-vcl]');
