@@ -26,6 +26,7 @@ jobs:
           sparse-checkout: |
             /tennis_de_table/
             /historique/tennis_de_table/
+            /scripts/seo_qualite.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:

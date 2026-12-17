@@ -59,7 +59,10 @@ class TestPagesTT(unittest.TestCase):
         self.assertIn('href="/tennis-de-table/joueur/jan-kowalski"', m)
         self.assertIn('<link rel="canonical" href="https://gamesetalgo.com/tennis-de-table/match/101">', m)
         plan = cf.d['site/algo/sitemap-tt.xml'].decode()
-        self.assertIn('<loc>https://gamesetalgo.com/tennis-de-table/match/103</loc>', plan)
+        # 1065 (17/12/2026, Lucas : « retirer de Google les pages trop minces ») : un match terminé reste en ligne,
+        # mais avec « noindex, follow » et hors du plan (scripts/seo_qualite.py, R4) ; les joueurs restent dans le plan
+        self.assertNotIn('/tennis-de-table/match/103<', plan)
+        self.assertIn('<meta name="robots" content="noindex, follow">', m)
         self.assertIn('<loc>https://gamesetalgo.com/tennis-de-table/joueur/jan-kowalski</loc>', plan)
         self.assertNotIn('adam-nowak0', plan)
         for k, v in cf.d.items():
