@@ -487,6 +487,10 @@ test('417 : robots.txt, sitemap.xml, www → gamesetalgo.com, adresse technique 
   let r = await worker.fetch(new Request('https://gamesetalgo.com/robots.txt'), envS);
   let t = await r.text();
   assert.match(t, /Allow: \//); assert.match(t, /Disallow: \/compte\//); assert.match(t, /Sitemap: https:\/\/gamesetalgo\.com\/sitemap\.xml/);
+  // 1069 : un bloc par robot des IA, chacun avec les mêmes règles que « * » (un robot qui a son bloc ignore « * »)
+  for (const b of t.split(/\n\s*\n/).filter(b => /^User-agent:/m.test(b)))
+    for (const l of ['Allow: /', 'Disallow: /compte/', 'Disallow: /live', 'Disallow: /admin']) assert.ok(b.split('\n').includes(l), b + ' · ' + l);
+  assert.match(t, /^User-agent: GPTBot$/m); assert.match(t, /^# .*https:\/\/gamesetalgo\.com\/llms\.txt$/m);
   r = await worker.fetch(new Request('https://algo.tennis-edge.workers.dev/robots.txt'), envS);
   assert.equal(await r.text(), 'User-agent: *\nDisallow: /\n');
   r = await worker.fetch(new Request('https://gamesetalgo.com/sitemap.xml'), envS);
