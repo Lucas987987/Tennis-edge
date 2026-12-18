@@ -1,10 +1,11 @@
 {
- "genere_le": "2026-12-18T18:05:25Z",
- "pronostics_du": "2026-12-18T18:01:43Z",
+ "genere_le": "2026-12-18T18:26:14Z",
+ "pronostics_du": "2026-12-18T18:22:29Z",
  "statut": "ok",
  "matchs_pronostiques": 6,
  "rejets_par_raison": {
-  "doublon_meme_match": 1
+  "doublon_meme_match": 1,
+  "surface_inconnue": 3
  },
  "rejets": [
   {
@@ -17,9 +18,30 @@
     "James Kent Trotter"
    ],
    "meme_classement": true
+  },
+  {
+   "home": "Oriol Roca Batalla",
+   "away": "Eduardo Ribeiro",
+   "tournoi": "ATP Challenger Blumenau",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Sergio Luis Hernandez Ramirez",
+   "away": "Mateus Alves",
+   "tournoi": "ATP Challenger La Paz 2",
+   "raison": "surface_inconnue"
+  },
+  {
+   "home": "Juan Pablo Ficovich",
+   "away": "Luis Carlos Alvarez Valdes",
+   "tournoi": "ATP Challenger La Paz 2",
+   "raison": "surface_inconnue"
   }
  ],
- "surfaces_inconnues": [],
+ "surfaces_inconnues": [
+  "ATP Challenger Blumenau",
+  "ATP Challenger La Paz 2"
+ ],
  "fusions": {
   "n": 84,
   "deux_classements": [],
@@ -331,7 +353,8 @@
    "jour": "2026-12-18",
    "matchs": 6,
    "rejets": {
-    "doublon_meme_match": 1
+    "doublon_meme_match": 1,
+    "surface_inconnue": 3
    },
    "sans_historique": 0,
    "deux_classements": 0,
