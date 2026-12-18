@@ -85,7 +85,9 @@ class CFEtag(CF):
 
 # ================================================================================================= 1. la règle
 def test_parts_ecrites_avant_le_code_et_priorites():
-    assert sum(p[1] for p in Q.PARTS.values()) + Q.RESERVE == Q.LIMITE_REF == 50000
+    # 1074 (18/12/2026, Lucas : « Oui je veux bien que tu enlèves les doubles ») : l'économie des doubles supprimés est
+    # rendue à une marge non attribuée (Q.MARGE) — le total reste le forfait de 50 000
+    assert sum(p[1] for p in Q.PARTS.values()) + Q.RESERVE + Q.MARGE == Q.LIMITE_REF == 50000
     rang = {k: v[0] for k, v in Q.PARTS.items()}
     assert rang['tennis_capture'] < rang['tennis_clv'] < rang['tennis_courbes'] < rang['tennis_direct'] \
         < rang['basket'] < rang['foot'] < rang['selection'] == rang['sondes']

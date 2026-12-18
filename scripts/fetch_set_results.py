@@ -77,20 +77,32 @@ def main():
     # Constat : 26/30 alertes récentes du canal AVAIENT leur match dans
     # closing_lines.json (pas de bug d'uid) mais seulement 4/30 résolus.
     todo.sort(key=lambda x: x[2], reverse=True)
-    todo = [(uid, fid) for uid, fid, _ in todo[:MAX]]
+    todo = todo[:MAX]   # 1074 : le début du match est gardé (règles du cache commun) ; même sélection qu'avant
     print(f"{len(todo)} matchs a resoudre (cache: {len(cache)})")
     got = 0
     # 1072 (18/12/2026, Lucas : « Ok revois le quota oddspapi ») : poste tennis_resultats du quota commun. Refus : arrêt
     # propre, les matchs restants sont repris au passage suivant. Sans mémoire commune : rien ne change.
     import quota_oddspapi as Q
     garde = Q.garde('tennis_resultats', ov=ov)
-    for uid, fid in todo:
-        if not garde.peut(1):
-            print(garde.ligne('résultats des sets'))
-            break
-        time.sleep(COOL)
+    # 1074 (18/12/2026, Lucas : « Oui je veux bien que tu enlèves les doubles ») : fetch_results_settlement.py (16 h,
+    # 22 h 30) demande le MÊME règlement (/fixtures/settlement, même match, mêmes paramètres). Il passe désormais par le
+    # cache commun (scripts/cache_oddspapi.py) : un règlement FINAL déjà relevé (match réglé, ou terminé sans vainqueur)
+    # est relu sans requête ni pause ; un règlement encore incomplet n'est redemandé qu'une fois par passe ; chaque
+    # réponse demandée ici y est rangée. Même lecture qu'avant (ov.reglement_depuis = settlement_result). Sans coffre
+    # ou ODDSPAPI_CACHE=off : comportement d'avant.
+    import cache_oddspapi as CO
+    cache_rep = CO.ouvrir()   # (« cache » est déjà le contenu de set_results.json)
+    for uid, fid, start in todo:
+        brut, origine = cache_rep.servir('reglement', fid, debut=start, ov=ov)
+        if origine is None:
+            if not garde.peut(1):
+                print(garde.ligne('résultats des sets'))
+                break
+            time.sleep(COOL)
         try:
-            r = ov.settlement_result(fid)
+            if origine is None:
+                brut = cache_rep.demander('reglement', fid, ov, debut=start)
+            r = ov.reglement_depuis(brut)        # = ov.settlement_result(fid)
         except Exception as e:
             print(f"  ⚠️ {fid}: {e}"); continue
         if not r.get('finished'):
@@ -99,6 +111,7 @@ def main():
         got += 1
     json.dump(cache, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
     print(f"✅ {got} resultats ajoutes -> {OUT} ({len(cache)} total)")
+    print(cache_rep.ligne('résultats des sets'))   # 1074 : des nombres seulement
 
 
 if __name__ == '__main__':

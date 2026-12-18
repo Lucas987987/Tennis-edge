@@ -27,6 +27,7 @@ import oddspapi_v5 as ov
 from fetch_results_fast import same_player
 import clv_store   # clv_history partitionné par mois (15/10/2026)
 import quota_oddspapi as Q   # 1072 (18/12/2026) : le quota commun du fournisseur (poste tennis_resultats)
+import cache_oddspapi as CO  # 1074 (18/12/2026) : le cache commun des réponses (le règlement de fetch_set_results)
 
 CLV_LOG          = os.environ.get('CLV_LOG_FILE', 'clv_history.jsonl')
 STORE            = os.environ.get('RESULTATS_OP_FILE', 'resultats_oddspapi.json')
@@ -146,8 +147,32 @@ def main():
     voided = 0
     backfilled = 0
     parsed = []   # (home, away, winner_name) pour gap-fill backtest
+    # 1074 (18/12/2026, Lucas : « Oui je veux bien que tu enlèves les doubles ») : fetch_set_results.py (steam_pipeline,
+    # 00 h 15) demande le MÊME règlement (/fixtures/settlement, même match, mêmes paramètres). Chaque règlement passe
+    # désormais par le cache commun (scripts/cache_oddspapi.py) : FINAL déjà relevé → relu sans requête ; incomplet →
+    # redemandé, une fois par passe ; chaque réponse demandée ici y est rangée. Même lecture qu'avant
+    # (ov.reglement_depuis = settlement_result). Revérification Arena et complément set 1 / set 2 : seule une réponse
+    # obtenue APRÈS la précédente lecture (resolved_at / arena_recheck_attempted + 30 min, durée d'une passe) compte —
+    # « une NOUVELLE réponse explicite », comme avant. Sans coffre ou ODDSPAPI_CACHE=off : comportement d'avant.
+    cache = CO.ouvrir()
+
+    def _apres(entree):
+        """1074 : la réponse resservie doit être plus récente que la dernière lecture de cette entrée."""
+        t = parse_iso((entree or {}).get('arena_recheck_attempted') or (entree or {}).get('resolved_at'))
+        if t is None:
+            return now
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=datetime.timezone.utc)
+        return t + datetime.timedelta(minutes=CO.FRAIS_MIN)
+
+    def _debut(m):
+        ct = parse_iso(m.get('commence_time'))
+        if ct is not None and ct.tzinfo is None:
+            ct = ct.replace(tzinfo=datetime.timezone.utc)
+        return ct
+
     for fid, m in todo:
-        r = ov.settlement_result(fid)
+        r = cache.reglement(fid, ov, debut=_debut(m))
         if not r['winner']:
             # terminal sans vainqueur (annule, etc.) -> on note "void" et on ne
             # re-interroge plus ; sinon (NotStarted/InProgress) -> retry plus tard.
@@ -192,8 +217,8 @@ def main():
 
     # Ne certifier une ancienne entrée qu'après une NOUVELLE réponse explicite /settlement.
     for fid,m in reverify:
-        r=ov.settlement_result(fid)
         old=store[fid]
+        r=cache.reglement(fid, ov, debut=_debut(m), apres=_apres(old))   # 1074 : réponse plus récente que l'entrée
         old['arena_recheck_attempted']=now.isoformat()
         if (r.get('status_name')=='Finished' and r.get('winner_from_market') is True
                 and r.get('winner') in ('home','away') and r['winner']==old.get('winner')):
@@ -207,7 +232,7 @@ def main():
 
     # Backfill set1 sur les entrees deja resolues (1 requete chacune, borné)
     for fid, m in backfill:
-        r = ov.settlement_result(fid)
+        r = cache.reglement(fid, ov, debut=_debut(m), apres=_apres(store.get(fid)))   # 1074 : idem
         # set1=False (et non None) si le settlement 123 n'existe pas pour ce match :
         # on distingue "indisponible, ne plus re-interroger" de "jamais demande".
         # Ne jamais DEGRADER une valeur deja connue ('home'/'away' reste) ;
@@ -228,6 +253,8 @@ def main():
           + (f" | {voided} void" if voided else "")
           + (f" | {backfilled} set1 backfill" if backfilled else "")
           + f" | {len(store)} au total")
+
+    print(cache.ligne('résultats rapides'))   # 1074 : des nombres seulement
 
     # gap-fill backtest par NOMS (src='oddspapi', ne remplit QUE le manquant)
     fill_backtest(parsed)
