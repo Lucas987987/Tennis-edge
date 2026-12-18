@@ -934,7 +934,7 @@ function vueMatch() {
     <div class="carte tete-m"><div class="t" style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--dim)"><span><span class="comp ${m.comp}">${COMP[m.comp]}</span>${m.en_rodage && p != null ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</span><span>${esc(jourTxt(jourP(new Date(m.debut))))} · ${heureLoc(m)}</span></div>
     <div class="eqs2"><span class="nm a">${esc(nq(m.dom.nom))}</span><span class="gros">${p == null ? '🔒' : dec(p, 0) + '%'}</span><span class="nm b">${esc(nq(m.ext.nom))}</span></div>
     ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${100 - Math.round(p)} %</span></div><div class="cjl"><span>${CJ} ${cj(p)}</span><span>${CJ} ${cj(100 - p)}</span></div>` : ''}</div>${carteFatigue1053(m)}${p != null ? blocPlus() : blocCompte()}`;   // 846 : compte gratuit → le %
-  const dir = st === 'live' ? DIRECT[m.id] : null, sf = dir ? scoreFin(m, dir) : null;   // 786
+  const dir = st === 'live' ? DIRECT[m.id] : null, sf = dir ? scoreFinAffiche1076(m, dir) : null;   // 786 ; 1076 : entiers sans égalité
   const dirF = m.fin_direct ? DIRECT[m.id] : null;   // 798 : match fini d'après la feuille officielle
   const centre = fini ? `<span class="gros">${m.pd}–${m.pe}</span>` : dir ? `<span class="gros">${dir.a}–${dir.b}<small style="display:block;font-size:.8rem;color:var(--p2)">● ${txtDirect(dir)}</small></span>` : `<span class="gros">${p == null ? '' : dec(p, 0) + '%'}</span>`;
   const tete = `<div class="carte tete-m"><div class="t" style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--dim)"><span><span class="comp ${m.comp}">${COMP[m.comp]}</span>${m.en_rodage && p != null ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</span><span>${esc(jourTxt(jourP(new Date(m.debut))))} · ${fini ? tx('Terminé', 'Finished') : heureLoc(m)}</span></div>
@@ -2120,7 +2120,7 @@ function blocDemande(m) {
   }
   const top = k2 => tous.filter(([x]) => !x.incertain).sort((a, b) => b[0].s[k2][0] - a[0].s[k2][0]).slice(0, 3).map(([x, cc]) => `<span class="${cc === 'dom' ? '' : ''}">${esc(nomJ(x.nom))} ${dec(x.s[k2][0])}</span>`).join(' · ');
   return `<div class="carte dm">
-    ${dirM ? `<div class="rep" style="margin:0 0 6px"><small>● ${tx('En direct', 'Live')} · ${txtDirect(dirM)}</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(nq(m.dom.nom))} ${dirM.a} – ${dirM.b} ${esc(nq(m.ext.nom))}</b></p>${scoreFin(m, dirM) ? `<small>${tx('Score attendu en fin de match', 'Expected final score')} ${dec(scoreFin(m, dirM)[0], 0)} – ${dec(scoreFin(m, dirM)[1], 0)} · ${tx("% de l'algo avant le match", "algo's pre-match %")} : ${esc(nq(fav.nom))} ${100 - Math.round(Math.min(p, 100 - p))} %</small>` : ''}${ligneHistorique(m, dirM) ? `<p class="hist" style="margin-top:6px">📜 ${ligneHistorique(m, dirM)}</p>` : ''}</div>`
+    ${dirM ? `<div class="rep" style="margin:0 0 6px"><small>● ${tx('En direct', 'Live')} · ${txtDirect(dirM)}</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(nq(m.dom.nom))} ${dirM.a} – ${dirM.b} ${esc(nq(m.ext.nom))}</b></p>${scoreFinAffiche1076(m, dirM) ? `<small>${tx('Score attendu en fin de match', 'Expected final score')} ${dec(scoreFinAffiche1076(m, dirM)[0], 0)} – ${dec(scoreFinAffiche1076(m, dirM)[1], 0)} · ${tx("% de l'algo avant le match", "algo's pre-match %")} : ${esc(nq(fav.nom))} ${100 - Math.round(Math.min(p, 100 - p))} %</small>` : ''}${ligneHistorique(m, dirM) ? `<p class="hist" style="margin-top:6px">📜 ${ligneHistorique(m, dirM)}</p>` : ''}</div>`
     : `<div class="rep" style="margin:0 0 6px"><small>${tx('Qui gagne ?', 'Who wins?')}${m.en_rodage ? ` <span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</small><p style="margin:2px 0"><b style="font-size:1.1rem">${esc(nq(fav.nom))}</b> ${tx('à', 'at')} <b style="color:var(--ball)">${100 - Math.round(Math.min(p, 100 - p))} %</b> <small>· ${CJ} ${cj(Math.max(p, 100 - p))}</small></p><small>${tx('Score attendu', 'Expected score')} ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}</small></div>`}
     <div class="puces" style="margin-top:10px">${rapides.map(([k2, n, l]) => `<button type="button" class="puce${E.ds === k2 && E.dn === n ? ' choisie' : ''}" data-dq="${k2}:${n}" aria-pressed="${E.ds === k2 && E.dn === n}">${l}</button>`).join('')}</div>
     <label for="dj">${tx('Joueur', 'Player')}</label><select id="dj">${['dom', 'ext'].map(cc => `<optgroup label="${esc(nq(m[cc].nom))}">${(m.joueurs[cc] || []).map(x => `<option value="${esc(x.id)}"${x.id === E.dj ? ' selected' : ''}>${esc(nomJ(x.nom))}${x.incertain ? ' ⚠️' : ''}</option>`).join('')}</optgroup>`).join('')}</select>
@@ -2285,6 +2285,30 @@ const pxP = m => m.statut === 'termine' && m.p_publie != null ? m.p_publie : m.p
 const pxFav = m => { const p = pxP(m); return p >= 50 ? [pxNom(m.dom), Math.round(p), 'dom'] : [pxNom(m.ext), 100 - Math.round(p), 'ext']; };
 const pxJuste = m => (m.p_publie >= 50) === (m.pd > m.pe);
 const pxFini = m => m.statut === 'termine' && m.pd != null && m.pe != null && m.pd !== m.pe;
+// 1076 (18/12/2026, Lucas : « lorsqu'un % de matchs comme le 53-47, que ça ne fasse pas égalité sur le score proposé ») :
+// LE SCORE ATTENDU AFFICHÉ, en entiers, jamais à égalité (pas de match nul au basket), toujours dans le sens du %.
+// Même règle que basket/score_affiche.py (score_entier), pour les fichiers déjà publiés et pour le direct :
+// chaque score arrondi à l'entier le plus proche (,5 exact : vers le pair, comme Python) ; s'il désigne déjà le
+// vainqueur du % avec 1 point d'écart au moins, il reste ; sinon écart de 1 pour le vainqueur du % et total = l'impair
+// le plus proche du total attendu (à égale distance : le plus haut). p (entre 0 et 1) > 0,5 : domicile ; < 0,5 :
+// extérieur ; 0,5 exactement ou inconnu : le signe de l'écart non arrondi, à défaut le domicile. 87,2–86,9 à 53 % → 88–87.
+function arrondiPair1076(x) { const f = Math.floor(x), r = x - f; return r > 0.5 ? f + 1 : r < 0.5 ? f : (f % 2 === 0 ? f : f + 1); }
+function scoreEntier1076(sd, se, p) {
+  if (sd == null || se == null || !isFinite(sd) || !isFinite(se)) return null;
+  sd = Number(sd); se = Number(se);
+  const s = p != null && isFinite(p) && Number(p) !== 0.5 ? (Number(p) > 0.5 ? 1 : -1) : (sd - se < 0 ? -1 : 1);
+  const a = arrondiPair1076(sd), b = arrondiPair1076(se);
+  if (s * (a - b) >= 1) return [a, b];
+  const t = sd + se, bas = 2 * Math.floor((t - 1) / 2) + 1, n = t - bas < bas + 2 - t ? bas : bas + 2;
+  return [(n + s) / 2, (n - s) / 2];
+}
+// les matchs du fichier : score_dom / score_ext réécrits une fois au chargement, dans le sens du % affiché (pxP : le %
+// publié avant le match une fois terminé, sinon le % du moment) ; ne change rien à un score déjà cohérent
+function scoresAffiches1076(L) {
+  for (const m of L || []) { const p = pxP(m), sc = scoreEntier1076(m.score_dom, m.score_ext, p == null ? null : p / 100); if (sc) { m.score_dom = sc[0]; m.score_ext = sc[1]; } }
+}
+// le score attendu en fin de match, en direct (étude 786, scoreFin) : entiers sans égalité, l'écart non arrondi départage
+function scoreFinAffiche1076(m, d) { const f = scoreFin(m, d); return f ? scoreEntier1076(f[0], f[1], 0.5) : null; }
 // les meilleurs joueurs attendus d'une équipe pour une stat (les incertains d'abord écartés) : [[joueur, valeur]]
 function pxTop(m, c, k, n) {
   const L = (m.joueurs[c] || []).filter(j => j.s && j.s[k]);
@@ -2400,7 +2424,7 @@ function pxDirect(m, court) {
   const k = pxContrastes(m, d), rep = pxRepereDirect(m, d);
   const meil = ['dom', 'ext'].map(c => pxMeilleurDirect(m, d, c)).filter(Boolean).sort((x, y) => y[1] - x[1]);
   const lJ = x => `⭐ ${x[0]} : ${x[1]} point${x[1] > 1 ? 's' : ''}${x[2] != null ? ` (${pxN(x[2])} attendus)` : ''}`;
-  const sf = scoreFin(m, d);
+  const sf = scoreFinAffiche1076(m, d);   // 1076 : entiers sans égalité
   if (court) {
     const t = (nk, repere, joueur, sc) => [`🔴 ${C} · ${mo}`, `${H} ${d.a}-${d.b} ${A}`, '',
       ...(m.p_dom != null ? [`🎯 Avant le match, l'algo avait ${fav} à ${pxPc(pf)}`] : []),
@@ -2868,6 +2892,7 @@ function fusionNBA() {
   if (!NBA || !D || D._nba) return;
   D._nba = true;
   D.matchs = (D.matchs || []).concat(NBA.matchs || []);
+  scoresAffiches1076(D.matchs);   // 1076 : aussi la NBA
   D.joueurs = Object.assign({}, D.joueurs || {}, NBA.joueurs || {});
   D.equipes = Object.assign({}, D.equipes || {}, NBA.equipes || {});
   D.classements = Object.assign({}, D.classements || {}, {N: (NBA.classements || {}).N || []});
@@ -2903,6 +2928,7 @@ function matchURL() {
 }
 fetch('/basket.json', {credentials: 'same-origin', cache: 'no-store'}).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
   D = d;
+  scoresAffiches1076(D.matchs);   // 1076 : le score attendu affiché dans le sens du %
   poserJeux();   // 942
   fusionNBA();   // 802
   suivreDirect(); setInterval(suivreDirect, 45000);

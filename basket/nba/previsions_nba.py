@@ -65,6 +65,7 @@ import etude_force_joueurs_nba as G  # noqa: E402
 import projections_suivi as PS  # noqa: E402 — 920 : bilan public des projections des joueurs — 914 : le % corrigé par l'écart que donnent les joueurs présents
 import previsions as PE  # noqa: E402 — l'Europe : la règle des matchs offerts, la version libre, les libellés
 import raisons_absence as RA  # noqa: E402 — 1075 : les raisons d'absence en français dans le fichier public
+import score_affiche as SA  # noqa: E402 — 1076 : le score attendu affiché (entiers, jamais d'égalité, sens du %)
 
 PAQUET = 801
 # ---- PUBLICATION : désactivée. Pour lancer la NBA sur le site : PUBLIER_NBA = True ET LANCEMENT_NBA = 'AAAA-MM-JJ'.
@@ -592,8 +593,9 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
         avec = bool(Pa['rapport'][i])
         P = Pa if avec else Pv
         b = bloc_de(m, True)
-        b.update({'p_dom': arrondi(100 * P['p'][i]), 'score_dom': arrondi((P['total'][i] + P['mu'][i]) / 2, 0),
-                  'score_ext': arrondi((P['total'][i] - P['mu'][i]) / 2, 0), 'avec_absences': avec,
+        sc = SA.score_entier((P['total'][i] + P['mu'][i]) / 2, (P['total'][i] - P['mu'][i]) / 2, P['p'][i])   # 1076
+        b.update({'p_dom': arrondi(100 * P['p'][i]), 'score_dom': float(sc[0]),
+                  'score_ext': float(sc[1]), 'avec_absences': avec,
                   'pd': m['pd'], 'pe': m['pe']})
         Q = quarts_valides(m)
         if Q:
@@ -619,7 +621,12 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
             pv = V.prevoir(et_v, f)
         b = bloc_de(f, False)
         pj = corriger_par_joueurs(bj, pv['p_dom'], pv.get('ecart'), f, info['rots'], prev)     # 914
-        b.update({'p_dom': pj if pj is not None else pv['p_dom'], 'score_dom': arrondi(pv['score_dom'], 0), 'score_ext': arrondi(pv['score_ext'], 0),
+        # 1076 (18/12/2026, Lucas : « lorsqu'un % de matchs comme le 53-47, que ça ne fasse pas égalité sur le score
+        # proposé ») : scores entiers jamais à égalité et dans le sens du % PUBLIÉ — ici souvent le % corrigé par les
+        # joueurs présents (914), qui peut s'écarter du score du modèle (basket/score_affiche.py)
+        p_pub = pj if pj is not None else pv['p_dom']
+        sc = SA.score_entier(pv['score_dom'], pv['score_ext'], p_pub / 100.0)
+        b.update({'p_dom': p_pub, 'score_dom': float(sc[0]), 'score_ext': float(sc[1]),
                   'avec_absences': bool(pv['rapport_utilise']), 'rapport': info['rapport'],
                   'rapport_pct': heure_rapport_paris(f['jour'], r.get('heure')) if pv['rapport_utilise'] and r else None,   # 894
                   'absents': RA.listes_publiques(info['absents']), 'incertains': RA.listes_publiques(info['incertains'])})
@@ -774,6 +781,7 @@ def suivre(doc, suivi, maintenant_iso, lancement=None):
         if x and m['statut'] == 'termine':
             x['pd'], x['pe'] = m['pd'], m['pe']
             m['p_publie'] = x['p_dom']
+            SA.aligner(m)                                # 1076 : le score attendu dans le sens du % PUBLIÉ (celui affiché)
     B = {}
     for k, x in S.items():
         if k.startswith('_') or 'pd' not in x or x['pd'] == x['pe']:

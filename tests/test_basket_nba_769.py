@@ -79,8 +79,9 @@ def test_workflow():
     # 1043 : … et à l'étape « Radar privé des repères joueurs NBA » (coffre privé et Telegram privé), juste après les prévisions
     etapes = re.split(r'(?m)^      - name: ', w)
     avec = [x.split('\n')[0] for x in etapes if 'secrets.' in x]
-    assert len(avec) == 3 and avec[0].startswith('Fantôme NBA et prévisions préparées') and avec[2].startswith('Pages Google NBA')
+    assert len(avec) == 4 and avec[0].startswith('Fantôme NBA et prévisions préparées') and avec[3].startswith('Pages Google NBA')
     assert avec[1].startswith('Radar privé des repères joueurs NBA')
+    assert avec[2].startswith('Rubrique privée Radar joueurs')          # 1076 : la rubrique 🎯 Radar joueurs, juste après le radar
     # 1043 : les secrets du Telegram privé ne sont donnés qu'à l'étape du radar
     assert all('TELEGRAM' not in x for x in etapes if not x.startswith('Radar privé des repères joueurs NBA'))
     hors_801 = ''.join(x for x in etapes if 'secrets.' not in x)

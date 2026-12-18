@@ -180,8 +180,17 @@ def favori(m):
 
 
 def score_attendu(m):
+    """« 88-87 » : 1076 (18/12/2026, Lucas : « lorsqu'un % de matchs comme le 53-47, que ça ne fasse pas égalité sur
+    le score proposé ») — jamais d'égalité, toujours dans le sens du % (basket/score_affiche.py, importé ici seulement :
+    le reste du module garde zéro dépendance pour les workflows en checkout partiel)."""
     if nombre(m.get('score_dom')) and nombre(m.get('score_ext')):
-        return f"{int(round(m['score_dom']))}-{int(round(m['score_ext']))}"
+        if ICI not in sys.path:
+            sys.path.insert(0, ICI)
+        try:
+            import score_affiche as SA
+        except ImportError:                     # checkout partiel sans le module : l'arrondi simple d'avant, jamais d'échec
+            return f"{round(float(m['score_dom']))}-{round(float(m['score_ext']))}"
+        return SA.texte(m)
     return None
 
 
