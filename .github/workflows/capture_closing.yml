@@ -63,7 +63,36 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v5
+      # 18/12/2026 : la copie du dépôt a échoué 4 fois de suite (« Failed to connect to github.com port 443 », juste
+      # après une récupération réussie : coupure réseau côté GitHub). Une 2e tentative, 30 s plus tard, seulement si la
+      # 1re a échoué. Même réglage exact (ne pas désynchroniser les deux blocs).
+      - id: copie1
+        continue-on-error: true
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          # ALLÉGÉ LE 05/09/2026 : parts/hist_* (~130 Mo) retiré. Il n'est lu
+          # QUE par steam_alert/paper_journal via TRACK_CURVES, partis dans
+          # courbes_alertes.yml ; capture_closing.py n'y touche pas.
+          # NE PAS retirer parts/live_* : purge_data.py en dépend, et un
+          # sparse qui les oublierait viderait des données en silence — le
+          # sparse du 25/08 avait déjà vidé le track record de cette façon.
+          sparse-checkout: |
+            /*
+            !/parts
+            /parts/live_*
+            scripts/discret.py
+            scripts/r2_io.py
+            simulateur/telegram_envoi.py
+
+      - name: Copie du depot - pause avant 2e essai
+        if: steps.copie1.outcome == 'failure'
+        run: sleep 30
+
+      - if: steps.copie1.outcome == 'failure'
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
           filter: blob:none
