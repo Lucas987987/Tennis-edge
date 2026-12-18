@@ -50,6 +50,8 @@ RÈGLE ÉCRITE AVANT LE CODE
      vienne du fournisseur ou du cache.
   6. Journaux d'Actions publics : des NOMBRES seulement (réponses resservies, demandées) — jamais un prix, un book, un
      joueur ni un identifiant de match.
+  7. 1075 : purge automatique des entrées de plus de 90 jours (ODDSPAPI_CACHE_JOURS), une fois par jour au plus, en fin
+     de passe de .github/workflows/fetch_book_curves.yml — voir purger() plus bas.
 """
 import datetime as dt
 import gzip
@@ -323,3 +325,144 @@ class Cache:
 
 def ouvrir(cf=_AUTO, maintenant=None):
     return Cache(cf=cf, maintenant=maintenant)
+
+
+# ------------------------------------------------------------------------------------------------ purge (1075)
+# 1075 (18/12/2026, Lucas : « ajoute une purge automatique des entrées de plus de 90 jours ») — RÈGLE ÉCRITE AVANT LE CODE
+#   1. Une entrée du cache (une clé sous prive/oddspapi/cache/, et RIEN d'autre) est supprimée quand sa date a plus de
+#      ODDSPAPI_CACHE_JOURS jours (variable de dépôt, défaut 90, jamais moins de 7) : la date du MATCH (« debut » du
+#      document rangé), ou, si elle manque, la date de la demande (« obtenu_le »), ou, objet illisible, la date
+#      d'écriture de l'objet au coffre. Sans aucune date connue : gardée.
+#   2. Au plus une purge par jour (UTC) : l'état est au coffre, HORS du préfixe du cache (CLE_PURGE, jamais supprimé) ;
+#      il garde aussi la date de match déjà lue de chaque entrée (avec son ETag) pour ne relire chaque jour que les
+#      entrées nouvelles ou réécrites — au plus LECTURES_MAX lectures par purge ; au-delà, la date d'écriture sert.
+#   3. Liste paginée du coffre (r2_io.R2.list_details), suppression objet par objet (r2_io.R2.delete). Jamais bloquante :
+#      une erreur de liste arrête la purge sans rien supprimer (et sans marquer le jour : elle sera retentée) ; une
+#      suppression qui échoue est comptée et la purge continue.
+#   4. Journal public : des NOMBRES seulement (entrées examinées, supprimées, restantes) — jamais une clé ni un match.
+PURGE_JOURS = 90
+PURGE_JOURS_MIN = 7
+CLE_PURGE = 'prive/oddspapi/cache_purge.json.gz'
+LECTURES_MAX = 3000
+
+
+def jours_purge(environ=None):
+    """ODDSPAPI_CACHE_JOURS (défaut 90 ; illisible → 90 ; jamais moins de 7)."""
+    environ = os.environ if environ is None else environ
+    try:
+        j = int(str(environ.get('ODDSPAPI_CACHE_JOURS') or '').strip() or PURGE_JOURS)
+    except ValueError:
+        return PURGE_JOURS
+    return max(PURGE_JOURS_MIN, j)
+
+
+def _date_doc(doc):
+    """La date qui décide (règle 1) d'un document rangé : début du match, sinon heure de la demande."""
+    if not isinstance(doc, dict):
+        return None
+    return _utc(doc.get('debut')) or _utc(doc.get('obtenu_le'))
+
+
+def purger(cf, maintenant=None, jours=None, forcer=False, lectures_max=LECTURES_MAX):
+    """La purge du cache commun (règle ci-dessus). Rend des nombres : {examinees, supprimees, restantes, lues,
+    echecs, saute}. Ne lève jamais."""
+    st = {'examinees': 0, 'supprimees': 0, 'restantes': 0, 'lues': 0, 'echecs': 0, 'saute': None}
+    if cf is None:
+        st['saute'] = 'sans coffre'
+        return st
+    if not (hasattr(cf, 'list_details') and hasattr(cf, 'delete')):
+        st['saute'] = 'coffre sans liste détaillée ni suppression'
+        return st
+    maintenant = _utc(maintenant) or dt.datetime.now(UTC)
+    jours = jours_purge() if jours is None else max(PURGE_JOURS_MIN, int(jours))
+    limite = maintenant - dt.timedelta(days=jours)
+    aujourdhui = maintenant.date().isoformat()
+    try:
+        etat = _decode(cf.get(CLE_PURGE)) or {}
+    except Exception:  # noqa: BLE001
+        etat = {}
+    if etat.get('jour') == aujourdhui and not forcer:
+        st['saute'] = 'déjà faite aujourd\'hui'
+        return st
+    connues = etat.get('dates') if isinstance(etat.get('dates'), dict) else {}
+    try:
+        objets = cf.list_details(PREFIXE)
+    except Exception:  # noqa: BLE001
+        st['saute'] = 'liste du coffre impossible'
+        return st
+    vues, nouvelles = set(), {}
+    for o in objets:
+        try:
+            k, _taille, ecrit, etag = o[0], o[1], o[2], (o[3] if len(o) > 3 else '')
+        except (TypeError, IndexError):
+            continue
+        if not isinstance(k, str) or not k.startswith(PREFIXE) or k.endswith('/') or k == PREFIXE:
+            continue                                   # jamais rien hors du préfixe du cache
+        st['examinees'] += 1
+        suffixe = k[len(PREFIXE):]
+        vues.add(suffixe)
+        ecrit = _utc(ecrit)
+        repere = etag or (_iso(ecrit) if ecrit else '')
+        d = None
+        deja = connues.get(suffixe)
+        if isinstance(deja, list) and len(deja) == 2 and deja[0] == repere and repere:
+            d = dt.datetime.fromtimestamp(deja[1], UTC) if isinstance(deja[1], (int, float)) else None
+        elif st['lues'] < lectures_max:
+            st['lues'] += 1
+            try:
+                d = _date_doc(_decode(cf.get(k)))
+            except Exception:  # noqa: BLE001
+                d = None
+            d = d or ecrit
+            if d is not None and repere:
+                nouvelles[suffixe] = [repere, int(d.timestamp())]
+        else:
+            d = ecrit                                  # au-delà du plafond de lectures : la date d'écriture
+        if d is not None and d < limite:
+            try:
+                cf.delete(k)
+                st['supprimees'] += 1
+                nouvelles.pop(suffixe, None)
+                continue
+            except Exception:  # noqa: BLE001
+                st['echecs'] += 1
+        st['restantes'] += 1
+        if suffixe not in nouvelles and isinstance(deja, list) and deja[0] == repere:
+            nouvelles[suffixe] = deja
+    try:
+        doc = {'module': 1075, 'jour': aujourdhui, 'jours': jours, 'le': _iso(maintenant),
+               'bilan': {k: v for k, v in st.items() if k != 'saute'},
+               'dates': {k: v for k, v in nouvelles.items() if k in vues}}
+        cf.put(CLE_PURGE, _encode(doc), content_type='application/gzip')
+    except Exception:  # noqa: BLE001
+        st['echecs'] += 1
+    return st
+
+
+def ligne_purge(st):
+    """Une ligne de journal : des nombres seulement."""
+    if st.get('saute'):
+        return f"purge du cache commun : rien à ce passage ({st['saute']})"
+    return (f"purge du cache commun : {st['examinees']} entrée(s) examinée(s), {st['supprimees']} supprimée(s), "
+            f"{st['restantes']} restante(s), {st['lues']} relue(s)"
+            + (f", {st['echecs']} échec(s)" if st.get('echecs') else ''))
+
+
+def main(argv=None):
+    """python scripts/cache_oddspapi.py purger [--forcer] — jamais en erreur (code 0), des nombres seulement."""
+    import argparse
+    ap = argparse.ArgumentParser(description="Cache commun des réponses du fournisseur de prix (1074/1075).")
+    ap.add_argument('action', choices=['purger'])
+    ap.add_argument('--forcer', action='store_true', help="même si la purge du jour est déjà faite")
+    a = ap.parse_args(argv)
+    try:
+        st = purger(_client(), forcer=a.forcer)
+    except Exception as e:  # noqa: BLE001 — jamais bloquant
+        print(f'purge du cache commun : interrompue ({type(e).__name__})')
+        return 0
+    print(ligne_purge(st))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

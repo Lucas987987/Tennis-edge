@@ -224,6 +224,16 @@ class _HTTPError(Exception):
         self.body = body
 
 
+def _date_iso(txt):
+    """« 2026-12-18T10:00:00.000Z » (liste S3) → datetime UTC, ou None."""
+    if not txt:
+        return None
+    try:
+        return dt.datetime.fromisoformat(txt.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
 class MiniS3:
     """Sous-ensemble compatible boto3 (head_object, get_object, put_object,
     get_paginator('list_objects_v2')) en bibliothèque standard."""
@@ -298,6 +308,12 @@ class MiniS3:
         low = {k.lower(): v for k, v in rh.items()}
         return {"ETag": low.get("etag", "")}
 
+    def delete_object(self, Bucket, Key):
+        """1075 (18/12/2026, Lucas : « purge automatique du cache privé ») : DELETE d'un objet (même signature
+        que boto3 : delete_object(Bucket=…, Key=…)). S3/R2 rend 204, y compris pour un objet déjà absent."""
+        self._request("DELETE", self._url(Bucket, Key))
+        return {}
+
     def get_paginator(self, operation):
         if operation != "list_objects_v2":
             raise ValueError(operation)
@@ -314,7 +330,10 @@ class MiniS3:
                     root = ElementTree.fromstring(data)
                     ns = root.tag.split("}")[0] + "}" if root.tag.startswith("{") else ""
                     contents = [{"Key": c.findtext(f"{ns}Key"),
-                                 "Size": int(c.findtext(f"{ns}Size") or 0)}
+                                 "Size": int(c.findtext(f"{ns}Size") or 0),
+                                 # 1075 : date d'écriture et ETag (purge du cache commun, cache_oddspapi.purger)
+                                 "LastModified": _date_iso(c.findtext(f"{ns}LastModified")),
+                                 "ETag": c.findtext(f"{ns}ETag") or ""}
                                 for c in root.findall(f"{ns}Contents")]
                     yield {"Contents": contents}
                     if root.findtext(f"{ns}IsTruncated") != "true":
@@ -388,6 +407,42 @@ class R2:
             OPS["A"] += 1
             out.extend((o["Key"], o.get("Size", 0)) for o in page.get("Contents", []) or [])
         return out
+
+    def list_details(self, prefix):
+        """1075 : [(clé, taille, date d'écriture (datetime UTC ou None), etag)] — comme list(), une opération classe A
+        par page de 1 000 ; pour la purge du cache commun (cache_oddspapi.purger)."""
+        out = []
+        pages = self.client.get_paginator("list_objects_v2").paginate(
+            Bucket=self.bucket, Prefix=prefix)
+        for page in pages:
+            OPS["A"] += 1
+            for o in page.get("Contents", []) or []:
+                lm = o.get("LastModified")
+                if isinstance(lm, str):
+                    lm = _date_iso(lm)
+                if isinstance(lm, dt.datetime) and lm.tzinfo is None:
+                    lm = lm.replace(tzinfo=dt.timezone.utc)
+                out.append((o["Key"], o.get("Size", 0), lm if isinstance(lm, dt.datetime) else None,
+                            str(o.get("ETag") or "").strip('"')))
+        return out
+
+    def delete(self, key) -> bool:
+        """1075 : supprime un objet (boto3 / MiniS3 delete_object, même appel que le reste : Bucket=, Key=). Rend True
+        si l'appel a réussi (un objet déjà absent compte comme supprimé). Jamais appelée sans préfixe vérifié par
+        l'appelant (cache_oddspapi.purger ne supprime que sous prive/oddspapi/cache/)."""
+        if not key or key.endswith("/"):
+            raise ValueError("clé vide ou dossier : rien n'est supprimé")
+
+        def op():
+            OPS["A"] += 1
+            try:
+                self.client.delete_object(Bucket=self.bucket, Key=key)
+            except Exception as exc:  # noqa: BLE001
+                if _error_code(exc) in {"NoSuchKey", "404", "NotFound"}:
+                    return True
+                raise
+            return True
+        return self._retry(op)
 
     def put(self, key, data: bytes, create_only=False, if_match=None,
             content_type="application/octet-stream", metadata=None):
