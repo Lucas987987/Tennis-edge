@@ -1,0 +1,52 @@
+name: Basket - post Europe des joueurs (paquet 1070)
+
+# 18/12/2026 - paquet 1070 (Lucas : « la même chose que pour la NBA » pour l'EuroLeague et l'EuroCup). Deux brouillons X
+# arrivent sur le Telegram PRIVÉ, chacun une seule fois par jour (état au coffre R2 : prive/basket/post_joueurs_europe.json) :
+#   - de 9 h à 15 h (Paris), le bilan des joueurs du post de la veille (seulement s'il y a eu un post) ;
+#   - de 12 h à 21 h (Paris), les joueurs des matchs européens OFFERTS du soir vus par l'algo.
+# Rien n'est publié tout seul. LANCÉ PAR LE WORKER (workers/algo/worker.js, basketPostEurope : passage de :07, de 9 h à
+# 14 h à Paris, tant que l'état du jour n'est pas réglé). Le cron ci-dessous n'est qu'un secours : un passage de trop ne
+# fait rien (état du jour). Le journal ne montre ni le texte, ni un nom, ni aucun secret. Lit site/algo/basket.json au
+# coffre (basket_quotidien.yml) : s'il ne date pas du jour, le passage suivant réessaie.
+on:
+  schedule:
+    - cron: '41 12 * * *'   # secours : 13 h 41 à Paris en hiver (14 h 41 en été)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: basket-post-europe
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /basket/post_offerts.py
+            /basket/post_europe_joueurs.py
+            /basket/bilan_joueurs_x.py
+            /scripts/r2_io.py
+            /simulateur/telegram_envoi.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Brouillons des joueurs (Telegram privé)
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python basket/post_europe_joueurs.py

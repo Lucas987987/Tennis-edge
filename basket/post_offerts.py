@@ -105,9 +105,11 @@ def scinder_x(texte, question=None, limite=280):
     return post, '\n'.join(rep)
 
 
-def brouillon_x(texte, question=None):
-    """Le texte envoyé sur le Telegram privé : le post, puis la réponse à mettre dessous (897)."""
-    post, rep = scinder_x(texte, question)
+def brouillon_x(texte, question=None, limite=LIMITE_X):
+    """Le texte envoyé sur le Telegram privé : le post, puis la réponse à mettre dessous (897). 1070 (18/12/2026, Lucas :
+    « la même chose pour le basket européen ») : `limite` (280 par défaut, inchangé) — les posts longs du bilan des
+    joueurs gardent leur question de fin."""
+    post, rep = scinder_x(texte, question, limite)
     if rep:
         rep += '\n' + ESSAI_X                                    # 944 : l'offre du compte gratuit, dans la réponse avec le lien
     return post + (f'\n\n↪️ En réponse sous ton post (le lien) :\n{rep}' if rep else '')
