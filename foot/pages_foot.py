@@ -313,7 +313,7 @@ def page_match(m: dict, saison: str, L: str = "fr") -> tuple[str, str]:
         desc = tx(L, f"{comp}, {jour_txt(m['date'])} : {m['dom']} {x}-{y} {m['ext']}. Le % publié par l'algo avant le match, figé, et le résultat.",
                   f"{comp}, {jour_txt(m['date'], L)}: {m['dom']} {x}-{y} {m['ext']}. The algo's % published before the match, frozen, and the result.")
         corps = (f"<h1>{e(m['dom'])} {x}-{y} {e(m['ext'])}</h1><p class=\"sub\">{e(comp)} · {e(quand(m, L))}</p>"
-                 f"<p class=\"sc\">{x} – {y}</p>{pub}{stats}"
+                 f"<p class=\"sc\">{x} – {y}</p>{panneau_buteurs(m, L)}{pub}{stats}"   # 1077 : buteurs, passeurs, cartons
                  f'<a class="cta" href="{appli(L)}">{tx(L, "Les pronostics foot du jour →", "Today&#x27;s football predictions →")}</a>')
         corps += panneau_chrono(m, L)                       # 987 : buts, passes, cartons du match terminé
         return chemin, page(titre, desc, chemin, corps, fil, [ev_ld(m)], L=L)
@@ -448,6 +448,42 @@ def panneau_chrono(m: dict, L: str = "fr") -> str:
         return ""
     return (f'<div class="panel"><h2>{tx(L, "Le film du match", "Match timeline")}</h2>' + (f'<ul class="l">{lignes}</ul>' if lignes else "")
             + (f'<table class="cp"><tr><th>{e(m["dom"])}</th><th></th><th>{e(m["ext"])}</th></tr>{st}</table>' if st else "") + "</div>")
+
+
+def panneau_buteurs(m: dict, L: str = "fr") -> str:
+    """1077 (18/12/2026, Lucas : « en direct les buteurs et passeurs ? Cartons etc. ») — sous le score d'un match JOUÉ,
+    équipe par équipe : les buteurs (« Castellanos 12&#x27;, 54&#x27; (pen.) »), les passeurs décisifs quand la source
+    les donne et les cartons — seulement d'après la chronologie déjà relevée par la collecte quotidienne (987, clé
+    « chrono ») ; rien quand elle manque. Des faits : aucun % ici."""
+    c = m.get("chrono") if m.get("fini") else None
+    ev = [x for x in (c.get("ev") or []) if isinstance(x, (list, tuple)) and len(x) >= 5] if isinstance(c, dict) else []
+    blocs = ""
+    for cote in ("dom", "ext"):
+        buts: dict = {}
+        passes: dict = {}
+        cartons = []
+        for x in ev:
+            if x[2] != cote:
+                continue
+            if x[1] in ("but", "pen", "csc"):
+                qui = str(x[3] or "") or tx(L, "joueur non précisé", "player not given")
+                buts.setdefault(qui, []).append(e(str(x[0] or "")) + (" (pen.)" if x[1] == "pen" else tx(L, " (csc)", " (o.g.)") if x[1] == "csc" else ""))
+                if x[1] == "but" and x[4]:
+                    passes[str(x[4])] = passes.get(str(x[4]), 0) + 1
+            elif x[1] in ("jaune", "rouge") and x[3]:
+                cartons.append(f"{'🟨' if x[1] == 'jaune' else '🟥'} {e(str(x[3]))} {e(str(x[0] or ''))}".rstrip())
+        lignes = []
+        if buts:
+            lignes.append("⚽ " + " · ".join(f"{e(q)} {', '.join(v)}" for q, v in buts.items()))
+        if passes:
+            lignes.append(tx(L, "👟 Passes décisives : ", "👟 Assists: ") + " · ".join(e(q) + (f" ({n})" if n > 1 else "") for q, n in passes.items()))
+        if cartons:
+            lignes.append(" · ".join(cartons))
+        if lignes:
+            blocs += f"<p><b>{e(m[cote])}</b><br>{'<br>'.join(lignes)}</p>"
+    if not blocs:
+        return ""
+    return f'<div class="panel"><h2>{tx(L, "Buteurs, passeurs et cartons", "Scorers, assists and cards")}</h2>{blocs}</div>'
 
 
 # ------------------------------------------------------------------ 988 : les pages des Coupes d'Europe
@@ -604,7 +640,7 @@ def page_match_coupe(m: dict, L: str = "fr") -> tuple[str, str]:
         desc = tx(L, f"{comp}, {jour_txt(m['date'])} : {m['dom']} {x}-{y} {m['ext']}{fin_t}. Le résultat, les buteurs et le % publié par l'algo avant le match, figé.",
                   f"{comp}, {jour_txt(m['date'], L)}: {m['dom']} {x}-{y} {m['ext']}{fin_t}. The result, the scorers and the algo's % published before the match, frozen.")
         corps = (f"<h1>{e(m['dom'])} {x}-{y} {e(m['ext'])}</h1><p class=\"sub\">{e(comp)} · {e(quand(m, L))}</p>"
-                 f"<p class=\"sc\">{x} – {y}{f' <small>{e(fin)}</small>' if fin else ''}</p>{panneau_avant_match(m, L)}{panneau_chrono(m, L)}{stats}"
+                 f"<p class=\"sc\">{x} – {y}{f' <small>{e(fin)}</small>' if fin else ''}</p>{panneau_buteurs(m, L)}{panneau_avant_match(m, L)}{panneau_chrono(m, L)}{stats}"   # 1077
                  f'<a class="cta" href="{appli(L)}">{tx(L, "Les pronostics foot du jour →", "Today&#x27;s football predictions →")}</a>')
         return chemin, page(titre, desc, chemin, corps, fil, [ev_ld(m)], L=L)
     titre = tx(L, f"Pronostic {m['dom']} – {m['ext']} ({comp}, {jour_txt(m['date'])}) · Game Set Algo",
