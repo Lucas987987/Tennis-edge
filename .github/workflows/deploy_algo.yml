@@ -35,10 +35,14 @@ jobs:
           fetch-depth: 1
           # 18/11/2026 (paquet 284) : + la page, que lit un test du worker (cadence du direct) ; sans elle, le
           # déploiement échouait avant d'atteindre Cloudflare
+          # 18/12/2026 (paquet 1080) : les tests ci-dessous lisent aussi ces deux workflows (test_basket_resultats_1073.mjs) ;
+          # sans eux le déploiement échouait depuis le paquet 1073. Tout fichier lu par un test .mjs doit être listé ici.
           sparse-checkout: |
             workers/algo
             scripts/coffre.py
             algo/index.html
+            .github/workflows/basket_brouillon_resultats.yml
+            .github/workflows/deploy_algo.yml
 
       - uses: actions/setup-node@v4
         with:

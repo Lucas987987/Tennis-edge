@@ -5001,6 +5001,12 @@
    "statut": "site",
    "paquet": "1079",
    "quoi": "Basket (EuroLeague, EuroCup, NBA) : nouveau film du match en direct sur la fiche (paniers à 3 points, séries, changements de leader, fautes, temps morts, toutes les actions des fins de match serrées, filtre Tout / Temps forts) et meilleur marqueur de chaque équipe sous le score des cartes, relus toutes les 30 secondes sans toucher au % de l'algo."
+  },
+  {
+   "date": "2026-12-18",
+   "statut": "outil",
+   "paquet": "1080",
+   "quoi": "Correctif : la mise en ligne du site échouait depuis le paquet 1073 (un test lisait un fichier absent de la copie partielle du dépôt) ; elle repasse, et un test empêche que cela se reproduise."
   }
  ]
 }
