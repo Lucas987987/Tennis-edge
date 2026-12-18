@@ -86,6 +86,8 @@ def main(argv):
     if not cle:
         print('sonde badminton : RAPIDAPI_KEY absente')
         return 0
+    if AS.historique_arrete('sonde_badminton_avenir'):   # 1071 : sondes arrêtées en formule gratuite (ALLSPORTS_FORMULE=pro pour relancer)
+        return 0
     c = AS.Client(cle, minutes=10)
     sonder(c, dt.datetime.now(dt.timezone.utc))
     print(c.bilan())

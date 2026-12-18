@@ -437,6 +437,36 @@ _MARKER = "HTTPSTATUS:"
 QUOTA = {}
 REQUETES_RESEAU = 0
 
+# 1072 (18/12/2026, Lucas : « Ok revois le quota oddspapi ») — LA MÉMOIRE UNIQUE DU QUOTA (scripts/quota_oddspapi.py).
+# Chaque requête réellement envoyée est comptée pour le POSTE du processus (CONSOMMATEUR : fixé par le script, sinon
+# la variable ODDSPAPI_CONSOMMATEUR, sinon « sondes »). À la fin du processus, UNE écriture au coffre privé consigne
+# ces comptes et le dernier relevé des en-têtes (recalage). Sans coffre : rien (jamais bloquant, rien d'autre ne change).
+CONSOMMATEUR = os.environ.get('ODDSPAPI_CONSOMMATEUR', '').strip() or 'sondes'
+CONSO_PAR_POSTE = {}
+_CONSIGNATION_ARMEE = False
+
+
+def _armer_consignation():
+    global _CONSIGNATION_ARMEE
+    if _CONSIGNATION_ARMEE:
+        return
+    _CONSIGNATION_ARMEE = True
+    import atexit
+    atexit.register(_consigner_a_la_sortie)
+
+
+def _consigner_a_la_sortie():
+    """1072 : consigne les requêtes du processus au quota commun. Ne lève jamais."""
+    try:
+        import sys as _sys
+        ici = os.path.dirname(os.path.abspath(__file__))
+        if ici not in _sys.path:
+            _sys.path.insert(0, ici)
+        import quota_oddspapi
+        quota_oddspapi.consigner_process(dict(CONSO_PAR_POSTE), dict(QUOTA))
+    except Exception:  # noqa: BLE001
+        pass
+
 
 def _lire_quota(chemin_entetes):
     """Met à jour QUOTA depuis le fichier d'en-têtes écrit par curl -D."""
@@ -544,6 +574,8 @@ def _api_get_once(path, params=None, timeout=40, verbose=False):
         "--url", url,
     ]
     REQUETES_RESEAU += 1
+    CONSO_PAR_POSTE[CONSOMMATEUR] = CONSO_PAR_POSTE.get(CONSOMMATEUR, 0) + 1   # 1072 : compté pour le poste du processus
+    _armer_consignation()
     try:
         out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 10)
     except Exception as e:

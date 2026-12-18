@@ -155,6 +155,14 @@ def ajouter(garde, releves, maintenant):
     return ajoutes, vus
 
 
+def sans_suivi_dedie(garde, releves):
+    """1072 (18/12/2026, Lucas : « Ok revois le quota oddspapi ») : un match suivi par la collecte dédiée
+    (foot/suivi_prix_foot.py, marqué src « op » dans la garde) ne reçoit plus de point de football-data : sa photo,
+    prise avant notre lecture mais datée de notre lecture, ferait un faux mouvement sur la courbe."""
+    M = (garde or {}).get('matchs') or {}
+    return {k: v for k, v in releves.items() if not (isinstance(M.get(k), dict) and M[k].get('src') == 'op')}
+
+
 # ---------------------------------------------------------------------------------------------------- courbes
 def matchs_du_site(doc, maintenant):
     """[{id, debut, offert}] des matchs du site dans la fenêtre (championnats et coupes : les coupes n'ont aucun point
@@ -309,7 +317,7 @@ def main(argv=None, maintenant=None, cf=None, telecharger=None):
                     texte = f.read()
             else:
                 texte = (telecharger or CO.telecharger)(CO.URL_CALENDRIER)
-            r['ajoutes'], r['vus'] = ajouter(garde, lire_fixtures(texte), maintenant)
+            r['ajoutes'], r['vus'] = ajouter(garde, sans_suivi_dedie(garde, lire_fixtures(texte)), maintenant)
             ecrire(CLE_GARDE, 'prix.json', garde)
         except Exception as e:  # noqa: BLE001 — jamais bloquant : la construction suit avec la garde telle quelle
             r['erreur'] = True

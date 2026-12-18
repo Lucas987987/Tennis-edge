@@ -26,6 +26,7 @@ import oddspapi_v5 as ov
 # run() seulement sous __main__ -> import sans effet de bord)
 from fetch_results_fast import same_player
 import clv_store   # clv_history partitionné par mois (15/10/2026)
+import quota_oddspapi as Q   # 1072 (18/12/2026) : le quota commun du fournisseur (poste tennis_resultats)
 
 CLV_LOG          = os.environ.get('CLV_LOG_FILE', 'clv_history.jsonl')
 STORE            = os.environ.get('RESULTATS_OP_FILE', 'resultats_oddspapi.json')
@@ -127,8 +128,16 @@ def main():
     print(f"[i] {len(matches)} matchs suivis | {len(store)} deja resolus | "
           f"{len(todo)} a interroger | {len(backfill)} backfill set1")
     # Budget: nouveaux matchs d'abord, puis revalidation ciblée, puis sets.
-    todo = todo[:MAX_CALLS]
-    remaining = max(0, MAX_CALLS-len(todo))
+    # 1072 (18/12/2026, Lucas : « Ok revois le quota oddspapi ») : le budget du passage est borné par le poste
+    # tennis_resultats du quota commun (sa part et le plancher des postes plus prioritaires). Sans mémoire commune :
+    # MAX_CALLS, comme avant. Ce qui n'est pas demandé l'est au passage suivant.
+    garde = Q.garde('tennis_resultats', ov=ov)
+    _plafond = garde.plafond()
+    budget = MAX_CALLS if _plafond is None else max(0, min(MAX_CALLS, _plafond))
+    if budget < MAX_CALLS:
+        print(f"[i] quota commun : budget du passage {budget} requête(s) (poste tennis_resultats, {garde.decision(1)['raison']})")
+    todo = todo[:budget]
+    remaining = max(0, budget-len(todo))
     reverify = reverify[:min(remaining, max(0,int(os.environ.get('ARENA_REVERIFY_LIMIT','20'))))]
     backfill = backfill[:max(0,remaining-len(reverify))]
     print(f'[Arena V2.2] {len(reverify)} anciens résultats provisoires à revérifier via API (budget partagé).')

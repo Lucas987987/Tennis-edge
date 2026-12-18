@@ -8,6 +8,8 @@ name: Pronostics badminton
 # 2 ou 3 requêtes AllSportsApi par passage. Le journal du run n'affiche que des comptes.
 # 521 : chaque matin (premier passage après 8 h, heure de Paris), le post du jour part sur le Telegram PRIVÉ ; les pages
 # de référencement (matchs terminés, joueurs) sont envoyées à R2 au fil des matchs jugés.
+# 1071 : en formule gratuite (100 requêtes par jour), budget du jour partagé au coffre (scripts/allsports_budget.py) :
+# un passage sur 3 heures, seules les journées en cours sont redemandées, alerte privée si le budget est épuisé.
 on:
   schedule:
     - cron: '27 * * * *'
@@ -34,6 +36,7 @@ jobs:
             /historique/badminton/
             /tennis_de_table/elo_tt.py
             /scripts/allsports.py
+            /scripts/allsports_budget.py
             /scripts/collecte_tennis_de_table.py
             /scripts/r2_io.py
             /scripts/indexnow.py
@@ -44,9 +47,25 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+      # 1071 (18/12/2026, Lucas : « Adapte le ping pong et le badminton ») — formule gratuite d'AllSportsApi : le cron
+      # reste horaire (formule Pro : rien ne change) ; hors créneau (une heure sur 3), le run s'arrête ici, sans tests ni
+      # requête. Formule : variable de dépôt ALLSPORTS_FORMULE (pro ou basic), sinon limite de 100 par jour détectée dans
+      # un en-tête, sinon basic à partir du 27/12/2026 (scripts/allsports_budget.py).
+      - name: Créneau AllSportsApi (1071)
+        id: creneau
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          ALLSPORTS_FORMULE: ${{ vars.ALLSPORTS_FORMULE }}
+          ALLSPORTS_BUDGET_R2: '1'
+        run: python scripts/allsports_budget.py creneau 3 27 >> "$GITHUB_OUTPUT"
       - name: Tests (données factices)
+        if: steps.creneau.outputs.passe != '0'
         run: python -m unittest discover -s badminton/tests -p 'test_*.py'
       - name: Pronostics du jour et bilan
+        if: steps.creneau.outputs.passe != '0'
         timeout-minutes: 10
         env:
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
@@ -59,6 +78,8 @@ jobs:
           CARTES_ACTIF: '1'
           ALLSPORTS_PAUSE: '0.35'
           ALLSPORTS_RESERVE: '10'
+          ALLSPORTS_FORMULE: ${{ vars.ALLSPORTS_FORMULE }}
+          ALLSPORTS_BUDGET_R2: '1'
         run: |
           set -euo pipefail
           python -c 'import PIL' 2>/dev/null || pip install --quiet pillow > /dev/null 2>&1 || echo '::warning::Pillow absent, images de partage génériques'

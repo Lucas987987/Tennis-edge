@@ -32,6 +32,8 @@ jobs:
           filter: blob:none
           sparse-checkout: |
             /scripts/allsports.py
+            /scripts/allsports_budget.py
+            /scripts/r2_io.py
             /scripts/collecte_stats_annee.py
             /feuilles/
             /historique/itf_points/
@@ -48,6 +50,13 @@ jobs:
           MINUTES: ${{ github.event.inputs.minutes || '100' }}
           ALLSPORTS_PAUSE: '0.35'
           ALLSPORTS_RESERVE: '60'
+          # 1071 : collecte d'historique — arrêtée en formule gratuite (ALLSPORTS_FORMULE=pro pour la relancer)
+          ALLSPORTS_FORMULE: ${{ vars.ALLSPORTS_FORMULE }}
+          ALLSPORTS_BUDGET_R2: '1'
+          ALLSPORTS_CONSOMMATEUR: 'historique'
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
         run: python scripts/collecte_stats_annee.py "$MINUTES" | tee /tmp/sa.log
       - name: Résumé
         if: always()

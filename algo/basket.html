@@ -176,6 +176,11 @@ table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;fo
 table.t th{color:var(--dim);font-weight:600;font-size:.72rem;text-align:right;padding:4px 5px;white-space:nowrap}
 table.t td{text-align:right;padding:7px 5px;border-top:1px solid var(--line);white-space:nowrap}
 table.t td:first-child,table.t th:first-child{text-align:left}
+/* 1073 : la feuille de match d'un match terminé (algo/basket.html, carteFeuille1073) */
+.fm td,.fm th{padding:3px 5px;text-align:center}.fm td:first-child,.fm th:first-child{position:sticky;left:0;background:var(--panel);text-align:left;z-index:1;max-width:118px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm .fm-n{font-weight:600}.fm sup{color:var(--dim);font-size:.7em}.fm td.fm-in{color:var(--ok)}.fm td.fm-up{color:var(--orange)}.fm td.fm-down{color:var(--ko)}.fm td i{font-style:normal;font-size:.7em;margin-left:1px}
+.fm tr.fm-alg td{color:var(--dim);font-size:.7rem;padding-top:0;border-bottom:1px solid var(--line)}.fm tr.fm-alg small{display:block;font-size:.66rem;opacity:.85}
+.fm tr.fm-tot td{font-weight:700;border-top:2px solid var(--line2)}.fm-carte .eq-titre b{font-family:var(--cond);margin-left:6px}
 .defile{overflow-x:auto}
 /* 911 (Lucas : « le classement NBA est coupé en haut et à droite ») : les sous-onglets passent à la ligne au lieu de
    déborder ; un tableau trop large défile dans sa carte ; les noms d'équipe longs passent à la ligne */
@@ -792,6 +797,84 @@ function puceStats(comp) {
   if (comp && !dispo(comp, E.stat)) E.stat = 'points';
   return `<div class="puces">${VEDETTES.filter(([k]) => !comp || dispo(comp, k)).map(([k, l]) => `<button type="button" class="puce" data-s="${k}" aria-pressed="${E.stat === k}">${EN ? VED_EN[k] : l}</button>`).join('')}</div>`;
 }
+// 1073 (18/12/2026, Lucas : « après chaque match terminé, le résultat de l'équipe ET les stats des joueurs, avec à côté ce
+// que l'algo avait annoncé ») — LA FEUILLE DE MATCH d'un match terminé, en tête de l'onglet Joueurs : par équipe, tous
+// les joueurs entrés en jeu triés par minutes (cinq de départ marqué *), minutes, points, rebonds, passes, tirs, 3 points,
+// lancers, interceptions, contres, balles perdues, fautes, +/− et évaluation (PIR en Europe, ÉVAL en NBA) ; sous chaque
+// joueur, la projection de l'algo d'avant le match (minutes, points, rebonds, passes) avec sa fourchette « 8 fois sur
+// 10 » : la valeur réelle est en vert dans la fourchette, ▲ au-dessus, ▼ en dessous (même lecture que le « prévu · réel »).
+// Ligne des totaux (et le score attendu de l'équipe), joueurs qui n'ont pas joué. En tête : le % figé avant le match et
+// le score attendu contre le réel. ACCÈS : comme le reste d'un match terminé (762 : un match commencé n'est plus
+// verrouillé, son % est figé) — tout est public, rien n'est retiré à l'accès Plus. Données : basket/feuille_match.py
+// (tit, pm, hors_proj, dnp) ; sans elles, la feuille se lit avec ce que le fichier a (joueurs avec projection).
+const FM1073_K = ['minutes', 'points', 'rebonds', 'passes'];
+function fmVerdict1073(r, s) {   // 'in' | 'up' | 'down' | ''
+  if (r == null || !s || s[1] == null || s[2] == null) return '';
+  return r < s[1] ? 'down' : r > s[2] ? 'up' : 'in';
+}
+// « HEZONJA, MARIO » → « M. Hezonja » ; NBA : le nom tel quel (« Miles McBride » → « M. McBride », « OG Anunoby » gardé)
+const fmNom1073 = n => { const t = (String(n || '').includes(',') ? nomJ(n) : String(n || '').trim()).split(' '); return t.length > 1 && t[0].length > 2 ? t[0][0] + '. ' + t.slice(1).join(' ') : t.join(' '); };
+function fmJoue1073(j) { return !!(j && Array.isArray(j.r) && j.r[iStat('minutes')] > 0); }
+function fmRaison1073(x) {
+  const r = String((x && x.raison) || '').trim();
+  if (!r) return '';
+  return /coach|^dnp-?cd$/i.test(r) ? tx("choix de l'entraîneur", "coach's decision") : r.toLowerCase();
+}
+function carteFeuille1073(m) {
+  if (!m || m.statut !== 'termine' || m.pd == null || m.pe == null) return '';
+  const i = k => iStat(k), entier = v => v == null ? '–' : dec(v, Number.isInteger(v) ? 0 : 1);
+  const p = m.p_publie != null ? m.p_publie : m.p_dom;
+  const tete = [];
+  if (p != null && m.pd !== m.pe) {
+    const domFav = p >= 50, pc = Math.round(domFav ? p : 100 - p), fav = nq((domFav ? m.dom : m.ext).nom), bon = domFav === (m.pd > m.pe);
+    tete.push(`${bon ? '✅' : '❌'} ${tx(`L'algo donnait <b>${esc(fav)}</b> gagnant à <b>${pc} %</b> (figé avant le match)`, `The algo had <b>${esc(fav)}</b> winning at <b>${pc}%</b> (frozen before the match)`)}`);
+  }
+  if (m.score_dom != null && m.score_ext != null) tete.push(tx(`Score attendu ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)} · réel <b>${m.pd}–${m.pe}</b>`, `Expected score ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)} · actual <b>${m.pd}–${m.pe}</b>`));
+  let unJoueur = false;
+  const equipe = (c, cl) => {
+    const proj = (m.joueurs || {})[c] || [], hors = ((m.hors_proj || {})[c] || []);
+    const L = proj.concat(hors).filter(fmJoue1073).sort((a, b) => (b.r[i('minutes')] || 0) - (a.r[i('minutes')] || 0));
+    const nonJ = proj.filter(j => !fmJoue1073(j)).map(j => ({ nom: j.nom, s: j.s })).concat(((m.dnp || {})[c] || []).map(x => ({ nom: x.nom, raison: fmRaison1073(x) })));
+    if (!L.length) return '';
+    unJoueur = true;
+    const v = (r, k) => i(k) < 0 ? null : r[i(k)];
+    const tirs = r => [(v(r, 't2_reussis') || 0) + (v(r, 't3_reussis') || 0), (v(r, 't2_tentes') || 0) + (v(r, 't3_tentes') || 0)];
+    const rt = (a, b) => `${entier(a)}/${entier(b)}`;
+    const pm = x => x == null ? '–' : x > 0 ? '+' + x : x < 0 ? '−' + (-x) : '0';
+    const cel = (j, k) => {
+      const r = v(j.r, k), s = (j.s || {})[k], ve = fmVerdict1073(r, s);
+      return `<td class="fm-${ve || 'na'}">${k === 'points' ? '<b>' : ''}${entier(k === 'minutes' ? Math.round(r) : r)}${ve === 'up' ? '<i>▲</i>' : ve === 'down' ? '<i>▼</i>' : ''}${k === 'points' ? '</b>' : ''}</td>`;
+    };
+    const lignes = L.map(j => {
+      const r = j.r, t = tirs(r), ev = evalDe(m.comp, r, 0);
+      const ligne = `<tr${(D.joueurs || {})[j.id] ? ` data-j="${esc(j.id)}"` : ''}><td class="fm-n">${esc(fmNom1073(j.nom))}${j.tit ? '<sup>*</sup>' : ''}</td>${FM1073_K.map(k => cel(j, k)).join('')}`
+        + `<td>${rt(t[0], t[1])}</td><td>${rt(v(r, 't3_reussis'), v(r, 't3_tentes'))}</td><td>${rt(v(r, 'lf_reussis'), v(r, 'lf_tentes'))}</td>`
+        + `<td>${entier(v(r, 'interceptions'))}</td><td>${entier(v(r, 'contres'))}</td><td>${entier(v(r, 'pertes'))}</td><td>${entier(v(r, 'fautes'))}</td>`
+        + `<td>${pm(j.pm)}</td><td>${entier(ev)}</td></tr>`;
+      const alg = j.s ? `<tr class="fm-alg"><td>algo</td>${FM1073_K.map(k => { const s = j.s[k]; return s ? `<td>${dec(s[0], k === 'minutes' ? 0 : 1)}<small>${dec(s[1], 0)}–${dec(s[2], 0)}</small></td>` : '<td></td>'; }).join('')}<td colspan="9"></td></tr>`
+        : `<tr class="fm-alg"><td colspan="14">${tx("pas de projection de l'algo pour lui", 'no algo projection for him')}</td></tr>`;
+      return ligne + alg;
+    }).join('');
+    const S = k => L.reduce((a, j) => a + (v(j.r, k) || 0), 0), T = [S('t2_reussis') + S('t3_reussis'), S('t2_tentes') + S('t3_tentes')];
+    const evs = L.map(j => evalDe(m.comp, j.r, 0)), evT = evs.some(x => x == null) ? null : evs.reduce((a, b) => a + b, 0);
+    const score = c === 'dom' ? m.pd : m.pe, attendu = c === 'dom' ? m.score_dom : m.score_ext, pts = S('points');
+    const tot = `<tr class="fm-tot"><td>${pts === score ? tx('Total', 'Total') : tx('Total (joueurs listés)', 'Total (listed players)')}</td><td>${Math.round(S('minutes'))}</td><td><b>${entier(pts)}</b></td><td>${entier(S('rebonds'))}</td><td>${entier(S('passes'))}</td>`
+      + `<td>${rt(T[0], T[1])}</td><td>${rt(S('t3_reussis'), S('t3_tentes'))}</td><td>${rt(S('lf_reussis'), S('lf_tentes'))}</td><td>${entier(S('interceptions'))}</td><td>${entier(S('contres'))}</td><td>${entier(S('pertes'))}</td><td>${entier(S('fautes'))}</td><td></td><td>${entier(evT)}</td></tr>`
+      + (attendu != null ? `<tr class="fm-alg"><td>${tx('algo : score attendu', 'algo: expected score')}</td><td></td><td>${dec(attendu, 0)}</td><td colspan="11"></td></tr>` : '');
+    const pc = (a, b) => b ? Math.round(100 * a / b) + (EN ? '%' : ' %') : '–';
+    const adr = tx(`Adresse : ${pc(T[0], T[1])} aux tirs, ${pc(S('t3_reussis'), S('t3_tentes'))} à 3 points, ${pc(S('lf_reussis'), S('lf_tentes'))} aux lancers.`,
+      `Shooting: ${pc(T[0], T[1])} from the field, ${pc(S('t3_reussis'), S('t3_tentes'))} from three, ${pc(S('lf_reussis'), S('lf_tentes'))} from the line.`);
+    const nj = nonJ.length ? `<p class="leg">${tx("N'ont pas joué : ", 'Did not play: ')}${nonJ.map(x => esc(String(x.nom || '').includes(',') ? nomJ(x.nom) : x.nom) + (x.raison ? ` <small>(${esc(x.raison)})</small>` : x.s && x.s.points ? ` <small>(${tx(`algo : ${dec(x.s.points[0])} pts s'il jouait`, `algo: ${dec(x.s.points[0])} pts if he played`)})</small>` : '')).join(', ')}.</p>` : '';
+    const gagne = (c === 'dom') === (m.pd > m.pe);
+    return `<div class="eq-titre ${cl}"><span>${esc(nq(m[c].nom))} <b>${score}</b></span><small>${gagne ? tx('victoire', 'win') : tx('défaite', 'loss')}</small></div>`
+      + `<div class="defile"><table class="t fm"><tr><th>${tx('Joueur', 'Player')}</th><th>Min</th><th>Pts</th><th>Reb</th><th>${tx('Pas', 'Ast')}</th><th>${tx('Tirs', 'FG')}</th><th>${tx('3 pts', '3P')}</th><th>${tx('LF', 'FT')}</th><th>${tx('Int', 'Stl')}</th><th>${tx('Ctr', 'Blk')}</th><th>${tx('BP', 'TO')}</th><th>${tx('F', 'PF')}</th><th>+/−</th><th>${labEval(m.comp)}</th></tr>${lignes}${tot}</table></div>`
+      + `<p class="leg">${adr}</p>${nj}`;
+  };
+  const corps = equipe('dom', 'a') + equipe('ext', 'b');
+  if (!unJoueur) return '';
+  return `<div class="carte fm-carte"><b>${tx('📋 La feuille de match', '📋 Box score')}</b>${tete.length ? `<p class="sub" style="margin:6px 0 0">${tete.join('<br>')}</p>` : ''}${corps}`
+    + `<p class="leg">${tx("Sous chaque joueur : la projection de l'algo avant le match (« s'il joue ») et sa fourchette, où la valeur tombe 8 fois sur 10. En vert : dans la fourchette · ▲ au-dessus · ▼ en dessous. * : cinq de départ. Tirs, 3 pts, LF : réussis/tentés.", "Under each player: the algo's pre-match projection (“if he plays”) and its range, where the figure lands 8 times out of 10. Green: inside the range · ▲ above · ▼ below. *: starter. FG, 3P, FT: made/attempted.")}</p></div>`;
+}
 function vueMatch() {
   const m = (D.matchs || []).find(x => x.id === E.match);
   if (!m) { E.vue = 'matchs'; return vueMatchs(); }
@@ -830,7 +913,7 @@ function vueMatch() {
         return `<div class="j${j.incertain && !fini ? ' inc' : ''}" data-j="${esc(j.id)}"><span class="nm">${esc(nomJ(j.nom))}<small>${esc(info)}</small></span>${bandeRg(s, reel)}<span class="val ${s[3] ? 'algo' : ''}">${dec(s[0])}</span></div>`;
       }).join('');
     };
-    corps = puceStats(m.comp) + puceCombos(m) + bloc('dom', 'a') + bloc('ext', 'b') + (dir && dir.joueurs ? tx(`<p class="leg">En direct : à droite sa valeur du moment, c'est le point rose sur la bande ; la bande reste celle d'avant le match (8 fois sur 10 sur tout le match). Relu toutes les 45 secondes.</p>`, `<p class="leg">Live: on the right his current figure, the pink dot on the band; the band is the pre-match one (8 times out of 10 over the whole match). Refreshed every 45 seconds.</p>`) : '') +
+    corps = (fini ? carteFeuille1073(m) : '') + puceStats(m.comp) + puceCombos(m) + bloc('dom', 'a') + bloc('ext', 'b') +   // 1073 : la feuille de match d'abord (dir && dir.joueurs ? tx(`<p class="leg">En direct : à droite sa valeur du moment, c'est le point rose sur la bande ; la bande reste celle d'avant le match (8 fois sur 10 sur tout le match). Relu toutes les 45 secondes.</p>`, `<p class="leg">Live: on the right his current figure, the pink dot on the band; the band is the pre-match one (8 times out of 10 over the whole match). Refreshed every 45 seconds.</p>`) : '') +
       tx(`<p class="leg"><b style="color:var(--ball)">En vert</b> : prévision de l'algo · en blanc : moyenne de la saison. La bande : 8 fois sur 10 la valeur tombe dedans, sa partie foncée 1 fois sur 2${fini ? ' · le point : la valeur réelle (vert dedans, rouge dehors)' : ''}. ${fini ? '' : 'Compositions inconnues avant le match : chaque stat se lit « s\'il joue ».'} Touchez un joueur pour sa fiche.</p>`,
         `<p class="leg"><b style="color:var(--ball)">In green</b>: the algo's forecast · in white: season average. The band: 8 times out of 10 the figure lands inside, its darker part 1 time in 2${fini ? ' · the dot: the actual figure (green inside, red outside)' : ''}. ${fini ? '' : 'Line-ups are unknown before the match: every stat reads “if he plays”.'} Tap a player for his profile.</p>`) + ytEp15();   // 829
   }

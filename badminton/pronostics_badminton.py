@@ -20,6 +20,12 @@ précédent est fini. Chaque passage lit donc le jour de Paris et le lendemain (
 veille n'est pas faite). Les heures annoncées sont celles du programme : un match « à venir » après son heure prévue
 est fréquent (les matchs s'enchaînent sur un court). Le pronostic n'est plus modifié une fois l'heure prévue passée :
 c'est celui-là qui est jugé. Abandon, forfait, annulation : ni bilan ni verdict.
+1071 (18/12/2026, Lucas : « Adapte le ping pong et le badminton ») — en formule gratuite (100 requêtes par jour,
+scripts/allsports_budget.py, part de ce script : 20) : un passage toutes les 3 heures (1033) ; le jour de Paris n'est
+redemandé que si son programme n'a pas encore été lu, si sa dernière réponse avait des matchs du jour (tournoi en
+cours : résultats, tours suivants), ou si un match publié a passé son heure sans verdict ; le lendemain seulement aux
+passages du soir (à partir de 19 h, heure de Paris : BAD_HEURE_LENDEMAIN) ; jamais la veille (la collecte quotidienne
+l'apporte à l'Elo). Soit 10 requêtes un jour de tournoi, 3 sans tournoi. Les matchs passés restent sur la page.
 
 Accès « comme le tennis et le tennis de table » : bad.json, complet, pour les abonnés Plus ; bad_libre.json pour les
 autres : un match offert par jour (le plus fort du jour de Paris, somme des Elo : choix neutre), les autres matchs à
@@ -194,6 +200,23 @@ def matchs_des_jours(c, jours, categorie):
             if e.get('id') and e.get('startTimestamp') and e['id'] not in vus:
                 vus.add(e['id'])
                 out.append(ligne_api(e))
+    return out
+
+
+HEURE_LENDEMAIN = int(os.environ.get('BAD_HEURE_LENDEMAIN', '19'))     # 1071 : heure de Paris
+
+
+def jours_a_demander(etat, d, maintenant):
+    """1071 (formule gratuite) — les jours à demander ce passage (voir l'en-tête)."""
+    ts = int(maintenant.timestamp())
+    lu = etat.get('lu_1071') or {}
+    attente = any('p_h' in x and not x.get('juge') and x.get('statut') != ANNULE and int(x.get('t') or 0) <= ts
+                  for x in (etat.get('matchs') or {}).values())
+    out = []
+    if lu.get('jour') != d.isoformat() or int(lu.get('n') or 0) > 0 or attente:
+        out.append(d)
+    if maintenant.astimezone(PARIS).hour >= HEURE_LENDEMAIN:
+        out.append(d + dt.timedelta(days=1))
     return out
 
 
@@ -538,7 +561,8 @@ def cartes_partage(journal=print):
     return carte
 
 
-def passage(racine, client, cf, maintenant=None, journal=print):
+def passage(racine, client, cf, maintenant=None, journal=print, economie=False):
+    """economie (1071) : formule gratuite — seulement les jours à demander, jamais la veille (voir l'en-tête)."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
     brut = cf.get(CLE_ETAT)
     etat = json.loads(brut) if brut else {}
@@ -547,9 +571,15 @@ def passage(racine, client, cf, maintenant=None, journal=print):
     d = maintenant.astimezone(PARIS).date()
     jours = [d, d + dt.timedelta(days=1)]
     veille = d - dt.timedelta(days=1)
-    if not veille_collectee(racine, veille):
+    if economie:                                      # 1071 : formule gratuite
+        jours = jours_a_demander(etat, d, maintenant)
+        journal(f'badminton : formule gratuite, {len(jours)} jour(s) demandé(s)')
+    elif not veille_collectee(racine, veille):
         jours.insert(0, veille)
     lignes = matchs_des_jours(client, jours, categorie(racine))
+    if lignes is not None and economie and d in jours:
+        etat['lu_1071'] = {'jour': d.isoformat(),
+                           'n': sum(1 for r in lignes if jour_paris(r['t']) == d.isoformat())}
     if lignes is None:
         journal('badminton : une réponse manque, rien de publié ce passage')
         return {'publie': False}
@@ -605,13 +635,17 @@ def main(argv):
         print('::warning::pronostics badminton : coffre R2 indisponible, rien de publié')
         return 0
     import allsports as AS
+    import allsports_budget as AB
+    budget = AB.depuis_env('bad_pronostics', store=cf)       # 1071 : compte du jour au coffre (formule gratuite)
     if not AS.creneau_gratuit(int(os.environ.get('BAD_TOUTES_LES_GRATUIT', '3')), 27):   # 1033 : formule gratuite
         print('pronostics badminton : formule gratuite, hors créneau (une heure sur 3) — rien de demandé')
         return 0
     try:
-        passage(racine, AS.Client(cle, minutes=float(os.environ.get('BAD_MINUTES', '10'))), cf)
+        passage(racine, AS.Client(cle, minutes=float(os.environ.get('BAD_MINUTES', '10')), budget=budget), cf,
+                economie=AS.formule_gratuite())               # 1071
     except AS.Arret as e:
         print(f'::warning::pronostics badminton : arrêt du client ({e})')
+    print(budget.fin())
     return 0
 
 

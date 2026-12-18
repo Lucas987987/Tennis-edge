@@ -22,6 +22,7 @@ import oddspapi_v5 as ov
 from r2_collector_sink import finish_sink, sink_for
 import closing_store   # closing_lines chaud + archives mensuelles (16/10/2026)
 import marches_derives  # total de sets / jeux, handicaps (21/10/2026) — même requête
+import quota_oddspapi as Q   # 1072 (18/12/2026) : le quota commun du fournisseur (mémoire unique, parts, priorités)
 
 
 def _norm(s):
@@ -230,6 +231,7 @@ def build_entry(uid, fid, book, m, start, ch, ca):
 
 
 def main():
+    ov.CONSOMMATEUR = 'tennis_courbes'   # 1072 : toutes les requêtes de ce script comptent pour ce poste
     if not ov.KEY:
         print("❌ RAPIDAPI_KEY absente"); return
     if not closing_store.exists(CLOSING_FILE):
@@ -331,6 +333,10 @@ def main():
     derives_path = ov.current_hist_partition_path('derives')
     demandes, absents, arret = 0, 0, None
     par_book = {}
+    # 1072 (18/12/2026, Lucas : « Ok revois le quota oddspapi ») — en plus de la règle de 27/10 (marge_quota, inchangée) :
+    # le poste tennis_courbes du quota commun (sa part du mois et le plancher des postes plus prioritaires, dont les
+    # clôtures). Refus : arrêt propre, comme au plafond du run. Sans mémoire commune : rien ne change.
+    garde = Q.garde('tennis_courbes', ov=ov)
     with open(out_path, 'a', encoding='utf-8') as f, \
          open(set1_path, 'a', encoding='utf-8') as f1, \
          open(set2_path, 'a', encoding='utf-8') as f2, \
@@ -350,6 +356,9 @@ def main():
                 break
             if ov.QUOTA_HIT:
                 arret = "quota épuisé (429)"
+                break
+            if not garde.peut(1):
+                arret = f"quota commun : {garde.raison} (poste tennis_courbes)"
                 break
             time.sleep(COOLDOWN)
             demandes += 1
