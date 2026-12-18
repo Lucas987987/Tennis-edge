@@ -198,7 +198,10 @@ def main(argv):
         return 0
     minutes = float(argv[1]) if len(argv) > 1 else float(os.environ.get('TT_MINUTES', '100'))
     maintenant = dt.datetime.now(dt.timezone.utc)
-    passage(AS.Client(cle, minutes=minutes), maintenant.date(), heure=maintenant.hour)
+    c = AS.Client(cle, minutes=minutes, consommateur='tt_collecte')      # 1071 : part du budget du jour en formule gratuite
+    passage(c, maintenant.date(), heure=maintenant.hour)
+    if c.budget is not None:
+        print(c.budget.fin())
     return 0
 
 

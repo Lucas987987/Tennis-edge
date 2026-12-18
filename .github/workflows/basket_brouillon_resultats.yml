@@ -1,0 +1,62 @@
+name: Basket - brouillon X des résultats (paquet 1073)
+
+# 18/12/2026 - paquet 1073 (Lucas : « dans la partie privée, un bouton Brouillon X des résultats basket, NBA ou Europe,
+# avec la date »). LANCÉ PAR LE WORKER : bouton « 📝 Brouillon X des résultats basket » de la page d'administration
+# (workers/algo/comptes.js, pageAdmin ; administrateur seulement) → POST /brouillon/basket (workers/algo/worker.js,
+# brouillonBasket) → ce workflow, avec la zone et la date. basket/brouillon_resultats_x.py écrit le brouillon (résultats,
+# % que l'algo donnait au vainqueur, 3-4 joueurs marquants et leur projection) et l'envoie sur le Telegram PRIVÉ. Rien
+# n'est publié tout seul. Lit site/algo/basket.json ou site/algo/nba.json au coffre R2. Le journal (public) ne montre ni
+# le texte, ni un nom, ni une équipe, ni aucun secret ; la zone et la date passent par l'environnement et sont validées
+# par le script (jamais recopiées dans une commande).
+on:
+  workflow_dispatch:
+    inputs:
+      zone:
+        description: "nba ou europe (EuroLeague et EuroCup)"
+        type: choice
+        options: ['nba', 'europe']
+        default: 'nba'
+      date:
+        description: "La soirée (AAAA-MM-JJ, heure de Paris) ; vide = la veille"
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: basket-brouillon-resultats
+  cancel-in-progress: false
+
+jobs:
+  brouillon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /basket/post_offerts.py
+            /basket/bilan_joueurs_x.py
+            /basket/brouillon_resultats_x.py
+            /scripts/r2_io.py
+            /simulateur/telegram_envoi.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Brouillon des résultats (Telegram privé)
+        env:
+          ZONE: ${{ inputs.zone }}
+          DATE_BROUILLON: ${{ inputs.date }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python basket/brouillon_resultats_x.py

@@ -34,6 +34,7 @@ jobs:
             /scripts/prix_direct.py
             /scripts/bilan_cotes.py
             /scripts/allsports.py
+            /scripts/allsports_budget.py
             /scripts/indexnow.py
             /scripts/seo_qualite.py
             /basket/pages_basket.py
@@ -150,6 +151,15 @@ jobs:
           FOOT_SOFA_PASSAGES: '6:41,12:41,18:41'
           FOOT_SOFA_RAISONS: ''
           ALLSPORTS_RESERVE: '20'
+          # 1071 : formule gratuite — part « foot_absents » (30 sur 100) du budget du jour partagé au coffre
+          ALLSPORTS_FORMULE: ${{ vars.ALLSPORTS_FORMULE }}
+          ALLSPORTS_BUDGET_R2: '1'
+          ALLSPORTS_CONSOMMATEUR: 'foot_absents'
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python foot/absents_foot.py --collecte 2>&1 | tail -n 3 || true
       # 1012 : la sonde — lecture seule, 25 requêtes au plus, UNE fois par jour au plus (les autres passages ne lisent
@@ -165,6 +175,9 @@ jobs:
           FOOT_SOFA_PREFIXE: '/api'
           FOOT_SOFA_SONDE_FIN: '2026-12-25'
           ALLSPORTS_RESERVE: '60'
+          # 1071 : sonde arrêtée en formule gratuite
+          ALLSPORTS_FORMULE: ${{ vars.ALLSPORTS_FORMULE }}
+          ALLSPORTS_CONSOMMATEUR: 'historique'
         run: |
           python foot/absents_foot.py --sonde 2>&1 | tee /tmp/sonde_1012.log || true
           echo '### Foot - sonde 1012 (formes seulement)' >> "$GITHUB_STEP_SUMMARY"

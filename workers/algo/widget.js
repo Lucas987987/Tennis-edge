@@ -91,7 +91,10 @@ ${corps}
 
 export function pageIntegrer(en) {
   const fr = !en, src = `${SITE}${en ? '/en' : ''}/widget`;
-  const code = (th) => `<iframe src="${src}${th === 'clair' ? '?theme=clair' : ''}" width="360" height="290" style="border:0;border-radius:16px;max-width:100%" loading="lazy" title="Game Set Algo"></iframe>`;
+  // 18/12/2026 (lien entrant) : un vrai lien texte sous le cadre. Le contenu d'une iframe appartient à notre domaine et ne compte
+  // pas comme un lien vers le site ; ce petit lien, lui, compte pour Google, Bing et les assistants IA.
+  const lien = fr ? 'Pronostics tennis du jour par Game Set Algo' : "Today's tennis predictions by Game Set Algo";
+  const code = (th) => `<iframe src="${src}${th === 'clair' ? '?theme=clair' : ''}" width="360" height="290" style="border:0;border-radius:16px;max-width:100%" loading="lazy" title="Game Set Algo"></iframe>\n<p style="margin:4px 0 0;font:12px sans-serif"><a href="${SITE}${en ? '/en' : ''}/?source=widget">${lien}</a></p>`;
   const bloc = (th, titre) => `<section><h2>${titre}</h2><iframe src="${en ? '/en' : ''}/widget${th === 'clair' ? '?theme=clair' : ''}" width="360" height="290" style="border:0;border-radius:16px;max-width:100%" loading="lazy" title="Game Set Algo"></iframe>
 <textarea readonly rows="4" aria-label="${fr ? 'Code à copier' : 'Code to copy'}">${esc(code(th))}</textarea><button type="button" data-c>${fr ? 'Copier le code' : 'Copy the code'}</button></section>`;
   return `<!doctype html><html lang="${en ? 'en' : 'fr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
