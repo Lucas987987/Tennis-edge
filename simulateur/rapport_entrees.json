@@ -1,10 +1,24 @@
 {
- "genere_le": "2026-12-18T12:22:23Z",
- "pronostics_du": "2026-12-18T12:13:15Z",
+ "genere_le": "2026-12-18T12:46:06Z",
+ "pronostics_du": "2026-12-18T12:37:10Z",
  "statut": "ok",
  "matchs_pronostiques": 14,
- "rejets_par_raison": {},
- "rejets": [],
+ "rejets_par_raison": {
+  "doublon_meme_match": 1
+ },
+ "rejets": [
+  {
+   "home": "Marat Sharipov",
+   "away": "James Trotter",
+   "tournoi": "ATP Challenger Nonthaburi 4",
+   "raison": "doublon_meme_match",
+   "garde": [
+    "Marat Sharipov",
+    "James Kent Trotter"
+   ],
+   "meme_classement": true
+  }
+ ],
  "surfaces_inconnues": [],
  "fusions": {
   "n": 84,
@@ -21,8 +35,14 @@
   "liste": []
  },
  "sans_programme": {
-  "n": 2,
+  "n": 3,
   "exemples": [
+   {
+    "debut": "2026-12-19T03:00",
+    "tournoi": "ATP Challenger Nonthaburi 4",
+    "home": "Marat Sharipov",
+    "away": "James Kent Trotter"
+   },
    {
     "debut": "2026-12-19T04:00",
     "tournoi": "ATP Challenger Nonthaburi 4",
@@ -292,10 +312,12 @@
   {
    "jour": "2026-12-18",
    "matchs": 14,
-   "rejets": {},
+   "rejets": {
+    "doublon_meme_match": 1
+   },
    "sans_historique": 0,
    "deux_classements": 0,
-   "sans_programme": 2
+   "sans_programme": 3
   }
  ]
 }
