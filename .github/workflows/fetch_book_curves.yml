@@ -135,6 +135,9 @@ jobs:
           CAPTURE_PAR_JOUR: ${{ github.event.inputs.reserve_par_jour || '600' }}
           FORCER: ${{ github.event.inputs.forcer || 'false' }}
           CURVES_MAX_RUN: "2500"
+          # 1074 (18/12/2026, Lucas : « Oui je veux bien que tu enlèves les doubles ») : cache commun des réponses au coffre
+          # privé (scripts/cache_oddspapi.py). Retour arrière : variable de dépôt ODDSPAPI_CACHE=off (comportement d'avant).
+          ODDSPAPI_CACHE: ${{ vars.ODDSPAPI_CACHE || 'on' }}
           # Programme du 21/10 : 40 000 requêtes jusqu'au 20/11 -> ~2 000 gardées au renouvellement.
           QUOTA_PLANCHER: "2000"
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}

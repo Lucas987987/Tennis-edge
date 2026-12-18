@@ -444,6 +444,16 @@ REQUETES_RESEAU = 0
 CONSOMMATEUR = os.environ.get('ODDSPAPI_CONSOMMATEUR', '').strip() or 'sondes'
 CONSO_PAR_POSTE = {}
 _CONSIGNATION_ARMEE = False
+# 1074 (18/12/2026, Lucas : « Oui je veux bien que tu enlèves les doubles ») — requêtes ÉCONOMISÉES par poste : une
+# réponse resservie par le cache commun (scripts/cache_oddspapi.py) au lieu d'être redemandée. Comptées À PART :
+# CONSO_PAR_POSTE ne compte toujours que les requêtes réellement envoyées (le recalage par les en-têtes reste juste).
+ECONOMIES_PAR_POSTE = {}
+
+
+def noter_economie(n=1):
+    """1074 : une requête évitée (réponse resservie par le cache commun), comptée pour le poste du processus."""
+    ECONOMIES_PAR_POSTE[CONSOMMATEUR] = ECONOMIES_PAR_POSTE.get(CONSOMMATEUR, 0) + n
+    _armer_consignation()
 
 
 def _armer_consignation():
@@ -463,7 +473,10 @@ def _consigner_a_la_sortie():
         if ici not in _sys.path:
             _sys.path.insert(0, ici)
         import quota_oddspapi
-        quota_oddspapi.consigner_process(dict(CONSO_PAR_POSTE), dict(QUOTA))
+        if ECONOMIES_PAR_POSTE:   # 1074 : les requêtes économisées par le cache commun (à part de la consommation)
+            quota_oddspapi.consigner_process(dict(CONSO_PAR_POSTE), dict(QUOTA), economies=dict(ECONOMIES_PAR_POSTE))
+        else:
+            quota_oddspapi.consigner_process(dict(CONSO_PAR_POSTE), dict(QUOTA))
     except Exception:  # noqa: BLE001
         pass
 
@@ -891,9 +904,15 @@ def settlement_result(fixture_id):
     winner/set1 valent 'home'/'away'/None. Secours match : score en sets.
     (Pas de secours possible pour set1 : 2-1 ne dit pas qui a pris le 1er set.)
     """
+    return reglement_depuis(settlement(fixture_id))
+
+
+def reglement_depuis(data):
+    """1074 (18/12/2026, Lucas : « Oui je veux bien que tu enlèves les doubles ») : la lecture d'une réponse
+    /fixtures/settlement, sortie telle quelle de settlement_result (même code, même résultat) pour qu'une réponse
+    resservie par le cache commun (scripts/cache_oddspapi.py) soit lue exactement comme une réponse demandée."""
     out = {"finished": False, "winner": None, "set1": None, "set2": None,
            "p1_sets": None, "p2_sets": None, "status_name": None, "winner_from_market": False}
-    data = settlement(fixture_id)
     if not isinstance(data, dict):
         return out
     st = data.get("status") or {}

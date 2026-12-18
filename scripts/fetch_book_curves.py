@@ -23,6 +23,7 @@ from r2_collector_sink import finish_sink, sink_for
 import closing_store   # closing_lines chaud + archives mensuelles (16/10/2026)
 import marches_derives  # total de sets / jeux, handicaps (21/10/2026) — même requête
 import quota_oddspapi as Q   # 1072 (18/12/2026) : le quota commun du fournisseur (mémoire unique, parts, priorités)
+import cache_oddspapi as CO  # 1074 (18/12/2026) : le cache commun des réponses (la courbe « pinnacle » de fetch_clv)
 
 
 def _norm(s):
@@ -332,6 +333,11 @@ def main():
     set2_path = ov.current_hist_partition_path('set2')
     derives_path = ov.current_hist_partition_path('derives')
     demandes, absents, arret = 0, 0, None
+    # 1074 (18/12/2026, Lucas : « Oui je veux bien que tu enlèves les doubles ») : `traites` = paires (match, book) vues
+    # (demandées OU relues au cache commun) ; `demandes` reste le nombre de requêtes réellement envoyées (plafond du run,
+    # mesure de la réserve). Sans cache, traites == demandes : rien ne change.
+    traites, depuis_cache = 0, 0
+    cache = CO.ouvrir()
     par_book = {}
     # 1072 (18/12/2026, Lucas : « Ok revois le quota oddspapi ») — en plus de la règle de 27/10 (marge_quota, inchangée) :
     # le poste tennis_courbes du quota commun (sa part du mois et le plancher des postes plus prioritaires, dont les
@@ -342,31 +348,55 @@ def main():
          open(set2_path, 'a', encoding='utf-8') as f2, \
          open(derives_path, 'a', encoding='utf-8') as fd:
         for uid, m, fid, start, book in todo:
-            if demandes >= MAX_RUN:
-                arret = f"plafond du run ({MAX_RUN})"
-                break
-            if demandes == 1 and ov.QUOTA.get('remaining') is not None:
-                reserve, conso_mesuree = reserve_mesuree(precedent, ov.QUOTA['remaining'] + 1, now)
-                print(f"Réserve pour le reste du projet : {reserve}/jour"
-                      f"{f' (consommation mesurée {conso_mesuree}/jour × 1,3)' if conso_mesuree is not None else ' (plancher)'}")
-            marge = marge_quota(reserve)
-            if marge is not None and marge <= 0:
-                arret = (f"quota : {ov.QUOTA.get('remaining')} restants, réservés au reste du projet "
-                         f"({reserve}/jour jusqu'au renouvellement)")
-                break
-            if ov.QUOTA_HIT:
-                arret = "quota épuisé (429)"
-                break
-            if not garde.peut(1):
-                arret = f"quota commun : {garde.raison} (poste tennis_courbes)"
-                break
-            time.sleep(COOLDOWN)
-            demandes += 1
-            try:
-                curves, brut = ov.historical_curves_et_brut(fid, book, OUTCOMES, with_limit=True)
-            except Exception as e:
-                print(f"  ⚠️ {book} fixtureId={fid}: {e}")
-                continue
+            # 1074 : la courbe « pinnacle » est la même requête que celle de fetch_clv.py (/fixtures/odds/historical,
+            # mêmes paramètres). Si fetch_clv l'a déjà relevée et que la réponse est FINALE (match fini au moment de sa
+            # demande : règle 2 de scripts/cache_oddspapi.py), elle est relue au lieu d'être redemandée — 0 requête,
+            # aucun contrôle de quota. Jamais une réponse encore en cours (on perdrait la fin du match) : alors, comme
+            # avant, on demande (et la réponse est rangée pour fetch_clv). Les autres books : inchangés.
+            brut_cache, origine = None, None
+            if book == 'pinnacle':
+                brut_cache, origine = cache.servir('historique', fid, book=book, debut=start, partielle=False, ov=ov)
+            if origine == 'cache':
+                traites += 1
+                depuis_cache += 1
+                curves = ov.courbes_depuis(brut_cache, book, OUTCOMES, True)
+                brut = brut_cache
+            else:
+                curves = brut = None
+            if origine is None:
+                # requête au fournisseur : les règles d'avant, dans le même ordre (plafond du run, réserve mesurée,
+                # marge du 27/10, 429, quota commun 1072)
+                if demandes >= MAX_RUN:
+                    arret = f"plafond du run ({MAX_RUN})"
+                    break
+                if demandes == 1 and ov.QUOTA.get('remaining') is not None:
+                    reserve, conso_mesuree = reserve_mesuree(precedent, ov.QUOTA['remaining'] + 1, now)
+                    print(f"Réserve pour le reste du projet : {reserve}/jour"
+                          f"{f' (consommation mesurée {conso_mesuree}/jour × 1,3)' if conso_mesuree is not None else ' (plancher)'}")
+                marge = marge_quota(reserve)
+                if marge is not None and marge <= 0:
+                    arret = (f"quota : {ov.QUOTA.get('remaining')} restants, réservés au reste du projet "
+                             f"({reserve}/jour jusqu'au renouvellement)")
+                    break
+                if ov.QUOTA_HIT:
+                    arret = "quota épuisé (429)"
+                    break
+                if not garde.peut(1):
+                    arret = f"quota commun : {garde.raison} (poste tennis_courbes)"
+                    break
+                time.sleep(COOLDOWN)
+                demandes += 1
+                traites += 1
+                try:
+                    if book == 'pinnacle':
+                        # 1074 : même requête et même découpe qu'ov.historical_curves_et_brut, réponse rangée au cache
+                        brut = cache.demander('historique', fid, ov, book=book, debut=start)
+                        curves = ov.courbes_depuis(brut, book, OUTCOMES, True)
+                    else:
+                        curves, brut = ov.historical_curves_et_brut(fid, book, OUTCOMES, with_limit=True)
+                except Exception as e:
+                    print(f"  ⚠️ {book} fixtureId={fid}: {e}")
+                    continue
             ch = _curve_dt(curves.get(ov.OUT_HOME)); ca = _curve_dt(curves.get(ov.OUT_AWAY))
             sk = f"{book}|{categorie(m.get('tournament'))}"
             st = stats.setdefault(sk, [0, 0])
@@ -430,8 +460,9 @@ def main():
         json.dump(absences, fa, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
     with open(STATS, 'w', encoding='utf-8') as fs:
         json.dump(stats, fs, ensure_ascii=False, sort_keys=True, indent=0)
-    restant = len(todo) - demandes
+    restant = len(todo) - traites      # 1074 : paires vues (demandées ou relues au cache) ; = demandes sans cache
     couv = {'ecrit_le': now.isoformat(timespec='seconds'), 'demandes': demandes, 'courbes': total['match'],
+            'depuis_cache': depuis_cache,   # 1074 : courbes « pinnacle » relues au cache commun (0 requête)
             'book_ne_cote_pas': absents, 'paires_en_attente': max(0, restant), 'arret': arret,
             'quota': {k: ov.QUOTA.get(k) for k in ('limit', 'remaining', 'reset_s')},
             'capture_reservee_par_jour': reserve, 'conso_mesuree_par_jour': conso_mesuree,
@@ -439,11 +470,12 @@ def main():
             'quota_fin': ({'remaining': ov.QUOTA.get('remaining'), 'a': datetime.datetime.utcnow().isoformat(timespec='seconds')}
                           if ov.QUOTA.get('remaining') is not None else (precedent or {}).get('quota_fin')),
             'appris_ne_cote_jamais': appris,
-            'plus_ancien_en_attente': (todo[demandes][3].isoformat() if restant > 0 else None)}
+            'plus_ancien_en_attente': (todo[traites][3].isoformat() if restant > 0 else None)}
     with open(COUVERTURE, 'w', encoding='utf-8') as fc:
         json.dump(couv, fc, ensure_ascii=False, indent=1)
     print(f"Couverture : {demandes} demandes, {total['match']} courbes, {absents} « ne cote pas », "
           f"{max(0, restant)} paires en attente{' — arrêt : ' + arret if arret else ''}")
+    print(cache.ligne('courbes des books'))   # 1074 : des nombres seulement
     print(f"\n✅ total — match {total['match']} | set1 {total['set1']} | set2 {total['set2']} | dérivés {total['derives']} ({len(BOOKS)} books)")
 
     # Sidecar pour audit_qa.py : timestamp EMBARQUÉ DANS LE CONTENU (pas le

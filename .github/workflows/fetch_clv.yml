@@ -60,6 +60,9 @@ jobs:
           # passage trop long retarderait les captures, d'où la limite.
           CLV_MAX_PER_RUN: '120'
           CLV_COOLDOWN: '1.5'
+          # 1074 (18/12/2026, Lucas : « Oui je veux bien que tu enlèves les doubles ») : cache commun des réponses au coffre
+          # privé (scripts/cache_oddspapi.py). Retour arrière : variable de dépôt ODDSPAPI_CACHE=off (comportement d'avant).
+          ODDSPAPI_CACHE: ${{ vars.ODDSPAPI_CACHE || 'on' }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}

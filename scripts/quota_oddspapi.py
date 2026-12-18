@@ -22,19 +22,33 @@ RÈGLE ÉCRITE AVANT LE CODE
      relevé des en-têtes (x-ratelimit-requests-remaining / -limit / -reset). Le restant des en-têtes fait foi ; les
      compteurs par poste servent aux parts. Un renouvellement (date de fin dépassée, ou nouvelle date de fin plus de 2
      jours après l'ancienne) remet les compteurs à zéro.
+  2 bis. 1074 : les requêtes ÉCONOMISÉES par le cache commun (une réponse resservie au lieu d'être redemandée) sont
+     consignées à part, par poste : economies {poste: n} pour la période, economies_jours {AAAA-MM-JJ: {poste: n}} (8
+     derniers jours), remis à zéro au renouvellement comme conso. Elles n'entrent dans aucune décision.
   3. Parts mensuelles (tableau PARTS ci-dessous, pour 50 000 requêtes ; elles suivent la limite des en-têtes si le
      forfait change) et rangs de priorité :
         rang 1    tennis_capture  clôtures (capture_closing, passes du jour)          16 000   peut dépasser sa part
         rang 1.1  tennis_clv      courbe complète de la référence (fetch_clv)          4 000
-        rang 1.2  tennis_courbes  courbes des books (fetch_book_curves, rattrapage)   13 500
+        rang 1.2  tennis_courbes  courbes des books (fetch_book_curves, rattrapage)   12 900   (13 500 avant 1074)
         rang 2    tennis_direct   prix direct du site Plus (passe étendue, J+1 à J+4)  5 500
-        rang 3    tennis_resultats résultats (settlement, sets)                         5 500
+        rang 3    tennis_resultats résultats (settlement, sets)                         4 300   (5 500 avant 1074)
         rang 3    basket          programme, suivi, proche, avant, lignes NBA          1 500
         rang 4    foot            suivi des prix 1 N 2 (nouveau, dès le 26/12/2026)      900
         rang 5    selection       relevé de la sélection du jour                         150
         rang 5    sondes          sondes à la main, contrôle du matin, scripts non rangés 450
                   RÉSERVE de sécurité                                                  2 500
+                  MARGE non attribuée (paquet 1074, les doubles supprimés)             1 800
                                                                              total   50 000
+     1074 (18/12/2026, Lucas : « Oui je veux bien que tu enlèves les doubles ») — le cache commun des réponses
+     (scripts/cache_oddspapi.py) supprime deux doubles : la courbe de la référence que fetch_book_curves redemandait
+     après fetch_clv (environ 45 % de ses requêtes « pinnacle » resservies, ≈ 600 par mois) et le règlement que
+     fetch_set_results et fetch_results_settlement demandaient chacun pour le même match (≈ 1 200 à 1 500 par mois).
+     L'économie est RENDUE à la marge : tennis_courbes −600, tennis_resultats −1 200 → MARGE 1 800, attribuée à aucun
+     poste (ni part, ni plancher : les décisions des postes ne changent pas autrement) ; seule la capture (tennis_capture,
+     le cœur du CLV, seule à pouvoir emprunter) peut s'en servir. tennis_clv garde sa part : ses économies (une courbe
+     finale déjà relevée par les courbes des books, une réponse vide déjà finale) ne sont pas chiffrables d'avance, et
+     la CLV ne doit jamais s'arrêter faute de part. Les requêtes économisées sont comptées À PART (champ « economies »,
+     règle 2 bis), jamais dans la consommation.
   4. Décision avant de dépenser (decider) : un poste peut dépenser n requêtes si
        a) sa part du mois n'est pas épuisée (sauf tennis_capture, le cœur du CLV, qui peut emprunter ce que les autres
           n'ont pas pris) ;
@@ -66,6 +80,9 @@ CLE = 'prive/basket/cotes/quota.json'          # 1072 : la mémoire unique (fusi
 LIMITE_REF = 50000                              # le forfait mensuel pour lequel les parts sont écrites
 JOURS_PERIODE = 30
 RESERVE = 2500                                  # réserve de sécurité (au prorata de la limite)
+# 1074 (18/12/2026, Lucas : « Oui je veux bien que tu enlèves les doubles ») : l'économie des doubles supprimés
+# (tennis_courbes −600, tennis_resultats −1 200), attribuée à aucun poste — voir l'en-tête, règle 3
+MARGE = 1800
 PLANCHER_DUR = 300                              # seul tennis_capture descend sous la réserve, jamais sous ce plancher
 QUOTA_PERIME_H = 12                             # un relevé sans date de renouvellement n'est cru que 12 heures
 JOURS_GARDES = 8
@@ -74,15 +91,15 @@ JOURS_GARDES = 8
 PARTS = {
     'tennis_capture': (1.0, 16000, True, 'tennis — clôtures (passes du jour)'),
     'tennis_clv': (1.1, 4000, False, 'tennis — courbe complète de la référence'),
-    'tennis_courbes': (1.2, 13500, False, 'tennis — courbes des books'),
+    'tennis_courbes': (1.2, 12900, False, 'tennis — courbes des books'),          # 1074 : 13 500 → 12 900
     'tennis_direct': (2.0, 5500, False, 'tennis — prix direct du site (passe étendue)'),
-    'tennis_resultats': (3.0, 5500, False, 'tennis — résultats'),
+    'tennis_resultats': (3.0, 4300, False, 'tennis — résultats'),                 # 1074 : 5 500 → 4 300
     'basket': (3.0, 1500, False, 'basket'),
     'foot': (4.0, 900, False, 'foot'),
     'selection': (5.0, 150, False, 'sélection du jour'),
     'sondes': (5.0, 450, False, 'sondes et contrôles'),
 }
-assert sum(p[1] for p in PARTS.values()) + RESERVE == LIMITE_REF
+assert sum(p[1] for p in PARTS.values()) + RESERVE + MARGE == LIMITE_REF   # 1074 : + la marge non attribuée
 UTC = dt.timezone.utc
 
 
@@ -186,8 +203,9 @@ def decider(doc, poste, n, maintenant, restant=None, conso_en_plus=None):
 
 
 # ------------------------------------------------------------------------------------------------ écriture
-def fusionner(doc, conso_par_poste, q, maintenant):
-    """Le document après ajout des requêtes d'un passage et de son relevé d'en-têtes (sans écrire)."""
+def fusionner(doc, conso_par_poste, q, maintenant, economies=None):
+    """Le document après ajout des requêtes d'un passage et de son relevé d'en-têtes (sans écrire).
+    1074 : economies {poste: n} — les requêtes évitées par le cache commun, comptées à part (règle 2 bis)."""
     doc = dict(doc) if isinstance(doc, dict) else {}
     q = q if isinstance(q, dict) else {}
     r, lim, s = _entier(q.get('remaining')), _entier(q.get('limit')), _entier(q.get('reset_s'))
@@ -199,9 +217,13 @@ def fusionner(doc, conso_par_poste, q, maintenant):
     fin_new = maintenant + dt.timedelta(seconds=s) if (r is not None and s is not None and s >= 0) else None
     renouvele = fin_doc is not None and (maintenant >= fin_doc or (fin_new is not None and fin_new - fin_doc > dt.timedelta(days=2)))
     conso = dict(doc.get('conso') or {}) if isinstance(doc.get('conso'), dict) else {}
+    eco = dict(doc.get('economies') or {}) if isinstance(doc.get('economies'), dict) else {}
     if renouvele:
         doc['periode_precedente'] = {'fin': _iso(fin_doc), 'conso': conso}
+        if eco:
+            doc['periode_precedente']['economies'] = eco       # 1074
         conso = {}
+        eco = {}
     if r is not None:
         doc.update({'remaining': r, 'limit': lim if lim is not None else doc.get('limit'), 'reset_s': s,
                     'le': _iso(maintenant)})
@@ -224,12 +246,27 @@ def fusionner(doc, conso_par_poste, q, maintenant):
         jours[jour] = j
     doc['conso'] = conso
     doc['jours'] = {k: jours[k] for k in sorted(jours)[-JOURS_GARDES:]}
+    # 1074 : les requêtes économisées (cache commun), à part de la consommation ; champs écrits seulement s'il y en a
+    ej = dict(doc.get('economies_jours') or {}) if isinstance(doc.get('economies_jours'), dict) else {}
+    for p, n in (economies or {}).items():
+        n = _entier(n)
+        if not n or n <= 0:
+            continue
+        p = poste_connu(p)
+        eco[p] = (_entier(eco.get(p)) or 0) + n
+        j = dict(ej.get(jour) or {})
+        j[p] = (_entier(j.get(p)) or 0) + n
+        ej[jour] = j
+    if eco or 'economies' in doc:
+        doc['economies'] = eco
+    if ej:
+        doc['economies_jours'] = {k: ej[k] for k in sorted(ej)[-JOURS_GARDES:]}
     doc['module'] = PAQUET
     doc['maj'] = _iso(maintenant)
     return doc
 
 
-def consigner(cf, conso_par_poste, q, maintenant=None, essais=5):
+def consigner(cf, conso_par_poste, q, maintenant=None, essais=5, economies=None):
     """Écrit au coffre les requêtes d'un passage et son relevé d'en-têtes. Écriture conditionnelle (ETag) quand le
     coffre la permet : deux passages simultanés ne s'effacent pas. Rend True si c'est écrit ; jamais d'exception."""
     if cf is None:
@@ -247,7 +284,7 @@ def consigner(cf, conso_par_poste, q, maintenant=None, essais=5):
                 doc = json.loads(brut) if brut else {}
             except (TypeError, ValueError):
                 doc = {}
-            doc = fusionner(doc if isinstance(doc, dict) else {}, conso_par_poste, q, maintenant)
+            doc = fusionner(doc if isinstance(doc, dict) else {}, conso_par_poste, q, maintenant, economies=economies)
             data = json.dumps(doc, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
             if etag:
                 cf.put(CLE, data, if_match=etag, content_type='application/json; charset=utf-8')
@@ -272,18 +309,21 @@ def _client():
         return None
 
 
-def consigner_process(conso_par_poste, q):
-    """Appelé par oddspapi_v5 à la fin du processus : une écriture, une ligne de journal (des nombres seulement)."""
+def consigner_process(conso_par_poste, q, economies=None):
+    """Appelé par oddspapi_v5 à la fin du processus : une écriture, une ligne de journal (des nombres seulement).
+    1074 : economies — les requêtes évitées par le cache commun (comptées à part)."""
     if os.environ.get('ODDSPAPI_CONSIGNER', '1') == '0':
         return False
     total = sum(n for n in (conso_par_poste or {}).values() if _entier(n))
-    if not total and _entier((q or {}).get('remaining')) is None:
+    eco = sum(n for n in (economies or {}).values() if _entier(n))
+    if not total and not eco and _entier((q or {}).get('remaining')) is None:
         return False
     cf = _client()
     if cf is None:
         return False
-    ok = consigner(cf, conso_par_poste, q)
-    print(f"quota commun : {total} requête(s) consignée(s){'' if ok else ' — écriture impossible'}")
+    ok = consigner(cf, conso_par_poste, q, economies=economies) if eco else consigner(cf, conso_par_poste, q)
+    print(f"quota commun : {total} requête(s) consignée(s)" + (f", {eco} économisée(s) par le cache commun" if eco else '')
+          + ('' if ok else ' — écriture impossible'))
     return ok
 
 
@@ -360,10 +400,14 @@ def etat(doc, maintenant):
     v = vue(doc, maintenant)
     out = [f"quota commun : restant {v['restant'] if v['restant'] is not None else 'inconnu'} sur {v['limite']}"
            + (f", fin de période {_iso(v['fin'])}" if v['fin'] else '')]
+    eco = doc.get('economies') if isinstance(doc, dict) and isinstance(doc.get('economies'), dict) else {}
+    if v['fin'] is not None and maintenant >= v['fin']:
+        eco = {}
     for p in PARTS:
         d = decider(doc, p, 1, maintenant)
         out.append(f"  {p} : {v['conso'].get(p, 0)} / {part(p, v['limite'])} — "
-                   + ('libre' if d['plafond'] is None else f"plafond {d['plafond']}, {d['raison']}"))
+                   + ('libre' if d['plafond'] is None else f"plafond {d['plafond']}, {d['raison']}")
+                   + (f" — {eco[p]} économisée(s) par le cache commun" if _entier(eco.get(p)) else ''))   # 1074
     return out
 
 
