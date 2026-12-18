@@ -29,6 +29,8 @@ def test_workflow_telegram_et_pages():
 
 def test_worker_notifs_et_routes():
     w = lire('workers', 'algo', 'worker.js')
-    assert 'notifsBad(env)' in w and "'/sitemap-bad.xml'" in w and 'sitemap-bad.xml\\n' in w
+    assert 'notifsBad(env)' in w and "'/sitemap-bad.xml'" in w
+    # 1069 : robots.txt écrit ses plans depuis SITEMAPS (une ligne « Sitemap: » par plan, même contenu qu'avant)
+    assert "'sitemap-bad.xml'" in w[w.index('export const SITEMAPS'):w.index('export function robotsTxt')] and 'SITEMAPS.map(s => `Sitemap: ${SITE_OFFICIEL}/${s}\\n`)' in w
     n = lire('workers', 'algo', 'notifs.js')
     assert "prefixe: 'bad:'" in n and "'notifs/etat_bad.json'" in n

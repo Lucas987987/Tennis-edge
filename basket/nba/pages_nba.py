@@ -1296,9 +1296,10 @@ def publier(r2, pages, journal=print, aujourd_hui=None, modifiees=None):
     return P.publier(r2, pages, journal, aujourd_hui, modifiees, cle_etat=CLE_ETAT, plan_site=SITEMAP, nom='Pages NBA')
 
 
-def signaler_indexnow(modifiees, journal=print, envoyer=None):
-    """Comme l'Europe : un envoi groupé, plafonné, seulement dans le workflow (INDEXNOW_ACTIF=1), jamais bloquant."""
-    return P.signaler_indexnow(modifiees, journal, envoyer, racine=RACINE)
+def signaler_indexnow(modifiees, journal=print, envoyer=None, pages=None):
+    """Comme l'Europe : un envoi groupé, plafonné, seulement dans le workflow (INDEXNOW_ACTIF=1), jamais bloquant.
+    1069 : pages = {chemin: html} du passage ; les pages noindex (seo_qualite, paquet 1065) ne sont jamais signalées."""
+    return P.signaler_indexnow(modifiees, journal, envoyer, racine=RACINE, pages=pages)
 
 
 def deja_fait(r2, heure, maintenant=None):
@@ -1383,7 +1384,7 @@ def main(argv=None):
         if images:
             CB.publier(r2, images, 'prive/nba/cartes.json')
         noter_jour(r2)
-        signaler_indexnow(modifiees)
+        signaler_indexnow(modifiees, pages=pages)                  # 1069 : sans les pages noindex
     return 0
 
 

@@ -801,10 +801,93 @@ export function adresseOfficielle(req, url) {
   return SITE_OFFICIEL + url.pathname + url.search;
 }
 export const PAGES_SITEMAP = ['/','/methode.html', '/apropos.html', '/tennis-de-table', '/badminton'];   // 499 : tennis de table ; 520 : badminton
+// 1069 (18/12/2026, Lucas : « être mieux trouvé et cité par les IA ; je ne bloque AUCUN robot ») — robots.txt de
+// l'adresse officielle : les mêmes règles qu'avant pour tous (Allow: / ; comptes, direct et administration exclus ; les
+// six plans du site), plus un bloc explicite et accueillant pour chaque robot des moteurs et assistants IA. ATTENTION :
+// un robot qui a SON bloc ignore le bloc « * » (RFC 9309) — chaque bloc répète donc exactement les mêmes règles
+// (ROBOTS_REGLES). Une ligne de commentaire indique /llms.txt (le résumé du site pour les IA). L'adresse technique
+// workers.dev reste fermée à tous (« Disallow: / »), inchangée.
+export const ROBOTS_REGLES = ['Allow: /', 'Disallow: /compte/', 'Disallow: /live', 'Disallow: /admin'];
+export const ROBOTS_IA = ['OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'Claude-SearchBot', 'Claude-User', 'ClaudeBot',
+  'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot', 'Applebot-Extended', 'Bingbot', 'CCBot',
+  'Meta-ExternalAgent', 'Bytespider', 'Amazonbot', 'DuckAssistBot', 'MistralAI-User'];
+export const SITEMAPS = ['sitemap.xml', 'sitemap-tt.xml', 'sitemap-bad.xml', 'sitemap-basket.xml', 'sitemap-nba.xml', 'sitemap-foot.xml'];   // 766 : basket ; 806 : NBA ; 951 : foot
 export function robotsTxt(officiel) {
-  return officiel
-    ? `User-agent: *\nAllow: /\nDisallow: /compte/\nDisallow: /live\nDisallow: /admin\n\nSitemap: ${SITE_OFFICIEL}/sitemap.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-tt.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-bad.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-basket.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-nba.xml\nSitemap: ${SITE_OFFICIEL}/sitemap-foot.xml\n`   // 766 : basket ; 806 : NBA
-    : 'User-agent: *\nDisallow: /\n';
+  if (!officiel) return 'User-agent: *\nDisallow: /\n';
+  const bloc = ua => `User-agent: ${ua}\n${ROBOTS_REGLES.join('\n')}\n`;
+  return '# Game Set Algo : tous les robots sont les bienvenus (comptes, direct et administration exceptés).\n'
+    + `# Résumé du site pour les assistants IA (llms.txt) : ${SITE_OFFICIEL}/llms.txt\n\n`
+    + bloc('*') + '\n'
+    + '# Moteurs et assistants IA : bienvenus, avec exactement les mêmes règles que ci-dessus.\n'
+    + ROBOTS_IA.map(bloc).join('\n') + '\n'
+    + SITEMAPS.map(s => `Sitemap: ${SITE_OFFICIEL}/${s}\n`).join('');
+}
+// 1069 (18/12/2026, Lucas : « être mieux trouvé et cité par les IA ») — /llms.txt, au format proposé par llmstxt.org
+// (titre, résumé en citation, sections de liens absolus commentés) : les pages publiques utiles et indexables, avec
+// seulement des faits que le site affiche déjà (méthode, bilan, calibration, sports, accès gratuit, prix de Plus lu dans
+// ventes.js : TARIFS.mois = 9,99 €). Servi en texte brut, cache public, sur gamesetalgo.com seulement ; ailleurs 404 et
+// noindex. Jamais de pronostic ITF ni de conseil ; le message de prévention repris des pages du site.
+export const LLMS_TXT = `# Game Set Algo
+
+> Game Set Algo (gamesetalgo.com) est un site indépendant, conçu et développé en France, qui publie avant chaque match les pourcentages de victoire calculés par un algorithme (tennis ATP, WTA et Challenger ; basket EuroLeague, EuroCup et NBA ; football ; tennis de table ; badminton), puis compare chaque pourcentage au résultat dans un bilan public, erreurs comprises.
+
+Faits essentiels :
+
+- L'algorithme ne s'appuie que sur les matchs joués, jamais sur des prix extérieurs.
+- Tennis : chaque match est simulé 20 000 fois, point par point, à partir d'un classement Elo par surface et d'un modèle service-retour. La même simulation donne le % de victoire, le score set par set, les jeux, la durée, les aces et les breaks.
+- Chaque % est publié avant le match, horodaté puis figé. Après le match, il entre dans le bilan public, juste ou faux, sans tri.
+- La justesse se contrôle publiquement : calibration tranche par tranche (quand l'algo annonce 70 %, le favori gagne-t-il environ 7 fois sur 10 ?) et score de Brier (0 = parfait, 0,25 = pile ou face).
+- Tournois ITF : résultats et calendrier seulement, jamais de pronostic ni de %.
+- Accès : le % de l'algo est gratuit sur chaque match avec un compte (une adresse e-mail suffit) ; deux matchs sont offerts en entier chaque jour, même sans compte ; le bilan public est ouvert à tous. L'accès Plus (9,99 € par mois) ouvre le détail de tous les matchs.
+- En ligne sur gamesetalgo.com depuis le 20 novembre 2026 ; bilan public des pronostics tennis depuis le 21 octobre 2026.
+- Des probabilités, pas des certitudes : ni conseil, ni promesse de gain. Jeux d'argent interdits aux mineurs (18+) ; jouer comporte des risques : endettement, isolement, dépendance. Joueurs Info Service : 09 74 75 13 13 (appel non surtaxé).
+
+## Pages principales
+
+- [Accueil : pronostics tennis du jour](${SITE_OFFICIEL}/): les matchs ATP, WTA et Challenger du jour avec le % de victoire de l'algo, le match du jour et le bilan public.
+- [La méthode de l'algo](${SITE_OFFICIEL}/methode.html): données, Elo par surface, modèle service-retour, 20 000 simulations point par point, règle pour garder un changement, bilan en direct.
+- [Notre projet](${SITE_OFFICIEL}/apropos.html): qui fait le site, ses principes, ce qui le distingue, et « Game Set Algo en bref ».
+
+## Contrôle public
+
+- [L'algo tient-il ses % ?](${SITE_OFFICIEL}/accuracy): la calibration publique, tranche par tranche et par circuit, sur tous les matchs publiés avant leur début.
+- [Bilan de la saison](${SITE_OFFICIEL}/bilan-saison): tous les pronostics tennis publiés avant les matchs, sans tri : vainqueurs trouvés, score de Brier, plus grosses erreurs.
+- [Bilans de la semaine](${SITE_OFFICIEL}/bilans): chaque semaine, match par match, erreurs comprises.
+
+## Pronostics par sport
+
+- [Pronostics tennis du jour](${SITE_OFFICIEL}/tennis-predictions-today): les matchs ATP, WTA et Challenger du jour, deux matchs offerts avec le % de victoire, et le bilan de la veille.
+- [Basket : EuroLeague et EuroCup](${SITE_OFFICIEL}/basket): le % de victoire, le score attendu et les statistiques de chaque joueur pour chaque match ; bilan public.
+- [NBA](${SITE_OFFICIEL}/nba/matchs): les matchs et résultats de la saison NBA avec le % de l'algo, figé avant le match (algo NBA en rodage : il apprend au fil des matchs).
+- [Football](${SITE_OFFICIEL}/foot): victoire, nul, plus de 2,5 buts, les deux équipes marquent ; Ligue 1, Premier League, Bundesliga, Serie A, Liga, Ligue 2, Championship et coupes d'Europe.
+- [Bilan foot](${SITE_OFFICIEL}/foot/bilan): le % annoncé contre le % réalisé.
+- [Tennis de table](${SITE_OFFICIEL}/tennis-de-table): % de victoire, score en manches le plus probable et bilan public de chaque match.
+- [Badminton](${SITE_OFFICIEL}/badminton): % de victoire et bilan public de chaque match des circuits BWF, simples et doubles.
+
+## Accès
+
+- [Accès Plus](${SITE_OFFICIEL}/#plus): 9,99 € par mois (aussi 3 mois ou 1 an), sans renouvellement automatique ; le détail de chaque match : fiabilité, sets, score exact, aces, durée, tie-breaks, « Demande à l'algo » et direct.
+
+## English
+
+> Game Set Algo is an independent site built in France. Before each match it publishes win percentages computed by an algorithm (ATP, WTA and Challenger tennis; EuroLeague, EuroCup and NBA basketball; football; table tennis; badminton), then checks every percentage against the result in a public record, misses included. The algorithm relies only on matches played; every tennis match is simulated 20,000 times, point by point. No forecasts on ITF events.
+
+- [Tennis predictions today](${SITE_OFFICIEL}/en/tennis-predictions-today): today's ATP, WTA and Challenger matches, two free matches with the win %, and yesterday's record.
+- [Does the algo keep its %?](${SITE_OFFICIEL}/en/accuracy): public calibration, band by band and tour by tour.
+- [Season review](${SITE_OFFICIEL}/en/bilan-saison): every tennis prediction published before the match, unfiltered, with the Brier score.
+- [How it works](${SITE_OFFICIEL}/methode.html?lang=en): the method in plain words.
+- [Our project](${SITE_OFFICIEL}/apropos.html?lang=en): who we are, our principles, Game Set Algo at a glance.
+- Access: the algo's % for every match is free with an account; two matches in full every day; Plus access is €9.99 a month.
+
+## Optional
+
+- [X @GameSetAlgo](https://x.com/GameSetAlgo)
+- [YouTube @GameSetAlgo](https://www.youtube.com/@GameSetAlgo)
+- [Instagram gamesetalgo](https://www.instagram.com/gamesetalgo/)
+`;
+export function llmsTxt(req, officiel) {
+  if (!officiel) return new Response('Page introuvable.', { status: 404, headers: { ...SECURITE, 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' } });
+  return new Response(req.method === 'HEAD' ? null : LLMS_TXT, { headers: { ...SECURITE, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
 }
 export function sitemapXml(jour) {
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -1969,6 +2052,7 @@ export default {
     const officiel = MARQUES.has(url.hostname);
     if (url.hostname === 'www.gamesetalgo.com') return new Response(null, { status: 301, headers: { Location: SITE_OFFICIEL + url.pathname + url.search } });
     if (url.pathname === '/robots.txt') return new Response(robotsTxt(officiel), { headers: { ...SECURITE, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+    if (url.pathname === '/llms.txt') return llmsTxt(req, officiel);   // 1069 : le résumé du site pour les IA (gamesetalgo.com seulement)
     if (url.pathname === '/sitemap.xml' && officiel) {   // 418 : le plan complet (pages des matchs et des joueurs) s'il est publié
       const o = await depuisR2(env, 'site/algo/sitemap.xml');
       return new Response(o ? o.body : sitemapXml(new Date().toISOString().slice(0, 10)), { headers: { ...SECURITE, 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });

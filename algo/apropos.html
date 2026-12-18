@@ -13,6 +13,8 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://gamesetalgo.com/partage.png">
 <meta name="twitter:card" content="summary_large_image">
+<!-- 1069 (18/12/2026 : « être mieux trouvé et cité par les IA ») : données structurées Organization + WebSite (mêmes identifiants, logo et sameAs que l'accueil) et la page « à propos ». Pas de FAQPage : la page n'a pas de FAQ visible. -->
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://gamesetalgo.com/#org","name":"Game Set Algo","alternateName":"GameSetAlgo","url":"https://gamesetalgo.com/","logo":"https://gamesetalgo.com/icone-512.png","description":"Projet indépendant né en France : un algorithme publie avant chaque match ses % de victoire (tennis, basket, football, tennis de table, badminton), puis les compare au résultat dans un bilan public, erreurs comprises.","sameAs":["https://x.com/GameSetAlgo","https://www.youtube.com/@GameSetAlgo","https://www.instagram.com/gamesetalgo/"]},{"@type":"WebSite","@id":"https://gamesetalgo.com/#site","name":"Game Set Algo","alternateName":["GameSetAlgo","gamesetalgo"],"url":"https://gamesetalgo.com/","inLanguage":["fr","en"],"description":"Les % de victoire d'un algorithme publiés avant chaque match, et un bilan public, erreurs comprises.","publisher":{"@id":"https://gamesetalgo.com/#org"}},{"@type":"AboutPage","@id":"https://gamesetalgo.com/apropos.html#page","url":"https://gamesetalgo.com/apropos.html","name":"Notre projet — Game Set Algo","inLanguage":"fr","isPartOf":{"@id":"https://gamesetalgo.com/#site"},"about":{"@id":"https://gamesetalgo.com/#org"}}]}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230E0A24'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%23D4FF3A'/%3E%3Cpath d='M17 20c12 4 12 20 0 24M47 20c-12 4-12 20 0 24' fill='none' stroke='%230E0A24' stroke-width='3'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:"Bungee";font-weight:400;font-display:swap;src:url(polices/bungee-400.woff2) format("woff2")}
@@ -112,9 +114,25 @@ html[data-theme="light"] .ex{background:#F8F6FE}
 .ex table{width:100%;border-collapse:collapse;font-size:.92rem}.ex th,.ex td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center}
 .ex th:first-child,.ex td:first-child{text-align:left;color:var(--dim);font-family:var(--cond);font-weight:600}.ex th{font-family:var(--cond);font-weight:700}
 .ex .note{color:var(--dim);font-size:.85rem;margin:10px 0 0}
+/* 1069 (18/12/2026) — « Game Set Algo en bref » : des faits courts et vérifiables, en tête de page */
+.bref-p{max-width:760px;margin:0 auto;padding:22px 18px 0}
+.bref{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ball);border-radius:16px;padding:14px 16px 10px;margin:0 0 24px}
+.bref h2{font-family:var(--cond);font-weight:700;font-size:1.25rem;margin:0 0 6px}
+.bref ul{margin:0;padding:0 0 0 18px}.bref li{margin:0 0 6px;font-size:.97rem;line-height:1.45}.bref li b{font-family:var(--cond);font-weight:700}
 </style>
 </head>
 <body>
+<!-- 1069 (18/12/2026 : « être mieux trouvé et cité par les IA ») : « Game Set Algo en bref », en dur dans la page (les robots des IA ne lancent pas le JavaScript) ; le script le place sous le chapeau et le traduit en anglais. Faits vérifiables seulement : domaine du 20/11/2026, bilan public depuis le 21/10/2026 (donnees.json, bilan.depuis), prix de Plus = ventes.js (TARIFS.mois). -->
+<div class="bref-p" id="bref-p"><section class="bref" id="en-bref" aria-labelledby="bref-h"><h2 id="bref-h">Game Set Algo en bref</h2><ul>
+<li><b>Ce que c’est :</b> un site indépendant, conçu et développé en France par un développeur seul, qui publie les % de victoire d’un algorithme avant chaque match.</li>
+<li><b>Depuis quand :</b> en ligne sur gamesetalgo.com depuis le 20 novembre 2026 ; bilan public des pronostics tennis depuis le 21 octobre 2026.</li>
+<li><b>Les sports :</b> tennis (ATP, WTA, Challenger), basket (EuroLeague, EuroCup, NBA), football (Ligue 1, Premier League, Liga, Serie A, Bundesliga, Ligue 2, Championship, coupes d’Europe), tennis de table, badminton.</li>
+<li><b>La méthode :</b> l’algorithme ne s’appuie que sur les matchs joués ; au tennis, chaque match est simulé 20 000 fois, point par point.</li>
+<li><b>Ce qu’il publie :</b> le % de victoire de chaque match, horodaté et figé avant le début ; au tennis, aussi le score set par set, les jeux, la durée, les aces et les breaks.</li>
+<li><b>Le contrôle public :</b> chaque % est comparé au résultat, erreurs comprises : <a href="/accuracy">calibration tranche par tranche</a> et <a href="/bilan-saison">score de Brier</a>.</li>
+<li><b>Gratuit ou Plus :</b> le % de chaque match est gratuit avec un compte et deux matchs sont offerts en entier chaque jour ; l’<a href="/#plus">accès Plus</a> (9,99 € par mois) ouvre le détail de tous les matchs.</li>
+<li><b>Les limites :</b> des probabilités, pas des certitudes ; aucun conseil de pari, aucune promesse de gain ; jamais de pronostic sur les tournois ITF.</li>
+</ul></section></div>
 <div class="page" id="page"></div>
 <script>
 // 22/11/2026 (paquet 330) — qui fait le site, pourquoi, et ce qu'il ne fera jamais.
@@ -265,6 +283,23 @@ document.getElementById('page').innerHTML = `
  <h3>${T.contact_t}</h3><div class="encadre" id="contact">${T.contact(T.contact_x)}</div>
  <a class="cta" href="${acc}">${T.cta} →</a>
  <footer><p class="reseaux-txt"><a href="https://x.com/GameSetAlgo" target="_blank" rel="noopener me">X @GameSetAlgo</a> · <a href="https://www.youtube.com/@GameSetAlgo" target="_blank" rel="noopener me">YouTube</a> · <a href="https://www.instagram.com/gamesetalgo/" target="_blank" rel="noopener me">Instagram</a></p><p>${T.jeu}</p><p><a href="methode.html${suf}">${T.liens[3]}</a> · <a href="${acc}#mentions">${T.liens[0]}</a> · <a href="${acc}#confidentialite">${T.liens[1]}</a> · <a href="${acc}#cgu">${T.liens[2]}</a></p></footer>`;
+// 1069 (18/12/2026 : « être mieux trouvé et cité par les IA ») — « Game Set Algo en bref » : écrit en dur en
+// français au-dessus de la page (lisible sans JavaScript), placé ici sous le chapeau ; en anglais, le même contenu traduit.
+const BREF_EN = '<h2 id="bref-h">Game Set Algo at a glance</h2><ul>'
+ + '<li><b>What it is:</b> an independent site, designed and built in France by a single developer, that publishes an algorithm’s win percentages before every match.</li>'
+ + '<li><b>Since when:</b> online at gamesetalgo.com since 20 November 2026; public tennis record since 21 October 2026.</li>'
+ + '<li><b>Sports:</b> tennis (ATP, WTA, Challenger), basketball (EuroLeague, EuroCup, NBA), football (Ligue 1, Premier League, Liga, Serie A, Bundesliga, Ligue 2, Championship, European cups), table tennis, badminton.</li>'
+ + '<li><b>The method:</b> the algorithm relies only on matches played; in tennis, every match is simulated 20,000 times, point by point.</li>'
+ + '<li><b>What it publishes:</b> each match’s win %, time-stamped and frozen before the start; in tennis, also the score set by set, games, duration, aces and breaks.</li>'
+ + '<li><b>Public checks:</b> every % is compared with the result, misses included: <a href="/en/accuracy">calibration band by band</a> and <a href="/en/bilan-saison">Brier score</a>.</li>'
+ + '<li><b>Free or Plus:</b> every match’s % is free with an account and two matches are open in full every day; <a href="/?lang=en#plus">Plus access</a> (€9.99 a month) unlocks the details of every match.</li>'
+ + '<li><b>Limits:</b> probabilities, not certainties; no betting advice, no promise of winnings; no forecasts on ITF events.</li></ul>';
+(function(){
+  const b = document.getElementById('en-bref'), ch = document.querySelector('#page .chapo'), w = document.getElementById('bref-p');
+  if (!b) return;
+  if (L === 'en') b.innerHTML = BREF_EN;
+  if (ch) { ch.after(b); if (w && !w.children.length) w.remove(); }
+})();
 // thème : mêmes réglages et même mémoire que l'accueil (te_theme)
 (function(){
   const b = document.querySelectorAll('.th button');
