@@ -1160,6 +1160,44 @@ export async function videoBasket(req, env) {
   return rep(202, { ok: true, message: 'Vidéo lancée : elle arrive sur ton Telegram privé dans 3 à 6 minutes.' });
 }
 
+// 18/12/2026 (paquet 1073, Lucas : « dans la partie privée, un bouton Brouillon X des résultats basket, NBA ou Europe,
+// avec la date ») — POST /brouillon/basket {zone: 'nba' | 'europe', date: 'AAAA-MM-JJ' ou ''} depuis la page
+// d'administration (workers/algo/comptes.js, pageAdmin) lance .github/workflows/basket_brouillon_resultats.yml ; le
+// brouillon (basket/brouillon_resultats_x.py) arrive sur le Telegram PRIVÉ. Mêmes garde-fous que /video/basket :
+// même origine, administrateur seulement (clé privée ou compte « admin » : accesAdmin), jeton GitHub (GH_TOKEN) jamais
+// exposé, 20 s au moins entre deux demandes. Date vide = la veille (le script la calcule, heure de Paris).
+export const BROUILLON_ZONES = ['nba', 'europe'], BROUILLON_DATE = /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const ECART_BROUILLON_MS = 20 * 1000;
+export async function brouillonBasket(req, env) {
+  const h = { ...SECURITE, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' };
+  const rep = (status, o) => new Response(JSON.stringify(o), { status, headers: h });
+  if (req.method !== 'POST') return rep(405, { ok: false, message: 'POST attendu.' });
+  if (!memeOrigine(req)) return rep(403, { ok: false, message: 'Origine refusée.' });
+  if (!(await accesAdmin(req, env))) return rep(403, { ok: false, message: "Réservé à l'administrateur." });
+  if (!env.GH_TOKEN) return rep(503, { ok: false, message: 'Jeton GitHub du worker absent (secret GH_TOKEN).' });
+  let corps = {};
+  try { corps = await req.json(); } catch (e) { corps = {}; }
+  const zone = String((corps && corps.zone) || ''), date = String((corps && corps.date) || '');
+  if (!BROUILLON_ZONES.includes(zone)) return rep(400, { ok: false, message: 'Zone inconnue (nba ou europe).' });
+  if (date && !BROUILLON_DATE.test(date)) return rep(400, { ok: false, message: 'Date illisible (AAAA-MM-JJ).' });
+  const cle = 'prive/brouillon_basket_dernier.json';
+  const dernier = env.COFFRE ? await env.COFFRE.get(cle) : null;
+  if (dernier) {
+    let o = {};
+    try { o = JSON.parse(await dernier.text()) || {}; } catch (e) { o = {}; }
+    if (Date.now() - (Number(o.t) || 0) < ECART_BROUILLON_MS) return rep(429, { ok: false, message: 'Un brouillon vient de partir : réessayer dans quelques secondes.' });
+  }
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/basket_brouillon_resultats.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { zone, date } }),
+  });
+  if (r.status !== 204) return rep(502, { ok: false, message: `GitHub a refusé (HTTP ${r.status}).` });
+  if (env.COFFRE) await env.COFFRE.put(cle, JSON.stringify({ t: Date.now(), zone, date }));
+  return rep(202, { ok: true, message: 'Brouillon lancé : il arrive sur ton Telegram privé dans 1 à 2 minutes.' });
+}
+
 // 05/12/2026 (paquet 701, Lucas : « il faut passer par Cloudflare, qui est efficace ») — LA VIDÉO DU MATIN lancée par le
 // worker, plus par le cron de GitHub (qui a sauté le 05/12). Chaque heure à :07 (et à 07:17 UTC), à partir de 7 h UTC et
 // jusqu'à 12 h UTC : si la vidéo du jour n'est pas encore lancée, le worker lance video_simulation.yml (youtube = oui,
@@ -1557,6 +1595,40 @@ export async function basketCotesProche(env, maintenant = Date.now()) {
   e[cle] = d.toISOString();
   for (const k of Object.keys(e)) if (Date.parse(k + ':00:00Z') < maintenant - 2 * 86400e3) delete e[k];
   await env.COFFRE.put(COTES_PROCHE, JSON.stringify(e));
+  return 'lance';
+}
+
+// 1072 (18/12/2026, Lucas : « Ok revois le quota oddspapi » ; collecte foot acceptée au paquet 1061) : LE RELEVÉ
+// D'AVANT-MATCH DU FOOT. foot/suivi_prix_foot.py (mode suivi, 4 fois par jour) écrit au coffre les coups d'envoi des 48 h
+// des matchs dont la fiche chez le fournisseur est connue (prive/foot/cotes/debuts_op.json). Chaque heure, à la minute 50,
+// si un coup d'envoi tombe dans 40 à 100 minutes, le worker lance foot_prix.yml (mode avant : UNE requête, tous les matchs
+// proches), une fois par heure (état : prive/foot/cotes/avant_lance.json, 2 jours). Rien avant le 26/12/2026 (date du
+// renouvellement du quota), rien sans fichier (sonde pas faite). Le quota commun (poste foot) est vérifié côté collecte.
+export const FOOT_PRIX_DEBUTS = 'prive/foot/cotes/debuts_op.json', FOOT_PRIX_LANCE = 'prive/foot/cotes/avant_lance.json';
+export const FOOT_PRIX_MIN = 50, FOOT_PRIX_FENETRE = [40, 100], FOOT_PRIX_DEPUIS = Date.parse('2026-12-26T00:00:00Z');
+export async function footPrixAvant(env, maintenant = Date.now()) {
+  const d = new Date(maintenant);
+  if (d.getUTCMinutes() !== FOOT_PRIX_MIN) return 'rien';
+  if (maintenant < FOOT_PRIX_DEPUIS) return 'inactif';
+  if (!env.GH_TOKEN || !env.COFFRE) return 'sans_jeton';
+  let L = [];
+  try { const o = await env.COFFRE.get(FOOT_PRIX_DEBUTS); L = o ? (JSON.parse(await o.text()).debuts || []) : []; } catch (x) { L = []; }
+  const proche = L.some((x) => { const m = (Date.parse(x) - maintenant) / 60e3; return m > FOOT_PRIX_FENETRE[0] && m <= FOOT_PRIX_FENETRE[1]; });
+  if (!proche) return 'aucun_match';
+  const cle = d.toISOString().slice(0, 13);
+  let e = {};
+  try { const o = await env.COFFRE.get(FOOT_PRIX_LANCE); e = o ? JSON.parse(await o.text()) : {}; } catch (x) { e = {}; }
+  if (e[cle]) return 'deja';
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/foot_prix.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { mode: 'avant' } }),
+  });
+  if (r.status !== 204) return 'refus_' + r.status;
+  e[cle] = d.toISOString();
+  for (const k of Object.keys(e)) if (Date.parse(k + ':00:00Z') < maintenant - 2 * 86400e3) delete e[k];
+  await env.COFFRE.put(FOOT_PRIX_LANCE, JSON.stringify(e));
   return 'lance';
 }
 
@@ -1996,6 +2068,7 @@ export default {
         basketCotesAvant(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 899 : clôtures basket
         basketLignesNBA(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1054 : vraies lignes joueurs NBA
         basketCotesProche(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1055 : un point par heure avant les matchs de basket
+        footPrixAvant(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1072 : le relevé d'avant-match du foot (dès le 26/12/2026)
         videoFootJour(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1059 : la vidéo foot du jour (affiche tous championnats), à :37 de 14 h à 18 h (Paris)
         notifsButsFoot(env, (divs) => footDirectCoupes(divs)).catch(() => null)]));   // 995 : buts des matchs de coupe des équipes suivies
     }
@@ -2052,6 +2125,7 @@ export default {
     if (url.pathname === '/live') return live(req, env);
     if (url.pathname === '/live/termines') return live(req, env, 'termines');
     if (url.pathname === '/video/basket') return videoBasket(req, env);   // 851
+    if (url.pathname === '/brouillon/basket') return brouillonBasket(req, env);   // 1073 : bouton de la page d'administration
     if (url.pathname === '/video/foot') return videoFoot(req, env);   // 1059 : bouton 🎬 de la page foot
     if (url.pathname === '/video') return video(req, env);
     if (url.pathname.startsWith('/prive/')) return prive(req, env, decodeURIComponent(url.pathname.slice(7)));

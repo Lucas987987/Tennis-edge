@@ -32,6 +32,8 @@ jobs:
           filter: blob:none
           sparse-checkout: |
             /scripts/allsports.py
+            /scripts/allsports_budget.py
+            /scripts/r2_io.py
             /scripts/collecte_tennis_de_table.py
             /scripts/collecte_badminton.py
             /historique/badminton/
@@ -46,6 +48,15 @@ jobs:
           MINUTES: ${{ github.event.inputs.minutes || '100' }}
           ALLSPORTS_PAUSE: '0.35'
           ALLSPORTS_RESERVE: '10'
+          # 1071 : formule gratuite — part « bad_collecte » du budget du jour (compte au coffre, alerte privée)
+          ALLSPORTS_FORMULE: ${{ vars.ALLSPORTS_FORMULE }}
+          ALLSPORTS_BUDGET_R2: '1'
+          ALLSPORTS_CONSOMMATEUR: 'bad_collecte'
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python scripts/collecte_badminton.py "$MINUTES" | tee /tmp/bad.log
       - name: Résumé
         if: always()

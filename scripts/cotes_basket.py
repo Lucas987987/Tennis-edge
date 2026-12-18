@@ -885,7 +885,7 @@ def cle_doc_nba():
     return RR.CLE_DOC
 
 
-def lignes_nba(cf, api, maintenant, envoyer=envoyer_telegram, journal=print):
+def lignes_nba(cf, api, maintenant, envoyer=envoyer_telegram, journal=print, garde=None):
     config = _lire(cf, CLE_CONFIG)
     if not config or not config.get('sport_id'):
         journal('lignes joueurs NBA : pas de configuration, rien fait')
@@ -909,6 +909,9 @@ def lignes_nba(cf, api, maintenant, envoyer=envoyer_telegram, journal=print):
         noms = _lire(cf, CLE_NOMS_NBA, {}) or {}
         site = noms_du_document(_lire(cf, cle_doc_nba(), {}), maintenant)
         for fid in a_faire:
+            if garde is not None and not garde.peut(2):              # 1072 : le poste « basket » du quota commun
+                journal(garde.ligne('lignes joueurs NBA'))
+                break
             data, s = api('/fixtures/odds', {'fixtureId': fid})
             st_['requetes'] += 1
             if s != 200 or data is None:
@@ -988,13 +991,19 @@ def quota_garde(cf, maintenant):
 
 
 def garder_quota(cf, q, maintenant):
-    """Range au coffre le dernier quota lu dans les en-têtes (rien si aucun n'a été lu). Jamais bloquant."""
+    """Range au coffre le dernier quota lu dans les en-têtes (rien si aucun n'a été lu). Jamais bloquant.
+    1072 (18/12/2026, Lucas : « Ok revois le quota oddspapi ») : ce fichier est devenu la mémoire du quota COMMUN
+    (scripts/quota_oddspapi.py) : les quatre champs d'avant sont réécrits, les autres (comptes par poste, fin de
+    période…) sont gardés tels quels."""
     r = (q or {}).get('remaining')
     if not isinstance(r, int) or isinstance(r, bool):
         return False
     try:
-        _ecrire(cf, CLE_QUOTA, {'remaining': r, 'limit': q.get('limit'), 'reset_s': q.get('reset_s'),
-                                'le': maintenant.strftime('%Y-%m-%dT%H:%M:%SZ')})
+        doc = _lire(cf, CLE_QUOTA, {}) or {}
+        doc = dict(doc) if isinstance(doc, dict) else {}
+        doc.update({'remaining': r, 'limit': q.get('limit'), 'reset_s': q.get('reset_s'),
+                    'le': maintenant.strftime('%Y-%m-%dT%H:%M:%SZ')})
+        _ecrire(cf, CLE_QUOTA, doc)
         return True
     except Exception:  # noqa: BLE001
         return False
@@ -1010,7 +1019,7 @@ def competitions_proches(D, maintenant, heures=SUIVI_H):
     return [c for c in COMPETITIONS if c in vus]
 
 
-def suivi(cf, api, maintenant, journal=print, quota=None, environ=None):
+def suivi(cf, api, maintenant, journal=print, quota=None, environ=None, garde=None):
     """Le mode suivi. quota() → le quota restant lu dans les en-têtes de la dernière réponse (None s'il n'est pas connu).
     Rend 'sans_config', 'rien' (aucun match dans les 24 h), 'reserve' (rien demandé), sinon 'ok'."""
     config = _lire(cf, CLE_CONFIG)
@@ -1026,6 +1035,9 @@ def suivi(cf, api, maintenant, journal=print, quota=None, environ=None):
     for c in comps:
         if reste is not None and reste < mini:
             journal(f'::warning::cotes basket (suivi) : quota restant {reste} sous la réserve de {mini}, arrêt après {faites} compétition(s)')
+            break
+        if garde is not None and not garde.peut(1):                 # 1072 : le poste « basket » du quota commun
+            journal(garde.ligne(f'cotes basket (suivi), après {faites} compétition(s)'))
             break
         F, st = demander(cf, api, config, {'tournamentId': config['tournois'][c]}, maintenant, True, journal)
         faites += 1
@@ -1116,8 +1128,21 @@ def main(argv):
         return 0
     api = lambda chemin, params: ov.api_get(chemin, params)
     maintenant = dt.datetime.now(dt.timezone.utc)
+    # 1072 (18/12/2026, Lucas : « Ok revois le quota oddspapi ») — le quota commun (scripts/quota_oddspapi.py), poste
+    # « basket » (rang 3, 1 500 requêtes par mois) : toutes les requêtes du basket y comptent ; les modes de collecte
+    # s'arrêtent proprement (0 requête) quand la part est épuisée ou que le restant est gardé pour les postes plus
+    # prioritaires (clôtures et courbes du tennis, prix direct du tennis). Les sondes à la main ne sont pas bloquées.
+    # Sans mémoire commune : rien ne change (la réserve COTES_BASKET_RESERVE d'avant reste en place).
+    import quota_oddspapi as Q
+    garde = Q.garde('basket', ov=ov, cf=cf)
+    if not mode.startswith('sonde') and not garde.peut(1):
+        print(garde.ligne(f'cotes basket ({mode})'))
+        print(f"cotes basket : {ov.REQUETES_RESEAU} requête(s)")
+        return 0
     if mode == 'suivi':                                         # 1051 : plus de points sur la courbe, sous garde-fou de quota
-        suivi(cf, api, maintenant, quota=lambda: (ov.QUOTA or {}).get('remaining'))
+        suivi(cf, api, maintenant, quota=lambda: (ov.QUOTA or {}).get('remaining'), garde=garde)
+    elif mode == 'lignes_nba':                                  # 1072 : la garde suit chaque match (1 à 2 requêtes chacun)
+        lignes_nba(cf, api, maintenant, garde=garde)
     else:
         {'sonde': sonde, 'avant': avant, 'sonde_joueurs': sonde_joueurs, 'sonde_joueurs2': sonde_joueurs2, 'sonde_joueurs3': sonde_joueurs3, 'sonde_joueurs4': sonde_joueurs4, 'lignes_nba': lignes_nba, 'proche': proche}.get(mode, programme)(cf, api, maintenant)   # 933 ; 1038 ; 1042 ; 1043 ; 1046 ; 1055
     q = ov.QUOTA or {}

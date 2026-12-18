@@ -1435,6 +1435,11 @@ def main(argv):
         print('Classements indisponibles :', type(x).__name__, flush=True)
         gr = None
     doc = construire(M, cal, auj, eq, J, gr, brut)
+    try:   # 1073 (18/12/2026, Lucas : « le résultat et les stats des joueurs après chaque match ») : la feuille complète
+        import feuille_match as FM                                # des matchs terminés (cinq de départ, +/−, joueurs sans
+        print('Feuilles complètes (1073) :', FM.completer_europe(doc.get('matchs'), brut), 'matchs', flush=True)   # projection, n'a pas joué)
+    except Exception as x:  # noqa: BLE001 — jamais bloquant : la fiche garde l'affichage d'avant
+        print('Feuilles complètes (1073) indisponibles :', type(x).__name__, flush=True)
     try:                                                          # 935 : défense par poste, postes, notes de performance
         import defense_postes as DP
         saison_ = doc.get('saison')

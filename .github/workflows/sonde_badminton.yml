@@ -20,6 +20,7 @@ jobs:
           filter: blob:none
           sparse-checkout: |
             /scripts/allsports.py
+            /scripts/allsports_budget.py
             /scripts/sonde_badminton_avenir.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
@@ -28,6 +29,9 @@ jobs:
       - name: Sonde
         env:
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          # 1071 : sonde arrêtée en formule gratuite (ALLSPORTS_FORMULE=pro pour la relancer)
+          ALLSPORTS_FORMULE: ${{ vars.ALLSPORTS_FORMULE }}
+          ALLSPORTS_CONSOMMATEUR: 'historique'
           ALLSPORTS_PAUSE: '0.35'
         run: python scripts/sonde_badminton_avenir.py | tee /tmp/sonde.log
       - name: Résumé

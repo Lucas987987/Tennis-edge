@@ -255,7 +255,7 @@ def _quota_par_defaut():
 
 
 def relever(r2, maintenant, matches=None, closing=None, table=None, api=None, quota=None, journal=print, environ=None,
-            books=BOOKS, books_surs=None):
+            books=BOOKS, books_surs=None, garde=None):
     """Le relevé du jour. Rend (statut, nouveaux) — statut : 'sans_selection', 'rien', 'reserve', 'ok' ; nouveaux : nombre
     de matchs dont les prix viennent d'être rangés. Journal : des comptes seulement."""
     jour = maintenant.astimezone(PARIS).date().isoformat()
@@ -305,6 +305,13 @@ def relever(r2, maintenant, matches=None, closing=None, table=None, api=None, qu
         _ecrire(r2, cle_doc, doc)
         journal(f'::warning::relevé de la sélection : quota restant {reste} sous la réserve de {mini}, 0 requête')
         return 'reserve', 0
+    # 1072 (18/12/2026, Lucas : « Ok revois le quota oddspapi ») : en plus de la réserve d'avant, le poste « selection »
+    # du quota commun (scripts/quota_oddspapi.py ; garde fournie par main). Refus : 0 requête, nouvel essai plus tard.
+    if garde is not None and not garde.peut(1):
+        doc['reserve'] = {'le': _iso(maintenant), 'quota_commun': garde.raison}
+        _ecrire(r2, cle_doc, doc)
+        journal(garde.ligne('relevé de la sélection'))
+        return 'quota', 0
     api = api or _api_par_defaut
     quota = quota or _quota_par_defaut
     if books_surs is None:
@@ -398,10 +405,13 @@ def main(argv):
         print('::warning::relevé de la sélection : coffre indisponible, 0 requête')
         return 0
     import marches_derives as MD
+    import oddspapi_v5 as ov
+    import quota_oddspapi as Q                     # 1072 : le quota commun (poste « selection »)
     statut, nouveaux = relever(r2, dt.datetime.now(dt.timezone.utc),
                                matches=_json(os.path.join(racine, 'matches_oddspapi.json'), []),
                                closing=_json(os.path.join(racine, 'closing_lines.json'), {}),
-                               table=MD.charger_table(os.path.join(racine, 'marches_oddspapi.json')))
+                               table=MD.charger_table(os.path.join(racine, 'marches_oddspapi.json')),
+                               garde=Q.garde('selection', ov=ov, cf=r2))
     if drapeau and nouveaux:
         with open(drapeau, 'w', encoding='utf-8') as f:
             f.write(str(nouveaux))

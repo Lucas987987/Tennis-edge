@@ -1,0 +1,79 @@
+name: Foot - suivi des prix (paquet 1072)
+
+# 18/12/2026 — paquet 1072 (Lucas : « Ok revois le quota oddspapi » ; collecte foot acceptée au paquet 1061 pour de vraies
+# courbes de prix, APRÈS le renouvellement du quota). Le prix de référence 1 N 2 des matchs de foot du site (7 championnats
+# publiés + coupes d'Europe), chez le fournisseur du tennis et du basket (même clé). Rien de public ici : tout va au coffre
+# privé R2 (prive/foot/cotes/). Règle complète : foot/suivi_prix_foot.py.
+#   - sonde : à lancer UNE fois à la main, après le renouvellement (5 requêtes au plus) ; si tout est clair, la collecte
+#     peut démarrer (sinon elle ne dépense rien) ;
+#   - suivi : 4 fois par jour (cron ci-dessous), UNE requête par compétition qui a un match dans les 18 h ;
+#   - avant : lancé par le worker (workers/algo/worker.js, footPrixAvant) chaque heure à la minute 50 quand un coup d'envoi
+#     tombe dans 40 à 100 minutes : UNE requête pour tous les matchs proches.
+# Activation automatique à partir du 26/12/2026 seulement ; poste « foot » du quota commun (scripts/quota_oddspapi.py,
+# 900 requêtes par mois) : arrêt propre quand la part est épuisée. Coût estimé : 400 à 450 requêtes par mois en janvier.
+# Après chaque passage : foot/prix_direct_foot.py --construire (0 requête) refait les courbes du site (accès Plus) et celle
+# des seuls matchs offerts (pour tous). Journal : des nombres et des codes de compétitions seulement (scripts/discret.py).
+on:
+  schedule:
+    - cron: '23 6,11,15,19 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'sonde = reconnaître compétitions et 1 N 2 chez le fournisseur (une fois, 5 requêtes au plus) ; suivi = un point par compétition proche ; avant = le relevé d avant-match (lancé par le worker)'
+        type: choice
+        default: sonde
+        options:
+          - sonde
+          - suivi
+          - avant
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foot-prix
+  cancel-in-progress: false
+
+jobs:
+  prix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /scripts/r2_io.py
+            /scripts/oddspapi_v5.py
+            /scripts/quota_oddspapi.py
+            /scripts/cotes_basket.py
+            /scripts/discret.py
+            /scripts/bilan_cotes.py
+            /scripts/prix_direct.py
+            /foot/*.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Suivi des prix du foot
+        env:
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FOOT_PRIX_TOURNOIS: ${{ vars.FOOT_PRIX_TOURNOIS }}   # facultatif : « E0=17,CL=7 » si la sonde hésite
+          FOOT_PRIX_DEBUT: ${{ vars.FOOT_PRIX_DEBUT }}         # facultatif : date d'activation (vide : 2026-12-26)
+        run: python scripts/discret.py -- python foot/suivi_prix_foot.py "${{ github.event_name == 'schedule' && 'suivi' || inputs.mode }}"
+      - name: Courbes du site (0 requête ; privé, matchs offerts pour tous)
+        if: github.event_name == 'schedule' || inputs.mode == 'suivi' || inputs.mode == 'avant'
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/discret.py -- python foot/prix_direct_foot.py --construire

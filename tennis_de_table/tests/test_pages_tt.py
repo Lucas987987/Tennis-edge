@@ -76,7 +76,7 @@ class TestPagesTT(unittest.TestCase):
         self.assertEqual(etat['joueurs']['jan-kowalski']['maj'], '2026-11-27')          # 529 : vraie date dans le plan
         U = []                                                                            # 529 : IndexNow
         P.publier(Coffre(), L, MAINTENANT, None, journal=lambda *_: None, signaler=U.extend)
-        self.assertIn('https://gamesetalgo.com/tennis-de-table/match/103', U)
+        self.assertNotIn('https://gamesetalgo.com/tennis-de-table/match/103', U)   # 1071 : aligné sur 1069 (match terminé hors IndexNow, R4)
         self.assertIn('https://gamesetalgo.com/tennis-de-table/joueur/jan-kowalski', U)
         self.assertIn('https://gamesetalgo.com/tennis-de-table/matchs', U)
         P.publier(Coffre(), L, MAINTENANT, None, journal=lambda *_: None, signaler=lambda u: 1 / 0)   # jamais bloquant

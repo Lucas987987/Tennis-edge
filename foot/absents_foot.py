@@ -713,7 +713,10 @@ def main(argv: list[str], client=None) -> int:
             print("absents 1012 : RAPIDAPI_KEY absente — rien n'est lu, la page garde ESPN seul.", flush=True)
             return 0
         import allsports as AS
-        client = AS.Client(cle, minutes=4, hote=HOTE)
+        # 1071 : en formule gratuite, la collecte prend la part « foot_absents » du budget du jour (allsports_budget.py,
+        # 30 sur 100, après le tennis de table et le badminton) ; la sonde seule est rangée avec les sondes (arrêtée)
+        client = AS.Client(cle, minutes=4, hote=HOTE,
+                           consommateur="foot_absents" if "--collecte" in argv else "historique")
     try:
         if "--collecte" in argv:
             b = collecter(client, maintenant)
@@ -725,6 +728,8 @@ def main(argv: list[str], client=None) -> int:
             lancer_sonde(client, maintenant)
         if hasattr(client, "codes"):
             print(f"absents 1012 : codes {dict(sorted((str(k), v) for k, v in client.codes.items()))} · quota restant {client.restant}", flush=True)
+        if getattr(client, "budget", None) is not None:
+            print(client.budget.fin(), flush=True)                       # 1071 : des comptes seulement
     except Exception as e:  # noqa: BLE001 — jamais bloquant pour le reste du foot
         print(f"::warning::absents 1012 interrompus ({type(e).__name__})", flush=True)
     return 0

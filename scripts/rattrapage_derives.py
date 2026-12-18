@@ -30,6 +30,7 @@ import oddspapi_v5 as ov  # noqa: E402
 import closing_store  # noqa: E402
 import marches_derives as md  # noqa: E402
 import fetch_book_curves as F  # noqa: E402  (mêmes uid, mêmes garde-fous de quota)
+import quota_oddspapi as Q  # noqa: E402  1072 (18/12/2026) : le quota commun (poste tennis_courbes, comme les courbes)
 
 MAX = int(os.environ.get('RATTRAPAGE_MAX', '2600'))
 JOURS = int(os.environ.get('RATTRAPAGE_JOURS', '60'))
@@ -101,6 +102,9 @@ def main():
     if len(deja_book) < 100:
         print("❌ historique des courbes presque vide (R2 non rapatrié ?) : rien n'est demandé.")
         return 1
+    # 1072 (18/12/2026, Lucas : « Ok revois le quota oddspapi ») : poste tennis_courbes du quota commun, en plus des
+    # garde-fous d'avant (inchangés). Refus : arrêt propre. Sans mémoire commune : rien ne change.
+    garde = Q.garde('tennis_courbes', ov=ov)
     table = md.charger_table(demander=lambda: ov.api_get('/markets', {'sportId': ov.TENNIS_SPORT_ID})[0])
     if not table:
         print("❌ table des marchés indisponible : rien n'est demandé.")
@@ -126,6 +130,9 @@ def main():
                 break
             if ov.QUOTA_HIT:
                 arret = "quota épuisé (429)"
+                break
+            if not garde.peut(1):
+                arret = f"quota commun : {garde.raison} (poste tennis_courbes)"
                 break
             time.sleep(F.COOLDOWN)
             demandes += 1
