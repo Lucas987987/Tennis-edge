@@ -34,6 +34,7 @@ jobs:
             /scripts/seo_qualite.py
             /scripts/images_partage.py
             /algo/polices/
+            /simulateur/telegram_envoi.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
@@ -86,6 +87,24 @@ jobs:
           python basket/previsions.py basket/brut 2>&1 | tee /tmp/prev.log
           echo '### Basket - prévisions' >> "$GITHUB_STEP_SUMMARY"
           tail -n 8 /tmp/prev.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+      # 1076 (18/12/2026, Lucas : « une rubrique, privée pour le moment, qui d'après les stats des joueurs […] sortirait tous
+      # les joueurs qui sont censés performer ») : le RADAR PRIVÉ des signaux joueurs EuroLeague / EuroCup
+      # (basket/radar_reperes_europe.py), juste après les prévisions : il lit les documents que l'étape précédente vient de
+      # ranger au coffre (aucune requête de plus). Un match n'est examiné qu'une fois, au premier passage à moins de 4 h 30
+      # de son début (en pratique celui de fin d'après-midi). Signaux figés au coffre privé (prive/basket/radar_europe/),
+      # message sur le Telegram privé, puis la rubrique privée « 🎯 Radar joueurs » de l'admin (basket/radar_joueurs.py).
+      # Le journal (public) ne reçoit que des NOMBRES. Un échec ici ne bloque jamais la mise à jour.
+      - name: Radar privé des signaux joueurs Europe (paquet 1076, coffre privé et Telegram privé)
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python basket/radar_reperes_europe.py || echo 'radar joueurs Europe - échec (voir plus haut)'
+          python basket/radar_joueurs.py || echo 'rubrique radar joueurs - échec (voir plus haut)'
       # 766 : les pages Google du basket (matchs, équipes, joueurs de la saison) — envoyées au coffre R2
       # (site/algo/basket/…, sitemap-basket.xml), jamais au dépôt ; seules les pages qui ont changé sont renvoyées.
       # Rien d'un match à venir n'y est écrit, sauf son affiche (basket/pages_basket.py, CHAMPS_VENIR).

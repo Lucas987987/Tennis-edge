@@ -53,6 +53,7 @@ import etude_possessions as EP  # noqa: E402
 import etude_joueurs as EJ  # noqa: E402
 import etude_joueurs_v2_europe as XV  # noqa: E402
 import projections_suivi as PS  # noqa: E402 — 920 : bilan public des projections des joueurs — 916 : joueurs v2 (contexte du match), retenus par compétition
+import score_affiche as SA  # noqa: E402 — 1076 : le score attendu affiché (entiers, jamais d'égalité, sens du %)
 
 CLE_R2 = 'site/algo/basket.json'                 # 761 : complet (accès Plus)
 CLE_LIBRE = 'site/algo/basket_libre.json'        # 761 : sans accès (2 matchs offerts par jour)
@@ -203,6 +204,7 @@ def suivre(doc, suivi, maintenant_iso):
         if x and m['statut'] == 'termine':
             x['pd'], x['pe'] = m['pd'], m['pe']
             m['p_publie'] = x['p_dom']
+            SA.aligner(m)                                # 1076 : le score attendu dans le sens du % PUBLIÉ (celui affiché)
     B = {}
     for k, x in S.items():
         if k.startswith('_') or 'pd' not in x or x['pd'] == x['pe']:
@@ -1261,7 +1263,11 @@ def construire(M, cal, auj, regle_eq, regle_j, groupes_=None, brut=None):
                 p0, p = p, pct_a_venir(p, m['comp'])           # 928 : EuroLeague recalée
                 if p != p0:
                     marge = marge_coherente(r[1], p0, p)       # le score attendu dans le même sens que le %
-            bloc.update({'p_dom': arrondi(100 * p), 'score_dom': arrondi((r[2] + marge) / 2, 0), 'score_ext': arrondi((r[2] - marge) / 2, 0)})
+            # 1076 (18/12/2026, Lucas : « lorsqu'un % de matchs comme le 53-47, que ça ne fasse pas égalité sur le score
+            # proposé ») : scores entiers jamais à égalité, dans le sens du % (basket/score_affiche.py) ; avant, chaque
+            # score était arrondi seul (87,2 – 86,9 → 87 – 87)
+            sc = SA.score_entier((r[2] + marge) / 2, (r[2] - marge) / 2, p)
+            bloc.update({'p_dom': arrondi(100 * p), 'score_dom': float(sc[0]), 'score_ext': float(sc[1])})
             if RF[i]:                                    # 773 : % du fantôme, retiré des fichiers publiés (suivi seulement)
                 pf = EP.pente(RF[i][0], regle_eq['pente'])
                 bloc['p_fantome'] = arrondi(100 * (pct_a_venir(pf, m['comp']) if not fini else pf), 2)   # 928 : comparable au publié
