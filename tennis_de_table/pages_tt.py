@@ -871,7 +871,10 @@ def publier(cf, juges, maintenant, cle_archive=None, journal=print, signaler=Non
     for x in a_faire.values():                                 # après les joueurs : les liens vers leurs pages existent
         img = _carte(cf, x, carte, maintenant)
         _deux(cf, f"match/{x['id']}", lambda L, x=x, img=img: page_match(x, J, image=img, L=L, T=T))
-        nouvelles += [f"{SITE}{base(L)}/match/{x['id']}" for L in LANGUES]
+        # 1069 (18/12/2026, Lucas : « être mieux trouvé ») : un match terminé est retiré de Google (R4, paquet 1065) ;
+        # sa page n'est donc plus signalée à IndexNow (la règle unique seo_qualite.indexable() décide)
+        if SQ.indexable('tt_match_fini'):
+            nouvelles += [f"{SITE}{base(L)}/match/{x['id']}" for L in LANGUES]
     # 548 : les matchs à venir — une page sans %, puis la page du résultat la remplace (même adresse)
     V = E.setdefault('a_venir', {})
     for i in a_faire:

@@ -11,6 +11,7 @@ Journal public des Actions : seulement des nombres et des codes HTTP.
 Usage : python scripts/indexnow.py <fichier d'adresses>
 """
 import json
+import os
 import re
 import sys
 import urllib.request
@@ -20,6 +21,14 @@ HOTE = 'gamesetalgo.com'
 SITE = 'https://' + HOTE
 LOT = 10000
 _PAGES = re.compile(r'^algo/(?:(en)/)?(?:(match|joueur|tournoi|bilan)/([^/]+)\.html|(matchs|joueurs|tournois|bilans)\.html)$')
+# 1069 (18/12/2026, Lucas : « être mieux trouvé et cité par les IA ») — les pages fixes du tennis écrites par
+# scripts/pages_seo.py (et ses pages ITF d'index, descriptives) n'étaient pas signalées : pronostics du jour (« tennis
+# predictions today »), « l'algo tient-il ses % ? » (calibration), bilan de la saison… Même liste que INDEX_SEO du worker
+# (workers/algo/worker.js), seulement des pages gardées dans Google (seo_qualite : TYPES_FIXES). Le foot (/foot), les
+# tops (/top) et les joueurs de l'algo (/joueurs-algo) non plus : ajoutés.
+_FIXES_TENNIS = re.compile(r'^algo/(?:(en)/)?(tennis-predictions-today|accuracy|bilan-saison|face-a-face|actus|resultats-tennis|'
+                           r'comparer|classement-algo|records|tranches-favoris|alternative-tennisexplorer|itf|resultats-itf)\.html$')
+_FIXES = {'algo/foot.html': '/foot', 'algo/top.html': '/top', 'algo/algo_joueurs.html': '/joueurs-algo'}
 
 
 def url_de(rel):
@@ -33,12 +42,34 @@ def url_de(rel):
         return SITE + '/' + rel[len('algo/'):-len('.html')]
     if rel == 'algo/basket.html':                                          # 775 : la page du basket
         return SITE + '/basket'
+    if rel in _FIXES:                                                      # 1069 : foot, tops, joueurs de l'algo
+        return SITE + _FIXES[rel]
+    f = _FIXES_TENNIS.match(rel)                                           # 1069 : pages fixes du tennis (et index ITF)
+    if f:
+        return SITE + ('/en' if f.group(1) else '') + '/' + f.group(2)
     m = _PAGES.match(rel)
     if not m:
         return None
     en, quoi, nom, index = m.groups()
     chemin = f"/{quoi}/{nom}" if quoi else f"/{index}"
     return SITE + ('/en' if en else '') + chemin
+
+
+def indexable_fichier(chemin):
+    """1069 : une page publiée est-elle indexable ? Non si elle porte la balise robots « noindex » posée par son générateur
+    d'après la règle unique seo_qualite.indexable() (paquet 1065 : pages minces retirées de Google). Une page retirée
+    n'est jamais signalée à IndexNow. Fichier illisible ou module absent : on garde l'ancien comportement (signalée)."""
+    try:
+        import seo_qualite as SQ
+        with open(chemin, encoding='utf-8', errors='replace') as f:
+            return not SQ.est_noindex(f.read())
+    except (ImportError, OSError):
+        return True
+
+
+def a_signaler(site, rels):
+    """1069 : les adresses publiques des pages envoyées (url_de), sans les pages noindex (indexable_fichier), triées."""
+    return sorted({u for u, r in ((url_de(r), r) for r in rels) if u and indexable_fichier(os.path.join(site, r))})
 
 
 def envoyer(urls, poster=None):
