@@ -140,7 +140,8 @@ def envoyer(r2, site, journal=print, taches=TACHES, point=POINT, urls_indexnow=N
         import indexnow
         envoyees = [t[0] for v in vagues.values() for t in v if t[2] == PREFIXE_PUBLIC]
         with open(urls_indexnow, 'w', encoding='utf-8') as f:
-            f.write(''.join(u + '\n' for u in sorted({indexnow.url_de(r) for r in envoyees} - {None})))
+            # 1069 : jamais une page noindex (seo_qualite, paquet 1065) : indexnow.a_signaler lit la balise de chaque page
+            f.write(''.join(u + '\n' for u in indexnow.a_signaler(site, envoyees)))
     journal(f"R2 : {len(rels)} fichiers · public envoyés {n['public'][0]} ({n['public'][1] // 1024} Ko) · "
             f"privés envoyés {n['prive'][0]} ({n['prive'][1] // 1024} Ko) · inchangés {n['inchanges']}")
     return n
