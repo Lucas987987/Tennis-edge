@@ -5,6 +5,8 @@ name: NBA - post du soir des joueurs (paquet 915)
 # (état au coffre R2 : prive/nba/post_joueurs.json). Rien n'est publié tout seul. Le journal ne montre ni le texte ni
 # aucun secret. Lit site/algo/nba.json au coffre (basket_nba_collecte.yml) : s'il ne date pas du jour, le passage
 # suivant réessaie.
+# 18/12/2026 - paquet 1070 (Lucas : bilan « Hier, on demandait qui dépasserait sa projection ») : le brouillon de la
+# nuit passée suit ce format (basket/bilan_joueurs_x.py, commun avec l'Europe) dès que le post de la veille est connu.
 on:
   schedule:
     - cron: '23 16-20 * * *'   # 17 h 23 à Paris en hiver, puis quatre rattrapages ; une seule fois par jour
@@ -32,6 +34,7 @@ jobs:
           sparse-checkout: |
             /basket/post_offerts.py
             /basket/nba/post_nba_joueurs.py
+            /basket/bilan_joueurs_x.py
             /scripts/r2_io.py
             /simulateur/telegram_envoi.py
           sparse-checkout-cone-mode: false

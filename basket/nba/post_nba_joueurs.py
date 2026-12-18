@@ -24,6 +24,10 @@ import sys
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ICI, '..'))
 import post_offerts as PO  # noqa: E402
+try:                                                              # 1070 : le bilan du lendemain, commun avec l'Europe
+    import bilan_joueurs_x as BX  # noqa: E402
+except ImportError:                                               # fichier absent du checkout : l'ancien brouillon 920
+    BX = None
 
 CLE_DOC = 'site/algo/nba.json'
 CLE_ETAT = 'prive/nba/post_joueurs.json'
@@ -40,6 +44,8 @@ LIEN_ARENA = PO.SITE + '/arena?source=x'
 CLE_DOC_EUROPE = 'site/algo/basket.json'   # 937 : l'équipe type de l'EuroLeague est dans le fichier de l'Europe
 QUESTION_EQUIPE = 'Qui manque dans ce cinq ?'
 PAGES_EQUIPE = {'N': PO.SITE + '/nba/equipe-type?source=x', 'E': PO.SITE + '/basket/euroleague/equipe-type?source=x'}
+LIMITE_BILAN = 1000              # 1070 : le bilan du lendemain peut être long (Lucas publie des posts longs)
+ENTETE_BILAN = "🏀 NBA cette nuit · bilan des joueurs vus par l'algo"   # 1070
 
 
 def court(nom):
@@ -96,10 +102,50 @@ def texte(doc, maintenant):
     return t if PO.longueur_x(post) <= PO.LIMITE_X else None
 
 
-def texte_hier(doc, maintenant):
+def poste(doc, maintenant):
+    """1070 (18/12/2026, Lucas : « rapproche le bilan de ce format ») : ce que le post du soir montre (les 3 joueurs, leur
+    projection publiée — points + rebonds + passes si elle est affichée, sinon points — et le triple-double annoncé),
+    gardé dans l'état privé pour le bilan du lendemain (basket/bilan_joueurs_x.py). Même choix que texte()."""
+    L = matchs_de_la_nuit(doc, maintenant)
+    out = []
+    for m in L:
+        for c in ('dom', 'ext'):
+            for j in (m.get('joueurs') or {}).get(c) or []:
+                s = (j.get('s') or {}).get('points')
+                if j.get('incertain') or not (isinstance(s, (list, tuple)) and len(s) >= 3 and PO.nombre(s[0])) or not j.get('nom'):
+                    continue
+                pra = (j.get('c') or {}).get('pts_reb_pas')
+                pra = list(pra[:3]) if isinstance(pra, (list, tuple)) and len(pra) >= 3 and all(PO.nombre(v) for v in pra[:3]) else None
+                out.append({'id': j.get('id'), 'match': m.get('id'), 'nom': court(j['nom']), 'eq': equipe(m, c),
+                            'stat': 'pts_reb_pas' if pra else 'points', 'v': pra or list(s[:3]), '_p': float(s[0]),
+                            '_td': j.get('td') if PO.nombre(j.get('td')) else None})
+    out.sort(key=lambda x: -x['_p'])                      # même ordre que joueurs() (tri stable)
+    if len(out) < 3:
+        return None
+    td = max((x for x in out if x['_td'] is not None), key=lambda x: x['_td'], default=None)
+    P = {'jour': maintenant.astimezone(PO.PARIS).date().isoformat(), 'comp': 'NBA',
+         'joueurs': [{k: v for k, v in x.items() if not k.startswith('_')} for x in out[:3]]}
+    if td and td['_td'] >= SEUIL_TD:
+        P['td'] = {'id': td['id'], 'match': td['match'], 'nom': td['nom'], 'p': td['_td']}
+    return P
+
+
+def texte_hier(doc, maintenant, veille=None):
     """920 : les projections PUBLIÉES (figées avant le match) des joueurs les plus attendus de la nuit passée, contre le
     réel : ✅ dans la fourchette « 8 fois sur 10 », ❌ dehors. Tous les matchs NBA de la nuit, pas seulement les offerts
-    (ils sont joués : plus rien n'est réservé)."""
+    (ils sont joués : plus rien n'est réservé).
+    1070 (18/12/2026, Lucas : exemple « Hier, on demandait qui dépasserait sa projection. Réponse : les trois. ») : si
+    le post de la veille est connu (`veille`, état privé), le bilan suit ce format — les joueurs du post, la projection
+    publiée dans le post, le réel, dans ou hors fourchette avec une ligne honnête, le triple-double s'il était annoncé.
+    Sinon (premier jour, fichier absent), l'ancien brouillon 920 ci-dessous."""
+    if veille and BX is not None:
+        t, _ = BX.texte_bilan(veille, doc, ENTETE_BILAN,
+                              bool(matchs_de_la_nuit(doc, maintenant)), LIEN)
+        if t:
+            q = None if BX.ENCORE in t else QUESTION_HIER
+            post, _ = PO.scinder_x(t, q, LIMITE_BILAN)
+            if PO.longueur_x(post) <= LIMITE_BILAN and not PO.mots_interdits(t):
+                return t
     lim = maintenant - dt.timedelta(hours=30)
     L = []
     for x in doc.get('projections_hier') or []:
@@ -165,7 +211,10 @@ def passage(cf, maintenant=None, envoyer=PO.envoyer_telegram, journal=print):
     except (ValueError, TypeError):
         etat = {}
     if not isinstance(etat, dict) or etat.get('jour') != jour:
+        p = etat.get('poste') if isinstance(etat, dict) else None   # 1070 : le post d'hier, pour le bilan du jour
         etat = {'jour': jour}
+        if isinstance(p, dict) and p.get('jour') == (local.date() - dt.timedelta(days=1)).isoformat():
+            etat['veille'] = p
     if etat.get('x') and etat.get('hier') and etat.get('arena') and (local.weekday() != 0 or (etat.get('equipe_n') and etat.get('equipe_e'))):
         journal("post NBA joueurs : déjà envoyé aujourd'hui")
         return 'deja'
@@ -185,7 +234,7 @@ def passage(cf, maintenant=None, envoyer=PO.envoyer_telegram, journal=print):
         arena = json.loads(cf.get(CLE_ARENA) or b'{}') if not etat.get('arena') else {}
     except (ValueError, TypeError):
         arena = {}
-    textes = {'x': None if etat.get('x') else texte(doc, maintenant), 'hier': None if etat.get('hier') else texte_hier(doc, maintenant),
+    textes = {'x': None if etat.get('x') else texte(doc, maintenant), 'hier': None if etat.get('hier') else texte_hier(doc, maintenant, etat.get('veille')),
               'arena': None if etat.get('arena') else texte_arena(arena, maintenant)}
     lundi = local.weekday() == 0                                  # 937 : l'équipe type, le lundi
     if lundi and not etat.get('equipe_n'):
@@ -218,9 +267,16 @@ def passage(cf, maintenant=None, envoyer=PO.envoyer_telegram, journal=print):
         if not t:
             etat[k] = True
             continue
-        if envoyer(titres[k][0] + '\n\n' + PO.brouillon_x(t, titres[k][1])):
+        q, lim = titres[k][1], PO.LIMITE_X
+        if k == 'hier' and t.startswith(ENTETE_BILAN):    # 1070 : le nouveau bilan (long permis)
+            lim = LIMITE_BILAN
+            if BX is not None and BX.ENCORE in t:
+                q = None                                  # « Ce soir, on remet ça 👀 » tient lieu de fin
+        if envoyer(titres[k][0] + '\n\n' + PO.brouillon_x(t, q, lim)):
             etat[k] = True
             partis.append(k)
+            if k == 'x':
+                etat['poste'] = poste(doc, maintenant)    # 1070 : pour le bilan de demain
     etat['le'] = maintenant.isoformat()
     cf.put(CLE_ETAT, json.dumps(etat).encode())
     if not partis:
