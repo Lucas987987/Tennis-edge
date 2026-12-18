@@ -973,6 +973,29 @@ export async function sitePrive(req, env, url) {
 }
 
 
+// 1076 (18/12/2026, Lucas : « une rubrique, privée pour le moment, qui d'après les stats des joueurs […] sortirait tous les
+// joueurs qui sont censés performer ») : la rubrique « 🎯 Radar joueurs » de l'administrateur (onglets NBA / Europe),
+// écrite au coffre privé par basket/radar_joueurs.py. Servie seulement hors de gamesetalgo.com, avec la clé privée (même
+// contrôle que /lab/radar_reperes_nba.html : cookie de session du Lab ou en-tête X-Cle), jamais en cache, sans script.
+export const RADAR_JOUEURS = '/lab/radar_joueurs.html', RADAR_JOUEURS_CLE = 'prive/site/Tennis_Edge_Lab/radar_joueurs.html';
+export async function radarJoueurs(req, env, url) {
+  if (MARQUES.has(url.hostname)) return new Response('Page introuvable.', { status: 404, headers: SECURITE });
+  if (req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405, headers: ENTETES_PRIVES });
+  if (!(await autorise(req, env))) {
+    const nav = (req.headers.get('Accept') || '').includes('text/html');
+    return nav ? new Response(null, { status: 303, headers: { ...ENTETES_PRIVES, Location: '/connexion?suite=' + encodeURIComponent(RADAR_JOUEURS) } })
+      : new Response('Connexion requise.', { status: 401, headers: ENTETES_PRIVES });
+  }
+  const h = { ...ENTETES_PRIVES, 'Content-Type': 'text/html; charset=utf-8',
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" };
+  const o = await depuisR2(env, RADAR_JOUEURS_CLE, 0);
+  if (!o) return new Response('<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1"><title>🎯 Radar joueurs (privé)</title></head>'
+    + '<body style="font:15px system-ui,sans-serif;background:#0f1419;color:#e6e9ee;padding:16px"><h1>🎯 Radar joueurs</h1>'
+    + '<p>Pas encore de page : elle sera écrite au prochain passage des radars (NBA ou Europe).</p></body></html>', { headers: h });
+  return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
+}
+
 // V9.3 : passerelle 3D résiliente. Les trois ressources sont publiques et explicitement autorisées.
 // Les CDN ne sont contactés que côté Worker : aucune dépendance externe dans la CSP du navigateur.
 export const VENDOR_3D = Object.freeze({
@@ -2143,6 +2166,7 @@ export default {
       if (!(await autorise(req, env))) return new Response(null, { status: 303, headers: { ...ENTETES_PRIVES, Location: '/connexion?suite=' + encodeURIComponent('/compte/admin') } });
       return (await adminAnnonces(req, env, url)) || (await adminHebdo(req, env, url)) || (await adminMatin(req, env, url)) || (await adminEntrees(req, env, url)) || (await adminDecalages(req, env, url)) || adminComptes(req, env, url);   // 1036   // 640 ; 888 : lettre du lundi
     }
+    if (url.pathname === RADAR_JOUEURS) return radarJoueurs(req, env, url);   // 1076 : rubrique 🎯 Radar joueurs (clé privée seulement)
     // 334 : site privé, seulement hors de gamesetalgo.com (adresse workers.dev)
     if (!MARQUES.has(url.hostname)) {
       if (url.pathname === '/connexion') return connexion(req, env, url);

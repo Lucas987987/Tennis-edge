@@ -194,6 +194,19 @@ def graine(mid):
     return int(hashlib.sha256(str(mid).encode()).hexdigest()[:8], 16)
 
 
+def score_affiche(m):
+    """1076 (18/12/2026, Lucas : « lorsqu'un % de matchs comme le 53-47, que ça ne fasse pas égalité sur le score
+    proposé ») : le score attendu de l'écran de fin, [domicile, extérieur] en entiers, jamais à égalité, dans le sens
+    du % (basket/score_affiche.py, la règle du site). Le match type, lui, part toujours des scores du fichier."""
+    if ICI not in sys.path:
+        sys.path.insert(0, ICI)
+    try:
+        import score_affiche as SA
+    except ImportError:                         # checkout partiel sans le module : l'arrondi simple d'avant, jamais d'échec
+        return [round(float(m['score_dom'])), round(float(m['score_ext']))]
+    return list(SA.score_match(m))
+
+
 def match_type(m, n_sim=N_SIM):
     """Le scénario du match type : liste des possessions [(équipe 0/1, points)], quart-temps, réglages."""
     comp = m.get('comp') if m.get('comp') in COMPS else 'E'
@@ -382,7 +395,7 @@ def scenario(m, lang='fr', n_sim=N_SIM, film_on=True):
     fav = 0 if P >= 50 else 1
     rh = random.Random(graine(m['id']) + 7)
     S = {'id': m['id'], 'lang': lang, 'comp': comp, 'comp_nom': COMPS[comp], 'quand': quand, 'rodage': comp == 'N',
-         'noms': noms, 'p_dom': P, 'score_attendu': [round(float(m['score_dom'])), round(float(m['score_ext']))],
+         'noms': noms, 'p_dom': P, 'score_attendu': score_affiche(m),
          'final': sc, 'quarts': quarts, 'ev': ev, 'series': series, 'decisif': decisif, 'top': top, 'n_sim': mt['n_sim'],
          'periode': P_, 'G': G_, 'intro': FB.INTRO, 'fin_jeu': M['fin_jeu'], 'duree': M['duree'],
          'pauses': M['pauses'], 'lent_debut': M['lent_debut'], 'fin_match': FB.FIN_MATCH, 'segs': M['segs'], 'txt': T,

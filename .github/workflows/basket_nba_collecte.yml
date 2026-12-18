@@ -154,6 +154,18 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python basket/nba/radar_reperes_nba.py --brut basket/nba/brut
+      # 1076 (18/12/2026, Lucas : « une rubrique, privée pour le moment ») : la rubrique privée « 🎯 Radar joueurs » de
+      # l'administrateur (basket/radar_joueurs.py), juste après le radar NBA : elle relit les journaux figés des radars NBA
+      # et Europe et les lignes de fin NBA (CLV), et écrit la page au coffre privé (prive/site/Tennis_Edge_Lab/), servie par
+      # le worker sous /lab/radar_joueurs.html avec la clé privée. Aucune requête ; le journal (public) ne reçoit que des
+      # NOMBRES. Un échec ici ne bloque jamais la collecte.
+      - name: Rubrique privée Radar joueurs (paquet 1076, coffre privé)
+        continue-on-error: true
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python basket/radar_joueurs.py
       # 806 : après la publication des feuilles ; un échec ici ne bloque jamais la collecte. Aucune dépendance (ni numpy ni modèle).
       - name: Pages Google NBA (paquet 806, coffre R2, une fois par jour)
         continue-on-error: true

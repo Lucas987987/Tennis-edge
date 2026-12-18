@@ -60,6 +60,7 @@ jobs:
           filter: blob:none
           sparse-checkout: |
             /basket/video_basket.py
+            /basket/score_affiche.py
             /basket/film_basket.py
             /basket/video_scene.html
             /basket/pages_basket.py

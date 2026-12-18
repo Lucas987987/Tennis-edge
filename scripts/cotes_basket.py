@@ -939,6 +939,7 @@ def lignes_nba(cf, api, maintenant, envoyer=envoyer_telegram, journal=print, gar
                 if e.get('debut') != debut:
                     e.clear()
                     e['debut'] = debut
+                e['fixture'] = fid                                    # 1076 : le match du fournisseur (ligne de fin, CLV)
                 e[stat] = h
                 e.setdefault('prix', {})[stat] = prix
                 st_['lignes'] += 1
@@ -948,6 +949,180 @@ def lignes_nba(cf, api, maintenant, envoyer=envoyer_telegram, journal=print, gar
     _ecrire(cf, CLE_LIGNES_NBA, L)
     t = (f"lignes joueurs NBA : {st_['matchs']} match(s) relevé(s), {st_['lignes']} ligne(s) reliée(s), "
          f"{st_['non_relies']} non reliée(s), {st_['sans_nom']} sans nom, {st_['echecs']} échec(s), {st_['requetes']} requête(s)")
+    _resume([t])
+    journal(t)
+    return st_
+
+
+# 1076 (18/12/2026, Lucas : « une rubrique, privée pour le moment, qui d'après les stats des joueurs […] détecte » ; la
+# CLV est la seule validation) — LA LIGNE DE FIN DES REPÈRES NBA DU RADAR PRIVÉ (CLV des lignes).
+# RÈGLE ÉCRITE AVANT LE CODE
+#   - Quoi : pour chaque repère NBA figé par le radar (basket/nba/radar_reperes_nba.py) dont le seuil est une VRAIE ligne,
+#     la ligne et ses deux prix [plus, moins] AU MOMENT DE LA DÉTECTION sont ceux de prive/basket/radar/lignes.json (un
+#     seul relevé par match, celui que le radar a lu) ; la ligne de FIN est relevée ici, au plus près du début du match.
+#     Les lignes ne servent qu'à JUGER : jamais à produire un repère (l'algo reste indépendant des prix).
+#   - Quand : pendant le mode proche (lancé par le worker à la 35e minute de chaque heure s'il y a un match proche), pour
+#     les matchs NBA qui commencent dans plus de FIN_FENETRE_MIN[0] et au plus FIN_FENETRE_MIN[1] minutes et qui ont au
+#     moins un repère « ligne » pas encore relevé : UNE requête /fixtures/odds par match (tous les joueurs signalés du
+#     match d'un coup), aucune requête /players (noms déjà en cache depuis le relevé lignes_nba), une seule fois par
+#     repère. Avec des passages d'heure en heure, chaque match tombe une fois dans la fenêtre d'une heure.
+#   - Quota : poste « basket » du quota commun (scripts/quota_oddspapi.py), garde.peut(1) avant chaque requête ; coût ≈ 1
+#     requête par match NBA qui a un repère « ligne » : 5 à 8 par soirée de matchs, ≈ 150 à 230 par mois en saison.
+#   - Où : prive/basket/radar/clv_AAAA-MM.jsonl, une ligne « ligne_fin » par repère, jamais modifiée : ligne et prix à la
+#     détection, ligne principale de fin et ses prix, et les prix de fin À LA LIGNE de la détection quand la référence la
+#     propose encore ; joueur plus proposé : ligne de fin vide (« plus proposée »). La CLV elle-même est calculée par
+#     basket/radar_joueurs.py (rubrique privée de l'administrateur).
+#   - Journal public : des nombres seulement, jamais un nom, une ligne ou un prix.
+PREFIXE_CLV_NBA = 'prive/basket/radar/clv_'
+FIN_FENETRE_MIN = (15, 75)
+
+
+def toutes_lignes(E, cat):
+    """{(playerId, stat): {ligne: {'plus': prix, 'moins': prix}}} — toutes les lignes de la référence (pour lire le prix
+    de fin à la ligne de la détection, même quand la ligne principale a bougé)."""
+    par = defaultdict(lambda: defaultdict(dict))
+    for e in E:
+        c = cat.get(str(e.get('marketId')))
+        pid = e.get('playerId')
+        try:
+            prix = float(e.get('price'))
+        except (TypeError, ValueError):
+            continue
+        if not c or not pid or str(pid) == '0' or e.get('active') is False or prix <= 1:
+            continue
+        nom_issue = str(c['issues'].get(str(e.get('outcomeId'))) or '').lower()
+        sens = 'plus' if nom_issue.startswith('over') else 'moins' if nom_issue.startswith('under') else None
+        if sens:
+            par[(str(pid), c['stat'])][c['h']][sens] = prix
+    return par
+
+
+def _jsonl(cf, cle):
+    """(lignes, etag) d'un journal du coffre ; ([], None) s'il n'existe pas. Illisible : arrêt (jamais écrasé)."""
+    g = cf.get_with_etag(cle)
+    if not g:
+        return [], None
+    try:
+        return [json.loads(x) for x in g[0].decode('utf-8').splitlines() if x.strip()], g[1]
+    except ValueError:
+        raise SystemExit('::error::ligne de fin NBA : journal du coffre illisible — rien écrit (jamais écrasé)')
+
+
+def _ajouter_jsonl(cf, cle, nouvelles):
+    """Ajoute des lignes à la fin d'un journal (les lignes existantes restent octet pour octet), sous condition d'ETag."""
+    g = cf.get_with_etag(cle)
+    avant = g[0] if g else b''
+    if avant and not avant.endswith(b'\n'):
+        avant += b'\n'
+    data = avant + ''.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) + '\n' for x in nouvelles).encode('utf-8')
+    if g:
+        cf.put(cle, data, if_match=g[1], content_type='application/x-ndjson; charset=utf-8')
+    else:
+        cf.put(cle, data, create_only=True, content_type='application/x-ndjson; charset=utf-8')
+
+
+def reperes_a_relever(lignes_radar, faits, maintenant, fenetre=FIN_FENETRE_MIN):
+    """Les repères « ligne » du radar NBA, pas encore relevés, dont le match commence dans la fenêtre."""
+    out = []
+    for r in lignes_radar:
+        if r.get('type') != 'repere' or r.get('source_seuil') != 'ligne' or r.get('id') in faits or r.get('ligne') is None:
+            continue
+        d = _instant(r.get('debut'))
+        if d is not None and fenetre[0] * 60 < (d - maintenant).total_seconds() <= fenetre[1] * 60:
+            out.append(r)
+    return out
+
+
+def lignes_fin_nba(cf, api, maintenant, journal=print, garde=None):
+    """Relève la ligne de FIN des repères NBA « ligne » dont le match approche (règle ci-dessus). Rend les compteurs."""
+    st_ = {'reperes': 0, 'matchs': 0, 'requetes': 0, 'releves': 0, 'plus_proposes': 0, 'echecs': 0}
+    config = _lire(cf, CLE_CONFIG)
+    if not config or not config.get('sport_id'):
+        journal('ligne de fin NBA : pas de configuration, 0 requête')
+        return st_
+    cle_doc = cle_doc_nba()                                       # importe aussi le radar (lecture seule)
+    import radar_reperes_nba as RR
+    _, lignes_radar = RR.lire_journal(cf)
+    faits = set()
+    for cle, _ in sorted(cf.list(PREFIXE_CLV_NBA)):
+        if cle.endswith('.jsonl'):
+            L_, _e = _jsonl(cf, cle)
+            faits |= {x.get('id') for x in L_ if x.get('type') == 'ligne_fin'}
+    R = reperes_a_relever(lignes_radar, faits, maintenant)
+    st_['reperes'] = len(R)
+    if not R:
+        journal('ligne de fin NBA : aucun repère à relever, 0 requête')
+        return st_
+    L = _lire(cf, CLE_LIGNES_NBA, {}) or {}
+    meta = L.get('_meta') or {}
+    D = (_lire(cf, CLE_DEBUTS, {}) or {}).get('fixtures') or {}
+    cat = _lire(cf, CLE_MARCHES_NBA) or {}
+    noms = _lire(cf, CLE_NOMS_NBA, {}) or {}
+    if not cat:
+        journal('ligne de fin NBA : catalogue des marchés absent, 0 requête')
+        return st_
+
+    def fixtures_de(r):
+        e = L.get(r['joueur']) or {}
+        d = _instant(r.get('debut'))
+        de = _instant(e.get('debut'))
+        if e.get('fixture') and d is not None and de is not None and abs((de - d).total_seconds()) <= 3 * 3600:
+            return [str(e['fixture'])]
+        return sorted(f for f, x in D.items() if x.get('comp') == 'nba' and d is not None and _quand(x.get('t'))
+                      and abs((_quand(x.get('t')) - d).total_seconds()) <= 600)
+    voulus = sorted({f for r in R for f in fixtures_de(r)})
+    st_['matchs'] = len(voulus)
+    site = noms_du_document(_lire(cf, cle_doc, {}), maintenant)
+    resultats = {}
+    for fid in voulus:
+        if garde is not None and not garde.peut(1):                # le poste « basket » du quota commun
+            journal(garde.ligne('ligne de fin NBA'))
+            break
+        data, s = api('/fixtures/odds', {'fixtureId': fid})
+        st_['requetes'] += 1
+        if s != 200 or data is None:
+            st_['echecs'] += 1
+            continue
+        E = entrees_reference(data)
+        principal, toutes = choisir_lignes(E, cat), toutes_lignes(E, cat)
+        par_doc = {}
+        for p in {p for p, _ in principal} | {p for p, _ in toutes}:
+            k = site.get(nom_simple(noms.get(p))) if noms.get(p) else None
+            if k:
+                par_doc[k] = p
+        resultats[fid] = (principal, toutes, par_doc)
+    quand = maintenant.strftime('%Y-%m-%dT%H:%M:%SZ')
+    ajouts = {}
+    for r in R:
+        fids = [f for f in fixtures_de(r) if f in resultats]
+        if not fids:
+            continue                                               # match pas relevé (quota, échec) : rien d'écrit
+        stat, h_det = r['stat'], float(r['ligne'])
+        p = fid = None
+        for f in fids:
+            if r['joueur'] in resultats[f][2]:
+                fid, p = f, resultats[f][2][r['joueur']]
+                break
+        principal, toutes, _ = resultats[fid or fids[0]]
+        h_fin, prix_fin = principal.get((p, stat), (None, None)) if p else (None, None)
+        alt = (toutes.get((p, stat)) or {}).get(h_det) if p else None
+        e = L.get(r['joueur']) or {}
+        prix_det = (e.get('prix') or {}).get(stat) if e.get(stat) == h_det else None
+        x = {'type': 'ligne_fin', 'id': r['id'], 'releve_le': quand, 'match': r.get('match'), 'debut': r.get('debut'),
+             'joueur': r['joueur'], 'stat': stat, 'sens': r['sens'], 'fige_le': r.get('fige_le'),
+             'ligne_det': h_det, 'prix_det': prix_det, 'releve_det_le': (meta.get('fixtures') or {}).get(fid or fids[0]),
+             'ligne_fin': h_fin, 'prix_fin': prix_fin,
+             'prix_fin_ligne_det': [alt.get('plus'), alt.get('moins')] if alt else None, 'paquet': 1076}
+        if h_fin is None:
+            x['raison'] = 'plus proposée'
+            st_['plus_proposes'] += 1
+        else:
+            st_['releves'] += 1
+        ajouts.setdefault(f"{PREFIXE_CLV_NBA}{str(r.get('jour') or quand)[:7]}.jsonl", []).append(x)
+    for cle, nouvelles in sorted(ajouts.items()):
+        _ajouter_jsonl(cf, cle, nouvelles)
+    t = (f"ligne de fin NBA : {st_['reperes']} repère(s) à relever, {st_['matchs']} match(s), {st_['releves']} relevé(s), "
+         f"{st_['plus_proposes']} plus proposé(s), {st_['echecs']} échec(s), {st_['requetes']} requête(s)")
     _resume([t])
     journal(t)
     return st_
@@ -1145,6 +1320,11 @@ def main(argv):
         lignes_nba(cf, api, maintenant, garde=garde)
     else:
         {'sonde': sonde, 'avant': avant, 'sonde_joueurs': sonde_joueurs, 'sonde_joueurs2': sonde_joueurs2, 'sonde_joueurs3': sonde_joueurs3, 'sonde_joueurs4': sonde_joueurs4, 'lignes_nba': lignes_nba, 'proche': proche}.get(mode, programme)(cf, api, maintenant)   # 933 ; 1038 ; 1042 ; 1043 ; 1046 ; 1055
+    if mode == 'proche':                                        # 1076 : la ligne de fin des repères NBA « ligne » (CLV)
+        try:
+            lignes_fin_nba(cf, api, maintenant, garde=garde)
+        except (Exception, SystemExit) as x:  # noqa: BLE001 — jamais bloquant ; journal public : le type de l'erreur seulement
+            print(f'::warning::ligne de fin NBA : erreur {type(x).__name__}')
     q = ov.QUOTA or {}
     garder_quota(cf, q, maintenant)                             # 1051 : le garde-fou du suivi lit ce relevé au passage suivant
     print(f"cotes basket : {ov.REQUETES_RESEAU} requête(s) ; quota restant {q.get('remaining', '?')}")

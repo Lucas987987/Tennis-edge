@@ -89,7 +89,9 @@ def test_post_telegram():
     t = P.post_telegram(doc(), JOUR, HIER)
     assert 'EuroLeague · 20 h 30\nReal Madrid – Olympiacos Piraeus\n' in t
     assert "L'algo : Real Madrid à 64 % · score attendu 86-81" in t
-    assert "L'algo : Fenerbahce Beko Istanbul à 59 % · score attendu 86-81" in t       # favori à l'extérieur
+    # 1076 (18/12/2026) : le score du gabarit (86-81) contredit le % (41 % domicile) : le score affiché suit le %
+    # (écart de 1 pour le favori, total 167 gardé) — jamais un score attendu qui désigne l'autre vainqueur
+    assert "L'algo : Fenerbahce Beko Istanbul à 59 % · score attendu 83-84" in t       # favori à l'extérieur
     assert "Le plus attendu aux points : Sasha Vezenkov (Olympiacos Piraeus), 18,4 points s'il joue" in t
     assert 'Hier : 2 vainqueurs trouvés sur 3 matchs (sur les % publiés avant chaque match).' in t
     assert 'Depuis le lancement (08/12) : 7 sur 10.' in t

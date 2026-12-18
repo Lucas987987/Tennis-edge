@@ -32,6 +32,7 @@ jobs:
           filter: blob:none
           sparse-checkout: |
             /basket/post_offerts.py
+            /basket/score_affiche.py
             /scripts/r2_io.py
             /simulateur/telegram_envoi.py
           sparse-checkout-cone-mode: false
