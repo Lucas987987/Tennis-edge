@@ -1242,6 +1242,34 @@ export async function videoBasketMatin(env, maintenant = Date.now()) {
   return 'lancee';
 }
 
+// 18/12/2026 (paquet 1070, Lucas : « la même chose que pour la NBA » pour l'EuroLeague et l'EuroCup) — LES BROUILLONS X DES
+// JOUEURS, EUROPE : au passage de :07, de 9 h à 14 h (heure de Paris), le worker lance basket_post_europe.yml tant que
+// l'état du jour du script (prive/basket/post_joueurs_europe.json, écrit par basket/post_europe_joueurs.py) n'est pas
+// réglé : le matin (avant 12 h) le bilan des joueurs de la veille, à partir de 12 h le post du soir (et le bilan s'il
+// n'est pas parti). Le script décide seul (une fois par jour et par brouillon, « attente » si le fichier du jour n'est pas
+// là : l'heure suivante réessaie). Hors saison (juillet → septembre) : rien. Un refus de GitHub : l'heure suivante réessaie.
+export const POST_EUROPE_ETAT = 'prive/basket/post_joueurs_europe.json', POST_EUROPE_HEURE_MIN = 9, POST_EUROPE_HEURE_MAX = 15,
+  POST_EUROPE_SOIR = 12;
+export async function basketPostEurope(env, maintenant = Date.now()) {
+  if (!env.GH_TOKEN || !env.COFFRE) return 'sans_jeton';
+  const d = new Date(maintenant), mois = d.getUTCMonth() + 1;
+  if (mois >= 7 && mois <= 9) return 'hors_saison';
+  const h = Number(d.toLocaleString('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false }));
+  if (h < POST_EUROPE_HEURE_MIN || h >= POST_EUROPE_HEURE_MAX) return 'hors_heure';
+  const jour = d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  let e = null;
+  try { const o = await env.COFFRE.get(POST_EUROPE_ETAT); e = o ? JSON.parse(await o.text()) : null; } catch (x) { e = null; }
+  if (e && e.jour === jour && e.bilan && (h < POST_EUROPE_SOIR || e.soir)) return 'deja';
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/basket_post_europe.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main' }),
+  });
+  if (r.status !== 204) return 'refus_' + r.status;
+  return 'lance';
+}
+
 // 12/12/2026 (paquet 909, Lucas : « des vidéos tous les jours avec une question et une réponse », à midi) — le worker lance
 // video_question.yml une fois par jour, au passage de :07 à partir de 12 h (heure de Paris) et jusqu'à 15 h si GitHub a
 // refusé ; état : prive/video/question_auto.json. Le script lui-même ne publie qu'une fois par jour (son propre état).
@@ -1972,7 +2000,7 @@ export default {
         notifsButsFoot(env, (divs) => footDirectCoupes(divs)).catch(() => null)]));   // 995 : buts des matchs de coupe des équipes suivies
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
-      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), reveilOpen(env).catch(() => null) /* 1001 : le réveil de l'Open d'Australie */, relancesVerif(env).catch(() => null), balayageQuotidien(env).catch(() => null) /* 971 : comptes à adresse jetable, une fois par jour (le premier tout de suite) */, envoiAnnonces(env).catch(() => null), envoiHebdo(env).catch(() => null), envoiMatin(env).catch(() => null) /* 1036 */, notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null), notifsFoot(env, () => footDirectMatchs(env)).catch(() => null) /* 961 : favoris du foot */, notifsProjections(env).catch(() => null), quotidienProj(env).catch(() => null), /* 1059 : videoFootCL (995) n'est plus appelée, remplacée par videoFootJour (cron de la minute) */ videoQuestion(env).catch(() => null)]));   // 925   // 909 : vidéo question du jour   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
+      .then(() => annulationsDemandes(env)).catch(() => null), essaiFondateurs(env).catch(() => null), finsOffert(env).catch(() => null), reveilOpen(env).catch(() => null) /* 1001 : le réveil de l'Open d'Australie */, relancesVerif(env).catch(() => null), balayageQuotidien(env).catch(() => null) /* 971 : comptes à adresse jetable, une fois par jour (le premier tout de suite) */, envoiAnnonces(env).catch(() => null), envoiHebdo(env).catch(() => null), envoiMatin(env).catch(() => null) /* 1036 */, notifsOfferts(env).catch(() => null), videoDuMatin(env).catch(() => null), videoBasketMatin(env).catch(() => null), notifsBasket(env).catch(() => null), notifsFoot(env, () => footDirectMatchs(env)).catch(() => null) /* 961 : favoris du foot */, notifsProjections(env).catch(() => null), quotidienProj(env).catch(() => null), /* 1059 : videoFootCL (995) n'est plus appelée, remplacée par videoFootJour (cron de la minute) */ basketPostEurope(env).catch(() => null) /* 1070 : brouillons X des joueurs, Europe */, videoQuestion(env).catch(() => null)]));   // 925   // 909 : vidéo question du jour   // 854 : alertes des favoris du basket   // 852 : vidéo basket du matin   // 701 : vidéo du matin   // 642 : matchs offerts, chaque matin   // 640 : annonces   // 624 : confirmation relancée une fois (20-48 h)   // 620 : e-mail la veille de la fin d'un accès offert          // 602 : annulation 4 j après ; 615 : essai des fondateurs (une fois)
     ctx.waitUntil(Promise.all([quotidien(env), notifsMatin(env).catch(() => null), quotidienArena(env).catch(() => null), videoDuMatin(env).catch(() => null)]));   // 701   // 556 : gagnant Arena du mois ; 558 : archive de la foule, bilan de la veille
   },
   async fetch(req, env, ctx) {
