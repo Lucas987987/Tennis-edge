@@ -64,6 +64,7 @@ import etude_joueurs_v2_nba as W  # noqa: E402 — 913 : les joueurs « v2 » (c
 import etude_force_joueurs_nba as G  # noqa: E402
 import projections_suivi as PS  # noqa: E402 — 920 : bilan public des projections des joueurs — 914 : le % corrigé par l'écart que donnent les joueurs présents
 import previsions as PE  # noqa: E402 — l'Europe : la règle des matchs offerts, la version libre, les libellés
+import raisons_absence as RA  # noqa: E402 — 1075 : les raisons d'absence en français dans le fichier public
 
 PAQUET = 801
 # ---- PUBLICATION : désactivée. Pour lancer la NBA sur le site : PUBLIER_NBA = True ET LANCEMENT_NBA = 'AAAA-MM-JJ'.
@@ -621,7 +622,10 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
         b.update({'p_dom': pj if pj is not None else pv['p_dom'], 'score_dom': arrondi(pv['score_dom'], 0), 'score_ext': arrondi(pv['score_ext'], 0),
                   'avec_absences': bool(pv['rapport_utilise']), 'rapport': info['rapport'],
                   'rapport_pct': heure_rapport_paris(f['jour'], r.get('heure')) if pv['rapport_utilise'] and r else None,   # 894
-                  'absents': info['absents'], 'incertains': info['incertains']})
+                  'absents': RA.listes_publiques(info['absents']), 'incertains': RA.listes_publiques(info['incertains'])})
+        # 1075 (18/12/2026, Lucas : « les raisons d'absence NBA sont en anglais ») : dans le fichier public, chaque
+        # annoncé est [id, nom, statut, raison en français, raison en anglais reconstruite] (basket/raisons_absence.py) ;
+        # la raison brute du rapport officiel reste dans les calculs (annonces), jamais dans le fichier.
         J = {}
         for camp, adv in (('dom', f['ext']), ('ext', f['dom'])):
             L = []

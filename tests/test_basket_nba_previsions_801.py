@@ -104,9 +104,10 @@ def test_match_a_venir():
     assert 0 < m['p_dom'] < 100 and 60 < m['score_ext'] < 160 and set(m['joueurs']) == {'dom', 'ext'}
     assert all(mm['en_rodage'] is True and 'pd' not in mm for mm in av.values())
     # absents : {dom: [[id, nom, statut, raison]], ext: […]} — Out et Doubtful ; incertains : Questionable ; Probable : rien
-    assert m['absents']['dom'] == [['N:BOS0', 'Joueur BOSa', 'Out', 'Injury/Illness - essai'], ['N:BOS2', 'Joueur BOSc', 'Doubtful', 'Injury/Illness - essai']]
-    assert m['absents']['ext'] == [[None, 'Inconnu Total', 'Out', 'Injury/Illness - essai']]
-    assert m['incertains'] == {'dom': [], 'ext': [['N:NY1', 'Joueur NYb', 'Questionable', 'Injury/Illness - essai']]}
+    # 1075 : la raison est traduite dans le fichier public (« Injury/Illness - essai » : non reconnue → « blessure »)
+    assert m['absents']['dom'] == [['N:BOS0', 'Joueur BOSa', 'Out', 'blessure', 'injury'], ['N:BOS2', 'Joueur BOSc', 'Doubtful', 'blessure', 'injury']]
+    assert m['absents']['ext'] == [[None, 'Inconnu Total', 'Out', 'blessure', 'injury']]
+    assert m['incertains'] == {'dom': [], 'ext': [['N:NY1', 'Joueur NYb', 'Questionable', 'blessure', 'injury']]}
     assert m['avec_absences'] is True and m['rapport']['heure_ny'] == 17 * 60 + 30
     ids = [j['id'] for j in m['joueurs']['dom']]
     assert 'N:BOS0' not in ids and 'N:BOS2' not in ids and len(ids) == 6                  # les absents annoncés ne sont pas « probables »
