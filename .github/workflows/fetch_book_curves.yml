@@ -225,6 +225,18 @@ jobs:
           python3 scripts/cotes_privees.py push --groupe courbes_absences || true
           python3 scripts/cotes_privees.py retirer --groupe courbes_absences || true
 
+      # 1075 (18/12/2026, Lucas : « purge automatique du cache privé ») — les entrées du cache commun des réponses
+      # (coffre privé, prive/oddspapi/cache/, paquet 1074) de plus de ODDSPAPI_CACHE_JOURS jours (date du match, défaut
+      # 90) sont supprimées, une fois par jour au plus (état au coffre), en fin de passe. Rien hors du préfixe du cache.
+      # Jamais bloquant ; journal : des nombres seulement. Retour arrière : ODDSPAPI_CACHE=off (ni cache ni purge).
+      - name: Cache commun — purge des entrées anciennes (paquet 1075)
+        if: always()
+        continue-on-error: true
+        env:
+          ODDSPAPI_CACHE: ${{ vars.ODDSPAPI_CACHE || 'on' }}
+          ODDSPAPI_CACHE_JOURS: ${{ vars.ODDSPAPI_CACHE_JOURS || '90' }}
+        run: python3 scripts/cache_oddspapi.py purger || true
+
       - name: Commit
         if: always()
         run: |
