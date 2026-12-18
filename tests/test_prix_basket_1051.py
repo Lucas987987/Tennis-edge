@@ -149,7 +149,8 @@ def test_suivi_garde_fou_de_quota():
 
 
 def test_suivi_branche_dans_le_script():
-    assert "if mode == 'suivi':" in SRC_C and "suivi(cf, api, maintenant, quota=lambda: (ov.QUOTA or {}).get('remaining'))" in SRC_C
+    # 1072 (18/12/2026) : l'appel du suivi reçoit en plus la garde du quota commun (garde=garde, scripts/quota_oddspapi.py)
+    assert "if mode == 'suivi':" in SRC_C and "suivi(cf, api, maintenant, quota=lambda: (ov.QUOTA or {}).get('remaining'), garde=garde)" in SRC_C
     assert 'garder_quota(cf, q, maintenant)' in SRC_C
     assert "1051 (16/12/2026, Lucas : « pousse la même chose pour le basket »)" in SRC_C
     assert 'COÛT ESTIMÉ' in SRC_C and 'environ 200 par mois' in SRC_C and 'COTES_BASKET_RESERVE' in SRC_C

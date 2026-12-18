@@ -165,6 +165,7 @@ if os.environ.get('RAPIDAPI_KEY'):
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import oddspapi_v5 as _ov
+        _ov.CONSOMMATEUR = 'sondes'      # 1072 : le relevé du matin compte au poste « sondes » du quota commun
         _ov.get_sports()
         _q = dict(_ov.QUOTA)
         _lim, _rest, _reset = _q.get('limit'), _q.get('remaining'), _q.get('reset_s')
@@ -230,6 +231,19 @@ if os.environ.get('RAPIDAPI_KEY'):
                 pass
             if _rest <= 0.10 * _lim:
                 alerts.append(f"❌ Quota RapidAPI presque épuisé : {_rest} restantes")
+            # 1072 (18/12/2026, Lucas : « Ok revois le quota oddspapi ») : les postes du quota commun arrêtés par leur
+            # part ou par le plancher des priorités (scripts/quota_oddspapi.py) — des noms de postes et des nombres.
+            try:
+                import quota_oddspapi as _Q
+                _cf = _Q._client()
+                if _cf is not None:
+                    _doc = _Q.fusionner(_Q.charger(_cf), {}, _q, now.replace(tzinfo=datetime.timezone.utc))
+                    _m = now.replace(tzinfo=datetime.timezone.utc)
+                    _arr = [p for p in _Q.PARTS if not _Q.decider(_doc, p, 1, _m)['ok']]
+                    quota_lines.append("ℹ️ quota commun : " + (f"postes arrêtés : {', '.join(_arr)}" if _arr
+                                                                else "tous les postes peuvent dépenser"))
+            except Exception:  # noqa: BLE001
+                pass
         else:
             quota_lines.append("⚠️ en-têtes de quota absents de la réponse RapidAPI "
                                f"({_esc(_q.get('brut') or 'aucun')})")

@@ -8,6 +8,7 @@ import json, os, datetime, time
 import oddspapi_v5 as ov   # client commun OddsPapi v5 (RapidAPI, curl)
 import clv_store           # clv_history partitionné par mois (15/10/2026)
 import closing_store       # closing_lines chaud + archives mensuelles (16/10/2026)
+import quota_oddspapi as Q # 1072 (18/12/2026) : le quota commun du fournisseur (poste tennis_clv)
 
 # Auth v4 (ODDSPAPI_KEY/BASE) supprimée : gérée par oddspapi_v5.
 MARKET = '121'             # marché vainqueur tennis en v5 (info ; le client gère l'extraction)
@@ -195,8 +196,14 @@ def main():
 
     # 15/10/2026 : ajout dans la partition du MOIS COURANT (clv_store) ;
     # avant la migration, clv_store renvoie encore clv_history.jsonl.
+    # 1072 (18/12/2026, Lucas : « Ok revois le quota oddspapi ») : poste tennis_clv du quota commun. Refus : arrêt
+    # propre ; les matchs restants restent à faire (rien n'est marqué), repris au passage suivant.
+    garde = Q.garde('tennis_clv', ov=ov)
     with open(clv_store.append_path(), 'a', encoding='utf-8') as logf:
         for uid, m, fid, start in todo:
+            if not garde.peut(1):
+                print(garde.ligne('courbes complètes'))
+                break
             time.sleep(COOLDOWN)
             try:
                 curves = ov.historical_h2h_curve(fid, 'pinnacle')   # home=outcome121, away=122 (canonique v5)

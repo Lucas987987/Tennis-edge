@@ -328,6 +328,8 @@ def charger(dossier, saison):
             for eq in fe.get('Stats') or []:
                 for p in eq.get('PlayersStats') or []:
                     mn, pid, code = minutes(p.get('Minutes')), str(p.get('Player_ID') or '').strip(), p.get('Team')
+                    if mn <= 0 and pid and code in (m['dom'], m['ext']) and p.get('Player'):   # 1073 : « n'a pas joué »
+                        m.setdefault('dnp', {}).setdefault(code, []).append(nom_joueur(p.get('Player')))
                     if mn <= 0 or not pid or code not in (m['dom'], m['ext']):
                         continue
                     v = {'min': mn}
@@ -336,7 +338,14 @@ def charger(dossier, saison):
                             v[k] = float(p.get(off) or 0)
                         except (TypeError, ValueError):
                             v[k] = 0.0
-                    m['joueurs'].setdefault(code, []).append({'pid': pid, 'nom': nom_joueur(p.get('Player')), 'v': v})
+                    try:                                          # 1073 : fautes (FoulsCommited) pour la feuille complète
+                        v['pf'] = float(p.get('FoulsCommited') or 0)
+                    except (TypeError, ValueError):
+                        v['pf'] = 0.0
+                    x = {'pid': pid, 'nom': nom_joueur(p.get('Player')), 'v': v, 'titulaire': p.get('IsStarter') == 1}   # 1073
+                    if isinstance(p.get('Plusminus'), (int, float)) and not isinstance(p.get('Plusminus'), bool):
+                        x['pm'] = p['Plusminus']                  # 1073 : le +/− de la feuille officielle
+                    m['joueurs'].setdefault(code, []).append(x)
             q = fe.get('ByQuarter') or []
             if len(q) == 2 and all(isinstance(x, dict) for x in q):
                 def ligne(x):
@@ -493,6 +502,7 @@ h2{font-size:1.1rem;margin:0 0 8px}.sub{color:var(--dim);margin:0 0 12px}
 .ok{color:var(--ok)}.ko{color:var(--ko)}ul.l{padding-left:18px;margin:6px 0}ul.l li{margin:6px 0}small{color:var(--dim)}
 .sc{font-size:1.9rem;font-weight:700;margin:4px 0}
 table{border-collapse:collapse;font-size:.92rem;margin:6px 0}
+tr.tot td{font-weight:700;border-top:2px solid var(--line)}
 th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--dim);font-weight:600}
 th:first-child,td:first-child{text-align:left}td.n{white-space:normal}.cp th,.cp td{padding:4px 5px;font-size:.84rem}.cp td.n{min-width:96px;text-align:left}.hm td:first-child,.hm th:first-child{position:sticky;left:0;background:var(--panel);z-index:1}
 .nt{display:inline-block;min-width:24px;padding:0 5px;border-radius:6px;font-weight:700;color:#141225}.nt.h{background:#45F0A0}.nt.m{background:#E8B931}.nt.b{background:#FF9A3C}
@@ -660,9 +670,98 @@ def evenement(m, E, L='fr'):
             'organizer': {'@type': 'SportsOrganization', 'name': 'Euroleague Basketball', 'url': 'https://www.euroleaguebasketball.net'}}
 
 
+# ------------------------------------------------------------------------------------------------- feuille (1073)
+# 1073 (18/12/2026, Lucas : « après chaque match terminé, le résultat et les stats des joueurs, avec à côté ce que l'algo
+# avait annoncé ») — la feuille de match COMPLÈTE d'une page « match joué », commune à l'Europe et à la NBA
+# (basket/nba/pages_nba.py) : tous les joueurs entrés en jeu, triés par minutes ; minutes, points, rebonds, passes,
+# (évaluation en Europe), interceptions, contres, balles perdues, tirs, 3 points, lancers, fautes, +/− ; la ligne des
+# totaux ; les joueurs qui n'ont pas joué. Des faits de la feuille officielle. Aucune nouvelle
+# famille de pages : le contenu des pages existantes s'enrichit (scripts/seo_qualite.py inchangé).
+def _rt(r, t):
+    return f'{r:.0f}/{t:.0f}'
+
+
+def _pm(x):
+    if x is None:
+        return '–'
+    x = round(float(x))
+    return f'+{x}' if x > 0 else ('−' + str(-x) if x < 0 else '0')
+
+
+def table_feuille(m, code, entete, lien, L='fr', nba=False):
+    """Le panneau d'une équipe : la feuille complète (vide si l'équipe n'a aucune ligne). lien(p) → le nom (lien ou texte)."""
+    Lj = sorted(m['joueurs'].get(code, []), key=lambda p: (-p['v']['min'], p['nom']))
+    if not Lj:
+        return ''
+    g = lambda p, k: float(p['v'].get(k) or 0)   # noqa: E731
+    tirs = lambda p: (g(p, 't2r') + g(p, 't3r'), g(p, 't2t') + g(p, 't3t'))   # noqa: E731
+    tete = ([tx(L, 'Joueur', 'Player'), 'Min', 'Pts', 'Reb', tx(L, 'Passes', 'Ast')] + ([] if nba else [tx(L, 'Éval', 'PIR')])
+            + [tx(L, 'Int', 'Stl'), tx(L, 'Ctr', 'Blk'), tx(L, 'BP', 'TO'), tx(L, 'Tirs', 'FG'), tx(L, '3 pts', '3P'), tx(L, 'LF', 'FT'),
+               tx(L, 'F', 'PF'), '+/−'])
+
+    def cases(p):
+        t = tirs(p)
+        c = [f"{round(g(p, 'min'))}", f"<b>{g(p, 'pts'):.0f}</b>", f"{g(p, 'reb'):.0f}", f"{g(p, 'pd'):.0f}"]
+        if not nba:
+            c.append(f"{g(p, 'eval'):.0f}")
+        c += [f"{g(p, 'int'):.0f}", f"{g(p, 'ctr'):.0f}", f"{g(p, 'bp'):.0f}", _rt(*t), _rt(g(p, 't3r'), g(p, 't3t')),
+              _rt(g(p, 'lfr'), g(p, 'lft')), f"{g(p, 'pf'):.0f}", _pm(p.get('pm'))]
+        return c
+    lignes = ''.join('<tr><td class="n">' + lien(p) + ('*' if p.get('titulaire') else '') + '</td>'
+                     + ''.join(f'<td>{c}</td>' for c in cases(p)) + '</tr>' for p in Lj)
+    S = {k: sum(g(p, k) for p in Lj) for k in ('min', 'pts', 'reb', 'pd', 'eval', 'int', 'ctr', 'bp', 't2r', 't2t', 't3r', 't3t', 'lfr', 'lft', 'pf')}
+    tr_, tt_ = S['t2r'] + S['t3r'], S['t2t'] + S['t3t']
+    tot = [f"{round(S['min'])}", f"<b>{S['pts']:.0f}</b>", f"{S['reb']:.0f}", f"{S['pd']:.0f}"] + ([] if nba else [f"{S['eval']:.0f}"]) + [
+        f"{S['int']:.0f}", f"{S['ctr']:.0f}", f"{S['bp']:.0f}", _rt(tr_, tt_), _rt(S['t3r'], S['t3t']), _rt(S['lfr'], S['lft']), f"{S['pf']:.0f}", '']
+    ligne_tot = f'<tr class="tot"><td>{tx(L, "Total", "Total")}</td>' + ''.join(f'<td>{c}</td>' for c in tot) + '</tr>'
+    # (aucun pourcentage ici : une page de match sans % publié n'affiche aucun « N % », 775 — les tirs restent en réussis/tentés)
+    adresse = f"<p><small>{tx(L, '* dans le cinq de départ · Tirs, 3 pts, LF : réussis/tentés.', '* starter · FG, 3P, FT: made/attempted.')}</small></p>"
+    D = [x for x in (m.get('dnp') or {}).get(code) or [] if x]
+    dnp = (f"<p><small>{tx(L, 'N’ont pas joué', 'Did not play')}{' : ' if L == 'fr' else ': '}{e(', '.join(D))}.</small></p>" if D else '')
+    return (f'<div class="panel"><h2>{entete}</h2><table><tr>' + ''.join(f'<th>{x}</th>' for x in tete) + f'</tr>{lignes}{ligne_tot}</table>'
+            f'{adresse}{dnp}</div>')
+
+
+def resume_publie(x, depuis='2026-12-14'):
+    """Les projections publiées des joueurs les plus attendus d'un match JOUÉ, gardées par le suivi
+    (basket/projections_suivi.py : [[nom, valeur, bas, haut, réel]], figées avant le début), ou None."""
+    if not isinstance(x, dict) or not isinstance(x.get('resume'), list):
+        return None
+    debut, fige = str(x.get('debut') or ''), str(x.get('fige_le') or '')
+    if debut[:10] < depuis or (fige and debut and fige >= debut):
+        return None
+    R = [z for z in x['resume'] if isinstance(z, list) and len(z) >= 5 and z[0]
+         and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in z[1:5])]
+    return R or None
+
+
+def bloc_projections(resume, nommer, L='fr'):
+    """Le panneau « projections publiées avant le match » : ✅ dans la fourchette, ⚠️ au-dessus, ❌ en dessous."""
+    if not resume:
+        return ''
+    li = []
+    for nom, c, lo, hi, r in resume:
+        if lo <= r <= hi:
+            v, cl = tx(L, '✅ dans la fourchette', '✅ inside the range'), 'ok'
+        elif r > hi:
+            v, cl = tx(L, '⚠️ au-dessus de la fourchette', '⚠️ above the range'), 'ko'
+        else:
+            v, cl = tx(L, '❌ en dessous de la fourchette', '❌ below the range'), 'ko'
+        if L == 'fr':
+            li.append(f'<li><b>{e(nommer(nom))}</b> : {r:.0f} points (projection {nb(c, 1, L)}, fourchette {nb(lo, 0, L)} à {nb(hi, 0, L)}) — <span class="{cl}">{v}</span></li>')
+        else:
+            li.append(f'<li><b>{e(nommer(nom))}:</b> {r:.0f} points (projection {nb(c, 1, L)}, range {nb(lo, 0, L)} to {nb(hi, 0, L)}) — <span class="{cl}">{v}</span></li>')
+    titre_ = tx(L, "Les projections de l'algo, publiées avant le match", "The algo's projections, published before the match")
+    note = tx(L, "Les joueurs les plus attendus aux points. La projection et sa fourchette (8 fois sur 10, la valeur tombe dedans) ont été publiées avant le match, figées, puis comparées au réel : erreurs comprises.",
+              'The players expected to score the most. The projection and its range (8 times out of 10, the figure lands inside) were published before the match, frozen, then compared with the actual figure: misses included.')
+    return f'<div class="panel"><h2>{titre_}</h2><ul class="l">{"".join(li)}</ul><p><small>{note}</small></p></div>'
+
+
 # ------------------------------------------------------------------------------------------------- pages
-def page_match(m, E, J, p_publie=None, L='fr'):
-    """Un match JOUÉ : résultat, quart-temps, % publié avant le match (s'il a été suivi) et verdict, feuille de match."""
+def page_match(m, E, J, p_publie=None, L='fr', resume=None):
+    """Un match JOUÉ : résultat, quart-temps, % publié avant le match (s'il a été suivi) et verdict, feuille de match.
+    1073 : la feuille complète (table_feuille) et, s'il y en a, les projections des joueurs publiées avant le match
+    (resume : [[nom, valeur, bas, haut, réel]], suivi des projections, basket/projections_suivi.py)."""
     B = base(L)
     comp = COMPS[m['comp']][0]
     dom_gagne = m['pd'] > m['pe']
@@ -698,13 +797,10 @@ def page_match(m, E, J, p_publie=None, L='fr'):
                             for n, Lq, t in ((m['nom_dom'], a, m['pd']), (m['nom_ext'], b, m['pe']))) + '</table>')
     feuilles = ''
     for code, nom in ((m['dom'], m['nom_dom']), (m['ext'], m['nom_ext'])):
-        Lj = sorted(m['joueurs'].get(code, []), key=lambda p: (-p['v']['min'], p['nom']))
-        if not Lj:
-            continue
-        lignes = ''.join(f"<tr><td class=\"n\">{lien_joueur(J, p['pid'], p['nom'], L)}</td><td>{round(p['v']['min'])}</td><td><b>{p['v']['pts']:.0f}</b></td>"
-                         f"<td>{p['v']['reb']:.0f}</td><td>{p['v']['pd']:.0f}</td><td>{p['v']['eval']:.0f}</td></tr>" for p in Lj)
-        feuilles += (f'<div class="panel"><h2>{lien_equipe(E, m["comp"], code, nom, L)}</h2><table><tr><th>{tx(L, "Joueur", "Player")}</th><th>Min</th><th>Pts</th>'
-                     f'<th>Reb</th><th>{tx(L, "Passes", "Ast")}</th><th>{tx(L, "Éval", "PIR")}</th></tr>{lignes}</table></div>')
+        # 1073 : la feuille COMPLÈTE (tirs, 3 points, lancers, interceptions, contres, balles perdues, fautes, +/−), triée
+        # par minutes, avec la ligne des totaux et les joueurs qui n'ont pas joué
+        feuilles += table_feuille(m, code, lien_equipe(E, m["comp"], code, nom, L), lambda p: lien_joueur(J, p['pid'], p['nom'], L), L)
+    feuilles = bloc_projections(resume, nom_joueur, L) + feuilles     # 1073 : les projections publiées avant le match
     if L == 'fr':
         quoi = "résultat et pronostic de l'algo" if p_publie is not None else 'résultat et statistiques'   # 775 : jamais « pronostic » sans % publié
     else:
@@ -1841,6 +1937,7 @@ def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES, car
     E = equipes_de(joues, venir)
     J = joueurs_de(joues)
     P = publies(suivi, joues)
+    RS = {m['id']: resume_publie((suivi or {}).get(f"{m['comp']}{m['saison']}_{m['num']}")) for m in joues}   # 1073
     charger_profils(brut)                                        # 889
     PROFIL['curio'] = bool(page_curiosites(E, auj, 'fr'))        # 889 : un lien seulement si la page existe
     pages, plan = {}, []
@@ -1889,7 +1986,7 @@ def generer(brut, suivi=None, libre=None, aujourd_hui=None, langues=LANGUES, car
         for m in venir:
             poser(L, f"{BASE}/match/{m['id']}", page_a_venir(m, E, J, L), jour, 'basket_match_a_venir')   # 1065 : gardées
         for m in joues:                                          # 1065 : feuille de match complète — gardées (R6 seulement)
-            poser(L, f"{BASE}/match/{m['id']}", page_match(m, E, J, P.get(m['id']), L), min(jour, max(m['date'].isoformat(), LANCEMENT)), 'basket_match_joue')
+            poser(L, f"{BASE}/match/{m['id']}", page_match(m, E, J, P.get(m['id']), L, resume=RS.get(m['id'])), min(jour, max(m['date'].isoformat(), LANCEMENT)), 'basket_match_joue')
         for x in E.values():
             poser(L, f"{BASE}/equipe/{x['slug']}", page_equipe(x, E, J, L), min(jour, max(x['matchs'][-1]['date'].isoformat(), LANCEMENT)), 'basket_equipe')
         for j in sorted(J.values(), key=lambda j: -len(j['lignes'])):   # 1065 : R7 — « bien remplie » : BASKET_JOUEUR_MIN matchs joués

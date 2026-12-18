@@ -80,7 +80,14 @@ def main():
     todo = [(uid, fid) for uid, fid, _ in todo[:MAX]]
     print(f"{len(todo)} matchs a resoudre (cache: {len(cache)})")
     got = 0
+    # 1072 (18/12/2026, Lucas : « Ok revois le quota oddspapi ») : poste tennis_resultats du quota commun. Refus : arrêt
+    # propre, les matchs restants sont repris au passage suivant. Sans mémoire commune : rien ne change.
+    import quota_oddspapi as Q
+    garde = Q.garde('tennis_resultats', ov=ov)
     for uid, fid in todo:
+        if not garde.peut(1):
+            print(garde.ligne('résultats des sets'))
+            break
         time.sleep(COOL)
         try:
             r = ov.settlement_result(fid)

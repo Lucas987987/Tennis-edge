@@ -34,6 +34,14 @@ bilan) vit au coffre R2 privé (prive/tennis_de_table/), les deux fichiers du si
 Requêtes AllSportsApi : 2 par passage (les matchs du jour de Paris de chaque ligue) + 2 tant que la collecte de la veille
 n'est pas faite (vers 6 h UTC, pour que l'Elo tienne compte des matchs de la veille) + 1 la première fois (numéros des
 ligues). Soit une soixantaine par jour.
+1071 (18/12/2026, Lucas : « Adapte le ping pong et le badminton ») — en formule gratuite (100 requêtes par jour,
+scripts/allsports_budget.py, part de ce script : 31) : un passage toutes les 3 heures (1033) et, à chaque passage, une
+ligue n'est redemandée que si son programme du jour n'a pas encore été lu, si sa dernière réponse du jour avait des
+matchs du jour (journée en cours : résultats, tours suivants), ou si un match publié a passé son heure sans être jugé.
+Une seule requête par ligue couvre le programme ET les résultats de tous ses matchs (la Pologne en a ~300 par jour :
+les demander un par un coûterait bien plus). La veille n'est plus demandée : la collecte quotidienne l'apporte à
+l'Elo. Soit 9 à 16 requêtes par jour (International sans tournoi : 1). Les matchs passés restent sur la page (état au
+coffre) même quand rien n'est redemandé.
 Usage : python tennis_de_table/pronostics_tt.py [racine]
 """
 import datetime as dt
@@ -282,10 +290,11 @@ def categories(c, d, etat):
     return cats
 
 
-def matchs_du_jour(c, d, cats):
-    """[ligne] des deux ligues (la réponse d'une ligue couvre le jour ± 12 h) ; None si une ligue n'a pas répondu."""
+def matchs_du_jour(c, d, cats, ligues=LIGUES):
+    """[ligne] des deux ligues (la réponse d'une ligue couvre le jour ± 12 h) ; None si une ligue n'a pas répondu.
+    1071 : ligues = celles à redemander ce passage (formule gratuite)."""
     out = []
-    for lg in LIGUES:
+    for lg in ligues:
         if lg not in cats:
             continue
         code, doc = c.get(f'/api/{SPORT}/category/{cats[lg]}/events/{d.day}/{d.month}/{d.year}')
@@ -295,6 +304,31 @@ def matchs_du_jour(c, d, cats):
             if e.get('id') and e.get('startTimestamp'):
                 out.append(ligne_api(e, lg))
     return out
+
+
+def ligues_a_demander(etat, d, maintenant):
+    """1071 (formule gratuite) — les ligues à redemander ce passage : programme du jour pas encore lu, OU dernière
+    réponse du jour avec des matchs du jour (journée en cours : résultats, tours suivants publiés au fil de l'eau), OU
+    un match publié (pronostic fait) dont l'heure est passée sans verdict. Les autres ne coûtent rien."""
+    ts = int(maintenant.timestamp())
+    lus = etat.get('lu_1071') or {}
+    M = (etat.get('matchs') or {}).values()
+    out = []
+    for lg in LIGUES:
+        lu = lus.get(lg) or {}
+        attente = any(x.get('ligue') == lg and 'p_h' in x and not x.get('juge') and x.get('statut') != ANNULE
+                      and int(x.get('t') or 0) <= ts for x in M)
+        if lu.get('jour') != d.isoformat() or int(lu.get('n') or 0) > 0 or attente:
+            out.append(lg)
+    return out
+
+
+def noter_lus(etat, d, ligues, lignes):
+    """1071 : retient, par ligue lue ce passage, le jour et le nombre de matchs du jour de Paris dans la réponse."""
+    lus = etat.setdefault('lu_1071', {})
+    for lg in ligues:
+        lus[lg] = {'jour': d.isoformat(),
+                   'n': sum(1 for r in lignes if r.get('ligue') == lg and jour_paris(r['t']) == d.isoformat())}
 
 
 def veille_collectee(racine, jour):
@@ -663,7 +697,8 @@ def cartes_partage(journal=print):
     return carte
 
 
-def passage(racine, client, cf, maintenant=None, journal=print):
+def passage(racine, client, cf, maintenant=None, journal=print, economie=False):
+    """economie (1071) : formule gratuite — seulement les ligues à redemander, jamais la veille (voir l'en-tête)."""
     maintenant = maintenant or dt.datetime.now(dt.timezone.utc)
     brut = cf.get(CLE_ETAT)
     etat = json.loads(brut) if brut else {}
@@ -674,10 +709,17 @@ def passage(racine, client, cf, maintenant=None, journal=print):
     cats = categories(client, d, etat)
     lignes = []
     veille = d - dt.timedelta(days=1)
-    if not veille_collectee(racine, veille):          # avant la collecte de 6 h UTC : la veille aussi, pour l'Elo
-        lv = matchs_du_jour(client, veille, cats)
-        lignes += lv or []
-    lj = matchs_du_jour(client, d, cats)
+    if economie:                                      # 1071 : formule gratuite
+        a_lire = [lg for lg in ligues_a_demander(etat, d, maintenant) if lg in cats]
+        lj = matchs_du_jour(client, d, cats, a_lire) if a_lire else []
+        if lj is not None:
+            noter_lus(etat, d, a_lire, lj)
+        journal(f'tennis de table : formule gratuite, {len(a_lire)} ligue(s) redemandée(s) sur {len(LIGUES)}')
+    else:
+        if not veille_collectee(racine, veille):      # avant la collecte de 6 h UTC : la veille aussi, pour l'Elo
+            lv = matchs_du_jour(client, veille, cats)
+            lignes += lv or []
+        lj = matchs_du_jour(client, d, cats)
     lignes = None if lj is None else lignes + lj
     if lignes is None:
         journal('tennis de table : une ligue n\'a pas répondu, rien de publié ce passage')
@@ -726,13 +768,17 @@ def main(argv):
         print('::warning::pronostics tennis de table : coffre R2 indisponible, rien de publié')
         return 0
     import allsports as AS
+    import allsports_budget as AB
+    budget = AB.depuis_env('tt_pronostics', store=cf)        # 1071 : compte du jour au coffre (formule gratuite)
     if not AS.creneau_gratuit(int(os.environ.get('TT_TOUTES_LES_GRATUIT', '3')), 41):   # 1033 : formule gratuite
         print('pronostics tennis de table : formule gratuite, hors créneau (une heure sur 3) — rien de demandé')
         return 0
     try:
-        passage(racine, AS.Client(cle, minutes=float(os.environ.get('TT_MINUTES', '10'))), cf)
+        passage(racine, AS.Client(cle, minutes=float(os.environ.get('TT_MINUTES', '10')), budget=budget), cf,
+                economie=AS.formule_gratuite())               # 1071
     except AS.Arret as e:
         print(f'::warning::pronostics tennis de table : arrêt du client ({e})')
+    print(budget.fin())
     return 0
 
 
