@@ -13,8 +13,9 @@ maintenant la feuille complète, équipe par équipe ; il lui manquait :
   * « hors_proj » : {dom: [...], ext: [...]} les joueurs entrés en jeu SANS projection de l'algo (souvent un jeune
     entré en fin de match) — {id, nom, r (18 valeurs, même ordre), tit, pm}. Sans eux, les totaux de l'équipe ne
     redonnaient pas le score ;
-  * « dnp » : {dom: [...], ext: [...]} les joueurs de la feuille qui n'ont PAS joué — {nom, raison} (la raison n'existe
-    qu'en NBA : « Coach's decision », blessure…).
+  * « dnp » : {dom: [...], ext: [...]} les joueurs de la feuille qui n'ont PAS joué — {nom, raison, raison_en} (la
+    raison n'existe qu'en NBA ; 1075 : traduite en français, « choix de l'entraîneur », « entorse de la cheville
+    droite »…, avec sa version anglaise reconstruite pour l'appli en anglais).
 Seulement des faits de la feuille officielle (EuroLeague : live.euroleague.net, champs IsStarter, Plusminus, Minutes
 « DNP » ; NBA : collecte ESPN, colonnes titulaire et +/−, liste « absents »). Rien n'entre dans un calcul de l'algo.
 Accès : comme tout le reste d'un match terminé, ces champs sont publics (la version libre garde les matchs commencés
@@ -24,6 +25,10 @@ Jamais bloquant : l'appelant entoure l'appel d'un try ; une feuille absente ou i
 import gzip
 import json
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import raisons_absence as RA  # noqa: E402 — 1075 : les raisons d'absence NBA en français
 
 NOMS18 = ['minutes', 'points', 't2_reussis', 't2_tentes', 't3_reussis', 't3_tentes', 'lf_reussis', 'lf_tentes', 'rebonds_off',
           'rebonds_def', 'rebonds', 'passes', 'interceptions', 'pertes', 'contres', 'fautes', 'fautes_provoquees', 'evaluation']
@@ -115,7 +120,12 @@ def completer_bloc(bloc, lignes_par_cote, prefixe):
             jid = f"{prefixe}:{x['pid']}"
             if x['mn'] <= 0:
                 if jid not in connus:
-                    N.append({'nom': x['nom'], **({'raison': x['raison']} if x.get('raison') else {})})
+                    e = {'nom': x['nom']}
+                    if x.get('raison'):
+                        e['raison'] = x['raison']
+                        if x.get('raison_en'):
+                            e['raison_en'] = x['raison_en']   # 1075 : la même raison pour l'appli en anglais
+                    N.append(e)
                 continue
             j = connus.get(jid)
             if j is not None:
@@ -195,8 +205,12 @@ def completer_nba(bloc, brut_m):
         L = [x for x in (ligne_nba(j) for j in ((brut_m.get('joueurs') or {}).get(code) or []) if isinstance(j, list)) if x]
         for a in ((brut_m.get('absents') or {}).get(code) or []):
             if isinstance(a, list) and len(a) >= 2 and str(a[0]).strip():
+                # 1075 (18/12/2026, Lucas : « les raisons d'absence NBA sont en anglais ») : la raison ESPN (« LEFT
+                # HAMSTRING STRAIN ») est traduite ici (basket/raisons_absence.py) ; le texte anglais d'origine ne part
+                # pas dans le fichier public (une raison non reconnue → « blessure » ou « absent »).
+                fr, en = RA.traduire(a[2]) if len(a) > 2 and a[2] else ('', '')
                 L.append({'pid': str(a[0]).strip(), 'nom': str(a[1]).strip(), 'mn': 0.0, 'r': None, 'tit': 0, 'pm': None,
-                          'raison': str(a[2]).strip()[:60] if len(a) > 2 and a[2] else ''})
+                          'raison': fr, 'raison_en': en})
         lignes[c] = L
     return completer_bloc(bloc, lignes, 'N')
 
