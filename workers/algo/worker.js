@@ -659,7 +659,7 @@ export const COUPES_FOOT = new Set(['CL', 'EL', 'ECL']);
 export function jourLondres(iso) {
   try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso)); } catch (e) { return ''; }
 }
-export function lireTableauFoot(j, div, noms) {
+export function lireTableauFoot(j, div, noms, ids = null) {   // 1077 : ids (facultatif) reçoit {id du site: id ESPN du match}
   const out = {}, t = (noms && noms[div]) || {}, coupe = COUPES_FOOT.has(div);
   for (const ev of (j && Array.isArray(j.events) ? j.events : [])) {
     const c = ev && Array.isArray(ev.competitions) ? ev.competitions[0] || {} : {};
@@ -672,6 +672,11 @@ export function lireTableauFoot(j, div, noms) {
     const a = parseInt(cpt.home.score, 10), b = parseInt(cpt.away.score, 10);
     if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
     out[`${div}:${jour}:${dom}:${ext}`] = { a, b, etat: st.state === 'post' ? 'fini' : 'live', detail: String(st.shortDetail || st.detail || '').slice(0, 20) };
+    // 1077 (18/12/2026, Lucas : « en direct les buteurs et passeurs ? Cartons etc. ») : les buts et les rouges du tableau
+    // (« details », déjà lu : aucune requête de plus) pour la carte de la liste — la clé n'existe que s'il y en a
+    const bu = butsTableauFoot(c, cpt, a, b);
+    if (bu.length) out[`${div}:${jour}:${dom}:${ext}`].bu = bu;
+    if (ids) ids[`${div}:${jour}:${dom}:${ext}`] = String(ev.id || c.id || '');
   }
   return out;
 }
@@ -761,6 +766,185 @@ export async function footCompo(env, url, maintenant = Date.now(), lire = fetch)
     if (r && r.ok) compo = lireCompoFoot(JSON.parse((await r.text()) || 'null'));
   } catch (e) { compo = {}; }
   return new Response(JSON.stringify({ maj: new Date(maintenant).toISOString(), compo }), { headers: h });
+}
+
+// ------------------------------------------------------------------ 1077 : foot, chronologie et statistiques en direct
+// 1077 (18/12/2026, Lucas : « Est-ce que l'on peut avoir en direct les buteurs et passeurs ? Cartons etc. Les stats ? »)
+// Des FAITS, publics comme le score en direct ; rien n'entre dans le % de l'algo ni dans le bilan.
+// /foot/match.json?m=<id du site> : la feuille d'UN match commencé (ou terminé depuis moins de 36 h) des 7 championnats
+// et des Coupes d'Europe — relue sur le résumé public du match (« summary?event= » : keyEvents, boxscore, rosters), en
+// lecture seule, sans clé. Le match est retrouvé dans le document du foot (foot_libre.json) : son identifiant de source
+// (clé « espn », 1009) ou, sinon, le tableau du jour de sa compétition traduit avec la table des noms (953/988, le même
+// tableau que /foot/direct.json, même cache). La route ne relaie jamais une adresse choisie par le visiteur ; un match
+// non rattaché répond 404 (la fiche n'affiche alors simplement pas la chronologie).
+// JAMAIS DE RAFALE : (1) le résultat de chaque match est gardé en mémoire 30 s pendant le direct, 1 h une fois terminé,
+// et les demandes simultanées d'un même match attendent la MÊME lecture (une seule promesse en vol) ; (2) la réponse est
+// rangée dans le cache d'arête (caches.default) pour la même durée ; (3) la lecture ESPN elle-même porte cf.cacheTtl
+// (30 s / 3600 s, comme le tableau). Une lecture ESPN par match et par période de cache, quel que soit le public.
+// Réponse : {maj, etat: live|fini|pre, detail, a, b, ev: [[minute, type, côté, joueur, second]], mt?, st?, compo?}
+//   type : but (second = passeur décisif quand la source le donne), pen, csc, jaune, jaune2 (2e jaune), rouge,
+//   remp (joueur = entrant, second = sortant), var (second = « refuse » pour un but refusé), penrate (penalty manqué),
+//   mt (mi-temps : second = score à la pause) ; côté : dom / ext / "".
+export const FOOT_MATCH = '/foot/match.json';
+export const FEUILLE_DIRECT_S = 30, FEUILLE_FINI_S = 3600;
+export const FEUILLE_AVANT_MS = 10 * 60e3, FEUILLE_APRES_MS = 36 * 3600e3, FEUILLE_FINI_MS = 3 * 3600e3;
+export const STATS_ESPN_FOOT = { possessionPct: 'possession', totalShots: 'tirs', shotsOnTarget: 'cadres', wonCorners: 'corners',
+  foulsCommitted: 'fautes', offsides: 'hors_jeu', yellowCards: 'jaunes', redCards: 'rouges', saves: 'arrets',
+  totalPasses: 'passes', accuratePasses: 'passes_reussies' };
+const txtFoot = (x, n) => (typeof x === 'string' || typeof x === 'number') ? String(x).replace(/\s+/g, ' ').trim().slice(0, n) : '';
+// Un événement du tableau (« details » : athletesInvolved, yellowCard…) ou du résumé (« keyEvents » : participants,
+// type.text, text) → [minute, type, côté, joueur, second] ou null (coup d'envoi, fin, tirs au but : ignorés).
+export function evenementFoot(x, cotes) {
+  if (!x || typeof x !== 'object' || x.shootout) return null;
+  const ty = (x.type && typeof x.type === 'object') ? x.type : {};
+  const t = `${txtFoot(ty.text, 80)} ${txtFoot(ty.type, 40)}`.toLowerCase(), brut = `${txtFoot(x.text, 400)} ${txtFoot(x.shortText, 120)}`, bl = brut.toLowerCase();
+  const nomA = a => a && typeof a === 'object' ? txtFoot(a.displayName || a.fullName || a.shortName, 60) : '';
+  let qui = (Array.isArray(x.athletesInvolved) ? x.athletesInvolved : []).map(nomA).filter(Boolean);
+  if (!qui.length) qui = (Array.isArray(x.participants) ? x.participants : []).map(p => nomA(p && p.athlete)).filter(Boolean);
+  const minute = txtFoot(x.clock && x.clock.displayValue, 8), cote = (cotes || {})[String((x.team && x.team.id) || '')] || '';
+  const ev = (type, j = qui[0] || '', s = '') => [minute, type, cote, j, s];
+  if (/half ?time|mi-temps/.test(t)) return ['', 'mt', '', '', ''];
+  if (/\bvar\b|disallow|no goal|overturn/.test(t)) return ev('var', qui[0] || '', /disallow|no goal/.test(t + ' ' + bl) ? 'refuse' : '');
+  if (/penalty/.test(t) && /miss|saved|save\b/.test(t)) return ev('penrate');
+  const but = x.scoringPlay === true || ((/\bgoal\b/.test(t) || /penalty - scored/.test(t)) && !/goal ?kick/.test(t));
+  if (but) {
+    if (x.ownGoal === true || /own goal/.test(t)) return ev('csc');
+    if (x.penaltyKick === true || /penalty/.test(t)) return ev('pen');
+    let passe = qui[1] || '';
+    if (!passe) { const r = brut.match(/Assisted by ([^.,]{2,60}?)(?:\s+(?:with|following|after)\b|[.,]|$)/); if (r) passe = txtFoot(r[1], 60); }
+    return ev('but', qui[0] || '', passe);
+  }
+  if (x.redCard === true || /red[ -]card/.test(t)) return ev(/yellow|second/.test(t) || /second yellow/.test(bl) ? 'jaune2' : 'rouge');
+  if (x.yellowCard === true || /yellow[ -]card/.test(t)) return ev('jaune');
+  if (/substitution/.test(t)) {
+    const r = brut.match(/([^.,!;]{2,60}?) replaces ([^.,!;]{2,60}?)(?:\s+because\b|[.,!;]|$)/);
+    return r ? ev('remp', txtFoot(r[1], 60), txtFoot(r[2], 60)) : ev('remp', qui[0] || '', qui[1] || '');
+  }
+  return null;
+}
+// La liste mise au propre : 2e jaune reconnu (et le rouge en double de la même minute retiré), côté des buts contre son
+// camp vérifié avec le score (on ne devine jamais : seulement si l'inversion fait coller le score), score à la pause.
+export function finirEvenementsFoot(L, a, b) {
+  const out = [], jaunes = {};
+  for (const e of L) {
+    if (!e) continue;
+    const k = e[2] + '|' + e[3];
+    if (e[1] === 'jaune' && e[3]) { if (jaunes[k]) e[1] = 'jaune2'; jaunes[k] = (jaunes[k] || 0) + 1; }
+    if (e[1] === 'rouge' && e[3] && out.some(p => p[1] === 'jaune2' && p[2] + '|' + p[3] === k && p[0] === e[0])) continue;
+    if (e[1] === 'mt' && out.some(p => p[1] === 'mt')) continue;
+    out.push(e);
+  }
+  const compte = () => { const n = { dom: 0, ext: 0 }; for (const e of out) if (['but', 'pen', 'csc'].includes(e[1]) && n[e[2]] !== undefined) n[e[2]]++; return n; };
+  let n = compte();
+  if (Number.isFinite(a) && Number.isFinite(b) && (n.dom !== a || n.ext !== b)) {
+    const inv = out.map(e => e[1] === 'csc' && (e[2] === 'dom' || e[2] === 'ext') ? [e[0], e[1], e[2] === 'dom' ? 'ext' : 'dom', e[3], e[4]] : e);
+    const m = { dom: 0, ext: 0 }; for (const e of inv) if (['but', 'pen', 'csc'].includes(e[1]) && m[e[2]] !== undefined) m[e[2]]++;
+    if (m.dom === a && m.ext === b) { out.splice(0, out.length, ...inv); n = m; }
+  }
+  const s = { dom: 0, ext: 0 };
+  for (const e of out) {
+    if (['but', 'pen', 'csc'].includes(e[1]) && s[e[2]] !== undefined) s[e[2]]++;
+    if (e[1] === 'mt') { e[0] = e[0] || "45'"; e[4] = `${s.dom}-${s.ext}`; }
+  }
+  return out.slice(0, 160);
+}
+// Le tableau (une compétition entière, déjà lu pour le score) : les buts et les rouges d'un match, pour la carte.
+export function butsTableauFoot(c, cpt, a, b) {
+  const cotes = {};
+  for (const [ha, cote] of [['home', 'dom'], ['away', 'ext']]) { const x = cpt && cpt[ha]; if (x) cotes[String((x.team && x.team.id) || x.id || '')] = cote; }
+  delete cotes[''];
+  const L = (Array.isArray(c && c.details) ? c.details : []).map(x => evenementFoot(x, cotes)).filter(e => e && e[1] !== 'mt');
+  return finirEvenementsFoot(L, a, b).filter(e => ['but', 'pen', 'csc', 'rouge', 'jaune2'].includes(e[1])).map(e => e.slice(0, 4)).slice(0, 40);
+}
+// Le résumé d'un match → la feuille (lecture défensive : un champ absent ne donne rien, jamais une erreur).
+export function lireResumeFoot(j) {
+  const comp = ((((j || {}).header || {}).competitions || [])[0]) || {};
+  const cpt = {}, cotes = {};
+  for (const c of Array.isArray(comp.competitors) ? comp.competitors : []) {
+    const cote = { home: 'dom', away: 'ext' }[c && c.homeAway];
+    if (!cote) continue;
+    cpt[cote] = c;
+    const id = String(c.id || (c.team && c.team.id) || '');
+    if (id) cotes[id] = cote;
+  }
+  const st = ((comp.status || {}).type) || {};
+  const a = parseInt(cpt.dom && cpt.dom.score, 10), b = parseInt(cpt.ext && cpt.ext.score, 10);
+  const out = { etat: st.state === 'post' || st.completed === true ? 'fini' : st.state === 'in' ? 'live' : 'pre', detail: txtFoot(st.shortDetail || st.detail, 20) };
+  if (Number.isFinite(a) && Number.isFinite(b)) { out.a = a; out.b = b; }
+  const brut = (j && Array.isArray(j.keyEvents) && j.keyEvents.length) ? j.keyEvents : (Array.isArray(comp.details) ? comp.details : []);
+  const ev = finirEvenementsFoot(brut.map(x => evenementFoot(x, cotes)), out.a, out.b);
+  out.ev = out.etat === 'pre' ? [] : ev;
+  const mt = ev.find(e => e[1] === 'mt');
+  if (mt) out.mt = mt[4].split('-').map(Number);
+  const val = (x) => { const v = parseFloat(String(x && (x.displayValue != null ? x.displayValue : x.value)).replace('%', '').replace(',', '.')); return Number.isFinite(v) && Math.abs(v) < 1e5 ? v : null; };
+  const S = { dom: {}, ext: {} };
+  for (const t of (((j || {}).boxscore || {}).teams || [])) {
+    const cote = { home: 'dom', away: 'ext' }[t && t.homeAway] || cotes[String((t && t.team && t.team.id) || '')];
+    if (!cote) continue;
+    for (const x of Array.isArray(t.statistics) ? t.statistics : []) {
+      const k = STATS_ESPN_FOOT[x && x.name], v = val(x);
+      if (k && v !== null) S[cote][k] = k === 'possession' ? Math.round(v * 10) / 10 : Math.round(v);
+    }
+  }
+  const stats = {};
+  for (const k of Object.values(STATS_ESPN_FOOT)) if (k in S.dom && k in S.ext) stats[k] = [S.dom[k], S.ext[k]];
+  if (Object.keys(stats).length && out.etat !== 'pre') out.st = stats;
+  const compo = lireCompoFoot(j);
+  if (compo.dom || compo.ext) out.compo = compo;
+  return out;
+}
+// Mémoire de l'isolat : {id: {exp, p}} — une promesse par match et par période, partagée par les demandes simultanées.
+export const FEUILLES_FOOT = new Map();
+const ymdFoot = t => new Date(t).toISOString().slice(0, 10).replace(/-/g, '');
+async function lireFeuilleFoot(env, id, maintenant, lire) {
+  let doc = null;
+  try { const o = await depuisR2(env, 'site/algo/foot_libre.json'); if (o) doc = await new Response(o.body).json(); } catch (e) { doc = null; }
+  const m = ((doc && doc.matchs) || []).find(x => x && x.id === id);
+  const t = m ? Date.parse(m.debut) : NaN;
+  if (!m || !LIGUES_ESPN_FOOT[m.div] || !Number.isFinite(t) || maintenant < t - FEUILLE_AVANT_MS || maintenant > t + FEUILLE_APRES_MS) return { code: 404, ttl: FEUILLE_DIRECT_S };
+  const ua = { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (GameSetAlgo feuille de match foot ; lecture seule)' };
+  const fini = !!m.fini || maintenant > t + FEUILLE_FINI_MS, ttl = fini ? FEUILLE_FINI_S : FEUILLE_DIRECT_S;
+  let ref = Array.isArray(m.espn) && /^[a-z0-9._]{3,30}$/.test(String(m.espn[0])) && /^\d{1,12}$/.test(String(m.espn[1])) ? [String(m.espn[0]), String(m.espn[1])] : null;
+  if (!ref) {   // le tableau de la compétition (le même que /foot/direct.json pendant le direct ; celui du jour du match ensuite)
+    let noms = null;
+    if (!COUPES_FOOT.has(m.div)) {
+      try { const o = await depuisR2(env, 'site/algo/foot_noms.json'); if (o) noms = await new Response(o.body).json(); } catch (e) { noms = null; }
+      if (!noms) return { code: 404, ttl };
+    }
+    try {
+      const enCours = maintenant < t + 4 * 3600e3;
+      const r = await lire(`${ESPN_FOOT}/${LIGUES_ESPN_FOOT[m.div]}/scoreboard${enCours ? '' : '?dates=' + ymdFoot(t)}`, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (GameSetAlgo direct foot ; lecture seule)' }, cf: { cacheTtl: enCours ? 30 : FEUILLE_FINI_S, cacheEverything: true } });
+      const ids = {};
+      if (r && r.ok) lireTableauFoot(JSON.parse((await r.text()) || 'null'), m.div, noms, ids);
+      if (/^\d{1,12}$/.test(ids[id] || '')) ref = [LIGUES_ESPN_FOOT[m.div], ids[id]];
+    } catch (e) { ref = null; }
+    if (!ref) return { code: 404, ttl: FEUILLE_DIRECT_S };   // non rattaché : rien (nouvel essai à la période suivante)
+  }
+  try {
+    const r = await lire(`${ESPN_FOOT}/${ref[0]}/summary?event=${ref[1]}`, { headers: ua, cf: { cacheTtl: ttl, cacheEverything: true } });
+    if (!r || !r.ok) return { code: 502, ttl: FEUILLE_DIRECT_S };
+    const f = lireResumeFoot(JSON.parse((await r.text()) || 'null'));
+    return { code: 200, ttl: f.etat === 'fini' ? FEUILLE_FINI_S : ttl, f };
+  } catch (e) { return { code: 502, ttl: FEUILLE_DIRECT_S }; }
+}
+export async function footMatch(env, url, maintenant = Date.now(), lire = fetch, cache = (typeof caches !== 'undefined' && caches && caches.default) || null) {
+  const id = String(url.searchParams.get('m') || '').slice(0, 200);
+  const json = (corps, code, ttl) => new Response(corps, { status: code, headers: { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': `public, max-age=${ttl}` } });
+  if (!id || !/^[A-Z0-9]{1,4}:20\d\d-\d\d-\d\d:/.test(id)) return json('{}', 400, 60);
+  const cle = `${SITE_OFFICIEL}${FOOT_MATCH}?m=${encodeURIComponent(id)}`;
+  if (cache) { try { const vu = await cache.match(cle); if (vu) return vu; } catch (e) { /* cache indisponible : la mémoire suffit */ } }
+  let v = FEUILLES_FOOT.get(id);
+  if (!v || v.exp <= maintenant) {
+    if (FEUILLES_FOOT.size > 300) for (const [k, x] of FEUILLES_FOOT) if (x.exp <= maintenant) FEUILLES_FOOT.delete(k);
+    v = { exp: maintenant + FEUILLE_DIRECT_S * 1000, p: null };
+    v.p = lireFeuilleFoot(env, id, maintenant, lire).catch(() => ({ code: 502, ttl: FEUILLE_DIRECT_S }))
+      .then(x => { v.exp = maintenant + x.ttl * 1000; return x; });
+    FEUILLES_FOOT.set(id, v);
+  }
+  const x = await v.p;
+  const rep = json(x.code === 200 ? JSON.stringify({ maj: new Date(maintenant).toISOString(), ...x.f }) : '{}', x.code, x.ttl);
+  if (cache) { try { await cache.put(cle, rep.clone()); } catch (e) { /* rien */ } }
+  return rep;
 }
 
 // ------------------------------------------------------------------ 334 : site privé (Lab, tableau)
@@ -2134,6 +2318,7 @@ export default {
     if (url.pathname === '/basket/direct.json') return basketDirect(env);   // 764 : scores du basket en direct
     if (url.pathname === '/foot/direct.json') return footDirect(env);   // 953 : scores du foot en direct (ESPN)
     if (url.pathname === FOOT_COMPO) return footCompo(env, url);   // 1009 : la composition d'un match, en direct
+    if (url.pathname === FOOT_MATCH) return footMatch(env, url);   // 1077 : la feuille d'un match (chronologie, statistiques), en direct
     if (url.pathname === FOOT_EQUIPES) {                           // 1009 : effectifs et absents (public : des faits)
       const o = await depuisR2(env, 'site/algo/foot/equipes.json');
       return o ? new Response(o.body, { headers: { ...SECURITE, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } })
