@@ -1978,10 +1978,14 @@ def adresses_indexnow(modifiees, plafond=PLAFOND_INDEXNOW, racine='basket'):
     return [f'{SITE}/{c[:-5]}' for c in pages[:max(0, plafond)]]
 
 
-def signaler_indexnow(modifiees, journal=print, envoyer=None, racine='basket'):
+def signaler_indexnow(modifiees, journal=print, envoyer=None, racine='basket', pages=None):
     """775 : signale à IndexNow (Bing, Yandex, Seznam, Naver…) les pages nouvelles ou modifiées, avec scripts/indexnow.py
     (même clé, même appel que le tennis) : UN envoi groupé, plafonné. Seulement dans le workflow (INDEXNOW_ACTIF=1),
-    jamais depuis les tests ; un échec n'arrête jamais le passage. Google, lui, lit le plan du site."""
+    jamais depuis les tests ; un échec n'arrête jamais le passage. Google, lui, lit le plan du site.
+    1069 (18/12/2026, Lucas : « être mieux trouvé ») : pages = {chemin: html} du passage ; une page retirée de Google
+    (balise « noindex » posée d'après seo_qualite.indexable(), paquet 1065) n'est JAMAIS signalée."""
+    if pages is not None:
+        modifiees = [c for c in modifiees if not SQ.est_noindex(pages.get(c) or '')]
     urls = adresses_indexnow(modifiees, racine=racine)
     if not urls:
         return None
@@ -2065,7 +2069,7 @@ def main(argv=None):
             print(f"Profil des matchs du basket : {sum(len(v) for v in json.loads(pj).values())} équipes", flush=True)
         if images:
             CB.publier(r2, images, 'prive/basket/cartes.json')
-        signaler_indexnow(modifiees)
+        signaler_indexnow(modifiees, pages=pages)                  # 1069 : sans les pages noindex
     return 0
 
 

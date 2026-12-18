@@ -1065,7 +1065,7 @@ def main(argv: list[str]) -> int:
     except Exception as x:  # noqa: BLE001 — jamais bloquant
         print(f"Images de partage du foot : non envoyées ({type(x).__name__}).")
     PB.publier(r2, pages, modifiees=modifiees, cle_etat=CLE_ETAT, plan_site=SITEMAP, nom="Pages du foot")
-    PB.signaler_indexnow(modifiees, racine="foot")
+    PB.signaler_indexnow(modifiees, racine="foot", pages=pages)   # 1069 : jamais une page noindex (seo_qualite, 1065)
     return 0
 
 
