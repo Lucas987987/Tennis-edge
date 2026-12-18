@@ -17,7 +17,14 @@ run (RATTRAPAGE_MAX). Un match sans réponse est noté (derives_absences.json)
 et n'est jamais redemandé. Rien n'est réécrit dans hist_book / set1 / set2.
 
 Env : RAPIDAPI_KEY, RATTRAPAGE_MAX (def 2600), RATTRAPAGE_JOURS (def 60),
-      DERIVES_BOOK (def pinnacle), CLV_COOLDOWN.
+      DERIVES_BOOK (def pinnacle), CLV_COOLDOWN, ODDSPAPI_CACHE (def on).
+
+1075 (18/12/2026, Lucas : « rattrapage_derives demande lui aussi l'historique sans utiliser le cache ») : la requête
+/fixtures/odds/historical du book « pinnacle » est la même que celle de fetch_clv.py et fetch_book_curves.py. Branchée
+comme fetch_book_curves sur le cache commun (scripts/cache_oddspapi.py) : une réponse FINALE déjà rangée est relue
+(0 requête, aucun contrôle de quota, comptée dans « economies » du poste tennis_courbes) ; sinon la requête part comme
+avant et sa réponse est rangée. Le plafond du run (RATTRAPAGE_MAX) et « demandes » restent des requêtes réellement
+envoyées. Sortie identique (mêmes lignes, mêmes absences). Sans coffre, ODDSPAPI_CACHE=off ou autre book : comme avant.
 """
 import datetime
 import json
@@ -31,6 +38,7 @@ import closing_store  # noqa: E402
 import marches_derives as md  # noqa: E402
 import fetch_book_curves as F  # noqa: E402  (mêmes uid, mêmes garde-fous de quota)
 import quota_oddspapi as Q  # noqa: E402  1072 (18/12/2026) : le quota commun (poste tennis_courbes, comme les courbes)
+import cache_oddspapi as CO  # noqa: E402  1075 (18/12/2026) : le cache commun des réponses (paquet 1074)
 
 MAX = int(os.environ.get('RATTRAPAGE_MAX', '2600'))
 JOURS = int(os.environ.get('RATTRAPAGE_JOURS', '60'))
@@ -115,32 +123,49 @@ def main():
         precedent = {}
     reserve, mesure = F.CAPTURE_PAR_JOUR, None
     demandes, gardes, vides, arret = 0, 0, 0, None
+    # 1075 : `traites` = matchs vus (demandés OU relus au cache commun) ; `demandes` = requêtes réellement envoyées.
+    # Sans cache (pas de coffre, ODDSPAPI_CACHE=off, book autre que « pinnacle ») : traites == demandes, rien ne change.
+    cache = CO.ouvrir() if BOOK == 'pinnacle' else CO.ouvrir(cf=None)
+    traites, depuis_cache = 0, 0
     path = ov.current_hist_partition_path('derives')
     with open(path, 'a', encoding='utf-8') as fd:
         for uid, m, fid, start in todo:
-            if demandes >= MAX:
-                arret = f"plafond du run ({MAX})"
-                break
-            if ov.QUOTA.get('remaining') is not None and demandes <= 1:
-                reserve, mesure = F.reserve_mesuree(precedent, ov.QUOTA['remaining'], now)
-            marge = F.marge_quota(reserve)
-            if marge is not None and marge <= 0:
-                arret = (f"quota : {ov.QUOTA.get('remaining')} restants, réservés au reste du projet "
-                         f"({reserve}/jour jusqu'au renouvellement)")
-                break
-            if ov.QUOTA_HIT:
-                arret = "quota épuisé (429)"
-                break
-            if not garde.peut(1):
-                arret = f"quota commun : {garde.raison} (poste tennis_courbes)"
-                break
-            time.sleep(F.COOLDOWN)
-            demandes += 1
-            try:
-                data = ov.historical(fid, BOOK)
-            except Exception as e:  # noqa: BLE001
-                print(f"  ⚠️ {uid}: {e}")
-                continue
+            # 1075 : une réponse FINALE déjà rangée au cache commun (même règle que fetch_book_curves : partielle=False,
+            # jamais une courbe encore en cours) est relue — 0 requête, aucun contrôle de quota, économie comptée.
+            data, origine = (cache.servir('historique', fid, book=BOOK, debut=start, partielle=False, ov=ov)
+                             if cache.actif() else (None, None))
+            if origine == 'cache':
+                traites += 1
+                depuis_cache += 1
+            else:
+                if demandes >= MAX:
+                    arret = f"plafond du run ({MAX})"
+                    break
+                if ov.QUOTA.get('remaining') is not None and demandes <= 1:
+                    reserve, mesure = F.reserve_mesuree(precedent, ov.QUOTA['remaining'], now)
+                marge = F.marge_quota(reserve)
+                if marge is not None and marge <= 0:
+                    arret = (f"quota : {ov.QUOTA.get('remaining')} restants, réservés au reste du projet "
+                             f"({reserve}/jour jusqu'au renouvellement)")
+                    break
+                if ov.QUOTA_HIT:
+                    arret = "quota épuisé (429)"
+                    break
+                if not garde.peut(1):
+                    arret = f"quota commun : {garde.raison} (poste tennis_courbes)"
+                    break
+                time.sleep(F.COOLDOWN)
+                demandes += 1
+                traites += 1
+                try:
+                    if cache.actif():
+                        # 1075 : même requête qu'ov.historical (mêmes chemin et paramètres), réponse rangée au cache
+                        data = cache.demander('historique', fid, ov, book=BOOK, debut=start)
+                    else:
+                        data = ov.historical(fid, BOOK)
+                except Exception as e:  # noqa: BLE001
+                    print(f"  ⚠️ {uid}: {e}")
+                    continue
             res = md.resumer(data, BOOK, table, start)
             if res:
                 # 1056 (17/12/2026, Lucas : « On doit garder toutes les informations […] ») : la ligne est écrite dès
@@ -153,7 +178,7 @@ def main():
             else:
                 absences[uid] = now.isoformat(timespec='seconds')
                 vides += 1
-            if demandes % 200 == 0:
+            if origine is None and demandes % 200 == 0:
                 print(f"  … {demandes} demandes · {gardes} gardés · {vides} sans marché · quota {ov.QUOTA.get('remaining')}",
                       flush=True)
     try:
@@ -166,13 +191,16 @@ def main():
     with open(ABSENCES, 'w', encoding='utf-8') as f:
         json.dump(absences, f, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
     rap = {'ecrit_le': now.isoformat(timespec='seconds'), 'book': BOOK, 'demandes': demandes, 'gardes': gardes,
-           'sans_marche': vides, 'restants': max(0, len(todo) - demandes), 'arret': arret,
+           'sans_marche': vides, 'restants': max(0, len(todo) - traites), 'arret': arret,
+           'depuis_cache': depuis_cache,   # 1075 : réponses finales relues au cache commun (0 requête)
            'reserve_par_jour': reserve, 'conso_mesuree_par_jour': mesure,
            'quota': {k: ov.QUOTA.get(k) for k in ('limit', 'remaining', 'reset_s')}}
     with open(RAPPORT, 'w', encoding='utf-8') as f:
         json.dump(rap, f, ensure_ascii=False, indent=1)
     print(f"Rattrapage : {demandes} demandes, {gardes} matchs gardés, {vides} sans marché dérivé, "
           f"{rap['restants']} restants{' — arrêt : ' + arret if arret else ''} · quota restant {ov.QUOTA.get('remaining')}")
+    if cache.actif():
+        print(cache.ligne('rattrapage'))     # 1075 : des nombres seulement
     return 0
 
 

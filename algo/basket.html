@@ -550,7 +550,8 @@ function blocNBA(m, d) {
     `🏟️ Neutral venue: neither team plays at home, the algo counts no home advantage.`));
   else if (R.terrain_pts != null) L.push(tx(`Avantage du terrain en ce moment : environ ${dec(R.terrain_pts)} point${R.terrain_pts >= 2 ? 's' : ''} pour l'équipe à domicile (il était proche de 3 points il y a dix ans).`,
     `Home advantage right now: about ${dec(R.terrain_pts)} point${R.terrain_pts === 1 ? '' : 's'} for the home team (it was close to 3 points ten years ago).`));
-  const liste = (c, cle) => ((m[cle] || {})[c] || []).map(x => `${esc(nomJ(x[1]))}${x[3] ? ` <small>(${esc(String(x[3]).replace(/(\w)- (\w)/g, '$1-$2'))})</small>` : ''}`).join(', ');
+  // 1075 : la raison arrive traduite (x[3] en français, x[4] la même en anglais — basket/raisons_absence.py)
+  const liste = (c, cle) => ((m[cle] || {})[c] || []).map(x => `${esc(nomJ(x[1]))}${x[3] ? ` <small>(${esc(String(tx(x[3], x[4] || x[3])).replace(/(\w)- (\w)/g, '$1-$2'))})</small>` : ''}`).join(', ');
   for (const c of ['dom', 'ext']) {
     const a = liste(c, 'absents'), q = liste(c, 'incertains');
     if (a) L.push(`<b>${esc(nq(m[c].nom))}</b> · ${tx('absents annoncés', 'ruled out')} : ${a}`);
@@ -646,7 +647,53 @@ function carteDirectEquipes(m, d) {
   return `<div class="carte"><b>${finDirect(d) ? tx('📊 Les stats du match', '📊 Match stats') : tx('📊 Le match en direct', '📊 The match live')}</b><div class="defile"><table class="t dl"><tr><th></th><th class="a">${esc(nq(m.dom.nom))}</th><th class="b">${esc(nq(m.ext.nom))}</th></tr>${lignes.map(([n, i, j]) => `<tr><td>${n}</td><td>${cell(A, i, j)}</td><td>${cell(B, i, j)}</td></tr>`).join('')}</table></div></div>`;
 }
 const pidDe = id => String(id).split(':').pop();
-const court = n => { const u = nq(n); if (u.length <= 14) return u; const w = u.split(' ').filter(x => x.length > 3); return (w[0] || u).slice(0, 14); };   // 849 : le nom usuel
+// 1075 (18/12/2026, Lucas : « dans le tableau des quarts-temps, New York Knicks devient York ») — le nom COURT d'une
+// équipe ne prend plus « le premier mot de plus de 3 lettres » (York, Angeles, Antonio, Orleans…) :
+//   1. NBA : le surnom de la franchise (Knicks, Lakers, Trail Blazers, 76ers…), même table que basket/nba/pages_nba.py FRANCHISES ;
+//   2. Europe : le nom usuel (NOMS_USUELS, 849) s'il est connu, sinon, pour un nom long, le nom court du club (COURTS_EU :
+//      la ville ou le nom du club, sans le sponsor — « Power Electronics Valencia » → « Valence ») ;
+//   3. repli : le nom complet tronqué proprement, mot entier, avec « … » (jamais un mot pris au milieu du nom).
+// Un test (tests/test_corrections_1075.py) passe toutes les équipes NBA et EuroLeague/EuroCup des données du dépôt.
+const COURTS_NBA = { 'Atlanta Hawks': 'Hawks', 'Boston Celtics': 'Celtics', 'Brooklyn Nets': 'Nets', 'Charlotte Hornets': 'Hornets',
+  'Chicago Bulls': 'Bulls', 'Cleveland Cavaliers': 'Cavaliers', 'Dallas Mavericks': 'Mavericks', 'Denver Nuggets': 'Nuggets',
+  'Detroit Pistons': 'Pistons', 'Golden State Warriors': 'Warriors', 'Houston Rockets': 'Rockets', 'Indiana Pacers': 'Pacers',
+  'LA Clippers': 'Clippers', 'Los Angeles Clippers': 'Clippers', 'Los Angeles Lakers': 'Lakers', 'Memphis Grizzlies': 'Grizzlies',
+  'Miami Heat': 'Heat', 'Milwaukee Bucks': 'Bucks', 'Minnesota Timberwolves': 'Timberwolves', 'New Orleans Pelicans': 'Pelicans',
+  'New York Knicks': 'Knicks', 'Oklahoma City Thunder': 'Thunder', 'Orlando Magic': 'Magic', 'Philadelphia 76ers': '76ers',
+  'Phoenix Suns': 'Suns', 'Portland Trail Blazers': 'Trail Blazers', 'San Antonio Spurs': 'Spurs', 'Sacramento Kings': 'Kings',
+  'Toronto Raptors': 'Raptors', 'Utah Jazz': 'Jazz', 'Washington Wizards': 'Wizards' };
+// motifs sur le nom officiel en capitales sans accents (comme NOMS_USUELS) ; seulement pour les noms usuels de plus de 16 lettres
+const COURTS_EU = [[/LIETKABELIS/, 'Lietkabelis'], [/ARMANI/, 'Olimpia Milan'], [/^ARTLAND DRAGONS/, 'Artland Dragons'], [/ESTUDIANTES/, 'Estudiantes'],
+  [/ARKA GDYNIA/, 'Arka Gdynia'], [/PROKOM GDYNIA/, 'Prokom Gdynia'], [/PROKOM TREFL SOPOT/, 'Prokom Sopot'], [/TED ANKARA/, 'TED Ankara'],
+  [/AZOVMASH/, 'Azovmash'], [/KHIMKI/, 'Khimki'], [/TRIUMPH/, 'Triumph'], [/GRAVELINES/, 'Gravelines'], [/SEVILL/, 'Séville'], [/TERAMO/, 'Teramo'],
+  [/MONS.HAINAUT/, 'Mons-Hainaut'], [/SPIROU/, 'Charleroi'], [/BENETTON FRIBOURG/, 'Fribourg'], [/^BENETTON/, 'Trévise'],
+  [/BOULOGNE METROPOLITANS/, 'Metropolitans 92'], [/LEVALLOIS/, 'Levallois'], [/BAMBERG/, 'Bamberg'], [/CAJA LABORAL|LABORAL KUTXA|TAU CERAMICA/, 'Baskonia'],
+  [/NYMBURK/, 'Nymburk'], [/PLOIESTI/, 'Ploiesti'], [/DARUSSAFAKA/, 'Darüşşafaka'], [/SASSARI/, 'Sassari'], [/JOVENTUT/, 'Joventut'],
+  [/BILBAO/, 'Bilbao'], [/GRAN CANARIA/, 'Gran Canaria'], [/^EFES PILSEN/, 'Anadolu Efes'], [/DEN BOSCH/, 'Den Bosch'], [/CHALON/, 'Chalon'],
+  [/BRINDISI/, 'Brindisi'], [/ORLEAN/, 'Orléans'], [/OLDENBURG/, 'Oldenburg'], [/^FORTITUDO/, 'Fortitudo'], [/SKYLINERS/, 'Francfort'],
+  [/BURSASPOR/, 'Bursaspor'], [/^GALATASARAY/, 'Galatasaray'], [/BRESCIA/, 'Brescia'], [/REGGIO EMILIA/, 'Reggio Emilia'],
+  [/HANZEVAST CAPITALS/, 'Groningue'], [/GALIL ELYON/, 'Galil Elyon'], [/GILBOA GALIL/, 'Gilboa Galil'], [/^HEMOFARM/, 'Hemofarm'],
+  [/^IGOKEA/, 'Igokea'], [/^KALEV/, 'Kalev'], [/KRASNY OKTYABR/, 'Krasny Oktyabr'], [/LIETUVOS RYTAS/, 'Lietuvos Rytas'],
+  [/LOKOMOTIV KUBAN/, 'Lokomotiv Kuban'], [/LUKOIL ACADEMIC/, 'Lukoil Academic'], [/MACCABI HAIFA/, 'Maccabi Haifa'], [/MACCABI RISHON/, 'Maccabi Rishon'],
+  [/^MAROUSSI/, 'Maroussi'], [/LUDWIGSBURG/, 'Ludwigsburg'], [/FUENLABRADA/, 'Fuenlabrada'], [/SIENA/, 'Sienne'], [/MZT SKOPJE/, 'MZT Skopje'],
+  [/^OVARENSE/, 'Ovarense'], [/^PANELLINIOS/, 'Panellinios'], [/^PANIONIOS/, 'Panionios'], [/TUROW/, 'Turów'], [/KARSIYAKA/, 'Karsiyaka'],
+  [/VALENCIA/, 'Valence'], [/^PROMITHEAS/, 'Promitheas'], [/^RADNICKI/, 'Radnicki'], [/BARCELONA/, 'Barcelone'], [/WURZBURG/, 'Würzburg'],
+  [/VIRTUS/, 'Virtus Bologne'], [/^SPARTAK/, 'Spartak'], [/^ZENIT/, 'Zenit'], [/^STEAUA/, 'Steaua'], [/ZIELONA GORA/, 'Zielona Góra'],
+  [/BASKETS BONN/, 'Bonn'], [/ANTWERP/, 'Anvers'], [/OOSTENDE/, 'Ostende'], [/^TRABZONSPOR/, 'Trabzonspor'], [/OLIMPIJA/, 'Olimpija'],
+  [/HAMBURG/, 'Hambourg'], [/^WOLVES/, 'Wolves Vilnius']];
+const COURT_MAX = 16;
+const court = n => {
+  const s = String(n || '').trim();
+  if (COURTS_NBA[s]) return COURTS_NBA[s];
+  const u = nq(s), cap = s.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (NOMS_USUELS.some(([x]) => x.test(cap)) || u.length <= COURT_MAX) return u;
+  const r = COURTS_EU.find(([x]) => x.test(cap));
+  if (r) return r[1];
+  // repli : des mots entiers depuis le début, tant que ça tient, puis « … » ; un premier mot trop long est coupé net
+  const w = u.split(' '); let t = '';
+  for (const x of w) { if ((t ? t.length + 1 : 0) + x.length > COURT_MAX - 1) break; t = t ? t + ' ' + x : x; }
+  return (t || u.slice(0, COURT_MAX - 1)) + '…';
+};
 // 798 (Lucas : « résultat à venir alors que le match est fini ; score incohérent 157-131 ») : la feuille officielle dit
 // quand le match est fini (Live faux, score non nul) ; on garde alors le score final et les stats du match, comme un
 // match terminé, sans attendre la mise à jour des données (4 fois par jour).
@@ -711,8 +758,9 @@ function badgesFatigue1053(m, c) {   // [[libellé court, explication], …] pou
   return out;
 }
 function puceFatigue1053(m) {   // la ligne de petits badges sous les deux équipes (liste des matchs)
-  const court = c => esc(String(nq(m[c].nom)).split(' ').pop());
-  const h = ['dom', 'ext'].flatMap((c, i) => badgesFatigue1053(m, c).map(([t, d]) => `<span class="fz ${i ? 'b' : 'a'}" title="${esc(d)}">${court(c)} · ${esc(t)}</span>`)).join('');
+  // 1075 : le vrai nom court (avant : le dernier mot, « Aviv », « Basketball ») ; repli sur le nom usuel si court() n'est pas là
+  const court1053 = c => esc(typeof court === 'function' ? court(m[c].nom) : nq(m[c].nom));
+  const h = ['dom', 'ext'].flatMap((c, i) => badgesFatigue1053(m, c).map(([t, d]) => `<span class="fz ${i ? 'b' : 'a'}" title="${esc(d)}">${court1053(c)} · ${esc(t)}</span>`)).join('');
   return h ? `<div class="fat1053">${h}</div>` : '';
 }
 function carteFatigue1053(m) {   // la fiche : chaque badge avec son explication (lisible au toucher)
@@ -818,7 +866,8 @@ function fmJoue1073(j) { return !!(j && Array.isArray(j.r) && j.r[iStat('minutes
 function fmRaison1073(x) {
   const r = String((x && x.raison) || '').trim();
   if (!r) return '';
-  return /coach|^dnp-?cd$/i.test(r) ? tx("choix de l'entraîneur", "coach's decision") : r.toLowerCase();
+  // 1075 : la raison arrive en français (basket/raisons_absence.py), avec x.raison_en pour l'appli en anglais
+  return /coach|^dnp-?cd$/i.test(r) ? tx("choix de l'entraîneur", "coach's decision") : tx(r, String(x.raison_en || r));
 }
 function carteFeuille1073(m) {
   if (!m || m.statut !== 'termine' || m.pd == null || m.pe == null) return '';

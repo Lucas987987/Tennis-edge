@@ -87,7 +87,8 @@ def test_feuille_nba_complete(tmp_path):
     assert b['joueurs']['dom'][0]['tit'] == 1 and b['joueurs']['dom'][0]['pm'] == 12 and b['joueurs']['ext'][0]['pm'] == -6
     q = b['hors_proj']['dom'][0]
     assert q['id'] == 'N:9' and q['r'][:4] == [4, 2, 1, 1] and q['r'][16] is None and q['pm'] == 1 and 'tit' not in q
-    assert b['dnp'] == {'dom': [{'nom': 'Xavier Tillman', 'raison': "COACH'S DECISION"}]}
+    # 1075 : la raison ESPN est traduite (« COACH'S DECISION » ne part plus tel quel dans le fichier public)
+    assert b['dnp'] == {'dom': [{'nom': 'Xavier Tillman', 'raison': "choix de l'entraîneur", 'raison_en': "coach's decision"}]}
 
 
 def test_branchements_previsions_et_workflows():
