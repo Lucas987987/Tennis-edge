@@ -620,8 +620,11 @@ async function directNBA(env, maintenant, out) {
     try {
       const r = await fetch(`${ESPN_NBA}/summary?event=${m.id.split('_')[1]}`, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (GameSetAlgo direct basket ; lecture seule)' }, cf: { cacheTtl: 30, cacheEverything: true } });
       if (!r || !r.ok) return;
-      const e = lireResumeNBA(JSON.parse((await r.text()) || 'null'));
-      if (e) out[m.id] = e;
+      const j = JSON.parse((await r.text()) || 'null'), e = lireResumeNBA(j);
+      if (!e) return;
+      // 1079 : le meilleur marqueur de chaque équipe et la série en cours (≥ 8-0), lus dans CE résumé (aucune requête de plus)
+      try { const mm = meilleursNBA1079(j); if (mm) e.mm = mm; const se = e.live ? serieEnCours1079(lstNBA(j.plays).map(p => [nbB(objNBA(p).homeScore), nbB(objNBA(p).awayScore)])) : null; if (se) e.se = se; } catch (err) { /* sans ces faits : le direct d'avant */ }
+      out[m.id] = e;
     } catch (e) { /* un match sans résumé lisible : rien */ }
   }));
 }
@@ -640,11 +643,369 @@ export async function basketDirect(env, maintenant = Date.now()) {
       if (!r.ok) return;
       const e = lireEnTeteBasket(JSON.parse((await r.text()) || 'null'));
       if (!e) return;
-      try { if (rf && rf.ok) { const f = lireFeuilleBasket(JSON.parse((await rf.text()) || 'null'), e.a, e.b); if (f) Object.assign(e, f); } } catch (err) { /* 786 : sans feuille, le score seul */ }
+      try { if (rf && rf.ok) { const jf = JSON.parse((await rf.text()) || 'null'), f = lireFeuilleBasket(jf, e.a, e.b); if (f) Object.assign(e, f);
+        const mm = meilleursEurope1079(jf, e.a, e.b); if (mm) e.mm = mm; } } catch (err) { /* 786 : sans feuille, le score seul */ }   // 1079 : + le meilleur marqueur de chaque équipe (la même feuille)
+      const se = e.live ? serieMemoire1079(m.id, maintenant) : null; if (se) e.se = se;   // 1079 : la série en cours, si le film vient d'être lu (mémoire)
       out[m.id] = e;
     } catch (e) { /* un match sans en-tête : rien */ }
   })]);   // 805 : + la NBA (résumés ESPN)
   return new Response(JSON.stringify({ maj: new Date(maintenant).toISOString(), matchs: out }), { headers: h });
+}
+
+// ------------------------------------------------------------------ 1079 : basket, le film du match en direct
+// 1079 (18/12/2026, Lucas : « LE FILM DU MATCH en direct sur la fiche d'un match commencé/terminé : chronologie lisible
+// (pas les 400 actions brutes) construite depuis le jeu par jeu » ; « sur la carte de la liste, le meilleur marqueur de
+// chaque équipe sous le score ») — des FAITS, publics comme le score en direct : rien n'entre dans le % de l'algo, ni
+// dans le score attendu (1076), ni dans l'estimation « au moins N » (en test).
+// /basket/match.json?m=<id du site> : le film d'UN match commencé (ou terminé depuis moins de 36 h) d'EuroLeague, d'EuroCup
+// ou de NBA. Le match est retrouvé dans basket_libre.json (Europe) ou nba_libre.json (NBA) ; la source est celle du
+// direct : le jeu par jeu officiel (live.euroleague.net/api/PlayByPlay, même hôte que l'en-tête et la feuille du direct)
+// ou le résumé public ESPN du match (summary?event=…, « plays » : LA MÊME adresse et les mêmes en-têtes que le direct NBA,
+// donc le même cache du réseau). La route ne relaie jamais une adresse choisie par le visiteur : seul l'identifiant du
+// site est lu, vérifié par ID_BASKET, puis cherché dans les documents du site.
+// JAMAIS DE RAFALE (comme /foot/match.json, 1077) : (1) le film de chaque match est gardé en mémoire 30 s pendant le
+// direct, 1 h une fois terminé, et les demandes simultanées d'un même match attendent la MÊME lecture (une seule
+// promesse en vol) ; (2) la réponse est rangée dans le cache d'arête (caches.default) pour la même durée ; (3) la lecture
+// de la source porte cf.cacheTtl (30 s, ou 1 h pour un match marqué terminé). Une lecture par match et par période.
+// Réponse : {maj, etat: live|fini|pre, q, t, a, b, ev, nb: {lead, egal}, se?}
+//   ev : [[période, chrono restant, type, camp ('a' domicile, 'b' extérieur, ''), joueur, détail, score a, score b,
+//          temps fort (1/0), second joueur]] dans l'ordre du match ;
+//   se : la série en cours [camp, points] quand elle atteint SERIE_MIN points sans réponse (pendant le direct).
+// RÈGLES DES TEMPS FORTS (écrites avant le code) — la liste « Tout » garde :
+//   p3     chaque panier à 3 points (second = passeur quand la source le donne) ;
+//   serie  chaque série d'au moins 8 points sans réponse (« 10-0 »), placée sur son dernier panier ; serie+ si elle dure encore ;
+//   lead   chaque changement de leader (une équipe passe devant celle qui menait) ; egal : chaque égalité (après 0-0) ;
+//   ecart  le plus gros écart du match de chaque équipe (au moins 5 points), au moment où il est atteint ;
+//   fq     chaque fin de période avec le score (la dernière d'un match terminé devient « Fin du match » sur la page) ;
+//   tech   faute technique (joueur, entraîneur ou banc) ; anti : antisportive (Europe) ou flagrante (NBA) ;
+//   disq   expulsion (faute disqualifiante, 2e faute technique ou antisportive en Europe, « Ejection » en NBA) ;
+//   tm     temps mort (les arrêts de la télévision ne comptent pas) ;
+//   f5     5e faute d'un joueur (Europe : il sort ; NBA : alerte), 6e faute en NBA (il sort) ;
+//   cap    20, 30, 40, 50 points atteints ; double-double, triple-double atteints (points, rebonds, passes, interceptions, contres) ;
+//   act    les 2 dernières minutes du 4e quart-temps et de chaque prolongation, quand l'écart est de 6 points ou moins avant
+//          l'action : TOUTES les actions (paniers, lancers, tirs manqués, rebonds, pertes, interceptions, contres, fautes).
+//   « Temps forts » (fort = 1) : serie, serie+, ecart, fq, anti, disq, f5, cap, act (et les temps morts de la fin serrée),
+//   plus le dernier changement de leader d'un match terminé s'il a lieu dans le 4e quart-temps ou en prolongation.
+export const BASKET_MATCH = '/basket/match.json';
+export const FILM_DIRECT_S = 30, FILM_FINI_S = 3600;
+export const FILM_AVANT_MS = 10 * 60e3, FILM_APRES_MS = 36 * 3600e3, FILM_FINI_EU_MS = 4 * 3600e3;
+export const SERIE_MIN = 8, SERRE_ECART = 6, SERRE_SECONDES = 120, ECART_MIN = 5, FILM_MAX = 400;
+export const ID_BASKET = /^(?:[EU]20\d\d_\d{1,4}|N20\d\d_\d{1,12})$/;
+const txtB = (x, n) => (typeof x === 'string' || typeof x === 'number') ? String(x).replace(/\s+/g, ' ').trim().slice(0, n) : '';
+const nbB = x => (x === '' || x == null || typeof x === 'boolean' || isNaN(Number(x)) ? null : Number(x));
+const motB = s => s.toLowerCase().replace(/(^|[\s\-'’.])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+// « HEZONJA, MARIO » → « Mario Hezonja » ; un nom déjà écrit en minuscules (NBA) reste tel quel
+export function nomBasket1079(n) {
+  const s = txtB(n, 80);
+  if (!s || /\p{Ll}/u.test(s)) return s;
+  const p = s.split(',');
+  return p.length > 1 ? (motB(p.slice(1).join(' ').trim()) + ' ' + motB(p[0].trim())).trim() : motB(s);
+}
+// le nom court de la carte : « HEZONJA, MARIO » → « Hezonja » ; « Jaren Jackson Jr. » → « Jackson Jr. »
+export function nomCourt1079(n) {
+  const s = txtB(n, 80);
+  if (!s) return '';
+  if (s.includes(',')) return /\p{Ll}/u.test(s) ? s.split(',')[0].trim() : motB(s.split(',')[0].trim());
+  const w = s.split(' '), suf = w.length > 2 && /^(jr\.?|sr\.?|ii|iii|iv|v)$/i.test(w[w.length - 1]);
+  return suf ? w.slice(-2).join(' ') : w[w.length - 1];
+}
+// --- Europe : réponse PlayByPlay → {etat, L : actions dans l'ordre} ou null
+const QUARTS_EU = [['FirstQuarter', 1], ['SecondQuarter', 2], ['ThirdQuarter', 3], ['ForthQuarter', 4], ['FourthQuarter', 4], ['ExtraTime', 5]];
+const TYPES_EU = { '2FGM': ['p2', 2], '3FGM': ['p3', 3], FTM: ['lf', 1], '2FGA': ['r2'], '3FGA': ['r3'], FTA: ['rlf'], O: ['reb_o'], D: ['reb_d'],
+  AS: ['pas'], TO: ['perte'], ST: ['inter'], FV: ['contre'], CM: ['faute'], OF: ['faute'], CMT: ['tech'], CMTI: ['tech'], C: ['tech'], B: ['tech'],
+  CMU: ['anti'], CMD: ['disq'], TOUT: ['tm'], EP: ['finq'], EG: ['fin'] };
+export function actionsEurope1079(j) {
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return null;
+  const brut = [];
+  for (const [cle, q0] of QUARTS_EU) {
+    let q = q0, apresFin = false;
+    for (const e of Array.isArray(j[cle]) ? j[cle] : []) {
+      if (!e || typeof e !== 'object') continue;
+      const ty = txtB(e.PLAYTYPE, 8);
+      if (q0 === 5 && apresFin && ty !== 'EG') { q++; apresFin = false; }   // plusieurs prolongations dans le même tableau
+      brut.push([q, e]);
+      if (q0 === 5 && ty === 'EP') apresFin = true;
+    }
+  }
+  // A = domicile (comme la feuille du direct) : CodeTeamA de la source, sinon l'équipe dont un panier fait monter POINTS_A
+  let A = txtB(j.CodeTeamA, 8), B = txtB(j.CodeTeamB, 8), pa = 0, pb = 0;
+  if (!A || !B) {
+    for (const [, e] of brut) {
+      const a = nbB(e.POINTS_A), b = nbB(e.POINTS_B), c = txtB(e.CODETEAM, 8);
+      if (c && a != null && a > pa && !A) A = c;
+      if (c && b != null && b > pb && !B) B = c;
+      if (a != null) pa = a; if (b != null) pb = b;
+    }
+    const codes = [...new Set(brut.map(([, e]) => txtB(e.CODETEAM, 8)).filter(Boolean))];
+    if (A && !B) B = codes.find(c => c !== A) || '';
+    if (B && !A) A = codes.find(c => c !== B) || '';
+  }
+  const L = [];
+  let fini = false;
+  for (const [q, e] of brut) {
+    const ty = TYPES_EU[txtB(e.PLAYTYPE, 8)];
+    if (!ty) continue;
+    if (ty[0] === 'fin') fini = true;
+    const code = txtB(e.CODETEAM, 8), pid = txtB(e.PLAYER_ID, 20), coach = /^CO_/.test(pid) || txtB(e.PLAYTYPE, 8) === 'C';
+    const x = { q, t: /^\d{1,2}:\d\d$/.test(txtB(e.MARKERTIME, 8)) ? txtB(e.MARKERTIME, 8).padStart(5, '0') : '', c: code && code === A ? 'a' : code && code === B ? 'b' : '',
+      id: coach ? '' : pid, nom: coach ? '' : nomBasket1079(e.PLAYER), k: ty[0], pts: ty[1] || 0 };
+    if (ty[0] === 'tech' && (coach || txtB(e.PLAYTYPE, 8) === 'B')) x.qui = coach ? 'coach' : 'banc';
+    if (ty[0] === 'disq') x.qui = 'disq';
+    const sa = nbB(e.POINTS_A), sb = nbB(e.POINTS_B);
+    if (x.pts && sa != null && sb != null) { x.sa = sa; x.sb = sb; }
+    L.push(x);
+  }
+  const vivant = j.Live === true || j.Live === 'true';
+  // fini : la fin de match (EG) est dans le jeu par jeu (le document du site peut aussi le dire : voir lireFilmBasket)
+  return { etat: fini ? 'fini' : L.length || vivant ? 'live' : 'pre', L };
+}
+// --- NBA : résumé ESPN → {etat, L, noms} ou null (lecture défensive, comme lireResumeNBA)
+export function actionsNBA1079(j) {
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return null;
+  const hdr = objNBA(lstNBA(objNBA(j.header).competitions)[0]), camp = {};
+  for (const c of lstNBA(hdr.competitors)) {
+    const o = objNBA(c), t = objNBA(o.team), k = o.homeAway === 'home' ? 'a' : o.homeAway === 'away' ? 'b' : '';
+    if (!k) continue;
+    if (t.id != null) camp[String(t.id)] = k;
+    if (o.id != null) camp[String(o.id)] = k;
+  }
+  const noms = {};
+  for (const eq of lstNBA(objNBA(j.boxscore).players))
+    for (const bloc of lstNBA(objNBA(eq).statistics))
+      for (const x of lstNBA(objNBA(bloc).athletes)) { const a = objNBA(objNBA(x).athlete); if (a.id != null) noms[String(a.id)] = txtB(a.displayName || a.shortName, 60); }
+  const ty = objNBA(objNBA(hdr.status).type), etatH = String(ty.state || '').toLowerCase(), nomH = String(ty.name || '').toUpperCase();
+  const L = [];
+  let fini = ty.completed === true || nomH.includes('FINAL');
+  const autre = c => (c === 'a' ? 'b' : c === 'b' ? 'a' : '');
+  for (const p0 of lstNBA(j.plays)) {
+    const p = objNBA(p0), q = Math.floor(nbB(objNBA(p.period).number) || nbB(p.period) || 0);
+    if (q < 1) continue;
+    const t = chronoNBA(objNBA(p.clock).displayValue != null ? objNBA(p.clock).displayValue : p.clock) || '';
+    const c = camp[String(objNBA(p.team).id == null ? '' : objNBA(p.team).id)] || '';
+    const ids = lstNBA(p.participants).map(x => objNBA(objNBA(x).athlete).id).filter(x => x != null).map(String);
+    const tt = txtB(objNBA(p.type).text, 60).toLowerCase(), texte = txtB(p.text, 300), tl = texte.toLowerCase();
+    const sa = nbB(p.homeScore), sb = nbB(p.awayScore);
+    const x = (k, id = ids[0] || '', cc = c, pts = 0) => ({ q, t, c: cc, id, nom: id ? (noms[id] || '') : '', k, pts });
+    const ajout = [];
+    const lf = /free throw/.test(tt) || /free throw/.test(tl);
+    if (p.shootingPlay === true || lf) {
+      const val = lf ? 1 : (nbB(p.pointsAttempted) || (p.scoringPlay ? nbB(p.scoreValue) : 0) || (/three point|3-pt/.test(tl) ? 3 : 2));
+      if (p.scoringPlay === true) {
+        ajout.push(x(lf ? 'lf' : val === 3 ? 'p3' : 'p2', ids[0] || '', c, nbB(p.scoreValue) || val));
+        if (!lf && ids[1] && (!tl || /assist/.test(tl))) ajout.push(x('pas', ids[1]));   // participants : [tireur, passeur]
+      } else {
+        ajout.push(x(lf ? 'rlf' : val === 3 ? 'r3' : 'r2'));
+        const m = / blocks /i.test(texte) ? texte.split(/ blocks /i)[0].trim() : '';
+        const bl = m ? ids.find(i => noms[i] && noms[i] === m) || ids[1] : '';
+        if (bl) ajout.push(x('contre', bl, autre(c)));
+      }
+    } else if (/eject/.test(tt) || /ejected/.test(tl)) ajout.push({ ...x('disq'), qui: 'eject' });
+    else if (/flagrant/.test(tt)) ajout.push({ ...x('anti'), qui: /type 2|flagrant 2/.test(tt + ' ' + tl) ? '2' : '1' });
+    else if (/technical|techfoul/.test(tt) && !/3[- ]?sec|three sec|delay/.test(tt)) ajout.push({ ...x('tech'), ...(ids[0] ? {} : { qui: 'banc' }) });
+    else if (/timeout/.test(tt)) { if (!/official|tv/.test(tt)) ajout.push(x('tm', '')); }
+    else if (/offensive rebound/.test(tt)) { if (ids[0]) ajout.push(x('reb_o')); }
+    else if (/defensive rebound/.test(tt)) { if (ids[0]) ajout.push(x('reb_d')); }
+    else if (/turnover|traveling/.test(tt)) {
+      ajout.push(x('perte'));
+      if (ids[1] && /steal/.test(tl)) ajout.push(x('inter', ids[1], autre(c)));
+    } else if (/foul|charge/.test(tt)) ajout.push(x('faute'));
+    else if (/end game/.test(tt)) { fini = true; ajout.push(x('fin', '')); }
+    else if (/end period|end of/.test(tt)) ajout.push(x('finq', ''));
+    for (const a of ajout) { if (sa != null && sb != null) { a.sa = sa; a.sb = sb; } L.push(a); }
+  }
+  return { etat: fini ? 'fini' : etatH === 'pre' ? 'pre' : L.length || etatH === 'in' ? 'live' : 'pre', L, noms };
+}
+const secB = t => { const m = /^(\d{1,2}):(\d\d)$/.exec(String(t || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+// --- le film : actions → chronologie lisible (règles des temps forts ci-dessus) ; nba : fautes (6) et techniques (hors fautes)
+export function filmBasket1079(L, nba = false, finiSource = false) {
+  const sortie = [], J = {}, nb = { lead: 0, egal: 0 };
+  let sa = 0, sb = 0, q = 0, t = '', mene = 0, leader = '', dernierLead = null, fini = !!finiSource;
+  const fq = new Set(), max = { a: null, b: null };
+  let serie = null;
+  const pousse = (cle, e) => sortie.push([cle, e]);
+  const ev = (x, type, detail = '', fort = 0, second = '') => [x.q, x.t, type, x.c, x.nom || '', detail, sa, sb, fort, second];
+  const finPeriode = (qq, cle) => { if (qq >= 1 && !fq.has(qq)) { fq.add(qq); pousse(cle, [qq, '00:00', 'fq', '', '', String(qq), sa, sb, 1, '']); } };
+  const fermer = () => { if (serie && serie.pts >= SERIE_MIN) pousse(serie.cle, [serie.q, serie.t, 'serie', serie.c, '', `${serie.pts}-0`, serie.sa, serie.sb, 1, '']); };
+  const joueur = x => (J[x.c + '|' + x.id] = J[x.c + '|' + x.id] || { pts: 0, reb: 0, pas: 0, int: 0, ctr: 0, f: 0, ta: 0, dd: 0, td: 0, out: 0 });
+  const doubles = (x, j, i) => {
+    const n = [j.pts, j.reb, j.pas, j.int, j.ctr].filter(v => v >= 10).length;
+    if (n >= 2 && !j.dd) { j.dd = 1; pousse(i + 0.45, ev(x, 'cap', 'dd', 1)); }
+    if (n >= 3 && !j.td) { j.td = 1; pousse(i + 0.46, ev(x, 'cap', 'td', 1)); }
+  };
+  const passeur = i => { for (let k = i + 1; k < Math.min(L.length, i + 4); k++) { const y = L[k]; if (y && y.k === 'pas' && y.c === L[i].c && y.t === L[i].t) return y.nom || ''; } return ''; };
+  for (let i = 0; i < L.length; i++) {
+    const x = L[i];
+    if (!x || !x.k) continue;
+    if (x.q > q) { if (q) finPeriode(q, i - 0.1); q = x.q; }
+    if (x.t) t = x.t;
+    if (x.k === 'finq') { finPeriode(x.q, i); continue; }
+    if (x.k === 'fin') { fini = true; continue; }
+    const s = secB(x.t), serre = x.q >= 4 && s != null && s <= SERRE_SECONDES && Math.abs(sa - sb) <= SERRE_ECART;
+    const avant = [sa, sb];
+    if (x.pts && (x.c === 'a' || x.c === 'b')) { if (x.c === 'a') sa += x.pts; else sb += x.pts; }
+    if (x.sa != null && x.sb != null && x.sa >= 0 && x.sb >= 0) { sa = x.sa; sb = x.sb; }   // la source fait foi
+    const da = sa - avant[0], db = sb - avant[1];
+    if (da > 0 || db > 0) {
+      const c = da > 0 && db === 0 ? 'a' : db > 0 && da === 0 ? 'b' : '';
+      if (c && serie && serie.c === c) Object.assign(serie, { pts: serie.pts + (c === 'a' ? da : db), cle: i + 0.3, q: x.q, t: x.t, sa, sb });
+      else { fermer(); serie = c ? { c, pts: c === 'a' ? da : db, cle: i + 0.3, q: x.q, t: x.t, sa, sb } : null; }
+      const lead = sa > sb ? 'a' : sb > sa ? 'b' : '';
+      if (!lead && mene) { nb.egal++; pousse(i + 0.2, [x.q, x.t, 'egal', '', '', '', sa, sb, serre ? 1 : 0, '']); }
+      if (lead && leader && lead !== leader) { nb.lead++; dernierLead = [x.q, x.t, 'lead', lead, '', '', sa, sb, serre ? 1 : 0, '']; pousse(i + 0.2, dernierLead); }
+      if (lead) leader = lead;
+      mene = lead ? 1 : 0;
+      for (const c2 of ['a', 'b']) {
+        const e = c2 === 'a' ? sa - sb : sb - sa;
+        if (e >= ECART_MIN && (!max[c2] || e > max[c2].v)) max[c2] = { v: e, cle: i + 0.25, q: x.q, t: x.t, sa, sb };
+      }
+    }
+    const j = x.id && (x.c === 'a' || x.c === 'b') ? joueur(x) : null;
+    if (j && x.pts) {
+      const avantP = j.pts; j.pts += x.pts;
+      for (const T of [20, 30, 40, 50]) if (avantP < T && j.pts >= T) pousse(i + 0.4, ev(x, 'cap', String(T), 1));
+      doubles(x, j, i);
+    }
+    if (j && (x.k === 'reb_o' || x.k === 'reb_d')) { j.reb++; doubles(x, j, i); }
+    if (j && x.k === 'pas') { j.pas++; doubles(x, j, i); }
+    if (j && x.k === 'inter') { j.int++; doubles(x, j, i); }
+    if (j && x.k === 'contre') { j.ctr++; doubles(x, j, i); }
+    // les événements de la liste
+    if (serre && x.k !== 'pas' && x.k !== 'tm' && x.k !== 'tech' && x.k !== 'anti' && x.k !== 'disq') pousse(i, ev(x, 'act', x.k, 1, ['p2', 'p3', 'lf'].includes(x.k) ? passeur(i) : ''));
+    else if (x.k === 'p3') pousse(i, ev(x, 'p3', '', 0, passeur(i)));
+    if (x.k === 'tm') pousse(i, ev(x, 'tm', '', serre ? 1 : 0));
+    if (x.k === 'tech') pousse(i, ev(x, 'tech', x.qui || '', 0));
+    if (x.k === 'anti') pousse(i, ev(x, 'anti', x.qui || '', 1));
+    if (x.k === 'disq' && !(j && j.out)) { if (j) j.out = 1; pousse(i, ev(x, 'disq', x.qui || 'disq', 1)); }
+    // fautes : Europe — personnelles, offensives, techniques, antisportives, disqualifiantes (5 = il sort) ;
+    // NBA — personnelles et flagrantes (6 = il sort ; la 5e est signalée), les techniques à part
+    if (j && (x.k === 'faute' || x.k === 'anti' || (!nba && (x.k === 'tech' || x.k === 'disq')))) {
+      j.f++;
+      if (j.f === 5 && !(j.out && !nba)) { pousse(i + 0.5, ev(x, 'f5', '5', 1)); if (!nba) j.out = 1; }
+      if (nba && j.f === 6) pousse(i + 0.5, ev(x, 'f5', '6', 1));
+    }
+    if (j && !nba && (x.k === 'tech' || x.k === 'anti')) {
+      j.ta++;
+      if (j.ta >= 2 && !j.out) { j.out = 1; pousse(i + 0.55, ev(x, 'disq', 'cumul', 1)); }
+    }
+  }
+  if (serie && serie.pts >= SERIE_MIN && !fini) pousse(serie.cle, [serie.q, serie.t, 'serie+', serie.c, '', `${serie.pts}-0`, serie.sa, serie.sb, 1, '']);
+  else fermer();
+  for (const c2 of ['a', 'b']) { const m = max[c2]; if (m) pousse(m.cle, [m.q, m.t, 'ecart', c2, '', '+' + m.v, m.sa, m.sb, 1, '']); }
+  if (fini && dernierLead && dernierLead[0] >= 4) { dernierLead[8] = 1; dernierLead[5] = 'dernier'; }
+  let ev2 = sortie.map((x, k) => [x[0], k, x[1]]).sort((u, v) => u[0] - v[0] || u[1] - v[1]).map(x => x[2]);
+  if (fini) ev2 = ev2.filter(e => !(e[2] === 'fq' && e[0] === q));   // la dernière période d'un match fini : « Fin du match » sur la page
+  if (ev2.length > FILM_MAX) {   // trop long : tous les temps forts, puis les actions les plus récentes
+    let reste = FILM_MAX - ev2.filter(e => e[8]).length;
+    const garde = new Set();
+    for (let k = ev2.length - 1; k >= 0; k--) { if (ev2[k][8]) garde.add(k); else if (reste > 0) { garde.add(k); reste--; } }
+    ev2 = ev2.filter((e, k) => garde.has(k)).slice(-FILM_MAX);
+  }
+  const out = { q, t, a: sa, b: sb, ev: ev2, nb, fini };
+  if (!fini && serie && serie.pts >= SERIE_MIN) out.se = [serie.c, serie.pts];
+  return out;
+}
+// la série en cours d'après une suite de scores [[a, b], …] (le résumé NBA du direct : rien à relire) → [camp, points] ou null
+export function serieEnCours1079(scores) {
+  let c = '', n = 0, pa = 0, pb = 0;
+  for (const s of scores || []) {
+    if (!Array.isArray(s) || nbB(s[0]) == null || nbB(s[1]) == null) continue;
+    const da = s[0] - pa, db = s[1] - pb;
+    if (da > 0 && db === 0) { if (c === 'a') n += da; else { c = 'a'; n = da; } }
+    else if (db > 0 && da === 0) { if (c === 'b') n += db; else { c = 'b'; n = db; } }
+    else if (da !== 0 || db !== 0) { c = ''; n = 0; }
+    pa = s[0]; pb = s[1];
+  }
+  return c && n >= SERIE_MIN ? [c, n] : null;
+}
+// le meilleur marqueur de chaque équipe pour la carte : [[nom court, points] | null (domicile), idem (extérieur)]
+export function meilleursEurope1079(j, a, b) {
+  if (!j || !Array.isArray(j.Stats) || j.Stats.length !== 2) return null;
+  let S = j.Stats;
+  const pts = t => nbB(t && t.totr && t.totr.Points);
+  if (a != null && b != null && a !== b && pts(S[0]) === b && pts(S[1]) === a) S = [S[1], S[0]];   // A = domicile (comme lireFeuilleBasket)
+  const mm = S.map(t => {
+    let m = null;
+    for (const p of Array.isArray(t && t.PlayersStats) ? t.PlayersStats : []) {
+      const v = nbB(p && p.Points), n = nomCourt1079(p && p.Player);
+      if (v != null && v > 0 && n && (!m || v > m[1])) m = [n, v];
+    }
+    return m;
+  });
+  return mm[0] || mm[1] ? mm : null;
+}
+export function meilleursNBA1079(j) {
+  const e = lireResumeNBA(j);
+  if (!e || !e.joueurs) return null;
+  const cote2 = {};
+  const hdr = objNBA(lstNBA(objNBA(j.header).competitions)[0]);
+  for (const c of lstNBA(hdr.competitors)) { const o = objNBA(c), t = objNBA(o.team); if (o.homeAway === 'home' || o.homeAway === 'away') { if (t.abbreviation) cote2[t.abbreviation] = o.homeAway; if (t.id != null) cote2[String(t.id)] = o.homeAway; } }
+  const mm = { home: null, away: null };
+  for (const eq of lstNBA(objNBA(j.boxscore).players)) {
+    const t = objNBA(objNBA(eq).team), c = cote2[t.abbreviation] || cote2[String(t.id)];
+    if (!c) continue;
+    for (const x of lstNBA(objNBA(lstNBA(objNBA(eq).statistics)[0]).athletes)) {
+      const id = String(objNBA(objNBA(x).athlete).id == null ? '' : objNBA(objNBA(x).athlete).id), v = e.joueurs[id] ? e.joueurs[id][1] : null;
+      const a = objNBA(objNBA(x).athlete), n = nomCourt1079(txtB(a.displayName || a.shortName, 60));
+      if (v != null && v > 0 && n && (!mm[c] || v > mm[c][1])) mm[c] = [n, v];
+    }
+  }
+  return mm.home || mm.away ? [mm.home, mm.away] : null;
+}
+// Europe : la série en cours n'est connue que si le film du match vient d'être lu (mémoire, aucune lecture de plus)
+function serieMemoire1079(id, maintenant) {
+  const v = FILMS_BASKET.get(id);
+  return v && v.r && v.exp > maintenant && v.r.code === 200 && v.r.f && v.r.f.etat === 'live' && v.r.f.se ? v.r.f.se : null;
+}
+// Mémoire de l'isolat : {id: {exp, p, r}} — une promesse par match et par période, partagée par les demandes simultanées.
+export const FILMS_BASKET = new Map();
+async function lireFilmBasket(env, id, maintenant, lire) {
+  const nba = id[0] === 'N';
+  let doc = null;
+  try { const o = await depuisR2(env, nba ? 'site/algo/nba_libre.json' : 'site/algo/basket_libre.json'); if (o) doc = await new Response(o.body).json(); } catch (e) { doc = null; }
+  const m = ((doc && doc.matchs) || []).find(x => x && x.id === id);
+  const t0 = m ? Date.parse(m.debut) : NaN;
+  if (!m || !Number.isFinite(t0) || maintenant < t0 - FILM_AVANT_MS || maintenant > t0 + FILM_APRES_MS) return { code: 404, ttl: FILM_DIRECT_S };
+  let A = null;
+  try {
+    if (nba) {
+      // même adresse et mêmes en-têtes que directNBA : une seule lecture du résumé pour le direct et le film ; 1 h à la
+      // source seulement quand le document du site dit le match terminé (jamais pendant que le direct le relit)
+      const r = await lire(`${ESPN_NBA}/summary?event=${id.split('_')[1]}`, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (GameSetAlgo direct basket ; lecture seule)' }, cf: { cacheTtl: m.statut === 'termine' ? FILM_FINI_S : FILM_DIRECT_S, cacheEverything: true } });
+      if (!r || !r.ok) return { code: 502, ttl: FILM_DIRECT_S };
+      A = actionsNBA1079(JSON.parse((await r.text()) || 'null'));
+    } else {
+      const x = /^([EU])(\d{4})_(\d+)$/.exec(id), fin = m.statut === 'termine' || maintenant > t0 + FILM_FINI_EU_MS;
+      const r = await lire(`https://live.euroleague.net/api/PlayByPlay?gamecode=${x[3]}&seasoncode=${x[1]}${x[2]}`, { cf: { cacheTtl: fin ? FILM_FINI_S : FILM_DIRECT_S, cacheEverything: true } });
+      if (!r || !r.ok) return { code: 502, ttl: FILM_DIRECT_S };
+      A = actionsEurope1079(JSON.parse((await r.text()) || 'null'));
+    }
+  } catch (e) { return { code: 502, ttl: FILM_DIRECT_S }; }
+  if (!A) return { code: 502, ttl: FILM_DIRECT_S };
+  const f = filmBasket1079(A.L, nba, A.etat === 'fini' || (m.statut === 'termine' && A.L.length > 0));
+  const etat = A.etat === 'pre' && !A.L.length ? 'pre' : f.fini ? 'fini' : 'live';
+  const corps = { etat, q: f.q, t: etat === 'fini' ? '' : f.t, a: f.a, b: f.b, ev: etat === 'pre' ? [] : f.ev, nb: f.nb };
+  if (f.se && etat === 'live') corps.se = f.se;
+  return { code: 200, ttl: etat === 'fini' ? FILM_FINI_S : FILM_DIRECT_S, f: corps };
+}
+export async function basketMatch(env, url, maintenant = Date.now(), lire = fetch, cache = (typeof caches !== 'undefined' && caches && caches.default) || null) {
+  const id = String(url.searchParams.get('m') || '').slice(0, 40);
+  const json = (corps, code, ttl) => new Response(corps, { status: code, headers: { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': `public, max-age=${ttl}` } });
+  if (!ID_BASKET.test(id)) return json('{}', 400, 60);
+  const cle = `${SITE_OFFICIEL}${BASKET_MATCH}?m=${encodeURIComponent(id)}`;
+  if (cache) { try { const vu = await cache.match(cle); if (vu) return vu; } catch (e) { /* cache indisponible : la mémoire suffit */ } }
+  let v = FILMS_BASKET.get(id);
+  if (!v || v.exp <= maintenant) {
+    if (FILMS_BASKET.size > 300) for (const [k, x] of FILMS_BASKET) if (x.exp <= maintenant) FILMS_BASKET.delete(k);
+    v = { exp: maintenant + FILM_DIRECT_S * 1000, p: null, r: null };
+    const w = v;
+    w.p = lireFilmBasket(env, id, maintenant, lire).catch(() => ({ code: 502, ttl: FILM_DIRECT_S }))
+      .then(x => { w.exp = maintenant + x.ttl * 1000; w.r = x; return x; });
+    FILMS_BASKET.set(id, w);
+  }
+  const x = await v.p;
+  const rep = json(x.code === 200 ? JSON.stringify({ maj: new Date(maintenant).toISOString(), ...x.f }) : '{}', x.code, x.ttl);
+  if (cache) { try { await cache.put(cle, rep.clone()); } catch (e) { /* rien */ } }
+  return rep;
 }
 
 // ------------------------------------------------------------------ 953 : foot, scores en direct
@@ -2316,6 +2677,7 @@ export default {
     // 444 : clé IndexNow (publique par nature : le protocole demande qu'elle soit lisible sur le site)
     if (url.pathname === '/' + INDEXNOW_CLE + '.txt') return new Response(INDEXNOW_CLE, { headers: { ...SECURITE, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
     if (url.pathname === '/basket/direct.json') return basketDirect(env);   // 764 : scores du basket en direct
+    if (url.pathname === BASKET_MATCH) return basketMatch(env, url);   // 1079 : le film d'un match de basket (jeu par jeu), en direct
     if (url.pathname === '/foot/direct.json') return footDirect(env);   // 953 : scores du foot en direct (ESPN)
     if (url.pathname === FOOT_COMPO) return footCompo(env, url);   // 1009 : la composition d'un match, en direct
     if (url.pathname === FOOT_MATCH) return footMatch(env, url);   // 1077 : la feuille d'un match (chronologie, statistiques), en direct
