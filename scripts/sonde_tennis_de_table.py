@@ -201,6 +201,10 @@ def main():
     if not cle:
         print('sonde_tennis_de_table : RAPIDAPI_KEY absente')
         return 0
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import allsports as AS
+    if AS.historique_arrete('sonde_tennis_de_table'):   # 1071 : sondes arrêtées en formule gratuite (ALLSPORTS_FORMULE=pro pour relancer)
+        return 0
     sonder(cle)
     return 0
 

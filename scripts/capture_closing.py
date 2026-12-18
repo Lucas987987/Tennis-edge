@@ -14,6 +14,7 @@ import json, datetime, os, re, sys
 import urllib.request, urllib.parse
 import oddspapi_v5 as ov  # client commun OddsPapi v5 (RapidAPI, appels curl)
 import closing_store   # closing_lines chaud + archives mensuelles (16/10/2026)
+import quota_oddspapi as Q   # 1072 (18/12/2026) : le quota commun du fournisseur (mémoire unique, parts, priorités)
 
 # ─────────────────────────────────────────────────────────────────────────
 # Source de cotes : OddsPapi v5 via RapidAPI (module oddspapi_v5).
@@ -380,6 +381,13 @@ def fetch_odds(now=None):
     if not ov.KEY:
         print("❌ RAPIDAPI_KEY absente")
         return [], '?'
+    # 1072 (18/12/2026, Lucas : « Ok revois le quota oddspapi ») — le quota commun (scripts/quota_oddspapi.py) : les
+    # passes du jour sont le poste le plus prioritaire (tennis_capture, cœur du CLV), qui seul peut entamer la réserve
+    # de sécurité ; arrêt propre (0 requête) seulement au plancher dur. Sans mémoire commune : rien ne change.
+    garde_capture = Q.garde('tennis_capture', ov=ov)
+    if not garde_capture.peut(1):
+        print(garde_capture.ligne('capture'))
+        return [], '0 req (quota commun)'
 
     # Tournois actifs (re-découverte si vide ou périmé > 18h).
     active = load_active_tournaments()
@@ -414,6 +422,16 @@ def fetch_odds(now=None):
     except (OSError, ValueError, TypeError):
         pass   # 1er run, fichier absent, ou format inattendu -> dernier_extended reste None
     extended = _is_extended_pass(now, dernier_extended)
+    # 1072 : la passe étendue (matchs de J+1 à J+4 : ouvertures et prix direct du site) a son propre poste
+    # (tennis_direct, rang 2). Refusée : passe standard à la place, l'état de la passe étendue n'est pas avancé (elle
+    # sera retentée au passage suivant si le quota le permet).
+    garde_direct = None
+    if extended:
+        garde_direct = Q.garde('tennis_direct', ov=ov, doc=garde_capture.doc)
+        if not garde_direct.peut(max(1, len(tids))):
+            print(garde_direct.ligne('passe étendue'))
+            extended, garde_direct = False, None
+        ov.CONSOMMATEUR = 'tennis_capture' if garde_direct is None else 'tennis_direct'
     if extended:
         # CORRIGÉ LE 29/08/2026 (audit v13 §BF) : écriture atomique, même
         # raisonnement que capture_state.json ci-dessous.
@@ -444,6 +462,7 @@ def fetch_odds(now=None):
                     keep.append(fo)
                     by_id[fid] = fo
             nreq += 1
+        ov.CONSOMMATEUR = 'tennis_capture'                # 1072 : la suite du passage revient aux clôtures
         n_future = sum(1 for f in keep
                        if (ov.fixture_meta(f) or {}).get('startTime_iso', '')[:10] > now.strftime('%Y-%m-%d'))
         print(f"  🔭 PASSE ÉTENDUE: {len(keep)} matchs ≤J+{FUTURE_DAYS} dont {n_future} futurs "

@@ -6,6 +6,7 @@ allsports.py — client d'AllSportsApi (RapidAPI, allsportsapi2.p.rapidapi.com),
 Même auteur et mêmes réponses que TennisApi, avec son propre quota : formule Pro (requêtes
 illimitées, 6 par seconde) activée par Lucas le 26/11/2026 pour un mois, puis retour possible
 à la formule gratuite (100 par jour). Le quota de TennisApi n'est jamais touché.
+1071 : en formule gratuite, chaque requête passe par le budget du jour (allsports_budget.py).
 
   • 5 requêtes par seconde au plus (pause entre deux requêtes) ;
   • un 429 (trop rapide) : une pause de 3 s et UNE nouvelle tentative ;
@@ -35,15 +36,52 @@ RESERVE = int(os.environ.get('ALLSPORTS_RESERVE', '20'))
 #   • un lancement à la main (workflow_dispatch) passe toujours.
 # Budget estimé par jour : pronostics TT ≤ 32, badminton ≤ 16, foot ≤ 30, collectes ≤ 12 — sous les 100.
 # Pro reprise ? Repousser FIN_PRO (ici, ou la variable ALLSPORTS_FIN_PRO).
-FIN_PRO = os.environ.get('ALLSPORTS_FIN_PRO') or '2026-12-26'
+# 1071 (18/12/2026, Lucas : « Adapte le ping pong et le badminton ») : la formule se décide maintenant ainsi (formule()) :
+#   1. la variable de dépôt ALLSPORTS_FORMULE (pro | basic), si elle existe ;
+#   2. sinon « basic » dès qu'une réponse a montré une limite de 100 requêtes par jour ou moins (en-tête
+#      x-ratelimit-requests-limit, gardé au coffre par allsports_budget.py) ;
+#   3. sinon la date : « basic » à partir du 27/12/2026 (la formule Pro court jusqu'au ~26/12 inclus).
+# En formule gratuite, chaque requête passe par le budget du jour (allsports_budget.py : parts par consommateur,
+# réserve de 10 %, alerte privée) ; en formule Pro, rien ne change.
+FIN_PRO_DEFAUT = '2026-12-27'
+FIN_PRO = os.environ.get('ALLSPORTS_FIN_PRO') or FIN_PRO_DEFAUT
+DETECTION = {'basic': False, 'charge': False}     # 1071 : limite ≤ 100 vue dans un en-tête (ce passage ou gardée)
+GRATUITE = ('basic', 'gratuite', 'gratuit', 'free')
 
 
 def _maintenant(m=None):
     return m or dt.datetime.now(dt.timezone.utc)
 
 
+def _detection_gardee():
+    """1071 : la détection d'une limite ≤ 100 gardée au coffre (lue une fois par passage, seulement dans un workflow
+    qui l'a demandé : ALLSPORTS_BUDGET_R2=1 ; jamais dans les tests)."""
+    if not DETECTION['charge']:
+        DETECTION['charge'] = True
+        if os.environ.get('ALLSPORTS_BUDGET_R2') == '1':
+            try:
+                import allsports_budget as AB
+                etat, _ = AB.lire(AB.store_depuis_env())
+                DETECTION['basic'] = DETECTION['basic'] or bool(etat.get('basic_detecte'))
+            except Exception:  # noqa: BLE001 — jamais bloquant
+                pass
+    return DETECTION['basic']
+
+
+def formule(maintenant=None):
+    """1071 : « pro » ou « basic » (variable ALLSPORTS_FORMULE, puis limite détectée, puis date)."""
+    f = (os.environ.get('ALLSPORTS_FORMULE') or '').strip().lower()
+    if f == 'pro':
+        return 'pro'
+    if f in GRATUITE:
+        return 'basic'
+    if _detection_gardee():
+        return 'basic'
+    return 'basic' if _maintenant(maintenant).date().isoformat() >= (os.environ.get('ALLSPORTS_FIN_PRO') or FIN_PRO) else 'pro'
+
+
 def formule_gratuite(maintenant=None):
-    return _maintenant(maintenant).date().isoformat() >= (os.environ.get('ALLSPORTS_FIN_PRO') or FIN_PRO)
+    return formule(maintenant) == 'basic'
 
 
 def creneau_gratuit(toutes_les, minute_cron, maintenant=None, evenement=None):
@@ -62,7 +100,10 @@ def creneau_gratuit(toutes_les, minute_cron, maintenant=None, evenement=None):
 def historique_arrete(nom, maintenant=None, journal=print):
     """Collectes d'historique : arrêtées en formule gratuite (elles mangeraient le quota du jour)."""
     if formule_gratuite(maintenant):
-        journal(f'{nom} : formule gratuite depuis le {FIN_PRO} — collecte de l\'historique arrêtée, aucune requête')
+        f = (os.environ.get('ALLSPORTS_FORMULE') or '').strip().lower()
+        pourquoi = ('variable ALLSPORTS_FORMULE' if f in GRATUITE else 'limite de 100 par jour détectée' if DETECTION['basic']
+                    else f"depuis le {os.environ.get('ALLSPORTS_FIN_PRO') or FIN_PRO}")      # 1071 : la raison
+        journal(f'{nom} : formule gratuite ({pourquoi}) — collecte de l\'historique arrêtée, aucune requête')
         return True
     return False
 
@@ -73,8 +114,11 @@ class Arret(Exception):
 
 class Client:
     def __init__(self, cle, minutes=None, reserve=RESERVE, ouvrir=None, pause=PAUSE, horloge=time.monotonic,
-                 dormir=time.sleep, hote=None):
+                 dormir=time.sleep, hote=None, budget=None, consommateur=None):
         self.cle, self.reserve, self.pause = cle, reserve, pause
+        # 1071 : le budget du jour (allsports_budget.Budget) ; sans budget donné, créé au premier appel pour cet hôte
+        # (consommateur : celui donné, ALLSPORTS_CONSOMMATEUR, ou le nom du script). Une autre API : aucun budget.
+        self.budget, self.consommateur, self._budget_pret = budget, consommateur, budget is not None
         self.hote = hote or HOTE          # 1012 : une autre API du même fournisseur (son propre quota), sans toucher au code
         self.ouvrir = ouvrir or urllib.request.urlopen
         self.horloge, self.dormir = horloge, dormir
@@ -107,7 +151,28 @@ class Client:
             self.restant = int(ent.get('x-ratelimit-requests-remaining'))
         except (TypeError, ValueError):
             pass
+        if self.budget is not None:
+            self.budget.noter(ent, code)          # 1071 : compte du jour, recalé sur les en-têtes x-ratelimit-*
         return code, brut
+
+    def _budget(self):
+        """1071 : le budget du jour, créé une fois (jamais bloquant : sans module ou sans coffre, rien ne change)."""
+        if not self._budget_pret:
+            self._budget_pret = True
+            if self.hote == HOTE:
+                try:
+                    import allsports_budget as AB
+                    self.budget = AB.depuis_env(self.consommateur)
+                except Exception:  # noqa: BLE001
+                    self.budget = None
+        return self.budget
+
+    def _permis(self):
+        b = self._budget()
+        if b is not None:
+            ok, raison = b.autoriser()
+            if not ok:
+                raise Arret(raison)
 
     def get(self, chemin):
         """(code, json | None). Lève Arret (temps écoulé, abonnement absent, quota bas)."""
@@ -115,9 +180,11 @@ class Client:
             raise Arret('temps du passage écoulé')
         if self.restant is not None and self.restant <= self.reserve:
             raise Arret(f'quota restant {self.restant} ≤ réserve {self.reserve}')
+        self._permis()                            # 1071 : formule gratuite → part du consommateur et réserve
         code, brut = self._une(chemin)
         if code == 429:
             self.dormir(3)
+            self._permis()
             code, brut = self._une(chemin)
         if code in (401, 403):
             raise Arret(f'{code} : abonnement absent ou clé refusée')
