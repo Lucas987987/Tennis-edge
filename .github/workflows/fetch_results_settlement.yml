@@ -47,6 +47,9 @@ jobs:
         env:
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
           RETRY_FALSE: ${{ github.event.inputs.retry_false || '0' }}
+          # 1074 (18/12/2026, Lucas : « Oui je veux bien que tu enlèves les doubles ») : cache commun des réponses au coffre
+          # privé (scripts/cache_oddspapi.py). Retour arrière : variable de dépôt ODDSPAPI_CACHE=off (comportement d'avant).
+          ODDSPAPI_CACHE: ${{ vars.ODDSPAPI_CACHE || 'on' }}
           # FINISHED_AFTER_H: '4'        # marge avant de considérer un match fini
           # MAX_SETTLEMENT_CALLS: '60'   # plafond d'appels par run
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}

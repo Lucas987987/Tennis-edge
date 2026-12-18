@@ -9,6 +9,7 @@ import oddspapi_v5 as ov   # client commun OddsPapi v5 (RapidAPI, curl)
 import clv_store           # clv_history partitionné par mois (15/10/2026)
 import closing_store       # closing_lines chaud + archives mensuelles (16/10/2026)
 import quota_oddspapi as Q # 1072 (18/12/2026) : le quota commun du fournisseur (poste tennis_clv)
+import cache_oddspapi as CO  # 1074 (18/12/2026) : le cache commun des réponses (une requête, deux lecteurs)
 
 # Auth v4 (ODDSPAPI_KEY/BASE) supprimée : gérée par oddspapi_v5.
 MARKET = '121'             # marché vainqueur tennis en v5 (info ; le client gère l'extraction)
@@ -199,14 +200,27 @@ def main():
     # 1072 (18/12/2026, Lucas : « Ok revois le quota oddspapi ») : poste tennis_clv du quota commun. Refus : arrêt
     # propre ; les matchs restants restent à faire (rien n'est marqué), repris au passage suivant.
     garde = Q.garde('tennis_clv', ov=ov)
+    # 1074 (18/12/2026, Lucas : « Oui je veux bien que tu enlèves les doubles ») : la même requête historique « pinnacle »
+    # est faite par fetch_book_curves.py. Elle passe désormais par le cache commun (scripts/cache_oddspapi.py) : une
+    # réponse FINALE déjà relevée (ou une réponse de la même passe) est relue au lieu d'être redemandée, et chaque
+    # réponse demandée ici y est rangée pour fetch_book_curves. La lecture est la même qu'avant
+    # (ov.historical_h2h_curve = ov.courbes_depuis de la réponse brute) : aucune valeur CLV ne change. Sans coffre ou
+    # ODDSPAPI_CACHE=off : comportement d'avant. Une réponse relue ne demande ni quota ni pause.
+    cache = CO.ouvrir()
     with open(clv_store.append_path(), 'a', encoding='utf-8') as logf:
         for uid, m, fid, start in todo:
-            if not garde.peut(1):
-                print(garde.ligne('courbes complètes'))
-                break
-            time.sleep(COOLDOWN)
+            brut, origine = cache.servir('historique', fid, book='pinnacle', debut=start, ov=ov)
+            if origine is None:
+                if not garde.peut(1):
+                    print(garde.ligne('courbes complètes'))
+                    break
+                time.sleep(COOLDOWN)
             try:
-                curves = ov.historical_h2h_curve(fid, 'pinnacle')   # home=outcome121, away=122 (canonique v5)
+                if origine is None:
+                    brut = cache.demander('historique', fid, ov, book='pinnacle', debut=start)
+                # = ov.historical_h2h_curve(fid, 'pinnacle') : home=outcome121, away=122 (canonique v5)
+                c = ov.courbes_depuis(brut, 'pinnacle', (ov.OUT_HOME, ov.OUT_AWAY))
+                curves = {'home': c.get(ov.OUT_HOME, []), 'away': c.get(ov.OUT_AWAY, [])}
                 ch = _curve_dt(curves.get('home'))
                 ca = _curve_dt(curves.get('away'))
             except Exception as e:
@@ -260,6 +274,7 @@ def main():
     with open(CLOSING_FILE, 'w', encoding='utf-8') as f:
         json.dump(closing, f, ensure_ascii=False, indent=2)
     print(f"\n✅ {done} matchs analysés (courbe complète, gratuit hors quota)")
+    print(cache.ligne('courbes complètes'))   # 1074 : des nombres seulement
 
 if __name__ == '__main__':
     main()
