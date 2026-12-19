@@ -5,9 +5,14 @@ basket/video_duel.py — 1084 (19/12/2026, Lucas : « des vidéos verticales DUE
 Reels », exemple : « Ball vs Dončić : 28 points contre 42 »). LE DUEL DE DEUX JOUEURS, REJOUÉ À PARTIR DU VRAI MATCH.
 
 Vidéo verticale 1080×1920 (Shorts, Reels, TikTok) et 1080×1350 (4:5, pour X), 30 images/s, ~30-40 s, son synthétisé.
-Un jeu de combat stylisé ORIGINAL : deux combattants inventés (armures géométriques au néon, sans visage, aux couleurs
-en aplat de chaque équipe, numéro de maillot sur le plastron s'il est connu), une arène inventée, un HUD (barres
-d'énergie, ROUND, K.O.), des impacts, de la poussière, des ondes de choc, des ralentis, des secousses de caméra.
+Un jeu de combat stylisé ORIGINAL : deux athlètes inventés, une arène inventée, un HUD (barres d'énergie, ROUND, K.O.),
+des impacts, de la poussière, des ondes de choc, des ralentis, des secousses de caméra.
+1085 (19/12/2026, Lucas : « Il faut améliorer les personnages, qu'ils soient plus humains. ») : les combattants sont deux
+ATHLÈTES HUMAINS STYLISÉS (dessin vectoriel en aplats ombrés, squelette articulé : garde, direct, crochet, coup de pied,
+tir à 3 points en projectile, dunk, contre, touché, K.O. genou à terre puis au sol, bras levé du vainqueur), tirés d'UN
+SEUL GABARIT GÉNÉRIQUE : mêmes corps, peau, coupe et visage simplifié pour les deux ; seuls changent les couleurs
+d'équipe (maillot et short unis, bandeau, poignets), le numéro de maillot s'il est connu et le nom (texte). Tout le
+dessin est dans basket/video_duel_scene.html ; ce module ne change pas (règle, montage, textes, son, rendu).
 
 LIMITES (Lucas, non négociables) : aucun personnage, costume, décor, effet signature ou nom d'une œuvre existante ;
 aucune ressemblance avec un vrai joueur (ni photo, ni visage, ni silhouette imitée) ; aucun logo d'équipe ou de ligue,
