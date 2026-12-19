@@ -7,18 +7,31 @@
 <!-- 1084 (19/12/2026, Lucas : « des vidéos verticales DUEL […] inspirées des vidéos de combat façon anime ») : la scène de
      basket/video_duel.py. Le script donne le scénario (window.charger) puis demande chaque image (window.image(t)) :
      rien n'est tiré au sort ici (hachage fixe), le temps est celui que le script demande. Jamais servie par le site.
-     Un jeu de combat stylisé ORIGINAL : une arène inventée (anneau hexagonal, sol quadrillé, monolithes), un HUD (barres
-     d'énergie, compteurs de points, chrono réel du quart-temps, ROUND, K.O.).
-     1085 (19/12/2026, Lucas : « Il faut améliorer les personnages, qu'ils soient plus humains. ») : les deux robots
-     deviennent deux ATHLÈTES HUMAINS STYLISÉS (dessin vectoriel, ombrage en aplats : base, ombre, liseré côté projecteur,
-     contour sombre), animés par un squelette articulé : garde qui respire et rebondit, déplacements, direct, crochet,
-     coup de pied, tir à 3 points qui lance le ballon en projectile d'énergie, dunk (saut puis frappe vers le bas), contre
-     (bras levé qui repousse), touché (tête et buste en arrière), K.O. (genou à terre puis au sol), bras levé du vainqueur.
-     UN SEUL GABARIT GÉNÉRIQUE pour les deux (même morphologie, même peau, même coupe, même bandeau, visage simplifié en
-     profil et dans l'ombre) : seules changent les couleurs d'équipe, le numéro et le nom (texte). Maillots et shorts unis,
-     baskets sans marque. Aucun personnage, costume, décor, effet, pose ou nom d'une œuvre existante ; aucune ressemblance
-     avec un vrai joueur ; aucun logo, aucune marque. Les attaques rejouent les paniers du vrai jeu par jeu (calculés par
-     le script). -->
+     Un jeu de combat stylisé ORIGINAL : une arène inventée, un HUD (barres d'énergie, compteurs de points, chrono réel du
+     quart-temps, ROUND, K.O.).
+     1085 (19/12/2026, Lucas : « Il faut améliorer les personnages, qu'ils soient plus humains. ») : deux ATHLÈTES HUMAINS
+     STYLISÉS (dessin vectoriel, ombrage en aplats : base, ombre, liseré côté projecteur, contour sombre), animés par un
+     squelette articulé. UN SEUL GABARIT GÉNÉRIQUE pour les deux (même morphologie, même peau, même coupe, même bandeau,
+     visage simplifié en profil et dans l'ombre) : seules changent les couleurs d'équipe, le numéro et le nom (texte).
+     Maillots et shorts unis, baskets sans marque. Aucun personnage, costume, décor, effet, pose ou nom d'une œuvre
+     existante ; aucune ressemblance avec un vrai joueur ; aucun logo, aucune marque.
+     1086 (19/12/2026, Lucas : « C'est bien, est-ce qu'on peut améliorer encore ? Donne tout ce que tu peux. ») : une
+     vraie RÉALISATION, toujours calée sur le vrai jeu par jeu :
+       - caméra : plans larges, serrés, gros plans sur les impacts (le plan de chaque attaque vient du script), zoom au
+         contact, secousses dosées, travellings latéraux, légère rotation sur les gros coups, « impact frame » sur les
+         3 points et les dunks (trois images : négatif en noir et blanc, puis noir et blanc contrasté, puis lignes de
+         vitesse), gel d'image et zoom sur le panier décisif, ralenti avec images rémanentes ; transitions de round
+         (balayage aux couleurs des équipes, éclat) ;
+       - personnages : traînées sur les membres rapides, ombre portée au sol, gouttes de sueur et éclats au contact,
+         cheveux et maillot qui réagissent, humeurs par la posture (épaules basses sous une série, poing serré quand il
+         enchaîne), anticipation et amorti (léger écrasement-étirement), 2 ou 3 variantes par type d'attaque ; toujours
+         le même gabarit pour les deux ;
+       - arène vivante : foule en silhouettes (trois rangées en parallaxe) qui se lève sur les gros coups, flashs
+         d'appareils photo, écran géant (score, ralenti, panier décisif, K.O.), projecteurs mobiles, brume au sol,
+         confettis au K.O. ;
+       - narration : étiquettes en file d'attente (jamais deux l'une sur l'autre), sous-titres courts du jeu par jeu,
+         compteur de série qui s'emballe, barre du meneur qui pulse, accroche plus forte, fiche des stats animée, question
+         de fin « QUI GAGNE LA REVANCHE ? » ; une miniature (window.couverture). -->
 <style>html,body{margin:0;background:#05040F}canvas{display:block}</style>
 </head>
 <body>
@@ -27,7 +40,7 @@
 'use strict';
 let W = 1080, H = 1920;
 const cv = document.getElementById('c'), g = cv.getContext('2d');
-let S = null, L = null, FOND = null, VIGN = null;
+let S = null, L = null, VIGN = null, COUCHES = null, TMP = null, COUV = false;
 const SPRITES = {};
 const BLANC = '#FFFFFF', NOIR = '#05040F', LIME = '#D4FF3A', ROUGE = '#FF3B3B';
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -45,102 +58,378 @@ const FN = (w, s) => `${w} ${s}px "Barlow", "DejaVu Sans", sans-serif`;
 function rgba(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
 function mix(h1, h2, u) { const a = parseInt(h1.slice(1), 16), b = parseInt(h2.slice(1), 16); const c = s => Math.round(lerp(a >> s & 255, b >> s & 255, u)); return `rgb(${c(16)},${c(8)},${c(0)})`; }
 function ajuste(t, w, taille, f) { let s = taille; g.font = f(s); while (s > 16 && g.measureText(t).width > w) { s -= 2; g.font = f(s); } return f(s); }
+// 1086 : la zone du texte en cours (étiquette, sous-titre, HUD…) ; avec window.__trace (tests), chaque texte dessiné
+// note sa boîte à l'écran (repère de la page) : les tests vérifient qu'aucune étiquette n'en chevauche une autre et que
+// rien ne sort du cadre, dans les deux formats
+let ZONE = '';
+function noteBoite(t, x, y, font, al) {
+  const m = g.getTransform(), sz = parseFloat((/([\d.]+)px/.exec(font) || [0, 20])[1]), w = g.measureText(t).width;
+  const x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x, y0 = y - sz * 0.78, y1 = y + sz * 0.12;
+  const P = [[x0, y0], [x0 + w, y0], [x0, y1], [x0 + w, y1]].map(([a, b]) => [m.a * a + m.c * b + m.e, m.b * a + m.d * b + m.f]);
+  window.__boites.push({zone: ZONE, texte: t, x0: Math.min(...P.map(p => p[0])), x1: Math.max(...P.map(p => p[0])), y0: Math.min(...P.map(p => p[1])), y1: Math.max(...P.map(p => p[1]))});
+}
 // un texte à gros contour (lisible sur mobile, sur n'importe quel fond)
 function txt(t, x, y, font, col, al = 'center', a = 1, contour = 0, cc = NOIR) {
   if (a <= 0 || !t) return; g.save(); g.globalAlpha *= a; g.font = font; g.textAlign = al; g.textBaseline = 'alphabetic';
+  if (window.__trace && g.globalAlpha > 0.05) noteBoite(t, x, y, font, al);
   if (contour) { g.lineJoin = 'round'; g.miterLimit = 2; g.lineWidth = contour; g.strokeStyle = cc; g.strokeText(t, x, y); }
   g.fillStyle = col; g.fillText(t, x, y); g.restore();
 }
+function toile(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
 function sprite(col) {                       // une lueur ronde, colorée, précalculée (dessinée en mode « lighter »)
   if (SPRITES[col]) return SPRITES[col];
-  const c = document.createElement('canvas'); c.width = c.height = 128; const k = c.getContext('2d');
+  const c = toile(128, 128), k = c.getContext('2d');
   const r = k.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, rgba(col, 1)); r.addColorStop(0.25, rgba(col, 0.55)); r.addColorStop(1, rgba(col, 0));
   k.fillStyle = r; k.fillRect(0, 0, 128, 128); SPRITES[col] = c; return c;
 }
-function lueur(x, y, r, col, a = 1) { if (a <= 0 || r <= 0) return; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = cl(a); g.drawImage(sprite(col), x - r, y - r, 2 * r, 2 * r); g.restore(); }
+function lueur(x, y, r, col, a = 1, ry = 1) { if (a <= 0 || r <= 0) return; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = cl(a); g.drawImage(sprite(col), x - r, y - r * ry, 2 * r, 2 * r * ry); g.restore(); }
 
 // ---------------------------------------------------------------- la mise en page (verticale ou 4:5)
+// 1086 : les ZONES de chaque format (étiquettes au-dessus des athlètes, sous-titres en bas, tampon du panier décisif sous
+// le HUD) ; l'ancre de la caméra (le point du monde qui reste en place quand elle ne bouge pas)
 function miseEnPage() {
-  const x = H < 1900;
-  L = { x, E: x ? 0.74 : 1.0, sol: x ? 1085 : 1470, hud: x ? 26 : 64, xg: W * 0.27, xd: W * 0.73,
-        horizon: x ? 760 : 1060, bas: H - (x ? 34 : 58) };
+  const x = H < 1900, E = x ? 0.74 : 1.0, sol = x ? 1085 : 1470;
+  L = { x, E, sol, hud: x ? 26 : 64, xg: W * 0.27, xd: W * 0.73, horizon: x ? 760 : 1060, bas: H - (x ? 34 : 58),
+        E2: x ? 0.78 : 1, ancre: [W / 2, sol - 300 * E], etiq: [W * 0.26, W * 0.74], etiqY: sol - 690 * E,
+        stY: x ? 1196 : 1712, tamponY: x ? 372 : 498, M: Math.round(H * 0.2),
+        jumbo: x ? {x: W / 2, y: 292, w: 330, h: 170} : {x: W / 2, y: 440, w: 410, h: 214} };
 }
 
-// ---------------------------------------------------------------- l'arène (précalculée)
-function faireFond() {
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const k = c.getContext('2d');
-  const [A, B] = [S.couleurs[0].neon, S.couleurs[1].neon];
-  const hz = L.horizon;
-  const l = k.createLinearGradient(0, 0, 0, hz); l.addColorStop(0, '#04030C'); l.addColorStop(0.55, '#0B0820'); l.addColorStop(1, '#1B1236');
-  k.fillStyle = l; k.fillRect(0, 0, W, hz);
-  // deux lumières d'ambiance, une par équipe
-  for (const [x, col] of [[W * 0.1, A], [W * 0.9, B]]) {
-    const r = k.createRadialGradient(x, hz, 0, x, hz, H * 0.55); r.addColorStop(0, rgba(col, 0.28)); r.addColorStop(1, rgba(col, 0));
-    k.fillStyle = r; k.fillRect(0, 0, W, H);
+// ---------------------------------------------------------------- 1086 : l'arène vivante (couches précalculées)
+// Des couches dessinées UNE FOIS (fond lointain, sol, rangées de la foule assise et debout, brume, cônes de lumière,
+// panneau lumineux), puis posées à chaque image avec la caméra et leur parallaxe (plus loin = bouge moins).
+const PARA = {loin: 0.2, jumbo: 0.32, cones: 0.25, rangs: [0.42, 0.53, 0.65], panneau: 0.8, sol: 1, brumeA: 0.95, brumeB: 1.08};
+function faireCouches() {
+  const [A, B] = [S.couleurs[0].neon, S.couleurs[1].neon], M = L.M, hz = L.horizon, E2 = L.E2;
+  const out = {};
+  // le fond lointain : plafond, poutres, rampes de projecteurs, tribunes hautes dans l'ombre
+  {
+    const c = toile(W + 2 * M, hz + M + 40), k = c.getContext('2d'); k.translate(M, M);
+    const l = k.createLinearGradient(0, -M, 0, hz); l.addColorStop(0, '#020108'); l.addColorStop(0.6, '#0A0718'); l.addColorStop(1, '#16102C');
+    k.fillStyle = l; k.fillRect(-M, -M, W + 2 * M, hz + M + 40);
+    for (const [x, col] of [[W * 0.05, A], [W * 0.95, B]]) {
+      const r = k.createRadialGradient(x, hz - 200 * E2, 0, x, hz - 200 * E2, H * 0.5); r.addColorStop(0, rgba(col, 0.22)); r.addColorStop(1, rgba(col, 0));
+      k.fillStyle = r; k.fillRect(-M, -M, W + 2 * M, hz + M + 40);
+    }
+    for (const yb of [hz - 860 * E2, hz - 700 * E2]) {        // deux poutres en treillis
+      k.strokeStyle = 'rgba(120,110,170,0.22)'; k.lineWidth = 3;
+      k.beginPath(); k.moveTo(-M, yb); k.lineTo(W + M, yb); k.moveTo(-M, yb + 34 * E2); k.lineTo(W + M, yb + 34 * E2); k.stroke();
+      k.lineWidth = 1.5; k.beginPath(); for (let x = -M; x < W + M; x += 40) { k.moveTo(x, yb); k.lineTo(x + 20, yb + 34 * E2); k.lineTo(x + 40, yb); } k.stroke();
+      for (let x = -M + 30; x < W + M; x += 96) {                 // les projecteurs de la rampe
+        k.fillStyle = '#1C1830'; k.fillRect(x - 12, yb + 34 * E2, 24, 18);
+        const r = k.createRadialGradient(x, yb + 56 * E2, 0, x, yb + 56 * E2, 40); r.addColorStop(0, 'rgba(255,250,235,0.9)'); r.addColorStop(0.2, 'rgba(255,240,210,0.3)'); r.addColorStop(1, 'rgba(255,240,210,0)');
+        k.fillStyle = r; k.fillRect(x - 40, yb + 16 * E2, 80, 80);
+      }
+    }
+    const yt = hz - 560 * E2;                                    // les tribunes hautes : une masse sombre striée
+    k.fillStyle = '#171130'; k.beginPath(); k.moveTo(-M, yt + 40); k.lineTo(W / 2, yt); k.lineTo(W + M, yt + 40); k.lineTo(W + M, hz + 40); k.lineTo(-M, hz + 40); k.closePath(); k.fill();
+    for (let j = 0; j < 9; j++) { const y = yt + 30 + j * 26 * E2; k.strokeStyle = `rgba(90,80,140,${0.05 + 0.02 * j})`; k.lineWidth = 2; k.beginPath(); k.moveTo(-M, y + 20); k.lineTo(W / 2, y); k.lineTo(W + M, y + 20); k.stroke(); }
+    for (let i = 0; i < 260; i++) {                              // des points lumineux dans les tribunes (écrans, téléphones)
+      const x = -M + hache(i, 61) * (W + 2 * M), y = yt + 30 + hache(i, 62) * 240 * E2;
+      k.fillStyle = `rgba(${200 + 55 * hache(i, 63) | 0},${200 + 55 * hache(i, 64) | 0},255,${0.15 + 0.35 * hache(i, 65)})`; k.fillRect(x, y, 2, 2);
+    }
+    out.loin = c;
   }
-  // des monolithes inventés, sombres, avec des filets de lumière (aucun décor existant)
-  for (let i = 0; i < 14; i++) {
-    const cote = i % 2, u = hache(i, 3), larg = 50 + 90 * hache(i, 5), haut = hz * (0.35 + 0.5 * hache(i, 7));
-    const x = cote ? W * (0.62 + 0.42 * u) : W * (0.38 - 0.42 * u), y = hz - haut;
-    k.fillStyle = `rgb(${10 + 8 * u | 0},${8 + 6 * u | 0},${24 + 14 * u | 0})`;
-    k.beginPath(); k.moveTo(x - larg / 2, hz); k.lineTo(x - larg / 2, y + 30); k.lineTo(x, y); k.lineTo(x + larg / 2, y + 30); k.lineTo(x + larg / 2, hz); k.closePath(); k.fill();
-    k.strokeStyle = rgba(cote ? B : A, 0.35 + 0.3 * hache(i, 9)); k.lineWidth = 3;
-    k.beginPath(); k.moveTo(x - larg / 2 + 10, hz - 10); k.lineTo(x - larg / 2 + 10, y + 40); k.lineTo(x, y + 14); k.stroke();
+  // le sol : parquet sombre et brillant, lames en perspective, lignes du terrain, quadrillage lumineux discret
+  {
+    const hgt = H + M - hz, c = toile(W + 2 * M, hgt), k = c.getContext('2d'); k.translate(M, -hz);
+    const s = k.createLinearGradient(0, hz, 0, H + M); s.addColorStop(0, '#1A1228'); s.addColorStop(0.35, '#120C1E'); s.addColorStop(1, '#040308');
+    k.fillStyle = s; k.fillRect(-M, hz, W + 2 * M, hgt);
+    const fx = W / 2, fy = hz - 420 * E2;
+    k.save(); k.beginPath(); k.rect(-M, hz, W + 2 * M, hgt); k.clip();
+    for (let i = -40; i <= 40; i++) {                            // les lames du parquet
+      const xb = W / 2 + i * 62; k.strokeStyle = `rgba(255,190,140,${0.035 + 0.02 * (i % 3 === 0)})`; k.lineWidth = 1.5;
+      k.beginPath(); k.moveTo(fx + (xb - fx) * ((hz - fy) / (H + M - fy)), hz); k.lineTo(xb, H + M); k.stroke();
+    }
+    for (let i = -16; i <= 16; i++) {
+      const xb = W / 2 + i * 150, gr = k.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, rgba(i < 0 ? A : B, 0.02)); gr.addColorStop(1, rgba(i < 0 ? A : B, 0.2));
+      k.strokeStyle = gr; k.lineWidth = 2; k.beginPath(); k.moveTo(fx + (xb - fx) * 0.08, hz); k.lineTo(xb + (xb - fx) * 1.2, H + M + 200); k.stroke();
+    }
+    for (let j = 1; j < 14; j++) { const y = hz + (H - hz) * Math.pow(j / 13, 2.1); k.strokeStyle = `rgba(180,160,255,${0.03 + 0.12 * j / 13})`; k.lineWidth = 1 + 2 * j / 13; k.beginPath(); k.moveTo(-M, y); k.lineTo(W + M, y); k.stroke(); }
+    k.strokeStyle = 'rgba(255,255,255,0.16)'; k.lineWidth = 4;                 // ligne de fond, arc à 3 points, cercle central
+    k.beginPath(); k.moveTo(-M, hz + 26 * E2); k.lineTo(W + M, hz + 26 * E2); k.stroke();
+    k.lineWidth = 5; k.beginPath(); k.ellipse(W / 2, hz + 30 * E2, W * 0.78, 150 * E2, 0, 0, Math.PI); k.stroke();
+    k.lineWidth = 3; k.beginPath(); k.ellipse(W / 2, L.sol + 10 * L.E, W * 0.3, 44 * L.E, 0, 0, 2 * Math.PI); k.stroke();
+    const re = k.createLinearGradient(0, L.sol - 160 * L.E, 0, L.sol + 120 * L.E); re.addColorStop(0, 'rgba(255,255,255,0)'); re.addColorStop(0.5, 'rgba(220,210,255,0.06)'); re.addColorStop(1, 'rgba(255,255,255,0)');
+    k.fillStyle = re; k.fillRect(-M, L.sol - 160 * L.E, W + 2 * M, 280 * L.E);   // le reflet brillant du parquet
+    k.restore();
+    const hl = k.createLinearGradient(0, hz - 6, 0, hz + 40); hl.addColorStop(0, 'rgba(255,255,255,0)'); hl.addColorStop(0.2, 'rgba(220,210,255,0.4)'); hl.addColorStop(1, 'rgba(220,210,255,0)');
+    k.fillStyle = hl; k.fillRect(-M, hz - 6, W + 2 * M, 46);
+    out.sol = c;
   }
-  // l'anneau hexagonal (le symbole de l'arène), derrière les combattants
-  const cx = W / 2, cy = hz - (L.x ? 210 : 330), R = L.x ? 300 : 430;
-  for (const [w, a] of [[34, 0.06], [16, 0.16], [5, 0.85]]) {
-    k.lineWidth = w; const gr = k.createLinearGradient(cx - R, 0, cx + R, 0); gr.addColorStop(0, rgba(A, a)); gr.addColorStop(1, rgba(B, a)); k.strokeStyle = gr;
-    k.beginPath(); for (let j = 0; j <= 6; j++) { const an = Math.PI / 6 + j * Math.PI / 3; const px = cx + R * Math.cos(an), py = cy + R * Math.sin(an); j ? k.lineTo(px, py) : k.moveTo(px, py); } k.stroke();
+  // la foule : trois rangées de silhouettes (un seul dessin générique), assises ou debout, en morceaux qui bougent seuls
+  out.rangs = [];
+  const larg = W * 1.9, nmorc = 10, lm = larg / nmorc;
+  [[300, 0.82], [190, 1.0], [70, 1.24]].forEach(([dy, sc], r) => {
+    const s = sc * E2, base = hz - dy * E2, hp = 118 * s, bande = 150 * s, ecart = 50 * s;
+    const morceaux = [];
+    for (let m = 0; m < nmorc; m++) {
+      const x0 = -larg / 2 + W / 2 + m * lm, paire = [];
+      for (const debout of [0, 1]) {
+        const c = toile(lm + 2, hp + bande), k = c.getContext('2d');
+        k.fillStyle = `rgb(${26 + 5 * r},${20 + 4 * r},${48 + 8 * r})`; k.fillRect(0, hp - 26 * s, lm + 2, bande + 26 * s);   // le gradin
+        k.fillStyle = rgba(x0 + lm / 2 < W / 2 ? A : B, 0.16); k.fillRect(0, hp - 26 * s, lm + 2, 3);
+        for (let p = 0; p * ecart < lm + ecart; p++) {
+          const id = r * 1000 + m * 40 + p, xx = p * ecart + ecart * 0.5 * (r % 2) + (hache(id, 1) - 0.5) * 14 * s, xm = x0 + xx;
+          const leve = debout ? (14 + 10 * hache(id, 2)) * s : 0, y = hp - (4 + 6 * hache(id, 3)) * s - leve;
+          const tete = (11 + 3 * hache(id, 4)) * s, ep = (19 + 5 * hache(id, 5)) * s;
+          const col = `rgb(${5 + 6 * hache(id, 6) + 2 * r | 0},${4 + 5 * hache(id, 7) + 2 * r | 0},${12 + 8 * hache(id, 8) + 3 * r | 0})`;
+          const lum = xm < W / 2 ? A : B;
+          if (debout && hache(id, 9) < 0.62) {                      // les bras levés
+            k.strokeStyle = col; k.lineWidth = 7 * s; k.lineCap = 'round';
+            const ouv = 0.25 + 0.4 * hache(id, 10);
+            k.beginPath(); k.moveTo(xx - ep * 0.7, y - tete * 1.2); k.lineTo(xx - ep * (0.9 + ouv), y - tete * 4.6);
+            k.moveTo(xx + ep * 0.7, y - tete * 1.2); k.lineTo(xx + ep * (0.9 + ouv), y - tete * 4.6); k.stroke();
+          }
+          k.fillStyle = col; k.beginPath(); k.ellipse(xx, y + 16 * s, ep, 26 * s, 0, Math.PI, 2 * Math.PI); k.fill(); k.fillRect(xx - ep, y + 16 * s, 2 * ep, 60 * s);
+          k.beginPath(); k.arc(xx, y - tete * 1.25, tete, 0, 2 * Math.PI); k.fill();
+          k.strokeStyle = rgba(lum, 0.5 + 0.2 * r / 2); k.lineWidth = 2.5 * s;  // le liseré de lumière
+          k.beginPath(); k.arc(xx, y - tete * 1.25, tete, Math.PI * 1.1, Math.PI * 1.75); k.stroke();
+          k.beginPath(); k.ellipse(xx, y + 16 * s, ep, 26 * s, 0, Math.PI * 1.15, Math.PI * 1.6); k.stroke();
+        }
+        paire.push(c);
+      }
+      morceaux.push({x: x0, y: base - hp, c: paire, seuil: 0.18 + 0.42 * hache(r * 31 + m, 5), ph: hache(r * 17 + m, 6) * 6.28});
+    }
+    out.rangs.push({s, morceaux, base});
+  });
+  // le panneau lumineux du bord du terrain (bandes aux couleurs des équipes qui défilent)
+  {
+    const hh = 40 * E2, c = toile(W * 2, hh), k = c.getContext('2d');
+    k.fillStyle = '#07060E'; k.fillRect(0, 0, W * 2, hh);
+    for (let x = 0; x < W * 2; x += 60) { k.fillStyle = rgba(x % 240 < 120 ? A : B, 0.55); k.beginPath(); k.moveTo(x, 4); k.lineTo(x + 26, 4); k.lineTo(x + 40, hh / 2); k.lineTo(x + 26, hh - 4); k.lineTo(x, hh - 4); k.lineTo(x + 14, hh / 2); k.closePath(); k.fill(); }
+    k.fillStyle = 'rgba(255,255,255,0.1)'; k.fillRect(0, 0, W * 2, 3);
+    out.panneau = c;
   }
-  // le sol : plan sombre, quadrillage en perspective
-  const s = k.createLinearGradient(0, hz, 0, H); s.addColorStop(0, '#120C26'); s.addColorStop(1, '#040309');
-  k.fillStyle = s; k.fillRect(0, hz, W, H - hz);
-  k.save(); k.beginPath(); k.rect(0, hz, W, H - hz); k.clip();
-  const fx = W / 2, fy = hz - 120;
-  for (let i = -16; i <= 16; i++) {
-    const xb = W / 2 + i * 150;
-    const gr = k.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, rgba(i < 0 ? A : B, 0.05)); gr.addColorStop(1, rgba(i < 0 ? A : B, 0.4));
-    k.strokeStyle = gr; k.lineWidth = 2; k.beginPath(); k.moveTo(fx + (xb - fx) * 0.08, hz); k.lineTo(xb + (xb - fx) * 1.2, H + 200); k.stroke();
+  // la brume au sol
+  {
+    const c = toile(W * 2, 320), k = c.getContext('2d');
+    for (let i = 0; i < 46; i++) {
+      const x = hache(i, 71) * W * 2, y = 160 + (hache(i, 72) - 0.5) * 140, r = 90 + 140 * hache(i, 73);
+      for (const dx of [0, -W * 2, W * 2]) {
+        const gr = k.createRadialGradient(x + dx, y, 0, x + dx, y, r); gr.addColorStop(0, `rgba(200,190,255,${0.05 + 0.06 * hache(i, 74)})`); gr.addColorStop(1, 'rgba(200,190,255,0)');
+        k.fillStyle = gr; k.fillRect(x + dx - r, y - r, 2 * r, 2 * r);
+      }
+    }
+    out.brume = c;
   }
-  for (let j = 1; j < 14; j++) {
-    const y = hz + (H - hz) * Math.pow(j / 13, 2.1);
-    k.strokeStyle = `rgba(180,160,255,${0.05 + 0.25 * j / 13})`; k.lineWidth = 1 + 2 * j / 13; k.beginPath(); k.moveTo(0, y); k.lineTo(W, y); k.stroke();
+  // les cônes de lumière (un par couleur)
+  out.cones = {};
+  for (const col of [A, B, '#FFF4DC']) {
+    const c = toile(300, 1600), k = c.getContext('2d'), gr = k.createLinearGradient(0, 0, 0, 1600);
+    gr.addColorStop(0, rgba(col, 0.34)); gr.addColorStop(0.6, rgba(col, 0.08)); gr.addColorStop(1, rgba(col, 0));
+    k.fillStyle = gr; k.beginPath(); k.moveTo(140, 0); k.lineTo(160, 0); k.lineTo(300, 1600); k.lineTo(0, 1600); k.closePath(); k.fill();
+    out.cones[col] = c;
   }
-  k.restore();
-  // l'horizon lumineux
-  const hl = k.createLinearGradient(0, hz - 6, 0, hz + 40); hl.addColorStop(0, 'rgba(255,255,255,0)'); hl.addColorStop(0.2, 'rgba(220,210,255,0.55)'); hl.addColorStop(1, 'rgba(220,210,255,0)');
-  k.fillStyle = hl; k.fillRect(0, hz - 6, W, 46);
-  return c;
+  // l'écran géant : cadre, écran, trame (le contenu change à chaque image)
+  {
+    const J = L.jumbo, c = toile(J.w + 40, J.h + 60), k = c.getContext('2d');
+    k.strokeStyle = '#2A2540'; k.lineWidth = 4; k.beginPath(); k.moveTo(40, 0); k.lineTo(60, 30); k.moveTo(J.w, 0); k.lineTo(J.w - 20, 30); k.stroke();
+    k.fillStyle = '#0D0A18'; k.fillRect(0, 26, J.w + 40, J.h + 30);
+    const gr = k.createLinearGradient(0, 0, J.w + 40, 0); gr.addColorStop(0, A); gr.addColorStop(1, B);
+    k.strokeStyle = gr; k.lineWidth = 4; k.strokeRect(4, 30, J.w + 32, J.h + 22);
+    k.fillStyle = '#05040C'; k.fillRect(16, 42, J.w + 8, J.h - 2);
+    k.fillStyle = 'rgba(255,255,255,0.035)'; for (let y = 42; y < J.h + 40; y += 4) k.fillRect(16, y, J.w + 8, 1);
+    out.jumbo = c;
+  }
+  return out;
 }
 function faireVignette() {
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const k = c.getContext('2d');
+  const c = toile(W, H), k = c.getContext('2d');
   const r = k.createRadialGradient(W / 2, H * 0.55, H * 0.22, W / 2, H * 0.55, H * 0.75); r.addColorStop(0, 'rgba(2,1,8,0)'); r.addColorStop(1, 'rgba(2,1,8,0.78)');
   k.fillStyle = r; k.fillRect(0, 0, W, H); return c;
 }
-// l'anneau de combat au sol, les lumières qui balaient, les braises qui montent
-function decorVivant(t) {
-  const [A, B] = [S.couleurs[0].neon, S.couleurs[1].neon];
-  const cy = L.sol + 10 * L.E, rx = W * 0.47, ry = 70 * L.E;
-  g.save(); g.globalCompositeOperation = 'lighter';
-  for (const [w, a] of [[26, 0.07], [10, 0.2], [3, 0.8]]) {
-    g.lineWidth = w * L.E; const gr = g.createLinearGradient(W / 2 - rx, 0, W / 2 + rx, 0); gr.addColorStop(0, rgba(A, a)); gr.addColorStop(1, rgba(B, a)); g.strokeStyle = gr;
-    g.beginPath(); g.ellipse(W / 2, cy, rx, ry, 0, 0, 2 * Math.PI); g.stroke();
+
+// ---------------------------------------------------------------- 1086 : la caméra
+// Le monde est vu par une caméra {z (zoom), cx, cy (le point du monde visé), rot (rotation), sx, sy (secousse)} ; une
+// couche de parallaxe p voit un zoom et un déplacement réduits (p = 1 : le plan des athlètes ; p < 1 : plus loin).
+function poseCam(C, p) {
+  const [ax, ay] = L.ancre, z = 1 + (C.z - 1) * p, cx = ax + (C.cx - ax) * p, cy = ay + (C.cy - ay) * p;
+  g.translate(ax + C.sx * Math.min(1, p), ay + C.sy * Math.min(1, p));
+  g.rotate(C.rot * Math.min(1, 0.4 + 0.6 * p));
+  g.scale(z, z); g.translate(-cx, -cy);
+}
+function versEcran(C, p) {                       // un point du plan des athlètes → l'écran (pour les effets d'écran)
+  const [ax, ay] = L.ancre, c = Math.cos(C.rot), s = Math.sin(C.rot), x = (p[0] - C.cx) * C.z, y = (p[1] - C.cy) * C.z;
+  return [ax + C.sx + c * x - s * y, ay + C.sy + s * x + c * y];
+}
+const PLAN_DEFAUT = {lf: 'large', '2': 'serre', '3': 'gros', dunk: 'gros', contre: 'serre'};
+function geoAtt(i) {                             // la géométrie d'une attaque (sans calculer les poses)
+  const a = S.attaques[i], k = a.qui, d = 1 - k, dir = k === 0 ? 1 : -1, base = [L.xg, L.xd];
+  const v = a.variante || (a.genre === '2' ? variante(i) : null);
+  const D = {direct: 420, crochet: 365, pied: 340, dunk: 340, contre: 240}[a.genre === '2' ? v : a.genre] || 0;
+  const xd = base[d], xa = D ? xd - D * dir * L.E : base[k];
+  return {a, k, d, dir, xa, xd, impact: [xd - dir * 10 * L.E, L.sol - 400 * L.E], plan: a.plan || PLAN_DEFAUT[a.genre]};
+}
+function camBrute(T, t) {
+  const [ax, ay] = L.ancre, large = {z: 1.0 + 0.015 * Math.sin(T * 0.6), cx: ax + 18 * Math.sin(T * 0.37) * L.E, cy: ay, rot: 0, coupe: false};
+  const i = actionDe(T);
+  if (i < 0) return large;
+  const G = geoAtt(i), a = G.a, {pre, post} = tempsAtt(a), ti = a.t, mid = (G.xa + G.xd) / 2;
+  const u = eo((T - a.t0) / Math.max(0.05, pre)), out = eio((T - (ti + post * 0.45)) / Math.max(0.05, post * 0.55));
+  if (G.plan === 'large') return {z: 1.03 + 0.03 * u * (1 - out), cx: lerp(large.cx, lerp(ax, mid, 0.35), u * (1 - out)), cy: ay, rot: 0, coupe: false};
+  const zs = G.plan === 'gros' ? 1.22 : 1.3, w = u * (1 - out);
+  const monte = a.genre === 'dunk' ? 170 * L.E * Math.sin(Math.PI * cl((T - a.t0) / Math.max(0.05, pre + post * 0.2))) : 0;   // il saute : on le suit
+  const serre = {z: lerp(1, a.genre === 'dunk' ? 1.08 : zs, w), cx: lerp(large.cx, mid, w), cy: lerp(ay, L.sol - 380 * L.E, w * 0.6) - monte, rot: (G.plan === 'gros' ? 0.025 : 0) * G.dir * w, coupe: false};
+  if (G.plan === 'gros' && T >= ti - 0.045 && T < ti + 0.32) {    // la coupe franche sur l'impact (gros plan penché)
+    const v = T - (ti - 0.045);
+    return {z: 1.78 + 0.25 * v, cx: G.impact[0], cy: G.impact[1] + 30 * L.E, rot: -0.07 * G.dir, coupe: true};
   }
-  for (let i = 0; i < 2; i++) {                    // deux faisceaux qui balaient la scène
-    const an = Math.sin(t * 0.7 + i * 2.4) * 0.35, x0 = i ? W * 0.85 : W * 0.15, y0 = -40;
-    const lg = H * 1.1, d = 120;
-    const gr = g.createLinearGradient(x0, y0, x0 + Math.sin(an) * lg, y0 + Math.cos(an) * lg); gr.addColorStop(0, rgba(i ? B : A, 0.16)); gr.addColorStop(1, rgba(i ? B : A, 0));
-    g.fillStyle = gr; g.beginPath(); g.moveTo(x0, y0);
-    g.lineTo(x0 + Math.sin(an) * lg - Math.cos(an) * d, y0 + Math.cos(an) * lg + Math.sin(an) * d);
-    g.lineTo(x0 + Math.sin(an) * lg + Math.cos(an) * d, y0 + Math.cos(an) * lg - Math.sin(an) * d); g.closePath(); g.fill();
+  return serre;
+}
+function camera(t, ts) {
+  const T = ts.T, [ax, ay] = L.ancre;
+  let C;
+  if (t < S.rounds[0].t0) {                                       // l'accroche : gros plan sur le face-à-face, puis recul
+    const v = eio((t - 0.15) / 1.35);
+    C = {z: lerp(1.9, 1.0, v), cx: W / 2, cy: lerp(L.sol - 560 * L.E, ay, v), rot: lerp(-0.035, 0, v), coupe: true};
+  } else if (t >= S.ko) {                                         // le K.O. : léger zoom vers le perdant
+    const v = eio((t - S.ko) / 0.8), perd = S.gagnant === null || S.gagnant === undefined ? 0.5 : 1 - S.gagnant;
+    C = {z: 1 + 0.1 * v + 0.02 * cl((t - S.ko - 1) / 3), cx: lerp(ax, lerp(L.xg, L.xd, perd), 0.4 * v), cy: ay, rot: 0, coupe: true};
+  } else if (ts.ral) {                                            // le ralenti : serré sur l'impact, la caméra tourne lentement
+    const r = S.ralenti, G = geoAtt(r.i), v = ts.u < 0.15 ? eo(ts.u / 0.15) : ts.u > 0.88 ? 1 - eio((ts.u - 0.88) / 0.12) : 1;
+    const loin = G.a.genre === '3' || G.a.genre === 'lf';
+    C = {z: lerp(1, loin ? 1.2 : 1.42, v), cx: lerp(ax, loin ? lerp(W / 2, G.impact[0], 0.15) : lerp((G.xa + G.xd) / 2, G.impact[0], 0.5), v), cy: lerp(ay, G.impact[1] + 60 * L.E, v), rot: 0.045 * G.dir * v * (ts.u - 0.3), coupe: true};
+  } else {
+    C = camBrute(T, t);
+    if (!C.coupe) {                                               // le lissage : la caméra suit sans à-coups
+      let n = 1;
+      for (let j = 1; j <= 5; j++) { const b = camBrute(T - 0.045 * j, t); if (b.coupe) continue; C.z += b.z; C.cx += b.cx; C.cy += b.cy; C.rot += b.rot; n++; }
+      C.z /= n; C.cx /= n; C.cy /= n; C.rot /= n;
+    }
+    if (ts.gel) { const v = eio(ts.u); C.z += 0.38 * v; C.rot += 0.025 * v; }   // le gel : on se rapproche, l'image figée
+  }
+  // le zoom au contact, les secousses dosées, le coup de rotation des gros coups
+  C.sx = 0; C.sy = 0;
+  if (t >= S.rounds[0].t0 && t < S.ko) {
+    for (let i = 0; i < S.attaques.length; i++) {
+      const a = S.attaques[i], dt = T - a.t;
+      if (dt < 0 || dt > 0.6) continue;
+      const amp = {lf: 0, '2': 7, '3': 12, dunk: 22, contre: 9}[a.genre] * L.E, pz = {lf: 0.01, '2': 0.05, '3': 0.07, dunk: 0.1, contre: 0.06}[a.genre];
+      const e = Math.exp(-dt * 12);
+      C.sx += amp * e * Math.sin(dt * 90 + i); C.sy += amp * e * Math.cos(dt * 77 + 2 * i) * 0.7;
+      C.z *= 1 + pz * Math.exp(-dt * 10) * cl(dt / 0.025);
+      if (a.genre === 'dunk' || a.genre === '3') C.rot += (a.qui ? 1 : -1) * 0.018 * e;
+    }
+  }
+  if (t >= S.ko && t < S.carte) { const v = t - S.ko - 0.35; if (v >= 0 && v < 0.7) { const e = Math.exp(-v * 7); C.sx = 34 * e * Math.sin(v * 80); C.sy = 26 * e * Math.cos(v * 70); } }
+  if (t < 0.35) { const e = Math.exp(-t * 9); C.sx = 26 * e * Math.sin(t * 95); C.sy = 18 * e * Math.cos(t * 80); }
+  return C;
+}
+
+// ---------------------------------------------------------------- l'arène à chaque image
+function excitation(T) {                         // la même règle que le son (basket/video_duel.excitation)
+  let e = 0.12;
+  for (let k = 0; k < S.attaques.length; k++) {
+    const a = S.attaques[k], dt = T - a.t;
+    if (dt < 0) break;
+    if (dt > 7) continue;
+    let amp = {lf: 0.05, '2': 0.25, '3': 0.8, dunk: 1.0, contre: 0.6}[a.genre];
+    if (a.pts > 0 && RUNP[k] >= 6) amp += 0.12 * (RUNP[k] - 5);
+    e += amp * Math.exp(-dt / 1.3);
+  }
+  if (T >= S.ko + 0.35) e += 1;
+  return cl(e);
+}
+function arene(C, t, T, exc, h) {
+  const K = COUCHES, M = L.M, [A, B] = [S.couleurs[0].neon, S.couleurs[1].neon];
+  g.save(); poseCam(C, PARA.loin); g.drawImage(K.loin, -M, -M); g.restore();
+  // les projecteurs mobiles : ils balaient, se croisent, et se braquent sur le centre quand la salle s'enflamme
+  g.save(); poseCam(C, PARA.cones); g.globalCompositeOperation = 'lighter';
+  const xs = [-0.05, 0.3, 0.7, 1.05];
+  for (let i = 0; i < 4; i++) {
+    const an = Math.sin(t * (0.55 + 0.25 * exc) + i * 1.9) * 0.42 * (1 - 0.5 * exc) + (i < 2 ? -1 : 1) * 0.3 * exc * (i % 2 ? 1 : 0.6);
+    const col = i === 1 || i === 2 ? '#FFF4DC' : (i === 0 ? A : B);
+    g.save(); g.translate(W * xs[i], -M * 0.6); g.rotate(an); g.globalAlpha = 0.55 + 0.45 * exc; g.drawImage(K.cones[col], -150, 0, 300, H * 1.05); g.restore();
   }
   g.restore();
-  for (let i = 0; i < 46; i++) {                   // braises
-    const v = 40 + 90 * hache(i, 11), y = H - ((t * v + hache(i, 12) * H * 1.3) % (H * 1.3)), x = hache(i, 13) * W + 30 * Math.sin(t * 1.3 + i);
-    const a = 0.25 + 0.55 * Math.abs(Math.sin(t * 3 + i));
-    lueur(x, y, 8 + 10 * hache(i, 14), i % 2 ? A : B, a * 0.6);
+  jumbotron(C, t, T, h);
+  // la foule : chaque morceau se lève quand l'excitation dépasse son seuil, et saute
+  K.rangs.forEach((R, r) => {
+    g.save(); poseCam(C, PARA.rangs[r]);
+    for (const m of R.morceaux) {
+      const s = cl((exc - m.seuil) * 2.6), saut = s * (5 + 9 * Math.abs(Math.sin(t * 8.5 + m.ph))) * R.s;
+      if (s < 1) g.drawImage(m.c[0], m.x, m.y);
+      if (s > 0) { g.globalAlpha = s; g.drawImage(m.c[1], m.x, m.y - saut); g.globalAlpha = 1; }
+    }
+    // les flashs des appareils photo (plus nombreux quand la salle s'enflamme)
+    const seau = Math.floor(t * 15), n = Math.round(1 + 9 * exc * exc);
+    for (let j = 0; j < n; j++) {
+      const id = seau * 97 + j * 13 + r * 7, x = -W * 0.4 + hache(id, 81) * W * 1.8, y = R.base - (20 + 70 * hache(id, 82)) * R.s;
+      const a = (1 - (t * 15 - seau)) * (0.6 + 0.4 * hache(id, 83)), rr = (14 + 16 * hache(id, 84)) * R.s;
+      lueur(x, y, rr * 2.2, '#FFFFFF', a * 0.9);
+      g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(x - rr * 0.08, y - rr * 0.7, rr * 0.16, rr * 1.4); g.fillRect(x - rr * 0.7, y - rr * 0.08, rr * 1.4, rr * 0.16);
+    }
+    g.restore();
+  });
+  // le panneau lumineux du bord du terrain
+  g.save(); poseCam(C, PARA.panneau);
+  const off = (t * 120) % (W * 2), yp = L.horizon - 40 * L.E2;
+  g.drawImage(K.panneau, -off - W * 0.5, yp); g.drawImage(K.panneau, -off + W * 1.5, yp);
+  g.restore();
+  // le sol, les flaques de lumière sous les athlètes, l'anneau de combat
+  g.save(); poseCam(C, PARA.sol);
+  g.drawImage(K.sol, -M, L.horizon);
+  const cy = L.sol + 10 * L.E, rx = W * 0.47, ry = 70 * L.E;
+  lueur(L.xg, L.sol + 8, 260 * L.E, A, 0.35 + 0.25 * exc, 0.2); lueur(L.xd, L.sol + 8, 260 * L.E, B, 0.35 + 0.25 * exc, 0.2);
+  g.globalCompositeOperation = 'lighter';
+  for (const [w, a] of [[26, 0.07], [10, 0.2], [3, 0.8]]) {
+    g.lineWidth = w * L.E; g.strokeStyle = rgba(A, a);
+    g.beginPath(); g.ellipse(W / 2, cy, rx, ry, 0, 0.5 * Math.PI, 1.5 * Math.PI); g.stroke();
+    g.strokeStyle = rgba(B, a); g.beginPath(); g.ellipse(W / 2, cy, rx, ry, 0, -0.5 * Math.PI, 0.5 * Math.PI); g.stroke();
   }
+  g.restore();
+}
+function mixHex(a, b) { const x = hexDe(a), y = hexDe(b); return '#' + x.map((v, i) => Math.round((v + y[i]) / 2).toString(16).padStart(2, '0')).join(''); }
+function brume(C, t, devant) {
+  const K = COUCHES, p = devant ? PARA.brumeB : PARA.brumeA;
+  g.save(); poseCam(C, p); g.globalAlpha = devant ? 0.32 : 0.6;
+  const off = ((devant ? -1 : 1) * t * (devant ? 42 : 26)) % (W * 2), y = L.sol - (devant ? 60 : 230) * L.E;
+  const o = off > 0 ? off - W * 2 : off;
+  g.drawImage(K.brume, o - W * 0.4, y - 160, W * 2, 320); g.drawImage(K.brume, o + W * 1.6, y - 160, W * 2, 320);
+  g.restore();
+}
+// l'écran géant (dans le décor, avec la caméra) : le score, le ralenti, le panier décisif, le K.O.
+function jumbotron(C, t, T, h) {
+  const J = L.jumbo, K = COUCHES;
+  if (t < S.rounds[0].t0 || COUV) return;                        // pas pendant l'accroche ni sur la miniature (le titre est devant)
+  g.save(); poseCam(C, PARA.jumbo);
+  const x0 = J.x - J.w / 2 - 20, y0 = J.y - 30;
+  g.drawImage(K.jumbo, x0, y0);
+  const cx = J.x, cy = J.y + 12 + J.h / 2, s = J.w / 410;
+  const st = etatHud(Math.min(h, S.ko));
+  let mode = 'score', der = null;
+  for (let i = S.attaques.length - 1; i >= 0; i--) { const a = S.attaques[i], dt = h - a.t; if (dt >= 0 && dt < 1.1 && a.genre !== 'lf') { der = a; mode = 'coup'; break; } if (dt >= 1.1) break; }
+  const ts = tempsScene(t);
+  const bandeau = S.rounds.some(r => (t >= r.t0 && t < r.t_combat + 0.25) || (t >= r.t_fin && t < r.t1));
+  if (ts.ral) mode = 'ralenti'; else if (ts.gel || t >= S.ko || COUV || bandeau) mode = 'vide';   // rien sous les bandeaux
+  g.save(); g.beginPath(); g.rect(x0 + 16, y0 + 42, J.w + 8, J.h - 2); g.clip();
+  const clig = Math.sin(t * 14) > -0.2;
+  if (mode === 'ralenti') {
+    g.fillStyle = clig ? ROUGE : '#601010'; g.beginPath(); g.arc(cx - 120 * s, cy - 30 * s, 12 * s, 0, 2 * Math.PI); g.fill();
+    txt(S.textes.ralenti, cx + 14 * s, cy - 16 * s, FB(Math.round(46 * s)), BLANC, 'center', 1, 0);
+    if (S.ralenti.serie) txt(`SÉRIE ${S.ralenti.serie}-0`, cx, cy + 50 * s, FB(Math.round(40 * s)), LIME, 'center', 1, 0);
+  } else if (mode === 'decisif') {
+    txt(S.textes.decisif, cx, cy + 4 * s, ajuste(S.textes.decisif, J.w - 30, Math.round(44 * s), z => FB(z)), LIME, 'center', clig ? 1 : 0.7, 0);
+  } else if (mode === 'vide') {
+    // 19/12/2026 : un écran noir vide se voyait comme un trou dans le décor ; il affiche le score, en retrait.
+    lueur(cx, cy, J.w * 0.45, mixHex(S.couleurs[0].neon, S.couleurs[1].neon), 0.25 + 0.1 * Math.sin(t * 6));
+    txt(String(st.cum[0]), cx - 90 * s, cy + 22 * s, FB(Math.round(76 * s)), S.couleurs[0].neon, 'center', 0.8, 0);
+    txt('–', cx, cy + 16 * s, FB(Math.round(50 * s)), BLANC, 'center', 0.8, 0);
+    txt(String(st.cum[1]), cx + 90 * s, cy + 22 * s, FB(Math.round(76 * s)), S.couleurs[1].neon, 'center', 0.8, 0);
+  } else if (mode === 'coup' && der) {
+    const col = S.couleurs[der.qui].neon, e = {lf: '+1', '2': '+2', '3': '+3', dunk: 'DUNK', contre: 'CONTRE'}[der.genre];
+    txt(e, cx, cy + 34 * s, FB(Math.round((e.length > 2 ? 64 : 104) * s)), clig ? col : BLANC, 'center', 1, 0);
+  } else {
+    const r = roundDe(h);
+    txt(`${r.q <= 4 ? 'Q' + r.q : 'PROL.'}  ${chronoDe(h)}`, cx, cy - 34 * s, FC(700, Math.round(36 * s)), '#CFC8F0', 'center', 1, 0);
+    txt(String(st.cum[0]), cx - 90 * s, cy + 46 * s, FB(Math.round(76 * s)), S.couleurs[0].neon, 'center', 1, 0);
+    txt('–', cx, cy + 40 * s, FB(Math.round(50 * s)), BLANC, 'center', 1, 0);
+    txt(String(st.cum[1]), cx + 90 * s, cy + 46 * s, FB(Math.round(76 * s)), S.couleurs[1].neon, 'center', 1, 0);
+  }
+  g.restore();
+  lueur(cx, cy, J.w * 0.75, mixHex(S.couleurs[0].neon, S.couleurs[1].neon), 0.12);
+  g.restore();
 }
 
 // ---------------------------------------------------------------- 1085 (19/12/2026, Lucas : « Il faut améliorer les personnages, qu'ils soient plus humains. »)
@@ -177,22 +466,35 @@ const POSES = {
   pied0:    pose({hx: -16, hy: 318, pen: -6, tete: 4, fAx: 62, fAy: 150, pdA: 30, fBx: -40, brA: 46, coA: 118, brB: 52, coB: 112}),
   pied:     pose({hx: -10, hy: 322, pen: -28, tete: 16, fAx: 278, fAy: 410, pdA: 78, fBx: -30, brA: 18, coA: 120, brB: 74, coB: 68}),
   pichenette: pose({hx: 6, pen: 12, brA: 104, coA: 38, poA: -38, mA: 1}),
+  paume:    pose({hx: 14, hy: 306, pen: 16, tete: 8, brA: 90, coA: 8, poA: -70, mA: 1, brB: 50, coB: 100, fAx: 96}),   // 1086
   tir0:     pose({hy: 286, pen: 2, tete: -4, brA: 146, coA: 36, poA: 64, brB: 124, coB: 52, poB: 30, fAx: 42, fBx: -44, mA: 1, mB: 1}),
   tir1:     pose({hy: 336, pen: -3, tete: -10, brA: 166, coA: 8, poA: -42, brB: 140, coB: 24, fAx: 40, fBx: -32, pdA: -22, pdB: -22, mA: 1, mB: 1}),
+  rassemble: pose({hy: 268, pen: 16, tete: -4, brA: 70, coA: 92, brB: 60, coB: 100, fAx: 58, fBx: -64, mA: 1, mB: 1}),           // 1086
+  tirRecul: pose({hy: 336, pen: -16, tete: -14, brA: 170, coA: 6, poA: -42, brB: 140, coB: 24, fAx: 28, fBx: -48, pdA: -22, pdB: -22, mA: 1, mB: 1}),
   accroupi: pose({hy: 232, pen: 30, tete: -10, brA: 22, coA: 62, brB: 12, coB: 72, fAx: 62, fBx: -62, mA: 1, mB: 1}),
   saut:     pose({hy: 330, pen: -6, tete: -12, brA: 186, coA: 12, brB: 178, coB: 16, fAx: 60, fAy: 120, pdA: -30, fBx: -72, fBy: 60, pdB: -40, mA: 1, mB: 1}),
   frappe:   pose({hy: 300, pen: 34, tete: 16, brA: 78, coA: 18, brB: 72, coB: 22, fAx: 72, fAy: 60, fBx: -60, fBy: 20, pdA: -10, mA: 1, mB: 1}),
+  moulin0:  pose({hy: 330, pen: 4, tete: -8, brA: 30, coA: 10, brB: 120, coB: 30, fAx: 60, fAy: 120, pdA: -30, fBx: -72, fBy: 60, pdB: -40, mA: 1, mB: 1}),   // 1086
+  moulin1:  pose({hy: 330, pen: -8, tete: -12, brA: -60, coA: 10, brB: 130, coB: 30, fAx: 60, fAy: 120, pdA: -30, fBx: -72, fBy: 60, pdB: -40, mA: 1, mB: 1}),
+  moulin2:  pose({hy: 330, pen: -12, tete: -14, brA: -150, coA: 14, brB: 140, coB: 30, fAx: 60, fAy: 120, pdA: -30, fBx: -72, fBy: 60, pdB: -40, mA: 1, mB: 1}),
+  frappeM:  pose({hy: 300, pen: 36, tete: 16, brA: -255, coA: 12, brB: 40, coB: 70, fAx: 72, fAy: 60, fBx: -60, fBy: 20, pdA: -10, mA: 1, mB: 1}),
+  armeHaut: pose({hy: 330, pen: -14, tete: -10, brA: 205, coA: 110, brB: 150, coB: 30, fAx: 60, fAy: 120, pdA: -30, fBx: -72, fBy: 60, pdB: -40, mA: 1, mB: 1}),
   atterri:  pose({hy: 250, pen: 28, tete: 8, brA: 70, coA: 40, brB: 60, coB: 50, fAx: 82, fBx: -82}),
   contre0:  pose({hy: 272, pen: 10, tete: 0, brA: 122, coA: 60, mA: 1, fAx: 60, fBx: -72}),
   contre1:  pose({hy: 334, pen: 6, tete: -12, brA: 168, coA: 6, poA: -12, mA: 1, brB: 62, coB: 80, fAx: 50, fAy: 30, pdA: -25, fBx: -60, fBy: 10, pdB: -30}),
+  contre2:  pose({hy: 334, pen: 8, tete: -12, brA: 166, coA: 8, poA: -12, mA: 1, brB: 164, coB: 10, mB: 1, fAx: 50, fAy: 30, pdA: -25, fBx: -60, fBy: 10, pdB: -30}),   // 1086
   touche:   pose({hx: -20, hy: 304, pen: -24, tete: -30, brA: 22, coA: 70, brB: -12, coB: 62, fAx: 92, fBx: -122, mA: 1, mB: 1}),
   ecrase:   pose({hy: 240, pen: 32, tete: 30, brA: 44, coA: 124, brB: 34, coB: 132, fAx: 84, fBx: -92}),
   danger:   pose({hy: 290, pen: 28, tete: 18, brA: 30, coA: 80, brB: 16, coB: 90, fAx: 62, fBx: -82}),
+  abattu:   pose({hy: 298, pen: 22, tete: 24, brA: 14, coA: 30, brB: 6, coB: 26, mA: 1, mB: 1, fAx: 66, fBx: -84}),    // 1086 : il encaisse
+  poing:    pose({hy: 320, pen: -4, tete: -8, brA: 58, coA: 112, brB: 105, coB: 75, fAx: 78, fBx: -90}),                // 1086 : il enchaîne
   agenou:   pose({hy: 178, pen: 20, tete: 30, brA: 12, coA: 22, brB: 2, coB: 30, fAx: 96, fBx: -150, fBy: 26, pdB: -48, mA: 1, mB: 1}),
   couche:   pose({hy: 30, pen: -84, tete: -16, brA: 4, coA: 16, brB: 14, coB: 12, fAx: 130, fAy: 0, fBx: 165, fBy: 4, pdA: 40, pdB: 70, mA: 1, mB: 1}),
   victoire: pose({hy: 330, pen: -4, tete: -14, brA: 178, coA: 4, brB: 40, coB: 124, fAx: 82, fBx: -82}),
 };
-function melange(p, q, u) { const o = {}; for (const k in p) o[k] = lerp(p[k], q[k] === undefined ? p[k] : q[k], u); return o; }
+// 1086 : les angles des bras se mélangent par le plus court chemin (le moulin fait le tour par le haut)
+const ANGLES = {brA: 1, brB: 1, coA: 1, coB: 1, poA: 1, poB: 1};
+function melange(p, q, u) { const o = {}; for (const k in p) { const b = q[k] === undefined ? p[k] : q[k]; o[k] = ANGLES[k] ? lerpAng(p[k], b, u) : lerp(p[k], b, u); } return o; }
 // une suite de poses-clés : [[instant, pose, assouplissement], …]
 function suite(T, cles) {
   if (T <= cles[0][0]) return cles[0][1];
@@ -255,10 +557,10 @@ function trait(pts, col, w) {               // un trait ouvert lissé (muscles, 
   const z = pts[pts.length - 1]; g.lineTo(z[0], z[1]);
   g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke();
 }
-let RF = false;                             // reflet au sol : des aplats, sans détail
+let RF = false, RFC = null;                 // reflet ou ombre au sol : des aplats, sans détail (RFC : une couleur unique)
 // un volume : liseré (côté projecteur), ombre (côté opposé), ton de base au milieu, puis les détails et le contour
 function cel(p, c, s = 9, r = 3.5, lw = 3.4, detail = null) {
-  if (RF) { g.fillStyle = c[0]; g.fill(p); return; }
+  if (RF) { g.fillStyle = RFC || c[0]; g.fill(p); return; }
   g.save(); g.clip(p);
   g.fillStyle = c[2]; g.fill(p);
   g.translate(-LUM[0] * r, -LUM[1] * r); g.clip(p); g.translate(LUM[0] * r, LUM[1] * r);
@@ -295,7 +597,10 @@ function eclaircir(c, lmin) {                // la même teinte, éclaircie jusq
   const f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
   return '#' + [f(h + 1 / 3), f(h), f(h - 1 / 3)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
 }
+const CACHE_COUL = {};                      // 1086 : les couleurs calculées une fois par athlète et par niveau d'éclair
 function couleursAthlete(k, flash) {
+  const cle = k + '|' + Math.round(flash * 20);
+  if (CACHE_COUL[cle]) return CACHE_COUL[cle];
   const c = S.couleurs[k];
   const m = eclaircir(c.aplat, 0.34);                                           // un maillot lisible sur fond sombre (même teinte)
   const rim = mh(c.neon, '#FFFFFF', 0.35), fl = x => flash > 0 ? mh(x, '#FFFFFF', flash * 0.42) : x;
@@ -311,6 +616,7 @@ function couleursAthlete(k, flash) {
   };
   const loin = t => [mh(t[0], '#140C24', 0.28), mh(t[1], '#140C24', 0.28), mh(t[2], '#140C24', 0.35)];
   P.loin = {maillot: loin(P.maillot), peau: loin(P.peau), chaus: loin(P.chaus), acc: mh(P.acc, '#140C24', 0.3), semelle: mh(P.semelle, '#140C24', 0.3)};
+  CACHE_COUL[cle] = P;
   return P;
 }
 // ---- les morceaux du corps (repère local)
@@ -387,21 +693,26 @@ function ballonLocal(J, b) {
   return plus(plus(J.A.m, u, 14), cw, 30);
 }
 const RB = 30;                                  // rayon du ballon (unités du gabarit)
-// UN ATHLÈTE. k : 0 gauche (domicile), 1 droite ; F : {x, P, haut, flash, cible, ballon, vx, vy}
+// UN ATHLÈTE. k : 0 gauche (domicile), 1 droite ; F : {x, P, haut, flash, cible, ballon, vx, vy, sq}
+// 1086 : sq = écrasement (< 1) ou étirement (> 1) autour des pieds ; opts.ombre : l'ombre portée (aplat noir) ;
+// opts.fantome : une image rémanente (aplat de la couleur d'équipe, au ralenti) ; cheveux et maillot réagissent
 function athlete(k, F, opts = {}) {
   const E = L.E, dir = k === 0 ? 1 : -1, haut = F.haut || 0, P = F.P;
   const J = squelette(P, F.cible || null);
   const X = p => [F.x + p[0] * E * dir, L.sol - haut - p[1] * E];
-  RF = !!opts.reflet;
+  RF = !!(opts.reflet || opts.ombre || opts.fantome);
   const C = couleursAthlete(k, F.flash || 0);
-  if (!RF) {                                    // l'ombre portée au sol (plus petite en l'air)
+  RFC = opts.ombre ? '#000000' : opts.fantome ? C.maillot[2] : null;
+  if (!RF) {                                    // l'ombre de contact au sol (plus petite en l'air)
     const s = 1 - cl(haut / (700 * E)) * 0.6, cx = X(J.H)[0];
     g.save(); g.globalAlpha *= 0.6 * s; g.fillStyle = '#000'; g.beginPath(); g.ellipse(cx, L.sol + 4, 150 * E * s, 20 * E * s, 0, 0, 2 * Math.PI); g.fill(); g.restore();
   }
-  g.save(); g.translate(F.x, L.sol - haut); g.scale(E * dir, -E);
-  // le mouvement secondaire : l'ourlet du short et le bas du maillot traînent derrière le mouvement et ondulent
-  const tt = opts.t || 0, vx = F.vx || 0, vy = F.vy || 0;
-  const fl = [cl(-vx * 0.022, -20, 20) + 2.5 * Math.sin(tt * 13 + k), cl(-vy * 0.012, -14, 14) + 1.5 * Math.sin(tt * 11 + 2 + k)];
+  const sq = F.sq || 1;
+  g.save(); g.translate(F.x, L.sol - haut); g.scale(E * dir * (2 - sq), -E * sq);
+  // le mouvement secondaire : l'ourlet du short et le bas du maillot traînent derrière le mouvement et ondulent ; au
+  // contact, le maillot claque (1086)
+  const tt = opts.t || 0, vx = F.vx || 0, vy = F.vy || 0, fz = F.flash || 0;
+  const fl = [cl(-vx * 0.022, -20, 20) + 2.5 * Math.sin(tt * 13 + k) + fz * 9 * Math.sin(tt * 70), cl(-vy * 0.012, -14, 14) + 1.5 * Math.sin(tt * 11 + 2 + k) + fz * 5 * Math.cos(tt * 63)];
   // 1. le bras du fond, les jambes, le short
   brasDessin(J.B, C.loin.peau, C.loin.acc, P.mB, P.poB);
   jambeDessin(J.hB, J.geB, J.chB, P.pdB, C.loin.peau, C.loin.chaus, C.loin.semelle, C.loin.acc);
@@ -435,7 +746,7 @@ function athlete(k, F, opts = {}) {
     g.fillStyle = C.num; g.fillText(num, 0, 0); g.restore();
   }
   // 3. la tête : profil simplifié, cheveux courts, bandeau, œil en fente dans l'ombre de l'arcade (aucun trait réel)
-  const Hd = J.Hd;
+  const Hd = J.Hd, hv = [fl[0] * 0.35, fl[1] * 0.35];                          // 1086 : les cheveux suivent le mouvement
   const tete = lisse([Hd(-15, -2), Hd(-25, 18), Hd(-33, 40), Hd(-31, 64), Hd(-15, 81), Hd(8, 85), Hd(26, 77), Hd(35, 63), Hd(38, 53), Hd(36, 48),
                       Hd(44, 39), Hd(44, 39), Hd(37, 34), Hd(38, 28), Hd(35, 19), Hd(29, 12), Hd(14, 7), Hd(4, 2)]);
   cel(tete, C.peau, 16, 4, 3.4, () => {
@@ -443,7 +754,7 @@ function athlete(k, F, opts = {}) {
     trait([Hd(24, 49), Hd(33, 48)], CONTOUR, 3.4);                                                       // l'œil
     trait([Hd(30, 21), Hd(36, 22)], C.peau[1], 2.4);                                                     // la bouche
     trait([Hd(-2, 10), Hd(16, 8), Hd(28, 13)], C.peau[1], 2.2);                                          // la mâchoire
-    const ch = lisse([Hd(31, 70), Hd(27, 79), Hd(8, 88), Hd(-16, 84), Hd(-34, 64), Hd(-35, 42), Hd(-29, 30), Hd(-21, 37), Hd(-19, 54), Hd(-2, 65), Hd(18, 69)]);
+    const ch = lisse([Hd(31, 70), plus(Hd(27, 79), hv), plus(Hd(8, 88), hv), plus(Hd(-16, 84), hv), plus(Hd(-34, 64), hv, 0.6), Hd(-35, 42), Hd(-29, 30), Hd(-21, 37), Hd(-19, 54), Hd(-2, 65), Hd(18, 69)]);
     g.save(); cel(ch, C.cheveux, 4, 3, 0.01); g.restore();
     g.save(); const bd = new Path2D(); [Hd(-42, 44), Hd(42, 60), Hd(42, 72), Hd(-42, 57)].forEach((p, i) => i ? bd.lineTo(p[0], p[1]) : bd.moveTo(p[0], p[1])); bd.closePath();
     cel(bd, C.bandeau, 4, 2.5, 0.01); g.restore();
@@ -456,7 +767,7 @@ function athlete(k, F, opts = {}) {
   brasDessin(J.A, C.peau, C.acc, P.mA, P.poA);
   if (F.ballon === 'A') { const b = ballonLocal(J, 'A'); balle(b[0], b[1], RB, tt * 2); }
   g.restore();
-  RF = false;
+  RF = false; RFC = null;
   const bl = F.ballon ? X(ballonLocal(J, F.ballon)) : null;
   return {hanche: X(J.H), cou: X(J.cb), tete: X(J.tete), epA: X(J.A.ep), coA: X(J.A.c), maA: X(J.A.m), maB: X(J.B.m),
           piedA: X(J.chA), piedB: X(J.chB), ballon: bl, E, dir};
@@ -466,13 +777,18 @@ const TETE_GARDE = (() => { const J = squelette(POSES.garde, null); return J.Hd(
 // un polygone plein (les débris)
 function poly(pts, fill, bord, lw) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (bord) { g.lineJoin = 'round'; g.strokeStyle = bord; g.lineWidth = lw; g.stroke(); } }
 
-// ---------------------------------------------------------------- le temps : ralenti, état du combat
+// ---------------------------------------------------------------- le temps : ralenti, gel, état du combat
+// 1086 : le GEL du panier décisif — le temps de la scène s'arrête à l'impact pendant 0,8 s, puis reprend (le reste du
+// créneau de l'attaque est décalé d'autant ; l'attaque suivante commence à l'heure prévue par le script)
 function tempsScene(t) {
   const r = S.ralenti;
   if (r && t >= r.t0 && t < r.t1) {
     const u = (t - r.t0) / (r.t1 - r.t0);
     return { T: r.impact - 0.45 + u * 0.9, hud: r.t0, ral: true, u };
   }
+  const G = S.gel;
+  if (G && t >= G.t0 && t < G.t1) return { T: G.t0, hud: G.t0, ral: false, gel: true, u: (t - G.t0) / (G.t1 - G.t0) };
+  if (G && t >= G.t1 && t < S.attaques[G.i].t1) { const d = G.t1 - G.t0; return { T: t - d, hud: t - d, ral: false, u: 0 }; }
   return { T: t, hud: t, ral: false, u: 0 };
 }
 function etatHud(h) {
@@ -495,67 +811,115 @@ function chronoDe(h) {
 }
 // l'action en cours à l'instant T : l'attaque dont le créneau contient T
 function actionDe(T) { for (let i = 0; i < S.attaques.length; i++) { const a = S.attaques[i]; if (T >= a.t0 - 1e-6 && T < a.t1) return i; } return -1; }
+// 1086 : la série en cours après chaque attaque (RUNQ : qui, RUNP : points ; les contres ne coupent rien)
+let RUNQ = [], RUNP = [];
+function series() {
+  RUNQ = []; RUNP = []; let q = null, p = 0;
+  for (const a of S.attaques) { if (a.pts > 0) { if (a.qui === q) p += a.pts; else { q = a.qui; p = a.pts; } } RUNQ.push(q); RUNP.push(p); }
+}
+// les humeurs, par la posture : épaules basses sous une série de 6 points et plus, poing serré pour celui qui enchaîne
+function humeurs(der) {
+  const o = [{abattu: 0, poing: 0}, {abattu: 0, poing: 0}];
+  if (der < 0 || RUNQ[der] === null || RUNQ[der] === undefined) return o;
+  const q = RUNQ[der], p = RUNP[der];
+  if (p >= 6) { o[1 - q].abattu = cl((p - 4) / 8) * 0.85; o[q].poing = cl((p - 4) / 6) * 0.75; }
+  return o;
+}
 
 // 1085 (19/12/2026, Lucas : « qu'ils soient plus humains ») : les gestes de chaque attaque, en poses-clés dans son créneau
-// [t0, t1] (coup à l'instant t). Panier à 2 points : direct, crochet ou coup de pied (au choix fixe selon l'attaque) ;
-// 3 points : geste de tir de basket, le ballon part en projectile d'énergie ; lancer franc : un petit tir du poignet qui
-// lance une étincelle ; dunk : élan, saut ballon au-dessus de la tête, frappe vers le bas ; contre : l'adversaire armait
-// un tir, le bras levé le repousse et chasse le ballon. Le touché : tête et buste qui partent en arrière, recul.
-function tempsAtt(a) { const pre = Math.max(0.08, a.t - a.t0), post = Math.max(0.08, a.t1 - a.t); return {pre, post, vol: cl(pre * 0.45, 0.1, 0.3)}; }
-function variante(i) { return ['direct', 'crochet', 'pied'][Math.floor(hache(i, 41) * 3) % 3]; }
+// [t0, t1] (coup à l'instant t). Panier à 2 points : direct, crochet ou coup de pied ; 3 points : geste de tir de basket,
+// le ballon part en projectile d'énergie ; lancer franc : un petit tir du poignet qui lance une étincelle ; dunk : élan,
+// saut ballon au-dessus de la tête, frappe vers le bas ; contre : l'adversaire armait un tir, le bras levé le repousse.
+// 1086 : les VARIANTES (choisies par le script, jamais deux fois de suite la même pour le même joueur) — 3 points : tir,
+// tir en reculant, tir en suspension (plus haut) ; dunk : marteau à deux mains, moulin (le bras fait le tour), envol
+// (élan plus long, ballon armé derrière la tête) ; lancer franc : pichenette ou paume ; contre : d'une main ou des deux.
+// Anticipation (l'athlète se ramasse) et amorti (écrasement-étirement léger) sur chaque geste.
+function tempsAtt(a) { const pre = Math.max(0.08, a.t - a.t0), post = Math.max(0.08, a.t1 - a.t - (a.gel || 0)); return {pre, post, vol: cl(pre * 0.45, 0.1, 0.3)}; }
+function variante(i) { const a = S.attaques[i]; if (a && a.genre === '2' && a.variante) return a.variante; return ['direct', 'crochet', 'pied'][Math.floor(hache(i, 41) * 3) % 3]; }
 const PORTEE = {direct: 420, crochet: 365, pied: 340, dunk: 340, contre: 240};   // écart (unités) des bassins au contact
 // la pose et la position de chaque athlète à l'instant T (h : l'instant du HUD)
 function poses(T, h) {
   const base = [L.xg, L.xd];
   const out = [0, 1].map(k => ({x: base[k] + (k ? -1 : 1) * 14 * Math.sin(T * 1.3 + k * 2.1) * L.E,          // il se déplace
     P: melange(POSES.garde, POSES.gardeBas, 0.5 + 0.5 * Math.sin(T * 5.2 + k * 1.7)),                          // respire, rebondit
-    haut: 0, flash: 0, cible: null, ballon: null}));
-  const hud = etatHud(h);
+    haut: 0, flash: 0, cible: null, ballon: null, sq: 1 + 0.012 * Math.sin(T * 5.2 + k * 1.7)}));
+  const hud = etatHud(h), hum = humeurs(hud.der);
   for (const k of [0, 1]) {
     if (S.gagnant !== null && S.gagnant !== undefined && k !== S.gagnant && pv(hud.cum[1 - k]) <= 0) out[k].P = melange(POSES.danger, POSES.gardeBas, 0.2 + 0.2 * Math.sin(T * 9));
+    else {
+      if (hum[k].abattu > 0) out[k].P = melange(out[k].P, POSES.abattu, hum[k].abattu);
+      if (hum[k].poing > 0) out[k].P = melange(out[k].P, POSES.poing, hum[k].poing * (0.8 + 0.2 * Math.sin(T * 8 + k)));
+    }
   }
   const i = actionDe(T);
   if (i < 0) return out;
   const a = S.attaques[i], k = a.qui, d = 1 - k, dir = k === 0 ? 1 : -1, ti = a.t, at = out[k], df = out[d];
-  const {pre, post, vol} = tempsAtt(a), t0 = ti - pre, t1 = ti + post, P0 = at.P, x0 = at.x, Pd = df.P;
+  const {pre, post, vol} = tempsAtt(a), t0 = ti - pre, t1 = ti + post, Pd = df.P, x0 = at.x;
+  let P0 = melange(POSES.garde, POSES.gardeBas, 0.5 + 0.5 * Math.sin(T * 5.2 + k * 1.7));   // l'attaquant part de la garde
+  if (hum[k].poing > 0 && T > ti + post * 0.4) P0 = melange(P0, POSES.poing, hum[k].poing * Math.sin(Math.PI * cl((T - ti - post * 0.4) / (post * 0.6))));
+  at.P = P0;
   const contact = D => df.x - D * dir * L.E;
   const frappe = (Parme, Pcoup, D) => {
     at.P = suite(T, [[t0, P0], [t0 + pre * 0.5, Parme, eo], [ti, Pcoup, eo], [ti + post * 0.35, Pcoup], [t1, P0]]);
     at.x = suiteN(T, [[t0, x0], [t0 + pre * 0.4, x0 - 10 * dir * L.E], [ti, contact(D), eo], [ti + post * 0.35, contact(D)], [t1, x0]]);
+    at.sq = suiteN(T, [[t0, 1], [t0 + pre * 0.5, 0.955], [ti, 1.045, eo], [ti + post * 0.25, 0.985], [t1, 1]]);
   };
-  let v = a.genre;
+  const v = a.variante || (a.genre === '2' ? variante(i) : null);
   if (a.genre === '2') {
-    v = variante(i);
     if (v === 'direct') frappe(POSES.arme, POSES.direct, PORTEE.direct);
     else if (v === 'crochet') frappe(POSES.crochet0, POSES.crochet, PORTEE.crochet);
     else frappe(POSES.pied0, POSES.pied, PORTEE.pied);
   } else if (a.genre === 'lf') {
-    at.P = suite(T, [[t0, P0], [ti - pre * 0.2, POSES.pichenette, eo], [ti + post * 0.3, POSES.pichenette], [t1, P0]]);
+    const Pl = v === 'paume' ? POSES.paume : POSES.pichenette;
+    at.P = suite(T, [[t0, P0], [ti - pre * 0.2, Pl, eo], [ti + post * 0.3, Pl], [t1, P0]]);
+    at.sq = suiteN(T, [[t0, 1], [ti - pre * 0.5, 0.97], [ti, 1.03, eo], [t1, 1]]);
   } else if (a.genre === '3') {
-    const rel = ti - vol, c = t0 + (rel - t0) * 0.55;
-    at.P = suite(T, [[t0, P0], [c, POSES.tir0, eo], [rel, POSES.tir1, eo], [ti + post * 0.25, POSES.tir1], [t1, P0]]);
-    at.haut = suiteN(T, [[c, 0], [rel, 50 * L.E, eo], [rel + (t1 - rel) * 0.5, 0, ei]]);
+    const rel = ti - vol;
+    if (v === 'recul') {                                          // il recule d'un pas en sautant, puis tire en s'éloignant
+      const c0 = t0 + (rel - t0) * 0.25, c = t0 + (rel - t0) * 0.5;
+      at.P = suite(T, [[t0, P0], [c0, POSES.rassemble, eo], [c, POSES.tir0, eo], [rel, POSES.tirRecul, eo], [ti + post * 0.25, POSES.tirRecul], [t1, P0]]);
+      at.x = suiteN(T, [[t0, x0], [c, x0 - 80 * dir * L.E, eo], [ti + post * 0.3, x0 - 90 * dir * L.E], [t1, x0]]);
+      at.haut = suiteN(T, [[c0, 0], [c, 26 * L.E, eo], [rel, 62 * L.E, eo], [rel + (t1 - rel) * 0.5, 0, ei]]);
+      at.sq = suiteN(T, [[t0, 1], [c0, 0.93], [c, 1.05, eo], [rel + (t1 - rel) * 0.5, 0.94], [t1, 1]]);
+    } else {
+      const c = t0 + (rel - t0) * 0.55, h1 = (v === 'suspension' ? 120 : 50) * L.E;
+      at.P = suite(T, [[t0, P0], [t0 + (rel - t0) * 0.3, POSES.rassemble, eo], [c, POSES.tir0, eo], [rel, POSES.tir1, eo], [ti + post * 0.25, POSES.tir1], [t1, P0]]);
+      at.haut = suiteN(T, [[c, 0], [rel, h1, eo], [rel + (t1 - rel) * 0.5, 0, ei]]);
+      at.sq = suiteN(T, [[t0, 1], [c, 0.92], [rel, v === 'suspension' ? 1.07 : 1.04, eo], [rel + (t1 - rel) * 0.5, 0.93], [t1, 1]]);
+    }
     if (T >= t0 + (rel - t0) * 0.15 && T < rel) at.ballon = 'A';
   } else if (a.genre === 'dunk') {
-    const c1 = t0 + pre * 0.25, c2 = t0 + pre * 0.7;
-    at.P = suite(T, [[t0, P0], [c1, POSES.accroupi, eo], [c2, POSES.saut, eo], [ti, POSES.frappe, ei], [ti + post * 0.3, POSES.atterri, eo], [t1, P0]]);
-    at.x = suiteN(T, [[t0, x0], [c1, x0], [ti, contact(PORTEE.dunk), eio], [ti + post * 0.3, contact(PORTEE.dunk)], [t1, x0]]);
-    at.haut = suiteN(T, [[c1, 0], [c2, 330 * L.E, eo], [ti, 170 * L.E, ei], [ti + post * 0.18, 0, ei]]);
-    if (T < ti + 0.03) at.ballon = 'deux';
+    const c1 = t0 + pre * 0.25, c2 = t0 + pre * 0.55;
+    const xa = v === 'envol' ? x0 - 70 * dir * L.E : x0, hmax = (v === 'envol' ? 345 : 330) * L.E;
+    if (v === 'moulin') {                                         // le bras fait le tour : devant, derrière, en haut, frappe
+      at.P = suite(T, [[t0, P0], [c1, POSES.accroupi, eo], [c2, POSES.saut, eo], [t0 + pre * 0.68, POSES.moulin0], [t0 + pre * 0.8, POSES.moulin1, (x) => x],
+                       [t0 + pre * 0.9, POSES.moulin2, (x) => x], [ti, POSES.frappeM, ei], [ti + post * 0.3, POSES.atterri, eo], [t1, P0]]);
+    } else if (v === 'envol') {                                   // ballon armé derrière la tête, puis frappe
+      at.P = suite(T, [[t0, P0], [c1, POSES.accroupi, eo], [c2, POSES.saut, eo], [t0 + pre * 0.82, POSES.armeHaut, eo], [ti, POSES.frappe, ei], [ti + post * 0.3, POSES.atterri, eo], [t1, P0]]);
+    } else {
+      at.P = suite(T, [[t0, P0], [c1, POSES.accroupi, eo], [c2, POSES.saut, eo], [ti, POSES.frappe, ei], [ti + post * 0.3, POSES.atterri, eo], [t1, P0]]);
+    }
+    at.x = suiteN(T, [[t0, x0], [c1, xa], [ti, contact(PORTEE.dunk), eio], [ti + post * 0.3, contact(PORTEE.dunk)], [t1, x0]]);
+    at.haut = suiteN(T, [[c1, 0], [c2, hmax, eo], [ti, 170 * L.E, ei], [ti + post * 0.18, 0, ei]]);
+    at.sq = suiteN(T, [[t0, 1], [c1, 0.88], [c1 + (c2 - c1) * 0.4, 1.08, eo], [c2, 1], [ti + post * 0.18, 0.86, ei], [ti + post * 0.5, 1.02], [t1, 1]]);
+    if (T < c2 + 1e-9 || v === 'marteau') { if (T < ti + 0.03) at.ballon = 'deux'; }
+    else if (T < ti + 0.03) at.ballon = 'A';
   } else {                                                          // contre
-    const c = ti - pre * 0.5;
-    at.P = suite(T, [[t0, P0], [c, POSES.contre0, eo], [ti, POSES.contre1, eo], [ti + post * 0.3, POSES.contre1], [t1, P0]]);
+    const c = ti - pre * 0.5, Pc = v === 'deux_mains' ? POSES.contre2 : POSES.contre1;
+    at.P = suite(T, [[t0, P0], [c, POSES.contre0, eo], [ti, Pc, eo], [ti + post * 0.3, Pc], [t1, P0]]);
     at.x = suiteN(T, [[t0, x0], [ti, contact(PORTEE.contre), eio], [ti + post * 0.3, contact(PORTEE.contre)], [t1, x0]]);
     at.haut = suiteN(T, [[c, 0], [ti, 110 * L.E, eo], [ti + post * 0.3, 90 * L.E], [t1, 0, ei]]);
+    at.sq = suiteN(T, [[t0, 1], [c, 0.92], [ti, 1.06, eo], [t1, 1]]);
     if (T < ti) { df.P = suite(T, [[t0, Pd], [ti - pre * 0.2, POSES.tir0, eo]]); df.ballon = 'A'; }       // il armait un tir
   }
-  // le touché : tête et buste en arrière, recul, éclair blanc
+  // le touché : tête et buste en arrière, recul, éclair blanc, écrasement
   if (T >= ti) {
     const w = T - ti, kb = {lf: 18, '2': 60, '3': 80, dunk: 70, contre: 60}[a.genre] * L.E;
     const e = w < 0.06 ? eo(w / 0.06) : 1 - eio((w - 0.06) / Math.max(0.05, post - 0.06));
-    df.P = melange(df.P, a.genre === 'dunk' ? POSES.ecrase : POSES.touche, cl(e) * (a.genre === 'lf' ? 0.45 : 1));
+    df.P = melange(df.P, a.genre === 'dunk' ? POSES.ecrase : POSES.touche, cl(e) * (a.genre === 'lf' ? 0.6 : 1));
     df.x += dir * kb * cl(e);
     df.flash = cl(1 - w / 0.12);
+    df.sq = 1 - (a.genre === 'lf' ? 0.015 : 0.06) * cl(e) * Math.cos(w * 30) * Math.exp(-w * 6);
   }
   // le direct : le poing avant va au menton de l'adversaire (cinématique inverse)
   if (v === 'direct') {
@@ -568,6 +932,11 @@ function poses(T, h) {
 function ballonEcran(k, T, type = 'A') {
   const F = poses(T, T)[k], J = squelette(F.P, F.cible), b = ballonLocal(J, type), dir = k === 0 ? 1 : -1;
   return [F.x + b[0] * L.E * dir, L.sol - F.haut - b[1] * L.E];
+}
+// 1086 : le point du corps qui frappe (poing, pied, mains) d'une pose, à l'écran (sans l'écrasement)
+function bout(k, F, quoi) {
+  const J = squelette(F.P, F.cible || null), dir = k === 0 ? 1 : -1, X = p => [F.x + p[0] * L.E * dir, L.sol - (F.haut || 0) - p[1] * L.E];
+  return quoi === 'pied' ? X(J.chA) : quoi === 'mainB' ? X(J.B.m) : X(J.A.m);
 }
 
 // ---------------------------------------------------------------- les effets (fonctions du temps écoulé depuis le coup)
@@ -584,6 +953,20 @@ function eclats(x, y, col, n, v0, dt, seed, taille = 1, grav = 900) {
   }
   g.restore();
 }
+// 1086 : les gouttes de sueur projetées par la tête touchée (dans le sens du coup)
+function sueur(x, y, dir, dt, seed, n = 10) {
+  if (dt < 0 || dt > 0.6) return;
+  g.save(); g.lineCap = 'round';
+  for (let i = 0; i < n; i++) {
+    const an = -Math.PI / 2 + dir * (0.3 + 1.0 * hache(seed, i)), v = (380 + 420 * hache(seed + 1, i)) * L.E;
+    const vx = Math.cos(an) * v, vy = Math.sin(an) * v, px = x + vx * dt, py = y + vy * dt + 0.5 * 1800 * L.E * dt * dt;
+    const a = 1 - dt / 0.6, r = (3 + 4 * hache(seed + 2, i)) * L.E;
+    g.globalAlpha = a; g.strokeStyle = '#DDF2FF'; g.lineWidth = r * 1.6;
+    g.beginPath(); g.moveTo(px, py); g.lineTo(px - vx * 0.02, py - (vy + 1800 * L.E * dt) * 0.02); g.stroke();
+    g.fillStyle = '#FFFFFF'; g.globalAlpha = a * 0.9; g.beginPath(); g.arc(px, py, r * 0.5, 0, 2 * Math.PI); g.fill();
+  }
+  g.restore();
+}
 function etoile(x, y, col, r, dt, seed, n = 12) {
   const u = cl(dt / 0.22); if (u >= 1) return;
   g.save(); g.globalCompositeOperation = 'lighter';
@@ -596,7 +979,7 @@ function etoile(x, y, col, r, dt, seed, n = 12) {
   lueur(x, y, r * 2.2, col, (1 - u) * 0.9);
 }
 function anneau(x, y, col, r1, dt, d = 0.35, w = 14, ry = 1) {
-  const u = cl(dt / d); if (u >= 1) return;
+  const u = cl(dt / d); if (u >= 1 || dt < 0) return;
   g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 - u; g.strokeStyle = col; g.lineWidth = w * (1 - u) * L.E + 1;
   g.beginPath(); g.ellipse(x, y, r1 * eo(u), r1 * eo(u) * ry, 0, 0, 2 * Math.PI); g.stroke();
   g.globalAlpha = (1 - u) * 0.6; g.strokeStyle = '#FFFFFF'; g.lineWidth = Math.max(1, w * 0.35 * (1 - u) * L.E);
@@ -632,6 +1015,32 @@ function trainee(pts, col, w) {
   for (let i = 1; i < pts.length; i++) { const u = i / pts.length; g.strokeStyle = col; g.globalAlpha = u * 0.8; g.lineWidth = w * u; g.beginPath(); g.moveTo(pts[i - 1][0], pts[i - 1][1]); g.lineTo(pts[i][0], pts[i][1]); g.stroke(); }
   g.restore();
 }
+// 1086 : la traînée d'un membre rapide (poing, pied, mains) : un ruban effilé le long de sa trajectoire récente
+function ruban(pts, col, w) {
+  if (pts.length < 3) return;
+  const G = [], D = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1;
+    const ww = w * (1 - i / (pts.length - 1)); G.push([pts[i][0] - dy / n * ww, pts[i][1] + dx / n * ww]); D.push([pts[i][0] + dy / n * ww, pts[i][1] - dx / n * ww]);
+  }
+  g.save(); g.globalCompositeOperation = 'lighter';
+  g.globalAlpha = 0.5; poly([...G, ...D.reverse()], col, null, 0);
+  g.globalAlpha = 0.85; g.strokeStyle = '#FFFFFF'; g.lineWidth = Math.max(2, w * 0.22); g.lineCap = 'round';
+  g.beginPath(); pts.slice(0, Math.ceil(pts.length * 0.6)).forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+  g.restore();
+}
+function traineesMembres(T, posesA) {
+  const i = actionDe(T);
+  if (i < 0) return;
+  const a = S.attaques[i], k = a.qui, v = a.variante || (a.genre === '2' ? variante(i) : null), col = S.couleurs[k].neon;
+  const quoi = v === 'pied' ? ['pied'] : a.genre === 'dunk' ? ['main', 'mainB'] : ['main'];
+  for (const q of quoi) {
+    const pts = [];
+    for (let j = 0; j < 7; j++) pts.push(bout(k, posesA(T - j * 0.022)[k], q));
+    const vit = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]) / 0.022;
+    if (vit > 900 * L.E) ruban(pts, col, cl(vit / 4000, 0.4, 1) * 26 * L.E);
+  }
+}
 // l'orbe d'énergie (3 points) : un noyau, deux anneaux hexagonaux qui tournent, une traînée
 function orbe(x, y, r, col, rot) {
   lueur(x, y, r * 3.2, col, 0.9);
@@ -642,19 +1051,6 @@ function orbe(x, y, r, col, rot) {
   }
   g.restore();
   g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(x, y, r * 0.7, 0, 2 * Math.PI); g.fill();
-}
-// la secousse de la caméra et l'éclair de l'écran, à l'instant T
-function secousse(T) {
-  let sx = 0, sy = 0, flash = 0;
-  for (let i = 0; i < S.attaques.length; i++) {
-    const a = S.attaques[i], dt = T - a.t;
-    if (dt < 0 || dt > 0.6) continue;
-    const amp = {lf: 3, '2': 13, '3': 22, dunk: 36, contre: 16}[a.genre] * L.E;
-    const fl = {lf: 0, '2': 0.1, '3': 0.2, dunk: 0.3, contre: 0.12}[a.genre];
-    const e = Math.exp(-dt * 11); sx += amp * e * Math.sin(dt * 90 + i); sy += amp * e * Math.cos(dt * 77 + 2 * i) * 0.7;
-    flash = Math.max(flash, fl * cl(1 - dt / 0.1));
-  }
-  return { sx, sy, flash };
 }
 // les effets de toutes les attaques autour de T
 function effets(T, Qs, PS) {
@@ -672,7 +1068,7 @@ function effets(T, Qs, PS) {
         lueur(b[0], b[1], (70 + 150 * u) * L.E, col, 0.3 + 0.5 * u);
         anneau(b[0], b[1], col, 90 * L.E, (T - a.t0) % 0.2, 0.2, 8);
       } else {
-        const dep = ballonEcran(k, rel - 1e-3), u = cl((T - rel) / vol), arc = 70 * L.E;
+        const dep = ballonEcran(k, rel - 1e-3), u = cl((T - rel) / vol), arc = (a.variante === 'suspension' ? 150 : 70) * L.E;
         const P_ = uu => [lerp(dep[0], cible[0], eio(uu)), lerp(dep[1], cible[1], eio(uu)) - Math.sin(Math.PI * uu) * arc];
         const tr = []; for (let j = 0; j < 12; j++) tr.unshift(P_(cl(u - j * 0.045)));
         const p = P_(u);
@@ -713,9 +1109,10 @@ function effets(T, Qs, PS) {
       else { const w = dt - 0.16, p1 = 0.5; y = w < p1 ? sol - 300 * L.E * Math.sin(Math.PI * w / p1) : sol - 110 * L.E * Math.max(0, Math.sin(Math.PI * cl((w - p1) / 0.32))); }
       balle(x, y, 27 * L.E, dt * 12);
     }
-    // le coup : étoile, anneaux, éclats ; poussière et onde de choc pour les gros coups
+    // le coup : étoile, anneaux, éclats, sueur (1086) ; poussière et onde de choc pour les gros coups
     if (a.genre === 'lf') { etoile(cible[0], cible[1], col, 60 * L.E, dt, seed, 8); eclats(cible[0], cible[1], col, 10, 380 * L.E, dt, seed, 0.6); continue; }
     const tail = {'2': 1, '3': 1.4, dunk: 1.9, contre: 1.2}[a.genre];
+    sueur(Qs[d].tete[0], Qs[d].tete[1], dir, dt, seed + 31, a.genre === '2' ? 8 : 12);
     etoile(cible[0], cible[1], col, 150 * tail * L.E, dt, seed, 12);
     anneau(cible[0], cible[1], col, 230 * tail * L.E, dt, 0.32, 18);
     if (a.genre !== '2') anneau(cible[0], cible[1], '#FFFFFF', 330 * tail * L.E, dt - 0.04, 0.42, 10);
@@ -732,57 +1129,108 @@ function effets(T, Qs, PS) {
     }
   }
 }
-// le grand chiffre du coup (« +3 ») et son étiquette
-function annonces(T, seul = -1) {
+
+// ---------------------------------------------------------------- 1086 : l'impact frame (3 points, dunks)
+// Trois images juste après l'impact : 0 = négatif noir et blanc très contrasté + lignes de vitesse noires ; 1 = noir et
+// blanc contrasté + lignes blanches ; 2 = couleurs + lignes qui s'effacent. Une technique d'animation générale (aucun
+// effet d'une œuvre précise).
+function estManga(a) { return a.manga === true || (a.manga === undefined && (a.genre === '3' || a.genre === 'dunk')); }
+function impactFrame(t) {
+  const r = S.ralenti;
+  if (r && t >= r.t0 && t < r.t1) { const a = S.attaques[r.i], dt = t - (r.t0 + (r.t1 - r.t0) * 0.5); return estManga(a) && dt >= 0 && dt < 0.1 ? {i: r.i, f: Math.min(2, Math.floor(dt * 30 + 1e-6))} : null; }
   for (let i = 0; i < S.attaques.length; i++) {
-    if (seul >= 0 && i !== seul) continue;                         // au ralenti : seulement le coup rejoué
-    const a = S.attaques[i], dt = T - a.t;
-    if (dt < 0 || dt > 0.62) continue;
-    const k = a.qui, d = 1 - k, col = S.couleurs[k].neon, x = d === 0 ? L.xg : L.xd, y = L.sol - 690 * L.E;
-    const s = (0.45 + 0.55 * eb(dt / 0.16)) * (1 - 0.15 * cl((dt - 0.4) / 0.22)), al = 1 - cl((dt - 0.45) / 0.17);
-    const gros = a.pts > 0 ? `+${a.pts}` : '';
-    const etiq = {lf: 'LANCER FRANC', '2': '2 POINTS', '3': '3 POINTS', dunk: 'DUNK !', contre: 'CONTRE !'}[a.genre];
-    g.save(); g.translate(x, y - 30 * eo(dt / 0.6) * L.E); g.scale(s, s); g.rotate((k ? 1 : -1) * 0.06);
-    if (gros) { const fz = FB(Math.round((a.pts === 1 ? 96 : 140) * L.E)); txt(gros, 9 * L.E, 9 * L.E, fz, col, 'center', al, 16 * L.E, NOIR); txt(gros, 0, 0, fz, BLANC, 'center', al, 14 * L.E, NOIR); }
-    txt(etiq, 0, (gros ? 62 : 0) * L.E, FC(700, Math.round((a.genre === 'dunk' || a.genre === 'contre' ? 74 : 50) * L.E)), a.genre === 'dunk' || a.genre === 'contre' ? col : BLANC, 'center', al, 12 * L.E, NOIR);
+    const a = S.attaques[i], dt = t - a.t;
+    if (dt < 0) break;
+    if (estManga(a) && dt < 0.1) return {i, f: Math.min(2, Math.floor(dt * 30 + 1e-6))};
+  }
+  return null;
+}
+function lignesVitesse(x, y, col, a, n, seed, r0 = 220) {
+  g.save(); g.globalAlpha = a; g.fillStyle = col;
+  const R = Math.hypot(W, H);
+  for (let i = 0; i < n; i++) {
+    const an = (i + hache(seed, i) * 0.8) / n * 2 * Math.PI, w = (0.006 + 0.016 * hache(seed + 1, i)), rr = r0 * (0.7 + 0.9 * hache(seed + 2, i)) * L.E;
+    g.beginPath(); g.moveTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr);
+    g.lineTo(x + Math.cos(an - w) * R, y + Math.sin(an - w) * R); g.lineTo(x + Math.cos(an + w) * R, y + Math.sin(an + w) * R); g.closePath(); g.fill();
+  }
+  g.restore();
+}
+function filtrePleinEcran(f) {                  // l'image entière repassée avec un filtre (copie, puis filtre)
+  if (!TMP) TMP = toile(W, H);
+  const k = TMP.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, W, H); k.drawImage(cv, 0, 0);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = f; g.drawImage(TMP, 0, 0); g.filter = 'none'; g.restore();
+}
+
+// ---------------------------------------------------------------- 1086 : les étiquettes en file d'attente (« +2 », « CONTRE ! »)
+// Le script les place (S.etiquettes : une seule par côté à la fois, la suivante coupe la précédente) ; elles ne
+// dépassent jamais leur moitié d'écran : aucune ne peut en chevaucher une autre.
+function annonces(t) {
+  ZONE = 'etiq';
+  for (const e of S.etiquettes || []) {
+    if (t < e.t0 || t >= e.t1) continue;
+    const dt = t - e.t0, reste = e.t1 - t, col = S.couleurs[e.qui].neon, x = L.etiq[e.cote], y = L.etiqY - 30 * eo(dt / 0.6) * L.E;
+    const s = e.suite ? 1 + 0.1 * (1 - cl(dt / 0.14)) : (0.5 + 0.5 * eb(dt / 0.16)) * (1 - 0.1 * cl((dt - 0.4) / 0.22));
+    const al = cl(reste / 0.09) * cl(dt / 0.03 + (e.suite ? 1 : 0.3));
+    const maxw = W * 0.4 / 1.12, gros = e.gros, fort = e.genre === 'dunk' || e.genre === 'contre';
+    g.save(); g.translate(x, y); g.scale(s, s); g.rotate((e.cote ? 1 : -1) * 0.05);
+    if (gros) { const fz = ajuste(gros, maxw, Math.round((e.n === 1 ? 96 : 140) * L.E), z => FB(z)); txt(gros, 9 * L.E, 9 * L.E, fz, col, 'center', al, 16 * L.E, NOIR); txt(gros, 0, 0, fz, BLANC, 'center', al, 14 * L.E, NOIR); }
+    txt(e.sous, 0, (gros ? 62 : 0) * L.E, ajuste(e.sous, maxw, Math.round((fort ? 74 : 50) * L.E), z => FC(700, z)), fort ? col : BLANC, 'center', al, 12 * L.E, NOIR);
     g.restore();
   }
+  ZONE = '';
+}
+// 1086 : les sous-titres courts du bas (S.sous_titres, tirés du jeu par jeu par le script ; un seul à la fois)
+function sousTitre(t, alpha = 1) {
+  const s = (S.sous_titres || []).find(x => t >= x.t0 && t < x.t1);
+  if (!s || alpha <= 0) return;
+  ZONE = 'st';
+  const suiteS = s.genre === 'serie' ? 0.6 : 0, dt = t - s.t0, reste = s.t1 - t;
+  const a = alpha * cl(dt / 0.1 + suiteS) * cl(reste / 0.1 + suiteS), y = L.stY + 14 * (1 - eo(dt / 0.15 + suiteS));
+  const f = ajuste(s.texte, W - 140, L.x ? 46 : 58, z => FC(700, z)), w = Math.min(W - 80, g.measureText(s.texte).width + 70), hh = L.x ? 64 : 80;
+  const col = s.qui !== undefined && s.qui !== null ? S.couleurs[s.qui].neon : LIME;
+  g.save(); g.globalAlpha = a * 0.82; g.fillStyle = '#05040F'; g.beginPath(); g.moveTo(W / 2 - w / 2 + 14, y - hh / 2); g.lineTo(W / 2 + w / 2, y - hh / 2); g.lineTo(W / 2 + w / 2 - 14, y + hh / 2); g.lineTo(W / 2 - w / 2, y + hh / 2); g.closePath(); g.fill();
+  g.globalAlpha = a; g.fillStyle = col; g.fillRect(W / 2 - w / 2 + 2, y - hh / 2, 8, hh); g.restore();
+  txt(s.texte, W / 2 + 6, y + (L.x ? 15 : 19), f, BLANC, 'center', a, 6);
+  ZONE = '';
 }
 
 // ---------------------------------------------------------------- le HUD (barres d'énergie, compteurs, chrono)
-function barre(k, x0, y, w, h, val, chip, col, t) {
-  const sl = 22, dirk = k === 0 ? 1 : -1;
-  const pg = (xa, xb, cc) => { g.beginPath(); g.moveTo(xa, y); g.lineTo(xb, y); g.lineTo(xb - sl * dirk * 0 - sl, y + h); g.lineTo(xa - sl, y + h); g.closePath(); g.fillStyle = cc; g.fill(); };
-  // cadre
+function barre(k, x0, y, w, h, val, chip, col, t, meneur) {
+  const sl = 22;
+  const pg = (xa, xb, cc) => { g.beginPath(); g.moveTo(xa, y); g.lineTo(xb, y); g.lineTo(xb - sl, y + h); g.lineTo(xa - sl, y + h); g.closePath(); g.fillStyle = cc; g.fill(); };
+  // 1086 : la barre de celui qui mène pulse (le momentum)
+  const p = 0.5 + 0.5 * Math.sin(t * 9);
+  if (meneur > 0) lueur(x0 + w / 2 - 10, y + h / 2, w * 0.62, col, (0.25 + 0.35 * p) * meneur, 0.28);
   g.save(); g.lineJoin = 'round';
   g.beginPath(); g.moveTo(x0 - 6, y - 6); g.lineTo(x0 + w + 6, y - 6); g.lineTo(x0 + w + 6 - sl, y + h + 6); g.lineTo(x0 - 6 - sl, y + h + 6); g.closePath();
-  g.fillStyle = 'rgba(5,4,15,0.85)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 3; g.stroke();
+  g.fillStyle = 'rgba(5,4,15,0.85)'; g.fill(); g.strokeStyle = meneur > 0 ? mix('#FFFFFF', col, 0.3 + 0.5 * p) : 'rgba(255,255,255,0.9)'; g.lineWidth = 3 + 2 * meneur; g.stroke();
   // l'énergie : ancrée côté extérieur (gauche pour le joueur de gauche, droite pour celui de droite)
   const fill = (v, cc) => { if (v <= 0) return; if (k === 0) pg(x0, x0 + w * v, cc); else pg(x0 + w * (1 - v), x0 + w, cc); };
   fill(chip, '#FFFFFF');
   const danger = val < 0.25;
   const cc = danger ? (Math.sin(t * 18) > 0 ? ROUGE : '#FF9A3B') : col;
-  const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, mix(cc, '#FFFFFF', 0.45)); gr.addColorStop(0.5, cc); gr.addColorStop(1, mix(cc, '#000000', 0.3));
+  const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, mix(cc, '#FFFFFF', 0.45 + (meneur > 0 ? 0.25 * p : 0))); gr.addColorStop(0.5, cc); gr.addColorStop(1, mix(cc, '#000000', 0.3));
   fill(val, gr);
-  // reflets
   g.globalAlpha = 0.25; for (let i = 1; i < 10; i++) { const xx = x0 + w * i / 10; g.fillStyle = '#000'; g.fillRect(xx, y, 2, h); }
   g.restore();
 }
 function hud(t, h, alpha = 1) {
   if (alpha <= 0) return;
+  ZONE = 'hud';
   const E = L.x ? 0.86 : 1, y0 = L.hud, st = etatHud(h);
   g.save(); g.globalAlpha = alpha;
   const fondH = g.createLinearGradient(0, 0, 0, y0 + 300 * E); fondH.addColorStop(0, 'rgba(3,2,10,0.88)'); fondH.addColorStop(1, 'rgba(3,2,10,0)');
   g.fillStyle = fondH; g.fillRect(0, 0, W, y0 + 300 * E);
   const bw = 372 * E, bh = 46 * E, by = y0 + 66 * E, mid = W / 2, gap = 92 * E;
+  const men = st.cum[0] === st.cum[1] ? -1 : (st.cum[0] > st.cum[1] ? 0 : 1);
   for (const k of [0, 1]) {
     const col = S.couleurs[k].neon, x0 = k === 0 ? mid - gap - bw : mid + gap + 22;
     const v = pv(st.cum[1 - k]), vchip = pv(etatHud(h - 0.45).cum[1 - k]);
-    barre(k, x0, by, bw, bh, v, Math.max(v, vchip), col, t);
+    barre(k, x0, by, bw, bh, v, Math.max(v, vchip), col, t, men === k && h < S.ko ? 1 : 0);
     const nom = S.noms[k].toUpperCase(), tag = (S.numeros[k] ? `#${S.numeros[k]} · ` : '') + S.equipes[k].toUpperCase();
     const xn = k === 0 ? x0 - 18 : x0 + bw + 4;
     txt(nom, xn, y0 + 50 * E, ajuste(nom, bw, Math.round(60 * E), s => FC(700, s)), BLANC, k === 0 ? 'left' : 'right', 1, 8 * E);
-    txt(tag, xn, by + bh + 40 * E, FC(700, Math.round(30 * E)), col, k === 0 ? 'left' : 'right', 1, 6 * E);
+    txt(tag, xn, by + bh + 40 * E, ajuste(tag, bw, Math.round(30 * E), s => FC(700, s)), col, k === 0 ? 'left' : 'right', 1, 6 * E);
     // le compteur de points
     let pulse = 0;
     for (let i = st.der; i >= 0 && i > st.der - 4; i--) { const a = S.attaques[i]; if (a.qui === k && a.pts > 0) { pulse = cl(1 - (h - a.t) / 0.35); break; } }
@@ -792,12 +1240,15 @@ function hud(t, h, alpha = 1) {
     g.restore();
     g.font = FB(sz); const wn = g.measureText(String(st.cum[k])).width * (1 + 0.28 * pulse);
     txt('PTS', k === 0 ? xp + wn + 14 : xp - wn - 14, yp - 4, FC(700, Math.round(40 * E)), col, k === 0 ? 'left' : 'right', 1, 7 * E);
-    // la série en cours (au moins 5 points d'affilée)
-    let serie = 0;
-    for (let i = st.der; i >= 0; i--) { const a = S.attaques[i]; if (a.pts <= 0) continue; if (a.qui !== k) break; serie += a.pts; }
+    // 1086 : le compteur de SÉRIE qui s'emballe (il grossit à chaque panier, chauffe du vert au rouge, tremble)
+    let serie = 0, tder = -9;
+    for (let i = st.der; i >= 0; i--) { const a = S.attaques[i]; if (a.pts <= 0) continue; if (a.qui !== k) break; serie += a.pts; if (tder < 0) tder = a.t; }
     if (serie >= 5 && h < S.ko) {
-      const sxp = k === 0 ? x0 - 18 : x0 + bw + 4;
-      txt(`SÉRIE ${serie}-0`, sxp, yp + 52 * E, FC(700, Math.round(40 * E)), LIME, k === 0 ? 'left' : 'right', 0.75 + 0.25 * Math.sin(t * 10), 7 * E);
+      const pop = cl(1 - (h - tder) / 0.3), chaud = cl((serie - 5) / 7), col_s = chaud < 0.5 ? mix(LIME, '#FFB13B', chaud * 2) : mix('#FFB13B', '#FF4B3B', (chaud - 0.5) * 2);
+      const tremble = serie >= 10 ? 3 * Math.sin(t * 60) : 0, sxp = (k === 0 ? x0 - 18 : x0 + bw + 4) + tremble;
+      g.save(); g.translate(sxp, yp + 56 * E); g.scale(1 + 0.35 * pop, 1 + 0.35 * pop);
+      txt(`SÉRIE ${serie}-0`, 0, 0, FB(Math.round(40 * E)), col_s, k === 0 ? 'left' : 'right', 0.85 + 0.15 * Math.sin(t * 12), 8 * E);
+      g.restore();
     }
   }
   // le chrono : quart-temps et vrai chrono du jeu par jeu
@@ -807,56 +1258,75 @@ function hud(t, h, alpha = 1) {
   txt(r.q <= 4 ? `Q${r.q}` : (r.q === 5 ? 'PROL.' : `PROL.${r.q - 4}`), mid, byy + 40 * E, FC(700, Math.round(36 * E)), LIME, 'center');
   txt(chronoDe(h), mid, byy + 104 * E, FB(Math.round(54 * E)), BLANC, 'center', 1, 6 * E);
   g.restore();
+  ZONE = '';
 }
 function pied(a = 1) {
   if (a <= 0) return;
+  ZONE = 'pied';
   const s = S.textes;
   const gr = g.createLinearGradient(0, H - 150, 0, H); gr.addColorStop(0, 'rgba(3,2,10,0)'); gr.addColorStop(1, 'rgba(3,2,10,0.85)');
   g.save(); g.globalAlpha = a; g.fillStyle = gr; g.fillRect(0, H - 150, W, 150); g.restore();
-  txt(`${s.sous_titre}  ·  ${s.vrai}`, W / 2, L.bas - (L.x ? 34 : 44), ajuste(`${s.sous_titre}  ·  ${s.vrai}`, W - 60, L.x ? 34 : 38, z => FC(700, z)), '#CFC8F0', 'center', a, 6);
-  txt(s.fin_1, W / 2, L.bas, FB(L.x ? 30 : 36), LIME, 'center', a, 6);
+  txt(`${s.sous_titre}  ·  ${s.vrai}`, W / 2, L.bas - (L.x ? 34 : 44), ajuste(`${s.sous_titre}  ·  ${s.vrai}`, W - 60, L.x ? 30 : 38, z => FC(700, z)), '#CFC8F0', 'center', a, 6);
+  txt(s.fin_1, W / 2, L.bas, FB(L.x ? 28 : 36), LIME, 'center', a, 6);
+  ZONE = '';
 }
 
-// ---------------------------------------------------------------- les bandeaux : ROUND, fin de round, ralenti
+// ---------------------------------------------------------------- les bandeaux : ROUND (balayage + éclat), fin de round, ralenti, gel
 function bandeauRound(t) {
+  ZONE = 'banniere';
   for (const r of S.rounds) {
-    const u = (t - r.t0) / (r.t_combat - r.t0 + 0.25);
+    const u = (t - r.t0) / (r.t_combat - r.t0 + 0.25), dt = t - r.t0;
     if (u < 0 || u > 1) continue;
-    const yc = H * (L.x ? 0.44 : 0.40), a = u < 0.8 ? 1 : 1 - (u - 0.8) / 0.2;
-    // deux lames qui traversent
+    // 1086 : le balayage — deux lames aux couleurs des équipes traversent l'écran en diagonale, puis un éclat blanc
+    if (dt < 0.34) {
+      for (const [k, d0] of [[0, 0], [1, 0.06]]) {
+        const v = eio((dt - d0) / 0.26), xf = lerp(-0.6 * W, 1.6 * W, v);
+        if (v <= 0 || v >= 1) continue;
+        g.save(); g.fillStyle = S.couleurs[k].neon; g.globalAlpha = 0.92;
+        g.beginPath(); g.moveTo(xf - 0.55 * W, 0); g.lineTo(xf + 0.15 * W, 0); g.lineTo(xf - 0.25 * W, H); g.lineTo(xf - 0.95 * W, H); g.closePath(); g.fill();
+        g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(xf + 0.15 * W, 0); g.lineTo(xf + 0.19 * W, 0); g.lineTo(xf - 0.21 * W, H); g.lineTo(xf - 0.25 * W, H); g.closePath(); g.fill();
+        g.restore();
+      }
+    }
+    const yc = H * (L.x ? 0.44 : 0.40);
+    if (dt > 0.18 && dt < 0.6) { g.save(); g.globalCompositeOperation = 'lighter'; lignesVitesse(W / 2, yc, '#FFFFFF', 0.5 * (1 - (dt - 0.18) / 0.42), 36, r.q * 13, 260); g.restore(); }
+    const a = u < 0.8 ? 1 : 1 - (u - 0.8) / 0.2;
     g.save(); g.globalAlpha = a;
-    const lw = W * eo(u / 0.25);
+    const lw = W * eo((u - 0.12) / 0.2);
     g.fillStyle = 'rgba(5,4,15,0.85)'; g.beginPath(); g.moveTo(0, yc - 150 * L.E); g.lineTo(lw, yc - 190 * L.E); g.lineTo(lw, yc + 120 * L.E); g.lineTo(0, yc + 160 * L.E); g.closePath(); g.fill();
     g.fillStyle = S.couleurs[0].neon; g.fillRect(0, yc - 160 * L.E - 10, lw * 0.6, 10);
     g.fillStyle = S.couleurs[1].neon; g.fillRect(W - lw * 0.6, yc + 150 * L.E, lw * 0.6, 10);
     g.restore();
-    const s = 1.6 - 0.6 * eo(u / 0.18), x = W / 2 + (u > 0.8 ? (u - 0.8) * 5 * W : 0);
+    const s = 1.6 - 0.6 * eo((u - 0.12) / 0.18), x = W / 2 + (u > 0.8 ? (u - 0.8) * 5 * W : 0);
     g.save(); g.translate(x, yc); g.scale(s, s); g.rotate(-0.04);
-    txt(`ROUND ${r.q}`, 0, 0, FB(Math.round(150 * L.E)), BLANC, 'center', a * cl(u / 0.06), 18 * L.E);
+    txt(`ROUND ${r.q}`, 0, 0, FB(Math.round(150 * L.E)), BLANC, 'center', a * cl((u - 0.12) / 0.06), 18 * L.E);
     g.restore();
     const sous = r.q <= 4 ? `${r.q === 1 ? '1er' : r.q + 'e'} QUART-TEMPS` : 'PROLONGATION';
-    txt(sous, x, yc + 90 * L.E, FC(700, Math.round(58 * L.E)), LIME, 'center', a * cl((u - 0.1) / 0.15), 8 * L.E);
-    if (u < 0.12) { g.save(); g.fillStyle = `rgba(255,255,255,${0.5 * (1 - u / 0.12)})`; g.fillRect(0, 0, W, H); g.restore(); }
+    txt(sous, x, yc + 90 * L.E, FC(700, Math.round(58 * L.E)), LIME, 'center', a * cl((u - 0.22) / 0.15), 8 * L.E);
+    if (dt > 0.2 && dt < 0.3) { g.save(); g.fillStyle = `rgba(255,255,255,${0.45 * (1 - (dt - 0.2) / 0.1)})`; g.fillRect(0, 0, W, H); g.restore(); }
   }
+  ZONE = '';
 }
 function bandeauFinRound(t) {
+  ZONE = 'banniere';
   for (const r of S.rounds) {
     if (t < r.t_fin || t >= r.t1) continue;
     const u = (t - r.t_fin) / (r.t1 - r.t_fin), a = u < 0.8 ? eo(u / 0.2) : 1 - (u - 0.8) / 0.2;
     const der = r.q === S.rounds[S.rounds.length - 1].q;
     const yc = H * (L.x ? 0.47 : 0.43);
+    if (u < 0.35) { g.save(); g.globalAlpha = 0.5 * (1 - u / 0.35); g.strokeStyle = ROUGE; g.lineWidth = 26; g.strokeRect(0, 0, W, H); g.restore(); }   // la sirène : le cadre rougit
     g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(5,4,15,0.82)'; g.fillRect(0, yc - 90 * L.E, W, 190 * L.E); g.restore();
     txt(der ? 'FIN DU MATCH' : `FIN DU ROUND ${r.q}`, W / 2, yc - 8 * L.E, FB(Math.round(70 * L.E)), BLANC, 'center', a, 10 * L.E);
     const s0 = `${S.noms[0].toUpperCase()} ${r.score[0]}`, s1 = `${r.score[1]} ${S.noms[1].toUpperCase()}`;
-    txt(s0, W / 2 - 30, yc + 72 * L.E, FC(700, Math.round(58 * L.E)), S.couleurs[0].neon, 'right', a, 8 * L.E);
+    txt(s0, W / 2 - 30, yc + 72 * L.E, ajuste(s0, W / 2 - 60, Math.round(58 * L.E), z => FC(700, z)), S.couleurs[0].neon, 'right', a, 8 * L.E);
     txt('–', W / 2, yc + 72 * L.E, FC(700, Math.round(58 * L.E)), BLANC, 'center', a, 8 * L.E);
-    txt(s1, W / 2 + 30, yc + 72 * L.E, FC(700, Math.round(58 * L.E)), S.couleurs[1].neon, 'left', a, 8 * L.E);
+    txt(s1, W / 2 + 30, yc + 72 * L.E, ajuste(s1, W / 2 - 60, Math.round(58 * L.E), z => FC(700, z)), S.couleurs[1].neon, 'left', a, 8 * L.E);
   }
+  ZONE = '';
 }
 function voileRalenti(u) {
   const a = u < 0.12 ? u / 0.12 : u > 0.9 ? (1 - u) / 0.1 : 1;
   g.save(); g.globalAlpha = 0.28 * a; g.fillStyle = '#0A1240'; g.fillRect(0, 0, W, H); g.restore();
-  // lignes de vitesse depuis le coup
   const r = S.ralenti, k = r.qui, cx = (1 - k) === 0 ? L.xg : L.xd, cy = L.sol - 380 * L.E;
   g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,255,255,0.22)';
   for (let i = 0; i < 40; i++) { const an = hache(i, 77) * 2 * Math.PI, r0 = (380 + 300 * hache(i, 78)) * L.E, r1 = r0 + (300 + 500 * hache(i, 79)) * L.E; g.lineWidth = 2 + 4 * hache(i, 80); g.globalAlpha = a * 0.8;
@@ -864,6 +1334,7 @@ function voileRalenti(u) {
   g.restore();
 }
 function cadreRalenti(u, t) {
+  ZONE = 'banniere';
   const a = u < 0.12 ? u / 0.12 : u > 0.9 ? (1 - u) / 0.1 : 1, bh = (L.x ? 110 : 170) * a;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, bh); g.fillRect(0, H - bh, W, bh);
   if (a > 0.5) {
@@ -874,42 +1345,63 @@ function cadreRalenti(u, t) {
     if (S.textes.serie) txt(S.textes.serie, W / 2, H - bh + (L.x ? 74 : 110), ajuste(S.textes.serie, W - 80, L.x ? 64 : 80, z => FB(z)), LIME, 'center', 1, 10);
     g.restore();
   }
+  ZONE = '';
+}
+// 1086 : le gel du panier décisif : l'image figée se désature, un cadre blanc, le tampon « PANIER DÉCISIF » et le vrai chrono
+function tamponGel(u) {
+  ZONE = 'tampon';
+  const a = cl(u / 0.12) * cl((1 - u) / 0.1), s = 1.5 - 0.5 * eo(u / 0.14);
+  g.save(); g.globalAlpha = a; g.strokeStyle = '#FFFFFF'; g.lineWidth = 14; g.strokeRect(18, 18, W - 36, H - 36); g.restore();
+  g.save(); g.translate(W / 2, L.tamponY); g.scale(s, s); g.rotate(-0.05);
+  const f = ajuste(S.textes.decisif, (W - 140) / 1.5, L.x ? 70 : 92, z => FB(z));   // tient dans l'image même agrandi
+  g.globalAlpha = a; g.fillStyle = LIME; g.font = f; const w = g.measureText(S.textes.decisif).width + 60, hh = L.x ? 86 : 110;
+  g.fillRect(-w / 2, -hh * 0.78, w, hh);
+  txt(S.textes.decisif, 0, 0, f, NOIR, 'center', 1, 0);
+  g.restore();
+  if (S.textes.decisif_2) txt(S.textes.decisif_2, W / 2, L.tamponY + (L.x ? 62 : 80), FC(700, L.x ? 40 : 50), BLANC, 'center', a * cl((u - 0.15) / 0.15), 8);
+  ZONE = '';
 }
 
 // ---------------------------------------------------------------- l'intro, le K.O., les stats, la fin
+// 1086 : l'accroche claque dès la première image (titre déjà en place, gros plan, lignes de vitesse, secousse)
 function intro(t) {
-  const s = S.textes, yc = L.x ? 330 : 520;
-  const sl = 1.18 - 0.18 * eo(t / 0.22), out = t > 2.15 ? eio((t - 2.15) / 0.35) : 0;
-  g.save(); g.translate(W / 2 - out * W * 1.1, yc); g.scale(sl, sl);
-  const f1 = ajuste(s.accroche_1, (W - 80) / 1.18, L.x ? 118 : 138, z => FB(z));
+  ZONE = 'intro';
+  const s = S.textes, yc = L.x ? 300 : 470;
+  const sl = t < 0.14 ? 1.3 - 0.3 * eo(t / 0.14) : 1, out = t > 2.15 ? eio((t - 2.15) / 0.35) : 0;
+  if (t < 0.6) { g.save(); g.globalCompositeOperation = 'lighter'; lignesVitesse(W / 2, yc - 20, '#FFFFFF', 0.4 * (1 - t / 0.6), 44, 7, 300); g.restore(); }
+  g.save(); g.translate(W / 2 - out * W * 1.1, yc); g.scale(sl, sl); g.rotate(-0.03);
+  const f1 = ajuste(s.accroche_1, (W - 70) / 1.3, L.x ? 124 : 146, z => FB(z));
+  txt(s.accroche_1, 10, 10, f1, mixHex(S.couleurs[0].neon, S.couleurs[1].neon), 'center', 1, 20);
   txt(s.accroche_1, 0, 0, f1, BLANC, 'center', 1, 18);
   g.restore();
   // la question sur une bande inclinée
-  const yq = yc + (L.x ? 120 : 150);
-  g.save(); g.translate(W / 2 + out * W * 1.1, yq); g.rotate(-0.035);
-  const bwid = W * (0.7 + 0.3 * eo(t / 0.18));
+  const yq = yc + (L.x ? 124 : 156), v = eo(t / 0.14);
+  g.save(); g.translate(W / 2 + out * W * 1.1 + (1 - v) * W, yq); g.rotate(-0.035);
   const gr = g.createLinearGradient(-W / 2, 0, W / 2, 0); gr.addColorStop(0, S.couleurs[0].neon); gr.addColorStop(1, S.couleurs[1].neon);
-  g.fillStyle = gr; g.fillRect(-bwid / 2, -76, bwid, 108);
+  g.fillStyle = gr; g.fillRect(-W / 2 - 20, -76, W + 40, 108);
   txt(s.accroche_2, 0, 0, ajuste(s.accroche_2, W - 100, L.x ? 80 : 92, z => FC(700, z)), BLANC, 'center', 1, 12);
   g.restore();
-  txt(s.sous_titre, W / 2 - out * W, yq + (L.x ? 86 : 110), FC(700, L.x ? 40 : 48), '#E6E0FF', 'center', 1 - out, 7);
-  // les plaques des combattants
-  for (const k of [0, 1]) {
-    const u = eo((t - 0.45 - 0.12 * k) / 0.3); if (u <= 0) continue;
+  txt(s.sous_titre, W / 2 - out * W, yq + (L.x ? 86 : 110), FC(700, L.x ? 40 : 48), '#E6E0FF', 'center', cl((t - 0.4) / 0.2) * (1 - out), 7);
+  for (const k of [0, 1]) {                       // les plaques des combattants
+    const u = eo((t - 0.9 - 0.12 * k) / 0.3); if (u <= 0) continue;
     const x = (k ? L.xd : L.xg) + (k ? 1 : -1) * (1 - u) * 300, y = L.sol + (L.x ? 70 : 110);
     const nom = S.noms[k].toUpperCase();
     txt(nom, x, y, ajuste(nom, W * 0.44, L.x ? 62 : 76, z => FC(700, z)), S.couleurs[k].neon, 'center', u * (1 - out), 10);
     txt((S.numeros[k] ? `#${S.numeros[k]} · ` : '') + S.equipes[k].toUpperCase(), x, y + (L.x ? 44 : 54), FC(700, L.x ? 32 : 38), BLANC, 'center', u * (1 - out), 6);
   }
-  txt('VS', W / 2, L.sol - 300 * L.E, FB(L.x ? 96 : 120), LIME, 'center', eo((t - 0.3) / 0.2) * (1 - out), 14);
+  const vs = eo((t - 1.0) / 0.16);
+  g.save(); g.translate(W / 2, L.sol - 300 * L.E); g.scale(1 + 0.8 * (1 - vs), 1 + 0.8 * (1 - vs));
+  txt('VS', 0, 0, FB(L.x ? 96 : 120), LIME, 'center', vs * (1 - out), 14);
+  g.restore();
+  ZONE = '';
 }
-function sceneKO(t, PS) {
+function sceneKO(t) {
+  ZONE = 'ko';
   const u = t - S.ko, g_ = S.gagnant;
   const ay = H * (L.x ? 0.28 : 0.30);                                // 1085 : au-dessus des athlètes (le bras levé reste visible)
   if (u > 0.35) {
     const v = u - 0.35;
-    // fissures qui partent du centre
-    g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = '#FFFFFF'; g.lineWidth = 4;
+    g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = '#FFFFFF'; g.lineWidth = 4;   // fissures qui partent du centre
     for (let j = 0; j < 14; j++) { let x = W / 2, y = ay - 60 * L.E; const an = j / 14 * 2 * Math.PI + hache(j, 3) * 0.3; g.globalAlpha = 0.7 * (1 - cl(v / 2.2)); g.beginPath(); g.moveTo(x, y);
       const ln = (300 + 500 * hache(j, 4)) * eo(v / 0.25); for (let s = 1; s <= 5; s++) { x = W / 2 + Math.cos(an + (hache(j, s) - 0.5) * 0.4) * ln * s / 5; y = ay - 60 * L.E + Math.sin(an + (hache(j, s + 7) - 0.5) * 0.4) * ln * s / 5; g.lineTo(x, y); } g.stroke(); }
     g.restore();
@@ -923,11 +1415,30 @@ function sceneKO(t, PS) {
     if (v < 0.12) { g.save(); g.fillStyle = `rgba(255,255,255,${0.85 * (1 - v / 0.12)})`; g.fillRect(0, 0, W, H); g.restore(); }
     const w = eo((v - 0.55) / 0.3);
     if (w > 0) {
-      const col = g_ === null || g_ === undefined ? LIME : S.couleurs[g_].neon, yb = L.sol + 200 * L.E;   // 1085 : sous leurs pieds
+      const col = g_ === null || g_ === undefined ? LIME : S.couleurs[g_].neon, yb = L.sol + (L.x ? 150 : 200) * L.E;   // 1085 : sous leurs pieds
       g.save(); g.globalAlpha = w; g.translate((1 - w) * 400, 0); g.fillStyle = 'rgba(5,4,15,0.85)'; g.fillRect(0, yb - 78 * L.E, W, 104 * L.E); g.fillStyle = col; g.fillRect(0, yb + 26 * L.E, W, 8); g.restore();
       txt(S.textes.gagne, W / 2 + (1 - w) * 400, yb, ajuste(S.textes.gagne, W - 80, Math.round(82 * L.E), z => FC(700, z)), BLANC, 'center', w, 10);
     }
   }
+  ZONE = '';
+}
+// 1086 : les confettis du K.O. (couleurs des deux équipes, blanc, vert du site), tirés par deux canons, qui retombent
+function confettis(t) {
+  const u0 = t - (S.ko + 0.95); if (u0 < 0) return;
+  const cols = [S.couleurs[0].neon, S.couleurs[1].neon, LIME, '#FFFFFF', '#FFD23F'];
+  g.save();
+  for (let i = 0; i < 170; i++) {
+    const u = u0 - hache(i, 202) * 1.4; if (u < 0) continue;
+    const cote = i % 2, vx = (cote ? -1 : 1) * (250 + 450 * hache(i, 203)), vy = -(900 + 700 * hache(i, 204));
+    const tf = Math.min(u, 0.5), x0 = cote ? W + 20 : -20, y0 = H * (0.55 + 0.2 * hache(i, 205));
+    let x = x0 + vx * tf * (1 - tf), y = y0 + vy * tf + 1400 * tf * tf;                    // le canon, puis la chute lente
+    if (u > 0.5) { const w = u - 0.5; x += vx * 0.25 * w + 50 * Math.sin(w * 3 + i); y += (120 + 90 * hache(i, 206)) * w; }
+    if (y > H + 30) continue;
+    const rot = u * (5 + 7 * hache(i, 207)), fl = Math.abs(Math.cos(u * (6 + 6 * hache(i, 208)))), s = (L.x ? 0.8 : 1);
+    g.setTransform(Math.cos(rot), Math.sin(rot), -Math.sin(rot), Math.cos(rot), x, y);
+    g.fillStyle = cols[i % 5]; g.fillRect(-8 * s, -5 * s * fl, 16 * s, 10 * s * fl + 1);
+  }
+  g.restore(); g.setTransform(1, 0, 0, 1, 0, 0);
 }
 function scenePosesKO(t) {
   const u = t - S.ko, out = [];
@@ -937,16 +1448,19 @@ function scenePosesKO(t) {
     if (perd) {
       const P = suite(u, [[0, POSES.danger], [0.3, POSES.touche, eo], [0.8, POSES.agenou, eio], [1.3, POSES.agenou], [1.85, POSES.couche, eio]]);
       const dx = suiteN(u, [[0, 0], [0.3, 30, eo], [0.8, -60], [1.85, -130]]);     // il titube vers le centre, tombe à l'image
-      out.push({x: (k ? L.xd : L.xg) + (k ? 1 : -1) * dx * L.E, P, haut: Math.sin(Math.PI * cl(u / 0.3)) * 30 * L.E, flash: u < 0.08 ? 1 - u / 0.08 : 0, cible: null, ballon: null});
+      const sq = 1 - (u > 0.8 ? 0.06 * Math.exp(-(u - 0.8) * 9) : 0) - (u > 1.85 ? 0.05 * Math.exp(-(u - 1.85) * 9) : 0);   // 1086 : l'amorti des chutes
+      out.push({x: (k ? L.xd : L.xg) + (k ? 1 : -1) * dx * L.E, P, haut: Math.sin(Math.PI * cl(u / 0.3)) * 30 * L.E, flash: u < 0.08 ? 1 - u / 0.08 : 0, cible: null, ballon: null, sq});
     } else {
       const resp = melange(POSES.garde, POSES.gardeBas, 0.5 + 0.5 * Math.sin(t * 5.2 + k * 1.7));
       const vic = melange(POSES.victoire, pose(Object.assign({}, POSES.victoire, {brA: 170, brB: 52, coB: 110})), 0.5 + 0.5 * Math.sin(t * 7));
-      out.push({x: (k ? L.xd : L.xg) + (k ? 1 : -1) * suiteN(u, [[0.6, 0], [1.2, 60]]) * L.E, P: suite(u, [[0.6, resp], [1.0, vic, eo]]), haut: 0, flash: 0, cible: null, ballon: null});
+      out.push({x: (k ? L.xd : L.xg) + (k ? 1 : -1) * suiteN(u, [[0.6, 0], [1.2, 60]]) * L.E, P: suite(u, [[0.6, resp], [1.0, vic, eo]]), haut: 0, flash: 0, cible: null, ballon: null, sq: 1});
     }
   }
   return out;
 }
+// 1086 : la fiche des stats animée (les chiffres montent, les barres se remplissent)
 function carte(t) {
+  ZONE = 'carte';
   const u = t - S.carte, s = S.textes;
   g.save(); g.globalAlpha = eo(u / 0.3) * 0.82; g.fillStyle = '#04030C'; g.fillRect(0, 0, W, H); g.restore();
   const ordre = S.gagnant === null || S.gagnant === undefined ? [0, 1] : [S.gagnant, 1 - S.gagnant];
@@ -955,90 +1469,120 @@ function carte(t) {
   txt(s.score, W / 2, y0 - (L.x ? -2 : 34), ajuste(s.score, W - 100, L.x ? 34 : 42, z => FC(700, z)), '#E6E0FF', 'center', eo(u / 0.3), 6);
   ordre.forEach((k, r) => {
     const a = eo((u - 0.15 - 0.35 * r) / 0.35); if (a <= 0) return;
-    const col = S.couleurs[k], y = y0 + (L.x ? 30 : 30) + r * (ph + gapp), x = 60 + (1 - a) * (r ? 1 : -1) * 600, w = W - 120;
+    const col = S.couleurs[k], y = y0 + 30 + r * (ph + gapp), x = 60 + (1 - a) * (r ? 1 : -1) * 600, w = W - 120;
     g.save(); g.globalAlpha = a;
+    if (r === 0 && S.gagnant !== null && S.gagnant !== undefined) lueur(x + w / 2, y + ph / 2, w * 0.7, col.neon, 0.18 + 0.1 * Math.sin(u * 5), 0.55);
     g.beginPath(); g.moveTo(x + 30, y); g.lineTo(x + w, y); g.lineTo(x + w - 30, y + ph); g.lineTo(x, y + ph); g.closePath();
     const gr = g.createLinearGradient(x, y, x + w, y + ph); gr.addColorStop(0, mix(col.aplat, '#000000', 0.15)); gr.addColorStop(1, mix(col.aplat, '#000000', 0.55));
     g.fillStyle = gr; g.fill(); g.strokeStyle = col.neon; g.lineWidth = 5; g.stroke();
     g.restore();
     const E = L.x ? 0.78 : 1;
     if (r === 0 && S.gagnant !== null && S.gagnant !== undefined) {
-      g.save(); g.globalAlpha = a; g.fillStyle = LIME; g.beginPath(); const tx = x + w - 330 * E, ty = y - 24 * E; g.moveTo(tx, ty); g.lineTo(tx + 300 * E, ty); g.lineTo(tx + 284 * E, ty + 54 * E); g.lineTo(tx - 16 * E, ty + 54 * E); g.closePath(); g.fill(); g.restore();
-      txt('VAINQUEUR', x + w - 180 * E, y + 20 * E, FC(700, Math.round(42 * E)), NOIR, 'center', a);
+      const p = eb((u - 0.5) / 0.25);
+      g.save(); g.globalAlpha = a; g.translate(x + w - 180 * E, y + 3 * E); g.scale(p, p); g.fillStyle = LIME; g.beginPath(); g.moveTo(-150 * E, -27 * E); g.lineTo(150 * E, -27 * E); g.lineTo(134 * E, 27 * E); g.lineTo(-166 * E, 27 * E); g.closePath(); g.fill();
+      txt('VAINQUEUR', 0, 17 * E, FC(700, Math.round(42 * E)), NOIR, 'center', a); g.restore();
     }
     const nom = S.noms[k].toUpperCase();
-    txt(nom, x + 60 * E, y + 112 * E, ajuste(nom, w - 120 * E, Math.round(96 * E), z => FC(700, z)), BLANC, 'left', a, 10);
+    txt(nom, x + 60 * E, y + 112 * E, ajuste(nom, w - 420 * E, Math.round(96 * E), z => FC(700, z)), BLANC, 'left', a, 10);
     txt((S.numeros[k] ? `#${S.numeros[k]} · ` : '') + S.equipes[k].toUpperCase(), x + 60 * E, y + 160 * E, FC(700, Math.round(38 * E)), col.neon, 'left', a, 6);
-    // les points, les rebonds, les passes (feuille finale)
-    txt(String(S.stats[k].pts), x + 60 * E, y + 330 * E, FB(Math.round(170 * E)), BLANC, 'left', a, 14);
+    const monte = eo((u - 0.3 - 0.35 * r) / 0.7), pts = Math.round(S.stats[k].pts * monte);   // les points montent
+    txt(String(pts), x + 60 * E, y + 330 * E, FB(Math.round(170 * E)), BLANC, 'left', a, 14);
     g.font = FB(Math.round(170 * E)); const wn = g.measureText(String(S.stats[k].pts)).width;
     txt('PTS', x + 80 * E + wn, y + 330 * E, FB(Math.round(64 * E)), col.neon, 'left', a, 8);
     const reste = s[`stats_${k}`].split(' · ').slice(1).join('  ·  ');
-    if (reste) txt(reste, x + 60 * E, y + 400 * E, FC(700, Math.round(54 * E)), '#F2EEFF', 'left', a, 7);
+    if (reste) txt(reste, x + 60 * E, y + 400 * E, FC(700, Math.round(54 * E)), '#F2EEFF', 'left', a * cl((u - 0.8 - 0.35 * r) / 0.25), 7);
     // ce que l'algo attendait : la projection publiée avant le match (si elle existe)
     const att = S.attendu[k];
     if (att !== null && att !== undefined) {
       const gx = x + 60 * E, gy = y + (L.x ? 430 : 470) * E + (L.x ? 0 : 20), gw = w - 160 * E, gh = 20 * E;
-      const mx = Math.max(S.stats[k].pts, att) * 1.15, fr = eo((u - 0.4 - 0.35 * r) / 0.5);
+      const mx = Math.max(S.stats[k].pts, att) * 1.15, fr = eo((u - 0.4 - 0.35 * r) / 0.7);
       g.save(); g.globalAlpha = a;
       g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(gx, gy, gw, gh);
       g.fillStyle = col.neon; g.fillRect(gx, gy, gw * (S.stats[k].pts / mx) * fr, gh);
       const xa = gx + gw * att / mx;
       g.fillStyle = '#FFFFFF'; g.fillRect(xa - 4, gy - 16 * E, 8, gh + 32 * E);
       g.restore();
-      if (!L.x) txt(s[`attendu_${k}`], gx, gy + gh + 64 * E, FC(700, Math.round(48 * E)), '#FFFFFF', 'left', a * cl((u - 0.7 - 0.35 * r) / 0.3), 7);
-      else txt(s[`attendu_${k}`], gx + gw, y + 160 * E, FC(700, Math.round(40 * E)), '#FFFFFF', 'right', a * cl((u - 0.7 - 0.35 * r) / 0.3), 7);
+      if (!L.x) txt(s[`attendu_${k}`], gx, gy + gh + 64 * E, FC(700, Math.round(48 * E)), '#FFFFFF', 'left', a * cl((u - 0.9 - 0.35 * r) / 0.3), 7);
+      else txt(s[`attendu_${k}`], gx + gw, y + 160 * E, FC(700, Math.round(40 * E)), '#FFFFFF', 'right', a * cl((u - 0.9 - 0.35 * r) / 0.3), 7);
     }
   });
+  ZONE = '';
 }
+// 1086 : la fin — la question qui fait commenter, puis gamesetalgo.com
 function fin(t) {
+  ZONE = 'fin';
   const u = t - S.fin, s = S.textes;
   g.save(); g.globalAlpha = 0.86; g.fillStyle = '#04030C'; g.fillRect(0, 0, W, H); g.restore();
-  const yc = H * 0.42;
-  const sc = 1 + 0.03 * Math.sin(u * 4);
-  g.save(); g.translate(W / 2, yc); g.scale(sc * (0.6 + 0.4 * eb(u / 0.35)), sc * (0.6 + 0.4 * eb(u / 0.35)));
-  txt(s.fin_1, 0, 0, ajuste(s.fin_1, W - 100, L.x ? 92 : 104, z => FB(z)), LIME, 'center', eo(u / 0.2), 14);
+  const yq = H * (L.x ? 0.27 : 0.3), p = eb(u / 0.3);
+  g.save(); g.translate(W / 2, yq); g.scale(p, p); g.rotate(-0.03);
+  const gr = g.createLinearGradient(-W / 2, 0, W / 2, 0); gr.addColorStop(0, S.couleurs[0].neon); gr.addColorStop(1, S.couleurs[1].neon);
+  g.fillStyle = gr; g.fillRect(-W / 2 - 20, -(L.x ? 92 : 118), W + 40, L.x ? 128 : 160);
+  txt(s.question, 0, 0, ajuste(s.question, W - 90, L.x ? 76 : 96, z => FB(z)), BLANC, 'center', 1, 14);
   g.restore();
-  txt(s.fin_3, W / 2, yc + (L.x ? 100 : 130), ajuste(s.fin_3, W - 100, L.x ? 52 : 60, z => FC(700, z)), BLANC, 'center', eo((u - 0.25) / 0.3), 8);
-  txt(s.fin_2, W / 2, yc + (L.x ? 162 : 205), ajuste(s.fin_2, W - 100, L.x ? 40 : 46, z => FC(700, z)), '#CFC8F0', 'center', eo((u - 0.45) / 0.3), 6);
+  txt(s.commente, W / 2, yq + (L.x ? 96 : 130), FC(700, L.x ? 42 : 54), LIME, 'center', eo((u - 0.3) / 0.25), 8);
+  const yc = H * (L.x ? 0.58 : 0.55), sc = 1 + 0.03 * Math.sin(u * 4);
+  g.save(); g.translate(W / 2, yc); g.scale(sc * (0.6 + 0.4 * eb((u - 0.5) / 0.35)), sc * (0.6 + 0.4 * eb((u - 0.5) / 0.35)));
+  txt(s.fin_1, 0, 0, ajuste(s.fin_1, W - 100, L.x ? 92 : 104, z => FB(z)), LIME, 'center', eo((u - 0.5) / 0.2), 14);
+  g.restore();
+  txt(s.fin_3, W / 2, yc + (L.x ? 100 : 130), ajuste(s.fin_3, W - 100, L.x ? 50 : 60, z => FC(700, z)), BLANC, 'center', eo((u - 0.75) / 0.3), 8);
+  txt(s.fin_2, W / 2, yc + (L.x ? 158 : 205), ajuste(s.fin_2, W - 100, L.x ? 40 : 46, z => FC(700, z)), '#CFC8F0', 'center', eo((u - 0.9) / 0.3), 6);
+  ZONE = '';
+}
+
+// ---------------------------------------------------------------- le monde (décor + athlètes + effets) à l'instant t
+function monde(t, ts, C, PS, exc, opts = {}) {
+  const T = ts.T, combat = t >= S.rounds[0].t0 && t < S.ko;
+  arene(C, t, T, exc, Math.min(ts.hud, S.ko));
+  g.save(); poseCam(C, 1);
+  brume(C, t, false);
+  // reflets et ombres portées au sol (aplats), puis les athlètes
+  g.save(); g.translate(0, 2 * L.sol); g.scale(1, -1); g.globalAlpha = 0.16;
+  for (const k of [0, 1]) athlete(k, PS[k], {reflet: true, t: T});
+  g.restore();
+  for (const k of [0, 1]) {
+    g.save(); g.globalAlpha = 0.32; g.translate(0, L.sol); g.transform(1, 0, (k ? 0.5 : -0.5), -0.24, 0, 0); g.translate(0, -L.sol);
+    athlete(k, PS[k], {ombre: true, t: T}); g.restore();
+  }
+  const i = combat ? actionDe(T) : -1, devant = i >= 0 ? S.attaques[i].qui : 1;
+  if (ts.ral && opts.posesA) {                    // au ralenti : des images rémanentes de l'attaquant
+    const k = S.ralenti.qui;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let j = 3; j >= 1; j--) { g.globalAlpha = 0.16 / j + 0.04; athlete(k, opts.posesA(T - j * 0.05)[k], {fantome: true, t: T}); }
+    g.restore();
+  }
+  const Qs = [];
+  for (const k of [1 - devant, devant]) Qs[k] = athlete(k, PS[k], {t: T});
+  if (combat && opts.posesA) traineesMembres(T, opts.posesA);
+  if (combat) effets(T, Qs, PS);
+  g.restore();
+  brume(C, t, true);
+  return Qs;
 }
 
 // ---------------------------------------------------------------- une image
 function dessine(t) {
-  const ts = tempsScene(t), T = ts.T;
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  // le monde : caméra (zoom du ralenti et du K.O.), secousses
+  const ts = tempsScene(t), T = ts.T, combat = t >= S.rounds[0].t0 && t < S.ko;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none';
   // 1085 : les poses à T et un peu avant (la vitesse fait flotter le short et le maillot)
   const posesA = x => t >= S.ko ? scenePosesKO(t - (T - x)) : t < S.rounds[0].t0 ? poses(x, 0) : poses(x, ts.hud);
   const PS = posesA(T), PSp = posesA(T - 0.04);
   for (const k of [0, 1]) { PS[k].vx = (PS[k].x - PSp[k].x) / 0.04 / L.E * (k ? -1 : 1); PS[k].vy = (PS[k].haut - PSp[k].haut) / 0.04 / L.E; }
-  let zoom = 1, zx = W / 2, zy = L.sol - 300 * L.E;
-  if (ts.ral) { const v = ts.u < 0.2 ? eo(ts.u / 0.2) : ts.u > 0.85 ? 1 - eio((ts.u - 0.85) / 0.15) : 1; zoom = 1 + 0.32 * v; zx = lerp(W / 2, (1 - S.ralenti.qui) === 0 ? L.xg + 120 : L.xd - 120, v); }
-  if (t >= S.ko && t < S.carte) { const v = eio((t - S.ko) / 0.6); const perd = S.gagnant === null || S.gagnant === undefined ? 0.5 : 1 - S.gagnant; zoom = 1 + 0.08 * v; zx = lerp(W / 2, lerp(L.xg, L.xd, perd), 0.4 * v); }   // 1085 : zoom 1,08 (le perdant au sol reste à l'image)
-  if (t < S.rounds[0].t0) { zoom = 1.06 - 0.06 * eo(t / 2.4); }
-  let fx = {sx: 0, sy: 0, flash: 0};
-  if (t >= S.rounds[0].t0 && t < S.ko) fx = secousse(T);
-  if (t >= S.ko && t < S.carte) { const v = t - S.ko - 0.35; if (v >= 0 && v < 0.7) { const e = Math.exp(-v * 7); fx.sx = 40 * e * Math.sin(v * 80); fx.sy = 30 * e * Math.cos(v * 70); } }
+  const exc = t < S.rounds[0].t0 ? 0.55 + 0.45 * Math.exp(-t * 1.5) : t >= S.ko ? excitation(t) : excitation(T);
+  const C = camera(t, ts);
   g.fillStyle = NOIR; g.fillRect(0, 0, W, H);
-  g.save();
-  g.translate(Math.round(fx.sx), Math.round(fx.sy));
-  g.drawImage(FOND, -24, -24, W + 48, H + 48);
-  // les combattants et les effets, dans le repère de la caméra
-  g.translate(zx, zy); g.scale(zoom, zoom); g.translate(-zx, -zy);
-  decorVivant(t);
-  const Qs = [];
-  // reflets au sol
-  g.save(); g.translate(0, 2 * L.sol); g.scale(1, -1); g.globalAlpha = 0.16;
-  for (const k of [0, 1]) athlete(k, PS[k], {reflet: true, t: T});
-  g.restore();
-  // l'attaquant devant
-  const i = t >= S.rounds[0].t0 && t < S.ko ? actionDe(T) : -1, devant = i >= 0 ? S.attaques[i].qui : 1;
-  for (const k of [1 - devant, devant]) Qs[k] = athlete(k, PS[k], {t: T});
-  if (t >= S.rounds[0].t0 && t < S.ko) effets(T, Qs, PS);
-  g.restore();
+  const Qs = monde(t, ts, C, PS, exc, {posesA});
+  // l'impact frame (3 points, dunks), le gel désaturé
+  const im = combat ? impactFrame(t) : null;
+  if (im) {
+    const a = S.attaques[im.i], Q = Qs[1 - a.qui], c = versEcran(C, point(Q, 'torse'));
+    if (im.f === 0) { filtrePleinEcran('grayscale(1) contrast(5) invert(1)'); lignesVitesse(c[0], c[1], '#000000', 0.9, 70, im.i * 7, 200); }
+    else if (im.f === 1) { filtrePleinEcran('grayscale(1) contrast(6)'); lignesVitesse(c[0], c[1], '#FFFFFF', 0.85, 70, im.i * 7 + 1, 220); }
+    else { g.save(); g.globalCompositeOperation = 'lighter'; lignesVitesse(c[0], c[1], '#FFFFFF', 0.45, 60, im.i * 7 + 2, 260); g.restore(); }
+  } else if (ts.gel) filtrePleinEcran(`saturate(${lerp(1, 0.25, eo(ts.u / 0.2)).toFixed(3)}) contrast(1.12)`);
   if (ts.ral) voileRalenti(ts.u);
   g.drawImage(VIGN, 0, 0);
-  if (t >= S.rounds[0].t0 && t < S.ko) annonces(T, ts.ral ? S.ralenti.i : -1);
+  if (t >= S.ko) confettis(t);
+  if (combat) annonces(t);
   // le HUD et les bandeaux
   const hudA = t < S.rounds[0].t0 ? eo((t - 2.15) / 0.4) : t >= S.carte ? 0 : 1;
   const ralA = ts.ral ? 1 - Math.min(1, Math.min(ts.u, 1 - ts.u) / 0.1) : 1;
@@ -1047,12 +1591,60 @@ function dessine(t) {
   bandeauRound(t);
   bandeauFinRound(t);
   if (ts.ral) cadreRalenti(ts.u, t);
-  if (t >= S.ko && t < S.carte) sceneKO(t, PS);
+  if (ts.gel) tamponGel(ts.u);
+  if (combat) sousTitre(t);
+  if (t >= S.ko && t < S.carte) sceneKO(t);
   if (t >= S.carte && t < S.fin) carte(t);
   if (t >= S.fin) fin(t);
   pied(t >= S.fin || ts.ral ? 0 : (t < S.rounds[0].t0 ? eo((t - 2.15) / 0.4) : 1));
-  if (fx.flash > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,255,255,${fx.flash})`; g.fillRect(0, 0, W, H); g.restore(); }
+  let flash = 0;
+  if (combat && !im && !ts.gel) for (const a of S.attaques) { const dt = T - a.t; if (dt >= 0 && dt < 0.1) flash = Math.max(flash, {lf: 0, '2': 0.1, '3': 0.2, dunk: 0.3, contre: 0.12}[a.genre] * (1 - dt / 0.1)); }
+  if (t > 0.04 && t < 0.12) flash = Math.max(flash, 0.35 * (1 - (t - 0.04) / 0.08));
+  if (flash > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,255,255,${flash})`; g.fillRect(0, 0, W, H); g.restore(); }
 }
+
+// ---------------------------------------------------------------- 1086 : la miniature (cover) 1080×1920
+// L'instant juste après l'impact du plus gros coup (choisi par le script), caméra serrée et penchée, salle debout,
+// lignes de vitesse ; en haut les deux noms, en bas la question. Le texte reste dans la zone centrale (recadrages).
+window.couverture = () => {
+  const c = S.couverture || {i: S.attaques.length - 1, T: S.attaques.length ? S.attaques[S.attaques.length - 1].t + 0.03 : 5};
+  const T = c.T, ts = {T, hud: T, ral: false, u: 0};
+  g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none';
+  const PS = poses(T, T), PSp = poses(T - 0.04, T - 0.04);
+  for (const k of [0, 1]) { PS[k].vx = (PS[k].x - PSp[k].x) / 0.04 / L.E * (k ? -1 : 1); PS[k].vy = (PS[k].haut - PSp[k].haut) / 0.04 / L.E; }
+  const a = S.attaques[c.i] || null, G = a ? geoAtt(c.i) : null;
+  const C = {z: 1.06, cx: G ? W / 2 + (G.xd - W / 2) * 0.25 : W / 2, cy: L.ancre[1] - 70, rot: G ? -0.04 * G.dir : 0, sx: 0, sy: 0};
+  g.fillStyle = NOIR; g.fillRect(0, 0, W, H);
+  COUV = true;
+  const Qs = monde(Math.max(T, S.rounds[0].t0 + 0.01), ts, C, PS, 1, {posesA: x => poses(x, x)});
+  COUV = false;
+  if (a) { const Q = Qs[1 - a.qui], p = versEcran(C, point(Q, 'torse')); g.save(); g.globalCompositeOperation = 'lighter'; lignesVitesse(p[0], p[1], '#FFFFFF', 0.22, 56, 99, 320); g.restore(); }
+  g.drawImage(VIGN, 0, 0);
+  ZONE = 'cover';
+  const s = S.textes, gg = S.gagnant === null || S.gagnant === undefined ? 0 : S.gagnant, ordre = [gg, 1 - gg];
+  const fond = g.createLinearGradient(0, 0, 0, 820); fond.addColorStop(0, 'rgba(3,2,10,0.92)'); fond.addColorStop(1, 'rgba(3,2,10,0)');
+  g.fillStyle = fond; g.fillRect(0, 0, W, 820);
+  txt('LE DUEL', W / 2, 340, FB(58), LIME, 'center', 1, 10);
+  ordre.forEach((k, j) => {
+    const nom = S.noms[k].toUpperCase(), y = 520 + j * 220;
+    g.save(); g.translate(W / 2, y); g.rotate(-0.04);
+    const f = ajuste(nom, W - 120, 150, z => FB(z));
+    txt(nom, 8, 8, f, S.couleurs[k].neon, 'center', 1, 22); txt(nom, 0, 0, f, BLANC, 'center', 1, 18);
+    g.restore();
+  });
+  txt('VS', W / 2, 622, FB(64), LIME, 'center', 1, 12);
+  const yq = 1440;
+  g.save(); g.translate(W / 2, yq); g.rotate(-0.035);
+  const gr = g.createLinearGradient(-W / 2, 0, W / 2, 0); gr.addColorStop(0, S.couleurs[0].neon); gr.addColorStop(1, S.couleurs[1].neon);
+  g.fillStyle = gr; g.fillRect(-W / 2 - 20, -84, W + 40, 120);
+  txt(s.accroche_2, 0, 0, ajuste(s.accroche_2, W - 90, 96, z => FC(700, z)), BLANC, 'center', 1, 12);
+  g.restore();
+  txt(s.cover_1, W / 2, yq + 100, ajuste(s.cover_1, W - 120, 52, z => FC(700, z)), BLANC, 'center', 1, 8);
+  txt(s.sous_titre, W / 2, yq + 158, ajuste(s.sous_titre, W - 120, 42, z => FC(700, z)), '#E6E0FF', 'center', 1, 7);
+  txt(s.fin_1, W / 2, 1790, FB(44), LIME, 'center', 1, 8);
+  ZONE = '';
+  return cv.toDataURL('image/png');
+};
 
 // ---------------------------------------------------------------- l'interface pour le script
 window.charger = async sc => {
@@ -1062,7 +1654,10 @@ window.charger = async sc => {
   [W, H] = S.taille || [1080, 1920];
   cv.width = W; cv.height = H;
   miseEnPage();
-  FOND = faireFond(); VIGN = faireVignette();
+  series();
+  for (const k in CACHE_COUL) delete CACHE_COUL[k];
+  TMP = null;
+  COUCHES = faireCouches(); VIGN = faireVignette();
   return S.duree;
 };
 window.image = (t, type = 'image/jpeg') => { dessine(t); return cv.toDataURL(type, 0.92); };
