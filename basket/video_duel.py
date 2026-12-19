@@ -42,6 +42,11 @@ garde de boxe qui sautille, directs, coudes, coups de pied, genou, dribble, pivo
 --rendu 2d et --rendu 3d restent disponibles, inchangés. La bande-son SONNE BASKET d'abord (bruitages refaits, règle
 dans le bloc 1090 de la bande-son) : filet, ballon, cercle, panneau, rebonds, baskets, buzzer, sifflet ; les impacts
 de combat deviennent un accent discret (sauf le K.O.).
+1092 (19/12/2026, Lucas : « Fais tout pour améliorer les choses. ») : le 3 POINTS LISIBLE (fenetres_tir3_1092 : 0,5 s
+de dribble et 0,35 s de pivot dès que c'est possible, pris sur le plan précédent, jamais un contact déplacé ; le son
+suit phases_tir3_1092) ; S.arene (thème d'arène NBA / EuroLeague / EuroCup et graine du match, rendu gl) ; la miniature
+montre le PANIER DÉCISIF avec le score du duel (textes cover_score, cover_accroche). Dans la scène gl : transition du
+K.O. captée, écran géant atténué sous les étiquettes, mouvements de tête et bouche qui s'ouvre.
 
 LIMITES (Lucas, non négociables) : aucun personnage, costume, décor, effet signature ou nom d'une œuvre existante ;
 aucune ressemblance avec un vrai joueur (ni photo, ni visage, ni silhouette imitée) ; aucun logo d'équipe ou de ligue,
@@ -692,9 +697,90 @@ def montage(att, n_periodes, gagnant):
             cum0 = list(att[i]['cumul'])
         r['score'] = cum0
         rounds.append(r)
+    fenetres_tir3_1092(att, rounds, ral)                 # 1092 : le 3 points lisible (dribble + pivot avant le tir)
     ko = round(t, 3)
     return {'rounds': rounds, 'ralenti': ral, 'gel': gel, 'ko': ko, 'carte': round(ko + KO, 3), 'fin': round(ko + KO + CARTE, 3),
             'duree': round(ko + KO + CARTE + FIN, 3), 'echelle': round(f, 3)}
+
+
+# 1092 (19/12/2026, Lucas : « Fais tout pour améliorer les choses. ») — LE 3 POINTS LISIBLE. Quand les paniers
+# s'enchaînent, la fenêtre d'un 3 points ne laissait que ~0,05 s de dribble et ~0,1 s de pivot. Règle :
+#   - la fenêtre visée avant le contact : dribble TIR3_1092['dribble'] (0,5 s) + pivot TIR3_1092['pivot'] (0,35 s) +
+#     armé du tir (0,15 s au moins ; le geste du tir continue pendant le vol) + vol du ballon (0,3 s au plus) = PRE_TIR3_1092 ;
+#   - le temps est pris sur le PLAN PRÉCÉDENT : l'attaque d'avant (même quart) raccourcit sa fin (sa garde de retour)
+#     jusqu'à POST_MIN_1092 après son contact (jamais plus courte qu'avant, gel compris intact) ; le premier 3 points
+#     d'un quart prend la fin du bandeau (il commence au plus tôt BANDEAU_LIBRE_1092 après le début du bandeau, après le
+#     balayage : le dribble du bandeau devient le sien) ; jamais à travers un ralenti ;
+#   - JAMAIS l'instant du CONTACT d'une attaque ne bouge (ni donc le chrono affiché de chaque panier : le HUD passe par
+#     le vrai chrono à l'instant du contact) ; seuls le début du 3 points et la fin de l'attaque d'avant bougent ;
+#   - si c'est impossible (deux paniers trop proches), on raccourcit proprement : 15 % de la fenêtre à l'armé du tir, le
+#     reste au dribble (60 %, 1 rebond, joué serré autour du rebond capté si le dribble dure moins de 0,45 s) et au pivot ;
+#     si même ce rebond tiendrait en moins de TIR3_1092['min'] (0,16 s : plus vite que 2 fois le geste capté, il
+#     ressemble à un saut d'image), ni dribble ni pivot : le tireur arme directement son tir (phases_tir3_1092 : mêmes
+#     instants pour la scène gl et pour le son) ;
+#   - la tranche du pivot capté jouée : TIR3_1092['pv'] (le moment où le corps tourne vraiment, 0,22 à 0,95 s du clip).
+TIR3_1092 = {'dribble': 0.50, 'pivot': 0.35, 'tir': 0.15, 'un': (0.75, 1.40), 'deux': (0.05, 1.40), 'court': (1.05, 1.40),
+             'seuil': 0.80, 'serre': 0.45, 'pv': (0.22, 0.95), 'min': 0.16}
+PRE_TIR3_1092 = TIR3_1092['dribble'] + TIR3_1092['pivot'] + TIR3_1092['tir'] + 0.30
+POST_MIN_1092 = 0.16
+BANDEAU_LIBRE_1092 = 0.05
+
+
+def fenetres_tir3_1092(att, rounds, ral):
+    """1092 : agrandit (si possible) la fenêtre de chaque 3 points en raccourcissant le plan précédent (règle ci-dessus).
+    Modifie att en place : a['t0'] du 3 points et a['t1'] de l'attaque d'avant ; jamais un a['t']."""
+    for i, a in enumerate(att):
+        if a['genre'] != '3' or 't0' not in a:
+            continue
+        pre = a['t'] - a['t0']
+        if pre >= PRE_TIR3_1092 - 1e-6:
+            continue
+        j = i - 1
+        if j >= 0 and att[j]['q'] == a['q'] and abs(att[j].get('t1', -1) - a['t0']) < 1e-6:
+            if ral and ral['i'] == j:                    # un ralenti entre les deux : rien à prendre
+                continue
+            p = att[j]
+            gel_p = p.get('gel') or 0.0
+            post = p['t1'] - p['t'] - gel_p
+            borne = p['t'] + gel_p + min(post, POST_MIN_1092)
+        else:
+            r = next((x for x in rounds if x['q'] == a['q']), None)
+            if r is None or abs(a['t0'] - r['t_combat']) > 1e-6:
+                continue
+            p, borne = None, r['t0'] + BANDEAU_LIBRE_1092
+        t0 = round(min(a['t0'], max(a['t'] - PRE_TIR3_1092, borne)), 3)
+        if t0 < a['t0']:
+            a['t0'] = t0
+            if p is not None:
+                p['t1'] = t0
+    return att
+
+
+def phases_tir3_1092(a):
+    """1092 : les phases d'un 3 points (scène gl : tir3DuelG ; son : tir3_1090) → (A début, B fin du dribble, Cp fin du
+    pivot, rel lâcher, deux rebonds ?). Fenêtre assez longue : 0,5 s de dribble, 0,35 s de pivot, le reste à l'armé du
+    tir (le surplus partagé) ; sinon raccourci (règle ci-dessus)."""
+    pre = max(0.08, a['t'] - a['t0'])
+    A = a['t'] - pre
+    rel = a['t'] - vol_1090(a)
+    L = max(0.05, rel - A)
+    D, P, Tt = TIR3_1092['dribble'], TIR3_1092['pivot'], TIR3_1092['tir']
+    if L >= D + P + Tt:                                  # assez de place : 0,5 + 0,35 s (le surplus partagé)
+        ex = L - (D + P + Tt)
+        d, pv = D + 0.4 * ex, P + 0.2 * ex
+    else:                                                # raccourci : 15 % à l'armé du tir, le reste dribble (60 %) puis pivot
+        reste = (D + P) / (D + P + Tt) * L
+        d = min(D, 0.6 * reste)
+        pv = min(P, reste - d)
+        if d < TIR3_1092['min']:                           # trop court même pour un rebond : le tir directement
+            d = pv = 0.0
+    B = A + d
+    return A, B, B + pv, rel, d >= TIR3_1092['seuil']
+
+
+def tranche_dribble_1092(d):
+    """1092 : la tranche du dribble capté jouée pour un dribble de d secondes : deux rebonds, un rebond, ou un rebond serré."""
+    return TIR3_1092['deux'] if d >= TIR3_1092['seuil'] else TIR3_1092['un'] if d >= TIR3_1092['serre'] else TIR3_1092['court']
 
 
 # ------------------------------------------------------------------------------------------------- 1086 : étiquettes, sous-titres
@@ -976,6 +1062,7 @@ def scenario(m, j1, j2, att, proj, couleurs, numeros=None, lang='fr'):
          'stats': [{'pts': j['pts'], 'reb': j['reb'], 'pas': j['pas']} for j in (j1, j2)], 'attendu': list(proj),
          'score_match': [int(m['pd']), int(m['pe'])], 'date': date_fr(m), 'accroche': acc,
          'attaques': att, 'periode': PERIODE.get(comp, 600), 'prolongation': PROLONGATION, **M}
+    S['arene'] = arene_1092(S)                           # 1092 : le thème de l'arène (rendu gl)
     S['textes'] = textes(S)
     S['brouillon'] = list(brouillon_x(S))
     # 1086 : étiquettes en file d'attente, sous-titres du jeu par jeu, miniature (le plus gros coup)
@@ -987,12 +1074,26 @@ def scenario(m, j1, j2, att, proj, couleurs, numeros=None, lang='fr'):
     return S
 
 
+# 1092 (19/12/2026, Lucas : « Fais tout pour améliorer les choses. ») : trois thèmes d'arène selon la compétition (sans
+# logo), plus une variation déterministe par match (la graine) ; lus par la scène gl seulement (2D et 3D canvas : rien).
+THEMES_ARENE_1092 = {'N': 'nba', 'E': 'euroleague', 'U': 'eurocup'}
+
+
+def arene_1092(S):
+    """1092 : {theme : nba | euroleague | eurocup, graine} — la compétition du match, et la graine du match (variation)."""
+    return {'theme': THEMES_ARENE_1092.get(S.get('comp'), 'euroleague'), 'graine': graine(f"{S['id']}|arene") % 100000}
+
+
 def couverture(S):
     """1086 : la miniature (cover) montre l'instant juste après l'impact du coup du ralenti, sinon du dernier 3 points ou
-    dunk, sinon du dernier panier : {i, T} (T : temps de la scène)."""
+    dunk, sinon du dernier panier : {i, T} (T : temps de la scène).
+    1092 : d'abord le PANIER DÉCISIF (gelé ou non, coup_decisif), sinon ce plus gros coup."""
     att = S['attaques']
     if not att:
         return None
+    dec = coup_decisif(att, S.get('gagnant'))
+    if dec is not None:
+        return {'i': dec, 'T': round(att[dec]['t'] + 0.035, 3), 'decisif': True}
     if S.get('ralenti'):
         i = S['ralenti']['i']
     else:
@@ -1017,6 +1118,9 @@ def textes(S):
          'commente': 'DIS-LE EN COMMENTAIRE',
          'decisif': 'PANIER DÉCISIF',
          'cover_1': 'LE VRAI MATCH, REJOUÉ EN DUEL',
+         # 1092 : la miniature — le score du duel (gagnant d'abord) et l'accroche courte
+         'cover_score': (f"{S['points'][g]} – {S['points'][1 - g]}" if g is not None else f"{S['points'][0]} – {S['points'][1]}"),
+         'cover_accroche': 'QUI A GAGNÉ LE DUEL ?',
          'ralenti': 'RALENTI',
          'score': f"{S['equipes'][0]} {S['score_match'][0]} – {S['score_match'][1]} {S['equipes'][1]}"}
     for k in (0, 1):
@@ -2336,7 +2440,7 @@ def _f_ralentir(x, k=0.5):
 #     court avant chaque 3 points (TIR3_1090, mêmes fractions que la scène gl) ; un crissement de baskets au pivot.
 #   Crissements de baskets sur les déplacements, buzzer de fin de quart, sifflet de début : ceux de 1088.
 #   COMBAT : les impacts de 1088 restent un ACCENT DISCRET (−10 dB, IMPACT_COMBAT_1090), sauf le K.O. (inchangé).
-TIR3_1090 = {'dribble': 0.30, 'pivot': 0.56, 'un': (0.75, 1.40), 'deux': (0.05, 1.40), 'seuil': 0.42}
+TIR3_1090 = {'dribble': 0.30, 'pivot': 0.56, 'un': (0.75, 1.40), 'deux': (0.05, 1.40), 'seuil': 0.42}   # 1092 : remplacé par TIR3_1092
 SOL_DRIBBLE_1090 = (0.5167, 1.2333)   # rebonds du dribble capté (DU_Dribble de algo/modeles/duel_mouvements.bin, en s)
 IMPACT_COMBAT_1090 = 10 ** (-10 / 20)  # −10 dB sur les coups de poing / pied (accent discret), sauf le K.O.
 
@@ -2348,22 +2452,34 @@ def vol_1090(a):
 
 
 def tir3_1090(a):
-    """Les instants du dribble court et du pivot d'un 3 points (scène gl : tir3DuelG) → (rebonds, début du pivot)."""
-    pre = max(0.08, a['t'] - a['t0'])
-    A = a['t'] - pre
-    L = max(0.05, a['t'] - vol_1090(a) - A)
-    B = A + TIR3_1090['dribble'] * L
-    tr = TIR3_1090['deux'] if (B - A) >= TIR3_1090['seuil'] else TIR3_1090['un']
+    """Les instants du dribble court et du pivot d'un 3 points (scène gl : tir3DuelG) → (rebonds, début du pivot).
+    1092 : les phases de phases_tir3_1092 (0,5 s de dribble et 0,35 s de pivot quand la fenêtre le permet ; 1 rebond
+    sinon) ; la tranche du dribble capté jouée : TIR3_1092 (deux rebonds si le dribble dure au moins « seuil »)."""
+    A, B, _, _, deux = phases_tir3_1092(a)
+    if B - A < 1e-6:                                     # 1092 : fenêtre trop courte, le tir directement (aucun rebond)
+        return [], B
+    tr = tranche_dribble_1092(B - A)
     reb = [A + (s - tr[0]) / (tr[1] - tr[0]) * (B - A) for s in SOL_DRIBBLE_1090 if tr[0] <= s <= tr[1]]
     return reb, B
 
 
 def dribbleur_1090(S, r):
-    """Qui dribble pendant le bandeau du quart r (scène gl : dribbleBandeauG) : le premier attaquant du quart."""
+    """Qui dribble pendant le bandeau du quart r (scène gl : dribbleBandeauG) : le premier attaquant du quart.
+    1092 : repéré par l'instant du coup (un 3 points peut commencer dans la fin du bandeau, fenetres_tir3_1092)."""
     for a in S['attaques']:
-        if r['t_combat'] - 1e-6 <= a['t0'] < r['t_fin']:
+        if r['t_combat'] - 1e-6 <= a['t'] < r['t_fin']:
             return a['qui']
     return (r['q'] + 1) % 2
+
+
+def debut_combat_1092(S, r):
+    """1092 : l'instant où le combat du quart r commence vraiment : t_combat, ou plus tôt si son premier 3 points prend
+    la fin du bandeau (les dribbles du bandeau s'arrêtent là, le dribble du 3 points prend la suite)."""
+    t = r['t_combat']
+    for a in S['attaques']:
+        if r['t0'] <= a.get('t0', t) < t and a['t'] >= t - 1e-6:
+            t = min(t, a['t0'])
+    return t
 
 
 def _f_rebond_1090(rng, sr, force=1.0):
@@ -2472,7 +2588,8 @@ def sons_basket_1090(B, S, i, a, rc, pan, sr):
         reb, tp = tir3_1090(a)
         for tr in reb:                                       # le dribble court capté, puis le pivot (crissement)
             B.poser(tr, _f_rebond_1090(rc, sr, 0.9), 0.4, -pan * 0.7)
-        B.poser(tp, _f_crissement(rc, sr), 0.26, -pan * 0.9)
+        if phases_tir3_1092(a)[2] > tp:                      # 1092 : sans pivot (fenêtre trop courte), pas de crissement
+            B.poser(tp, _f_crissement(rc, sr), 0.26, -pan * 0.9)
         B.poser(t - vol, _f_lacher_1090(rc, sr), 0.3, -pan * 0.6)
         fl = _f_vol_ballon_1090(rc, sr, vol - 0.012)
         B.poser(t - vol, _s_stereo(fl, np.linspace(-pan * 0.6, pan * 0.6, len(fl))), 0.3)
@@ -2525,7 +2642,8 @@ def effets_son(S, n, sr=48000):
                                        _f_claque(rr, sr, 4000, None, 0.08, 0.3), 0.25), 0.6)
         t = r['t0'] + noire
         pd = -0.35 if dribbleur_1090(S, r) == 0 else 0.35                                  # 1090 : le côté du dribbleur
-        while t < r['t_combat'] - 0.12:                                                    # les dribbles, sur le tempo
+        tc = debut_combat_1092(S, r)                                                       # 1092 : un 3 points peut prendre la fin du bandeau
+        while t < min(r['t_combat'], tc) - 0.12:                                          # les dribbles, sur le tempo
             B.poser(t, _f_rebond_1090(rr, sr, float(rr.uniform(0.85, 1.0))), 0.5, pd)   # 1090 : rebond réaliste (scène gl)
             t += noire
         for _ in range(2):
@@ -2534,7 +2652,7 @@ def effets_son(S, n, sr=48000):
         # 19/12/2026 (Lucas : « le son des coups de sifflet n'est pas bon ») : plus de sifflet ; à la place, le ballon lâché
         # qui rebondit et s'arrête (trois rebonds de plus en plus courts et faibles) au début du combat du round.
         tb, dt_b, fb = r['t_combat'] - 0.05, 0.30, 1.0                                    # à la place exacte de l'ancien sifflet
-        for _ in range(3):
+        for _ in range(3 if tc >= r['t_combat'] - 1e-6 else 0):                           # 1092 : pas pendant le 3 points qui a pris le bandeau
             B.poser(tb, _f_rebond_1090(rr, sr, fb), 0.42 * fb, 0.0)
             tb += dt_b; dt_b *= 0.62; fb *= 0.72
         B.poser(r['t_fin'], _f_buzzer(sr, 0.85 if r['q'] < len(S['rounds']) else 1.3), 0.38)

@@ -117,7 +117,10 @@ def test_trois_points_plus_long_et_plus_gros(bus):
 
 # ------------------------------------------------------------------ 2. le cercle, le contre, les rebonds
 def test_cercle_metallique_sur_le_dunk(bus):
-    S, fx, basket, _, _, _ = bus
+    S, fx, basket, _, _, reb = bus
+    # 1092 : le dribble du 3 points suivant (fenêtre prise sur le plan précédent) peut tomber dans la résonance du
+    # cercle : on la mesure sans les rebonds de ballon (mesurés à part, test des rebonds)
+    basket = basket - reb
     dunks = [a for a in S["attaques"] if a["genre"] == "dunk"]
     assert dunks
     for a in dunks:
@@ -163,7 +166,8 @@ def test_rebonds_du_dribble_aux_instants_de_la_scene(bus):
     temps = []
     for r in S["rounds"]:                                                      # les bandeaux : sur le tempo
         t = r["t0"] + noire
-        while t < r["t_combat"] - 0.12:
+        # 1092 : un 3 points peut prendre la fin du bandeau (fenetres_tir3_1092) : les dribbles du bandeau s'arrêtent là
+        while t < min(r["t_combat"], V.debut_combat_1092(S, r)) - 0.12:
             temps.append(t)
             t += noire
     t3 = [t for a in S["attaques"] if a["genre"] == "3" for t in V.tir3_1090(a)[0]]
