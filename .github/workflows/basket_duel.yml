@@ -17,6 +17,13 @@ name: Basket - vidéo duel de deux joueurs (paquet 1084)
 # module) et garde le meilleur, avec la phrase « pourquoi ce duel ». Sans joueurs demandés (bouton 🥊 Duel, choix
 # « proposition de l'algo »), le même choix est fait dans le match demandé. On reçoit la verticale, la version X, la
 # version COURTE 15-20 s (duel_<id>_court.mp4), la miniature et le brouillon X (avec la phrase).
+# 1089 (19/12/2026, Lucas : « Pour la 3D, est-ce que tu peux passer par quelque chose d'indépendant au lieu de le
+# construire, comme on avait fait pour le tennis ? ») : rendu: gl (ou la variable de dépôt DUEL_RENDU=gl) — la scène
+# WebGL avec les vrais modèles 3D du direct tennis (algo/modeles/joueurs3d.bin, Quaternius CC0) et leurs mouvements
+# captés, rendue par SwiftShader dans Chromium sans écran ; la page lit aussi les scènes 2D et 3D canvas (HUD, caméra).
+# 1090 (19/12/2026, Lucas : « gl est clairement meilleur. ») : gl devient le rendu par défaut (entrée vide et variable
+# DUEL_RENDU absente) ; la scène lit aussi algo/modeles/duel_mouvements.bin (mouvements captés du duel, rotations
+# converties seulement) ; 2d et 3d restent au choix.
 # JOURNAL PUBLIC : le script ne montre ni nom ni chiffre de joueur (lanceur discret) ; le brouillon passe par un
 # fichier, jamais par une variable ou une sortie d'étape.
 on:
@@ -43,7 +50,7 @@ on:
         required: false
         default: ''
       rendu:
-        description: "1087 : 2d ou 3d (la caméra tourne autour des joueurs) ; vide = la variable de dépôt DUEL_RENDU, sinon 2d"
+        description: "1090 : gl (défaut, vrais modèles 3D, WebGL, mouvements captés) ; 1087 : 2d ou 3d ; vide = la variable de dépôt DUEL_RENDU, sinon gl"
         required: false
         default: ''
 
@@ -70,6 +77,9 @@ jobs:
             /basket/video_duel.py
             /basket/video_duel_scene.html
             /basket/video_duel_scene3d.html
+            /basket/video_duel_scene_gl.html
+            /algo/modeles/joueurs3d.bin
+            /algo/modeles/duel_mouvements.bin
             /basket/video_duel_court.py
             /basket/choix_duel.py
             /basket/video_basket.py
@@ -126,9 +136,9 @@ jobs:
           MATCH: ${{ inputs.match }}
           J1: ${{ inputs.joueur1 }}
           J2: ${{ inputs.joueur2 }}
-          RENDU: ${{ inputs.rendu || vars.DUEL_RENDU || '2d' }}
+          RENDU: ${{ inputs.rendu || vars.DUEL_RENDU || 'gl' }}
         run: |
-          case "$RENDU" in 2d|3d) ;; *) RENDU=2d ;; esac
+          case "$RENDU" in 2d|3d|gl) ;; *) RENDU=gl ;; esac
           if [ -f videos/duel_choix.json ]; then
             python scripts/discret.py -- python basket/video_duel.py --coffre --choix videos/duel_choix.json --court --rendu "$RENDU" --sortie videos
           elif [ -z "$AUTO" ]; then

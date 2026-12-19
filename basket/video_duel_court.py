@@ -27,6 +27,9 @@ RÈGLE DU MONTAGE (écrite avant le code) :
     repart sur un temps fort à chaque raccord masqué par crash / impact), au même niveau que la vidéo complète
     (≈ −15 LUFS, crête ≤ −2 dBFS).
 Sortie : <sortie>/duel_<id>_court.mp4 (1080×1920, 30 images/s ; < 50 Mo pour Telegram).
+1089 (19/12/2026, Lucas : « Pour la 3D, est-ce que tu peux passer par quelque chose d'indépendant ») : la version
+courte marche aussi avec la scène WebGL (--rendu gl) : le navigateur est lancé avec les arguments de la page
+(video_duel.args_navigateur : SwiftShader pour la scène gl seulement).
 """
 import asyncio
 import base64
@@ -222,6 +225,9 @@ def son_court(S, plan, son=None):
     de 8 ms à chaque raccord : aucun clic), la MUSIQUE est rejouée sur la structure courte (sections_courtes : la grille
     repart sur un temps fort à chaque raccord, masqué par crash / impact ; le drop du K.O. reste sur l'image), puis le
     même mélange et le même mastering (video_duel.mixer_son : ≈ −15 LUFS, crête ≤ −2 dBFS).
+    1090 (19/12/2026, Lucas : « Il faut retrouver les sons du basket. ») : les tranches du bus des effets portent les
+    nouveaux bruitages basket (swish, cercle, panneau, smack, rebonds du dribble, crissements) et les coups de combat
+    atténués : la version courte sonne basket comme la complète, sans rien recalculer ici.
     son : la bande-son complète déjà calculée (video_duel.bande_son) ; un autre son (essai) est seulement découpé
     (mêmes fondus) et remis au niveau (video_duel.mastering)."""
     import numpy as np
@@ -240,7 +246,7 @@ def son_court(S, plan, son=None):
     return V.mixer_son(mus * P['gains']['musique'], fx, fo, SR, fondu_fin=0.05)
 
 
-async def _rendre_plans_async(S, url, base, plans, n_ouvriers, journal):
+async def _rendre_plans_async(S, url, base, plans, n_ouvriers, journal, page='basket/video_duel_scene.html'):
     """Les plans retenus, rendus par plusieurs pages du navigateur (même scène que la vidéo complète) ; un fichier par
     plan (nom temporaire renommé au succès), éclair blanc à l'entrée de chaque plan sauf le premier."""
     from playwright.async_api import async_playwright
@@ -249,7 +255,7 @@ async def _rendre_plans_async(S, url, base, plans, n_ouvriers, journal):
     file = sorted(range(len(plans)), key=lambda k: -plans[k]['n'])
     fait = {}
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=['--disable-gpu'])
+        b = await p.chromium.launch(args=V.args_navigateur(page))      # 1089 : SwiftShader pour la scène gl seulement
         try:
             async def ouvrier():
                 ctx = await b.new_context(viewport={'width': int(lw), 'height': int(lh)}, device_scale_factor=1)
@@ -302,7 +308,7 @@ def rendre_court(S, sortie, nom, son=True, journal=print, page='basket/video_due
     base = os.path.join(sortie, nom)
     ff = VB.ffmpeg_bin()
     try:
-        morceaux = asyncio.run(_rendre_plans_async(S, url, base, plan['plans'], ouvriers or V.ouvriers_defaut(), journal))
+        morceaux = asyncio.run(_rendre_plans_async(S, url, base, plan['plans'], ouvriers or V.ouvriers_defaut(), journal, page))
     finally:
         srv.shutdown()
     liste = base + '.liste.txt'

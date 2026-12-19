@@ -46,7 +46,9 @@ def sans_reseau(monkeypatch):
 
 # ------------------------------------------------------------------ 1. l'option --rendu ; la 2D inchangée
 def test_option_rendu_et_2d_inchangee(tmp_path, monkeypatch):
-    assert V.PAGES == {"2d": "basket/video_duel_scene.html", "3d": "basket/video_duel_scene3d.html"}
+    # 1089 : une troisième scène (gl, WebGL) s'ajoute ; la 2D et la 3D canvas gardent exactement leurs pages
+    assert {k: V.PAGES[k] for k in ("2d", "3d")} == {"2d": "basket/video_duel_scene.html", "3d": "basket/video_duel_scene3d.html"}
+    assert set(V.PAGES) <= {"2d", "3d", "gl"}
     assert inspect.signature(V.rendre).parameters["page"].default == "basket/video_duel_scene.html"
     for pg in V.PAGES.values():
         assert os.path.isfile(os.path.join(R, pg))
@@ -64,9 +66,13 @@ def test_option_rendu_et_2d_inchangee(tmp_path, monkeypatch):
         assert V.main(base + ["--sortie", str(tmp_path / ("v" + "".join(opt)))] + opt) == 0
         rendus[tuple(opt)] = list(vus)
     mid = T84.MID
-    # sans option et avec --rendu 2d : exactement le même appel qu'avant (la page 2D, les deux formats)
-    assert [(n, p) for n, p, _ in rendus[()]] == [(f"duel_{mid}", "basket/video_duel_scene.html"), (f"duel_{mid}_x", "basket/video_duel_scene.html")]
-    assert rendus[()] == rendus[("--rendu", "2d")]
+    # 1090 (19/12/2026, Lucas : « gl est clairement meilleur. ») : SANS option, le rendu par défaut est désormais gl (la
+    # page WebGL) — c'est la demande ; la 2D reste disponible et inchangée avec --rendu 2d (exactement l'appel d'avant :
+    # la page 2D, les deux formats), le même scénario dans tous les cas.
+    assert V.RENDU_DEFAUT == "gl"
+    assert [(n, p) for n, p, _ in rendus[()]] == [(f"duel_{mid}", "basket/video_duel_scene_gl.html"), (f"duel_{mid}_x", "basket/video_duel_scene_gl.html")]
+    assert [(n, p) for n, p, _ in rendus[("--rendu", "2d")]] == [(f"duel_{mid}", "basket/video_duel_scene.html"), (f"duel_{mid}_x", "basket/video_duel_scene.html")]
+    assert [s for _, _, s in rendus[()]] == [s for _, _, s in rendus[("--rendu", "2d")]]
     # --rendu 3d : la page 3D, le MÊME scénario (mêmes champs, mêmes valeurs), les mêmes noms de fichiers
     assert [(n, p) for n, p, _ in rendus[("--rendu", "3d")]] == [(f"duel_{mid}", "basket/video_duel_scene3d.html"), (f"duel_{mid}_x", "basket/video_duel_scene3d.html")]
     assert [s for _, _, s in rendus[("--rendu", "3d")]] == [s for _, _, s in rendus[()]]
