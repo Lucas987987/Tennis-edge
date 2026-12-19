@@ -53,7 +53,10 @@ def scenarios(tmp):
     out = []
     mp = pytest.MonkeyPatch()
     try:
-        for nom, fab in (("petit", lambda: T84.preparer(tmp)[1]), ("dense", T86.dense)):
+        # 1093 (19/12/2026) : chaque match avec ses super tirs, et sans (le montage de 1092 : les fenêtres du 3 points)
+        for nom, fab, sup in (("petit", lambda: T84.preparer(tmp)[1], True), ("dense", T86.dense, True),
+                              ("petit sans super tir", lambda: T84.preparer(tmp)[1], False), ("dense sans super tir", T86.dense, False)):
+            mp.setattr(V, "SUPER_TIR_1093", sup)
             S = fab()
             mp.setattr(V, "fenetres_tir3_1092", lambda att, rounds, ral: att)
             S0 = fab()
@@ -89,7 +92,9 @@ def test_fenetre_du_3_points_et_contacts_inchanges(tmp_path):
                 continue
             # la place disponible avant le 1092, et ce qu'on en fait
             j = i - 1
-            if j >= 0 and A0[j]["q"] == a["q"] and abs(A0[j]["t1"] - a0["t0"]) < EPS and not (S["ralenti"] and S["ralenti"]["i"] == j):
+            # 1093 : rien n'est pris sur un super tir qui précède (l'adversaire projeté) : la place est celle d'avant
+            if (j >= 0 and A0[j]["q"] == a["q"] and abs(A0[j]["t1"] - a0["t0"]) < EPS and not (S["ralenti"] and S["ralenti"]["i"] == j)
+                    and not A0[j].get("super")):
                 p0 = A0[j]
                 gel = p0.get("gel") or 0.0
                 dispo = a["t"] - (p0["t"] + gel + min(p0["t1"] - p0["t"] - gel, V.POST_MIN_1092))

@@ -16,9 +16,12 @@ RÈGLE DU MONTAGE (écrite avant le code) :
          cours au-delà de 5 ; +0,5 au 4e quart-temps ou en prolongation) ;
       3. le MEILLEUR COUP RESTANT (même note, +1,5 si c'est l'autre joueur : les deux sont à l'image), à plus de 1,2 s
          des deux autres si possible ; puis, à défaut de 1 ou 2, les suivants de la même façon.
+    1093 (19/12/2026, Lucas : « des super-pouvoirs sur une série de points ») : s'il y a un SUPER TIR
+    (video_duel.SUPER_1093), il fait TOUJOURS partie des 3 coups : le plus gros (la plus longue série, le plus récent à
+    égalité) prend la place 2 (« le plus gros 3 points ou dunk ») ; un second super tir a +3 à sa note.
   - Plans : ACCROCHE (0 → 2,4 s de la vidéo complète : « X vs Y : qui a gagné le duel ? »), chaque coup de « début du
     geste − avant » à « fin du coup + après » (avant 1,1 s, après 0,6 s au départ ; jamais avant le bandeau du round ni
-    après sa sirène ; le ralenti d'un autre coup est évité), puis le K.O. (de la sirène finale − 0,2 s à la fin du K.O.)
+    après sa sirène ; le ralenti d'un autre coup est évité ; 1093 : la fenêtre d'un autre super tir aussi), puis le K.O. (de la sirène finale − 0,2 s à la fin du K.O.)
     et la FIN ÉCLAIR (1,4 s de l'écran gamesetalgo.com). Deux plans qui se touchent sont fusionnés.
   - Durée : entre 15 et 20 s. Trop court : « avant » et « après » s'allongent (jusqu'à 2,2 s et 1,0 s) ; trop long :
     ils raccourcissent (jusqu'à 0,4 s et 0,3 s), puis le ralenti saute, puis le K.O. démarre plus tard.
@@ -61,6 +64,8 @@ def note_coup(att, i):
             s += 0.15 * (run - V.SERIE_MIN + 1)
     if a['q'] >= 4:
         s += 0.5
+    if a.get('super'):                                   # 1093 : un super tir passe devant
+        s += 3.0
     return round(s, 3)
 
 
@@ -74,8 +79,13 @@ def coups_courts(S, n=3):
     if dec is not None:
         choisis.append((dec, 'decisif'))
     pris = lambda: {i for i, _ in choisis}                                          # noqa: E731
+    sup = S.get('supers') or []
     gros = [i for i, a in enumerate(att) if a['genre'] in ('3', 'dunk') and i not in pris()]
-    if gros:
+    if sup:                                              # 1093 : le plus gros super tir prend la place 2
+        su = max(sup, key=lambda x: (x['serie'], x['i']))
+        if su['i'] not in pris():
+            choisis.append((su['i'], 'super'))
+    elif gros:
         ral = S.get('ralenti')
         k = ral['i'] if ral and ral['i'] in gros else max(gros, key=lambda i: (note_coup(att, i), i))
         choisis.append((k, 'gros'))
@@ -106,6 +116,12 @@ def _plans(S, coups, avant, apres, avec_ralenti=True, ko_plus_tard=0.0):
                 t1 = ral['t0']
             if t0 < ral['t1'] < t1:
                 t0 = ral['t1']
+        for su in S.get('supers') or []:                 # 1093 : jamais un bout de la fenêtre d'un autre super tir
+            if su['i'] != i:
+                if t0 < su['t1'] <= t1:
+                    t0 = su['t1']
+                if t0 < su['t0'] < t1:
+                    t1 = su['t0']
         t1 = min(t1, r['t_fin'])
         L.append([f'coup{i}', t0, t1])
     L.append(['ko', R[-1]['t_fin'] - AVANT_KO + ko_plus_tard, S['ko'] + V.KO])

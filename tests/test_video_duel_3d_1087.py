@@ -224,7 +224,14 @@ def scene3d(tmp_path_factory):
     d = tmp_path_factory.mktemp("duel1087")
     p = d / "petit"
     p.mkdir()
-    L = [T84.preparer(p)[1], T86.dense()]
+    # 1093 (19/12/2026) : le tour de 180° du RALENTI (quand il n'y a pas de super tir) : super tir coupé ici ; la 3D
+    # canvas avec super tir (bandeau, barre) : test 1093
+    mp = pytest.MonkeyPatch()
+    mp.setattr(V, "SUPER_TIR_1093", False)
+    try:
+        L = [T84.preparer(p)[1], T86.dense()]
+    finally:
+        mp.undo()
     (d / "S.json").write_text(json.dumps(L), encoding="utf-8")
     (d / "s2d.js").write_text(CODE2D, encoding="utf-8")
     (d / "s3d.js").write_text(CODE3D, encoding="utf-8")
