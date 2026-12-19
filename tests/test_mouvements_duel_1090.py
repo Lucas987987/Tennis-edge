@@ -216,9 +216,10 @@ const out = R(`(() => {
   const t1 = S.rounds[0].t_combat + 0.4, a1 = posesDeG(t1, tempsScene(t1))(t1), a2 = posesDeG(t1, tempsScene(t1))(t1);
   o.deterministe = JSON.stringify(a1.map(j => j.F.X)) === JSON.stringify(a2.map(j => j.F.X));
   // chaque panier à 2 points : le geste capté, l'effecteur sur la cible À L'INSTANT de l'attaque, les pieds au sol
+  // (1093 : sauf le super tir, qui n'a pas de coup capté : c'est le ballon d'énergie qui touche, test 1093)
   o.coups = [];
   S.attaques.forEach((a, i) => {
-    if (a.genre !== '2') return;
+    if (a.genre !== '2' || a.super) return;
     const p = planG(i), J = posesDeG(a.t, tempsScene(a.t))(a.t), k = a.qui, d = 1 - k;
     const bout = monde(J[k], O.k[p.eff]), vise = scG(pointAdvG(J[d], p.vise), 1 / KG);
     const avant = posesDeG(a.t - 0.5 * p.pre, tempsScene(a.t))(a.t - 0.5 * p.pre);
@@ -229,7 +230,7 @@ const out = R(`(() => {
   // le coup reçu : la tête du défenseur part en arrière juste après le direct / jab / droit
   o.recus = [];
   S.attaques.forEach((a, i) => {
-    if (a.genre !== '2' || planG(i).recu !== 'DU_Recu') return;
+    if (a.genre !== '2' || a.super || planG(i).recu !== 'DU_Recu') return;
     const d = 1 - a.qui, x0 = a.t - 0.01, x1 = a.t + 0.08;
     const J0 = posesDeG(x0, tempsScene(x0))(x0)[d], J1 = posesDeG(x1, tempsScene(x1))(x1)[d];
     const rel = J => sbG(monde(J, O.k.Head), monde(J, O.k.pelvis));
