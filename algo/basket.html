@@ -2643,17 +2643,43 @@ document.addEventListener('click', e => {
 const DUEL = {id: null, msg: ''};
 function duelBouton1084(m) {
   if (!ADMIN || !m || !m.id || m.statut !== 'termine') return '';
-  return `<button type="button" class="puce" data-duel="${esc(m.id)}">🥊 Duel</button>${DUEL.id === m.id && DUEL.msg ? `<span class="px-n" role="status">${esc(DUEL.msg)}</span>` : ''}`;
+  return `${typeof duelListes1087 === 'function' ? duelListes1087(m) : ''}<button type="button" class="puce" data-duel="${esc(m.id)}">🥊 Duel</button>${DUEL.id === m.id && DUEL.msg ? `<span class="px-n" role="status">${esc(DUEL.msg)}</span>` : ''}`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-duel]'); if (!b || !ADMIN) return;
   const id = b.dataset.duel;
   DUEL.id = id; DUEL.msg = '⏳ Lancement…'; rend();
-  fetch('/video/duel', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id})})
+  fetch('/video/duel', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(Object.assign({id}, typeof duelJoueurs1087 === 'function' ? duelJoueurs1087(id) : {}))})
     .then(r => r.json().catch(() => ({}))).then(o => { DUEL.msg = (o.ok ? '✅ ' : '⚠️ ') + (o.message || 'Réponse illisible.'); rend(); })
     .catch(() => { DUEL.msg = '⚠️ Pas de réponse du serveur.'; rend(); });
 });
 /* 1084-fin */
+/* 1087 : le choix des deux joueurs du duel (19/12/2026, Lucas : « que tu puisses choisir par rapport aux stats les bons
+   duels ») — ADMIN seulement, sur la fiche d'un match terminé : deux listes, une par équipe (les joueurs de la feuille
+   finale, du meilleur marqueur au moins bon). Par défaut « 🤖 Proposition de l'algo » : le workflow choisit alors le
+   meilleur duel du match (basket/choix_duel.py, les mêmes critères que le duel automatique de la soirée ; avec un seul
+   joueur choisi, son meilleur adversaire). Rien n'est envoyé tant qu'on n'a pas appuyé sur 🥊 Duel. */
+const DUEL_CHOIX = {};
+function duelListes1087(m) {
+  if (!ADMIN || !m || !m.id || m.statut !== 'termine') return '';
+  const ch = DUEL_CHOIX[m.id] || {};
+  const J = c => (((m.joueurs || {})[c]) || []).filter(j => j && j.id && Array.isArray(j.r) && j.r.length > 1)
+    .map(j => ({id: String(j.id), nom: j.nom, pts: Number(j.r[1]) || 0})).sort((a, b) => b.pts - a.pts);
+  const liste = (k, c) => `<select class="puce" data-duel-j="${k}" data-duel-m="${esc(m.id)}" aria-label="Joueur ${k} du duel"><option data-j="">🤖 Proposition de l'algo</option>${J(c).map(j => `<option data-j="${esc(j.id)}"${ch['j' + k] === j.id ? ' selected' : ''}>${esc(nomJ(j.nom))} · ${j.pts} pts</option>`).join('')}</select>`;
+  return liste(1, 'dom') + liste(2, 'ext');
+}
+function duelJoueurs1087(id) {
+  const ch = DUEL_CHOIX[id] || {}, o = {};
+  if (ch.j1) o.joueur1 = ch.j1;
+  if (ch.j2) o.joueur2 = ch.j2;
+  return o;
+}
+document.addEventListener('change', e => {
+  const s = e.target && e.target.closest ? e.target.closest('[data-duel-j]') : null; if (!s || !ADMIN) return;
+  const id = s.dataset.duelM, o = s.options && s.options[s.selectedIndex];   // l'identifiant est dans data-j de l'option choisie
+  DUEL_CHOIX[id] = Object.assign(DUEL_CHOIX[id] || {}, {['j' + s.dataset.duelJ]: (o && o.dataset && o.dataset.j) || ''});
+});
+/* 1087-fin */
 function pxBoutonsMatch(m) {
   if (!ADMIN || m.p_dom == null) return '';
   const fini = pxFini(m);
