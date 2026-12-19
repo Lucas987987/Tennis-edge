@@ -439,6 +439,9 @@ function jumbotron(C, t, T, h) {
 // d'équipe du maillot, du short, du bandeau et des poignets, le numéro (texte) et le nom (texte, dans le HUD). Visage
 // simplifié (profil, œil en fente sous l'arcade, dans l'ombre du contre-jour) : aucune ressemblance avec un vrai joueur.
 // Maillot sans manches et short unis, baskets sans marque : aucun logo. Aucun costume, effet ou pose d'une œuvre existante.
+// 1088 (19/12/2026, Lucas : « améliorer les personnages en eux-mêmes ») : muscles plus marqués, reflets de sueur, mains
+// qui s'ouvrent et se ferment en continu, basket à semelle double et col liseré, visage expressif (même règle
+// d'expressions que la 3D), tête qui suit l'adversaire, respiration, contour plus épais côté ombre ; même gabarit.
 // Le corps est un SQUELETTE ARTICULÉ (repère local : x vers l'adversaire, y vers le haut, origine au sol sous le bassin) :
 // jambes en cinématique inverse (les pieds restent où la pose les pose : au sol en garde), bras en cinématique avant,
 // le bras avant en cinématique inverse pour le direct (le poing va au menton de l'adversaire).
@@ -561,6 +564,9 @@ let RF = false, RFC = null;                 // reflet ou ombre au sol : des apla
 // un volume : liseré (côté projecteur), ombre (côté opposé), ton de base au milieu, puis les détails et le contour
 function cel(p, c, s = 9, r = 3.5, lw = 3.4, detail = null) {
   if (RF) { g.fillStyle = RFC || c[0]; g.fill(p); return; }
+  // 1088 (19/12/2026, Lucas : « améliorer les personnages en eux-mêmes ») : le contour est plus épais du côté de l'ombre
+  // (un trait décalé à l'opposé du projecteur, tracé AVANT l'aplat : il ne dépasse que de ce côté-là)
+  if (lw > 1) { g.save(); g.translate(-LUM[0] * lw * 0.5, -LUM[1] * lw * 0.5); g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = CONTOUR; g.stroke(p); g.restore(); }
   g.save(); g.clip(p);
   g.fillStyle = c[2]; g.fill(p);
   g.translate(-LUM[0] * r, -LUM[1] * r); g.clip(p); g.translate(LUM[0] * r, LUM[1] * r);
@@ -580,12 +586,18 @@ function membrePath(a, b, prof) {
   const b0 = plus(milieu(G[0], D[0]), R.u, -w0 * 0.85), b1 = plus(milieu(G[G.length - 1], D[D.length - 1]), R.u, w1 * 0.7);
   return {p: lisse([b0, ...G, b1, ...D.reverse()]), R};
 }
+// 1088 : des volumes de basketteur (deltoïde, biceps, avant-bras, quadriceps et mollet plus marqués)
 const PROF = {
-  bras:  [[0, 29, 29], [0.28, 30, 27], [0.55, 25, 23], [0.82, 17, 18], [1, 15, 15]],
-  avant: [[0, 18, 17], [0.2, 22, 18], [0.5, 18, 15], [0.85, 13, 12], [1, 12, 12]],
-  cuisse:[[0, 36, 34], [0.3, 38, 32], [0.7, 29, 26], [1, 21, 21]],
-  tibia: [[0, 20, 20], [0.25, 17, 28], [0.55, 15, 22], [0.85, 11, 12], [1, 11, 11]],
+  bras:  [[0, 31, 31], [0.18, 33, 30], [0.42, 28, 27], [0.62, 25, 23], [0.84, 17, 18], [1, 15, 15]],
+  avant: [[0, 19, 18], [0.2, 24, 19], [0.5, 18, 15], [0.85, 12, 12], [1, 12, 12]],
+  cuisse:[[0, 37, 34], [0.3, 40, 32], [0.68, 33, 26], [0.9, 24, 22], [1, 21, 21]],
+  tibia: [[0, 20, 20], [0.22, 18, 30], [0.5, 15, 24], [0.82, 11, 12], [1, 11, 11]],
 };
+// 1088 : un reflet de transpiration, du côté de la lumière d'un membre (repère R, de t0 à t1, à la largeur w)
+function sueurPeau(R, t0, t1, w) {
+  const cote = R.n[0] * LUM[0] + R.n[1] * LUM[1] > 0 ? 1 : -1;
+  trait([enRepere(R, t0, cote * (w - 6)), enRepere(R, (t0 + t1) / 2, cote * (w - 4.5)), enRepere(R, t1, cote * (w - 6))], 'rgba(255,246,236,0.55)', 2.6);
+}
 // les couleurs d'un athlète (gabarit commun ; seules les couleurs d'équipe changent)
 function hexDe(c) { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
 function mh(a, b, u) { const x = hexDe(a), y = hexDe(b); return '#' + x.map((v, i) => Math.round(lerp(v, y[i], u)).toString(16).padStart(2, '0')).join(''); }
@@ -620,26 +632,31 @@ function couleursAthlete(k, flash) {
   return P;
 }
 // ---- les morceaux du corps (repère local)
+// 1088 : la main passe CONTINÛMENT du poing (doigts repliés, jointures, pouce par-dessus) à la main ouverte (doigts
+// groupés, pouce écarté) : les mains s'ouvrent et se ferment au fil des poses
+const MAIN_OUV = [[-4, -11], [20, -12], [46, -10], [53, -5], [52, 4], [29, 8], [33, 18], [27, 23], [12, 14], [-4, 11]];
+const MAIN_POI = [[-4, -13], [17, -15], [29, -12], [34, -4], [33, 6], [27, 12], [24, 19], [15, 19], [6, 15], [-4, 12]];
 function main_(m, a, po, ouverte, C) {
   const R = {a: m, u: vec(a + po), d: 1}; R.n = [-R.u[1], R.u[0]];
-  const Q = (x, y) => [m[0] + R.u[0] * x + R.n[0] * y, m[1] + R.u[1] * x + R.n[1] * y];
-  const pts = ouverte > 0.5
-    ? [Q(-4, -11), Q(20, -12), Q(46, -10), Q(52, -4), Q(51, 5), Q(28, 9), Q(31, 19), Q(25, 23), Q(11, 14), Q(-4, 11)]
-    : [Q(-4, -13), Q(22, -15), Q(31, -9), Q(32, 6), Q(26, 14), Q(6, 15), Q(-4, 12)];
+  const Q = (x, y) => [m[0] + R.u[0] * x + R.n[0] * y, m[1] + R.u[1] * x + R.n[1] * y], u = cl(ouverte);
+  const pts = MAIN_OUV.map((o, i) => Q(lerp(MAIN_POI[i][0], o[0], u), lerp(MAIN_POI[i][1], o[1], u)));
   cel(lisse(pts), C, 5, 2.5, 3, () => {
-    if (ouverte > 0.5) { trait([Q(24, -3), Q(48, -2)], C[1], 2); trait([Q(23, 3), Q(47, 3)], C[1], 2); }
-    else for (const y of [-8, -1, 6]) trait([Q(20, y), Q(30, y + 1)], C[1], 2.2);
+    if (u > 0.5) { for (const y of [-6, -1, 4]) trait([Q(lerp(20, 25, u), y), Q(lerp(30, 49, u), y + 0.5)], C[1], 2); trait([Q(14, 11), Q(26, 17)], C[1], 2); }
+    else { for (const y of [-9, -3, 3]) trait([Q(21, y), Q(31, y + 1)], C[1], 2.2); trait([Q(8, 13), Q(20, 15), Q(27, 9)], C[1], 2.2); }
   });
 }
 function brasDessin(A, C, acc, ouverte, po) {
   const h = membrePath(A.ep, A.c, PROF.bras);
   cel(h.p, C, 15, 4, 3.4, () => {
-    trait([enRepere(h.R, 0.12, 22), enRepere(h.R, 0.3, 6), enRepere(h.R, 0.42, -4)], C[1], 2.4);   // le deltoïde
-    trait([enRepere(h.R, 0.45, -6), enRepere(h.R, 0.7, -3), enRepere(h.R, 0.88, 2)], C[1], 2.2);  // biceps / triceps
+    trait([enRepere(h.R, 0.1, 26), enRepere(h.R, 0.3, 8), enRepere(h.R, 0.44, -6)], C[1], 2.6);   // le deltoïde
+    trait([enRepere(h.R, 0.46, -8), enRepere(h.R, 0.7, -4), enRepere(h.R, 0.9, 2)], C[1], 2.2);  // biceps / triceps
+    trait([enRepere(h.R, 0.5, 14), enRepere(h.R, 0.68, 12)], C[1], 2);                             // 1088 : le biceps
+    sueurPeau(h.R, 0.12, 0.3, 30);                                                                  // 1088 : la sueur
   });
   const f = membrePath(A.c, A.m, PROF.avant);
   cel(f.p, C, 11, 3.5, 3.4, () => {
-    trait([enRepere(f.R, 0.12, 14), enRepere(f.R, 0.35, 6), enRepere(f.R, 0.6, 2)], C[1], 2.2);
+    trait([enRepere(f.R, 0.12, 16), enRepere(f.R, 0.35, 7), enRepere(f.R, 0.6, 2)], C[1], 2.2);
+    sueurPeau(f.R, 0.15, 0.4, 21);                                                                  // 1088
     g.fillStyle = acc; g.beginPath(); const q = [enRepere(f.R, 0.8, 16), enRepere(f.R, 0.97, 16), enRepere(f.R, 0.97, -16), enRepere(f.R, 0.8, -16)];
     g.moveTo(q[0][0], q[0][1]); q.forEach(p => g.lineTo(p[0], p[1])); g.fill();                     // le poignet aux couleurs d'équipe
   });
@@ -653,14 +670,21 @@ function chaussure(ch, pd, C, semelle, acc) {
     g.fillStyle = acc; g.beginPath(); [Q(-26, -10), Q(-22, 16), Q(-8, 14), Q(-6, -10)].forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.fill();
     g.fillStyle = semelle; g.beginPath(); [Q(-30, -24), Q(64, -24), Q(64, -12), Q(-30, -11)].forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.fill();
     for (let j = 0; j < 3; j++) trait([Q(14 + 9 * j, 15 - 4 * j), Q(20 + 9 * j, 9 - 4 * j)], C[1], 2.2);   // les lacets
+    trait([Q(-28, -20), Q(62, -20)], C[1], 2.2);                                                      // 1088 : la semelle en deux couches
+    trait([Q(-17, 21), Q(-2, 23), Q(11, 21)], acc, 4.5);                                              // 1088 : le liseré du col montant
+    trait([Q(38, -11), Q(47, -4), Q(57, -10)], C[1], 2);                                              // 1088 : le bout renforcé
   });
 }
 function jambeDessin(he, ge, ch, pd, C, Cc, semelle, acc) {
   const c = membrePath(he, ge, PROF.cuisse);
-  cel(c.p, C, 14, 4);
+  cel(c.p, C, 14, 4, 3.4, () => {                                                                     // 1088 : le quadriceps
+    trait([enRepere(c.R, 0.55, 30), enRepere(c.R, 0.78, 26), enRepere(c.R, 0.92, 16)], C[1], 2.4);
+    sueurPeau(c.R, 0.6, 0.85, 30);
+  });
   const t = membrePath(ge, ch, PROF.tibia);
   cel(t.p, C, 12, 4, 3.4, () => {
-    trait([enRepere(t.R, 0.18, -20), enRepere(t.R, 0.4, -8), enRepere(t.R, 0.6, -6)], C[1], 2.2);   // le mollet
+    trait([enRepere(t.R, 0.16, -24), enRepere(t.R, 0.38, -12), enRepere(t.R, 0.6, -6)], C[1], 2.4);   // le mollet
+    sueurPeau(t.R, 0.1, 0.32, 20);                                                                  // 1088
     trait([enRepere(t.R, 0.02, 10), enRepere(t.R, 0.1, 2)], C[1], 2.2);                               // la rotule
     g.fillStyle = semelle; g.beginPath(); const q = [enRepere(t.R, 0.8, 16), enRepere(t.R, 1.1, 16), enRepere(t.R, 1.1, -16), enRepere(t.R, 0.8, -16)];
     g.moveTo(q[0][0], q[0][1]); q.forEach(p => g.lineTo(p[0], p[1])); g.fill();                     // la chaussette
@@ -718,12 +742,14 @@ function athlete(k, F, opts = {}) {
   jambeDessin(J.hB, J.geB, J.chB, P.pdB, C.loin.peau, C.loin.chaus, C.loin.semelle, C.loin.acc);
   shortTube(J.hB, J.geB, C.loin.maillot, C.loin.acc, fl, true);
   jambeDessin(J.hA, J.geA, J.chA, P.pdA, C.peau, C.chaus, C.semelle, C.acc);
-  const T = J.T;
+  const T0 = J.T, resp = RF ? 1 : 1 + 0.02 * Math.sin(tt * 2.6 + k * 1.9);
+  const T = (u, v) => T0(u, u > 0.45 ? v * resp : v);
   cel(lisse([T(0.12, -35), T(0.12, 36), T(-0.06, 38), T(-0.2, 26), T(-0.22, -20), T(-0.08, -36)]), C.maillot, 10, 4);
   shortTube(J.hA, J.geA, C.maillot, C.acc, fl, false);
   // 2. le cou, le buste (peau), le maillot sans manches et son numéro
-  const cou = membrePath(J.cb, plus(J.ct, J.Uh, 6), [[0, 22, 22], [1, 17, 17]]);
-  cel(cou.p, C.peau, 9, 3.5);
+  // 1088 : le cou plus musclé ; la respiration (le haut du buste se gonfle) ; le pectoral sous le maillot
+  const cou = membrePath(J.cb, plus(J.ct, J.Uh, 6), [[0, 26, 26], [0.5, 21, 20], [1, 18, 18]]);
+  cel(cou.p, C.peau, 9, 3.5, 3.4, () => trait([enRepere(cou.R, 0.05, 14), enRepere(cou.R, 0.6, 6), enRepere(cou.R, 1, 12)], C.peau[1], 2.2));
   const buste = lisse([T(-0.02, -32), T(0.3, -33), T(0.6, -44), T(0.8, -47), T(0.93, -36), T(0.99, -16), T(1.02, 4), T(0.96, 24), T(0.87, 40), T(0.74, 48), T(0.6, 43), T(0.4, 36), T(-0.02, 35)]);
   cel(buste, C.peau, 14, 4);
   const h0 = plus(T(-0.07, -36), fl), h1 = plus(T(-0.07, 38), fl), hm = plus(T(-0.09, 0), [fl[0] * 1.4, fl[1] * 1.4]);
@@ -733,6 +759,7 @@ function athlete(k, F, opts = {}) {
     trait([T(0.2, -22), T(0.28, -6), T(0.22, 10)], C.maillot[1], 2.6);       // les plis
     trait([T(0.5, -32), T(0.56, -20)], C.maillot[1], 2.4);
     trait([T(0.04, 16), T(0.14, 28)], C.maillot[1], 2.4);
+    trait([T(0.61, 46), T(0.56, 36), T(0.6, 24)], C.maillot[1], 2.4);          // 1088 : le pectoral
     trait([T(0.96, -22), T(0.97, -8), T(0.86, 8), T(0.95, 22)], C.acc, 7);    // l'encolure
     trait([T(0.95, 22), T(0.86, 38), T(0.72, 48)], C.acc, 7);                 // l'emmanchure
     trait([T(0.96, -22), T(0.87, -38), T(0.77, -49)], C.acc, 7);
@@ -745,22 +772,49 @@ function athlete(k, F, opts = {}) {
     g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = C.acc; g.strokeText(num, 0, 0); g.lineWidth = 4; g.strokeStyle = CONTOUR; g.strokeText(num, 0, 0);
     g.fillStyle = C.num; g.fillText(num, 0, 0); g.restore();
   }
-  // 3. la tête : profil simplifié, cheveux courts, bandeau, œil en fente dans l'ombre de l'arcade (aucun trait réel)
-  const Hd = J.Hd, hv = [fl[0] * 0.35, fl[1] * 0.35];                          // 1086 : les cheveux suivent le mouvement
-  const tete = lisse([Hd(-15, -2), Hd(-25, 18), Hd(-33, 40), Hd(-31, 64), Hd(-15, 81), Hd(8, 85), Hd(26, 77), Hd(35, 63), Hd(38, 53), Hd(36, 48),
-                      Hd(44, 39), Hd(44, 39), Hd(37, 34), Hd(38, 28), Hd(35, 19), Hd(29, 12), Hd(14, 7), Hd(4, 2)]);
+  // 3. la tête : profil simplifié, cheveux courts, bandeau (aucun trait réel)
+  // 1088 : une tête un peu plus petite (silhouette de basketteur), arcade, nez et menton dessinés, mâchoire carrée ;
+  // l'œil en amande (blanc, iris, paupière), le sourcil épais, la bouche ; l'EXPRESSION suit le jeu (concentration,
+  // effort dents serrées, cri bouche ouverte et mâchoire qui descend, douleur yeux plissés) ; la tête suit le regard
+  // vers la tête de l'adversaire. Le même visage générique pour les deux.
+  const ex = (EXPR && EXPR[k]) || {dou: 0, cri: 0, eff: 0.3}, Hd0 = J.Hd, ctp = J.ct;
+  const rg = RF ? 0 : (F.regard || 0) * (1 - ex.dou), cr = Math.cos(rg), sr = Math.sin(rg);
+  const Hd = (a, b) => { const p = Hd0(a * 0.92, b * 0.92 + 2), dx = p[0] - ctp[0], dy = p[1] - ctp[1]; return [ctp[0] + dx * cr - dy * sr, ctp[1] + dx * sr + dy * cr]; };
+  const jd = 7 * ex.cri + 3 * ex.dou, Jw = (a, b) => Hd(a, b - jd * cl((30 - b) / 18) * cl((a + 6) / 20));
+  const hv = [fl[0] * 0.35, fl[1] * 0.35];                                     // 1086 : les cheveux suivent le mouvement
+  const tete = lisse([Hd(-15, -2), Hd(-25, 18), Hd(-33, 40), Hd(-31, 64), Hd(-15, 81), Hd(8, 85), Hd(26, 77), Hd(35, 63), Hd(39, 55), Hd(37, 49),
+                      Hd(45, 40), Hd(45, 40), Hd(37, 34), Jw(39, 28), Jw(36, 20), Jw(37, 15), Jw(37, 15), Jw(29, 9), Jw(14, 6), Hd(4, 2)]);
   cel(tete, C.peau, 16, 4, 3.4, () => {
     g.fillStyle = C.peau[1]; g.beginPath(); [Hd(17, 55), Hd(40, 54), Hd(37, 47), Hd(19, 49)].forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.fill();   // l'arcade
-    trait([Hd(24, 49), Hd(33, 48)], CONTOUR, 3.4);                                                       // l'œil
-    trait([Hd(30, 21), Hd(36, 22)], C.peau[1], 2.4);                                                     // la bouche
-    trait([Hd(-2, 10), Hd(16, 8), Hd(28, 13)], C.peau[1], 2.2);                                          // la mâchoire
+    const ouvert = cl(1 - 0.95 * ex.dou - 0.4 * ex.eff + 0.35 * ex.cri), ye = 48.5;
+    if (ouvert > 0.3) {                                                                                  // l'œil en amande
+      poly([Hd(22, ye), Hd(30, ye + 4.4 * ouvert), Hd(37, ye + 0.5), Hd(31, ye - 3 * ouvert)], '#F1EAE4', null, 0);
+      const ir = Hd(33.5, ye + 0.4); g.fillStyle = '#24140F'; g.beginPath(); g.arc(ir[0], ir[1], 3 * Math.min(1, ouvert * 1.3), 0, 2 * Math.PI); g.fill();
+      trait([Hd(21, ye + 0.8), Hd(30, ye + 4.6 * ouvert), Hd(37.5, ye + 0.6)], CONTOUR, 3.4);           // la paupière
+    } else {                                                                                             // plissé
+      trait([Hd(23, ye + 1), Hd(30, ye - 0.6), Hd(36, ye + 0.6)], CONTOUR, 3.2);
+      trait([Hd(25, ye + 3.5), Hd(32, ye + 2.6)], C.peau[1], 2);
+    }
+    trait([Hd(18, 57 + 2 * ex.dou), Hd(30, 58.5), Hd(40, 56.5 - 3.5 * Math.max(ex.eff, ex.cri) + 3 * ex.dou)], C.cheveux[0], 5.4);   // le sourcil
+    const ouv = Math.max(ex.cri, ex.dou * 0.65);
+    if (ouv > 0.12) {                                                                                    // la bouche ouverte
+      const hh = 2 + 9 * ex.cri + 4 * ex.dou;
+      poly([Jw(29, 25), Jw(39.5, 26), Jw(38.5, 25 - hh), Jw(30, 24 - hh * 0.6)], '#3B1217', CONTOUR, 2);
+      poly([Jw(30, 25), Jw(39, 25.6), Jw(39, 23.4), Jw(30, 23.2)], '#F4EFEA', null, 0);                // les dents du haut
+    } else if (ex.eff > 0.55) {                                                                          // les dents serrées
+      poly([Jw(31, 24.5), Jw(39, 25), Jw(39, 21), Jw(31, 21)], '#F2EDE8', CONTOUR, 1.8);
+      trait([Jw(31, 22.8), Jw(39, 23)], '#8A7470', 1.2);
+    } else trait([Jw(31, 23), Jw(38, 23.6)], C.peau[1], 2.6);                                           // la bouche fermée
+    trait([Jw(-2, 10), Jw(16, 7), Jw(29, 11)], C.peau[1], 2.2);                                          // la mâchoire
+    trait([Hd(38, 41), Hd(40, 36)], C.peau[1], 2);                                                       // l'aile du nez
     const ch = lisse([Hd(31, 70), plus(Hd(27, 79), hv), plus(Hd(8, 88), hv), plus(Hd(-16, 84), hv), plus(Hd(-34, 64), hv, 0.6), Hd(-35, 42), Hd(-29, 30), Hd(-21, 37), Hd(-19, 54), Hd(-2, 65), Hd(18, 69)]);
     g.save(); cel(ch, C.cheveux, 4, 3, 0.01); g.restore();
     g.save(); const bd = new Path2D(); [Hd(-42, 44), Hd(42, 60), Hd(42, 72), Hd(-42, 57)].forEach((p, i) => i ? bd.lineTo(p[0], p[1]) : bd.moveTo(p[0], p[1])); bd.closePath();
     cel(bd, C.bandeau, 4, 2.5, 0.01); g.restore();
     trait([Hd(-42, 44), Hd(42, 60)], CONTOUR, 2.4); trait([Hd(-42, 57), Hd(42, 72)], CONTOUR, 2.4);
-    const or = new Path2D(); const o = Hd(-5, 41); or.ellipse(o[0], o[1], 5.5, 8, -(P.pen + P.tete) * RAD, 0, 2 * Math.PI);
-    g.fillStyle = C.peau[1]; g.fill(or); g.strokeStyle = CONTOUR; g.lineWidth = 2.2; g.stroke(or);           // l'oreille
+    const or = new Path2D(); const o = Hd(-5, 41); or.ellipse(o[0], o[1], 5.5, 8, -(P.pen + P.tete) * RAD + rg, 0, 2 * Math.PI);
+    g.fillStyle = C.peau[0]; g.fill(or); g.strokeStyle = CONTOUR; g.lineWidth = 2.2; g.stroke(or);           // l'oreille
+    trait([Hd(-3, 46), Hd(-7, 42), Hd(-4, 36)], C.peau[1], 1.8);                                         // son pli
   });
   // 4. le bras avant et le ballon
   if (F.ballon === 'deux') { const b = ballonLocal(J, 'deux'); balle(b[0], b[1], RB, tt * 3); }
@@ -834,6 +888,36 @@ function humeurs(der) {
 // tir en reculant, tir en suspension (plus haut) ; dunk : marteau à deux mains, moulin (le bras fait le tour), envol
 // (élan plus long, ballon armé derrière la tête) ; lancer franc : pichenette ou paume ; contre : d'une main ou des deux.
 // Anticipation (l'athlète se ramasse) et amorti (écrasement-étirement léger) sur chaque geste.
+// 1088 (19/12/2026, Lucas : « améliorer les personnages en eux-mêmes ») : les EXPRESSIONS de l'image, aux mêmes instants
+// que les gestes — dou : douleur (après le coup reçu, au K.O.), cri (après un 3 points, un dunk, un contre ; le vainqueur),
+// eff : effort, dents serrées (pendant l'attaque, en série) ; sinon la concentration. Le visage reste générique.
+let EXPR = null;
+function expressions(t, ts) {
+  const o = [{dou: 0, cri: 0, eff: 0.3}, {dou: 0, cri: 0, eff: 0.3}];
+  if (!S || !S.rounds || !S.rounds.length) return o;
+  if (t >= S.ko) {
+    const u = t - S.ko, gg = S.gagnant;
+    for (const k of [0, 1]) {
+      if (gg === null || gg === undefined || k !== gg) { o[k].dou = 1; o[k].eff = 0; }
+      else { o[k].cri = cl((u - 0.75) / 0.3) * (0.8 + 0.2 * Math.sin(t * 7)); o[k].eff = 0; }
+    }
+    return o;
+  }
+  if (t < S.rounds[0].t0) return o;
+  const T = ts.T, hum = humeurs(etatHud(Math.min(ts.hud, S.ko)).der);
+  for (const k of [0, 1]) { o[k].dou = hum[k].abattu * 0.45; o[k].eff = 0.3 + hum[k].poing * 0.6; }
+  const i = actionDe(T);
+  if (i < 0) return o;
+  const a = S.attaques[i], k = a.qui, d = 1 - k, {pre, post} = tempsAtt(a), gros = a.genre === 'dunk' || a.genre === '3' || a.genre === 'contre';
+  if (T < a.t) o[k].eff = Math.max(o[k].eff, cl((T - a.t0) / Math.max(0.05, pre) * 1.6));
+  else {
+    const w = T - a.t, fin = 1 - eio((w - post * 0.45) / Math.max(0.05, post * 0.55));
+    if (gros) { o[k].cri = cl(w / 0.05) * fin; o[k].eff = 0; } else o[k].eff = Math.max(o[k].eff, 0.9 * fin);
+    const e = w < 0.06 ? eo(w / 0.06) : 1 - eio((w - 0.06) / Math.max(0.05, post - 0.06));
+    o[d].dou = Math.max(o[d].dou, cl(e) * (a.genre === 'lf' ? 0.5 : 1)); o[d].eff *= 1 - cl(e);
+  }
+  return o;
+}
 function tempsAtt(a) { const pre = Math.max(0.08, a.t - a.t0), post = Math.max(0.08, a.t1 - a.t - (a.gel || 0)); return {pre, post, vol: cl(pre * 0.45, 0.1, 0.3)}; }
 function variante(i) { const a = S.attaques[i]; if (a && a.genre === '2' && a.variante) return a.variante; return ['direct', 'crochet', 'pied'][Math.floor(hache(i, 41) * 3) % 3]; }
 const PORTEE = {direct: 420, crochet: 365, pied: 340, dunk: 340, contre: 240};   // écart (unités) des bassins au contact
@@ -1544,6 +1628,10 @@ function monde(t, ts, C, PS, exc, opts = {}) {
     athlete(k, PS[k], {ombre: true, t: T}); g.restore();
   }
   const i = combat ? actionDe(T) : -1, devant = i >= 0 ? S.attaques[i].qui : 1;
+  for (const k of [0, 1]) {                       // 1088 : le regard, la tête suit la tête de l'adversaire
+    const F = PS[k], o = PS[1 - k];
+    F.regard = cl(Math.atan2(((o.haut || 0) - (F.haut || 0)) / L.E + (o.P.hy - F.P.hy) * 0.8, Math.max(200, Math.abs(o.x - F.x) / L.E)), -0.5, 0.5) * 0.7;
+  }
   if (ts.ral && opts.posesA) {                    // au ralenti : des images rémanentes de l'attaquant
     const k = S.ralenti.qui;
     g.save(); g.globalCompositeOperation = 'lighter';
@@ -1568,6 +1656,7 @@ function dessine(t) {
   const PS = posesA(T), PSp = posesA(T - 0.04);
   for (const k of [0, 1]) { PS[k].vx = (PS[k].x - PSp[k].x) / 0.04 / L.E * (k ? -1 : 1); PS[k].vy = (PS[k].haut - PSp[k].haut) / 0.04 / L.E; }
   const exc = t < S.rounds[0].t0 ? 0.55 + 0.45 * Math.exp(-t * 1.5) : t >= S.ko ? excitation(t) : excitation(T);
+  EXPR = expressions(t, ts);                      // 1088 : les visages de l'image
   const C = camera(t, ts);
   g.fillStyle = NOIR; g.fillRect(0, 0, W, H);
   const Qs = monde(t, ts, C, PS, exc, {posesA});
@@ -1615,6 +1704,7 @@ window.couverture = () => {
   const a = S.attaques[c.i] || null, G = a ? geoAtt(c.i) : null;
   const C = {z: 1.06, cx: G ? W / 2 + (G.xd - W / 2) * 0.25 : W / 2, cy: L.ancre[1] - 70, rot: G ? -0.04 * G.dir : 0, sx: 0, sy: 0};
   g.fillStyle = NOIR; g.fillRect(0, 0, W, H);
+  EXPR = expressions(Math.max(T, S.rounds[0].t0 + 0.01), ts);   // 1088
   COUV = true;
   const Qs = monde(Math.max(T, S.rounds[0].t0 + 0.01), ts, C, PS, 1, {posesA: x => poses(x, x)});
   COUV = false;

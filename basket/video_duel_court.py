@@ -22,8 +22,10 @@ RÈGLE DU MONTAGE (écrite avant le code) :
     et la FIN ÉCLAIR (1,4 s de l'écran gamesetalgo.com). Deux plans qui se touchent sont fusionnés.
   - Durée : entre 15 et 20 s. Trop court : « avant » et « après » s'allongent (jusqu'à 2,2 s et 1,0 s) ; trop long :
     ils raccourcissent (jusqu'à 0,4 s et 0,3 s), puis le ralenti saute, puis le K.O. démarre plus tard.
-  - Raccords : un éclair blanc de 0,12 s à chaque coupe (image), un fondu de 12 ms (son) ; le son est remis au même
-    niveau que la vidéo complète (video_duel.mastering : ≈ −15 LUFS, crête ≤ −2 dBFS).
+  - Raccords : un éclair blanc de 0,12 s à chaque coupe (image) ; 1088 : le son est REMIXÉ sur ce montage (son_court :
+    bruitages et foule découpés avec un fondu enchaîné de 8 ms, musique rejouée sur la structure courte, grille qui
+    repart sur un temps fort à chaque raccord masqué par crash / impact), au même niveau que la vidéo complète
+    (≈ −15 LUFS, crête ≤ −2 dBFS).
 Sortie : <sortie>/duel_<id>_court.mp4 (1080×1920, 30 images/s ; < 50 Mo pour Telegram).
 """
 import asyncio
@@ -41,7 +43,7 @@ COURT_MIN, COURT_MAX = 15.0, 20.0
 ACCROCHE, FIN_ECLAIR, AVANT_KO = 2.4, 1.4, 0.2
 AVANT, APRES = 1.1, 0.6
 AVANT_BORNES, APRES_BORNES = (0.4, 2.2), (0.3, 1.0)
-ECLAIR, FONDU_SON = 0.12, 0.012
+ECLAIR, FONDU_SON = 0.12, 0.008                     # 1088 : fondu enchaîné de 8 ms (son) à chaque raccord
 ECART_COUPS = 1.2
 POIDS_COUP = {'dunk': 3.0, '3': 2.5, 'contre': 2.0, '2': 1.0, 'lf': 0.2}
 
@@ -143,28 +145,99 @@ def plan_court(S):
     return {'coups': coups, 'plans': P, 'duree': duree(P), 'avant': round(av, 2), 'apres': round(ap, 2), 'ralenti': ral}
 
 
+def _tranches(x, plans, sr, f):
+    """1088 : les tranches des plans [t0, t0 + n images) de x (n, c), mises bout à bout avec un FONDU ENCHAÎNÉ de f
+    échantillons centré sur chaque raccord (puissance constante : sin / cos) — jamais de saut, donc aucun clic."""
+    import numpy as np
+    x = np.asarray(x, np.float64)
+    L = [int(round(p['n'] * sr / V.IPS)) for p in plans]
+    out = np.zeros((sum(L), x.shape[1]))
+    h = max(1, f // 2)
+    o = 0
+    for k, (p, n) in enumerate(zip(plans, L)):
+        a = h if k else 0
+        b = h if k + 1 < len(plans) else 0
+        i0 = int(round(p['t0'] * sr))
+        s0, s1 = i0 - a, i0 + n + b
+        m = np.zeros((s1 - s0, x.shape[1]))
+        lo, hi = max(0, s0), min(len(x), s1)
+        if hi > lo:
+            m[lo - s0:hi - s0] = x[lo:hi]
+        if a:
+            m[:2 * a] *= np.sin(np.linspace(0, np.pi / 2, 2 * a))[:, None]
+        if b:
+            m[-2 * b:] *= np.cos(np.linspace(0, np.pi / 2, 2 * b))[:, None]
+        d0 = o - a
+        out[max(0, d0):d0 + len(m)] += m[max(0, -d0):len(out) - d0]
+        o += n
+    return out
+
+
+def sections_courtes(S, plan):
+    """1088 : la structure musicale de la version courte — les sections de la bande-son complète (video_duel.sections_son)
+    vues à travers le montage court (secondes de la version courte). Une section qui commence dans un plan garde son
+    temps fort (calé sur l'image : drop du K.O., reprise du gel…) ; à chaque raccord, la grille repart sur un temps fort
+    (le raccord est sur la grille) et le raccord est masqué (crash, impact, souffle inversé : « coupe »)."""
+    out, o = [], 0.0
+    secs = V.sections_son(S)
+    for k, p in enumerate(plan['plans']):
+        L = p['n'] / V.IPS
+        a0, a1 = p['t0'], p['t0'] + L
+        prem = True
+        for s in secs:
+            a, b = max(s['t0'], a0), min(s['t1'], a1)
+            if b - a <= 1e-3:
+                continue
+            d = dict(s, t0=round(o + a - a0, 4), t1=round(o + b - a0, 4))
+            dedans = s['t0'] >= a0 - 1e-6
+            d['ancre'] = round(o + s['ancre'] - a0, 4) if s['ancre'] >= a0 - 1e-6 else round(o, 4)
+            if not dedans:
+                d.pop('crash', None)
+                d.pop('boom', None)
+            if k and prem and not d.get('crash'):
+                d['coupe'] = True
+            if s['t1'] > a1 + 1e-6:
+                d.pop('prolonge', None)
+                d.pop('trou', None)
+            prem = False
+            out.append(d)
+        o += L
+    return out
+
+
+def impacts_courts(S, plan):
+    """Les instants des coups dans la version courte (la musique leur laisse la place)."""
+    out, o = [], 0.0
+    imp = V.impacts_son(S)
+    for p in plan['plans']:
+        L = p['n'] / V.IPS
+        out += [o + t - p['t0'] for t in imp if p['t0'] <= t < p['t0'] + L]
+        o += L
+    return out
+
+
 def son_court(S, plan, son=None):
-    """Le son de la version courte : les mêmes tranches de la bande-son complète, fondu de 12 ms à chaque raccord,
-    remises au niveau (mastering)."""
+    """Le son de la version courte. 1088 (19/12/2026, Lucas : « améliorer la musique et un peu les bruitages ») : REMIXÉ
+    sur le montage court — les bruitages et la foule sont les mêmes tranches que la bande-son complète (fondu enchaîné
+    de 8 ms à chaque raccord : aucun clic), la MUSIQUE est rejouée sur la structure courte (sections_courtes : la grille
+    repart sur un temps fort à chaque raccord, masqué par crash / impact ; le drop du K.O. reste sur l'image), puis le
+    même mélange et le même mastering (video_duel.mixer_son : ≈ −15 LUFS, crête ≤ −2 dBFS).
+    son : la bande-son complète déjà calculée (video_duel.bande_son) ; un autre son (essai) est seulement découpé
+    (mêmes fondus) et remis au niveau (video_duel.mastering)."""
     import numpy as np
     import video_basket as VB
     SR = VB.SR
-    x = son if son is not None else V.bande_son(S)
-    morceaux = []
+    plans = plan['plans']
     f = int(FONDU_SON * SR)
-    for k, p in enumerate(plan['plans']):
-        i0 = int(round(p['t0'] * SR))
-        n = int(round(p['n'] * SR / V.IPS))
-        m = np.zeros((n, x.shape[1]), np.float64)
-        bout = x[i0:i0 + n]
-        m[:len(bout)] = bout
-        if k:
-            m[:f] *= np.linspace(0, 1, f)[:, None]
-        if k + 1 < len(plan['plans']):
-            m[-f:] *= np.linspace(1, 0, f)[:, None]
-        morceaux.append(m)
-    y, _ = V.mastering(np.concatenate(morceaux), SR)
-    return y
+    deja = V._PISTES_1088.get(V._cle_son(S))
+    if son is not None and not (deja and deja.get('maitre') is son):
+        y, _ = V.mastering(_tranches(son, plans, SR, f), SR)
+        return y
+    P = V.pistes_son(S)
+    fx = _tranches(P['effets'], plans, SR, f)
+    fo = _tranches(P['foule'], plans, SR, f)
+    mus = V.musique(sections_courtes(S, plan), len(fx), V.graine(S['id']) + 1088, SR, impacts_courts(S, plan))
+    return V.mixer_son(mus * P['gains']['musique'], fx, fo, SR, fondu_fin=0.05)
 
 
 async def _rendre_plans_async(S, url, base, plans, n_ouvriers, journal):
