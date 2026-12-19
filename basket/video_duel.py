@@ -13,6 +13,21 @@ tir à 3 points en projectile, dunk, contre, touché, K.O. genou à terre puis a
 SEUL GABARIT GÉNÉRIQUE : mêmes corps, peau, coupe et visage simplifié pour les deux ; seuls changent les couleurs
 d'équipe (maillot et short unis, bandeau, poignets), le numéro de maillot s'il est connu et le nom (texte). Tout le
 dessin est dans basket/video_duel_scene.html ; ce module ne change pas (règle, montage, textes, son, rendu).
+1086 (19/12/2026, Lucas : « C'est bien, est-ce qu'on peut améliorer encore ? Donne tout ce que tu peux. ») : une vraie
+RÉALISATION, toujours fidèle au vrai jeu par jeu (la règle ci-dessous ne change pas) :
+  - ce module calcule en plus, pour la scène : la VARIANTE de chaque geste (2 ou 3 par type d'attaque, jamais deux fois
+    de suite la même pour le même joueur), le PLAN de caméra de chaque attaque (large, serré, gros plan + « impact frame »
+    sur les 3 points et les dunks), le PANIER DÉCISIF (celui après lequel le gagnant n'est plus jamais rejoint : gel
+    d'image + zoom de 0,8 s), les ÉTIQUETTES (« +2 », « CONTRE ! ») en file d'attente (jamais deux l'une sur l'autre :
+    une seule par côté à la fois, les lancers francs d'affilée se cumulent « +2 LANCERS FRANCS »), les SOUS-TITRES courts
+    tirés du jeu par jeu (« Q3 · Dončić enchaîne 11-0 », « Ball répond à 3 points »), un par un, passés au garde-fou ;
+  - le son : impacts graves différents par type et par variante, souffles sur les gestes, foule qui gronde et rugit
+    sur les séries, sirène de fin de quart, rythme original calé sur les rounds, montée avant le K.O. ; niveaux
+    mesurés ici (BS.1770, ≈ −15 LUFS intégrés, crête ≤ −2 dBFS avant l'AAC, ≤ −1 dB vraie crête après) ;
+  - le rendu : les scènes sont rendues en parallèle (2 ou 3 pages du navigateur, un fichier par scène, concat sans
+    réencodage) ; une MINIATURE 1080×1920 (<sortie>/duel_<id>_cover.png) avec la verticale ;
+  - fin : la fiche des stats animée, puis « QUI GAGNE LA REVANCHE ? » et gamesetalgo.com.
+Le dessin (caméra, arène vivante, foule, écran géant, personnages plus vivants) est dans basket/video_duel_scene.html.
 
 LIMITES (Lucas, non négociables) : aucun personnage, costume, décor, effet signature ou nom d'une œuvre existante ;
 aucune ressemblance avec un vrai joueur (ni photo, ni visage, ni silhouette imitée) ; aucun logo d'équipe ou de ligue,
@@ -44,7 +59,9 @@ RÈGLE DU DUEL (écrite avant le code ; c'est ce qui rend la vidéo honnête) :
   - Accroche dès la première image : « {gagnant} vs {perdant} : qui a gagné le duel ? ». Écran de fin gamesetalgo.com.
   - Aucun %, aucun prix, aucun conseil : chaque texte passe le garde-fou des posts (basket/post_offerts.MOTS_INTERDITS)
     et le refus du signe %.
-  - Durée : intro 2,6 s, rounds, ralenti 2,3 s, K.O. 3 s, stats 4,6 s, fin 2,6 s ; les durées des attaques sont mises à
+  - 1086 : LE PANIER DÉCISIF (si le duel a un gagnant) : le premier panier du gagnant après lequel il mène jusqu'au
+    bout (il n'est plus jamais rejoint) ; s'il est déjà rejoué au ralenti, pas de gel. Gel d'image de 0,8 s à l'impact.
+  - Durée : intro 2,6 s, rounds, ralenti 2,3 s, gel 0,8 s, K.O. 3 s, stats 4,6 s, fin 2,6 s ; les durées des attaques sont mises à
     l'échelle (entre ×0,55 et ×1,5) pour que la vidéo dure entre 30 et 38 s (au-delà seulement si le match a
     énormément de paniers des deux joueurs : l'échelle ne descend pas sous ×0,55).
 
@@ -60,9 +77,10 @@ Usage :
   python basket/video_duel.py --match N2026_401… [--joueur1 N:…] [--joueur2 N:…] [--coffre | --source … --nba …
          --suivi … --suivi-nba …] [--pbp FICHIER] [--sortie videos] [--sans-x] [--sans-son] [--apercu 1.0,8.5]
   python basket/video_duel.py --envoyer-brouillon videos/duel_<id>_brouillon.json
-Sorties : <sortie>/duel_<id>.mp4, <sortie>/duel_<id>_x.mp4, <sortie>/duel_<id>_brouillon.json.
+Sorties : <sortie>/duel_<id>.mp4, <sortie>/duel_<id>_x.mp4, <sortie>/duel_<id>_cover.png (1086), <sortie>/duel_<id>_brouillon.json.
 """
 import argparse
+import asyncio
 import base64
 import glob
 import gzip
@@ -84,7 +102,7 @@ for _d in (ICI, os.path.join(ICI, 'nba'), os.path.join(RACINE, 'scripts')):
     if _d not in sys.path:
         sys.path.insert(0, _d)
 
-PAQUET = 1084
+PAQUET = 1086
 IPS = 30
 FORMATS = {'vertical': (1080, 1920), 'x': (1080, 1350)}
 PERIODE = {'N': 720, 'E': 600, 'U': 600}
@@ -102,6 +120,15 @@ DUREE_MIN, DUREE_MAX = 30.0, 38.0
 ECHELLE_MIN, ECHELLE_MAX = 0.55, 1.5
 SERIE_MIN = 6
 RALENTI_AVANT, RALENTI_APRES = 0.45, 0.45                                 # le geste rejoué autour du coup
+# 1086 (19/12/2026, Lucas : « Donne tout ce que tu peux. ») : variantes des gestes, plans, gel, étiquettes, sous-titres
+GEL = 0.8                                                                  # gel d'image sur le panier décisif
+VARIANTES = {'2': ('direct', 'crochet', 'pied'), '3': ('tir', 'recul', 'suspension'), 'dunk': ('marteau', 'moulin', 'envol'),
+             'lf': ('pichenette', 'paume'), 'contre': ('gifle', 'deux_mains')}
+PLANS = {'lf': 'large', '2': 'serre', '3': 'gros', 'dunk': 'gros', 'contre': 'serre'}
+ETIQUETTE = {'lf': 'LANCER FRANC', '2': '2 POINTS', '3': '3 POINTS', 'dunk': 'DUNK !', 'contre': 'CONTRE !'}
+DUREE_ETIQUETTE = 0.62
+ST_MIN, ST_MAX = 0.9, 2.2                                                  # durée d'un sous-titre (s)
+LUFS_CIBLE, CRETE_DB = -15.0, -2.0                                         # niveaux (crête −2 dBFS : l'AAC la fait remonter d'environ 1 dB)
 # couleurs d'équipe en aplat (faits publics ; aucun logo) — NBA : (principale, secondaire[, autre]) ; le résumé ESPN du
 # match, quand il est lu, donne les siennes et passe avant
 COULEURS_NBA = {
@@ -525,11 +552,56 @@ def choix_ralenti(att, gagnant):
     return None, None
 
 
+def coup_decisif(att, gagnant):
+    """1086 : l'indice du PANIER DÉCISIF — le premier panier du gagnant après lequel il mène jusqu'au bout (il n'est plus
+    jamais rejoint) ; None sans gagnant."""
+    if gagnant is None or not att:
+        return None
+    p = 1 - gagnant
+    dernier_pas_devant = -1                              # le dernier instant où le gagnant ne menait pas (0-0 au départ)
+    for i, a in enumerate(att):
+        if a['cumul'][gagnant] <= a['cumul'][p]:
+            dernier_pas_devant = i
+    for i in range(dernier_pas_devant + 1, len(att)):
+        if att[i]['qui'] == gagnant and att[i]['pts'] > 0:
+            return i
+    return None
+
+
+def variantes(att, mid):
+    """1086 : la variante de chaque geste (VARIANTES) : chaque joueur parcourt les variantes d'un type dans un ordre fixé
+    par le match (graine), jamais deux fois de suite la même pour le même joueur et le même type."""
+    compte = {}
+    for a in att:
+        L = VARIANTES[a['genre']]
+        cle = (a['qui'], a['genre'])
+        k = compte.get(cle, 0)
+        compte[cle] = k + 1
+        depart = graine(f"{mid}|{a['qui']}|{a['genre']}") % len(L)
+        a['variante'] = L[(depart + k) % len(L)]
+    return att
+
+
+def plans(att):
+    """1086 : le plan de caméra de chaque attaque (large, serré, gros plan) ; « manga » : l'impact frame (3 points, dunk).
+    Deux plans serrés d'affilée très courts : le second passe en large (pas de va-et-vient de la caméra)."""
+    for i, a in enumerate(att):
+        p = PLANS[a['genre']]
+        if p == 'serre' and i and att[i - 1].get('plan') == 'serre' and a['q'] == att[i - 1]['q'] and i % 2:
+            p = 'large'
+        a['plan'] = p
+        a['manga'] = a['genre'] in ('3', 'dunk')
+    return att
+
+
 def montage(att, n_periodes, gagnant):
-    """Les instants (vidéo) de chaque attaque, des rounds, du ralenti, du K.O. et de la fin."""
+    """Les instants (vidéo) de chaque attaque, des rounds, du ralenti, du gel (1086), du K.O. et de la fin."""
     ir, serie = choix_ralenti(att, gagnant)
+    igel = coup_decisif(att, gagnant)
+    if igel is not None and igel == ir:                  # déjà rejoué au ralenti : pas de gel
+        igel = None
     par_q = {q: [i for i, a in enumerate(att) if a['q'] == q] for q in range(1, n_periodes + 1)}
-    fixe = INTRO + KO + CARTE + FIN + (RALENTI if ir is not None else 0.0)
+    fixe = INTRO + KO + CARTE + FIN + (RALENTI if ir is not None else 0.0) + (GEL if igel is not None else 0.0)
     for q in range(1, n_periodes + 1):
         fixe += BANNIERE + FIN_ROUND + (0 if par_q[q] else ROUND_VIDE)
     var = sum(SLOT[a['genre']] for a in att)
@@ -541,7 +613,7 @@ def montage(att, n_periodes, gagnant):
             f = (DUREE_MIN - fixe) / var
     f = min(ECHELLE_MAX, max(ECHELLE_MIN, f))
     t = INTRO
-    rounds, ral = [], None
+    rounds, ral, gel = [], None, None
     for q in range(1, n_periodes + 1):
         r = {'q': q, 't0': round(t, 3)}
         t += BANNIERE
@@ -551,6 +623,11 @@ def montage(att, n_periodes, gagnant):
             a['t0'] = round(t, 3)
             a['t'] = round(t + IMPACT[a['genre']] * f, 3)
             t += SLOT[a['genre']] * f
+            a.pop('gel', None)
+            if i == igel:                                # 1086 : le temps s'arrête à l'impact (la scène le sait)
+                a['gel'] = GEL
+                gel = {'t0': a['t'], 't1': round(a['t'] + GEL, 3), 'i': i, 'qui': a['qui']}
+                t += GEL
             a['t1'] = round(t, 3)
             if i == ir:
                 ral = {'t0': round(t, 3), 't1': round(t + RALENTI, 3), 'i': i, 'serie': serie['pts'] if serie else None,
@@ -567,8 +644,145 @@ def montage(att, n_periodes, gagnant):
         r['score'] = cum0
         rounds.append(r)
     ko = round(t, 3)
-    return {'rounds': rounds, 'ralenti': ral, 'ko': ko, 'carte': round(ko + KO, 3), 'fin': round(ko + KO + CARTE, 3),
+    return {'rounds': rounds, 'ralenti': ral, 'gel': gel, 'ko': ko, 'carte': round(ko + KO, 3), 'fin': round(ko + KO + CARTE, 3),
             'duree': round(ko + KO + CARTE + FIN, 3), 'echelle': round(f, 3)}
+
+
+# ------------------------------------------------------------------------------------------------- 1086 : étiquettes, sous-titres
+def t_ralenti_impact(ral):
+    """L'instant (vidéo) où le coup rejoué au ralenti touche (la scène rejoue impact − 0,45 → impact + 0,45)."""
+    return round(ral['t0'] + (ral['t1'] - ral['t0']) * RALENTI_AVANT / (RALENTI_AVANT + RALENTI_APRES), 3)
+
+
+def etiquettes(S):
+    """1086 (défaut connu : « CONTRE ! » chevauchait « +2 ») : les étiquettes des coups, en FILE D'ATTENTE. Chacune est
+    dessinée au-dessus de l'athlète touché (côté 0 : à gauche, 1 : à droite) ; UNE SEULE PAR CÔTÉ À LA FOIS (la suivante
+    coupe la précédente) ; les lancers francs d'affilée du même joueur se cumulent (« +2 LANCERS FRANCS ») ; rien pendant
+    le ralenti sauf le coup rejoué, rien après le K.O. → [{t0, t1, cote, qui, genre, gros, sous, suite, i}]."""
+    att, ral, gel = S['attaques'], S.get('ralenti'), S.get('gel')
+    out = []
+    for i, a in enumerate(att):
+        cote = 1 - a['qui']
+        gros = f"+{a['pts']}" if a['pts'] > 0 else ''
+        sous, suite = ETIQUETTE[a['genre']], False
+        t0 = a['t']
+        t1 = t0 + DUREE_ETIQUETTE + (a.get('gel') or 0.0)
+        prec = next((e for e in reversed(out) if e['cote'] == cote), None)
+        if (a['genre'] == 'lf' and prec and prec['genre'] == 'lf' and prec['qui'] == a['qui'] and prec['t1'] >= t0 - 0.05
+                and not prec.get('ralenti')):
+            n = prec['n'] + 1
+            gros, sous, suite = f'+{n}', 'LANCERS FRANCS', True
+        else:
+            n = a['pts']
+        out.append({'i': i, 'qui': a['qui'], 'cote': cote, 'genre': a['genre'], 'gros': gros, 'sous': sous, 'suite': suite,
+                    'n': n, 't0': round(t0, 3), 't1': round(t1, 3)})
+    if ral:
+        a = att[ral['i']]
+        tc = t_ralenti_impact(ral)
+        out.append({'i': ral['i'], 'qui': a['qui'], 'cote': 1 - a['qui'], 'genre': a['genre'], 'ralenti': True,
+                    'gros': f"+{a['pts']}" if a['pts'] > 0 else '', 'sous': ETIQUETTE[a['genre']], 'suite': False, 'n': a['pts'],
+                    't0': tc, 't1': round(ral['t1'] - 0.12, 3)})
+    out.sort(key=lambda e: (e['t0'], e['i']))
+    for e in out:                                    # rien ne déborde dans le ralenti, sur le bandeau de fin de round, après le K.O.
+        if ral and not e.get('ralenti') and e['t0'] < ral['t0'] < e['t1']:
+            e['t1'] = ral['t0']
+        for r in S['rounds']:
+            if e['t0'] < r['t_fin'] < e['t1']:
+                e['t1'] = r['t_fin']
+        e['t1'] = min(e['t1'], S['ko'])
+    for cote in (0, 1):                              # la file d'attente : la suivante coupe la précédente, même côté
+        L = [e for e in out if e['cote'] == cote]
+        for x, y in zip(L, L[1:]):
+            if y['t0'] < x['t1']:
+                x['t1'] = y['t0']
+    return [e for e in out if e['t1'] - e['t0'] > 1e-3]
+
+
+def serie_en_cours(att, i):
+    """(joueur, points) de la série en cours juste après l'attaque i (les contres ne coupent rien)."""
+    qui, pts = None, 0
+    for a in reversed(att[:i + 1]):
+        if a['pts'] <= 0:
+            continue
+        if qui is None:
+            qui = a['qui']
+        if a['qui'] != qui:
+            break
+        pts += a['pts']
+    return qui, pts
+
+
+def sous_titres(S):
+    """1086 : les sous-titres courts du bas, tirés du jeu par jeu (un seul à la fois, lisibles sur téléphone) :
+    série (« Q3 · Dončić enchaîne 11-0 », mise à jour à chaque panier de la série), réponse (« Ball répond à 3 points »,
+    « Ball stoppe la série »), panier décisif, dunk, contre, changement de meneur, 3 points, premier panier. Chaque
+    candidat a une priorité ; un sous-titre reste au moins ST_MIN s sauf s'il est remplacé par plus important (ou par
+    la mise à jour de la même série) ; aucun pendant les bandeaux de round, ni après le K.O. ; le ralenti a le sien.
+    → [{t0, t1, texte, genre}] ; chaque texte passe le garde-fou (scenario)."""
+    att, N = S['attaques'], S['noms']
+    cand = []
+    meneur = None
+    for i, a in enumerate(att):
+        n, o, q = N[a['qui']], N[1 - a['qui']], a['q']
+        tq = f"Q{q}" if q <= 4 else ('PROL.' if q == 5 else f'PROL.{q - 4}')
+        qui_s, pts_s = serie_en_cours(att, i)
+        avant = serie_en_cours(att, i - 1) if i else (None, 0)
+        c = None
+        if S.get('gel') and S['gel']['i'] == i:
+            c = (6, 'decisif', f"{n} passe devant pour de bon")
+        elif a['pts'] > 0 and qui_s == a['qui'] and pts_s >= SERIE_MIN:
+            c = (5, 'serie', f"{tq} · {n} enchaîne {pts_s}-0")
+        elif a['pts'] > 0 and avant[0] is not None and avant[0] != a['qui'] and avant[1] >= SERIE_MIN:
+            c = (5.5, 'reponse', f"{n} répond à 3 points" if a['genre'] == '3' else f"{n} stoppe la série")   # coupe la série
+        elif a['genre'] == 'dunk':
+            c = (3, 'dunk', f"{n} écrase un dunk")
+        elif a['genre'] == 'contre':
+            c = (3, 'contre', f"Contre de {n} !")
+        elif i == 0 or all(b['pts'] <= 0 for b in att[:i]):
+            c = (2, 'ouverture', f"{tq} · {n} ouvre le score" + (" à 3 points" if a['genre'] == '3' else ''))
+        cum = a['cumul']
+        nouveau = None if cum[0] == cum[1] else (0 if cum[0] > cum[1] else 1)
+        if c is None and a['pts'] > 0 and nouveau is not None and meneur is not None and nouveau != meneur:
+            c = (2, 'meneur', f"{n} passe devant · {max(cum)}-{min(cum)}")
+        elif c is None and a['pts'] > 0 and cum[0] == cum[1] and cum[0] > 0:
+            c = (2, 'egalite', f"Égalité parfaite · {cum[0]}-{cum[1]}")
+        elif c is None and a['genre'] == '3':
+            c = (1, 'trois', f"{n} à 3 points")
+        if nouveau is not None:
+            meneur = nouveau
+        if c:
+            cand.append({'t0': a['t'], 'prio': c[0], 'genre': c[1], 'texte': c[2], 'qui': a['qui'], 'q': q})
+    ral = S.get('ralenti')
+    if ral:
+        a = att[ral['i']]
+        quoi = {'3': 'à 3 points', 'dunk': 'au dunk', 'lf': 'aux lancers', 'contre': 'au contre'}.get(a['genre'], 'au panier')
+        cand.append({'t0': ral['t0'] + 0.15, 'prio': 9, 'genre': 'ralenti', 'texte': f"Au ralenti · {N[a['qui']]} {quoi}",
+                     'qui': a['qui'], 'q': a['q'], 't1': ral['t1'] - 0.1})
+    cand.sort(key=lambda c: c['t0'])
+    out = []
+    for c in cand:
+        d = out[-1] if out else None
+        if d and c['t0'] < d['t0'] + ST_MIN:
+            meme_serie = c['genre'] == d['genre'] == 'serie' and c['qui'] == d['qui']
+            if c['prio'] > d['prio'] or meme_serie:
+                d['t1'] = c['t0']
+                if d['t1'] - d['t0'] < 0.3 and not meme_serie:
+                    out.pop()
+            else:
+                continue
+        elif d:
+            d['t1'] = min(d['t1'], c['t0'])
+        out.append(dict(c, t1=c.get('t1', c['t0'] + ST_MAX)))
+    # pas de sous-titre sur les bandeaux de round, ni pendant le ralenti (sauf le sien), ni après le K.O.
+    for s in out:
+        for r in S['rounds']:
+            if s['t0'] < r['t_fin'] < s['t1']:
+                s['t1'] = r['t_fin']
+        if ral and s['genre'] != 'ralenti' and s['t0'] < ral['t0'] < s['t1']:
+            s['t1'] = ral['t0']
+        s['t1'] = min(s['t1'], S['ko'])
+    return [{'t0': round(s['t0'], 3), 't1': round(s['t1'], 3), 'texte': s['texte'], 'genre': s['genre']}
+            for s in out if s['t1'] - s['t0'] > (0.05 if s['genre'] == 'serie' else 0.25)]
 
 
 # ------------------------------------------------------------------------------------------------- couleurs
@@ -693,6 +907,8 @@ def scenario(m, j1, j2, att, proj, couleurs, numeros=None, lang='fr'):
     pts = [j1['pts'], j2['pts']]
     gagnant = None if pts[0] == pts[1] else (0 if pts[0] > pts[1] else 1)
     n_per = max([4] + [a['q'] for a in att])
+    variantes(att, m.get('id'))                          # 1086 : variantes des gestes, plans de caméra
+    plans(att)
     M = montage(att, n_per, gagnant)
     noms = [nom_court(j1['nom']), nom_court(j2['nom'])]
     numeros = numeros or {}
@@ -711,8 +927,27 @@ def scenario(m, j1, j2, att, proj, couleurs, numeros=None, lang='fr'):
          'attaques': att, 'periode': PERIODE.get(comp, 600), 'prolongation': PROLONGATION, **M}
     S['textes'] = textes(S)
     S['brouillon'] = list(brouillon_x(S))
-    garde_fou(list(S['textes'].values()) + S['brouillon'] + [acc])
+    # 1086 : étiquettes en file d'attente, sous-titres du jeu par jeu, miniature (le plus gros coup)
+    S['etiquettes'] = etiquettes(S)
+    S['sous_titres'] = sous_titres(S)
+    S['couverture'] = couverture(S)
+    garde_fou(list(S['textes'].values()) + S['brouillon'] + [acc] + [s['texte'] for s in S['sous_titres']]
+              + [e['gros'] + ' ' + e['sous'] for e in S['etiquettes']])
     return S
+
+
+def couverture(S):
+    """1086 : la miniature (cover) montre l'instant juste après l'impact du coup du ralenti, sinon du dernier 3 points ou
+    dunk, sinon du dernier panier : {i, T} (T : temps de la scène)."""
+    att = S['attaques']
+    if not att:
+        return None
+    if S.get('ralenti'):
+        i = S['ralenti']['i']
+    else:
+        L = [k for k, a in enumerate(att) if a['genre'] in ('3', 'dunk')] or [k for k, a in enumerate(att) if a['pts'] > 0] or [len(att) - 1]
+        i = L[-1]
+    return {'i': i, 'T': round(att[i]['t'] + 0.035, 3)}
 
 
 def textes(S):
@@ -727,6 +962,10 @@ def textes(S):
          'fin_1': 'gamesetalgo.com',
          'fin_2': 'Les projections des joueurs, publiées avant chaque match',
          'fin_3': 'Ce duel rejoue le vrai jeu par jeu',
+         'question': 'QUI GAGNE LA REVANCHE ?',                     # 1086 : la question qui fait commenter
+         'commente': 'DIS-LE EN COMMENTAIRE',
+         'decisif': 'PANIER DÉCISIF',
+         'cover_1': 'LE VRAI MATCH, REJOUÉ EN DUEL',
          'ralenti': 'RALENTI',
          'score': f"{S['equipes'][0]} {S['score_match'][0]} – {S['score_match'][1]} {S['equipes'][1]}"}
     for k in (0, 1):
@@ -736,81 +975,199 @@ def textes(S):
         T[f'attendu_{k}'] = f"L'algo attendait {virgule(S['attendu'][k])} pts" if S['attendu'][k] is not None else ''
     if S.get('ralenti') and S['ralenti'].get('serie'):
         T['serie'] = f"SÉRIE {S['ralenti']['serie']}-0 · {S['noms'][S['ralenti']['qui']].upper()}"
+    if S.get('gel'):                                                   # 1086 : le vrai chrono du panier décisif
+        a = S['attaques'][S['gel']['i']]
+        T['decisif_2'] = (f"Q{a['q']}" if a['q'] <= 4 else 'PROL.') + f" · {a['chrono']}"
     return T
 
 
 # ------------------------------------------------------------------------------------------------- le son
+# 1086 (19/12/2026, Lucas : « Donne tout ce que tu peux. ») : les niveaux de la bande-son, MESURÉS ici (sans scipy) —
+# sonie intégrée BS.1770 (pondération K appliquée dans le domaine fréquentiel, blocs de 400 ms, portes absolue et
+# relative) et limiteur à anticipation (minimum glissant puis lissage : le gain ne dépasse jamais celui qu'il faut).
+_K1 = ((1.53512485958697, -2.69169618940638, 1.19839281085285), (1.0, -1.69065929318241, 0.73248077421585))
+_K2 = ((1.0, -2.0, 1.0), (1.0, -1.99004745483398, 0.99007225036621))
+
+
+def _ponderation_k(n, sr):
+    import numpy as np
+    f = np.fft.rfftfreq(n, 1.0 / sr)
+    z = np.exp(-2j * np.pi * f / sr)
+    h = np.ones_like(z)
+    for b, a in (_K1, _K2):
+        h = h * (b[0] + b[1] * z + b[2] * z * z) / (a[0] + a[1] * z + a[2] * z * z)
+    return np.abs(h)
+
+
+def lufs(x, sr=48000):
+    """Sonie intégrée (LUFS, BS.1770-4) d'un signal (n,) ou (n, canaux) échantillonné à 48 kHz ; -70 si silence."""
+    import numpy as np
+    x = np.asarray(x, np.float64)
+    if x.ndim == 1:
+        x = x[:, None]
+    n = len(x)
+    blk, pas = int(0.4 * sr), int(0.1 * sr)
+    if n < blk:
+        return -70.0
+    y = np.fft.irfft(np.fft.rfft(x, axis=0) * _ponderation_k(n, sr)[:, None], n=n, axis=0)
+    c = np.concatenate([np.zeros((1, y.shape[1])), np.cumsum(y * y, axis=0)])
+    d = np.arange(0, n - blk + 1, pas)
+    zs = ((c[d + blk] - c[d]) / blk).sum(axis=1)
+    lb = -0.691 + 10 * np.log10(np.maximum(zs, 1e-15))
+    g1 = zs[lb > -70]
+    if not len(g1):
+        return -70.0
+    rel = -0.691 + 10 * np.log10(g1.mean()) - 10
+    g2 = zs[(lb > -70) & (lb > rel)]
+    return float(-0.691 + 10 * np.log10(g2.mean()))
+
+
+def min_glissant(v, w):
+    """Minimum de v sur [i − w, i + w] pour chaque i (algorithme de van Herk / Gil-Werman, vectorisé)."""
+    import numpy as np
+    v = np.asarray(v, np.float64)
+    L = 2 * w + 1
+    p = np.concatenate([np.full(w, np.inf), v, np.full(w + L, np.inf)])
+    p = np.concatenate([p, np.full((-len(p)) % L, np.inf)])
+    B = p.reshape(-1, L)
+    pre = np.minimum.accumulate(B, axis=1).ravel()
+    suf = np.minimum.accumulate(B[:, ::-1], axis=1)[:, ::-1].ravel()
+    i = np.arange(len(v))
+    return np.minimum(suf[i], pre[i + L - 1])
+
+
+def limiteur(x, plafond, sr=48000, avance=0.003):
+    """Limiteur à anticipation : gain = minimum glissant (±avance) du gain nécessaire, lissé sur une fenêtre plus courte
+    (donc jamais au-dessus du gain nécessaire) ; puis écrêtage de sûreté au plafond."""
+    import numpy as np
+    x = np.asarray(x, np.float64)
+    a = np.abs(x).max(axis=1) if x.ndim == 2 else np.abs(x)
+    besoin = np.minimum(1.0, plafond / np.maximum(a, 1e-12))
+    w = max(2, int(avance * sr))
+    m = min_glissant(besoin, w)
+    s = np.convolve(m, np.ones(w) / w, 'same')
+    y = x * (s[:, None] if x.ndim == 2 else s)
+    return np.clip(y, -plafond, plafond)
+
+
+def mastering(x, sr=48000, cible=None, crete_db=None):
+    """→ (signal, sonie intégrée) : gain vers la cible (−15 LUFS) et limiteur (crête −2 dBFS), quatre passes au plus."""
+    import numpy as np
+    cible = LUFS_CIBLE if cible is None else cible
+    plafond = 10 ** ((CRETE_DB if crete_db is None else crete_db) / 20)
+    x = np.asarray(x, np.float64)
+    for _ in range(4):
+        l = lufs(x, sr)
+        if l <= -69:
+            break
+        x = limiteur(x * 10 ** ((cible - l) / 20), plafond, sr)
+    return x.astype(np.float32), lufs(x, sr)
+
+
+def excitation(S, t):
+    """L'excitation de la salle (0 à 1) aux instants t (tableau) — la même règle que la scène (foule debout, flashs) :
+    chaque coup l'allume (dunk 1, 3 points 0,8, contre 0,6, 2 points 0,25, lancer 0,05), une série de 6 points et plus
+    la pousse encore, elle retombe en 1,3 s ; au K.O. elle est au maximum."""
+    import numpy as np
+    t = np.asarray(t, np.float64)
+    e = np.full(t.shape, 0.12)
+    att = S['attaques']
+    for k, a in enumerate(att):
+        amp = {'lf': 0.05, '2': 0.25, '3': 0.8, 'dunk': 1.0, 'contre': 0.6}[a['genre']]
+        if a['pts'] > 0:
+            qui, run = serie_en_cours(att, k)
+            if run >= SERIE_MIN:
+                amp += 0.12 * (run - SERIE_MIN + 1)
+        dt = t - a['t']
+        m = dt >= 0
+        e[m] += amp * np.exp(-dt[m] / 1.3)
+    e[t >= S['ko'] + 0.35] += 1.0
+    return np.minimum(1.0, e)
+
+
 def bande_son(S):
-    """Bande-son synthétisée ici (aucun fichier) : un rythme électronique original (grosse caisse, claps, charleston,
-    basse), les coups (2 pts : coup sourd et claquement ; 3 pts : souffle puis explosion ; lancer : tintement ; coup
-    puissant : grondement grave et éboulis ; contre : choc métallique), le gong de chaque round, la sirène de fin de
-    round, le ralenti (tout plus grave, battement de cœur), le K.O. (aspiration, impact énorme, éclats), la note de fin."""
+    """1086 : la bande-son, toute synthétisée ici (aucun fichier, aucun son ni jingle existant) :
+      - un rythme ORIGINAL (grosse caisse, claps, charleston, basse en dents de scie filtrée) qui REPART À CHAQUE ROUND
+        (calé sur le montage), coupé au gel, étouffé au ralenti, une montée (roulement, souffle qui monte) avant la
+        sirène finale, puis un groove plus lent après le K.O. et un accord tenu à la fin ;
+      - les coups, différents par type ET par variante (direct sec, crochet plus grave, coup de pied claquant ; 3 points :
+        charge, projectile qui traverse l'image en stéréo, explosion ; dunk : grondement très grave, craquement, éclats ;
+        lancer franc : tintement ; contre : choc métallique), un souffle sur chaque geste, un craquement sur chaque
+        « impact frame » ;
+      - la foule : un fond qui suit l'excitation de la salle (la même règle que les images), des rugissements sur les
+        gros coups et les séries, une ovation au K.O., des applaudissements sur la fiche ;
+      - la sirène de chaque fin de quart, le gong de chaque round, le gel (anneau aigu, souffle inversé), le ralenti
+        (battements de cœur, coup rejoué grave) ;
+      - les niveaux : sonie intégrée mesurée (BS.1770) ramenée vers −15 LUFS, crête ≤ −2 dBFS (limiteur)."""
     import numpy as np
     import video_basket as VB
     SR = VB.SR
-    B = VB.Sons(S['duree'], graine(S['id']) + 84)
+    dur = S['duree']
+    B = VB.Sons(dur, graine(S['id']) + 84)               # les effets
+    Bm = VB.Sons(dur, graine(S['id']) + 86)              # la musique
+    Bf = VB.Sons(dur, graine(S['id']) + 87)              # la foule
     rs = np.random.default_rng(graine(S['id']) + 85)
     n = B.n
     tt = np.arange(n) / SR
 
-    def env_exp(k, tau):
+    def env(k, tau):
         return np.exp(-np.arange(k) / (tau * SR))
 
     def bruit(k):
         return rs.standard_normal(k)
 
-    def passe_haut(x, w=4):
-        return x - np.convolve(x, np.ones(w) / w, 'same')
+    def bande(x, lo, hi):                                # filtre passe-bande idéal (domaine fréquentiel)
+        X = np.fft.rfft(x)
+        f = np.fft.rfftfreq(len(x), 1 / SR)
+        X[(f < lo) | (f > hi)] = 0
+        return np.fft.irfft(X, n=len(x))
 
-    def passe_bas(x, w=8):
+    def pb(x, w=8):
         return np.convolve(x, np.ones(w) / w, 'same')
 
-    def sweep(f0, f1, d, tau):
+    def ph(x, w=4):
+        return x - pb(x, w)
+
+    def sweep(f0, f1, d, tau, forme=1.0):
         k = int(d * SR)
-        f = f0 + (f1 - f0) * np.arange(k) / k
-        return np.sin(2 * np.pi * np.cumsum(f) / SR) * env_exp(k, tau)
+        u = np.arange(k) / k
+        f = f0 + (f1 - f0) * u ** forme
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(k, tau)
 
-    def kick():
-        return sweep(150, 42, 0.32, 0.12) * 1.0 + passe_haut(bruit(int(0.32 * SR))) * env_exp(int(0.32 * SR), 0.004) * 0.3
-
-    def clap():
-        k = int(0.2 * SR)
-        e = np.zeros(k)
-        for d0 in (0, 0.011, 0.022):
-            i = int(d0 * SR)
-            e[i:] += env_exp(k - i, 0.03)
-        return passe_haut(bruit(k), 3) * e * 0.5 + sweep(220, 180, 0.2, 0.05) * 0.2
-
-    def hat(ouvert=False):
-        k = int((0.12 if ouvert else 0.04) * SR)
-        return passe_haut(bruit(k), 2) * env_exp(k, 0.04 if ouvert else 0.008) * 0.25
-
-    def basse(f, d):
+    def crack(d=0.05, gain=1.0):                         # le craquement de l'impact frame
         k = int(d * SR)
-        x = np.arange(k) / SR
-        s = ((x * f) % 1 - 0.5) * 2
-        s = passe_bas(s, 30)
-        return s * np.minimum(1, np.arange(k) / 300) * np.exp(-x / (d * 0.9)) * 0.5
+        return (ph(bruit(k), 2) * env(k, 0.006) * 1.2 + np.sin(2 * np.pi * 3100 * np.arange(k) / SR) * env(k, 0.01) * 0.4) * gain
 
-    def coup():
-        x = sweep(110, 38, 0.24, 0.07) * 1.1
-        k = int(0.08 * SR)
-        x[:k] += passe_haut(bruit(k), 3) * env_exp(k, 0.012) * 0.9
+    def boum(f0=58, d=1.2):                              # grondement très grave
+        k = int(d * SR)
+        return sweep(f0, 24, d, d / 3.2, 0.6) * 1.2 + pb(bruit(k), 30) * env(k, d / 6) * 1.4
+
+    def coup(f0=120, f1=40, d=0.24, tau=0.07, claque=0.9):
+        x = sweep(f0, f1, d, tau) * 1.1
+        k = int(0.06 * SR)
+        x[:k] += ph(bruit(k), 3) * env(k, 0.01) * claque
         return x
 
-    def souffle(d=0.3, monte=True):
+    def claque(d=0.08):                                  # coup de pied : claquement médium
         k = int(d * SR)
+        return bande(bruit(k), 900, 3200) * env(k, 0.018) * 2.2
+
+    def souffle(d=0.3, monte=True, lo=300, hi=3000):     # whoosh : bruit filtré qui s'éclaircit
+        k = max(32, int(d * SR))
         b = bruit(k)
-        e = np.linspace(0.2, 1, k) ** 2 if monte else np.sin(np.linspace(0, np.pi, k))
-        return (passe_bas(b, 3) - passe_bas(b, 24)) * e * 1.2
+        grave, aigu = bande(b, lo * 0.4, lo * 2), bande(b, lo * 2, hi)
+        u = np.linspace(0, 1, k)
+        mix_ = (grave * (1 - u) + aigu * u) if monte else (aigu * (1 - u) + grave * u)
+        e_ = np.sin(np.pi * u) ** 2 if not monte else np.sin(np.pi * np.minimum(1, u * 1.15) / 2) ** 3 * np.minimum(1, (1 - u) * 12)
+        return mix_ * e_ * 2.4
 
-    def explosion(d=0.8, f0=70):
+    def explosion(d=0.8, f0=72):
         k = int(d * SR)
-        return sweep(f0, 26, d, d / 4) * 1.2 + passe_bas(bruit(k), 6) * env_exp(k, d / 5) * 0.9
+        return sweep(f0, 26, d, d / 4) * 1.1 + pb(bruit(k), 6) * env(k, d / 5) * 0.9
 
-    def tinte():
+    def tinte(f=2350):
         x = np.arange(int(0.25 * SR)) / SR
-        return (np.sin(2 * np.pi * 2350 * x) + 0.5 * np.sin(2 * np.pi * 3520 * x)) * np.exp(-x / 0.05) * 0.4
+        return (np.sin(2 * np.pi * f * x) + 0.5 * np.sin(2 * np.pi * f * 1.5 * x)) * np.exp(-x / 0.05) * 0.4
 
     def clang():
         x = np.arange(int(0.7 * SR)) / SR
@@ -821,10 +1178,10 @@ def bande_son(S):
         s = sum(np.sin(2 * np.pi * f * x + 0.3 * np.sin(2 * np.pi * 3 * x)) * a for f, a in ((196, .5), (293.7, .35), (415, .25), (587, .18)))
         return s * np.exp(-x / 0.7) * np.minimum(1, x / 0.004) * 0.7
 
-    def sirene(d=0.7):
+    def sirene(d=0.8):                                   # la sirène de fin de quart (deux carrés désaccordés)
         x = np.arange(int(d * SR)) / SR
-        s = ((x * 233) % 1 - 0.5) * 0.6 + ((x * 349) % 1 - 0.5) * 0.4
-        return passe_bas(s, 8) * np.minimum(1, x / 0.01) * np.minimum(1, (d - x) / 0.08) * 0.9
+        s = np.sign(np.sin(2 * np.pi * 196 * x)) * 0.5 + np.sign(np.sin(2 * np.pi * 247 * x)) * 0.4
+        return pb(s, 10) * np.minimum(1, x / 0.008) * np.minimum(1, (d - x) / 0.05) * 0.55
 
     def coeur():
         return sweep(70, 40, 0.16, 0.05) * 0.9
@@ -833,99 +1190,230 @@ def bande_son(S):
         m_ = int(len(x) / k)
         return np.interp(np.arange(m_) * k, np.arange(len(x)), x)
 
-    # le rythme : 140 battements par minute, des rounds au K.O. (plus discret pendant le ralenti)
-    bpm = 140.0
-    noire = 60.0 / bpm
-    debut, fin_mus = S['rounds'][0]['t0'], S['ko']
-    gammes = [55.0, 55.0, 65.41, 49.0]                     # la, la, do, sol (grave)
-    musique = Bm = VB.Sons(S['duree'], graine(S['id']) + 86)
-    k = 0
-    t = debut
-    while t < fin_mus - 0.05:
-        Bm.poser(t, kick(), 0.9)
-        if k % 2 == 1:
-            Bm.poser(t, clap(), 0.55)
-        Bm.poser(t + noire / 2, hat(), 0.5)
-        Bm.poser(t, hat(), 0.3)
-        if k % 8 == 7:
-            Bm.poser(t + noire / 2, hat(True), 0.45)
-        Bm.poser(t + noire / 2, basse(gammes[(k // 4) % 4], noire * 0.45), 0.8)
+    def kick():
+        return sweep(150, 42, 0.32, 0.12) + ph(bruit(int(0.32 * SR))) * env(int(0.32 * SR), 0.004) * 0.3
+
+    def clap():
+        k = int(0.2 * SR)
+        e_ = np.zeros(k)
+        for d0 in (0, 0.011, 0.022):
+            i = int(d0 * SR)
+            e_[i:] += env(k - i, 0.03)
+        return ph(bruit(k), 3) * e_ * 0.5 + sweep(220, 180, 0.2, 0.05) * 0.2
+
+    def hat(ouvert=False):
+        k = int((0.12 if ouvert else 0.04) * SR)
+        return ph(bruit(k), 2) * env(k, 0.04 if ouvert else 0.008) * 0.25
+
+    def caisse():                                        # caisse claire (le roulement de la montée)
+        k = int(0.14 * SR)
+        return bande(bruit(k), 1500, 7000) * env(k, 0.04) * 0.9 + sweep(210, 170, 0.14, 0.03) * 0.3
+
+    def crash(d=1.6):
+        k = int(d * SR)
+        return bande(bruit(k), 4000, 14000) * env(k, d / 4) * 0.9
+
+    def basse(f, d):
+        k = int(d * SR)
+        x = np.arange(k) / SR
+        s = ((x * f) % 1 - 0.5) * 2
+        return pb(s, 30) * np.minimum(1, np.arange(k) / 300) * np.exp(-x / (d * 0.9)) * 0.5
+
+    def nappe(fs, d):                                    # accord tenu (fin)
+        k = int(d * SR)
+        x = np.arange(k) / SR
+        s = sum(pb(((x * f * (1 + 0.003 * j)) % 1 - 0.5), 40) for f in fs for j in (-1, 1))
+        return s * np.minimum(1, x / 0.3) * np.minimum(1, (d - x) / 0.6) * 0.35
+
+    att = S['attaques']
+    ral, gel, ko = S.get('ralenti'), S.get('gel'), S['ko']
+    t_fin_match = S['rounds'][-1]['t_fin']
+    # ---- la musique : 140 battements/min ; chaque round repart sur le temps fort
+    noire = 60.0 / 140
+    gammes = [55.0, 55.0, 65.41, 49.0]
+    for j, r in enumerate(S['rounds']):
+        t, fin_r, k = r['t0'] + 0.02, (S['rounds'][j + 1]['t0'] if j + 1 < len(S['rounds']) else t_fin_match), 0
+        Bm.poser(r['t0'], crash(1.4), 0.5)
+        while t < fin_r - 0.05:
+            Bm.poser(t, kick(), 0.9)
+            if k % 2 == 1:
+                Bm.poser(t, clap(), 0.5)
+            Bm.poser(t + noire / 2, hat(), 0.5)
+            Bm.poser(t, hat(), 0.28)
+            if k % 8 == 7:
+                Bm.poser(t + noire / 2, hat(True), 0.4)
+            Bm.poser(t + noire / 2, basse(gammes[(k // 4) % 4], noire * 0.45), 0.8)
+            t += noire
+            k += 1
+    # l'intro : charleston seul, puis la montée vers le ROUND 1
+    t = noire
+    while t < INTRO - 0.1:
+        Bm.poser(t, hat(), 0.35)
+        t += noire / 2
+    Bm.poser(INTRO - 1.2, souffle(1.2, True, 200, 6000), 0.9)
+    xg = np.arange(int((INTRO - 0.25) * SR)) / SR                    # un grave tenu qui gonfle jusqu'au ROUND 1
+    Bm.poser(0.25, (np.sin(2 * np.pi * 55 * xg) + 0.35 * np.sin(2 * np.pi * 110 * xg)) * np.minimum(1, xg / 0.3) * (0.5 + 0.5 * xg / xg[-1]) * 0.5, 0.9)
+    for j, tk in enumerate((0.95, 1.05, 1.6, 1.8, 2.0, 2.2, 2.3, 2.4, 2.5)):   # des frappes qui accélèrent vers le ROUND 1
+        Bm.poser(tk, kick(), 0.55 + 0.04 * j)
+    # la montée avant la sirène finale : roulement qui accélère, souffle qui monte
+    m0 = max(S['rounds'][-1]['t_combat'], t_fin_match - 2.6)
+    t, pas_ = m0, noire / 2
+    while t < t_fin_match - 0.03:
+        Bm.poser(t, caisse(), 0.35 + 0.5 * (t - m0) / max(0.1, t_fin_match - m0))
+        t += pas_
+        pas_ = max(noire / 8, pas_ * 0.86)
+    Bm.poser(m0, souffle(t_fin_match - m0, True, 150, 8000), 0.55)
+    # après le K.O. : un groove plus lent, puis l'accord tenu de la fin
+    t, k = ko + 0.35, 0
+    while t < S['fin'] - 0.1:
+        Bm.poser(t, kick(), 1.0 if k % 4 == 0 else 0.6)
+        if k % 4 == 2:
+            Bm.poser(t, clap(), 0.5)
+        Bm.poser(t + noire / 2, hat(), 0.4)
+        Bm.poser(t, basse(gammes[(k // 8) % 4], noire * 0.9), 0.9)
         t += noire
         k += 1
-    mus = musique.out
-    duck = np.ones(n, np.float32)
-    ral = S.get('ralenti')
+    Bm.poser(S['fin'], nappe((110, 138.6, 164.8), S['duree'] - S['fin'] + 0.3), 0.7)
+    Bm.poser(S['fin'], crash(2.0), 0.4)
+    mus = Bm.out
+    duck = np.ones(n)
     if ral:
-        duck[(tt >= ral['t0']) & (tt < ral['t1'])] = 0.28
-    for a in S['attaques']:                                 # la musique se creuse sous chaque coup
-        i0 = int(a['t'] * SR)
-        k_ = int(0.18 * SR)
+        duck[(tt >= ral['t0']) & (tt < ral['t1'])] = 0.25
+        Lr = int((ral['t1'] - ral['t0']) * SR)
+        i0 = int(ral['t0'] * SR)
+        for c in (0, 1):                                 # étouffée (passe-bas) pendant le ralenti
+            mus[i0:i0 + Lr, c] = pb(mus[i0:i0 + Lr, c], 60)
+    if gel:
+        duck[(tt >= gel['t0'] + 0.04) & (tt < gel['t1'])] = 0.06
+    duck[(tt >= t_fin_match) & (tt < ko + 0.35)] = 0.0   # silence de tension entre la sirène finale et le K.O.
+    for a in att:                                        # la musique se creuse sous chaque coup
+        i0, k_ = int(a['t'] * SR), int(0.18 * SR)
         if i0 < n:
             duck[i0:i0 + k_] *= np.linspace(0.45, 1, min(k_, n - i0))
+    duck = pb(duck, 480)
     mus *= duck[:, None]
-    B.out += mus * 0.55
-    # l'intro : montée, impact sur l'accroche
-    B.poser(0.0, coup(), 0.9)
-    B.poser(0.0, explosion(0.9, 90), 0.6)
-    B.poser(1.1, souffle(1.3, True), 0.5)
-    B.poser(2.35, explosion(0.7, 80), 0.6)
-    # les rounds : gong ; fin de round : sirène
+    # ---- la foule : un fond qui suit l'excitation, des rugissements
+    ex = excitation(S, tt)
+    fond = bande(B.bruit_rose(n), 180, 2600) * 3.0
+    voix = bande(bruit(n), 400, 1400) * 0.25 * (1 + 0.35 * np.sin(2 * np.pi * 0.7 * tt) * np.sin(2 * np.pi * 0.23 * tt + 1))
+    niveau = 0.22 + 0.9 * ex
+    if gel:
+        niveau[(tt >= gel['t0'] + 0.04) & (tt < gel['t1'])] *= 0.2
+    Bf.out[:, 0] += (fond + voix) * niveau
+    Bf.out[:, 1] += (np.roll(fond, 1931) + np.roll(voix, 977)) * niveau
+
+    def rugir(t, d, gain):
+        k = int(d * SR)
+        x = bande(B.bruit_rose(k), 250, 3500) * 3.2
+        e_ = np.minimum(1, np.arange(k) / (0.15 * SR)) * np.exp(-np.arange(k) / (d * SR / 2.5))
+        Bf.poser(t, x * e_, gain, float(rs.uniform(-0.2, 0.2)))
+
+    def applaudir(t, d, gain, densite=260):
+        k = int(d * SR)
+        imp = np.zeros(k)
+        m_ = int(densite * d)
+        pos = rs.integers(0, k, m_)
+        imp[pos] = rs.uniform(0.3, 1.0, m_) * np.exp(-pos / (d * SR / 1.6))
+        noyau = bande(bruit(480), 800, 6000) * env(480, 0.004)
+        Bf.poser(t, np.convolve(imp, noyau)[:k] * 1.6, gain, float(rs.uniform(-0.3, 0.3)))
+
+    rugir(0.0, 2.8, 1.0)
+    rugir(0.95, 1.6, 0.6)
+    for i, a in enumerate(att):
+        g_ = a['genre']
+        run = serie_en_cours(att, i)[1] if a['pts'] > 0 else 0
+        if g_ in ('3', 'dunk', 'contre') or run >= SERIE_MIN:
+            rugir(a['t'] + 0.04, 1.6 if g_ == 'dunk' else 1.2, min(1.1, 0.45 + 0.25 * (g_ == 'dunk') + 0.06 * max(0, run - SERIE_MIN)))
+    rugir(ko + 0.4, 3.6, 1.1)
+    applaudir(ko + 0.6, 3.5, 0.6)
+    applaudir(S['carte'] + 0.2, 4.0, 0.5)
+    # ---- les effets
+    B.poser(0.0, boum(64, 1.4), 1.0)                     # l'accroche : ça claque dès la première image
+    B.poser(0.0, crack(0.06), 0.8)
+    B.poser(0.0, crash(1.8), 0.5)
+    B.poser(0.02, souffle(0.5, False, 300, 5000), 0.6)
+    B.poser(0.95, coup(150, 50, 0.22), 0.5)              # « VS »
     for r in S['rounds']:
-        B.poser(r['t0'] + 0.05, gong(), 0.55)
-        B.poser(r['t0'] + 0.05, souffle(0.35, False), 0.6)
-        B.poser(r['t_fin'], sirene(0.7 if r['q'] < len(S['rounds']) else 1.1), 0.5)
-    # les coups
-    for a in S['attaques']:
-        pan = -0.35 if a['qui'] == 1 else 0.35                # le coup tombe sur l'autre
-        g = a['genre']
-        if g == 'lf':
-            B.poser(a['t'], tinte(), 0.7, pan)
-            B.poser(a['t'], coup() * 0.3, 0.5, pan)
-        elif g == '2':
-            B.poser(a['t'] - 0.12, souffle(0.14, True), 0.5, -pan)
-            B.poser(a['t'], coup(), 1.0, pan)
-        elif g == '3':
-            B.poser(a['t'] - 0.38, souffle(0.4, True), 0.7, -pan)
+        B.poser(r['t0'] + 0.02, souffle(0.3, True, 400, 7000), 0.7)     # le balayage
+        B.poser(r['t0'] + 0.12, gong(), 0.5)
+        B.poser(r['t0'] + 0.12, coup(140, 45, 0.25), 0.6)
+        B.poser(r['t_fin'], sirene(0.75 if r['q'] < len(S['rounds']) else 1.2), 0.75)
+    for a in att:
+        pan = -0.35 if a['qui'] == 1 else 0.35           # le coup tombe sur l'autre
+        g_, v_ = a['genre'], a.get('variante')
+        pre = max(0.06, a['t'] - a['t0'])
+        if g_ != 'lf':                                   # le souffle du geste
+            B.poser(a['t0'] + pre * 0.3, souffle(pre * 0.7, True, 350 if g_ != 'dunk' else 200, 4000), 0.55, -pan * 0.6)
+        if g_ == 'lf':
+            B.poser(a['t'], tinte(2350 if v_ != 'paume' else 1760), 0.7, pan)
+            B.poser(a['t'], coup(120, 60, 0.16, 0.05, 0.4) * 0.5, 0.5, pan)
+        elif g_ == '2':
+            if v_ == 'crochet':
+                B.poser(a['t'], coup(95, 34, 0.3, 0.09, 0.7), 1.1, pan)
+            elif v_ == 'pied':
+                B.poser(a['t'], coup(105, 36, 0.28, 0.08, 0.5), 1.0, pan)
+                B.poser(a['t'], claque(), 0.8, pan)
+            else:
+                B.poser(a['t'], coup(140, 46, 0.2, 0.06, 1.0), 1.0, pan)
+        elif g_ == '3':
+            vol = min(0.3, max(0.1, pre * 0.45))
+            k = int(vol * SR)
+            B.poser(a['t0'], sweep(300, 900, max(0.05, pre - vol), 10, 1) * 0.12, 0.6, -pan)   # la charge
+            proj = souffle(vol + 0.05, True, 500, 6000)
+            for j, p_ in enumerate(np.linspace(-pan, pan, 4)):                                 # le projectile traverse
+                B.poser(a['t'] - vol + j * vol / 4, proj[j * k // 4:(j + 1) * k // 4 + 400], 0.6, float(p_))
             B.poser(a['t'], explosion(0.7, 75), 0.9, pan)
             B.poser(a['t'], coup(), 0.7, pan)
-        elif g == 'dunk':
-            B.poser(a['t'] - 0.4, souffle(0.42, True), 0.7)
-            B.poser(a['t'], explosion(1.1, 60), 1.1, pan)
-            B.poser(a['t'], coup(), 1.0, pan)
-            for j in range(7):
-                B.poser(a['t'] + 0.08 + 0.05 * j + 0.03 * rs.random(), tinte() * 0.25, 0.5, float(rs.uniform(-0.6, 0.6)))
+            B.poser(a['t'], crack(), 0.7, pan)
+        elif g_ == 'dunk':
+            B.poser(a['t'] - pre * 0.6, souffle(pre * 0.6, True, 150, 3000), 0.6)
+            B.poser(a['t'], boum(55, 1.5), 1.2, pan)
+            B.poser(a['t'], coup(130, 40, 0.3), 1.0, pan)
+            B.poser(a['t'], crack(0.07), 0.9, pan)
+            for j in range(8):
+                B.poser(a['t'] + 0.08 + 0.05 * j + 0.03 * rs.random(), tinte(1800 + 400 * rs.random()) * 0.25, 0.5, float(rs.uniform(-0.6, 0.6)))
         else:
             B.poser(a['t'] - 0.1, souffle(0.12, True), 0.5)
             B.poser(a['t'], clang(), 0.75, pan)
             B.poser(a['t'], coup(), 0.6, pan)
-        for j in range(min(a['pts'], 3)):                    # le compteur qui monte
+            if v_ == 'deux_mains':
+                B.poser(a['t'] + 0.03, clang() * 0.5, 0.5, -pan)
+        for j in range(min(a['pts'], 3)):                # le compteur qui monte
             B.poser(a['t'] + 0.08 + 0.06 * j, VB.Sons.tic(), 0.5)
-    # le ralenti : aspiration, battements de cœur, le coup rejoué grave
-    if ral:
-        a = S['attaques'][ral['i']]
+    if gel:                                              # le gel : anneau aigu, puis souffle inversé jusqu'à la reprise
+        x = np.arange(int((gel['t1'] - gel['t0']) * SR)) / SR
+        B.poser(gel['t0'] + 0.03, (np.sin(2 * np.pi * 2217 * x) + 0.4 * np.sin(2 * np.pi * 3326 * x)) * np.exp(-x / 0.35) * 0.18, 0.7)
+        B.poser(gel['t0'] + 0.2, souffle(gel['t1'] - gel['t0'] - 0.2, True, 200, 8000), 0.5)
+        B.poser(gel['t1'], coup(110, 40, 0.3), 0.7)
+        B.poser(gel['t1'], crash(1.2), 0.35)
+    if ral:                                              # le ralenti : aspiration, cœur, le coup rejoué grave
+        a = att[ral['i']]
         B.poser(ral['t0'], lent(souffle(0.6, True), 0.5), 0.6)
         for j in range(3):
             B.poser(ral['t0'] + 0.25 + 0.62 * j, coeur(), 0.8)
-        t_coup = ral['t0'] + RALENTI_AVANT / ((RALENTI_AVANT + RALENTI_APRES) / RALENTI)
-        B.poser(t_coup, lent(explosion(0.9, 70), 0.45), 1.0)
-        B.poser(t_coup, lent(coup(), 0.45), 0.9)
+        tc = t_ralenti_impact(ral)
+        B.poser(tc, lent(explosion(0.9, 70), 0.45), 1.0)
+        B.poser(tc, lent(coup(), 0.45), 0.9)
+        B.poser(tc, crack(0.08), 0.6)
         B.poser(ral['t1'] - 0.1, souffle(0.3, False), 0.5)
-    # le K.O.
-    ko = S['ko']
-    B.poser(ko - 0.05, sirene(1.1), 0.55)
-    B.poser(ko + 0.35, lent(souffle(0.5, True), 0.6), 0.7)
-    B.poser(ko + 0.95, explosion(1.6, 55), 1.3)
-    B.poser(ko + 0.95, coup(), 1.1)
-    for j in range(14):
-        B.poser(ko + 1.0 + 0.03 * j + 0.02 * rs.random(), tinte() * 0.35, 0.45, float(rs.uniform(-0.8, 0.8)))
-    B.poser(ko + 1.0, B.clameur(2.6, 1.6), 0.7)
-    # les stats, la fin : deux notes claires
+    # le K.O. : silence tendu après la sirène, puis l'impact, la chute, les confettis
+    B.poser(ko + 0.35, boum(52, 1.8), 1.3)
+    B.poser(ko + 0.35, coup(160, 40, 0.4), 1.0)
+    B.poser(ko + 0.35, crack(0.08), 0.9)
+    B.poser(ko + 0.35, crash(2.4), 0.6)
+    B.poser(ko + 0.8, coup(80, 30, 0.3, 0.1, 0.3), 0.7)   # le genou à terre
+    B.poser(ko + 1.85, coup(70, 28, 0.4, 0.12, 0.4), 0.8)  # au sol
+    for j in range(10):                                  # les canons à confettis
+        B.poser(ko + 0.95 + 0.04 * j, crack(0.03) * 0.4, 0.4, float(rs.uniform(-0.8, 0.8)))
+    # la fiche, la fin
     B.poser(S['carte'] + 0.1, souffle(0.4, False), 0.5)
-    B.poser(S['carte'] + 0.35, coup(), 0.6)
-    B.poser(S['carte'] + 1.35, coup(), 0.5)
-    B.poser(S['fin'] + 0.2, VB.Sons.ding(), 0.6)
-    B.poser(S['fin'] + 0.2, gong(2.0), 0.3)
-    return B.fini()
+    B.poser(S['carte'] + 0.3, coup(), 0.6)
+    B.poser(S['carte'] + 0.65, coup(), 0.5)
+    B.poser(S['fin'] + 0.15, VB.Sons.ding(), 0.6)
+    B.poser(S['fin'] + 0.15, gong(2.0), 0.3)
+    out = B.out + mus * 0.5 + Bf.out * 0.32
+    x, _ = mastering(out, SR)
+    return x
 
 
 # ------------------------------------------------------------------------------------------------- le rendu
@@ -948,56 +1436,111 @@ def _ffmpeg(cmd):
         raise ErreurDuel('ffmpeg a échoué : ' + (r.stderr or '')[-300:].replace('\n', ' '))
 
 
-def rendre(S, sortie, nom, apercu=None, son=True, journal=print, page='basket/video_duel_scene.html'):
+def ouvriers_defaut():
+    """1086 : le nombre de pages du navigateur qui rendent des scènes en même temps (2 à 3 selon les cœurs)."""
+    return max(1, min(3, (os.cpu_count() or 2) - (1 if (os.cpu_count() or 2) > 3 else 0)))
+
+
+def ecrire_png(data_url, chemin):
+    """Une image « data:image/png;base64,… » → fichier (nom temporaire renommé au succès) ; → (largeur, hauteur)."""
+    brut = base64.b64decode(data_url.split(',', 1)[1])
+    if brut[:8] != b'\x89PNG\r\n\x1a\n':
+        raise ErreurDuel('miniature : pas une image PNG')
+    tmp = chemin + '.tmp'
+    with open(tmp, 'wb') as f:
+        f.write(brut)
+    os.replace(tmp, chemin)
+    return int.from_bytes(brut[16:20], 'big'), int.from_bytes(brut[20:24], 'big')
+
+
+async def _rendre_async(S, url, base, apercu, n_ouvriers, journal, couverture_):
+    """Les scènes, rendues par plusieurs pages en parallèle (une page = un contexte = un processus de rendu) : chaque
+    page prend la plus longue scène restante, la pousse image par image dans son ffmpeg (fichier temporaire .mp4
+    renommé au succès). → [fichiers des scènes dans l'ordre]."""
+    from playwright.async_api import async_playwright
+    ff = __import__('video_basket').ffmpeg_bin()
+    lw, lh = S.get('taille') or FORMATS['vertical']
+    async with async_playwright() as p:
+        b = await p.chromium.launch(args=['--disable-gpu'])
+        try:
+            async def page_prete():
+                ctx = await b.new_context(viewport={'width': int(lw), 'height': int(lh)}, device_scale_factor=1)
+                pg = await ctx.new_page()
+                erreurs = []
+                pg.on('pageerror', lambda e: erreurs.append(str(e)))
+                await pg.goto(url)
+                await pg.wait_for_function('window.charger !== undefined')
+                await pg.evaluate('s => window.charger(s)', S)
+                if erreurs:
+                    raise ErreurDuel('scène : ' + erreurs[0][:200])
+                return pg, erreurs
+            if apercu or couverture_:
+                pg, erreurs = await page_prete()
+                if couverture_:
+                    ecrire_png(await pg.evaluate('() => window.couverture()'), couverture_)
+                    journal('  miniature : ' + os.path.basename(couverture_))
+                for t in apercu or []:
+                    ecrire_png(await pg.evaluate("t => window.image(t, 'image/png')", float(t)), f'{base}_{float(t):05.2f}.png')
+                if erreurs:
+                    raise ErreurDuel('scène : ' + erreurs[0][:200])
+                if apercu:
+                    return []
+            file = sorted(scenes(S), key=lambda x: -(x[2] - x[1]))
+            fait = {}
+            LOT = 6
+
+            async def ouvrier():
+                pg, erreurs = await page_prete()
+                while file:
+                    nom_s, i0, i1 = file.pop(0)
+                    final, tmp = f'{base}.{nom_s}.mp4', f'{base}.{nom_s}.tmp.mp4'
+                    pr = await asyncio.create_subprocess_exec(
+                        ff, '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', str(IPS), '-c:v', 'mjpeg', '-i', '-',
+                        # 1086 : débit plafonné (une vidéo de 38 s reste sous les 50 Mo qu'accepte Telegram)
+                        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-maxrate', '7M', '-bufsize', '14M',
+                        '-pix_fmt', 'yuv420p', '-r', str(IPS), tmp,
+                        stdin=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+                    for k in range(i0, i1, LOT):
+                        lot = await pg.evaluate('([a, b, ips]) => { const o = []; for (let k = a; k < b; k++) o.push(window.image(k / ips)); return o; }',
+                                                [k, min(i1, k + LOT), IPS])
+                        for data in lot:
+                            pr.stdin.write(base64.b64decode(data.split(',', 1)[1]))
+                        await pr.stdin.drain()
+                    pr.stdin.close()
+                    err = (await pr.stderr.read()).decode('utf-8', 'replace')
+                    if await pr.wait() != 0:
+                        raise ErreurDuel('ffmpeg a échoué (scène) : ' + err[-300:].replace('\n', ' '))
+                    os.replace(tmp, final)
+                    fait[nom_s] = final
+                    journal(f'  scène {nom_s} : {i1 - i0} images')
+                if erreurs:
+                    raise ErreurDuel('scène : ' + erreurs[0][:200])
+            await asyncio.gather(*[ouvrier() for _ in range(max(1, n_ouvriers))])
+            return [fait[nom_s] for nom_s, _, _ in scenes(S)]
+        finally:
+            await b.close()
+
+
+_SONS = {}
+
+
+def rendre(S, sortie, nom, apercu=None, son=True, journal=print, page='basket/video_duel_scene.html', ouvriers=None):
     """Une vidéo : une scène = un fichier encodé (nom temporaire en .mp4, renommé si ffmpeg réussit), puis concat sans
-    réencodage, puis le son (-c:v copy)."""
+    réencodage, puis le son (-c:v copy). 1086 : les scènes sont rendues en parallèle (ouvriers_defaut()) ; avec la
+    verticale, la miniature <nom>_cover.png (1080×1920)."""
     import video_basket as VB
-    from playwright.sync_api import sync_playwright
     os.makedirs(sortie, exist_ok=True)
     srv = VB.servir(RACINE)
     url = f'http://127.0.0.1:{srv.server_address[1]}/{page}'
     base = os.path.join(sortie, nom)
     ff = VB.ffmpeg_bin()
-    morceaux = []
+    cover = base + '_cover.png' if S.get('format', 'vertical') == 'vertical' else None
     try:
-        with sync_playwright() as p:
-            b = p.chromium.launch(args=['--disable-gpu'])
-            lw, lh = S.get('taille') or FORMATS['vertical']
-            pg = b.new_page(viewport={'width': int(lw), 'height': int(lh)}, device_scale_factor=1)
-            erreurs = []
-            pg.on('pageerror', lambda e: erreurs.append(str(e)))
-            pg.goto(url)
-            pg.wait_for_function('window.charger !== undefined')
-            pg.evaluate('s => window.charger(s)', S)
-            if erreurs:
-                raise ErreurDuel('scène : ' + erreurs[0][:200])
-            if apercu:
-                for t in apercu:
-                    data = pg.evaluate("t => window.image(t, 'image/png')", float(t))
-                    with open(f'{base}_{float(t):05.2f}.png', 'wb') as f:
-                        f.write(base64.b64decode(data.split(',', 1)[1]))
-                b.close()
-                return None
-            for nom_s, i0, i1 in scenes(S):
-                final, tmp = f'{base}.{nom_s}.mp4', f'{base}.{nom_s}.tmp.mp4'
-                cmd = [ff, '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', str(IPS), '-c:v', 'mjpeg', '-i', '-',
-                       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', str(IPS), tmp]
-                pr = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-                for k in range(i0, i1):
-                    data = pg.evaluate('t => window.image(t)', k / IPS)
-                    pr.stdin.write(base64.b64decode(data.split(',', 1)[1]))
-                pr.stdin.close()
-                err = pr.stderr.read().decode('utf-8', 'replace')
-                if pr.wait() != 0:
-                    raise ErreurDuel('ffmpeg a échoué (scène) : ' + err[-300:].replace('\n', ' '))
-                os.replace(tmp, final)
-                morceaux.append(final)
-                journal(f'  scène {nom_s} : {i1 - i0} images')
-            if erreurs:
-                raise ErreurDuel('scène : ' + erreurs[0][:200])
-            b.close()
+        morceaux = asyncio.run(_rendre_async(S, url, base, apercu, ouvriers or ouvriers_defaut(), journal, cover))
     finally:
         srv.shutdown()
+    if apercu:
+        return None
     liste = base + '.liste.txt'
     with open(liste, 'w', encoding='utf-8') as f:
         for mo in morceaux:
@@ -1008,9 +1551,13 @@ def rendre(S, sortie, nom, apercu=None, son=True, journal=print, page='basket/vi
     mp4, tmp = base + '.mp4', base + '.tmp.mp4'
     if son:
         wav = base + '.wav'
-        VB.ecrire_wav(wav, bande_son(S))
+        cle = (S['id'], S['duree'])                      # 1086 : la même bande-son pour les deux formats (calculée une fois)
+        if cle not in _SONS:
+            _SONS.clear()
+            _SONS[cle] = bande_son(S)
+        VB.ecrire_wav(wav, _SONS[cle])
         _ffmpeg([ff, '-y', '-loglevel', 'error', '-i', muet, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
-                 '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', tmp])
+                 '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', tmp])
         os.remove(wav)
     else:
         _ffmpeg([ff, '-y', '-loglevel', 'error', '-i', muet, '-c', 'copy', '-movflags', '+faststart', tmp])
