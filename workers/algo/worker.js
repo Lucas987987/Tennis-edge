@@ -2051,6 +2051,66 @@ export async function videoFootJour(env, maintenant = Date.now()) {
   return 'lancee';
 }
 
+// 1087 (19/12/2026, Lucas : « un réel duel », « que tu puisses choisir par rapport aux stats les bons duels », puis
+// l'EuroLeague « et le reste des matchs ») — LE DUEL DE LA SOIRÉE, LANCÉ PAR LE WORKER (Lucas veut le worker comme
+// déclencheur, pas le cron de GitHub). Appelée par le cron de la minute ; ne fait quelque chose qu'aux minutes :01 et :31
+// (heure de Paris) dans deux créneaux :
+//   - nba    : de 8 h 31 à 11 h 31 (après la nuit NBA) ; soirée = le jour de Paris ; matchs NBA (site/algo/nba.json)
+//              dont le début + 12 h tombe ce jour-là ;
+//   - europe : de 23 h 31 à 1 h 31 (les matchs d'EuroLeague et d'EuroCup sont finis) ; soirée = le jour de Paris 6 h
+//              plus tôt ; matchs E et U (site/algo/basket.json) qui commencent ce jour-là.
+// Le workflow basket_duel.yml part (auto: nba | europe, soiree) dès que TOUS les matchs de la soirée sont terminés, ou au
+// dernier créneau s'il y en a au moins un ; sinon on réessaie 30 minutes plus tard. UNE SEULE FOIS PAR SOIRÉE ET PAR
+// COMPÉTITION : l'état est au coffre (prive/duel_auto.json), écrit seulement si GitHub accepte (204). Le choix du duel,
+// le rendu et l'envoi sur le Telegram privé sont faits par le workflow (basket/choix_duel.py, basket/video_duel.py).
+export const DUEL_AUTO = 'prive/duel_auto.json';
+export const DUEL_AUTO_CRENEAUX = { nba: [8 * 60 + 31, 11 * 60 + 31], europe: [23 * 60 + 31, 1 * 60 + 31] };
+const jourParis = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+export function zoneDuelAuto(maintenant) {
+  const d = new Date(maintenant);
+  const mn = d.getUTCMinutes();
+  if (mn !== 1 && mn !== 31) return null;
+  const hm = (Number(d.toLocaleString('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false })) % 24) * 60 + mn;
+  const [n0, n1] = DUEL_AUTO_CRENEAUX.nba, [e0, e1] = DUEL_AUTO_CRENEAUX.europe;
+  if (hm >= n0 && hm <= n1) return { zone: 'nba', dernier: hm === n1, soiree: jourParis(maintenant) };
+  if (hm >= e0 || hm <= e1) return { zone: 'europe', dernier: hm === e1, soiree: jourParis(maintenant - 6 * 3600 * 1000) };
+  return null;
+}
+export function matchsSoireeDuel(doc, zone, soiree) {
+  const comps = zone === 'nba' ? ['N'] : ['E', 'U'];
+  return ((doc && doc.matchs) || []).filter((m) => {
+    if (!m || !comps.includes(m.comp)) return false;
+    const t = Date.parse(m.debut || '');
+    if (!Number.isFinite(t)) return false;
+    return jourParis(t + (zone === 'nba' ? 12 * 3600 * 1000 : 0)) === soiree;
+  });
+}
+export async function videoDuelAuto(env, maintenant = Date.now()) {
+  if (!env.GH_TOKEN || !env.COFFRE) return 'sans_jeton';
+  const z = zoneDuelAuto(maintenant);
+  if (!z) return 'hors_creneau';
+  let e = {};
+  try { const o = await env.COFFRE.get(DUEL_AUTO); e = (o ? JSON.parse(await o.text()) : {}) || {}; } catch (x) { e = {}; }
+  if (e[z.zone] && e[z.zone].soiree === z.soiree) return 'deja';
+  let doc = null;
+  try { const o = await env.COFFRE.get(z.zone === 'nba' ? 'site/algo/nba.json' : 'site/algo/basket.json'); doc = o ? JSON.parse(await o.text()) : null; } catch (x) { doc = null; }
+  const M = matchsSoireeDuel(doc, z.zone, z.soiree);
+  if (!M.length) return 'pas_de_match';
+  const finis = M.filter((m) => m.statut === 'termine').length;
+  if (!finis) return 'pas_fini';
+  if (finis < M.length && !z.dernier) return 'attente';
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/basket_duel.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { match: '', joueur1: '', joueur2: '', auto: z.zone, soiree: z.soiree } }),
+  });
+  if (r.status !== 204) return 'refus_' + r.status;
+  e[z.zone] = { soiree: z.soiree, t: maintenant };
+  await env.COFFRE.put(DUEL_AUTO, JSON.stringify(e));
+  return 'lancee';
+}
+
 // 10/12/2026 (paquet 842, Lucas : « on peut demander à Cloudflare de déclencher, car GitHub n'est pas fiable ») — LES
 // PASSAGES NBA DU SOIR lancés par le worker : à :05 et :35, de 22 h à 3 h UTC (23 h → 4 h 35 à Paris), le worker
 // lance basket_nba_collecte.yml (collecte, rapport des blessures, % recalculés) avec le jeton GH_TOKEN. Le % publié,
@@ -2961,6 +3021,7 @@ export default {
         basketCotesProche(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1055 : un point par heure avant les matchs de basket
         footPrixAvant(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1072 : le relevé d'avant-match du foot (dès le 26/12/2026)
         videoFootJour(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1059 : la vidéo foot du jour (affiche tous championnats), à :37 de 14 h à 18 h (Paris)
+        videoDuelAuto(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1087 : le duel de la soirée (NBA le matin, Europe le soir), une fois par soirée
         notifsButsFoot(env, (divs) => footDirectCoupes(divs)).catch(() => null)]));   // 995 : buts des matchs de coupe des équipes suivies
     }
     if (c === '7 * * * *') return ctx.waitUntil(Promise.all([poulsVisites(env), relancesDemandes(env).catch(() => null)   // 579 : relance à 48 h
