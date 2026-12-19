@@ -1,0 +1,1268 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Vidéo duel basket · scène 3D (outil interne)</title>
+<!-- 1087 (19/12/2026, Lucas : « peut-être que tu peux améliorer la 3D, peut-être que la caméra peut bouger autour des
+     joueurs. Il y a moyen de faire mieux. Utilise tout ce que tu peux. ») : le MODE 3D de basket/video_duel.py
+     (--rendu 3d). Même contrat que basket/video_duel_scene.html : même scénario S (window.charger), mêmes images
+     (window.image(t)), même miniature (window.couverture()), mêmes durées ; le son reste fait par le script.
+     FACTORISÉ : cette page lit le code de la scène 2D tel quel (HUD, étiquettes, sous-titres, bandeaux, intro, K.O.,
+     fiche, fin, chorégraphie des gestes jeu par jeu, ralenti, gel), puis le code ci-dessous remplace seulement le MONDE :
+       - une vraie projection perspective faite main sur un canevas 2D (pas de bibliothèque, pas de WebGL : le même
+         rendu partout, sur la machine GitHub comme ici, image par image et sans tirage au sort) ;
+       - une caméra qui tourne autour des deux joueurs : orbite à l'accroche, travellings circulaires, plongée sur les
+         contres, contre-plongée au ras du sol sur les dunks, caméra derrière le tireur à 3 points, tour de 180° au
+         ralenti (« bullet time »), orbite autour de l'image figée du panier décisif, recul en grue au K.O. ; elle ne
+         passe jamais à travers les joueurs et reste du même côté du terrain (le joueur de gauche reste à gauche) ;
+       - deux athlètes en VOLUME, toujours le même gabarit générique : squelette 3D articulé (cinématique inverse des
+         jambes et du bras qui frappe, os de longueur constante), membres en cylindres effilés et sphères, ombrés en
+         cel-shading (ton de base, ombre portée par la normale et la lumière, liseré de contre-jour, reflet) avec un
+         contour encré ; maillot sans manches et short unis aux couleurs d'équipe, numéro devant et dans le dos qui suit
+         le torse, bandeau, baskets sans marque, tête stylisée sans traits réels ;
+       - une arène en 3D : parquet en perspective (lames, lignes du terrain, reflets des joueurs, ombres), anneau aux
+         couleurs des équipes, foule en silhouettes sur des gradins tout autour (qui se lève sur les gros coups,
+         flashs), panneaux lumineux, rampe de projecteurs et faisceaux, brume, écran géant suspendu, confettis en 3D.
+     Aucun personnage, costume, décor, effet ou nom d'une œuvre existante ; aucune ressemblance avec un vrai joueur ;
+     aucun logo, aucune marque. Jamais servie par le site. -->
+<style>html,body{margin:0;background:#05040F}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script id="scene3d" type="text/plain">
+'use strict';
+// =====================================================================================================================
+// 1087 (19/12/2026, Lucas : « la caméra peut bouger autour des joueurs ») — LE MONDE EN 3D. Ce code s'exécute APRÈS le
+// code de la scène 2D (mêmes variables globales : S, L, g, W, H, txt, hud, poses…) ; tous ses noms finissent par « 3 »
+// (ou commencent par D3) pour ne jamais écraser un nom de la 2D.
+// Repère du monde : unités du gabarit 2D (≈ 3 mm), y vers le haut, le joueur de gauche (0) en x < 0 regarde vers +x,
+// celui de droite (1) en x > 0 regarde vers −x ; la caméra reste du côté z > 0 (le joueur de gauche reste à gauche).
+// =====================================================================================================================
+const D3 = {f: 1600, near: 40, rmin: 430, hw: 30, sw: 64, fz: 40, sx: 248.4,
+            ax0: 5400, az0: 3300, rangs: 12, pasR: 230, y0: 150, pasY: 118};
+const ad3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sb3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const sc3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const ax3 = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const dt3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cr3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const ln3 = a => Math.hypot(a[0], a[1], a[2]);
+const nz3 = a => { const l = ln3(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const lp3 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
+const HAUT3 = [0, 1, 0];
+let CAM3 = null, ASSETS3 = null, LK3 = [0, 1, 0], LR3 = [0, 0, -1], Q3 = [null, null];
+
+// ---------------------------------------------------------------------------------------------- la caméra (projection)
+// Une caméra : position p, cible, roulis ; f (focale en pixels), point principal (cx, cy) : le même point de l'écran que
+// l'« ancre » de la mise en page 2D, pour que le plan large 3D retombe sur la composition de la 2D.
+function faireCam3(p, cible, roulis, f, cx, cy) {
+  const w = nz3(sb3(cible, p));
+  let r = cr3(w, HAUT3); if (ln3(r) < 1e-6) r = [1, 0, 0]; r = nz3(r);
+  let u = cr3(r, w);
+  const c = Math.cos(roulis), s = Math.sin(roulis);
+  const r2 = ad3(sc3(r, c), sc3(u, s)), u2 = sb3(sc3(u, c), sc3(r, s));
+  return {p, cible, w, r: r2, u: u2, f, cx, cy, roulis};
+}
+// un point du monde → [x écran, y écran, profondeur] (profondeur ≤ near : derrière la caméra)
+function proj3(C, q) {
+  const dx = q[0] - C.p[0], dy = q[1] - C.p[1], dz = q[2] - C.p[2];
+  const z = dx * C.w[0] + dy * C.w[1] + dz * C.w[2];
+  const zz = Math.max(z, 1e-3);
+  return [C.cx + C.f * (dx * C.r[0] + dy * C.r[1] + dz * C.r[2]) / zz, C.cy - C.f * (dx * C.u[0] + dy * C.u[1] + dz * C.u[2]) / zz, z];
+}
+const echelle3 = (C, q) => C.f / Math.max(D3.near, dt3(sb3(q, C.p), C.w));     // pixels par unité à cette profondeur
+// un polygone du monde, découpé au plan proche, projeté → [[x, y], …] ou null
+function polyEcran3(C, pts) {
+  const cam = pts.map(q => { const d = sb3(q, C.p); return [dt3(d, C.r), dt3(d, C.u), dt3(d, C.w)]; });
+  const out = [];
+  for (let i = 0; i < cam.length; i++) {
+    const a = cam[i], b = cam[(i + 1) % cam.length], ia = a[2] >= D3.near, ib = b[2] >= D3.near;
+    if (ia) out.push(a);
+    if (ia !== ib) { const u = (D3.near - a[2]) / (b[2] - a[2]); out.push([lerp(a[0], b[0], u), lerp(a[1], b[1], u), D3.near]); }
+  }
+  if (out.length < 3) return null;
+  return out.map(c => [C.cx + C.f * c[0] / c[2], C.cy - C.f * c[1] / c[2]]);
+}
+function cheminPoly3(pts) { g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); }
+// l'enveloppe convexe de points de l'écran (chaîne monotone d'Andrew)
+function enveloppe3(P) {
+  const p = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (p.length < 3) return p;
+  const x = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], hi = [];
+  for (const q of p) { while (lo.length >= 2 && x(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (hi.length >= 2 && x(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+  lo.pop(); hi.pop(); return lo.concat(hi);
+}
+
+// ---------------------------------------------------------------------------------------------- le squelette 3D
+// Les POSES de la 2D (mêmes gestes, mêmes instants) gagnent trois paramètres de volume : tw (rotation des épaules,
+// l'épaule avant avance sur le direct et le crochet), abA/abB (le coude s'écarte du corps : le crochet arrive par le
+// côté), cvA/cvB (la main revient vers l'axe du corps : la garde devant le menton).
+const VOL3 = {
+  garde: {abA: 16, abB: 18, cvA: 0.8, cvB: 0.8}, gardeBas: {abA: 16, abB: 18, cvA: 0.8, cvB: 0.8},
+  arme: {tw: -12, abA: 14, cvA: 0.8}, direct: {tw: 32, abA: 6, cvA: 1, abB: 20, cvB: 0.9},
+  crochet0: {tw: -18, abA: 62, cvA: 0.6}, crochet: {tw: 38, abA: 78, cvA: 1, cvB: 0.9},
+  pied0: {tw: -10, abA: 24, abB: 30}, pied: {tw: -18, abA: 34, abB: 40, cvA: 0.3, cvB: 0.3},
+  pichenette: {tw: 10, abA: 10, cvA: 0.9}, paume: {tw: 16, abA: 8, cvA: 1},
+  tir0: {tw: 10, abA: 18, abB: 26, cvA: 0.9, cvB: 0.9}, tir1: {tw: 14, abA: 10, abB: 18, cvA: 0.9, cvB: 0.9},
+  rassemble: {abA: 24, abB: 24, cvA: 0.9, cvB: 0.9}, tirRecul: {tw: 14, abA: 10, abB: 18, cvA: 0.9, cvB: 0.9},
+  accroupi: {abA: 26, abB: 26, cvA: 0.5, cvB: 0.5}, saut: {abA: 14, abB: 14, cvA: 0.7, cvB: 0.7},
+  frappe: {abA: 18, abB: 18, cvA: 0.9, cvB: 0.9}, frappeM: {tw: 14, abA: 10, abB: 30},
+  moulin0: {abA: 20, abB: 16}, moulin1: {tw: 16, abA: 30, abB: 16}, moulin2: {tw: 24, abA: 26, abB: 16},
+  armeHaut: {abA: 16, abB: 16, cvA: 0.9, cvB: 0.9}, atterri: {abA: 28, abB: 28, cvA: 0.4, cvB: 0.4},
+  contre0: {tw: 8, abA: 14}, contre1: {tw: 20, abA: 10, abB: 24}, contre2: {abA: 12, abB: 12, cvA: 0.5, cvB: 0.5},
+  touche: {tw: -16, abA: 40, abB: 40, cvA: 0.1, cvB: 0.1}, ecrase: {abA: 30, abB: 30, cvA: 0.6, cvB: 0.6},
+  danger: {abA: 26, abB: 26, cvA: 0.4, cvB: 0.4}, abattu: {abA: 10, abB: 10, cvA: 0.1, cvB: 0.1},
+  poing: {tw: -6, abA: 16, abB: 20, cvA: 0.8, cvB: 0.6}, agenou: {abA: 14, abB: 14, cvA: 0.1, cvB: 0.1},
+  couche: {abA: 34, abB: 30, cvA: 0, cvB: 0}, victoire: {tw: 8, abA: 6, abB: 26, cvA: 0.2, cvB: 0.7},
+};
+function volumes3() {
+  for (const k in POSES) Object.assign(POSES[k], {tw: 0, abA: 16, abB: 16, cvA: 0.6, cvB: 0.6}, VOL3[k] || {});
+}
+// deux os vers une cible, en 3D (le coude ou le genou du côté du « pôle ») : les longueurs sont exactes
+function ik3(a, t, l1, l2, pole) {
+  const v = sb3(t, a), d0 = ln3(v) || 1e-6, u = sc3(v, 1 / d0);
+  const d = cl(d0, Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3);
+  const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  let p = sb3(pole, sc3(u, dt3(pole, u)));
+  if (ln3(p) < 1e-6) p = Math.abs(u[1]) < 0.9 ? cr3(u, HAUT3) : cr3(u, [1, 0, 0]);
+  p = nz3(p);
+  return [ad3(ax3(a, u, x), sc3(p, h)), ax3(a, u, d)];
+}
+// le squelette d'une pose dans le repère local de l'athlète (x vers l'adversaire, y en haut, z côté avant « A ») ;
+// cible : où le poing avant doit aller (repère local, [x, y]) ou null
+function squelette3(P, cible) {
+  const pen = P.pen * RAD, tw = (P.tw || 0) * RAD;
+  const H0 = [P.hx, P.hy, 0];
+  const U = [Math.sin(pen) * Math.cos(tw), Math.cos(pen), -Math.sin(pen) * Math.sin(tw)];
+  const Zt = [Math.sin(tw), 0, Math.cos(tw)], Ft = cr3(U, Zt);
+  const hipA = [P.hx, P.hy - 8, D3.hw], hipB = [P.hx, P.hy - 8, -D3.hw];
+  const [geA, chA] = ik3(hipA, [P.fAx, P.fAy + LG.cheville, D3.fz], LG.cuisse, LG.tibia, [1, 0, 0.3]);
+  const [geB, chB] = ik3(hipB, [P.fBx, P.fBy + LG.cheville, -D3.fz], LG.cuisse, LG.tibia, [1, 0, -0.3]);
+  const bras = (ep, br, co, po, side, ab, cv, c3, w) => {
+    const a1 = (br - P.pen) * RAD, a2 = a1 + co * RAD, abr = ab * RAD;
+    const leve = a => { const vx = Math.sin(a), vy = -Math.cos(a); return [vx, vy * Math.cos(abr), -vy * Math.sin(abr) * side]; };
+    let c = ax3(ep, leve(a1), LG.bras), u2 = leve(a2);
+    const rh = Math.hypot(u2[0], u2[2]);
+    if (rh > 1e-3 && cv > 0) {                         // la main revient vers l'axe du corps (rotation autour de la verticale)
+      const zm = lerp(c[2] + u2[2] * LG.avant, side * 14, cl(cv));
+      const z = cl((zm - c[2]) / LG.avant, -rh, rh);
+      u2 = [(u2[0] < 0 ? -1 : 1) * Math.sqrt(Math.max(0, rh * rh - z * z)), u2[1], z];
+    }
+    let m = ax3(c, u2, LG.avant);
+    if (c3 && w > 0) [c, m] = ik3(ep, lp3(m, c3, cl(w)), LG.bras, LG.avant, sb3(c, ep));
+    const v2 = nz3(sb3(m, c)), pr = po * RAD;                     // la main suit le poignet (po : flexion)
+    const vp = [v2[0] * Math.cos(pr) - v2[1] * Math.sin(pr), v2[0] * Math.sin(pr) + v2[1] * Math.cos(pr), v2[2]];
+    return {ep, c, m, u2: v2, up: nz3(vp)};
+  };
+  const epA = ax3(ax3(H0, U, 0.87 * LG.torse), Zt, D3.sw), epB = ax3(ax3(H0, U, 0.89 * LG.torse), Zt, -D3.sw);
+  const A = bras(epA, P.brA, P.coA, P.poA, 1, P.abA, P.cvA, cible ? [cible[0], cible[1], 6] : null, cible ? P.ik : 0);
+  const B = bras(epB, P.brB, P.coB, P.poB, -1, P.abB, P.cvB, null, 0);
+  const ph = (P.pen + P.tete) * RAD, Uh = [Math.sin(ph), Math.cos(ph), 0], Fh = [Math.cos(ph), -Math.sin(ph), 0], Zh = [0, 0, 1];
+  const cb = ax3(H0, U, LG.torse), ct = ax3(cb, Uh, LG.cou);
+  const tete = ad3(ax3(ct, Uh, 40), sc3(Fh, 5));
+  return {H0, U, Zt, Ft, hipA, hipB, geA, chA, geB, chB, A, B, cb, ct, Uh, Fh, Zh, tete, P};
+}
+// le ballon tenu (repère local) : dans la main avant, ou au-dessus des deux mains
+function ballon3L(J, b) {
+  if (b === 'deux') return ax3(lp3(J.A.m, J.B.m, 0.5), J.A.u2, 24);
+  const u = J.A.up, cw = nz3([u[1], -u[0], 0]);
+  return ax3(ax3(J.A.m, u, 14), cw, 30);
+}
+const versMonde3 = (F, k, q) => [F.x + (k === 0 ? 1 : -1) * q[0], (F.haut || 0) + q[1], q[2]];
+const vecMonde3 = (k, v) => [(k === 0 ? 1 : -1) * v[0], v[1], v[2]];
+
+// ---------------------------------------------------------------------------------------------- les volumes (maillages)
+// Un volume : sommets P, normales N, faces (indices), attributs par sommet (régions : poignet, chaussette, cheveux…).
+// tube3 : un cylindre effilé de a vers b (profil [[t, rayon selon ref, rayon latéral]]), fermé par deux demi-sphères.
+function tube3(a, b, prof, ref, ns = 10, cap = 2, capH = 1) {
+  const v = sb3(b, a), len = ln3(v) || 1e-6, u = sc3(v, 1 / len);
+  let e1 = sb3(ref, sc3(u, dt3(ref, u))); if (ln3(e1) < 1e-5) e1 = Math.abs(u[1]) < 0.9 ? cr3(u, HAUT3) : [1, 0, 0];
+  e1 = nz3(e1); const e2 = cr3(u, e1);
+  const P = [], N = [], T = [], R = [], anneaux = [];
+  const anneau = (c, rx, rz, nu, t) => {
+    const idx = [];
+    for (let i = 0; i < ns; i++) {
+      const f = i / ns * 2 * Math.PI, co = Math.cos(f), si = Math.sin(f);
+      P.push([c[0] + (e1[0] * co * rx + e2[0] * si * rz), c[1] + (e1[1] * co * rx + e2[1] * si * rz), c[2] + (e1[2] * co * rx + e2[2] * si * rz)]);
+      const n = nz3(ad3(sc3(ad3(sc3(e1, co / Math.max(1, rx)), sc3(e2, si / Math.max(1, rz))), Math.max(rx, rz)), sc3(u, nu)));
+      N.push(n); T.push(t); R.push(f); idx.push(P.length - 1);
+    }
+    anneaux.push(idx);
+  };
+  const pole = (c, n, t) => { P.push(c); N.push(n); T.push(t); R.push(0); anneaux.push([P.length - 1]); };
+  const p0 = prof[0], p1 = prof[prof.length - 1], r0 = (p0[1] + p0[2]) / 2, r1 = (p1[1] + p1[2]) / 2;
+  pole(ax3(a, u, -r0 * capH), sc3(u, -1), -r0 * capH / len);
+  for (let j = cap - 1; j >= 1; j--) { const be = j / cap * Math.PI / 2; anneau(ax3(a, u, -Math.sin(be) * r0 * capH), p0[1] * Math.cos(be), p0[2] * Math.cos(be), -Math.sin(be) * 1.2, -Math.sin(be) * r0 * capH / len); }
+  for (const [t, rx, rz] of prof) anneau(ax3(a, u, t * len), rx, rz, 0, t);
+  for (let j = 1; j < cap; j++) { const be = j / cap * Math.PI / 2; anneau(ax3(b, u, Math.sin(be) * r1 * capH), p1[1] * Math.cos(be), p1[2] * Math.cos(be), Math.sin(be) * 1.2, 1 + Math.sin(be) * r1 * capH / len); }
+  pole(ax3(b, u, r1 * capH), u, 1 + r1 * capH / len);
+  return finirMaillage3(P, N, anneaux, {t: T, f: R, u, e1, e2});
+}
+// ell3 : un ellipsoïde (centre, trois demi-axes en vecteurs), avec les coordonnées sur la sphère unité (régions)
+function ell3(c, A, B, C, nu = 10, nv = 7) {
+  const P = [], N = [], US = [], anneaux = [];
+  const la = ln3(A), lb = ln3(B), lc = ln3(C), a = nz3(A), b = nz3(B), cc = nz3(C);
+  for (let j = 0; j <= nv; j++) {
+    const th = Math.PI * j / nv, sy = Math.cos(th), r = Math.sin(th), idx = [];
+    const k = (j === 0 || j === nv) ? 1 : nu;
+    for (let i = 0; i < k; i++) {
+      const f = i / nu * 2 * Math.PI, ux = r * Math.cos(f), uz = r * Math.sin(f);
+      P.push([c[0] + A[0] * ux + B[0] * sy + C[0] * uz, c[1] + A[1] * ux + B[1] * sy + C[1] * uz, c[2] + A[2] * ux + B[2] * sy + C[2] * uz]);
+      N.push(nz3(ad3(ad3(sc3(a, ux / la), sc3(b, sy / lb)), sc3(cc, uz / lc))));
+      US.push([ux, sy, uz]); idx.push(P.length - 1);
+    }
+    anneaux.push(idx);
+  }
+  return finirMaillage3(P, N, anneaux, {us: US});
+}
+function finirMaillage3(P, N, anneaux, extra) {
+  const F = [];
+  for (let j = 0; j + 1 < anneaux.length; j++) {
+    const A = anneaux[j], B = anneaux[j + 1];
+    if (A.length === 1) for (let i = 0; i < B.length; i++) F.push([A[0], B[(i + 1) % B.length], B[i]]);
+    else if (B.length === 1) for (let i = 0; i < A.length; i++) F.push([A[i], A[(i + 1) % A.length], B[0]]);
+    else for (let i = 0; i < A.length; i++) F.push([A[i], A[(i + 1) % A.length], B[(i + 1) % B.length], B[i]]);
+  }
+  let c = [0, 0, 0]; for (const q of P) c = ad3(c, q);
+  return Object.assign({P, N, F, c: sc3(c, 1 / P.length)}, extra);
+}
+
+// ---------------------------------------------------------------------------------------------- un athlète en volumes
+// Les profils (rayons en unités du gabarit) : même gabarit pour les deux athlètes.
+const PROF3 = {
+  torse: [[0, 43, 62], [0.3, 44, 64], [0.62, 54, 84], [0.8, 57, 92], [0.92, 49, 78], [1.0, 34, 52]],
+  bras: [[0, 28, 28], [0.3, 29, 27], [0.62, 23, 22], [1, 17, 17]],
+  avant: [[0, 19, 18], [0.22, 21, 19], [0.6, 16, 15], [1, 13, 12]],
+  cuisse: [[0, 40, 38], [0.35, 40, 36], [0.75, 30, 28], [1, 23, 22]],
+  tibia: [[0, 22, 21], [0.25, 28, 23], [0.6, 18, 17], [1, 12, 12]],
+  shortJambe: [[0, 46, 45], [0.6, 48, 46], [1, 49, 47]],
+  bassin: [[0, 56, 76], [0.6, 54, 74], [1, 50, 70]],
+  cou: [[0, 23, 23], [1, 20, 20]],
+};
+// les volumes d'un athlète à l'instant (F : x, haut, P, cible, ballon, flash) → [{part, z (biais), mat, régions, après}]
+function corps3(k, F) {
+  const J = squelette3(F.P, F.cible || null), W_ = q => versMonde3(F, k, q), V_ = v => vecMonde3(k, v);
+  const Cc = couleursAthlete(k, F.flash || 0), out = [];
+  const peau = Cc.peau, maillot = Cc.maillot, acc = Cc.acc, accT = [acc, Cc.accO, mh(acc, '#FFFFFF', 0.5)];
+  const blanc = [Cc.semelle, mh(Cc.semelle, '#5A5470', 0.4), '#FFFFFF'];
+  const ajoute = (nom, part, mat, opts = {}) => { out.push(Object.assign({nom, part, mat, k}, opts)); return part; };
+  const fw = V_([1, 0, 0]);
+  // les jambes, puis le short (il recouvre le haut des cuisses)
+  const jambe = (hip, ge, ch, pd, side) => {
+    const h = W_(hip), gg = W_(ge), c = W_(ch);
+    ajoute('cuisse', tube3(h, gg, PROF3.cuisse, fw, 12, 2), peau);
+    ajoute('genou', ell3(gg, [23, 0, 0], [0, 23, 0], [0, 0, 22], 10, 6), peau, {sansTrait: true});   // l'articulation arrondie
+    const tib = tube3(gg, c, PROF3.tibia, fw, 12, 2);
+    ajoute('tibia', tib, peau, {regions: [{a: tib.t.map(t => t - 0.8), mat: blanc}]});
+    // la basket : un ellipsoïde allongé dans le sens du pied (pointe relevée selon pd), semelle blanche, talon aux couleurs
+    const pr = pd * RAD, u = V_([Math.cos(pr), Math.sin(pr), 0]), n = V_([-Math.sin(pr), Math.cos(pr), 0]);
+    const sh = ell3(ad3(ax3(c, u, 18), sc3(n, -2)), sc3(u, 42), sc3(n, 19), [0, 0, 17 * side], 10, 6);
+    ajoute('chaussure', sh, Cc.chaus, {regions: [{a: sh.us.map(q => -q[1] - 0.42), mat: blanc}, {a: sh.us.map(q => -q[0] - 0.6), mat: accT}]});
+    // le short : un tube ample ouvert en bas (le fond est dans l'ombre), une bande sur le côté, l'ourlet
+    const lg = tube3(ax3(h, HAUT3, -4), lp3(h, gg, 0.5), PROF3.shortJambe, fw, 16, 1, 0.12);
+    const zs = [0, 0, side], fond = [Cc.maillot[1], mh(Cc.maillot[1], '#05030E', 0.5), Cc.maillot[1]];
+    ajoute('shortJambe', lg, maillot, {regions: [{a: lg.t.map(t => Math.min(t - 0.84, 0.97 - t)), mat: accT},
+      {a: lg.N.map((nn, i) => Math.min(dt3(nn, zs) - 0.975, 0.97 - lg.t[i])), mat: accT}, {a: lg.t.map(t => t - 1.0), mat: fond}]});
+  };
+  jambe(J.hipA, J.geA, J.chA, F.P.pdA, 1);
+  jambe(J.hipB, J.geB, J.chB, F.P.pdB, -1);
+  const Uw = V_(J.U), Ftw = V_(J.Ft), Ztw = V_(J.Zt);
+  const bas = tube3(W_(ax3(J.H0, J.U, -0.2 * LG.torse)), W_(ax3(J.H0, J.U, 0.07 * LG.torse)), PROF3.bassin, Ftw, 14, 2, 0.35);
+  ajoute('bassin', bas, maillot, {regions: [{a: bas.t.map(t => Math.min(t - 0.84, 1.0 - t)), mat: accT}]});
+  // le torse : le maillot sans manches (encolure et emmanchures aux couleurs d'équipe, peau au cou et aux épaules)
+  const to = tube3(W_(ax3(J.H0, J.U, -0.04 * LG.torse)), W_(ax3(J.H0, J.U, 0.99 * LG.torse)), PROF3.torse, Ftw, 18, 2, 0.6);
+  const lat = to.N.map(nn => Math.abs(dt3(nn, Ztw)));
+  const avt = to.N.map(nn => dt3(nn, Ftw));
+  ajoute('torse', to, maillot, {regions: [
+    {a: to.t.map((t, i) => Math.max(Math.min(lat[i] - 0.78, t - 0.64), t - 0.94 - 0.05 * Math.max(0, avt[i]))), mat: accT},
+    {a: to.t.map((t, i) => Math.max(Math.min(lat[i] - 0.86, t - 0.68), t - 0.975 - 0.05 * Math.max(0, avt[i]))), mat: peau}],
+    apres: C => numero3(k, J, F, C, Cc)});
+  // le cou, la tête (cheveux courts, bandeau, yeux en fente : aucun trait réel), les oreilles
+  ajoute('cou', tube3(W_(ax3(J.cb, J.U, -12)), W_(ax3(J.ct, J.Uh, 12)), PROF3.cou, Ftw, 10, 1, 0.5), peau);
+  const Uh = V_(J.Uh), Fh = V_(J.Fh), Zh = J.Zh, hc = W_(J.tete);
+  // le volume des cheveux : une coque un peu plus grande, en arrière et en haut, dessinée juste avant la tête (seul son
+  // bord dépasse : la coupe courte a du volume sous tous les angles)
+  ajoute('cheveux', ell3(ad3(ax3(hc, Uh, 9), sc3(Fh, -7)), sc3(Fh, 46), sc3(Uh, 51), sc3(Zh, 44), 14, 8), Cc.cheveux);
+  const tete = ell3(hc, sc3(Fh, 45), sc3(Uh, 53), sc3(Zh, 41), 16, 10);
+  ajoute('tete', tete, peau, {regions: [
+    {a: tete.us.map(q => q[1] - 0.08 - 0.46 * q[0]), mat: Cc.cheveux},
+    {a: tete.us.map(q => 0.1 - Math.abs(q[1] - 0.44 - 0.1 * q[0])), mat: Cc.bandeau}],
+    apres: C => visage3(hc, Fh, Uh, Zh, C)});
+  ajoute('nez', ell3(ad3(ax3(hc, Fh, 41), sc3(Uh, -2)), sc3(Fh, 9), sc3(Uh, 13), [0, 0, 8], 8, 5), peau, {sansTrait: true});
+  for (const s of [1, -1]) ajoute('oreille', ell3(ad3(ax3(hc, Zh, 40 * s), sc3(Uh, -2)), sc3(Fh, 8), sc3(Uh, 11), [0, 0, 6], 8, 5), peau);
+  // les bras : épaule (deltoïde), bras, avant-bras (poignet aux couleurs d'équipe), main (poing ou main ouverte)
+  const brasV = (A, side, ouverte) => {
+    ajoute('deltoide', ell3(ax3(W_(A.ep), Uw, -4), [28, 0, 0], [0, 27, 0], [0, 0, 28], 12, 7), peau, {sansTrait: true});
+    ajoute('bras', tube3(W_(A.ep), W_(A.c), PROF3.bras, Uw, 12, 2), peau);
+    ajoute('coude', ell3(W_(A.c), [18, 0, 0], [0, 18, 0], [0, 0, 18], 10, 6), peau, {sansTrait: true});
+    const av = tube3(W_(A.c), W_(A.m), PROF3.avant, Uw, 12, 2);
+    ajoute('avant', av, peau, {regions: [{a: av.t.map(t => Math.min(t - 0.74, 0.97 - t)), mat: accT}]});
+    const up = V_(A.up), lat2 = nz3(cr3(up, [0, 0, 1])), m = W_(A.m);
+    const main = ouverte > 0.5 ? ell3(ax3(m, up, 22), sc3(up, 25), sc3(lat2, 11), [0, 0, 20], 10, 6)
+                               : ell3(ax3(m, up, 15), sc3(up, 18), sc3(lat2, 15), [0, 0, 17], 10, 6);
+    ajoute('main', main, peau);
+  };
+  brasV(J.A, 1, F.P.mA);
+  brasV(J.B, -1, F.P.mB);
+  // les biais de l'ordre de dessin : ce qui recouvre est dessiné après ce qu'il recouvre
+  return {items: out, J, W_, V_};
+}
+// l'ordre de dessin (peintre) : profondeur du centre, puis les règles « recouvre » (le short sur la cuisse, la main sur
+// l'avant-bras, la tête sur le cou, le deltoïde sur le bras, la basket sur le tibia, le bassin sur le torse)
+function profondeurs3(items, C) {
+  const zc = it => dt3(sb3(it.part.c, C.p), C.w);
+  for (const it of items) it.z = zc(it);
+  const par = {};
+  for (const it of items) (par[it.k + it.nom] = par[it.k + it.nom] || []).push(it);
+  const apres = (nom, sur) => {
+    for (const k of [0, 1]) {
+      const A = par[k + nom] || [], B = par[k + sur] || [];
+      A.forEach((a, i) => { const b = B[i] || B[0]; if (b) a.z = Math.min(a.z, b.z - 1); });
+    }
+  };
+  apres('shortJambe', 'cuisse'); apres('main', 'avant'); apres('cou', 'torse'); apres('tete', 'cou'); apres('nez', 'tete');
+  apres('deltoide', 'bras'); apres('chaussure', 'tibia');
+  // les articulations après les deux os qu'elles relient ; la coque des cheveux juste avant la tête
+  for (const [art, a1, a2] of [['genou', 'cuisse', 'tibia'], ['coude', 'bras', 'avant']]) for (const k of [0, 1]) {
+    (par[k + art] || []).forEach((x, i) => { const p = (par[k + a1] || [])[i], q = (par[k + a2] || [])[i]; if (p && q) x.z = Math.min(x.z, p.z - 0.6, q.z - 0.6); });
+  }
+  for (const k of [0, 1]) { const ch = (par[k + 'cheveux'] || [])[0], te = (par[k + 'tete'] || [])[0]; if (ch && te) ch.z = te.z + 0.3; }
+  for (const k of [0, 1]) {
+    const b = (par[k + 'bassin'] || [])[0];
+    if (b) for (const s of ['torse', 'cuisse']) for (const x of par[k + s] || []) b.z = Math.min(b.z, x.z - 0.5);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------- le cel-shading
+// Un volume convexe : contour encré (enveloppe projetée), ton de base, puis sur les faces visibles : l'ombre (là où la
+// normale tourne le dos à la lumière principale, découpée finement entre les sommets), les régions (poignet, cheveux…),
+// le liseré de contre-jour et le reflet. Les faces visibles d'un volume convexe ne se recouvrent jamais.
+const SEUIL_OMBRE3 = 0.1;
+function decoupe3(poly, i, seuil, sens) {
+  const out = [], n = poly.length;
+  for (let j = 0; j < n; j++) {
+    const A = poly[j], B = poly[(j + 1) % n], da = (A[i] - seuil) * sens, db = (B[i] - seuil) * sens;
+    if (da >= 0) out.push(A);
+    if ((da >= 0) !== (db >= 0)) { const u = da / (da - db); out.push(A.map((v, m) => v + (B[m] - v) * u)); }
+  }
+  return out;
+}
+// la projection d'un volume par la caméra de l'image (gardée pour la silhouette, puis le dessin)
+function projette3(pt, C) {
+  if (pt._C === C) return pt._S;
+  const n = pt.P.length, S2 = new Array(n);
+  let zmin = Infinity;
+  for (let i = 0; i < n; i++) { S2[i] = proj3(C, pt.P[i]); if (S2[i][2] < zmin) zmin = S2[i][2]; }
+  pt._C = C; pt._S = zmin < D3.near ? null : {S2, hull: enveloppe3(S2)};
+  return pt._S;
+}
+// la silhouette encrée d'un athlète : le contour épais de tous ses volumes, recouvert ensuite par leurs aplats (il ne
+// reste que le bord extérieur ; les traits intérieurs, entre deux volumes, sont fins)
+function silhouette3(items, C) {
+  g.save(); g.lineJoin = 'round'; g.strokeStyle = CONTOUR;
+  for (const it of items) {
+    const pj = projette3(it.part, C);
+    if (!pj || pj.hull.length < 3) continue;
+    g.lineWidth = cl(8 * C.f / Math.max(D3.near, dt3(sb3(it.part.c, C.p), C.w)), 2.6, 15);
+    g.beginPath(); cheminPoly3(pj.hull); g.stroke();
+  }
+  g.restore();
+}
+function dessinePart3(it, C, mode = 'plein', proj = null) {
+  const pt = it.part, n = pt.P.length;
+  let S2, hull;
+  if (proj) {
+    S2 = new Array(n);
+    for (let i = 0; i < n; i++) { S2[i] = proj(pt.P[i]); if (S2[i][2] < D3.near) return; }
+    hull = enveloppe3(S2);
+  } else { const pj = projette3(pt, C); if (!pj) return; S2 = pj.S2; hull = pj.hull; }
+  if (hull.length < 3) return;
+  if (mode !== 'plein') { g.beginPath(); cheminPoly3(hull); g.fill(); return; }
+  const s = C.f / Math.max(D3.near, dt3(sb3(pt.c, C.p), C.w));
+  const mat = it.mat, ink = cl(3.0 * s, 1.4, 6);
+  g.beginPath(); cheminPoly3(hull);
+  if (!it.sansTrait) { g.lineJoin = 'round'; g.lineWidth = ink; g.strokeStyle = CONTOUR; g.stroke(); }
+  g.fillStyle = mat[0]; g.fill();
+  // les attributs par sommet : [x, y, lumière, contre-jour, reflet, régions…]
+  const R = it.regions || [], V = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const N = pt.N[i], q = pt.P[i], vv = nz3(sb3(C.p, q));
+    const lam = dt3(N, LK3), nv = dt3(N, vv);
+    const rim = dt3(N, LR3) - 0.45 * Math.max(0, nv) - 0.05;
+    const hh = nz3(ad3(LK3, vv)), sp = dt3(N, hh) - 0.955;
+    const rec = [S2[i][0], S2[i][1], lam, rim, sp];
+    for (const r of R) rec.push(r.a[i]);
+    V[i] = rec;
+  }
+  const faces = [];
+  for (const f of pt.F) {
+    let nx = 0, ny = 0, nzz = 0, cx = 0, cy = 0, cz = 0;
+    for (const i of f) { const N = pt.N[i], q = pt.P[i]; nx += N[0]; ny += N[1]; nzz += N[2]; cx += q[0]; cy += q[1]; cz += q[2]; }
+    const m = f.length;
+    if (nx * (C.p[0] - cx / m) + ny * (C.p[1] - cy / m) + nzz * (C.p[2] - cz / m) > 0) faces.push(f.map(i => V[i]));
+  }
+  const passe = (col, filtres) => {
+    g.beginPath(); let vide = true;
+    for (const f of faces) {
+      let p = f;
+      for (const [i, sl, sens] of filtres) { p = decoupe3(p, i, sl, sens); if (p.length < 3) break; }
+      if (p.length >= 3) { cheminPoly3(p); vide = false; }
+    }
+    if (!vide) { g.fillStyle = col; g.fill(); }
+  };
+  passe(mat[1], [[2, SEUIL_OMBRE3, -1]]);
+  R.forEach((r, j) => { passe(r.mat[0], [[5 + j, 0, 1]]); passe(r.mat[1], [[5 + j, 0, 1], [2, SEUIL_OMBRE3, -1]]); });
+  passe(mat[2], [[3, 0, 1]]);
+  if (it.brille) { g.save(); g.globalAlpha *= 0.45; passe('#FFFFFF', [[4, 0, 1]]); g.restore(); }
+  if (it.apres) it.apres(C);
+}
+// le numéro (texte) devant et dans le dos : il suit l'orientation du torse (une transformation affine locale)
+function numero3(k, J, F, C, Cc) {
+  const num = S.numeros[k];
+  if (!num) return;
+  for (const face of [1, -1]) {
+    const loc = ax3(ax3(J.H0, J.U, 0.56 * LG.torse), J.Ft, 53 * face);
+    const p = versMonde3(F, k, loc), nrm = vecMonde3(k, sc3(J.Ft, face));
+    const vis = dt3(nrm, nz3(sb3(C.p, p)));
+    if (vis < 0.18) continue;
+    const dr = vecMonde3(k, J.Zt), du = vecMonde3(k, J.U);
+    const o = proj3(C, p), px = proj3(C, ax3(p, dr, 10)), py = proj3(C, ax3(p, du, -10));
+    let a = (px[0] - o[0]) / 10, b = (px[1] - o[1]) / 10;
+    const c = (py[0] - o[0]) / 10, d = (py[1] - o[1]) / 10;
+    if (a * d - b * c < 0) { a = -a; b = -b; }
+    g.save(); g.globalAlpha *= cl((vis - 0.18) / 0.2);
+    g.setTransform(a * 0.82, b * 0.82, c, d, o[0], o[1]);
+    g.font = FB(num.length > 1 ? 50 : 60); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = Cc.acc; g.strokeText(num, 0, 2);
+    g.lineWidth = 4; g.strokeStyle = CONTOUR; g.strokeText(num, 0, 2);
+    g.fillStyle = Cc.num; g.fillText(num, 0, 2);
+    g.restore();
+  }
+}
+// les yeux en fente, dans l'ombre de l'arcade (aucun trait réel), visibles quand la tête regarde vers la caméra
+function visage3(hc, Fh, Uh, Zh, C) {
+  const s = echelle3(C, hc);
+  g.save(); g.lineCap = 'round';
+  for (const side of [1, -1]) {
+    const e = ad3(ad3(ax3(hc, Fh, 41), sc3(Uh, 9)), sc3(Zh, 16 * side));
+    const nrm = nz3(ad3(sc3(Fh, 0.8), sc3(Zh, 0.6 * side)));
+    const vis = dt3(nrm, nz3(sb3(C.p, e)));
+    if (vis < 0.1) continue;
+    g.globalAlpha = cl((vis - 0.1) / 0.15);
+    const a = proj3(C, ax3(e, Zh, -9 * side)), b = proj3(C, ax3(ax3(e, Zh, 9 * side), Uh, 2));
+    const a2 = proj3(C, ax3(ax3(e, Zh, -10 * side), Uh, 9)), b2 = proj3(C, ax3(ax3(e, Zh, 11 * side), Uh, 12));
+    g.strokeStyle = '#6C4331'; g.lineWidth = Math.max(1.5, 5 * s); g.beginPath(); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.stroke();
+    g.strokeStyle = CONTOUR; g.lineWidth = Math.max(1.8, 6 * s); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+  }
+  g.restore();
+}
+
+// ---------------------------------------------------------------------------------------------- les poses à l'instant
+// La chorégraphie est CELLE DE LA 2D (poses, scenePosesKO : mêmes gestes, mêmes instants, mêmes variantes), calculée
+// dans un repère de travail en unités du gabarit (L.E = 1, joueurs à x = ±248, sol à 0).
+function avecL3(fn) {
+  const s = L; L = Object.assign({}, s, {E: 1, xg: -D3.sx, xd: D3.sx, sol: 0});
+  try { return fn(); } finally { L = s; }
+}
+const poses3 = (T, h) => avecL3(() => poses(T, h));
+const posesKO3 = t => avecL3(() => scenePosesKO(t));
+// l'échelle d'écran (pixels par unité du gabarit) d'un point : sert aux effets 2D (étincelles, anneaux…)
+function avecE3(s, fn) { const sv = L; L = Object.assign({}, sv, {E: s}); try { fn(); } finally { L = sv; } }
+// les points utiles d'un athlète (monde) : hanche, torse (le point d'impact), tête, épaule et main avant, pieds
+function points3(k, F, J) {
+  const W_ = q => versMonde3(F, k, q);
+  return {hanche: W_(J.H0), torse: W_(ax3(J.H0, J.U, 0.6 * LG.torse)), tete: W_(J.tete), cou: W_(J.cb), epA: W_(J.A.ep),
+          maA: W_(J.A.m), maB: W_(J.B.m), piedA: W_(J.chA), piedB: W_(J.chB), ballon: F.ballon ? W_(ballon3L(J, F.ballon)) : null, J, F};
+}
+
+// ---------------------------------------------------------------------------------------------- 1087 : la réalisation
+// Les plans : orbite lente entre les attaques ; plan large (lancer franc) ; plan serré de trois quarts au contact
+// (paniers à 2 points), plongée (contre) ; 3 points : caméra derrière le tireur qui suit le tir, puis coupe en gros plan
+// à l'impact ; dunk : contre-plongée au ras du sol, puis coupe au sol à l'impact ; ralenti : tour de 180° (« bullet
+// time ») ; panier décisif : l'image se fige et la caméra tourne autour ; K.O. : recul en grue. Le joueur de gauche
+// reste toujours à gauche (azimut entre −90° et +90°) ; la caméra ne passe jamais à moins de D3.rmin de l'axe d'un joueur.
+function D3dist() { return D3.f / (L.E || 1); }                       // la distance du plan large (même cadre que la 2D)
+// un plan : azimut th (0 = de face, côté z > 0 ; ± 90 = dans l'axe des joueurs), site ph (au-dessus de la cible),
+// distance d, cible, roulis, zoom ; hy : une hauteur de caméra imposée (au ras du sol), convertie en site
+function plan3(th, ph, d, cible, roulis = 0, zoom = 1, hy = null) {
+  if (hy !== null && hy !== undefined) { const dv = hy - cible[1]; ph = Math.atan2(dv, d) / RAD; d = Math.hypot(d, dv); }
+  return {th, ph, d, cible, roulis, zoom};
+}
+function posSph3(c) {
+  const t = c.th * RAD, p = c.ph * RAD;
+  return [c.cible[0] + c.d * Math.cos(p) * Math.sin(t), c.cible[1] + c.d * Math.sin(p), c.cible[2] + c.d * Math.cos(p) * Math.cos(t)];
+}
+// deux plans mélangés en coordonnées sphériques : la caméra glisse sur un arc autour des joueurs (travelling circulaire)
+function melPlan3(A, B, w) {
+  return {th: lerp(A.th, B.th, w), ph: lerp(A.ph, B.ph, w), d: lerp(A.d, B.d, w), cible: lp3(A.cible, B.cible, w),
+          roulis: lerp(A.roulis || 0, B.roulis || 0, w), zoom: lerp(A.zoom || 1, B.zoom || 1, w)};
+}
+function base3(T) {
+  const D0 = D3dist();
+  const th = 26 * Math.sin(0.19 * T + 0.4) + 9 * Math.sin(0.47 * T + 1.3);
+  return plan3(th, 7 + 3 * Math.sin(0.27 * T + 0.8), D0 * (1 + 0.035 * Math.sin(0.33 * T)), [14 * Math.sin(0.37 * T), 300, 0]);
+}
+function camBrute3(T) {
+  const D0 = D3dist(), large = base3(T);
+  const i = actionDe(T);
+  if (i < 0) return large;
+  const a = S.attaques[i], k = a.qui, dir = k === 0 ? 1 : -1, {pre, post, vol} = tempsAtt(a), ti = a.t;
+  const xa = k === 0 ? -D3.sx : D3.sx, xd = -xa, mid = (xa + xd) / 2 + dir * 40;
+  const u = eo((T - a.t0) / Math.max(0.05, pre)), sortie = eio((T - (ti + post * 0.45)) / Math.max(0.05, post * 0.55)), w = u * (1 - sortie);
+  const plan = a.plan || PLAN_DEFAUT[a.genre];
+  const mel = P => melPlan3(large, P, w);
+  if (a.genre === '3') {
+    if (T >= ti - 0.045 && T < ti + 0.32) {                      // la coupe franche : gros plan sur l'impact
+      const v = T - (ti - 0.045);
+      return Object.assign(plan3(-24 * dir, 3, D0 * (0.46 - 0.05 * v), [xd - dir * 10, 420, 0], -0.07 * dir), {coupe: true});
+    }
+    const rel = ti - vol, suit = cl((T - rel) / Math.max(0.05, vol));   // derrière le tireur, puis elle suit le projectile
+    return mel(plan3(-54 * dir, 6, D0 * 0.8, [lerp(lerp(xa, xd, 0.3), xd - dir * 60, eio(suit)), 440, 0], 0.02 * dir));
+  }
+  if (a.genre === 'dunk') {
+    if (T >= ti - 0.045 && T < ti + 0.32) {                      // la coupe au sol : l'onde de choc vue au ras du parquet
+      const v = T - (ti - 0.045);
+      return Object.assign(plan3(14 * dir, 0, D0 * (0.62 + 0.1 * v), [xd - dir * 90, 300, 0], 0.07 * dir, 1, 30), {coupe: true});
+    }
+    const xj = lerp(xa, xd - dir * 340, eio((T - a.t0) / Math.max(0.05, pre))), hj = PS3 ? PS3[k].haut || 0 : 0;   // il s'envole : la caméra le suit d'en bas
+    return mel(plan3(24 * dir, 0, D0 * 0.74, [lerp(xj, xd, 0.25), 450 + hj * 0.7, 0], -0.05 * dir, 1, 36));
+  }
+  if (plan === 'large') return mel(plan3(large.th + 12 * dir, large.ph, large.d * 0.95, [lerp(large.cible[0], mid, 0.4), 310, 0]));
+  if (a.genre === 'contre') return mel(plan3(18 * dir, 31, D0 * 0.86, [mid, 380, 0]));        // la plongée
+  const cote = (i % 2) ? 1 : -1;                                 // trois quarts : devant l'attaquant ou derrière son épaule
+  return mel(plan3((cote > 0 ? 26 : 34) * dir * cote, 3, D0 * (cote > 0 ? 0.7 : 0.62), [lerp(mid, xd, 0.22), 430, 0], 0.015 * dir * cote));
+}
+function lisse3(T) {                                            // la caméra suit sans à-coups (moyenne des instants passés)
+  const c0 = camBrute3(T);
+  if (c0.coupe) return c0;
+  let n = 1, acc = Object.assign({}, c0);
+  for (let j = 1; j <= 4; j++) {
+    const b = camBrute3(T - 0.038 * j);
+    if (b.coupe) continue;
+    n++; acc = melPlan3(acc, b, 1 / n);
+  }
+  return acc;
+}
+function camera3(t, ts) {
+  const D0 = D3dist(), T = ts.T;
+  let c;
+  if (t < S.rounds[0].t0) {                                      // l'accroche : orbite autour du face-à-face, puis recul
+    const v = eio((t - 0.05) / 2.35);
+    c = plan3(lerp(-56, 0, v), lerp(2, 7, v), D0 * lerp(0.52, 1, v), [0, lerp(500, 300, v), 0], lerp(-0.05, 0, v));
+  } else if (t >= S.ko) {                                        // le K.O. : serré sur le perdant, puis recul en grue
+    const u = t - S.ko, perd = S.gagnant === null || S.gagnant === undefined ? 0.5 : 1 - S.gagnant;
+    const xp = lerp(-D3.sx, D3.sx, perd), v = eio((u - 0.4) / 2.6), s = perd < 0.5 ? -1 : 1;
+    c = plan3(lerp(10 * s, 34 * s, v) + 6 * Math.sin(u * 0.6), lerp(4, 24, v), D0 * lerp(0.72, 1.95, v), [lerp(xp * 0.6, 0, v), lerp(330, 420, v), 0]);
+  } else if (ts.ral) {                                           // le ralenti : tour de 180° autour de l'impact (bullet time)
+    const r = S.ralenti, a = S.attaques[r.i], dir = a.qui === 0 ? 1 : -1, xa = a.qui === 0 ? -D3.sx : D3.sx;
+    const v = eio(cl((ts.u - 0.04) / 0.92));
+    c = plan3(lerp(-90 * dir, 90 * dir, v), 5 + 7 * Math.sin(Math.PI * ts.u), D0 * 0.8, [lerp(xa * 0.4, -xa * 0.5, ts.u), lerp(400, 440, ts.u), 0], 0.05 * dir * Math.sin(Math.PI * ts.u));
+  } else if (ts.gel) {                                           // le gel : l'image figée, la caméra tourne autour
+    const G = S.gel, a = S.attaques[G.i], dir = a.qui === 0 ? 1 : -1, c0 = lisse3(G.t0 - 1e-3), v = eio(ts.u);
+    const sens = Math.abs(c0.th) > 40 ? -Math.sign(c0.th) : dir;
+    c = Object.assign({}, c0, {th: cl(c0.th + 38 * v * sens, -80, 80), ph: c0.ph + 4 * v, d: c0.d * (1 - 0.22 * v),
+                               cible: lp3(c0.cible, [-xa3(a.qui) * 0.6, 400, 0], 0.4 * v), roulis: (c0.roulis || 0) + 0.03 * v});
+  } else c = lisse3(T);
+  // le zoom au contact, les secousses dosées (le point principal tremble), le coup de roulis des gros coups
+  let sx = 0, sy = 0, zoom = c.zoom || 1, roulis = c.roulis || 0;
+  if (t >= S.rounds[0].t0 && t < S.ko) {
+    for (let i = 0; i < S.attaques.length; i++) {
+      const a = S.attaques[i], dt = T - a.t;
+      if (dt < 0 || dt > 0.6) continue;
+      const amp = {lf: 0, '2': 7, '3': 12, dunk: 24, contre: 9}[a.genre] * L.E, pz = {lf: 0.01, '2': 0.05, '3': 0.07, dunk: 0.1, contre: 0.06}[a.genre];
+      const e = Math.exp(-dt * 12);
+      sx += amp * e * Math.sin(dt * 90 + i); sy += amp * e * Math.cos(dt * 77 + 2 * i) * 0.7;
+      zoom *= 1 + pz * Math.exp(-dt * 10) * cl(dt / 0.025);
+      if (a.genre === 'dunk' || a.genre === '3') roulis += (a.qui ? 1 : -1) * 0.018 * e;
+    }
+  }
+  if (t >= S.ko && t < S.carte) { const v = t - S.ko - 0.35; if (v >= 0 && v < 0.7) { const e = Math.exp(-v * 7); sx = 34 * e * Math.sin(v * 80); sy = 26 * e * Math.cos(v * 70); } }
+  if (t < 0.35) { const e = Math.exp(-t * 9); sx = 26 * e * Math.sin(t * 95); sy = 18 * e * Math.cos(t * 80); }
+  const p = repousse3(posSph3(c), ts);
+  return faireCam3(p, c.cible, roulis, D3.f * zoom, W / 2 + sx, L.ancre[1] + sy);
+}
+const xa3 = k => k === 0 ? -D3.sx : D3.sx;
+// la caméra ne traverse jamais un joueur : elle est repoussée hors d'un cylindre de rayon D3.rmin autour de chacun ;
+// elle reste au-dessus du parquet et du côté z > 0 (le joueur de gauche reste à gauche)
+function repousse3(p, ts) {
+  let q = p.slice();
+  const PS = PS3 || [{x: -D3.sx}, {x: D3.sx}];
+  for (let it = 0; it < 2; it++) for (const F of PS) {
+    const dx = q[0] - F.x, dz = q[2], d = Math.hypot(dx, dz);
+    if (d < D3.rmin) { const k = D3.rmin / Math.max(1e-3, d); q = [F.x + dx * k, q[1], dz * k]; if (d < 1e-3) q = [F.x, q[1], D3.rmin]; }
+  }
+  q[1] = Math.max(q[1], 18);
+  q[2] = Math.max(q[2], 60);
+  return q;
+}
+let PS3 = null;                                                  // les positions des joueurs de l'image en cours
+
+// ---------------------------------------------------------------------------------------------- l'arène 3D
+// Gradins en super-ellipse tout autour du terrain (13 rangées), une silhouette générique par siège (assise, debout,
+// bras levés), panneaux lumineux au bord du terrain, rampe de projecteurs, écran géant suspendu au-dessus de la
+// tribune du fond. Tout ce qui ne bouge pas est calculé une fois (charger) ; rien n'est tiré au sort (hachage fixe).
+function superE3(ax, az, tau) { const c = Math.cos(tau), s = Math.sin(tau); return [ax * Math.sign(c) * Math.sqrt(Math.abs(c)), az * Math.sign(s) * Math.sqrt(Math.abs(s))]; }
+function anneauSol3(ax, az, n = 96) { const o = []; for (let i = 0; i < n; i++) o.push(superE3(ax, az, i / n * 2 * Math.PI)); return o; }
+function silhouettes3() {
+  const [A, B] = [S.couleurs[0].neon, S.couleurs[1].neon], out = {};
+  for (const [cote, lum] of [['A', A], ['B', B]]) {
+    out[cote] = [];
+    for (let v = 0; v < 6; v++) {                       // 0-2 : assis ; 3-5 : debout (4-5 : bras levés)
+      const c = toile(64, 128), k = c.getContext('2d'), debout = v >= 3, bras = v >= 4;
+      const col = v === 2 ? mh(lum, '#0A0716', 0.72) : `rgb(${8 + 4 * (v % 3)},${6 + 3 * (v % 3)},${18 + 6 * (v % 3)})`;
+      const x = 32, y = debout ? 30 : 56, tete = debout ? 11 : 10, ep = debout ? 19 : 18;
+      k.fillStyle = col; k.strokeStyle = col; k.lineCap = 'round';
+      if (bras) { k.lineWidth = 7; const o = v === 4 ? 6 : 12; k.beginPath(); k.moveTo(x - ep * 0.7, y + 12); k.lineTo(x - ep - o, y - 26); k.moveTo(x + ep * 0.7, y + 12); k.lineTo(x + ep + o, y - 26); k.stroke(); }
+      k.beginPath(); k.ellipse(x, y + 30, ep, 22, 0, Math.PI, 2 * Math.PI); k.fill(); k.fillRect(x - ep, y + 30, 2 * ep, 128);
+      k.beginPath(); k.arc(x, y, tete, 0, 2 * Math.PI); k.fill();
+      k.strokeStyle = rgba(lum, 0.62); k.lineWidth = 2.5;
+      k.beginPath(); k.arc(x, y, tete, Math.PI * 1.1, Math.PI * 1.8); k.stroke();
+      k.beginPath(); k.ellipse(x, y + 30, ep, 22, 0, Math.PI * 1.15, Math.PI * 1.65); k.stroke();
+      out[cote].push(c);
+    }
+  }
+  return out;
+}
+function faireArene3() {
+  const sieges = [], rangs = [];
+  for (let r = 0; r < D3.rangs; r++) {
+    const ax = D3.ax0 + (r + 0.5) * D3.pasR, az = D3.az0 + (r + 0.5) * D3.pasR, y = D3.y0 + r * D3.pasY;
+    // échantillonnage à pas constant le long de l'anneau
+    const pts = anneauSol3(ax, az, 720); let acc = 0, prochain = hache(r, 5) * 200;
+    const L_ = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      while (prochain <= acc + d) { const u = (prochain - acc) / d; L_.push([lerp(a[0], b[0], u), lerp(a[1], b[1], u)]); prochain += 190 + 40 * hache(r * 7 + L_.length, 9); }
+      acc += d;
+    }
+    const liste = [];
+    L_.forEach((q, j) => {
+      const id = r * 1000 + j, sect = Math.floor(j / 9);
+      liste.push({p: [q[0] + (hache(id, 1) - 0.5) * 40, y, q[1] + (hache(id, 2) - 0.5) * 30], v: Math.floor(hache(id, 3) * 3), vb: 3 + Math.floor(hache(id, 4) * 2.99),
+                  seuil: 0.18 + 0.5 * hache(r * 31 + sect, 5), ph: hache(r * 17 + sect, 6) * 6.28, cote: q[0] < 0 ? 'A' : 'B', id});
+    });
+    sieges.push(liste);
+    rangs.push({r, y, ax, az});
+  }
+  // les marches (plateau et contremarche) de chaque rangée, en segments
+  const marches = [];
+  for (let r = 0; r < D3.rangs; r++) {
+    const a0 = anneauSol3(D3.ax0 + r * D3.pasR, D3.az0 + r * D3.pasR, 64), a1 = anneauSol3(D3.ax0 + (r + 1) * D3.pasR, D3.az0 + (r + 1) * D3.pasR, 64);
+    const y = D3.y0 + r * D3.pasY - 40, y1 = y + D3.pasY;
+    const quads = [];
+    for (let i = 0; i < 64; i++) {
+      const j = (i + 1) % 64;
+      quads.push({plateau: [[a0[i][0], y, a0[i][1]], [a0[j][0], y, a0[j][1]], [a1[j][0], y, a1[j][1]], [a1[i][0], y, a1[i][1]]],
+                  contre: [[a1[i][0], y, a1[i][1]], [a1[j][0], y, a1[j][1]], [a1[j][0], y1, a1[j][1]], [a1[i][0], y1, a1[i][1]]]});
+    }
+    marches.push(quads);
+  }
+  // le mur du haut (au-delà de la dernière rangée), ses petites lumières (écrans, téléphones)
+  const R = D3.rangs, aH = anneauSol3(D3.ax0 + R * D3.pasR, D3.az0 + R * D3.pasR, 64), yH = D3.y0 + R * D3.pasY - 40;
+  const mur = aH.map((q, i) => { const b = aH[(i + 1) % 64]; return [[q[0], yH, q[1]], [b[0], yH, b[1]], [b[0], 4600, b[1]], [q[0], 4600, q[1]]]; });
+  const lumieres = [];
+  for (let i = 0; i < 420; i++) { const q = superE3(D3.ax0 + R * D3.pasR - 10, D3.az0 + R * D3.pasR - 10, hache(i, 61) * 2 * Math.PI); lumieres.push([q[0], yH + 100 + hache(i, 62) * 1500, q[1], hache(i, 63)]); }
+  // les panneaux lumineux du bord du terrain (une bande et des chevrons qui défilent)
+  const pan = anneauSol3(D3.ax0 - 140, D3.az0 - 140, 220);
+  const panLong = []; let acc = 0;
+  for (let i = 0; i < pan.length; i++) { panLong.push(acc); const b = pan[(i + 1) % pan.length]; acc += Math.hypot(b[0] - pan[i][0], b[1] - pan[i][1]); }
+  // le sol : le parquet s'arrête aux panneaux
+  const sol = anneauSol3(D3.ax0 - 140, D3.az0 - 140, 96).map(q => [q[0], 0, q[1]]);
+  // la brume : des nappes douces posées au sol, qui dérivent
+  const brumes = [];
+  for (let i = 0; i < 18; i++) { const an = hache(i, 71) * 2 * Math.PI, r = 300 + 2200 * hache(i, 72); brumes.push({an, r, y: 60 + 220 * hache(i, 73), taille: 650 + 700 * hache(i, 74), a: 0.06 + 0.06 * hache(i, 75), v: (hache(i, 76) - 0.5) * 0.08}); }
+  // un nuage de brume (sprite) et la lueur d'un projecteur
+  const nuage = toile(128, 128), kn = nuage.getContext('2d'), gr = kn.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(205,195,255,1)'); gr.addColorStop(1, 'rgba(205,195,255,0)'); kn.fillStyle = gr; kn.fillRect(0, 0, 128, 128);
+  return {sieges, rangs, marches, mur, lumieres, pan, panLong, panTotal: acc, sol, brumes, nuage, sil: silhouettes3(), jumbo: toile(640, 352)};
+}
+// la rampe : un cadre à 3 700 unités au-dessus du terrain, ses projecteurs
+const RAMPE3 = {y: 3700, x: 2700, z: 1900};
+function feux3() { const o = []; for (let i = 0; i < 6; i++) for (const z of [-RAMPE3.z, RAMPE3.z]) o.push([-RAMPE3.x + i * RAMPE3.x * 2 / 5, RAMPE3.y - 40, z]); return o; }
+const JUMBO3 = {c: [0, 1900, -4300], w: 1800, h: 1000};
+
+function fond3(C, t, exc) {
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#020108'); gr.addColorStop(0.45, '#0A0718'); gr.addColorStop(1, '#16102C');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const A = ASSETS3, [cA, cB] = [S.couleurs[0].neon, S.couleurs[1].neon];
+  // le mur du haut
+  g.beginPath(); for (const q of A.mur) { const p = polyEcran3(C, q); if (p) cheminPoly3(p); } g.fillStyle = '#100B22'; g.fill();
+  g.fillStyle = 'rgba(220,220,255,0.5)';
+  for (const l of A.lumieres) { const p = proj3(C, l); if (p[2] < D3.near || p[0] < -5 || p[0] > W + 5 || p[1] < -5 || p[1] > H + 5) continue; const s = Math.max(1.2, 9 * C.f / p[2]); g.globalAlpha = 0.25 + 0.5 * l[3] * (0.7 + 0.3 * Math.sin(t * 3 + l[3] * 20)); g.fillRect(p[0], p[1], s, s); }
+  g.globalAlpha = 1;
+  // les rangées, de la plus haute (la plus loin) à la plus basse : marches, puis la foule de la rangée
+  for (let r = D3.rangs - 1; r >= 0; r--) {
+    const y0 = 26 + 5 * (r % 2) + r, y1 = 20 + 2 * r;
+    g.beginPath(); for (const q of A.marches[r]) { const p = polyEcran3(C, q.plateau); if (p) cheminPoly3(p); } g.fillStyle = `rgb(${y0},${y0 - 6},${y0 + 24})`; g.fill();
+    foule3(C, t, exc, r);
+    g.beginPath(); for (const q of A.marches[r]) { const p = polyEcran3(C, q.contre); if (p) cheminPoly3(p); } g.fillStyle = `rgb(${y1},${y1 - 6},${y1 + 20})`; g.fill();
+  }
+  jumbo3(C, t);
+  rampe3(C, t, exc);
+  panneaux3(C, t, cA, cB);
+}
+function foule3(C, t, exc, r) {
+  const A = ASSETS3, L_ = A.sieges[r], vis = [];
+  for (const s of L_) {
+    const p = proj3(C, s.p);
+    if (p[2] < D3.near * 4 || p[0] < -120 || p[0] > W + 120 || p[1] < -40 || p[1] > H + 400) continue;
+    vis.push([p, s]);
+  }
+  vis.sort((a, b) => b[0][2] - a[0][2]);
+  for (const [p, s] of vis) {
+    const k = C.f / p[2], h = 400 * k, w = h * 0.5;
+    if (h < 2) continue;
+    const debout = cl((exc - s.seuil) * 2.6), saut = debout * (12 + 22 * Math.abs(Math.sin(t * 8.5 + s.ph))) * k;
+    const spr = A.sil[s.cote];
+    if (debout < 1) g.drawImage(spr[s.v], p[0] - w / 2, p[1] - h * 0.9, w, h);
+    if (debout > 0) { g.globalAlpha = debout; g.drawImage(spr[s.vb], p[0] - w / 2, p[1] - h * 0.9 - saut, w, h); g.globalAlpha = 1; }
+  }
+  // les flashs des appareils photo (plus nombreux quand la salle s'enflamme)
+  const seau = Math.floor(t * 15), n = Math.round(0.6 + 4 * exc * exc);
+  for (let j = 0; j < n; j++) {
+    const s = L_[Math.floor(hache(seau * 97 + j * 13, r + 81) * L_.length)];
+    if (!s) continue;
+    const p = proj3(C, ad3(s.p, [0, 300, 0]));
+    if (p[2] < D3.near * 4 || p[0] < 0 || p[0] > W || p[1] < 0 || p[1] > H) continue;
+    const k = C.f / p[2], a = (1 - (t * 15 - seau)) * (0.6 + 0.4 * hache(seau, j)), rr = 46 * k;
+    lueur(p[0], p[1], rr * 2.2, '#FFFFFF', a * 0.9);
+    g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(p[0] - rr * 0.08, p[1] - rr * 0.7, rr * 0.16, rr * 1.4); g.fillRect(p[0] - rr * 0.7, p[1] - rr * 0.08, rr * 1.4, rr * 0.16);
+  }
+}
+function panneaux3(C, t, cA, cB) {
+  const A = ASSETS3, P = A.pan, n = P.length, hb = 120;
+  g.beginPath();
+  for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; const p = polyEcran3(C, [[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], hb, b[1]], [a[0], hb, a[1]]]); if (p) cheminPoly3(p); }
+  g.fillStyle = '#07060E'; g.fill();
+  const dec = (t * 420) % 240;
+  for (const [col, par] of [[cA, 0], [cB, 1]]) {
+    g.beginPath();
+    for (let i = 0; i < n; i++) {
+      const a = P[i], b = P[(i + 1) % n], s0 = A.panLong[i], ln = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (((a[0] + b[0]) < 0 ? 0 : 1) !== par) continue;
+      for (let s = Math.ceil((s0 - dec) / 120) * 120 + dec; s < s0 + ln - 60; s += 120) {
+        const u0 = (s - s0) / ln, u1 = (s + 50 - s0) / ln, q = u => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
+        const p0 = q(u0), p1 = q(Math.min(1, u1)), p2 = q(Math.min(1, u1 + 0.25 * 50 / ln)), p3 = q(Math.min(1, u0 + 0.25 * 50 / ln));
+        const pe = polyEcran3(C, [[p0[0], 18, p0[1]], [p1[0], 18, p1[1]], [p2[0], hb - 18, p2[1]], [p3[0], hb - 18, p3[1]]]);
+        if (pe) cheminPoly3(pe);
+      }
+    }
+    g.fillStyle = rgba(col, 0.6); g.fill();
+  }
+}
+function rampe3(C, t, exc) {
+  const y = RAMPE3.y, X = RAMPE3.x, Z = RAMPE3.z;
+  const seg = [[[-X, y, -Z], [X, y, -Z]], [[X, y, -Z], [X, y, Z]], [[X, y, Z], [-X, y, Z]], [[-X, y, Z], [-X, y, -Z]]];
+  g.save(); g.strokeStyle = 'rgba(120,110,170,0.35)'; g.lineCap = 'round';
+  for (const [a, b] of seg) for (const dy of [0, 60]) {
+    const p = polyEcran3(C, [ad3(a, [0, dy, 0]), ad3(b, [0, dy, 0]), ad3(b, [0, dy + 1, 0])]);
+    if (!p) continue;
+    g.lineWidth = Math.max(1, 14 * echelle3(C, lp3(a, b, 0.5))); g.beginPath(); g.moveTo(p[0][0], p[0][1]); g.lineTo(p[1][0], p[1][1]); g.stroke();
+  }
+  g.restore();
+  for (const f of feux3()) {
+    const p = proj3(C, f); if (p[2] < D3.near) continue;
+    const s = C.f / p[2];
+    g.fillStyle = '#1C1830'; g.fillRect(p[0] - 40 * s, p[1] - 50 * s, 80 * s, 50 * s);
+    lueur(p[0], p[1] + 8 * s, 160 * s, '#FFF4DC', 0.7 + 0.3 * exc);
+  }
+}
+// les faisceaux des projecteurs : ils balaient, se croisent, et se braquent au centre quand la salle s'enflamme
+function faisceaux3(C, t, exc) {
+  const [cA, cB] = [S.couleurs[0].neon, S.couleurs[1].neon], F = feux3();
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 4; i++) {
+    const src = F[[1, 4, 7, 10][i]], col = i === 0 ? cA : i === 3 ? cB : '#FFF4DC';
+    const an = t * (0.5 + 0.2 * exc) + i * 1.9, rr = 1500 * (1 - 0.7 * exc);
+    const cible = [Math.sin(an) * rr + (i < 2 ? -1 : 1) * 260 * exc, 0, Math.cos(an * 0.8) * rr * 0.5];
+    const ap = proj3(C, src); if (ap[2] < D3.near) continue;
+    const cercle = []; for (let j = 0; j < 18; j++) { const f = j / 18 * 2 * Math.PI; const p = proj3(C, [cible[0] + Math.cos(f) * 420, 0, cible[2] + Math.sin(f) * 420]); if (p[2] < D3.near) { cercle.length = 0; break; } cercle.push(p); }
+    if (!cercle.length) continue;
+    const hull = enveloppe3(cercle.concat([ap])), pc = proj3(C, cible);
+    const gr = g.createLinearGradient(ap[0], ap[1], pc[0], pc[1]);
+    gr.addColorStop(0, rgba(col, 0.22 + 0.12 * exc)); gr.addColorStop(1, rgba(col, 0.03));
+    g.fillStyle = gr; g.beginPath(); cheminPoly3(hull); g.fill();
+    g.globalAlpha = 0.5 + 0.3 * exc; g.beginPath(); cheminPoly3(cercle); g.fillStyle = rgba(col, 0.12); g.fill(); g.globalAlpha = 1;
+  }
+  g.restore();
+}
+// l'écran géant : cadre, câbles, et son contenu (score, coup, ralenti) dessiné sur une toile plaquée en perspective
+function contenuJumbo3(t) {
+  const c = ASSETS3.jumbo, k = c.getContext('2d'), w = c.width, h = c.height;
+  k.setTransform(1, 0, 0, 1, 0, 0); k.fillStyle = '#05040C'; k.fillRect(0, 0, w, h);
+  const ts = tempsScene(t), hh = Math.min(ts.hud, S.ko), st = etatHud(hh), cA = S.couleurs[0].neon, cB = S.couleurs[1].neon;
+  const ecrit = (s, x, y, taille, col, al = 1) => { k.globalAlpha = al; k.font = FB(taille); k.textAlign = 'center'; k.fillStyle = col; k.fillText(s, x, y); k.globalAlpha = 1; };
+  const lu = k.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.6); lu.addColorStop(0, rgba(mixHex(cA, cB), 0.32)); lu.addColorStop(1, rgba(mixHex(cA, cB), 0));
+  k.fillStyle = lu; k.fillRect(0, 0, w, h);
+  if (t >= S.rounds[0].t0 && !COUV) {
+    let der = null;
+    for (let i = S.attaques.length - 1; i >= 0; i--) { const a = S.attaques[i], dt = hh - a.t; if (dt >= 0 && dt < 1.1 && a.genre !== 'lf') { der = a; break; } if (dt >= 1.1) break; }
+    const clig = Math.sin(t * 14) > -0.2;
+    if (ts.ral) { ecrit(S.textes.ralenti, w / 2, h * 0.45, 70, '#FFFFFF'); if (S.ralenti.serie) ecrit(`SÉRIE ${S.ralenti.serie}-0`, w / 2, h * 0.78, 58, LIME); }
+    else if (der && !ts.gel && t < S.ko) { const e = {'2': '+2', '3': '+3', dunk: 'DUNK', contre: 'CONTRE'}[der.genre]; ecrit(e, w / 2, h * 0.68, e.length > 2 ? 104 : 170, clig ? S.couleurs[der.qui].neon : '#FFFFFF'); }
+    else {
+      const r = roundDe(hh);
+      ecrit(`${r.q <= 4 ? 'Q' + r.q : 'PROL.'}  ${chronoDe(hh)}`, w / 2, h * 0.3, 52, '#CFC8F0');
+      ecrit(String(st.cum[0]), w * 0.28, h * 0.8, 130, cA); ecrit('–', w / 2, h * 0.76, 80, '#FFFFFF'); ecrit(String(st.cum[1]), w * 0.72, h * 0.8, 130, cB);
+    }
+  }
+  k.fillStyle = 'rgba(255,255,255,0.04)'; for (let y = 0; y < h; y += 4) k.fillRect(0, y, w, 1);
+}
+function jumbo3(C, t) {
+  const J = JUMBO3, cx = J.c[0], cy = J.c[1], z = J.c[2], hw = J.w / 2, hh = J.h / 2;
+  const coin = (u, v) => [cx + lerp(-hw, hw, u), cy + lerp(hh, -hh, v), z];
+  const cadre = polyEcran3(C, [coin(-0.04, -0.06), coin(1.04, -0.06), coin(1.04, 1.06), coin(-0.04, 1.06)]);
+  if (!cadre) return;
+  const ctr = proj3(C, J.c); if (ctr[0] < -W || ctr[0] > 2 * W || ctr[1] < -H || ctr[1] > 2 * H) return;
+  g.save(); g.strokeStyle = '#2A2540'; g.lineWidth = Math.max(1, 8 * echelle3(C, J.c));
+  for (const x of [-hw * 0.7, hw * 0.7]) { const a = proj3(C, [x, cy + hh * 1.06, z]), b = proj3(C, [x, 4600, z]); if (a[2] > D3.near && b[2] > D3.near) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } }
+  g.restore();
+  g.beginPath(); cheminPoly3(cadre); g.fillStyle = '#0D0A18'; g.fill();
+  const [cA, cB] = [S.couleurs[0].neon, S.couleurs[1].neon], gr = g.createLinearGradient(cadre[0][0], 0, cadre[1][0], 0);
+  gr.addColorStop(0, cA); gr.addColorStop(1, cB); g.strokeStyle = gr; g.lineWidth = Math.max(1.5, 10 * echelle3(C, J.c)); g.stroke();
+  contenuJumbo3(t);
+  // la toile plaquée en perspective : une grille de triangles, chacun en transformation affine exacte
+  const img = ASSETS3.jumbo, NX = 4, NY = 2, iw = img.width, ih = img.height;
+  const pts = []; for (let j = 0; j <= NY; j++) { pts.push([]); for (let i = 0; i <= NX; i++) pts[j].push(proj3(C, coin(i / NX, j / NY))); }
+  const tri = (p0, p1, p2, s0, s1, s2) => {
+    const d = (s1[0] - s0[0]) * (s2[1] - s0[1]) - (s2[0] - s0[0]) * (s1[1] - s0[1]);
+    if (Math.abs(d) < 1e-9) return;
+    const a = ((p1[0] - p0[0]) * (s2[1] - s0[1]) - (p2[0] - p0[0]) * (s1[1] - s0[1])) / d, b = ((p1[1] - p0[1]) * (s2[1] - s0[1]) - (p2[1] - p0[1]) * (s1[1] - s0[1])) / d;
+    const c = ((p2[0] - p0[0]) * (s1[0] - s0[0]) - (p1[0] - p0[0]) * (s2[0] - s0[0])) / d, dd = ((p2[1] - p0[1]) * (s1[0] - s0[0]) - (p1[1] - p0[1]) * (s2[0] - s0[0])) / d;
+    g.save(); g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.closePath();
+    g.lineWidth = 1.2; g.strokeStyle = '#05040C'; g.clip();
+    g.setTransform(a, b, c, dd, p0[0] - a * s0[0] - c * s0[1], p0[1] - b * s0[0] - dd * s0[1]);
+    g.drawImage(img, 0, 0); g.restore();
+  };
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const s = (u, v) => [u / NX * iw, v / NY * ih];
+    tri(pts[j][i], pts[j][i + 1], pts[j + 1][i + 1], s(i, j), s(i + 1, j), s(i + 1, j + 1));
+    tri(pts[j][i], pts[j + 1][i + 1], pts[j + 1][i], s(i, j), s(i + 1, j + 1), s(i, j + 1));
+  }
+}
+
+// ---------------------------------------------------------------------------------------------- le parquet
+// Le parquet en perspective : lames, lignes du terrain (cercle central, raquettes, arcs à 3 points) en rubans de
+// largeur réelle, reflets des joueurs, ombres portées, flaques de lumière, anneau de combat aux couleurs des équipes.
+function rubans3(C, segs, larg) {
+  g.beginPath();
+  for (const [a, b] of segs) {
+    const d = sb3(b, a), n = nz3([-d[2], 0, d[0]]), h = larg / 2;
+    const p = polyEcran3(C, [ax3(a, n, h), ax3(b, n, h), ax3(b, n, -h), ax3(a, n, -h)]);
+    if (p) cheminPoly3(p);
+  }
+}
+function arcSol3(cx, cz, r, a0, a1, n = 40) { const o = []; for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); o.push([cx + Math.cos(a) * r, 0, cz + Math.sin(a) * r]); } const s = []; for (let i = 0; i + 1 < o.length; i++) s.push([o[i], o[i + 1]]); return s; }
+function lignesTerrain3() {
+  const X = 4667, Z = 2500, segs = [], l = (a, b) => segs.push([[a[0], 0, a[1]], [b[0], 0, b[1]]]);
+  l([-X, -Z], [X, -Z]); l([X, -Z], [X, Z]); l([X, Z], [-X, Z]); l([-X, Z], [-X, -Z]); l([0, -Z], [0, Z]);
+  segs.push(...arcSol3(0, 0, 600, 0, 2 * Math.PI, 64));
+  for (const s of [-1, 1]) {
+    const xb = s * (X - 525), xl = s * (X - 1933);
+    l([s * X, -816], [xl, -816]); l([xl, -816], [xl, 816]); l([xl, 816], [s * X, 816]); l([s * X, 816], [s * X, -816]);
+    segs.push(...arcSol3(xl, 0, 600, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? 1.5 * Math.PI : Math.PI / 2, 24));
+    l([s * X, -2200], [xb - s * 300, -2200]); l([s * X, 2200], [xb - s * 300, 2200]);
+    const a = Math.asin(2200 / 2250);
+    segs.push(...arcSol3(xb, 0, 2250, s > 0 ? Math.PI - a : -a, s > 0 ? Math.PI + a : a, 40));
+  }
+  return segs;
+}
+let LIGNES3 = null;
+function parquet3(C, t, exc, PS, persos) {
+  const A = ASSETS3, [cA, cB] = [S.couleurs[0].neon, S.couleurs[1].neon];
+  const sol = polyEcran3(C, A.sol);
+  if (!sol) return;
+  g.beginPath(); cheminPoly3(sol); g.fillStyle = '#120C1E'; g.fill();
+  const c0 = proj3(C, [0, 0, 0]), rr = Math.max(W, H) * 0.9;
+  const gr = g.createRadialGradient(c0[0], c0[1], 0, c0[0], c0[1], rr);
+  gr.addColorStop(0, 'rgba(70,52,100,0.55)'); gr.addColorStop(0.5, 'rgba(40,28,62,0.3)'); gr.addColorStop(1, 'rgba(4,3,8,0)');
+  g.save(); g.beginPath(); cheminPoly3(sol); g.clip();
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  // les reflets des joueurs dans le parquet brillant (aplats)
+  g.save(); g.globalAlpha = 0.17;
+  for (const it of persos) { g.fillStyle = it.mat[0]; dessinePart3(it, C, 'aplat', q => proj3(C, [q[0], -q[1], q[2]])); }
+  g.restore();
+  // les lames (dans le sens de la longueur du terrain), en rubans fins
+  const lames = []; for (let z = -5100; z <= 5100; z += 80) lames.push([[-7000, 0, z], [7000, 0, z]]);
+  rubans3(C, lames, 3.2); g.fillStyle = 'rgba(255,190,140,0.07)'; g.fill();
+  // les lignes du terrain
+  rubans3(C, LIGNES3 || (LIGNES3 = lignesTerrain3()), 16); g.fillStyle = 'rgba(255,255,255,0.22)'; g.fill();
+  // les flaques de lumière sous les athlètes, l'anneau de combat
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (const k of [0, 1]) {
+    const x = PS[k].x, p = proj3(C, [x, 0, 0]); if (p[2] < D3.near) continue;
+    const cer = []; for (let j = 0; j < 24; j++) { const f = j / 24 * 2 * Math.PI; cer.push([x + Math.cos(f) * 330, 0, Math.sin(f) * 330]); }
+    const pe = polyEcran3(C, cer); if (!pe) continue;
+    const s = C.f / p[2], gl = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], 330 * s);
+    gl.addColorStop(0, rgba(k ? cB : cA, 0.3 + 0.2 * exc)); gl.addColorStop(1, rgba(k ? cB : cA, 0));
+    g.fillStyle = gl; g.beginPath(); cheminPoly3(pe); g.fill();
+  }
+  for (const [w, a] of [[80, 0.07], [30, 0.2], [9, 0.85]]) {
+    rubans3(C, arcSol3(0, 0, 600, Math.PI / 2, 1.5 * Math.PI, 40), w); g.fillStyle = rgba(cA, a); g.fill();
+    rubans3(C, arcSol3(0, 0, 600, -Math.PI / 2, Math.PI / 2, 40), w); g.fillStyle = rgba(cB, a); g.fill();
+  }
+  g.restore();
+  // les ombres : contact sous les pieds, puis le corps projeté par la lumière du haut (une seule passe : pas de cumul)
+  for (const k of [0, 1]) {
+    const x = PS[k].x, hgt = PS[k].haut || 0, sc = 1 - cl(hgt / 700) * 0.6;
+    const cer = []; for (let j = 0; j < 20; j++) { const f = j / 20 * 2 * Math.PI; cer.push([x + Math.cos(f) * 170 * sc, 0, Math.sin(f) * 120 * sc]); }
+    const pe = polyEcran3(C, cer); if (pe) { g.beginPath(); cheminPoly3(pe); g.fillStyle = `rgba(0,0,0,${0.5 * sc})`; g.fill(); }
+  }
+  g.save(); g.globalAlpha = 0.3; g.fillStyle = '#000';
+  g.beginPath();
+  for (const it of persos) {
+    const n = it.part.P.length, pts = [];
+    for (let i = 0; i < n; i++) { const q = it.part.P[i]; const p = proj3(C, [q[0] + q[1] * 0.22, 1, q[2] - q[1] * 0.3]); if (p[2] < D3.near) { pts.length = 0; break; } pts.push(p); }
+    if (pts.length > 2) cheminPoly3(enveloppe3(pts));
+  }
+  g.fill('nonzero'); g.restore();
+  g.restore();
+}
+
+// ---------------------------------------------------------------------------------------------- le monde à l'instant t
+function brume3(C, t, items) {
+  const A = ASSETS3;
+  for (const b of A.brumes) {
+    const an = b.an + t * b.v, q = [Math.cos(an) * b.r, b.y, Math.sin(an) * b.r * 0.8], p = proj3(C, q);
+    if (p[2] < D3.near * 3) continue;
+    const s = C.f / p[2], tl = Math.min(b.taille * s, W * 0.9);
+    if (p[0] + tl < 0 || p[0] - tl > W || p[1] + tl * 0.4 < 0 || p[1] - tl * 0.4 > H) continue;
+    items.push({z: p[2], dessin: () => { g.save(); g.globalAlpha = b.a; g.drawImage(A.nuage, p[0] - tl, p[1] - tl * 0.35, 2 * tl, 0.7 * tl); g.restore(); }});
+  }
+}
+// l'athlète vu par la caméra : ses volumes (avec la profondeur) et ses points à l'écran
+function persos3(PS, C) {
+  const out = [], pts = [];
+  for (const k of [0, 1]) {
+    const c = corps3(k, PS[k]);
+    out.push(...c.items);
+    pts[k] = points3(k, PS[k], c.J);
+  }
+  profondeurs3(out, C);
+  return {items: out, pts};
+}
+function monde3(t, ts, C, PS, exc, opts = {}) {
+  const T = ts.T, combat = t >= S.rounds[0].t0 && t < S.ko;
+  // les lumières de l'image : la principale vient d'en haut et de la droite de l'écran (une moitié d'ombre sur chaque
+  // volume, comme le cel-shading de la 2D) ; le contre-jour, de derrière à gauche, pose un liseré aux couleurs de
+  // l'équipe sur le bord du côté de l'ombre
+  const vers = nz3([C.p[0] - C.cible[0], 0, C.p[2] - C.cible[2]]), gauche = nz3(cr3(vers, HAUT3));
+  LK3 = nz3(ad3(ad3(sc3(HAUT3, 0.55), sc3(vers, 0.2)), sc3(gauche, -0.78)));
+  LR3 = nz3(ad3(ad3(sc3(vers, -0.75), sc3(HAUT3, 0.3)), sc3(gauche, 0.6)));
+  fond3(C, t, exc);
+  const P = persos3(PS, C);
+  Q3 = P.pts;
+  parquet3(C, t, exc, PS, P.items);
+  faisceaux3(C, t, exc);
+  // chaque athlète est un groupe (le plus loin d'abord) : sa silhouette encrée, puis ses volumes du fond vers l'avant ;
+  // le ballon tenu est dans le groupe de celui qui le tient
+  const items = [0, 1].map(k => {
+    const L_ = P.items.filter(it => it.k === k).map(it => ({z: it.z, dessin: () => dessinePart3(it, C)}));
+    if (P.pts[k].ballon) { const p = proj3(C, P.pts[k].ballon); L_.push({z: p[2] - 2, dessin: () => balle(p[0], p[1], RB * C.f / p[2], T * 3)}); }
+    L_.sort((a, b) => b.z - a.z);
+    const parts = P.items.filter(it => it.k === k);
+    return {z: dt3(sb3(P.pts[k].hanche, C.p), C.w), dessin: () => { silhouette3(parts, C); for (const x of L_) x.dessin(); }};
+  });
+  // au ralenti : des images rémanentes de l'attaquant
+  if (ts.ral && opts.posesA) {
+    const k = S.ralenti.qui, z0 = dt3(sb3(P.pts[k].hanche, C.p), C.w);
+    items.push({z: z0 + 400, dessin: () => {
+      g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = couleursAthlete(k, 0).maillot[2];
+      for (let j = 3; j >= 1; j--) { g.globalAlpha = 0.14 / j + 0.04; for (const it of corps3(k, opts.posesA(T - j * 0.05)[k]).items) dessinePart3(it, C, 'aplat'); }
+      g.restore(); }});
+  }
+  brume3(C, t, items);
+  items.sort((a, b) => b.z - a.z);
+  for (const it of items) it.dessin();
+  if (combat && opts.posesA) trainees3(T, opts.posesA, C);
+  if (combat) effets3(T, C, P.pts, PS, ts.ral ? S.ralenti.i : -1);
+  return P.pts;
+}
+
+// ---------------------------------------------------------------------------------------------- les effets en 3D
+// Les étincelles, anneaux, éclats, gouttes de sueur et l'orbe sont ceux de la 2D, posés au point projeté à la bonne
+// échelle ; les ondes de choc, fissures, débris, trajectoires des ballons et du projectile sont en 3D.
+const ecran3 = (C, q) => { const p = proj3(C, q); return {x: p[0], y: p[1], s: C.f / Math.max(D3.near, p[2]), z: p[2]}; };
+function trainees3(T, posesA, C) {
+  const i = actionDe(T);
+  if (i < 0) return;
+  const a = S.attaques[i], k = a.qui, v = a.variante || (a.genre === '2' ? variante(i) : null), col = S.couleurs[k].neon;
+  const quoi = v === 'pied' ? ['pied'] : a.genre === 'dunk' ? ['main', 'mainB'] : ['main'];
+  for (const q of quoi) {
+    const pts = [];
+    for (let j = 0; j < 7; j++) {
+      const F = posesA(T - j * 0.022)[k], J = squelette3(F.P, F.cible || null);
+      pts.push(proj3(C, versMonde3(F, k, q === 'pied' ? J.chA : q === 'mainB' ? J.B.m : J.A.m)));
+    }
+    const s = C.f / Math.max(D3.near, pts[0][2]), vit = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]) / 0.022;
+    if (vit > 900 * s) ruban(pts.map(p => [p[0], p[1]]), col, cl(vit / (4000 * s), 0.4, 1) * 26 * s);
+  }
+}
+function ballon3(k, T, type = 'A') {
+  const F = poses3(T, T)[k], J = squelette3(F.P, F.cible || null);
+  return versMonde3(F, k, ballon3L(J, type));
+}
+function cercleSol3(C, x, z, r, col, w, a) {
+  rubans3(C, arcSol3(x, z, r, 0, 2 * Math.PI, 48), w); g.globalAlpha = a; g.fillStyle = col; g.fill(); g.globalAlpha = 1;
+}
+function effets3(T, C, Q, PS, seul = -1) {
+  for (let i = 0; i < S.attaques.length; i++) {
+    const a = S.attaques[i];
+    if (T < a.t0 - 0.05 || T > a.t + 1.4 || (seul >= 0 && i !== seul)) continue;   // au ralenti : le seul coup rejoué
+    const k = a.qui, d = 1 - k, col = S.couleurs[k].neon, dt = T - a.t, dir = k === 0 ? 1 : -1, seed = i * 101 + 7;
+    const cible3 = Q[d].torse, ce = ecran3(C, cible3);
+    if (a.genre === '3' && dt < 0) {                                // la charge, puis le projectile d'énergie en 3D
+      const {vol} = tempsAtt(a), rel = a.t - vol;
+      if (T < rel) {
+        const b = ecran3(C, Q[k].ballon || Q[k].maA), u = cl((T - a.t0) / Math.max(0.05, rel - a.t0));
+        lueur(b.x, b.y, (70 + 150 * u) * b.s, col, 0.3 + 0.5 * u);
+        avecE3(b.s, () => anneau(b.x, b.y, col, 90 * b.s, (T - a.t0) % 0.2, 0.2, 8));
+      } else {
+        const dep = ballon3(k, rel - 1e-3), u = cl((T - rel) / vol), arc = a.variante === 'suspension' ? 300 : 150;
+        const P_ = uu => ax3(lp3(dep, cible3, eio(uu)), HAUT3, Math.sin(Math.PI * uu) * arc);
+        const tr = []; for (let j = 0; j < 12; j++) { const p = proj3(C, P_(cl(u - j * 0.045))); tr.unshift([p[0], p[1]]); }
+        const p = ecran3(C, P_(u));
+        trainee(tr, col, 46 * p.s); avecE3(p.s, () => orbe(p.x, p.y, 30 * p.s, col, T * 14)); balle(p.x, p.y, 27 * p.s, T * 20);
+      }
+    }
+    if (a.genre === 'lf' && dt < 0 && dt > -0.1) {
+      const u = cl((T - (a.t - 0.1)) / 0.1), m = Q[k].maA, p0 = ecran3(C, lp3(m, cible3, Math.max(0, u - 0.3))), p1 = ecran3(C, lp3(m, cible3, u));
+      trainee([[p0.x, p0.y], [p1.x, p1.y]], col, 10 * p1.s); lueur(p1.x, p1.y, 40 * p1.s, col, 0.9);
+    }
+    if (a.genre === 'dunk' && dt < 0 && dt > -0.4) {               // la chute : des lignes de vitesse au-dessus de lui
+      g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = col;
+      for (let j = 0; j < 9; j++) {
+        const ox = (hache(seed, j) - 0.5) * 160, ln = 80 + 140 * hache(seed + 1, j), h = Q[k].hanche;
+        const p0 = proj3(C, [h[0] + ox, h[1] + 260 + ln, (hache(seed + 2, j) - 0.5) * 120]), p1 = proj3(C, [h[0] + ox, h[1] + 260, (hache(seed + 2, j) - 0.5) * 120]);
+        if (p0[2] < D3.near || p1[2] < D3.near) continue;
+        g.lineWidth = 3 * C.f / p1[2]; g.globalAlpha = 0.6; g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke();
+      }
+      g.restore();
+    }
+    if (a.genre === 'contre' && dt > -0.08 && dt < 0.22) {        // l'arc tranchant autour de l'épaule
+      const u = cl((dt + 0.08) / 0.3), e = ecran3(C, Q[k].epA), r = 190 * e.s;
+      const sx = proj3(C, ax3(Q[k].epA, [dir, 0, 0], 100))[0] > e.x ? 1 : -1;
+      g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+      for (const [w, a_, cc] of [[30, 0.35, col], [12, 0.9, col], [4, 1, '#FFFFFF']]) {
+        g.strokeStyle = cc; g.globalAlpha = a_ * (1 - u * 0.8); g.lineWidth = w * e.s;
+        const a0 = sx > 0 ? -2.2 : Math.PI + 2.2, a1 = sx > 0 ? lerp(-2.2, 0.9, eo(u)) : lerp(Math.PI + 2.2, Math.PI - 0.9, eo(u));
+        g.beginPath(); g.arc(e.x, e.y, r, Math.min(a0, a1), Math.max(a0, a1)); g.stroke();
+      }
+      g.restore();
+    }
+    if (dt < 0) continue;
+    if (a.genre === 'contre' && dt < 0.9) {                          // le ballon chassé par le contre (il s'envole)
+      const b0 = ballon3(d, a.t - 1e-3, 'A'), p = ecran3(C, [b0[0] + dir * 950 * dt, b0[1] + 900 * dt - 0.5 * 2600 * dt * dt, b0[2] + 300 * dt]);
+      if (p.z > D3.near) balle(p.x, p.y, 27 * p.s, dt * 25);
+    }
+    if (a.genre === 'dunk' && dt >= 0.03 && dt < 0.7) {              // le ballon écrasé rebondit sur le parquet
+      const x = cible3[0] + dir * (dt < 0.16 ? 80 * dt : 12.8 + 1300 * (dt - 0.16));
+      let y;
+      if (dt < 0.16) y = lerp(cible3[1], 27, ei(dt / 0.16));
+      else { const w = dt - 0.16; y = 27 + (w < 0.5 ? 300 * Math.sin(Math.PI * w / 0.5) : 110 * Math.max(0, Math.sin(Math.PI * cl((w - 0.5) / 0.32)))); }
+      const p = ecran3(C, [x, y, 140 * dt]); if (p.z > D3.near) balle(p.x, p.y, 27 * p.s, dt * 12);
+    }
+    if (a.genre === 'lf') { avecE3(ce.s, () => { etoile(ce.x, ce.y, col, 60 * ce.s, dt, seed, 8); eclats(ce.x, ce.y, col, 10, 380 * ce.s, dt, seed, 0.6); }); continue; }
+    const tail = {'2': 1, '3': 1.4, dunk: 1.9, contre: 1.2}[a.genre], te = ecran3(C, Q[d].tete);
+    const sd = proj3(C, ax3(Q[d].tete, [dir, 0, 0], 100))[0] > te.x ? 1 : -1;
+    avecE3(ce.s, () => {
+      sueur(te.x, te.y, sd, dt, seed + 31, a.genre === '2' ? 8 : 12);
+      etoile(ce.x, ce.y, col, 150 * tail * ce.s, dt, seed, 12);
+      anneau(ce.x, ce.y, col, 230 * tail * ce.s, dt, 0.32, 18);
+      if (a.genre !== '2') anneau(ce.x, ce.y, '#FFFFFF', 330 * tail * ce.s, dt - 0.04, 0.42, 10);
+      eclats(ce.x, ce.y, col, a.genre === '2' ? 26 : 44, 900 * tail * ce.s, dt, seed, 1);
+    });
+    if (a.genre === 'dunk') {                                        // l'onde de choc au sol, les fissures, les débris
+      const x = PS[d].x, ps = ecran3(C, [x, 0, 0]);
+      avecE3(ps.s, () => poussiere(ps.x, ps.y, dt, seed + 50, 12, 1.2, col));
+      g.save(); g.globalCompositeOperation = 'lighter';
+      for (const [r1, du, w, cc, d0] of [[2600, 0.55, 60, col, 0], [2000, 0.5, 26, '#FFFFFF', 0.05]]) {
+        const u = cl((dt - d0) / du); if (u <= 0 || u >= 1) continue;
+        cercleSol3(C, x, 0, r1 * eo(u), cc, w * (1 - u) + 4, 1 - u);
+      }
+      if (dt < 0.9) {
+        const segs = [];
+        for (let j = 0; j < 7; j++) { let p = [x, 0, 0]; const an = j / 7 * 2 * Math.PI + hache(seed, j); for (let s = 0; s < 5; s++) { const q = [p[0] + Math.cos(an + (hache(seed + j, s) - 0.5) * 0.9) * 150, 0, p[2] + Math.sin(an + (hache(seed + j, s) - 0.5) * 0.9) * 150]; segs.push([p, q]); p = q; } }
+        rubans3(C, segs, 14); g.globalAlpha = 1 - dt / 0.9; g.fillStyle = col; g.fill(); g.globalAlpha = 1;
+      }
+      g.restore();
+      if (dt < 1.0) for (let j = 0; j < 18; j++) {
+        const an = hache(seed + 4, j) * 2 * Math.PI, v = 500 + 700 * hache(seed + 5, j), vy = 900 + 700 * hache(seed + 6, j);
+        const y = vy * dt - 0.5 * 2600 * dt * dt; if (y < -5) continue;
+        const p = ecran3(C, [x + Math.cos(an) * v * dt, y, Math.sin(an) * v * dt * 0.7]); if (p.z < D3.near) continue;
+        const r = (10 + 18 * hache(seed + 7, j)) * p.s;
+        g.save(); g.translate(p.x, p.y); g.rotate(dt * 12 * (hache(seed + 8, j) - 0.5)); g.globalAlpha = 1 - dt;
+        poly([[-r, -r * 0.6], [r * 0.8, -r], [r, r * 0.5], [-r * 0.4, r]], j % 3 ? '#2A2342' : col, 'rgba(255,255,255,0.4)', 1.5);
+        g.restore();
+      }
+    }
+  }
+}
+// les confettis du K.O., en 3D : deux canons au bord du terrain, puis une chute lente qui papillonne
+function confettis3(C, t) {
+  const u0 = t - (S.ko + 0.95); if (u0 < 0) return;
+  const cols = [S.couleurs[0].neon, S.couleurs[1].neon, LIME, '#FFFFFF', '#FFD23F'];
+  g.save();
+  for (let i = 0; i < 320; i++) {
+    const u = u0 - hache(i, 202) * 1.4; if (u < 0) continue;
+    let x, y, z;
+    if (i % 3 === 0) {                                   // les canons, au bord du terrain, tirent vers le centre
+      const cote = i % 2 ? 1 : -1, vx = -cote * (1200 + 1600 * hache(i, 203)), vy = 2200 + 1400 * hache(i, 204), vz = (hache(i, 209) - 0.5) * 900;
+      const tf = Math.min(u, 0.7);
+      x = cote * 1500 + vx * tf * (1 - tf * 0.5); y = 40 + vy * tf - 2400 * tf * tf; z = -300 + 900 * hache(i, 205) + vz * tf;
+      if (u > 0.7) { const w = u - 0.7; x += vx * 0.08 * w + 90 * Math.sin(w * 3 + i); z += 60 * Math.cos(w * 2.6 + i); y -= (220 + 160 * hache(i, 206)) * w; }
+    } else {                                             // la pluie qui tombe de la rampe, sur tout le terrain
+      x = (hache(i, 210) - 0.5) * 3400 + 110 * Math.sin(u * 2.2 + i); z = -1000 + 1900 * hache(i, 211) + 70 * Math.cos(u * 1.9 + i);
+      y = 2300 + 500 * hache(i, 212) - (300 + 200 * hache(i, 206)) * u;
+    }
+    if (y < 0) continue;
+    const p = proj3(C, [x, y, z]); if (p[2] < D3.near) continue;
+    const s = C.f / p[2], rot = u * (5 + 7 * hache(i, 207)), fl = Math.abs(Math.cos(u * (6 + 6 * hache(i, 208))));
+    if (p[0] < -40 || p[0] > W + 40 || p[1] < -40 || p[1] > H + 40) continue;
+    g.setTransform(Math.cos(rot), Math.sin(rot), -Math.sin(rot), Math.cos(rot), p[0], p[1]);
+    g.fillStyle = cols[i % 5]; g.fillRect(-22 * s, -14 * s * fl, 44 * s, 28 * s * fl + 1);
+  }
+  g.restore(); g.setTransform(1, 0, 0, 1, 0, 0);
+}
+function voileRalenti3(u, C) {
+  const a = u < 0.12 ? u / 0.12 : u > 0.9 ? (1 - u) / 0.1 : 1;
+  g.save(); g.globalAlpha = 0.24 * a; g.fillStyle = '#0A1240'; g.fillRect(0, 0, W, H); g.restore();
+  const r = S.ralenti, P = Q3[1 - r.qui] || Q3[0];
+  if (!P) return;
+  const c = ecran3(C, P.torse);
+  g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,255,255,0.22)';
+  for (let i = 0; i < 40; i++) { const an = hache(i, 77) * 2 * Math.PI, r0 = (380 + 300 * hache(i, 78)) * c.s, r1 = r0 + (300 + 500 * hache(i, 79)) * c.s; g.lineWidth = 2 + 4 * hache(i, 80); g.globalAlpha = a * 0.8;
+    g.beginPath(); g.moveTo(c.x + Math.cos(an) * r0, c.y + Math.sin(an) * r0); g.lineTo(c.x + Math.cos(an) * r1, c.y + Math.sin(an) * r1); g.stroke(); }
+  g.restore();
+}
+
+// ---------------------------------------------------------------------------------------------- une image
+// Le monde en 3D, puis EXACTEMENT les mêmes calques 2D que la scène 2D (étiquettes, HUD, intro, bandeaux, ralenti,
+// gel, sous-titres, K.O., fiche, fin, pied, éclairs).
+function posesA3De(t, ts) {
+  const T = ts.T;
+  return x => t >= S.ko ? posesKO3(t - (T - x)) : t < S.rounds[0].t0 ? poses3(x, 0) : poses3(x, ts.hud);
+}
+function dessine3(t) {
+  const ts = tempsScene(t), T = ts.T, combat = t >= S.rounds[0].t0 && t < S.ko;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none';
+  const posesA = posesA3De(t, ts);
+  const PS = posesA(T);
+  PS3 = PS;
+  const exc = t < S.rounds[0].t0 ? 0.55 + 0.45 * Math.exp(-t * 1.5) : t >= S.ko ? excitation(t) : excitation(T);
+  const C = camera3(t, ts);
+  CAM3 = C;
+  g.fillStyle = NOIR; g.fillRect(0, 0, W, H);
+  const Qs = monde3(t, ts, C, PS, exc, {posesA});
+  const im = combat ? impactFrame(t) : null;
+  if (im) {
+    const a = S.attaques[im.i], c = ecran3(C, Qs[1 - a.qui].torse);
+    if (im.f === 0) { filtrePleinEcran('grayscale(1) contrast(5) invert(1)'); lignesVitesse(c.x, c.y, '#000000', 0.9, 70, im.i * 7, 200); }
+    else if (im.f === 1) { filtrePleinEcran('grayscale(1) contrast(6)'); lignesVitesse(c.x, c.y, '#FFFFFF', 0.85, 70, im.i * 7 + 1, 220); }
+    else { g.save(); g.globalCompositeOperation = 'lighter'; lignesVitesse(c.x, c.y, '#FFFFFF', 0.45, 60, im.i * 7 + 2, 260); g.restore(); }
+  } else if (ts.gel) filtrePleinEcran(`saturate(${lerp(1, 0.25, eo(ts.u / 0.2)).toFixed(3)}) contrast(1.12)`);
+  if (ts.ral) voileRalenti3(ts.u, C);
+  g.drawImage(VIGN, 0, 0);
+  if (t >= S.ko) confettis3(C, t);
+  if (combat) annonces(t);
+  const hudA = t < S.rounds[0].t0 ? eo((t - 2.15) / 0.4) : t >= S.carte ? 0 : 1;
+  const ralA = ts.ral ? 1 - Math.min(1, Math.min(ts.u, 1 - ts.u) / 0.1) : 1;
+  if (t < S.ko + 0.4) hud(t, Math.min(ts.hud, S.ko), hudA * ralA); else if (t < S.carte) hud(t, S.ko, 1 - cl((t - S.ko - 0.4) / 0.3));
+  if (t < S.rounds[0].t0) intro(t);
+  bandeauRound(t);
+  bandeauFinRound(t);
+  if (ts.ral) cadreRalenti(ts.u, t);
+  if (ts.gel) tamponGel(ts.u);
+  if (combat) sousTitre(t);
+  if (t >= S.ko && t < S.carte) sceneKO(t);
+  if (t >= S.carte && t < S.fin) carte(t);
+  if (t >= S.fin) fin(t);
+  pied(t >= S.fin || ts.ral ? 0 : (t < S.rounds[0].t0 ? eo((t - 2.15) / 0.4) : 1));
+  let flash = 0;
+  if (combat && !im && !ts.gel) for (const a of S.attaques) { const dt = T - a.t; if (dt >= 0 && dt < 0.1) flash = Math.max(flash, {lf: 0, '2': 0.1, '3': 0.2, dunk: 0.3, contre: 0.12}[a.genre] * (1 - dt / 0.1)); }
+  if (t > 0.04 && t < 0.12) flash = Math.max(flash, 0.35 * (1 - (t - 0.04) / 0.08));
+  if (flash > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,255,255,${flash})`; g.fillRect(0, 0, W, H); g.restore(); }
+}
+
+// ---------------------------------------------------------------------------------------------- la miniature 1080×1920
+// L'instant juste après l'impact du plus gros coup, caméra basse de trois quarts ; les mêmes textes que la 2D.
+function couverture3() {
+  const c = S.couverture || {i: S.attaques.length - 1, T: S.attaques.length ? S.attaques[S.attaques.length - 1].t + 0.03 : 5};
+  const T = c.T, ts = {T, hud: T, ral: false, u: 0};
+  g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none';
+  const PS = poses3(T, T); PS3 = PS;
+  const a = S.attaques[c.i] || null, dir = a && a.qui === 1 ? -1 : 1, D0 = D3dist();
+  const pl = plan3(-30 * dir, 1, D0 * 0.82, [dir * 60, 470, 0], -0.04 * dir);
+  const C = faireCam3(repousse3(posSph3(pl), ts), pl.cible, pl.roulis, D3.f, W / 2, L.ancre[1] - 40);
+  CAM3 = C;
+  g.fillStyle = NOIR; g.fillRect(0, 0, W, H);
+  COUV = true;
+  const Qs = monde3(Math.max(T, S.rounds[0].t0 + 0.01), ts, C, PS, 1, {posesA: x => poses3(x, x)});
+  COUV = false;
+  if (a) { const p = ecran3(C, Qs[1 - a.qui].torse); g.save(); g.globalCompositeOperation = 'lighter'; lignesVitesse(p.x, p.y, '#FFFFFF', 0.22, 56, 99, 320); g.restore(); }
+  g.drawImage(VIGN, 0, 0);
+  ZONE = 'cover';
+  const s = S.textes, gg = S.gagnant === null || S.gagnant === undefined ? 0 : S.gagnant, ordre = [gg, 1 - gg];
+  const fond = g.createLinearGradient(0, 0, 0, 820); fond.addColorStop(0, 'rgba(3,2,10,0.92)'); fond.addColorStop(1, 'rgba(3,2,10,0)');
+  g.fillStyle = fond; g.fillRect(0, 0, W, 820);
+  txt('LE DUEL', W / 2, 340, FB(58), LIME, 'center', 1, 10);
+  ordre.forEach((k, j) => {
+    const nom = S.noms[k].toUpperCase(), y = 520 + j * 220;
+    g.save(); g.translate(W / 2, y); g.rotate(-0.04);
+    const f = ajuste(nom, W - 120, 150, z => FB(z));
+    txt(nom, 8, 8, f, S.couleurs[k].neon, 'center', 1, 22); txt(nom, 0, 0, f, BLANC, 'center', 1, 18);
+    g.restore();
+  });
+  txt('VS', W / 2, 622, FB(64), LIME, 'center', 1, 12);
+  const yq = 1440;
+  g.save(); g.translate(W / 2, yq); g.rotate(-0.035);
+  const gr = g.createLinearGradient(-W / 2, 0, W / 2, 0); gr.addColorStop(0, S.couleurs[0].neon); gr.addColorStop(1, S.couleurs[1].neon);
+  g.fillStyle = gr; g.fillRect(-W / 2 - 20, -84, W + 40, 120);
+  txt(s.accroche_2, 0, 0, ajuste(s.accroche_2, W - 90, 96, z => FC(700, z)), BLANC, 'center', 1, 12);
+  g.restore();
+  txt(s.cover_1, W / 2, yq + 100, ajuste(s.cover_1, W - 120, 52, z => FC(700, z)), BLANC, 'center', 1, 8);
+  txt(s.sous_titre, W / 2, yq + 158, ajuste(s.sous_titre, W - 120, 42, z => FC(700, z)), '#E6E0FF', 'center', 1, 7);
+  txt(s.fin_1, W / 2, 1790, FB(44), LIME, 'center', 1, 8);
+  ZONE = '';
+  return cv.toDataURL('image/png');
+}
+
+// ---------------------------------------------------------------------------------------------- l'interface pour le script
+window.charger = async sc => {
+  S = sc;
+  const P_ = [['Bungee', 400, 'bungee-400'], ['Barlow Condensed', 600, 'barlow-condensed-600'], ['Barlow Condensed', 700, 'barlow-condensed-700'], ['Barlow', 600, 'barlow-600']];
+  await Promise.all(P_.map(([f, w, n]) => new FontFace(f, `url(../algo/polices/${n}.woff2)`, {weight: String(w)}).load().then(x => document.fonts.add(x)).catch(() => null)));
+  [W, H] = S.taille || [1080, 1920];
+  cv.width = W; cv.height = H;
+  miseEnPage();
+  series();
+  volumes3();
+  for (const k in CACHE_COUL) delete CACHE_COUL[k];
+  TMP = null;
+  VIGN = faireVignette();
+  ASSETS3 = faireArene3();
+  return S.duree;
+};
+window.image = (t, type = 'image/jpeg') => { dessine3(t); return cv.toDataURL(type, 0.92); };
+window.couverture = () => couverture3();
+window.rendu3d = true;
+</script>
+<script>
+'use strict';
+// 1087 : le code de la scène 2D est lu TEL QUEL (une seule source pour le HUD, les textes et la chorégraphie), puis le
+// code 3D ci-dessus remplace le monde ; les deux sont exécutés d'un seul tenant (window.charger n'existe qu'une fois les
+// deux en place).
+(async () => {
+  const src = await (await fetch('video_duel_scene.html', {cache: 'no-store'})).text();
+  const code2d = src.slice(src.indexOf('<script>') + '<script>'.length, src.lastIndexOf('<' + '/script>'));
+  for (const code of [code2d, document.getElementById('scene3d').textContent]) {
+    const s = document.createElement('script'); s.textContent = code; document.body.appendChild(s);
+  }
+})();
+</script>
+</body>
+</html>

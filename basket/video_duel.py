@@ -28,6 +28,9 @@ RÉALISATION, toujours fidèle au vrai jeu par jeu (la règle ci-dessous ne chan
     réencodage) ; une MINIATURE 1080×1920 (<sortie>/duel_<id>_cover.png) avec la verticale ;
   - fin : la fiche des stats animée, puis « QUI GAGNE LA REVANCHE ? » et gamesetalgo.com.
 Le dessin (caméra, arène vivante, foule, écran géant, personnages plus vivants) est dans basket/video_duel_scene.html.
+1087 (19/12/2026, Lucas : « peut-être que la caméra peut bouger autour des joueurs. Il y a moyen de faire mieux. ») :
+--rendu 3d choisit la scène 3D basket/video_duel_scene3d.html (même scénario, mêmes textes, même son, mêmes formats ;
+la caméra tourne autour de deux athlètes en volume) ; --rendu 2d (défaut) garde la scène 2D, inchangée.
 
 LIMITES (Lucas, non négociables) : aucun personnage, costume, décor, effet signature ou nom d'une œuvre existante ;
 aucune ressemblance avec un vrai joueur (ni photo, ni visage, ni silhouette imitée) ; aucun logo d'équipe ou de ligue,
@@ -76,6 +79,7 @@ privé par --envoyer-brouillon.
 Usage :
   python basket/video_duel.py --match N2026_401… [--joueur1 N:…] [--joueur2 N:…] [--coffre | --source … --nba …
          --suivi … --suivi-nba …] [--pbp FICHIER] [--sortie videos] [--sans-x] [--sans-son] [--apercu 1.0,8.5]
+         [--rendu 2d|3d]
   python basket/video_duel.py --envoyer-brouillon videos/duel_<id>_brouillon.json
 Sorties : <sortie>/duel_<id>.mp4, <sortie>/duel_<id>_x.mp4, <sortie>/duel_<id>_cover.png (1086), <sortie>/duel_<id>_brouillon.json.
 """
@@ -141,8 +145,27 @@ COULEURS_NBA = {
     'PHX': ('#1D1160', '#E56020'), 'POR': ('#E03A3E', '#111111'), 'SA': ('#C4CED4', '#111111'), 'SAC': ('#5A2D81', '#63727A'),
     'TOR': ('#CE1141', '#111111'), 'UTAH': ('#4B2E83', '#FFFFFF'), 'WSH': ('#002B5C', '#E31837')}
 CHARTE = (('#0E3A55', '#2EE6FF'), ('#4A1033', '#FF4FAE'))               # Europe, ou sans couleur connue : la charte du site
+# 1087 (19/12/2026, Lucas : « la caméra peut bouger autour des joueurs ») : la page de la scène selon le rendu choisi
+PAGES = {'2d': 'basket/video_duel_scene.html', '3d': 'basket/video_duel_scene3d.html'}
 INTERDITS_OEUVRES = ('dragon ball', 'kamehameha', 'saiyan', 'goku', 'vegeta', 'street fighter', 'mortal kombat', 'tekken',
                      'hadouken', 'naruto', 'one piece')
+# 1087 (19/12/2026, Lucas : l'EuroLeague « et le reste des matchs ») — EUROPE. Le PlayByPlay officiel donne les paniers
+# en 2FGM / 3FGM / FTM, les contres en FV (le contreur) et AG (le tir rejeté) ; certaines saisons de l'API distinguent
+# aussi le dunk (DUNK) et le lay-up réussi (LAYUPMD) : ce sont des paniers à 2 points (DUNK = coup puissant).
+PLAYTYPE_PANIERS_1087 = ('DUNK', 'LAYUPMD')
+# Couleurs principales des clubs d'EuroLeague et d'EuroCup 2026-27 (codes du PlayByPlay et du site), des faits publics
+# rendus en APLATS seulement (aucun logo, aucun motif) ; un club absent de la table prend la charte du site (cyan/rose).
+COULEURS_EUROPE_1087 = {
+    # EuroLeague
+    'ASV': ('#00843D', '#111111'), 'BAR': ('#A50044', '#004D98'), 'BAS': ('#004B93', '#C8102E'), 'BES': ('#111111', '#FFFFFF'),
+    'HTA': ('#E30613', '#FFFFFF'), 'IST': ('#003A70', '#E4002B'), 'MAD': ('#FFFFFF', '#3F2A7A', '#FEBE10'),
+    'MIL': ('#E2001A', '#FFFFFF'), 'MUN': ('#DC052D', '#0066B2'), 'OLY': ('#E2001A', '#FFFFFF'), 'PAM': ('#F28C00', '#111111'),
+    'PAN': ('#007A3D', '#FFFFFF'), 'PAR': ('#111111', '#FFFFFF'), 'PRS': ('#111111', '#FFFFFF'), 'RED': ('#D50032', '#FFFFFF'),
+    'TEL': ('#FFD200', '#0038A8'), 'ULK': ('#FFED00', '#002D72'), 'VIR': ('#111111', '#FFFFFF'), 'ZAL': ('#006A44', '#FFFFFF'),
+    # EuroCup (les clubs dont la couleur principale est sûre ; les autres : la charte)
+    'ARI': ('#FFD400', '#111111'), 'PAO': ('#111111', '#FFFFFF'), 'BUD': ('#0057A8', '#FFFFFF'), 'BUR': ('#005BAC', '#FFFFFF'),
+    'JER': ('#E30613', '#FFFFFF'), 'VNC': ('#7A1F2B', '#F2A900'), 'ULM': ('#F39200', '#00205B'), 'WRO': ('#00843D', '#FFFFFF'),
+    'LJU': ('#00843D', '#FFFFFF'), 'NAP': ('#0073CF', '#FFFFFF')}
 
 
 class ErreurDuel(Exception):
@@ -474,6 +497,9 @@ def evenements(P):
         info = str(e[7] if len(e) > 7 else '').lower()
         if not pid:
             continue
+        if ty in PLAYTYPE_PANIERS_1087:              # 1087 : DUNK / LAYUPMD (2 points) quand l'API les distingue
+            info = 'dunk' if ty == 'DUNK' else info
+            ty = '2FGM'
         if ty in ('2FGM', '3FGM', 'FTM'):
             g = {'2FGM': '2', '3FGM': '3', 'FTM': 'lf'}[ty]
             if g == '2' and 'dunk' in info:
@@ -819,6 +845,8 @@ def couleurs_duel(m, P=None):
         code = str(((m.get(camp) or {}).get('code')) or '')
         if comp == 'N' and code in COULEURS_NBA:
             L += [c for c in COULEURS_NBA[code] if c not in L]
+        elif comp in ('E', 'U') and code in COULEURS_EUROPE_1087:          # 1087 : aplats des clubs européens
+            L += [c for c in COULEURS_EUROPE_1087[code] if c not in L]
         if not L:
             L = list(CHARTE[k])
         cand.append(L)
@@ -970,7 +998,7 @@ def textes(S):
          'score': f"{S['equipes'][0]} {S['score_match'][0]} – {S['score_match'][1]} {S['equipes'][1]}"}
     for k in (0, 1):
         st = S['stats'][k]
-        bouts = [f"{st['pts']} PTS"] + ([f"{st['reb']} REB"] if st['reb'] is not None else []) + ([f"{st['pas']} PASSES"] if st['pas'] is not None else [])
+        bouts = [f"{st['pts']} PTS"] + ([f"{st['reb']} REB"] if st['reb'] is not None else []) + ([f"{st['pas']} PASSE{'S' if st['pas'] > 1 else ''}"] if st['pas'] is not None else [])
         T[f'stats_{k}'] = ' · '.join(bouts)
         T[f'attendu_{k}'] = f"L'algo attendait {virgule(S['attendu'][k])} pts" if S['attendu'][k] is not None else ''
     if S.get('ralenti') and S['ralenti'].get('serie'):
@@ -1576,6 +1604,9 @@ def envoyer_brouillon(chemin):
     tok, chat = os.environ.get('TELEGRAM_TOKEN'), os.environ.get('TELEGRAM_CHAT_ID')
     d = charger_json(chemin)
     post, rep = d.get('post') or '', d.get('reponse') or ''
+    pq = d.get('pourquoi') or ''                     # 1087 : la phrase du choix automatique (basket/choix_duel.py)
+    if pq and mots_refuses(pq):
+        pq = ''
     if not post:
         print('Pas de brouillon.')
         return 0
@@ -1588,6 +1619,8 @@ def envoyer_brouillon(chemin):
     import html
     texte = ('🐦 Pour X — publie la vidéo 4:5 ci-dessus avec ce texte (touche-le pour le copier) :\n\n'
              f'<code>{html.escape(post, quote=False)}</code>\n\n↪️ Puis en réponse sous ton post :\n\n<code>{html.escape(rep, quote=False)}</code>')
+    if pq:                                           # 1087 : pourquoi ce duel (à ajouter au post si tu veux)
+        texte = f'🧠 <code>{html.escape(pq, quote=False)}</code>\n\n' + texte
     corps = urllib.parse.urlencode({'chat_id': chat, 'text': texte, 'parse_mode': 'HTML', 'disable_web_page_preview': 'true'}).encode()
     try:
         with urllib.request.urlopen(f'https://api.telegram.org/bot{tok}/sendMessage', data=corps, timeout=20) as r:
@@ -1651,9 +1684,19 @@ def main(argv=None):
     ap.add_argument('--sans-son', action='store_true')
     ap.add_argument('--apercu', default='')
     ap.add_argument('--envoyer-brouillon', default='')
+    # 1087 (19/12/2026, Lucas : « un réel duel ») : le duel choisi par basket/choix_duel.py, la version courte
+    ap.add_argument('--choix', default='', help='fichier du choix (basket/choix_duel.py) : match, joueurs, pourquoi')
+    ap.add_argument('--court', action='store_true', help='aussi la version courte 15-20 s (duel_<id>_court.mp4)')
+    ap.add_argument('--court-seul', action='store_true', help='la version courte seulement (essai)')
+    ap.add_argument('--rendu', choices=tuple(PAGES), default='2d', help='1087 : 2d (défaut) ou 3d (la caméra tourne autour des joueurs)')
     a = ap.parse_args(argv)
     if a.envoyer_brouillon:
         return envoyer_brouillon(a.envoyer_brouillon)
+    pourquoi_1087 = ''
+    if a.choix:                                          # 1087 : le choix automatique passe avant --match / --joueur*
+        ch = charger_json(a.choix)
+        a.match, a.joueur1, a.joueur2 = str(ch.get('match') or ''), str(ch.get('joueur1') or ''), str(ch.get('joueur2') or '')
+        pourquoi_1087 = '' if mots_refuses(ch.get('pourquoi') or '') else str(ch.get('pourquoi') or '')
     try:
         if a.coffre:
             C = lire_coffre()
@@ -1670,14 +1713,20 @@ def main(argv=None):
     os.makedirs(a.sortie, exist_ok=True)
     nom = f"duel_{S['id']}"
     with open(os.path.join(a.sortie, nom + '_brouillon.json'), 'w', encoding='utf-8') as f:
-        json.dump({'post': S['brouillon'][0], 'reponse': S['brouillon'][1]}, f, ensure_ascii=False)
+        json.dump({'post': S['brouillon'][0], 'reponse': S['brouillon'][1], **({'pourquoi': pourquoi_1087} if pourquoi_1087 else {})},
+                  f, ensure_ascii=False)
     apercu = [float(x) for x in a.apercu.split(',') if x.strip()] or None
-    for fm in (('vertical',) if a.sans_x else ('vertical', 'x')):
+    for fm in (() if a.court_seul else ('vertical',) if a.sans_x else ('vertical', 'x')):
         t0 = time.time()
         S2 = dict(S, format=fm, taille=list(FORMATS[fm]))
-        f = rendre(S2, a.sortie, nom + ('_x' if fm == 'x' else ''), apercu, son=not a.sans_son)
+        f = rendre(S2, a.sortie, nom + ('_x' if fm == 'x' else ''), apercu, son=not a.sans_son, page=PAGES[a.rendu])
         if f:
             print(f'Vidéo ({fm}) : {f} · {os.path.getsize(f) / 1e6:.1f} Mo · rendue en {time.time() - t0:.0f} s')
+    if (a.court or a.court_seul) and not apercu:         # 1087 : la version courte (montage des mêmes scènes, même son)
+        import video_duel_court as VC
+        t0 = time.time()
+        f, plan = VC.rendre_court(S, a.sortie, nom + '_court', son=not a.sans_son, page=PAGES[a.rendu])
+        print(f"Vidéo (courte) : {f} · {plan['duree']:.1f} s · {os.path.getsize(f) / 1e6:.1f} Mo · rendue en {time.time() - t0:.0f} s")
     return 0
 
 
