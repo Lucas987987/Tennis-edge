@@ -231,7 +231,9 @@ def test_meme_contrat_et_pages_inchangees():
     for f in ("window.charger = ", "window.image = ", "window.couverture = "):
         assert f in CODEGL and f in CODE2D, f
     champs = lambda code: set(re.findall(r"\bS\.([a-z_]+)", code))      # noqa: E731
-    assert champs(CODEGL) <= champs(CODE2D), champs(CODEGL) - champs(CODE2D)
+    # 1092 (19/12/2026, Lucas : « Fais tout pour améliorer les choses. ») : S.arene (thème de l'arène) n'est lu que par
+    # la scène gl (le décor WebGL) ; la 2D et la 3D canvas n'en ont pas besoin
+    assert champs(CODEGL) - {"arene"} <= champs(CODE2D), champs(CODEGL) - champs(CODE2D)
     decl = lambda code: set(re.findall(r"^(?:const|let|function|async function|class)\s+([A-Za-z_$][\w$]*)", code, re.M))   # noqa: E731
     assert not (decl(CODEGL) & decl(CODE2D)), decl(CODEGL) & decl(CODE2D)
     assert not (decl(CODEGL) & decl(CODE3D)), decl(CODEGL) & decl(CODE3D)
