@@ -1,0 +1,1133 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+basket/video_duel.py — 1084 (19/12/2026, Lucas : « des vidéos verticales DUEL pour attirer l'attention sur X / Shorts /
+Reels », exemple : « Ball vs Dončić : 28 points contre 42 »). LE DUEL DE DEUX JOUEURS, REJOUÉ À PARTIR DU VRAI MATCH.
+
+Vidéo verticale 1080×1920 (Shorts, Reels, TikTok) et 1080×1350 (4:5, pour X), 30 images/s, ~30-40 s, son synthétisé.
+Un jeu de combat stylisé ORIGINAL : deux combattants inventés (armures géométriques au néon, sans visage, aux couleurs
+en aplat de chaque équipe, numéro de maillot sur le plastron s'il est connu), une arène inventée, un HUD (barres
+d'énergie, ROUND, K.O.), des impacts, de la poussière, des ondes de choc, des ralentis, des secousses de caméra.
+
+LIMITES (Lucas, non négociables) : aucun personnage, costume, décor, effet signature ou nom d'une œuvre existante ;
+aucune ressemblance avec un vrai joueur (ni photo, ni visage, ni silhouette imitée) ; aucun logo d'équipe ou de ligue,
+aucune marque. Les noms des joueurs et les statistiques sont des FAITS (texte) ; les couleurs d'équipe sont en aplat.
+
+RÈGLE DU DUEL (écrite avant le code ; c'est ce qui rend la vidéo honnête) :
+  - Entrée : l'identifiant du match du site (NBA « N2026_… », Europe « E2026_… » / « U2026_… ») et deux joueurs (un de
+    chaque équipe ; par défaut le MEILLEUR MARQUEUR de chaque équipe d'après la feuille finale du site, à égalité celui
+    qui a joué le plus de minutes). Le match doit être TERMINÉ (statut « termine » et feuille finale présente).
+  - Le duel REJOUE LE VRAI JEU PAR JEU, dans l'ordre : chaque panier d'un des deux joueurs est une attaque sur l'autre :
+      lancer franc réussi → petite étincelle (1 pt) ; panier à 2 points → coup (2 pts) ; panier à 3 points → projectile
+      d'énergie (3 pts) ; dunk (si le jeu par jeu le dit) → coup puissant (2 pts) ; contre d'un des deux joueurs (si le
+      jeu par jeu le dit) → coup puissant, 0 point.
+    Le compteur de points de chacun monte à chaque panier ; sa barre d'énergie baisse des points marqués par l'autre
+    (barre = 1 − points de l'adversaire / plus gros total des deux) : celle du perdant est vide au dernier panier du
+    gagnant ; le K.O. tombe à la sirène finale (DOUBLE K.O. en cas d'égalité).
+  - La SOMME DES POINTS DU JEU PAR JEU DOIT ÉGALER LES POINTS DE LA FEUILLE FINALE pour chacun des deux joueurs, sinon
+    pas de vidéo (jeu par jeu incomplet : on ne montre pas un duel faux).
+  - Chaque quart-temps est un ROUND (prolongation : ROUND 5 « PROLONGATION »), en accéléré ; le chrono du HUD passe
+    exactement par le vrai chrono de chaque panier.
+  - LE RALENTI : la plus grosse série d'un des deux joueurs (le plus de points d'affilée sans panier de l'autre, la plus
+    récente à égalité), si elle fait au moins 6 points : son plus gros coup (le dernier panier à 3 points ou dunk de la
+    série, sinon son dernier panier) est rejoué au ralenti, avec le bandeau « SÉRIE 9-0 ».
+    Sinon, le dernier panier à 3 points ou dunk du gagnant, au ralenti sans bandeau de série. Sinon, pas de ralenti.
+  - Fin : « K.O. » pour celui qui a le plus marqué, puis la ligne de stats de chacun (points, rebonds, passes de la
+    feuille finale) et ce que l'algo ATTENDAIT pour chacun (« l'algo attendait 31,5 pts ») : la projection de points
+    PUBLIÉE AVANT LE MATCH, lue dans le suivi figé du site (site/algo/nba_suivi.json, site/algo/basket_suivi.json :
+    basket/projections_suivi.py), jamais recalculée ici ; sans projection publiée et figée avant le début : rien.
+  - Accroche dès la première image : « {gagnant} vs {perdant} : qui a gagné le duel ? ». Écran de fin gamesetalgo.com.
+  - Aucun %, aucun prix, aucun conseil : chaque texte passe le garde-fou des posts (basket/post_offerts.MOTS_INTERDITS)
+    et le refus du signe %.
+  - Durée : intro 2,6 s, rounds, ralenti 2,3 s, K.O. 3 s, stats 4,6 s, fin 2,6 s ; les durées des attaques sont mises à
+    l'échelle (entre ×0,55 et ×1,5) pour que la vidéo dure entre 30 et 38 s (au-delà seulement si le match a
+    énormément de paniers des deux joueurs : l'échelle ne descend pas sous ×0,55).
+
+Données : la feuille finale et les projections du site (site/algo/nba.json ou basket.json, et leur suivi, au coffre
+R2 avec --coffre) ; le jeu par jeu : NBA = résumé ESPN du match (« plays », comme basket/nba/collecte_pbp_nba.py), à
+défaut le jeu par jeu déjà collecté (basket/nba/brut/pbp/) ; Europe = PlayByPlay officiel (comme basket/collecte_pbp.py),
+à défaut basket/brut/pbp_<saison>.json.gz. --pbp FICHIER : un résumé ESPN ou un PlayByPlay déjà téléchargé (essai).
+
+Journal (public) : jamais de nom ni de chiffre de joueur ; le brouillon X va dans un fichier, envoyé sur le Telegram
+privé par --envoyer-brouillon.
+
+Usage :
+  python basket/video_duel.py --match N2026_401… [--joueur1 N:…] [--joueur2 N:…] [--coffre | --source … --nba …
+         --suivi … --suivi-nba …] [--pbp FICHIER] [--sortie videos] [--sans-x] [--sans-son] [--apercu 1.0,8.5]
+  python basket/video_duel.py --envoyer-brouillon videos/duel_<id>_brouillon.json
+Sorties : <sortie>/duel_<id>.mp4, <sortie>/duel_<id>_x.mp4, <sortie>/duel_<id>_brouillon.json.
+"""
+import argparse
+import base64
+import glob
+import gzip
+import hashlib
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+import time
+import unicodedata
+import urllib.parse
+import urllib.request
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+RACINE = os.path.dirname(ICI)
+for _d in (ICI, os.path.join(ICI, 'nba'), os.path.join(RACINE, 'scripts')):
+    if _d not in sys.path:
+        sys.path.insert(0, _d)
+
+PAQUET = 1084
+IPS = 30
+FORMATS = {'vertical': (1080, 1920), 'x': (1080, 1350)}
+PERIODE = {'N': 720, 'E': 600, 'U': 600}
+PROLONGATION = 300
+SITE = 'https://gamesetalgo.com'
+UA = {'User-Agent': 'Mozilla/5.0 (GameSetAlgo duel basket ; lecture seule)', 'Accept': 'application/json'}
+ESPN = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event={}'
+EUROLEAGUE = 'https://live.euroleague.net/api/PlayByPlay?gamecode={g}&seasoncode={s}'
+# montage (secondes de vidéo) — voir la règle en tête du module
+INTRO, BANNIERE, FIN_ROUND, RALENTI, KO, CARTE, FIN = 2.6, 1.05, 0.8, 2.3, 3.0, 4.6, 2.6
+SLOT = {'lf': 0.34, '2': 0.62, '3': 0.82, 'dunk': 0.92, 'contre': 0.78}
+IMPACT = {'lf': 0.17, '2': 0.30, '3': 0.50, 'dunk': 0.52, 'contre': 0.34}    # instant du coup dans son créneau
+ROUND_VIDE = 1.0
+DUREE_MIN, DUREE_MAX = 30.0, 38.0
+ECHELLE_MIN, ECHELLE_MAX = 0.55, 1.5
+SERIE_MIN = 6
+RALENTI_AVANT, RALENTI_APRES = 0.45, 0.45                                 # le geste rejoué autour du coup
+# couleurs d'équipe en aplat (faits publics ; aucun logo) — NBA : (principale, secondaire[, autre]) ; le résumé ESPN du
+# match, quand il est lu, donne les siennes et passe avant
+COULEURS_NBA = {
+    'ATL': ('#E03A3E', '#C1D32F'), 'BKN': ('#111111', '#FFFFFF'), 'BOS': ('#007A33', '#BA9653'), 'CHA': ('#1D1160', '#00788C'),
+    'CHI': ('#CE1141', '#111111'), 'CLE': ('#860038', '#FDBB30'), 'DAL': ('#00538C', '#B8C4CA'), 'DEN': ('#0E2240', '#FEC524'),
+    'DET': ('#C8102E', '#1D42BA'), 'GS': ('#1D428A', '#FFC72C'), 'HOU': ('#CE1141', '#C4CED4'), 'IND': ('#002D62', '#FDBB30'),
+    'LAC': ('#C8102E', '#1D428A'), 'LAL': ('#552583', '#FDB927'), 'MEM': ('#5D76A9', '#F5B112'), 'MIA': ('#98002E', '#F9A01B'),
+    'MIL': ('#00471B', '#EEE1C6'), 'MIN': ('#0C2340', '#78BE20', '#236192'), 'NO': ('#0C2340', '#C8102E', '#85714D'),
+    'NY': ('#006BB6', '#F58426'), 'OKC': ('#007AC1', '#EF3B24'), 'ORL': ('#0077C0', '#C4CED4'), 'PHI': ('#006BB6', '#ED174C'),
+    'PHX': ('#1D1160', '#E56020'), 'POR': ('#E03A3E', '#111111'), 'SA': ('#C4CED4', '#111111'), 'SAC': ('#5A2D81', '#63727A'),
+    'TOR': ('#CE1141', '#111111'), 'UTAH': ('#4B2E83', '#FFFFFF'), 'WSH': ('#002B5C', '#E31837')}
+CHARTE = (('#0E3A55', '#2EE6FF'), ('#4A1033', '#FF4FAE'))               # Europe, ou sans couleur connue : la charte du site
+INTERDITS_OEUVRES = ('dragon ball', 'kamehameha', 'saiyan', 'goku', 'vegeta', 'street fighter', 'mortal kombat', 'tekken',
+                     'hadouken', 'naruto', 'one piece')
+
+
+class ErreurDuel(Exception):
+    """Un duel impossible : le message ne contient ni nom ni chiffre de joueur (il peut aller au journal public)."""
+
+
+# ------------------------------------------------------------------------------------------------- petits outils
+def graine(mid):
+    return int(hashlib.sha256(str(mid).encode()).hexdigest()[:8], 16)
+
+
+def cle_joueur(pid):
+    """« N:3945274 », « 3945274 », « E:P003469 », « P003469 », « 003469 » → une clé comparable."""
+    s = str(pid or '').strip().upper().split(':')[-1].strip()
+    s = s[1:] if s.startswith('P') and s[1:].isdigit() else s
+    return s.lstrip('0') or ('0' if s else '')
+
+
+def sans_accents(s):
+    return ''.join(c for c in unicodedata.normalize('NFD', str(s or '')) if unicodedata.category(c) != 'Mn').lower()
+
+
+def secondes(chrono):
+    """Chrono restant de la période : « 7:42 », « 07:42 », « 45.2 » (ESPN sous la minute) → secondes ; None si vide."""
+    s = str(chrono or '').strip()
+    m = re.fullmatch(r'(\d{1,2}):(\d{2})(?:\.\d+)?', s)
+    if m:
+        return int(m.group(1)) * 60 + int(m.group(2))
+    m = re.fullmatch(r'(\d{1,2})(?:\.(\d+))?', s)
+    if m:
+        return float(s)
+    return None
+
+
+def chrono_txt(sec):
+    sec = max(0, int(math.ceil(float(sec) - 1e-9)))
+    return f'{sec // 60}:{sec % 60:02d}'
+
+
+def virgule(x):
+    """31.5 → « 31,5 » ; 24.0 → « 24 »."""
+    v = round(float(x), 1)
+    return (f'{v:.0f}' if abs(v - round(v)) < 1e-9 else f'{v:.1f}').replace('.', ',')
+
+
+def duree_periode(comp, q):
+    return PERIODE.get(comp, 600) if q <= 4 else PROLONGATION
+
+
+def ecoule(comp, q, reste):
+    """Secondes de jeu écoulées depuis le début du match."""
+    avant = sum(duree_periode(comp, k) for k in range(1, q))
+    return avant + duree_periode(comp, q) - (reste or 0)
+
+
+# ------------------------------------------------------------------------------------------------- garde-fou des textes
+def mots_refuses(texte):
+    """Les mots refusés d'un texte : ceux des posts (basket/post_offerts.MOTS_INTERDITS), le signe %, un prix, une
+    œuvre existante. Liste vide = le texte peut partir."""
+    import post_offerts as PO
+    t = str(texte or '')
+    out = list(PO.mots_interdits(t))
+    if '%' in t:
+        out.append('%')
+    if re.search(r'[€$£]|\b\d+(?:[.,]\d+)?\s*(?:euros?|dollars?)\b', t, re.I):
+        out.append('prix')
+    low = sans_accents(t)
+    out += [w for w in INTERDITS_OEUVRES if w in low]
+    return out
+
+
+def garde_fou(textes):
+    """Lève ErreurDuel si un des textes contient un mot refusé (le message ne cite pas le texte)."""
+    for t in textes:
+        if mots_refuses(t):
+            raise ErreurDuel('texte refusé par le garde-fou (mot interdit, %, prix ou œuvre existante)')
+
+
+# ------------------------------------------------------------------------------------------------- le match et les joueurs
+def charger_json(chemin):
+    try:
+        with open(chemin, encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def matchs(docs):
+    return [m for d in docs for m in ((d or {}).get('matchs') or []) if isinstance(m, dict)]
+
+
+def termine(m):
+    return (m.get('statut') == 'termine' and isinstance(m.get('pd'), (int, float)) and isinstance(m.get('pe'), (int, float))
+            and any(isinstance(j.get('r'), list) and len(j['r']) > 1 for c in ('dom', 'ext') for j in (m.get('joueurs') or {}).get(c) or []))
+
+
+def trouver_match(docs, mid=''):
+    """Le match demandé ; vide : le dernier match terminé (début le plus récent ; la NBA d'abord à égalité)."""
+    M = matchs(docs)
+    if mid:
+        return next((m for m in M if str(m.get('id')) == mid), None)
+    T = [m for m in M if termine(m)]
+    return max(T, key=lambda m: (str(m.get('debut') or ''), m.get('comp') == 'N'), default=None)
+
+
+def _n(x):
+    return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else None
+
+
+def joueurs(m):
+    """[{camp, id, nom, pts, reb, pas, min}] des joueurs de la feuille finale du site (r : les 18 valeurs de l'Europe)."""
+    out = []
+    for camp in ('dom', 'ext'):
+        for k, j in enumerate((m.get('joueurs') or {}).get(camp) or []):
+            r = j.get('r') if isinstance(j.get('r'), list) else []
+            if len(r) < 12 or not j.get('id'):
+                continue
+            out.append({'camp': camp, 'id': str(j['id']), 'nom': str(j.get('nom') or ''), 'min': _n(r[0]) or 0.0,
+                        'pts': int(_n(r[1]) or 0), 'reb': None if _n(r[10]) is None else int(r[10]),
+                        'pas': None if _n(r[11]) is None else int(r[11]), 'rang': k})
+    return out
+
+
+def choix_defaut(m):
+    """Le meilleur marqueur de chaque équipe (feuille finale) ; à égalité, le plus de minutes, puis l'ordre du site."""
+    J = joueurs(m)
+    out = []
+    for camp in ('dom', 'ext'):
+        L = [j for j in J if j['camp'] == camp]
+        if not L:
+            raise ErreurDuel('feuille finale incomplète : un joueur manque pour une des deux équipes')
+        out.append(sorted(L, key=lambda j: (-j['pts'], -j['min'], j['rang']))[0])
+    return out
+
+
+def resoudre(m, demande):
+    """Un joueur du match : identifiant (« N:3945274 », « 3945274 ») ou morceau de nom (sans accents ni casse)."""
+    J = joueurs(m)
+    d = str(demande or '').strip()
+    if not d:
+        return None
+    k = cle_joueur(d)
+    x = next((j for j in J if cle_joueur(j['id']) == k), None)
+    if x:
+        return x
+    s = sans_accents(d)
+    L = [j for j in J if s and s in sans_accents(j['nom'])]
+    if len(L) == 1:
+        return L[0]
+    raise ErreurDuel('joueur demandé introuvable (ou ambigu) dans la feuille du match')
+
+
+def choisir_joueurs(m, j1='', j2=''):
+    """(joueur de gauche, joueur de droite) : un de chaque équipe, gauche = domicile ; par défaut les meilleurs marqueurs."""
+    d = choix_defaut(m)
+    a, b = resoudre(m, j1), resoudre(m, j2)
+    for x in (a, b):
+        if x:
+            d[0 if x['camp'] == 'dom' else 1] = x
+    if a and b and a['camp'] == b['camp']:
+        raise ErreurDuel('les deux joueurs du duel doivent être dans deux équipes différentes')
+    return d
+
+
+def projection_publiee(suivi, m, j):
+    """La projection de points PUBLIÉE avant le match (suivi figé : basket/projections_suivi.py), ou None.
+    Avant la notation : suivi[id]['joueurs'][id joueur]['points'][0] ; après : le résumé [[nom, valeur, bas, haut, réel]]
+    des 3 plus attendus (lu par le nom). Rien si la projection a été figée après le début du match."""
+    x = (suivi or {}).get(str(m.get('id'))) if isinstance(suivi, dict) else None
+    if not isinstance(x, dict):
+        return None
+    debut = str(x.get('debut') or m.get('debut') or '')
+    for cle_fige in ('joueurs_fige_le', 'fige_le'):
+        fige = str(x.get(cle_fige) or '')
+        if fige and debut and fige >= debut:
+            return None
+    P = x.get('joueurs') if isinstance(x.get('joueurs'), dict) else {}
+    for pid, p in P.items():
+        if cle_joueur(pid) == cle_joueur(j['id']) and isinstance(p, dict):
+            v = p.get('points')
+            if isinstance(v, list) and v and _n(v[0]) is not None:
+                return round(float(v[0]), 1)
+    for z in x.get('resume') or []:
+        if isinstance(z, list) and len(z) >= 2 and _n(z[1]) is not None and sans_accents(z[0]) == sans_accents(j['nom']):
+            return round(float(z[1]), 1)
+    return None
+
+
+# ------------------------------------------------------------------------------------------------- le jeu par jeu
+def reduire_espn(j):
+    """Résumé ESPN → {'nba', L (format de basket/nba/collecte_pbp_nba.reduire), types, numeros, couleurs} ou None."""
+    import collecte_pbp_nba as CP
+    types = {}
+    r = CP.reduire(j, types)
+    if not r:
+        return None
+    num, coul = {}, {}
+    for eq in ((j.get('boxscore') or {}).get('players') or []):
+        for bloc in (eq or {}).get('statistics') or []:
+            for a in (bloc or {}).get('athletes') or []:
+                at = (a or {}).get('athlete') or {}
+                if at.get('id') is not None and str(at.get('jersey') or '').strip().isdigit():
+                    num[str(at['id'])] = str(at['jersey']).strip()
+    try:
+        for c in ((j.get('header') or {}).get('competitions') or [{}])[0].get('competitors') or []:
+            t = (c or {}).get('team') or {}
+            cote = {'home': 'dom', 'away': 'ext'}.get((c or {}).get('homeAway'))
+            L = [('#' + str(t.get(k)).strip('#')) for k in ('color', 'alternateColor') if re.fullmatch(r'#?[0-9A-Fa-f]{6}', str(t.get(k) or ''))]
+            if cote and L:
+                coul[cote] = L
+    except (AttributeError, IndexError, TypeError):
+        pass
+    return {'genre': 'nba', 'L': r['j'], 'types': types, 'numeros': num, 'couleurs': coul}
+
+
+def reduire_euroleague(j):
+    """PlayByPlay officiel → {'europe', L : [[quart, chrono, équipe, joueur, type, points A, points B, info]], numeros}."""
+    if not isinstance(j, dict):
+        return None
+    import collecte_pbp as CPE
+    out, num = [], {}
+    q_ot = 5                                    # plusieurs prolongations dans le même tableau : une de plus après chaque EP
+    for cle, q in CPE.QUARTS:
+        for e in j.get(cle) or []:
+            if not isinstance(e, dict):
+                continue
+            qq = q_ot if q == 5 else q
+            pid = str(e.get('PLAYER_ID') or '').strip()
+            out.append([qq, str(e.get('MARKERTIME') or '').strip(), str(e.get('CODETEAM') or '').strip(), pid,
+                        str(e.get('PLAYTYPE') or '').strip(), e.get('POINTS_A'), e.get('POINTS_B'), str(e.get('PLAYINFO') or '')[:40]])
+            if pid and str(e.get('DORSAL') or '').strip().isdigit():
+                num[pid] = str(e['DORSAL']).strip()
+            if q == 5 and str(e.get('PLAYTYPE') or '').strip() == 'EP':
+                q_ot += 1
+    return {'genre': 'europe', 'L': out, 'numeros': num, 'couleurs': {}} if out else None
+
+
+def _get(url, timeout=40):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+        return json.loads(r.read().decode('utf-8', 'replace'))
+
+
+def pbp_stocke(m):
+    """Le jeu par jeu déjà collecté dans le dépôt (NBA : basket/nba/brut/pbp/ ; Europe : basket/brut/pbp_<saison>)."""
+    mid = str(m.get('id') or '')
+    x = re.fullmatch(r'([EUN])(20\d\d)_(\d+)', mid)
+    if not x:
+        return None
+    if x.group(1) == 'N':
+        for f in sorted(glob.glob(os.path.join(ICI, 'nba', 'brut', 'pbp', f'NBA{x.group(2)}_*.json.gz')), reverse=True):
+            try:
+                with gzip.open(f, 'rt', encoding='utf-8') as fh:
+                    d = json.load(fh)
+            except (OSError, ValueError):
+                continue
+            g = (d.get('matchs') or {}).get(x.group(3))
+            if g and g.get('j'):
+                return {'genre': 'nba', 'L': g['j'], 'types': d.get('types') or {}, 'numeros': {}, 'couleurs': {}}
+        return None
+    try:
+        with gzip.open(os.path.join(ICI, 'brut', f'pbp_{x.group(1)}{x.group(2)}.json.gz'), 'rt', encoding='utf-8') as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    L = (d.get('matchs') or {}).get(x.group(3))
+    return {'genre': 'europe', 'L': L, 'numeros': {}, 'couleurs': {}} if L else None
+
+
+def lire_pbp(m, fichier='', reseau=True):
+    """Le jeu par jeu du match : fichier donné, sinon la source publique (réseau), sinon celui du dépôt."""
+    mid = str(m.get('id') or '')
+    if fichier:
+        j = charger_json(fichier)
+        return reduire_espn(j) if (isinstance(j, dict) and 'plays' in j) else reduire_euroleague(j)
+    x = re.fullmatch(r'([EUN])(20\d\d)_(\d+)', mid)
+    if reseau and x:
+        try:
+            if x.group(1) == 'N':
+                r = reduire_espn(_get(ESPN.format(x.group(3))))
+            else:
+                r = reduire_euroleague(_get(EUROLEAGUE.format(g=x.group(3), s=x.group(1) + x.group(2))))
+            if r:
+                return r
+        except Exception as e:  # noqa: BLE001 — repli sur le jeu par jeu du dépôt
+            print('::warning::jeu par jeu en ligne illisible :', type(e).__name__)
+    return pbp_stocke(m)
+
+
+TIRS_ESPN = re.compile(r'shot|layup|dunk|jumper|hook|tip|fadeaway|finger roll|alley oop|bank', re.I)
+
+
+def evenements(P):
+    """Jeu par jeu réduit → [{q, reste, pid, genre ('lf','2','3','dunk','contre'), pts, victime}] (paniers et contres)."""
+    out = []
+    if not P or not P.get('L'):
+        return out
+    if P['genre'] == 'nba':
+        types = P.get('types') or {}
+        dernier = None
+        for e in P['L']:
+            if not isinstance(e, list) or len(e) < 6:
+                continue
+            q = int(e[0] or 0)
+            if q < 1:
+                continue
+            reste = secondes(e[1])
+            reste = dernier if reste is None else reste
+            dernier = reste
+            ids = [str(i) for i in (e[3] or [])]
+            texte = str(types.get(str(e[4])) or '')
+            pts = int(e[5] or 0)
+            if pts > 0 and ids:
+                g = 'lf' if pts == 1 or 'free throw' in texte.lower() else ('3' if pts == 3 else ('dunk' if 'dunk' in texte.lower() else '2'))
+                out.append({'q': q, 'reste': reste, 'pid': ids[0], 'genre': g, 'pts': pts})
+            elif pts == 0 and len(ids) >= 2 and TIRS_ESPN.search(texte) and 'free throw' not in texte.lower():
+                out.append({'q': q, 'reste': reste, 'pid': ids[1], 'genre': 'contre', 'pts': 0, 'victime': ids[0]})   # [tireur, contreur]
+        return out
+    L = [e for e in P['L'] if isinstance(e, list) and len(e) >= 5]
+    dernier = None
+    rejets = []
+    for e in L:
+        q = int(e[0] or 0)
+        if q < 1:
+            continue
+        reste = secondes(e[1])
+        reste = dernier if reste is None else reste
+        dernier = reste
+        ty, pid = str(e[4]).strip(), str(e[3] or '').strip()
+        info = str(e[7] if len(e) > 7 else '').lower()
+        if not pid:
+            continue
+        if ty in ('2FGM', '3FGM', 'FTM'):
+            g = {'2FGM': '2', '3FGM': '3', 'FTM': 'lf'}[ty]
+            if g == '2' and 'dunk' in info:
+                g = 'dunk'
+            out.append({'q': q, 'reste': reste, 'pid': pid, 'genre': g, 'pts': {'2': 2, 'dunk': 2, '3': 3, 'lf': 1}[g]})
+        elif ty == 'FV':
+            out.append({'q': q, 'reste': reste, 'pid': pid, 'genre': 'contre', 'pts': 0, 'victime': None})
+        elif ty == 'AG':
+            rejets.append((q, reste, pid))
+    for x in out:                                   # le contré : le « tir rejeté » (AG) du même quart, à 3 s au plus
+        if x['genre'] == 'contre':
+            c = [r for r in rejets if r[0] == x['q'] and r[1] is not None and x['reste'] is not None and abs(r[1] - x['reste']) <= 3]
+            if c:
+                x['victime'] = c[0][2]
+    return out
+
+
+def attaques(evs, j1, j2, comp='N'):
+    """Les attaques du duel, dans l'ordre du match : [{qui (0 gauche, 1 droite), genre, pts, q, reste, chrono, cumul}]."""
+    k = [cle_joueur(j1['id']), cle_joueur(j2['id'])]
+    L = []
+    for i, e in enumerate(evs):
+        c = cle_joueur(e['pid'])
+        if c not in k:
+            continue
+        L.append(dict(e, qui=k.index(c), i=i))
+    L.sort(key=lambda a: (a['q'], -(a['reste'] if a['reste'] is not None else 0), a['i']))
+    cum = [0, 0]
+    out = []
+    for a in L:
+        cum[a['qui']] += a['pts']
+        x = {'qui': a['qui'], 'genre': a['genre'], 'pts': a['pts'], 'q': a['q'],
+             'reste': float(a['reste'] if a['reste'] is not None else 0), 'cumul': list(cum)}
+        x['chrono'] = chrono_txt(x['reste'])
+        x['ecoule'] = ecoule(comp, a['q'], x['reste'])
+        out.append(x)
+    return out
+
+
+def verifier_points(att, j1, j2):
+    """La somme des points du jeu par jeu = les points de la feuille finale, pour chacun ; sinon ErreurDuel."""
+    s = [sum(a['pts'] for a in att if a['qui'] == k) for k in (0, 1)]
+    if s != [j1['pts'], j2['pts']]:
+        raise ErreurDuel('jeu par jeu incomplet : ses points ne font pas ceux de la feuille finale (pas de duel faux)')
+    return s
+
+
+# ------------------------------------------------------------------------------------------------- le montage
+def series(att):
+    """Les séries : paniers d'affilée d'un même joueur sans panier de l'autre (les contres ne coupent rien)."""
+    out, cur = [], None
+    for i, a in enumerate(att):
+        if a['pts'] <= 0:
+            continue
+        if cur and cur['qui'] == a['qui']:
+            cur['pts'] += a['pts']
+            cur['fin'] = i
+        else:
+            cur = {'qui': a['qui'], 'pts': a['pts'], 'debut': i, 'fin': i}
+            out.append(cur)
+    return out
+
+
+def choix_ralenti(att, gagnant):
+    """(indice de l'attaque rejouée au ralenti, série ou None) — règle en tête du module."""
+    S = series(att)
+    if S:
+        b = max(S, key=lambda s: (s['pts'], s['fin']))
+        if b['pts'] >= SERIE_MIN:
+            gros = [i for i in range(b['debut'], b['fin'] + 1) if att[i]['qui'] == b['qui'] and att[i]['genre'] in ('3', 'dunk')]
+            return (gros[-1] if gros else b['fin']), b
+    if gagnant is not None:
+        L = [i for i, a in enumerate(att) if a['qui'] == gagnant and a['genre'] in ('3', 'dunk')]
+        if L:
+            return L[-1], None
+    return None, None
+
+
+def montage(att, n_periodes, gagnant):
+    """Les instants (vidéo) de chaque attaque, des rounds, du ralenti, du K.O. et de la fin."""
+    ir, serie = choix_ralenti(att, gagnant)
+    par_q = {q: [i for i, a in enumerate(att) if a['q'] == q] for q in range(1, n_periodes + 1)}
+    fixe = INTRO + KO + CARTE + FIN + (RALENTI if ir is not None else 0.0)
+    for q in range(1, n_periodes + 1):
+        fixe += BANNIERE + FIN_ROUND + (0 if par_q[q] else ROUND_VIDE)
+    var = sum(SLOT[a['genre']] for a in att)
+    f = 1.0
+    if var > 0:
+        if fixe + var > DUREE_MAX:
+            f = (DUREE_MAX - fixe) / var
+        elif fixe + var < DUREE_MIN:
+            f = (DUREE_MIN - fixe) / var
+    f = min(ECHELLE_MAX, max(ECHELLE_MIN, f))
+    t = INTRO
+    rounds, ral = [], None
+    for q in range(1, n_periodes + 1):
+        r = {'q': q, 't0': round(t, 3)}
+        t += BANNIERE
+        r['t_combat'] = round(t, 3)
+        for i in par_q[q]:
+            a = att[i]
+            a['t0'] = round(t, 3)
+            a['t'] = round(t + IMPACT[a['genre']] * f, 3)
+            t += SLOT[a['genre']] * f
+            a['t1'] = round(t, 3)
+            if i == ir:
+                ral = {'t0': round(t, 3), 't1': round(t + RALENTI, 3), 'i': i, 'serie': serie['pts'] if serie else None,
+                       'qui': a['qui'], 'impact': a['t']}
+                t += RALENTI
+        if not par_q[q]:
+            t += ROUND_VIDE
+        r['t_fin'] = round(t, 3)
+        t += FIN_ROUND
+        r['t1'] = round(t, 3)
+        cum0 = [0, 0] if q == 1 else list(rounds[-1]['score'])
+        for i in par_q[q]:
+            cum0 = list(att[i]['cumul'])
+        r['score'] = cum0
+        rounds.append(r)
+    ko = round(t, 3)
+    return {'rounds': rounds, 'ralenti': ral, 'ko': ko, 'carte': round(ko + KO, 3), 'fin': round(ko + KO + CARTE, 3),
+            'duree': round(ko + KO + CARTE + FIN, 3), 'echelle': round(f, 3)}
+
+
+# ------------------------------------------------------------------------------------------------- couleurs
+def _rgb(h):
+    h = h.lstrip('#')
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def _hex(r, g, b):
+    return '#' + ''.join(f'{max(0, min(255, round(v * 255))):02X}' for v in (r, g, b))
+
+
+def _hls(h):
+    import colorsys
+    return colorsys.rgb_to_hls(*_rgb(h))
+
+
+def neon(h, l_min=0.58, s_min=0.55):
+    """La même teinte, assez claire et vive pour un trait lumineux sur fond sombre."""
+    import colorsys
+    hh, ll, ss = _hls(h)
+    if ss < 0.12:                                       # noir, blanc, gris : un blanc bleuté
+        return '#E8F0FF'
+    return _hex(*colorsys.hls_to_rgb(hh, max(ll, l_min), max(ss, s_min)))
+
+
+def couleurs_duel(m, P=None):
+    """[(aplat, néon, accent)] pour (domicile, extérieur) : couleurs ESPN du match, sinon la table NBA, sinon la charte.
+    Les deux néons sont choisis pour être le plus loin possible l'un de l'autre (teinte)."""
+    comp = m.get('comp')
+    cand = []
+    for k, camp in enumerate(('dom', 'ext')):
+        L = list(((P or {}).get('couleurs') or {}).get(camp) or [])
+        code = str(((m.get(camp) or {}).get('code')) or '')
+        if comp == 'N' and code in COULEURS_NBA:
+            L += [c for c in COULEURS_NBA[code] if c not in L]
+        if not L:
+            L = list(CHARTE[k])
+        cand.append(L)
+
+    def teinte(h):
+        hh, ll, ss = _hls(h)
+        return hh if ss >= 0.12 else None
+
+    def vif(h):
+        hh, ll, ss = _hls(h)
+        return ss >= 0.25 and 0.12 <= ll <= 0.9
+    best, score = None, -1
+    for a in cand[0]:
+        for b in cand[1]:
+            ta, tb = teinte(neon(a)), teinte(neon(b))
+            d = 0.5 if ta is None or tb is None else min(abs(ta - tb), 1 - abs(ta - tb))
+            s = d + 0.08 * vif(a) + 0.08 * vif(b) - 0.02 * (cand[0].index(a) + cand[1].index(b))
+            if s > score:
+                best, score = (a, b), s
+    out = []
+    for k in (0, 1):
+        n = neon(best[k])
+        aplat = cand[k][0]
+        hh, ll, ss = _hls(aplat)
+        if ll > 0.55 or ss < 0.12:                         # un aplat clair ou gris : la couleur la plus sombre de l'équipe
+            aplat = min(cand[k], key=lambda h: _hls(h)[1])
+        accent = next((c for c in cand[k] if c not in (aplat, best[k])), best[k])
+        out.append({'aplat': aplat, 'neon': n, 'accent': neon(accent, 0.5, 0.4)})
+    return out
+
+
+# ------------------------------------------------------------------------------------------------- les textes
+def nom_court(n):
+    import video_basket as VB
+    return VB.nom_court_joueur(n) or str(n or '')
+
+
+def nom_equipe_court(eq, comp):
+    import video_basket as VB
+    n = VB.nom_equipe(eq, comp)
+    if comp == 'N':
+        p = n.split()
+        return ' '.join(p[-2:]) if len(p) > 2 and p[-1] == 'Blazers' else (p[-1] if p else n)
+    return n
+
+
+def date_fr(m):
+    d = str(m.get('date') or m.get('debut') or '')[:10]
+    try:
+        import datetime as dt
+        x = dt.datetime.fromisoformat(str(m.get('debut')).replace('Z', '+00:00')).astimezone(dt.timezone(dt.timedelta(hours=1)))
+        return x.strftime('%d/%m')
+    except (ValueError, TypeError):
+        return f'{d[8:10]}/{d[5:7]}' if len(d) == 10 else ''
+
+
+def lien(mid):
+    try:
+        import textes_x_video as TX
+        return TX.lien_basket(mid)
+    except ImportError:
+        return f'{SITE}/basket?source=x'
+
+
+def brouillon_x(S):
+    """Le brouillon du post X (sans lien) et la réponse (le lien). Gagnant d'abord ; projections publiées s'il y en a."""
+    g = S['gagnant'] if S['gagnant'] is not None else 0
+    p = 1 - g
+    N, P, A = S['noms'], S['points'], S['attendu']
+    l1 = f"{N[g]} {P[g]} – {P[p]} {N[p]}."
+    if A[g] is not None and A[p] is not None:
+        l2 = f" L'algo attendait {virgule(A[g])} et {virgule(A[p])}."
+    elif A[g] is not None or A[p] is not None:
+        k = g if A[g] is not None else p
+        l2 = f" L'algo attendait {virgule(A[k])} pour {N[k]}."
+    else:
+        l2 = ''
+    post = f"🥊 {l1}{l2} Qui t'a le plus impressionné ?"
+    rep = f"Le duel rejoue le vrai jeu par jeu du match. Les projections de l'algo, publiées avant chaque match : {lien(S['id'])}"
+    return post, rep
+
+
+def scenario(m, j1, j2, att, proj, couleurs, numeros=None, lang='fr'):
+    """Tout ce que la scène dessine (rien n'est tiré au hasard dans la page)."""
+    comp = m.get('comp') if m.get('comp') in PERIODE else 'E'
+    pts = [j1['pts'], j2['pts']]
+    gagnant = None if pts[0] == pts[1] else (0 if pts[0] > pts[1] else 1)
+    n_per = max([4] + [a['q'] for a in att])
+    M = montage(att, n_per, gagnant)
+    noms = [nom_court(j1['nom']), nom_court(j2['nom'])]
+    numeros = numeros or {}
+    num = [numeros.get(str(j1['id']).split(':')[-1]) or numeros.get(cle_joueur(j1['id'])),
+           numeros.get(str(j2['id']).split(':')[-1]) or numeros.get(cle_joueur(j2['id']))]
+    eq = [nom_equipe_court(m.get('dom'), comp), nom_equipe_court(m.get('ext'), comp)]
+    pmax = max(1, max(pts))
+    if gagnant is None:
+        acc = f"{noms[0]} vs {noms[1]} : qui a gagné le duel ?"
+    else:
+        acc = f"{noms[gagnant]} vs {noms[1 - gagnant]} : qui a gagné le duel ?"
+    S = {'id': str(m['id']), 'comp': comp, 'lang': lang, 'noms': noms, 'noms_complets': [j1['nom'], j2['nom']],
+         'equipes': eq, 'numeros': num, 'couleurs': couleurs, 'points': pts, 'pmax': pmax, 'gagnant': gagnant,
+         'stats': [{'pts': j['pts'], 'reb': j['reb'], 'pas': j['pas']} for j in (j1, j2)], 'attendu': list(proj),
+         'score_match': [int(m['pd']), int(m['pe'])], 'date': date_fr(m), 'accroche': acc,
+         'attaques': att, 'periode': PERIODE.get(comp, 600), 'prolongation': PROLONGATION, **M}
+    S['textes'] = textes(S)
+    S['brouillon'] = list(brouillon_x(S))
+    garde_fou(list(S['textes'].values()) + S['brouillon'] + [acc])
+    return S
+
+
+def textes(S):
+    """Les textes de la scène (français)."""
+    g = S['gagnant']
+    T = {'accroche_1': f"{S['noms'][g if g is not None else 0]} vs {S['noms'][1 - g if g is not None else 1]}".upper(),
+         'accroche_2': 'QUI A GAGNÉ LE DUEL ?',
+         'sous_titre': f"{S['equipes'][0]} – {S['equipes'][1]} · {S['date']}",
+         'vrai': 'LE VRAI JEU PAR JEU, REJOUÉ',
+         'ko': 'K.O.' if g is not None else 'DOUBLE K.O.',
+         'gagne': f"{S['noms'][g]} remporte le duel".upper() if g is not None else 'ÉGALITÉ PARFAITE',
+         'fin_1': 'gamesetalgo.com',
+         'fin_2': 'Les projections des joueurs, publiées avant chaque match',
+         'fin_3': 'Ce duel rejoue le vrai jeu par jeu',
+         'ralenti': 'RALENTI',
+         'score': f"{S['equipes'][0]} {S['score_match'][0]} – {S['score_match'][1]} {S['equipes'][1]}"}
+    for k in (0, 1):
+        st = S['stats'][k]
+        bouts = [f"{st['pts']} PTS"] + ([f"{st['reb']} REB"] if st['reb'] is not None else []) + ([f"{st['pas']} PASSES"] if st['pas'] is not None else [])
+        T[f'stats_{k}'] = ' · '.join(bouts)
+        T[f'attendu_{k}'] = f"L'algo attendait {virgule(S['attendu'][k])} pts" if S['attendu'][k] is not None else ''
+    if S.get('ralenti') and S['ralenti'].get('serie'):
+        T['serie'] = f"SÉRIE {S['ralenti']['serie']}-0 · {S['noms'][S['ralenti']['qui']].upper()}"
+    return T
+
+
+# ------------------------------------------------------------------------------------------------- le son
+def bande_son(S):
+    """Bande-son synthétisée ici (aucun fichier) : un rythme électronique original (grosse caisse, claps, charleston,
+    basse), les coups (2 pts : coup sourd et claquement ; 3 pts : souffle puis explosion ; lancer : tintement ; coup
+    puissant : grondement grave et éboulis ; contre : choc métallique), le gong de chaque round, la sirène de fin de
+    round, le ralenti (tout plus grave, battement de cœur), le K.O. (aspiration, impact énorme, éclats), la note de fin."""
+    import numpy as np
+    import video_basket as VB
+    SR = VB.SR
+    B = VB.Sons(S['duree'], graine(S['id']) + 84)
+    rs = np.random.default_rng(graine(S['id']) + 85)
+    n = B.n
+    tt = np.arange(n) / SR
+
+    def env_exp(k, tau):
+        return np.exp(-np.arange(k) / (tau * SR))
+
+    def bruit(k):
+        return rs.standard_normal(k)
+
+    def passe_haut(x, w=4):
+        return x - np.convolve(x, np.ones(w) / w, 'same')
+
+    def passe_bas(x, w=8):
+        return np.convolve(x, np.ones(w) / w, 'same')
+
+    def sweep(f0, f1, d, tau):
+        k = int(d * SR)
+        f = f0 + (f1 - f0) * np.arange(k) / k
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * env_exp(k, tau)
+
+    def kick():
+        return sweep(150, 42, 0.32, 0.12) * 1.0 + passe_haut(bruit(int(0.32 * SR))) * env_exp(int(0.32 * SR), 0.004) * 0.3
+
+    def clap():
+        k = int(0.2 * SR)
+        e = np.zeros(k)
+        for d0 in (0, 0.011, 0.022):
+            i = int(d0 * SR)
+            e[i:] += env_exp(k - i, 0.03)
+        return passe_haut(bruit(k), 3) * e * 0.5 + sweep(220, 180, 0.2, 0.05) * 0.2
+
+    def hat(ouvert=False):
+        k = int((0.12 if ouvert else 0.04) * SR)
+        return passe_haut(bruit(k), 2) * env_exp(k, 0.04 if ouvert else 0.008) * 0.25
+
+    def basse(f, d):
+        k = int(d * SR)
+        x = np.arange(k) / SR
+        s = ((x * f) % 1 - 0.5) * 2
+        s = passe_bas(s, 30)
+        return s * np.minimum(1, np.arange(k) / 300) * np.exp(-x / (d * 0.9)) * 0.5
+
+    def coup():
+        x = sweep(110, 38, 0.24, 0.07) * 1.1
+        k = int(0.08 * SR)
+        x[:k] += passe_haut(bruit(k), 3) * env_exp(k, 0.012) * 0.9
+        return x
+
+    def souffle(d=0.3, monte=True):
+        k = int(d * SR)
+        b = bruit(k)
+        e = np.linspace(0.2, 1, k) ** 2 if monte else np.sin(np.linspace(0, np.pi, k))
+        return (passe_bas(b, 3) - passe_bas(b, 24)) * e * 1.2
+
+    def explosion(d=0.8, f0=70):
+        k = int(d * SR)
+        return sweep(f0, 26, d, d / 4) * 1.2 + passe_bas(bruit(k), 6) * env_exp(k, d / 5) * 0.9
+
+    def tinte():
+        x = np.arange(int(0.25 * SR)) / SR
+        return (np.sin(2 * np.pi * 2350 * x) + 0.5 * np.sin(2 * np.pi * 3520 * x)) * np.exp(-x / 0.05) * 0.4
+
+    def clang():
+        x = np.arange(int(0.7 * SR)) / SR
+        return sum(np.sin(2 * np.pi * f * x) * a for f, a in ((523, .5), (1187, .4), (1873, .3), (2659, .25))) * np.exp(-x / 0.16) * 0.6
+
+    def gong(d=2.2):
+        x = np.arange(int(d * SR)) / SR
+        s = sum(np.sin(2 * np.pi * f * x + 0.3 * np.sin(2 * np.pi * 3 * x)) * a for f, a in ((196, .5), (293.7, .35), (415, .25), (587, .18)))
+        return s * np.exp(-x / 0.7) * np.minimum(1, x / 0.004) * 0.7
+
+    def sirene(d=0.7):
+        x = np.arange(int(d * SR)) / SR
+        s = ((x * 233) % 1 - 0.5) * 0.6 + ((x * 349) % 1 - 0.5) * 0.4
+        return passe_bas(s, 8) * np.minimum(1, x / 0.01) * np.minimum(1, (d - x) / 0.08) * 0.9
+
+    def coeur():
+        return sweep(70, 40, 0.16, 0.05) * 0.9
+
+    def lent(x, k=0.5):
+        m_ = int(len(x) / k)
+        return np.interp(np.arange(m_) * k, np.arange(len(x)), x)
+
+    # le rythme : 140 battements par minute, des rounds au K.O. (plus discret pendant le ralenti)
+    bpm = 140.0
+    noire = 60.0 / bpm
+    debut, fin_mus = S['rounds'][0]['t0'], S['ko']
+    gammes = [55.0, 55.0, 65.41, 49.0]                     # la, la, do, sol (grave)
+    musique = Bm = VB.Sons(S['duree'], graine(S['id']) + 86)
+    k = 0
+    t = debut
+    while t < fin_mus - 0.05:
+        Bm.poser(t, kick(), 0.9)
+        if k % 2 == 1:
+            Bm.poser(t, clap(), 0.55)
+        Bm.poser(t + noire / 2, hat(), 0.5)
+        Bm.poser(t, hat(), 0.3)
+        if k % 8 == 7:
+            Bm.poser(t + noire / 2, hat(True), 0.45)
+        Bm.poser(t + noire / 2, basse(gammes[(k // 4) % 4], noire * 0.45), 0.8)
+        t += noire
+        k += 1
+    mus = musique.out
+    duck = np.ones(n, np.float32)
+    ral = S.get('ralenti')
+    if ral:
+        duck[(tt >= ral['t0']) & (tt < ral['t1'])] = 0.28
+    for a in S['attaques']:                                 # la musique se creuse sous chaque coup
+        i0 = int(a['t'] * SR)
+        k_ = int(0.18 * SR)
+        if i0 < n:
+            duck[i0:i0 + k_] *= np.linspace(0.45, 1, min(k_, n - i0))
+    mus *= duck[:, None]
+    B.out += mus * 0.55
+    # l'intro : montée, impact sur l'accroche
+    B.poser(0.0, coup(), 0.9)
+    B.poser(0.0, explosion(0.9, 90), 0.6)
+    B.poser(1.1, souffle(1.3, True), 0.5)
+    B.poser(2.35, explosion(0.7, 80), 0.6)
+    # les rounds : gong ; fin de round : sirène
+    for r in S['rounds']:
+        B.poser(r['t0'] + 0.05, gong(), 0.55)
+        B.poser(r['t0'] + 0.05, souffle(0.35, False), 0.6)
+        B.poser(r['t_fin'], sirene(0.7 if r['q'] < len(S['rounds']) else 1.1), 0.5)
+    # les coups
+    for a in S['attaques']:
+        pan = -0.35 if a['qui'] == 1 else 0.35                # le coup tombe sur l'autre
+        g = a['genre']
+        if g == 'lf':
+            B.poser(a['t'], tinte(), 0.7, pan)
+            B.poser(a['t'], coup() * 0.3, 0.5, pan)
+        elif g == '2':
+            B.poser(a['t'] - 0.12, souffle(0.14, True), 0.5, -pan)
+            B.poser(a['t'], coup(), 1.0, pan)
+        elif g == '3':
+            B.poser(a['t'] - 0.38, souffle(0.4, True), 0.7, -pan)
+            B.poser(a['t'], explosion(0.7, 75), 0.9, pan)
+            B.poser(a['t'], coup(), 0.7, pan)
+        elif g == 'dunk':
+            B.poser(a['t'] - 0.4, souffle(0.42, True), 0.7)
+            B.poser(a['t'], explosion(1.1, 60), 1.1, pan)
+            B.poser(a['t'], coup(), 1.0, pan)
+            for j in range(7):
+                B.poser(a['t'] + 0.08 + 0.05 * j + 0.03 * rs.random(), tinte() * 0.25, 0.5, float(rs.uniform(-0.6, 0.6)))
+        else:
+            B.poser(a['t'] - 0.1, souffle(0.12, True), 0.5)
+            B.poser(a['t'], clang(), 0.75, pan)
+            B.poser(a['t'], coup(), 0.6, pan)
+        for j in range(min(a['pts'], 3)):                    # le compteur qui monte
+            B.poser(a['t'] + 0.08 + 0.06 * j, VB.Sons.tic(), 0.5)
+    # le ralenti : aspiration, battements de cœur, le coup rejoué grave
+    if ral:
+        a = S['attaques'][ral['i']]
+        B.poser(ral['t0'], lent(souffle(0.6, True), 0.5), 0.6)
+        for j in range(3):
+            B.poser(ral['t0'] + 0.25 + 0.62 * j, coeur(), 0.8)
+        t_coup = ral['t0'] + RALENTI_AVANT / ((RALENTI_AVANT + RALENTI_APRES) / RALENTI)
+        B.poser(t_coup, lent(explosion(0.9, 70), 0.45), 1.0)
+        B.poser(t_coup, lent(coup(), 0.45), 0.9)
+        B.poser(ral['t1'] - 0.1, souffle(0.3, False), 0.5)
+    # le K.O.
+    ko = S['ko']
+    B.poser(ko - 0.05, sirene(1.1), 0.55)
+    B.poser(ko + 0.35, lent(souffle(0.5, True), 0.6), 0.7)
+    B.poser(ko + 0.95, explosion(1.6, 55), 1.3)
+    B.poser(ko + 0.95, coup(), 1.1)
+    for j in range(14):
+        B.poser(ko + 1.0 + 0.03 * j + 0.02 * rs.random(), tinte() * 0.35, 0.45, float(rs.uniform(-0.8, 0.8)))
+    B.poser(ko + 1.0, B.clameur(2.6, 1.6), 0.7)
+    # les stats, la fin : deux notes claires
+    B.poser(S['carte'] + 0.1, souffle(0.4, False), 0.5)
+    B.poser(S['carte'] + 0.35, coup(), 0.6)
+    B.poser(S['carte'] + 1.35, coup(), 0.5)
+    B.poser(S['fin'] + 0.2, VB.Sons.ding(), 0.6)
+    B.poser(S['fin'] + 0.2, gong(2.0), 0.3)
+    return B.fini()
+
+
+# ------------------------------------------------------------------------------------------------- le rendu
+def scenes(S):
+    """Les scènes encodées une à une : [(nom, image de début, image de fin exclue)]."""
+    bornes = [('intro', 0.0)] + [(f"round{r['q']}", r['t0']) for r in S['rounds']] + [('ko', S['ko']), ('carte', S['carte']), ('fin', S['fin'])]
+    n = int(round(S['duree'] * IPS))
+    out = []
+    for k, (nom, t0) in enumerate(bornes):
+        i0 = int(round(t0 * IPS))
+        i1 = int(round(bornes[k + 1][1] * IPS)) if k + 1 < len(bornes) else n
+        if i1 > i0:
+            out.append((nom, i0, i1))
+    return out
+
+
+def _ffmpeg(cmd):
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise ErreurDuel('ffmpeg a échoué : ' + (r.stderr or '')[-300:].replace('\n', ' '))
+
+
+def rendre(S, sortie, nom, apercu=None, son=True, journal=print, page='basket/video_duel_scene.html'):
+    """Une vidéo : une scène = un fichier encodé (nom temporaire en .mp4, renommé si ffmpeg réussit), puis concat sans
+    réencodage, puis le son (-c:v copy)."""
+    import video_basket as VB
+    from playwright.sync_api import sync_playwright
+    os.makedirs(sortie, exist_ok=True)
+    srv = VB.servir(RACINE)
+    url = f'http://127.0.0.1:{srv.server_address[1]}/{page}'
+    base = os.path.join(sortie, nom)
+    ff = VB.ffmpeg_bin()
+    morceaux = []
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch(args=['--disable-gpu'])
+            lw, lh = S.get('taille') or FORMATS['vertical']
+            pg = b.new_page(viewport={'width': int(lw), 'height': int(lh)}, device_scale_factor=1)
+            erreurs = []
+            pg.on('pageerror', lambda e: erreurs.append(str(e)))
+            pg.goto(url)
+            pg.wait_for_function('window.charger !== undefined')
+            pg.evaluate('s => window.charger(s)', S)
+            if erreurs:
+                raise ErreurDuel('scène : ' + erreurs[0][:200])
+            if apercu:
+                for t in apercu:
+                    data = pg.evaluate("t => window.image(t, 'image/png')", float(t))
+                    with open(f'{base}_{float(t):05.2f}.png', 'wb') as f:
+                        f.write(base64.b64decode(data.split(',', 1)[1]))
+                b.close()
+                return None
+            for nom_s, i0, i1 in scenes(S):
+                final, tmp = f'{base}.{nom_s}.mp4', f'{base}.{nom_s}.tmp.mp4'
+                cmd = [ff, '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', str(IPS), '-c:v', 'mjpeg', '-i', '-',
+                       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', str(IPS), tmp]
+                pr = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+                for k in range(i0, i1):
+                    data = pg.evaluate('t => window.image(t)', k / IPS)
+                    pr.stdin.write(base64.b64decode(data.split(',', 1)[1]))
+                pr.stdin.close()
+                err = pr.stderr.read().decode('utf-8', 'replace')
+                if pr.wait() != 0:
+                    raise ErreurDuel('ffmpeg a échoué (scène) : ' + err[-300:].replace('\n', ' '))
+                os.replace(tmp, final)
+                morceaux.append(final)
+                journal(f'  scène {nom_s} : {i1 - i0} images')
+            if erreurs:
+                raise ErreurDuel('scène : ' + erreurs[0][:200])
+            b.close()
+    finally:
+        srv.shutdown()
+    liste = base + '.liste.txt'
+    with open(liste, 'w', encoding='utf-8') as f:
+        for mo in morceaux:
+            f.write(f"file '{os.path.abspath(mo)}'\n")
+    muet, muet_tmp = base + '.muet.mp4', base + '.muet.tmp.mp4'
+    _ffmpeg([ff, '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', liste, '-c', 'copy', muet_tmp])
+    os.replace(muet_tmp, muet)
+    mp4, tmp = base + '.mp4', base + '.tmp.mp4'
+    if son:
+        wav = base + '.wav'
+        VB.ecrire_wav(wav, bande_son(S))
+        _ffmpeg([ff, '-y', '-loglevel', 'error', '-i', muet, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
+                 '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', tmp])
+        os.remove(wav)
+    else:
+        _ffmpeg([ff, '-y', '-loglevel', 'error', '-i', muet, '-c', 'copy', '-movflags', '+faststart', tmp])
+    os.replace(tmp, mp4)
+    for f in morceaux + [liste, muet]:
+        try:
+            os.remove(f)
+        except OSError:
+            pass
+    return mp4
+
+
+# ------------------------------------------------------------------------------------------------- Telegram (brouillon)
+def envoyer_brouillon(chemin):
+    """Le brouillon X sur le Telegram PRIVÉ ; n'écrit jamais le texte dans le journal (public)."""
+    tok, chat = os.environ.get('TELEGRAM_TOKEN'), os.environ.get('TELEGRAM_CHAT_ID')
+    d = charger_json(chemin)
+    post, rep = d.get('post') or '', d.get('reponse') or ''
+    if not post:
+        print('Pas de brouillon.')
+        return 0
+    if mots_refuses(post) or mots_refuses(rep):
+        print('::warning::brouillon refusé par le garde-fou : non envoyé')
+        return 1
+    if not tok or not chat:
+        print('::warning::Telegram non configuré : brouillon non envoyé')
+        return 1
+    import html
+    texte = ('🐦 Pour X — publie la vidéo 4:5 ci-dessus avec ce texte (touche-le pour le copier) :\n\n'
+             f'<code>{html.escape(post, quote=False)}</code>\n\n↪️ Puis en réponse sous ton post :\n\n<code>{html.escape(rep, quote=False)}</code>')
+    corps = urllib.parse.urlencode({'chat_id': chat, 'text': texte, 'parse_mode': 'HTML', 'disable_web_page_preview': 'true'}).encode()
+    try:
+        with urllib.request.urlopen(f'https://api.telegram.org/bot{tok}/sendMessage', data=corps, timeout=20) as r:
+            ok = r.status == 200 and json.loads(r.read().decode()).get('ok', False)
+    except Exception as x:  # noqa: BLE001
+        print('::warning::brouillon X non envoyé :', type(x).__name__)
+        return 1
+    print('Brouillon X envoyé.' if ok else '::warning::brouillon X refusé par Telegram')
+    return 0 if ok else 1
+
+
+# ------------------------------------------------------------------------------------------------- entrée
+def lire_coffre():
+    import r2_io
+    cf = r2_io.client(quiet=True)
+    if cf is None:
+        raise ErreurDuel('coffre R2 indisponible')
+    out = {}
+    for cle in ('site/algo/basket.json', 'site/algo/nba.json', 'site/algo/basket_suivi.json', 'site/algo/nba_suivi.json'):
+        try:
+            out[cle] = json.loads(cf.get(cle) or b'{}')
+        except (ValueError, TypeError):
+            out[cle] = {}
+    return out
+
+
+def preparer(docs, suivis, mid='', j1='', j2='', pbp='', reseau=True):
+    """(match, scénario) — ErreurDuel si le duel n'est pas possible."""
+    m = trouver_match(docs, mid)
+    if not m:
+        raise ErreurDuel('match introuvable dans les fichiers du site')
+    if not termine(m):
+        raise ErreurDuel("match pas terminé (ou feuille finale absente) : pas de duel")
+    a, b = choisir_joueurs(m, j1, j2)
+    P = lire_pbp(m, pbp, reseau)
+    if not P:
+        raise ErreurDuel('jeu par jeu introuvable pour ce match')
+    comp = m.get('comp') if m.get('comp') in PERIODE else 'E'
+    att = attaques(evenements(P), a, b, comp)
+    verifier_points(att, a, b)
+    suivi = suivis.get('N' if comp == 'N' else 'E') or {}
+    proj = [projection_publiee(suivi, m, a), projection_publiee(suivi, m, b)]
+    S = scenario(m, a, b, att, proj, couleurs_duel(m, P), P.get('numeros') or {})
+    return m, S
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--match', default='')
+    ap.add_argument('--joueur1', default='')
+    ap.add_argument('--joueur2', default='')
+    ap.add_argument('--source', default=os.path.join(RACINE, 'site', 'algo', 'basket.json'))
+    ap.add_argument('--nba', default=os.path.join(RACINE, 'site', 'algo', 'nba.json'))
+    ap.add_argument('--suivi', default=os.path.join(RACINE, 'site', 'algo', 'basket_suivi.json'))
+    ap.add_argument('--suivi-nba', default=os.path.join(RACINE, 'site', 'algo', 'nba_suivi.json'))
+    ap.add_argument('--coffre', action='store_true')
+    ap.add_argument('--pbp', default='', help='un résumé ESPN ou un PlayByPlay déjà téléchargé (essai, sans réseau)')
+    ap.add_argument('--hors-ligne', action='store_true', help='jamais de réseau (jeu par jeu du dépôt ou --pbp)')
+    ap.add_argument('--sortie', default='videos')
+    ap.add_argument('--sans-x', action='store_true', help='la verticale seule (sans la version X 4:5)')
+    ap.add_argument('--sans-son', action='store_true')
+    ap.add_argument('--apercu', default='')
+    ap.add_argument('--envoyer-brouillon', default='')
+    a = ap.parse_args(argv)
+    if a.envoyer_brouillon:
+        return envoyer_brouillon(a.envoyer_brouillon)
+    try:
+        if a.coffre:
+            C = lire_coffre()
+            docs = [C['site/algo/basket.json'], C['site/algo/nba.json']]
+            suivis = {'E': C['site/algo/basket_suivi.json'], 'N': C['site/algo/nba_suivi.json']}
+        else:
+            docs = [charger_json(a.source), charger_json(a.nba)]
+            suivis = {'E': charger_json(a.suivi), 'N': charger_json(a.suivi_nba)}
+        m, S = preparer(docs, suivis, a.match.strip(), a.joueur1.strip(), a.joueur2.strip(), a.pbp, not a.hors_ligne)
+    except ErreurDuel as e:
+        print(f'::error::duel impossible : {e}')
+        return 1
+    print(f"Duel : {S['id']} · {len(S['attaques'])} actions · {S['duree']:.1f} s")   # ni nom ni chiffre de joueur
+    os.makedirs(a.sortie, exist_ok=True)
+    nom = f"duel_{S['id']}"
+    with open(os.path.join(a.sortie, nom + '_brouillon.json'), 'w', encoding='utf-8') as f:
+        json.dump({'post': S['brouillon'][0], 'reponse': S['brouillon'][1]}, f, ensure_ascii=False)
+    apercu = [float(x) for x in a.apercu.split(',') if x.strip()] or None
+    for fm in (('vertical',) if a.sans_x else ('vertical', 'x')):
+        t0 = time.time()
+        S2 = dict(S, format=fm, taille=list(FORMATS[fm]))
+        f = rendre(S2, a.sortie, nom + ('_x' if fm == 'x' else ''), apercu, son=not a.sans_son)
+        if f:
+            print(f'Vidéo ({fm}) : {f} · {os.path.getsize(f) / 1e6:.1f} Mo · rendue en {time.time() - t0:.0f} s')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
