@@ -1113,335 +1113,1519 @@ def excitation(S, t):
     return np.minimum(1.0, e)
 
 
-def bande_son(S):
-    """1086 : la bande-son, toute synthétisée ici (aucun fichier, aucun son ni jingle existant) :
-      - un rythme ORIGINAL (grosse caisse, claps, charleston, basse en dents de scie filtrée) qui REPART À CHAQUE ROUND
-        (calé sur le montage), coupé au gel, étouffé au ralenti, une montée (roulement, souffle qui monte) avant la
-        sirène finale, puis un groove plus lent après le K.O. et un accord tenu à la fin ;
-      - les coups, différents par type ET par variante (direct sec, crochet plus grave, coup de pied claquant ; 3 points :
-        charge, projectile qui traverse l'image en stéréo, explosion ; dunk : grondement très grave, craquement, éclats ;
-        lancer franc : tintement ; contre : choc métallique), un souffle sur chaque geste, un craquement sur chaque
-        « impact frame » ;
-      - la foule : un fond qui suit l'excitation de la salle (la même règle que les images), des rugissements sur les
-        gros coups et les séries, une ovation au K.O., des applaudissements sur la fiche ;
-      - la sirène de chaque fin de quart, le gong de chaque round, le gel (anneau aigu, souffle inversé), le ralenti
-        (battements de cœur, coup rejoué grave) ;
-      - les niveaux : sonie intégrée mesurée (BS.1770) ramenée vers −15 LUFS, crête ≤ −2 dBFS (limiteur)."""
+# ------------------------------------------------------------------------------------------------- 1088 : la bande-son
+# 1088 (19/12/2026, Lucas : « Il faudrait voir pour améliorer la musique et un peu les bruitages. ») — LA BANDE-SON,
+# REFAITE, toujours 100 % synthétisée ici (numpy seul : aucun fichier, aucun échantillon, aucune mélodie ni jingle
+# existants) et toujours calée sur le montage (mêmes instants : coups, rounds, ralenti, gel, K.O., fin ; la version
+# courte est remixée sur son propre montage : basket/video_duel_court.son_court).
+#   STYLE : un morceau ORIGINAL de TRAP SPORTIVE ÉPIQUE à 145 BPM, en demi-tempo (caisse claire sur le 3e temps). Pourquoi :
+#     le hip-hop est la musique des salles de basket ; le demi-tempo laisse de la place aux coups et à la foule ;
+#     la basse 808 glissée donne le poids des impacts ; les charlestons en doubles croches, roulements et triolets
+#     donnent la vitesse d'un montage nerveux ; les cuivres synthétiques et la cloche donnent le côté « combat épique ».
+#     Sol mineur, progression i–VI–III–VII (Sol m, Mi♭, Si♭, Fa) ; au gros drop du K.O. : i–VI–VII–V (Ré majeur,
+#     sensible Fa♯) ; motif de 4 mesures (appel, appel varié, appel transposé, réponse), répété et varié.
+#   STRUCTURE (sections_son) : accroche (impact + drop immédiat, puis montée vers le ROUND 1) ; un couplet par round,
+#     l'énergie monte d'un round à l'autre (couches ajoutées : R1 batterie + 808 + nappe filtrée ; R2 + motif pluck ;
+#     R3 + cuivres et roulements ; R4 + cloche, charleston ouvert, crash, filtre grand ouvert) ; entre deux rounds :
+#     chute (« downlifter », plongée de la 808) puis crash inversé ; montée (roulement, bruit et note qui montent, filtre
+#     qui s'ouvre) à la fin du 3e quart vers le dernier quart (boom) ; gel : arrêt de bande puis montée vers la reprise
+#     (boom) ; ralenti : break (filtre fermé, sub seul ; le cœur bat dans les effets) ; montée avant la sirène finale,
+#     silence tendu (la réverbe sonne encore), GROS DROP au K.O. ; fiche plus calme ; fin : accord, queue de réverbe.
+#     Chaque section repart sur un temps fort (grille de 145 BPM ancrée à l'instant du montage) ; les raccords hors
+#     grille sont masqués par crash / impact / montée.
+#   BRUITAGES (effets_son) : coups en couches (transitoire claquante + corps grave + queue), différents par type et
+#     variante, hauteur et timbre légèrement variés à chaque coup (graine du match) ; 3 points : charge qui monte,
+#     projectile qui traverse l'image (effet Doppler, panoramique), explosion et débris ; dunk : choc lourd, vibration
+#     du cercle, panneau qui tremble ; contre : « smack » sec puis le ballon rejeté ; lancer franc : étincelle ;
+#     basket : crissements de baskets, dribbles (calés sur le tempo), « swish » du filet, buzzer de fin de quart (onde
+#     carrée filtrée), sifflet au début de chaque round ; gel, ralenti (cœur), K.O. (chute, confettis), fiche, fin.
+#   FOULE (foule_son) : nappe multi-bandes + murmures modulés (suit l'excitation de la salle, la même règle que les
+#     images), clameurs sur les gros coups, « OHHH » montants sur les séries et les contres, applaudissements
+#     (impulsions déterministes), explosion de joie au K.O. ; stéréo large ; le coup est placé du côté du joueur touché.
+#   MIXAGE (mixer_son) : trois bus (musique, effets, foule) mis chacun à leur sonie, compression légère, coupe du bas sur
+#     la foule, la musique (et un peu la foule) s'efface sous les gros impacts (ducking), limiteur à crête vraie (×4) ;
+#     −15 LUFS intégrés, crête ≤ −2,3 dBFS (vraie crête ≤ −1 dB après l'AAC, mesurée avec ffmpeg ebur128).
+BPM_1088 = 145
+GAMME_1088 = (0, 2, 3, 5, 7, 8, 10)                 # sol mineur naturel, degré 0 = sol 4 (MIDI 67)
+ACCORDS_1088 = {'Gm': (31, (55, 58, 62, 67)), 'Eb': (27, (55, 58, 63, 67)), 'Bb': (34, (53, 58, 62, 65)),
+                'F': (29, (53, 57, 60, 65)), 'D': (38, (54, 57, 62, 66))}          # (fondamentale 808, voix de la nappe)
+PROGRESSIONS_1088 = {'base': ('Gm', 'Eb', 'Bb', 'F'), 'epique': ('Gm', 'Eb', 'F', 'D')}
+# le motif (ORIGINAL) : (pas de double croche, degré de la gamme, durée en pas)
+MOTIF_A_1088 = ((0, 4, 2), (2, 4, 1), (3, 2, 1), (4, 4, 2), (6, 5, 2), (8, 4, 1), (9, 2, 1), (10, 0, 2), (12, 1, 1), (13, 2, 3))
+MOTIF_A2_1088 = ((0, 4, 2), (2, 4, 1), (3, 2, 1), (4, 4, 2), (6, 5, 2), (8, 4, 1), (9, 2, 1), (10, 0, 2), (12, 4, 1), (13, 5, 3))
+MOTIF_B_1088 = ((0, 4, 2), (2, 4, 1), (3, 2, 1), (4, 4, 2), (6, 7, 2), (8, 6, 2), (10, 4, 2), (12, 3, 1), (13, 2, 1), (14, 1, 2))
+MOTIF_B2_1088 = ((0, 4, 2), (2, 4, 1), (3, 2, 1), (4, 4, 2), (6, 7, 2), (8, 6, 2), (10, 4, 2), (12, 6, 1), (13, 7, 3))
+KICKS_1088 = ((0, 10), (0, 3, 10), (0, 10, 13), (0, 3, 7, 10))
+BASSES_1088 = {'simple': ((0, 10, 0, False), (10, 6, 0, False)),
+               'a': ((0, 6, 0, False), (6, 4, 0, False), (10, 4, 0, False), (14, 2, 12, True)),
+               'b': ((0, 3, 0, False), (3, 5, 0, False), (10, 3, 0, False), (13, 3, 7, True)),
+               'c': ((0, 7, 0, False), (7, 3, 12, True), (10, 6, 0, True))}
+NIVEAUX_BUS_1088 = {'musique': -16.5, 'effets': -17.5, 'foule': -24.0}   # sonie de chaque bus avant le mélange (LUFS)
+FONDU_1088 = 0.008                                   # fondu des coupures (s)
+
+
+def _hz(m):
+    return 440.0 * 2 ** ((m - 69) / 12.0)
+
+
+def _s_long(n):
+    """Une longueur de FFT rapide ≥ n (puissance de 2)."""
+    return 1 << max(1, int(n - 1).bit_length())
+
+
+def _s_filtre(x, sr, lo=None, hi=None, ordre=2):
+    """Filtre de Butterworth à phase nulle (domaine fréquentiel) : passe-haut lo, passe-bas hi (Hz) ; (n,) ou (n, c)."""
     import numpy as np
-    import video_basket as VB
-    SR = VB.SR
-    dur = S['duree']
-    B = VB.Sons(dur, graine(S['id']) + 84)               # les effets
-    Bm = VB.Sons(dur, graine(S['id']) + 86)              # la musique
-    Bf = VB.Sons(dur, graine(S['id']) + 87)              # la foule
-    rs = np.random.default_rng(graine(S['id']) + 85)
-    n = B.n
-    tt = np.arange(n) / SR
+    x = np.asarray(x, np.float64)
+    n = len(x)
+    if n == 0:
+        return x.copy()
+    N = _s_long(n + 2048)
+    f = np.fft.rfftfreq(N, 1.0 / sr)
+    h = np.ones_like(f)
+    if lo:
+        h /= np.sqrt(1 + (lo / np.maximum(f, 1e-3)) ** (2 * ordre))
+    if hi:
+        h /= np.sqrt(1 + (f / hi) ** (2 * ordre))
+    X = np.fft.rfft(x, N, axis=0)
+    X *= h[:, None] if x.ndim == 2 else h
+    return np.fft.irfft(X, N, axis=0)[:n]
 
-    def env(k, tau):
-        return np.exp(-np.arange(k) / (tau * SR))
 
-    def bruit(k):
-        return rs.standard_normal(k)
+def _s_conv(x, h):
+    """Convolution par FFT, longueur de x conservée ; x (n,) ou (n, c), h (m,) ou (m, c)."""
+    import numpy as np
+    x, h = np.asarray(x, np.float64), np.asarray(h, np.float64)
+    n = len(x)
+    N = _s_long(n + len(h))
+    X, H = np.fft.rfft(x, N, axis=0), np.fft.rfft(h, N, axis=0)
+    if X.ndim == 2 and H.ndim == 1:
+        H = H[:, None]
+    elif X.ndim == 1 and H.ndim == 2:
+        X = X[:, None]
+    return np.fft.irfft(X * H, N, axis=0)[:n]
 
-    def bande(x, lo, hi):                                # filtre passe-bande idéal (domaine fréquentiel)
-        X = np.fft.rfft(x)
-        f = np.fft.rfftfreq(len(x), 1 / SR)
-        X[(f < lo) | (f > hi)] = 0
-        return np.fft.irfft(X, n=len(x))
 
-    def pb(x, w=8):
-        return np.convolve(x, np.ones(w) / w, 'same')
-
-    def ph(x, w=4):
-        return x - pb(x, w)
-
-    def sweep(f0, f1, d, tau, forme=1.0):
-        k = int(d * SR)
-        u = np.arange(k) / k
-        f = f0 + (f1 - f0) * u ** forme
-        return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(k, tau)
-
-    def crack(d=0.05, gain=1.0):                         # le craquement de l'impact frame
-        k = int(d * SR)
-        return (ph(bruit(k), 2) * env(k, 0.006) * 1.2 + np.sin(2 * np.pi * 3100 * np.arange(k) / SR) * env(k, 0.01) * 0.4) * gain
-
-    def boum(f0=58, d=1.2):                              # grondement très grave
-        k = int(d * SR)
-        return sweep(f0, 24, d, d / 3.2, 0.6) * 1.2 + pb(bruit(k), 30) * env(k, d / 6) * 1.4
-
-    def coup(f0=120, f1=40, d=0.24, tau=0.07, claque=0.9):
-        x = sweep(f0, f1, d, tau) * 1.1
-        k = int(0.06 * SR)
-        x[:k] += ph(bruit(k), 3) * env(k, 0.01) * claque
+def _s_stereo(x, pan=0.0):
+    """Mono → stéréo à puissance constante (pan −1 gauche … +1 droite, nombre ou tableau) ; stéréo : balance."""
+    import numpy as np
+    x = np.asarray(x, np.float64)
+    if x.ndim == 2:
+        if np.isscalar(pan) and pan:
+            th = (max(-1.0, min(1.0, pan)) + 1) * np.pi / 4
+            return x * (np.sqrt(2) * np.array([np.cos(th), np.sin(th)]))
         return x
+    th = (np.clip(pan, -1, 1) + 1) * np.pi / 4
+    return np.stack([x * np.cos(th), x * np.sin(th)], axis=1) * np.sqrt(2)
 
-    def claque(d=0.08):                                  # coup de pied : claquement médium
-        k = int(d * SR)
-        return bande(bruit(k), 900, 3200) * env(k, 0.018) * 2.2
 
-    def souffle(d=0.3, monte=True, lo=300, hi=3000):     # whoosh : bruit filtré qui s'éclaircit
-        k = max(32, int(d * SR))
-        b = bruit(k)
-        grave, aigu = bande(b, lo * 0.4, lo * 2), bande(b, lo * 2, hi)
-        u = np.linspace(0, 1, k)
-        mix_ = (grave * (1 - u) + aigu * u) if monte else (aigu * (1 - u) + grave * u)
-        e_ = np.sin(np.pi * u) ** 2 if not monte else np.sin(np.pi * np.minimum(1, u * 1.15) / 2) ** 3 * np.minimum(1, (1 - u) * 12)
-        return mix_ * e_ * 2.4
+class _Piste:
+    """Une piste stéréo où l'on pose des sons (instant en secondes, gain, panoramique)."""
 
-    def explosion(d=0.8, f0=72):
-        k = int(d * SR)
-        return sweep(f0, 26, d, d / 4) * 1.1 + pb(bruit(k), 6) * env(k, d / 5) * 0.9
+    def __init__(self, n, sr=48000):
+        import numpy as np
+        self.n, self.sr = n, sr
+        self.x = np.zeros((n, 2))
 
-    def tinte(f=2350):
-        x = np.arange(int(0.25 * SR)) / SR
-        return (np.sin(2 * np.pi * f * x) + 0.5 * np.sin(2 * np.pi * f * 1.5 * x)) * np.exp(-x / 0.05) * 0.4
+    def poser(self, t, s, gain=1.0, pan=0.0):
+        i = int(round(t * self.sr))
+        if i >= self.n or not gain or s is None or not len(s):
+            return
+        s = _s_stereo(s, pan)
+        if i < 0:
+            s, i = s[-i:], 0
+        k = min(len(s), self.n - i)
+        if k > 0:
+            self.x[i:i + k] += s[:k] * gain
 
-    def clang():
-        x = np.arange(int(0.7 * SR)) / SR
-        return sum(np.sin(2 * np.pi * f * x) * a for f, a in ((523, .5), (1187, .4), (1873, .3), (2659, .25))) * np.exp(-x / 0.16) * 0.6
 
-    def gong(d=2.2):
-        x = np.arange(int(d * SR)) / SR
-        s = sum(np.sin(2 * np.pi * f * x + 0.3 * np.sin(2 * np.pi * 3 * x)) * a for f, a in ((196, .5), (293.7, .35), (415, .25), (587, .18)))
-        return s * np.exp(-x / 0.7) * np.minimum(1, x / 0.004) * 0.7
+def _s_moy(v, w):
+    """Moyenne glissante centrée sur w échantillons (bords prolongés)."""
+    import numpy as np
+    v = np.asarray(v, np.float64)
+    w = max(1, int(w))
+    if w == 1 or not len(v):
+        return v.copy()
+    p = np.concatenate([np.full(w // 2, v[0]), v, np.full(w - w // 2, v[-1])])
+    c = np.concatenate([[0.0], np.cumsum(p)])
+    return (c[w:w + len(v)] - c[:len(v)]) / w
 
-    def sirene(d=0.8):                                   # la sirène de fin de quart (deux carrés désaccordés)
-        x = np.arange(int(d * SR)) / SR
-        s = np.sign(np.sin(2 * np.pi * 196 * x)) * 0.5 + np.sign(np.sin(2 * np.pi * 247 * x)) * 0.4
-        return pb(s, 10) * np.minimum(1, x / 0.008) * np.minimum(1, (d - x) / 0.05) * 0.55
 
-    def coeur():
-        return sweep(70, 40, 0.16, 0.05) * 0.9
+def _s_retard(v, k):
+    """v retardé de k échantillons (le début prolongé)."""
+    import numpy as np
+    k = int(k)
+    if k <= 0 or k >= len(v):
+        return v
+    return np.concatenate([np.full(k, v[0]), v[:-k]])
 
-    def lent(x, k=0.5):
-        m_ = int(len(x) / k)
-        return np.interp(np.arange(m_) * k, np.arange(len(x)), x)
 
-    def kick():
-        return sweep(150, 42, 0.32, 0.12) + ph(bruit(int(0.32 * SR))) * env(int(0.32 * SR), 0.004) * 0.3
+def _s_courbe(points, n, sr, defaut, log=False, lisse=0.02):
+    """Une courbe (n,) par segments linéaires entre les points (t, valeur) ; log : interpolée en log ; lissée."""
+    import numpy as np
+    if not points:
+        return np.full(n, float(defaut))
+    P = sorted(points, key=lambda p: p[0])
+    t = np.array([p[0] for p in P], np.float64)
+    t = t + np.arange(len(t)) * 1e-9                  # strictement croissant
+    v = np.array([p[1] for p in P], np.float64)
+    if log:
+        v = np.log(np.maximum(v, 1e-6))
+    y = np.interp(np.arange(n) / sr, t, v)
+    if lisse:
+        y = _s_moy(y, lisse * sr)
+    return np.exp(y) if log else y
 
-    def clap():
-        k = int(0.2 * SR)
-        e_ = np.zeros(k)
-        for d0 in (0, 0.011, 0.022):
-            i = int(d0 * SR)
-            e_[i:] += env(k - i, 0.03)
-        return ph(bruit(k), 3) * e_ * 0.5 + sweep(220, 180, 0.2, 0.05) * 0.2
 
-    def hat(ouvert=False):
-        k = int((0.12 if ouvert else 0.04) * SR)
-        return ph(bruit(k), 2) * env(k, 0.04 if ouvert else 0.008) * 0.25
+def _s_bruit_lent(rng, n, sr, freq):
+    """Un bruit lent (variations à ~freq Hz), centré, écart-type ≈ 1."""
+    import numpy as np
+    k = max(4, int(n / sr * freq) + 4)
+    pts = rng.standard_normal(k)
+    y = np.interp(np.arange(n) / sr * freq, np.arange(k), pts)
+    return _s_moy(y, sr / freq / 2) * 1.4
 
-    def caisse():                                        # caisse claire (le roulement de la montée)
-        k = int(0.14 * SR)
-        return bande(bruit(k), 1500, 7000) * env(k, 0.04) * 0.9 + sweep(210, 170, 0.14, 0.03) * 0.3
 
-    def crash(d=1.6):
-        k = int(d * SR)
-        return bande(bruit(k), 4000, 14000) * env(k, d / 4) * 0.9
+def _s_filtre_var(x, fc, sr, genre='pb', ordre=2, reso=0.0, larg=1.0, nfft=2048, pas=512, reponse=None):
+    """Filtre qui varie dans le temps (TFCT, fenêtres de Hann en racine, recouvrement 75 %) : passe-bas 'pb' (résonance
+    reso), passe-haut 'ph', passe-bande 'bande' (gaussien, larg octaves) ; fc : fréquence par échantillon ; reponse(f,
+    i) → (trames, bins) remplace le gabarit (i : indices des échantillons au centre des trames)."""
+    import numpy as np
+    x = np.asarray(x, np.float64)
+    mono = x.ndim == 1
+    X = x[:, None] if mono else x
+    n, c = X.shape
+    if n == 0:
+        return x.copy()
+    fc = np.broadcast_to(np.asarray(fc, np.float64), (n,))
+    w = np.sqrt(0.5 - 0.5 * np.cos(2 * np.pi * np.arange(nfft) / nfft))
+    P = np.concatenate([np.zeros((nfft, c)), X, np.zeros((nfft + pas, c))])
+    nb = (len(P) - nfft) // pas + 1
+    deb = np.arange(nb) * pas
+    centres = np.clip(deb + nfft // 2 - nfft, 0, n - 1)
+    f = np.fft.rfftfreq(nfft, 1.0 / sr)
+    lf = np.log2(np.maximum(f, 1.0))
+    out = np.zeros_like(P)
+    for b0 in range(0, nb, 128):
+        d = deb[b0:b0 + 128]
+        fr = P[d[:, None] + np.arange(nfft)[None, :]] * w[None, :, None]
+        F = np.fft.rfft(fr, axis=1)
+        if reponse is not None:
+            H = reponse(f, centres[b0:b0 + 128])
+        else:
+            q = np.maximum(fc[centres[b0:b0 + 128]], 1.0)[:, None]
+            if genre == 'pb':
+                H = 1 / np.sqrt(1 + (f[None, :] / q) ** (2 * ordre))
+                if reso:
+                    H = H * (1 + reso * np.exp(-((lf[None, :] - np.log2(q)) ** 2) / (2 * 0.15 ** 2)))
+            elif genre == 'ph':
+                H = 1 / np.sqrt(1 + (q / np.maximum(f[None, :], 1.0)) ** (2 * ordre))
+            else:
+                H = np.exp(-((lf[None, :] - np.log2(q)) ** 2) / (2 * (larg / 2) ** 2))
+        y = np.fft.irfft(F * H[:, :, None], nfft, axis=1) * w[None, :, None]
+        for j, s0 in enumerate(d):
+            out[s0:s0 + nfft] += y[j]
+    out = out[nfft:nfft + n] / 2.0
+    return out[:, 0] if mono else out
 
-    def basse(f, d):
-        k = int(d * SR)
-        x = np.arange(k) / SR
-        s = ((x * f) % 1 - 0.5) * 2
-        return pb(s, 30) * np.minimum(1, np.arange(k) / 300) * np.exp(-x / (d * 0.9)) * 0.5
 
-    def nappe(fs, d):                                    # accord tenu (fin)
-        k = int(d * SR)
-        x = np.arange(k) / SR
-        s = sum(pb(((x * f * (1 + 0.003 * j)) % 1 - 0.5), 40) for f in fs for j in (-1, 1))
-        return s * np.minimum(1, x / 0.3) * np.minimum(1, (d - x) / 0.6) * 0.35
+def _s_scie(f, sr, phase0=0.0):
+    """Dent de scie à bande limitée (PolyBLEP), fréquence par échantillon."""
+    import numpy as np
+    dt = np.asarray(f, np.float64) / sr
+    ph = (phase0 + np.cumsum(dt)) % 1.0
+    y = 2 * ph - 1
+    m = ph < dt
+    t = ph[m] / dt[m]
+    y[m] -= t + t - t * t - 1
+    m = ph > 1 - dt
+    t = (ph[m] - 1) / dt[m]
+    y[m] -= t * t + t + t + 1
+    return y
 
+
+def _s_ir(d, sr, rng, sombre=0.4, predelai=0.014):
+    """Réponse impulsionnelle stéréo synthétique (salle) : bruit qui décroît plus vite dans les aigus, réflexions."""
+    import numpy as np
+    k = int(d * sr)
+    t = np.arange(k) / sr
+    out = np.zeros((k, 2))
+    for c in (0, 1):
+        b = rng.standard_normal(k)
+        bas, med, aigu = _s_filtre(b, sr, hi=600), _s_filtre(b, sr, lo=600, hi=4500), _s_filtre(b, sr, lo=4500)
+        out[:, c] = (bas * 10 ** (-3 * t / d) + med * 10 ** (-3 * t / (0.8 * d))
+                     + aigu * 10 ** (-3 * t / (0.4 * d)) * (1 - 0.5 * sombre))
+    out *= np.minimum(1, t / 0.006)[:, None]
+    i = int(predelai * sr)
+    out = np.concatenate([np.zeros((i, 2)), out])[:k]
+    for j in range(6):                                   # premières réflexions
+        p = int(rng.uniform(0.005, 0.045) * sr)
+        out[p, j % 2] += rng.uniform(0.25, 0.6) * (1 if j % 3 else -1) * np.sqrt(np.mean(out ** 2) * sr * 0.002)
+    return out / np.sqrt((out ** 2).sum() / 2)
+
+
+def _s_pingpong(x, d, fb, sr, n_echos=6):
+    """Écho ping-pong (gauche, droite, …), échos assombris."""
+    import numpy as np
+    m = _s_filtre(x.mean(axis=1) if x.ndim == 2 else x, sr, lo=300, hi=5000)
+    out = np.zeros((len(m), 2))
+    k = int(d * sr)
+    for j in range(1, n_echos + 1):
+        s = j * k
+        if s >= len(m):
+            break
+        out[s:, j % 2] += m[:-s] * fb ** j
+    return out
+
+
+def _s_pompe(temps, n, sr, prof, relache):
+    """Le gain du sidechain : creusé de prof à chaque grosse caisse, remonte en ~relache s."""
+    import numpy as np
+    g = np.ones(n)
+    att = 0.004
+    k = int((relache * 5 + att) * sr)
+    u = np.arange(k) / sr
+    forme = 1 - prof * np.minimum(1, u / att) * np.exp(-np.maximum(0, u - att) / relache)
+    for t in temps:
+        i = int(t * sr) - int(att * sr)
+        a, b = max(0, i), min(n, i + k)
+        if b > a:
+            g[a:b] = np.minimum(g[a:b], forme[a - i:b - i])
+    return g
+
+
+def _s_comp(x, sr, seuil_db, ratio, attaque=0.005, relache=0.15, cle=None, genou=6.0):
+    """Compresseur (vectorisé) : niveau RMS sur 8 ms de la clé, genou doux, attaque rapide, maintien puis relâche."""
+    import numpy as np
+    c = x if cle is None else cle
+    p = (c ** 2).mean(axis=1) if c.ndim == 2 else c ** 2
+    lv = 10 * np.log10(np.maximum(_s_moy(p, int(0.008 * sr)), 1e-12))
+    o = lv - seuil_db
+    gr = np.where(o <= -genou / 2, 0.0, np.where(o >= genou / 2, o, (o + genou / 2) ** 2 / (2 * genou))) * (1 - 1 / ratio)
+    w = max(1, int(relache * sr / 4))
+    h = _s_retard(-min_glissant(-gr, w), w)              # maintien (fenêtre [i − 2w, i])
+    gr = np.maximum(_s_moy(h, attaque * sr), _s_retard(_s_moy(h, relache * sr), relache * sr / 2))
+    g = 10 ** (-gr / 20)
+    return x * (g[:, None] if x.ndim == 2 else g)
+
+
+def _s_crete_vraie(x):
+    """L'enveloppe de crête vraie (suréchantillonnage ×4 par sinus cardinal fenêtré), max des canaux."""
+    import numpy as np
+    a = np.abs(x).max(axis=1)
+    k = np.arange(-8, 8)
+    for p in (0.25, 0.5, 0.75):
+        h = np.sinc(k + p) * (0.5 + 0.5 * np.cos(np.pi * (k + p) / 8.5))
+        h /= h.sum()
+        for c in range(x.shape[1]):
+            a = np.maximum(a, np.abs(np.convolve(x[:, c], h, 'same')))
+    return a
+
+
+def _s_limiteur(x, plafond, sr):
+    """Limiteur à anticipation sur la crête vraie : gain = min glissant (±4 ms) du gain nécessaire, maintenu 40 ms,
+    lissé (jamais au-dessus du gain nécessaire), puis écrêtage de sûreté."""
+    import numpy as np
+    besoin = np.minimum(1.0, plafond / np.maximum(_s_crete_vraie(x), 1e-12))
+    w = max(2, int(0.004 * sr))
+    g1 = min_glissant(besoin, w)
+    r = int(0.02 * sr)
+    g2 = _s_retard(min_glissant(g1, r), r)
+    g = np.minimum(_s_moy(g2, w), g1)
+    return np.clip(x * g[:, None], -plafond, plafond)
+
+
+_PONDERATION_1088 = {}
+
+
+def _s_lufs(x, sr=48000):
+    """La sonie intégrée (BS.1770, comme lufs) en plus rapide : FFT de longueur 2^k (zéros en plus, sans effet sur les
+    blocs mesurés), pondération K gardée en cache."""
+    import numpy as np
+    x = np.asarray(x, np.float64)
+    if x.ndim == 1:
+        x = x[:, None]
+    n = len(x)
+    blk, pas = int(0.4 * sr), int(0.1 * sr)
+    if n < blk:
+        return -70.0
+    N = _s_long(n + 4096)
+    if (N, sr) not in _PONDERATION_1088:
+        _PONDERATION_1088.clear()
+        _PONDERATION_1088[(N, sr)] = _ponderation_k(N, sr)[:, None]
+    y = np.fft.irfft(np.fft.rfft(x, N, axis=0) * _PONDERATION_1088[(N, sr)], N, axis=0)[:n]
+    c = np.concatenate([np.zeros((1, y.shape[1])), np.cumsum(y * y, axis=0)])
+    d = np.arange(0, n - blk + 1, pas)
+    zs = ((c[d + blk] - c[d]) / blk).sum(axis=1)
+    lb = -0.691 + 10 * np.log10(np.maximum(zs, 1e-15))
+    g1 = zs[lb > -70]
+    if not len(g1):
+        return -70.0
+    rel = -0.691 + 10 * np.log10(g1.mean()) - 10
+    return float(-0.691 + 10 * np.log10(zs[(lb > -70) & (lb > rel)].mean()))
+
+
+def _s_master(x, sr):
+    """→ (signal float32, sonie) : vers LUFS_CIBLE, crête vraie ≤ CRETE_DB − 0,3 dB (quatre passes au plus)."""
+    import numpy as np
+    plafond = 10 ** ((CRETE_DB - 0.3) / 20)
+    x = np.asarray(x, np.float64)
+    l = _s_lufs(x, sr)
+    for _ in range(4):
+        if l <= -69:
+            break
+        x = _s_limiteur(x * 10 ** ((LUFS_CIBLE - l) / 20), plafond, sr)
+        l = _s_lufs(x, sr)
+        if abs(l - LUFS_CIBLE) < 0.15:
+            break
+    return x.astype(np.float32), l
+
+
+def _s_arret_bande(x, i0, k):
+    """Arrêt de bande (le disque ralentit jusqu'à l'arrêt) sur k échantillons à partir de i0 (sur place)."""
+    import numpy as np
+    n = len(x)
+    if i0 >= n or k < 16:
+        return
+    k = min(k, n - i0)
+    u = np.arange(k) / k
+    pos = np.cumsum((1 - u) ** 2)
+    src = x[i0:i0 + int(pos[-1]) + 2].copy()
+    j = np.arange(len(src))
+    env = np.minimum(1, (1 - u) * 3)
+    for c in range(x.shape[1]):
+        x[i0:i0 + k, c] = np.interp(pos, j, src[:, c]) * env
+
+
+# ---- les sons élémentaires (mono sauf mention ; rng : générateur déterministe)
+def _f_t(sr, d):
+    import numpy as np
+    return np.arange(max(1, int(d * sr))) / sr
+
+
+def _f_mix(*paires):
+    """Somme de sons de longueurs différentes : _f_mix(son, gain, son, gain, …)."""
+    import numpy as np
+    L = max(len(s) for s in paires[0::2])
+    out = np.zeros(L)
+    for s, g in zip(paires[0::2], paires[1::2]):
+        out[:len(s)] += s * g
+    return out
+
+
+def _f_norm(x, crete=1.0):
+    import numpy as np
+    m = float(np.abs(x).max()) if len(x) else 0.0
+    return x * (crete / m) if m > 0 else x
+
+
+def _f_corps(sr, f0, f1, d, tau, drive=2.0, tf=0.03):
+    """Le corps grave d'un choc : sinus qui plonge de f0 à f1, saturé."""
+    import numpy as np
+    t = _f_t(sr, d)
+    f = f1 + (f0 - f1) * np.exp(-t / tf)
+    x = np.sin(2 * np.pi * np.cumsum(f) / sr) * np.exp(-t / tau) * np.minimum(1, t / 0.0008)
+    return np.tanh(drive * x) / np.tanh(drive)
+
+
+def _f_claque(rng, sr, lo, hi, tau, d=0.12):
+    """Un claquement : bruit filtré (lo-hi Hz) qui s'éteint en tau."""
+    import numpy as np
+    t = _f_t(sr, d)
+    return _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=lo, hi=hi)) * np.exp(-t / tau)
+
+
+def _f_transitoire(rng, sr, lo=2500, tau=0.0022):
+    return _f_claque(rng, sr, lo, None, tau, 0.025)
+
+
+def _f_queue(rng, sr, d, tau, hi=1500):
+    import numpy as np
+    t = _f_t(sr, d)
+    return _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=40, hi=hi)) * np.exp(-t / tau) * np.minimum(1, t / 0.004)
+
+
+def _f_souffle(rng, sr, d, f0, f1, monte=True, larg=1.3):
+    """Un souffle (« whoosh ») : bruit en bande étroite dont le centre glisse de f0 à f1."""
+    import numpy as np
+    k = max(64, int(d * sr))
+    u = np.arange(k) / k
+    x = _s_filtre_var(rng.standard_normal(k), f0 * (f1 / f0) ** u, sr, 'bande', larg=larg, nfft=1024, pas=256)
+    e = (np.sin(np.pi * np.minimum(1, u * 1.1) / 2) ** 2 * np.minimum(1, (1 - u) * 25)) if monte else np.sin(np.pi * u) ** 1.5
+    return _f_norm(x * e)
+
+
+def _f_fm(sr, f, d, ratio, indice, tau_i, tau, att=0.001):
+    """Synthèse FM (cloches, métal) : porteuse f, modulante ratio·f, indice qui s'éteint en tau_i."""
+    import numpy as np
+    t = _f_t(sr, d)
+    return (np.sin(2 * np.pi * f * t + indice * np.exp(-t / tau_i) * np.sin(2 * np.pi * ratio * f * t))
+            * np.exp(-t / tau) * np.minimum(1, t / att))
+
+
+# batterie
+def _f_kick(rng, sr):
+    import numpy as np
+    t = _f_t(sr, 0.5)
+    f = 46 + 120 * np.exp(-t / 0.04) + 900 * np.exp(-t / 0.004)
+    corps = np.sin(2 * np.pi * np.cumsum(f) / sr) * np.exp(-t / 0.26) * np.minimum(1, t / 0.0015)
+    clic = _s_filtre(rng.standard_normal(len(t)), sr, lo=2500) * np.exp(-t / 0.0018) * 0.12
+    x = np.tanh(1.8 * (corps + clic)) / np.tanh(1.8)
+    return x * np.minimum(1, (len(t) - np.arange(len(t))) / (0.03 * sr))
+
+
+def _f_caisse(rng, sr):
+    """Caisse claire + clap épais (trois éclats puis la queue)."""
+    import numpy as np
+    t = _f_t(sr, 0.5)
+    corps = (0.55 * np.sin(2 * np.pi * 185 * t) + 0.3 * np.sin(2 * np.pi * 287 * t + 1)) * np.exp(-t / 0.055)
+    fils = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=1800, hi=10000)) * np.exp(-t / 0.13) * 0.55
+    e = sum((t >= d0) * np.exp(-np.maximum(0, t - d0) / 0.006) * 0.8 for d0 in (0, 0.008, 0.017))
+    e = e + (t >= 0.026) * np.exp(-np.maximum(0, t - 0.026) / 0.11)
+    clap = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=900, hi=2800)) * e * 0.8
+    x = (corps + fils + clap) * np.minimum(1, t / 0.0006)
+    return np.tanh(1.5 * x) / np.tanh(1.5)
+
+
+def _f_metal(rng, sr, d, tau, lo, hi, echelle=1.0):
+    """Métal 808 (six carrés inharmoniques) + bruit, filtrés : charleston, crash."""
+    import numpy as np
+    t = _f_t(sr, d)
+    m = sum(np.sign(np.sin(2 * np.pi * f * echelle * t + rng.uniform(0, 6.28))) for f in (205.3, 304.4, 369.6, 522.7, 540.0, 800.0))
+    x = _f_norm(_s_filtre(m, sr, lo=lo, hi=hi)) * 0.6 + _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=lo)) * 0.5
+    return x * np.exp(-t / tau) * np.minimum(1, t / 0.0015)
+
+
+def _f_crash(rng, sr, d=2.4):
+    import numpy as np
+    a = np.stack([_f_metal(rng, sr, d, d / 3.2, 3500, 15000, 1.47 + 0.03 * c) for c in (0, 1)], axis=1)
+    return a * np.minimum(1, np.arange(len(a)) / (0.002 * sr))[:, None]
+
+
+def _f_boom(rng, sr, d=1.6, f0=88):
+    """L'impact grave des drops : sub qui plonge, saturé, et un coup sourd."""
+    import numpy as np
+    t = _f_t(sr, d)
+    f = 34 + (f0 - 34) * np.exp(-t / 0.22)
+    s = np.sin(2 * np.pi * np.cumsum(f) / sr) * np.exp(-t / (d / 3.2)) * np.minimum(1, t / 0.002)
+    sourd = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, hi=220)) * np.exp(-t / 0.07) * 0.6
+    return np.tanh(2.2 * (s + sourd)) / np.tanh(2.2)
+
+
+def _f_inverse(x, d, sr):
+    """Les d dernières secondes d'un son, à l'envers (crash inversé), entrée progressive."""
+    import numpy as np
+    k = min(len(x), int(d * sr))
+    y = x[:k][::-1].copy()
+    u = np.linspace(0, 1, k)
+    return y * (u ** 1.5 if y.ndim == 1 else (u ** 1.5)[:, None])
+
+
+def _f_montee_bruit(rng, sr, d):
+    """Montée de bruit (« riser ») stéréo : bande qui monte de 300 Hz à 9 kHz, de plus en plus fort."""
+    import numpy as np
+    k = max(64, int(d * sr))
+    u = np.arange(k) / k
+    x = _s_filtre_var(rng.standard_normal((k, 2)), 300 * 30 ** u, sr, 'bande', larg=1.4, nfft=1024, pas=256)
+    return x / (np.abs(x).max() + 1e-9) * (u ** 2 * np.minimum(1, (1 - u) * k / (0.012 * sr)))[:, None]
+
+
+def _f_montee_ton(sr, d, f0):
+    """Montée de tonalité : trois scies désaccordées qui montent d'une octave, trémolo qui accélère."""
+    import numpy as np
+    k = max(64, int(d * sr))
+    u = np.arange(k) / k
+    f = f0 * 2 ** (u ** 1.3)
+    x = sum(_s_scie(f * r, sr, ph) for r, ph in ((1.0, 0.1), (1.006, 0.5), (0.994, 0.8)))
+    trem = 0.7 + 0.3 * np.sin(2 * np.pi * np.cumsum(8 + 22 * u) / sr)
+    x = _s_filtre(x, sr, hi=4500) * trem * u ** 1.5 * np.minimum(1, (1 - u) * k / (0.012 * sr))
+    return _f_norm(x)
+
+
+def _f_chute(rng, sr, d):
+    """Chute (« downlifter ») : bruit dont la bande descend, sinus qui plonge."""
+    import numpy as np
+    k = max(64, int(d * sr))
+    u = np.arange(k) / k
+    b = _f_norm(_s_filtre_var(rng.standard_normal(k), 8000 * (250 / 8000) ** u, sr, 'bande', larg=1.5, nfft=1024, pas=256))
+    s = np.sin(2 * np.pi * np.cumsum(500 * (45 / 500) ** u) / sr)
+    return (b * 0.7 + s * 0.5) * (1 - u) ** 1.5 * np.minimum(1, u * k / (0.004 * sr))
+
+
+# instruments
+def _f_pluck(sr, midi, d, brillance=1.0):
+    """Pluck (motif) : synthèse additive, les harmoniques aiguës s'éteignent plus vite ; stéréo (±4 cents)."""
+    import numpy as np
+    f = _hz(midi)
+    t = _f_t(sr, d)
+    H = max(2, min(22, int(9000 / f)))
+    out = np.zeros((len(t), 2))
+    for c, r in ((0, 0.9977), (1, 1.0023)):
+        for h in range(1, H + 1):
+            out[:, c] += (np.sin(2 * np.pi * h * f * r * t * (1 + 0.0004 * h * h) + 0.7 * h)
+                          * np.exp(-t * (3.0 + 1.9 * h / brillance)) / h ** 1.1)
+    e = np.minimum(1, t / 0.002) * np.minimum(1, (len(t) - np.arange(len(t))) / (0.02 * sr))
+    return out * e[:, None] / H ** 0.3
+
+
+def _f_cloche(sr, midi, d=0.9):
+    return _f_fm(sr, _hz(midi), d, 3.5, 3.2, 0.18, 0.55, 0.002) * 0.8 + _f_fm(sr, _hz(midi) * 2, d, 1.0, 0.0, 1, 0.25) * 0.15
+
+
+def _f_cuivres(sr, voix, d):
+    """Cuivres synthétiques (accord) : additif, le filtre s'ouvre à l'attaque (« stab ») ; stéréo."""
+    import numpy as np
+    t = _f_t(sr, d)
+    fc = 500 + 3800 * (np.minimum(1, t / 0.02) * np.exp(-t / 0.16)) + 900
+    out = np.zeros((len(t), 2))
+    for c, r in ((0, 0.9965), (1, 1.0035)):
+        for m in voix:
+            f = _hz(m) * r
+            vib = 1 + 0.004 * np.sin(2 * np.pi * 5.5 * t) * np.minimum(1, t / 0.3)
+            ph = 2 * np.pi * np.cumsum(f * vib) / sr
+            for h in range(1, min(24, int(9000 / f)) + 1):
+                out[:, c] += np.sin(h * ph) / h / np.sqrt(1 + (h * f / fc) ** 4)
+    e = np.minimum(1, t / 0.012) * np.minimum(1, (len(t) - np.arange(len(t))) / (0.06 * sr))
+    return out * e[:, None] / (len(voix) * 1.5)
+
+
+def _rendre_808(notes, n, sr):
+    """La ligne de basse 808 d'un seul tenant (phase continue : aucun clic) : [(t0, durée, midi, glissé, vélocité,
+    rampe en demi-tons)] ; glissé : la note part de la hauteur de la précédente (portamento 60 ms, sans réattaque)."""
+    import numpy as np
+    f = np.zeros(n)
+    a = np.zeros(n)
+    notes = sorted(notes, key=lambda x: x[0])
+    for j, (t0, d, m, gl, vel, rampe) in enumerate(notes):
+        i0, i1 = int(t0 * sr), min(n, int((t0 + d) * sr))
+        if i1 <= i0 or i0 < 0:
+            continue
+        k = i1 - i0
+        u = np.arange(k) / sr
+        fr = np.full(k, _hz(m))
+        if rampe:
+            fr *= 2 ** (rampe / 12 * (np.arange(k) / k) ** 1.5)
+        lie = j + 1 < len(notes) and notes[j + 1][3] and abs(notes[j + 1][0] - (t0 + d)) < 0.01
+        if gl and j:
+            fp = _hz(notes[j - 1][2])
+            g = min(k, int(0.06 * sr))
+            fr[:g] = fp * (fr[g - 1] / fp) ** ((np.arange(g) / g) ** 0.6)
+        e = (0.72 + 0.28 * np.exp(-u / 0.12)) * np.exp(-u / 1.8) * vel
+        if not gl:
+            e *= np.minimum(1, u / 0.003)
+        if not lie:
+            e *= np.minimum(1, (k - np.arange(k)) / (0.02 * sr))
+        f[i0:i1] = fr
+        a[i0:i1] = e
+    idx = np.where(f > 0, np.arange(n), 0)
+    np.maximum.accumulate(idx, out=idx)
+    f = f[idx]
+    f[f <= 0] = 49.0
+    ph = 2 * np.pi * np.cumsum(f) / sr
+    a = _s_moy(a, 24)
+    s = np.sin(ph) * a
+    y = np.tanh(2.4 * s) / np.tanh(2.4) * 0.85 + 0.15 * s + 0.22 * np.sin(2 * ph) * a ** 2   # harmoniques : la 808 s'entend sur un téléphone
+    return _s_filtre(y, sr, lo=28, hi=2200)
+
+
+def _rendre_nappe(accords, amp, fc, n, sr, rng):
+    """La nappe : 4 voix × 3 scies désaccordées par canal, filtre passe-bas résonant qui suit fc ; (n, 2)."""
+    import numpy as np
+    out = np.zeros((n, 2))
+    act = np.nonzero(amp > 1e-4)[0]
+    if not len(act) or not accords:
+        return out
+    a, b = int(act[0]), int(act[-1]) + 1
+    b = min(n, a + 2 * ((b - a + 1) // 2))
+    m = b - a
+    F = np.zeros((4, m))
+    for t0, t1, voix in sorted(accords, key=lambda x: x[0]):
+        i0, i1 = max(a, int(t0 * sr)) - a, min(b, int(t1 * sr)) - a
+        if i1 > i0:
+            F[:, i0:i1] = np.array([_hz(v) for v in voix])[:, None]
+    nz = np.nonzero(F[0] > 0)[0]
+    if not len(nz):
+        return out
+    F[:, :nz[0]] = F[:, nz[0]:nz[0] + 1]
+    idx = np.where(F[0] > 0, np.arange(m), 0)
+    np.maximum.accumulate(idx, out=idx)
+    F = F[:, idx]
+    F = F[:, ::2]                                        # synthèse à 24 kHz (la nappe est filtrée sous 9 kHz), puis ×2
+    h = sr / 2
+    G, D = np.zeros(F.shape[1]), np.zeros(F.shape[1])
+    for v in range(4):
+        gv = 0.7 if v == 3 else 1.0
+        for dt in (-0.011, 0.0, 0.007):
+            G += _s_scie(F[v] * (1 + dt), h, rng.random()) * gv
+        for dt in (-0.007, 0.0, 0.011):
+            D += _s_scie(F[v] * (1 + dt), h, rng.random()) * gv
+    y = np.stack([G, D], axis=1) * (amp[a:b:2] / 12)[:, None]
+    y = _s_filtre_var(y, np.minimum(fc[a:b:2], 0.42 * h), h, 'pb', ordre=2, reso=0.5, nfft=1024, pas=256)
+    out[a:a + 2 * len(y)] = _s_sur2(y)[:b - a]
+    return out
+
+
+def _s_sur2(y):
+    """Suréchantillonnage ×2 (FFT, bords complétés de zéros) : (m, c) → (2m, c)."""
+    import numpy as np
+    m, z = len(y), 1024
+    p = np.concatenate([np.zeros((z, y.shape[1])), y, np.zeros((z, y.shape[1]))])
+    N = _s_long(len(p))
+    Y = np.fft.rfft(p, N, axis=0)
+    return np.fft.irfft(np.concatenate([Y, np.zeros((N // 2, y.shape[1]))]), 2 * N, axis=0)[2 * z:2 * z + 2 * m] * 2
+
+
+def _degre_midi(d):
+    return 67 + 12 * (d // 7) + GAMME_1088[d % 7]
+
+
+def sections_son(S):
+    """1088 : la structure du morceau, calée sur le montage → [{genre, t0, t1, ancre, E, …}] (secondes de vidéo).
+    genre : accroche, round, montee, transition, pause (gel), break (ralenti), silence (avant le K.O.), drop (K.O.),
+    carte, fin ; ancre : l'instant du premier temps fort de la grille de la section (≤ t0) ; E : l'énergie (couches) ;
+    crash / boom : à t0 ; trou : un silence d'une double croche avant la chute ; prolonge : la batterie déborde (pour
+    l'arrêt de bande du gel) ; prog : 'base' ou 'epique'."""
+    R, ral, gel, ko = S['rounds'], S.get('ralenti'), S.get('gel'), S['ko']
+    mesure = 4 * 60.0 / BPM_1088
+    out = []
+
+    def aj(genre, t0, t1, E=0.0, ancre=None, **kw):
+        if t1 - t0 > 1e-3:
+            out.append(dict(genre=genre, t0=round(t0, 4), t1=round(t1, 4), ancre=round(t0 if ancre is None else ancre, 4),
+                            E=E, **kw))
+            return out[-1]
+        return None
+
+    r0 = R[0]['t0']
+    t_ac = mesure if r0 > mesure + 0.5 else r0 * 0.6
+    aj('accroche', 0.0, t_ac, 4.0, crash=True, boom=True, prog='base')
+    aj('montee', t_ac, r0, 3.0, ancre=0.0, trou=True)
+    nR = len(R)
+    for j, r in enumerate(R):
+        E = (2.0, 2.6, 3.2, 4.0)[min(j, 3)]
+        coupes = []
+        if gel and r['t0'] <= gel['t0'] < r['t_fin']:
+            coupes.append((gel['t0'], min(gel['t1'], r['t_fin']), 'pause'))
+        if ral and r['t0'] <= ral['t0'] < r['t_fin']:
+            coupes.append((ral['t0'], min(ral['t1'], r['t_fin']), 'break'))
+        coupes.sort()
+        pieces = []
+        t, ancre, kw = r['t0'], r['t0'], {'crash': True, 'boom': j == 0 or j == nR - 1 and nR > 1}
+        for c0, c1, g in coupes:
+            if c0 > t:
+                pieces.append(dict(genre='round', t0=t, t1=c0, ancre=ancre, E=E, **kw, **({'prolonge': 0.6} if g == 'pause' else {})))
+            pieces.append(dict(genre=g, t0=c0, t1=c1, ancre=c0, E=E))
+            t, ancre = c1, c1
+            kw = {'crash': True, 'boom': g == 'pause'}       # la reprise après le gel (panier décisif) : un drop
+        pieces.append(dict(genre='round', t0=t, t1=r['t_fin'], ancre=ancre, E=E, **kw))
+        L = 2.6 if j == nR - 1 else (mesure if j == nR - 2 else 0.0)  # les montées : avant le dernier quart, avant la sirène
+        p = pieces[-1]
+        if L and p['t1'] - p['t0'] > 0.9:
+            m0 = max(p['t0'] + 0.45, p['t1'] - L)
+            if p['t1'] - m0 >= 0.6:
+                pieces[-1] = dict(p, t1=m0)
+                pieces.append(dict(genre='montee', t0=m0, t1=p['t1'], ancre=p['ancre'], E=E, trou=j == nR - 2))
+        for p in pieces:
+            p = dict(p)
+            aj(p.pop('genre'), p.pop('t0'), p.pop('t1'), p.pop('E'), p.pop('ancre'), **p)
+        if j + 1 < nR:
+            aj('transition', r['t_fin'], R[j + 1]['t0'], E, montee=j + 1 == nR - 1)
+    aj('silence', R[-1]['t_fin'], ko + 0.35)
+    aj('drop', ko + 0.35, S['carte'], 4.5, crash=True, boom=True, prog='epique')
+    aj('carte', S['carte'], S['fin'], 2.8, ancre=ko + 0.35, prog='base')
+    aj('fin', S['fin'], S['duree'] + 0.5, 0.0, crash=True, boom=True)
+    return out
+
+
+def musique(sections, n, graine_, sr=48000, impacts=()):
+    """1088 : la musique (stéréo, n échantillons) jouée sur une liste de sections (sections_son, ou celles de la version
+    courte) : batterie, basse 808 glissée, nappe filtrée, motif pluck / cloche, cuivres, montées, chutes, booms ;
+    sidechain à la grosse caisse, écho ping-pong, réverbe, arrêts de bande, silences, filtre de bus, compression douce ;
+    le volume suit l'énergie de la section ; impacts : les instants des coups (charleston et caisse claire s'effacent
+    de 35 ms avant à 50 ms après, la musique se creuse : la place du claquement du coup)."""
+    import numpy as np
+    s16 = 60.0 / BPM_1088 / 4
+    g0 = int(graine_) % (2 ** 32)
+
+    def R(*k):
+        return np.random.default_rng([g0, 1088] + [int(v) % (2 ** 32) for v in k])
+
+    cache = {}
+
+    def son(cle, fab):
+        if cle not in cache:
+            cache[cle] = fab()
+        return cache[cle]
+
+    P = {k: _Piste(n, sr) for k in ('kick', 'caisse', 'charley', 'perc', 'lead', 'cuivres', 'fx')}
+    kicks, notes, accords, amp_pad, fc_pad, fc_bus, arrets, silences, vol = [], [], [], [], [], [], [], [], []
+    imp = np.sort(np.asarray(list(impacts), np.float64))
+
+    def libre(t):                                        # pas de charleston ni de caisse claire sur un coup
+        if not len(imp):
+            return True
+        j = int(np.searchsorted(imp, t))
+        return all(not (-0.035 <= t - imp[q] <= 0.05) for q in (j - 1, j) if 0 <= q < len(imp))
+
+    def poser_libre(piste, t, s, g, pan=0.0):
+        if libre(t):
+            P[piste].poser(t, s, g, pan)
+    kick = son('kick', lambda: _f_kick(R(1), sr))
+    caisse = son('caisse', lambda: _f_caisse(R(2), sr))
+    hats = [son(('hat', v), lambda v=v: _f_metal(R(3, v), sr, 0.12, 0.028, 7000, 14000, 1 + 0.04 * v)) for v in range(4)]
+    hat_o = son('hat_o', lambda: _f_metal(R(4), sr, 0.6, 0.22, 6500, 14000))
+
+    def crash():
+        return son('crash', lambda: _f_crash(R(5), sr))
+
+    def boom(d=1.6):
+        return son(('boom', d), lambda: _f_boom(R(6), sr, d))
+
+    def voix(ch, oct_=0):
+        return tuple(v + oct_ for v in ACCORDS_1088[ch][1])
+
+    def ajouter_accord(t0, t1, ch):
+        accords.append((t0, t1, voix(ch)))
+
+    def groove(si, sec):
+        t0, t1, a0, E = sec['t0'], sec['t1'], sec['ancre'], sec['E']
+        fin_ev = t1 + sec.get('prolonge', 0.0)
+        prog = PROGRESSIONS_1088[sec.get('prog') or 'base']
+        rr = R(si, 7)
+        k = max(0, int(np.ceil((t0 - a0) / s16 - 1e-6)))
+        premier, saute = True, -1
+        while True:
+            tk = a0 + k * s16
+            if tk >= fin_ev - 1e-6:
+                break
+            b, st = divmod(k, 16)
+            ch = prog[b % 4]
+            hum = float(rr.uniform(-0.0025, 0.0025))
+            if (st == 0 or premier) and tk < t1:
+                ajouter_accord(tk, min(t1 + 0.6, a0 + (b + 1) * 16 * s16), ch)
+            premier = False
+            kp = KICKS_1088[b % 2] if E < 2.4 else KICKS_1088[b % 4]
+            if st in kp or (E >= 4 and st == 14 and b % 4 == 3):
+                kicks.append(tk)
+                P['kick'].poser(tk, kick, 1.0 if st == 0 else 0.85)
+            if E >= 1.5 and st == 8:
+                poser_libre('caisse', tk + hum, caisse, 0.9)
+            if E >= 3 and b % 4 == 3 and st in (14, 15):
+                poser_libre('caisse', tk + hum, caisse, 0.22 + 0.12 * (st - 14))
+            if E >= 4 and b % 8 == 7 and st >= 12:
+                poser_libre('caisse', tk, caisse, 0.3 + 0.12 * (st - 12))
+            # charleston : croches, puis doubles croches, roulements et triolets
+            if k > saute and E >= 1:
+                if E >= 2.4 and st == 12 and (b % 2 == 1 or E >= 4):
+                    roul = ('triolet', '32', 'rampe', 'rien')[int(rr.integers(0, 4))]
+                    if roul == 'triolet':
+                        for j in range(6):
+                            poser_libre('charley', tk + j * 4 * s16 / 6, hats[j % 4], 0.38 + 0.05 * j, 0.3 * (-1) ** j)
+                        saute = k + 3
+                    elif roul == '32':
+                        for j in range(2):
+                            poser_libre('charley', tk + j * s16, hats[0], 0.5 - 0.1 * j, 0.1)
+                        for j in range(4):
+                            poser_libre('charley', tk + 2 * s16 + j * s16 / 2, hats[1 + j % 3], 0.35 + 0.08 * j, -0.1)
+                        saute = k + 3
+                    elif roul == 'rampe':
+                        for j in range(8):
+                            poser_libre('charley', tk + j * s16 / 2, hats[min(3, j // 2)], 0.25 + 0.07 * j, 0.3 * (-1) ** j)
+                        saute = k + 3
+                if k > saute:
+                    if E >= 3.5 and st == 14 and b % 2 == 0:
+                        poser_libre('charley', tk + hum, hat_o, 0.32, 0.15)
+                    elif E < 2.4:
+                        if st % 2 == 0:
+                            poser_libre('charley', tk + hum, hats[0], 0.62 if st % 4 == 0 else 0.45, 0.22 * (-1) ** (st // 2))
+                    else:
+                        v = (0.7, 0.36, 0.52, 0.36)[st % 4] * (0.9 + 0.2 * float(rr.random()))
+                        poser_libre('charley', tk + hum, hats[st % 2], v, 0.28 if st % 2 else -0.2)
+            if E >= 3.5 and st == 0 and b % 4 == 0 and tk > t0 + 0.01 and tk < t1:
+                P['perc'].poser(tk, crash(), 0.28)
+            # la 808
+            if E >= 1:
+                motif = BASSES_1088['simple' if b % 2 == 0 else 'a'] if E < 2.4 else BASSES_1088[('a', 'b', 'a', 'c')[b % 4]]
+                for s0, L, tr, gl in motif:
+                    if s0 == st and tk < t1 + 0.01:
+                        notes.append((tk, L * s16, ACCORDS_1088[ch][0] + tr, gl, 0.95 if s0 == 0 else 0.8, 0))
+            # le motif (pluck), la cloche par-dessus au plus fort
+            if E >= 2.4 and tk < t1:
+                epique = sec.get('prog') == 'epique'
+                deux = b % 8 >= 4 and E >= 3
+                choix = ((MOTIF_A_1088, 0), (MOTIF_A2_1088, 0), (MOTIF_A_1088, 1 if epique else (4 if deux else 2)),
+                         (MOTIF_B2_1088 if deux else MOTIF_B_1088, 0))[b % 4]
+                for s0, dg, L in choix[0]:
+                    if s0 == st:
+                        m = _degre_midi(dg + choix[1])
+                        if ch == 'D' and m % 12 == 5:
+                            m += 1                       # la sensible (fa♯) sur l'accord de ré majeur
+                        br = 0.6 + 0.2 * E
+                        P['lead'].poser(tk + hum, son(('pl', m, L, round(br, 1)), lambda m=m, L=L, br=br: _f_pluck(sr, m, L * s16 + 0.3, br)),
+                                        0.45 if E < 3 else (0.62 if E < 4 else 0.72))
+                        if E >= 4:
+                            P['lead'].poser(tk + hum, son(('cl', m), lambda m=m: _f_cloche(sr, m + 12)), 0.2, 0.25)
+            # les cuivres
+            if E >= 3 and tk < t1:
+                vv = voix(ch, 12)[:3]
+                if st == 0:
+                    P['cuivres'].poser(tk, son(('cu', vv, 0.32), lambda vv=vv: _f_cuivres(sr, vv, 0.32)), 0.55)
+                elif E >= 4 and (st == 10 or (st == 6 and b % 4 == 3)):
+                    P['cuivres'].poser(tk, son(('cu', vv, 0.16), lambda vv=vv: _f_cuivres(sr, vv, 0.16)), 0.42)
+            k += 1
+        a = 0.45 + 0.1 * E
+        vol.extend([(t0, (E - 4) * 2.2), (t1 - 1e-4, (E - 4) * 2.2)])
+        amp_pad.extend([(t0, a), (t1 - 1e-4, a)])
+        lo = 300 + 330 * E
+        fc_pad.extend([(t0, lo), (t1 - 1e-4, lo * (2.6 if E < 4 else 2.0))])
+        fc_bus.extend([(t0, 20000), (t1 - 1e-4, 20000)])
+
+    def montee(si, sec):
+        t0, t1, a0, E = sec['t0'], sec['t1'], sec['ancre'], sec['E']
+        L = max(1e-3, t1 - t0)
+        prog = PROGRESSIONS_1088[sec.get('prog') or 'base']
+        mi = t0
+        if L >= 0.8 and E >= 2:                          # une longue montée : toutes les couches sur la première moitié
+            mi = t0 + L / 2
+            groove(si, dict(sec, t1=mi, prolonge=0.0))
+        k = max(0, int(np.ceil((t0 - a0) / s16 - 1e-6)))
+        premier = True
+        while True:
+            tk = a0 + k * s16
+            if tk >= t1 - 1e-6 or (sec.get('trou') and tk >= t1 - s16 - 1e-6):
+                break
+            u = (tk - t0) / L
+            b, st = divmod(k, 16)
+            if (st == 0 or premier) and tk >= mi - 1e-6:
+                ajouter_accord(tk, min(t1 + 0.1, a0 + (b + 1) * 16 * s16), prog[b % 4])
+                premier = False
+            if st % 4 == 0 and u < 0.8 and tk >= mi - 1e-6:
+                kicks.append(tk)
+                P['kick'].poser(tk, kick, 0.8)
+            v = 0.25 + 0.6 * u
+            if u < 0.35:
+                if st % 2 == 0:
+                    poser_libre('caisse', tk, caisse, v)
+            else:
+                poser_libre('caisse', tk, caisse, v)
+                if u >= 0.7:
+                    poser_libre('caisse', tk + s16 / 2, caisse, v * 0.85)
+            k += 1
+        ch = prog[(max(0, int((mi - a0) / s16)) // 16) % 4]
+        if L >= 0.3:                                     # (un bout de montée trop court, coupé par le montage : rien)
+            if E >= 1:
+                notes.append((mi, t1 - mi, ACCORDS_1088[ch][0], False, 0.6, 12))
+            P['fx'].poser(t0, _f_montee_bruit(R(si, 11), sr, L), 0.4)
+            P['fx'].poser(t0, _f_montee_ton(sr, L, _hz(ACCORDS_1088['Gm'][0] + 36)), 0.16)
+        vol.extend([(mi, (min(E, 4) - 4) * 2.2), (t1 - 1e-4, 1.0)])
+        amp_pad.extend([(mi, 0.85), (t1 - 1e-4, 0.9)])
+        fc_pad.extend([(mi, 500 + 300 * E), (t1 - 1e-4, 9000)])
+        fc_bus.extend([(mi, 20000), (t1 - 1e-4, 20000)])
+
+    for si, sec in enumerate(sections):
+        g, t0, t1 = sec['genre'], sec['t0'], sec['t1']
+        L = t1 - t0
+        if sec.get('crash'):
+            P['perc'].poser(t0, crash(), 0.55)
+        if sec.get('boom'):
+            P['fx'].poser(t0, boom(), 0.85)
+        if sec.get('coupe'):                             # un raccord de la version courte : masqué (crash, impact, souffle inversé)
+            P['perc'].poser(t0, crash(), 0.45)
+            P['fx'].poser(t0, boom(0.5), 0.55)
+            P['fx'].poser(t0 - 0.3, _f_inverse(crash(), 0.3, sr), 0.3)
+        if g in ('accroche', 'round', 'drop', 'carte'):
+            groove(si, sec)
+        elif L < 0.3 and g != 'fin':                     # un bout de section trop court (version courte) : la nappe seule
+            ajouter_accord(t0, t1, 'Gm')
+        elif g == 'montee' or (g == 'transition' and sec.get('montee')):
+            montee(si, sec)
+        elif g == 'transition':
+            P['fx'].poser(t0, _f_chute(R(si, 12), sr, min(0.9, L + 0.2)), 0.42)
+            d = min(L, 0.7)
+            P['fx'].poser(t1 - d, _f_inverse(crash(), d, sr), 0.4)
+            notes.append((t0, L, ACCORDS_1088['Gm'][0] + 12, False, 0.55, -12))
+            vol.extend([(t0, (sec['E'] - 4) * 2.2 - 1), (t1 - 1e-4, (sec['E'] - 4) * 2.2 - 1)])
+            ajouter_accord(t0, t1, 'Gm')
+            amp_pad.extend([(t0, 0.5), (t1 - 1e-4, 0.4)])
+            fc_pad.extend([(t0, 900), (t1 - 1e-4, 350)])
+            fc_bus.extend([(t0, 20000), (t1 - 1e-4, 1800)])
+        elif g == 'pause':
+            d = min(0.45, 0.6 * L)
+            arrets.append((t0, d))
+            silences.append((t0 + d, t1))
+            P['fx'].poser(t1 - (L - 0.1), _f_inverse(crash(), L - 0.1, sr), 0.45)
+            P['fx'].poser(t1 - 0.8 * L, _f_montee_bruit(R(si, 13), sr, 0.8 * L), 0.3)
+            amp_pad.extend([(t0, 0.7), (t1 - 1e-4, 0.7)])
+            fc_pad.extend([(t0, 800), (t1 - 1e-4, 800)])
+            fc_bus.extend([(t0, 20000), (t1 - 1e-4, 20000)])
+        elif g == 'break':
+            notes.append((t0, L, ACCORDS_1088['Gm'][0], False, 0.85, 0))
+            ajouter_accord(t0, t1, 'Gm')
+            amp_pad.extend([(t0, 0.75), (t1 - 1e-4, 0.75)])
+            fc_pad.extend([(t0, 260), (t1 - 1e-4, 330)])
+            fc_bus.extend([(t0, 650), (t1 - 1e-4, 650)])
+            d = min(0.8, L)
+            P['fx'].poser(t1 - d, _f_inverse(crash(), d, sr), 0.4)
+        elif g == 'silence':
+            silences.append((t0, t1))
+            k_ = int(L * sr)
+            u = np.arange(k_) / max(1, k_)
+            gr_ = _f_norm(_s_filtre(R(si, 14).standard_normal(k_), sr, lo=25, hi=90)) * u ** 1.2
+            P['fx'].poser(t0, gr_, 0.6)
+            d = min(L, 1.0)
+            P['fx'].poser(t1 - d, _f_inverse(crash(), d, sr), 0.55)
+            P['fx'].poser(t0, _f_montee_ton(sr, L, 98.0), 0.12)
+            amp_pad.extend([(t0, 0.0), (t1 - 1e-4, 0.0)])
+            fc_bus.extend([(t0, 20000), (t1 - 1e-4, 20000)])
+        elif g == 'fin':
+            kicks.append(t0)
+            P['kick'].poser(t0, kick, 1.0)
+            vv = voix('Gm', 12)[:3]
+            P['cuivres'].poser(t0, _f_cuivres(sr, vv, 1.3), 0.6)
+            P['lead'].poser(t0, _f_cloche(sr, 79), 0.3, -0.2)
+            P['lead'].poser(t0 + 0.02, _f_cloche(sr, 86), 0.2, 0.2)
+            P['lead'].poser(t0, _f_pluck(sr, 67, 1.2, 1.2), 0.5)
+            notes.append((t0, min(L, 2.2), ACCORDS_1088['Gm'][0], False, 0.9, 0))
+            ajouter_accord(t0, t1, 'Gm')
+            amp_pad.extend([(t0, 1.0), (max(t0 + 0.1, t1 - 0.4), 0.0)])
+            vol.extend([(t0, 0.0), (t1 - 1e-4, 0.0)])
+            fc_pad.extend([(t0, 4000), (t1 - 1e-4, 600)])
+            fc_bus.extend([(t0, 20000), (t1 - 1e-4, 20000)])
+    # rendu des pistes continues, sidechain, effets, mélange
+    basse = _rendre_808(notes, n, sr)
+    ampc = _s_courbe(amp_pad, n, sr, 0.0, lisse=0.03)
+    pad = _rendre_nappe(accords, ampc, _s_courbe(fc_pad, n, sr, 800, log=True), n, sr, R(99))
+    sc = _s_pompe(kicks, n, sr, 0.62, 0.11)
+    sc_pad = _s_pompe(kicks, n, sr, 0.55, 0.2)
+    lead = P['lead'].x * (0.75 + 0.25 * sc)[:, None]
+    cuiv = P['cuivres'].x * (0.8 + 0.2 * sc)[:, None]
+    pad *= sc_pad[:, None]
+    mil, cote_ = pad.mean(axis=1, keepdims=True), (pad[:, :1] - pad[:, 1:]) / 2
+    pad = np.concatenate([mil + 1.5 * cote_, mil - 1.5 * cote_], axis=1)     # nappe élargie (M/S)
+    echo = _s_pingpong(lead, 3 * s16, 0.42, sr)
+    sec_ = (P['kick'].x * 1.0 + P['caisse'].x * 0.8 + P['charley'].x * 0.42 + P['perc'].x * 0.55
+            + _s_stereo(basse * sc) * 0.8 + pad * 0.5 + lead * 0.55 + echo * 0.22 + cuiv * 0.5)
+    envoi = P['caisse'].x * 0.35 + lead * 0.3 + pad * 0.22 + cuiv * 0.4 + P['perc'].x * 0.12 + P['charley'].x * 0.05 + echo * 0.2
+    for arr in (sec_, envoi):                            # arrêts de bande, silences (avant la réverbe : la queue sonne encore)
+        for t0, d in arrets:
+            _s_arret_bande(arr, int(t0 * sr), int(d * sr))
+    if silences:
+        tt = np.arange(n) / sr
+        m = np.ones(n)
+        for a, b in silences:
+            f_ = FONDU_1088 * 1.25
+            m = np.minimum(m, np.interp(tt, [a - f_, a, b - f_, b], [1.0, 0.0, 0.0, 1.0], left=1.0, right=1.0))
+        sec_ *= m[:, None]
+        envoi *= m[:, None]
+    ir = _s_ir(1.9, sr, R(98), sombre=0.45)
+    fx = P['fx'].x
+    humide = _s_conv(envoi + fx * 0.22, ir)
+    coeur = (sec_ + humide * 0.55) * (10 ** (_s_courbe(vol, n, sr, 0.0, lisse=0.05) / 20))[:, None]
+    fcb = _s_courbe(fc_bus, n, sr, 20000, log=True, lisse=0.03)
+    if float(fcb.min()) < 17000:
+        coeur = _s_filtre_var(coeur, fcb, sr, 'pb', ordre=2)
+    gi = np.zeros(n)
+    if len(imp):                                         # la musique se creuse sur chaque coup (12 ms avant → 60 ms après) :
+        k1, k2 = int(0.012 * sr), int(0.06 * sr)         # −5 dB, et −14 dB pour les montées / chutes (bruit aigu)
+        forme = np.concatenate([np.sin(np.linspace(0, np.pi / 2, k1)) ** 2, np.cos(np.linspace(0, np.pi / 2, k2)) ** 2])
+        for t in imp:
+            i = int(t * sr) - k1
+            a_, b_ = max(0, i), min(n, i + k1 + k2)
+            if b_ > a_:
+                gi[a_:b_] = np.maximum(gi[a_:b_], forme[a_ - i:b_ - i])
+    mus = _s_filtre(coeur * (1 - 0.44 * gi)[:, None] + fx * (0.8 * (1 - 0.8 * gi))[:, None], sr, lo=30, ordre=2)
+    p = (mus ** 2).mean(axis=1)
+    lv = 10 * np.log10(np.maximum(_s_moy(p, int(0.4 * sr)), 1e-12))
+    seuil = float(np.percentile(lv[p > 1e-9], 90)) - 3 if (p > 1e-9).any() else -30
+    return _s_comp(mus, sr, seuil, 1.5, 0.01, 0.15)
+
+
+def _rng_coup(g0, *k):
+    import numpy as np
+    return np.random.default_rng([int(g0) % (2 ** 32), 1088] + [int(v) % (2 ** 32) for v in k])
+
+
+def _f_coup_1088(rng, sr, genre, variante, p):
+    """Le coup (mono) au moment de l'impact, selon le type et la variante ; p : facteur de hauteur du coup."""
+    if genre == '2':
+        if variante == 'crochet':
+            return _f_mix(_f_corps(sr, 135 * p, 46 * p, 0.34, 0.095, 3.0, 0.035), 1.15, _f_claque(rng, sr, 650 * p, 2300 * p, 0.022), 0.55,
+                          _f_transitoire(rng, sr, 2800), 1.2, _f_queue(rng, sr, 0.35, 0.07, 1200), 0.25)
+        if variante == 'pied':
+            return _f_mix(_f_corps(sr, 150 * p, 52 * p, 0.28, 0.075, 2.5), 0.9, _f_claque(rng, sr, 1500 * p, 5200 * p, 0.016), 1.1,
+                          _f_transitoire(rng, sr, 3500), 1.3, _f_queue(rng, sr, 0.3, 0.06, 1500), 0.25)
+        return _f_mix(_f_corps(sr, 175 * p, 60 * p, 0.22, 0.06, 2.4), 1.0, _f_claque(rng, sr, 1100 * p, 3600 * p, 0.012), 0.55,
+                      _f_transitoire(rng, sr, 3000), 1.4, _f_queue(rng, sr, 0.25, 0.05, 1400), 0.2)
+    if genre == '3':                                     # l'explosion du projectile, et ses débris
+        import numpy as np
+        k = int(0.7 * sr)
+        imp = np.zeros(k)
+        pos = (rng.exponential(0.18, 40) * sr).astype(int)
+        pos = pos[pos < k]
+        imp[pos] = rng.uniform(0.3, 1.0, len(pos)) * (-1) ** np.arange(len(pos))
+        debris = _f_norm(np.convolve(imp, _s_filtre(rng.standard_normal(240), sr, lo=1500) * np.exp(-np.arange(240) / 40), 'same'))
+        f0 = {'recul': 100, 'suspension': 125}.get(variante, 115) * p
+        return _f_mix(_f_corps(sr, f0, 30 * p, 1.1, 0.22, 4.0, 0.06), 1.3, _f_queue(rng, sr, 1.0, 0.28, 2600), 0.85,
+                      _f_transitoire(rng, sr, 2000), 1.5, _f_claque(rng, sr, 2500, 8000, 0.006, 0.05), 0.7, debris, 0.35)
+    if genre == 'dunk':
+        q = {'marteau': 0.88, 'envol': 1.08}.get(variante, 1.0) * p
+        return _f_mix(_f_corps(sr, 100 * q, 28 * q, 1.0, 0.3, 4.2, 0.05), 1.4, _f_claque(rng, sr, 600 * q, 3000 * q, 0.03), 0.9,
+                      _f_transitoire(rng, sr, 2200), 1.4, _f_cercle(rng, sr, q), 0.42, _f_panneau(rng, sr), 0.35)
+    if genre == 'contre':
+        x = _f_mix(_f_transitoire(rng, sr, 2000, 0.0015), 1.2, _f_claque(rng, sr, 1000 * p, 5000 * p, 0.008), 1.2,
+                   _f_corps(sr, 260 * p, 130 * p, 0.09, 0.022, 2.0, 0.01), 0.6)
+        return x
+    import numpy as np                                   # lancer franc : une étincelle
+    f = (1760 if variante == 'paume' else 2350) * p
+    pt = _f_mix(_f_fm(sr, f, 0.25, 1.41, 1.5, 0.03, 0.06), 0.7, _f_corps(sr, 210 * p, 95 * p, 0.1, 0.03, 1.5), 0.5,
+                _f_transitoire(rng, sr, 3500, 0.003), 1.1)
+    for j in range(3):
+        d0 = int(rng.uniform(0.02, 0.09) * sr)
+        tk = _f_fm(sr, rng.uniform(3000, 6000), 0.08, 1.0, 0.0, 1, 0.02) * 0.15
+        pt = _f_mix(pt, 1.0, np.concatenate([np.zeros(d0), tk]), 1.0)
+    return pt
+
+
+def _f_cercle(rng, sr, p=1.0):
+    """La vibration du cercle métallique (partiels inharmoniques, battements)."""
+    import numpy as np
+    t = _f_t(sr, 1.0)
+    x = np.zeros(len(t))
+    for f, a, tau in ((410, 1.0, 0.9), (1130, 0.7, 0.6), (2050, 0.5, 0.45), (3240, 0.35, 0.3), (4410, 0.25, 0.25)):
+        f *= p
+        x += a * (np.sin(2 * np.pi * f * t + rng.uniform(0, 6)) + np.sin(2 * np.pi * (f + 1.7) * t)) * np.exp(-t / tau)
+    return _f_norm(x * np.minimum(1, t / 0.001))
+
+
+def _f_panneau(rng, sr):
+    """Le panneau qui tremble après le dunk."""
+    import numpy as np
+    t = _f_t(sr, 0.4)
+    b = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=120, hi=1500))
+    return _f_mix(b * np.abs(np.sin(2 * np.pi * 22 * t)) ** 3 * np.exp(-t / 0.12), 0.6, _f_corps(sr, 90, 60, 0.2, 0.05), 0.5)
+
+
+def _f_charge(rng, sr, d, f0, f1):
+    """La charge du projectile : tonalité FM qui monte, trémolo qui accélère, scintillement."""
+    import numpy as np
+    k = max(64, int(d * sr))
+    u = np.arange(k) / k
+    f = f0 * (f1 / f0) ** (u ** 1.3)
+    ph = 2 * np.pi * np.cumsum(f) / sr
+    ton = np.sin(ph + 1.2 * u * np.sin(2 * ph)) + 0.4 * np.sin(2 * ph)
+    trem = 0.65 + 0.35 * np.sin(2 * np.pi * np.cumsum(6 + 26 * u) / sr)
+    sc = _f_norm(_s_filtre_var(rng.standard_normal(k), f * 4, sr, 'bande', larg=0.8, nfft=1024, pas=256))
+    return _f_norm((ton * trem + 0.35 * sc) * u ** 1.6 * np.minimum(1, (1 - u) * k / (0.01 * sr)))
+
+
+def _f_vol(rng, sr, d):
+    """Le projectile qui traverse (Doppler : la bande et la tonalité descendent)."""
+    import numpy as np
+    k = max(64, int(d * sr))
+    u = np.arange(k) / k
+    b = _f_norm(_s_filtre_var(rng.standard_normal(k), 3200 * (900 / 3200) ** u, sr, 'bande', larg=1.2, nfft=512, pas=128))
+    s = np.sin(2 * np.pi * np.cumsum(1400 * 0.5 ** u) / sr)
+    return (b + 0.3 * s) * np.sin(np.pi * np.minimum(1, u * 1.05)) ** 0.8
+
+
+def _f_crissement(rng, sr):
+    """Crissement de baskets sur le parquet (frottement caoutchouc : FM rapide, accroche-glisse)."""
+    import numpy as np
+    d = rng.uniform(0.08, 0.18)
+    t = _f_t(sr, d)
+    u = t / d
+    f0 = rng.uniform(1800, 3200)
+    f = f0 + rng.uniform(-350, 350) * u + f0 * 0.03 * np.sin(2 * np.pi * rng.uniform(40, 70) * t)
+    ph = 2 * np.pi * np.cumsum(f) / sr
+    x = np.sin(ph) + 0.4 * np.sin(2 * ph) + 0.2 * np.sin(3 * ph)
+    x *= 0.55 + 0.45 * np.abs(np.sin(2 * np.pi * rng.uniform(70, 110) * t)) ** 2
+    x = _s_filtre(x, sr, lo=1200, hi=7000)
+    return _f_norm(x * np.minimum(1, t / 0.01) * np.minimum(1, (d - t) / 0.03))
+
+
+def _f_rebond(rng, sr):
+    """Un rebond de ballon sur le parquet."""
+    return _f_mix(_f_corps(sr, 125, 95, 0.14, 0.03, 1.4, 0.01), 1.0, _f_fm(sr, rng.uniform(650, 900), 0.06, 1.0, 0.0, 1, 0.012), 0.35,
+                  _f_claque(rng, sr, 300, 2000, 0.006, 0.04), 0.4)
+
+
+def _f_filet(rng, sr):
+    """Le « swish » du filet : un claquement de mailles puis un souffle aigu."""
+    import numpy as np
+    t = _f_t(sr, 0.35)
+    s = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=2500, hi=9000)) * np.minimum(1, t / 0.03) * np.exp(-t / 0.08)
+    return _f_mix(s, 1.0, _f_claque(rng, sr, 1500, 4000, 0.004, 0.03), 0.5)
+
+
+def _f_buzzer(sr, d):
+    """Le buzzer de la salle : deux carrés (bande limitée) filtrés comme un pavillon, un peu rugueux."""
+    import numpy as np
+    t = _f_t(sr, d)
+    carre = lambda f: _s_scie(np.full(len(t), f), sr, 0.0) - _s_scie(np.full(len(t), f), sr, 0.5)   # noqa: E731
+    x = carre(247) * 0.6 + carre(370) * 0.4
+    x = _s_filtre(x, sr, lo=350, hi=3500) * (1 + 0.04 * np.sin(2 * np.pi * 50 * t))
+    x = np.tanh(1.5 * _f_norm(x)) * np.minimum(1, t / 0.008) * np.minimum(1, (d - t) / 0.04)
+    return x
+
+
+def _f_sifflet(rng, sr, d=0.3):
+    """Le sifflet de l'arbitre (la bille fait triller la note)."""
+    import numpy as np
+    t = _f_t(sr, d)
+    tr = np.sin(2 * np.pi * 28 * t)
+    x = np.sin(2 * np.pi * np.cumsum(3000 * (1 + 0.025 * tr)) / sr) * (0.7 + 0.3 * tr)
+    x += _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=2500, hi=4500)) * 0.15
+    return x * np.minimum(1, t / 0.015) * np.minimum(1, (d - t) / 0.04)
+
+
+def _f_coeur(sr):
+    return _f_mix(_s_filtre(_f_corps(sr, 62, 42, 0.18, 0.05, 2.0), sr, hi=220), 1.0,
+                  _f_pad(_s_filtre(_f_corps(sr, 55, 38, 0.16, 0.045, 2.0), sr, hi=220), 0.13, sr), 0.7)
+
+
+def _f_pad(x, d, sr):
+    import numpy as np
+    return np.concatenate([np.zeros(int(d * sr)), x])
+
+
+def _f_ralentir(x, k=0.5):
+    """Un son ralenti (plus long, plus grave) : lecture à la vitesse k."""
+    import numpy as np
+    m = int(len(x) / k)
+    return np.interp(np.arange(m) * k, np.arange(len(x)), x)
+
+
+def effets_son(S, n, sr=48000):
+    """1088 : les bruitages (stéréo) — coups, basket, rounds, gel, ralenti, K.O., fiche, fin (règle en tête du bloc)."""
+    import numpy as np
+    g0 = graine(S['id']) + 1088
+    B = _Piste(n, sr)
     att = S['attaques']
     ral, gel, ko = S.get('ralenti'), S.get('gel'), S['ko']
-    t_fin_match = S['rounds'][-1]['t_fin']
-    # ---- la musique : 140 battements/min ; chaque round repart sur le temps fort
-    noire = 60.0 / 140
-    gammes = [55.0, 55.0, 65.41, 49.0]
-    for j, r in enumerate(S['rounds']):
-        t, fin_r, k = r['t0'] + 0.02, (S['rounds'][j + 1]['t0'] if j + 1 < len(S['rounds']) else t_fin_match), 0
-        Bm.poser(r['t0'], crash(1.4), 0.5)
-        while t < fin_r - 0.05:
-            Bm.poser(t, kick(), 0.9)
-            if k % 2 == 1:
-                Bm.poser(t, clap(), 0.5)
-            Bm.poser(t + noire / 2, hat(), 0.5)
-            Bm.poser(t, hat(), 0.28)
-            if k % 8 == 7:
-                Bm.poser(t + noire / 2, hat(True), 0.4)
-            Bm.poser(t + noire / 2, basse(gammes[(k // 4) % 4], noire * 0.45), 0.8)
-            t += noire
-            k += 1
-    # l'intro : charleston seul, puis la montée vers le ROUND 1
-    t = noire
-    while t < INTRO - 0.1:
-        Bm.poser(t, hat(), 0.35)
-        t += noire / 2
-    Bm.poser(INTRO - 1.2, souffle(1.2, True, 200, 6000), 0.9)
-    xg = np.arange(int((INTRO - 0.25) * SR)) / SR                    # un grave tenu qui gonfle jusqu'au ROUND 1
-    Bm.poser(0.25, (np.sin(2 * np.pi * 55 * xg) + 0.35 * np.sin(2 * np.pi * 110 * xg)) * np.minimum(1, xg / 0.3) * (0.5 + 0.5 * xg / xg[-1]) * 0.5, 0.9)
-    for j, tk in enumerate((0.95, 1.05, 1.6, 1.8, 2.0, 2.2, 2.3, 2.4, 2.5)):   # des frappes qui accélèrent vers le ROUND 1
-        Bm.poser(tk, kick(), 0.55 + 0.04 * j)
-    # la montée avant la sirène finale : roulement qui accélère, souffle qui monte
-    m0 = max(S['rounds'][-1]['t_combat'], t_fin_match - 2.6)
-    t, pas_ = m0, noire / 2
-    while t < t_fin_match - 0.03:
-        Bm.poser(t, caisse(), 0.35 + 0.5 * (t - m0) / max(0.1, t_fin_match - m0))
-        t += pas_
-        pas_ = max(noire / 8, pas_ * 0.86)
-    Bm.poser(m0, souffle(t_fin_match - m0, True, 150, 8000), 0.55)
-    # après le K.O. : un groove plus lent, puis l'accord tenu de la fin
-    t, k = ko + 0.35, 0
-    while t < S['fin'] - 0.1:
-        Bm.poser(t, kick(), 1.0 if k % 4 == 0 else 0.6)
-        if k % 4 == 2:
-            Bm.poser(t, clap(), 0.5)
-        Bm.poser(t + noire / 2, hat(), 0.4)
-        Bm.poser(t, basse(gammes[(k // 8) % 4], noire * 0.9), 0.9)
-        t += noire
-        k += 1
-    Bm.poser(S['fin'], nappe((110, 138.6, 164.8), S['duree'] - S['fin'] + 0.3), 0.7)
-    Bm.poser(S['fin'], crash(2.0), 0.4)
-    mus = Bm.out
-    duck = np.ones(n)
-    if ral:
-        duck[(tt >= ral['t0']) & (tt < ral['t1'])] = 0.25
-        Lr = int((ral['t1'] - ral['t0']) * SR)
-        i0 = int(ral['t0'] * SR)
-        for c in (0, 1):                                 # étouffée (passe-bas) pendant le ralenti
-            mus[i0:i0 + Lr, c] = pb(mus[i0:i0 + Lr, c], 60)
-    if gel:
-        duck[(tt >= gel['t0'] + 0.04) & (tt < gel['t1'])] = 0.06
-    duck[(tt >= t_fin_match) & (tt < ko + 0.35)] = 0.0   # silence de tension entre la sirène finale et le K.O.
-    for a in att:                                        # la musique se creuse sous chaque coup
-        i0, k_ = int(a['t'] * SR), int(0.18 * SR)
-        if i0 < n:
-            duck[i0:i0 + k_] *= np.linspace(0.45, 1, min(k_, n - i0))
-    duck = pb(duck, 480)
-    mus *= duck[:, None]
-    # ---- la foule : un fond qui suit l'excitation, des rugissements
-    ex = excitation(S, tt)
-    fond = bande(B.bruit_rose(n), 180, 2600) * 3.0
-    voix = bande(bruit(n), 400, 1400) * 0.25 * (1 + 0.35 * np.sin(2 * np.pi * 0.7 * tt) * np.sin(2 * np.pi * 0.23 * tt + 1))
-    niveau = 0.22 + 0.9 * ex
-    if gel:
-        niveau[(tt >= gel['t0'] + 0.04) & (tt < gel['t1'])] *= 0.2
-    Bf.out[:, 0] += (fond + voix) * niveau
-    Bf.out[:, 1] += (np.roll(fond, 1931) + np.roll(voix, 977)) * niveau
-
-    def rugir(t, d, gain):
-        k = int(d * SR)
-        x = bande(B.bruit_rose(k), 250, 3500) * 3.2
-        e_ = np.minimum(1, np.arange(k) / (0.15 * SR)) * np.exp(-np.arange(k) / (d * SR / 2.5))
-        Bf.poser(t, x * e_, gain, float(rs.uniform(-0.2, 0.2)))
-
-    def applaudir(t, d, gain, densite=260):
-        k = int(d * SR)
-        imp = np.zeros(k)
-        m_ = int(densite * d)
-        pos = rs.integers(0, k, m_)
-        imp[pos] = rs.uniform(0.3, 1.0, m_) * np.exp(-pos / (d * SR / 1.6))
-        noyau = bande(bruit(480), 800, 6000) * env(480, 0.004)
-        Bf.poser(t, np.convolve(imp, noyau)[:k] * 1.6, gain, float(rs.uniform(-0.3, 0.3)))
-
-    rugir(0.0, 2.8, 1.0)
-    rugir(0.95, 1.6, 0.6)
-    for i, a in enumerate(att):
-        g_ = a['genre']
-        run = serie_en_cours(att, i)[1] if a['pts'] > 0 else 0
-        if g_ in ('3', 'dunk', 'contre') or run >= SERIE_MIN:
-            rugir(a['t'] + 0.04, 1.6 if g_ == 'dunk' else 1.2, min(1.1, 0.45 + 0.25 * (g_ == 'dunk') + 0.06 * max(0, run - SERIE_MIN)))
-    rugir(ko + 0.4, 3.6, 1.1)
-    applaudir(ko + 0.6, 3.5, 0.6)
-    applaudir(S['carte'] + 0.2, 4.0, 0.5)
-    # ---- les effets
-    B.poser(0.0, boum(64, 1.4), 1.0)                     # l'accroche : ça claque dès la première image
-    B.poser(0.0, crack(0.06), 0.8)
-    B.poser(0.0, crash(1.8), 0.5)
-    B.poser(0.02, souffle(0.5, False, 300, 5000), 0.6)
-    B.poser(0.95, coup(150, 50, 0.22), 0.5)              # « VS »
+    noire = 60.0 / BPM_1088
+    rg = _rng_coup(g0, 0)
+    # l'accroche
+    B.poser(0.0, _f_souffle(rg, sr, 0.5, 6000, 300, monte=False), 0.5)
+    B.poser(0.0, _f_transitoire(rg, sr, 2000, 0.004), 0.8)
+    B.poser(0.95, _f_coup_1088(_rng_coup(g0, 1), sr, '2', 'crochet', 0.9), 0.75)          # « VS »
+    B.poser(0.95 - 0.25, _f_souffle(rg, sr, 0.25, 500, 3500), 0.4)
     for r in S['rounds']:
-        B.poser(r['t0'] + 0.02, souffle(0.3, True, 400, 7000), 0.7)     # le balayage
-        B.poser(r['t0'] + 0.12, gong(), 0.5)
-        B.poser(r['t0'] + 0.12, coup(140, 45, 0.25), 0.6)
-        B.poser(r['t_fin'], sirene(0.75 if r['q'] < len(S['rounds']) else 1.2), 0.75)
-    for a in att:
-        pan = -0.35 if a['qui'] == 1 else 0.35           # le coup tombe sur l'autre
+        rr = _rng_coup(g0, 2, r['q'])
+        B.poser(r['t0'] + 0.02, _f_souffle(rr, sr, 0.35, 400, 7000), 0.6)                   # le bandeau qui balaie
+        B.poser(r['t0'] + 0.12, _f_mix(_f_fm(sr, 196, 1.6, 2.76, 5.0, 0.15, 0.55), 0.35, _f_corps(sr, 120, 40, 0.5, 0.14, 3.0), 0.8,
+                                       _f_claque(rr, sr, 4000, None, 0.08, 0.3), 0.25), 0.6)
+        t = r['t0'] + noire
+        while t < r['t_combat'] - 0.12:                                                    # les dribbles, sur le tempo
+            B.poser(t, _f_rebond(rr, sr), 0.42, float(rr.uniform(-0.3, 0.3)))
+            t += noire
+        for _ in range(2):
+            B.poser(float(rr.uniform(r['t0'] + 0.2, max(r['t0'] + 0.25, r['t_combat'] - 0.1))), _f_crissement(rr, sr), 0.22,
+                    float(rr.uniform(-0.7, 0.7)))
+        B.poser(r['t_combat'] - 0.05, _f_sifflet(rr, sr, 0.28), 0.22)
+        B.poser(r['t_fin'], _f_buzzer(sr, 0.85 if r['q'] < len(S['rounds']) else 1.3), 0.38)
+    for i, a in enumerate(att):
+        rc = _rng_coup(g0, 10, i)
+        pan = 0.4 if a['qui'] == 0 else -0.4                     # le coup tombe sur l'autre (côté 0 à gauche)
         g_, v_ = a['genre'], a.get('variante')
+        p = 2 ** (float(rc.uniform(-1, 1)) / 12)                   # ±1 demi-ton à chaque coup
+        gn = 10 ** (float(rc.uniform(-1, 1)) / 20)
         pre = max(0.06, a['t'] - a['t0'])
-        if g_ != 'lf':                                   # le souffle du geste
-            B.poser(a['t0'] + pre * 0.3, souffle(pre * 0.7, True, 350 if g_ != 'dunk' else 200, 4000), 0.55, -pan * 0.6)
-        if g_ == 'lf':
-            B.poser(a['t'], tinte(2350 if v_ != 'paume' else 1760), 0.7, pan)
-            B.poser(a['t'], coup(120, 60, 0.16, 0.05, 0.4) * 0.5, 0.5, pan)
-        elif g_ == '2':
-            if v_ == 'crochet':
-                B.poser(a['t'], coup(95, 34, 0.3, 0.09, 0.7), 1.1, pan)
-            elif v_ == 'pied':
-                B.poser(a['t'], coup(105, 36, 0.28, 0.08, 0.5), 1.0, pan)
-                B.poser(a['t'], claque(), 0.8, pan)
-            else:
-                B.poser(a['t'], coup(140, 46, 0.2, 0.06, 1.0), 1.0, pan)
-        elif g_ == '3':
-            vol = min(0.3, max(0.1, pre * 0.45))
-            k = int(vol * SR)
-            B.poser(a['t0'], sweep(300, 900, max(0.05, pre - vol), 10, 1) * 0.12, 0.6, -pan)   # la charge
-            proj = souffle(vol + 0.05, True, 500, 6000)
-            for j, p_ in enumerate(np.linspace(-pan, pan, 4)):                                 # le projectile traverse
-                B.poser(a['t'] - vol + j * vol / 4, proj[j * k // 4:(j + 1) * k // 4 + 400], 0.6, float(p_))
-            B.poser(a['t'], explosion(0.7, 75), 0.9, pan)
-            B.poser(a['t'], coup(), 0.7, pan)
-            B.poser(a['t'], crack(), 0.7, pan)
-        elif g_ == 'dunk':
-            B.poser(a['t'] - pre * 0.6, souffle(pre * 0.6, True, 150, 3000), 0.6)
-            B.poser(a['t'], boum(55, 1.5), 1.2, pan)
-            B.poser(a['t'], coup(130, 40, 0.3), 1.0, pan)
-            B.poser(a['t'], crack(0.07), 0.9, pan)
-            for j in range(8):
-                B.poser(a['t'] + 0.08 + 0.05 * j + 0.03 * rs.random(), tinte(1800 + 400 * rs.random()) * 0.25, 0.5, float(rs.uniform(-0.6, 0.6)))
+        t = a['t']
+        if g_ != 'lf':
+            if rc.random() < 0.75:
+                B.poser(a['t0'] + float(rc.uniform(0, 0.4)) * pre, _f_crissement(rc, sr), 0.2, -pan * 1.4)
+            B.poser(t - pre * 0.7, _f_souffle(rc, sr, pre * 0.7 - 0.03, 350 if g_ != 'dunk' else 200, 3500), 0.42, -pan * 0.6)   # finit 30 ms avant le coup
         else:
-            B.poser(a['t'] - 0.1, souffle(0.12, True), 0.5)
-            B.poser(a['t'], clang(), 0.75, pan)
-            B.poser(a['t'], coup(), 0.6, pan)
+            B.poser(a['t0'], _f_rebond(rc, sr), 0.3, -pan * 0.5)
+        coup = _f_coup_1088(rc, sr, g_, v_, p)
+        if g_ == '3':
+            vol = min(0.3, max(0.1, pre * 0.45))
+            f0, f1 = {'recul': (180, 700), 'suspension': (260, 1100)}.get(v_, (220, 880))
+            B.poser(a['t0'], _f_charge(rc, sr, max(0.05, pre - vol), f0 * p, f1 * p), 0.32, -pan)
+            if v_ == 'suspension':
+                B.poser(t - vol, _f_fm(sr, 1568 * p, 0.5, 2.0, 2.0, 0.1, 0.2), 0.15, -pan)
+            fl = _f_vol(rc, sr, vol)
+            B.poser(t - vol, _s_stereo(fl, np.linspace(-pan, pan, len(fl))), 0.5)
+            B.poser(t, coup, 0.95 * gn, pan * 0.8)
+            B.poser(t, _f_boom(rc, sr, 0.9, 70), 0.45, pan * 0.5)
+        elif g_ == 'dunk':
+            if v_ == 'moulin':
+                B.poser(t - pre * 0.9, _f_souffle(rc, sr, pre * 0.45, 250, 2500), 0.35, -pan)
+            B.poser(t - pre * 0.6, _f_souffle(rc, sr, pre * 0.6, 150, 3000 if v_ != 'envol' else 5000), 0.5)
+            B.poser(t, coup, 1.05 * gn, pan * 0.7)
+            B.poser(t, _f_boom(rc, sr, 1.4, 80), 0.55, pan * 0.4)
+        elif g_ == 'contre':
+            B.poser(t, coup, 0.95 * gn, pan)
+            rej = _f_souffle(rc, sr, 0.3, 3000, 500, monte=False)
+            B.poser(t + 0.03, _s_stereo(rej, np.linspace(pan, 0.95 if pan > 0 else -0.95, len(rej))), 0.4)
             if v_ == 'deux_mains':
-                B.poser(a['t'] + 0.03, clang() * 0.5, 0.5, -pan)
-        for j in range(min(a['pts'], 3)):                # le compteur qui monte
-            B.poser(a['t'] + 0.08 + 0.06 * j, VB.Sons.tic(), 0.5)
-    if gel:                                              # le gel : anneau aigu, puis souffle inversé jusqu'à la reprise
-        x = np.arange(int((gel['t1'] - gel['t0']) * SR)) / SR
-        B.poser(gel['t0'] + 0.03, (np.sin(2 * np.pi * 2217 * x) + 0.4 * np.sin(2 * np.pi * 3326 * x)) * np.exp(-x / 0.35) * 0.18, 0.7)
-        B.poser(gel['t0'] + 0.2, souffle(gel['t1'] - gel['t0'] - 0.2, True, 200, 8000), 0.5)
-        B.poser(gel['t1'], coup(110, 40, 0.3), 0.7)
-        B.poser(gel['t1'], crash(1.2), 0.35)
-    if ral:                                              # le ralenti : aspiration, cœur, le coup rejoué grave
+                B.poser(t + 0.025, _f_claque(rc, sr, 1200, 5000, 0.008), 0.6, -pan)
+        elif g_ == 'lf':
+            B.poser(t, coup, 0.75 * gn, pan)
+        else:
+            B.poser(t, coup, 0.9 * gn, pan)
+        if a['pts'] > 0 and g_ in ('2', '3', 'dunk', 'lf'):
+            B.poser(t + 0.09, _f_filet(rc, sr), 0.24 if g_ != 'lf' else 0.18, pan * 0.5)
+    if gel:                                               # le gel : anneau aigu, souffle inversé, la reprise
+        x = _f_t(sr, gel['t1'] - gel['t0'])
+        B.poser(gel['t0'] + 0.03, (np.sin(2 * np.pi * 2217 * x) + 0.4 * np.sin(2 * np.pi * 3326 * x)) * np.exp(-x / 0.35) * 0.18, 0.6)
+        rgl = _rng_coup(g0, 3)
+        B.poser(gel['t0'] + 0.2, _f_souffle(rgl, sr, gel['t1'] - gel['t0'] - 0.2, 200, 8000), 0.4)
+        B.poser(gel['t1'], _f_coup_1088(rgl, sr, '2', 'crochet', 0.8), 0.6)
+    if ral:                                               # le ralenti : aspiration, cœur, le coup rejoué grave
         a = att[ral['i']]
-        B.poser(ral['t0'], lent(souffle(0.6, True), 0.5), 0.6)
+        rrl = _rng_coup(g0, 4)
+        B.poser(ral['t0'], _f_ralentir(_f_souffle(rrl, sr, 0.6, 300, 3000), 0.5), 0.5)
         for j in range(3):
-            B.poser(ral['t0'] + 0.25 + 0.62 * j, coeur(), 0.8)
+            B.poser(ral['t0'] + 0.25 + 0.62 * j, _f_coeur(sr), 0.9)
         tc = t_ralenti_impact(ral)
-        B.poser(tc, lent(explosion(0.9, 70), 0.45), 1.0)
-        B.poser(tc, lent(coup(), 0.45), 0.9)
-        B.poser(tc, crack(0.08), 0.6)
-        B.poser(ral['t1'] - 0.1, souffle(0.3, False), 0.5)
-    # le K.O. : silence tendu après la sirène, puis l'impact, la chute, les confettis
-    B.poser(ko + 0.35, boum(52, 1.8), 1.3)
-    B.poser(ko + 0.35, coup(160, 40, 0.4), 1.0)
-    B.poser(ko + 0.35, crack(0.08), 0.9)
-    B.poser(ko + 0.35, crash(2.4), 0.6)
-    B.poser(ko + 0.8, coup(80, 30, 0.3, 0.1, 0.3), 0.7)   # le genou à terre
-    B.poser(ko + 1.85, coup(70, 28, 0.4, 0.12, 0.4), 0.8)  # au sol
-    for j in range(10):                                  # les canons à confettis
-        B.poser(ko + 0.95 + 0.04 * j, crack(0.03) * 0.4, 0.4, float(rs.uniform(-0.8, 0.8)))
+        lent = _f_ralentir(_f_coup_1088(_rng_coup(g0, 10, ral['i']), sr, a['genre'], a.get('variante'), 1.0), 0.5)
+        B.poser(tc, lent, 0.9)
+        B.poser(tc, _f_boom(rrl, sr, 2.0, 60), 0.7)
+        B.poser(ral['t1'] - 0.3, _f_souffle(rrl, sr, 0.3, 4000, 400, monte=False), 0.4)
+    # le K.O. : l'impact, le genou, la chute, les confettis
+    rk = _rng_coup(g0, 5)
+    B.poser(ko + 0.35, _f_coup_1088(rk, sr, 'dunk', 'marteau', 0.85), 1.1)
+    B.poser(ko + 0.35, _f_transitoire(rk, sr, 1800, 0.004), 0.9)
+    B.poser(ko + 0.8, _f_mix(_f_corps(sr, 80, 30, 0.35, 0.1, 2.5), 1.0, _f_claque(rk, sr, 300, 1800, 0.02), 0.4), 0.7, 0.3)
+    B.poser(ko + 1.85, _f_mix(_f_corps(sr, 70, 28, 0.5, 0.12, 3.0), 1.0, _f_claque(rk, sr, 200, 1500, 0.03), 0.5,
+                              _f_panneau(rk, sr), 0.2), 0.85, 0.3)
+    for j in range(10):
+        B.poser(ko + 0.95 + 0.04 * j, _f_mix(_f_transitoire(rk, sr, 1500, 0.003), 1.0, _f_claque(rk, sr, 800, 4000, 0.01), 0.6), 0.3,
+                float(rk.uniform(-0.8, 0.8)))
     # la fiche, la fin
-    B.poser(S['carte'] + 0.1, souffle(0.4, False), 0.5)
-    B.poser(S['carte'] + 0.3, coup(), 0.6)
-    B.poser(S['carte'] + 0.65, coup(), 0.5)
-    B.poser(S['fin'] + 0.15, VB.Sons.ding(), 0.6)
-    B.poser(S['fin'] + 0.15, gong(2.0), 0.3)
-    out = B.out + mus * 0.5 + Bf.out * 0.32
-    x, _ = mastering(out, SR)
-    return x
+    B.poser(S['carte'] + 0.1, _f_souffle(rk, sr, 0.4, 5000, 400, monte=False), 0.4)
+    for j, dt in enumerate((0.3, 0.65)):
+        B.poser(S['carte'] + dt, _f_mix(_f_corps(sr, 300, 180, 0.08, 0.02, 1.5), 1.0, _f_transitoire(rk, sr, 3000), 0.3), 0.45, (-0.3, 0.3)[j])
+    B.poser(S['fin'] + 0.15, _f_mix(_f_fm(sr, 784, 1.2, 3.5, 2.0, 0.2, 0.5), 0.5, _f_fm(sr, 1175, 1.2, 3.5, 2.0, 0.2, 0.45), 0.35), 0.35)
+    x = B.x
+    ir = _s_ir(1.3, sr, _rng_coup(g0, 6), sombre=0.6)
+    return x + _s_conv(x, ir) * 0.16
+
+
+def _f_clameur(rng, sr, d, force):
+    """Une clameur (stéréo) : la salle crie (formants, mille voix), sifflets sur les plus grosses."""
+    import numpy as np
+    k = int(d * sr)
+    t = np.arange(k) / sr
+    out = np.zeros((k, 2))
+    for c in (0, 1):
+        N = _s_long(k + 2048)
+        f = np.maximum(np.fft.rfftfreq(N, 1.0 / sr), 1e-3)
+        bp = lambda lo, hi, o: 1 / np.sqrt(1 + (lo / f) ** (2 * o)) / np.sqrt(1 + (f / hi) ** (2 * o))   # noqa: E731
+        H = bp(300, 3800, 2) + 1.2 * bp(600, 900, 3) + 0.9 * bp(1000, 1400, 3) + 0.4 * bp(2300, 2900, 3)
+        x = np.fft.irfft(np.fft.rfft(rng.standard_normal(k), N) * H, N)[:k]
+        out[:, c] = _f_norm(x) * (1 + 0.25 * _s_bruit_lent(rng, k, sr, 12))
+    e = np.minimum(1, t / 0.12) * np.exp(-t / (d / 2.5))
+    out *= e[:, None]
+    if force > 0.8:
+        for _ in range(1 + int(force > 1.1)):
+            dd = rng.uniform(0.5, 0.9)
+            tw = _f_t(sr, dd)
+            fw = rng.uniform(2400, 3400) + 200 * tw / dd
+            s = np.sin(2 * np.pi * np.cumsum(fw * (1 + 0.01 * np.sin(2 * np.pi * 6 * tw))) / sr) * np.sin(np.pi * tw / dd) * 0.06
+            i0 = int(rng.uniform(0.05, 0.4) * sr)
+            j = min(k - i0, len(s))
+            if j > 0:
+                out[i0:i0 + j] += _s_stereo(s[:j], float(rng.uniform(-0.7, 0.7)))
+    return out * force
+
+
+def _f_ohhh(rng, sr, d, montant=True, voix=14):
+    """Le « OHHH » de la salle : des voix (voyelle « o » : formants 500 / 850 Hz) qui montent ensemble ; stéréo large."""
+    import numpy as np
+    k = int(d * sr)
+    t = np.arange(k) / sr
+    u = t / d
+    out = np.zeros((k, 2))
+    for v in range(voix):
+        f0 = rng.uniform(140, 270)
+        mont = 2 ** ((rng.uniform(3, 5) if montant else -rng.uniform(1, 3)) / 12 * u ** 0.8)
+        f = f0 * mont * (1 + 0.01 * np.sin(2 * np.pi * rng.uniform(4.5, 6) * t + rng.uniform(0, 6)))
+        ph = 2 * np.pi * np.cumsum(f) / sr
+        s = np.zeros(k)
+        s1, s0, c2 = np.sin(ph), np.zeros(k), 2 * np.cos(ph)   # sin(h·ph) par récurrence (Tchebychev)
+        for h in range(1, 9):
+            fh = h * f0 * mont[k // 2]
+            ga = np.exp(-((fh - 500) / 160) ** 2) + 0.7 * np.exp(-((fh - 850) / 200) ** 2) + 0.08 * np.exp(-((fh - 2500) / 400) ** 2) + 0.02
+            s += ga * s1
+            s1, s0 = c2 * s1 - s0, s1
+        dep = int(rng.uniform(0, 0.08) * sr)
+        ev = np.clip((t - dep / sr) / 0.25, 0, 1) * np.minimum(1, (d - t) / 0.3)
+        out += _s_stereo(s * ev, float(rng.uniform(-0.8, 0.8)))
+    souffle = np.stack([_s_filtre(rng.standard_normal(k), sr, lo=400, hi=1000) for _ in (0, 1)], axis=1)
+    out = _f_norm(out.ravel()).reshape(out.shape) + _f_norm(souffle.ravel()).reshape(souffle.shape) * 0.25 * np.minimum(1, u / 0.3)[:, None]
+    return out * np.minimum(1, (d - t) / 0.3)[:, None]
+
+
+def _f_applaudissements(rng, sr, d, densite, force):
+    """Applaudissements (stéréo) : des claquements de mains tirés au hasard (graine), quatre timbres."""
+    import numpy as np
+    k = int(d * sr)
+    out = np.zeros((k, 2))
+    noyaux = []
+    for j in range(4):
+        m = int(0.015 * sr)
+        nz = _s_filtre(rng.standard_normal(m), sr, lo=700 + 400 * j, hi=3000 + 1500 * j)
+        noyaux.append(_f_norm(nz * np.exp(-np.arange(m) / (0.0025 * sr))))
+    N = _s_long(k + len(noyaux[0]))
+    Hn = [np.fft.rfft(h, N) for h in noyaux]
+    for c in (0, 1):
+        X = 0
+        for j in range(4):                               # quatre trains d'impulsions, une seule FFT inverse
+            nb = int(densite * d / 4)
+            pos = rng.integers(0, k, nb)
+            imp = np.zeros(k)
+            imp[pos] = rng.uniform(0.3, 1.0, nb) * np.exp(-pos / (d * sr / 1.6))
+            X = X + np.fft.rfft(imp, N) * Hn[j]
+        out[:, c] = np.fft.irfft(X, N)[:k]
+    t = np.arange(k) / sr
+    return out * (np.minimum(1, t / 0.08) * np.minimum(1, (d - t) / 0.3))[:, None] * force / max(1.0, np.sqrt(densite / 60))
+
+
+def foule_son(S, n, sr=48000):
+    """1088 : la foule (stéréo) — nappe multi-bandes + murmures (suit excitation(S, t)), clameurs, OHHH, applaudissements."""
+    import numpy as np
+    g0 = graine(S['id']) + 1089
+    rf = _rng_coup(g0, 0)
+    tt = np.arange(n) / sr
+    tg = np.arange(0, n / sr + 0.02, 0.01)
+    niv = 0.22 + 0.78 * np.interp(tt, tg, excitation(S, tg))     # (calculée toutes les 10 ms)
+    gel, ral, ko = S.get('gel'), S.get('ralenti'), S['ko']
+    if gel:
+        niv[(tt >= gel['t0'] + 0.04) & (tt < gel['t1'])] *= 0.3
+    if ral:
+        niv[(tt >= ral['t0']) & (tt < ral['t1'])] *= 0.55
+    niv[(tt >= S['rounds'][-1]['t_fin'] + 0.3) & (tt < ko + 0.35)] *= 0.35      # la salle retient son souffle
+    niv *= np.interp(tt, [S['carte'], S['carte'] + 1.5], [1.0, 0.55])            # la fiche : la salle se calme
+    niv = _s_moy(niv, 0.05 * sr)
+    # la nappe et les murmures en une seule passe : un gabarit spectral qui bouge, trame par trame
+    bandes = ((180, 600, 1.0), (600, 2000, 0.8), (2000, 5500, 0.3))
+    murm = (330, 480, 690, 980, 1400, 2100)
+    out = np.zeros((n, 2))
+    f_ = np.fft.rfftfreq(2048, 1.0 / sr)
+    gab = np.array([w / np.sqrt(1 + (lo / np.maximum(f_, 1)) ** 4) / np.sqrt(1 + (f_ / hi) ** 4) for lo, hi, w in bandes]
+                   + [0.5 * np.exp(-(np.log2(np.maximum(f_, 1) / fc) ** 2) / (2 * 0.12 ** 2)) for fc in murm])
+    for c in (0, 1):
+        ng = n // 256 + 2                                # les poids, sur une grille de 256 échantillons
+        Wt = np.array([1 + 0.25 * _s_bruit_lent(rf, ng, sr / 256, 0.5) for _ in bandes]
+                      + [np.maximum(0, 0.4 + _s_bruit_lent(rf, ng, sr / 256, rf.uniform(3.5, 6.5))) ** 1.5 for _ in murm])
+        out[:, c] = _s_filtre_var(rf.standard_normal(n), 0, sr, reponse=lambda f, i, Wt=Wt: Wt[:, i // 256].T @ gab)
+    out = out / (np.sqrt((out ** 2).mean()) + 1e-12) * 0.25 * niv[:, None]
+    F = _Piste(n, sr)
+    att = S['attaques']
+    F.poser(0.0, _f_clameur(_rng_coup(g0, 1), sr, 2.6, 1.0))
+    for r in S['rounds']:
+        F.poser(r['t0'] + 0.05, _f_clameur(_rng_coup(g0, 2, r['q']), sr, 1.2, 0.45))
+    for i, a in enumerate(att):
+        rc = _rng_coup(g0, 10, i)
+        g_ = a['genre']
+        cote = -0.25 if a['qui'] == 0 else 0.25
+        run = serie_en_cours(att, i)[1] if a['pts'] > 0 else 0
+        if g_ in ('3', 'dunk'):
+            F.poser(a['t'] + 0.05, _f_clameur(rc, sr, 2.2 if g_ == 'dunk' else 1.6, 1.0 if g_ == 'dunk' else 0.75), 1.0, cote)
+        if g_ == 'contre':
+            F.poser(a['t'] + 0.04, _f_ohhh(rc, sr, 0.9, montant=False), 0.55)
+            F.poser(a['t'] + 0.05, _f_clameur(rc, sr, 1.0, 0.45), 1.0, cote)
+        if run >= SERIE_MIN:
+            F.poser(a['t'] + 0.02, _f_ohhh(rc, sr, 1.3, montant=True), min(1.0, 0.45 + 0.08 * (run - SERIE_MIN)))
+        elif g_ == '2' and a['pts'] > 0:
+            F.poser(a['t'] + 0.1, _f_applaudissements(rc, sr, 0.9, 120, 0.35), 1.0, cote)
+        elif g_ == 'lf':
+            F.poser(a['t'] + 0.08, _f_applaudissements(rc, sr, 0.5, 60, 0.2), 1.0, cote)
+    if gel:
+        F.poser(gel['t1'], _f_clameur(_rng_coup(g0, 3), sr, 1.6, 0.9))
+    if ral:
+        F.poser(ral['t1'], _f_clameur(_rng_coup(g0, 4), sr, 1.4, 0.8))
+    rk = _rng_coup(g0, 5)
+    F.poser(ko + 0.38, _f_clameur(rk, sr, 4.0, 1.4))
+    F.poser(ko + 0.4, _f_ohhh(rk, sr, 1.2, montant=True, voix=18), 0.6)
+    F.poser(ko + 0.6, _f_applaudissements(rk, sr, 4.5, 420, 1.0))
+    F.poser(S['carte'] + 0.1, _f_applaudissements(rk, sr, 4.0, 250, 0.45))
+    F.poser(S['fin'], _f_applaudissements(rk, sr, 2.0, 150, 0.4))
+    x = out + F.x
+    return _s_filtre(x, sr, lo=170, ordre=2)                 # la coupe du bas : la place du kick et de la 808
+
+
+def _s_niveau(x, cible, sr):
+    """Le gain qui met x à la sonie cible (LUFS) ; 1 si silence."""
+    l = _s_lufs(x, sr)
+    return 1.0 if l <= -69 else 10 ** ((cible - l) / 20)
+
+
+def mixer_son(mus, fx, foule, sr=48000, fondu_fin=0.4):
+    """1088 : le mélange des trois bus (déjà mis à leur sonie) → (n, 2) float32 masterisé : compression légère des
+    bus, ducking de la musique (−7 dB au plus) et de la foule (−3 dB) sous les gros impacts, limiteur, LUFS_CIBLE."""
+    import numpy as np
+    n = len(mus)
+    fxc = _s_comp(fx, sr, -14.0, 2.5, 0.002, 0.08)
+    fo = _s_comp(foule, sr, -22.0, 2.0, 0.01, 0.2)
+    p = (_s_filtre(fxc, sr, lo=200) ** 2).mean(axis=1)    # la clé : les claquements (pas les queues graves des booms)
+    lv = 10 * np.log10(np.maximum(_s_moy(p, int(0.01 * sr)), 1e-12))
+    dk = np.clip((lv + 17.0) / 7.0, 0, 1)                 # 0 sous −17 dB (les gros impacts seulement), 1 au-dessus de −10 dB
+    w = int(0.25 * sr)
+    dk = _s_retard(-min_glissant(-dk, w // 2), w // 2)
+    dk = np.maximum(_s_moy(dk, 0.004 * sr), _s_retard(_s_moy(dk, w), w // 2))
+    gm = 10 ** (-7.0 * dk / 20)
+    gf = 10 ** (-3.0 * dk / 20)
+    x = mus * gm[:, None] + fxc + fo * gf[:, None]
+    x = _s_filtre(_s_comp(x, sr, -12.0, 1.6, 0.01, 0.2), sr, lo=32, ordre=4)   # rien sous 32 Hz (marge)
+    k = int(min(fondu_fin, n / sr / 4) * sr)
+    if k > 1:
+        x[-k:] *= np.linspace(1, 0, k)[:, None] ** 2
+    y, _ = _s_master(x, sr)
+    return y
+
+
+_PISTES_1088 = {}
+
+
+def impacts_son(S):
+    """Les instants des coups (vidéo) : la musique leur laisse la place (musique(impacts=…))."""
+    out = [a['t'] for a in S['attaques']]
+    if S.get('ralenti'):
+        out.append(t_ralenti_impact(S['ralenti']))
+    return sorted(out + [S['ko'] + 0.35])
+
+
+def _cle_son(S):
+    """La clé de cache de la bande-son : tout ce qui la détermine (instants, genres, variantes, graine)."""
+    brut = json.dumps([S['id'], S['duree'], S['ko'], S['carte'], S['fin'], S['rounds'], S.get('ralenti'), S.get('gel'),
+                       [(a['t0'], a['t'], a['t1'], a['genre'], a.get('variante'), a['qui'], a['pts']) for a in S['attaques']]],
+                      sort_keys=True, default=str)
+    return hashlib.sha256(brut.encode()).hexdigest()
+
+
+def pistes_son(S):
+    """1088 : les trois bus de la bande-son complète, chacun à sa sonie (NIVEAUX_BUS_1088), + les sections et les gains
+    (la version courte réutilise effets et foule et rejoue la musique avec le même gain) ; en cache (un seul match)."""
+    import video_basket as VB
+    cle = _cle_son(S)
+    if cle in _PISTES_1088:
+        return _PISTES_1088[cle]
+    SR = VB.SR
+    n = -(-(int(S['duree'] * SR) + SR // 2) // 4800) * 4800      # un multiple de 4800 (2^6·3·5²) : des FFT rapides
+    secs = sections_son(S)
+    mus = musique(secs, n, graine(S['id']) + 1088, SR, impacts_son(S))
+    fx = effets_son(S, n, SR)
+    fo = foule_son(S, n, SR)
+    gains = {'musique': _s_niveau(mus, NIVEAUX_BUS_1088['musique'], SR), 'effets': _s_niveau(fx, NIVEAUX_BUS_1088['effets'], SR),
+             'foule': _s_niveau(fo, NIVEAUX_BUS_1088['foule'], SR)}
+    P = {'cle': cle, 'n': n, 'sections': secs, 'gains': gains, 'musique': (mus * gains['musique']).astype('float32'),
+         'effets': (fx * gains['effets']).astype('float32'), 'foule': (fo * gains['foule']).astype('float32')}
+    _PISTES_1088.clear()
+    _PISTES_1088[cle] = P
+    return P
+
+
+def bande_son(S):
+    """1086, refaite en 1088 (voir le bloc ci-dessus) : la bande-son complète, toute synthétisée ici — la musique
+    (trap épique originale, structure calée sur le montage), les bruitages, la foule, mélangés en bus et masterisés
+    (≈ −15 LUFS intégrés, crête ≤ −2 dBFS). Déterministe : même scénario = même son. → (n, 2) float32, 48 kHz."""
+    P = pistes_son(S)
+    if P.get('maitre') is None:
+        P['maitre'] = mixer_son(P['musique'], P['effets'], P['foule'])
+    return P['maitre']
 
 
 # ------------------------------------------------------------------------------------------------- le rendu

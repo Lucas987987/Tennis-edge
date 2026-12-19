@@ -25,7 +25,11 @@
          couleurs des équipes, foule en silhouettes sur des gradins tout autour (qui se lève sur les gros coups,
          flashs), panneaux lumineux, rampe de projecteurs et faisceaux, brume, écran géant suspendu, confettis en 3D.
      Aucun personnage, costume, décor, effet ou nom d'une œuvre existante ; aucune ressemblance avec un vrai joueur ;
-     aucun logo, aucune marque. Jamais servie par le site. -->
+     aucun logo, aucune marque. Jamais servie par le site.
+     1088 (19/12/2026, Lucas : « Il faut voir si on peut améliorer les personnages en eux-mêmes ; pour le reste tout est
+     parfait. ») : les athlètes seuls sont refaits (muscles en volumes, mains, baskets montantes, tête et visage
+     expressif générique, numéro sur la courbure du torse, contours lissés plus épais côté ombre, quatre tons, sueur,
+     respiration, regard) ; caméra, montage, HUD, textes, instants, gestes et contrat S.* inchangés. -->
 <style>html,body{margin:0;background:#05040F}canvas{display:block}</style>
 </head>
 <body>
@@ -39,7 +43,8 @@
 // Repère du monde : unités du gabarit 2D (≈ 3 mm), y vers le haut, le joueur de gauche (0) en x < 0 regarde vers +x,
 // celui de droite (1) en x > 0 regarde vers −x ; la caméra reste du côté z > 0 (le joueur de gauche reste à gauche).
 // =====================================================================================================================
-const D3 = {f: 1600, near: 40, rmin: 430, hw: 30, sw: 64, fz: 40, sx: 248.4,
+// 1088 : sw (demi-largeur des épaules) 64 → 70 : des épaules de basketteur
+const D3 = {f: 1600, near: 40, rmin: 430, hw: 30, sw: 70, fz: 40, sx: 248.4,
             ax0: 5400, az0: 3300, rangs: 12, pasR: 230, y0: 150, pasY: 118};
 const ad3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const sb3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -231,116 +236,190 @@ function finirMaillage3(P, N, anneaux, extra) {
 }
 
 // ---------------------------------------------------------------------------------------------- un athlète en volumes
-// Les profils (rayons en unités du gabarit) : même gabarit pour les deux athlètes.
+// 1088 (19/12/2026, Lucas : « Il faut voir si on peut améliorer les personnages en eux-mêmes ; pour le reste tout est
+// parfait. ») : un athlète NETTEMENT plus beau et plus vivant, toujours le même gabarit générique pour les deux (seules
+// les couleurs d'équipe et le numéro changent ; aucun trait, coupe, barbe ou tatouage d'un vrai joueur ; aucun logo).
+//   - silhouette de basketteur : grand (≈ 7 têtes), épaules larges, taille fine, longs bras ; les muscles en VOLUMES
+//     (deltoïde, biceps, triceps, avant-bras, pectoraux sous le maillot, quadriceps, mollets, rotule), articulations
+//     lisses (les bouts arrondis des os se recouvrent, sans boule d'articulation de mannequin) ; mains en trois volumes (paume, doigts groupés qui se ferment en poing, pouce) ; baskets
+//     montantes (semelle, empeigne, col, talon aux couleurs d'équipe, lacets suggérés) ;
+//   - tête : crâne, mâchoire, menton, nez, arcades, oreilles, cou musclé, cheveux courts en volume, bandeau ; visage
+//     générique EXPRESSIF (concentration, effort dents serrées, cri, douleur yeux plissés) et regard vers l'adversaire ;
+//   - tenue : maillot sans manches (encolure, emmanchures), plis qui suivent le torse, numéro plaqué sur la COURBURE du
+//     torse (une grille de triangles, ombré avec le torse) ; short ample qui flotte avec la vitesse, bande latérale ;
+//   - rendu : contours lissés, plus épais du côté de l'ombre ; cel-shading en quatre tons (lumière, ombre, ombre
+//     profonde et occlusion aux raccords, contre-jour néon) ; reflet de transpiration discret sur la peau ;
+//   - vie : respiration (le torse se gonfle), tête qui suit l'adversaire, mains qui s'ouvrent et se ferment.
+// Les gestes, les instants, les poses et le squelette (os de longueur constante, pieds au sol) sont INCHANGÉS.
 const PROF3 = {
-  torse: [[0, 43, 62], [0.3, 44, 64], [0.62, 54, 84], [0.8, 57, 92], [0.92, 49, 78], [1.0, 34, 52]],
-  bras: [[0, 28, 28], [0.3, 29, 27], [0.62, 23, 22], [1, 17, 17]],
-  avant: [[0, 19, 18], [0.22, 21, 19], [0.6, 16, 15], [1, 13, 12]],
-  cuisse: [[0, 40, 38], [0.35, 40, 36], [0.75, 30, 28], [1, 23, 22]],
-  tibia: [[0, 22, 21], [0.25, 28, 23], [0.6, 18, 17], [1, 12, 12]],
-  shortJambe: [[0, 46, 45], [0.6, 48, 46], [1, 49, 47]],
-  bassin: [[0, 56, 76], [0.6, 54, 74], [1, 50, 70]],
-  cou: [[0, 23, 23], [1, 20, 20]],
+  torse: [[0, 40, 60], [0.22, 38, 57], [0.45, 44, 65], [0.64, 52, 80], [0.8, 53, 92], [0.92, 45, 84], [1.0, 30, 50]],
+  bras: [[0, 23, 23], [0.5, 20, 19], [1, 15, 15]],
+  avant: [[0, 16, 16], [0.55, 13, 12], [1, 11, 10]],
+  cuisse: [[0, 38, 36], [0.4, 35, 32], [0.8, 26, 24], [1, 21, 20]],
+  tibia: [[0, 20, 19], [0.4, 17, 16], [0.75, 13, 12], [1, 12, 12]],
+  shortJambe: [[0, 44, 46], [0.5, 45, 47], [1, 46, 49]],
+  bassin: [[0, 54, 72], [0.6, 52, 70], [1, 48, 66]],
+  cou: [[0, 28, 34], [0.45, 23, 25], [1, 20, 20]],
+  doigts: [[0, 15, 7], [1, 13, 5.5]],
+  pouce: [[0, 6.5, 6.5], [1, 5, 5]],
+  col: [[0, 18, 17], [1, 16.5, 15.5]],
 };
-// les volumes d'un athlète à l'instant (F : x, haut, P, cible, ballon, flash) → [{part, z (biais), mat, régions, après}]
+// le rayon d'un profil au paramètre t (interpolation linéaire) → [rayon selon la référence, rayon latéral]
+function rayon3(prof, t) {
+  if (t <= prof[0][0]) return [prof[0][1], prof[0][2]];
+  for (let i = 0; i + 1 < prof.length; i++) {
+    const a = prof[i], b = prof[i + 1];
+    if (t <= b[0]) { const u = (t - a[0]) / Math.max(1e-6, b[0] - a[0]); return [lerp(a[1], b[1], u), lerp(a[2], b[2], u)]; }
+  }
+  const z = prof[prof.length - 1]; return [z[1], z[2]];
+}
+// la composante de v perpendiculaire à l'os u, complétée d'un peu de « vers l'avant » (jamais nulle : pas de saut)
+function perp3(v, u, av) {
+  const a = sb3(v, sc3(u, dt3(v, u))), b = sb3(av, sc3(u, dt3(av, u)));
+  return nz3(ad3(a, sc3(b, 0.3)));
+}
+// l'occlusion aux raccords d'un tube (les deux bouts, là où il entre dans un autre volume)
+const aoTube3 = pt => pt.t.map(t => cl((0.12 - t) / 0.12) * 0.8 + cl((t - 0.9) / 0.1) * 0.6);
+// (les expressions de l'image : la règle de la 2D, expressions(t, ts) : mêmes instants que les gestes)
+let EXPR3 = null, TEMPS3 = 0, NUM3 = null;
+// les volumes d'un athlète à l'instant (F : x, haut, P, cible, ballon, flash, vx3, vy3, regard3)
+// → [{nom, part, mat, k, régions, liens d'ordre de dessin (sur, apres, derriere), fn (un dessin 2D posé sur le volume)}]
 function corps3(k, F) {
   const J = squelette3(F.P, F.cible || null), W_ = q => versMonde3(F, k, q), V_ = v => vecMonde3(k, v);
   const Cc = couleursAthlete(k, F.flash || 0), out = [];
   const peau = Cc.peau, maillot = Cc.maillot, acc = Cc.acc, accT = [acc, Cc.accO, mh(acc, '#FFFFFF', 0.5)];
   const blanc = [Cc.semelle, mh(Cc.semelle, '#5A5470', 0.4), '#FFFFFF'];
-  const ajoute = (nom, part, mat, opts = {}) => { out.push(Object.assign({nom, part, mat, k}, opts)); return part; };
-  const fw = V_([1, 0, 0]);
-  // les jambes, puis le short (il recouvre le haut des cuisses)
+  const ajoute = (nom, part, mat, opts = {}) => { const it = Object.assign({nom, part, mat, k}, opts); out.push(it); return it; };
+  const special = (nom, c, fn, opts = {}) => ajoute(nom, {P: [], N: [], F: [], c}, null, Object.assign({fn, petit: true}, opts));
+  const fw = [1, 0, 0], ex = (EXPR3 && EXPR3[k]) || {dou: 0, cri: 0, eff: 0.3};
+  const souffle = Math.sin(TEMPS3 * 2.6 + k * 1.9), resp = 1 + 0.02 * souffle * (1 + 0.6 * ex.dou);
+  const ell = (c, a, va, b, vb, cc, vc, nu = 10, nv = 6) => ell3(W_(c), V_(sc3(a, va)), V_(sc3(b, vb)), V_(sc3(cc, vc)), nu, nv);
+  // --- les jambes : cuisse et quadriceps, genou et rotule, tibia (chaussette) et mollet, la basket, le short
+  const fl = [cl(-(F.vx3 || 0) * 0.02, -18, 18), cl(-(F.vy3 || 0) * 0.012, -14, 14)];
+  const cuisses = [];
   const jambe = (hip, ge, ch, pd, side) => {
     const h = W_(hip), gg = W_(ge), c = W_(ch);
-    ajoute('cuisse', tube3(h, gg, PROF3.cuisse, fw, 12, 2), peau);
-    ajoute('genou', ell3(gg, [23, 0, 0], [0, 23, 0], [0, 0, 22], 10, 6), peau, {sansTrait: true});   // l'articulation arrondie
-    const tib = tube3(gg, c, PROF3.tibia, fw, 12, 2);
-    ajoute('tibia', tib, peau, {regions: [{a: tib.t.map(t => t - 0.8), mat: blanc}]});
-    // la basket : un ellipsoïde allongé dans le sens du pied (pointe relevée selon pd), semelle blanche, talon aux couleurs
-    const pr = pd * RAD, u = V_([Math.cos(pr), Math.sin(pr), 0]), n = V_([-Math.sin(pr), Math.cos(pr), 0]);
-    const sh = ell3(ad3(ax3(c, u, 18), sc3(n, -2)), sc3(u, 42), sc3(n, 19), [0, 0, 17 * side], 10, 6);
-    ajoute('chaussure', sh, Cc.chaus, {regions: [{a: sh.us.map(q => -q[1] - 0.42), mat: blanc}, {a: sh.us.map(q => -q[0] - 0.6), mat: accT}]});
-    // le short : un tube ample ouvert en bas (le fond est dans l'ombre), une bande sur le côté, l'ourlet
-    const lg = tube3(ax3(h, HAUT3, -4), lp3(h, gg, 0.5), PROF3.shortJambe, fw, 16, 1, 0.12);
-    const zs = [0, 0, side], fond = [Cc.maillot[1], mh(Cc.maillot[1], '#05030E', 0.5), Cc.maillot[1]];
-    ajoute('shortJambe', lg, maillot, {regions: [{a: lg.t.map(t => Math.min(t - 0.84, 0.97 - t)), mat: accT},
+    const dT = nz3(sb3(ge, hip)), dJ = nz3(sb3(ch, ge));
+    const avC = perp3(sc3(dJ, -1), dT, fw), avJ = perp3(dT, dJ, fw), avM = nz3(ad3(avC, avJ));
+    const cu = tube3(h, gg, PROF3.cuisse, V_(avC), 12, 2);
+    const icu = ajoute('cuisse', cu, peau, {doux: true, brille: true, ao: aoTube3(cu)});
+    const quad = ajoute('quadriceps', ell(ax3(ax3(hip, dT, 0.64 * LG.cuisse), avC, 11), avC, 19, dT, 46, cr3(dT, avC), 24), peau,
+      {sur: icu, tri: true, sansTrait: true, petit: true, brille: true});
+    const ti = tube3(gg, c, PROF3.tibia, V_(avJ), 12, 2);
+    const iti = ajoute('tibia', ti, peau, {doux: true, regions: [{a: ti.t.map(t => t - 0.74), mat: blanc}], brille: true, ao: aoTube3(ti)});
+    ajoute('mollet', ell(ax3(ax3(ge, dJ, 0.32 * LG.tibia), avJ, -9), avJ, 18, dJ, 40, cr3(dJ, avJ), 19), peau, {sur: iti, tri: true, sansTrait: true, petit: true, brille: true});
+    ajoute('rotule', ell(ax3(ge, avM, 12), avM, 8, dT, 10, [0, 0, 1], 9.5, 8, 5), peau, {sur: iti, tri: true, sansTrait: true, petit: true});
+    // la basket montante : semelle, empeigne (talon aux couleurs d'équipe, lacets), col
+    const pr = pd * RAD, u = [Math.cos(pr), Math.sin(pr), 0], n = [-Math.sin(pr), Math.cos(pr), 0], zz = [0, 0, side];
+    const sem = ajoute('semelle', ell(ax3(ax3(ch, u, 14), n, -12), u, 45, n, 6.5, zz, 19, 12, 5), blanc, {apres: [iti], marge: 1});
+    const emp = ell(ax3(ax3(ch, u, 13), n, 1), u, 42, n, 16, zz, 18, 12, 6);
+    const iemp = ajoute('chaussure', emp, Cc.chaus, {sur: sem, regions: [{a: emp.us.map(q => -q[0] - 0.55), mat: accT}],
+      fn2: C => lacets3(C, W_, V_, ch, u, n, zz, Cc)});
+    const col = tube3(W_(ax3(ch, n, -2)), W_(ax3(ch, n, 17)), PROF3.col, V_(u), 10, 1, 0.3);
+    ajoute('col', col, Cc.chaus, {sur: iemp, regions: [{a: col.t.map(t => t - 0.86), mat: accT}]});
+    // le short : un tube ample ouvert en bas (le fond dans l'ombre), une bande sur le côté, l'ourlet ; il traîne derrière
+    // le mouvement et ondule (mouvement secondaire)
+    const ond = [fl[0] + 2.5 * Math.sin(TEMPS3 * 13 + k + side), fl[1] + 1.5 * Math.sin(TEMPS3 * 11 + 2 + k)];
+    const fin = ad3(lp3(hip, ge, 0.54), [ond[0], ond[1], 0]);
+    const lg = tube3(W_(ax3(hip, HAUT3, -2)), W_(fin), PROF3.shortJambe, V_(fw), 16, 1, 0.12);
+    const zs = V_(zz), fond = [Cc.maillot[1], mh(Cc.maillot[1], '#05030E', 0.5), Cc.maillot[1]];
+    ajoute('shortJambe', lg, maillot, {apres: [icu, quad], marge: 1, ao: lg.t.map(t => cl((t - 0.8) / 0.2) * 0.7), regions: [
+      {a: lg.t.map(t => Math.min(t - 0.86, 0.97 - t)), mat: accT},
       {a: lg.N.map((nn, i) => Math.min(dt3(nn, zs) - 0.975, 0.97 - lg.t[i])), mat: accT}, {a: lg.t.map(t => t - 1.0), mat: fond}]});
+    cuisses.push(icu);
   };
   jambe(J.hipA, J.geA, J.chA, F.P.pdA, 1);
   jambe(J.hipB, J.geB, J.chB, F.P.pdB, -1);
-  const Uw = V_(J.U), Ftw = V_(J.Ft), Ztw = V_(J.Zt);
-  const bas = tube3(W_(ax3(J.H0, J.U, -0.2 * LG.torse)), W_(ax3(J.H0, J.U, 0.07 * LG.torse)), PROF3.bassin, Ftw, 14, 2, 0.35);
-  ajoute('bassin', bas, maillot, {regions: [{a: bas.t.map(t => Math.min(t - 0.84, 1.0 - t)), mat: accT}]});
-  // le torse : le maillot sans manches (encolure et emmanchures aux couleurs d'équipe, peau au cou et aux épaules)
-  const to = tube3(W_(ax3(J.H0, J.U, -0.04 * LG.torse)), W_(ax3(J.H0, J.U, 0.99 * LG.torse)), PROF3.torse, Ftw, 18, 2, 0.6);
-  const lat = to.N.map(nn => Math.abs(dt3(nn, Ztw)));
-  const avt = to.N.map(nn => dt3(nn, Ftw));
-  ajoute('torse', to, maillot, {regions: [
+  // --- le torse : maillot sans manches (encolure et emmanchures aux couleurs d'équipe), pectoraux, numéro, ceinture
+  const Ftw = V_(J.Ft), Ztw = V_(J.Zt);
+  const profT = PROF3.torse.map(([t, a, b]) => t > 0.4 ? [t, a * resp, b * (1 + (resp - 1) * 0.5)] : [t, a, b]);
+  const to = tube3(W_(ax3(J.H0, J.U, -0.04 * LG.torse)), W_(ax3(J.H0, J.U, 0.99 * LG.torse)), profT, Ftw, 18, 2, 0.6);
+  const lat = to.N.map(nn => Math.abs(dt3(nn, Ztw))), avt = to.N.map(nn => dt3(nn, Ftw));
+  const tor = ajoute('torse', to, maillot, {ao: to.t.map(t => cl((0.14 - t) / 0.14) * 0.7), regions: [
     {a: to.t.map((t, i) => Math.max(Math.min(lat[i] - 0.78, t - 0.64), t - 0.94 - 0.05 * Math.max(0, avt[i]))), mat: accT},
     {a: to.t.map((t, i) => Math.max(Math.min(lat[i] - 0.86, t - 0.68), t - 0.975 - 0.05 * Math.max(0, avt[i]))), mat: peau}],
-    apres: C => numero3(k, J, F, C, Cc)});
-  // le cou, la tête (cheveux courts, bandeau, yeux en fente : aucun trait réel), les oreilles
-  ajoute('cou', tube3(W_(ax3(J.cb, J.U, -12)), W_(ax3(J.ct, J.Uh, 12)), PROF3.cou, Ftw, 10, 1, 0.5), peau);
-  const Uh = V_(J.Uh), Fh = V_(J.Fh), Zh = J.Zh, hc = W_(J.tete);
-  // le volume des cheveux : une coque un peu plus grande, en arrière et en haut, dessinée juste avant la tête (seul son
-  // bord dépasse : la coupe courte a du volume sous tous les angles)
-  ajoute('cheveux', ell3(ad3(ax3(hc, Uh, 9), sc3(Fh, -7)), sc3(Fh, 46), sc3(Uh, 51), sc3(Zh, 44), 14, 8), Cc.cheveux);
-  const tete = ell3(hc, sc3(Fh, 45), sc3(Uh, 53), sc3(Zh, 41), 16, 10);
-  ajoute('tete', tete, peau, {regions: [
-    {a: tete.us.map(q => q[1] - 0.08 - 0.46 * q[0]), mat: Cc.cheveux},
-    {a: tete.us.map(q => 0.1 - Math.abs(q[1] - 0.44 - 0.1 * q[0])), mat: Cc.bandeau}],
-    apres: C => visage3(hc, Fh, Uh, Zh, C)});
-  ajoute('nez', ell3(ad3(ax3(hc, Fh, 41), sc3(Uh, -2)), sc3(Fh, 9), sc3(Uh, 13), [0, 0, 8], 8, 5), peau, {sansTrait: true});
-  for (const s of [1, -1]) ajoute('oreille', ell3(ad3(ax3(hc, Zh, 40 * s), sc3(Uh, -2)), sc3(Fh, 8), sc3(Uh, 11), [0, 0, 6], 8, 5), peau);
-  // les bras : épaule (deltoïde), bras, avant-bras (poignet aux couleurs d'équipe), main (poing ou main ouverte)
-  const brasV = (A, side, ouverte) => {
-    ajoute('deltoide', ell3(ax3(W_(A.ep), Uw, -4), [28, 0, 0], [0, 27, 0], [0, 0, 28], 12, 7), peau, {sansTrait: true});
-    ajoute('bras', tube3(W_(A.ep), W_(A.c), PROF3.bras, Uw, 12, 2), peau);
-    ajoute('coude', ell3(W_(A.c), [18, 0, 0], [0, 18, 0], [0, 0, 18], 10, 6), peau, {sansTrait: true});
-    const av = tube3(W_(A.c), W_(A.m), PROF3.avant, Uw, 12, 2);
-    ajoute('avant', av, peau, {regions: [{a: av.t.map(t => Math.min(t - 0.74, 0.97 - t)), mat: accT}]});
-    const up = V_(A.up), lat2 = nz3(cr3(up, [0, 0, 1])), m = W_(A.m);
-    const main = ouverte > 0.5 ? ell3(ax3(m, up, 22), sc3(up, 25), sc3(lat2, 11), [0, 0, 20], 10, 6)
-                               : ell3(ax3(m, up, 15), sc3(up, 18), sc3(lat2, 15), [0, 0, 17], 10, 6);
-    ajoute('main', main, peau);
+    fn2: C => plis3(C, J, W_, V_, profT, Cc, k)});
+  const pecs = [1, -1].map(s => ajoute('pectoral', ell(ax3(ax3(ax3(J.H0, J.U, 0.75 * LG.torse), J.Ft, 39 * resp), J.Zt, 29 * s), J.Ft, 15, J.U, 23, J.Zt, 30),
+    maillot, {sur: tor, tri: true, sansTrait: true, petit: true}));
+  special('numero', W_(ax3(ax3(J.H0, J.U, 0.52 * LG.torse), J.Ft, 50)), C => numero3(k, J, F, C, profT), {apres: [tor, ...pecs], marge: 0.3});
+  const bas = tube3(W_(ax3(J.H0, J.U, -0.2 * LG.torse)), W_(ax3(J.H0, J.U, 0.07 * LG.torse)), PROF3.bassin, Ftw, 14, 2, 0.35);
+  ajoute('bassin', bas, maillot, {apres: [tor, ...cuisses], marge: 0.5, regions: [{a: bas.t.map(t => Math.min(t - 0.84, 1.0 - t)), mat: accT}]});
+  // --- le cou (musclé, large à la base), la tête : crâne, mâchoire, menton, nez, arcades, oreilles, cheveux, bandeau
+  const cou = ajoute('cou', tube3(W_(ax3(J.cb, J.U, -14)), W_(ax3(J.ct, J.Uh, 14)), PROF3.cou, Ftw, 12, 1, 0.5), peau, {apres: [tor], marge: 1, doux: true, brille: true});
+  let Uh = J.Uh, Fh = J.Fh;
+  const rg = (F.regard3 || 0) * cl((J.U[1] - 0.5) / 0.4) * (1 - ex.dou);     // le regard : la tête suit l'adversaire
+  if (rg) { const c = Math.cos(rg), s = Math.sin(rg); [Fh, Uh] = [ad3(sc3(Fh, c), sc3(Uh, s)), sb3(sc3(Uh, c), sc3(Fh, s))]; }
+  const hl = ax3(J.tete, Uh, 2), Zh = J.Zh, hc = W_(hl), Uhw = V_(Uh), Fhw = V_(Fh), Zhw = V_(Zh);
+  const H_ = (f, u, z) => ad3(ad3(ax3(hc, Fhw, f), sc3(Uhw, u)), sc3(Zhw, z));
+  const tete = ell3(hc, sc3(Fhw, 40), sc3(Uhw, 46), sc3(Zhw, 35), 16, 10);
+  const crane = ajoute('tete', tete, peau, {apres: [cou], marge: 1, tri: true, sansTrait: true, regions: [
+    {a: tete.us.map(q => Math.max(q[1] - 0.12 - 0.45 * q[0], Math.min(-q[0] - 0.35, q[1] + 0.3))), mat: Cc.cheveux},
+    {a: tete.us.map(q => 0.1 - Math.abs(q[1] - 0.42 - 0.1 * q[0])), mat: Cc.bandeau}]});
+  ajoute('cheveux', ell3(H_(-6, 7, 0), sc3(Fhw, 43), sc3(Uhw, 44), sc3(Zhw, 38), 14, 8), Cc.cheveux, {derriere: crane});
+  const visage = [crane];
+  visage.push(ajoute('machoire', ell3(H_(12, -25, 0), sc3(Fhw, 29), sc3(Uhw, 21), sc3(Zhw, 29), 12, 7), peau, {apres: [cou], marge: 1, tri: true, sansTrait: true}));
+  visage.push(ajoute('menton', ell3(H_(29, -35, 0), sc3(Fhw, 11), sc3(Uhw, 10), sc3(Zhw, 15), 8, 5), peau, {apres: [cou], marge: 1, tri: true, sansTrait: true, petit: true}));
+  visage.push(ajoute('arcade', ell3(H_(32, 10, 0), sc3(Fhw, 9), sc3(Uhw, 6), sc3(Zhw, 29), 10, 5), peau, {apres: [cou], marge: 1, tri: true, sansTrait: true, petit: true}));
+  visage.push(ajoute('nez', ell3(H_(38, -4, 0), sc3(Fhw, 9), sc3(Uhw, 12), sc3(Zhw, 7), 8, 5), peau, {apres: [cou], marge: 1, tri: true, sansTrait: true, petit: true}));
+  for (const s of [1, -1]) {                                       // l'oreille : un volume, un pli intérieur en C
+    const or = ajoute('oreille', ell3(H_(-3, -4, 34 * s), sc3(Fhw, 8), sc3(Uhw, 12), sc3(Zhw, 5), 8, 5), peau, {apres: [cou], marge: 1, tri: true, petit: true, sansTrait: true});
+    or.fn2 = C => oreille3(C, H_, Zhw, s, Cc);
+  }
+  special('visage', H_(40, -6, 0), C => visage3(k, hc, Fhw, Uhw, Zhw, ex, Cc, C), {apres: visage, marge: 0.3});
+  // --- les bras : épaule (deltoïde), biceps, triceps, avant-bras (poignet aux couleurs d'équipe), la main
+  const brasV = (A, side, ouv) => {
+    const ub = nz3(sb3(A.c, A.ep)), uf = nz3(sb3(A.m, A.c));
+    const avB = perp3(uf, ub, fw), latB = cr3(ub, avB), avF = perp3(sc3(ub, -1), uf, fw), latF = cr3(uf, avF);
+    const b = tube3(W_(A.ep), W_(A.c), PROF3.bras, V_(avB), 12, 2);
+    const ib = ajoute('bras', b, peau, {doux: true, brille: true, ao: aoTube3(b)});
+    ajoute('triceps', ell(ax3(ax3(A.ep, ub, 0.4 * LG.bras), avB, -8), avB, 15, ub, 38, latB, 17), peau, {sur: ib, tri: true, sansTrait: true, petit: true, brille: true});
+    ajoute('biceps', ell(ax3(ax3(A.ep, ub, 0.55 * LG.bras), avB, 8), avB, 15, ub, 33, latB, 16), peau, {sur: ib, tri: true, sansTrait: true, petit: true, brille: true});
+    ajoute('deltoide', ell(ax3(A.ep, ub, 9), avB, 23, ub, 30, latB, 24, 12, 7), peau, {sur: ib, eps: 0.3, sansTrait: true, brille: true});
+    const av = tube3(W_(A.c), W_(A.m), PROF3.avant, V_(avF), 12, 2);
+    const iav = ajoute('avant', av, peau, {doux: true, brille: true, ao: aoTube3(av), regions: [{a: av.t.map(t => Math.min(t - 0.76, 0.97 - t)), mat: accT}]});
+    ajoute('avantMuscle', ell(ax3(A.c, uf, 0.28 * LG.avant), avF, 18, uf, 30, latF, 18), peau, {sur: iav, tri: true, sansTrait: true, petit: true, brille: true});
+    // la main : paume, doigts groupés (ils se ferment en poing quand ouv → 0), pouce
+    const up = A.up, pn = Math.hypot(up[0], up[1]) > 0.2 ? nz3([up[1], -up[0], 0]) : [1, 0, 0], zs = [0, 0, side], c = 1 - cl(ouv), m = A.m;
+    const ang = c * 2.35, dd = ad3(sc3(up, Math.cos(ang)), sc3(pn, Math.sin(ang)));
+    const base = ax3(m, up, 22), bout = ax3(base, dd, 21 - 5 * c);
+    const pouce0 = ad3(ax3(ax3(m, up, 7), pn, 3), sc3(zs, 10));
+    const pouce1 = lp3(ad3(ax3(ax3(m, up, 19), pn, 6), sc3(zs, 21)), ad3(ax3(ax3(m, up, 19), pn, 13), sc3(zs, -2)), c);
+    const opt = {apres: [iav], marge: 1, tri: true, petit: true};
+    ajoute('paume', ell(ax3(ax3(m, up, 12), pn, 1), pn, lerp(7, 10, c), up, 14, zs, 15), peau, opt);
+    ajoute('doigts', tube3(W_(base), W_(bout), PROF3.doigts, V_([0, 0, 1]), 10, 2), peau, opt);
+    ajoute('pouce', tube3(W_(pouce0), W_(pouce1), PROF3.pouce, V_(pn), 8, 2), peau, opt);
   };
   brasV(J.A, 1, F.P.mA);
   brasV(J.B, -1, F.P.mB);
-  // les biais de l'ordre de dessin : ce qui recouvre est dessiné après ce qu'il recouvre
   return {items: out, J, W_, V_};
 }
-// l'ordre de dessin (peintre) : profondeur du centre, puis les règles « recouvre » (le short sur la cuisse, la main sur
-// l'avant-bras, la tête sur le cou, le deltoïde sur le bras, la basket sur le tibia, le bassin sur le torse)
+// l'ordre de dessin (peintre) : profondeur du centre de chaque volume, puis les liens : « sur » (juste après son
+// support : un muscle sur son os, trié entre ses voisins par sa propre profondeur), « apres » (après tous ceux-là : le
+// short sur la cuisse, la main sur l'avant-bras, la tête sur le cou, l'articulation sur ses deux os), « derriere » (la
+// coque des cheveux juste avant le crâne)
 function profondeurs3(items, C) {
-  const zc = it => dt3(sb3(it.part.c, C.p), C.w);
-  for (const it of items) it.z = zc(it);
-  const par = {};
-  for (const it of items) (par[it.k + it.nom] = par[it.k + it.nom] || []).push(it);
-  const apres = (nom, sur) => {
-    for (const k of [0, 1]) {
-      const A = par[k + nom] || [], B = par[k + sur] || [];
-      A.forEach((a, i) => { const b = B[i] || B[0]; if (b) a.z = Math.min(a.z, b.z - 1); });
+  for (const it of items) it.z = it.z0 = dt3(sb3(it.part.c, C.p), C.w);
+  for (let passe = 0; passe < 2; passe++) for (const it of items) {
+    if (it.apres) {
+      let m = Infinity; for (const x of it.apres) m = Math.min(m, x.z);
+      const z0 = dt3(sb3(it.part.c, C.p), C.w);
+      // tri : tous juste après leurs supports, rangés entre eux par leur propre profondeur (l'oreille du fond reste
+      // derrière le crâne, la main du fond derrière son poing…)
+      it.z = it.tri ? m - (it.marge || 1) - 0.3 / (1 + Math.exp((z0 - m) / 40)) : Math.min(z0, m - (it.marge || 1));
     }
-  };
-  apres('shortJambe', 'cuisse'); apres('main', 'avant'); apres('cou', 'torse'); apres('tete', 'cou'); apres('nez', 'tete');
-  apres('deltoide', 'bras'); apres('chaussure', 'tibia');
-  // les articulations après les deux os qu'elles relient ; la coque des cheveux juste avant la tête
-  for (const [art, a1, a2] of [['genou', 'cuisse', 'tibia'], ['coude', 'bras', 'avant']]) for (const k of [0, 1]) {
-    (par[k + art] || []).forEach((x, i) => { const p = (par[k + a1] || [])[i], q = (par[k + a2] || [])[i]; if (p && q) x.z = Math.min(x.z, p.z - 0.6, q.z - 0.6); });
-  }
-  for (const k of [0, 1]) { const ch = (par[k + 'cheveux'] || [])[0], te = (par[k + 'tete'] || [])[0]; if (ch && te) ch.z = te.z + 0.3; }
-  for (const k of [0, 1]) {
-    const b = (par[k + 'bassin'] || [])[0];
-    if (b) for (const s of ['torse', 'cuisse']) for (const x of par[k + s] || []) b.z = Math.min(b.z, x.z - 0.5);
+    // tri : un muscle du côté caché de son support est dessiné juste AVANT lui (seul ce qui dépasse reste visible),
+    // celui du côté vu juste APRÈS
+    if (it.sur) it.z = it.tri ? it.sur.z + (it.z0 > it.sur.z0 ? 0.1 : -0.1 - 0.05 * cl((it.sur.z0 - it.z0) / 10)) : it.sur.z - (it.eps || 0.2);
+    if (it.derriere) it.z = it.derriere.z + 0.3;
   }
 }
 
 // ---------------------------------------------------------------------------------------------- le cel-shading
-// Un volume convexe : contour encré (enveloppe projetée), ton de base, puis sur les faces visibles : l'ombre (là où la
-// normale tourne le dos à la lumière principale, découpée finement entre les sommets), les régions (poignet, cheveux…),
-// le liseré de contre-jour et le reflet. Les faces visibles d'un volume convexe ne se recouvrent jamais.
-const SEUIL_OMBRE3 = 0.1;
+// Un volume convexe : contour (enveloppe projetée, LISSÉE), ton de base, puis sur les faces visibles, dans le contour :
+// l'ombre (là où la normale tourne le dos à la lumière principale), les régions (poignet, cheveux…), l'ombre profonde
+// et l'occlusion aux raccords, la lumière, le liseré de contre-jour et le reflet de transpiration. Les faces visibles
+// d'un volume convexe ne se recouvrent jamais.
+const SEUIL_OMBRE3 = 0.1, DOUX3 = {};
 function decoupe3(poly, i, seuil, sens) {
   const out = [], n = poly.length;
   for (let j = 0; j < n; j++) {
@@ -350,28 +429,39 @@ function decoupe3(poly, i, seuil, sens) {
   }
   return out;
 }
+// un chemin fermé lissé par les milieux (les coins des facettes s'arrondissent : plus de silhouette en polygone)
+function cheminLisse3(p, pts) {
+  const n = pts.length, a = pts[n - 1], b = pts[0];
+  p.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+  for (let i = 0; i < n; i++) { const q = pts[i], r = pts[(i + 1) % n]; p.quadraticCurveTo(q[0], q[1], (q[0] + r[0]) / 2, (q[1] + r[1]) / 2); }
+  p.closePath();
+}
 // la projection d'un volume par la caméra de l'image (gardée pour la silhouette, puis le dessin)
 function projette3(pt, C) {
   if (pt._C === C) return pt._S;
   const n = pt.P.length, S2 = new Array(n);
   let zmin = Infinity;
   for (let i = 0; i < n; i++) { S2[i] = proj3(C, pt.P[i]); if (S2[i][2] < zmin) zmin = S2[i][2]; }
-  pt._C = C; pt._S = zmin < D3.near ? null : {S2, hull: enveloppe3(S2)};
+  pt._C = C; pt._S = (zmin < D3.near || !n) ? null : {S2, hull: enveloppe3(S2)};
   return pt._S;
 }
-// la silhouette encrée d'un athlète : le contour épais de tous ses volumes, recouvert ensuite par leurs aplats (il ne
-// reste que le bord extérieur ; les traits intérieurs, entre deux volumes, sont fins)
-function silhouette3(items, C) {
-  g.save(); g.lineJoin = 'round'; g.strokeStyle = CONTOUR;
+// la silhouette encrée d'un athlète : le contour lissé de tous ses volumes, tracé deux fois (la seconde décalée du côté
+// opposé à la lumière : le trait est plus épais côté ombre), recouvert ensuite par les aplats (il ne reste que le bord)
+function silhouette3(items, C, s, ld) {
+  const p = new Path2D();
   for (const it of items) {
+    if (it.fn) continue;
     const pj = projette3(it.part, C);
-    if (!pj || pj.hull.length < 3) continue;
-    g.lineWidth = cl(8 * C.f / Math.max(D3.near, dt3(sb3(it.part.c, C.p), C.w)), 2.6, 15);
-    g.beginPath(); cheminPoly3(pj.hull); g.stroke();
+    if (pj && pj.hull.length >= 3) cheminLisse3(p, pj.hull);
   }
+  const w = cl(7 * s, 2.4, 13);
+  g.save(); g.lineJoin = 'round'; g.strokeStyle = CONTOUR;
+  g.lineWidth = w; g.stroke(p);
+  g.translate(ld[0] * w * 0.55, ld[1] * w * 0.55); g.lineWidth = w * 0.95; g.stroke(p);
   g.restore();
 }
 function dessinePart3(it, C, mode = 'plein', proj = null) {
+  if (it.fn) { if (mode === 'plein') it.fn(C); return; }
   const pt = it.part, n = pt.P.length;
   let S2, hull;
   if (proj) {
@@ -380,20 +470,23 @@ function dessinePart3(it, C, mode = 'plein', proj = null) {
     hull = enveloppe3(S2);
   } else { const pj = projette3(pt, C); if (!pj) return; S2 = pj.S2; hull = pj.hull; }
   if (hull.length < 3) return;
-  if (mode !== 'plein') { g.beginPath(); cheminPoly3(hull); g.fill(); return; }
+  const ph = new Path2D(); cheminLisse3(ph, hull);
+  if (mode !== 'plein') { g.fill(ph); return; }
   const s = C.f / Math.max(D3.near, dt3(sb3(pt.c, C.p), C.w));
-  const mat = it.mat, ink = cl(3.0 * s, 1.4, 6);
-  g.beginPath(); cheminPoly3(hull);
-  if (!it.sansTrait) { g.lineJoin = 'round'; g.lineWidth = ink; g.strokeStyle = CONTOUR; g.stroke(); }
-  g.fillStyle = mat[0]; g.fill();
-  // les attributs par sommet : [x, y, lumière, contre-jour, reflet, régions…]
-  const R = it.regions || [], V = new Array(n);
+  const mat = it.mat;
+  if (!it.sansTrait) {                                           // le trait intérieur (doux entre deux membres de peau)
+    g.lineJoin = 'round'; g.lineWidth = cl((it.doux ? 2 : 2.6) * s, 1.1, 5);
+    g.strokeStyle = it.doux ? (DOUX3[mat[1]] || (DOUX3[mat[1]] = mh(mat[1], CONTOUR, 0.45))) : CONTOUR; g.stroke(ph);
+  }
+  g.fillStyle = mat[0]; g.fill(ph);
+  // les attributs par sommet : [x, y, lumière, contre-jour, reflet, ombre profonde, régions…]
+  const R = it.regions || [], V = new Array(n), ao = it.ao;
   for (let i = 0; i < n; i++) {
     const N = pt.N[i], q = pt.P[i], vv = nz3(sb3(C.p, q));
     const lam = dt3(N, LK3), nv = dt3(N, vv);
     const rim = dt3(N, LR3) - 0.45 * Math.max(0, nv) - 0.05;
-    const hh = nz3(ad3(LK3, vv)), sp = dt3(N, hh) - 0.955;
-    const rec = [S2[i][0], S2[i][1], lam, rim, sp];
+    const hh = nz3(ad3(LK3, vv)), sp = dt3(N, hh) - 0.962;
+    const rec = [S2[i][0], S2[i][1], lam, rim, sp, lam + 0.5 - (ao ? ao[i] : 0)];
     for (const r of R) rec.push(r.a[i]);
     V[i] = rec;
   }
@@ -404,6 +497,7 @@ function dessinePart3(it, C, mode = 'plein', proj = null) {
     const m = f.length;
     if (nx * (C.p[0] - cx / m) + ny * (C.p[1] - cy / m) + nzz * (C.p[2] - cz / m) > 0) faces.push(f.map(i => V[i]));
   }
+  g.save();                     // (sans découpe : les facettes dépassent du contour lissé de moins d'un pixel)
   const passe = (col, filtres) => {
     g.beginPath(); let vide = true;
     for (const f of faces) {
@@ -414,48 +508,177 @@ function dessinePart3(it, C, mode = 'plein', proj = null) {
     if (!vide) { g.fillStyle = col; g.fill(); }
   };
   passe(mat[1], [[2, SEUIL_OMBRE3, -1]]);
-  R.forEach((r, j) => { passe(r.mat[0], [[5 + j, 0, 1]]); passe(r.mat[1], [[5 + j, 0, 1], [2, SEUIL_OMBRE3, -1]]); });
+  R.forEach((r, j) => { passe(r.mat[0], [[6 + j, 0, 1]]); passe(r.mat[1], [[6 + j, 0, 1], [2, SEUIL_OMBRE3, -1]]); });
+  passe('rgba(10,4,24,0.34)', [[5, 0, -1]]);                     // l'ombre profonde, l'occlusion aux raccords
+  if (!it.petit) passe('rgba(255,246,232,0.13)', [[2, 0.74, 1]]);  // la lumière clé (le quatrième ton)
   passe(mat[2], [[3, 0, 1]]);
-  if (it.brille) { g.save(); g.globalAlpha *= 0.45; passe('#FFFFFF', [[4, 0, 1]]); g.restore(); }
-  if (it.apres) it.apres(C);
+  if (it.brille) { g.globalAlpha *= 0.5; passe('#FFF6EC', [[4, 0, 1]]); }   // le reflet de transpiration
+  g.restore();
+  if (it.fn2) it.fn2(C);
 }
-// le numéro (texte) devant et dans le dos : il suit l'orientation du torse (une transformation affine locale)
-function numero3(k, J, F, C, Cc) {
-  const num = S.numeros[k];
-  if (!num) return;
+// une image plaquée sur un triangle de l'écran (transformation affine exacte ; le triangle déborde d'un demi-pixel pour
+// ne laisser aucune couture entre deux triangles voisins)
+function triTex3(img, p0, p1, p2, s0, s1, s2) {
+  const d = (s1[0] - s0[0]) * (s2[1] - s0[1]) - (s2[0] - s0[0]) * (s1[1] - s0[1]);
+  if (Math.abs(d) < 1e-9) return;
+  const a = ((p1[0] - p0[0]) * (s2[1] - s0[1]) - (p2[0] - p0[0]) * (s1[1] - s0[1])) / d, b = ((p1[1] - p0[1]) * (s2[1] - s0[1]) - (p2[1] - p0[1]) * (s1[1] - s0[1])) / d;
+  const c = ((p2[0] - p0[0]) * (s1[0] - s0[0]) - (p1[0] - p0[0]) * (s2[0] - s0[0])) / d, dd = ((p2[1] - p0[1]) * (s1[0] - s0[0]) - (p1[1] - p0[1]) * (s2[0] - s0[0])) / d;
+  const cx = (p0[0] + p1[0] + p2[0]) / 3, cy = (p0[1] + p1[1] + p2[1]) / 3, gr = q => { const dx = q[0] - cx, dy = q[1] - cy, l = Math.hypot(dx, dy) || 1; return [q[0] + dx / l * 0.6, q[1] + dy / l * 0.6]; };
+  const [q0, q1, q2] = [gr(p0), gr(p1), gr(p2)];
+  g.save(); g.beginPath(); g.moveTo(q0[0], q0[1]); g.lineTo(q1[0], q1[1]); g.lineTo(q2[0], q2[1]); g.closePath(); g.clip();
+  g.setTransform(a, b, c, dd, p0[0] - a * s0[0] - c * s0[1], p0[1] - b * s0[0] - dd * s0[1]);
+  g.drawImage(img, 0, 0); g.restore();
+}
+// le numéro (texte) devant et dans le dos, précalculé une fois par athlète (éclairé et à l'ombre), plaqué sur la
+// courbure du torse par une grille de 4 × 2 cases ; chaque case prend le ton de la lumière à cet endroit du maillot
+function texNumero3(k) {
+  const num = S.numeros && S.numeros[k];
+  if (!num) return null;
+  const Cc = couleursAthlete(k, 0), out = [];
+  for (const ombre of [0, 1]) {
+    const c = toile(192, 128), x = c.getContext('2d'), f = col => ombre ? mh(col, '#05030E', 0.42) : col;
+    let z = num.length > 1 ? 92 : 108; x.font = FB(z);
+    while (z > 40 && x.measureText(num).width > 170) { z -= 4; x.font = FB(z); }
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    x.lineWidth = 15; x.strokeStyle = f(Cc.acc); x.strokeText(num, 96, 68);
+    x.lineWidth = 6; x.strokeStyle = CONTOUR; x.strokeText(num, 96, 68);
+    x.fillStyle = f(Cc.num); x.fillText(num, 96, 68);
+    out.push(c);
+  }
+  return out;
+}
+function numero3(k, J, F, C, prof) {
+  const tex = NUM3 && NUM3[k];
+  if (!tex) return;
+  const W_ = q => versMonde3(F, k, q), V_ = v => vecMonde3(k, v), L0 = -0.04 * LG.torse, len = 1.03 * LG.torse;
+  const NX = 4, NY = 2, t0 = 0.36, t1 = 0.69, ph = 0.6, iw = tex[0].width, ih = tex[0].height;
   for (const face of [1, -1]) {
-    const loc = ax3(ax3(J.H0, J.U, 0.56 * LG.torse), J.Ft, 53 * face);
-    const p = versMonde3(F, k, loc), nrm = vecMonde3(k, sc3(J.Ft, face));
-    const vis = dt3(nrm, nz3(sb3(C.p, p)));
-    if (vis < 0.18) continue;
-    const dr = vecMonde3(k, J.Zt), du = vecMonde3(k, J.U);
-    const o = proj3(C, p), px = proj3(C, ax3(p, dr, 10)), py = proj3(C, ax3(p, du, -10));
-    let a = (px[0] - o[0]) / 10, b = (px[1] - o[1]) / 10;
-    const c = (py[0] - o[0]) / 10, d = (py[1] - o[1]) / 10;
-    if (a * d - b * c < 0) { a = -a; b = -b; }
+    const G = [], Nn = [];
+    for (let j = 0; j <= NY; j++) {
+      G.push([]); Nn.push([]);
+      for (let i = 0; i <= NX; i++) {
+        const tt = lerp(t1, t0, j / NY), [rx, rz] = rayon3(prof, (tt * LG.torse - L0) / len), f = lerp(ph, -ph, i / NX);
+        const loc = ax3(ax3(ax3(J.H0, J.U, tt * LG.torse), J.Ft, Math.cos(f) * rx * 1.015 * face), J.Zt, Math.sin(f) * rz * 1.015);
+        G[j].push(proj3(C, W_(loc)));
+        Nn[j].push(V_(nz3(ad3(sc3(J.Ft, face * Math.cos(f) / rx), sc3(J.Zt, Math.sin(f) / rz)))));
+      }
+    }
+    const ctr = W_(ax3(ax3(J.H0, J.U, 0.52 * LG.torse), J.Ft, 50 * face)), vis = dt3(Nn[1][2], nz3(sb3(C.p, ctr)));
+    if (vis < 0.18 || G.some(r => r.some(p => p[2] < D3.near))) continue;
+    const du = [G[0][NX][0] - G[0][0][0], G[0][NX][1] - G[0][0][1]], dv = [G[NY][0][0] - G[0][0][0], G[NY][0][1] - G[0][0][1]];
+    const miroir = du[0] * dv[1] - du[1] * dv[0] < 0;              // vu de l'autre côté : le texte se lit toujours à l'endroit
     g.save(); g.globalAlpha *= cl((vis - 0.18) / 0.2);
-    g.setTransform(a * 0.82, b * 0.82, c, d, o[0], o[1]);
-    g.font = FB(num.length > 1 ? 50 : 60); g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = Cc.acc; g.strokeText(num, 0, 2);
-    g.lineWidth = 4; g.strokeStyle = CONTOUR; g.strokeText(num, 0, 2);
-    g.fillStyle = Cc.num; g.fillText(num, 0, 2);
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+      const nc = nz3(ad3(ad3(Nn[j][i], Nn[j][i + 1]), ad3(Nn[j + 1][i], Nn[j + 1][i + 1])));
+      if (dt3(nc, nz3(sb3(C.p, ctr))) < 0.02) continue;
+      const img = dt3(nc, LK3) < SEUIL_OMBRE3 ? tex[1] : tex[0];
+      const s = (a, b) => [(miroir ? NX - a : a) / NX * iw, b / NY * ih];
+      triTex3(img, G[j][i], G[j][i + 1], G[j + 1][i + 1], s(i, j), s(i + 1, j), s(i + 1, j + 1));
+      triTex3(img, G[j][i], G[j + 1][i + 1], G[j + 1][i], s(i, j), s(i + 1, j + 1), s(i, j + 1));
+    }
     g.restore();
   }
 }
-// les yeux en fente, dans l'ombre de l'arcade (aucun trait réel), visibles quand la tête regarde vers la caméra
-function visage3(hc, Fh, Uh, Zh, C) {
-  const s = echelle3(C, hc);
-  g.save(); g.lineCap = 'round';
-  for (const side of [1, -1]) {
-    const e = ad3(ad3(ax3(hc, Fh, 41), sc3(Uh, 9)), sc3(Zh, 16 * side));
-    const nrm = nz3(ad3(sc3(Fh, 0.8), sc3(Zh, 0.6 * side)));
-    const vis = dt3(nrm, nz3(sb3(C.p, e)));
-    if (vis < 0.1) continue;
-    g.globalAlpha = cl((vis - 0.1) / 0.15);
-    const a = proj3(C, ax3(e, Zh, -9 * side)), b = proj3(C, ax3(ax3(e, Zh, 9 * side), Uh, 2));
-    const a2 = proj3(C, ax3(ax3(e, Zh, -10 * side), Uh, 9)), b2 = proj3(C, ax3(ax3(e, Zh, 11 * side), Uh, 12));
-    g.strokeStyle = '#6C4331'; g.lineWidth = Math.max(1.5, 5 * s); g.beginPath(); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.stroke();
-    g.strokeStyle = CONTOUR; g.lineWidth = Math.max(1.8, 6 * s); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+// les plis du maillot : des traits dans le ton de l'ombre, posés sur la surface du torse (seulement sur la face vue) ;
+// ils suivent la torsion du buste (tw) et la respiration
+function plis3(C, J, W_, V_, prof, Cc, k) {
+  const L0 = -0.04 * LG.torse, len = 1.03 * LG.torse, tw = (J.P.tw || 0) / 40, s = echelle3(C, W_(J.H0));
+  const surf = (tt, f) => {
+    const [rx, rz] = rayon3(prof, (tt * LG.torse - L0) / len);
+    return {p: W_(ax3(ax3(ax3(J.H0, J.U, tt * LG.torse), J.Ft, Math.cos(f) * rx * 1.01), J.Zt, Math.sin(f) * rz * 1.01)),
+            n: V_(nz3(ad3(sc3(J.Ft, Math.cos(f) / rx), sc3(J.Zt, Math.sin(f) / rz))))};
+  };
+  const PLIS = [[[0.1, 1.15], [0.2, 0.9], [0.3, 0.75]], [[0.1, -1.15], [0.2, -0.9], [0.3, -0.75]], [[0.62, 1.05 + 0.25 * tw], [0.5, 0.8 + 0.3 * tw], [0.42, 0.62]],
+                [[0.62, -1.05 + 0.25 * tw], [0.5, -0.8 + 0.3 * tw], [0.42, -0.62]], [[0.16, 0.35], [0.22, 0.05], [0.18, -0.3]], [[0.86, 2.1], [0.8, 2.6]], [[0.86, -2.1], [0.8, -2.6]]];
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = Cc.maillot[1]; g.lineWidth = Math.max(1.2, 3.2 * s);
+  for (const pli of PLIS) {
+    const pts = pli.map(([tt, f]) => surf(tt, f)), vu = pts.map(q => dt3(q.n, nz3(sb3(C.p, q.p))));
+    if (Math.min(...vu) < 0.12) continue;
+    const e = pts.map(q => proj3(C, q.p));
+    g.globalAlpha = cl((Math.min(...vu) - 0.12) / 0.2) * 0.85;
+    g.beginPath(); g.moveTo(e[0][0], e[0][1]);
+    if (e.length === 3) g.quadraticCurveTo(e[1][0], e[1][1], e[2][0], e[2][1]); else g.lineTo(e[1][0], e[1][1]);
+    g.stroke();
+  }
+  g.restore();
+}
+// le pli intérieur de l'oreille (un C), seulement si l'oreille est tournée vers la caméra
+function oreille3(C, H_, Zh, s, Cc) {
+  const c = H_(-3, -4, 35 * s), vis = dt3(sc3(Zh, s), nz3(sb3(C.p, c)));
+  if (vis < 0.2) return;
+  const e = echelle3(C, c), a = proj3(C, H_(2, 4, 39 * s)), m = proj3(C, H_(-6, -2, 39.5 * s)), b = proj3(C, H_(0, -11, 39 * s));
+  g.save(); g.globalAlpha = cl((vis - 0.2) / 0.2); g.strokeStyle = Cc.peau[1]; g.lineCap = 'round'; g.lineWidth = Math.max(1, 2.6 * e);
+  g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(m[0], m[1], b[0], b[1]); g.stroke(); g.restore();
+}
+// les lacets suggérés : trois barrettes sur le dessus de l'empeigne (vues seulement d'en haut)
+function lacets3(C, W_, V_, ch, u, n, zz, Cc) {
+  const nw = V_(n), c0 = W_(ax3(ax3(ch, u, 18), n, 16)), vis = dt3(nw, nz3(sb3(C.p, c0)));
+  if (vis < 0.15) return;
+  const s = echelle3(C, c0);
+  g.save(); g.globalAlpha = cl((vis - 0.15) / 0.2); g.strokeStyle = Cc.chaus[1]; g.lineCap = 'round'; g.lineWidth = Math.max(1, 3 * s);
+  g.beginPath();
+  for (let j = 0; j < 3; j++) {
+    const a = proj3(C, W_(ad3(ax3(ax3(ch, u, 6 + 10 * j), n, 16.5 - 1.6 * j), sc3(zz, 7)))), b = proj3(C, W_(ad3(ax3(ax3(ch, u, 10 + 10 * j), n, 16 - 1.6 * j), sc3(zz, -7))));
+    g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]);
+  }
+  g.stroke(); g.restore();
+}
+// le visage générique (identique pour les deux athlètes, aucun trait réel) : yeux en amande (blanc, iris, paupière),
+// sourcils épais, bouche ; l'EXPRESSION suit le jeu : concentration (paupières mi-closes, sourcils froncés), effort
+// (dents serrées), cri (bouche grande ouverte), douleur (yeux plissés, grimace) ; chaque trait n'apparaît que s'il est
+// tourné vers la caméra
+function visage3(k, hc, Fh, Uh, Zh, ex, Cc, C) {
+  const s = echelle3(C, hc), vue = nz3(sb3(C.p, hc));
+  const P_ = (f, u, z) => proj3(C, ad3(ad3(ax3(hc, Fh, f), sc3(Uh, u)), sc3(Zh, z)));
+  const ouvert = cl(1 - 0.95 * ex.dou - 0.4 * ex.eff + 0.35 * ex.cri, 0, 1);
+  const forme = (pts, fill, trait, lw) => { const p = new Path2D(); cheminLisse3(p, pts); if (fill) { g.fillStyle = fill; g.fill(p); } if (trait) { g.strokeStyle = trait; g.lineWidth = lw; g.stroke(p); } };
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const sd of [1, -1]) {
+    const vis = dt3(nz3(ad3(sc3(Fh, 0.82), sc3(Zh, 0.57 * sd))), vue);
+    if (vis < 0.06) continue;
+    g.globalAlpha = cl((vis - 0.06) / 0.16);
+    const u0 = 2 - 1.5 * ex.dou;
+    const cI = P_(39, u0, 6 * sd), cE = P_(32, u0 + 1.5, 21 * sd), mid = 13.5 * sd;
+    if (ouvert > 0.3) {
+      const h1 = P_(38.5, u0 + 5.2 * ouvert, mid), b1 = P_(38, u0 - 3 * ouvert, mid);
+      forme([cI, P_(39, u0 + 4 * ouvert, 9 * sd), h1, P_(35, u0 + 4.5 * ouvert, 18 * sd), cE, P_(36, u0 - 2.4 * ouvert, 18 * sd), b1, P_(39, u0 - 2 * ouvert, 9 * sd)], '#F1EAE4', null, 0);
+      const ir = P_(39, u0 + 0.4, 12 * sd);
+      g.fillStyle = '#24140F'; g.beginPath(); g.arc(ir[0], ir[1], Math.max(1.2, 3.6 * s * Math.min(1, ouvert * 1.3)), 0, 2 * Math.PI); g.fill();
+      g.strokeStyle = CONTOUR; g.lineWidth = Math.max(1.4, 3.4 * s);
+      g.beginPath(); g.moveTo(cI[0], cI[1]); g.quadraticCurveTo(h1[0], h1[1], cE[0], cE[1]); g.stroke();      // la paupière
+    } else {                                                        // yeux plissés : un chevron
+      const m = P_(38.5, u0 + 0.5, mid);
+      g.strokeStyle = CONTOUR; g.lineWidth = Math.max(1.4, 3.6 * s);
+      g.beginPath(); g.moveTo(cI[0], cI[1]); g.lineTo(m[0], m[1] + (ex.dou > 0.5 ? -1.5 * s : 0)); g.lineTo(cE[0], cE[1]); g.stroke();
+    }
+    // le sourcil : l'intérieur descend à l'effort et au cri, remonte dans la douleur
+    const yi = 10.5 - 3.5 * Math.max(ex.eff, ex.cri) + 4 * ex.dou, ye = 12 - 1.5 * ex.dou;
+    g.strokeStyle = Cc.cheveux[0]; g.lineWidth = Math.max(1.6, 4.6 * s);
+    const s0 = P_(39, yi, 4.5 * sd), s1 = P_(37, (yi + ye) / 2 + 1.5, 13 * sd), s2 = P_(32, ye, 22 * sd);
+    g.beginPath(); g.moveTo(s0[0], s0[1]); g.quadraticCurveTo(s1[0], s1[1], s2[0], s2[1]); g.stroke();
+  }
+  // la bouche (de face comme de profil)
+  const vm = dt3(Fh, vue);
+  if (vm > -0.2) {
+    g.globalAlpha = cl((vm + 0.2) / 0.25);
+    const ouv = Math.max(ex.cri, ex.dou * 0.65), lw = 8.5 + 3 * ex.dou + 1.5 * ex.cri, y = -22;
+    if (ouv > 0.12) {
+      const hh = 2 + 11 * ex.cri + 4 * ex.dou;
+      const pts = [P_(39.5, y + 1, 0), P_(38.5, y + 0.5, lw * 0.6), P_(37, y - 1 - 2 * ex.dou, lw), P_(38, y - hh * 0.7, lw * 0.6), P_(38.5, y - hh, 0),
+                   P_(38, y - hh * 0.7, -lw * 0.6), P_(37, y - 1 - 2 * ex.dou, -lw), P_(38.5, y + 0.5, -lw * 0.6)];
+      forme(pts, '#3B1217', CONTOUR, Math.max(1.2, 2.6 * s));
+      const d0 = P_(39.5, y + 0.2, lw * 0.55), d1 = P_(39.5, y + 0.2, -lw * 0.55), d2 = P_(39.2, y - 2.2, -lw * 0.5), d3 = P_(39.2, y - 2.2, lw * 0.5);
+      forme([d0, d1, d2, d3], '#F4EFEA', null, 0);                 // les dents du haut
+      if (ex.dou > 0.4) { const e0 = P_(38.5, y - hh + 2, lw * 0.5), e1 = P_(38.5, y - hh + 2, -lw * 0.5), e2 = P_(38.5, y - hh + 0.2, -lw * 0.4), e3 = P_(38.5, y - hh + 0.2, lw * 0.4); forme([e0, e1, e2, e3], '#E8E0DA', null, 0); }
+    } else if (ex.eff > 0.55) {                                      // les dents serrées
+      forme([P_(39.5, y + 1.6, lw * 0.75), P_(39.5, y + 1.6, -lw * 0.75), P_(39.3, y - 1.8, -lw * 0.75), P_(39.3, y - 1.8, lw * 0.75)], '#F2EDE8', CONTOUR, Math.max(1.1, 2.4 * s));
+      const a = P_(39.6, y, lw * 0.7), b = P_(39.6, y, -lw * 0.7);
+      g.strokeStyle = '#8A7470'; g.lineWidth = Math.max(0.8, 1.4 * s); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    } else {                                                          // la bouche fermée, un trait (la concentration)
+      const a = P_(38.6, y + 0.5, lw * 0.8), m = P_(39.8, y - 0.6, 0), b = P_(38.6, y + 0.5, -lw * 0.8);
+      g.strokeStyle = '#4A2219'; g.lineWidth = Math.max(1.2, 3 * s);
+      g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(m[0], m[1], b[0], b[1]); g.stroke();
+    }
   }
   g.restore();
 }
@@ -803,6 +1026,7 @@ function contenuJumbo3(t) {
     for (let i = S.attaques.length - 1; i >= 0; i--) { const a = S.attaques[i], dt = hh - a.t; if (dt >= 0 && dt < 1.1 && a.genre !== 'lf') { der = a; break; } if (dt >= 1.1) break; }
     const clig = Math.sin(t * 14) > -0.2;
     if (ts.ral) { ecrit(S.textes.ralenti, w / 2, h * 0.45, 70, '#FFFFFF'); if (S.ralenti.serie) ecrit(`SÉRIE ${S.ralenti.serie}-0`, w / 2, h * 0.78, 58, LIME); }
+    else if (t >= S.ko) { /* 19/12/2026 : au K.O., l'écran est coupé par le cadre : un score à moitié visible gênait */ }
     else if (der && !ts.gel && t < S.ko) { const e = {'2': '+2', '3': '+3', dunk: 'DUNK', contre: 'CONTRE'}[der.genre]; ecrit(e, w / 2, h * 0.68, e.length > 2 ? 104 : 170, clig ? S.couleurs[der.qui].neon : '#FFFFFF'); }
     else {
       const r = roundDe(hh);
@@ -884,7 +1108,7 @@ function parquet3(C, t, exc, PS, persos) {
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
   // les reflets des joueurs dans le parquet brillant (aplats)
   g.save(); g.globalAlpha = 0.17;
-  for (const it of persos) { g.fillStyle = it.mat[0]; dessinePart3(it, C, 'aplat', q => proj3(C, [q[0], -q[1], q[2]])); }
+  for (const it of persos) { if (it.petit) continue; g.fillStyle = it.mat[0]; dessinePart3(it, C, 'aplat', q => proj3(C, [q[0], -q[1], q[2]])); }   // 1088 : sans les petits volumes
   g.restore();
   // les lames (dans le sens de la longueur du terrain), en rubans fins
   const lames = []; for (let z = -5100; z <= 5100; z += 80) lames.push([[-7000, 0, z], [7000, 0, z]]);
@@ -915,11 +1139,20 @@ function parquet3(C, t, exc, PS, persos) {
   g.save(); g.globalAlpha = 0.3; g.fillStyle = '#000';
   g.beginPath();
   for (const it of persos) {
+    if (it.petit) continue;                                      // 1088 : les petits volumes n'ajoutent rien à l'ombre
     const n = it.part.P.length, pts = [];
     for (let i = 0; i < n; i++) { const q = it.part.P[i]; const p = proj3(C, [q[0] + q[1] * 0.22, 1, q[2] - q[1] * 0.3]); if (p[2] < D3.near) { pts.length = 0; break; } pts.push(p); }
     if (pts.length > 2) cheminPoly3(enveloppe3(pts));
   }
   g.fill('nonzero'); g.restore();
+  // 1088 : l'ombre de contact sous chaque basket (plus nette et plus sombre que l'ombre du corps ; elle s'efface en l'air)
+  if (Q3) for (const [kq, q] of Q3.entries()) for (const pd of [q.piedA, q.piedB]) {
+    const hh = pd[1] - LG.cheville; if (hh > 90) continue;
+    const a = 0.5 * (1 - cl(hh / 90)), cer = [];
+    for (let j = 0; j < 16; j++) { const f = j / 16 * 2 * Math.PI; cer.push([pd[0] + (kq === 0 ? 16 : -16) + Math.cos(f) * 62, 0, pd[2] + Math.sin(f) * 30]); }
+    const pe = polyEcran3(C, cer); if (!pe) continue;
+    g.beginPath(); cheminPoly3(pe); g.fillStyle = `rgba(0,0,0,${a.toFixed(3)})`; g.fill();
+  }
   g.restore();
 }
 
@@ -935,8 +1168,17 @@ function brume3(C, t, items) {
   }
 }
 // l'athlète vu par la caméra : ses volumes (avec la profondeur) et ses points à l'écran
-function persos3(PS, C) {
+function persos3(PS, C, posesA = null, T = 0) {
   const out = [], pts = [];
+  // 1088 : la vitesse (le short flotte derrière le mouvement) et le regard (la tête suit la tête de l'adversaire)
+  let prev = null;
+  if (posesA) prev = posesA(T - 0.05);
+  for (const k of [0, 1]) {
+    const F = PS[k], o = PS[1 - k];
+    F.vx3 = prev ? (F.x - prev[k].x) / 0.05 * (k === 0 ? 1 : -1) : 0;
+    F.vy3 = prev ? ((F.haut || 0) - (prev[k].haut || 0)) / 0.05 : 0;
+    F.regard3 = cl(Math.atan2((o.haut || 0) - (F.haut || 0) + (o.P.hy - F.P.hy) * 0.8, Math.max(200, Math.abs(o.x - F.x))), -0.5, 0.5) * 0.7;
+  }
   for (const k of [0, 1]) {
     const c = corps3(k, PS[k]);
     out.push(...c.items);
@@ -954,7 +1196,7 @@ function monde3(t, ts, C, PS, exc, opts = {}) {
   LK3 = nz3(ad3(ad3(sc3(HAUT3, 0.55), sc3(vers, 0.2)), sc3(gauche, -0.78)));
   LR3 = nz3(ad3(ad3(sc3(vers, -0.75), sc3(HAUT3, 0.3)), sc3(gauche, 0.6)));
   fond3(C, t, exc);
-  const P = persos3(PS, C);
+  const P = persos3(PS, C, opts.posesA || null, T);
   Q3 = P.pts;
   parquet3(C, t, exc, PS, P.items);
   faisceaux3(C, t, exc);
@@ -964,15 +1206,18 @@ function monde3(t, ts, C, PS, exc, opts = {}) {
     const L_ = P.items.filter(it => it.k === k).map(it => ({z: it.z, dessin: () => dessinePart3(it, C)}));
     if (P.pts[k].ballon) { const p = proj3(C, P.pts[k].ballon); L_.push({z: p[2] - 2, dessin: () => balle(p[0], p[1], RB * C.f / p[2], T * 3)}); }
     L_.sort((a, b) => b.z - a.z);
-    const parts = P.items.filter(it => it.k === k);
-    return {z: dt3(sb3(P.pts[k].hanche, C.p), C.w), dessin: () => { silhouette3(parts, C); for (const x of L_) x.dessin(); }};
+    const parts = P.items.filter(it => it.k === k), hp = P.pts[k].hanche;
+    // 1088 : le côté de l'ombre à l'écran (le contour y est plus épais)
+    const l0 = proj3(C, hp), l1 = proj3(C, ax3(hp, LK3, 100)), ll = Math.hypot(l1[0] - l0[0], l1[1] - l0[1]) || 1;
+    const ld = [(l0[0] - l1[0]) / ll, (l0[1] - l1[1]) / ll];
+    return {z: dt3(sb3(hp, C.p), C.w), dessin: () => { silhouette3(parts, C, echelle3(C, hp), ld); for (const x of L_) x.dessin(); }};
   });
   // au ralenti : des images rémanentes de l'attaquant
   if (ts.ral && opts.posesA) {
     const k = S.ralenti.qui, z0 = dt3(sb3(P.pts[k].hanche, C.p), C.w);
     items.push({z: z0 + 400, dessin: () => {
       g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = couleursAthlete(k, 0).maillot[2];
-      for (let j = 3; j >= 1; j--) { g.globalAlpha = 0.14 / j + 0.04; for (const it of corps3(k, opts.posesA(T - j * 0.05)[k]).items) dessinePart3(it, C, 'aplat'); }
+      for (let j = 3; j >= 1; j--) { g.globalAlpha = 0.14 / j + 0.04; for (const it of corps3(k, opts.posesA(T - j * 0.05)[k]).items) if (!it.petit) dessinePart3(it, C, 'aplat'); }
       g.restore(); }});
   }
   brume3(C, t, items);
@@ -1154,6 +1399,7 @@ function dessine3(t) {
   const PS = posesA(T);
   PS3 = PS;
   const exc = t < S.rounds[0].t0 ? 0.55 + 0.45 * Math.exp(-t * 1.5) : t >= S.ko ? excitation(t) : excitation(T);
+  TEMPS3 = T; EXPR3 = expressions(t, ts);                      // 1088 : la respiration, le short, les visages
   const C = camera3(t, ts);
   CAM3 = C;
   g.fillStyle = NOIR; g.fillRect(0, 0, W, H);
@@ -1195,6 +1441,7 @@ function couverture3() {
   const T = c.T, ts = {T, hud: T, ral: false, u: 0};
   g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none';
   const PS = poses3(T, T); PS3 = PS;
+  TEMPS3 = T; EXPR3 = expressions(Math.max(T, S.rounds[0].t0 + 0.01), ts);   // 1088
   const a = S.attaques[c.i] || null, dir = a && a.qui === 1 ? -1 : 1, D0 = D3dist();
   const pl = plan3(-30 * dir, 1, D0 * 0.82, [dir * 60, 470, 0], -0.04 * dir);
   const C = faireCam3(repousse3(posSph3(pl), ts), pl.cible, pl.roulis, D3.f, W / 2, L.ancre[1] - 40);
@@ -1245,6 +1492,9 @@ window.charger = async sc => {
   TMP = null;
   VIGN = faireVignette();
   ASSETS3 = faireArene3();
+  NUM3 = [texNumero3(0), texNumero3(1)];                         // 1088 : les numéros, une fois (éclairés et à l'ombre)
+  if (typeof createImageBitmap === 'function')                   // en image fixe : bien plus rapide à plaquer
+    NUM3 = await Promise.all(NUM3.map(x => x ? Promise.all(x.map(c => createImageBitmap(c))) : null));
   return S.duree;
 };
 window.image = (t, type = 'image/jpeg') => { dessine3(t); return cv.toDataURL(type, 0.92); };
