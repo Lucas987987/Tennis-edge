@@ -8,6 +8,8 @@ name: Basket - vidéo duel de deux joueurs (paquet 1084)
 # PRIVÉ, avec le brouillon du post X juste dessous (le lien va en réponse). Rien n'est publié tout seul, pas d'artefact
 # (le dépôt est public), rien de commité.
 # Lancé à la main, ou par le bouton 🥊 Duel (administrateur) de la fiche d'un match terminé : le worker (POST /video/duel).
+# 1086 (19/12/2026) : vraie réalisation (caméra, arène vivante, sous-titres, son mixé), scènes rendues en parallèle, et
+# une miniature 1080×1920 (duel_<id>_cover.png) envoyée avec les vidéos.
 # JOURNAL PUBLIC : le script ne montre ni nom ni chiffre de joueur (lanceur discret) ; le brouillon passe par un
 # fichier, jamais par une variable ou une sortie d'étape.
 on:
@@ -103,6 +105,13 @@ jobs:
               -F caption="🥊 Duel (${n#duel_}) — ${forme}" \
               -F video=@"$v" \
               "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendVideo"
+          done
+          # 1086 (19/12/2026, Lucas : « Donne tout ce que tu peux. ») : la miniature 1080×1920 (YouTube, Reels), en fichier
+          for c in videos/duel_*_cover.png; do
+            curl --fail-with-body -sS -o /dev/null -w "Telegram miniature : HTTP %{http_code}\n" \
+              -F chat_id="${TELEGRAM_CHAT_ID}" -F caption="🖼️ Miniature du duel (1080×1920, YouTube Shorts et Reels)" \
+              -F document=@"$c" \
+              "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendDocument" || echo "::warning::miniature non envoyée"
           done
           for b in videos/duel_*_brouillon.json; do
             python basket/video_duel.py --envoyer-brouillon "$b" || echo "::warning::brouillon X non envoyé"
