@@ -1,0 +1,1914 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Vidéo duel basket · scène WebGL (outil interne)</title>
+<!-- 1089 (19/12/2026, Lucas : « Pour la 3D, est-ce que tu peux passer par quelque chose d'indépendant au lieu de le
+     construire, comme on avait fait pour le tennis ? ») : le MODE WEBGL de basket/video_duel.py (--rendu gl).
+     Même contrat que basket/video_duel_scene.html et basket/video_duel_scene3d.html : même scénario S (window.charger),
+     mêmes images (window.image(t)), même miniature (window.couverture()), mêmes durées ; le son reste fait par le script.
+     Au lieu de personnages dessinés à la main, cette page reprend le MOTEUR 3D DU TENNIS (algo/index.html, objet G3D,
+     paquets 264, 265, 292, 326) : les VRAIS MODÈLES 3D riggés et skinnés de algo/modeles/joueurs3d.bin (Quaternius,
+     « Universal Base Characters », CC0, préparés par scripts/modeles_joueurs.py : 23 os, classes de sommets, coiffures,
+     yeux) et leurs MOUVEMENTS CAPTÉS (Quaternius « Universal Animation Library », CC0 ; mouvements Mixamo convertis par
+     scripts/mouvements_mixamo.py), rendus en WebGL2 (skinning sur la carte graphique, ombre portée, éclairage linéaire,
+     reflets dans le parquet). Le code utile de G3D (lecture du fichier, squelette, matrices, peau, mouvements, mains
+     repliées) est COPIÉ et adapté ici : algo/index.html n'est pas modifié.
+     FACTORISÉ : la page lit à l'exécution le code de la scène 2D (HUD, étiquettes, sous-titres, bandeaux, accroche,
+     K.O., fiche, fin, chorégraphie jeu par jeu, ralenti, gel) puis celui de la scène 3D canvas (le travail de caméra :
+     orbite, plongée, contre-plongée au ras du sol, bullet time, gel orbital, recul au K.O. ; l'arène : gradins, sièges,
+     écran géant ; les effets d'impact projetés), puis le code ci-dessous remplace le MONDE par un rendu WebGL dans un
+     canevas séparé, recopié sous les calques 2D (exactement ceux de la 2D).
+     Les deux joueurs : le même modèle homme, la même coiffure, la même peau, habillés en basketteurs aux couleurs des
+     équipes (maillot SANS manches, short ample, chaussettes, baskets, bandeau, numéro devant et dans le dos) ; aucune
+     ressemblance voulue avec un vrai joueur, aucun logo, aucune marque. Les gestes de combat et de basket (direct,
+     crochet, coup de pied, tir à 3 points, dunk, contre, réaction au coup, chute au K.O.) sont construits sur le
+     squelette par-dessus les mouvements captés (rotations d'os animées, cinématique inverse vers la cible), aux mêmes
+     instants que les autres scènes. Jamais servie par le site. -->
+<style>html,body{margin:0;background:#05040F}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script id="scenegl" type="text/plain">
+'use strict';
+// =====================================================================================================================
+// 1089 (19/12/2026, Lucas : « passer par quelque chose d'indépendant au lieu de le construire ») — LE MONDE EN WEBGL.
+// Ce code s'exécute APRÈS celui de la scène 2D et celui de la scène 3D canvas (mêmes variables globales : S, L, g, W, H,
+// camera3, effets3, faireArene3…) ; tous ses noms finissent par « G » (ou commencent par GL) pour n'écraser aucun nom.
+// Repère du monde : celui de la scène 3D canvas (unités du gabarit ≈ 3 mm, y vers le haut, le joueur 0 en x < 0 regarde
+// vers +x) ; le modèle (en mètres, +z devant, +x à sa gauche) y est posé à l'échelle KG.
+// =====================================================================================================================
+const KG = 340;                                                  // unités du gabarit par mètre (bassin à ≈ 323 unités)
+const RES_G = {k: 0.62, msaa: false, fxaa: true};                             // résolution interne du WebGL (mise à l'échelle ensuite)
+let GLG = null, CVG = null, MODG = null, PRG = {}, GEOG = {}, TEXG = {}, SMG = null, ETATG = {pret: false, erreur: ''};
+
+// ---------------------------------------------------------------------------------------------- mathématiques
+// Copiées de G3D (algo/index.html) : matrices 4×4 colonne par colonne comme WebGL, rotations 3×3 colonne par colonne.
+const M4G = {
+  id: () => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]),
+  mul(a, b) { const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; }
+    return o; },
+  tr(x, y, z) { const o = M4G.id(); o[12] = x; o[13] = y; o[14] = z; return o; },
+  sc(x, y, z) { const o = M4G.id(); o[0] = x; o[5] = y; o[10] = z; return o; },
+  ry(a) { const c = Math.cos(a), s = Math.sin(a), o = M4G.id(); o[0] = c; o[2] = -s; o[8] = s; o[10] = c; return o; },
+  de3(R, p) { const o = M4G.id(); o[0] = R[0]; o[1] = R[1]; o[2] = R[2]; o[4] = R[3]; o[5] = R[4]; o[6] = R[5]; o[8] = R[6]; o[9] = R[7]; o[10] = R[8];
+    o[12] = p[0]; o[13] = p[1]; o[14] = p[2]; return o; },
+  pt(m, p) { return [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]]; },
+  ortho(l, r, b, t, n, f) { const o = M4G.id(); o[0] = 2 / (r - l); o[5] = 2 / (t - b); o[10] = -2 / (f - n);
+    o[12] = -(r + l) / (r - l); o[13] = -(t + b) / (t - b); o[14] = -(f + n) / (f - n); return o; },
+  look(e, c, u) { const z = nrmG(sbG(e, c)), x = nrmG(crsG(u, z)), y = crsG(z, x);
+    return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dotG(x, e), -dotG(y, e), -dotG(z, e), 1]); },
+};
+const adG = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sbG = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const scG = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const dotG = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const crsG = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const lenG = a => Math.hypot(a[0], a[1], a[2]);
+const nrmG = a => { const l = lenG(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const lpG = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
+// rotations 3×3 (colonne par colonne) et quaternions [x, y, z, w] — q2m, m2q, slerp, mul3, trans3 de G3D
+const q2mG = q => { const [x, y, z, w] = q; return [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)]; };
+const m2qG = m => {
+  const [a, b, c, d, e, f, g_, h, i] = m, tr = a + e + i;
+  if (tr > 0) { const s = Math.sqrt(tr + 1) * 2; return [(f - h) / s, (g_ - c) / s, (b - d) / s, 0.25 * s]; }
+  if (a > e && a > i) { const s = Math.sqrt(1 + a - e - i) * 2; return [0.25 * s, (d + b) / s, (g_ + c) / s, (f - h) / s]; }
+  if (e > i) { const s = Math.sqrt(1 + e - a - i) * 2; return [(d + b) / s, 0.25 * s, (h + f) / s, (g_ - c) / s]; }
+  const s = Math.sqrt(1 + i - a - e) * 2; return [(g_ + c) / s, (h + f) / s, 0.25 * s, (b - d) / s];
+};
+const slerpG = (p, q, t) => { let d = p[0] * q[0] + p[1] * q[1] + p[2] * q[2] + p[3] * q[3]; if (d < 0) { q = q.map(v => -v); d = -d; }
+  if (d > 0.9995) { const r = p.map((v, k) => v + (q[k] - v) * t), n = Math.hypot(...r); return r.map(v => v / n); }
+  const th = Math.acos(d), s = Math.sin(th); return p.map((v, k) => (v * Math.sin((1 - t) * th) + q[k] * Math.sin(t * th)) / s); };
+const mul3G = (a, b) => { const o = new Array(9); for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) o[c * 3 + r] = a[r] * b[c * 3] + a[3 + r] * b[c * 3 + 1] + a[6 + r] * b[c * 3 + 2]; return o; };
+const trans3G = m => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
+const m3vG = (m, v) => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
+const ID3G = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+// rotation d'angle a autour de l'axe unitaire n (Rodrigues)
+function axeG(n, a) {
+  const [x, y, z] = nrmG(n), c = Math.cos(a), s = Math.sin(a), t = 1 - c;
+  return [t * x * x + c, t * x * y + s * z, t * x * z - s * y, t * x * y - s * z, t * y * y + c, t * y * z + s * x, t * x * z + s * y, t * y * z - s * x, t * z * z + c];
+}
+// la plus petite rotation qui amène la direction unitaire a sur b
+function versG(a, b) {
+  const v = crsG(a, b), s = lenG(v), c = cl(dotG(a, b), -1, 1);
+  if (s < 1e-7) return c > 0 ? ID3G.slice() : axeG(Math.abs(a[0]) < 0.9 ? crsG(a, [1, 0, 0]) : crsG(a, [0, 1, 0]), Math.PI);
+  return axeG(v, Math.atan2(s, c));
+}
+
+// ---------------------------------------------------------------------------------------------- le fichier des modèles
+// Format « TEJ3 » de scripts/modeles_joueurs.py (lu comme chargerModeles() de G3D) : en-tête JSON puis données brutes.
+// La lecture est séparée de l'envoi à la carte graphique (les tests la font tourner dans node, sans WebGL).
+function lireModeleG(buf) {
+  const dv = new DataView(buf);
+  if (String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== 'TEJ3') throw new Error('format');
+  const n = dv.getUint32(4, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), B = 8 + n;
+  const prim = q => ({n: q.n, ni: q.ni, tex: q.tex, i32: !!q.i32,
+    pos: new Float32Array(buf.slice(B + q.pos, B + q.pos + q.n * 12)), nor: new Int8Array(buf.slice(B + q.nor, B + q.nor + q.n * 3)),
+    uv: new Uint16Array(buf.slice(B + q.uv, B + q.uv + q.n * 4)), jnt: new Uint8Array(buf.slice(B + q.jnt, B + q.jnt + q.n * 4)),
+    wgt: new Uint8Array(buf.slice(B + q.wgt, B + q.wgt + q.n * 4)), cls: new Uint8Array(buf.slice(B + q.cls, B + q.cls + q.n)),
+    idx: q.i32 ? new Uint32Array(buf.slice(B + q.idx, B + q.idx + q.ni * 4)) : new Uint16Array(buf.slice(B + q.idx, B + q.idx + q.ni * 2))});
+  const O = J.os, nb = O.noms.length;
+  const os = {noms: O.noms, parents: O.parents, t: O.t, q: O.q, ibm: new Float32Array(buf.slice(B + O.ibm, B + O.ibm + nb * 64)), repos: O.q.map(q2mG)};
+  os.rp = O.noms.map((_, k) => { const m = os.ibm.subarray(k * 16, k * 16 + 16), R = [m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]];
+    return [0, 1, 2].map(i => -(R[i * 3] * m[12] + R[i * 3 + 1] * m[13] + R[i * 3 + 2] * m[14])); });
+  os.reposMonde = [];
+  O.noms.forEach((_, k) => { const p = O.parents[k]; os.reposMonde[k] = p < 0 ? os.repos[k] : mul3G(os.reposMonde[p], os.repos[k]); });
+  os.k = {}; O.noms.forEach((nm, k) => { os.k[nm] = k; });
+  const corps = prim(J.corps.H.corps);
+  corrigerMainsG(corps.pos, corps.nor, corps.jnt, corps.wgt, corps.idx, [os.k.hand_r, os.k.hand_l]);
+  const clips = {};
+  for (const [nom, c] of Object.entries(J.clips || {}))
+    clips[nom] = {nf: c.nf, dur: c.dur, boucle: !!c.boucle, vitesse: c.vitesse, Q: new Int16Array(buf.slice(B + c.q, B + c.q + c.nf * nb * 8)), T: new Float32Array(buf.slice(B + c.t, B + c.t + c.nf * 12))};
+  const images = {};
+  for (const [nom, [off, len]] of Object.entries(J.images)) images[nom] = new Uint8Array(buf.slice(B + off, B + off + len));
+  return {os, corps, yeux: prim(J.corps.H.yeux), cheveux: prim(J.cheveux.ras), sourcils: prim(J.cheveux.sourcils_H), clips,
+          bassin: J.clips_bassin || 0.917, images, licence: J.licence || ''};
+}
+// Copiée de G3D (paquets 292 et 294) : les sommets du bout des doigts restés hors du poing rejoignent le poing, le
+// pouce est replié contre les doigts (sinon de longues pointes partent des mains).
+function corrigerMainsG(pos, nor, jnt, wgt, idx, mains) {
+  const n = pos.length / 3;
+  mains.forEach((h, c) => {
+    if (h < 0) return;
+    const sg = c === 0 ? -1 : 1, main = [];
+    for (let v = 0; v < n; v++) { let w = 0; for (let k = 0; k < 4; k++) if (jnt[v * 4 + k] === h) w += wgt[v * 4 + k] / 255; if (w > 0.5) main.push(v); }
+    if (!main.length) return;
+    let pouce = main[0]; for (const v of main) if (pos[v * 3 + 1] < pos[pouce * 3 + 1]) pouce = v;
+    const seuil = pos[pouce * 3] * sg + 0.015, reste = new Set(main.filter(v => pos[v * 3] * sg > seuil));
+    if (!reste.size) return;
+    const vois = new Map([...reste].map(v => [v, new Set()]));
+    for (let t = 0; t < idx.length; t += 3) for (let a = 0; a < 3; a++) { const V = vois.get(idx[t + a]); if (V) for (let b = 0; b < 3; b++) if (b !== a) V.add(idx[t + b]); }
+    const orig = pos.slice();
+    for (let tour = 0; tour < 40 && reste.size; tour++) {
+      const fait = [];
+      for (const v of reste) { let u = -1, du = 1e9;
+        for (const x of vois.get(v)) if (!reste.has(x)) { const d = (orig[v * 3] - orig[x * 3]) ** 2 + (orig[v * 3 + 1] - orig[x * 3 + 1]) ** 2 + (orig[v * 3 + 2] - orig[x * 3 + 2]) ** 2; if (d < du) { du = d; u = x; } }
+        if (u >= 0) fait.push([v, u]); }
+      if (!fait.length) break;
+      for (const [v, u] of fait) { for (let k = 0; k < 3; k++) { pos[v * 3 + k] = pos[u * 3 + k]; nor[v * 3 + k] = nor[u * 3 + k]; } reste.delete(v); }
+    }
+    const T = [orig[pouce * 3], orig[pouce * 3 + 1], orig[pouce * 3 + 2]];
+    let my = 0, mz = 0, nb = 0;
+    for (const v of main) { const dy = orig[v * 3 + 1] - T[1], dz = orig[v * 3 + 2] - T[2], d = Math.hypot(dy, dz);
+      if (Math.abs(orig[v * 3] - T[0]) < 0.02 && d >= 0.03 && d <= 0.045) { my += orig[v * 3 + 1]; mz += orig[v * 3 + 2]; nb++; } }
+    if (!nb) return;
+    let uy = T[1] - my / nb, uz = T[2] - mz / nb; const Ln = Math.hypot(uy, uz) || 1; uy /= Ln; uz /= Ln;
+    const by = T[1] - 0.035 * uy, bz = T[2] - 0.035 * uz;
+    let th = Math.atan2(-0.94, -0.35) - Math.atan2(uz, uy); th = ((th + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    for (const v of main) {
+      const y = pos[v * 3 + 1] - by, z = pos[v * 3 + 2] - bz, d = y * uy + z * uz;
+      if (d <= 0 || Math.abs(orig[v * 3] - T[0]) >= 0.025) continue;
+      let k = Math.min(1, d / 0.012); k = k * k * (3 - 2 * k);
+      const c_ = Math.cos(th * k), sn = Math.sin(th * k), ny = nor[v * 3 + 1], nz = nor[v * 3 + 2];
+      pos[v * 3 + 1] = by + y * c_ - z * sn; pos[v * 3 + 2] = bz + y * sn + z * c_;
+      nor[v * 3 + 1] = Math.round(ny * c_ - nz * sn); nor[v * 3 + 2] = Math.round(ny * sn + nz * c_);
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------------------------- le squelette
+// Une POSE : pour chaque os sa rotation locale (par rapport à son parent), la position du bassin (repère du joueur, en
+// mètres, +z devant) et une transformation du corps entier (chute au K.O.). Les mouvements captés donnent, pour chaque
+// os, la rotation du MONDE par rapport au repos (comme dans G3D) : rotation monde = delta × repos monde.
+const BRAS_G = new Set(['clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r']);
+const JAMBES_G = new Set(['thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r']);
+const TETE_G = new Set(['neck_01', 'Head']);
+// une image d'un mouvement capté : le delta de l'os k (quaternion), u de 0 à 1 (boucle ou non)
+function clipQG(nom, u, k, boucle) {
+  const c = MODG.clips[nom]; if (!c) return null;
+  const nb = MODG.os.noms.length;
+  const x = (boucle ? ((u % 1) + 1) % 1 : cl(u, 0, 0.9999)) * (c.nf - 1), f0 = Math.floor(x), f1 = Math.min(c.nf - 1, f0 + 1), w = x - f0;
+  const q = f => { const o = (f * nb + k) * 4; return [c.Q[o] / 32767, c.Q[o + 1] / 32767, c.Q[o + 2] / 32767, c.Q[o + 3] / 32767]; };
+  const r = slerpG(q(f0), q(f1), w), n = Math.hypot(r[0], r[1], r[2], r[3]) || 1;   // 1090 : unitaire (int16 arrondis)
+  return [r[0] / n, r[1] / n, r[2] / n, r[3] / n];
+}
+function clipYG(nom, u, boucle) {                                // la hauteur du bassin (écart au repos, unités du mouvement)
+  const c = MODG.clips[nom]; if (!c) return 0;
+  const x = (boucle ? ((u % 1) + 1) % 1 : cl(u, 0, 0.9999)) * (c.nf - 1), f0 = Math.floor(x), f1 = Math.min(c.nf - 1, f0 + 1);
+  return lerp(c.T[f0 * 3 + 1], c.T[f1 * 3 + 1], x - f0);
+}
+// couches : [{nom, u, boucle, w, bras, jambes, tete, tronc}] mélangées dans l'ordre (chaque couche par-dessus les
+// précédentes, avec son poids par partie du corps) → une pose
+function poseCapteeG(couches) {
+  const O = MODG.os, nb = O.noms.length, d = new Array(nb).fill(null);
+  let hy = 0, wy = 0, rx = 0, rz = 0;
+  for (const c of couches) {
+    if (!(c.w > 0.001) || !MODG.clips[c.nom]) continue;
+    for (let k = 1; k < nb; k++) {
+      const nm = O.noms[k], part = BRAS_G.has(nm) ? c.bras : JAMBES_G.has(nm) ? c.jambes : TETE_G.has(nm) ? c.tete : c.tronc;
+      const wk = c.w * (part === undefined ? 1 : part);
+      if (wk < 0.001) continue;
+      const q = clipQG(c.nom, c.u, k, c.boucle);
+      d[k] = d[k] ? slerpG(d[k], q, wk) : (wk >= 0.999 ? q : slerpG([0, 0, 0, 1], q, wk));
+    }
+    const wj = c.w * (c.jambes === undefined ? 1 : c.jambes);
+    if (wj > 0.001) { hy = lerp(hy, clipYG(c.nom, c.u, c.boucle), wj); wy = Math.max(wy, wj); }
+    if (c.racine) {                                               // 1090 : la translation au sol du geste (pas, chute)
+      const cc = MODG.clips[c.nom], xf = cl(c.u, 0, 0.9999) * (cc.nf - 1), f0 = Math.floor(xf), f1 = Math.min(cc.nf - 1, f0 + 1), wf = xf - f0;
+      rx = lerp(rx, lerp(cc.T[f0 * 3], cc.T[f1 * 3], wf), c.w); rz = lerp(rz, lerp(cc.T[f0 * 3 + 2], cc.T[f1 * 3 + 2], wf), c.w);
+    }
+  }
+  const Rw = [], L_ = [];
+  for (let k = 0; k < nb; k++) {
+    Rw[k] = k === 0 || !d[k] ? (k === 0 ? O.reposMonde[0] : mul3G(Rw[O.parents[k]], O.repos[k])) : mul3G(q2mG(d[k]), O.reposMonde[k]);
+    L_[k] = k === 0 ? Rw[0] : mul3G(trans3G(Rw[O.parents[k]]), Rw[k]);
+  }
+  const rp = O.rp[O.k.pelvis];
+  return {L: L_, bassin: [rp[0] + rx * rp[1] / MODG.bassin, rp[1] + hy * rp[1] / MODG.bassin, rp[2] + rz * rp[1] / MODG.bassin], corps: null};
+}
+// la cinématique directe : rotation et position (repère du joueur, mètres) de chaque os
+function fkG(P) {
+  const O = MODG.os, nb = O.noms.length, R = new Array(nb), X = new Array(nb), kp = O.k.pelvis;
+  for (let k = 0; k < nb; k++) {
+    const p = O.parents[k];
+    if (p < 0) { R[k] = P.L[k]; X[k] = O.rp[k]; continue; }
+    R[k] = mul3G(R[p], P.L[k]);
+    X[k] = k === kp ? P.bassin : adG(X[p], m3vG(R[p], O.t[k]));
+  }
+  return {R, X};
+}
+// tourne l'os k (autour de son articulation) d'une rotation exprimée dans le repère du joueur ; ses enfants suivent
+function tourneG(P, F, k, Rm) {
+  const p = MODG.os.parents[k];
+  const Rp = p < 0 ? ID3G : F.R[p];
+  P.L[k] = mul3G(trans3G(Rp), mul3G(Rm, F.R[k]));
+}
+const tourneAxeG = (P, k, axe, a) => { if (Math.abs(a) > 1e-5) tourneG(P, fkG(P), k, axeG(axe, a)); };
+// garde la rotation MONDE d'un os (le pied à plat, le poing dans l'axe) après avoir bougé ses parents
+function garderG(P, k, Rmonde) { const F = fkG(P), p = MODG.os.parents[k]; P.L[k] = mul3G(trans3G(F.R[p]), Rmonde); }
+// deux os vers une cible (bras ou jambe) : a = os du haut, b = os du bas, c = bout ; pole : où plier l'articulation ;
+// w : poids (0 : rien, 1 : le bout atteint la cible si elle est à portée) ; les longueurs restent exactes
+function ik2G(P, a, b, c, cible, pole, w = 1) {
+  if (w <= 0.001) return;
+  let F = fkG(P);
+  const A = F.X[a], B_ = F.X[b], C_ = F.X[c], l1 = lenG(sbG(B_, A)), l2 = lenG(sbG(C_, B_));
+  const T = lpG(C_, cible, cl(w)), v = sbG(T, A), d0 = lenG(v) || 1e-6, u = scG(v, 1 / d0);
+  const d = cl(d0, Math.abs(l1 - l2) + 1e-4, l1 + l2 - 1e-4);
+  const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  let p = sbG(pole, scG(u, dotG(pole, u))); if (lenG(p) < 1e-6) p = crsG(u, [1, 0, 0]); p = nrmG(p);
+  const E = adG(adG(A, scG(u, x)), scG(p, h));
+  tourneG(P, F, a, versG(nrmG(sbG(B_, A)), nrmG(sbG(E, A))));
+  F = fkG(P);
+  tourneG(P, F, b, versG(nrmG(sbG(F.X[c], F.X[b])), nrmG(sbG(adG(A, scG(u, d)), F.X[b]))));
+}
+// les axes utiles (repère du joueur) : +x à sa gauche, +y en haut, +z devant
+const AX_G = {x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1]};
+
+// ---------------------------------------------------------------------------------------------- les gestes
+// Chaque joueur part d'un mouvement capté (attente, déplacements, gestes), puis les gestes de combat et de basket sont
+// posés par-dessus : rotations du bassin et du dos, cinématique inverse des bras vers la cible (menton, torse, panier
+// imaginaire), des jambes vers le sol ou la cible du coup de pied, anticipation (on arme), suivi (on accompagne), retour.
+// Les instants sont ceux de la 2D (tempsAtt, actionDe, mêmes clés), les positions au sol aussi (x, hauteur du saut).
+const OSG = n => MODG.os.k[n];
+// la pose d'un joueur à l'instant x — F2 : son état dans la chorégraphie 2D (x, haut, ballon…), ctx : la scène
+function garde0G(k, T) {                                         // l'attente captée qui respire, toujours la même base
+  const c = MODG.clips.MX_Idle, u = (T + k * 2.3) / c.dur;
+  return [{nom: 'MX_Idle', u, boucle: true, w: 1}];
+}
+// la garde de boxe posée sur l'attente captée : buste de trois quarts, genoux fléchis, mains devant le menton
+function gardeG(P, k, T, prof = 1, rebond = 0) {
+  const kp = OSG('pelvis'), F0 = fkG(P);
+  const pieds = [F0.X[OSG('foot_l')], F0.X[OSG('foot_r')]], Rp = [F0.R[OSG('foot_l')], F0.R[OSG('foot_r')]];
+  // le bassin descend (genoux fléchis), tourne de trois quarts (épaule gauche devant), le dos se redresse en partie
+  P.bassin = adG(P.bassin, [0, -0.055 * prof - rebond, -0.02 * prof]);
+  tourneAxeG(P, kp, AX_G.y, -0.42 * prof);
+  tourneAxeG(P, OSG('spine_02'), AX_G.y, 0.14 * prof);
+  tourneAxeG(P, OSG('spine_01'), AX_G.x, 0.10 * prof);
+  // les pieds : écartés, le gauche devant (pieds au sol, à plat)
+  const pg = [0.16, pieds[0][1], 0.20], pd = [-0.14, pieds[1][1], -0.16];
+  piedsG(P, lpG(pieds[0], pg, prof), lpG(pieds[1], pd, prof), Rp, [axeG(AX_G.y, -0.2 * prof), axeG(AX_G.y, -0.6 * prof)]);
+}
+// les deux pieds vers leurs cibles (genoux vers l'avant), puis à plat (orientation monde gardée, tournée de r)
+function piedsG(P, cg, cd, Rp, r) {
+  ik2G(P, OSG('thigh_l'), OSG('calf_l'), OSG('foot_l'), cg, [0.35, 0.1, 1]);
+  ik2G(P, OSG('thigh_r'), OSG('calf_r'), OSG('foot_r'), cd, [-0.25, 0.1, 1]);
+  garderG(P, OSG('foot_l'), r ? mul3G(r[0], Rp[0]) : Rp[0]);
+  garderG(P, OSG('foot_r'), r ? mul3G(r[1], Rp[1]) : Rp[1]);
+}
+// les mains : cibles de la garde (repère du joueur)
+const GARDE_G = {l: [0.11, 1.42, 0.30], r: [-0.07, 1.44, 0.17]};
+function brasG(P, cote, cible, pole, w = 1) {
+  const s = cote === 'l' ? 'l' : 'r';
+  ik2G(P, OSG('upperarm_' + s), OSG('lowerarm_' + s), OSG('hand_' + s), cible, pole, w);
+}
+function poingG(P, cote, plie = 0) {                             // le poignet dans l'axe de l'avant-bras (poing fermé)
+  const s = cote === 'l' ? 'l' : 'r', F = fkG(P);
+  let R = F.R[OSG('lowerarm_' + s)];
+  if (plie) R = mul3G(axeG(m3vG(F.R[OSG('lowerarm_' + s)], [0, 0, 1]), plie), R);
+  garderG(P, OSG('hand_' + s), R);
+}
+const POLE_G = {l: [0.9, -0.9, -0.3], r: [-0.9, -0.9, -0.3]};
+// où est un point du monde dans le repère du joueur k (posé en F2)
+function versJoueurG(k, F2, q) {
+  const dx = (q[0] - F2.x) / KG, dy = (q[1] - (F2.haut || 0)) / KG, dz = q[2] / KG, s = k === 0 ? 1 : -1;
+  return [-s * dz, dy, s * dx];                                  // le joueur 0 regarde +x (yaw +90°), le 1 regarde −x
+}
+// le placement du joueur dans le monde (unités du gabarit)
+function placeG(k, F2, corps, yaw = 0) {                     // 1090 : yaw, le corps tourné vers la cible du coup
+  let m = M4G.mul(M4G.tr(F2.x, F2.haut || 0, 0), M4G.mul(M4G.ry((k === 0 ? Math.PI / 2 : -Math.PI / 2) + yaw), M4G.sc(KG, KG, KG)));
+  if (corps) m = M4G.mul(m, M4G.mul(M4G.tr(corps.pivot[0] + corps.dep[0], corps.pivot[1] + corps.dep[1], corps.pivot[2] + corps.dep[2]),
+                                    M4G.mul(M4G.de3(corps.R, [0, 0, 0]), M4G.tr(-corps.pivot[0], -corps.pivot[1], -corps.pivot[2]))));
+  return m;
+}
+const versMondeG = (place, p) => M4G.pt(place, p);
+
+// les états de la chorégraphie à l'instant x : la 2D donne x, haut, ballon ; ici les gestes 3D
+function ctxDeG(t, ts) {
+  return {t, T: ts.T, hud: ts.hud, ral: ts.ral, intro: t < S.rounds[0].t0, ko: t >= S.ko};
+}
+// l'humeur au repos : poing serré capté pour celui qui enchaîne, épaules basses captées pour celui qui subit
+function humeurG(k, hud) { return humeurs(etatHud(Math.min(hud, S.ko)).der)[k]; }
+// la fin d'un quart-temps : celui qui a gagné le quart serre le poing, l'autre est déçu (mouvements captés)
+function finRoundG(k, t) {
+  for (const r of S.rounds) {
+    if (t < r.t_fin || t >= r.t1 + 0.6) continue;
+    const sc = r.score || [0, 0], u = (t - r.t_fin) / (r.t1 + 0.6 - r.t_fin);
+    if (sc[0] === sc[1]) return null;
+    const gagne = (sc[k] > sc[1 - k]);
+    return {nom: gagne ? 'MX_Poing' : 'MX_Decu', u: gagne ? lerp(0.6, 0.95, u) : lerp(0.22, 0.56, u), w: Math.sin(Math.PI * cl(u * 1.15)) * (gagne ? 0.95 : 0.85)};
+  }
+  return null;
+}
+
+// la pose complète des deux joueurs à l'instant x (temps de la scène), d'après la chorégraphie 2D PS (x, haut…)
+function posesJoueursG(x, ctx, PS) {
+  const out = [null, null];
+  const ia = ctx.ko || ctx.intro ? -1 : actionDe(x), a = ia >= 0 ? S.attaques[ia] : null;
+  const ordre = a ? [1 - a.qui, a.qui] : [0, 1];                 // le défenseur d'abord (l'attaquant vise son corps)
+  for (const k of ordre) out[k] = poseJoueurG(k, x, ctx, PS, ia, out);
+  return out;
+}
+function poseJoueurG(k, x, ctx, PS, ia, deja) {
+  if (DUEL_G.pret) return poseJoueurDuelG(k, x, ctx, PS, ia, deja);   // 1090 : les gestes captés du duel
+  GDG = GARDE_G;
+  const F2 = PS[k], kp = OSG('pelvis');
+  const res = {k, F2, ballon: null, corps: null, flash: F2.flash || 0};
+  // --- le K.O. : le perdant vacille, pose un genou, tombe sur le dos ; le gagnant fête sa victoire (captée)
+  if (ctx.ko) return poseKOG(k, x, ctx, F2, res);
+  // --- la base captée : l'attente, et l'humeur
+  const couches = garde0G(k, x);
+  const hum = ctx.intro ? {abattu: 0, poing: 0} : humeurG(k, ctx.hud);
+  const perdu = !ctx.intro && S.gagnant !== null && S.gagnant !== undefined && k !== S.gagnant && pv(etatHud(Math.min(ctx.hud, S.ko)).cum[1 - k]) <= 0;
+  const a = ia >= 0 ? S.attaques[ia] : null;
+  const libre = !a || (a.qui !== k && x < a.t);                    // rien à faire (pas attaquant, pas encore touché)
+  let wh = 0;
+  if (!ctx.intro && libre) {
+    const fr = finRoundG(k, ctx.t);
+    if (fr) { couches.push({nom: fr.nom, u: fr.u, boucle: false, w: fr.w, jambes: 0.4}); wh = fr.w; }
+    else if (perdu) { couches.push({nom: 'MX_Abattu', u: 0.35 + 0.05 * Math.sin(x * 2), boucle: false, w: 0.85, jambes: 0.3}); wh = 0.85; }
+    else if (hum.abattu > 0.05) { couches.push({nom: 'MX_Abattu', u: 0.28 + 0.04 * Math.sin(x * 1.3 + k), boucle: false, w: hum.abattu * 0.7, jambes: 0}); wh = hum.abattu * 0.7; }
+  }
+  const P = poseCapteeG(couches);
+  // la garde (sauf pendant un geste capté marqué)
+  const reb = 0.018 * (0.5 + 0.5 * Math.sin(x * 5.2 + k * 1.7));
+  gardeG(P, k, x, 1, reb);
+  const wg = 1 - wh;                                              // les mains en garde (moins pendant un geste capté)
+  brasG(P, 'l', GARDE_G.l, POLE_G.l, wg); brasG(P, 'r', GARDE_G.r, POLE_G.r, wg);
+  if (wg > 0.5) { poingG(P, 'l'); poingG(P, 'r'); }
+  if (hum.poing > 0.05 && libre && !ctx.intro && !perdu) {        // il enchaîne : poing serré levé, menton haut
+    const pq = hum.poing * (0.75 + 0.25 * Math.sin(x * 8 + k));
+    brasG(P, 'r', [-0.22, 1.62 + 0.08 * Math.sin(x * 8 + k), 0.12], [-1, -0.4, -0.2], pq);
+    tourneAxeG(P, OSG('neck_01'), AX_G.x, -0.15 * pq);
+  }
+  // --- le geste de l'attaque en cours (ou la réaction)
+  if (a) {
+    const autre = deja[1 - k];
+    if (a.qui === k) gesteG(P, k, x, a, ia, F2, autre, res);
+    else reactionG(P, k, x, a, ia, F2, res);
+  }
+  regardG(P, k, F2, PS[1 - k]);
+  if (!res.ballon && F2.ballon && !(a && a.qui === k)) res.ballon = 'deux_set';   // il armait un tir (contre)
+  res.P = P;
+  res.place = placeG(k, F2, P.corps);
+  res.F = fkG(P);
+  res.ballonM = ballonMondeG(res);
+  return res;
+}
+// la tête regarde l'adversaire (un peu)
+function regardG(P, k, F2, o) {
+  const dy = ((o.haut || 0) - (F2.haut || 0)) / KG, dz = Math.max(0.6, Math.abs(o.x - F2.x) / KG);
+  tourneAxeG(P, OSG('Head'), AX_G.x, -cl(Math.atan2(dy, dz), -0.5, 0.5) * 0.6);
+}
+// un point de l'adversaire (repère monde) : tête, torse
+function pointAdvG(o, quoi) {
+  if (!o) return null;
+  const k = quoi === 'tete' ? OSG('Head') : quoi === 'torse' ? OSG('spine_03') : OSG('spine_01');
+  const p = o.F.X[k], q = quoi === 'tete' ? adG(p, m3vG(o.F.R[k], [0, 0.07, 0.04])) : p;
+  return versMondeG(o.place, q);
+}
+// la suite de clés de la 2D (suiteN) avec des clés [instant, valeur, assouplissement]
+const clesG = (x, cles) => suiteN(x, cles);
+
+function gesteG(P, k, x, a, ia, F2, o, res) {
+  const {pre, post, vol} = tempsAtt(a), ti = a.t, t0 = ti - pre, t1 = ti + post;
+  const v = a.variante || (a.genre === '2' ? variante(ia) : null);
+  const vise = q => q ? versJoueurG(k, F2, q) : null;
+  const kp = OSG('pelvis'), s1 = OSG('spine_01'), s2 = OSG('spine_02'), s3 = OSG('spine_03');
+  const pieds = piedsAvantG(P);                                       // les pieds au sol AVANT que le bassin ne bouge
+  if (a.genre === '2' && v === 'direct') {
+    // le direct du gauche : on arme (l'épaule recule), le poing part en ligne vers le menton, on accompagne, on revient
+    const w = clesG(x, [[t0, 0], [t0 + pre * 0.5, -0.25, eo], [ti, 1, eo], [ti + post * 0.35, 1], [t1, 0]]);
+    const menton = vise(pointAdvG(o, 'tete')) || [0, 1.5, 1.1];
+    P.bassin = adG(P.bassin, [0, -0.06 * Math.max(0, w), 0.44 * w]);      // il entre dans la distance (pas glissé)
+    tourneAxeG(P, kp, AX_G.y, -0.26 * w);
+    tourneAxeG(P, s2, AX_G.y, -0.25 * w);
+    tourneAxeG(P, s1, AX_G.x, 0.30 * Math.max(0, w));
+    planterG(P, pieds, [0, 0, 0.52 * w], [0, 0, 0.30 * Math.max(0, w)], 0.05 * Math.sin(Math.PI * cl(Math.abs(w))));
+    brasG(P, 'l', lpG(GDG.l, adG(menton, [0, -0.02, -0.06]), Math.max(0, w)), [0.6, -0.5, -0.6], 1);
+    if (w < 0) brasG(P, 'l', adG(GDG.l, [0.02, 0, 0.06 * w]), POLE_G.l, 1);
+    brasG(P, 'r', adG(GDG.r, [0.02, 0.02, -0.03 * w]), POLE_G.r, 1);
+    poingG(P, 'l'); poingG(P, 'r');
+  } else if (a.genre === '2' && v === 'crochet') {
+    // le crochet du droit : le buste s'enroule (on arme), le coude monte à l'horizontale, le poing arrive par le côté
+    const arme = clesG(x, [[t0, 0], [t0 + pre * 0.5, 1, eo], [ti, 0, eo], [t1, 0]]);
+    const s = clesG(x, [[t0, 0], [t0 + pre * 0.5, 0], [ti, 1, eo], [ti + post * 0.35, 1], [t1, 0]]);
+    const tete = vise(pointAdvG(o, 'tete')) || [0, 1.5, 1.0];
+    tourneAxeG(P, kp, AX_G.y, 0.22 * arme - 0.55 * s);
+    tourneAxeG(P, s2, AX_G.y, 0.25 * arme - 0.45 * s);
+    tourneAxeG(P, s1, AX_G.x, 0.12 * s);
+    P.bassin = adG(P.bassin, [0, -0.05 * s, 0.38 * s]);                    // il entre dans la distance
+    planterG(P, pieds, [0, 0, 0.44 * s], [0, 0, 0.24 * s - 0.04 * arme], 0.05 * Math.sin(Math.PI * s));
+    // l'arc du poing : armé sur le côté (coude levé), il balaie par l'extérieur jusqu'à la tête de l'adversaire
+    const P0 = [-0.40, 1.40, 0.22], Pc = [-0.55, 1.50, 0.85], P1 = adG(tete, [-0.04, -0.02, -0.04]), u_ = s;
+    const arc = adG(adG(scG(P0, (1 - u_) * (1 - u_)), scG(Pc, 2 * u_ * (1 - u_))), scG(P1, u_ * u_));
+    const cible = s > 0.001 ? arc : lpG(GDG.r, [-0.32, 1.38, 0.06], arme);
+    brasG(P, 'r', cible, [-0.55, 0.8, -0.25], 1);
+    brasG(P, 'l', GDG.l, POLE_G.l, 1);
+    poingG(P, 'l'); poingG(P, 'r');
+  } else if (a.genre === '2') {
+    // le coup de pied de la jambe arrière : genou armé haut, la jambe se déplie vers le torse, le buste part en arrière
+    const ch = clesG(x, [[t0, 0], [t0 + pre * 0.55, 1, eo], [ti, 1], [ti + post * 0.4, 1], [t1, 0]]);
+    const ex = clesG(x, [[t0, 0], [t0 + pre * 0.55, 0], [ti, 1, eo], [ti + post * 0.35, 1], [t1, 0]]);
+    const torse = vise(pointAdvG(o, 'torse')) || [0, 1.2, 1.0];
+    tourneAxeG(P, kp, AX_G.y, 0.35 * ch);
+    tourneAxeG(P, s1, AX_G.x, -0.32 * ch);
+    tourneAxeG(P, s3, AX_G.x, -0.12 * ch);
+    P.bassin = adG(P.bassin, [0, 0.03 * ch, -0.05 * ch]);
+    planterG(P, pieds, [0, 0, 0], [0, 0, 0], 0);                        // la jambe d'appui reste au sol
+    const F = fkG(P), genou = [-0.12, 0.92, 0.42], pied = adG(torse, [0, -0.05, -0.05]);
+    const cible = lpG(lpG(F.X[OSG('foot_r')], [-0.10, 0.52, 0.32], ch), pied, ex);
+    ik2G(P, OSG('thigh_r'), OSG('calf_r'), OSG('foot_r'), cible, sbG(genou, cible), 1);
+    tourneAxeG(P, OSG('foot_r'), AX_G.x, 0.6 * ch);                  // la pointe tendue
+    brasG(P, 'l', lpG(GDG.l, [0.28, 1.34, 0.18], ch), POLE_G.l, 1);
+    brasG(P, 'r', lpG(GDG.r, [-0.32, 1.22, -0.12], ch), [-1, -0.4, 0.2], 1);
+    poingG(P, 'l'); poingG(P, 'r');
+    res.pied = true;
+  } else if (a.genre === 'lf') {
+    // le lancer franc : un petit tir du poignet (pichenette) ou une poussée de la paume ; l'étincelle part de la main
+    const w = clesG(x, [[t0, 0], [ti - pre * 0.2, 1, eo], [ti + post * 0.3, 1], [t1, 0]]);
+    const fl = clesG(x, [[t0, 0], [ti - pre * 0.35, -0.6], [ti, 0.9, eo], [t1, 0]]);
+    const cible = v === 'paume' ? [-0.10, 1.35, 0.55] : [-0.08, 1.62, 0.42];
+    tourneAxeG(P, kp, AX_G.y, 0.2 * w);
+    planterG(P, pieds, [0, 0, 0], [0, 0, 0], 0);
+    brasG(P, 'r', lpG(GDG.r, cible, w), [-0.8, -0.6, -0.2], 1);
+    poingG(P, 'r', v === 'paume' ? -1.1 * w : fl);
+  } else if (a.genre === '3') {
+    tirG(P, k, x, a, v, {t0, ti, t1, pre, post, vol}, F2, res, pieds);
+  } else if (a.genre === 'dunk') {
+    dunkG(P, k, x, a, v, {t0, ti, t1, pre, post}, F2, o, res, pieds);
+  } else {
+    // le contre : il saute, un bras (ou les deux) tendu au-dessus de la tête, puis il chasse le ballon vers l'avant
+    const c = ti - pre * 0.5;
+    const monte = clesG(x, [[t0, 0], [c, 0.6, eo], [ti, 1, eo], [ti + post * 0.3, 1], [t1, 0]]);
+    const ch = clesG(x, [[t0, 0], [c, 0], [ti, 1, eo], [ti + post * 0.3, 1], [t1, 0]]);
+    const acc = clesG(x, [[t0, 0], [c, 1, eo], [ti - pre * 0.1, 0], [t1, 0]]);
+    sautJambesG(P, (F2.haut || 0) / KG, acc, pieds);
+    const haut = [-0.10, 2.25, 0.10], frappe = [-0.06, 2.05, 0.62];
+    brasG(P, 'r', lpG(lpG(GDG.r, haut, monte), frappe, ch), [-1, 0, -0.4], 1);
+    if (v === 'deux_mains') brasG(P, 'l', lpG(lpG(GDG.l, [0.12, 2.22, 0.10], monte), [0.08, 2.02, 0.6], ch), [1, 0, -0.4], 1);
+    else brasG(P, 'l', lpG(GDG.l, [0.3, 1.25, 0.05], monte), POLE_G.l, 1);
+    poingG(P, 'r', -0.3 * ch);
+    tourneAxeG(P, s1, AX_G.x, 0.2 * ch - 0.1 * monte);
+  }
+}
+// les pieds au sol avant un geste (positions et orientations), puis replantés après les mouvements du bassin et du dos :
+// le pied avant avance de dl, l'arrière de dr (repère du joueur), lev : le pied avant se lève pendant le pas glissé
+function piedsAvantG(P) { const F = fkG(P), l = OSG('foot_l'), r = OSG('foot_r'); return {l: F.X[l], r: F.X[r], Rl: F.R[l], Rr: F.R[r]}; }
+function planterG(P, pd, dl, dr, lev) { piedsG(P, adG(pd.l, [dl[0], dl[1] + (lev || 0), dl[2]]), adG(pd.r, dr), [pd.Rl, pd.Rr], null); }
+// en l'air : les genoux remontent, les pieds pendent sous le bassin (rep : 1 = genoux plus repliés) ; pd : pieds au sol
+function sautJambesG(P, h, rep, pd) {
+  if (h < 0.01 && rep <= 0.01) { if (pd) planterG(P, pd, [0, 0, 0], [0, 0, 0], 0); return; }
+  const w = cl(h / 0.25) * 0.8 + 0.2 * cl(rep);
+  piedsG(P, adG(pd.l, [0, 0.10 * w, 0.06 * w]), adG(pd.r, [0, 0.20 * w, -0.02 * w]), [pd.Rl, pd.Rr], [axeG(AX_G.x, 0.5 * w), axeG(AX_G.x, 0.7 * w)]);
+}
+// le tir à 3 points : on se ramasse (ballon à la taille), le ballon monte au front, on saute, le bras se tend, le
+// poignet casse (le ballon part en projectile d'énergie), la main reste « en col de cygne » pendant le suivi
+function tirG(P, k, x, a, v, tm, F2, res, pieds) {
+  const {t0, ti, t1, pre, post, vol} = tm, rel = ti - vol, c = t0 + (rel - t0) * 0.55, g0 = t0 + (rel - t0) * 0.3;
+  const ram = clesG(x, [[t0, 0], [g0, 1, eo], [c, 0.35, eo], [rel, 0, eo], [t1, 0]]);
+  const set = clesG(x, [[t0, 0], [g0, 0], [c, 1, eo], [rel, 1], [t1, 0]]);
+  const lance = clesG(x, [[t0, 0], [c, 0], [rel, 1, eo], [ti + post * 0.25, 1], [t1, 0]]);
+  const recule = v === 'recul' ? clesG(x, [[t0, 0], [c, 1, eo], [ti + post * 0.3, 1], [t1, 0]]) : 0;
+  const h = (F2.haut || 0) / KG;
+  P.bassin = adG(P.bassin, [0, -0.13 * ram, 0]);
+  tourneAxeG(P, OSG('pelvis'), AX_G.y, 0.3 * Math.max(set, lance));       // de face pour tirer
+  tourneAxeG(P, OSG('spine_01'), AX_G.x, 0.22 * ram - 0.18 * recule - 0.05 * lance);
+  if (h > 0.01) sautJambesG(P, h, 0, pieds); else planterG(P, pieds, [0, 0, 0], [0, 0, 0], 0);
+  const taille = {r: [-0.07, 1.06, 0.32], l: [0.10, 1.08, 0.30]}, front = {r: [-0.07, 1.78, 0.16], l: [0.10, 1.76, 0.18]};
+  const haut = {r: [-0.05, 2.16, 0.36], l: [0.16, 1.86, 0.20]};
+  const mel = s => lpG(lpG(lpG(GDG[s], taille[s], cl(ram + set)), front[s], set), haut[s], lance);
+  const wa = cl((x - t0) / Math.max(0.03, pre * 0.25)) * (1 - cl((x - (ti + post * 0.3)) / Math.max(0.05, post * 0.7)));
+  brasG(P, 'r', mel('r'), [-1, -0.4, -0.5], wa);
+  brasG(P, 'l', mel('l'), [1, -0.6, -0.3], wa * (1 - 0.5 * lance));
+  poingG(P, 'r', -1.0 * set + 1.9 * lance);                         // le poignet casse vers l'avant
+  poingG(P, 'l', -0.6 * set);
+  tourneAxeG(P, OSG('neck_01'), AX_G.x, -0.22 * Math.max(set, lance));
+  if (x >= t0 + (rel - t0) * 0.15 && x < rel) res.ballon = set > 0.3 ? 'droite' : 'deux';
+}
+// le dunk : il se ramasse, s'envole, le ballon au-dessus de la tête (marteau), fait le tour du bras (moulin) ou est armé
+// derrière la tête (envol), puis il écrase le ballon vers le bas sur l'adversaire, et retombe accroupi
+function dunkG(P, k, x, a, v, tm, F2, o, res, pieds) {
+  const {t0, ti, t1, pre, post} = tm, c1 = t0 + pre * 0.25, c2 = t0 + pre * 0.55;
+  const acc = clesG(x, [[t0, 0], [c1, 1, eo], [c2, 0, eo], [ti, 0], [ti + post * 0.3, 1, eo], [t1, 0]]);
+  const leve = clesG(x, [[t0, 0], [c1, 0], [c2, 1, eo], [ti - pre * 0.12, 1], [ti, 0, ei], [t1, 0]]);
+  const frappe = clesG(x, [[t0, 0], [ti - pre * 0.12, 0], [ti, 1, ei], [ti + post * 0.3, 0.6], [t1, 0]]);
+  const h = (F2.haut || 0) / KG;
+  P.bassin = adG(P.bassin, [0, -0.28 * acc, 0.04 * acc]);
+  tourneAxeG(P, OSG('pelvis'), AX_G.y, 0.38 * cl(leve + frappe + acc));
+  tourneAxeG(P, OSG('spine_01'), AX_G.x, 0.45 * acc - 0.2 * leve + 0.55 * frappe);
+  if (h > 0.01) sautJambesG(P, h, leve, pieds); else planterG(P, pieds, [0, 0, 0], [0, 0, 0], 0);
+  const tete = o ? versJoueurG(k, F2, pointAdvG(o, 'tete')) : [0, 1.4, 0.9];
+  const bas = {r: [-0.15, 0.95, 0.10], l: [0.15, 0.95, 0.10]}, haut = {r: [-0.08, 2.28, 0.02], l: [0.08, 2.28, 0.02]};
+  const arme = v === 'envol' ? {r: [-0.10, 1.92, -0.18], l: [0.10, 1.92, -0.18]} : haut;
+  const sl = {r: adG(tete, [-0.08, 0.10, -0.08]), l: adG(tete, [0.08, 0.10, -0.08])};
+  let cr, cl_;
+  if (v === 'moulin' && x > c2 && x < ti) {                            // le bras droit fait le tour : devant, bas, derrière, haut
+    const u = cl((x - c2) / Math.max(0.05, ti - c2)), an = lerp(0.2, 2 * Math.PI - 0.4, eio(u));
+    cr = [-0.22, 1.45 - Math.cos(an) * 0.62, Math.sin(an) * -0.55];
+    cl_ = lpG(haut.l, [0.25, 1.6, 0.25], 0.5);
+  } else {
+    cr = lpG(lpG(lpG(GDG.r, bas.r, acc), arme.r, leve), sl.r, frappe);
+    cl_ = lpG(lpG(lpG(GDG.l, bas.l, acc), arme.l, leve), sl.l, frappe);
+  }
+  brasG(P, 'r', cr, [-1, -0.3, -0.6], 1);
+  brasG(P, 'l', cl_, [1, -0.3, -0.6], 1);
+  poingG(P, 'r', -0.4 * leve + 0.6 * frappe); poingG(P, 'l', -0.4 * leve + 0.6 * frappe);
+  tourneAxeG(P, OSG('neck_01'), AX_G.x, -0.25 * leve + 0.2 * frappe);
+  if (x < ti + 0.03) res.ballon = (v === 'moulin' && x > c2) ? 'droite' : 'deux';
+}
+// la réaction au coup : tête et buste en arrière (ou tournés par le crochet), bras qui s'ouvrent, genoux qui plient ;
+// le dunk l'écrase (il se tasse, la tête rentrée)
+function reactionG(P, k, x, a, ia, F2, res) {
+  const {pre, post} = tempsAtt(a), ti = a.t, pieds = piedsAvantG(P);
+  if (x < ti) {                                                       // avant le coup : il arme un tir s'il va être contré
+    if (a.genre === 'contre') {
+      const u = cl((x - (ti - pre)) / Math.max(0.05, pre * 0.8));
+      brasG(P, 'r', lpG(GDG.r, [-0.07, 1.74, 0.18], u), [-1, -0.4, -0.5], 1);
+      brasG(P, 'l', lpG(GDG.l, [0.10, 1.72, 0.20], u), [1, -0.6, -0.3], 1);
+      poingG(P, 'r', -1.0 * u); poingG(P, 'l', -0.6 * u);
+      res.ballon = u > 0.2 ? 'droite' : null;
+    } else {                                                          // il voit venir : il serre la garde
+      const u = cl((x - (ti - pre)) / Math.max(0.05, pre));
+      brasG(P, 'l', adG(GDG.l, [-0.02, 0.04, 0.02]), POLE_G.l, u * 0.6); brasG(P, 'r', adG(GDG.r, [0.02, 0.06, 0.06]), POLE_G.r, u * 0.6);
+    }
+    return;
+  }
+  const w = x - ti, e = cl(w < 0.06 ? eo(w / 0.06) : 1 - eio((w - 0.06) / Math.max(0.05, post - 0.06))) * (a.genre === 'lf' ? 0.5 : 1);
+  const v = a.variante || (a.genre === '2' ? variante(ia) : null), ondule = Math.sin(w * 32) * Math.exp(-w * 7);
+  if (a.genre === 'dunk') {
+    P.bassin = adG(P.bassin, [0, -0.30 * e, -0.05 * e]);
+    tourneAxeG(P, OSG('spine_01'), AX_G.x, 0.55 * e);
+    tourneAxeG(P, OSG('neck_01'), AX_G.x, 0.5 * e);
+    planterG(P, pieds, [0, 0, 0], [0, 0, 0], 0);
+    brasG(P, 'l', [0.16, 1.55, 0.18], [1, -0.2, -0.3], e); brasG(P, 'r', [-0.16, 1.55, 0.18], [-1, -0.2, -0.3], e);
+  } else {
+    const tourne = v === 'crochet' ? 1 : 0;
+    tourneAxeG(P, OSG('spine_02'), AX_G.x, -(0.38 - 0.2 * tourne) * e);
+    tourneAxeG(P, OSG('spine_02'), AX_G.y, 0.35 * tourne * e);
+    tourneAxeG(P, OSG('neck_01'), AX_G.x, -(0.55 - 0.3 * tourne) * e + 0.08 * ondule);
+    tourneAxeG(P, OSG('Head'), AX_G.y, 0.6 * tourne * e);
+    tourneAxeG(P, OSG('Head'), AX_G.z, (v === 'pied' ? 0 : 0.25) * e);
+    P.bassin = adG(P.bassin, [0, -0.05 * e, -0.08 * e]);
+    planterG(P, pieds, [0, 0, -0.02 * e], [0, 0, -0.08 * e], 0);
+    brasG(P, 'l', [0.42, 1.18, 0.12], [1, -0.4, 0.2], e * 0.85); brasG(P, 'r', [-0.42, 1.12, 0.05], [-1, -0.4, 0.2], e * 0.85);
+  }
+}
+// le K.O. — le perdant (procédural) : il vacille (0–0,3 s), pose le genou (0,3–0,8 s), reste (→ 1,3 s), tombe sur le dos
+// (→ 1,85 s) et ne bouge plus ; le gagnant : poing serré puis victoire captés (mouvements Mixamo), en boucle douce
+function poseKOG(k, x, ctx, F2, res) {
+  const u = ctx.t - S.ko, perd = S.gagnant === null || S.gagnant === undefined || k !== S.gagnant;
+  let P;
+  if (perd) {
+    P = poseCapteeG([{nom: 'MX_Idle', u: 0.2, boucle: true, w: 1}, {nom: 'MX_Abattu', u: 0.3 + 0.2 * cl(u / 2), boucle: false, w: cl(u / 0.6) * 0.8}]);
+    gardeG(P, k, x, 1 - cl(u / 0.3), 0);
+    const e = clesG(u, [[0, 0.4], [0.12, 1, eo], [0.3, 0.8], [0.8, 0.3]]);
+    tourneAxeG(P, OSG('spine_02'), AX_G.x, -0.35 * e);
+    tourneAxeG(P, OSG('neck_01'), AX_G.x, -0.5 * e + 0.6 * clesG(u, [[0.3, 0], [0.8, 1, eio]]));
+    const gen = clesG(u, [[0.3, 0], [0.8, 1, eio]]);
+    if (gen > 0.001) {                                                // un genou à terre : le droit au sol, le gauche plié devant
+      const F = fkG(P), fl = F.X[OSG('foot_l')], fr = F.X[OSG('foot_r')];
+      P.bassin = adG(P.bassin, [0, -0.42 * gen, -0.04 * gen]);
+      tourneAxeG(P, OSG('spine_01'), AX_G.x, 0.3 * gen);
+      piedsG(P, adG(fl, [0, 0, 0.12 * gen]), adG(fr, [0, 0.02 * gen, -0.36 * gen]), [F.R[OSG('foot_l')], F.R[OSG('foot_r')]], [ID3G, axeG(AX_G.x, 1.1 * gen)]);
+      brasG(P, 'l', [0.25, 0.62, 0.32], [1, 0, 0], gen * 0.9); brasG(P, 'r', [-0.3, 0.52, 0.0], [-1, 0, 0], gen * 0.9);
+    }
+    const chute = clesG(u, [[1.3, 0], [1.85, 1, ei]]);
+    if (chute > 0.001) {                                              // il bascule en arrière, autour de ses genoux, et s'allonge
+      const F = fkG(P);
+      P.bassin = adG(P.bassin, [0, 0.38 * chute, 0.04 * chute]);
+      const F2b = fkG(P);
+      // (repère d'avant la bascule : z ≈ −0,1 = posé au sol une fois allongé ; z > 0 = vers le plafond) : la jambe gauche
+      // repliée genou levé, la droite allongée, les bras ouverts à plat, la tête tournée sur le côté
+      piedsG(P, lpG(F2b.X[OSG('foot_l')], [0.17, 0.36, -0.06], chute), lpG(F2b.X[OSG('foot_r')], [-0.20, 0.06, -0.09], chute),
+             [F.R[OSG('foot_l')], F.R[OSG('foot_r')]], [axeG(AX_G.x, -0.9 * chute), axeG(AX_G.x, -1.2 * chute)]);
+      brasG(P, 'l', [0.66, 1.42, -0.12], [0.3, -0.2, 1], chute); brasG(P, 'r', [-0.60, 1.62, -0.12], [-0.3, -0.2, 1], chute);
+      tourneAxeG(P, OSG('neck_01'), AX_G.y, 0.6 * chute);
+      tourneAxeG(P, OSG('neck_01'), AX_G.x, -0.4 * chute);
+      const resp = u > 1.85 ? 0.01 * Math.sin((u - 1.85) * 3.2) : 0;
+      P.corps = {R: axeG(AX_G.x, -Math.PI / 2 * chute), pivot: [0, 0, 0.1], dep: [0, (0.28 + resp) * chute, 0]};
+    }
+    res.flash = u < 0.08 ? 1 - u / 0.08 : 0;
+  } else {
+    // le gagnant : d'abord la garde, puis le poing serré capté, puis la victoire captée (bras au ciel)
+    const saut = cl((u - 0.5) / 0.12) * (1 - cl((u - 1.05) / 0.15)), vic = cl((u - 1.0) / 0.25), joie = cl((u - 3.4) / 0.5);
+    const couches = [{nom: 'MX_Idle', u: (ctx.t + k * 2.3) / 6, boucle: true, w: 1}];
+    if (saut > 0) couches.push({nom: 'MX_Saut', u: lerp(0.18, 0.62, cl((u - 0.5) / 0.65)), boucle: false, w: saut});
+    if (vic > 0) couches.push({nom: 'MX_Victoire', u: lerp(0.2, 0.72, cl((u - 1.0) / 2.4)), boucle: false, w: vic * (1 - joie)});
+    if (joie > 0) couches.push({nom: 'MX_Joie', u: 0.22 + 0.42 * (((u - 3.4) * 0.45) % 1), boucle: false, w: joie});
+    P = poseCapteeG(couches);
+    const reste = 1 - Math.max(saut, vic);
+    if (reste > 0.001) { gardeG(P, k, x, reste, 0); brasG(P, 'l', GARDE_G.l, POLE_G.l, reste); brasG(P, 'r', GARDE_G.r, POLE_G.r, reste); }
+  }
+  res.P = P;
+  res.place = placeG(k, F2, P.corps);
+  res.F = fkG(P);
+  res.ballonM = null;
+  return res;
+}
+// =====================================================================================================================
+// 1090 (19/12/2026, Lucas : « gl est clairement meilleur. ») — LES MOUVEMENTS CAPTÉS DU DUEL. Lucas a téléchargé sur
+// Mixamo des gestes de combat et de basket ; scripts/mouvements_duel.py les convertit dans un fichier SÉPARÉ
+// (algo/modeles/duel_mouvements.bin : joueurs3d.bin et le direct tennis ne changent pas). Ils remplacent autant que
+// possible les gestes construits de 1089 :
+//   - la garde : garde de boxe captée (Boxing) qui alterne avec une garde qui sautille (Warming_Up), au lieu de
+//     l'attente du tennis ; pendant chaque bandeau de quart-temps, le premier attaquant DRIBBLE (dribble capté, le
+//     ballon touche le parquet sur le tempo de la musique, là où le son pose le rebond) ;
+//   - panier à 2 points : direct, jab, droit, coups de coude, coups de pied (de face, circulaire, en croissant), coup de
+//     genou, en variantes (toujours la même pour le même panier) ;
+//   - 3 points : un dribble court capté puis un pivot capté (le joueur se retourne face à l'adversaire), puis le tir
+//     construit de 1089 qui lance l'énergie ;
+//   - dunk : une vrille aérienne captée (Hurricane_Kick) pendant la montée, puis le marteau construit vers le bas ;
+//   - contre : le blocage capté (Body_Block), la main finit sur le ballon de l'autre au contact ;
+//   - coup reçu : la tête part en arrière (Receive_Uppercut_To_The_Face) ou le joueur est sonné (Stunned) ;
+//   - K.O. : sonné, puis balayé (Sweep_Fall), allongé au sol qui respire ; la célébration du gagnant : celle de 1089.
+// Chaque clip est RECALÉ dans le temps : son instant de contact (détecté par le script) tombe EXACTEMENT sur l'instant
+// de l'attaque du scénario — étirement temporel doux (entre VMIN_G et VMAX_G fois la vitesse du geste capté ; si la
+// fenêtre est plus longue, la garde attend), fondus d'entrée et de sortie avec la garde ; le corps tourne pour que le
+// poing, le pied, le coude ou le genou arrive dans l'axe de l'adversaire ; la distance entre les deux est réglée pour
+// que le coup touche, puis une petite cinématique inverse finit le geste sur la tête ou le torse ; les pieds au sol
+// restent PLANTÉS pendant les appuis du geste (la scène déplace le joueur : les pieds compensent, pas de glissade).
+// Sans le fichier (ou s'il est illisible), les gestes construits de 1089 restent : rien ne casse.
+// =====================================================================================================================
+const DUEL_G = {pret: false, plans: {}, erreur: ''};
+const NOIRE_G = 60 / 145;                         // le tempo de la musique (basket/video_duel.py, BPM_1088) : rebonds des bandeaux
+// le 3 points, en fractions de [début de l'attaque, lâcher du ballon] : dribble court jusqu'à « dribble », pivot jusqu'à
+// « pivot », puis le tir ; « un » / « deux » : la tranche du dribble capté jouée (un ou deux rebonds, deux si la fenêtre
+// du dribble dure au moins « seuil » s). basket/video_duel.py (TIR3_1090) pose le son des rebonds aux mêmes instants.
+const TIR3_G = {dribble: 0.30, pivot: 0.56, un: [0.75, 1.40], deux: [0.05, 1.40], seuil: 0.42};
+const VMIN_G = 0.85, VMAX_G = 2.4;                // vitesse de lecture des gestes captés (fois le geste d'origine)
+// les gestes captés de chaque panier à 2 points, par variante du scénario (choisi par hache : toujours le même)
+const COUPS_G = {direct: ['DU_Direct', 'DU_Jab', 'DU_Droit'], crochet: ['DU_Coude', 'DU_Coude2', 'DU_Droit'],
+                 pied: ['DU_PiedFace', 'DU_PiedCirc', 'DU_Croissant', 'DU_Genou']};
+// le point visé chez l'adversaire selon l'effecteur, et sa profondeur devant son bassin (mètres)
+const VISE_G = {hand_l: 'tete', hand_r: 'tete', lowerarm_l: 'tete', lowerarm_r: 'tete', foot_l: 'torse', foot_r: 'torse', calf_l: 'ventre', calf_r: 'ventre'};
+const PROF_VISE_G = {tete: 0.10, torse: 0.12, ventre: 0.12};
+const lisseG = x => { x = cl(x); return x * x * (3 - 2 * x); };
+let GDG = GARDE_G;                                // les mains au départ d'un geste construit (la garde captée en 1090)
+
+// le fichier « TEJD » de scripts/mouvements_duel.py : en-tête JSON, rotations int16 (comme les boucles de joueurs3d.bin),
+// translation du bassin int16 au millimètre ; mêmes os, dans le même ordre, que le modèle (sinon refusé)
+function lireDuelG(buf, O) {
+  const dv = new DataView(buf);
+  if (String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== 'TEJD') throw new Error('format des mouvements du duel');
+  const n = dv.getUint32(4, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), B = 8 + n, nb = J.os.length;
+  if (O && (nb !== O.noms.length || J.os.some((x, k) => x !== O.noms[k]))) throw new Error('squelette des mouvements du duel');
+  const clips = {};
+  for (const [nom, c] of Object.entries(J.clips)) {
+    const t16 = new Int16Array(buf.slice(B + c.t, B + c.t + c.nf * 6));
+    clips[nom] = Object.assign({}, c, {Q: new Int16Array(buf.slice(B + c.q, B + c.q + c.nf * nb * 8)), T: Float32Array.from(t16, v => v / 1000), duel: true});
+  }
+  return {clips, licence: J.licence || '', fps: J.fps};
+}
+// les mouvements du duel rejoignent ceux du modèle (noms DU_…) : poseCapteeG les lit comme les autres
+function brancherDuelG(D) {
+  for (const [nom, c] of Object.entries(D.clips)) MODG.clips[nom] = c;
+  DUEL_G.pret = ['DU_Garde', 'DU_Direct', 'DU_Recu', 'DU_Chute'].every(n => MODG.clips[n]);
+  DUEL_G.plans = {};
+  return DUEL_G.pret;
+}
+const clipDG = n => (DUEL_G.pret ? MODG.clips[n] : null) || null;
+// une couche d'un clip du duel au temps s (secondes du clip)
+const coucheDG = (nom, s, w, o = {}) => Object.assign({nom, u: s / Math.max(1e-6, MODG.clips[nom].dur), boucle: !!MODG.clips[nom].boucle, w}, o);
+
+// le temps d'un clip calé sur une attaque : s(ti) = contact ; avant/après étirés entre VMIN_G et VMAX_G fois la vitesse
+// d'origine (si la fenêtre est plus longue que le geste, le geste commence plus tard / finit plus tôt) ; x(s) : l'inverse
+function caleG(c, t0, ti, t1, vmax = VMAX_G) {
+  const sc = c.contact, pre = Math.max(0.04, ti - t0), post = Math.max(0.04, t1 - ti);
+  const Lp = Math.min(sc, pre * vmax), Lq = Math.min(c.dur - sc, post * vmax);
+  const pe = Math.min(pre, Lp / VMIN_G), qe = Math.min(post, Lq / VMIN_G);
+  return {sc, Lp, Lq, pe, qe, t0, ti, t1,
+    s: x => x < ti ? sc - Lp * cl((ti - x) / pe) : sc + Lq * cl((x - ti) / qe),
+    x: s => s < sc ? ti - cl((sc - s) / Math.max(1e-6, Lp)) * pe : ti + cl((s - sc) / Math.max(1e-6, Lq)) * qe};
+}
+// le poids d'un clip calé : fondu d'entrée (complet bien avant le contact), fondu de sortie sur la fin de la fenêtre
+function poidsCaleG(K, x) {
+  const e = lisseG((x - (K.ti - K.pe)) / Math.max(0.03, 0.45 * K.pe));
+  const d = Math.max(0.05, 0.55 * (K.t1 - K.ti));
+  return e * (1 - lisseG((x - (K.t1 - d)) / d));
+}
+// rotation autour de la verticale (repère du joueur) d'un point
+const yawPtG = (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [c * p[0] + s * p[2], p[1], -s * p[0] + c * p[2]]; };
+
+// le plan d'une attaque (calculé une fois) : geste capté, calage, orientation, distance au contact
+function planG(i) {
+  if (DUEL_G.plans[i]) return DUEL_G.plans[i];
+  const a = S.attaques[i], v = a.variante || (a.genre === '2' ? variante(i) : null), {pre, post, vol} = tempsAtt(a);
+  const p = {i, a, v, k: a.qui, d: 1 - a.qui, dir: a.qui === 0 ? 1 : -1, ti: a.t, t0: a.t - pre, t1: a.t + post, pre, post, vol,
+             nom: null, recu: null, yaw: 0, corr: 0};
+  if (a.genre === '2') { const L = COUPS_G[v] || COUPS_G.direct; p.nom = L[Math.floor(hache(i, 1090) * L.length) % L.length]; }
+  else if (a.genre === 'contre') p.nom = 'DU_Contre';
+  else if (a.genre === 'dunk') p.nom = 'DU_Vrille';
+  p.recu = a.genre === '2' ? (v === 'crochet' ? 'DU_Sonne' : 'DU_Recu') : a.genre === '3' ? 'DU_Sonne' : null;
+  if (!clipDG(p.recu)) p.recu = null;
+  const c = clipDG(p.nom);
+  if (!c) p.nom = null;
+  if (c && a.genre === '2') {
+    p.cale = caleG(c, p.t0, p.ti, p.t1);
+    p.eff = c.effecteur; p.vise = VISE_G[c.effecteur] || 'tete';
+    const [ex, , ez] = c.cible;
+    p.yaw = Math.atan2(-ex, ez);                                       // l'effecteur dans l'axe de l'adversaire
+    p.portee = Math.hypot(ex, ez);
+    const ecart = (p.portee + PROF_VISE_G[p.vise]) * KG;               // bassin à bassin au contact (unités), première idée
+    const P2 = poses3(p.ti, p.ti), ecart2d = Math.abs(P2[p.d].x - P2[p.k].x);
+    p.corr = cl(ecart2d - ecart, -0.9 * KG, 0.9 * KG);                // il avance (ou recule) d'autant au contact
+    p.corrPret = false;                                                // affinée sur la vraie cible (corrigerPlanG)
+  }
+  if (c && (a.genre === 'contre')) p.cale = caleG(c, p.t0, p.ti, p.t1);
+  DUEL_G.plans[i] = p;
+  return p;
+}
+// la distance affinée sur la VRAIE cible : la pose du défenseur à l'instant du coup (tête, torse) ; l'effecteur du clip
+// (portée au contact, corps tourné) s'arrête 6 cm devant elle
+function corrigerPlanG(p) {
+  if (p.corrPret || p.calcul) return;
+  p.calcul = true;
+  try {
+    const PS = poses3(p.ti, p.ti), ctx = {t: p.ti, T: p.ti, hud: p.ti, ral: false, intro: false, ko: false};
+    const Jd = poseJoueurDuelG(p.d, p.ti, ctx, PS, p.i, [null, null]), cible = pointAdvG(Jd, p.vise);
+    p.corr = cl((cible[0] - p.dir * (p.portee + 0.06) * KG - PS[p.k].x) * p.dir, -0.9 * KG, 0.9 * KG);
+    // jamais l'un dans l'autre : un écart minimal entre les bassins (le bras finit le geste par cinématique inverse)
+    const gmin = (p.eff.startsWith('hand') ? 0.58 : p.eff.startsWith('foot') ? 0.7 : 0.5) * KG;
+    const ecart = (PS[p.d].x - (PS[p.k].x + p.dir * p.corr)) * p.dir;
+    if (ecart < gmin) p.corr -= gmin - ecart;
+    p.corrPret = true;
+  } finally { p.calcul = false; }
+}
+// l'approche : comme la 2D (il entre dans la distance pour frapper, puis revient)
+const approcheG = (p, x) => clesG(x, [[p.t0, 0], [p.t0 + p.pre * 0.4, 0], [p.ti, 1, eo], [p.ti + p.post * 0.35, 1], [p.t1, 0]]);
+// la position x (monde) de l'attaquant à l'instant x, distance réglée comprise (pour planter les pieds)
+const xAttG = (p, x) => poses3(x, x)[p.k].x + p.dir * p.corr * approcheG(p, x);
+
+// la garde captée : garde de boxe, et par moments la garde qui sautille (fondus de 0,5 s, décalés d'un joueur à l'autre)
+function gardeDuelG(k, x) {
+  const g = MODG.clips.DU_Garde, s = clipDG('DU_Sautille');
+  const out = [coucheDG('DU_Garde', ((x + k * 0.83) % g.dur + g.dur) % g.dur, 1)];
+  if (s) {
+    const ph = ((x / 7.0 + k * 0.5) % 1 + 1) % 1;                      // 3,5 s en garde, 3,5 s à sautiller
+    const ws = lisseG((ph - 0.5) / 0.07) * (1 - lisseG((ph - 0.93) / 0.07));
+    // les jambes et le bassin sautillent (pas d'échauffement captés), les mains restent en garde (boxe captée)
+    if (ws > 0.001) out.push(coucheDG('DU_Sautille', ((x + k * 1.1) % s.dur + s.dur) % s.dur, ws, {bras: 0, tete: 0, tronc: 0.35}));
+  }
+  return out;
+}
+// pendant le bandeau d'un quart-temps : le premier attaquant du quart dribble, le ballon au sol sur chaque temps de la
+// musique (r.t0 + NOIRE_G, r.t0 + 2·NOIRE_G… — les rebonds que pose le son), rattrapé avant le combat
+function dribbleBandeauG(k, t) {
+  const c = clipDG('DU_Dribble');
+  if (!c || !c.sol || c.sol.length < 2) return null;
+  for (const r of S.rounds) {
+    if (t < r.t0 || t >= r.t_combat) continue;
+    const a = S.attaques.find(a_ => a_.t0 >= r.t_combat - 1e-6 && a_.t0 < r.t_fin);
+    if ((a ? a.qui : (r.q + 1) % 2) !== k) return null;
+    const per = c.sol[1] - c.sol[0], s = c.sol[0] + (t - (r.t0 + NOIRE_G)) * per / NOIRE_G;
+    const lo = c.sol[0] - 0.3, sp = lo + (((s - lo) % per) + per) % per;
+    const w = lisseG((t - r.t0) / 0.2) * (1 - lisseG((t - (r.t_combat - 0.16)) / 0.16));
+    return {c, s: sp, w};
+  }
+  return null;
+}
+// le dribble court et le pivot du 3 points (temps des clips), d'après TIR3_G
+function tir3DuelG(p, x) {
+  const rel = p.ti - p.vol, A = p.t0, L = Math.max(0.05, rel - A), B = A + TIR3_G.dribble * L, Cp = A + TIR3_G.pivot * L;
+  const c = clipDG('DU_Dribble'), pv = clipDG('DU_Pivot');
+  if (!c || !pv) return null;
+  const tr = (B - A) >= TIR3_G.seuil ? TIR3_G.deux : TIR3_G.un;
+  const sD = lerp(tr[0], tr[1], cl((x - A) / Math.max(1e-3, B - A)));
+  const wD = lisseG((x - A) / Math.max(0.02, 0.2 * (B - A))) * (1 - lisseG((x - B) / Math.max(0.02, 0.12 * L)));
+  const sP = lerp(0, pv.dur, cl((x - B) / Math.max(1e-3, Cp - B)));
+  const wP = lisseG((x - (B - 0.05 * L)) / Math.max(0.02, 0.12 * L)) * (1 - lisseG((x - Cp) / Math.max(0.02, 0.16 * L)));
+  const wT = lisseG((x - (Cp - 0.06 * L)) / Math.max(0.02, 0.16 * L));        // le tir construit prend la main
+  return {A, B, Cp, rel, c, pv, sD, wD, sP, wP, wT};
+}
+// la vrille du dunk : un tour complet capté pendant la montée, puis le marteau construit
+function vrilleDuelG(p, x) {
+  const c = clipDG('DU_Vrille');
+  if (!c) return null;
+  const c1 = p.t0 + p.pre * 0.25, fin = p.ti - p.pre * 0.16, tour = 0.46;
+  const n = (fin - c1) >= 1.2 * tour ? 2 : 1, s0 = 0.05;
+  const s = s0 + n * tour * cl((x - c1) / Math.max(0.02, fin - c1));
+  const w = lisseG((x - (c1 - 0.04)) / 0.07) * (1 - lisseG((x - (fin - 0.03)) / Math.max(0.03, p.ti - fin - 0.01)));
+  return {s, w};
+}
+// mélange de deux poses (rotations locales os par os, bassin) : w = 0 → A, 1 → B
+function melangePosesG(A, B, w) {
+  if (w <= 0.001) return A;
+  if (w >= 0.999) return B;
+  return {L: A.L.map((m, k) => q2mG(slerpG(m2qG(m), m2qG(B.L[k]), w))), bassin: lpG(A.bassin, B.bassin, w), corps: A.corps || B.corps};
+}
+// les pieds plantés pendant les appuis du clip c (temps s) : D(x) donne la position x (monde) du joueur à l'instant de
+// scène x, xDe(s) l'instant de scène d'un temps du clip ; un pied au sol garde la place qu'il avait au début de son appui
+// (il compense le déplacement du joueur), et la rattrape pendant le pas suivant
+function planterDuelG(P, k, c, s, xDe, D, x, w) {
+  if (w < 0.01 || !c || !c.appuis) return;
+  const sg = k === 0 ? 1 : -1, F = fkG(P), Dx = D(x), cib = {}, Rp = {};
+  // le pied AVANT fait le pas (il suit le joueur, levé un peu tant qu'il avance) ; le pied arrière reste planté (dans
+  // la limite de ce que la jambe absorbe : au-delà il glisse, plutôt que de tendre la jambe en l'air)
+  const avant = F.X[OSG('foot_l')][2] >= F.X[OSG('foot_r')][2] ? 'l' : 'r';
+  const lev = Math.min(0.07, Math.abs(Dx - D(x - 0.04)) / KG * 0.9);
+  for (const sd of ['l', 'r']) {
+    const ph = c.appuis[sd] || [];
+    let dz = 0;
+    const i = ph.findIndex(q => s >= q[0] && s <= q[1]);
+    if (i >= 0) dz = (D(xDe(ph[i][0])) - Dx) * sg / KG;
+    else {
+      const av = ph.filter(q => q[1] < s).pop(), ap = ph.find(q => q[0] > s);
+      if (av) { const d0 = (D(xDe(av[0])) - D(xDe(av[1]))) * sg / KG; dz = ap ? d0 * (1 - lisseG((s - av[1]) / Math.max(1e-3, ap[0] - av[1]))) : d0; }
+    }
+    cib[sd] = sd === avant ? adG(F.X[OSG('foot_' + sd)], [0, lev * w, cl(dz, -0.06, 0.06) * w])
+                           : adG(F.X[OSG('foot_' + sd)], [0, 0, cl(dz, -0.22, 0.22) * w]);
+    Rp[sd] = F.R[OSG('foot_' + sd)];
+  }
+  piedsG(P, cib.l, cib.r, [Rp.l, Rp.r], null);
+}
+// les deux pieds gardent leur place au sol pendant que la scène déplace le joueur de dzm (unités, monde)
+function planterFixeG(P, k, dzm, w) {
+  if (w < 0.01) return;
+  const F = fkG(P), dz = cl(dzm * (k === 0 ? 1 : -1) / KG, -0.4, 0.4) * w;
+  piedsG(P, adG(F.X[OSG('foot_l')], [0, 0, dz]), adG(F.X[OSG('foot_r')], [0, 0, dz]), [F.R[OSG('foot_l')], F.R[OSG('foot_r')]], null);
+}
+// le ballon du dribble (repère du joueur) : dans la main droite de la reprise au lâcher ; libre ensuite, il touche le
+// parquet à l'instant « sol » du clip et remonte dans la main
+function balleDribbleG(c, s, F) {
+  const hr = OSG('hand_r'), main = adG(F.X[hr], m3vG(F.R[hr], [0, 0.06, 0.02])), R_ = 0.12;
+  const dans = [main[0], main[1] - R_ + 0.01, main[2]];
+  for (let j = 0; j < c.sol.length; j++) {
+    const l = c.lacher[j], so = c.sol[j], r_ = c.reprise[j];
+    if (s <= l || s >= r_) continue;
+    const f = s < so ? Math.pow((so - s) / (so - l), 0.85) : Math.pow((s - so) / (r_ - so), 0.85);
+    return [main[0], R_ + (dans[1] - R_) * f, main[2]];
+  }
+  return dans;
+}
+
+// la pose d'un joueur, gestes captés du duel (même rôle que poseJoueurG de 1089)
+function poseJoueurDuelG(k, x, ctx, PS, ia, deja) {
+  const F2 = PS[k];
+  const res = {k, F2, ballon: null, corps: null, flash: F2.flash || 0, yaw: 0, dx: 0};
+  if (ctx.ko) return poseKODuelG(k, x, ctx, F2, res);
+  const a = ia >= 0 ? S.attaques[ia] : null, p = a ? planG(ia) : null;
+  // la base : la garde captée, et l'humeur (fin de quart, abattu) comme en 1089
+  const base = gardeDuelG(k, x);
+  const hum = ctx.intro ? {abattu: 0, poing: 0} : humeurG(k, ctx.hud);
+  const perdu = !ctx.intro && S.gagnant !== null && S.gagnant !== undefined && k !== S.gagnant && pv(etatHud(Math.min(ctx.hud, S.ko)).cum[1 - k]) <= 0;
+  const libre = !a || (a.qui !== k && x < a.t);
+  if (!ctx.intro && libre) {
+    const fr = finRoundG(k, ctx.t);
+    if (fr) base.push({nom: fr.nom, u: fr.u, boucle: false, w: fr.w, jambes: 0.3});
+    else if (perdu) base.push({nom: 'MX_Abattu', u: 0.35 + 0.05 * Math.sin(x * 2), boucle: false, w: 0.6, jambes: 0});
+    else if (hum.abattu > 0.05) base.push({nom: 'MX_Abattu', u: 0.28 + 0.04 * Math.sin(x * 1.3 + k), boucle: false, w: hum.abattu * 0.55, jambes: 0});
+  }
+  // le dribble du bandeau (hors combat)
+  const dr = !a && !ctx.intro ? dribbleBandeauG(k, ctx.t) : null;
+  if (dr && dr.w > 0.001) base.push(coucheDG('DU_Dribble', dr.s, dr.w));
+  let P = poseCapteeG(base);
+  { const F = fkG(P); GDG = {l: F.X[OSG('hand_l')], r: F.X[OSG('hand_r')]}; }
+  if (hum.poing > 0.05 && libre && !ctx.intro && !perdu) {          // il enchaîne : poing serré levé (comme 1089)
+    const pq = hum.poing * (0.75 + 0.25 * Math.sin(x * 8 + k));
+    brasG(P, 'r', [-0.22, 1.62 + 0.08 * Math.sin(x * 8 + k), 0.12], [-1, -0.4, -0.2], pq);
+  }
+  if (dr && dr.w > 0.5) { res.ballon = 'local'; res.ballonL = balleDribbleG(dr.c, dr.s, fkG(P)); }
+  // --- l'attaque en cours, ou la réaction
+  if (a) {
+    const autre = deja[1 - k];
+    if (a.qui === k) P = attaqueDuelG(P, base, p, k, x, F2, autre, res, ia);
+    else P = reactionDuelG(P, p, k, x, F2, res, ia);
+  }
+  regardG(P, k, F2, PS[1 - k]);
+  if (!res.ballon && F2.ballon && !(a && a.qui === k)) res.ballon = 'deux_set';
+  return finirG(res, P, F2);
+}
+function finirG(res, P, F2) {
+  res.P = P;
+  res.place = placeG(res.k, res.dx ? Object.assign({}, F2, {x: F2.x + res.dx}) : F2, P.corps, res.yaw);
+  res.F = fkG(P);
+  res.ballonM = ballonMondeG(res);
+  return res;
+}
+// l'attaquant : le geste capté calé sur l'instant du coup (2 points, contre), ou capté puis construit (3 points, dunk),
+// ou construit (lancer franc)
+function attaqueDuelG(P, base, p, k, x, F2, o, res, ia) {
+  const a = p.a;
+  if (a.genre === '2' && p.nom) {
+    corrigerPlanG(p);
+    const c = MODG.clips[p.nom], K = p.cale, s = K.s(x), w = poidsCaleG(K, x);
+    P = poseCapteeG(base.concat([coucheDG(p.nom, s, w, {racine: c.racine})]));
+    res.yaw = p.yaw * w;
+    res.dx = p.dir * p.corr * approcheG(p, x);
+    planterDuelG(P, k, c, s, K.x, x_ => xAttG(p, x_), x, w);
+    // la fin du geste sur la cible (tête, torse), au plus fort autour du contact
+    const wc = w * clesG(x, [[p.ti - 0.6 * K.pe, 0], [p.ti, 1, eo], [p.ti + 0.3 * K.qe, 1], [p.ti + K.qe, 0]]);
+    if (o && wc > 0.01) {
+      const F2c = Object.assign({}, F2, {x: F2.x + res.dx}), cib = yawPtG(versJoueurG(k, F2c, pointAdvG(o, p.vise)), -res.yaw);
+      const e = p.eff, sd = e.slice(-1);
+      if (e.startsWith('hand')) { brasG(P, sd, adG(cib, [0, -0.02, -0.07]), POLE_G[sd], wc); poingG(P, sd); }
+      else if (e.startsWith('foot')) ik2G(P, OSG('thigh_' + sd), OSG('calf_' + sd), OSG('foot_' + sd), adG(cib, [0, -0.05, -0.08]), [0, 0.4, 1], wc * 0.7);
+    }
+    res.pied = p.eff && (p.eff.startsWith('foot') || p.eff.startsWith('calf'));
+    return P;
+  }
+  if (a.genre === 'contre' && p.nom) {
+    const c = MODG.clips[p.nom], K = p.cale, s = K.s(x), w = poidsCaleG(K, x);
+    P = poseCapteeG(base.concat([coucheDG(p.nom, s, w, {jambes: 0.25})]));
+    const pieds = piedsAvantG(P);
+    sautJambesG(P, (F2.haut || 0) / KG, 0, pieds);
+    // la main sur le ballon de l'autre au contact (il armait un tir)
+    const wc = w * clesG(x, [[p.ti - 0.7 * K.pe, 0], [p.ti, 1, eo], [p.ti + 0.25 * K.qe, 1], [p.ti + K.qe, 0]]);
+    const bal = o ? (o.ballonM || adG(pointAdvG(o, 'tete'), [0, 0.32 * KG, 0])) : null;   // le ballon armé au-dessus de sa tête
+    if (bal && wc > 0.01) {
+      brasG(P, 'r', adG(versJoueurG(k, F2, bal), [0, 0.06, -0.10]), [-1, -0.2, -0.4], wc);
+      poingG(P, 'r', -0.4 * wc);
+    }
+    return P;
+  }
+  if (a.genre === '3') {
+    const t3 = tir3DuelG(p, x);
+    const Pt = poseCapteeG(base);
+    const pieds = piedsAvantG(Pt);
+    const resT = {k, F2, ballon: null};
+    tirG(Pt, k, x, a, p.v, {t0: p.t0, ti: p.ti, t1: p.t1, pre: p.pre, post: p.post, vol: p.vol}, F2, resT, pieds);
+    if (!t3 || t3.wT >= 0.999) { res.ballon = resT.ballon; return Pt; }
+    const Pc = poseCapteeG(base.concat([coucheDG('DU_Dribble', t3.sD, t3.wD), coucheDG('DU_Pivot', t3.sP, t3.wP, {racine: true})]));
+    // il protège le ballon de côté pendant le dribble, le pivot le remet face à l'adversaire
+    res.yaw = 1.75 * (t3.wD * 0.6 + t3.wP * (1 - t3.sP / t3.pv.dur)) * (1 - t3.wT);
+    const Pm = melangePosesG(Pc, Pt, t3.wT);
+    if (t3.wT > 0.5) res.ballon = resT.ballon || 'deux';
+    else if (t3.wD > 0.5) { res.ballon = 'local'; res.ballonL = balleDribbleG(t3.c, t3.sD, fkG(Pm)); }
+    else res.ballon = 'deux';
+    return Pm;
+  }
+  if (a.genre === 'dunk') {
+    const Pd = poseCapteeG(base);
+    const resD = {k, F2, ballon: null};
+    gesteG(Pd, k, x, a, ia, F2, o, resD);
+    const vr = p.nom ? vrilleDuelG(p, x) : null;
+    res.ballon = resD.ballon;
+    if (!vr || vr.w < 0.001) return Pd;
+    const Pv = poseCapteeG(base.concat([coucheDG('DU_Vrille', vr.s, 1)]));
+    if (vr.w > 0.5) res.ballon = 'droite';                              // le ballon dans la main droite pendant la vrille
+    return melangePosesG(Pd, Pv, vr.w);
+  }
+  gesteG(P, k, x, a, ia, F2, o, res);                                   // lancer franc : le geste construit de 1089
+  return P;
+}
+// le défenseur : le coup reçu capté (2 et 3 points), le reste construit (dunk qui l'écrase, contre, lancer franc)
+function reactionDuelG(P, p, k, x, F2, res, ia) {
+  const a = p.a;
+  if (p.recu && x >= p.ti - 0.07) {
+    const c = MODG.clips[p.recu], post = Math.max(0.08, p.t1 - p.ti);
+    const s = cl(c.contact + (x - p.ti) * Math.min(VMAX_G, (Math.min(0.75, c.dur - c.contact)) / post), 0, c.dur);
+    const w = lisseG((x - (p.ti - 0.07)) / 0.07) * (1 - lisseG((x - (p.t1 - 0.5 * post)) / (0.5 * post)));
+    const base = gardeDuelG(k, x);
+    P = poseCapteeG(base.concat([coucheDG(p.recu, s, w)]));
+    const xr = p.ti - 0.07;                                           // les pieds restent où ils étaient au coup
+    planterFixeG(P, k, poses3(xr, xr)[k].x - poses3(x, x)[k].x, w);
+    return P;
+  }
+  reactionG(P, k, x, a, ia, F2, res);
+  return P;
+}
+// le K.O. — le perdant : il vacille, le coup du K.O. (S.ko + 0,35) le sonne (Stunned), puis il est balayé (Sweep_Fall)
+// et touche le sol à S.ko + 1,85 (le bruit de la chute), puis reste allongé et respire ; le gagnant : 1089
+function poseKODuelG(k, x, ctx, F2, res) {
+  const u = ctx.t - S.ko, perd = S.gagnant === null || S.gagnant === undefined || k !== S.gagnant;
+  if (!perd) return poseKOG(k, x, ctx, F2, res);
+  const so = clipDG('DU_Sonne'), ch = MODG.clips.DU_Chute;
+  const c = gardeDuelG(k, x);
+  c.push({nom: 'MX_Abattu', u: 0.3, boucle: false, w: 0.5 * lisseG(u / 0.3) * (1 - lisseG((u - 0.3) / 0.1)), jambes: 0});
+  if (so) c.push(coucheDG('DU_Sonne', cl(so.contact + (u - 0.35) * 0.9, 0, so.dur), lisseG((u - 0.28) / 0.07)));
+  const wC = lisseG((u - 0.8) / 0.16);
+  if (wC > 0.001) c.push(coucheDG('DU_Chute', cl(ch.contact + (u - 1.85), 0, ch.dur), wC, {racine: true}));
+  const P = poseCapteeG(c);
+  if (u > 1.95) tourneAxeG(P, OSG('spine_02'), AX_G.x, 0.025 * Math.sin((u - 1.95) * 3.2));   // il respire
+  res.flash = u < 0.08 ? 1 - u / 0.08 : 0;
+  res.P = P;
+  res.place = placeG(k, F2, P.corps);
+  res.F = fkG(P);
+  res.ballonM = null;
+  return res;
+}
+// l'effecteur de l'attaque i (traînée lumineuse) : le point de pointsG qui frappe
+function effecteurG(i) {
+  if (!DUEL_G.pret) return null;
+  const p = planG(i);
+  return {hand_l: 'maB', hand_r: 'maA', lowerarm_l: 'maB', lowerarm_r: 'maA', foot_l: 'piedA', foot_r: 'piedB', calf_l: 'piedA', calf_r: 'piedB'}[p.eff] || null;
+}
+
+// le ballon tenu (monde) : dans la main droite (tir), entre les deux mains, au-dessus de la tête (contre armé)
+function ballonMondeG(J) {
+  if (!J.ballon) return null;
+  if (J.ballon === 'local') return versMondeG(J.place, J.ballonL);           // 1090 : le ballon du dribble capté
+  const F = J.F, hr = OSG('hand_r'), hl = OSG('hand_l');
+  const pr = adG(F.X[hr], m3vG(F.R[hr], [0, 0.10, 0])), pl = adG(F.X[hl], m3vG(F.R[hl], [0, 0.10, 0]));
+  let p;
+  if (J.ballon === 'deux' || J.ballon === 'deux_set') p = adG(lpG(pr, pl, 0.5), [0, 0.02, 0.07]);
+  else p = adG(pr, m3vG(F.R[hr], [-0.11, 0.04, 0]));
+  return versMondeG(J.place, p);
+}
+
+// ---------------------------------------------------------------------------------------------- les points utiles
+// Les points que les effets de la scène 3D canvas attendent (Q3 : torse, tête, épaule et main du bras qui frappe,
+// hanche, pieds, ballon), lus sur le squelette du modèle.
+function pointsG(J) {
+  const F = J.F, W_ = q => versMondeG(J.place, q), o = n => F.X[OSG(n)];
+  const tete = adG(o('Head'), m3vG(F.R[OSG('Head')], [0, 0.09, 0.03]));
+  return {hanche: W_(o('pelvis')), torse: W_(lpG(o('spine_02'), o('spine_03'), 0.5)), tete: W_(tete), cou: W_(o('neck_01')),
+          epA: W_(o('upperarm_r')), maA: W_(adG(o('hand_r'), m3vG(F.R[OSG('hand_r')], [0, 0.08, 0]))),
+          maB: W_(adG(o('hand_l'), m3vG(F.R[OSG('hand_l')], [0, 0.08, 0]))), piedA: W_(o('foot_l')), piedB: W_(o('foot_r')),
+          ballon: J.ballonM, J: null, F: J.F2};
+}
+// les matrices de peau (placement × os × inverse du repos) d'un joueur
+function peauG(J, mir) {
+  const O = MODG.os, nb = O.noms.length, out = new Float32Array(24 * 16);
+  for (let k = 0; k < nb; k++) {
+    const m = M4G.mul(J.place, M4G.de3(J.F.R[k], J.F.X[k]));
+    out.set(M4G.mul(mir || M4G.id(), M4G.mul(m, O.ibm.subarray(k * 16, k * 16 + 16))), k * 16);
+  }
+  return out;
+}
+</script>
+<script id="scenegl2" type="text/plain">
+'use strict';
+// =====================================================================================================================
+// 1089 — LE RENDU WEBGL2 (moteur repris de G3D : programmes, maillages, textures, carte d'ombre, éclairage linéaire,
+// brume, tonalité) et l'arène : parquet (lames, lignes, reflets des joueurs), gradins et foule (instances), projecteurs
+// et faisceaux, écran géant, confettis, effets lumineux ; puis les calques 2D de la scène 2D par-dessus.
+// =====================================================================================================================
+const VS_PERSO_G = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aU;
+layout(location=3) in vec4 aB; layout(location=4) in vec4 aWt; layout(location=5) in float aCls;
+uniform mat4 uOs[24]; uniform mat4 uVP;
+out vec3 vW, vN, vB; out vec2 vU; out float vCls;
+void main(){
+  vec4 wt = aWt / max(dot(aWt, vec4(1.0)), 1e-4);
+  mat4 S = uOs[int(aB.x)] * wt.x + uOs[int(aB.y)] * wt.y + uOs[int(aB.z)] * wt.z + uOs[int(aB.w)] * wt.w;
+  // le short AMPLE (basket) : le tissu du fichier est décollé de la peau et prolongé jusqu'au genou ; le maillot flotte un peu
+  // (jambes : rayon imposé autour de l'axe de chaque cuisse, qui s'évase vers le bas ; hanches : décollé le long de la normale)
+  vec3 p = aP; float k = floor(aCls + 0.5), ax = abs(p.x);
+  if ((k > 2.5 && k < 4.5) || (k < 0.5 && p.y > 0.555 && p.y < 0.70 && ax < 0.26)) {
+    vec2 axe = vec2(sign(p.x) * 0.114, -0.036), d = p.xz - axe; float r = length(d);
+    if (p.y < 0.86 && r > 0.02) { float R = 0.118 + 0.022 * smoothstep(0.86, 0.58, p.y); p.xz = axe + d / r * max(r + 0.008, R); }
+    else p += normalize(aN) * 0.012;
+  }
+  else if (k < 2.5 && p.y > 0.96 && p.y < 1.42 && ax < 0.22) p += normalize(aN) * 0.007;
+  vec4 w = S * vec4(p, 1.0);
+  vW = w.xyz; vN = mat3(S) * aN; vU = aU; vB = aP; vCls = aCls;
+  gl_Position = uVP * w;
+}`;
+// les tenues : régions calculées sur la pose de repos du modèle (bras en croix, +z devant) — maillot SANS manches
+// (emmanchures profondes, bretelles), liseré, numéro devant et dans le dos, short ample (classes du fichier), liseré du
+// bas, bande sur le côté, chaussettes montantes, baskets (dessus, talon, semelle), poignets, bandeau
+const FS_PERSO_G = `#version 300 es
+precision highp float;
+in vec3 vW, vN, vB; in vec2 vU; in float vCls;
+uniform int uMode; uniform sampler2D uTx, uNum;
+uniform vec3 uMaillot, uAccent, uShort, uNeon, uChaussure, uCheveux;
+uniform vec3 uKey, uKeyCol, uFill, uRimDir, uRimCol, uEye, uBrume;
+uniform vec4 uPt; uniform vec3 uPtCol; uniform float uFlash, uPeauK, uFantome, uMiroir;
+out vec4 o;
+vec3 lin(vec3 c){ return pow(max(c, vec3(0.0)), vec3(2.2)); }
+void main(){
+  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+  vec3 v = normalize(uEye - vW);
+  vec4 tx = texture(uTx, vU);
+  vec3 base; float spec = 0.10, durete = 18.0, tissu = 0.0;
+  if (uMode == 1) { base = tx.rgb; spec = 0.5; durete = 60.0; }
+  else if (uMode == 2) { base = uCheveux * tx.r * 1.5; if (tx.a < 0.35) discard; spec = 0.08; }
+  else {
+    int k = int(vCls + 0.5); vec3 p = vB; float ax = abs(p.x);
+    base = tx.rgb * uPeauK; spec = 0.22; durete = 22.0;
+    bool tete = p.y > 1.585;
+    float xmax = p.y < 1.27 ? 0.26 : mix(0.212, 0.148, smoothstep(1.27, 1.43, p.y));
+    bool devant = p.z > -0.035;
+    float nk = devant ? 1.405 : 1.50, nw = devant ? 0.082 : 0.078;
+    bool col = p.y > nk && ax < nw + (p.y - nk) * 1.05;
+    bool col2 = p.y > nk - 0.016 && ax < nw + 0.016 + (p.y - nk + 0.016) * 1.05;
+    bool torse = !tete && p.y > 0.955 && p.y < 1.592 && ax < xmax && k <= 2;
+    if (torse && !col) {
+      tissu = 1.0; base = uMaillot; spec = 0.12; durete = 10.0;
+      if (col2 || xmax - ax < 0.016 || p.y < 0.975) base = uAccent;
+      // le numéro : devant (petit), dans le dos (grand)
+      vec2 q = vec2(-1.0);
+      if (p.z > 0.03 && ax < 0.10 && p.y > 1.12 && p.y < 1.33) q = vec2(0.5 + p.x / 0.20, (1.33 - p.y) / 0.21);
+      if (p.z < -0.06 && ax < 0.135 && p.y > 1.07 && p.y < 1.38) q = vec2(0.5 - p.x / 0.27, (1.38 - p.y) / 0.31);
+      if (q.x >= 0.0) { vec4 nu = texture(uNum, q); base = mix(base, nu.rgb, nu.a); }
+    } else if (k == 3 || k == 4 || (k == 0 && p.y > 0.555 && p.y < 0.70 && ax < 0.26)) {
+      tissu = 1.0; base = uShort; spec = 0.18; durete = 14.0;
+      if (p.y < 0.578 || (ax > 0.150 && abs(p.z + 0.02) < 0.024) || p.y > 0.995) base = uAccent;
+    } else if (!tete && (k == 5 || k == 6 || k == 0) && p.y < 0.36 && p.y > 0.002) {
+      if (p.y < 0.078 || k == 6) {
+        tissu = 1.0; base = uChaussure; spec = 0.35; durete = 30.0;
+        if (p.z < -0.07 && p.y > 0.024) base = uNeon;
+        if (p.y < 0.026 || k == 6) base = vec3(0.95, 0.95, 0.97);
+      } else { tissu = 1.0; base = vec3(0.93, 0.93, 0.96); spec = 0.05; if (p.y > 0.30 && p.y < 0.335) base = uAccent; }
+    } else if (k == 5 && p.y > 1.30 && ax > 0.55) { tissu = 1.0; base = uNeon; spec = 0.1; }
+    if (tete && p.y > 1.728 && p.y < 1.766) { tissu = 1.0; base = uNeon; spec = 0.1; }
+  }
+  vec3 c = lin(base);
+  float wrap = max((dot(n, uKey) + 0.3) / 1.3, 0.0);
+  vec3 amb = mix(vec3(0.045, 0.035, 0.08), vec3(0.17, 0.16, 0.27), n.y * 0.5 + 0.5);
+  vec3 col = c * (amb + wrap * uKeyCol + max(dot(n, uFill), 0.0) * vec3(0.10, 0.10, 0.16));
+  float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6);
+  col += uRimCol * rim * (0.25 + 0.75 * max(dot(n, uRimDir), 0.0)) * (uMode == 0 && tissu < 0.5 ? (vB.y > 1.56 ? 0.22 : 0.45) : 0.8);
+  vec3 h = normalize(uKey + v);
+  col += uKeyCol * pow(max(dot(n, h), 0.0), durete) * spec;
+  vec3 lp = uPt.xyz - vW; float ld = length(lp);
+  col += c * uPtCol * uPt.w * 0.32 * max(dot(n, lp / max(ld, 1.0)), 0.0) / (1.0 + ld * ld / 40000.0);
+  col += vec3(uFlash) * 0.7;
+  float f = clamp((length(uEye - vW) - 2600.0) / 9000.0, 0.0, 0.6);
+  col = mix(col, lin(uBrume), f);
+  col *= 1.18;
+  col = clamp((col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14), 0.0, 1.0);
+  col = pow(col, vec3(1.0 / 2.2));
+  if (uFantome > 0.0) { o = vec4(uRimCol * uFantome, 1.0); return; }
+  o = vec4(col, 1.0);
+}`;
+const VS_STAT_G = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aC; layout(location=3) in vec2 aU; layout(location=4) in float aE;
+uniform mat4 uVP, uM;
+out vec3 vW, vN, vC, vO; out vec2 vU; out float vE;
+void main(){ vec4 w = uM * vec4(aP, 1.0); vW = w.xyz; vN = mat3(uM) * aN; vC = aC; vU = aU; vE = aE; vO = aP; gl_Position = uVP * w; }`;
+const FS_STAT_G = `#version 300 es
+precision highp float;
+in vec3 vW, vN, vC, vO; in vec2 vU; in float vE;
+uniform int uMode; uniform sampler2D uTx; uniform float uT, uExc; uniform vec3 uEye, uBrume, uKey, uKeyCol, uCol;
+out vec4 o;
+vec3 lin(vec3 c){ return pow(max(c, vec3(0.0)), vec3(2.2)); }
+void main(){
+  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+  vec3 base = vC * uCol; float em = vE;
+  if (uMode == 1) { base = texture(uTx, vU).rgb; em = 0.7 + 0.6 * smoothstep(0.15, 0.6, max(base.r, max(base.g, base.b))); base *= 0.85; }
+  if (uMode == 2) {                                                 // les panneaux lumineux : des chevrons qui défilent
+    float s = fract((vU.x - uT * 420.0) / 120.0 + vU.y * 0.25);
+    float m = step(s, 0.42) * step(0.15, vU.y) * step(vU.y, 0.85);
+    base = mix(vec3(0.03, 0.025, 0.06), vC, m); em = m * (0.75 + 0.25 * uExc);
+  }
+  if (uMode == 3) {                                                 // le ballon : orange, coutures sombres
+    vec3 q = normalize(vO);
+    float cou = min(min(abs(q.x), abs(q.y)), abs(length(q.xz - vec2(0.0, 0.0)) - 0.0 + abs(q.z) - 0.72));
+    base = vec3(0.92, 0.43, 0.13) * (1.0 - 0.85 * (1.0 - smoothstep(0.025, 0.05, min(abs(q.x), abs(q.y)))));
+    em = 0.0;
+  }
+  vec3 c = lin(base);
+  vec3 amb = mix(vec3(0.03, 0.025, 0.06), vec3(0.12, 0.11, 0.2), n.y * 0.5 + 0.5);
+  vec3 col = c * (amb + max(dot(n, uKey), 0.0) * uKeyCol * (uMode == 3 ? 1.0 : 0.35)) + c * em * 1.6;
+  if (uMode == 3) { vec3 v = normalize(uEye - vW), h = normalize(uKey + v); col += uKeyCol * pow(max(dot(n, h), 0.0), 30.0) * 0.25; }
+  float f = clamp((length(uEye - vW) - 2600.0) / 9000.0, 0.0, 0.62) * (1.0 - em * 0.6);
+  col = mix(col, lin(uBrume), f);
+  col *= 1.18;
+  col = clamp((col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14), 0.0, 1.0);
+  o = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);
+}`;
+// le parquet : lames et lignes (texture), flaques de lumière, faisceaux, ombre portée, reflets des projecteurs ;
+// l'alpha laisse voir le reflet des joueurs dessiné juste avant (miroir)
+const VS_SOL_G = `#version 300 es
+layout(location=0) in vec3 aP; uniform mat4 uVP, uLVP; uniform vec4 uZone;
+out vec3 vW; out vec2 vU; out vec4 vL;
+void main(){ vW = aP; vU = (aP.xz - uZone.xy) / uZone.zw + 0.5; vL = uLVP * vec4(aP, 1.0); gl_Position = uVP * vec4(aP, 1.0); }`;
+const FS_SOL_G = `#version 300 es
+precision highp float; precision highp sampler2DShadow;
+in vec3 vW; in vec2 vU; in vec4 vL;
+uniform sampler2D uTx; uniform sampler2DShadow uSM; uniform vec3 uEye, uBrume, uColA, uColB;
+uniform vec4 uSpot[4]; uniform vec3 uSpotC[4]; uniform vec4 uJ[2]; uniform vec3 uFeux[12]; uniform float uExc; uniform vec4 uPt; uniform vec3 uPtCol;
+out vec4 o;
+vec3 lin(vec3 c){ return pow(max(c, vec3(0.0)), vec3(2.2)); }
+float ombre(){
+  vec3 p = vL.xyz / vL.w * 0.5 + 0.5;
+  if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;
+  float s = 0.0; vec2 t = vec2(1.0 / 1024.0);
+  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) s += texture(uSM, vec3(p.xy + vec2(x, y) * t * 1.5, p.z - 0.002));
+  return s / 9.0;
+}
+void main(){
+  bool dedans = vU.x > 0.0 && vU.x < 1.0 && vU.y > 0.0 && vU.y < 1.0;
+  vec4 t = dedans ? texture(uTx, vU) : vec4(0.05, 0.04, 0.07, 1.0);
+  vec3 c = lin(t.rgb);
+  float r = length(vW.xz * vec2(1.0, 1.5));
+  float sh = ombre();
+  vec3 lum = vec3(0.07, 0.06, 0.11) + vec3(1.0, 0.95, 0.88) * (0.95 * exp(-r * r / (2300.0 * 2300.0))) * mix(0.25, 1.0, sh);
+  for (int i = 0; i < 4; i++) { float d = length(vW.xz - uSpot[i].xy); lum += uSpotC[i] * uSpot[i].w * (1.0 - smoothstep(uSpot[i].z * 0.7, uSpot[i].z, d)) * mix(0.4, 1.0, sh); }
+  for (int j = 0; j < 2; j++) { float d = length(vW.xz - uJ[j].xy); lum += (j == 0 ? uColA : uColB) * uJ[j].w * exp(-d * d / (uJ[j].z * uJ[j].z)); }
+  vec3 lp = uPt.xyz - vW; float ld = length(lp); lum += uPtCol * uPt.w * max(lp.y / max(ld, 1.0), 0.0) / (1.0 + ld * ld / 120000.0);
+  vec3 col = c * lum;
+  vec3 v = normalize(uEye - vW), rf = reflect(-v, vec3(0.0, 1.0, 0.0));
+  float sp = 0.0; for (int i = 0; i < 12; i++) sp += pow(max(dot(rf, normalize(uFeux[i] - vW)), 0.0), 700.0);
+  col += vec3(1.0, 0.94, 0.82) * sp * 1.6 * t.a;
+  float f = clamp((length(uEye - vW) - 2600.0) / 9000.0, 0.0, 0.62);
+  col = mix(col, lin(uBrume), f);
+  col *= 1.18;
+  col = clamp((col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14), 0.0, 1.0);
+  o = vec4(pow(col, vec3(1.0 / 2.2)), dedans ? mix(1.0, 0.74, t.a) : 1.0);
+}`;
+// la foule : un panneau par siège, tourné vers la caméra (silhouettes de la scène 3D canvas, assises ou debout)
+const VS_FOULE_G = `#version 300 es
+layout(location=0) in vec2 aQ; layout(location=1) in vec4 aI; layout(location=2) in vec4 aJ;
+uniform mat4 uVP; uniform vec3 uCamR; uniform float uT, uExc;
+out vec2 vU; out vec3 vW; out float vD;
+void main(){
+  float debout = clamp((uExc - aJ.z) * 2.6, 0.0, 1.0);
+  float saut = debout * (12.0 + 22.0 * abs(sin(uT * 8.5 + aI.w)));
+  float cell = (debout > 0.5 ? aJ.y : aJ.x) + aJ.w * 6.0;
+  vec3 p = aI.xyz + uCamR * (aQ.x - 0.5) * 200.0 + vec3(0.0, (0.9 - aQ.y) * 400.0 * -1.0 + 360.0 + saut, 0.0);
+  p.y = aI.y + (1.0 - aQ.y) * 400.0 - 40.0 + saut;
+  vU = vec2((cell + aQ.x) / 12.0, aQ.y); vW = p; vD = debout;
+  gl_Position = uVP * vec4(p, 1.0);
+}`;
+const FS_FOULE_G = `#version 300 es
+precision highp float;
+in vec2 vU; in vec3 vW; in float vD; uniform sampler2D uTx; uniform vec3 uEye, uBrume; out vec4 o;
+void main(){ vec4 t = texture(uTx, vU); if (t.a < 0.5) discard;
+  vec3 c = t.rgb * mix(0.5, 0.75, vD); float f = clamp((length(uEye - vW) - 3500.0) / 12000.0, 0.0, 0.3); o = vec4(mix(c, uBrume, f), 1.0); }`;
+// les lueurs : projecteurs, flashs des appareils photo, petites lumières du haut, brume (additives)
+const VS_SPRITE_G = `#version 300 es
+layout(location=0) in vec2 aQ; layout(location=1) in vec4 aI; layout(location=2) in vec4 aC;
+uniform mat4 uVP; uniform vec3 uCamR, uCamU;
+out vec2 vQ; out vec4 vC;
+void main(){ vec3 p = aI.xyz + (uCamR * (aQ.x - 0.5) + uCamU * (aQ.y - 0.5)) * aI.w; vQ = aQ * 2.0 - 1.0; vC = aC; gl_Position = uVP * vec4(p, 1.0); }`;
+const FS_SPRITE_G = `#version 300 es
+precision highp float; in vec2 vQ; in vec4 vC; out vec4 o;
+void main(){ float r = dot(vQ, vQ); if (r > 1.0) discard; float a = exp(-r * 4.5) + 0.35 * exp(-r * 18.0); o = vec4(vC.rgb * vC.a * a, 1.0); }`;
+// les faisceaux des projecteurs : des cônes additifs, doux sur les bords
+const VS_FAIS_G = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC;
+uniform mat4 uVP; out vec3 vW, vN; out vec4 vC;
+void main(){ vW = aP; vN = aN; vC = aC; gl_Position = uVP * vec4(aP, 1.0); }`;
+const FS_FAIS_G = `#version 300 es
+precision highp float; in vec3 vW, vN; in vec4 vC; uniform vec3 uEye; out vec4 o;
+void main(){ float f = pow(abs(dot(normalize(vN), normalize(uEye - vW))), 1.6); o = vec4(vC.rgb * vC.a * f, 1.0); }`;
+// les confettis (instances) : un petit rectangle qui tourne et papillonne
+const VS_CONF_G = `#version 300 es
+layout(location=0) in vec2 aQ; layout(location=1) in vec4 aI; layout(location=2) in vec4 aC;
+uniform mat4 uVP; uniform vec3 uCamR, uCamU; out vec3 vC;
+void main(){ float c = cos(aI.w), s = sin(aI.w); vec2 q = (aQ - 0.5) * vec2(44.0, 28.0 * aC.a + 2.0);
+  vec2 r = vec2(c * q.x - s * q.y, s * q.x + c * q.y); vec3 p = aI.xyz + uCamR * r.x + uCamU * r.y; vC = aC.rgb * (0.55 + 0.45 * aC.a); gl_Position = uVP * vec4(p, 1.0); }`;
+const FS_CONF_G = `#version 300 es
+precision highp float; in vec3 vC; out vec4 o; void main(){ o = vec4(vC, 1.0); }`;
+// l'anti-crénelage (FXAA, une passe plein écran) : l'image est rendue dans une texture, puis lissée sur ses bords
+const VS_ECRAN_G = `#version 300 es
+out vec2 vU; void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vU = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+const FS_FXAA_G = `#version 300 es
+precision highp float; uniform sampler2D uA; uniform vec2 uPx; in vec2 vU; out vec4 o;
+float lum(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
+void main(){
+  vec3 nw = texture(uA, vU + vec2(-1.0, -1.0) * uPx).rgb, ne = texture(uA, vU + vec2(1.0, -1.0) * uPx).rgb;
+  vec3 sw = texture(uA, vU + vec2(-1.0, 1.0) * uPx).rgb, se = texture(uA, vU + vec2(1.0, 1.0) * uPx).rgb, m = texture(uA, vU).rgb;
+  float a = lum(nw), b = lum(ne), c = lum(sw), d = lum(se), e = lum(m);
+  float mn = min(e, min(min(a, b), min(c, d))), mx = max(e, max(max(a, b), max(c, d)));
+  if (mx - mn < max(0.05, mx * 0.15)) { o = vec4(m, 1.0); return; }          // pas de bord : rien à lisser
+  vec2 dir = vec2(-((a + b) - (c + d)), (a + c) - (b + d));
+  float red = max((a + b + c + d) * 0.03125, 1.0 / 128.0), rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + red);
+  dir = clamp(dir * rcp, -8.0, 8.0) * uPx;
+  vec3 A = 0.5 * (texture(uA, vU - dir / 6.0).rgb + texture(uA, vU + dir / 6.0).rgb);
+  vec3 B = A * 0.5 + 0.25 * (texture(uA, vU - dir * 0.5).rgb + texture(uA, vU + dir * 0.5).rgb);
+  float l = lum(B); o = vec4((l < mn || l > mx) ? A : B, 1.0);
+}`;
+const VS_OMBRE_G = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=3) in vec4 aB; layout(location=4) in vec4 aWt;
+uniform mat4 uOs[24]; uniform mat4 uLVP; uniform int uPeau; uniform mat4 uM;
+void main(){ vec3 p = aP;
+  if (uPeau == 1) { vec4 wt = aWt / max(dot(aWt, vec4(1.0)), 1e-4); mat4 S = uOs[int(aB.x)] * wt.x + uOs[int(aB.y)] * wt.y + uOs[int(aB.z)] * wt.z + uOs[int(aB.w)] * wt.w; p = (S * vec4(p, 1.0)).xyz; }
+  else p = (uM * vec4(p, 1.0)).xyz;
+  gl_Position = uLVP * vec4(p, 1.0); }`;
+const FS_OMBRE_G = `#version 300 es
+precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }`;
+
+// ---------------------------------------------------------------------------------------------- outils WebGL (de G3D)
+function shaderG(vs, fs) {
+  const gl = GLG;
+  const mk = (t, s_) => { const sh = gl.createShader(t); gl.shaderSource(sh, s_); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+  const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const U = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), nom = a.name.replace(/\[0\]$/, ''); U[nom] = gl.getUniformLocation(p, a.name); }
+  return {p, U};
+}
+function textureG(src, repeter = false, mip = true) {
+  const gl = GLG, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+  const w = repeter ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
+  if (mip) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+  else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  return t;
+}
+// un maillage du modèle (attributs bruts du fichier) → VAO
+function primG(q) {
+  const gl = GLG, vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const att = (loc, data, nb, type, norm) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, nb, type, norm, 0, 0); };
+  att(0, q.pos, 3, gl.FLOAT, false); att(1, q.nor, 3, gl.BYTE, true); att(2, q.uv, 2, gl.UNSIGNED_SHORT, true);
+  att(3, q.jnt, 4, gl.UNSIGNED_BYTE, false); att(4, q.wgt, 4, gl.UNSIGNED_BYTE, true); att(5, q.cls, 1, gl.UNSIGNED_BYTE, false);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, q.idx, gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return {vao, n: q.ni, type: q.i32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT};
+}
+// une géométrie simple (positions, normales, couleurs, uv, émission) → VAO
+class GeoG {
+  constructor() { this.p = []; this.n = []; this.c = []; this.u = []; this.e = []; this.i = []; }
+  v(p, n, c, u, e = 0) { this.p.push(...p); this.n.push(...n); this.c.push(...c); this.u.push(...(u || [0, 0])); this.e.push(e); return this.p.length / 3 - 1; }
+  quad(a, b, c_, d, col, e = 0, uv = null) {
+    const n = nrmG(crsG(sbG(b, a), sbG(d, a))), k = this.v(a, n, col, uv ? uv[0] : [0, 0], e);
+    this.v(b, n, col, uv ? uv[1] : [1, 0], e); this.v(c_, n, col, uv ? uv[2] : [1, 1], e); this.v(d, n, col, uv ? uv[3] : [0, 1], e);
+    this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  }
+  boite(c, h, col, e = 0) {
+    const [x, y, z] = c, [a, b, d] = h, P = (i, j, k) => [x + i * a, y + j * b, z + k * d];
+    this.quad(P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), col, e); this.quad(P(1, -1, -1), P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), col, e);
+    this.quad(P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1), P(-1, 1, -1), col, e); this.quad(P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1), col, e);
+    this.quad(P(1, -1, 1), P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), col, e); this.quad(P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1), col, e);
+  }
+  vao() {
+    const gl = GLG, vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const b = (loc, d, nb) => { const x = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, nb, gl.FLOAT, false, 0, 0); };
+    b(0, this.p, 3); b(1, this.n, 3); b(2, this.c, 3); b(3, this.u, 2); b(4, this.e, 1);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(this.i), gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    return {vao, n: this.i.length, type: gl.UNSIGNED_INT};
+  }
+}
+function sphereG(seg = 18) {
+  const g_ = new GeoG();
+  for (let a = 0; a <= seg; a++) for (let b = 0; b <= seg; b++) {
+    const th = a / seg * Math.PI, ph = b / seg * Math.PI * 2, n = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)];
+    g_.v(n, n, [1, 1, 1], [b / seg, a / seg]);
+    if (a < seg && b < seg) { const i = a * (seg + 1) + b; g_.i.push(i, i + seg + 1, i + 1, i + 1, i + seg + 1, i + seg + 2); }
+  }
+  return g_;
+}
+// des instances : un quadrilatère (0..1) + attributs par instance (tampon dynamique si dyn)
+function instancesG(nbAttr, dyn) {
+  const gl = GLG, vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const tampons = [];
+  for (let i = 0; i < nbAttr; i++) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(1 + i); gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1 + i, 1); tampons.push(b); }
+  gl.bindVertexArray(null);
+  return {vao, tampons, n: 0, dyn};
+}
+function remplirG(I, datas) {
+  const gl = GLG; I.n = datas[0].length / 4;
+  datas.forEach((d, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, I.tampons[i]); gl.bufferData(gl.ARRAY_BUFFER, d instanceof Float32Array ? d : new Float32Array(d), I.dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); });
+}
+const hexG = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+
+// ---------------------------------------------------------------------------------------------- mise en route
+async function initG() {
+  CVG = document.createElement('canvas');
+  CVG.width = Math.round(W * RES_G.k); CVG.height = Math.round(H * RES_G.k);
+  const gl = CVG.getContext('webgl2', {antialias: RES_G.msaa, preserveDrawingBuffer: true, alpha: false, premultipliedAlpha: false});
+  if (!gl) throw new Error('WebGL2 indisponible');
+  GLG = gl;
+  PRG.perso = shaderG(VS_PERSO_G, FS_PERSO_G); PRG.stat = shaderG(VS_STAT_G, FS_STAT_G); PRG.sol = shaderG(VS_SOL_G, FS_SOL_G);
+  PRG.foule = shaderG(VS_FOULE_G, FS_FOULE_G); PRG.sprite = shaderG(VS_SPRITE_G, FS_SPRITE_G); PRG.fais = shaderG(VS_FAIS_G, FS_FAIS_G);
+  PRG.conf = shaderG(VS_CONF_G, FS_CONF_G); PRG.ombre = shaderG(VS_OMBRE_G, FS_OMBRE_G); PRG.fxaa = shaderG(VS_ECRAN_G, FS_FXAA_G);
+  // la cible de rendu intermédiaire (couleur + profondeur) pour l'anti-crénelage
+  const ct = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ct); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, CVG.width, CVG.height);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, CVG.width, CVG.height);
+  const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ct, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  GEOG.cible = {fb, tex: ct, vao: gl.createVertexArray()};
+  // le modèle
+  if (!MODG) {
+    const r = await fetch('../algo/modeles/joueurs3d.bin', {cache: 'force-cache'});
+    if (!r.ok) throw new Error('modèle absent (' + r.status + ')');
+    MODG = lireModeleG(await r.arrayBuffer());
+  }
+  // 1090 : les mouvements captés du duel (fichier séparé) ; absents ou illisibles → les gestes construits de 1089
+  if (!DUEL_G.pret) {
+    try {
+      const rd = await fetch('../algo/modeles/duel_mouvements.bin', {cache: 'force-cache'});
+      if (!rd.ok) throw new Error('mouvements du duel absents (' + rd.status + ')');
+      brancherDuelG(lireDuelG(await rd.arrayBuffer(), MODG.os));
+    } catch (e) { DUEL_G.pret = false; DUEL_G.erreur = String(e && e.message || e); }
+  }
+  GEOG.corps = primG(MODG.corps); GEOG.yeux = primG(MODG.yeux); GEOG.cheveux = primG(MODG.cheveux); GEOG.sourcils = primG(MODG.sourcils);
+  const img = async nom => createImageBitmap(new Blob([MODG.images[nom]], {type: 'image/jpeg'}));
+  TEXG.peau = textureG(await img('peau_H_fonce')); TEXG.yeux = textureG(await img('yeux')); TEXG.cheveux = textureG(await img('cheveux1'));
+  // la carte d'ombre (lumière du haut)
+  const SMt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, SMt);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 1024, 1024);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, SMt, 0);
+  gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  SMG = {tex: SMt, fbo};
+  areneG();
+}
+// le numéro de maillot : chiffres blancs cernés de la couleur vive (texture), rien si le numéro n'est pas connu
+function texNumeroG(k) {
+  const c = toile(256, 256), x = c.getContext('2d'), num = String((S.numeros || [])[k] || '').replace(/[^0-9]/g, '').slice(0, 2);
+  if (num) {
+    x.font = `400 ${num.length > 1 ? 150 : 190}px "Bungee", "Barlow Condensed", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineJoin = 'round'; x.lineWidth = 22; x.strokeStyle = S.couleurs[k].neon; x.strokeText(num, 128, 136);
+    x.fillStyle = '#F7F7FA'; x.fillText(num, 128, 136);
+  }
+  return textureG(c, false);
+}
+// le parquet : lames claires vernies, lignes du terrain, cercle central et raquettes aux couleurs des équipes (aplats)
+const SOL_G = {cx: 0, cz: 0, w: 10800, h: 6600, px: 2048};
+function texParquetG() {
+  const Wp = SOL_G.px, Hp = Math.round(SOL_G.px * SOL_G.h / SOL_G.w), c = toile(Wp, Hp), x = c.getContext('2d');
+  const X = v => (v + SOL_G.w / 2) / SOL_G.w * Wp, Z = v => (v + SOL_G.h / 2) / SOL_G.h * Hp, s = Wp / SOL_G.w;
+  x.fillStyle = '#7A4E2C'; x.fillRect(0, 0, Wp, Hp);
+  for (let z = -SOL_G.h / 2, j = 0; z < SOL_G.h / 2; z += 80, j++) {                    // les lames (dans la longueur)
+    let x0 = -SOL_G.w / 2 - hache(j, 3) * 900;
+    while (x0 < SOL_G.w / 2) { const ln = 700 + 900 * hache(j, Math.floor(x0)); const tnt = hache(j * 31, Math.floor(x0 * 7));
+      x.fillStyle = `rgb(${Math.round(150 + 40 * tnt)},${Math.round(98 + 28 * tnt)},${Math.round(56 + 18 * tnt)})`;
+      x.fillRect(X(x0) + 0.5, Z(z) + 0.5, ln * s - 1, 80 * s - 1); x0 += ln; }
+  }
+  const [cA, cB] = [S.couleurs[0].aplat, S.couleurs[1].aplat];
+  const Xl = 4667, Zl = 2500;
+  x.globalAlpha = 0.85;
+  for (const [sg, col] of [[-1, cA], [1, cB]]) { x.fillStyle = col; x.fillRect(Math.min(X(sg * Xl), X(sg * (Xl - 1933))), Z(-816), 1933 * s, 1632 * s); }
+  x.beginPath(); x.moveTo(X(0), Z(0)); x.arc(X(0), Z(0), 600 * s, Math.PI / 2, 1.5 * Math.PI); x.closePath(); x.fillStyle = cA; x.fill();
+  x.beginPath(); x.moveTo(X(0), Z(0)); x.arc(X(0), Z(0), 600 * s, -Math.PI / 2, Math.PI / 2); x.closePath(); x.fillStyle = cB; x.fill();
+  x.globalAlpha = 1;
+  x.strokeStyle = 'rgba(245,245,250,0.92)'; x.lineWidth = 16 * s; x.lineCap = 'round';
+  for (const [a, b] of lignesTerrain3()) { x.beginPath(); x.moveTo(X(a[0]), Z(a[2])); x.lineTo(X(b[0]), Z(b[2])); x.stroke(); }
+  // l'alpha : la brillance (le vernis du terrain reflète ; le bord, moins)
+  const d = x.getImageData(0, 0, Wp, Hp), px = d.data;
+  for (let j = 0; j < Hp; j++) for (let i = 0; i < Wp; i++) {
+    const wx = i / Wp * SOL_G.w - SOL_G.w / 2, wz = j / Hp * SOL_G.h - SOL_G.h / 2;
+    const dedans = Math.abs(wx) < Xl + 200 && Math.abs(wz) < Zl + 200;
+    px[(j * Wp + i) * 4 + 3] = dedans ? 255 : 150;
+  }
+  x.putImageData(d, 0, 0);
+  return textureG(c, false);
+}
+function atlasFouleG() {
+  const A = ASSETS3.sil, c = toile(64 * 12, 128), x = c.getContext('2d');
+  [...A.A, ...A.B].forEach((s_, i) => x.drawImage(s_, i * 64, 0));
+  return textureG(c, false);
+}
+// l'arène : les gradins et le mur (ceux de la scène 3D canvas, en maillages), les panneaux, la rampe, l'écran géant
+function areneG() {
+  const A = ASSETS3, gs = new GeoG();
+  A.marches.forEach((quads, r) => {
+    const y0 = (26 + 5 * (r % 2) + r) / 255, y1 = (20 + 2 * r) / 255;
+    for (const q of quads) { gs.quad(q.plateau[0], q.plateau[1], q.plateau[2], q.plateau[3], [y0, y0 - 6 / 255, y0 + 24 / 255]);
+      gs.quad(q.contre[0], q.contre[1], q.contre[2], q.contre[3], [y1 * 1.3, (y1 - 6 / 255) * 1.3, (y1 + 20 / 255) * 1.3]); }
+  });
+  for (const q of A.mur) gs.quad(q[0], q[1], q[2], q[3], [16 / 255, 11 / 255, 34 / 255]);
+  // la rampe et ses projecteurs
+  const R = RAMPE3;
+  for (const [a, b] of [[[-R.x, -R.z], [R.x, -R.z]], [[R.x, -R.z], [R.x, R.z]], [[R.x, R.z], [-R.x, R.z]], [[-R.x, R.z], [-R.x, -R.z]]]) {
+    const c_ = [(a[0] + b[0]) / 2, R.y + 30, (a[1] + b[1]) / 2], h = [Math.max(14, Math.abs(b[0] - a[0]) / 2), 28, Math.max(14, Math.abs(b[1] - a[1]) / 2)];
+    gs.boite(c_, h, [0.16, 0.14, 0.24]);
+  }
+  for (const f of feux3()) { gs.boite([f[0], f[1] + 10, f[2]], [48, 34, 48], [0.1, 0.09, 0.16]); gs.quad([f[0] - 36, f[1] - 25, f[2] - 36], [f[0] + 36, f[1] - 25, f[2] - 36], [f[0] + 36, f[1] - 25, f[2] + 36], [f[0] - 36, f[1] - 25, f[2] + 36], [1, 0.96, 0.86], 2.5); }
+  // l'écran géant : cadre, câbles
+  const J = JUMBO3;
+  gs.boite([J.c[0], J.c[1], J.c[2] - 40], [J.w * 0.54, J.h * 0.56, 30], [0.07, 0.06, 0.11]);
+  for (const xx of [-J.w * 0.35, J.w * 0.35]) gs.boite([J.c[0] + xx, (J.c[1] + J.h / 2 + 4600) / 2, J.c[2] - 40], [6, (4600 - J.c[1] - J.h / 2) / 2, 6], [0.14, 0.12, 0.2]);
+  GEOG.arene = gs.vao();
+  // le liseré lumineux de l'écran (dégradé des deux couleurs)
+  const gl_ = new GeoG(), [cA, cB] = [hexG(S.couleurs[0].neon), hexG(S.couleurs[1].neon)], hw = J.w / 2 * 1.05, hh = J.h / 2 * 1.07, z = J.c[2] + 2;
+  const bord = (x0, y0, x1, y1, c0, c1) => { const k = gl_.v([x0, y0, z], [0, 0, 1], c0, [0, 0], 1.2); gl_.v([x1, y1, z], [0, 0, 1], c1, [1, 0], 1.2);
+    const d = nrmG([y1 - y0, -(x1 - x0), 0]), e = 34; gl_.v([x1 + d[0] * e, y1 + d[1] * e, z], [0, 0, 1], c1, [1, 1], 1.2); gl_.v([x0 + d[0] * e, y0 + d[1] * e, z], [0, 0, 1], c0, [0, 1], 1.2); gl_.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  const X0 = J.c[0], Y0 = J.c[1];                                // autour du centre de l'écran
+  bord(X0 - hw, Y0 + hh, X0 + hw, Y0 + hh, cA, cB); bord(X0 + hw, Y0 + hh, X0 + hw, Y0 - hh, cB, cB);
+  bord(X0 + hw, Y0 - hh, X0 - hw, Y0 - hh, cB, cA); bord(X0 - hw, Y0 - hh, X0 - hw, Y0 + hh, cA, cA);
+  GEOG.lisere = gl_.vao();
+  const ge = new GeoG();
+  ge.quad([J.c[0] - J.w / 2, J.c[1] - J.h / 2, J.c[2]], [J.c[0] + J.w / 2, J.c[1] - J.h / 2, J.c[2]], [J.c[0] + J.w / 2, J.c[1] + J.h / 2, J.c[2]], [J.c[0] - J.w / 2, J.c[1] + J.h / 2, J.c[2]], [1, 1, 1], 1, [[0, 1], [1, 1], [1, 0], [0, 0]]);
+  GEOG.ecran = ge.vao();
+  // les panneaux lumineux du bord du terrain (bande de 120 unités)
+  const gp = new GeoG(), P = A.pan, n = P.length;
+  for (let i = 0; i < n; i++) {
+    const a = P[i], b = P[(i + 1) % n], s0 = A.panLong[i], ln = Math.hypot(b[0] - a[0], b[1] - a[1]), col = hexG((a[0] + b[0]) < 0 ? S.couleurs[0].neon : S.couleurs[1].neon);
+    gp.quad([a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], 120, b[1]], [a[0], 120, a[1]], col, 0, [[s0, 0], [s0 + ln, 0], [s0 + ln, 1], [s0, 1]]);
+  }
+  GEOG.panneaux = gp.vao();
+  // le sol (au-delà du terrain : un tablier sombre)
+  const gsol = new GeoG(); gsol.quad([-9000, 0, 7000], [9000, 0, 7000], [9000, 0, -7000], [-9000, 0, -7000], [1, 1, 1]);
+  GEOG.sol = gsol.vao();
+  GEOG.balle = sphereG(20).vao();
+  // la foule : une instance par siège
+  GEOG.foule = instancesG(2, false);
+  const I = [], Jt = [];
+  for (const rang of A.sieges) for (const s_ of rang) { I.push(s_.p[0], s_.p[1], s_.p[2], s_.ph); Jt.push(s_.v, s_.vb, s_.seuil, s_.cote === 'A' ? 0 : 1); }
+  remplirG(GEOG.foule, [I, Jt]);
+  GEOG.sprites = instancesG(2, true); GEOG.conf = instancesG(2, true);
+  const gl = GLG; GEOG.fais = {vao: gl.createVertexArray(), b: [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()], n: 0};
+  gl.bindVertexArray(GEOG.fais.vao);
+  [3, 3, 4].forEach((nb, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, GEOG.fais.b[i]); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, nb, gl.FLOAT, false, 0, 0); });
+  gl.bindVertexArray(null);
+  TEXG.sol = texParquetG(); TEXG.foule = atlasFouleG(); TEXG.num = [texNumeroG(0), texNumeroG(1)];
+  TEXG.jumbo = textureG(A.jumbo, false, false);
+}
+
+// ---------------------------------------------------------------------------------------------- la caméra
+// La caméra de la scène 3D canvas (camera3 : position, axes r/u/w, focale en pixels, point principal) → matrices WebGL
+// (projection décentrée : le même point de l'écran que la 3D canvas et que la mise en page 2D).
+function matricesG(C) {
+  const r = C.r, u = C.u, w = C.w, p = C.p, ne = 30, fa = 40000;
+  const V = new Float32Array([r[0], u[0], -w[0], 0, r[1], u[1], -w[1], 0, r[2], u[2], -w[2], 0, -dotG(r, p), -dotG(u, p), dotG(w, p), 1]);
+  const P = new Float32Array(16);
+  P[0] = 2 * C.f / W; P[5] = 2 * C.f / H; P[8] = 1 - 2 * C.cx / W; P[9] = 2 * C.cy / H - 1;
+  P[10] = -(fa + ne) / (fa - ne); P[11] = -1; P[14] = -2 * fa * ne / (fa - ne);
+  return {V, P, VP: M4G.mul(P, V)};
+}
+
+// ---------------------------------------------------------------------------------------------- une image du monde
+const BRUME_G = [0.075, 0.055, 0.14];
+function lumieresG(C) {
+  const vers = nrmG([C.p[0] - C.cible[0], 0, C.p[2] - C.cible[2]]), gauche = nrmG(crsG(vers, [0, 1, 0]));
+  return {key: nrmG(adG(adG(scG([0, 1, 0], 0.62), scG(vers, 0.42)), scG(gauche, -0.62))), rim: nrmG(adG(adG(scG(vers, -0.8), scG([0, 1, 0], 0.35)), scG(gauche, 0.5))),
+          fill: nrmG(adG(scG(vers, 0.9), scG(gauche, 0.5)))};
+}
+// la lumière d'impact (couleur de l'attaquant) : sur les coups, et le projectile d'énergie qui l'emporte avec lui
+function lumiereImpactG(T, Q) {
+  let best = {p: [0, 0, 0], i: 0, c: [1, 1, 1]};
+  for (let i = 0; i < S.attaques.length; i++) {
+    const a = S.attaques[i], dt = T - a.t, k = a.qui;
+    if (dt < -0.4 || dt > 0.6) continue;
+    const col = hexG(S.couleurs[k].neon);
+    if (a.genre === '3' && dt < 0 && Q[k]) {
+      const {vol} = tempsAtt(a), rel = a.t - vol;
+      if (T >= rel) { const u = cl((T - rel) / vol), dep = Q[k].ballon || Q[k].maA, ci = Q[1 - k].torse, p = adG(lpG(dep, ci, eio(u)), [0, Math.sin(Math.PI * u) * (a.variante === 'suspension' ? 300 : 150), 0]);
+        if (3.2 > best.i) best = {p, i: 3.2, c: col}; }
+      continue;
+    }
+    if (dt < 0 || !Q[1 - k]) continue;
+    const I = {lf: 0.6, '2': 2.2, '3': 3.5, dunk: 4.5, contre: 2.4}[a.genre] * Math.exp(-dt * 7);
+    if (I > best.i) best = {p: Q[1 - k].torse, i: I, c: col};
+  }
+  return best;
+}
+function dessineMondeG(t, ts, C, J, exc, opts = {}) {
+  const gl = GLG, T = ts.T, M = matricesG(C), Lx = lumieresG(C), Q = [pointsG(J[0]), pointsG(J[1])];
+  const camR = C.r, camU = C.u, eye = C.p;
+  const imp = lumiereImpactG(T, Q);
+  // --- la carte d'ombre : lumière du haut, un peu devant
+  const mx = (J[0].F2.x + J[1].F2.x) / 2, Ld = nrmG([0.25, -1, -0.32]), cen = [mx, 0, 0];
+  const LV = M4G.look(adG(cen, scG(Ld, -4200)), cen, [0, 0, -1]), LP = M4G.ortho(-1300, 1300, -1300, 1300, 1500, 7000), LVP = M4G.mul(LP, LV);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, SMG.fbo); gl.viewport(0, 0, 1024, 1024); gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
+  const po = PRG.ombre; gl.useProgram(po.p); gl.uniformMatrix4fv(po.U.uLVP, false, LVP);
+  const peaux = J.map(j => peauG(j));
+  gl.uniform1i(po.U.uPeau, 1);
+  for (const k of [0, 1]) { gl.uniformMatrix4fv(po.U.uOs, false, peaux[k]); for (const m of [GEOG.corps]) { gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type, 0); } }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  // --- l'image (dans la texture intermédiaire si l'anti-crénelage est actif)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RES_G.fxaa ? GEOG.cible.fb : null);
+  gl.viewport(0, 0, CVG.width, CVG.height);
+  gl.clearColor(0.012, 0.008, 0.035, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND);
+  // l'arène (gradins, mur, rampe, écran)
+  const ps = PRG.stat; gl.useProgram(ps.p);
+  gl.uniformMatrix4fv(ps.U.uVP, false, M.VP); gl.uniformMatrix4fv(ps.U.uM, false, M4G.id());
+  gl.uniform3fv(ps.U.uEye, eye); gl.uniform3fv(ps.U.uBrume, BRUME_G); gl.uniform3fv(ps.U.uKey, nrmG([0.2, 1, 0.3])); gl.uniform3fv(ps.U.uKeyCol, [0.5, 0.48, 0.6]);
+  gl.uniform3fv(ps.U.uCol, [1, 1, 1]); gl.uniform1f(ps.U.uT, t); gl.uniform1f(ps.U.uExc, exc); gl.uniform1i(ps.U.uTx, 0);
+  const dessin = (m, mode) => { gl.uniform1i(ps.U.uMode, mode); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type, 0); };
+  dessin(GEOG.arene, 0); dessin(GEOG.lisere, 0); dessin(GEOG.panneaux, 2);
+  contenuJumbo3(t);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, TEXG.jumbo); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ASSETS3.jumbo);
+  dessin(GEOG.ecran, 1);
+  // la foule
+  const pf = PRG.foule; gl.useProgram(pf.p);
+  gl.uniformMatrix4fv(pf.U.uVP, false, M.VP); gl.uniform3fv(pf.U.uCamR, nrmG([camR[0], 0, camR[2]])); gl.uniform1f(pf.U.uT, t); gl.uniform1f(pf.U.uExc, exc);
+  gl.uniform3fv(pf.U.uEye, eye); gl.uniform3fv(pf.U.uBrume, BRUME_G); gl.uniform1i(pf.U.uTx, 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, TEXG.foule);
+  gl.bindVertexArray(GEOG.foule.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, GEOG.foule.n);
+  // les reflets des joueurs (miroir sous le parquet), puis le parquet (alpha) par-dessus
+  const MIR = M4G.sc(1, -1, 1);
+  dessineJoueursG(J, M, Lx, eye, imp, MIR, opts);
+  dessineBalleG(J, M, Lx, eye, MIR);
+  const pso = PRG.sol; gl.useProgram(pso.p);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.uniformMatrix4fv(pso.U.uVP, false, M.VP); gl.uniformMatrix4fv(pso.U.uLVP, false, LVP);
+  gl.uniform4fv(pso.U.uZone, [SOL_G.cx, SOL_G.cz, SOL_G.w, SOL_G.h]); gl.uniform3fv(pso.U.uEye, eye); gl.uniform3fv(pso.U.uBrume, BRUME_G);
+  gl.uniform3fv(pso.U.uColA, hexG(S.couleurs[0].neon)); gl.uniform3fv(pso.U.uColB, hexG(S.couleurs[1].neon)); gl.uniform1f(pso.U.uExc, exc);
+  const fx = faisceauxG(t, exc);
+  gl.uniform4fv(pso.U.uSpot, fx.spots); gl.uniform3fv(pso.U.uSpotC, fx.cols);
+  gl.uniform4fv(pso.U.uJ, [J[0].F2.x, 0, 360, 0.28 + 0.2 * exc, J[1].F2.x, 0, 360, 0.28 + 0.2 * exc]);
+  gl.uniform3fv(pso.U.uFeux, feux3().flat());
+  gl.uniform4fv(pso.U.uPt, [...imp.p, imp.i]); gl.uniform3fv(pso.U.uPtCol, imp.c);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, TEXG.sol); gl.uniform1i(pso.U.uTx, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, SMG.tex); gl.uniform1i(pso.U.uSM, 1);
+  gl.bindVertexArray(GEOG.sol.vao); gl.drawElements(gl.TRIANGLES, GEOG.sol.n, GEOG.sol.type, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
+  gl.disable(gl.BLEND);
+  // les joueurs, le ballon
+  dessineJoueursG(J, M, Lx, eye, imp, null, opts);
+  dessineBalleG(J, M, Lx, eye, null);
+  // au ralenti : des images rémanentes de l'attaquant (additives)
+  if (opts.fantomes) {
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
+    opts.fantomes.forEach((Jf, j) => dessineJoueursG([Jf], M, Lx, eye, imp, null, {fantome: 0.07 / (j + 1) + 0.02}));
+    gl.depthMask(true); gl.disable(gl.BLEND);
+  }
+  // les confettis
+  if (t >= S.ko + 0.95) confettisG(t, M, camR, camU);
+  // les additifs : faisceaux, lueurs (projecteurs, flashs, lumières du haut, brume)
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
+  const pfa = PRG.fais; gl.useProgram(pfa.p); gl.uniformMatrix4fv(pfa.U.uVP, false, M.VP); gl.uniform3fv(pfa.U.uEye, eye);
+  gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.bindVertexArray(GEOG.fais.vao); gl.drawArrays(gl.TRIANGLES, 0, fx.n); gl.disable(gl.CULL_FACE);
+  spritesG(t, exc, M, camR, camU, imp);
+  gl.depthMask(true); gl.disable(gl.BLEND);
+  if (RES_G.fxaa) {                                                // la passe d'anti-crénelage vers le canevas
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.DEPTH_TEST);
+    const pa = PRG.fxaa; gl.useProgram(pa.p); gl.uniform2f(pa.U.uPx, 1 / CVG.width, 1 / CVG.height); gl.uniform1i(pa.U.uA, 0);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, GEOG.cible.tex);
+    gl.bindVertexArray(GEOG.cible.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
+    gl.bindTexture(gl.TEXTURE_2D, null);                         // jamais lue pendant qu'on y dessine (image suivante)
+  }
+  return Q;
+}
+function dessineJoueursG(J, M, Lx, eye, imp, mir, opts = {}) {
+  const gl = GLG, pp = PRG.perso; gl.useProgram(pp.p);
+  gl.uniformMatrix4fv(pp.U.uVP, false, M.VP); gl.uniform3fv(pp.U.uEye, eye); gl.uniform3fv(pp.U.uBrume, BRUME_G);
+  gl.uniform3fv(pp.U.uKey, Lx.key); gl.uniform3fv(pp.U.uKeyCol, [1.25, 1.17, 1.05]); gl.uniform3fv(pp.U.uFill, Lx.fill); gl.uniform3fv(pp.U.uRimDir, Lx.rim);
+  gl.uniform4fv(pp.U.uPt, [...imp.p, imp.i]); gl.uniform3fv(pp.U.uPtCol, imp.c); gl.uniform1f(pp.U.uPeauK, 1.0);
+  gl.uniform1f(pp.U.uFantome, opts.fantome || 0); gl.uniform1f(pp.U.uMiroir, mir ? 1 : 0);
+  gl.uniform1i(pp.U.uTx, 0); gl.uniform1i(pp.U.uNum, 1);
+  for (const j of J) {
+    const k = j.k, co = S.couleurs[k];
+    gl.uniformMatrix4fv(pp.U.uOs, false, peauG(j, mir));
+    gl.uniform3fv(pp.U.uMaillot, hexG(co.aplat)); gl.uniform3fv(pp.U.uShort, hexG(co.aplat)); gl.uniform3fv(pp.U.uAccent, hexG(co.accent || co.neon));
+    gl.uniform3fv(pp.U.uNeon, hexG(co.neon)); gl.uniform3fv(pp.U.uChaussure, hexG(co.aplat).map(v => v * 0.8 + 0.03)); gl.uniform3fv(pp.U.uCheveux, [0.08, 0.06, 0.05]);
+    gl.uniform3fv(pp.U.uRimCol, hexG(co.neon).map(v => v * 1.1)); gl.uniform1f(pp.U.uFlash, mir ? 0 : (j.flash || 0) * 0.06);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, TEXG.num[k]); gl.activeTexture(gl.TEXTURE0);
+    for (const [m, mode, tex] of (mir ? [[GEOG.corps, 0, TEXG.peau]] : [[GEOG.corps, 0, TEXG.peau], [GEOG.yeux, 1, TEXG.yeux], [GEOG.sourcils, 2, TEXG.cheveux], [GEOG.cheveux, 2, TEXG.cheveux]])) {
+      gl.uniform1i(pp.U.uMode, mode); gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type, 0);
+    }
+  }
+}
+function dessineBalleG(J, M, Lx, eye, mir) {
+  const gl = GLG, ps = PRG.stat;
+  gl.useProgram(ps.p); gl.uniformMatrix4fv(ps.U.uVP, false, M.VP); gl.uniform3fv(ps.U.uKey, Lx.key); gl.uniform3fv(ps.U.uKeyCol, [1.2, 1.12, 1.0]);
+  gl.uniform3fv(ps.U.uEye, eye); gl.uniform3fv(ps.U.uCol, [1, 1, 1]); gl.uniform1i(ps.U.uMode, 3);
+  for (const j of J) {
+    if (!j.ballonM) continue;
+    let m = M4G.mul(M4G.tr(...j.ballonM), M4G.sc(41, 41, 41));
+    if (mir) m = M4G.mul(mir, m);
+    gl.uniformMatrix4fv(ps.U.uM, false, m);
+    gl.bindVertexArray(GEOG.balle.vao); gl.drawElements(gl.TRIANGLES, GEOG.balle.n, GEOG.balle.type, 0);
+  }
+}
+// les faisceaux (même mouvement que la scène 3D canvas : ils balaient, se croisent, se braquent au centre)
+function faisceauxG(t, exc) {
+  const gl = GLG, F = feux3(), P = [], N = [], Cc = [], spots = [], cols = [];
+  for (let i = 0; i < 4; i++) {
+    const src = F[[1, 4, 7, 10][i]], col = hexG(i === 0 ? S.couleurs[0].neon : i === 3 ? S.couleurs[1].neon : '#FFF4DC');
+    const an = t * (0.5 + 0.2 * exc) + i * 1.9, rr = 1500 * (1 - 0.7 * exc);
+    const ci = [Math.sin(an) * rr + (i < 2 ? -1 : 1) * 260 * exc, 0, Math.cos(an * 0.8) * rr * 0.5];
+    spots.push(ci[0], ci[2], 460, 0.55 + 0.35 * exc); cols.push(...col);
+    const ax = nrmG(sbG(ci, src)), e1 = nrmG(crsG(ax, [0, 0, 1])), e2 = crsG(ax, e1), L_ = lenG(sbG(ci, src)), n = 20;
+    for (let j = 0; j < n; j++) {
+      const f0 = j / n * 2 * Math.PI, f1 = (j + 1) / n * 2 * Math.PI;
+      const b = f => adG(ci, adG(scG(e1, Math.cos(f) * 420), scG(e2, Math.sin(f) * 420))), nn = f => nrmG(adG(scG(e1, Math.cos(f)), scG(e2, Math.sin(f))));
+      const a0 = adG(src, adG(scG(e1, Math.cos(f0) * 30), scG(e2, Math.sin(f0) * 30))), a1 = adG(src, adG(scG(e1, Math.cos(f1) * 30), scG(e2, Math.sin(f1) * 30)));
+      const A = 0.10 + 0.06 * exc, B = 0.012;
+      for (const [p, nr, al] of [[a0, nn(f0), A], [b(f0), nn(f0), B], [b(f1), nn(f1), B], [a0, nn(f0), A], [b(f1), nn(f1), B], [a1, nn(f1), A]]) { P.push(...p); N.push(...nr); Cc.push(...col, al); }
+    }
+  }
+  [P, N, Cc].forEach((d, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, GEOG.fais.b[i]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.DYNAMIC_DRAW); });
+  return {n: P.length / 3, spots, cols};
+}
+// les lueurs additives de l'image
+function spritesG(t, exc, M, camR, camU, imp) {
+  const gl = GLG, A = ASSETS3, I = [], C_ = [];
+  const aj = (p, taille, col, a) => { I.push(p[0], p[1], p[2], taille); C_.push(col[0], col[1], col[2], a); };
+  for (const f of feux3()) { aj([f[0], f[1] - 30, f[2]], 380, [1, 0.95, 0.85], 0.5 + 0.25 * exc); aj([f[0], f[1] - 30, f[2]], 130, [1, 1, 1], 0.9); }
+  for (const l of A.lumieres) aj(l, 30, [0.86, 0.86, 1], 0.25 + 0.5 * l[3] * (0.7 + 0.3 * Math.sin(t * 3 + l[3] * 20)));
+  A.brumes.forEach((b, i) => { if (i % 2) return; const an = b.an + t * b.v; aj([Math.cos(an) * b.r, b.y, Math.sin(an) * b.r * 0.8], b.taille * 0.9, [0.8, 0.76, 1], b.a * 0.5); });
+  // les flashs des appareils photo (plus nombreux quand la salle s'enflamme) — comme foule3
+  const seau = Math.floor(t * 15);
+  A.sieges.forEach((L_, r) => {
+    const n = Math.round(0.6 + 4 * exc * exc);
+    for (let j = 0; j < n; j++) { const s_ = L_[Math.floor(hache(seau * 97 + j * 13, r + 81) * L_.length)]; if (!s_) continue;
+      const a = (1 - (t * 15 - seau)) * (0.6 + 0.4 * hache(seau, j)); aj(adG(s_.p, [0, 300, 0]), 190, [1, 1, 1], a); }
+  });
+  if (imp.i > 0.2) aj(imp.p, 260 + 120 * imp.i, imp.c, Math.min(1, imp.i * 0.25));
+  remplirG(GEOG.sprites, [I, C_]);
+  const p = PRG.sprite; gl.useProgram(p.p); gl.uniformMatrix4fv(p.U.uVP, false, M.VP); gl.uniform3fv(p.U.uCamR, camR); gl.uniform3fv(p.U.uCamU, camU);
+  gl.bindVertexArray(GEOG.sprites.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, GEOG.sprites.n);
+}
+// les confettis du K.O. en 3D (même trajectoire que confettis3 : deux canons, puis une pluie qui papillonne)
+function confettisG(t, M, camR, camU) {
+  const gl = GLG, u0 = t - (S.ko + 0.95), cols = [S.couleurs[0].neon, S.couleurs[1].neon, LIME, '#FFFFFF', '#FFD23F'].map(hexG), I = [], C_ = [];
+  for (let i = 0; i < 320; i++) {
+    const u = u0 - hache(i, 202) * 1.4; if (u < 0) continue;
+    let x, y, z;
+    if (i % 3 === 0) {
+      const cote = i % 2 ? 1 : -1, vx = -cote * (1200 + 1600 * hache(i, 203)), vy = 2200 + 1400 * hache(i, 204), vz = (hache(i, 209) - 0.5) * 900, tf = Math.min(u, 0.7);
+      x = cote * 1500 + vx * tf * (1 - tf * 0.5); y = 40 + vy * tf - 2400 * tf * tf; z = -300 + 900 * hache(i, 205) + vz * tf;
+      if (u > 0.7) { const w = u - 0.7; x += vx * 0.08 * w + 90 * Math.sin(w * 3 + i); z += 60 * Math.cos(w * 2.6 + i); y -= (220 + 160 * hache(i, 206)) * w; }
+    } else {
+      x = (hache(i, 210) - 0.5) * 3400 + 110 * Math.sin(u * 2.2 + i); z = -1000 + 1900 * hache(i, 211) + 70 * Math.cos(u * 1.9 + i);
+      y = 2300 + 500 * hache(i, 212) - (300 + 200 * hache(i, 206)) * u;
+    }
+    if (y < 2) y = 2;
+    const c = cols[i % 5];
+    I.push(x, y, z, u * (5 + 7 * hache(i, 207))); C_.push(c[0], c[1], c[2], Math.abs(Math.cos(u * (6 + 6 * hache(i, 208)))));
+  }
+  if (!I.length) return;
+  remplirG(GEOG.conf, [I, C_]);
+  const p = PRG.conf; gl.useProgram(p.p); gl.uniformMatrix4fv(p.U.uVP, false, M.VP); gl.uniform3fv(p.U.uCamR, camR); gl.uniform3fv(p.U.uCamU, camU);
+  gl.bindVertexArray(GEOG.conf.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, GEOG.conf.n);
+}
+
+// ---------------------------------------------------------------------------------------------- les poses de l'image
+// La chorégraphie 2D (positions au sol, sauts, instants) — posesA3De de la 3D canvas — puis les poses du modèle.
+function posesDeG(t, ts) {
+  const posesA = posesA3De(t, ts), ctx = ctxDeG(t, ts);
+  return x => posesJoueursG(x, Object.assign({}, ctx, {t: ctx.ko ? t - (ts.T - x) : ctx.t}), posesA(x));   // au K.O. : le temps réel
+}
+// le ballon tenu, pour les effets de la 3D canvas (le projectile part de la main du modèle)
+let POSES_G = null;
+function ballonG(k, T, type = 'A') {
+  const J = POSES_G ? POSES_G(T) : null;
+  if (J && J[k].ballonM) return J[k].ballonM;
+  if (J) return pointsG(J[k]).maA;
+  return [0, 400, 0];
+}
+// la traînée lumineuse des poings et des pieds rapides (sur le squelette du modèle)
+function traineesG(T, C) {
+  const i = actionDe(T);
+  if (i < 0 || !POSES_G) return;
+  const a = S.attaques[i], k = a.qui, v = a.variante || (a.genre === '2' ? variante(i) : null), col = S.couleurs[k].neon;
+  const eff = a.genre === '2' ? effecteurG(i) : null;                 // 1090 : le poing, le pied… du geste capté
+  const quoi = eff ? [eff] : v === 'pied' ? ['piedB'] : a.genre === 'dunk' ? ['maA', 'maB'] : v === 'direct' ? ['maB'] : ['maA'];
+  const echant = []; for (let j = 0; j < 7; j++) echant.push(pointsG(POSES_G(T - j * 0.022)[k]));
+  for (const q of quoi) {
+    const pts = echant.map(e => proj3(C, e[q]));
+    const s = C.f / Math.max(D3.near, pts[0][2]), vit = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]) / 0.022;
+    if (vit > 900 * s) ruban(pts.map(p => [p[0], p[1]]), col, cl(vit / (4000 * s), 0.4, 1) * 26 * s);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------- une image
+// Le monde en WebGL (caméra de la 3D canvas), recopié sous EXACTEMENT les mêmes calques 2D que la scène 2D (étiquettes,
+// HUD, accroche, bandeaux, ralenti, gel, sous-titres, K.O., fiche, fin, pied, éclairs) et les effets d'impact projetés.
+function dessineG(t) {
+  const ts = tempsScene(t), T = ts.T, combat = t >= S.rounds[0].t0 && t < S.ko;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none';
+  const posesA = posesA3De(t, ts), PS = posesA(T);
+  PS3 = PS;
+  const exc = t < S.rounds[0].t0 ? 0.55 + 0.45 * Math.exp(-t * 1.5) : t >= S.ko ? excitation(t) : excitation(T);
+  POSES_G = posesDeG(t, ts);
+  const J = POSES_G(T);
+  const C = camera3(t, ts);
+  CAM3 = C;
+  const fant = ts.ral ? [1, 2, 3].map(j => POSES_G(T - j * 0.05)[S.ralenti.qui]) : null;
+  const Q = dessineMondeG(t, ts, C, J, exc, {fantomes: fant});
+  Q3 = Q;
+  g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(CVG, 0, 0, W, H);
+  if (combat) traineesG(T, C);
+  if (combat) effets3(T, C, Q, PS, ts.ral ? S.ralenti.i : -1);
+  const im = combat ? impactFrame(t) : null;
+  if (im) {
+    const a = S.attaques[im.i], c = ecran3(C, Q[1 - a.qui].torse);
+    if (im.f === 0) { filtrePleinEcran('grayscale(1) contrast(5) invert(1)'); lignesVitesse(c.x, c.y, '#000000', 0.9, 70, im.i * 7, 200); }
+    else if (im.f === 1) { filtrePleinEcran('grayscale(1) contrast(6)'); lignesVitesse(c.x, c.y, '#FFFFFF', 0.85, 70, im.i * 7 + 1, 220); }
+    else { g.save(); g.globalCompositeOperation = 'lighter'; lignesVitesse(c.x, c.y, '#FFFFFF', 0.45, 60, im.i * 7 + 2, 260); g.restore(); }
+  } else if (ts.gel) filtrePleinEcran(`saturate(${lerp(1, 0.25, eo(ts.u / 0.2)).toFixed(3)}) contrast(1.12)`);
+  if (ts.ral) voileRalenti3(ts.u, C);
+  g.drawImage(VIGN, 0, 0);
+  if (combat) annonces(t);
+  const hudA = t < S.rounds[0].t0 ? eo((t - 2.15) / 0.4) : t >= S.carte ? 0 : 1;
+  const ralA = ts.ral ? 1 - Math.min(1, Math.min(ts.u, 1 - ts.u) / 0.1) : 1;
+  if (t < S.ko + 0.4) hud(t, Math.min(ts.hud, S.ko), hudA * ralA); else if (t < S.carte) hud(t, S.ko, 1 - cl((t - S.ko - 0.4) / 0.3));
+  if (t < S.rounds[0].t0) intro(t);
+  bandeauRound(t);
+  bandeauFinRound(t);
+  if (ts.ral) cadreRalenti(ts.u, t);
+  if (ts.gel) tamponGel(ts.u);
+  if (combat) sousTitre(t);
+  if (t >= S.ko && t < S.carte) sceneKO(t);
+  if (t >= S.carte && t < S.fin) carte(t);
+  if (t >= S.fin) fin(t);
+  pied(t >= S.fin || ts.ral ? 0 : (t < S.rounds[0].t0 ? eo((t - 2.15) / 0.4) : 1));
+  let flash = 0;
+  if (combat && !im && !ts.gel) for (const a of S.attaques) { const dt = T - a.t; if (dt >= 0 && dt < 0.1) flash = Math.max(flash, {lf: 0, '2': 0.1, '3': 0.2, dunk: 0.3, contre: 0.12}[a.genre] * (1 - dt / 0.1)); }
+  if (t > 0.04 && t < 0.12) flash = Math.max(flash, 0.35 * (1 - (t - 0.04) / 0.08));
+  if (flash > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,255,255,${flash})`; g.fillRect(0, 0, W, H); g.restore(); }
+}
+
+// ---------------------------------------------------------------------------------------------- la miniature 1080×1920
+// L'instant juste après l'impact du plus gros coup, caméra basse de trois quarts (comme la 3D canvas) ; mêmes textes.
+function couvertureG() {
+  const c = S.couverture || {i: S.attaques.length - 1, T: S.attaques.length ? S.attaques[S.attaques.length - 1].t + 0.03 : 5};
+  const T = c.T, ts = {T, hud: T, ral: false, u: 0}, t = Math.max(T, S.rounds[0].t0 + 0.01);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none';
+  const PS = poses3(T, T); PS3 = PS;
+  POSES_G = x => posesJoueursG(x, {t: x, T: x, hud: x, ral: false, intro: false, ko: false}, poses3(x, x));
+  const J = POSES_G(T);
+  const a = S.attaques[c.i] || null, dir = a && a.qui === 1 ? -1 : 1, D0 = D3dist();
+  const pl = plan3(-30 * dir, 1, D0 * 0.82, [dir * 60, 470, 0], -0.04 * dir);
+  const C = faireCam3(repousse3(posSph3(pl), ts), pl.cible, pl.roulis, D3.f, W / 2, L.ancre[1] - 40);
+  CAM3 = C;
+  COUV = true;
+  const Q = dessineMondeG(t, ts, C, J, 1, {});
+  COUV = false;
+  g.drawImage(CVG, 0, 0, W, H);
+  if (a) { const p = ecran3(C, Q[1 - a.qui].torse); g.save(); g.globalCompositeOperation = 'lighter'; lignesVitesse(p.x, p.y, '#FFFFFF', 0.22, 56, 99, 320); g.restore(); }
+  g.drawImage(VIGN, 0, 0);
+  ZONE = 'cover';
+  const s_ = S.textes, gg = S.gagnant === null || S.gagnant === undefined ? 0 : S.gagnant, ordre = [gg, 1 - gg];
+  const fond = g.createLinearGradient(0, 0, 0, 820); fond.addColorStop(0, 'rgba(3,2,10,0.92)'); fond.addColorStop(1, 'rgba(3,2,10,0)');
+  g.fillStyle = fond; g.fillRect(0, 0, W, 820);
+  txt('LE DUEL', W / 2, 340, FB(58), LIME, 'center', 1, 10);
+  ordre.forEach((k, j) => {
+    const nom = S.noms[k].toUpperCase(), y = 520 + j * 220;
+    g.save(); g.translate(W / 2, y); g.rotate(-0.04);
+    const f = ajuste(nom, W - 120, 150, z => FB(z));
+    txt(nom, 8, 8, f, S.couleurs[k].neon, 'center', 1, 22); txt(nom, 0, 0, f, BLANC, 'center', 1, 18);
+    g.restore();
+  });
+  txt('VS', W / 2, 622, FB(64), LIME, 'center', 1, 12);
+  const yq = 1440;
+  g.save(); g.translate(W / 2, yq); g.rotate(-0.035);
+  const gr = g.createLinearGradient(-W / 2, 0, W / 2, 0); gr.addColorStop(0, S.couleurs[0].neon); gr.addColorStop(1, S.couleurs[1].neon);
+  g.fillStyle = gr; g.fillRect(-W / 2 - 20, -84, W + 40, 120);
+  txt(s_.accroche_2, 0, 0, ajuste(s_.accroche_2, W - 90, 96, z => FC(700, z)), BLANC, 'center', 1, 12);
+  g.restore();
+  txt(s_.cover_1, W / 2, yq + 100, ajuste(s_.cover_1, W - 120, 52, z => FC(700, z)), BLANC, 'center', 1, 8);
+  txt(s_.sous_titre, W / 2, yq + 158, ajuste(s_.sous_titre, W - 120, 42, z => FC(700, z)), '#E6E0FF', 'center', 1, 7);
+  txt(s_.fin_1, W / 2, 1790, FB(44), LIME, 'center', 1, 8);
+  ZONE = '';
+  return cv.toDataURL('image/png');
+}
+
+// ---------------------------------------------------------------------------------------------- l'interface pour le script
+// Le projectile d'énergie et le ballon chassé par le contre (effets de la 3D canvas) partent du ballon du MODÈLE.
+ballon3 = (k, T, type) => ballonG(k, T, type);                   // eslint-disable-line no-global-assign
+window.charger = async sc => {
+  S = sc;
+  const P_ = [['Bungee', 400, 'bungee-400'], ['Barlow Condensed', 600, 'barlow-condensed-600'], ['Barlow Condensed', 700, 'barlow-condensed-700'], ['Barlow', 600, 'barlow-600']];
+  await Promise.all(P_.map(([f, w, n]) => new FontFace(f, `url(../algo/polices/${n}.woff2)`, {weight: String(w)}).load().then(x => document.fonts.add(x)).catch(() => null)));
+  [W, H] = S.taille || [1080, 1920];
+  cv.width = W; cv.height = H;
+  miseEnPage();
+  series();
+  volumes3();
+  for (const k in CACHE_COUL) delete CACHE_COUL[k];
+  TMP = null;
+  VIGN = faireVignette();
+  ASSETS3 = faireArene3();
+  await initG();
+  ETATG.pret = true;
+  return S.duree;
+};
+window.image = (t, type = 'image/jpeg') => { dessineG(t); return cv.toDataURL(type, 0.92); };
+window.couverture = () => couvertureG();
+window.renduGL = true;
+</script>
+<script>
+'use strict';
+// 1089 : le code de la scène 2D, puis celui de la scène 3D canvas (caméra, arène, effets), sont lus TELS QUELS ; le
+// code WebGL ci-dessus remplace le monde ; window.charger n'existe qu'une fois les trois en place.
+(async () => {
+  const src2d = await (await fetch('video_duel_scene.html', {cache: 'no-store'})).text();
+  const src3d = await (await fetch('video_duel_scene3d.html', {cache: 'no-store'})).text();
+  const code2d = src2d.slice(src2d.indexOf('<script>') + '<script>'.length, src2d.lastIndexOf('<' + '/script>'));
+  const i3 = src3d.indexOf('<script id="scene3d"'), code3d = src3d.slice(src3d.indexOf('>', i3) + 1, src3d.indexOf('<' + '/script>', i3));
+  const codegl = [...document.querySelectorAll('script[type="text/plain"]')].map(s => s.textContent);
+  for (const code of [code2d, code3d, ...codegl]) {
+    const s = document.createElement('script'); s.textContent = code; document.body.appendChild(s);
+  }
+})();
+</script>
+</body>
+</html>
