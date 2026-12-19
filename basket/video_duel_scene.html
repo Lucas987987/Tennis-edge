@@ -7,11 +7,18 @@
 <!-- 1084 (19/12/2026, Lucas : « des vidéos verticales DUEL […] inspirées des vidéos de combat façon anime ») : la scène de
      basket/video_duel.py. Le script donne le scénario (window.charger) puis demande chaque image (window.image(t)) :
      rien n'est tiré au sort ici (hachage fixe), le temps est celui que le script demande. Jamais servie par le site.
-     Un jeu de combat stylisé ORIGINAL : deux combattants inventés (armures géométriques au néon, casque à visière sans
-     visage, couleurs d'équipe en aplat, numéro de maillot sur le plastron), une arène inventée (anneau hexagonal, sol
-     quadrillé, monolithes), un HUD (barres d'énergie, compteurs de points, chrono réel du quart-temps, ROUND, K.O.).
-     Aucun personnage, costume, décor, effet ou nom d'une œuvre existante ; aucune ressemblance avec un vrai joueur ;
-     aucun logo, aucune marque. Les attaques rejouent les paniers du vrai jeu par jeu (calculés par le script). -->
+     Un jeu de combat stylisé ORIGINAL : une arène inventée (anneau hexagonal, sol quadrillé, monolithes), un HUD (barres
+     d'énergie, compteurs de points, chrono réel du quart-temps, ROUND, K.O.).
+     1085 (19/12/2026, Lucas : « Il faut améliorer les personnages, qu'ils soient plus humains. ») : les deux robots
+     deviennent deux ATHLÈTES HUMAINS STYLISÉS (dessin vectoriel, ombrage en aplats : base, ombre, liseré côté projecteur,
+     contour sombre), animés par un squelette articulé : garde qui respire et rebondit, déplacements, direct, crochet,
+     coup de pied, tir à 3 points qui lance le ballon en projectile d'énergie, dunk (saut puis frappe vers le bas), contre
+     (bras levé qui repousse), touché (tête et buste en arrière), K.O. (genou à terre puis au sol), bras levé du vainqueur.
+     UN SEUL GABARIT GÉNÉRIQUE pour les deux (même morphologie, même peau, même coupe, même bandeau, visage simplifié en
+     profil et dans l'ombre) : seules changent les couleurs d'équipe, le numéro et le nom (texte). Maillots et shorts unis,
+     baskets sans marque. Aucun personnage, costume, décor, effet, pose ou nom d'une œuvre existante ; aucune ressemblance
+     avec un vrai joueur ; aucun logo, aucune marque. Les attaques rejouent les paniers du vrai jeu par jeu (calculés par
+     le script). -->
 <style>html,body{margin:0;background:#05040F}canvas{display:block}</style>
 </head>
 <body>
@@ -136,116 +143,328 @@ function decorVivant(t) {
   }
 }
 
-// ---------------------------------------------------------------- les combattants (inventés : armure géométrique, sans visage)
-// angles des segments depuis la verticale (vers le bas = 0), positifs vers l'adversaire, en degrés
+// ---------------------------------------------------------------- 1085 (19/12/2026, Lucas : « Il faut améliorer les personnages, qu'ils soient plus humains. »)
+// LES ATHLÈTES : deux joueurs de basket STYLISÉS, dessinés en vectoriel avec un ombrage en aplats (cel-shading : un ton
+// de base, un ton d'ombre, un liseré lumineux côté projecteur, un contour sombre). UN SEUL GABARIT GÉNÉRIQUE pour les deux
+// (même morphologie, même teinte de peau, même coupe courte et sombre, même bandeau) : seules changent les couleurs
+// d'équipe du maillot, du short, du bandeau et des poignets, le numéro (texte) et le nom (texte, dans le HUD). Visage
+// simplifié (profil, œil en fente sous l'arcade, dans l'ombre du contre-jour) : aucune ressemblance avec un vrai joueur.
+// Maillot sans manches et short unis, baskets sans marque : aucun logo. Aucun costume, effet ou pose d'une œuvre existante.
+// Le corps est un SQUELETTE ARTICULÉ (repère local : x vers l'adversaire, y vers le haut, origine au sol sous le bassin) :
+// jambes en cinématique inverse (les pieds restent où la pose les pose : au sol en garde), bras en cinématique avant,
+// le bras avant en cinématique inverse pour le direct (le poing va au menton de l'adversaire).
+const LG = {cuisse: 165, tibia: 158, cheville: 18, torse: 232, cou: 15, bras: 124, avant: 110};
+const LUM = [-0.6, 0.8];                                     // vers le projecteur : derrière et au-dessus de chaque athlète
+const CONTOUR = '#0B0716';
+const vec = a => [Math.sin(a * RAD), -Math.cos(a * RAD)];    // angle depuis la verticale basse, positif vers l'avant
+const angDe = v => Math.atan2(v[0], -v[1]) / RAD;
+const plus = (p, v, k = 1) => [p[0] + v[0] * k, p[1] + v[1] * k];
+const milieu = (a, b, u = 0.5) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
+const lerpAng = (a, b, u) => { let d = ((b - a) % 360 + 540) % 360 - 180; return a + d * u; };
+// la pose : bassin (hx, hy), buste penché (pen, + vers l'avant), tête (tete, + menton rentré), bras (br : épaule depuis
+// l'axe du buste, co : flexion du coude, po : poignet), pieds (fx : devant le bassin, fy : hauteur de la semelle, pd :
+// pointe relevée), ik : poids de la cinématique inverse du bras avant, mA/mB : main ouverte (1) ou poing (0)
+const BASE = {hx: 0, hy: 312, pen: 8, tete: 6, brA: 58, coA: 112, poA: 0, brB: 40, coB: 132, poB: 0,
+              fAx: 74, fAy: 0, fBx: -92, fBy: 0, pdA: 0, pdB: 0, ik: 0, mA: 0, mB: 0};
+const pose = o => Object.assign({}, BASE, o);
 const POSES = {
-  garde:    {pen: 8, cuA: 24, jaA: 6, cuB: -20, jaB: -30, brA: 34, avA: 150, brB: 18, avB: 138, tete: 0},
-  arme:     {pen: -4, cuA: 18, jaA: 0, cuB: -26, jaB: -36, brA: -10, avA: 110, brB: 30, avB: 140, tete: 4},
-  coup:     {pen: 20, cuA: 40, jaA: 12, cuB: -34, jaB: -44, brA: 90, avA: 90, brB: 10, avB: 150, tete: -6},
-  lancer0:  {pen: -14, cuA: 20, jaA: 2, cuB: -30, jaB: -40, brA: 205, avA: 245, brB: 40, avB: 120, tete: 6},
-  lancer1:  {pen: 22, cuA: 38, jaA: 10, cuB: -36, jaB: -46, brA: 100, avA: 96, brB: -20, avB: 40, tete: -4},
-  pichenette: {pen: 4, cuA: 22, jaA: 4, cuB: -22, jaB: -32, brA: 120, avA: 155, brB: 20, avB: 140, tete: -2},
-  accroupi: {pen: 26, cuA: 70, jaA: -30, cuB: 30, jaB: -60, brA: -40, avA: 20, brB: -30, avB: 30, tete: -4},
-  saut:     {pen: 10, cuA: 80, jaA: -20, cuB: 46, jaB: -62, brA: 172, avA: 182, brB: 150, avB: 170, tete: 4},
-  frappe:   {pen: 34, cuA: 60, jaA: 0, cuB: -10, jaB: -40, brA: 70, avA: 40, brB: 50, avB: 30, tete: -10},
-  balaie:   {pen: 14, cuA: 34, jaA: 8, cuB: -30, jaB: -40, brA: 140, avA: 160, brB: 20, avB: 120, tete: -6},
-  recul:    {pen: -26, cuA: 10, jaA: -12, cuB: -30, jaB: -30, brA: -30, avA: 20, brB: -50, avB: -10, tete: 22},
-  danger:   {pen: 30, cuA: 30, jaA: -12, cuB: -14, jaB: -40, brA: 10, avA: 50, brB: 0, avB: 40, tete: -18},
-  agenoux:  {pen: 52, cuA: 4, jaA: -92, cuB: -6, jaB: -96, brA: 8, avA: -4, brB: 2, avB: -8, tete: -34},
-  victoire: {pen: -4, cuA: 14, jaA: 2, cuB: -14, jaB: -14, brA: 175, avA: 182, brB: -40, avB: 40, tete: 12},
+  garde:    pose({}),
+  gardeBas: pose({hy: 300, pen: 11, brA: 62, coA: 106, brB: 44, coB: 128}),             // la respiration, le rebond
+  arme:     pose({hx: -12, hy: 304, pen: 0, tete: 8, brA: 44, coA: 128, fAx: 66, fBx: -98}),
+  direct:   pose({hx: 40, hy: 298, pen: 24, tete: 10, ik: 1, brA: 92, coA: 6, brB: 34, coB: 140, fAx: 150, fBx: -112}),
+  crochet0: pose({hx: -8, hy: 304, pen: 0, tete: 8, brA: 78, coA: 122, fAx: 70, fBx: -96}),
+  crochet:  pose({hx: 26, hy: 300, pen: 16, tete: 10, brA: 98, coA: 70, poA: 8, brB: 36, coB: 138, fAx: 124, fBx: -102}),
+  pied0:    pose({hx: -16, hy: 318, pen: -6, tete: 4, fAx: 62, fAy: 150, pdA: 30, fBx: -40, brA: 46, coA: 118, brB: 52, coB: 112}),
+  pied:     pose({hx: -10, hy: 322, pen: -28, tete: 16, fAx: 278, fAy: 410, pdA: 78, fBx: -30, brA: 18, coA: 120, brB: 74, coB: 68}),
+  pichenette: pose({hx: 6, pen: 12, brA: 104, coA: 38, poA: -38, mA: 1}),
+  tir0:     pose({hy: 286, pen: 2, tete: -4, brA: 146, coA: 36, poA: 64, brB: 124, coB: 52, poB: 30, fAx: 42, fBx: -44, mA: 1, mB: 1}),
+  tir1:     pose({hy: 336, pen: -3, tete: -10, brA: 166, coA: 8, poA: -42, brB: 140, coB: 24, fAx: 40, fBx: -32, pdA: -22, pdB: -22, mA: 1, mB: 1}),
+  accroupi: pose({hy: 232, pen: 30, tete: -10, brA: 22, coA: 62, brB: 12, coB: 72, fAx: 62, fBx: -62, mA: 1, mB: 1}),
+  saut:     pose({hy: 330, pen: -6, tete: -12, brA: 186, coA: 12, brB: 178, coB: 16, fAx: 60, fAy: 120, pdA: -30, fBx: -72, fBy: 60, pdB: -40, mA: 1, mB: 1}),
+  frappe:   pose({hy: 300, pen: 34, tete: 16, brA: 78, coA: 18, brB: 72, coB: 22, fAx: 72, fAy: 60, fBx: -60, fBy: 20, pdA: -10, mA: 1, mB: 1}),
+  atterri:  pose({hy: 250, pen: 28, tete: 8, brA: 70, coA: 40, brB: 60, coB: 50, fAx: 82, fBx: -82}),
+  contre0:  pose({hy: 272, pen: 10, tete: 0, brA: 122, coA: 60, mA: 1, fAx: 60, fBx: -72}),
+  contre1:  pose({hy: 334, pen: 6, tete: -12, brA: 168, coA: 6, poA: -12, mA: 1, brB: 62, coB: 80, fAx: 50, fAy: 30, pdA: -25, fBx: -60, fBy: 10, pdB: -30}),
+  touche:   pose({hx: -20, hy: 304, pen: -24, tete: -30, brA: 22, coA: 70, brB: -12, coB: 62, fAx: 92, fBx: -122, mA: 1, mB: 1}),
+  ecrase:   pose({hy: 240, pen: 32, tete: 30, brA: 44, coA: 124, brB: 34, coB: 132, fAx: 84, fBx: -92}),
+  danger:   pose({hy: 290, pen: 28, tete: 18, brA: 30, coA: 80, brB: 16, coB: 90, fAx: 62, fBx: -82}),
+  agenou:   pose({hy: 178, pen: 20, tete: 30, brA: 12, coA: 22, brB: 2, coB: 30, fAx: 96, fBx: -150, fBy: 26, pdB: -48, mA: 1, mB: 1}),
+  couche:   pose({hy: 30, pen: -84, tete: -16, brA: 4, coA: 16, brB: 14, coB: 12, fAx: 130, fAy: 0, fBx: 165, fBy: 4, pdA: 40, pdB: 70, mA: 1, mB: 1}),
+  victoire: pose({hy: 330, pen: -4, tete: -14, brA: 178, coA: 4, brB: 40, coB: 124, fAx: 82, fBx: -82}),
 };
-function melange(p, q, u) { const o = {}; for (const k in p) o[k] = lerp(p[k], q[k], u); return o; }
-const LG = {cu: 150, ja: 150, br: 118, av: 108, torse: 200, cou: 26};
-function seg(x, y, ang, lg, dir) { const a = ang * RAD; return [x + Math.sin(a) * lg * dir, y + Math.cos(a) * lg]; }
-// un membre : trapèze plein + arête néon
-function membre(p0, p1, w0, w1, fill, bord, lum) {
-  const dx = p1[0] - p0[0], dy = p1[1] - p0[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
-  g.beginPath(); g.moveTo(p0[0] + nx * w0, p0[1] + ny * w0); g.lineTo(p1[0] + nx * w1, p1[1] + ny * w1); g.lineTo(p1[0] - nx * w1, p1[1] - ny * w1); g.lineTo(p0[0] - nx * w0, p0[1] - ny * w0); g.closePath();
-  g.fillStyle = fill; g.fill();
-  g.lineJoin = 'round'; g.strokeStyle = bord; g.lineWidth = lum; g.stroke();
-}
-function poly(pts, fill, bord, lw) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (bord) { g.lineJoin = 'round'; g.strokeStyle = bord; g.lineWidth = lw; g.stroke(); } }
-// le squelette d'une pose : positions des articulations (pieds au sol, sauf saut)
-function squelette(P, x, y, E, dir, haut = 0) {
-  const pieds = [seg(0, 0, P.cuA, LG.cu, 1), seg(0, 0, P.cuB, LG.cu, 1)].map((gn, i) => seg(gn[0], gn[1], i ? P.jaB : P.jaA, LG.ja, 1));
-  const bas = Math.max(pieds[0][1], pieds[1][1]);
-  const hx = x, hy = y - bas * E - haut;
-  const S_ = (p) => [hx + p[0] * E * dir, hy + p[1] * E];
-  const genA = seg(0, 0, P.cuA, LG.cu, 1), genB = seg(0, 0, P.cuB, LG.cu, 1);
-  const pa = seg(genA[0], genA[1], P.jaA, LG.ja, 1), pb = seg(genB[0], genB[1], P.jaB, LG.ja, 1);
-  const pen = P.pen * RAD, cou = [Math.sin(pen) * LG.torse, -Math.cos(pen) * LG.torse];
-  const epA = [cou[0] + 6, cou[1] + 14], epB = [cou[0] - 10, cou[1] + 10];
-  const coA = seg(epA[0], epA[1], P.brA, LG.br, 1), maA = seg(coA[0], coA[1], P.avA, LG.av, 1);
-  const coB = seg(epB[0], epB[1], P.brB, LG.br, 1), maB = seg(coB[0], coB[1], P.avB, LG.av, 1);
-  const tete = [cou[0] + Math.sin(pen + P.tete * RAD) * 70, cou[1] - Math.cos(pen + P.tete * RAD) * 70];
-  return { hanche: S_([0, 0]), genA: S_(genA), genB: S_(genB), piedA: S_(pa), piedB: S_(pb), cou: S_(cou), epA: S_(epA), epB: S_(epB),
-           coA: S_(coA), maA: S_(maA), coB: S_(coB), maB: S_(maB), tete: S_(tete), pen, E, dir };
-}
-function combattant(k, P, x, y, opts = {}) {
-  const E = L.E * (opts.echelle || 1), dir = k === 0 ? 1 : -1, col = S.couleurs[k];
-  const Q = squelette(P, x, y, E, dir, opts.haut || 0);
-  const flash = opts.flash || 0, a = opts.alpha == null ? 1 : opts.alpha;
-  g.save(); g.globalAlpha *= a;
-  if (opts.rot) { g.translate(Q.piedA[0], Q.piedA[1]); g.rotate(opts.rot * dir); g.translate(-Q.piedA[0], -Q.piedA[1]); }
-  const corps = flash > 0 ? mix(col.aplat, '#FFFFFF', flash) : col.aplat;
-  const loin = flash > 0 ? mix(col.aplat, '#FFFFFF', flash * 0.8) : mix(col.aplat, '#000000', 0.38);
-  const bord = col.neon, lw = 4 * E, acc = col.accent;
-  // halo sombre derrière (lisibilité) puis l'ombre au sol
-  if (!opts.reflet) { g.save(); g.globalAlpha *= 0.55; g.fillStyle = 'rgba(0,0,0,0.6)'; g.beginPath(); g.ellipse(Q.hanche[0], L.sol + 4, 120 * E, 18 * E, 0, 0, 2 * Math.PI); g.fill(); g.restore(); }
-  // membres du fond
-  membre(Q.epB, Q.coB, 23 * E, 19 * E, loin, rgba(bord, 0.55), lw * 0.8); membre(Q.coB, Q.maB, 19 * E, 16 * E, loin, rgba(bord, 0.55), lw * 0.8);
-  poly(gant(Q.maB, Q.coB, E), loin, rgba(bord, 0.6), lw * 0.8);
-  membre(Q.hanche, Q.genB, 31 * E, 23 * E, loin, rgba(bord, 0.55), lw * 0.8); membre(Q.genB, Q.piedB, 23 * E, 17 * E, loin, rgba(bord, 0.55), lw * 0.8);
-  poly(botte(Q.piedB, E, dir), loin, rgba(bord, 0.6), lw * 0.8);
-  // le torse : une coque en V, plastron, ceinture
-  const px = (dx, dy) => [Q.hanche[0] + dx * E * dir, Q.hanche[1] + dy * E];
-  const c = Q.cou, h = Q.hanche;
-  const ox = (c[0] - h[0]) / (LG.torse * E), oy = (c[1] - h[1]) / (LG.torse * E);       // axe du torse
-  const nx = -oy, ny = ox;
-  const T = (u, v) => [h[0] + (c[0] - h[0]) * u + nx * v * E * dir, h[1] + (c[1] - h[1]) * u + ny * v * E * dir];
-  poly([T(0, -42), T(0, 42), T(0.55, 66), T(0.92, 84), T(1.02, 46), T(1.02, -46), T(0.92, -80), T(0.55, -62)], corps, bord, lw);
-  poly([T(0.22, -46), T(0.22, 50), T(0.62, 60), T(0.7, 0), T(0.62, -56)], flash > 0 ? corps : mix(col.aplat, '#FFFFFF', 0.12), rgba(bord, 0.9), lw * 0.7);
-  poly([T(0.02, -44), T(0.02, 44), T(0.14, 46), T(0.14, -46)], acc, null);
-  // le numéro sur le plastron (bas du torse : les bras en garde ne le cachent pas)
-  const num = S.numeros[k];
-  const dessineNum = () => {
-    if (!num || opts.reflet) return;
-    const m = T(0.42, 2);
-    g.save(); g.translate(m[0], m[1]); g.rotate(Q.pen * dir); g.font = FB(Math.round(54 * E * (num.length > 1 ? 0.82 : 1))); g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineWidth = 7 * E; g.strokeStyle = NOIR; g.strokeText(num, 0, 2 * E); g.fillStyle = flash > 0 ? corps : '#FFFFFF'; g.fillText(num, 0, 2 * E); g.restore();
-  };
-  // le casque : facettes, visière lumineuse (pas de visage)
-  const tt = Q.tete, rt = 44 * E;
-  const ang = Q.pen + (P.tete || 0) * RAD;
-  const H_ = (dx, dy) => { const ca = Math.cos(ang), sa = Math.sin(ang); return [tt[0] + (dx * ca - dy * sa) * E * dir, tt[1] + (dx * sa * dir * dir + dy * ca) * E]; };
-  membre(c, [lerp(c[0], tt[0], 0.5), lerp(c[1], tt[1], 0.5)], 16 * E, 14 * E, loin, rgba(bord, 0.7), lw * 0.7);
-  poly([H_(-36, 30), H_(-40, -14), H_(-14, -44), H_(26, -40), H_(42, -8), H_(38, 26), H_(10, 40)], corps, bord, lw);
-  poly([H_(-8, -46), H_(14, -66), H_(22, -42)], acc, rgba(bord, 0.9), lw * 0.6);
-  const visA = H_(-6, -6), visB = H_(44, -2), visC = H_(42, 10), visD = H_(-4, 6);
-  poly([visA, visB, visC, visD], flash > 0 ? '#FFFFFF' : mix(bord, '#FFFFFF', 0.55), null);
-  if (!opts.reflet) lueur((visA[0] + visC[0]) / 2, (visA[1] + visC[1]) / 2, 46 * E, bord, 0.55);
-  // les épaulières (triangles), membres du devant
-  membre(Q.hanche, Q.genA, 33 * E, 25 * E, corps, bord, lw); membre(Q.genA, Q.piedA, 25 * E, 18 * E, corps, bord, lw);
-  poly(losange(Q.genA, 18 * E), acc, rgba(bord, 0.9), lw * 0.6);
-  poly(botte(Q.piedA, E, dir), corps, bord, lw);
-  dessineNum();
-  poly([[Q.epB[0] - 30 * E * dir, Q.epB[1] - 6 * E], [Q.epB[0] + 34 * E * dir, Q.epB[1] - 26 * E], [Q.epB[0] + 20 * E * dir, Q.epB[1] + 26 * E]], loin, rgba(bord, 0.6), lw * 0.8);
-  membre(Q.epA, Q.coA, 25 * E, 20 * E, corps, bord, lw); membre(Q.coA, Q.maA, 20 * E, 17 * E, corps, bord, lw);
-  poly(gant(Q.maA, Q.coA, E), corps, bord, lw);
-  poly([[Q.epA[0] - 34 * E * dir, Q.epA[1] - 4 * E], [Q.epA[0] + 30 * E * dir, Q.epA[1] - 30 * E], [Q.epA[0] + 22 * E * dir, Q.epA[1] + 30 * E]], acc, bord, lw * 0.8);
-  // un liseré de lumière sur les arêtes (mode additif, discret)
-  if (!opts.reflet) {
-    g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= 0.35; g.strokeStyle = bord; g.lineWidth = 10 * E; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(Q.epA[0], Q.epA[1]); g.lineTo(Q.coA[0], Q.coA[1]); g.lineTo(Q.maA[0], Q.maA[1]); g.moveTo(Q.hanche[0], Q.hanche[1]); g.lineTo(Q.genA[0], Q.genA[1]); g.lineTo(Q.piedA[0], Q.piedA[1]); g.stroke();
-    g.restore();
+function melange(p, q, u) { const o = {}; for (const k in p) o[k] = lerp(p[k], q[k] === undefined ? p[k] : q[k], u); return o; }
+// une suite de poses-clés : [[instant, pose, assouplissement], …]
+function suite(T, cles) {
+  if (T <= cles[0][0]) return cles[0][1];
+  for (let i = 0; i + 1 < cles.length; i++) {
+    const [ta, pa] = cles[i], [tb, pb, ez] = cles[i + 1];
+    if (T < tb) return melange(pa, pb, (ez || eio)((T - ta) / Math.max(1e-6, tb - ta)));
   }
-  g.restore();
-  return Q;
+  return cles[cles.length - 1][1];
 }
-function gant(m, co, E) { const dx = m[0] - co[0], dy = m[1] - co[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, nx = -uy, ny = ux, s = 22 * E;
-  return [[m[0] - ux * 6 * E + nx * s * 0.8, m[1] - uy * 6 * E + ny * s * 0.8], [m[0] + ux * s * 1.2 + nx * s * 0.9, m[1] + uy * s * 1.2 + ny * s * 0.9], [m[0] + ux * s * 1.5, m[1] + uy * s * 1.5], [m[0] + ux * s * 1.2 - nx * s * 0.9, m[1] + uy * s * 1.2 - ny * s * 0.9], [m[0] - ux * 6 * E - nx * s * 0.8, m[1] - uy * 6 * E - ny * s * 0.8]]; }
-function botte(p, E, dir) { return [[p[0] - 22 * E * dir, p[1] - 30 * E], [p[0] + 20 * E * dir, p[1] - 26 * E], [p[0] + 52 * E * dir, p[1] - 2 * E], [p[0] + 50 * E * dir, p[1] + 8 * E], [p[0] - 26 * E * dir, p[1] + 8 * E]]; }
-function losange(p, r) { return [[p[0], p[1] - r], [p[0] + r, p[1]], [p[0], p[1] + r], [p[0] - r, p[1]]]; }
+function suiteN(T, cles) {
+  if (T <= cles[0][0]) return cles[0][1];
+  for (let i = 0; i + 1 < cles.length; i++) {
+    const [ta, va] = cles[i], [tb, vb, ez] = cles[i + 1];
+    if (T < tb) return lerp(va, vb, (ez || eio)((T - ta) / Math.max(1e-6, tb - ta)));
+  }
+  return cles[cles.length - 1][1];
+}
+// deux segments vers une cible (genou, coude) ; sens +1 : l'articulation à gauche de racine → cible
+function ik2(a, b, l1, l2, sens) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1e-6;
+  const dm = cl(d, Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3), ux = dx / d, uy = dy / d;
+  const x = (l1 * l1 - l2 * l2 + dm * dm) / (2 * dm), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  const j = [a[0] + ux * x - uy * h * sens, a[1] + uy * x + ux * h * sens];
+  return [j, [a[0] + ux * dm, a[1] + uy * dm]];
+}
+// le squelette d'une pose (repère local) ; cible : où le poing avant doit aller (repère local), ou null
+function squelette(P, cible) {
+  const H = [P.hx, P.hy], pr = P.pen * RAD;
+  const U = [Math.sin(pr), Math.cos(pr)], N = [Math.cos(pr), -Math.sin(pr)];
+  const T = (u, v) => [H[0] + U[0] * u * LG.torse + N[0] * v, H[1] + U[1] * u * LG.torse + N[1] * v];
+  const hA = T(0, 6), hB = T(0, -8);
+  const [geA, chA] = ik2(hA, [P.fAx, P.fAy + LG.cheville], LG.cuisse, LG.tibia, 1);
+  const [geB, chB] = ik2(hB, [P.fBx, P.fBy + LG.cheville], LG.cuisse, LG.tibia, 1);
+  const bras = (ep, br, co, cb, w) => {
+    let a1 = br - P.pen, a2 = a1 + co;
+    if (cb && w > 0) {
+      const [j, e] = ik2(ep, cb, LG.bras, LG.avant, -1);
+      a1 = lerpAng(a1, angDe([j[0] - ep[0], j[1] - ep[1]]), w); a2 = lerpAng(a2, angDe([e[0] - j[0], e[1] - j[1]]), w);
+    }
+    const c = plus(ep, vec(a1), LG.bras);
+    return {ep, c, m: plus(c, vec(a2), LG.avant), a1, a2};
+  };
+  const epA = T(0.87, 0), epB = T(0.89, -28);
+  const A = bras(epA, P.brA, P.coA, cible, P.ik), B = bras(epB, P.brB, P.coB, null, 0);
+  const ph = (P.pen + P.tete) * RAD, Uh = [Math.sin(ph), Math.cos(ph)], Nh = [Uh[1], -Uh[0]];
+  const cb = T(1.0, 0), ct = plus(cb, Uh, LG.cou);
+  const Hd = (a, b) => [ct[0] + Nh[0] * a + Uh[0] * b, ct[1] + Nh[1] * a + Uh[1] * b];
+  return {H, U, N, T, hA, hB, geA, chA, geB, chB, A, B, cb, ct, Uh, Nh, Hd, tete: Hd(4, 46), P};
+}
+// ---- le dessin : chemins lissés et ombrage en aplats
+function lisse(pts) {                       // un chemin fermé lissé (un point doublé fait un angle vif)
+  const p = new Path2D(), n = pts.length, m = i => milieu(pts[(i + n) % n], pts[(i + 1 + n) % n]);
+  const s = m(-1); p.moveTo(s[0], s[1]);
+  for (let i = 0; i < n; i++) { const e = m(i); p.quadraticCurveTo(pts[i][0], pts[i][1], e[0], e[1]); }
+  p.closePath(); return p;
+}
+function trait(pts, col, w) {               // un trait ouvert lissé (muscles, plis)
+  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length - 1; i++) { const e = milieu(pts[i], pts[i + 1]); g.quadraticCurveTo(pts[i][0], pts[i][1], e[0], e[1]); }
+  const z = pts[pts.length - 1]; g.lineTo(z[0], z[1]);
+  g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke();
+}
+let RF = false;                             // reflet au sol : des aplats, sans détail
+// un volume : liseré (côté projecteur), ombre (côté opposé), ton de base au milieu, puis les détails et le contour
+function cel(p, c, s = 9, r = 3.5, lw = 3.4, detail = null) {
+  if (RF) { g.fillStyle = c[0]; g.fill(p); return; }
+  g.save(); g.clip(p);
+  g.fillStyle = c[2]; g.fill(p);
+  g.translate(-LUM[0] * r, -LUM[1] * r); g.clip(p); g.translate(LUM[0] * r, LUM[1] * r);
+  g.fillStyle = c[1]; g.fill(p);
+  g.translate(LUM[0] * s, LUM[1] * s); g.fillStyle = c[0]; g.fill(p); g.translate(-LUM[0] * s, -LUM[1] * s);
+  if (detail) detail();
+  g.restore();
+  g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = CONTOUR; g.stroke(p);
+}
+// un membre musclé : profil [t, largeur côté gauche (avant), largeur côté droit] le long de a → b
+function repere(a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1; const u = [dx / d, dy / d]; return {u, n: [-u[1], u[0]], d, a}; }
+const enRepere = (R, t, v) => [R.a[0] + R.u[0] * R.d * t + R.n[0] * v, R.a[1] + R.u[1] * R.d * t + R.n[1] * v];
+function membrePath(a, b, prof) {
+  const R = repere(a, b), G = [], D = [];
+  for (const [t, wg, wd] of prof) { G.push(enRepere(R, t, wg)); D.push(enRepere(R, t, -wd)); }
+  const w0 = (prof[0][1] + prof[0][2]) / 2, w1 = (prof[prof.length - 1][1] + prof[prof.length - 1][2]) / 2;
+  const b0 = plus(milieu(G[0], D[0]), R.u, -w0 * 0.85), b1 = plus(milieu(G[G.length - 1], D[D.length - 1]), R.u, w1 * 0.7);
+  return {p: lisse([b0, ...G, b1, ...D.reverse()]), R};
+}
+const PROF = {
+  bras:  [[0, 29, 29], [0.28, 30, 27], [0.55, 25, 23], [0.82, 17, 18], [1, 15, 15]],
+  avant: [[0, 18, 17], [0.2, 22, 18], [0.5, 18, 15], [0.85, 13, 12], [1, 12, 12]],
+  cuisse:[[0, 36, 34], [0.3, 38, 32], [0.7, 29, 26], [1, 21, 21]],
+  tibia: [[0, 20, 20], [0.25, 17, 28], [0.55, 15, 22], [0.85, 11, 12], [1, 11, 11]],
+};
+// les couleurs d'un athlète (gabarit commun ; seules les couleurs d'équipe changent)
+function hexDe(c) { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function mh(a, b, u) { const x = hexDe(a), y = hexDe(b); return '#' + x.map((v, i) => Math.round(lerp(v, y[i], u)).toString(16).padStart(2, '0')).join(''); }
+function eclaircir(c, lmin) {                // la même teinte, éclaircie jusqu'à la luminosité lmin (TSL)
+  let [r, v, b] = hexDe(c).map(x => x / 255); const mx = Math.max(r, v, b), mn = Math.min(r, v, b); let l = (mx + mn) / 2, h = 0, s = 0;
+  if (mx > mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (v - b) / d + (v < b ? 6 : 0) : mx === v ? (b - r) / d + 2 : (r - v) / d + 4; h /= 6; }
+  if (l >= lmin) return c;
+  l = lmin; const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  const f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+  return '#' + [f(h + 1 / 3), f(h), f(h - 1 / 3)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+}
+function couleursAthlete(k, flash) {
+  const c = S.couleurs[k];
+  const m = eclaircir(c.aplat, 0.34);                                           // un maillot lisible sur fond sombre (même teinte)
+  const rim = mh(c.neon, '#FFFFFF', 0.35), fl = x => flash > 0 ? mh(x, '#FFFFFF', flash * 0.42) : x;
+  const tri = (b, o, r_) => [fl(b), fl(o), fl(r_)];
+  const peau = '#B47C57';
+  const P = {
+    maillot: tri(m, mh(m, '#05030E', 0.48), rim), acc: fl(c.accent), accO: fl(mh(c.accent, '#05030E', 0.4)),
+    peau: tri(peau, '#6C4331', mh(c.neon, '#FFE8D6', 0.5)), peauD: fl('#5A3727'),
+    cheveux: tri('#1C1522', '#0E0A13', mh(c.neon, '#FFFFFF', 0.2)),
+    chaus: tri('#ECEAF4', '#9C98AE', mh(c.neon, '#FFFFFF', 0.6)), semelle: fl('#FFFFFF'),
+    bandeau: tri(c.accent, mh(c.accent, '#05030E', 0.42), mh(c.accent, '#FFFFFF', 0.5)),
+    num: fl('#FFFFFF'),
+  };
+  const loin = t => [mh(t[0], '#140C24', 0.28), mh(t[1], '#140C24', 0.28), mh(t[2], '#140C24', 0.35)];
+  P.loin = {maillot: loin(P.maillot), peau: loin(P.peau), chaus: loin(P.chaus), acc: mh(P.acc, '#140C24', 0.3), semelle: mh(P.semelle, '#140C24', 0.3)};
+  return P;
+}
+// ---- les morceaux du corps (repère local)
+function main_(m, a, po, ouverte, C) {
+  const R = {a: m, u: vec(a + po), d: 1}; R.n = [-R.u[1], R.u[0]];
+  const Q = (x, y) => [m[0] + R.u[0] * x + R.n[0] * y, m[1] + R.u[1] * x + R.n[1] * y];
+  const pts = ouverte > 0.5
+    ? [Q(-4, -11), Q(20, -12), Q(46, -10), Q(52, -4), Q(51, 5), Q(28, 9), Q(31, 19), Q(25, 23), Q(11, 14), Q(-4, 11)]
+    : [Q(-4, -13), Q(22, -15), Q(31, -9), Q(32, 6), Q(26, 14), Q(6, 15), Q(-4, 12)];
+  cel(lisse(pts), C, 5, 2.5, 3, () => {
+    if (ouverte > 0.5) { trait([Q(24, -3), Q(48, -2)], C[1], 2); trait([Q(23, 3), Q(47, 3)], C[1], 2); }
+    else for (const y of [-8, -1, 6]) trait([Q(20, y), Q(30, y + 1)], C[1], 2.2);
+  });
+}
+function brasDessin(A, C, acc, ouverte, po) {
+  const h = membrePath(A.ep, A.c, PROF.bras);
+  cel(h.p, C, 15, 4, 3.4, () => {
+    trait([enRepere(h.R, 0.12, 22), enRepere(h.R, 0.3, 6), enRepere(h.R, 0.42, -4)], C[1], 2.4);   // le deltoïde
+    trait([enRepere(h.R, 0.45, -6), enRepere(h.R, 0.7, -3), enRepere(h.R, 0.88, 2)], C[1], 2.2);  // biceps / triceps
+  });
+  const f = membrePath(A.c, A.m, PROF.avant);
+  cel(f.p, C, 11, 3.5, 3.4, () => {
+    trait([enRepere(f.R, 0.12, 14), enRepere(f.R, 0.35, 6), enRepere(f.R, 0.6, 2)], C[1], 2.2);
+    g.fillStyle = acc; g.beginPath(); const q = [enRepere(f.R, 0.8, 16), enRepere(f.R, 0.97, 16), enRepere(f.R, 0.97, -16), enRepere(f.R, 0.8, -16)];
+    g.moveTo(q[0][0], q[0][1]); q.forEach(p => g.lineTo(p[0], p[1])); g.fill();                     // le poignet aux couleurs d'équipe
+  });
+  main_(A.m, A.a2, po, ouverte, C);
+}
+function chaussure(ch, pd, C, semelle, acc) {
+  const u = vec(90 + pd), n = [-u[1], u[0]];
+  const Q = (x, y) => [ch[0] + u[0] * x + n[0] * y, ch[1] + u[1] * x + n[1] * y];
+  const corps = lisse([Q(-20, -18), Q(-20, -18), Q(-23, -4), Q(-19, 14), Q(-14, 26), Q(10, 25), Q(15, 14), Q(32, 6), Q(48, -1), Q(58, -8), Q(59, -15), Q(56, -18), Q(56, -18)]);
+  cel(corps, C, 6, 3, 3.2, () => {
+    g.fillStyle = acc; g.beginPath(); [Q(-26, -10), Q(-22, 16), Q(-8, 14), Q(-6, -10)].forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.fill();
+    g.fillStyle = semelle; g.beginPath(); [Q(-30, -24), Q(64, -24), Q(64, -12), Q(-30, -11)].forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.fill();
+    for (let j = 0; j < 3; j++) trait([Q(14 + 9 * j, 15 - 4 * j), Q(20 + 9 * j, 9 - 4 * j)], C[1], 2.2);   // les lacets
+  });
+}
+function jambeDessin(he, ge, ch, pd, C, Cc, semelle, acc) {
+  const c = membrePath(he, ge, PROF.cuisse);
+  cel(c.p, C, 14, 4);
+  const t = membrePath(ge, ch, PROF.tibia);
+  cel(t.p, C, 12, 4, 3.4, () => {
+    trait([enRepere(t.R, 0.18, -20), enRepere(t.R, 0.4, -8), enRepere(t.R, 0.6, -6)], C[1], 2.2);   // le mollet
+    trait([enRepere(t.R, 0.02, 10), enRepere(t.R, 0.1, 2)], C[1], 2.2);                               // la rotule
+    g.fillStyle = semelle; g.beginPath(); const q = [enRepere(t.R, 0.8, 16), enRepere(t.R, 1.1, 16), enRepere(t.R, 1.1, -16), enRepere(t.R, 0.8, -16)];
+    g.moveTo(q[0][0], q[0][1]); q.forEach(p => g.lineTo(p[0], p[1])); g.fill();                     // la chaussette
+  });
+  chaussure(ch, pd, Cc, semelle, acc);
+}
+// le short : un tube ample par cuisse (l'ourlet flotte selon la vitesse), la ceinture
+function shortTube(he, ge, C, acc, fl, loin) {
+  const fin = plus(milieu(he, ge, 0.8), [fl[0], fl[1]]);
+  const m = membrePath(he, fin, [[0, 40, 40], [0.6, 40, 38], [1, 39, 37]]);
+  cel(m.p, C, 16, 4.5, 3.4, () => {
+    trait([enRepere(m.R, -0.1, 0), enRepere(m.R, 0.5, 2), enRepere(m.R, 0.93, 0)], acc, 9);       // la bande sur le côté
+    trait([enRepere(m.R, 0.95, 46), enRepere(m.R, 0.95, -46)], acc, 7);                            // l'ourlet
+    trait([enRepere(m.R, 0.25, 26), enRepere(m.R, 0.55, 18)], C[1], 2.4);                          // un pli
+  });
+}
+function balle(x, y, r, rot = 0) {             // le ballon de basket (orange, coutures sombres)
+  const p = new Path2D(); p.arc(x, y, r, 0, 2 * Math.PI);
+  cel(p, ['#E9772C', '#9C3F12', '#FFD2A6'], r * 0.28, r * 0.1, 3, () => {
+    g.save(); g.translate(x, y); g.rotate(rot); g.strokeStyle = '#2A1208'; g.lineWidth = Math.max(1.5, r * 0.07);
+    g.beginPath(); g.moveTo(-r, 0); g.lineTo(r, 0); g.moveTo(0, -r); g.lineTo(0, r); g.stroke();
+    g.beginPath(); g.arc(-r * 1.25, 0, r * 0.9, -0.9, 0.9); g.stroke(); g.beginPath(); g.arc(r * 1.25, 0, r * 0.9, Math.PI - 0.9, Math.PI + 0.9); g.stroke();
+    g.restore();
+  });
+}
+// où est le ballon tenu (repère local) : dans la main avant ('A') ou au-dessus des deux mains ('deux')
+function ballonLocal(J, b) {
+  if (b === 'deux') { const m = milieu(J.A.m, J.B.m); const u = vec(J.A.a2); return plus(m, u, 24); }
+  const u = vec(J.A.a2 + J.P.poA), cw = [u[1], -u[0]];
+  return plus(plus(J.A.m, u, 14), cw, 30);
+}
+const RB = 30;                                  // rayon du ballon (unités du gabarit)
+// UN ATHLÈTE. k : 0 gauche (domicile), 1 droite ; F : {x, P, haut, flash, cible, ballon, vx, vy}
+function athlete(k, F, opts = {}) {
+  const E = L.E, dir = k === 0 ? 1 : -1, haut = F.haut || 0, P = F.P;
+  const J = squelette(P, F.cible || null);
+  const X = p => [F.x + p[0] * E * dir, L.sol - haut - p[1] * E];
+  RF = !!opts.reflet;
+  const C = couleursAthlete(k, F.flash || 0);
+  if (!RF) {                                    // l'ombre portée au sol (plus petite en l'air)
+    const s = 1 - cl(haut / (700 * E)) * 0.6, cx = X(J.H)[0];
+    g.save(); g.globalAlpha *= 0.6 * s; g.fillStyle = '#000'; g.beginPath(); g.ellipse(cx, L.sol + 4, 150 * E * s, 20 * E * s, 0, 0, 2 * Math.PI); g.fill(); g.restore();
+  }
+  g.save(); g.translate(F.x, L.sol - haut); g.scale(E * dir, -E);
+  // le mouvement secondaire : l'ourlet du short et le bas du maillot traînent derrière le mouvement et ondulent
+  const tt = opts.t || 0, vx = F.vx || 0, vy = F.vy || 0;
+  const fl = [cl(-vx * 0.022, -20, 20) + 2.5 * Math.sin(tt * 13 + k), cl(-vy * 0.012, -14, 14) + 1.5 * Math.sin(tt * 11 + 2 + k)];
+  // 1. le bras du fond, les jambes, le short
+  brasDessin(J.B, C.loin.peau, C.loin.acc, P.mB, P.poB);
+  jambeDessin(J.hB, J.geB, J.chB, P.pdB, C.loin.peau, C.loin.chaus, C.loin.semelle, C.loin.acc);
+  shortTube(J.hB, J.geB, C.loin.maillot, C.loin.acc, fl, true);
+  jambeDessin(J.hA, J.geA, J.chA, P.pdA, C.peau, C.chaus, C.semelle, C.acc);
+  const T = J.T;
+  cel(lisse([T(0.12, -35), T(0.12, 36), T(-0.06, 38), T(-0.2, 26), T(-0.22, -20), T(-0.08, -36)]), C.maillot, 10, 4);
+  shortTube(J.hA, J.geA, C.maillot, C.acc, fl, false);
+  // 2. le cou, le buste (peau), le maillot sans manches et son numéro
+  const cou = membrePath(J.cb, plus(J.ct, J.Uh, 6), [[0, 22, 22], [1, 17, 17]]);
+  cel(cou.p, C.peau, 9, 3.5);
+  const buste = lisse([T(-0.02, -32), T(0.3, -33), T(0.6, -44), T(0.8, -47), T(0.93, -36), T(0.99, -16), T(1.02, 4), T(0.96, 24), T(0.87, 40), T(0.74, 48), T(0.6, 43), T(0.4, 36), T(-0.02, 35)]);
+  cel(buste, C.peau, 14, 4);
+  const h0 = plus(T(-0.07, -36), fl), h1 = plus(T(-0.07, 38), fl), hm = plus(T(-0.09, 0), [fl[0] * 1.4, fl[1] * 1.4]);
+  const maillot = lisse([h0, T(0.3, -36), T(0.6, -47), T(0.77, -49), T(0.77, -49), T(0.87, -38), T(0.96, -22), T(0.96, -22), T(0.97, -8), T(0.86, 8), T(0.95, 22), T(0.95, 22),
+                         T(0.86, 38), T(0.72, 48), T(0.72, 48), T(0.58, 45), T(0.38, 39), h1, h1, hm, h0]);
+  cel(maillot, C.maillot, 18, 5, 3.4, () => {
+    trait([T(0.2, -22), T(0.28, -6), T(0.22, 10)], C.maillot[1], 2.6);       // les plis
+    trait([T(0.5, -32), T(0.56, -20)], C.maillot[1], 2.4);
+    trait([T(0.04, 16), T(0.14, 28)], C.maillot[1], 2.4);
+    trait([T(0.96, -22), T(0.97, -8), T(0.86, 8), T(0.95, 22)], C.acc, 7);    // l'encolure
+    trait([T(0.95, 22), T(0.86, 38), T(0.72, 48)], C.acc, 7);                 // l'emmanchure
+    trait([T(0.96, -22), T(0.87, -38), T(0.77, -49)], C.acc, 7);
+  });
+  const num = S.numeros[k];
+  if (num && !RF) {                                                            // le numéro (texte), droit, sur la poitrine
+    const p = T(0.55, 8);
+    g.save(); g.translate(p[0], p[1]); g.scale(dir, -1); g.rotate(P.pen * RAD * dir); g.scale(0.8, 1);
+    g.font = FB(Math.round(num.length > 1 ? 52 : 62)); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = C.acc; g.strokeText(num, 0, 0); g.lineWidth = 4; g.strokeStyle = CONTOUR; g.strokeText(num, 0, 0);
+    g.fillStyle = C.num; g.fillText(num, 0, 0); g.restore();
+  }
+  // 3. la tête : profil simplifié, cheveux courts, bandeau, œil en fente dans l'ombre de l'arcade (aucun trait réel)
+  const Hd = J.Hd;
+  const tete = lisse([Hd(-15, -2), Hd(-25, 18), Hd(-33, 40), Hd(-31, 64), Hd(-15, 81), Hd(8, 85), Hd(26, 77), Hd(35, 63), Hd(38, 53), Hd(36, 48),
+                      Hd(44, 39), Hd(44, 39), Hd(37, 34), Hd(38, 28), Hd(35, 19), Hd(29, 12), Hd(14, 7), Hd(4, 2)]);
+  cel(tete, C.peau, 16, 4, 3.4, () => {
+    g.fillStyle = C.peau[1]; g.beginPath(); [Hd(17, 55), Hd(40, 54), Hd(37, 47), Hd(19, 49)].forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.fill();   // l'arcade
+    trait([Hd(24, 49), Hd(33, 48)], CONTOUR, 3.4);                                                       // l'œil
+    trait([Hd(30, 21), Hd(36, 22)], C.peau[1], 2.4);                                                     // la bouche
+    trait([Hd(-2, 10), Hd(16, 8), Hd(28, 13)], C.peau[1], 2.2);                                          // la mâchoire
+    const ch = lisse([Hd(31, 70), Hd(27, 79), Hd(8, 88), Hd(-16, 84), Hd(-34, 64), Hd(-35, 42), Hd(-29, 30), Hd(-21, 37), Hd(-19, 54), Hd(-2, 65), Hd(18, 69)]);
+    g.save(); cel(ch, C.cheveux, 4, 3, 0.01); g.restore();
+    g.save(); const bd = new Path2D(); [Hd(-42, 44), Hd(42, 60), Hd(42, 72), Hd(-42, 57)].forEach((p, i) => i ? bd.lineTo(p[0], p[1]) : bd.moveTo(p[0], p[1])); bd.closePath();
+    cel(bd, C.bandeau, 4, 2.5, 0.01); g.restore();
+    trait([Hd(-42, 44), Hd(42, 60)], CONTOUR, 2.4); trait([Hd(-42, 57), Hd(42, 72)], CONTOUR, 2.4);
+    const or = new Path2D(); const o = Hd(-5, 41); or.ellipse(o[0], o[1], 5.5, 8, -(P.pen + P.tete) * RAD, 0, 2 * Math.PI);
+    g.fillStyle = C.peau[1]; g.fill(or); g.strokeStyle = CONTOUR; g.lineWidth = 2.2; g.stroke(or);           // l'oreille
+  });
+  // 4. le bras avant et le ballon
+  if (F.ballon === 'deux') { const b = ballonLocal(J, 'deux'); balle(b[0], b[1], RB, tt * 3); }
+  brasDessin(J.A, C.peau, C.acc, P.mA, P.poA);
+  if (F.ballon === 'A') { const b = ballonLocal(J, 'A'); balle(b[0], b[1], RB, tt * 2); }
+  g.restore();
+  RF = false;
+  const bl = F.ballon ? X(ballonLocal(J, F.ballon)) : null;
+  return {hanche: X(J.H), cou: X(J.cb), tete: X(J.tete), epA: X(J.A.ep), coA: X(J.A.c), maA: X(J.A.m), maB: X(J.B.m),
+          piedA: X(J.chA), piedB: X(J.chB), ballon: bl, E, dir};
+}
+// la tête d'un athlète en garde (repère local) : la cible du direct
+const TETE_GARDE = (() => { const J = squelette(POSES.garde, null); return J.Hd(30, 30); })();
+// un polygone plein (les débris)
+function poly(pts, fill, bord, lw) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (bord) { g.lineJoin = 'round'; g.strokeStyle = bord; g.lineWidth = lw; g.stroke(); } }
 
 // ---------------------------------------------------------------- le temps : ralenti, état du combat
 function tempsScene(t) {
@@ -277,68 +496,78 @@ function chronoDe(h) {
 // l'action en cours à l'instant T : l'attaque dont le créneau contient T
 function actionDe(T) { for (let i = 0; i < S.attaques.length; i++) { const a = S.attaques[i]; if (T >= a.t0 - 1e-6 && T < a.t1) return i; } return -1; }
 
-// la pose et la position de chaque combattant à l'instant T
+// 1085 (19/12/2026, Lucas : « qu'ils soient plus humains ») : les gestes de chaque attaque, en poses-clés dans son créneau
+// [t0, t1] (coup à l'instant t). Panier à 2 points : direct, crochet ou coup de pied (au choix fixe selon l'attaque) ;
+// 3 points : geste de tir de basket, le ballon part en projectile d'énergie ; lancer franc : un petit tir du poignet qui
+// lance une étincelle ; dunk : élan, saut ballon au-dessus de la tête, frappe vers le bas ; contre : l'adversaire armait
+// un tir, le bras levé le repousse et chasse le ballon. Le touché : tête et buste qui partent en arrière, recul.
+function tempsAtt(a) { const pre = Math.max(0.08, a.t - a.t0), post = Math.max(0.08, a.t1 - a.t); return {pre, post, vol: cl(pre * 0.45, 0.1, 0.3)}; }
+function variante(i) { return ['direct', 'crochet', 'pied'][Math.floor(hache(i, 41) * 3) % 3]; }
+const PORTEE = {direct: 420, crochet: 365, pied: 340, dunk: 340, contre: 240};   // écart (unités) des bassins au contact
+// la pose et la position de chaque athlète à l'instant T (h : l'instant du HUD)
 function poses(T, h) {
-  const base = [L.xg, L.xd], out = [{x: base[0], P: POSES.garde, haut: 0, flash: 0}, {x: base[1], P: POSES.garde, haut: 0, flash: 0}];
-  const resp = k => 4 * Math.sin(T * 5.2 + k * 1.7);                 // la respiration, petits rebonds de garde
-  for (const k of [0, 1]) out[k].haut = Math.max(0, resp(k)) * L.E;
+  const base = [L.xg, L.xd];
+  const out = [0, 1].map(k => ({x: base[k] + (k ? -1 : 1) * 14 * Math.sin(T * 1.3 + k * 2.1) * L.E,          // il se déplace
+    P: melange(POSES.garde, POSES.gardeBas, 0.5 + 0.5 * Math.sin(T * 5.2 + k * 1.7)),                          // respire, rebondit
+    haut: 0, flash: 0, cible: null, ballon: null}));
   const hud = etatHud(h);
   for (const k of [0, 1]) {
-    if (S.gagnant !== null && S.gagnant !== undefined && k !== S.gagnant && pv(hud.cum[1 - k]) <= 0) out[k].P = melange(POSES.garde, POSES.danger, 0.85 + 0.15 * Math.sin(T * 9));
+    if (S.gagnant !== null && S.gagnant !== undefined && k !== S.gagnant && pv(hud.cum[1 - k]) <= 0) out[k].P = melange(POSES.danger, POSES.gardeBas, 0.2 + 0.2 * Math.sin(T * 9));
   }
   const i = actionDe(T);
-  if (i >= 0) {
-    const a = S.attaques[i], k = a.qui, d = 1 - k, dir = k === 0 ? 1 : -1, ti = a.t, at = out[k], df = out[d];
-    const gap = base[d] - base[k];
-    if (a.genre === '2') {
-      const u1 = (T - (ti - 0.2)) / 0.14, u2 = (T - (ti - 0.06)) / 0.06, u3 = (T - (ti + 0.08)) / Math.max(0.1, a.t1 - ti - 0.08);
-      if (T < ti - 0.06) at.P = melange(POSES.garde, POSES.arme, eo(u1));
-      else if (T < ti + 0.08) at.P = melange(POSES.arme, POSES.coup, eo(u2));
-      else at.P = melange(POSES.coup, POSES.garde, eio(u3));
-      const dash = T < ti ? eio((T - (ti - 0.2)) / 0.2) : 1 - eio(u3);
-      at.x = base[k] + (gap - 175 * dir * L.E) * dash;
-    } else if (a.genre === '3') {
-      const u1 = (T - (ti - 0.45)) / 0.25, u2 = (T - (ti - 0.2)) / 0.07, u3 = (T - (ti + 0.05)) / Math.max(0.1, a.t1 - ti - 0.05);
-      if (T < ti - 0.2) at.P = melange(POSES.garde, POSES.lancer0, eo(u1));
-      else if (T < ti + 0.05) at.P = melange(POSES.lancer0, POSES.lancer1, eo(u2));
-      else at.P = melange(POSES.lancer1, POSES.garde, eio(u3));
-      at.x = base[k] + (T < ti ? -20 * dir * eo(u1) : 0) * L.E;
-    } else if (a.genre === 'lf') {
-      const u1 = (T - (ti - 0.14)) / 0.08, u3 = (T - (ti + 0.02)) / Math.max(0.08, a.t1 - ti - 0.02);
-      at.P = T < ti + 0.02 ? melange(POSES.garde, POSES.pichenette, eo(u1)) : melange(POSES.pichenette, POSES.garde, eio(u3));
-    } else if (a.genre === 'dunk') {
-      const t0 = ti - 0.5;
-      const cible = base[d] - 210 * dir * L.E;
-      if (T < t0 + 0.12) { at.P = melange(POSES.garde, POSES.accroupi, eo((T - t0) / 0.12)); }
-      else if (T < ti) {
-        const u = (T - (t0 + 0.12)) / (ti - t0 - 0.12);
-        at.P = u < 0.75 ? melange(POSES.accroupi, POSES.saut, eo(u / 0.4)) : melange(POSES.saut, POSES.frappe, eo((u - 0.75) / 0.25));
-        at.x = lerp(base[k], cible, eio(u)); at.haut = Math.sin(Math.PI * cl(u)) * 430 * L.E + (u > 0.75 ? 0 : 0);
-      } else {
-        const u = (T - ti) / Math.max(0.12, a.t1 - ti);
-        at.P = u < 0.35 ? POSES.frappe : melange(POSES.frappe, POSES.garde, eio((u - 0.35) / 0.65));
-        at.x = u < 0.35 ? cible : lerp(cible, base[k], eio((u - 0.35) / 0.65));
-        at.haut = u < 0.35 ? 0 : Math.sin(Math.PI * (u - 0.35) / 0.65) * 120 * L.E;
-      }
-    } else {                                                          // contre : un revers balayé
-      const u1 = (T - (ti - 0.22)) / 0.16, u3 = (T - (ti + 0.06)) / Math.max(0.1, a.t1 - ti - 0.06);
-      if (T < ti - 0.06) at.P = melange(POSES.garde, POSES.balaie, eo(u1));
-      else if (T < ti + 0.06) at.P = melange(POSES.balaie, POSES.coup, eo((T - (ti - 0.06)) / 0.12));
-      else at.P = melange(POSES.coup, POSES.garde, eio(u3));
-      const dash = T < ti ? eio((T - (ti - 0.22)) / 0.22) : 1 - eio(u3);
-      at.x = base[k] + (gap * 0.55) * dash;
-    }
-    // le touché : recul, éclair blanc
-    if (T >= ti) {
-      const v = (T - ti), kb = {lf: 18, '2': 60, '3': 80, dunk: 70, contre: 60}[a.genre] * L.E;
-      const u = v < 0.06 ? eo(v / 0.06) : 1 - eio((v - 0.06) / Math.max(0.1, a.t1 - ti + 0.15));
-      df.P = melange(df.P, POSES.recul, cl(u) * (a.genre === 'lf' ? 0.45 : 1));
-      df.x = base[d] + dir * kb * cl(u);
-      df.flash = cl(1 - v / 0.12);
-      if (a.genre === 'dunk' && v < 0.4) df.haut = 0;
-    }
+  if (i < 0) return out;
+  const a = S.attaques[i], k = a.qui, d = 1 - k, dir = k === 0 ? 1 : -1, ti = a.t, at = out[k], df = out[d];
+  const {pre, post, vol} = tempsAtt(a), t0 = ti - pre, t1 = ti + post, P0 = at.P, x0 = at.x, Pd = df.P;
+  const contact = D => df.x - D * dir * L.E;
+  const frappe = (Parme, Pcoup, D) => {
+    at.P = suite(T, [[t0, P0], [t0 + pre * 0.5, Parme, eo], [ti, Pcoup, eo], [ti + post * 0.35, Pcoup], [t1, P0]]);
+    at.x = suiteN(T, [[t0, x0], [t0 + pre * 0.4, x0 - 10 * dir * L.E], [ti, contact(D), eo], [ti + post * 0.35, contact(D)], [t1, x0]]);
+  };
+  let v = a.genre;
+  if (a.genre === '2') {
+    v = variante(i);
+    if (v === 'direct') frappe(POSES.arme, POSES.direct, PORTEE.direct);
+    else if (v === 'crochet') frappe(POSES.crochet0, POSES.crochet, PORTEE.crochet);
+    else frappe(POSES.pied0, POSES.pied, PORTEE.pied);
+  } else if (a.genre === 'lf') {
+    at.P = suite(T, [[t0, P0], [ti - pre * 0.2, POSES.pichenette, eo], [ti + post * 0.3, POSES.pichenette], [t1, P0]]);
+  } else if (a.genre === '3') {
+    const rel = ti - vol, c = t0 + (rel - t0) * 0.55;
+    at.P = suite(T, [[t0, P0], [c, POSES.tir0, eo], [rel, POSES.tir1, eo], [ti + post * 0.25, POSES.tir1], [t1, P0]]);
+    at.haut = suiteN(T, [[c, 0], [rel, 50 * L.E, eo], [rel + (t1 - rel) * 0.5, 0, ei]]);
+    if (T >= t0 + (rel - t0) * 0.15 && T < rel) at.ballon = 'A';
+  } else if (a.genre === 'dunk') {
+    const c1 = t0 + pre * 0.25, c2 = t0 + pre * 0.7;
+    at.P = suite(T, [[t0, P0], [c1, POSES.accroupi, eo], [c2, POSES.saut, eo], [ti, POSES.frappe, ei], [ti + post * 0.3, POSES.atterri, eo], [t1, P0]]);
+    at.x = suiteN(T, [[t0, x0], [c1, x0], [ti, contact(PORTEE.dunk), eio], [ti + post * 0.3, contact(PORTEE.dunk)], [t1, x0]]);
+    at.haut = suiteN(T, [[c1, 0], [c2, 330 * L.E, eo], [ti, 170 * L.E, ei], [ti + post * 0.18, 0, ei]]);
+    if (T < ti + 0.03) at.ballon = 'deux';
+  } else {                                                          // contre
+    const c = ti - pre * 0.5;
+    at.P = suite(T, [[t0, P0], [c, POSES.contre0, eo], [ti, POSES.contre1, eo], [ti + post * 0.3, POSES.contre1], [t1, P0]]);
+    at.x = suiteN(T, [[t0, x0], [ti, contact(PORTEE.contre), eio], [ti + post * 0.3, contact(PORTEE.contre)], [t1, x0]]);
+    at.haut = suiteN(T, [[c, 0], [ti, 110 * L.E, eo], [ti + post * 0.3, 90 * L.E], [t1, 0, ei]]);
+    if (T < ti) { df.P = suite(T, [[t0, Pd], [ti - pre * 0.2, POSES.tir0, eo]]); df.ballon = 'A'; }       // il armait un tir
+  }
+  // le touché : tête et buste en arrière, recul, éclair blanc
+  if (T >= ti) {
+    const w = T - ti, kb = {lf: 18, '2': 60, '3': 80, dunk: 70, contre: 60}[a.genre] * L.E;
+    const e = w < 0.06 ? eo(w / 0.06) : 1 - eio((w - 0.06) / Math.max(0.05, post - 0.06));
+    df.P = melange(df.P, a.genre === 'dunk' ? POSES.ecrase : POSES.touche, cl(e) * (a.genre === 'lf' ? 0.45 : 1));
+    df.x += dir * kb * cl(e);
+    df.flash = cl(1 - w / 0.12);
+  }
+  // le direct : le poing avant va au menton de l'adversaire (cinématique inverse)
+  if (v === 'direct') {
+    const hx = df.x - dir * TETE_GARDE[0] * L.E, hy = L.sol - df.haut - TETE_GARDE[1] * L.E;
+    at.cible = [(hx - at.x) / (L.E * dir) - 34, (L.sol - at.haut - hy) / L.E - 8];
   }
   return out;
+}
+// où est le ballon tenu par un athlète à l'instant T (écran), ou null
+function ballonEcran(k, T, type = 'A') {
+  const F = poses(T, T)[k], J = squelette(F.P, F.cible), b = ballonLocal(J, type), dir = k === 0 ? 1 : -1;
+  return [F.x + b[0] * L.E * dir, L.sol - F.haut - b[1] * L.E];
 }
 
 // ---------------------------------------------------------------- les effets (fonctions du temps écoulé depuis le coup)
@@ -435,14 +664,19 @@ function effets(T, Qs, PS) {
     const k = a.qui, d = 1 - k, col = S.couleurs[k].neon, dt = T - a.t, dir = k === 0 ? 1 : -1;
     const cible = point(Qs[d], 'torse'), seed = i * 101 + 7;
     // avant le coup : la charge et le projectile
+    // 1085 : le tir à 3 points — le ballon se charge d'énergie dans la main, puis part en projectile (le vrai ballon au cœur)
     if (a.genre === '3' && dt < 0) {
-      const main = Qs[k].maA;
-      if (dt < -0.17) { const u = cl((T - (a.t - 0.45)) / 0.28); orbe(main[0], main[1], (10 + 26 * u) * L.E, col, T * 9); lueur(main[0], main[1], 150 * u * L.E, col, 0.5 * u); }
-      else {
-        const u = cl((T - (a.t - 0.17)) / 0.17), dep = [L.xg + (L.xd - L.xg) * (k ? 0.82 : 0.18), L.sol - 420 * L.E];
-        const px = lerp(dep[0], cible[0], eio(u)), py = lerp(dep[1], cible[1], eio(u)) - Math.sin(Math.PI * u) * 40 * L.E;
-        const tr = []; for (let j = 0; j < 10; j++) { const uu = cl(u - j * 0.05); tr.unshift([lerp(dep[0], cible[0], eio(uu)), lerp(dep[1], cible[1], eio(uu)) - Math.sin(Math.PI * uu) * 40 * L.E]); }
-        trainee(tr, col, 40 * L.E); orbe(px, py, 36 * L.E, col, T * 14);
+      const {vol} = tempsAtt(a), rel = a.t - vol;
+      if (T < rel) {
+        const b = Qs[k].ballon || Qs[k].maA, u = cl((T - a.t0) / Math.max(0.05, rel - a.t0));
+        lueur(b[0], b[1], (70 + 150 * u) * L.E, col, 0.3 + 0.5 * u);
+        anneau(b[0], b[1], col, 90 * L.E, (T - a.t0) % 0.2, 0.2, 8);
+      } else {
+        const dep = ballonEcran(k, rel - 1e-3), u = cl((T - rel) / vol), arc = 70 * L.E;
+        const P_ = uu => [lerp(dep[0], cible[0], eio(uu)), lerp(dep[1], cible[1], eio(uu)) - Math.sin(Math.PI * uu) * arc];
+        const tr = []; for (let j = 0; j < 12; j++) tr.unshift(P_(cl(u - j * 0.045)));
+        const p = P_(u);
+        trainee(tr, col, 46 * L.E); orbe(p[0], p[1], 30 * L.E, col, T * 14); balle(p[0], p[1], 27 * L.E, T * 20);
       }
     }
     if (a.genre === 'lf' && dt < 0 && dt > -0.1) {
@@ -467,6 +701,18 @@ function effets(T, Qs, PS) {
       g.restore();
     }
     if (dt < 0) continue;
+    // 1085 : le ballon après le coup — chassé par le contre (il s'envole), écrasé par le dunk (il rebondit au sol)
+    if (a.genre === 'contre' && dt < 0.9) {
+      const b0 = ballonEcran(d, a.t - 1e-3, 'A');
+      balle(b0[0] + dir * 950 * L.E * dt, b0[1] - 900 * L.E * dt + 0.5 * 2600 * L.E * dt * dt, 27 * L.E, dt * 25);
+    }
+    if (a.genre === 'dunk' && dt >= 0.03 && dt < 0.7) {                                      // il rebondit et sort vite de l'image
+      const x = cible[0] + dir * L.E * (dt < 0.16 ? 80 * dt : 12.8 + 1300 * (dt - 0.16)), sol = L.sol - 27 * L.E, h0 = sol - cible[1];
+      let y;
+      if (dt < 0.16) y = cible[1] + h0 * ei(dt / 0.16);                                         // écrasé jusqu'au sol
+      else { const w = dt - 0.16, p1 = 0.5; y = w < p1 ? sol - 300 * L.E * Math.sin(Math.PI * w / p1) : sol - 110 * L.E * Math.max(0, Math.sin(Math.PI * cl((w - p1) / 0.32))); }
+      balle(x, y, 27 * L.E, dt * 12);
+    }
     // le coup : étoile, anneaux, éclats ; poussière et onde de choc pour les gros coups
     if (a.genre === 'lf') { etoile(cible[0], cible[1], col, 60 * L.E, dt, seed, 8); eclats(cible[0], cible[1], col, 10, 380 * L.E, dt, seed, 0.6); continue; }
     const tail = {'2': 1, '3': 1.4, dunk: 1.9, contre: 1.2}[a.genre];
@@ -659,7 +905,7 @@ function intro(t) {
 }
 function sceneKO(t, PS) {
   const u = t - S.ko, g_ = S.gagnant;
-  const ay = H * (L.x ? 0.43 : 0.40);
+  const ay = H * (L.x ? 0.28 : 0.30);                                // 1085 : au-dessus des athlètes (le bras levé reste visible)
   if (u > 0.35) {
     const v = u - 0.35;
     // fissures qui partent du centre
@@ -677,7 +923,7 @@ function sceneKO(t, PS) {
     if (v < 0.12) { g.save(); g.fillStyle = `rgba(255,255,255,${0.85 * (1 - v / 0.12)})`; g.fillRect(0, 0, W, H); g.restore(); }
     const w = eo((v - 0.55) / 0.3);
     if (w > 0) {
-      const col = g_ === null || g_ === undefined ? LIME : S.couleurs[g_].neon, yb = ay + 140 * L.E;
+      const col = g_ === null || g_ === undefined ? LIME : S.couleurs[g_].neon, yb = L.sol + 200 * L.E;   // 1085 : sous leurs pieds
       g.save(); g.globalAlpha = w; g.translate((1 - w) * 400, 0); g.fillStyle = 'rgba(5,4,15,0.85)'; g.fillRect(0, yb - 78 * L.E, W, 104 * L.E); g.fillStyle = col; g.fillRect(0, yb + 26 * L.E, W, 8); g.restore();
       txt(S.textes.gagne, W / 2 + (1 - w) * 400, yb, ajuste(S.textes.gagne, W - 80, Math.round(82 * L.E), z => FC(700, z)), BLANC, 'center', w, 10);
     }
@@ -687,12 +933,15 @@ function scenePosesKO(t) {
   const u = t - S.ko, out = [];
   for (const k of [0, 1]) {
     const perd = S.gagnant === null || S.gagnant === undefined || k !== S.gagnant;
+    // 1085 : le perdant vacille, tête en arrière, pose un genou à terre, puis tombe au sol ; le gagnant lève le bras
     if (perd) {
-      const c = eio(u / 0.55);
-      const c2 = eio((u - 0.3) / 0.35);
-      out.push({x: (k ? L.xd : L.xg) + (k ? 1 : -1) * 40 * L.E * c, P: melange(melange(POSES.danger, POSES.recul, c), POSES.agenoux, c2), rot: 0, haut: Math.sin(Math.PI * cl(u / 0.3)) * 50 * L.E, flash: u < 0.08 ? 1 - u / 0.08 : 0});
+      const P = suite(u, [[0, POSES.danger], [0.3, POSES.touche, eo], [0.8, POSES.agenou, eio], [1.3, POSES.agenou], [1.85, POSES.couche, eio]]);
+      const dx = suiteN(u, [[0, 0], [0.3, 30, eo], [0.8, -60], [1.85, -130]]);     // il titube vers le centre, tombe à l'image
+      out.push({x: (k ? L.xd : L.xg) + (k ? 1 : -1) * dx * L.E, P, haut: Math.sin(Math.PI * cl(u / 0.3)) * 30 * L.E, flash: u < 0.08 ? 1 - u / 0.08 : 0, cible: null, ballon: null});
     } else {
-      out.push({x: k ? L.xd : L.xg, P: melange(POSES.garde, POSES.victoire, eo((u - 0.6) / 0.3)), haut: 0, flash: 0});
+      const resp = melange(POSES.garde, POSES.gardeBas, 0.5 + 0.5 * Math.sin(t * 5.2 + k * 1.7));
+      const vic = melange(POSES.victoire, pose(Object.assign({}, POSES.victoire, {brA: 170, brB: 52, coB: 110})), 0.5 + 0.5 * Math.sin(t * 7));
+      out.push({x: (k ? L.xd : L.xg) + (k ? 1 : -1) * suiteN(u, [[0.6, 0], [1.2, 60]]) * L.E, P: suite(u, [[0.6, resp], [1.0, vic, eo]]), haut: 0, flash: 0, cible: null, ballon: null});
     }
   }
   return out;
@@ -759,13 +1008,13 @@ function dessine(t) {
   const ts = tempsScene(t), T = ts.T;
   g.setTransform(1, 0, 0, 1, 0, 0);
   // le monde : caméra (zoom du ralenti et du K.O.), secousses
-  let PS = null;
-  if (t >= S.ko) PS = scenePosesKO(t);
-  else if (t < S.rounds[0].t0) PS = poses(t, 0).map((p, k) => p);
-  else PS = poses(T, ts.hud);
+  // 1085 : les poses à T et un peu avant (la vitesse fait flotter le short et le maillot)
+  const posesA = x => t >= S.ko ? scenePosesKO(t - (T - x)) : t < S.rounds[0].t0 ? poses(x, 0) : poses(x, ts.hud);
+  const PS = posesA(T), PSp = posesA(T - 0.04);
+  for (const k of [0, 1]) { PS[k].vx = (PS[k].x - PSp[k].x) / 0.04 / L.E * (k ? -1 : 1); PS[k].vy = (PS[k].haut - PSp[k].haut) / 0.04 / L.E; }
   let zoom = 1, zx = W / 2, zy = L.sol - 300 * L.E;
   if (ts.ral) { const v = ts.u < 0.2 ? eo(ts.u / 0.2) : ts.u > 0.85 ? 1 - eio((ts.u - 0.85) / 0.15) : 1; zoom = 1 + 0.32 * v; zx = lerp(W / 2, (1 - S.ralenti.qui) === 0 ? L.xg + 120 : L.xd - 120, v); }
-  if (t >= S.ko && t < S.carte) { const v = eio((t - S.ko) / 0.6); const perd = S.gagnant === null || S.gagnant === undefined ? 0.5 : 1 - S.gagnant; zoom = 1 + 0.12 * v; zx = lerp(W / 2, lerp(L.xg, L.xd, perd), 0.4 * v); }
+  if (t >= S.ko && t < S.carte) { const v = eio((t - S.ko) / 0.6); const perd = S.gagnant === null || S.gagnant === undefined ? 0.5 : 1 - S.gagnant; zoom = 1 + 0.08 * v; zx = lerp(W / 2, lerp(L.xg, L.xd, perd), 0.4 * v); }   // 1085 : zoom 1,08 (le perdant au sol reste à l'image)
   if (t < S.rounds[0].t0) { zoom = 1.06 - 0.06 * eo(t / 2.4); }
   let fx = {sx: 0, sy: 0, flash: 0};
   if (t >= S.rounds[0].t0 && t < S.ko) fx = secousse(T);
@@ -780,11 +1029,11 @@ function dessine(t) {
   const Qs = [];
   // reflets au sol
   g.save(); g.translate(0, 2 * L.sol); g.scale(1, -1); g.globalAlpha = 0.16;
-  for (const k of [0, 1]) combattant(k, PS[k].P, PS[k].x, L.sol, {haut: PS[k].haut, rot: PS[k].rot || 0, reflet: true});
+  for (const k of [0, 1]) athlete(k, PS[k], {reflet: true, t: T});
   g.restore();
   // l'attaquant devant
   const i = t >= S.rounds[0].t0 && t < S.ko ? actionDe(T) : -1, devant = i >= 0 ? S.attaques[i].qui : 1;
-  for (const k of [1 - devant, devant]) Qs[k] = combattant(k, PS[k].P, PS[k].x, L.sol, {haut: PS[k].haut, flash: PS[k].flash, rot: PS[k].rot || 0});
+  for (const k of [1 - devant, devant]) Qs[k] = athlete(k, PS[k], {t: T});
   if (t >= S.rounds[0].t0 && t < S.ko) effets(T, Qs, PS);
   g.restore();
   if (ts.ral) voileRalenti(ts.u);
