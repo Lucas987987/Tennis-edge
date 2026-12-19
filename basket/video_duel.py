@@ -31,6 +31,17 @@ Le dessin (caméra, arène vivante, foule, écran géant, personnages plus vivan
 1087 (19/12/2026, Lucas : « peut-être que la caméra peut bouger autour des joueurs. Il y a moyen de faire mieux. ») :
 --rendu 3d choisit la scène 3D basket/video_duel_scene3d.html (même scénario, mêmes textes, même son, mêmes formats ;
 la caméra tourne autour de deux athlètes en volume) ; --rendu 2d (défaut) garde la scène 2D, inchangée.
+1089 (19/12/2026, Lucas : « Pour la 3D, est-ce que tu peux passer par quelque chose d'indépendant au lieu de le
+construire, comme on avait fait pour le tennis ? ») : --rendu gl choisit la scène WebGL basket/video_duel_scene_gl.html :
+le moteur 3D du tennis (algo/index.html, G3D) et ses VRAIS modèles riggés (algo/modeles/joueurs3d.bin, Quaternius CC0)
+avec leurs mouvements captés, rendus en WebGL2 dans Chromium sans écran par SwiftShader (arguments NAV_ARGS_GL,
+comme scripts/video_simulation.py, pour ce mode seulement) ; même scénario, mêmes textes, même son, mêmes formats.
+1090 (19/12/2026, Lucas : « gl est clairement meilleur. ») : gl devient le rendu PAR DÉFAUT (sans --rendu) ; la
+scène WebGL lit aussi les mouvements captés du duel (algo/modeles/duel_mouvements.bin, scripts/mouvements_duel.py :
+garde de boxe qui sautille, directs, coudes, coups de pied, genou, dribble, pivot, vrille, blocage, coup reçu, chute).
+--rendu 2d et --rendu 3d restent disponibles, inchangés. La bande-son SONNE BASKET d'abord (bruitages refaits, règle
+dans le bloc 1090 de la bande-son) : filet, ballon, cercle, panneau, rebonds, baskets, buzzer, sifflet ; les impacts
+de combat deviennent un accent discret (sauf le K.O.).
 
 LIMITES (Lucas, non négociables) : aucun personnage, costume, décor, effet signature ou nom d'une œuvre existante ;
 aucune ressemblance avec un vrai joueur (ni photo, ni visage, ni silhouette imitée) ; aucun logo d'équipe ou de ligue,
@@ -79,7 +90,7 @@ privé par --envoyer-brouillon.
 Usage :
   python basket/video_duel.py --match N2026_401… [--joueur1 N:…] [--joueur2 N:…] [--coffre | --source … --nba …
          --suivi … --suivi-nba …] [--pbp FICHIER] [--sortie videos] [--sans-x] [--sans-son] [--apercu 1.0,8.5]
-         [--rendu 2d|3d]
+         [--rendu 2d|3d|gl]
   python basket/video_duel.py --envoyer-brouillon videos/duel_<id>_brouillon.json
 Sorties : <sortie>/duel_<id>.mp4, <sortie>/duel_<id>_x.mp4, <sortie>/duel_<id>_cover.png (1086), <sortie>/duel_<id>_brouillon.json.
 """
@@ -147,6 +158,18 @@ COULEURS_NBA = {
 CHARTE = (('#0E3A55', '#2EE6FF'), ('#4A1033', '#FF4FAE'))               # Europe, ou sans couleur connue : la charte du site
 # 1087 (19/12/2026, Lucas : « la caméra peut bouger autour des joueurs ») : la page de la scène selon le rendu choisi
 PAGES = {'2d': 'basket/video_duel_scene.html', '3d': 'basket/video_duel_scene3d.html'}
+# 1089 (19/12/2026, Lucas : « passer par quelque chose d'indépendant au lieu de le construire ») : la scène WebGL (vrais
+# modèles 3D du tennis) ; WebGL sans carte graphique (SwiftShader), comme scripts/video_simulation.py, pour ce mode SEUL
+PAGES['gl'] = 'basket/video_duel_scene_gl.html'
+NAV_ARGS_GL = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+# 1090 (19/12/2026, Lucas : « gl est clairement meilleur. ») : le rendu par défaut du Duel (script et workflow)
+RENDU_DEFAUT = 'gl'
+
+
+def args_navigateur(page):
+    """1089 : les arguments de lancement de Chromium pour une page de scène — SwiftShader (WebGL2) pour la scène gl,
+    sinon exactement ceux d'avant (2D et 3D canvas inchangées)."""
+    return list(NAV_ARGS_GL) if page == PAGES['gl'] else ['--disable-gpu']
 INTERDITS_OEUVRES = ('dragon ball', 'kamehameha', 'saiyan', 'goku', 'vegeta', 'street fighter', 'mortal kombat', 'tekken',
                      'hadouken', 'naruto', 'one piece')
 # 1087 (19/12/2026, Lucas : l'EuroLeague « et le reste des matchs ») — EUROPE. Le PlayByPlay officiel donne les paniers
@@ -2295,8 +2318,194 @@ def _f_ralentir(x, k=0.5):
     return np.interp(np.arange(m) * k, np.arange(len(x)), x)
 
 
+# 1090 (19/12/2026, Lucas : « Il faut changer le bruit des coups et des paniers. Il faut retrouver les sons du basket. »)
+# — LES BRUITAGES SONNENT BASKET D'ABORD. Toujours 100 % synthétisés ici (numpy seul, aucun échantillon, aucun fichier),
+# déterministes (graine du match) et posés aux instants du montage (≤ 15 ms), avec la musique, la foule et le mixage de
+# 1088 (≈ −15 LUFS intégrés, crête ≤ −2 dBFS, vraie crête ≤ −1 dB après l'AAC).
+#   PANIER À 2 POINTS : le ballon qui part des doigts (petit « pop » de cuir, souffle du ballon qui tourne) puis, à
+#     l'instant du panier, le « SWISH » du filet : claquement des mailles puis bruit filtré en bande qui GLISSE vers le
+#     grave (150 à 250 ms), mailles qui frottent (modulation irrégulière), panoramique du côté du panier.
+#   3 POINTS : le même départ, plus long : le ballon qui vole (souffle qui tourne et s'approche, du lâcher au panier),
+#     un GROS swish (deux couches : le ballon dans le cercle, le filet qui fouette) + la clameur de la salle (foule).
+#   DUNK : le CLAQUEMENT DU CERCLE (choc métallique bref puis résonance amortie, partiels INHARMONIQUES de 400 à
+#     2 500 Hz qui battent), le PANNEAU qui vibre (grave qui tremble), le filet juste après.
+#   CONTRE : le « SMACK » de la main sur le ballon (claque sèche + cuir), puis le ballon qui rebondit sur le parquet.
+#   LANCER FRANC : un rebond de ballon avant le tir, puis un petit swish.
+#   DRIBBLES : rebond réaliste (impact grave court, résonance du ballon gonflé vers 120–300 Hz, claquement du parquet),
+#     posés sur les contacts au sol du dribble capté de la scène : pendant les bandeaux (sur le tempo) et dans le dribble
+#     court avant chaque 3 points (TIR3_1090, mêmes fractions que la scène gl) ; un crissement de baskets au pivot.
+#   Crissements de baskets sur les déplacements, buzzer de fin de quart, sifflet de début : ceux de 1088.
+#   COMBAT : les impacts de 1088 restent un ACCENT DISCRET (−10 dB, IMPACT_COMBAT_1090), sauf le K.O. (inchangé).
+TIR3_1090 = {'dribble': 0.30, 'pivot': 0.56, 'un': (0.75, 1.40), 'deux': (0.05, 1.40), 'seuil': 0.42}
+SOL_DRIBBLE_1090 = (0.5167, 1.2333)   # rebonds du dribble capté (DU_Dribble de algo/modeles/duel_mouvements.bin, en s)
+IMPACT_COMBAT_1090 = 10 ** (-10 / 20)  # −10 dB sur les coups de poing / pied (accent discret), sauf le K.O.
+
+
+def vol_1090(a):
+    """La durée de vol du ballon (comme tempsAtt de la scène : 45 % de l'avant, entre 0,1 et 0,3 s)."""
+    pre = max(0.08, a['t'] - a['t0'])
+    return min(0.3, max(0.1, pre * 0.45))
+
+
+def tir3_1090(a):
+    """Les instants du dribble court et du pivot d'un 3 points (scène gl : tir3DuelG) → (rebonds, début du pivot)."""
+    pre = max(0.08, a['t'] - a['t0'])
+    A = a['t'] - pre
+    L = max(0.05, a['t'] - vol_1090(a) - A)
+    B = A + TIR3_1090['dribble'] * L
+    tr = TIR3_1090['deux'] if (B - A) >= TIR3_1090['seuil'] else TIR3_1090['un']
+    reb = [A + (s - tr[0]) / (tr[1] - tr[0]) * (B - A) for s in SOL_DRIBBLE_1090 if tr[0] <= s <= tr[1]]
+    return reb, B
+
+
+def dribbleur_1090(S, r):
+    """Qui dribble pendant le bandeau du quart r (scène gl : dribbleBandeauG) : le premier attaquant du quart."""
+    for a in S['attaques']:
+        if r['t_combat'] - 1e-6 <= a['t0'] < r['t_fin']:
+            return a['qui']
+    return (r['q'] + 1) % 2
+
+
+def _f_rebond_1090(rng, sr, force=1.0):
+    """Un rebond de ballon sur le parquet : impact grave court, résonance du ballon gonflé (120–300 Hz), claquement du
+    parquet, un peu de « ping » du cuir."""
+    import numpy as np
+    t = _f_t(sr, 0.22)
+    f0 = rng.uniform(150, 175)
+    imp = np.sin(2 * np.pi * np.cumsum(f0 * 0.72 + f0 * 0.6 * np.exp(-t / 0.006)) / sr) * np.exp(-t / 0.028)
+    res = sum(a * np.sin(2 * np.pi * f * t + rng.uniform(0, 6.28)) * np.exp(-t / tau)
+              for f, a, tau in ((rng.uniform(205, 235), 0.55, 0.05), (rng.uniform(268, 296), 0.35, 0.035), (rng.uniform(125, 140), 0.3, 0.04)))
+    parquet = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=700, hi=4200)) * np.exp(-t / 0.006)
+    cuir = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=1800, hi=6000)) * np.exp(-t / 0.0025)
+    x = 1.0 * imp + 0.7 * res + 0.55 * parquet + 0.35 * cuir
+    return _f_norm(np.tanh(1.3 * x) * np.minimum(1, t / 0.0004)) * force
+
+
+def _f_swish_1090(rng, sr, d=0.2, gros=False):
+    """Le « swish » du filet : claquement des mailles, puis bruit filtré en bande dont le centre glisse vers le grave
+    (d s, 150–250 ms ; gros : plus long, plus ample, le filet qui fouette en deuxième couche)."""
+    import numpy as np
+    k = int(d * sr)
+    t = np.arange(k) / sr
+    u = t / d
+    f_hi, f_lo = (5200, 1900) if not gros else (4600, 1500)
+    fc = f_hi * (f_lo / f_hi) ** (u ** 0.7)
+    b = _f_norm(_s_filtre_var(rng.standard_normal(k), fc, sr, 'bande', larg=1.1, nfft=512, pas=128))
+    mailles = 0.8 + 0.2 * np.clip(1 + _s_bruit_lent(rng, k, sr, 90) * 0.5, 0, 2)           # les mailles qui frottent
+    env = np.minimum(1, t / 0.004) * np.exp(-t / (d * 0.42)) * np.minimum(1, 0.75 + t / 0.12)
+    x = b * mailles * env * np.minimum(1, (k - np.arange(k)) / (0.02 * sr))
+    snap = _f_norm(_s_filtre(rng.standard_normal(int(0.02 * sr)), sr, lo=3000, hi=9000)) * np.exp(-np.arange(int(0.02 * sr)) / sr / 0.0018)
+    out = _f_mix(x, 1.0, snap, 0.9)
+    if gros:                                                                            # le filet qui fouette
+        d2 = 0.6 * d
+        out = _f_mix(out, 1.0, _f_pad(_f_swish_1090(rng, sr, d2) * 0.55, 0.045, sr), 1.0,
+                     _f_pad(_s_filtre(_f_corps(sr, 260, 190, 0.08, 0.025, 1.2), sr, lo=150), 0.0, sr), 0.25)
+    return _f_norm(out)
+
+
+def _f_lacher_1090(rng, sr):
+    """Le ballon qui part des doigts : petit « pop » de cuir (grave court + claquement doux)."""
+    import numpy as np
+    t = _f_t(sr, 0.06)
+    pop = np.sin(2 * np.pi * np.cumsum(240 + 160 * np.exp(-t / 0.004)) / sr) * np.exp(-t / 0.012)
+    cuir = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=900, hi=3500)) * np.exp(-t / 0.004)
+    return _f_norm(0.8 * pop + 0.5 * cuir)
+
+
+def _f_vol_ballon_1090(rng, sr, d):
+    """Le ballon qui vole et tourne (souffle doux qui s'approche, battement de la rotation ~11 Hz)."""
+    import numpy as np
+    k = max(64, int(d * sr))
+    u = np.arange(k) / k
+    b = _f_norm(_s_filtre_var(rng.standard_normal(k), 700 * (1600 / 700) ** u, sr, 'bande', larg=1.4, nfft=512, pas=128))
+    rot = 0.75 + 0.25 * np.sin(2 * np.pi * np.cumsum(np.full(k, rng.uniform(9, 13))) / sr)
+    return b * rot * u ** 1.2 * np.minimum(1, (1 - u) * k / (0.012 * sr))
+
+
+def _f_cercle_1090(rng, sr, force=1.0):
+    """Le claquement du cercle : choc métallique bref, puis résonance amortie (partiels inharmoniques de 400 à 2 500 Hz,
+    paires légèrement désaccordées qui battent), et le ressort du cercle (grave)."""
+    import numpy as np
+    t = _f_t(sr, 1.1)
+    x = np.zeros(len(t))
+    for f, a, tau in ((437, 1.0, 0.55), (689, 0.8, 0.42), (1013, 0.65, 0.34), (1427, 0.5, 0.26), (1871, 0.38, 0.2), (2390, 0.28, 0.15)):
+        f *= rng.uniform(0.985, 1.015)
+        x += a * (np.sin(2 * np.pi * f * t + rng.uniform(0, 6.28)) + 0.7 * np.sin(2 * np.pi * (f + rng.uniform(1.2, 3.0)) * t)) * np.exp(-t / tau)
+    choc = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=1500, hi=7000)) * np.exp(-t / 0.004)
+    ressort = np.sin(2 * np.pi * 112 * t) * np.exp(-t / 0.09) * np.minimum(1, t / 0.002)
+    return _f_norm(_f_norm(x) * np.minimum(1, t / 0.0008) + 0.9 * choc + 0.45 * ressort) * force
+
+
+def _f_panneau_1090(rng, sr):
+    """Le panneau qui vibre après le dunk : coup sourd puis tremblement grave (battement ~20 Hz)."""
+    import numpy as np
+    t = _f_t(sr, 0.5)
+    b = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=110, hi=1100))
+    trem = np.abs(np.sin(2 * np.pi * rng.uniform(18, 23) * t)) ** 2
+    sourd = np.sin(2 * np.pi * np.cumsum(95 + 60 * np.exp(-t / 0.01)) / sr) * np.exp(-t / 0.07)
+    return _f_norm(b * trem * np.exp(-t / 0.15) * np.minimum(1, t / 0.003) + 0.8 * sourd)
+
+
+def _f_smack_1090(rng, sr):
+    """Le « smack » du contre : la paume qui claque sur le ballon (claque sèche + cuir + corps du ballon)."""
+    import numpy as np
+    t = _f_t(sr, 0.12)
+    claque = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=1200, hi=6500)) * np.exp(-t / 0.0055)
+    cuir = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=3500)) * np.exp(-t / 0.0015)
+    corps = np.sin(2 * np.pi * np.cumsum(230 + 120 * np.exp(-t / 0.005)) / sr) * np.exp(-t / 0.03)
+    return _f_norm(1.0 * claque + 0.6 * cuir + 0.55 * corps)
+
+
+def sons_basket_1090(B, S, i, a, rc, pan, sr):
+    """Pose les sons basket de l'attaque i sur la piste B (le panier, ou le contre) ; pan : côté du joueur touché."""
+    import numpy as np
+    g_, t = a['genre'], a['t']
+    pre = max(0.08, t - a['t0'])
+    if g_ == '2':
+        tl = t - min(0.16, 0.8 * pre)
+        B.poser(tl, _f_lacher_1090(rc, sr), 0.26, -pan * 0.6)
+        B.poser(tl + 0.01, _f_vol_ballon_1090(rc, sr, t - tl - 0.02), 0.16, 0.0)
+        if a['pts'] > 0:
+            B.poser(t, _f_swish_1090(rc, sr, float(rc.uniform(0.17, 0.23))), 0.62, pan * 0.8)
+    elif g_ == '3':
+        vol = vol_1090(a)
+        reb, tp = tir3_1090(a)
+        for tr in reb:                                       # le dribble court capté, puis le pivot (crissement)
+            B.poser(tr, _f_rebond_1090(rc, sr, 0.9), 0.4, -pan * 0.7)
+        B.poser(tp, _f_crissement(rc, sr), 0.26, -pan * 0.9)
+        B.poser(t - vol, _f_lacher_1090(rc, sr), 0.3, -pan * 0.6)
+        fl = _f_vol_ballon_1090(rc, sr, vol - 0.012)
+        B.poser(t - vol, _s_stereo(fl, np.linspace(-pan * 0.6, pan * 0.6, len(fl))), 0.3)
+        B.poser(t, _f_swish_1090(rc, sr, float(rc.uniform(0.24, 0.28)), gros=True), 0.78, pan * 0.8)
+    elif g_ == 'dunk':
+        B.poser(t, _f_cercle_1090(rc, sr), 0.62, pan * 0.7)
+        B.poser(t + 0.004, _f_panneau_1090(rc, sr), 0.42, pan * 0.5)
+        B.poser(t + 0.03, _f_swish_1090(rc, sr, 0.19), 0.42, pan * 0.8)
+    elif g_ == 'contre':
+        B.poser(t, _f_smack_1090(rc, sr), 0.8, pan)
+        tb = t + float(rc.uniform(0.26, 0.34))              # le ballon chassé retombe et rebondit
+        B.poser(tb, _f_rebond_1090(rc, sr, 1.0), 0.45, pan * 1.2)
+        B.poser(tb + 0.33, _f_rebond_1090(rc, sr, 0.6), 0.3, pan * 1.3)
+    elif g_ == 'lf':
+        B.poser(a['t0'], _f_rebond_1090(rc, sr, 0.85), 0.34, -pan * 0.5)
+        if a['pts'] > 0:
+            B.poser(t, _f_swish_1090(rc, sr, 0.16), 0.4, pan * 0.6)
+
+
+def signature_1090(rc, sr, a):
+    """Le son basket principal d'une attaque (mono), pour le ralenti : swish, cercle + panneau, smack."""
+    g_ = a['genre']
+    if g_ == 'dunk':
+        return _f_mix(_f_cercle_1090(rc, sr), 1.0, _f_panneau_1090(rc, sr), 0.6, _f_pad(_f_swish_1090(rc, sr, 0.19), 0.03, sr), 0.6)
+    if g_ == 'contre':
+        return _f_smack_1090(rc, sr)
+    return _f_swish_1090(rc, sr, 0.26 if g_ == '3' else 0.2, gros=(g_ == '3'))
+
+
 def effets_son(S, n, sr=48000):
-    """1088 : les bruitages (stéréo) — coups, basket, rounds, gel, ralenti, K.O., fiche, fin (règle en tête du bloc)."""
+    """1088 : les bruitages (stéréo) — coups, basket, rounds, gel, ralenti, K.O., fiche, fin (règle en tête du bloc).
+    1090 : les attaques sonnent BASKET d'abord (sons_basket_1090 : swish, ballon, cercle, panneau, smack, rebonds), les
+    impacts de combat deviennent un accent discret (IMPACT_COMBAT_1090, −10 dB), sauf le K.O."""
     import numpy as np
     g0 = graine(S['id']) + 1088
     B = _Piste(n, sr)
@@ -2315,8 +2524,9 @@ def effets_son(S, n, sr=48000):
         B.poser(r['t0'] + 0.12, _f_mix(_f_fm(sr, 196, 1.6, 2.76, 5.0, 0.15, 0.55), 0.35, _f_corps(sr, 120, 40, 0.5, 0.14, 3.0), 0.8,
                                        _f_claque(rr, sr, 4000, None, 0.08, 0.3), 0.25), 0.6)
         t = r['t0'] + noire
+        pd = -0.35 if dribbleur_1090(S, r) == 0 else 0.35                                  # 1090 : le côté du dribbleur
         while t < r['t_combat'] - 0.12:                                                    # les dribbles, sur le tempo
-            B.poser(t, _f_rebond(rr, sr), 0.42, float(rr.uniform(-0.3, 0.3)))
+            B.poser(t, _f_rebond_1090(rr, sr, float(rr.uniform(0.85, 1.0))), 0.5, pd)   # 1090 : rebond réaliste (scène gl)
             t += noire
         for _ in range(2):
             B.poser(float(rr.uniform(r['t0'] + 0.2, max(r['t0'] + 0.25, r['t_combat'] - 0.1))), _f_crissement(rr, sr), 0.22,
@@ -2333,39 +2543,36 @@ def effets_son(S, n, sr=48000):
         t = a['t']
         if g_ != 'lf':
             if rc.random() < 0.75:
-                B.poser(a['t0'] + float(rc.uniform(0, 0.4)) * pre, _f_crissement(rc, sr), 0.2, -pan * 1.4)
-            B.poser(t - pre * 0.7, _f_souffle(rc, sr, pre * 0.7 - 0.03, 350 if g_ != 'dunk' else 200, 3500), 0.42, -pan * 0.6)   # finit 30 ms avant le coup
-        else:
-            B.poser(a['t0'], _f_rebond(rc, sr), 0.3, -pan * 0.5)
-        coup = _f_coup_1088(rc, sr, g_, v_, p)
+                B.poser(a['t0'] + float(rc.uniform(0, 0.4)) * pre, _f_crissement(rc, sr), 0.24, -pan * 1.4)
+            B.poser(t - pre * 0.7, _f_souffle(rc, sr, pre * 0.7 - 0.03, 350 if g_ != 'dunk' else 200, 3500), 0.2, -pan * 0.6)   # finit 30 ms avant le coup
+        coup = _f_coup_1088(rc, sr, g_, v_, p) * IMPACT_COMBAT_1090          # 1090 : l'accent de combat, discret
         if g_ == '3':
             vol = min(0.3, max(0.1, pre * 0.45))
             f0, f1 = {'recul': (180, 700), 'suspension': (260, 1100)}.get(v_, (220, 880))
-            B.poser(a['t0'], _f_charge(rc, sr, max(0.05, pre - vol), f0 * p, f1 * p), 0.32, -pan)
+            B.poser(a['t0'], _f_charge(rc, sr, max(0.05, pre - vol), f0 * p, f1 * p), 0.32 * IMPACT_COMBAT_1090, -pan)
             if v_ == 'suspension':
-                B.poser(t - vol, _f_fm(sr, 1568 * p, 0.5, 2.0, 2.0, 0.1, 0.2), 0.15, -pan)
+                B.poser(t - vol, _f_fm(sr, 1568 * p, 0.5, 2.0, 2.0, 0.1, 0.2), 0.15 * IMPACT_COMBAT_1090, -pan)
             fl = _f_vol(rc, sr, vol)
-            B.poser(t - vol, _s_stereo(fl, np.linspace(-pan, pan, len(fl))), 0.5)
+            B.poser(t - vol, _s_stereo(fl, np.linspace(-pan, pan, len(fl))), 0.5 * IMPACT_COMBAT_1090)
             B.poser(t, coup, 0.95 * gn, pan * 0.8)
-            B.poser(t, _f_boom(rc, sr, 0.9, 70), 0.45, pan * 0.5)
+            B.poser(t, _f_boom(rc, sr, 0.9, 70), 0.2, pan * 0.5)
         elif g_ == 'dunk':
             if v_ == 'moulin':
                 B.poser(t - pre * 0.9, _f_souffle(rc, sr, pre * 0.45, 250, 2500), 0.35, -pan)
             B.poser(t - pre * 0.6, _f_souffle(rc, sr, pre * 0.6, 150, 3000 if v_ != 'envol' else 5000), 0.5)
             B.poser(t, coup, 1.05 * gn, pan * 0.7)
-            B.poser(t, _f_boom(rc, sr, 1.4, 80), 0.55, pan * 0.4)
+            B.poser(t, _f_boom(rc, sr, 1.4, 80), 0.3, pan * 0.4)
         elif g_ == 'contre':
             B.poser(t, coup, 0.95 * gn, pan)
             rej = _f_souffle(rc, sr, 0.3, 3000, 500, monte=False)
-            B.poser(t + 0.03, _s_stereo(rej, np.linspace(pan, 0.95 if pan > 0 else -0.95, len(rej))), 0.4)
+            B.poser(t + 0.03, _s_stereo(rej, np.linspace(pan, 0.95 if pan > 0 else -0.95, len(rej))), 0.25)
             if v_ == 'deux_mains':
                 B.poser(t + 0.025, _f_claque(rc, sr, 1200, 5000, 0.008), 0.6, -pan)
         elif g_ == 'lf':
             B.poser(t, coup, 0.75 * gn, pan)
         else:
             B.poser(t, coup, 0.9 * gn, pan)
-        if a['pts'] > 0 and g_ in ('2', '3', 'dunk', 'lf'):
-            B.poser(t + 0.09, _f_filet(rc, sr), 0.24 if g_ != 'lf' else 0.18, pan * 0.5)
+        sons_basket_1090(B, S, i, a, rc, pan, sr)              # 1090 : d'abord le basket (swish, cercle, smack, rebonds)
     if gel:                                               # le gel : anneau aigu, souffle inversé, la reprise
         x = _f_t(sr, gel['t1'] - gel['t0'])
         B.poser(gel['t0'] + 0.03, (np.sin(2 * np.pi * 2217 * x) + 0.4 * np.sin(2 * np.pi * 3326 * x)) * np.exp(-x / 0.35) * 0.18, 0.6)
@@ -2380,8 +2587,9 @@ def effets_son(S, n, sr=48000):
             B.poser(ral['t0'] + 0.25 + 0.62 * j, _f_coeur(sr), 0.9)
         tc = t_ralenti_impact(ral)
         lent = _f_ralentir(_f_coup_1088(_rng_coup(g0, 10, ral['i']), sr, a['genre'], a.get('variante'), 1.0), 0.5)
-        B.poser(tc, lent, 0.9)
-        B.poser(tc, _f_boom(rrl, sr, 2.0, 60), 0.7)
+        B.poser(tc, lent, 0.9 * IMPACT_COMBAT_1090)
+        B.poser(tc, _f_ralentir(signature_1090(_rng_coup(g0, 11, ral['i']), sr, a), 0.6), 0.75)   # 1090 : le panier, au ralenti
+        B.poser(tc, _f_boom(rrl, sr, 2.0, 60), 0.45)
         B.poser(ral['t1'] - 0.3, _f_souffle(rrl, sr, 0.3, 4000, 400, monte=False), 0.4)
     # le K.O. : l'impact, le genou, la chute, les confettis
     rk = _rng_coup(g0, 5)
@@ -2523,7 +2731,7 @@ def foule_son(S, n, sr=48000):
         cote = -0.25 if a['qui'] == 0 else 0.25
         run = serie_en_cours(att, i)[1] if a['pts'] > 0 else 0
         if g_ in ('3', 'dunk'):
-            F.poser(a['t'] + 0.05, _f_clameur(rc, sr, 2.2 if g_ == 'dunk' else 1.6, 1.0 if g_ == 'dunk' else 0.75), 1.0, cote)
+            F.poser(a['t'] + 0.05, _f_clameur(rc, sr, 2.2 if g_ == 'dunk' else 1.8, 1.0 if g_ == 'dunk' else 0.9), 1.0, cote)   # 1090 : 3 pts, plus de clameur
         if g_ == 'contre':
             F.poser(a['t'] + 0.04, _f_ohhh(rc, sr, 0.9, montant=False), 0.55)
             F.poser(a['t'] + 0.05, _f_clameur(rc, sr, 1.0, 0.45), 1.0, cote)
@@ -2665,7 +2873,7 @@ def ecrire_png(data_url, chemin):
     return int.from_bytes(brut[16:20], 'big'), int.from_bytes(brut[20:24], 'big')
 
 
-async def _rendre_async(S, url, base, apercu, n_ouvriers, journal, couverture_):
+async def _rendre_async(S, url, base, apercu, n_ouvriers, journal, couverture_, args=('--disable-gpu',)):
     """Les scènes, rendues par plusieurs pages en parallèle (une page = un contexte = un processus de rendu) : chaque
     page prend la plus longue scène restante, la pousse image par image dans son ffmpeg (fichier temporaire .mp4
     renommé au succès). → [fichiers des scènes dans l'ordre]."""
@@ -2673,7 +2881,7 @@ async def _rendre_async(S, url, base, apercu, n_ouvriers, journal, couverture_):
     ff = __import__('video_basket').ffmpeg_bin()
     lw, lh = S.get('taille') or FORMATS['vertical']
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=['--disable-gpu'])
+        b = await p.chromium.launch(args=list(args))
         try:
             async def page_prete():
                 ctx = await b.new_context(viewport={'width': int(lw), 'height': int(lh)}, device_scale_factor=1)
@@ -2748,7 +2956,7 @@ def rendre(S, sortie, nom, apercu=None, son=True, journal=print, page='basket/vi
     ff = VB.ffmpeg_bin()
     cover = base + '_cover.png' if S.get('format', 'vertical') == 'vertical' else None
     try:
-        morceaux = asyncio.run(_rendre_async(S, url, base, apercu, ouvriers or ouvriers_defaut(), journal, cover))
+        morceaux = asyncio.run(_rendre_async(S, url, base, apercu, ouvriers or ouvriers_defaut(), journal, cover, args_navigateur(page)))
     finally:
         srv.shutdown()
     if apercu:
@@ -2872,7 +3080,9 @@ def main(argv=None):
     ap.add_argument('--choix', default='', help='fichier du choix (basket/choix_duel.py) : match, joueurs, pourquoi')
     ap.add_argument('--court', action='store_true', help='aussi la version courte 15-20 s (duel_<id>_court.mp4)')
     ap.add_argument('--court-seul', action='store_true', help='la version courte seulement (essai)')
-    ap.add_argument('--rendu', choices=tuple(PAGES), default='2d', help='1087 : 2d (défaut) ou 3d (la caméra tourne autour des joueurs)')
+    # 1090 (19/12/2026, Lucas : « gl est clairement meilleur. ») : gl par défaut ; 2d et 3d restent au choix, inchangées
+    ap.add_argument('--rendu', choices=tuple(PAGES), default=RENDU_DEFAUT,
+                    help='1090 : gl (défaut : vrais modèles 3D, WebGL, mouvements captés) ; 1087 : 2d ou 3d (la caméra tourne autour des joueurs)')
     a = ap.parse_args(argv)
     if a.envoyer_brouillon:
         return envoyer_brouillon(a.envoyer_brouillon)
