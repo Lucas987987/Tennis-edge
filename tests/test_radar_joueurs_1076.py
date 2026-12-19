@@ -168,7 +168,8 @@ def test_passage_europe_fige_envoie_et_journal_en_nombres(tmp_path):
     assert ecrits == ['prive/basket/radar_europe/bilan.json', 'prive/basket/radar_europe/signaux_2026-12.jsonl']
     t = envois[0]
     assert '🎯 Radar joueurs Europe' in t and 'Marco Essai' in t and 'projection 15,5' in t and 'seuil 12,5' in t
-    assert "face à l'adversaire 2/3 (depuis 2023)" in t and 'concède à 3 points' in t and 'Absent Adverse' in t
+    # 1083 (19/12/2026, Lucas : « sous 2,5 : 4 des 5 derniers ») : les séries se lisent dans le sens du signal
+    assert 'face à BBB 2 des 3 (depuis 2023)' in t and 'concède à 3 points' in t and 'Absent Adverse' in t
     assert 'signal' in t and 'Information seulement' in t and RE.mots_interdits(t, ['Marco Essai', 'Absent Adverse']) == []
     for mot in ('value', 'pari', 'cote', 'conseil', 'à jouer', 'mise', 'bookmaker', 'pinnacle'):
         assert not re.search(r'(?<![\wÀ-ÿ])' + mot + r'(?![\wÀ-ÿ])', t, re.I), mot
