@@ -223,7 +223,8 @@ def test_contexte_face_a_l_adversaire_defense_par_poste_et_table():
     assert c['defense']['serie'] == [sum(1 for k, x in enumerate(PTS) if adv[k] == 'CCC' and x > 20.5), 8]   # même tiers : CCC
     assert c['au_dessus_pct'] == 74.0                           # P(au moins 21) lue entre les centres 20 et 30
     t = R.ligne_repere([x for x in ret if x['stat'] == 'points'][0])
-    assert "face à l'adversaire 2/3" in t and '6e sur 6' in t and 'table « au moins 21 » : 74 %' in t
+    # 1083 (19/12/2026, Lucas : « sous 2,5 : 4 des 5 derniers ») : les séries se lisent dans le sens du repère
+    assert 'face à BBB 2 des 3' in t and '6e sur 6' in t and 'table « au moins 21 » : 74 %' in t
 
 
 def test_table_decalee_comme_la_page():

@@ -59,6 +59,16 @@ vont dans le même sens, avec un échantillon suffisant — adapté à des saiso
      3 points, solide à 2 points, laisse des rebonds) et sa série contre ce profil, domicile / extérieur (sa série au
      même lieu), absents récents des deux équipes, table « au moins N » calibrée quand elle existe.
 
+1083 (19/12/2026, Lucas : « chaque repère doit dire en une ligne, en tête, ce qu'il signifie ») — LA RÈGLE EUROPE
+CI-DESSUS NE CHANGE PAS (même empreinte), aucune ligne du journal n'est touchée. Ce qui s'ajoute (basket/radar_clarte.py,
+le même module que la NBA) : la ligne de tête « Nom : plus de 12,5 points · l'algo attend 15,5 points (fourchette
+9–22) », le type de seuil (toujours « seuil = moyenne de la saison (pas de ligne) » en Europe), 2 à 3 phrases tirées
+des données déjà là (minutes attendues, rendement par 36 minutes, défense par poste quand elle existe, profil et rythme
+de l'adversaire, lieu, absents, séries), « Contre le repère : … », les séries dans le sens du signal ; les données de
+l'analyse sont notées à la détection (clé « analyse », en plus) ; le message montre les 5 premiers signaux (« + N
+autres sur la page admin ») sous « Seuil = moyenne de la saison, non vérifiable par la CLV » ; bilan par type de
+seuil (ici un seul groupe, « moyenne » : un signal sur moyenne ne peut pas être validé par la CLV).
+
 SOURCES (aucune nouvelle) : site/algo/basket.json (projections, fourchettes, présence, incertains, face-à-face,
 historique « jeux » de la saison — 40 matchs au plus —, tables « au moins N », feuilles « r » des matchs joués) et
 site/algo/basket_fiche.json (face-à-face long, profils des adversaires), tous deux au coffre, écrits par les
@@ -387,8 +397,20 @@ def _s(x):
     return f'{x[0]}/{x[1]}' if x and x[1] else '—'
 
 
+def _RC():
+    """1083 : les phrases et le bilan par type de seuil (basket/radar_clarte.py)."""
+    import radar_clarte
+    return radar_clarte
+
+
 def ligne_signal(r):
-    """Un signal en quelques lignes (Telegram privé)."""
+    """1083 (19/12/2026, Lucas : « chaque repère doit dire en une ligne, en tête, ce qu'il signifie ») : tête, type de
+    seuil, analyse, ce qui va contre, séries dans le sens du signal, nombres."""
+    return _RC().bloc_texte(r, suffixe=NOMS_COMP.get(r.get('comp'), ''))
+
+
+def ligne_signal_1076(r):
+    """Un signal en quelques lignes (Telegram privé) — l'écriture d'avant 1083, gardée pour mémoire."""
     c = r['contexte']
     fleche = '▲' if r['sens'] == 'plus' else '▼'
     mot = 'au-dessus' if r['sens'] == 'plus' else 'en dessous'
@@ -423,15 +445,15 @@ def lignes_bilan(B):
     return out
 
 
-def message(nouveaux, n_examines, n_matchs, juges, B, maintenant):
-    """Le message du Telegram privé : les signaux mis en avant, les jugements depuis le dernier passage, le bilan."""
+def message(nouveaux, n_examines, n_matchs, juges, B, maintenant, BS=None):
+    """Le message du Telegram privé : les signaux (1083 : section « moyenne », 5 au plus et « + N autres »), les
+    jugements depuis le dernier passage, le bilan par type de seuil."""
+    RC = _RC()
     L = [f"🎯 Radar joueurs Europe · {maintenant.astimezone(PO.PARIS).strftime('%d/%m %H:%M')}",
          f"{n_matchs} match(s) examiné(s) (EuroLeague, EuroCup), {n_examines} cas, {len(nouveaux)} signal(aux) retenu(s). "
          "Information seulement : classés par écart entre la projection de l'algo et le seuil, les séries ne sont que du contexte.", '']
-    M = [r for r in nouveaux if r.get('montre')]
-    L += [ligne_signal(r) + '\n' for r in M] or ['Aucun signal retenu à ce passage.', '']
-    if len(nouveaux) > len(M):
-        L += [f"… et {len(nouveaux) - len(M)} autre(s) signal(aux) figé(s) (rubrique 🎯 Radar joueurs de l'admin).", '']
+    L += RC.sections_telegram(nouveaux, None, europe=True, mots=('signal', 'signaux'), rendu=ligne_signal) or \
+        ['Aucun signal retenu à ce passage.', '']
     if juges:
         ok = sum(1 for _, j in juges if j['issue'] == 'reussi')
         ko = sum(1 for _, j in juges if j['issue'] == 'manque')
@@ -442,8 +464,12 @@ def message(nouveaux, n_examines, n_matchs, juges, B, maintenant):
             L.append(f"{signe} {r['nom']} · {LIBELLES[r['stat']]} {'▲' if r['sens'] == 'plus' else '▼'} {fr(r['seuil'])} → {reel}")
         L.append('')
     L.append(f"Bilan : {B['figes']} figés, {B['juges']} jugés, {B['ecartes']} écartés, {B['en_attente']} en attente.")
-    L += lignes_bilan(B) or [f"Rien n'est conclu avant {REGLE['conclusion_min']} cas."]
-    L.append("Le témoin = tous les cas examinés, retenus ou non (taux de base du même sens).")
+    if BS is not None:                                        # 1083 : par type de seuil (Europe : moyenne seulement)
+        L += RC.lignes_bilan_seuil(BS, europe=True, mots=('signal', 'signaux'))
+    else:
+        L += lignes_bilan(B) or [f"Rien n'est conclu avant {REGLE['conclusion_min']} cas."]
+    L.append("Le témoin = tous les cas examinés, retenus ou non (taux de base du même sens). "
+             f"Rien n'est conclu avant {REGLE['conclusion_min']} cas.")
     return '\n'.join(L).strip()
 
 
@@ -534,6 +560,11 @@ def passage(cf, maintenant=None, envoyer=None, journal=print):
         for m in prets:
             ex, ret = examiner(doc, m, H, fiche)
             n_examines += len(ex)
+            for r in ret:                                     # 1083 : les données de l'analyse, notées à la détection
+                try:
+                    r['analyse'] = _RC().donnees_analyse(doc, m, r, m.get('comp'), fiche, H)
+                except Exception:  # noqa: BLE001 — une analyse impossible ne retient jamais un signal
+                    r['analyse'] = {}
             tous += ret
             ajouts.setdefault(cle_journal(m.get('date')), []).append(
                 {'type': 'temoin', 'id': f"temoin|{m['id']}", 'fige_le': quand, 'jour': m.get('date'), 'match': m['id'],
@@ -550,7 +581,9 @@ def passage(cf, maintenant=None, envoyer=None, journal=print):
     ajouter_au_journal(cf, F, ajouts)
     lignes = lignes + [x for L in ajouts.values() for x in L]
     B = bilan(lignes)
-    cf.put(CLE_BILAN, json.dumps({'maj': quand, 'paquet': PAQUET, 'regle': REGLE, 'empreinte': empreinte(), 'bilan': B},
+    BS = _RC().bilan_par_seuil(lignes, 'signal', sans_type='moyenne')     # 1083 : par type de seuil (moyenne seulement)
+    cf.put(CLE_BILAN, json.dumps({'maj': quand, 'paquet': PAQUET, 'regle': REGLE, 'empreinte': empreinte(), 'bilan': B,
+                                  'bilan_par_seuil': BS},
                                  ensure_ascii=False).encode('utf-8'), content_type='application/json; charset=utf-8')
     n_j = sum(1 for j in J if j['type'] == 'jugement')
     bref = (f"radar joueurs Europe : {len(prets)} match(s) examiné(s), {n_examines} cas, {len(nouveaux)} signal(aux) figé(s), "
@@ -561,8 +594,8 @@ def passage(cf, maintenant=None, envoyer=None, journal=print):
     avant = max((l['fige_le'] for l in lignes if l.get('type') == 'temoin' and str(l.get('fige_le') or '') < quand), default=None)
     juges = [(par_id[j['id']], j) for j in lignes
              if j.get('type') == 'jugement' and j['id'] in par_id and avant is not None and str(j.get('juge_le')) > avant]
-    texte = message(nouveaux, n_examines, len(prets), juges, B, maintenant)
-    noms = [r['nom'] for r, _ in juges] + [r['nom'] for r in nouveaux]
+    texte = message(nouveaux, n_examines, len(prets), juges, B, maintenant, BS)
+    noms = [r['nom'] for r, _ in juges] + _RC().noms_cites(nouveaux)
     noms += [n for r in nouveaux for c in ('equipe', 'adversaire') for n in ((r['contexte'].get('absents') or {}).get(c) or [])]
     if mots_interdits(texte, noms):
         journal('::warning::radar joueurs Europe : message retenu (mot interdit dans le texte)')
