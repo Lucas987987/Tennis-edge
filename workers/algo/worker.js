@@ -433,6 +433,7 @@ export async function publique(req, chemin, env) {
   if (chemin === FOOT_DECALAGES) return FOOT_DECALAGES_PUBLIC ? footDecalages(req, env)   // 977 : les décalages du jour du foot
     : new Response('{"vide":true}', { status: 404, headers: { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'no-store' } });   // 981 : retirés du site
   if (WIDGET.includes(chemin) || INTEGRER.includes(chemin)) return widget(req, chemin, env);   // 903 : widget à intégrer
+  if (chemin === NBA_ABS_ROUTE) return absentsNBA1081(req, env);   // 1081 : la surcouche des absents NBA (même accès que /nba.json)
   if (chemin in RESERVES || TABLEAU_JSON.test(chemin)) return reserve(req, chemin, env);   // 631 : tous les tableaux simulés
   if (PAGES_BASKET.test(chemin) || PAGES_NBA.test(chemin) || PAGES_FOOT.test(chemin)) return pageBasket(req, chemin, env);   // 951 : + foot   // 766 : pages Google du basket ; 806 : et de la NBA
   // 806 : /nba et /en/nba → l'appli du basket, filtre NBA présélectionné (302 : l'adresse reste libre pour une vraie page plus tard)
@@ -2074,6 +2075,288 @@ export async function nbaAvantMatch(env, maintenant = Date.now()) {
   return 'lance';
 }
 
+// 1081 (18/12/2026, Lucas : « on ne peut pas se fier à GitHub. Il faut passer par le worker. ») — LES ABSENTS NBA
+// PRIS EN COMPTE PAR LE WORKER LUI-MÊME. Le soir du 18/12, à 22 h 49 (Paris), une fiche NBA affichait encore le % sans
+// un absent annoncé depuis des heures : les passages GitHub (basket_nba_collecte.yml) étaient en retard. Désormais :
+//   - SOURCE : la liste des blessures de la ligue chez ESPN (même famille que la collecte, site.api.espn.com, publique,
+//     sans clé), UNE lecture par passage pour toute la ligue, gardée 2 minutes au cache du réseau. Secours : le
+//     résumé ESPN de chaque match du soir (champ « injuries », celui que lit déjà basket/nba/collecte_nba.py), au plus
+//     NBA_ABS_RESUMES matchs. Le PDF officiel reste lu par GitHub (vérité complète) : le lire en JavaScript sans
+//     bibliothèque n'est pas fiable (texte mot par mot, polices encodées) et aucun PDF d'essai n'est disponible.
+//     Statuts : Out, Doubtful et Suspension = absent (comme le site) ; Questionable et Day-To-Day = incertain (gardé,
+//     compté pour moitié comme aujourd'hui) ; un Day-To-Day dont le commentaire ESPN du jour du match dit « ruled out » /
+//     « will not play » → absent, « doubtful » → absent, « probable » → rien (seulement si le commentaire est daté du jour
+//     du match à New York) ; Probable, Available → rien.
+//   - CALCUL : recalerNBA, à partir des entrées que previsions_nba.py écrit à chaque passage au coffre privé
+//     (prive/nba/absents_entrees.json) : même formule que Python (modèle « vivant + absences » + correction 914 par les
+//     joueurs présents ; absence d'un des 8 joueurs de la rotation qui jouent le plus : rejouée par GitHub). Sans
+//     entrées pour un match : rien (on garde le % de GitHub). Un absent déjà retiré par GitHub reste retiré (un retour
+//     attend le passage GitHub suivant).
+//   - HORAIRES : toutes les 10 minutes (minute 2, 12, 22…) dès 17 h UTC (12 h à New York) et jusqu'au dernier coup
+//     d'envoi du soir (un match plus tôt : dès 3 h avant son début), plus chaque minute des 6 dernières minutes avant un
+//     début tant que son % n'est pas figé.
+//   - SURCOUCHE : site/algo/nba_absents.json (Plus), nba_absents_compte.json (compte confirmé : le % seulement pour un
+//     match verrouillé), nba_absents_libre.json (seulement les matchs ouverts de nba_libre.json, ou commencés), servis
+//     sous /nba_absents.json selon l'accès, comme /nba.json (absentsNBA1081). L'appli (algo/basket.html) l'applique si elle
+//     a été calculée sur le même document (doc = genere_le de nba.json).
+//   - % FIGÉ : au premier passage à 6 minutes ou moins du début, le worker fige le % recalé (« fige » : {p, le}) — la
+//     PREMIÈRE version figée dans cette fenêtre fait foi, elle n'est jamais réécrite ; si la lecture échoue alors, le
+//     dernier % recalé de moins de 45 minutes ; sinon rien (le dernier % de GitHub fait foi, comme avant). GitHub
+//     (previsions_nba.suivre) recopie ce % figé dans le bilan public ; les bilans déjà notés ne bougent pas.
+//   - ALERTE : un soir de matchs, si aucune source n'a pu être lue de 17 h UTC à 23 h (Paris), un message sur le
+//     Telegram privé, une fois par soir.
+// Les passages GitHub du soir (nbaSoir, nbaAvantMatch, tâches planifiées) restent : collecte, PDF officiel, radar.
+export const NBA_ENTREES = 'prive/nba/absents_entrees.json', NBA_ABS_ETAT = 'prive/nba/absents_etat.json';
+export const NBA_ABS = { plus: 'site/algo/nba_absents.json', compte: 'site/algo/nba_absents_compte.json', libre: 'site/algo/nba_absents_libre.json' };
+export const NBA_ABS_PAS = 10, NBA_ABS_MINUTE = 2, NBA_ABS_DEBUT_UTC = 17, NBA_ABS_FIGE_MIN = 6, NBA_ABS_RESUMES = 8, NBA_ABS_ALERTE_PARIS = 23;
+export const NBA_ABS_SOIR_H = 15, NBA_ABS_AVANT_H = 3, NBA_ABS_GARDE_FIGE_J = 3, NBA_ABS_REPRISE_MIN = 45, NBA_ABS_ENTREES_H = 36;
+export const NBA_ABS_PLAFOND = 200 / 48;           // modele_nba._absences : au plus 200 minutes perdues par équipe
+export const NBA_ABS_BOUGE = 5;                    // « Edwards absent : 57 % → 49 % » dès 5 points d'écart
+const r1_1081 = x => Math.floor(x * 10 + 0.5) / 10;   // arrondi au dixième (le miroir Python, _rond1, fait pareil)
+
+// statut ESPN (+ commentaire du jour du match) → 'Out' | 'Doubtful' | 'Questionable' | null
+export function statutESPN1081(x, jourMatch) {
+  const o = objNBA(x), t = String(objNBA(o.type).name || '').toUpperCase(), s = String(o.status || objNBA(o.type).description || '').toLowerCase().trim();
+  let st = null;
+  if (/^out\b/.test(s) || t === 'INJURY_STATUS_OUT') st = 'Out';
+  else if (s.startsWith('susp') || t.includes('SUSPENSION')) st = 'Out';
+  else if (s.startsWith('doubt') || t.includes('DOUBTFUL')) st = 'Doubtful';
+  else if (s.startsWith('quest') || s.startsWith('day') || s.includes('game-time') || t.includes('QUESTIONABLE') || t.includes('DAYTODAY')) st = 'Questionable';
+  if (st === 'Questionable' && jourMatch) {
+    const d = Date.parse(o.date || ''), c = String(o.shortComment || o.longComment || '').toLowerCase();
+    if (Number.isFinite(d) && new Date(d).toLocaleDateString('sv-SE', { timeZone: 'America/New_York' }) === jourMatch) {
+      if (/\bruled out\b|\bwill not play\b|\bwon't play\b|\bwill miss\b/.test(c) || /\bdoubtful\b/.test(c)) st = /\bdoubtful\b/.test(c) ? 'Doubtful' : 'Out';
+      else if (/\bprobable\b/.test(c)) st = null;
+    }
+  }
+  return st;
+}
+// identifiant ESPN d'un joueur : athlete.id, sinon l'uid (« …~a:4594268 »), sinon le lien de sa page (« /id/4594268/ »)
+export function idESPN1081(a) {
+  const o = objNBA(a);
+  if (o.id != null && /^\d+$/.test(String(o.id))) return String(o.id);
+  const u = /a:(\d+)/.exec(String(o.uid || ''));
+  if (u) return u[1];
+  for (const l of lstNBA(o.links)) { const m = /\/id\/(\d+)/.exec(String(objNBA(l).href || '')); if (m) return m[1]; }
+  return null;
+}
+// réponse ESPN (liste de la ligue ou résumé d'un match : même forme [{team, injuries: [{athlete, status, …}]}]) →
+// {pid: {nom, brut (l'objet ESPN)}} ; null si la forme est illisible
+export function lireBlessuresESPN1081(j) {
+  const L = lstNBA(objNBA(j).injuries);
+  if (!Array.isArray(objNBA(j).injuries)) return null;
+  const out = {};
+  for (const g of L) for (const x of lstNBA(objNBA(g).injuries)) {
+    const a = objNBA(objNBA(x).athlete), id = idESPN1081(a);
+    if (id) out[id] = { nom: String(a.displayName || a.fullName || ''), brut: x };
+  }
+  return out;
+}
+
+// LE CALCUL (miroir : basket/nba/previsions_nba.py, recaler_1081) — e : entrées d'un match ; absents, incertains :
+// identifiants ESPN → {p : % domicile recalé, p0 : % sans aucun absent (mêmes incertains)} ; null sans entrées
+function naif1081(J, c, sans, kp, km, rot) {
+  let P = 0, Mi = 0;
+  for (const [pid, x] of Object.entries(J)) {
+    if (x.c !== c || sans.has(pid) || (rot && !x.rot) || x[km] == null) continue;
+    P += x[kp]; Mi += x[km];
+  }
+  return Mi >= 100 ? P * 240 / Mi : null;
+}
+function pointsCamp1081(J, c, A, base) {
+  if (!base) return naif1081(J, c, A, 'pts0', 'mn0', false);
+  const b0 = naif1081(J, c, new Set(), 'pts', 'mn', true);
+  if (b0 == null) return null;
+  const S = Object.keys(J).filter(pid => J[pid].c === c && A.has(pid) && J[pid].rot && J[pid].mn != null).sort();
+  if (!S.length) return b0;
+  const R = [];
+  for (const pid of Object.keys(J).sort()) {
+    const x = J[pid];
+    if (x.c !== c || !x.rot || x.eq == null) continue;
+    const n = naif1081(J, c, new Set([pid]), 'pts', 'mn', true);
+    if (n != null && Math.abs(n - b0) > 1e-9) R.push(Math.min(2, Math.max(0, (x.eq - b0) / (n - b0))));
+  }
+  R.sort((a, b) => a - b);
+  const k = !R.length ? 1 : R.length % 2 ? R[(R.length - 1) / 2] : (R[R.length / 2 - 1] + R[R.length / 2]) / 2;
+  let v = b0, ex = 0, na = 0;
+  for (const pid of S) {
+    const x = J[pid], n = naif1081(J, c, new Set([pid]), 'pts', 'mn', true);
+    if (n == null) return null;
+    const d = x.eq != null ? x.eq - b0 : k * (n - b0);
+    v += d; ex += d; na += n - b0;
+  }
+  if (S.length > 1 && Math.abs(na) > 1e-9) {     // plusieurs absents : la forme de l'écart direct, à l'échelle des écarts rejoués
+    const nS = naif1081(J, c, new Set(S), 'pts', 'mn', true);
+    if (nS == null) return null;
+    return b0 + (ex / na) * (nS - b0);
+  }
+  return v;
+}
+export function recalerNBA(e, absents, incertains, raccourci = true) {
+  if (!e || typeof e !== 'object' || typeof e.mu0 !== 'number' || typeof e.pente !== 'number' || !Array.isArray(e.beta)) return null;
+  const J = objNBA(e.joueurs), A = new Set([...lstNBA(absents), ...lstNBA(e.absents)].map(String));
+  const Q = new Set(lstNBA(incertains).map(String).filter(x => !A.has(x)));
+  const un = (A_, Q_, base) => {
+    const pertes = { dom: [0, 0, 0], ext: [0, 0, 0] };
+    for (const [pid, x] of Object.entries(J)) {
+      const w = A_.has(pid) ? 1 : Q_.has(pid) ? 0.5 : 0;
+      if (w && Array.isArray(x.a) && pertes[x.c]) for (let k = 0; k < 3; k++) pertes[x.c][k] += w * x.a[k];
+    }
+    for (const c of ['dom', 'ext']) pertes[c][0] = Math.min(pertes[c][0], NBA_ABS_PLAFOND);
+    let mu = e.mu0;
+    for (let k = 0; k < 3; k++) mu += (e.beta[k] || 0) * (pertes.ext[k] - pertes.dom[k]);
+    const p = r1_1081(100 / (1 + Math.exp(-e.pente * mu))), ecart = r1_1081(mu), b = e.b914;
+    if (b == null) return p;
+    const pd = pointsCamp1081(J, 'dom', A_, base), pe = pointsCamp1081(J, 'ext', A_, base);
+    if (pd == null || pe == null) return p;
+    const q = Math.min(Math.max(p / 100, 1e-6), 1 - 1e-6);
+    return r1_1081(100 / (1 + Math.exp(-(Math.log(q / (1 - q)) + b * ((pd - pe) - ecart) / 10))));
+  };
+  const memes = (X, L) => X.size === L.length && L.every(x => X.has(x));
+  const QG = lstNBA(e.incertains).map(String).filter(x => !A.has(x));
+  const p = raccourci && e.avec_absences && typeof e.p === 'number' && memes(A, [...new Set(lstNBA(e.absents).map(String))]) && memes(Q, [...new Set(QG)])
+    ? e.p : un(A, Q, true);
+  return { p, p0: un(new Set(), Q, false) };
+}
+
+// la ligne « Edwards absent : 57 % → 49 % » : les absents de la rotation (qui jouent), du plus de minutes au moins
+export function bougeNBA1081(e, A, p, p0) {
+  if (p == null || p0 == null || Math.abs(p - p0) < NBA_ABS_BOUGE) return null;
+  const J = objNBA(e.joueurs);
+  const L = [...A].filter(pid => J[pid] && (J[pid].mn0 != null || J[pid].mn != null))
+    .sort((a, b) => (J[b].mn0 || J[b].mn || 0) - (J[a].mn0 || J[a].mn || 0));
+  if (!L.length) return null;
+  const camps = new Set(L.map(pid => J[pid].c)), c = camps.size === 1 ? [...camps][0] : null;
+  return { noms: L.map(pid => J[pid].nom || '').filter(Boolean), camp: c,
+    avant: c === 'ext' ? r1_1081(100 - p0) : p0, apres: c === 'ext' ? r1_1081(100 - p) : p };
+}
+
+// matchs du soir à suivre : pas commencés, dans la soirée ouverte à 17 h UTC (ou à moins de 3 h du début)
+export function matchsSoir1081(entrees, maintenant) {
+  const d = new Date(maintenant), h17 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), NBA_ABS_DEBUT_UTC) - (d.getUTCHours() < NBA_ABS_DEBUT_UTC ? 86400e3 : 0);
+  return Object.entries(objNBA(objNBA(entrees).matchs)).filter(([, e]) => {
+    const t = Date.parse(objNBA(e).debut || '');
+    return Number.isFinite(t) && t > maintenant && (t - h17 <= NBA_ABS_SOIR_H * 3600e3 || t - maintenant <= NBA_ABS_AVANT_H * 3600e3);
+  });
+}
+const soir1081 = maintenant => { const d = new Date(maintenant); const h17 = d.getUTCHours() < NBA_ABS_DEBUT_UTC ? maintenant - 86400e3 : maintenant; return new Date(h17).toISOString().slice(0, 10); };
+const lireJSON1081 = async (env, cle) => { try { const o = await env.COFFRE.get(cle); return o ? JSON.parse(await o.text()) : null; } catch (x) { return null; } };
+let ENTREES_1081 = null;                          // { t, doc } : relu au plus toutes les 5 minutes
+export const viderEntrees1081 = () => { ENTREES_1081 = null; };   // tests
+
+// une lecture des blessures : la ligue d'abord, sinon les résumés des matchs du soir → {source, blessures} ou null
+export async function lireBlessuresNBA1081(cibles) {
+  const tete = { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (GameSetAlgo absents NBA ; lecture seule)' };
+  try {
+    const r = await fetch(`${ESPN_NBA}/injuries`, { headers: tete, cf: { cacheTtl: 120, cacheEverything: true }, signal: AbortSignal.timeout(8000) });
+    if (r && r.ok) { const b = lireBlessuresESPN1081(JSON.parse((await r.text()) || 'null')); if (b) return { source: 'ligue', blessures: b }; }
+  } catch (x) { /* secours ci-dessous */ }
+  const out = {};
+  let lus = 0;
+  await Promise.all(cibles.slice(0, NBA_ABS_RESUMES).map(async ([id]) => {
+    try {
+      const r = await fetch(`${ESPN_NBA}/summary?event=${String(id).split('_')[1]}`, { headers: tete, cf: { cacheTtl: 120, cacheEverything: true }, signal: AbortSignal.timeout(8000) });
+      if (!r || !r.ok) return;
+      const b = lireBlessuresESPN1081(JSON.parse((await r.text()) || 'null'));
+      if (b) { Object.assign(out, b); lus++; }
+    } catch (x) { /* ce match : rien */ }
+  }));
+  return lus ? { source: 'resumes', blessures: out } : null;
+}
+
+// /nba_absents.json : la surcouche selon l'accès, comme /nba.json (reserve) — Plus ou administrateur : complète ; compte
+// gratuit confirmé : le % recalé seulement pour un match verrouillé ; sans accès : seulement les matchs ouverts (ou commencés)
+export const NBA_ABS_ROUTE = '/nba_absents.json';
+export async function absentsNBA1081(req, env) {
+  const plus = (await accesPlus(req, env)) || (await accesAdmin(req, env));
+  let compte = false;
+  if (!plus) { const u = await utilisateur(req, env); compte = !!(u && u.verifie); }
+  const h = { ...SECURITE, 'Content-Type': TYPES.json, 'Cache-Control': 'private, no-store', Vary: 'Cookie', 'X-Acces': plus ? 'plus' : compte ? 'compte' : 'libre' };
+  const o = await depuisR2(env, plus ? NBA_ABS.plus : compte ? NBA_ABS.compte : NBA_ABS.libre);
+  if (!o) return new Response('{}', { status: 404, headers: h });
+  return new Response(req.method === 'HEAD' ? null : o.body, { headers: h });
+}
+// le passage (cron « chaque minute ») → 'hors_saison' | 'sans_entrees' | 'rien' | 'lu' | 'echec'
+export async function nbaAbsents(env, maintenant = Date.now()) {
+  const d = new Date(maintenant), mois = d.getUTCMonth() + 1;
+  if (mois >= 7 && mois <= 9) return 'hors_saison';
+  if (!env.COFFRE) return 'sans_coffre';
+  if (!ENTREES_1081 || maintenant - ENTREES_1081.t > 5 * 60e3) ENTREES_1081 = { t: maintenant, doc: await lireJSON1081(env, NBA_ENTREES) };
+  const E = ENTREES_1081.doc;
+  if (!E || !E.matchs || !(Date.parse(E.genere_le || '') > maintenant - NBA_ABS_ENTREES_H * 3600e3)) return 'sans_entrees';
+  const cibles = matchsSoir1081(E, maintenant);
+  if (!cibles.length) return 'rien';
+  const pas = d.getUTCMinutes() % NBA_ABS_PAS === NBA_ABS_MINUTE;
+  let ancien = null;
+  const proches = cibles.filter(([, e]) => Date.parse(e.debut) - maintenant <= NBA_ABS_FIGE_MIN * 60e3);
+  if (!pas) {
+    if (!proches.length) return 'rien';
+    ancien = await lireJSON1081(env, NBA_ABS.plus);
+    if (proches.every(([id]) => objNBA(objNBA(objNBA(ancien).matchs)[id]).fige)) return 'rien';
+  }
+  if (!ancien) ancien = await lireJSON1081(env, NBA_ABS.plus);
+  const soir = soir1081(maintenant);
+  const etat = (await lireJSON1081(env, NBA_ABS_ETAT)) || {};
+  let etatChange = false;
+  const hParis = Number(d.toLocaleString('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false })) % 24;
+  if (hParis >= NBA_ABS_ALERTE_PARIS && hParis < 24 && etat.ok_soir !== soir && etat.alerte_soir !== soir) {
+    etat.alerte_soir = soir; etatChange = true;
+    try { await telegramSite(env, `🏀 Game Set Algo · NBA : le worker n'a pu lire aucune source des blessures ce soir (ESPN). Les chiffres NBA restent ceux de GitHub (passages du soir et rapport officiel).`); } catch (x) { /* rien */ }
+  }
+  const lu = await lireBlessuresNBA1081(cibles);
+  if (lu) { etat.ok_soir = soir; etat.ok_le = new Date(maintenant).toISOString(); etat.source = lu.source; etatChange = true; }
+  const iso = new Date(maintenant).toISOString();
+  const M = {};
+  // les % figés déjà là (jamais réécrits), gardés 3 jours
+  for (const [id, x] of Object.entries(objNBA(objNBA(ancien).matchs))) {
+    const t = Date.parse(objNBA(x).debut || '');
+    if (Number.isFinite(t) && t <= maintenant && t > maintenant - NBA_ABS_GARDE_FIGE_J * 86400e3 && objNBA(x).fige) M[id] = { debut: x.debut, fige: x.fige };
+  }
+  for (const [id, e] of cibles) {
+    const avant = objNBA(objNBA(objNBA(ancien).matchs)[id]);
+    let x = null;
+    if (lu) {
+      const jour = new Date(Date.parse(e.debut)).toLocaleDateString('sv-SE', { timeZone: 'America/New_York' });
+      const J = objNBA(e.joueurs), A = [], Q = [], liste = { absents: { dom: [], ext: [] }, incertains: { dom: [], ext: [] } };
+      for (const [pid, b] of Object.entries(lu.blessures)) {
+        if (!J[pid]) continue;                       // pas un joueur de ce match (ou sans rien à compter)
+        const st = statutESPN1081(b.brut, jour);
+        if (!st) continue;
+        (st === 'Questionable' ? Q : A).push(pid);
+        liste[st === 'Questionable' ? 'incertains' : 'absents'][J[pid].c].push(['N:' + pid, b.nom || J[pid].nom || '', st]);
+      }
+      const r = recalerNBA(e, A, Q);
+      if (r && r.p != null) {
+        const Afin = new Set([...A, ...lstNBA(e.absents).map(String)]);
+        x = { debut: e.debut, p: r.p, p0: r.p0, base: e.p, lu: iso, source: lu.source, n_abs: Afin.size, ...liste };
+        const bg = bougeNBA1081(e, Afin, r.p, r.p0);
+        if (bg) x.bouge = bg;
+      }
+    } else if (avant.p != null && Date.parse(avant.lu || '') > maintenant - NBA_ABS_REPRISE_MIN * 60e3) {
+      x = { ...avant };                               // lecture ratée : le dernier % recalé, s'il est récent
+    }
+    if (x && avant.fige) x.fige = avant.fige;         // la première version figée fait foi
+    else if (x && Date.parse(e.debut) - maintenant <= NBA_ABS_FIGE_MIN * 60e3) x.fige = { p: x.p, le: iso };
+    if (x) M[id] = x;
+    else if (avant.fige) M[id] = { debut: e.debut, fige: avant.fige };
+  }
+  const plus = { paquet: 1081, maj: iso, doc: E.doc || null, matchs: M };
+  await env.COFFRE.put(NBA_ABS.plus, JSON.stringify(plus));
+  // versions sans accès Plus : la règle de nba_libre.json (match ouvert = % présent et non verrouillé), jamais plus
+  const libre = await lireJSON1081(env, 'site/algo/nba_libre.json');
+  const ouverts = new Set(lstNBA(objNBA(libre).matchs).filter(m => m && m.p_dom != null && !m.verrou).map(m => m.id));
+  const Ml = {}, Mc = {};
+  for (const [id, x] of Object.entries(M)) {
+    const commence = Date.parse(x.debut || '') <= maintenant;
+    if (ouverts.has(id) || commence) { Ml[id] = commence ? { debut: x.debut, ...(x.fige ? { fige: x.fige } : {}) } : x; Mc[id] = Ml[id]; }
+    else Mc[id] = { debut: x.debut, ...(x.p != null ? { p: x.p, base: x.base, lu: x.lu } : {}), ...(x.fige ? { fige: x.fige } : {}) };
+  }
+  await env.COFFRE.put(NBA_ABS.compte, JSON.stringify({ ...plus, matchs: Mc }));
+  await env.COFFRE.put(NBA_ABS.libre, JSON.stringify({ ...plus, matchs: Ml }));
+  if (etatChange) await env.COFFRE.put(NBA_ABS_ETAT, JSON.stringify(etat));
+  return lu ? 'lu' : 'echec';
+}
+
 // 12/12/2026 (paquet 899, Lucas : « Pourquoi pas pour la collecte ») : COTES DE CLÔTURE DU BASKET, collecte privée.
 // scripts/cotes_basket.py (mode programme) écrit au coffre les heures de début des 48 prochaines heures
 // (prive/basket/cotes/debuts.json) ; 10 à 16 minutes avant chacune, le worker lance basket_cotes.yml (mode avant), UNE
@@ -2633,6 +2916,7 @@ export default {
       return ctx.waitUntil(Promise.all([notifsDirect(env, () => directPourNotifs(env), Date.now(), (id) => statsPourNotifs(env, id)).catch(() => null), tt,
         nbaSoir(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 842 : passages NBA du soir
         nbaAvantMatch(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 894 : passage d'avant-match
+        nbaAbsents(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1081 : absents NBA lus et % recalé par le worker
         basketCotesAvant(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 899 : clôtures basket
         basketLignesNBA(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1054 : vraies lignes joueurs NBA
         basketCotesProche(env, (event && event.scheduledTime) || Date.now()).catch(() => null),   // 1055 : un point par heure avant les matchs de basket

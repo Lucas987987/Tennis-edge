@@ -164,6 +164,10 @@ HARNAIS = r"""
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const [, , page, donnees, langue, wjs] = process.argv;
+// 19/12/2026 (paquet 1082) : horloge FIXÉE (18/12/2026, 21 h 30 à Paris). Avec l'heure réelle, le match « terminé il y a
+// 5 h » tombait la veille entre minuit et ~5 h (heure de Paris) et sortait de la liste du jour : le test échouait la nuit.
+const _Date = Date, FIXE = _Date.parse('2026-12-18T20:30:00Z');
+globalThis.Date = class extends _Date { constructor(...a) { if (a.length) super(...a); else super(FIXE); } static now() { return FIXE; } };
 const W = await import(pathToFileURL(wjs).href);
 const html = fs.readFileSync(page, 'utf8');
 const js = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));

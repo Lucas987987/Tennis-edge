@@ -5007,6 +5007,18 @@
    "statut": "outil",
    "paquet": "1080",
    "quoi": "Correctif : la mise en ligne du site échouait depuis le paquet 1073 (un test lisait un fichier absent de la copie partielle du dépôt) ; elle repasse, et un test empêche que cela se reproduise."
+  },
+  {
+   "date": "2026-12-19",
+   "statut": "site",
+   "paquet": "1081",
+   "quoi": "NBA : les absents annoncés sont désormais relus toutes les 10 minutes dès midi à New York et le % est recalculé aussitôt, puis figé 6 minutes avant le coup d'envoi ; la fiche indique l'heure du dernier point des blessures et l'effet d'un absent important (ex. « Edwards absent : 57 % → 49 % »)."
+  },
+  {
+   "date": "2026-12-19",
+   "statut": "outil",
+   "paquet": "1082",
+   "quoi": "Correctif : un test de la page basket échouait la nuit (il dépendait de l'heure réelle) et bloquait l'application des paquets ; son horloge est désormais fixée."
   }
  ]
 }
