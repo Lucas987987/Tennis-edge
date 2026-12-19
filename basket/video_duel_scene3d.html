@@ -1255,10 +1255,11 @@ function ballon3(k, T, type = 'A') {
 function cercleSol3(C, x, z, r, col, w, a) {
   rubans3(C, arcSol3(x, z, r, 0, 2 * Math.PI, 48), w); g.globalAlpha = a; g.fillStyle = col; g.fill(); g.globalAlpha = 1;
 }
-function effets3(T, C, Q, PS, seul = -1) {
+// 1093 : sauf — les attaques dont la scène gl dessine elle-même les effets (le super tir) ; la 3D canvas n'en passe aucune
+function effets3(T, C, Q, PS, seul = -1, sauf = null) {
   for (let i = 0; i < S.attaques.length; i++) {
     const a = S.attaques[i];
-    if (T < a.t0 - 0.05 || T > a.t + 1.4 || (seul >= 0 && i !== seul)) continue;   // au ralenti : le seul coup rejoué
+    if (T < a.t0 - 0.05 || T > a.t + 1.4 || (seul >= 0 && i !== seul) || (sauf && sauf.has(i))) continue;   // au ralenti : le seul coup rejoué
     const k = a.qui, d = 1 - k, col = S.couleurs[k].neon, dt = T - a.t, dir = k === 0 ? 1 : -1, seed = i * 101 + 7;
     const cible3 = Q[d].torse, ce = ecran3(C, cible3);
     if (a.genre === '3' && dt < 0) {                                // la charge, puis le projectile d'énergie en 3D
@@ -1422,6 +1423,7 @@ function dessine3(t) {
   if (t < S.rounds[0].t0) intro(t);
   bandeauRound(t);
   bandeauFinRound(t);
+  bandeauSuper(t);                                               // 1093 : le bandeau du super tir (version simplifiée)
   if (ts.ral) cadreRalenti(ts.u, t);
   if (ts.gel) tamponGel(ts.u);
   if (combat) sousTitre(t);

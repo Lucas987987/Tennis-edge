@@ -30,7 +30,14 @@ SR = 48000
 def duel(tmp_path_factory):
     """Le petit match du test 1084 (fichiers dans tmp_path), sa bande-son calculée DEUX FOIS (la première peut venir du
     cache, déjà calculée par le test 1086 ; cache vidé avant la seconde) et ses pistes."""
-    S = T84.preparer(tmp_path_factory.mktemp("duel_son"))[1]
+    # 1093 (19/12/2026) : ce fichier vérifie la structure de 1088 (ralenti = « break ») : le super tir (qui prend la
+    # place du ralenti) est coupé pour ce match ; sa structure (coupure puis drop) est vérifiée par le test 1093
+    mp = pytest.MonkeyPatch()
+    mp.setattr(V, "SUPER_TIR_1093", False)
+    try:
+        S = T84.preparer(tmp_path_factory.mktemp("duel_son"))[1]
+    finally:
+        mp.undo()
     x1 = np.array(V.bande_son(S), copy=True)
     V._PISTES_1088.clear()
     x2 = V.bande_son(S)

@@ -31,7 +31,11 @@
          confettis au K.O. ;
        - narration : étiquettes en file d'attente (jamais deux l'une sur l'autre), sous-titres courts du jeu par jeu,
          compteur de série qui s'emballe, barre du meneur qui pulse, accroche plus forte, fiche des stats animée, question
-         de fin « QUI GAGNE LA REVANCHE ? » ; une miniature (window.couverture). -->
+         de fin « QUI GAGNE LA REVANCHE ? » ; une miniature (window.couverture).
+     1093 (19/12/2026, Lucas : « des super-pouvoirs sur une série de points ») : le SUPER TIR (S.supers, règle dans
+     basket/video_duel.py) — ici, partagé par les trois rendus : le bandeau « SUPER SÉRIE 11-0 » pendant la charge, la
+     barre de l'adversaire qui chute du total de la série à l'impact, la salle qui se lève ; la 2D et la 3D canvas en
+     restent là (version simplifiée : le geste normal en fin de fenêtre) ; le spectacle complet est dans la scène gl. -->
 <style>html,body{margin:0;background:#05040F}canvas{display:block}</style>
 </head>
 <body>
@@ -327,6 +331,12 @@ function excitation(T) {                         // la même règle que le son (
     let amp = {lf: 0.05, '2': 0.25, '3': 0.8, dunk: 1.0, contre: 0.6}[a.genre];
     if (a.pts > 0 && RUNP[k] >= 6) amp += 0.12 * (RUNP[k] - 5);
     e += amp * Math.exp(-dt / 1.3);
+  }
+  // 1093 (19/12/2026, Lucas : « des super-pouvoirs sur une série de points ») : la salle se lève pendant la charge du
+  // super tir et explose à l'impact (la même règle que le son : basket/video_duel.excitation)
+  for (const su of S.supers || []) {
+    if (T >= su.t0 && T < su.t) e += 0.9 * Math.pow(cl((T - su.t0) / Math.max(0.05, su.t - su.t0)), 1.5);
+    if (T >= su.t) e += 0.8 * Math.exp(-(T - su.t) / 1.3);
   }
   if (T >= S.ko + 0.35) e += 1;
   return cl(e);
@@ -918,7 +928,8 @@ function expressions(t, ts) {
   }
   return o;
 }
-function tempsAtt(a) { const pre = Math.max(0.08, a.t - a.t0), post = Math.max(0.08, a.t1 - a.t - (a.gel || 0)); return {pre, post, vol: cl(pre * 0.45, 0.1, 0.3)}; }
+// 1093 : un super tir garde sa charge en début de fenêtre ; le geste (2D, 3D canvas) commence à a.super.t0g
+function tempsAtt(a) { const pre = Math.max(0.08, a.t - (a.super ? a.super.t0g : a.t0)), post = Math.max(0.08, a.t1 - a.t - (a.gel || 0)); return {pre, post, vol: cl(pre * 0.45, 0.1, 0.3)}; }
 function variante(i) { const a = S.attaques[i]; if (a && a.genre === '2' && a.variante) return a.variante; return ['direct', 'crochet', 'pied'][Math.floor(hache(i, 41) * 3) % 3]; }
 const PORTEE = {direct: 420, crochet: 365, pied: 340, dunk: 340, contre: 240};   // écart (unités) des bassins au contact
 // la pose et la position de chaque athlète à l'instant T (h : l'instant du HUD)
@@ -1255,7 +1266,7 @@ function annonces(t) {
     const dt = t - e.t0, reste = e.t1 - t, col = S.couleurs[e.qui].neon, x = L.etiq[e.cote], y = L.etiqY - 30 * eo(dt / 0.6) * L.E;
     const s = e.suite ? 1 + 0.1 * (1 - cl(dt / 0.14)) : (0.5 + 0.5 * eb(dt / 0.16)) * (1 - 0.1 * cl((dt - 0.4) / 0.22));
     const al = cl(reste / 0.09) * cl(dt / 0.03 + (e.suite ? 1 : 0.3));
-    const maxw = W * 0.4 / 1.12, gros = e.gros, fort = e.genre === 'dunk' || e.genre === 'contre';
+    const maxw = W * 0.4 / 1.12, gros = e.gros, fort = e.genre === 'dunk' || e.genre === 'contre' || !!e.super;   // 1093
     g.save(); g.translate(x, y); g.scale(s, s); g.rotate((e.cote ? 1 : -1) * 0.05);
     if (gros) { const fz = ajuste(gros, maxw, Math.round((e.n === 1 ? 96 : 140) * L.E), z => FB(z)); txt(gros, 9 * L.E, 9 * L.E, fz, col, 'center', al, 16 * L.E, NOIR); txt(gros, 0, 0, fz, BLANC, 'center', al, 14 * L.E, NOIR); }
     txt(e.sous, 0, (gros ? 62 : 0) * L.E, ajuste(e.sous, maxw, Math.round((fort ? 74 : 50) * L.E), z => FC(700, z)), fort ? col : BLANC, 'center', al, 12 * L.E, NOIR);
@@ -1298,6 +1309,73 @@ function barre(k, x0, y, w, h, val, chip, col, t, meneur) {
   g.globalAlpha = 0.25; for (let i = 1; i < 10; i++) { const xx = x0 + w * i / 10; g.fillStyle = '#000'; g.fillRect(xx, y, 2, h); }
   g.restore();
 }
+// 1093 (19/12/2026, Lucas : « des super-pouvoirs sur une série de points ») — LA BARRE DU SUPER TIR. Depuis le premier
+// panier de la série jusqu'à l'impact du super tir, toute l'énergie prise par la série reste « en attente » (la part
+// blanche de la barre, au-dessus de la vraie valeur, toujours exacte) ; à l'impact elle TOMBE d'un coup (0,55 s) : la
+// barre chute du total de la série ; des éclats tombent de la barre et « −11 » claque à côté.
+function superDe(i) { return (S.supers || []).find(su => su.i === i) || null; }
+function chipSuper(k, h, v) {
+  let c = 0;
+  for (const su of S.supers || []) {
+    if (su.victime !== k || h < su.t_debut || h >= su.t + 0.55) continue;
+    const base = pv(su.cumul_avant);
+    c = Math.max(c, h < su.t ? base : lerp(base, v, eo((h - su.t) / 0.55)));
+  }
+  return c;
+}
+function chuteSuper(k, h, x0, y, w, hh, v) {
+  for (const su of S.supers || []) {
+    const dt = h - su.t;
+    if (su.victime !== k || dt < 0 || dt > 1.1) continue;
+    const base = pv(su.cumul_avant), col = S.couleurs[su.qui].neon, E = L.x ? 0.86 : 1;
+    const xa = k === 0 ? x0 + w * v : x0 + w * (1 - base), xb = k === 0 ? x0 + w * base : x0 + w * (1 - v);
+    g.save();
+    if (dt < 0.25) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 - dt / 0.25; g.fillStyle = col; g.fillRect(xa - 6, y - 10, xb - xa + 12, hh + 20); }
+    g.globalCompositeOperation = 'source-over';
+    for (let j = 0; j < 16; j++) {                       // les éclats de la barre tombent en tournant
+      const u = hache(su.i * 31 + j, 93), xx = lerp(xa, xb, (j + 0.5) / 16), vx = (u - 0.5) * 420, vy = -260 - 360 * hache(su.i, j);
+      const px = xx + vx * dt, py = y + hh / 2 + vy * dt + 1500 * dt * dt, r = (9 + 9 * hache(j, su.i)) * E;
+      if (py > H) continue;
+      g.save(); g.translate(px, py); g.rotate(dt * (6 + 8 * u) * (j % 2 ? 1 : -1)); g.globalAlpha = cl(1 - dt / 1.1);
+      g.fillStyle = j % 3 ? '#FFFFFF' : col; g.fillRect(-r, -r * 0.55, 2 * r, 1.1 * r); g.restore();
+    }
+    const s = 1 + 0.6 * (1 - eb(dt / 0.18)), xt = W / 2 + (k === 0 ? -1 : 1) * 130 * E, yt = y + hh + 250 * E;   // sous le chrono, côté touché
+    g.translate(xt, yt); g.scale(s, s); g.rotate(k === 0 ? -0.06 : 0.06);
+    txt(`−${su.serie}`, 0, 0, FB(Math.round(96 * E)), ROUGE, 'center', cl(1 - (dt - 0.8) / 0.3), 14 * E);
+    g.restore();
+  }
+}
+// le bandeau « SUPER SÉRIE 11-0 » pendant la charge : une lame penchée aux couleurs du tireur qui claque, le nom au-dessus,
+// des chevrons d'énergie qui filent ; il tremble de plus en plus fort ; il part juste après le lancer
+function bandeauSuper(t) {
+  for (const su of S.supers || []) {
+    const d = t - su.t0, fin = su.t_lacher + 0.12;
+    if (d < 0 || t >= fin) continue;
+    ZONE = 'banniere';
+    const u = cl(d / Math.max(0.05, su.t_charge - su.t0)), a = cl(d / 0.12) * cl((fin - t) / 0.12), k = su.qui, E = L.E;
+    const c0 = S.couleurs[k].neon, c1 = S.couleurs[k].accent || mix(c0, '#FFFFFF', 0.5), yc = L.x ? 430 : 600;
+    const tr = 6 * u * u * E, sx = tr * Math.sin(t * 61), sy = tr * Math.cos(t * 47), s = 1.5 - 0.5 * eb(d / 0.2);
+    g.save(); g.globalAlpha = a; g.translate(W / 2 + sx, yc + sy); g.rotate(-0.06);
+    const bw = W * 1.2, bh = 190 * E;
+    g.fillStyle = 'rgba(5,4,15,0.88)'; g.beginPath(); g.moveTo(-bw / 2, -bh / 2 - 14); g.lineTo(bw / 2, -bh / 2 - 34); g.lineTo(bw / 2, bh / 2 - 6); g.lineTo(-bw / 2, bh / 2 + 14); g.closePath(); g.fill();
+    const gr = g.createLinearGradient(-bw / 2, 0, bw / 2, 0); gr.addColorStop(0, c0); gr.addColorStop(0.5, c1); gr.addColorStop(1, c0);
+    g.fillStyle = gr; g.fillRect(-bw / 2, -bh / 2 - 24, bw, 10); g.fillRect(-bw / 2, bh / 2 + 2, bw, 10);
+    g.globalCompositeOperation = 'lighter';
+    for (let j = 0; j < 14; j++) {                       // les chevrons qui filent vers le centre
+      const ph = ((d * 1.8 + hache(j, 17)) % 1), x = (j % 2 ? 1 : -1) * lerp(bw / 2, 60, ph), yy = (hache(j, 19) - 0.5) * bh * 0.8;
+      g.strokeStyle = j % 3 ? c0 : '#FFFFFF'; g.globalAlpha = a * 0.55 * Math.sin(Math.PI * ph); g.lineWidth = 5 * E;
+      g.beginPath(); g.moveTo(x, yy - 16 * E); g.lineTo(x + (j % 2 ? -22 : 22) * E, yy); g.lineTo(x, yy + 16 * E); g.stroke();
+    }
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = a;
+    txt(su.nom, 0, -bh / 2 - 46 * E, ajuste(su.nom, W - 160, Math.round(52 * E), z => FC(700, z)), c0, 'center', a, 8 * E);
+    g.scale(s, s);
+    const f = ajuste(su.bandeau, (W - 120) / 1.5, Math.round(112 * E), z => FB(z));
+    txt(su.bandeau, 8 * E, 34 * E + 8 * E, f, c0, 'center', a, 18 * E);
+    txt(su.bandeau, 0, 34 * E, f, BLANC, 'center', a, 14 * E);
+    g.restore();
+    ZONE = '';
+  }
+}
 function hud(t, h, alpha = 1) {
   if (alpha <= 0) return;
   ZONE = 'hud';
@@ -1309,8 +1387,9 @@ function hud(t, h, alpha = 1) {
   const men = st.cum[0] === st.cum[1] ? -1 : (st.cum[0] > st.cum[1] ? 0 : 1);
   for (const k of [0, 1]) {
     const col = S.couleurs[k].neon, x0 = k === 0 ? mid - gap - bw : mid + gap + 22;
-    const v = pv(st.cum[1 - k]), vchip = pv(etatHud(h - 0.45).cum[1 - k]);
-    barre(k, x0, by, bw, bh, v, Math.max(v, vchip), col, t, men === k && h < S.ko ? 1 : 0);
+    const v = pv(st.cum[1 - k]), vchip = pv(etatHud(h - 0.45).cum[1 - k]), vs = chipSuper(k, h, v);   // 1093
+    barre(k, x0, by, bw, bh, v, Math.max(v, vchip, vs), col, t, men === k && h < S.ko ? 1 : 0);
+    chuteSuper(k, h, x0, by, bw, bh, v);
     const nom = S.noms[k].toUpperCase(), tag = (S.numeros[k] ? `#${S.numeros[k]} · ` : '') + S.equipes[k].toUpperCase();
     const xn = k === 0 ? x0 - 18 : x0 + bw + 4;
     txt(nom, xn, y0 + 50 * E, ajuste(nom, bw, Math.round(60 * E), s => FC(700, s)), BLANC, k === 0 ? 'left' : 'right', 1, 8 * E);
@@ -1679,6 +1758,7 @@ function dessine(t) {
   if (t < S.rounds[0].t0) intro(t);
   bandeauRound(t);
   bandeauFinRound(t);
+  bandeauSuper(t);                                // 1093 : « SUPER SÉRIE 11-0 » pendant la charge du super tir
   if (ts.ral) cadreRalenti(ts.u, t);
   if (ts.gel) tamponGel(ts.u);
   if (combat) sousTitre(t);

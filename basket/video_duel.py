@@ -47,6 +47,13 @@ de dribble et 0,35 s de pivot dès que c'est possible, pris sur le plan précéd
 suit phases_tir3_1092) ; S.arene (thème d'arène NBA / EuroLeague / EuroCup et graine du match, rendu gl) ; la miniature
 montre le PANIER DÉCISIF avec le score du duel (textes cover_score, cover_accroche). Dans la scène gl : transition du
 K.O. captée, écran géant atténué sous les étiquettes, mouvements de tête et bouche qui s'ouvre.
+1093 (19/12/2026, Lucas, après écoute : « Le son des sifflets n'est pas bon. Il faut mettre autre chose. Et pourquoi pas
+des super-pouvoirs sur une série de points ») : PLUS AUCUN SON TONAL AIGU (bloc 1093 de la bande-son : chaque source
+mesurée, composantes_tonales_1093 ; crissements → frottements de semelle bruités, charge → grondement grave et souffle,
+montées → bruit filtré, mélodie, cloche et cuivres sous 1,5 kHz, charleston et crash en bruit ; seul le buzzer de fin de
+quart garde ses harmoniques) ; et LE SUPER TIR (règle avant choix_supers_1093) : la plus longue série de chaque joueur
+(8 points et plus ; sinon la plus longue du match si elle fait 6) se conclut par un ballon de basket d'énergie géant,
+chargé au-dessus de la tête puis lancé en comète sur l'adversaire (scène gl) ; il prend le temps du ralenti.
 
 LIMITES (Lucas, non négociables) : aucun personnage, costume, décor, effet signature ou nom d'une œuvre existante ;
 aucune ressemblance avec un vrai joueur (ni photo, ni visage, ni silhouette imitée) ; aucun logo d'équipe ou de ligue,
@@ -147,6 +154,7 @@ VARIANTES = {'2': ('direct', 'crochet', 'pied'), '3': ('tir', 'recul', 'suspensi
 PLANS = {'lf': 'large', '2': 'serre', '3': 'gros', 'dunk': 'gros', 'contre': 'serre'}
 ETIQUETTE = {'lf': 'LANCER FRANC', '2': '2 POINTS', '3': '3 POINTS', 'dunk': 'DUNK !', 'contre': 'CONTRE !'}
 DUREE_ETIQUETTE = 0.62
+ETIQUETTE_SUPER_1093, DUREE_ETIQUETTE_SUPER_1093 = 'SUPER TIR !', 0.95      # 1093 : l'étiquette du super tir
 ST_MIN, ST_MAX = 0.9, 2.2                                                  # durée d'un sous-titre (s)
 LUFS_CIBLE, CRETE_DB = -15.0, -2.0                                         # niveaux (crête −2 dBFS : l'AAC la fait remonter d'environ 1 dB)
 # couleurs d'équipe en aplat (faits publics ; aucun logo) — NBA : (principale, secondaire[, autre]) ; le résumé ESPN du
@@ -176,7 +184,10 @@ def args_navigateur(page):
     sinon exactement ceux d'avant (2D et 3D canvas inchangées)."""
     return list(NAV_ARGS_GL) if page == PAGES['gl'] else ['--disable-gpu']
 INTERDITS_OEUVRES = ('dragon ball', 'kamehameha', 'saiyan', 'goku', 'vegeta', 'street fighter', 'mortal kombat', 'tekken',
-                     'hadouken', 'naruto', 'one piece')
+                     'hadouken', 'naruto', 'one piece',
+                     # 1093 (19/12/2026, le super tir) : aucun nom d'attaque ou de pouvoir d'une œuvre existante
+                     'kame hame', 'genki dama', 'spirit bomb', 'final flash', 'galick', 'masenko', 'rasengan', 'chidori',
+                     'getsuga', 'super sai')
 # 1087 (19/12/2026, Lucas : l'EuroLeague « et le reste des matchs ») — EUROPE. Le PlayByPlay officiel donne les paniers
 # en 2FGM / 3FGM / FTM, les contres en FV (le contreur) et AG (le tir rejeté) ; certaines saisons de l'API distinguent
 # aussi le dunk (DUNK) et le lay-up réussi (LAYUPMD) : ce sont des paniers à 2 points (DUNK = coup puissant).
@@ -651,11 +662,16 @@ def plans(att):
 def montage(att, n_periodes, gagnant):
     """Les instants (vidéo) de chaque attaque, des rounds, du ralenti, du gel (1086), du K.O. et de la fin."""
     ir, serie = choix_ralenti(att, gagnant)
+    choix_sup = choix_supers_1093(att)                   # 1093 : les super tirs prennent le temps du ralenti
+    sup = {s['fin'] for s in choix_sup}
+    if sup:
+        ir, serie = None, None
     igel = coup_decisif(att, gagnant)
-    if igel is not None and igel == ir:                  # déjà rejoué au ralenti : pas de gel
+    if igel is not None and (igel == ir or igel in sup):  # déjà rejoué au ralenti (1093 : ou super tir) : pas de gel
         igel = None
     par_q = {q: [i for i, a in enumerate(att) if a['q'] == q] for q in range(1, n_periodes + 1)}
     fixe = INTRO + KO + CARTE + FIN + (RALENTI if ir is not None else 0.0) + (GEL if igel is not None else 0.0)
+    fixe += len(sup) * (SUPER_1093['avant'] + SUPER_1093['apres'])
     for q in range(1, n_periodes + 1):
         fixe += BANNIERE + FIN_ROUND + (0 if par_q[q] else ROUND_VIDE)
     var = sum(SLOT[a['genre']] for a in att)
@@ -675,8 +691,15 @@ def montage(att, n_periodes, gagnant):
         for i in par_q[q]:
             a = att[i]
             a['t0'] = round(t, 3)
+            a.pop('super', None)
+            if i in sup:                                 # 1093 : la charge, le lancer et le vol avant le contact
+                t += SUPER_1093['avant']
+                a['super'] = {'t0g': round(t, 3)}        # (2D et 3D canvas : le geste normal commence ici)
+                a['manga'] = False                       # (la scène gl dessine son propre impact)
             a['t'] = round(t + IMPACT[a['genre']] * f, 3)
             t += SLOT[a['genre']] * f
+            if i in sup:                                 # 1093 : l'impact, l'adversaire projeté, le retour en garde
+                t += SUPER_1093['apres']
             a.pop('gel', None)
             if i == igel:                                # 1086 : le temps s'arrête à l'impact (la scène le sait)
                 a['gel'] = GEL
@@ -700,7 +723,7 @@ def montage(att, n_periodes, gagnant):
     fenetres_tir3_1092(att, rounds, ral)                 # 1092 : le 3 points lisible (dribble + pivot avant le tir)
     ko = round(t, 3)
     return {'rounds': rounds, 'ralenti': ral, 'gel': gel, 'ko': ko, 'carte': round(ko + KO, 3), 'fin': round(ko + KO + CARTE, 3),
-            'duree': round(ko + KO + CARTE + FIN, 3), 'echelle': round(f, 3)}
+            'duree': round(ko + KO + CARTE + FIN, 3), 'echelle': round(f, 3), 'supers': supers_1093(att, choix_sup)}
 
 
 # 1092 (19/12/2026, Lucas : « Fais tout pour améliorer les choses. ») — LE 3 POINTS LISIBLE. Quand les paniers
@@ -739,6 +762,8 @@ def fenetres_tir3_1092(att, rounds, ral):
         if j >= 0 and att[j]['q'] == a['q'] and abs(att[j].get('t1', -1) - a['t0']) < 1e-6:
             if ral and ral['i'] == j:                    # un ralenti entre les deux : rien à prendre
                 continue
+            if att[j].get('super'):                      # 1093 : la fin d'un super tir (l'adversaire projeté) reste entière
+                continue
             p = att[j]
             gel_p = p.get('gel') or 0.0
             post = p['t1'] - p['t'] - gel_p
@@ -763,6 +788,8 @@ def phases_tir3_1092(a):
     pre = max(0.08, a['t'] - a['t0'])
     A = a['t'] - pre
     rel = a['t'] - vol_1090(a)
+    if a.get('super'):                                   # 1093 : un super tir n'a ni dribble ni pivot (la charge à la place)
+        return A, A, A, rel, False
     L = max(0.05, rel - A)
     D, P, Tt = TIR3_1092['dribble'], TIR3_1092['pivot'], TIR3_1092['tir']
     if L >= D + P + Tt:                                  # assez de place : 0,5 + 0,35 s (le surplus partagé)
@@ -781,6 +808,73 @@ def phases_tir3_1092(a):
 def tranche_dribble_1092(d):
     """1092 : la tranche du dribble capté jouée pour un dribble de d secondes : deux rebonds, un rebond, ou un rebond serré."""
     return TIR3_1092['deux'] if d >= TIR3_1092['seuil'] else TIR3_1092['un'] if d >= TIR3_1092['serre'] else TIR3_1092['court']
+
+
+# 1093 (19/12/2026, Lucas : « Et pourquoi pas des super-pouvoirs sur une série de points ») — LE SUPER TIR. Un pouvoir
+# ORIGINAL (rien d'une œuvre existante : ni nom, ni pose, ni couleurs signature) : le joueur qui conclut une grosse série
+# charge un BALLON DE BASKET D'ÉNERGIE géant aux couleurs de son équipe et le lance sur l'adversaire. RÈGLE (écrite avant
+# le code) :
+#   - QUELLES SÉRIES : pour chaque joueur, sa plus longue série (points d'affilée sans panier de l'autre ; les contres ne
+#     coupent rien ; la plus récente à égalité) si elle fait au moins 8 points — donc au plus 2 par vidéo (une par
+#     joueur) ; si aucune n'atteint 8 mais qu'une série d'au moins 6 points existe : la plus longue du match (la plus
+#     récente à égalité). Toujours au moins un super tir dès qu'une série de 6 points existe.
+#   - QUAND : sur le DERNIER panier de la série, au vrai instant : le contact a['t'] est celui du panier, le HUD y passe
+#     par le vrai chrono et le score y change, comme pour toute attaque.
+#   - LE TEMPS : la charge dure environ 1,2 s ; or la place libre avant le dernier panier d'une série est de 0,1 à 0,7 s
+#     (démo NBA : 0,14 et 0,15 s), même en prenant le plan précédent jusqu'à son contact. Le super tir prend donc le
+#     TEMPS DU RALENTI : dès qu'il y a un super tir, il n'y a plus de ralenti (il rejouait le plus gros coup de la plus
+#     grosse série, qui a toujours son super tir) ; chaque super tir insère SUPER_1093['avant'] (1,5 s) avant son contact
+#     et ['apres'] (0,8 s) après, dans SA fenêtre (2,3 s : la durée du ralenti). Avec un seul super tir, seuls les paniers
+#     entre l'ancien ralenti et le super tir avancent ; un second ajoute 2,3 s au temps fixe et l'échelle du montage
+#     (durée 30–38 s) se recalcule. Les contacts gardent leur ordre et leur chrono ; deux fenêtres ne se chevauchent
+#     jamais ; le gel du panier décisif tombe s'il est sur un super tir ; un 3 points qui suit ne prend rien sur lui.
+#   - DÉROULÉ (S['supers']) : CHARGE de t0 à t_charge (≈ 1,2 s : position de tir à deux mains au-dessus de la tête, aura
+#     aux couleurs de son équipe, sol fissuré, débris qui montent, foule qui se lève, caméra en contre-plongée qui
+#     tourne, bandeau « SUPER SÉRIE 11-0 ») ; LANCER (0,14 s) ; le ballon d'énergie grossit et VOLE en comète (0,34 s)
+#     jusqu'au contact t ; IMPACT (éclair, onde de choc, éclats, l'adversaire projeté en arrière) ; la barre d'énergie
+#     de l'adversaire CHUTE DU TOTAL DE LA SÉRIE (la part prise depuis le premier panier de la série reste « en attente »
+#     jusqu'à l'impact, puis tombe d'un coup) ; retour en garde avant t1.
+#   - SON : grondement grave qui monte, souffle qui s'ouvre (aucune note aiguë), explosion sub-grave, rebonds du ballon
+#     géant, clameur maximale ; la musique coupe pendant la charge, puis repart (drop) au contact.
+#   - VERSION COURTE : le super tir (le plus gros s'il y en a deux) prend la place du « plus gros 3 points ou dunk ».
+#   - 2D et 3D canvas : version simplifiée (bandeau, barre qui chute, le geste normal en fin de fenêtre) ; le spectacle
+#     complet (aura, ballon d'énergie, comète, impact) est dans la scène gl.
+SUPER_TIR_1093 = True                                # (les tests de l'ancien ralenti le coupent)
+SUPER_1093 = {'serie': 8, 'garantie': SERIE_MIN, 'max': 2, 'avant': 1.5, 'apres': 0.8, 'vol': 0.34, 'lancer': 0.14}
+
+
+def choix_supers_1093(att):
+    """1093 : les séries qui déclenchent un super tir (règle ci-dessus), dans l'ordre du match → [{qui, pts, debut, fin}]
+    (fin : l'indice du dernier panier de la série, celui du super tir)."""
+    if not SUPER_TIR_1093:
+        return []
+    L = series(att)
+    if not L:
+        return []
+    out = []
+    for k in (0, 1):
+        sk = [s for s in L if s['qui'] == k]
+        if sk:
+            b = max(sk, key=lambda s: (s['pts'], s['fin']))
+            if b['pts'] >= SUPER_1093['serie']:
+                out.append(b)
+    if not out:
+        b = max(L, key=lambda s: (s['pts'], s['fin']))
+        if b['pts'] >= SUPER_1093['garantie']:
+            out.append(b)
+    return [dict(s) for s in sorted(out, key=lambda s: s['fin'])[:SUPER_1093['max']]]
+
+
+def supers_1093(att, choix):
+    """1093 : les instants de chaque super tir (une fois le montage posé) → S['supers']."""
+    out = []
+    for s in choix:
+        a, d = att[s['fin']], att[s['debut']]
+        tl = round(a['t'] - SUPER_1093['vol'], 3)
+        out.append({'i': s['fin'], 'qui': s['qui'], 'victime': 1 - s['qui'], 'serie': s['pts'], 'debut': s['debut'],
+                    't_debut': d['t'], 'cumul_avant': d['cumul'][s['qui']] - d['pts'], 't0': a['t0'],
+                    't_charge': round(tl - SUPER_1093['lancer'], 3), 't_lacher': tl, 't': a['t'], 't1': a['t1']})
+    return out
 
 
 # ------------------------------------------------------------------------------------------------- 1086 : étiquettes, sous-titres
@@ -803,14 +897,16 @@ def etiquettes(S):
         t0 = a['t']
         t1 = t0 + DUREE_ETIQUETTE + (a.get('gel') or 0.0)
         prec = next((e for e in reversed(out) if e['cote'] == cote), None)
-        if (a['genre'] == 'lf' and prec and prec['genre'] == 'lf' and prec['qui'] == a['qui'] and prec['t1'] >= t0 - 0.05
-                and not prec.get('ralenti')):
+        if a.get('super'):                               # 1093 : le super tir a la sienne, plus longue
+            n, sous, t1 = a['pts'], ETIQUETTE_SUPER_1093, t0 + DUREE_ETIQUETTE_SUPER_1093
+        elif (a['genre'] == 'lf' and prec and prec['genre'] == 'lf' and prec['qui'] == a['qui'] and prec['t1'] >= t0 - 0.05
+                and not prec.get('ralenti') and not prec.get('super')):
             n = prec['n'] + 1
             gros, sous, suite = f'+{n}', 'LANCERS FRANCS', True
         else:
             n = a['pts']
         out.append({'i': i, 'qui': a['qui'], 'cote': cote, 'genre': a['genre'], 'gros': gros, 'sous': sous, 'suite': suite,
-                    'n': n, 't0': round(t0, 3), 't1': round(t1, 3)})
+                    'n': n, 't0': round(t0, 3), 't1': round(t1, 3), **({'super': True} if a.get('super') else {})})
     if ral:
         a = att[ral['i']]
         tc = t_ralenti_impact(ral)
@@ -821,6 +917,9 @@ def etiquettes(S):
     for e in out:                                    # rien ne déborde dans le ralenti, sur le bandeau de fin de round, après le K.O.
         if ral and not e.get('ralenti') and e['t0'] < ral['t0'] < e['t1']:
             e['t1'] = ral['t0']
+        for su in S.get('supers') or []:             # 1093 : ni sur le bandeau du super tir (la charge)
+            if not e.get('super') and e['t0'] < su['t0'] < e['t1']:
+                e['t1'] = su['t0']
         for r in S['rounds']:
             if e['t0'] < r['t_fin'] < e['t1']:
                 e['t1'] = r['t_fin']
@@ -908,16 +1007,21 @@ def sous_titres(S):
         elif d:
             d['t1'] = min(d['t1'], c['t0'])
         out.append(dict(c, t1=c.get('t1', c['t0'] + ST_MAX)))
-    # pas de sous-titre sur les bandeaux de round, ni pendant le ralenti (sauf le sien), ni après le K.O.
+    # pas de sous-titre sur les bandeaux de round, ni pendant le ralenti (sauf le sien), ni après le K.O. ; 1093 : ni
+    # pendant la charge d'un super tir (son bandeau « SUPER SÉRIE » parle)
     for s in out:
         for r in S['rounds']:
             if s['t0'] < r['t_fin'] < s['t1']:
                 s['t1'] = r['t_fin']
         if ral and s['genre'] != 'ralenti' and s['t0'] < ral['t0'] < s['t1']:
             s['t1'] = ral['t0']
+        for su in S.get('supers') or []:
+            if s['t0'] < su['t0'] < s['t1']:
+                s['t1'] = su['t0']
         s['t1'] = min(s['t1'], S['ko'])
     return [{'t0': round(s['t0'], 3), 't1': round(s['t1'], 3), 'texte': s['texte'], 'genre': s['genre']}
-            for s in out if s['t1'] - s['t0'] > (0.05 if s['genre'] == 'serie' else 0.25)]
+            for s in out if s['t1'] - s['t0'] > (0.05 if s['genre'] == 'serie' else 0.25)
+            and not any(su['t0'] - 1e-6 <= s['t0'] < su['t'] for su in S.get('supers') or [])]
 
 
 # ------------------------------------------------------------------------------------------------- couleurs
@@ -1063,6 +1167,9 @@ def scenario(m, j1, j2, att, proj, couleurs, numeros=None, lang='fr'):
          'score_match': [int(m['pd']), int(m['pe'])], 'date': date_fr(m), 'accroche': acc,
          'attaques': att, 'periode': PERIODE.get(comp, 600), 'prolongation': PROLONGATION, **M}
     S['arene'] = arene_1092(S)                           # 1092 : le thème de l'arène (rendu gl)
+    for su in S['supers']:                               # 1093 : le bandeau de chaque super tir
+        su['bandeau'] = f"SUPER SÉRIE {su['serie']}-0"
+        su['nom'] = noms[su['qui']].upper()
     S['textes'] = textes(S)
     S['brouillon'] = list(brouillon_x(S))
     # 1086 : étiquettes en file d'attente, sous-titres du jeu par jeu, miniature (le plus gros coup)
@@ -1070,7 +1177,7 @@ def scenario(m, j1, j2, att, proj, couleurs, numeros=None, lang='fr'):
     S['sous_titres'] = sous_titres(S)
     S['couverture'] = couverture(S)
     garde_fou(list(S['textes'].values()) + S['brouillon'] + [acc] + [s['texte'] for s in S['sous_titres']]
-              + [e['gros'] + ' ' + e['sous'] for e in S['etiquettes']])
+              + [e['gros'] + ' ' + e['sous'] for e in S['etiquettes']] + [su['bandeau'] + ' ' + su['nom'] for su in S['supers']])
     return S
 
 
@@ -1122,6 +1229,7 @@ def textes(S):
          'cover_score': (f"{S['points'][g]} – {S['points'][1 - g]}" if g is not None else f"{S['points'][0]} – {S['points'][1]}"),
          'cover_accroche': 'QUI A GAGNÉ LE DUEL ?',
          'ralenti': 'RALENTI',
+         'super_tir': 'SUPER TIR',                                  # 1093
          'score': f"{S['equipes'][0]} {S['score_match'][0]} – {S['score_match'][1]} {S['equipes'][1]}"}
     for k in (0, 1):
         st = S['stats'][k]
@@ -1236,6 +1344,13 @@ def excitation(S, t):
         dt = t - a['t']
         m = dt >= 0
         e[m] += amp * np.exp(-dt[m] / 1.3)
+    for su in S.get('supers') or []:                     # 1093 : la salle se lève pendant la charge, explose à l'impact
+        u = np.clip((t - su['t0']) / max(0.05, su['t'] - su['t0']), 0, 1)
+        dans = (t >= su['t0']) & (t < su['t'])
+        e[dans] += 0.9 * u[dans] ** 1.5
+        dt = t - su['t']
+        m = dt >= 0
+        e[m] += 0.8 * np.exp(-dt[m] / 1.3)
     e[t >= S['ko'] + 0.35] += 1.0
     return np.minimum(1.0, e)
 
@@ -1289,6 +1404,96 @@ BASSES_1088 = {'simple': ((0, 10, 0, False), (10, 6, 0, False)),
                'c': ((0, 7, 0, False), (7, 3, 12, True), (10, 6, 0, True))}
 NIVEAUX_BUS_1088 = {'musique': -16.5, 'effets': -17.5, 'foule': -24.0}   # sonie de chaque bus avant le mélange (LUFS)
 FONDU_1088 = 0.008                                   # fondu des coupures (s)
+# 1093 (19/12/2026, Lucas, après écoute : « Le son des sifflets n'est pas bon. Il faut mettre autre chose. ») — PLUS AUCUN
+# SON TONAL AIGU. Le sifflet de l'arbitre et les sifflets de la foule étaient déjà coupés (19/12/2026) ; ce qu'on entend
+# comme des « sifflets », ce sont les sons TONALS AIGUS qui restaient. Mesuré objectivement sur la démo NBA (chaque son
+# posé sur une piste analysé SEUL, puis la bande-son entière : composantes_tonales_1093) — avant 1093, une composante
+# tonale soutenue au-dessus de 1,5 kHz (> 60 ms) venait de : le crissement de baskets (sinusoïde 1,8–3,2 kHz et ses
+# harmoniques, sur chaque déplacement et chaque pivot : LE sifflet), la charge du 3 points (FM qui monte), la note à
+# 1 568 Hz de la « suspension », l'étincelle du lancer franc (FM 1,8–2,4 kHz), la frappe du bandeau de round (FM
+# indice 5), l'anneau du gel (2 217 / 3 326 Hz pendant 0,8 s), les cloches FM de la fin, les partiels aigus du cercle
+# (dunk, K.O.) ; dans la musique : le motif pluck (harmoniques jusqu'à 9 kHz), la cloche (FM de rapport 3,5, une octave
+# au-dessus), les cuivres (harmoniques de l'attaque), la nappe (filtre ouvert jusqu'à 9 kHz), les montées (scies), le
+# charleston et le crash (métal 808 : six carrés aux partiels tenus). Ce qui reste au-dessus de 1,5 kHz : du BRUIT (swish,
+# souffles, foule, charleston, frottements) et des chocs brefs. Seule exception : le BUZZER de fin de quart (grave :
+# deux carrés à 247 et 370 Hz, ses harmoniques sont celles d'une sirène de salle).
+PLAFOND_TONAL_1093 = 1450.0                          # les partiels tenus restent sous 1,5 kHz (marge de 50 Hz)
+TAU_AIGU_1093 = 0.012                                # au-dessus : un choc bref (−20 dB en 28 ms), jamais une note
+TONAL_1093 = {'f_min': 1500.0, 'f_max': 12000.0, 'duree_max': 0.060, 'n': 2048, 'pas': 256, 'saillie_db': 10.0,
+              'relatif_db': 30.0, 'absolu_db': -65.0, 'demi_voisinage': 12}
+
+
+def composantes_tonales_1093(x, sr=48000, exclure=(), **reglages):
+    """1093 : les composantes TONALES AIGUËS SOUTENUES d'un son (mono ou stéréo, mélangé en mono) → [{t0, t1, duree, f,
+    niveau_db, saillie_db}]. Spectre court terme (Hann 2 048, pas de 256, 48 kHz : 23 Hz, 5,3 ms) ; dans 1,5–12 kHz, un pic
+    est TONAL s'il dépasse de 10 dB au moins la médiane de son voisinage (± 12 cases, ± 280 Hz : un bruit, un crash, un
+    swish n'y arrivent pas ; une sinusoïde, ses harmoniques, une FM, si) et s'il est AUDIBLE (à moins de 30 dB du plus
+    fort de l'image entre 300 Hz et 16 kHz, et au-dessus de −65 dBFS : 50 dB sous le programme à −15 LUFS, plus bas
+    c'est inaudible — les sons d'avant 1093 étaient tous au-dessus de −53 dBFS dans le mélange) ; les pics sont suivis d'une image à l'autre (± 2
+    cases ou 3 %, une image manquante tolérée : les glissandos et le vibrato restent une seule composante) ; une composante
+    est retenue si elle dure plus de 60 ms (nombre d'images × pas, étalonné sur des sinusoïdes de 40 à 100 ms).
+    exclure : des fenêtres (t0, t1) ignorées (le buzzer de fin de quart)."""
+    import numpy as np
+    p = dict(TONAL_1093, **reglages)
+    x = np.asarray(x, np.float64)
+    if x.ndim == 2:
+        x = x.mean(axis=1)
+    n, pas, hv = int(p['n']), int(p['pas']), int(p['demi_voisinage'])
+    if len(x) < n:
+        return []
+    w = np.hanning(n)
+    nf = 1 + (len(x) - n) // pas
+    f = np.fft.rfftfreq(n, 1.0 / sr)
+    b0, b1 = int(np.searchsorted(f, p['f_min'])), int(np.searchsorted(f, p['f_max']))
+    r0, r1 = int(np.searchsorted(f, 300.0)), int(np.searchsorted(f, 16000.0))
+    tc = (np.arange(nf) * pas + n / 2) / sr
+    ok = np.ones(nf, bool)
+    for a, b in exclure:
+        ok &= ~((tc >= a) & (tc < b))
+    par_image = {}
+    for c0 in range(0, nf, 400):
+        c1 = min(nf, c0 + 400)
+        idx = (np.arange(c0, c1) * pas)[:, None] + np.arange(n)[None, :]
+        D = 20 * np.log10(np.abs(np.fft.rfft(x[idx] * w, axis=1)) * 2 / w.sum() + 1e-12)
+        ref = D[:, r0:r1].max(axis=1)
+        med = np.median(np.lib.stride_tricks.sliding_window_view(D[:, b0 - hv:b1 + hv], 2 * hv + 1, axis=1), axis=2)
+        B = D[:, b0:b1]
+        m = ((B >= D[:, b0 - 1:b1 - 1]) & (B >= D[:, b0 + 1:b1 + 1]) & (B - med >= p['saillie_db'])
+             & (B >= ref[:, None] - p['relatif_db']) & (B >= p['absolu_db']) & ok[c0:c1, None])
+        for a, b in zip(*np.nonzero(m)):
+            par_image.setdefault(c0 + int(a), []).append((b0 + int(b), float(B[a, b]), float(B[a, b] - med[a, b])))
+    pistes, actives = [], []
+    for fr in sorted(par_image):
+        libres, suite = list(actives), []
+        for bi, lv, sl in par_image[fr]:
+            prox = [tr for tr in libres if fr - tr['der'] <= 2 and abs(bi - tr['bins'][-1]) <= max(2, 0.03 * bi)]
+            if prox:
+                tr = min(prox, key=lambda z: abs(bi - z['bins'][-1]))
+                libres.remove(tr)
+                tr['der'] = fr
+                tr['bins'].append(bi)
+                tr['lv'], tr['sl'] = max(tr['lv'], lv), max(tr['sl'], sl)
+            else:
+                tr = {'deb': fr, 'der': fr, 'bins': [bi], 'lv': lv, 'sl': sl}
+            suite.append(tr)
+        for tr in libres:
+            (suite if fr - tr['der'] <= 2 else pistes).append(tr)
+        actives = suite
+    out = []
+    for tr in pistes + actives:
+        duree = (tr['der'] - tr['deb'] + 1) * pas / sr
+        if duree > p['duree_max']:
+            out.append({'t0': round((tr['deb'] * pas + n / 2) / sr, 3), 't1': round((tr['der'] * pas + n / 2) / sr, 3),
+                        'duree': round(duree, 3), 'f': round(float(np.median(f[tr['bins']])), 1),
+                        'niveau_db': round(tr['lv'], 1), 'saillie_db': round(tr['sl'], 1)})
+    return sorted(out, key=lambda d: (d['t0'], d['f']))
+
+
+def fenetres_buzzer_1093(S, marge=0.06, queue=0.45):
+    """1093 : les fenêtres du buzzer de fin de quart dans la bande-son complète (la seule exception tonale permise), sa
+    queue de réverbération comprise (queue s après la fin du buzzer)."""
+    R = S['rounds']
+    return [(r['t_fin'] - marge, r['t_fin'] + (0.85 if r['q'] < len(R) else 1.3) + queue) for r in R]
 
 
 def _hz(m):
@@ -1715,11 +1920,18 @@ def _f_caisse(rng, sr):
 
 
 def _f_metal(rng, sr, d, tau, lo, hi, echelle=1.0):
-    """Métal 808 (six carrés inharmoniques) + bruit, filtrés : charleston, crash."""
+    """Métal (charleston, crash) : 1093 (19/12/2026, Lucas : « Le son des sifflets n'est pas bon. ») — du BRUIT seulement.
+    Avant : six carrés inharmoniques (le métal 808) dont les partiels tenaient des notes aiguës (jusqu'à 1 s sur le
+    crash : des « sifflets ») ; maintenant trois bandes de bruit larges et superposées (le grain du métal, sans hauteur)."""
     import numpy as np
     t = _f_t(sr, d)
-    m = sum(np.sign(np.sin(2 * np.pi * f * echelle * t + rng.uniform(0, 6.28))) for f in (205.3, 304.4, 369.6, 522.7, 540.0, 800.0))
-    x = _f_norm(_s_filtre(m, sr, lo=lo, hi=hi)) * 0.6 + _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=lo)) * 0.5
+    for _ in range(6):                                   # (les tirages de l'ancienne phase : la suite aléatoire ne bouge pas)
+        rng.uniform(0, 6.28)
+    k = len(t)
+    c = min(hi * 0.8, max(lo * 1.25, 9000.0 * echelle))
+    x = (_f_norm(_s_filtre(rng.standard_normal(k), sr, lo=lo, hi=hi)) * 0.6
+         + _f_norm(_s_filtre(rng.standard_normal(k), sr, lo=lo)) * 0.5
+         + _f_norm(_s_filtre(rng.standard_normal(k), sr, lo=c / 1.6, hi=c * 1.6, ordre=1)) * 0.35)
     return x * np.exp(-t / tau) * np.minimum(1, t / 0.0015)
 
 
@@ -1758,14 +1970,19 @@ def _f_montee_bruit(rng, sr, d):
 
 
 def _f_montee_ton(sr, d, f0):
-    """Montée de tonalité : trois scies désaccordées qui montent d'une octave, trémolo qui accélère."""
+    """Montée : 1093 (19/12/2026, Lucas : « Le son des sifflets n'est pas bon. ») — plus de scies (leurs harmoniques
+    tenaient des notes jusqu'à 4,5 kHz pendant toute la montée) : un SINUS PUR qui monte d'une octave (sous 1,5 kHz :
+    f0 ≤ 400 Hz) et un BRUIT dont le filtre s'ouvre (300 Hz → 5 kHz, sans résonance : aucune hauteur), trémolo qui
+    accélère. Déterministe (graine tirée de f0 et d)."""
     import numpy as np
     k = max(64, int(d * sr))
     u = np.arange(k) / k
-    f = f0 * 2 ** (u ** 1.3)
-    x = sum(_s_scie(f * r, sr, ph) for r, ph in ((1.0, 0.1), (1.006, 0.5), (0.994, 0.8)))
+    f = min(f0, 700.0) * 2 ** (u ** 1.3)
+    rng = np.random.default_rng([1093, int(f0 * 10) % (2 ** 31), k % (2 ** 31)])
+    souffle = _s_filtre_var(rng.standard_normal(k), 300 * (5000 / 300) ** (u ** 1.2), sr, 'pb', ordre=2, nfft=1024, pas=256)
     trem = 0.7 + 0.3 * np.sin(2 * np.pi * np.cumsum(8 + 22 * u) / sr)
-    x = _s_filtre(x, sr, hi=4500) * trem * u ** 1.5 * np.minimum(1, (1 - u) * k / (0.012 * sr))
+    x = (0.55 * np.sin(2 * np.pi * np.cumsum(f) / sr) + 0.8 * _f_norm(souffle)) * trem
+    x = x * u ** 1.5 * np.minimum(1, (1 - u) * k / (0.012 * sr))
     return _f_norm(x)
 
 
@@ -1785,7 +2002,9 @@ def _f_pluck(sr, midi, d, brillance=1.0):
     import numpy as np
     f = _hz(midi)
     t = _f_t(sr, d)
-    H = max(2, min(22, int(9000 / f)))
+    # 1093 (19/12/2026, Lucas : « Le son des sifflets n'est pas bon. ») : les harmoniques s'arrêtent SOUS 1,5 kHz (avant :
+    # jusqu'à 9 kHz, des notes aiguës tenues) ; la mélodie est jouée une octave plus bas (musique, fin)
+    H = max(1, min(22, int(PLAFOND_TONAL_1093 / f)))
     out = np.zeros((len(t), 2))
     for c, r in ((0, 0.9977), (1, 1.0023)):
         for h in range(1, H + 1):
@@ -1796,7 +2015,18 @@ def _f_pluck(sr, midi, d, brillance=1.0):
 
 
 def _f_cloche(sr, midi, d=0.9):
-    return _f_fm(sr, _hz(midi), d, 3.5, 3.2, 0.18, 0.55, 0.002) * 0.8 + _f_fm(sr, _hz(midi) * 2, d, 1.0, 0.0, 1, 0.25) * 0.15
+    """La cloche : 1093 (19/12/2026, Lucas : « Le son des sifflets n'est pas bon. ») — avant, une FM de rapport 3,5 une
+    octave au-dessus de la mélodie (bandes latérales tenues jusqu'à 12 kHz : des sifflets) ; maintenant une cloche de bois
+    ADDITIVE (partiels 1 ; 2 ; 2,92 ; 4 légèrement inharmoniques, les aigus s'éteignent plus vite), à la hauteur de la
+    mélodie, tous ses partiels SOUS 1,5 kHz."""
+    import numpy as np
+    t = _f_t(sr, d)
+    f = _hz(midi)
+    x = np.zeros(len(t))
+    for r, a, tau in ((1.0, 1.0, 0.55), (2.0, 0.45, 0.30), (2.92, 0.3, 0.18), (4.0, 0.18, 0.12)):
+        if f * r < PLAFOND_TONAL_1093:
+            x += a * np.sin(2 * np.pi * f * r * t + r) * np.exp(-t / tau)
+    return x * np.minimum(1, t / 0.002) * 0.8
 
 
 def _f_cuivres(sr, voix, d):
@@ -1810,7 +2040,9 @@ def _f_cuivres(sr, voix, d):
             f = _hz(m) * r
             vib = 1 + 0.004 * np.sin(2 * np.pi * 5.5 * t) * np.minimum(1, t / 0.3)
             ph = 2 * np.pi * np.cumsum(f * vib) / sr
-            for h in range(1, min(24, int(9000 / f)) + 1):
+            # 1093 (19/12/2026, Lucas : « Le son des sifflets n'est pas bon. ») : les cuivres restent SOUS 1,5 kHz (avant :
+            # harmoniques jusqu'à 9 kHz sur l'attaque) ; ils sont joués une octave plus bas (musique, fin) pour rester pleins
+            for h in range(1, max(1, min(24, int(PLAFOND_TONAL_1093 / f))) + 1):
                 out[:, c] += np.sin(h * ph) / h / np.sqrt(1 + (h * f / fc) ** 4)
     e = np.minimum(1, t / 0.012) * np.minimum(1, (len(t) - np.arange(len(t))) / (0.06 * sr))
     return out * e[:, None] / (len(voix) * 1.5)
@@ -1889,7 +2121,7 @@ def _rendre_nappe(accords, amp, fc, n, sr, rng):
     y = np.stack([G, D], axis=1) * (amp[a:b:2] / 12)[:, None]
     y = _s_filtre_var(y, np.minimum(fc[a:b:2], 0.42 * h), h, 'pb', ordre=2, reso=0.5, nfft=1024, pas=256)
     out[a:a + 2 * len(y)] = _s_sur2(y)[:b - a]
-    return out
+    return _s_filtre(out, sr, hi=1150, ordre=8)          # 1093 : rien de tenu au-dessus de 1,15 kHz (pente raide)
 
 
 def _s_sur2(y):
@@ -1935,6 +2167,9 @@ def sections_son(S):
             coupes.append((gel['t0'], min(gel['t1'], r['t_fin']), 'pause'))
         if ral and r['t0'] <= ral['t0'] < r['t_fin']:
             coupes.append((ral['t0'], min(ral['t1'], r['t_fin']), 'break'))
+        for su in S.get('supers') or []:                 # 1093 : la musique coupe pendant la charge du super tir
+            if r['t0'] <= su['t0'] < r['t_fin']:
+                coupes.append((su['t0'], min(su['t'], r['t_fin']), 'super'))
         coupes.sort()
         pieces = []
         t, ancre, kw = r['t0'], r['t0'], {'crash': True, 'boom': j == 0 or j == nR - 1 and nR > 1}
@@ -1943,7 +2178,7 @@ def sections_son(S):
                 pieces.append(dict(genre='round', t0=t, t1=c0, ancre=ancre, E=E, **kw, **({'prolonge': 0.6} if g == 'pause' else {})))
             pieces.append(dict(genre=g, t0=c0, t1=c1, ancre=c0, E=E))
             t, ancre = c1, c1
-            kw = {'crash': True, 'boom': g == 'pause'}       # la reprise après le gel (panier décisif) : un drop
+            kw = {'crash': True, 'boom': g in ('pause', 'super')}   # la reprise après le gel (1093 : le super tir) : un drop
         pieces.append(dict(genre='round', t0=t, t1=r['t_fin'], ancre=ancre, E=E, **kw))
         L = 2.6 if j == nR - 1 else (mesure if j == nR - 2 else 0.0)  # les montées : avant le dernier quart, avant la sirène
         p = pieces[-1]
@@ -2088,13 +2323,14 @@ def musique(sections, n, graine_, sr=48000, impacts=()):
                         if ch == 'D' and m % 12 == 5:
                             m += 1                       # la sensible (fa♯) sur l'accord de ré majeur
                         br = 0.6 + 0.2 * E
-                        P['lead'].poser(tk + hum, son(('pl', m, L, round(br, 1)), lambda m=m, L=L, br=br: _f_pluck(sr, m, L * s16 + 0.3, br)),
+                        # 1093 : la mélodie une octave plus bas (pluck sous 1,5 kHz), la cloche à sa hauteur (avant : +1 octave)
+                        P['lead'].poser(tk + hum, son(('pl', m, L, round(br, 1)), lambda m=m, L=L, br=br: _f_pluck(sr, m - 12, L * s16 + 0.3, br)),
                                         0.45 if E < 3 else (0.62 if E < 4 else 0.72))
                         if E >= 4:
-                            P['lead'].poser(tk + hum, son(('cl', m), lambda m=m: _f_cloche(sr, m + 12)), 0.2, 0.25)
-            # les cuivres
+                            P['lead'].poser(tk + hum, son(('cl', m), lambda m=m: _f_cloche(sr, m)), 0.2, 0.25)
+            # les cuivres (1093 : une octave plus bas, sous 1,5 kHz)
             if E >= 3 and tk < t1:
-                vv = voix(ch, 12)[:3]
+                vv = voix(ch, 0)[:3]
                 if st == 0:
                     P['cuivres'].poser(tk, son(('cu', vv, 0.32), lambda vv=vv: _f_cuivres(sr, vv, 0.32)), 0.55)
                 elif E >= 4 and (st == 10 or (st == 6 and b % 4 == 3)):
@@ -2193,6 +2429,10 @@ def musique(sections, n, graine_, sr=48000, impacts=()):
             fc_bus.extend([(t0, 650), (t1 - 1e-4, 650)])
             d = min(0.8, L)
             P['fx'].poser(t1 - d, _f_inverse(crash(), d, sr), 0.4)
+        elif g == 'super':                               # 1093 : la charge du super tir — la musique se tait (le grondement
+            silences.append((t0, t1))                    # et la salle prennent la place), elle repart en drop au contact
+            amp_pad.extend([(t0, 0.0), (t1 - 1e-4, 0.0)])
+            fc_bus.extend([(t0, 20000), (t1 - 1e-4, 20000)])
         elif g == 'silence':
             silences.append((t0, t1))
             k_ = int(L * sr)
@@ -2207,11 +2447,11 @@ def musique(sections, n, graine_, sr=48000, impacts=()):
         elif g == 'fin':
             kicks.append(t0)
             P['kick'].poser(t0, kick, 1.0)
-            vv = voix('Gm', 12)[:3]
+            vv = voix('Gm', 0)[:3]                       # 1093 : accord final une octave plus bas, sous 1,5 kHz
             P['cuivres'].poser(t0, _f_cuivres(sr, vv, 1.3), 0.6)
-            P['lead'].poser(t0, _f_cloche(sr, 79), 0.3, -0.2)
-            P['lead'].poser(t0 + 0.02, _f_cloche(sr, 86), 0.2, 0.2)
-            P['lead'].poser(t0, _f_pluck(sr, 67, 1.2, 1.2), 0.5)
+            P['lead'].poser(t0, _f_cloche(sr, 67), 0.3, -0.2)
+            P['lead'].poser(t0 + 0.02, _f_cloche(sr, 74), 0.2, 0.2)
+            P['lead'].poser(t0, _f_pluck(sr, 55, 1.2, 1.2), 0.5)
             notes.append((t0, min(L, 2.2), ACCORDS_1088['Gm'][0], False, 0.9, 0))
             ajouter_accord(t0, t1, 'Gm')
             amp_pad.extend([(t0, 1.0), (max(t0 + 0.1, t1 - 0.4), 0.0)])
@@ -2221,7 +2461,9 @@ def musique(sections, n, graine_, sr=48000, impacts=()):
     # rendu des pistes continues, sidechain, effets, mélange
     basse = _rendre_808(notes, n, sr)
     ampc = _s_courbe(amp_pad, n, sr, 0.0, lisse=0.03)
-    pad = _rendre_nappe(accords, ampc, _s_courbe(fc_pad, n, sr, 800, log=True), n, sr, R(99))
+    # 1093 (19/12/2026, Lucas : « Le son des sifflets n'est pas bon. ») : le filtre de la nappe plafonne à 1,3 kHz et ses
+    # scies sont coupées au-dessus de 1,15 kHz (pente raide ; avant : il s'ouvrait jusqu'à 9 kHz dans les montées)
+    pad = _rendre_nappe(accords, ampc, np.minimum(_s_courbe(fc_pad, n, sr, 800, log=True), 1300.0), n, sr, R(99))
     sc = _s_pompe(kicks, n, sr, 0.62, 0.11)
     sc_pad = _s_pompe(kicks, n, sr, 0.55, 0.2)
     lead = P['lead'].x * (0.75 + 0.25 * sc)[:, None]
@@ -2303,12 +2545,14 @@ def _f_coup_1088(rng, sr, genre, variante, p):
                    _f_corps(sr, 260 * p, 130 * p, 0.09, 0.022, 2.0, 0.01), 0.6)
         return x
     import numpy as np                                   # lancer franc : une étincelle
-    f = (1760 if variante == 'paume' else 2350) * p
-    pt = _f_mix(_f_fm(sr, f, 0.25, 1.41, 1.5, 0.03, 0.06), 0.7, _f_corps(sr, 210 * p, 95 * p, 0.1, 0.03, 1.5), 0.5,
+    # 1093 (19/12/2026, Lucas : « Le son des sifflets n'est pas bon. ») : l'étincelle n'est plus une note FM aiguë (1,8 à
+    # 2,4 kHz tenus) mais un CRÉPITEMENT : un éclat de bruit et trois petits grésillements, sur le même petit corps grave
+    lo = (1800 if variante == 'paume' else 2400) * p
+    pt = _f_mix(_f_claque(rng, sr, lo, 8000, 0.012, 0.08), 0.7, _f_corps(sr, 210 * p, 95 * p, 0.1, 0.03, 1.5), 0.5,
                 _f_transitoire(rng, sr, 3500, 0.003), 1.1)
     for j in range(3):
         d0 = int(rng.uniform(0.02, 0.09) * sr)
-        tk = _f_fm(sr, rng.uniform(3000, 6000), 0.08, 1.0, 0.0, 1, 0.02) * 0.15
+        tk = _f_claque(rng, sr, rng.uniform(2500, 4000), 9000, 0.004, 0.03) * 0.25
         pt = _f_mix(pt, 1.0, np.concatenate([np.zeros(d0), tk]), 1.0)
     return pt
 
@@ -2320,6 +2564,8 @@ def _f_cercle(rng, sr, p=1.0):
     x = np.zeros(len(t))
     for f, a, tau in ((410, 1.0, 0.9), (1130, 0.7, 0.6), (2050, 0.5, 0.45), (3240, 0.35, 0.3), (4410, 0.25, 0.25)):
         f *= p
+        if f >= PLAFOND_TONAL_1093:                      # 1093 : les partiels aigus ne tiennent plus (choc bref, pas de note)
+            tau = TAU_AIGU_1093
         x += a * (np.sin(2 * np.pi * f * t + rng.uniform(0, 6)) + np.sin(2 * np.pi * (f + 1.7) * t)) * np.exp(-t / tau)
     return _f_norm(x * np.minimum(1, t / 0.001))
 
@@ -2333,16 +2579,18 @@ def _f_panneau(rng, sr):
 
 
 def _f_charge(rng, sr, d, f0, f1):
-    """La charge du projectile : tonalité FM qui monte, trémolo qui accélère, scintillement."""
+    """La charge du projectile. 1093 (19/12/2026, Lucas : « Le son des sifflets n'est pas bon. ») : plus de tonalité FM qui
+    monte (une note aiguë jusqu'à 3,5 kHz) : un GRONDEMENT GRAVE qui monte (sinus de f0/4 à f1/6, toujours sous 200 Hz)
+    et un SOUFFLE de bruit dont le filtre s'ouvre (250 Hz → 4 kHz, sans résonance), trémolo qui accélère."""
     import numpy as np
     k = max(64, int(d * sr))
     u = np.arange(k) / k
-    f = f0 * (f1 / f0) ** (u ** 1.3)
+    f = min(f0 / 4, 70.0) * (min(f1 / 6, 190.0) / min(f0 / 4, 70.0)) ** (u ** 1.3)
     ph = 2 * np.pi * np.cumsum(f) / sr
-    ton = np.sin(ph + 1.2 * u * np.sin(2 * ph)) + 0.4 * np.sin(2 * ph)
+    gr = np.tanh(1.6 * (np.sin(ph) + 0.3 * np.sin(2 * ph))) * (0.8 + 0.2 * _s_bruit_lent(rng, k, sr, 9))
     trem = 0.65 + 0.35 * np.sin(2 * np.pi * np.cumsum(6 + 26 * u) / sr)
-    sc = _f_norm(_s_filtre_var(rng.standard_normal(k), f * 4, sr, 'bande', larg=0.8, nfft=1024, pas=256))
-    return _f_norm((ton * trem + 0.35 * sc) * u ** 1.6 * np.minimum(1, (1 - u) * k / (0.01 * sr)))
+    souffle = _f_norm(_s_filtre_var(rng.standard_normal(k), 250 * 16 ** (u ** 1.4), sr, 'pb', ordre=2, nfft=1024, pas=256))
+    return _f_norm((gr * 0.8 + 0.6 * souffle * trem) * u ** 1.6 * np.minimum(1, (1 - u) * k / (0.01 * sr)))
 
 
 def _f_vol(rng, sr, d):
@@ -2351,23 +2599,32 @@ def _f_vol(rng, sr, d):
     k = max(64, int(d * sr))
     u = np.arange(k) / k
     b = _f_norm(_s_filtre_var(rng.standard_normal(k), 3200 * (900 / 3200) ** u, sr, 'bande', larg=1.2, nfft=512, pas=128))
-    s = np.sin(2 * np.pi * np.cumsum(1400 * 0.5 ** u) / sr)
+    s = np.sin(2 * np.pi * np.cumsum(700 * 0.5 ** u) / sr)          # 1093 : 1 400 → 700 Hz (sous 1,5 kHz)
     return (b + 0.3 * s) * np.sin(np.pi * np.minimum(1, u * 1.05)) ** 0.8
 
 
 def _f_crissement(rng, sr):
-    """Crissement de baskets sur le parquet (frottement caoutchouc : FM rapide, accroche-glisse)."""
+    """Le pas sur le parquet. 1093 (19/12/2026, Lucas : « Le son des sifflets n'est pas bon. Il faut mettre autre chose. »)
+    — c'était LE « sifflet » qu'on entendait : une sinusoïde de 1,8 à 3,2 kHz et ses harmoniques, 80 à 180 ms. Maintenant
+    un FROTTEMENT DE SEMELLE bruité, sans hauteur (« scrrr ») : un train irrégulier de micro-accroches (accroche-glisse du
+    caoutchouc, intervalles tirés au hasard : aucune périodicité donc aucune note) dans une bande large 0,9–6 kHz, sur un
+    souffle de frottement ; court (50 à 110 ms) et discret (crête 0,6)."""
     import numpy as np
-    d = rng.uniform(0.08, 0.18)
-    t = _f_t(sr, d)
-    u = t / d
-    f0 = rng.uniform(1800, 3200)
-    f = f0 + rng.uniform(-350, 350) * u + f0 * 0.03 * np.sin(2 * np.pi * rng.uniform(40, 70) * t)
-    ph = 2 * np.pi * np.cumsum(f) / sr
-    x = np.sin(ph) + 0.4 * np.sin(2 * ph) + 0.2 * np.sin(3 * ph)
-    x *= 0.55 + 0.45 * np.abs(np.sin(2 * np.pi * rng.uniform(70, 110) * t)) ** 2
-    x = _s_filtre(x, sr, lo=1200, hi=7000)
-    return _f_norm(x * np.minimum(1, t / 0.01) * np.minimum(1, (d - t) / 0.03))
+    d = rng.uniform(0.05, 0.11)
+    k = max(64, int(d * sr))
+    t = np.arange(k) / sr
+    imp = np.zeros(k)
+    pos, i = [], 0
+    while True:                                          # les accroches : 2 à 9 ms d'écart, jamais régulières
+        i += int(rng.uniform(0.002, 0.009) * sr)
+        if i >= k:
+            break
+        pos.append(i)
+    imp[pos] = rng.uniform(0.4, 1.0, len(pos)) * np.where(rng.random(len(pos)) < 0.5, -1.0, 1.0)
+    grain = np.convolve(imp, rng.standard_normal(int(0.0015 * sr)) * np.exp(-np.arange(int(0.0015 * sr)) / (0.0004 * sr)), 'same')
+    lit = _s_filtre(rng.standard_normal(k), sr, lo=900, hi=6000)
+    x = _s_filtre(_f_norm(grain) + 0.45 * _f_norm(lit), sr, lo=900, hi=6000)
+    return _f_norm(x * np.minimum(1, t / 0.006) * np.minimum(1, (d - t) / 0.025)) * 0.6
 
 
 def _f_rebond(rng, sr):
@@ -2546,6 +2803,8 @@ def _f_cercle_1090(rng, sr, force=1.0):
     x = np.zeros(len(t))
     for f, a, tau in ((437, 1.0, 0.55), (689, 0.8, 0.42), (1013, 0.65, 0.34), (1427, 0.5, 0.26), (1871, 0.38, 0.2), (2390, 0.28, 0.15)):
         f *= rng.uniform(0.985, 1.015)
+        if f >= PLAFOND_TONAL_1093:                      # 1093 : au-dessus de 1,5 kHz, le choc seulement (pas de note tenue)
+            tau = TAU_AIGU_1093
         x += a * (np.sin(2 * np.pi * f * t + rng.uniform(0, 6.28)) + 0.7 * np.sin(2 * np.pi * (f + rng.uniform(1.2, 3.0)) * t)) * np.exp(-t / tau)
     choc = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=1500, hi=7000)) * np.exp(-t / 0.004)
     ressort = np.sin(2 * np.pi * 112 * t) * np.exp(-t / 0.09) * np.minimum(1, t / 0.002)
@@ -2577,6 +2836,10 @@ def sons_basket_1090(B, S, i, a, rc, pan, sr):
     import numpy as np
     g_, t = a['genre'], a['t']
     pre = max(0.08, t - a['t0'])
+    if a.get('super'):                                   # 1093 : le super tir — le ballon lâché, puis le panier (gros swish)
+        B.poser(t - SUPER_1093['vol'], _f_lacher_1090(rc, sr), 0.34, -pan * 0.6)
+        B.poser(t, _f_swish_1090(rc, sr, float(rc.uniform(0.26, 0.3)), gros=True), 0.8, pan * 0.8)
+        return
     if g_ == '2':
         tl = t - min(0.16, 0.8 * pre)
         B.poser(tl, _f_lacher_1090(rc, sr), 0.26, -pan * 0.6)
@@ -2619,6 +2882,60 @@ def signature_1090(rc, sr, a):
     return _f_swish_1090(rc, sr, 0.26 if g_ == '3' else 0.2, gros=(g_ == '3'))
 
 
+# 1093 (19/12/2026, Lucas : « des super-pouvoirs sur une série de points ») — LE SON DU SUPER TIR (rien de tonal au-dessus
+# de 1,5 kHz) : un GRONDEMENT GRAVE qui monte pendant la charge (sinus de 36 à 72 Hz saturé, bruit filtré sous 260 Hz qui
+# s'ouvre), un SOUFFLE de bruit dont le filtre s'ouvre (300 Hz → 7 kHz), le lancer (souffle qui traverse, du tireur vers
+# l'adversaire), le vol (rugissement de bruit grave), l'EXPLOSION sub-grave au contact (sub qui plonge, craquement large
+# bande, débris, longue queue grave), puis les REBONDS DU BALLON GÉANT (le rebond du ballon joué 2,2 fois plus lent : plus
+# grave, plus lourd), trois fois de plus en plus faibles.
+def _f_grondement_1093(rng, sr, d):
+    """Le grondement grave qui monte (mono) : sinus saturé 36 → 72 Hz + bruit sous 90 → 260 Hz, de plus en plus fort."""
+    import numpy as np
+    k = max(64, int(d * sr))
+    u = np.arange(k) / k
+    ph = 2 * np.pi * np.cumsum(36 * 2 ** u) / sr
+    sub = np.tanh(1.8 * np.sin(ph)) * (0.85 + 0.15 * _s_bruit_lent(rng, k, sr, 7))
+    bruit = _f_norm(_s_filtre_var(rng.standard_normal(k), 90 * (260 / 90) ** u, sr, 'pb', ordre=2, nfft=1024, pas=256))
+    return _f_norm((0.8 * sub + 0.7 * bruit) * u ** 1.4 * np.minimum(1, (1 - u) * k / (0.02 * sr)))
+
+
+def _f_souffle_ouvert_1093(rng, sr, d, f0=300.0, f1=7000.0):
+    """Un souffle de bruit dont le filtre passe-bas s'ouvre de f0 à f1 (sans résonance : aucune hauteur), crescendo."""
+    import numpy as np
+    k = max(64, int(d * sr))
+    u = np.arange(k) / k
+    x = _s_filtre_var(rng.standard_normal(k), f0 * (f1 / f0) ** (u ** 1.6), sr, 'pb', ordre=2, nfft=1024, pas=256)
+    return _f_norm(_f_norm(x) * u ** 1.8 * np.minimum(1, (1 - u) * k / (0.01 * sr)))
+
+
+def _f_explosion_1093(rng, sr):
+    """L'explosion du super tir (mono) : sub qui plonge, craquement large bande, débris, queue grave de 1,6 s."""
+    import numpy as np
+    k = int(0.9 * sr)
+    imp = np.zeros(k)
+    pos = (rng.exponential(0.22, 60) * sr).astype(int)
+    pos = pos[pos < k]
+    imp[pos] = rng.uniform(0.3, 1.0, len(pos)) * (-1) ** np.arange(len(pos))
+    debris = _f_norm(np.convolve(imp, _s_filtre(rng.standard_normal(240), sr, lo=900) * np.exp(-np.arange(240) / 40), 'same'))
+    return _f_mix(_f_boom(rng, sr, 2.4, 58), 1.25, _f_claque(rng, sr, 150, 9000, 0.045, 0.4), 0.95, _f_transitoire(rng, sr, 1500, 0.004), 1.0,
+                  _f_queue(rng, sr, 1.6, 0.45, 700), 0.8, debris, 0.3)
+
+
+def sons_super_1093(B, su, rs, pan, sr):
+    """Pose le son du super tir su (S['supers']) sur la piste B ; pan : le côté de l'adversaire (celui qui reçoit)."""
+    import numpy as np
+    t0, tc, tl, t = su['t0'], su['t_charge'], su['t_lacher'], su['t']
+    B.poser(t0, _f_grondement_1093(rs, sr, t - t0), 0.95, -pan * 0.3)
+    B.poser(t0 + 0.05, _s_stereo(_f_souffle_ouvert_1093(rs, sr, tl - t0 - 0.05), 0.0) * np.array([1.0, 0.92]), 0.42)
+    B.poser(tc, _f_souffle(rs, sr, tl - tc + 0.06, 250, 2500), 0.5, -pan * 0.6)                   # le lancer
+    vol = _f_souffle(rs, sr, t - tl, 300, 1800, larg=1.8) * 0.7 + _f_grondement_1093(rs, sr, t - tl) * 0.5
+    B.poser(tl, _s_stereo(vol, np.linspace(-pan * 0.8, pan * 0.8, len(vol))), 0.6)            # le ballon d'énergie traverse
+    B.poser(t, _f_explosion_1093(rs, sr), 1.15, pan * 0.5)
+    B.poser(t + 0.04, _f_souffle(rs, sr, 0.6, 3000, 300, monte=False, larg=1.6), 0.45, pan)     # l'onde de choc
+    for dt, g in ((0.38, 0.75), (0.78, 0.5), (1.06, 0.32)):                                     # le ballon géant rebondit
+        B.poser(t + dt, _f_ralentir(_f_rebond_1090(rs, sr, 1.0), 0.45), g, pan * 1.1)
+
+
 def effets_son(S, n, sr=48000):
     """1088 : les bruitages (stéréo) — coups, basket, rounds, gel, ralenti, K.O., fiche, fin (règle en tête du bloc).
     1090 : les attaques sonnent BASKET d'abord (sons_basket_1090 : swish, ballon, cercle, panneau, smack, rebonds), les
@@ -2638,7 +2955,8 @@ def effets_son(S, n, sr=48000):
     for r in S['rounds']:
         rr = _rng_coup(g0, 2, r['q'])
         B.poser(r['t0'] + 0.02, _f_souffle(rr, sr, 0.35, 400, 7000), 0.6)                   # le bandeau qui balaie
-        B.poser(r['t0'] + 0.12, _f_mix(_f_fm(sr, 196, 1.6, 2.76, 5.0, 0.15, 0.55), 0.35, _f_corps(sr, 120, 40, 0.5, 0.14, 3.0), 0.8,
+        # 1093 : la frappe du bandeau sans bandes latérales aiguës (avant : FM de rapport 2,76, indice 5 → notes jusqu'à 3,5 kHz)
+        B.poser(r['t0'] + 0.12, _f_mix(_s_filtre(_f_fm(sr, 196, 1.6, 1.0, 1.6, 0.12, 0.55), sr, hi=900, ordre=4), 0.35, _f_corps(sr, 120, 40, 0.5, 0.14, 3.0), 0.8,
                                        _f_claque(rr, sr, 4000, None, 0.08, 0.3), 0.25), 0.6)
         t = r['t0'] + noire
         pd = -0.35 if dribbleur_1090(S, r) == 0 else 0.35                                  # 1090 : le côté du dribbleur
@@ -2664,6 +2982,11 @@ def effets_son(S, n, sr=48000):
         gn = 10 ** (float(rc.uniform(-1, 1)) / 20)
         pre = max(0.06, a['t'] - a['t0'])
         t = a['t']
+        su = next((x for x in S.get('supers') or [] if x['i'] == i), None)
+        if su:                                           # 1093 : le super tir (son propre son), puis le panier
+            sons_super_1093(B, su, _rng_coup(g0, 1093, i), pan, sr)
+            sons_basket_1090(B, S, i, a, rc, pan, sr)
+            continue
         if g_ != 'lf':
             if rc.random() < 0.75:
                 B.poser(a['t0'] + float(rc.uniform(0, 0.4)) * pre, _f_crissement(rc, sr), 0.24, -pan * 1.4)
@@ -2673,8 +2996,8 @@ def effets_son(S, n, sr=48000):
             vol = min(0.3, max(0.1, pre * 0.45))
             f0, f1 = {'recul': (180, 700), 'suspension': (260, 1100)}.get(v_, (220, 880))
             B.poser(a['t0'], _f_charge(rc, sr, max(0.05, pre - vol), f0 * p, f1 * p), 0.32 * IMPACT_COMBAT_1090, -pan)
-            if v_ == 'suspension':
-                B.poser(t - vol, _f_fm(sr, 1568 * p, 0.5, 2.0, 2.0, 0.1, 0.2), 0.15 * IMPACT_COMBAT_1090, -pan)
+            if v_ == 'suspension':                       # 1093 : un souffle grave (avant : une note FM à 1 568 Hz)
+                B.poser(t - vol, _f_souffle(rc, sr, 0.5, 900, 300, monte=False, larg=1.6), 0.15 * IMPACT_COMBAT_1090, -pan)
             fl = _f_vol(rc, sr, vol)
             B.poser(t - vol, _s_stereo(fl, np.linspace(-pan, pan, len(fl))), 0.5 * IMPACT_COMBAT_1090)
             B.poser(t, coup, 0.95 * gn, pan * 0.8)
@@ -2696,9 +3019,12 @@ def effets_son(S, n, sr=48000):
         else:
             B.poser(t, coup, 0.9 * gn, pan)
         sons_basket_1090(B, S, i, a, rc, pan, sr)              # 1090 : d'abord le basket (swish, cercle, smack, rebonds)
-    if gel:                                               # le gel : anneau aigu, souffle inversé, la reprise
-        x = _f_t(sr, gel['t1'] - gel['t0'])
-        B.poser(gel['t0'] + 0.03, (np.sin(2 * np.pi * 2217 * x) + 0.4 * np.sin(2 * np.pi * 3326 * x)) * np.exp(-x / 0.35) * 0.18, 0.6)
+    if gel:                                               # le gel : souffle qui retombe, souffle inversé, la reprise
+        # 1093 (19/12/2026, Lucas : « Le son des sifflets n'est pas bon. ») : plus d'anneau aigu (2 217 et 3 326 Hz tenus
+        # 0,8 s) : un souffle qui retombe et un « whoomp » grave (le temps qui s'arrête)
+        rg3 = _rng_coup(g0, 3, 1093)
+        B.poser(gel['t0'] + 0.03, _f_mix(_f_souffle(rg3, sr, min(0.6, gel['t1'] - gel['t0']), 2200, 250, monte=False, larg=1.6), 0.5,
+                                          _f_corps(sr, 120, 55, 0.6, 0.22, 1.6), 0.6), 0.6)
         rgl = _rng_coup(g0, 3)
         B.poser(gel['t0'] + 0.2, _f_souffle(rgl, sr, gel['t1'] - gel['t0'] - 0.2, 200, 8000), 0.4)
         B.poser(gel['t1'], _f_coup_1088(rgl, sr, '2', 'crochet', 0.8), 0.6)
@@ -2728,7 +3054,8 @@ def effets_son(S, n, sr=48000):
     B.poser(S['carte'] + 0.1, _f_souffle(rk, sr, 0.4, 5000, 400, monte=False), 0.4)
     for j, dt in enumerate((0.3, 0.65)):
         B.poser(S['carte'] + dt, _f_mix(_f_corps(sr, 300, 180, 0.08, 0.02, 1.5), 1.0, _f_transitoire(rk, sr, 3000), 0.3), 0.45, (-0.3, 0.3)[j])
-    B.poser(S['fin'] + 0.15, _f_mix(_f_fm(sr, 784, 1.2, 3.5, 2.0, 0.2, 0.5), 0.5, _f_fm(sr, 1175, 1.2, 3.5, 2.0, 0.2, 0.45), 0.35), 0.35)
+    # 1093 : la fin sur deux cloches de bois sous 1,5 kHz (avant : FM de rapport 3,5 à 784 et 1 175 Hz, bandes latérales aiguës)
+    B.poser(S['fin'] + 0.15, _f_mix(_f_cloche(sr, 67, 1.2), 0.5, _f_cloche(sr, 74, 1.2), 0.35), 0.35)
     x = B.x
     ir = _s_ir(1.3, sr, _rng_coup(g0, 6), sombre=0.6)
     return x + _s_conv(x, ir) * 0.16
@@ -2829,6 +3156,9 @@ def foule_son(S, n, sr=48000):
     if ral:
         niv[(tt >= ral['t0']) & (tt < ral['t1'])] *= 0.55
     niv[(tt >= S['rounds'][-1]['t_fin'] + 0.3) & (tt < ko + 0.35)] *= 0.35      # la salle retient son souffle
+    for su in S.get('supers') or []:                     # 1093 : pendant la charge, la salle retient son souffle puis monte
+        m = (tt >= su['t0']) & (tt < su['t'])
+        niv[m] *= 0.45 + 0.55 * np.clip((tt[m] - su['t0']) / max(0.05, su['t'] - su['t0']), 0, 1) ** 1.5
     niv *= np.interp(tt, [S['carte'], S['carte'] + 1.5], [1.0, 0.55])            # la fiche : la salle se calme
     niv = _s_moy(niv, 0.05 * sr)
     # la nappe et les murmures en une seule passe : un gabarit spectral qui bouge, trame par trame
@@ -2853,6 +3183,14 @@ def foule_son(S, n, sr=48000):
         rc = _rng_coup(g0, 10, i)
         g_ = a['genre']
         cote = -0.25 if a['qui'] == 0 else 0.25
+        su = next((x for x in S.get('supers') or [] if x['i'] == i), None)
+        if su:                                           # 1093 : la salle se lève (« OHHH » qui monte), clameur maximale
+            ru = _rng_coup(g0, 1093, i)
+            F.poser(su['t0'] + 0.1, _f_ohhh(ru, sr, max(0.4, su['t'] - su['t0'] - 0.05), montant=True, voix=18), 0.75)
+            F.poser(su['t'] + 0.03, _f_clameur(ru, sr, 3.2, 1.5), 1.25, cote)
+            F.poser(su['t'] + 0.08, _f_clameur(ru, sr, 2.4, 1.2), 0.8, -cote)
+            F.poser(su['t'] + 0.5, _f_applaudissements(ru, sr, 2.0, 260, 0.6), 1.0, cote)
+            continue
         run = serie_en_cours(att, i)[1] if a['pts'] > 0 else 0
         if g_ in ('3', 'dunk'):
             F.poser(a['t'] + 0.05, _f_clameur(rc, sr, 2.2 if g_ == 'dunk' else 1.8, 1.0 if g_ == 'dunk' else 0.9), 1.0, cote)   # 1090 : 3 pts, plus de clameur
@@ -2922,7 +3260,7 @@ def impacts_son(S):
 
 def _cle_son(S):
     """La clé de cache de la bande-son : tout ce qui la détermine (instants, genres, variantes, graine)."""
-    brut = json.dumps([S['id'], S['duree'], S['ko'], S['carte'], S['fin'], S['rounds'], S.get('ralenti'), S.get('gel'),
+    brut = json.dumps([S['id'], S['duree'], S['ko'], S['carte'], S['fin'], S['rounds'], S.get('ralenti'), S.get('gel'), S.get('supers'),
                        [(a['t0'], a['t'], a['t1'], a['genre'], a.get('variante'), a['qui'], a['pts']) for a in S['attaques']]],
                       sort_keys=True, default=str)
     return hashlib.sha256(brut.encode()).hexdigest()
