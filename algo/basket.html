@@ -2636,11 +2636,29 @@ document.addEventListener('click', e => {
     .then(r => r.json().catch(() => ({}))).then(o => { VID.msg = (o.ok ? '✅ ' : '⚠️ ') + (o.message || 'Réponse illisible.'); rend(); })
     .catch(() => { VID.msg = '⚠️ Pas de réponse du serveur.'; rend(); });
 });
+/* 1084 : le bouton 🥊 Duel (19/12/2026, Lucas : « des vidéos verticales DUEL pour attirer l'attention sur X / Shorts /
+   Reels ») — ADMIN seulement, sur la fiche d'un match TERMINÉ : le worker (POST /video/duel, compte administrateur
+   exigé, route séparée de /video/basket) lance le workflow basket_duel.yml ; la vidéo (le vrai jeu par jeu rejoué en
+   duel des deux meilleurs marqueurs) et le brouillon X arrivent sur le Telegram privé. Rien n'est publié tout seul. */
+const DUEL = {id: null, msg: ''};
+function duelBouton1084(m) {
+  if (!ADMIN || !m || !m.id || m.statut !== 'termine') return '';
+  return `<button type="button" class="puce" data-duel="${esc(m.id)}">🥊 Duel</button>${DUEL.id === m.id && DUEL.msg ? `<span class="px-n" role="status">${esc(DUEL.msg)}</span>` : ''}`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-duel]'); if (!b || !ADMIN) return;
+  const id = b.dataset.duel;
+  DUEL.id = id; DUEL.msg = '⏳ Lancement…'; rend();
+  fetch('/video/duel', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id})})
+    .then(r => r.json().catch(() => ({}))).then(o => { DUEL.msg = (o.ok ? '✅ ' : '⚠️ ') + (o.message || 'Réponse illisible.'); rend(); })
+    .catch(() => { DUEL.msg = '⚠️ Pas de réponse du serveur.'; rend(); });
+});
+/* 1084-fin */
 function pxBoutonsMatch(m) {
   if (!ADMIN || m.p_dom == null) return '';
   const fini = pxFini(m);
   const enDirect = etat(m) === 'live' && DIRECT[m.id] && !finDirect(DIRECT[m.id]);   // 859
-  return `<div class="px-b">${fini || enDirect ? '' : `<button type="button" class="puce" data-px="avant">📝 Post X · avant match</button>`}${enDirect ? `<button type="button" class="puce" data-px="direct">🔴 Post X · en direct</button>` : ''}${fini ? `<button type="button" class="puce" data-px="resultat">🏁 Post X · résultat</button>` : ''}${vidBouton('match', m.id)}</div>${pxZone(PX.id === m.id && (PX.mode === 'avant' || PX.mode === 'resultat' || PX.mode === 'direct'))}`;
+  return `<div class="px-b">${fini || enDirect ? '' : `<button type="button" class="puce" data-px="avant">📝 Post X · avant match</button>`}${enDirect ? `<button type="button" class="puce" data-px="direct">🔴 Post X · en direct</button>` : ''}${fini ? `<button type="button" class="puce" data-px="resultat">🏁 Post X · résultat</button>` : ''}${vidBouton('match', m.id)}${duelBouton1084(m)}</div>${pxZone(PX.id === m.id && (PX.mode === 'avant' || PX.mode === 'resultat' || PX.mode === 'direct'))}`;
 }
 function pxBoutonsListe() {
   if (!ADMIN) return '';
