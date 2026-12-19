@@ -127,6 +127,10 @@ HARNAIS = r"""
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const [, , page, donnees, langue] = process.argv;
+// 19/12/2026 (paquet 1081) : horloge FIXÉE (18/12/2026, 21 h 30 à Paris). Avec l'heure réelle, « un match commencé il y a
+// 85 minutes » tombait la veille entre minuit et 1 h 25 (heure de Paris) et sortait du filtre « Aujourd'hui ».
+const _Date = Date, FIXE = _Date.parse('2026-12-18T20:30:00Z');
+globalThis.Date = class extends _Date { constructor(...a) { if (a.length) super(...a); else super(FIXE); } static now() { return FIXE; } };
 const W = await import(pathToFileURL(process.argv[5]).href);
 const html = fs.readFileSync(page, 'utf8');
 const js = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));

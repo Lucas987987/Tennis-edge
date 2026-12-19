@@ -100,6 +100,7 @@ svg.terrain{width:100%;height:auto;margin-top:6px}.dv2{display:grid;grid-templat
 .dp-b{height:5px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.dp-b span{display:block;height:100%;border-radius:3px}
 .comp{font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid currentColor}.comp.E{color:var(--ball)}.comp.U{color:var(--p1)}.comp.N{color:#ff8a3d}
 .rodage{display:inline-block;font-size:.66rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px dashed #ff8a3d;color:#ff8a3d;margin-left:6px}   /* 802 */
+.abs1081{display:block;margin:6px 0 0;font-size:.8rem;font-weight:700;color:#ff8a3d}   /* 1081 : « Edwards absent : 57 % → 49 % » */
 /* 1053 (16/12/2026, Lucas : « badges de fatigue NBA ») : faits de calendrier de chaque équipe (carte et fiche du match) */
 .fat1053{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}.fz{font-size:.66rem;font-weight:600;padding:1px 6px;border-radius:6px;border:1px solid currentColor;line-height:1.35;white-space:nowrap;cursor:help}
 .fz.a{color:var(--p1)}.fz.b{color:var(--p2)}.fat-e{margin:8px 0 0}.fat-e>b{display:block;font-size:.86rem}.fat-e.a>b{color:var(--p1)}.fat-e.b>b{color:var(--p2)}
@@ -538,10 +539,37 @@ function lignesDirect836(m, qn, c) {
 const lignesClubsQt = (m, qn, c) => phraseQt(m, c, qn, true) + phraseQt(m, c === 'dom' ? 'ext' : 'dom', qn, false) + lignesDirect836(m, qn, c);
 // 894 (Lucas : « afficher l'heure du rapport des blessures ») : NBA, match à venir — l'heure (Paris) du rapport officiel
 // des blessures utilisé par le % (previsions_nba : rapport_pct), ou « pas encore paru » (le % est alors sans absences).
+// 1081 (18/12/2026, Lucas : « Il faut passer par le worker. ») : l'état réel — les absents lus par le worker (surcouche
+// /nba_absents.json, toutes les 10 minutes dès midi à New York) : « absents pris en compte · rapport de 19 h 45 » (heure
+// de Paris de la lecture) ou « aucun absent annoncé » ; à défaut, le rapport officiel lu par GitHub (rapport_pct).
+function heureParis1081(iso) {
+  const t = Date.parse(iso || '');
+  if (!isFinite(t)) return '';
+  try { return new Date(t).toLocaleTimeString('fr-FR', {timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit'}).replace(':', ' h '); } catch (e) { return ''; }
+}
 function rapportPct894(m) {
   if (m.comp !== 'N' || m.statut !== 'a_venir' || m.verrou) return '';
-  if (m.rapport_pct) { const h = String(m.rapport_pct).replace(':', ' h '); return tx(` · avec le rapport des blessures de ${esc(h)}`, ` · with the ${esc(m.rapport_pct)} injury report (Paris time)`); }
-  return tx(' · rapport des blessures pas encore paru', ' · injury report not out yet');
+  if (m.abs1081) {
+    const h = heureParis1081(m.abs1081.lu), hEn = h.replace(' h ', ':');
+    return m.abs1081.n ? tx(` · absents pris en compte · rapport de ${esc(h)}`, ` · absences included · ${esc(hEn)} report (Paris time)`)
+      : tx(' · aucun absent annoncé', ' · no absence announced');
+  }
+  if (m.rapport_pct) { const h = String(m.rapport_pct).replace(':', ' h '); return tx(` · absents pris en compte · rapport de ${esc(h)}`, ` · absences included · ${esc(m.rapport_pct)} report (Paris time)`); }
+  return tx(' · absents pas encore lus aujourd’hui', ' · absences not read yet today');
+}
+// 1081 : la ligne « Edwards absent : 57 % → 49 % » (carte et fiche) quand les absents font bouger le % d'au moins 5 points :
+// le % sans aucun absent et le % recalé, vus de l'équipe privée de ses joueurs (des deux côtés : l'équipe à domicile, nommée)
+function nomCourt1081(n) {
+  const L = String(n || '').trim().split(/\s+/).filter(x => !/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(x));
+  return L.length ? L[L.length - 1] : '';
+}
+function ligneBouge1081(m, bloc) {
+  const b = m.bouge1081;
+  if (m.comp !== 'N' || !b || !(b.noms || []).length || m.verrou || etat(m) !== 'avenir' || b.avant == null || b.apres == null) return '';
+  const noms = b.noms.slice(0, 3).map(n => esc(nomCourt1081(n))).join(', ') + (b.noms.length > 3 ? ` +${b.noms.length - 3}` : '');
+  const eq = b.camp ? '' : esc(court(m.dom.nom)) + ' ';
+  const t = tx(`${noms} ${b.noms.length > 1 ? 'absents' : 'absent'} : ${eq}${Math.round(b.avant)} % → ${Math.round(b.apres)} %`, `${noms} out: ${eq}${Math.round(b.avant)}% → ${Math.round(b.apres)}%`);
+  return bloc ? `<p class="abs1081">🚑 ${t}</p>` : `<span class="abs1081">🚑 ${t}</span>`;
 }
 // 891 (Lucas : « il faudrait que l'on garde les informations de chaque quart temps ») : aussi sur un match fini, d'après
 // m.quarts (previsions.py / previsions_nba.py : [[dom, ext]] par quart-temps, gardés si leur somme fait le score final).
@@ -571,8 +599,9 @@ function blocNBA(m, d) {
   }
   // 895 : l'heure dépend du match (soir : rapport de 17 h à New York, 23 h en France ; match plus tôt : dernier rapport
   // paru dans les 90 minutes avant le début) — plus d'heure fixe ici.
-  if (m.statut !== 'termine' && !m.avec_absences) L.push(tx("Le rapport officiel des blessures n'est pas encore paru : le % sera recalculé avec les absents dès sa sortie, avant le match.",
-    "The official injury report isn't out yet: the % will be recalculated with the absences as soon as it is, before the match."));
+  // 1081 : les absents sont relus toutes les 10 minutes par le worker, de midi (New York) jusqu'au début du match
+  if (m.statut !== 'termine' && !m.avec_absences && !m.abs1081) L.push(tx("Le point des blessures du jour n'est pas encore lu : le % sera recalculé avec les absents dès sa sortie, avant le match (lecture toutes les 10 minutes, de midi à New York jusqu'au début).",
+    "Today's injury update has not been read yet: the % will be recalculated with the absences as soon as it is out, before the match (read every 10 minutes, from noon in New York until tip-off)."));
   return `<div class="carte bas"><b>${tx('💡 Bon à savoir', '💡 Good to know')}</b>${L.map(x => `<p>${x}</p>`).join('')}</div>`;
 }
 // ------------------------------------------------------------------ 836 : les stats de chaque club (Lucas : « on fait tout »)
@@ -802,7 +831,7 @@ function carteMatch(m) {
     <div class="t"><span><span class="comp ${m.comp}">${COMP[m.comp]}</span>${m.en_rodage && p != null ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}${m.offert && !fini ? `<span class="offert">${tx('🎁 Offert', '🎁 Free')}</span>` : ''}</span><span>${haut}</span></div>
     <div class="eqs${sp ? ' s3' : ''}"><span class="n a">${etoileEq(m, 'dom')}${esc(nq(m.dom.nom))}${mmCarte1079(m, 'dom')}</span>${spk(0)}<span class="v ${vd[0]}">${droite('dom')}</span>
       <span class="n b">${etoileEq(m, 'ext')}${esc(nq(m.ext.nom))}${mmCarte1079(m, 'ext')}</span>${spk(1)}<span class="v ${vd[1]}">${droite('ext')}</span></div>
-    ${puceFatigue1053(m)}${p != null ? `<div class="barre"><i style="width:${p}%"></i></div>` : ''}
+    ${puceFatigue1053(m)}${p != null ? `<div class="barre"><i style="width:${p}%"></i></div>` : ''}${ligneBouge1081(m)}
     <div class="pied">${pied}</div></button>${demande ? `<button type="button" class="ask" data-dmgo="${esc(m.id)}" aria-label="${tx("Demander à l'algo pour ce match", 'Ask the algo about this match')}">${tx('💬 Demander', '💬 Ask')}</button>` : ''}</div>`;
 }
 
@@ -952,7 +981,7 @@ function vueMatch() {
   const tete = `<div class="carte tete-m"><div class="t" style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--dim)"><span><span class="comp ${m.comp}">${COMP[m.comp]}</span>${m.en_rodage && p != null ? `<span class="rodage">${tx('🧪 en rodage', '🧪 learning')}</span>` : ''}</span><span>${esc(jourTxt(jourP(new Date(m.debut))))} · ${fini ? tx('Terminé', 'Finished') : heureLoc(m)}</span></div>
     <div class="eqs2"><span class="nm a">${esc(nq(m.dom.nom))}</span>${centre}<span class="nm b">${esc(nq(m.ext.nom))}</span></div>
     ${p != null ? `<div class="barre"><i style="width:${p}%"></i></div><div class="pc"><span style="color:var(--p1)">${dec(p, 0)} %</span><span style="color:var(--p2)">${100 - Math.round(p)} %</span></div>${fini || dir ? '' : `<div class="cjl"><span>${CJ} ${cj(p)}</span><span>${CJ} ${cj(100 - p)}</span></div>`}
-    <p class="sub" style="margin:4px 0 0">${fini ? tx(`% de l'algo avant le match · score attendu ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}`, `The algo's % before the match · expected score ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}`) : dir && sf ? tx(`% de l'algo avant le match · score attendu en fin de match : <b>${dec(sf[0], 0)} – ${dec(sf[1], 0)}</b>`, `The algo's % before the match · expected final score: <b>${dec(sf[0], 0)} – ${dec(sf[1], 0)}</b>`) : tx(`Score attendu ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`, `Expected score ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`) + rapportPct894(m)}</p>` : ''}
+    <p class="sub" style="margin:4px 0 0">${fini ? tx(`% de l'algo avant le match · score attendu ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}`, `The algo's % before the match · expected score ${dec(m.score_dom, 0)}–${dec(m.score_ext, 0)}`) : dir && sf ? tx(`% de l'algo avant le match · score attendu en fin de match : <b>${dec(sf[0], 0)} – ${dec(sf[1], 0)}</b>`, `The algo's % before the match · expected final score: <b>${dec(sf[0], 0)} – ${dec(sf[1], 0)}</b>`) : tx(`Score attendu ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`, `Expected score ${dec(m.score_dom, 0)} – ${dec(m.score_ext, 0)}`) + rapportPct894(m)}</p>${fini || dir ? '' : ligneBouge1081(m, true)}` : ''}
     ${dir || dirF ? tableQuarts(m, dir || dirF) : fini && (m.quarts || []).length ? tableQuarts(m, { quarts: m.quarts, a: m.pd, b: m.pe }) : ''}${dir && ligneHistorique(m, dir) ? `<p class="hist">📜 ${ligneHistorique(m, dir)}</p>` : ''}</div>`;
   const ong = `<div class="onglets2"><button type="button" data-o="joueurs" aria-pressed="${E.onglet === 'joueurs'}">${tx('👤 Joueurs', '👤 Players')}</button><button type="button" data-o="equipes" aria-pressed="${E.onglet === 'equipes'}">${tx('⚖️ Équipes', '⚖️ Teams')}</button>${fini ? '' : `<button type="button" data-o="demande" aria-pressed="${E.onglet === 'demande'}">${tx('💬 Demande', '💬 Ask')}</button>`}</div>`;
   let corps = '';
@@ -3036,6 +3065,7 @@ function chargerJeux(u, essai = 0) { return fetch(u, {credentials: 'same-origin'
 chargerJeux('/basket_jeux.json'); chargerJeux('/nba_jeux.json');
 let NBA = null;
 const chargeNBA = fetch('/nba.json', {credentials: 'same-origin', cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null).then(x => { NBA = x; if (D) { fusionNBA(); rend(); suivreDirect(); } });   // 805 : le direct NBA sans attendre 45 s
+chargeNBA.then(() => { if (NBA) { chargerAbsents1081(); setInterval(chargerAbsents1081, 5 * 60e3); } });   // 1081 : les absents lus par le worker, relus toutes les 5 minutes
 function fusionNBA() {
   if (!NBA || !D || D._nba) return;
   D._nba = true;
@@ -3060,6 +3090,49 @@ function fusionNBA() {
   D.fiabilite_joueurs = Object.assign({}, D.fiabilite_joueurs || {}, NBA.fiabilite_joueurs || {});   // 943
   filtreURL();   // 806
   matchURL();   // 1020 : lien direct vers un match NBA
+  appliquerAbsents1081();   // 1081 : si la surcouche des absents est déjà là
+}
+// 1081 (18/12/2026, Lucas : « Il faut passer par le worker. ») : la surcouche des absents NBA (/nba_absents.json, écrite
+// par le worker toutes les 10 minutes ; même contrôle d'accès que /nba.json). Appliquée seulement si elle a été calculée
+// sur le même document (doc = genere_le) : % recalé (jamais un % que le fichier ne montre pas déjà), heure de la lecture,
+// absents ajoutés aux listes, ligne « … absent : 57 % → 49 % » ; après le début, le % figé par le worker.
+let ABS1081 = null;
+function appliquerAbsents1081() {
+  if (!ABS1081 || !NBA || !D || !ABS1081.matchs || ABS1081.doc !== NBA.genere_le) return 0;
+  const t = Date.now();
+  let n = 0;
+  for (const m of D.matchs || []) {
+    const x = m.comp === 'N' && m.statut === 'a_venir' ? ABS1081.matchs[m.id] : null;
+    if (!x) continue;
+    if (m.p_github1081 === undefined) m.p_github1081 = m.p_dom;
+    if (Date.parse(m.debut) <= t) {                       // commencé : le % figé par le worker (celui du bilan)
+      if (x.fige && x.fige.p != null) { m.p_dom = x.fige.p; delete m.bouge1081; n++; }
+      continue;
+    }
+    if (x.p == null || m.p_github1081 == null) continue;
+    m.p_dom = x.p;
+    m.abs1081 = {lu: x.lu, n: x.n_abs || 0};
+    if (x.bouge) m.bouge1081 = x.bouge; else delete m.bouge1081;
+    if (!m.verrou) for (const cle of ['absents', 'incertains']) for (const c of ['dom', 'ext']) {
+      const L = ((x[cle] || {})[c]) || [];
+      if (!L.length) continue;
+      m[cle] = m[cle] || {dom: [], ext: []};
+      m[cle][c] = m[cle][c] || [];
+      const dejaAbs = (m.absents && m.absents[c]) || [];
+      for (const j of L) if (!dejaAbs.some(y => y[0] === j[0]) && !m[cle][c].some(y => y[0] === j[0])) m[cle][c].push([j[0], j[1], j[2], '', '']);
+      if (cle === 'absents' && m.incertains && m.incertains[c]) m.incertains[c] = m.incertains[c].filter(y => !L.some(j => j[0] === y[0]));
+    }
+    n++;
+  }
+  if (n) scoresAffiches1076((D.matchs || []).filter(m => m.p_github1081 !== undefined));
+  return n;
+}
+function chargerAbsents1081() {
+  fetch('/nba_absents.json', {credentials: 'same-origin', cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null).then(x => {
+    if (!x || !x.matchs) return;
+    ABS1081 = x;
+    if (appliquerAbsents1081() && !document.querySelector('input:focus,select:focus,.tuto-cadre') && !pxOuverte()) rend();
+  });
 }
 // 806 : /basket?comp=N (les pages Google NBA et l'adresse /nba y mènent) présélectionne le filtre NBA — une seule fois, et
 // seulement si la NBA est dans D ; sinon le paramètre est ignoré (la page reste celle de l'Europe)

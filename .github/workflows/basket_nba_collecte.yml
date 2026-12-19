@@ -27,6 +27,10 @@ name: Basket - collecte NBA (paquet 769)
 # tombent ensemble attendent leur tour (concurrence).
 # Paquet 1043 (16/12/2026, Lucas : « un radar privé des repères joueurs ») : après les prévisions, le radar privé des
 # repères joueurs NBA (basket/nba/radar_reperes_nba.py) — coffre privé et Telegram privé seulement, rien de public.
+# Paquet 1081 (18/12/2026, Lucas : « on ne peut pas se fier à GitHub. Il faut passer par le worker. ») : les prévisions
+# écrivent aussi au coffre privé les entrées du % recalé par le worker (prive/nba/absents_entrees.json) ; le worker lit
+# lui-même les blessures (ESPN) toutes les 10 minutes dès midi à New York, recale le % et le fige 6 minutes avant le
+# début (workers/algo/worker.js, nbaAbsents). Ces passages-ci restent : collecte, rapport officiel (PDF), secours, radar.
 on:
   schedule:
     - cron: '37 */3 * * *'
