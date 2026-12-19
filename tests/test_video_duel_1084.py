@@ -219,7 +219,15 @@ def test_egalite_double_ko(tmp_path):
 
 
 # ------------------------------------------------------------------ 4. montage : rounds, ralenti, durée, scènes
-def test_montage(tmp_path):
+def test_montage(tmp_path, monkeypatch):
+    m, S = preparer(tmp_path)
+    # 1093 (19/12/2026, Lucas : « des super-pouvoirs sur une série de points ») : la plus grosse série (7-0, aucune de 8)
+    # a son SUPER TIR sur son dernier panier, qui prend le temps du ralenti (plus de ralenti) ; le ralenti de 1084 est
+    # vérifié ensuite, super tir coupé (V.SUPER_TIR_1093)
+    assert S["ralenti"] is None and [(x["qui"], x["serie"]) for x in S["supers"]] == [(1, 7)]
+    su = S["supers"][0]
+    assert all(a["qui"] == 1 for a in S["attaques"][su["debut"]:su["i"] + 1] if a["pts"] > 0) and S["attaques"][su["i"]].get("super")
+    monkeypatch.setattr(V, "SUPER_TIR_1093", False)
     m, S = preparer(tmp_path)
     assert [r["q"] for r in S["rounds"]] == [1, 2, 3, 4]
     assert V.DUREE_MIN <= S["duree"] <= V.DUREE_MAX

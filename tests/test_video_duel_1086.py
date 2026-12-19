@@ -166,7 +166,9 @@ def test_panier_decisif_et_gel(tmp_path):
     S = petit(tmp_path)
     G = S["gel"]
     a = S["attaques"][G["i"]]
-    assert G and a["qui"] == S["gagnant"] and G["i"] != S["ralenti"]["i"] and a["gel"] == V.GEL
+    # 1093 : plus de ralenti quand il y a un super tir ; le gel n'est jamais sur un super tir
+    assert G and a["qui"] == S["gagnant"] and G["i"] != (S["ralenti"] or {}).get("i") and a["gel"] == V.GEL
+    assert G["i"] not in {x["i"] for x in S["supers"]}
     assert G["t0"] == a["t"] and abs(G["t1"] - G["t0"] - V.GEL) < 1e-6 and a["t1"] >= G["t1"]
     assert V.DUREE_MIN <= S["duree"] <= V.DUREE_MAX and S["textes"]["decisif"] == "PANIER DÉCISIF"
     assert S["textes"]["decisif_2"] == f"Q{a['q']} · {a['chrono']}"
