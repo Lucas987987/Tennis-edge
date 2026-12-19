@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-12-19T06:14:53+00:00",
+ "genere_le": "2026-12-19T06:37:07+00:00",
  "objectif": "deviner le vainqueur et le score (pas battre Pinnacle)",
  "elo": "FiveThirtyEight (Kovalchik 2016) : K = 250/(n+5)^0,4, ×1,1 en Grand Chelem ; général + surface à parts égales ; aucun réglage",
  "variantes": {
@@ -15,7 +15,7 @@
     "brier": 0.212
    },
    "B": {
-    "n": 3450,
+    "n": 3451,
     "reussite_pct": 64.3,
     "ic95_pct": [
      62.7,
@@ -27,7 +27,7 @@
    "B_calibration": [
     {
      "tranche": "50–60 %",
-     "n": 1244,
+     "n": 1245,
      "prevu": 54.9,
      "reel": 54.3
     },
@@ -78,7 +78,7 @@
     "brier": 0.2118
    },
    "B": {
-    "n": 3450,
+    "n": 3451,
     "reussite_pct": 64.2,
     "ic95_pct": [
      62.6,
@@ -90,7 +90,7 @@
    "B_calibration": [
     {
      "tranche": "50–60 %",
-     "n": 1204,
+     "n": 1205,
      "prevu": 54.9,
      "reel": 54.5
     },
@@ -141,7 +141,7 @@
     "brier": 0.2118
    },
    "B": {
-    "n": 3450,
+    "n": 3451,
     "reussite_pct": 64.2,
     "ic95_pct": [
      62.6,
@@ -153,7 +153,7 @@
    "B_calibration": [
     {
      "tranche": "50–60 %",
-     "n": 1206,
+     "n": 1207,
      "prevu": 54.9,
      "reel": 54.6
     },
@@ -204,7 +204,7 @@
     "brier": 0.2102
    },
    "B": {
-    "n": 3450,
+    "n": 3451,
     "reussite_pct": 64.3,
     "ic95_pct": [
      62.7,
@@ -216,7 +216,7 @@
    "B_calibration": [
     {
      "tranche": "50–60 %",
-     "n": 1267,
+     "n": 1268,
      "prevu": 54.9,
      "reel": 54.8
     },
@@ -267,21 +267,21 @@
     "brier": 0.2102
    },
    "B": {
-    "n": 3450,
+    "n": 3451,
     "reussite_pct": 66.1,
     "ic95_pct": [
      64.5,
-     67.7
+     67.6
     ],
-    "log_loss": 0.622,
-    "brier": 0.2162
+    "log_loss": 0.6221,
+    "brier": 0.2163
    },
    "B_calibration": [
     {
      "tranche": "50–60 %",
-     "n": 1254,
+     "n": 1255,
      "prevu": 55.0,
-     "reel": 58.0
+     "reel": 57.9
     },
     {
      "tranche": "60–70 %",
@@ -312,8 +312,8 @@
     "ajoutes": 0,
     "non_reconnus": 300,
     "doublons_ecartes": 1550,
-    "feuilles_ajoutees": 9015,
-    "feuilles_doublons": 3419,
+    "feuilles_ajoutees": 9014,
+    "feuilles_doublons": 3420,
     "noms_relie": 3389,
     "noms_ambigu": 299,
     "noms_absent": 12,
@@ -332,7 +332,7 @@
     "brier": 0.2101
    },
    "B": {
-    "n": 3450,
+    "n": 3451,
     "reussite_pct": 66.3,
     "ic95_pct": [
      64.8,
@@ -344,7 +344,7 @@
    "B_calibration": [
     {
      "tranche": "50–60 %",
-     "n": 1305,
+     "n": 1306,
      "prevu": 55.0,
      "reel": 56.4
     },
@@ -377,8 +377,8 @@
     "ajoutes": 0,
     "non_reconnus": 300,
     "doublons_ecartes": 1550,
-    "feuilles_ajoutees": 52880,
-    "feuilles_doublons": 3419,
+    "feuilles_ajoutees": 52879,
+    "feuilles_doublons": 3420,
     "noms_relie": 3389,
     "noms_ambigu": 299,
     "noms_absent": 12,
@@ -417,14 +417,14 @@
    "ajoutes": 0,
    "non_reconnus": 300,
    "doublons_ecartes": 1550,
-   "feuilles_ajoutees": 9015,
-   "feuilles_doublons": 3419,
+   "feuilles_ajoutees": 9014,
+   "feuilles_doublons": 3420,
    "noms_relie": 3389,
    "noms_ambigu": 299,
    "noms_absent": 12,
    "nouveaux_joueurs": 0
   },
-  "raison": "nos matchs : log loss 0.622 avec les feuilles contre 0.6342 sans (vainqueur 66.1 % contre 64.3 %) ; ATP/WTA 2024–2026 0.6069 contre 0.6069",
+  "raison": "nos matchs : log loss 0.6221 avec les feuilles contre 0.6342 sans (vainqueur 66.1 % contre 64.3 %) ; ATP/WTA 2024–2026 0.6069 contre 0.6069",
   "adopte_brut": true
  },
  "itf_dans_elo": {
@@ -433,15 +433,15 @@
   "avant_archive": 57230,
   "apres_archive": 43865,
   "decision": "Lucas, 28/10/2026 (étude : etude_itf_elo.json) ; retiré si l'étude échoue 2 semaines de suite",
-  "suivi": "nos matchs : log loss 0.6132 avec l'ITF contre 0.622 sans ; ATP/WTA 2024–2026 0.6065 contre 0.6069"
+  "suivi": "nos matchs : log loss 0.6132 avec l'ITF contre 0.6221 sans ; ATP/WTA 2024–2026 0.6065 contre 0.6069"
  },
  "depart_itf_hommes": {
   "depuis": "2026-11-12",
-  "matchs": 476,
-  "gain_log_loss": 0.00966,
+  "matchs": 477,
+  "gain_log_loss": 0.00955,
   "erreur_type": 0.00304,
-  "brier_avant": 0.19812,
-  "brier": 0.194,
+  "brier_avant": 0.19811,
+  "brier": 0.19405,
   "retrait": false,
   "depart": {
    "ITFH": 1000.0
@@ -450,10 +450,10 @@
   "regle": "retour à 1200 si, sur nos matchs Challenger depuis le 2026-11-12, dès 300 matchs, le gain cumulé de log loss est négatif de plus de 2 erreurs types",
   "tous_nos_matchs_challenger_pour_memoire": {
    "depuis": "0000",
-   "matchs": 1451,
-   "gain_log_loss": 0.00837,
+   "matchs": 1452,
+   "gain_log_loss": 0.00834,
    "erreur_type": 0.00165,
-   "brier_avant": 0.21114,
+   "brier_avant": 0.21113,
    "brier": 0.20755
   },
   "en_place": true
@@ -483,7 +483,7 @@
  "joueurs_relies_nom_different": 240,
  "joueurs_reunis_par_identite": 84,
  "sackmann_jusqu_au": "2026-06-02",
- "nos_matchs": 3450,
+ "nos_matchs": 3451,
  "historique_nos_feuilles_depuis_2023": {
   "actif": true,
   "archive_gardee": 357853,
@@ -497,8 +497,8 @@
   "ajoutes": 0,
   "non_reconnus": 300,
   "doublons_ecartes": 1550,
-  "feuilles_ajoutees": 52880,
-  "feuilles_doublons": 3419,
+  "feuilles_ajoutees": 52879,
+  "feuilles_doublons": 3420,
   "noms_relie": 3389,
   "noms_ambigu": 299,
   "noms_absent": 12,
@@ -663,7 +663,7 @@
  "B_nos_matchs": {
   "tous": {
    "stats_seules": {
-    "n": 3450,
+    "n": 3451,
     "reussite_pct": 66.3,
     "ic95_pct": [
      64.8,
@@ -673,7 +673,7 @@
     "brier": 0.2127
    },
    "stats_plus_marche": {
-    "n": 3425,
+    "n": 3426,
     "reussite_pct": 67.2,
     "ic95_pct": [
      65.6,
@@ -685,17 +685,17 @@
   },
   "joueurs connus (≥ 10 matchs)": {
    "stats_seules": {
-    "n": 3403,
+    "n": 3404,
     "reussite_pct": 66.2,
     "ic95_pct": [
-     64.6,
+     64.7,
      67.8
     ],
     "log_loss": 0.6136,
     "brier": 0.213
    },
    "stats_plus_marche": {
-    "n": 3378,
+    "n": 3379,
     "reussite_pct": 66.9,
     "ic95_pct": [
      65.3,
@@ -729,24 +729,24 @@
   },
   "CH": {
    "stats_seules": {
-    "n": 1451,
+    "n": 1452,
     "reussite_pct": 67.0,
     "ic95_pct": [
-     64.5,
+     64.6,
      69.4
     ],
     "log_loss": 0.6004,
-    "brier": 0.2075
+    "brier": 0.2076
    },
    "stats_plus_marche": {
-    "n": 1432,
+    "n": 1433,
     "reussite_pct": 69.1,
     "ic95_pct": [
      66.7,
      71.5
     ],
-    "log_loss": 0.5724,
-    "brier": 0.1961
+    "log_loss": 0.5723,
+    "brier": 0.196
    }
   },
   "WTA": {
@@ -782,7 +782,7 @@
   "calibration_stats_seules": [
    {
     "tranche": "50–60 %",
-    "n": 1305,
+    "n": 1306,
     "prevu": 55.0,
     "reel": 56.4
    },
@@ -820,9 +820,9 @@
    },
    {
     "tranche": "60–70 %",
-    "n": 1028,
+    "n": 1029,
     "prevu": 64.7,
-    "reel": 62.8
+    "reel": 62.9
    },
    {
     "tranche": "70–80 %",
@@ -874,9 +874,9 @@
     "CH": [
      {
       "tranche": "50–60 %",
-      "n": 544,
+      "n": 545,
       "prevu": 54.8,
-      "reel": 54.8
+      "reel": 54.9
      },
      {
       "tranche": "60–70 %",
@@ -932,9 +932,9 @@
    },
    "par_origine_du_favori": {
     "surtout ITF / Challenger (≥ 70 % de ses matchs)": {
-     "n": 1837,
+     "n": 1838,
      "stats_seules": {
-      "n": 1837,
+      "n": 1838,
       "reussite_pct": 66.4,
       "ic95_pct": [
        64.3,
@@ -946,9 +946,9 @@
      "calibration": [
       {
        "tranche": "50–60 %",
-       "n": 768,
+       "n": 769,
        "prevu": 54.8,
-       "reel": 56.5
+       "reel": 56.6
       },
       {
        "tranche": "60–70 %",
@@ -1064,21 +1064,21 @@
   },
   "scores_en_sets": {
    "stats_seules": {
-    "n": 3099,
+    "n": 3100,
     "log_score": 1.2567,
     "score_le_plus_probable_juste_pct": 44.9,
     "trois_sets_prevu_pct": 37.7,
     "trois_sets_reel_pct": 35.7
    },
    "stats_plus_marche": {
-    "n": 3099,
-    "log_score": 1.2306,
+    "n": 3100,
+    "log_score": 1.2304,
     "score_le_plus_probable_juste_pct": 45.8,
     "trois_sets_prevu_pct": 36.6,
     "trois_sets_reel_pct": 35.7
    }
   },
-  "periode": "2026-06-07 → 2026-12-17"
+  "periode": "2026-06-07 → 2026-12-18"
  },
- "duree_s": 145
+ "duree_s": 197
 }
