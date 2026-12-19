@@ -60,6 +60,25 @@ suffisant.
      « en dessous du témoin » s'il est entièrement en dessous, « pas d'écart net » sinon. Sans vraie ligne ni prix,
      ce bilan dit si l'algo voit mieux que la moyenne de la saison — pas davantage.
 
+1083 (19/12/2026, Lucas : « chaque repère doit dire en une ligne, en tête, ce qu'il signifie » ; « les repères dont le
+seuil est la moyenne de la saison font perdre en fiabilité ») — LA RÈGLE CI-DESSUS NE CHANGE PAS (même empreinte) et
+aucune ligne du journal n'est touchée. Ce qui s'ajoute (basket/radar_clarte.py) :
+  - chaque repère s'écrit en tête « Nom : moins de 2,5 passes · l'algo attend 1,2 passe (fourchette 0–3) », suivi du
+    type de seuil (« seuil = vraie ligne » / « seuil = moyenne de la saison (pas de ligne) »), de 2 à 3 phrases tirées
+    des données déjà là (minutes attendues, rendement par 36 minutes, défense par poste, rythme, lieu, absents, séries)
+    et de « Contre le repère : … » ; les séries se lisent dans le sens du repère (« sous 2,5 : 4 des 5 derniers ») ;
+  - les données de l'analyse sont notées à la détection dans le repère (clé « analyse », en plus) ; la ligne « témoin »
+    note « cas_ligne » (cas dont le seuil est une vraie ligne) et son jugement « n_ligne » — les comptes « n » d'avant
+    restent les mêmes ;
+  - message et pages : les repères sur vraie ligne d'abord, puis la section « Seuil = moyenne (non vérifiable par la
+    CLV) » (5 au plus dans le message, « + N autres sur la page admin ») ; classement par écart relatif dans chaque
+    section ; bilan séparé par type de seuil (n, réussite, Wilson, témoin du même type, rien avant 30 cas).
+RÈGLE DE BASCULE PRÉ-ENREGISTRÉE (19/12/2026, proposée, DÉSACTIVÉE — Lucas décide) : quand chaque groupe (vraie ligne,
+moyenne) compte au moins 30 repères jugés et un témoin d'au moins 30 cas, si le groupe « vraie ligne » est au-dessus
+de son témoin (borne basse de Wilson > témoin) alors que le groupe « moyenne » ne l'est pas (borne basse de Wilson ≤
+témoin), la section « moyenne » est retirée du message Telegram (elle reste détectée, figée, jugée et sur la page).
+Exécutable (basket/radar_clarte.py, BASCULE et bascule()) mais elle n'agit que si RADAR_BASCULE_MOYENNE=on (défaut off).
+
 SOURCES (aucune nouvelle) : site/algo/nba.json au coffre — projections « s » / « c », fourchettes, présence sur les 5
 dernières feuilles, incertains du rapport officiel, face-à-face (« h2h »), historique de la saison (« jeux », 40
 matchs au plus), tables « au moins N » calibrées (questions_comp), défense par poste (basket/defense_postes.py,
@@ -95,6 +114,8 @@ PREFIXE_JOURNAL = PREFIXE + 'reperes_'
 CLE_LIGNES = PREFIXE + 'lignes.json'                 # crochet : de vraies lignes, un jour (absent : rien ne change)
 CLE_BILAN = PREFIXE + 'bilan.json'
 CLE_PAGE = 'prive/site/Tennis_Edge_Lab/radar_reperes_nba.html'
+CLE_FICHE = 'site/algo/nba_fiche.json'               # 1083 : lu seulement (rythme, profils de l'adversaire)
+CLE_SURCOUCHE = 'site/algo/nba_absents.json'         # 1083 : lu seulement (absents lus par le worker, paquet 1081)
 
 REGLE = {
     'stats': ['points', 'rebonds', 'passes', 'pts_reb_pas', 't3_reussis'],
@@ -446,14 +467,20 @@ def juger(lignes, doc, maintenant, regle=REGLE):
                             'raison': 'match introuvable'})
         else:
             if F is not None:
-                n = {}
+                n, nl = {}, {}
+                typees = {(p_, s_) for p_, s_ in l.get('cas_ligne') or []}     # 1083 : cas dont le seuil est une vraie ligne
                 for pid, stat, seuil in l.get('cas') or []:
                     v = F.get(pid) or []
                     x = valeur(v, stat) if (valeur(v, 'minutes') or 0) > 0 else None
                     if x is not None:
-                        c = n.setdefault(stat, [0, 0, 0])
-                        c[0 if x > seuil else 1 if x < seuil else 2] += 1
-                out.append({'type': 'temoin_juge', 'id': l['id'], 'juge_le': quand, 'n': n})
+                        i = 0 if x > seuil else 1 if x < seuil else 2
+                        n.setdefault(stat, [0, 0, 0])[i] += 1
+                        if (pid, stat) in typees:
+                            nl.setdefault(stat, [0, 0, 0])[i] += 1
+                tj = {'type': 'temoin_juge', 'id': l['id'], 'juge_le': quand, 'n': n}
+                if 'cas_ligne' in l:                                          # 1083 : le témoin par type de seuil
+                    tj['n_ligne'] = nl
+                out.append(tj)
             elif vieux:
                 out.append({'type': 'temoin_juge', 'id': l['id'], 'juge_le': quand, 'n': {}, 'raison': 'match introuvable'})
     return out
@@ -517,8 +544,21 @@ def _serie(x):
     return f'{x[0]}/{x[1]}' if x and x[1] else '—'
 
 
+def _RC():
+    """1083 : les phrases et le bilan par type de seuil (basket/radar_clarte.py), importés au besoin seulement (le
+    relevé des lignes, scripts/cotes_basket.py, lit ce module sans le reste du dossier basket)."""
+    import radar_clarte
+    return radar_clarte
+
+
 def ligne_repere(r):
-    """Un repère en deux lignes (Telegram privé, page de l'admin)."""
+    """1083 (19/12/2026, Lucas : « chaque repère doit dire en une ligne, en tête, ce qu'il signifie ») : un repère en
+    quelques lignes — tête, type de seuil, analyse, ce qui va contre, séries dans le sens du repère, nombres."""
+    return _RC().bloc_texte(r)
+
+
+def ligne_repere_1043(r):
+    """Un repère en deux lignes (Telegram privé, page de l'admin) — l'écriture d'avant 1083, gardée pour mémoire."""
     c = r['contexte']
     fleche = '▲' if r['sens'] == 'plus' else '▼'
     mot = 'au-dessus' if r['sens'] == 'plus' else 'en dessous'
@@ -548,15 +588,16 @@ def lignes_bilan(B):
     return out
 
 
-def message(nouveaux, n_examines, n_matchs, juges, B, maintenant):
-    """Le message du Telegram privé : les repères mis en avant, les jugements du passage, le bilan."""
+def message(nouveaux, n_examines, n_matchs, juges, B, maintenant, BS=None, bascule=None):
+    """Le message du Telegram privé : les repères (1083 : vraie ligne d'abord, puis la section « moyenne », 5 au plus),
+    les jugements du passage, le bilan par type de seuil."""
+    RC = _RC()
+    n_l = sum(1 for r in nouveaux if RC.est_ligne(r))
     L = [f"🏀 Radar des repères NBA · {maintenant.astimezone(PO.PARIS).strftime('%d/%m %H:%M')}",
-         f"{n_matchs} match(s) examiné(s), {n_examines} cas, {len(nouveaux)} repère(s) retenu(s). Information seulement : "
-         "classés par écart entre la projection de l'algo et le seuil, les séries ne sont que du contexte.", '']
-    M = [r for r in nouveaux if r.get('montre')]
-    L += [ligne_repere(r) + '\n' for r in M] or ['Aucun repère retenu à ce passage.', '']
-    if len(nouveaux) > len(M):
-        L += [f'… et {len(nouveaux) - len(M)} autre(s) repère(s) figé(s) (page de l\'admin).', '']
+         f"{n_matchs} match(s) examiné(s), {n_examines} cas, {len(nouveaux)} repère(s) retenu(s) : {n_l} sur vraie ligne, "
+         f"{len(nouveaux) - n_l} sur moyenne de la saison. Information seulement : classés par écart entre la projection "
+         "de l'algo et le seuil dans chaque section, les séries ne sont que du contexte.", '']
+    L += RC.sections_telegram(nouveaux, bascule) or ['Aucun repère retenu à ce passage.', '']
     if juges:
         ok = sum(1 for _, j in juges if j['issue'] == 'reussi')
         ko = sum(1 for _, j in juges if j['issue'] == 'manque')
@@ -567,8 +608,14 @@ def message(nouveaux, n_examines, n_matchs, juges, B, maintenant):
             L.append(f"{signe} {r['nom']} · {LIBELLES[r['stat']]} {'▲' if r['sens'] == 'plus' else '▼'} {fr(r['seuil'])} → {reel}")
         L.append('')
     L.append(f"Bilan : {B['figes']} figés, {B['juges']} jugés, {B['ecartes']} écartés, {B['en_attente']} en attente.")
-    L += lignes_bilan(B) or [f"Rien n'est conclu avant {REGLE['conclusion_min']} cas."]
-    L.append("Le témoin = tous les cas examinés, retenus ou non (taux de base du même sens).")
+    if BS is not None:                                       # 1083 : séparé par type de seuil
+        L += RC.lignes_bilan_seuil(BS)
+        if bascule:
+            L.append(bascule['texte'])
+    else:
+        L += lignes_bilan(B) or [f"Rien n'est conclu avant {REGLE['conclusion_min']} cas."]
+    L.append("Le témoin = tous les cas examinés du même type de seuil, retenus ou non (taux de base du même sens). "
+             f"Rien n'est conclu avant {REGLE['conclusion_min']} cas.")
     return '\n'.join(L).strip()
 
 
@@ -582,32 +629,43 @@ def mots_interdits(texte, noms=()):
     return sorted({m.group(1).lower() for m in motif.finditer(t)})
 
 
-def page_admin(lignes, B, maintenant):
-    """La page de l'admin (coffre privé, lue dans le Lab) : le bilan, puis les repères des 14 derniers jours."""
+def page_admin(lignes, B, maintenant, BS=None, bascule=None):
+    """La page de l'admin (coffre privé, lue dans le Lab) : le bilan, puis les repères des 14 derniers jours — 1083 :
+    vraie ligne d'abord, puis la section repliée « Seuil = moyenne (non vérifiable par la CLV) » ; bilan par type."""
     e = html.escape
+    RC = _RC()
     J = {l['id']: l for l in lignes if l.get('type') == 'jugement'}
-    R = sorted((l for l in lignes if l.get('type') == 'repere'), key=lambda r: (str(r.get('jour')), -r.get('rang', 0)), reverse=True)
     limite = (PO_ny(maintenant).date() - dt.timedelta(days=14)).isoformat()
-    blocs = []
-    for r in R:
-        if str(r.get('jour')) < limite:
-            continue
-        j = J.get(r['id'])
-        etat = 'en attente' if not j else {'reussi': '✅ dans le sens du repère', 'manque': '❌ contre', 'egal': '➖ égal au seuil',
-                                           'ecarte': '➖ écarté'}[j['issue']] + ('' if j.get('reel') is None else f" · réel {fr(j['reel'])}")
-        blocs.append(f"<div class=\"r{'' if r.get('montre') else ' a'}\"><b>{e(str(r.get('jour')))} · n° {r.get('rang', '?')}</b> — {e(etat)}"
-                     f"<pre>{e(ligne_repere(r))}</pre></div>")
-    bil = ''.join(f'<li>{e(x)}</li>' for x in lignes_bilan(B)) or f"<li>Rien n'est conclu avant {REGLE['conclusion_min']} cas.</li>"
+    R = [l for l in lignes if l.get('type') == 'repere' and str(l.get('jour')) >= limite]
+
+    def blocs(S):
+        out = []
+        for r in sorted(S, key=lambda r: (str(r.get('jour')), r.get('ecart_relatif') or 0), reverse=True):
+            j = J.get(r['id'])
+            etat = 'en attente' if not j else {'reussi': '✅ dans le sens du repère', 'manque': '❌ contre', 'egal': '➖ égal au seuil',
+                                               'ecarte': '➖ écarté'}[j['issue']] + ('' if j.get('reel') is None else f" · réel {fr(j['reel'])}")
+            out.append(f"<div class=\"r{'' if r.get('montre') else ' a'}\"><b>{e(str(r.get('jour')))} · n° {r.get('rang', '?')}</b> — {e(etat)}"
+                       f"<pre>{e(ligne_repere(r))}</pre></div>")
+        return ''.join(out)
+    Li, Mo = RC.sections(R)
+    bs = BS if BS is not None else RC.bilan_par_seuil(lignes)
+    bil = ''.join(f'<li>{e(x)}</li>' for x in RC.lignes_bilan_seuil(bs)) + (f'<li>{e(bascule["texte"])}</li>' if bascule else '')
+    bil += '<li><details><summary>Tous types confondus, par sens et par statistique</summary><ul>' + (
+        ''.join(f'<li>{e(x)}</li>' for x in lignes_bilan(B)) or f"<li>Rien n'est conclu avant {REGLE['conclusion_min']} cas.</li>") + '</ul></details></li>'
+    corps = (f'<h3>Seuil = vraie ligne ({len(Li)})</h3>' + (blocs(Li) or '<p>Aucun repère sur vraie ligne.</p>')
+             + f'<details{"" if Li else " open"}><summary>Seuil = moyenne (non vérifiable par la CLV) ({len(Mo)})</summary>'
+             + (blocs(Mo) or '<p>Aucun repère sur moyenne.</p>') + '</details>') if R else ''
     return ('<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">'
             '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Radar des repères NBA (privé)</title>'
             '<style>body{font:15px/1.45 system-ui,sans-serif;margin:16px;max-width:860px;background:#0f1419;color:#e6e9ee}'
             'pre{white-space:pre-wrap;margin:6px 0 0;font:13px/1.4 ui-monospace,monospace}.r{border:1px solid #2a3340;'
-            'border-radius:8px;padding:10px;margin:10px 0}.a{opacity:.7}h1{font-size:20px}p,li{color:#b9c1cc}</style></head><body>'
+            'border-radius:8px;padding:10px;margin:10px 0}.a{opacity:.7}h1{font-size:20px}p,li{color:#b9c1cc}'
+            'summary{cursor:pointer;font-weight:600}</style></head><body>'
             f'<h1>Radar des repères NBA — privé</h1><p>Mis à jour le {e(maintenant.astimezone(PO.PARIS).strftime("%d/%m/%Y %H:%M"))} '
             f'(heure de Paris) · règle {e(empreinte())} (paquet {PAQUET}). Information seulement : classement par écart entre la '
             'projection de l\'algo et le seuil ; les séries ne sont que du contexte ; le témoin est le taux de base de tous les cas examinés.</p>'
             f"<h2>Bilan</h2><p>{B['figes']} figés · {B['juges']} jugés · {B['ecartes']} écartés · {B['egaux']} égaux · {B['en_attente']} en attente</p>"
-            f'<ul>{bil}</ul><h2>Repères des 14 derniers jours</h2>{"".join(blocs) or "<p>Aucun repère.</p>"}</body></html>')
+            f'<ul>{bil}</ul><h2>Repères des 14 derniers jours</h2>{corps or "<p>Aucun repère.</p>"}</body></html>')
 
 
 # ------------------------------------------------------------------------------------------------ coffre
@@ -724,14 +782,24 @@ def passage(cf, maintenant=None, envoyer=None, journal=print, brut=None):
         if brut:
             H.update(historique_brut(brut, doc.get('saison')))
         vraies = _json(cf, CLE_LIGNES)
+        fiche = _json(cf, CLE_FICHE)                          # 1083 : rythme et profils de l'adversaire (lus seulement)
+        surcouche = (_json(cf, CLE_SURCOUCHE).get('matchs') or {})   # 1083 : absents lus ensuite par le worker (1081)
         E = empreinte()
         tous = []
         for m in prets:
-            ex, ret = examiner(doc, m, H, lignes_du_match(vraies, m))   # 1046 : vraies lignes de CE match seulement
+            lm = lignes_du_match(vraies, m)                   # 1046 : vraies lignes de CE match seulement
+            ex, ret = examiner(doc, m, H, lm)
             n_examines += len(ex)
+            for r in ret:                                     # 1083 : les données de l'analyse, notées à la détection
+                try:
+                    r['analyse'] = _RC().donnees_analyse(doc, m, r, COMP, fiche, H, surcouche.get(m['id']))
+                except Exception:  # noqa: BLE001 — une analyse impossible ne retient jamais un repère
+                    r['analyse'] = {}
             tous += ret
+            cas_ligne = [[p_, s_] for p_, s_, _ in ex if _nombre((lm.get(p_) or {}).get(s_)) and (lm.get(p_) or {}).get(s_) > 0]
             ajouts.setdefault(cle_journal(m.get('date')), []).append(
-                {'type': 'temoin', 'id': f"temoin|{m['id']}", 'fige_le': quand, 'jour': m.get('date'), 'match': m['id'], 'cas': ex})
+                {'type': 'temoin', 'id': f"temoin|{m['id']}", 'fige_le': quand, 'jour': m.get('date'), 'match': m['id'], 'cas': ex,
+                 'cas_ligne': cas_ligne})                     # 1083 : le type de seuil de chaque cas (témoin par type)
         for r in classer(tous):
             if r['id'] in par_id:
                 continue
@@ -744,9 +812,12 @@ def passage(cf, maintenant=None, envoyer=None, journal=print, brut=None):
     ajouter_au_journal(cf, F, ajouts)
     lignes = lignes + [x for L in ajouts.values() for x in L]
     B = bilan(lignes)
-    cf.put(CLE_BILAN, json.dumps({'maj': quand, 'paquet': PAQUET, 'regle': REGLE, 'empreinte': empreinte(), 'bilan': B},
+    BS = _RC().bilan_par_seuil(lignes)                        # 1083 : bilan par type de seuil, et la règle de bascule
+    BA = _RC().bascule(BS)
+    cf.put(CLE_BILAN, json.dumps({'maj': quand, 'paquet': PAQUET, 'regle': REGLE, 'empreinte': empreinte(), 'bilan': B,
+                                  'bilan_par_seuil': BS, 'bascule': dict(BA, empreinte=_RC().empreinte_bascule())},
                                  ensure_ascii=False).encode('utf-8'), content_type='application/json; charset=utf-8')
-    cf.put(CLE_PAGE, page_admin(lignes, B, maintenant).encode('utf-8'), content_type='text/html; charset=utf-8')
+    cf.put(CLE_PAGE, page_admin(lignes, B, maintenant, BS, BA).encode('utf-8'), content_type='text/html; charset=utf-8')
     n_j = sum(1 for j in J if j['type'] == 'jugement')
     bref = (f"radar des repères NBA : {len(prets)} match(s) examiné(s), {n_examines} cas, {len(nouveaux)} repère(s) figé(s), "
             f"{n_j} jugé(s) ; journal {B['figes']} figés, {B['juges']} jugés")
@@ -757,8 +828,8 @@ def passage(cf, maintenant=None, envoyer=None, journal=print, brut=None):
     avant = max((l['fige_le'] for l in lignes if l.get('type') == 'temoin' and str(l.get('fige_le') or '') < quand), default=None)
     juges = [(par_id[j['id']], j) for j in lignes
              if j.get('type') == 'jugement' and j['id'] in par_id and avant is not None and str(j.get('juge_le')) > avant]
-    texte = message(nouveaux, n_examines, len(prets), juges, B, maintenant)
-    if mots_interdits(texte, [r['nom'] for r, _ in juges] + [r['nom'] for r in nouveaux]):
+    texte = message(nouveaux, n_examines, len(prets), juges, B, maintenant, BS, BA)
+    if mots_interdits(texte, [r['nom'] for r, _ in juges] + _RC().noms_cites(nouveaux)):
         journal('::warning::radar des repères NBA : message retenu (mot interdit dans le texte)')
         journal(bref)
         return 'retenu'
