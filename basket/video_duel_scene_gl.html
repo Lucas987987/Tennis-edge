@@ -25,7 +25,11 @@
      ressemblance voulue avec un vrai joueur, aucun logo, aucune marque. Les gestes de combat et de basket (direct,
      crochet, coup de pied, tir à 3 points, dunk, contre, réaction au coup, chute au K.O.) sont construits sur le
      squelette par-dessus les mouvements captés (rotations d'os animées, cinématique inverse vers la cible), aux mêmes
-     instants que les autres scènes. Jamais servie par le site. -->
+     instants que les autres scènes. Jamais servie par le site.
+     1092 (19/12/2026, Lucas : « Fais tout pour améliorer les choses. ») : 3 points lisible (dribble 0,5 s + pivot
+     0,35 s dès que la fenêtre le permet : phasesTir3G), transition captée du K.O. (poseGagnantG), écran géant atténué
+     sous les étiquettes (opaciteEcranG), miniature du panier décisif en haute qualité (couvertureG), trois thèmes
+     d'arène (THEMES_G, themeG), visages (secousse, tête basse, bouche : uBouche). -->
 <style>html,body{margin:0;background:#05040F}canvas{display:block}</style>
 </head>
 <body>
@@ -336,7 +340,9 @@ function finRoundG(k, t) {
 function posesJoueursG(x, ctx, PS) {
   const out = [null, null];
   const ia = ctx.ko || ctx.intro ? -1 : actionDe(x), a = ia >= 0 ? S.attaques[ia] : null;
-  const ordre = a ? [1 - a.qui, a.qui] : [0, 1];                 // le défenseur d'abord (l'attaquant vise son corps)
+  // le défenseur d'abord (l'attaquant vise son corps) ; 1092 : au K.O., le perdant d'abord (le gagnant le regarde tomber)
+  const gk = S.gagnant === null || S.gagnant === undefined ? -1 : S.gagnant;
+  const ordre = a ? [1 - a.qui, a.qui] : ctx.ko && gk === 0 ? [1, 0] : [0, 1];
   for (const k of ordre) out[k] = poseJoueurG(k, x, ctx, PS, ia, out);
   return out;
 }
@@ -663,10 +669,14 @@ function poseKOG(k, x, ctx, F2, res) {
 // =====================================================================================================================
 const DUEL_G = {pret: false, plans: {}, erreur: ''};
 const NOIRE_G = 60 / 145;                         // le tempo de la musique (basket/video_duel.py, BPM_1088) : rebonds des bandeaux
-// le 3 points, en fractions de [début de l'attaque, lâcher du ballon] : dribble court jusqu'à « dribble », pivot jusqu'à
-// « pivot », puis le tir ; « un » / « deux » : la tranche du dribble capté jouée (un ou deux rebonds, deux si la fenêtre
-// du dribble dure au moins « seuil » s). basket/video_duel.py (TIR3_1090) pose le son des rebonds aux mêmes instants.
-const TIR3_G = {dribble: 0.30, pivot: 0.56, un: [0.75, 1.40], deux: [0.05, 1.40], seuil: 0.42};
+// le 3 points : 1092 (19/12/2026, Lucas : « Fais tout pour améliorer les choses. ») — des DURÉES (s) au lieu des fractions
+// de 1090 : 0,5 s de dribble, 0,35 s de pivot, 0,15 s d'armé du tir au moins quand la fenêtre le permet (basket/video_duel.py :
+// fenetres_tir3_1092 la prend sur le plan précédent), sinon raccourci (15 centièmes de la fenêtre à l'armé, le reste : 6 dixièmes au dribble à 1 rebond
+// puis pivot), et sous « min » s de dribble ni dribble ni pivot (le tir directement) ; la tranche du dribble capté
+// jouée : « deux » rebonds (dribble ≥ « seuil » s), « un » rebond (≥ « serre » s), sinon « court » (serré autour du
+// rebond) ; « pv » : la tranche du pivot capté où le corps tourne. basket/video_duel.py (TIR3_1092, phases_tir3_1092)
+// pose le son des rebonds et le crissement du pivot aux mêmes instants (test 1092).
+const TIR3_G = {dribble: 0.50, pivot: 0.35, tir: 0.15, un: [0.75, 1.40], deux: [0.05, 1.40], court: [1.05, 1.40], seuil: 0.80, serre: 0.45, pv: [0.22, 0.95], min: 0.16};
 const VMIN_G = 0.85, VMAX_G = 2.4;                // vitesse de lecture des gestes captés (fois le geste d'origine)
 // les gestes captés de chaque panier à 2 points, par variante du scénario (choisi par hache : toujours le même)
 const COUPS_G = {direct: ['DU_Direct', 'DU_Jab', 'DU_Droit'], crochet: ['DU_Coude', 'DU_Coude2', 'DU_Droit'],
@@ -789,27 +799,38 @@ function dribbleBandeauG(k, t) {
   if (!c || !c.sol || c.sol.length < 2) return null;
   for (const r of S.rounds) {
     if (t < r.t0 || t >= r.t_combat) continue;
-    const a = S.attaques.find(a_ => a_.t0 >= r.t_combat - 1e-6 && a_.t0 < r.t_fin);
+    const a = S.attaques.find(a_ => a_.t >= r.t_combat - 1e-6 && a_.t < r.t_fin);   // 1092 : par l'instant du coup
     if ((a ? a.qui : (r.q + 1) % 2) !== k) return null;
     const per = c.sol[1] - c.sol[0], s = c.sol[0] + (t - (r.t0 + NOIRE_G)) * per / NOIRE_G;
     const lo = c.sol[0] - 0.3, sp = lo + (((s - lo) % per) + per) % per;
-    const w = lisseG((t - r.t0) / 0.2) * (1 - lisseG((t - (r.t_combat - 0.16)) / 0.16));
+    const fin = a ? Math.min(r.t_combat, a.t0) : r.t_combat;             // 1092 : un 3 points peut prendre la fin du bandeau
+    const w = lisseG((t - r.t0) / 0.2) * (1 - lisseG((t - (fin - 0.16)) / 0.16));
     return {c, s: sp, w};
   }
   return null;
 }
 // le dribble court et le pivot du 3 points (temps des clips), d'après TIR3_G
+// 1092 : les phases (mêmes calculs que basket/video_duel.phases_tir3_1092) : A début, B fin du dribble, Cp fin du pivot
+function phasesTir3G(p) {
+  const A = p.t0, rel = p.ti - p.vol, L = Math.max(0.05, rel - A), D = TIR3_G.dribble, P = TIR3_G.pivot, Tt = TIR3_G.tir;
+  let d, pv;
+  if (L >= D + P + Tt) { const ex = L - (D + P + Tt); d = D + 0.4 * ex; pv = P + 0.2 * ex; }
+  else { const reste = (D + P) / (D + P + Tt) * L; d = Math.min(D, 0.6 * reste); pv = Math.min(P, reste - d); if (d < TIR3_G.min) { d = 0; pv = 0; } }
+  return {A, B: A + d, Cp: A + d + pv, rel, L, deux: d >= TIR3_G.seuil};
+}
 function tir3DuelG(p, x) {
-  const rel = p.ti - p.vol, A = p.t0, L = Math.max(0.05, rel - A), B = A + TIR3_G.dribble * L, Cp = A + TIR3_G.pivot * L;
+  const ph = phasesTir3G(p), {A, B, Cp, rel} = ph;
   const c = clipDG('DU_Dribble'), pv = clipDG('DU_Pivot');
-  if (!c || !pv) return null;
-  const tr = (B - A) >= TIR3_G.seuil ? TIR3_G.deux : TIR3_G.un;
-  const sD = lerp(tr[0], tr[1], cl((x - A) / Math.max(1e-3, B - A)));
-  const wD = lisseG((x - A) / Math.max(0.02, 0.2 * (B - A))) * (1 - lisseG((x - B) / Math.max(0.02, 0.12 * L)));
-  const sP = lerp(0, pv.dur, cl((x - B) / Math.max(1e-3, Cp - B)));
-  const wP = lisseG((x - (B - 0.05 * L)) / Math.max(0.02, 0.12 * L)) * (1 - lisseG((x - Cp) / Math.max(0.02, 0.16 * L)));
-  const wT = lisseG((x - (Cp - 0.06 * L)) / Math.max(0.02, 0.16 * L));        // le tir construit prend la main
-  return {A, B, Cp, rel, c, pv, sD, wD, sP, wP, wT};
+  if (!c || !pv || B - A < 1e-3) return null;                                   // 1092 : fenêtre trop courte, le tir seul
+  const dD = B - A, dP = Math.max(1e-3, Cp - B), dT = Math.max(0.03, rel - Cp);
+  const tr = dD >= TIR3_G.seuil ? TIR3_G.deux : dD >= TIR3_G.serre ? TIR3_G.un : TIR3_G.court;
+  const sD = lerp(tr[0], tr[1], cl((x - A) / dD));
+  // fondus : la garde → le dribble (début), le dribble → le pivot (autour de B), le pivot → le tir construit (autour de Cp)
+  const wD = lisseG((x - A) / Math.max(0.02, 0.15 * dD)) * (1 - lisseG((x - (B - 0.1 * dP)) / Math.max(0.02, 0.4 * dP)));
+  const fP = cl((x - B) / dP), sP = lerp(TIR3_G.pv[0], TIR3_G.pv[1], fP);
+  const wP = lisseG((x - (B - 0.2 * dP)) / Math.max(0.02, 0.4 * dP)) * (1 - lisseG((x - (Cp - 0.1 * dP)) / Math.max(0.02, 0.1 * dP + 0.45 * dT)));
+  const wT = lisseG((x - (Cp - 0.15 * dP)) / Math.max(0.02, 0.15 * dP + 0.45 * dT));   // le tir construit prend la main
+  return {A, B, Cp, rel, c, pv, sD, wD, sP, wP, wT, fP, t0tir: Math.max(p.t0, Cp - 0.12)};
 }
 // la vrille du dunk : un tour complet capté pendant la montée, puis le marteau construit
 function vrilleDuelG(p, x) {
@@ -876,7 +897,14 @@ function balleDribbleG(c, s, F) {
 function poseJoueurDuelG(k, x, ctx, PS, ia, deja) {
   const F2 = PS[k];
   const res = {k, F2, ballon: null, corps: null, flash: F2.flash || 0, yaw: 0, dx: 0};
-  if (ctx.ko) return poseKODuelG(k, x, ctx, F2, res);
+  if (ctx.ko) {
+    // 1092 : l'entrée dans le K.O. fondue (0,25 s) depuis la pose du combat (fin de quart, garde, humeur) : pas de saut
+    const R_ = poseKODuelG(k, x, ctx, F2, res, PS, deja), u = ctx.t - S.ko;
+    if (u >= KO_G.entree) return R_;
+    const Rc = poseJoueurDuelG(k, x, Object.assign({}, ctx, {ko: false}), PS, -1, deja), w = lisseG(u / KO_G.entree);
+    R_.dx = lerp(Rc.dx || 0, R_.dx || 0, w); R_.yaw = lerp(Rc.yaw || 0, R_.yaw || 0, w); R_.bouche = lerp(Rc.bouche || 0, R_.bouche || 0, w);
+    return finirG(R_, melangePosesG(Rc.P, R_.P, w), F2);
+  }
   const a = ia >= 0 ? S.attaques[ia] : null, p = a ? planG(ia) : null;
   // la base : la garde captée, et l'humeur (fin de quart, abattu) comme en 1089
   const base = gardeDuelG(k, x);
@@ -904,6 +932,11 @@ function poseJoueurDuelG(k, x, ctx, PS, ia, deja) {
     const autre = deja[1 - k];
     if (a.qui === k) P = attaqueDuelG(P, base, p, k, x, F2, autre, res, ia);
     else P = reactionDuelG(P, p, k, x, F2, res, ia);
+  }
+  // 1092 : la TÊTE BASSE de celui qui encaisse une série (ou dont la barre est vide), hors de ses propres gestes
+  if (!ctx.intro && libre) {
+    const ab = Math.max(abattuLisseG(k, ctx.hud), perdu ? 0.8 : 0);
+    if (ab > 0.01) { tourneAxeG(P, OSG('neck_01'), AX_G.x, 0.34 * ab); tourneAxeG(P, OSG('Head'), AX_G.x, 0.2 * ab); }
   }
   regardG(P, k, F2, PS[1 - k]);
   if (!res.ballon && F2.ballon && !(a && a.qui === k)) res.ballon = 'deux_set';
@@ -957,11 +990,15 @@ function attaqueDuelG(P, base, p, k, x, F2, o, res, ia) {
     const Pt = poseCapteeG(base);
     const pieds = piedsAvantG(Pt);
     const resT = {k, F2, ballon: null};
-    tirG(Pt, k, x, a, p.v, {t0: p.t0, ti: p.ti, t1: p.t1, pre: p.pre, post: p.post, vol: p.vol}, F2, resT, pieds);
-    if (!t3 || t3.wT >= 0.999) { res.ballon = resT.ballon; return Pt; }
-    const Pc = poseCapteeG(base.concat([coucheDG('DU_Dribble', t3.sD, t3.wD), coucheDG('DU_Pivot', t3.sP, t3.wP, {racine: true})]));
+    // 1092 : le tir construit commence à la fin du pivot (ses clés : ramassé, ballon au front, lâcher) ; sans pivot, au
+    // début de l'attaque comme en 1089
+    const t0t = t3 ? t3.t0tir : p.t0;
+    tirG(Pt, k, x, a, p.v, {t0: t0t, ti: p.ti, t1: p.t1, pre: p.ti - t0t, post: p.post, vol: p.vol}, F2, resT, pieds);
+    if (!t3 || t3.wT >= 0.999) { res.ballon = resT.ballon || (t3 ? 'deux' : resT.ballon); return Pt; }
+    // 1092 : le pivot sans translation au sol (la tranche jouée ferait glisser le joueur quand le tir reprend la main)
+    const Pc = poseCapteeG(base.concat([coucheDG('DU_Dribble', t3.sD, t3.wD), coucheDG('DU_Pivot', t3.sP, t3.wP)]));
     // il protège le ballon de côté pendant le dribble, le pivot le remet face à l'adversaire
-    res.yaw = 1.75 * (t3.wD * 0.6 + t3.wP * (1 - t3.sP / t3.pv.dur)) * (1 - t3.wT);
+    res.yaw = 1.75 * (t3.wD * 0.6 + t3.wP * (1 - t3.fP)) * (1 - t3.wT);
     const Pm = melangePosesG(Pc, Pt, t3.wT);
     if (t3.wT > 0.5) res.ballon = resT.ballon || 'deux';
     else if (t3.wD > 0.5) { res.ballon = 'local'; res.ballonL = balleDribbleG(t3.c, t3.sD, fkG(Pm)); }
@@ -984,6 +1021,32 @@ function attaqueDuelG(P, base, p, k, x, F2, o, res, ia) {
 }
 // le défenseur : le coup reçu capté (2 et 3 points), le reste construit (dunk qui l'écrase, contre, lancer franc)
 function reactionDuelG(P, p, k, x, F2, res, ia) {
+  const P2 = reactionDuelBaseG(P, p, k, x, F2, res, ia);
+  secousseG(P2, p.a, x - p.ti, res);                                 // 1092 : la tête secouée par le coup
+  return P2;
+}
+// 1092 (19/12/2026, Lucas : « Fais tout pour améliorer les choses. ») — LES VISAGES. Le modèle n'a pas d'expressions
+// (aucune cible de morphose, aucun os de mâchoire : 23 os, la tête est un seul os « Head ») ; ce qui est possible sans
+// nouveau modèle : des mouvements de tête et de cou plus expressifs — SECOUSSE au coup reçu (oscillation amortie de la
+// tête, plus forte sur un dunk ou un 3 points), tête rejetée en arrière au CRI de victoire (poseGagnantG), TÊTE BASSE
+// quand il encaisse une série (abattuLisseG) — et une BOUCHE qui s'ouvre en déplaçant les sommets du bas du visage
+// (vertex shader du personnage : uBouche), au cri de victoire et brièvement sous un gros coup.
+const SECOUSSE_G = {lf: 0.25, '2': 1.0, '3': 0.9, dunk: 1.25, contre: 0.8};
+function secousseG(P, a, w, res) {
+  if (w < 0 || w > 0.7) return;
+  const f = a.genre in SECOUSSE_G ? SECOUSSE_G[a.genre] : 0.8, e = f * Math.exp(-w * 7.5) * cl(w / 0.02);
+  tourneAxeG(P, OSG('Head'), AX_G.z, 0.17 * e * Math.sin(w * 40));
+  tourneAxeG(P, OSG('Head'), AX_G.y, 0.13 * e * Math.sin(w * 29 + 0.6));
+  tourneAxeG(P, OSG('neck_01'), AX_G.x, -0.14 * e * Math.sin(w * 34 + 0.3));
+  if (a.genre !== 'lf') res.bouche = Math.max(res.bouche || 0, 0.45 * f * Math.exp(-w * 6) * cl(w / 0.03));
+}
+// l'abattement lissé (série encaissée) : moyenne sur 0,6 s (l'humeur change d'un coup à chaque panier)
+function abattuLisseG(k, h) {
+  let s_ = 0;
+  for (let j = 0; j < 6; j++) s_ += humeurG(k, h - j * 0.12).abattu;
+  return s_ / 6;
+}
+function reactionDuelBaseG(P, p, k, x, F2, res, ia) {
   const a = p.a;
   if (p.recu && x >= p.ti - 0.07) {
     const c = MODG.clips[p.recu], post = Math.max(0.08, p.t1 - p.ti);
@@ -1000,9 +1063,9 @@ function reactionDuelG(P, p, k, x, F2, res, ia) {
 }
 // le K.O. — le perdant : il vacille, le coup du K.O. (S.ko + 0,35) le sonne (Stunned), puis il est balayé (Sweep_Fall)
 // et touche le sol à S.ko + 1,85 (le bruit de la chute), puis reste allongé et respire ; le gagnant : 1089
-function poseKODuelG(k, x, ctx, F2, res) {
+function poseKODuelG(k, x, ctx, F2, res, PS, deja) {
   const u = ctx.t - S.ko, perd = S.gagnant === null || S.gagnant === undefined || k !== S.gagnant;
-  if (!perd) return poseKOG(k, x, ctx, F2, res);
+  if (!perd) return clipDG(KO_G.coup) ? poseGagnantG(k, x, ctx, F2, res, PS, deja) : poseKOG(k, x, ctx, F2, res);
   const so = clipDG('DU_Sonne'), ch = MODG.clips.DU_Chute;
   const c = gardeDuelG(k, x);
   c.push({nom: 'MX_Abattu', u: 0.3, boucle: false, w: 0.5 * lisseG(u / 0.3) * (1 - lisseG((u - 0.3) / 0.1)), jambes: 0});
@@ -1018,6 +1081,81 @@ function poseKODuelG(k, x, ctx, F2, res) {
   res.ballonM = null;
   return res;
 }
+// 1092 (19/12/2026, Lucas : « Fais tout pour améliorer les choses. ») — LA TRANSITION DU K.O. (le gagnant). Avant :
+// il passait d'un coup de la garde captée à la célébration. Maintenant, enchaîné, avec des fondus d'au moins 0,3 s :
+//   1. le COUP DU K.O. : un direct capté (Punching) dont le contact tombe sur S.ko + 0,35 (le bruit du K.O., l'instant
+//      où le perdant est sonné), il avance pour que le poing arrive ;
+//   2. il GARDE LA POSE DE FRAPPE une fraction de seconde (le geste capté ralentit jusqu'à presque se figer) ;
+//   3. il SE REDRESSE : fondu de la garde (Boxing) et du geste vers une pose neutre (l'attente captée MX_Idle) ;
+//   4. il REGARDE L'ADVERSAIRE TOMBER (la tête et le cou suivent la tête du perdant, jusqu'au sol à S.ko + 1,85) ;
+//   5. il SERRE LE POING (poing serré capté), puis LÈVE LES BRAS (victoire captée) et rejette la tête en arrière en
+//      criant (bouche ouverte : uBouche). (La joie captée n'est plus enchaînée après la victoire : mélangées, les deux
+//      captations font pivoter la main d'un demi-tour d'une image à l'autre — mesuré, test 1092.)
+// Instants en secondes après S.ko ; chaque phase entre par un fondu « lisse » (smoothstep) d'au moins 0,3 s.
+const KO_G = {entree: 0.25, coup: 'DU_Direct', contact: 0.35, garde: [0.35, 0.68], neutre: [0.68, 1.03], regard: [0.75, 1.1, 1.85, 2.2],
+              poing: [1.7, 2.05], bras: [2.05, 2.4], cri: [2.4, 2.7, 3.1, 3.45]};
+let TETE_KO_G = null;
+function teteKOG(k) {                                                // la tête du perdant à S.ko + contact (monde)
+  const cle = S.ko + '|' + k;
+  if (TETE_KO_G && TETE_KO_G.cle === cle) return TETE_KO_G.p;
+  const tc = S.ko + KO_G.contact, l = 1 - k, PSc = posesA3De(tc, tempsScene(tc))(tc), ctxc = {t: tc, T: tc, hud: tc, ral: false, intro: false, ko: true};
+  const Jl = poseKODuelG(l, tc, ctxc, PSc[l], {k: l, F2: PSc[l], ballon: null, corps: null, flash: 0, yaw: 0, dx: 0}, PSc, [null, null]);
+  const p = versMondeG(Jl.place, adG(Jl.F.X[OSG('Head')], m3vG(Jl.F.R[OSG('Head')], [0, 0.03, 0.04])));
+  TETE_KO_G = {cle, p};
+  return p;
+}
+function poseGagnantG(k, x, ctx, F2, res, PS, deja) {
+  const u = ctx.t - S.ko, c = MODG.clips[KO_G.coup], o = PS ? PS[1 - k] : null, dir = k === 0 ? 1 : -1;
+  // 1-2. le direct calé sur le contact, puis la pose tenue : le temps du clip avance à peine après le contact
+  const sc = c.contact, avant = Math.min(sc, KO_G.contact * VMAX_G);
+  const sCoup = u < KO_G.contact ? sc - avant * (1 - u / KO_G.contact)
+                                 : sc + Math.min(c.dur - sc, 0.18) * (1 - Math.exp(-(u - KO_G.contact) * 2.2));
+  const wCoup = lisseG(u / 0.12) * (1 - lisseG((u - KO_G.neutre[0]) / (KO_G.neutre[1] - KO_G.neutre[0])));
+  // 3. la pose neutre (attente captée), 5. le poing serré, puis la victoire
+  const wN = lisseG((u - KO_G.neutre[0]) / (KO_G.neutre[1] - KO_G.neutre[0]));
+  const wP = lisseG((u - KO_G.poing[0]) / (KO_G.poing[1] - KO_G.poing[0]));
+  const wV = lisseG((u - KO_G.bras[0]) / (KO_G.bras[1] - KO_G.bras[0]));
+  const couches = gardeDuelG(k, x).map(cc => Object.assign(cc, {w: cc.w * (1 - wN)}));
+  couches.push({nom: 'MX_Idle', u: (ctx.t + k * 2.3) / MODG.clips.MX_Idle.dur, boucle: true, w: wN});
+  if (wCoup > 0.001) couches.push(coucheDG(KO_G.coup, cl(sCoup, 0, c.dur), wCoup));
+  if (wP > 0.001) couches.push({nom: 'MX_Poing', u: lerp(0.55, 0.8, cl((u - KO_G.poing[0]) / 0.9)), boucle: false, w: wP * (1 - wV)});
+  if (wV > 0.001) couches.push({nom: 'MX_Victoire', u: lerp(0.2, 0.85, cl((u - KO_G.bras[0]) / 3.0)), boucle: false, w: wV});
+  const P = poseCapteeG(couches);
+  // il entre dans la distance pour que le poing arrive sur la tête du perdant À L'INSTANT DU COUP (calculée une fois),
+  // puis la pose est tenue sur ce point (le perdant part en arrière) et il revient ; la fin du geste par cinématique
+  // inverse autour du contact (comme attaqueDuelG)
+  const J = deja ? deja[1 - k] : null, teteP = teteKOG(k);
+  if (c.cible && (teteP || o)) {
+    const portee = Math.hypot(c.cible[0], c.cible[2]), cx = teteP ? teteP[0] : o.x;
+    const corr = cl((cx - F2.x) * dir - (portee + 0.08) * KG, 0, 0.9 * KG);
+    res.dx = dir * corr * clesG(u, [[0, 0], [KO_G.contact, 1, eo], [KO_G.garde[1], 1], [KO_G.neutre[1] + 0.3, 0, eio]]);
+    res.yaw = Math.atan2(-c.cible[0], c.cible[2]) * wCoup;
+  }
+  const wc = wCoup * clesG(u, [[0.05, 0], [KO_G.contact, 1, eo], [KO_G.garde[1], 1], [KO_G.neutre[1], 0]]);
+  if (teteP && wc > 0.01) {
+    const F2c = Object.assign({}, F2, {x: F2.x + (res.dx || 0)}), sd = (c.effecteur || 'hand_l').slice(-1);
+    const cib = yawPtG(versJoueurG(k, F2c, teteP), -(res.yaw || 0));
+    brasG(P, sd, adG(cib, [0, -0.02, -0.07]), POLE_G[sd], wc); poingG(P, sd);
+  }
+  // 4. il regarde l'adversaire tomber : la tête et le cou vers la tête du perdant
+  const wR = lisseG((u - KO_G.regard[0]) / (KO_G.regard[1] - KO_G.regard[0])) * (1 - lisseG((u - KO_G.regard[2]) / (KO_G.regard[3] - KO_G.regard[2])));
+  if (J && J.F && wR > 0.001) {
+    const F = fkG(P), Fx = Object.assign({}, F2, {x: F2.x + (res.dx || 0)});
+    const cible = versJoueurG(k, Fx, versMondeG(J.place, J.F.X[OSG('Head')])), tete = F.X[OSG('Head')];
+    const d = sbG(cible, tete), tang = -Math.atan2(d[1], Math.max(0.2, Math.hypot(d[0], d[2]))), lat = Math.atan2(d[0], Math.max(0.2, d[2]));
+    tourneAxeG(P, OSG('neck_01'), AX_G.x, cl(tang, -0.6, 0.9) * 0.45 * wR);
+    tourneAxeG(P, OSG('Head'), AX_G.x, cl(tang, -0.6, 0.9) * 0.4 * wR);
+    tourneAxeG(P, OSG('neck_01'), AX_G.y, cl(lat, -0.6, 0.6) * 0.5 * wR);
+  }
+  // 5. le cri : la tête rejetée en arrière, la bouche ouverte
+  const wC = lisseG((u - KO_G.cri[0]) / (KO_G.cri[1] - KO_G.cri[0])) * (1 - lisseG((u - KO_G.cri[2]) / (KO_G.cri[3] - KO_G.cri[2])));
+  if (wC > 0.001) { tourneAxeG(P, OSG('neck_01'), AX_G.x, -0.32 * wC); tourneAxeG(P, OSG('Head'), AX_G.x, -0.22 * wC); }
+  res.bouche = 0.85 * wC;
+  res.flash = 0;
+  res.ballonM = null;
+  return finirG(res, P, F2);
+}
+
 // l'effecteur de l'attaque i (traînée lumineuse) : le point de pointsG qui frappe
 function effecteurG(i) {
   if (!DUEL_G.pret) return null;
@@ -1068,7 +1206,7 @@ function peauG(J, mir) {
 const VS_PERSO_G = `#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aU;
 layout(location=3) in vec4 aB; layout(location=4) in vec4 aWt; layout(location=5) in float aCls;
-uniform mat4 uOs[24]; uniform mat4 uVP;
+uniform mat4 uOs[24]; uniform mat4 uVP; uniform float uBouche;
 out vec3 vW, vN, vB; out vec2 vU; out float vCls;
 void main(){
   vec4 wt = aWt / max(dot(aWt, vec4(1.0)), 1e-4);
@@ -1082,6 +1220,14 @@ void main(){
     else p += normalize(aN) * 0.012;
   }
   else if (k < 2.5 && p.y > 0.96 && p.y < 1.42 && ax < 0.22) p += normalize(aN) * 0.007;
+  // 1092 : la BOUCHE qui s'ouvre (cri de victoire, coup reçu) — le modèle n'a ni os de mâchoire ni expressions : les
+  // sommets du bas du visage (sous la ligne des lèvres, y < 1,6223 m au repos, devant, effilés vers les commissures et le
+  // cou) tournent autour de l'axe de la mâchoire (y 1,655, z −0,005) ; la ligne des lèvres s'étire (cavité sombre peinte)
+  if (uBouche > 0.001 && p.y > 1.52 && p.y < 1.6223 && p.z > -0.03 && ax < 0.075) {
+    float wb = smoothstep(1.53, 1.585, p.y) * (1.0 - smoothstep(0.022, 0.06, ax)) * smoothstep(-0.02, 0.04, p.z) * uBouche;
+    float an = 0.30 * wb, ca = cos(an), sa = sin(an); vec2 q = p.yz - vec2(1.655, -0.005);
+    p.yz = vec2(1.655, -0.005) + vec2(q.x * ca - q.y * sa, q.y * ca + q.x * sa);
+  }
   vec4 w = S * vec4(p, 1.0);
   vW = w.xyz; vN = mat3(S) * aN; vU = aU; vB = aP; vCls = aCls;
   gl_Position = uVP * w;
@@ -1095,7 +1241,7 @@ in vec3 vW, vN, vB; in vec2 vU; in float vCls;
 uniform int uMode; uniform sampler2D uTx, uNum;
 uniform vec3 uMaillot, uAccent, uShort, uNeon, uChaussure, uCheveux;
 uniform vec3 uKey, uKeyCol, uFill, uRimDir, uRimCol, uEye, uBrume;
-uniform vec4 uPt; uniform vec3 uPtCol; uniform float uFlash, uPeauK, uFantome, uMiroir;
+uniform vec4 uPt; uniform vec3 uPtCol; uniform float uFlash, uPeauK, uFantome, uMiroir, uBouche;
 out vec4 o;
 vec3 lin(vec3 c){ return pow(max(c, vec3(0.0)), vec3(2.2)); }
 void main(){
@@ -1134,6 +1280,12 @@ void main(){
       } else { tissu = 1.0; base = vec3(0.93, 0.93, 0.96); spec = 0.05; if (p.y > 0.30 && p.y < 0.335) base = uAccent; }
     } else if (k == 5 && p.y > 1.30 && ax > 0.55) { tissu = 1.0; base = uNeon; spec = 0.1; }
     if (tete && p.y > 1.728 && p.y < 1.766) { tissu = 1.0; base = uNeon; spec = 0.1; }
+    // 1092 : la cavité de la bouche ouverte (la bande des lèvres, étirée par le vertex shader), en lentille
+    if (uBouche > 0.02 && tete && p.z > 0.05 && ax < 0.03) {
+      float lent = 0.0035 * (1.0 - (ax / 0.03) * (ax / 0.03));
+      float m = 1.0 - smoothstep(lent * 0.6, lent + 0.0008, abs(p.y - 1.6215));
+      base = mix(base, vec3(0.16, 0.035, 0.04), m * smoothstep(0.02, 0.25, uBouche)); spec = mix(spec, 0.02, m);
+    }
   }
   vec3 c = lin(base);
   float wrap = max((dot(n, uKey) + 0.3) / 1.3, 0.0);
@@ -1162,7 +1314,7 @@ void main(){ vec4 w = uM * vec4(aP, 1.0); vW = w.xyz; vN = mat3(uM) * aN; vC = a
 const FS_STAT_G = `#version 300 es
 precision highp float;
 in vec3 vW, vN, vC, vO; in vec2 vU; in float vE;
-uniform int uMode; uniform sampler2D uTx; uniform float uT, uExc; uniform vec3 uEye, uBrume, uKey, uKeyCol, uCol;
+uniform int uMode; uniform sampler2D uTx; uniform float uT, uExc, uOpa; uniform vec3 uEye, uBrume, uKey, uKeyCol, uCol;
 out vec4 o;
 vec3 lin(vec3 c){ return pow(max(c, vec3(0.0)), vec3(2.2)); }
 void main(){
@@ -1188,7 +1340,7 @@ void main(){
   col = mix(col, lin(uBrume), f);
   col *= 1.18;
   col = clamp((col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14), 0.0, 1.0);
-  o = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);
+  o = vec4(pow(col, vec3(1.0 / 2.2)) * uOpa, 1.0);                  // 1092 : l'écran géant atténué (opacité vue, sur le noir)
 }`;
 // le parquet : lames et lignes (texture), flaques de lumière, faisceaux, ombre portée, reflets des projecteurs ;
 // l'alpha laisse voir le reflet des joueurs dessiné juste avant (miroir)
@@ -1395,15 +1547,9 @@ async function initG() {
   PRG.perso = shaderG(VS_PERSO_G, FS_PERSO_G); PRG.stat = shaderG(VS_STAT_G, FS_STAT_G); PRG.sol = shaderG(VS_SOL_G, FS_SOL_G);
   PRG.foule = shaderG(VS_FOULE_G, FS_FOULE_G); PRG.sprite = shaderG(VS_SPRITE_G, FS_SPRITE_G); PRG.fais = shaderG(VS_FAIS_G, FS_FAIS_G);
   PRG.conf = shaderG(VS_CONF_G, FS_CONF_G); PRG.ombre = shaderG(VS_OMBRE_G, FS_OMBRE_G); PRG.fxaa = shaderG(VS_ECRAN_G, FS_FXAA_G);
-  // la cible de rendu intermédiaire (couleur + profondeur) pour l'anti-crénelage
-  const ct = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ct); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, CVG.width, CVG.height);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, CVG.width, CVG.height);
-  const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ct, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  GEOG.cible = {fb, tex: ct, vao: gl.createVertexArray()};
+  // la cible de rendu intermédiaire (couleur + profondeur) pour l'anti-crénelage (1092 : cibleG, aussi pour la miniature)
+  GEOG.cible = null;
+  cibleG(RES_G.k);
   // le modèle
   if (!MODG) {
     const r = await fetch('../algo/modeles/joueurs3d.bin', {cache: 'force-cache'});
@@ -1447,17 +1593,18 @@ const SOL_G = {cx: 0, cz: 0, w: 10800, h: 6600, px: 2048};
 function texParquetG() {
   const Wp = SOL_G.px, Hp = Math.round(SOL_G.px * SOL_G.h / SOL_G.w), c = toile(Wp, Hp), x = c.getContext('2d');
   const X = v => (v + SOL_G.w / 2) / SOL_G.w * Wp, Z = v => (v + SOL_G.h / 2) / SOL_G.h * Hp, s = Wp / SOL_G.w;
-  x.fillStyle = '#7A4E2C'; x.fillRect(0, 0, Wp, Hp);
+  const Th = THEME_G, [L0, L1] = Th.lames;                          // 1092 : les lames du thème
+  x.fillStyle = Th.fond; x.fillRect(0, 0, Wp, Hp);
   for (let z = -SOL_G.h / 2, j = 0; z < SOL_G.h / 2; z += 80, j++) {                    // les lames (dans la longueur)
     let x0 = -SOL_G.w / 2 - hache(j, 3) * 900;
     while (x0 < SOL_G.w / 2) { const ln = 700 + 900 * hache(j, Math.floor(x0)); const tnt = hache(j * 31, Math.floor(x0 * 7));
-      x.fillStyle = `rgb(${Math.round(150 + 40 * tnt)},${Math.round(98 + 28 * tnt)},${Math.round(56 + 18 * tnt)})`;
+      x.fillStyle = `rgb(${Math.round(L0[0] + L1[0] * tnt)},${Math.round(L0[1] + L1[1] * tnt)},${Math.round(L0[2] + L1[2] * tnt)})`;
       x.fillRect(X(x0) + 0.5, Z(z) + 0.5, ln * s - 1, 80 * s - 1); x0 += ln; }
   }
-  const [cA, cB] = [S.couleurs[0].aplat, S.couleurs[1].aplat];
+  const [cA, cB] = [Th.peinture[0], Th.peinture[1]];               // 1092 : la peinture du thème (raquettes, rond central)
   const Xl = 4667, Zl = 2500;
   x.globalAlpha = 0.85;
-  for (const [sg, col] of [[-1, cA], [1, cB]]) { x.fillStyle = col; x.fillRect(Math.min(X(sg * Xl), X(sg * (Xl - 1933))), Z(-816), 1933 * s, 1632 * s); }
+  for (const [sg, col] of [[-1, cA], [1, cA]]) { x.fillStyle = col; x.fillRect(Math.min(X(sg * Xl), X(sg * (Xl - 1933))), Z(-816), 1933 * s, 1632 * s); }
   x.beginPath(); x.moveTo(X(0), Z(0)); x.arc(X(0), Z(0), 600 * s, Math.PI / 2, 1.5 * Math.PI); x.closePath(); x.fillStyle = cA; x.fill();
   x.beginPath(); x.moveTo(X(0), Z(0)); x.arc(X(0), Z(0), 600 * s, -Math.PI / 2, Math.PI / 2); x.closePath(); x.fillStyle = cB; x.fill();
   x.globalAlpha = 1;
@@ -1482,11 +1629,13 @@ function atlasFouleG() {
 function areneG() {
   const A = ASSETS3, gs = new GeoG();
   A.marches.forEach((quads, r) => {
-    const y0 = (26 + 5 * (r % 2) + r) / 255, y1 = (20 + 2 * r) / 255;
-    for (const q of quads) { gs.quad(q.plateau[0], q.plateau[1], q.plateau[2], q.plateau[3], [y0, y0 - 6 / 255, y0 + 24 / 255]);
-      gs.quad(q.contre[0], q.contre[1], q.contre[2], q.contre[3], [y1 * 1.3, (y1 - 6 / 255) * 1.3, (y1 + 20 / 255) * 1.3]); }
+    const y0 = (26 + 5 * (r % 2) + r) / 255, y1 = (20 + 2 * r) / 255, tg = THEME_G.gradins;   // 1092 : teinte du thème
+    const gris = (v, k) => (v[0] + v[1] + v[2]) / 3 * tg[k];
+    for (const q of quads) { const v0 = [y0, y0 - 6 / 255, y0 + 24 / 255], v1 = [y1 * 1.3, (y1 - 6 / 255) * 1.3, (y1 + 20 / 255) * 1.3];
+      gs.quad(q.plateau[0], q.plateau[1], q.plateau[2], q.plateau[3], [0, 1, 2].map(k => gris(v0, k)));
+      gs.quad(q.contre[0], q.contre[1], q.contre[2], q.contre[3], [0, 1, 2].map(k => gris(v1, k))); }
   });
-  for (const q of A.mur) gs.quad(q[0], q[1], q[2], q[3], [16 / 255, 11 / 255, 34 / 255]);
+  for (const q of A.mur) gs.quad(q[0], q[1], q[2], q[3], hexG(THEME_G.mur));
   // la rampe et ses projecteurs
   const R = RAMPE3;
   for (const [a, b] of [[[-R.x, -R.z], [R.x, -R.z]], [[R.x, -R.z], [R.x, R.z]], [[R.x, R.z], [-R.x, R.z]], [[-R.x, R.z], [-R.x, -R.z]]]) {
@@ -1500,7 +1649,7 @@ function areneG() {
   for (const xx of [-J.w * 0.35, J.w * 0.35]) gs.boite([J.c[0] + xx, (J.c[1] + J.h / 2 + 4600) / 2, J.c[2] - 40], [6, (4600 - J.c[1] - J.h / 2) / 2, 6], [0.14, 0.12, 0.2]);
   GEOG.arene = gs.vao();
   // le liseré lumineux de l'écran (dégradé des deux couleurs)
-  const gl_ = new GeoG(), [cA, cB] = [hexG(S.couleurs[0].neon), hexG(S.couleurs[1].neon)], hw = J.w / 2 * 1.05, hh = J.h / 2 * 1.07, z = J.c[2] + 2;
+  const gl_ = new GeoG(), [cA, cB] = THEME_G.accents.map(hexG), hw = J.w / 2 * 1.05, hh = J.h / 2 * 1.07, z = J.c[2] + 2;   // 1092 : thème
   const bord = (x0, y0, x1, y1, c0, c1) => { const k = gl_.v([x0, y0, z], [0, 0, 1], c0, [0, 0], 1.2); gl_.v([x1, y1, z], [0, 0, 1], c1, [1, 0], 1.2);
     const d = nrmG([y1 - y0, -(x1 - x0), 0]), e = 34; gl_.v([x1 + d[0] * e, y1 + d[1] * e, z], [0, 0, 1], c1, [1, 1], 1.2); gl_.v([x0 + d[0] * e, y0 + d[1] * e, z], [0, 0, 1], c0, [0, 1], 1.2); gl_.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
   const X0 = J.c[0], Y0 = J.c[1];                                // autour du centre de l'écran
@@ -1513,7 +1662,7 @@ function areneG() {
   // les panneaux lumineux du bord du terrain (bande de 120 unités)
   const gp = new GeoG(), P = A.pan, n = P.length;
   for (let i = 0; i < n; i++) {
-    const a = P[i], b = P[(i + 1) % n], s0 = A.panLong[i], ln = Math.hypot(b[0] - a[0], b[1] - a[1]), col = hexG((a[0] + b[0]) < 0 ? S.couleurs[0].neon : S.couleurs[1].neon);
+    const a = P[i], b = P[(i + 1) % n], s0 = A.panLong[i], ln = Math.hypot(b[0] - a[0], b[1] - a[1]), col = hexG(THEME_G.accents[(a[0] + b[0]) < 0 ? 0 : 1]);   // 1092 : thème
     gp.quad([a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], 120, b[1]], [a[0], 120, a[1]], col, 0, [[s0, 0], [s0 + ln, 0], [s0 + ln, 1], [s0, 1]]);
   }
   GEOG.panneaux = gp.vao();
@@ -1548,7 +1697,43 @@ function matricesG(C) {
 }
 
 // ---------------------------------------------------------------------------------------------- une image du monde
-const BRUME_G = [0.075, 0.055, 0.14];
+let BRUME_G = [0.075, 0.055, 0.14];                               // 1092 : celle du thème de l'arène (themeG)
+// =====================================================================================================================
+// 1092 (19/12/2026, Lucas : « Fais tout pour améliorer les choses. ») — VARIÉTÉ DES ARÈNES. Trois thèmes, sans logo, selon
+// la compétition (S.arene.theme, écrit par basket/video_duel.py) : NBA (parquet clair, ambiance violette et or), EuroLeague
+// (parquet plus sombre, orange et blanc), EuroCup (bleu et cyan) — sol (lames, peinture des raquettes et du rond central),
+// projecteurs et faisceaux, brume, panneaux lumineux, liseré de l'écran géant, gradins et mur. Plus une VARIATION
+// DÉTERMINISTE par match (S.arene.graine) : teinte des accents (±12°), départ, vitesse et amplitude des faisceaux — deux
+// duels de suite ne se ressemblent pas, le même match donne toujours la même arène. Les couleurs d'équipe restent sur
+// les joueurs (tenues, lueur au sol sous chacun) et dans la foule.
+// =====================================================================================================================
+const THEMES_G = {
+  nba: {nom: 'nba', lames: [[178, 126, 78], [34, 26, 16]], fond: '#8A5A34', peinture: ['#4A2C82', '#C99A2E'], accents: ['#9A63FF', '#FFC53D'],
+        projo: '#FFF1D6', brume: [0.075, 0.055, 0.14], gradins: [1.0, 0.86, 1.3], mur: '#120C26', ciel: [0.012, 0.008, 0.035]},
+  euroleague: {nom: 'euroleague', lames: [[92, 54, 30], [26, 16, 9]], fond: '#45280F', peinture: ['#C2541A', '#E6E0D8'], accents: ['#FF7A1A', '#FFFFFF'],
+               projo: '#FFE6C4', brume: [0.095, 0.05, 0.03], gradins: [1.3, 0.92, 0.78], mur: '#1C100A', ciel: [0.03, 0.014, 0.008]},
+  eurocup: {nom: 'eurocup', lames: [[146, 104, 66], [32, 23, 15]], fond: '#6E4A2C', peinture: ['#1B4DBD', '#18B6D4'], accents: ['#2F7BFF', '#2EF0FF'],
+            projo: '#E2F1FF', brume: [0.03, 0.062, 0.125], gradins: [0.78, 1.0, 1.45], mur: '#08142A', ciel: [0.006, 0.014, 0.04]},
+};
+let THEME_G = THEMES_G.nba;
+// une couleur dont la teinte tourne de d degrés (TSL)
+function teinteG(hex, d) {
+  const [r, g_, b] = hexG(hex), mx = Math.max(r, g_, b), mn = Math.min(r, g_, b), l = (mx + mn) / 2, dd = mx - mn;
+  if (dd < 1e-4) return hex;
+  const sat = dd / (1 - Math.abs(2 * l - 1));
+  let h = mx === r ? ((g_ - b) / dd) % 6 : mx === g_ ? (b - r) / dd + 2 : (r - g_) / dd + 4;
+  h = ((h * 60 + d) % 360 + 360) % 360;
+  const c = (1 - Math.abs(2 * l - 1)) * sat, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+  const [a, bb, cc] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return '#' + [a, bb, cc].map(v => Math.round(cl(v + m) * 255).toString(16).padStart(2, '0')).join('');
+}
+// le thème du match : S.arene ({theme, graine}) ; sans lui, d'après la durée des quarts (12 min : NBA, sinon EuroLeague)
+function themeG() {
+  const ar = S.arene || {}, base = THEMES_G[ar.theme] || THEMES_G[S.periode === 720 ? 'nba' : 'euroleague'];
+  const gr = Math.abs(Math.round(ar.graine || 0)) % 100000, h1 = hache(gr, 1092), h2 = hache(gr, 1093), h3 = hache(gr, 1094);
+  return Object.assign({}, base, {accents: base.accents.map(c => teinteG(c, (h1 - 0.5) * 24)), phase: h2 * 2 * Math.PI,
+                                  vitesse: 0.8 + 0.4 * h3, rayon: 0.85 + 0.3 * h1, graine: gr});
+}
 function lumieresG(C) {
   const vers = nrmG([C.p[0] - C.cible[0], 0, C.p[2] - C.cible[2]]), gauche = nrmG(crsG(vers, [0, 1, 0]));
   return {key: nrmG(adG(adG(scG([0, 1, 0], 0.62), scG(vers, 0.42)), scG(gauche, -0.62))), rim: nrmG(adG(adG(scG(vers, -0.8), scG([0, 1, 0], 0.35)), scG(gauche, 0.5))),
@@ -1590,7 +1775,7 @@ function dessineMondeG(t, ts, C, J, exc, opts = {}) {
   // --- l'image (dans la texture intermédiaire si l'anti-crénelage est actif)
   gl.bindFramebuffer(gl.FRAMEBUFFER, RES_G.fxaa ? GEOG.cible.fb : null);
   gl.viewport(0, 0, CVG.width, CVG.height);
-  gl.clearColor(0.012, 0.008, 0.035, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.clearColor(...THEME_G.ciel, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);   // 1092 : le fond du thème
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND);
   // l'arène (gradins, mur, rampe, écran)
   const ps = PRG.stat; gl.useProgram(ps.p);
@@ -1598,10 +1783,12 @@ function dessineMondeG(t, ts, C, J, exc, opts = {}) {
   gl.uniform3fv(ps.U.uEye, eye); gl.uniform3fv(ps.U.uBrume, BRUME_G); gl.uniform3fv(ps.U.uKey, nrmG([0.2, 1, 0.3])); gl.uniform3fv(ps.U.uKeyCol, [0.5, 0.48, 0.6]);
   gl.uniform3fv(ps.U.uCol, [1, 1, 1]); gl.uniform1f(ps.U.uT, t); gl.uniform1f(ps.U.uExc, exc); gl.uniform1i(ps.U.uTx, 0);
   const dessin = (m, mode) => { gl.uniform1i(ps.U.uMode, mode); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type, 0); };
-  dessin(GEOG.arene, 0); dessin(GEOG.lisere, 0); dessin(GEOG.panneaux, 2);
+  const opE = opts.opaEcran === undefined ? 1 : opts.opaEcran;     // 1092 : l'écran géant atténué sous une étiquette
+  gl.uniform1f(ps.U.uOpa, 1);
+  dessin(GEOG.arene, 0); gl.uniform1f(ps.U.uOpa, opE); dessin(GEOG.lisere, 0); gl.uniform1f(ps.U.uOpa, 1); dessin(GEOG.panneaux, 2);
   contenuJumbo3(t);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, TEXG.jumbo); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ASSETS3.jumbo);
-  dessin(GEOG.ecran, 1);
+  gl.uniform1f(ps.U.uOpa, opE); dessin(GEOG.ecran, 1); gl.uniform1f(ps.U.uOpa, 1);
   // la foule
   const pf = PRG.foule; gl.useProgram(pf.p);
   gl.uniformMatrix4fv(pf.U.uVP, false, M.VP); gl.uniform3fv(pf.U.uCamR, nrmG([camR[0], 0, camR[2]])); gl.uniform1f(pf.U.uT, t); gl.uniform1f(pf.U.uExc, exc);
@@ -1666,6 +1853,7 @@ function dessineJoueursG(J, M, Lx, eye, imp, mir, opts = {}) {
     gl.uniform3fv(pp.U.uMaillot, hexG(co.aplat)); gl.uniform3fv(pp.U.uShort, hexG(co.aplat)); gl.uniform3fv(pp.U.uAccent, hexG(co.accent || co.neon));
     gl.uniform3fv(pp.U.uNeon, hexG(co.neon)); gl.uniform3fv(pp.U.uChaussure, hexG(co.aplat).map(v => v * 0.8 + 0.03)); gl.uniform3fv(pp.U.uCheveux, [0.08, 0.06, 0.05]);
     gl.uniform3fv(pp.U.uRimCol, hexG(co.neon).map(v => v * 1.1)); gl.uniform1f(pp.U.uFlash, mir ? 0 : (j.flash || 0) * 0.06);
+    gl.uniform1f(pp.U.uBouche, cl(j.bouche || 0));                                 // 1092 : la bouche ouverte
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, TEXG.num[k]); gl.activeTexture(gl.TEXTURE0);
     for (const [m, mode, tex] of (mir ? [[GEOG.corps, 0, TEXG.peau]] : [[GEOG.corps, 0, TEXG.peau], [GEOG.yeux, 1, TEXG.yeux], [GEOG.sourcils, 2, TEXG.cheveux], [GEOG.cheveux, 2, TEXG.cheveux]])) {
       gl.uniform1i(pp.U.uMode, mode); gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -1689,8 +1877,9 @@ function dessineBalleG(J, M, Lx, eye, mir) {
 function faisceauxG(t, exc) {
   const gl = GLG, F = feux3(), P = [], N = [], Cc = [], spots = [], cols = [];
   for (let i = 0; i < 4; i++) {
-    const src = F[[1, 4, 7, 10][i]], col = hexG(i === 0 ? S.couleurs[0].neon : i === 3 ? S.couleurs[1].neon : '#FFF4DC');
-    const an = t * (0.5 + 0.2 * exc) + i * 1.9, rr = 1500 * (1 - 0.7 * exc);
+    // 1092 : couleurs du thème ; départ, vitesse et amplitude propres au match (themeG)
+    const Th = THEME_G, src = F[[1, 4, 7, 10][i]], col = hexG(i === 0 ? Th.accents[0] : i === 3 ? Th.accents[1] : Th.projo);
+    const an = t * (0.5 + 0.2 * exc) * Th.vitesse + i * 1.9 + Th.phase, rr = 1500 * Th.rayon * (1 - 0.7 * exc);
     const ci = [Math.sin(an) * rr + (i < 2 ? -1 : 1) * 260 * exc, 0, Math.cos(an * 0.8) * rr * 0.5];
     spots.push(ci[0], ci[2], 460, 0.55 + 0.35 * exc); cols.push(...col);
     const ax = nrmG(sbG(ci, src)), e1 = nrmG(crsG(ax, [0, 0, 1])), e2 = crsG(ax, e1), L_ = lenG(sbG(ci, src)), n = 20;
@@ -1709,9 +1898,10 @@ function faisceauxG(t, exc) {
 function spritesG(t, exc, M, camR, camU, imp) {
   const gl = GLG, A = ASSETS3, I = [], C_ = [];
   const aj = (p, taille, col, a) => { I.push(p[0], p[1], p[2], taille); C_.push(col[0], col[1], col[2], a); };
-  for (const f of feux3()) { aj([f[0], f[1] - 30, f[2]], 380, [1, 0.95, 0.85], 0.5 + 0.25 * exc); aj([f[0], f[1] - 30, f[2]], 130, [1, 1, 1], 0.9); }
+  const pj = hexG(THEME_G.projo), bru = THEME_G.brume.map(v => cl(0.45 + v * 4));   // 1092 : lueurs du thème
+  for (const f of feux3()) { aj([f[0], f[1] - 30, f[2]], 380, pj, 0.5 + 0.25 * exc); aj([f[0], f[1] - 30, f[2]], 130, [1, 1, 1], 0.9); }
   for (const l of A.lumieres) aj(l, 30, [0.86, 0.86, 1], 0.25 + 0.5 * l[3] * (0.7 + 0.3 * Math.sin(t * 3 + l[3] * 20)));
-  A.brumes.forEach((b, i) => { if (i % 2) return; const an = b.an + t * b.v; aj([Math.cos(an) * b.r, b.y, Math.sin(an) * b.r * 0.8], b.taille * 0.9, [0.8, 0.76, 1], b.a * 0.5); });
+  A.brumes.forEach((b, i) => { if (i % 2) return; const an = b.an + t * b.v; aj([Math.cos(an) * b.r, b.y, Math.sin(an) * b.r * 0.8], b.taille * 0.9, bru, b.a * 0.5); });
   // les flashs des appareils photo (plus nombreux quand la salle s'enflamme) — comme foule3
   const seau = Math.floor(t * 15);
   A.sieges.forEach((L_, r) => {
@@ -1746,6 +1936,60 @@ function confettisG(t, M, camR, camU) {
   remplirG(GEOG.conf, [I, C_]);
   const p = PRG.conf; gl.useProgram(p.p); gl.uniformMatrix4fv(p.U.uVP, false, M.VP); gl.uniform3fv(p.U.uCamR, camR); gl.uniform3fv(p.U.uCamU, camU);
   gl.bindVertexArray(GEOG.conf.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, GEOG.conf.n);
+}
+
+// =====================================================================================================================
+// 1092 (19/12/2026, Lucas : « Fais tout pour améliorer les choses. ») — L'ÉCRAN GÉANT ET LES ÉTIQUETTES. Les étiquettes
+// (« +2 », « CONTRE ! »…, dessinées par annonces() de la scène 2D à des places FIXES de l'écran) tombaient parfois sur
+// l'écran géant de l'arène, qui bouge avec la caméra. À chaque image : le rectangle de l'écran géant projeté (cadre et
+// liseré compris) et la boîte de chaque étiquette visible ; s'ils se croisent, l'écran est ATTÉNUÉ (opacité 0,22, sous
+// le plafond de 0,25), avec un fondu de ±0,25 s autour des instants où ils se croisent (pas de clignotement). Les
+// étiquettes ne bougent pas : leurs places restent celles des zones sûres des deux formats (tests 1086).
+// =====================================================================================================================
+const ECRAN_G = {opa: 0.22, fondu: 0.25, pas: 0.05};
+let OPA_ECRAN_G = 1;
+// la boîte (pixels de l'écran) d'une étiquette, au plus grand de son animation (mêmes calculs que annonces())
+function boiteEtiquetteG(e) {
+  const x = L.etiq[e.cote], y = L.etiqY, maxw = W * 0.4 / 1.12, fort = e.genre === 'dunk' || e.genre === 'contre';
+  let wg = 0, hg = 0;
+  if (e.gros) { const fz = ajuste(e.gros, maxw, Math.round((e.n === 1 ? 96 : 140) * L.E), z => FB(z)); g.font = fz; wg = g.measureText(e.gros).width; hg = parseFloat(/([\d.]+)px/.exec(fz)[1]); }
+  const fs = ajuste(e.sous, maxw, Math.round((fort ? 74 : 50) * L.E), z => FC(700, z)); g.font = fs;
+  const ws = g.measureText(e.sous).width, hs = parseFloat(/([\d.]+)px/.exec(fs)[1]), m = 1.12, pad = 16 * L.E;
+  const demi = Math.max(wg, ws) / 2 * m + pad, haut = (hg ? hg * 0.8 + 30 * L.E : hs * 0.8 + 30 * L.E) * m + pad;
+  const bas = ((e.gros ? 62 * L.E : 0) + hs * 0.15) * m + pad;
+  return {x0: x - demi, x1: x + demi, y0: y - haut, y1: y + bas};
+}
+// le rectangle (pixels) de l'écran géant vu par la caméra C (liseré compris), ou null s'il est hors champ / derrière
+function rectEcranG(C) {
+  const J = JUMBO3, hw = J.w / 2 * 1.08, hh = J.h / 2 * 1.1, z = J.c[2];
+  const P = polyEcran3(C, [[J.c[0] - hw, J.c[1] - hh, z], [J.c[0] + hw, J.c[1] - hh, z], [J.c[0] + hw, J.c[1] + hh, z], [J.c[0] - hw, J.c[1] + hh, z]]);
+  if (!P) return null;
+  const r = {x0: Math.min(...P.map(q => q[0])), x1: Math.max(...P.map(q => q[0])), y0: Math.min(...P.map(q => q[1])), y1: Math.max(...P.map(q => q[1]))};
+  return r.x1 < 0 || r.x0 > W || r.y1 < 0 || r.y0 > H ? null : r;
+}
+const croiseG = (a, b) => !!(a && b && a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1);
+// une étiquette visible à l'instant t croise-t-elle l'écran géant (caméra C) ?
+function chevaucheG(t, C) {
+  if (t < S.rounds[0].t0 || t >= S.ko) return false;
+  const R = rectEcranG(C);
+  if (!R) return false;
+  return (S.etiquettes || []).some(e => t >= e.t0 && t < e.t1 && croiseG(R, boiteEtiquetteG(e)));
+}
+// l'opacité de l'écran géant à l'instant t (C : la caméra de l'image) : ECRAN_G.opa quand une étiquette le croise,
+// remontée douce vers 1 à ±ECRAN_G.fondu s (caméras voisines recalculées)
+function opaciteEcranG(t, C) {
+  if (t < S.rounds[0].t0 - ECRAN_G.fondu || t >= S.ko + ECRAN_G.fondu || !(S.etiquettes || []).length) return 1;
+  let w = chevaucheG(t, C) ? 1 : 0;
+  if (w < 1) {
+    const PS0 = PS3;
+    for (let d = ECRAN_G.pas; d <= ECRAN_G.fondu + 1e-6 && w < 1; d += ECRAN_G.pas) {
+      const k = 1 - lisseG(d / ECRAN_G.fondu);
+      if (k <= w) break;
+      for (const tt of [t - d, t + d]) if (chevaucheG(tt, camera3(tt, tempsScene(tt)))) w = Math.max(w, k);
+    }
+    PS3 = PS0;
+  }
+  return 1 - (1 - ECRAN_G.opa) * w;
 }
 
 // ---------------------------------------------------------------------------------------------- les poses de l'image
@@ -1791,7 +2035,9 @@ function dessineG(t) {
   const C = camera3(t, ts);
   CAM3 = C;
   const fant = ts.ral ? [1, 2, 3].map(j => POSES_G(T - j * 0.05)[S.ralenti.qui]) : null;
-  const Q = dessineMondeG(t, ts, C, J, exc, {fantomes: fant});
+  const opaEcran = opaciteEcranG(t, C);                            // 1092 : l'écran géant ne passe pas sous une étiquette
+  OPA_ECRAN_G = opaEcran;
+  const Q = dessineMondeG(t, ts, C, J, exc, {fantomes: fant, opaEcran});
   Q3 = Q;
   g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.drawImage(CVG, 0, 0, W, H);
@@ -1827,7 +2073,36 @@ function dessineG(t) {
 }
 
 // ---------------------------------------------------------------------------------------------- la miniature 1080×1920
-// L'instant juste après l'impact du plus gros coup, caméra basse de trois quarts (comme la 3D canvas) ; mêmes textes.
+// 1092 (19/12/2026, Lucas : « Fais tout pour améliorer les choses. ») — LA MINIATURE devient une vraie image du duel :
+// l'instant du PANIER DÉCISIF (S.couverture, choisi par basket/video_duel.couverture : le panier décisif, sinon le plus
+// gros coup), figé juste après l'impact, rendu en WebGL en HAUTE QUALITÉ (1,5 fois la définition puis réduit : lissé),
+// avec le titre « DONČIĆ VS BALL » (gagnant d'abord, couleurs des équipes), le SCORE DU DUEL (« 42 – 28 ») et une
+// accroche courte (« QUI A GAGNÉ LE DUEL ? »). Mise en page sûre : le titre et le score tiennent dans le haut de la
+// BANDE 16:9 CENTRALE (ce que YouTube garde d'une image verticale), le contact des joueurs dans son bas ; l'accroche
+// juste au-dessus, dans le carré central (grille des Reels) ; rien d'essentiel dans le quart du bas (boutons des Reels) ;
+// gros contours : lisible à 320 px de large.
+const COUV_G = {k: 1.5};
+// la cible de rendu (canevas WebGL + texture intermédiaire de l'anti-crénelage) à la résolution k × (W, H)
+function cibleG(k) {
+  const gl = GLG, w = Math.round(W * k), h = Math.round(H * k);
+  if (CVG.width === w && CVG.height === h && GEOG.cible) return;
+  CVG.width = w; CVG.height = h;
+  const ct = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ct); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+  const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ct, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  if (GEOG.cible) { gl.deleteTexture(GEOG.cible.tex); gl.deleteFramebuffer(GEOG.cible.fb); if (GEOG.cible.rb) gl.deleteRenderbuffer(GEOG.cible.rb); }
+  GEOG.cible = {fb, tex: ct, rb, vao: (GEOG.cible && GEOG.cible.vao) || gl.createVertexArray()};
+}
+// la mise en page de la miniature (pixels) : la bande 16:9 centrale et la place de chaque texte (les tests la lisent)
+function zonesCouvG() {
+  const yc = H / 2, demi = W * 9 / 32;
+  return {bande: [yc - demi, yc + demi], titre: yc - demi + 140, score: yc - demi + 360, accroche: yc - demi - 46, haut: yc - demi - 250,
+          bas: H - 120};
+}
 function couvertureG() {
   const c = S.couverture || {i: S.attaques.length - 1, T: S.attaques.length ? S.attaques[S.attaques.length - 1].t + 0.03 : 5};
   const T = c.T, ts = {T, hud: T, ral: false, u: 0}, t = Math.max(T, S.rounds[0].t0 + 0.01);
@@ -1835,38 +2110,60 @@ function couvertureG() {
   const PS = poses3(T, T); PS3 = PS;
   POSES_G = x => posesJoueursG(x, {t: x, T: x, hud: x, ral: false, intro: false, ko: false}, poses3(x, x));
   const J = POSES_G(T);
-  const a = S.attaques[c.i] || null, dir = a && a.qui === 1 ? -1 : 1, D0 = D3dist();
-  const pl = plan3(-30 * dir, 1, D0 * 0.82, [dir * 60, 470, 0], -0.04 * dir);
-  const C = faireCam3(repousse3(posSph3(pl), ts), pl.cible, pl.roulis, D3.f, W / 2, L.ancre[1] - 40);
+  const a = S.attaques[c.i] || null, dir = a && a.qui === 1 ? -1 : 1, D0 = D3dist(), Z = zonesCouvG();
+  // la caméra : basse, de trois quarts, serrée sur le contact ; les têtes et le contact dans le bas de la bande 16:9
+  // (ils restent dans le recadrage YouTube), sous le titre et le score
+  const pl = plan3(-28 * dir, 3, D0 * 0.8, [dir * 50, 440, 0], -0.035 * dir);
+  const C = faireCam3(repousse3(posSph3(pl), ts), pl.cible, pl.roulis, D3.f, W / 2, Z.bande[1] - 30);
   CAM3 = C;
   COUV = true;
-  const Q = dessineMondeG(t, ts, C, J, 1, {});
+  const kRes = RES_G.k;
+  cibleG(COUV_G.k);                                                  // haute qualité : 1,5 × la définition, puis réduit
+  const Q = dessineMondeG(t, ts, C, J, 1, {opaEcran: 0.35});
   COUV = false;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.drawImage(CVG, 0, 0, W, H);
-  if (a) { const p = ecran3(C, Q[1 - a.qui].torse); g.save(); g.globalCompositeOperation = 'lighter'; lignesVitesse(p.x, p.y, '#FFFFFF', 0.22, 56, 99, 320); g.restore(); }
+  cibleG(kRes);
+  if (a) { const p = ecran3(C, Q[1 - a.qui].torse); g.save(); g.globalCompositeOperation = 'lighter'; lignesVitesse(p.x, p.y, '#FFFFFF', 0.2, 56, 99, 320); g.restore(); }
   g.drawImage(VIGN, 0, 0);
   ZONE = 'cover';
   const s_ = S.textes, gg = S.gagnant === null || S.gagnant === undefined ? 0 : S.gagnant, ordre = [gg, 1 - gg];
-  const fond = g.createLinearGradient(0, 0, 0, 820); fond.addColorStop(0, 'rgba(3,2,10,0.92)'); fond.addColorStop(1, 'rgba(3,2,10,0)');
-  g.fillStyle = fond; g.fillRect(0, 0, W, 820);
-  txt('LE DUEL', W / 2, 340, FB(58), LIME, 'center', 1, 10);
-  ordre.forEach((k, j) => {
-    const nom = S.noms[k].toUpperCase(), y = 520 + j * 220;
-    g.save(); g.translate(W / 2, y); g.rotate(-0.04);
-    const f = ajuste(nom, W - 120, 150, z => FB(z));
-    txt(nom, 8, 8, f, S.couleurs[k].neon, 'center', 1, 22); txt(nom, 0, 0, f, BLANC, 'center', 1, 18);
-    g.restore();
-  });
-  txt('VS', W / 2, 622, FB(64), LIME, 'center', 1, 12);
-  const yq = 1440;
-  g.save(); g.translate(W / 2, yq); g.rotate(-0.035);
-  const gr = g.createLinearGradient(-W / 2, 0, W / 2, 0); gr.addColorStop(0, S.couleurs[0].neon); gr.addColorStop(1, S.couleurs[1].neon);
-  g.fillStyle = gr; g.fillRect(-W / 2 - 20, -84, W + 40, 120);
-  txt(s_.accroche_2, 0, 0, ajuste(s_.accroche_2, W - 90, 96, z => FC(700, z)), BLANC, 'center', 1, 12);
+  // les voiles : le haut sombre, la bande des textes assombrie (contraste), le bas qui fond
+  const fond = g.createLinearGradient(0, 0, 0, Z.bande[0] + 120); fond.addColorStop(0, 'rgba(3,2,10,0.92)'); fond.addColorStop(1, 'rgba(3,2,10,0.35)');
+  g.fillStyle = fond; g.fillRect(0, 0, W, Z.bande[0] + 120);
+  const vb = g.createLinearGradient(0, Z.bande[0], 0, Z.bande[1]); vb.addColorStop(0, 'rgba(3,2,10,0.35)'); vb.addColorStop(0.5, 'rgba(3,2,10,0.45)'); vb.addColorStop(0.72, 'rgba(3,2,10,0)');
+  g.fillStyle = vb; g.fillRect(0, Z.bande[0], W, Z.bande[1] - Z.bande[0]);
+  // le haut (hors bande : accessoire) : LE DUEL, les équipes et la date
+  txt('LE DUEL', W / 2, Z.haut - 64, FB(58), LIME, 'center', 1, 10);
+  txt(s_.sous_titre, W / 2, Z.haut, ajuste(s_.sous_titre, W - 120, 44, z => FC(700, z)), '#E6E0FF', 'center', 1, 7);
+  // le titre : NOM VS NOM, une ligne, chaque nom dans la couleur vive de son équipe (ombre décalée), contour noir épais
+  const n0 = S.noms[ordre[0]].toUpperCase(), n1 = S.noms[ordre[1]].toUpperCase(), vs = ' VS ';
+  let z = 150; g.font = FB(z);
+  while (z > 60 && g.measureText(n0 + vs + n1).width > W - 70) { z -= 4; g.font = FB(z); }
+  const f = FB(z), w0 = g.measureText(n0).width, wv = g.measureText(vs).width, w1 = g.measureText(n1).width;
+  let xx = W / 2 - (w0 + wv + w1) / 2;
+  g.save(); g.translate(0, Z.titre); g.rotate(-0.03);
+  txt(n0, xx + 7, 7, f, S.couleurs[ordre[0]].neon, 'left', 1, 22); txt(n0, xx, 0, f, BLANC, 'left', 1, 18); xx += w0;
+  txt(vs, xx, 0, FB(Math.round(z * 0.82)), LIME, 'left', 1, 14); xx += wv;
+  txt(n1, xx + 7, 7, f, S.couleurs[ordre[1]].neon, 'left', 1, 22); txt(n1, xx, 0, f, BLANC, 'left', 1, 18);
   g.restore();
-  txt(s_.cover_1, W / 2, yq + 100, ajuste(s_.cover_1, W - 120, 52, z => FC(700, z)), BLANC, 'center', 1, 8);
-  txt(s_.sous_titre, W / 2, yq + 158, ajuste(s_.sous_titre, W - 120, 42, z => FC(700, z)), '#E6E0FF', 'center', 1, 7);
-  txt(s_.fin_1, W / 2, 1790, FB(44), LIME, 'center', 1, 8);
+  // le score du duel : « 42 – 28 » (gagnant d'abord), très gros
+  const p0 = String(S.stats[ordre[0]].pts), p1 = String(S.stats[ordre[1]].pts), tiret = ' – ';
+  let zs = 220; g.font = FB(zs);
+  while (zs > 80 && g.measureText(p0 + tiret + p1).width > W - 160) { zs -= 6; g.font = FB(zs); }
+  const fs = FB(zs), a0 = g.measureText(p0).width, at = g.measureText(tiret).width, a1 = g.measureText(p1).width;
+  let xs = W / 2 - (a0 + at + a1) / 2;
+  txt(p0, xs + 9, Z.score + 9, fs, S.couleurs[ordre[0]].neon, 'left', 1, 26); txt(p0, xs, Z.score, fs, BLANC, 'left', 1, 20); xs += a0;
+  txt(tiret, xs, Z.score, fs, BLANC, 'left', 1, 20); xs += at;
+  txt(p1, xs + 9, Z.score + 9, fs, S.couleurs[ordre[1]].neon, 'left', 1, 26); txt(p1, xs, Z.score, fs, BLANC, 'left', 1, 20);
+  // l'accroche, dans une bande penchée aux deux couleurs
+  const acc = s_.cover_accroche || s_.accroche_2;
+  g.save(); g.translate(W / 2, Z.accroche); g.rotate(-0.035);
+  const gr = g.createLinearGradient(-W / 2, 0, W / 2, 0); gr.addColorStop(0, S.couleurs[ordre[0]].neon); gr.addColorStop(1, S.couleurs[ordre[1]].neon);
+  g.fillStyle = 'rgba(3,2,10,0.9)'; g.fillRect(-W / 2 - 20, -78, W + 40, 112); g.fillStyle = gr; g.globalAlpha = 0.92; g.fillRect(-W / 2 - 20, -70, W + 40, 96); g.globalAlpha = 1;
+  txt(acc, 0, 0, ajuste(acc, W - 110, 84, z_ => FC(700, z_)), BLANC, 'center', 1, 12);
+  g.restore();
+  txt(s_.fin_1, W / 2, Z.bas, FB(40), LIME, 'center', 1, 8);
   ZONE = '';
   return cv.toDataURL('image/png');
 }
@@ -1887,6 +2184,7 @@ window.charger = async sc => {
   TMP = null;
   VIGN = faireVignette();
   ASSETS3 = faireArene3();
+  THEME_G = themeG(); BRUME_G = THEME_G.brume;                     // 1092 : le thème de l'arène du match
   await initG();
   ETATG.pret = true;
   return S.duree;
