@@ -10,6 +10,13 @@ name: Basket - vidéo duel de deux joueurs (paquet 1084)
 # Lancé à la main, ou par le bouton 🥊 Duel (administrateur) de la fiche d'un match terminé : le worker (POST /video/duel).
 # 1086 (19/12/2026) : vraie réalisation (caméra, arène vivante, sous-titres, son mixé), scènes rendues en parallèle, et
 # une miniature 1080×1920 (duel_<id>_cover.png) envoyée avec les vidéos.
+# 1087 (19/12/2026, Lucas : « un réel duel », « que tu puisses choisir par rapport aux stats les bons duels », puis
+# l'EuroLeague « et le reste des matchs ») : MODE AUTOMATIQUE — auto: nba (le matin, après la nuit NBA) ou auto: europe
+# (le soir, EuroLeague et EuroCup), lancé par le WORKER (cron de la minute : videoDuelAuto, une fois par soirée et par
+# compétition, état au coffre) ; basket/choix_duel.py note chaque duel possible de la soirée (règle écrite en tête du
+# module) et garde le meilleur, avec la phrase « pourquoi ce duel ». Sans joueurs demandés (bouton 🥊 Duel, choix
+# « proposition de l'algo »), le même choix est fait dans le match demandé. On reçoit la verticale, la version X, la
+# version COURTE 15-20 s (duel_<id>_court.mp4), la miniature et le brouillon X (avec la phrase).
 # JOURNAL PUBLIC : le script ne montre ni nom ni chiffre de joueur (lanceur discret) ; le brouillon passe par un
 # fichier, jamais par une variable ou une sortie d'étape.
 on:
@@ -27,6 +34,18 @@ on:
         description: "Joueur 2 (identifiant, l'autre équipe) ; vide = le meilleur marqueur de l'équipe à l'extérieur"
         required: false
         default: ''
+      auto:
+        description: "1087 : vide (duel manuel), nba (la nuit NBA) ou europe (le soir EuroLeague et EuroCup) ; lancé par le worker"
+        required: false
+        default: ''
+      soiree:
+        description: "1087 : jour de la soirée (AAAA-MM-JJ, heure de Paris) ; vide = la soirée en cours"
+        required: false
+        default: ''
+      rendu:
+        description: "1087 : 2d ou 3d (la caméra tourne autour des joueurs) ; vide = la variable de dépôt DUEL_RENDU, sinon 2d"
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -35,7 +54,7 @@ env:
   PYTHONDONTWRITEBYTECODE: '1'
 
 concurrency:
-  group: basket-duel-${{ inputs.match }}-${{ inputs.joueur1 }}-${{ inputs.joueur2 }}
+  group: basket-duel-${{ inputs.auto }}-${{ inputs.match }}-${{ inputs.joueur1 }}-${{ inputs.joueur2 }}
   cancel-in-progress: false
 
 jobs:
@@ -50,6 +69,9 @@ jobs:
           sparse-checkout: |
             /basket/video_duel.py
             /basket/video_duel_scene.html
+            /basket/video_duel_scene3d.html
+            /basket/video_duel_court.py
+            /basket/choix_duel.py
             /basket/video_basket.py
             /basket/score_affiche.py
             /basket/film_basket.py
@@ -76,16 +98,44 @@ jobs:
           bash scripts/installer_video.sh
           pip install --quiet numpy
 
+      # 1087 : le choix du duel (soirée automatique, ou meilleur duel du match demandé) → videos/duel_choix.json
+      - name: Choix du duel
+        if: inputs.auto != '' || inputs.joueur1 == '' || inputs.joueur2 == ''
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          AUTO: ${{ inputs.auto }}
+          SOIREE: ${{ inputs.soiree }}
+          MATCH: ${{ inputs.match }}
+          J1: ${{ inputs.joueur1 }}
+          J2: ${{ inputs.joueur2 }}
+        run: |
+          if [ -n "$AUTO" ]; then
+            python scripts/discret.py -- python basket/choix_duel.py --coffre --auto "$AUTO" --soiree "$SOIREE" --sortie videos
+          else
+            python scripts/discret.py -- python basket/choix_duel.py --coffre --match "$MATCH" --joueur1 "$J1" --joueur2 "$J2" --sortie videos
+          fi
+
       - name: Vidéo duel
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          AUTO: ${{ inputs.auto }}
           MATCH: ${{ inputs.match }}
           J1: ${{ inputs.joueur1 }}
           J2: ${{ inputs.joueur2 }}
+          RENDU: ${{ inputs.rendu || vars.DUEL_RENDU || '2d' }}
         run: |
-          python scripts/discret.py -- python basket/video_duel.py --coffre --match "$MATCH" --joueur1 "$J1" --joueur2 "$J2" --sortie videos
+          case "$RENDU" in 2d|3d) ;; *) RENDU=2d ;; esac
+          if [ -f videos/duel_choix.json ]; then
+            python scripts/discret.py -- python basket/video_duel.py --coffre --choix videos/duel_choix.json --court --rendu "$RENDU" --sortie videos
+          elif [ -z "$AUTO" ]; then
+            python scripts/discret.py -- python basket/video_duel.py --coffre --match "$MATCH" --joueur1 "$J1" --joueur2 "$J2" --court --rendu "$RENDU" --sortie videos
+          else
+            echo "Pas de duel automatique pour cette soirée."
+          fi
           ls -la videos || true
 
       - name: Envoyer sur le Telegram privé
@@ -99,7 +149,7 @@ jobs:
           if [ ${#f[@]} -eq 0 ]; then echo "Pas de vidéo."; exit 0; fi
           for v in "${f[@]}"; do
             n=$(basename "$v" .mp4)
-            forme="vidéo verticale pour Shorts, Reels, TikTok"; case "$n" in *_x) forme="format X (4:5) : à publier sur X avec le texte ci-dessous";; esac
+            forme="vidéo verticale pour Shorts, Reels, TikTok"; case "$n" in *_x) forme="format X (4:5) : à publier sur X avec le texte ci-dessous";; *_court) forme="version courte 15-20 s (Shorts, Reels, TikTok)";; esac
             curl --fail-with-body -sS -o /dev/null -w "Telegram ${n} : HTTP %{http_code}\n" \
               -F chat_id="${TELEGRAM_CHAT_ID}" -F supports_streaming=true \
               -F caption="🥊 Duel (${n#duel_}) — ${forme}" \
@@ -116,3 +166,12 @@ jobs:
           for b in videos/duel_*_brouillon.json; do
             python basket/video_duel.py --envoyer-brouillon "$b" || echo "::warning::brouillon X non envoyé"
           done
+
+      # 1087 : la soirée est notée au coffre APRÈS l'envoi (une seule fois par soirée et par compétition)
+      - name: Noter la soirée
+        if: success() && inputs.auto != '' && hashFiles('videos/duel_choix.json') != ''
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: python scripts/discret.py -- python basket/choix_duel.py --coffre --marquer videos/duel_choix.json
