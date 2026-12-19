@@ -2531,7 +2531,12 @@ def effets_son(S, n, sr=48000):
         for _ in range(2):
             B.poser(float(rr.uniform(r['t0'] + 0.2, max(r['t0'] + 0.25, r['t_combat'] - 0.1))), _f_crissement(rr, sr), 0.22,
                     float(rr.uniform(-0.7, 0.7)))
-        B.poser(r['t_combat'] - 0.05, _f_sifflet(rr, sr, 0.28), 0.22)
+        # 19/12/2026 (Lucas : « le son des coups de sifflet n'est pas bon ») : plus de sifflet ; à la place, le ballon lâché
+        # qui rebondit et s'arrête (trois rebonds de plus en plus courts et faibles) au début du combat du round.
+        tb, dt_b, fb = r['t_combat'] - 0.05, 0.30, 1.0                                    # à la place exacte de l'ancien sifflet
+        for _ in range(3):
+            B.poser(tb, _f_rebond_1090(rr, sr, fb), 0.42 * fb, 0.0)
+            tb += dt_b; dt_b *= 0.62; fb *= 0.72
         B.poser(r['t_fin'], _f_buzzer(sr, 0.85 if r['q'] < len(S['rounds']) else 1.3), 0.38)
     for i, a in enumerate(att):
         rc = _rng_coup(g0, 10, i)
@@ -2612,7 +2617,7 @@ def effets_son(S, n, sr=48000):
 
 
 def _f_clameur(rng, sr, d, force):
-    """Une clameur (stéréo) : la salle crie (formants, mille voix), sifflets sur les plus grosses."""
+    """Une clameur (stéréo) : la salle crie (formants, mille voix) ; plus de sifflets depuis le 19/12/2026."""
     import numpy as np
     k = int(d * sr)
     t = np.arange(k) / sr
@@ -2631,7 +2636,8 @@ def _f_clameur(rng, sr, d, force):
             dd = rng.uniform(0.5, 0.9)
             tw = _f_t(sr, dd)
             fw = rng.uniform(2400, 3400) + 200 * tw / dd
-            s = np.sin(2 * np.pi * np.cumsum(fw * (1 + 0.01 * np.sin(2 * np.pi * 6 * tw))) / sr) * np.sin(np.pi * tw / dd) * 0.06
+            # 19/12/2026 : les sifflets de la foule sont coupés (amplitude 0) ; les tirages restent pour ne rien décaler.
+            s = np.sin(2 * np.pi * np.cumsum(fw * (1 + 0.01 * np.sin(2 * np.pi * 6 * tw))) / sr) * np.sin(np.pi * tw / dd) * 0.0
             i0 = int(rng.uniform(0.05, 0.4) * sr)
             j = min(k - i0, len(s))
             if j > 0:
