@@ -174,7 +174,9 @@ def test_panier_decisif_et_gel(tmp_path):
     assert all(x["cumul"][S["gagnant"]] > x["cumul"][1 - S["gagnant"]] for x in S["attaques"][G["i"]:])
     # textes de fin, miniature
     assert S["textes"]["question"] == "QUI GAGNE LA REVANCHE ?" and not V.mots_refuses(S["textes"]["question"])
-    assert S["couverture"]["i"] == S["ralenti"]["i"]
+    # 1092 (19/12/2026, Lucas : « Fais tout pour améliorer les choses. ») : la miniature montre le PANIER DÉCISIF (gelé)
+    # d'abord (avant : le coup du ralenti)
+    assert S["couverture"]["i"] == V.coup_decisif(S["attaques"], S["gagnant"]) == G["i"]
 
 
 # ------------------------------------------------------------------ 4. la bande-son : niveaux mesurés
