@@ -1,0 +1,109 @@
+name: Basket - vidéo duel de deux joueurs (paquet 1084)
+
+# 19/12/2026 — paquet 1084 (Lucas : « des vidéos verticales DUEL pour attirer l'attention sur X / Shorts / Reels »).
+# Un jeu de combat stylisé ORIGINAL qui REJOUE LE VRAI MATCH à partir du jeu par jeu : chaque panier d'un des deux
+# joueurs est une attaque sur l'autre, chaque quart-temps un ROUND, K.O. pour celui qui a le plus marqué, puis la
+# ligne de stats et la projection de points publiée avant le match (règle complète : basket/video_duel.py).
+# Deux fichiers : la verticale 1080×1920 (Shorts, Reels, TikTok) et la 4:5 1080×1350 pour X, envoyées sur le Telegram
+# PRIVÉ, avec le brouillon du post X juste dessous (le lien va en réponse). Rien n'est publié tout seul, pas d'artefact
+# (le dépôt est public), rien de commité.
+# Lancé à la main, ou par le bouton 🥊 Duel (administrateur) de la fiche d'un match terminé : le worker (POST /video/duel).
+# JOURNAL PUBLIC : le script ne montre ni nom ni chiffre de joueur (lanceur discret) ; le brouillon passe par un
+# fichier, jamais par une variable ou une sortie d'étape.
+on:
+  workflow_dispatch:
+    inputs:
+      match:
+        description: "Match terminé (N2026_401…, E2026_150, U2026_…) ; vide = le dernier match terminé"
+        required: false
+        default: ''
+      joueur1:
+        description: "Joueur 1 (identifiant N:… ou E:P…) ; vide = le meilleur marqueur de l'équipe à domicile"
+        required: false
+        default: ''
+      joueur2:
+        description: "Joueur 2 (identifiant, l'autre équipe) ; vide = le meilleur marqueur de l'équipe à l'extérieur"
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+concurrency:
+  group: basket-duel-${{ inputs.match }}-${{ inputs.joueur1 }}-${{ inputs.joueur2 }}
+  cancel-in-progress: false
+
+jobs:
+  duel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /basket/video_duel.py
+            /basket/video_duel_scene.html
+            /basket/video_basket.py
+            /basket/score_affiche.py
+            /basket/film_basket.py
+            /basket/pages_basket.py
+            /basket/post_offerts.py
+            /basket/collecte_pbp.py
+            /basket/collecte.py
+            /basket/nba/collecte_pbp_nba.py
+            /basket/nba/collecte_nba.py
+            /scripts/seo_qualite.py
+            /scripts/textes_x_video.py
+            /scripts/discret.py
+            /scripts/r2_io.py
+            /scripts/installer_video.sh
+            /algo/polices/
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Navigateur et ffmpeg
+        run: |
+          bash scripts/installer_video.sh
+          pip install --quiet numpy
+
+      - name: Vidéo duel
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          MATCH: ${{ inputs.match }}
+          J1: ${{ inputs.joueur1 }}
+          J2: ${{ inputs.joueur2 }}
+        run: |
+          python scripts/discret.py -- python basket/video_duel.py --coffre --match "$MATCH" --joueur1 "$J1" --joueur2 "$J2" --sortie videos
+          ls -la videos || true
+
+      - name: Envoyer sur le Telegram privé
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::error::Telegram non configuré : vidéo non envoyée.'; exit 1; fi
+          shopt -s nullglob
+          f=(videos/duel_*.mp4)
+          if [ ${#f[@]} -eq 0 ]; then echo "Pas de vidéo."; exit 0; fi
+          for v in "${f[@]}"; do
+            n=$(basename "$v" .mp4)
+            forme="vidéo verticale pour Shorts, Reels, TikTok"; case "$n" in *_x) forme="format X (4:5) : à publier sur X avec le texte ci-dessous";; esac
+            curl --fail-with-body -sS -o /dev/null -w "Telegram ${n} : HTTP %{http_code}\n" \
+              -F chat_id="${TELEGRAM_CHAT_ID}" -F supports_streaming=true \
+              -F caption="🥊 Duel (${n#duel_}) — ${forme}" \
+              -F video=@"$v" \
+              "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendVideo"
+          done
+          for b in videos/duel_*_brouillon.json; do
+            python basket/video_duel.py --envoyer-brouillon "$b" || echo "::warning::brouillon X non envoyé"
+          done

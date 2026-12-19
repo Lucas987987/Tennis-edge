@@ -1729,6 +1729,45 @@ export async function videoBasket(req, env) {
   return rep(202, { ok: true, message: 'Vidéo lancée : elle arrive sur ton Telegram privé dans 3 à 6 minutes.' });
 }
 
+// 1084 (19/12/2026, Lucas : « des vidéos verticales DUEL pour attirer l'attention sur X / Shorts / Reels ») — LE DUEL DE
+// DEUX JOUEURS : POST /video/duel {id, joueur1, joueur2} depuis basket.html (bouton 🥊 Duel sur la fiche d'un match
+// terminé, administrateur seulement) lance le workflow basket_duel.yml (basket/video_duel.py : le vrai jeu par jeu rejoué
+// en jeu de combat original) ; la vidéo et le brouillon X arrivent sur le Telegram PRIVÉ. Route séparée de /video/basket,
+// mêmes garde-fous : même origine, administrateur (clé privée ou compte « admin » : accesAdmin), jeton GitHub (GH_TOKEN)
+// jamais exposé, identifiants vérifiés, 20 s au moins entre deux demandes (double clic). Joueurs vides = les meilleurs
+// marqueurs de chaque équipe (le script les choisit).
+export const VIDEO_DUEL = '/video/duel';
+const ECART_VIDEO_DUEL_MS = 20 * 1000;
+export async function videoDuel(req, env) {
+  const h = { ...SECURITE, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' };
+  const rep = (status, o) => new Response(JSON.stringify(o), { status, headers: h });
+  if (req.method !== 'POST') return rep(405, { ok: false, message: 'POST attendu.' });
+  if (!memeOrigine(req)) return rep(403, { ok: false, message: 'Origine refusée.' });
+  if (!(await accesAdmin(req, env))) return rep(403, { ok: false, message: "Réservé à l'administrateur." });
+  if (!env.GH_TOKEN) return rep(503, { ok: false, message: 'Jeton GitHub du worker absent (secret GH_TOKEN).' });
+  let corps = {};
+  try { corps = await req.json(); } catch (e) { corps = {}; }
+  const id = String((corps && corps.id) || ''), j1 = String((corps && corps.joueur1) || ''), j2 = String((corps && corps.joueur2) || '');
+  if (!VIDEO_BASKET_MATCH.test(id)) return rep(400, { ok: false, message: 'Match inconnu.' });
+  for (const j of [j1, j2]) if (j && !VIDEO_BASKET_JOUEUR.test(j)) return rep(400, { ok: false, message: 'Joueur inconnu.' });
+  const cle = 'prive/video_duel_derniere.json';
+  const dernier = env.COFFRE ? await env.COFFRE.get(cle) : null;
+  if (dernier) {
+    let o = {};
+    try { o = JSON.parse(await dernier.text()) || {}; } catch (e) { o = {}; }
+    if (Date.now() - (Number(o.t) || 0) < ECART_VIDEO_DUEL_MS) return rep(429, { ok: false, message: 'Un duel vient de partir : réessayer dans quelques secondes.' });
+  }
+  const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/basket_duel.yml/dispatches`, {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${env.GH_TOKEN}`,
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'tennis-edge-algo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ref: 'main', inputs: { match: id, joueur1: j1, joueur2: j2 } }),
+  });
+  if (r.status !== 204) return rep(502, { ok: false, message: `GitHub a refusé (HTTP ${r.status}).` });
+  if (env.COFFRE) await env.COFFRE.put(cle, JSON.stringify({ t: Date.now(), id }));
+  return rep(202, { ok: true, message: 'Duel lancé : la vidéo arrive sur ton Telegram privé dans 4 à 8 minutes.' });
+}
+
 // 18/12/2026 (paquet 1073, Lucas : « dans la partie privée, un bouton Brouillon X des résultats basket, NBA ou Europe,
 // avec la date ») — POST /brouillon/basket {zone: 'nba' | 'europe', date: 'AAAA-MM-JJ' ou ''} depuis la page
 // d'administration (workers/algo/comptes.js, pageAdmin) lance .github/workflows/basket_brouillon_resultats.yml ; le
@@ -2979,6 +3018,7 @@ export default {
     if (url.pathname === '/live') return live(req, env);
     if (url.pathname === '/live/termines') return live(req, env, 'termines');
     if (url.pathname === '/video/basket') return videoBasket(req, env);   // 851
+    if (url.pathname === VIDEO_DUEL) return videoDuel(req, env);   // 1084 : bouton 🥊 Duel de la fiche d'un match terminé
     if (url.pathname === '/brouillon/basket') return brouillonBasket(req, env);   // 1073 : bouton de la page d'administration
     if (url.pathname === '/video/foot') return videoFoot(req, env);   // 1059 : bouton 🎬 de la page foot
     if (url.pathname === '/video') return video(req, env);
