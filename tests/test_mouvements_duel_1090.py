@@ -134,11 +134,11 @@ def test_dribble_rebonds_et_accord_avec_le_son(duel):
     # le son pose les rebonds aux instants du clip, et la scène joue les mêmes tranches (mêmes constantes)
     assert tuple(round(x, 4) for x in c["sol"][:2]) == V.SOL_DRIBBLE_1090
     code = T89.CODEGL
-    m = re.search(r"const TIR3_G = \{dribble: ([\d.]+), pivot: ([\d.]+), un: \[([\d.]+), ([\d.]+)\], deux: \[([\d.]+), ([\d.]+)\], seuil: ([\d.]+)\};", code)
+    # 1092 : les durées du 3 points (TIR3_G de la scène = TIR3_1092 du son ; avant : des fractions, TIR3_1090)
+    m = re.search(r"const TIR3_G = (\{[^\n]*?\});", code)
     assert m, "TIR3_G"
-    d, p, u0, u1, d0, d1, s = map(float, m.groups())
-    T3 = V.TIR3_1090
-    assert (d, p, (u0, u1), (d0, d1), s) == (T3["dribble"], T3["pivot"], T3["un"], T3["deux"], T3["seuil"])
+    T3g = json.loads(re.sub(r"(\w+):", r'"\1":', m.group(1)))
+    assert T3g == {k: (list(v) if isinstance(v, tuple) else v) for k, v in V.TIR3_1092.items()}
     assert "const NOIRE_G = 60 / " + str(V.BPM_1088) + ";" in code
 
 
@@ -237,7 +237,9 @@ const out = R(`(() => {
   });
   // le dribble des bandeaux : le ballon au parquet sur les temps de la musique (r.t0 + NOIRE_G, + 2 NOIRE_G…)
   o.rebonds = [];
-  for (const r of S.rounds) for (let t = r.t0 + NOIRE_G; t < r.t_combat - 0.12; t += NOIRE_G) {
+  // 1092 : jusqu'au début du premier 3 points du quart s'il prend la fin du bandeau (même borne que le son)
+  const debutG = r => Math.min(r.t_combat, ...S.attaques.filter(a => a.t >= r.t_combat - 1e-6 && a.t0 < r.t_combat && a.t0 >= r.t0).map(a => a.t0));
+  for (const r of S.rounds) for (let t = r.t0 + NOIRE_G; t < debutG(r) - 0.12; t += NOIRE_G) {
     const J = posesDeG(t, tempsScene(t))(t), qui = J.findIndex(j => j.ballon === 'local');
     const yb = qui >= 0 ? J[qui].ballonM[1] / KG : 9;
     const avant = posesDeG(t - 0.12, tempsScene(t - 0.12))(t - 0.12).find(j => j.ballon === 'local');
