@@ -465,6 +465,242 @@ def corriger_par_joueurs(b, p_dom, ecart, f, rots, prev):
     return arrondi(100 * float(G.corriger(p_dom / 100.0, x, b)))
 
 
+# ------------------------------------------------------------------------------------------------ 1081 : le worker
+# 1081 (18/12/2026, Lucas : « on ne peut pas se fier à GitHub. Il faut passer par le worker. ») — LES ENTRÉES DU %
+# RECALÉ PAR LE WORKER. À chaque passage, pour chaque match à venir, ce script écrit au coffre PRIVÉ
+# (prive/nba/absents_entrees.json) tout ce qu'il faut pour refaire, en JavaScript et sans Python, le % publié avec
+# une autre liste d'absents (workers/algo/worker.js, nbaAbsents, qui lit les blessures ESPN toutes les 10 minutes) :
+#   - le modèle « vivant + absences » (modele_nba) : écart attendu sans aucun absent (mu0), pente du jour, les trois
+#     coefficients des absences (0 tant que la garde 801 les tient à 0) et, pour chaque joueur des 10 dernières
+#     feuilles de l'équipe, sa part [minutes/48, production, plus-minus] — exactement ce que modele_nba._absences
+#     additionne (poids 1 pour Out et Doubtful, 0,5 pour Questionable, plafond de 200 minutes par équipe) ;
+#   - la correction 914 par les joueurs présents : points et minutes attendus (v2) de chaque joueur de la rotation,
+#     tels que ce passage les a calculés (« pts », « mn »), et, pour l'affichage « % d'avant absences » et le cas
+#     d'un retour, les mêmes sans retirer aucun absent annoncé (« pts0 », « mn0 ») ; le coefficient b.
+# Le calcul est le même que construire (vérifié par tests/test_nba_absents_1081.py) ; le modèle ne change pas.
+CLE_ENTREES_1081 = 'prive/nba/absents_entrees.json'
+CLE_ABSENTS_1081 = 'site/algo/nba_absents.json'       # la surcouche écrite par le worker (lue pour le % figé)
+PLAFOND_ABS_MIN = 200.0 / 48.0                  # modele_nba._absences : au plus 200 minutes perdues par équipe
+
+
+def contributions_absences(et, m, ids):
+    """1081 : pour le match à venir m et l'état « vivant + absences » et : (mu0, pente, [3 coefficients], {pid: [code,
+    minutes/48, production, plus-minus]}). Mêmes calculs que modele_nba._voir / _absences / _prevision, SANS rien
+    changer à l'état (la pente du jour est remise comme elle était). ids : {code: {clé du nom: pid}}."""
+    sauve = (et['pente'], et['jour_pente'])
+    mm = dict(m)
+    mm.setdefault('type', 'reguliere')
+    mm.setdefault('heure_ny', 19 * 60)
+    try:
+        V._pente_du_jour(et, mm['jour'])
+        v = V._voir(et, mm, {mm['dom']: [], mm['ext']: []})
+        pr = V._prevision(et, v)
+        pente = float(et['pente'])
+    finally:
+        et['pente'], et['jour_pente'] = sauve
+    beta = [0.0, 0.0, 0.0]
+    if et['e1'] is not None and et['e1'].n >= 50 and len(et['abs_pos']) == 3 and V.absences_actives(et):
+        beta = [float(et['e1'].beta[k]) for k in et['abs_pos']]
+    gbar = et['ligue_sj'] / et['ligue_min'] if et['ligue_min'] > 0 else 0.0
+    parts = {}
+    for code in (mm['dom'], mm['ext']):
+        hist = et['feuilles'].get(code, ()) if et['saison_feuilles'].get(code) == mm['saison'] else ()
+        moy = collections.defaultdict(float)
+        for f_ in hist:
+            for k, x in f_.items():
+                moy[k] += x / len(hist)
+        for cle, mn in moy.items():
+            pid = (ids.get(code) or {}).get(cle)
+            if mn <= 0 or not pid:
+                continue
+            j = et['joueurs'].get(cle)
+            e = ((j[0] + 200.0 * gbar) / (j[1] + 200.0) - gbar) if j else 0.0
+            r = j[2] / (j[1] + 1000.0) if j else 0.0
+            parts[str(pid)] = [code, mn / 48.0, mn * e, mn * r]
+    return float(pr['mu']), pente, beta, parts
+
+
+def entrees_match(b, f, info, pv, p_pub, bj, contrib, prev, prev0, rots0, eq=None):
+    """1081 : les entrées du worker pour un match à venir (voir l'en-tête du bloc). Rien de public ici : coffre privé."""
+    mu0, pente, beta, parts = contrib
+    J = {}
+    for pid, x in parts.items():
+        J[pid] = {'c': 'dom' if x[0] == f['dom'] else 'ext', 'a': [round(x[1], 6), round(x[2], 6), round(x[3], 6)]}
+    for camp in ('dom', 'ext'):
+        code = f[camp]
+        for pid, o in (rots0.get(code) or {}).items():
+            e = J.setdefault(str(pid), {'c': camp})
+            e['nom'] = o[0]
+            d0 = prev0.get((f['id'], pid))
+            if d0 and d0[2] is not None:
+                e['pts0'] = round(float(d0[2][W.IX['points']]), 4)
+                e['mn0'] = round(float(d0[2][W.IX['minutes']]), 4)
+        for pid, o in (info['rots'].get(code) or {}).items():
+            e = J.setdefault(str(pid), {'c': camp})
+            e['nom'] = o[0]
+            e['rot'] = 1
+            d = prev.get((f['id'], pid))
+            if d and d[2] is not None:
+                e['pts'] = round(float(d[2][W.IX['points']]), 4)
+                e['mn'] = round(float(d[2][W.IX['minutes']]), 4)
+            if (eq or {}).get((f['id'], code, pid)) is not None:
+                e['eq'] = round(eq[(f['id'], code, pid)], 4)    # points de l'équipe (240 min) s'il manque, recalculés
+    ids_de = lambda D: sorted({str(x[0]).split(':', 1)[1] for c in ('dom', 'ext') for x in D.get(c) or [] if x[0]})
+    return {'debut': f['date'], 'dom': f['dom'], 'ext': f['ext'], 'p': p_pub, 'avec_absences': bool(pv['rapport_utilise']),
+            'absents': ids_de(info['absents']), 'incertains': ids_de(info['incertains']),
+            'mu0': round(mu0, 6), 'pente': round(pente, 8), 'beta': [round(x, 8) for x in beta],
+            'b914': bj, 'joueurs': J}
+
+
+SCENARIOS_1081 = 8                              # les 8 joueurs de chaque rotation qui jouent le plus : absence rejouée
+
+
+def points_equipe(f, code, L, prev):
+    """914 : points attendus de l'équipe ramenés à 240 minutes (même somme que corriger_par_joueurs) ; None si moins
+    de 100 minutes attendues."""
+    P_, Mi = 0.0, 0.0
+    for pid in L:
+        d = prev.get((f['id'], pid))
+        if not d or d[2] is None:
+            continue
+        P_ += float(d[2][W.IX['points']])
+        Mi += float(d[2][W.IX['minutes']])
+    return P_ * 240.0 / Mi if Mi >= 100 else None
+
+
+def scenarios_1081(M, futurs, infos, rotations, prev, regles, n=SCENARIOS_1081):
+    """1081 : pour les n joueurs de chaque rotation qui jouent le plus, l'absence REJOUÉE avec le modèle des joueurs
+    (les coéquipiers récupèrent ses minutes : previsions_joueurs sans lui) → {(match, code, pid): points de l'équipe
+    ramenés à 240 minutes}. Un appel de previsions_joueurs par rang (le k-ième de chaque équipe, toutes à la fois) :
+    le worker additionne ces écarts quand plusieurs joueurs manquent. Rien de publié ; le % de GitHub ne change pas."""
+    out = {}
+    ordre = {}
+    for f in futurs:
+        for code in (f['dom'], f['ext']):
+            L = [pid for pid in infos[f['id']]['rots'][code]
+                 if prev.get((f['id'], pid)) and prev[(f['id'], pid)][2] is not None]
+            L.sort(key=lambda pid: -float(prev[(f['id'], pid)][2][W.IX['minutes']]))
+            ordre[(f['id'], code)] = L
+    for k in range(n):
+        rot_k, retire = {}, {}
+        for (fid, code), L in ordre.items():
+            j = L[k] if len(L) > k else None
+            rot_k[(fid, code)] = [(pid, nom) for pid, nom in rotations[(fid, code)] if pid != j]
+            if j is not None:
+                retire[(fid, code)] = j
+        if not retire:
+            break
+        prev_k = previsions_joueurs(M, futurs, rot_k, [], regles)
+        F_ = {f['id']: f for f in futurs}
+        for (fid, code), j in retire.items():
+            v = points_equipe(F_[fid], code, [pid for pid, _ in rot_k[(fid, code)]], prev_k)
+            if v is not None:
+                out[(fid, code, j)] = v
+    return out
+
+
+def _rond1(x):
+    """1081 : arrondi au dixième « à la JavaScript » (Math.round : moitié vers le haut), comme le worker."""
+    return math.floor(x * 10 + 0.5) / 10
+
+
+def _naif(J, c, sans, kp, km, rot):
+    """1081 : points de l'équipe c ramenés à 240 minutes sans les joueurs `sans` (projections telles quelles)."""
+    P_, Mi = 0.0, 0.0
+    for pid, x in J.items():
+        if x['c'] != c or pid in sans or (rot and not x.get('rot')) or x.get(km) is None:
+            continue
+        P_ += x[kp]
+        Mi += x[km]
+    return P_ * 240.0 / Mi if Mi >= 100 else None
+
+
+def points_camp(J, c, A_, base):
+    """1081 : points de l'équipe c (240 minutes) avec les absents A_. Sans retrait (base faux) : projections « pts0 »,
+    somme directe. Sinon : la rotation du passage GitHub ; chaque absent de plus retire son écart REJOUÉ (« eq ») ou, au-
+    delà des 8 premiers, l'écart direct multiplié par la médiane (bornée de 0 à 2) des rapports rejoué / direct de
+    l'équipe. Plusieurs absents : l'écart direct de l'ensemble, multiplié par (somme des écarts rejoués) / (somme des
+    écarts directs) — mesuré sur rejeu plus juste que la simple somme."""
+    if not base:
+        return _naif(J, c, A_, 'pts0', 'mn0', False)
+    b0 = _naif(J, c, set(), 'pts', 'mn', True)
+    if b0 is None:
+        return None
+    S = sorted(pid for pid, x in J.items() if x['c'] == c and pid in A_ and x.get('rot') and x.get('mn') is not None)
+    if not S:
+        return b0
+    R = []
+    for pid, x in sorted(J.items()):
+        if x['c'] == c and x.get('rot') and x.get('eq') is not None:
+            n_ = _naif(J, c, {pid}, 'pts', 'mn', True)
+            if n_ is not None and abs(n_ - b0) > 1e-9:
+                R.append(min(2.0, max(0.0, (x['eq'] - b0) / (n_ - b0))))
+    R.sort()
+    k = 1.0 if not R else (R[len(R) // 2] if len(R) % 2 else (R[len(R) // 2 - 1] + R[len(R) // 2]) / 2)
+    v = b0
+    ex, na = 0.0, 0.0
+    for pid in S:
+        x = J[pid]
+        n_ = _naif(J, c, {pid}, 'pts', 'mn', True)
+        if n_ is None:
+            return None
+        d_ = (x['eq'] - b0) if x.get('eq') is not None else k * (n_ - b0)
+        v += d_
+        ex += d_
+        na += n_ - b0
+    if len(S) > 1 and abs(na) > 1e-9:         # plusieurs absents : forme de l'écart direct, à l'échelle des écarts rejoués
+        nS = _naif(J, c, set(S), 'pts', 'mn', True)
+        if nS is None:
+            return None
+        return b0 + (ex / na) * (nS - b0)
+    return v
+
+
+def recaler_1081(e, absents, incertains, raccourci=True):
+    """1081 : MIROIR PYTHON du calcul du worker (workers/algo/worker.js, recalerNBA) — % domicile pour ces absents
+    (Out, Doubtful : poids 1, retirés de la rotation) et incertains (Questionable : poids 0,5, gardés), à partir des
+    entrées e. Rend (% recalé, % sans aucun absent avec les mêmes incertains) ; None si les entrées manquent.
+    Absents déjà retirés par le passage GitHub (e['absents']) : toujours comptés (union : un retour attend le passage
+    GitHub suivant). Projections du % recalé : celles du passage (« pts », « mn », rotation sans ses absents) ; du %
+    sans absent : celles calculées sans rien retirer (« pts0 », « mn0 »). raccourci : mêmes annoncés (absents ET
+    incertains) que le passage GitHub qui a lu le rapport → son % tel quel."""
+    if not e or e.get('mu0') is None or e.get('pente') is None:
+        return None
+    A = set(map(str, absents)) | set(map(str, e.get('absents') or []))
+    Q = set(map(str, incertains)) - A
+    J = e.get('joueurs') or {}
+
+    def un(A_, Q_, base):
+        pertes = {'dom': [0.0, 0.0, 0.0], 'ext': [0.0, 0.0, 0.0]}
+        for pid, x in J.items():
+            w = 1.0 if pid in A_ else 0.5 if pid in Q_ else 0.0
+            if w and x.get('a'):
+                for k in range(3):
+                    pertes[x['c']][k] += w * x['a'][k]
+        for c in pertes:
+            pertes[c][0] = min(pertes[c][0], PLAFOND_ABS_MIN)
+        mu = e['mu0'] + sum(e['beta'][k] * (pertes['ext'][k] - pertes['dom'][k]) for k in range(3))
+        p = _rond1(100.0 / (1.0 + math.exp(-e['pente'] * mu)))
+        ecart = _rond1(mu)
+        b = e.get('b914')
+        if b is None:
+            return p
+        pts = {}
+        for c in ('dom', 'ext'):
+            v = points_camp(J, c, A_, base)
+            if v is None:
+                return p
+            pts[c] = v
+        q = min(max(p / 100.0, 1e-6), 1 - 1e-6)
+        return _rond1(100.0 / (1.0 + math.exp(-(math.log(q / (1 - q)) + b * ((pts['dom'] - pts['ext']) - ecart) / 10.0))))
+    if raccourci and e.get('avec_absences') and A == set(map(str, e.get('absents') or [])) \
+            and Q == set(map(str, e.get('incertains') or [])) - A and e.get('p') is not None:
+        p = float(e['p'])                       # mêmes annoncés que le passage GitHub : son %, tel quel
+    else:
+        p = un(A, Q, True)
+    return p, un(set(), Q, False)
+
+
 def avec_veille(L):
     """913 : veille_dom / veille_ext (match la veille, jour de New York) pour les matchs qui ne les ont pas (à venir)."""
     der, out = {}, []
@@ -530,9 +766,10 @@ def annonces(m, rapport, effectifs):
 
 
 # ------------------------------------------------------------------------------------------------ document
-def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, rapports_affiches=None):
+def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, rapports_affiches=None, entrees=None):
     """Le document NBA (forme de l'Europe). rapports : {jour: rapport de fin d'après-midi} (celui du %) ;
-    rapports_affiches : {jour: dernier rapport paru}, pour la liste des absents (à défaut : rapports)."""
+    rapports_affiches : {jour: dernier rapport paru}, pour la liste des absents (à défaut : rapports).
+    1081 : entrees (dict) → rempli, pour chaque match à venir, des entrées du % recalé par le worker (entrees_match)."""
     regles = regles or regles_nba()
     rejeux = rejeux or F.rejouer_tout(M, rapports)
     rapports_affiches = rapports_affiches or rapports
@@ -550,6 +787,7 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
         effectifs[L[-1][1]][E.cle_nom(L[-1][4][1])] = (pid, L[-1][4][1])
     # matchs à venir : rapport, absents, rotation
     infos, rotations = {}, {}
+    rotations0, rots0 = {}, {}                                # 1081 : la rotation sans retirer aucun absent annoncé
     for f in futurs:
         r_aff = rapports_affiches.get(f['jour']) or rapports_affiches.get(jour_ny.isoformat())
         A, Q = annonces(f, r_aff, effectifs)
@@ -558,13 +796,21 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
         doute = {x[0] for c in ('dom', 'ext') for x in Q[c] if x[0]}
         rots = {}
         for code in (f['dom'], f['ext']):
-            R = {pid: o for pid, o in rotation(par_eq, jeux, code).items() if f'{COMP}:{pid}' not in hors}
+            R0 = rotation(par_eq, jeux, code)
+            R = {pid: o for pid, o in R0.items() if f'{COMP}:{pid}' not in hors}
             rots[code] = R
             rotations[(f['id'], code)] = [(pid, o[0]) for pid, o in R.items()]
+            rots0[(f['id'], code)] = R0                         # 1081
+            rotations0[(f['id'], code)] = [(pid, o[0]) for pid, o in R0.items()]
         infos[f['id']] = {'absents': A, 'incertains': Q, 'doute': doute, 'rots': rots,
                           'rapport': {'nom': r_aff.get('nom'), 'heure_ny': r_aff.get('heure')} if couvert else None}
     prev = previsions_joueurs(M, futurs, rotations, recents, regles)
     bj = force_joueurs_b() if regles.get('v2') else None      # 914 : la correction suppose les joueurs v2
+    prev0 = {}
+    if entrees is not None and bj is not None:                # 1081 : projections sans retrait (seulement s'il y en a eu)
+        prev0 = prev if rotations0 == rotations else previsions_joueurs(M, futurs, rotations0, [], regles)
+    ids_1081 = {code: {cle: pid for cle, (pid, _) in D_.items()} for code, D_ in effectifs.items()}
+    eq_1081 = scenarios_1081(M, futurs, infos, rotations, prev, regles) if entrees is not None and bj is not None else {}
     # face-à-face : l'historique complet des seuls joueurs des matchs à venir
     besoin = {pid for L in rotations.values() for pid, _ in L}
     hist = collections.defaultdict(list)
@@ -625,6 +871,13 @@ def construire(M, brut_a_venir, rapports, maintenant, rejeux=None, regles=None, 
         # proposé ») : scores entiers jamais à égalité et dans le sens du % PUBLIÉ — ici souvent le % corrigé par les
         # joueurs présents (914), qui peut s'écarter du score du modèle (basket/score_affiche.py)
         p_pub = pj if pj is not None else pv['p_dom']
+        if entrees is not None:                               # 1081 : ce qu'il faut au worker pour recaler ce %
+            try:
+                entrees[b['id']] = entrees_match(b, f, info, pv, p_pub, bj, contributions_absences(et_a, f, ids_1081),
+                                                 prev, prev0, {c: rots0.get((f['id'], c)) or {} for c in (f['dom'], f['ext'])},
+                                                 eq_1081)
+            except Exception as x:  # noqa: BLE001 — sans entrées, le worker ne touche pas à ce match
+                print('1081 : entrées du worker non préparées :', type(x).__name__, flush=True)
         sc = SA.score_entier(pv['score_dom'], pv['score_ext'], p_pub / 100.0)
         b.update({'p_dom': p_pub, 'score_dom': float(sc[0]), 'score_ext': float(sc[1]),
                   'avec_absences': bool(pv['rapport_utilise']), 'rapport': info['rapport'],
@@ -762,10 +1015,11 @@ def historique_quarts(brut, saison_en_cours, avances=AVANCES_NBA):
     return {str(q): C[q] for q in (1, 2, 3)} if n else None
 
 
-def suivre(doc, suivi, maintenant_iso, lancement=None):
+def suivre(doc, suivi, maintenant_iso, lancement=None, figes=None):
     """Comme l'Europe (previsions.suivre) : fige le % de chaque match à venir (le dernier écrit avant son début,
     jamais modifié ensuite), note le résultat une fois joué, calcule le bilan depuis le lancement. Modifie doc
-    (p_publie des matchs joués, bilan_direct) ; rend le suivi."""
+    (p_publie des matchs joués, bilan_direct) ; rend le suivi.
+    1081 : figes = les matchs de la surcouche du worker (site/algo/nba_absents.json) — voir figer_worker."""
     S = dict(suivi or {})
     depuis = lancement or ''
     alertes = [a for a in (S.get('_alertes') or []) if a.get('debut', '') > maintenant_iso]   # 925 : matchs pas commencés
@@ -776,6 +1030,7 @@ def suivre(doc, suivi, maintenant_iso, lancement=None):
             S[m['id']] = {'comp': m['comp'], 'debut': m['debut'], 'p_dom': m['p_dom'], 'fige_le': maintenant_iso,
                           'avec_absences': bool(m.get('avec_absences'))}
             PS.figer(S[m['id']], m, maintenant_iso)       # 920 : les projections des joueurs publiées, figées
+    figer_worker(S, figes, maintenant_iso, depuis)          # 1081 : le % figé par le worker fait foi
     for m in doc['matchs']:
         x = S.get(m['id'])
         if x and m['statut'] == 'termine':
@@ -804,6 +1059,40 @@ def suivre(doc, suivi, maintenant_iso, lancement=None):
     doc['fiabilite_joueurs'] = PS.par_joueur(S, set(doc.get('joueurs') or {}))   # 943
     doc['projections_hier'] = PS.hier(S, (dt.date.fromisoformat(maintenant_iso[:10]) - dt.timedelta(days=2)).isoformat())
     return S
+
+
+def figer_worker(S, figes, maintenant_iso, depuis=''):
+    """1081 — RÈGLE DU % FIGÉ (écrite avant le code) : le worker (workers/algo/worker.js, nbaAbsents) fige le % recalé
+    avec les absents qu'il a lus au premier passage à 6 minutes ou moins du début (« fige » : {p, le}) et ne le réécrit
+    jamais : c'est la PREMIÈRE version figée dans cette fenêtre qui fait foi. Ici, elle remplace le dernier % écrit par
+    GitHub avant le début, pour le bilan public, à condition : d'avoir été figée AVANT le début du match ; que le
+    match ne soit pas déjà noté (score présent), sauf s'il l'a déjà été avec ce % figé (les bilans passés ne bougent
+    jamais) ; d'être un match depuis le lancement. Sans % figé par le worker : la règle d'avant (le dernier % de
+    GitHub). Le % de GitHub remplacé est gardé (p_github). → nombre de matchs pris."""
+    n = 0
+    for mid, x in (figes or {}).items():
+        fz = (x or {}).get('fige') if isinstance(x, dict) else None
+        if not isinstance(fz, dict) or not isinstance(fz.get('p'), (int, float)) or not isinstance(fz.get('le'), str):
+            continue
+        if not 0 < float(fz['p']) < 100:
+            continue
+        s_ = S.get(mid)
+        debut = (s_ or {}).get('debut') or x.get('debut')
+        if not debut or fz['le'] >= debut or debut[:10] < (depuis or ''):
+            continue
+        if s_ is None:
+            if debut > maintenant_iso:
+                continue
+            S[mid] = s_ = {'comp': COMP, 'debut': debut, 'p_dom': None, 'fige_le': fz['le'], 'avec_absences': True}
+        elif 'pd' in s_ and s_.get('fige_par') != 'worker':
+            continue                                    # déjà noté avec le % de GitHub : on n'y touche plus
+        if s_.get('fige_par') == 'worker' and s_.get('p_dom') == float(fz['p']):
+            continue
+        if s_.get('fige_par') != 'worker':
+            s_['p_github'] = s_.get('p_dom')
+        s_.update(p_dom=float(fz['p']), fige_le=fz['le'], avec_absences=True, fige_par='worker')
+        n += 1
+    return n
 
 
 SEUIL_ALERTE_PTS, SEUIL_ALERTE_PART = 2.5, 0.15          # 925
@@ -1005,7 +1294,13 @@ def main(argv=None, maintenant=None):
     rapports = F.charger_rapports(blessures, M, jour_ny)
     affiches = F.charger_rapports(blessures, M, jour_ny, heure_min=0)
     rejeux = F.rejouer_tout(M, rapports)
-    doc = construire(M, F.lire_a_venir(os.path.join(brut, 'a_venir.json')), rapports, maintenant, rejeux=rejeux, rapports_affiches=affiches)
+    # 1081 : les entrées du % recalé par le worker — seulement quand on publie au coffre (c'est là que le worker les lit) :
+    # elles coûtent 8 passes des joueurs de plus (absences rejouées), inutiles sans coffre
+    publie_ = cles()[3]
+    r2_ok = all(os.environ.get(k) for k in ('R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_ENDPOINT'))
+    entrees = {} if (publie_ and r2_ok) else None
+    doc = construire(M, F.lire_a_venir(os.path.join(brut, 'a_venir.json')), rapports, maintenant, rejeux=rejeux, rapports_affiches=affiches,
+                     entrees=entrees)
     try:   # 1073 (18/12/2026, Lucas : « le résultat et les stats des joueurs après chaque match ») : la feuille complète
         import feuille_match as FM                                # des matchs terminés (cinq de départ, +/−, joueurs sans
         print('Feuilles complètes (1073) :', FM.completer_nba_doc(doc.get('matchs'), brut), 'matchs', flush=True)   # projection, absents)
@@ -1097,7 +1392,8 @@ def main(argv=None, maintenant=None):
     except Exception as x:  # noqa: BLE001 — sans badges plutôt que rien
         print('1053 : badges de calendrier indisponibles :', type(x).__name__, flush=True)
     quand = F.iso(maintenant)
-    suivi = suivre(doc, F.lire_json(r2, cle_suivi, loc[cle_suivi]), quand, LANCEMENT_NBA if publie else None)
+    figes_ = (F.lire_json(r2, CLE_ABSENTS_1081, base + '_absents.json').get('matchs') or {}) if publie else {}   # 1081
+    suivi = suivre(doc, F.lire_json(r2, cle_suivi, loc[cle_suivi]), quand, LANCEMENT_NBA if publie else None, figes=figes_)
     try:                                                          # 873 : la projection de la veille
         import projection as PJ
         doc['projection_veille'] = PJ.memoriser(suivi, doc.get('projection'), quand[:10])
@@ -1141,6 +1437,16 @@ def main(argv=None, maintenant=None):
             AP.envoyer(r2, doc, quand)
         except Exception as x:  # noqa: BLE001
             print('927 : question de l\'Arena non écrite :', type(x).__name__, flush=True)
+    try:                                                          # 1081 : les entrées du worker (coffre privé)
+        if entrees is None or r2 is None:
+            raise LookupError('sans coffre')
+        ou.append(F.ecrire_json(r2, CLE_ENTREES_1081, base + '_absents_entrees.json',
+                                {'paquet': 1081, 'genere_le': quand, 'doc': doc.get('genere_le'), 'matchs': entrees}))
+        print(f'1081 : entrées du worker préparées pour {len(entrees)} match(s) à venir', flush=True)
+    except LookupError:
+        pass
+    except Exception as x:  # noqa: BLE001
+        print('1081 : entrées du worker non écrites :', type(x).__name__, flush=True)
     try:                                                          # 894 : pour le passage d'avant-match (worker)
         ou.append(F.ecrire_json(r2, CLE_DEBUTS, base + '_debuts.json', {'maj': quand, 'debuts': debuts_a_venir(doc, quand)}))
     except Exception as x:  # noqa: BLE001
