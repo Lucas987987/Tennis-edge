@@ -1027,7 +1027,8 @@ function contenuJumbo3(t) {
     const clig = Math.sin(t * 14) > -0.2;
     if (ts.ral) { ecrit(S.textes.ralenti, w / 2, h * 0.45, 70, '#FFFFFF'); if (S.ralenti.serie) ecrit(`SÉRIE ${S.ralenti.serie}-0`, w / 2, h * 0.78, 58, LIME); }
     else if (t >= S.ko) { /* 19/12/2026 : au K.O., l'écran est coupé par le cadre : un score à moitié visible gênait */ }
-    else if (der && !ts.gel && t < S.ko) { const e = {'2': '+2', '3': '+3', dunk: 'DUNK', contre: 'CONTRE'}[der.genre]; ecrit(e, w / 2, h * 0.68, e.length > 2 ? 104 : 170, clig ? S.couleurs[der.qui].neon : '#FFFFFF'); }
+    // 19/12/2026 : l'écran ne répète plus « +2 / +3 / CONTRE » (déjà dans les étiquettes : deux textes pareils se chevauchaient) ; il garde le score.
+    else if (false && der && !ts.gel && t < S.ko) { const e = {'2': '+2', '3': '+3', dunk: 'DUNK', contre: 'CONTRE'}[der.genre]; ecrit(e, w / 2, h * 0.68, e.length > 2 ? 104 : 170, clig ? S.couleurs[der.qui].neon : '#FFFFFF'); }
     else {
       const r = roundDe(hh);
       ecrit(`${r.q <= 4 ? 'Q' + r.q : 'PROL.'}  ${chronoDe(hh)}`, w / 2, h * 0.3, 52, '#CFC8F0');

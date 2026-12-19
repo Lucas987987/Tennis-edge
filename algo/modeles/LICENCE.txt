@@ -12,3 +12,18 @@ arrière, gestes après le point (poing serré, victoire, joie, saut, déception
 applaudissements) et arbitre assis, venant de Mixamo (Adobe, https://www.mixamo.com). Ces animations sont libres
 d'usage dans un projet ; elles sont ici converties et intégrées au personnage du site. Les fichiers Mixamo d'origine
 ne sont pas distribués et ne sont pas sous licence CC0.
+
+19/12/2026 (paquet 1089) — usage étendu : le même personnage (homme) et les mêmes mouvements captés servent aussi aux
+vidéos « Duel » du basket (basket/video_duel_scene_gl.html, rendu WebGL de basket/video_duel.py --rendu gl), publiées
+sur les réseaux sociaux. Aucun nouveau fichier de modèle ni de mouvement n'est ajouté : seul joueurs3d.bin est lu.
+Les modèles et la Universal Animation Library restent sous CC0 ; les mouvements Mixamo sont utilisés de la même façon
+qu'au direct (intégrés au projet, rendus en images), et leurs fichiers d'origine ne sont toujours pas distribués.
+
+19/12/2026 (paquet 1090) — duel_mouvements.bin : mouvements captés des vidéos « Duel » du basket (garde de boxe,
+garde qui sautille, direct, jab, droit, coups de coude, coups de pied, coup de genou, dribble, pivot, vrille,
+blocage, coup reçu, joueur sonné, chute), venant de Mixamo (Adobe, https://www.mixamo.com), téléchargés par Lucas et
+convertis par scripts/mouvements_duel.py (avec le convertisseur de scripts/mouvements_mixamo.py) vers le squelette du
+personnage ci-dessus. Comme en 326 : ces animations sont libres d'usage dans un projet ; seules les ROTATIONS
+CONVERTIES (et la translation du bassin) sont dans ce fichier, rendues en images dans les vidéos. Les fichiers Mixamo
+d'origine (.fbx) ne sont pas distribués et ne sont jamais mis dans le dépôt ; ces mouvements ne sont pas sous licence
+CC0. Fichier séparé : joueurs3d.bin (le direct tennis) n'est pas modifié. Aucun geste d'arme n'est utilisé.
