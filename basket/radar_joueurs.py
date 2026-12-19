@@ -30,6 +30,16 @@ CLV DES LIGNES — RÈGLE ÉCRITE AVANT LE CODE (18/12/2026)
      95 %, loi normale). RIEN n'est conclu avant 30 cas ; ensuite « favorable » si tout l'intervalle des favorables
      est au-dessus de 50 %, « défavorable » s'il est en dessous, « pas d'écart net » sinon.
 
+1083 (19/12/2026, Lucas : « chaque repère doit dire en une ligne, en tête, ce qu'il signifie » ; « les repères dont le
+seuil est la moyenne de la saison font perdre en fiabilité ») — CHAQUE CARTE commence par sa ligne de tête (« Peyton
+Watson : moins de 2,5 passes · l'algo attend 1,2 passe (fourchette 0–3) »), le type de seuil, 2 à 3 phrases d'analyse
+tirées des données déjà là et « Contre le repère : … » ; les cases des séries se lisent dans le sens du signal (« sous
+2,5 : 4 des 5 »). CHAQUE ONGLET montre d'abord les signaux sur VRAIE LIGNE, puis la section repliée « Seuil = moyenne
+(non vérifiable par la CLV) » (ouverte quand il n'y a aucun signal sur ligne, donc toujours en Europe) ; classement par
+écart relatif dans chaque section. BILAN PAR TYPE DE SEUIL (vraie ligne / moyenne : n, réussite, Wilson, témoin du même
+type, rien avant 30 cas), état de la règle de bascule (proposée, désactivée par défaut) ; tout est dans
+basket/radar_clarte.py. Les règles figées et leurs empreintes ne changent pas.
+
 Usage : python basket/radar_joueurs.py [--local DOSSIER]
 """
 import datetime as dt
@@ -45,6 +55,7 @@ sys.path.insert(0, os.path.join(ICI, 'nba'))
 import post_offerts as PO  # noqa: E402
 import radar_reperes_nba as RN  # noqa: E402 — lu, jamais modifié
 import radar_reperes_europe as RE  # noqa: E402
+import radar_clarte as RC  # noqa: E402 — 1083 : les phrases, les sections et le bilan par type de seuil
 
 PAQUET = 1076
 CLE_PAGE = 'prive/site/Tennis_Edge_Lab/radar_joueurs.html'
@@ -52,6 +63,7 @@ CLE_BILAN_CLV = 'prive/basket/radar/clv_bilan.json'
 PREFIXE_CLV = 'prive/basket/radar/clv_'
 CLE_DOC_NBA = RN.CLE_DOC
 CLE_FICHE_NBA = 'site/algo/nba_fiche.json'
+CLE_SURCOUCHE_NBA = 'site/algo/nba_absents.json'      # 1083 : lu seulement (absents lus par le worker, 1081)
 CONCLUSION_MIN = 30
 JOURS_LISTE = 7
 LIB_NBA = dict(RN.LIBELLES)
@@ -209,34 +221,47 @@ def _cellule(k, v, large=False):
     return f'<div{cls}><i>{e(k)}</i><b>{e(v)}</b></div>'
 
 
-def carte(r, j, lib, extra):
-    """Une carte de signal (lisible sur téléphone) : en-tête, puis une grille de repères."""
+def _ds(x, r):
+    """1083 : une série dans le sens du signal — « sous 2,5 : 4 des 5 » (au lieu de « au-dessus : 1/5 »)."""
+    return f'{RC.mot_seuil(r)} : {RC.des(x, r)}' if RC.dans_le_sens(x, r) else '—'
+
+
+def carte(r, j, lib, extra, a=None):
+    """Une carte de signal (lisible sur téléphone) — 1083 : la ligne de tête (ce que dit le signal), le type de seuil,
+    le match (l'équipe du joueur d'abord), l'analyse et ce qui va contre, puis la grille des repères."""
     plus = r['sens'] == 'plus'
     c = r.get('contexte') or {}
-    seuil = RN.fr(r['seuil']) + (' (ligne)' if r.get('source_seuil') == 'ligne' else f" (moy. {RN.fr(r['moyenne'])})")
-    ecart = ('+' if r['ecart'] > 0 else '−') + RN.fr(abs(r['ecart']))
+    a = a if a is not None else (r.get('analyse') or {})
+    ligne = RC.est_ligne(r)
+    seuil = RN.fr(r['seuil']) + (' · vraie ligne' if ligne else f" · moyenne de la saison (moy. {RN.fr(r['moyenne'])})")
     cel = [_cellule('Seuil', seuil),
            _cellule('Projection', f"{RN.fr(r['projection'])} ({RN.fr(r['bas80'])}–{RN.fr(r['haut80'])})"),
-           _cellule('Écart', f"{ecart} · relatif {RN.fr(r['ecart_relatif'], 2)}"),
-           _cellule('5 derniers', _s(c.get('d5')) + (f" · moy. {RN.fr(c['moy5'])}" if c.get('moy5') is not None else '')),
-           _cellule('10 derniers', _s(c.get('d10')) + (f" · moy. {RN.fr(c['moy10'])}" if c.get('moy10') is not None else '')),
-           _cellule('Saison', f"{_s(c.get('saison'))} · moy. {RN.fr(r['moyenne'])}")]
+           _cellule('Écart', f"{RC.signe(r['ecart'])} · relatif {RN.fr(r['ecart_relatif'], 2)}"),
+           _cellule('5 derniers', _ds(c.get('d5'), r) + (f" · moy. {RN.fr(c['moy5'])}" if c.get('moy5') is not None else '')),
+           _cellule('10 derniers', _ds(c.get('d10'), r) + (f" · moy. {RN.fr(c['moy10'])}" if c.get('moy10') is not None else '')),
+           _cellule('Saison', f"{_ds(c.get('saison'), r)} · moy. {RN.fr(r['moyenne'])}")]
     f = c.get('face')
     if isinstance(f, dict):
-        fv = _s(f.get('serie')) + (f" · moy. {RN.fr(f['moyenne'])}" if f.get('moyenne') is not None else '') + (f" · depuis {f['depuis']}" if f.get('depuis') else '')
+        fv = _ds(f.get('serie'), r) + (f" · moy. {RN.fr(f['moyenne'])}" if f.get('moyenne') is not None else '') + (f" · depuis {f['depuis']}" if f.get('depuis') else '')
     else:
-        fv = _s(f)
+        fv = _ds(f, r)
     cel.append(_cellule("Face à l'adversaire", fv))
     extra = list(extra)
-    if c.get('au_dessus_pct') is not None:
-        extra.append((f"Table « au moins {int(math.floor(r['seuil']) + 1)} »", f"{RN.fr(c['au_dessus_pct'], 0)} %"))
+    tb = RC.table_txt(r)
+    if tb:
+        extra.append((f"Table « au moins {int(math.floor(r['seuil']) + 1)} »", tb.split(' : ', 1)[1]))
     cel += [_cellule(*x) for x in sorted(extra, key=lambda x: len(x) > 2 and x[2])]   # les cases larges à la fin
     etat, cls = _etat(j)
+    P, K = RC.analyse(r, a)
+    comp = f" · {RE.NOMS_COMP[r['comp']]}" if r.get('comp') in RE.NOMS_COMP else ''
     return (f'<article class="s"><header><span class="sens {"p" if plus else "m"}">{"▲ plus" if plus else "▼ moins"}</span>'
-            f'<b>{e(r["nom"])}</b><span class="rk">n° {r.get("rang", "?")}</span></header>'
-            f'<p class="mt">{e(str(r.get("equipe")))} – {e(str(r.get("adversaire")))}'
-            f'{" · " + e(RE.NOMS_COMP[r["comp"]]) if r.get("comp") in RE.NOMS_COMP else ""} · {e(_heure(r.get("debut")))} · '
-            f'<b>{e(lib.get(r["stat"], r["stat"]))}</b></p>'
+            f'<span class="ty {"tl" if ligne else "tm"}">{"vraie ligne" if ligne else "moyenne"}</span>'
+            f'<span class="rk">n° {r.get("rang", "?")}</span></header>'
+            f'<h3 class="tt">{e(RC.tete(r, fleche=False))}</h3>'
+            f'<p class="ts {"tl" if ligne else "tm"}">{e(RC.type_seuil(r))}</p>'
+            f'<p class="mt">{e(RC.match_txt(r, a))}{e(comp)} · {e(_heure(r.get("debut")))} · <b>{e(lib.get(r["stat"], r["stat"]))}</b></p>'
+            + (f'<p class="an">{e(" ".join(P))}</p>' if P else '')
+            + f'<p class="ct{"" if K else " c0"}">{e(RC.contre_txt(K))}</p>'
             f'<div class="g">{"".join(cel)}</div><p class="et {cls}">{e(etat)}</p></article>')
 
 
@@ -248,7 +273,7 @@ def extra_nba(r, ctx_nba, profils, F, maintenant=None):
     prof = profils.get(r.get('adversaire')) or []
     pv = []
     if d:
-        pv.append(f"défense : {d['rang']}e sur {d['equipes']} ({TIERS[d['tiers']]}) · contre ce type {_s(d.get('serie'))}")
+        pv.append(f"défense : {d['rang']}e sur {d['equipes']} ({TIERS[d['tiers']]}) · contre ce type {_ds(d.get('serie'), r)}")
     if prof:
         pv.append(', '.join(prof))
     out.append(('Profil adversaire', ' · '.join(pv) or '—', True))
@@ -258,7 +283,7 @@ def extra_nba(r, ctx_nba, profils, F, maintenant=None):
     if ab.get(r.get('equipe')) or ab.get(r.get('adversaire')):
         out.append(('Absents', f"{', '.join(ab.get(r.get('equipe')) or []) or 'aucun'} / adv. : {', '.join(ab.get(r.get('adversaire')) or []) or 'aucun'}", True))
     if c.get('d20'):
-        out.append(('20 derniers', _s(c['d20'])))
+        out.append(('20 derniers', _ds(c['d20'], r)))
     x = F.get(r['id'])
     if r.get('source_seuil') == 'ligne':
         if x is None:
@@ -287,13 +312,13 @@ def extra_eur(r):
         if m.get('rythme'):
             bouts.append(f"rythme {RN.fr(m['rythme'][0])} ({m['rythme'][1]}e/{m['rythme'][2]})")
         if p.get('serie'):
-            bouts.append(f"contre ce profil {_s(p['serie'])}")
+            bouts.append(f"contre ce profil {_ds(p['serie'], r)}")
         out.append(('Profil adversaire', ' · '.join(bouts), True))
     else:
         out.append(('Profil adversaire', '—'))
     li = c.get('lieu') or {}
     if li:
-        out.append(('Lieu', f"{li.get('ici', '—')} · au même lieu {_s(li.get('serie'))}" + (f" · moy. {RN.fr(li['moyenne'])}" if li.get('moyenne') is not None else '')))
+        out.append(('Lieu', f"{li.get('ici', '—')} · au même lieu {_ds(li.get('serie'), r)}" + (f" · moy. {RN.fr(li['moyenne'])}" if li.get('moyenne') is not None else '')))
     ab = c.get('absents') or {}
     out.append(('Absents', f"{', '.join(ab.get('equipe') or []) or 'aucun'} / adv. : {', '.join(ab.get('adversaire') or []) or 'aucun'}", True))
     return out
@@ -324,6 +349,27 @@ def bloc_bilan(B, lib):
     return tete + (f'<ul>{"".join(L)}</ul>' if L else f"<p class=\"v\">Rien n'est conclu avant {CONCLUSION_MIN} cas : aucun signal jugé pour l'instant.</p>")
 
 
+def bloc_bilan_seuil(BS, B_detail, europe=False, bascule=None):
+    """1083 : le bilan de réussite séparé par type de seuil (vraie ligne / moyenne), puis le détail d'avant (tous types
+    confondus, par sens et par statistique) replié."""
+    out = []
+    for g in (('moyenne',) if europe else ('ligne', 'moyenne')):
+        G = BS[g]
+        L = [RC.ligne_groupe(G)] + [RC.ligne_groupe(x, '▲ plus' if x['sens'] == 'plus' else '▼ moins') for x in G['sens']]
+        note = ("La CLV des lignes (plus bas) ne porte que sur ce groupe." if g == 'ligne' else
+                "Un signal sur moyenne ne peut pas être validé par la CLV : seul ce bilan contre le témoin s'applique.")
+        out.append(f'<h3>{e(RC.NOMS_GROUPES[g])} <span class="rk">{G["figes"]} figés · {G["juges"]} jugés · '
+                   f'{G["en_attente"]} en attente</span></h3><ul>{"".join(f"<li>{e(x)}</li>" for x in L)}</ul><p class="note">{e(note)}</p>')
+    if europe:
+        out.append('<p class="note">Seuil = vraie ligne : aucun signal en Europe (aucune ligne joueur relevée).</p>')
+    elif BS.get('temoin_non_type'):
+        out.append(f'<p class="note">Témoin : {BS["temoin_non_type"]} cas figés avant le paquet 1083 sans type de seuil noté '
+                   '(comptés dans le détail ci-dessous, pas dans les témoins par type).</p>')
+    if bascule:
+        out.append(f'<p class="note v">{e(bascule["texte"])}</p>')
+    return ''.join(out) + f'<details><summary>Détail tous types confondus (par sens et par statistique)</summary>{B_detail}</details>'
+
+
 def bloc_clv(C, lib):
     tete = (f"<p>{C['avec_ligne']} signaux avec une vraie ligne · {C['mesures']} mesurés · {C['en_attente']} en attente · "
             f"{C['sans_ligne_de_fin']} sans ligne de fin · {C['plus_proposes']} plus proposés</p>")
@@ -342,7 +388,7 @@ def bloc_clv(C, lib):
 
 def liste_recents(signaux, J, lib, maintenant, exclus):
     limite = (maintenant.astimezone(PO.PARIS).date() - dt.timedelta(days=JOURS_LISTE)).isoformat()
-    R = sorted((r for r in signaux if str(r.get('jour')) >= limite and r['id'] not in exclus),
+    R = sorted((r for r in signaux if str(r.get('jour')) >= limite and r['id'] not in exclus and RC.complet(r)),
                key=lambda r: (str(r.get('jour')), -r.get('ecart_relatif', 0)), reverse=True)
     if not R:
         return ''
@@ -350,8 +396,8 @@ def liste_recents(signaux, J, lib, maintenant, exclus):
     for r in R[:120]:
         etat, cls = _etat(J.get(r['id']))
         L.append(f'<li><span class="{"p" if r["sens"] == "plus" else "m"}">{"▲" if r["sens"] == "plus" else "▼"}</span> '
-                 f'{e(str(r.get("jour")))} · {e(r["nom"])} · {e(lib.get(r["stat"], r["stat"]))} {RN.fr(r["seuil"])} · '
-                 f'proj. {RN.fr(r["projection"])} · <span class="{cls}">{e(etat)}</span></li>')
+                 f'{e(str(r.get("jour")))} · {e(RC.tete(r, fleche=False))} · {"vraie ligne" if RC.est_ligne(r) else "moyenne"} · '
+                 f'<span class="{cls}">{e(etat)}</span></li>')
     return f'<details><summary>Signaux des {JOURS_LISTE} derniers jours ({len(R)})</summary><ul class="l">{"".join(L)}</ul></details>'
 
 
@@ -370,28 +416,56 @@ CSS = ('*{box-sizing:border-box}body{font:15px/1.45 system-ui,sans-serif;margin:
        '.g i{display:block;font-style:normal;font-size:11px;color:#8b95a3}.g b{font-size:13px;font-weight:600;overflow-wrap:anywhere}.g .lg{grid-column:1/-1}'
        '.et{margin:8px 0 0;font-size:13px}.ok{color:#7dff9a}.ko{color:#ff8fb8}.w{color:#c9b46a}.v{color:#2ee6ff}'
        '.p{color:#7dff9a}.m{color:#ff8fb8}ul{padding-left:18px}li{margin:6px 0;font-size:14px}.l li{font-size:13px}'
-       'details{margin:12px 0}summary{cursor:pointer;color:#e6e9ee;font-weight:600}.vide{border:1px dashed #2a3340;border-radius:12px;padding:12px}')
+       'details{margin:12px 0}summary{cursor:pointer;color:#e6e9ee;font-weight:600}.vide{border:1px dashed #2a3340;border-radius:12px;padding:12px}'
+       # 1083 : ligne de tête, type de seuil, analyse, sections
+       '.tt{font-size:16px;line-height:1.35;margin:8px 0 2px;color:#fff}.ts{margin:0 0 4px;font-size:12.5px;font-weight:600}'
+       '.tl{color:#7fd4ff}.tm{color:#e0b85a}.ty{font-size:11px;font-weight:700;padding:3px 7px;border-radius:7px;background:#1d2733}'
+       '.s header .rk{margin-left:auto}.an{margin:6px 0;font-size:13.5px;color:#d5dbe3}.ct{margin:0 0 8px;font-size:13px;color:#e8a3bd}'
+       '.ct.c0{color:#8b95a3}'
+       'h3{font-size:15px;margin:14px 0 6px}.sec>summary{font-size:15px;padding:10px;border:1px solid #2a3340;border-radius:10px;'
+       'color:#e0b85a}.sec[open]>summary{margin-bottom:6px}')
 
 
-def onglet(cle, titre_jour, S, J, lib, extra, B, clv_html, maintenant, tous, regle_txt):
-    cartes = ''.join(carte(r, J.get(r['id']), lib, extra(r)) for r in S)
+def onglet(cle, titre_jour, S, J, lib, extra, B, clv_html, maintenant, tous, regle_txt, analyse_de=None):
+    """1083 : les signaux sur VRAIE LIGNE d'abord, puis la section repliée « Seuil = moyenne (non vérifiable par la
+    CLV) » — ouverte s'il n'y a aucun signal sur ligne ; classement par écart relatif dans chaque section."""
+    an = analyse_de or (lambda r: r.get('analyse') or {})
+    Li, Mo = RC.sections(S)
     if not S:
         cartes = '<p class="vide">Aucun signal pour l\'instant : le radar examine chaque match une seule fois, avant son début.</p>'
-    return (f'<section id="p-{cle}"><h2>{e(titre_jour)} ({len(S)})</h2><p class="note">Triés par écart relatif (écart entre la '
-            f'projection et le seuil, rapporté à la fourchette « 8 fois sur 10 »). Les séries ne sont que du contexte. {e(regle_txt)}</p>'
+    else:
+        cartes = (f'<h3 class="tl">Seuil = vraie ligne ({len(Li)})</h3>'
+                  + (''.join(carte(r, J.get(r['id']), lib, extra(r), an(r)) for r in Li)
+                     or '<p class="note">Aucun signal sur vraie ligne pour ces matchs.</p>')
+                  + f'<details class="sec"{"" if Li else " open"}><summary>Seuil = moyenne (non vérifiable par la CLV) ({len(Mo)})</summary>'
+                  + (''.join(carte(r, J.get(r['id']), lib, extra(r), an(r)) for r in Mo) or '<p class="note">Aucun.</p>')
+                  + '</details>')
+    return (f'<section id="p-{cle}"><h2>{e(titre_jour)} ({len(S)})</h2><p class="note">Chaque carte dit en tête ce que signifie le '
+            f'signal, puis le type de seuil. Triés par écart relatif (écart entre la projection et le seuil, rapporté à la '
+            f'fourchette « 8 fois sur 10 ») dans chaque section. Les séries ne sont que du contexte. {e(regle_txt)}</p>'
             f'{cartes}<h2>Bilan de réussite (contre le témoin)</h2>{B}<h2>CLV des lignes</h2>{clv_html}'
             f'{liste_recents(tous, J, lib, maintenant, {r["id"] for r in S})}</section>')
 
 
-def page(nba, eur, C, ctx_nba, profils, F, maintenant):
+def page(nba, eur, C, ctx_nba, profils, F, maintenant, docs=None, env=None):
+    """docs (1083) : {'nba': document, 'fiche_nba', 'surcouche_nba', 'eur', 'fiche_eur'} pour relire l'analyse des
+    signaux figés avant 1083 ; env : l'environnement (variable de la règle de bascule)."""
+    docs = docs or {}
     Jn = {l['id']: l for l in nba if l.get('type') == 'jugement'}
     Je = {l['id']: l for l in eur if l.get('type') == 'jugement'}
     Rn = [l for l in nba if l.get('type') == 'repere']
     Re = [l for l in eur if l.get('type') == 'signal']
-    tn, Sn = du_jour(Rn, maintenant)
-    te, Se = du_jour(Re, maintenant)
-    Bn = bloc_bilan(RE.bilan(nba, RN.STATS, RN.REGLE, 'repere'), LIB_NBA)
-    Be = bloc_bilan(RE.bilan(eur), LIB_EUR)
+    tn, Sn = du_jour([r for r in Rn if RC.complet(r)], maintenant)      # 1083 : une ligne abîmée ne compte pas
+    te, Se = du_jour([r for r in Re if RC.complet(r)], maintenant)
+    BSn = RC.bilan_par_seuil(nba, 'repere', sans_type='inconnu')
+    Bn = bloc_bilan_seuil(BSn, bloc_bilan(RE.bilan(nba, RN.STATS, RN.REGLE, 'repere'), LIB_NBA), bascule=RC.bascule(BSn, env))
+    Be = bloc_bilan_seuil(RC.bilan_par_seuil(eur, 'signal', sans_type='moyenne'), bloc_bilan(RE.bilan(eur), LIB_EUR), europe=True)
+
+    def an_nba(r):
+        return r.get('analyse') or RC.fallback_analyse(r, docs.get('nba'), 'N', docs.get('fiche_nba'), docs.get('surcouche_nba'))
+
+    def an_eur(r):
+        return r.get('analyse') or RC.fallback_analyse(r, docs.get('eur'), r.get('comp'), docs.get('fiche_eur'))
     clv_eur = ('<p class="vide">Pas de CLV en Europe : nos relevés ne contiennent aucune ligne joueur européenne (aucune '
                'collecte ajoutée). Le seuil européen est la moyenne de la saison ; seul le bilan de réussite s\'applique.</p>')
     quand = maintenant.astimezone(PO.PARIS).strftime('%d/%m/%Y %H:%M')
@@ -403,9 +477,9 @@ def page(nba, eur, C, ctx_nba, profils, F, maintenant):
             '<input type="radio" name="o" id="o-n" checked><input type="radio" name="o" id="o-e">'
             f'<nav><label for="o-n">🏀 NBA ({len(Sn)})</label><label for="o-e">🇪🇺 Europe ({len(Se)})</label></nav>'
             + onglet('n', tn, Sn, Jn, LIB_NBA, lambda r: extra_nba(r, ctx_nba, profils, F, maintenant), Bn, bloc_clv(C, LIB_NBA), maintenant, Rn,
-                     f'Règle NBA {RN.empreinte()} (paquet 1043) : seuil = vraie ligne quand elle existe, sinon moyenne de la saison.')
+                     f'Règle NBA {RN.empreinte()} (paquet 1043) : seuil = vraie ligne quand elle existe, sinon moyenne de la saison.', an_nba)
             + onglet('e', te, Se, Je, LIB_EUR, extra_eur, Be, clv_eur, maintenant, Re,
-                     f'Règle Europe {RE.empreinte()} (paquet 1076) : EuroLeague et EuroCup, seuil = moyenne de la saison.')
+                     f'Règle Europe {RE.empreinte()} (paquet 1076) : EuroLeague et EuroCup, seuil = moyenne de la saison.', an_eur)
             + '</body></html>')
 
 
@@ -429,8 +503,11 @@ def construire(cf, maintenant=None, journal=print):
         if x.get('type') == 'ligne_fin':
             F.setdefault(x.get('id'), x)
     C = bilan_clv(nba, fins, maintenant)
-    ctx_nba, profils = contexte_nba(_json(cf, CLE_DOC_NBA), _json(cf, CLE_FICHE_NBA))
-    html_ = page(nba, eur, C, ctx_nba, profils, F, maintenant)
+    doc_nba, fiche_nba = _json(cf, CLE_DOC_NBA), _json(cf, CLE_FICHE_NBA)
+    ctx_nba, profils = contexte_nba(doc_nba, fiche_nba)
+    docs = {'nba': doc_nba, 'fiche_nba': fiche_nba, 'surcouche_nba': _json(cf, CLE_SURCOUCHE_NBA),   # 1083 : lus seulement
+            'eur': _json(cf, RE.CLE_DOC), 'fiche_eur': _json(cf, RE.CLE_FICHE)}
+    html_ = page(nba, eur, C, ctx_nba, profils, F, maintenant, docs)
     cf.put(CLE_PAGE, html_.encode('utf-8'), content_type='text/html; charset=utf-8')
     cf.put(CLE_BILAN_CLV, json.dumps({'maj': maintenant.isoformat(timespec='seconds'), 'paquet': PAQUET, 'bilan': C},
                                      ensure_ascii=False).encode('utf-8'), content_type='application/json; charset=utf-8')

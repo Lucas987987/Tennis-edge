@@ -102,6 +102,7 @@ jobs:
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RADAR_BASCULE_MOYENNE: ${{ vars.RADAR_BASCULE_MOYENNE || 'off' }}   # 1083 : règle de bascule (proposée), « on » pour l'activer
         run: |
           python basket/radar_reperes_europe.py || echo 'radar joueurs Europe - échec (voir plus haut)'
           python basket/radar_joueurs.py || echo 'rubrique radar joueurs - échec (voir plus haut)'

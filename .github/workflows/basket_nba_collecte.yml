@@ -157,6 +157,7 @@ jobs:
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RADAR_BASCULE_MOYENNE: ${{ vars.RADAR_BASCULE_MOYENNE || 'off' }}   # 1083 : règle de bascule (proposée), « on » pour l'activer
         run: python basket/nba/radar_reperes_nba.py --brut basket/nba/brut
       # 1076 (18/12/2026, Lucas : « une rubrique, privée pour le moment ») : la rubrique privée « 🎯 Radar joueurs » de
       # l'administrateur (basket/radar_joueurs.py), juste après le radar NBA : elle relit les journaux figés des radars NBA
@@ -169,6 +170,7 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          RADAR_BASCULE_MOYENNE: ${{ vars.RADAR_BASCULE_MOYENNE || 'off' }}   # 1083 : règle de bascule (proposée), « on » pour l'activer
         run: python basket/radar_joueurs.py
       # 806 : après la publication des feuilles ; un échec ici ne bloque jamais la collecte. Aucune dépendance (ni numpy ni modèle).
       - name: Pages Google NBA (paquet 806, coffre R2, une fois par jour)
