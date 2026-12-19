@@ -275,7 +275,11 @@ def verifier_court(S):
     if dec is not None:
         assert roles["decisif"] == dec                                                     # le panier décisif
     gros = [i for i, a in enumerate(att) if a["genre"] in ("3", "dunk") and i != dec]
-    if gros:
+    sup = S.get("supers") or []
+    if sup:                                                     # 1093 : le plus gros super tir prend la place 2
+        su = max(sup, key=lambda x: (x["serie"], x["i"]))
+        assert su["i"] in [i for i, _ in coups] and (roles.get("super") == su["i"] or roles.get("decisif") == su["i"])
+    elif gros:
         assert att[roles["gros"]]["genre"] in ("3", "dunk")                                  # le plus gros 3 points ou dunk
         if S.get("ralenti") and S["ralenti"]["i"] in gros:
             assert roles["gros"] == S["ralenti"]["i"]
@@ -299,7 +303,7 @@ def verifier_court(S):
 def test_version_courte_les_bons_coups(tmp_path):
     petit = T84.preparer(tmp_path)[1]
     plan = verifier_court(petit)
-    assert {r for _, r in plan["coups"]} == {"decisif", "gros", "coup"}
+    assert {r for _, r in plan["coups"]} == {"decisif", "super", "coup"}           # 1093 : le super tir (série 7-0) à la place 2
     dense = T86.dense()
     p2 = verifier_court(dense)
     att = dense["attaques"]
