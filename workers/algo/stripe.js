@@ -15,8 +15,9 @@
 //
 // Secrets du worker (jamais dans le dépôt) : STRIPE_SECRET_KEY (sk_test_… pour essayer, sk_live_… en vrai) et
 // STRIPE_WEBHOOK_SECRET (whsec_…). Sans les deux : pas de bouton carte, le virement reste seul.
-import { utilisateur, lire, ecrire, rep, alerteAdmin, masquer } from './comptes.js';
-import { TARIFS, fixerDemande, virementRecu, fondateurPerdu } from './ventes.js';
+import { utilisateur, lire, ecrire, rep, alerteAdmin, masquer, envoyerMail, base } from './comptes.js';
+import { TARIFS, fixerDemande, virementRecu, fondateurPerdu, PRODUITS, achatRecu } from './ventes.js';
+import { accesEtude, TEXTES_ACHAT, ACHAT_VERSION, mailRenonciationAchat } from './etudes.js';   // 1100 : achats à l'unité
 
 const te = new TextEncoder();
 const hex = (u8) => [...u8].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -99,6 +100,61 @@ export async function creerPaiement(req, env, b) {
   return rep({ ok: true, url: s.url, test: modeTest(env) });
 }
 
+// --------------------------------------------------------------------------------------------- 1 bis. achat à l'unité
+// 1100 (20/12/2026, Lucas : « vendre l'étude détaillée Kalshi vs Pinnacle au tennis en PAIEMENT UNIQUE à 19,99 € ») —
+// POST /compte/api/achat {produit, demande, renonce, lang} : compte connecté et confirmé, sans accès au produit, LES
+// DEUX CASES cochées à chaque achat (même mécanisme que le paquet 403 : textes exacts, version, date et langue gardés sur
+// le compte dans u.achats_renonciation[produit], confirmation par e-mail la première fois) → session Stripe Checkout
+// au prix du serveur (PRODUITS), metadata.produit pour que le webhook distingue l'achat d'un abonnement.
+export async function creerAchat(req, env, b) {
+  const u = await utilisateur(req, env);
+  if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
+  if (!u.verifie) return rep({ ok: false, erreur: 'non_verifie' }, 403);
+  const produit = b && b.produit, P = PRODUITS[produit];
+  if (!P) return rep({ ok: false, erreur: 'produit' }, 400);
+  if (accesEtude(u).ok) return rep({ ok: false, erreur: 'deja_acces' }, 409);
+  if (b.demande !== true || b.renonce !== true) return rep({ ok: false, erreur: 'deux_cases' }, 400);
+  if (!carteActive(env)) return rep({ ok: false, erreur: 'carte_fermee' }, 503);
+  const lang = b.lang === 'en' ? 'en' : 'fr', maintenant = new Date().toISOString(), cents = Math.round(P.prix * 100);
+  u.achats_renonciation = { ...(u.achats_renonciation || {}) };
+  const premiere = !u.achats_renonciation[produit];
+  u.achats_renonciation[produit] = { le: maintenant, version: ACHAT_VERSION, lang, textes: [...TEXTES_ACHAT[lang]] };
+  u.historique = [...(u.historique || []).slice(-19), { le: maintenant, achat_renonciation: produit }];
+  const p = new URLSearchParams();
+  p.set('mode', 'payment');
+  p.set('allowed_payment_method_types[0]', 'card');
+  p.set('customer_email', u.email);
+  p.set('client_reference_id', u.id);
+  p.set('locale', lang);
+  p.set('line_items[0][quantity]', '1');
+  p.set('line_items[0][price_data][currency]', 'eur');
+  p.set('line_items[0][price_data][unit_amount]', String(cents));
+  p.set('line_items[0][price_data][product_data][name]', `${P.nom_public[lang]} · Game Set Algo`);
+  const meta = { compte: u.id, produit, montant: P.prix.toFixed(2) };
+  for (const [k, v] of Object.entries(meta)) { p.set(`metadata[${k}]`, v); p.set(`payment_intent_data[metadata][${k}]`, v); }
+  p.set('payment_intent_data[description]', `Game Set Algo ${produit} ${u.id.slice(0, 6).toUpperCase()}`);
+  const page = `${site(env)}${P.page}`, q = lang === 'en' ? 'lang=en&' : '';
+  p.set('success_url', `${page}?${q}paiement=ok`);
+  p.set('cancel_url', `${page}?${q}paiement=annule`);
+  p.set('expires_at', String(Math.floor(Date.now() / 1000) + 3600));
+  let s = null;
+  try {
+    const r = await fetch(API_STRIPE, { method: 'POST', body: p.toString(),
+      headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Stripe-Version': STRIPE_VERSION } });
+    s = await r.json().catch(() => null);
+    if (!r.ok || !s || !s.url || !s.id) {
+      const er = (s && s.error) || {}, msg = String(er.message || '').replace(/\s+/g, ' ').slice(0, 300);
+      await alerteAdmin(env, `Stripe : session d'achat refusée (${r.status}${er.code || er.type ? ' · ' + String(er.code || er.type) : ''})${er.param ? ' · paramètre ' + String(er.param).slice(0, 80) : ''}${msg ? ' · « ' + msg + ' »' : ''} pour ${masquer(u.email)}`, u.email);
+      await ecrire(env, u);                                         // les cases cochées restent notées (preuve)
+      return rep({ ok: false, erreur: 'carte_indisponible' }, 502);
+    }
+  } catch (e) { await ecrire(env, u); return rep({ ok: false, erreur: 'carte_indisponible' }, 502); }
+  u.achat_en_cours = { session: s.id, le: maintenant, produit, montant: P.prix };
+  await ecrire(env, u);
+  if (premiere) { try { await envoyerMail(env, u.email, mailRenonciationAchat(u.achats_renonciation[produit], P, base(req, env))); } catch (e) { /* la demande reste notée */ } }
+  return rep({ ok: true, url: s.url, test: modeTest(env) });
+}
+
 // --------------------------------------------------------------------------------------------- 2. paiement confirmé
 const lireJson = async (env, k) => { try { const o = await env.COFFRE.get(k); return o ? JSON.parse(await o.text()) : null; } catch (e) { return null; } };
 export async function webhookStripe(req, env) {
@@ -121,6 +177,7 @@ export async function webhookStripe(req, env) {
   if (!s.id || await lireJson(env, marque)) return ok({ deja: true });
   const m = s.metadata || {}, formule = m.formule, montant = Number(m.montant);
   const u = /^[0-9a-f]{16,128}$/.test(String(m.compte || '')) ? await lire(env, m.compte) : null;
+  if (m.produit) return webhookAchat(env, req, s, m, u, marque, ok);   // 1100 : achat à l'unité (jamais l'abonnement)
   const note = async (o) => env.COFFRE.put(marque, JSON.stringify({ session: s.id, le: new Date().toISOString(), test: s.livemode === false,
     montant: Number(s.amount_total || 0) / 100, formule: formule in TARIFS ? formule : null, ...o }),
     { httpMetadata: { contentType: 'application/json' } });
@@ -137,6 +194,26 @@ export async function webhookStripe(req, env) {
   if (!r.ok) await alerteAdmin(env, `Stripe : paiement reçu ${montant.toFixed(2).replace('.', ',')} € pour ${masquer(u.email)} mais accès NON ouvert (${r.erreur}) · à régler à la main`, u.email);
   else if (u.carte) { const u2 = await lire(env, u.id); if (u2) { delete u2.carte; await ecrire(env, u2); } }
   return ok({ ouvert: !!r.ok });
+}
+
+// 1100 : achat à l'unité confirmé par Stripe — compte, produit, devise et montant (celui du SERVEUR, au centime)
+// revérifiés ; incohérent → rien n'est ouvert, alerte. Le marqueur paiements/stripe/<session>.json garde le produit.
+async function webhookAchat(env, req, s, m, u, marque, ok) {
+  const P = PRODUITS[m.produit], cents = P ? Math.round(P.prix * 100) : -1;
+  const note = async (o) => env.COFFRE.put(marque, JSON.stringify({ session: s.id, le: new Date().toISOString(), test: s.livemode === false,
+    montant: Number(s.amount_total || 0) / 100, formule: null, produit: P ? m.produit : null, ...o }),
+    { httpMetadata: { contentType: 'application/json' } });
+  if (!u || !P || s.currency !== 'eur' || Number(s.amount_total) !== cents || Math.round(Number(m.montant) * 100) !== cents) {
+    await note({ erreur: 'incoherent', compte: m.compte || null });
+    await alerteAdmin(env, `Stripe : achat reçu ${(Number(s.amount_total || 0) / 100).toFixed(2).replace('.', ',')} € mais INCOHÉRENT (compte, produit ou montant) · session ${s.id} · à régler à la main`, u ? u.email : undefined);
+    return ok({ erreur: 'incoherent' });
+  }
+  const r = await achatRecu(env, { id: u.id, produit: m.produit, montant: P.prix.toFixed(2), date: jourUtc(), moyen: 'carte',
+    ref_paiement: s.payment_intent || s.id, test_sans_facture: true }, req);
+  if (!r.ok && r.erreur === 'numero') return new Response('reessayer', { status: 500 });   // compteur occupé : Stripe renverra
+  await note({ compte: u.id, ok: !!r.ok, numero: r.numero || null, erreur: r.ok ? null : r.erreur, deja: !!r.deja });
+  if (!r.ok) await alerteAdmin(env, `Stripe : achat reçu ${P.prix.toFixed(2).replace('.', ',')} € pour ${masquer(u.email)} mais NON ouvert (${r.erreur}) · à régler à la main`, u.email);
+  return ok({ achat: !!r.ok });
 }
 
 // --------------------------------------------------------------------------------------------- 3. administration
@@ -163,7 +240,7 @@ export async function paiementsCarte(env, n = 100) {
   for (const x of L.slice(0, n)) {
     if (x.compte && !(x.compte in emails)) { const u = await lire(env, x.compte); emails[x.compte] = u ? u.email : null; }
     out.push({ le: x.le, email: x.compte ? emails[x.compte] : null, montant: x.montant ?? null, formule: x.formule || null,
-      numero: x.numero || null, ok: !!x.ok, erreur: x.erreur || null, test: !!x.test, session: x.session });
+      numero: x.numero || null, ok: !!x.ok, erreur: x.erreur || null, test: !!x.test, session: x.session, produit: x.produit || null });   // 1100
   }
   const depuis = Date.now() - 30 * 86400e3, reels = L.filter((x) => x.ok && !x.test && Date.parse(x.le) > depuis);
   return { paiements: out, total: L.length, mois: { n: reels.length, montant: Math.round(reels.reduce((a, x) => a + (Number(x.montant) || 0), 0) * 100) / 100 } };

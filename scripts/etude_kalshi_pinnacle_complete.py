@@ -64,8 +64,31 @@ SORTIES (dossier --sortie, /tmp/etude_kalshi_complete par défaut ; JAMAIS dans 
   kalshi_pinnacle_circuits.png    image par circuit (si ≥ 2 circuits à ≥ 30 matchs)
 Journal : ce script écrit des prix et des noms de book ; dans un workflow il passe TOUJOURS par scripts/discret.py.
 
+1100 (20/12/2026, Lucas : « La même étude avec Polymarket, lancée en même temps ») — SOURCE AU CHOIX :
+  --source kalshi (défaut : exactement l'étude 1099, mêmes fichiers, mêmes noms ; le rapport gagne seulement les champs
+  "source": "kalshi" et "reference": "pinnacle") | polymarket | les_deux.
+  • Polymarket : relevés parts/pm_ticks_* (polymarket_collector_scripts.py : une ligne par jeton, milieu de fourchette
+    « mid », fourchette « spread », « market_type » match/set1/set2, « local_uid » / « local_side » déjà résolus à la
+    découverte). Même lecture que Kalshi (polymarket_common._lire_tick, marché « match » seulement, fourchette ≤ 10 pts,
+    les deux jetons moyennés), même appariement aux courbes, même grille, même Shin, même bootstrap par match, mêmes
+    tableaux, même avance, MÊME RÈGLE DU TITRE (ci-dessus, écrite avant le code, appliquée telle quelle). Le circuit
+    vient de la courbe (le relevé Polymarket ne le porte pas). Les relevés sans « match » sont écartés avant le
+    décodage JSON (set1 / set2 / événements de service : ~70 % des lignes).
+  • Rapport Polymarket : MÊME SCHÉMA JSON que le rapport Kalshi, avec "source": "polymarket" ; les clés historiques
+    *_kalshi (partitions_kalshi, matchs_kalshi…) y désignent la source étudiée (schéma inchangé, rien de renommé).
+  • les_deux : les courbes ne sont lues QU'UNE fois (filtre sur les uid des deux sources), puis les deux études, puis
+    la COMPARAISON DIRECTE Polymarket ↔ Kalshi : mêmes matchs = les deux séries appariées à la MÊME courbe du book
+    sharp (orientation et heure de début de la courbe), mêmes instants de grille ; écart = Kalshi − Polymarket
+    (points de %), mêmes statistiques, même règle du titre (« même prix » …), avance (décalage < 0 : Polymarket bouge
+    AVANT Kalshi). Dans ce rapport, les clés de « resolution » gardent leurs noms : « courbe » = Kalshi,
+    « kalshi » = Polymarket. Un match sans courbe du book sharp n'entre pas dans la comparaison (dit dans le rapport).
+  SORTIES en plus (même dossier) : polymarket_pinnacle_complete.json, resume_polymarket.txt, legende_polymarket.txt,
+  polymarket_pinnacle_tennis.png, polymarket_pinnacle_circuits.png ; polymarket_kalshi_complete.json,
+  resume_polymarket_kalshi.txt, legende_polymarket_kalshi.txt, polymarket_kalshi_tennis.png. Au coffre :
+  prive/etudes/polymarket_pinnacle_complete.json et prive/etudes/polymarket_kalshi_complete.json.
+
 Usage : python scripts/etude_kalshi_pinnacle_complete.py [--racine .] [--sortie DIR] [--rapatrier] [--coffre]
-        [--date JJ/MM/AAAA]
+        [--date JJ/MM/AAAA] [--source kalshi|polymarket|les_deux]
 """
 import argparse
 import bisect
@@ -106,6 +129,39 @@ RESOLUTION_MAX_MIN = float(os.environ.get('RESOLUTION_MAX_MIN', '2'))
 GRAINE = int(os.environ.get('GRAINE', '1099'))
 SORTIE = os.environ.get('SORTIE_ETUDE', '/tmp/etude_kalshi_complete')
 CLE_COFFRE = 'prive/etudes/kalshi_pinnacle_complete.json'
+# 1100 (20/12/2026, Lucas : « La même étude avec Polymarket ») : rapports Polymarket au coffre privé
+CLE_COFFRE_POLY = 'prive/etudes/polymarket_pinnacle_complete.json'
+CLE_COFFRE_POLY_KALSHI = 'prive/etudes/polymarket_kalshi_complete.json'
+SOURCES = ('kalshi', 'polymarket')
+
+# 1100 (20/12/2026, Lucas : « La même étude avec Polymarket ») : libellés et noms de fichiers de chaque comparaison.
+# a = la source étudiée, b = la référence ; écart = b − a. Les textes de « kalshi » sont ceux du 1099, au mot près.
+_PIED_SHIN = 'Pinnacle sans marge : méthode de Shin. Données relevées par Game Set Algo, étude du {date}.'
+SUJETS = {
+    'kalshi': {'etude': 'kalshi_pinnacle_complete', 'source': 'kalshi', 'reference': 'pinnacle', 'a': 'Kalshi',
+               'b': 'Pinnacle', 'b_long': 'Pinnacle (sans marge)', 'b_court': 'Pinnacle sans marge',
+               'fichier': 'kalshi_pinnacle', 'resume': 'resume.txt', 'legende': 'legende.txt', 'pied': _PIED_SHIN},
+    'polymarket': {'etude': 'polymarket_pinnacle_complete', 'source': 'polymarket', 'reference': 'pinnacle',
+                   'a': 'Polymarket', 'b': 'Pinnacle', 'b_long': 'Pinnacle (sans marge)',
+                   'b_court': 'Pinnacle sans marge', 'fichier': 'polymarket_pinnacle',
+                   'resume': 'resume_polymarket.txt', 'legende': 'legende_polymarket.txt', 'pied': _PIED_SHIN},
+    'polymarket_kalshi': {'etude': 'polymarket_kalshi_complete', 'source': 'polymarket', 'reference': 'kalshi',
+                          'a': 'Polymarket', 'b': 'Kalshi', 'b_long': 'Kalshi', 'b_court': 'Kalshi',
+                          'fichier': 'polymarket_kalshi', 'resume': 'resume_polymarket_kalshi.txt',
+                          'legende': 'legende_polymarket_kalshi.txt',
+                          'pied': 'Milieu de fourchette des deux plateformes, mêmes matchs et mêmes instants. '
+                                  'Données relevées par Game Set Algo, étude du {date}.'},
+}
+_SUJET_PAR_ETUDE = {s['etude']: k for k, s in SUJETS.items()}
+
+
+def sujet_de(x=None):
+    """Sujet (dict de SUJETS) d'après une clé, un rapport (champ « etude ») ou un sujet ; Kalshi par défaut (1099)."""
+    if isinstance(x, dict):
+        if 'a' in x and 'fichier' in x:
+            return x
+        return SUJETS[_SUJET_PAR_ETUDE.get(x.get('etude'), 'kalshi')]
+    return SUJETS.get(x or 'kalshi', SUJETS['kalshi'])
 
 TRANCHES = ((0.50, 0.60, '50–60 %'), (0.60, 0.70, '60–70 %'), (0.70, 0.80, '70–80 %'),
             (0.80, 0.90, '80–90 %'), (0.90, 1.01, '90 %+'))
@@ -415,7 +471,22 @@ def charger_kalshi(fichiers, apparieur, max_spread=None):
     """Relevés Kalshi en flux. Seuls les matchs appariés à une courbe sont gardés, réduits au dernier relevé de chaque
     minute (mémoire bornée). Renvoie (series, infos) :
       series = {uid_kalshi: {'t': array, 'p': array (proba home de la COURBE), 'pin': uid, 'mode', 'circuit'}}."""
+    return charger_releves(fichiers, apparieur, max_spread, source='kalshi')
+
+
+def charger_polymarket(fichiers, apparieur, max_spread=None):
+    """1100 (20/12/2026, Lucas : « La même étude avec Polymarket ») : relevés Polymarket (parts/pm_ticks_*), marché
+    « match » seulement, même lecture que Kalshi. Le circuit vient de la courbe appariée."""
+    return charger_releves(fichiers, apparieur, max_spread, source='polymarket')
+
+
+def charger_releves(fichiers, apparieur, max_spread=None, source='kalshi'):
+    """Relevés d'une plateforme (1099 : Kalshi ; 1100 : Kalshi ou Polymarket, polymarket_common._lire_tick), en flux.
+    Kalshi : statut actif seulement, circuit d'après event_ticker. Polymarket : market_type == « match » (lignes sans
+    « "match" » écartées avant le décodage), circuit d'après le tournoi de la courbe appariée."""
     max_spread = pc.MAX_SPREAD if max_spread is None else max_spread
+    poly = source == 'polymarket'
+    pin = getattr(apparieur, 'pin', None) or {}
     cotes = {}                                       # (uid, side) -> [array t, array mid]
     vus = {}                                         # uid -> [relevés valides, circuit]
     dernier_brut = {}                                # (uid, side) -> t du relevé précédent (résolution)
@@ -431,12 +502,14 @@ def charger_kalshi(fichiers, apparieur, max_spread=None):
             for line in f:
                 if '"local_uid"' not in line:
                     continue
+                if poly and '"match"' not in line:       # 1100 : set1 / set2 écartés sans décoder (≈ 70 % des lignes)
+                    continue
                 try:
                     r = json.loads(line)
                 except ValueError:
                     continue
                 n_lus += 1
-                lu = pc._lire_tick(r, 'kalshi')
+                lu = pc._lire_tick(r, source)
                 if lu is None:
                     continue
                 m, sp = lu
@@ -458,7 +531,7 @@ def charger_kalshi(fichiers, apparieur, max_spread=None):
                 n_valides += 1
                 v = vus.get(uid)
                 if v is None:
-                    v = vus[uid] = [0, circuit_de(r.get('event_ticker'))]
+                    v = vus[uid] = [0, None if poly else circuit_de(r.get('event_ticker'))]
                 v[0] += 1
                 k = (uid, side)
                 tp = dernier_brut.get(k)
@@ -492,6 +565,11 @@ def charger_kalshi(fichiers, apparieur, max_spread=None):
         if a[0] not in choix or cle_ < choix[a[0]][0]:
             choix[a[0]] = (cle_, uid)
     gardes = {uid for _, uid in choix.values()}
+    if poly:                                         # 1100 : circuit d'après la courbe appariée (sinon « inconnu »)
+        for uid, v in vus.items():
+            a = apparieur(uid)
+            if a is not None and v[1] is None:
+                v[1] = circuit_de(None, (pin.get(a[0]) or {}).get('tournoi'))
     series, modes = {}, collections.Counter()
     for uid in sorted(gardes):
         pin_uid, flip, mode = apparieur(uid)
@@ -700,52 +778,57 @@ def _exclut_zero(ic):
     return ic is not None and (ic[0] > 0 or ic[1] < 0)
 
 
-def verdict(g, seuil=None, seuil_abs=None, n_min=None):
-    """Règle écrite avant le code (en-tête). `g` = stats_groupe(...) du groupe jugé."""
+def verdict(g, seuil=None, seuil_abs=None, n_min=None, sujet=None):
+    """Règle écrite avant le code (en-tête). `g` = stats_groupe(...) du groupe jugé.
+    1100 : `sujet` (SUJETS) ne change que les noms dans les textes ; Kalshi / Pinnacle par défaut (textes du 1099)."""
     seuil = SEUIL_MEME_PRIX if seuil is None else seuil
     seuil_abs = SEUIL_ABS if seuil_abs is None else seuil_abs
     n_min = N_MIN if n_min is None else n_min
+    S = sujet_de(sujet)
+    a, b = S['a'], S['b']
     n = g.get('n_matchs', 0)
     if n < n_min:
-        return {'code': 'trop_peu', 'titre': 'Tennis : pas encore assez de matchs pour comparer Kalshi et Pinnacle',
+        return {'code': 'trop_peu', 'titre': f'Tennis : pas encore assez de matchs pour comparer {a} et {b}',
                 'phrase': f'{n} match(s) comparé(s) : il en faut au moins {n_min}.'}
     signes = [g['fav'], g['home']]
     sans_biais = all(abs(x['moyen']) < seuil and _dans(x['ic_bootstrap_match'], seuil) for x in signes)
     f = g['fav']['moyen']
     if sans_biais and g['absolu']['moyen'] < seuil_abs:
-        return {'code': 'meme_prix', 'titre': 'Tennis : Kalshi et Pinnacle donnent le même prix',
+        return {'code': 'meme_prix', 'titre': f'Tennis : {a} et {b} donnent le même prix',
                 'phrase': f"Aucun écart systématique (moins de {fr_nb(seuil, 1)} point) et "
                           f"{fr_nb(g['absolu']['moyen'], 2)} point d'écart absolu en moyenne."}
     if sans_biais:
-        return {'code': 'sans_biais', 'titre': 'Tennis : aucun écart systématique entre Kalshi et Pinnacle',
+        return {'code': 'sans_biais', 'titre': f'Tennis : aucun écart systématique entre {a} et {b}',
                 'phrase': f"Mais les deux prix diffèrent de {fr_nb(g['absolu']['moyen'], 1)} point en moyenne, "
                           f"dans un sens ou dans l'autre."}
     ecart = [x for x in signes if abs(x['moyen']) >= seuil and _exclut_zero(x['ic_bootstrap_match'])]
     if ecart:
         if ecart[0] is g['fav']:
             sens = 'plus haut' if f > 0 else 'plus bas'
-            phrase = f"Pinnacle (sans marge) place le favori {fr_nb(abs(f), 1)} point {sens} que Kalshi."
+            phrase = f"{S['b_long']} place le favori {fr_nb(abs(f), 1)} point {sens} que {a}."
         else:
             h = g['home']['moyen']
             phrase = (f"Écart de {fr_nb(abs(h), 1)} point sur le joueur cité en premier "
-                      f"(Pinnacle sans marge {'au-dessus' if h > 0 else 'en dessous'} de Kalshi).")
-        return {'code': 'ecart', 'titre': 'Tennis : Kalshi et Pinnacle ne donnent pas le même prix', 'phrase': phrase}
-    return {'code': 'incertain', 'titre': 'Tennis : écart entre Kalshi et Pinnacle encore incertain',
+                      f"({S['b_court']} {'au-dessus' if h > 0 else 'en dessous'} de {a}).")
+        return {'code': 'ecart', 'titre': f'Tennis : {a} et {b} ne donnent pas le même prix', 'phrase': phrase}
+    return {'code': 'incertain', 'titre': f'Tennis : écart entre {a} et {b} encore incertain',
             'phrase': "L'intervalle à 95 % reste trop large pour conclure."}
 
 
-def phrase_avance(ll):
-    """Ligne « avance » de l'image (règle de l'en-tête)."""
+def phrase_avance(ll, sujet=None):
+    """Ligne « avance » de l'image (règle de l'en-tête). 1100 : noms d'après `sujet` (Kalshi / Pinnacle par défaut)."""
+    S = sujet_de(sujet)
+    a, b = S['a'], S['b']
     if not ll or ll.get('n_paires', 0) < N_MIN or ll.get('seuil_bruit_95') is None:
         return "Avance de l'un sur l'autre : pas encore assez de matchs pour la mesurer."
     lag, pas = ll['lag_optimal_min'], ll['grille_min']
     if ll['correlation_max'] <= ll['seuil_bruit_95']:
-        return "Aucune avance de Kalshi sur Pinnacle détectée : son plus grand décalage reste sous le seuil du bruit."
+        return f"Aucune avance de {a} sur {b} détectée : son plus grand décalage reste sous le seuil du bruit."
     if abs(lag) <= pas:
-        return f"Kalshi et Pinnacle bougent ensemble : aucun décalage mesurable au-delà de {fr_nb(pas, 0)} min."
+        return f"{a} et {b} bougent ensemble : aucun décalage mesurable au-delà de {fr_nb(pas, 0)} min."
     if lag < 0:
-        return f"Kalshi bouge en avance sur Pinnacle d'environ {fr_nb(-lag, 0)} min (au-dessus du seuil du bruit)."
-    return f"Pinnacle bouge en avance sur Kalshi d'environ {fr_nb(lag, 0)} min (au-dessus du seuil du bruit)."
+        return f"{a} bouge en avance sur {b} d'environ {fr_nb(-lag, 0)} min (au-dessus du seuil du bruit)."
+    return f"{b} bouge en avance sur {a} d'environ {fr_nb(lag, 0)} min (au-dessus du seuil du bruit)."
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════ avance (lead/lag)
@@ -935,16 +1018,18 @@ def date_fr(d):
 
 
 def resume_texte(rap):
+    """Résumé texte (Telegram privé). 1100 : noms et ligne d'appariement d'après le sujet du rapport."""
+    S = sujet_de(rap)
     g = rap['global']
     v = rap['verdict']
     a = rap['appariement']
-    L = [f"Étude complète Kalshi ↔ Pinnacle (tennis) — {rap['date_etude']}", '',
+    L = [f"Étude complète {S['a']} ↔ {S['b']} (tennis) — {rap['date_etude']}", '',
          v['titre'], v['phrase'], '']
     if g.get('n_matchs'):
         f, h = g['fav'], g['home']
         L += [f"Matchs comparés (avant le début) : {fr_ent(g['n_matchs'])} · instants : {fr_ent(g['n_instants'])} "
               f"(grille {fr_nb(rap['parametres']['grille_min'], 0)} min)",
-              f"Écart côté favori (Pinnacle sans marge − Kalshi) : {fr_nb(f['moyen'], 2, True)} pt, médiane "
+              f"Écart côté favori ({S['b_court']} − {S['a']}) : {fr_nb(f['moyen'], 2, True)} pt, médiane "
               f"{fr_nb(f['median'], 2, True)}, IC95 bootstrap par match [{fr_nb(f['ic_bootstrap_match'][0], 2, True)} ; "
               f"{fr_nb(f['ic_bootstrap_match'][1], 2, True)}] (naïf par instant [{fr_nb(f['ic_naif_instants'][0], 2, True)} ; "
               f"{fr_nb(f['ic_naif_instants'][1], 2, True)}])",
@@ -953,10 +1038,15 @@ def resume_texte(rap):
               f"IC normal par match [{fr_nb(h['ic_normal_match'][0], 2, True)} ; {fr_nb(h['ic_normal_match'][1], 2, True)}]",
               f"Écart absolu moyen : {fr_nb(g['absolu']['moyen'], 2)} pt (médiane {fr_nb(g['absolu']['median'], 2)}) · "
               f"instants à moins de 1 pt : {fr_nb(100 * g['part_instants_moins_1pt'], 1)} %", '']
-    L.append(f"Appariement : {fr_ent(a['apparies'])} / {fr_ent(a['matchs_kalshi'])} matchs Kalshi "
-             f"({fr_nb(100 * a['taux'], 1)} %) — exact {a['modes'].get('exact', 0)}, date décalée "
-             f"{a['modes'].get('date', 0)}, noms inversés {a['modes'].get('inverse', 0)}, ambigus {a['ambigus']} ; "
-             f"{fr_ent(a['comparables_avant'])} avec au moins un instant commun avant le début.")
+    if 'communs' in a:                           # 1100 : comparaison directe Polymarket ↔ Kalshi
+        L.append(f"Mêmes matchs : {fr_ent(a['communs'])} (appariés à la même courbe : Polymarket "
+                 f"{fr_ent(a['polymarket_apparies'])}, Kalshi {fr_ent(a['kalshi_apparies'])}) ; "
+                 f"{fr_ent(a['comparables_avant'])} avec au moins un instant commun avant le début.")
+    else:
+        L.append(f"Appariement : {fr_ent(a['apparies'])} / {fr_ent(a['matchs_kalshi'])} matchs {S['a']} "
+                 f"({fr_nb(100 * a['taux'], 1)} %) — exact {a['modes'].get('exact', 0)}, date décalée "
+                 f"{a['modes'].get('date', 0)}, noms inversés {a['modes'].get('inverse', 0)}, ambigus {a['ambigus']} ; "
+                 f"{fr_ent(a['comparables_avant'])} avec au moins un instant commun avant le début.")
     for titre, cle in (('Par tranche du favori', 'par_tranche'), ('Par circuit', 'par_circuit'),
                        ('Avant / en direct', 'par_phase'), ('Par horizon avant le début', 'par_horizon'),
                        ('Par mois', 'par_mois')):
@@ -980,9 +1070,18 @@ def resume_texte(rap):
                  f"{fr_nb(ll['lag_optimal_min'], 0, True)} min (corr. {fr_nb(ll['correlation_max'], 3, True)}) · seuil "
                  f"du bruit {fr_nb(ll['seuil_bruit_95'], 3, True) if ll['seuil_bruit_95'] is not None else '—'} · "
                  f"{'CONCLUANT' if ll['concluant'] else 'non concluant'}")
-    L += ['', rap['phrase_avance'],
-          f"Pour mémoire, étude du 10/12 : 239 matchs, −0,06 pt [−0,17 ; +0,04] (8 partitions)."]
-    return '\n'.join(L)
+    L += ['', rap['phrase_avance'], MEMOIRE.get(S['etude'], '')]
+    return '\n'.join(L).rstrip('\n')
+
+
+# 1100 (20/12/2026, Lucas : « La même étude avec Polymarket ») : rappel en fin de résumé, par sujet
+MEMOIRE = {
+    'kalshi_pinnacle_complete': "Pour mémoire, étude du 10/12 : 239 matchs, −0,06 pt [−0,17 ; +0,04] (8 partitions).",
+    'polymarket_pinnacle_complete': ("Pour mémoire : la section « Polymarket » de l'étude du 10/12 lisait en réalité "
+                                     "les relevés Kalshi (PM_SOURCE=auto) ; ceci est la première étude sur les relevés "
+                                     "Polymarket."),
+    'polymarket_kalshi_complete': "Écart = Kalshi − Polymarket ; décalage < 0 : Polymarket bouge avant Kalshi.",
+}
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════ images
@@ -1044,9 +1143,12 @@ def _lignes(d, texte, police, largeur):
     return out
 
 
-def image(chemin, racine, titre, ligne_ecart, ligne_n, rangees, ligne_avance, date_etude, axe=None, phrase=None):
+def image(chemin, racine, titre, ligne_ecart, ligne_n, rangees, ligne_avance, date_etude, axe=None, phrase=None,
+          sujet=None):
     """PNG 1080 × 1080 au style de l'image du 10/12 : rangees = [(libellé, sous-libellé, moyen, [lo, hi], gras)] ;
-    phrase = la phrase du verdict (règle du titre), sous le nombre de matchs."""
+    phrase = la phrase du verdict (règle du titre), sous le nombre de matchs.
+    1100 : `sujet` donne les noms de l'axe et le pied (Kalshi / Pinnacle par défaut, textes du 1099)."""
+    S = sujet_de(sujet)
     from PIL import Image, ImageDraw
     W = H = 1080
     im = Image.new('RGB', (W, H), FOND)
@@ -1104,12 +1206,12 @@ def image(chemin, racine, titre, ligne_ecart, ligne_n, rangees, ligne_avance, da
         w = d.textlength(t, font=fax)
         d.text((X(v) - w / 2, bas + 10), t, font=fax, fill=GRIS)
         v += 0.5
-    lx = 'Écart sur le % du favori : Pinnacle (sans marge) − Kalshi, en points de %'
+    lx = f"Écart sur le % du favori : {S['b_long']} − {S['a']}, en points de %"
     fx = _ajuste(d, racine, lx, False, 20, larg, 14)
     d.text(((W - d.textlength(lx, font=fx)) / 2, bas + 40), lx, font=fx, fill=GRIS)
     fa = _ajuste(d, racine, ligne_avance, False, 21, larg, 14)
     d.text((marge, bas + 85), ligne_avance, font=fa, fill=ENCRE)
-    pied = f'Pinnacle sans marge : méthode de Shin. Données relevées par Game Set Algo, étude du {date_etude}.'
+    pied = S['pied'].format(date=date_etude)
     fp = _ajuste(d, racine, pied, False, 17, larg, 12)
     d.text((marge, bas + 128), pied, font=fp, fill=GRIS2)
     d.text((marge, bas + 162), 'GAMESETALGO.COM', font=_police(racine, True, 24), fill=BLEU)
@@ -1123,7 +1225,10 @@ def _rangee(lab, s, gras=False):
 
 
 def images(rap, sortie, racine):
-    """Image principale (+ image par circuit si au moins 2 circuits ont ≥ N_MIN matchs). Chemins produits."""
+    """Image principale (+ image par circuit si au moins 2 circuits ont ≥ N_MIN matchs). Chemins produits.
+    1100 : noms de fichiers et textes d'après le sujet du rapport ; comparaison Polymarket ↔ Kalshi : image principale
+    seulement (polymarket_kalshi_tennis.png)."""
+    S = sujet_de(rap)
     if not disponible():
         print('::warning::Pillow absent : aucune image produite (résumé texte seul)')
         return []
@@ -1138,19 +1243,21 @@ def images(rap, sortie, racine):
                f"(grille de {fr_nb(rap['parametres']['grille_min'], 0)} min) · par tranche de % du favori")
     rangees = [_rangee(k, s) for k, s in rap['par_tranche'].items() if s['n_matchs'] >= N_MIN_TRANCHE]
     rangees.append(_rangee('Tous', g, True))
-    out = [image(os.path.join(sortie, 'kalshi_pinnacle_tennis.png'), racine, rap['verdict']['titre'], ligne_ecart,
-                 ligne_n, rangees, rap['phrase_avance'], rap['date_etude'], phrase=rap['verdict']['phrase'])]
+    out = [image(os.path.join(sortie, f"{S['fichier']}_tennis.png"), racine, rap['verdict']['titre'], ligne_ecart,
+                 ligne_n, rangees, rap['phrase_avance'], rap['date_etude'], phrase=rap['verdict']['phrase'], sujet=S)]
+    if S['reference'] != 'pinnacle':
+        return out
     circ = [(c, rap['par_circuit'][c]) for c in CIRCUITS_IMAGE
             if rap['par_circuit'].get(c, {}).get('n_matchs', 0) >= N_MIN]
     if len(circ) >= 2:
         verdicts = {c: verdict(s)['code'] for c, s in circ}
         memes = [c for c, v in verdicts.items() if v == 'meme_prix']
         if len(memes) == len(circ):
-            titre = 'Tennis : Kalshi et Pinnacle au même prix sur chaque circuit'
+            titre = f"Tennis : {S['a']} et {S['b']} au même prix sur chaque circuit"
         elif memes:
             titre = f"Tennis : même prix sur {' et '.join(memes)}, pas partout"
         else:
-            titre = 'Tennis : Kalshi et Pinnacle, circuit par circuit'
+            titre = f"Tennis : {S['a']} et {S['b']}, circuit par circuit"
         libelles = (('meme_prix', 'Même prix'), ('sans_biais', 'Sans écart systématique'), ('ecart', 'Écart notable'),
                     ('incertain', 'Encore incertain'))
         phrase = ' · '.join(f"{lab} : {', '.join(c for c in verdicts if verdicts[c] == code)}"
@@ -1158,21 +1265,25 @@ def images(rap, sortie, racine):
         rc = [_rangee(c, s) for c, s in circ] + [_rangee('Tous', g, True)]
         ln = (f"{fr_ent(g['n_matchs'])} matchs · {fr_ent(g['n_instants'])} instants comparés "
               f"(grille de {fr_nb(rap['parametres']['grille_min'], 0)} min) · par circuit")
-        out.append(image(os.path.join(sortie, 'kalshi_pinnacle_circuits.png'), racine, titre, ligne_ecart, ln, rc,
-                         rap['phrase_avance'], rap['date_etude'], phrase=phrase))
+        out.append(image(os.path.join(sortie, f"{S['fichier']}_circuits.png"), racine, titre, ligne_ecart, ln, rc,
+                         rap['phrase_avance'], rap['date_etude'], phrase=phrase, sujet=S))
     return out
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════ rapatriement
-def rapatrier(racine):
+def rapatrier(racine, sources=('kalshi',)):
     """Tout l'historique nécessaire, en LECTURE SEULE (rien n'est réécrit au coffre) :
       1. relevés Kalshi du coffre (famille kx, toutes dates : fenêtre 0) ;
       2. repli : une partition kx indexée dans parts/ARCHIVE_INDEX.json (Release ticks-AAAA-MM) et toujours absente ;
       3. courbes du book sharp (parts/hist/hist_book_*, coffre privé depuis 1058).
+    1100 (20/12/2026, Lucas : « La même étude avec Polymarket ») : `sources` dit quelles familles de relevés rapatrier
+    (kalshi → kx, polymarket → pm, manifeste parts/ticks/_manifest_pm.json, depuis le 19/08/2026 ; même repli sur les
+    Releases ticks-AAAA-MM).
     Journal : des nombres seulement."""
     parts = os.path.join(racine, 'parts')
     os.makedirs(parts, exist_ok=True)
-    out = {'kx_coffre': 0, 'kx_releases': 0, 'courbes': 0}
+    fams = tuple(f for s, f in (('kalshi', 'kx'), ('polymarket', 'pm')) if s in sources)
+    out = {'kx_coffre': 0, 'kx_releases': 0, 'courbes': 0, 'pm_coffre': 0, 'pm_releases': 0}
     try:
         import r2_io
         c = r2_io.client(quiet=True)
@@ -1181,28 +1292,30 @@ def rapatrier(racine):
     if c is None:
         print('::warning::coffre R2 absent : étude sur les seules copies locales (historique partiel)')
     else:
-        try:
-            rep = r2_io.sync_from_r2(('kx',), parts_dir=parts, days=0, only_missing=True, r2=c)
-            out['kx_coffre'] = sum(1 for v in rep.values() if v == 'telecharge')
-            err = sum(1 for v in rep.values() if v == 'erreur')
-            if err:
-                print(f'::warning::{err} partition(s) de relevés non rapatriée(s) du coffre')
-        except Exception as e:  # noqa: BLE001
-            print(f'::warning::relevés du coffre non rapatriés ({type(e).__name__})')
+        for fam in fams:
+            try:
+                rep = r2_io.sync_from_r2((fam,), parts_dir=parts, days=0, only_missing=True, r2=c)
+                out[f'{fam}_coffre'] = sum(1 for v in rep.values() if v == 'telecharge')
+                err = sum(1 for v in rep.values() if v == 'erreur')
+                if err:
+                    print(f'::warning::{err} partition(s) de relevés ({fam}) non rapatriée(s) du coffre')
+            except Exception as e:  # noqa: BLE001
+                print(f'::warning::relevés du coffre ({fam}) non rapatriés ({type(e).__name__})')
     try:
         idx = json.load(open(os.path.join(parts, 'ARCHIVE_INDEX.json'), encoding='utf-8')).get('archives') or []
     except (OSError, ValueError):
         idx = []
     for a in idx:
         nom, rel = str(a.get('fichier') or ''), str(a.get('release') or '')
-        if not nom.startswith('kx_ticks_') or not rel.startswith('ticks-'):
+        fam = nom[:2]
+        if fam not in fams or not nom.startswith(f'{fam}_ticks_') or not rel.startswith('ticks-'):
             continue
         p = os.path.join(parts, nom)
         if os.path.exists(p) or os.path.exists(p[:-3] if p.endswith('.gz') else p + '.gz'):
             continue
         r = subprocess.run(['gh', 'release', 'download', rel, '-p', nom, '-D', parts], capture_output=True, text=True)
         if r.returncode == 0 and os.path.exists(p):
-            out['kx_releases'] += 1
+            out[f'{fam}_releases'] += 1
     if c is not None:
         try:
             rep = r2_io.materialize_hist('book', force=True, parts_dir=parts)
@@ -1229,6 +1342,8 @@ def rapatrier(racine):
                     out['live_ancien'] += 1
         except Exception as e:  # noqa: BLE001
             print(f'::warning::anciennes courbes live non rapatriées ({type(e).__name__})')
+    if 'pm' in fams:
+        print(f"rapatriement polymarket : {out['pm_coffre']} + {out['pm_releases']} partition(s) de relevés")
     print(f"rapatriement : {out['kx_coffre']} + {out['kx_releases']} partition(s) de relevés, "
           f"{out['courbes']} partition(s) d'historique, {out.get('live', 0)} + {out.get('live_ancien', 0)} "
           f"partition(s) live")
@@ -1248,7 +1363,8 @@ def vers_coffre(chemins):
     n = 0
     for p in chemins:
         nom = os.path.basename(p)
-        cle = CLE_COFFRE if nom == 'kalshi_pinnacle_complete.json' else f'prive/etudes/{nom}'
+        cle = {'kalshi_pinnacle_complete.json': CLE_COFFRE, 'polymarket_pinnacle_complete.json': CLE_COFFRE_POLY,
+               'polymarket_kalshi_complete.json': CLE_COFFRE_POLY_KALSHI}.get(nom, f'prive/etudes/{nom}')
         typ = 'application/json' if nom.endswith('.json') else ('image/png' if nom.endswith('.png') else 'text/plain')
         try:
             with open(p, 'rb') as f:
@@ -1261,21 +1377,94 @@ def vers_coffre(chemins):
 
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════ étude
-def etudier(fichiers_kalshi, lignes, date_etude, n_boot=None, n_permut=None, n_permut_fin=None, numpy=True):
-    """Toute l'étude en mémoire bornée ; renvoie le rapport (dict)."""
+def etudier(fichiers_kalshi, lignes, date_etude, n_boot=None, n_permut=None, n_permut_fin=None, numpy=True,
+            source='kalshi'):
+    """Toute l'étude en mémoire bornée ; renvoie le rapport (dict). 1100 : `source` = kalshi (défaut) ou polymarket."""
+    return etudier_sources({source: fichiers_kalshi}, lignes, date_etude, n_boot, n_permut, n_permut_fin, numpy)[source]
+
+
+def etudier_sources(fichiers_par_source, lignes, date_etude, n_boot=None, n_permut=None, n_permut_fin=None,
+                    numpy=True, croiser=True):
+    """1100 (20/12/2026, Lucas : « La même étude avec Polymarket, lancée en même temps ») : une ou deux sources.
+    Les courbes ne sont lues qu'UNE fois (filtre sur les uid de toutes les sources demandées). Renvoie
+    {'kalshi': rapport, 'polymarket': rapport, 'polymarket_kalshi': rapport de la comparaison directe} — la comparaison
+    seulement si les deux sources sont demandées, ont des partitions et `croiser`."""
+    sources = [s for s in SOURCES if s in fichiers_par_source]
     progres(1, 'courbes du book sharp')
-    kuids = uids_kalshi(fichiers_kalshi)
-    print(f'  {len(kuids)} uid(s) dans les relevés Kalshi')
+    kuids = set()
+    for s in sources:
+        u = uids_kalshi(fichiers_par_source[s])
+        print(f'  {len(u)} uid(s) dans les relevés {sujet_de(s)["a"]}')
+        kuids |= u
     pin, st_pin, tous_book = charger_pinnacle(lignes, garder=garde_pour(kuids))
     print(f"  {st_pin['matchs_avec_courbe']} match(s) avec courbe ({st_pin['enregistrements']} enregistrements, "
           f"{st_pin['matchs_fusionnes']} fusionnés)")
-    progres(2, 'relevés Kalshi')
+    raps, series, ecarts, bloc = {}, {}, {}, 2
+    for s in sources:
+        rap, ser, ecm, bloc = _etude_source(s, fichiers_par_source[s], pin, st_pin, tous_book, date_etude, n_boot,
+                                            n_permut, n_permut_fin, numpy, bloc)
+        raps[s], series[s], ecarts[s] = rap, ser, ecm
+    if croiser and len(sources) == 2 and all(fichiers_par_source[s] for s in sources):
+        raps['polymarket_kalshi'] = etude_croisee(series['polymarket'], series['kalshi'], pin, date_etude,
+                                                  ecarts['polymarket'], n_boot, n_permut, n_permut_fin, numpy, bloc)
+    return raps
+
+
+def _avance(matchs_ll, series, ref, ecart_median, n_permut, n_permut_fin, numpy, bloc, nom):
+    """Avance sur la grille principale, puis grille de 1 min si la résolution le permet (comme le 1099)."""
+    progres(bloc, f'avance {nom} (grille principale)')
+    n_perm = N_PERMUT if n_permut is None else n_permut
+    if numpy and _np is None and n_permut is None:
+        n_perm = min(n_perm, 50)                 # Python pur : moins d'appariements factices (seuil moins fin, dit)
+    ll = {'grille_principale': lead_lag(matchs_ll, PAS_MIN, n_perm, numpy=numpy)}
+    res = resolution(series, ref, ecart_median)
+    if numpy and _np is None:
+        # sans numpy, la boucle en Python pur sur la grille de 1 min et ses appariements factices prendrait des heures
+        ll['grille_1_min'] = {'raison': 'numpy absent : grille de 1 min non calculée'}
+    elif res['grille_1_min_possible'] and PAS_MIN > 1:
+        progres(bloc + 1, f'avance {nom} (grille de 1 min)')
+        ll['grille_1_min'] = lead_lag(matchs_ll, 1.0, N_PERMUT_FIN if n_permut_fin is None else n_permut_fin,
+                                      numpy=numpy)
+    else:
+        ll['grille_1_min'] = {'raison': (f"résolution insuffisante (écart médian courbe "
+                                         f"{res['ecart_median_courbe_min']} min, Kalshi "
+                                         f"{res['ecart_median_kalshi_min']} min ; seuil {RESOLUTION_MAX_MIN} min)")}
+    return ll, res
+
+
+def _parametres(n_boot, devigage='Shin (polymarket_common.shin_ph)'):
+    return {'grille_min': PAS_MIN, 'fourchette_max_pts': round(pc.MAX_SPREAD * 100, 2),
+            'seuil_meme_prix_pts': SEUIL_MEME_PRIX, 'seuil_ecart_absolu_pts': SEUIL_ABS,
+            'n_min_matchs': N_MIN, 'n_bootstrap': n_boot or N_BOOT, 'max_lag_min': MAX_LAG_MIN,
+            'fraicheur_direct_min': FRAICHEUR_DIRECT_MIN, 'direct_max_h': DIRECT_MAX_H,
+            'leadlag_max_h': LEADLAG_MAX_H, 'devigage': devigage, 'book': pc.SHARP}
+
+
+REGLE_TITRE = ("« même prix » seulement si |écart moyen| < 0,5 pt et IC95 bootstrap par match dans "
+               "]−0,5 ; +0,5[ pour l'écart côté favori ET côté home, et écart absolu moyen < 1 pt ; "
+               "sinon « aucun écart systématique », « pas le même prix » ou « encore incertain » "
+               "(en-tête du script) ; moins de 30 matchs : « pas assez de matchs ».")
+
+
+def _tableaux(cumul, n_boot):
+    return {'par_tranche': tableau(cumul, 'tranche', [t[2] for t in TRANCHES], 1, n_boot),
+            'par_circuit': tableau(cumul, 'circuit', list(CIRCUITS), 1, n_boot),
+            'par_phase': tableau(cumul, 'phase', ['avant', 'direct'], 1, n_boot),
+            'par_horizon': tableau(cumul, 'horizon', [h[2] for h in HORIZONS], 1, n_boot),
+            'par_mois': tableau(cumul, 'mois', None, 1, n_boot)}
+
+
+def _etude_source(source, fichiers, pin, st_pin, tous_book, date_etude, n_boot, n_permut, n_permut_fin, numpy, bloc):
+    """Étude d'UNE source contre les courbes (méthode et rapport du 1099). Renvoie (rapport, séries, écart médian
+    entre relevés, prochain numéro de bloc)."""
+    S = sujet_de(source)
+    progres(bloc, f'relevés {S["a"]}')
     app = Apparieur(pin)
-    series, inf = charger_kalshi(fichiers_kalshi, app)
-    print(f"  {inf['ticks_lus']} relevés lus · {inf['matchs_kalshi']} matchs Kalshi · {inf['apparies']} appariés")
-    progres(3, 'comparaison sur la grille')
+    series, inf = charger_releves(fichiers, app, source=source)
+    print(f"  {inf['ticks_lus']} relevés lus · {inf['matchs_kalshi']} matchs {S['a']} · {inf['apparies']} appariés")
+    progres(bloc + 1, f'comparaison {S["a"]} sur la grille')
     cumul, matchs_ll, cpt = comparer(series, pin)
-    progres(4, 'statistiques (bootstrap par match)')
+    progres(bloc + 2, f'statistiques {S["a"]} (bootstrap par match)')
     glob_ = stats_groupe(cumul, 'global', n_boot)
     jours_k = sorted({jour_de(v['t'][0]) for v in series.values()})
     deb_k = min(jours_k) if jours_k else None
@@ -1283,18 +1472,11 @@ def etudier(fichiers_kalshi, lignes, date_etude, n_boot=None, n_permut=None, n_p
     dans_periode = sum(1 for ct in tous_book.values() if deb_k and deb_k <= jour_de(ct) <= (fin_k or deb_k))
     apparies_par_circuit = collections.Counter(v['circuit'] or 'inconnu' for v in series.values())
     rap = {
-        'etude': 'kalshi_pinnacle_complete', 'paquet': 1099, 'date_etude': date_etude,
+        'etude': S['etude'], 'source': S['source'], 'reference': S['reference'],
+        'paquet': 1099 if source == 'kalshi' else 1100, 'date_etude': date_etude,
         'genere_le': dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).isoformat(timespec='seconds'),
-        'parametres': {'grille_min': PAS_MIN, 'fourchette_max_pts': round(pc.MAX_SPREAD * 100, 2),
-                       'seuil_meme_prix_pts': SEUIL_MEME_PRIX, 'seuil_ecart_absolu_pts': SEUIL_ABS,
-                       'n_min_matchs': N_MIN, 'n_bootstrap': n_boot or N_BOOT, 'max_lag_min': MAX_LAG_MIN,
-                       'fraicheur_direct_min': FRAICHEUR_DIRECT_MIN, 'direct_max_h': DIRECT_MAX_H,
-                       'leadlag_max_h': LEADLAG_MAX_H, 'devigage': 'Shin (polymarket_common.shin_ph)',
-                       'book': pc.SHARP},
-        'regle_titre': ("« même prix » seulement si |écart moyen| < 0,5 pt et IC95 bootstrap par match dans "
-                        "]−0,5 ; +0,5[ pour l'écart côté favori ET côté home, et écart absolu moyen < 1 pt ; "
-                        "sinon « aucun écart systématique », « pas le même prix » ou « encore incertain » "
-                        "(en-tête du script) ; moins de 30 matchs : « pas assez de matchs »."),
+        'parametres': _parametres(n_boot),
+        'regle_titre': REGLE_TITRE,
         'donnees': {'partitions_kalshi': inf['partitions'], 'ticks_lus': inf['ticks_lus'],
                     'ticks_valides': inf['ticks_valides'], 'premier_jour_kalshi': deb_k, 'dernier_jour_kalshi': fin_k,
                     'courbes': st_pin, 'courbes_dans_la_periode_kalshi': dans_periode},
@@ -1309,44 +1491,78 @@ def etudier(fichiers_kalshi, lignes, date_etude, n_boot=None, n_permut=None, n_p
                         'part_des_courbes_couvertes_par_kalshi': round(inf['apparies'] / dans_periode, 4)
                         if dans_periode else None},
         'global': glob_,
-        'par_tranche': tableau(cumul, 'tranche', [t[2] for t in TRANCHES], 1, n_boot),
-        'par_circuit': tableau(cumul, 'circuit', list(CIRCUITS), 1, n_boot),
-        'par_phase': tableau(cumul, 'phase', ['avant', 'direct'], 1, n_boot),
-        'par_horizon': tableau(cumul, 'horizon', [h[2] for h in HORIZONS], 1, n_boot),
-        'par_mois': tableau(cumul, 'mois', None, 1, n_boot),
     }
-    rap['verdict'] = verdict(glob_) if glob_.get('n_matchs') else verdict({'n_matchs': 0})
+    rap.update(_tableaux(cumul, n_boot))
+    rap['verdict'] = verdict(glob_ if glob_.get('n_matchs') else {'n_matchs': 0}, sujet=S)
     rap['verdicts_par_circuit'] = {c: verdict(s)['code'] for c, s in rap['par_circuit'].items()}
-    progres(5, 'avance (grille principale)')
-    n_perm = N_PERMUT if n_permut is None else n_permut
-    if numpy and _np is None and n_permut is None:
-        n_perm = min(n_perm, 50)                 # Python pur : moins d'appariements factices (seuil moins fin, dit)
-    ll = {'grille_principale': lead_lag(matchs_ll, PAS_MIN, n_perm, numpy=numpy)}
-    res = resolution(series, pin, inf['ecart_median_releves_min'])
+    ll, res = _avance(matchs_ll, series, pin, inf['ecart_median_releves_min'], n_permut, n_permut_fin, numpy,
+                      bloc + 3, S['a'])
     rap['resolution'] = res
-    if numpy and _np is None:
-        # sans numpy, la boucle en Python pur sur la grille de 1 min et ses appariements factices prendrait des heures
-        ll['grille_1_min'] = {'raison': 'numpy absent : grille de 1 min non calculée'}
-    elif res['grille_1_min_possible'] and PAS_MIN > 1:
-        progres(6, 'avance (grille de 1 min)')
-        ll['grille_1_min'] = lead_lag(matchs_ll, 1.0, N_PERMUT_FIN if n_permut_fin is None else n_permut_fin,
-                                      numpy=numpy)
-    else:
-        ll['grille_1_min'] = {'raison': (f"résolution insuffisante (écart médian courbe "
-                                         f"{res['ecart_median_courbe_min']} min, Kalshi "
-                                         f"{res['ecart_median_kalshi_min']} min ; seuil {RESOLUTION_MAX_MIN} min)")}
     rap['lead_lag'] = ll
-    rap['phrase_avance'] = phrase_avance(ll['grille_principale'])
+    rap['phrase_avance'] = phrase_avance(ll['grille_principale'], S)
+    return rap, series, inf['ecart_median_releves_min'], bloc + 5
+
+
+def etude_croisee(series_pm, series_kx, pin, date_etude, ecart_pm=None, n_boot=None, n_permut=None, n_permut_fin=None,
+                  numpy=True, bloc=12):
+    """1100 (20/12/2026, Lucas : « et si possible aussi Polymarket contre Kalshi ») : comparaison DIRECTE.
+    Mêmes matchs = séries des deux plateformes appariées à la MÊME courbe du book sharp (déjà orientées sur le home de
+    la courbe) ; heure de début = celle de la courbe. Référence = Kalshi : écart = Kalshi − Polymarket ; avance :
+    décalage < 0 → Polymarket bouge avant Kalshi. Même grille, mêmes statistiques, même règle du titre."""
+    S = SUJETS['polymarket_kalshi']
+    progres(bloc, 'comparaison directe Polymarket ↔ Kalshi')
+    kx_par_courbe = {s['pin']: s for s in series_kx.values()}
+    ref, series = {}, {}
+    for uid, s in series_pm.items():
+        k = kx_par_courbe.get(s['pin'])
+        if k is None or s['pin'] not in pin:
+            continue
+        e = pin[s['pin']]
+        ref[s['pin']] = {'ct': e['ct'], 't': k['t'], 'p': k['p'], 'tournoi': e.get('tournoi')}
+        series[uid] = dict(s, circuit=k.get('circuit') or s.get('circuit'))
+    cumul, matchs_ll, cpt = comparer(series, ref)
+    glob_ = stats_groupe(cumul, 'global', n_boot)
+    rap = {
+        'etude': S['etude'], 'source': S['source'], 'reference': S['reference'], 'paquet': 1100,
+        'date_etude': date_etude,
+        'genere_le': dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).isoformat(timespec='seconds'),
+        'parametres': _parametres(n_boot, devigage='aucun : milieu de fourchette des deux plateformes'),
+        'regle_titre': REGLE_TITRE,
+        'ecart': 'Kalshi − Polymarket, en points de % (favori : moyenne des deux plateformes)',
+        'donnees': {'polymarket_apparies': len(series_pm), 'kalshi_apparies': len(series_kx),
+                    'premier_jour': min((jour_de(ref[s['pin']]['ct']) for s in series.values()), default=None),
+                    'dernier_jour': max((jour_de(ref[s['pin']]['ct']) for s in series.values()), default=None)},
+        'appariement': {'communs': len(series), 'polymarket_apparies': len(series_pm),
+                        'kalshi_apparies': len(series_kx),
+                        'part_des_polymarket': round(len(series) / len(series_pm), 4) if series_pm else None,
+                        'part_des_kalshi': round(len(series) / len(series_kx), 4) if series_kx else None,
+                        'apparies_par_circuit': dict(collections.Counter(v['circuit'] or 'inconnu'
+                                                                         for v in series.values())),
+                        'comparables_avant': glob_.get('n_matchs', 0),
+                        'comparables_direct': len(cumul.g.get('phase:direct') or {}),
+                        'apparies_sans_instant_avant': cpt['apparies_sans_instant'],
+                        'note': 'un match sans courbe du book sharp n\'entre pas dans la comparaison'},
+        'global': glob_,
+    }
+    rap.update(_tableaux(cumul, n_boot))
+    rap['verdict'] = verdict(glob_ if glob_.get('n_matchs') else {'n_matchs': 0}, sujet=S)
+    rap['verdicts_par_circuit'] = {c: verdict(s)['code'] for c, s in rap['par_circuit'].items()}
+    ll, res = _avance(matchs_ll, series, ref, ecart_pm, n_permut, n_permut_fin, numpy, bloc + 1, 'Polymarket ↔ Kalshi')
+    rap['resolution'] = res
+    rap['lead_lag'] = ll
+    rap['phrase_avance'] = phrase_avance(ll['grille_principale'], S)
     return rap
 
 
 def ecrire(rap, sortie, racine):
+    """Rapport JSON, résumé, légende et images. 1100 : noms de fichiers d'après le sujet (Kalshi : noms du 1099)."""
+    S = sujet_de(rap)
     os.makedirs(sortie, exist_ok=True)
-    pj = os.path.join(sortie, 'kalshi_pinnacle_complete.json')
+    pj = os.path.join(sortie, f"{S['etude']}.json")
     with open(pj, 'w', encoding='utf-8') as f:
         json.dump(rap, f, ensure_ascii=False, indent=1)
     txt = resume_texte(rap)
-    pr = os.path.join(sortie, 'resume.txt')
+    pr = os.path.join(sortie, S['resume'])
     with open(pr, 'w', encoding='utf-8') as f:
         f.write(txt + '\n')
     g = rap['global']
@@ -1354,7 +1570,7 @@ def ecrire(rap, sortie, racine):
     if g.get('n_matchs'):
         leg += (f" — {fr_ent(g['n_matchs'])} matchs, écart moyen {fr_nb(g['fav']['moyen'], 2, True)} pt "
                 f"(étude complète du {rap['date_etude']})")
-    pl = os.path.join(sortie, 'legende.txt')
+    pl = os.path.join(sortie, S['legende'])
     with open(pl, 'w', encoding='utf-8') as f:
         f.write(leg[:1000] + '\n')
     imgs = images(rap, sortie, racine)
@@ -1362,20 +1578,24 @@ def ecrire(rap, sortie, racine):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description='Étude complète Kalshi / book sharp (privée)')
+    ap = argparse.ArgumentParser(description='Étude complète Kalshi / Polymarket / book sharp (privée)')
     ap.add_argument('--racine', default='.')
     ap.add_argument('--sortie', default=SORTIE)
     ap.add_argument('--rapatrier', action='store_true')
     ap.add_argument('--coffre', action='store_true')
     ap.add_argument('--date', default=None, help='JJ/MM/AAAA (défaut : aujourd\'hui, heure de Paris)')
+    # 1100 (20/12/2026, Lucas : « La même étude avec Polymarket ») : kalshi par défaut = l'étude 1099 inchangée
+    ap.add_argument('--source', default='kalshi', choices=('kalshi', 'polymarket', 'les_deux'))
     a = ap.parse_args(argv)
     racine = os.path.abspath(a.racine)
     sortie = os.path.abspath(a.sortie)
+    sources = SOURCES if a.source == 'les_deux' else (a.source,)
     os.chdir(racine)                             # les lecteurs centraux (oddspapi_v5) lisent parts/ en relatif
     if a.rapatrier:
-        rapatrier(racine)
+        rapatrier(racine, sources)
     import oddspapi_v5 as ov
-    fichiers = ov.load_partitions(pc.KX_GLOB)
+    motifs = {'kalshi': pc.KX_GLOB, 'polymarket': pc.PM_GLOB}
+    fichiers = {s: ov.load_partitions(motifs[s]) for s in sources}
     if a.date:
         date_etude = a.date
     else:
@@ -1384,19 +1604,24 @@ def main(argv=None):
             date_etude = date_fr(dt.datetime.now(ZoneInfo('Europe/Paris')))
         except Exception:  # noqa: BLE001
             date_etude = date_fr(dt.datetime.now(dt.timezone.utc))
-    rap = etudier(fichiers, lignes_courbes(racine), date_etude)
-    chemins = ecrire(rap, sortie, racine)
-    print(resume_texte(rap))
-    g = rap['global']
-    # Ligne de bilan en NOMBRES seulement (la seule utile si le journal était affiché tel quel)
-    print(f"bilan : {inf_n(rap)} · {g.get('n_matchs', 0)} matchs comparés · {g.get('n_instants', 0)} instants · "
-          f"{len(chemins)} fichier(s) écrits")
+    raps = etudier_sources(fichiers, lignes_courbes(racine), date_etude)
+    tous = []
+    for cle, rap in raps.items():
+        chemins = ecrire(rap, sortie, racine)
+        tous += chemins
+        print(resume_texte(rap))
+        g = rap['global']
+        # Ligne de bilan en NOMBRES seulement (la seule utile si le journal était affiché tel quel)
+        print(f"bilan : {inf_n(rap)} · {g.get('n_matchs', 0)} matchs comparés · {g.get('n_instants', 0)} instants · "
+              f"{len(chemins)} fichier(s) écrits")
     if a.coffre:
-        vers_coffre([p for p in chemins if not p.endswith('legende.txt')])
+        vers_coffre([p for p in tous if not os.path.basename(p).startswith('legende')])
     return 0
 
 
 def inf_n(rap):
+    if 'communs' in rap['appariement']:          # 1100 : comparaison directe
+        return f"{rap['appariement']['communs']} matchs communs"
     return f"{rap['donnees']['partitions_kalshi']} partitions · {rap['appariement']['matchs_kalshi']} matchs relevés"
 
 
