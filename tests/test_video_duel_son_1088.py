@@ -123,7 +123,12 @@ def test_l_energie_monte_d_un_round_a_l_autre(duel):
     ral = S["ralenti"]
     assert lufs_sur(x, [(ral["t0"], ral["t1"])]) < V.lufs(x, SR) - 1.5
     tf = S["rounds"][-1]["t_fin"]
-    assert lufs_sur(P["musique"], [(tf + 0.1, S["ko"] + 0.3)]) < lufs_sur(P["musique"], [(S["ko"] + 0.35, S["carte"])]) - 10
+    F = S.get("finish")
+    if F:                                                # 1097 : le drop du combo, le silence tendu, puis le stinger du K.O.
+        fort = [(F["coups"][0]["t"] + 0.05, F["silence"][0]), (F["ko_txt"], F["ko_txt"] + 1.0)]
+        assert lufs_sur(P["musique"], [(tf + 0.1, F["coups"][0]["t"] - 0.01)]) < lufs_sur(P["musique"], fort) - 10
+    else:
+        assert lufs_sur(P["musique"], [(tf + 0.1, S["ko"] + 0.3)]) < lufs_sur(P["musique"], [(S["ko"] + 0.35, S["carte"])]) - 10
 
 
 # ------------------------------------------------------------------ 3. alignement des coups
@@ -160,8 +165,14 @@ def test_structure_du_morceau(duel):
     g, ral = S["gel"], S["ralenti"]
     assert par_t0[round(g["t0"], 3)]["genre"] == "pause" and par_t0[round(g["t1"], 3)].get("boom")   # gel, puis drop
     assert par_t0[round(ral["t0"], 3)]["genre"] == "break"
-    d = par_t0[round(S["ko"] + 0.35, 3)]
-    assert d["genre"] == "drop" and d.get("boom") and d["prog"] == "epique"
+    F = S.get("finish")
+    if F:                                                # 1097 : le drop au premier coup du combo, silence tendu, stinger
+        d = par_t0[round(F["coups"][0]["t"], 3)]
+        assert d["genre"] == "drop" and d.get("crash") and d["prog"] == "epique"
+        assert par_t0[round(F["silence"][0], 3)]["genre"] == "tension" and par_t0[round(F["tc"], 3)]["stinger"] == F["ko_txt"]
+    else:
+        d = par_t0[round(S["ko"] + 0.35, 3)]
+        assert d["genre"] == "drop" and d.get("boom") and d["prog"] == "epique"
     assert any(s["genre"] == "montee" and abs(s["t1"] - S["rounds"][-1]["t_fin"]) < 1e-3 for s in secs)
     assert secs[-1]["genre"] == "fin" and secs[-1]["t0"] == S["fin"]
 
@@ -214,8 +225,9 @@ def test_version_courte_sans_clic(duel):
     for k, o_ in enumerate(debuts[1:], 1):
         s = next(s for s in secs if abs(s["t0"] - o_) < 1e-3)
         assert abs(s["ancre"] - o_) < 1e-3 and (s.get("coupe") or s.get("crash")), s
-    ko = next((o_ + S["ko"] + 0.35 - p["t0"]) for o_, p in zip(debuts, plan["plans"]) if p["t0"] <= S["ko"] + 0.35 < p["t1"])
-    assert any(s["genre"] == "drop" and abs(s["t0"] - ko) < 1e-3 and s.get("boom") for s in secs)
+    t_drop = S["finish"]["coups"][0]["t"] if S.get("finish") else S["ko"] + 0.35   # 1097 : le drop du combo du finish
+    ko = next((o_ + t_drop - p["t0"]) for o_, p in zip(debuts, plan["plans"]) if p["t0"] <= t_drop < p["t1"])
+    assert any(s["genre"] == "drop" and abs(s["t0"] - ko) < 1e-3 and (s.get("boom") or S.get("finish") and s.get("crash")) for s in secs)
     # les coups de la version courte sont à leur place
     att = [o_ + a["t"] - p["t0"] for o_, p in zip(debuts, plan["plans"]) for a in S["attaques"] if p["t0"] <= a["t"] < p["t1"] - 0.05]
     assert set(np.round(att, 3)) <= set(np.round(VC.impacts_courts(S, plan), 3))

@@ -438,9 +438,16 @@ const out = R(`(() => {
         const pp = piedsPasG(k, T);
         if (!pp) { prev = null; continue; }
         if (pp.l[1] > 1e-6 && pp.r[1] > 1e-6) deuxEnLair = true;
-        const place = {l: reculMG(k, T) - pp.l[0], r: reculMG(k, T) - pp.r[0]};
+        // 1096 (20/12/2026, Lucas : « prendre leurs distances ») — adaptation justifiée : les pas sont simulés AU SOL (monde,
+        // 2D : le jeu neutre, le tournoiement, la dérive de la chorégraphie) ; la place d'un pied posé est mesurée au sol
+        // (corpsSolG + la place du pied dans le repère du joueur), et non plus en « recul − avance » (1D)
+        const sol = s => { if (typeof corpsSolG !== 'function') return [reculMG(k, T) - pp[s][0], 0];
+          const B = corpsSolG(k, T), q = pp[s], a = q[3] || 0, n = s === 'l' ? [0.12, 0] : [-0.12, 0], c = Math.cos(a), sn = Math.sin(a);
+          const lx = q[2] + c * n[0] + sn * n[1], lz = q[0] - sn * n[0] + c * n[1], C = Math.cos(B.psi), Sn = Math.sin(B.psi);
+          return [B.X + C * lx + Sn * lz, B.Z - Sn * lx + C * lz]; };
+        const place = {l: sol('l'), r: sol('r')};
         if (prev && libreSolG(k, T) && libreSolG(k, T - 1 / 240)) for (const s of ['l', 'r']) {
-          if (pp[s][1] < 1e-6 && prev.lev[s] < 1e-6) glisse = Math.max(glisse, Math.abs(place[s] - prev.place[s]));
+          if (pp[s][1] < 1e-6 && prev.lev[s] < 1e-6) glisse = Math.max(glisse, Math.hypot(place[s][0] - prev.place[s][0], place[s][1] - prev.place[s][1]));
           else pasVus++;
         }
         prev = {place, lev: {l: pp.l[1], r: pp.r[1]}};
@@ -534,7 +541,14 @@ def test_scene_gl_recul_et_chutes(scene):
             assert r["piedsAir"] > 0.02, r                                  # les deux pieds décollent : rien ne glisse
         if r.get("debout") is not None:
             assert r["debout"] > 0.45, r                                    # debout avant la prochaine action
-            assert 0.45 < r["ecart"] < 2.4, r                               # la distance entre eux reste cohérente
+            # 1096 (20/12/2026, Lucas : « prendre leurs distances ») — adaptation justifiée : avant un 3 points, le tireur
+            # recule en dribblant pour prendre la distance de tir (video_duel.neutre_1096) : au contact de SON projectile,
+            # l'écart compte ce recul (le touché, lui, est à sa place : la règle de 1096 le vérifie)
+            ev = next(e for e in S["reculs"] if e["i"] == r["i"])
+            nx = min([a["t"] for a in S["attaques"] if a["t"] > ev["t"] + 1e-6] + [e["t"] for e in S["esquives"] if e["t"] > ev["t"] + 1e-6])
+            tir = next((a for a in S["attaques"] if abs(a["t"] - nx) < 1e-9 and a["genre"] == "3"), None)
+            plus = V.offset_neutre_1096(S, tir["qui"], nx) if tir and hasattr(V, "offset_neutre_1096") else 0.0
+            assert 0.45 < r["ecart"] < 2.4 + plus, (r, plus)                # la distance entre eux reste cohérente
     assert {r["type"] for r in o["ev"]} >= {"sol", "roulade", "saut"}
     p = o["pas"]
     assert p["pasVus"] > 0 and p["glisse"] < 1e-6 and not p["deuxEnLair"], p   # un pied posé ne glisse jamais
