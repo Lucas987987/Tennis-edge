@@ -138,7 +138,11 @@ def test_cornes_aux_instants_des_rounds_puis_la_clameur(tmp_path, monkeypatch):
     n = int((S["duree"] + 1) * SR)
     V.effets_son(S, n, SR)
     R_ = S["rounds"]
-    assert [(q, f) for q, f, _ in appels] == [(r["q"], r["q"] == len(R_)) for r in R_]   # une corne par round, la finale au dernier
+    # 1098 (20/12/2026, Lucas : « Il faut changer la musique de fin de quart-temps. ») — adaptation justifiée : plus de
+    # corne aux fins des quarts 1 à 3 (le stinger de fin de round la remplace, vérifié par le test 1098) ; la corne
+    # FINALE reste, à la sirène du dernier quart, sans décalage
+    R_ = R_[-1:]
+    assert [(q, f) for q, f, _ in appels] == [(r["q"], True) for r in R_]   # la finale au dernier quart, seule
     for (q, f, i), r in zip(appels, R_):
         t = [p[0] for p in poses if p[1] is i]
         assert len(t) == 1 and abs(t[0] - r["t_fin"]) < 1e-9                  # à la sirène du round (t_fin), sans décalage
@@ -154,7 +158,7 @@ def test_cornes_aux_instants_des_rounds_puis_la_clameur(tmp_path, monkeypatch):
     monkeypatch.setattr(V, "_f_corne_1094", lambda rng, sr, finale=False, q=1: np.zeros(int(V.duree_corne_1094(99 if finale else q, 99 if finale else q + 1) * sr)))
     seule = avec - V.effets_son(S, n, SR)
     for r in R_:
-        d = V.duree_corne_1094(r["q"], len(R_))
+        d = V.duree_corne_1094(r["q"], r["q"])
         assert rms_db(seule, r["t_fin"] + 0.02, r["t_fin"] + d - 0.1) > rms_db(seule, r["t_fin"] - 0.3, r["t_fin"] - 0.02) + 30
     assert V.composantes_tonales_1093(seule) == []
 

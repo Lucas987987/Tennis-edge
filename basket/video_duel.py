@@ -79,6 +79,12 @@ victoire captée ; le son du finish (silence tendu, whoosh grave, impact énorme
 stinger, fanfare de victoire sous la fiche) ; LES COUPS « PUNCHY » (coup_combat_1097 : smack 1–4 kHz < 15 ms, thud
 médium, transitoire, queue courte, double impact des coups lourds, bus des coups, ducking −11 dB pendant 120 ms) ; les
 instants des paniers et le chrono ne bougent pas ; la fiche et la fin raccourcissent si besoin (vidéo ≤ 38 s).
+1098 (20/12/2026, Lucas : « Il faut changer la musique de fin de quart-temps. ») : LA FIN DE ROUND (quarts 1 à 3) refaite
+(règle avant STINGER_1098) — à la sirène, un STINGER de fin de round (roulement de caisse claire qui monte, double frappe
+de taiko, accord orchestral court de mi mineur, timbale, boom grave ; la salle applaudit) à la place de la corne de quart
+(supprimée ; la corne FINALE ne change pas) ; la musique se tait sous le stinger ; pendant le bandeau du round suivant,
+une RELANCE d'une mesure (batterie et basse qui reprennent, riff d'orgue de stade montant, guitare saturée en montée,
+crash et départ du round sur le temps), de plus en plus intense de Q1→Q2 à Q3→Q4 (RELANCE_1098).
 
 LIMITES (Lucas, non négociables) : aucun personnage, costume, décor, effet signature ou nom d'une œuvre existante ;
 aucune ressemblance avec un vrai joueur (ni photo, ni visage, ni silhouette imitée) ; aucun logo d'équipe ou de ligue,
@@ -3087,6 +3093,8 @@ def sections_son(S):
         coupes.sort()
         pieces = []
         t, ancre, kw = r['t0'], r['t0'], {'crash': True, 'boom': j == 0 or j == nR - 1 and nR > 1}
+        if j:                                            # 1098 : la relance sous le bandeau (niveau 1 à 3 : Q1→Q2 … Q3→Q4)
+            kw['relance'] = min(j, 3)
         for c0, c1, g in coupes:
             if c0 > t:
                 pieces.append(dict(genre='round', t0=t, t1=c0, ancre=ancre, E=E, **kw, **({'prolonge': 0.6} if g == 'pause' else {})))
@@ -3105,7 +3113,8 @@ def sections_son(S):
             p = dict(p)
             aj(p.pop('genre'), p.pop('t0'), p.pop('t1'), p.pop('E'), p.pop('ancre'), **p)
         if j + 1 < nR:
-            aj('transition', r['t_fin'], R[j + 1]['t0'], E, montee=j + 1 == nR - 1)
+            # 1098 : fin_quart — le quart qui finit (la musique se tait sous le stinger, puis la prise d'élan)
+            aj('transition', r['t_fin'], R[j + 1]['t0'], E, montee=j + 1 == nR - 1, fin_quart=min(j + 1, 3))
     fz = S.get('finish')
     if fz:
         # 1097 : le FINISH — la salle retient son souffle jusqu'au premier coup du combo, le combo sur le drop, SILENCE
@@ -3422,6 +3431,65 @@ def fanfare_1097(sr, t0, t1, g0):
     return out
 
 
+# 1098 (20/12/2026, Lucas : « Il faut changer la musique de fin de quart-temps. ») — la RELANCE sous le bandeau du round
+# suivant (règle avant STINGER_1098) : UNE mesure (16 doubles croches) ORIGINALE, écrite ici, par niveau (1 : Q1→Q2,
+# 2 : Q2→Q3, 3 : Q3→Q4) ; pas en doubles croches depuis l'apparition du bandeau (un pas en .5 : une triple croche).
+#   kick / caisse / claps / roul (le roulement de fin de mesure) : les pas ; charley : la période (2 : croches,
+#   1 : doubles croches) ; basse : (pas, note MIDI, 0 corde / 1 pop / 2 note morte) — mi, sol, la, si, ré qui montent
+#   vers le round ; orgue : (pas, degré de mi mineur depuis mi 4, longueur) — le riff de stade qui monte ; guitare :
+#   (pas, fondamentale, 1 étouffée / 0 accord ouvert) — mi, sol, la, si ; cuivres : (pas, voix) ; montee : le gain du
+#   souffle qui monte (deuxième moitié de la mesure) ; prise : la prise d'élan avant le bandeau [(pas, gain)] (pas < 0 :
+#   avant l'apparition du bandeau), prise_taiko : ses frappes de taiko.
+RELANCE_1098 = {
+    1: {'kick': (0, 6, 8, 11), 'caisse': (4, 12), 'roul': (13, 14, 15), 'claps': (4, 12), 'charley': 2,
+        'basse': ((0, 40, 0), (3, 52, 1), (6, 43, 0), (8, 45, 0), (10, 47, 0), (12, 47, 1), (14, 50, 0)),
+        'orgue': ((0, 0, 2), (2, 2, 1), (3, 3, 1), (4, 4, 3), (8, 4, 1), (9, 5, 1), (10, 6, 2), (12, 7, 4)),
+        'guitare': (), 'taiko': (), 'cuivres': (), 'montee': 0.2,
+        'prise': ((-2, 0.4), (-1, 0.55)), 'prise_taiko': ()},
+    2: {'kick': (0, 3, 6, 8, 11, 14), 'caisse': (4, 12), 'roul': (12, 13, 14, 15), 'claps': (4, 7, 12), 'charley': 1,
+        'basse': ((0, 40, 0), (2, 52, 1), (3, 40, 2), (6, 43, 0), (8, 45, 0), (10, 47, 0), (11, 59, 1), (12, 47, 0), (14, 50, 0)),
+        'orgue': ((0, 2, 1), (1, 3, 1), (2, 4, 2), (4, 4, 1), (5, 5, 1), (6, 6, 2), (8, 7, 1), (9, 6, 1), (10, 7, 1), (11, 8, 1), (12, 9, 4)),
+        'guitare': ((0, 40, 1), (2, 40, 1), (4, 40, 1), (6, 40, 1), (8, 43, 1), (10, 43, 1), (12, 45, 1), (14, 47, 1)),
+        'taiko': (), 'cuivres': ((0, (52, 55, 59)),), 'montee': 0.3,
+        'prise': ((-4, 0.3), (-3, 0.4), (-2, 0.52), (-1, 0.66)), 'prise_taiko': (-1,)},
+    3: {'kick': (0, 3, 6, 8, 10, 11, 14), 'caisse': (4, 12), 'roul': (12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5), 'claps': (4, 7, 12, 14),
+        'charley': 1,
+        'basse': ((0, 40, 0), (2, 52, 1), (3, 40, 2), (4, 40, 0), (6, 43, 0), (8, 45, 0), (10, 47, 0), (11, 59, 1), (12, 47, 0),
+                  (14, 50, 0), (15, 62, 1)),
+        'orgue': ((0, 0, 1), (1, 2, 1), (2, 3, 1), (3, 4, 1), (4, 4, 2), (6, 5, 1), (7, 6, 1), (8, 7, 2), (10, 7, 1), (11, 8, 1), (12, 9, 4)),
+        'guitare': ((0, 40, 0), (4, 40, 1), (6, 40, 1), (7, 40, 1), (8, 43, 1), (10, 43, 1), (11, 43, 1), (12, 45, 1), (13, 45, 1),
+                    (14, 47, 1), (15, 47, 1)),
+        'taiko': (0, 3, 6, 8, 11, 12, 14), 'cuivres': ((0, (52, 55, 59)), (8, (55, 59, 62))), 'montee': 0.42,
+        'prise': ((-4, 0.25), (-3.5, 0.32), (-3, 0.4), (-2.5, 0.48), (-2, 0.56), (-1.5, 0.64), (-1, 0.72), (-0.5, 0.8)),
+        'prise_taiko': (-4, -2, -1)},
+}
+COUPE_1098 = 0.06                                    # 1098 : le fondu de la musique sous le stinger (après la sirène)
+MARGE_1098 = 0.25                                    # 1098 : le round repart après la relance s'il dure encore au moins ça
+
+
+class _Apres_1098:
+    """1098 : une piste qui ignore les sons posés avant `des` (à 5 ms près : l'humanisation) — le round reprend à
+    l'atterrissage de la relance, note pour note comme avant (mêmes tirages, mêmes instants)."""
+
+    def __init__(self, piste, des):
+        self.piste, self.des = piste, des
+
+    def poser(self, t, s, gain=1.0, pan=0.0):
+        if t >= self.des - 0.005:
+            self.piste.poser(t, s, gain, pan)
+
+
+def atterrissage_1098(sec, toujours=False):
+    """1098 : l'instant où le round repart après la relance (la barre de mesure qui suit l'apparition du bandeau, sur la
+    grille de la section) ; None si la section finit avant ou juste après (coupée par le montage, un gel, une boule de
+    feu : moins de MARGE_1098 après la barre, la relance joue jusqu'à la coupure, sans crash), sauf toujours=True."""
+    import math
+    m = 4 * 60.0 / BPM_1095
+    a0, t0 = sec['ancre'], sec['t0']
+    t_ = a0 + m * (math.floor((t0 - a0) / m + 1e-6) + 1)
+    return t_ if toujours or sec['t1'] >= t_ + MARGE_1098 else None
+
+
 def musique(sections, n, graine_, sr=48000, impacts=(), silences=()):
     """1095 : la musique (stéréo, n échantillons) jouée sur une liste de sections (sections_son, ou celles de la version
     courte) — règle en tête du bloc 1095 ; impacts : les instants des coups (la musique se creuse dessous) ; silences :
@@ -3606,20 +3674,128 @@ def musique(sections, n, graine_, sr=48000, impacts=(), silences=()):
         vol.extend([(mi, (min(E, 4) - 4) * 2.2), (t1 - 1e-4, 1.0)])
         fc_bus.extend([(mi, 20000), (t1 - 1e-4, 20000)])
 
+    # 1098 (20/12/2026, Lucas : « Il faut changer la musique de fin de quart-temps. ») — la fin de round (règle avant
+    # STINGER_1098) : la musique se tait sous le stinger (coupes_fq), la prise d'élan, la RELANCE sous le bandeau, puis le
+    # round qui repart sur le temps, inchangé
+    coupes_fq = []
+    caisses_r = [son(('cs1098', v), lambda v=v: _f_caisse(R(1098, v), sr)) for v in range(4)]
+
+    def groove_apres(si, sec, des):                      # le round, à partir de l'atterrissage (mêmes tirages qu'avant)
+        vrais, nk, n8 = dict(P), len(kicks), len(notes808)
+        for k_ in vrais:
+            P[k_] = _Apres_1098(vrais[k_], des)
+        try:
+            groove(si, sec)
+        finally:
+            P.update(vrais)
+        kicks[nk:] = [t for t in kicks[nk:] if t >= des - 0.005]
+        notes808[n8:] = [z for z in notes808[n8:] if z[0] >= des - 0.005]
+
+    def relance(si, sec, niv, t_at):
+        Rl = RELANCE_1098[niv]
+        t0, t1, E = sec['t0'], sec['t1'], sec['E']
+        tb = atterrissage_1098(sec, True) - 16 * s16     # la barre où commence la relance (l'apparition du bandeau)
+        fin = min(t1, t_at) if t_at else t1
+        gr_ = 0.85 + 0.075 * niv
+
+        def ou(st):
+            tk = tb + st * s16
+            return tk if t0 - 1e-6 <= tk < fin - 1e-6 else None
+        for st in Rl['kick']:
+            if ou(st) is not None:
+                kicks.append(ou(st))
+                P['kick'].poser(ou(st), kick, (1.0 if st == 0 else 0.82) * gr_)
+        for st in Rl['caisse']:
+            if ou(st) is not None:
+                poser_libre('caisse', ou(st), caisse, 0.95 * gr_)
+        for k_, st in enumerate(Rl['roul']):
+            if ou(st) is not None:
+                poser_libre('caisse', ou(st), caisses_r[k_ % 4], (0.3 + 0.5 * k_ / max(1, len(Rl['roul']) - 1)) * gr_)
+        for k_, st in enumerate(Rl['claps']):
+            if ou(st) is not None:
+                poser_libre('claps', ou(st) + 0.006, claps[k_ % 3], 0.55 * gr_)
+        for st in range(0, 16, Rl['charley']):
+            if ou(st) is not None:
+                poser_libre('charley', ou(st), hats[st % 2 + (1 if Rl['charley'] == 1 else 0)], (0.5 if st % 4 == 0 else 0.34) * gr_,
+                            0.25 * (-1) ** (st // 2))
+        for st, m, genre in Rl['basse']:
+            if ou(st) is not None:
+                P['basse'].poser(ou(st), son(('ba', m, genre), lambda m=m, genre=genre: _m_basse(sr, m, 0.22 if genre != 2 else 0.06, genre, g0)),
+                                 (0.95 if genre == 0 else (0.8 if genre == 1 else 0.5)) * gr_)
+        for st, dg, Lo in Rl['orgue']:
+            if ou(st) is not None:
+                m = int(min(79, _degre_1095(dg)))
+                P['orgue'].poser(ou(st), son(('op', m, Lo), lambda m=m, Lo=Lo: _m_orgue(sr, m, Lo * s16 * 0.92, 1.0, 1.0, g0)), 0.62 * gr_, -0.1)
+        for st, gr, ferme in Rl['guitare']:
+            if ou(st) is not None:
+                if ferme:
+                    P['guitare'].poser(ou(st), son(('gm', gr), lambda gr=gr: _m_guitare(sr, gr, 0.14, True, g0)), (0.6 if st % 4 == 0 else 0.5) * gr_)
+                else:
+                    P['guitare'].poser(ou(st), son(('go', gr), lambda gr=gr: _m_guitare(sr, gr, 1.1, False, g0)), 0.72 * gr_)
+        for k_, st in enumerate(Rl['taiko']):
+            if ou(st) is not None:
+                P['taiko'].poser(ou(st), taikos[k_ % 3], (0.75 if st == 0 else 0.5) * gr_, 0.2 * (-1) ** k_)
+        for st, vv in Rl['cuivres']:
+            if ou(st) is not None:
+                P['cuivres'].poser(ou(st), son(('cu', vv, 0.24), lambda vv=vv: _m_cuivres(sr, vv, 0.24, g0)), 0.6 * gr_)
+        m0 = max(t0, tb + 8 * s16)
+        if fin - m0 >= 0.1:                              # le souffle qui monte (deuxième moitié de la mesure)
+            P['fx'].poser(m0, _f_montee_bruit(R(si, 1098), sr, fin - m0), Rl['montee'])
+        if t_at and (niv >= 3 or E >= 3.8 or sec.get('boom')):   # l'atterrissage : le hit orchestral (Q3→Q4, rounds forts)
+            P['perc'].poser(t_at, hit(52, 0.9), 0.55)
+            if not sec.get('boom'):
+                P['taiko'].poser(t_at, taikos[0], 0.9)
+        vol.extend([(t0, (E - 4) * 2.2), (fin - 1e-4, (E - 4) * 2.2)])
+        fc_bus.extend([(t0, 20000), (fin - 1e-4, 20000)])
+
+    def fin_quart(si, sec):                              # la musique se tait sous le stinger, puis la prise d'élan
+        Rl = RELANCE_1098[sec['fin_quart']]
+        t0, t1, E = sec['t0'], sec['t1'], sec['E']
+        p_min = t0 + 0.3                                 # (rien sous l'accord du stinger)
+        p0 = max(p_min, t1 + min([st for st, _ in Rl['prise']] + list(Rl['prise_taiko']) + [0]) * s16)
+        coupes_fq.append((t0, max(t0 + COUPE_1098 + 0.01, min(p0, t1))))
+        for st, v in Rl['prise']:
+            tk = t1 + st * s16
+            if p_min - 1e-6 <= tk < t1 - 1e-6:
+                poser_libre('caisse', tk, caisses_r[int(st * 2) % 4], v)
+        for k_, st in enumerate(Rl['prise_taiko']):
+            tk = t1 + st * s16
+            if p_min - 1e-6 <= tk < t1 - 1e-6:
+                P['taiko'].poser(tk, taikos[k_ % 3], 0.45 + 0.1 * k_, 0.2 * (-1) ** k_)
+        if sec.get('montee'):
+            # la 808 est d'un seul tenant (phase continue) : l'ancienne montée Q3→Q4 y posait une note ; la même, MUETTE
+            # (vélocité 0), garde la phase de toutes les notes suivantes (drop, finish, fanfare, fin : inchangés)
+            L_ = t1 - t0
+            mi_ = t0 + L_ / 2 if L_ >= 0.8 and E >= 2 else t0
+            if E >= 1:
+                notes808.append((mi_, t1 - mi_, 28, False, 0.0, 12))
+        vol.extend([(t0, (E - 4) * 2.2), (t1 - 1e-4, (E - 4) * 2.2)])
+        fc_bus.extend([(t0, 20000), (t1 - 1e-4, 20000)])
+
     for si, sec in enumerate(sections):
         g, t0, t1 = sec['genre'], sec['t0'], sec['t1']
         L = t1 - t0
-        if sec.get('crash'):
-            P['perc'].poser(t0, crash(), 0.5)
-        if sec.get('boom'):
-            P['fx'].poser(t0, boom(), 0.85)
-            P['taiko'].poser(t0, taikos[0], 0.9)
+        rel = sec.get('relance') if g == 'round' else None     # 1098 : la relance sous le bandeau
+        t_at = atterrissage_1098(sec) if rel else None
+        t_cb = t_at if rel else t0                       # 1098 : le crash (et le boom) du round, à l'atterrissage
+        if sec.get('crash') and t_cb is not None:
+            P['perc'].poser(t_cb, crash(), 0.5)
+        if sec.get('boom') and t_cb is not None:
+            P['fx'].poser(t_cb, boom(), 0.85)
+            P['taiko'].poser(t_cb, taikos[0], 0.9)
         if sec.get('coupe'):                             # un raccord de la version courte : masqué (crash, impact, souffle inversé)
             P['perc'].poser(t0, crash(), 0.45)
             P['fx'].poser(t0, boom(0.5), 0.55)
             P['fx'].poser(t0 - 0.3, _f_inverse(crash(), 0.3, sr), 0.3)
         if g in ('accroche', 'round', 'drop', 'carte'):
-            groove(si, sec)
+            if rel:                                      # 1098 : la relance, puis le round sur le temps (inchangé)
+                relance(si, sec, int(min(3, rel)), t_at)
+                if t_at is not None and t_at < t1 - 1e-6:
+                    groove_apres(si, sec, t_at)
+            else:
+                groove(si, sec)
+        elif g == 'transition' and sec.get('fin_quart') and L >= 0.3:   # 1098 : sous le stinger
+            fin_quart(si, sec)
         elif L < 0.3 and g != 'fin':                     # un bout de section trop court (version courte) : la basse seule
             P['basse'].poser(t0, _m_basse(sr, 40, min(0.3, L + 0.05), 0, g0), 0.6)
         elif g == 'montee' or (g == 'transition' and sec.get('montee')):
@@ -3729,6 +3905,14 @@ def musique(sections, n, graine_, sr=48000, impacts=(), silences=()):
         envoi *= m[:, None]
     ir = _s_ir(1.7, sr, R(98), sombre=0.45)
     fx = P['fx'].x
+    if coupes_fq:                                        # 1098 : la musique se tait sous le stinger de fin de round
+        tt = np.arange(n) / sr                           # (les queues des booms et des souffles du round aussi)
+        m = np.ones(n)
+        for a, b in coupes_fq:
+            m = np.minimum(m, np.interp(tt, [a, a + COUPE_1098, b - 0.004, b], [1.0, 0.0, 0.0, 1.0], left=1.0, right=1.0))
+        sec_ *= m[:, None]
+        envoi *= m[:, None]
+        fx = fx * m[:, None]
     humide = _s_conv(envoi + fx * 0.22, ir)
     coeur = (sec_ + humide * 0.5) * (10 ** (_s_courbe(vol, n, sr, 0.0, lisse=0.05) / 20))[:, None]
     fcb = _s_courbe(fc_bus, n, sr, 20000, log=True, lisse=0.03)
@@ -3980,6 +4164,122 @@ def _f_corne_1094(rng, sr, finale=False, q=1):
 
 def _lisse_np(u):
     return u * u * (3 - 2 * u)
+
+
+# 1098 (20/12/2026, Lucas : « Il faut changer la musique de fin de quart-temps. ») — LA FIN DE ROUND (fins des quarts 1
+# à 3 ; la fin du match, la corne finale et le K.O. de 1097 ne changent pas). Ce qu'on entendait (la corne la♯2–ré3, qui
+# frottait avec le mi mineur de la musique, la chute, le crash inversé et le roulement de taiko, puis le round qui
+# repartait sous le bandeau) est remplacé par un moment écrit comme une fin de round de jeu de combat dans une salle de
+# basket, ORIGINAL et synthétisé ici (numpy seul) :
+#   1. le STINGER (effets, à la sirène t_fin : stinger_1098) — un ROULEMENT de caisse claire court qui monte (6 coups en
+#      triples croches, de plus en plus forts et clairs, fini une double croche avant la sirène), une DOUBLE FRAPPE DE
+#      TAIKO (une double croche avant la sirène, puis sur la sirène), et SUR LA SIRÈNE un ACCORD ORCHESTRAL court de MI
+#      MINEUR (cordes : ensemble de scies, mi 2 – si 2 – mi 3 – sol 3 – si 3 – mi 4 ; cuivres en quinte et octave, filtre
+#      qui s'ouvre puis se referme), la TIMBALE (mi 2 qui plonge) et un BOOM grave ; la salle CRIE ET APPLAUDIT (foule_son).
+#      ANTI-SIFFLET STRICT (c'est un effet) : tout le tonal est coupé au-dessus de 1,45 kHz (PLAFOND_TONAL_1093), l'éclat
+#      au-dessus est un BRUIT modulé par l'onde de l'accord (le grain de l'archet et du cuivre, pas une note) ; chaque coup
+#      du roulement a un bruit neuf (des copies identiques en rafale feraient un peigne de raies).
+#   2. LA CORNE DE QUART est SUPPRIMÉE : le stinger porte le signal de fin (avec la sirène à l'image : cadre rouge,
+#      « FIN DU ROUND ») et une corne, même courte, frottait avec l'accord (la♯ contre mi : un triton). La corne FINALE de
+#      fin de match (1094) reste telle quelle.
+#   3. la musique se TAIT sous le stinger (fondu de 60 ms après la sirène : les queues des notes du round s'effacent) ;
+#      une PRISE d'élan sur le dernier temps avant le bandeau (caisse claire, taiko au plus fort) ;
+#   4. pendant le BANDEAU « ROUND N » : la RELANCE (dans musique : RELANCE_1098, atterrissage_1098), UNE MESURE calée sur la grille
+#      du round (ancrée à l'apparition du bandeau, 156 BPM) — batterie et basse slap qui reprennent, RIFF D'ORGUE DE STADE
+#      MONTANT (original), guitare saturée en montée (Q2→Q3, Q3→Q4), taiko (Q3→Q4), souffle qui monte ; puis CRASH et
+#      départ du round SUR LE TEMPS (le premier temps de la deuxième mesure : la suite du round est inchangée, note pour
+#      note). De plus en plus intense : Q1→Q2 (batterie, basse, orgue), Q2→Q3 (+ guitare étouffée, charleston en doubles
+#      croches, stab de cuivres), Q3→Q4 (+ galop de guitare, taiko, roulement en triples croches, hit orchestral).
+STINGER_1098 = {'avance': 4, 'roulement': 6, 'taikos': (3, 4), 'accord': (40, 47, 52, 55, 59, 64), 'cuivres': (52, 59, 64),
+                'timbale': 40, 'gain': 1.3, 'foule': (1.5, 0.8, 1.7, 240, 0.55)}   # (en doubles croches de la grille à 156 BPM)
+
+
+def _f_caisse_1098(rng, sr, v=1.0):
+    """1098 : un coup de caisse claire du roulement (mono) : la peau (185 et 290 Hz, sous 1,5 kHz) et le timbre (BRUIT
+    1,5–9 kHz, plus clair quand le roulement monte : v) ; un bruit neuf à chaque coup."""
+    import numpy as np
+    t = _f_t(sr, 0.14)
+    peau = (0.6 * np.sin(2 * np.pi * 185 * t) + 0.35 * np.sin(2 * np.pi * 290 * t + 1.0)) * np.exp(-t / 0.03)
+    fils = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=1500, hi=5000 + 4000 * v)) * np.exp(-t / (0.03 + 0.03 * v)) * 0.85
+    x = (peau + fils) * np.minimum(1, t / 0.0005) * np.minimum(1, (len(t) - np.arange(len(t))) / (0.01 * sr))
+    return np.tanh(1.4 * x) / np.tanh(1.4)
+
+
+def _f_accord_1098(rng, sr, d=0.8):
+    """1098 : l'accord orchestral court de mi mineur (stéréo, crête 1) — cordes, cuivres, timbale ; tout le tonal sous
+    1,45 kHz, l'éclat au-dessus en bruit modulé (règle avant STINGER_1098)."""
+    import numpy as np
+    C = STINGER_1098
+    n = max(64, int(d * sr))
+    t = np.arange(n) / sr
+    N = _s_long(n + 4096)
+    fr = np.fft.rfftfreq(N, 1.0 / sr)
+    mur = np.clip((PLAFOND_TONAL_1093 - fr) / 250.0, 0, 1) ** 2
+    out = np.zeros((n, 2))
+    for c in (0, 1):
+        cordes = np.zeros(n)
+        for m in C['accord']:
+            for cents in (-12.0, -4.0, 5.0, 11.0):
+                cordes += _s_scie(np.full(n, _hz2(m) * 2 ** ((cents + (3 if c else -3)) / 1200)), sr, rng.random())
+        cordes = _m_filtre_mix(cordes, sr, 3200, 1100, np.exp(-t / 0.1))
+        cuiv = np.zeros(n)
+        for m in C['cuivres']:
+            for cents in (-8.0, 0.0, 7.0):
+                cuiv += _s_scie(np.full(n, _hz2(m) * 2 ** (cents / 1200)), sr, rng.random())
+        cuiv = _m_filtre_mix(cuiv, sr, 2800, 650, np.minimum(1, t / 0.012) * np.exp(-t / 0.13))
+        x = np.tanh(0.5 * cordes / len(C['accord'])) + 0.85 * np.tanh(0.6 * cuiv / len(C['cuivres']))
+        x = np.fft.irfft(np.fft.rfft(x, N) * mur, N)[:n]                  # rien de tonal au-dessus de 1,45 kHz
+        eclat = _s_filtre(rng.standard_normal(n), sr, lo=1700, hi=6000, ordre=3) * (np.abs(x) / (np.abs(x).max() + 1e-9))
+        out[:, c] = _f_norm(x) + 0.14 * _f_norm(eclat)
+    env = _m_env(n, sr, 0.004, 0.2, 0.2, min(0.15, d / 4))
+    f_t = _hz2(C['timbale']) * (1 + 0.15 * np.exp(-t / 0.02))
+    timbale = np.sin(2 * np.pi * np.cumsum(f_t) / sr) * np.exp(-t / 0.4) * np.minimum(1, (n - np.arange(n)) / (0.05 * sr))
+    maillet = _f_norm(_s_filtre(rng.standard_normal(n), sr, lo=60, hi=900)) * np.exp(-t / 0.012) * 0.4
+    return _f_norm(out * env[:, None] + (0.75 * timbale + maillet)[:, None])
+
+
+def stinger_1098(rng, sr, d_accord=0.8):
+    """1098 : le stinger de fin de round (stéréo, crête 1) et son avance (s) : x[0] tombe à t_fin − avance, l'accord, la
+    deuxième frappe de taiko et le boom À la sirène (règle avant STINGER_1098)."""
+    import numpy as np
+    C = STINGER_1098
+    s16 = 60.0 / BPM_1095 / 4
+    av = C['avance'] * s16
+    P = _Piste(int((av + max(d_accord, 1.4) + 0.05) * sr), sr)
+    nr = C['roulement']
+    for k in range(nr):                                  # le roulement qui monte (triples croches)
+        u = k / max(1, nr - 1)
+        P.poser(k * s16 / 2, _f_caisse_1098(rng, sr, u), 0.3 + 0.6 * u, 0.15 * (-1) ** k)
+    for j, st in enumerate(C['taikos']):                 # la double frappe de taiko (la seconde sur la sirène)
+        P.poser(st * s16, _m_taiko(rng, sr, 1.0, 0.9), 0.75 if j == 0 else 1.0, (-0.2, 0.2)[j])
+    P.poser(av, _f_accord_1098(rng, sr, d_accord), 1.0)
+    P.poser(av, _f_boom(rng, sr, 1.4, 72), 0.7)
+    x = P.x
+    return x / (np.abs(x).max() + 1e-9), av
+
+
+def stingers_1098(S, n, sr=48000):
+    """1098 : la piste des stingers de fin de round (n, 2), à sec, déjà au gain des effets (STINGER_1098['gain']), et
+    leurs instants [(t_fin, avance)] — un par fin de quart 1 à 3, l'accord sur la sirène (règle avant STINGER_1098)."""
+    g0 = graine(S['id']) + 1088
+    B, sirenes = _Piste(n, sr), []
+    R_ = S['rounds']
+    for j, r in enumerate(R_[:-1]):
+        ecart = R_[j + 1]['t0'] - r['t_fin']
+        x, av = stinger_1098(_rng_coup(g0, 1098, r['q']), sr, min(0.9, max(0.45, ecart + 0.1)))
+        B.poser(r['t_fin'] - av, x, STINGER_1098['gain'])
+        sirenes.append((r['t_fin'], av))
+    return B.x, sirenes
+
+
+def part_stingers_1098(S, n, sr=48000):
+    """1098 : la part des stingers dans le résultat d'effets_son (même réverbe, même porte du hit-stop : effets_son est
+    linéaire en elle) → {'x': (n, 2), 'sirenes': [(t_fin, avance)]} — la version courte les rejoue entiers."""
+    g0 = graine(S['id']) + 1088
+    x, sirenes = stingers_1098(S, n, sr)
+    ir = _s_ir(1.3, sr, _rng_coup(g0, 6), sombre=0.6)
+    porte = porte_hitstop_1095(silences_son_1095(S), n, sr, plancher=0.0)
+    return {'x': (x + _s_conv(x, ir) * 0.16) * porte[:, None], 'sirenes': sirenes}
 
 
 def _f_sifflet(rng, sr, d=0.3):
@@ -4900,7 +5200,8 @@ def effets_son(S, n, sr=48000):
     impacts de combat deviennent un accent discret (IMPACT_COMBAT_1090, −10 dB), sauf le K.O.
     1095 : les coups FAÇON JEU DE COMBAT (bloc 1095 ci-dessus : _f_coup_1095 à plein niveau, whoosh selon la classe,
     hit-stop) sur une piste à part (I : les impacts) ; tout se tait pendant les hit-stops (la porte s'ouvre à l'instant du
-    coup : le coup n'est jamais coupé, les queues des coups précédents si)."""
+    coup : le coup n'est jamais coupé, les queues des coups précédents si).
+    1098 : à la fin des quarts 1 à 3, le STINGER de fin de round (stingers_1098) à la place de la corne de quart."""
     import numpy as np
     g0 = graine(S['id']) + 1088
     B = _Piste(n, sr)
@@ -4940,7 +5241,11 @@ def effets_son(S, n, sr=48000):
             tb += dt_b; dt_b *= 0.62; fb *= 0.72
         # 1094 : la corne de salle (fin de quart, variée d'un quart à l'autre ; la corne finale, plus grave et plus longue)
         fin_match = r['q'] >= len(S['rounds'])
-        B.poser(r['t_fin'], _f_corne_1094(rr, sr, finale=fin_match, q=r['q']), 0.8 if fin_match else 0.58)
+        if fin_match:
+            B.poser(r['t_fin'], _f_corne_1094(rr, sr, finale=True, q=r['q']), 0.8)
+        # 1098 (20/12/2026, Lucas : « Il faut changer la musique de fin de quart-temps. ») : plus de corne de quart (le
+        # STINGER de fin de round la remplace : stingers_1098, ajouté à la fin ; rr n'est plus tiré ensuite : rien
+        # d'autre ne bouge)
     for i, a in enumerate(att):
         rc = _rng_coup(g0, 10, i)
         pan = 0.4 if a['qui'] == 0 else -0.4                     # le coup tombe sur l'autre (côté 0 à gauche)
@@ -5055,6 +5360,7 @@ def effets_son(S, n, sr=48000):
     # 1093 : la fin sur deux cloches de bois sous 1,5 kHz (avant : FM de rapport 3,5 à 784 et 1 175 Hz, bandes latérales aiguës)
     B.poser(S['fin'] + 0.15, _f_mix(_f_cloche(sr, 67, 1.2), 0.5, _f_cloche(sr, 74, 1.2), 0.35), 0.35)
     ir = _s_ir(1.3, sr, _rng_coup(g0, 6), sombre=0.6)
+    B.x += stingers_1098(S, n, sr)[0]                     # 1098 : les stingers (même réverbe, même porte que le reste)
     # 1095 : le HIT-STOP — tout se tait 30 à 60 ms avant les gros coups (la réverbe aussi), les impacts claquent ensuite
     # (la porte s'ouvre À l'instant du coup : le coup lui-même n'est jamais coupé ; les queues des coups précédents, si)
     porte = porte_hitstop_1095(silences_son_1095(S), n, sr, plancher=0.0)
@@ -5188,6 +5494,10 @@ def foule_son(S, n, sr=48000):
     F.poser(0.0, _f_clameur(_rng_coup(g0, 1), sr, 2.6, 1.0))
     for r in S['rounds']:
         F.poser(r['t0'] + 0.05, _f_clameur(_rng_coup(g0, 2, r['q']), sr, 1.2, 0.45))
+    for r in S['rounds'][:-1]:                            # 1098 : la salle crie et applaudit au stinger de fin de round
+        rs_, (dc, fc, da, de, fa) = _rng_coup(g0, 1098, r['q']), STINGER_1098['foule']
+        F.poser(r['t_fin'] + 0.03, _f_clameur(rs_, sr, dc, fc), 0.9)
+        F.poser(r['t_fin'] + 0.06, _f_applaudissements(rs_, sr, da, de, fa))
     for i, a in enumerate(att):
         rc = _rng_coup(g0, 10, i)
         g_ = a['genre']
@@ -5312,11 +5622,13 @@ def pistes_son(S):
     secs = sections_son(S)
     mus = musique(secs, n, graine(S['id']) + 1088, SR, impacts_son(S), silences_son_1095(S))   # 1095 : + les hit-stops
     fx = effets_son(S, n, SR)
+    st = part_stingers_1098(S, n, SR)                             # 1098 : la part des stingers dans les effets
     fo = foule_son(S, n, SR)
     gains = {'musique': _s_niveau(mus, NIVEAUX_BUS_1088['musique'], SR), 'effets': _s_niveau(fx, NIVEAUX_BUS_1088['effets'], SR),
              'foule': _s_niveau(fo, NIVEAUX_BUS_1088['foule'], SR)}
     P = {'cle': cle, 'n': n, 'sections': secs, 'gains': gains, 'musique': (mus * gains['musique']).astype('float32'),
-         'effets': (fx * gains['effets']).astype('float32'), 'foule': (fo * gains['foule']).astype('float32')}
+         'effets': (fx * gains['effets']).astype('float32'), 'foule': (fo * gains['foule']).astype('float32'),
+         'stingers': (st['x'] * gains['effets']).astype('float32'), 'sirenes': st['sirenes']}   # 1098
     _PISTES_1088.clear()
     _PISTES_1088[cle] = P
     return P
