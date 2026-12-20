@@ -213,6 +213,7 @@ def sections_courtes(S, plan):
             if not dedans:
                 d.pop('crash', None)
                 d.pop('boom', None)
+                d.pop('relance', None)                   # 1098 : la relance seulement si le plan montre l'apparition du bandeau
             if k and prem and not d.get('crash'):
                 d['coupe'] = True
             if s['t1'] > a1 + 1e-6:
@@ -246,6 +247,29 @@ def silences_courts(S, plan):
     return out
 
 
+def stingers_courts(P, plans, n, sr):
+    """1098 (20/12/2026, Lucas : « Il faut changer la musique de fin de quart-temps. ») — les stingers de fin de round
+    dans la version courte (n, 2) : un plan coupé à la sirène d'une fin de quart (la sirène dans le plan : un plan ne
+    dépasse jamais la fin de son round) garde son stinger ENTIER, l'accord sur la sirène, la queue par-dessus le raccord
+    (comme dans la complète) ; ailleurs, rien (pas de roulement orphelin quand la sirène n'est pas montrée)."""
+    import numpy as np
+    x = np.asarray(P['stingers'], np.float64)
+    out = np.zeros((n, x.shape[1]))
+    o = 0.0
+    for p in plans:
+        L = p['n'] / V.IPS
+        for tf, av in P['sirenes']:
+            if p['t0'] - 1e-6 <= tf <= p['t0'] + L + 1e-6:
+                a = max(p['t0'], tf - av)                # (jamais avant le début du plan)
+                i0, i1 = int(round(a * sr)), min(len(x), int(round((tf + 2.5) * sr)))
+                d0 = int(round((o + a - p['t0']) * sr))
+                k = min(i1 - i0, n - d0)
+                if k > 0 and d0 >= 0:
+                    out[d0:d0 + k] += x[i0:i0 + k]
+        o += L
+    return out
+
+
 def son_court(S, plan, son=None):
     """Le son de la version courte. 1088 (19/12/2026, Lucas : « améliorer la musique et un peu les bruitages ») : REMIXÉ
     sur le montage court — les bruitages et la foule sont les mêmes tranches que la bande-son complète (fondu enchaîné
@@ -268,6 +292,8 @@ def son_court(S, plan, son=None):
         return y
     P = V.pistes_son(S)
     fx = _tranches(P['effets'], plans, SR, f)
+    if P.get('sirenes'):                                 # 1098 : les stingers de fin de round, entiers
+        fx = fx - _tranches(P['stingers'], plans, SR, f) + stingers_courts(P, plans, len(fx), SR)
     fo = _tranches(P['foule'], plans, SR, f)
     mus = V.musique(sections_courtes(S, plan), len(fx), V.graine(S['id']) + 1088, SR, impacts_courts(S, plan), silences_courts(S, plan))   # 1095
     return V.mixer_son(mus * P['gains']['musique'], fx, fo, SR, fondu_fin=0.05)
