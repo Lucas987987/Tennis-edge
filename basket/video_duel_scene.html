@@ -316,7 +316,7 @@ function camera(t, ts) {
       if (a.genre === 'dunk' || a.genre === '3') C.rot += (a.qui ? 1 : -1) * 0.018 * e;
     }
   }
-  if (t >= S.ko && t < S.carte) { const v = t - S.ko - 0.35; if (v >= 0 && v < 0.7) { const e = Math.exp(-v * 7); C.sx = 34 * e * Math.sin(v * 80); C.sy = 26 * e * Math.cos(v * 70); } }
+  if (t >= S.ko && t < S.carte) { const v = t - koImpact(); if (v >= 0 && v < 0.7) { const e = Math.exp(-v * 7); C.sx = 34 * e * Math.sin(v * 80); C.sy = 26 * e * Math.cos(v * 70); } }   // 1097 : au coup final
   if (t < 0.35) { const e = Math.exp(-t * 9); C.sx = 26 * e * Math.sin(t * 95); C.sy = 18 * e * Math.cos(t * 80); }
   return C;
 }
@@ -338,9 +338,17 @@ function excitation(T) {                         // la même règle que le son (
     if (T >= su.t0 && T < su.t) e += 0.9 * Math.pow(cl((T - su.t0) / Math.max(0.05, su.t - su.t0)), 1.5);
     if (T >= su.t) e += 0.8 * Math.exp(-(T - su.t) / 1.3);
   }
-  if (T >= S.ko + 0.35) e += 1;
+  if (T >= koImpact()) e += 1;                    // 1097 : au coup final (avant : S.ko + 0,35)
   return cl(e);
 }
+// 1097 (20/12/2026, Lucas : « Il faut améliorer le K.O. de la fin. ») — LE FINISH (S.finish, basket/video_duel.finish_1097 :
+// combo, coup final au ralenti, gel, perdant projeté, « K.O. » qui claque, victoire). Ces repères servent aux trois
+// scènes (2D, 3D canvas, gl) : l'instant du coup final, le décalage du K.O. d'avant (ses poses 2D et 3D canvas, calées
+// sur S.ko + 0,35, attendent le coup final), la fin du HUD (la barre vide reste visible pendant le combo).
+function koImpact() { return S.finish ? S.finish.tc : S.ko + 0.35; }
+function koDecal() { return koImpact() - (S.ko + 0.35); }
+function koHudFin() { return S.finish ? S.finish.tc : S.ko + 0.4; }
+function koConfettis() { return S.finish ? S.finish.confettis : S.ko + 0.95; }
 function arene(C, t, T, exc, h) {
   const K = COUCHES, M = L.M, [A, B] = [S.couleurs[0].neon, S.couleurs[1].neon];
   g.save(); poseCam(C, PARA.loin); g.drawImage(K.loin, -M, -M); g.restore();
@@ -906,7 +914,7 @@ function expressions(t, ts) {
   const o = [{dou: 0, cri: 0, eff: 0.3}, {dou: 0, cri: 0, eff: 0.3}];
   if (!S || !S.rounds || !S.rounds.length) return o;
   if (t >= S.ko) {
-    const u = t - S.ko, gg = S.gagnant;
+    const u = t - S.ko - koDecal(), gg = S.gagnant;                  // 1097 : le cri du vainqueur après le coup final
     for (const k of [0, 1]) {
       if (gg === null || gg === undefined || k !== gg) { o[k].dou = 1; o[k].eff = 0; }
       else { o[k].cri = cl((u - 0.75) / 0.3) * (0.8 + 0.2 * Math.sin(t * 7)); o[k].eff = 0; }
@@ -1558,7 +1566,7 @@ function intro(t) {
   g.restore();
   ZONE = '';
 }
-function sceneKO(t) {
+function sceneKOAvant1097(t) {
   ZONE = 'ko';
   const u = t - S.ko, g_ = S.gagnant;
   const ay = H * (L.x ? 0.28 : 0.30);                                // 1085 : au-dessus des athlètes (le bras levé reste visible)
@@ -1585,9 +1593,71 @@ function sceneKO(t) {
   }
   ZONE = '';
 }
+// 1097 (20/12/2026, Lucas : « Il faut améliorer le K.O. de la fin. […] ça ne fait pas assez combat. ») — LES TEXTES DU
+// FINISH (les trois scènes) : le compteur « COMBO ×2 », « COMBO ×3 » qui frappe à chaque coup du combo (côté du gagnant,
+// penché, aux couleurs de son équipe), puis « K.O. » qui CLAQUE à la fin du gel (grandes lettres épaisses : échelle 3 → 1
+// en 0,15 s, tremblement amorti, contour lumineux aux couleurs du gagnant, éclats et fissures), puis « [NOM] REMPORTE LE
+// DUEL ». Lettres et formes de ce module (aucune police, aucun logo, aucun effet d'un jeu existant).
+const KO_TXT_1097 = {claque: 0.15, echelle: 3.0, tremble: 0.45, combo: 0.7};
+function comboFinish(t) {
+  const F = S.finish, gg = S.gagnant, col = S.couleurs[gg].neon;
+  const coups = F.coups.concat([F.final]);
+  let c = null;
+  for (const x of coups) if (t >= x.t && x.compte >= 2) c = x;
+  if (!c) return;
+  const v = t - c.t, fin = F.ko_txt - 0.04;                         // (il s'efface quand « K.O. » claque)
+  if (t >= fin + 0.1) return;
+  const a = cl(1 - (t - fin) / 0.1), s = v < 0.1 ? 1.7 - 0.7 * eo(v / 0.1) : 1;
+  const x = gg === 0 ? W * 0.22 : W * 0.78, y = H * (L.x ? 0.36 : 0.38);   // (à côté de l'écran géant de la 2D)
+  g.save(); g.translate(x, y); g.rotate(gg === 0 ? -0.1 : 0.1); g.scale(s, s);
+  const f = FB(Math.round(118 * L.E)), f2 = FC(700, Math.round(64 * L.E));
+  lueur(0, -40 * L.E, 210 * L.E, col, 0.35 * a);
+  txt('COMBO', 0, -96 * L.E, f2, BLANC, 'center', a, 10);
+  txt('×' + c.compte, 0, 20 * L.E, f, col, 'center', a, 16, NOIR);
+  g.restore();
+}
+function sceneKO(t) {
+  if (!S.finish) return sceneKOAvant1097(t);
+  ZONE = 'ko';
+  const F = S.finish, g_ = S.gagnant, col = S.couleurs[g_].neon;
+  comboFinish(t);
+  const ay = H * (L.x ? 0.28 : 0.30);
+  const v = t - F.ko_txt;
+  if (v >= 0) {
+    const K = KO_TXT_1097, sortie = 0;                                // (« K.O. » reste jusqu'à la fiche, comme avant)
+    // les fissures et les éclats qui partent des lettres
+    g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = '#FFFFFF'; g.lineWidth = 5 * L.E;
+    for (let j = 0; j < 16; j++) { let x = W / 2, y = ay - 60 * L.E; const an = j / 16 * 2 * Math.PI + hache(j, 3) * 0.3; g.globalAlpha = 0.75 * (1 - cl(v / 1.6)); g.beginPath(); g.moveTo(x, y);
+      const ln = (320 + 520 * hache(j, 4)) * L.E * eo(v / 0.2); for (let s_ = 1; s_ <= 5; s_++) { x = W / 2 + Math.cos(an + (hache(j, s_) - 0.5) * 0.4) * ln * s_ / 5; y = ay - 60 * L.E + Math.sin(an + (hache(j, s_ + 7) - 0.5) * 0.4) * ln * s_ / 5; g.lineTo(x, y); } g.stroke(); }
+    g.restore();
+    eclats(W / 2, ay - 60 * L.E, col, 34, 1500 * L.E, v, 1097, 1.6, 700);
+    eclats(W / 2, ay - 60 * L.E, '#FFFFFF', 18, 1100 * L.E, v, 1098, 1.2, 700);
+    // les lettres : échelle 3 → 1 en 0,15 s, le tremblement amorti, le contour lumineux aux couleurs du gagnant
+    const s = v < K.claque ? K.echelle - (K.echelle - 1) * eo(v / K.claque) : 1 + 0.025 * Math.sin(v * 6);
+    const tr = v >= K.claque ? 22 * L.E * Math.exp(-(v - K.claque) / 0.12) : 0;
+    const dx = tr * Math.sin(v * 95), dy = tr * 0.7 * Math.cos(v * 83);
+    const a = 1 - sortie;
+    g.save(); g.translate(W / 2 + dx, ay + dy); g.scale(s, s); g.rotate(-0.06);
+    const f = ajuste(S.textes.ko, W - 60, Math.round(320 * L.E), z => FB(z));
+    lueur(0, -90 * L.E, 520 * L.E, col, 0.55 * a * (v < 0.4 ? 1 : 0.6 + 0.4 * Math.sin(v * 5) ** 2), 0.6);
+    txt(S.textes.ko, 10, 12, f, NOIR, 'center', a, 44);
+    txt(S.textes.ko, 0, 0, f, col, 'center', a * 0.9, 34, col);
+    const gr = g.createLinearGradient(0, -220 * L.E, 0, 40 * L.E); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.5, '#FFE27A'); gr.addColorStop(1, '#FF3B3B');
+    txt(S.textes.ko, 0, 0, f, gr, 'center', a, 12, '#FFFFFF');
+    g.restore();
+    if (v < 0.09) { g.save(); g.fillStyle = `rgba(255,255,255,${0.7 * (1 - v / 0.09)})`; g.fillRect(0, 0, W, H); g.restore(); }
+  }
+  const w = eo((t - F.gagne) / 0.3);
+  if (w > 0) {                                                    // « [NOM] REMPORTE LE DUEL »
+    const yb = L.sol + (L.x ? 150 : 200) * L.E;
+    g.save(); g.globalAlpha = w; g.translate((1 - w) * 400, 0); g.fillStyle = 'rgba(5,4,15,0.85)'; g.fillRect(0, yb - 78 * L.E, W, 104 * L.E); g.fillStyle = col; g.fillRect(0, yb + 26 * L.E, W, 8); g.restore();
+    txt(S.textes.gagne, W / 2 + (1 - w) * 400, yb, ajuste(S.textes.gagne, W - 80, Math.round(82 * L.E), z => FC(700, z)), BLANC, 'center', w, 10);
+  }
+  ZONE = '';
+}
 // 1086 : les confettis du K.O. (couleurs des deux équipes, blanc, vert du site), tirés par deux canons, qui retombent
 function confettis(t) {
-  const u0 = t - (S.ko + 0.95); if (u0 < 0) return;
+  const u0 = t - koConfettis(); if (u0 < 0) return;              // 1097 : avec « [NOM] REMPORTE LE DUEL »
   const cols = [S.couleurs[0].neon, S.couleurs[1].neon, LIME, '#FFFFFF', '#FFD23F'];
   g.save();
   for (let i = 0; i < 170; i++) {
@@ -1604,7 +1674,7 @@ function confettis(t) {
   g.restore(); g.setTransform(1, 0, 0, 1, 0, 0);
 }
 function scenePosesKO(t) {
-  const u = t - S.ko, out = [];
+  const u = t - S.ko - koDecal(), out = [];                         // 1097 : le K.O. d'avant attend le coup final
   for (const k of [0, 1]) {
     const perd = S.gagnant === null || S.gagnant === undefined || k !== S.gagnant;
     // 1085 : le perdant vacille, tête en arrière, pose un genou à terre, puis tombe au sol ; le gagnant lève le bras
@@ -1612,7 +1682,7 @@ function scenePosesKO(t) {
       const P = suite(u, [[0, POSES.danger], [0.3, POSES.touche, eo], [0.8, POSES.agenou, eio], [1.3, POSES.agenou], [1.85, POSES.couche, eio]]);
       const dx = suiteN(u, [[0, 0], [0.3, 30, eo], [0.8, -60], [1.85, -130]]);     // il titube vers le centre, tombe à l'image
       const sq = 1 - (u > 0.8 ? 0.06 * Math.exp(-(u - 0.8) * 9) : 0) - (u > 1.85 ? 0.05 * Math.exp(-(u - 1.85) * 9) : 0);   // 1086 : l'amorti des chutes
-      out.push({x: (k ? L.xd : L.xg) + (k ? 1 : -1) * dx * L.E, P, haut: Math.sin(Math.PI * cl(u / 0.3)) * 30 * L.E, flash: u < 0.08 ? 1 - u / 0.08 : 0, cible: null, ballon: null, sq});
+      out.push({x: (k ? L.xd : L.xg) + (k ? 1 : -1) * dx * L.E, P, haut: Math.sin(Math.PI * cl(u / 0.3)) * 30 * L.E, flash: u >= 0 && u < 0.08 ? 1 - u / 0.08 : 0, cible: null, ballon: null, sq});
     } else {
       const resp = melange(POSES.garde, POSES.gardeBas, 0.5 + 0.5 * Math.sin(t * 5.2 + k * 1.7));
       const vic = melange(POSES.victoire, pose(Object.assign({}, POSES.victoire, {brA: 170, brB: 52, coB: 110})), 0.5 + 0.5 * Math.sin(t * 7));
@@ -1754,7 +1824,7 @@ function dessine(t) {
   // le HUD et les bandeaux
   const hudA = t < S.rounds[0].t0 ? eo((t - 2.15) / 0.4) : t >= S.carte ? 0 : 1;
   const ralA = ts.ral ? 1 - Math.min(1, Math.min(ts.u, 1 - ts.u) / 0.1) : 1;
-  if (t < S.ko + 0.4) hud(t, Math.min(ts.hud, S.ko), hudA * ralA); else if (t < S.carte) hud(t, S.ko, 1 - cl((t - S.ko - 0.4) / 0.3));
+  if (t < koHudFin()) hud(t, Math.min(ts.hud, S.ko), hudA * ralA); else if (t < S.carte) hud(t, S.ko, 1 - cl((t - koHudFin()) / 0.3));   // 1097
   if (t < S.rounds[0].t0) intro(t);
   bandeauRound(t);
   bandeauFinRound(t);

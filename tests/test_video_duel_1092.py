@@ -204,6 +204,9 @@ const out = R(`(() => {
                    return [J.ballon, J.ballonM ? J.ballonM[1] / KG : 9, Jav.ballonM ? Jav.ballonM[1] / KG : 9]; }) : []});
   });
   // 2. la transition du K.O. : écart de rotation d'os entre images consécutives (gagnant et perdant)
+  // 1097 : (adaptation) le K.O. de 1092 reste la voie SANS finish (S.finish absent : double K.O., scénarios d'avant) ;
+  // il est vérifié ici tel quel, le finish (combo, ralenti, projection) a son propre test (test_video_duel_1097.py)
+  const FIN_1097 = S.finish; S.finish = null;
   const gk = S.gagnant, d = 1 - gk;
   let prev = null; o.ko = {max: [0, 0], cle: ['', '']};
   for (let i = -9; i < 108; i++) {
@@ -219,6 +222,7 @@ const out = R(`(() => {
   o.koEtats = {coup: etat(KO_G.contact), tenu: etat(0.55), neutre: etat(1.1), cri: etat(2.85), u25: etat(2.5)};
   o.regard = {neutre: regard(1.0), chute: regard(1.8)};
   o.koG = KO_G;
+  S.finish = FIN_1097;
   // 3. l'écran géant et les étiquettes (chaque image du combat)
   o.ecran = {images: 0, croise: 0, max: 0, attenue: 0, loin: 0, loinMax: 1};
   for (let i = Math.round(S.rounds[0].t0 * 30); i < Math.round(S.ko * 30); i++) {

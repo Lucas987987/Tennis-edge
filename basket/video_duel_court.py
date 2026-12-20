@@ -124,7 +124,7 @@ def _plans(S, coups, avant, apres, avec_ralenti=True, ko_plus_tard=0.0):
                     t1 = su['t0']
         t1 = min(t1, r['t_fin'])
         L.append([f'coup{i}', t0, t1])
-    L.append(['ko', R[-1]['t_fin'] - AVANT_KO + ko_plus_tard, S['ko'] + V.KO])
+    L.append(['ko', R[-1]['t_fin'] - AVANT_KO + ko_plus_tard, S['carte']])   # 1097 : tout le K.O. (le finish dure plus que KO)
     L.append(['fin', S['fin'], min(S['duree'], S['fin'] + FIN_ECLAIR)])
     L.sort(key=lambda x: x[1])
     out = []

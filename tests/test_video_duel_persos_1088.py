@@ -124,7 +124,8 @@ for (const mode of ['2d', '3d']) {
         const e = expressions(T, ts), e0 = expressions(a.t0 + 1e-4, {T: a.t0 + 1e-4, hud: a.t0 + 1e-4, ral: false, u: 0});
         o.coups.push({genre: a.genre, dou: e[d].dou, cri: e[k].cri, eff: e[k].eff, avant: e0[d].dou});
       });
-      const g_ = S.gagnant, ko = expressions(S.ko + 1.6, {T: S.ko + 1.6, hud: S.ko, ral: false, u: 0});
+      // 1097 : le K.O. 2D d'avant attend le coup final du finish (koDecal)
+      const g_ = S.gagnant, tko = S.ko + koDecal() + 1.6, ko = expressions(tko, {T: tko, hud: S.ko, ral: false, u: 0});
       o.ko = g_ === null || g_ === undefined ? null : [ko[1 - g_].dou, ko[g_].cri];
       o.meme = JSON.stringify(expressions(12.3, tempsScene(12.3))) === JSON.stringify(expressions(12.3, tempsScene(12.3)));
       return o; })()`);

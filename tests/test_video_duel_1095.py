@@ -254,7 +254,7 @@ def test_hit_stop_sonore_et_alignement(son):
         assert rms_db(x, t - d + 0.004, t - 0.003) < rms_db(x, t, t + 0.04) - 12, m
     assert vus >= 3
     # tout claque à l'instant du coup (≤ 15 ms), bus des effets et mélange ; le K.O. aussi
-    temps = [a["t"] for a in S["attaques"]] + [S["ko"] + 0.35]
+    temps = [a["t"] for a in S["attaques"]] + [V.impact_ko_1097(S)]           # 1097 : le coup final du finish
     assert np.abs(T88.onsets(fx, temps)).max() < 15
     assert np.abs(T88.onsets(x, temps)).max() < 15
     # la musique se creuse sous les coups (−8 dB visés : au moins 3 dB en moyenne juste après le coup)
@@ -272,7 +272,7 @@ def duree_db(x, seuil=-30):
     return (sous[0] if len(sous) else len(e) - pic) / SR
 
 
-def test_coups_legers_moyens_lourds_differencies():
+def test_coups_legers_moyens_lourds_differencies(monkeypatch):
     r = lambda k: V._rng_coup(1095, k)                                        # noqa: E731
     c = {s: V._f_coup_1095(r(i), SR, s, None, 1.0) for i, s in enumerate(("direct", "crochet", "coude", "pied", "genou", "contre"))}
     for s, x in c.items():
@@ -283,8 +283,23 @@ def test_coups_legers_moyens_lourds_differencies():
     grave = {s: rms_db(x, 0, 0.12, hi=200) - rms_db(x, 0, 0.12) for s, x in c.items()}
     assert grave["crochet"] > grave["direct"] and grave["pied"] > grave["direct"] and grave["genou"] > grave["direct"], grave
     # le craquement (coude, genou) : une rafale d'éclats aigus dans les 20 premières ms
-    crq = {s: rms_db(x, 0, 0.02, lo=2500) - rms_db(x, 0.03, 0.08, lo=2500) for s, x in c.items()}
-    assert crq["coude"] > 10 and crq["genou"] > 10, crq
+    # 1096 (20/12/2026, Lucas : « Le son pour les coups ne fonctionne pas. Trop métallique. ») — adaptation justifiée :
+    # les éclats aigus de 1095 (1,5–7 kHz) faisaient partie de ce qui sonnait « plastique / métal » ; le coude et le genou
+    # ont maintenant un CRUNCH sec sous 3,5 kHz (coup_combat_1096). Vérifié : il est là (la différence avec le même coup
+    # sans crunch, dans les 30 premières ms, à plus de −20 dB du coup) pour le coude et le genou, et absent du direct
+    if hasattr(V, "_f_crunch_1096"):
+        orig = V._f_crunch_1096
+        monkeypatch.setattr(V, "_f_crunch_1096", lambda *a, **k: orig(*a, **k) * 0.0)
+        sans = {s: V._f_coup_1095(r(i), SR, s, None, 1.0) for i, s in enumerate(("direct", "crochet", "coude", "pied", "genou", "contre"))}
+        monkeypatch.undo()
+        for s in ("coude", "genou"):
+            n = min(len(c[s]), len(sans[s]))
+            assert rms_db(c[s][:n] - sans[s][:n] * float(np.abs(c[s][:n]).max() / max(1e-12, np.abs(sans[s][:n]).max())), 0, 0.03) > rms_db(c[s], 0, 0.03) - 20, s
+        n = min(len(c["direct"]), len(sans["direct"]))
+        assert np.array_equal(c["direct"][:n], sans["direct"][:n])
+    else:
+        crq = {s: rms_db(x, 0, 0.02, lo=2500) - rms_db(x, 0.03, 0.08, lo=2500) for s, x in c.items()}
+        assert crq["coude"] > 10 and crq["genou"] > 10, crq
     # le whomp du coup de pied (150–900 Hz dans les 90 premières ms) ; le block du contre est MAT (peu d'aigus)
     w = V._f_whomp_1095(r(30), SR)
     assert rms_db(w, 0, 0.09, 40, 1000) > rms_db(w, 0, 0.09) - 1.0                  # le whomp : du grave-médium
@@ -306,7 +321,7 @@ def test_whoosh_avant_les_coups_et_ko(son):
         t = a["t"]
         # le geste qui part : du souffle (500–4 000 Hz) juste avant le coup (et avant le hit-stop)
         assert rms_db(fx, t - m["silence"] - 0.09, t - m["silence"] - 0.007, 500, 4000) > rms_db(fx, t - m["silence"] + 0.004, t - 0.003, 500, 4000) + 10 or m["silence"] == 0, m
-    ko = S["ko"] + 0.35
+    ko = V.impact_ko_1097(S)                                                # 1097 : le coup final du finish
     # le K.O. : l'impact énorme, ses échos (0,16 s), puis le ralenti sonore (le grave dure)
     assert rms_db(fx, ko, ko + 0.1, hi=150) > rms_db(fx, ko - 0.2, ko - 0.07, hi=150) + 15
     assert rms_db(fx, ko + 0.5, ko + 0.9, hi=300) > rms_db(fx, ko - 0.2, ko - 0.07, hi=300)
