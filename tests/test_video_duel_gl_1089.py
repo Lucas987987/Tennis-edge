@@ -223,7 +223,9 @@ def test_le_serveur_local_sert_le_fichier_des_modeles():
 
 # ------------------------------------------------------------------ 3. le contrat de la page ; la 2D et la 3D inchangées
 def test_meme_contrat_et_pages_inchangees():
-    assert len(BLOCS_GL) == 2
+    # 1097 (20/12/2026, Lucas : « Il faut améliorer le K.O. de la fin. ») — adaptation justifiée : un troisième bloc,
+    # scenegl3 (le finish : combo, ralenti, gel, projection, caméra, effets d'impact), lu comme les deux autres
+    assert len(BLOCS_GL) == 3
     # comme la 3D canvas : le code 2D lu tel quel, puis le code 3D canvas (caméra, arène, effets), puis le WebGL
     assert "fetch('video_duel_scene.html'" in SCENEGL and "fetch('video_duel_scene3d.html'" in SCENEGL
     assert "'<' + '/script>'" in SCENEGL
@@ -236,7 +238,9 @@ def test_meme_contrat_et_pages_inchangees():
     # 1094 (19/12/2026, Lucas : « que les joueurs tombent au sol ou esquivent des coups ») : S.reculs et S.esquives (le
     # recul, les chutes, les esquives) ne sont lus que par la scène gl (la 2D et la 3D canvas restent inchangées)
     # 1095 (20/12/2026) : S.impacts (classe et hit-stop de chaque coup, video_duel.impacts_1095) n'est lu que par la scène gl
-    assert champs(CODEGL) - {"arene", "reculs", "esquives", "impacts"} <= champs(CODE2D), champs(CODEGL) - champs(CODE2D)
+    # 1096 (20/12/2026, Lucas : « prendre leurs distances ») — adaptation justifiée : S.neutre et S.tourne (le jeu neutre,
+    # video_duel.neutre_1096) ne sont lus que par la scène gl
+    assert champs(CODEGL) - {"arene", "reculs", "esquives", "impacts", "neutre", "tourne"} <= champs(CODE2D), champs(CODEGL) - champs(CODE2D)
     decl = lambda code: set(re.findall(r"^(?:const|let|function|async function|class)\s+([A-Za-z_$][\w$]*)", code, re.M))   # noqa: E731
     assert not (decl(CODEGL) & decl(CODE2D)), decl(CODEGL) & decl(CODE2D)
     assert not (decl(CODEGL) & decl(CODE3D)), decl(CODEGL) & decl(CODE3D)

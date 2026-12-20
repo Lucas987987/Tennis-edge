@@ -776,7 +776,7 @@ function camera3(t, ts) {
     const v = eio((t - 0.05) / 2.35);
     c = plan3(lerp(-56, 0, v), lerp(2, 7, v), D0 * lerp(0.52, 1, v), [0, lerp(500, 300, v), 0], lerp(-0.05, 0, v));
   } else if (t >= S.ko) {                                        // le K.O. : serré sur le perdant, puis recul en grue
-    const u = t - S.ko, perd = S.gagnant === null || S.gagnant === undefined ? 0.5 : 1 - S.gagnant;
+    const u = t - S.ko - koDecal(), perd = S.gagnant === null || S.gagnant === undefined ? 0.5 : 1 - S.gagnant;   // 1097 : après le coup final
     const xp = lerp(-D3.sx, D3.sx, perd), v = eio((u - 0.4) / 2.6), s = perd < 0.5 ? -1 : 1;
     c = plan3(lerp(10 * s, 34 * s, v) + 6 * Math.sin(u * 0.6), lerp(4, 24, v), D0 * lerp(0.72, 1.95, v), [lerp(xp * 0.6, 0, v), lerp(330, 420, v), 0]);
   } else if (ts.ral) {                                           // le ralenti : tour de 180° autour de l'impact (bullet time)
@@ -802,7 +802,7 @@ function camera3(t, ts) {
       if (a.genre === 'dunk' || a.genre === '3') roulis += (a.qui ? 1 : -1) * 0.018 * e;
     }
   }
-  if (t >= S.ko && t < S.carte) { const v = t - S.ko - 0.35; if (v >= 0 && v < 0.7) { const e = Math.exp(-v * 7); sx = 34 * e * Math.sin(v * 80); sy = 26 * e * Math.cos(v * 70); } }
+  if (t >= S.ko && t < S.carte) { const v = t - koImpact(); if (v >= 0 && v < 0.7) { const e = Math.exp(-v * 7); sx = 34 * e * Math.sin(v * 80); sy = 26 * e * Math.cos(v * 70); } }   // 1097 : au coup final
   if (t < 0.35) { const e = Math.exp(-t * 9); sx = 26 * e * Math.sin(t * 95); sy = 18 * e * Math.cos(t * 80); }
   const p = repousse3(posSph3(c), ts);
   return faireCam3(p, c.cible, roulis, D3.f * zoom, W / 2 + sx, L.ancre[1] + sy);
@@ -1351,7 +1351,7 @@ function effets3(T, C, Q, PS, seul = -1, sauf = null) {
 }
 // les confettis du K.O., en 3D : deux canons au bord du terrain, puis une chute lente qui papillonne
 function confettis3(C, t) {
-  const u0 = t - (S.ko + 0.95); if (u0 < 0) return;
+  const u0 = t - koConfettis(); if (u0 < 0) return;              // 1097 : avec « [NOM] REMPORTE LE DUEL »
   const cols = [S.couleurs[0].neon, S.couleurs[1].neon, LIME, '#FFFFFF', '#FFD23F'];
   g.save();
   for (let i = 0; i < 320; i++) {
@@ -1419,7 +1419,7 @@ function dessine3(t) {
   if (combat) annonces(t);
   const hudA = t < S.rounds[0].t0 ? eo((t - 2.15) / 0.4) : t >= S.carte ? 0 : 1;
   const ralA = ts.ral ? 1 - Math.min(1, Math.min(ts.u, 1 - ts.u) / 0.1) : 1;
-  if (t < S.ko + 0.4) hud(t, Math.min(ts.hud, S.ko), hudA * ralA); else if (t < S.carte) hud(t, S.ko, 1 - cl((t - S.ko - 0.4) / 0.3));
+  if (t < koHudFin()) hud(t, Math.min(ts.hud, S.ko), hudA * ralA); else if (t < S.carte) hud(t, S.ko, 1 - cl((t - koHudFin()) / 0.3));   // 1097
   if (t < S.rounds[0].t0) intro(t);
   bandeauRound(t);
   bandeauFinRound(t);

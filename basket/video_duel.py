@@ -71,6 +71,14 @@ pour les effets ; LES SONS DES ATTAQUES façon jeu de combat (bloc 1095 avant ef
 légers / moyens / lourds selon le geste capté joué par la scène, whoosh, block mat, HIT-STOP sonore en phase avec le
 micro-gel d'images de la scène gl : règle avant HITSTOP_1095, impacts_1095) ; LES CHUTES CAPTÉES (CHUTE_1095) ; dans la
 scène gl : coups reçus, esquives, chutes et relevé captés, et la correction des à-coups de pose.
+1097 (20/12/2026, Lucas : « Il faut améliorer le K.O. de la fin. C'est mieux pour le son mais ça ne fait pas assez
+combat. ») : LE FINISH, façon jeu de combat (règle avant FINISH_1097, S['finish'] ; scène gl : bloc scenegl3) — combo de
+coups captés (jab, droit, coup de pied circulaire ; réduit à 2 coups si le temps manque), coup final au RALENTI extrême,
+gel de 0,4 s (flash, négatif, onde de choc), perdant PROJETÉ qui rebondit, glisse et reste à terre, « K.O. » qui claque,
+victoire captée ; le son du finish (silence tendu, whoosh grave, impact énorme sans métal, écho long, ralenti sonore,
+stinger, fanfare de victoire sous la fiche) ; LES COUPS « PUNCHY » (coup_combat_1097 : smack 1–4 kHz < 15 ms, thud
+médium, transitoire, queue courte, double impact des coups lourds, bus des coups, ducking −11 dB pendant 120 ms) ; les
+instants des paniers et le chrono ne bougent pas ; la fiche et la fin raccourcissent si besoin (vidéo ≤ 38 s).
 
 LIMITES (Lucas, non négociables) : aucun personnage, costume, décor, effet signature ou nom d'une œuvre existante ;
 aucune ressemblance avec un vrai joueur (ni photo, ni visage, ni silhouette imitée) ; aucun logo d'équipe ou de ligue,
@@ -759,9 +767,118 @@ def montage(att, n_periodes, gagnant, rates=None):
         esq.append(dict(e, t0=round(t0e, 3), t=round(t0e + ESQ_1094['coup'] * ESQ_1094['bandeau'], 3), t1=round(t1e, 3)))
     esq.sort(key=lambda e: e['t0'])
     ko = round(t, 3)
-    return {'rounds': rounds, 'ralenti': ral, 'gel': gel, 'ko': ko, 'carte': round(ko + KO, 3), 'fin': round(ko + KO + CARTE, 3),
-            'duree': round(ko + KO + CARTE + FIN, 3), 'echelle': round(f, 3), 'supers': supers_1093(att, choix_sup),
-            'esquives': esq}
+    # 1097 (20/12/2026, Lucas : « Il faut améliorer le K.O. de la fin. ») : le FINISH (règle avant FINISH_1097) — rien ne
+    # bouge avant ko (l'échelle ci-dessus garde l'ancien budget KO + CARTE + FIN) ; seuls le K.O., la fiche et la fin
+    # prennent leurs nouvelles durées
+    fz, d_ko, d_carte, d_fin = finish_1097(ko, gagnant)
+    return {'rounds': rounds, 'ralenti': ral, 'gel': gel, 'ko': ko, 'carte': round(ko + d_ko, 3), 'fin': round(ko + d_ko + d_carte, 3),
+            'duree': round(ko + d_ko + d_carte + d_fin, 3), 'echelle': round(f, 3), 'supers': supers_1093(att, choix_sup),
+            'esquives': esq, 'finish': fz}
+
+
+# 1097 (20/12/2026, Lucas, après la 1096 : « Il faut améliorer le K.O. de la fin. C'est mieux pour le son mais ça ne
+# fait pas assez combat. ») — LE K.O. FINAL, FAÇON « FINISH » DE JEU DE COMBAT. Règle (écrite avant le code) :
+#   - RIEN NE BOUGE AVANT S['ko'] : ni les instants des paniers, ni le chrono affiché, ni l'échelle du montage (calculée
+#     avec l'ancien budget KO + CARTE + FIN) ; seuls le K.O., la fiche et la fin changent de durée ;
+#   - L'ENCHAÎNEMENT FINAL : le dernier panier du gagnant a vidé la barre du perdant ; à la sirène, le gagnant enchaîne
+#     des COUPS CAPTÉS RAPIDES (COMBO) : un direct (jab capté), un crochet (droit capté), puis le COUP FINAL puissant (coup
+#     de pied circulaire capté) ; compteur « COMBO ×2 », « COMBO ×3 » ; chaque coup rapide a son micro-gel (hit-stop) ;
+#   - LE COUP FINAL AU RALENTI EXTRÊME : l'armé joué 0,15 s à vitesse normale, puis 0,55 s de vidéo pour 0,15 s de geste
+#     (×0,27), la caméra plonge en zoom serré sur l'impact ; GEL D'IMAGE de 0,4 s au contact (flash blanc puis négatif,
+#     onde de choc, éclats, poussière, secousse forte) ;
+#   - LE PERDANT PROJETÉ en arrière (chute captée : Shoulder_Hit_And_Fall ou Falling_Down), au ralenti (0,5 s de vidéo
+#     pour 0,25 s) puis à vitesse normale : il touche le sol, REBONDIT une fois, GLISSE et reste à terre (il respire) ; la
+#     caméra le suit puis revient sur le gagnant ;
+#   - « K.O. » CLAQUE à la fin du gel (grandes lettres épaisses, échelle 3 → 1 en 0,15 s, tremblement, contour lumineux
+#     aux couleurs du gagnant, éclats), puis « [NOM] REMPORTE LE DUEL » et la victoire captée (poing serré, bras levés),
+#     foule debout, confettis ;
+#   - LE TEMPS : une courbe vidéo → scène continue et croissante (paliers : micro-gels du combo, ralenti, gel), écrite ici
+#     (S['finish']['temps']) et lue par la scène (poses, caméra) et par le son (chute, rebond, glissade) ;
+#   - LA DURÉE (la vidéo reste dans 30–38 s) : si le K.O. complet (4,4 s) ne tient pas avec la fiche et la fin d'avant,
+#     la fiche et la fin raccourcissent (jusqu'à CARTE_MIN_1097 et FIN_MIN_1097, au prorata de leur marge) ; si ça ne
+#     tient toujours pas, LE COMBO SE RÉDUIT (un coup rapide + le coup final : 4,16 s) — le ralenti, le gel et le K.O.
+#     restent toujours ; au-delà (match énorme), comme avant, la vidéo dépasse un peu ;
+#   - DOUBLE K.O. (égalité) : pas de vainqueur, pas de combo : le K.O. d'avant (KO, CARTE, FIN), S['finish'] = None.
+FINISH_1097 = {'premier': 0.30, 'ecart': 0.24, 'arme': 0.12, 'micro_gel': 0.05, 'rattrape': 0.05,
+               'normal': 0.15, 'ralenti': 0.55, 'arme_scene': 0.30, 'gel': 0.40, 'sortie': 0.50, 'sortie_scene': 0.25,
+               'vol': 0.38, 'rebond': 0.24, 'glisse': 0.46, 'apres': 3.04,
+               'retour': (1.75, 2.15), 'gagne': 1.85, 'poing': 1.5, 'victoire': 1.95}
+COMBO_1097 = {3: (('DU_Jab', 'direct'), ('DU_Droit', 'crochet')), 2: (('DU_Droit', 'crochet'),)}
+COUP_FINAL_1097 = ('DU_PiedCirc', 'ko')                  # le coup de pied circulaire capté (Roundhouse_Kick)
+CHUTE_FINALE_1097 = ('DU_Projete', 'DU_Tombe')           # Shoulder_Hit_And_Fall, Falling_Down (selon le match)
+DUREE_MAX_1097 = 38.0
+CARTE_MIN_1097, FIN_MIN_1097 = 3.5, 2.0
+
+
+def _duree_ko_1097(n):
+    """La durée du K.O. pour un combo de n coups (n − 1 coups rapides + le coup final)."""
+    F = FINISH_1097
+    tc = F['premier'] + (n - 2) * F['ecart'] + F['arme'] + F['normal'] + F['ralenti']
+    return round(tc + F['apres'], 3)
+
+
+def _fiche_fin_1097(reste):
+    """(fiche, fin) qui tiennent dans reste secondes : celles d'avant si possible, sinon raccourcies au prorata de leur
+    marge (jamais sous CARTE_MIN_1097 / FIN_MIN_1097)."""
+    if reste >= CARTE + FIN:
+        return CARTE, FIN
+    mc, mf = CARTE - CARTE_MIN_1097, FIN - FIN_MIN_1097
+    coupe = min(mc + mf, CARTE + FIN - reste)
+    return round(CARTE - coupe * mc / (mc + mf), 3), round(FIN - coupe * mf / (mc + mf), 3)
+
+
+def finish_1097(ko, gagnant, graine_=0):
+    """(S['finish'] ou None, durée du K.O., durée de la fiche, durée de la fin) — règle ci-dessus."""
+    if gagnant is None:
+        return None, KO, CARTE, FIN
+    budget = DUREE_MAX_1097 - ko
+    n = 3
+    if _duree_ko_1097(3) + CARTE_MIN_1097 + FIN_MIN_1097 > budget + 1e-9:
+        n = 2
+    d_ko = _duree_ko_1097(n)
+    d_carte, d_fin = _fiche_fin_1097(max(budget - d_ko, CARTE_MIN_1097 + FIN_MIN_1097))
+    F = FINISH_1097
+    coups = []
+    for j, (geste, son) in enumerate(COMBO_1097[n]):
+        coups.append({'t': round(ko + F['premier'] + j * F['ecart'], 3), 'geste': geste, 'son': son, 'classe': CLASSE_SON_1095[son],
+                      'compte': j + 1})
+    w0 = round(coups[-1]['t'] + F['arme'], 3)             # l'armé du coup final
+    tc = round(w0 + F['normal'] + F['ralenti'], 3)        # son contact (vidéo)
+    sc = round(w0 + F['arme_scene'], 3)                   # son contact (scène)
+    g1 = round(tc + F['gel'], 3)
+    s1 = round(g1 + F['sortie'], 3)
+    temps = [[ko, ko]]
+    for c in coups:                                       # les micro-gels du combo (puis le temps rattrapé)
+        temps += [[c['t'], c['t']], [round(c['t'] + F['micro_gel'], 3), c['t']],
+                  [round(c['t'] + F['micro_gel'] + F['rattrape'], 3), round(c['t'] + F['micro_gel'] + F['rattrape'], 3)]]
+    temps += [[w0, w0], [round(w0 + F['normal'], 3), round(w0 + F['normal'], 3)], [tc, sc], [g1, sc], [s1, round(sc + F['sortie_scene'], 3)]]
+    decal = round(s1 - (sc + F['sortie_scene']), 3)        # ensuite : scène = vidéo − decal
+    temps.append([round(ko + d_ko + 1.0, 3), round(ko + d_ko + 1.0 - decal, 3)])
+    v = lambda s: round(s + decal, 3)                     # noqa: E731  (vidéo d'un instant de scène après la sortie)
+    s_sol = sc + F['vol']
+    fz = {'n': n, 'coups': coups, 'final': {'t': tc, 'geste': COUP_FINAL_1097[0], 'son': COUP_FINAL_1097[1], 'classe': 'enorme',
+                                            'compte': n},
+          'chute': CHUTE_FINALE_1097[graine_ % 2], 'arme': w0, 'tc': tc, 'sc': sc, 'gel': [tc, g1], 'sortie': [g1, s1],
+          'silence': [round(tc - 0.3, 3), tc], 'ko_txt': g1, 'temps': temps, 'decal': decal,
+          'vol': F['vol'], 'rebond_d': F['rebond'], 'glisse_d': F['glisse'],
+          'sol': v(s_sol), 'rebond': v(s_sol + F['rebond']), 'repos': v(s_sol + F['rebond'] + F['glisse']),
+          'retour': [round(tc + F['retour'][0], 3), round(tc + F['retour'][1], 3)], 'gagne': round(tc + F['gagne'], 3),
+          'poing': round(tc + F['poing'], 3), 'victoire': round(tc + F['victoire'], 3), 'confettis': round(tc + F['gagne'], 3),
+          'fin': round(ko + d_ko, 3)}
+    return fz, d_ko, d_carte, d_fin
+
+
+def temps_ko_1097(fz, t):
+    """Le temps de la scène à l'instant t (vidéo) pendant le K.O. (courbe de S['finish']['temps'], continue, croissante)."""
+    import numpy as np
+    T = np.asarray(fz['temps'], np.float64)
+    return np.interp(t, T[:, 0], T[:, 1])
+
+
+def impact_ko_1097(S):
+    """L'instant (vidéo) du coup qui met K.O. : le contact du coup final (1097), sinon S['ko'] + 0,35 (double K.O.)."""
+    fz = S.get('finish')
+    return fz['tc'] if fz else round(S['ko'] + 0.35, 3)
 
 
 # 1092 (19/12/2026, Lucas : « Fais tout pour améliorer les choses. ») — LE 3 POINTS LISIBLE. Quand les paniers
@@ -1170,6 +1287,19 @@ def reculs_1094(S):
             ev['tR0'] = ev['t_out'] + 0.02
             ev['tR1'] = ev['tR0'] + max(0.12, d / 1.7)
             ev['h'] = round(0.05 + 0.08 * d, 4) if d >= 0.12 else 0.0
+        # 1096 (20/12/2026, Lucas : « À voir si les personnes peuvent plus reculer par moment, comme prendre leurs
+        # distances. ») : après un GROS coup (3 points, dunk, boule de feu, chute), il reste reculé plus longtemps et
+        # revient plus lentement — seulement si le temps le permet avant la prochaine action (sinon rien ne change)
+        if (genre in RECUL_LONG_1096['genres'] or chute) and not ev.get('suivi'):
+            tot = ev['D'] + ev['D2']
+            ret0 = ev['tR1'] - ev['tR0']
+            ret1 = max(ret0, tot / RECUL_LONG_1096['marche'])
+            if ev['tR0'] + ret1 > t_lim - 0.05:
+                ret1 = ret0
+            tenue = max(0.0, min(RECUL_LONG_1096['tenue'], t_lim - 0.05 - ev['tR0'] - ret1))
+            ev['tR0'] += tenue
+            ev['tR1'] = ev['tR0'] + ret1
+            ev['long'] = round(tenue, 4)
         for kx in ('t_out', 't_sol', 't_rel0', 't_debout', 'tR0', 'tR1', 't_roule0', 't_roule1'):
             if kx in ev:
                 ev[kx] = round(ev[kx], 4)
@@ -1298,6 +1428,294 @@ def choix_esquives_1094(att, rates, par_q, fixe, var, f_sans):
             out.append(e)
             n += 1
     return sorted(out, key=lambda e: (e['q'], -e['reste']))
+
+
+# 1096 (20/12/2026, Lucas, après écoute de la 1095 : « À voir si les personnes peuvent plus reculer par moment, comme
+# prendre leurs distances. Inspire-toi des jeux de combat. ») — PRENDRE SES DISTANCES : LE JEU « NEUTRE ». RÈGLE (écrite
+# avant le code ; neutre_1096 la calcule, la scène gl la dessine, offset_neutre_1096 / angle_tourne_1096 en sont le calcul
+# de référence, le même que la scène) :
+#   - OCCUPÉ / LIBRE : un joueur est OCCUPÉ pendant ses attaques ([t0, t1]), pendant un coup qu'il reçoit (de l'instant du
+#     contact − NEUTRE_1096['garde'] jusqu'à la fin de sa réaction : fin du créneau de l'attaque ou fin de son recul de
+#     reculs_1094), pendant qu'il suit un joueur projeté, pendant les esquives, le gel, le ralenti, la boule de feu (les deux
+#     joueurs), là où le temps de la scène saute (fin du créneau d'un panier gelé, autour du ralenti), la fin de quart
+#     (de la corne au bandeau du quart suivant), le balayage du bandeau (ses 0,34 premières
+#     secondes : les lames couvrent l'écran), avant le premier quart et à partir du K.O. − 0,3 s.
+#     Ailleurs, il est LIBRE : ce sont ses fenêtres « neutres » [a, b] (durée L).
+#   - QUAND LE TEMPS LE PERMET (L ≥ NEUTRE_1096['min'] = 0,6 s), dans chaque fenêtre libre d'un joueur :
+#       · RETRAIT RAPIDE (« backdash ») au début : un petit saut arrière (les deux pieds quittent le parquet), de D =
+#         0,6 m (fenêtre de 0,6 s) à 1,2 m (fenêtre de 1,4 s et plus), en 0,24 à 0,32 s ; D × 1,1 s'il MÈNE le duel de 4
+#         points ou plus (il garde ses distances), × 0,85 s'il est MENÉ de 4 points ou plus (pressé de revenir) ;
+#       · puis il RELANCE : si la fenêtre finit sur SA PROPRE ATTAQUE, ou s'il est mené, par une AVANCÉE RAPIDE (« dash » :
+#         un saut en avant rasant de 0,2 à 0,26 s) qui le pose à sa place juste au début de son geste (le dash avant le
+#         coup) ; sinon par une AVANCÉE PRUDENTE (des pas, 1,1 m/s au plus) qui le remet en garde avant le coup qu'il va
+#         recevoir ; entre les deux il tient sa distance au moins NEUTRE_1096['tenue'] s (sinon D diminue, jusqu'à 0,6 m ;
+#         une avancée prudente qui ne tient pas même avec 0,6 m devient un dash ; sinon rien) ;
+#       · celui qui DRIBBLE pendant le bandeau du quart ne saute pas : il RECULE EN DRIBBLANT (des pas, 1,3 m/s au plus,
+#         0,8 m au plus, 0,3 m au moins) puis relance par un DASH jusqu'au début de sa première attaque.
+#   - APRÈS UN GROS COUP SUBI (3 points, dunk, boule de feu, chute) : le joueur touché reste reculé plus longtemps
+#     (jusqu'à RECUL_LONG_1096['tenue'] s de plus) et revient plus lentement (RECUL_LONG_1096['marche'] m/s), si le temps
+#     le permet avant la prochaine action (reculs_1094 : sinon rien ne change).
+#   - AVANT UN 3 POINTS : pendant le dribble (phases_tir3_1092 : de A à B, 0,25 s au moins), le tireur RECULE EN DRIBBLANT
+#     pour prendre la distance de tir (1,5 m/s au plus, 0,7 m au plus), tire de là, puis revient après le contact (dash,
+#     ou pas s'il a le temps) avant sa prochaine action ; s'il n'a pas le temps de revenir, le recul est plus court
+#     (jamais sous 0,25 m : sinon rien).
+#   - TOURNOIEMENT : dans une fenêtre où les DEUX sont libres (le dribbleur du bandeau compris) d'au moins 0,55 s, les deux
+#     tournent l'un autour de l'autre (pas chassés latéraux : chaque pied posé reste à sa place au sol) : la paire pivote
+#     autour de son milieu, de 0 à ±14–26° puis revient (profil sin², nul aux bords), le sens alterné d'une fenêtre à
+#     l'autre ; chacun parcourt au plus NEUTRE_1096['tourne']['depl'] m de côté ; la CAMÉRA SUIT (elle pivote avec eux, et
+#     recule quand ils s'éloignent).
+#   - INVARIANTS : les instants des attaques, le chrono et le score ne bougent pas ; à chaque contact (et pendant tout ce
+#     qui est occupé) le déplacement neutre et l'angle sont NULS : la distance de frappe est exactement celle d'avant
+#     (seule exception voulue : le tireur d'un 3 points, reculé à l'instant où SON projectile touche — le touché, lui, est
+#     à sa place) ;
+#     on ne fait que reculer et revenir (jamais l'un dans l'autre) ; tout est déterministe (aucun hasard).
+NEUTRE_1096 = {'min': 0.6, 'garde': 0.12, 'tenue': 0.08, 'marge': 0.03, 'D': (0.6, 1.2), 'mene': 4,
+               'backdash': (0.24, 0.32), 'h_back': (0.07, 0.11), 'dash': (0.2, 0.26), 'h_dash': 0.05, 'avance': 1.1,
+               'dribble': {'v': 1.3, 'max': 0.8}, 'tir3': {'v': 1.5, 'max': 0.7, 'min': 0.25, 'dribble_min': 0.25},
+               'tourne': {'min': 0.55, 'deg': (14.0, 26.0), 'depl': 0.38, 'bord': 0.04}, 'voile': 0.34}
+RECUL_LONG_1096 = {'tenue': 0.45, 'marche': 1.0, 'genres': ('3', 'dunk', 'super')}
+DEMI_ECART_1096 = 248.4 / 340.0                       # le demi-écart des bassins en garde (m) : D3.sx / KG de la scène
+
+
+def _forme_1096(m, u):
+    """1096 : l'avancement d'un mouvement neutre (0 → 1) — un saut file presque à vitesse constante (vol), des pas sont
+    lissés (départ et arrivée doux). Même calcul que la scène gl (neutreMG)."""
+    u = min(1.0, max(0.0, u))
+    l = u * u * (3 - 2 * u)
+    return 0.65 * u + 0.35 * l if m['saut'] else l
+
+
+def offset_neutre_1096(S, k, x):
+    """1096 : le déplacement neutre (m, > 0 : en arrière) du joueur k à l'instant x (même calcul que la scène gl)."""
+    d = 0.0
+    for m in S.get('neutre') or []:
+        if m['qui'] != k or x < m['t0']:
+            continue
+        if x >= m['t1']:
+            d = m['d1']
+            continue
+        return m['d0'] + (m['d1'] - m['d0']) * _forme_1096(m, (x - m['t0']) / max(1e-6, m['t1'] - m['t0']))
+    return d
+
+
+def angle_tourne_1096(S, x):
+    """1096 : l'angle (rad) dont la paire a pivoté autour de son milieu à l'instant x (même calcul que la scène gl)."""
+    import math
+    for w in S.get('tourne') or []:
+        if w['t0'] < x < w['t1']:
+            return w['angle'] * math.sin(math.pi * (x - w['t0']) / (w['t1'] - w['t0'])) ** 2
+    return 0.0
+
+
+def occupations_1096(S, tir3=()):
+    """1096 : les intervalles OCCUPÉS de chaque joueur (règle ci-dessus) → {0: [(a, b)], 1: [(a, b)]} triés ; tir3 : les
+    reculs du tireur avant un 3 points déjà posés (occupés aussi)."""
+    att, G = S['attaques'], NEUTRE_1096['garde']
+    rec = {ev['i']: ev for ev in S.get('reculs') or []}
+    occ = {0: [], 1: []}
+    deux = []
+    for i, a in enumerate(att):
+        k = a['qui']
+        occ[k].append((a['t0'], a['t1']))
+        ev = rec.get(i)
+        occ[1 - k].append((a['t'] - G, max(a['t1'], ev['tR1'] if ev else a['t'] + 0.15)))
+        if ev and ev.get('suivi'):
+            occ[ev['suivi']['qui']].append((ev['suivi']['t0'], ev['tR1']))
+    for su in S.get('supers') or []:
+        ev = rec.get(su['i'])
+        deux.append((su['t0'] - 0.05, max(su['t1'], ev['tR1'] if ev else su['t1'])))
+    for e in S.get('esquives') or []:
+        deux.append((e['t0'] - 0.05, e['t1'] + 0.05))
+    for cle in ('gel', 'ralenti'):
+        if S.get(cle):
+            deux.append((S[cle]['t0'], S[cle]['t1']))
+    # (le temps de la scène SAUTE à la fin du créneau d'un panier gelé, et il est rejoué autour d'un ralenti : rien n'y bouge)
+    for a in att:
+        if a.get('gel'):
+            deux.append((a['t1'] - a['gel'] - 0.02, a['t1'] + 0.02))
+    if S.get('ralenti'):
+        r_ = S['ralenti']
+        imp = r_.get('impact', att[r_['i']]['t'])
+        deux.append((min(r_['t0'], imp - RALENTI_AVANT) - 0.02, max(r_['t1'], imp + RALENTI_APRES) + 0.02))
+    R = S['rounds']
+    for j, r in enumerate(R):
+        deux.append((r['t_fin'], R[j + 1]['t0'] if j + 1 < len(R) else S['ko']))
+        deux.append((r['t0'], r['t0'] + NEUTRE_1096['voile']))    # le balayage du bandeau (les lames couvrent l'écran)
+    deux.append((-1.0, R[0]['t0']))
+    deux.append((S['ko'] - 0.3, S['duree'] + 1.0))
+    for m in tir3:
+        occ[m['qui']].append((m['t0'], m['t1']))
+    for k in (0, 1):
+        occ[k] = sorted(occ[k] + deux)
+    return occ
+
+
+def libres_1096(S, tir3=()):
+    """1096 : les fenêtres LIBRES [(a, b, fin)] de chaque joueur ; fin : 'attaque' si la fenêtre finit au début de sa
+    propre attaque (le dash avant le coup), sinon 'autre'."""
+    occ = occupations_1096(S, tir3)
+    debuts = {k: {round(a['t0'], 6) for a in S['attaques'] if a['qui'] == k} for k in (0, 1)}
+    out = {0: [], 1: []}
+    for k in (0, 1):
+        t = -1.0
+        for a, b in occ[k]:
+            if a > t + 1e-6:
+                out[k].append((t, a, 'attaque' if round(a, 6) in debuts[k] else 'autre'))
+            t = max(t, b)
+    return out
+
+
+def _ecart_duel_1096(S, k, t):
+    """1096 : l'écart du duel (points de k − points de l'autre) juste avant l'instant t."""
+    cum = [0, 0]
+    for a in S['attaques']:
+        if a['t'] < t:
+            cum = a['cumul']
+    return cum[k] - cum[1 - k]
+
+
+def _dribbleur_bandeau_1096(S, k, a):
+    """1096 : le joueur k dribble-t-il pendant le bandeau qui contient l'instant a (dribbleBandeauG de la scène) ?"""
+    for r in S['rounds']:
+        if r['t0'] - 1e-6 <= a < r['t_combat'] and dribbleur_1090(S, r) == k:
+            return True
+    return False
+
+
+def neutre_1096(S):
+    """1096 : les mouvements du jeu neutre (règle ci-dessus) → (S['neutre'] : [{qui, type, t0, t1, d0, d1, saut, h}],
+    S['tourne'] : [{t0, t1, angle}])."""
+    import math
+    N, att = NEUTRE_1096, S['attaques']
+    occ0 = occupations_1096(S)
+    mv = []
+    # 1. avant un 3 points : le tireur recule en dribblant, tire de là, puis revient avant sa prochaine action
+    tir3 = []
+    T3 = N['tir3']
+    for i, a in enumerate(att):
+        if a['genre'] != '3' or a.get('super'):
+            continue
+        A, B, _, _, _ = phases_tir3_1092(a)
+        if B - A < T3['dribble_min']:
+            continue
+        k = a['qui']
+        prochain = min([x for x, y in occ0[k] if x > a['t'] + 1e-6] + [S['ko'] - 0.3])
+        Lr = prochain - (a['t'] + 0.06) - N['marge']
+        D = min(T3['max'], T3['v'] * (B - A - 0.03))
+        Td = N['dash'][0]
+        if Lr >= D / N['avance'] + 0.05:                 # le temps de revenir à pas comptés
+            ret = {'type': 'retour', 'saut': False, 'h': 0.0, 'dur': max(0.25, D / N['avance'])}
+        else:                                            # sinon un dash (le recul raccourci s'il le faut)
+            D = min(D, max(0.0, 4.5 * (Lr - 0.02)))
+            ret = {'type': 'dash', 'saut': True, 'h': N['h_dash'], 'dur': max(Td, min(N['dash'][1], Lr))}
+        if D < T3['min'] or Lr < Td:
+            continue
+        t_r0 = a['t'] + 0.06
+        mv.append({'qui': k, 'type': 'recul_tir3', 't0': round(A + 0.03, 4), 't1': round(B, 4), 'd0': 0.0, 'd1': round(D, 4), 'saut': False, 'h': 0.0})
+        mv.append({'qui': k, 'type': ret['type'], 't0': round(t_r0, 4), 't1': round(t_r0 + ret['dur'], 4), 'd0': round(D, 4), 'd1': 0.0,
+                   'saut': ret['saut'], 'h': ret['h']})
+        tir3.append({'qui': k, 't0': A, 't1': t_r0 + ret['dur'] + N['marge']})
+    # 2. les fenêtres libres de chacun : retrait rapide, tenue, relance (dash ou avancée prudente) ; le dribbleur du bandeau
+    lib = libres_1096(S, tir3)
+    for k in (0, 1):
+        for a, b, fin in lib[k]:
+            L = b - a
+            if L < N['min']:
+                continue
+            ecart = _ecart_duel_1096(S, k, a)
+            mene, est_mene = ecart >= N['mene'], ecart <= -N['mene']
+            if _dribbleur_bandeau_1096(S, k, a):
+                Dr = N['dribble']
+                D = min(Dr['max'], 0.45 + 0.5 * (L - 0.6))
+                while D >= N['D'][0] * 0.5:
+                    tr = D / Dr['v']
+                    td = N['dash'][0] + (N['dash'][1] - N['dash'][0]) * min(1.0, max(0.0, (D - 0.6) / 0.6))
+                    if 0.02 + tr + N['tenue'] + td <= L - N['marge']:
+                        break
+                    D -= 0.05
+                else:
+                    continue
+                t0 = a + 0.02
+                mv.append({'qui': k, 'type': 'recul_dribble', 't0': round(t0, 4), 't1': round(t0 + tr, 4), 'd0': 0.0, 'd1': round(D, 4), 'saut': False, 'h': 0.0})
+                mv.append({'qui': k, 'type': 'dash', 't0': round(b - td, 4), 't1': round(b, 4), 'd0': round(D, 4), 'd1': 0.0, 'saut': True, 'h': N['h_dash']})
+                continue
+            D = N['D'][0] + 0.75 * (L - N['min'])
+            D *= 1.1 if mene else 0.85 if est_mene else 1.0
+            D = min(N['D'][1], max(N['D'][0], D))
+            dash = fin == 'attaque' or est_mene
+            choix = None
+            for dsh in ((True,) if dash else (False, True)):     # l'avancée prudente d'abord (D diminue), sinon le dash
+                Dd = D
+                while Dd >= N['D'][0] - 1e-9:
+                    f = (Dd - N['D'][0]) / (N['D'][1] - N['D'][0])
+                    tb = N['backdash'][0] + (N['backdash'][1] - N['backdash'][0]) * f
+                    tr = (N['dash'][0] + (N['dash'][1] - N['dash'][0]) * f) if dsh else max(0.25, Dd / N['avance'])
+                    if 0.02 + tb + N['tenue'] + tr <= L - (0.0 if dsh and fin == 'attaque' else N['marge']):
+                        choix = (Dd, tb, tr, dsh, f)
+                        break
+                    Dd -= 0.05
+                if choix:
+                    break
+            if not choix:
+                continue
+            D, tb, tr, dsh, f = choix
+            t0 = a + 0.02
+            fin_r = b if (dsh and fin == 'attaque') else b - N['marge']
+            mv.append({'qui': k, 'type': 'backdash', 't0': round(t0, 4), 't1': round(t0 + tb, 4), 'd0': 0.0, 'd1': round(D, 4), 'saut': True,
+                       'h': round(N['h_back'][0] + (N['h_back'][1] - N['h_back'][0]) * f, 4)})
+            mv.append({'qui': k, 'type': 'dash' if dsh else 'avance', 't0': round(fin_r - tr, 4), 't1': round(fin_r, 4), 'd0': round(D, 4), 'd1': 0.0,
+                       'saut': dsh, 'h': N['h_dash'] if dsh else 0.0})
+    mv.sort(key=lambda m: (m['t0'], m['qui']))
+    S_ = dict(S, neutre=mv)
+    # 3. le tournoiement : les fenêtres où les deux sont libres (le dribbleur du bandeau compris), d'au moins 0,55 s
+    Tn = N['tourne']
+    com = []
+    for a0, b0, _ in lib[0]:
+        for a1, b1, _ in lib[1]:
+            a, b = max(a0, a1), min(b0, b1)
+            if b - a >= Tn['min']:
+                com.append((a, b))
+    tourne = []
+    for j, (a, b) in enumerate(sorted(com)):
+        t0, t1 = a + Tn['bord'], b - Tn['bord']
+        L = t1 - t0
+        deg = min(Tn['deg'][1], Tn['deg'][0] + (Tn['deg'][1] - Tn['deg'][0]) * (L - Tn['min']) / 0.8)
+        demi = max(DEMI_ECART_1096 + 0.5 * (offset_neutre_1096(S_, 0, t0 + u * L) + offset_neutre_1096(S_, 1, t0 + u * L)) for u in (0.25, 0.5, 0.75))
+        ang = min(math.radians(deg), Tn['depl'] / demi)
+        sens = 1 if (graine(f"{S['id']}|tourne") + j) % 2 == 0 else -1
+        tourne.append({'t0': round(t0, 4), 't1': round(t1, 4), 'angle': round(sens * ang, 5)})
+    return mv, tourne
+
+
+def verifier_neutre_1096(S):
+    """1096 : les invariants de la règle (déplacement et angle nuls à chaque contact et pendant ce qui est occupé, rien
+    en avant de la garde) → liste des écarts (vide si tout va bien)."""
+    out = []
+    occ = occupations_1096(S)
+    temps = [(a['t'], a['qui'] if a['genre'] == '3' else -1) for a in S['attaques']] + [(e['t'], -1) for e in S.get('esquives') or []]
+    for t, tireur in temps:
+        for k in (0, 1):
+            if k != tireur and abs(offset_neutre_1096(S, k, t)) > 1e-9:
+                out.append(('contact', k, t))
+        if abs(angle_tourne_1096(S, t)) > 1e-9:
+            out.append(('angle', t))
+    L = S.get('neutre') or []
+    for m in L:
+        if min(m['d0'], m['d1']) < -1e-9:
+            out.append(('en_avant', m))
+    # (le recul du tireur avant un 3 points est dans sa propre attaque : du début du recul à la fin de son retour)
+    spans = []
+    for j, m in enumerate(L):
+        if m['type'] == 'recul_tir3':
+            r = next((x for x in L[j + 1:] if x['qui'] == m['qui']), None)
+            spans.append((m['qui'], m['t0'], r['t1'] if r else m['t1']))
+    for k in (0, 1):
+        for a, b in occ[k]:
+            for x in (a + 0.01, (a + b) / 2):
+                if a + 0.01 < b and not any(q == k and u0 - 1e-6 <= x <= u1 + 1e-6 for q, u0, u1 in spans) \
+                        and abs(offset_neutre_1096(S, k, x)) > 1e-9:
+                    out.append(('occupe', k, x))
+    return out
 
 
 # ------------------------------------------------------------------------------------------------- 1086 : étiquettes, sous-titres
@@ -1591,12 +2009,15 @@ def scenario(m, j1, j2, att, proj, couleurs, numeros=None, lang='fr', rates=None
          'score_match': [int(m['pd']), int(m['pe'])], 'date': date_fr(m), 'accroche': acc,
          'attaques': att, 'periode': PERIODE.get(comp, 600), 'prolongation': PROLONGATION, **M}
     S['arene'] = arene_1092(S)                           # 1092 : le thème de l'arène (rendu gl)
+    if S.get('finish'):                                  # 1097 : la chute captée du perdant au coup final (selon le match)
+        S['finish']['chute'] = CHUTE_FINALE_1097[graine(S['id']) % 2]
     for su in S['supers']:                               # 1093 : le bandeau de chaque super tir
         su['bandeau'] = f"SUPER SÉRIE {su['serie']}-0"
         su['nom'] = noms[su['qui']].upper()
     styles_esquives_1094(S)                              # 1094 : le geste de chaque esquive, l'étiquette
     S['reculs'] = reculs_1094(S)                         # 1094 : le recul et les chutes des coups reçus
     S['impacts'] = impacts_1095(S)                       # 1095 : classe, son et hit-stop de chaque coup
+    S['neutre'], S['tourne'] = neutre_1096(S)            # 1096 : le jeu neutre (prendre ses distances, tournoyer)
     S['textes'] = textes(S)
     S['brouillon'] = list(brouillon_x(S))
     # 1086 : étiquettes en file d'attente, sous-titres du jeu par jeu, miniature (le plus gros coup)
@@ -1779,7 +2200,7 @@ def excitation(S, t):
         dt = t - su['t']
         m = dt >= 0
         e[m] += 0.8 * np.exp(-dt[m] / 1.3)
-    e[t >= S['ko'] + 0.35] += 1.0
+    e[t >= impact_ko_1097(S)] += 1.0                     # 1097 : au coup final (avant : S['ko'] + 0,35)
     return np.minimum(1.0, e)
 
 
@@ -2685,9 +3106,27 @@ def sections_son(S):
             aj(p.pop('genre'), p.pop('t0'), p.pop('t1'), p.pop('E'), p.pop('ancre'), **p)
         if j + 1 < nR:
             aj('transition', r['t_fin'], R[j + 1]['t0'], E, montee=j + 1 == nR - 1)
-    aj('silence', R[-1]['t_fin'], ko + 0.35)
-    aj('drop', ko + 0.35, S['carte'], 4.5, crash=True, boom=True, prog='epique')
-    aj('carte', S['carte'], S['fin'], 2.8, ancre=ko + 0.35, prog='base')
+    fz = S.get('finish')
+    if fz:
+        # 1097 : le FINISH — la salle retient son souffle jusqu'au premier coup du combo, le combo sur le drop, SILENCE
+        # TENDU de 0,3 s avant le coup final (la musique coupe net), l'impact et le ralenti sonore dans les effets, le
+        # STINGER du K.O. quand « K.O. » claque, puis la FANFARE DE VICTOIRE (originale) sous la fiche
+        c1 = fz['coups'][0]['t']
+        aj('silence', R[-1]['t_fin'], c1)
+        aj('drop', c1, fz['silence'][0], 4.5, crash=True, prog='epique')
+        aj('tension', fz['silence'][0], fz['tc'])
+        aj('finish', fz['tc'], S['carte'], 0.0, stinger=fz['ko_txt'])
+        mesure_f = FANFARE_1097['pas'] * 60.0 / BPM_1095 / 4
+        t_f = min(S['fin'], S['carte'] + mesure_f)
+        aj('fanfare', S['carte'], t_f, 3.0)
+        if S['fin'] - t_f >= 0.6:
+            aj('carte', t_f, S['fin'], 2.8, prog='base')
+        elif S['fin'] > t_f:
+            out[-1]['t1'] = round(S['fin'], 4)
+    else:
+        aj('silence', R[-1]['t_fin'], ko + 0.35)
+        aj('drop', ko + 0.35, S['carte'], 4.5, crash=True, boom=True, prog='epique')
+        aj('carte', S['carte'], S['fin'], 2.8, ancre=ko + 0.35, prog='base')
     aj('fin', S['fin'], S['duree'] + 0.5, 0.0, crash=True, boom=True)
     return out
 
@@ -2922,6 +3361,65 @@ def _m_hit_orchestral(sr, racine=52, d=0.9, graine_=0):
     eclat = _s_filtre(rng.standard_normal(n), sr, lo=300, hi=6000) * np.exp(-t / 0.012)
     env = _m_env(n, sr, 0.003, 0.16, 0.12, 0.05)
     return (out * env[:, None] + (0.9 * timbale + 0.5 * eclat)[:, None]) * 0.8
+
+
+# 1097 (20/12/2026, Lucas : « Il faut améliorer le K.O. de la fin. ») — LA MUSIQUE DU FINISH (règle avant FINISH_1097) :
+#   - le STINGER du K.O. (quand « K.O. » claque) : le hit orchestral (cordes + cuivres + timbale, accord de mi mineur sur
+#     trois octaves), DEUX TAIKOS graves superposés, les CUIVRES en quinte et octave (mi 3, si 3, mi 4, si 4 : un accord
+#     de puissance, pas de tierce qui frotte), un « boom » grave ; aucune note aiguë pure (scies riches, fondamentales
+#     sous 500 Hz) ; puis une nappe d'orgue grave et un roulement de taiko qui monte vers la fanfare ;
+#   - la FANFARE DE VICTOIRE (originale, écrite ici : aucun thème existant) sous la fiche, 24 doubles croches (2,3 s) à
+#     156 BPM : trois accords de cuivres qui montent — do majeur (temps 1), ré majeur (en syncope), MI MAJEUR tenu (la
+#     tierce majeure : la fin heureuse du morceau en mi mineur) — et une phrase de cuivre seul par-dessus (si, sol♯, si,
+#     puis mi tenu : 494 à 659 Hz), taiko sur les accords, grosse caisse sur les temps, claps sur 2 et 4.
+DUCK_1097 = {'prof': 1 - 10 ** (-11 / 20), 'tenue': 0.12, 'relache': 0.05}   # le creux de la musique sous un coup
+FANFARE_1097 = {'pas': 24, 'accords': ((0, (48, 52, 55, 60), 0.3), (3, (50, 54, 57, 62), 0.26), (6, (52, 56, 59, 64), 1.55)),
+                'phrase': ((6, 71, 0.18), (8, 68, 0.18), (10, 71, 0.18), (12, 76, 1.05)), 'taiko': (0, 3, 6, 14, 16, 18, 20)}
+
+
+def finish_musique_1097(sr, ts, t1, g0):
+    """1097 : le stinger du K.O. à ts, puis la nappe et le roulement jusqu'à t1 → [(piste, (instant, son), gain)]."""
+    import numpy as np
+    rng = np.random.default_rng([int(g0) % (2 ** 32), 1097, 1])
+    out = [('perc', (ts, _m_hit_orchestral(sr, 52, 1.5, g0)), 1.0),
+           ('taiko', (ts, _m_taiko(rng, sr, 1.0, 1.2)), 1.0), ('taiko', (ts + 0.012, _m_taiko(rng, sr, 1.0, 1.0)), 0.8),
+           ('cuivres', (ts, _m_cuivres(sr, (52, 59, 64, 71), 1.3, g0)), 0.95),
+           ('fx', (ts, _f_boom(rng, sr, 1.8, 58)), 0.8)]
+    L = t1 - ts
+    if L > 0.9:
+        out.append(('orgue', (ts + 0.5, sum(_m_orgue(sr, m, L - 0.45, 0.0, 0.3, g0) for m in (40, 47, 52)) / 2.4), 0.35))
+        s16 = 60.0 / BPM_1095 / 4
+        k, t = 0, max(ts + 0.6, t1 - 0.62)
+        while t < t1 - 0.04:                             # le roulement qui monte vers la fanfare
+            out.append(('taiko', (t, _m_taiko(rng, sr, 0.6, 0.4)), 0.3 + 0.45 * (t - (t1 - 0.62)) / 0.62))
+            t += s16
+            k += 1
+    return out
+
+
+def fanfare_1097(sr, t0, t1, g0):
+    """1097 : la fanfare de victoire (FANFARE_1097) de t0, coupée à t1 → [(piste, (instant, son), gain)]."""
+    import numpy as np
+    s16 = 60.0 / BPM_1095 / 4
+    rng = np.random.default_rng([int(g0) % (2 ** 32), 1097, 2])
+    F = FANFARE_1097
+    out = []
+    for st, voix, d in F['accords']:
+        t = t0 + st * s16
+        if t < t1 - 0.03:
+            d = min(d, t1 - t + 0.15)
+            out += [('cuivres', (t, _m_cuivres(sr, voix, d, g0)), 0.85), ('orgue', (t, sum(_m_orgue(sr, m - 12, d, 0.6, 0.5, g0) for m in voix[:3]) / 2.4), 0.4)]
+            out.append(('basse', (t, _m_basse(sr, voix[0] - 12, min(d, 0.5), 0, g0)), 0.7))
+    out.append(('perc', (t0, _m_hit_orchestral(sr, 48, 0.6, g0)), 0.6))
+    for st, m, d in F['phrase']:
+        t = t0 + st * s16
+        if t < t1 - 0.03:
+            out.append(('cuivres', (t, _m_cuivres(sr, (m - 12, m), min(d, t1 - t + 0.15), g0)), 0.55))
+    for st in F['taiko']:
+        t = t0 + st * s16
+        if t < t1 - 0.03:
+            out.append(('taiko', (t, _m_taiko(rng, sr, 1.0 if st in (0, 6) else 0.6, 0.6)), 0.8 if st in (0, 6) else 0.45))
+    return out
 
 
 def musique(sections, n, graine_, sr=48000, impacts=(), silences=()):
@@ -3160,6 +3658,29 @@ def musique(sections, n, graine_, sr=48000, impacts=(), silences=()):
                 d = min(0.8, L)
                 P['fx'].poser(t1 - d, _f_inverse(crash(), d, sr), 0.4)
             fc_bus.extend([(t0, 900 if g == 'break' else 20000), (t1 - 1e-4, 900 if g == 'break' else 20000)])
+        elif g == 'tension':                             # 1097 : le silence tendu avant le coup final (la musique coupe net)
+            silences_m.append((t0, t1))
+        elif g == 'finish':                              # 1097 : le stinger du K.O., puis une nappe grave qui attend la fanfare
+            ts_ = sec.get('stinger', t0)
+            for a_, b_, g_ in finish_musique_1097(sr, ts_, t1, g0):
+                P[a_].poser(b_[0], b_[1], g_)
+            notes808.append((ts_, min(1.6, max(0.2, t1 - ts_)), 28, False, 0.9, 0))
+            kicks.append(ts_)
+            vol.extend([(t0, 0.0), (t1 - 1e-4, 0.0)])
+            fc_bus.extend([(t0, 20000), (t1 - 1e-4, 20000)])
+        elif g == 'fanfare':                             # 1097 : la fanfare de victoire, courte et originale
+            for a_, b_, g_ in fanfare_1097(sr, t0, t1, g0):
+                P[a_].poser(b_[0], b_[1], g_)
+            k_ = 0
+            while t0 + k_ * 4 * s16 < t1 - 0.05:         # la grosse caisse sur chaque temps (sidechain)
+                kicks.append(t0 + k_ * 4 * s16)
+                P['kick'].poser(t0 + k_ * 4 * s16, kick, 0.9)
+                if k_ % 2 == 1:
+                    P['claps'].poser(t0 + k_ * 4 * s16, claps[k_ % 3], 0.6)
+                k_ += 1
+            notes808.append((t0, max(0.2, t1 - t0), 28, False, 0.8, 0))
+            vol.extend([(t0, -0.5), (t1 - 1e-4, -0.5)])
+            fc_bus.extend([(t0, 20000), (t1 - 1e-4, 20000)])
         elif g == 'silence':
             silences_m.append((t0, t1))
             k_ = int(L * sr)
@@ -3214,16 +3735,18 @@ def musique(sections, n, graine_, sr=48000, impacts=(), silences=()):
     if float(fcb.min()) < 17000:
         coeur = _s_filtre_var(coeur, fcb, sr, 'pb', ordre=2)
     # la musique se creuse sous chaque coup (−9 dB, 5 ms avant → relâche 0,18 s) et se tait pendant le hit-stop
+    # 1097 (20/12/2026, Lucas : « pas assez combat ») : les coups PASSENT DEVANT la musique — creux plus marqué
+    # (DUCK_1097 : −11 dB) TENU 120 ms après le coup, puis relâché (τ 50 ms)
     gi = np.zeros(n)
     if len(imp):
-        k1, k2 = int(0.005 * sr), int(0.22 * sr)
-        forme = np.concatenate([np.sin(np.linspace(0, np.pi / 2, k1)) ** 2, np.exp(-np.arange(k2) / (0.08 * sr))])
+        k1, kh, k2 = int(0.005 * sr), int(DUCK_1097['tenue'] * sr), int(0.22 * sr)
+        forme = np.concatenate([np.sin(np.linspace(0, np.pi / 2, k1)) ** 2, np.ones(kh), np.exp(-np.arange(k2) / (DUCK_1097['relache'] * sr))])
         for t in imp:
             i = int(t * sr) - k1
             a_, b_ = max(0, i), min(n, i + k1 + k2)
             if b_ > a_:
                 gi[a_:b_] = np.maximum(gi[a_:b_], forme[a_ - i:b_ - i])
-    mus = coeur * (1 - 0.65 * gi)[:, None] + fx * (0.8 * (1 - 0.8 * gi))[:, None]
+    mus = coeur * (1 - DUCK_1097['prof'] * gi)[:, None] + fx * (0.8 * (1 - 0.8 * gi))[:, None]
     mus = mus * porte_hitstop_1095(silences, n, sr, plancher=0.03)[:, None]
     mus = _s_filtre(mus, sr, lo=30, ordre=2)
     p = (mus ** 2).mean(axis=1)
@@ -3797,7 +4320,8 @@ def sons_feu_1094(B, su, rs, pan, sr):
     B.poser(t, _f_explosion_1093(rs, sr), 1.15, pan * 0.5)                                    # l'explosion sub-grave
     # 1095 (Lucas : « boule de feu : garde les sons de 1094 mais plus énormes ») : un sub qui plonge plus bas et plus
     # longtemps, un craquement à l'impact, et les échos de l'explosion (ping-pong, assombris)
-    ex2 = _f_mix(_f_boom(rs, sr, 3.0, 48), 1.0, _f_craquement_1095(rs, sr), 0.6, _f_whomp_1095(rs, sr, 0.16), 0.5)
+    # 1096 : l'impact de la boule de feu est un coup ÉNORME de 1096 (avant : le craquement 1,5–7 kHz de 1095)
+    ex2 = _f_mix(_f_boom(rs, sr, 3.0, 48), 1.0, coup_combat_1096(rs, sr, 'feu', None, 0.9), 0.75)
     B.poser(t, ex2, 0.95, pan * 0.3)
     i0 = int(t * sr)
     if i0 < B.n:
@@ -3897,7 +4421,15 @@ def _f_block_1095(rng, sr):
 
 def _f_coup_1095(rng, sr, son, variante, p):
     """1095 : le coup (mono, crête 1) selon le son du geste (impacts_1095 : direct, crochet, coude, pied, genou, contre,
-    lf, 3, dunk) ; p : la hauteur (±1 demi-ton d'un coup à l'autre)."""
+    lf, 3, dunk) ; p : la hauteur (±1 demi-ton d'un coup à l'autre).
+    1096 (20/12/2026, Lucas : « Le son pour les coups ne fonctionne pas. Trop métallique. ») : la recette de 1095 (sinus
+    saturés, transitoires aigus, cercle dans le dunk, débris du 3 points) est remplacée par celle du bloc 1096
+    (coup_combat_1096) ; l'ancienne reste lisible ci-dessous (_f_coup_1095_ancien, pour la mesure avant / après)."""
+    return coup_combat_1096(rng, sr, son, variante, p)
+
+
+def _f_coup_1095_ancien(rng, sr, son, variante, p):
+    """1095 : l'ancienne recette (gardée pour la mesure avant / après de 1096 ; plus posée dans la bande-son)."""
     if son == 'direct':                                  # sec et rapide
         x = _f_mix(_f_corps(sr, 190 * p, 85 * p, 0.12, 0.032, 2.4), 0.9, _f_claque(rng, sr, 1800, 6000, 0.007, 0.06), 1.0,
                    _f_transitoire(rng, sr, 3200), 1.2, _f_queue(rng, sr, 0.1, 0.025, 1600), 0.15)
@@ -3925,7 +4457,13 @@ def _f_coup_1095(rng, sr, son, variante, p):
 
 
 def _f_whoosh_1095(rng, sr, classe, d):
-    """Le whoosh du geste qui part : court et aigu (léger), plus long et plus grave (lourd) ; bande large (aucune note)."""
+    """Le whoosh du geste qui part : court et aigu (léger), plus long et plus grave (lourd) ; bande large (aucune note).
+    1096 : plus grave (l'énergie sous 3 kHz), il monte toujours (whoosh_1096)."""
+    return whoosh_1096(rng, sr, classe, d)
+
+
+def _f_whoosh_1095_ancien(rng, sr, classe, d):
+    """1095 : l'ancien whoosh (gardé pour la mesure avant / après de 1096)."""
     f0, f1 = {'leger': (700, 4200), 'moyen': (450, 3200), 'lourd': (220, 2600), 'enorme': (160, 2200)}[classe]
     return _f_souffle(rng, sr, max(0.04, d), f0, f1, larg=2.0)
 
@@ -3943,8 +4481,417 @@ def _s_place_1095(x, i0, n):
 def silences_son_1095(S):
     """1095 : les hit-stops sonores de la bande-son complète → [(instant du coup, durée du silence)] (coups, K.O.)."""
     out = [(m['t'], m['silence']) for m in (S.get('impacts') or impacts_1095(S)) if m['silence'] > 0]
-    out.append((S['ko'] + 0.35, HITSTOP_1095['enorme'][0]))
+    fz = S.get('finish')
+    if fz:                                               # 1097 : les coups du combo, puis le coup final
+        out += [(c['t'], HITSTOP_1095[c['classe']][0]) for c in fz['coups'] if HITSTOP_1095[c['classe']][0] > 0]
+    out.append((impact_ko_1097(S), HITSTOP_1095['enorme'][0]))
     return sorted(out)
+
+
+# 1096 (20/12/2026, Lucas, après écoute de la 1095 : « Le son pour les coups ne fonctionne pas. Trop métallique. Il faut
+# vraiment que ça fasse combat. […] Inspire-toi des jeux de combat. ») — LES COUPS REFAITS, FAÇON JEU DE COMBAT ARCADE.
+# CE QUI SONNAIT MÉTALLIQUE (mesuré son par son, coups isolés : partiels > 1 kHz saillants d'au moins 10 dB sur leur
+# voisinage et leur durée tenue, résonance au-dessus de 1 kHz, part d'énergie sous 3 kHz — /tmp/a50w/coups_avant_apres.txt) :
+#   - le DUNK portait le CERCLE de 1088 DANS LE COUP (partiels inharmoniques 410, 1 130, 2 050 Hz… qui battent) : un
+#     partiel à 1 125 Hz tenu 571 ms, 50 dB au-dessus du bruit — une cloche ; et le K.O. (énorme), son écho ping-pong et
+#     son ralenti sonore réutilisaient ce même coup de dunk (cercle grave à 307 et 845 Hz qui sonne 0,6 à 0,9 s) : la
+#     couche « cercle » était posée sur des coups qui ne sont pas des paniers (le K.O., le ralenti, l'écho) ;
+#   - le CORPS GRAVE de chaque coup était un sinus SATURÉ fort (tanh × 2,4 à 4,2) : presque un carré, une série
+#     d'harmoniques impaires qui glisse (un « boïng » de tom électronique, pas un impact de chair), tenu 110 à 950 ms ;
+#   - le 3 POINTS finissait sur 40 « débris » (cliquetis aigus > 1,5 kHz répartis sur 0,5 s) et une queue de bruit jusqu'à
+#     2,6 kHz : une queue qui grésille et tinte (résonance au-dessus de 1 kHz : 449 ms) ;
+#   - les TRANSITOIRES (bruit > 2,5–3,5 kHz, 2 ms, gain 1,0 à 1,5) et les CRAQUEMENTS (éclats 1,5–7 kHz) donnaient un « tic »
+#     de plastique ou de métal, et tous les coups passaient par la grande réverbe de 1,3 s du bus des effets (le coup
+#     « sonne » dans une halle).
+# LA RECETTE (100 % synthèse, aucun échantillon ; aucun filtre résonant : Butterworth d'ordre 2 au plus, jamais de peigne —
+# deux couches de bruit sont toujours des tirages INDÉPENDANTS, jamais une copie retardée de quelques ms) :
+#   1. CORPS « charnu » : sinus dont la hauteur CHUTE (léger 150 → 85 Hz, moyen 120 → 62, lourd 95 → 46 Hz) mêlé à un bruit
+#      filtré sous 150 Hz, 60 à 150 ms, saturé DOUCEMENT (tanh × 1,4) puis filtré sous 260 Hz (la saturation réchauffe
+#      sans fabriquer d'harmoniques aiguës) ;
+#   2. CHAIR : bruit filtré 150–650 Hz qui s'éteint (−60 dB) en 25 à 80 ms (le « thwack » mat entre le corps et la claque) ;
+#   3. CLAQUE de chair / cuir : BRUIT ROSE filtré 300 Hz–3 kHz, attaque < 2 ms, éteinte (−60 dB) en 20 à 60 ms (−30 dB en
+#      10 à 30 ms), AUCUNE résonance ;
+#      une seconde petite claque (autre tirage) 3 à 9 ms plus tard pour la texture de la peau ;
+#   4. CRUNCH sec (gros coups seulement) : 10 à 25 ms d'éclats de bruit (600 Hz–3,5 kHz), jamais au-delà ;
+#   5. légère SATURATION chaude de l'ensemble (tanh × 1,5) puis passe-bas à 5 kHz (l'énergie reste sous 3 kHz) ;
+#   6. RÉVERBE COURTE de salle discrète (0,2 s, sombre : sous 2,5 kHz) propre au coup — un bruit qui se renouvelle et suit
+#      l'énergie du coup (une réponse de bruit FIGÉE garde ses pics : un léger tintement) ; la grande réverbe de 1,3 s du bus
+#      des effets n'en reçoit plus qu'un soupçon (−14 dB : les coups, le « VS », la reprise du gel sont sur la piste des coups) ;
+#   7. LOURD et ÉNORME : un MINI-ÉCHO (deux répétitions assombries sous 1,2 kHz, à 85 et 170 ms : un écho, jamais un peigne).
+# TROIS POIDS nettement distincts (POIDS_1096, la classe de impacts_1095) : LÉGER (direct, jab, lancer franc) = vif et
+# court (≈ 80 ms) ; MOYEN (crochet, coude, contre, 3 points) = plus de corps (≈ 130 ms) ; LOURD (coup de pied, genou, dunk)
+# = énorme grave + crunch + mini-écho (≈ 200 ms) ; ÉNORME (K.O., boule de feu) au-delà. Variation DÉTERMINISTE par coup
+# (le tirage du coup : hauteur ±1 demi-ton, bande et durée de la claque ±12 %, place de la seconde claque, grain du
+# crunch). Le WHOOSH qui précède monte (bruit filtré en bande large qui s'ouvre) et s'arrête avant le HIT-STOP (gardé).
+# Le CERCLE métallique n'est plus que sur le PANIER du dunk (couche basket de 1090), jamais dans un coup ; les couches
+# basket (filet, cercle, panneau, rebonds) restent sur les paniers, PLUS DISCRÈTES derrière le coup (BASKET_1096 : −4 dB).
+POIDS_1096 = {
+    'leger': {'corps': (150.0, 85.0, 0.06, 0.018), 'chair': (0.025, 0.5), 'claque': (420.0, 3000.0, 0.022, 1.0), 'crunch': 0.0,
+              'echo': 0.0, 'sub': 0.0, 'salle': 0.10, 'g_corps': 0.62},
+    'moyen': {'corps': (120.0, 62.0, 0.11, 0.038), 'chair': (0.045, 0.7), 'claque': (340.0, 2600.0, 0.038, 0.95), 'crunch': 0.25,
+              'echo': 0.0, 'sub': 0.25, 'salle': 0.13, 'g_corps': 0.8},
+    'lourd': {'corps': (95.0, 46.0, 0.2, 0.075), 'chair': (0.065, 0.85), 'claque': (300.0, 2300.0, 0.055, 0.85), 'crunch': 0.55,
+              'echo': 0.3, 'sub': 0.6, 'salle': 0.16, 'g_corps': 1.0},
+    'enorme': {'corps': (82.0, 38.0, 0.26, 0.1), 'chair': (0.08, 0.95), 'claque': (280.0, 2100.0, 0.06, 0.8), 'crunch': 0.75,
+               'echo': 0.42, 'sub': 1.0, 'salle': 0.2, 'g_corps': 1.1},
+}
+SON_POIDS_1096 = dict(CLASSE_SON_1095)               # le poids de chaque son (la classe du coup de impacts_1095)
+BASKET_1096 = 10 ** (-4 / 20)                         # les couches basket des paniers, derrière le coup
+SATURATION_1096 = 1.5                                 # la saturation chaude de l'ensemble (tanh)
+
+
+def _f_rose_1096(rng, k):
+    """Un bruit rose (−3 dB par octave), centré, crête 1."""
+    import numpy as np
+    k = max(16, int(k))
+    N = _s_long(k)
+    X = np.fft.rfft(rng.standard_normal(N))
+    f = np.arange(len(X), dtype=np.float64)
+    X[1:] /= np.sqrt(f[1:])
+    X[0] = 0.0
+    return _f_norm(np.fft.irfft(X, N)[:k])
+
+
+def _f_corps_1096(rng, sr, f0, f1, d, tau, sub=0.0):
+    """1096 : le corps grave « charnu » — sinus dont la hauteur chute (f0 → f1), bruit sous 150 Hz, saturation douce, puis
+    passe-bas à 260 Hz (aucune harmonique aiguë) ; fin fondue à d."""
+    import numpy as np
+    t = _f_t(sr, d)
+    f = f1 + (f0 - f1) * np.exp(-t / (0.22 * d))
+    s = np.sin(2 * np.pi * np.cumsum(f) / sr + rng.uniform(-0.3, 0.3))
+    b = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=30, hi=150))
+    env = np.exp(-t / tau) * np.minimum(1, t / 0.0012) * np.minimum(1, (d - t) / (0.25 * d))
+    x = (s + (0.35 + 0.4 * sub) * b) * env
+    x = np.tanh(1.4 * x) / np.tanh(1.4)
+    return _f_norm(_s_filtre(x, sr, hi=260))
+
+
+def _f_chair_1096(rng, sr, d30, gain=1.0):
+    """1096 : la chair — bruit filtré 150–650 Hz, éteint (−60 dB) en d30 s (le « thwack » mat)."""
+    import numpy as np
+    t = _f_t(sr, d30 * 1.6)
+    return _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=150, hi=650)) * np.exp(-t * 6.9 / d30) * np.minimum(1, t / 0.0015) * gain
+
+
+def _f_claque_1096(rng, sr, lo, hi, d30):
+    """1096 : la claque de chair / cuir — bruit ROSE filtré lo–hi (Butterworth d'ordre 2 : aucune résonance), attaque
+    < 2 ms (0,6 ms), éteinte (−60 dB) en d30 s ; une seconde petite claque (tirage indépendant) 3 à 9 ms plus tard."""
+    import numpy as np
+    t = _f_t(sr, d30 * 1.5)
+    k = len(t)
+    env = np.exp(-t * 6.9 / d30) * np.minimum(1, t / 0.0006)
+    a = _f_norm(_s_filtre(_f_rose_1096(rng, k), sr, lo=lo, hi=hi)) * env
+    j = int(rng.uniform(0.003, 0.009) * sr)
+    b = _f_norm(_s_filtre(_f_rose_1096(rng, k), sr, lo=lo * 1.15, hi=hi * 0.85)) * env * rng.uniform(0.35, 0.5)
+    out = np.zeros(k + j)
+    out[:k] += a
+    out[j:] += b
+    return out
+
+
+def _f_crunch_1096(rng, sr, d=None):
+    """1096 : le crunch sec des gros coups — 10 à 25 ms d'éclats de bruit (grain de 0,4 ms), filtrés 600 Hz–3,5 kHz."""
+    import numpy as np
+    d = rng.uniform(0.01, 0.025) if d is None else d
+    k = int((d + 0.01) * sr)
+    imp = np.zeros(k)
+    i = 0
+    while True:
+        i += int(rng.uniform(0.0008, 0.0035) * sr)
+        if i >= int(d * sr):
+            break
+        imp[i] = rng.uniform(0.4, 1.0) * (1 if rng.random() < 0.5 else -1) * (1 - i / (d * sr)) ** 0.5
+    g = int(0.0004 * sr)
+    grain = rng.standard_normal(g) * np.exp(-np.arange(g) / (0.25 * g))
+    return _f_norm(_s_filtre(np.convolve(imp, grain)[:k], sr, lo=600, hi=3500))
+
+
+def _f_salle_1096(x, rng, sr, d=0.2, hi=2500.0):
+    """1096 : la réverbe courte de salle d'un coup x (mono, −30 dB en d s, sombre : 120 Hz–2,5 kHz, pré-délai 7 ms) —
+    un bruit TOUJOURS NOUVEAU qui suit l'énergie du coup (l'enveloppe d'une salle), pas une convolution par une réponse
+    fixe : une réponse de bruit figée garde ses pics (des résonances fines qui tiennent, un léger tintement aigu) ; le
+    bruit qui se renouvelle n'en a aucun. Même énergie qu'une convolution par une réponse d'énergie 1."""
+    import numpy as np
+    k = int(d * sr)
+    t = np.arange(k) / sr
+    h = np.exp(-t * 6.9 / d) * np.minimum(1, t / 0.004)
+    h = np.concatenate([np.zeros(int(0.007 * sr)), h])
+    h2 = h ** 2 / (h ** 2).sum()
+    n = len(x) + len(h2)
+    env = np.sqrt(np.maximum(_s_conv(np.concatenate([np.asarray(x, np.float64) ** 2, np.zeros(len(h2))]), h2), 0.0))
+    b = _s_filtre(rng.standard_normal(n), sr, lo=120, hi=hi)
+    b /= np.sqrt((b ** 2).mean()) + 1e-12
+    return b * env
+
+
+def _f_echo_1096(x, sr, gain):
+    """1096 : le mini-écho des gros coups — deux répétitions assombries (sous 1,2 kHz) à 85 et 170 ms (un écho, pas un peigne)."""
+    import numpy as np
+    m = _s_filtre(x, sr, hi=1200)
+    i1, i2 = int(0.085 * sr), int(0.17 * sr)
+    out = np.zeros(len(x) + i2)
+    out[:len(x)] += x
+    out[i1:i1 + len(x)] += m * gain
+    out[i2:i2 + len(x)] += m * gain * 0.45
+    return out
+
+
+def coup_combat_1096(rng, sr, son, variante, p, k=0):
+    """1096 : un coup de combat (mono, crête 1) selon le son du geste (direct, crochet, coude, pied, genou, contre, 3,
+    dunk, lf, ko, feu) et son POIDS (léger, moyen, lourd, énorme : POIDS_1096) ; p : la hauteur (±1 demi-ton) ; k : la
+    variante déterministe (réservée : le tirage rng du coup fait déjà la variation). Règle en tête du bloc."""
+    import numpy as np
+    classe = SON_POIDS_1096.get(son, 'leger')
+    W = POIDS_1096[classe]
+    f0, f1, d, tau = W['corps']
+    v = rng.uniform(0.88, 1.12)                                  # la variation du coup (bande, durées)
+    lo, hi, d30, gc = W['claque']
+    corps = _f_corps_1096(rng, sr, f0 * p, f1 * p, d * v, tau * v, W['sub'])
+    chair = _f_chair_1096(rng, sr, W['chair'][0] * v, W['chair'][1])
+    claque = _f_claque_1096(rng, sr, lo * v, min(3000.0, hi * v), d30 * v)
+    couches = [corps, W['g_corps'], chair, 0.6, claque, 1.0 * gc]
+    cr = W['crunch']
+    if son == 'direct':                                          # sec : la claque devant
+        couches[5] *= 1.5
+    elif son == 'coude':                                         # le coude : un crunch, même au poids moyen
+        cr = max(cr, 0.45)
+    elif son == 'genou':                                         # le genou : le crunch le plus net
+        cr = max(cr, 0.7)
+    elif son == 'pied':                                          # le coup de pied : une bouffée d'air grave (« whomp ») en plus
+        couches += [_f_whomp_1096(rng, sr, 0.1 * v), 0.45]
+    elif son == 'contre':                                        # le contre : un « block » mat (claque plus sombre, plus de chair, sans crunch)
+        couches[4] = _s_filtre(claque, sr, hi=1400)              # (le cuir étouffé : sous 1,4 kHz)
+        couches[5] *= 0.7
+        couches[3] *= 1.35
+        cr = 0.0
+    elif son == '3':                                             # le projectile dans la poitrine : une bouffée sourde (« pouf »)
+        couches += [_f_pouf_1096(rng, sr, 0.09 * v), 0.6]
+    elif son == 'dunk':                                          # le marteau : le plus gros des lourds (sans le cercle : il est sur le panier)
+        couches[1] *= 1.15
+        couches += [_f_whomp_1096(rng, sr, 0.13 * v), 0.4]
+    elif son == 'lf':                                            # le lancer franc : une pichenette (petite, vive)
+        couches[1] *= 0.7
+        couches[3] *= 0.6
+    elif son in ('ko', 'feu'):
+        couches += [_f_whomp_1096(rng, sr, 0.16 * v), 0.5]
+    if cr > 0:
+        dc = int(rng.uniform(0.002, 0.006) * sr)
+        couches += [np.concatenate([np.zeros(dc), _f_crunch_1096(rng, sr)]), 2.2 * cr]   # (court et clairsemé : −12 à −18 dB du coup)
+    x = _f_norm(_f_mix(*couches))
+    x = np.tanh(SATURATION_1096 * x) / np.tanh(SATURATION_1096)  # la saturation chaude
+    x = _s_filtre(x, sr, hi=1800 if son == 'contre' else 5000)    # (le contre : mat, étouffé)
+    if W['echo'] > 0:
+        x = _f_echo_1096(x, sr, W['echo'])
+    sal = _f_salle_1096(x, rng, sr, hi=800.0 if son == 'contre' else 2500.0)
+    y = np.concatenate([x, np.zeros(len(sal) - len(x))]) + W['salle'] * sal
+    return _f_norm(_s_filtre(y, sr, lo=28))
+
+
+# 1097 (20/12/2026, Lucas, sur la 1096 : « C'est mieux pour le son mais ça ne fait pas assez combat. ») — LES COUPS
+# « PUNCHY », FAÇON JEU DE COMBAT. Toujours 100 % synthèse, aucun filtre résonant (Butterworth d'ordre 2 au plus), aucun
+# peigne, AUCUN PARTIEL AU-DESSUS DE 1 kHz TENU PLUS DE 40 ms (la règle anti-métal de 1096 reste) :
+#   1. la BASE : le coup de 1096 (corps charnu qui chute, chair, claque, crunch, salle courte) ;
+#   2. le SMACK : bruit BLANC filtré 1–4 kHz, TRÈS COURT (attaque 0,3 ms, −40 dB en 9 à 13 ms, coupé net à 15 ms) : le
+#      claquement large bande qui donne la présence (un bruit de 15 ms ne peut pas porter de note) ;
+#   3. le THUD : le corps MÉDIUM 200–600 Hz (bruit filtré, −60 dB en 45 à 95 ms selon le poids) : le coup dans la chair,
+#      entre le grave du corps et la claque ;
+#   4. le TRANSITOIRE renforcé : saturation douce de l'ensemble (tanh), PUIS les premières millisecondes gonflées
+#      (+5 à +6 dB, décroissance 3 ms) : une attaque plus raide que celle de 1096 ;
+#   5. une QUEUE TRÈS COURTE : au-delà de « queue » (léger 0,09 s, moyen 0,13, lourd 0,2, énorme 0,45) le coup s'éteint
+#      en 40 ms (la salle de 1096 n'en garde que le début) ;
+#   6. le DOUBLE IMPACT des coups lourds (et énormes) : le contact, puis l'ÉCRASEMENT 40 à 60 ms après (thud + corps plus
+#      grave + crunch + petit smack, −2 dB) ;
+#   7. le « WHOOMP » d'air juste avant le contact (whoomp_1097, posé par effets_son ; fini au contact ou au hit-stop) ;
+#   8. le BUS DES COUPS (bus_coups_1097) : compresseur (attaque 4 ms : le transitoire passe, le corps remonte) puis
+#      saturation douce ; la musique se creuse de −11 dB pendant 120 ms sous chaque coup (DUCK_1097) ;
+#   9. TROIS POIDS toujours distincts (léger < moyen < lourd : durée, grave), variation déterministe d'un coup à l'autre.
+POIDS_1097 = {'leger': {'smack': 0.95, 'thud': (0.75, 0.045), 'tr': 1.0, 'queue': 0.09, 'double': None},
+              'moyen': {'smack': 0.9, 'thud': (0.95, 0.065), 'tr': 0.9, 'queue': 0.13, 'double': None},
+              'lourd': {'smack': 0.85, 'thud': (1.05, 0.085), 'tr': 0.8, 'queue': 0.2, 'double': (0.05, 0.8)},
+              'enorme': {'smack': 0.8, 'thud': (1.1, 0.095), 'tr': 0.75, 'queue': 0.45, 'double': (0.055, 0.85)}}
+SMACK_1097 = {'lo': 1000.0, 'hi': 4000.0, 'max': 0.015}
+
+
+def _f_smack_1097(rng, sr, d40=0.011):
+    """1097 : le smack — bruit blanc filtré 1–4 kHz (Butterworth d'ordre 2), attaque 0,3 ms, −40 dB en d40 s, coupé net
+    à 15 ms (SMACK_1097['max']) ; aucune résonance."""
+    import numpy as np
+    k = int(SMACK_1097['max'] * sr)
+    t = np.arange(k) / sr
+    b = _s_filtre(rng.standard_normal(k + 256), sr, lo=SMACK_1097['lo'], hi=SMACK_1097['hi'])[256:]
+    env = np.minimum(1, t / 0.0003) * np.exp(-t * 4.6 / d40) * np.clip((SMACK_1097['max'] - t) / 0.0015, 0, 1)
+    return _f_norm(b * env)
+
+
+def _f_thud_1097(rng, sr, d60):
+    """1097 : le thud — le corps médium (bruit filtré 200–600 Hz), attaque 1 ms, −60 dB en d60 s."""
+    import numpy as np
+    t = _f_t(sr, d60 * 1.2)
+    b = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=200, hi=600))
+    return b * np.exp(-t * 6.9 / d60) * np.minimum(1, t / 0.001)
+
+
+def coup_combat_1097(rng, sr, son, variante, p, k=0):
+    """1097 : le coup « punchy » (mono, crête 1) — la base de 1096 + smack + thud + transitoire + queue courte (+ double
+    impact des coups lourds). Règle en tête du bloc."""
+    import numpy as np
+    base = coup_combat_1096(rng, sr, son, variante, p, k)
+    classe = SON_POIDS_1096.get(son, 'leger')
+    W = POIDS_1097[classe]
+    th = _f_thud_1097(rng, sr, W['thud'][1] * rng.uniform(0.9, 1.1))
+    sm = _f_smack_1097(rng, sr, rng.uniform(0.009, 0.013))
+    couches = [base, 1.0, th, W['thud'][0], sm, W['smack']]
+    queue = W['queue']
+    if W['double']:                                      # l'écrasement 40 à 60 ms après le contact
+        dly, g = W['double']
+        dly = float(np.clip(dly * rng.uniform(0.85, 1.15), 0.04, 0.06))
+        ec = _f_norm(_f_mix(_f_thud_1097(rng, sr, 0.07), 1.0, _f_corps_1096(rng, sr, 72 * p, 40 * p, 0.14, 0.05, 0.5), 0.9,
+                            _f_crunch_1096(rng, sr), 0.45, _f_smack_1097(rng, sr, 0.008), 0.5))
+        couches += [np.concatenate([np.zeros(int(dly * sr)), ec]), g]
+        queue = max(queue, dly + 0.12)
+    x = _f_norm(_f_mix(*couches))
+    x = np.tanh(1.6 * x) / np.tanh(1.6)                    # la saturation du coup
+    t = np.arange(len(x)) / sr
+    x = x * (1 + W['tr'] * np.exp(-t / 0.003))             # le transitoire gonflé (après la saturation : il reste raide)
+    kq = int((queue + 0.04) * sr)
+    if len(x) > kq:                                      # la queue très courte (s'éteint en 40 ms)
+        x = x[:kq]
+    x[int(queue * sr):] *= np.cos(np.linspace(0, np.pi / 2, len(x) - int(queue * sr))) ** 2
+    return _f_norm(_s_filtre(x, sr, lo=28))
+
+
+def whoomp_1097(rng, sr, d=0.07):
+    """1097 : le « whoomp » d'air juste avant le contact — bruit 150 → 700 Hz (passe-bas qui s'ouvre), crescendo, fini net
+    (posé pour finir au contact ou au hit-stop)."""
+    import numpy as np
+    k = max(64, int(d * sr))
+    u = np.arange(k) / k
+    b = _s_filtre_var(rng.standard_normal(k), 150 * (700 / 150) ** u, sr, 'pb', ordre=2, nfft=512, pas=128)
+    return _f_norm(_f_norm(b) * u ** 1.5 * np.minimum(1, (1 - u) * k / (0.003 * sr)))
+
+
+def bus_coups_1097(x, sr):
+    """1097 : le bus des coups (stéréo) — compression (−14 dB sous la crête, 3:1, attaque 4 ms : le transitoire passe,
+    relâche 90 ms), crête rendue, puis saturation douce (tanh)."""
+    import numpy as np
+    pk = float(np.abs(x).max())
+    if pk < 1e-9:
+        return x
+    y = _s_comp(x, sr, 20 * math.log10(pk) - 14.0, 3.0, 0.004, 0.09)
+    y = y * (pk / (float(np.abs(y).max()) + 1e-12))
+    return np.tanh(1.3 * y / pk) / np.tanh(1.3) * pk
+
+
+def _f_whomp_1096(rng, sr, d):
+    """1096 : le « whomp » (bouffée d'air grave) — bruit dont le passe-bas s'ouvre (200 → 700 Hz) puis se referme ; filtre
+    sans résonance."""
+    import numpy as np
+    k = int(d * sr)
+    u = np.arange(k) / k
+    fc = np.where(u < 0.35, 200 * (700 / 200) ** (u / 0.35), 700 * (220 / 700) ** ((u - 0.35) / 0.65))
+    b = _s_filtre_var(rng.standard_normal(k), fc, sr, 'pb', ordre=2, nfft=512, pas=128)
+    return _f_norm(_f_norm(b) * np.sin(np.pi * u) ** 0.7)
+
+
+def _f_pouf_1096(rng, sr, d):
+    """1096 : la bouffée sourde du projectile qui frappe la poitrine (bruit sous 900 Hz, attaque nette, 90 ms)."""
+    import numpy as np
+    t = _f_t(sr, d)
+    return _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=90, hi=900)) * np.exp(-t / (0.3 * d)) * np.minimum(1, t / 0.001)
+
+
+def whoosh_1096(rng, sr, classe, d):
+    """1096 : le whoosh du geste qui part — bruit en bande large (2,2 octaves, aucune note) dont le centre MONTE, et qui
+    monte en niveau ; plus court et plus clair pour un coup léger, plus long et plus grave pour un coup lourd."""
+    f0, f1 = {'leger': (450, 2000), 'moyen': (330, 1600), 'lourd': (220, 1200), 'enorme': (160, 1000)}.get(classe, (330, 1600))
+    return _f_souffle(rng, sr, max(0.04, d), f0, f1, larg=2.2)
+
+
+def sons_neutre_1096(B, S, g0, sr):
+    """1096 : le jeu neutre s'entend à peine — pour chaque saut (backdash, dash) : la semelle qui accroche au départ et
+    une réception légère (petit grave mat + claque de semelle, sans résonance)."""
+    for j, m in enumerate(S.get('neutre') or []):
+        if not m['saut']:
+            continue
+        rn = _rng_coup(g0, 1096, j)
+        pan = -0.35 if m['qui'] == 0 else 0.35
+        B.poser(m['t0'] - 0.01, _f_crissement(rn, sr), 0.16, pan)
+        B.poser(m['t1'], _f_mix(_f_corps_1096(rn, sr, 130.0, 80.0, 0.06, 0.02), 0.7, _f_claque_1096(rn, sr, 350.0, 2200.0, 0.02), 0.45), 0.22, pan)
+
+
+# 1097 (20/12/2026, Lucas : « Il faut améliorer le K.O. de la fin. ») — LE SON DU FINISH (règle avant FINISH_1097) :
+#   - le COMBO : chaque coup rapide a son whoosh, son whoomp d'air et son coup « punchy » (coup_combat_1097) ;
+#   - avant le coup final : la musique coupe (silence tendu de 0,3 s : sections_son), un WHOOSH GRAVE QUI MONTE pendant
+#     l'armé au ralenti (bruit dont la bande monte de 70 à 900 Hz, grondement sous 120 Hz qui enfle) ;
+#   - l'IMPACT FINAL ÉNORME (impact_final_1097) : sub-grave qui plonge (62 → 28 Hz), claque charnue (chair + claque de
+#     1096 + smack), crunch, écrasement, boom ; aucun métal (ni cercle, ni FM, ni partiel aigu tenu) ;
+#   - l'ÉCHO DE SALLE LONG (2,4 s, sombre : sous 1,5 kHz, un bruit qui suit l'énergie de l'impact : aucune résonance) et
+#     trois échos espacés assombris ; le RALENTI SONORE (le même impact lu à 0,4 : plus long et plus grave) ;
+#   - la CHUTE du perdant : le corps au sol, le REBOND (plus léger), la GLISSADE (frottement bruité qui ralentit) ;
+#   - le stinger du K.O. et la fanfare sont dans la musique ; la clameur maximale dans la foule ; les canons à confettis.
+def whoosh_grave_1097(rng, sr, d):
+    """1097 : le whoosh grave qui monte pendant l'armé du coup final (bande large qui monte de 70 à 900 Hz, crescendo,
+    grondement sous 120 Hz) — fini net (le hit-stop suit)."""
+    import numpy as np
+    k = max(256, int(d * sr))
+    u = np.arange(k) / k
+    b = _s_filtre_var(rng.standard_normal(k), 70 * (900 / 70) ** (u ** 1.4), sr, 'bande', larg=2.0, nfft=2048, pas=256)
+    gr = _f_norm(_s_filtre(rng.standard_normal(k), sr, lo=30, hi=120))
+    x = _f_norm(b) * u ** 1.6 + 0.6 * gr * u ** 2.2
+    return _f_norm(x * np.minimum(1, (1 - u) * k / (0.004 * sr)))
+
+
+def impact_final_1097(rng, sr):
+    """1097 : l'impact final énorme (mono, crête 1) — coup énorme punchy (double impact compris), sub-grave qui plonge,
+    claque charnue, crunch, boom ; tout sous 4 kHz (le smack), rien de tonal au-dessus de 1 kHz."""
+    import numpy as np
+    coup = coup_combat_1097(rng, sr, 'ko', None, 0.85)
+    t = _f_t(sr, 1.5)
+    f = 28 + (62 - 28) * np.exp(-t / 0.18)
+    sub = np.sin(2 * np.pi * np.cumsum(f) / sr) * np.exp(-t / 0.42) * np.minimum(1, t / 0.002)
+    sub = _s_filtre(np.tanh(1.3 * sub) / np.tanh(1.3), sr, hi=140)
+    chair = _f_mix(_f_chair_1096(rng, sr, 0.1, 1.0), 1.0, _f_claque_1096(rng, sr, 260.0, 2200.0, 0.07), 0.8)
+    x = _f_mix(coup, 1.0, sub, 0.95, chair, 0.45, _f_crunch_1096(rng, sr, 0.024), 0.3, _f_boom(rng, sr, 1.6, 55), 0.5)
+    return _f_norm(_s_filtre(x, sr, lo=24))
+
+
+def sons_finish_1097(B, I, S, fz, g0, sr, n):
+    """1097 : les bruitages du finish (combo, whoosh grave, impact final, échos, ralenti sonore, chute, confettis)."""
+    import numpy as np
+    pan = 0.4 if S['gagnant'] == 0 else -0.4              # le coup tombe sur le perdant
+    for j, c in enumerate(fz['coups']):
+        rc = _rng_coup(g0, 1097, j)
+        sil = HITSTOP_1095[c['classe']][0]
+        dw = {'leger': 0.1, 'moyen': 0.14}.get(c['classe'], 0.14)
+        B.poser(c['t'] - sil - 0.006 - dw, _f_whoosh_1095(rc, sr, c['classe'], dw), 0.45, -pan * 0.6)
+        B.poser(c['t'] - sil - 0.06, whoomp_1097(rc, sr, 0.06), 0.3, -pan * 0.4)
+        I.poser(c['t'], coup_combat_1097(rc, sr, c['son'], None, 2 ** ((2 * j - 1) / 12)), 0.95, pan * 0.8)
+    tc, w0 = fz['tc'], fz['arme']
+    rk = _rng_coup(g0, 5, 1097)
+    sil = HITSTOP_1095['enorme'][0]
+    B.poser(w0, whoosh_grave_1097(rk, sr, max(0.1, tc - sil - w0)), 0.8, -pan * 0.3)
+    B.poser(tc - sil - 0.08, whoomp_1097(rk, sr, 0.08), 0.45, -pan * 0.3)
+    imp = impact_final_1097(rk, sr)
+    I.poser(tc, imp, 1.2, pan * 0.3)
+    salle = _f_salle_1096(imp, rk, sr, d=2.4, hi=1500.0)  # l'écho de salle long (sombre)
+    I.poser(tc, salle, 0.32)
+    for j, (dt, gn) in enumerate(((0.21, 0.32), (0.42, 0.2), (0.66, 0.12))):   # trois échos espacés, assombris
+        I.poser(tc + dt, _s_filtre(imp, sr, hi=1200 - 250 * j), gn, (-0.5, 0.5, -0.3)[j])
+    I.poser(tc + 0.05, _f_ralentir(imp, 0.4), 0.55)       # le ralenti sonore : le même impact étiré, grave
+    B.poser(tc + 0.04, _f_ralentir(_f_souffle(rk, sr, 0.35, 2500, 300, monte=False), 0.5), 0.3)
+    # la chute : le corps au parquet, le rebond, la glissade
+    pl = pan * 0.6
+    B.poser(fz['sol'], _f_mix(coup_combat_1097(rk, sr, 'genou', None, 0.8), 1.0, _f_corps(sr, 70, 28, 0.5, 0.12, 3.0), 0.6), 0.85, pl)
+    B.poser(fz['rebond'], _f_mix(_f_thud_1097(rk, sr, 0.08), 1.0, _f_corps_1096(rk, sr, 110.0, 60.0, 0.12, 0.04), 0.8,
+                                 _f_smack_1097(rk, sr, 0.008), 0.3), 0.55, pl)
+    dg = max(0.1, fz['repos'] - fz['rebond'])
+    tg = _f_t(sr, dg)
+    fr = _f_norm(_s_filtre(rk.standard_normal(len(tg)), sr, lo=250, hi=2200)) * (1 - tg / dg) ** 1.5 * np.minimum(1, tg / 0.01)
+    fr = fr * (0.6 + 0.4 * np.abs(np.sin(2 * np.pi * 9 * tg)))   # le frottement irrégulier du maillot sur le parquet
+    B.poser(fz['rebond'] + 0.01, fr, 0.22, pl)
+    for j in range(10):                                   # les canons à confettis
+        B.poser(fz['confettis'] + 0.04 * j, _f_mix(_f_smack_1097(rk, sr, 0.006), 1.0, _f_claque(rk, sr, 800, 4000, 0.01), 0.6), 0.3,
+                float(rk.uniform(-0.8, 0.8)))
 
 
 def effets_son(S, n, sr=48000):
@@ -3966,7 +4913,7 @@ def effets_son(S, n, sr=48000):
     # l'accroche
     B.poser(0.0, _f_souffle(rg, sr, 0.5, 6000, 300, monte=False), 0.5)
     B.poser(0.0, _f_transitoire(rg, sr, 2000, 0.004), 0.8)
-    B.poser(0.95, _f_coup_1088(_rng_coup(g0, 1), sr, '2', 'crochet', 0.9), 0.75)          # « VS »
+    I.poser(0.95, coup_combat_1097(_rng_coup(g0, 1), sr, 'crochet', None, 0.9), 0.75)    # « VS » (1096 : un coup de combat ; 1097 : punchy)
     B.poser(0.95 - 0.25, _f_souffle(rg, sr, 0.25, 500, 3500), 0.4)
     for r in S['rounds']:
         rr = _rng_coup(g0, 2, r['q'])
@@ -4005,7 +4952,9 @@ def effets_son(S, n, sr=48000):
         su = next((x for x in S.get('supers') or [] if x['i'] == i), None)
         if su:                                           # 1093 : le super tir (son propre son), puis le panier
             sons_feu_1094(B, su, _rng_coup(g0, 1093, i), pan, sr)      # 1094 : la boule de feu
-            sons_basket_1090(B, S, i, a, rc, pan, sr)
+            Bb = _Piste(n, sr)                                         # 1096 : le panier, derrière (BASKET_1096)
+            sons_basket_1090(Bb, S, i, a, rc, pan, sr)
+            B.x += Bb.x * BASKET_1096
             continue
         m_ = imps[i] if i < len(imps) else {'son': g_, 'classe': 'leger', 'silence': 0.0}
         if g_ != 'lf':
@@ -4016,7 +4965,10 @@ def effets_son(S, n, sr=48000):
             fin_w = t - m_['silence'] - 0.006
             dw = min(dw, max(0.04, fin_w - (t - pre)))
             B.poser(fin_w - dw, _f_whoosh_1095(rc, sr, m_['classe'], dw), 0.42 if m_['classe'] == 'leger' else 0.5, -pan * 0.6)
-        coup = _f_coup_1095(rc, sr, m_['son'], v_, p) * IMPACT_COMBAT_1095   # 1095 : le coup de combat, à plein niveau
+        coup = coup_combat_1097(rc, sr, m_['son'], v_, p) * IMPACT_COMBAT_1095   # 1095 : le coup de combat ; 1097 : « punchy »
+        if g_ != 'lf':                                   # 1097 : le whoomp d'air juste avant le contact (fini au hit-stop)
+            dwm = {'leger': 0.05, 'moyen': 0.065, 'lourd': 0.08}.get(m_['classe'], 0.07)
+            B.poser(t - m_['silence'] - dwm, whoomp_1097(rc, sr, dwm), 0.3, -pan * 0.4)
         B, B_reste = I, B                                                     # (le coup et son choc vont sur la piste des impacts)
         if g_ == '3':
             vol = min(0.3, max(0.1, pre * 0.45))
@@ -4045,9 +4997,13 @@ def effets_son(S, n, sr=48000):
         else:
             B.poser(t, coup, 0.9 * gn, pan)
         B = B_reste
-        sons_basket_1090(B, S, i, a, rc, pan, sr)              # 1090 : d'abord le basket (swish, cercle, smack, rebonds)
+        # 1090 : le basket (swish, cercle, smack, rebonds) ; 1096 : plus discret, derrière le coup (BASKET_1096)
+        Bb = _Piste(n, sr)
+        sons_basket_1090(Bb, S, i, a, rc, pan, sr)
+        B.x += Bb.x * BASKET_1096
     sons_esquives_1094(B, S, g0, sr)                      # 1094 : les esquives (souffle, aucun choc)
     sons_chutes_1094(B, S, g0, sr)                        # 1094 : les chutes au parquet, les relevés
+    sons_neutre_1096(B, S, g0, sr)                        # 1096 : les sauts du jeu neutre (départ, réception)
     if gel:                                               # le gel : souffle qui retombe, souffle inversé, la reprise
         # 1093 (19/12/2026, Lucas : « Le son des sifflets n'est pas bon. ») : plus d'anneau aigu (2 217 et 3 326 Hz tenus
         # 0,8 s) : un souffle qui retombe et un « whoomp » grave (le temps qui s'arrête)
@@ -4056,7 +5012,7 @@ def effets_son(S, n, sr=48000):
                                           _f_corps(sr, 120, 55, 0.6, 0.22, 1.6), 0.6), 0.6)
         rgl = _rng_coup(g0, 3)
         B.poser(gel['t0'] + 0.2, _f_souffle(rgl, sr, gel['t1'] - gel['t0'] - 0.2, 200, 8000), 0.4)
-        B.poser(gel['t1'], _f_coup_1088(rgl, sr, '2', 'crochet', 0.8), 0.6)
+        I.poser(gel['t1'], coup_combat_1097(rgl, sr, 'crochet', None, 0.8), 0.6)          # 1096 : un coup de combat ; 1097 : punchy
     if ral:                                               # le ralenti : aspiration, cœur, le coup rejoué grave
         a = att[ral['i']]
         rrl = _rng_coup(g0, 4)
@@ -4064,28 +5020,34 @@ def effets_son(S, n, sr=48000):
         for j in range(3):
             B.poser(ral['t0'] + 0.25 + 0.62 * j, _f_coeur(sr), 0.9)
         tc = t_ralenti_impact(ral)
-        lent = _f_ralentir(_f_coup_1088(_rng_coup(g0, 10, ral['i']), sr, a['genre'], a.get('variante'), 1.0), 0.5)
-        B.poser(tc, lent, 0.9 * IMPACT_COMBAT_1090)
+        # 1096 : le coup rejoué est le coup de combat (avant : le coup de 1088, cercle compris sur un dunk)
+        son_r = imps[ral['i']]['son'] if ral['i'] < len(imps) else a['genre']
+        lent = _f_ralentir(coup_combat_1096(_rng_coup(g0, 10, ral['i']), sr, 'ko' if son_r == 'feu' else son_r, a.get('variante'), 1.0), 0.5)
+        I.poser(tc, lent, 0.9 * IMPACT_COMBAT_1090)                                     # 1096 : piste des coups
         B.poser(tc, _f_ralentir(signature_1090(_rng_coup(g0, 11, ral['i']), sr, a), 0.6), 0.75)   # 1090 : le panier, au ralenti
         B.poser(tc, _f_boom(rrl, sr, 2.0, 60), 0.45)
         B.poser(ral['t1'] - 0.3, _f_souffle(rrl, sr, 0.3, 4000, 400, monte=False), 0.4)
     # le K.O. : l'impact, le genou, la chute, les confettis
     rk = _rng_coup(g0, 5)
-    # 1095 : l'impact ÉNORME (marteau + craquement + sub qui plonge), ses ÉCHOS ping-pong, puis le RALENTI SONORE
-    tko = ko + 0.35
-    enorme = _f_norm(_f_mix(_f_coup_1088(rk, sr, 'dunk', 'marteau', 0.85), 1.0, _f_craquement_1095(rk, sr), 0.7,
-                            _f_boom(rk, sr, 1.8, 60), 0.9, _f_whomp_1095(rk, sr, 0.14), 0.5))
-    I.poser(tko, enorme, 1.15)
-    I.poser(tko, _f_transitoire(rk, sr, 1800, 0.004), 0.9)
-    I.x += _s_pingpong(_s_place_1095(enorme, int(tko * sr), n), 0.16, 0.5, sr, 4) * 0.45
-    B.poser(tko + 0.06, _f_ralentir(_f_coup_1088(rk, sr, 'dunk', 'marteau', 0.85), 0.42), 0.5)
-    B.poser(tko + 0.04, _f_ralentir(_f_souffle(rk, sr, 0.35, 2500, 300, monte=False), 0.5), 0.35)
-    B.poser(ko + 0.8, _f_mix(_f_corps(sr, 80, 30, 0.35, 0.1, 2.5), 1.0, _f_claque(rk, sr, 300, 1800, 0.02), 0.4), 0.7, 0.3)
-    B.poser(ko + 1.85, _f_mix(_f_corps(sr, 70, 28, 0.5, 0.12, 3.0), 1.0, _f_claque(rk, sr, 200, 1500, 0.03), 0.5,
-                              _f_panneau(rk, sr), 0.2), 0.85, 0.3)
-    for j in range(10):
-        B.poser(ko + 0.95 + 0.04 * j, _f_mix(_f_transitoire(rk, sr, 1500, 0.003), 1.0, _f_claque(rk, sr, 800, 4000, 0.01), 0.6), 0.3,
-                float(rk.uniform(-0.8, 0.8)))
+    fz = S.get('finish')
+    if fz:                                                # 1097 : le finish (combo, ralenti, gel, projection)
+        sons_finish_1097(B, I, S, fz, g0, sr, n)
+    else:
+        # 1095 : l'impact ÉNORME (marteau + craquement + sub qui plonge), ses ÉCHOS ping-pong, puis le RALENTI SONORE
+        tko = ko + 0.35
+        # 1096 : l'impact énorme est un coup de combat ÉNORME (avant : le coup de dunk de 1088, son CERCLE compris — un K.O.
+        # qui tintait, dans ses échos et dans son ralenti) ; le sub qui plonge reste, les échos sont assombris (sous 1,2 kHz)
+        enorme = _f_norm(_f_mix(coup_combat_1096(rk, sr, 'ko', None, 0.85), 1.0, _f_boom(rk, sr, 1.8, 60), 0.9))
+        I.poser(tko, enorme, 1.15)
+        I.x += _s_stereo(_f_echo_1096(_s_place_1095(enorme, int(tko * sr), n), sr, 0.35)[:n] - _s_place_1095(enorme, int(tko * sr), n), 0.0) * 0.5
+        I.poser(tko + 0.06, _f_ralentir(coup_combat_1096(rk, sr, 'ko', None, 0.85), 0.42), 0.5)
+        B.poser(tko + 0.04, _f_ralentir(_f_souffle(rk, sr, 0.35, 2500, 300, monte=False), 0.5), 0.35)
+        B.poser(ko + 0.8, _f_mix(_f_corps(sr, 80, 30, 0.35, 0.1, 2.5), 1.0, _f_claque(rk, sr, 300, 1800, 0.02), 0.4), 0.7, 0.3)
+        B.poser(ko + 1.85, _f_mix(_f_corps(sr, 70, 28, 0.5, 0.12, 3.0), 1.0, _f_claque(rk, sr, 200, 1500, 0.03), 0.5,
+                                  _f_panneau(rk, sr), 0.2), 0.85, 0.3)
+        for j in range(10):
+            B.poser(ko + 0.95 + 0.04 * j, _f_mix(_f_transitoire(rk, sr, 1500, 0.003), 1.0, _f_claque(rk, sr, 800, 4000, 0.01), 0.6), 0.3,
+                    float(rk.uniform(-0.8, 0.8)))
     # la fiche, la fin
     B.poser(S['carte'] + 0.1, _f_souffle(rk, sr, 0.4, 5000, 400, monte=False), 0.4)
     for j, dt in enumerate((0.3, 0.65)):
@@ -4096,8 +5058,11 @@ def effets_son(S, n, sr=48000):
     # 1095 : le HIT-STOP — tout se tait 30 à 60 ms avant les gros coups (la réverbe aussi), les impacts claquent ensuite
     # (la porte s'ouvre À l'instant du coup : le coup lui-même n'est jamais coupé ; les queues des coups précédents, si)
     porte = porte_hitstop_1095(silences_son_1095(S), n, sr, plancher=0.0)
-    x = B.x + I.x
-    return (x + _s_conv(x, ir) * 0.16) * porte[:, None]
+    # 1096 : les coups ont leur réverbe courte de salle (coup_combat_1096) : ils ne passent plus par la grande réverbe de
+    # 1,3 s (un coup qui « sonne » dans une halle) ; un soupçon seulement (−14 dB par rapport à avant) pour la cohésion
+    # 1097 : le bus des coups (compression qui laisse passer le transitoire, saturation douce)
+    I.x = bus_coups_1097(I.x, sr)
+    return (B.x + _s_conv(B.x, ir) * 0.16 + I.x + _s_conv(I.x, ir) * 0.032) * porte[:, None]
 
 
 def _f_clameur(rng, sr, d, force):
@@ -4194,7 +5159,12 @@ def foule_son(S, n, sr=48000):
         niv[(tt >= gel['t0'] + 0.04) & (tt < gel['t1'])] *= 0.3
     if ral:
         niv[(tt >= ral['t0']) & (tt < ral['t1'])] *= 0.55
-    niv[(tt >= S['rounds'][-1]['t_fin'] + 0.3) & (tt < ko + 0.35)] *= 0.35      # la salle retient son souffle
+    fz = S.get('finish')
+    if fz:                                               # 1097 : la salle retient son souffle jusqu'au combo, puis au coup final
+        niv[(tt >= S['rounds'][-1]['t_fin'] + 0.3) & (tt < fz['coups'][0]['t'])] *= 0.35
+        niv[(tt >= fz['silence'][0]) & (tt < fz['ko_txt'])] *= 0.25
+    else:
+        niv[(tt >= S['rounds'][-1]['t_fin'] + 0.3) & (tt < ko + 0.35)] *= 0.35      # la salle retient son souffle
     for su in S.get('supers') or []:                     # 1093 : pendant la charge, la salle retient son souffle puis monte
         m = (tt >= su['t0']) & (tt < su['t'])
         niv[m] *= 0.45 + 0.55 * np.clip((tt[m] - su['t0']) / max(0.05, su['t'] - su['t0']), 0, 1) ** 1.5
@@ -4254,11 +5224,23 @@ def foule_son(S, n, sr=48000):
             F.poser(ev['t_sol'] + 0.02, _f_clameur(_rng_coup(g0, 1095, j), sr, 1.4, 0.8), 0.8, -0.25 if ev['qui'] == 0 else 0.25)
     # 1094 : la corne finale, puis la CLAMEUR de la salle qui enfle jusqu'au K.O.
     rfin = _rng_coup(g0, 1094, 99)
-    F.poser(S['rounds'][-1]['t_fin'] + 0.22, _f_clameur(rfin, sr, max(1.2, ko + 0.5 - S['rounds'][-1]['t_fin']), 1.0), 0.75)
     rk = _rng_coup(g0, 5)
-    F.poser(ko + 0.38, _f_clameur(rk, sr, 4.0, 1.4))
-    F.poser(ko + 0.4, _f_ohhh(rk, sr, 1.2, montant=True, voix=18), 0.6)
-    F.poser(ko + 0.6, _f_applaudissements(rk, sr, 4.5, 420, 1.0))
+    if fz:
+        # 1097 : la clameur enfle sur le combo (« OHHH » qui monte à chaque coup), se tait au silence tendu, puis la
+        # CLAMEUR MAXIMALE quand « K.O. » claque (deux clameurs, toute la salle debout), applaudissements nourris
+        F.poser(S['rounds'][-1]['t_fin'] + 0.22, _f_clameur(rfin, sr, max(1.0, fz['silence'][0] - S['rounds'][-1]['t_fin'] - 0.2), 0.9), 0.6)
+        for j, c in enumerate(fz['coups']):
+            F.poser(c['t'] + 0.02, _f_ohhh(_rng_coup(g0, 1097, 50 + j), sr, 0.5, montant=True, voix=14), 0.35 + 0.15 * j)
+        F.poser(fz['tc'] + 0.05, _f_ohhh(rk, sr, 0.9, montant=True, voix=18), 0.5)
+        F.poser(fz['ko_txt'], _f_clameur(rk, sr, 4.2, 1.6), 1.3)
+        F.poser(fz['ko_txt'] + 0.05, _f_clameur(_rng_coup(g0, 1097, 99), sr, 3.6, 1.4), 1.0, 0.3)
+        F.poser(fz['ko_txt'] + 0.25, _f_applaudissements(rk, sr, 4.5, 460, 1.0))
+        F.poser(fz['gagne'], _f_clameur(_rng_coup(g0, 1097, 98), sr, 2.0, 1.2), 0.8, -0.3)
+    else:
+        F.poser(S['rounds'][-1]['t_fin'] + 0.22, _f_clameur(rfin, sr, max(1.2, ko + 0.5 - S['rounds'][-1]['t_fin']), 1.0), 0.75)
+        F.poser(ko + 0.38, _f_clameur(rk, sr, 4.0, 1.4))
+        F.poser(ko + 0.4, _f_ohhh(rk, sr, 1.2, montant=True, voix=18), 0.6)
+        F.poser(ko + 0.6, _f_applaudissements(rk, sr, 4.5, 420, 1.0))
     F.poser(S['carte'] + 0.1, _f_applaudissements(rk, sr, 4.0, 250, 0.45))
     F.poser(S['fin'], _f_applaudissements(rk, sr, 2.0, 150, 0.4))
     x = out + F.x
@@ -4304,13 +5286,15 @@ def impacts_son(S):
     out = [a['t'] for a in S['attaques']]
     if S.get('ralenti'):
         out.append(t_ralenti_impact(S['ralenti']))
-    return sorted(out + [S['ko'] + 0.35])
+    if S.get('finish'):                                  # 1097 : les coups du combo (la musique se creuse dessous aussi)
+        out += [c['t'] for c in S['finish']['coups']]
+    return sorted(out + [impact_ko_1097(S)])
 
 
 def _cle_son(S):
     """La clé de cache de la bande-son : tout ce qui la détermine (instants, genres, variantes, graine)."""
     brut = json.dumps([S['id'], S['duree'], S['ko'], S['carte'], S['fin'], S['rounds'], S.get('ralenti'), S.get('gel'), S.get('supers'),
-                       S.get('esquives'), S.get('reculs'),                         # 1094
+                       S.get('esquives'), S.get('reculs'), S.get('finish'),       # 1094 ; 1097 : le finish
                        [(a['t0'], a['t'], a['t1'], a['genre'], a.get('variante'), a['qui'], a['pts']) for a in S['attaques']]],
                       sort_keys=True, default=str)
     return hashlib.sha256(brut.encode()).hexdigest()

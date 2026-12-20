@@ -256,7 +256,8 @@ const out = R(`(() => {
     const J = posesDeG(x, tempsScene(x))(x)[a.qui];
     o.ballons.push(J.ballonM ? lenG(sbG(scG(J.ballonM, 1 / KG), monde(J, O.k.hand_r))) : 99); });
   // le K.O. : le perdant allongé (balayé, Sweep_Fall), le gagnant bras levés (1089)
-  const tk = S.ko + 2.5, K = posesDeG(tk, tempsScene(tk))(tempsScene(tk).T);
+  // 1097 : avec le finish, la victoire captée vient après le combo et la projection (S.finish.victoire)
+  const tk = S.finish ? Math.min(S.carte - 0.05, S.finish.victoire + 0.8) : S.ko + 2.5, K = posesDeG(tk, tempsScene(tk))(tempsScene(tk).T);
   o.ko = K.map(j => ({bassin: monde(j, kp)[1], mains: Math.max(monde(j, O.k.hand_l)[1], monde(j, O.k.hand_r)[1]), tete: monde(j, O.k.Head)[1]}));
   o.gagnant = S.gagnant;
   // la garde captée (Boxing) : pieds au sol, mains hautes
