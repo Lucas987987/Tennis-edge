@@ -61,6 +61,16 @@ corne finale grave de 1,8 s suivie de la clameur ; rien de tonal au-dessus de 1,
 MANQUÉS du jeu par jeu (règle avant ESQ_1094 : tirs_manques_1094, choix_esquives_1094) ; LE RECUL RÉEL ET LES CHUTES
 (règle avant RECUL_1094 : reculs_1094) ; LA BOULE DE FEU (la « passe de feu », même règle que le super tir : FEU_1094,
 sons_feu_1094 ; le spectacle dans la scène gl) ; étiquette « +2 · BOULE DE FEU ! ».
+1095 (20/12/2026, Lucas : « Il faut changer la musique qui est en fond. Ça ne colle pas aux musiques de basket ou de
+combat. Il faut améliorer le son des attaques également. Inspire-toi des matchs de basket et des jeux de combat. » + neuf
+nouvelles animations Mixamo) : LA MUSIQUE refaite (bloc 1095 avant musique : « salle de basket + jeu de combat arcade »,
+156 BPM, mi mineur — groove funk / hip-hop, claps de foule, orgue à tirettes, cuivres en stabs, basse slap, guitare
+saturée, synthé, taiko, hit orchestral ; break au gel et à la charge de la boule de feu, drop au super pouvoir et au
+K.O.) ; le détecteur anti-sifflet reconnaît les timbres riches (composantes_tonales_1093(riches=True)) et reste strict
+pour les effets ; LES SONS DES ATTAQUES façon jeu de combat (bloc 1095 avant effets_son : impact en couches, coups
+légers / moyens / lourds selon le geste capté joué par la scène, whoosh, block mat, HIT-STOP sonore en phase avec le
+micro-gel d'images de la scène gl : règle avant HITSTOP_1095, impacts_1095) ; LES CHUTES CAPTÉES (CHUTE_1095) ; dans la
+scène gl : coups reçus, esquives, chutes et relevé captés, et la correction des à-coups de pose.
 
 LIMITES (Lucas, non négociables) : aucun personnage, costume, décor, effet signature ou nom d'une œuvre existante ;
 aucune ressemblance avec un vrai joueur (ni photo, ni visage, ni silhouette imitée) ; aucun logo d'équipe ou de ligue,
@@ -964,6 +974,75 @@ CHUTE_1094 = {'sol': 1.3, 'genou': 0.75, 'vol': 0.3, 'releve': 0.55, 'au_sol': (
               'genou_vol': 0.22, 'genou_bas': 0.08, 'genou_releve': 0.3, 'suivi': 2.6, 'marge': 0.12}
 
 
+# 1095 (20/12/2026, Lucas : « Il faut améliorer le son des attaques également. Inspire-toi des matchs de basket et des
+# jeux de combat. ») — LES IMPACTS. RÈGLE (écrite avant le code ; impacts_1095 la calcule, la scène gl et le son la lisent) :
+#   - chaque attaque a une CLASSE de coup, d'après le geste capté que la scène joue (le même choix : COUPS_1095 = COUPS_G
+#     de la scène, même hache) : léger (direct, jab, lancer franc), moyen (crochet du droit, coude, contre, 3 points),
+#     lourd (coup de pied, genou, dunk), énorme (boule de feu, K.O.) ;
+#   - le son du coup suit le geste : direct = sec et rapide, crochet = plus lourd, coup de pied = « whomp » + claque,
+#     genou / coude = craquement, contre = « block » mat (bloc 1095 de la bande-son) ;
+#   - HIT-STOP : sur les coups moyens, lourds et énormes, un micro-silence de 30 à 60 ms AVANT l'impact (la musique, la
+#     foule et les bruitages s'effacent, puis tout claque à l'instant du coup) et, dans la scène gl, un micro-gel de 2 ou 3
+#     images À l'impact (les deux joueurs figés sur l'image du contact, puis ils rattrapent le temps en 0,15 s : aucun
+#     instant d'attaque ne bouge) ; pas de gel d'image sur le panier décisif (déjà gelé), le ralenti, la boule de feu, ni
+#     quand le coup fait tomber (la chute captée a son propre temps ; le micro-silence sonore, lui, reste).
+HITSTOP_1095 = {'leger': (0.0, 0), 'moyen': (0.035, 2), 'lourd': (0.05, 3), 'enorme': (0.06, 3)}   # (silence s, images de gel)
+RATTRAPE_1095 = 0.15                                 # après le gel : les poses rattrapent le temps en 0,15 s
+COUPS_1095 = {'direct': ('DU_Direct', 'DU_Jab', 'DU_Droit'), 'crochet': ('DU_Coude', 'DU_Coude2', 'DU_Droit'),
+              'pied': ('DU_PiedFace', 'DU_PiedCirc', 'DU_Croissant', 'DU_Genou')}
+SON_GESTE_1095 = {'DU_Direct': 'direct', 'DU_Jab': 'direct', 'DU_Droit': 'crochet', 'DU_Coude': 'coude', 'DU_Coude2': 'coude',
+                  'DU_PiedFace': 'pied', 'DU_PiedCirc': 'pied', 'DU_Croissant': 'pied', 'DU_Genou': 'genou'}
+CLASSE_SON_1095 = {'direct': 'leger', 'crochet': 'moyen', 'coude': 'moyen', 'pied': 'lourd', 'genou': 'lourd', 'lf': 'leger',
+                   'contre': 'moyen', '3': 'moyen', 'dunk': 'lourd', 'feu': 'enorme', 'ko': 'enorme'}
+
+
+def hache_js(a, b=0):
+    """1095 : la hache de la scène (basket/video_duel_scene.html, hache) — mêmes opérations 32 bits."""
+    def imul(x, y):
+        return ((x & 0xFFFFFFFF) * (y & 0xFFFFFFFF)) & 0xFFFFFFFF
+    h = imul(int(a), 374761393) ^ imul(int(b) + 1013, 668265263)
+    h = imul(h ^ (h >> 13), 1274126177)
+    return ((h ^ (h >> 16)) & 0xFFFFFFFF) / 4294967296.0
+
+
+def geste_capte_1095(a, i):
+    """1095 : le geste capté que la scène gl joue pour le panier à 2 points i (planG : COUPS_G[variante], hache(i, 1090))."""
+    if a['genre'] != '2':
+        return None
+    v = a.get('variante') or ('direct', 'crochet', 'pied')[int(hache_js(i, 41) * 3) % 3]
+    L = COUPS_1095.get(v) or COUPS_1095['direct']
+    return L[int(hache_js(i, 1090) * len(L)) % len(L)]
+
+
+def impacts_1095(S):
+    """1095 : la classe, le son et le hit-stop de chaque attaque (règle ci-dessus) → S['impacts'] (ordre du match)."""
+    sup = {su['i'] for su in S.get('supers') or []}
+    ral = (S.get('ralenti') or {}).get('i')
+    chutes = {ev['i'] for ev in S.get('reculs') or [] if ev['type'] in ('sol', 'roulade', 'genou')}
+    out = []
+    for i, a in enumerate(S['attaques']):
+        g = geste_capte_1095(a, i)
+        son = 'feu' if i in sup else (SON_GESTE_1095.get(g, 'direct') if a['genre'] == '2' else a['genre'])
+        classe = CLASSE_SON_1095[son]
+        sil, gel = HITSTOP_1095[classe]
+        if a.get('gel') or i == ral or i in sup or i in chutes:
+            gel = 0                                      # (déjà gelé, au ralenti, la boule de feu, ou il tombe : la chute captée a son temps)
+        # le gel et le rattrapage tiennent dans l'après du coup (le geste finit à sa place) : 2 images dès 0,15 s
+        # d'après, 3 images dès 0,2 s ; le rattrapage dans les 85 % de l'après
+        post = max(0.0, a['t1'] - a['t'] - (a.get('gel') or 0))
+        gel = min(gel, int(0.45 * post * 30 + 1e-6))
+        ratt = round(max(0.05, min(RATTRAPE_1095, 0.85 * post - gel / 30)), 4) if gel else 0.0
+        out.append({'i': i, 't': a['t'], 'geste': g, 'son': son, 'classe': classe, 'silence': sil, 'gel': gel, 'rattrape': ratt})
+    return out
+
+
+# 1095 (20/12/2026, Lucas : 9 nouvelles animations, « chutes (Falling_Down, Shoulder_Hit_And_Fall) puis relevé
+# (Getting_Up) pour les gros coups et la boule de feu ») : les chutes sont CAPTÉES (scène gl) ; la boule de feu projette
+# (0,28 s de vol), le corps glisse sur le dos (0,3 s, 0,6 m), puis le relevé capté (0,5 s) ; la chute « sol » (dunk, plus
+# gros 3 points) garde la règle de 1094 et gagne jusqu'à 0,3 s de relevé quand le temps le permet.
+CHUTE_1095 = {'projete': {'vol': 0.28, 'glisse': 0.3, 'releve': 0.5, 'sonne': 0.3, 'min': 0.7, 'D2': 0.6}, 'releve_plus': 0.3}
+
+
 def plus_gros_3_1094(att):
     """1094 : l'indice du « plus gros 3 points » de la vidéo (hors boule de feu) : la plus grosse série en cours, puis le
     4e quart-temps ou la prolongation, puis le plus tard ; None sans 3 points."""
@@ -1040,19 +1119,23 @@ def reculs_1094(S):
         elif genre == 'dunk' or i == gros3:
             chute = 'sol' if avail >= C['sol'] else 'genou' if avail >= C['genou'] else None
         if chute == 'roulade':
-            base = R['vol'] + R['roule'] + R['releve']
+            # 1095 : la boule de feu PROJETTE au sol (chute captée), le corps GLISSE sur le dos (D2, juste après l'impact au
+            # sol), reste un instant sonné, puis se RELÈVE (Getting_Up capté) — plus de roulade arrière construite
+            R = CHUTE_1095['projete']
+            base = R['vol'] + R['glisse'] + R['releve']
             k = max(R['min'], min(1.0, avail / base))
             sonne = max(0.0, min(R['sonne'], avail - base - 0.3)) if k >= 1.0 else 0.0
             t_out = t + R['vol'] * k
-            ev.update(type='roulade', t_out=t_out, t_sol=t_out, t_roule0=t_out + sonne, D2=R['rayon'] * 1.5 * math.pi)
-            ev['t_roule1'] = ev['t_roule0'] + R['roule'] * k
-            ev['t_rel0'] = ev['t_roule1']
+            ev.update(type='roulade', t_out=t_out, t_sol=t_out, t_roule0=t_out, D2=R['D2'])
+            ev['t_roule1'] = ev['t_roule0'] + R['glisse'] * k
+            ev['t_rel0'] = ev['t_roule1'] + sonne
             ev['t_debout'] = ev['t_rel0'] + R['releve'] * k
         elif chute == 'sol':
             t_out = t + C['vol']
             au_sol = max(C['au_sol'][0], min(C['au_sol'][1], avail - 1.25))
             ev.update(type='sol', t_out=t_out, t_sol=t_out, t_rel0=t_out + au_sol)
-            ev['t_debout'] = ev['t_rel0'] + C['releve']
+            # 1095 : le relevé capté (Getting_Up) prend plus de temps quand il y en a (0,55 à 0,85 s)
+            ev['t_debout'] = ev['t_rel0'] + C['releve'] + max(0.0, min(CHUTE_1095['releve_plus'], avail - 1.25 - C['au_sol'][1] - 0.1))
         elif chute == 'genou':
             ev.update(type='genou', D=min(D, 0.6), t_out=t + C['genou_vol'], t_sol=t + C['genou_vol'] + 0.08)
             ev['t_rel0'] = ev['t_sol'] + C['genou_bas']
@@ -1513,6 +1596,7 @@ def scenario(m, j1, j2, att, proj, couleurs, numeros=None, lang='fr', rates=None
         su['nom'] = noms[su['qui']].upper()
     styles_esquives_1094(S)                              # 1094 : le geste de chaque esquive, l'étiquette
     S['reculs'] = reculs_1094(S)                         # 1094 : le recul et les chutes des coups reçus
+    S['impacts'] = impacts_1095(S)                       # 1095 : classe, son et hit-stop de chaque coup
     S['textes'] = textes(S)
     S['brouillon'] = list(brouillon_x(S))
     # 1086 : étiquettes en file d'attente, sous-titres du jeu par jeu, miniature (le plus gros coup)
@@ -1767,7 +1851,19 @@ TONAL_1093 = {'f_min': 1500.0, 'f_max': 12000.0, 'duree_max': 0.060, 'n': 2048, 
               'relatif_db': 30.0, 'absolu_db': -65.0, 'demi_voisinage': 12}
 
 
-def composantes_tonales_1093(x, sr=48000, exclure=(), **reglages):
+# 1095 (20/12/2026, Lucas : « Il faut changer la musique […] » ; il déteste les sons qui « sifflent ») — le détecteur
+# reconnaît maintenant les TIMBRES RICHES (riches=True, pour la musique et le mélange) : un pic aigu qui appartient à
+# une SÉRIE HARMONIQUE de fondamentale grave (60 Hz à 1,5 kHz) n'est pas un sifflet. Pour une fondamentale f0 = f / k
+# (k = 2 … 20), la série est reconnue si au moins 3 autres harmoniques j·f0 (j = 1 … k + 2) sont des pics dans la même
+# image (saillants de 6 dB, à moins de 25 dB du pic), dont un VOISIN (|j − k| ≤ 2), et si le pic ne dépasse pas de plus
+# de 8 dB les harmoniques de sa moitié haute (j ≥ k/2) : une guitare saturée, un orgue à tirettes, des cuivres ou des
+# scies passent ; une sinusoïde pure (aucun voisin harmonique) est toujours vue, y compris posée sur la musique (elle
+# dépasse de loin la série qu'elle pourrait croiser). Par défaut (riches=False), le détecteur est STRICT, comme en 1093 :
+# c'est ainsi qu'on contrôle le bus des EFFETS, qui reste sans aucune composante tonale aiguë.
+HARMONIQUES_1095 = {'k_max': 20, 'f0_min': 60.0, 'f0_max': 1500.0, 'saillie_db': 6.0, 'ecart_db': 25.0, 'depasse_db': 8.0, 'min_autres': 3}
+
+
+def composantes_tonales_1093(x, sr=48000, exclure=(), riches=False, **reglages):
     """1093 : les composantes TONALES AIGUËS SOUTENUES d'un son (mono ou stéréo, mélangé en mono) → [{t0, t1, duree, f,
     niveau_db, saillie_db}]. Spectre court terme (Hann 2 048, pas de 256, 48 kHz : 23 Hz, 5,3 ms) ; dans 1,5–12 kHz, un pic
     est TONAL s'il dépasse de 10 dB au moins la médiane de son voisinage (± 12 cases, ± 280 Hz : un bruit, un crash, un
@@ -1804,6 +1900,8 @@ def composantes_tonales_1093(x, sr=48000, exclure=(), **reglages):
         B = D[:, b0:b1]
         m = ((B >= D[:, b0 - 1:b1 - 1]) & (B >= D[:, b0 + 1:b1 + 1]) & (B - med >= p['saillie_db'])
              & (B >= ref[:, None] - p['relatif_db']) & (B >= p['absolu_db']) & ok[c0:c1, None])
+        if riches and m.any():                           # 1095 : les pics qui appartiennent à une série harmonique grave
+            m &= ~_harmoniques_1095(D, f, m, b0, hv)
         for a, b in zip(*np.nonzero(m)):
             par_image.setdefault(c0 + int(a), []).append((b0 + int(b), float(B[a, b]), float(B[a, b] - med[a, b])))
     pistes, actives = [], []
@@ -1831,6 +1929,56 @@ def composantes_tonales_1093(x, sr=48000, exclure=(), **reglages):
                         'duree': round(duree, 3), 'f': round(float(np.median(f[tr['bins']])), 1),
                         'niveau_db': round(tr['lv'], 1), 'saillie_db': round(tr['sl'], 1)})
     return sorted(out, key=lambda d: (d['t0'], d['f']))
+
+
+def _harmoniques_1095(D, f, m, b0, hv):
+    """1095 : parmi les pics candidats m (images × cases à partir de b0), ceux qui appartiennent à une série harmonique
+    de fondamentale grave (règle avant HARMONIQUES_1095) → masque de même forme."""
+    import numpy as np
+    H = HARMONIQUES_1095
+    df = f[1] - f[0]
+    nb = D.shape[1]
+    lo = max(2, int(H['f0_min'] / df) - 1)
+    hi = nb - 2
+    Dp = np.pad(D[:, lo:hi], ((0, 0), (hv, hv)), mode='edge')
+    medw = np.median(np.lib.stride_tricks.sliding_window_view(Dp, 2 * hv + 1, axis=1), axis=2)
+    pic = np.zeros_like(D, dtype=bool)
+    C = D[:, lo:hi]
+    pic[:, lo:hi] = (C >= D[:, lo - 1:hi - 1]) & (C >= D[:, lo + 1:hi + 1]) & (C - medw >= H['saillie_db'])
+    A, Bc = np.nonzero(m)
+    Bb = Bc + b0
+    L = D[A, Bb]
+    harm = np.zeros(len(A), dtype=bool)
+    for k in range(2, H['k_max'] + 1):
+        f0 = Bb / k
+        valide = (f0 * df >= H['f0_min']) & (f0 * df < H['f0_max']) & ~harm
+        if not valide.any():
+            continue
+        cnt = np.zeros(len(A), dtype=int)
+        voisin = np.zeros(len(A), dtype=bool)
+        haut = np.full(len(A), -1e9)
+        for j in range(1, k + 3):
+            if j == k:
+                continue
+            pos = j * f0
+            tol = np.maximum(1, np.round(0.012 * pos)).astype(int)
+            c0 = np.round(pos).astype(int)
+            pres = np.zeros(len(A), dtype=bool)
+            niv = np.full(len(A), -1e9)
+            for dlt in range(-2, 3):
+                c = np.clip(c0 + dlt, 0, nb - 1)
+                ok = (np.abs(dlt) <= tol) & pic[A, c] & (D[A, c] >= L - H['ecart_db']) & (c0 + dlt < hi)
+                pres |= ok
+                niv = np.where(ok, np.maximum(niv, D[A, c]), niv)
+            cnt += pres
+            if abs(j - k) <= 2:
+                voisin |= pres
+            if j >= k / 2:
+                haut = np.maximum(haut, niv)
+        harm |= valide & (cnt >= H['min_autres']) & voisin & (L - haut <= H['depasse_db'])
+    out = np.zeros_like(m)
+    out[A[harm], Bc[harm]] = True
+    return out
 
 
 def fenetres_buzzer_1093(S, marge=0.06, queue=0.45):
@@ -2490,7 +2638,7 @@ def sections_son(S):
     crash / boom : à t0 ; trou : un silence d'une double croche avant la chute ; prolonge : la batterie déborde (pour
     l'arrêt de bande du gel) ; prog : 'base' ou 'epique'."""
     R, ral, gel, ko = S['rounds'], S.get('ralenti'), S.get('gel'), S['ko']
-    mesure = 4 * 60.0 / BPM_1088
+    mesure = 4 * 60.0 / BPM_1095                      # 1095 : la mesure de la nouvelle musique (156 BPM)
     out = []
 
     def aj(genre, t0, t1, E=0.0, ancre=None, **kw):
@@ -2544,18 +2692,248 @@ def sections_son(S):
     return out
 
 
-def musique(sections, n, graine_, sr=48000, impacts=()):
-    """1088 : la musique (stéréo, n échantillons) jouée sur une liste de sections (sections_son, ou celles de la version
-    courte) : batterie, basse 808 glissée, nappe filtrée, motif pluck / cloche, cuivres, montées, chutes, booms ;
-    sidechain à la grosse caisse, écho ping-pong, réverbe, arrêts de bande, silences, filtre de bus, compression douce ;
-    le volume suit l'énergie de la section ; impacts : les instants des coups (charleston et caisse claire s'effacent
-    de 35 ms avant à 50 ms après, la musique se creuse : la place du claquement du coup)."""
+# ------------------------------------------------------------------------------------------------- 1095 : la musique
+# 1095 (20/12/2026, Lucas : « Il faut changer la musique qui est en fond. Ça ne colle pas aux musiques de basket ou de
+# combat. […] Inspire-toi des matchs de basket et des jeux de combat. ») — LA MUSIQUE, REFAITE ENTIÈREMENT : toujours
+# 100 % synthétisée ici (numpy seul : aucun fichier, aucun échantillon), ORIGINALE (aucune mélodie connue, aucun jingle
+# de salle reconnaissable, aucun thème de jeu existant : les phrases, les riffs et les motifs ci-dessous sont écrits
+# pour ce module) et toujours calée sur le montage (mêmes sections : sections_son, et la version courte).
+#   STYLE : « SALLE DE BASKET + JEU DE COMBAT ARCADE », 156 BPM, MI MINEUR.
+#     côté basket — un groove hip-hop / funk de salle : grosse caisse et caisse claire puissantes (caisse sur les temps 2
+#     et 4), CLAPS DE FOULE rythmés (motif original sur deux mesures : CLAPS_1095), ORGUE ÉLECTRIQUE À TIRETTES (synthèse
+#     additive aux harmoniques des tirettes 16', 8', 5⅓', 4', 2⅔', 2', 1⅓', 1', percussion, clic de touche, cabine
+#     tournante, saturation légère) qui joue de COURTES PHRASES MONTANTES pour chauffer la salle (ORGUE_1095) et des
+#     accords piqués à contretemps, CUIVRES EN STABS (ensemble de scies, filtre qui s'ouvre à l'attaque), BASSE FUNK
+#     « slap » (corde frappée, « pop » à l'octave, notes mortes) et 808 sous les drops ;
+#     côté combat — GUITARE ÉLECTRIQUE SATURÉE synthétisée (accords de puissance quinte + octave, deux scies désaccordées
+#     par corde, attaque de médiator, saturation forte, baffle 4×12 : pas de sinus), étouffée à la paume (palm-mute) en
+#     croches puis en galop, accords ouverts aux temps forts ; SYNTHÉ AGRESSIF (arpèges de scies en doubles croches) ;
+#     PERCUSSIONS TAIKO (membrane grave inharmonique + baguette) sur les rounds et les montées ; MONTÉE DRAMATIQUE avant le
+#     K.O. (roulement, taiko qui gronde, trémolo de guitare, souffle qui monte) ; « HIT » ORCHESTRAL (accord court de
+#     cordes et cuivres + timbale) aux gros coups (rounds, gel, boule de feu, K.O., fin).
+#   HARMONIE : Mi m – Mi m – Do – Ré (base), Mi m – Do – La m – Si (tension, rounds 3 et 4), Mi m – Do – Ré – Si (drop).
+#   STRUCTURE (sections_son, inchangée) : accroche percutante (hit orchestral + taiko + groove complet) puis montée vers le
+#     ROUND 1 ; un couplet par round, l'énergie monte (R1 batterie, claps, basse slap, orgue ; R2 + guitare étouffée,
+#     cuivres ; R3 + taiko, arpèges, accords ouverts ; R4 + galop de guitare, crash, charleston ouvert) ; entre deux rounds
+#     roulement de taiko et chute ; BREAK au gel (arrêt de bande) et pendant la charge de la boule de feu (orgue grave,
+#     battements de taiko, la musique à −14 dB au moins) ; DROP à l'impact du super pouvoir et au K.O. (hit orchestral) ;
+#     fiche plus calme ; fin sur l'accord. Chaque section repart sur un temps fort de la grille (156 BPM, ancrée à
+#     l'instant du montage).
+#   RÈGLE ANTI-SIFFLET (Lucas déteste les sons qui « sifflent ») : aucune sinusoïde pure ni note quasi pure tenue au-dessus
+#     de 1,5 kHz. Les timbres RICHES (guitare saturée, orgue à tirettes, cuivres, scies) ont des harmoniques aiguës, mais
+#     elles appartiennent à une série harmonique dont la fondamentale est grave (sous 1,5 kHz) : ce ne sont pas des
+#     composantes isolées (composantes_tonales_1093(riches=True) les reconnaît) ; le charleston, les crashs, les claps et
+#     les montées sont du BRUIT.
+#   MIXAGE : sidechain à la grosse caisse, la musique se CREUSE sous chaque coup (−9 dB, relâche 0,18 s) et se TAIT
+#     pendant le hit-stop (le micro-silence avant les gros coups : impacts_1095) ; filtre de bus, compression douce.
+BPM_1095 = 156
+ACCORDS_1095 = {'Em': (40, (52, 55, 59, 64)), 'C': (36, (52, 55, 60, 64)), 'D': (38, (50, 54, 57, 62)),
+                'Am': (45, (52, 57, 60, 64)), 'B': (35, (51, 54, 59, 63))}   # (fondamentale de la basse, voix de l'accord)
+PROGRESSIONS_1095 = {'base': ('Em', 'Em', 'C', 'D'), 'tension': ('Em', 'C', 'Am', 'B'), 'epique': ('Em', 'C', 'D', 'B')}
+GAMME_1095 = (0, 2, 3, 5, 7, 8, 10)                  # mi mineur naturel (degré 0 = mi 4, MIDI 64)
+# les motifs ORIGINAUX : (pas de double croche dans la mesure, …)
+KICKS_1095 = ((0, 7, 10), (0, 3, 8, 10), (0, 4, 8, 12), (0, 6, 8, 11, 14))
+CLAPS_1095 = ((4, 7, 12), (4, 10, 12, 14))           # la foule qui tape dans ses mains, motif de deux mesures
+BASSE_1095 = ((0, 0, 0), (3, 12, 1), (6, 0, 0), (8, 0, 2), (10, 10, 0), (12, 0, 0), (14, 12, 1))   # (pas, demi-tons, 0 corde / 1 pop / 2 note morte)
+ORGUE_1095 = (((10, 0, 1), (11, 2, 1), (12, 3, 1), (13, 4, 1), (14, 6, 2)),                      # phrase 1 : montée, posée sur l'octave
+              ((8, -2, 1), (9, -1, 1), (10, 0, 1), (11, 1, 1), (12, 2, 1), (13, 3, 1), (14, 4, 1), (15, 5, 1)))   # phrase 2 : la grande montée
+TAIKO_1095 = (0, 3, 6, 8, 11, 12, 14)                # le taiko des rounds (première mesure)
+NIVEAU_SUPER_1095 = 0.12                             # la musique pendant la charge de la boule de feu (≈ −18 dB)
+
+
+def _hz2(m):
+    return 440.0 * 2 ** ((m - 69) / 12.0)
+
+
+def _degre_1095(d):
+    return 64 + 12 * (d // 7) + GAMME_1095[d % 7]
+
+
+def _m_env(n, sr, att, dec, sus=0.0, rel=0.012):
+    """Enveloppe : attaque att, décroissance exponentielle (tau dec) vers sus, relâche en fin de note."""
     import numpy as np
-    s16 = 60.0 / BPM_1088 / 4
+    t = np.arange(n) / sr
+    e = (sus + (1 - sus) * np.exp(-t / max(1e-4, dec))) * np.minimum(1, t / max(1e-4, att))
+    return e * np.minimum(1, (n - np.arange(n)) / max(1, rel * sr))
+
+
+def _m_filtre_mix(x, sr, fc_haut, fc_bas, env):
+    """Un filtre qui s'ouvre à l'attaque, à bon compte : passe-bas clair (fc_haut) et sombre (fc_bas), mélangés par env."""
+    return _s_filtre(x, sr, hi=fc_haut, ordre=2) * env + _s_filtre(x, sr, hi=fc_bas, ordre=2) * (1 - env)
+
+
+def _m_orgue(sr, midi, d, perc=1.0, clic=1.0, graine_=0):
+    """L'orgue électrique à tirettes (stéréo) : harmoniques des tirettes (16' 8' 5⅓' 4' 2⅔' 2' 1⅓' 1'), percussion (2⅔'
+    qui s'éteint), clic de touche (bruit 4 ms), cabine tournante (trémolo + vibrato léger, déphasés gauche / droite),
+    saturation légère. Riche : une vraie série harmonique, jamais une sinusoïde isolée dans l'aigu."""
+    import numpy as np
+    n = max(64, int(d * sr))
+    t = np.arange(n) / sr
+    f = _hz2(midi)
+    tirettes = ((0.5, 0.55), (1.0, 1.0), (1.5, 0.45), (2.0, 0.75), (3.0, 0.42), (4.0, 0.38), (5.0, 0.12), (6.0, 0.16), (8.0, 0.11))
+    rng = np.random.default_rng([1095, int(midi), int(graine_) % 1000])
+    out = np.zeros((n, 2))
+    for c, ph_l in ((0, 0.0), (1, 1.9)):
+        vib = 1 + 0.0018 * np.sin(2 * np.pi * 6.3 * t + ph_l)
+        ph = 2 * np.pi * np.cumsum(f * vib) / sr
+        x = np.zeros(n)
+        for h, a in tirettes:
+            if f * h < 7000:
+                x += a * np.sin(h * ph + rng.uniform(0, 6.28))
+        x += perc * 0.55 * np.sin(3 * ph) * np.exp(-t / 0.18)                  # la percussion (2⅔')
+        trem = 1 + 0.16 * np.sin(2 * np.pi * 6.3 * t + ph_l + 0.7)
+        out[:, c] = np.tanh(0.55 * x * trem) / 0.55
+    k = int(0.004 * sr)
+    clic_ = _s_filtre(rng.standard_normal(k), sr, lo=900, hi=4500) * np.exp(-np.arange(k) / (0.0008 * sr)) * 0.5 * clic
+    out[:k] += clic_[:, None]
+    return out * _m_env(n, sr, 0.004, 99.0, 1.0, 0.025)[:, None] / 3.2
+
+
+def _m_guitare(sr, racine, d, etouffee=True, graine_=0):
+    """La guitare électrique SATURÉE (stéréo, doublée) : accord de puissance (racine, quinte, octave), deux scies
+    désaccordées par corde, attaque de médiator ; étouffée à la paume (filtre fermé avant la saturation, note courte) ou
+    ouverte (claire, tenue) ; saturation forte (tanh), puis le baffle 4×12 (coupe du grave et de l'extrême aigu, bosse de
+    présence vers 2 kHz). Les harmoniques et les produits d'intermodulation forment un spectre dense : jamais une note
+    isolée dans l'aigu."""
+    import numpy as np
+    n = max(64, int(d * sr))
+    t = np.arange(n) / sr
+    out = np.zeros((n, 2))
+    for c in (0, 1):
+        rng = np.random.default_rng([1095, 77, int(racine), c, int(etouffee), int(graine_) % 997])
+        x = np.zeros(n)
+        for m, a in ((racine, 1.0), (racine + 7, 0.85), (racine + 12, 0.6)):
+            for cents in (-7.0 + 2 * c, 6.0 - 3 * c):
+                f = _hz2(m) * 2 ** (cents / 1200) * (1 + 0.004 * np.exp(-t / 0.02))   # la corde pincée descend un peu
+                x += a * _s_scie(f, sr, rng.random())
+        pic = _s_filtre(rng.standard_normal(n), sr, lo=1500, hi=6000) * np.exp(-t / 0.004) * 0.8
+        if etouffee:
+            x = _s_filtre(x, sr, hi=650, ordre=2) * np.exp(-t / 0.055) + 0.4 * pic
+            g = 9.0
+        else:
+            x = _s_filtre(x, sr, hi=3200, ordre=2) * (0.35 + 0.65 * np.exp(-t / 0.45)) + 0.5 * pic
+            g = 7.0
+        y = np.tanh(g * _s_filtre(x, sr, lo=110) / 3.0)
+        N = _s_long(n + 4096)
+        fr = np.maximum(np.fft.rfftfreq(N, 1.0 / sr), 1.0)
+        baffle = (1 / np.sqrt(1 + (85 / fr) ** 4)) / np.sqrt(1 + (fr / 4800) ** 6) * (1 + 0.6 * np.exp(-0.5 * ((fr - 2100) / 700) ** 2))
+        out[:, c] = np.fft.irfft(np.fft.rfft(y, N) * baffle, N)[:n]
+    rel = 0.015 if etouffee else 0.04
+    return out * (np.minimum(1, t / 0.0015) * np.minimum(1, (n - np.arange(n)) / (rel * sr)))[:, None] * 0.5
+
+
+def _m_cuivres(sr, voix, d, graine_=0):
+    """Les cuivres en STAB (stéréo) : un ensemble de scies (trois par note, désaccordées), le filtre qui s'ouvre à
+    l'attaque (« blat ») puis se referme, un léger souffle ; court."""
+    import numpy as np
+    n = max(64, int(d * sr))
+    t = np.arange(n) / sr
+    rng = np.random.default_rng([1095, 33, int(graine_) % 997] + [int(v) for v in voix])
+    out = np.zeros((n, 2))
+    env_f = np.minimum(1, t / 0.012) * np.exp(-t / 0.09)
+    for c in (0, 1):
+        x = np.zeros(n)
+        for m in voix:
+            for cents in (-9.0, 0.0, 8.0):
+                x += _s_scie(np.full(n, _hz2(m) * 2 ** ((cents + (3 if c else -3)) / 1200)), sr, rng.random())
+        x = _m_filtre_mix(x, sr, 5200, 1100, env_f)
+        out[:, c] = np.tanh(0.6 * x / len(voix))
+    souffle = _s_filtre(rng.standard_normal(n), sr, lo=1200, hi=5000) * np.exp(-t / 0.03) * 0.15
+    return (out + souffle[:, None]) * _m_env(n, sr, 0.006, 0.16, 0.35, 0.03)[:, None] * 0.9
+
+
+def _m_scie(sr, midi, d, graine_=0):
+    """Le synthé agressif (arpèges) : deux scies et un carré désaccordés, filtre qui claque à l'attaque."""
+    import numpy as np
+    n = max(64, int(d * sr))
+    t = np.arange(n) / sr
+    rng = np.random.default_rng([1095, 55, int(midi), int(graine_) % 997])
+    f = _hz2(midi)
+    x = (_s_scie(np.full(n, f * 1.004), sr, rng.random()) + _s_scie(np.full(n, f * 0.996), sr, rng.random())
+         + 0.6 * (_s_scie(np.full(n, f), sr, 0.0) - _s_scie(np.full(n, f), sr, 0.5)))
+    x = _m_filtre_mix(x, sr, 4200, 900, np.exp(-t / 0.05))
+    return np.tanh(0.7 * x) * _m_env(n, sr, 0.002, 0.08, 0.2, 0.01)
+
+
+def _m_basse(sr, midi, d, genre=0, graine_=0):
+    """La basse funk « slap » : corde frappée (scie + carré, filtre qui s'ouvre puis se ferme vite), « pop » à l'octave
+    (plus claire, petit claquement métallique bruité), note morte (étouffée, presque un bruit)."""
+    import numpy as np
+    n = max(64, int(d * sr))
+    t = np.arange(n) / sr
+    rng = np.random.default_rng([1095, 11, int(midi), int(genre), int(graine_) % 997])
+    f = _hz2(midi)
+    x = 0.7 * _s_scie(np.full(n, f), sr, 0.0) + 0.5 * (_s_scie(np.full(n, f), sr, 0.0) - _s_scie(np.full(n, f), sr, 0.45))
+    clair = 2600 if genre == 1 else 1500
+    x = _m_filtre_mix(x, sr, clair, 260, np.exp(-t / (0.03 if genre != 2 else 0.01)))
+    claque = _s_filtre(rng.standard_normal(n), sr, lo=1800, hi=5500) * np.exp(-t / 0.003) * (0.6 if genre == 1 else 0.25)
+    sub = np.sin(2 * np.pi * f * t) * 0.6
+    y = np.tanh(1.6 * (x + sub)) + claque
+    dec = 0.02 if genre == 2 else 0.35
+    return y * _m_env(n, sr, 0.002, dec, 0.0 if genre == 2 else 0.25, 0.015) * 0.75
+
+
+def _m_taiko(rng, sr, grave=1.0, d=0.7):
+    """Le taiko : membrane grave (deux modes inharmoniques qui descendent, sous 200 Hz), coup de baguette, grondement."""
+    import numpy as np
+    t = _f_t(sr, d)
+    f0 = rng.uniform(64, 72) * (1.0 if grave >= 1 else 1.35)
+    m1 = np.sin(2 * np.pi * np.cumsum(f0 * (1 + 0.35 * np.exp(-t / 0.03))) / sr) * np.exp(-t / 0.32)
+    m2 = 0.45 * np.sin(2 * np.pi * np.cumsum(f0 * 1.59 * (1 + 0.3 * np.exp(-t / 0.02))) / sr) * np.exp(-t / 0.16)
+    baguette = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=200, hi=2200)) * np.exp(-t / 0.008) * 0.55
+    peau = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=60, hi=400)) * np.exp(-t / 0.09) * 0.4
+    x = np.tanh(1.5 * (m1 + m2 + baguette + peau)) * np.minimum(1, t / 0.001)
+    return _f_norm(x) * np.minimum(1, (len(t) - np.arange(len(t))) / (0.02 * sr))
+
+
+def _m_claps(rng, sr, nb=11):
+    """Les claps de la FOULE (stéréo) : une dizaine de mains (éclats de bruit 0,8–3 kHz), étalées sur 20 ms, panoramiques."""
+    import numpy as np
+    k = int(0.16 * sr)
+    out = np.zeros((k, 2))
+    for _ in range(nb):
+        m = int(0.03 * sr)
+        nz = _s_filtre(rng.standard_normal(m), sr, lo=rng.uniform(700, 1100), hi=rng.uniform(2400, 3600))
+        e = nz * np.exp(-np.arange(m) / (rng.uniform(0.004, 0.009) * sr))
+        o = int(rng.uniform(0, 0.02) * sr)
+        th = (rng.uniform(-0.9, 0.9) + 1) * np.pi / 4
+        out[o:o + m, 0] += e * np.cos(th)
+        out[o:o + m, 1] += e * np.sin(th)
+    return out / (np.abs(out).max() + 1e-9)
+
+
+def _m_hit_orchestral(sr, racine=52, d=0.9, graine_=0):
+    """Le « hit » orchestral (stéréo) : un accord court de cordes (ensemble de scies sur trois octaves) et de cuivres,
+    une timbale, un éclat de bruit ; attaque franche, chute rapide, petite queue."""
+    import numpy as np
+    n = int(d * sr)
+    t = np.arange(n) / sr
+    rng = np.random.default_rng([1095, 99, int(racine), int(graine_) % 997])
+    voix = (racine - 12, racine - 5, racine, racine + 3, racine + 7, racine + 12)
+    out = np.zeros((n, 2))
+    for c in (0, 1):
+        x = np.zeros(n)
+        for m in voix:
+            for cents in (-11.0, -3.0, 6.0, 12.0):
+                x += _s_scie(np.full(n, _hz2(m) * 2 ** ((cents + (4 if c else -4)) / 1200)), sr, rng.random())
+        x = _m_filtre_mix(x, sr, 6000, 1400, np.exp(-t / 0.08))
+        out[:, c] = np.tanh(0.5 * x / len(voix))
+    timbale = np.sin(2 * np.pi * np.cumsum(_hz2(racine - 24) * (1 + 0.2 * np.exp(-t / 0.02))) / sr) * np.exp(-t / 0.35)
+    eclat = _s_filtre(rng.standard_normal(n), sr, lo=300, hi=6000) * np.exp(-t / 0.012)
+    env = _m_env(n, sr, 0.003, 0.16, 0.12, 0.05)
+    return (out * env[:, None] + (0.9 * timbale + 0.5 * eclat)[:, None]) * 0.8
+
+
+def musique(sections, n, graine_, sr=48000, impacts=(), silences=()):
+    """1095 : la musique (stéréo, n échantillons) jouée sur une liste de sections (sections_son, ou celles de la version
+    courte) — règle en tête du bloc 1095 ; impacts : les instants des coups (la musique se creuse dessous) ; silences :
+    les hit-stops [(t, durée)] (la musique se tait juste avant le coup, puis claque avec lui)."""
+    import numpy as np
+    s16 = 60.0 / BPM_1095 / 4
     g0 = int(graine_) % (2 ** 32)
 
     def R(*k):
-        return np.random.default_rng([g0, 1088] + [int(v) % (2 ** 32) for v in k])
+        return np.random.default_rng([g0, 1095] + [int(v) % (2 ** 32) for v in k])
 
     cache = {}
 
@@ -2564,8 +2942,8 @@ def musique(sections, n, graine_, sr=48000, impacts=()):
             cache[cle] = fab()
         return cache[cle]
 
-    P = {k: _Piste(n, sr) for k in ('kick', 'caisse', 'charley', 'perc', 'lead', 'cuivres', 'fx')}
-    kicks, notes, accords, amp_pad, fc_pad, fc_bus, arrets, silences, vol = [], [], [], [], [], [], [], [], []
+    P = {k: _Piste(n, sr) for k in ('kick', 'caisse', 'claps', 'charley', 'perc', 'basse', 'orgue', 'guitare', 'cuivres', 'synthe', 'taiko', 'fx')}
+    kicks, notes808, arrets, silences_m, vol, fc_bus = [], [], [], [], [], []
     imp = np.sort(np.asarray(list(impacts), np.float64))
 
     def libre(t):                                        # pas de charleston ni de caisse claire sur un coup
@@ -2579,8 +2957,10 @@ def musique(sections, n, graine_, sr=48000, impacts=()):
             P[piste].poser(t, s, g, pan)
     kick = son('kick', lambda: _f_kick(R(1), sr))
     caisse = son('caisse', lambda: _f_caisse(R(2), sr))
-    hats = [son(('hat', v), lambda v=v: _f_metal(R(3, v), sr, 0.12, 0.028, 7000, 14000, 1 + 0.04 * v)) for v in range(4)]
-    hat_o = son('hat_o', lambda: _f_metal(R(4), sr, 0.6, 0.22, 6500, 14000))
+    hats = [son(('hat', v), lambda v=v: _f_metal(R(3, v), sr, 0.1, 0.022, 7000, 14000, 1 + 0.04 * v)) for v in range(4)]
+    hat_o = son('hat_o', lambda: _f_metal(R(4), sr, 0.5, 0.18, 6500, 14000))
+    claps = [son(('cl', v), lambda v=v: _m_claps(R(8, v), sr)) for v in range(3)]
+    taikos = [son(('tk', v), lambda v=v: _m_taiko(R(9, v), sr, 1.0 if v < 2 else 0.6)) for v in range(3)]
 
     def crash():
         return son('crash', lambda: _f_crash(R(5), sr))
@@ -2588,198 +2968,200 @@ def musique(sections, n, graine_, sr=48000, impacts=()):
     def boom(d=1.6):
         return son(('boom', d), lambda: _f_boom(R(6), sr, d))
 
-    def voix(ch, oct_=0):
-        return tuple(v + oct_ for v in ACCORDS_1088[ch][1])
+    def hit(rac=52, d=0.9):
+        return son(('hit', rac, d), lambda: _m_hit_orchestral(sr, rac, d, g0))
 
-    def ajouter_accord(t0, t1, ch):
-        accords.append((t0, t1, voix(ch)))
+    def accord(prog, b):
+        return ACCORDS_1095[PROGRESSIONS_1095[prog][b % 4]]
 
     def groove(si, sec):
         t0, t1, a0, E = sec['t0'], sec['t1'], sec['ancre'], sec['E']
         fin_ev = t1 + sec.get('prolonge', 0.0)
-        prog = PROGRESSIONS_1088[sec.get('prog') or 'base']
+        prog = sec.get('prog') or ('tension' if E >= 3.1 and E < 4.4 else 'base')
         rr = R(si, 7)
         k = max(0, int(np.ceil((t0 - a0) / s16 - 1e-6)))
-        premier, saute = True, -1
+        if E >= 3.8 or sec.get('boom'):
+            P['perc'].poser(t0, hit(52, 0.9), 0.55)
         while True:
             tk = a0 + k * s16
             if tk >= fin_ev - 1e-6:
                 break
             b, st = divmod(k, 16)
-            ch = prog[b % 4]
-            hum = float(rr.uniform(-0.0025, 0.0025))
-            if (st == 0 or premier) and tk < t1:
-                ajouter_accord(tk, min(t1 + 0.6, a0 + (b + 1) * 16 * s16), ch)
-            premier = False
-            kp = KICKS_1088[b % 2] if E < 2.4 else KICKS_1088[b % 4]
-            if st in kp or (E >= 4 and st == 14 and b % 4 == 3):
+            rac, voix = accord(prog, b)
+            hum = float(rr.uniform(-0.002, 0.002))
+            dedans = tk < t1
+            # batterie
+            kp = KICKS_1095[b % 2] if E < 3.8 else KICKS_1095[2 + b % 2]
+            if st in kp:
                 kicks.append(tk)
-                P['kick'].poser(tk, kick, 1.0 if st == 0 else 0.85)
-            if E >= 1.5 and st == 8:
-                poser_libre('caisse', tk + hum, caisse, 0.9)
-            if E >= 3 and b % 4 == 3 and st in (14, 15):
-                poser_libre('caisse', tk + hum, caisse, 0.22 + 0.12 * (st - 14))
-            if E >= 4 and b % 8 == 7 and st >= 12:
-                poser_libre('caisse', tk, caisse, 0.3 + 0.12 * (st - 12))
-            # charleston : croches, puis doubles croches, roulements et triolets
-            if k > saute and E >= 1:
-                if E >= 2.4 and st == 12 and (b % 2 == 1 or E >= 4):
-                    roul = ('triolet', '32', 'rampe', 'rien')[int(rr.integers(0, 4))]
-                    if roul == 'triolet':
-                        for j in range(6):
-                            poser_libre('charley', tk + j * 4 * s16 / 6, hats[j % 4], 0.38 + 0.05 * j, 0.3 * (-1) ** j)
-                        saute = k + 3
-                    elif roul == '32':
-                        for j in range(2):
-                            poser_libre('charley', tk + j * s16, hats[0], 0.5 - 0.1 * j, 0.1)
-                        for j in range(4):
-                            poser_libre('charley', tk + 2 * s16 + j * s16 / 2, hats[1 + j % 3], 0.35 + 0.08 * j, -0.1)
-                        saute = k + 3
-                    elif roul == 'rampe':
-                        for j in range(8):
-                            poser_libre('charley', tk + j * s16 / 2, hats[min(3, j // 2)], 0.25 + 0.07 * j, 0.3 * (-1) ** j)
-                        saute = k + 3
-                if k > saute:
-                    if E >= 3.5 and st == 14 and b % 2 == 0:
-                        poser_libre('charley', tk + hum, hat_o, 0.32, 0.15)
-                    elif E < 2.4:
-                        if st % 2 == 0:
-                            poser_libre('charley', tk + hum, hats[0], 0.62 if st % 4 == 0 else 0.45, 0.22 * (-1) ** (st // 2))
-                    else:
-                        v = (0.7, 0.36, 0.52, 0.36)[st % 4] * (0.9 + 0.2 * float(rr.random()))
-                        poser_libre('charley', tk + hum, hats[st % 2], v, 0.28 if st % 2 else -0.2)
-            if E >= 3.5 and st == 0 and b % 4 == 0 and tk > t0 + 0.01 and tk < t1:
-                P['perc'].poser(tk, crash(), 0.28)
-            # la 808
+                P['kick'].poser(tk, kick, 1.0 if st == 0 else 0.82)
+            if st in (4, 12):
+                poser_libre('caisse', tk + hum, caisse, 0.95)
+            if E >= 3.0 and b % 4 == 3 and st >= 12:
+                poser_libre('caisse', tk + hum, caisse, 0.25 + 0.1 * (st - 12))
+            if st in CLAPS_1095[b % 2] and E >= 1.5:
+                poser_libre('claps', tk + 0.006, claps[(b + st) % 3], 0.5 if st in (4, 12) else 0.62)
             if E >= 1:
-                motif = BASSES_1088['simple' if b % 2 == 0 else 'a'] if E < 2.4 else BASSES_1088[('a', 'b', 'a', 'c')[b % 4]]
-                for s0, L, tr, gl in motif:
-                    if s0 == st and tk < t1 + 0.01:
-                        notes.append((tk, L * s16, ACCORDS_1088[ch][0] + tr, gl, 0.95 if s0 == 0 else 0.8, 0))
-            # le motif (pluck), la cloche par-dessus au plus fort
-            if E >= 2.4 and tk < t1:
-                epique = sec.get('prog') == 'epique'
-                deux = b % 8 >= 4 and E >= 3
-                choix = ((MOTIF_A_1088, 0), (MOTIF_A2_1088, 0), (MOTIF_A_1088, 1 if epique else (4 if deux else 2)),
-                         (MOTIF_B2_1088 if deux else MOTIF_B_1088, 0))[b % 4]
-                for s0, dg, L in choix[0]:
-                    if s0 == st:
-                        m = _degre_midi(dg + choix[1])
-                        if ch == 'D' and m % 12 == 5:
-                            m += 1                       # la sensible (fa♯) sur l'accord de ré majeur
-                        br = 0.6 + 0.2 * E
-                        # 1093 : la mélodie une octave plus bas (pluck sous 1,5 kHz), la cloche à sa hauteur (avant : +1 octave)
-                        P['lead'].poser(tk + hum, son(('pl', m, L, round(br, 1)), lambda m=m, L=L, br=br: _f_pluck(sr, m - 12, L * s16 + 0.3, br)),
-                                        0.45 if E < 3 else (0.62 if E < 4 else 0.72))
-                        if E >= 4:
-                            P['lead'].poser(tk + hum, son(('cl', m), lambda m=m: _f_cloche(sr, m)), 0.2, 0.25)
-            # les cuivres (1093 : une octave plus bas, sous 1,5 kHz)
-            if E >= 3 and tk < t1:
-                vv = voix(ch, 0)[:3]
-                if st == 0:
-                    P['cuivres'].poser(tk, son(('cu', vv, 0.32), lambda vv=vv: _f_cuivres(sr, vv, 0.32)), 0.55)
-                elif E >= 4 and (st == 10 or (st == 6 and b % 4 == 3)):
-                    P['cuivres'].poser(tk, son(('cu', vv, 0.16), lambda vv=vv: _f_cuivres(sr, vv, 0.16)), 0.42)
+                if E < 3.0:
+                    if st % 2 == 0:
+                        poser_libre('charley', tk + hum, hats[0], 0.55 if st % 4 == 0 else 0.4, 0.25 * (-1) ** (st // 2))
+                else:
+                    v = (0.62, 0.32, 0.48, 0.32)[st % 4] * (0.9 + 0.2 * float(rr.random()))
+                    poser_libre('charley', tk + hum, hats[st % 2 + 1], v, 0.3 if st % 2 else -0.2)
+                if E >= 3.8 and st == 14 and b % 2 == 1:
+                    poser_libre('charley', tk, hat_o, 0.3, 0.2)
+            if E >= 3.8 and st == 0 and b % 4 == 0 and tk > t0 + 0.01 and dedans:
+                P['perc'].poser(tk, crash(), 0.3)
+            # la basse slap (808 en dessous au plus fort)
+            if E >= 1 and dedans:
+                for s0, tr, genre in BASSE_1095:
+                    if s0 == st and (E >= 2.4 or genre != 2):
+                        m = rac + tr
+                        P['basse'].poser(tk + hum, son(('ba', m, genre), lambda m=m, genre=genre: _m_basse(sr, m, 0.22 if genre != 2 else 0.06, genre, g0)),
+                                         0.95 if genre == 0 else (0.8 if genre == 1 else 0.5))
+                if E >= 4.4 and st == 0:
+                    notes808.append((tk, 16 * s16, rac - 12 if rac - 12 >= 28 else rac, False, 0.9, 0))
+            # l'orgue : accords piqués à contretemps, et les phrases montantes en fin de mesure paire
+            if E >= 1.5 and dedans:
+                if st in (6, 14) and (b % 2 == 0 or E < 2.4):
+                    vv = tuple(voix[:3])
+                    P['orgue'].poser(tk, son(('oa', vv), lambda vv=vv: sum(_m_orgue(sr, m, 0.12, 0.6, 0.6, g0) for m in vv) / 2.2), 0.5, 0.15)
+                if b % 2 == 1:
+                    ph = ORGUE_1095[(b // 2) % 2] if E >= 2.4 else ORGUE_1095[0]
+                    for s0, dg, L in ph:
+                        if s0 == st:
+                            m = _degre_1095(dg) - (12 if E < 3.0 else 0) + (rac - 40 if rac >= 40 else rac - 28)
+                            m = int(min(m, 79))
+                            P['orgue'].poser(tk + hum, son(('op', m, L), lambda m=m, L=L: _m_orgue(sr, m, L * s16 * 0.92, 1.0, 1.0, g0)), 0.62, -0.1)
+            # la guitare saturée : étouffée en croches (R2), accords ouverts aux temps forts (R3), galop (R4)
+            if E >= 2.4 and dedans:
+                gr = rac if rac >= 38 else rac + 12
+                if E >= 3.8:
+                    galop = st % 4 in (0, 2, 3)
+                else:
+                    galop = st % 2 == 0
+                ouvert = E >= 3.0 and st == 0 and b % 2 == 0
+                if ouvert:
+                    P['guitare'].poser(tk, son(('go', gr), lambda gr=gr: _m_guitare(sr, gr, 1.1, False, g0)), 0.75)
+                elif galop and not (E >= 3.0 and b % 2 == 0 and st < 8):
+                    P['guitare'].poser(tk + hum, son(('gm', gr), lambda gr=gr: _m_guitare(sr, gr, 0.14, True, g0)), 0.6 if st % 4 == 0 else 0.48)
+            # les cuivres en stabs
+            if E >= 2.4 and dedans:
+                vv = tuple(v + 12 for v in voix[:3]) if E >= 3.8 else tuple(voix[:3])
+                if st == 0 and b % 2 == 0:
+                    P['cuivres'].poser(tk, son(('cu', vv, 0.24), lambda vv=vv: _m_cuivres(sr, vv, 0.24, g0)), 0.6)
+                elif E >= 3.0 and st == 14 and b % 2 == 1:
+                    P['cuivres'].poser(tk, son(('cu', vv, 0.14), lambda vv=vv: _m_cuivres(sr, vv, 0.14, g0)), 0.5)
+            # le synthé agressif (arpèges en doubles croches)
+            if E >= 3.0 and dedans:
+                arp = (voix[0] + 12, voix[2] + 12, voix[3] + 12, voix[1] + 24)
+                m = arp[st % 4]
+                P['synthe'].poser(tk, son(('sy', m), lambda m=m: _m_scie(sr, m, s16 * 0.9, g0)), 0.24 + 0.06 * (st % 4 == 0), 0.35 * (-1) ** st)
+            # le taiko des rounds
+            if E >= 3.0 and b % 4 == 0 and st in TAIKO_1095 and dedans:
+                P['taiko'].poser(tk, taikos[(st // 3) % 3], 0.75 if st == 0 else 0.5, 0.2 * (-1) ** st)
             k += 1
-        a = 0.45 + 0.1 * E
         vol.extend([(t0, (E - 4) * 2.2), (t1 - 1e-4, (E - 4) * 2.2)])
-        amp_pad.extend([(t0, a), (t1 - 1e-4, a)])
-        lo = 300 + 330 * E
-        fc_pad.extend([(t0, lo), (t1 - 1e-4, lo * (2.6 if E < 4 else 2.0))])
         fc_bus.extend([(t0, 20000), (t1 - 1e-4, 20000)])
 
     def montee(si, sec):
         t0, t1, a0, E = sec['t0'], sec['t1'], sec['ancre'], sec['E']
         L = max(1e-3, t1 - t0)
-        prog = PROGRESSIONS_1088[sec.get('prog') or 'base']
         mi = t0
         if L >= 0.8 and E >= 2:                          # une longue montée : toutes les couches sur la première moitié
             mi = t0 + L / 2
             groove(si, dict(sec, t1=mi, prolonge=0.0))
         k = max(0, int(np.ceil((t0 - a0) / s16 - 1e-6)))
-        premier = True
+        rac = ACCORDS_1095['Em'][0]
         while True:
             tk = a0 + k * s16
             if tk >= t1 - 1e-6 or (sec.get('trou') and tk >= t1 - s16 - 1e-6):
                 break
             u = (tk - t0) / L
             b, st = divmod(k, 16)
-            if (st == 0 or premier) and tk >= mi - 1e-6:
-                ajouter_accord(tk, min(t1 + 0.1, a0 + (b + 1) * 16 * s16), prog[b % 4])
-                premier = False
             if st % 4 == 0 and u < 0.8 and tk >= mi - 1e-6:
                 kicks.append(tk)
                 P['kick'].poser(tk, kick, 0.8)
             v = 0.25 + 0.6 * u
-            if u < 0.35:
-                if st % 2 == 0:
+            if tk >= mi - 1e-6:                          # le roulement qui accélère, le taiko qui gronde, le trémolo
+                if u < 0.35:
+                    if st % 2 == 0:
+                        poser_libre('caisse', tk, caisse, v)
+                else:
                     poser_libre('caisse', tk, caisse, v)
-            else:
-                poser_libre('caisse', tk, caisse, v)
-                if u >= 0.7:
-                    poser_libre('caisse', tk + s16 / 2, caisse, v * 0.85)
+                    if u >= 0.7:
+                        poser_libre('caisse', tk + s16 / 2, caisse, v * 0.85)
+                if st % 2 == 0 or u > 0.6:
+                    P['taiko'].poser(tk, taikos[k % 3], 0.3 + 0.5 * u, 0.25 * (-1) ** k)
+                if E >= 2:
+                    P['guitare'].poser(tk, son(('gm', rac), lambda: _m_guitare(sr, rac, 0.14, True, g0)), 0.25 + 0.45 * u)
             k += 1
-        ch = prog[(max(0, int((mi - a0) / s16)) // 16) % 4]
         if L >= 0.3:                                     # (un bout de montée trop court, coupé par le montage : rien)
             if E >= 1:
-                notes.append((mi, t1 - mi, ACCORDS_1088[ch][0], False, 0.6, 12))
-            P['fx'].poser(t0, _f_montee_bruit(R(si, 11), sr, L), 0.4)
-            P['fx'].poser(t0, _f_montee_ton(sr, L, _hz(ACCORDS_1088['Gm'][0] + 36)), 0.16)
+                notes808.append((mi, t1 - mi, rac - 12 if rac - 12 >= 28 else rac, False, 0.6, 12))
+            P['fx'].poser(t0, _f_montee_bruit(R(si, 11), sr, L), 0.45)
+            # l'orgue qui monte (gamme de mi mineur en doubles croches sur la dernière mesure, sous 1,5 kHz)
+            n_o = min(12, int((t1 - max(mi, t1 - 16 * s16)) / s16))
+            for j in range(n_o):
+                m = _degre_1095(j) - 12
+                P['orgue'].poser(t1 - (n_o - j) * s16, son(('op', m, 1), lambda m=m: _m_orgue(sr, m, s16 * 0.92, 1.0, 1.0, g0)), 0.3 + 0.3 * j / max(1, n_o))
         vol.extend([(mi, (min(E, 4) - 4) * 2.2), (t1 - 1e-4, 1.0)])
-        amp_pad.extend([(mi, 0.85), (t1 - 1e-4, 0.9)])
-        fc_pad.extend([(mi, 500 + 300 * E), (t1 - 1e-4, 9000)])
         fc_bus.extend([(mi, 20000), (t1 - 1e-4, 20000)])
 
     for si, sec in enumerate(sections):
         g, t0, t1 = sec['genre'], sec['t0'], sec['t1']
         L = t1 - t0
         if sec.get('crash'):
-            P['perc'].poser(t0, crash(), 0.55)
+            P['perc'].poser(t0, crash(), 0.5)
         if sec.get('boom'):
             P['fx'].poser(t0, boom(), 0.85)
+            P['taiko'].poser(t0, taikos[0], 0.9)
         if sec.get('coupe'):                             # un raccord de la version courte : masqué (crash, impact, souffle inversé)
             P['perc'].poser(t0, crash(), 0.45)
             P['fx'].poser(t0, boom(0.5), 0.55)
             P['fx'].poser(t0 - 0.3, _f_inverse(crash(), 0.3, sr), 0.3)
         if g in ('accroche', 'round', 'drop', 'carte'):
             groove(si, sec)
-        elif L < 0.3 and g != 'fin':                     # un bout de section trop court (version courte) : la nappe seule
-            ajouter_accord(t0, t1, 'Gm')
+        elif L < 0.3 and g != 'fin':                     # un bout de section trop court (version courte) : la basse seule
+            P['basse'].poser(t0, _m_basse(sr, 40, min(0.3, L + 0.05), 0, g0), 0.6)
         elif g == 'montee' or (g == 'transition' and sec.get('montee')):
             montee(si, sec)
         elif g == 'transition':
             P['fx'].poser(t0, _f_chute(R(si, 12), sr, min(0.9, L + 0.2)), 0.42)
             d = min(L, 0.7)
             P['fx'].poser(t1 - d, _f_inverse(crash(), d, sr), 0.4)
-            notes.append((t0, L, ACCORDS_1088['Gm'][0] + 12, False, 0.55, -12))
+            a0 = sec['ancre']
+            k = max(0, int(np.ceil((t0 - a0) / s16 - 1e-6)))
+            while a0 + k * s16 < t1 - 0.12:              # le roulement de taiko (croches qui montent)
+                tk = a0 + k * s16
+                if k % 2 == 0:
+                    P['taiko'].poser(tk, taikos[(k // 2) % 3], 0.35 + 0.35 * (tk - t0) / max(0.1, L), 0.3 * (-1) ** k)
+                k += 1
+            P['basse'].poser(t0, _m_basse(sr, 40, min(0.5, L), 0, g0), 0.7)
             vol.extend([(t0, (sec['E'] - 4) * 2.2 - 1), (t1 - 1e-4, (sec['E'] - 4) * 2.2 - 1)])
-            ajouter_accord(t0, t1, 'Gm')
-            amp_pad.extend([(t0, 0.5), (t1 - 1e-4, 0.4)])
-            fc_pad.extend([(t0, 900), (t1 - 1e-4, 350)])
-            fc_bus.extend([(t0, 20000), (t1 - 1e-4, 1800)])
+            fc_bus.extend([(t0, 20000), (t1 - 1e-4, 2400)])
         elif g == 'pause':
             d = min(0.45, 0.6 * L)
             arrets.append((t0, d))
-            silences.append((t0 + d, t1))
+            silences_m.append((t0 + d, t1))
             P['fx'].poser(t1 - (L - 0.1), _f_inverse(crash(), L - 0.1, sr), 0.45)
             P['fx'].poser(t1 - 0.8 * L, _f_montee_bruit(R(si, 13), sr, 0.8 * L), 0.3)
-            amp_pad.extend([(t0, 0.7), (t1 - 1e-4, 0.7)])
-            fc_pad.extend([(t0, 800), (t1 - 1e-4, 800)])
             fc_bus.extend([(t0, 20000), (t1 - 1e-4, 20000)])
-        elif g == 'break':
-            notes.append((t0, L, ACCORDS_1088['Gm'][0], False, 0.85, 0))
-            ajouter_accord(t0, t1, 'Gm')
-            amp_pad.extend([(t0, 0.75), (t1 - 1e-4, 0.75)])
-            fc_pad.extend([(t0, 260), (t1 - 1e-4, 330)])
-            fc_bus.extend([(t0, 650), (t1 - 1e-4, 650)])
-            d = min(0.8, L)
-            P['fx'].poser(t1 - d, _f_inverse(crash(), d, sr), 0.4)
-        elif g == 'super':                               # 1093 : la charge du super tir — la musique se tait (le grondement
-            silences.append((t0, t1))                    # et la salle prennent la place), elle repart en drop au contact
-            amp_pad.extend([(t0, 0.0), (t1 - 1e-4, 0.0)])
-            fc_bus.extend([(t0, 20000), (t1 - 1e-4, 20000)])
+        elif g in ('break', 'super'):                    # le break : orgue grave tenu, battements de taiko (la boule de feu : très bas)
+            niv = 0.6 if g == 'break' else NIVEAU_SUPER_1095
+            vv = (40, 47, 52)
+            P['orgue'].poser(t0, sum(_m_orgue(sr, m, L + 0.05, 0.0, 0.3, g0) for m in vv) / 2.0, 0.55 * niv)
+            notes808.append((t0, L, 28, False, 0.8 * niv, 0))
+            tb = t0 + 0.05
+            while tb < t1 - 0.1:
+                P['taiko'].poser(tb, taikos[2], 0.45 * niv)
+                tb += 2 * 60.0 / BPM_1095
+            if g == 'break':
+                d = min(0.8, L)
+                P['fx'].poser(t1 - d, _f_inverse(crash(), d, sr), 0.4)
+            fc_bus.extend([(t0, 900 if g == 'break' else 20000), (t1 - 1e-4, 900 if g == 'break' else 20000)])
         elif g == 'silence':
-            silences.append((t0, t1))
+            silences_m.append((t0, t1))
             k_ = int(L * sr)
             u = np.arange(k_) / max(1, k_)
             gr_ = _f_norm(_s_filtre(R(si, 14).standard_normal(k_), sr, lo=25, hi=90)) * u ** 1.2
@@ -2787,71 +3169,86 @@ def musique(sections, n, graine_, sr=48000, impacts=()):
             d = min(L, 1.0)
             P['fx'].poser(t1 - d, _f_inverse(crash(), d, sr), 0.55)
             P['fx'].poser(t0, _f_montee_ton(sr, L, 98.0), 0.12)
-            amp_pad.extend([(t0, 0.0), (t1 - 1e-4, 0.0)])
             fc_bus.extend([(t0, 20000), (t1 - 1e-4, 20000)])
         elif g == 'fin':
             kicks.append(t0)
             P['kick'].poser(t0, kick, 1.0)
-            vv = voix('Gm', 0)[:3]                       # 1093 : accord final une octave plus bas, sous 1,5 kHz
-            P['cuivres'].poser(t0, _f_cuivres(sr, vv, 1.3), 0.6)
-            P['lead'].poser(t0, _f_cloche(sr, 67), 0.3, -0.2)
-            P['lead'].poser(t0 + 0.02, _f_cloche(sr, 74), 0.2, 0.2)
-            P['lead'].poser(t0, _f_pluck(sr, 55, 1.2, 1.2), 0.5)
-            notes.append((t0, min(L, 2.2), ACCORDS_1088['Gm'][0], False, 0.9, 0))
-            ajouter_accord(t0, t1, 'Gm')
-            amp_pad.extend([(t0, 1.0), (max(t0 + 0.1, t1 - 0.4), 0.0)])
+            P['perc'].poser(t0, hit(52, 1.6), 0.8)
+            P['taiko'].poser(t0, taikos[0], 0.9)
+            P['guitare'].poser(t0, _m_guitare(sr, 40, min(L, 2.0), False, g0), 0.7)
+            P['orgue'].poser(t0, sum(_m_orgue(sr, m, min(L, 1.8), 0.8, 0.6, g0) for m in (52, 55, 59)) / 2.2, 0.5)
+            notes808.append((t0, min(L, 2.2), 28, False, 0.9, 0))
             vol.extend([(t0, 0.0), (t1 - 1e-4, 0.0)])
-            fc_pad.extend([(t0, 4000), (t1 - 1e-4, 600)])
             fc_bus.extend([(t0, 20000), (t1 - 1e-4, 20000)])
-    # rendu des pistes continues, sidechain, effets, mélange
-    basse = _rendre_808(notes, n, sr)
-    ampc = _s_courbe(amp_pad, n, sr, 0.0, lisse=0.03)
-    # 1093 (19/12/2026, Lucas : « Le son des sifflets n'est pas bon. ») : le filtre de la nappe plafonne à 1,3 kHz et ses
-    # scies sont coupées au-dessus de 1,15 kHz (pente raide ; avant : il s'ouvrait jusqu'à 9 kHz dans les montées)
-    pad = _rendre_nappe(accords, ampc, np.minimum(_s_courbe(fc_pad, n, sr, 800, log=True), 1300.0), n, sr, R(99))
-    sc = _s_pompe(kicks, n, sr, 0.62, 0.11)
-    sc_pad = _s_pompe(kicks, n, sr, 0.55, 0.2)
-    lead = P['lead'].x * (0.75 + 0.25 * sc)[:, None]
-    cuiv = P['cuivres'].x * (0.8 + 0.2 * sc)[:, None]
-    pad *= sc_pad[:, None]
-    mil, cote_ = pad.mean(axis=1, keepdims=True), (pad[:, :1] - pad[:, 1:]) / 2
-    pad = np.concatenate([mil + 1.5 * cote_, mil - 1.5 * cote_], axis=1)     # nappe élargie (M/S)
-    echo = _s_pingpong(lead, 3 * s16, 0.42, sr)
-    sec_ = (P['kick'].x * 1.0 + P['caisse'].x * 0.8 + P['charley'].x * 0.42 + P['perc'].x * 0.55
-            + _s_stereo(basse * sc) * 0.8 + pad * 0.5 + lead * 0.55 + echo * 0.22 + cuiv * 0.5)
-    envoi = P['caisse'].x * 0.35 + lead * 0.3 + pad * 0.22 + cuiv * 0.4 + P['perc'].x * 0.12 + P['charley'].x * 0.05 + echo * 0.2
+    # rendu, sidechain, effets, mélange
+    sub = _rendre_808(notes808, n, sr)
+    sc = _s_pompe(kicks, n, sr, 0.55, 0.1)
+    basse = P['basse'].x * (0.65 + 0.35 * sc)[:, None]
+    orgue = P['orgue'].x * (0.8 + 0.2 * sc)[:, None]
+    guit = P['guitare'].x * (0.75 + 0.25 * sc)[:, None]
+    cuiv = P['cuivres'].x * (0.85 + 0.15 * sc)[:, None]
+    synth = P['synthe'].x * (0.6 + 0.4 * sc)[:, None]
+    echo = _s_pingpong(orgue + synth * 0.5, 3 * s16, 0.35, sr, 4)
+    # (l'équilibre : le grave — grosse caisse, 808, taiko — ne doit pas écraser l'orgue, les cuivres, la guitare et les
+    # claps, qui portent l'identité du morceau ; mesuré sur la démo : chaque famille pèse dans sa bande)
+    sec_ = (P['kick'].x * 0.7 + P['caisse'].x * 0.9 + P['claps'].x * 1.4 + P['charley'].x * 0.6 + P['perc'].x * 0.55
+            + P['taiko'].x * 0.5 + basse * 0.6 + _s_stereo(sub * sc) * 0.35 + orgue * 1.6 + guit * 0.9 + cuiv * 2.2
+            + synth * 0.9 + echo * 0.25)
+    envoi = P['caisse'].x * 0.3 + P['claps'].x * 0.35 + orgue * 0.25 + cuiv * 0.35 + P['taiko'].x * 0.25 + P['perc'].x * 0.12 + guit * 0.08
     for arr in (sec_, envoi):                            # arrêts de bande, silences (avant la réverbe : la queue sonne encore)
         for t0, d in arrets:
             _s_arret_bande(arr, int(t0 * sr), int(d * sr))
-    if silences:
+    if silences_m:
         tt = np.arange(n) / sr
         m = np.ones(n)
-        for a, b in silences:
+        for a, b in silences_m:
             f_ = FONDU_1088 * 1.25
             m = np.minimum(m, np.interp(tt, [a - f_, a, b - f_, b], [1.0, 0.0, 0.0, 1.0], left=1.0, right=1.0))
         sec_ *= m[:, None]
         envoi *= m[:, None]
-    ir = _s_ir(1.9, sr, R(98), sombre=0.45)
+    ir = _s_ir(1.7, sr, R(98), sombre=0.45)
     fx = P['fx'].x
     humide = _s_conv(envoi + fx * 0.22, ir)
-    coeur = (sec_ + humide * 0.55) * (10 ** (_s_courbe(vol, n, sr, 0.0, lisse=0.05) / 20))[:, None]
+    coeur = (sec_ + humide * 0.5) * (10 ** (_s_courbe(vol, n, sr, 0.0, lisse=0.05) / 20))[:, None]
     fcb = _s_courbe(fc_bus, n, sr, 20000, log=True, lisse=0.03)
     if float(fcb.min()) < 17000:
         coeur = _s_filtre_var(coeur, fcb, sr, 'pb', ordre=2)
+    # la musique se creuse sous chaque coup (−9 dB, 5 ms avant → relâche 0,18 s) et se tait pendant le hit-stop
     gi = np.zeros(n)
-    if len(imp):                                         # la musique se creuse sur chaque coup (12 ms avant → 60 ms après) :
-        k1, k2 = int(0.012 * sr), int(0.06 * sr)         # −5 dB, et −14 dB pour les montées / chutes (bruit aigu)
-        forme = np.concatenate([np.sin(np.linspace(0, np.pi / 2, k1)) ** 2, np.cos(np.linspace(0, np.pi / 2, k2)) ** 2])
+    if len(imp):
+        k1, k2 = int(0.005 * sr), int(0.22 * sr)
+        forme = np.concatenate([np.sin(np.linspace(0, np.pi / 2, k1)) ** 2, np.exp(-np.arange(k2) / (0.08 * sr))])
         for t in imp:
             i = int(t * sr) - k1
             a_, b_ = max(0, i), min(n, i + k1 + k2)
             if b_ > a_:
                 gi[a_:b_] = np.maximum(gi[a_:b_], forme[a_ - i:b_ - i])
-    mus = _s_filtre(coeur * (1 - 0.44 * gi)[:, None] + fx * (0.8 * (1 - 0.8 * gi))[:, None], sr, lo=30, ordre=2)
+    mus = coeur * (1 - 0.65 * gi)[:, None] + fx * (0.8 * (1 - 0.8 * gi))[:, None]
+    mus = mus * porte_hitstop_1095(silences, n, sr, plancher=0.03)[:, None]
+    mus = _s_filtre(mus, sr, lo=30, ordre=2)
     p = (mus ** 2).mean(axis=1)
     lv = 10 * np.log10(np.maximum(_s_moy(p, int(0.4 * sr)), 1e-12))
     seuil = float(np.percentile(lv[p > 1e-9], 90)) - 3 if (p > 1e-9).any() else -30
     return _s_comp(mus, sr, seuil, 1.5, 0.01, 0.15)
+
+
+def porte_hitstop_1095(silences, n, sr, plancher=0.03, rampe=0.002):
+    """1095 : le gain du HIT-STOP sonore (n,) : plancher (−30 dB par défaut) de t − durée à t (rampes de 2 ms, la remontée
+    finit À l'instant du coup), 1 ailleurs."""
+    import numpy as np
+    g = np.ones(n)
+    k = max(1, int(rampe * sr))
+    for t, d in silences or ():
+        if d <= 0:
+            continue
+        i0, i1 = int(round((t - d) * sr)), int(round(t * sr))
+        a, b = max(0, i0), min(n, i1)
+        if b <= a:
+            continue
+        u = np.arange(a, b)
+        w = np.minimum(1, np.minimum((u - i0) / k, (i1 - u) / k))
+        g[a:b] = np.minimum(g[a:b], 1 - (1 - plancher) * np.clip(w, 0, 1))
+    return g
 
 
 def _rng_coup(g0, *k):
@@ -3398,6 +3795,13 @@ def sons_feu_1094(B, su, rs, pan, sr):
     vol = _f_feu_1094(rs, sr, t - tl + 0.02, 500.0, 1300.0) * 0.8 + _f_crepitement_1094(rs, sr, t - tl + 0.02, (150.0, 220.0)) * 0.35
     B.poser(tl, _s_stereo(vol, np.linspace(-pan * 0.8, pan * 0.8, len(vol))), 0.75)           # la boule de feu traverse
     B.poser(t, _f_explosion_1093(rs, sr), 1.15, pan * 0.5)                                    # l'explosion sub-grave
+    # 1095 (Lucas : « boule de feu : garde les sons de 1094 mais plus énormes ») : un sub qui plonge plus bas et plus
+    # longtemps, un craquement à l'impact, et les échos de l'explosion (ping-pong, assombris)
+    ex2 = _f_mix(_f_boom(rs, sr, 3.0, 48), 1.0, _f_craquement_1095(rs, sr), 0.6, _f_whomp_1095(rs, sr, 0.16), 0.5)
+    B.poser(t, ex2, 0.95, pan * 0.3)
+    i0 = int(t * sr)
+    if i0 < B.n:
+        B.x += _s_pingpong(_s_place_1095(_f_norm(_f_explosion_1093(rs, sr)), i0, B.n), 0.21, 0.45, sr, 3) * 0.35
     B.poser(t + 0.01, _f_embrasement_1094(rs, sr, 0.6), 0.7, pan * 0.6)                        # la bouffée de feu
     B.poser(t + 0.04, _f_souffle(rs, sr, 0.6, 3000, 300, monte=False, larg=1.6), 0.4, pan)     # l'onde de choc
     B.poser(t + 0.12, _f_crepitement_1094(rs, sr, 1.6, (30.0, 230.0), decroit=True), 0.42, pan * 0.7)   # le feu qui s'éteint
@@ -3439,16 +3843,125 @@ def sons_chutes_1094(B, S, g0, sr):
             B.poser(ev['t_out'], _f_crissement(rc, sr), 0.2, pan)
 
 
+# 1095 (20/12/2026, Lucas : « Il faut améliorer le son des attaques également. Inspire-toi des matchs de basket et des
+# jeux de combat. ») — LES SONS DES ATTAQUES, FAÇON JEU DE COMBAT ARCADE (rien de tonal au-dessus de 1,5 kHz : bruits et
+# chocs brefs ; le corps grave est un sinus qui plonge SOUS 200 Hz). Le coup est en COUCHES : « thump » grave (sinus qui
+# plonge, saturé) + CLAQUE de peau / cuir (bruit filtré, très court) + CRAQUEMENT (coude, genou : éclats de bruit large
+# bande en rafale de 15 ms) + QUEUE courte (bruit sourd) ; un « WHOMP » (bouffée de bruit grave dont le filtre s'ouvre
+# puis se ferme) sous les coups de pied ; le CONTRE est un « BLOCK » mat (choc sourd, tout sous 1,2 kHz, et le cuir).
+# Différenciés par geste (impacts_1095 : le geste capté que joue la scène) : direct = sec et rapide (80 ms) ; crochet
+# = plus lourd (corps plus grave et plus long) ; coude = craquement ; coup de pied = whomp + claque ; genou =
+# craquement + corps lourd. Un WHOOSH de mouvement précède chaque coup (plus court et plus aigu pour un coup léger, plus
+# long et plus grave pour un coup lourd) et s'arrête avant le hit-stop. HIT-STOP : sur les coups moyens, lourds et
+# énormes, la musique, la foule et les bruitages se taisent 30 à 60 ms avant l'impact (porte_hitstop_1095), puis tout
+# claque à l'instant du coup (≤ 15 ms) — en phase avec le micro-gel d'images de la scène gl. La couche BASKET (filet,
+# cercle, panneau, smack, rebonds : 1090) reste par-dessus pour les paniers. Les coups sont à PLEIN NIVEAU
+# (IMPACT_COMBAT_1095) : ils doivent claquer (transitoires), la musique se creuse dessous. La boule de feu garde ses sons
+# de 1094, en plus énorme (sub qui plonge, craquement, échos) ; le K.O. : impact énorme, échos ping-pong, puis le même
+# impact RALENTI (plus grave, plus long : le ralenti sonore).
+IMPACT_COMBAT_1095 = 1.0
+
+
+def _f_craquement_1095(rng, sr, force=1.0):
+    """Le craquement (coude, genou) : une rafale de 4 à 6 éclats de bruit large bande (1,5–7 kHz) en 15 ms."""
+    import numpy as np
+    k = int(0.06 * sr)
+    x = np.zeros(k)
+    t = 0.0
+    for _ in range(int(rng.integers(4, 7))):
+        i = int(t * sr)
+        m = int(rng.uniform(0.0015, 0.004) * sr)
+        j = min(k, i + m)
+        x[i:j] += rng.uniform(0.5, 1.0) * rng.standard_normal(j - i) * np.exp(-np.arange(j - i) / (0.3 * m + 1))
+        t += rng.uniform(0.0015, 0.0045)
+    return _f_norm(_s_filtre(x, sr, lo=1500, hi=7000)) * force
+
+
+def _f_whomp_1095(rng, sr, d=0.09):
+    """Le « whomp » du coup de pied : bouffée de bruit grave dont le filtre s'ouvre (150 → 900 Hz) puis se referme."""
+    import numpy as np
+    k = int(d * sr)
+    u = np.arange(k) / k
+    fc = np.where(u < 0.35, 150 * (900 / 150) ** (u / 0.35), 900 * (200 / 900) ** ((u - 0.35) / 0.65))
+    b = _s_filtre_var(rng.standard_normal(k), fc, sr, 'pb', ordre=2, nfft=512, pas=128)
+    return _f_norm(_f_norm(b) * np.sin(np.pi * u) ** 0.7 + 0.6 * _f_corps(sr, 120, 60, d, 0.04, 2.0)[:k])
+
+
+def _f_block_1095(rng, sr):
+    """Le « block » mat du contre : choc sourd (tout sous 1,2 kHz) et le cuir."""
+    import numpy as np
+    t = _f_t(sr, 0.18)
+    sourd = _f_norm(_s_filtre(rng.standard_normal(len(t)), sr, lo=80, hi=1200)) * np.exp(-t / 0.022)
+    return _f_norm(_f_mix(_f_corps(sr, 240, 115, 0.16, 0.035, 2.2), 1.0, sourd, 0.8, _f_claque(rng, sr, 500, 1800, 0.006, 0.05), 0.15))
+
+
+def _f_coup_1095(rng, sr, son, variante, p):
+    """1095 : le coup (mono, crête 1) selon le son du geste (impacts_1095 : direct, crochet, coude, pied, genou, contre,
+    lf, 3, dunk) ; p : la hauteur (±1 demi-ton d'un coup à l'autre)."""
+    if son == 'direct':                                  # sec et rapide
+        x = _f_mix(_f_corps(sr, 190 * p, 85 * p, 0.12, 0.032, 2.4), 0.9, _f_claque(rng, sr, 1800, 6000, 0.007, 0.06), 1.0,
+                   _f_transitoire(rng, sr, 3200), 1.2, _f_queue(rng, sr, 0.1, 0.025, 1600), 0.15)
+    elif son == 'crochet':                               # plus lourd
+        x = _f_mix(_f_corps(sr, 140 * p, 55 * p, 0.3, 0.075, 3.2), 1.15, _f_claque(rng, sr, 900, 3800, 0.016), 0.8,
+                   _f_transitoire(rng, sr, 2600), 1.1, _f_queue(rng, sr, 0.3, 0.07, 1200), 0.3)
+    elif son == 'coude':                                 # le craquement
+        x = _f_mix(_f_craquement_1095(rng, sr), 1.2, _f_corps(sr, 160 * p, 65 * p, 0.22, 0.05, 2.8), 0.9,
+                   _f_claque(rng, sr, 1400, 5200, 0.01), 0.55, _f_queue(rng, sr, 0.2, 0.05, 1500), 0.2)
+    elif son == 'pied':                                  # « whomp » + claque
+        x = _f_mix(_f_whomp_1095(rng, sr), 0.9, _f_corps(sr, 115 * p, 45 * p, 0.38, 0.1, 3.6), 1.25,
+                   _f_claque(rng, sr, 1200, 4800, 0.014), 1.0, _f_transitoire(rng, sr, 2800), 1.0, _f_queue(rng, sr, 0.35, 0.09, 1100), 0.35)
+    elif son == 'genou':                                 # craquement + corps lourd
+        x = _f_mix(_f_craquement_1095(rng, sr), 1.1, _f_corps(sr, 120 * p, 48 * p, 0.33, 0.085, 3.4), 1.2,
+                   _f_claque(rng, sr, 1000, 4000, 0.012), 0.6, _f_queue(rng, sr, 0.3, 0.08, 1200), 0.3)
+    elif son == 'contre':                                # le « block » mat
+        x = _f_mix(_f_block_1095(rng, sr), 1.0, _f_transitoire(rng, sr, 2000, 0.0015), 0.25)
+    elif son == '3':                                     # l'explosion du projectile (1088), plus de corps
+        x = _f_mix(_f_coup_1088(rng, sr, '3', variante, p), 1.0, _f_corps(sr, 95 * p, 38 * p, 0.5, 0.14, 3.6), 0.7)
+    elif son == 'dunk':                                  # le marteau : choc lourd et whomp
+        x = _f_mix(_f_coup_1088(rng, sr, 'dunk', variante, p), 1.0, _f_whomp_1095(rng, sr, 0.12), 0.6)
+    else:                                                # lancer franc : l'étincelle de 1093
+        x = _f_coup_1088(rng, sr, 'lf', variante, p)
+    return _f_norm(x)
+
+
+def _f_whoosh_1095(rng, sr, classe, d):
+    """Le whoosh du geste qui part : court et aigu (léger), plus long et plus grave (lourd) ; bande large (aucune note)."""
+    f0, f1 = {'leger': (700, 4200), 'moyen': (450, 3200), 'lourd': (220, 2600), 'enorme': (160, 2200)}[classe]
+    return _f_souffle(rng, sr, max(0.04, d), f0, f1, larg=2.0)
+
+
+def _s_place_1095(x, i0, n):
+    """1095 : un son mono posé à l'échantillon i0 dans un signal de n échantillons (le reste à zéro)."""
+    import numpy as np
+    y = np.zeros(n)
+    if 0 <= i0 < n:
+        k = min(len(x), n - i0)
+        y[i0:i0 + k] = x[:k]
+    return y
+
+
+def silences_son_1095(S):
+    """1095 : les hit-stops sonores de la bande-son complète → [(instant du coup, durée du silence)] (coups, K.O.)."""
+    out = [(m['t'], m['silence']) for m in (S.get('impacts') or impacts_1095(S)) if m['silence'] > 0]
+    out.append((S['ko'] + 0.35, HITSTOP_1095['enorme'][0]))
+    return sorted(out)
+
+
 def effets_son(S, n, sr=48000):
     """1088 : les bruitages (stéréo) — coups, basket, rounds, gel, ralenti, K.O., fiche, fin (règle en tête du bloc).
     1090 : les attaques sonnent BASKET d'abord (sons_basket_1090 : swish, ballon, cercle, panneau, smack, rebonds), les
-    impacts de combat deviennent un accent discret (IMPACT_COMBAT_1090, −10 dB), sauf le K.O."""
+    impacts de combat deviennent un accent discret (IMPACT_COMBAT_1090, −10 dB), sauf le K.O.
+    1095 : les coups FAÇON JEU DE COMBAT (bloc 1095 ci-dessus : _f_coup_1095 à plein niveau, whoosh selon la classe,
+    hit-stop) sur une piste à part (I : les impacts) ; tout se tait pendant les hit-stops (la porte s'ouvre à l'instant du
+    coup : le coup n'est jamais coupé, les queues des coups précédents si)."""
     import numpy as np
     g0 = graine(S['id']) + 1088
     B = _Piste(n, sr)
+    I = _Piste(n, sr)                                     # 1095 : les impacts (jamais coupés par le hit-stop)
     att = S['attaques']
     ral, gel, ko = S.get('ralenti'), S.get('gel'), S['ko']
-    noire = 60.0 / BPM_1088
+    noire = 60.0 / BPM_1095                               # 1095 : le tempo de la nouvelle musique (dribbles des bandeaux)
+    imps = S.get('impacts') or impacts_1095(S)
     rg = _rng_coup(g0, 0)
     # l'accroche
     B.poser(0.0, _f_souffle(rg, sr, 0.5, 6000, 300, monte=False), 0.5)
@@ -3457,7 +3970,9 @@ def effets_son(S, n, sr=48000):
     B.poser(0.95 - 0.25, _f_souffle(rg, sr, 0.25, 500, 3500), 0.4)
     for r in S['rounds']:
         rr = _rng_coup(g0, 2, r['q'])
-        B.poser(r['t0'] + 0.02, _f_souffle(rr, sr, 0.35, 400, 7000), 0.6)                   # le bandeau qui balaie
+        # le bandeau qui balaie ; 1095 : bande plus large et sommet plus bas (400 → 5 200 Hz, 2 octaves) — la fin de
+        # l'ancien balayage (bande de 1,3 octave à 7 kHz) ressortait comme une composante tonale de 64 ms (détecteur strict)
+        B.poser(r['t0'] + 0.02, _f_souffle(rr, sr, 0.35, 400, 5200, larg=2.0), 0.6)
         # 1093 : la frappe du bandeau sans bandes latérales aiguës (avant : FM de rapport 2,76, indice 5 → notes jusqu'à 3,5 kHz)
         B.poser(r['t0'] + 0.12, _f_mix(_s_filtre(_f_fm(sr, 196, 1.6, 1.0, 1.6, 0.12, 0.55), sr, hi=900, ordre=4), 0.35, _f_corps(sr, 120, 40, 0.5, 0.14, 3.0), 0.8,
                                        _f_claque(rr, sr, 4000, None, 0.08, 0.3), 0.25), 0.6)
@@ -3492,25 +4007,31 @@ def effets_son(S, n, sr=48000):
             sons_feu_1094(B, su, _rng_coup(g0, 1093, i), pan, sr)      # 1094 : la boule de feu
             sons_basket_1090(B, S, i, a, rc, pan, sr)
             continue
+        m_ = imps[i] if i < len(imps) else {'son': g_, 'classe': 'leger', 'silence': 0.0}
         if g_ != 'lf':
             if rc.random() < 0.75:
                 B.poser(a['t0'] + float(rc.uniform(0, 0.4)) * pre, _f_crissement(rc, sr), 0.24, -pan * 1.4)
-            B.poser(t - pre * 0.7, _f_souffle(rc, sr, pre * 0.7 - 0.03, 350 if g_ != 'dunk' else 200, 3500), 0.2, -pan * 0.6)   # finit 30 ms avant le coup
-        coup = _f_coup_1088(rc, sr, g_, v_, p) * IMPACT_COMBAT_1090          # 1090 : l'accent de combat, discret
+            # 1095 : le whoosh du geste (selon la classe), fini avant le hit-stop
+            dw = {'leger': 0.11, 'moyen': 0.17, 'lourd': 0.24}.get(m_['classe'], 0.2)
+            fin_w = t - m_['silence'] - 0.006
+            dw = min(dw, max(0.04, fin_w - (t - pre)))
+            B.poser(fin_w - dw, _f_whoosh_1095(rc, sr, m_['classe'], dw), 0.42 if m_['classe'] == 'leger' else 0.5, -pan * 0.6)
+        coup = _f_coup_1095(rc, sr, m_['son'], v_, p) * IMPACT_COMBAT_1095   # 1095 : le coup de combat, à plein niveau
+        B, B_reste = I, B                                                     # (le coup et son choc vont sur la piste des impacts)
         if g_ == '3':
             vol = min(0.3, max(0.1, pre * 0.45))
             f0, f1 = {'recul': (180, 700), 'suspension': (260, 1100)}.get(v_, (220, 880))
-            B.poser(a['t0'], _f_charge(rc, sr, max(0.05, pre - vol), f0 * p, f1 * p), 0.32 * IMPACT_COMBAT_1090, -pan)
+            B_reste.poser(a['t0'], _f_charge(rc, sr, max(0.05, pre - vol), f0 * p, f1 * p), 0.32 * IMPACT_COMBAT_1090, -pan)
             if v_ == 'suspension':                       # 1093 : un souffle grave (avant : une note FM à 1 568 Hz)
-                B.poser(t - vol, _f_souffle(rc, sr, 0.5, 900, 300, monte=False, larg=1.6), 0.15 * IMPACT_COMBAT_1090, -pan)
+                B_reste.poser(t - vol, _f_souffle(rc, sr, 0.5, 900, 300, monte=False, larg=1.6), 0.15 * IMPACT_COMBAT_1090, -pan)
             fl = _f_vol(rc, sr, vol)
-            B.poser(t - vol, _s_stereo(fl, np.linspace(-pan, pan, len(fl))), 0.5 * IMPACT_COMBAT_1090)
+            B_reste.poser(t - vol, _s_stereo(fl, np.linspace(-pan, pan, len(fl))), 0.5 * IMPACT_COMBAT_1090)
             B.poser(t, coup, 0.95 * gn, pan * 0.8)
             B.poser(t, _f_boom(rc, sr, 0.9, 70), 0.2, pan * 0.5)
         elif g_ == 'dunk':
             if v_ == 'moulin':
-                B.poser(t - pre * 0.9, _f_souffle(rc, sr, pre * 0.45, 250, 2500), 0.35, -pan)
-            B.poser(t - pre * 0.6, _f_souffle(rc, sr, pre * 0.6, 150, 3000 if v_ != 'envol' else 5000), 0.5)
+                B_reste.poser(t - pre * 0.9, _f_souffle(rc, sr, pre * 0.45, 250, 2500), 0.35, -pan)
+            B_reste.poser(t - pre * 0.6, _f_souffle(rc, sr, pre * 0.6, 150, 3000 if v_ != 'envol' else 5000), 0.5)
             B.poser(t, coup, 1.05 * gn, pan * 0.7)
             B.poser(t, _f_boom(rc, sr, 1.4, 80), 0.3, pan * 0.4)
         elif g_ == 'contre':
@@ -3523,6 +4044,7 @@ def effets_son(S, n, sr=48000):
             B.poser(t, coup, 0.75 * gn, pan)
         else:
             B.poser(t, coup, 0.9 * gn, pan)
+        B = B_reste
         sons_basket_1090(B, S, i, a, rc, pan, sr)              # 1090 : d'abord le basket (swish, cercle, smack, rebonds)
     sons_esquives_1094(B, S, g0, sr)                      # 1094 : les esquives (souffle, aucun choc)
     sons_chutes_1094(B, S, g0, sr)                        # 1094 : les chutes au parquet, les relevés
@@ -3549,8 +4071,15 @@ def effets_son(S, n, sr=48000):
         B.poser(ral['t1'] - 0.3, _f_souffle(rrl, sr, 0.3, 4000, 400, monte=False), 0.4)
     # le K.O. : l'impact, le genou, la chute, les confettis
     rk = _rng_coup(g0, 5)
-    B.poser(ko + 0.35, _f_coup_1088(rk, sr, 'dunk', 'marteau', 0.85), 1.1)
-    B.poser(ko + 0.35, _f_transitoire(rk, sr, 1800, 0.004), 0.9)
+    # 1095 : l'impact ÉNORME (marteau + craquement + sub qui plonge), ses ÉCHOS ping-pong, puis le RALENTI SONORE
+    tko = ko + 0.35
+    enorme = _f_norm(_f_mix(_f_coup_1088(rk, sr, 'dunk', 'marteau', 0.85), 1.0, _f_craquement_1095(rk, sr), 0.7,
+                            _f_boom(rk, sr, 1.8, 60), 0.9, _f_whomp_1095(rk, sr, 0.14), 0.5))
+    I.poser(tko, enorme, 1.15)
+    I.poser(tko, _f_transitoire(rk, sr, 1800, 0.004), 0.9)
+    I.x += _s_pingpong(_s_place_1095(enorme, int(tko * sr), n), 0.16, 0.5, sr, 4) * 0.45
+    B.poser(tko + 0.06, _f_ralentir(_f_coup_1088(rk, sr, 'dunk', 'marteau', 0.85), 0.42), 0.5)
+    B.poser(tko + 0.04, _f_ralentir(_f_souffle(rk, sr, 0.35, 2500, 300, monte=False), 0.5), 0.35)
     B.poser(ko + 0.8, _f_mix(_f_corps(sr, 80, 30, 0.35, 0.1, 2.5), 1.0, _f_claque(rk, sr, 300, 1800, 0.02), 0.4), 0.7, 0.3)
     B.poser(ko + 1.85, _f_mix(_f_corps(sr, 70, 28, 0.5, 0.12, 3.0), 1.0, _f_claque(rk, sr, 200, 1500, 0.03), 0.5,
                               _f_panneau(rk, sr), 0.2), 0.85, 0.3)
@@ -3563,9 +4092,12 @@ def effets_son(S, n, sr=48000):
         B.poser(S['carte'] + dt, _f_mix(_f_corps(sr, 300, 180, 0.08, 0.02, 1.5), 1.0, _f_transitoire(rk, sr, 3000), 0.3), 0.45, (-0.3, 0.3)[j])
     # 1093 : la fin sur deux cloches de bois sous 1,5 kHz (avant : FM de rapport 3,5 à 784 et 1 175 Hz, bandes latérales aiguës)
     B.poser(S['fin'] + 0.15, _f_mix(_f_cloche(sr, 67, 1.2), 0.5, _f_cloche(sr, 74, 1.2), 0.35), 0.35)
-    x = B.x
     ir = _s_ir(1.3, sr, _rng_coup(g0, 6), sombre=0.6)
-    return x + _s_conv(x, ir) * 0.16
+    # 1095 : le HIT-STOP — tout se tait 30 à 60 ms avant les gros coups (la réverbe aussi), les impacts claquent ensuite
+    # (la porte s'ouvre À l'instant du coup : le coup lui-même n'est jamais coupé ; les queues des coups précédents, si)
+    porte = porte_hitstop_1095(silences_son_1095(S), n, sr, plancher=0.0)
+    x = B.x + I.x
+    return (x + _s_conv(x, ir) * 0.16) * porte[:, None]
 
 
 def _f_clameur(rng, sr, d, force):
@@ -3730,6 +4262,7 @@ def foule_son(S, n, sr=48000):
     F.poser(S['carte'] + 0.1, _f_applaudissements(rk, sr, 4.0, 250, 0.45))
     F.poser(S['fin'], _f_applaudissements(rk, sr, 2.0, 150, 0.4))
     x = out + F.x
+    x = x * porte_hitstop_1095(silences_son_1095(S), n, sr, plancher=0.1)[:, None]   # 1095 : la salle se tait au hit-stop
     return _s_filtre(x, sr, lo=170, ordre=2)                 # la coupe du bas : la place du kick et de la 808
 
 
@@ -3793,7 +4326,7 @@ def pistes_son(S):
     SR = VB.SR
     n = -(-(int(S['duree'] * SR) + SR // 2) // 4800) * 4800      # un multiple de 4800 (2^6·3·5²) : des FFT rapides
     secs = sections_son(S)
-    mus = musique(secs, n, graine(S['id']) + 1088, SR, impacts_son(S))
+    mus = musique(secs, n, graine(S['id']) + 1088, SR, impacts_son(S), silences_son_1095(S))   # 1095 : + les hit-stops
     fx = effets_son(S, n, SR)
     fo = foule_son(S, n, SR)
     gains = {'musique': _s_niveau(mus, NIVEAUX_BUS_1088['musique'], SR), 'effets': _s_niveau(fx, NIVEAUX_BUS_1088['effets'], SR),

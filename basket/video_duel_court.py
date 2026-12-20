@@ -235,6 +235,17 @@ def impacts_courts(S, plan):
     return out
 
 
+def silences_courts(S, plan):
+    """1095 : les hit-stops sonores dans la version courte [(instant, durée)] (la musique se tait avant le coup)."""
+    out, o = [], 0.0
+    sil = V.silences_son_1095(S)
+    for p in plan['plans']:
+        L = p['n'] / V.IPS
+        out += [(o + t - p['t0'], d) for t, d in sil if p['t0'] + d <= t < p['t0'] + L]
+        o += L
+    return out
+
+
 def son_court(S, plan, son=None):
     """Le son de la version courte. 1088 (19/12/2026, Lucas : « améliorer la musique et un peu les bruitages ») : REMIXÉ
     sur le montage court — les bruitages et la foule sont les mêmes tranches que la bande-son complète (fondu enchaîné
@@ -258,7 +269,7 @@ def son_court(S, plan, son=None):
     P = V.pistes_son(S)
     fx = _tranches(P['effets'], plans, SR, f)
     fo = _tranches(P['foule'], plans, SR, f)
-    mus = V.musique(sections_courtes(S, plan), len(fx), V.graine(S['id']) + 1088, SR, impacts_courts(S, plan))
+    mus = V.musique(sections_courtes(S, plan), len(fx), V.graine(S['id']) + 1088, SR, impacts_courts(S, plan), silences_courts(S, plan))   # 1095
     return V.mixer_son(mus * P['gains']['musique'], fx, fo, SR, fondu_fin=0.05)
 
 

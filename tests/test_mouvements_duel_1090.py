@@ -41,6 +41,10 @@ BIN3D = os.path.join(R, "algo", "modeles", "joueurs3d.bin")
 NODE = shutil.which("node")
 ATTENDUS = {"DU_Garde", "DU_Sautille", "DU_Direct", "DU_Jab", "DU_Droit", "DU_Coude", "DU_Coude2", "DU_PiedFace", "DU_PiedCirc",
             "DU_Croissant", "DU_Genou", "DU_Dribble", "DU_Pivot", "DU_Vrille", "DU_Contre", "DU_Recu", "DU_Sonne", "DU_Chute"}
+# 1095 (20/12/2026) : les neuf nouvelles animations de Lucas ajoutent onze clips (coups reçus et leurs miroirs, chutes,
+# relevé, esquives : test_video_duel_1095) — la liste attendue s'agrandit d'autant (adaptation justifiée)
+ATTENDUS |= {"DU_Tete", "DU_TeteM", "DU_Ventre", "DU_VentreM", "DU_Tombe", "DU_Projete", "DU_Releve", "DU_EsqDroite", "DU_EsqGauche",
+             "DU_EsqArriere", "DU_Plonge"}
 COUPS = ("DU_Direct", "DU_Jab", "DU_Droit", "DU_Coude", "DU_Coude2", "DU_PiedFace", "DU_PiedCirc", "DU_Croissant", "DU_Genou", "DU_Vrille")
 
 
@@ -81,7 +85,7 @@ def test_fichier_lisible_et_clips_attendus(duel):
         assert abs(c["dur"] - (c["nf"] - 1) / 30) < 1e-3 and c["nf"] >= 10
         assert np.abs(np.linalg.norm(Q, axis=2) - 1).max() < 2e-3, nom    # quaternions unitaires (int16)
         assert np.isfinite(T).all() and np.abs(T).max() < 3.0
-        assert c["source"] in MD.FICHIERS and c["genre"] in ("boucle", "coup", "contre", "recu", "chute", "dribble", "geste")
+        assert c["source"] in MD.FICHIERS and c["genre"] in MD.GENRES      # 1095 : + « releve », « esquive »
         for s in ("l", "r"):                                               # les appuis : des phases ordonnées dans le clip
             ph = c["appuis"][s]
             assert all(0 <= a <= b_ <= c["dur"] + 1e-6 for a, b_ in ph) and all(p[1] < q[0] for p, q in zip(ph, ph[1:]))
@@ -139,7 +143,7 @@ def test_dribble_rebonds_et_accord_avec_le_son(duel):
     assert m, "TIR3_G"
     T3g = json.loads(re.sub(r"(\w+):", r'"\1":', m.group(1)))
     assert T3g == {k: (list(v) if isinstance(v, tuple) else v) for k, v in V.TIR3_1092.items()}
-    assert "const NOIRE_G = 60 / " + str(V.BPM_1088) + ";" in code
+    assert "const NOIRE_G = 60 / " + str(V.BPM_1095) + ";" in code         # 1095 : le tempo de la nouvelle musique
 
 
 def test_aucun_fbx_et_aucune_arme():
