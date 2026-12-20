@@ -42,6 +42,9 @@ def bus(tmp_path_factory):
         # lancer franc) : c'est lui qu'on coupe pour isoler les coups
         orig = V._f_coup_1095
         mp.setattr(V, "_f_coup_1095", lambda *a, **k: orig(*a, **k) * 0.0)          # même tirage aléatoire, son nul
+        # 1097 : les coups de la bande-son sont maintenant coup_combat_1097 (« punchy ») : coupé de la même façon
+        orig97 = V.coup_combat_1097
+        mp.setattr(V, "coup_combat_1097", lambda *a, **k: orig97(*a, **k) * 0.0)
         sans_coups = V.effets_son(S, n, SR)
         mp.undo()
         mp.setattr(V, "IMPACT_COMBAT_1090", 1.0)
@@ -208,7 +211,7 @@ def test_impacts_de_combat_attenues_sauf_ko(bus):
             t = a["t"]
             assert energie(bande(coups, 80, 1000), t, t + 0.2) > energie(bande(basket, 80, 1000), t, t + 0.2), a
             assert energie(bande(basket, 2000, 9000), t, t + 0.2) > 0.25 * energie(bande(coups, 2000, 9000), t, t + 0.2), a
-    ko = S["ko"] + 0.35
+    ko = V.impact_ko_1097(S)                                                # 1097 : le coup final du finish
     assert abs(T88.onsets(fx, [ko])[0]) < 15                                # le K.O. claque à son instant
 
 

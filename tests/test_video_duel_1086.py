@@ -196,7 +196,7 @@ def test_niveaux_audio(tmp_path):
     assert float(np.abs(son).max()) <= 10 ** (V.CRETE_DB / 20) + 1e-6
     assert -16.0 <= V.lufs(son, sr) <= -14.0
     # la foule suit la salle (la même règle que les images) : au maximum au K.O.
-    ex = V.excitation(S, np.array([S["ko"] + 1.0, S["rounds"][0]["t0"]]))
+    ex = V.excitation(S, np.array([V.impact_ko_1097(S) + 0.3, S["rounds"][0]["t0"]]))   # 1097 : au coup final du finish
     assert ex[0] == 1.0 and ex[1] < 0.5
 
 

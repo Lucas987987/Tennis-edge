@@ -145,12 +145,13 @@ for (const fm of ['vertical', 'x']) {
       r.gestes.push(o);
     });
     // le K.O. : le perdant au sol, le vainqueur bras levé ; les deux restent à l'image
-    const fin = scenePosesKO(S.ko + 2.6), g_ = S.gagnant, p_ = 1 - g_;
+    // 1097 : le K.O. 2D d'avant attend le coup final du finish (koDecal : le décalage du coup du K.O.)
+    const fin = scenePosesKO(S.ko + koDecal() + 2.6), g_ = S.gagnant, p_ = 1 - g_;
     const P = E(p_, fin[p_]), G = E(g_, fin[g_]);
     r.ko_bassin = fin[p_].P.hy; r.ko_tete_y = P.X(P.J.tete)[1]; r.sol_y = L.sol;
     r.vainqueur_main_y = G.X(G.J.A.m)[1]; r.vainqueur_tete_y = G.X(G.J.tete)[1];
     r.ko_x = [P.X(P.J.tete)[0], P.X(P.J.chA)[0], G.X(G.J.chA)[0]]; r.W = W;
-    const mi = scenePosesKO(S.ko + 1.05)[p_].P; r.genou_a_terre = [mi.hy, mi.fBy];
+    const mi = scenePosesKO(S.ko + koDecal() + 1.05)[p_].P; r.genou_a_terre = [mi.hy, mi.fBy];
     // le même gabarit : seules les couleurs d'équipe changent
     const c0 = couleursAthlete(0, 0), c1 = couleursAthlete(1, 0);
     r.peau = [c0.peau, c1.peau]; r.cheveux = [c0.cheveux, c1.cheveux]; r.maillot = [c0.maillot[0], c1.maillot[0]];
