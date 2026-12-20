@@ -1,15 +1,15 @@
 📊 BAROMÈTRE DES OPÉRATEURS — SEMAINE
-Tennis · 105 matchs analysés · 7 derniers jours
+Tennis · 44 matchs analysés · 7 derniers jours
 
 Opérateurs agréés ANJ — marge moyenne (plus bas = prix rendu plus élevé) :
-  bet365.fr : 16.0% (99 matchs)
+  bet365.fr : 16.1% (44 matchs)
 
 Références de marché (servent au calcul du juste prix, non promues) :
-  betfair-ex : marge 1.6% (101 matchs)
-  pinnacle : marge 4.1% (99 matchs)
+  betfair-ex : marge 1.0% (38 matchs)
+  pinnacle : marge 3.7% (43 matchs)
 
 Écart moyen au juste prix estimé (0% = prix fair) :
-  bet365.fr : -16.0% · suivi plus lâche
+  bet365.fr : -15.7% · suivi serré
 
 Méthode : dernier prix pré-match de chaque opérateur, juste prix par dévig Shin sur la référence de marché. Chiffres bruts, sans classement éditorial : à chacun d'en tirer ses conclusions. Calcul rejouable.
 —
