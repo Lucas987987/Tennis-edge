@@ -415,7 +415,10 @@ const out = R(`(() => {
         r.auSol = monde(js, O.k.pelvis)[1];
       }
       if (ev.type === 'saut') {                                       // le petit saut : les deux pieds décollent
-        const T = (ev.t + ev.t_out) / 2, j = posesT(T)[k];
+        // 1095 : le hit-stop fige les poses 2 ou 3 images sur le contact puis rattrape le temps (hitStopG) — on prend
+        // l'instant de la vidéo dont le temps des poses est le milieu du saut (adaptation justifiée)
+        let T = (ev.t + ev.t_out) / 2; const y = T; while (typeof hitStopG === 'function' && hitStopG(T) < y - 1e-9 && T < y + 0.5) T += 1 / 2400;
+        const j = posesT(T)[k];
         r.piedsAir = Math.min(monde(j, O.k.ball_l)[1], monde(j, O.k.ball_r)[1]);
       }
       const nx = [...S.attaques.map(a => a.t), ...(S.esquives || []).map(e => e.t)].filter(t => t > ev.t + 1e-6).sort((a, b) => a - b)[0];

@@ -207,18 +207,33 @@ function clipYG(nom, u, boucle) {                                // la hauteur d
 }
 // couches : [{nom, u, boucle, w, bras, jambes, tete, tronc}] mélangées dans l'ordre (chaque couche par-dessus les
 // précédentes, avec son poids par partie du corps) → une pose
+// 1095 (20/12/2026, à-coups de pose signalés en 1094) : les couches se mélangent en ROTATIONS LOCALES (chaque os par
+// rapport à son parent, plus court chemin), et non plus en écarts au repos dans le monde. Deux couches très différentes
+// (le coup de pied croissant, dont la jambe et le pied font presque un tour complet dans le monde par rapport à la garde)
+// étaient presque OPPOSÉES dans le monde : le plus court chemin y changeait de côté en plein fondu (la main, puis le pied
+// sautaient de 0,45 à 0,8 m d'une image à l'autre, ou la jambe restait en l'air au lieu de revenir). Par rapport au parent,
+// l'écart reste petit : le fondu est continu et va droit au but. Un os à poids nul dans une couche (jambes : 0, bras : 0…)
+// garde sa rotation MONDE (comme avant : les pieds ne bougent pas quand seul le buste est capté).
+const unitG = q => { const n = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return [q[0] / n, q[1] / n, q[2] / n, q[3] / n]; };   // 1095
 function poseCapteeG(couches) {
-  const O = MODG.os, nb = O.noms.length, d = new Array(nb).fill(null);
+  const O = MODG.os, nb = O.noms.length, par = O.parents;
+  let W = new Array(nb);
+  W[0] = O.reposMonde[0];
+  for (let k = 1; k < nb; k++) W[k] = mul3G(W[par[k]], O.repos[k]);
   let hy = 0, wy = 0, rx = 0, rz = 0;
   for (const c of couches) {
     if (!(c.w > 0.001) || !MODG.clips[c.nom]) continue;
+    const C = new Array(nb), N = new Array(nb);
+    C[0] = O.reposMonde[0]; N[0] = W[0];
+    for (let k = 1; k < nb; k++) C[k] = mul3G(q2mG(clipQG(c.nom, c.u, k, c.boucle)), O.reposMonde[k]);
     for (let k = 1; k < nb; k++) {
       const nm = O.noms[k], part = BRAS_G.has(nm) ? c.bras : JAMBES_G.has(nm) ? c.jambes : TETE_G.has(nm) ? c.tete : c.tronc;
-      const wk = c.w * (part === undefined ? 1 : part);
-      if (wk < 0.001) continue;
-      const q = clipQG(c.nom, c.u, k, c.boucle);
-      d[k] = d[k] ? slerpG(d[k], q, wk) : (wk >= 0.999 ? q : slerpG([0, 0, 0, 1], q, wk));
+      const wk = c.w * (part === undefined ? 1 : part), p_ = par[k];
+      if (wk < 0.001) { N[k] = W[k]; continue; }
+      const la = mul3G(trans3G(W[p_]), W[k]), lc = mul3G(trans3G(C[p_]), C[k]);
+      N[k] = mul3G(N[p_], wk >= 0.999 ? lc : q2mG(unitG(slerpG(m2qG(la), m2qG(lc), wk))));
     }
+    W = N;
     const wj = c.w * (c.jambes === undefined ? 1 : c.jambes);
     if (wj > 0.001) { hy = lerp(hy, clipYG(c.nom, c.u, c.boucle), wj); wy = Math.max(wy, wj); }
     if (c.racine) {                                               // 1090 : la translation au sol du geste (pas, chute)
@@ -226,11 +241,8 @@ function poseCapteeG(couches) {
       rx = lerp(rx, lerp(cc.T[f0 * 3], cc.T[f1 * 3], wf), c.w); rz = lerp(rz, lerp(cc.T[f0 * 3 + 2], cc.T[f1 * 3 + 2], wf), c.w);
     }
   }
-  const Rw = [], L_ = [];
-  for (let k = 0; k < nb; k++) {
-    Rw[k] = k === 0 || !d[k] ? (k === 0 ? O.reposMonde[0] : mul3G(Rw[O.parents[k]], O.repos[k])) : mul3G(q2mG(d[k]), O.reposMonde[k]);
-    L_[k] = k === 0 ? Rw[0] : mul3G(trans3G(Rw[O.parents[k]]), Rw[k]);
-  }
+  const L_ = [];
+  for (let k = 0; k < nb; k++) L_[k] = k === 0 ? W[0] : mul3G(trans3G(W[par[k]]), W[k]);
   const rp = O.rp[O.k.pelvis];
   return {L: L_, bassin: [rp[0] + rx * rp[1] / MODG.bassin, rp[1] + hy * rp[1] / MODG.bassin, rp[2] + rz * rp[1] / MODG.bassin], corps: null};
 }
@@ -256,18 +268,41 @@ const tourneAxeG = (P, k, axe, a) => { if (Math.abs(a) > 1e-5) tourneG(P, fkG(P)
 function garderG(P, k, Rmonde) { const F = fkG(P), p = MODG.os.parents[k]; P.L[k] = mul3G(trans3G(F.R[p]), Rmonde); }
 // deux os vers une cible (bras ou jambe) : a = os du haut, b = os du bas, c = bout ; pole : où plier l'articulation ;
 // w : poids (0 : rien, 1 : le bout atteint la cible si elle est à portée) ; les longueurs restent exactes
+// 1095 (20/12/2026, à-coups de pose signalés en 1094) : la cible est interpolée (poids w) et le coude / genou plie dans
+// le plan de flexion CAPTÉ (ci-dessous). Avant, il était TOUJOURS replacé dans le plan du « pole » : à poids presque nul
+// le membre sautait d'un coup de la flexion captée à celle du pole (jusqu'à 0,46 m d'une image à l'autre au début des
+// attaques, dans le dribble du 3 points) ; maintenant w → 0 rend exactement la pose d'origine (continu).
 function ik2G(P, a, b, c, cible, pole, w = 1) {
-  if (w <= 0.001) return;
+  if (w <= 1e-4) return;
+  const w1 = cl(w);
   let F = fkG(P);
   const A = F.X[a], B_ = F.X[b], C_ = F.X[c], l1 = lenG(sbG(B_, A)), l2 = lenG(sbG(C_, B_));
-  const T = lpG(C_, cible, cl(w)), v = sbG(T, A), d0 = lenG(v) || 1e-6, u = scG(v, 1 / d0);
+  const T = lpG(C_, cible, w1), v = sbG(T, A), d0 = lenG(v) || 1e-6, u = scG(v, 1 / d0);
   const d = cl(d0, Math.abs(l1 - l2) + 1e-4, l1 + l2 - 1e-4);
   const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
   let p = sbG(pole, scG(u, dotG(pole, u))); if (lenG(p) < 1e-6) p = crsG(u, [1, 0, 0]); p = nrmG(p);
+  // 1095 : le plan de flexion CAPTÉ est gardé (le coude / genou plie là où le mouvement capté le pliait) ; le pole ne sert
+  // que si le membre est presque tendu (plan mal défini). Avant, le genou était toujours ramené dans le plan du pole
+  // (genou vers l'avant) alors que la garde captée plie les genoux vers l'extérieur : chaque fois qu'un geste plantait
+  // les pieds (ou cessait de le faire), le genou sautait de ~0,19 m d'une image à l'autre.
+  const uc = nrmG(sbG(C_, A)), pc0 = sbG(sbG(B_, A), scG(uc, dotG(sbG(B_, A), uc))), hc = lenG(pc0);
+  if (hc > 0.01) {
+    let pc = sbG(pc0, scG(u, dotG(pc0, u)));
+    // (on tourne du pole vers le plan capté AUTOUR DE L'AXE du membre, d'une fraction wc de l'angle : jamais un mélange
+    // de deux vecteurs qui passerait par zéro ; membre franchement plié : le plan capté, quel qu'il soit — un genou levé
+    // dans un coup de pied chambré plie vers le haut, pas vers le pole)
+    if (lenG(pc) > 1e-6) {
+      pc = nrmG(pc);
+      // (un plan capté presque opposé au pole — angle au-delà de 150° — est ambigu : on revient au pole en douceur)
+      const phi = Math.atan2(dotG(crsG(p, pc), u), dotG(p, pc)), wc = cl((hc - 0.01) / 0.04) * cl((Math.PI - Math.abs(phi)) / (Math.PI / 6));
+      if (wc > 0) p = nrmG(adG(scG(p, Math.cos(wc * phi)), scG(crsG(u, p), Math.sin(wc * phi))));
+    }
+  }
   const E = adG(adG(A, scG(u, x)), scG(p, h));
   tourneG(P, F, a, versG(nrmG(sbG(B_, A)), nrmG(sbG(E, A))));
   F = fkG(P);
   tourneG(P, F, b, versG(nrmG(sbG(F.X[c], F.X[b])), nrmG(sbG(adG(A, scG(u, d)), F.X[b]))));
+  P.L[a] = q2mG(unitG(m2qG(P.L[a]))); P.L[b] = q2mG(unitG(m2qG(P.L[b])));   // (rotations ré-orthonormées)
 }
 // les axes utiles (repère du joueur) : +x à sa gauche, +y en haut, +z devant
 const AX_G = {x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1]};
@@ -539,9 +574,10 @@ function tirG(P, k, x, a, v, tm, F2, res, pieds) {
 // derrière la tête (envol), puis il écrase le ballon vers le bas sur l'adversaire, et retombe accroupi
 function dunkG(P, k, x, a, v, tm, F2, o, res, pieds) {
   const {t0, ti, t1, pre, post} = tm, c1 = t0 + pre * 0.25, c2 = t0 + pre * 0.55;
+  // 1095 : le marteau s'abat en 0,22 × l'avant du geste (avant : 0,12 ×, ~35 ms : le coude sautait de 0,5 m)
   const acc = clesG(x, [[t0, 0], [c1, 1, eo], [c2, 0, eo], [ti, 0], [ti + post * 0.3, 1, eo], [t1, 0]]);
-  const leve = clesG(x, [[t0, 0], [c1, 0], [c2, 1, eo], [ti - pre * 0.12, 1], [ti, 0, ei], [t1, 0]]);
-  const frappe = clesG(x, [[t0, 0], [ti - pre * 0.12, 0], [ti, 1, ei], [ti + post * 0.3, 0.6], [t1, 0]]);
+  const leve = clesG(x, [[t0, 0], [c1, 0], [c2, 1, eo], [ti - pre * 0.22, 1], [ti, 0, ei], [t1, 0]]);
+  const frappe = clesG(x, [[t0, 0], [ti - pre * 0.22, 0], [ti, 1, ei], [ti + post * 0.3, 0.6], [t1, 0]]);
   const h = (F2.haut || 0) / KG;
   P.bassin = adG(P.bassin, [0, -0.28 * acc, 0.04 * acc]);
   tourneAxeG(P, OSG('pelvis'), AX_G.y, 0.38 * cl(leve + frappe + acc));
@@ -551,14 +587,14 @@ function dunkG(P, k, x, a, v, tm, F2, o, res, pieds) {
   const bas = {r: [-0.15, 0.95, 0.10], l: [0.15, 0.95, 0.10]}, haut = {r: [-0.08, 2.28, 0.02], l: [0.08, 2.28, 0.02]};
   const arme = v === 'envol' ? {r: [-0.10, 1.92, -0.18], l: [0.10, 1.92, -0.18]} : haut;
   const sl = {r: adG(tete, [-0.08, 0.10, -0.08]), l: adG(tete, [0.08, 0.10, -0.08])};
-  let cr, cl_;
-  if (v === 'moulin' && x > c2 && x < ti) {                            // le bras droit fait le tour : devant, bas, derrière, haut
+  let cr = lpG(lpG(lpG(GDG.r, bas.r, acc), arme.r, leve), sl.r, frappe), cl_ = lpG(lpG(lpG(GDG.l, bas.l, acc), arme.l, leve), sl.l, frappe);
+  // le moulin : le bras droit fait le tour (devant, bas, derrière, haut). 1095 : entrée et sortie FONDUES (0,05 et
+  // 0,06 s) — avant, la cible sautait d'un coup du tour du bras au marteau à l'instant du contact (0,8 m)
+  const wm = v === 'moulin' ? lisseG((x - c2) / 0.05) * (1 - lisseG((x - ti) / 0.06)) : 0;
+  if (wm > 1e-4) {
     const u = cl((x - c2) / Math.max(0.05, ti - c2)), an = lerp(0.2, 2 * Math.PI - 0.4, eio(u));
-    cr = [-0.22, 1.45 - Math.cos(an) * 0.62, Math.sin(an) * -0.55];
-    cl_ = lpG(haut.l, [0.25, 1.6, 0.25], 0.5);
-  } else {
-    cr = lpG(lpG(lpG(GDG.r, bas.r, acc), arme.r, leve), sl.r, frappe);
-    cl_ = lpG(lpG(lpG(GDG.l, bas.l, acc), arme.l, leve), sl.l, frappe);
+    cr = lpG(cr, [-0.22, 1.45 - Math.cos(an) * 0.62, Math.sin(an) * -0.55], wm);
+    cl_ = lpG(cl_, lpG(haut.l, [0.25, 1.6, 0.25], 0.5), wm);
   }
   brasG(P, 'r', cr, [-1, -0.3, -0.6], 1);
   brasG(P, 'l', cl_, [1, -0.3, -0.6], 1);
@@ -583,6 +619,18 @@ function reactionG(P, k, x, a, ia, F2, res) {
     }
     return;
   }
+  // 1095 : après le coup, la pose d'avant (bras armés du contre, garde serrée) se relâche en FONDU (0,15 s) au lieu de
+  // disparaître d'un coup (à-coup des deux bras du joueur contré : 0,45 m d'une image à l'autre) ; ses cibles sont
+  // MÊLÉES à celles de la réaction (une seule cinématique inverse par bras : bras2G)
+  const r_ = 1 - lisseG((x - ti) / 0.15), avant = a.genre === 'contre'
+    ? {r: [-0.07, 1.74, 0.18], l: [0.10, 1.72, 0.20], wr: r_, wl: r_, pr: [-1, -0.4, -0.5], pl: [1, -0.6, -0.3]}
+    : {r: adG(GDG.r, [0.02, 0.06, 0.06]), l: adG(GDG.l, [-0.02, 0.04, 0.02]), wr: 0.6 * r_, wl: 0.6 * r_, pr: POLE_G.r, pl: POLE_G.l};
+  const bras2G = (sd, cible, pole, w) => {
+    const w0 = avant['w' + sd], tot = w0 + w;
+    if (tot < 1e-4) return;
+    brasG(P, sd, lpG(avant[sd], cible, w / tot), w >= w0 ? pole : avant['p' + sd], Math.min(1, w0 + w - w0 * w));
+  };
+  if (a.genre === 'contre' && r_ > 1e-3) { poingG(P, 'r', -1.0 * r_); poingG(P, 'l', -0.6 * r_); }
   const w = x - ti, e = cl(w < 0.06 ? eo(w / 0.06) : 1 - eio((w - 0.06) / Math.max(0.05, post - 0.06))) * (a.genre === 'lf' ? 0.5 : 1);
   const v = a.variante || (a.genre === '2' ? variante(ia) : null), ondule = Math.sin(w * 32) * Math.exp(-w * 7);
   if (a.genre === 'dunk') {
@@ -590,7 +638,7 @@ function reactionG(P, k, x, a, ia, F2, res) {
     tourneAxeG(P, OSG('spine_01'), AX_G.x, 0.55 * e);
     tourneAxeG(P, OSG('neck_01'), AX_G.x, 0.5 * e);
     planterG(P, pieds, [0, 0, 0], [0, 0, 0], 0);
-    brasG(P, 'l', [0.16, 1.55, 0.18], [1, -0.2, -0.3], e); brasG(P, 'r', [-0.16, 1.55, 0.18], [-1, -0.2, -0.3], e);
+    bras2G('l', [0.16, 1.55, 0.18], [1, -0.2, -0.3], e); bras2G('r', [-0.16, 1.55, 0.18], [-1, -0.2, -0.3], e);
   } else {
     const tourne = v === 'crochet' ? 1 : 0;
     tourneAxeG(P, OSG('spine_02'), AX_G.x, -(0.38 - 0.2 * tourne) * e);
@@ -600,7 +648,7 @@ function reactionG(P, k, x, a, ia, F2, res) {
     tourneAxeG(P, OSG('Head'), AX_G.z, (v === 'pied' ? 0 : 0.25) * e);
     P.bassin = adG(P.bassin, [0, -0.05 * e, -0.08 * e]);
     planterG(P, pieds, [0, 0, -0.02 * e], [0, 0, -0.08 * e], 0);
-    brasG(P, 'l', [0.42, 1.18, 0.12], [1, -0.4, 0.2], e * 0.85); brasG(P, 'r', [-0.42, 1.12, 0.05], [-1, -0.4, 0.2], e * 0.85);
+    bras2G('l', [0.42, 1.18, 0.12], [1, -0.4, 0.2], e * 0.85); bras2G('r', [-0.42, 1.12, 0.05], [-1, -0.4, 0.2], e * 0.85);
   }
 }
 // le K.O. — le perdant (procédural) : il vacille (0–0,3 s), pose le genou (0,3–0,8 s), reste (→ 1,3 s), tombe sur le dos
@@ -680,7 +728,7 @@ function poseKOG(k, x, ctx, F2, res) {
 // Sans le fichier (ou s'il est illisible), les gestes construits de 1089 restent : rien ne casse.
 // =====================================================================================================================
 const DUEL_G = {pret: false, plans: {}, erreur: ''};
-const NOIRE_G = 60 / 145;                         // le tempo de la musique (basket/video_duel.py, BPM_1088) : rebonds des bandeaux
+const NOIRE_G = 60 / 156;                         // le tempo de la musique (basket/video_duel.py, BPM_1095 depuis 1095) : rebonds des bandeaux
 // le 3 points : 1092 (19/12/2026, Lucas : « Fais tout pour améliorer les choses. ») — des DURÉES (s) au lieu des fractions
 // de 1090 : 0,5 s de dribble, 0,35 s de pivot, 0,15 s d'armé du tir au moins quand la fenêtre le permet (basket/video_duel.py :
 // fenetres_tir3_1092 la prend sur le plan précédent), sinon raccourci (15 centièmes de la fenêtre à l'armé, le reste : 6 dixièmes au dribble à 1 rebond
@@ -693,6 +741,8 @@ const VMIN_G = 0.85, VMAX_G = 2.4;                // vitesse de lecture des gest
 // les gestes captés de chaque panier à 2 points, par variante du scénario (choisi par hache : toujours le même)
 const COUPS_G = {direct: ['DU_Direct', 'DU_Jab', 'DU_Droit'], crochet: ['DU_Coude', 'DU_Coude2', 'DU_Droit'],
                  pied: ['DU_PiedFace', 'DU_PiedCirc', 'DU_Croissant', 'DU_Genou']};
+// 1095 : les coups reçus captés, par endroit touché
+const RECUS_G = {tete: ['DU_Tete', 'DU_TeteM', 'DU_Recu'], corps: ['DU_Ventre', 'DU_VentreM']};
 // le point visé chez l'adversaire selon l'effecteur, et sa profondeur devant son bassin (mètres)
 const VISE_G = {hand_l: 'tete', hand_r: 'tete', lowerarm_l: 'tete', lowerarm_r: 'tete', foot_l: 'torse', foot_r: 'torse', calf_l: 'ventre', calf_r: 'ventre'};
 const PROF_VISE_G = {tete: 0.10, torse: 0.12, ventre: 0.12};
@@ -753,9 +803,17 @@ function planG(i) {
   else if (a.genre === 'contre') p.nom = 'DU_Contre';
   else if (a.genre === 'dunk') p.nom = 'DU_Vrille';
   p.recu = a.genre === '2' ? (v === 'crochet' ? 'DU_Sonne' : 'DU_Recu') : a.genre === '3' ? 'DU_Sonne' : null;
-  if (!clipDG(p.recu)) p.recu = null;
   const c = clipDG(p.nom);
   if (!c) p.nom = null;
+  // 1095 (20/12/2026, Lucas + 9 nouvelles animations) : le COUP REÇU capté selon l'endroit touché — à la tête (coups de
+  // poing, de coude : Head_Hit, son miroir, ou l'uppercut reçu de 1090), au corps (coups de pied, genou, et le projectile
+  // du 3 points qui frappe la poitrine : Big_Stomach_Hit ou son miroir) ; choisi par hache (toujours le même)
+  const vise = c && c.effecteur ? (VISE_G[c.effecteur] || 'tete') : (a.genre === '3' ? 'torse' : 'tete');
+  if (a.genre === '2' || a.genre === '3') {
+    const L = vise === 'tete' ? RECUS_G.tete : RECUS_G.corps, n = L[Math.floor(hache(i, 1095) * L.length) % L.length];
+    if (clipDG(n)) p.recu = n;
+  }
+  if (!clipDG(p.recu)) p.recu = null;
   if (c && a.genre === '2') {
     p.cale = caleG(c, p.t0, p.ti, p.t1);
     p.eff = c.effecteur; p.vise = VISE_G[c.effecteur] || 'tete';
@@ -908,6 +966,20 @@ function balleDribbleG(c, s, F) {
   return dans;
 }
 
+// 1095 : la liberté du joueur k (0 à 1) : 0 pendant les actions (la sienne comme celle qu'il subit, et les esquives), 1
+// hors action ; fondus de LIBRE_G s DANS la fenêtre de l'action (au début de l'attaque ou au coup reçu, et avant sa fin) —
+// continue d'une image à l'autre, et 1 dès que l'action est finie
+const LIBRE_G = 0.12;
+function libreG(k, x) {
+  let occ = 0;
+  for (const a of S.attaques) {
+    if (x < a.t0 || x > a.t1) continue;
+    const debut = a.t0, f = Math.min(LIBRE_G, 0.5 * (a.t1 - debut));
+    occ = Math.max(occ, lisseG((x - debut) / f) * (1 - lisseG((x - (a.t1 - f)) / f)));
+  }
+  for (const e of S.esquives || []) if (x >= e.t0 && x <= e.t1) { const f = Math.min(LIBRE_G, 0.5 * (e.t1 - e.t0)); occ = Math.max(occ, lisseG((x - e.t0) / f) * (1 - lisseG((x - (e.t1 - f)) / f))); }
+  return 1 - occ;
+}
 // la pose d'un joueur, gestes captés du duel (même rôle que poseJoueurG de 1089)
 function poseJoueurDuelG(k, x, ctx, PS, ia, deja) {
   // 1094 : la position au sol sans le petit recul de la chorégraphie 2D, avec le VRAI recul (reculMondeG : coups reçus,
@@ -929,19 +1001,28 @@ function poseJoueurDuelG(k, x, ctx, PS, ia, deja) {
   const hum = ctx.intro ? {abattu: 0, poing: 0} : humeurG(k, ctx.hud);
   const perdu = !ctx.intro && S.gagnant !== null && S.gagnant !== undefined && k !== S.gagnant && pv(etatHud(Math.min(ctx.hud, S.ko)).cum[1 - k]) <= 0;
   const libre = !a || (a.qui !== k && x < a.t);
-  if (!ctx.intro && libre) {
-    const fr = finRoundG(k, ctx.t);
-    if (fr) base.push({nom: fr.nom, u: fr.u, boucle: false, w: fr.w, jambes: 0.3});
-    else if (perdu) base.push({nom: 'MX_Abattu', u: 0.35 + 0.05 * Math.sin(x * 2), boucle: false, w: 0.6, jambes: 0});
-    else if (hum.abattu > 0.05) base.push({nom: 'MX_Abattu', u: 0.28 + 0.04 * Math.sin(x * 1.3 + k), boucle: false, w: hum.abattu * 0.55, jambes: 0});
+  // 1095 : les humeurs (fin de quart, abattu, poing levé, tête basse) s'effacent et reviennent en FONDU (libreG) : avant,
+  // elles disparaissaient d'un coup au début de son attaque (ou au coup reçu) — à-coup du bras levé jusqu'à 0,43 m
+  const wl = ctx.intro ? 0 : libreG(k, x);
+  // (1095 : « perdu » et le poing levé lissés sur 0,24 s, comme l'abattement : ils changeaient d'un coup à un panier)
+  const pw = ctx.intro || S.gagnant === null || S.gagnant === undefined || k === S.gagnant ? 0 : perduLisseG(k, ctx.hud);
+  if (wl > 0.001) {
+    // (1095 : la fin de quart se pose PAR-DESSUS l'abattement, en fondu : avant, l'abattement disparaissait d'un coup
+    // dès la première image de la fin de quart — le bras du perdant sautait de 0,36 m)
+    const fr = finRoundG(k, ctx.t), wfr = fr ? fr.w : 0;
+    const abl = abattuLisseG(k, ctx.hud);
+    if (pw > 0.001) base.push({nom: 'MX_Abattu', u: 0.35 + 0.05 * Math.sin(x * 2), boucle: false, w: 0.6 * wl * (1 - wfr) * pw, jambes: 0});
+    if (abl > 0.001 && pw < 0.999) base.push({nom: 'MX_Abattu', u: 0.28 + 0.04 * Math.sin(x * 1.3 + k), boucle: false, w: abl * 0.55 * wl * (1 - wfr) * (1 - pw), jambes: 0});
+    if (fr) base.push({nom: fr.nom, u: fr.u, boucle: false, w: fr.w * wl, jambes: 0.3});
   }
   // le dribble du bandeau (hors combat)
   const dr = !a && !ctx.intro ? dribbleBandeauG(k, ctx.t) : null;
   if (dr && dr.w > 0.001) base.push(coucheDG('DU_Dribble', dr.s, dr.w));
   let P = poseCapteeG(base);
   { const F = fkG(P); GDG = {l: F.X[OSG('hand_l')], r: F.X[OSG('hand_r')]}; }
-  if (hum.poing > 0.05 && libre && !ctx.intro && !perdu) {          // il enchaîne : poing serré levé (comme 1089)
-    const pq = hum.poing * (0.75 + 0.25 * Math.sin(x * 8 + k));
+  const pql = ctx.intro ? 0 : poingLisseG(k, ctx.hud);
+  if (pql > 0.001 && wl > 0.001 && pw < 0.999) {                      // il enchaîne : poing serré levé (comme 1089)
+    const pq = pql * (0.75 + 0.25 * Math.sin(x * 8 + k)) * wl * (1 - pw);
     brasG(P, 'r', [-0.22, 1.62 + 0.08 * Math.sin(x * 8 + k), 0.12], [-1, -0.4, -0.2], pq);
   }
   if (dr && dr.w > 0.5) { res.ballon = 'local'; res.ballonL = balleDribbleG(dr.c, dr.s, fkG(P)); }
@@ -956,13 +1037,13 @@ function poseJoueurDuelG(k, x, ctx, PS, ia, deja) {
     else P = reactionDuelG(P, p, k, x, F2, res, ia);
   } else if (es) {
     if (es.qui === k) P = attaqueEsquiveeG(P, base, es, k, x, F2, res);
-    else P = esquiveurG(P, es, k, x, F2, res);
+    else P = esquiveurG(P, es, k, x, F2, res, base);
   }
   // 1094 : le recul réel, les chutes (projeté, au sol, roulade, relevé) et les pas qui ramènent en garde
   if (!ctx.sansRecul) P = reculDuelG(P, k, x, ctx, res, a && a.qui === k && !su ? p : (es && es.qui === k ? es.plan : null));
   // 1092 : la TÊTE BASSE de celui qui encaisse une série (ou dont la barre est vide), hors de ses propres gestes
-  if (!ctx.intro && libre) {
-    const ab = Math.max(abattuLisseG(k, ctx.hud), perdu ? 0.8 : 0);
+  if (wl > 0.001) {
+    const ab = Math.max(abattuLisseG(k, ctx.hud), perdu ? 0.8 : 0) * wl;
     if (ab > 0.01) { tourneAxeG(P, OSG('neck_01'), AX_G.x, 0.34 * ab); tourneAxeG(P, OSG('Head'), AX_G.x, 0.2 * ab); }
   }
   regardG(P, k, F2, PS[1 - k]);
@@ -988,7 +1069,9 @@ function attaqueDuelG(P, base, p, k, x, F2, o, res, ia) {
     res.dx = p.dir * p.corr * approcheG(p, x);
     planterDuelG(P, k, c, s, K.x, x_ => xAttG(p, x_), x, w);
     // la fin du geste sur la cible (tête, torse), au plus fort autour du contact
-    const wc = w * clesG(x, [[p.ti - 0.6 * K.pe, 0], [p.ti, 1, eo], [p.ti + 0.3 * K.qe, 1], [p.ti + K.qe, 0]]);
+    // 1095 : la fin du geste sur la cible est relâchée à 0,65 × l'après du geste (avant : à la toute fin, en même temps
+    // que le fondu de sortie : la jambe du coup de pied tombait de 1,4 m en deux images)
+    const wc = w * clesG(x, [[p.ti - 0.6 * K.pe, 0], [p.ti, 1, eo], [p.ti + 0.25 * K.qe, 1], [p.ti + 0.65 * K.qe, 0, eio]]);
     if (o && wc > 0.01) {
       const F2c = Object.assign({}, F2, {x: F2.x + res.dx}), cib = yawPtG(versJoueurG(k, F2c, pointAdvG(o, p.vise)), -res.yaw);
       const e = p.eff, sd = e.slice(-1);
@@ -1074,6 +1157,17 @@ function secousseG(P, a, w, res) {
   if (a.genre !== 'lf') res.bouche = Math.max(res.bouche || 0, 0.45 * f * Math.exp(-w * 6) * cl(w / 0.03));
 }
 // l'abattement lissé (série encaissée) : moyenne sur 0,6 s (l'humeur change d'un coup à chaque panier)
+// 1095 : « perdu » (sa barre est vide) et le poing levé, lissés de la même façon
+function perduLisseG(k, h) {
+  let s_ = 0;
+  for (let j = 0; j < 6; j++) s_ += pv(etatHud(Math.min(h - j * 0.048, S.ko)).cum[1 - k]) <= 0 ? 1 : 0;
+  return s_ / 6;
+}
+function poingLisseG(k, h) {
+  let s_ = 0;
+  for (let j = 0; j < 6; j++) s_ += humeurG(k, h - j * 0.048).poing;
+  return s_ / 6;
+}
 function abattuLisseG(k, h) {
   let s_ = 0;
   for (let j = 0; j < 6; j++) s_ += humeurG(k, h - j * 0.12).abattu;
@@ -1087,6 +1181,11 @@ function reactionDuelBaseG(P, p, k, x, F2, res, ia) {
     const w = lisseG((x - (p.ti - 0.07)) / 0.07) * (1 - lisseG((x - (p.t1 - 0.5 * post)) / (0.5 * post)));
     const base = gardeDuelG(k, x);
     P = poseCapteeG(base.concat([coucheDG(p.recu, s, w)]));
+    // 1095 : la garde serrée d'avant le coup (reactionG) se relâche pendant que le coup reçu capté prend la main (avant :
+    // elle disparaissait d'un coup à ti − 0,07 : à-coup de la main de 0,15 m)
+    { const u = cl((x - (p.ti - p.pre)) / Math.max(0.05, p.pre)) * 0.6 * (1 - w);
+      if (u > 1e-3) { const F = fkG(P), gl = F.X[OSG('hand_l')], gr = F.X[OSG('hand_r')];
+        brasG(P, 'l', adG(gl, [-0.02, 0.04, 0.02]), POLE_G.l, u); brasG(P, 'r', adG(gr, [0.02, 0.06, 0.06]), POLE_G.r, u); } }
     const xr = p.ti - 0.07;                                           // les pieds restent où ils étaient au coup
     // 1094 : sans le petit recul 2D (le vrai recul, reculDuelG, déplace le joueur et ses pieds)
     planterFixeG(P, k, poses3(xr, xr)[k].x - (poses3(x, x)[k].x - kb2DG(k, x)), w);
@@ -2052,9 +2151,24 @@ function opaciteEcranG(t, C) {
 
 // ---------------------------------------------------------------------------------------------- les poses de l'image
 // La chorégraphie 2D (positions au sol, sauts, instants) — posesA3De de la 3D canvas — puis les poses du modèle.
+// 1095 (20/12/2026, Lucas : « Il faut améliorer le son des attaques […] jeux de combat ») : le HIT-STOP visuel (règle
+// avant HITSTOP_1095 de basket/video_duel.py, S.impacts) — sur un coup moyen ou lourd, les deux joueurs restent figés
+// sur l'image du contact pendant 2 ou 3 images (gel), puis rattrapent le temps en RATTRAPE_G s : le temps des poses x
+// devient hitStopG(x) ; il vaut x partout ailleurs (les instants des attaques ne bougent pas), et il est continu.
+const RATTRAPE_G = 0.15;
+function hitStopG(x) {
+  for (const m of S.impacts || []) {
+    if (!(m.gel > 0)) continue;
+    const h = m.gel / 30, a = m.t, b = m.t + h, r = m.rattrape || RATTRAPE_G, c = b + r;
+    if (x <= a || x >= c) continue;
+    return x < b ? a : a + (x - b) * (c - a) / r;
+  }
+  return x;
+}
 function posesDeG(t, ts) {
   const posesA = posesA3De(t, ts), ctx = ctxDeG(t, ts);
-  return x => posesJoueursG(x, Object.assign({}, ctx, {t: ctx.ko ? t - (ts.T - x) : ctx.t}), posesA(x));   // au K.O. : le temps réel
+  // au K.O. : le temps réel ; 1095 : le hit-stop (hors K.O.)
+  return x => { const y = ctx.ko ? x : hitStopG(x); return posesJoueursG(y, Object.assign({}, ctx, {t: ctx.ko ? t - (ts.T - x) : ctx.t}), posesA(y)); };
 }
 // le ballon tenu, pour les effets de la 3D canvas (le projectile part de la main du modèle)
 let POSES_G = null;
@@ -2705,6 +2819,17 @@ window.renduGL = true;
 //   INITIATIVES : poussière et petite onde au sol quand un joueur tombe ; flash aux couleurs de l'attaquant sur la barre
 //   d'énergie du joueur projeté ; images rémanentes de l'esquive.
 // =====================================================================================================================
+// =====================================================================================================================
+// 1095 (20/12/2026, Lucas : « Il faut améliorer le son des attaques […] » + neuf nouvelles animations Mixamo) — dans cette
+// scène : les COUPS REÇUS captés selon l'endroit touché (RECUS_G : Head_Hit à la tête, Big_Stomach_Hit au corps, leurs
+// miroirs), les ESQUIVES captées (ESQ_CLIPS_G), les CHUTES captées puis le RELEVÉ capté (poseChuteCapteeG : Falling_Down,
+// Shoulder_Hit_And_Fall, Getting_Up ; les reculs au sol de 1094 gardés), le HIT-STOP visuel (hitStopG, S.impacts), et les
+// À-COUPS DE POSE signalés en 1094 (jusqu'à 0,46 m d'une image à l'autre), mesurés à 1/240 s : leurs causes — la
+// cinématique inverse qui ramenait coude et genou dans le plan du pole (ik2G : plan de flexion capté), le mélange des
+// couches captées au plus court chemin entre rotations presque opposées (poseCapteeG : rotations locales), les humeurs
+// (fin de quart, abattement, poing levé, « perdu ») qui apparaissaient ou disparaissaient d'un coup (libreG, lissages),
+// la réaction construite qui lâchait d'un coup ses bras armés (bras2G), le moulin du dunk qui sautait au marteau.
+// =====================================================================================================================
 const RECUL_G = {seuil: 0.09, lead: 0.07, sw: 0.12, lev: 0.08, dt: 1 / 60, lent: 0.06, regle: 0.025, urgence: 0.2};
 const eoQG = u => { u = cl(u); return 1 - (1 - u) * (1 - u); };              // (même assouplissement que reculs_1094)
 const eiQG = u => { u = cl(u); return u * u; };
@@ -2937,6 +3062,46 @@ function poseChuteG(P, k, x, ev, res) {
   res.bouche = Math.max(res.bouche || 0, x < ev.t_sol ? 0.6 : 0);
   return P;
 }
+// 1095 (20/12/2026, Lucas : « chutes (Falling_Down, Shoulder_Hit_And_Fall) puis relevé (Getting_Up) pour les gros coups
+// et la boule de feu ») : LA CHUTE CAPTÉE. Du coup (ev.t) à l'impact au sol (ev.t_sol) : la chute captée, du « touche »
+// du clip à son contact (l'impact du bassin) ; au sol : la suite du clip à vitesse naturelle (il retombe, s'immobilise ;
+// la boule de feu le fait glisser sur le dos : ev.D2, reculMG) ; de ev.t_rel0 à ev.t_debout : le relevé capté (Getting_Up)
+// jusqu'à son « debout », fondu depuis la pose au sol (0,15 s) ; entrée fondue sur la pose du moment (0,1 s), sortie
+// fondue dans la garde (0,16 s avant d'être debout) : aucun saut de pose. Le recul au sol reste celui de 1094 (le clip est
+// joué sans sa translation) ; le corps est posé sur le parquet (jamais dessous, chair comprise : MARGES_G).
+const CHUTES_G = {sol: ['DU_Tombe', 'DU_Projete'], super: ['DU_Projete']};
+function clipChuteG(ev) {
+  const L = ev.genre === 'super' ? CHUTES_G.super : CHUTES_G.sol, nom = L[Math.floor(hache(ev.i, 1095) * L.length) % L.length];
+  return clipDG(nom) ? nom : null;
+}
+function poseChuteCapteeG(P, k, x, ev, res) {
+  const nom = clipChuteG(ev), g = MODG.clips.DU_Releve;
+  if (!nom) return poseChuteG(P, k, x, ev, res);
+  const c = MODG.clips[nom], t0 = ev.t, ts = ev.t_sol, tr = ev.t_rel0, td = ev.t_debout, tc = c.touche || 0;
+  const s0 = Math.max(0, tc - 0.1);                   // (un peu avant le coup : le clip part d'une pose encore debout)
+  const sF = x <= ts ? s0 + (c.contact - s0) * cl((x - t0) / Math.max(0.05, ts - t0)) : Math.min(c.dur, c.contact + (x - ts) * 0.85);
+  const g0 = 0.12, sG = g0 + (g.debout - g0) * lisseG((x - tr) / Math.max(0.1, td - tr));
+  const wG = lisseG((x - tr) / Math.max(0.05, Math.min(0.15, 0.3 * (td - tr))));
+  let Pc = poseCapteeG([coucheDG(nom, sF, 1)]);
+  if (wG > 1e-3) Pc = melangePosesG(Pc, poseCapteeG([coucheDG('DU_Releve', sG, 1)]), wG);
+  // posé sur le parquet : le point le plus bas de la chair à 0 (on ne remonte que s'il passait dessous)
+  const F = fkG(Pc), O = MODG.os;
+  let mn = 9;
+  for (let b = 1; b < O.noms.length; b++) mn = Math.min(mn, F.X[b][1] - (MARGES_G[O.noms[b]] === undefined ? 0.05 : MARGES_G[O.noms[b]]));
+  if (mn < 0) Pc.bassin = adG(Pc.bassin, [0, -mn, 0]);
+  // projeté : le corps décolle pendant le vol (comme en 1094 : plus haut sous la boule de feu), retombe au contact du sol
+  if (x > t0 && x < ts) { const v = (x - t0) / Math.max(0.05, ts - t0); Pc.bassin = adG(Pc.bassin, [0, (ev.genre === 'super' ? 0.42 : 0.26) * Math.sin(Math.PI * v) * (1 - 0.25 * v), 0]); }
+  const wC = lisseG((x - t0) / 0.1) * (1 - lisseG((x - (td - 0.16)) / 0.16));
+  res.chute = {capte: nom, w: wC};
+  res.bouche = Math.max(res.bouche || 0, x < ts ? 0.6 : 0);
+  const Pm = melangePosesG(P, Pc, wC);
+  // (le mélange aussi reste sur le parquet : on ne remonte que ce qui passerait dessous — continu)
+  const Fm = fkG(Pm);
+  let mm = 9;
+  for (let b = 1; b < O.noms.length; b++) mm = Math.min(mm, Fm.X[b][1] - (MARGES_G[O.noms[b]] === undefined ? 0.05 : MARGES_G[O.noms[b]]));
+  if (mm < 0 && wC > 1e-3) Pm.bassin = adG(Pm.bassin, [0, -mm, 0]);
+  return Pm;
+}
 // le recul, la chute et les pas du joueur k (posés sur sa pose du moment) ; pAtt : son geste capté en cours (les pieds
 // sont alors plantés par planterDuelG : les pas cèdent la place au poids du geste)
 function reculDuelG(P, k, x, ctx, res, pAtt) {
@@ -2946,6 +3111,12 @@ function reculDuelG(P, k, x, ctx, res, pAtt) {
     const ev = ch.ev, u = cl((x - ev.t) / Math.max(1e-6, ev.t_out - ev.t));
     P.bassin = adG(P.bassin, [0, (ev.h || 0) * Math.sin(Math.PI * u), 0]);
     return P;
+  }
+  // 1095 : la chute captée part de la pose AVEC ses pas (sans quoi les pieds sautaient à l'instant du coup)
+  if (ch && (ch.ev.type === 'sol' || ch.ev.type === 'roulade') && clipDG('DU_Releve')) {
+    const pc = piedsPasG(k, ch.ev.t), wp = 1 - lisseG((x - ch.ev.t) / 0.1);   // (les pas de l'instant du coup, qui s'effacent)
+    if (pc && wp > 1e-3) P = appliquerPasG(P, pc, pc.w * wp * lisseG(depuisChuteG(k, ch.ev.t) / 0.12));
+    return poseChuteCapteeG(P, k, x, ch.ev, res);
   }
   if (ch) return poseChuteG(P, k, x, ch.ev, res);                     // (continue aux bords : debout au début et à la fin)
   const pp = piedsPasG(k, x);
@@ -2988,9 +3159,40 @@ function poidsEsquiveG(e, x) {
   return clesG(x, [[e.t - 0.65 * (e.t - e.t0), 0], [e.t - 0.03, 1, eo], [e.t + 0.35 * (e.t1 - e.t), 1], [e.t1, 0, eio]]);
 }
 // celui qui esquive : buste qui tourne, recul (penché en arrière + un pas), pas de côté, ou tête qui plonge
-function esquiveurG(P, e, k, x, F2, res) {
+// 1095 (20/12/2026, Lucas : 9 nouvelles animations) : les ESQUIVES CAPTÉES — buste : l'appel du pas de côté capté
+// (Standing_Dodge_Right / Left : le corps s'écarte de ~0,35 m, pied d'appui planté) ; côté : le pas de côté construit de
+// 1094 (pieds qui alternent) sous le haut du corps capté ; recul : le buste qui part en arrière capté (Dodging_Back) sur
+// les pas de 1094 ; tête : la plongée captée (Dodging), pieds plantés. Le clip avance jusqu'à son contact (l'écart
+// maximal de la tête) quand le coup passe, tient, puis revient à l'envers ; fondu d'entrée et de sortie (poidsEsquiveG).
+const ESQ_CLIPS_G = {buste: ['DU_EsqDroite', 'DU_EsqGauche'], cote: ['DU_EsqDroite', 'DU_EsqGauche'], recul: ['DU_EsqArriere'], tete: ['DU_Plonge']};
+function tempsEsqG(e, c, x) {
+  const A = e.t - 0.65 * (e.t - e.t0), B = e.t - 0.03, C = e.t + 0.35 * (e.t1 - e.t), D = e.t1;
+  return x < C ? c.contact * lisseG((x - A) / Math.max(0.02, B - A)) : c.contact * (1 - lisseG((x - C) / Math.max(0.02, D - C)));
+}
+function clipEsqG(e) {
+  const L = ESQ_CLIPS_G[e.style] || [];
+  if (!L.length) return null;
+  const nom = e.style === 'cote' ? L[hache(Math.round(e.t * 100), 1094) < 0.5 ? 1 : 0] : L[Math.floor(hache(Math.round(e.t * 100), 1095) * L.length) % L.length];
+  return clipDG(nom) ? nom : null;
+}
+function esquiveurG(P, e, k, x, F2, res, base) {
   const w = poidsEsquiveG(e, x), pieds = piedsAvantG(P);
   if (w < 1e-3) return P;
+  const nomC = base ? clipEsqG(e) : null;
+  if (nomC) {
+    const c = MODG.clips[nomC], sC = tempsEsqG(e, c, x);
+    if (e.style === 'buste') {                                        // tout le corps capté, translation au sol gardée
+      P = poseCapteeG(base.concat([coucheDG(nomC, sC, w, {racine: true})]));
+    } else if (e.style === 'tete') {                                  // la plongée captée, les pieds gardent leur place
+      P = poseCapteeG(base.concat([coucheDG(nomC, sC, w)]));
+      P = melangeFnG(P, w, Q => planterG(Q, pieds, [0, 0, 0], [0, 0, 0], 0));
+    } else {                                                          // recul, côté : le haut du corps capté
+      P = poseCapteeG(base.concat([coucheDG(nomC, sC, w, {jambes: 0, tronc: e.style === 'recul' ? 0.9 : 0.6})]));
+      if (e.style === 'recul') P = melangeFnG(P, w, Q => planterG(Q, pieds, [0, 0, 0], [0, 0, 0], 0));
+    }
+    if (e.style !== 'cote') { res.esquive = w; res.esquiveCaptee = nomC; return P; }
+    res.esquiveCaptee = nomC;
+  }
   if (e.style === 'buste') {
     tourneAxeG(P, OSG('pelvis'), AX_G.y, 0.22 * w);
     tourneAxeG(P, OSG('spine_02'), AX_G.y, 0.62 * w);

@@ -38,8 +38,10 @@ def bus(tmp_path_factory):
         mp.setattr(V, "sons_basket_1090", lambda *a, **k: None)
         sans_basket = V.effets_son(S, n, SR)
         mp.undo()
-        orig = V._f_coup_1088
-        mp.setattr(V, "_f_coup_1088", lambda *a, **k: orig(*a, **k) * 0.0)          # même tirage aléatoire, son nul
+        # 1095 : les coups de combat passent par _f_coup_1095 (qui reprend _f_coup_1088 pour le 3 points, le dunk et le
+        # lancer franc) : c'est lui qu'on coupe pour isoler les coups
+        orig = V._f_coup_1095
+        mp.setattr(V, "_f_coup_1095", lambda *a, **k: orig(*a, **k) * 0.0)          # même tirage aléatoire, son nul
         sans_coups = V.effets_son(S, n, SR)
         mp.undo()
         mp.setattr(V, "IMPACT_COMBAT_1090", 1.0)
@@ -162,7 +164,8 @@ def test_contre_smack_puis_rebond(bus):
 
 def test_rebonds_du_dribble_aux_instants_de_la_scene(bus):
     S, fx, basket, _, _, rebonds = bus
-    noire = 60.0 / V.BPM_1088
+    # 1095 (20/12/2026) : la nouvelle musique est à 156 BPM (BPM_1095) — les dribbles des bandeaux suivent son tempo
+    noire = 60.0 / V.BPM_1095
     temps = []
     for r in S["rounds"]:                                                      # les bandeaux : sur le tempo
         t = r["t0"] + noire
@@ -188,21 +191,25 @@ def test_rebonds_du_dribble_aux_instants_de_la_scene(bus):
             assert all(a["t0"] <= t < tp <= a["t"] - V.vol_1090(a) for t in reb)
 
 
-# ------------------------------------------------------------------ 3. le combat discret, le K.O. inchangé
+# ------------------------------------------------------------------ 3. le combat (1095 : à plein niveau), le K.O.
 def test_impacts_de_combat_attenues_sauf_ko(bus):
+    """1095 (20/12/2026, Lucas : « Il faut améliorer le son des attaques […] Inspire-toi des matchs de basket et des jeux
+    de combat. ») — adaptation justifiée : en 1090 les coups de combat étaient un accent discret (−10 dB) ; Lucas veut
+    maintenant qu'ils CLAQUENT comme dans un jeu de combat (IMPACT_COMBAT_1095 = 1, plus d'atténuation), la couche basket
+    restant PAR-DESSUS pour les paniers. Vérifié : IMPACT_COMBAT_1090 ne s'applique plus aux coups ; sur chaque panier
+    à 2 points, le coup domine le grave-médium (80–1 000 Hz : le « thump ») et le basket reste bien présent dans l'aigu
+    (2–9 kHz : le swish, au moins un quart de l'énergie du coup) ; le K.O. est sur la piste des coups (plein niveau)."""
     S, fx, basket, coups, coups_pleins, _ = bus
-    fen = [(a["t"] - 0.01, a["t"] + 0.25) for a in S["attaques"] if a["genre"] == "2"]
-    e = sum(energie(coups, a, b) for a, b in fen)
-    e1 = sum(energie(coups_pleins, a, b) for a, b in fen)
-    assert -11.0 < 10 * np.log10(e / e1) < -9.0                               # environ −10 dB
-    ko = S["ko"] + 0.35
-    assert abs(10 * np.log10(energie(coups, ko, ko + 0.4) / energie(coups_pleins, ko, ko + 0.4))) < 0.2   # le K.O. : intact
-    # sur chaque panier à 2 points, le basket passe devant le coup de poing (au-dessus de 250 Hz : ce que l'oreille
-    # entend d'abord ; le grave du coup reste un accent sourd)
+    assert V.IMPACT_COMBAT_1095 == 1.0
+    src = open(os.path.join(R, "basket", "video_duel.py"), encoding="utf-8").read()
+    assert "* IMPACT_COMBAT_1095" in src and "_f_coup_1088(rc, sr, g_, v_, p) * IMPACT_COMBAT_1090" not in src
     for a in S["attaques"]:
-        if a["genre"] == "2" and a["pts"] > 0:
-            hb, hc = bande(basket, 250, None), bande(coups, 250, None)
-            assert energie(hb, a["t"], a["t"] + 0.2) > 2 * energie(hc, a["t"], a["t"] + 0.2), a
+        if a["genre"] == "2" and a["pts"] > 0 and not a.get("super"):         # (la boule de feu a son propre son)
+            t = a["t"]
+            assert energie(bande(coups, 80, 1000), t, t + 0.2) > energie(bande(basket, 80, 1000), t, t + 0.2), a
+            assert energie(bande(basket, 2000, 9000), t, t + 0.2) > 0.25 * energie(bande(coups, 2000, 9000), t, t + 0.2), a
+    ko = S["ko"] + 0.35
+    assert abs(T88.onsets(fx, [ko])[0]) < 15                                # le K.O. claque à son instant
 
 
 # ------------------------------------------------------------------ 4. niveaux, déterminisme, version courte
