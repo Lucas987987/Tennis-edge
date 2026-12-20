@@ -38,12 +38,33 @@
   "stabilite": "en place"
  },
  "combinaison_continue": {
-  "n": 2540,
+  "n": 2542,
   "min": 400,
-  "adopte": false,
-  "juge_jusqua": "2026-12-18T04:00",
-  "raison": "en attente : 28 nouveaux matchs depuis le dernier jugement (il en faut 30)",
-  "genere_le": "2026-12-20T17:51:19+00:00"
+  "adopte": true,
+  "poids": {
+   "elo": 0.8768,
+   "simulation": 0.3908
+  },
+  "poids_appris": {
+   "elo": 0.8818,
+   "simulation": 0.3809
+  },
+  "jugement": {
+   "n": 30,
+   "depuis": "2026-12-18T09:00",
+   "jusqua": "2026-12-20T14:30",
+   "log_loss_continu": 0.55377,
+   "log_loss_poids_archive": 0.56984,
+   "log_loss_elo_seul": 0.58802,
+   "brier_continu": 0.1853,
+   "brier_poids_archive": 0.192,
+   "brier_elo_seul": 0.19999,
+   "gain_log_loss": 0.01607,
+   "marge_requise": 0.001
+  },
+  "juge_jusqua": "2026-12-20T14:30",
+  "raison": "sur les 30 matchs joués les plus récents : poids appris sur nos matchs 0.5538 contre poids de l'archive 0.5698 (Elo seul 0.588) ; marge exigée 0.001 et Brier non dégradé",
+  "genere_le": "2026-12-20T18:29:40+00:00"
  },
  "combinaison_feuilles": {
   "adopte": true,
@@ -1807,7 +1828,7 @@
   "adopte_brut": true
  },
  "apprentissage_continu_suivi": {
-  "juge_jusqua": "2026-12-18T04:00"
+  "juge_jusqua": "2026-12-20T14:30"
  },
  "profils_hierarchiques": {
   "adopte": false,
