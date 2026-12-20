@@ -1,16 +1,29 @@
-name: Étude privée — Kalshi et Pinnacle sur tout l'historique (paquet 1099)
+name: Étude privée — Kalshi, Polymarket et Pinnacle sur tout l'historique (paquets 1099 et 1100)
 
 # 1099 (20/12/2026, Lucas : « On a des milliers de matchs. Refais l'étude complète. »)
+# 1100 (20/12/2026, Lucas : « La même étude avec Polymarket, lancée en même temps ») : entrée « source » (kalshi,
+# polymarket ou les_deux, défaut les_deux). Avec les_deux, les courbes ne sont lues qu'une fois, puis Kalshi ↔ Pinnacle
+# (rapport et images du 1099, inchangés), Polymarket ↔ Pinnacle, et la comparaison directe Polymarket ↔ Kalshi.
 # À lancer à la main (aucun horaire). Règle du titre écrite AVANT le code : en-tête de
-# scripts/etude_kalshi_pinnacle_complete.py.
-# Données : relevés Kalshi du coffre R2 (parts/ticks/, toutes dates depuis le 20/08/2026 ; repli sur les Releases
-# ticks-AAAA-MM pour une partition absente du coffre) et courbes du book sharp (coffre R2 : historique parts/hist/
-# hist_book_*, et relevés live de toutes les dates parts/live/ + anciennes copies parts/live_match_*).
-# Rien n'est écrit dans le dépôt : le rapport JSON et les images vont au coffre PRIVÉ (prive/etudes/), les images et le
-# résumé au Telegram PRIVÉ. Journal public : des nombres seulement (le script passe par scripts/discret.py).
+# scripts/etude_kalshi_pinnacle_complete.py (la même pour les trois comparaisons).
+# Données : relevés Kalshi du coffre R2 (parts/ticks/, toutes dates depuis le 20/08/2026) et relevés Polymarket
+# (parts/ticks/, manifeste _manifest_pm.json, depuis le 19/08/2026) ; repli sur les Releases ticks-AAAA-MM pour une
+# partition absente du coffre ; courbes du book sharp (coffre R2 : historique parts/hist/hist_book_*, et relevés live
+# de toutes les dates parts/live/ + anciennes copies parts/live_match_*).
+# Rien n'est écrit dans le dépôt : les rapports JSON et les images vont au coffre PRIVÉ (prive/etudes/), les images et
+# les résumés au Telegram PRIVÉ. Journal public : des nombres seulement (le script passe par scripts/discret.py).
 
 on:
   workflow_dispatch:
+    inputs:
+      source:
+        description: "Source étudiée contre Pinnacle (les_deux = Kalshi, Polymarket et Polymarket contre Kalshi)"
+        type: choice
+        options:
+          - les_deux
+          - kalshi
+          - polymarket
+        default: les_deux
 
 permissions:
   contents: read
@@ -32,7 +45,8 @@ concurrency:
 jobs:
   etude:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # 1100 : 180 min au plus (deux sources + la comparaison directe) ; le calcul est coupé à 165 min.
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v5
         with:
@@ -46,6 +60,7 @@ jobs:
             /.gitignore
             /parts/ARCHIVE_INDEX.json
             /parts/kx_ticks_*
+            /parts/pm_ticks_*
             /parts/hist_book_*
 
       - uses: actions/setup-python@v6
@@ -58,13 +73,15 @@ jobs:
       - name: Étude complète (rapatriement de tout l'historique, puis calcul)
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_ETUDE: ${{ inputs.source || 'les_deux' }}
         run: |
+          case "${SOURCE_ETUDE}" in kalshi|polymarket|les_deux) ;; *) SOURCE_ETUDE=les_deux ;; esac
           mkdir -p /tmp/etude_kalshi_complete
-          timeout 105m python scripts/discret.py --pouls 5 -- python scripts/etude_kalshi_pinnacle_complete.py --racine . --sortie /tmp/etude_kalshi_complete --rapatrier --coffre
+          timeout 165m python scripts/discret.py --pouls 5 -- python scripts/etude_kalshi_pinnacle_complete.py --racine . --sortie /tmp/etude_kalshi_complete --source "${SOURCE_ETUDE}" --rapatrier --coffre
           echo "fichiers produits : $(ls /tmp/etude_kalshi_complete | wc -l)"
           df -h . | tail -1 | awk '{print "disque utilisé : " $3 " sur " $2}'
 
-      - name: Telegram privé (images et résumé)
+      - name: Telegram privé (images et résumés)
         if: always()
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
@@ -72,14 +89,23 @@ jobs:
         run: |
           if [ -z "${TELEGRAM_TOKEN}" ] || [ -z "${TELEGRAM_CHAT_ID}" ]; then echo '::warning::Telegram non configuré : rien envoyé.'; exit 0; fi
           D=/tmp/etude_kalshi_complete
-          for img in kalshi_pinnacle_tennis.png kalshi_pinnacle_circuits.png; do
+          # image:légende — Kalshi (noms du 1099), puis Polymarket et Polymarket contre Kalshi (1100)
+          for paire in kalshi_pinnacle_tennis.png:legende.txt kalshi_pinnacle_circuits.png:legende.txt \
+                       polymarket_pinnacle_tennis.png:legende_polymarket.txt polymarket_pinnacle_circuits.png:legende_polymarket.txt \
+                       polymarket_kalshi_tennis.png:legende_polymarket_kalshi.txt; do
+            img="${paire%%:*}"; leg="${paire##*:}"
             [ -f "$D/$img" ] || continue
-            code=$(curl -s -o /dev/null -w '%{http_code}' -F chat_id="${TELEGRAM_CHAT_ID}" -F caption="<$D/legende.txt" \
+            [ -f "$D/$leg" ] || leg=legende.txt
+            code=$(curl -s -o /dev/null -w '%{http_code}' -F chat_id="${TELEGRAM_CHAT_ID}" -F caption="<$D/$leg" \
               -F photo=@"$D/$img" "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendPhoto")
             echo "image envoyée (HTTP $code)"
           done
-          if [ -f "$D/resume.txt" ]; then
-            python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; print(T.envoyer(open('$D/resume.txt', encoding='utf-8').read()), 'message(s) envoyé(s)')"
-          else
-            python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; T.envoyer('Étude complète Kalshi : aucun résumé produit (voir le journal complet dans le Lab).')"
+          n=0
+          for r in resume.txt resume_polymarket.txt resume_polymarket_kalshi.txt; do
+            [ -f "$D/$r" ] || continue
+            n=$((n + 1))
+            python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; print(T.envoyer(open('$D/$r', encoding='utf-8').read()), 'message(s) envoyé(s)')"
+          done
+          if [ "$n" = "0" ]; then
+            python3 -c "import sys; sys.path.insert(0, 'simulateur'); import telegram_envoi as T; T.envoyer('Étude complète Kalshi / Polymarket : aucun résumé produit (voir le journal complet dans le Lab).')"
           fi

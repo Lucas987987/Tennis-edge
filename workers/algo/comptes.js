@@ -13,7 +13,8 @@
 
 import { adminVentes, factureClient, demandeAbonnement, TARIFS, PROMO_FONDATEUR, LANCEMENT, lancementActif, attribuerFondateur, renvoyerRib } from './ventes.js';   // 1043 : + offre de lancement
 import { routePush, suivreCompte, clePublique } from './notifs.js';   // 483 : notifications des favoris
-import { creerPaiement, carteActive, modeTest, etatStripe, paiementsCarte } from './stripe.js';
+import { creerPaiement, carteActive, modeTest, etatStripe, paiementsCarte, creerAchat } from './stripe.js';
+import { repVentesEtude } from './etudes.js';   // 1100 : étude Kalshi vendue à l'unité (carte de l'administration)
 import { exportFoule } from './arena.js';   // 558   // 554 : paiement par carte (Stripe Checkout)
 
 export const COOKIE_COMPTE = 'gsa_compte';
@@ -121,7 +122,8 @@ function vueCompte(u) {
   return { email: u.email, verifie: !!u.verifie, abonne: abonne(u), admin: estAdmin(u), formule: (u.acces || {}).formule || null,
     jusqu_au: (u.acces || {}).jusqu_au || null, cree: u.cree, fondateur: (u.fondateur || {}).le || null,
     reference: referenceVirement(u), paye: !!(u.acces || {}).paye, factures: u.factures || [],
-    paye_reel: (u.factures || []).length > 0,   // 978 : un vrai paiement = au moins une facture (les tests « sans facture » ne comptent pas)
+    paye_reel: (u.factures || []).length > Object.values(u.achats || {}).filter((x) => x && x.numero).length,   // 978 : un vrai paiement = au moins une facture (les tests « sans facture » ne comptent pas) ; 1100 : hors factures d'achats à l'unité
+    achats: Object.keys(u.achats || {}),   // 1100 : produits achetés à l'unité (étude Kalshi) ; jamais un accès Plus
     desactive: u.desactive ? { le: u.desactive.le || null, raison: u.desactive.raison || null } : null,   // 978
     acces_immediat: (u.acces_immediat || {}).le || null, fondateur_place: u.fondateur_place || null,   // 474 : toujours visible
     sans_mdp: !u.hash, google: !!u.google, relance_verif: u.relance_verif || null,   // 624
@@ -1074,6 +1076,7 @@ async function exporter(req, env) {
   if (!u) return rep({ ok: false, erreur: 'connexion' }, 401);
   const garde = ['email', 'cree', 'verifie', 'verifie_le', 'vu', 'acces', 'historique', 'lang', 'fondateur', 'factures', 'acces_immediat',
     'fondateur_place', 'ouverture_envoyee', 'demande', 'favoris', 'push', 'messages', 'origine', 'jours_vus', 'jours_total', 'avis_plus', 'mail_matin'];   // 1036   // 542 : + ses messages ; 848 : + d'où il vient ; 896 : + jours de visite, réponse de fin d'accès
+  garde.push('achats', 'achats_renonciation');   // 1100 : achats à l'unité et cases cochées avant de payer
   const d = Object.fromEntries(garde.filter((k) => k in u).map((k) => [k, u[k]]));
   d.mot_de_passe = 'jamais stocké en clair : seulement une empreinte (PBKDF2-SHA256)';
   return new Response(JSON.stringify(d, null, 1), { headers: { ...H, 'Content-Disposition': 'attachment; filename="mes-donnees-gamesetalgo.json"' } });
@@ -1114,6 +1117,7 @@ export async function apiCompte(req, env, url, cle = false) {
   if (p === 'acces_immediat') return accesImmediat(req, env, b);
   if (p === 'abonnement') return demandeAbonnement(req, env, b);
   if (p === 'carte') return creerPaiement(req, env, b);           // 554 : départ vers la page de paiement Stripe
+  if (p === 'achat') return creerAchat(req, env, b);              // 1100 : achat à l'unité (étude Kalshi), paiement unique Stripe
   if (p === 'rib') return renvoyerRib(req, env);                  // 484 : coordonnées du virement renvoyées par e-mail
   if (p === 'favoris') return favoris(req, env, b);
   if (p === 'mail_matin') {                                     // 1036 : l'e-mail du matin, sur demande seulement
@@ -1374,6 +1378,8 @@ button{background:#2ee6ff;color:#0e0a24;font-weight:700;border:0}.ok{color:#7dff
 <div class="c"><b>Annonce par e-mail</b><br><small>Concours de l’Open d’Australie, aux comptes confirmés non désinscrits. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL). 2) « Envoyer à tous » : 150 au plus par jour, une fois par compte.</small><div id="an"><small>…</small></div><button type="button" id="ant">Envoyer le test</button><button type="button" id="anl">Envoyer à tous</button><button type="button" id="anp" style="background:#443a7a;color:#f4f1ff">Pause</button><div id="anr"></div></div><div class="c"><b>Lettre du lundi</b><br><small>Aux comptes gratuits confirmés non désinscrits, le lundi dès 8 h : le bilan de la semaine, la curiosité, 3 matchs à suivre, Plus. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL). 2) « Activer » : chaque lundi, 120 au plus par jour.</small><div id="hb"><small>…</small></div><button type="button" id="hbt">Envoyer le test</button><button type="button" id="hba">Activer</button><button type="button" id="hbd" style="background:#443a7a;color:#f4f1ff">Désactiver</button><div id="hbr"></div></div><div class="c"><b>E-mail du matin</b><br><small>Aux comptes qui l’ont demandé (case cochée sur le site), chaque jour dès 8 h : les matchs offerts du jour avec le % de l’algo, les matchs de leurs joueurs, le bilan d’hier. 1) « Envoyer le test » (français et anglais à ADMIN_EMAIL, un matin où il y a des matchs offerts). 2) « Activer » : 120 au plus par jour.</small><div id="mt"><small>…</small></div><button type="button" id="mtt">Envoyer le test</button><button type="button" id="mta">Activer</button><button type="button" id="mtd" style="background:#443a7a;color:#f4f1ff">Désactiver</button><div id="mtr"></div></div><div class="c" id="ent"><b>Matchs absents du site</b><br><small>Matchs à venir de la liste des prix qui ne sont pas sur le site, avec la raison ; tournois écartés faute de sol connu (donne le sol : ses matchs reviennent au passage suivant des pronostics) ; matchs du site sans courbe de prix.</small><div id="ena"><small>…</small></div></div><div class="c" id="dcx"><b>Décalages du jour (privé)</b><br><small>Retirés du site le 14/12 : sur le rejeu 2015-2026 (3 898 décalages), « gagne plus souvent » annoncé 68,1 % → réel 68,8 %, « moins souvent » 50,7 % → 50,3 % : pas d’écart qui tienne. Toujours calculés et figés avant chaque match ; le suivi réel ci-dessous dit s’ils tiennent depuis. Rien n’est conclu sous 30.</small><div id="dcl"><small>…</small></div></div>
 <div class="c"><b>Demandes en attente</b><div id="dm"><small>…</small></div></div>
 <div class="c"><b>Paiements par carte (Stripe)</b><div id="st"><small>…</small></div></div>
+<!-- 1100 (20/12/2026, Lucas : « carte dans l'admin : ventes de l'étude, sans e-mails en clair ») -->
+<div class="c" id="etk"><b>📊 Étude Kalshi (achat à l’unité)</b><br><small>Ventes de la page /etudes/kalshi (19,99 €, paiement unique ; offerte aux abonnés 3 mois et 1 an en cours). Adresses masquées.</small><div id="etv"><small>…</small></div><a href="/etudes/kalshi" target="_blank" style="color:#2ee6ff">Ouvrir la page</a></div>
 <div class="c"><b>Messages des clients</b><div id="msg"><small>…</small></div></div>
 <div class="c"><b>Entonnoir</b><div id="en"><small>…</small></div></div>
 <div class="c"><b>Pourquoi pas Plus ? · comptes actifs</b><br><small>896 : la réponse des comptes dont l’accès Plus est terminé, et les comptes gratuits qui reviennent le plus (jours d’ouverture du site connecté, sur 30 jours). Suivi depuis le 12/12/2026.</small><div id="av"><small>…</small></div></div>
@@ -1488,7 +1494,11 @@ $('oa').onclick=()=>ouv('apercu');$('oe').onclick=()=>{if(confirm('Envoyer le lo
 // 1073 : le brouillon X des résultats basket (date par défaut : hier, heure de l'appareil)
 (function(){const d=new Date(Date.now()-864e5),loc=x=>new Date(x.getTime()-x.getTimezoneOffset()*6e4).toISOString().slice(0,10);$('bxd').value=loc(d);$('bxd').max=loc(new Date());})();
 $('bxb').onclick=()=>{$('bxb').disabled=true;$('bxm').textContent='…';fetch('/brouillon/basket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({zone:$('bxz').value,date:$('bxd').value})}).then(r=>r.json()).then(o=>{$('bxm').textContent=(o.ok?'✅ ':'❌ ')+(o.message||'réponse illisible');}).catch(()=>{$('bxm').textContent='❌ Erreur réseau : rien n’a été lancé.';}).finally(()=>{setTimeout(()=>{$('bxb').disabled=false;},3000);});};
-charger();codes();entonnoir();factures();messages();stripe();
+// 1100 : ventes de l'étude Kalshi (nombre, montant, adresses masquées), état du rapport au coffre
+function etudeK(){fetch('/compte/admin/api/etudes',{cache:'no-store'}).then(r=>r.json()).then(o=>{const e=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;'),eu=x=>x==null?'—':Number(x).toFixed(2).replace('.',',')+' €';
+$('etv').innerHTML='<p style="margin:6px 0">'+o.n+' vente(s) réelle(s) · '+eu(o.montant)+(o.n_test?' · '+o.n_test+' en test':'')+'</p><p style="margin:6px 0"><small>Rapport au coffre : '+(o.rapport?'étude du '+e(o.rapport.date_etude)+', '+e(o.rapport.n_matchs)+' matchs':'<span class="non">absent (la page affiche « étude en cours »)</span>')+'</small></p>'
++(o.ventes||[]).map(x=>'<div style="margin:4px 0">'+(x.ok?'<span class="ok">✓</span>':'<span class="non">✗</span>')+' '+String(x.le).slice(0,16).replace('T',' ')+' · '+e(x.email||'compte inconnu')+' · '+eu(x.montant)+(x.numero?' · '+e(x.numero):'')+(x.test?' · test':'')+(x.deja?' · <span class="non">doublon à rembourser</span>':'')+(x.erreur?' · <span class="non">'+e(x.erreur)+'</span>':'')+'</div>').join('');}).catch(()=>{$('etv').innerHTML='<small>illisible</small>';});}
+charger();codes();entonnoir();factures();messages();stripe();etudeK();
 </script></body></html>`;
 }
 export async function adminComptes(req, env, url) {
@@ -1501,6 +1511,7 @@ export async function adminComptes(req, env, url) {
   if (p === '/compte/admin/api/liste' && req.method === 'GET') { const info = {}; const comptes = await listeComptes(env, info); return rep({ ok: true, comptes, desactives: info.desactives }); }
   if (p === '/compte/admin/api/arena_foule' && req.method === 'GET') return rep({ ok: true, matchs: await exportFoule(env) });   // 558 : pour l'étude
   if (p === '/compte/admin/api/stripe' && req.method === 'GET') return rep({ ok: true, etat: etatStripe(env), ...(await paiementsCarte(env)) });   // 555
+  if (p === '/compte/admin/api/etudes' && req.method === 'GET') return repVentesEtude(env);   // 1100 : ventes de l'étude Kalshi (adresses masquées)
   if (p === '/compte/admin/api/messages' && req.method === 'GET') return rep({ ok: true, messages: await messagesClients(env) });   // 542
   if (p === '/compte/admin/api/messages' && req.method === 'POST') {                                                                 // 542 : traité / à traiter
     let b = null; try { b = await req.json(); } catch (e) { b = null; }
