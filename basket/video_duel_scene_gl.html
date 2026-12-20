@@ -1979,7 +1979,7 @@ function dessineMondeG(t, ts, C, J, exc, opts = {}) {
     gl.depthMask(true); gl.disable(gl.BLEND);
   }
   // les confettis
-  if (t >= S.ko + 0.95) confettisG(t, M, camR, camU);
+  if (t >= koConfettis()) confettisG(t, M, camR, camU);            // 1097 : avec « [NOM] REMPORTE LE DUEL »
   // les additifs : faisceaux, lueurs (projecteurs, flashs, lumières du haut, brume)
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
   const pfa = PRG.fais; gl.useProgram(pfa.p); gl.uniformMatrix4fv(pfa.U.uVP, false, M.VP); gl.uniform3fv(pfa.U.uEye, eye);
@@ -2073,7 +2073,7 @@ function spritesG(t, exc, M, camR, camU, imp, Q = null) {
 }
 // les confettis du K.O. en 3D (même trajectoire que confettis3 : deux canons, puis une pluie qui papillonne)
 function confettisG(t, M, camR, camU) {
-  const gl = GLG, u0 = t - (S.ko + 0.95), cols = [S.couleurs[0].neon, S.couleurs[1].neon, LIME, '#FFFFFF', '#FFD23F'].map(hexG), I = [], C_ = [];
+  const gl = GLG, u0 = t - koConfettis(), cols = [S.couleurs[0].neon, S.couleurs[1].neon, LIME, '#FFFFFF', '#FFD23F'].map(hexG), I = [], C_ = [];
   for (let i = 0; i < 320; i++) {
     const u = u0 - hache(i, 202) * 1.4; if (u < 0) continue;
     let x, y, z;
@@ -2168,7 +2168,8 @@ function hitStopG(x) {
 function posesDeG(t, ts) {
   const posesA = posesA3De(t, ts), ctx = ctxDeG(t, ts);
   // au K.O. : le temps réel ; 1095 : le hit-stop (hors K.O.)
-  return x => { const y = ctx.ko ? x : hitStopG(x); return posesJoueursG(y, Object.assign({}, ctx, {t: ctx.ko ? t - (ts.T - x) : ctx.t}), posesA(y)); };
+  // 1096 : la paire qui tourne (tourneJoueursG : leurs placements, autour de leur milieu)
+  return x => { const y = ctx.ko ? x : hitStopG(x); return tourneJoueursG(posesJoueursG(y, Object.assign({}, ctx, {t: ctx.ko ? t - (ts.T - x) : ctx.t}), posesA(y)), y); };
 }
 // le ballon tenu, pour les effets de la 3D canvas (le projectile part de la main du modèle)
 let POSES_G = null;
@@ -2229,7 +2230,7 @@ function dessineG(t) {
   if (combat) annonces(t);
   const hudA = t < S.rounds[0].t0 ? eo((t - 2.15) / 0.4) : t >= S.carte ? 0 : 1;
   const ralA = ts.ral ? 1 - Math.min(1, Math.min(ts.u, 1 - ts.u) / 0.1) : 1;
-  if (t < S.ko + 0.4) hud(t, Math.min(ts.hud, S.ko), hudA * ralA); else if (t < S.carte) hud(t, S.ko, 1 - cl((t - S.ko - 0.4) / 0.3));
+  if (t < koHudFin()) hud(t, Math.min(ts.hud, S.ko), hudA * ralA); else if (t < S.carte) hud(t, S.ko, 1 - cl((t - koHudFin()) / 0.3));   // 1097
   if (combat && hudA * ralA > 0.5) flashBarreG(t, ts.hud);         // 1094 : la barre du joueur projeté s'allume
   if (t < S.rounds[0].t0) intro(t);
   bandeauRound(t);
@@ -2885,7 +2886,8 @@ function reculMG(k, x) {
   for (const e of S.esquives || []) if (e.victime === k) r += rEsqG(e, x);
   return r;
 }
-const reculMondeG = (k, x) => (S && S.reculs ? -(k === 0 ? 1 : -1) * reculMG(k, x) * KG : 0);   // unités monde
+// 1096 : + le déplacement du jeu neutre (deplMG = reculMG + neutreMG)
+const reculMondeG = (k, x) => (S && S.reculs ? -(k === 0 ? 1 : -1) * deplMG(k, x) * KG : 0);   // unités monde
 // la chute (ou le saut de recul) en cours du joueur k à l'instant x : {ev, saut} ou null
 function chuteEnG(k, x) {
   for (const ev of S.reculs || []) {
@@ -2895,7 +2897,7 @@ function chuteEnG(k, x) {
   }
   return null;
 }
-const libreSolG = (k, x) => !chuteEnG(k, x);
+const libreSolG = (k, x) => !chuteEnG(k, x) && !sautNeutreG(k, x);    // 1096 : ni pendant un saut du jeu neutre
 // le temps écoulé depuis la fin du dernier saut ou de la dernière chute du joueur k (les pas y reprennent en fondu)
 function depuisChuteG(k, x) {
   let d = 9;
@@ -2904,6 +2906,8 @@ function depuisChuteG(k, x) {
     const fin = ev.type === 'saut' ? ev.t_out : ev.t_debout;
     if (x >= fin) d = Math.min(d, x - fin);
   }
+  // (1096 : pas les sauts du jeu neutre — la simulation pose les deux pieds sous le corps à la réception : rien à fondre,
+  // et un fondu y laisserait glisser les pieds quand la paire tourne)
   return d;
 }
 // les segments de mouvement du joueur k (les pas y sont simulés depuis leur début) : [x0, x1]
@@ -2917,50 +2921,166 @@ function segmentsG(k) {
   }
   for (const e of S.esquives || []) if (e.victime === k && e.style === 'recul') L.push([e.t0 - 0.01, e.t1 + 0.35]);
   for (const su of S.supers || []) if (su.qui === k) L.push([su.t0 - 0.01, su.t + ELAN_G.retour[1] + 0.35]);
+  for (const m of S.neutre || []) if (m.qui === k) L.push([m.t0 - 0.01, m.t1 + 0.35]);          // 1096 : le jeu neutre
+  for (const w of S.tourne || []) L.push([w.t0 - 0.01, w.t1 + 0.35]);                           // 1096 : le tournoiement
   L.sort((a, b) => a[0] - b[0]);
   const out = [];
   for (const s of L) { if (out.length && s[0] <= out[out.length - 1][1]) out[out.length - 1][1] = Math.max(out[out.length - 1][1], s[1]); else out.push(s.slice()); }
   c.seg[k] = out;
   return out;
 }
-// les pas : la position (m, en arrière) de chaque pied simulée depuis le début du segment ; un pied planté ne bouge
-// JAMAIS ; un seul pied en l'air à la fois ; → {l: [dz, lev], r: [dz, lev]} (dz : avance locale du pied, m) ou null
+// les pas : la position de chaque pied simulée depuis le début du segment ; un pied planté ne bouge JAMAIS ; un seul
+// pied en l'air à la fois ; → {l: [dz, lev, dx, dpsi, tx], r: […], w} ou null (dz, dx : avance et écart locaux du pied, m)
+// 1096 (20/12/2026, Lucas : « prendre leurs distances ») : la simulation est faite AU SOL (dans le monde, en 2D) : un pied
+// posé garde sa place sur le parquet et son orientation, même quand la paire tourne l'une autour de l'autre (le corps
+// pivote : le pied posé tourne d'autant dans le repère du joueur) ; elle compte aussi la petite dérive de la chorégraphie
+// 2D (poses : ± 14 unités) — en 1D (sans tournoiement) elle donne exactement les pas de 1094 (dz = recul − place).
 function piedsPasG(k, x) {
   const seg = segmentsG(k).find(s => x >= s[0] && x <= s[1]);
   if (!seg) return null;
   const wseg = lisseG((x - seg[0]) / 0.1) * (1 - lisseG((x - (seg[1] - 0.1)) / 0.1));   // (entrée et sortie fondues)
   const R = RECUL_G;
-  let f = {l: reculMG(k, seg[0]), r: reculMG(k, seg[0])}, sw = null, dern = null, tt = seg[0];
+  const etat = t => corpsSolG(k, t);
+  // un pied posé : l'état du corps (au sol) au moment où il s'est posé ; sa place dans le repère du joueur à l'instant t
+  const loc = (q, B) => { const c = Math.cos(B.psi), sn = Math.sin(B.psi), dX = q.X - B.X, dZ = q.Z - B.Z;
+    return {x: c * dX - sn * dZ, z: sn * dX + c * dZ, dpsi: q.psi - B.psi}; };
+  const err = (q, B) => { const l = loc(q, B); return Math.hypot(l.x, l.z) + 0.15 * Math.abs(l.dpsi); };
+  const B0 = etat(seg[0]);
+  let f = {l: B0, r: B0}, sw = null, dern = null, tt = seg[0];
   const pas = (t1) => {
-    const r = reculMG(k, t1);
-    if (!libreSolG(k, t1)) { f.l = f.r = r; sw = null; return; }
+    const B = etat(t1);
+    if (!libreSolG(k, t1)) { f.l = f.r = B; sw = null; return; }
     if (sw && t1 - sw.t0 >= R.sw) { f[sw.p] = sw.to; dern = sw.p; sw = null; }
     if (sw) return;
-    const v = (reculMG(k, t1 + 0.03) - r) / 0.03, lent = Math.abs(v) < R.lent;
-    const suiv = dern ? (dern === 'l' ? 'r' : 'l') : (v > 0 ? 'r' : 'l'), autre = suiv === 'l' ? 'r' : 'l';
+    const B2 = etat(t1 + 0.03), vX = (B2.X - B.X) / 0.03, vZ = (B2.Z - B.Z) / 0.03, v = Math.hypot(vX, vZ), lent = v < R.lent;
+    // (le premier pas : le pied arrière si le corps recule, sinon l'avant — comme en 1094)
+    const r_ = (reculMG(k, t1 + 0.03) + neutreMG(k, t1 + 0.03)) - (reculMG(k, t1) + neutreMG(k, t1));
+    const suiv = dern ? (dern === 'l' ? 'r' : 'l') : (r_ > 0 ? 'r' : 'l'), autre = suiv === 'l' ? 'r' : 'l';
     let p = null;
-    if (Math.abs(r - f[suiv]) > (lent ? R.regle : R.seuil)) p = suiv;
-    else if (Math.abs(r - f[autre]) > R.urgence) p = autre;
-    if (p) sw = {p, t0: t1, de: f[p], to: reculMG(k, t1 + R.sw) + (lent ? 0 : Math.sign(v) * Math.min(R.lead, Math.abs(v) * 0.08))};
+    if (err(f[suiv], B) > (lent ? R.regle : R.seuil)) p = suiv;
+    else if (err(f[autre], B) > R.urgence) p = autre;
+    if (p) {
+      const Bt = etat(t1 + R.sw), ld = lent || v < 1e-9 ? 0 : Math.min(R.lead, v * 0.08) / v;
+      sw = {p, t0: t1, de: f[p], to: {X: Bt.X + vX * ld, Z: Bt.Z + vZ * ld, psi: Bt.psi}};
+    }
   };
   for (tt = seg[0] + R.dt; tt < x; tt += R.dt) pas(tt);
   pas(x);
-  const r = reculMG(k, x), out = {};
+  const B = etat(x), out = {};
   for (const s of ['l', 'r']) {
-    let fs = f[s], lev = 0;
+    let l = loc(f[s], B), lev = 0;
     // (le pied décolle avant d'avancer et se pose à la verticale : il ne frotte jamais le parquet en bougeant)
-    if (sw && sw.p === s) { const u = cl((x - sw.t0) / R.sw); fs = lerp(sw.de, sw.to, lisseG((u - 0.15) / 0.65)); lev = R.lev * Math.sin(Math.PI * u); }
-    out[s] = [r - fs, lev];
+    if (sw && sw.p === s) { const u = cl((x - sw.t0) / R.sw), w = lisseG((u - 0.15) / 0.65), a = loc(sw.de, B), b = loc(sw.to, B);
+      l = {x: lerp(a.x, b.x, w), z: lerp(a.z, b.z, w), dpsi: lerp(a.dpsi, b.dpsi, w)}; lev = R.lev * Math.sin(Math.PI * u); }
+    out[s] = [l.z, lev, l.x, l.dpsi];
   }
   out.w = wseg;
   return out;
 }
-// les pieds de la pose vers leurs places (pas) : dz en avant (repère du joueur), lev en hauteur ; w : poids (la pose
-// avec les pieds posés est mélangée os par os : aucun saut du genou quand les pas commencent ou s'arrêtent)
+// les pieds de la pose vers leurs places (pas) : dz en avant, dx de côté (repère du joueur), lev en hauteur, dpsi : le
+// pied posé tourné d'autant autour de la verticale (1096 : le tournoiement) ; w : poids (la pose avec les pieds posés est
+// mélangée os par os : aucun saut du genou quand les pas commencent ou s'arrêtent)
 function appliquerPasG(P, pp, w) {
   const F = fkG(P), l = OSG('foot_l'), r = OSG('foot_r');
-  return melangeFnG(P, w, Q => piedsG(Q, adG(F.X[l], [0, pp.l[1], pp.l[0]]), adG(F.X[r], [0, pp.r[1], pp.r[0]]), [F.R[l], F.R[r]], null));
+  const cible = (k_, q) => {
+    const n = F.X[k_], a = q[3] || 0, c = Math.cos(a), sn = Math.sin(a);
+    // la place du pied posé : son décalage (dx, dz) + la rotation de la position nominale du pied autour du joueur
+    const dX = (q[2] || 0) + (c * n[0] + sn * n[2]) - n[0], dZ = q[0] + (-sn * n[0] + c * n[2]) - n[2];
+    return [adG(n, [dX, q[1], dZ]), a ? mul3G(axeG(AX_G.y, a), F.R[k_]) : F.R[k_]];
+  };
+  const [cl_, Rl] = cible(l, pp.l), [cr_, Rr] = cible(r, pp.r);
+  return melangeFnG(P, w, Q => piedsG(Q, cl_, cr_, [Rl, Rr], null));
 }
+// =====================================================================================================================
+// 1096 (20/12/2026, Lucas, après écoute de la 1095 : « À voir si les personnes peuvent plus reculer par moment, comme
+// prendre leurs distances. Inspire-toi des jeux de combat. ») — LE JEU NEUTRE (scène gl). Tout vient du scénario (aucun
+// hasard ici) : S.neutre et S.tourne (basket/video_duel.neutre_1096, règle écrite avant le code, en tête de ce bloc
+// là-bas) :
+//   - RETRAIT RAPIDE (« backdash ») et AVANCÉE RAPIDE (« dash ») : de petits SAUTS (les deux pieds quittent le parquet,
+//     les genoux se replient un peu : rien ne glisse), presque à vitesse constante ; AVANCÉE PRUDENTE, RECUL EN DRIBBLANT,
+//     recul du tireur avant un 3 points et son retour : des PAS (piedsPasG : un pied à la fois, l'autre reste planté) ;
+//   - TOURNOIEMENT : la paire pivote autour de son milieu (angleTourneG), les pas chassés gardent chaque pied à sa place au
+//     sol (piedsPasG, en 2D), la caméra suit (cameraNeutreG : elle pivote avec eux — SUIVI_CAM_G — et recule quand ils
+//     s'éloignent) ;
+//   - aux contacts, déplacement et angle sont nuls (règle) : la distance de frappe et tous les effets restent ceux d'avant.
+// =====================================================================================================================
+const SUIVI_CAM_G = 0.7;                                              // la caméra pivote de 0,7 fois l'angle de la paire
+const formeNeutreG = (m, u) => { u = cl(u); const l = u * u * (3 - 2 * u); return m.saut ? 0.65 * u + 0.35 * l : l; };
+// le déplacement neutre (m, > 0 : en arrière) du joueur k (le même calcul que basket/video_duel.offset_neutre_1096)
+function neutreMG(k, x) {
+  let d = 0;
+  for (const m of S.neutre || []) {
+    if (m.qui !== k || x < m.t0) continue;
+    if (x >= m.t1) { d = m.d1; continue; }
+    return m.d0 + (m.d1 - m.d0) * formeNeutreG(m, (x - m.t0) / Math.max(1e-6, m.t1 - m.t0));
+  }
+  return d;
+}
+// le déplacement total au sol (m, > 0 : en arrière) : coups reçus, suivis, esquive, élan (reculMG) + jeu neutre
+function deplMG(k, x) { return reculMG(k, x) + (S.neutre ? neutreMG(k, x) : 0); }
+// l'angle (rad) de la paire qui tourne (le même calcul que basket/video_duel.angle_tourne_1096)
+function angleTourneG(x) {
+  for (const w of S.tourne || []) if (x > w.t0 && x < w.t1) return w.angle * Math.pow(Math.sin(Math.PI * (x - w.t0) / (w.t1 - w.t0)), 2);
+  return 0;
+}
+// le saut neutre en cours du joueur k (backdash, dash) ou null
+function sautNeutreG(k, x) {
+  for (const m of S.neutre || []) if (m.qui === k && m.saut && x > m.t0 && x < m.t1) return m;
+  return null;
+}
+// la petite dérive de la chorégraphie 2D hors action (poses : 14 unités, avecL3 : L.E = 1)
+const deriveG = (k, T) => (k ? -1 : 1) * 14 * Math.sin(T * 1.3 + k * 2.1);
+// le milieu de la paire (unités, axe x) : le pivot du tournoiement
+function pivotG(x) {
+  return ((-D3.sx + deriveG(0, x) - deplMG(0, x) * KG) + (D3.sx + deriveG(1, x) + deplMG(1, x) * KG)) / 2;
+}
+// l'état AU SOL du corps du joueur k (m, monde) : sa place (X, Z) et son orientation psi (le tournoiement compris)
+function corpsSolG(k, x) {
+  const s = k === 0 ? 1 : -1, xu = ((s < 0 ? D3.sx : -D3.sx) + deriveG(k, x) - s * deplMG(k, x) * KG), th = angleTourneG(x);
+  const Pu = th ? pivotG(x) : 0, d = xu - Pu;
+  return {X: (Pu + Math.cos(th) * d) / KG, Z: -Math.sin(th) * d / KG, psi: (s > 0 ? Math.PI / 2 : -Math.PI / 2) + th};
+}
+// les deux joueurs tournés autour du pivot (leur placement, le ballon tenu) — après tous les calculs de pose
+function tourneJoueursG(J, x) {
+  const th = S && S.tourne ? angleTourneG(x) : 0;
+  if (Math.abs(th) < 1e-7) return J;
+  const Pu = pivotG(x), M = M4G.mul(M4G.tr(Pu, 0, 0), M4G.mul(M4G.ry(th), M4G.tr(-Pu, 0, 0)));
+  for (const j of J) {
+    if (!j) continue;
+    j.place = M4G.mul(M, j.place);
+    if (j.ballonM) j.ballonM = M4G.pt(M, j.ballonM);
+    j.tourne = th;
+  }
+  return J;
+}
+// le saut neutre : tout le corps décolle (h), les genoux se replient un peu ; les pas d'avant le décollage s'effacent
+function sautNeutreDuelG(P, k, x, m) {
+  const u = cl((x - m.t0) / Math.max(1e-6, m.t1 - m.t0)), e = Math.sin(Math.PI * u);
+  const pp0 = piedsPasG(k, m.t0 - 1e-4), wp = 1 - lisseG((x - m.t0) / 0.08);
+  if (pp0 && wp > 1e-3) P = appliquerPasG(P, pp0, pp0.w * wp);
+  P = melangeFnG(P, 0.85 * e, Q => { const F = fkG(Q), l = OSG('foot_l'), r = OSG('foot_r');
+    piedsG(Q, adG(F.X[l], [0, 0.06, m.type === 'dash' ? 0.04 : -0.03]), adG(F.X[r], [0, 0.05, m.type === 'dash' ? -0.02 : 0.03]), [F.R[l], F.R[r]], null); });
+  P.bassin = adG(P.bassin, [0, (m.h || 0) * e, 0]);
+  return P;
+}
+// la caméra suit le jeu neutre : elle se recentre et recule quand ils s'éloignent, et pivote avec la paire qui tourne
+const camera3NeutreBaseG = camera3;
+function cameraNeutreG(t, ts) {
+  const C = camera3NeutreBaseG(t, ts);
+  if (!S || !S.neutre || ts.ral || ts.gel || t < S.rounds[0].t0 || t >= S.ko) return C;
+  const T = ts.T, n0 = neutreMG(0, T), n1 = neutreMG(1, T), th = angleTourneG(T) * SUIVI_CAM_G;
+  if (n0 + n1 < 1e-6 && Math.abs(th) < 1e-7) return C;
+  const dx = (n1 - n0) * KG / 2, e0 = 2 * D3.sx + 380, k = (e0 + (n0 + n1) * KG) / e0;
+  const cible = [C.cible[0] + dx, C.cible[1], C.cible[2]];
+  let p = adG(cible, scG(sbG(C.p, C.cible), k));
+  let q = cible;
+  if (th) {
+    const Pu = pivotG(T), rot = v => { const d = v[0] - Pu, c = Math.cos(th), sn = Math.sin(th); return [Pu + c * d + sn * v[2], v[1], -sn * d + c * v[2]]; };
+    p = rot(p); q = rot(q);
+  }
+  return faireCam3(p, q, C.roulis || 0, C.f, C.cx, C.cy);
+}
+camera3 = cameraNeutreG;                                              // eslint-disable-line no-global-assign
 // ------------------------------------------------------------------------------------------- les chutes
 // les paramètres de la chute à l'instant x : th (bascule en arrière, rad), tk (en boule), al (allongé : bras ouverts),
 // air (m au-dessus du contact), gen (un genou à terre), w (poids du contact au sol)
@@ -3109,6 +3229,10 @@ function reculDuelG(P, k, x, ctx, res, pAtt) {
   const ch = chuteEnG(k, x);
   if (ch && ch.saut) {                                                // le petit saut en arrière : tout le corps décolle
     const ev = ch.ev, u = cl((x - ev.t) / Math.max(1e-6, ev.t_out - ev.t));
+    // 1096 : les pas d'avant le décollage s'effacent en 0,08 s (avant : ils disparaissaient d'un coup — un pied posé
+    // derrière sautait jusqu'à 0,26 m d'une image à l'autre, quand le coup arrivait pendant une marche)
+    const pp0 = piedsPasG(k, ev.t - 1e-4), wp = 1 - lisseG((x - ev.t) / 0.08);
+    if (pp0 && wp > 1e-3) P = appliquerPasG(P, pp0, pp0.w * wp * lisseG(depuisChuteG(k, ev.t - 1e-4) / 0.12));
     P.bassin = adG(P.bassin, [0, (ev.h || 0) * Math.sin(Math.PI * u), 0]);
     return P;
   }
@@ -3119,6 +3243,8 @@ function reculDuelG(P, k, x, ctx, res, pAtt) {
     return poseChuteCapteeG(P, k, x, ch.ev, res);
   }
   if (ch) return poseChuteG(P, k, x, ch.ev, res);                     // (continue aux bords : debout au début et à la fin)
+  const sn = S.neutre ? sautNeutreG(k, x) : null;                     // 1096 : le backdash, le dash
+  if (sn) return sautNeutreDuelG(P, k, x, sn);
   const pp = piedsPasG(k, x);
   if (pp) {
     const wAtt = pAtt && pAtt.cale ? poidsCaleG(pAtt.cale, x) : 0;
@@ -3278,6 +3404,347 @@ function fantomesEsquiveG(T) {
 // le scénario chargé : les caches de 1094 repartent de zéro
 const chargerAvant1094G = window.charger;
 window.charger = async sc => { C1094_G = {cle: ''}; FUMEE_G = null; return chargerAvant1094G(sc); };
+</script>
+<script id="scenegl3" type="text/plain">
+'use strict';
+// =====================================================================================================================
+// 1097 (20/12/2026, Lucas : « Il faut améliorer le K.O. de la fin. C'est mieux pour le son mais ça ne fait pas assez
+// combat. ») — LE FINISH, FAÇON JEU DE COMBAT (scène gl). Tout vient du scénario (S.finish : basket/video_duel.finish_1097,
+// aucun hasard ici) ; sans S.finish (double K.O.) ou sans les mouvements captés du duel, le K.O. d'avant reste.
+//   - LE TEMPS : S.finish.temps (vidéo → scène) : micro-gels des coups du combo, ralenti extrême de l'armé du coup final,
+//     gel de 0,4 s au contact, sortie au ralenti ; les poses et la caméra lisent le temps de la scène (tempsKOG).
+//   - LE GAGNANT (poseFinGagnantG) : il entre dans la distance et ENCHAÎNE les coups captés (jab, droit), puis le coup de
+//     pied circulaire capté (Roundhouse_Kick) ; chaque geste est recalé sur son contact (caleG), le corps tourné dans
+//     l'axe, la fin du geste par cinématique inverse sur la tête (poings) ou le torse (pied), les pieds plantés pendant les
+//     appuis captés ; il tient la pose de frappe, regarde l'adversaire voler, se redresse, serre le poing (capté), lève
+//     les bras (victoire captée) en se tournant vers la salle, la tête rejetée en arrière, la bouche ouverte.
+//   - LE PERDANT (poseFinPerdantG) : sonné (garde qui tombe), la tête part à chaque coup du combo (coups reçus captés) et il
+//     recule d'un pas ; au coup final il est PROJETÉ (chute captée : Shoulder_Hit_And_Fall ou Falling_Down, jouée du
+//     « touche » au contact du sol pendant le vol) : il décolle, retombe, REBONDIT une fois, GLISSE sur le dos et reste à
+//     terre en respirant ; toujours posé sur le parquet (chair comprise : MARGES_G), jamais dessous.
+//   - LA CAMÉRA (cameraFinG) : plan à deux pendant le combo (coups de zoom à chaque coup), travelling avant qui plonge en
+//     ZOOM SERRÉ sur le point d'impact pendant l'armé au ralenti, gel orbital, puis elle SUIT le perdant projeté jusqu'à ce
+//     qu'il s'arrête et REVIENT sur le gagnant (orbite lente pendant la victoire) ; secousses dosées (forte au coup final,
+//     moyenne à la chute).
+//   - LES EFFETS (effetsFinG, par-dessus l'image) : étincelles, étoile et anneau à chaque coup du combo ; au coup final :
+//     FLASH BLANC, puis NÉGATIF (image inversée, lignes de vitesse noires), image contrastée et désaturée jusqu'à la fin du
+//     gel, ONDE DE CHOC (anneau à l'écran et anneau au sol), ÉCLATS aux couleurs du gagnant, poussière ; poussière à la
+//     chute, au rebond et le long de la glissade ; la lumière de l'impact sur les corps.
+//   - LES COUPS DES ROUNDS (effetsCoupsG) : des étincelles et des éclats d'impact plus visibles, synchronisés sur l'instant
+//     de chaque coup (S.impacts), leur taille selon le poids (léger, moyen, lourd, énorme).
+// =====================================================================================================================
+const FIN_G = {recul: 0.13, D: [1.75, 0.45, 0.45], air: 0.4, rebond: 0.12, portee: 0.06, corrMax: 1.3, gmin: {hand: 0.58, foot: 0.72}};
+const POIDS_FX_G = {leger: 1.0, moyen: 1.4, lourd: 1.9, enorme: 2.4};
+const finG = () => !!(S && S.finish && S.gagnant !== null && S.gagnant !== undefined && DUEL_G.pret);
+// le temps de la scène pendant le K.O. (courbe de S.finish.temps ; pente 1 au-delà)
+function tempsKOG(t) {
+  const K = S.finish.temps;
+  if (t <= K[0][0]) return t;
+  for (let i = 0; i + 1 < K.length; i++) if (t < K[i + 1][0]) { const a = K[i], b = K[i + 1]; return a[1] + (b[1] - a[1]) * (t - a[0]) / Math.max(1e-9, b[0] - a[0]); }
+  const z = K[K.length - 1]; return z[1] + (t - z[0]);
+}
+const xBaseG = k => (k === 0 ? -D3.sx : D3.sx);
+// le recul du perdant (m) au temps de scène s : un pas à chaque coup du combo, puis projeté, le rebond, la glissade
+function deplPerdantG(s) {
+  const F = S.finish;
+  let D = 0;
+  for (const c of F.coups) D += FIN_G.recul * eoQG((s - c.t) / 0.16);
+  const v = s - F.sc;
+  if (v > 0) {
+    const [d1, d2, d3] = FIN_G.D;
+    D += d1 * cl(v / F.vol) + d2 * cl((v - F.vol) / F.rebond_d) + d3 * eoQG((v - F.vol - F.rebond_d) / F.glisse_d);
+  }
+  return D;
+}
+function airPerdantG(s) {
+  const F = S.finish, v = s - F.sc;
+  if (v <= 0) return 0;
+  if (v < F.vol) { const u = v / F.vol; return FIN_G.air * Math.sin(Math.PI * u) * (1 - 0.3 * u); }
+  const w = v - F.vol;
+  return w < F.rebond_d ? FIN_G.rebond * Math.sin(Math.PI * w / F.rebond_d) : 0;
+}
+function chuteFinG() { const F = S.finish; return clipDG(F.chute) ? F.chute : clipDG('DU_Projete') ? 'DU_Projete' : clipDG('DU_Tombe') ? 'DU_Tombe' : null; }
+// le point le plus bas de la chair (m) d'une pose
+function plusBasG(P) {
+  const F = fkG(P), O = MODG.os;
+  let mn = 9;
+  for (let b = 1; b < O.noms.length; b++) mn = Math.min(mn, F.X[b][1] - (MARGES_G[O.noms[b]] === undefined ? 0.05 : MARGES_G[O.noms[b]]));
+  return mn;
+}
+// la pose du perdant au temps de scène s
+function poseFinPerdantG(k, s, F2, res) {
+  const F = S.finish, u = s - S.ko, dir = k === 0 ? 1 : -1;
+  const c = gardeDuelG(k, s);
+  c.push({nom: 'MX_Abattu', u: 0.3 + 0.03 * Math.sin(s * 2), boucle: false, w: 0.45 * lisseG(u / 0.25), jambes: 0});   // sonné : la garde tombe
+  F.coups.forEach((cp, j) => {                                       // la tête part à chaque coup du combo (coups reçus captés)
+    const nom = j % 2 ? 'DU_TeteM' : 'DU_Tete', cc = clipDG(nom), v = s - cp.t;
+    if (!cc || v < -0.08 || v > 0.5) return;
+    // (les jambes restent surtout celles de la garde : le coup reçu capté change d'appui, les pieds sautaient)
+    // (joué à 0,8 fois sa vitesse : le micro-gel rattrape le temps de la scène deux fois plus vite)
+    c.push(coucheDG(nom, cl(cc.contact + Math.max(0, v) * 0.8, 0, cc.dur), lisseG((v + 0.08) / 0.08) * (1 - lisseG((v - 0.2) / 0.22)), {jambes: 0.25, tete: 0.8}));
+  });
+  const nom = chuteFinG(), v = s - F.sc;
+  if (nom && v > -0.04) {                                            // projeté : la chute captée, du « touche » au sol pendant le vol
+    const cc = MODG.clips[nom], s0 = Math.max(0, (cc.touche || 0) - 0.05);
+    const sF = v <= F.vol ? s0 + (cc.contact - s0) * cl(v / F.vol) : Math.min(cc.dur, cc.contact + (v - F.vol) * 0.85);
+    c.push(coucheDG(nom, Math.max(0, sF), lisseG((v + 0.04) / 0.08)));
+  }
+  const P = poseCapteeG(c);
+  { const mn = plusBasG(P); if (mn < 0) P.bassin = adG(P.bassin, [0, -mn, 0]); }   // posé sur le parquet (jamais dessous)
+  const air = airPerdantG(s);
+  if (air > 0) P.bassin = adG(P.bassin, [0, air, 0]);
+  const repos = F.sc + F.vol + F.rebond_d + F.glisse_d;
+  if (s > repos) tourneAxeG(P, OSG('spine_02'), AX_G.x, 0.03 * Math.sin((s - repos) * 3.4) * lisseG((s - repos) / 0.3));   // il respire
+  F.coups.forEach(cp => secousseG(P, {genre: '2'}, s - cp.t, res));
+  secousseG(P, {genre: 'dunk'}, v, res);
+  res.dx = -dir * deplPerdantG(s) * KG;
+  res.yaw = 0;
+  res.bouche = Math.max(res.bouche || 0, v > 0 && v < F.vol + 0.1 ? 0.7 : 0);
+  res.flash = v >= 0 && v < 0.12 ? 1 - v / 0.12 : 0;
+  res.ballonM = null;
+  return finirG(res, P, F2);
+}
+// les coups du gagnant : jab, droit (combo), puis le coup final ; chacun calé sur son contact (temps de scène)
+let PLANS_FIN_G = {cle: '', L: null};
+function plansFinG() {
+  const F = S.finish, cle = S.ko + '|' + F.sc + '|' + F.n;
+  if (PLANS_FIN_G.cle === cle) return PLANS_FIN_G.L;
+  PLANS_FIN_G = {cle, L: null};
+  const g = S.gagnant, l = 1 - g, dir = g === 0 ? 1 : -1;
+  const H = F.coups.map(c => ({nom: c.geste, ti: c.t, tv: c.t})).concat([{nom: F.final.geste, ti: F.sc, tv: F.tc, final: true}]);
+  const L = [];
+  H.forEach((h, j) => {
+    const c = clipDG(h.nom) || clipDG('DU_Direct');
+    if (!c) return;
+    const nom = clipDG(h.nom) ? h.nom : 'DU_Direct';
+    const t0 = h.final ? F.arme : (j ? H[j - 1].ti + 0.02 : S.ko + 0.04), t1 = h.final ? F.sc + 0.6 : H[j + 1].ti - 0.02;
+    // (le coup final : joué au plus à 1,3 fois sa vitesse avant le ralenti — à 2,4 fois, l'élan des bras sautait)
+    const p = {nom, c, ti: h.ti, tv: h.tv, t0, t1, final: !!h.final, eff: c.effecteur || 'hand_l', K: caleG(c, t0, h.ti, t1, h.final ? 1.3 : VMAX_G)};
+    p.vise = VISE_G[p.eff] || 'tete';
+    const [ex, , ez] = c.cible || [0, 0, 0.6];
+    p.yaw = Math.atan2(-ex, ez); p.portee = Math.hypot(ex, ez);
+    // la distance au contact : la vraie cible (la pose du perdant à cet instant), l'effecteur s'arrête 6 cm devant
+    const F2l = {x: xBaseG(l), haut: 0}, Jl = poseFinPerdantG(l, h.ti, F2l, {k: l, F2: F2l, ballon: null, corps: null, flash: 0, yaw: 0, dx: 0});
+    const cib = pointAdvG(Jl, p.vise), xl = versMondeG(Jl.place, Jl.F.X[OSG('pelvis')])[0], x0 = xBaseG(g);
+    let corr = cl((cib[0] - x0) * dir - (p.portee + FIN_G.portee) * KG, 0, FIN_G.corrMax * KG);
+    const gmin = (p.eff.startsWith('foot') ? FIN_G.gmin.foot : FIN_G.gmin.hand) * KG;
+    corr = Math.min(corr, (xl - x0) * dir - gmin);
+    p.corr = Math.max(0, corr);
+    L.push(p);
+  });
+  PLANS_FIN_G.L = L;
+  return L;
+}
+// l'avance du gagnant (unités) au temps de scène s : il entre dans la distance de chaque coup, puis reste
+function dxGagnantG(s) {
+  const L = plansFinG();
+  if (!L.length) return 0;
+  const cles = [[S.ko + 0.02, 0]];
+  L.forEach((p, j) => cles.push([p.ti, p.corr, j ? eio : eo]));
+  const z = L[L.length - 1];
+  cles.push([z.ti + 0.5, z.corr], [z.ti + 1.6, Math.max(0, z.corr - 0.15 * KG), eio]);
+  return clesG(s, cles);
+}
+function poseFinGagnantG(k, s, F2, res, deja) {
+  const F = S.finish, L = plansFinG(), dir = k === 0 ? 1 : -1, o = deja ? deja[1 - k] : null;
+  const sP = tempsKOG(F.poing), sV = tempsKOG(F.victoire);
+  const fz = L.length ? L[L.length - 1] : null;
+  const wN = fz ? lisseG((s - (fz.ti + 0.45)) / 0.4) : 1;           // après le coup final : il se redresse
+  const wP = lisseG((s - sP) / 0.35), wV = lisseG((s - sV) / 0.35);
+  const couches = gardeDuelG(k, s).map(cc => Object.assign(cc, {w: cc.w * (1 - wN)}));
+  couches.push({nom: 'MX_Idle', u: (s + k * 2.3) / MODG.clips.MX_Idle.dur, boucle: true, w: wN});
+  let dom = null, wdom = 0, yaw = 0;
+  const actifs = [];
+  for (const p of L) {
+    const K = p.K;
+    let sc_, w;
+    if (p.final) {                                                   // le coup final : la pose de frappe tenue, puis relâchée
+      sc_ = s < p.ti ? K.s(s) : K.sc + Math.min(p.c.dur - K.sc, 0.2) * (1 - Math.exp(-(s - p.ti) * 3));
+      w = lisseG((s - (p.ti - K.pe)) / Math.max(0.03, 0.4 * K.pe)) * (1 - lisseG((s - (p.ti + 0.45)) / 0.45));
+    } else { sc_ = K.s(s); w = poidsCaleG(K, s); }
+    if (w < 0.001) continue;
+    couches.push(coucheDG(p.nom, cl(sc_, 0, p.c.dur), w, {racine: false}));
+    actifs.push({p, w});
+    yaw = lerp(yaw, p.yaw, w);
+    if (w > wdom) { wdom = w; dom = {p, sc: sc_, w}; }
+  }
+  if (wP > 0.001) couches.push({nom: 'MX_Poing', u: lerp(0.55, 0.8, cl((s - sP) / 0.9)), boucle: false, w: wP * (1 - wV)});
+  if (wV > 0.001) couches.push({nom: 'MX_Victoire', u: lerp(0.2, 0.85, cl((s - sV) / 2.5)), boucle: false, w: wV});
+  let P = poseCapteeG(couches);
+  res.dx = dir * dxGagnantG(s);
+  res.yaw = yaw - dir * (Math.PI / 2) * 0.6 * wV;                     // la victoire : il se tourne vers la salle
+  if (dom && dom.w > 0.05 && s <= dom.p.ti + 0.05) planterDuelG(P, k, dom.p.c, dom.sc, dom.p.K.x, x_ => F2.x + dir * dxGagnantG(x_), s, dom.w);
+  // la fin du geste sur la cible (poings : la tête ; pied : le torse), au plus fort au contact — pour CHAQUE coup encore
+  // présent (avant : celui qui pesait le plus seulement ; au passage d'un coup au suivant, la main du précédent lâchait
+  // sa cible d'un coup : le bras tournait de 1,7 rad d'une image à l'autre)
+  if (o) for (const {p, w} of actifs) {
+    const K = p.K;
+    const wc = w * (p.final ? clesG(s, [[p.ti - 0.6 * K.pe, 0], [p.ti, 1, eo], [p.ti + 0.03, 1], [p.ti + 0.12, 0, eio]])
+                                : 0.85 * clesG(s, [[p.ti - 0.6 * K.pe, 0], [p.ti, 1, eo], [p.ti + 0.1 * K.qe, 1], [p.ti + 0.9 * K.qe, 0, eio]]));
+    if (wc > 0.01) {
+      const F2c = Object.assign({}, F2, {x: F2.x + res.dx}), cib = yawPtG(versJoueurG(k, F2c, pointAdvG(o, p.vise)), -res.yaw);
+      const sd = p.eff.slice(-1);
+      // (la cinématique inverse ENTIÈRE sur une copie, puis mélangée os par os au poids wc : le poignet aligné ne saute
+      // plus quand le poids franchit un seuil, et le coude ne bascule pas d'un côté à l'autre à poids moyen)
+      if (p.eff.startsWith('hand')) P = melangeFnG(P, wc, Q => { brasG(Q, sd, adG(cib, [0, -0.02, -0.07]), POLE_G[sd], 1); poingG(Q, sd); });
+      else if (p.eff.startsWith('foot')) {
+        const tg = adG(cib, [0, -0.05, -0.08]), Fj = fkG(P), ha = Fj.X[OSG('thigh_' + sd)], ge = Fj.X[OSG('calf_' + sd)];
+        const lj = lenG(sbG(ge, ha)) + lenG(sbG(Fj.X[OSG('foot_' + sd)], ge)), wr = cl((0.98 * lj - lenG(sbG(tg, ha))) / (0.1 * lj));
+        P = melangeFnG(P, wc * 0.8 * wr, Q => ik2G(Q, OSG('thigh_' + sd), OSG('calf_' + sd), OSG('foot_' + sd), tg, [0, 0.4, 1], 1));
+      }
+    }
+  }
+  // il regarde l'adversaire voler et tomber (la tête et le cou vers sa tête)
+  const wR = fz ? lisseG((s - (fz.ti + 0.1)) / 0.3) * (1 - lisseG((s - sP) / 0.35)) : 0;
+  if (o && o.F && wR > 0.001) {
+    const Fp = fkG(P), Fx = Object.assign({}, F2, {x: F2.x + res.dx});
+    const cible = versJoueurG(k, Fx, versMondeG(o.place, o.F.X[OSG('Head')])), tete = Fp.X[OSG('Head')];
+    const d = sbG(cible, tete), tang = -Math.atan2(d[1], Math.max(0.2, Math.hypot(d[0], d[2]))), lat = Math.atan2(d[0], Math.max(0.2, d[2]));
+    tourneAxeG(P, OSG('neck_01'), AX_G.x, cl(tang, -0.6, 0.9) * 0.45 * wR);
+    tourneAxeG(P, OSG('Head'), AX_G.x, cl(tang, -0.6, 0.9) * 0.4 * wR);
+    tourneAxeG(P, OSG('neck_01'), AX_G.y, cl(lat, -0.6, 0.6) * 0.5 * wR);
+  }
+  { const mn = plusBasG(P); if (mn < 0) P.bassin = adG(P.bassin, [0, -mn, 0]); }   // jamais sous le parquet (le pied d'appui du coup de pied capté)
+  const wC = lisseG((s - (sV + 0.3)) / 0.3) * (1 - lisseG((s - (sV + 1.2)) / 0.4));   // le cri de victoire
+  if (wC > 0.001) { tourneAxeG(P, OSG('neck_01'), AX_G.x, -0.32 * wC); tourneAxeG(P, OSG('Head'), AX_G.x, -0.22 * wC); }
+  res.bouche = 0.85 * wC;
+  res.flash = 0;
+  res.ballonM = null;
+  return finirG(res, P, F2);
+}
+const poseKODuelAvant1097G = poseKODuelG;
+poseKODuelG = function (k, x, ctx, F2, res, PS, deja) {             // eslint-disable-line no-global-assign
+  if (!finG()) return poseKODuelAvant1097G(k, x, ctx, F2, res, PS, deja);
+  const F2b = Object.assign({}, F2, {x: xBaseG(k), haut: 0}), s = tempsKOG(ctx.t);
+  res.F2 = F2b;
+  return k === S.gagnant ? poseFinGagnantG(k, s, F2b, res, deja) : poseFinPerdantG(k, s, F2b, res);
+};
+// ------------------------------------------------------------------------------------------- la caméra du finish
+const cameraAvant1097G = camera3;
+function secousseFinG(t) {
+  const F = S.finish, ev = F.coups.map(c => [c.t, 16, 12]).concat([[F.tc, 78, 4.2], [F.sol, 32, 7], [F.rebond, 12, 9]]);
+  let sx = 0, sy = 0;
+  ev.forEach(([t0, a, k], j) => { const dt = t - t0; if (dt < 0 || dt > 1.2) return; const e = a * L.E * Math.exp(-dt * k); sx += e * Math.sin(dt * 83 + j); sy += 0.8 * e * Math.cos(dt * 71 + 2 * j); });
+  return [sx, sy];
+}
+function cameraFinG(t, ts) {
+  const C0 = cameraAvant1097G(t, ts);
+  if (!finG() || t < S.ko || t >= S.carte) return C0;
+  const F = S.finish, gk = S.gagnant, l = 1 - gk, sg = l === 1 ? 1 : -1, D0 = D3dist(), s = tempsKOG(t);
+  const xW = xBaseG(gk) + (gk === 0 ? 1 : -1) * dxGagnantG(s), xL = xBaseG(l) - (l === 0 ? 1 : -1) * deplPerdantG(s) * KG;
+  const mid = (xW + xL) / 2, c1 = F.coups[0].t;
+  // (sg : le côté du perdant ; un azimut de signe −sg place la caméra du côté du gagnant : on voit le perdant de face)
+  const A = plan3(-8 * sg, 6, D0 * 0.6, [mid, 380, 0]);
+  const B = plan3(-17 * sg, 2, D0 * 0.55, [lerp(mid, xL, 0.55), 400, 0], -0.05 * sg, 1.4);
+  let c;
+  if (t < F.arme) c = A;
+  else if (t < F.tc) c = melPlan3(A, B, eio((t - F.arme) / (F.tc - F.arme)));
+  else if (t < F.gel[1]) { const v = (t - F.tc) / (F.gel[1] - F.tc); c = Object.assign({}, B, {th: B.th - 7 * sg * v, zoom: B.zoom * (1 + 0.05 * v)}); }
+  else {
+    const Bf = Object.assign({}, B, {th: B.th - 7 * sg, zoom: B.zoom * 1.05});
+    const yL = lerp(380, 210, cl((s - F.sc) / (F.vol + 0.2)));
+    const Cf = plan3(4 * sg, 9, D0 * 0.78, [lerp(xL, mid, 0.18), yL, 0], 0, 1.05);
+    const Dw = plan3(-12 * sg, 5, D0 * 0.6, [xW, 400, 0]);
+    const r0 = F.retour[0], r1 = F.retour[1];
+    if (t < r0) c = melPlan3(Bf, Cf, eo((t - F.gel[1]) / 0.45));
+    else if (t < r1) c = melPlan3(Cf, Dw, eio((t - r0) / (r1 - r0)));
+    else { const v = eio((t - r1) / Math.max(0.3, S.carte - r1)); c = Object.assign({}, Dw, {th: Dw.th - 12 * sg * v, d: Dw.d * (1 + 0.08 * v)}); }
+  }
+  let zoom = c.zoom || 1;
+  for (const cp of F.coups) { const dt = t - cp.t; if (dt >= 0 && dt < 0.4) zoom *= 1 + 0.07 * Math.exp(-dt * 12); }
+  const [sx, sy] = secousseFinG(t);
+  const Cs = faireCam3(repousse3(posSph3(c), ts), c.cible, c.roulis || 0, D3.f * zoom, W / 2 + sx, L.ancre[1] + sy);
+  const w = lisseG((t - S.ko) / 0.3);                              // l'entrée fondue depuis la caméra de la fin du round
+  if (w >= 0.999) return Cs;
+  return faireCam3(repousse3(lp3(C0.p, Cs.p, w), ts), lp3(C0.cible, Cs.cible, w), lerp(C0.roulis || 0, Cs.roulis || 0, w), lerp(C0.f, Cs.f, w),
+                   lerp(C0.cx, Cs.cx, w), lerp(C0.cy, Cs.cy, w));
+}
+camera3 = cameraFinG;                                                 // eslint-disable-line no-global-assign
+// la lumière de l'impact (combo, coup final) sur les corps
+const lumiereAvant1097G = lumiereImpactG;
+lumiereImpactG = function (T, Q) {                                    // eslint-disable-line no-global-assign
+  if (!finG() || T < S.ko || !Q[0] || !Q[1]) return lumiereAvant1097G(T, Q);
+  const F = S.finish, l = 1 - S.gagnant, col = hexG(S.couleurs[S.gagnant].neon);
+  let best = {p: [0, 0, 0], i: 0, c: [1, 1, 1]};
+  for (const c of F.coups) { const dt = T - c.t; if (dt >= 0 && dt < 0.6) { const I = 2.4 * Math.exp(-dt * 7); if (I > best.i) best = {p: Q[l].tete, i: I, c: col}; } }
+  const dt = T - F.tc;
+  if (dt >= 0 && dt < 2.0) { const I = 5.5 * Math.exp(-Math.max(0, dt - 0.25) * 3); if (I > best.i) best = {p: Q[l].torse, i: I, c: col}; }
+  return best;
+};
+// ------------------------------------------------------------------------------------------- les effets
+function etincellesG(x, y, col, taille, dt, seed) {
+  if (dt < 0 || dt > 0.6) return;
+  etoile(x, y, col, 70 * taille * L.E, dt, seed, 10 + Math.round(3 * taille));
+  eclats(x, y, col, Math.round(10 + 9 * taille), 900 * taille * L.E, dt, seed + 1, 0.8 + 0.35 * taille, 1100);
+  eclats(x, y, '#FFFFFF', Math.round(6 + 4 * taille), 700 * taille * L.E, dt, seed + 2, 0.7, 1100);
+  anneau(x, y, '#FFFFFF', 140 * taille * L.E, dt, 0.22 + 0.04 * taille, 10 + 3 * taille, 0.8);
+}
+// les coups des rounds : étincelles et éclats plus visibles, à l'instant de chaque coup, taille selon le poids
+const VISE_SON_G = {direct: 'tete', crochet: 'tete', coude: 'tete', pied: 'torse', genou: 'torse', '3': 'torse', dunk: 'torse', contre: 'tete', lf: 'torse'};
+function effetsCoupsG(T, C, Q) {
+  if (!Q || !C) return;
+  for (const m of S.impacts || []) {
+    const a = S.attaques[m.i], dt = T - m.t;
+    if (!a || a.super || dt < 0 || dt > 0.6 || !Q[1 - a.qui]) continue;
+    const q = Q[1 - a.qui][VISE_SON_G[m.son] || 'torse'], p = ecran3(C, q);
+    if (p.z < D3.near) continue;
+    avecE3(p.s, () => etincellesG(p.x, p.y, S.couleurs[a.qui].neon, POIDS_FX_G[m.classe] || 1, dt, m.i * 31 + 7));
+  }
+}
+function effetsFinG(t) {
+  if (!Q3 || !CAM3) return;
+  const F = S.finish, gk = S.gagnant, l = 1 - gk, col = S.couleurs[gk].neon, Ql = Q3[l];
+  if (!Ql) return;
+  for (const c of F.coups) {                                         // le combo : à la tête
+    const dt = t - c.t, p = ecran3(CAM3, Ql.tete);
+    if (dt >= 0 && dt < 0.6 && p.z >= D3.near) avecE3(p.s, () => etincellesG(p.x, p.y, col, POIDS_FX_G[c.classe] || 1, dt, 1097 + 13 * c.compte));
+  }
+  // l'armé au ralenti : un voile froid et des lignes de vitesse qui convergent sur l'impact
+  const pc = ecran3(CAM3, Ql.torse);
+  if (t >= F.arme && t < F.tc) {
+    const v = (t - F.arme) / (F.tc - F.arme);
+    g_voileG(0.22 * lisseG(v / 0.3));
+    g.save(); g.globalCompositeOperation = 'lighter'; lignesVitesse(pc.x, pc.y, '#FFFFFF', 0.25 * lisseG((v - 0.2) / 0.5), 56, 1097, 300); g.restore();
+  }
+  const dt = t - F.tc;
+  if (dt >= 0 && dt < F.gel[1] - F.tc) {                             // le gel : flash blanc, négatif, image contrastée
+    if (dt < 0.06) { g.save(); g.fillStyle = `rgba(255,255,255,${0.96 - 3 * dt})`; g.fillRect(0, 0, W, H); g.restore(); }
+    else if (dt < 0.2) { filtrePleinEcran('grayscale(1) contrast(1.8) invert(1)'); lignesVitesse(pc.x, pc.y, '#000000', 0.85, 72, 1099, 210); }
+    else { filtrePleinEcran(`grayscale(${(0.85 - 1.5 * (dt - 0.2)).toFixed(3)}) contrast(1.35)`); g.save(); g.globalCompositeOperation = 'lighter'; lignesVitesse(pc.x, pc.y, '#FFFFFF', 0.5 * (1 - (dt - 0.2) / 0.2), 64, 1100, 240); g.restore(); }
+  }
+  if (dt >= 0 && dt < 1.4 && pc.z >= D3.near) {                     // l'onde de choc, les éclats, l'anneau au sol
+    avecE3(pc.s, () => {
+      anneau(pc.x, pc.y, '#FFFFFF', 1300 * L.E, dt, 0.55, 44, 0.75);
+      anneau(pc.x, pc.y, col, 950 * L.E, dt - 0.05, 0.6, 30, 0.75);
+      etoile(pc.x, pc.y, col, 260 * L.E, dt, 1101, 16);
+      eclats(pc.x, pc.y, col, 46, 2000 * L.E, dt, 1102, 2.4, 900);
+      eclats(pc.x, pc.y, '#FFFFFF', 30, 1500 * L.E, dt, 1103, 1.8, 900);
+      sueur(pc.x, pc.y, gk === 0 ? 1 : -1, dt, 1104, 16);
+    });
+    if (dt < 0.7) { g.save(); g.globalCompositeOperation = 'lighter'; cercleSol3(CAM3, Ql.hanche[0], Ql.hanche[2], 200 + 1100 * eo(dt / 0.7), col, 22 * (1 - dt / 0.7) + 2, 0.6 * (1 - dt / 0.7)); g.restore(); }
+  }
+  const sol = (t0, n, larg) => { const d = t - t0; if (d < 0 || d > 1.1) return; const h = Ql.hanche, p = ecran3(CAM3, [h[0], 0, h[2]]); if (p.z >= D3.near) avecE3(p.s, () => poussiere(p.x, p.y, d, Math.round(t0 * 100), n, larg, '#9C8A78')); };
+  sol(F.tc, 10, 0.9); sol(F.sol, 26, 1.6); sol(F.rebond, 16, 1.1);
+  if (t >= F.rebond && t < F.repos + 0.8) for (let j = 0; j < 4; j++) sol(F.rebond + j * (F.repos - F.rebond) / 4, 8, 0.7);   // la glissade
+  if (t >= F.sol && t < F.sol + 0.5) { const d = t - F.sol; g.save(); g.globalCompositeOperation = 'lighter'; cercleSol3(CAM3, Ql.hanche[0], Ql.hanche[2], 160 + 700 * eo(d / 0.5), '#FFFFFF', 16 * (1 - d / 0.5) + 2, 0.45 * (1 - d / 0.5)); g.restore(); }
+}
+function g_voileG(a) { if (a <= 0) return; g.save(); g.globalAlpha = a; g.fillStyle = '#0A1240'; g.fillRect(0, 0, W, H); g.restore(); }
+// (les étincelles des coups des rounds : juste après les effets de la 3D canvas, sous le HUD et les textes)
+const effets3Avant1097G = effets3;
+effets3 = function (T, C, Q, PS, iral, sauf) { effets3Avant1097G(T, C, Q, PS, iral, sauf); effetsCoupsG(T, C, Q); };   // eslint-disable-line no-global-assign
+// (le finish : les effets par-dessus l'image, puis les textes du K.O. par-dessus les effets)
+let SANS_KO_G = false;
+const sceneKOAvant1097G = sceneKO;
+sceneKO = function (t) { if (!SANS_KO_G) sceneKOAvant1097G(t); };   // eslint-disable-line no-global-assign
+const dessineAvant1097G = dessineG;
+dessineG = function (t) {                                            // eslint-disable-line no-global-assign
+  const fin = !!(S && S.rounds && finG() && t >= S.ko && t < S.carte);
+  SANS_KO_G = fin;
+  try { dessineAvant1097G(t); } finally { SANS_KO_G = false; }
+  if (fin) { g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none'; effetsFinG(t); sceneKO(t); }
+};
+const chargerAvant1097G = window.charger;
+window.charger = async sc => { PLANS_FIN_G = {cle: '', L: null}; return chargerAvant1097G(sc); };
 </script>
 <script>
 'use strict';
