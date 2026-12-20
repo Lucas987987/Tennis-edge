@@ -54,6 +54,13 @@ montées → bruit filtré, mélodie, cloche et cuivres sous 1,5 kHz, charleston
 quart garde ses harmoniques) ; et LE SUPER TIR (règle avant choix_supers_1093) : la plus longue série de chaque joueur
 (8 points et plus ; sinon la plus longue du match si elle fait 6) se conclut par un ballon de basket d'énergie géant,
 chargé au-dessus de la tête puis lancé en comète sur l'adversaire (scène gl) ; il prend le temps du ralenti.
+1094 (19/12/2026, Lucas : « Il faut changer le buzzer à chaque fin de quart-temps et à la fin du match. Que les joueurs
+tombent au sol ou esquivent des coups, et que le super pouvoir soit meilleur […] Ça peut être une balle de feu. Les
+joueurs peuvent reculer quand ils prennent un coup. ») : LA CORNE DE SALLE (_f_corne_1094 : fin de quart 0,9 s variée,
+corne finale grave de 1,8 s suivie de la clameur ; rien de tonal au-dessus de 1,5 kHz) ; LES ESQUIVES fidèles aux TIRS
+MANQUÉS du jeu par jeu (règle avant ESQ_1094 : tirs_manques_1094, choix_esquives_1094) ; LE RECUL RÉEL ET LES CHUTES
+(règle avant RECUL_1094 : reculs_1094) ; LA BOULE DE FEU (la « passe de feu », même règle que le super tir : FEU_1094,
+sons_feu_1094 ; le spectacle dans la scène gl) ; étiquette « +2 · BOULE DE FEU ! ».
 
 LIMITES (Lucas, non négociables) : aucun personnage, costume, décor, effet signature ou nom d'une œuvre existante ;
 aucune ressemblance avec un vrai joueur (ni photo, ni visage, ni silhouette imitée) ; aucun logo d'équipe ou de ligue,
@@ -154,7 +161,7 @@ VARIANTES = {'2': ('direct', 'crochet', 'pied'), '3': ('tir', 'recul', 'suspensi
 PLANS = {'lf': 'large', '2': 'serre', '3': 'gros', 'dunk': 'gros', 'contre': 'serre'}
 ETIQUETTE = {'lf': 'LANCER FRANC', '2': '2 POINTS', '3': '3 POINTS', 'dunk': 'DUNK !', 'contre': 'CONTRE !'}
 DUREE_ETIQUETTE = 0.62
-ETIQUETTE_SUPER_1093, DUREE_ETIQUETTE_SUPER_1093 = 'SUPER TIR !', 0.95      # 1093 : l'étiquette du super tir
+ETIQUETTE_SUPER_1093, DUREE_ETIQUETTE_SUPER_1093 = 'BOULE DE FEU !', 0.95  # 1093 : l'étiquette du super tir (1094 : la boule de feu, « +2 · BOULE DE FEU ! »)
 ST_MIN, ST_MAX = 0.9, 2.2                                                  # durée d'un sous-titre (s)
 LUFS_CIBLE, CRETE_DB = -15.0, -2.0                                         # niveaux (crête −2 dBFS : l'AAC la fait remonter d'environ 1 dB)
 # couleurs d'équipe en aplat (faits publics ; aucun logo) — NBA : (principale, secondaire[, autre]) ; le résumé ESPN du
@@ -187,7 +194,10 @@ INTERDITS_OEUVRES = ('dragon ball', 'kamehameha', 'saiyan', 'goku', 'vegeta', 's
                      'hadouken', 'naruto', 'one piece',
                      # 1093 (19/12/2026, le super tir) : aucun nom d'attaque ou de pouvoir d'une œuvre existante
                      'kame hame', 'genki dama', 'spirit bomb', 'final flash', 'galick', 'masenko', 'rasengan', 'chidori',
-                     'getsuga', 'super sai')
+                     'getsuga', 'super sai',
+                     # 1094 (19/12/2026, la boule de feu) : ni nom d'attaque de feu ni personnage d'une œuvre existante
+                     'hadoken', 'shoryuken', 'yoga fire', 'sonic boom', 'big bang attack', 'katon', 'goukakyu', 'hiken',
+                     'fire fist', 'mera mera', 'portgas', 'pyrokinesis', 'fireball jutsu')
 # 1087 (19/12/2026, Lucas : l'EuroLeague « et le reste des matchs ») — EUROPE. Le PlayByPlay officiel donne les paniers
 # en 2FGM / 3FGM / FTM, les contres en FV (le contreur) et AG (le tir rejeté) ; certaines saisons de l'API distinguent
 # aussi le dunk (DUNK) et le lay-up réussi (LAYUPMD) : ce sont des paniers à 2 points (DUNK = coup puissant).
@@ -659,8 +669,9 @@ def plans(att):
     return att
 
 
-def montage(att, n_periodes, gagnant):
-    """Les instants (vidéo) de chaque attaque, des rounds, du ralenti, du gel (1086), du K.O. et de la fin."""
+def montage(att, n_periodes, gagnant, rates=None):
+    """Les instants (vidéo) de chaque attaque, des rounds, du ralenti, du gel (1086), du K.O. et de la fin.
+    1094 : rates — les tirs manqués des deux joueurs (tirs_manques_1094) → les esquives (S['esquives'])."""
     ir, serie = choix_ralenti(att, gagnant)
     choix_sup = choix_supers_1093(att)                   # 1093 : les super tirs prennent le temps du ralenti
     sup = {s['fin'] for s in choix_sup}
@@ -675,21 +686,26 @@ def montage(att, n_periodes, gagnant):
     for q in range(1, n_periodes + 1):
         fixe += BANNIERE + FIN_ROUND + (0 if par_q[q] else ROUND_VIDE)
     var = sum(SLOT[a['genre']] for a in att)
-    f = 1.0
-    if var > 0:
-        if fixe + var > DUREE_MAX:
-            f = (DUREE_MAX - fixe) / var
-        elif fixe + var < DUREE_MIN:
-            f = (DUREE_MIN - fixe) / var
-    f = min(ECHELLE_MAX, max(ECHELLE_MIN, f))
+    f = echelle_1094(fixe, var)
+    # 1094 (19/12/2026, Lucas : « que les joueurs esquivent des coups ») : les esquives (tirs manqués), règle avant
+    # choix_esquives_1094 ; sans tirs manqués, ou si la règle n'en garde aucune, le montage est EXACTEMENT celui de 1093
+    choix_e = choix_esquives_1094(att, rates or [], par_q, fixe, var, f)
+    payees = {e['avant']: e for e in choix_e if not e['bandeau']}
+    f = echelle_1094(fixe, var + len(payees) * ESQ_1094['slot'])
     t = INTRO
     rounds, ral, gel = [], None, None
+    esq = []
     for q in range(1, n_periodes + 1):
         r = {'q': q, 't0': round(t, 3)}
         t += BANNIERE
         r['t_combat'] = round(t, 3)
         for i in par_q[q]:
             a = att[i]
+            if i in payees:                              # 1094 : l'esquive juste avant l'action qui la suit au jeu par jeu
+                e = payees[i]
+                d = ESQ_1094['slot'] * f
+                esq.append(dict(e, t0=round(t, 3), t=round(t + ESQ_1094['coup'] * d, 3), t1=round(t + d, 3)))
+                t += d
             a['t0'] = round(t, 3)
             a.pop('super', None)
             if i in sup:                                 # 1093 : la charge, le lancer et le vol avant le contact
@@ -721,9 +737,21 @@ def montage(att, n_periodes, gagnant):
         r['score'] = cum0
         rounds.append(r)
     fenetres_tir3_1092(att, rounds, ral)                 # 1092 : le 3 points lisible (dribble + pivot avant le tir)
+    for e in choix_e:                                    # 1094 : les esquives d'ouverture, dans la fin du bandeau (gratuites)
+        if not e['bandeau']:
+            continue
+        r = next(x for x in rounds if x['q'] == e['q'])
+        a = att[e['avant']]
+        if a['t0'] < r['t_combat'] - 1e-6:               # un 3 points a pris la fin du bandeau : pas d'esquive
+            continue
+        t1e = r['t_combat'] - ESQ_1094['marge_bandeau']
+        t0e = t1e - ESQ_1094['bandeau']
+        esq.append(dict(e, t0=round(t0e, 3), t=round(t0e + ESQ_1094['coup'] * ESQ_1094['bandeau'], 3), t1=round(t1e, 3)))
+    esq.sort(key=lambda e: e['t0'])
     ko = round(t, 3)
     return {'rounds': rounds, 'ralenti': ral, 'gel': gel, 'ko': ko, 'carte': round(ko + KO, 3), 'fin': round(ko + KO + CARTE, 3),
-            'duree': round(ko + KO + CARTE + FIN, 3), 'echelle': round(f, 3), 'supers': supers_1093(att, choix_sup)}
+            'duree': round(ko + KO + CARTE + FIN, 3), 'echelle': round(f, 3), 'supers': supers_1093(att, choix_sup),
+            'esquives': esq}
 
 
 # 1092 (19/12/2026, Lucas : « Fais tout pour améliorer les choses. ») — LE 3 POINTS LISIBLE. Quand les paniers
@@ -875,6 +903,318 @@ def supers_1093(att, choix):
                     't_debut': d['t'], 'cumul_avant': d['cumul'][s['qui']] - d['pts'], 't0': a['t0'],
                     't_charge': round(tl - SUPER_1093['lancer'], 3), 't_lacher': tl, 't': a['t'], 't1': a['t1']})
     return out
+
+
+# 1094 (19/12/2026, Lucas : « Que les joueurs tombent au sol ou esquivent des coups […]. Les joueurs peuvent reculer quand
+# ils prennent un coup. ») — LES ESQUIVES, FIDÈLES AU MATCH. RÈGLE (écrite avant le code) :
+#   - SOURCE : chaque TIR MANQUÉ (2 ou 3 points ; jamais un lancer franc ; un tir contré est déjà un « contre ») d'un des
+#     deux joueurs du duel, lu dans le jeu par jeu (tirs_manques_1094 : NBA, une action de tir à 0 point avec un seul
+#     participant ; Europe, 2FGA / 3FGA, sauf le tir rejeté par un contre, AG, à 3 s près). Sans tirs manqués dans les
+#     données : AUCUNE esquive.
+#   - SENS : un tir manqué de A = une attaque de A ESQUIVÉE par B — A frappe, B esquive (buste qui tourne, recul, pas de
+#     côté ou tête qui plonge, jamais deux fois de suite la même pour le même joueur), pas de point, pas d'énergie perdue,
+#     une petite étiquette « ESQUIVE ! », un souffle (aucun choc).
+#   - PLACE : entre deux actions du duel (attaques, dans l'ordre du jeu par jeu), AU PLUS UNE esquive : le tir manqué le
+#     plus important de cet intervalle (importance_esquive_1094 : +2 au 4e quart-temps ou en prolongation, +1 si c'est un
+#     3 points tenté, +1 si le duel est à 4 points ou moins, +0,5 dans les 2 dernières minutes du quart ; le plus récent à
+#     égalité). Jamais après la dernière action d'un quart (le buzzer ne bouge pas).
+#   - LE TEMPS : un tir manqué AVANT la première action d'un quart = l'esquive d'OUVERTURE, jouée dans la fin du bandeau du
+#     quart (ESQ_1094['bandeau'] s, sans toucher au montage ; rien si un 3 points a pris la fin du bandeau ; les 2 plus
+#     importantes au plus : sous le bandeau du quart, elles se voient moins). Les autres
+#     PRENNENT du temps : chacune ajoute ESQ_1094['slot'] × l'échelle du montage juste avant l'action qui la suit ; elles
+#     sont prises par importance décroissante tant que (1) il y en a au plus ESQ_1094['max'] (4) en tout et 2 par quart
+#     (pas toutes au même moment), (2) l'échelle
+#     des attaques reste au moins max(ECHELLE_MIN, 0,88 × l'échelle sans esquive) — les paniers ne sont jamais écrasés de
+#     plus de 12 % et la vidéo reste dans 30–38 s — et (3) le rythme n'est pas déjà trop serré (échelle sans esquive au plancher
+#     ECHELLE_MIN : aucune esquive payante, seulement celles d'ouverture).
+#   - PANIERS ET CHRONO : les esquives ne changent ni l'ordre, ni le vrai chrono, ni le score d'aucun panier ; le HUD passe
+#     toujours par le vrai chrono de chaque panier à son contact (l'esquive est entre deux paniers : le chrono y court
+#     entre les deux) ; sans esquive retenue, les instants sont exactement ceux de 1093.
+ESQ_1094 = {'slot': 0.55, 'coup': 0.55, 'max': 4, 'ouverture': 2, 'par_quart': 2, 'ecrase': 0.88, 'bandeau': 0.6, 'marge_bandeau': 0.02,
+            'styles': ('buste', 'recul', 'cote', 'tete'), 'coups': ('direct', 'crochet', 'pied')}
+ETIQUETTE_ESQUIVE_1094 = 'ESQUIVE !'
+
+# 1094 (19/12/2026, Lucas : « Les joueurs peuvent reculer quand ils prennent un coup. », « que les joueurs tombent au
+# sol ») — LE RECUL ET LES CHUTES. RÈGLE (écrite avant le code ; reculs_1094 la calcule, la scène gl la dessine) :
+#   - À CHAQUE COUP REÇU (panier ou contre), le joueur touché RECULE pour de vrai sur le parquet, d'autant plus que le
+#     coup est gros (RECUL_1094 : lancer franc 6 cm, 2 points et contre 28 cm, 3 points 50 cm, dunk 85 cm, boule de feu
+#     90 cm + la roulade) : un petit saut en arrière (les deux pieds quittent le sol : rien ne glisse ; un simple pas sous
+#     12 cm), puis il REVIENT EN GARDE EN AVANÇANT (des pas, pieds plantés), à 1,7 m/s au plus.
+#   - LE TEMPS DISPONIBLE : jusqu'à la prochaine action (attaque ou esquive) moins 0,12 s — moins encore s'il en est
+#     l'attaquant (debout au début de son geste) ; jamais au-delà de la fin du créneau d'un panier gelé (panier décisif)
+#     ou rejoué au ralenti (le temps de la scène y saute) ; s'il manque, le recul est plus court (jamais rien n'est
+#     poussé dans l'action suivante), et sous 0,2 s il n'y a pas de recul (le coup reçu capté seul).
+#   - LES CHUTES : sur les gros coups — le DUNK, le PLUS GROS 3 POINTS de la vidéo (plus_gros_3_1094 : celui de la plus
+#     grosse série en cours, au 4e quart-temps de préférence) et la BOULE DE FEU — il est PROJETÉ et TOMBE AU SOL :
+#       · « sol » (1,3 s disponibles au moins) : projeté (0,3 s), au sol (0,12 à 0,6 s), il se relève (0,55 s : il
+#         s'assoit en boule puis se redresse), puis revient ;
+#       · « genou » (0,75 s au moins) : projeté plus court, un genou à terre, il se relève ;
+#       · sinon : le gros recul seul ;
+#       · la BOULE DE FEU : toujours projeté loin (0,28 s), il ROULE en arrière (roulade de 0,36 s qui le remet en boule
+#         sur ses pieds) et se relève (0,2 s) ; s'il a le temps, il reste d'abord sonné au sol (0,45 s au plus) ; s'il n'a
+#         pas le temps, les phases sont comprimées (jamais sous 70 %).
+#   - LA DISTANCE RESTE COHÉRENTE : s'il n'a pas le temps de revenir avant la prochaine action, l'ATTAQUANT AVANCE vers
+#     lui (« suivi » : il marche jusqu'à combler l'écart, 2,6 m/s au plus), puis tous deux reviennent ensemble (la
+#     distance entre eux ne bouge plus) ; les gestes suivants visent les vraies positions (la scène corrige la distance
+#     de frappe avec ces déplacements).
+#   - Les instants des paniers, le chrono et le score ne bougent pas : seules les positions et les poses changent.
+RECUL_1094 = {'lf': 0.06, '2': 0.28, 'contre': 0.28, '3': 0.5, 'dunk': 0.85, 'super': 0.9}
+CHUTE_1094 = {'sol': 1.3, 'genou': 0.75, 'vol': 0.3, 'releve': 0.55, 'au_sol': (0.12, 0.6), 'marche': 1.6, 'retour_min': 0.25,
+              'roulade': {'vol': 0.28, 'roule': 0.36, 'releve': 0.2, 'rayon': 0.22, 'sonne': 0.45, 'min': 0.7},
+              'genou_vol': 0.22, 'genou_bas': 0.08, 'genou_releve': 0.3, 'suivi': 2.6, 'marge': 0.12}
+
+
+def plus_gros_3_1094(att):
+    """1094 : l'indice du « plus gros 3 points » de la vidéo (hors boule de feu) : la plus grosse série en cours, puis le
+    4e quart-temps ou la prolongation, puis le plus tard ; None sans 3 points."""
+    L = [i for i, a in enumerate(att) if a['genre'] == '3' and not a.get('super')]
+    if not L:
+        return None
+    return max(L, key=lambda i: (serie_en_cours(att, i)[1], att[i]['q'] >= 4, i))
+
+
+def _eo(u):
+    u = min(1.0, max(0.0, u))
+    return 1 - (1 - u) * (1 - u)
+
+
+def _lisse(u):
+    u = min(1.0, max(0.0, u))
+    return u * u * (3 - 2 * u)
+
+
+def offset_recul_1094(ev, x):
+    """1094 : le recul (mètres, > 0 : en arrière) du joueur touché à l'instant x pour le coup ev (même calcul que la
+    scène gl : rEvG)."""
+    t = ev['t']
+    if x <= t or x >= ev['tR1']:
+        return 0.0
+    r = ev['D'] * _eo((x - t) / max(1e-6, ev['t_out'] - t))
+    if ev.get('D2'):
+        r += ev['D2'] * _lisse((x - ev['t_roule0']) / max(1e-6, ev['t_roule1'] - ev['t_roule0']))
+    if x > ev['tR0']:
+        r *= 1 - _lisse((x - ev['tR0']) / max(1e-6, ev['tR1'] - ev['tR0']))
+    return r
+
+
+def offset_suivi_1094(ev, x):
+    """1094 : l'avance (mètres, > 0 : vers l'adversaire) de l'attaquant qui suit le joueur projeté (même calcul que la
+    scène gl)."""
+    s = ev.get('suivi')
+    if not s:
+        return 0.0
+    return min(s['F'] * _lisse((x - s['t0']) / max(1e-6, s['t1'] - s['t0'])), offset_recul_1094(ev, x))
+
+
+def reculs_1094(S):
+    """1094 : le recul et la chute de chaque coup reçu (règle ci-dessus) → S['reculs'] (ordre du match)."""
+    att, esq = S['attaques'], S.get('esquives') or []
+    sup = {su['i'] for su in S.get('supers') or []}
+    actions = sorted([(a['t'], a['t0'], a['qui'], 'a') for a in att] + [(e['t'], e['t0'], e['qui'], 'e') for e in esq])
+    gros3 = plus_gros_3_1094(att)
+    C, R = CHUTE_1094, CHUTE_1094['roulade']
+    out = []
+    for i, a in enumerate(att):
+        if a['pts'] <= 0 and a['genre'] != 'contre':
+            continue
+        v, t = 1 - a['qui'], a['t']
+        nxt = next((x for x in actions if x[0] > t + 1e-6), None)
+        t_lim = S['ko'] - 0.3
+        if nxt is not None:
+            tn, t0n, qn, kind = nxt
+            t_lim = min(t_lim, tn - C['marge'] if qn != v else min(tn - C['marge'], t0n + 0.1))
+            if kind == 'e':
+                t_lim = min(t_lim, t0n + 0.05)
+        # (le temps de la scène saute après un gel — la fin du créneau est rattrapée — et après un ralenti : rien au-delà)
+        if a.get('gel'):
+            t_lim = min(t_lim, a['t1'] - a['gel'] - 0.02)
+        if S.get('ralenti') and S['ralenti']['i'] == i:
+            t_lim = min(t_lim, a['t1'] - 0.02)
+        avail = t_lim - t
+        genre = 'super' if i in sup else a['genre']
+        D = RECUL_1094[genre]
+        ev = {'i': i, 'qui': v, 'par': a['qui'], 'genre': genre, 't': t, 'D': D, 'D2': 0.0, 'suivi': None}
+        chute = None
+        if genre == 'super':
+            chute = 'roulade'
+        elif genre == 'dunk' or i == gros3:
+            chute = 'sol' if avail >= C['sol'] else 'genou' if avail >= C['genou'] else None
+        if chute == 'roulade':
+            base = R['vol'] + R['roule'] + R['releve']
+            k = max(R['min'], min(1.0, avail / base))
+            sonne = max(0.0, min(R['sonne'], avail - base - 0.3)) if k >= 1.0 else 0.0
+            t_out = t + R['vol'] * k
+            ev.update(type='roulade', t_out=t_out, t_sol=t_out, t_roule0=t_out + sonne, D2=R['rayon'] * 1.5 * math.pi)
+            ev['t_roule1'] = ev['t_roule0'] + R['roule'] * k
+            ev['t_rel0'] = ev['t_roule1']
+            ev['t_debout'] = ev['t_rel0'] + R['releve'] * k
+        elif chute == 'sol':
+            t_out = t + C['vol']
+            au_sol = max(C['au_sol'][0], min(C['au_sol'][1], avail - 1.25))
+            ev.update(type='sol', t_out=t_out, t_sol=t_out, t_rel0=t_out + au_sol)
+            ev['t_debout'] = ev['t_rel0'] + C['releve']
+        elif chute == 'genou':
+            ev.update(type='genou', D=min(D, 0.6), t_out=t + C['genou_vol'], t_sol=t + C['genou_vol'] + 0.08)
+            ev['t_rel0'] = ev['t_sol'] + C['genou_bas']
+            ev['t_debout'] = ev['t_rel0'] + C['genou_releve']
+        if chute:
+            tot = ev['D'] + ev['D2']
+            ev['tR0'] = ev['t_debout'] + 0.03
+            ev['tR1'] = ev['tR0'] + max(C['retour_min'], tot / C['marche'])
+            ev['h'] = 0.0
+            if ev['tR1'] > t_lim:                        # pas le temps de revenir : l'attaquant avance vers lui
+                F = offset_recul_1094(ev, t_lim)
+                t0s, t1s = t + 0.3, max(t + 0.45, t_lim - 0.05)
+                F = min(F, C['suivi'] * (t1s - t0s))
+                if F > 0.05:
+                    ev['suivi'] = {'qui': a['qui'], 'F': round(F, 3), 't0': round(t0s, 3), 't1': round(t1s, 3)}
+        else:
+            def duree(d):
+                return (0.08 + 0.25 * d) + 0.02 + max(0.12, d / 1.7)
+            if avail < 0.2:
+                continue
+            d = D
+            if duree(d) > avail:
+                lo, hi = 0.0, D
+                for _ in range(30):
+                    mid = (lo + hi) / 2
+                    lo, hi = (mid, hi) if duree(mid) <= avail else (lo, mid)
+                d = lo
+            if d < 0.02:
+                continue
+            ev.update(type='saut' if d >= 0.12 else 'pas', D=round(d, 4), t_out=t + 0.08 + 0.25 * d)
+            ev['t_sol'] = ev['t_rel0'] = ev['t_debout'] = ev['t_out']
+            ev['tR0'] = ev['t_out'] + 0.02
+            ev['tR1'] = ev['tR0'] + max(0.12, d / 1.7)
+            ev['h'] = round(0.05 + 0.08 * d, 4) if d >= 0.12 else 0.0
+        for kx in ('t_out', 't_sol', 't_rel0', 't_debout', 'tR0', 'tR1', 't_roule0', 't_roule1'):
+            if kx in ev:
+                ev[kx] = round(ev[kx], 4)
+        ev['D'], ev['D2'] = round(ev['D'], 4), round(ev['D2'], 4)
+        out.append(ev)
+    return out
+
+
+def styles_esquives_1094(S):
+    """1094 : le style de chaque esquive (ESQ_1094['styles'] : buste, recul, côté, tête ; chaque joueur parcourt les
+    styles dans un ordre fixé par le match, jamais deux fois de suite le même) et le coup du tireur (direct, crochet,
+    coup de pied, de la même façon) ; l'étiquette « ESQUIVE ! »."""
+    compte = {}
+    for e in S.get('esquives') or []:
+        for cle, L, champ in (('s', ESQ_1094['styles'], 'style'), ('c', ESQ_1094['coups'], 'coup')):
+            qui = e['victime'] if cle == 's' else e['qui']
+            n = compte.get((cle, qui), 0)
+            compte[(cle, qui)] = n + 1
+            e[champ] = L[(graine(f"{S['id']}|esquive|{cle}|{qui}") + n) % len(L)]
+        e['etiquette'] = ETIQUETTE_ESQUIVE_1094
+    return S
+
+
+def echelle_1094(fixe, var):
+    """L'échelle des attaques (règle de durée en tête du module : 30–38 s, entre ×0,55 et ×1,5) — le calcul de 1084,
+    sorti en fonction (1094 : il sert aussi au choix des esquives)."""
+    f = 1.0
+    if var > 0:
+        if fixe + var > DUREE_MAX:
+            f = (DUREE_MAX - fixe) / var
+        elif fixe + var < DUREE_MIN:
+            f = (DUREE_MIN - fixe) / var
+    return min(ECHELLE_MAX, max(ECHELLE_MIN, f))
+
+
+def tirs_manques_1094(P, j1, j2):
+    """1094 : les tirs manqués (hors lancers francs et tirs contrés) des deux joueurs du duel → [{q, reste, qui, valeur}]
+    dans l'ordre du jeu par jeu ; [] si le jeu par jeu n'en a pas."""
+    if not P or not P.get('L'):
+        return []
+    k = [cle_joueur(j1['id']), cle_joueur(j2['id'])]
+    out = []
+    dernier = None
+    if P.get('genre') == 'nba':
+        types = P.get('types') or {}
+        for e in P['L']:
+            if not isinstance(e, list) or len(e) < 6:
+                continue
+            q = int(e[0] or 0)
+            reste = secondes(e[1])
+            reste = dernier if reste is None else reste
+            dernier = reste
+            ids = [str(i) for i in (e[3] or [])]
+            texte = str(types.get(str(e[4])) or '').lower()
+            if q < 1 or int(e[5] or 0) != 0 or len(ids) != 1 or 'free throw' in texte or not TIRS_ESPN.search(texte):
+                continue
+            c = cle_joueur(ids[0])
+            if c in k and reste is not None:
+                va = e[10] if len(e) > 10 and e[10] in (2, 3) else (3 if 'three' in texte else 2)
+                out.append({'q': q, 'reste': float(reste), 'qui': k.index(c), 'valeur': int(va)})
+        return out
+    rejets = []
+    for e in P['L']:
+        if isinstance(e, list) and len(e) >= 5 and str(e[4]).strip() == 'AG':
+            rejets.append((int(e[0] or 0), secondes(e[1]), cle_joueur(e[3])))
+    for e in P['L']:
+        if not isinstance(e, list) or len(e) < 5:
+            continue
+        q = int(e[0] or 0)
+        reste = secondes(e[1])
+        reste = dernier if reste is None else reste
+        dernier = reste
+        ty, c = str(e[4]).strip(), cle_joueur(e[3])
+        if q < 1 or ty not in ('2FGA', '3FGA') or c not in k or reste is None:
+            continue
+        if any(r[0] == q and r[2] == c and r[1] is not None and abs(r[1] - reste) <= 3 for r in rejets):
+            continue                                     # le tir rejeté par un contre : c'est le contre qui le raconte
+        out.append({'q': q, 'reste': float(reste), 'qui': k.index(c), 'valeur': 3 if ty == '3FGA' else 2})
+    return out
+
+
+def importance_esquive_1094(r, cum):
+    """1094 : l'importance d'un tir manqué (règle ci-dessus) ; cum : le score du duel juste avant."""
+    return (2.0 if r['q'] >= 4 else 0.0) + (1.0 if r['valeur'] == 3 else 0.0) + (1.0 if abs(cum[0] - cum[1]) <= 4 else 0.0) \
+        + (0.5 if r['reste'] <= 120 else 0.0)
+
+
+def choix_esquives_1094(att, rates, par_q, fixe, var, f_sans):
+    """1094 : les esquives retenues (règle ci-dessus), sans leurs instants → [{avant (l'action qui suit), bandeau, qui
+    (le tireur), victime (celui qui esquive), q, reste, chrono, valeur, importance}]."""
+    if not rates:
+        return []
+    par_intervalle = {}
+    for r in rates:
+        L = par_q.get(r['q']) or []
+        if not L:
+            continue
+        kk = sum(1 for i in L if att[i]['reste'] > r['reste'])   # actions du quart strictement avant le tir manqué
+        if kk >= len(L):                                 # après la dernière action du quart : jamais (le buzzer ne bouge pas)
+            continue
+        if kk:
+            cum = att[L[kk - 1]]['cumul']
+        else:                                            # avant la première action du quart : le score d'avant le quart
+            j = L[0]
+            cum = [att[j]['cumul'][0] - (att[j]['pts'] if att[j]['qui'] == 0 else 0),
+                   att[j]['cumul'][1] - (att[j]['pts'] if att[j]['qui'] == 1 else 0)]
+        imp = importance_esquive_1094(r, cum)
+        cle = (r['q'], kk)
+        e = {'avant': L[kk], 'bandeau': kk == 0, 'qui': r['qui'], 'victime': 1 - r['qui'], 'q': r['q'], 'reste': r['reste'],
+             'chrono': chrono_txt(r['reste']), 'valeur': r['valeur'], 'importance': imp}
+        d = par_intervalle.get(cle)
+        if d is None or (imp, -r['reste']) > (d['importance'], -d['reste']):
+            par_intervalle[cle] = e
+    cand = sorted(par_intervalle.values(), key=lambda e: (-e['importance'], e['q'] < 4, e['reste'], e['avant']))
+    out = [e for e in cand if e['bandeau']][:ESQ_1094['ouverture']]
+    seuil = max(ECHELLE_MIN, ESQ_1094['ecrase'] * f_sans)
+    if f_sans > ECHELLE_MIN + 1e-9:
+        n = 0
+        for e in cand:
+            if e['bandeau'] or len(out) >= ESQ_1094['max'] or sum(1 for x in out if x['q'] == e['q']) >= ESQ_1094['par_quart']:
+                continue
+            v2 = var + (n + 1) * ESQ_1094['slot']
+            f2 = echelle_1094(fixe, v2)
+            if f2 < seuil - 1e-9 or fixe + v2 * f2 > DUREE_MAX + 1e-6:
+                break
+            out.append(e)
+            n += 1
+    return sorted(out, key=lambda e: (e['q'], -e['reste']))
 
 
 # ------------------------------------------------------------------------------------------------- 1086 : étiquettes, sous-titres
@@ -1142,15 +1482,16 @@ def brouillon_x(S):
     return post, rep
 
 
-def scenario(m, j1, j2, att, proj, couleurs, numeros=None, lang='fr'):
-    """Tout ce que la scène dessine (rien n'est tiré au hasard dans la page)."""
+def scenario(m, j1, j2, att, proj, couleurs, numeros=None, lang='fr', rates=None):
+    """Tout ce que la scène dessine (rien n'est tiré au hasard dans la page). 1094 : rates — les tirs manqués des deux
+    joueurs (tirs_manques_1094) : les esquives."""
     comp = m.get('comp') if m.get('comp') in PERIODE else 'E'
     pts = [j1['pts'], j2['pts']]
     gagnant = None if pts[0] == pts[1] else (0 if pts[0] > pts[1] else 1)
     n_per = max([4] + [a['q'] for a in att])
     variantes(att, m.get('id'))                          # 1086 : variantes des gestes, plans de caméra
     plans(att)
-    M = montage(att, n_per, gagnant)
+    M = montage(att, n_per, gagnant, rates)
     noms = [nom_court(j1['nom']), nom_court(j2['nom'])]
     numeros = numeros or {}
     num = [numeros.get(str(j1['id']).split(':')[-1]) or numeros.get(cle_joueur(j1['id'])),
@@ -1170,6 +1511,8 @@ def scenario(m, j1, j2, att, proj, couleurs, numeros=None, lang='fr'):
     for su in S['supers']:                               # 1093 : le bandeau de chaque super tir
         su['bandeau'] = f"SUPER SÉRIE {su['serie']}-0"
         su['nom'] = noms[su['qui']].upper()
+    styles_esquives_1094(S)                              # 1094 : le geste de chaque esquive, l'étiquette
+    S['reculs'] = reculs_1094(S)                         # 1094 : le recul et les chutes des coups reçus
     S['textes'] = textes(S)
     S['brouillon'] = list(brouillon_x(S))
     # 1086 : étiquettes en file d'attente, sous-titres du jeu par jeu, miniature (le plus gros coup)
@@ -1177,7 +1520,8 @@ def scenario(m, j1, j2, att, proj, couleurs, numeros=None, lang='fr'):
     S['sous_titres'] = sous_titres(S)
     S['couverture'] = couverture(S)
     garde_fou(list(S['textes'].values()) + S['brouillon'] + [acc] + [s['texte'] for s in S['sous_titres']]
-              + [e['gros'] + ' ' + e['sous'] for e in S['etiquettes']] + [su['bandeau'] + ' ' + su['nom'] for su in S['supers']])
+              + [e['gros'] + ' ' + e['sous'] for e in S['etiquettes']] + [su['bandeau'] + ' ' + su['nom'] for su in S['supers']]
+              + [e['etiquette'] for e in S['esquives']])
     return S
 
 
@@ -1229,7 +1573,7 @@ def textes(S):
          'cover_score': (f"{S['points'][g]} – {S['points'][1 - g]}" if g is not None else f"{S['points'][0]} – {S['points'][1]}"),
          'cover_accroche': 'QUI A GAGNÉ LE DUEL ?',
          'ralenti': 'RALENTI',
-         'super_tir': 'SUPER TIR',                                  # 1093
+         'super_tir': 'BOULE DE FEU',                               # 1093 (1094 : la boule de feu)
          'score': f"{S['equipes'][0]} {S['score_match'][0]} – {S['score_match'][1]} {S['equipes'][1]}"}
     for k in (0, 1):
         st = S['stats'][k]
@@ -1491,9 +1835,10 @@ def composantes_tonales_1093(x, sr=48000, exclure=(), **reglages):
 
 def fenetres_buzzer_1093(S, marge=0.06, queue=0.45):
     """1093 : les fenêtres du buzzer de fin de quart dans la bande-son complète (la seule exception tonale permise), sa
-    queue de réverbération comprise (queue s après la fin du buzzer)."""
+    queue de réverbération comprise (queue s après la fin du buzzer). 1094 : la corne de salle (duree_corne_1094) —
+    elle n'a plus rien de tonal au-dessus de 1,5 kHz : l'exception n'est plus nécessaire (fenêtres gardées pour les tests)."""
     R = S['rounds']
-    return [(r['t_fin'] - marge, r['t_fin'] + (0.85 if r['q'] < len(R) else 1.3) + queue) for r in R]
+    return [(r['t_fin'] - marge, r['t_fin'] + duree_corne_1094(r['q'], len(R)) + queue) for r in R]
 
 
 def _hz(m):
@@ -2642,7 +2987,8 @@ def _f_filet(rng, sr):
 
 
 def _f_buzzer(sr, d):
-    """Le buzzer de la salle : deux carrés (bande limitée) filtrés comme un pavillon, un peu rugueux."""
+    """Le buzzer de la salle : deux carrés (bande limitée) filtrés comme un pavillon, un peu rugueux. 1094 : plus posé
+    (remplacé par la corne de salle, _f_corne_1094) ; gardé comme étalon d'un son tonal aigu (test 1093)."""
     import numpy as np
     t = _f_t(sr, d)
     carre = lambda f: _s_scie(np.full(len(t), f), sr, 0.0) - _s_scie(np.full(len(t), f), sr, 0.5)   # noqa: E731
@@ -2650,6 +2996,70 @@ def _f_buzzer(sr, d):
     x = _s_filtre(x, sr, lo=350, hi=3500) * (1 + 0.04 * np.sin(2 * np.pi * 50 * t))
     x = np.tanh(1.5 * _f_norm(x)) * np.minimum(1, t / 0.008) * np.minimum(1, (d - t) / 0.04)
     return x
+
+
+# 1094 (19/12/2026, Lucas : « Il faut changer le buzzer à chaque fin de quart-temps et à la fin du match. ») — LA CORNE DE
+# SALLE. L'ancien buzzer (deux carrés à 247 et 370 Hz) sonnait comme un réveil. Une vraie corne de salle : un accord grave
+# de plusieurs anches (scies et impulsions à bande limitée, trois voix désaccordées de quelques cents par note : le
+# battement épais d'un klaxon), une attaque nette (le son « s'arrache » : la hauteur monte de 4 % en 35 ms), les deux
+# FORMANTS du pavillon (≈ 480 et 1 050 Hz) et sa coupure du grave, une saturation légère (le moteur de la corne), une
+# rugosité à 60 Hz (le vibreur) ; puis TOUT ce qui est tonal est coupé au-dessus de 1,45 kHz (aucune note aiguë soutenue :
+# PLAFOND_TONAL_1093), et l'éclat de la corne au-dessus est un BRUIT modulé par l'onde de la corne (une rugosité, pas une
+# note). Fin de quart : 0,9 s, accord la♯2–ré3 (≈ 233 et 293 Hz) légèrement varié d'un quart à l'autre (hauteur ±1 %,
+# formants, durée ±0,04 s). Fin du match : la CORNE FINALE, plus grave (fa2–la2–do3, ≈ 175, 220 et 262 Hz, une voix
+# d'octave grave en plus), plus longue (1,8 s), qui fléchit à la fin, suivie de la clameur de la salle (foule_son).
+CORNE_1094 = {'quart': {'d': 0.9, 'notes': (233.1, 293.7), 'gains': (1.0, 0.8)},
+              'finale': {'d': 1.8, 'notes': (174.6, 220.0, 261.6, 87.3), 'gains': (1.0, 0.8, 0.55, 0.45)},
+              'variation': ((0.0, 0.0, 0.0), (0.008, 25.0, 0.03), (-0.006, -20.0, -0.02), (0.004, 12.0, 0.04), (-0.01, -30.0, 0.0)),
+              'coupure': 1450.0}
+
+
+def duree_corne_1094(q, n_rounds):
+    """1094 : la durée de la corne de la fin du quart q (la finale au dernier quart : 1,8 s)."""
+    if q >= n_rounds:
+        return CORNE_1094['finale']['d']
+    return CORNE_1094['quart']['d'] + CORNE_1094['variation'][(q - 1) % len(CORNE_1094['variation'])][2]
+
+
+def _f_corne_1094(rng, sr, finale=False, q=1):
+    """1094 : la corne de salle (mono, crête 1) — fin de quart (q : la variation du quart) ou finale (règle ci-dessus)."""
+    import numpy as np
+    C = CORNE_1094['finale' if finale else 'quart']
+    dv, fv, _ = (0.0, 0.0, 0.0) if finale else CORNE_1094['variation'][(q - 1) % len(CORNE_1094['variation'])]
+    d = duree_corne_1094(99 if finale else q, 99 if finale else q + 1)
+    n = int(d * sr)
+    t = np.arange(n) / sr
+    u = t / d
+    hauteur = (1 + dv) * (1 - 0.04 * np.exp(-t / 0.012))                     # l'attaque qui « s'arrache »
+    if finale:
+        hauteur = hauteur * (1 - 0.022 * _lisse_np(np.clip((u - 0.72) / 0.28, 0, 1)))   # la corne finale fléchit
+    x = np.zeros(n)
+    for f0, g in zip(C['notes'], C['gains']):
+        for cents, w in ((-9.0, 0.8), (0.0, 1.0), (7.0, 0.8)):
+            f = f0 * 2 ** (cents / 1200) * hauteur * (1 + 0.0015 * np.sin(2 * np.pi * rng.uniform(4.5, 6.5) * t + rng.uniform(0, 6.28)))
+            ph = rng.uniform(0, 1)
+            scie = _s_scie(f, sr, ph)
+            impulsion = scie - _s_scie(f, sr, (ph + 0.32) % 1.0)              # une impulsion de rapport 0,32 (anche)
+            x += g * w * (0.6 * scie + 0.4 * impulsion)
+    # le pavillon : coupure du grave, deux formants, puis le moteur (saturation légère) et le vibreur (60 Hz)
+    N = _s_long(n + 4096)
+    fr = np.maximum(np.fft.rfftfreq(N, 1.0 / sr), 1e-3)
+    pav = (1 / np.sqrt(1 + (150.0 / fr) ** 4)) * (0.35 + np.exp(-0.5 * ((fr - (480 + fv)) / 120) ** 2)
+                                                   + 0.7 * np.exp(-0.5 * ((fr - (1050 + 1.5 * fv)) / 170) ** 2))
+    x = np.fft.irfft(np.fft.rfft(x, N) * pav, N)[:n]
+    x = np.tanh(2.0 * _f_norm(x)) * (1 + 0.05 * np.sin(2 * np.pi * 60 * t))
+    # tout le tonal sous 1,45 kHz (coupure douce de 1,25 à 1,45 kHz, rien au-dessus) ; l'éclat au-dessus : un bruit modulé
+    fc = CORNE_1094['coupure']
+    mur = np.clip((fc - fr) / 200.0, 0, 1) ** 2
+    x = np.fft.irfft(np.fft.rfft(x, N) * mur, N)[:n]
+    eclat = _s_filtre(rng.standard_normal(n), sr, lo=1700, hi=5200, ordre=3) * (np.abs(x) / (np.abs(x).max() + 1e-9))
+    x = _f_norm(x) + 0.16 * _f_norm(eclat)
+    env = np.minimum(1, t / 0.006) * np.minimum(1, (d - t) / (0.09 if finale else 0.05))
+    return _f_norm(x * env)
+
+
+def _lisse_np(u):
+    return u * u * (3 - 2 * u)
 
 
 def _f_sifflet(rng, sr, d=0.3):
@@ -2921,19 +3331,112 @@ def _f_explosion_1093(rng, sr):
                   _f_queue(rng, sr, 1.6, 0.45, 700), 0.8, debris, 0.3)
 
 
-def sons_super_1093(B, su, rs, pan, sr):
-    """Pose le son du super tir su (S['supers']) sur la piste B ; pan : le côté de l'adversaire (celui qui reçoit)."""
+# 1094 (19/12/2026, Lucas : « que le super pouvoir soit meilleur […] Ça peut être une balle de feu. ») — LE SON DE LA
+# BOULE DE FEU (toujours rien de tonal au-dessus de 1,5 kHz) : l'EMBRASEMENT (« whoomp » : bruit dont le filtre s'ouvre puis
+# se referme), le FEU QUI GRONDE pendant la charge (bruit grave filtré, modulé par des bouffées irrégulières de 3 à 9 Hz,
+# qui s'ouvre de 280 à 950 Hz) avec ses CRÉPITEMENTS (micro-claquements bruités tirés au hasard, de plus en plus serrés),
+# le grondement grave de 1093 dessous ; la PASSE DE FEU (un gros souffle) ; la boule qui traverse (feu et crépitements, du
+# tireur vers l'adversaire) ; l'EXPLOSION sub-grave de 1093 avec une bouffée de feu ; puis le CRÉPITEMENT QUI S'ÉTEINT
+# (1,6 s) et les braises. Plus de rebonds du ballon géant : le ballon a explosé.
+FEU_1094 = {'poitrine': 0.2, 'embrase': 0.25, 'bras': 0.45}   # fractions de la charge (mêmes instants que la scène gl)
+
+
+def _f_crepitement_1094(rng, sr, d, densite=(60.0, 160.0), decroit=False):
+    """Des crépitements de feu (mono) : micro-claquements bruités (1,5–6 kHz, 1 à 4 ms) tirés au hasard, densité qui monte
+    (ou qui s'éteint si decroit) — aucune périodicité, donc aucune note."""
+    import numpy as np
+    k = max(64, int(d * sr))
+    x = np.zeros(k)
+    t, i = 0.0, 0
+    while True:
+        u = t / d
+        dens = densite[0] + (densite[1] - densite[0]) * ((1 - u) if decroit else u)
+        t += rng.exponential(1.0 / max(1.0, dens))
+        if t >= d:
+            break
+        i = int(t * sr)
+        m = int(rng.uniform(0.001, 0.004) * sr)
+        j = min(k, i + m)
+        a = rng.uniform(0.25, 1.0) * (((1 - u) ** 1.5) if decroit else 1.0)
+        x[i:j] += a * rng.standard_normal(j - i) * np.exp(-np.arange(j - i) / (0.25 * m + 1))
+    return _f_norm(_s_filtre(x, sr, lo=1500, hi=6000))
+
+
+def _f_feu_1094(rng, sr, d, f0=280.0, f1=950.0):
+    """Le feu qui gronde (mono) : bruit filtré passe-bas qui s'ouvre de f0 à f1, modulé par des bouffées irrégulières."""
+    import numpy as np
+    k = max(64, int(d * sr))
+    u = np.arange(k) / k
+    b = _s_filtre_var(rng.standard_normal(k), f0 * (f1 / f0) ** u, sr, 'pb', ordre=2, nfft=1024, pas=256)
+    bouffees = np.clip(0.65 + 0.35 * _s_bruit_lent(rng, k, sr, 4.0) + 0.2 * _s_bruit_lent(rng, k, sr, 9.0), 0.15, 1.4)
+    return _f_norm(_f_norm(b) * bouffees * np.minimum(1, u * k / (0.04 * sr)) * np.minimum(1, (1 - u) * k / (0.03 * sr)))
+
+
+def _f_embrasement_1094(rng, sr, d=0.38):
+    """L'embrasement (« whoomp ») : bruit dont le filtre s'ouvre (180 → 2 400 Hz) puis se referme (→ 600 Hz), et un corps grave."""
+    import numpy as np
+    k = int(d * sr)
+    u = np.arange(k) / k
+    fc = np.where(u < 0.3, 180 * (2400 / 180) ** (u / 0.3), 2400 * (600 / 2400) ** ((u - 0.3) / 0.7))
+    b = _s_filtre_var(rng.standard_normal(k), fc, sr, 'pb', ordre=2, nfft=1024, pas=256)
+    env = np.minimum(1, u * k / (0.015 * sr)) * np.exp(-u * d / 0.16)
+    return _f_norm(_f_norm(b) * env + 0.5 * _f_corps(sr, 90, 45, d, 0.12, 1.8)[:k])
+
+
+def sons_feu_1094(B, su, rs, pan, sr):
+    """1094 : pose le son de la boule de feu su (S['supers']) sur la piste B ; pan : le côté de l'adversaire."""
     import numpy as np
     t0, tc, tl, t = su['t0'], su['t_charge'], su['t_lacher'], su['t']
-    B.poser(t0, _f_grondement_1093(rs, sr, t - t0), 0.95, -pan * 0.3)
-    B.poser(t0 + 0.05, _s_stereo(_f_souffle_ouvert_1093(rs, sr, tl - t0 - 0.05), 0.0) * np.array([1.0, 0.92]), 0.42)
-    B.poser(tc, _f_souffle(rs, sr, tl - tc + 0.06, 250, 2500), 0.5, -pan * 0.6)                   # le lancer
-    vol = _f_souffle(rs, sr, t - tl, 300, 1800, larg=1.8) * 0.7 + _f_grondement_1093(rs, sr, t - tl) * 0.5
-    B.poser(tl, _s_stereo(vol, np.linspace(-pan * 0.8, pan * 0.8, len(vol))), 0.6)            # le ballon d'énergie traverse
-    B.poser(t, _f_explosion_1093(rs, sr), 1.15, pan * 0.5)
-    B.poser(t + 0.04, _f_souffle(rs, sr, 0.6, 3000, 300, monte=False, larg=1.6), 0.45, pan)     # l'onde de choc
-    for dt, g in ((0.38, 0.75), (0.78, 0.5), (1.06, 0.32)):                                     # le ballon géant rebondit
-        B.poser(t + dt, _f_ralentir(_f_rebond_1090(rs, sr, 1.0), 0.45), g, pan * 1.1)
+    ti = t0 + FEU_1094['embrase'] * (tc - t0)
+    B.poser(t0, _f_grondement_1093(rs, sr, t - t0), 0.8, -pan * 0.3)                        # le grondement grave de 1093
+    B.poser(ti - 0.03, _f_embrasement_1094(rs, sr), 0.75, -pan * 0.4)                        # il s'embrase
+    feu = _f_feu_1094(rs, sr, tl - ti) * np.linspace(0.55, 1.0, int((tl - ti) * sr) if int((tl - ti) * sr) > 63 else 64)
+    B.poser(ti, feu, 0.7, -pan * 0.4)                                                         # le feu qui gronde
+    B.poser(ti, _f_crepitement_1094(rs, sr, tl - ti, (40.0, 190.0)), 0.3, -pan * 0.4)
+    B.poser(t0 + 0.05, _s_stereo(_f_souffle_ouvert_1093(rs, sr, tl - t0 - 0.05, 300.0, 5000.0), 0.0) * np.array([1.0, 0.92]), 0.3)
+    B.poser(tc - 0.02, _f_souffle(rs, sr, tl - tc + 0.12, 200, 3200), 0.62, -pan * 0.6)      # la passe de feu
+    vol = _f_feu_1094(rs, sr, t - tl + 0.02, 500.0, 1300.0) * 0.8 + _f_crepitement_1094(rs, sr, t - tl + 0.02, (150.0, 220.0)) * 0.35
+    B.poser(tl, _s_stereo(vol, np.linspace(-pan * 0.8, pan * 0.8, len(vol))), 0.75)           # la boule de feu traverse
+    B.poser(t, _f_explosion_1093(rs, sr), 1.15, pan * 0.5)                                    # l'explosion sub-grave
+    B.poser(t + 0.01, _f_embrasement_1094(rs, sr, 0.6), 0.7, pan * 0.6)                        # la bouffée de feu
+    B.poser(t + 0.04, _f_souffle(rs, sr, 0.6, 3000, 300, monte=False, larg=1.6), 0.4, pan)     # l'onde de choc
+    B.poser(t + 0.12, _f_crepitement_1094(rs, sr, 1.6, (30.0, 230.0), decroit=True), 0.42, pan * 0.7)   # le feu qui s'éteint
+    B.poser(t + 0.15, _f_feu_1094(rs, sr, 1.2, 700.0, 250.0) * np.linspace(1, 0, int(1.2 * sr)) ** 1.5, 0.35, pan * 0.6)
+
+
+# 1094 : les sons des esquives (un souffle, aucun choc) et des chutes (le corps au parquet, les semelles qui se relèvent)
+def sons_esquives_1094(B, S, g0, sr):
+    """1094 : pour chaque esquive, le souffle du coup qui fend l'air près de la tête (aucun choc), le frottement de semelle
+    de celui qui esquive, un petit « hop » de cuir."""
+    for j, e in enumerate(S.get('esquives') or []):
+        re = _rng_coup(g0, 1094, j)
+        pan = 0.4 if e['qui'] == 0 else -0.4                     # du côté de celui qui esquive
+        # (souffles en bande large : jamais une bande étroite qui tiendrait comme une note)
+        B.poser(e['t'] - 0.13, _f_souffle(re, sr, 0.2, 450, 2600, larg=2.6), 0.55, pan * 0.7)
+        B.poser(e['t'] - 0.05, _f_crissement(re, sr), 0.3, pan)
+        B.poser(e['t'] + 0.04, _f_souffle(re, sr, 0.16, 2000, 600, monte=False, larg=2.6), 0.22, pan * 1.2)
+
+
+def sons_chutes_1094(B, S, g0, sr):
+    """1094 : pour chaque chute (S['reculs']), le corps qui frappe le parquet (grave sourd + claque de peau), la roulade
+    (deux contacts), les semelles qui se relèvent ; pour chaque petit saut de recul, la réception (discrète)."""
+    for j, ev in enumerate(S.get('reculs') or []):
+        rc = _rng_coup(g0, 1095, j)
+        pan = -0.4 if ev['qui'] == 0 else 0.4
+        if ev['type'] in ('sol', 'roulade'):
+            B.poser(ev['t_sol'], _f_mix(_f_corps(sr, 85, 32, 0.4, 0.1, 2.4), 1.0, _f_claque(rc, sr, 250, 2200, 0.018), 0.5,
+                                         _f_panneau_1090(rc, sr), 0.15), 0.8, pan)
+            if ev['type'] == 'roulade':
+                for u in (0.35, 0.75):
+                    B.poser(ev['t_roule0'] + u * (ev['t_roule1'] - ev['t_roule0']), _f_mix(_f_corps(sr, 95, 45, 0.2, 0.06, 1.8), 1.0,
+                                                                                         _f_claque(rc, sr, 300, 1800, 0.01), 0.4), 0.45, pan)
+            B.poser(ev['t_rel0'] + 0.05, _f_crissement(rc, sr), 0.28, pan)
+            B.poser(ev['t_debout'] - 0.05, _f_crissement(rc, sr), 0.24, pan)
+        elif ev['type'] == 'genou':
+            B.poser(ev['t_sol'], _f_mix(_f_corps(sr, 110, 50, 0.22, 0.06, 2.0), 1.0, _f_claque(rc, sr, 300, 2000, 0.012), 0.4), 0.55, pan)
+            B.poser(ev['t_debout'] - 0.05, _f_crissement(rc, sr), 0.22, pan)
+        elif ev['type'] == 'saut' and ev['D'] >= 0.2:
+            B.poser(ev['t_out'], _f_crissement(rc, sr), 0.2, pan)
 
 
 def effets_son(S, n, sr=48000):
@@ -2973,7 +3476,9 @@ def effets_son(S, n, sr=48000):
         for _ in range(3 if tc >= r['t_combat'] - 1e-6 else 0):                           # 1092 : pas pendant le 3 points qui a pris le bandeau
             B.poser(tb, _f_rebond_1090(rr, sr, fb), 0.42 * fb, 0.0)
             tb += dt_b; dt_b *= 0.62; fb *= 0.72
-        B.poser(r['t_fin'], _f_buzzer(sr, 0.85 if r['q'] < len(S['rounds']) else 1.3), 0.38)
+        # 1094 : la corne de salle (fin de quart, variée d'un quart à l'autre ; la corne finale, plus grave et plus longue)
+        fin_match = r['q'] >= len(S['rounds'])
+        B.poser(r['t_fin'], _f_corne_1094(rr, sr, finale=fin_match, q=r['q']), 0.8 if fin_match else 0.58)
     for i, a in enumerate(att):
         rc = _rng_coup(g0, 10, i)
         pan = 0.4 if a['qui'] == 0 else -0.4                     # le coup tombe sur l'autre (côté 0 à gauche)
@@ -2984,7 +3489,7 @@ def effets_son(S, n, sr=48000):
         t = a['t']
         su = next((x for x in S.get('supers') or [] if x['i'] == i), None)
         if su:                                           # 1093 : le super tir (son propre son), puis le panier
-            sons_super_1093(B, su, _rng_coup(g0, 1093, i), pan, sr)
+            sons_feu_1094(B, su, _rng_coup(g0, 1093, i), pan, sr)      # 1094 : la boule de feu
             sons_basket_1090(B, S, i, a, rc, pan, sr)
             continue
         if g_ != 'lf':
@@ -3019,6 +3524,8 @@ def effets_son(S, n, sr=48000):
         else:
             B.poser(t, coup, 0.9 * gn, pan)
         sons_basket_1090(B, S, i, a, rc, pan, sr)              # 1090 : d'abord le basket (swish, cercle, smack, rebonds)
+    sons_esquives_1094(B, S, g0, sr)                      # 1094 : les esquives (souffle, aucun choc)
+    sons_chutes_1094(B, S, g0, sr)                        # 1094 : les chutes au parquet, les relevés
     if gel:                                               # le gel : souffle qui retombe, souffle inversé, la reprise
         # 1093 (19/12/2026, Lucas : « Le son des sifflets n'est pas bon. ») : plus d'anneau aigu (2 217 et 3 326 Hz tenus
         # 0,8 s) : un souffle qui retombe et un « whoomp » grave (le temps qui s'arrête)
@@ -3207,6 +3714,15 @@ def foule_son(S, n, sr=48000):
         F.poser(gel['t1'], _f_clameur(_rng_coup(g0, 3), sr, 1.6, 0.9))
     if ral:
         F.poser(ral['t1'], _f_clameur(_rng_coup(g0, 4), sr, 1.4, 0.8))
+    for j, e in enumerate(S.get('esquives') or []):      # 1094 : la salle souffle à l'esquive (« ohh » qui retombe)
+        re = _rng_coup(g0, 1094, j)
+        F.poser(e['t'] + 0.03, _f_ohhh(re, sr, 0.7, montant=False, voix=8), 0.3, -0.2 if e['qui'] == 0 else 0.2)
+    for j, ev in enumerate(S.get('reculs') or []):       # 1094 : la salle se lève quand il tombe
+        if ev['type'] in ('sol', 'genou') and ev['genre'] != 'super':
+            F.poser(ev['t_sol'] + 0.02, _f_clameur(_rng_coup(g0, 1095, j), sr, 1.4, 0.8), 0.8, -0.25 if ev['qui'] == 0 else 0.25)
+    # 1094 : la corne finale, puis la CLAMEUR de la salle qui enfle jusqu'au K.O.
+    rfin = _rng_coup(g0, 1094, 99)
+    F.poser(S['rounds'][-1]['t_fin'] + 0.22, _f_clameur(rfin, sr, max(1.2, ko + 0.5 - S['rounds'][-1]['t_fin']), 1.0), 0.75)
     rk = _rng_coup(g0, 5)
     F.poser(ko + 0.38, _f_clameur(rk, sr, 4.0, 1.4))
     F.poser(ko + 0.4, _f_ohhh(rk, sr, 1.2, montant=True, voix=18), 0.6)
@@ -3261,6 +3777,7 @@ def impacts_son(S):
 def _cle_son(S):
     """La clé de cache de la bande-son : tout ce qui la détermine (instants, genres, variantes, graine)."""
     brut = json.dumps([S['id'], S['duree'], S['ko'], S['carte'], S['fin'], S['rounds'], S.get('ralenti'), S.get('gel'), S.get('supers'),
+                       S.get('esquives'), S.get('reculs'),                         # 1094
                        [(a['t0'], a['t'], a['t1'], a['genre'], a.get('variante'), a['qui'], a['pts']) for a in S['attaques']]],
                       sort_keys=True, default=str)
     return hashlib.sha256(brut.encode()).hexdigest()
@@ -3517,7 +4034,7 @@ def preparer(docs, suivis, mid='', j1='', j2='', pbp='', reseau=True):
     verifier_points(att, a, b)
     suivi = suivis.get('N' if comp == 'N' else 'E') or {}
     proj = [projection_publiee(suivi, m, a), projection_publiee(suivi, m, b)]
-    S = scenario(m, a, b, att, proj, couleurs_duel(m, P), P.get('numeros') or {})
+    S = scenario(m, a, b, att, proj, couleurs_duel(m, P), P.get('numeros') or {}, rates=tirs_manques_1094(P, a, b))
     return m, S
 
 
