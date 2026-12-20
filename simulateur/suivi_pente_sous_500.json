@@ -1,16 +1,16 @@
 {
- "genere_le": "2026-12-17T02:52:07+00:00",
- "matchs_lus": 815,
+ "genere_le": "2026-12-20T04:20:19+00:00",
+ "matchs_lus": 870,
  "definition": "% publié contre le même étiré (σ(1,174 · logit p)) sur les Challengers dont le joueur le moins vu avait moins de 500 points de service au moment du pronostic. Le % affiché ne change pas.",
  "candidat": {
-  "matchs": 231,
+  "matchs": 234,
   "pente_en_plus": 1.174,
-  "gain_log_loss": 0.01009,
-  "erreur_type": 0.00389,
-  "gain_1re_moitie": 0.01638,
-  "gain_2de_moitie": 0.00386,
-  "pente_du_publie": 1.472,
-  "pente_erreur_type": 0.192,
+  "gain_log_loss": 0.00974,
+  "erreur_type": 0.00388,
+  "gain_1re_moitie": 0.01643,
+  "gain_2de_moitie": 0.00306,
+  "pente_du_publie": 1.455,
+  "pente_erreur_type": 0.189,
   "a_proposer": false,
   "regle": "proposé à Lucas (jamais appliqué automatiquement) si ≥ 1000 matchs, gain ≥ 0.001, gain − 2 erreurs types > 0 et gain > 0 sur les deux moitiés"
  },
@@ -47,10 +47,10 @@
   },
   "WTA": {
    "moins de 500": {
-    "matchs": 2,
+    "matchs": 3,
     "pente_du_publie": null,
     "erreur_type": null,
-    "favori_annonce_pct": 69.7,
+    "favori_annonce_pct": 63.2,
     "favori_gagnant_pct": 100.0
    },
    "500 à 1 500": {
@@ -68,41 +68,41 @@
     "favori_gagnant_pct": 100.0
    },
    "3 000 et plus": {
-    "matchs": 35,
-    "pente_du_publie": 0.596,
-    "erreur_type": 0.359,
-    "favori_annonce_pct": 68.3,
-    "favori_gagnant_pct": 65.7
+    "matchs": 46,
+    "pente_du_publie": 0.918,
+    "erreur_type": 0.357,
+    "favori_annonce_pct": 68.4,
+    "favori_gagnant_pct": 69.6
    }
   },
   "CH": {
    "moins de 500": {
-    "matchs": 231,
-    "pente_du_publie": 1.472,
-    "erreur_type": 0.192,
+    "matchs": 234,
+    "pente_du_publie": 1.455,
+    "erreur_type": 0.189,
     "favori_annonce_pct": 73.7,
-    "favori_gagnant_pct": 79.2
+    "favori_gagnant_pct": 79.1
    },
    "500 à 1 500": {
-    "matchs": 185,
-    "pente_du_publie": 1.441,
-    "erreur_type": 0.239,
-    "favori_annonce_pct": 66.9,
-    "favori_gagnant_pct": 74.6
+    "matchs": 191,
+    "pente_du_publie": 1.396,
+    "erreur_type": 0.23,
+    "favori_annonce_pct": 67.0,
+    "favori_gagnant_pct": 74.3
    },
    "1 500 à 3 000": {
-    "matchs": 147,
-    "pente_du_publie": 1.311,
-    "erreur_type": 0.266,
-    "favori_annonce_pct": 65.8,
-    "favori_gagnant_pct": 68.0
+    "matchs": 160,
+    "pente_du_publie": 1.372,
+    "erreur_type": 0.264,
+    "favori_annonce_pct": 65.5,
+    "favori_gagnant_pct": 68.1
    },
    "3 000 et plus": {
-    "matchs": 209,
-    "pente_du_publie": 0.94,
-    "erreur_type": 0.185,
+    "matchs": 230,
+    "pente_du_publie": 0.924,
+    "erreur_type": 0.175,
     "favori_annonce_pct": 66.4,
-    "favori_gagnant_pct": 65.1
+    "favori_gagnant_pct": 66.1
    }
   }
  }
