@@ -34,6 +34,24 @@ Pour chaque clip retenu (SEGMENTS) :
   - les boucles (garde) sont refermées par un fondu de 0,2 s (pas de saut à la reprise).
 Quantification : rotations en int16 (comme joueurs3d.bin), translation du bassin en int16 au millimètre.
 
+1095 (20/12/2026, Lucas : « Il faut changer la musique […] Il faut améliorer le son des attaques » + 9 nouvelles animations
+téléchargées) : Getting_Up, Falling_Down, Shoulder_Hit_And_Fall, Big_Stomach_Hit, Head_Hit, Standing_Dodge_Right,
+Standing_Dodge_Left, Dodging_Back, Dodging. Nouveaux clips (même format, même fichier) :
+  - coups reçus : DU_Tete (Head_Hit, coup à la tête) et DU_Ventre (Big_Stomach_Hit, coup au corps), et leurs MIROIRS
+    (DU_TeteM, DU_VentreM : gauche ↔ droite, mouvements_mixamo.miroir) — contact = pic d'accélération de la tête ;
+  - chutes : DU_Tombe (Falling_Down) et DU_Projete (Shoulder_Hit_And_Fall), translation au sol gardée — contact = impact
+    au sol (bassin), « touche » = le coup (pic d'accélération de la tête au début) ;
+  - relevé : DU_Releve (Getting_Up, genre « releve ») — « debout » : la première image où le bassin a retrouvé 92 % de sa
+    hauteur finale ;
+  - esquives : DU_EsqDroite, DU_EsqGauche (Standing_Dodge_Right / Left : l'appel du pas de côté, 0,3 s, le corps qui
+    s'écarte de ~0,35 m, translation au sol gardée, pied d'appui planté), DU_EsqArriere
+    (Dodging_Back : le buste qui part en arrière), DU_Plonge (Dodging : la tête qui plonge) — genre « esquive », contact =
+    l'écart maximal de la tête (là où le coup passe).
+  - HÉMISPHÈRE DES QUATERNIONS ALIGNÉ (1095, à-coups de pose) : pour chaque os, le signe de tout le clip est choisi
+    pour que sa première image soit du même côté que la garde (DU_Garde, image 0), puis la continuité image par image.
+    La scène mélange alors deux clips du duel SANS changer de côté en cours de fondu (le plus court chemin basculait
+    quand deux couches étaient presque opposées : la main sautait de 0,45 m au début du coup de pied croissant).
+
 Usage : python3 scripts/mouvements_duel.py <dossier des .fbx> algo/modeles/joueurs3d.bin algo/modeles/duel_mouvements.bin
 """
 import json
@@ -54,7 +72,10 @@ LICENCE = ('Mixamo (Adobe) : gestes de combat et de basket intégrés au projet 
 # les fichiers que Lucas a téléchargés (et eux seuls) — jamais d'arme
 FICHIERS = ('Body_Block', 'Boxing', 'Capoeira', 'Dribble', 'Elbow_Punch', 'Elbow_Punching', 'Hurricane_Kick',
             'Inside_Crescent_Kick', 'Kicking', 'Knee_Jab', 'Pivot', 'Punching', 'Punching_Bag',
-            'Receive_Uppercut_To_The_Face', 'Roundhouse_Kick', 'Stunned', 'Sweep_Fall', 'Warming_Up')
+            'Receive_Uppercut_To_The_Face', 'Roundhouse_Kick', 'Stunned', 'Sweep_Fall', 'Warming_Up',
+            # 1095 (20/12/2026) : les neuf nouveaux fichiers de Lucas
+            'Getting_Up', 'Falling_Down', 'Shoulder_Hit_And_Fall', 'Big_Stomach_Hit', 'Head_Hit', 'Standing_Dodge_Right',
+            'Standing_Dodge_Left', 'Dodging_Back', 'Dodging')
 REFUSES = ('stab', 'knife', 'couteau', 'sword', 'gun', 'pistol', 'rifle')
 # nom du clip : (fichier, début s, fin s, genre, effecteur, fenêtre de recherche du contact (s, dans le fichier), racine)
 #   genre : boucle (garde), coup (contact = extension max), contre (main la plus haute), recu (pic de la tête),
@@ -80,7 +101,20 @@ SEGMENTS = {
     'DU_Recu': ('Receive_Uppercut_To_The_Face', 0.0, 1.23, 'recu', 'Head', (0.0, 0.6), False),
     'DU_Sonne': ('Stunned', 0.0, 0.62, 'recu', 'Head', (0.0, 0.4), False),
     'DU_Chute': ('Sweep_Fall', 0.4, 2.5, 'chute', 'pelvis', (1.0, 1.9), True),
+    # 1095 (20/12/2026) : coups reçus (tête, corps) et leurs miroirs, chutes, relevé, esquives
+    'DU_Tete': ('Head_Hit', 0.0, 1.2, 'recu', 'Head', (0.0, 0.08), False),
+    'DU_TeteM': ('Head_Hit', 0.0, 1.2, 'recu', 'Head', (0.0, 0.08), False, 'miroir'),
+    'DU_Ventre': ('Big_Stomach_Hit', 0.0, 1.25, 'recu', 'Head', (0.0, 0.3), False),
+    'DU_VentreM': ('Big_Stomach_Hit', 0.0, 1.25, 'recu', 'Head', (0.0, 0.3), False, 'miroir'),
+    'DU_Tombe': ('Falling_Down', 0.25, 2.2, 'chute', 'pelvis', (0.65, 1.2), True),
+    'DU_Projete': ('Shoulder_Hit_And_Fall', 0.2, 2.3, 'chute', 'pelvis', (1.0, 1.6), True),
+    'DU_Releve': ('Getting_Up', 0.3, 2.0, 'releve', 'pelvis', None, False),
+    'DU_EsqDroite': ('Standing_Dodge_Right', 0.0, 0.3, 'esquive', 'Head', (0.1, 0.27), True),
+    'DU_EsqGauche': ('Standing_Dodge_Left', 0.0, 0.3, 'esquive', 'Head', (0.1, 0.27), True),
+    'DU_EsqArriere': ('Dodging_Back', 0.3, 0.85, 'esquive', 'Head', (0.55, 0.85), False),
+    'DU_Plonge': ('Dodging', 0.0, 0.75, 'esquive', 'Head', (0.15, 0.6), False),
 }
+GENRES = ('boucle', 'coup', 'contre', 'recu', 'chute', 'dribble', 'geste', 'releve', 'esquive')
 
 
 def quaternions_continus(Q):
@@ -146,6 +180,10 @@ def detecter_contact(genre, P, noms, eff, f0, f1):
         a = np.linalg.norm(np.gradient(np.gradient(P[:, k], axis=0), axis=0), axis=1) * FPS * FPS
         f = f0 + int(np.argmax(a[f0:f1 + 1]))
         return float(f)
+    if genre == 'esquive':                               # 1095 : l'écart maximal de la tête (repère du corps, sans le sol)
+        d = np.linalg.norm(P[:, k] - P[0, k], axis=1)
+        f = f0 + int(np.argmax(d[f0:f1 + 1]))
+        return affine(d, f)
     if genre == 'chute':                                 # l'impact au sol : la plus forte décélération du bassin vers le bas
         y = P[:, k, 1]
         vy = np.gradient(y) * FPS
@@ -211,21 +249,30 @@ def convertir_tout(src, binp, journal=print):
             journal(f'refusé (arme) : {f}')
     cache, clips = {}, {}
     noms = bassin = None
-    for nom, (fich, a, b, genre, eff, fen, racine) in SEGMENTS.items():
-        assert fich in FICHIERS and not any(r in fich.lower() for r in REFUSES)
+    ref = None                                           # 1095 : l'hémisphère de référence (DU_Garde, image 0)
+    for nom, seg in SEGMENTS.items():
+        fich, a, b, genre, eff, fen, racine = seg[:7]
+        assert fich in FICHIERS and not any(r in fich.lower() for r in REFUSES) and genre in GENRES
         if fich not in cache:
             cache[fich] = MM.convertir(os.path.join(src, fich + '.fbx'), binp)
         c = cache[fich]
+        if len(seg) > 7 and seg[7] == 'miroir':          # 1095 : la variante vue dans un miroir (gauche ↔ droite)
+            c = MM.miroir(c)
         noms = c['O']['noms']
         bassin = MM.cible_repos(binp)[3]
         i0, i1 = int(round(a * FPS)), min(len(c['Q']) - 1, int(round(b * FPS)))
         Q = quaternions_continus(c['Q'][i0:i1 + 1])
+        if ref is None:
+            ref = Q[0].copy()
+        Q = Q * np.where(np.sum(Q[0] * ref, axis=1) < 0, -1.0, 1.0)[None, :, None]   # 1095 : du côté de la garde
         T = c['T'][i0:i1 + 1].copy()
         T[:, [0, 2]] -= T[0, [0, 2]]                      # au sol : depuis le début du segment
         if not racine:
             T[:, [0, 2]] = 0.0                            # joué sur place (la scène place le joueur)
         P = positions(c, Q, T)
         d = {'source': fich, 'debut': a, 'fin': round(i1 / FPS, 4), 'genre': genre, 'racine': racine, 'Q': Q, 'T': T}
+        if len(seg) > 7:
+            d['variante'] = seg[7]
         if genre == 'boucle':
             Q, T = boucler(Q, T, int(0.2 * FPS))
             d['Q'], d['T'] = Q, T
@@ -236,6 +283,11 @@ def convertir_tout(src, binp, journal=print):
             fi = int(round(fc))
             d['effecteur'] = eff
             d['cible'] = [round(float(v), 3) for v in P[fi, noms.index(eff)]]
+        if genre == 'chute' and fen:                     # 1095 : le coup qui fait tomber (pic d'accélération de la tête)
+            d['touche'] = round(detecter_contact('recu', P, noms, 'Head', 0, min(len(P) - 2, int(0.5 * FPS))) / FPS, 4)
+        if genre == 'releve':                            # 1095 : debout (le bassin à 92 % de sa hauteur finale)
+            y = P[:, noms.index('pelvis'), 1]
+            d['debout'] = round(int(np.argmax(y >= y[0] + 0.92 * (y[-1] - y[0]))) / FPS, 4)
         if genre == 'dribble':                            # le ballon : lâché au point bas de la main, au sol, repris en haut
             r, bas, haut = rebonds(P, noms)
             d['sol'] = [round(x / FPS, 4) for x in r]

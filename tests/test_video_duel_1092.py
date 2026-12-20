@@ -254,7 +254,10 @@ const out = R(`(() => {
   o.secousses = [];
   S.attaques.forEach((a, i) => {
     if (a.genre !== '2' || o.secousses.length >= 4) return;
-    const k = 1 - a.qui, x = a.t + 0.05, J1 = poses(x)[k];
+    // 1095 : le hit-stop fige les poses sur le contact (2 ou 3 images) : la secousse commence après — on prend l'instant
+    // de la vidéo dont le temps des poses est a.t + 0,05 (adaptation justifiée)
+    let x = a.t + 0.05; while (typeof hitStopG === 'function' && hitStopG(x) < a.t + 0.05 - 1e-9 && x < a.t + 0.6) x += 1 / 2400;
+    const k = 1 - a.qui, J1 = poses(x)[k];
     const sv = SECOUSSE_G['2']; SECOUSSE_G['2'] = 0; DUEL_G.plans = {}; const J0 = poses(x)[k]; SECOUSSE_G['2'] = sv; DUEL_G.plans = {};
     o.secousses.push({ecart: ang(J1.F.R[O.k.Head], J0.F.R[O.k.Head]), bouche: J1.bouche || 0, avant: poses(a.t - 0.02)[k].bouche || 0});
   });
