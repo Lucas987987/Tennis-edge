@@ -235,7 +235,8 @@ def test_meme_contrat_et_pages_inchangees():
     # la scène gl (le décor WebGL) ; la 2D et la 3D canvas n'en ont pas besoin
     # 1094 (19/12/2026, Lucas : « que les joueurs tombent au sol ou esquivent des coups ») : S.reculs et S.esquives (le
     # recul, les chutes, les esquives) ne sont lus que par la scène gl (la 2D et la 3D canvas restent inchangées)
-    assert champs(CODEGL) - {"arene", "reculs", "esquives"} <= champs(CODE2D), champs(CODEGL) - champs(CODE2D)
+    # 1095 (20/12/2026) : S.impacts (classe et hit-stop de chaque coup, video_duel.impacts_1095) n'est lu que par la scène gl
+    assert champs(CODEGL) - {"arene", "reculs", "esquives", "impacts"} <= champs(CODE2D), champs(CODEGL) - champs(CODE2D)
     decl = lambda code: set(re.findall(r"^(?:const|let|function|async function|class)\s+([A-Za-z_$][\w$]*)", code, re.M))   # noqa: E731
     assert not (decl(CODEGL) & decl(CODE2D)), decl(CODEGL) & decl(CODE2D)
     assert not (decl(CODEGL) & decl(CODE3D)), decl(CODEGL) & decl(CODE3D)

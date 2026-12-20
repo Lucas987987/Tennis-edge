@@ -27,3 +27,11 @@ personnage ci-dessus. Comme en 326 : ces animations sont libres d'usage dans un 
 CONVERTIES (et la translation du bassin) sont dans ce fichier, rendues en images dans les vidéos. Les fichiers Mixamo
 d'origine (.fbx) ne sont pas distribués et ne sont jamais mis dans le dépôt ; ces mouvements ne sont pas sous licence
 CC0. Fichier séparé : joueurs3d.bin (le direct tennis) n'est pas modifié. Aucun geste d'arme n'est utilisé.
+
+20/12/2026 (paquet 1095) — duel_mouvements.bin s'enrichit des neuf nouveaux mouvements Mixamo téléchargés par Lucas
+(Adobe, https://www.mixamo.com) : coup reçu à la tête (Head_Hit), coup reçu au corps (Big_Stomach_Hit), et leurs
+versions miroir ; chutes (Falling_Down, Shoulder_Hit_And_Fall) ; relevé (Getting_Up) ; esquives (Standing_Dodge_Right,
+Standing_Dodge_Left, Dodging_Back, Dodging). Même traitement qu'en 1090 : convertis par scripts/mouvements_duel.py vers le
+squelette du personnage ci-dessus ; seules les ROTATIONS CONVERTIES (et la translation du bassin) sont dans ce fichier,
+rendues en images dans les vidéos « Duel ». Les fichiers Mixamo d'origine (.fbx) ne sont pas distribués et ne sont
+jamais mis dans le dépôt ; ces mouvements ne sont pas sous licence CC0. Aucun geste d'arme n'est utilisé.

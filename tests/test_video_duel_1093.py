@@ -171,11 +171,15 @@ def test_bande_son_complete_et_courte_sans_composante_tonale_aigue(sons):
     S, x, P, plan, c = sons
     det = V.composantes_tonales_1093
     ex = V.fenetres_buzzer_1093(S)
-    assert det(x, exclure=ex) == []                                         # la bande-son complète
-    assert det(P["musique"]) == [] and det(P["foule"]) == [] and det(P["effets"], exclure=ex) == []
-    assert det(c, exclure=fenetres_court(S, plan)) == []                    # la version courte
+    # 1095 (20/12/2026, Lucas : « Il faut changer la musique […] ») — adaptation justifiée : la nouvelle musique a des
+    # timbres RICHES (guitare saturée, orgue à tirettes, cuivres) dont les harmoniques aiguës appartiennent à une série
+    # de fondamentale grave : la musique et les mélanges sont contrôlés avec riches=True (toute sinusoïde ou note isolée
+    # aiguë y est toujours vue : test_video_duel_1095) ; la FOULE et le bus des EFFETS restent contrôlés en STRICT
+    assert det(x, exclure=ex, riches=True) == []                            # la bande-son complète
+    assert det(P["musique"], riches=True) == [] and det(P["foule"]) == [] and det(P["effets"], exclure=ex) == []
+    assert det(c, exclure=fenetres_court(S, plan), riches=True) == []       # la version courte
     # 1094 : la corne de salle n'a plus rien de tonal aigu — propre même sans l'exception du buzzer
-    assert det(P["effets"]) == [] and det(x) == []
+    assert det(P["effets"]) == [] and det(x, riches=True) == []
     # les niveaux restent ceux du mastering
     assert -16.0 <= V.lufs(x, SR) <= -14.0 and float(np.abs(x).max()) <= 10 ** (V.CRETE_DB / 20) + 1e-6
 
