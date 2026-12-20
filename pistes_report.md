@@ -1,4 +1,4 @@
-# Pistes exploratoires — rapport du 2026-12-13
+# Pistes exploratoires — rapport du 2026-12-20
 
 ```
 ==============================================================
@@ -32,17 +32,8 @@ PISTE 3 — DÉCROISSANCE DU PRIX APRÈS ALERTE
 (exploratoire, protocole gelé le 2026-08-25 — voir frozen_pistes.json ;
  n<30 = suivi sans conclusion ; témoin = population concernée)
 ==============================================================
-  74 alertes appariées à au moins un book soft
-  — alertes à >6h du coup d'envoi —
-  — alertes à 1-6h du coup d'envoi —
-  — alertes à <1h du coup d'envoi —
-    T+ 0min : CLV atteignable médian +0.0% | 11% positifs | n=186
-    T+ 2min : CLV atteignable médian +0.0% | 11% positifs | n=186
-    T+10min : CLV atteignable médian +0.0% | 10% positifs | n=186
-    T+30min : CLV atteignable médian +0.0% | 6% positifs | n=187
-    T+60min : CLV atteignable médian +0.0% | 4% positifs | n=187
-  Lecture : la différence T+0 vs T+30 est le prix de la lenteur —
-  c'est la fenêtre à annoncer aux abonnés et la décote du ROI papier.
+  0 alertes appariées à au moins un book soft
+  trop tôt (<30 alertes appariées).
 
 ==============================================================
 PISTE 4 — LA CASCADE DES BOOKS
@@ -56,22 +47,15 @@ PISTE 6 — PROPAGATION ML -> MARCHÉ SET1
 (exploratoire, protocole gelé le 2026-08-25 — voir frozen_pistes.json ;
  n<30 = suivi sans conclusion ; témoin = population concernée)
 ==============================================================
-  327 paires (fenêtre alerte / fenêtre témoin même match, set1)
-  fenêtre alerte plus baissière que sa fenêtre témoin : 60/327 = 18% (IC95 15-23%)
-  IC95 entièrement > 50 % ET n>=30 -> propagation confirmée, à
-  geler alors en hypothèse de la famille principale.
-  ⚠️ RÉSULTAT INVERSE — lire avec le CONFONDEUR en tête : la
-  fenêtre témoin est plus loin du coup d'envoi que la fenêtre
-  alerte, or dérive et volatilité varient avec l'approche du
-  match. Avant toute conclusion, protocole v2 : témoin apparié
-  à la MÊME distance du match, sur des matchs SANS alerte.
+  0 paires (fenêtre alerte / fenêtre témoin même match, set1)
+  TROP TÔT (<30 paires) — protocole gelé, relance hebdomadaire.
 
 ==============================================================
 PISTE 2 — LEAD-LAG POLYMARKET vs PINNACLE
 (exploratoire, protocole gelé le 2026-08-25 — voir frozen_pistes.json ;
  n<30 = suivi sans conclusion ; témoin = population concernée)
 ==============================================================
-  172 marchés Polymarket avec ticks (fenêtre récente)
+  0 marchés Polymarket avec ticks (fenêtre récente)
   0 matchs appariés avec corrélation exploitable (|r|>0,15)
   TROP TÔT : verdict à n>=30 matchs — le protocole est gelé,
   la donnée s'accumule toute seule. Relance hebdomadaire.
