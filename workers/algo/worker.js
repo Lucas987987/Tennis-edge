@@ -32,6 +32,7 @@ import { widget, WIDGET, INTEGRER } from './widget.js';   // 903 : le widget à 
 import { retour } from './retours.js';   // 863 : « Que te manque-t-il de TennisExplorer ? »
 import { apiCompte, adminComptes, utilisateur, abonne, estAdmin, memeOrigine, essaiFondateurs, finsOffert, routeGoogle, relancesVerif, balayageQuotidien, telegramSite } from './comptes.js';   // 971 : balayageQuotidien   // 615 : essaiFondateurs ; 620 : fins d'accès offert
 import { webhookStripe } from './stripe.js';   // 554
+import { routeEtude, PAGE_KALSHI } from './etudes.js';   // 1100 : étude Kalshi vendue à l'unité (page de vente / rapport complet)
 import { apiArena, quotidienArena, quotidienProj } from './arena.js';
 import { jourDefi, concoursDuJour } from './concours.js';   // 1001 : la journée de l'Open (vidéo du jour)
 import { reveilOpen } from './open.js';   // 1001 : le réveil de l'Open (notification et e-mail du matin)   // 556 : Arena « Défie l'algo »
@@ -3131,6 +3132,11 @@ export default {
     // 432 (Lucas : « je n'ai plus accès au compte admin, je ne peux plus demander les vidéos ») : avec la clé privée
     // (session du Lab), on reste sur l'adresse technique — c'est là que vit cette session.
     if (!officiel && await redirigerVersOfficiel(req, url, env)) return new Response(null, { status: 302, headers: { ...SECURITE, Location: SITE_OFFICIEL + url.pathname + url.search, 'Cache-Control': 'no-store' } });
+    // 1100 (20/12/2026, Lucas : « vendre l'étude détaillée Kalshi vs Pinnacle au tennis ») : page de vente sans accès,
+    // rapport complet avec accès (achat, abonnement 3 mois ou 1 an en cours, admin/illimité ; clé du Lab sur l'adresse
+    // technique), images par une route protégée (403 sans accès). Jamais en cache. Voir etudes.js.
+    if (url.pathname === PAGE_KALSHI || url.pathname === PAGE_KALSHI + '/' || url.pathname.startsWith(PAGE_KALSHI + '/img/'))
+      return routeEtude(req, env, url, !officiel && await autorise(req, env));
     if (!officiel) {                                   // adresse technique : servie, jamais indexée
       const r = await publiqueOuManifeste(req, url, env);
       const h = new Headers(r.headers); h.set('X-Robots-Tag', 'noindex, nofollow');

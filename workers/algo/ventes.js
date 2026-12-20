@@ -34,6 +34,12 @@ export const lancementActif = (t = Date.now()) => t <= Date.parse(LANCEMENT.jusq
 // 24,99 € et 89,99 €, PREMIER ACHAT SEULEMENT) — pour une place fondateur (100 premières, tarif pas perdu), une seule fois
 // par compte (u.promo_longue, posé au paiement) ; ensuite le prix normal. Le mois fondateur à 9,99 € ne change pas.
 export const PROMO_FONDATEUR = Object.freeze({ annee: 49.99 });   // 1043 : l'année à 49,99 €, à chaque achat (plus seulement le premier)
+// 1100 (20/12/2026, Lucas : « vendre l'étude détaillée Kalshi vs Pinnacle au tennis en paiement unique à 19,99 € ») —
+// ACHATS À L'UNITÉ : un produit payé une fois, gardé sur le compte (u.achats[produit]), qui n'ouvre ni ne prolonge
+// JAMAIS l'accès Plus (u.acces n'est pas touché). Prix TTC fixé ICI, jamais par le navigateur ; libellé de la facture.
+export const PRODUITS = Object.freeze({
+  etude_kalshi: Object.freeze({ prix: 19.99, designation: 'Étude Kalshi vs Pinnacle — rapport complet',
+    nom_public: { fr: 'Étude Kalshi au tennis — rapport complet', en: 'Kalshi tennis study — full report' }, page: '/etudes/kalshi' }) });
 const RAPPEL_J = 3;
 const jourUtc = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
 const eur = (x) => Number(x).toFixed(2).replace('.', ',') + ' €';
@@ -401,6 +407,71 @@ async function virementSansFacture(env, u, b, montant, renonciation, req) {
   await alerteAdmin(env, `${carte ? '💳 paiement carte reçu' : 'virement reçu'} ${eur(montant)} (${PAYANTES[b.formule]}) : ${masquer(u2.email)} · SANS FACTURE (FACTURE_VENDEUR absent)`, u2.email);
   return { ok: true, numero: null, sans_facture: true, mail: m.ok, jusqu_au: u2.acces.jusqu_au, renonciation };
 }
+// 1100 (20/12/2026, Lucas : « paiement unique à 19,99 €, pas de droit de rétractation, facture numérotée comme les
+// autres paiements ») — ACHAT À L'UNITÉ REÇU (appelé par le webhook Stripe, après vérification de la signature et du
+// montant) : facture F2026-… (même compteur sans trou que les abonnements, même mention de TVA, ligne de renonciation),
+// produit noté sur le compte (u.achats), e-mail au client, alerte à Lucas. L'accès Plus (u.acces) n'est JAMAIS touché.
+// Sans le secret FACTURE_VENDEUR : comme pour l'abonnement (471), « test sans facture » seulement si l'appelant le
+// demande (aucun numéro consommé). Un deuxième paiement du même produit (deux onglets) : facturé (l'argent est reçu),
+// le produit reste le même, Lucas est prévenu pour rembourser.
+export async function achatRecu(env, b, req) {
+  const p = PRODUITS[b && b.produit];
+  if (!p) return { ok: false, erreur: 'produit' };
+  const v = vendeur(env), sansFacture = !v && b.test_sans_facture === true;
+  if (!v && !sansFacture) return { ok: false, erreur: 'vendeur_absent' };
+  const montant = Math.round(Number(String(b.montant || '').replace(',', '.')) * 100) / 100;
+  if (montant !== p.prix) return { ok: false, erreur: 'montant' };                 // le prix du serveur, au centime
+  const u = /^[0-9a-f]{16,128}$/.test(String(b.id || '')) ? await lire(env, b.id) : null;
+  if (!u) return { ok: false, erreur: 'inconnu' };
+  const ri = ((u.achats_renonciation || {})[b.produit]) || null;                  // les deux cases cochées avant de payer
+  if (!ri && b.sans_renonciation !== true) return { ok: false, erreur: 'sans_renonciation' };
+  const num = sansFacture ? null : await numeroSuivant(env, new Date().getUTCFullYear());
+  if (!sansFacture && !num) return { ok: false, erreur: 'numero' };
+  const maintenant = new Date().toISOString(), carte = b.moyen !== 'virement';
+  const paye_le = /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : jourUtc();
+  const u2 = (await lire(env, u.id)) || u;
+  const deja = !!((u2.achats || {})[b.produit]);
+  if (num) {
+    const f = { numero: num, emise_le: maintenant, vendeur: v, client: { email: u2.email, reference: referenceVirement(u2) },
+      designation: p.designation, produit: b.produit, quantite: 1, prix_unitaire: montant, total: montant,
+      paiement: { moyen: carte ? 'carte bancaire (Stripe)' : 'virement bancaire', le: paye_le,
+        ...(b.ref_paiement ? { reference: String(b.ref_paiement).slice(0, 80) } : {}) },
+      retractation: ri ? { renonciation_le: ri.le, version: ri.version } : { delai_jours: 14 } };
+    await env.COFFRE.put(`factures/${num}.json`, JSON.stringify(f), { httpMetadata: { contentType: 'application/json' } });
+    u2.factures = [...(u2.factures || []), num];
+  }
+  u2.achats = { ...(u2.achats || {}) };
+  if (!deja) u2.achats[b.produit] = { le: maintenant, montant, numero: num, moyen: carte ? 'carte' : 'virement',
+    ...(b.ref_paiement ? { reference: String(b.ref_paiement).slice(0, 80) } : {}), ...(sansFacture ? { sans_facture: true } : {}) };
+  else u2.achats[b.produit] = { ...u2.achats[b.produit], doublons: [...(u2.achats[b.produit].doublons || []), { le: maintenant, numero: num }].slice(-5) };
+  if (u2.achat_en_cours && u2.achat_en_cours.produit === b.produit) delete u2.achat_en_cours;
+  u2.historique = [...(u2.historique || []).slice(-19), { le: maintenant, achat: `${b.produit} ${num || 'sans facture'}${deja ? ' (doublon)' : ''}` }];
+  await ecrire(env, u2);
+  const site = String(env.SITE_URL || (req ? base(req, env) : 'https://gamesetalgo.com')).replace(/\/$/, '');
+  const f_ = num ? JSON.parse(await (await env.COFFRE.get(`factures/${num}.json`)).text()) : null;
+  const lienF = num ? `${site}/compte/api/facture?n=${num}` : null;
+  const m = mailAchat({ produit: p, montant, url: site, lang: u2.lang === 'en' ? 'en' : 'fr',
+    facture: f_ ? htmlFacture(f_, true) + `<p style="color:#666;font-size:13px;margin:8px 0">Elle reste disponible dans « Mon compte » : ${ESC(lienF)}</p>` : '' });
+  const envoi = await envoyerMail(env, u2.email, { sujet: `${m.sujet}${num ? ' · facture ' + num : ''} · Game Set Algo`, html: m.html,
+    texte: `${m.texte}${num ? `\nFacture ${num} : ${eur(montant)}.\n${lienF}` : ''}` });
+  await alerteAdmin(env, `💳 achat à l'unité ${eur(montant)} (${p.designation}) : ${masquer(u2.email)} · ${num ? 'facture ' + num : 'SANS FACTURE (FACTURE_VENDEUR absent)'}${deja ? ' · DÉJÀ ACHETÉ : deuxième paiement, à rembourser' : ''}`, u2.email);
+  return { ok: true, numero: num, sans_facture: sansFacture, deja, mail: envoi.ok };
+}
+// 1100 : e-mail « ton étude est disponible » (thème du site) ; le texte ne cite ni cote ni book (seule la facture jointe porte
+// le libellé demandé par Lucas, comme sur la page « Mon compte »)
+export function mailAchat({ produit, montant, url, facture = '', lang = 'fr' }) {
+  const site = String(url || 'https://gamesetalgo.com').replace(/\/$/, ''), fr = lang !== 'en';
+  const nom = produit.nom_public[fr ? 'fr' : 'en'], lien = site + produit.page + (fr ? '' : '?lang=en');
+  const sujet = fr ? 'Ton étude est disponible' : 'Your study is ready';
+  const html = cadreMail({ lang: fr ? 'fr' : 'en', surtitre: fr ? 'Paiement bien reçu' : 'Payment received', titre: sujet + ' 📊', site,
+    corps: MAIL_P(ESC(fr ? `Merci ! ${nom} : ${eur(montant)}, paiement unique. Le rapport est ouvert sur ton compte, et il se met à jour à chaque nouvelle édition de l’étude.`
+      : `Thank you! ${nom}: ${eur(montant).replace(',', '.')}, one-off payment. The report is open on your account and updates with each new edition of the study.`))
+      + MAIL_P(ESC(fr ? 'Pour le garder hors ligne : bouton « Télécharger en PDF » en haut du rapport.' : 'To keep it offline: “Download as PDF” button at the top of the report.')),
+    bouton: { lib: fr ? 'Ouvrir le rapport' : 'Open the report', url: lien },
+    apres: facture ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:14px;padding:6px 12px">${facture}</td></tr></table>` : '',
+    pied: [fr ? 'Paiement unique : rien ne se renouvelle. Cet achat n’ouvre pas d’accès Plus.' : 'One-off payment: nothing renews. This purchase does not open Plus access.'] });
+  return { sujet, html, texte: `${sujet}.\n${nom} : ${eur(montant)}.\n${fr ? 'Ouvrir le rapport' : 'Open the report'} : ${lien}` };
+}
 const dateFr = (d) => String(d || '').slice(0, 10).split('-').reverse().join('/');
 // 403 : la facture dit ce qu'il en est du droit de rétractation (anciennes factures : rien)
 export function ligneRetractation(f) {
@@ -411,6 +482,8 @@ export function ligneRetractation(f) {
     : `Droit de rétractation : ${r.delai_jours || 14} jours à compter du paiement.`;
   return `<p style="margin:6px 0 0;color:#555;font-size:13px">${ESC(t)}</p>`;
 }
+// 1100 (20/12/2026, Lucas : « vendre l'étude Kalshi en paiement unique ») : un achat à l'unité n'a pas de période
+// (f.periode absent) : la ligne « du … au … » n'est alors pas écrite.
 export function htmlFacture(f, mail = false) {
   const v = f.vendeur, l = (t) => ESC(t).replace(/\n/g, '<br>');
   const td = 'style="padding:8px;border-bottom:1px solid #ddd"';
@@ -419,7 +492,7 @@ export function htmlFacture(f, mail = false) {
 <table style="width:100%;margin:18px 0;border-collapse:collapse"><tr><td style="vertical-align:top;width:50%"><b>Vendeur</b><br>${l(v.nom)}<br>${l(v.adresse)}<br>SIRET ${ESC(v.siret)}</td>
 <td style="vertical-align:top"><b>Client</b><br>${ESC(f.client.email)}<br><span style="color:#555">Réf. ${ESC(f.client.reference)}</span></td></tr></table>
 <table style="width:100%;border-collapse:collapse"><tr style="background:#f1eefc"><th ${td} align="left">Désignation</th><th ${td}>Qté</th><th ${td} align="right">Prix unitaire</th><th ${td} align="right">Total</th></tr>
-<tr><td ${td}>${ESC(f.designation)}<br><small style="color:#555">du ${ESC(dateFr(f.periode.du))} au ${ESC(dateFr(f.periode.au))}</small></td><td ${td} align="center">${f.quantite}</td><td ${td} align="right">${eur(f.prix_unitaire)}</td><td ${td} align="right">${eur(f.total)}</td></tr>
+<tr><td ${td}>${ESC(f.designation)}${f.periode ? `<br><small style="color:#555">du ${ESC(dateFr(f.periode.du))} au ${ESC(dateFr(f.periode.au))}</small>` : ''}</td><td ${td} align="center">${f.quantite}</td><td ${td} align="right">${eur(f.prix_unitaire)}</td><td ${td} align="right">${eur(f.total)}</td></tr>
 <tr><td colspan="3" ${td} align="right"><b>Total à payer</b></td><td ${td} align="right"><b>${eur(f.total)}</b></td></tr></table>
 <p style="margin:14px 0 0">${ESC(v.mention_tva)}</p><p style="margin:6px 0 0">Payée par ${ESC(f.paiement.moyen)} le ${ESC(dateFr(f.paiement.le))}.</p>${ligneRetractation(f)}</div>`;
 }
